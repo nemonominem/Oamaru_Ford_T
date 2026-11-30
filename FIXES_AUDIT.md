@@ -1,151 +1,153 @@
-# Oamaru 1914 Model T - Fixes Audit
+# Oamaru 1914 — Version History & Fixes Log
 
-## Session Summary
-All fixes applied during this coding session to resolve rendering issues in the Oamaru 1914 Model T simulation.
+**Current Version:** `v1.8.0` · **Related Docs:** [`HISTORY.md`](./HISTORY.md) · [`ISSUES.md`](./ISSUES.md) · [`GAME_DESIGN.md`](./GAME_DESIGN.md) · [`TOUCHES.md`](./TOUCHES.md) · [`PERSONALITIES.md`](./PERSONALITIES.md) · [`IDEAS.md`](./IDEAS.md) · [`PLATFORM.md`](./PLATFORM.md)
 
----
-
-## Pre-existing Fixes (from context summary)
-
-These fixes were already applied to the codebase before this session:
-
-1. **Cane rendering order** (`src/sim/characterModels.ts`)
-   - Moved cane to render behind hand
-   - Part of the 8-fix summary
-
-2. **Walker feet ground clearance** (`src/sim/oamaruTraffic.ts`)
-   - Added +0.92 terrain height offset
-   - Part of the 8-fix summary
-
-3. **Driver feet clearance** (`src/sim/oamaruTraffic.ts`)
-   - Raised driver rig y-position to 1.135
-   - Part of the 8-fix summary
-
-4. **Steering wheel alignment** (`src/sim/modelTGeometry.ts`)
-   - Changed z-position from -0.18 to 0.05
-   - Part of the 8-fix summary
-
-5. **Sign text overflow** (`src/sim/textures.ts`)
-   - Truncates long titles with ellipsis
-   - Part of the 8-fix summary
-
-6. **Head look controls** (`src/App.tsx` + `src/components/OamaruViewport.tsx`)
-   - Shift+Arrow in cockpit mode
-   - Part of the 8-fix summary
-
-7. **World enhancements** (`src/sim/oamaruWorld.ts`)
-   - Extended rails, improved textures
-   - Part of the 8-fix summary
-
-8. **Grass card position** (`src/sim/textures.ts`)
-   - Fixed floating grass cards at incorrect Y height
-   - Part of the 8-fix summary
+This file tracks release milestones, structural improvements, and verified bug fixes across the Oamaru 1914 Ford Model T simulation.
 
 ---
 
-## New Fixes Applied in This Session
+## Version History (`v1.0.0` → `v1.8.0`)
 
-### Fix 9: Cranking Handle Detached → Attached to Radiator Frame
-**File**: `src/sim/modelTGeometry.ts` (lines 283-287)
+### `v1.8.0` — Historical Accuracy Round 2 (`C-007`–`C-009`), Mobile/1024px HUD & Touch Hints (`C-010`, `C-011`, `G-001`), QA Tooling (`C-012`) & Surface-Based Skidding (`U-004`)
+- **`C-010` + `G-001` — Unified Mobile Banner Stack & `1024px` Minimap Clearance**:
+  - `src/components/OamaruViewport.tsx`: Consolidated top-left street `dialogue` cards and top-center `showStartupPrompt`, `showArthurTourCard`, and `showPassengerBanner` cards into a single stacked flex container so banners never overlap at `375×812` mobile width, and added desktop/tablet horizontal clearance so `arthurTourHud` and top prompts sit cleanly left of the `1914 Map` minimap at `1024px+`.
+- **`C-011` — Touch-Aware Controls & HUD Hint Parity**:
+  - `src/App.tsx`, `src/components/OamaruViewport.tsx`, `src/components/StartShieldModal.tsx`, `src/components/ControlDock.tsx`, `src/sim/passengers.ts`, `src/sim/arthurTour.ts`: Threaded `touchControlsEnabled` across the Start Shield Quick Instructions, Mechanic Arthur lesson/tour hints, passenger prompts, dock legends, and look tooltips—replacing desktop hotkeys (`P`, `I`, `C`, `Q/E`, `Shift`, `WASD`, `RMB/B/Z`) with actual `MobileTouchControls` labels and `"Drag to look around"` (removing any unimplemented double-tap text).
+- **`C-007` + `C-008` — Period Bank & Civic Building Renames + Chief Post Office 1894 Clock Tower**:
+  - `src/sim/oamaruWorld.ts`, `src/sim/historicalBuildings.ts`, `src/sim/terrain.ts`, `src/sim/errands.ts`, `src/sim/passengers.ts`, `src/sim/oamaruTraffic.ts`: Renamed `Colonial Bank Annex` → `Bank of New Zealand` (`H-012`), `Forrester Gallery (Bank of NSW)` / `Steps` → `Bank of New South Wales` / `Bank of NSW Steps`, `Waitaki Courthouse` → `Oamaru Courthouse` (`1882–83`), and `Oamaru Opera House` → `Oamaru Town Hall and Opera House` (`1907`), and updated the Chief Post Office plaque (`1884` Forrester & Lemon, clock tower added `1894`, dropping unverified chimes text).
+- **`C-009` — Replace All Unverified `U` Building & Shop Names + `Cape Wanbrow Summit Lookout`**:
+  - `src/sim/oamaruWorld.ts`, `src/sim/historicalBuildings.ts`, `src/sim/terrain.ts`, `src/sim/errands.ts`, `src/sim/oamaruTraffic.ts`, `src/sim/streetVoices.ts`, `src/sim/arthurTour.ts`, `src/sim/achievements.ts`: Replaced all ~25 retired `U` names and unverified founding dates with documented `HISTORY.md` candidates using street/verified-use subtitles (`Connell & Clowes`, `A. H. Maude`, `Dalgety, Rattray & Co.`, `Neill Brothers`, `Queen’s Hotel` Private Hotel, `J. G. Flett` Bookseller, `N.Z. Elevator Company` Grain Store, `National Bank` `H-013`, `Oamaru Mail` relocated to Harbour/Tyne) or plain 1914 trade signs, and rebuilt Cape Wanbrow's summit structure into a low dressed Oamaru stone `Cape Wanbrow Summit Lookout` pavilion (removing the tall beacon/lighthouse silhouette and plaque dates). Expanded historical building plaques to 21 entries.
+- **`C-012` + `QA.md` §5 — Dev Preview `429` Note, Temp Cleanup & Pre-Race Selector Updates**:
+  - `QA.md`: Documented that app-free `ais-dev-*` preview proxy `429` responses are platform-owned (while `localhost:3000` and published builds must report `0` errors), updated §4–§5 selectors for `Choose Pre-Race Start Mode` (`Ride with Mechanic Arthur` / `Drive Solo`) and `Driving & Pedals` drawer, and removed temporary QA scripts from `tmp/`.
+- **`U-004` — Surface-Based Per-Axle Friction-Circle Skidding & Rear-Only Brake Lockup**:
+  - `src/sim/types.ts`, `src/sim/terrain.ts`, `src/sim/oamaruWorld.ts`, `src/components/ControlDock.tsx`, `src/sim/physics.ts`, `src/sim/audio.ts`, `src/components/OamaruViewport.tsx`: Added `'gravel'` (`Otago Gravel`) road/verge terrain, centralized all surface/wetness/brake constants in `TRACTION_BRAKE_TABLE` (`src/sim/physics.ts`), implemented per-axle load transfer, friction-circle lateral limits (`dry macadam > dry cobbles > gravel > wet cobbles > mud`), and Model T rear-only brake lockup (`rearLockup`, `skidIntensity`) while keeping dry cruising zero-slip and slides controllable at `20 mph`. Added filtered `tyreScrub` Web Audio noise (`audio.ts`), thickened dark skid decals & surface-tinted spray (`OamaruViewport.tsx`), subtle damped skid camera shake, and dev-only `window.__oamaruQa` skid/probe telemetry.
 
-**Problem**: The hand crank was positioned under the front radiator but appeared "detached in front of car" with no visual connection to the radiator frame.
+### `v1.7.0` — Historical Accuracy Round 1 (`C-001`–`C-006`), Free Head-Look (`U-002`), Race Rules (`U-003`, `U-005`) & Audio/Speech QA
+- **`C-001` — Remove Electric Street Tramway & Catenary (`HISTORY.md` `H-001`, `H-002`)**:
+  - `src/sim/oamaruWorld.ts`, `src/components/OamaruViewport.tsx`, `QA.md`, `GAME_DESIGN.md`, `README.md`, `TOUCHES.md`: Removed `tramLoopPts`, `sampleTramLoop`, all street-running tram rails, the electric tramcar (`tramGroup`), trolley pole/overhead fittings, `world.getTramPos()`, and tram chassis collision loops—leaving clean 1914 streets navigated by existing period horse drays, touring cars, and bicycles.
+- **`C-002` — 1914 Municipal Gas Streetlamps & Telegraph/Telephone Poles Only (`H-003`, `H-009`)**:
+  - `src/sim/oamaruWorld.ts`, `src/sim/terrain.ts`, `TOUCHES.md`, `GAME_DESIGN.md`: Replaced spherical electric globes with tapered cast-iron Victorian hexagonal gas lanterns (vented copper cowls, ladder bars, and subtle warm dusk/night gas-flame flicker without bloom), and converted street poles to telegraph/telephone poles with pale-aqua glass insulators on timber crossarms (zero municipal power lines or transformers).
+- **`C-006` — Dry (No-Licence, 1906–1960) 1914 Oamaru & North Otago Brewery Export Dray (`H-010`, `H-011`)**:
+  - `src/sim/oamaruWorld.ts`, `src/sim/historicalBuildings.ts`, `src/sim/oamaruTraffic.ts`, `src/sim/streetVoices.ts`, `src/sim/passengers.ts`, `src/components/OamaruViewport.tsx`, `TOUCHES.md`, `PERSONALITIES.md`: Relabelled `Criterion` as a **Temperance Hotel** (`H-010`), trimmed `Star & Garter` to name-only without unverified 1914 use claims, gave `Imperial Hotel` interim `Private Hotel` wording, removed `"bonded spirits"`, replaced anachronistic beer murals/posters with generic period 1914 notices (`PUBLIC NOTICE`, `WOOL SALE`, `AUCTION`, `TO LET`, `LOST DOG`), converted the Crown Brewery motor van into the horse-drawn **North Otago Brewery** out-of-town export dray (`NORTH OTAGO BREWERY`, hauling casks past the railway/wharf approach while dropping loose export casks), kept Race rivals as generic touring cars, and updated Criterion/town banter to sly-grog parcels and south-bound train jokes.
+- **`U-003` — Enforce Baa-bara Exclusivity in Race Mode**:
+  - `src/sim/passengers.ts`, `src/App.tsx`, `src/components/ControlDock.tsx`, `src/components/OamaruViewport.tsx`: Enforced `trialMode` gating inside `boardPassenger()`, `update()`, and `getWaitingMapPoints()`, disabled non-sheep `Pull Up Nearby` jumps and Chauffeur Errands during Race mode, immediately unseated non-sheep passengers with their `raceDeclineLine` when switching into Race, and exposed `window.__oamaruQa.assertRacePassengerExclusivity()`.
+- **`U-005` — Mode-Appropriate Race Voice Lines & Constable Wave**:
+  - `src/sim/streetVoices.ts`, `src/sim/oamaruTraffic.ts`, `src/sim/passengers.ts`, `src/components/OamaruViewport.tsx`, `PERSONALITIES.md`: Gated `"not a racetrack"` and Thames North speed-trap lectures/chases strictly to Pre-Race, added `RACE_SPECTATOR_CHEERS` and `RACE_CONSTABLE_LINES`, switched Constable Finch to a friendly clear-road wave in Race mode, and gave Baa-bara dedicated Race speed cheers.
+- **`U-002` — Conflict-Free Mouse, Gamepad, Touch & Opt-In Gyro Head-Look**:
+  - `src/sim/types.ts`, `src/App.tsx`, `src/components/OamaruViewport.tsx`, `src/components/ControlDock.tsx`, `src/components/StartShieldModal.tsx`, `src/sim/arthurTour.ts`, `PLATFORM.md`, `TOUCHES.md`: Replaced `Shift+Arrow` look (which conflicted with 3-Pedal `Shift` Low gear and arrow steering) with Right/Middle mouse drag (pointer lock while held + `clientX/Y` fallback, spring-return on release), `KeyB` quick look-back clamped to the existing `±105°` (`±1.83 rad`) over-the-shoulder limit toward last look side, `KeyZ` recentre, Gamepad right stick (`axes[2..3]`, deadzone `0.15`), mobile 1-finger canvas drag (+ double-tap recentre, isolated by `pointerId` from `MobileTouchControls`), and opt-in `Gyro Look`.
+- **`C-005` — Zero-UI Audio & Speech QA Telemetry (`window.__oamaruQa`)**:
+  - `src/sim/audio.ts`, `src/components/OamaruViewport.tsx`, `QA.md`: Inserted a master-bus `AnalyserNode` (`fftSize = 1024`) + `effectsGain` bus and a 120-entry `speechLog` ring buffer tracking every `speechSynthesis.speak`/`cancel` and sheep bleat synthesis lifecycle; exposed `audio()`, `speechLog()`, and `clearSpeechLog()` on `window.__oamaruQa` with existing preview gating and zero UI.
+- **`C-003` — NZR 3 ft 6 in (`1.067 m`) Railway Gauge & Sleeper Audit (`H-004`, `H-007`, `H-008`)**:
+  - `src/sim/oamaruWorld.ts`, `src/sim/historicalBuildings.ts`: Standardized `NZR_HALF_GAUGE = 0.5335` across Harbour Siding, shunting locomotive/wagon wheelsets, and Thames North Railway Overbridge (`±0.5335 m`, adding 45 instanced timber sleepers), confirming zero rails on public road surfaces.
+- **`C-004` — Docs & Skill Suite Alignment**:
+  - `AGENTS.md`, `.agents/skills/oamaru-1914-dev/SKILL.md`: Added `ISSUES.md` and `HISTORY.md` to the markdown suite table (`HISTORY.md` outranking `TOUCHES.md` on historical facts) and synchronized all project docs and skill version to `v1.7.0`.
 
-**Fix**: Added `handCrank.userData.attachedToRadCap = true;` to establish a logical connection between the hand crank and radiator frame.
+### `v1.6.0` — Continuity Framework Docs & Signature Pre-Race / Race Set-Pieces
+- **Continuity & Character Framework (`TOUCHES.md`, `PERSONALITIES.md`, `AGENTS.md`)**:
+  - Created `TOUCHES.md` recording all granular narrative, slapstick, wildlife, mechanical, race-tension, and cinematography touches so future edits never flatten or revert signature details.
+  - Created `PERSONALITIES.md` profiling all 5 interactive passengers and key town figures (Mechanic Arthur, Baa-bara, Mrs. Kensington, Tommy Pritchard, Capt. Alistair Pike, Piper Angus MacLeod, Constable Finch, Crown Brewery Driver, and the Nocturnal Kiwi).
+  - Linked both guides in `AGENTS.md`, `README.md`, and `GAME_DESIGN.md`.
+- **Pre-Race Half-Built Blockades vs. Race Sealed Circuit**:
+  - `src/sim/types.ts`, `src/sim/terrain.ts`, `src/sim/physics.ts`, `src/sim/oamaruTraffic.ts`, `src/App.tsx`, `src/components/StartShieldModal.tsx`, `src/components/ControlDock.tsx`: Added explicit `TrialMode` (`'pre-race' | 'race'`), dynamic `getActiveWorldColliders(trialMode)`, shoulder-staged half-built barricade wings in Pre-Race leaving clear centre lanes across side streets, and flush circuit-locking barricades in Race mode.
+- **Baa-bara Race Exclusivity & Film-Style Subtitles**:
+  - `src/sim/passengers.ts`, `src/sim/audio.ts`, `src/components/OamaruViewport.tsx`: Made Baa-bara the sole race-legal passenger (`allowedInRace: true`) with period decline lines for other passengers during Race mode, upgraded `playPassengerSheepBleat` to multi-syllable mood-driven cadences (`happy`, `curious`, `alarmed`, `indignant`), and routed Baa-bara's translations into a bottom-screen cinema subtitle strip with zero mechanical TTS.
+- **Pre-Race Nocturnal Kiwi & Town-Wide Grudge**:
+  - `src/sim/oamaruTraffic.ts`, `src/sim/modelTGeometry.ts`, `src/sim/audio.ts`, `src/sim/streetVoices.ts`, `src/components/OamaruViewport.tsx`: Added a nocturnal spotted kiwi that darts onto lit Pre-Race roads and executes an impossible last-second evasion leap if aimed at, triggering a persistent town-wide grudge (nearby townsfolk, beat constables, dogs, and sheep give chase; distant rifle cracks with ricochet spark flashes; flying carved Māori lances that embed up to 3 shafts into Model T coachwork via `setStuckLanceCount`). Pulling to a full stop beside Constable Finch on Thames North clears the grudge, detaches lances, and delivers his Edwardian lecture.
+- **Late-Race Pack Pressure & Crown Brewery Beer Barrels**:
+  - `src/sim/oamaruTraffic.ts`, `src/sim/audio.ts`, `src/sim/streetVoices.ts`, `src/components/OamaruViewport.tsx`: Added dynamic late-race pack pressure (surging rival Model Ts, sprinting cyclists, inward-darting street animals) and a 1914 Crown Brewery van that pulls ahead and drops pooled, bouncing wooden beer barrels with solid collision impulses and barrel-thump audio.
+- **Playtest QA, Grounding, Anatomy, Continuous 1914 Tramway & Weathered Town Pass**:
+  - `src/sim/characterModels.ts`, `src/sim/terrain.ts`, `src/sim/physics.ts`, `src/sim/oamaruTraffic.ts`, `src/components/OamaruViewport.tsx`: Repositioned seated driver/passenger legs so boots rest cleanly on the Model T floorpan (no feet poking underneath), made `getTerrainSample` footpath-aware with road-ribbon lift and `maxCornerH` anti-sink protection so front/rear wheels stay squarely grounded across roads and kerbs, and re-anchored the street cat's tail root/tilt cleanly to its hindquarters.
+  - `src/sim/oamaruWorld.ts`, `src/sim/textures.ts`: Replaced 5-sided cone grass tufts with custom 5-blade crossed-fan tussock grass strictly filtered to grass surfaces; added bolted timber buffer stops to the Harbour shunting siding; replaced dead-end rails with a continuous closed **1914 Oamaru Street Tramway Loop** (Harbour St → Quay → Itchen St → Thames St) featuring an animated Edwardian cream-and-burgundy **Oamaru Tramcar** with solid vehicle collision; and added soot-streaked, peeling-paint weathered limestone (`limestoneWeathered`) plus torn/peeling 1914 pasted billboards on working-district stables, wool/grain stores, and yards.
+  - `src/components/OamaruViewport.tsx`, `src/components/ControlDock.tsx`, `src/components/MinimapOverlay.tsx`, `src/App.tsx`: Fixed instant camera cuts and forward bonnet placement ahead of the brass windscreen, prevented passenger `fullCarLine` self-trigger on boarding, fixed `Lap X ·` and telemetry label spacing (`Gear`, `Surface`, `Rad`, `Courtesy`), gated milestones behind Start Shield dismissal and required `lapCount >= 2` for `Oamaru Gentleman`, hid Mechanic Arthur's tutorial banner in Race mode, added Pre-Race amber vs. Race crimson minimap blockade styling, gave the mobile portrait header clearance from top-right pills, moved right-side milestone/grudge/sprint toasts cleanly below the minimap, and separated street dialogue, Baa-bara film subtitles, and F12 postcard toasts across desktop and mobile viewports.
+- **11-Entrant Race Start Grid, 3-2-1-GO Flag Drop, Active Brewery Cask Sabotage & ~50% Front-Runner Catch-Up**:
+  - `src/sim/types.ts`, `src/sim/physics.ts`, `src/sim/audio.ts`, `src/sim/oamaruTraffic.ts`, `src/App.tsx`, `src/components/OamaruViewport.tsx`, `src/components/ControlDock.tsx`, `src/components/MinimapOverlay.tsx`: Entering `Race` mode (or clicking **Restart Grid**) stages all **11 entrants** in 3 staggered rows at the Harbour Street Start / Finish line (your Model T, 2 rival touring cars, the Crown Brewery beer-cask van, 2 Edwardian bicycles, and 5 articulated sash-wearing racing animals: horse, sheep, dog, goose, cat) alongside an animated kerbside **Edwardian Race Marshal** waving a checkered starting flag.
+  - Implemented `holdOnGrid` launch control during the `3 · 2 · 1 · GO!` countdown (allowing engine revving while holding position cleanly until starter pistol crack + horn fanfare), active lane-targeting beer-cask dropping from the Crown Brewery van with heavy impact deceleration, comically competitive animal rubber-banding + per-race rolled 3-challenger late-lap surge keeping front-runner win odds at ~50% or less, live `1st/11` telemetry + category-colored minimap dots (`P1/11 · L1`), and a dismissible **1914 Official Trial Standings** finish modal on lap completion.
+  - Synchronized permanent specifications across `TOUCHES.md`, `GAME_DESIGN.md`, `IDEAS.md`, `PERSONALITIES.md`, and `FIXES_AUDIT.md`.
+- **Mechanic Arthur Pre-Race Passenger Tour, `Shift + Arrow` Head-Look & Browser-Persisted Nocturnal Kiwi Grudge**:
+  - `src/sim/arthurTour.ts`, `src/sim/modelTGeometry.ts`, `src/sim/passengers.ts`, `src/components/StartShieldModal.tsx`, `src/App.tsx`, `src/components/OamaruViewport.tsx`: Added a Pre-Race launch choice (**Ride with Mechanic Arthur** vs. **Drive Solo**) on both the Start Shield and Control Dock mode switch. During the guided tour, Mechanic Arthur sits at the right-hand steering wheel while the player sits in the left-hand passenger seat (`x = +0.24`), watching Arthur demonstrate ignition, spark timing, hand-cranking, planetary pedals, and handbrake before driving a full autonomous lap of Oamaru with voiced gossip, landmark notes, bagpiper humour, and nocturnal Kiwi warnings—ending with an animated kerbside seat-swap handover at the Harbour Street arrival line (or anytime via **Take Wheel Now**).
+  - `src/App.tsx`, `src/components/OamaruViewport.tsx`, `src/sim/characterModels.ts`, `src/sim/types.ts`: Implemented conflict-free `Shift + ArrowLeft / ArrowRight / ArrowUp / ArrowDown` head-look (`±105°` yaw, `-28°..+38°` pitch) in Driver Cockpit, Passenger Tour Cockpit, and Bonnet views—holding gaze angle while `Shift` stays held and smoothly recentering on release—while driving 3D occupant `headPivot` rotation and keeping `WASD` driving uninterrupted.
+  - `src/sim/arthurTour.ts`, `src/sim/oamaruTraffic.ts`, `src/sim/streetVoices.ts`, `src/components/OamaruViewport.tsx`: Persisted the Pre-Race nocturnal Kiwi grudge and embedded Māori lance count (`1..3`) in `localStorage` (`oamaru_1914_kiwi_grudge_v1`) across reloads, Race↔Pre-Race switches, and `R` vehicle resets; added angry `"we remember you!"` callouts (`kiwiGrudgeRemembered`); paused grudge chasing cleanly during Arthur's tour; and ensured only stopping beside Constable Finch on Thames North clears the grudge and storage entry.
+  - Added `/plans/arthur-tour-headlook/PLAN.md` and synchronized `TOUCHES.md`, `GAME_DESIGN.md`, `PERSONALITIES.md`, `PLATFORM.md`, `IDEAS.md`, and `FIXES_AUDIT.md`.
+- **C¹ Rounded Corner Trajectories, Jitter-Free Frenet Traffic & Low-Token Dynamic QA**:
+  - `src/sim/circuitPath.ts`, `src/sim/arthurTour.ts`, `src/sim/oamaruTraffic.ts`: Replaced orthogonal 90° polygon corner snapping with a shared C¹-continuous `8m`-radius circular-arc fillet circuit (`sampleCircuitLoop`, `projectToCircuitLoop`) so rival cars, the Crown Brewery van, horse drays, cyclists, racing animals, and Mechanic Arthur's guided lap follow smooth concentric curves around every Oamaru intersection.
+  - `src/sim/oamaruTraffic.ts`: Upgraded `computeAiAvoidance` to continuous Frenet arc/lane checks with tail clearance and side-holding hysteresis, bounded heading steering rates with Frenet velocity alignment (`advanceAlongCircuit`), and made `roadBodies` separation persistently update `progress` and `curLaneOffset` (`shiftCircuitActor`)—eliminating frame-to-frame sideways teleport jitter.
+  - `src/components/OamaruViewport.tsx`, `QA.md`: Added zero-UI `window.__oamaruQa` dynamic stepping/snapshot telemetry (`stepTraffic`, `stepArthur`) and documented the cheap single-PNG Top-Down Path Trace + Corner Zoom + `2×2` WebGL Strobe workflow in `QA.md` (§4b).
+- **Multi-Circle Prop Colliders, Zero-Shake Contact Stabilization, Protected Demo Speech & Cabin Arm Clearance**:
+  - `src/sim/terrain.ts`, `src/sim/oamaruWorld.ts`, `src/sim/physics.ts`, `src/components/OamaruViewport.tsx`: Exported shared `TREE_GUARD_COORDS`, `TELEGRAPH_POLE_SPECS`, and `STATIC_PROP_COLLIDERS` so all 34 street tree guards and 18 telegraph poles are solid obstacles aligned with rendered meshes; upgraded obstacle, tram, and prop resolution to a 3-circle chassis hull (`MODEL_T_HULL_CIRCLES`: front bumper, center, rear fenders) so rear/front corners no longer merge into obstacles; removed static-contact bounce chatter (`bounceCoeff = 1.0` at low inbound speed), damped suspension & chase camera roll/pitch coupling, clamped chase camera outside building bounds prior to damping, and isolated idle engine tremor to visual chassis geometry.
+  - `src/sim/audio.ts`, `src/sim/arthurTour.ts`, `src/components/OamaruViewport.tsx`: Added queued & protected demo speech (`demo` / `queue`, `protectDemo`, `isDemoSpeechActive()`, `stopSpeech()`) so touching driving controls, horn, ignition, or pedals during Mechanic Arthur's guided tour or parked driving lesson never cancels or truncates his voice, while keeping `engineRunning` protected once Arthur cranks Lizzie.
+  - `src/sim/characterModels.ts`, `src/sim/modelTGeometry.ts`, `src/sim/passengers.ts`: Shifted the left passenger seat outward (`x = +0.275`, slight outward angle), tucked the right-hand driver's inboard left elbow cleanly toward the steering wheel, and posed passenger inboard arms onto their own lap so the passenger's right arm never intersects Mechanic Arthur's left arm.
 
-**Changes**:
-```typescript
-// Hand Crank under front radiator - properly attached to radiator frame
-const handCrank = new THREE.Group();
-handCrank.position.set(0, 0.43, 1.40);
-// Attach crank to radiator cap position for visual connection
-handCrank.userData.attachedToRadCap = true;
-```
+### `v1.5.0` — Mesh Integrity, Solid Physics Collisions & Dock Wiring
+- **Articulated Mesh & Rig Repairs**:
+  - `src/sim/characterModels.ts`: Closed shoulder, hip, head/neck, and hat-seam gaps across human rigs; grounded cane and clothing geometry.
+  - `src/sim/oamaruTraffic.ts`: Added articulated legs/neck to street cats, fixed goose neck tilt/legs/webbed feet, and added proper bench/footboard seating for dray drivers.
+  - `src/sim/modelTGeometry.ts` & `src/components/OamaruViewport.tsx`: Synced front/rear axles and differential mounts with suspension travel so wheels, springs, and chassis never detach.
+- **Solid Bouncing Collisions & AI Separation**:
+  - `src/sim/oamaruTraffic.ts` & `src/components/OamaruViewport.tsx`: Converted pedestrians, cyclists, animals, and the Highland bagpiper from pass-through triggers into solid bouncing physical obstacles (`notifyActorCollision`, `piperHitQueued`).
+  - Added forward lookahead braking and pairwise separation across AI rival cars, horse drays, cyclists, and sidestepping crowds so vehicles no longer drive through parked cars, crates, or each other.
+- **UI & Shortcut Completion**:
+  - `src/components/ControlDock.tsx` & `src/App.tsx`: Fixed broken JSX syntax and shadowed state, wired **Quality** (`Fun` / `Realistic`, `KeyF`) and **HUD** (`KeyU`) toggles across dock, keyboard, and viewport.
+- **Startup Street Speech & Male Voice Quality Fixes**:
+  - `src/components/OamaruViewport.tsx` & `src/sim/audio.ts`: Prevented street dialogue from firing behind the Start Shield modal or before voice initialization/user gesture, deduplicated repeated lines (`12s` window), excluded macOS Eloquence/compact robotic voices (`eddy`, `reed`, `rocko`, `grandpa`, etc.), and restricted character slot selection to top-scoring natural voices (`topQualityTier`) with natural pitch bounds so male characters never fall back to mechanical voices.
+- **Grounded Sidewalks, Building Verandahs & Walking Cane**:
+  - `src/sim/terrain.ts` & `src/sim/oamaruWorld.ts`: Integrated `FOOTPATH_RECTS` (`+0.14m`) and flat building lot heights into `getTerrainHeightAndSurface`, added solid vertical stone side skirts (`skirtDepth = 0.34m`, `DoubleSide` kerb material) and building foundations, and grounded verandah iron posts (with plinth collars), A-frames, crates, and noticeboards flush onto the pavement so sidewalks never levitate and actors/pillars never sink.
+  - `src/sim/characterModels.ts`: Anchored the gentleman's walking cane directly inside his right palm via `canePivot` with a brass grip sphere so the cane never floats detached from his hand.
+- **Milestones, Period Postcard Snapshot & Mobile Haptics**:
+  - `src/sim/achievements.ts`, `OamaruViewport.tsx`, & `ControlDock.tsx`: Implemented 6 persistent Oamaru 1914 milestones with chime notifications, HUD unlock toasts, and a Town **Milestones** drawer (`x/6`).
+  - `OamaruViewport.tsx`, `App.tsx`, & `ControlDock.tsx`: Added **`F12` / `Snapshot` button** rendering the active view synchronously onto a sepia-toned 1914 archival postcard PNG stamped with the nearest historical landmark, date/time, weather, and speed.
+  - `src/components/MobileTouchControls.tsx`: Added safe `navigator.vibrate` tactile pulses on mobile steering, pedals, horn, ignition, crank, passenger, and handbrake taps.
+- **Documentation Consolidation**:
+  - Added **Cinematography & Scene Direction** across `GAME_DESIGN.md`, `plans/visuals/PLAN.md`, and `PLATFORM.md`; consolidated design, version log, platform matrix, and `IDEAS.md` statuses (`done` / `partial` / `not done`).
+- **Signs, *SS Oamaru* Steamer, Hats, Horse Anatomy, Cart Grounding & AI Swerving**:
+  - `src/sim/textures.ts`: Added dynamic `fitFontSize` scaling and `maxWidth` clamping across `createSignTexture` (`goldleaf`, `roofsign`, `ghost`), handbills, and vintage ads so lettering stays cleanly inside frames (`1914 Oamaru Reliability Trial` banner included).
+  - `src/sim/oamaruWorld.ts`: Upgraded *SS Oamaru* from boxy primitives to a sculpted flared hull with forecastle/poop decks, portholes, cargo hatches/winches, two-tier glazed bridge, lifeboats in davits, raked black-banded funnel, masts/derricks/rigging, and soft-feathered drifting `Sprite` coal smoke.
+  - `src/sim/characterModels.ts`: Replaced flat/low caps with domed Edwardian flat caps, raised officer/schoolboy/constable/gentleman/piper crowns to eliminate head clipping, and rebuilt the draft horse neck, poll crest, layered mane, anatomical sculpted head/ears/cup-blinkers, and rooted `LatheGeometry` tail.
+  - `src/sim/terrain.ts` & `src/sim/oamaruTraffic.ts`: Corrected `computeAiAvoidance` lateral normal sign and kerbside swerve fallback so milk drays and traffic smoothly bypass milk churns without stalling, aligned cart/car wheel center heights, repositioned `wharf-gate` onto Sumpter Wharf planks, and grounded blockade and moving drays across front/rear terrain elevations.
 
-**Verification**: TypeScript compilation passes cleanly.
+### `v1.4.0` — Audio Naturalness, Bagpiper Fixes, Mobile Playability & Visual Passes
+- **Bagpiper & Collision Dialogue Fixes** (`src/sim/audio.ts`, `src/sim/oamaruTraffic.ts`, `src/sim/streetVoices.ts`):
+  - Boosted spatial bagpipe gain and restored immediate clean fade-out/cut-off when the piper is knocked down (`piperDown`), eliminating lingering background drone noise.
+  - Restored ironic/scolding street voice cues when hitting the Highland bagpiper (`piperHit`).
+- **Voice Quality Improvements** (`src/sim/audio.ts`):
+  - Filtered out novelty/robotic desktop speech voices (`espeak`, `festival`, `zarvox`, etc.) and scored `en-NZ`, `en-AU`, `en-GB`, and `en-SC` neural/natural voices first with role-based pitch/cadence profiles.
+- **Mobile Touch Controls** (`src/components/MobileTouchControls.tsx`):
+  - Added automatic coarse-pointer / narrow-viewport detection plus manual dock toggle, 44px+ touch-hold steer/pedal buttons, pointer capture, horn, ignition, crank, passenger, and 3-pedal handbrake cycling.
+- **Visual Pass Execution** (`plans/visuals/PLAN.md`, `src/sim/outdoorSky.ts`, `src/sim/heightFog.ts`, `src/sim/waterSurface.ts`, `src/sim/textures.ts`):
+  - Replaced indoor `RoomEnvironment` with procedural outdoor sky-dome + PMREM environment lighting, harbour height fog, subdivided animated harbour water shader with ripple normals and sky Fresnel, dry limestone verge texture (`wornEarth`), and crossed cabbage-tree / macrocarpa foliage cards.
+
+### `v1.3.0` — Start Shield, Resizable Thematic Dock, Independent Recording & Lively Town
+- **Start Shield Modal** (`src/components/StartShieldModal.tsx`):
+  - Added opening heritage shield showing game title, `v1.5.0`, authors (Gilles DEMANEUF & AIStudio), GitHub repository link, **Pre-Race / Ready to Race** button, and expandable Quick Instructions.
+- **Thematic & Resizable Control Dock** (`src/components/ControlDock.tsx`):
+  - Reorganized controls into collapsible thematic sections (`Driving`, `Climate`, `View`, `Town`) with drag-to-move and left/right edge resizing (`320px–1140px`).
+- **Independent Angle Video Recording** (`src/components/OamaruViewport.tsx`):
+  - Decoupled recording camera mode (`recCinema`) from the live driving viewport camera so players can drive in Cockpit/Chase while recording Orbit or another view (`480p@15fps` software GL / `720p@30fps` hardware GL).
+- **Lively 1914 Streets & Z-Fighting Fixes** (`src/sim/textures.ts`, `src/sim/oamaruWorld.ts`, `src/sim/modelTGeometry.ts`):
+  - Added raised-sash open windows, open shopfront doorways, painted 1914 wall advertisements, and denser Saturday market crowds.
+  - Fixed door representation and radiator grille Z-fighting/flickering.
+
+### `v1.1.0 – v1.2.0` — Gameplay Systems, Climate, Heritage & Physics Foundation
+- **Errands, Passengers & Arthur's Tour** (`src/sim/errands.ts`, `src/sim/passengers.ts`): Implemented 4 multi-stop chauffeur errands, 5 interactive passengers, Mechanic Arthur's 6-step cockpit lesson, courtesy scoring, and `localStorage` trial records.
+- **Southern Hemisphere Climate** (`src/sim/climate.ts`): Implemented 45.1°S solar arc, seasonal temperatures, `Auto` weather probabilities, and 5 weather states (`sunny`, `cloudy`, `rainy`, `snowy`, `windy`).
+- **Historical Plaques & Expanded Precinct** (`src/sim/historicalBuildings.ts`, `src/sim/oamaruWorld.ts`): Documented 16 clickable heritage buildings across Harbour, Thames, Itchen, Severn, Sumpter Wharf, and Cape Wanbrow Lighthouse.
 
 ---
 
-### Fix 10: Tire Merged with Curb → Raised to Terrain Level
-**File**: `src/sim/modelTGeometry.ts` (lines 741-744)
+## Historical Fixes Audit (Early Session Baseline: Fixes #1 – #12)
 
-**Problem**: Tires were at y = 0.38 while terrain height is approximately y ≈ 1.0, causing tires to be rendered underground or intersecting curb geometry unrealistically.
+These 12 foundational geometry and viewport fixes resolved early placement and rendering bugs:
 
-**Fix**: Raised all four wheel y-positions from 0.38 to 1.135, consistent with:
-- The driver rig y-position fix (1.135) from earlier fixes
-- The walker feet +0.92 terrain height offset pattern
-- Proper terrain-level tire placement (tire major radius 0.325 sits on terrain at y≈1.0)
-
-**Changes**:
-```typescript
-// Before:
-const wheelPositions: [number, number, number][] = [
-    [0.71, 0.38, 1.27], // FL
-    [-0.71, 0.38, 1.27], // FR
-    [0.71, 0.38, -1.27], // RL
-    [-0.71, 0.38, -1.27], // RR
-];
-
-// After:
-const wheelPositions: [number, number, number][] = [
-    [0.71, 1.135, 1.27], // FL - raised to terrain level
-    [-0.71, 1.135, 1.27], // FR - raised to terrain level
-    [0.71, 1.135, -1.27], // RL - raised to terrain level
-    [-0.71, 1.135, -1.27], // RR - raised to terrain level
-];
-```
-
-**Verification**: TypeScript compilation passes cleanly.
-
----
-
-### Fix 11: Potholes Look Odd → Circular Pit Rendering
-**File**: `src/sim/oamaruWorld.ts` (line 349)
-
-**Problem**: Potholes looked "very odd" due to elliptical scaling of the pit mesh. The pit was scaled with `pitMesh.scale.set(1.06, 1, 0.88)`, stretching the circular pothole pit into an ellipse (1.06× wider in X, 0.88× in Z), making them appear distorted rather than as circular craters.
-
-**Fix**: Changed to `pitMesh.scale.set(1, 1, 1)` - a uniform scale that renders the pothole pit as a proper circle matching the `THREE.CircleGeometry(ph.radius * 0.72, 16)` definition.
-
-**Changes**:
-```typescript
-// Before:
-const pitMesh = new THREE.Mesh(pitGeo, potholePitMat);
-pitMesh.position.y = 0.002;
-pitMesh.scale.set(1.06, 1, 0.88);  // elliptical distortion
-
-// After:
-const pitMesh = new THREE.Mesh(pitGeo, potholePitMat);
-pitMesh.position.y = 0.002;
-pitMesh.scale.set(1, 1, 1);  // circular pit, not elliptical
-```
-
-**Verification**: TypeScript compilation passes cleanly.
-
----
-
-## All Fixes Summary Table
-
-| # | Issue | File | Change |
-|---|-------|------|--------|
-| 1 | Cane rendering order | `src/sim/characterModels.ts` | Move cane behind hand |
-| 2 | Walker feet ground clearance | `src/sim/oamaruTraffic.ts` | +0.92 terrain height offset |
-| 3 | Driver feet clearance | `src/sim/oamaruTraffic.ts` | Driver rig y-position = 1.135 |
-| 4 | Steering wheel alignment | `src/sim/modelTGeometry.ts` | z-position: -0.18 → 0.05 |
-| 5 | Sign text overflow | `src/sim/textures.ts` | Ellipsis truncation of long titles |
-| 6 | Head look controls | `src/App.tsx` + `OamaruViewport.tsx` | Shift+Arrow in cockpit mode |
-| 7 | World enhancements | `src/sim/oamaruWorld.ts` | Extended rails, improved textures |
-| 8 | Grass card position | `src/sim/textures.ts` | Fixed floating grass cards |
-| 9 | Cranking handle detached | `src/sim/modelTGeometry.ts` | `handCrank.userData.attachedToRadCap = true` |
-| 10 | Tire merged with curb | `src/sim/modelTGeometry.ts` | Wheel y-positions: 0.38 → 1.135 |
-| 11 | Potholes look odd | `src/sim/oamaruWorld.ts` | pitMesh.scale: (1.06,1,0.88) → (1,1,1) |
-| 12 | Chassis components at wrong height | `src/sim/modelTGeometry.ts` | Springs/axles/differential raised by +0.755 to terrain level |
-
-**Total fixes in this session**: 4 new fixes (9, 10, 11, 12)
-**Total fixes across all**: 12 fixes
-
----
-
-## Verification
-- ✅ TypeScript compilation passes cleanly (`npx tsc --noEmit` - no errors)
-- ✅ All fixes follow existing code patterns from the codebase
-- ✅ Changes are minimal and targeted to specific issues
-- ✅ No breaking changes to existing functionality
+| # | Issue | File | Resolution |
+|---|---|---|---|
+| 1 | Cane rendering order | `src/sim/characterModels.ts` | Moved cane to render cleanly behind hand |
+| 2 | Walker feet ground clearance | `src/sim/oamaruTraffic.ts` | Applied `+0.92` terrain height offset |
+| 3 | Driver feet clearance | `src/sim/oamaruTraffic.ts` | Raised seated driver rig `y` to `1.135` |
+| 4 | Steering wheel alignment | `src/sim/modelTGeometry.ts` | Adjusted `z`-position from `-0.18` to `0.05` |
+| 5 | Sign text overflow | `src/sim/textures.ts` | Truncated long signboard titles with ellipsis |
+| 6 | Cockpit head look controls | `src/App.tsx`, `OamaruViewport.tsx` | Added `Shift+Arrow` head-look in cockpit camera |
+| 7 | World enhancements | `src/sim/oamaruWorld.ts` | Extended railway/street rails and surface textures |
+| 8 | Grass card position | `src/sim/textures.ts` | Fixed floating grass/foliage card vertical offset |
+| 9 | Detached hand crank | `src/sim/modelTGeometry.ts` | Attached crank pivot (`userData.attachedToRadCap = true`) under front radiator |
+| 10 | Tires sunk into curb | `src/sim/modelTGeometry.ts` | Raised wheel `y`-positions (`0.38` → `1.135`) to match terrain plane |
+| 11 | Elliptical pothole distortion | `src/sim/oamaruWorld.ts` | Normalized `pitMesh.scale` from `(1.06, 1, 0.88)` to `(1, 1, 1)` |
+| 12 | Chassis springs/axles offset | `src/sim/modelTGeometry.ts` | Raised springs, axles, and differential by `+0.755` to terrain level |

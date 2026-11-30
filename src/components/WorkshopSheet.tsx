@@ -1,0 +1,1075 @@
+import React, { useState } from 'react';
+import {
+  Award,
+  BookOpen,
+  Briefcase,
+  Calendar,
+  Camera,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Circle,
+  Cloud,
+  CloudRain,
+  CloudSnow,
+  Code2,
+  Compass,
+  Copy,
+  Download,
+  Flag,
+  Home,
+  Landmark as LandmarkIcon,
+  Map as MapIcon,
+  MapPin,
+  Moon,
+  Pause,
+  Play,
+  RotateCcw,
+  Sliders,
+  Square,
+  Sun,
+  Sunset,
+  Users,
+  Video,
+  Volume2,
+  VolumeX,
+  Wind,
+  X,
+} from 'lucide-react';
+import { OAMARU_ACHIEVEMENTS, UnlockedAchievementsMap } from '../sim/achievements';
+import { ActiveErrandState, OAMARU_ERRANDS } from '../sim/errands';
+import { OAMARU_HISTORICAL_BUILDINGS } from '../sim/historicalBuildings';
+import { PASSENGERS, PassengerHudState, PassengerSpec } from '../sim/passengers';
+import { UNITY_CSHARP_SCRIPTS } from '../sim/unityScripts';
+import {
+  CameraMode,
+  ControlMode,
+  EnvironmentState,
+  HistoricalBuilding,
+  TimeOfDayPreset,
+  TrialMode,
+  VehicleState,
+  WeatherType,
+} from '../sim/types';
+import { CircuitMapSvg, MinimapSharedData } from './MinimapOverlay';
+import type { RecordingStatusState } from './OamaruViewport';
+
+export type WorkshopTab = 'journal' | 'driving' | 'camera' | 'settings';
+type JournalSubTab = 'map' | 'passengers' | 'errands' | 'buildings' | 'milestones';
+
+interface WorkshopSheetProps {
+  open: boolean;
+  activeTab: WorkshopTab;
+  onTabChange: (tab: WorkshopTab) => void;
+  onClose: () => void;
+  telemetry: VehicleState;
+  env: EnvironmentState;
+  minimapData: MinimapSharedData;
+  trialMode: TrialMode;
+  onTrialModeChange: (mode: TrialMode) => void;
+  onRestartRaceGrid: () => void;
+  onResetVehicle: () => void;
+  onOpenTitle: () => void;
+  controlMode: ControlMode;
+  onControlModeChange: (mode: ControlMode) => void;
+  steerSensitivity: number;
+  onSteerSensitivityChange: (val: number) => void;
+  touchControlsEnabled: boolean;
+  onToggleTouchControls: () => void;
+  cameraMode: CameraMode;
+  recordCameraMode: CameraMode;
+  recordingStatus: RecordingStatusState;
+  onCameraChange: (mode: CameraMode) => void;
+  onEnterPhotoMode: () => void;
+  onRecordCameraChange: (mode: CameraMode) => void;
+  onCaptureSnapshot: () => void;
+  onToggleRecording: () => void;
+  gyroLookEnabled: boolean;
+  onToggleGyroLook: () => void;
+  muted: boolean;
+  onToggleMute: () => void;
+  qualityMode: 'fun' | 'realistic';
+  onQualityChange: () => void;
+  showHUD: boolean;
+  onToggleHUD: () => void;
+  onWeatherChange: (weather: WeatherType) => void;
+  onAutoWeatherToggle: () => void;
+  onDayOfYearChange: (day: number) => void;
+  onTimeHourChange: (hour: number) => void;
+  onTimePresetChange: (preset: TimeOfDayPreset) => void;
+  errandState: ActiveErrandState;
+  onStartOrAdvanceErrand: () => void;
+  onCancelErrand: () => void;
+  passengerHud: PassengerHudState;
+  onPassengerAction: () => void;
+  onJumpToPassenger: (spec: PassengerSpec) => void;
+  onJumpToBuilding: (building: HistoricalBuilding) => void;
+  unlockedAchievements: UnlockedAchievementsMap;
+}
+
+export const PauseButton: React.FC<{
+  visible: boolean;
+  isPaused: boolean;
+  onClick: () => void;
+}> = ({ visible, isPaused, onClick }) => {
+  if (!visible) return null;
+  return (
+    <button
+      type="button"
+      data-testid="pause-button"
+      onClick={onClick}
+      aria-label={isPaused ? 'Resume simulation (Esc)' : 'Pause and open workshop sheet (Esc)'}
+      title="Pause & Settings (Esc)"
+      className="fixed top-3 left-3 sm:top-4 sm:left-4 z-[36] flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl border border-white/18 bg-[#161411]/92 px-3 text-xs font-semibold text-[#F4EFE6] shadow-xl backdrop-blur-[2px] hover:bg-[#24201b] hover:border-[#D4A656]/55 transition-colors cursor-pointer"
+    >
+      {isPaused ? (
+        <Play className="h-4 w-4 text-[#E8C073]" />
+      ) : (
+        <Pause className="h-4 w-4 text-[#E8C073]" />
+      )}
+      <span className="hidden sm:inline">{isPaused ? 'Resume' : 'Pause'}</span>
+    </button>
+  );
+};
+
+export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
+  open,
+  activeTab,
+  onTabChange,
+  onClose,
+  telemetry,
+  env,
+  minimapData,
+  trialMode,
+  onTrialModeChange,
+  onRestartRaceGrid,
+  onResetVehicle,
+  onOpenTitle,
+  controlMode,
+  onControlModeChange,
+  steerSensitivity,
+  onSteerSensitivityChange,
+  touchControlsEnabled,
+  onToggleTouchControls,
+  cameraMode,
+  recordCameraMode,
+  recordingStatus,
+  onCameraChange,
+  onEnterPhotoMode,
+  onRecordCameraChange,
+  onCaptureSnapshot,
+  onToggleRecording,
+  gyroLookEnabled,
+  onToggleGyroLook,
+  muted,
+  onToggleMute,
+  qualityMode,
+  onQualityChange,
+  showHUD,
+  onToggleHUD,
+  onWeatherChange,
+  onAutoWeatherToggle,
+  onDayOfYearChange,
+  onTimeHourChange,
+  onTimePresetChange,
+  errandState,
+  onStartOrAdvanceErrand,
+  onCancelErrand,
+  passengerHud,
+  onPassengerAction,
+  onJumpToPassenger,
+  onJumpToBuilding,
+  unlockedAchievements,
+}) => {
+  const [journalSub, setJournalSub] = useState<JournalSubTab>('map');
+  const [confirmLeaveRace, setConfirmLeaveRace] = useState(false);
+  const [confirmResetCar, setConfirmResetCar] = useState(false);
+  const [devExpanded, setDevExpanded] = useState(false);
+  const [selectedScriptIdx, setSelectedScriptIdx] = useState(0);
+  const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+
+  if (!open) return null;
+
+  const isParked = telemetry.handbrakePos > 0.7 || telemetry.speedMps < 0.25;
+  const activeErrand = OAMARU_ERRANDS[errandState.errandIndex] ?? OAMARU_ERRANDS[0];
+  const unlockedCount = Object.keys(unlockedAchievements).length;
+  const activeScript = UNITY_CSHARP_SCRIPTS[selectedScriptIdx] ?? UNITY_CSHARP_SCRIPTS[0];
+
+  const handleCopyScript = async (idx: number, code: string) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedIdx(idx);
+      window.setTimeout(() => setCopiedIdx(null), 1600);
+    } catch {
+      // ignore clipboard blocks
+    }
+  };
+
+  const handleDownloadScript = (filename: string, code: string) => {
+    const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleRequestModeSwitch = (target: TrialMode) => {
+    if (target === trialMode) return;
+    if (trialMode === 'race' && target === 'pre-race') {
+      setConfirmLeaveRace(true);
+      return;
+    }
+    setConfirmLeaveRace(false);
+    onTrialModeChange(target);
+    onClose();
+  };
+
+  const hourFloor = Math.floor(env.timeHour);
+  const minFloor = Math.floor((env.timeHour - hourFloor) * 60);
+  const clockLabel = `${String(hourFloor).padStart(2, '0')}:${String(minFloor).padStart(2, '0')}`;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Oamaru 1914 Workshop & Pause Sheet"
+      data-testid="workshop-sheet"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/62 p-2.5 sm:p-5 backdrop-blur-[3px]"
+    >
+      <div className="flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#D4A656]/45 bg-[#161411] text-[#F4EFE6] shadow-2xl">
+        {/* Top Pause Bar with Resume + Environment Readout */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#1b1814] px-4 py-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono-tabular text-[#E8C073]">
+              <span className="uppercase tracking-wider">Paused</span>
+              <span aria-hidden="true">·</span>
+              <span className="text-[#CFC5B4]">
+                {env.dateLabel}, 1914 · {clockLabel} · {env.temperatureC.toFixed(0)}°C
+              </span>
+            </div>
+            <h2 className="font-display text-base sm:text-lg font-semibold text-[#F6F1E7] truncate">
+              {telemetry.nearestLandmark ? telemetry.nearestLandmark.name : 'Harbour District, Oamaru'}
+            </h2>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              data-testid="workshop-resume-button"
+              onClick={onClose}
+              className="flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#D4A656] px-4 py-2 text-xs sm:text-sm font-semibold text-[#17130E] hover:bg-[#e1b76a] transition-colors cursor-pointer"
+            >
+              <Play className="h-4 w-4" />
+              <span>Resume</span>
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close pause sheet (Esc)"
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-white/12 bg-white/5 text-[#CFC5B4] hover:bg-white/12 hover:text-white cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Four Primary Workshop Tabs */}
+        <div
+          role="tablist"
+          aria-label="Workshop sections"
+          className="flex items-center gap-1.5 overflow-x-auto border-b border-white/10 bg-[#13110e] px-4 py-2"
+        >
+          {(
+            [
+              { id: 'journal', label: 'Map & Journal', icon: Compass },
+              { id: 'driving', label: 'Driving Setup', icon: Sliders },
+              { id: 'camera', label: 'Camera & Postcard', icon: Camera },
+              { id: 'settings', label: 'Settings', icon: Sun },
+            ] as const
+          ).map(({ id, label, icon: Icon }) => {
+            const active = activeTab === id;
+            return (
+              <button
+                key={id}
+                role="tab"
+                aria-selected={active}
+                data-testid={`workshop-tab-${id}`}
+                type="button"
+                onClick={() => onTabChange(id)}
+                className={`flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[#D4A656] text-[#17130E]'
+                    : 'bg-white/6 text-[#CFC5B4] hover:bg-white/12 hover:text-white'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Main Tab Content */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+          {activeTab === 'journal' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    { id: 'map', label: 'Circuit Map', icon: MapIcon },
+                    { id: 'passengers', label: `Passengers (${PASSENGERS.length})`, icon: Users },
+                    { id: 'errands', label: 'Errands', icon: Briefcase },
+                    { id: 'buildings', label: `Buildings (${OAMARU_HISTORICAL_BUILDINGS.length})`, icon: LandmarkIcon },
+                    { id: 'milestones', label: `Milestones (${unlockedCount}/${OAMARU_ACHIEVEMENTS.length})`, icon: Award },
+                  ] as const
+                ).map(({ id, label, icon: Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    data-testid={`journal-sub-${id}`}
+                    onClick={() => setJournalSub(id)}
+                    className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium cursor-pointer transition-colors ${
+                      journalSub === id
+                        ? 'border-[#D4A656]/70 bg-[#D4A656]/20 text-[#E8C073]'
+                        : 'border-white/12 bg-white/5 text-[#CFC5B4] hover:bg-white/10'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </div>
+
+              {journalSub === 'map' && (
+                <div className="grid gap-4 sm:grid-cols-[240px,1fr] items-start">
+                  <div className="overflow-hidden rounded-xl border border-white/12 bg-[#23211d] p-2">
+                    <CircuitMapSvg {...minimapData} viewRadius={175} />
+                  </div>
+                  <div className="space-y-2.5 text-xs text-[#DFD5C5]">
+                    <h3 className="font-display text-base font-semibold text-[#F6F1E7]">
+                      1914 Oamaru Harbour & Whitestone Circuit
+                    </h3>
+                    <p className="leading-relaxed text-[#CFC5B4]">
+                      Follow Harbour Street, Tyne Street, Wansbeck, Humber, Severn, and Thames Street
+                      around the Victorian precinct. Side streets to Sumpter Wharf and Cape Wanbrow
+                      open freely in Pre-Race and seal for the 11-entrant Reliability Trial in Race.
+                    </p>
+                    <div className="grid grid-cols-2 gap-2 rounded-xl border border-white/10 bg-white/4 p-3 text-[11px]">
+                      <div>
+                        <span className="text-[#9E9280]">Gold arrow</span> · Model T
+                      </div>
+                      <div>
+                        <span className="text-[#e6a945]">Amber</span> · Brewery Dray
+                      </div>
+                      <div>
+                        <span className="text-[#6eb6e6]">Blue dot</span> · Cyclist
+                      </div>
+                      <div>
+                        <span className="text-[#2f9460]">Green dot</span> · Bagpiper
+                      </div>
+                      <div>
+                        <span className="text-[#f0c65d]">A</span> · Mechanic Arthur
+                      </div>
+                      <div>
+                        <span className="text-[#f3ede0]">B</span> · Baa-bara (Race OK)
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {journalSub === 'passengers' && (
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/4 px-3 py-2 text-xs">
+                    <span>
+                      {passengerHud.onboardId
+                        ? `Aboard: ${passengerHud.onboardName} → ${passengerHud.dropoffLabel}`
+                        : passengerHud.nearbyWaitingId
+                          ? `${passengerHud.nearbyWaitingName} is waiting nearby (${passengerHud.nearbyWaitingDist}m)`
+                          : 'Pick up passengers along Harbour & Thames Streets (1 seat beside driver).'}
+                    </span>
+                    {(passengerHud.onboardId || passengerHud.nearbyWaitingId) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onPassengerAction();
+                          onClose();
+                        }}
+                        className="rounded-lg bg-[#D4A656] px-3 py-1 text-xs font-semibold text-[#17130E] cursor-pointer"
+                      >
+                        {passengerHud.onboardId ? 'Unload (P)' : 'Board (P)'}
+                      </button>
+                    )}
+                  </div>
+                  <div className="divide-y divide-white/10 rounded-xl border border-white/10 bg-white/3">
+                    {PASSENGERS.map((p) => {
+                      const dist = Math.round(Math.hypot(p.pickupX - telemetry.x, p.pickupZ - telemetry.z));
+                      const blockedInRace = trialMode === 'race' && !p.allowedInRace;
+                      return (
+                        <div key={p.id} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 text-xs font-semibold text-[#F6F1E7]">
+                              <span>{p.name}</span>
+                              {p.allowedInRace && (
+                                <span className="rounded bg-[#D4A656]/22 px-1.5 py-0.5 text-[10px] text-[#E8C073]">
+                                  Race Legal
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-[#CFC5B4] truncate">
+                              {p.pickupLabel} → {p.dropoffLabel} · {dist} m
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={blockedInRace}
+                            onClick={() => {
+                              onJumpToPassenger(p);
+                              onClose();
+                            }}
+                            className="shrink-0 rounded-lg border border-white/15 bg-white/8 px-3 py-1.5 text-xs font-medium text-[#F4EFE6] hover:bg-white/16 disabled:opacity-40 cursor-pointer"
+                          >
+                            {blockedInRace ? 'Pre-Race Only' : 'Drive Here'}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {journalSub === 'errands' && (
+                <div className="space-y-3 rounded-xl border border-white/10 bg-white/4 p-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="font-display text-base font-semibold text-[#F6F1E7]">
+                        {activeErrand.title}
+                      </h3>
+                      <p className="text-xs text-[#CFC5B4]">
+                        {errandState.phase === 'to-dropoff'
+                          ? activeErrand.dropoff.prompt
+                          : activeErrand.pickup.prompt}
+                      </p>
+                    </div>
+                    <span className="font-mono-tabular text-xs text-[#E8C073]">
+                      Completed: {errandState.completedCount}
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#DFD5C5]">
+                    {trialMode === 'race'
+                      ? 'Errands pause during the Race Trial. Switch to Pre-Race to take chauffeur jobs.'
+                      : errandState.statusMessage ??
+                        `Pickup: ${activeErrand.pickup.label} → Dropoff: ${activeErrand.dropoff.label}`}
+                  </p>
+                  {trialMode !== 'race' && (
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onStartOrAdvanceErrand();
+                          onClose();
+                        }}
+                        className="rounded-lg bg-[#D4A656] px-3.5 py-1.5 text-xs font-semibold text-[#17130E] hover:bg-[#e1b76a] cursor-pointer"
+                      >
+                        {errandState.phase === 'idle' ? 'Start Errand' : 'Next Errand'}
+                      </button>
+                      {errandState.phase !== 'idle' && (
+                        <button
+                          type="button"
+                          onClick={onCancelErrand}
+                          className="rounded-lg border border-white/15 bg-white/8 px-3 py-1.5 text-xs text-[#DFD5C5] hover:bg-white/15 cursor-pointer"
+                        >
+                          Cancel Errand
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {journalSub === 'buildings' && (
+                <div className="max-h-[46vh] divide-y divide-white/10 overflow-y-auto rounded-xl border border-white/10 bg-white/3">
+                  {OAMARU_HISTORICAL_BUILDINGS.map((b) => (
+                    <div key={b.id} className="flex items-start justify-between gap-3 px-3.5 py-2.5">
+                      <div className="min-w-0">
+                        <h4 className="text-xs font-semibold text-[#F6F1E7]">
+                          {b.name} <span className="text-[#9E9280]">({b.yearBuilt})</span>
+                        </h4>
+                        <p className="text-[11px] text-[#E8C073]">{b.streetLocation}</p>
+                        <p className="mt-0.5 text-[11px] leading-snug text-[#CFC5B4]">{b.description}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onJumpToBuilding(b);
+                          onClose();
+                        }}
+                        className="shrink-0 flex items-center gap-1 rounded-lg bg-[#D4A656] px-2.5 py-1.5 text-xs font-semibold text-[#17130E] hover:bg-[#e1b76a] cursor-pointer"
+                      >
+                        <MapPin className="h-3 w-3" />
+                        <span>Drive Here</span>
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {journalSub === 'milestones' && (
+                <div className="divide-y divide-white/10 rounded-xl border border-white/10 bg-white/3">
+                  {OAMARU_ACHIEVEMENTS.map((ach) => {
+                    const earnedAt = unlockedAchievements[ach.id];
+                    const isEarned = typeof earnedAt === 'number';
+                    return (
+                      <div key={ach.id} className="flex items-start gap-3 px-3.5 py-2.5">
+                        <span
+                          className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${
+                            isEarned
+                              ? 'border-[#D4A656] bg-[#D4A656] text-[#161411]'
+                              : 'border-white/15 bg-white/5 text-[#7F7566]'
+                          }`}
+                        >
+                          {isEarned ? <Check className="h-3.5 w-3.5" /> : <Award className="h-3.5 w-3.5" />}
+                        </span>
+                        <div>
+                          <div className="text-xs font-semibold text-[#F6F1E7]">
+                            {ach.title} <span className="text-[10px] text-[#9E9280]">· {ach.yearTag}</span>
+                          </div>
+                          <p className="text-[11px] text-[#CFC5B4]">{ach.subtitle}</p>
+                          {isEarned && (
+                            <p className="mt-0.5 font-mono-tabular text-[10px] text-[#9ee0af]">
+                              Earned {new Date(earnedAt).toLocaleDateString()}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeTab === 'driving' && (
+            <div className="space-y-4">
+              <div className="rounded-xl border border-white/10 bg-white/4 p-4 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-semibold text-[#F6F1E7]">Control Scheme</h3>
+                    <p className="text-xs text-[#B7AB98]">
+                      Switch between modern WASD and authentic 1914 3-Pedal & Lever driving.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {(
+                      [
+                        { id: 'standard', label: 'WASD' },
+                        { id: 'authentic', label: '3-Pedal' },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        data-testid={`scheme-${opt.id}`}
+                        disabled={!isParked}
+                        onClick={() => onControlModeChange(opt.id)}
+                        className={`min-h-[40px] rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                          controlMode === opt.id
+                            ? 'bg-[#D4A656] text-[#17130E]'
+                            : 'border border-white/15 bg-white/6 text-[#DFD5C5] hover:bg-white/14'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {!isParked && (
+                  <p data-testid="parked-required-hint" className="text-xs text-[#E8C073]">
+                    Engage Park brake (Space) or stop completely before changing control scheme.
+                  </p>
+                )}
+              </div>
+
+              <div className="rounded-xl border border-white/10 bg-white/4 p-4 space-y-3">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-[#F6F1E7]">Steering Sensitivity</span>
+                  <span className="font-mono-tabular text-[#E8C073]">{steerSensitivity.toFixed(2)}×</span>
+                </div>
+                <input
+                  type="range"
+                  min={0.7}
+                  max={1.35}
+                  step={0.05}
+                  value={steerSensitivity}
+                  onChange={(e) => onSteerSensitivityChange(Number(e.target.value))}
+                  aria-label="Steering sensitivity"
+                  className="w-full accent-[#D4A656] cursor-pointer"
+                />
+              </div>
+
+              <div className="rounded-xl border border-white/10 bg-white/4 p-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-semibold text-[#F6F1E7]">On-Screen Touch Controls</h3>
+                  <p className="text-xs text-[#B7AB98]">
+                    Live steering & pedals overlay for touch screens (hand controls stay live while driving).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={onToggleTouchControls}
+                  className={`min-h-[40px] rounded-lg px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${
+                    touchControlsEnabled
+                      ? 'bg-[#D4A656] text-[#17130E]'
+                      : 'border border-white/15 bg-white/8 text-[#DFD5C5]'
+                  }`}
+                >
+                  {touchControlsEnabled ? 'Touch On' : 'Touch Off'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'camera' && (
+            <div className="space-y-4">
+              <div className="rounded-xl border border-white/10 bg-white/4 p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-semibold text-[#F6F1E7]">Camera & Photo Mode</h3>
+                    <p className="text-xs text-[#B7AB98]">
+                      Keys 1–4 switch views anytime while driving; Photo Mode hides all HUD chrome.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    data-testid="enter-photo-mode-button"
+                    onClick={onEnterPhotoMode}
+                    className="min-h-[40px] rounded-lg bg-[#D4A656] px-3.5 py-1.5 text-xs font-semibold text-[#17130E] hover:bg-[#e1b76a] cursor-pointer"
+                  >
+                    Enter Photo Mode
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {(
+                    [
+                      { id: 'cockpit', label: 'Driver (1)' },
+                      { id: 'chase', label: 'Chase (2)' },
+                      { id: 'bonnet', label: 'Bonnet (3)' },
+                      { id: 'orbit', label: 'Orbit (4)' },
+                    ] as const
+                  ).map((cam) => (
+                    <button
+                      key={cam.id}
+                      type="button"
+                      onClick={() => onCameraChange(cam.id)}
+                      className={`min-h-[40px] rounded-lg border px-3 py-1.5 text-xs font-medium cursor-pointer ${
+                        cameraMode === cam.id
+                          ? 'border-[#D4A656] bg-[#D4A656]/25 text-[#F6F1E7]'
+                          : 'border-white/12 bg-white/5 text-[#CFC5B4] hover:bg-white/10'
+                      }`}
+                    >
+                      {cam.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex items-center justify-between pt-1">
+                  <span className="text-xs text-[#CFC5B4]">Mobile Gyro Head-Look</span>
+                  <button
+                    type="button"
+                    onClick={onToggleGyroLook}
+                    className={`rounded-lg px-3 py-1 text-xs font-semibold cursor-pointer ${
+                      gyroLookEnabled
+                        ? 'bg-[#D4A656] text-[#17130E]'
+                        : 'border border-white/15 bg-white/8 text-[#DFD5C5]'
+                    }`}
+                  >
+                    {gyroLookEnabled ? 'Gyro On' : 'Gyro Off'}
+                  </button>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-white/10 bg-white/4 p-4 space-y-3">
+                <h3 className="text-sm font-semibold text-[#F6F1E7]">1914 Postcard & WebM Capture</h3>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs text-[#B7AB98]">Record Angle:</span>
+                  {(
+                    [
+                      { id: 'cockpit', label: 'Driver' },
+                      { id: 'chase', label: 'Chase' },
+                      { id: 'bonnet', label: 'Bonnet' },
+                      { id: 'orbit', label: 'Orbit (Photo)' },
+                    ] as const
+                  ).map((rec) => (
+                    <button
+                      key={rec.id}
+                      type="button"
+                      onClick={() => onRecordCameraChange(rec.id)}
+                      className={`rounded-lg border px-2.5 py-1 text-xs font-medium cursor-pointer ${
+                        recordCameraMode === rec.id
+                          ? 'border-[#D4A656] bg-[#D4A656]/22 text-[#E8C073]'
+                          : 'border-white/12 bg-white/5 text-[#CFC5B4]'
+                      }`}
+                    >
+                      {rec.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    data-testid="snapshot-button"
+                    onClick={onCaptureSnapshot}
+                    className="flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#D4A656]/55 bg-[#D4A656]/18 px-3.5 py-1.5 text-xs font-semibold text-[#E8C073] hover:bg-[#D4A656]/28 cursor-pointer"
+                  >
+                    <Camera className="h-3.5 w-3.5" />
+                    <span>Save Postcard (F2 / F12)</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="record-webm-button"
+                    onClick={onToggleRecording}
+                    className={`flex min-h-[40px] items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${
+                      recordingStatus.isRecording
+                        ? 'bg-[#d9534f] text-white'
+                        : 'border border-white/15 bg-white/8 text-[#F4EFE6] hover:bg-white/15'
+                    }`}
+                  >
+                    {recordingStatus.isRecording ? (
+                      <>
+                        <Square className="h-3.5 w-3.5 fill-current" />
+                        <span>Stop WebM ({recordingStatus.elapsedSec}s)</span>
+                      </>
+                    ) : (
+                      <>
+                        <Circle className="h-3.5 w-3.5 fill-[#d9534f] text-[#d9534f]" />
+                        <span>Record WebM</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'settings' && (
+            <div className="space-y-4">
+              {/* Weather & Time */}
+              <div className="rounded-xl border border-white/10 bg-white/4 p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-semibold text-[#F6F1E7]">Otago Weather & Daylight</h3>
+                  <button
+                    type="button"
+                    onClick={onAutoWeatherToggle}
+                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold cursor-pointer ${
+                      env.autoWeather
+                        ? 'bg-[#D4A656] text-[#17130E]'
+                        : 'border border-white/15 bg-white/8 text-[#CFC5B4]'
+                    }`}
+                  >
+                    {env.autoWeather ? 'Auto Weather On' : 'Manual Weather'}
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      { id: 'sunny', label: 'Sun', icon: Sun },
+                      { id: 'cloudy', label: 'Cloud', icon: Cloud },
+                      { id: 'rainy', label: 'Rain', icon: CloudRain },
+                      { id: 'snowy', label: 'Snow', icon: CloudSnow },
+                      { id: 'windy', label: 'Wind', icon: Wind },
+                    ] as const
+                  ).map(({ id, label, icon: Icon }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => onWeatherChange(id)}
+                      className={`flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium cursor-pointer ${
+                        env.weather === id
+                          ? 'border-[#D4A656] bg-[#D4A656]/25 text-[#E8C073]'
+                          : 'border-white/12 bg-white/5 text-[#CFC5B4]'
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                      <span>{label}</span>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {(
+                    [
+                      { id: 'day', label: 'Day', icon: Sun },
+                      { id: 'dusk', label: 'Dusk', icon: Sunset },
+                      { id: 'night', label: 'Night', icon: Moon },
+                      { id: 'auto', label: 'Cycle', icon: Video },
+                    ] as const
+                  ).map(({ id, label, icon: Icon }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => onTimePresetChange(id)}
+                      className={`flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium cursor-pointer ${
+                        env.timePreset === id
+                          ? 'border-[#D4A656] bg-[#D4A656]/25 text-[#E8C073]'
+                          : 'border-white/12 bg-white/5 text-[#CFC5B4]'
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                      <span>{label}</span>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2 pt-1 text-xs">
+                  <label className="space-y-1">
+                    <div className="flex justify-between text-[#CFC5B4]">
+                      <span>Time of Day</span>
+                      <span className="font-mono-tabular text-[#E8C073]">{clockLabel}</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={23.9}
+                      step={0.25}
+                      value={env.timeHour}
+                      onChange={(e) => onTimeHourChange(Number(e.target.value))}
+                      className="w-full accent-[#D4A656] cursor-pointer"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <div className="flex justify-between text-[#CFC5B4]">
+                      <span className="flex items-center gap-1">
+                        <Calendar className="h-3 w-3" /> Season Date
+                      </span>
+                      <span className="font-mono-tabular text-[#E8C073]">{env.dateLabel}</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={1}
+                      max={365}
+                      step={1}
+                      value={env.dayOfYear}
+                      onChange={(e) => onDayOfYearChange(Number(e.target.value))}
+                      className="w-full accent-[#D4A656] cursor-pointer"
+                    />
+                  </label>
+                </div>
+              </div>
+
+              {/* Audio, Graphics Quality, HUD */}
+              <div className="grid gap-2.5 sm:grid-cols-3">
+                <button
+                  type="button"
+                  onClick={onToggleMute}
+                  className="flex min-h-[44px] items-center justify-between rounded-xl border border-white/12 bg-white/5 px-3.5 py-2 text-xs font-medium cursor-pointer hover:bg-white/10"
+                >
+                  <span className="flex items-center gap-1.5">
+                    {muted ? <VolumeX className="h-4 w-4 text-[#d9534f]" /> : <Volume2 className="h-4 w-4 text-[#E8C073]" />}
+                    <span>Audio</span>
+                  </span>
+                  <span className="text-[#E8C073]">{muted ? 'Muted' : 'On'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="settings-quality-toggle"
+                  onClick={onQualityChange}
+                  className="flex min-h-[44px] items-center justify-between rounded-xl border border-white/12 bg-white/5 px-3.5 py-2 text-xs font-medium cursor-pointer hover:bg-white/10"
+                >
+                  <span>Quality</span>
+                  <span className="font-semibold text-[#E8C073] capitalize">{qualityMode}</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="settings-hud-toggle"
+                  onClick={onToggleHUD}
+                  className="flex min-h-[44px] items-center justify-between rounded-xl border border-white/12 bg-white/5 px-3.5 py-2 text-xs font-medium cursor-pointer hover:bg-white/10"
+                >
+                  <span>HUD (U)</span>
+                  <span className="font-semibold text-[#E8C073]">{showHUD ? 'Full' : 'Minimal'}</span>
+                </button>
+              </div>
+
+              {/* About / Developer Block (Unity C# + Full Key Reference) */}
+              <div className="rounded-xl border border-white/10 bg-white/4">
+                <button
+                  type="button"
+                  onClick={() => setDevExpanded((p) => !p)}
+                  className="flex w-full items-center justify-between px-4 py-3 text-xs font-semibold text-[#F6F1E7] cursor-pointer"
+                >
+                  <span className="flex items-center gap-2">
+                    <BookOpen className="h-4 w-4 text-[#E8C073]" />
+                    <span>About, Key Reference & Unity C# Developer Export</span>
+                  </span>
+                  {devExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                </button>
+                {devExpanded && (
+                  <div className="border-t border-white/10 p-4 space-y-4 text-xs">
+                    <div className="grid gap-1.5 sm:grid-cols-2 text-[11px] text-[#DFD5C5]">
+                      <div><strong className="text-[#E8C073]">W / A / S / D · Arrows</strong> — Steer & Drive</div>
+                      <div><strong className="text-[#E8C073]">I · C</strong> — Ignition & Hand-Crank</div>
+                      <div><strong className="text-[#E8C073]">H · P · L · V</strong> — Horn, Passenger, Lamps, Wiper</div>
+                      <div><strong className="text-[#E8C073]">Q / E · Space · X</strong> — Spark, Park Brake, Reverse</div>
+                      <div><strong className="text-[#E8C073]">Shift (3-Pedal)</strong> — Low Gear Pedal</div>
+                      <div><strong className="text-[#E8C073]">1–4 · RMB Drag · B / Z</strong> — Views & Head-Look</div>
+                      <div><strong className="text-[#E8C073]">U · M · Esc</strong> — HUD Minimal, Map, Pause</div>
+                      <div><strong className="text-[#E8C073]">Hold R (1s) · F2 / F12</strong> — Reset Car, Postcard</div>
+                    </div>
+
+                    <div className="space-y-2 border-t border-white/10 pt-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="flex items-center gap-1.5 font-semibold text-[#F6F1E7]">
+                          <Code2 className="h-4 w-4 text-[#E8C073]" />
+                          Unity C# Scripts ({activeScript.filename})
+                        </span>
+                        <div className="flex gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleCopyScript(selectedScriptIdx, activeScript.code)}
+                            className="flex items-center gap-1 rounded border border-white/15 px-2.5 py-1 text-[11px] cursor-pointer"
+                          >
+                            <Copy className="h-3 w-3" />
+                            <span>{copiedIdx === selectedScriptIdx ? 'Copied' : 'Copy'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDownloadScript(activeScript.filename, activeScript.code)}
+                            className="flex items-center gap-1 rounded bg-[#D4A656] px-2.5 py-1 text-[11px] font-semibold text-[#17130E] cursor-pointer"
+                          >
+                            <Download className="h-3 w-3" />
+                            <span>.cs</span>
+                          </button>
+                        </div>
+                      </div>
+                      <div className="flex gap-1.5 overflow-x-auto">
+                        {UNITY_CSHARP_SCRIPTS.map((script, idx) => (
+                          <button
+                            key={script.filename}
+                            type="button"
+                            onClick={() => setSelectedScriptIdx(idx)}
+                            className={`rounded px-2.5 py-1 text-[11px] whitespace-nowrap cursor-pointer ${
+                              selectedScriptIdx === idx
+                                ? 'bg-[#D4A656] text-[#17130E] font-semibold'
+                                : 'bg-white/6 text-[#CFC5B4]'
+                            }`}
+                          >
+                            {script.filename}
+                          </button>
+                        ))}
+                      </div>
+                      <pre className="max-h-40 overflow-auto rounded-lg bg-[#100e0c] p-3 font-mono-tabular text-[11px] text-[#DFD5C5]">
+                        {activeScript.code}
+                      </pre>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Footer Session Actions: Reset/Restart, Pre-Race/Race Switch (with confirm), Title */}
+        <div className="border-t border-white/10 bg-[#1b1814] px-4 py-3 space-y-2.5">
+          {confirmLeaveRace && (
+            <div
+              data-testid="confirm-leave-race"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#d96b52]/65 bg-[#2a1612] px-3.5 py-2 text-xs text-[#fbeae6]"
+            >
+              <span>Leave active Race? Current lap and grid progress will be reset.</span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmLeaveRace(false)}
+                  className="rounded-lg border border-white/15 px-3 py-1 text-xs cursor-pointer"
+                >
+                  Stay in Race
+                </button>
+                <button
+                  type="button"
+                  data-testid="confirm-leave-race-yes"
+                  onClick={() => {
+                    setConfirmLeaveRace(false);
+                    onTrialModeChange('pre-race');
+                    onClose();
+                  }}
+                  className="rounded-lg bg-[#d96b52] px-3 py-1 text-xs font-semibold text-white cursor-pointer"
+                >
+                  Switch to Pre-Race
+                </button>
+              </div>
+            </div>
+          )}
+
+          {confirmResetCar && (
+            <div
+              data-testid="confirm-reset-car"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D4A656]/55 bg-[#241e15] px-3.5 py-2 text-xs text-[#F6F1E7]"
+            >
+              <span>{trialMode === 'race' ? 'Restart the 11-car Race grid?' : 'Return Model T to Harbour St start?'}</span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmResetCar(false)}
+                  className="rounded-lg border border-white/15 px-3 py-1 text-xs cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmResetCar(false);
+                    if (trialMode === 'race') onRestartRaceGrid();
+                    else onResetVehicle();
+                    onClose();
+                  }}
+                  className="rounded-lg bg-[#D4A656] px-3 py-1 text-xs font-semibold text-[#17130E] cursor-pointer"
+                >
+                  Confirm
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                data-testid="workshop-reset-button"
+                onClick={() => setConfirmResetCar(true)}
+                className="flex min-h-[40px] items-center gap-1.5 rounded-xl border border-white/15 bg-white/8 px-3 py-1.5 text-xs font-medium text-[#F4EFE6] hover:bg-white/15 cursor-pointer"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>{trialMode === 'race' ? 'Restart Grid' : 'Reset Car'}</span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="workshop-switch-mode"
+                onClick={() => handleRequestModeSwitch(trialMode === 'race' ? 'pre-race' : 'race')}
+                className="flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#D4A656]/45 bg-[#D4A656]/15 px-3 py-1.5 text-xs font-semibold text-[#E8C073] hover:bg-[#D4A656]/25 cursor-pointer"
+              >
+                <Flag className="h-3.5 w-3.5" />
+                <span>{trialMode === 'race' ? 'Switch to Pre-Race' : 'Enter 11-Car Race'}</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              data-testid="workshop-title-button"
+              onClick={onOpenTitle}
+              className="flex min-h-[40px] items-center gap-1.5 rounded-xl border border-white/15 bg-white/6 px-3 py-1.5 text-xs font-medium text-[#CFC5B4] hover:text-white hover:bg-white/12 cursor-pointer"
+            >
+              <Home className="h-3.5 w-3.5" />
+              <span>Title</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

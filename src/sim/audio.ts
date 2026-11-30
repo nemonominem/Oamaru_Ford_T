@@ -1,9 +1,63 @@
 import { SpatialTrafficAudioHints } from './oamaruTraffic';
 import { EnvironmentState, VehicleState } from './types';
 
+export interface QaAudioSourceGains {
+  master: number;
+  engine: number;
+  gearWhine: number;
+  horn: number;
+  bagpipes: number;
+  gull: number;
+  ocean: number;
+  hoovesFootsteps: number;
+  tyreScrub: number;
+  effects: number;
+}
+
+export interface QaAudioSnapshot {
+  initialized: boolean;
+  muted: boolean;
+  contextState: AudioContextState | 'uninitialized';
+  sampleRate: number;
+  rms: number;
+  peak: number;
+  clipping: boolean;
+  peakClipCount: number;
+  gains: QaAudioSourceGains;
+  speechBusy: boolean;
+  demoSpeechActive: boolean;
+}
+
+export interface QaSpeechLogEntry {
+  id: number;
+  who: string;
+  text: string;
+  voice: string | null;
+  lang: string | null;
+  priority: 'ambient' | 'interrupt' | 'demo' | 'queue' | 'sheep-bleat';
+  status: 'queued' | 'speaking' | 'paused' | 'ended' | 'cancelled' | 'error' | 'skipped' | 'synthesized';
+  queuedAtMs: number;
+  startAtMs: number | null;
+  endAtMs: number | null;
+  cancelAtMs: number | null;
+  cancelReason: string | null;
+  pausedAtMs?: number | null;
+  resumedAtMs?: number | null;
+  wasPaused?: boolean;
+}
+
 export class ModelTAudioEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
+  private effectsGain: GainNode | null = null;
+  private analyser: AnalyserNode | null = null;
+  private analyserTimeDomain: Float32Array<ArrayBuffer> | null = null;
+  private peakClipCount = 0;
+  private hornActiveUntilSec = 0;
+  private gullActiveUntilSec = 0;
+  private gullLastVol = 0;
+  private hoofActiveUntilSec = 0;
+  private hoofLastVol = 0;
   private recordDest: MediaStreamAudioDestinationNode | null = null;
 
   // Vehicle & Surface
@@ -20,6 +74,9 @@ export class ModelTAudioEngine {
   private roadNoiseSource: AudioBufferSourceNode | null = null;
   private roadFilter: BiquadFilterNode | null = null;
   private roadGain: GainNode | null = null;
+  private tyreScrubSource: AudioBufferSourceNode | null = null;
+  private tyreScrubFilter: BiquadFilterNode | null = null;
+  private tyreScrubGain: GainNode | null = null;
 
   // Weather
   private rainSource: AudioBufferSourceNode | null = null;
@@ -96,10 +153,44 @@ export class ModelTAudioEngine {
   private wasPiperDown = false;
 
   private muted = false;
+  private paused = false;
+  private pausedStartedAtMs = 0;
   private initialized = false;
   private cachedVoices: SpeechSynthesisVoice[] = [];
   private voicesListenerBound = false;
   private voicesLoaded = false;
+  private lastSpokenText = '';
+  private lastSpokenAt = 0;
+  private demoSpeechProtectedUntilMs = 0;
+  private activeDemoUtterances = 0;
+  private speechLog: QaSpeechLogEntry[] = [];
+  private speechLogSeq = 0;
+
+  constructor() {
+    this.bindVoiceListener();
+  }
+
+  private pushSpeechLog(entry: Omit<QaSpeechLogEntry, 'id'>): QaSpeechLogEntry {
+    this.speechLogSeq += 1;
+    const full: QaSpeechLogEntry = { id: this.speechLogSeq, ...entry };
+    this.speechLog.push(full);
+    if (this.speechLog.length > 120) {
+      this.speechLog.shift();
+    }
+    return full;
+  }
+
+  private markActiveSpeechCancelled(reason: string): void {
+    const nowMs = performance.now();
+    for (let i = this.speechLog.length - 1; i >= 0; i--) {
+      const item = this.speechLog[i];
+      if (item.status === 'queued' || item.status === 'speaking' || item.status === 'paused') {
+        item.status = 'cancelled';
+        item.cancelAtMs = nowMs;
+        item.cancelReason = reason;
+      }
+    }
+  }
 
   private refreshVoices = (): void => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
@@ -134,14 +225,15 @@ export class ModelTAudioEngine {
     source: AudioNode,
     pan: number
   ): void {
-    if (!this.ctx || !this.masterGain) return;
+    const dest = this.effectsGain ?? this.masterGain;
+    if (!this.ctx || !dest) return;
     if (typeof this.ctx.createStereoPanner === 'function') {
       const panner = this.ctx.createStereoPanner();
       panner.pan.value = Math.max(-0.95, Math.min(0.95, pan));
       source.connect(panner);
-      panner.connect(this.masterGain);
+      panner.connect(dest);
     } else {
-      source.connect(this.masterGain);
+      source.connect(dest);
     }
   }
 
@@ -164,8 +256,18 @@ export class ModelTAudioEngine {
 
     const master = ctx.createGain();
     master.gain.value = this.muted ? 0 : 0.36;
-    master.connect(ctx.destination);
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 1024;
+    master.connect(analyser);
+    analyser.connect(ctx.destination);
     this.masterGain = master;
+    this.analyser = analyser;
+    this.analyserTimeDomain = new Float32Array(analyser.fftSize);
+
+    const effectsBus = ctx.createGain();
+    effectsBus.gain.value = 1.0;
+    effectsBus.connect(master);
+    this.effectsGain = effectsBus;
 
     // 4-cylinder Model T chug
     const filter = ctx.createBiquadFilter();
@@ -290,6 +392,24 @@ export class ModelTAudioEngine {
     this.roadNoiseSource = noiseSrc;
     this.roadFilter = roadFilter;
     this.roadGain = roadGain;
+
+    // Surface-sensitive tyre scrub / gravel skid channel
+    const scrubSrc = ctx.createBufferSource();
+    scrubSrc.buffer = noiseBuffer;
+    scrubSrc.loop = true;
+    const scrubFilter = ctx.createBiquadFilter();
+    scrubFilter.type = 'bandpass';
+    scrubFilter.frequency.value = 1140;
+    scrubFilter.Q.value = 1.8;
+    const scrubGain = ctx.createGain();
+    scrubGain.gain.value = 0;
+    scrubSrc.connect(scrubFilter);
+    scrubFilter.connect(scrubGain);
+    scrubGain.connect(master);
+    scrubSrc.start();
+    this.tyreScrubSource = scrubSrc;
+    this.tyreScrubFilter = scrubFilter;
+    this.tyreScrubGain = scrubGain;
 
     // Rain patter
     const rainSrc = ctx.createBufferSource();
@@ -612,10 +732,11 @@ export class ModelTAudioEngine {
   public setMuted(muted: boolean): void {
     this.muted = muted;
     if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setTargetAtTime(muted ? 0 : 0.36, this.ctx.currentTime, 0.05);
+      this.masterGain.gain.setTargetAtTime(muted || this.paused ? 0 : 0.36, this.ctx.currentTime, 0.05);
     }
     if (muted && typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
+        this.markActiveSpeechCancelled('muted');
         window.speechSynthesis.cancel();
       } catch {
         // ignore speech synthesis errors
@@ -625,6 +746,80 @@ export class ModelTAudioEngine {
 
   public isMuted(): boolean {
     return this.muted;
+  }
+
+  public setPaused(paused: boolean): void {
+    if (this.paused === paused) return;
+    this.paused = paused;
+    const nowMs = performance.now();
+
+    if (this.ctx) {
+      if (paused) {
+        this.pausedStartedAtMs = nowMs;
+        if (this.masterGain) {
+          this.masterGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.02);
+        }
+        if (this.ctx.state === 'running') {
+          void this.ctx.suspend().catch(() => {});
+        }
+      } else {
+        const pausedDur = this.pausedStartedAtMs > 0 ? Math.max(0, nowMs - this.pausedStartedAtMs) : 0;
+        if (this.demoSpeechProtectedUntilMs > 0) {
+          this.demoSpeechProtectedUntilMs += pausedDur;
+        }
+        this.pausedStartedAtMs = 0;
+        if (this.ctx.state === 'suspended') {
+          void this.ctx.resume().catch(() => {});
+        }
+        if (this.masterGain) {
+          this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.36, this.ctx.currentTime, 0.04);
+        }
+      }
+    } else if (!paused && this.pausedStartedAtMs > 0) {
+      const pausedDur = Math.max(0, nowMs - this.pausedStartedAtMs);
+      if (this.demoSpeechProtectedUntilMs > 0) {
+        this.demoSpeechProtectedUntilMs += pausedDur;
+      }
+      this.pausedStartedAtMs = 0;
+    } else if (paused) {
+      this.pausedStartedAtMs = nowMs;
+    }
+
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        const synth = window.speechSynthesis;
+        if (paused) {
+          if (synth.speaking || synth.pending) {
+            synth.pause();
+          }
+          for (let i = this.speechLog.length - 1; i >= 0; i--) {
+            const item = this.speechLog[i];
+            if (item.status === 'speaking' || item.status === 'queued') {
+              item.status = 'paused';
+              item.pausedAtMs = nowMs;
+              item.wasPaused = true;
+            }
+          }
+        } else {
+          if (synth.paused) {
+            synth.resume();
+          }
+          for (let i = this.speechLog.length - 1; i >= 0; i--) {
+            const item = this.speechLog[i];
+            if (item.status === 'paused') {
+              item.status = item.startAtMs !== null ? 'speaking' : 'queued';
+              item.resumedAtMs = nowMs;
+            }
+          }
+        }
+      } catch {
+        // ignore speechSynthesis pause/resume errors
+      }
+    }
+  }
+
+  public isPaused(): boolean {
+    return this.paused;
   }
 
   private playConstableWhistleCue(volumeScale: number): void {
@@ -672,42 +867,52 @@ export class ModelTAudioEngine {
     const english = voices.filter((v) => /^en/i.test(v.lang));
     const rawPool = english.length > 0 ? english : voices;
 
-    // Exclude legacy novelty/robotic synths whenever natural voices exist
+    // Exclude legacy novelty, Eloquence, and compact robotic synths whenever natural voices exist
     const roboticRx =
-      /(espeak|festival|albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|fred|good news|hysterical|junior|pipe organ|trinoids|whisper|zarvox|jester|superstar|organ)/i;
+      /(espeak|festival|albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|fred|good news|hysterical|junior|pipe organ|trinoids|whisper|zarvox|jester|superstar|organ|eddy|reed|rocko|grandpa|grandma|flo|sandy|shelley|ralph|bruce|agnes|princess|kathy|vicki|\bcompact\b)/i;
     const cleanPool = rawPool.filter((v) => !roboticRx.test(v.name));
     const pool = cleanPool.length > 0 ? cleanPool : rawPool;
 
     const femaleHint =
-      /\b(samantha|karen|victoria|kate|serena|tessa|moira|fiona|veena|allison|ava|susan|zira|hazel|libby|sonia|natasha|clara|mia|molly|emma|amy|jenny|aria|joanna|salli|kimberly|female|woman|girl|catherine|stephanie|alice|ellen|kathy|melody|nicky|shelley|sandy|flo)\b/i;
+      /\b(samantha|karen|victoria|kate|serena|tessa|moira|fiona|veena|allison|ava|susan|zira|hazel|libby|sonia|natasha|clara|mia|molly|emma|amy|jenny|aria|joanna|salli|kimberly|female|woman|girl|catherine|stephanie|alice|ellen|melody|nicky)\b/i;
     const maleHint =
-      /\b(daniel|arthur|oliver|gordon|george|ryan|william|james|david|mark|alex|tom|lee|rishi|guy|christopher|eric|brian|matthew|justin|male|man|rory|thomas|edward|mitchell|eddy|reed|rocko)\b/i;
+      /\b(daniel|arthur|oliver|gordon|george|ryan|william|james|david|mark|alex|tom|lee|rishi|guy|christopher|eric|brian|matthew|justin|male|man|rory|thomas|edward|mitchell|andrew|steven)\b/i;
 
     const voiceQualityScore = (v: SpeechSynthesisVoice): number => {
       let score = 0;
       // Regional authenticity for 1914 Otago NZ
-      if (/en[-_]NZ/i.test(v.lang)) score += 60;
-      else if (/en[-_]AU/i.test(v.lang)) score += 48;
-      else if (/en[-_]GB/i.test(v.lang)) score += 42;
-      else if (/en[-_]IE|en[-_]ZA|en[-_]SC/i.test(v.lang)) score += 32;
-      else score += 16;
+      if (/en[-_]NZ/i.test(v.lang)) score += 62;
+      else if (/en[-_]AU/i.test(v.lang)) score += 50;
+      else if (/en[-_]GB/i.test(v.lang)) score += 44;
+      else if (/en[-_]IE|en[-_]ZA|en[-_]SC/i.test(v.lang)) score += 34;
+      else score += 14;
 
-      // Prefer neural / natural / enhanced voices over flat legacy desktop voices
-      if (/(natural|neural|online)/i.test(v.name)) score += 90;
-      if (/(enhanced|premium|siri|google)/i.test(v.name)) score += 65;
-      if (/\b(libby|sonia|ryan|aria|jenny|natasha|william|molly|mitchell|daniel|samantha|karen|serena|oliver|kate|tessa|moira|fiona)\b/i.test(v.name)) {
+      // Strongly prefer neural / natural / enhanced / Google voices over flat legacy desktop voices
+      if (/(natural|neural|online)/i.test(v.name)) score += 120;
+      if (/(enhanced|premium|siri|google)/i.test(v.name)) score += 85;
+      if (/\b(libby|sonia|ryan|aria|jenny|natasha|william|molly|mitchell|daniel|samantha|karen|serena|oliver|kate|tessa|moira|fiona|arthur|george)\b/i.test(v.name)) {
         score += 38;
       }
-      if (!v.localService) score += 14;
+      if (/\b(desktop|legacy)\b/i.test(v.name)) score -= 45;
+      if (!v.localService) score += 18;
       return score;
     };
 
     const sortByNaturalQuality = (arr: SpeechSynthesisVoice[]) =>
       [...arr].sort((a, b) => voiceQualityScore(b) - voiceQualityScore(a));
 
-    const sortedAll = sortByNaturalQuality(pool);
-    const femaleVoices = sortByNaturalQuality(pool.filter((v) => femaleHint.test(v.name)));
-    const maleVoices = sortByNaturalQuality(pool.filter((v) => maleHint.test(v.name) && !femaleHint.test(v.name)));
+    // Only retain voices near the top quality score in each pool so character slots
+    // never degrade into low-quality legacy voices just to fill extra slots.
+    const topQualityTier = (arr: SpeechSynthesisVoice[]): SpeechSynthesisVoice[] => {
+      const sorted = sortByNaturalQuality(arr);
+      if (sorted.length <= 1) return sorted;
+      const topScore = voiceQualityScore(sorted[0]);
+      return sorted.filter((v) => voiceQualityScore(v) >= topScore - 35);
+    };
+
+    const sortedAll = topQualityTier(pool);
+    const femaleVoices = topQualityTier(pool.filter((v) => femaleHint.test(v.name)));
+    const maleVoices = topQualityTier(pool.filter((v) => maleHint.test(v.name) && !femaleHint.test(v.name)));
 
     const pickFrom = (preferred: SpeechSynthesisVoice[], slot: number): SpeechSynthesisVoice | null => {
       if (preferred.length > 0) return preferred[slot % preferred.length];
@@ -715,87 +920,178 @@ export class ModelTAudioEngine {
       return null;
     };
 
-    const jitter = () => (Math.random() - 0.5) * 0.04;
-    const clampPitch = (p: number) => Math.max(0.84, Math.min(1.18, p));
-    const clampRate = (r: number) => Math.max(0.90, Math.min(1.08, r));
+    const jitter = () => (Math.random() - 0.5) * 0.03;
+    const clampPitch = (p: number) => Math.max(0.90, Math.min(1.10, p));
+    const clampRate = (r: number) => Math.max(0.92, Math.min(1.02, r));
 
     const norm = role.toLowerCase();
     if (norm === 'lady') {
       return {
         voice: pickFrom(femaleVoices, 0) ?? pickFrom(sortedAll, 0),
-        pitch: clampPitch((isScolding ? 1.13 : 1.07) + jitter()),
-        rate: clampRate(Math.min((isScolding ? 1.03 : 0.96) + jitter() * 0.5, 0.98)),
+        pitch: clampPitch((isScolding ? 1.07 : 1.03) + jitter()),
+        rate: clampRate((isScolding ? 1.00 : 0.96) + jitter() * 0.4),
       };
     }
     if (norm === 'schoolboy') {
       const youthList = femaleVoices.length > 1 ? [femaleVoices[1], femaleVoices[0]] : sortedAll;
       return {
         voice: pickFrom(youthList, 0) ?? pickFrom(sortedAll, 0),
-        pitch: clampPitch(1.15 + jitter()),
-        rate: clampRate(Math.min(1.05 + jitter() * 0.5, 0.98)),
+        pitch: clampPitch(1.09 + jitter()),
+        rate: clampRate(1.00 + jitter() * 0.4),
       };
     }
     if (norm === 'newsboy') {
       const youthList = femaleVoices.length > 0 ? femaleVoices : sortedAll;
       return {
         voice: pickFrom(youthList, 1) ?? pickFrom(sortedAll, 0),
-        pitch: clampPitch(1.12 + jitter()),
-        rate: clampRate(Math.min(1.06 + jitter() * 0.5, 0.98)),
+        pitch: clampPitch(1.07 + jitter()),
+        rate: clampRate(1.01 + jitter() * 0.4),
       };
     }
     if (norm === 'captain') {
       return {
         voice: pickFrom(maleVoices, 0) ?? pickFrom(sortedAll, 0),
-        pitch: clampPitch(0.86 + jitter()),
-        rate: clampRate(Math.min(0.92 + jitter() * 0.5, 0.98)),
+        pitch: clampPitch(0.91 + jitter()),
+        rate: clampRate(0.94 + jitter() * 0.4),
       };
     }
     if (norm === 'constable') {
       return {
         voice: pickFrom(maleVoices, 1) ?? pickFrom(sortedAll, 0),
-        pitch: clampPitch(0.9 + jitter()),
-        rate: clampRate(Math.min((isScolding ? 1.02 : 0.95) + jitter() * 0.5, 0.98)),
+        pitch: clampPitch(0.94 + jitter()),
+        rate: clampRate((isScolding ? 0.99 : 0.95) + jitter() * 0.4),
       };
     }
     if (norm === 'dockworker') {
       return {
         voice: pickFrom(maleVoices, 2) ?? pickFrom(sortedAll, 0),
-        pitch: clampPitch(0.92 + jitter()),
-        rate: clampRate(Math.min((isScolding ? 1.04 : 0.98) + jitter() * 0.5, 0.98)),
+        pitch: clampPitch(0.95 + jitter()),
+        rate: clampRate((isScolding ? 1.00 : 0.97) + jitter() * 0.4),
       };
     }
     if (norm === 'mechanic') {
       return {
         voice: pickFrom(maleVoices, 3) ?? pickFrom(sortedAll, 0),
-        pitch: clampPitch(0.97 + jitter()),
-        rate: clampRate(Math.min(0.99 + jitter() * 0.5, 0.98)),
+        pitch: clampPitch(0.98 + jitter()),
+        rate: clampRate(0.97 + jitter() * 0.4),
       };
     }
     return {
       voice: pickFrom(maleVoices, 4) ?? pickFrom(sortedAll, 0),
-      pitch: clampPitch((isScolding ? 1.03 : 0.99) + jitter()),
-      rate: clampRate(Math.min((isScolding ? 1.02 : 0.96) + jitter() * 0.5, 0.98)),
+      pitch: clampPitch((isScolding ? 1.01 : 0.98) + jitter()),
+      rate: clampRate((isScolding ? 1.00 : 0.96) + jitter() * 0.4),
     };
+  }
+
+  public isSpeechBusy(): boolean {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
+    try {
+      return window.speechSynthesis.speaking || window.speechSynthesis.pending;
+    } catch {
+      return false;
+    }
+  }
+
+  public isDemoSpeechActive(): boolean {
+    if (this.activeDemoUtterances > 0 && performance.now() < this.demoSpeechProtectedUntilMs) {
+      return this.isSpeechBusy() || performance.now() < this.demoSpeechProtectedUntilMs;
+    }
+    return false;
+  }
+
+  public stopSpeech(reason = 'stopSpeech'): void {
+    this.activeDemoUtterances = 0;
+    this.demoSpeechProtectedUntilMs = 0;
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    try {
+      this.markActiveSpeechCancelled(reason);
+      window.speechSynthesis.cancel();
+    } catch {
+      // ignore speech synthesis errors
+    }
   }
 
   public speakStreetLine(
     text: string,
     role: string,
     isScolding: boolean,
-    volumeScale: number
+    volumeScale: number,
+    options?: {
+      priority?: 'ambient' | 'interrupt' | 'demo' | 'queue';
+      protectDemo?: boolean;
+    }
   ): void {
-    if (this.muted) return;
-    if (role === 'Sheep') {
-      this.playPassengerSheepBleat();
+    if (this.muted || this.paused || !this.initialized) return;
+    const nowMs = performance.now();
+    if (role.toLowerCase() === 'sheep') {
+      this.playPassengerSheepBleat(isScolding ? 'indignant' : 'curious');
+      this.pushSpeechLog({
+        who: role,
+        text: text.slice(0, 80),
+        voice: 'WebAudio-SheepFormant',
+        lang: 'nz-merino',
+        priority: 'sheep-bleat',
+        status: 'synthesized',
+        queuedAtMs: nowMs,
+        startAtMs: nowMs,
+        endAtMs: nowMs + 650,
+        cancelAtMs: null,
+        cancelReason: null,
+      });
       return;
     }
     this.bindVoiceListener();
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     try {
       const synth = window.speechSynthesis;
-      if (isScolding) {
+      const formatted = this.formatSpeechText(text);
+      const snippet = formatted.slice(0, 80);
+      const priority = options?.priority ?? (isScolding ? 'interrupt' : 'ambient');
+      const protectDemo = Boolean(options?.protectDemo || priority === 'demo' || priority === 'queue');
+
+      if (formatted === this.lastSpokenText && nowMs - this.lastSpokenAt < 12000) {
+        return;
+      }
+
+      // Never allow casual street chatter or driving-reaction scolds to silence an active Arthur control demonstration
+      if (!protectDemo && this.isDemoSpeechActive()) {
+        this.pushSpeechLog({
+          who: role,
+          text: snippet,
+          voice: null,
+          lang: null,
+          priority,
+          status: 'skipped',
+          queuedAtMs: nowMs,
+          startAtMs: null,
+          endAtMs: null,
+          cancelAtMs: nowMs,
+          cancelReason: 'demo-protected',
+        });
+        return;
+      }
+
+      if (priority === 'interrupt' || priority === 'demo') {
+        this.markActiveSpeechCancelled(`preempted-by-${priority}`);
         synth.cancel();
-      } else if (synth.speaking || synth.pending) {
+        if (priority === 'interrupt') {
+          this.activeDemoUtterances = 0;
+          this.demoSpeechProtectedUntilMs = 0;
+        }
+      } else if (priority === 'ambient' && (synth.speaking || synth.pending)) {
+        this.pushSpeechLog({
+          who: role,
+          text: snippet,
+          voice: null,
+          lang: null,
+          priority,
+          status: 'skipped',
+          queuedAtMs: nowMs,
+          startAtMs: null,
+          endAtMs: null,
+          cancelAtMs: nowMs,
+          cancelReason: 'ambient-busy',
+        });
         return;
       }
 
@@ -806,24 +1102,94 @@ export class ModelTAudioEngine {
       // Retry loading voices if cache is still empty (voices may load asynchronously)
       let voices = synth.getVoices();
       if (voices.length === 0 && !this.voicesLoaded) {
-        this.bindVoiceListener();
+        this.refreshVoices();
         voices = synth.getVoices();
       }
       const activeVoices = voices.length > 0 ? voices : this.cachedVoices;
-      const profile = this.resolveCharacterSpeechSpec(role, isScolding, activeVoices);
-
-      const utt = new SpeechSynthesisUtterance(this.formatSpeechText(text));
-      if (profile.voice) {
-        utt.voice = profile.voice;
-        utt.lang = profile.voice.lang;
-      } else {
-        // Fallback to a sensible regional default so we never speak with an undefined/robotic voice
-        utt.lang = 'en-NZ';
+      // Avoid speaking with an uninitialized default OS voice before voices load
+      if (activeVoices.length === 0) {
+        this.pushSpeechLog({
+          who: role,
+          text: snippet,
+          voice: null,
+          lang: null,
+          priority,
+          status: 'skipped',
+          queuedAtMs: nowMs,
+          startAtMs: null,
+          endAtMs: null,
+          cancelAtMs: nowMs,
+          cancelReason: 'no-voices',
+        });
+        return;
       }
+
+      const profile = this.resolveCharacterSpeechSpec(role, isScolding, activeVoices);
+      if (!profile.voice) return;
+
+      const utt = new SpeechSynthesisUtterance(formatted);
+      utt.voice = profile.voice;
+      utt.lang = profile.voice.lang;
       utt.pitch = profile.pitch;
-      // Slightly slower, more deliberate rate for period-appropriate speech
-      utt.rate = Math.min(profile.rate, 0.98);
-      utt.volume = Math.max(0.38, Math.min(1.0, volumeScale));
+      utt.rate = profile.rate;
+      utt.volume = Math.max(0.42, Math.min(1.0, volumeScale));
+
+      const logEntry = this.pushSpeechLog({
+        who: role,
+        text: snippet,
+        voice: profile.voice.name,
+        lang: profile.voice.lang,
+        priority,
+        status: 'queued',
+        queuedAtMs: nowMs,
+        startAtMs: null,
+        endAtMs: null,
+        cancelAtMs: null,
+        cancelReason: null,
+      });
+
+      const releaseDemo = protectDemo
+        ? () => {
+            this.activeDemoUtterances = Math.max(0, this.activeDemoUtterances - 1);
+            if (this.activeDemoUtterances === 0) {
+              this.demoSpeechProtectedUntilMs = 0;
+            }
+          }
+        : null;
+
+      if (protectDemo) {
+        const estimatedMs = Math.max(3500, Math.min(18000, formatted.length * 72));
+        this.activeDemoUtterances += 1;
+        this.demoSpeechProtectedUntilMs = Math.max(this.demoSpeechProtectedUntilMs, nowMs) + estimatedMs;
+      }
+
+      utt.onstart = () => {
+        if (logEntry.status === 'queued') {
+          logEntry.status = 'speaking';
+        }
+        logEntry.startAtMs = performance.now();
+      };
+      utt.onend = () => {
+        if (logEntry.status !== 'cancelled') {
+          logEntry.status = 'ended';
+        }
+        logEntry.endAtMs = performance.now();
+        releaseDemo?.();
+      };
+      utt.onerror = (ev) => {
+        if (logEntry.status !== 'cancelled') {
+          logEntry.status = 'error';
+          logEntry.cancelReason = (ev as SpeechSynthesisErrorEvent).error ?? 'speech-error';
+        }
+        logEntry.endAtMs = performance.now();
+        releaseDemo?.();
+      };
+
+      if (synth.paused) {
+        synth.resume();
+      }
+      this.lastSpokenText = formatted;
+      this.lastSpokenAt = nowMs;
       synth.speak(utt);
     } catch {
       // ignore speech synthesis errors in restricted environments
@@ -832,6 +1198,8 @@ export class ModelTAudioEngine {
 
   private playSeagullCall(now: number, volume: number, pan: number): void {
     if (!this.ctx || !this.masterGain || this.muted || volume < 0.01) return;
+    this.gullActiveUntilSec = Math.max(this.gullActiveUntilSec, now + 0.44);
+    this.gullLastVol = volume;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     osc.type = 'triangle';
@@ -851,6 +1219,8 @@ export class ModelTAudioEngine {
 
   private playHoofClipClop(now: number, volume: number, pan: number): void {
     if (!this.ctx || !this.masterGain || this.muted || volume < 0.01) return;
+    this.hoofActiveUntilSec = Math.max(this.hoofActiveUntilSec, now + 0.22);
+    this.hoofLastVol = Math.max(this.hoofLastVol, volume);
     [0, 0.14].forEach((offset, idx) => {
       if (!this.ctx || !this.masterGain) return;
       const osc = this.ctx.createOscillator();
@@ -873,6 +1243,8 @@ export class ModelTAudioEngine {
   private playCarriageClatter(now: number, intensity: number, pan: number): void {
     if (!this.ctx || !this.masterGain || this.muted || intensity < 0.03) return;
     const hoofVol = Math.min(0.11, 0.025 + intensity * 0.07);
+    this.hoofActiveUntilSec = Math.max(this.hoofActiveUntilSec, now + 0.48);
+    this.hoofLastVol = Math.max(this.hoofLastVol, hoofVol);
 
     // 4-beat iron-shod trotting hoof cadence
     const hoofOffsets = [0, 0.13, 0.28, 0.41];
@@ -1218,10 +1590,205 @@ export class ModelTAudioEngine {
     });
   }
 
-  public playPassengerSheepBleat(): void {
+  public playPassengerSheepBleat(mood: 'happy' | 'alarmed' | 'indignant' | 'curious' = 'happy'): void {
     this.init();
     if (!this.ctx || !this.masterGain || this.muted) return;
-    this.playSheepBleat(this.ctx.currentTime, 0.85, 0.35);
+    const now = this.ctx.currentTime;
+
+    // Multi-syllable expressive sheep bleat cadence ("baa-baa" / "baa?" / "maaa-aaa")
+    const playSyllable = (
+      offset: number,
+      dur: number,
+      baseFreq: number,
+      endFreq: number,
+      vol: number,
+      vibRate: number
+    ) => {
+      if (!this.ctx || !this.masterGain) return;
+      const t0 = now + offset;
+      const osc = this.ctx.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(baseFreq, t0);
+      osc.frequency.linearRampToValueAtTime(endFreq, t0 + dur * 0.85);
+
+      const vib = this.ctx.createOscillator();
+      vib.type = 'sine';
+      vib.frequency.setValueAtTime(vibRate, t0);
+      const vibGain = this.ctx.createGain();
+      vibGain.gain.setValueAtTime(baseFreq * 0.055, t0);
+      vib.connect(vibGain);
+      vibGain.connect(osc.frequency);
+
+      const ampVib = this.ctx.createOscillator();
+      ampVib.type = 'sine';
+      ampVib.frequency.setValueAtTime(vibRate * 0.92, t0);
+      const ampDepth = this.ctx.createGain();
+      ampDepth.gain.setValueAtTime(vol * 0.24, t0);
+
+      const nasal = this.ctx.createBiquadFilter();
+      nasal.type = 'bandpass';
+      nasal.frequency.setValueAtTime(baseFreq * 2.9, t0);
+      nasal.Q.value = 3.2;
+
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.001, t0);
+      gain.gain.linearRampToValueAtTime(vol, t0 + 0.032);
+      gain.gain.setValueAtTime(vol * 0.86, t0 + dur * 0.65);
+      gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+
+      ampVib.connect(ampDepth);
+      ampDepth.connect(gain.gain);
+
+      osc.connect(nasal);
+      nasal.connect(gain);
+      gain.connect(this.masterGain);
+
+      osc.start(t0);
+      vib.start(t0);
+      ampVib.start(t0);
+      osc.stop(t0 + dur + 0.03);
+      vib.stop(t0 + dur + 0.03);
+      ampVib.stop(t0 + dur + 0.03);
+    };
+
+    if (mood === 'alarmed') {
+      playSyllable(0.0, 0.14, 345, 390, 0.28, 28);
+      playSyllable(0.17, 0.14, 360, 415, 0.30, 30);
+      playSyllable(0.34, 0.34, 385, 340, 0.34, 26);
+    } else if (mood === 'indignant') {
+      playSyllable(0.0, 0.18, 275, 255, 0.26, 22);
+      playSyllable(0.22, 0.36, 265, 222, 0.31, 20);
+    } else if (mood === 'curious') {
+      playSyllable(0.0, 0.15, 290, 315, 0.24, 24);
+      playSyllable(0.19, 0.28, 300, 355, 0.28, 23);
+    } else {
+      playSyllable(0.0, 0.16, 305, 315, 0.25, 23);
+      playSyllable(0.20, 0.26, 315, 295, 0.27, 22);
+    }
+  }
+
+  public playKiwiCall(pan = 0): void {
+    this.init();
+    if (!this.ctx || !this.masterGain || this.muted) return;
+    const now = this.ctx.currentTime;
+    // Authentic shrill upward nocturnal kiwi whistle ("keee-weee!")
+    [0, 0.21].forEach((offset, idx) => {
+      if (!this.ctx) return;
+      const t0 = now + offset;
+      const osc = this.ctx.createOscillator();
+      osc.type = 'triangle';
+      const f0 = idx === 0 ? 1850 : 2150;
+      const f1 = idx === 0 ? 2950 : 3450;
+      osc.frequency.setValueAtTime(f0, t0);
+      osc.frequency.exponentialRampToValueAtTime(f1, t0 + 0.14);
+
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.001, t0);
+      g.gain.linearRampToValueAtTime(0.18, t0 + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.17);
+      osc.connect(g);
+      this.connectWithOptionalPan(g, pan);
+      osc.start(t0);
+      osc.stop(t0 + 0.19);
+    });
+  }
+
+  public playRifleCrack(pan = 0): void {
+    this.init();
+    if (!this.ctx || !this.masterGain || this.muted || !this.noiseBuffer) return;
+    const now = this.ctx.currentTime;
+
+    // Sharp powder crack + distant Oamaru street slap echo
+    [0, 0.14].forEach((offset, echoIdx) => {
+      if (!this.ctx || !this.noiseBuffer) return;
+      const t0 = now + offset;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(echoIdx === 0 ? 1950 : 950, t0);
+      bp.Q.value = echoIdx === 0 ? 0.9 : 1.4;
+
+      const g = this.ctx.createGain();
+      const peak = echoIdx === 0 ? 0.42 : 0.14;
+      g.gain.setValueAtTime(peak, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + (echoIdx === 0 ? 0.16 : 0.24));
+
+      src.connect(bp);
+      bp.connect(g);
+      this.connectWithOptionalPan(g, pan);
+      src.start(t0);
+      src.stop(t0 + 0.28);
+    });
+  }
+
+  public playLanceImpact(pan = 0): void {
+    this.init();
+    if (!this.ctx || !this.masterGain || this.muted) return;
+    const now = this.ctx.currentTime;
+
+    // Heavy wooden spear thump + resonant shaft twang into coachwork
+    const body = this.ctx.createOscillator();
+    body.type = 'triangle';
+    body.frequency.setValueAtTime(210, now);
+    body.frequency.exponentialRampToValueAtTime(62, now + 0.16);
+    const bGain = this.ctx.createGain();
+    bGain.gain.setValueAtTime(0.36, now);
+    bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    body.connect(bGain);
+    this.connectWithOptionalPan(bGain, pan);
+    body.start(now);
+    body.stop(now + 0.2);
+
+    const twang = this.ctx.createOscillator();
+    twang.type = 'sine';
+    twang.frequency.setValueAtTime(340, now + 0.02);
+    twang.frequency.exponentialRampToValueAtTime(255, now + 0.28);
+    const tGain = this.ctx.createGain();
+    tGain.gain.setValueAtTime(0.14, now + 0.02);
+    tGain.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
+    twang.connect(tGain);
+    this.connectWithOptionalPan(tGain, pan);
+    twang.start(now + 0.02);
+    twang.stop(now + 0.32);
+  }
+
+  public playBarrelThump(intensity = 0.85, pan = 0): void {
+    this.init();
+    if (!this.ctx || !this.masterGain || this.muted) return;
+    const now = this.ctx.currentTime;
+    const lvl = Math.max(0.2, Math.min(1, intensity));
+
+    // Hollow coopered oak cask boom + stave rattle
+    const boom = this.ctx.createOscillator();
+    boom.type = 'sine';
+    boom.frequency.setValueAtTime(145, now);
+    boom.frequency.exponentialRampToValueAtTime(52, now + 0.22);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.38 * lvl, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+    boom.connect(g);
+    this.connectWithOptionalPan(g, pan);
+    boom.start(now);
+    boom.stop(now + 0.26);
+
+    if (this.noiseBuffer) {
+      const n = this.ctx.createBufferSource();
+      n.buffer = this.noiseBuffer;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 540;
+      bp.Q.value = 1.6;
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(0.24 * lvl, now);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      n.connect(bp);
+      bp.connect(ng);
+      this.connectWithOptionalPan(ng, pan);
+      n.start(now);
+      n.stop(now + 0.16);
+    }
   }
 
   public playBagpipeDeflateCrash(pan = 0): void {
@@ -1412,7 +1979,7 @@ export class ModelTAudioEngine {
   }
 
   public update(state: VehicleState, env: EnvironmentState, spatial?: SpatialTrafficAudioHints): void {
-    if (!this.initialized || !this.ctx) return;
+    if (!this.initialized || !this.ctx || this.paused) return;
     const now = this.ctx.currentTime;
 
     // Model T coil-box trembler buzz when ignition is ON prior to starting
@@ -1523,6 +2090,9 @@ export class ModelTAudioEngine {
     if (state.currentSurface === 'cobbles') {
       surfaceFreq = 210;
       surfaceGain = 0.22;
+    } else if (state.currentSurface === 'gravel') {
+      surfaceFreq = 420;
+      surfaceGain = 0.24;
     } else if (state.currentSurface === 'mud') {
       surfaceFreq = 320;
       surfaceGain = 0.18;
@@ -1538,6 +2108,33 @@ export class ModelTAudioEngine {
     } else {
       this.roadGain?.gain.setTargetAtTime(targetRoadGain, now, 0.05);
     }
+
+    // Active skid / brake lockup tyre scrub & gravel crunch
+    const maxSlip = Math.max(
+      state.wheels[0].slipRatio,
+      state.wheels[1].slipRatio,
+      state.wheels[2].slipRatio,
+      state.wheels[3].slipRatio
+    );
+    let scrubFreq = 1140;
+    let scrubPeak = 0.18;
+    if (state.currentSurface === 'mud') {
+      scrubFreq = 440;
+      scrubPeak = 0.15;
+    } else if (env.weather === 'rainy' || env.wetness > 0.45) {
+      scrubFreq = 920;
+      scrubPeak = 0.17;
+    } else if (state.currentSurface === 'gravel') {
+      scrubFreq = 1520;
+      scrubPeak = 0.22;
+    }
+    this.tyreScrubFilter?.frequency.setTargetAtTime(scrubFreq, now, 0.05);
+    const slipAbove = Math.max(0, Math.min(1, (maxSlip - 0.24) / 0.65));
+    const targetScrubGain =
+      !this.muted && maxSlip > 0.24 && state.speedMps > 1.6
+        ? slipAbove * Math.max(0.28, Math.min(1, state.speedMps / 6.5)) * scrubPeak
+        : 0;
+    this.tyreScrubGain?.gain.setTargetAtTime(targetScrubGain, now, 0.04);
 
     // Rain patter & coastal wind (zero wind/rain noise floor when calm or sunny)
     const targetRainVol = env.weather === 'rainy' ? 0.11 : 0;
@@ -1735,6 +2332,7 @@ export class ModelTAudioEngine {
     this.init();
     if (!this.ctx || !this.masterGain || this.muted) return;
     const now = this.ctx.currentTime;
+    this.hornActiveUntilSec = now + 0.36;
 
     const osc1 = this.ctx.createOscillator();
     const osc2 = this.ctx.createOscillator();
@@ -1759,12 +2357,117 @@ export class ModelTAudioEngine {
     osc1.connect(filter);
     osc2.connect(filter);
     filter.connect(gain);
-    gain.connect(this.masterGain);
+    gain.connect(this.effectsGain ?? this.masterGain);
 
     osc1.start(now);
     osc2.start(now);
     osc1.stop(now + 0.36);
     osc2.stop(now + 0.36);
+  }
+
+  public playRaceCountdownTick(count: 3 | 2 | 1): void {
+    this.init();
+    if (!this.ctx || !this.masterGain || this.muted) return;
+    const now = this.ctx.currentTime;
+    const baseFreq = count === 3 ? 440 : count === 2 ? 493.88 : 554.37;
+
+    const osc = this.ctx.createOscillator();
+    const overtone = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    overtone.type = 'sine';
+    osc.frequency.setValueAtTime(baseFreq, now);
+    overtone.frequency.setValueAtTime(baseFreq * 2.01, now);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.24, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+
+    osc.connect(gain);
+    overtone.connect(gain);
+    gain.connect(this.masterGain);
+
+    osc.start(now);
+    overtone.start(now);
+    osc.stop(now + 0.3);
+    overtone.stop(now + 0.3);
+  }
+
+  public playStarterPistolAndHorn(): void {
+    this.init();
+    if (!this.ctx || !this.masterGain || this.muted) return;
+    const now = this.ctx.currentTime;
+
+    // 1. Crisp 1914 starter pistol blank crack
+    const crackDur = 0.22;
+    const sampleCount = Math.floor(this.ctx.sampleRate * crackDur);
+    const buf = this.ctx.createBuffer(1, sampleCount, this.ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < sampleCount; i++) {
+      const env = Math.pow(1 - i / sampleCount, 3.2);
+      data[i] = (Math.random() * 2 - 1) * env;
+    }
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = buf;
+    const bp = this.ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1450, now);
+    bp.Q.value = 0.9;
+    const nGain = this.ctx.createGain();
+    nGain.gain.setValueAtTime(0.55, now);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + crackDur);
+    noise.connect(bp);
+    bp.connect(nGain);
+    nGain.connect(this.masterGain);
+    noise.start(now);
+    noise.stop(now + crackDur);
+
+    // 2. Celebratory brass starting horn blast slightly after pistol crack
+    const hStart = now + 0.05;
+    const osc1 = this.ctx.createOscillator();
+    const osc2 = this.ctx.createOscillator();
+    const hFilter = this.ctx.createBiquadFilter();
+    const hGain = this.ctx.createGain();
+    osc1.type = 'sawtooth';
+    osc2.type = 'sawtooth';
+    osc1.frequency.setValueAtTime(523.25, hStart);
+    osc2.frequency.setValueAtTime(659.25, hStart);
+    hFilter.type = 'bandpass';
+    hFilter.frequency.value = 1040;
+    hFilter.Q.value = 1.9;
+    hGain.gain.setValueAtTime(0.001, hStart);
+    hGain.gain.linearRampToValueAtTime(0.28, hStart + 0.03);
+    hGain.gain.exponentialRampToValueAtTime(0.001, hStart + 0.56);
+    osc1.connect(hFilter);
+    osc2.connect(hFilter);
+    hFilter.connect(hGain);
+    hGain.connect(this.masterGain);
+    osc1.start(hStart);
+    osc2.start(hStart);
+    osc1.stop(hStart + 0.58);
+    osc2.stop(hStart + 0.58);
+  }
+
+  public playRaceFinishBell(): void {
+    this.init();
+    if (!this.ctx || !this.masterGain || this.muted) return;
+    const now = this.ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, idx) => {
+      if (!this.ctx || !this.masterGain) return;
+      const t0 = now + idx * 0.095;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.001, t0);
+      g.gain.linearRampToValueAtTime(0.22, t0 + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.36);
+      osc.connect(g);
+      g.connect(this.masterGain);
+      osc.start(t0);
+      osc.stop(t0 + 0.38);
+    });
   }
 
   public getRecordingAudioStream(): MediaStream | null {
@@ -1782,6 +2485,65 @@ export class ModelTAudioEngine {
     return this.recordDest.stream;
   }
 
+  public getQaAudioSnapshot(): QaAudioSnapshot {
+    let rms = 0;
+    let peak = 0;
+    let clipping = false;
+    if (this.analyser && this.analyserTimeDomain && this.ctx && this.ctx.state === 'running') {
+      this.analyser.getFloatTimeDomainData(this.analyserTimeDomain);
+      let sumSq = 0;
+      const buf = this.analyserTimeDomain;
+      for (let i = 0; i < buf.length; i++) {
+        const s = buf[i];
+        sumSq += s * s;
+        const absS = Math.abs(s);
+        if (absS > peak) peak = absS;
+      }
+      rms = Math.sqrt(sumSq / buf.length);
+      if (peak >= 0.985) {
+        clipping = true;
+        this.peakClipCount += 1;
+      }
+    }
+    const nowSec = this.ctx?.currentTime ?? 0;
+    const hornGain = this.ctx && nowSec < this.hornActiveUntilSec && !this.muted ? 0.35 : 0;
+    const gullGain = this.ctx && nowSec < this.gullActiveUntilSec && !this.muted ? this.gullLastVol : 0;
+    const hoovesGain = this.ctx && nowSec < this.hoofActiveUntilSec && !this.muted ? this.hoofLastVol : 0;
+
+    return {
+      initialized: this.initialized,
+      muted: this.muted,
+      contextState: this.ctx ? this.ctx.state : 'uninitialized',
+      sampleRate: this.ctx?.sampleRate ?? 0,
+      rms: Number(rms.toFixed(5)),
+      peak: Number(peak.toFixed(5)),
+      clipping,
+      peakClipCount: this.peakClipCount,
+      gains: {
+        master: Number((this.masterGain?.gain.value ?? 0).toFixed(4)),
+        engine: Number((this.engineGain?.gain.value ?? 0).toFixed(4)),
+        gearWhine: Number((this.gearWhineGain?.gain.value ?? 0).toFixed(4)),
+        horn: Number(hornGain.toFixed(4)),
+        bagpipes: Number((this.bagpipeGain?.gain.value ?? 0).toFixed(4)),
+        gull: Number(gullGain.toFixed(4)),
+        ocean: Number((this.surfGain?.gain.value ?? 0).toFixed(4)),
+        hoovesFootsteps: Number(hoovesGain.toFixed(4)),
+        tyreScrub: Number((this.tyreScrubGain?.gain.value ?? 0).toFixed(4)),
+        effects: Number((this.effectsGain?.gain.value ?? 0).toFixed(4)),
+      },
+      speechBusy: this.isSpeechBusy(),
+      demoSpeechActive: this.isDemoSpeechActive(),
+    };
+  }
+
+  public getQaSpeechLog(): QaSpeechLogEntry[] {
+    return this.speechLog.map((e) => ({ ...e }));
+  }
+
+  public clearQaSpeechLog(): void {
+    this.speechLog = [];
+  }
+
   public dispose(): void {
     try {
       if (this.recordDest && this.masterGain) {
@@ -1792,12 +2554,16 @@ export class ModelTAudioEngine {
         }
       }
       this.recordDest = null;
+      this.analyser = null;
+      this.analyserTimeDomain = null;
+      this.effectsGain = null;
       this.engineOsc?.stop();
       this.engineSubOsc?.stop();
       this.gearWhineOsc?.stop();
       this.coilBuzzOsc?.stop();
       this.steamHissSource?.stop();
       this.roadNoiseSource?.stop();
+      this.tyreScrubSource?.stop();
       this.rainSource?.stop();
       this.windSource?.stop();
       this.crowdVoiceSource?.stop();
@@ -1818,8 +2584,11 @@ export class ModelTAudioEngine {
       this.bagpipeChanterOsc?.stop();
       void this.ctx?.close();
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.removeEventListener?.('voiceschanged', this.refreshVoices);
+        this.markActiveSpeechCancelled('dispose');
         window.speechSynthesis.cancel();
       }
+      this.voicesListenerBound = false;
     } catch {
       // ignore close errors
     }

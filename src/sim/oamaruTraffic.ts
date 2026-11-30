@@ -1,10 +1,14 @@
 import * as THREE from 'three';
 import {
-  CIRCUIT_LOOP_POINTS,
+  TOTAL_CIRCUIT_LEN,
+  projectToCircuitLoop,
+  sampleCircuitLoop,
+} from './circuitPath';
+import {
   ROAD_OBSTRUCTIONS,
   SIDE_STREET_BLOCKADES,
   SPEED_TRAP_ZONE,
-  WORLD_COLLIDERS,
+  getActiveWorldColliders,
   getTerrainHeightAndSurface,
 } from './terrain';
 import {
@@ -12,7 +16,12 @@ import {
   HumanPreset,
   createCharacterPool,
 } from './characterModels';
-import { SurfaceType } from './types';
+import {
+  clearPersistedKiwiGrudge,
+  loadPersistedKiwiGrudge,
+  savePersistedKiwiGrudge,
+} from './arthurTour';
+import { RaceEntrantCategory, RaceStandingEntry, SurfaceType, TrialMode } from './types';
 
 /**
  * Two-bone limb in the YZ plane. rotation.x = 0 hangs the bone on local −Y.
@@ -55,10 +64,31 @@ export function poseSagittalLimb(
   mid.rotation.set(Math.atan2(-localZ, -localY), 0, 0);
 }
 
+export type ObstacleKind = 'vehicle' | 'parked-car' | 'prop' | 'cyclist' | 'pedestrian' | 'animal';
+export type ObstacleActorType =
+  | 'walker'
+  | 'spectator'
+  | 'constable'
+  | 'piper'
+  | 'cyclist'
+  | 'dog'
+  | 'sheep'
+  | 'cat'
+  | 'goose'
+  | 'horse'
+  | 'race-animal'
+  | 'barrel';
+
 export interface DynamicObstacle {
   x: number;
   z: number;
   radius: number;
+  kind: ObstacleKind;
+  restitution?: number;
+  vx?: number;
+  vz?: number;
+  actorType?: ObstacleActorType;
+  actorIdx?: number;
 }
 
 export interface CrowdCluster {
@@ -76,6 +106,9 @@ export interface PlayerTrafficContext {
   badDrivingIntensity: number;
   hornJustFired: boolean;
   surface: SurfaceType;
+  trialMode?: TrialMode;
+  nightFactor?: number;
+  lapCount?: number;
 }
 
 export interface SpatialTrafficAudioHints {
@@ -105,6 +138,18 @@ export interface SpatialTrafficAudioHints {
   piperPanicLevel: number;
   piperDown: boolean;
   piperJustHit: boolean;
+  kiwiEscapedJustNow: boolean;
+  kiwiGrudgeActive: boolean;
+  kiwiPan: number;
+  gunshotFired: boolean;
+  gunshotX: number;
+  gunshotZ: number;
+  gunshotPan: number;
+  lanceJustHit: boolean;
+  stuckLanceCount: number;
+  barrelHitJustNow: boolean;
+  barrelPan: number;
+  lateRacePressure: boolean;
 }
 
 interface IdleSpectator {
@@ -114,6 +159,16 @@ interface IdleSpectator {
   elbows: THREE.Object3D[];
   phase: number;
   mode: 'cheering' | 'discussing' | 'watching';
+  baseX: number;
+  baseZ: number;
+  x: number;
+  z: number;
+  knockX: number;
+  knockZ: number;
+  knockVx: number;
+  knockVz: number;
+  stumbleTimer: number;
+  collidable: boolean;
 }
 
 interface WalkingPedestrian {
@@ -136,6 +191,14 @@ interface WalkingPedestrian {
   dir: 1 | -1;
   evadeTimer: number;
   gait?: 'unsteady';
+  x: number;
+  z: number;
+  latOffset: number;
+  knockX: number;
+  knockZ: number;
+  knockVx: number;
+  knockVz: number;
+  stumbleTimer: number;
 }
 
 interface IdleAnimal {
@@ -166,6 +229,9 @@ interface ReactiveDog {
   barkLevel: number;
   flankSign: number;
   phase: number;
+  vx: number;
+  vz: number;
+  hitTimer: number;
 }
 
 interface ReactiveSheep {
@@ -191,13 +257,20 @@ interface ReactiveSheep {
 }
 
 interface MovingVintageCar {
+  id: string;
+  name: string;
   group: THREE.Group;
   wheels: THREE.Object3D[];
   headlightBulbs: THREE.Mesh[];
   progress: number;
   totalDist: number;
   speedMps: number;
+  curSpeedMps: number;
   laneOffset: number;
+  baseLaneOffset: number;
+  curLaneOffset: number;
+  gridProgress: number;
+  gridLane: number;
   x: number;
   z: number;
   yaw: number;
@@ -212,12 +285,18 @@ interface MovingHorseDray {
   tail: THREE.Object3D;
   progress: number;
   speedMps: number;
+  curSpeedMps: number;
   laneOffset: number;
+  baseLaneOffset: number;
+  curLaneOffset: number;
   x: number;
   z: number;
+  yaw: number;
 }
 
 interface MovingCyclist {
+  id: string;
+  name: string;
   group: THREE.Group;
   wheels: THREE.Object3D[];
   crank: THREE.Object3D;
@@ -227,9 +306,49 @@ interface MovingCyclist {
   leftKnee: THREE.Object3D;
   rightKnee: THREE.Object3D;
   progress: number;
+  totalDist: number;
   speedMps: number;
+  curSpeedMps: number;
   laneOffset: number;
+  baseLaneOffset: number;
+  curLaneOffset: number;
+  gridProgress: number;
+  gridLane: number;
+  x: number;
+  z: number;
+  yaw: number;
+  hitTimer: number;
   phase: number;
+}
+
+interface RaceAnimalRacer {
+  id: string;
+  name: string;
+  species: 'horse' | 'sheep' | 'dog' | 'goose' | 'cat';
+  group: THREE.Group;
+  headPivot?: THREE.Object3D;
+  tailPivot?: THREE.Object3D;
+  legPivots?: THREE.Object3D[];
+  kneePivots?: THREE.Object3D[];
+  leftWing?: THREE.Object3D;
+  rightWing?: THREE.Object3D;
+  neck?: THREE.Object3D;
+  progress: number;
+  totalDist: number;
+  speedMps: number;
+  curSpeedMps: number;
+  laneOffset: number;
+  baseLaneOffset: number;
+  curLaneOffset: number;
+  gridProgress: number;
+  gridLane: number;
+  x: number;
+  z: number;
+  yaw: number;
+  radius: number;
+  hitTimer: number;
+  phase: number;
+  obsIndex: number;
 }
 
 interface Seagull {
@@ -258,6 +377,8 @@ interface StreetCat {
   maxZ: number;
   sit: boolean;
   flee: number;
+  vx: number;
+  vz: number;
   phase: number;
 }
 
@@ -274,6 +395,8 @@ interface StreetGoose {
   minZ: number;
   maxZ: number;
   flee: number;
+  vx: number;
+  vz: number;
   phase: number;
 }
 
@@ -296,6 +419,9 @@ interface BeatConstable {
   speed: number;
   chasing: boolean;
   chaseLeft: number;
+  knockVx: number;
+  knockVz: number;
+  stumbleTimer: number;
   phase: number;
 }
 
@@ -309,10 +435,32 @@ export interface OamaruTrafficHandle {
     player?: PlayerTrafficContext
   ) => void;
   getObstacles: () => DynamicObstacle[];
-  getRivalMapPoints: () => { x: number; z: number }[];
+  notifyActorCollision: (
+    obs: DynamicObstacle,
+    pushDirX: number,
+    pushDirZ: number,
+    inboundSpeed: number
+  ) => void;
+  setTrialMode: (mode: TrialMode) => void;
+  stageRaceGrid: () => void;
+  setRaceCountdownHold: (held: boolean, flagDropProgress?: number) => void;
+  setArthurTourSuppressGrudge: (suppress: boolean) => void;
+  clearKiwiGrudge: () => void;
+  getRivalMapPoints: () => { x: number; z: number; category: RaceEntrantCategory }[];
   getRivalCarStates: () => { x: number; z: number; yaw: number }[];
+  getDynamicDebugStates: () => {
+    id: string;
+    kind: 'car' | 'van' | 'dray' | 'cyclist' | 'animal';
+    x: number;
+    z: number;
+    yaw: number;
+    speed: number;
+    laneOffset: number;
+    progress: number;
+  }[];
   getPiperMapPoint: () => { x: number; z: number; down: boolean };
   getRacePosition: (px: number, pz: number, playerLap: number) => number;
+  getRaceStandings: (px: number, pz: number, playerLap: number) => RaceStandingEntry[];
   getSpatialAudioHints: (
     px: number,
     pz: number,
@@ -320,50 +468,6 @@ export interface OamaruTrafficHandle {
     trainPos?: { x: number; z: number }
   ) => SpatialTrafficAudioHints;
   dispose: () => void;
-}
-
-// Compute cumulative distances along the 6-leg circuit loop for smooth cruising rival cars
-const LOOP_SEGMENTS: {
-  x1: number;
-  z1: number;
-  x2: number;
-  z2: number;
-  len: number;
-  nx: number;
-  nz: number;
-  yaw: number;
-}[] = [];
-let TOTAL_LOOP_LEN = 0;
-
-for (let i = 0; i < CIRCUIT_LOOP_POINTS.length; i++) {
-  const [x1, z1] = CIRCUIT_LOOP_POINTS[i];
-  const [x2, z2] = CIRCUIT_LOOP_POINTS[(i + 1) % CIRCUIT_LOOP_POINTS.length];
-  const dx = x2 - x1;
-  const dz = z2 - z1;
-  const len = Math.hypot(dx, dz) || 1;
-  // Right-hand side normal relative to forward (dx, dz)
-  const nx = -dz / len;
-  const nz = dx / len;
-  const yaw = Math.atan2(dx, dz);
-  LOOP_SEGMENTS.push({ x1, z1, x2, z2, len, nx, nz, yaw });
-  TOTAL_LOOP_LEN += len;
-}
-
-function sampleCircuitLoop(distAlong: number, laneOffset: number): { x: number; z: number; yaw: number } {
-  let d = ((distAlong % TOTAL_LOOP_LEN) + TOTAL_LOOP_LEN) % TOTAL_LOOP_LEN;
-  for (let i = 0; i < LOOP_SEGMENTS.length; i++) {
-    const seg = LOOP_SEGMENTS[i];
-    if (d <= seg.len || i === LOOP_SEGMENTS.length - 1) {
-      const t = Math.min(1, d / seg.len);
-      return {
-        x: seg.x1 + (seg.x2 - seg.x1) * t + seg.nx * laneOffset,
-        z: seg.z1 + (seg.z2 - seg.z1) * t + seg.nz * laneOffset,
-        yaw: seg.yaw,
-      };
-    }
-    d -= seg.len;
-  }
-  return { x: 0, z: 0, yaw: 0 };
 }
 
 export function buildOamaruTraffic(): OamaruTrafficHandle {
@@ -476,7 +580,12 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
     const bed = new THREE.Mesh(track(new THREE.BoxGeometry(1.56, 0.48, 2.45)), timberCartMat);
     bed.position.set(0, 0.94, -0.88);
     bed.castShadow = true;
-    root.add(bed);
+    const driverBench = new THREE.Mesh(track(new THREE.BoxGeometry(1.36, 0.14, 0.38)), timberCartMat);
+    driverBench.position.set(0, 1.24, 0.12);
+    driverBench.castShadow = true;
+    const footboard = new THREE.Mesh(track(new THREE.BoxGeometry(1.16, 0.06, 0.28)), timberCartMat);
+    footboard.position.set(0, 0.92, 0.48);
+    root.add(bed, driverBench, footboard);
 
     if (cargo === 'milk') {
       const churnMat = track(new THREE.MeshStandardMaterial({ color: 0xc5ccd1, roughness: 0.32, metalness: 0.62 }));
@@ -523,7 +632,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
 
     [-0.88, 0.88].forEach((wx) => {
       const wGroup = new THREE.Group();
-      wGroup.position.set(wx, 0.58, -0.88);
+      wGroup.position.set(wx, 0.61, -0.88);
       wGroup.add(new THREE.Mesh(rimGeo, ironWheelMat));
       for (let sp = 0; sp < 6; sp++) {
         const spoke = new THREE.Mesh(spokeGeo, timberCartMat);
@@ -652,7 +761,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       [-0.72, -1.12],
     ].forEach(([wx, wz]) => {
       const wGroup = new THREE.Group();
-      wGroup.position.set(wx, 0.39, wz);
+      wGroup.position.set(wx, 0.415, wz);
       wGroup.add(new THREE.Mesh(tyreGeo, rubberTyreMat));
       wGroup.add(new THREE.Mesh(woodRimGeo, timberCartMat));
       for (let sp = 0; sp < 6; sp++) {
@@ -694,31 +803,87 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
   const crateGeo = track(new THREE.BoxGeometry(1.05, 0.88, 1.05));
   const citizenStyles: CitizenStyle[] = ['gentleman', 'lady', 'worker', 'constable', 'newsboy'];
 
+  const blockadeControls: {
+    leftWing: THREE.Group;
+    rightWing: THREE.Group;
+    drayRoot?: THREE.Group;
+    drayClosed?: { x: number; y: number; z: number; yaw: number; rotX: number };
+    drayOpen?: { x: number; y: number; z: number; yaw: number; rotX: number };
+    specOffsets: { sp: IdleSpectator; closedX: number; openX: number; closedZ: number; openZ: number }[];
+  }[] = [];
+
   SIDE_STREET_BLOCKADES.forEach((blk, idx) => {
     const bGroup = new THREE.Group();
     const baseH = getTerrainHeightAndSurface(blk.x, blk.z).height;
     bGroup.position.set(blk.x, baseH, blk.z);
     bGroup.rotation.y = blk.yaw;
 
+    const leftWing = new THREE.Group();
+    const rightWing = new THREE.Group();
     [-3.1, 3.1].forEach((sx, si) => {
+      const wing = si === 0 ? leftWing : rightWing;
+      wing.position.set(sx, 0, 0);
       const rail = new THREE.Mesh(sawhorseRailGeo, si % 2 === 0 ? barrierRedMat : barrierWhiteMat);
-      rail.position.set(sx, 0.82, 0);
+      rail.position.set(0, 0.82, 0);
       rail.castShadow = true;
-      bGroup.add(rail);
+      wing.add(rail);
 
       [-1.7, 1.7].forEach((lx) => {
         const leg = new THREE.Mesh(sawhorseLegGeo, timberCartMat);
-        leg.position.set(sx + lx, 0.48, 0);
-        bGroup.add(leg);
+        leg.position.set(lx, 0.48, 0);
+        wing.add(leg);
       });
     });
+
+    const barrel = new THREE.Mesh(barrelGeo, timberCartMat);
+    barrel.position.set(-1.5, 0.46, 0.6);
+    barrel.castShadow = true;
+    leftWing.add(barrel);
+
+    const crate = new THREE.Mesh(crateGeo, burlapMat);
+    crate.position.set(1.4, 0.44, 0.5);
+    crate.castShadow = true;
+    rightWing.add(crate);
+
+    bGroup.add(leftWing, rightWing);
+
+    let drayRoot: THREE.Group | undefined;
+    let drayClosed: { x: number; y: number; z: number; yaw: number; rotX: number } | undefined;
+    let drayOpen: { x: number; y: number; z: number; yaw: number; rotX: number } | undefined;
 
     if (blk.hasCart) {
       const horseHex = idx % 3 === 0 ? bayHorseHex : idx % 3 === 1 ? chestnutHorseHex : dappleGreyHex;
       const dray = createParkedDray(horseHex);
-      dray.root.position.set(idx % 2 === 0 ? -0.4 : 0.4, 0, -1.6);
-      dray.root.rotation.y = Math.PI * 0.44 * (idx % 2 === 0 ? 1 : -1);
+      const localX = idx % 2 === 0 ? -0.4 : 0.4;
+      const localZ = -1.6;
+      const localYaw = Math.PI * 0.44 * (idx % 2 === 0 ? 1 : -1);
+      // Sample terrain under both horse hooves and rear axle so wheels never sink on crowned roads/seams
+      const sinBlk = Math.sin(blk.yaw);
+      const cosBlk = Math.cos(blk.yaw);
+      const worldCenterX = blk.x + localX * cosBlk + localZ * sinBlk;
+      const worldCenterZ = blk.z - localX * sinBlk + localZ * cosBlk;
+      const worldYaw = blk.yaw + localYaw;
+      const sinD = Math.sin(worldYaw);
+      const cosD = Math.cos(worldYaw);
+      const hHorse = getTerrainHeightAndSurface(worldCenterX + 1.72 * sinD, worldCenterZ + 1.72 * cosD).height;
+      const hAxle = getTerrainHeightAndSurface(worldCenterX - 0.88 * sinD, worldCenterZ - 0.88 * cosD).height;
+      const hCenter = getTerrainHeightAndSurface(worldCenterX, worldCenterZ).height;
+      const drayY = Math.max(hHorse, hAxle, hCenter) - baseH;
+      const drayRotX = THREE.MathUtils.clamp(-Math.atan2(hHorse - hAxle, 2.6), -0.08, 0.08);
+      dray.root.rotation.order = 'YXZ';
+      dray.root.position.set(localX, drayY, localZ);
+      dray.root.rotation.y = localYaw;
+      dray.root.rotation.x = drayRotX;
       bGroup.add(dray.root);
+
+      const openLocalX = idx % 2 === 0 ? -5.85 : 5.85;
+      const openWorldX = blk.x + openLocalX * cosBlk + -2.2 * sinBlk;
+      const openWorldZ = blk.z - openLocalX * sinBlk + -2.2 * cosBlk;
+      const openY = getTerrainHeightAndSurface(openWorldX, openWorldZ).height - baseH;
+      drayRoot = dray.root;
+      drayClosed = { x: localX, y: drayY, z: localZ, yaw: localYaw, rotX: drayRotX };
+      drayOpen = { x: openLocalX, y: openY, z: -2.2, yaw: idx % 2 === 0 ? 0.12 : -0.12, rotX: 0 };
+
       idleAnimals.push({
         kind: 'horse',
         x: blk.x,
@@ -730,36 +895,53 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       });
     }
 
-    const barrel = new THREE.Mesh(barrelGeo, timberCartMat);
-    barrel.position.set(-4.6, 0.46, 0.6);
-    barrel.castShadow = true;
-    const crate = new THREE.Mesh(crateGeo, burlapMat);
-    crate.position.set(4.5, 0.44, 0.5);
-    crate.castShadow = true;
-    bGroup.add(barrel, crate);
-
-    // Dense cheering & conversing crowd behind every blockade
+    // Dense cheering & conversing crowd behind every blockade (pulls onto kerbs in Pre-Race)
+    const specOffsets: { sp: IdleSpectator; closedX: number; openX: number; closedZ: number; openZ: number }[] = [];
     const totalSpecs = blk.spectatorCount + 3;
     for (let s = 0; s < totalSpecs; s++) {
       const style = s === 0 && idx % 3 === 0 ? 'constable' : citizenStyles[(idx + s) % citizenStyles.length];
       const ped = createPedestrian(style, idx * 3 + s);
       const px = -4.3 + (s / Math.max(1, totalSpecs - 1)) * 8.6;
       const pz = s % 2 === 0 ? -0.65 : -1.25;
+      const sideSign = px < 0 ? -1 : 1;
+      const openX = sideSign * (5.25 + (s % 3) * 0.65);
+      const openZ = s % 2 === 0 ? -0.4 : 0.85;
       ped.group.position.set(px, 0, pz);
       addFootDisc(ped.group);
       if (s % 3 === 1) {
         ped.group.rotation.y = 0.45; // conversing slightly sideways with neighbor
       }
       bGroup.add(ped.group);
-      spectators.push({
+      const specObj: IdleSpectator = {
         group: ped.group,
         head: ped.headPivot,
         arms: [ped.leftArm, ped.rightArm],
         elbows: [ped.leftElbow, ped.rightElbow],
         phase: idx * 1.1 + s * 0.85,
         mode: s % 3 === 0 ? 'cheering' : s % 3 === 1 ? 'discussing' : 'watching',
-      });
+        baseX: px,
+        baseZ: pz,
+        x: blk.x + px,
+        z: blk.z + pz,
+        knockX: 0,
+        knockZ: 0,
+        knockVx: 0,
+        knockVz: 0,
+        stumbleTimer: 0,
+        collidable: false,
+      };
+      spectators.push(specObj);
+      specOffsets.push({ sp: specObj, closedX: px, openX, closedZ: pz, openZ });
     }
+
+    blockadeControls.push({
+      leftWing,
+      rightWing,
+      drayRoot,
+      drayClosed,
+      drayOpen,
+      specOffsets,
+    });
 
     const prettyLabel = blk.id
       .split('-')
@@ -768,6 +950,34 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
     crowdClusters.push({ x: blk.x, z: blk.z, density: totalSpecs, label: `${prettyLabel} Barrier` });
     group.add(bGroup);
   });
+
+  let currentTrialMode: TrialMode = 'pre-race';
+  let syncRaceActorVisibility: ((mode: TrialMode) => void) | null = null;
+  const applyTrialModeToBlockades = (mode: TrialMode) => {
+    currentTrialMode = mode;
+    const isPre = mode === 'pre-race';
+    for (let i = 0; i < blockadeControls.length; i++) {
+      const bc = blockadeControls[i];
+      bc.leftWing.position.x = isPre ? -5.85 : -3.1;
+      bc.rightWing.position.x = isPre ? 5.85 : 3.1;
+      if (bc.drayRoot && bc.drayClosed && bc.drayOpen) {
+        const pose = isPre ? bc.drayOpen : bc.drayClosed;
+        bc.drayRoot.position.set(pose.x, pose.y, pose.z);
+        bc.drayRoot.rotation.y = pose.yaw;
+        bc.drayRoot.rotation.x = pose.rotX;
+      }
+      for (let s = 0; s < bc.specOffsets.length; s++) {
+        const so = bc.specOffsets[s];
+        const nx = isPre ? so.openX : so.closedX;
+        const nz = isPre ? so.openZ : so.closedZ;
+        so.sp.baseX = nx;
+        so.sp.baseZ = nz;
+        so.sp.group.position.set(nx, 0, nz);
+      }
+    }
+    syncRaceActorVisibility?.(mode);
+  };
+  applyTrialModeToBlockades('pre-race');
 
   // ---------------------------------------------------------------------------
   // 2. Bustling Sidewalk Spectator & Conversation Clusters Around the Circuit
@@ -823,11 +1033,11 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         { dx: 3.6, dz: -0.1, yaw: -0.4, style: 'gentleman', mode: 'discussing' },
       ],
     },
-    // Meek's Grain Store & Craig Timber Yard
+    // Connell & Clowes & Timber Yard
     {
       cx: 24,
       cz: 9.2,
-      label: "Meek's Store Pavement",
+      label: 'Connell & Clowes Pavement',
       members: [
         { dx: -2.5, dz: 0, yaw: Math.PI + 0.4, style: 'worker', mode: 'discussing' },
         { dx: -1.6, dz: 0.2, yaw: Math.PI - 0.5, style: 'worker', mode: 'discussing' },
@@ -874,11 +1084,11 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         { dx: 1.8, dz: 0, yaw: 0, style: 'lady', mode: 'cheering' },
       ],
     },
-    // Severn St & Waitaki Courthouse Terrace
+    // Severn St & Oamaru Courthouse Terrace
     {
       cx: -143.2,
       cz: 52,
-      label: 'Waitaki Courthouse',
+      label: 'Oamaru Courthouse',
       members: [
         { dx: 0, dz: -2.5, yaw: -Math.PI / 2, style: 'gentleman', mode: 'cheering' },
         { dx: 0.2, dz: -1.4, yaw: -Math.PI / 2 + 0.4, style: 'gentleman', mode: 'discussing' },
@@ -887,11 +1097,11 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         { dx: 0.2, dz: 2.2, yaw: -Math.PI / 2, style: 'newsboy', mode: 'cheering' },
       ],
     },
-    // Forrester Gallery & Chief Post Office Corner (Thames & Itchen)
+    // Bank of New South Wales & Chief Post Office Corner (Thames & Itchen)
     {
       cx: -95.2,
       cz: -36,
-      label: 'Forrester Gallery Steps',
+      label: 'Bank of NSW Steps',
       members: [
         { dx: 0, dz: -2.8, yaw: -Math.PI / 2, style: 'lady', mode: 'cheering' },
         { dx: 0.2, dz: -1.6, yaw: -Math.PI / 2 + 0.5, style: 'gentleman', mode: 'discussing' },
@@ -901,11 +1111,11 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         { dx: 0.1, dz: 3.1, yaw: -Math.PI / 2, style: 'newsboy', mode: 'cheering' },
       ],
     },
-    // Oamaru Opera House Steps (Thames St)
+    // Oamaru Town Hall & Opera House Steps (Thames St)
     {
       cx: -112.8,
       cz: -14,
-      label: 'Oamaru Opera House',
+      label: 'Oamaru Town Hall & Opera House',
       members: [
         { dx: 0, dz: -2.6, yaw: Math.PI / 2, style: 'lady', mode: 'cheering' },
         { dx: -0.2, dz: -1.5, yaw: Math.PI / 2 + 0.4, style: 'gentleman', mode: 'discussing' },
@@ -914,7 +1124,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         { dx: -0.1, dz: 2.1, yaw: Math.PI / 2, style: 'worker', mode: 'cheering' },
       ],
     },
-    // Whitestone Exchange Saturday Market Stall Shoppers (Harbour St South)
+    // Dalgety, Rattray & Co. Saturday Market Stall Shoppers (Harbour St South)
     {
       cx: -4,
       cz: 10.6,
@@ -929,11 +1139,11 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         { dx: 4.1, dz: -0.1, yaw: Math.PI, style: 'newsboy', mode: 'cheering' },
       ],
     },
-    // Imperial Hotel & Sumpter Produce Arcade
+    // Private Hotel & Seed Store Arcade
     {
       cx: 66,
       cz: 10.5,
-      label: 'Imperial Hotel Arcade',
+      label: 'Private Hotel Arcade',
       members: [
         { dx: -3.2, dz: 0.0, yaw: Math.PI + 0.5, style: 'gentleman', mode: 'discussing' },
         { dx: -2.3, dz: 0.2, yaw: Math.PI - 0.5, style: 'gentleman', mode: 'discussing' },
@@ -969,11 +1179,11 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         { dx: 0.0, dz: 2.1, yaw: Math.PI / 2, style: 'constable', mode: 'watching' },
       ],
     },
-    // Queen's Chambers & Oamaru Mail Press Window Shoppers (Thames St East)
+    // Queen's Hotel & National Bank Window Shoppers (Thames St East)
     {
       cx: -95.2,
       cz: 58,
-      label: "Queen's Chambers",
+      label: "Queen's Hotel Steps",
       members: [
         { dx: 0.1, dz: -2.4, yaw: -Math.PI / 2, style: 'lady', mode: 'watching' },
         { dx: -0.1, dz: -1.3, yaw: -Math.PI / 2 + 0.5, style: 'lady', mode: 'discussing' },
@@ -982,11 +1192,11 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         { dx: 0.0, dz: 2.3, yaw: -Math.PI / 2, style: 'gentleman', mode: 'cheering' },
       ],
     },
-    // Meek's Flour Mill & National Mortgage Footpath Market (Harbour St North)
+    // Connell & Clowes & A. H. Maude Footpath Market (Harbour St North)
     {
       cx: 36,
       cz: -10.5,
-      label: "Meek's Granary Arcade",
+      label: 'Connell & Clowes Arcade',
       members: [
         { dx: -3.0, dz: 0.1, yaw: 0.4, style: 'worker', mode: 'discussing' },
         { dx: -2.1, dz: -0.2, yaw: -0.5, style: 'gentleman', mode: 'discussing' },
@@ -995,7 +1205,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         { dx: 2.4, dz: 0.0, yaw: -0.2, style: 'worker', mode: 'watching' },
       ],
     },
-    // Tyne St & Waitaki Farmers Market Corner
+    // Tyne St & Neill Brothers Corner
     {
       cx: -14.5,
       cz: 56,
@@ -1007,22 +1217,22 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         { dx: 0.0, dz: 1.7, yaw: Math.PI / 2, style: 'newsboy', mode: 'cheering' },
       ],
     },
-    // Cape Wanbrow Summit Lighthouse Viewpoint
+    // Cape Wanbrow Summit Lookout Viewpoint
     {
       cx: 42,
       cz: 187.5,
-      label: 'Cape Wanbrow Lighthouse',
+      label: 'Cape Wanbrow Summit Lookout',
       members: [
         { dx: -2.4, dz: 0.0, yaw: 0.3, style: 'lady', mode: 'watching' },
         { dx: -1.2, dz: 0.2, yaw: -0.4, style: 'gentleman', mode: 'discussing' },
         { dx: 0.6, dz: -0.1, yaw: 0.1, style: 'newsboy', mode: 'cheering' },
       ],
     },
-    // Waitaki Flour Mill & Overbridge Spectators
+    // Steam Flour Mill & Overbridge Spectators
     {
       cx: -95.2,
       cz: -124,
-      label: 'Waitaki Flour Mill',
+      label: 'Steam Flour Mill',
       members: [
         { dx: 0.1, dz: -2.2, yaw: -Math.PI / 2 + 0.3, style: 'worker', mode: 'discussing' },
         { dx: -0.1, dz: -1.1, yaw: -Math.PI / 2 - 0.4, style: 'worker', mode: 'discussing' },
@@ -1048,6 +1258,16 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         elbows: [ped.leftElbow, ped.rightElbow],
         phase: ci * 1.4 + mi * 0.75,
         mode: m.mode,
+        baseX: wx,
+        baseZ: wz,
+        x: wx,
+        z: wz,
+        knockX: 0,
+        knockZ: 0,
+        knockVx: 0,
+        knockVz: 0,
+        stumbleTimer: 0,
+        collidable: true,
       });
     });
     crowdClusters.push({ x: cl.cx, z: cl.cz, density: cl.members.length, label: cl.label });
@@ -1085,9 +1305,9 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
     { x1: -34, z1: -9.8, x2: 46, z2: -9.8, style: 'newsboy', speed: 1.6 },
     { x1: -112.8, z1: -136, x2: -112.8, z2: -82, style: 'worker', speed: 1.32 },
     { x1: -10, z1: 187.5, x2: 76, z2: 187.5, style: 'gentleman', speed: 1.26 },
-    // Criterion Hotel front. Unsteady patrons, not a caricature: the gait is the whole joke.
-    { x1: -78, z1: 10.48, x2: -42, z2: 10.48, style: 'gentleman', speed: 0.42, gait: 'unsteady' },
-    { x1: -66, z1: 10.02, x2: -46, z2: 10.02, style: 'worker', speed: 0.36, gait: 'unsteady' },
+    // Brisk dry-town walkers along Harbour St South footpath (no licensed-pub loitering, H-010)
+    { x1: -78, z1: 10.48, x2: -42, z2: 10.48, style: 'gentleman', speed: 1.24 },
+    { x1: -66, z1: 10.02, x2: -46, z2: 10.02, style: 'worker', speed: 1.18 },
     { x1: -86, z1: 9.55, x2: -40, z2: 9.55, style: 'schoolboy', speed: 1.7 },
     { x1: 18, z1: 9.62, x2: 74, z2: 9.62, style: 'farmer', speed: 1.1 },
     { x1: -90, z1: -9.62, x2: -40, z2: -9.62, style: 'mechanic', speed: 1.24 },
@@ -1101,6 +1321,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
     const ped = createPedestrian(rt.style, wi + 2);
     addFootDisc(ped.group);
     group.add(ped.group);
+    const initProg = (wi * 0.23) % 1;
     walkers.push({
       group: ped.group,
       leftLeg: ped.leftLeg,
@@ -1117,10 +1338,18 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       z2: rt.z2,
       speed: rt.speed,
       phase: wi * 1.8,
-      progress: (wi * 0.23) % 1,
+      progress: initProg,
       dir: wi % 2 === 0 ? 1 : -1,
       evadeTimer: 0,
       gait: rt.gait,
+      x: rt.x1 + (rt.x2 - rt.x1) * initProg,
+      z: rt.z1 + (rt.z2 - rt.z1) * initProg,
+      latOffset: 0,
+      knockX: 0,
+      knockZ: 0,
+      knockVx: 0,
+      knockVz: 0,
+      stumbleTimer: 0,
     });
   });
 
@@ -1129,9 +1358,9 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
   // ---------------------------------------------------------------------------
   const dogSpots: { x: number; z: number; yaw: number; canChase: boolean }[] = [
     { x: -46, z: 9.5, yaw: Math.PI, canChase: true }, // Criterion Hotel start/finish collie
-    { x: 32, z: -9.2, yaw: 0.2, canChase: true }, // Meek's Grain Store collie
-    { x: -112.4, z: -10, yaw: Math.PI / 2, canChase: false }, // Oamaru Opera House footpath barker
-    { x: -143.5, z: 56, yaw: Math.PI / 2, canChase: true }, // Waitaki Courthouse collie
+    { x: 32, z: -9.2, yaw: 0.2, canChase: true }, // Connell & Clowes collie
+    { x: -112.4, z: -10, yaw: Math.PI / 2, canChase: false }, // Oamaru Town Hall & Opera House footpath barker
+    { x: -143.5, z: 56, yaw: Math.PI / 2, canChase: true }, // Oamaru Courthouse collie
     { x: 86.5, z: 46, yaw: -Math.PI / 2, canChase: false }, // Quay Esplanade barker
     { x: 10, z: 108.5, yaw: 0, canChase: true }, // Wanbrow Ridge sheepdog
   ];
@@ -1161,6 +1390,9 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       barkLevel: 0,
       flankSign: idx % 2 === 0 ? 1 : -1,
       phase: idx * 2.1,
+      vx: 0,
+      vz: 0,
+      hitTimer: 0,
     });
   });
 
@@ -1183,7 +1415,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
     { x: 2, z: 129, yaw: -0.4, minX: -46, maxX: 55, minZ: 126.8, maxZ: 150 },
     { x: 7, z: 131, yaw: 0.9, minX: -46, maxX: 55, minZ: 126.8, maxZ: 150 },
     { x: 12, z: 128, yaw: 2.3, minX: -46, maxX: 55, minZ: 126.8, maxZ: 150 },
-    // Cape Wanbrow Lighthouse Summit Pasture (west of compound)
+    // Cape Wanbrow Summit Pasture (west of compound)
     { x: -16, z: 174, yaw: 0.5, minX: -48, maxX: 20, minZ: 162, maxZ: 184 },
     { x: -10, z: 178, yaw: -1.1, minX: -48, maxX: 20, minZ: 162, maxZ: 184 },
     { x: -4, z: 170, yaw: 1.7, minX: -48, maxX: 20, minZ: 162, maxZ: 184 },
@@ -1219,7 +1451,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
     });
   });
 
-  // Grazing Saddle Horses beside Northern Stables & Rail Siding
+  // Grazing Saddle Horses beside Livery Stables & Rail Sidings
   const looseHorses: [number, number, number, number][] = [
     [-72, 10, Math.PI * 0.8, dappleGreyHex],
     [34, -42, -0.6, chestnutHorseHex],
@@ -1258,13 +1490,14 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
     const dray = createParkedDray(spec.coat, spec.cargo);
     const drayDriver = charPool.buildHuman(spec.driver, spec.driverVariant, { seated: true });
     drayDriver.group.scale.setScalar(0.86);
-    drayDriver.group.position.set(0, 1.18, -0.15);
+    drayDriver.group.position.set(0, 1.27, 0.12);
     drayDriver.leftArm.rotation.x = -0.52;
     drayDriver.rightArm.rotation.x = -0.52;
     drayDriver.leftElbow.rotation.x = -0.68;
     drayDriver.rightElbow.rotation.x = -0.68;
     dray.root.add(drayDriver.group);
     const pos = sampleCircuitLoop(spec.progress, spec.laneOffset);
+    dray.root.rotation.order = 'YXZ';
     dray.root.position.set(pos.x, getTerrainHeightAndSurface(pos.x, pos.z).height, pos.z);
     dray.root.rotation.y = pos.yaw;
     group.add(dray.root);
@@ -1277,11 +1510,15 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       tail: dray.tailPivot,
       progress: spec.progress,
       speedMps: spec.speedMps,
+      curSpeedMps: spec.speedMps,
       laneOffset: spec.laneOffset,
+      baseLaneOffset: spec.laneOffset,
+      curLaneOffset: spec.laneOffset,
       x: pos.x,
       z: pos.z,
+      yaw: pos.yaw,
     });
-    obstacles.push({ x: pos.x, z: pos.z, radius: 1.75 });
+    obstacles.push({ x: pos.x, z: pos.z, radius: 1.75, kind: 'vehicle', restitution: 0.35, vx: 0, vz: 0 });
   });
 
   // ---------------------------------------------------------------------------
@@ -1289,21 +1526,58 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
   // ---------------------------------------------------------------------------
   // Kerbside parked vintage motorcars safely clear of the driving line
   const parkedCarSpecs: { x: number; z: number; yaw: number; color: number }[] = [
-    { x: -16, z: -5.2, yaw: Math.PI / 2, color: 0x1d2c24 }, // British Racing Green Sunbeam
-    { x: 56, z: 5.2, yaw: -Math.PI / 2, color: 0x3b1f22 }, // Claret Wolseley
-    { x: -108.5, z: -34, yaw: 0, color: 0x1c2432 }, // Midnight Blue Vauxhall
+    { x: -16, z: -5.2, yaw: Math.PI / 2, color: 0x1d2c24 },
+    { x: 56, z: 5.2, yaw: -Math.PI / 2, color: 0x3b1f22 },
+    { x: -108.5, z: -34, yaw: 0, color: 0x1c2432 },
   ];
   parkedCarSpecs.forEach((spec) => {
     const { cGroup } = createVintageCar(spec.color, false);
-    cGroup.position.set(spec.x, getTerrainHeightAndSurface(spec.x, spec.z).height, spec.z);
+    cGroup.position.set(spec.x, getTerrainHeightAndSurface(spec.x, spec.z, true).height + 0.032, spec.z);
     cGroup.rotation.y = spec.yaw;
     group.add(cGroup);
+    obstacles.push({ x: spec.x, z: spec.z, radius: 1.55, kind: 'parked-car', restitution: 0.38 });
+  });
+  const parkedCarFrenet = parkedCarSpecs.map((spec) => {
+    const p = projectToCircuitLoop(spec.x, spec.z);
+    return { dist: p.dist, lane: p.laneOffset, radius: 1.55 };
+  });
+  const roadObsFrenet = ROAD_OBSTRUCTIONS.map((obs) => {
+    const p = projectToCircuitLoop(obs.x, obs.z);
+    return { dist: p.dist, lane: p.laneOffset, radius: obs.radius };
   });
 
-  // Moving Period Touring Cars pacing on the circuit (competitive trial rivals)
+  // Moving Period Touring Cars pacing on the circuit (competitive trial rivals, generic names)
   const movingCarSpecs = [
-    { startProgress: 82, speedMps: 7.4, laneOffset: 2.3, color: 0x5c2224 }, // 1913 Burgundy Roadster
-    { startProgress: 520, speedMps: 6.5, laneOffset: -2.2, color: 0x263529 }, // 1912 Deep Green Tourer
+    {
+      id: 'car-roadster',
+      name: '1913 Burgundy Touring Car',
+      startProgress: 82,
+      speedMps: 7.9,
+      laneOffset: 2.3,
+      gridProgress: 39.2,
+      gridLane: -3.7,
+      color: 0x5c2224,
+    },
+    {
+      id: 'car-navy-tourer',
+      name: '1914 Navy Touring Car',
+      startProgress: 310,
+      speedMps: 7.6,
+      laneOffset: 2.1,
+      gridProgress: 39.2,
+      gridLane: 0.1,
+      color: 0x1e2c3f,
+    },
+    {
+      id: 'car-tourer',
+      name: '1912 Deep Green Touring Car',
+      startProgress: 520,
+      speedMps: 7.4,
+      laneOffset: -2.2,
+      gridProgress: 39.2,
+      gridLane: 3.8,
+      color: 0x263529,
+    },
   ];
   movingCarSpecs.forEach((ms) => {
     const { cGroup, wheels, headlightBulbs } = createVintageCar(ms.color, true);
@@ -1313,25 +1587,59 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
     group.add(cGroup);
 
     movingCars.push({
+      id: ms.id,
+      name: ms.name,
       group: cGroup,
       wheels,
       headlightBulbs,
       progress: ms.startProgress,
       totalDist: ms.startProgress,
       speedMps: ms.speedMps,
+      curSpeedMps: ms.speedMps,
       laneOffset: ms.laneOffset,
+      baseLaneOffset: ms.laneOffset,
+      curLaneOffset: ms.laneOffset,
+      gridProgress: ms.gridProgress,
+      gridLane: ms.gridLane,
       x: pos.x,
       z: pos.z,
       yaw: pos.yaw,
     });
-    obstacles.push({ x: pos.x, z: pos.z, radius: 1.55 });
+    obstacles.push({ x: pos.x, z: pos.z, radius: 1.55, kind: 'vehicle', restitution: 0.45, vx: 0, vz: 0 });
   });
 
   // Animated 1914 Edwardian safety bicycles. The frame is +z forward,
   // the same yaw sampleCircuitLoop gives the cars (atan2(dx, dz)).
-  const cyclistSpecs: { startProgress: number; speedMps: number; laneOffset: number; style: CitizenStyle }[] = [
-    { startProgress: 210, speedMps: 4.3, laneOffset: 4.1, style: 'gentleman' },
-    { startProgress: 840, speedMps: 3.9, laneOffset: -4.1, style: 'worker' },
+  const cyclistSpecs: {
+    id: string;
+    name: string;
+    startProgress: number;
+    speedMps: number;
+    laneOffset: number;
+    gridProgress: number;
+    gridLane: number;
+    style: CitizenStyle;
+  }[] = [
+    {
+      id: 'bike-finlayson',
+      name: 'Mr. Finlayson (Bicycle)',
+      startProgress: 210,
+      speedMps: 4.5,
+      laneOffset: 4.1,
+      gridProgress: 48.6,
+      gridLane: -3.7,
+      style: 'gentleman',
+    },
+    {
+      id: 'bike-alfie',
+      name: 'Alfie the Apprentice (Bicycle)',
+      startProgress: 840,
+      speedMps: 4.2,
+      laneOffset: -4.1,
+      gridProgress: 48.6,
+      gridLane: 3.7,
+      style: 'worker',
+    },
   ];
   const BIKE_WHEEL_Y = 0.34;
   const BIKE_REAR_Z = -0.52;
@@ -1435,7 +1743,10 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
     cRoot.position.set(pos.x, getTerrainHeightAndSurface(pos.x, pos.z).height, pos.z);
     cRoot.rotation.y = pos.yaw;
     group.add(cRoot);
+    const cycIdx = movingCyclists.length;
     movingCyclists.push({
+      id: cs.id,
+      name: cs.name,
       group: cRoot,
       wheels,
       crank,
@@ -1445,11 +1756,31 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       leftKnee: rider.leftKnee,
       rightKnee: rider.rightKnee,
       progress: cs.startProgress,
+      totalDist: cs.startProgress,
       speedMps: cs.speedMps,
+      curSpeedMps: cs.speedMps,
       laneOffset: cs.laneOffset,
+      baseLaneOffset: cs.laneOffset,
+      curLaneOffset: cs.laneOffset,
+      gridProgress: cs.gridProgress,
+      gridLane: cs.gridLane,
+      x: pos.x,
+      z: pos.z,
+      yaw: pos.yaw,
+      hitTimer: 0,
       phase: idx * 1.9,
     });
-    obstacles.push({ x: pos.x, z: pos.z, radius: 0.68 });
+    obstacles.push({
+      x: pos.x,
+      z: pos.z,
+      radius: 0.68,
+      kind: 'cyclist',
+      restitution: 0.85,
+      vx: 0,
+      vz: 0,
+      actorType: 'cyclist',
+      actorIdx: cycIdx,
+    });
   });
 
   // Constable Finch manning the Thames North Speed Trap
@@ -1463,6 +1794,13 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
     constableFinch.group.rotation.y = -Math.PI / 2;
     addFootDisc(constableFinch.group);
     group.add(constableFinch.group);
+    obstacles.push({
+      x: SPEED_TRAP_ZONE.constableX,
+      z: SPEED_TRAP_ZONE.constableZ,
+      radius: 0.44,
+      kind: 'pedestrian',
+      restitution: 0.92,
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -1553,22 +1891,45 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
 
   const buildCat = (mat: THREE.Material): { group: THREE.Group; tail: THREE.Object3D } => {
     const cat = new THREE.Group();
-    const body = new THREE.Mesh(track(new THREE.BoxGeometry(0.2, 0.16, 0.4, 2, 2, 2)), mat);
-    body.position.set(0, 0.22, 0);
-    const head = new THREE.Mesh(track(new THREE.BoxGeometry(0.16, 0.14, 0.15, 2, 2, 2)), mat);
-    head.position.set(0, 0.32, 0.24);
-    const earGeo = track(new THREE.ConeGeometry(0.035, 0.07, 8));
+    const body = new THREE.Mesh(track(new THREE.BoxGeometry(0.18, 0.14, 0.38, 2, 2, 2)), mat);
+    body.position.set(0, 0.17, 0);
+    const neck = new THREE.Mesh(track(new THREE.CylinderGeometry(0.044, 0.056, 0.12, 8)), mat);
+    neck.position.set(0, 0.22, 0.16);
+    neck.rotation.x = 0.52;
+    const head = new THREE.Mesh(track(new THREE.BoxGeometry(0.15, 0.13, 0.14, 2, 2, 2)), mat);
+    head.position.set(0, 0.27, 0.23);
+    const muzzle = new THREE.Mesh(track(new THREE.BoxGeometry(0.07, 0.05, 0.05)), mat);
+    muzzle.position.set(0, 0.24, 0.30);
+    const earGeo = track(new THREE.ConeGeometry(0.032, 0.065, 8));
     const earL = new THREE.Mesh(earGeo, mat);
-    earL.position.set(-0.045, 0.42, 0.24);
+    earL.position.set(-0.045, 0.365, 0.23);
     const earR = new THREE.Mesh(earGeo, mat);
-    earR.position.set(0.045, 0.42, 0.24);
+    earR.position.set(0.045, 0.365, 0.23);
+    const legGeo = track(new THREE.CylinderGeometry(0.022, 0.017, 0.14, 8));
+    const pawGeo = track(new THREE.BoxGeometry(0.042, 0.024, 0.056));
+    [
+      [-0.058, 0.13],
+      [0.058, 0.13],
+      [-0.058, -0.13],
+      [0.058, -0.13],
+    ].forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(legGeo, mat);
+      leg.position.set(lx, 0.075, lz);
+      const paw = new THREE.Mesh(pawGeo, mat);
+      paw.position.set(lx, 0.012, lz + 0.012);
+      cat.add(leg, paw);
+    });
     const tailPivot = new THREE.Group();
-    tailPivot.position.set(0, 0.28, -0.2);
-    const tail = new THREE.Mesh(track(new THREE.CylinderGeometry(0.018, 0.028, 0.28, 10)), mat);
-    tail.position.set(0, 0.1, -0.06);
-    tail.rotation.x = 0.7;
-    tailPivot.add(tail);
-    cat.add(body, head, earL, earR, tailPivot);
+    tailPivot.position.set(0, 0.21, -0.17);
+    const tailRoot = new THREE.Mesh(track(new THREE.SphereGeometry(0.032, 8, 6)), mat);
+    const tail = new THREE.Mesh(track(new THREE.CylinderGeometry(0.017, 0.026, 0.26, 10)), mat);
+    // Negative X rotation tilts +Y backward (-Z) so base sits squarely inside tailRoot at (0,0,0)
+    tail.rotation.x = -0.46;
+    tail.position.set(0, 0.115, -0.056);
+    const tailTip = new THREE.Mesh(track(new THREE.SphereGeometry(0.018, 7, 6)), mat);
+    tailTip.position.set(0, 0.23, -0.112);
+    tailPivot.add(tailRoot, tail, tailTip);
+    cat.add(body, neck, head, muzzle, earL, earR, tailPivot);
     return { group: cat, tail: tailPivot };
   };
 
@@ -1597,6 +1958,8 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       maxZ: spot.maxZ,
       sit: spot.sit,
       flee: 0,
+      vx: 0,
+      vz: 0,
       phase: idx * 1.7,
     });
   });
@@ -1605,28 +1968,31 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
     const goose = new THREE.Group();
     const body = new THREE.Mesh(track(new THREE.SphereGeometry(0.16, 16, 12)), gooseBodyMat);
     body.scale.set(1, 0.72, 1.45);
-    body.position.set(0, 0.36, 0);
+    body.position.set(0, 0.34, 0);
     const neck = new THREE.Group();
-    neck.position.set(0, 0.42, 0.16);
-    const neckMesh = new THREE.Mesh(track(new THREE.CylinderGeometry(0.03, 0.04, 0.22, 12)), gooseBodyMat);
-    neckMesh.position.set(0, 0.1, 0.04);
-    neckMesh.rotation.x = -0.5;
-    const head = new THREE.Mesh(track(new THREE.SphereGeometry(0.055, 12, 10)), gooseBodyMat);
-    head.position.set(0, 0.22, 0.1);
+    neck.position.set(0, 0.39, 0.15);
+    const neckMesh = new THREE.Mesh(track(new THREE.CylinderGeometry(0.032, 0.044, 0.22, 12)), gooseBodyMat);
+    neckMesh.position.set(0, 0.095, 0.035);
+    neckMesh.rotation.x = 0.42;
+    const head = new THREE.Mesh(track(new THREE.SphereGeometry(0.056, 12, 10)), gooseBodyMat);
+    head.position.set(0, 0.19, 0.08);
     const beak = new THREE.Mesh(track(new THREE.ConeGeometry(0.02, 0.09, 8)), gooseFeetMat);
     beak.rotation.x = Math.PI / 2;
-    beak.position.set(0, 0.21, 0.16);
+    beak.position.set(0, 0.185, 0.145);
     neck.add(neckMesh, head, beak);
     const wingGeo = track(new THREE.BoxGeometry(0.05, 0.1, 0.22, 1, 2, 4));
     const leftWing = new THREE.Mesh(wingGeo, gooseBodyMat);
-    leftWing.position.set(0.14, 0.38, 0);
+    leftWing.position.set(0.14, 0.36, 0);
     const rightWing = new THREE.Mesh(wingGeo, gooseBodyMat);
-    rightWing.position.set(-0.14, 0.38, 0);
-    const legGeo = track(new THREE.CylinderGeometry(0.012, 0.012, 0.18, 8));
-    [-0.05, 0.05].forEach((lx) => {
+    rightWing.position.set(-0.14, 0.36, 0);
+    const legGeo = track(new THREE.CylinderGeometry(0.014, 0.013, 0.28, 8));
+    const webFootGeo = track(new THREE.BoxGeometry(0.048, 0.018, 0.072));
+    [-0.055, 0.055].forEach((lx) => {
       const leg = new THREE.Mesh(legGeo, gooseFeetMat);
-      leg.position.set(lx, 0.1, 0.02);
-      goose.add(leg);
+      leg.position.set(lx, 0.145, 0.01);
+      const foot = new THREE.Mesh(webFootGeo, gooseFeetMat);
+      foot.position.set(lx, 0.009, 0.035);
+      goose.add(leg, foot);
     });
     goose.add(body, neck, leftWing, rightWing);
     return { group: goose, leftWing, rightWing, neck };
@@ -1659,6 +2025,8 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       minZ: spot.minZ,
       maxZ: spot.maxZ,
       flee: 0,
+      vx: 0,
+      vz: 0,
       phase: idx * 1.3,
     });
   });
@@ -1708,7 +2076,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
     sign.position.set(0, 0.95, 0.2);
     barrow.add(bed, wheel, sign);
     group.add(barrow);
-    obstacles.push({ x: bx, z: bz, radius: 0.95 });
+    obstacles.push({ x: bx, z: bz, radius: 0.95, kind: 'prop', restitution: 0.35 });
 
     const seller = createPedestrian('farmer', 1);
     seller.group.position.set(bx, getTerrainHeightAndSurface(bx, bz - 1.15).height, bz - 1.15);
@@ -1731,6 +2099,16 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       elbows: [customer.leftElbow, customer.rightElbow],
       phase: 2.2,
       mode: 'discussing',
+      baseX: bx + 1.15,
+      baseZ: bz + 0.35,
+      x: bx + 1.15,
+      z: bz + 0.35,
+      knockX: 0,
+      knockZ: 0,
+      knockVx: 0,
+      knockVz: 0,
+      stumbleTimer: 0,
+      collidable: true,
     });
   }
 
@@ -1757,7 +2135,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
     }
     stand.add(deck, roof, finial);
     group.add(stand);
-    obstacles.push({ x: sx, z: sz, radius: 2.2 });
+    obstacles.push({ x: sx, z: sz, radius: 2.2, kind: 'prop', restitution: 0.35 });
 
     const band: { dx: number; dz: number; style: CitizenStyle; mode: IdleSpectator['mode'] }[] = [
       { dx: 0, dz: 0.2, style: 'gentleman', mode: 'cheering' },
@@ -1787,6 +2165,16 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         elbows: [ped.leftElbow, ped.rightElbow],
         phase: mi * 0.8,
         mode: m.mode,
+        baseX: m.dx,
+        baseZ: m.dz,
+        x: sx + m.dx,
+        z: sz + m.dz,
+        knockX: 0,
+        knockZ: 0,
+        knockVx: 0,
+        knockVz: 0,
+        stumbleTimer: 0,
+        collidable: false,
       });
     });
 
@@ -1875,6 +2263,9 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       speed: 0,
       chasing: false,
       chaseLeft: 0,
+      knockVx: 0,
+      knockVz: 0,
+      stumbleTimer: 0,
       phase: 0.6,
     });
   }
@@ -1976,8 +2367,821 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
     dodgeSeed: 1,
     justHit: false,
   };
+  let piperHitQueued = false;
   piperGroup.position.set(piper.x, getTerrainHeightAndSurface(piper.x, piper.z).height, piper.z);
   group.add(piperGroup);
+
+  // Register dynamic actor obstacle slots synced each frame in update()
+  const horseObsOffset = obstacles.length;
+  idleAnimals.forEach((an, idx) => {
+    obstacles.push({ x: an.x, z: an.z, radius: 0.95, kind: 'animal', restitution: 0.72, actorType: 'horse', actorIdx: idx });
+  });
+  const dogObsOffset = obstacles.length;
+  dogs.forEach((dg, idx) => {
+    obstacles.push({ x: dg.x, z: dg.z, radius: 0.42, kind: 'animal', restitution: 0.95, actorType: 'dog', actorIdx: idx });
+  });
+  const sheepObsOffset = obstacles.length;
+  sheepList.forEach((sh, idx) => {
+    obstacles.push({ x: sh.x, z: sh.z, radius: 0.48, kind: 'animal', restitution: 0.95, actorType: 'sheep', actorIdx: idx });
+  });
+  const catObsOffset = obstacles.length;
+  streetCats.forEach((cat, idx) => {
+    obstacles.push({ x: cat.x, z: cat.z, radius: 0.32, kind: 'animal', restitution: 0.95, actorType: 'cat', actorIdx: idx });
+  });
+  const gooseObsOffset = obstacles.length;
+  streetGeese.forEach((goose, idx) => {
+    obstacles.push({ x: goose.x, z: goose.z, radius: 0.32, kind: 'animal', restitution: 0.95, actorType: 'goose', actorIdx: idx });
+  });
+  const walkerObsOffset = obstacles.length;
+  walkers.forEach((w, idx) => {
+    obstacles.push({ x: w.x, z: w.z, radius: 0.42, kind: 'pedestrian', restitution: 0.92, actorType: 'walker', actorIdx: idx });
+  });
+  const specObsIndices: number[] = [];
+  spectators.forEach((sp, idx) => {
+    if (sp.collidable) {
+      specObsIndices.push(obstacles.length);
+      obstacles.push({ x: sp.x, z: sp.z, radius: 0.40, kind: 'pedestrian', restitution: 0.92, actorType: 'spectator', actorIdx: idx });
+    }
+  });
+  const copObsOffset = obstacles.length;
+  beatConstables.forEach((cop, idx) => {
+    obstacles.push({ x: cop.x, z: cop.z, radius: 0.44, kind: 'pedestrian', restitution: 0.92, actorType: 'constable', actorIdx: idx });
+  });
+  const piperObsIndex = obstacles.length;
+  obstacles.push({ x: piper.x, z: piper.z, radius: 0.45, kind: 'pedestrian', restitution: 0.90, actorType: 'piper', actorIdx: 0 });
+
+  // ---------------------------------------------------------------------------
+  // 7. Nocturnal Brown Kiwi & Flying Māori Lance (Pre-Race Night Grudge)
+  // ---------------------------------------------------------------------------
+  const kiwiFeatherMat = track(new THREE.MeshStandardMaterial({ color: 0x4d3423, roughness: 0.92 }));
+  const kiwiBillMat = track(new THREE.MeshStandardMaterial({ color: 0xdecbb0, roughness: 0.6 }));
+  const kiwiGroup = new THREE.Group();
+  kiwiGroup.name = 'nocturnal-kiwi';
+  const kiwiBody = new THREE.Mesh(track(new THREE.SphereGeometry(0.18, 12, 10)), kiwiFeatherMat);
+  kiwiBody.scale.set(0.95, 0.92, 1.32);
+  kiwiBody.position.set(0, 0.21, 0);
+  const kiwiHead = new THREE.Group();
+  kiwiHead.position.set(0, 0.28, 0.21);
+  const kiwiSkull = new THREE.Mesh(track(new THREE.SphereGeometry(0.085, 10, 8)), kiwiFeatherMat);
+  const kiwiBeak = new THREE.Mesh(track(new THREE.ConeGeometry(0.016, 0.28, 7)), kiwiBillMat);
+  kiwiBeak.rotation.x = Math.PI * 0.58;
+  kiwiBeak.position.set(0, -0.025, 0.16);
+  kiwiHead.add(kiwiSkull, kiwiBeak);
+  const kiwiLegGeo = track(new THREE.CylinderGeometry(0.015, 0.012, 0.14, 6));
+  const kiwiLegs: THREE.Mesh[] = [-0.055, 0.055].map((lx) => {
+    const leg = new THREE.Mesh(kiwiLegGeo, kiwiBillMat);
+    leg.position.set(lx, 0.07, 0.02);
+    kiwiGroup.add(leg);
+    return leg;
+  });
+  kiwiGroup.add(kiwiBody, kiwiHead);
+  kiwiGroup.visible = false;
+  group.add(kiwiGroup);
+
+  const kiwiState = {
+    active: false,
+    x: -18,
+    z: 2.5,
+    yaw: Math.PI / 2,
+    dodgeTimer: 0,
+    dodgeVx: 0,
+    dodgeVz: 0,
+    respawnCooldown: 3.0,
+    justEscaped: false,
+  };
+  const initialPersistedGrudge = loadPersistedKiwiGrudge();
+  let kiwiGrudgeActive = initialPersistedGrudge.active;
+  let stuckLanceCount = initialPersistedGrudge.stuckLances;
+  let arthurTourSuppressGrudge = false;
+  let gunshotCooldown = 3.2;
+  let lanceCooldown = 8.5;
+  let gunshotFiredFrame = false;
+  let gunshotFrameX = 0;
+  let gunshotFrameZ = 0;
+  let lanceHitFrame = false;
+  let lateRacePressureActive = false;
+  let barrelHitFrame = false;
+  let barrelHitFrameX = 0;
+  let barrelHitFrameZ = 0;
+
+  // Pooled in-flight Māori lance mesh (arcs from angry townsfolk to Model T during Kiwi Grudge)
+  const flyingLanceGroup = new THREE.Group();
+  const flyShaft = new THREE.Mesh(
+    track(new THREE.CylinderGeometry(0.016, 0.022, 1.5, 7)),
+    track(new THREE.MeshStandardMaterial({ color: 0x5c361e, roughness: 0.72 }))
+  );
+  flyShaft.rotation.x = Math.PI / 2;
+  const flyTip = new THREE.Mesh(
+    track(new THREE.ConeGeometry(0.042, 0.32, 6)),
+    track(new THREE.MeshStandardMaterial({ color: 0x3b2213, roughness: 0.55 }))
+  );
+  flyTip.rotation.x = Math.PI / 2;
+  flyTip.position.z = 0.85;
+  flyingLanceGroup.add(flyShaft, flyTip);
+  flyingLanceGroup.visible = false;
+  group.add(flyingLanceGroup);
+  const flyingLance = {
+    active: false,
+    progress: 0,
+    startX: 0,
+    startY: 1.5,
+    startZ: 0,
+  };
+
+  // ---------------------------------------------------------------------------
+  // 8. 1914 North Otago Brewery Horse-Drawn Dray & Pooled Oak Casks (H-010/H-011)
+  //    Hauls casks between Thames North & Station Yards—never local hotels.
+  // ---------------------------------------------------------------------------
+  const brewerySignCanvas = document.createElement('canvas');
+  brewerySignCanvas.width = 512;
+  brewerySignCanvas.height = 128;
+  const bCtx = brewerySignCanvas.getContext('2d')!;
+  bCtx.fillStyle = '#243b2a';
+  bCtx.fillRect(0, 0, 512, 128);
+  bCtx.strokeStyle = '#d4a656';
+  bCtx.lineWidth = 6;
+  bCtx.strokeRect(8, 8, 496, 112);
+  bCtx.fillStyle = '#f3e7cb';
+  bCtx.font = 'bold 34px Georgia, serif';
+  bCtx.textAlign = 'center';
+  bCtx.textBaseline = 'middle';
+  bCtx.fillText('NORTH OTAGO BREWERY', 256, 64);
+  const brewerySignTex = track(new THREE.CanvasTexture(brewerySignCanvas));
+  brewerySignTex.colorSpace = THREE.SRGBColorSpace;
+
+  const drayRoot = new THREE.Group();
+  drayRoot.name = 'north-otago-brewery-dray';
+  const drayHorse = charPool.buildHorse(bayHorseHex, true);
+  drayHorse.group.position.set(0, 0, 1.82);
+  drayRoot.add(drayHorse.group);
+
+  const drayShaftGeo = track(new THREE.BoxGeometry(0.06, 0.06, 2.05));
+  [-0.39, 0.39].forEach((sx) => {
+    const shaft = new THREE.Mesh(drayShaftGeo, timberCartMat);
+    shaft.position.set(sx, 0.96, 1.16);
+    drayRoot.add(shaft);
+  });
+
+  const draySignMat = track(new THREE.MeshStandardMaterial({ map: brewerySignTex, roughness: 0.65 }));
+  const barrelOakMat = track(new THREE.MeshStandardMaterial({ color: 0x704728, roughness: 0.78 }));
+  const drayBed = new THREE.Mesh(track(new THREE.BoxGeometry(1.56, 0.22, 2.48)), timberCartMat);
+  drayBed.position.set(0, 0.84, -0.88);
+  drayBed.castShadow = true;
+  const drayBench = new THREE.Mesh(track(new THREE.BoxGeometry(1.36, 0.14, 0.38)), timberCartMat);
+  drayBench.position.set(0, 1.24, 0.12);
+  drayBench.castShadow = true;
+  const drayFootboard = new THREE.Mesh(track(new THREE.BoxGeometry(1.16, 0.06, 0.28)), timberCartMat);
+  drayFootboard.position.set(0, 0.92, 0.48);
+  const draySideGeo = track(new THREE.BoxGeometry(0.06, 0.56, 2.38));
+  [-0.76, 0.76].forEach((sx) => {
+    const side = new THREE.Mesh(draySideGeo, draySignMat);
+    side.position.set(sx, 1.18, -0.88);
+    side.castShadow = true;
+    drayRoot.add(side);
+  });
+
+  // Stacked oak casks lashed on timber flatbed
+  const cargoCaskGeo = track(new THREE.CylinderGeometry(0.30, 0.32, 0.78, 12));
+  [
+    [-0.36, 1.24, -0.45],
+    [0.36, 1.24, -0.45],
+    [-0.36, 1.24, -1.32],
+    [0.36, 1.24, -1.32],
+  ].forEach(([cx, cy, cz]) => {
+    const cask = new THREE.Mesh(cargoCaskGeo, barrelOakMat);
+    cask.rotation.x = Math.PI / 2;
+    cask.position.set(cx, cy, cz);
+    drayRoot.add(cask);
+  });
+
+  // Large spoked iron-tyred dray wheels
+  const drayRimGeo = track(new THREE.TorusGeometry(0.56, 0.05, 8, 22));
+  drayRimGeo.rotateY(Math.PI / 2);
+  const draySpokeGeo = track(new THREE.CylinderGeometry(0.022, 0.022, 1.08, 6));
+  const breweryDrayWheels: THREE.Group[] = [];
+  [-0.88, 0.88].forEach((wx) => {
+    const wg = new THREE.Group();
+    wg.position.set(wx, 0.61, -0.88);
+    wg.add(new THREE.Mesh(drayRimGeo, ironWheelMat));
+    for (let sp = 0; sp < 6; sp++) {
+      const spoke = new THREE.Mesh(draySpokeGeo, timberCartMat);
+      spoke.rotation.x = (sp * Math.PI) / 6;
+      wg.add(spoke);
+    }
+    drayRoot.add(wg);
+    breweryDrayWheels.push(wg);
+  });
+
+  const breweryDriver = charPool.buildHuman('worker', 6, { seated: true });
+  breweryDriver.group.scale.setScalar(0.86);
+  breweryDriver.group.position.set(0, 1.27, 0.12);
+  breweryDriver.leftArm.rotation.x = -0.52;
+  breweryDriver.rightArm.rotation.x = -0.52;
+  breweryDriver.leftElbow.rotation.x = -0.68;
+  breweryDriver.rightElbow.rotation.x = -0.68;
+  drayRoot.add(drayBed, drayBench, drayFootboard, breweryDriver.group);
+
+  // Smooth C1 closed shuttle paths (no sharp reversals):
+  // - Pre-Race: Thames North (x=-104, z=-138) <-> Itchen St Railway Yards (x=70, z=-68)
+  // - Race: Severn North (x=-146, z=-148) <-> Thames North (x=-104, z=-78), clear of Itchen East barricade
+  type ShuttlePiece =
+    | { kind: 'straight'; x1: number; z1: number; x2: number; z2: number; len: number; yaw: number }
+    | { kind: 'arc'; cx: number; cz: number; r: number; ang0: number; dAng: number; turnDir: 1 | -1; len: number };
+
+  const buildShuttle = (pieces: ShuttlePiece[]) => {
+    const totalLen = pieces.reduce((acc, p) => acc + p.len, 0);
+    return {
+      totalLen,
+      sample: (s: number) => {
+        let d = ((s % totalLen) + totalLen) % totalLen;
+        for (let i = 0; i < pieces.length; i++) {
+          const p = pieces[i];
+          if (d <= p.len || i === pieces.length - 1) {
+            const u = Math.min(1, Math.max(0, d / p.len));
+            if (p.kind === 'straight') {
+              return {
+                x: p.x1 + (p.x2 - p.x1) * u,
+                z: p.z1 + (p.z2 - p.z1) * u,
+                yaw: p.yaw,
+              };
+            }
+            const ang = p.ang0 + p.dAng * u;
+            const x = p.cx + Math.cos(ang) * p.r;
+            const z = p.cz + Math.sin(ang) * p.r;
+            const tx = -Math.sin(ang) * p.turnDir;
+            const tz = Math.cos(ang) * p.turnDir;
+            return { x, z, yaw: Math.atan2(tx, tz) };
+          }
+          d -= p.len;
+        }
+        return { x: -101, z: -138, yaw: 0 };
+      },
+    };
+  };
+
+  // Pre-Race L-shuttle: (-104,-138) -> (-104,-68) -> (70,-68), left-lane offset 3.0m
+  const preRaceBreweryShuttle = buildShuttle([
+    { kind: 'straight', x1: -101, z1: -138, x2: -101, z2: -76, len: 62, yaw: 0 },
+    { kind: 'arc', cx: -96, cz: -76, r: 5.0, ang0: Math.PI, dAng: -Math.PI / 2, turnDir: -1, len: 5.0 * (Math.PI / 2) },
+    { kind: 'straight', x1: -96, z1: -71, x2: 70, z2: -71, len: 166, yaw: Math.PI / 2 },
+    { kind: 'arc', cx: 70, cz: -68, r: 3.0, ang0: -Math.PI / 2, dAng: Math.PI, turnDir: 1, len: 3.0 * Math.PI },
+    { kind: 'straight', x1: 70, z1: -65, x2: -96, z2: -65, len: 166, yaw: -Math.PI / 2 },
+    { kind: 'arc', cx: -96, cz: -76, r: 11.0, ang0: Math.PI / 2, dAng: Math.PI / 2, turnDir: 1, len: 11.0 * (Math.PI / 2) },
+    { kind: 'straight', x1: -107, z1: -76, x2: -107, z2: -138, len: 62, yaw: Math.PI },
+    { kind: 'arc', cx: -104, cz: -138, r: 3.0, ang0: Math.PI, dAng: Math.PI, turnDir: 1, len: 3.0 * Math.PI },
+  ]);
+
+  // Race L-shuttle: (-146,-148) -> (-104,-148) -> (-104,-78), left-lane offset 3.0m (stays clear of Itchen East barricade)
+  const raceBreweryShuttle = buildShuttle([
+    { kind: 'straight', x1: -146, z1: -151, x2: -112, z2: -151, len: 34, yaw: Math.PI / 2 },
+    { kind: 'arc', cx: -112, cz: -140, r: 11.0, ang0: -Math.PI / 2, dAng: Math.PI / 2, turnDir: 1, len: 11.0 * (Math.PI / 2) },
+    { kind: 'straight', x1: -101, z1: -140, x2: -101, z2: -78, len: 62, yaw: 0 },
+    { kind: 'arc', cx: -104, cz: -78, r: 3.0, ang0: 0, dAng: Math.PI, turnDir: 1, len: 3.0 * Math.PI },
+    { kind: 'straight', x1: -107, z1: -78, x2: -107, z2: -140, len: 62, yaw: Math.PI },
+    { kind: 'arc', cx: -112, cz: -140, r: 5.0, ang0: 0, dAng: -Math.PI / 2, turnDir: -1, len: 5.0 * (Math.PI / 2) },
+    { kind: 'straight', x1: -112, z1: -145, x2: -146, z2: -145, len: 34, yaw: -Math.PI / 2 },
+    { kind: 'arc', cx: -146, cz: -148, r: 3.0, ang0: Math.PI / 2, dAng: Math.PI, turnDir: 1, len: 3.0 * Math.PI },
+  ]);
+
+  const activeBreweryShuttle = () => (currentTrialMode === 'race' ? raceBreweryShuttle : preRaceBreweryShuttle);
+  const drayStartPos = activeBreweryShuttle().sample(18);
+  drayRoot.rotation.order = 'YXZ';
+  drayRoot.position.set(drayStartPos.x, getTerrainHeightAndSurface(drayStartPos.x, drayStartPos.z).height, drayStartPos.z);
+  drayRoot.rotation.y = drayStartPos.yaw;
+  group.add(drayRoot);
+
+  const breweryDray = {
+    id: 'dray-brewery',
+    name: 'North Otago Brewery Dray',
+    group: drayRoot,
+    horseLegs: drayHorse.legPivots,
+    horseKnees: drayHorse.kneePivots,
+    cartWheels: breweryDrayWheels,
+    head: drayHorse.headPivot,
+    tail: drayHorse.tailPivot,
+    shuttleDist: 18,
+    speedMps: 3.1,
+    curSpeedMps: 3.1,
+    x: drayStartPos.x,
+    z: drayStartPos.z,
+    yaw: drayStartPos.yaw,
+    dropCooldown: 2.8,
+  };
+  const breweryObsIndex = obstacles.length;
+  obstacles.push({
+    x: breweryDray.x,
+    z: breweryDray.z,
+    radius: 1.75,
+    kind: 'vehicle',
+    restitution: 0.42,
+    vx: 0,
+    vz: 0,
+  });
+
+  // Pooled 5 rolling wooden export casks occasionally jarred off the North Otago Brewery dray
+  const rollBarrelBodyGeo = track(new THREE.CylinderGeometry(0.34, 0.36, 0.72, 14));
+  rollBarrelBodyGeo.rotateZ(Math.PI / 2);
+  const rollBarrelHoopGeo = track(new THREE.CylinderGeometry(0.365, 0.365, 0.06, 14));
+  rollBarrelHoopGeo.rotateZ(Math.PI / 2);
+  interface RollingOakCask {
+    group: THREE.Group;
+    rollMesh: THREE.Group;
+    active: boolean;
+    x: number;
+    y: number;
+    z: number;
+    vx: number;
+    vy: number;
+    vz: number;
+    yaw: number;
+    age: number;
+    obsIndex: number;
+  }
+  const beerBarrels: RollingOakCask[] = [];
+  for (let i = 0; i < 5; i++) {
+    const bg = new THREE.Group();
+    const rollMesh = new THREE.Group();
+    const cask = new THREE.Mesh(rollBarrelBodyGeo, barrelOakMat);
+    cask.castShadow = true;
+    const h1 = new THREE.Mesh(rollBarrelHoopGeo, ironWheelMat);
+    h1.position.x = -0.22;
+    const h2 = new THREE.Mesh(rollBarrelHoopGeo, ironWheelMat);
+    h2.position.x = 0.22;
+    rollMesh.add(cask, h1, h2);
+    bg.add(rollMesh);
+    bg.visible = false;
+    group.add(bg);
+    const obsIdx = obstacles.length;
+    obstacles.push({
+      x: -9999,
+      z: -9999,
+      radius: 0,
+      kind: 'prop',
+      restitution: 0.88,
+      vx: 0,
+      vz: 0,
+      actorType: 'barrel',
+      actorIdx: i,
+    });
+    beerBarrels.push({
+      group: bg,
+      rollMesh,
+      active: false,
+      x: 0,
+      y: 0,
+      z: 0,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      yaw: 0,
+      age: 0,
+      obsIndex: obsIdx,
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // 9. Race-Mode Official Start Grid: 5 Articulated Racing Animals + Race Marshal
+  // ---------------------------------------------------------------------------
+  const raceSashMat = track(new THREE.MeshStandardMaterial({ color: 0xa62c2b, roughness: 0.72 }));
+  const raceNumberPlateMat = track(new THREE.MeshStandardMaterial({ color: 0xf5ecd6, roughness: 0.65 }));
+
+  const addRacingSash = (
+    parent: THREE.Group,
+    sx: number,
+    sy: number,
+    sz: number,
+    py: number,
+    pz: number
+  ) => {
+    const sash = new THREE.Mesh(track(new THREE.BoxGeometry(sx, sy, sz)), raceSashMat);
+    sash.position.set(0, py, pz);
+    const plate = new THREE.Mesh(track(new THREE.BoxGeometry(sx + 0.014, sy * 0.74, sz * 0.64)), raceNumberPlateMat);
+    plate.position.set(0, py, pz);
+    parent.add(sash, plate);
+  };
+
+  const raceAnimals: RaceAnimalRacer[] = [];
+  const raceAnimalSpecs: {
+    id: string;
+    name: string;
+    species: RaceAnimalRacer['species'];
+    gridProgress: number;
+    gridLane: number;
+    speedMps: number;
+    radius: number;
+  }[] = [
+    {
+      id: 'race-horse',
+      name: 'Barnaby the Bay Horse',
+      species: 'horse',
+      gridProgress: 44.6,
+      gridLane: -4.1,
+      speedMps: 7.75,
+      radius: 0.88,
+    },
+    {
+      id: 'race-sheep',
+      name: 'Merino Prize Ewe',
+      species: 'sheep',
+      gridProgress: 44.6,
+      gridLane: 1.55,
+      speedMps: 6.65,
+      radius: 0.48,
+    },
+    {
+      id: 'race-dog',
+      name: 'Shep the Farm Collie',
+      species: 'dog',
+      gridProgress: 44.6,
+      gridLane: 4.0,
+      speedMps: 7.25,
+      radius: 0.44,
+    },
+    {
+      id: 'race-goose',
+      name: 'Sumpter Wharf Goose',
+      species: 'goose',
+      gridProgress: 48.6,
+      gridLane: -1.35,
+      speedMps: 6.35,
+      radius: 0.36,
+    },
+    {
+      id: 'race-cat',
+      name: 'Harbour Street Cat',
+      species: 'cat',
+      gridProgress: 48.6,
+      gridLane: 1.35,
+      speedMps: 6.5,
+      radius: 0.34,
+    },
+  ];
+
+  raceAnimalSpecs.forEach((spec, idx) => {
+    let aGroup: THREE.Group;
+    let headPivot: THREE.Object3D | undefined;
+    let tailPivot: THREE.Object3D | undefined;
+    let legPivots: THREE.Object3D[] | undefined;
+    let kneePivots: THREE.Object3D[] | undefined;
+    let leftWing: THREE.Object3D | undefined;
+    let rightWing: THREE.Object3D | undefined;
+    let neck: THREE.Object3D | undefined;
+
+    if (spec.species === 'horse') {
+      const rig = charPool.buildHorse(0x6d3b22, false);
+      aGroup = rig.group;
+      headPivot = rig.headPivot;
+      tailPivot = rig.tailPivot;
+      legPivots = rig.legPivots;
+      kneePivots = rig.kneePivots;
+      addRacingSash(aGroup, 0.66, 0.56, 0.36, 1.38, 0.05);
+    } else if (spec.species === 'sheep') {
+      const rig = charPool.buildSheep({ withHorns: false, hasRibbon: true });
+      aGroup = rig.group;
+      headPivot = rig.headPivot;
+      tailPivot = rig.tailPivot;
+      legPivots = rig.legPivots;
+      kneePivots = rig.kneePivots;
+      addRacingSash(aGroup, 0.44, 0.36, 0.22, 0.66, 0.02);
+    } else if (spec.species === 'dog') {
+      const rig = charPool.buildCollie(2);
+      aGroup = rig.group;
+      headPivot = rig.headPivot;
+      tailPivot = rig.tailPivot;
+      legPivots = rig.legPivots;
+      kneePivots = rig.kneePivots;
+      addRacingSash(aGroup, 0.28, 0.24, 0.16, 0.48, 0.02);
+    } else if (spec.species === 'goose') {
+      const rig = buildGoose();
+      aGroup = rig.group;
+      leftWing = rig.leftWing;
+      rightWing = rig.rightWing;
+      neck = rig.neck;
+      aGroup.scale.setScalar(1.25);
+      addRacingSash(aGroup, 0.28, 0.15, 0.14, 0.35, 0.0);
+    } else {
+      const rig = buildCat(catMats[0]);
+      aGroup = rig.group;
+      tailPivot = rig.tail;
+      aGroup.scale.setScalar(1.3);
+      addRacingSash(aGroup, 0.21, 0.14, 0.12, 0.18, 0.0);
+    }
+
+    aGroup.name = `race-racer-${spec.species}`;
+    const pos = sampleCircuitLoop(spec.gridProgress, spec.gridLane);
+    aGroup.position.set(pos.x, getTerrainHeightAndSurface(pos.x, pos.z).height, pos.z);
+    aGroup.rotation.y = pos.yaw;
+    aGroup.visible = false;
+    group.add(aGroup);
+
+    const obsIdx = obstacles.length;
+    obstacles.push({
+      x: pos.x,
+      z: pos.z,
+      radius: 0, // Active only in Race mode
+      kind: 'animal',
+      restitution: 0.92,
+      vx: 0,
+      vz: 0,
+      actorType: 'race-animal',
+      actorIdx: idx,
+    });
+
+    raceAnimals.push({
+      id: spec.id,
+      name: spec.name,
+      species: spec.species,
+      group: aGroup,
+      headPivot,
+      tailPivot,
+      legPivots,
+      kneePivots,
+      leftWing,
+      rightWing,
+      neck,
+      progress: spec.gridProgress,
+      totalDist: spec.gridProgress,
+      speedMps: spec.speedMps,
+      curSpeedMps: spec.speedMps,
+      laneOffset: spec.gridLane,
+      baseLaneOffset: spec.gridLane,
+      curLaneOffset: spec.gridLane,
+      gridProgress: spec.gridProgress,
+      gridLane: spec.gridLane,
+      x: pos.x,
+      z: pos.z,
+      yaw: pos.yaw,
+      radius: spec.radius,
+      hitTimer: 0,
+      phase: idx * 1.45,
+      obsIndex: obsIdx,
+    });
+  });
+
+  // Edwardian Race Marshal kerbside by the Start / Finish banner with animated checkered starting flag
+  const raceMarshalRig = charPool.buildHuman('gentleman', 2);
+  const marshalGroup = raceMarshalRig.group;
+  marshalGroup.name = 'race-start-marshal';
+  const marshalX = -53.2;
+  const marshalZ = -6.7;
+  marshalGroup.position.set(marshalX, getTerrainHeightAndSurface(marshalX, marshalZ).height, marshalZ);
+  marshalGroup.rotation.y = 0; // Facing south (+Z) across the start grid
+  addFootDisc(marshalGroup);
+
+  // Brass-staffed checkered starting flag attached to marshal's right arm
+  const flagCanvas = document.createElement('canvas');
+  flagCanvas.width = 128;
+  flagCanvas.height = 96;
+  const fCtx = flagCanvas.getContext('2d')!;
+  const sq = 32;
+  for (let fy = 0; fy < 3; fy++) {
+    for (let fx = 0; fx < 4; fx++) {
+      fCtx.fillStyle = (fx + fy) % 2 === 0 ? '#f4efe6' : '#1b1815';
+      fCtx.fillRect(fx * sq, fy * sq, sq, sq);
+    }
+  }
+  fCtx.strokeStyle = '#c89b42';
+  fCtx.lineWidth = 4;
+  fCtx.strokeRect(2, 2, 124, 92);
+  const flagTex = track(new THREE.CanvasTexture(flagCanvas));
+  flagTex.colorSpace = THREE.SRGBColorSpace;
+  const flagMat = track(
+    new THREE.MeshStandardMaterial({ map: flagTex, roughness: 0.72, side: THREE.DoubleSide })
+  );
+  const marshalFlagPivot = new THREE.Group();
+  marshalFlagPivot.position.set(0.0, -0.24, 0.04);
+  const flagStaff = new THREE.Mesh(track(new THREE.CylinderGeometry(0.014, 0.016, 1.05, 6)), brassMat);
+  flagStaff.position.set(0, 0.45, 0);
+  const flagCloth = new THREE.Mesh(track(new THREE.BoxGeometry(0.56, 0.4, 0.015)), flagMat);
+  flagCloth.position.set(0.28, 0.76, 0);
+  marshalFlagPivot.add(flagStaff, flagCloth);
+  raceMarshalRig.rightElbow.add(marshalFlagPivot);
+  marshalGroup.visible = false;
+  group.add(marshalGroup);
+
+  // Race Start Grid, Countdown Hold & Per-Race ~50% Front-Runner Catch-Up State
+  let raceHeldOnGrid = false;
+  let flagDropTarget = 0;
+  let flagDropSmooth = 0;
+  let raceElapsedSec = 0;
+  let challengerIds = new Set<string>(['car-roadster', 'bike-finlayson', 'race-horse']);
+  let challengerSurgeBias = 1.03;
+
+  syncRaceActorVisibility = (mode: TrialMode) => {
+    const isRace = mode === 'race';
+    marshalGroup.visible = isRace;
+    for (let i = 0; i < raceAnimals.length; i++) {
+      const ra = raceAnimals[i];
+      ra.group.visible = isRace;
+      obstacles[ra.obsIndex].radius = isRace ? ra.radius : 0;
+    }
+    if (!isRace) {
+      raceHeldOnGrid = false;
+      for (let i = 0; i < beerBarrels.length; i++) {
+        beerBarrels[i].active = false;
+        beerBarrels[i].group.visible = false;
+        obstacles[beerBarrels[i].obsIndex].radius = 0;
+      }
+    }
+  };
+  syncRaceActorVisibility(currentTrialMode);
+
+  const computeRaceStandings = (px: number, pz: number, playerLap: number): RaceStandingEntry[] => {
+    const proj = projectToCircuitLoop(px, pz);
+    let relDist = proj.dist - 48;
+    const onStartApron = playerLap === 1 && raceElapsedSec < 12 && relDist < 0 && relDist > -25;
+    if (relDist < 0 && !onStartApron) {
+      relDist += TOTAL_CIRCUIT_LEN;
+    }
+    const playerCumulative = (playerLap - 1) * TOTAL_CIRCUIT_LEN + relDist;
+
+    const raw: {
+      id: string;
+      name: string;
+      category: RaceEntrantCategory;
+      cumDist: number;
+      isPlayer: boolean;
+      x: number;
+      z: number;
+    }[] = [
+      {
+        id: 'player',
+        name: 'You (1914 Ford Model T)',
+        category: 'player',
+        cumDist: playerCumulative,
+        isPlayer: true,
+        x: px,
+        z: pz,
+      },
+    ];
+
+    for (let i = 0; i < movingCars.length; i++) {
+      const mc = movingCars[i];
+      raw.push({
+        id: mc.id,
+        name: mc.name,
+        category: 'car',
+        cumDist: mc.totalDist - 48,
+        isPlayer: false,
+        x: mc.x,
+        z: mc.z,
+      });
+    }
+
+    if (currentTrialMode === 'race') {
+      for (let i = 0; i < movingCyclists.length; i++) {
+        const cyc = movingCyclists[i];
+        raw.push({
+          id: cyc.id,
+          name: cyc.name,
+          category: 'bicycle',
+          cumDist: cyc.totalDist - 48,
+          isPlayer: false,
+          x: cyc.x,
+          z: cyc.z,
+        });
+      }
+      for (let i = 0; i < raceAnimals.length; i++) {
+        const ra = raceAnimals[i];
+        raw.push({
+          id: ra.id,
+          name: ra.name,
+          category: 'animal',
+          cumDist: ra.totalDist - 48,
+          isPlayer: false,
+          x: ra.x,
+          z: ra.z,
+        });
+      }
+    }
+
+    raw.sort((a, b) => b.cumDist - a.cumDist);
+    const leaderDist = raw[0]?.cumDist ?? 0;
+    return raw.map((entry, idx) => ({
+      id: entry.id,
+      name: entry.name,
+      category: entry.category,
+      rank: idx + 1,
+      gapMeters: Math.max(0, Math.round(leaderDist - entry.cumDist)),
+      isPlayer: entry.isPlayer,
+      x: entry.x,
+      z: entry.z,
+    }));
+  };
+
+  const stageRaceGridInternal = () => {
+    raceHeldOnGrid = true;
+    flagDropTarget = 0;
+    flagDropSmooth = 0;
+    raceElapsedSec = 0;
+
+    // Roll 3 final-sprint challengers per race (1 car, 1 cyclist, 1 speedy animal)
+    // and a pace bias centered so a front-running player faces ~50% winning odds.
+    const carPick = movingCars[Math.floor(Math.random() * movingCars.length)].id;
+    const midPool = [movingCyclists[0].id, movingCyclists[1].id];
+    const midPick = midPool[Math.floor(Math.random() * midPool.length)];
+    const animalPick = raceAnimals[Math.floor(Math.random() * raceAnimals.length)].id;
+    challengerIds = new Set<string>([carPick, midPick, animalPick]);
+    challengerSurgeBias = 0.96 + Math.random() * 0.13; // ~0.96..1.09 (~50% beat-the-player split)
+
+    // Clear any grain dray away from the start grid zone
+    for (let i = 0; i < movingDrays.length; i++) {
+      const md = movingDrays[i];
+      if (md.progress < 90 || md.progress > TOTAL_CIRCUIT_LEN - 25) {
+        md.progress = 185 + i * 95;
+      }
+    }
+
+    // Reset all rolling oak casks
+    for (let i = 0; i < beerBarrels.length; i++) {
+      beerBarrels[i].active = false;
+      beerBarrels[i].group.visible = false;
+      obstacles[beerBarrels[i].obsIndex].radius = 0;
+    }
+
+    // Stage Row 3: 3 Rival Touring Cars
+    const obsOffsetInit = movingDrays.length + parkedCarSpecs.length;
+    for (let i = 0; i < movingCars.length; i++) {
+      const mc = movingCars[i];
+      mc.progress = mc.gridProgress;
+      mc.totalDist = mc.gridProgress;
+      mc.curLaneOffset = mc.gridLane;
+      mc.curSpeedMps = 0;
+      const pos = sampleCircuitLoop(mc.progress, mc.curLaneOffset);
+      mc.x = pos.x;
+      mc.z = pos.z;
+      mc.yaw = pos.yaw;
+      const cy = getTerrainHeightAndSurface(pos.x, pos.z, true).height + 0.032;
+      mc.group.position.set(pos.x, cy, pos.z);
+      mc.group.rotation.set(0, pos.yaw, 0);
+      obstacles[obsOffsetInit + i].x = pos.x;
+      obstacles[obsOffsetInit + i].z = pos.z;
+      obstacles[obsOffsetInit + i].vx = 0;
+      obstacles[obsOffsetInit + i].vz = 0;
+    }
+
+    // Reset North Otago Brewery Dray onto its northern freight shuttle (clear of start grid)
+    breweryDray.shuttleDist = 28;
+    breweryDray.curSpeedMps = breweryDray.speedMps;
+    breweryDray.dropCooldown = 3.2;
+    {
+      const vPos = raceBreweryShuttle.sample(breweryDray.shuttleDist);
+      breweryDray.x = vPos.x;
+      breweryDray.z = vPos.z;
+      breweryDray.yaw = vPos.yaw;
+      breweryDray.group.position.set(vPos.x, getTerrainHeightAndSurface(vPos.x, vPos.z).height, vPos.z);
+      breweryDray.group.rotation.y = vPos.yaw;
+      obstacles[breweryObsIndex].x = vPos.x;
+      obstacles[breweryObsIndex].z = vPos.z;
+      obstacles[breweryObsIndex].vx = 0;
+      obstacles[breweryObsIndex].vz = 0;
+    }
+
+    // Stage Row 1 Flanks: 2 Edwardian Bicycles
+    const cycOffsetInit = obsOffsetInit + movingCars.length;
+    for (let i = 0; i < movingCyclists.length; i++) {
+      const cyc = movingCyclists[i];
+      cyc.progress = cyc.gridProgress;
+      cyc.totalDist = cyc.gridProgress;
+      cyc.curLaneOffset = cyc.gridLane;
+      cyc.curSpeedMps = 0;
+      cyc.hitTimer = 0;
+      const pos = sampleCircuitLoop(cyc.progress, cyc.curLaneOffset);
+      cyc.x = pos.x;
+      cyc.z = pos.z;
+      cyc.yaw = pos.yaw;
+      cyc.group.position.set(pos.x, getTerrainHeightAndSurface(pos.x, pos.z).height, pos.z);
+      cyc.group.rotation.set(0, pos.yaw, 0);
+      obstacles[cycOffsetInit + i].x = pos.x;
+      obstacles[cycOffsetInit + i].z = pos.z;
+      obstacles[cycOffsetInit + i].vx = 0;
+      obstacles[cycOffsetInit + i].vz = 0;
+    }
+
+    // Stage Row 1 & Row 2: 5 Articulated Racing Animals (Horse, Sheep, Dog, Goose, Cat)
+    for (let i = 0; i < raceAnimals.length; i++) {
+      const ra = raceAnimals[i];
+      ra.progress = ra.gridProgress;
+      ra.totalDist = ra.gridProgress;
+      ra.curLaneOffset = ra.gridLane;
+      ra.curSpeedMps = 0;
+      ra.hitTimer = 0;
+      const pos = sampleCircuitLoop(ra.progress, ra.curLaneOffset);
+      ra.x = pos.x;
+      ra.z = pos.z;
+      ra.yaw = pos.yaw;
+      ra.group.position.set(pos.x, getTerrainHeightAndSurface(pos.x, pos.z).height, pos.z);
+      ra.group.rotation.set(0, pos.yaw, 0);
+      ra.group.visible = true;
+      obstacles[ra.obsIndex].x = pos.x;
+      obstacles[ra.obsIndex].z = pos.z;
+      obstacles[ra.obsIndex].radius = ra.radius;
+      obstacles[ra.obsIndex].vx = 0;
+      obstacles[ra.obsIndex].vz = 0;
+    }
+
+    marshalGroup.visible = true;
+  };
 
   const shortestAngleDiff = (from: number, to: number): number => {
     let diff = ((to - from + Math.PI) % (Math.PI * 2)) - Math.PI;
@@ -1994,10 +3198,39 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       lightsOn: boolean,
       player?: PlayerTrafficContext
     ) => {
-      // Animate cheering, conversing & watching citizens
+      // Animate cheering, conversing & watching citizens (plus solid collision recoil recovery)
       for (let i = 0; i < spectators.length; i++) {
         const sp = spectators[i];
-        if (sp.mode === 'cheering') {
+        if (sp.stumbleTimer > 0) {
+          sp.stumbleTimer = Math.max(0, sp.stumbleTimer - dt);
+        }
+        sp.knockX += sp.knockVx * dt;
+        sp.knockZ += sp.knockVz * dt;
+        sp.knockVx = THREE.MathUtils.damp(sp.knockVx, 0, 5.5, dt);
+        sp.knockVz = THREE.MathUtils.damp(sp.knockVz, 0, 5.5, dt);
+        if (sp.stumbleTimer <= 0) {
+          sp.knockX = THREE.MathUtils.damp(sp.knockX, 0, 2.5, dt);
+          sp.knockZ = THREE.MathUtils.damp(sp.knockZ, 0, 2.5, dt);
+        }
+        if (sp.collidable) {
+          sp.x = sp.baseX + sp.knockX;
+          sp.z = sp.baseZ + sp.knockZ;
+          const sy = getTerrainHeightAndSurface(sp.x, sp.z).height;
+          sp.group.position.set(sp.x, sy, sp.z);
+          sp.group.rotation.z = THREE.MathUtils.damp(
+            sp.group.rotation.z,
+            sp.stumbleTimer > 0 ? Math.sin(elapsed * 16 + sp.phase) * 0.25 : 0,
+            8,
+            dt
+          );
+        }
+
+        if (sp.stumbleTimer > 0) {
+          sp.arms[0].rotation.x = -1.8 + Math.sin(elapsed * 12 + sp.phase) * 0.45;
+          sp.arms[1].rotation.x = -1.6 + Math.cos(elapsed * 12 + sp.phase) * 0.45;
+          sp.elbows[0].rotation.x = -0.35;
+          sp.elbows[1].rotation.x = -0.35;
+        } else if (sp.mode === 'cheering') {
           sp.arms[0].rotation.x = -2.0 + Math.sin(elapsed * 4.8 + sp.phase) * 0.42;
           sp.elbows[0].rotation.x = -0.35 + Math.cos(elapsed * 4.8 + sp.phase) * 0.18;
           sp.arms[1].rotation.x = -0.35 + Math.cos(elapsed * 3.2 + sp.phase) * 0.18;
@@ -2026,14 +3259,219 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       const pSpeed = player?.speedMps ?? 0;
       const badDrive = player?.badDrivingIntensity ?? 0;
       const hornFired = player?.hornJustFired ?? false;
+      const nightFactor = player?.nightFactor ?? 0;
+      const playerLap = player?.lapCount ?? 1;
+      if (player?.trialMode && player.trialMode !== currentTrialMode) {
+        applyTrialModeToBlockades(player.trialMode);
+      }
+      const activeColliders = getActiveWorldColliders(currentTrialMode);
 
-      // Animate strolling footpath pedestrians (with startle / step-back evasion when car drives recklessly close)
+      // Compute player circuit progress, lateral lane offset & late-race front-runner pressure
+      const playerProj = player ? projectToCircuitLoop(pX, pZ) : { dist: 0, laneOffset: 0 };
+      const playerSegDist = playerProj.dist;
+      const playerLaneOffset = THREE.MathUtils.clamp(playerProj.laneOffset, -4.3, 4.3);
+      const playerNormProg = ((playerSegDist - 48 + TOTAL_CIRCUIT_LEN) % TOTAL_CIRCUIT_LEN) / TOTAL_CIRCUIT_LEN;
+      const playerCumDist =
+        (playerLap - 1) * TOTAL_CIRCUIT_LEN + ((playerSegDist - 48 + TOTAL_CIRCUIT_LEN) % TOTAL_CIRCUIT_LEN);
+      if (currentTrialMode === 'race' && !raceHeldOnGrid) {
+        raceElapsedSec += dt;
+      }
+      // Check if player is leading (1st or 2nd) past 56% of the lap to unleash the ~50% win-odds final sprint
+      let aheadCount = 0;
+      if (currentTrialMode === 'race') {
+        for (let i = 0; i < movingCars.length; i++) if (movingCars[i].totalDist - 48 > playerCumDist) aheadCount++;
+        for (let i = 0; i < movingCyclists.length; i++) if (movingCyclists[i].totalDist - 48 > playerCumDist) aheadCount++;
+        for (let i = 0; i < raceAnimals.length; i++) if (raceAnimals[i].totalDist - 48 > playerCumDist) aheadCount++;
+      }
+      const playerRankApprox = aheadCount + 1;
+      lateRacePressureActive =
+        currentTrialMode === 'race' &&
+        !raceHeldOnGrid &&
+        raceElapsedSec > 6 &&
+        (playerLap >= 2 || playerNormProg > 0.56) &&
+        playerRankApprox <= 3;
+
+      // Animate Edwardian Race Marshal starting flag
+      if (marshalGroup.visible) {
+        flagDropSmooth = THREE.MathUtils.damp(flagDropSmooth, flagDropTarget, 9.5, dt);
+        const wave = raceHeldOnGrid ? Math.sin(elapsed * 9.5) * 0.14 : Math.sin(elapsed * 4.2) * 0.06;
+        raceMarshalRig.rightArm.rotation.x = THREE.MathUtils.lerp(-2.55, -0.42, flagDropSmooth) + wave;
+        raceMarshalRig.rightElbow.rotation.x = THREE.MathUtils.lerp(-0.18, -0.45, flagDropSmooth);
+        raceMarshalRig.leftArm.rotation.x = -0.35 + Math.cos(elapsed * 3.1) * 0.08;
+        raceMarshalRig.headPivot.rotation.y = Math.sin(elapsed * 1.6) * 0.18;
+        marshalFlagPivot.rotation.z = wave * 1.4;
+      }
+
+      // Reset one-frame audio/VFX pulses
+      kiwiState.justEscaped = false;
+      gunshotFiredFrame = false;
+      lanceHitFrame = false;
+      barrelHitFrame = false;
+
+      // Nocturnal Kiwi (Pre-Race night only, paused during Arthur's guided tour): spawns ahead & always dodges
+      if (currentTrialMode === 'pre-race' && !arthurTourSuppressGrudge && nightFactor > 0.35 && player) {
+        if (!kiwiState.active) {
+          kiwiState.respawnCooldown -= dt;
+          if (kiwiState.respawnCooldown <= 0) {
+            const fwdX = Math.sin(pYaw);
+            const fwdZ = Math.cos(pYaw);
+            const sideSign = Math.random() < 0.5 ? 1 : -1;
+            const spawnX = THREE.MathUtils.clamp(pX + fwdX * 24 + -fwdZ * sideSign * 1.4, -146, 94);
+            const spawnZ = THREE.MathUtils.clamp(pZ + fwdZ * 24 + fwdX * sideSign * 1.4, -148, 192);
+            const sample = getTerrainHeightAndSurface(spawnX, spawnZ);
+            if (sample.surface !== 'water') {
+              kiwiState.active = true;
+              kiwiState.x = spawnX;
+              kiwiState.z = spawnZ;
+              kiwiState.yaw = Math.atan2(-fwdZ * sideSign, fwdX * sideSign);
+              kiwiState.dodgeTimer = 0;
+              kiwiGroup.visible = true;
+            } else {
+              kiwiState.respawnCooldown = 1.5;
+            }
+          }
+        } else {
+          const distKiwi = Math.hypot(pX - kiwiState.x, pZ - kiwiState.z);
+          if (kiwiState.dodgeTimer > 0) {
+            kiwiState.dodgeTimer -= dt;
+            kiwiState.x += kiwiState.dodgeVx * dt;
+            kiwiState.z += kiwiState.dodgeVz * dt;
+            const ky = getTerrainHeightAndSurface(kiwiState.x, kiwiState.z).height;
+            const hop = Math.abs(Math.sin(elapsed * 22)) * 0.24;
+            kiwiGroup.position.set(kiwiState.x, ky + hop, kiwiState.z);
+            kiwiGroup.rotation.y = kiwiState.yaw;
+            kiwiLegs[0].rotation.x = Math.sin(elapsed * 24) * 0.7;
+            kiwiLegs[1].rotation.x = -Math.sin(elapsed * 24) * 0.7;
+            if (kiwiState.dodgeTimer <= 0) {
+              kiwiState.active = false;
+              kiwiGroup.visible = false;
+              kiwiState.respawnCooldown = 14;
+            }
+          } else {
+            // Scurries & pecks slowly until headlights sweep dangerously close
+            const fwdX = Math.sin(pYaw);
+            const fwdZ = Math.cos(pYaw);
+            const toKiwiX = (kiwiState.x - pX) / (distKiwi || 1);
+            const toKiwiZ = (kiwiState.z - pZ) / (distKiwi || 1);
+            const aimedAtKiwi = toKiwiX * fwdX + toKiwiZ * fwdZ > 0.35;
+            const threatened =
+              distKiwi < 9.5 ||
+              (distKiwi < 14.5 && pSpeed > 2.4 && aimedAtKiwi) ||
+              (distKiwi < 16 && hornFired);
+            if (threatened) {
+              // Impossible last-second sideways escape!
+              const latSign = (toKiwiX * -fwdZ + toKiwiZ * fwdX) >= 0 ? 1 : -1;
+              const escX = -fwdZ * latSign + toKiwiX * 0.35;
+              const escZ = fwdX * latSign + toKiwiZ * 0.35;
+              const eLen = Math.hypot(escX, escZ) || 1;
+              kiwiState.dodgeVx = (escX / eLen) * 14.5;
+              kiwiState.dodgeVz = (escZ / eLen) * 14.5;
+              kiwiState.yaw = Math.atan2(kiwiState.dodgeVx, kiwiState.dodgeVz);
+              kiwiState.dodgeTimer = 0.82;
+              kiwiState.justEscaped = true;
+              kiwiGrudgeActive = true;
+              savePersistedKiwiGrudge(true, stuckLanceCount);
+              gunshotCooldown = Math.min(gunshotCooldown, 2.2);
+              lanceCooldown = Math.min(lanceCooldown, 4.8);
+            } else if (distKiwi > 56) {
+              kiwiState.active = false;
+              kiwiGroup.visible = false;
+              kiwiState.respawnCooldown = 2.0;
+            } else {
+              kiwiState.x += Math.sin(kiwiState.yaw) * 0.7 * dt;
+              kiwiState.z += Math.cos(kiwiState.yaw) * 0.7 * dt;
+              const ky = getTerrainHeightAndSurface(kiwiState.x, kiwiState.z).height;
+              kiwiGroup.position.set(kiwiState.x, ky + Math.abs(Math.sin(elapsed * 8)) * 0.02, kiwiState.z);
+              kiwiGroup.rotation.y = kiwiState.yaw;
+              kiwiHead.rotation.x = 0.25 + Math.max(0, Math.sin(elapsed * 5.2)) * 0.38;
+              kiwiLegs[0].rotation.x = Math.sin(elapsed * 8) * 0.35;
+              kiwiLegs[1].rotation.x = -Math.sin(elapsed * 8) * 0.35;
+            }
+          }
+        }
+      } else if (kiwiState.active) {
+        kiwiState.active = false;
+        kiwiGroup.visible = false;
+      }
+
+      // Kiwi Grudge Escalation: warning gunshots & flying carved Māori lances (paused during Arthur's tour)
+      if (kiwiGrudgeActive && !arthurTourSuppressGrudge && player) {
+        gunshotCooldown -= dt;
+        lanceCooldown -= dt;
+        if (gunshotCooldown <= 0 && pSpeed > 0.6) {
+          gunshotCooldown = 3.6 + Math.random() * 2.4;
+          const side = Math.random() < 0.5 ? 1 : -1;
+          const fwdX = Math.sin(pYaw);
+          const fwdZ = Math.cos(pYaw);
+          const rX = -fwdZ;
+          const rZ = fwdX;
+          gunshotFiredFrame = true;
+          gunshotFrameX = pX + fwdX * (1.2 + Math.random() * 2.5) + rX * side * (1.1 + Math.random() * 1.4);
+          gunshotFrameZ = pZ + fwdZ * (1.2 + Math.random() * 2.5) + rZ * side * (1.1 + Math.random() * 1.4);
+        }
+        if (lanceCooldown <= 0 && !flyingLance.active && kiwiStuckLancesCountSafe()) {
+          lanceCooldown = 9.5 + Math.random() * 4.5;
+          const ang = pYaw + (Math.random() < 0.5 ? 1 : -1) * (1.1 + Math.random() * 0.7);
+          flyingLance.active = true;
+          flyingLance.progress = 0;
+          flyingLance.startX = pX + Math.sin(ang) * 14;
+          flyingLance.startY = getTerrainHeightAndSurface(pX, pZ).height + 2.4;
+          flyingLance.startZ = pZ + Math.cos(ang) * 14;
+          flyingLanceGroup.visible = true;
+        }
+      }
+      function kiwiStuckLancesCountSafe(): boolean {
+        return stuckLanceCount < 3;
+      }
+      if (flyingLance.active && player) {
+        flyingLance.progress += dt / 0.36;
+        const t = Math.min(1, flyingLance.progress);
+        const carY = getTerrainHeightAndSurface(pX, pZ).height + 0.92;
+        const arc = Math.sin(t * Math.PI) * 1.65;
+        const lx = THREE.MathUtils.lerp(flyingLance.startX, pX, t);
+        const ly = THREE.MathUtils.lerp(flyingLance.startY, carY, t) + arc;
+        const lz = THREE.MathUtils.lerp(flyingLance.startZ, pZ, t);
+        flyingLanceGroup.position.set(lx, ly, lz);
+        flyingLanceGroup.lookAt(pX, carY, pZ);
+        if (t >= 1) {
+          flyingLance.active = false;
+          flyingLanceGroup.visible = false;
+          if (stuckLanceCount < 3) {
+            stuckLanceCount += 1;
+            lanceHitFrame = true;
+            savePersistedKiwiGrudge(kiwiGrudgeActive, stuckLanceCount);
+          }
+        }
+      }
+
+      // Animate strolling footpath pedestrians (with startle evasion, crowd sidestepping & bounce recovery)
       for (let i = 0; i < walkers.length; i++) {
         const w = walkers[i];
-        const segLen = Math.hypot(w.x2 - w.x1, w.z2 - w.z1) || 1;
-        const curX = w.x1 + (w.x2 - w.x1) * w.progress;
-        const curZ = w.z1 + (w.z2 - w.z1) * w.progress;
+        const segX = w.x2 - w.x1;
+        const segZ = w.z2 - w.z1;
+        const segLen = Math.hypot(segX, segZ) || 1;
+        const fwdUX = (segX / segLen) * w.dir;
+        const fwdUZ = (segZ / segLen) * w.dir;
+        const rightUX = fwdUZ;
+        const rightUZ = -fwdUX;
+
+        const baseX = w.x1 + segX * w.progress;
+        const baseZ = w.z1 + segZ * w.progress;
+        const curX = baseX + rightUX * w.latOffset + w.knockX;
+        const curZ = baseZ + rightUZ * w.latOffset + w.knockZ;
         const distCar = Math.hypot(pX - curX, pZ - curZ);
+
+        if (w.stumbleTimer > 0) {
+          w.stumbleTimer = Math.max(0, w.stumbleTimer - dt);
+        }
+        w.knockX += w.knockVx * dt;
+        w.knockZ += w.knockVz * dt;
+        w.knockVx = THREE.MathUtils.damp(w.knockVx, 0, 5.5, dt);
+        w.knockVz = THREE.MathUtils.damp(w.knockVz, 0, 5.5, dt);
+        if (w.stumbleTimer <= 0) {
+          w.knockX = THREE.MathUtils.damp(w.knockX, 0, 2.5, dt);
+          w.knockZ = THREE.MathUtils.damp(w.knockZ, 0, 2.5, dt);
+        }
 
         if (distCar < 11.5 && (pSpeed > 5.0 || badDrive > 0.25 || hornFired)) {
           w.evadeTimer = Math.max(w.evadeTimer, 1.8);
@@ -2041,12 +3479,71 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           w.evadeTimer = Math.max(0, w.evadeTimer - dt);
         }
 
-        if (w.evadeTimer > 0) {
-          // Pause, face the reckless car, and raise arms in alarm
-          const wy = getTerrainHeightAndSurface(curX, curZ).height;
-          w.group.position.set(curX, wy + Math.abs(Math.sin(elapsed * 9 + w.phase)) * 0.04, curZ);
-          w.group.rotation.y = Math.atan2(pX - curX, pZ - curZ);
+        const activeGrudge = kiwiGrudgeActive && !arthurTourSuppressGrudge;
+        const kiwiChaseWalker = activeGrudge && distCar < 28 && distCar > 2.3;
+
+        // Gentle footpath sidestep around stationary crowds, market barrow & opposing walkers
+        let desiredLat = 0;
+        for (let s = 0; s < spectators.length; s++) {
+          const sp = spectators[s];
+          if (!sp.collidable) continue;
+          const relX = sp.x - curX;
+          const relZ = sp.z - curZ;
+          const fwdD = relX * fwdUX + relZ * fwdUZ;
+          const latD = relX * rightUX + relZ * rightUZ;
+          if (fwdD > -0.3 && fwdD < 2.2 && Math.abs(latD) < 0.85) {
+            desiredLat = latD >= 0 ? -0.68 : 0.68;
+            break;
+          }
+        }
+        if (desiredLat === 0) {
+          for (let j = 0; j < walkers.length; j++) {
+            if (j === i) continue;
+            const ow = walkers[j];
+            const relX = ow.x - curX;
+            const relZ = ow.z - curZ;
+            const fwdD = relX * fwdUX + relZ * fwdUZ;
+            const latD = relX * rightUX + relZ * rightUZ;
+            if (fwdD > 0 && fwdD < 2.0 && Math.abs(latD) < 0.72) {
+              desiredLat = latD >= 0 ? -0.58 : 0.58;
+              break;
+            }
+          }
+        }
+        w.latOffset = THREE.MathUtils.damp(w.latOffset, THREE.MathUtils.clamp(desiredLat, -0.78, 0.78), 4.5, dt);
+
+        if (kiwiChaseWalker && w.stumbleTimer <= 0) {
+          const toX = pX - w.x;
+          const toZ = pZ - w.z;
+          const toLen = Math.hypot(toX, toZ) || 1;
+          const chaseSpd = Math.min(4.6, 3.0 + toLen * 0.08);
+          const wx = w.x + (toX / toLen) * chaseSpd * dt + w.knockX * 0.25;
+          const wz = w.z + (toZ / toLen) * chaseSpd * dt + w.knockZ * 0.25;
+          w.x = wx;
+          w.z = wz;
+          const wy = getTerrainHeightAndSurface(wx, wz).height;
+          const phase = elapsed * 11 + w.phase;
+          const stride = Math.sin(phase) * 0.62;
+          w.group.position.set(wx, wy + Math.abs(Math.sin(phase)) * 0.05, wz);
+          w.group.rotation.y = Math.atan2(toX, toZ);
           w.group.rotation.z = 0;
+          w.leftLeg.rotation.x = stride;
+          w.rightLeg.rotation.x = -stride;
+          w.leftKnee.rotation.x = Math.max(0, -Math.cos(phase)) * 0.6;
+          w.rightKnee.rotation.x = Math.max(0, Math.cos(phase)) * 0.6;
+          w.leftArm.rotation.x = -2.0 + Math.sin(phase) * 0.45;
+          w.rightArm.rotation.x = -1.6 - Math.sin(phase) * 0.45;
+          w.leftElbow.rotation.x = -0.35;
+          w.rightElbow.rotation.x = -0.35;
+        } else if (w.evadeTimer > 0 || w.stumbleTimer > 0) {
+          const wx = baseX + rightUX * w.latOffset + w.knockX;
+          const wz = baseZ + rightUZ * w.latOffset + w.knockZ;
+          w.x = wx;
+          w.z = wz;
+          const wy = getTerrainHeightAndSurface(wx, wz).height;
+          w.group.position.set(wx, wy + Math.abs(Math.sin(elapsed * 9 + w.phase)) * 0.04, wz);
+          w.group.rotation.y = Math.atan2(pX - wx, pZ - wz);
+          w.group.rotation.z = w.stumbleTimer > 0 ? Math.sin(elapsed * 15 + w.phase) * 0.22 : 0;
           w.leftLeg.rotation.x = THREE.MathUtils.damp(w.leftLeg.rotation.x, 0, 12, dt);
           w.rightLeg.rotation.x = THREE.MathUtils.damp(w.rightLeg.rotation.x, 0, 12, dt);
           w.leftKnee.rotation.x = THREE.MathUtils.damp(w.leftKnee.rotation.x, 0, 12, dt);
@@ -2068,14 +3565,14 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
             w.progress = 0;
             w.dir = 1;
           }
-          const wx = w.x1 + (w.x2 - w.x1) * w.progress;
-          const wz = w.z1 + (w.z2 - w.z1) * w.progress;
+          const wx = w.x1 + segX * w.progress + rightUX * w.latOffset + w.knockX;
+          const wz = w.z1 + segZ * w.progress + rightUZ * w.latOffset + w.knockZ;
+          w.x = wx;
+          w.z = wz;
           const wy = getTerrainHeightAndSurface(wx, wz).height;
           const sway = unsteady ? Math.sin(elapsed * 1.7 + w.phase) : 0;
           w.group.position.set(wx, wy + Math.abs(sway) * 0.045, wz);
-          const dirX = (w.x2 - w.x1) * w.dir;
-          const dirZ = (w.z2 - w.z1) * w.dir;
-          w.group.rotation.y = Math.atan2(dirX, dirZ);
+          w.group.rotation.y = Math.atan2(segX * w.dir, segZ * w.dir);
           w.group.rotation.z = sway * 0.16;
 
           const phase = elapsed * w.speed * (unsteady ? 3.1 : 4.5) + w.phase;
@@ -2125,22 +3622,24 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         const distToCar = Math.hypot(pX - dg.x, pZ - dg.z);
         const distHomeToCar = Math.hypot(pX - dg.homeX, pZ - dg.homeZ);
 
+        const grudgeLive = kiwiGrudgeActive && !arthurTourSuppressGrudge;
         const provokedByMotion = distToCar < 25 && pSpeed > 1.3;
         const provokedByBadDriving = distToCar < 36 && badDrive > 0.12;
         const provokedByHorn = distToCar < 32 && hornFired;
-        const wantsBark = provokedByMotion || provokedByBadDriving || provokedByHorn;
+        const provokedByGrudge = grudgeLive && distToCar < 38;
+        const wantsBark = provokedByMotion || provokedByBadDriving || provokedByHorn || provokedByGrudge;
 
         const targetBark = wantsBark
-          ? Math.min(1, 0.45 + (1 - Math.min(1, distToCar / 30)) * 0.55 + badDrive * 0.45)
+          ? Math.min(1, 0.45 + (1 - Math.min(1, distToCar / 30)) * 0.55 + badDrive * 0.45 + (grudgeLive ? 0.35 : 0))
           : 0;
         dg.barkLevel = THREE.MathUtils.damp(dg.barkLevel, targetBark, targetBark > dg.barkLevel ? 10 : 3.2, dt);
 
         // Decide whether this collie chases the car
-        const withinTerritory = distHomeToCar < 46 && Math.hypot(dg.x - dg.homeX, dg.z - dg.homeZ) < 48;
+        const withinTerritory =
+          grudgeLive ? distHomeToCar < 68 : distHomeToCar < 46 && Math.hypot(dg.x - dg.homeX, dg.z - dg.homeZ) < 48;
         const startChaseTrigger =
           dg.canChase &&
-          distHomeToCar < 28 &&
-          (pSpeed > 2.2 || badDrive > 0.15 || hornFired);
+          (grudgeLive ? distToCar < 34 : distHomeToCar < 28 && (pSpeed > 2.2 || badDrive > 0.15 || hornFired));
 
         if (startChaseTrigger) {
           dg.isChasing = true;
@@ -2190,8 +3689,8 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
             nextX = pX + (carDx / carD) * 1.85;
             nextZ = pZ + (carDz / carD) * 1.85;
           }
-          for (let c = 0; c < WORLD_COLLIDERS.length; c++) {
-            const box = WORLD_COLLIDERS[c];
+          for (let c = 0; c < activeColliders.length; c++) {
+            const box = activeColliders[c];
             if (
               nextX > box.minX - 0.5 &&
               nextX < box.maxX + 0.5 &&
@@ -2400,17 +3899,211 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       latestSheepX = peakSheepX;
       latestSheepZ = peakSheepZ;
 
-      // Animate moving horse-drawn grain dray
+      // Apply any bounce knockback velocity to farm collies before normal steering
+      for (let i = 0; i < dogs.length; i++) {
+        const dg = dogs[i];
+        if (dg.hitTimer > 0) dg.hitTimer = Math.max(0, dg.hitTimer - dt);
+        if (Math.abs(dg.vx) > 0.01 || Math.abs(dg.vz) > 0.01) {
+          dg.x += dg.vx * dt;
+          dg.z += dg.vz * dt;
+          dg.vx = THREE.MathUtils.damp(dg.vx, 0, 5.5, dt);
+          dg.vz = THREE.MathUtils.damp(dg.vz, 0, 5.5, dt);
+          const gy = getTerrainHeightAndSurface(dg.x, dg.z).height;
+          dg.group.position.set(dg.x, gy, dg.z);
+        }
+      }
+
+      // Frenet circuit-coordinate AI lookahead avoidance with stable hysteresis & smooth lane-change rate caps
+      const piperProj = piper.state !== 'down' ? projectToCircuitLoop(piper.x, piper.z) : null;
+      const computeAiAvoidance = (
+        myProgress: number,
+        curLane: number,
+        baseLane: number,
+        baseSpeed: number,
+        myRadius: number,
+        lookAhead: number,
+        maxLaneHalf: number,
+        selfType: 'dray' | 'car' | 'cyclist' | 'van' | 'animal',
+        selfIdx: number
+      ): { targetLane: number; targetSpeed: number } => {
+        let targetLane = baseLane;
+        let targetSpeed = baseSpeed;
+        let closestBlockingFwd = Infinity;
+
+        const considerFrenetObstacle = (obsDist: number, obsLane: number, obsR: number, obsSpeed: number) => {
+          let fwdArc = obsDist - myProgress;
+          if (fwdArc > TOTAL_CIRCUIT_LEN * 0.5) fwdArc -= TOTAL_CIRCUIT_LEN;
+          if (fwdArc < -TOTAL_CIRCUIT_LEN * 0.5) fwdArc += TOTAL_CIRCUIT_LEN;
+          const tailKeepClear = myRadius + obsR + 1.5;
+          if (fwdArc <= -tailKeepClear || fwdArc >= lookAhead) return;
+
+          const clearLat = myRadius + obsR + 0.85;
+          const blocksPath =
+            Math.abs(curLane - obsLane) < clearLat || Math.abs(targetLane - obsLane) < clearLat;
+          if (!blocksPath) return;
+
+          if (fwdArc < closestBlockingFwd) {
+            closestBlockingFwd = fwdArc;
+            const leftCand = obsLane - clearLat;
+            const rightCand = obsLane + clearLat;
+            const leftFits = Math.abs(leftCand) <= maxLaneHalf;
+            const rightFits = Math.abs(rightCand) <= maxLaneHalf;
+
+            let chosen = targetLane;
+            if (Math.abs(curLane - obsLane) > 0.25) {
+              // Hysteresis: hold the side we are already passing on unless blocked by kerb
+              const preferRight = curLane >= obsLane;
+              if (preferRight && rightFits) chosen = rightCand;
+              else if (!preferRight && leftFits) chosen = leftCand;
+              else if (rightFits) chosen = rightCand;
+              else if (leftFits) chosen = leftCand;
+              else chosen = THREE.MathUtils.clamp(obsLane >= 0 ? -maxLaneHalf : maxLaneHalf, -maxLaneHalf, maxLaneHalf);
+            } else {
+              if (leftFits && rightFits) {
+                chosen = Math.abs(leftCand - baseLane) <= Math.abs(rightCand - baseLane) ? leftCand : rightCand;
+              } else if (leftFits) {
+                chosen = leftCand;
+              } else if (rightFits) {
+                chosen = rightCand;
+              } else {
+                chosen = THREE.MathUtils.clamp(obsLane >= 0 ? -maxLaneHalf : maxLaneHalf, -maxLaneHalf, maxLaneHalf);
+              }
+            }
+            targetLane = THREE.MathUtils.clamp(chosen, -maxLaneHalf, maxLaneHalf);
+
+            if (fwdArc > 0 && Math.abs(curLane - obsLane) < clearLat * 0.88) {
+              const gap = fwdArc - (myRadius + obsR);
+              const minPassSpeed =
+                obsSpeed <= 0.01 ? Math.max(1.2, baseSpeed * 0.48) : Math.max(0.8, obsSpeed * 0.86);
+              if (gap < 2.4) {
+                targetSpeed = Math.min(targetSpeed, minPassSpeed);
+              } else if (gap < 6.2) {
+                const t = (gap - 2.4) / 3.8;
+                targetSpeed = Math.min(targetSpeed, minPassSpeed + (baseSpeed - minPassSpeed) * t);
+              }
+            }
+          }
+        };
+
+        for (let k = 0; k < parkedCarFrenet.length; k++) {
+          considerFrenetObstacle(parkedCarFrenet[k].dist, parkedCarFrenet[k].lane, parkedCarFrenet[k].radius, 0);
+        }
+        for (let k = 0; k < roadObsFrenet.length; k++) {
+          considerFrenetObstacle(roadObsFrenet[k].dist, roadObsFrenet[k].lane, roadObsFrenet[k].radius, 0);
+        }
+        for (let k = 0; k < movingDrays.length; k++) {
+          if (selfType === 'dray' && k === selfIdx) continue;
+          considerFrenetObstacle(movingDrays[k].progress, movingDrays[k].curLaneOffset, 1.75, movingDrays[k].curSpeedMps);
+        }
+        for (let k = 0; k < movingCars.length; k++) {
+          if (selfType === 'car' && k === selfIdx) continue;
+          considerFrenetObstacle(movingCars[k].progress, movingCars[k].curLaneOffset, 1.55, movingCars[k].curSpeedMps);
+        }
+        const drayProj = projectToCircuitLoop(breweryDray.x, breweryDray.z);
+        if (Math.abs(drayProj.laneOffset) < 6.8) {
+          considerFrenetObstacle(drayProj.dist, drayProj.laneOffset, 1.75, breweryDray.curSpeedMps);
+        }
+        for (let k = 0; k < movingCyclists.length; k++) {
+          if (selfType === 'cyclist' && k === selfIdx) continue;
+          considerFrenetObstacle(
+            movingCyclists[k].progress,
+            movingCyclists[k].curLaneOffset,
+            0.68,
+            movingCyclists[k].curSpeedMps
+          );
+        }
+        if (currentTrialMode === 'race') {
+          for (let k = 0; k < raceAnimals.length; k++) {
+            if (selfType === 'animal' && k === selfIdx) continue;
+            considerFrenetObstacle(
+              raceAnimals[k].progress,
+              raceAnimals[k].curLaneOffset,
+              raceAnimals[k].radius,
+              raceAnimals[k].curSpeedMps
+            );
+          }
+        }
+        if (player) {
+          considerFrenetObstacle(playerSegDist, playerLaneOffset, 1.35, Math.max(0, pSpeed));
+        }
+        if (piperProj) {
+          considerFrenetObstacle(piperProj.dist, piperProj.laneOffset, 0.55, 0.6);
+        }
+        return { targetLane, targetSpeed };
+      };
+
+      const advanceAlongCircuit = (
+        curProgress: number,
+        curLane: number,
+        targetLane: number,
+        curYaw: number,
+        _prevX: number,
+        _prevZ: number,
+        speedMps: number,
+        maxLatSpeed: number,
+        laneDamp: number,
+        dtStep: number
+      ) => {
+        const dampedLane = THREE.MathUtils.damp(curLane, targetLane, laneDamp, dtStep);
+        const maxDelta = maxLatSpeed * dtStep;
+        const nextLane = curLane + THREE.MathUtils.clamp(dampedLane - curLane, -maxDelta, maxDelta);
+        const nextProgress = (curProgress + speedMps * dtStep) % TOTAL_CIRCUIT_LEN;
+        const pos = sampleCircuitLoop(nextProgress, nextLane);
+        const vFwd = Math.max(1.2, speedMps);
+        const rawVLat = (nextLane - curLane) / Math.max(0.005, dtStep);
+        const vLat = THREE.MathUtils.clamp(rawVLat, -maxLatSpeed * 0.65, maxLatSpeed * 0.65);
+        const desiredYaw = Math.atan2(pos.fx * vFwd + pos.nx * vLat, pos.fz * vFwd + pos.nz * vLat);
+        const yawDiff = shortestAngleDiff(curYaw, desiredYaw);
+        const maxYawStep = 3.2 * Math.max(0.001, dtStep);
+        const nextYaw = curYaw + THREE.MathUtils.clamp(yawDiff, -maxYawStep, maxYawStep);
+        return { nextProgress, nextLane, x: pos.x, z: pos.z, yaw: nextYaw };
+      };
+
+      // Animate moving horse-drawn grain dray with lookahead collision avoidance
       for (let i = 0; i < movingDrays.length; i++) {
         const md = movingDrays[i];
-        md.progress = (md.progress + md.speedMps * dt) % TOTAL_LOOP_LEN;
-        const pos = sampleCircuitLoop(md.progress, md.laneOffset);
-        md.x = pos.x;
-        md.z = pos.z;
-        const dy = getTerrainHeightAndSurface(pos.x, pos.z).height;
-        md.group.position.set(pos.x, dy, pos.z);
-        md.group.rotation.y = pos.yaw;
-        const trot = Math.sin(elapsed * 6.5 + i) * 0.42;
+        const avoid = computeAiAvoidance(
+          md.progress,
+          md.curLaneOffset,
+          md.baseLaneOffset,
+          md.speedMps,
+          1.75,
+          14.5,
+          5.4,
+          'dray',
+          i
+        );
+        md.curSpeedMps = THREE.MathUtils.damp(md.curSpeedMps, avoid.targetSpeed, 4.5, dt);
+        const prevX = md.x;
+        const prevZ = md.z;
+        const step = advanceAlongCircuit(
+          md.progress,
+          md.curLaneOffset,
+          avoid.targetLane,
+          md.yaw,
+          prevX,
+          prevZ,
+          md.curSpeedMps,
+          1.35,
+          3.0,
+          dt
+        );
+        md.progress = step.nextProgress;
+        md.curLaneOffset = step.nextLane;
+        md.x = step.x;
+        md.z = step.z;
+        md.yaw = step.yaw;
+        const sinD = Math.sin(md.yaw);
+        const cosD = Math.cos(md.yaw);
+        const dyC = getTerrainHeightAndSurface(md.x, md.z).height;
+        const dyFront = getTerrainHeightAndSurface(md.x + 1.65 * sinD, md.z + 1.65 * cosD).height;
+        const dyRear = getTerrainHeightAndSurface(md.x - 0.9 * sinD, md.z - 0.9 * cosD).height;
+        const dy = Math.max(dyC, (dyFront + dyRear) * 0.5);
+        md.group.position.set(md.x, dy, md.z);
+        md.group.rotation.y = md.yaw;
+        md.group.rotation.x = THREE.MathUtils.clamp(-Math.atan2(dyFront - dyRear, 2.55), -0.18, 0.18);
+        const paceScale = md.curSpeedMps / Math.max(0.5, md.speedMps);
+        const trot = Math.sin(elapsed * 6.5 * Math.max(0.25, paceScale) + i) * 0.42 * Math.min(1, paceScale * 1.1);
         md.horseLegs[0].rotation.x = trot;
         md.horseLegs[1].rotation.x = -trot;
         md.horseLegs[2].rotation.x = -trot;
@@ -2422,27 +4115,102 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         md.head.rotation.x = 0.1 + Math.sin(elapsed * 3.2) * 0.12;
         md.tail.rotation.z = Math.sin(elapsed * 4.5) * 0.22;
         for (let w = 0; w < md.cartWheels.length; w++) {
-          md.cartWheels[w].rotation.x += (md.speedMps / 0.56) * dt;
+          md.cartWheels[w].rotation.x += (md.curSpeedMps / 0.56) * dt;
         }
-        obstacles[i].x = pos.x;
-        obstacles[i].z = pos.z;
+        obstacles[i].x = md.x;
+        obstacles[i].z = md.z;
+        obstacles[i].vx = (md.x - prevX) / Math.max(0.001, dt);
+        obstacles[i].vz = (md.z - prevZ) / Math.max(0.001, dt);
       }
 
-      // Animate moving vintage cars around the 6-leg circuit
-      const obsOffset = movingDrays.length;
+      // Animate moving vintage cars around the rounded 6-corner circuit (grid-held during 3-2-1, surging late-race)
+      const obsOffset = movingDrays.length + parkedCarSpecs.length;
+      const holdRaceField = currentTrialMode === 'race' && raceHeldOnGrid;
       for (let i = 0; i < movingCars.length; i++) {
         const mc = movingCars[i];
-        mc.progress = (mc.progress + mc.speedMps * dt) % TOTAL_LOOP_LEN;
-        mc.totalDist += mc.speedMps * dt;
-        const pos = sampleCircuitLoop(mc.progress, mc.laneOffset);
-        mc.x = pos.x;
-        mc.z = pos.z;
-        mc.yaw = pos.yaw;
-        const cy = getTerrainHeightAndSurface(pos.x, pos.z).height;
-        mc.group.position.set(pos.x, cy, pos.z);
-        mc.group.rotation.y = pos.yaw;
+        if (holdRaceField) {
+          mc.curSpeedMps = 0;
+          const cy = getTerrainHeightAndSurface(mc.x, mc.z, true).height + 0.032;
+          mc.group.position.set(mc.x, cy + Math.sin(elapsed * 32 + i) * 0.004, mc.z);
+          obstacles[obsOffset + i].x = mc.x;
+          obstacles[obsOffset + i].z = mc.z;
+          obstacles[obsOffset + i].vx = 0;
+          obstacles[obsOffset + i].vz = 0;
+          continue;
+        }
+        let desiredCruise = mc.speedMps;
+        if (currentTrialMode === 'race') {
+          const rivalCum = mc.totalDist - 48;
+          const gapBehind = playerCumDist - rivalCum;
+          const isChallenger = challengerIds.has(mc.id);
+          if (lateRacePressureActive && isChallenger) {
+            const refPace = Math.max(pSpeed, 8.9);
+            if (gapBehind > 8) {
+              desiredCruise = THREE.MathUtils.clamp(
+                refPace * (challengerSurgeBias + 0.14) + Math.min(2.5, gapBehind * 0.045),
+                9.2,
+                14.1
+              );
+            } else if (gapBehind > -12) {
+              desiredCruise = THREE.MathUtils.clamp(refPace * challengerSurgeBias + 0.45, 8.6, 13.3);
+            } else {
+              desiredCruise = THREE.MathUtils.clamp(refPace * 0.98, 7.8, 11.4);
+            }
+          } else if (lateRacePressureActive) {
+            desiredCruise = THREE.MathUtils.clamp(
+              mc.speedMps * 1.14 + (gapBehind > 16 ? 1.8 : 0),
+              7.8,
+              11.8
+            );
+          } else {
+            // Gentle pack rubber-banding so rivals stay competitive without running away early
+            if (gapBehind > 55) desiredCruise += 2.2;
+            else if (gapBehind < -48) desiredCruise *= 0.86;
+          }
+        }
+        const avoid = computeAiAvoidance(
+          mc.progress,
+          mc.curLaneOffset,
+          mc.baseLaneOffset,
+          desiredCruise,
+          1.55,
+          16.5,
+          5.3,
+          'car',
+          i
+        );
+        mc.curSpeedMps = THREE.MathUtils.damp(mc.curSpeedMps, avoid.targetSpeed, 5.2, dt);
+        const prevX = mc.x;
+        const prevZ = mc.z;
+        const step = advanceAlongCircuit(
+          mc.progress,
+          mc.curLaneOffset,
+          avoid.targetLane,
+          mc.yaw,
+          prevX,
+          prevZ,
+          mc.curSpeedMps,
+          1.7,
+          2.6,
+          dt
+        );
+        mc.progress = step.nextProgress;
+        mc.totalDist += mc.curSpeedMps * dt;
+        mc.curLaneOffset = step.nextLane;
+        mc.x = step.x;
+        mc.z = step.z;
+        mc.yaw = step.yaw;
+        const sinY = Math.sin(mc.yaw);
+        const cosY = Math.cos(mc.yaw);
+        const frontH = getTerrainHeightAndSurface(mc.x + sinY * 1.25, mc.z + cosY * 1.25, true).height;
+        const rearH = getTerrainHeightAndSurface(mc.x - sinY * 1.25, mc.z - cosY * 1.25, true).height;
+        const cy = Math.max(getTerrainHeightAndSurface(mc.x, mc.z, true).height, (frontH + rearH) * 0.5) + 0.032;
+        mc.group.position.set(mc.x, cy, mc.z);
+        mc.group.rotation.order = 'YXZ';
+        mc.group.rotation.y = mc.yaw;
+        mc.group.rotation.x = THREE.MathUtils.clamp(Math.atan2(rearH - frontH, 2.5), -0.24, 0.24);
 
-        const spinDelta = (mc.speedMps / 0.38) * dt;
+        const spinDelta = (mc.curSpeedMps / 0.38) * dt;
         for (let w = 0; w < mc.wheels.length; w++) {
           mc.wheels[w].rotation.x += spinDelta;
         }
@@ -2450,23 +4218,86 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           const mat = mc.headlightBulbs[b].material as THREE.MeshStandardMaterial;
           mat.emissiveIntensity = lightsOn ? 2.2 : 0.25;
         }
-        obstacles[obsOffset + i].x = pos.x;
-        obstacles[obsOffset + i].z = pos.z;
+        obstacles[obsOffset + i].x = mc.x;
+        obstacles[obsOffset + i].z = mc.z;
+        obstacles[obsOffset + i].vx = (mc.x - prevX) / Math.max(0.001, dt);
+        obstacles[obsOffset + i].vz = (mc.z - prevZ) / Math.max(0.001, dt);
       }
 
-      // Animate 1914 Edwardian cyclists along outer kerbside loop
+      // Animate 1914 Edwardian cyclists with lookahead swerve/braking, racing sprints & impact wobble
       const cycOffset = obsOffset + movingCars.length;
       for (let i = 0; i < movingCyclists.length; i++) {
         const cyc = movingCyclists[i];
-        cyc.progress = (cyc.progress + cyc.speedMps * dt) % TOTAL_LOOP_LEN;
-        const pos = sampleCircuitLoop(cyc.progress, cyc.laneOffset);
-        const cy = getTerrainHeightAndSurface(pos.x, pos.z).height;
-        cyc.group.position.set(pos.x, cy, pos.z);
-        cyc.group.rotation.y = pos.yaw;
-        for (let w = 0; w < cyc.wheels.length; w++) {
-          cyc.wheels[w].rotation.x += (cyc.speedMps / 0.32) * dt;
+        if (cyc.hitTimer > 0) cyc.hitTimer = Math.max(0, cyc.hitTimer - dt);
+        if (holdRaceField) {
+          cyc.curSpeedMps = 0;
+          const cy = getTerrainHeightAndSurface(cyc.x, cyc.z).height;
+          cyc.group.position.set(cyc.x, cy, cyc.z);
+          cyc.group.rotation.z = Math.sin(elapsed * 2.4 + cyc.phase) * 0.03;
+          obstacles[cycOffset + i].x = cyc.x;
+          obstacles[cycOffset + i].z = cyc.z;
+          obstacles[cycOffset + i].vx = 0;
+          obstacles[cycOffset + i].vz = 0;
+          continue;
         }
-        const pedalPhase = elapsed * cyc.speedMps * 1.7 + cyc.phase;
+        let baseCycSpeed = currentTrialMode === 'race' ? cyc.speedMps * 1.56 : cyc.speedMps;
+        if (currentTrialMode === 'race') {
+          const gapBehind = playerCumDist - (cyc.totalDist - 48);
+          if (lateRacePressureActive && challengerIds.has(cyc.id)) {
+            const refPace = Math.max(pSpeed, 8.7);
+            baseCycSpeed =
+              gapBehind > 8
+                ? THREE.MathUtils.clamp(refPace * (challengerSurgeBias + 0.12) + 1.4, 8.8, 13.6)
+                : THREE.MathUtils.clamp(refPace * challengerSurgeBias + 0.35, 8.2, 12.8);
+          } else if (lateRacePressureActive) {
+            baseCycSpeed = THREE.MathUtils.clamp(baseCycSpeed * 1.24, 6.8, 11.2);
+          } else if (gapBehind > 60) {
+            baseCycSpeed += 2.1;
+          } else if (gapBehind < -45) {
+            baseCycSpeed *= 0.86;
+          }
+        }
+        const avoid = computeAiAvoidance(
+          cyc.progress,
+          cyc.curLaneOffset,
+          cyc.baseLaneOffset,
+          baseCycSpeed,
+          0.68,
+          10.5,
+          5.6,
+          'cyclist',
+          i
+        );
+        const desiredSpeed = cyc.hitTimer > 0 ? Math.min(avoid.targetSpeed, cyc.speedMps * 0.35) : avoid.targetSpeed;
+        cyc.curSpeedMps = THREE.MathUtils.damp(cyc.curSpeedMps, desiredSpeed, 5.5, dt);
+        const prevX = cyc.x;
+        const prevZ = cyc.z;
+        const step = advanceAlongCircuit(
+          cyc.progress,
+          cyc.curLaneOffset,
+          avoid.targetLane,
+          cyc.yaw,
+          prevX,
+          prevZ,
+          cyc.curSpeedMps,
+          1.7,
+          3.2,
+          dt
+        );
+        cyc.progress = step.nextProgress;
+        cyc.totalDist += cyc.curSpeedMps * dt;
+        cyc.curLaneOffset = step.nextLane;
+        cyc.x = step.x;
+        cyc.z = step.z;
+        cyc.yaw = step.yaw;
+        const cy = getTerrainHeightAndSurface(cyc.x, cyc.z).height;
+        cyc.group.position.set(cyc.x, cy, cyc.z);
+        cyc.group.rotation.y = cyc.yaw;
+        cyc.group.rotation.z = cyc.hitTimer > 0 ? Math.sin(elapsed * 18 + cyc.phase) * 0.28 : 0;
+        for (let w = 0; w < cyc.wheels.length; w++) {
+          cyc.wheels[w].rotation.x += (cyc.curSpeedMps / 0.32) * dt;
+        }
+        const pedalPhase = elapsed * cyc.curSpeedMps * 1.7 + cyc.phase;
         cyc.crank.rotation.x = pedalPhase;
         cyc.pedals[0].rotation.x = -pedalPhase;
         cyc.pedals[1].rotation.x = -pedalPhase;
@@ -2486,8 +4317,394 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           riderLocalY(rightPedalY), riderLocalZ(rightPedalZ),
           0.42, 0.46, true,
         );
-        obstacles[cycOffset + i].x = pos.x;
-        obstacles[cycOffset + i].z = pos.z;
+        obstacles[cycOffset + i].x = cyc.x;
+        obstacles[cycOffset + i].z = cyc.z;
+        obstacles[cycOffset + i].vx = (cyc.x - prevX) / Math.max(0.001, dt);
+        obstacles[cycOffset + i].vz = (cyc.z - prevZ) / Math.max(0.001, dt);
+      }
+
+      // Animate 1914 North Otago Brewery Horse-Drawn Dray (Thames North <-> Station Yards / northern freight exit)
+      {
+        const shuttle = activeBreweryShuttle();
+        const prevVX = breweryDray.x;
+        const prevVZ = breweryDray.z;
+        const aheadInPath = Math.hypot(pX - breweryDray.x, pZ - breweryDray.z);
+        const yieldForPlayer = aheadInPath < 8.5 && Math.sin(breweryDray.yaw) * (pX - breweryDray.x) + Math.cos(breweryDray.yaw) * (pZ - breweryDray.z) > 1.2;
+        const desiredDraySpd = yieldForPlayer ? 1.15 : breweryDray.speedMps;
+        breweryDray.curSpeedMps = THREE.MathUtils.damp(breweryDray.curSpeedMps, desiredDraySpd, 4.5, dt);
+        breweryDray.shuttleDist = (breweryDray.shuttleDist + breweryDray.curSpeedMps * dt) % shuttle.totalLen;
+        const dPos = shuttle.sample(breweryDray.shuttleDist);
+        breweryDray.x = dPos.x;
+        breweryDray.z = dPos.z;
+        breweryDray.yaw = dPos.yaw;
+
+        const vy = getTerrainHeightAndSurface(breweryDray.x, breweryDray.z).height;
+        const trotPhase = elapsed * breweryDray.curSpeedMps * 2.1 + 1.3;
+        const trot = Math.sin(trotPhase) * 0.42;
+        breweryDray.group.position.set(breweryDray.x, vy, breweryDray.z);
+        breweryDray.group.rotation.y = breweryDray.yaw;
+        breweryDray.horseLegs[0].rotation.x = trot;
+        breweryDray.horseLegs[1].rotation.x = -trot;
+        breweryDray.horseLegs[2].rotation.x = -trot;
+        breweryDray.horseLegs[3].rotation.x = trot;
+        breweryDray.horseKnees[0].rotation.x = Math.max(0, -trot) * 0.42;
+        breweryDray.horseKnees[1].rotation.x = Math.max(0, trot) * 0.42;
+        breweryDray.horseKnees[2].rotation.x = Math.max(0, trot) * 0.42;
+        breweryDray.horseKnees[3].rotation.x = Math.max(0, -trot) * 0.42;
+        breweryDray.head.rotation.x = 0.1 + Math.sin(elapsed * 3.1) * 0.11;
+        breweryDray.tail.rotation.z = Math.sin(elapsed * 4.4) * 0.2;
+        for (let w = 0; w < breweryDray.cartWheels.length; w++) {
+          breweryDray.cartWheels[w].rotation.x += (breweryDray.curSpeedMps / 0.56) * dt;
+        }
+        obstacles[breweryObsIndex].x = breweryDray.x;
+        obstacles[breweryObsIndex].z = breweryDray.z;
+        obstacles[breweryObsIndex].vx = (breweryDray.x - prevVX) / Math.max(0.001, dt);
+        obstacles[breweryObsIndex].vz = (breweryDray.z - prevVZ) / Math.max(0.001, dt);
+
+        // In Race mode when the player approaches the outward freight dray on Severn/Thames North, an unlashed oak cask can bounce off!
+        if (currentTrialMode === 'race' && !holdRaceField && player) {
+          breweryDray.dropCooldown -= dt;
+          const distVanPlayer = Math.hypot(breweryDray.x - pX, breweryDray.z - pZ);
+          if (breweryDray.dropCooldown <= 0 && distVanPlayer > 9 && distVanPlayer < 36) {
+            breweryDray.dropCooldown = 3.2 + Math.random() * 1.4;
+            const slot = beerBarrels.find((b) => !b.active);
+            if (slot) {
+              const sinV = Math.sin(breweryDray.yaw);
+              const cosV = Math.cos(breweryDray.yaw);
+              const bx = breweryDray.x - sinV * 2.55;
+              const bz = breweryDray.z - cosV * 2.55;
+              const groundH = getTerrainHeightAndSurface(bx, bz).height;
+              const toPlayerX = pX - bx;
+              const toPlayerZ = pZ - bz;
+              const toDist = Math.hypot(toPlayerX, toPlayerZ) || 1;
+              const rollSpeed = 2.4 + Math.random() * 0.8;
+              slot.active = true;
+              slot.age = 0;
+              slot.x = bx;
+              slot.z = bz;
+              slot.y = groundH + 0.96;
+              slot.vy = 1.05;
+              slot.vx = (toPlayerX / toDist) * rollSpeed * 0.55 - sinV * 1.45;
+              slot.vz = (toPlayerZ / toDist) * rollSpeed * 0.55 - cosV * 1.45;
+              slot.yaw = breweryDray.yaw + (Math.random() - 0.5) * 0.35;
+              slot.group.position.set(slot.x, slot.y, slot.z);
+              slot.group.rotation.y = slot.yaw;
+              slot.group.visible = true;
+              obstacles[slot.obsIndex].x = slot.x;
+              obstacles[slot.obsIndex].z = slot.z;
+              obstacles[slot.obsIndex].radius = 0.52;
+            }
+          }
+        }
+      }
+
+        // Animate the 5 dedicated Race-Mode Articulated Animal Competitors (Horse, Sheep, Dog, Goose, Cat)
+        if (currentTrialMode === 'race') {
+          for (let i = 0; i < raceAnimals.length; i++) {
+            const ra = raceAnimals[i];
+            if (ra.hitTimer > 0) ra.hitTimer = Math.max(0, ra.hitTimer - dt);
+            if (holdRaceField) {
+              ra.curSpeedMps = 0;
+              const ry = getTerrainHeightAndSurface(ra.x, ra.z).height;
+              const idleBob = ra.species === 'goose' ? Math.abs(Math.sin(elapsed * 5.2 + ra.phase)) * 0.03 : 0;
+              ra.group.position.set(ra.x, ry + idleBob, ra.z);
+              ra.group.rotation.set(0, ra.yaw, 0);
+              if (ra.headPivot) ra.headPivot.rotation.x = 0.08 + Math.sin(elapsed * 3.8 + ra.phase) * 0.14;
+              if (ra.tailPivot) ra.tailPivot.rotation.z = Math.sin(elapsed * 6.5 + ra.phase) * 0.25;
+              if (ra.leftWing && ra.rightWing) {
+                const flap = Math.sin(elapsed * 8.5 + ra.phase) * 0.35;
+                ra.leftWing.rotation.z = 0.25 + flap;
+                ra.rightWing.rotation.z = -0.25 - flap;
+              }
+              if (ra.legPivots && ra.species === 'horse') {
+                ra.legPivots[0].rotation.x = Math.max(0, Math.sin(elapsed * 4.5)) * 0.32;
+              }
+              obstacles[ra.obsIndex].x = ra.x;
+              obstacles[ra.obsIndex].z = ra.z;
+              obstacles[ra.obsIndex].vx = 0;
+              obstacles[ra.obsIndex].vz = 0;
+              continue;
+            }
+
+            const gapBehind = playerCumDist - (ra.totalDist - 48);
+            const isChallenger = challengerIds.has(ra.id);
+            let targetSpeed = ra.speedMps;
+
+            if (lateRacePressureActive && isChallenger) {
+              const refPace = Math.max(pSpeed, 8.7);
+              targetSpeed =
+                gapBehind > 8
+                  ? THREE.MathUtils.clamp(
+                      refPace * (challengerSurgeBias + 0.13) + Math.min(2.2, gapBehind * 0.04),
+                      8.6,
+                      13.6
+                    )
+                  : THREE.MathUtils.clamp(refPace * challengerSurgeBias + 0.35, 8.2, 12.8);
+            } else if (lateRacePressureActive) {
+              targetSpeed = THREE.MathUtils.clamp(
+                ra.speedMps * 1.2 + (gapBehind > 22 ? 2.0 : 0),
+                7.2,
+                11.4
+              );
+            } else {
+              if (gapBehind > 50) targetSpeed += 2.4;
+              else if (gapBehind > 22) targetSpeed += 1.0;
+              else if (gapBehind < -42) targetSpeed *= 0.84;
+            }
+
+            if (ra.hitTimer > 0) targetSpeed *= 0.42;
+
+            const desiredLane = THREE.MathUtils.clamp(
+              ra.baseLaneOffset + Math.sin(elapsed * 0.52 + ra.phase) * 0.75,
+              -4.6,
+              4.6
+            );
+            const raAvoid = computeAiAvoidance(
+              ra.progress,
+              ra.curLaneOffset,
+              desiredLane,
+              targetSpeed,
+              ra.radius,
+              9.5,
+              4.9,
+              'animal',
+              i
+            );
+            ra.curSpeedMps = THREE.MathUtils.damp(ra.curSpeedMps, raAvoid.targetSpeed, 4.6, dt);
+            const prevAX = ra.x;
+            const prevAZ = ra.z;
+            const aStep = advanceAlongCircuit(
+              ra.progress,
+              ra.curLaneOffset,
+              raAvoid.targetLane,
+              ra.yaw,
+              prevAX,
+              prevAZ,
+              ra.curSpeedMps,
+              1.6,
+              2.4,
+              dt
+            );
+            ra.progress = aStep.nextProgress;
+            ra.totalDist += ra.curSpeedMps * dt;
+            ra.curLaneOffset = aStep.nextLane;
+            ra.x = aStep.x;
+            ra.z = aStep.z;
+            ra.yaw = aStep.yaw;
+            const ay = getTerrainHeightAndSurface(ra.x, ra.z).height;
+
+            const freq = ra.species === 'horse' ? 9.5 : ra.species === 'goose' ? 14.5 : 13.5;
+            const stridePhase = elapsed * freq + ra.phase;
+            const hop =
+              ra.species === 'horse'
+                ? Math.abs(Math.sin(stridePhase)) * 0.08
+                : ra.species === 'sheep'
+                  ? Math.abs(Math.sin(stridePhase)) * 0.09
+                  : ra.species === 'dog'
+                    ? Math.abs(Math.sin(stridePhase)) * 0.075
+                    : ra.species === 'cat'
+                      ? Math.abs(Math.sin(stridePhase)) * 0.055
+                      : Math.abs(Math.sin(stridePhase)) * 0.045;
+
+            ra.group.position.set(ra.x, ay + hop, ra.z);
+            ra.group.rotation.y = ra.yaw;
+            ra.group.rotation.z =
+              ra.hitTimer > 0
+                ? Math.sin(elapsed * 20 + ra.phase) * 0.34
+                : ra.species === 'goose'
+                  ? Math.sin(stridePhase) * 0.14
+                  : 0;
+            ra.group.rotation.x =
+              ra.species === 'cat' || ra.species === 'dog'
+                ? Math.sin(stridePhase) * 0.08
+                : 0;
+
+            if (ra.legPivots && ra.legPivots.length >= 4) {
+              const amp = ra.species === 'horse' ? 0.68 : 0.62;
+              const frontSwing = Math.sin(stridePhase) * amp;
+              const rearSwing = Math.sin(stridePhase + Math.PI * 0.72) * amp;
+              ra.legPivots[0].rotation.x = frontSwing;
+              ra.legPivots[1].rotation.x = -frontSwing * 0.9;
+              ra.legPivots[2].rotation.x = rearSwing;
+              ra.legPivots[3].rotation.x = -rearSwing * 0.9;
+              if (ra.kneePivots && ra.kneePivots.length >= 4) {
+                ra.kneePivots[0].rotation.x = Math.max(0, -frontSwing) * 0.55;
+                ra.kneePivots[1].rotation.x = Math.max(0, frontSwing) * 0.55;
+                ra.kneePivots[2].rotation.x = Math.max(0, -rearSwing) * 0.55;
+                ra.kneePivots[3].rotation.x = Math.max(0, rearSwing) * 0.55;
+              }
+            }
+            if (ra.headPivot) {
+              ra.headPivot.rotation.x = 0.12 + Math.sin(stridePhase) * 0.16;
+            }
+            if (ra.tailPivot) {
+              ra.tailPivot.rotation.z = Math.sin(stridePhase * 1.1) * 0.32;
+            }
+            if (ra.leftWing && ra.rightWing) {
+              const flap = Math.sin(elapsed * 18 + ra.phase) * 0.72;
+              ra.leftWing.rotation.z = 0.55 + flap;
+              ra.rightWing.rotation.z = -0.55 - flap;
+            }
+            if (ra.neck) {
+              ra.neck.rotation.x = 0.32 + Math.sin(elapsed * 12 + ra.phase) * 0.08;
+            }
+
+            obstacles[ra.obsIndex].x = ra.x;
+            obstacles[ra.obsIndex].z = ra.z;
+            obstacles[ra.obsIndex].vx = (ra.x - prevAX) / Math.max(0.001, dt);
+            obstacles[ra.obsIndex].vz = (ra.z - prevAZ) / Math.max(0.001, dt);
+          }
+        }
+
+        for (let i = 0; i < beerBarrels.length; i++) {
+          const b = beerBarrels[i];
+          if (!b.active) continue;
+          b.age += dt;
+          b.x += b.vx * dt;
+          b.z += b.vz * dt;
+          b.vx = THREE.MathUtils.damp(b.vx, 0, 0.45, dt);
+          b.vz = THREE.MathUtils.damp(b.vz, 0, 0.45, dt);
+          b.vy -= 14.5 * dt;
+          b.y += b.vy * dt;
+          const groundH = getTerrainHeightAndSurface(b.x, b.z).height + 0.35;
+          if (b.y < groundH) {
+            b.y = groundH;
+            b.vy = Math.abs(b.vy) > 1.2 ? -b.vy * 0.45 : 0;
+          }
+          const rollSpd = Math.hypot(b.vx, b.vz);
+          b.rollMesh.rotation.x += (rollSpd / 0.35) * dt;
+          b.group.position.set(b.x, b.y, b.z);
+          obstacles[b.obsIndex].x = b.x;
+          obstacles[b.obsIndex].z = b.z;
+          obstacles[b.obsIndex].vx = b.vx;
+          obstacles[b.obsIndex].vz = b.vz;
+
+          const distB = player ? Math.hypot(b.x - pX, b.z - pZ) : 0;
+          if (b.age > 11.5 || (!lateRacePressureActive && b.age > 3.5) || distB > 55) {
+            b.active = false;
+            b.group.visible = false;
+            obstacles[b.obsIndex].radius = 0;
+            obstacles[b.obsIndex].x = -9999;
+            obstacles[b.obsIndex].z = -9999;
+          }
+        }
+
+      // Persistent smooth physical separation among AI vehicles & static road hazards
+      // Updates progress & curLaneOffset directly so next frame never snaps back into overlap.
+      const shiftCircuitActor = (
+        actor: { progress: number; curLaneOffset: number; curSpeedMps: number; x: number; z: number; group: THREE.Group },
+        obsSlotIdx: number,
+        dx: number,
+        dz: number,
+        yLift = 0
+      ) => {
+        const frame = sampleCircuitLoop(actor.progress, actor.curLaneOffset);
+        const dLong = THREE.MathUtils.clamp(dx * frame.fx + dz * frame.fz, -0.18, 0.18);
+        const dLat = THREE.MathUtils.clamp(dx * frame.nx + dz * frame.nz, -0.1, 0.1);
+        actor.progress = (actor.progress + dLong + TOTAL_CIRCUIT_LEN) % TOTAL_CIRCUIT_LEN;
+        actor.curLaneOffset = THREE.MathUtils.clamp(actor.curLaneOffset + dLat, -5.6, 5.6);
+        actor.curSpeedMps = Math.max(1.4, actor.curSpeedMps * 0.92);
+        const shifted = sampleCircuitLoop(actor.progress, actor.curLaneOffset);
+        actor.x = shifted.x;
+        actor.z = shifted.z;
+        const hy = getTerrainHeightAndSurface(actor.x, actor.z, yLift > 0).height + yLift;
+        actor.group.position.set(actor.x, hy, actor.z);
+        obstacles[obsSlotIdx].x = actor.x;
+        obstacles[obsSlotIdx].z = actor.z;
+      };
+
+      const roadBodies: {
+        x: number;
+        z: number;
+        r: number;
+        mobile: boolean;
+        applyShift?: (dx: number, dz: number) => { x: number; z: number };
+      }[] = [];
+      for (let i = 0; i < movingDrays.length; i++) {
+        const md = movingDrays[i];
+        roadBodies.push({
+          x: md.x,
+          z: md.z,
+          r: 1.75,
+          mobile: true,
+          applyShift: (dx, dz) => {
+            shiftCircuitActor(md, i, dx, dz);
+            return { x: md.x, z: md.z };
+          },
+        });
+      }
+      for (let i = 0; i < movingCars.length; i++) {
+        const mc = movingCars[i];
+        roadBodies.push({
+          x: mc.x,
+          z: mc.z,
+          r: 1.55,
+          mobile: true,
+          applyShift: (dx, dz) => {
+            shiftCircuitActor(mc, obsOffset + i, dx, dz, 0.032);
+            return { x: mc.x, z: mc.z };
+          },
+        });
+      }
+      roadBodies.push({
+        x: breweryDray.x,
+        z: breweryDray.z,
+        r: 1.75,
+        mobile: false,
+      });
+      for (let i = 0; i < movingCyclists.length; i++) {
+        const cyc = movingCyclists[i];
+        roadBodies.push({
+          x: cyc.x,
+          z: cyc.z,
+          r: 0.68,
+          mobile: true,
+          applyShift: (dx, dz) => {
+            shiftCircuitActor(cyc, cycOffset + i, dx, dz);
+            return { x: cyc.x, z: cyc.z };
+          },
+        });
+      }
+      for (let i = 0; i < parkedCarSpecs.length; i++) {
+        roadBodies.push({ x: parkedCarSpecs[i].x, z: parkedCarSpecs[i].z, r: 1.55, mobile: false });
+      }
+      for (let i = 0; i < ROAD_OBSTRUCTIONS.length; i++) {
+        roadBodies.push({ x: ROAD_OBSTRUCTIONS[i].x, z: ROAD_OBSTRUCTIONS[i].z, r: ROAD_OBSTRUCTIONS[i].radius, mobile: false });
+      }
+      for (let a = 0; a < roadBodies.length; a++) {
+        const bA = roadBodies[a];
+        if (!bA.mobile) continue;
+        for (let b = a + 1; b < roadBodies.length; b++) {
+          const bB = roadBodies[b];
+          const dx = bA.x - bB.x;
+          const dz = bA.z - bB.z;
+          const minR = bA.r + bB.r;
+          const dSq = dx * dx + dz * dz;
+          if (dSq < minR * minR) {
+            const d = Math.sqrt(dSq) || 0.001;
+            const pen = minR - d;
+            const nx = dx / d;
+            const nz = dz / d;
+            if (bB.mobile) {
+              const resA = bA.applyShift?.(nx * pen * 0.5, nz * pen * 0.5);
+              const resB = bB.applyShift?.(-nx * pen * 0.5, -nz * pen * 0.5);
+              if (resA) {
+                bA.x = resA.x;
+                bA.z = resA.z;
+              }
+              if (resB) {
+                bB.x = resB.x;
+                bB.z = resB.z;
+              }
+            } else {
+              const resA = bA.applyShift?.(nx * pen, nz * pen);
+              if (resA) {
+                bA.x = resA.x;
+                bA.z = resA.z;
+              }
+            }
+          }
+        }
       }
 
       // Cats bolt along the kerb. Geese waddle the same way, then run from the car.
@@ -2496,6 +4713,12 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         const distCar = Math.hypot(pX - cat.x, pZ - cat.z);
         if (distCar < 8 && pSpeed > 0.7) cat.flee = Math.max(cat.flee, 1.5);
         else cat.flee = Math.max(0, cat.flee - dt);
+        if (Math.abs(cat.vx) > 0.02 || Math.abs(cat.vz) > 0.02) {
+          cat.x = Math.min(cat.maxX, Math.max(cat.minX, cat.x + cat.vx * dt));
+          cat.z = Math.min(cat.maxZ, Math.max(cat.minZ, cat.z + cat.vz * dt));
+          cat.vx = THREE.MathUtils.damp(cat.vx, 0, 5.5, dt);
+          cat.vz = THREE.MathUtils.damp(cat.vz, 0, 5.5, dt);
+        }
         let dirX = 0;
         let dirZ = 0;
         let spd = 0;
@@ -2529,6 +4752,12 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         const distCar = Math.hypot(pX - goose.x, pZ - goose.z);
         if (distCar < 13 && (pSpeed > 1.4 || badDrive > 0.2 || hornFired)) goose.flee = Math.max(goose.flee, 2.2);
         else goose.flee = Math.max(0, goose.flee - dt);
+        if (Math.abs(goose.vx) > 0.02 || Math.abs(goose.vz) > 0.02) {
+          goose.x = Math.min(goose.maxX, Math.max(goose.minX, goose.x + goose.vx * dt));
+          goose.z = Math.min(goose.maxZ, Math.max(goose.minZ, goose.z + goose.vz * dt));
+          goose.vx = THREE.MathUtils.damp(goose.vx, 0, 5.5, dt);
+          goose.vz = THREE.MathUtils.damp(goose.vz, 0, 5.5, dt);
+        }
         const midX = (goose.minX + goose.maxX) * 0.5;
         const midZ = (goose.minZ + goose.maxZ) * 0.5;
         let dirX: number;
@@ -2553,7 +4782,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         goose.group.position.set(goose.x, gy + (spd > 0.8 ? step * 0.04 : 0), goose.z);
         goose.group.rotation.y = goose.yaw;
         goose.group.rotation.z = Math.sin(elapsed * 6 + goose.phase) * (spd > 0.8 ? 0.12 : 0.05);
-        goose.neck.rotation.x = goose.flee > 0 ? -0.45 : Math.sin(elapsed * 2.2 + goose.phase) * 0.2;
+        goose.neck.rotation.x = goose.flee > 0 ? 0.38 : Math.sin(elapsed * 2.2 + goose.phase) * 0.16;
         const flap = goose.flee > 0 ? Math.sin(elapsed * 18 + goose.phase) * 0.5 : 0.05;
         goose.leftWing.rotation.z = flap;
         goose.rightWing.rotation.z = -flap;
@@ -2562,15 +4791,26 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       // The beat constable gives chase when the car is driven recklessly nearby.
       for (let i = 0; i < beatConstables.length; i++) {
         const cop = beatConstables[i];
+        if (cop.stumbleTimer > 0) cop.stumbleTimer = Math.max(0, cop.stumbleTimer - dt);
+        if (Math.abs(cop.knockVx) > 0.02 || Math.abs(cop.knockVz) > 0.02) {
+          cop.x += cop.knockVx * dt;
+          cop.z += cop.knockVz * dt;
+          cop.knockVx = THREE.MathUtils.damp(cop.knockVx, 0, 5.5, dt);
+          cop.knockVz = THREE.MathUtils.damp(cop.knockVz, 0, 5.5, dt);
+        }
         const distCar = Math.hypot(pX - cop.x, pZ - cop.z);
         const distHome = Math.hypot(pX - cop.homeX, pZ - cop.homeZ);
-        const reckless = distHome < 70 && (badDrive > 0.42 || hornFired || (pSpeed > 9 && distCar < 26));
+        const grudgeLive = kiwiGrudgeActive && !arthurTourSuppressGrudge;
+        const reckless =
+          (grudgeLive && distCar < 38) ||
+          (distHome < 70 &&
+            (badDrive > 0.42 || hornFired || (currentTrialMode !== 'race' && pSpeed > 9 && distCar < 26)));
         if (reckless) {
           cop.chasing = true;
-          cop.chaseLeft = 3.4;
+          cop.chaseLeft = grudgeLive ? 5.0 : 3.4;
         } else {
           cop.chaseLeft = Math.max(0, cop.chaseLeft - dt);
-          if (cop.chaseLeft <= 0 || distHome > 78) cop.chasing = false;
+          if (cop.chaseLeft <= 0 || (!grudgeLive && distHome > 78)) cop.chasing = false;
         }
 
         let targetX = cop.homeX + Math.sin(elapsed * 0.32 + cop.phase) * 8;
@@ -2583,7 +4823,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           targetZ = pZ - fwdZ * 2.35;
           desired = distCar > 2.5 ? 5.6 : 0;
         }
-        cop.speed = THREE.MathUtils.damp(cop.speed, desired, 6, dt);
+        cop.speed = THREE.MathUtils.damp(cop.speed, cop.stumbleTimer > 0 ? 0 : desired, 6, dt);
         if (cop.speed > 0.15) {
           const toX = targetX - cop.x;
           const toZ = targetZ - cop.z;
@@ -2597,8 +4837,8 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
             nextX = pX + (carDx / carD) * 2.15;
             nextZ = pZ + (carDz / carD) * 2.15;
           }
-          for (let c = 0; c < WORLD_COLLIDERS.length; c++) {
-            const box = WORLD_COLLIDERS[c];
+          for (let c = 0; c < activeColliders.length; c++) {
+            const box = activeColliders[c];
             const pad = 0.45;
             if (nextX > box.minX - pad && nextX < box.maxX + pad && nextZ > box.minZ - pad && nextZ < box.maxZ + pad) {
               const dxMin = Math.abs(nextX - (box.minX - pad));
@@ -2625,6 +4865,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         const copY = getTerrainHeightAndSurface(cop.x, cop.z).height;
         cop.group.position.set(cop.x, copY, cop.z);
         cop.group.rotation.y = cop.yaw;
+        cop.group.rotation.z = cop.stumbleTimer > 0 ? Math.sin(elapsed * 16) * 0.24 : 0;
         const running = cop.speed > 2.2;
         const phase = elapsed * (running ? 11 : 4.2) + cop.phase;
         const stride = Math.sin(phase) * (running ? 0.7 : cop.speed > 0.3 ? 0.4 : 0);
@@ -2646,11 +4887,16 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         cop.head.rotation.y = cop.chasing ? 0 : Math.sin(elapsed * 1.1) * 0.3;
       }
 
-      // Animate Constable Finch watching Thames North speed trap with pocket watch
+      // Animate Constable Finch watching Thames North speed trap with pocket watch (or waving in Race mode)
       const distTrap = Math.hypot(pX - SPEED_TRAP_ZONE.constableX, pZ - SPEED_TRAP_ZONE.constableZ);
-      const fastAlert = distTrap < 24 && pSpeed > 9.6;
-      constableFinch.rightArm.rotation.x = fastAlert ? -2.1 + Math.sin(elapsed * 9) * 0.25 : -0.75;
-      constableFinch.rightElbow.rotation.x = fastAlert ? -0.35 : -0.65;
+      const fastAlert = currentTrialMode !== 'race' && distTrap < 24 && pSpeed > 9.6;
+      const raceCheerWave = currentTrialMode === 'race' && distTrap < 26;
+      constableFinch.rightArm.rotation.x = fastAlert
+        ? -2.1 + Math.sin(elapsed * 9) * 0.25
+        : raceCheerWave
+          ? -2.35 + Math.sin(elapsed * 6.2) * 0.32
+          : -0.75;
+      constableFinch.rightElbow.rotation.x = fastAlert || raceCheerWave ? -0.35 : -0.65;
       constableFinch.leftArm.rotation.x = -0.65;
       constableFinch.leftElbow.rotation.x = -0.75;
       constableFinch.headPivot.rotation.y = fastAlert ? 0 : Math.sin(elapsed * 1.2) * 0.25;
@@ -2676,7 +4922,8 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       }
 
       // Animate Scottish Bagpiper ("Angus MacLeod"): plays pipes, bolts fast on approach, still hittable
-      piper.justHit = false;
+      piper.justHit = piperHitQueued;
+      piperHitQueued = false;
       const distPiperCar = Math.hypot(pX - piper.x, pZ - piper.z);
 
       if (piper.state === 'down') {
@@ -2777,8 +5024,8 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           let nextPz = THREE.MathUtils.clamp(piper.z + piper.vz * dt, -152, 200);
 
           // Keep bagpiper out of buildings, blockades & crates
-          for (let c = 0; c < WORLD_COLLIDERS.length; c++) {
-            const box = WORLD_COLLIDERS[c];
+          for (let c = 0; c < activeColliders.length; c++) {
+            const box = activeColliders[c];
             if (
               nextPx > box.minX - 0.65 &&
               nextPx < box.maxX + 0.65 &&
@@ -2865,42 +5112,284 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
             : 0;
       piperGroup.position.set(piper.x, py + runHop, piper.z);
       piperGroup.rotation.y = piper.yaw;
+
+      // Sync dynamic actor obstacle positions for the next frame's collision resolution
+      for (let i = 0; i < dogs.length; i++) {
+        obstacles[dogObsOffset + i].x = dogs[i].x;
+        obstacles[dogObsOffset + i].z = dogs[i].z;
+      }
+      for (let i = 0; i < sheepList.length; i++) {
+        obstacles[sheepObsOffset + i].x = sheepList[i].x;
+        obstacles[sheepObsOffset + i].z = sheepList[i].z;
+        obstacles[sheepObsOffset + i].vx = sheepList[i].vx;
+        obstacles[sheepObsOffset + i].vz = sheepList[i].vz;
+      }
+      for (let i = 0; i < streetCats.length; i++) {
+        obstacles[catObsOffset + i].x = streetCats[i].x;
+        obstacles[catObsOffset + i].z = streetCats[i].z;
+      }
+      for (let i = 0; i < streetGeese.length; i++) {
+        obstacles[gooseObsOffset + i].x = streetGeese[i].x;
+        obstacles[gooseObsOffset + i].z = streetGeese[i].z;
+      }
+      for (let i = 0; i < walkers.length; i++) {
+        obstacles[walkerObsOffset + i].x = walkers[i].x;
+        obstacles[walkerObsOffset + i].z = walkers[i].z;
+      }
+      let specCursor = 0;
+      for (let i = 0; i < spectators.length; i++) {
+        if (!spectators[i].collidable) continue;
+        const obs = obstacles[specObsIndices[specCursor++]];
+        obs.x = spectators[i].x;
+        obs.z = spectators[i].z;
+      }
+      for (let i = 0; i < beatConstables.length; i++) {
+        obstacles[copObsOffset + i].x = beatConstables[i].x;
+        obstacles[copObsOffset + i].z = beatConstables[i].z;
+      }
+      obstacles[piperObsIndex].x = piper.x;
+      obstacles[piperObsIndex].z = piper.z;
+      obstacles[piperObsIndex].radius = piper.state === 'down' ? 0 : 0.45;
     },
     getObstacles: () => obstacles,
-    getRivalMapPoints: () => movingCars.map((mc) => ({ x: mc.x, z: mc.z })),
-    getRivalCarStates: () => movingCars.map((mc) => ({ x: mc.x, z: mc.z, yaw: mc.yaw })),
-    getPiperMapPoint: () => ({ x: piper.x, z: piper.z, down: piper.state === 'down' }),
-    getRacePosition: (px: number, pz: number, playerLap: number): number => {
-      // Project player onto closest circuit segment to measure loop distance from Start Line (-56, 0)
-      let bestDistSq = Infinity;
-      let playerSegDist = 0;
-      let accum = 0;
-      for (let i = 0; i < LOOP_SEGMENTS.length; i++) {
-        const seg = LOOP_SEGMENTS[i];
-        const dx = seg.x2 - seg.x1;
-        const dz = seg.z2 - seg.z1;
-        const lenSq = seg.len * seg.len || 1;
-        const t = Math.max(0, Math.min(1, ((px - seg.x1) * dx + (pz - seg.z1) * dz) / lenSq));
-        const projX = seg.x1 + dx * t;
-        const projZ = seg.z1 + dz * t;
-        const dSq = (px - projX) * (px - projX) + (pz - projZ) * (pz - projZ);
-        if (dSq < bestDistSq) {
-          bestDistSq = dSq;
-          playerSegDist = accum + t * seg.len;
+    notifyActorCollision: (obs, pushDirX, pushDirZ, inboundSpeed) => {
+      const idx = obs.actorIdx ?? -1;
+      const bounceSpd = Math.min(8.0, Math.max(3.2, inboundSpeed * 1.15));
+      if (obs.actorType === 'piper') {
+        if (piper.state !== 'down') {
+          piper.state = 'down';
+          piper.downTimer = 6.5;
+          piper.panicTimer = 0;
+          piper.panicLevel = 0;
+          piper.vx = 0;
+          piper.vz = 0;
+          piper.justHit = true;
+          piperHitQueued = true;
+          piper.x += pushDirX * 1.45;
+          piper.z += pushDirZ * 1.45;
+          obstacles[piperObsIndex].radius = 0;
         }
-        accum += seg.len;
+      } else if (obs.actorType === 'walker' && idx >= 0 && idx < walkers.length) {
+        const w = walkers[idx];
+        w.knockVx = pushDirX * bounceSpd;
+        w.knockVz = pushDirZ * bounceSpd;
+        w.stumbleTimer = 1.6;
+        w.evadeTimer = Math.max(w.evadeTimer, 1.8);
+      } else if (obs.actorType === 'spectator' && idx >= 0 && idx < spectators.length) {
+        const sp = spectators[idx];
+        sp.knockVx = pushDirX * bounceSpd * 0.85;
+        sp.knockVz = pushDirZ * bounceSpd * 0.85;
+        sp.stumbleTimer = 1.6;
+      } else if (obs.actorType === 'constable' && idx >= 0 && idx < beatConstables.length) {
+        const cop = beatConstables[idx];
+        cop.knockVx = pushDirX * bounceSpd * 0.75;
+        cop.knockVz = pushDirZ * bounceSpd * 0.75;
+        cop.stumbleTimer = 1.1;
+        cop.chasing = true;
+        cop.chaseLeft = 4.5;
+      } else if (obs.actorType === 'cyclist' && idx >= 0 && idx < movingCyclists.length) {
+        const cyc = movingCyclists[idx];
+        cyc.hitTimer = 1.4;
+        cyc.curSpeedMps = Math.max(1.2, cyc.curSpeedMps * 0.4);
+      } else if (obs.actorType === 'sheep' && idx >= 0 && idx < sheepList.length) {
+        const sh = sheepList[idx];
+        sh.vx = pushDirX * bounceSpd;
+        sh.vz = pushDirZ * bounceSpd;
+        sh.panicTimer = 4.8;
+      } else if (obs.actorType === 'dog' && idx >= 0 && idx < dogs.length) {
+        const dg = dogs[idx];
+        dg.vx = pushDirX * bounceSpd;
+        dg.vz = pushDirZ * bounceSpd;
+        dg.hitTimer = 1.2;
+      } else if (obs.actorType === 'cat' && idx >= 0 && idx < streetCats.length) {
+        const cat = streetCats[idx];
+        cat.vx = pushDirX * bounceSpd;
+        cat.vz = pushDirZ * bounceSpd;
+        cat.flee = 2.6;
+      } else if (obs.actorType === 'goose' && idx >= 0 && idx < streetGeese.length) {
+        const goose = streetGeese[idx];
+        goose.vx = pushDirX * bounceSpd;
+        goose.vz = pushDirZ * bounceSpd;
+        goose.flee = 2.8;
+      } else if (obs.actorType === 'horse' && idx >= 0 && idx < idleAnimals.length) {
+        idleAnimals[idx].startleTimer = 2.6;
+      } else if (obs.actorType === 'race-animal' && idx >= 0 && idx < raceAnimals.length) {
+        const ra = raceAnimals[idx];
+        ra.hitTimer = 1.4;
+        ra.curSpeedMps = Math.max(1.4, ra.curSpeedMps * 0.38);
+      } else if (obs.actorType === 'barrel' && idx >= 0 && idx < beerBarrels.length) {
+        const br = beerBarrels[idx];
+        br.vx = pushDirX * bounceSpd * 1.45;
+        br.vz = pushDirZ * bounceSpd * 1.45;
+        br.vy = 2.6;
+        barrelHitFrame = true;
+        barrelHitFrameX = br.x;
+        barrelHitFrameZ = br.z;
       }
-      // Shift origin from (-104, 0) to start line (-56, 0) which is +48m along leg 0
-      const playerNormProg = (playerSegDist - 48 + TOTAL_LOOP_LEN) % TOTAL_LOOP_LEN;
-      const playerCumulative = (playerLap - 1) * TOTAL_LOOP_LEN + playerNormProg;
-
-      let pos = 1;
+    },
+    setTrialMode: (mode: TrialMode) => {
+      if (mode !== currentTrialMode) {
+        applyTrialModeToBlockades(mode);
+        const shuttle = mode === 'race' ? raceBreweryShuttle : preRaceBreweryShuttle;
+        breweryDray.shuttleDist = 18;
+        const dPos = shuttle.sample(breweryDray.shuttleDist);
+        breweryDray.x = dPos.x;
+        breweryDray.z = dPos.z;
+        breweryDray.yaw = dPos.yaw;
+        breweryDray.group.position.set(dPos.x, getTerrainHeightAndSurface(dPos.x, dPos.z).height, dPos.z);
+        breweryDray.group.rotation.y = dPos.yaw;
+        obstacles[breweryObsIndex].x = dPos.x;
+        obstacles[breweryObsIndex].z = dPos.z;
+        if (mode === 'race') {
+          kiwiGrudgeActive = false;
+          stuckLanceCount = 0;
+          flyingLance.active = false;
+          flyingLanceGroup.visible = false;
+          kiwiState.active = false;
+          kiwiGroup.visible = false;
+        } else {
+          // Returning to Pre-Race: Oamaru still remembers any uncleared Kiwi grudge
+          const stored = loadPersistedKiwiGrudge();
+          kiwiGrudgeActive = stored.active;
+          stuckLanceCount = stored.stuckLances;
+        }
+      }
+    },
+    stageRaceGrid: () => {
+      applyTrialModeToBlockades('race');
+      kiwiGrudgeActive = false;
+      stuckLanceCount = 0;
+      flyingLance.active = false;
+      flyingLanceGroup.visible = false;
+      kiwiState.active = false;
+      kiwiGroup.visible = false;
+      stageRaceGridInternal();
+    },
+    setRaceCountdownHold: (held: boolean, flagDropProgress = held ? 0 : 1) => {
+      raceHeldOnGrid = held;
+      flagDropTarget = flagDropProgress;
+    },
+    setArthurTourSuppressGrudge: (suppress: boolean) => {
+      arthurTourSuppressGrudge = suppress;
+      if (suppress) {
+        flyingLance.active = false;
+        flyingLanceGroup.visible = false;
+        kiwiState.active = false;
+        kiwiGroup.visible = false;
+      }
+    },
+    clearKiwiGrudge: () => {
+      kiwiGrudgeActive = false;
+      stuckLanceCount = 0;
+      clearPersistedKiwiGrudge();
+      flyingLance.active = false;
+      flyingLanceGroup.visible = false;
+      for (let i = 0; i < beatConstables.length; i++) {
+        beatConstables[i].chasing = false;
+        beatConstables[i].chaseLeft = 0;
+      }
+    },
+    getRivalMapPoints: () => {
+      const pts: { x: number; z: number; category: RaceEntrantCategory }[] = movingCars.map((mc) => ({
+        x: mc.x,
+        z: mc.z,
+        category: 'car',
+      }));
+      if (currentTrialMode === 'race') {
+        for (let i = 0; i < movingCyclists.length; i++) {
+          pts.push({ x: movingCyclists[i].x, z: movingCyclists[i].z, category: 'bicycle' });
+        }
+        for (let i = 0; i < raceAnimals.length; i++) {
+          pts.push({ x: raceAnimals[i].x, z: raceAnimals[i].z, category: 'animal' });
+        }
+      }
+      return pts;
+    },
+    getRivalCarStates: () => movingCars.map((mc) => ({ x: mc.x, z: mc.z, yaw: mc.yaw })),
+    getDynamicDebugStates: () => {
+      const out: {
+        id: string;
+        kind: 'car' | 'van' | 'dray' | 'cyclist' | 'animal';
+        x: number;
+        z: number;
+        yaw: number;
+        speed: number;
+        laneOffset: number;
+        progress: number;
+      }[] = [];
       for (let i = 0; i < movingCars.length; i++) {
         const mc = movingCars[i];
-        const rivalCum = mc.totalDist - 48;
-        if (rivalCum > playerCumulative) pos += 1;
+        out.push({
+          id: mc.id,
+          kind: 'car',
+          x: mc.x,
+          z: mc.z,
+          yaw: mc.yaw,
+          speed: mc.curSpeedMps,
+          laneOffset: mc.curLaneOffset,
+          progress: mc.progress,
+        });
       }
-      return pos;
+      out.push({
+        id: breweryDray.id,
+        kind: 'dray',
+        x: breweryDray.x,
+        z: breweryDray.z,
+        yaw: breweryDray.yaw,
+        speed: breweryDray.curSpeedMps,
+        laneOffset: 0,
+        progress: breweryDray.shuttleDist,
+      });
+      for (let i = 0; i < movingDrays.length; i++) {
+        const md = movingDrays[i];
+        out.push({
+          id: `dray-${i}`,
+          kind: 'dray',
+          x: md.x,
+          z: md.z,
+          yaw: md.yaw,
+          speed: md.curSpeedMps,
+          laneOffset: md.curLaneOffset,
+          progress: md.progress,
+        });
+      }
+      for (let i = 0; i < movingCyclists.length; i++) {
+        const cyc = movingCyclists[i];
+        out.push({
+          id: cyc.id,
+          kind: 'cyclist',
+          x: cyc.x,
+          z: cyc.z,
+          yaw: cyc.yaw,
+          speed: cyc.curSpeedMps,
+          laneOffset: cyc.curLaneOffset,
+          progress: cyc.progress,
+        });
+      }
+      if (currentTrialMode === 'race') {
+        for (let i = 0; i < raceAnimals.length; i++) {
+          const ra = raceAnimals[i];
+          out.push({
+            id: ra.id,
+            kind: 'animal',
+            x: ra.x,
+            z: ra.z,
+            yaw: ra.yaw,
+            speed: ra.curSpeedMps,
+            laneOffset: ra.curLaneOffset,
+            progress: ra.progress,
+          });
+        }
+      }
+      return out;
+    },
+    getPiperMapPoint: () => ({ x: piper.x, z: piper.z, down: piper.state === 'down' }),
+    getRacePosition: (px: number, pz: number, playerLap: number): number => {
+      const standings = computeRaceStandings(px, pz, playerLap);
+      return standings.find((s) => s.isPlayer)?.rank ?? 1;
+    },
+    getRaceStandings: (px: number, pz: number, playerLap: number): RaceStandingEntry[] => {
+      return computeRaceStandings(px, pz, playerLap);
     },
     getSpatialAudioHints: (
       px: number,
@@ -3026,6 +5515,18 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         piperPanicLevel: piper.panicLevel,
         piperDown: piper.state === 'down',
         piperJustHit: piper.justHit,
+        kiwiEscapedJustNow: kiwiState.justEscaped,
+        kiwiGrudgeActive,
+        kiwiPan: calcPan(kiwiState.x, kiwiState.z),
+        gunshotFired: gunshotFiredFrame,
+        gunshotX: gunshotFrameX,
+        gunshotZ: gunshotFrameZ,
+        gunshotPan: calcPan(gunshotFrameX, gunshotFrameZ),
+        lanceJustHit: lanceHitFrame,
+        stuckLanceCount,
+        barrelHitJustNow: barrelHitFrame,
+        barrelPan: calcPan(barrelHitFrameX, barrelHitFrameZ),
+        lateRacePressure: lateRacePressureActive,
       };
     },
     dispose: () => {

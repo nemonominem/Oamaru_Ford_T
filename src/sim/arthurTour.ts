@@ -1,0 +1,673 @@
+import * as THREE from 'three';
+import {
+  TOTAL_CIRCUIT_LEN,
+  projectToCircuitLoop,
+  sampleCircuitLoop,
+  wrapCircuitAngle,
+} from './circuitPath';
+import { ModelTInstrumentKey } from './modelTGeometry';
+import { ArthurTourHudState, ArthurTourPhase, VehicleControls, VehicleState } from './types';
+
+// ---------------------------------------------------------------------------
+// 1. Persistent Browser Memory for the Nocturnal Kiwi Grudge
+// ---------------------------------------------------------------------------
+
+const KIWI_GRUDGE_STORAGE_KEY = 'oamaru_1914_kiwi_grudge_v1';
+
+export interface PersistedKiwiGrudge {
+  active: boolean;
+  stuckLances: number;
+}
+
+export function loadPersistedKiwiGrudge(): PersistedKiwiGrudge {
+  if (typeof window === 'undefined') return { active: false, stuckLances: 0 };
+  try {
+    const raw = window.localStorage.getItem(KIWI_GRUDGE_STORAGE_KEY);
+    if (!raw) return { active: false, stuckLances: 0 };
+    const parsed = JSON.parse(raw) as Partial<PersistedKiwiGrudge>;
+    return {
+      active: Boolean(parsed.active),
+      stuckLances: Math.max(0, Math.min(3, Math.floor(Number(parsed.stuckLances) || 0))),
+    };
+  } catch {
+    return { active: false, stuckLances: 0 };
+  }
+}
+
+export function savePersistedKiwiGrudge(active: boolean, stuckLances: number): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const payload: PersistedKiwiGrudge = {
+      active,
+      stuckLances: Math.max(0, Math.min(3, Math.floor(stuckLances))),
+    };
+    window.localStorage.setItem(KIWI_GRUDGE_STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+}
+
+export function clearPersistedKiwiGrudge(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(KIWI_GRUDGE_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 2. Mechanic Arthur's Guided Pre-Race Tour Script & Autonomous Driver
+// ---------------------------------------------------------------------------
+
+interface TourIntroBeat {
+  id: string;
+  startSec: number;
+  chapterTitle: string;
+  line: string;
+  controlHint: string;
+  highlightKey: ModelTInstrumentKey | null;
+}
+
+const TOUR_INTRO_BEATS: readonly TourIntroBeat[] = [
+  {
+    id: 'intro-welcome',
+    startSec: 0.0,
+    chapterTitle: 'Harbour Street · Meet Mechanic Arthur',
+    line: "G'day! I'm Arthur 'Spanner' O'Malley—make yourself comfy in the passenger seat! First, let's switch the brass ignition coil box ON.",
+    controlHint: 'Hold right-mouse drag (or drag screen on touch) anytime to look around · B look back · Z centre',
+    highlightKey: 'ignition',
+  },
+  {
+    id: 'intro-spark',
+    startSec: 3.1,
+    chapterTitle: 'Harbour Street · Spark & Throttle Levers',
+    line: "Left brass lever retards the Spark before cranking so she won't kick your thumb off; right lever sets the Hand Throttle.",
+    controlHint: 'Q / E adjusts Spark · Hand Throttle sets idle & cruise',
+    highlightKey: 'sparkThrottle',
+  },
+  {
+    id: 'intro-crank',
+    startSec: 6.1,
+    chapterTitle: 'Harbour Street · Hand-Cranking Lizzie',
+    line: 'A brisk pull on the front hand-crank fires all four trembler coils—listen to Henry Ford’s twenty-horsepower purr!',
+    controlHint: 'C cranks engine · I toggles ignition',
+    highlightKey: 'crank',
+  },
+  {
+    id: 'intro-pedals',
+    startSec: 8.8,
+    chapterTitle: 'Harbour Street · Planetary Pedals & Gears',
+    line: 'No stick shift here! Left pedal is Low gear, middle is Reverse, right is the Brake, and the outer lever locks High gear or Park.',
+    controlHint: 'WASD or 3-Pedal (Shift Low · X Rev · S Brake · Space Clutch)',
+    highlightKey: 'pedals',
+  },
+  {
+    id: 'intro-launch',
+    startSec: 11.4,
+    chapterTitle: 'Harbour Street · Pulling Away in Low',
+    line: "Handbrake forward, press Low pedal to roll off smoothly—righto, let's take a full lap of Oamaru so I can point out the sights and local gossip!",
+    controlHint: 'Right-mouse drag (or touch drag) looks around · B glance back · Z centre',
+    highlightKey: 'handbrake',
+  },
+];
+
+const TOUR_INTRO_DURATION_SEC = 13.4;
+
+interface TourLapBeat {
+  id: string;
+  atDistMeters: number;
+  chapterTitle: string;
+  line: string;
+  controlHint: string;
+  highlightKey: ModelTInstrumentKey | null;
+}
+
+const TOUR_LAP_BEATS: readonly TourLapBeat[] = [
+  {
+    id: 'lap-harbour',
+    atDistMeters: 30,
+    chapterTitle: 'Harbour Street · Whitestone Precinct',
+    line: "Welcome to Harbour Street—carved out of creamy Oamaru Whitestone! Mind the patrons wobbling out of the Criterion Hotel; their balance is worse than a worn kingpin.",
+    controlHint: 'Look left & right with right-mouse drag or touch drag (B glance back)',
+    highlightKey: null,
+  },
+  {
+    id: 'lap-bagpiper',
+    atDistMeters: 92,
+    chapterTitle: 'Harbour Street · Angus the Bagpiper',
+    line: "Hear Angus MacLeod tuning those Highland pipes? Between you and me, the locals wouldn't mind a bit if you clipped the bagpiper—most of Harbour Street's been praying for five minutes of quiet!",
+    controlHint: 'Watch the kerb ahead by dragging with the right mouse button',
+    highlightKey: null,
+  },
+  {
+    id: 'lap-wharf',
+    atDistMeters: 175,
+    chapterTitle: 'Quay Esplanade · Sumpter Wharf',
+    line: "Easing into High gear along Quay Esplanade! That's Sumpter Wharf to the east—old Captain Pike spins yarns by the sheds, and those wharf geese think they own the cobbles.",
+    controlHint: 'High gear cruises smoothly on flat macadam',
+    highlightKey: 'gauges',
+  },
+  {
+    id: 'lap-wanbrow',
+    atDistMeters: 275,
+    chapterTitle: 'Cape Wanbrow · Shifting Down to Low Gear',
+    line: "Steep climb up Cape Wanbrow ahead! Watch me drop back into Low gear so the thermosyphon radiator stays cool—lug her uphill in High and she'll boil like a billy tea!",
+    controlHint: '3-Pedal tip: hold Shift (Low) on steep climbs',
+    highlightKey: 'pedals',
+  },
+  {
+    id: 'lap-sheep',
+    atDistMeters: 395,
+    chapterTitle: 'Cape Wanbrow · Baa-bara & Farm Collies',
+    line: "Spot the paddocks? That's where Baa-bara our prize Merino ewe grazes—she's the only passenger daft enough to ride shotgun on Race Day! And mind those collies, they love chasing tyres.",
+    controlHint: 'Press P near waving locals when driving solo',
+    highlightKey: null,
+  },
+  {
+    id: 'lap-kiwi-warning',
+    atDistMeters: 525,
+    chapterTitle: 'Cape Wanbrow Ridge · Strict Warning: Nocturnal Kiwis!',
+    line: "Now listen close—if you explore Oamaru after dark, never try to run over a Kiwi! They only pop up at night. You'll miss the nimble blighter anyway, then every local nearby will chase you down, remember your car, fire warning shots, and lob Māori lances into your bodywork!",
+    controlHint: 'Kiwis appear only at night in Pre-Race mode',
+    highlightKey: null,
+  },
+  {
+    id: 'lap-ridge',
+    atDistMeters: 690,
+    chapterTitle: 'Summit Ridge · Harbour Panorama',
+    line: "Back into High gear across the ridge—splendid view over the South Pacific and Whitestone spires! Advance the Spark slightly at cruising revs to keep her pulling crisp.",
+    controlHint: 'Drag with right mouse button (or touch drag) to glance up at rooftops or down at gauges',
+    highlightKey: 'sparkThrottle',
+  },
+  {
+    id: 'lap-severn',
+    atDistMeters: 860,
+    chapterTitle: 'Severn Street · N.Z.R. Overbridge & Crossing',
+    line: "Coasting down Severn Street past the N.Z.R. Railway Overbridge. Keep an ear out for the NZR steam locomotive whistle at the crossing, and feather the right brake pedal gently on wet stones.",
+    controlHint: 'S brakes smoothly without locking the rear wheels',
+    highlightKey: 'pedals',
+  },
+  {
+    id: 'lap-thames',
+    atDistMeters: 1065,
+    chapterTitle: 'Thames Street · Town Hall & Opera House & Constable Finch',
+    line: "Grand Whitestone hall on your side is the Oamaru Town Hall and Opera House where Mrs. Kensington waits—and ahead stands Constable Finch's speed trap. If the town ever holds a Kiwi grudge against you, pull up to a dead stop beside Finch to clear your name!",
+    controlHint: 'Stopping beside Constable Finch clears any Kiwi grudge',
+    highlightKey: null,
+  },
+  {
+    id: 'lap-finish-approach',
+    atDistMeters: 1245,
+    chapterTitle: 'Harbour Street · Returning to the Arrival Line',
+    line: "Rounding the Chief Post Office back onto Harbour Street! Ease off the throttle, tap the brake, and pull the handbrake back to Park right under the arrival banner.",
+    controlHint: 'Almost back at the Start / Finish line',
+    highlightKey: 'handbrake',
+  },
+];
+
+const TOUR_START_DIST = 46.0; // Harbour St Start / Finish banner (x = -58, z = 0)
+
+const TOUCH_CONTROL_HINT_MAP: Record<string, string> = {
+  'intro-welcome': 'Drag to look around',
+  'intro-spark': 'Open Controls for Spark & Throttle sliders',
+  'intro-crank': 'Tap Crank or Ignition when engine is off',
+  'intro-pedals': 'Touch Controls: Left/Right Steer · Drive/Low · Rev · Brake',
+  'intro-launch': 'Drag to look around anytime during the tour',
+  'lap-harbour': 'Drag to look left & right along Harbour Street',
+  'lap-bagpiper': 'Drag to watch the kerb ahead',
+  'lap-wanbrow': '3-Pedal tip: hold Low on steep climbs',
+  'lap-sheep': 'Tap Board near waving locals when driving solo',
+  'lap-ridge': 'Drag to glance up at rooftops or down at gauges',
+  'lap-severn': 'Hold Brake smoothly without locking the rear wheels',
+};
+
+export interface ArthurTourStepResult {
+  active: boolean;
+  phase: ArthurTourPhase;
+  occupantMode: 'player-driver' | 'arthur-driver' | 'handover';
+  handoverT: number;
+  highlightKey: ModelTInstrumentKey | null;
+  spokenLine: { text: string; speaker: string } | null;
+  hornPulse: boolean;
+  hud: ArthurTourHudState | null;
+  justCompleted: boolean;
+}
+
+export interface ArthurTourController {
+  startTour: (state: VehicleState, controls: VehicleControls) => void;
+  skipToHandover: (state: VehicleState, controls: VehicleControls) => void;
+  cancelTour: () => void;
+  isActive: () => boolean;
+  getPhase: () => ArthurTourPhase;
+  step: (
+    dt: number,
+    wallDt: number,
+    state: VehicleState,
+    controls: VehicleControls,
+    touchActive?: boolean
+  ) => ArthurTourStepResult;
+}
+
+export function createArthurTourController(): ArthurTourController {
+  let phase: ArthurTourPhase = 'idle';
+  let introClock = 0;
+  let handoverClock = 0;
+  let crankTriggered = false;
+  let traveledMeters = 0;
+  let lastCircuitDist = TOUR_START_DIST;
+  let activeChapterTitle = '';
+  let activeLine = '';
+  let activeBeatId: string | null = null;
+  let activeControlHint: string | null = null;
+  let activeHighlight: ModelTInstrumentKey | null = null;
+  let spokenBeatIds = new Set<string>();
+  let brakingForFinish = false;
+
+  const HANDOVER_DURATION_SEC = 3.2;
+  const TOUR_LANE_OFFSET = -1.6; // Left-hand (NZ) driving lane inside the circuit
+
+  const resetInternal = () => {
+    introClock = 0;
+    handoverClock = 0;
+    crankTriggered = false;
+    traveledMeters = 0;
+    lastCircuitDist = TOUR_START_DIST;
+    activeChapterTitle = '';
+    activeLine = '';
+    activeBeatId = null;
+    activeControlHint = null;
+    activeHighlight = null;
+    spokenBeatIds = new Set<string>();
+    brakingForFinish = false;
+  };
+
+  const snapToArrivalLine = (state: VehicleState, controls: VehicleControls) => {
+    const startPose = sampleCircuitLoop(TOUR_START_DIST, TOUR_LANE_OFFSET);
+    state.x = startPose.x;
+    state.z = startPose.z;
+    state.vx = 0;
+    state.vy = 0;
+    state.vz = 0;
+    state.yaw = startPose.yaw;
+    state.yawRate = 0;
+    state.pitch = 0;
+    state.roll = 0;
+    state.speedMps = 0;
+    state.speedMph = 0;
+    state.forwardSpeedMps = 0;
+    state.steerAngle = 0;
+    controls.steer = 0;
+    controls.throttleInput = 0;
+    controls.brakeInput = 0;
+    controls.reverseInput = false;
+    controls.lowPedal = false;
+    controls.reversePedal = false;
+    controls.brakePedal = false;
+    controls.handbrakePos = 0.5;
+  };
+
+  return {
+    startTour: (state, controls) => {
+      resetInternal();
+      phase = 'intro';
+      snapToArrivalLine(state, controls);
+      // Start with ignition off so Arthur physically demonstrates starting Lizzie
+      state.ignitionOn = false;
+      state.engineRunning = false;
+      state.rpm = 0;
+      state.crankingProgress = 0;
+      state.gear = 'N';
+      controls.sparkAdvance = 0.2;
+      controls.handThrottle = 0.18;
+      controls.handbrakePos = 1.0; // Park brake pulled for startup demo
+      state.sparkAdvance = 0.2;
+      state.handThrottle = 0.18;
+      state.handbrakePos = 1.0;
+    },
+
+    skipToHandover: (state, controls) => {
+      if (phase === 'idle' || phase === 'complete' || phase === 'handover') return;
+      phase = 'handover';
+      handoverClock = 0;
+      state.ignitionOn = true;
+      state.engineRunning = true;
+      state.rpm = Math.max(540, state.rpm);
+      state.vx = 0;
+      state.vz = 0;
+      state.speedMps = 0;
+      state.speedMph = 0;
+      state.forwardSpeedMps = 0;
+      state.yawRate = 0;
+      controls.steer = 0;
+      controls.throttleInput = 0;
+      controls.brakeInput = 1;
+      controls.brakePedal = true;
+      controls.lowPedal = false;
+      controls.handbrakePos = 1.0;
+      activeChapterTitle = 'Handing Over the Wheel';
+      activeLine =
+        "Righto, she's all yours! I'll hop out onto the kerb—climb round into the driver's seat and enjoy Oamaru!";
+      activeControlHint = 'Taking the driver seat...';
+      activeHighlight = null;
+    },
+
+    cancelTour: () => {
+      phase = 'idle';
+      resetInternal();
+    },
+
+    isActive: () => phase === 'intro' || phase === 'driving' || phase === 'handover',
+
+    getPhase: () => phase,
+
+    step: (dt, wallDt, state, controls, touchActive = false) => {
+      let spokenLine: { text: string; speaker: string } | null = null;
+      let hornPulse = false;
+
+      const formatHint = (beatId: string | null, fallback: string | null): string | null =>
+        touchActive && beatId && TOUCH_CONTROL_HINT_MAP[beatId]
+          ? TOUCH_CONTROL_HINT_MAP[beatId]
+          : fallback;
+
+      if (phase === 'idle' || phase === 'complete') {
+        return {
+          active: false,
+          phase,
+          occupantMode: 'player-driver',
+          handoverT: 0,
+          highlightKey: null,
+          spokenLine: null,
+          hornPulse: false,
+          hud: null,
+          justCompleted: false,
+        };
+      }
+
+      if (phase === 'intro') {
+        introClock += wallDt;
+
+        // Pick active intro beat
+        let currentBeat = TOUR_INTRO_BEATS[0];
+        for (let i = 0; i < TOUR_INTRO_BEATS.length; i++) {
+          if (introClock >= TOUR_INTRO_BEATS[i].startSec) {
+            currentBeat = TOUR_INTRO_BEATS[i];
+          }
+        }
+
+        if (!spokenBeatIds.has(currentBeat.id)) {
+          spokenBeatIds.add(currentBeat.id);
+          activeBeatId = currentBeat.id;
+          activeChapterTitle = currentBeat.chapterTitle;
+          activeLine = currentBeat.line;
+          activeControlHint = currentBeat.controlHint;
+          activeHighlight = currentBeat.highlightKey;
+          spokenLine = { text: currentBeat.line, speaker: 'Mechanic' };
+        }
+
+        // Perform live physical Model T demonstrations synchronized to Arthur's speech
+        controls.steer = 0;
+        controls.throttleInput = 0;
+        controls.brakeInput = 1;
+        controls.reverseInput = false;
+        controls.reversePedal = false;
+
+        if (introClock < 1.2) {
+          state.ignitionOn = false;
+          state.engineRunning = false;
+          controls.handbrakePos = 1.0;
+        } else if (introClock < 3.1) {
+          state.ignitionOn = true;
+          controls.handbrakePos = 1.0;
+        } else if (introClock < 6.1) {
+          state.ignitionOn = true;
+          controls.sparkAdvance = THREE.MathUtils.lerp(0.65, 0.22, Math.min(1, (introClock - 3.1) / 1.8));
+          controls.handThrottle = 0.24;
+          controls.handbrakePos = 1.0;
+        } else if (introClock < 8.8) {
+          state.ignitionOn = true;
+          controls.sparkAdvance = 0.25;
+          controls.handThrottle = 0.26;
+          if (!crankTriggered) {
+            crankTriggered = true;
+            state.crankingProgress = 1.0;
+            state.engineRunning = true;
+            state.rpm = 720;
+            hornPulse = true;
+          } else if (!state.engineRunning) {
+            state.engineRunning = true;
+            state.rpm = Math.max(640, state.rpm);
+          }
+          controls.handbrakePos = 1.0;
+        } else if (introClock < 11.4) {
+          // Tap pedals visually while parked
+          const pedalCycle = (introClock - 8.8) / 2.6;
+          controls.lowPedal = pedalCycle < 0.36;
+          controls.reversePedal = pedalCycle >= 0.36 && pedalCycle < 0.68;
+          controls.brakePedal = pedalCycle >= 0.68;
+          controls.sparkAdvance = 0.52;
+          controls.handbrakePos = 1.0;
+        } else {
+          // Ease off handbrake and prepare to roll out
+          controls.lowPedal = true;
+          controls.reversePedal = false;
+          controls.brakePedal = false;
+          controls.brakeInput = 0;
+          controls.handbrakePos = 0.0;
+          controls.sparkAdvance = 0.62;
+          controls.handThrottle = 0.32;
+        }
+
+        if (introClock >= TOUR_INTRO_DURATION_SEC) {
+          phase = 'driving';
+          lastCircuitDist = projectToCircuitLoop(state.x, state.z).dist;
+          traveledMeters = 0;
+          activeHighlight = null;
+        }
+
+        return {
+          active: true,
+          phase,
+          occupantMode: 'arthur-driver',
+          handoverT: 0,
+          highlightKey: activeHighlight,
+          spokenLine,
+          hornPulse,
+          hud: {
+            phase,
+            chapterTitle: activeChapterTitle,
+            speakerLine: activeLine,
+            controlHint: formatHint(activeBeatId, activeControlHint),
+            progressPct: 0,
+          },
+          justCompleted: false,
+        };
+      }
+
+      if (phase === 'driving') {
+        // Keep Lizzie running smoothly if anything nudges her
+        state.ignitionOn = true;
+        if (!state.engineRunning) {
+          state.engineRunning = true;
+          state.rpm = 650;
+        }
+
+        const proj = projectToCircuitLoop(state.x, state.z);
+        let deltaDist = proj.dist - lastCircuitDist;
+        if (deltaDist < -TOTAL_CIRCUIT_LEN * 0.5) deltaDist += TOTAL_CIRCUIT_LEN;
+        if (deltaDist > TOTAL_CIRCUIT_LEN * 0.5) deltaDist -= TOTAL_CIRCUIT_LEN;
+        if (deltaDist > 0 && deltaDist < 45) {
+          traveledMeters += deltaDist;
+        }
+        lastCircuitDist = proj.dist;
+
+        // Trigger distance-paced local gossip, landmark commentary & warnings
+        for (let i = 0; i < TOUR_LAP_BEATS.length; i++) {
+          const beat = TOUR_LAP_BEATS[i];
+          if (traveledMeters >= beat.atDistMeters && !spokenBeatIds.has(beat.id)) {
+            spokenBeatIds.add(beat.id);
+            activeBeatId = beat.id;
+            activeChapterTitle = beat.chapterTitle;
+            activeLine = beat.line;
+            activeControlHint = beat.controlHint;
+            activeHighlight = beat.highlightKey;
+            spokenLine = { text: beat.line, speaker: 'Mechanic' };
+            break;
+          }
+        }
+
+        const distRemaining = TOTAL_CIRCUIT_LEN - traveledMeters;
+
+        // Pure-pursuit lookahead steering along the rounded 6-corner Oamaru circuit
+        const lookahead = THREE.MathUtils.clamp(9.5 + state.speedMps * 0.85, 9.5, 19.0);
+        const targetSample = sampleCircuitLoop(proj.dist + lookahead, TOUR_LANE_OFFSET);
+        const farSample = sampleCircuitLoop(proj.dist + lookahead + 16, TOUR_LANE_OFFSET);
+
+        const desiredYaw = Math.atan2(targetSample.x - state.x, targetSample.z - state.z);
+        const yawErr = wrapCircuitAngle(desiredYaw - state.yaw);
+        // Physics steer: positive steer turns right (-yaw in Three.js), negative turns left (+yaw)
+        controls.steer = THREE.MathUtils.clamp(-yawErr * 1.85, -1, 1);
+
+        // Corner sharpness lookahead for smooth corner braking
+        const turnDelta = Math.abs(wrapCircuitAngle(farSample.yaw - targetSample.yaw));
+        const isSteepClimb = state.slopePercent > 4.2 || (traveledMeters > 255 && traveledMeters < 470);
+        let targetSpeedMps = turnDelta > 0.35 ? 4.8 : isSteepClimb ? 6.6 : 9.4;
+
+        if (distRemaining < 38) {
+          brakingForFinish = true;
+          targetSpeedMps = Math.max(0, (distRemaining / 38) * 6.5);
+        }
+
+        // Authentic Model T pedal & lever actuation (works smoothly in both WASD and 3-Pedal modes)
+        controls.reverseInput = false;
+        controls.reversePedal = false;
+        controls.sparkAdvance = isSteepClimb ? 0.58 : 0.72;
+
+        if (brakingForFinish && distRemaining <= 4.5) {
+          controls.throttleInput = 0;
+          controls.handThrottle = 0.14;
+          controls.brakeInput = 1.0;
+          controls.brakePedal = true;
+          controls.lowPedal = false;
+          controls.handbrakePos = 0.85;
+        } else if (state.speedMps < targetSpeedMps - 0.35) {
+          const accelNeed = THREE.MathUtils.clamp((targetSpeedMps - state.speedMps) / 4.2, 0.35, 1.0);
+          controls.throttleInput = accelNeed;
+          controls.handThrottle = THREE.MathUtils.clamp(0.32 + accelNeed * 0.48, 0.3, 0.82);
+          controls.brakeInput = 0;
+          controls.brakePedal = false;
+          controls.handbrakePos = 0.0;
+          // Use Low gear when pulling away or climbing Cape Wanbrow so the radiator stays cool!
+          controls.lowPedal = state.speedMps < 4.4 || isSteepClimb;
+        } else if (state.speedMps > targetSpeedMps + 0.9) {
+          controls.throttleInput = 0;
+          controls.handThrottle = 0.18;
+          const brakeAmt = THREE.MathUtils.clamp((state.speedMps - targetSpeedMps) / 4.0, 0.2, 0.85);
+          controls.brakeInput = brakeAmt;
+          controls.brakePedal = brakeAmt > 0.3;
+          controls.lowPedal = false;
+          controls.handbrakePos = 0.0;
+        } else {
+          controls.throttleInput = 0.32;
+          controls.handThrottle = 0.38;
+          controls.brakeInput = 0;
+          controls.brakePedal = false;
+          controls.lowPedal = isSteepClimb;
+          controls.handbrakePos = 0.0;
+        }
+
+        // Arrived back at the Harbour Street arrival line & stopped!
+        if (distRemaining <= 5.0 && state.speedMps < 0.7) {
+          phase = 'handover';
+          handoverClock = 0;
+          state.vx = 0;
+          state.vz = 0;
+          state.speedMps = 0;
+          state.speedMph = 0;
+          state.forwardSpeedMps = 0;
+          state.yawRate = 0;
+          controls.steer = 0;
+          controls.throttleInput = 0;
+          controls.brakeInput = 1;
+          controls.brakePedal = true;
+          controls.lowPedal = false;
+          controls.handbrakePos = 1.0;
+          activeChapterTitle = 'Harbour Street Arrival · Taking the Wheel';
+          activeLine =
+            "Right back on the arrival line—not a scratch on her! I'll hop out onto the kerb and let you climb round into the driver's seat. Explore town or hit Race when you're ready!";
+          activeControlHint = 'Swapping into the driver seat...';
+          activeHighlight = null;
+          spokenLine = { text: activeLine, speaker: 'Mechanic' };
+        }
+
+        const pct = Math.min(99, Math.max(1, Math.round((traveledMeters / TOTAL_CIRCUIT_LEN) * 100)));
+        return {
+          active: true,
+          phase,
+          occupantMode: 'arthur-driver',
+          handoverT: 0,
+          highlightKey: activeHighlight,
+          spokenLine,
+          hornPulse,
+          hud: {
+            phase,
+            chapterTitle: activeChapterTitle,
+            speakerLine: activeLine,
+            controlHint: formatHint(activeBeatId, activeControlHint),
+            progressPct: pct,
+          },
+          justCompleted: false,
+        };
+      }
+
+      // phase === 'handover': Arthur steps out to kerb, player walks round into the driver seat
+      handoverClock += wallDt;
+      const t = Math.min(1, handoverClock / HANDOVER_DURATION_SEC);
+      controls.steer = 0;
+      controls.throttleInput = 0;
+      controls.brakeInput = 1;
+      controls.brakePedal = true;
+      controls.lowPedal = false;
+      controls.reversePedal = false;
+      controls.handbrakePos = 1.0;
+
+      if (t >= 1) {
+        phase = 'complete';
+        controls.brakeInput = 0;
+        controls.brakePedal = false;
+        controls.handbrakePos = 0.5; // Upright Neutral ready for the player to drive
+        controls.handThrottle = 0.18;
+        controls.sparkAdvance = 0.45;
+        return {
+          active: false,
+          phase: 'complete',
+          occupantMode: 'player-driver',
+          handoverT: 1,
+          highlightKey: null,
+          spokenLine: null,
+          hornPulse: false,
+          hud: null,
+          justCompleted: true,
+        };
+      }
+
+      return {
+        active: true,
+        phase: 'handover',
+        occupantMode: 'handover',
+        handoverT: t,
+        highlightKey: null,
+        spokenLine: null,
+        hornPulse: false,
+        hud: {
+          phase: 'handover',
+          chapterTitle: activeChapterTitle || 'Taking the Wheel',
+          speakerLine: activeLine,
+          controlHint: 'Climbing into the right-hand driver seat...',
+          progressPct: 100,
+        },
+        justCompleted: false,
+      };
+    },
+  };
+}

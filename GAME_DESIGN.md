@@ -1,177 +1,82 @@
-# Oamaru 1914 - Ford Model T Simulation
+# Oamaru 1914 — Game Design & Principles
 
-## Game Concept
+**Version:** `v1.8.0` · **Authors:** Gilles DEMANEUF & AIStudio  
+**Related Docs:** [`HISTORY.md`](./HISTORY.md) (Historical Accuracy Register) · [`ISSUES.md`](./ISSUES.md) (Shared Bug Ledger) · [`TOUCHES.md`](./TOUCHES.md) (Script & Cinematography Touches) · [`PERSONALITIES.md`](./PERSONALITIES.md) (Character & Voice Profiles) · [`FIXES_AUDIT.md`](./FIXES_AUDIT.md) (Version & Fixes Log) · [`IDEAS.md`](./IDEAS.md) (Idea Statuses & Roadmap) · [`PLATFORM.md`](./PLATFORM.md) (Desktop & Mobile) · [`plans/visuals/PLAN.md`](./plans/visuals/PLAN.md) (Visual Pass Spec)
 
-**Oamaru 1914** is a realistic 3D simulation of driving a 1914 Ford Model T through the Victorian-era streets of Oamaru, New Zealand. The project blends accurate historical recreation with playful period humor, creating an immersive "living history" experience where players learn to master the unique planetary transmission of the Model T while navigating authentic period road conditions.
+---
+
+## 1. Game Concept & Core Loop
+
+**Oamaru, 1914** is a historical 3D driving simulation of a **1914 Ford Model T Touring** navigating the Victorian Whitestone streets, harbour, and hills of Oamaru, New Zealand. It pairs mechanical fidelity—hand cranking, spark advance, planetary pedals, and thermosyphon cooling—with a living 1914 town and dry British/Otago humour.
 
 ### Core Gameplay Loop
-1. **Start the Model T** - Crank the engine, advance the throttle, engage the planetary gear shift
-2. **Navigate Oamaru's streets** - Deal with varying road surfaces, cobblestones, wet roads, and period traffic
-3. **Complete errands** - Pick up/drop off passengers, make deliveries, or just explore
-4. **Experience the season/weather** - Clear summer days, rainy afternoons, or crisp winter mornings
-5. **Master the physics** - Planetary gearbox, clutch-less shifting, torque curve, and hill starts
+1. **Start Shield & Briefing** — Launch screen displays game title, `v1.8.0`, authors, GitHub link, and expandable Quick Instructions (automatically adapted for keyboard or touch); choose **Pre-Race** (choosing **Ride with Mechanic Arthur** from the passenger seat for a full guided lap or **Drive Solo** immediately) or **Ready to Race** circuit competition (sealed barricades, 11-entrant Start Grid).
+2. **Start the Model T** — Switch on the trembler-coil ignition (`I`), retard the spark lever (`Q`) to avoid crank kickback, pull the front hand-crank (`C`), and adjust the hand throttle—demonstrated live by Mechanic Arthur during the Pre-Race passenger tour.
+3. **Master the Planetary Gearbox** — Switch between accessible **WASD** driving and authentic **3-Pedal** control (`Shift` Low pedal, `X` Reverse pedal, `S` Brake pedal, `Space` Park/Neutral/High clutch lever).
+4. **Guided Tour, Passengers & Errands** — Ride shotgun with Mechanic Arthur (`src/sim/arthurTour.ts`) for a full voiced circuit tour with local gossip, landmark commentary, bagpiper humour, and nocturnal Kiwi warnings before stepping into the driver's seat at the arrival line; ferry 5 distinct personalities (`src/sim/passengers.ts`, with Baa-bara the Merino Sheep riding as the sole Race-legal passenger across all boarding/jump paths using expressive bleat audio and film-style bottom subtitles); and complete 4 multi-stop Pre-Race chauffeur errands (`src/sim/errands.ts`).
+5. **Explore Seasons, Heritage, Milestones & Circuit Races** — Drive across changing Southern Hemisphere weather and time-of-day, read 21 clickable historical building plaques (`src/sim/historicalBuildings.ts`), unlock 6 Oamaru 1914 milestones (`src/sim/achievements.ts`), keep your Courtesy Score (`0–100`) high, capture 1914 postcard snapshots (`F12`), and record video from any camera angle.
 
-## Scene & Setting
+---
 
-### Location: Oamaru, New Zealand (1914)
-- **Victorian Whitestone precinct**: Distinctive limestone buildings
-- **Harbour district**: Working port with ships, warehouses, dock activity
-- **Residential streets**: Period houses, shops, cabbage tree palms (Cordyline australis)
-- **Key landmarks**: Harbour, main commercial district, residential avenues
+## 2. Scene, Geography & Living World
 
-### Time Period
-- **1914**: Peak Model T production era
-- **Edwardian era**: King George V reign, pre-WWI
-- **Horse-and-buggy coexistence**: Streets shared with horse-drawn carts, carriages
+### Historic City of Oamaru (1914)
+- **Victorian Whitestone Precinct**: 30+ limestone and brick buildings along **Harbour, Thames, Itchen, and Severn Streets**, reflecting **dry (no-licence, 1906–1960) 1914 Oamaru** and `HISTORY.md` (`Criterion` Temperance Hotel `H-010`, `Star & Garter`, `Queen’s Hotel`, `Union Bank of Australia`, `Bank of New Zealand` `H-012`, `Bank of New South Wales`, `National Bank` `H-013`, `Chief Post Office` with its 1894 clock tower, `Oamaru Town Hall and Opera House`, `Oamaru Courthouse`, `Oamaru Athenaeum`, `Oamaru Mail`, NZ Loan & Mercantile, Harbour Board Offices, `Connell & Clowes`, `A. H. Maude`, `Dalgety, Rattray & Co.`, `Neill Brothers`, `J. G. Flett`, `N.Z. Elevator Company`, and plain period trade signs; 21 landmarks documented with clickable architectural plaques).
+- **Harbour & Sumpter Wharf**: Working port with coastal steamer *SS Oamaru*, breakwater mole, timber wharf decking, customs bond store, and 3 ft 6 in (`1.067 m`) NZR harbour siding with active steam train crossings (no anachronistic urban street tramway or overhead trolley wires).
+- **Cape Wanbrow Ridge & Summit Lookout**: 12% uphill climb past Merino sheep paddocks to the plain Oamaru stone summit lookout pavilion—requiring Low gear and careful thermosyphon heat management.
+- **Surfaces & Traction (`TRACTION_BRAKE_TABLE` in `src/sim/physics.ts`)**: Limestone macadam, bluestone cobbles, Otago gravel, muddy rail ruts, timber wharf planks, Otago tussock/dry verges, and deep potholes. Per-axle load transfer and friction-circle limits (`dry macadam > dry cobbles > Otago gravel > wet cobbles > mud`) govern 30×3 / 30×3.5 clincher grip: normal cruising stays crisp and zero-slip, while excessive cornering speed or hard rear-only braking triggers controllable understeer, rear slides, brake lockup (`rearLockup`), dark tyre tracks, surface-tinted spray, `tyreScrub` audio, and subtle camera shake.
 
-### Weather & Atmosphere
-- **Clear summer days**: Bright sunlight, warm stone, lively streets
-- **Rainy afternoons**: Wet roads, reflective surfaces, umbrellas, reduced visibility
-- **Snowy mornings**: Crisp air, snow-dusted roofs, steam from breath
-- **Dusk/night**: Streetlamps lighting, shopfronts glowing, darker streets
+### Dynamic Climate, Seasons & Time of Day (`src/sim/climate.ts`)
+- **Southern Hemisphere Astronomy (45.1°S)**: Day-of-year (`1–365`) controls accurate Oamaru daylight duration (summer ~15.4h vs winter ~8.8h) and diurnal ambient temperature.
+- **Five Weather Modes + Auto**: `Sunny`, `Overcast`, `Coastal Rain` (wet road reflections, reduced grip, active windscreen wiper), `Winter Snow` (snow-covered roofs/ground, breath/cold cranking), and `Nor'wester Wind`, plus seasonal `Auto` selection.
+- **Time Presets**: Dawn, Noon, Dusk, and Night with flickering 1914 cast-iron **municipal gas streetlamps** (`H-009`), telegraph/telephone poles with glass insulators (no municipal electricity mains in 1914, `H-003`), magneto-lit brass headlamps, and glowing shopfront windows.
 
-## Tone & Humour
+### Traffic, Wildlife & Street Interactions (`src/sim/oamaruTraffic.ts`)
+- **Shared 1914 Roadways**: Horse-drawn drays (including the **North Otago Brewery** out-of-town export dray, `H-011`), period touring cars, cyclists, a 3 ft 6 in NZR harbour steam locomotive, and a Highland bagpiper marching near the precinct.
+- **Articulated Townsfolk & Animals**: Sidestepping pedestrians, chasing/barking dogs, Merino sheep, goats, and street cats—all modelled with grounded, solid bouncing physics collisions (`notifyActorCollision`) and AI lookahead/lane separation.
+- **Pre-Race vs. Race Set-Pieces**: In **Pre-Race**, side-street blockades sit half-built with clear centre lanes, players can begin in the passenger seat while **Mechanic Arthur** demonstrates the Model T and drives a full narrated circuit lap before handing over the wheel at Harbour Street, Constable Finch runs the Thames North speed trap, and a nocturnal Kiwi occasionally darts across lit roads after dark—trying to run it down triggers a last-second evasion leap and a **browser-persisted town-wide grudge** (`localStorage`: chasing crowds/animals, `"we remember you!"` callouts, warning rifle cracks & sparks, and carved Māori lances embedding in the Model T coachwork) cleared only by stopping beside Constable Finch on Thames North. In **Race**, barricades lock flush, **only Baa-bara may ride aboard**, speed-scolding gives way to spectator cheers and Constable Finch waving drivers cleanly onward, and all **11 competitors**—your Model T, **3 generic touring cars**, **2 Edwardian bicycles**, and **5 articulated racing animals (horse, sheep, dog, goose, cat)**—line up across 3 staggered rows on the Harbour Street Start / Finish grid for a **3-2-1-GO** flag-drop launch directed by a kerbside Race Marshal while the **North Otago Brewery Dray** hauls export casks past the harbour rail approach, tipping loose oak export casks onto the roadway. Leading late in the lap triggers a rolled 3-challenger catch-up surge calibrated so a front-running player faces **no better than ~50% odds of winning**, culminating in a full `1st/11` Official Trial Standings modal. See [`TOUCHES.md`](./TOUCHES.md), [`PERSONALITIES.md`](./PERSONALITIES.md), and [`HISTORY.md`](./HISTORY.md).
 
-### Dead-Pan Humour
-The game employs a **dead-pan, understated British/New Zealand humour** - things are presented matter-of-factly, even when absurd. This is reflected in:
+---
 
-- **Pedestrian interactions**: "Lovely day for a walk," says the man umbrella-less in a downpour
-- **Traffic situations**: "Cars queueing behind a horse-drawn cart. Progress, old chap?"
-- **Weather commentary**: "Typical Oamaru. Four seasons in one morning."
-- **Model T quirks**: "If the engine doesn't catch, don't panic. Try again. And again."
+## 3. Cinematography & Scene Direction
 
-### Period-Accurate Elements (with Humorous Twist)
-- **Hats**: Everyone wears hats. Even the dogs have tiny hats (optional easter egg)
-- **Technology**: Electric lights are newfangled; gas lamps still common
-- **Social norms**: Gentlemen tip hats, ladies curtsey, constables direct traffic
-- **Vehicle limitations**: 20 mph top speed, no power steering, manual advance/retard
+The visual and acoustic direction aims for **lived-in 1914 coastal Otago realism with painterly charm**—grounded, atmospheric, and humorous, **without going overboard** into heavy post-processing bloat or sterile perfection.
 
-### Humour Types
-1. Gentle satire of Edwardian social hierarchies
-2. Technical absurdities of early automotive technology
-3. Local colour: Oamaru-specific references (limestone, wool, farming)
-4. Character interactions: Dead-pan exchanges with NPCs
+### Camera Framing & Movement
+- **Four Driving & Scenic Views (`1–4`)**: Driver/Passenger Cockpit (conflict-free head-look via RMB/MMB drag with pointer lock while held, `KeyB` quick over-the-shoulder look-back clamped to `±105°`, `KeyZ` recentre, Gamepad right stick, mobile 1-finger canvas drag, and opt-in Gyro Look; spring-returns smoothly on release), Chase cam, Bonnet cam (supports the same free head-look), and automated **Cinema Director Orbit** (`createCinemaDirector`).
+- **Cinema Director Cuts**: Alternates roadside passes, upper-verandah balconies, pedestrian eye-level, rolling quarter-rear tracking, and rival-passenger perspectives, checking line-of-sight clearance so stonework never blocks the car.
+- **Independent Angle Recording & Period Snapshots**: Built-in WebM video capture (`480p@15fps` on software GL, `720p@30fps` on hardware GL) records from any selected camera angle independently of the viewport camera currently being driven, while **Period Postcard Snapshots (`F12` or `Snapshot` button)** export a cream archival postcard PNG stamped with the nearest historical building, 1914 date/time, weather, and speed.
+- **Period Lens Discipline**: Measured focal lengths (~46°–50° for orbit/chase) keep Victorian limestone facades upright rather than fish-eye bowed.
 
-## Purpose & Goals
+### Light & Surface Effects (Restrained, Not Overdone)
+- **Outdoor Atmosphere (`outdoorSky.ts`, `heightFog.ts`)**: Procedural sky-dome and outdoor PMREM environment reflections matched to solar elevation, height-layered harbour mist, and a car-following 2048² orthographic shadow box—explicitly avoiding town-wide bloom or heavy motion blur that blows out Whitestone.
+- **Quality & HUD Toggles**: `Realistic` mode (`KeyF`, pixel ratio up to 2×, exposure `1.0`) vs brighter `Fun` mode (1.5× cap, exposure `1.14`), plus `KeyU` to hide/show all HUD overlays for clean scenic viewing.
+- **No Boring Overclean Facades**: Limestone blocks, brick piers, and corrugated iron carry mortar variation, cornice soot streaks, damp plinth moss, chipped generic 1914 period handbills (`PUBLIC NOTICE`, `WOOL SALE`, `AUCTION`, `TO LET`, `LOST DOG`), open shopfront doors, and raised-sash open windows.
 
-### Primary Purpose
-Create an **educational and entertaining simulation** that teaches players about:
-- Early automotive technology (Model T operation)
-- Victorian/Edwardian urban design
-- Historical Oamaru streetscape
-- Period-accurate driving physics
+### Sea, Grass, Trees & Painted Flowers
+- **No Flat Blue Sea (`waterSurface.ts`)**: Subdivided South Pacific harbour mesh displaced by dual low swells, scrolling procedural ripple normals, deep harbour slate (`#264859`), and sky-tinted Fresnel glint.
+- **No Uniform Flat Green Grass (`textures.ts`)**: Paddocks and verges blend sun-baked North Otago tussock, dry limestone gravel edges, damp wheel-rutted mud, and seasonal snow tinting.
+- **Detailed Trees & Painted Flowers**: Local silhouettes—crossed cards for *Cordyline australis* cabbage palms and coastal macrocarpa shelterbelts plus saplings in white-slatted guards—paired with **hand-painted folk-style flowers** and verandah planter boxes whose tactile painted character is preserved.
 
-### Secondary Goals
-- **Preserve digital**: Capture Oamaru's Victorian streets in interactive form
-- **Accessible history**: Make local history engaging for all ages
-- **Skill-based gameplay**: Mastering gear shifting is the core challenge
-- **Relaxed exploration**: No time pressure, just driving and observing
+### Soundscape, Natural Voices, Local Accents & Humour
+- **Living Town & Mechanical Audio (`audio.ts`)**: Procedural 4-cylinder flathead chug, starter cranking, brass bulb horn, timber dray wheels, horse hooves, coastal gulls, harbour wash, constable whistles, sheep bleats, and spatial Highland bagpipes (which silence immediately when the piper is knocked down).
+- **Natural Voices & Local Accents (Nothing Mechanical)**: Spoken street chatter, constable scoldings, and piper-hit reactions (`streetVoices.ts`) rank neural/natural `en-NZ`, `en-AU`, `en-GB`, and `en-SC` voices first, explicitly filter out robotic desktop voices, and keep period speech cadence warm and un-mechanical.
 
-### Player Goals
-1. **Learn the Model T**: Master the three pedals (brake, clutch/throttle combine), lever-based gear shift
-2. **Navigate challenges**: Rain-slick cobblestones, horse-drawn traffic, fog
-3. **Complete routes**: Between landmarks in Oamaru
-4. **Collect observations**: Photograph interesting buildings, note weather changes
-5. **Earn achievements**: "First start," "Rainy day driving," "Harbour master"
+---
 
-## Historic City of Oamaru
+## 4. Tone & Dead-Pan Humour
 
-### Geography
-- **North Otago coast**: South Pacific location
-- **Whitestone architecture**: distinctive local limestone buildings
-- **Harbour**: Important port for wool, gold, and agricultural exports
-- **Town layout**: Grid pattern with main commercial street running parallel to harbour
+The game uses **understated, dead-pan British/New Zealand humour** grounded in 1914 Oamaru life:
+- **Street Banter & Scoldings**: Citizens comment casually on Otago wool prices, steamers at Sumpter Wharf, and motorcar novelty—or scold reckless driving, gravel skids, horn spamming, livestock spooking, and knocking down the bagpiper (*"Good gracious—you've silenced the Highlander!"*).
+- **Passenger Personalities**: A Merino sheep bleats with excitement at 20 mph; a truant schoolboy urges you to race the rival red tourer and the bagpiper; a sea captain treats the Model T like a coal-free steam tug.
+- **Period Automotive Quirks**: Hand-crank wrist kickback if you forget to retard the spark, thermosyphon steam boiling if you lug uphill in High gear, and unburnt-petrol exhaust backfires when snapping the throttle shut.
 
-### Key 1914 Features
-- **Cobbled side streets**: Main roads macadam, side streets often cobble or dirt
-- **Street layout**: Narrower than modern; buildings close to sidewalk
-- **Gas lighting**: Many streets still gas-lit, some electric
-- **Horse traffic**: Significant; carts, drays, milk floats
-- **Tram lines**: May be present on main thoroughfares
-- **Water pumps**: Public pumps on street corners
-- **Corrugated iron**: Common roofing and outbuilding material
+---
 
-### Notable Streets
-- **Harbour Street**: Main thoroughfare, parallel to waterfront
-- **Wanbrow Street**: Residential, gentle grade
-- **Oak Street**: Rises toward higher town
-- **Terrace Street**: Terraced housing
+## 5. Design Principles
 
-## Technical Implementation Choices
-
-### Rendering & Graphics
-- **Three.js based**: 3D web graphics framework
-- **ACES color management**: Cinematic color grading
-- **Physical materials**: Whitestone, brass, enamel, wood textures
-- **Shadow mapping**: 2048² orthographic, biased ahead of camera
-- **Height fog**: Density varies by area (denser near harbour)
-- **Night exposure**: Shops and streetlamps carry the scene
-
-### Physics & Simulation
-- **Planetary transmission**: Authentic Model T gear system
-  - Low gear: Forward, cruising
-  - Reverse: For backing
-  - High gear: Speed cruising
-- **No synchromesh**: Requires throttle blip for gear changes
-- **Planetaries**: Sun-planet-ring gear system
-- **Surface-dependent traction**: Cobbles wet/dry, macadam variability
-
-### Traffic & NPCs
-- **Period-appropriate density**: Not modern gridlock
-- **Horse-drawn vehicles**: Shared road space
-- **Pedestrians**: Stylized but period-accurate clothing
-- **Dynamic weather effects**: Wet roads, reduced traction
-
-### Audio
-- **Period-appropriate sound**: No electronic music
-- **Engine sounds**: Period-correct flathead 4-cylinder
-- **Environmental**: Horse hooves, carriage wheels, street sounds
-- **Minimal UI sounds**: Subtle feedback only
-
-### Controls
-- **Keyboard**: Arrow keys for steering, Shift+Arrow for head look
-- **Cockpit mode**: First-person view with dash instrumentation
-- **Mouse**: Look around, interact with crank
-- **Gamepad**: Supported for driving
-
-## Development History
-
-### Project Milestones
-- **Initial commit**: Basic Model T geometry and terrain
-- **Visual pass plan**: Ordered rendering improvements (PLAN.md)
-- **Fixes audit**: 12 technical fixes for physics, rendering, AI
-- **Race system**: Pre-race vs racing blockades distinction
-- **Mobile support**: Touch controls and expanded map
-
-### Current Focus
-- Traffic system with period blockades
-- Weather and seasonal transitions
-- Physics refinement for Model T handling
-- Visual polish per the visual pass plan
-
-## Future Considerations
-
-### Potential Features
-- **Errand system**: Pick up/drop off passengers/freight
-- **Weather impacts**: Rain affecting traction, snow changing road appearance
-- **Time of day**: Dawn, day, dusk, night with different NPC populations
-- **Vehicle customization**: Period-correct accessories (horn, lamps, etc.)
-- **Photo mode**: Capture and share screenshots
-- **Historical tours**: Guided routes with information plaques
-
-### Expansion Ideas
-- **Surrounding countryside**: Beyond Oamaru town boundaries
-- **Other Model T models**: Touring, runabout, delivery variants
-- **Seasonal events**: Christmas decorations, harvest festival
-- **Multiplayer**: Cooperative or competitive driving
-- **Museum integration**: Connection to real Oamaru heritage
-
-## Design Principles
-
-1. **Historical authenticity**: Period-accurate where it doesn't compromise gameplay
-2. **Accessibility**: Easy to learn, hard to master (the Model T gear shift)
-3. **Relaxed pacing**: No failure states from time limits, only from physics challenges
-4. **Dead-pan humour**: Understated, character-driven comedy
-5. **Performance-first**: Runs in browser, target 60fps on modern devices
-6. **Progressive disclosure**: Teach mechanics gradually rather than overwhelming
-7. **Local character**: Oamaru-specific details, not generic historical fiction
+1. **Historical Authenticity First**: Authentic Model T controls, Southern Hemisphere sun/seasons, and real 1914 Oamaru buildings—made approachable through `WASD` mode and Mechanic Arthur's guided tour.
+2. **Restrained Craft Over Bloat**: Rich procedural weathering, outdoor light, moving sea, varied grass, detailed trees, and painted flowers without noisy post-processing stacks.
+3. **Respectful, Warm Personality**: Dry British/NZ humour and characterful local voices—never robotic, loud, or gimmicky.
+4. **Solid World Integrity**: Characters, vehicles, and props sit cleanly on terrain with solid physical collision response rather than ghosting or merging.
+5. **Accessible Anywhere**: Runs directly in desktop and mobile browsers (`ControlDock` + `MobileTouchControls`) with automatic software-GL fallback so lower-end GPUs stay playable.

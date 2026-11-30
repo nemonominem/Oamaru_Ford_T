@@ -1,6 +1,7 @@
 export type SurfaceType =
   | 'macadam'
   | 'cobbles'
+  | 'gravel'
   | 'mud'
   | 'wharf'
   | 'grass'
@@ -13,6 +14,8 @@ export type TimeOfDayPreset = 'day' | 'dusk' | 'night' | 'auto';
 export type CameraMode = 'chase' | 'cockpit' | 'bonnet' | 'orbit';
 
 export type ControlMode = 'standard' | 'authentic';
+
+export type TrialMode = 'pre-race' | 'race';
 
 export type GearSelection = 'N' | 'LOW' | 'HIGH' | 'REV';
 
@@ -51,6 +54,7 @@ export interface ColliderBox {
   minZ: number;
   maxZ: number;
   label?: string;
+  isBlockade?: boolean;
 }
 
 export interface Landmark {
@@ -139,6 +143,8 @@ export interface VehicleState {
 
   currentSurface: SurfaceType;
   effectiveGrip: number;
+  rearLockup: boolean;
+  skidIntensity: number;
   slopePercent: number;
   nearestLandmark: Landmark | null;
   distanceDrivenMiles: number;
@@ -150,7 +156,40 @@ export interface VehicleState {
   lastLapSec: number | null;
   bestLapSec: number | null;
   courtesyScore: number; // 0..100
-  racePosition: number; // 1..3 against rival period tourers
+  racePosition: number; // 1..11 in Race mode, 1..3 in Pre-Race
+  raceTotalEntrants: number;
 
   wheels: [WheelTelemetry, WheelTelemetry, WheelTelemetry, WheelTelemetry];
 }
+
+export type RacePhase = 'idle' | 'countdown' | 'racing' | 'finished';
+
+export type RaceEntrantCategory = 'player' | 'car' | 'van' | 'bicycle' | 'animal';
+
+export interface RaceStandingEntry {
+  id: string;
+  name: string;
+  category: RaceEntrantCategory;
+  rank: number;
+  gapMeters: number;
+  isPlayer: boolean;
+  x: number;
+  z: number;
+}
+
+export type ArthurTourPhase = 'idle' | 'intro' | 'driving' | 'handover' | 'complete';
+
+export interface ArthurTourHudState {
+  phase: ArthurTourPhase;
+  chapterTitle: string;
+  speakerLine: string;
+  controlHint: string | null;
+  progressPct: number;
+}
+
+export interface HeadLookInput {
+  lookBackHeld: boolean;
+  recentreNonce: number;
+  gyroEnabled: boolean;
+}
+

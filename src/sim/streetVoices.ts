@@ -1,3 +1,5 @@
+import { TrialMode } from './types';
+
 export type BadDrivingReason =
   | 'impact'
   | 'speeding'
@@ -6,7 +8,12 @@ export type BadDrivingReason =
   | 'hornSpam'
   | 'livestock'
   | 'piperHit'
-  | 'speedTrap';
+  | 'speedTrap'
+  | 'kiwiGrudge'
+  | 'kiwiGrudgeRemembered'
+  | 'gunshotWarning'
+  | 'kiwiCleared'
+  | 'beerBarrel';
 
 export interface StreetDialogueEvent {
   id: number;
@@ -52,7 +59,7 @@ const CASUAL_DISCUSSIONS: LineEntry[] = [
   },
   {
     role: 'Dockworker',
-    text: 'Meek’s grain store has forty wagonloads of wheat waiting on the siding.',
+    text: 'Connell & Clowes have forty wagonloads of wheat waiting by Harbour Street.',
   },
   {
     role: 'Lady',
@@ -61,6 +68,52 @@ const CASUAL_DISCUSSIONS: LineEntry[] = [
   {
     role: 'Gentleman',
     text: 'See if she climbs Cape Wanbrow ridge in High gear, or if you need the Low pedal!',
+  },
+  {
+    role: 'Gentleman',
+    text: 'No public bars in Oamaru since 1906—half the lads just caught the south train from Humber Street!',
+  },
+  {
+    role: 'Constable',
+    text: 'Evening, sir. Just sniffing these brown-paper carpetbags for contraband sly grog.',
+  },
+];
+
+const RACE_SPECTATOR_CHEERS: LineEntry[] = [
+  {
+    role: 'Newsboy',
+    text: 'Go on, Henry Ford! Give that burgundy roadster your exhaust smoke!',
+  },
+  {
+    role: 'Gentleman',
+    text: 'Capital cornering! Keep that planetary clutch pinned in High along Quay Esplanade!',
+  },
+  {
+    role: 'Lady',
+    text: 'Splendid driving! Hold your line and watch for loose timber near Sumpter Wharf!',
+  },
+  {
+    role: 'Dockworker',
+    text: 'That’s the spirit, driver—don’t let the horse or the wharf goose show you a clean pair of heels!',
+  },
+  {
+    role: 'Constable',
+    text: 'Clear course ahead through Thames Street! Keep her between the kerbs, competitor!',
+  },
+  {
+    role: 'Gentleman',
+    text: 'Well driven! Oamaru’s Whitestone echoes nicely to twenty horsepower at full song!',
+  },
+];
+
+const RACE_CONSTABLE_LINES: LineEntry[] = [
+  {
+    role: 'Constable',
+    text: 'Clear circuit for the Trial! Mind the spectators and the brewery dray ahead!',
+  },
+  {
+    role: 'Constable',
+    text: 'Course is marshalled through Thames North—carry on safely at full racing pace!',
   },
 ];
 
@@ -162,20 +215,84 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Constable',
-      text: 'Steady down, motorist! That is a measured speed trap past the Railway Overbridge!',
+      text: 'Steady down, motorist! That is a measured speed trap past the N.Z.R. Overbridge!',
     },
     {
       role: 'Constable',
       text: 'You’re in my notebook for furious driving, sir—save the throttle for the open Otago Downs!',
     },
   ],
+  kiwiGrudge: [
+    {
+      role: 'Dockworker',
+      text: 'Oi! That motorcar tried to flatten the night kiwi! Half Oamaru’s after your tyres now!',
+    },
+    {
+      role: 'Constable',
+      text: 'Stop that black touring car! All of Oamaru remembers a rogue who chases our nocturnal kiwi!',
+    },
+    {
+      role: 'Gentleman',
+      text: 'Good grief, man—best pull up beside Constable Finch on Thames North before someone skewers your upholstery!',
+    },
+  ],
+  kiwiGrudgeRemembered: [
+    {
+      role: 'Dockworker',
+      text: 'Hold on—I recognise that Model T! You’re the blighter who chased our night kiwi! After him, lads!',
+    },
+    {
+      role: 'Gentleman',
+      text: 'Oamaru has a long memory, motorist! We haven’t forgotten that kiwi—surrender to Constable Finch!',
+    },
+    {
+      role: 'Constable',
+      text: 'There’s the kiwi-chaser back on the street! Pull up beside Constable Finch on Thames North at once!',
+    },
+  ],
+  gunshotWarning: [
+    {
+      role: 'Dockworker',
+      text: 'Watch your mudguards, motorist—that’s birdshot across the cobbles! Yield to Constable Finch!',
+    },
+    {
+      role: 'Gentleman',
+      text: 'Steady on! Even the local rifle club hasn’t forgotten that kiwi business!',
+    },
+  ],
+  kiwiCleared: [
+    {
+      role: 'Constable',
+      text: 'Right then—lances out of the woodwork and peace restored. Leave our nocturnal kiwis well alone in future, sir!',
+    },
+  ],
+  beerBarrel: [
+    {
+      role: 'Dockworker',
+      text: 'Mind Jock’s North Otago Brewery dray! An oak cask just shook loose off the tailboard!',
+    },
+    {
+      role: 'Gentleman',
+      text: 'Good heavens—an oak cask rolling across the cobbles! Mind your front axle!',
+    },
+  ],
 };
 
-export function pickCasualStreetLine(cursor: number): LineEntry {
+export function pickCasualStreetLine(cursor: number, trialMode: TrialMode = 'pre-race'): LineEntry {
+  if (trialMode === 'race') {
+    return RACE_SPECTATOR_CHEERS[cursor % RACE_SPECTATOR_CHEERS.length];
+  }
   return CASUAL_DISCUSSIONS[cursor % CASUAL_DISCUSSIONS.length];
 }
 
-export function pickScoldingLine(reason: BadDrivingReason, cursor: number): LineEntry {
+export function pickScoldingLine(
+  reason: BadDrivingReason,
+  cursor: number,
+  trialMode: TrialMode = 'pre-race'
+): LineEntry {
+  if (trialMode === 'race' && (reason === 'speeding' || reason === 'speedTrap')) {
+    return RACE_CONSTABLE_LINES[cursor % RACE_CONSTABLE_LINES.length];
+  }
   const pool = SCOLDING_LINES[reason];
   return pool[cursor % pool.length];
 }

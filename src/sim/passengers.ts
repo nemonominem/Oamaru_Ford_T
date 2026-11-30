@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { createCharacterPool } from './characterModels';
 import { ModelTInstrumentKey } from './modelTGeometry';
 import { getTerrainHeightAndSurface } from './terrain';
-import { ControlMode, VehicleState } from './types';
+import { ControlMode, TrialMode, VehicleState } from './types';
 
 export type PassengerId = 'mechanic' | 'sheep' | 'lady' | 'schoolboy' | 'captain';
 
@@ -25,10 +25,35 @@ export interface PassengerSpec {
   dropoffZ: number;
   dropoffLabel: string;
   mapColor: string;
+  allowedInRace: boolean;
+  raceDeclineLine: string;
   greetingLine: string;
   fullCarLine: string;
   dropoffSuccessLine: string;
   earlyUnloadLine: string;
+}
+
+export type SheepBleatMood = 'happy' | 'alarmed' | 'indignant' | 'curious';
+
+export function parseSheepSubtitle(rawLine: string): { subtitle: string; mood: SheepBleatMood } {
+  const lower = rawLine.toLowerCase();
+  let mood: SheepBleatMood = 'curious';
+  if (lower.includes('baaa!') || lower.includes('baaa-') || lower.includes('aiiee') || lower.includes('shear') || lower.includes('drift')) {
+    mood = 'alarmed';
+  } else if (lower.includes('maaa') || lower.includes('hogging') || lower.includes('regret') || lower.includes('minus one')) {
+    mood = 'indignant';
+  } else if (lower.includes('lovely') || lower.includes('splendidly') || lower.includes('envy') || lower.includes('clover')) {
+    mood = 'happy';
+  }
+
+  let clean = rawLine.trim();
+  const transMatch = clean.match(/\(Translation:\s*([\s\S]+?)\)\s*$/i);
+  if (transMatch) {
+    clean = transMatch[1].trim();
+  } else {
+    clean = clean.replace(/^(?:ba+a*-*(?:aa*h?)?[~!?.]*\s*|ma+a*-*(?:aa*h?)?[~!?.]*\s*)+/i, '').trim();
+  }
+  return { subtitle: clean || rawLine.trim(), mood };
 }
 
 export interface WaitingMapPoint {
@@ -123,6 +148,33 @@ export const ARTHUR_LESSON_STEPS: ArthurLessonStep[] = [
   },
 ];
 
+export function getArthurLessonSteps(touchActive = false): ArthurLessonStep[] {
+  if (!touchActive) return ARTHUR_LESSON_STEPS;
+  return ARTHUR_LESSON_STEPS.map((step) => {
+    if (step.key === 'ignition') {
+      return { ...step, controlHint: 'Tap Ignition' };
+    }
+    if (step.key === 'sparkThrottle') {
+      return { ...step, controlHint: 'Spark & Throttle sliders in Controls' };
+    }
+    if (step.key === 'crank') {
+      return { ...step, controlHint: 'Tap Crank' };
+    }
+    if (step.key === 'pedals') {
+      return {
+        ...step,
+        instruction:
+          'No stick shift here! Hold Low on the right to drive, Rev to back up, and Brake to stop the transmission.',
+        controlHint: '3-Pedal: Low · Rev · Brake',
+      };
+    }
+    if (step.key === 'handbrake') {
+      return { ...step, controlHint: 'Tap Lever for High / N / Park in 3-Pedal' };
+    }
+    return step;
+  });
+}
+
 export interface PassengerHudState {
   onboardId: PassengerId | null;
   onboardName: string | null;
@@ -146,7 +198,7 @@ export const PASSENGERS: PassengerSpec[] = [
     name: "Arthur 'Spanner' O'Malley",
     shortName: 'Mechanic Arthur',
     roleLabel: 'Ford T Driving Instructor',
-    badgeSubtitle: 'Ford T Driving Tutor · Press P',
+    badgeSubtitle: 'Ford T Driving Tutor',
     mapInitial: 'A',
     voiceRole: 'Mechanic',
     pickupX: -36,
@@ -160,6 +212,9 @@ export const PASSENGERS: PassengerSpec[] = [
     dropoffZ: -5.5,
     dropoffLabel: 'Sumpter Wharf Sheds',
     mapColor: '#e8b948',
+    allowedInRace: false,
+    raceDeclineLine:
+      "Race day? Leave me by the oil cans, lad—only that woollen maniac from Wanbrow is daft enough to ride shotgun in the Race!",
     greetingLine:
       "G'day driver! Hopping in—I'm Arthur. Let me show you how Henry Ford's planetary pedals and levers really sing!",
     fullCarLine:
@@ -174,7 +229,7 @@ export const PASSENGERS: PassengerSpec[] = [
     name: 'Baa-bara',
     shortName: 'Baa-bara the Ewe',
     roleLabel: 'Prize Merino Ewe',
-    badgeSubtitle: 'Prize Merino Ewe · Press P',
+    badgeSubtitle: 'Prize Merino Ewe',
     mapInitial: 'B',
     voiceRole: 'Sheep',
     pickupX: 24,
@@ -188,6 +243,8 @@ export const PASSENGERS: PassengerSpec[] = [
     dropoffZ: -6.5,
     dropoffLabel: 'Loan & Mercantile Wool Store',
     mapColor: '#f3ede0',
+    allowedInRace: true,
+    raceDeclineLine: '',
     greetingLine:
       'Baaa! (Translation: Thank woolly goodness! Kindly drive me down to the Loan & Mercantile—my hooves are killing me.)',
     fullCarLine:
@@ -202,13 +259,13 @@ export const PASSENGERS: PassengerSpec[] = [
     name: 'Mrs. Clara Kensington',
     shortName: 'Mrs. Kensington',
     roleLabel: 'Edwardian Tea-Party Lady',
-    badgeSubtitle: 'Tea-Party Lady · Press P',
+    badgeSubtitle: 'Tea-Party Lady',
     mapInitial: 'K',
     voiceRole: 'Lady',
     pickupX: -102,
     pickupZ: -18,
     pickupYaw: Math.PI / 2,
-    pickupLabel: 'Oamaru Opera House',
+    pickupLabel: 'Oamaru Town Hall & Opera House',
     approachX: -104,
     approachZ: -26,
     approachYaw: 0,
@@ -216,6 +273,9 @@ export const PASSENGERS: PassengerSpec[] = [
     dropoffZ: 6.8,
     dropoffLabel: 'Criterion Hotel Parlour',
     mapColor: '#d97b93',
+    allowedInRace: false,
+    raceDeclineLine:
+      "A motor race?! Good heavens, no—my Sunday ostrich plume could never survive Sumpter corner! Take the sheep!",
     greetingLine:
       'Oh, how splendid! Do be a dear and convey me to the Criterion Hotel—and pray mind my sponge cake and floral hat!',
     fullCarLine:
@@ -230,13 +290,13 @@ export const PASSENGERS: PassengerSpec[] = [
     name: 'Master Tommy Pritchard',
     shortName: 'Tommy (Schoolboy)',
     roleLabel: 'Truant Schoolboy',
-    badgeSubtitle: 'Truant Schoolboy · Press P',
+    badgeSubtitle: 'Truant Schoolboy',
     mapInitial: 'T',
     voiceRole: 'Schoolboy',
     pickupX: -144,
     pickupZ: 48,
     pickupYaw: Math.PI / 2,
-    pickupLabel: 'Waitaki Courthouse Corner',
+    pickupLabel: 'Oamaru Courthouse Corner',
     approachX: -149.5,
     approachZ: 40,
     approachYaw: 0,
@@ -244,6 +304,9 @@ export const PASSENGERS: PassengerSpec[] = [
     dropoffZ: 5.5,
     dropoffLabel: 'Sumpter Wharf Steamers',
     mapColor: '#69c292',
+    allowedInRace: false,
+    raceDeclineLine:
+      "Cor, wish I could ride in the Race—but Headmaster's watching Thames Street with a cane! Take Baa-bara instead!",
     greetingLine:
       "Crikey, thanks mister! Step on it before the Latin master catches me—take me down to the harbour steamers!",
     fullCarLine:
@@ -258,7 +321,7 @@ export const PASSENGERS: PassengerSpec[] = [
     name: "Capt. 'Barnacle' Pike",
     shortName: 'Captain Pike',
     roleLabel: 'Retired Harbour Master',
-    badgeSubtitle: 'Harbour Master · Press P',
+    badgeSubtitle: 'Harbour Master',
     mapInitial: 'C',
     voiceRole: 'Captain',
     pickupX: 84,
@@ -272,6 +335,9 @@ export const PASSENGERS: PassengerSpec[] = [
     dropoffZ: 117.5,
     dropoffLabel: 'Wanbrow Ridge Lookout',
     mapColor: '#6aa9d9',
+    allowedInRace: false,
+    raceDeclineLine:
+      "A landlubber speed trial? Nay lad, a skipper only races tides and squalls—sign on that Merino ewe as first mate!",
     greetingLine:
       'Ahoy, helmsman! Come about and set course for Cape Wanbrow Ridge—time to inspect the Pacific swell!',
     fullCarLine:
@@ -290,17 +356,22 @@ export function getPassengerById(id: PassengerId): PassengerSpec {
 export function getMechanicLiveTipWithFocus(
   state: VehicleState,
   controlMode: ControlMode,
-  lastImpactAtAgeSec: number
+  lastImpactAtAgeSec: number,
+  touchActive = false
 ): { text: string; focusKey: ModelTInstrumentKey | null } {
   if (!state.ignitionOn) {
     return {
-      text: "Step 1: Flip Ignition ON (press I), retard the Spark lever left (Q), then pull the Hand-Crank (C)!",
+      text: touchActive
+        ? 'Step 1: Tap Ignition, slide Spark left in Controls, then tap Crank!'
+        : "Step 1: Flip Ignition ON (press I), retard the Spark lever left (Q), then pull the Hand-Crank (C)!",
       focusKey: 'ignition',
     };
   }
   if (state.crankKickbackWarning) {
     return {
-      text: "Ouch—kickback! Always retard Spark (Q) below 65% before cranking, or she'll snap your wrist!",
+      text: touchActive
+        ? "Ouch—kickback! Slide Spark left below 65% in Controls before tapping Crank, or she'll snap your wrist!"
+        : "Ouch—kickback! Always retard Spark (Q) below 65% before cranking, or she'll snap your wrist!",
       focusKey: 'sparkThrottle',
     };
   }
@@ -309,25 +380,33 @@ export function getMechanicLiveTipWithFocus(
       text:
         state.crankingProgress > 0
           ? 'Turn that crank briskly—wait for the 4 cylinders to catch!'
-          : "Ignition's buzzing! Pull the Hand-Crank (C) to fire up the 2.9L flathead!",
+          : touchActive
+            ? "Ignition's buzzing! Tap Crank to fire up the 2.9L flathead!"
+            : "Ignition's buzzing! Pull the Hand-Crank (C) to fire up the 2.9L flathead!",
       focusKey: 'crank',
     };
   }
   if (state.isOverheating || state.engineTempC > 96) {
     return {
-      text: "Radiator's steaming! No water pump in a '14 Lizzie—ease the throttle or press Shift for Low gear to cool her down!",
+      text: touchActive
+        ? "Radiator's steaming! No water pump in a '14 Lizzie—ease Throttle in Controls or hold Low to cool her down!"
+        : "Radiator's steaming! No water pump in a '14 Lizzie—ease the throttle or press Shift for Low gear to cool her down!",
       focusKey: 'gauges',
     };
   }
   if (state.knocking) {
     return {
-      text: "Hear that metallic ping? That's spark knock—slide Spark Advance back slightly (Q) under heavy load!",
+      text: touchActive
+        ? "Hear that metallic ping? That's spark knock—slide Spark left slightly in Controls under heavy load!"
+        : "Hear that metallic ping? That's spark knock—slide Spark Advance back slightly (Q) under heavy load!",
       focusKey: 'sparkThrottle',
     };
   }
   if (state.gear === 'HIGH' && state.slopePercent > 4.5 && state.speedMph < 13) {
     return {
-      text: "She's lugging uphill in High! Hold Shift (Low pedal) for the 2.75:1 planetary reduction—don't stall!",
+      text: touchActive
+        ? "She's lugging uphill in High! Hold Low for the 2.75:1 planetary reduction—don't stall!"
+        : "She's lugging uphill in High! Hold Shift (Low pedal) for the 2.75:1 planetary reduction—don't stall!",
       focusKey: 'pedals',
     };
   }
@@ -344,6 +423,17 @@ export function getMechanicLiveTipWithFocus(
     };
   }
   if (state.speedMph < 1.2) {
+    if (touchActive) {
+      return controlMode === 'authentic'
+        ? {
+            text: '3-Pedal Lesson: Advance Spark & open Throttle in Controls, tap Lever to High or hold Low!',
+            focusKey: 'pedals',
+          }
+        : {
+            text: 'Touch Lesson: Hold Drive to glide off in Low then auto-shift to High; hold Brake to slow or Rev to back up!',
+            focusKey: 'pedals',
+          };
+    }
     return controlMode === 'authentic'
       ? {
           text: '3-Pedal Lesson: Advance Spark (E), open Throttle slightly, release Handbrake (Space) to High or hold Shift for Low!',
@@ -368,12 +458,16 @@ export function getMechanicLiveTipWithFocus(
   }
   if (state.sparkAdvance < 0.35 && state.rpm > 1050) {
     return {
-      text: "Once she's cruising nicely, advance the Spark lever (E) rightwards for crisper power and cooler exhaust!",
+      text: touchActive
+        ? "Once she's cruising nicely, slide Spark right in Controls for crisper power and cooler exhaust!"
+        : "Once she's cruising nicely, advance the Spark lever (E) rightwards for crisper power and cooler exhaust!",
       focusKey: 'sparkThrottle',
     };
   }
   return {
-    text: 'Purring like a sewing machine! Keep revs smooth, advance Spark (E) at cruise, and watch your radiator temp!',
+    text: touchActive
+      ? 'Purring like a sewing machine! Keep revs smooth, slide Spark right at cruise in Controls, and watch your radiator temp!'
+      : 'Purring like a sewing machine! Keep revs smooth, advance Spark (E) at cruise, and watch your radiator temp!',
     focusKey: null,
   };
 }
@@ -381,9 +475,10 @@ export function getMechanicLiveTipWithFocus(
 export function getMechanicLiveLesson(
   state: VehicleState,
   controlMode: ControlMode,
-  lastImpactAtAgeSec: number
+  lastImpactAtAgeSec: number,
+  touchActive = false
 ): string {
-  return getMechanicLiveTipWithFocus(state, controlMode, lastImpactAtAgeSec).text;
+  return getMechanicLiveTipWithFocus(state, controlMode, lastImpactAtAgeSec, touchActive).text;
 }
 
 export type PassengerRideEvent =
@@ -392,39 +487,56 @@ export type PassengerRideEvent =
   | 'horn'
   | 'skid'
   | 'slow_cruise'
-  | 'near_piper';
+  | 'near_piper'
+  | 'race_pressure';
 
 export function pickPassengerRideLine(
   id: PassengerId,
   event: PassengerRideEvent,
   cursor: number,
   state: VehicleState,
-  controlMode: ControlMode
+  controlMode: ControlMode,
+  trialMode: TrialMode = 'pre-race',
+  touchActive = false
 ): string {
+  const safeEvt: Exclude<PassengerRideEvent, 'race_pressure'> =
+    event === 'race_pressure' ? 'speeding' : event;
+
   if (id === 'mechanic') {
-    if (event === 'bump') {
+    if (safeEvt === 'bump') {
       return "Crikey, what a crater! Good thing Henry built these axles out of vanadium steel—watch those potholes!";
     }
-    if (event === 'skid') {
+    if (safeEvt === 'skid') {
       return "Whoa! Counter-steer gently and lift off the hand throttle—never stamp the brake mid-skid!";
     }
-    if (event === 'horn') {
+    if (safeEvt === 'horn') {
       return "Lovely brass bulb horn! Gives the horses fair warning before we chug past!";
     }
-    if (event === 'near_piper') {
+    if (safeEvt === 'near_piper') {
       return "Hear old Angus on the pipes? Keep wide of him—his knees move faster than a Model T in Low!";
     }
     const mechanicLessons = [
-      getMechanicLiveLesson(state, controlMode, 99),
+      getMechanicLiveLesson(state, controlMode, 99, touchActive),
       "Tip: In 1914 you don't shift a stick—everything's planetary bands! Low pedal, Reverse pedal, Brake pedal, and Handbrake!",
-      "Tip: Uphill on Cape Wanbrow, High gear heats the thermosyphon fast. Hold Low (Shift) and let her spin!",
-      "Tip: Before parking, pull the Handbrake all the way back to Neutral/Park and shut off the coil switch (I)!",
+      touchActive
+        ? "Tip: Uphill on Cape Wanbrow, High gear heats the thermosyphon fast. Hold Low and let her spin!"
+        : "Tip: Uphill on Cape Wanbrow, High gear heats the thermosyphon fast. Hold Low (Shift) and let her spin!",
+      touchActive
+        ? "Tip: Before parking, cycle Lever back to Park and turn Engine Off in Controls!"
+        : "Tip: Before parking, pull the Handbrake all the way back to Neutral/Park and shut off the coil switch (I)!",
       "Tip: If you snap throttle shut from high RPM, unburnt petrol pops in the exhaust—a classic Model T backfire!",
     ];
     return mechanicLessons[cursor % mechanicLessons.length];
   }
 
   if (id === 'sheep') {
+    if (event === 'speeding' && trialMode === 'race') {
+      const raceSpeedLines = [
+        'BAAA! Ears flapping in the slipstream—we’re faster than a border collie!',
+        'Maaa! Full brass throttle down the straight—even Barnaby the horse can’t catch our wool!',
+      ];
+      return raceSpeedLines[cursor % raceSpeedLines.length];
+    }
     const pools: Record<PassengerRideEvent, string[]> = {
       bump: [
         'BAAA-AAAH! My prized Merino curls just bounced out of position!',
@@ -450,6 +562,11 @@ export function pickPassengerRideLine(
         'Baa~ Gently does it. Far nicer than walking up Wanbrow Ridge.',
         'Baa! (Translation: Is there any clover in the glovebox? No? Only brass spanners?)',
         'Maaa~ All the other ewes in the paddock are going to be green with envy.',
+      ],
+      race_pressure: [
+        'BAAA! Jock’s brewery dray just shed an oak cask on the road! Steer round it, driver!',
+        'Maaa! Burgundy touring car on our tail—give her full brass throttle and hold the line!',
+        'Baa-aa! Nothing says 1914 sportsmanship like dodging rolling oak casks with a sheep aboard!',
       ],
     };
     const pool = pools[event];
@@ -483,6 +600,9 @@ export function pickPassengerRideLine(
         'Look at the fine Whitestone carving along Thames Street—lovely afternoon for a drive.',
         'Do keep an eye out for my friend Evelyn near the Opera House steps.',
       ],
+      race_pressure: [
+        'Good heavens! Loose oak casks rolling across a public thoroughfare—most unseemly!',
+      ],
     };
     const pool = pools[event];
     return pool[cursor % pool.length];
@@ -504,7 +624,7 @@ export function pickPassengerRideLine(
       ],
       skid: [
         'WHOA!! BROADSIDE SLIDE! Wait till I tell the fifth-form boys on Monday!',
-        'EPIC DRIFT! Do a donut outside the Waitaki Courthouse!',
+        'EPIC DRIFT! Do a donut outside the Oamaru Courthouse!',
       ],
       near_piper: [
         'HAHAHA! Look at the bagpiper sprint! Squeeze his pipes with a horn toot!',
@@ -514,6 +634,9 @@ export function pickPassengerRideLine(
         'Aw, why are we creeping along? Pull the throttle lever right down!',
         'Look out, is that the Headmaster near the Post Office? Duck down!',
         'When I grow up, I’m gonna buy a black Model T and drive it through the playground!',
+      ],
+      race_pressure: [
+        'WHOA!! Flying oak casks off Jock’s brewery dray—dodge ’em, mister!',
       ],
     };
     const pool = pools[event];
@@ -547,6 +670,9 @@ export function pickPassengerRideLine(
       'Aye, Mr. Ford’s engine beats shoveling Westport coal into a donkey boiler!',
       'Keep her steady on course—I can smell the Pacific brine from here.',
     ],
+    race_pressure: [
+      'Hard a-port! Loose oak casks rolling across the deck from that brewery dray!',
+    ],
   };
   const pool = pools[event];
   return pool[cursor % pool.length];
@@ -565,16 +691,18 @@ export interface PassengerSystemHandle {
   update: (
     dt: number,
     elapsed: number,
-    state: VehicleState
+    state: VehicleState,
+    trialMode?: TrialMode
   ) => {
     nearbyWaiting: PassengerSpec | null;
     nearbyDist: number;
     atPreferredDropoff: boolean;
   };
   getOnboardId: () => PassengerId | null;
-  getWaitingMapPoints: () => WaitingMapPoint[];
-  boardPassenger: (spec: PassengerSpec) => void;
+  getWaitingMapPoints: (trialMode?: TrialMode) => WaitingMapPoint[];
+  boardPassenger: (spec: PassengerSpec, trialMode?: TrialMode) => boolean;
   unloadPassenger: (currentX: number, currentZ: number, atDropoff: boolean) => PassengerSpec | null;
+  setArthurTourActive: (active: boolean) => void;
   resetAll: () => void;
   dispose: () => void;
 }
@@ -755,8 +883,8 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
 
     // Front left passenger bench seat inside Ford Model T (driver is right-hand drive at x = -0.23)
     const seatedRig = createPassengerMesh(spec.id, true);
-    seatedRig.group.position.set(0.24, 0.64, -0.27);
-    seatedRig.group.rotation.y = -0.14;
+    seatedRig.group.position.set(0.275, 0.64, -0.27);
+    seatedRig.group.rotation.y = 0.04;
     seatedRig.group.visible = false;
     seatParent.add(seatedRig.group);
 
@@ -808,11 +936,12 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
   group.add(dropoffGroup);
 
   let onboardId: PassengerId | null = null;
+  let arthurTourDriving = false;
   let lastElapsed = 0;
 
   return {
     group,
-    update: (_dt: number, elapsed: number, state: VehicleState) => {
+    update: (_dt: number, elapsed: number, state: VehicleState, trialMode: TrialMode = 'pre-race') => {
       lastElapsed = elapsed;
       let nearbyWaiting: PassengerSpec | null = null;
       let nearbyDist = Infinity;
@@ -821,10 +950,12 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
         const rt = runtimes[i];
         const isOnboard = onboardId === rt.spec.id;
         const onCooldown = elapsed < rt.cooldownUntilElapsed;
-        const showWaiting = !isOnboard && !onCooldown;
+        const hiddenByTour = arthurTourDriving && rt.spec.id === 'mechanic';
+        const raceDisallowed = trialMode === 'race' && !rt.spec.allowedInRace;
+        const showWaiting = !isOnboard && !onCooldown && !hiddenByTour && !raceDisallowed;
 
         rt.waitingAnchor.visible = showWaiting;
-        rt.seatedRig.group.visible = isOnboard;
+        rt.seatedRig.group.visible = isOnboard && !hiddenByTour;
 
         if (showWaiting) {
           const dist = Math.hypot(state.x - rt.spec.pickupX, state.z - rt.spec.pickupZ);
@@ -887,8 +1018,11 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
             rt.seatedRig.headPivot.rotation.y = Math.sin(elapsed * 2.4) * 0.25;
             rt.seatedRig.headPivot.rotation.z = Math.sin(elapsed * 4.0) * 0.12;
           } else if (rt.spec.id === 'mechanic') {
-            // Looks over toward driver / dashboard and gestures with spanner
+            // Looks over toward driver / dashboard and gestures with spanner (keep -X inboard arm angled clear)
             rt.seatedRig.headPivot.rotation.y = 0.22 + Math.sin(elapsed * 1.9) * 0.14;
+            if (rt.seatedRig.armPivots[0]) {
+              rt.seatedRig.armPivots[0].rotation.z = 0.14;
+            }
             if (rt.seatedRig.armPivots[1]) {
               rt.seatedRig.armPivots[1].rotation.x = -0.85 + Math.sin(elapsed * 3.4) * 0.16;
             }
@@ -897,6 +1031,7 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
             const hype = state.speedMph > 14 ? 1.0 : 0.25;
             rt.seatedRig.headPivot.rotation.y = Math.sin(elapsed * 3.8) * 0.28;
             if (rt.seatedRig.armPivots[0]) {
+              rt.seatedRig.armPivots[0].rotation.z = 0.14;
               rt.seatedRig.armPivots[0].rotation.x = -0.85 - hype * Math.abs(Math.sin(elapsed * 8)) * 0.85;
             }
             if (rt.seatedRig.armPivots[1]) {
@@ -905,12 +1040,18 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
           } else if (rt.spec.id === 'lady') {
             // Holds onto her wide floral hat at speed or bumps!
             rt.seatedRig.headPivot.rotation.y = Math.sin(elapsed * 1.6) * 0.14;
+            if (rt.seatedRig.armPivots[0]) {
+              rt.seatedRig.armPivots[0].rotation.z = 0.12;
+            }
             if (rt.seatedRig.armPivots[1]) {
               rt.seatedRig.armPivots[1].rotation.x = state.speedMph > 12 ? -2.25 : -0.7;
             }
           } else {
             // Captain scans horizon with spyglass
             rt.seatedRig.headPivot.rotation.y = Math.sin(elapsed * 1.2) * 0.24;
+            if (rt.seatedRig.armPivots[0]) {
+              rt.seatedRig.armPivots[0].rotation.z = 0.12;
+            }
             if (rt.seatedRig.armPivots[1]) {
               rt.seatedRig.armPivots[1].rotation.x = -1.25 + Math.sin(elapsed * 1.5) * 0.12;
             }
@@ -939,9 +1080,14 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
       };
     },
     getOnboardId: () => onboardId,
-    getWaitingMapPoints: () =>
+    getWaitingMapPoints: (trialMode: TrialMode = 'pre-race') =>
       runtimes
-        .filter((rt) => onboardId !== rt.spec.id && lastElapsed >= rt.cooldownUntilElapsed)
+        .filter(
+          (rt) =>
+            onboardId !== rt.spec.id &&
+            lastElapsed >= rt.cooldownUntilElapsed &&
+            (trialMode !== 'race' || rt.spec.allowedInRace)
+        )
         .map((rt) => ({
           id: rt.spec.id,
           x: rt.spec.pickupX,
@@ -953,8 +1099,12 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
           pickupLabel: rt.spec.pickupLabel,
           isInstructor: rt.spec.id === 'mechanic',
         })),
-    boardPassenger: (spec: PassengerSpec) => {
+    boardPassenger: (spec: PassengerSpec, trialMode: TrialMode = 'pre-race') => {
+      if (trialMode === 'race' && !spec.allowedInRace) {
+        return false;
+      }
       onboardId = spec.id;
+      return true;
     },
     unloadPassenger: (currentX: number, currentZ: number, atDropoff: boolean) => {
       if (!onboardId) return null;
@@ -974,8 +1124,24 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
       dropoffGroup.visible = false;
       return spec;
     },
+    setArthurTourActive: (active: boolean) => {
+      arthurTourDriving = active;
+      if (active && onboardId === 'mechanic') {
+        onboardId = null;
+        dropoffGroup.visible = false;
+      }
+      for (const rt of runtimes) {
+        if (rt.spec.id === 'mechanic') {
+          if (active) {
+            rt.waitingAnchor.visible = false;
+            rt.seatedRig.group.visible = false;
+          }
+        }
+      }
+    },
     resetAll: () => {
       onboardId = null;
+      arthurTourDriving = false;
       dropoffGroup.visible = false;
       for (const rt of runtimes) {
         rt.cooldownUntilElapsed = -1;

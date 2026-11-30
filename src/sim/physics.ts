@@ -4,7 +4,8 @@ import {
   OAMARU_LANDMARKS,
   RADIATOR_STANDPIPE,
   ROAD_OBSTRUCTIONS,
-  WORLD_COLLIDERS,
+  STATIC_PROP_COLLIDERS,
+  getActiveWorldColliders,
   getTerrainSample,
 } from './terrain';
 import {
@@ -12,16 +13,55 @@ import {
   EnvironmentState,
   GearSelection,
   SurfaceType,
+  TrialMode,
   VehicleControls,
   VehicleState,
 } from './types';
 
-const MASS_KG = 580;
-const GRAVITY = 9.81;
-const WHEEL_RADIUS = 0.38;
-const WHEELBASE = 2.54;
-const HALF_TRACK = 0.71;
-const DIFF_RATIO = 3.63;
+// Single authoritative table for all Model T surface grip, weather scaling, load transfer & brake constants (U-004)
+export const TRACTION_BRAKE_TABLE = {
+  massKg: 580,
+  gravity: 9.81,
+  wheelRadius: 0.38,
+  wheelbase: 2.54,
+  halfTrack: 0.71,
+  diffRatio: 3.63,
+  frontWeightShare: 0.48,
+  rearWeightShare: 0.52,
+  cgHeightM: 0.66,
+  yawInertiaFactor: 0.88,
+  serviceBrakeMaxN: 3450, // Rear transmission drum brake (single rear pedal; no front brakes on 1914 Model T)
+  parkBrakeMaxN: 4500, // Rear hub expanding handbrake drums
+  rearLockThresholdRatio: 0.88,
+  lockedSlideMuScale: 0.82,
+  lockedLateralBudgetRatio: 0.24,
+  slipOnsetDemandRatio: 0.88,
+  lowSpeedKinematicBlendMps: 2.0,
+  corneringStiffnessBase: 5.4,
+  skidFrontLateralShare: 0.68,
+  lockupSteerKickRate: 0.35,
+  skidYawDamping: 3.4,
+  skidMaxYawRate: 0.92,
+  surfaces: {
+    macadam: { muDry: 0.84, wetDrop: 0.19, snowDrop: 0.38, rollRes: 0.020, wetRollAdd: 0.14, snowRollAdd: 0.25 },
+    cobbles: { muDry: 0.74, wetDrop: 0.37, snowDrop: 0.46, rollRes: 0.025, wetRollAdd: 0.12, snowRollAdd: 0.24 },
+    gravel: { muDry: 0.60, wetDrop: 0.20, snowDrop: 0.36, rollRes: 0.036, wetRollAdd: 0.20, snowRollAdd: 0.28 },
+    wharf: { muDry: 0.76, wetDrop: 0.26, snowDrop: 0.40, rollRes: 0.018, wetRollAdd: 0.10, snowRollAdd: 0.22 },
+    grass: { muDry: 0.50, wetDrop: 0.28, snowDrop: 0.35, rollRes: 0.055, wetRollAdd: 0.25, snowRollAdd: 0.35 },
+    mud: { muDry: 0.34, wetDrop: 0.29, snowDrop: 0.36, rollRes: 0.088, wetRollAdd: 0.38, snowRollAdd: 0.36 },
+    water: { muDry: 0.15, wetDrop: 0.0, snowDrop: 0.0, rollRes: 0.45, wetRollAdd: 0.0, snowRollAdd: 0.0 },
+  } as Record<
+    SurfaceType,
+    { muDry: number; wetDrop: number; snowDrop: number; rollRes: number; wetRollAdd: number; snowRollAdd: number }
+  >,
+} as const;
+
+const MASS_KG = TRACTION_BRAKE_TABLE.massKg;
+const GRAVITY = TRACTION_BRAKE_TABLE.gravity;
+const WHEEL_RADIUS = TRACTION_BRAKE_TABLE.wheelRadius;
+const WHEELBASE = TRACTION_BRAKE_TABLE.wheelbase;
+const HALF_TRACK = TRACTION_BRAKE_TABLE.halfTrack;
+const DIFF_RATIO = TRACTION_BRAKE_TABLE.diffRatio;
 
 const WHEEL_OFFSETS: readonly [number, number][] = [
   [HALF_TRACK, 1.27],
@@ -34,7 +74,14 @@ function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
 }
 
-/** A solid hit cancels the inward speed, keeps only a slight rebound, then scrubs pace. */
+// 3-circle chassis hull along the Model T spine (covers front bumper +1.70m, body sides ±0.88m, rear fenders -1.68m)
+export const MODEL_T_HULL_CIRCLES: readonly { zOffset: number; radius: number }[] = [
+  { zOffset: 0.84, radius: 0.86 },
+  { zOffset: 0.0, radius: 0.88 },
+  { zOffset: -0.82, radius: 0.86 },
+];
+
+/** A solid hit cancels the inward speed, keeps only a slight rebound on hard impacts, and settles cleanly when pressed gently. */
 function scrubSolidHit(
   state: VehicleState,
   vn: number,
@@ -47,12 +94,16 @@ function scrubSolidHit(
   if (inbound > opts.threshold) {
     state.impactStrength = Math.max(state.impactStrength, clamp(inbound / opts.divisor, opts.floor, 1));
   }
-  state.vx -= opts.bounce * vn * nx;
-  state.vz -= opts.bounce * vn * nz;
+  // Zero bounce below gentle contact speed so holding throttle into a wall/tree guard never chatters
+  const bounceCoeff = inbound < 0.55 ? 1.0 : opts.bounce;
+  state.vx -= bounceCoeff * vn * nx;
+  state.vz -= bounceCoeff * vn * nz;
   if (inbound > 1.65) {
     state.vx *= opts.keep;
     state.vz *= opts.keep;
     state.yawRate *= opts.yawDamp;
+  } else if (inbound < 0.55) {
+    state.yawRate *= 0.65;
   }
 }
 
@@ -75,49 +126,15 @@ export function getWeatherGripMultiplier(
   if (env.weather === 'cloudy') baseMoodMult = 0.97;
   else if (env.weather === 'windy') baseMoodMult = 0.99;
 
-  let wetGripDrop = 0.17;
-  let wetRollAdd = 0.15;
-  let snowGripDrop = 0.38;
-  let snowRollAdd = 0.28;
+  const cfg = TRACTION_BRAKE_TABLE.surfaces[surface] ?? TRACTION_BRAKE_TABLE.surfaces.macadam;
+  const wet = clamp(env.wetness, 0, 1);
+  const snow = clamp(env.snowCover, 0, 1);
 
-  switch (surface) {
-    case 'cobbles':
-      wetGripDrop = 0.30;
-      wetRollAdd = 0.12;
-      snowGripDrop = 0.44;
-      snowRollAdd = 0.24;
-      break;
-    case 'wharf':
-      wetGripDrop = 0.26;
-      wetRollAdd = 0.10;
-      snowGripDrop = 0.40;
-      snowRollAdd = 0.22;
-      break;
-    case 'mud':
-      wetGripDrop = 0.34;
-      wetRollAdd = 0.38;
-      snowGripDrop = 0.36;
-      snowRollAdd = 0.36;
-      break;
-    case 'grass':
-      wetGripDrop = 0.28;
-      wetRollAdd = 0.25;
-      snowGripDrop = 0.35;
-      snowRollAdd = 0.35;
-      break;
-    default:
-      wetGripDrop = 0.17;
-      wetRollAdd = 0.15;
-      snowGripDrop = 0.36;
-      snowRollAdd = 0.26;
-      break;
-  }
-
-  const wetFactor = 1.0 - wetGripDrop * clamp(env.wetness, 0, 1);
-  const snowFactor = 1.0 - snowGripDrop * clamp(env.snowCover, 0, 1);
+  const wetFactor = 1.0 - cfg.wetDrop * wet;
+  const snowFactor = 1.0 - cfg.snowDrop * snow;
 
   const gripMult = Math.max(0.36, baseMoodMult * wetFactor * snowFactor * frostDewFactor);
-  const rollMult = 1.0 + wetRollAdd * clamp(env.wetness, 0, 1) + snowRollAdd * clamp(env.snowCover, 0, 1);
+  const rollMult = 1.0 + cfg.wetRollAdd * wet + cfg.snowRollAdd * snow;
 
   return { gripMult, rollMult };
 }
@@ -187,7 +204,9 @@ export function createInitialVehicleState(): VehicleState {
     handbrakePos: 0.5,
     steerAngle: 0,
     currentSurface: startTerrain.surface,
-    effectiveGrip: startTerrain.grip,
+    effectiveGrip: TRACTION_BRAKE_TABLE.surfaces[startTerrain.surface].muDry,
+    rearLockup: false,
+    skidIntensity: 0,
     slopePercent: 0,
     nearestLandmark: OAMARU_LANDMARKS[1],
     distanceDrivenMiles: 0,
@@ -198,6 +217,7 @@ export function createInitialVehicleState(): VehicleState {
     bestLapSec: records.bestLapSec,
     courtesyScore: 100,
     racePosition: 1,
+    raceTotalEntrants: 3,
     wheels: [
       { compression: 0.45, slipRatio: 0, grounded: true, surface: 'macadam', steerAngle: 0, spinAngle: 0 },
       { compression: 0.45, slipRatio: 0, grounded: true, surface: 'macadam', steerAngle: 0, spinAngle: 0 },
@@ -212,7 +232,9 @@ export function stepVehiclePhysics(
   controls: VehicleControls,
   mode: ControlMode,
   env: EnvironmentState,
-  dt: number
+  dt: number,
+  trialMode: TrialMode = 'pre-race',
+  holdOnGrid = false
 ): void {
   const sinYaw = Math.sin(state.yaw);
   const cosYaw = Math.cos(state.yaw);
@@ -390,7 +412,8 @@ export function stepVehiclePhysics(
   state.currentSurface = centerSample.surface;
 
   let avgTerrainH = 0;
-  let avgGrip = 0;
+  let muFrontSum = 0;
+  let muRearSum = 0;
   let avgRollRes = 0;
   let avgRutPull = 0;
   const cornerHeights: [number, number, number, number] = [0, 0, 0, 0];
@@ -400,6 +423,7 @@ export function stepVehiclePhysics(
     const wx = state.x + lx * leftX + lz * fwdX;
     const wz = state.z + lx * leftZ + lz * fwdZ;
     const sample = getTerrainSample(wx, wz);
+    const surfCfg = TRACTION_BRAKE_TABLE.surfaces[sample.surface] ?? TRACTION_BRAKE_TABLE.surfaces.macadam;
     const { gripMult, rollMult } = getWeatherGripMultiplier(sample.surface, env);
 
     // Prevent a wheel overhanging the harbour cliff or steep drop-off from dragging the chassis underground
@@ -416,19 +440,22 @@ export function stepVehiclePhysics(
 
     cornerHeights[i] = h;
     avgTerrainH += h;
-    avgGrip += sample.grip * gripMult;
-    avgRollRes += sample.rollingResistance * rollMult;
+    const cornerMu = surfCfg.muDry * gripMult;
+    if (i < 2) muFrontSum += cornerMu;
+    else muRearSum += cornerMu;
+    avgRollRes += surfCfg.rollRes * rollMult;
     avgRutPull += sample.rutPull * (1.0 + env.wetness * 0.35 + env.snowCover * 0.28);
 
     const compression = clamp(0.45 + (h - state.y) * 2.4, 0.08, 0.92);
     state.wheels[i].compression = compression;
     state.wheels[i].surface = sample.surface;
     state.wheels[i].grounded = state.y - h < 0.35;
-    state.wheels[i].spinAngle += (forwardVel / WHEEL_RADIUS) * dt;
   }
 
   avgTerrainH *= 0.25;
-  avgGrip *= 0.25;
+  const muFront = muFrontSum * 0.5;
+  const muRear = muRearSum * 0.5;
+  const avgGrip = 0.5 * (muFront + muRear);
   avgRollRes *= 0.25;
   avgRutPull *= 0.25;
 
@@ -446,19 +473,11 @@ export function stepVehiclePhysics(
   state.wheels[0].steerAngle = state.steerAngle;
   state.wheels[1].steerAngle = state.steerAngle * 0.94;
 
-  // 6. Longitudinal Forces & Seasonal Coastal Wind Gusts
-  const maxTractionForce = MASS_KG * GRAVITY * 0.54 * avgGrip;
-  const clampedDrive = clamp(driveForce, -maxTractionForce, maxTractionForce);
-
-  const brakeDecelForce = (serviceBrake * 3200 + parkBrake * 4200) * avgGrip;
-  let totalBrakeForce = 0;
-  if (Math.abs(forwardVel) > 0.08) {
-    totalBrakeForce = -Math.sign(forwardVel) * brakeDecelForce;
-  }
-
+  // 6. Per-Axle Load Transfer, Friction Circle & Rear-Only Model T Brake Lockup
+  const totalWeight = MASS_KG * GRAVITY;
   const airDensity = clamp(1.293 - env.temperatureC * 0.004, 1.18, 1.32);
   const aeroDrag = -0.5 * airDensity * 1.95 * 0.85 * forwardVel * Math.abs(forwardVel);
-  const rollingDrag = Math.abs(forwardVel) > 0.03 ? -Math.sign(forwardVel) * MASS_KG * GRAVITY * avgRollRes : 0;
+  const rollingDrag = Math.abs(forwardVel) > 0.03 ? -Math.sign(forwardVel) * totalWeight * avgRollRes : 0;
 
   // Sea wind force blowing inland (-X), stronger during 'windy' & 'rainy'
   const activeWind = env.windMps > 2.5 ? env.windMps : 0;
@@ -467,7 +486,32 @@ export function stepVehiclePhysics(
   const windFwd = windX * fwdX + windZ * fwdZ;
   const windLat = windX * leftX + windZ * leftZ;
 
-  const netLongitudinal = clampedDrive + totalBrakeForce + aeroDrag + rollingDrag + gravitySlopeForce + windFwd;
+  // Estimate longitudinal weight transfer from requested rear drive/brake before clamping
+  const brakeDemandMag =
+    serviceBrake * TRACTION_BRAKE_TABLE.serviceBrakeMaxN + parkBrake * TRACTION_BRAKE_TABLE.parkBrakeMaxN;
+  const brakeDemandSigned = Math.abs(forwardVel) > 0.08 ? -Math.sign(forwardVel) * brakeDemandMag : 0;
+  const estLongForce = driveForce + brakeDemandSigned + aeroDrag + rollingDrag + gravitySlopeForce;
+  const estAx = clamp(estLongForce / MASS_KG, -8.5, 5.5);
+  const transferRatio = clamp((estAx / GRAVITY) * (TRACTION_BRAKE_TABLE.cgHeightM / WHEELBASE), -0.24, 0.24);
+  const fzFront = totalWeight * clamp(TRACTION_BRAKE_TABLE.frontWeightShare - transferRatio, 0.24, 0.72);
+  const fzRear = totalWeight * clamp(TRACTION_BRAKE_TABLE.rearWeightShare + transferRatio, 0.28, 0.76);
+
+  const rearPeakForce = muRear * fzRear;
+  const brakeOverLimit = brakeDemandMag > rearPeakForce * TRACTION_BRAKE_TABLE.rearLockThresholdRatio;
+  const rearLocked = !holdOnGrid && Math.abs(forwardVel) > 0.55 && brakeOverLimit && brakeDemandMag > 200;
+  state.rearLockup = rearLocked;
+
+  let fxRear = 0;
+  if (Math.abs(forwardVel) > 0.08 && brakeDemandMag > 1) {
+    const clampedBrakeMag = rearLocked
+      ? rearPeakForce * TRACTION_BRAKE_TABLE.lockedSlideMuScale
+      : Math.min(brakeDemandMag, rearPeakForce);
+    fxRear = -Math.sign(forwardVel) * clampedBrakeMag;
+  } else {
+    fxRear = clamp(driveForce, -rearPeakForce, rearPeakForce);
+  }
+
+  const netLongitudinal = fxRear + aeroDrag + rollingDrag + gravitySlopeForce + windFwd;
   let newForwardVel = forwardVel + (netLongitudinal / MASS_KG) * dt;
 
   if ((parkBrake > 0.4 || serviceBrake > 0.4) && Math.abs(newForwardVel) < 0.25 && Math.abs(gravitySlopeForce) < 650) {
@@ -477,116 +521,272 @@ export function stepVehiclePhysics(
     newForwardVel = 0;
   }
 
-  // 7. Lateral Cornering & Wet/Snow Drift Dynamics
-  const corneringStiffness = 5.4 * avgGrip;
-  const desiredYawRate =
-    Math.abs(newForwardVel) > 0.15
-      ? (newForwardVel / WHEELBASE) * Math.tan(state.steerAngle) * clamp(1 - Math.abs(newForwardVel) * 0.014, 0.48, 1.0)
-      : 0;
-  state.yawRate = approach(state.yawRate, desiredYawRate, 8.5, dt);
-  state.yaw += state.yawRate * dt;
+  // 7. Per-Axle Friction Circle Lateral & Yaw Dynamics (preserves crisp kinematic dry-macadam feel below grip limit)
+  const frontArm = WHEELBASE * TRACTION_BRAKE_TABLE.rearWeightShare;
+  const rearArm = WHEELBASE * TRACTION_BRAKE_TABLE.frontWeightShare;
+  const yawInertia = MASS_KG * (WHEELBASE * 0.5) * (WHEELBASE * 0.5) * TRACTION_BRAKE_TABLE.yawInertiaFactor;
+  const corneringStiffness = TRACTION_BRAKE_TABLE.corneringStiffnessBase * avgGrip;
 
-  const lateralForce = -lateralVel * MASS_KG * corneringStiffness + windLat;
-  const maxLat = MASS_KG * GRAVITY * avgGrip;
-  const clampedLat = clamp(lateralForce, -maxLat, maxLat);
-  const newLateralVel = lateralVel + (clampedLat / MASS_KG) * dt;
+  const speedSteerScale = clamp(1 - Math.abs(newForwardVel) * 0.014, 0.48, 1.0);
+  const desiredYawRate =
+    !holdOnGrid && Math.abs(newForwardVel) > 0.15
+      ? (newForwardVel / WHEELBASE) * Math.tan(state.steerAngle) * speedSteerScale
+      : 0;
+
+  const vRef = Math.max(1.8, Math.abs(newForwardVel));
+  const vLatFront = lateralVel + frontArm * state.yawRate;
+  const vLatRear = lateralVel - rearArm * state.yawRate;
+  const forwardSign = Math.abs(newForwardVel) > 0.2 ? Math.sign(newForwardVel) : 1;
+  const alphaFront = Math.atan2(vLatFront, vRef) - forwardSign * state.steerAngle;
+  const alphaRear = Math.atan2(vLatRear, vRef);
+
+  const cornerStiffForce = MASS_KG * 11.5;
+  const fyFrontDemand = -cornerStiffForce * alphaFront;
+  const fyRearDemand = -cornerStiffForce * alphaRear;
+
+  const fyFrontMax = muFront * fzFront;
+  const fyRearMax = rearLocked
+    ? rearPeakForce * TRACTION_BRAKE_TABLE.lockedLateralBudgetRatio
+    : Math.sqrt(Math.max(0, rearPeakForce * rearPeakForce - fxRear * fxRear));
+
+  const frontDemandRatio = Math.abs(fyFrontDemand) / Math.max(1, fyFrontMax);
+  const rearDemandRatio = Math.hypot(fxRear, fyRearDemand) / Math.max(1, rearPeakForce);
+  const activeSpeedMps = Math.hypot(newForwardVel, lateralVel);
+  const slipOnset = TRACTION_BRAKE_TABLE.slipOnsetDemandRatio;
+
+  const pastGripLimit =
+    !holdOnGrid &&
+    activeSpeedMps > TRACTION_BRAKE_TABLE.lowSpeedKinematicBlendMps &&
+    (rearLocked || frontDemandRatio > slipOnset || rearDemandRatio > slipOnset || Math.abs(lateralVel) > 1.35);
+
+  let newLateralVel = 0;
+  let frontSlip = 0;
+  let rearSlip = 0;
+
+  if (holdOnGrid) {
+    state.yawRate = 0;
+    newLateralVel = 0;
+  } else if (!pastGripLimit) {
+    // Normal below-limit driving: preserve exact dry-macadam response & zero slip
+    state.yawRate = approach(state.yawRate, desiredYawRate, 8.5, dt);
+    state.yaw += state.yawRate * dt;
+    const lateralForce = -lateralVel * MASS_KG * corneringStiffness + windLat;
+    const clampedLat = clamp(lateralForce, -totalWeight * avgGrip, totalWeight * avgGrip);
+    newLateralVel = lateralVel + (clampedLat / MASS_KG) * dt;
+  } else {
+    // Saturated friction-circle skid regime: front understeer / rear tail-out, controllable at ~20 mph
+    const fyFront = clamp(fyFrontDemand, -fyFrontMax, fyFrontMax);
+    const fyRear = clamp(fyRearDemand, -fyRearMax, fyRearMax);
+    const speedBlend = clamp(
+      (activeSpeedMps - TRACTION_BRAKE_TABLE.lowSpeedKinematicBlendMps) / 2.2,
+      0,
+      1
+    );
+
+    const dynamicYawAccel =
+      (frontArm * fyFront * TRACTION_BRAKE_TABLE.skidFrontLateralShare - rearArm * fyRear) / yawInertia;
+    const lockupSteerKick =
+      rearLocked && Math.abs(state.steerAngle) > 0.04
+        ? Math.sign(state.steerAngle) *
+          forwardSign *
+          TRACTION_BRAKE_TABLE.lockupSteerKickRate *
+          clamp(Math.abs(newForwardVel) / 9, 0.25, 1)
+        : 0;
+    const restoringTargetYaw = desiredYawRate * 0.72;
+    const yawStabilize = (restoringTargetYaw - state.yawRate) * TRACTION_BRAKE_TABLE.skidYawDamping;
+    const targetDynamicYawRate = clamp(
+      state.yawRate + (dynamicYawAccel + yawStabilize + lockupSteerKick) * dt,
+      -TRACTION_BRAKE_TABLE.skidMaxYawRate,
+      TRACTION_BRAKE_TABLE.skidMaxYawRate
+    );
+    const kinematicYawRate = approach(state.yawRate, desiredYawRate, 8.5, dt);
+    state.yawRate = kinematicYawRate * (1 - speedBlend) + targetDynamicYawRate * speedBlend;
+    state.yaw += state.yawRate * dt;
+
+    const totalLatAccel = (fyFront + fyRear + windLat) / MASS_KG - newForwardVel * state.yawRate;
+    const dynamicLatVel = lateralVel + totalLatAccel * dt;
+    const calmLatVel = lateralVel + (-lateralVel * corneringStiffness + windLat / MASS_KG) * dt;
+    newLateralVel = clamp(calmLatVel * (1 - speedBlend) + dynamicLatVel * speedBlend, -8.5, 8.5);
+
+    frontSlip = clamp((frontDemandRatio - slipOnset) / 0.65, 0, 1) * speedBlend;
+    const throttleWheelspin =
+      !rearLocked && Math.abs(driveForce) > rearPeakForce * 0.95 ? clamp((Math.abs(driveForce) - rearPeakForce * 0.95) / 800, 0.2, 0.65) : 0;
+    rearSlip = rearLocked
+      ? clamp(0.68 + Math.min(0.32, Math.abs(newForwardVel) / 14), 0.65, 1.0) * speedBlend
+      : clamp(
+          Math.max(0, (rearDemandRatio - slipOnset) / 0.58) + Math.max(0, Math.abs(newLateralVel) - 0.85) * 0.2 + throttleWheelspin,
+          0,
+          1
+        ) * speedBlend;
+  }
 
   const newSin = Math.sin(state.yaw);
   const newCos = Math.cos(state.yaw);
-  state.vx = newForwardVel * newSin + newLateralVel * newCos;
-  state.vz = newForwardVel * newCos - newLateralVel * newSin;
+  if (holdOnGrid) {
+    state.vx = 0;
+    state.vz = 0;
+    state.forwardSpeedMps = 0;
+    state.speedMps = 0;
+    state.speedMph = 0;
+  } else {
+    state.vx = newForwardVel * newSin + newLateralVel * newCos;
+    state.vz = newForwardVel * newCos - newLateralVel * newSin;
+  }
 
-  const slipEstimate = clamp(
-    Math.abs(lateralVel) * 0.18 + (Math.abs(driveForce) > maxTractionForce * 0.85 ? 0.35 : 0),
-    0,
-    1
-  );
-  state.wheels[2].slipRatio = slipEstimate;
-  state.wheels[3].slipRatio = slipEstimate;
+  state.wheels[0].slipRatio = frontSlip;
+  state.wheels[1].slipRatio = frontSlip;
+  state.wheels[2].slipRatio = rearSlip;
+  state.wheels[3].slipRatio = rearSlip;
+  state.skidIntensity = clamp(Math.max(frontSlip, rearSlip), 0, 1);
+
+  const frontSpinFactor = 1 - frontSlip * 0.22;
+  const rearSpinFactor = rearLocked ? 0.06 : !rearLocked && Math.abs(driveForce) > rearPeakForce * 0.95 ? 1.38 : 1.0;
+  const baseWheelDTheta = (newForwardVel / WHEEL_RADIUS) * dt;
+  state.wheels[0].spinAngle += baseWheelDTheta * frontSpinFactor;
+  state.wheels[1].spinAngle += baseWheelDTheta * frontSpinFactor;
+  state.wheels[2].spinAngle += baseWheelDTheta * rearSpinFactor;
+  state.wheels[3].spinAngle += baseWheelDTheta * rearSpinFactor;
 
   // 8. Integrate Position & Colliders
   const prevX = state.x;
   const prevZ = state.z;
-  state.x += state.vx * dt;
-  state.z += state.vz * dt;
+  if (!holdOnGrid) {
+    state.x += state.vx * dt;
+    state.z += state.vz * dt;
+  }
 
   const nextSample = getTerrainSample(state.x, state.z);
   if (nextSample.surface === 'water') {
     state.x = prevX;
     state.z = prevZ;
-    state.vx *= -0.25;
-    state.vz *= -0.25;
+    state.vx *= -0.1;
+    state.vz *= -0.1;
+  } else if (state.x > 105 && Math.abs(state.z) > 6.35) {
+    // Keep Model T wheels safely on Sumpter Wharf timber decking rather than dropping over side edges
+    state.z = Math.sign(state.z) * 6.35;
+    if (state.vz * Math.sign(state.z) > 0) state.vz = 0;
   }
 
   state.x = clamp(state.x, -190, 166);
   state.z = clamp(state.z, -172, 222);
 
-  const carRadius = 1.25;
-  for (const box of WORLD_COLLIDERS) {
-    const closestX = clamp(state.x, box.minX, box.maxX);
-    const closestZ = clamp(state.z, box.minZ, box.maxZ);
-    const dx = state.x - closestX;
-    const dz = state.z - closestZ;
-    const distSq = dx * dx + dz * dz;
-    if (distSq < carRadius * carRadius) {
-      const dist = Math.sqrt(distSq);
-      let nx = 0;
-      let nz = 0;
-      let pen = 0;
-      if (dist > 1e-4) {
-        nx = dx / dist;
-        nz = dz / dist;
-        pen = carRadius - dist;
-      } else {
-        // Fallback normal away from box center if vehicle center slipped inside bounds
-        const cx = (box.minX + box.maxX) * 0.5;
-        const cz = (box.minZ + box.maxZ) * 0.5;
-        const odx = state.x - cx;
-        const odz = state.z - cz;
-        const oLen = Math.hypot(odx, odz) || 1;
-        nx = odx / oLen;
-        nz = odz / oLen;
-        pen = carRadius * 0.5;
+  let touchedStaticSolid = false;
+  const activeColliders = getActiveWorldColliders(trialMode);
+  for (const box of activeColliders) {
+    let bestPen = 0;
+    let bestNx = 0;
+    let bestNz = 0;
+    for (let ci = 0; ci < MODEL_T_HULL_CIRCLES.length; ci++) {
+      const hc = MODEL_T_HULL_CIRCLES[ci];
+      const cx = state.x + newSin * hc.zOffset;
+      const cz = state.z + newCos * hc.zOffset;
+      const closestX = clamp(cx, box.minX, box.maxX);
+      const closestZ = clamp(cz, box.minZ, box.maxZ);
+      const dx = cx - closestX;
+      const dz = cz - closestZ;
+      const distSq = dx * dx + dz * dz;
+      if (distSq < hc.radius * hc.radius) {
+        const dist = Math.sqrt(distSq);
+        let nx = 0;
+        let nz = 0;
+        let pen = 0;
+        if (dist > 1e-4) {
+          nx = dx / dist;
+          nz = dz / dist;
+          pen = hc.radius - dist;
+        } else {
+          const bx = (box.minX + box.maxX) * 0.5;
+          const bz = (box.minZ + box.maxZ) * 0.5;
+          const odx = cx - bx;
+          const odz = cz - bz;
+          const oLen = Math.hypot(odx, odz) || 1;
+          nx = odx / oLen;
+          nz = odz / oLen;
+          pen = hc.radius * 0.55;
+        }
+        if (pen > bestPen) {
+          bestPen = pen;
+          bestNx = nx;
+          bestNz = nz;
+        }
       }
-      const clampedPen = Math.min(pen, 1.5);
-      state.x += nx * clampedPen;
-      state.z += nz * clampedPen;
-      const vn = state.vx * nx + state.vz * nz;
-      scrubSolidHit(state, vn, nx, nz, {
-        threshold: 0.8,
+    }
+    if (bestPen > 0) {
+      touchedStaticSolid = true;
+      const clampedPen = Math.min(bestPen, 1.5);
+      state.x += bestNx * clampedPen;
+      state.z += bestNz * clampedPen;
+      const vn = state.vx * bestNx + state.vz * bestNz;
+      scrubSolidHit(state, vn, bestNx, bestNz, {
+        threshold: 0.85,
         divisor: 3.1,
         floor: 0.4,
-        bounce: 1.05,
+        bounce: 1.03,
         keep: 0.5,
         yawDamp: 0.42,
       });
     }
   }
 
-  // Soft collision resolution against small road obstructions (crates, wool bales, sawhorses, barrows)
-  for (let i = 0; i < ROAD_OBSTRUCTIONS.length; i++) {
-    const obs = ROAD_OBSTRUCTIONS[i];
-    const dx = state.x - obs.x;
-    const dz = state.z - obs.z;
-    const minDist = obs.radius + 1.15;
-    const distSq = dx * dx + dz * dz;
-    if (distSq < minDist * minDist) {
-      const dist = Math.sqrt(distSq) || 0.001;
-      const nx = dx / dist;
-      const nz = dz / dist;
-      const pen = Math.min(minDist - dist, 1.2);
-      state.x += nx * pen;
-      state.z += nz * pen;
-      const vn = state.vx * nx + state.vz * nz;
-      scrubSolidHit(state, vn, nx, nz, {
-        threshold: 0.7,
+  const resolveCircularProp = (px: number, pz: number, pr: number, bounceVal: number) => {
+    let bestPen = 0;
+    let bestNx = 0;
+    let bestNz = 0;
+    for (let ci = 0; ci < MODEL_T_HULL_CIRCLES.length; ci++) {
+      const hc = MODEL_T_HULL_CIRCLES[ci];
+      const cx = state.x + newSin * hc.zOffset;
+      const cz = state.z + newCos * hc.zOffset;
+      const dx = cx - px;
+      const dz = cz - pz;
+      const minDist = pr + hc.radius;
+      const distSq = dx * dx + dz * dz;
+      if (distSq < minDist * minDist) {
+        const dist = Math.sqrt(distSq) || 0.001;
+        const pen = minDist - dist;
+        if (pen > bestPen) {
+          bestPen = pen;
+          bestNx = dx / dist;
+          bestNz = dz / dist;
+        }
+      }
+    }
+    if (bestPen > 0) {
+      touchedStaticSolid = true;
+      const clampedPen = Math.min(bestPen, 1.2);
+      state.x += bestNx * clampedPen;
+      state.z += bestNz * clampedPen;
+      const vn = state.vx * bestNx + state.vz * bestNz;
+      scrubSolidHit(state, vn, bestNx, bestNz, {
+        threshold: 0.8,
         divisor: 3.3,
         floor: 0.34,
-        bounce: 1.08,
-        keep: 0.7,
-        yawDamp: 0.72,
+        bounce: bounceVal,
+        keep: 0.65,
+        yawDamp: 0.65,
       });
     }
+  };
+
+  // Solid collision against small road obstructions (crates, wool bales, sawhorses, barrows)
+  for (let i = 0; i < ROAD_OBSTRUCTIONS.length; i++) {
+    const obs = ROAD_OBSTRUCTIONS[i];
+    resolveCircularProp(obs.x, obs.z, obs.radius, 1.04);
+  }
+
+  // Solid collision against street tree guards & timber telegraph poles (shared with oamaruWorld.ts)
+  for (let i = 0; i < STATIC_PROP_COLLIDERS.length; i++) {
+    const prop = STATIC_PROP_COLLIDERS[i];
+    resolveCircularProp(prop.x, prop.z, prop.radius, 1.03);
+  }
+
+  // Eliminate micro-jitter when parked/wedged against a static wall, kerb prop, or tree guard
+  if (touchedStaticSolid && Math.hypot(state.vx, state.vz) < 0.14) {
+    state.vx = 0;
+    state.vz = 0;
+    state.yawRate *= 0.25;
+    state.speedMps = 0;
+    state.speedMph = 0;
+    state.forwardSpeedMps = 0;
   }
 
   state.distanceDrivenMiles += Math.hypot(state.x - prevX, state.z - prevZ) * 0.000621371;
@@ -596,11 +796,18 @@ export function stepVehiclePhysics(
   const onDustySurface =
     state.currentSurface === 'mud' ||
     state.currentSurface === 'grass' ||
+    state.currentSurface === 'gravel' ||
     state.currentSurface === 'macadam' ||
     state.currentSurface === 'cobbles';
   if (state.speedMps > 1.0 && env.wetness < 0.35 && onDustySurface) {
     const rate =
-      state.currentSurface === 'mud' ? 0.15 : state.currentSurface === 'grass' ? 0.05 : 0.028;
+      state.currentSurface === 'mud'
+        ? 0.15
+        : state.currentSurface === 'gravel'
+          ? 0.075
+          : state.currentSurface === 'grass'
+            ? 0.05
+            : 0.028;
     state.mudAccumulation = clamp(
       state.mudAccumulation + dt * rate * clamp(state.speedMps / 4, 0.3, 1.4),
       0,
@@ -615,13 +822,15 @@ export function stepVehiclePhysics(
     state.courtesyScore = clamp(state.courtesyScore + dt * 0.35, 0, 100);
   }
 
-  // 9. Suspension Heave, Pitch & Roll (never sink below ground at vehicle center)
+  // 9. Suspension Heave, Pitch & Roll (never sink wheels below road ribbon or jump violently at kerb transitions)
   const postSample = getTerrainSample(state.x, state.z);
-  const targetY = Math.max(avgTerrainH, postSample.height - 0.04);
-  const ySpring = (targetY - state.y) * 95 - state.vy * 14;
+  const maxCornerH = Math.max(cornerHeights[0], cornerHeights[1], cornerHeights[2], cornerHeights[3]);
+  const surfaceLift = postSample.surface === 'grass' || postSample.surface === 'water' ? 0.015 : 0.036;
+  const targetY = Math.max(avgTerrainH, postSample.height - 0.015, maxCornerH - 0.105) + surfaceLift;
+  const ySpring = (targetY - state.y) * 90 - state.vy * 18;
   state.vy += ySpring * dt;
   state.y += state.vy * dt;
-  const floorGuardY = Math.max(targetY - 0.12, postSample.height - 0.05);
+  const floorGuardY = Math.max(targetY - 0.06, postSample.height + surfaceLift - 0.03, maxCornerH - 0.11);
   if (state.y < floorGuardY) {
     state.y = floorGuardY;
     state.vy = Math.max(0, state.vy);
@@ -637,12 +846,9 @@ export function stepVehiclePhysics(
 
   const accelPitch = clamp(-(netLongitudinal / MASS_KG) * 0.012, -0.06, 0.06);
   const cornerRoll = clamp(state.yawRate * forwardVel * 0.016, -0.09, 0.09);
-  const idleVibration = state.engineRunning
-    ? Math.sin(performance.now() * 0.045) * 0.0025 * (1 - clamp(state.speedMps / 5, 0, 1))
-    : 0;
 
   state.pitch = clamp(approach(state.pitch, terrainPitch + accelPitch, 1.2, dt), -0.32, 0.32);
-  state.roll = clamp(approach(state.roll, terrainRoll + cornerRoll + idleVibration, 1.4, dt), -0.28, 0.28);
+  state.roll = clamp(approach(state.roll, terrainRoll + cornerRoll, 1.4, dt), -0.28, 0.28);
 
   // 10. Nearest Landmark
   let closest = OAMARU_LANDMARKS[0];
@@ -657,7 +863,7 @@ export function stepVehiclePhysics(
   state.nearestLandmark = bestDist <= closest.radius + 14 ? closest : null;
 
   // 11. Circuit Lap & Sector Timing
-  if (state.speedMps > 0.25 || state.currentLapSec > 0) {
+  if (!holdOnGrid && (state.speedMps > 0.25 || state.currentLapSec > 0)) {
     state.currentLapSec += dt;
   }
   const cp = CIRCUIT_CHECKPOINTS[state.nextSector];

@@ -1,4 +1,4 @@
-import { ColliderBox, Landmark, SurfaceType, TerrainSample } from './types';
+import { ColliderBox, Landmark, SurfaceType, TerrainSample, TrialMode } from './types';
 
 export interface CircuitCheckpoint {
   index: number;
@@ -12,7 +12,7 @@ export const CIRCUIT_LOOP_POINTS: readonly [number, number][] = [
   [-104, 0], // Turn 6 exit onto Harbour St
   [95, 0], // Turn 1 onto Quay Esplanade
   [95, 196], // Turn 2: Cape Wanbrow Coastal Climb Summit
-  [-152, 196], // Turn 3: Lighthouse Summit Ridge West
+  [-152, 196], // Turn 3: Cape Wanbrow Summit Ridge West
   [-152, -148], // Turn 4: Severn St North Past Overbridge
   [-104, -148], // Turn 5: Thames North Civic Loop
 ];
@@ -20,7 +20,7 @@ export const CIRCUIT_LOOP_POINTS: readonly [number, number][] = [
 export const CIRCUIT_CHECKPOINTS: CircuitCheckpoint[] = [
   { index: 0, label: 'Start / Finish (Harbour St)', x: -56, z: 0, radius: 11 },
   { index: 1, label: 'Sector 1 (Cape Wanbrow Climb)', x: 95, z: 152, radius: 14 },
-  { index: 2, label: 'Sector 2 (Lighthouse Summit Ridge)', x: -28, z: 196, radius: 14 },
+  { index: 2, label: 'Sector 2 (Cape Wanbrow Summit Ridge)', x: -28, z: 196, radius: 14 },
   { index: 3, label: 'Sector 3 (Thames North Speed Trap)', x: -128, z: -148, radius: 14 },
 ];
 
@@ -52,7 +52,7 @@ export interface SideStreetBlockade {
 }
 
 export const SIDE_STREET_BLOCKADES: SideStreetBlockade[] = [
-  { id: 'wharf-gate', x: 105, z: 0, yaw: Math.PI / 2, width: 12, hasCart: true, spectatorCount: 4 },
+  { id: 'wharf-gate', x: 106.5, z: 0, yaw: Math.PI / 2, width: 12, hasCart: true, spectatorCount: 4 },
   { id: 'quay-north', x: 95, z: -11.5, yaw: 0, width: 12, hasCart: true, spectatorCount: 3 },
   { id: 'tyne-north', x: -24, z: -11.5, yaw: 0, width: 12, hasCart: true, spectatorCount: 4 },
   { id: 'tyne-south', x: -24, z: 11.5, yaw: Math.PI, width: 12, hasCart: true, spectatorCount: 3 },
@@ -80,15 +80,15 @@ export const OAMARU_LANDMARKS: Landmark[] = [
   {
     id: 'criterion',
     name: 'Criterion Hotel',
-    subtitle: 'Tyne & Harbour Corner · Licensed Victualler',
+    subtitle: 'Tyne & Harbour Corner · Temperance Hotel',
     x: -48,
     z: 14,
     radius: 20,
   },
   {
-    id: 'meeks-grain',
-    name: "Meek's Grain & Flour Store",
-    subtitle: 'Oamaru Limestone Storehouses',
+    id: 'connell-clowes',
+    name: 'Connell & Clowes',
+    subtitle: 'Harbour Street',
     x: 22,
     z: -8,
     radius: 18,
@@ -110,9 +110,9 @@ export const OAMARU_LANDMARKS: Landmark[] = [
     radius: 34,
   },
   {
-    id: 'wanbrow-lighthouse',
-    name: 'Cape Wanbrow Lighthouse & Signal',
-    subtitle: '1914 Maritime Beacon & Summit Ridge',
+    id: 'wanbrow-lookout',
+    name: 'Cape Wanbrow Summit Lookout',
+    subtitle: 'Cape Wanbrow Summit Ridge',
     x: 20,
     z: 196,
     radius: 40,
@@ -127,15 +127,15 @@ export const OAMARU_LANDMARKS: Landmark[] = [
   },
   {
     id: 'severn-courthouse',
-    name: 'Severn St & Courthouse',
+    name: 'Severn St & Oamaru Courthouse',
     subtitle: 'Western Victorian Terrace',
     x: -152,
     z: 20,
     radius: 34,
   },
   {
-    id: 'forrester-gallery',
-    name: 'Forrester Gallery (Bank of NSW)',
+    id: 'bank-of-nsw',
+    name: 'Bank of New South Wales',
     subtitle: 'Corinthian Portico · Thames & Itchen',
     x: -104,
     z: -48,
@@ -143,8 +143,8 @@ export const OAMARU_LANDMARKS: Landmark[] = [
   },
   {
     id: 'thames-overbridge',
-    name: 'Thames North Railway Overbridge',
-    subtitle: 'Waitaki Flour Mill & Constable Speed Trap',
+    name: 'N.Z.R. Railway Overbridge',
+    subtitle: 'Steam Flour Mill & Constable Speed Trap',
     x: -104,
     z: -120,
     radius: 28,
@@ -212,6 +212,33 @@ export const ROAD_OBSTRUCTIONS: RoadObstruction[] = [
   { id: 'obs-crate-northloop', x: -130, z: -143.5, radius: 0.68, yaw: 0.5, kind: 'crate' },
 ];
 
+export const TREE_GUARD_COORDS: readonly [number, number][] = [
+  [-112.1, -56], [-112.1, -42], [-112.1, -28], [-112.1, -14],
+  [-112.1, 16], [-112.1, 30], [-112.1, 44], [-112.1, 58], [-112.1, 72], [-112.1, 86],
+  [-95.9, -56], [-95.9, -42], [-95.9, -28], [-95.9, -14],
+  [-95.9, 16], [-95.9, 30], [-95.9, 44], [-95.9, 58], [-95.9, 72], [-95.9, 86],
+  [-82, -7.9], [-68, -7.9], [-40, -7.9], [-10, -7.9], [6, -7.9], [36, -7.9], [62, -7.9],
+  [-82, 7.9], [-68, 7.9], [-40, 7.9], [-10, 7.9], [6, 7.9], [36, 7.9], [62, 7.9],
+];
+
+export const TELEGRAPH_POLE_SPECS: readonly [number, number, number][] = [
+  [-113.5, -50, 0], [-113.5, -20, 0], [-113.5, 18, 0], [-113.5, 50, 0], [-113.5, 82, 0],
+  [-160.2, -40, 0], [-160.2, -5, 0], [-160.2, 32, 0], [-160.2, 68, 0], [-160.2, 102, 0],
+  [-130, -76, Math.PI / 2], [-72, -76, Math.PI / 2], [-18, -76, Math.PI / 2], [32, -76, Math.PI / 2],
+  [-120, 110.2, Math.PI / 2], [-64, 110.2, Math.PI / 2], [12, 110.2, Math.PI / 2], [68, 110.2, Math.PI / 2],
+];
+
+export interface StaticPropCollider {
+  x: number;
+  z: number;
+  radius: number;
+}
+
+export const STATIC_PROP_COLLIDERS: readonly StaticPropCollider[] = [
+  ...TREE_GUARD_COORDS.map(([x, z]) => ({ x, z, radius: 0.44 })),
+  ...TELEGRAPH_POLE_SPECS.map(([x, z]) => ({ x, z, radius: 0.22 })),
+];
+
 export const WORLD_COLLIDERS: ColliderBox[] = [
   // Building blocks enclosing the urban circuit cleanly
   { minX: -94, maxX: -36, minZ: -58, maxZ: -11, label: 'North-West Whitestone Block' },
@@ -224,31 +251,55 @@ export const WORLD_COLLIDERS: ColliderBox[] = [
   { minX: -94, maxX: -36, minZ: -102, maxZ: -77, label: 'Itchen North-West Terrace' },
   { minX: -12, maxX: 84, minZ: -102, maxZ: -77, label: 'Itchen North-East Terrace' },
   { minX: -186, maxX: -161, minZ: -58, maxZ: 96, label: 'Severn St West Terrace' },
-  { minX: -92, maxX: -62, minZ: -136, maxZ: -112, label: 'Waitaki Flour & Woollen Mill' },
+  { minX: -92, maxX: -62, minZ: -136, maxZ: -112, label: 'Steam Flour Mill' },
   { minX: -142, maxX: -114, minZ: -132, maxZ: -116, label: 'Thames-Severn Overbridge Pier' },
   { minX: -168, maxX: -160, minZ: -132, maxZ: -116, label: 'Severn Overbridge West Abutment' },
-  { minX: 28, maxX: 56, minZ: 162, maxZ: 186, label: 'Cape Wanbrow Lighthouse Compound' },
+  { minX: 28, maxX: 56, minZ: 162, maxZ: 186, label: 'Cape Wanbrow Summit Lookout Compound' },
 
   // Harbour Seawall Edge Colliders (keep Sumpter Wharf |z| <= 7.2 open, guard cliff drop-offs)
   { minX: 102.5, maxX: 111, minZ: -170, maxZ: -9, label: 'North Harbour Seawall' },
   { minX: 102.5, maxX: 111, minZ: 9, maxZ: 220, label: 'South Harbour Seawall' },
 
   // Natural Side-Street Blockade Colliders (carts, barrels, barriers & spectators)
-  { minX: 103, maxX: 111, minZ: -9, maxZ: 9, label: 'Sumpter Wharf Barricade' },
-  { minX: 87, maxX: 103, minZ: -17, maxZ: -9, label: 'Quay North Carts' },
-  { minX: -32, maxX: -16, minZ: -16, maxZ: -9, label: 'Tyne North Carts' },
-  { minX: -32, maxX: -16, minZ: 9, maxZ: 16, label: 'Tyne South Carts' },
-  { minX: -32, maxX: -16, minZ: 104, maxZ: 111, label: 'Tyne Wansbeck Barrier' },
-  { minX: -112, maxX: -96, minZ: 104, maxZ: 111, label: 'Thames Wansbeck Barrier' },
-  { minX: -112, maxX: -96, minZ: 9, maxZ: 16, label: 'Thames South Barrier' },
-  { minX: -96, maxX: -88, minZ: -76, maxZ: -60, label: 'Itchen East Carts' },
-  { minX: -119, maxX: -112, minZ: -9, maxZ: 9, label: 'Harbour West Carts' },
-  { minX: -168, maxX: -159, minZ: 110, maxZ: 126, label: 'Wansbeck West Barrier' },
-  { minX: 87, maxX: 103, minZ: 204, maxZ: 213, label: 'Quay Summit End Barrier' },
-  { minX: -161, maxX: -143, minZ: 204, maxZ: 213, label: 'Severn Summit End Barrier' },
-  { minX: -112, maxX: -96, minZ: -166, maxZ: -156, label: 'Thames North End Barrier' },
-  { minX: -161, maxX: -143, minZ: -166, maxZ: -156, label: 'Severn North End Barrier' },
+  { minX: 103, maxX: 111, minZ: -9, maxZ: 9, label: 'Sumpter Wharf Barricade', isBlockade: true },
+  { minX: 87, maxX: 103, minZ: -17, maxZ: -9, label: 'Quay North Carts', isBlockade: true },
+  { minX: -32, maxX: -16, minZ: -16, maxZ: -9, label: 'Tyne North Carts', isBlockade: true },
+  { minX: -32, maxX: -16, minZ: 9, maxZ: 16, label: 'Tyne South Carts', isBlockade: true },
+  { minX: -32, maxX: -16, minZ: 104, maxZ: 111, label: 'Tyne Wansbeck Barrier', isBlockade: true },
+  { minX: -112, maxX: -96, minZ: 104, maxZ: 111, label: 'Thames Wansbeck Barrier', isBlockade: true },
+  { minX: -112, maxX: -96, minZ: 9, maxZ: 16, label: 'Thames South Barrier', isBlockade: true },
+  { minX: -96, maxX: -88, minZ: -76, maxZ: -60, label: 'Itchen East Carts', isBlockade: true },
+  { minX: -119, maxX: -112, minZ: -9, maxZ: 9, label: 'Harbour West Carts', isBlockade: true },
+  { minX: -168, maxX: -159, minZ: 110, maxZ: 126, label: 'Wansbeck West Barrier', isBlockade: true },
+  { minX: 87, maxX: 103, minZ: 204, maxZ: 213, label: 'Quay Summit End Barrier', isBlockade: true },
+  { minX: -161, maxX: -143, minZ: 204, maxZ: 213, label: 'Severn Summit End Barrier', isBlockade: true },
+  { minX: -112, maxX: -96, minZ: -166, maxZ: -156, label: 'Thames North End Barrier', isBlockade: true },
+  { minX: -161, maxX: -143, minZ: -166, maxZ: -156, label: 'Severn North End Barrier', isBlockade: true },
 ];
+
+// Precomputed Pre-Race collider list: splits every half-built side-street blockade
+// into two outer shoulder wing boxes (~26% each) so the centre ~7.5m stays drivable.
+const PRE_RACE_WORLD_COLLIDERS: ColliderBox[] = WORLD_COLLIDERS.flatMap((box) => {
+  if (!box.isBlockade) return [box];
+  const spanX = box.maxX - box.minX;
+  const spanZ = box.maxZ - box.minZ;
+  if (spanX >= spanZ) {
+    const wing = Math.min(3.8, spanX * 0.24);
+    return [
+      { minX: box.minX, maxX: box.minX + wing, minZ: box.minZ, maxZ: box.maxZ, label: box.label, isBlockade: true },
+      { minX: box.maxX - wing, maxX: box.maxX, minZ: box.minZ, maxZ: box.maxZ, label: box.label, isBlockade: true },
+    ];
+  }
+  const wing = Math.min(3.8, spanZ * 0.24);
+  return [
+    { minX: box.minX, maxX: box.maxX, minZ: box.minZ, maxZ: box.minZ + wing, label: box.label, isBlockade: true },
+    { minX: box.minX, maxX: box.maxX, minZ: box.maxZ - wing, maxZ: box.maxZ, label: box.label, isBlockade: true },
+  ];
+});
+
+export function getActiveWorldColliders(trialMode: TrialMode): readonly ColliderBox[] {
+  return trialMode === 'race' ? WORLD_COLLIDERS : PRE_RACE_WORLD_COLLIDERS;
+}
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
@@ -275,13 +326,60 @@ function samplePotholeAt(x: number, z: number): { dip: number; bumpBoost: number
   return { dip: 0, bumpBoost: 0, rutBias: 0 };
 }
 
+export interface FootpathRect {
+  xMin: number;
+  xMax: number;
+  zMin: number;
+  zMax: number;
+  kerbEdge: 'north' | 'south' | 'east' | 'west';
+}
+
+export const FOOTPATH_RECTS: FootpathRect[] = [
+  // Harbour St North & South Flagstone Pavements (spanning kerb to building plinth line)
+  { xMin: -94, xMax: -31.5, zMin: -12.2, zMax: -7.25, kerbEdge: 'north' },
+  { xMin: -16.5, xMax: 86, zMin: -12.2, zMax: -7.25, kerbEdge: 'north' },
+  { xMin: -94, xMax: -31.5, zMin: 7.25, zMax: 12.2, kerbEdge: 'south' },
+  { xMin: -16.5, xMax: 86, zMin: 7.25, zMax: 12.2, kerbEdge: 'south' },
+  // Thames St East & West Flagstone Pavements
+  { xMin: -115.2, xMax: -111.5, zMin: -60, zMax: -10.8, kerbEdge: 'east' },
+  { xMin: -115.2, xMax: -111.5, zMin: 10.8, zMax: 105, kerbEdge: 'east' },
+  { xMin: -96.5, xMax: -93.6, zMin: -60, zMax: -10.8, kerbEdge: 'west' },
+  { xMin: -96.5, xMax: -93.6, zMin: 10.8, zMax: 105, kerbEdge: 'west' },
+  // Itchen, Severn, Thames North & Summit Flagstone Pavements
+  { xMin: -143, xMax: -31.5, zMin: -77.6, zMax: -74.8, kerbEdge: 'north' },
+  { xMin: -143, xMax: -31.5, zMin: -61.2, zMax: -57.8, kerbEdge: 'south' },
+  { xMin: -144.8, xMax: -141.6, zMin: -58, zMax: 104, kerbEdge: 'west' },
+  { xMin: -161.6, xMax: -159.2, zMin: -58, zMax: 96, kerbEdge: 'east' },
+  { xMin: -115.2, xMax: -111.5, zMin: -140, zMax: -76, kerbEdge: 'east' },
+  { xMin: -96.5, xMax: -93.6, zMin: -140, zMax: -76, kerbEdge: 'west' },
+  { xMin: -16, xMax: 84, zMin: 185.8, zMax: 188.8, kerbEdge: 'south' },
+];
+
+export function isOnFootpath(x: number, z: number): boolean {
+  for (let i = 0; i < FOOTPATH_RECTS.length; i++) {
+    const f = FOOTPATH_RECTS[i];
+    if (x >= f.xMin && x <= f.xMax && z >= f.zMin && z <= f.zMax) return true;
+  }
+  return false;
+}
+
+function isInUrbanBuildingLot(x: number, z: number): boolean {
+  // First 12 entries in WORLD_COLLIDERS are the urban building compounds
+  for (let i = 0; i < 12; i++) {
+    const b = WORLD_COLLIDERS[i];
+    if (x >= b.minX - 1 && x <= b.maxX + 1 && z >= b.minZ - 1 && z <= b.maxZ + 1) return true;
+  }
+  return false;
+}
+
 /**
  * Computes terrain elevation y(x, z) and surface classification for the extended 1914 Oamaru circuit.
  */
 export function getTerrainHeightAndSurface(
   x: number,
   z: number,
-  skipPotholes = false
+  skipPotholes = false,
+  skipFootpath = false
 ): {
   height: number;
   surface: SurfaceType;
@@ -366,6 +464,18 @@ export function getTerrainHeightAndSurface(
     };
   }
 
+  // Loose Otago Coastal Gravel along Cape Wanbrow headland climb, Summit Ridge & Wansbeck terrace
+  if (z > 78 && (onQuayRoad || onWansbeckRidge || onWanbrowSummit)) {
+    const shingleMicro = Math.sin(x * 3.1 + z * 2.4) * 0.012;
+    const hole = skipPotholes ? { dip: 0, bumpBoost: 0, rutBias: 0 } : samplePotholeAt(x, z);
+    return {
+      height: baseHeight + 0.045 + shingleMicro - hole.dip,
+      surface: 'gravel',
+      bumpAmplitude: 0.018 + hole.bumpBoost,
+      rutPull: hole.rutBias + Math.sin(x * 0.28 + z * 0.22) * 0.025,
+    };
+  }
+
   // Compacted Oamaru Limestone Macadam across the circuit
   if (
     onHarbourSt ||
@@ -388,6 +498,26 @@ export function getTerrainHeightAndSurface(
     };
   }
 
+  // Raised Stone Flagstone Footpaths (+0.14m above smooth base datum)
+  if (!skipFootpath && isOnFootpath(x, z)) {
+    return {
+      height: baseHeight + 0.14,
+      surface: 'macadam',
+      bumpAmplitude: 0.007,
+      rutPull: 0,
+    };
+  }
+
+  // Keep urban building lots level with surrounding streets rather than undulating wildly
+  if (isInUrbanBuildingLot(x, z) || (skipFootpath && isOnFootpath(x, z))) {
+    return {
+      height: baseHeight + 0.06,
+      surface: 'grass',
+      bumpAmplitude: 0.012,
+      rutPull: 0,
+    };
+  }
+
   const undulation = Math.sin(x * 0.08) * Math.cos(z * 0.08) * 0.25;
   return {
     height: baseHeight + undulation,
@@ -398,12 +528,12 @@ export function getTerrainHeightAndSurface(
 }
 
 export function getTerrainSample(x: number, z: number): TerrainSample {
-  const center = getTerrainHeightAndSurface(x, z);
+  const center = getTerrainHeightAndSurface(x, z, true);
   const eps = 0.25;
-  const hL = getTerrainHeightAndSurface(x - eps, z).height;
-  const hR = getTerrainHeightAndSurface(x + eps, z).height;
-  const hD = getTerrainHeightAndSurface(x, z - eps).height;
-  const hU = getTerrainHeightAndSurface(x, z + eps).height;
+  const hL = getTerrainHeightAndSurface(x - eps, z, true).height;
+  const hR = getTerrainHeightAndSurface(x + eps, z, true).height;
+  const hD = getTerrainHeightAndSurface(x, z - eps, true).height;
+  const hU = getTerrainHeightAndSurface(x, z + eps, true).height;
 
   const dx = (hR - hL) / (2 * eps);
   const dz = (hU - hD) / (2 * eps);
@@ -414,23 +544,27 @@ export function getTerrainSample(x: number, z: number): TerrainSample {
 
   switch (center.surface) {
     case 'macadam':
-      grip = 0.80;
-      rollingResistance = 0.022;
+      grip = 0.84;
+      rollingResistance = 0.020;
       break;
     case 'cobbles':
       grip = 0.74;
-      rollingResistance = 0.026;
+      rollingResistance = 0.025;
+      break;
+    case 'gravel':
+      grip = 0.60;
+      rollingResistance = 0.036;
       break;
     case 'wharf':
       grip = 0.76;
       rollingResistance = 0.018;
       break;
     case 'mud':
-      grip = 0.44;
-      rollingResistance = 0.085;
+      grip = 0.34;
+      rollingResistance = 0.088;
       break;
     case 'grass':
-      grip = 0.58;
+      grip = 0.50;
       rollingResistance = 0.055;
       break;
     case 'water':

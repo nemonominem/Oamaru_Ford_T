@@ -7,6 +7,7 @@ export type SignStyle = 'goldleaf' | 'ghost' | 'painted' | 'roofsign';
 export interface TextureBundle {
   limestone: THREE.CanvasTexture;
   limestoneBump: THREE.CanvasTexture;
+  limestoneWeathered: THREE.CanvasTexture;
   limestoneRusticated: THREE.CanvasTexture;
   limestoneRusticatedBump: THREE.CanvasTexture;
   polychromeStone: THREE.CanvasTexture;
@@ -46,6 +47,14 @@ export interface TextureBundle {
     fgColor: string,
     accentColor: string,
     kind: 'mural' | 'blade' | 'aboard'
+  ) => THREE.CanvasTexture;
+  createPeelingPosterTexture: (
+    headline: string,
+    subline: string,
+    bgColor: string,
+    fgColor: string,
+    accentColor: string,
+    seed: number
   ) => THREE.CanvasTexture;
   dispose: () => void;
 }
@@ -178,6 +187,90 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
   const limestone = configureTexture(limeCanvas, 2, 2, maxAnisotropy, true);
   const limestoneBump = configureTexture(limeBumpCanvas, 2, 2, maxAnisotropy, false);
   createdTextures.push(limestone, limestoneBump);
+
+  // 1b. Grimy Weathered Limestone with Soot Streaks, Damp Lichen & Peeling Old Paint (for stables, warehouses, backstreet blocks)
+  const wLimeCanvas = document.createElement('canvas');
+  wLimeCanvas.width = 512;
+  wLimeCanvas.height = 512;
+  const wlCtx = wLimeCanvas.getContext('2d')!;
+  wlCtx.drawImage(limeCanvas, 0, 0);
+  const randWL = seededNoise(1899);
+
+  // Overall warm-sooty patina darkening
+  wlCtx.fillStyle = 'rgba(84, 73, 56, 0.22)';
+  wlCtx.fillRect(0, 0, 512, 512);
+
+  // Vertical coal-soot & rain runoff streaks from ledges/gutters
+  for (let s = 0; s < 36; s++) {
+    const sx = randWL() * 512;
+    const sw = 8 + randWL() * 26;
+    const sh = 90 + randWL() * 340;
+    const sy = randWL() * 140;
+    const streakGrad = wlCtx.createLinearGradient(0, sy, 0, sy + sh);
+    streakGrad.addColorStop(0, `rgba(48, 42, 34, ${0.18 + randWL() * 0.22})`);
+    streakGrad.addColorStop(0.55, `rgba(62, 54, 42, ${0.10 + randWL() * 0.12})`);
+    streakGrad.addColorStop(1, 'rgba(62, 54, 42, 0)');
+    wlCtx.fillStyle = streakGrad;
+    wlCtx.fillRect(sx, sy, sw, sh);
+  }
+
+  // Peeling old ochre / limewash paint flakes revealing rough grey-buff stone underneath
+  const flakeColors = ['rgba(182, 146, 98, 0.42)', 'rgba(154, 162, 144, 0.36)', 'rgba(204, 192, 166, 0.45)'];
+  for (let p = 0; p < 18; p++) {
+    const px = 20 + randWL() * 440;
+    const py = 20 + randWL() * 440;
+    const pw = 28 + randWL() * 88;
+    const ph = 18 + randWL() * 58;
+    // Shadow edge of curling paint layer
+    wlCtx.fillStyle = 'rgba(42, 34, 24, 0.36)';
+    wlCtx.beginPath();
+    wlCtx.moveTo(px + 2, py + 3);
+    wlCtx.lineTo(px + pw + 3, py + 5);
+    wlCtx.lineTo(px + pw - 6, py + ph + 3);
+    wlCtx.lineTo(px + 8, py + ph - 2);
+    wlCtx.closePath();
+    wlCtx.fill();
+
+    // Peeled flake remnant
+    wlCtx.fillStyle = flakeColors[p % flakeColors.length];
+    wlCtx.beginPath();
+    wlCtx.moveTo(px, py);
+    wlCtx.lineTo(px + pw, py + 3);
+    wlCtx.lineTo(px + pw - 9, py + ph);
+    wlCtx.lineTo(px + 6, py + ph - 5);
+    wlCtx.closePath();
+    wlCtx.fill();
+
+    // Exposed scarred stone patch inside peeled tear
+    wlCtx.fillStyle = 'rgba(118, 106, 86, 0.44)';
+    wlCtx.fillRect(px + pw * 0.22, py + ph * 0.25, pw * 0.44, ph * 0.42);
+  }
+
+  // Rising damp / greenish-brown harbour moss near lower courses
+  const dampGrad = wlCtx.createLinearGradient(0, 390, 0, 512);
+  dampGrad.addColorStop(0, 'rgba(54, 58, 38, 0)');
+  dampGrad.addColorStop(0.6, 'rgba(58, 56, 38, 0.24)');
+  dampGrad.addColorStop(1, 'rgba(42, 40, 28, 0.46)');
+  wlCtx.fillStyle = dampGrad;
+  wlCtx.fillRect(0, 390, 512, 122);
+
+  // Fine masonry hairline cracks & grime grit
+  wlCtx.strokeStyle = 'rgba(52, 44, 34, 0.42)';
+  wlCtx.lineWidth = 1.4;
+  for (let c = 0; c < 14; c++) {
+    let cx = randWL() * 512;
+    let cy = randWL() * 512;
+    wlCtx.beginPath();
+    wlCtx.moveTo(cx, cy);
+    for (let seg = 0; seg < 5; seg++) {
+      cx += (randWL() - 0.5) * 24;
+      cy += 8 + randWL() * 20;
+      wlCtx.lineTo(cx, cy);
+    }
+    wlCtx.stroke();
+  }
+  const limestoneWeathered = configureTexture(wLimeCanvas, 2, 2, maxAnisotropy, true);
+  createdTextures.push(limestoneWeathered);
 
   // 2. Rusticated Limestone Base + Chamfered Relief Bump Map
   const rustCanvas = document.createElement('canvas');
@@ -821,6 +914,26 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
   createdTextures.push(clockFace);
 
   // 15. Period Fascia & Weathered Ghost Sign Factory
+  const fitFontSize = (
+    ctx: CanvasRenderingContext2D,
+    text: string,
+    maxWidth: number,
+    weight: string,
+    startPx: number,
+    minPx: number,
+    fontFamily = 'Georgia, serif'
+  ): string => {
+    let sizePx = startPx;
+    while (sizePx > minPx) {
+      ctx.font = `${weight} ${sizePx}px ${fontFamily}`;
+      if (ctx.measureText(text).width <= maxWidth) break;
+      sizePx -= 2;
+    }
+    const font = `${weight} ${sizePx}px ${fontFamily}`;
+    ctx.font = font;
+    return font;
+  };
+
   const createSignTexture = (
     title: string,
     subtitle: string,
@@ -833,6 +946,7 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
     sCanvas.height = 256;
     const ctx = sCanvas.getContext('2d')!;
     const randSign = seededNoise(title.length * 97 + subtitle.length * 31);
+    const upperTitle = title.toUpperCase();
 
     if (style === 'ghost') {
       // Weathered Oamaru stone / painted mercantile ghost sign
@@ -847,12 +961,13 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
       ctx.fillStyle = 'rgba(42, 34, 26, 0.78)';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = 'bold 58px Georgia, serif';
-      ctx.fillText(title.toUpperCase(), 512, 98);
+      fitFontSize(ctx, upperTitle, 940, 'bold', 58, 26);
+      ctx.fillText(upperTitle, 512, 98, 940);
 
-      ctx.font = '600 28px Georgia, serif';
+      const upperSub = subtitle.toUpperCase();
+      fitFontSize(ctx, upperSub, 940, '600', 28, 18);
       ctx.fillStyle = 'rgba(72, 54, 38, 0.72)';
-      ctx.fillText(subtitle.toUpperCase(), 512, 174);
+      ctx.fillText(upperSub, 512, 174, 940);
 
       // Natural stone flecking / weathering streaks
       for (let i = 0; i < 420; i++) {
@@ -869,11 +984,12 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = '#f4eee0';
-      ctx.font = 'bold 84px Georgia, serif';
-      ctx.fillText(title.toUpperCase(), 512, 104);
-      ctx.font = '600 32px Georgia, serif';
+      fitFontSize(ctx, upperTitle, 920, 'bold', 80, 32);
+      ctx.fillText(upperTitle, 512, 104, 920);
+      const upperSub = subtitle.toUpperCase();
+      fitFontSize(ctx, upperSub, 920, '600', 32, 18);
       ctx.fillStyle = '#d4c3a3';
-      ctx.fillText(subtitle.toUpperCase(), 512, 188);
+      ctx.fillText(upperSub, 512, 188, 920);
     } else {
       ctx.fillStyle = bgColor;
       ctx.fillRect(0, 0, 1024, 256);
@@ -888,17 +1004,22 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 
-      // Subtle embossed shadow under gold-leaf serif lettering
+      const hasSub = subtitle.trim().length > 0;
+      const titleY = hasSub ? 105 : 128;
+
+      // Subtle embossed shadow under gold-leaf serif lettering, fitted safely inside inner border
+      fitFontSize(ctx, upperTitle, 900, 'bold', hasSub ? 56 : 64, 24);
       ctx.fillStyle = 'rgba(10, 8, 6, 0.55)';
-      ctx.font = 'bold 58px Georgia, serif';
-      ctx.fillText(title.toUpperCase(), 515, 109);
+      ctx.fillText(upperTitle, 515, titleY + 4, 900);
 
       ctx.fillStyle = textColor;
-      ctx.fillText(title.toUpperCase(), 512, 105);
+      ctx.fillText(upperTitle, 512, titleY, 900);
 
-      ctx.font = '500 29px Georgia, serif';
-      ctx.fillStyle = '#f1e5c8';
-      ctx.fillText(subtitle, 512, 178);
+      if (hasSub) {
+        fitFontSize(ctx, subtitle, 910, '500', 29, 16);
+        ctx.fillStyle = '#f1e5c8';
+        ctx.fillText(subtitle, 512, 178, 910);
+      }
     }
 
     const tex = new THREE.CanvasTexture(sCanvas);
@@ -923,20 +1044,22 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
     { x: 350, y: 14, w: 148, h: 228, bg: '#e3cbb7', fg: '#1f1814', accent: '#1d3752', top: 'OAMARU', mid: 'MOTOR TRIALS', bot: 'HARBOUR ST' },
   ];
   handbills.forEach((hb) => {
+    const safeW = hb.w - 24;
     poCtx.fillStyle = hb.bg;
     poCtx.fillRect(hb.x, hb.y, hb.w, hb.h);
     poCtx.strokeStyle = hb.accent;
     poCtx.lineWidth = 4;
     poCtx.strokeRect(hb.x + 5, hb.y + 5, hb.w - 10, hb.h - 10);
     poCtx.textAlign = 'center';
+    poCtx.textBaseline = 'middle';
     poCtx.fillStyle = hb.accent;
-    poCtx.font = 'bold 18px Georgia, serif';
-    poCtx.fillText(hb.top, hb.x + hb.w * 0.5, hb.y + hb.h * 0.28);
+    fitFontSize(poCtx, hb.top, safeW, 'bold', 17, 10);
+    poCtx.fillText(hb.top, hb.x + hb.w * 0.5, hb.y + hb.h * 0.26, safeW);
     poCtx.fillStyle = hb.fg;
-    poCtx.font = 'bold 21px Georgia, serif';
-    poCtx.fillText(hb.mid, hb.x + hb.w * 0.5, hb.y + hb.h * 0.56);
-    poCtx.font = '600 13px Georgia, serif';
-    poCtx.fillText(hb.bot, hb.x + hb.w * 0.5, hb.y + hb.h * 0.8);
+    fitFontSize(poCtx, hb.mid, safeW, 'bold', 20, 11);
+    poCtx.fillText(hb.mid, hb.x + hb.w * 0.5, hb.y + hb.h * 0.54, safeW);
+    fitFontSize(poCtx, hb.bot, safeW, '600', 13, 9);
+    poCtx.fillText(hb.bot, hb.x + hb.w * 0.5, hb.y + hb.h * 0.79, safeW);
   });
   const posterCollage = configureTexture(postCanvas, 1, 1, maxAnisotropy, true);
   posterCollage.wrapS = THREE.ClampToEdgeWrapping;
@@ -976,51 +1099,61 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    const safeAdW = W - 72;
 
     if (kind === 'aboard') {
       ctx.fillStyle = accentColor;
-      ctx.font = 'bold 28px Georgia, serif';
-      ctx.fillText('1914 · OAMARU', W * 0.5, 52);
+      fitFontSize(ctx, '1914 · OAMARU', safeAdW, 'bold', 28, 18);
+      ctx.fillText('1914 · OAMARU', W * 0.5, 52, safeAdW);
 
       const words = headline.toUpperCase().split(' ');
       ctx.fillStyle = fgColor;
-      ctx.font = 'bold 44px Georgia, serif';
       if (words.length >= 2) {
         const mid = Math.ceil(words.length / 2);
-        ctx.fillText(words.slice(0, mid).join(' '), W * 0.5, 192);
-        ctx.fillText(words.slice(mid).join(' '), W * 0.5, 256);
+        const line1 = words.slice(0, mid).join(' ');
+        const line2 = words.slice(mid).join(' ');
+        fitFontSize(ctx, line1, safeAdW, 'bold', 44, 22);
+        ctx.fillText(line1, W * 0.5, 192, safeAdW);
+        fitFontSize(ctx, line2, safeAdW, 'bold', 44, 22);
+        ctx.fillText(line2, W * 0.5, 256, safeAdW);
       } else {
-        ctx.fillText(headline.toUpperCase(), W * 0.5, 224);
+        const upperHead = headline.toUpperCase();
+        fitFontSize(ctx, upperHead, safeAdW, 'bold', 44, 22);
+        ctx.fillText(upperHead, W * 0.5, 224, safeAdW);
       }
 
       ctx.fillStyle = accentColor;
       ctx.fillRect(58, 336, W - 116, 4);
 
       ctx.fillStyle = fgColor;
-      ctx.font = '600 26px Georgia, serif';
-      ctx.fillText(subline, W * 0.5, 398);
+      fitFontSize(ctx, subline, safeAdW, '600', 26, 15);
+      ctx.fillText(subline, W * 0.5, 398, safeAdW);
     } else if (kind === 'blade') {
+      const upperHead = headline.toUpperCase();
+      const upperSub = subline.toUpperCase();
       ctx.fillStyle = fgColor;
-      ctx.font = 'bold 54px Georgia, serif';
-      ctx.fillText(headline.toUpperCase(), W * 0.5, H * 0.42);
+      fitFontSize(ctx, upperHead, safeAdW, 'bold', 52, 22);
+      ctx.fillText(upperHead, W * 0.5, H * 0.42, safeAdW);
       ctx.fillStyle = accentColor;
-      ctx.font = '600 26px Georgia, serif';
-      ctx.fillText(subline.toUpperCase(), W * 0.5, H * 0.7);
+      fitFontSize(ctx, upperSub, safeAdW, '600', 26, 14);
+      ctx.fillText(upperSub, W * 0.5, H * 0.7, safeAdW);
     } else {
+      const upperHead = headline.toUpperCase();
+      const upperSub = subline.toUpperCase();
       ctx.fillStyle = accentColor;
-      ctx.font = '600 24px Georgia, serif';
-      ctx.fillText('ESTABLISHED & WARRANTED', W * 0.5, 42);
+      fitFontSize(ctx, 'ESTABLISHED & WARRANTED', safeAdW, '600', 24, 15);
+      ctx.fillText('ESTABLISHED & WARRANTED', W * 0.5, 42, safeAdW);
 
       ctx.fillStyle = fgColor;
-      ctx.font = 'bold 50px Georgia, serif';
-      ctx.fillText(headline.toUpperCase(), W * 0.5, H * 0.45);
+      fitFontSize(ctx, upperHead, safeAdW, 'bold', 50, 22);
+      ctx.fillText(upperHead, W * 0.5, H * 0.45, safeAdW);
 
       ctx.fillStyle = accentColor;
       ctx.fillRect(52, H * 0.63, W - 104, 4);
 
       ctx.fillStyle = fgColor;
-      ctx.font = '600 28px Georgia, serif';
-      ctx.fillText(subline.toUpperCase(), W * 0.5, H * 0.77);
+      fitFontSize(ctx, upperSub, safeAdW, '600', 28, 15);
+      ctx.fillText(upperSub, W * 0.5, H * 0.77, safeAdW);
 
       for (let i = 0; i < 360; i++) {
         ctx.fillStyle = randAd() > 0.5 ? 'rgba(218, 206, 182, 0.16)' : 'rgba(56, 46, 36, 0.14)';
@@ -1036,9 +1169,167 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
     return tex;
   };
 
+  // 18. Dirty, Torn & Peeling 1914 Billboards / Pasted Wall Posters (for working-district walls & timber fences)
+  const createPeelingPosterTexture = (
+    headline: string,
+    subline: string,
+    bgColor: string,
+    fgColor: string,
+    accentColor: string,
+    seed: number
+  ): THREE.CanvasTexture => {
+    const pCanvas = document.createElement('canvas');
+    pCanvas.width = 512;
+    pCanvas.height = 320;
+    const ctx = pCanvas.getContext('2d')!;
+    const W = pCanvas.width;
+    const H = pCanvas.height;
+    const randP = seededNoise(seed * 97 + headline.length * 31);
+
+    // Backing wall stone/plaster showing behind torn edges
+    ctx.fillStyle = '#8b7e68';
+    ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 420; i++) {
+      ctx.fillStyle = randP() > 0.5 ? 'rgba(66,58,46,0.34)' : 'rgba(164,150,126,0.28)';
+      ctx.fillRect(randP() * W, randP() * H, 4 + randP() * 14, 3 + randP() * 8);
+    }
+
+    // Earlier faded poster remnant peeking from underneath
+    ctx.save();
+    ctx.translate(10, 12);
+    ctx.rotate(-0.025);
+    ctx.fillStyle = '#c8b68e';
+    ctx.fillRect(10, 10, W - 36, H - 34);
+    ctx.fillStyle = 'rgba(92, 46, 36, 0.35)';
+    ctx.fillRect(22, 34, W - 70, 26);
+    ctx.restore();
+
+    // Main weathered poster sheet clipped with jagged torn edges/corners
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(14, 18);
+    ctx.lineTo(W - 68, 12);
+    // Top-right curled/torn corner missing
+    ctx.lineTo(W - 44, 34);
+    ctx.lineTo(W - 22, 58);
+    ctx.lineTo(W - 14, H - 36);
+    // Bottom-right rip
+    ctx.lineTo(W - 54, H - 14);
+    ctx.lineTo(W * 0.58, H - 22);
+    ctx.lineTo(W * 0.44, H - 12);
+    // Bottom-left jagged tear
+    ctx.lineTo(64, H - 16);
+    ctx.lineTo(38, H - 46);
+    ctx.lineTo(18, H - 72);
+    ctx.lineTo(12, 86);
+    ctx.lineTo(24, 56);
+    ctx.closePath();
+    ctx.clip();
+
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, W, H);
+
+    // Faded vintage border
+    ctx.strokeStyle = accentColor;
+    ctx.lineWidth = 7;
+    ctx.strokeRect(24, 24, W - 48, H - 48);
+    ctx.strokeStyle = fgColor;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(34, 34, W - 68, H - 68);
+
+    // Typography fitted cleanly inside torn sheet
+    const safeW = W - 110;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = accentColor;
+    fitFontSize(ctx, 'OAMARU · 1914', safeW, 'bold', 22, 14);
+    ctx.fillText('OAMARU · 1914', W * 0.5, 58, safeW);
+
+    ctx.fillStyle = fgColor;
+    fitFontSize(ctx, headline.toUpperCase(), safeW, 'bold', 48, 22);
+    ctx.fillText(headline.toUpperCase(), W * 0.5, H * 0.46, safeW);
+
+    ctx.fillStyle = accentColor;
+    ctx.fillRect(68, H * 0.64, W - 136, 4);
+
+    ctx.fillStyle = fgColor;
+    fitFontSize(ctx, subline.toUpperCase(), safeW, '600', 24, 14);
+    ctx.fillText(subline.toUpperCase(), W * 0.5, H * 0.77, safeW);
+
+    // Sun-fading, rain drip streaks & grime splatters
+    for (let d = 0; d < 18; d++) {
+      const dx = 20 + randP() * (W - 40);
+      const dw = 5 + randP() * 16;
+      const dh = 60 + randP() * 210;
+      const drip = ctx.createLinearGradient(0, 0, 0, dh);
+      drip.addColorStop(0, 'rgba(54, 44, 32, 0.34)');
+      drip.addColorStop(1, 'rgba(54, 44, 32, 0)');
+      ctx.fillStyle = drip;
+      ctx.fillRect(dx, 10, dw, dh);
+    }
+
+    // Peeled holes / blister scratches inside the advert showing raw backing
+    for (let h = 0; h < 6; h++) {
+      const hx = 45 + randP() * (W - 110);
+      const hy = 40 + randP() * (H - 95);
+      const hw = 18 + randP() * 44;
+      const hh = 10 + randP() * 26;
+      ctx.fillStyle = 'rgba(42, 34, 24, 0.42)';
+      ctx.fillRect(hx + 2, hy + 2, hw, hh);
+      ctx.fillStyle = '#8b7e68';
+      ctx.fillRect(hx, hy, hw - 2, hh - 2);
+    }
+
+    // Rusty nail stains near corners
+    [
+      [34, 34],
+      [W - 76, 30],
+      [48, H - 56],
+      [W - 58, H - 36],
+    ].forEach(([nx, ny]) => {
+      const rust = ctx.createLinearGradient(nx, ny, nx, ny + 38);
+      rust.addColorStop(0, 'rgba(116, 48, 22, 0.65)');
+      rust.addColorStop(1, 'rgba(116, 48, 22, 0)');
+      ctx.fillStyle = rust;
+      ctx.fillRect(nx - 4, ny, 8, 38);
+    });
+
+    // Paper-peel fold creases
+    for (let f = 0; f < 360; f++) {
+      ctx.fillStyle = randP() > 0.5 ? 'rgba(222, 210, 186, 0.24)' : 'rgba(58, 48, 36, 0.24)';
+      ctx.fillRect(randP() * W, randP() * H, 3 + randP() * 11, 2 + randP() * 5);
+    }
+    ctx.restore();
+
+    // Curled pale underside flap at top-right peeling corner + drop shadow
+    ctx.fillStyle = 'rgba(26, 20, 14, 0.48)';
+    ctx.beginPath();
+    ctx.moveTo(W - 68, 12);
+    ctx.lineTo(W - 22, 58);
+    ctx.lineTo(W - 62, 66);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#e2d7be';
+    ctx.beginPath();
+    ctx.moveTo(W - 68, 12);
+    ctx.lineTo(W - 22, 58);
+    ctx.lineTo(W - 56, 56);
+    ctx.closePath();
+    ctx.fill();
+
+    const tex = new THREE.CanvasTexture(pCanvas);
+    tex.anisotropy = Math.min(8, maxAnisotropy);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    createdTextures.push(tex);
+    return tex;
+  };
+
   return {
     limestone,
     limestoneBump,
+    limestoneWeathered,
     limestoneRusticated,
     limestoneRusticatedBump,
     polychromeStone,
@@ -1066,6 +1357,7 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
     clockFace,
     createSignTexture,
     createVintageAdTexture,
+    createPeelingPosterTexture,
     dispose: () => {
       createdTextures.forEach((t) => t.dispose());
     },

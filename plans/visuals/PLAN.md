@@ -102,3 +102,15 @@ Done when: the limestone facades stand upright in the chase view, and occlusion 
 - Rewriting the town in photogrammetry or another engine.
 - Changing vehicle physics, errand flow, passenger logic or the UI.
 - A bloom stack, motion blur, or per-frame environment-map rebuilds.
+
+## Cinematography & Scene Direction Guardrails
+
+All visual passes and future scene additions follow these boundaries (see `GAME_DESIGN.md` for the full cinematography and soundscape specification):
+
+- **Camera choreography**: Roadside passes, balcony overlooks, pedestrian-height tracking, rival-passenger angles, and rolling quarter shots with line-of-sight checks; independent recording camera support.
+- **Light without excess**: Natural outdoor sky/sun bounce, directional shadows, and warm dusk shopfront/lamp pools—no full-town bloom or synthetic studio glare.
+- **Weathered, open facades**: Mortar variation, plinth dampness, soot under cornices, chipped 1914 painted wall murals/ads, and open doorways—never sterile untextured blocks.
+- **Living sea & varied ground**: Moving harbour swell + scrolling ripple normals + sky Fresnel (no flat blue plane); dry Otago tussock, limestone verges, and rutted mud (no uniform flat green grass).
+- **Trees & painted flowers**: Detailed *Cordyline* cabbage palms and macrocarpa canopies combined with expressive **painted** flower beds and window boxes whose handcrafted look should be preserved.
+- **Sound & voice pairing**: Visual framing pairs with spatial acoustic cues and natural, un-mechanical Otago/Scottish/Edwardian local voices delivering dry humour (configured in audio/dialogue modules outside this shader pass).
+

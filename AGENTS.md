@@ -1,0 +1,78 @@
+# AGENTS.md — Oamaru 1914 (LLM & Contributor Guide)
+
+Welcome to **Oamaru, 1914** (`v1.8.0`, by Gilles DEMANEUF & AIStudio)—a browser-based 3D driving simulation of a 1914 Ford Model T Touring in Victorian Oamaru, New Zealand, built with **React 19, TypeScript, Vite, Tailwind CSS v4, and Three.js**.
+
+Read this file first before modifying code or documentation.
+
+---
+
+## 1. How the Markdown Suite Works
+
+Each `.md` file has one clear responsibility. Keep them synchronized whenever features, fixes, or platform capabilities change—never claim a feature is `done` unless it exists in `src/`.
+
+| File | Role & When to Update |
+|---|---|
+| `README.md` | Project overview, commands, and quick navigation for humans & GitHub. |
+| `ISSUES.md` | **Shared bug & historical-accuracy ledger** (`U-` owner, `C-` Claude QA/historian, `G-` Gemini agent). Read before planning; mark `fixed-unverified` (naming changed files + verification) after fixes. |
+| `HISTORY.md` | **Historical-accuracy register for 1914 Oamaru** with cited sources and building/shop register. **Outranks `TOUCHES.md`, `GAME_DESIGN.md`, and `IDEAS.md` on questions of fact.** Never depict refuted or unverified claims as fact. |
+| `GAME_DESIGN.md` | **Executed** game design, 1914 setting, tone/humour, and **Cinematography & Scene Direction** guardrails. Add executed features here. |
+| `TOUCHES.md` | **Granular script, slapstick, wildlife, mechanical, race-tension & cinematography touches** (e.g., Bagpiper cut-off, Kiwi night grudge, Baa-bara film subtitles, Pre-Race partial blockades, North Otago Brewery export casks). Read before altering gameplay or scene scripts so signature details are never reverted (subject to `HISTORY.md`). |
+| `PERSONALITIES.md` | **Character & voice profiles** for all 5 passengers and key town figures (Arthur, Baa-bara, Mrs. Kensington, Tommy, Capt. Pike, Piper Angus, Constable Finch, North Otago Brewery Driver, Kiwi). |
+| `plans/visuals/PLAN.md` | Ordered Three.js shader/rendering pass architecture and strict visual boundaries (e.g., no town-wide bloom). |
+| `FIXES_AUDIT.md` | Chronological release changelog (`v1.0.0` → `v1.8.0`) and regression fix audit. Append new fixes and bump versions here. |
+| `IDEAS.md` | Feature backlog with verified statuses: **`done`**, **`partial`**, or **`not done`**. Update status and link to `GAME_DESIGN.md` / `PLATFORM.md` when shipped. |
+| `PLATFORM.md` | Desktop & mobile touch capabilities, keyboard shortcuts, and hardware vs. software-GL matrix. |
+| `QA.md` | Low-token headless Playwright **contact-sheet** QA workflow, `window.__oamaruQa` telemetry (spatial, audio, speech), reusable script template, and visual/functional regression checklist. |
+
+---
+
+## 2. Project & Codebase Map
+
+- **`src/App.tsx`**: Top-level app state (`trialMode`, `cameraMode`, `recordCameraMode`, `controlMode`, `qualityMode`, `showHUD`, `weather`, `dayOfYear`, `timeHour`, `errandState`, keyboard shortcuts).
+- **`src/components/`**:
+  - `OamaruViewport.tsx`: Three.js WebGL renderer, camera modes (`cockpit`, `chase`, `bonnet`, `orbit` via `createCinemaDirector`), conflict-free head-look (RMB/MMB drag, `KeyB` look-back `±105°`, `KeyZ` recentre, Gamepad right stick, mobile 1-finger canvas drag & opt-in gyro), independent-angle WebM recorder, period 1914 postcard snapshot (`F12`), film-style bottom subtitles for Baa-bara, Kiwi grudge sparks & Finch stop-to-clear check, milestone evaluation/toasts, `window.__oamaruQa` runtime/audio/speech telemetry, software-GL fallback (`isSoftwareGl`), solid physics collisions, and HUD overlays.
+  - `ControlDock.tsx`: Movable, resizable (`320px–1140px`), collapsible thematic control panel (`Driving`, `Climate`, `View`, `Town`), `Pre-Race` / `Race` mode switcher, opt-in `Gyro Look` toggle, Heritage Plaques, Passengers, Milestones, and Unity reference drawers.
+  - `MobileTouchControls.tsx`: Coarse-pointer / narrow-screen touch-hold steering, pedals, ignition, crank, horn, passenger, 3-pedal handbrake cycle, and `navigator.vibrate` tactile haptics.
+  - `StartShieldModal.tsx`: Opening heritage shield (`APP_VERSION = 'v1.8.0'`, authors, GitHub URL, Quick Instructions, **Pre-Race** / **Ready to Race** mode launch buttons).
+  - `MinimapOverlay.tsx`: Live town circuit, landmark, and passenger minimap.
+- **`src/sim/`**:
+  - `physics.ts`: Model T planetary transmission (`Low`, `High`, `Reverse`, `Park/Neutral`), spark advance & crank kickback, thermosyphon cooling/boiling, mode-aware blockade collision bounds, single `TRACTION_BRAKE_TABLE` surface-based per-axle friction-circle traction & rear-only brake lockup, lap & courtesy scoring.
+  - `modelTGeometry.ts`: Model T chassis, radiator honeycomb, hand-crank, suspension axles/differential, lamps, gauges, and pre-built coachwork-embedded Māori lance mounts (`setStuckLanceCount`).
+  - `oamaruWorld.ts` & `terrain.ts`: Oamaru Whitestone buildings (reflecting dry no-licence 1914 Oamaru), open shopfronts, raised-sash windows, period wall bills, Harbour/Thames/Itchen/Severn/Sumpter Wharf/Cape Wanbrow terrain (with `gravel` surface on Wanbrow climb/ridge), `1.067 m` (3 ft 6 in) NZR harbour siding & overbridge rails, grounded footpaths (`FOOTPATH_RECTS` + vertical kerb aprons), mode-filtered blockades (`getActiveColliderBounds`), potholes, flickering 1914 gas streetlamps, and telegraph/telephone poles with glass insulators (no urban tramway or municipal electric power lines).
+  - `textures.ts`: Procedural weathered limestone, brick, macadam, cobbles, mud ruts, dry verge (`wornEarth`), tussock grass, period posters, and `cabbageTree` / `macrocarpa` foliage cards.
+  - `outdoorSky.ts`, `heightFog.ts`, `waterSurface.ts`: Procedural sky-dome + outdoor PMREM, height-layered harbour mist, and animated South Pacific water shader.
+  - `oamaruTraffic.ts` & `characterModels.ts`: Horse drays (including `North Otago Brewery` out-of-town export dray), rival touring cars, crossing steam train, cyclists, articulated pedestrians, dogs, sheep, goats, cats, Highland bagpiper, mode-retractable blockades, nocturnal Kiwi & grudge chase/gunshots/lances, Race export cask sabotage, late-race pack pressure, painted flowers, AI lookahead/separation, and solid bouncing collision impulses.
+  - `errands.ts`, `achievements.ts`, `passengers.ts`, `historicalBuildings.ts`: 4 Pre-Race chauffeur errands + `localStorage` records, 6 heritage milestone badges, 5 interactive passengers (`allowedInRace` sheep exclusivity enforced across all boarding paths) + Mechanic Arthur's 6-step lesson, and 21 clickable heritage plaques.
+  - `climate.ts`: Southern Hemisphere (`45.1°S`) daylight, temperature, and seasonal weather probabilities.
+  - `audio.ts` & `streetVoices.ts`: Procedural 4-cylinder engine, crank, horn, hooves, gulls, harbour wash, expressive multi-syllable sheep bleat synthesis, kiwi call, rifle crack, lance impact, barrel thumps, spatial bagpipes (silenced immediately when `piperDown`), master-bus `AnalyserNode` + `speechLog` QA telemetry, and mode-aware local-accent street speech.
+
+---
+
+## 3. Non-Negotiable Design & Engineering Guardrails
+
+1. **Preserve Granular Touches, Personalities & Historical Register (`HISTORY.md`, `TOUCHES.md`, `PERSONALITIES.md`)**:
+   - Read `HISTORY.md`, `ISSUES.md`, `TOUCHES.md`, and `PERSONALITIES.md` before modifying traffic, world, dialogue, passenger, or camera scripts. `HISTORY.md` outranks `TOUCHES.md` on historical facts—never introduce unverified proper names or anachronisms (e.g., urban electric trams, municipal electric streetlamps/power mains, or licensed pubs in dry 1914 Oamaru). Never silently delete or simplify verified gags, mode rules, or character voices.
+2. **Cinematography & Visual Restraint (`GAME_DESIGN.md` §3 & `plans/visuals/PLAN.md`)**:
+   - Use restrained outdoor light, height fog, and a car-following shadow box. **Never add town-wide bloom or heavy motion blur.**
+   - **No overclean facades**: Keep mortar grain, soot streaks, damp plinths, open doorways/windows, and painted 1914 wall ads.
+   - **No flat blue sea or uniform green grass**: Preserve the animated harbour swell/Fresnel (`waterSurface.ts`) and tussock/gravel/mud ground variation.
+   - **Detailed trees & painted flowers**: Keep *Cordyline* cabbage palms / macrocarpa cards alongside the hand-painted flower style.
+3. **Sound, Local Accents & Humour**:
+   - Keep voices natural and characterful (`en-NZ`, `en-AU`, `en-GB`, `en-SC` neural/natural voices; filter out robotic synths) with dry British/Otago humour.
+   - Baa-bara uses synthesized multi-syllable sheep bleats + bottom film subtitles—never mechanical TTS reading `(Translation: ...)`.
+   - Spatial bagpipes must cut off cleanly whenever the piper is knocked down (`piperDown`).
+4. **Geometry & Collision Integrity**:
+   - Keep articulated limbs, heads, hats, and vehicle axles/springs/wheels properly joined and aligned to terrain/suspension—never leave floating gaps or Z-fighting coplanar faces.
+   - Pedestrians, cyclists, animals, and vehicles must remain solid bouncing obstacles with AI lookahead separation.
+5. **Cross-Platform & Software-GL Compatibility**:
+   - Preserve `WASD` + `3-Pedal` parity, `MobileTouchControls` (`44px+` targets), `Quality` (`KeyF`), `HUD` (`KeyU`), independent recording camera selection, and `isSoftwareGl` fallbacks.
+6. **Version Sync**:
+   - Keep version numbers aligned across `package.json`, `StartShieldModal.tsx` (`APP_VERSION`), and `FIXES_AUDIT.md`.
+
+---
+
+## 4. Development & Verification Commands
+
+- `npm run dev` — Start local dev server on port `3000`.
+- `npm run lint` — TypeScript check (`tsc --noEmit`); must pass with zero errors before finishing any code edit.
+- `npm run build` — Production Vite bundle check (`vite build`); run alongside `npm run lint` after code changes.

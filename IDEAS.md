@@ -1,125 +1,122 @@
-# Oamaru 1914 - Ideas for Truly Successful Game Development
+# Oamaru 1914 — Feature Ideas & Status Tracker
+
+**Version:** `v1.8.0` · **Related Docs:** [`GAME_DESIGN.md`](./GAME_DESIGN.md) (Executed Design) · [`HISTORY.md`](./HISTORY.md) (Historical Accuracy Register) · [`TOUCHES.md`](./TOUCHES.md) (Granular Touches) · [`PERSONALITIES.md`](./PERSONALITIES.md) (Characters) · [`FIXES_AUDIT.md`](./FIXES_AUDIT.md) (Version & Fixes Log) · [`PLATFORM.md`](./PLATFORM.md) (Desktop & Mobile)
+
+Every feature idea below carries an explicit implementation status verified against the current codebase:
+- **`done`** — Shipped and documented in [`GAME_DESIGN.md`](./GAME_DESIGN.md) / [`PLATFORM.md`](./PLATFORM.md)
+- **`partial`** — Core functionality shipped, with specific expansion items remaining
+- **`not done`** — Not yet built
+
+---
+
+## Status Summary
+
+| # | Idea | Status | Documented Where (if executed) |
+|---|---|---|---|
+| 1 | Structured Errand / Route System | **`partial`** | `GAME_DESIGN.md` §1 (`src/sim/errands.ts`) |
+| 2 | Achievement & Milestone System | **`done`** | `GAME_DESIGN.md` §1 (`src/sim/achievements.ts`, `ControlDock.tsx`) |
+| 3 | Weather & Season Progression | **`partial`** | `GAME_DESIGN.md` §2 (`src/sim/climate.ts`) |
+| 4 | Refined Planetary Transmission Physics | **`partial`** | `GAME_DESIGN.md` §1, §4 (`src/sim/physics.ts`) |
+| 5 | Expanded Environmental Interactions | **`done`** | `GAME_DESIGN.md` §2, §3 (`src/sim/oamaruTraffic.ts`) |
+| 6 | Photo Mode with Historical Context | **`partial`** | `GAME_DESIGN.md` §3 (`OamaruViewport.tsx`, `historicalBuildings.ts`) |
+| 7 | Additional Locations Beyond Core Area | **`partial`** | `GAME_DESIGN.md` §2 (`src/sim/terrain.ts`, `oamaruWorld.ts`) |
+| 8 | Historical Vehicle Variants | **`not done`** | — |
+| 9 | NPC Character Development & Local Voices | **`done`** | `GAME_DESIGN.md` §3, §4 (`streetVoices.ts`, `passengers.ts`, `audio.ts`) |
+| 10 | Integrated Historical Encyclopedia & Guided Tour | **`done`** | `GAME_DESIGN.md` §1, §2 (`historicalBuildings.ts`, `StartShieldModal.tsx`) |
+| 11 | Accessibility & Driving Mode Options | **`partial`** | `GAME_DESIGN.md` §3, `PLATFORM.md` (`App.tsx`, `ControlDock.tsx`) |
+| 12 | Performance & Platform Considerations | **`partial`** | `PLATFORM.md` (`MobileTouchControls.tsx`, `OamaruViewport.tsx`) |
+| 13 | Time-Based Events & Leaderboards | **`not done`** | — (local lap timing & courtesy saved locally only) |
+| 14 | User-Created Content Pipeline | **`not done`** | — |
+| 15 | Dead-Pan British/NZ Humour | **`done`** | `GAME_DESIGN.md` §4 (`streetVoices.ts`, `passengers.ts`) |
+| 16 | Authentic Yet Playful Historical Accuracy | **`done`** | `GAME_DESIGN.md` §2, §3, §5 (`oamaruWorld.ts`, `textures.ts`) |
+| 17 | 11-Entrant Race Grid, Export Cask Sabotage & ~50% Catch-Up | **`done`** | `GAME_DESIGN.md` §2, `TOUCHES.md` §4 (`oamaruTraffic.ts`, `OamaruViewport.tsx`) |
+| 18 | Pre-Race Mechanic Passenger Tour, Free Head-Look & Persistent Kiwi Grudge | **`done`** | `GAME_DESIGN.md` §1–§3, `TOUCHES.md` §1, §3 (`arthurTour.ts`, `OamaruViewport.tsx`, `App.tsx`) |
+
+---
 
 ## Core Gameplay Systems
 
-### 1. Structured Errand/Route System
-- Create 5-10 predefined routes with varying difficulty (harbour circuit, hill climbs, residential circuits)
-- Each route has specific objectives: "Deliver fresh milk to the dairy," "Pick up the vicar for 10:00 service"
-- Progressive unlocking: Complete easier routes to access more challenging ones
-- **Why it works**: Gives players clear goals beyond free exploration, leverages the Model T's physics in meaningful contexts
+### 1. Structured Errand / Route System — `Status: partial`
+- **Done**: 4 named multi-stop chauffeur errands in `src/sim/errands.ts` (*Royal Mail Dispatch*, *Harbour Master Survey*, *Otago Wheat Sample*, *Breakwater Lamp Oil Run*) with pickup/dropoff prompts, clean-streak tracking, and `localStorage` completion counts; documented in `GAME_DESIGN.md` §1.
+- **Not done**: 5–10 difficulty-tiered routes and progressive route unlocking.
 
-### 2. Achievement & Milestone System
-- "First Start" (successful crank and engine fire)
-- "Rainy Day" (complete a route in wet conditions)
-- "Harbour Master" (navigate the harbour district)
-- "Cabbage Tree Champion" (navigate around the iconic palms)
-- "Model T Master" (perfect hill start on steep grade)
-- **Why it works**: Provides progression tracking and replay value without compromising the relaxed pace
+### 2. Achievement & Milestone System — `Status: done`
+- **Done**: 6 Oamaru 1914 heritage milestones (*First Ignition*, *Arthur's Apprentice*, *Oamaru Chauffeur*, *Cape Wanbrow Climber*, *Four Seasons in One Day*, *Oamaru Gentleman*) persisted in `localStorage` (`src/sim/achievements.ts`), complete with chime notifications, HUD unlock toasts, and a dedicated **Milestones** drawer in `ControlDock.tsx`; documented in `GAME_DESIGN.md` §1.
 
-### 3. Weather & Season Progression
-- Dynamic weather that changes naturally (clear → rainy → clearing → dusk → night)
-- Seasonal visual changes: summer greenery → autumn gold → winter frost
-- Weather-specific challenges: reduced traction in rain, visibility fog, snow physics
-- **Why it works**: Adds variety, tests player adaptation skills, creates memorable moments
+### 3. Weather & Season Progression — `Status: partial`
+- **Done**: Southern Hemisphere astronomical daylight and temperature curve (`src/sim/climate.ts`), `Auto` seasonal weather probabilities, 5 selectable weather states (`sunny`, `cloudy`, `rainy`, `snowy`, `windy`), time-of-day presets, wet/snow road traction, working windscreen wiper, and winter snow cover; documented in `GAME_DESIGN.md` §2.
+- **Not done**: Explicit autumn gold foliage palette shift between summer green and winter frost.
+
+---
 
 ## Technical Enhancements
 
-### 4. Refined Planetary Transmission Physics
-- Throttle-dependent gear engagement: Blip throttle before shifting
-- Hill start assist: Momentum hold on inclines (period-correct technique)
-- Engine braking: Downshift effects when releasing throttle
-- Fuel consumption: Realistic Model T fuel usage affecting range
-- **Why it works**: Deepens the skill ceiling for enthusiasts while remaining accessible with progressive disclosure
+### 4. Refined Planetary Transmission Physics — `Status: partial`
+- **Done**: Authentic 3-pedal planetary gearbox (`Low`, `High`, `Reverse`, `Park/Neutral` handbrake), spark timing & hand throttle levers, hand-crank kickback if spark is over-advanced, thermosyphon radiator boiling/steaming, engine braking/backfire, and surface-dependent per-axle friction-circle traction (`TRACTION_BRAKE_TABLE`: dry macadam > dry cobbles > Otago gravel > wet cobbles > mud) with controllable rear-only brake lockup, skid decals, `tyreScrub` audio, spray, and micro-shake (`src/sim/physics.ts`, `src/sim/terrain.ts`, `src/sim/audio.ts`); documented in `GAME_DESIGN.md` §1, §2 & §4.
+- **Not done**: Petrol fuel consumption/range limits and an optional hill-start hold assist.
 
-### 5. Expanded Environmental Interactions
-- Interactive road features: Puddles that splash, dust clouds on dry roads, tire ruts that fill with water
-- Dynamic traffic: Horse-drawn vehicles with predictable patterns, other Model Ts (AI opponents or friendly convoys)
-- Pedestrian interactions: Characters stepping aside, dogs chasing, children playing
-- **Why it works**: Creates a living world feeling without requiring complex AI systems
+### 5. Expanded Environmental Interactions — `Status: done`
+- **Done**: 180 directional tyre-track/rut stamps, wet cobble/macadam reflections, dynamic horse-drawn drays, rival Model T cars, crossing steam locomotive, cyclists, sidestepping pedestrians, reacting dogs, Merino sheep, goats, cats, and the Highland bagpiper with solid bouncing collisions (`src/sim/oamaruTraffic.ts`, `src/components/OamaruViewport.tsx`); documented in `GAME_DESIGN.md` §2 & §3.
+- *(Optional future polish: splash water particles when driving through puddles.)*
 
-### 6. Photo Mode with Historical Context
-- Free camera positioning, filters, overlays
-- "Historical info" popups when photographing landmarks
-- Share to social media with period-captions
-- **Why it works**: Leverages the visually stunning Whitestone architecture, educational value, community generation
+### 6. Photo Mode with Historical Context — `Status: partial`
+- **Done**: Four camera presets (`Driver`, `Chase`, `Bonnet`, `Cinema Orbit`), `HUD` hide toggle (`KeyU`), dedicated **1914 Postcard Snapshot (`F12` / `Snapshot` button)** exporting caption-stamped PNGs with the nearest architectural landmark, independent-angle WebM video recording (`src/components/OamaruViewport.tsx`), and 21 clickable historical building plaques (`src/sim/historicalBuildings.ts`); documented in `GAME_DESIGN.md` §3 & `PLATFORM.md`.
+- **Not done**: In-app multi-photo gallery and one-click social sharing.
+
+---
 
 ## Content Expansion
 
-### 7. Additional Locations Beyond Core Area
-- Countryside drive: Winding roads out of town, farm encounters
-- Night circuit: Limited headlight range, streetlamp-lit sections only
-- Rainy day variant: Same routes with weather effects
-- Seasonal festivals: Christmas lights, harvest festival decorations
-- **Why it works**: Extends replay value, leverages existing asset pipeline
+### 7. Additional Locations Beyond Core Area — `Status: partial`
+- **Done**: Expanded Victorian precinct (Harbour, Thames, Itchen, Severn), Sumpter Wharf & breakwater, Cape Wanbrow ridge & 12% summit lookout climb, night lighting, Otago gravel verges, and rainy/snowy weather variants (`src/sim/terrain.ts`, `src/sim/oamaruWorld.ts`); documented in `GAME_DESIGN.md` §2.
+- **Not done**: Winding rural countryside beyond town boundaries and seasonal festival decorations (e.g., Christmas lights or harvest stalls).
 
-### 8. Vehicle Variants (Historical)
-- Model T Touring (the current base)
-- Model T Runabout (lighter, faster)
-- Model T Delivery van (cargo physics different)
-- Model T with sidecar (horse-drawn interaction)
-- **Why it works**: Gives players variety while maintaining historical authenticity
+### 8. Vehicle Variants (Historical) — `Status: not done`
+- **Current state**: Player drives the 1914 Model T Touring alongside AI rival tourers and horse-drawn drays.
+- **Not done**: Selectable Model T Runabout, Delivery Van, or sidecar variants.
 
-### 9. NPC Character Development
-- Gives pedestrians/characters small personalities:
-  - "Can't get the Model T started, either?" (another driver)
-  - "Lovely day for a walk," (pedestrian in light rain)
-  - "Mind the cobbles, sir!" (constable directing traffic)
-- **Why it works**: Reinforces the dead-pan humour tone, creates memorable interactions
+### 9. NPC Character Development & Local Voices — `Status: done`
+- **Done**: Role-matched street voices (`src/sim/streetVoices.ts`, `src/sim/audio.ts`) covering casual Oamaru gossip, scolding warnings, constable whistles, 5 expressive passengers (Mechanic Arthur, Merino Sheep, Lady, Schoolboy, Captain), and dead-pan commentary—prioritizing neural/natural `en-NZ`, `en-AU`, `en-GB`, and `en-SC` voices over robotic synths; documented in `GAME_DESIGN.md` §3 & §4.
+- *(Future upgrade: optional pre-recorded regional voice clips to guarantee zero browser-TTS variance.)*
+
+---
 
 ## Educational & Accessibility Value
 
-### 10. Integrated Historical Encyclopedia
-- Pause menu with topics: "How the Planetary Gear Worked," "Oamaru's Whitestone Architecture," "Model T Specifications," "1914 Street Design"
-- Optional guided tours with narration
-- **Why it works**: Satisfies curiosity, provides educational value, differentiates from pure entertainment
+### 10. Integrated Historical Encyclopedia & Guided Tour — `Status: done`
+- **Done**: Heritage Plaques & Town Map drawer detailing 21 Oamaru landmarks (`src/sim/historicalBuildings.ts`), Start Shield quick instructions (`src/components/StartShieldModal.tsx`), Mechanic Arthur's 6-step interactive cockpit tour (`src/sim/passengers.ts`), and Unity C# reference scripts (`src/sim/unityScripts.ts`); documented in `GAME_DESIGN.md` §1 & §2.
 
-### 11. Accessibility Options
-- Tutorial mode: Step-by-step gear shifting guidance
-- Simplified physics: Reduced complexity for casual players
-- Colour blindness filters: For road surface differentiation
-- Reduced speed cap: For nervous beginners
-- **Why it works**: Broadens audience without compromising core experience
+### 11. Accessibility & Driving Mode Options — `Status: partial`
+- **Done**: Accessible `WASD` vs Authentic `3-Pedal` driving modes, Mechanic Arthur's step-by-step tutorial, touch-aware control hints (`C-011`) replacing keyboard hotkeys when `MobileTouchControls` is active, `Fun` vs `Realistic` quality/visual toggle (`KeyF`), HUD visibility toggle (`KeyU`), and movable/resizable Control Dock (`src/components/ControlDock.tsx`); documented in `GAME_DESIGN.md` §3 & `PLATFORM.md`.
+- **Not done**: Colour-blindness surface filters and a configurable beginner speed cap.
 
-### 12. Performance & Platform Considerations
-- Mobile touch controls: On-screen throttle/steering, tilt steering option
-- Browser optimization: Multiple quality presets (performance vs. visual fidelity)
-- Bookmarkable progress: Save position via URL hash
-- **Why it works**: Makes the game instantly accessible ("just click and play"), supports viral growth
+### 12. Performance & Platform Considerations — `Status: partial`
+- **Done**: Responsive mobile touch controls (`src/components/MobileTouchControls.tsx`) with automatic coarse-pointer detection, `navigator.vibrate` tactile haptics on taps/pedals, stacked `375×812` mobile HUD cards (`C-010`) and `1024px+` minimap clearance (`G-001`), `Fun` / `Realistic` quality modes, and automatic software-GL fallback safeguards (`OamaruViewport.tsx`); documented in `PLATFORM.md`.
+- **Not done**: Gyroscope tilt steering, URL-hash progress bookmarking, and PWA `manifest.json` + offline service worker.
+
+---
 
 ## Community & Social Features
 
-### 13. Time-Based Events & Leaderboards
-- "Best time of day" leaderboards for each route
-- Seasonal challenges (e.g., "Christmas Delivery" in December)
-- **Why it works**: Creates recurring engagement points, community around shared experiences
+### 13. Time-Based Events & Leaderboards — `Status: not done`
+- **Current state**: Pre-Race / Ready-to-Race lap timing and courtesy records are saved locally in `localStorage`.
+- **Not done**: Online route leaderboards or calendar-triggered seasonal competitions.
 
-### 14. User-Created Content Pipeline
-- Route editor (simple waypoint system)
-- Photo contest months with community voting
-- **Why it works**: Extends longevity, leverages creative player base
+### 14. User-Created Content Pipeline — `Status: not done`
+- **Not done**: Custom waypoint route editor and community photo contests.
 
-## The "X Factor" - What Makes It Truly Special
+---
 
-### 15. Lean Into the Dead-Pan Humour
-- Writing that's understated, slightly absurd, distinctly New Zealand/British
-- Example radio messages: "Progress is slow today. A horse has decided the centre line is a suggestion, not a rule."
-- Character dialogue with dead-pan observations about modern vs. period life
-- **Why it works**: Creates emotional connection, memorability, word-of-mouth promotion
+## The "X Factor" — Core Personality
 
-### 16. Authentic Yet Playful Historical Accuracy
-- Get the details right (whitestone textures, period-accurate signs, correct hat styles) but bend rules for fun
-- Example: "Yes, the Model T did have a banana-shaped steering knob. No, we don't know why either."
-- **Why it works**: Educational credibility + playful charm = unique positioning
+### 15. Lean Into the Dead-Pan Humour — `Status: done`
+- **Done**: Understated British/NZ dry comedy woven through street voices, bagpiper-hit quips, passenger reactions, and Model T mechanical quirks; documented in `GAME_DESIGN.md` §4.
 
-## Implementation Priority Roadmap
+### 16. Authentic Yet Playful Historical Accuracy — `Status: done`
+- **Done**: Verified 1914 civic & bank names (`Bank of New Zealand` `H-012`, `Bank of New South Wales`, `National Bank` `H-013`, `Oamaru Town Hall and Opera House`, `Oamaru Courthouse`, `Chief Post Office` 1894 clock tower), documented building candidates (`Connell & Clowes`, `A. H. Maude`, `Dalgety, Rattray & Co.`, `Neill Brothers`, `Queen’s Hotel`, `J. G. Flett`, `N.Z. Elevator Company`), plain 1914 trade signs, plain `Cape Wanbrow Summit Lookout` pavilion (`C-007`–`C-009`), dry no-licence precinct rules (`H-010`/`H-011`), flickering municipal gas lamps (`H-009`), telegraph/telephone poles with glass insulators (no municipal electricity or street tramway, `H-001`/`H-003`), 3 ft 6 in (`1.067 m`) NZR harbour siding (`H-007`), open shopfronts, moving harbour sea, Stewart-Warner gauges, and planetary pedals; documented in `GAME_DESIGN.md` §2, §3, §5 and `HISTORY.md`.
 
-**Phase 1 (0-3 months)**: Errand system + achievements + weather cycle
-**Phase 2 (3-6 months)**: Photo mode + expanded physics + historical encyclopedia
-**Phase 3 (6-12 months)**: Additional locations + vehicle variants + mobile controls
-**Phase 4 (12+ months)**: Multi-route career mode + community features
+### 17. 11-Entrant Race Start Grid, Export Cask Sabotage & ~50% Catch-Up Surge — `Status: done`
+- **Done**: Full 11-entrant Harbour Street start grid in `Race` mode (your Model T + 3 generic touring cars + 2 Edwardian bicycles + 5 articulated racing animals: horse, sheep, dog, goose, cat), kerbside Race Marshal `3-2-1-GO` flag-drop countdown with engine revving on grid hold, horse-drawn **North Otago Brewery** export dray dropping bouncing oak casks ahead of the harbour rail siding, comically competitive animal rubber-banding + late-lap rolled 3-challenger surge keeping front-runner win odds at ~50% or less, live `1st/11` HUD & color-coded minimap dots, and post-lap 11-entrant Official Trial Standings modal; documented in `GAME_DESIGN.md` §2 and `TOUCHES.md` §4.
 
-## Key Success Principles
-
-The key to "truly successful" isn't having everything—it's having a few things executed with exceptional quality and personality. The dead-pan humour + authentic Model T physics + Oamaru's unique Victorian setting is a compelling trifecta that, if leaned into wholeheartedly, could create something genuinely special in the niche historical simulation space.
-
-Would you like me to expand on any of these areas or help prioritize which to tackle first based on your development goals?
+### 18. Pre-Race Mechanic Passenger Tour, Free Head-Look & Persistent Nocturnal Kiwi Grudge — `Status: done`
+- **Done**: Optional **Ride with Mechanic Arthur** vs. **Drive Solo** choice on Pre-Race launch (`StartShieldModal.tsx` & `App.tsx`); autonomous right-hand-seat Model T startup demo and full narrated 6-leg circuit tour with local gossip, landmark notes, bagpiper humour, nocturnal Kiwi warning, **Take Wheel Now** skip button, and animated kerbside seat handover (`src/sim/arthurTour.ts`, `src/sim/modelTGeometry.ts`); conflict-free head-look (RMB/MMB drag with pointer lock while held + `clientX/Y` fallback, `KeyB` over-the-shoulder look-back at `±105°`, `KeyZ` recentre, Gamepad right stick, mobile 1-finger canvas drag, and opt-in Gyro Look) driving both cockpit/bonnet camera and 3D occupant head rotation; and `localStorage`-persisted nocturnal Kiwi grudge (`oamaru_1914_kiwi_grudge_v1`) remembered across reloads and vehicle resets until cleared by stopping beside Constable Finch; documented in `GAME_DESIGN.md`, `TOUCHES.md`, `PERSONALITIES.md`, `PLATFORM.md`, and `plans/arthur-tour-headlook/PLAN.md`.

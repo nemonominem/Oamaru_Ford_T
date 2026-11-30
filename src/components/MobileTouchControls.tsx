@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -22,6 +22,7 @@ export interface TouchDrivingState {
 
 interface MobileTouchControlsProps {
   visible: boolean;
+  releaseNonce?: number;
   telemetry: VehicleState;
   controlMode: ControlMode;
   passengerHud: PassengerHudState;
@@ -31,6 +32,8 @@ interface MobileTouchControlsProps {
   onToggleIgnition: () => void;
   onCrankEngine: () => void;
   onHandbrakeCycle: () => void;
+  onHandThrottleStep?: (delta: number) => void;
+  onSparkAdvanceStep?: (delta: number) => void;
 }
 
 interface HoldButtonProps {
@@ -40,6 +43,16 @@ interface HoldButtonProps {
   onHoldChange: (held: boolean) => void;
   className?: string;
   children: React.ReactNode;
+}
+
+function triggerHaptic(ms = 12): void {
+  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+    try {
+      navigator.vibrate(ms);
+    } catch {
+      // ignore unsupported or blocked vibration calls
+    }
+  }
 }
 
 const TouchHoldButton: React.FC<HoldButtonProps> = ({
@@ -77,6 +90,7 @@ const TouchHoldButton: React.FC<HoldButtonProps> = ({
         } catch {
           // ignore pointer capture issues in unsupported environments
         }
+        triggerHaptic(10);
         onHoldChange(true);
       }}
       onPointerUp={(e) => {
@@ -102,6 +116,7 @@ const TouchHoldButton: React.FC<HoldButtonProps> = ({
 
 export const MobileTouchControls: React.FC<MobileTouchControlsProps> = ({
   visible,
+  releaseNonce = 0,
   telemetry,
   controlMode,
   passengerHud,
@@ -111,6 +126,8 @@ export const MobileTouchControls: React.FC<MobileTouchControlsProps> = ({
   onToggleIgnition,
   onCrankEngine,
   onHandbrakeCycle,
+  onHandThrottleStep,
+  onSparkAdvanceStep,
 }) => {
   const [held, setHeld] = useState<TouchDrivingState>({
     steerLeft: false,
@@ -119,6 +136,16 @@ export const MobileTouchControls: React.FC<MobileTouchControlsProps> = ({
     brake: false,
     reverse: false,
   });
+
+  useEffect(() => {
+    setHeld({
+      steerLeft: false,
+      steerRight: false,
+      drive: false,
+      brake: false,
+      reverse: false,
+    });
+  }, [visible, releaseNonce]);
 
   if (!visible) return null;
 
@@ -132,15 +159,78 @@ export const MobileTouchControls: React.FC<MobileTouchControlsProps> = ({
 
   return (
     <>
-      {/* Bottom-Left Thumb Cluster: Steering + Horn + Compact Speed Readout */}
+      {/* Bottom-Left Thumb Cluster: Live Hands (3-Pedal levers, Horn, Ignition) + Steering */}
       <div
+        data-testid="mobile-touch-left"
         className="fixed bottom-[max(12px,env(safe-area-inset-bottom))] left-[max(12px,env(safe-area-inset-left))] z-20 flex flex-col items-start gap-2 touch-none select-none"
         onContextMenu={(e) => e.preventDefault()}
       >
+        {controlMode === 'authentic' && (onHandThrottleStep || onSparkAdvanceStep) && (
+          <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-white/15 bg-[#161411]/90 px-2 py-1 text-[10px] text-[#EAE2D3] shadow-lg">
+            {onHandThrottleStep && (
+              <div className="flex items-center gap-1">
+                <span className="text-[#9E9280]">Thr</span>
+                <button
+                  type="button"
+                  aria-label="Decrease hand throttle"
+                  onClick={() => {
+                    triggerHaptic(8);
+                    onHandThrottleStep(-0.1);
+                  }}
+                  className="min-h-[32px] min-w-[28px] rounded bg-white/10 px-1.5 font-bold hover:bg-white/20 cursor-pointer"
+                >
+                  −
+                </button>
+                <button
+                  type="button"
+                  aria-label="Increase hand throttle"
+                  onClick={() => {
+                    triggerHaptic(8);
+                    onHandThrottleStep(0.1);
+                  }}
+                  className="min-h-[32px] min-w-[28px] rounded bg-white/10 px-1.5 font-bold hover:bg-white/20 cursor-pointer"
+                >
+                  +
+                </button>
+              </div>
+            )}
+            {onSparkAdvanceStep && (
+              <div className="flex items-center gap-1 border-l border-white/15 pl-1.5">
+                <span className="text-[#9E9280]">Spk</span>
+                <button
+                  type="button"
+                  aria-label="Retard spark"
+                  onClick={() => {
+                    triggerHaptic(8);
+                    onSparkAdvanceStep(-0.1);
+                  }}
+                  className="min-h-[32px] min-w-[28px] rounded bg-white/10 px-1.5 font-bold hover:bg-white/20 cursor-pointer"
+                >
+                  −
+                </button>
+                <button
+                  type="button"
+                  aria-label="Advance spark"
+                  onClick={() => {
+                    triggerHaptic(8);
+                    onSparkAdvanceStep(0.1);
+                  }}
+                  className="min-h-[32px] min-w-[28px] rounded bg-white/10 px-1.5 font-bold hover:bg-white/20 cursor-pointer"
+                >
+                  +
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={onHorn}
+            onClick={() => {
+              triggerHaptic(16);
+              onHorn();
+            }}
             aria-label="Sound brass horn"
             className="min-h-[44px] min-w-[48px] px-3 rounded-xl border border-[#D4A656]/45 bg-[#161411]/90 text-[#E8C073] active:bg-[#D4A656] active:text-[#17130E] flex items-center justify-center gap-1.5 shadow-lg cursor-pointer touch-none select-none"
           >
@@ -148,16 +238,20 @@ export const MobileTouchControls: React.FC<MobileTouchControlsProps> = ({
             <span className="text-xs font-semibold">Horn</span>
           </button>
 
-          <div className="rounded-xl border border-white/15 bg-[#161411]/88 px-2.5 py-1.5 text-xs shadow-lg">
-            <span className="font-mono-tabular font-semibold text-[#F6F1E7]">
-              {telemetry.speedMph.toFixed(0)}
-            </span>
-            <span className="ml-1 text-[10px] text-[#B7AB98]">mph</span>
-            <span className="mx-1.5 text-white/25" aria-hidden="true">
-              ·
-            </span>
-            <span className="font-mono-tabular font-semibold text-[#E8C073]">{telemetry.gear}</span>
-          </div>
+          {telemetry.engineRunning && (
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(12);
+                onToggleIgnition();
+              }}
+              aria-label="Toggle ignition switch"
+              className="min-h-[44px] px-2.5 rounded-xl border border-white/20 bg-[#161411]/90 text-[#DFD5C5] text-xs font-semibold flex items-center gap-1 shadow-lg cursor-pointer touch-none select-none"
+            >
+              <Power className="h-3.5 w-3.5 text-[#7ce09e]" />
+              <span>Ign</span>
+            </button>
+          )}
         </div>
 
         <div className="flex items-center gap-2.5">
@@ -193,6 +287,7 @@ export const MobileTouchControls: React.FC<MobileTouchControlsProps> = ({
 
       {/* Bottom-Right Thumb Cluster: Contextual Passenger/Start Action + Reverse / Brake / Drive Pedals */}
       <div
+        data-testid="mobile-touch-right"
         className="fixed bottom-[max(12px,env(safe-area-inset-bottom))] right-[max(12px,env(safe-area-inset-right))] z-20 flex flex-col items-end gap-2 touch-none select-none"
         onContextMenu={(e) => e.preventDefault()}
       >
@@ -200,7 +295,10 @@ export const MobileTouchControls: React.FC<MobileTouchControlsProps> = ({
           {(passengerHud.onboardId !== null || passengerHud.nearbyWaitingId !== null) && (
             <button
               type="button"
-              onClick={onPassengerAction}
+              onClick={() => {
+                triggerHaptic(14);
+                onPassengerAction();
+              }}
               className={`min-h-[44px] px-3 rounded-xl border text-xs font-semibold flex items-center gap-1.5 shadow-lg cursor-pointer whitespace-nowrap touch-none select-none ${
                 passengerHud.onboardId !== null
                   ? 'border-[#5ec2e6]/70 bg-[#1c3e4d]/95 text-[#b7ebff]'
@@ -224,7 +322,11 @@ export const MobileTouchControls: React.FC<MobileTouchControlsProps> = ({
           {!telemetry.engineRunning && (
             <button
               type="button"
-              onClick={telemetry.ignitionOn ? onCrankEngine : onToggleIgnition}
+              onClick={() => {
+                triggerHaptic(18);
+                if (telemetry.ignitionOn) onCrankEngine();
+                else onToggleIgnition();
+              }}
               disabled={telemetry.ignitionOn && telemetry.crankingProgress > 0}
               className="min-h-[44px] px-3 rounded-xl border border-[#D4A656] bg-[#D4A656] text-[#17130E] text-xs font-semibold flex items-center gap-1.5 shadow-lg cursor-pointer whitespace-nowrap disabled:opacity-60 touch-none select-none"
             >
@@ -242,7 +344,10 @@ export const MobileTouchControls: React.FC<MobileTouchControlsProps> = ({
           {controlMode === 'authentic' && (
             <button
               type="button"
-              onClick={onHandbrakeCycle}
+              onClick={() => {
+                triggerHaptic(12);
+                onHandbrakeCycle();
+              }}
               aria-label="Cycle Model T handbrake lever between Park, Neutral, and High"
               className="min-h-[44px] px-3 rounded-xl border border-white/20 bg-[#161411]/90 text-[#EAE2D3] text-xs font-semibold shadow-lg cursor-pointer whitespace-nowrap touch-none select-none"
             >

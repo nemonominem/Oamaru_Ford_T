@@ -19,27 +19,56 @@ import {
   PassengerRideEvent,
   WaitingMapPoint,
   buildPassengerSystem,
+  getArthurLessonSteps,
   getMechanicLiveTipWithFocus,
   getPassengerById,
+  parseSheepSubtitle,
   pickPassengerRideLine,
 } from '../sim/passengers';
-import { stepVehiclePhysics } from '../sim/physics';
+import { MODEL_T_HULL_CIRCLES, stepVehiclePhysics } from '../sim/physics';
 import {
   BadDrivingReason,
   StreetDialogueEvent,
   pickCasualStreetLine,
   pickScoldingLine,
 } from '../sim/streetVoices';
-import { WORLD_COLLIDERS, getTerrainHeightAndSurface } from '../sim/terrain';
+import {
+  AchievementId,
+  OAMARU_ACHIEVEMENTS,
+  UnlockedAchievementsMap,
+  loadUnlockedAchievements,
+  saveUnlockedAchievements,
+} from '../sim/achievements';
+import { OAMARU_HISTORICAL_BUILDINGS } from '../sim/historicalBuildings';
+import {
+  OAMARU_LANDMARKS,
+  SPEED_TRAP_ZONE,
+  WORLD_COLLIDERS,
+  getTerrainHeightAndSurface,
+} from '../sim/terrain';
 import { installHeightFog } from '../sim/heightFog';
 import { createOutdoorSky } from '../sim/outdoorSky';
 import { createProceduralTextures } from '../sim/textures';
-import { CameraMode, ControlMode, EnvironmentState, VehicleControls, VehicleState } from '../sim/types';
-import { MinimapOverlay } from './MinimapOverlay';
+import { createArthurTourController } from '../sim/arthurTour';
+import {
+  ArthurTourHudState,
+  CameraMode,
+  ControlMode,
+  EnvironmentState,
+  HeadLookInput,
+  RaceEntrantCategory,
+  RacePhase,
+  RaceStandingEntry,
+  TrialMode,
+  VehicleControls,
+  VehicleState,
+} from '../sim/types';
+import { MinimapOverlay, MinimapSharedData } from './MinimapOverlay';
 
 export interface RecorderControlHandle {
   start: () => void;
   stop: () => void;
+  captureSnapshot: () => void;
 }
 
 export interface RecordingStatusState {
@@ -57,24 +86,43 @@ interface OamaruViewportProps {
   cameraModeRef: React.MutableRefObject<CameraMode>;
   recordCameraModeRef: React.MutableRefObject<CameraMode>;
   controlModeRef: React.MutableRefObject<ControlMode>;
+  trialMode: TrialMode;
+  trialModeRef: React.MutableRefObject<TrialMode>;
   headlightsManualRef: React.MutableRefObject<boolean | null>;
   wiperOnRef: React.MutableRefObject<boolean>;
   audioRef: React.MutableRefObject<ModelTAudioEngine>;
   hornTriggerRef?: React.MutableRefObject<number>;
   passengerActionTriggerRef?: React.MutableRefObject<number>;
   resetTriggerRef?: React.MutableRefObject<number>;
+  raceGridTriggerRef?: React.MutableRefObject<number>;
+  arthurTourTriggerRef?: React.MutableRefObject<number>;
+  arthurTourCancelTriggerRef?: React.MutableRefObject<number>;
+  headLookInputRef?: React.MutableRefObject<HeadLookInput>;
+  onRestartRaceGrid?: () => void;
   recorderControlRef: React.MutableRefObject<RecorderControlHandle | null>;
   startShieldOpen: boolean;
   hasStartedOnce: boolean;
+  gamePaused: boolean;
+  gamePausedRef: React.MutableRefObject<boolean>;
+  photoMode: boolean;
+  onExitPhotoMode?: () => void;
+  onCaptureSnapshot?: () => void;
+  holdRProgress: number;
+  onOpenMapSheet?: () => void;
+  onMinimapDataChange?: (data: MinimapSharedData) => void;
+  onRaceFinishModalOpenChange?: (open: boolean) => void;
   passengerHud: PassengerHudState;
   onPassengerHudChange: (hud: PassengerHudState) => void;
   onPassengerAction: () => void;
-  onJumpToArthur: () => void;
   onRecordingStateChange: (status: RecordingStatusState) => void;
   errandState: ActiveErrandState;
   errandStateRef: React.MutableRefObject<ActiveErrandState>;
   onErrandUpdate: React.Dispatch<React.SetStateAction<ActiveErrandState>>;
   onTelemetryTick: (snapshot: VehicleState, envSnapshot: EnvironmentState) => void;
+  qualityMode: 'fun' | 'realistic';
+  showHUD: boolean;
+  touchControlsEnabled?: boolean;
+  onAchievementsChange?: (unlocked: UnlockedAchievementsMap) => void;
 }
 
 // Pre-allocated math helpers outside render loop (zero GC)
@@ -84,8 +132,12 @@ const _currentLookAt = new THREE.Vector3();
 const _recLookAt = new THREE.Vector3();
 const _carQuat = new THREE.Quaternion();
 const _carEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+const _camCarQuat = new THREE.Quaternion();
+const _camCarEuler = new THREE.Euler(0, 0, 0, 'YXZ');
 const _offsetVec = new THREE.Vector3();
 const _lookOffsetVec = new THREE.Vector3();
+const _headLookEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+const _headDirVec = new THREE.Vector3();
 const _rearWheelPos = new THREE.Vector3();
 const _radCapPos = new THREE.Vector3();
 const _trackDummy = new THREE.Object3D();
@@ -319,27 +371,54 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
   cameraModeRef,
   recordCameraModeRef,
   controlModeRef,
+  trialMode,
+  trialModeRef,
   headlightsManualRef,
   wiperOnRef,
   audioRef,
   hornTriggerRef,
   passengerActionTriggerRef,
   resetTriggerRef,
+  raceGridTriggerRef,
+  arthurTourTriggerRef,
+  arthurTourCancelTriggerRef,
+  headLookInputRef,
+  onRestartRaceGrid,
   recorderControlRef,
   startShieldOpen,
   hasStartedOnce,
+  gamePaused,
+  gamePausedRef,
+  photoMode,
+  onExitPhotoMode,
+  onCaptureSnapshot,
+  holdRProgress,
+  onOpenMapSheet,
+  onMinimapDataChange,
+  onRaceFinishModalOpenChange,
   passengerHud,
   onPassengerHudChange,
   onPassengerAction,
-  onJumpToArthur,
   onRecordingStateChange,
   errandState,
   errandStateRef,
   onErrandUpdate,
   onTelemetryTick,
+  qualityMode,
+  showHUD,
+  touchControlsEnabled = false,
+  onAchievementsChange,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const vignetteRef = useRef<HTMLDivElement | null>(null);
+  const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
+  const isSoftwareGlRef = useRef(false);
+  const startShieldOpenRef = useRef(startShieldOpen);
+  startShieldOpenRef.current = startShieldOpen;
+  const qualityModeRef = useRef(qualityMode);
+  qualityModeRef.current = qualityMode;
+  const touchControlsEnabledRef = useRef(touchControlsEnabled);
+  touchControlsEnabledRef.current = touchControlsEnabled;
   const onTelemetryRef = useRef(onTelemetryTick);
   onTelemetryRef.current = onTelemetryTick;
   const onErrandUpdateRef = useRef(onErrandUpdate);
@@ -348,23 +427,84 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
   onPassengerHudRef.current = onPassengerHudChange;
   const onRecordingStateRef = useRef(onRecordingStateChange);
   onRecordingStateRef.current = onRecordingStateChange;
+  const onAchievementsChangeRef = useRef(onAchievementsChange);
+  onAchievementsChangeRef.current = onAchievementsChange;
+  const onMinimapDataRef = useRef(onMinimapDataChange);
+  onMinimapDataRef.current = onMinimapDataChange;
+  const onRaceFinishModalOpenRef = useRef(onRaceFinishModalOpenChange);
+  onRaceFinishModalOpenRef.current = onRaceFinishModalOpenChange;
+
+  useEffect(() => {
+    const r = rendererRef.current;
+    if (!r) return;
+    r.setPixelRatio(
+      isSoftwareGlRef.current ? 1 : Math.min(window.devicePixelRatio, qualityMode === 'realistic' ? 2 : 1.5)
+    );
+  }, [qualityMode]);
 
   const [contextLost, setContextLost] = useState(false);
   const [dialogue, setDialogue] = useState<StreetDialogueEvent | null>(null);
+  const [sheepSubtitle, setSheepSubtitle] = useState<{ id: number; text: string } | null>(null);
+  const [kiwiGrudgeUi, setKiwiGrudgeUi] = useState(false);
+  const [lateRacePressureUi, setLateRacePressureUi] = useState(false);
+  const [arthurTourHud, setArthurTourHud] = useState<ArthurTourHudState | null>(null);
+  const skipArthurTourRef = useRef<(() => void) | null>(null);
+  const [raceCountdownBanner, setRaceCountdownBanner] = useState<'3' | '2' | '1' | 'GO!' | null>(null);
+  const [raceFinishModal, setRaceFinishModal] = useState<{
+    standings: RaceStandingEntry[];
+    lapSec: number;
+    courtesyScore: number;
+    lapCompleted: number;
+  } | null>(null);
+  const [isRecordingUi, setIsRecordingUi] = useState(false);
   const [startupDismissed, setStartupDismissed] = useState(false);
   const [hasMetArthur, setHasMetArthur] = useState(false);
   const [tourActive, setTourActive] = useState(false);
   const [tourStepIdx, setTourStepIdx] = useState(0);
+  const [achievementToast, setAchievementToast] = useState<{
+    id: AchievementId;
+    title: string;
+    subtitle: string;
+  } | null>(null);
+  const [snapshotToast, setSnapshotToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    onRaceFinishModalOpenRef.current?.(Boolean(raceFinishModal));
+  }, [raceFinishModal]);
+  const unlockedMapRef = useRef<UnlockedAchievementsMap>(loadUnlockedAchievements());
+  const toastTimerRef = useRef<number | null>(null);
+  const snapshotTimerRef = useRef<number | null>(null);
   const tourActiveRef = useRef(false);
   tourActiveRef.current = tourActive;
   const tourStepIdxRef = useRef(0);
   tourStepIdxRef.current = tourStepIdx;
+
+  const grantAchievement = useRef<(id: AchievementId, playSound?: boolean) => void>(() => {});
+  grantAchievement.current = (id: AchievementId, playSound = true) => {
+    if (unlockedMapRef.current[id]) return;
+    const spec = OAMARU_ACHIEVEMENTS.find((a) => a.id === id);
+    if (!spec) return;
+    const nextMap: UnlockedAchievementsMap = { ...unlockedMapRef.current, [id]: Date.now() };
+    unlockedMapRef.current = nextMap;
+    saveUnlockedAchievements(nextMap);
+    onAchievementsChangeRef.current?.(nextMap);
+    if (playSound) {
+      audioRef.current.playErrandChime();
+    }
+    setAchievementToast({ id: spec.id, title: spec.title, subtitle: spec.subtitle });
+    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setAchievementToast(null), 5200);
+  };
+
+  useEffect(() => {
+    onAchievementsChangeRef.current?.({ ...unlockedMapRef.current });
+  }, []);
   const [minimapTelemetry, setMinimapTelemetry] = useState<VehicleState>(() => ({
     ...vehicleStateRef.current,
     wheels: [...vehicleStateRef.current.wheels] as VehicleState['wheels'],
   }));
   const [minimapMeta, setMinimapMeta] = useState<{
-    rivals: { x: number; z: number }[];
+    rivals: { x: number; z: number; category?: RaceEntrantCategory }[];
     trainPos: { x: number; z: number } | null;
     piperPos: { x: number; z: number; down: boolean } | null;
     waitingPassengers: WaitingMapPoint[];
@@ -376,15 +516,19 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     if (!container) return;
 
     const isSoftwareGl = detectSoftwareGl();
+    isSoftwareGlRef.current = isSoftwareGl;
     const renderer = new THREE.WebGLRenderer({
       antialias: !isSoftwareGl,
       powerPreference: 'high-performance',
     });
+    rendererRef.current = renderer;
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    renderer.toneMappingExposure = qualityModeRef.current === 'fun' ? 1.14 : 1.0;
+    renderer.setPixelRatio(
+      isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, qualityModeRef.current === 'realistic' ? 2 : 1.5)
+    );
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.shadowMap.enabled = !isSoftwareGl;
     renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -624,6 +768,26 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     windMesh.visible = false;
     scene.add(windMesh);
 
+    // Pre-allocated gunshot ricochet spark burst (Kiwi night grudge)
+    const sparkGroup = new THREE.Group();
+    sparkGroup.visible = false;
+    const sparkGeo = new THREE.ConeGeometry(0.045, 0.38, 4);
+    const sparkMat = new THREE.MeshBasicMaterial({
+      color: 0xffcf5c,
+      transparent: true,
+      opacity: 0.92,
+      depthWrite: false,
+    });
+    for (let s = 0; s < 6; s++) {
+      const ray = new THREE.Mesh(sparkGeo, sparkMat);
+      const a = (s / 6) * Math.PI * 2;
+      ray.rotation.z = Math.PI * 0.35 + (s % 2) * 0.22;
+      ray.rotation.y = a;
+      ray.position.set(Math.cos(a) * 0.14, 0.12 + (s % 3) * 0.05, Math.sin(a) * 0.14);
+      sparkGroup.add(ray);
+    }
+    scene.add(sparkGroup);
+
     // Initialize camera directly in the active initial mode (Driver Cockpit by default)
     const initState = vehicleStateRef.current;
     _carEuler.set(0, initState.yaw, 0);
@@ -672,9 +836,15 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     let autoWeatherTimer = 0;
     let autoRollSeed = 0;
     let lastScoldAt = -10000;
+    let actorPenaltyCooldownAt = -10000;
     let lastChatAt = -10000;
     let dialogueExpireAt = 0;
     let dialogueId = 0;
+    let sheepSubtitleExpireAt = 0;
+    let sheepSubtitleId = 0;
+    let gunshotSparkTimer = 0;
+    let prevKiwiGrudgeUi = false;
+    let prevLateRaceUi = false;
     let chatCursor = 0;
     let scoldCursor = 0;
     let piperHitCursor = 0;
@@ -1008,15 +1178,77 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       modeToUse: Exclude<CameraMode, 'orbit'>,
       st: VehicleState,
       dt: number,
-      snap = false
+      snap = false,
+      occupantMode: 'player-driver' | 'arthur-driver' | 'handover' = 'player-driver',
+      handoverT = 0,
+      headYaw = 0,
+      headPitch = 0
     ) => {
-      _carQuat.copy(modelT.root.quaternion);
-      if (modeToUse === 'cockpit') {
-        _offsetVec.set(-0.23, 1.44, -0.36).applyQuaternion(_carQuat);
-        _lookOffsetVec.set(-0.18, 1.20, 14.0).applyQuaternion(_carQuat);
+      // Horizon-stabilized camera orientation: chase keeps pure heading + gentle terrain pitch so kerb/obstacle jitters never shake the 6.7m boom
+      if (modeToUse === 'chase') {
+        _camCarEuler.set(st.pitch * 0.22, st.yaw, 0, 'YXZ');
       } else if (modeToUse === 'bonnet') {
-        _offsetVec.set(0, 1.42, 0.35).applyQuaternion(_carQuat);
-        _lookOffsetVec.set(0, 1.15, 16.0).applyQuaternion(_carQuat);
+        _camCarEuler.set(st.pitch * 0.35, st.yaw, st.roll * 0.2, 'YXZ');
+      } else {
+        _camCarEuler.set(st.pitch * 0.55, st.yaw, st.roll * 0.35, 'YXZ');
+      }
+      _carQuat.setFromEuler(_camCarEuler);
+
+      if (modeToUse === 'cockpit') {
+        if (occupantMode === 'handover') {
+          // Smoothly step out of left passenger seat (x = 0.275), walk around brass nose, and settle into right driver seat (-0.23)
+          let ex = 0.275;
+          let ey = 1.42;
+          let ez = -0.34;
+          let lx = 0;
+          let ly = 1.18;
+          let lz = 12.0;
+          if (handoverT < 0.32) {
+            const p = handoverT / 0.32;
+            ex = THREE.MathUtils.lerp(0.275, 1.38, p);
+            ey = THREE.MathUtils.lerp(1.42, 1.56, p);
+            ez = THREE.MathUtils.lerp(-0.34, 0.25, p);
+            lx = THREE.MathUtils.lerp(0.0, -0.25, p);
+            ly = 1.12;
+            lz = THREE.MathUtils.lerp(12.0, 0.4, p);
+          } else if (handoverT < 0.72) {
+            const p = (handoverT - 0.32) / 0.4;
+            const ang = THREE.MathUtils.lerp(0.2, Math.PI - 0.2, p);
+            ex = Math.cos(ang) * 1.45;
+            ey = 1.56 + Math.sin(p * Math.PI) * 0.08;
+            ez = 0.25 + Math.sin(ang) * 1.95;
+            lx = 0;
+            ly = 1.05;
+            lz = -0.2;
+          } else {
+            const p = (handoverT - 0.72) / 0.28;
+            ex = THREE.MathUtils.lerp(-1.38, -0.23, p);
+            ey = THREE.MathUtils.lerp(1.56, 1.44, p);
+            ez = THREE.MathUtils.lerp(0.25, -0.36, p);
+            lx = THREE.MathUtils.lerp(-0.23, -0.18, p);
+            ly = THREE.MathUtils.lerp(1.08, 1.20, p);
+            lz = THREE.MathUtils.lerp(0.6, 14.0, p);
+          }
+          _offsetVec.set(ex, ey, ez).applyQuaternion(_carQuat);
+          _lookOffsetVec.set(lx, ly, lz).applyQuaternion(_carQuat);
+        } else {
+          const seatX = occupantMode === 'arthur-driver' ? 0.275 : -0.23;
+          const seatY = occupantMode === 'arthur-driver' ? 1.42 : 1.44;
+          const seatZ = occupantMode === 'arthur-driver' ? -0.34 : -0.36;
+          _offsetVec.set(seatX, seatY, seatZ);
+          _headLookEuler.set(-headPitch, headYaw, 0, 'YXZ');
+          _headDirVec.set(0, -0.22, 14.0).applyEuler(_headLookEuler);
+          _lookOffsetVec.copy(_offsetVec).add(_headDirVec);
+          _offsetVec.applyQuaternion(_carQuat);
+          _lookOffsetVec.applyQuaternion(_carQuat);
+        }
+      } else if (modeToUse === 'bonnet') {
+        _offsetVec.set(0, 1.38, 0.52);
+        _headLookEuler.set(-headPitch, headYaw, 0, 'YXZ');
+        _headDirVec.set(0, -0.26, 16.0).applyEuler(_headLookEuler);
+        _lookOffsetVec.copy(_offsetVec).add(_headDirVec);
+        _offsetVec.applyQuaternion(_carQuat);
+        _lookOffsetVec.applyQuaternion(_carQuat);
       } else {
         const speedPullback = Math.min(1.4, st.speedMps * 0.08);
         // Car local +z is the bonnet, the same forward physics uses
@@ -1029,16 +1261,32 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       _desiredCamPos.set(st.x + _offsetVec.x, Math.max(st.y + 0.5, st.y + _offsetVec.y), st.z + _offsetVec.z);
       _desiredLookAt.set(st.x + _lookOffsetVec.x, st.y + _lookOffsetVec.y, st.z + _lookOffsetVec.z);
 
+      if (!snap && st.skidIntensity > 0.15) {
+        const skidShakeAmp = Math.min(0.012, (st.skidIntensity - 0.15) * 0.014);
+        const tShake = performance.now();
+        const shakeX = Math.sin(tShake * 0.047) * skidShakeAmp;
+        const shakeY = Math.cos(tShake * 0.061) * skidShakeAmp * 0.75;
+        _desiredCamPos.x += shakeX;
+        _desiredCamPos.y += shakeY;
+        _desiredLookAt.x += shakeX * 0.55;
+        _desiredLookAt.y += shakeY * 0.55;
+      }
+
+      const isHandover = modeToUse === 'cockpit' && occupantMode === 'handover';
+      if (modeToUse === 'chase' || isHandover) {
+        clampCameraOutsideBuildings(_desiredCamPos, _desiredLookAt);
+      }
+
       if (snap) {
         targetCam.position.copy(_desiredCamPos);
         lookVec.copy(_desiredLookAt);
       } else {
-        const posLambda = modeToUse === 'chase' ? 7.5 : 34;
-        const lookLambda = modeToUse === 'chase' ? 9.5 : 34;
+        const posLambda = modeToUse === 'chase' ? 7.5 : isHandover ? 11 : 34;
+        const lookLambda = modeToUse === 'chase' ? 9.5 : isHandover ? 11 : 34;
         targetCam.position.x = THREE.MathUtils.damp(targetCam.position.x, _desiredCamPos.x, posLambda, dt);
         targetCam.position.y = THREE.MathUtils.damp(targetCam.position.y, _desiredCamPos.y, posLambda, dt);
         targetCam.position.z = THREE.MathUtils.damp(targetCam.position.z, _desiredCamPos.z, posLambda, dt);
-        if (modeToUse === 'chase') {
+        if (modeToUse === 'chase' || isHandover) {
           clampCameraOutsideBuildings(targetCam.position, _desiredLookAt);
         }
         lookVec.x = THREE.MathUtils.damp(lookVec.x, _desiredLookAt.x, lookLambda, dt);
@@ -1227,9 +1475,138 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       }
     };
 
+    const captureSnapshotInternal = () => {
+      if (disposed) return;
+      const st = vehicleStateRef.current;
+      const envNow = envRef.current;
+
+      // Render active viewport camera synchronously so buffer is populated regardless of preserveDrawingBuffer
+      sky.dome.position.copy(camera.position);
+      renderer.render(scene, camera);
+
+      const srcW = Math.max(1, canvas.width);
+      const srcH = Math.max(1, canvas.height);
+      const outW = Math.min(1440, Math.max(840, srcW));
+      const outH = Math.round(outW * (srcH / srcW));
+      const pad = 32;
+      const footerH = 88;
+
+      const snapCanvas = document.createElement('canvas');
+      snapCanvas.width = outW + pad * 2;
+      snapCanvas.height = outH + pad + footerH;
+      const ctx2 = snapCanvas.getContext('2d');
+      if (!ctx2) return;
+
+      // Archival 1914 cream postcard mat
+      ctx2.fillStyle = '#f2ead9';
+      ctx2.fillRect(0, 0, snapCanvas.width, snapCanvas.height);
+
+      // Draw rendered 3D scene with subtle warm period toning
+      ctx2.save();
+      ctx2.filter = 'sepia(0.14) contrast(1.04) saturate(0.94)';
+      ctx2.drawImage(canvas, pad, pad, outW, outH);
+      ctx2.restore();
+
+      // Thin archival ink rule framing photograph
+      ctx2.strokeStyle = '#6f5d43';
+      ctx2.lineWidth = 2;
+      ctx2.strokeRect(pad - 1, pad - 1, outW + 2, outH + 2);
+      ctx2.strokeStyle = 'rgba(111, 93, 67, 0.32)';
+      ctx2.lineWidth = 1;
+      ctx2.strokeRect(10, 10, snapCanvas.width - 20, snapCanvas.height - 20);
+
+      // Nearest historical building or landmark caption
+      let captionTitle = 'Victorian Whitestone Precinct';
+      let captionSub = 'Harbour & Thames Streets, Oamaru';
+      let bestDist = 52;
+      for (const b of OAMARU_HISTORICAL_BUILDINGS) {
+        const d = Math.hypot(st.x - b.x, st.z - b.z);
+        if (d < bestDist) {
+          bestDist = d;
+          captionTitle = `${b.name} (${b.yearBuilt})`;
+          captionSub = b.streetLocation;
+        }
+      }
+      if (bestDist >= 52) {
+        let bestLmDist = 9999;
+        for (const lm of OAMARU_LANDMARKS) {
+          const d = Math.hypot(st.x - lm.x, st.z - lm.z);
+          if (d < bestLmDist) {
+            bestLmDist = d;
+            captionTitle = lm.name;
+            captionSub = lm.subtitle;
+          }
+        }
+      }
+
+      const weatherLabel =
+        envNow.weather === 'rainy'
+          ? 'Coastal Rain'
+          : envNow.weather === 'snowy'
+            ? 'Winter Snow'
+            : envNow.weather === 'cloudy'
+              ? 'Overcast'
+              : envNow.weather === 'windy'
+                ? "Nor'wester"
+                : 'Clear Sunshine';
+      const totalMins = Math.floor((((envNow.timeHour % 24) + 24) % 24) * 60);
+      const clockStr = `${String(Math.floor(totalMins / 60)).padStart(2, '0')}:${String(totalMins % 60).padStart(2, '0')}`;
+
+      const textTop = pad + outH + 26;
+      ctx2.fillStyle = '#2d2418';
+      ctx2.font = 'bold 18px Georgia, serif';
+      ctx2.fillText(`OAMARU, 1914 — ${captionTitle}`, pad, textTop);
+
+      ctx2.fillStyle = '#5c4d39';
+      ctx2.font = '13px Georgia, serif';
+      ctx2.fillText(captionSub, pad, textTop + 23);
+
+      ctx2.textAlign = 'right';
+      ctx2.fillStyle = '#3d3121';
+      ctx2.font = 'bold 13px monospace';
+      ctx2.fillText(
+        `${envNow.dateLabel}, 1914 · ${clockStr} · ${weatherLabel}`,
+        snapCanvas.width - pad,
+        textTop
+      );
+      ctx2.fillStyle = '#6f5d43';
+      ctx2.font = '12px monospace';
+      ctx2.fillText(
+        `1914 Ford Model T Touring · ${Math.round(st.speedMph)} mph · ${st.gear} Gear`,
+        snapCanvas.width - pad,
+        textTop + 23
+      );
+
+      const slug = captionTitle
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '')
+        .slice(0, 28);
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      const filename = `oamaru-1914-${slug || 'postcard'}-${stamp}.png`;
+
+      snapCanvas.toBlob((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+      }, 'image/png');
+
+      audioRef.current.playPassengerBell(true);
+      setSnapshotToast(`Saved 1914 postcard: ${captionTitle}`);
+      if (snapshotTimerRef.current !== null) window.clearTimeout(snapshotTimerRef.current);
+      snapshotTimerRef.current = window.setTimeout(() => setSnapshotToast(null), 3600);
+    };
+
     recorderControlRef.current = {
       start: startRecordingInternal,
       stop: stopRecordingInternal,
+      captureSnapshot: captureSnapshotInternal,
     };
 
     const afterDraw = (cb: () => void) => {
@@ -1249,10 +1626,501 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       frameId = window.setTimeout(poll, 5);
     };
 
+    let lastRaceGridTrigger = -1;
+    let racePhase: RacePhase = 'idle';
+    let countdownSec = 0;
+    let lastCountdownInt = 0;
+    let goBannerSec = 0;
+    let prevRaceLapCount = vehicleStateRef.current.lapCount;
+
+    const arthurTour = createArthurTourController();
+    let lastArthurTourTrigger = 0;
+    let lastArthurTourCancel = 0;
+    let prevArthurTourHudKey = '';
+    let headLookTargetYaw = 0;
+    let headLookTargetPitch = 0;
+    let headLookYaw = 0;
+    let headLookPitch = 0;
+    let lastLookSideSign = 1;
+    let lastRecentreNonce = headLookInputRef?.current.recentreNonce ?? 0;
+
+    let mouseLookActive = false;
+    let mouseLookBtn = -1;
+    let lastMouseX = 0;
+    let lastMouseY = 0;
+    let touchLookPointerId: number | null = null;
+    let lastTouchX = 0;
+    let lastTouchY = 0;
+    let lastTapDownAt = 0;
+    let lastTapUpAt = 0;
+    let tapDownX = 0;
+    let tapDownY = 0;
+    let gamepadLookActive = false;
+    let gyroBaseAlpha: number | null = null;
+    let gyroBaseBeta: number | null = null;
+    let gyroYawOffset = 0;
+    let gyroPitchOffset = 0;
+
+    const canFreeLookCamera = () =>
+      (cameraModeRef.current === 'cockpit' || cameraModeRef.current === 'bonnet') &&
+      !startShieldOpenRef.current;
+
+    const releaseMouseLook = () => {
+      mouseLookActive = false;
+      mouseLookBtn = -1;
+      if (document.pointerLockElement === canvas) {
+        try {
+          document.exitPointerLock?.();
+        } catch {
+          // ignore exitPointerLock errors
+        }
+      }
+    };
+
+    const handleHeadContextMenu = (e: MouseEvent) => {
+      if (canFreeLookCamera()) {
+        e.preventDefault();
+      }
+    };
+
+    const handleHeadMouseDown = (e: MouseEvent) => {
+      if (!canFreeLookCamera()) return;
+      if (e.button === 2 || e.button === 1) {
+        e.preventDefault();
+        mouseLookActive = true;
+        mouseLookBtn = e.button;
+        lastMouseX = e.clientX;
+        lastMouseY = e.clientY;
+        try {
+          canvas.requestPointerLock?.();
+        } catch {
+          // pointer lock optional; fallback uses clientX/clientY delta
+        }
+      }
+    };
+
+    const handleHeadMouseMove = (e: MouseEvent) => {
+      if (!mouseLookActive) return;
+      if (!canFreeLookCamera()) {
+        releaseMouseLook();
+        return;
+      }
+      const locked = document.pointerLockElement === canvas;
+      const dx = locked ? e.movementX : e.clientX - lastMouseX;
+      const dy = locked ? e.movementY : e.clientY - lastMouseY;
+      lastMouseX = e.clientX;
+      lastMouseY = e.clientY;
+      headLookTargetYaw = THREE.MathUtils.clamp(headLookTargetYaw - dx * 0.0046, -1.83, 1.83);
+      headLookTargetPitch = THREE.MathUtils.clamp(headLookTargetPitch - dy * 0.0040, -0.49, 0.66);
+      if (Math.abs(headLookTargetYaw) > 0.08) {
+        lastLookSideSign = headLookTargetYaw >= 0 ? 1 : -1;
+      }
+    };
+
+    const handleHeadMouseUp = (e: MouseEvent) => {
+      if (!mouseLookActive) return;
+      if (e.button === mouseLookBtn || e.buttons === 0) {
+        releaseMouseLook();
+      }
+    };
+
+    const handlePointerLockChange = () => {
+      if (document.pointerLockElement !== canvas && !mouseLookActive) {
+        releaseMouseLook();
+      }
+    };
+
+    const handleTouchLookDown = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse' || !canFreeLookCamera() || touchLookPointerId !== null) return;
+      touchLookPointerId = e.pointerId;
+      lastTouchX = e.clientX;
+      lastTouchY = e.clientY;
+      lastTapDownAt = performance.now();
+      tapDownX = e.clientX;
+      tapDownY = e.clientY;
+      try {
+        canvas.setPointerCapture?.(e.pointerId);
+      } catch {
+        // ignore pointer capture failure
+      }
+    };
+
+    const handleTouchLookMove = (e: PointerEvent) => {
+      if (e.pointerId !== touchLookPointerId) return;
+      if (!canFreeLookCamera()) {
+        touchLookPointerId = null;
+        return;
+      }
+      const dx = e.clientX - lastTouchX;
+      const dy = e.clientY - lastTouchY;
+      lastTouchX = e.clientX;
+      lastTouchY = e.clientY;
+      headLookTargetYaw = THREE.MathUtils.clamp(headLookTargetYaw - dx * 0.0052, -1.83, 1.83);
+      headLookTargetPitch = THREE.MathUtils.clamp(headLookTargetPitch - dy * 0.0044, -0.49, 0.66);
+      if (Math.abs(headLookTargetYaw) > 0.08) {
+        lastLookSideSign = headLookTargetYaw >= 0 ? 1 : -1;
+      }
+    };
+
+    const handleTouchLookUp = (e: PointerEvent) => {
+      if (e.pointerId !== touchLookPointerId) return;
+      const nowMs = performance.now();
+      const wasTap = nowMs - lastTapDownAt < 260 && Math.hypot(e.clientX - tapDownX, e.clientY - tapDownY) < 18;
+      if (wasTap) {
+        if (nowMs - lastTapUpAt < 300) {
+          headLookTargetYaw = 0;
+          headLookTargetPitch = 0;
+          gyroBaseAlpha = null;
+          gyroBaseBeta = null;
+          lastTapUpAt = 0;
+        } else {
+          lastTapUpAt = nowMs;
+        }
+      }
+      touchLookPointerId = null;
+    };
+
+    const handleDeviceOrientation = (e: DeviceOrientationEvent) => {
+      if (!headLookInputRef?.current.gyroEnabled || !canFreeLookCamera()) {
+        gyroBaseAlpha = null;
+        gyroBaseBeta = null;
+        gyroYawOffset = 0;
+        gyroPitchOffset = 0;
+        return;
+      }
+      if (e.alpha === null || e.beta === null) return;
+      if (gyroBaseAlpha === null || gyroBaseBeta === null) {
+        gyroBaseAlpha = e.alpha;
+        gyroBaseBeta = e.beta;
+        return;
+      }
+      let dAlpha = e.alpha - gyroBaseAlpha;
+      if (dAlpha > 180) dAlpha -= 360;
+      if (dAlpha < -180) dAlpha += 360;
+      const dBeta = e.beta - gyroBaseBeta;
+      gyroYawOffset = THREE.MathUtils.clamp(THREE.MathUtils.degToRad(dAlpha), -1.83, 1.83);
+      gyroPitchOffset = THREE.MathUtils.clamp(THREE.MathUtils.degToRad(dBeta), -0.49, 0.66);
+    };
+
+    const handleHeadLookBlur = () => {
+      releaseMouseLook();
+      touchLookPointerId = null;
+      gamepadLookActive = false;
+    };
+
+    canvas.addEventListener('contextmenu', handleHeadContextMenu);
+    canvas.addEventListener('mousedown', handleHeadMouseDown);
+    window.addEventListener('mousemove', handleHeadMouseMove);
+    window.addEventListener('mouseup', handleHeadMouseUp);
+    window.addEventListener('blur', handleHeadLookBlur);
+    document.addEventListener('pointerlockchange', handlePointerLockChange);
+    canvas.addEventListener('pointerdown', handleTouchLookDown);
+    canvas.addEventListener('pointermove', handleTouchLookMove);
+    canvas.addEventListener('pointerup', handleTouchLookUp);
+    canvas.addEventListener('pointercancel', handleTouchLookUp);
+    window.addEventListener('deviceorientation', handleDeviceOrientation);
+
+    (
+      window as unknown as {
+        __oamaruQa?: {
+          snapshot: () => unknown;
+          stepTraffic: (steps: number, stepDt?: number) => unknown[];
+          stepArthur: (steps: number, stepDt?: number) => unknown[];
+          audio: () => unknown;
+          speechLog: () => unknown[];
+          clearSpeechLog: () => void;
+          assertRacePassengerExclusivity: () => unknown;
+          probeSkidPhysics: (
+            pose: { x: number; z: number; yaw?: number; forwardMps?: number },
+            controlsPatch: Partial<VehicleControls>,
+            envPatch?: Partial<EnvironmentState>,
+            steps?: number,
+            stepDt?: number
+          ) => unknown;
+        };
+      }
+    ).__oamaruQa = {
+      snapshot: () => {
+        const s = vehicleStateRef.current;
+        const c = controlsRef.current;
+        return {
+          t: elapsed,
+          paused: Boolean(gamePausedRef.current),
+          mode: trialModeRef.current,
+          arthurActive: arthurTour.isActive(),
+          arthurPhase: arthurTour.getPhase(),
+          onboardPassengerId: passengers.getOnboardId(),
+          waitingPassengers: passengers.getWaitingMapPoints(trialModeRef.current).map((w) => w.id),
+          controls: {
+            throttleInput: Number(c.throttleInput.toFixed(3)),
+            brakeInput: Number(c.brakeInput.toFixed(3)),
+            reverseInput: c.reverseInput,
+            steer: Number(c.steer.toFixed(3)),
+            lowPedal: c.lowPedal,
+            brakePedal: c.brakePedal,
+            reversePedal: c.reversePedal,
+          },
+          headLook: {
+            yaw: Number(headLookYaw.toFixed(4)),
+            pitch: Number(headLookPitch.toFixed(4)),
+            targetYaw: Number(headLookTargetYaw.toFixed(4)),
+            targetPitch: Number(headLookTargetPitch.toFixed(4)),
+          },
+          player: {
+            x: s.x,
+            z: s.z,
+            yaw: s.yaw,
+            speedMps: s.speedMps,
+            speedMph: s.speedMph,
+            lap: s.lapCount,
+            currentSurface: s.currentSurface,
+            effectiveGrip: Number(s.effectiveGrip.toFixed(4)),
+            maxSlipRatio: Number(
+              Math.max(
+                s.wheels[0].slipRatio,
+                s.wheels[1].slipRatio,
+                s.wheels[2].slipRatio,
+                s.wheels[3].slipRatio
+              ).toFixed(4)
+            ),
+            rearLocked: s.rearLockup,
+            skidIntensity: Number(s.skidIntensity.toFixed(4)),
+          },
+          actors: traffic.getDynamicDebugStates(),
+        };
+      },
+      stepTraffic: (steps: number, stepDt = 0.05) => {
+        const trace: unknown[] = [];
+        const s = vehicleStateRef.current;
+        const env = envRef.current;
+        const mode = trialModeRef.current;
+        traffic.setTrialMode(mode);
+        for (let i = 0; i < steps; i++) {
+          elapsed += stepDt;
+          traffic.update(stepDt, elapsed, env.windMps, false, {
+            x: s.x,
+            z: s.z,
+            yaw: s.yaw,
+            speedMps: s.speedMps,
+            badDrivingIntensity: 0,
+            hornJustFired: false,
+            surface: s.currentSurface,
+            trialMode: mode,
+            nightFactor: 0,
+            lapCount: s.lapCount,
+          });
+          trace.push({
+            t: Number(elapsed.toFixed(3)),
+            actors: traffic.getDynamicDebugStates(),
+          });
+        }
+        return trace;
+      },
+      stepArthur: (steps: number, stepDt = 0.05) => {
+        const trace: unknown[] = [];
+        const s = vehicleStateRef.current;
+        const c = controlsRef.current;
+        const env = envRef.current;
+        const mode = trialModeRef.current;
+        for (let i = 0; i < steps; i++) {
+          elapsed += stepDt;
+          const res = arthurTour.step(stepDt, stepDt, s, c);
+          const subSteps = Math.max(1, Math.round(stepDt / (1 / 120)));
+          const subDt = stepDt / subSteps;
+          for (let k = 0; k < subSteps; k++) {
+            stepVehiclePhysics(s, c, 'standard', env, subDt, mode, false);
+          }
+          trace.push({
+            t: Number(elapsed.toFixed(3)),
+            phase: res.phase,
+            x: s.x,
+            z: s.z,
+            yaw: s.yaw,
+            speedMps: s.speedMps,
+            steer: c.steer,
+          });
+        }
+        return trace;
+      },
+      probeSkidPhysics: (pose, controlsPatch, envPatch = {}, steps = 30, stepDt = 1 / 60) => {
+        const base = vehicleStateRef.current;
+        const probeYaw = pose.yaw ?? base.yaw;
+        const fwdMps = pose.forwardMps ?? 0;
+        const ground = getTerrainHeightAndSurface(pose.x, pose.z);
+        const probeState: VehicleState = {
+          ...base,
+          x: pose.x,
+          y: ground.height,
+          z: pose.z,
+          yaw: probeYaw,
+          yawRate: 0,
+          vx: Math.sin(probeYaw) * fwdMps,
+          vz: Math.cos(probeYaw) * fwdMps,
+          speedMps: Math.abs(fwdMps),
+          forwardSpeedMps: fwdMps,
+          speedMph: Math.abs(fwdMps) * 2.23694,
+          ignitionOn: true,
+          engineRunning: true,
+          rpm: 950,
+          steerAngle: 0,
+          currentSurface: ground.surface,
+          rearLockup: false,
+          skidIntensity: 0,
+          wheels: base.wheels.map((w) => ({ ...w, slipRatio: 0, surface: ground.surface })) as VehicleState['wheels'],
+        };
+        const probeControls: VehicleControls = {
+          steer: 0,
+          throttleInput: 0,
+          brakeInput: 0,
+          reverseInput: false,
+          handThrottle: 0.28,
+          sparkAdvance: 0.6,
+          lowPedal: false,
+          reversePedal: false,
+          brakePedal: false,
+          handbrakePos: 0,
+          horn: false,
+          ...controlsPatch,
+        };
+        const probeEnv: EnvironmentState = {
+          ...envRef.current,
+          ...envPatch,
+        };
+        let peakSlip = 0;
+        let sawRearLockup = false;
+        let maxAbsYawRate = 0;
+        const subSteps = Math.max(1, Math.round(stepDt / (1 / 120)));
+        const subDt = stepDt / subSteps;
+        for (let i = 0; i < steps; i++) {
+          for (let k = 0; k < subSteps; k++) {
+            stepVehiclePhysics(probeState, probeControls, 'standard', probeEnv, subDt, 'pre-race', false);
+          }
+          const stepMaxSlip = Math.max(
+            probeState.wheels[0].slipRatio,
+            probeState.wheels[1].slipRatio,
+            probeState.wheels[2].slipRatio,
+            probeState.wheels[3].slipRatio
+          );
+          if (stepMaxSlip > peakSlip) peakSlip = stepMaxSlip;
+          if (probeState.rearLockup) sawRearLockup = true;
+          if (Math.abs(probeState.yawRate) > maxAbsYawRate) maxAbsYawRate = Math.abs(probeState.yawRate);
+        }
+        const yawDeltaRad = Math.atan2(Math.sin(probeState.yaw - probeYaw), Math.cos(probeState.yaw - probeYaw));
+        return {
+          surface: probeState.currentSurface,
+          effectiveGrip: Number(probeState.effectiveGrip.toFixed(4)),
+          peakSlipRatio: Number(peakSlip.toFixed(4)),
+          endSlipRatio: Number(
+            Math.max(
+              probeState.wheels[0].slipRatio,
+              probeState.wheels[1].slipRatio,
+              probeState.wheels[2].slipRatio,
+              probeState.wheels[3].slipRatio
+            ).toFixed(4)
+          ),
+          rearLocked: sawRearLockup,
+          endRearLocked: probeState.rearLockup,
+          skidIntensity: Number(probeState.skidIntensity.toFixed(4)),
+          yawDeltaDeg: Number(((yawDeltaRad * 180) / Math.PI).toFixed(2)),
+          maxAbsYawRate: Number(maxAbsYawRate.toFixed(4)),
+          endSpeedMph: Number(probeState.speedMph.toFixed(2)),
+          endSpeedMps: Number(probeState.speedMps.toFixed(2)),
+        };
+      },
+      audio: () => audioRef.current.getQaAudioSnapshot(),
+      speechLog: () => audioRef.current.getQaSpeechLog(),
+      clearSpeechLog: () => audioRef.current.clearQaSpeechLog(),
+      assertRacePassengerExclusivity: () => {
+        const raceWaitingIds = passengers.getWaitingMapPoints('race').map((w) => w.id);
+        const nonSheepBlocked = PASSENGERS.filter((p) => !p.allowedInRace).map((p) => ({
+          id: p.id,
+          boardAcceptedInRace: passengers.boardPassenger(p, 'race'),
+        }));
+        const sheepSpec = getPassengerById('sheep');
+        const onboard = passengers.getOnboardId();
+        const onboardAllowedInRace = onboard === null || getPassengerById(onboard).allowedInRace;
+        const ok =
+          raceWaitingIds.length <= 1 &&
+          raceWaitingIds.every((id) => id === 'sheep') &&
+          nonSheepBlocked.every((r) => !r.boardAcceptedInRace) &&
+          sheepSpec.allowedInRace &&
+          (trialModeRef.current !== 'race' || onboardAllowedInRace);
+        return {
+          ok,
+          currentMode: trialModeRef.current,
+          currentOnboardId: onboard,
+          raceWaitingIds,
+          nonSheepBlocked,
+        };
+      },
+    };
+
+    skipArthurTourRef.current = () => {
+      if (!arthurTour.isActive()) return;
+      arthurTour.skipToHandover(vehicleStateRef.current, controlsRef.current);
+      audioRef.current.stopSpeech();
+      audioRef.current.speakStreetLine(
+        "Righto, she's all yours! I'll hop out onto the kerb—climb round into the driver's seat and enjoy Oamaru!",
+        'Mechanic',
+        true,
+        0.98,
+        { priority: 'demo', protectDemo: true }
+      );
+    };
+
+    let lastPausedRenderKey = '';
+
     const tick = () => {
       if (disposed) return;
       const now = performance.now();
-      const frameDt = Math.min(0.08, (now - lastTime) / 1000);
+
+      if (gamePausedRef.current) {
+        lastTime = now;
+        accumulator = 0;
+        audioRef.current.setPaused(true);
+        if (mouseLookActive) releaseMouseLook();
+        touchLookPointerId = null;
+        gamepadLookActive = false;
+
+        const pState = vehicleStateRef.current;
+        const pEnv = envRef.current;
+        const pausedKey = `${pState.x.toFixed(2)}|${pState.z.toFixed(2)}|${pEnv.weather}|${pEnv.timeHour.toFixed(2)}|${pEnv.dayOfYear}|${qualityModeRef.current}`;
+        if (pausedKey !== lastPausedRenderKey) {
+          lastPausedRenderKey = pausedKey;
+          modelT.root.position.set(pState.x, pState.y, pState.z);
+          _carEuler.set(pState.pitch, pState.yaw, pState.roll, 'YXZ');
+          modelT.root.quaternion.setFromEuler(_carEuler);
+          if (elapsed === 0 && camera.position.lengthSq() < 0.01) {
+            camera.position.set(pState.x - 5.8, pState.y + 2.4, pState.z - 4.4);
+            camera.lookAt(pState.x, pState.y + 0.9, pState.z);
+          }
+          sky.dome.position.copy(camera.position);
+          renderer.render(scene, camera);
+        }
+
+        if (now - lastUiPush > 180) {
+          lastUiPush = now;
+          const snapshot: VehicleState = {
+            ...pState,
+            wheels: [
+              { ...pState.wheels[0] },
+              { ...pState.wheels[1] },
+              { ...pState.wheels[2] },
+              { ...pState.wheels[3] },
+            ],
+          };
+          setMinimapTelemetry(snapshot);
+          onTelemetryRef.current(snapshot, { ...pEnv });
+        }
+
+        frameId = window.setTimeout(tick, isSoftwareGl ? 90 : 60);
+        return;
+      }
+      lastPausedRenderKey = '';
+
+      audioRef.current.setPaused(false);
+      const rawWallDt = Math.min(0.45, Math.max(0.001, (now - lastTime) / 1000));
+      const frameDt = Math.min(0.08, rawWallDt);
       lastTime = now;
       elapsed += frameDt;
 
@@ -1316,44 +2184,336 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
                 ? 220
                 : 300;
 
-      // Fixed 120Hz physics substeps
+      // Sync Pre-Race (open side streets) vs Race (sealed circuit + 11-entrant Start Grid & 3-2-1-GO)
+      const activeTrialMode = trialModeRef.current;
+      traffic.setTrialMode(activeTrialMode);
+
+      // Handle Mechanic Arthur Pre-Race Guided Tour Start / Cancel triggers
+      const curArthurStart = arthurTourTriggerRef?.current ?? 0;
+      const curArthurCancel = arthurTourCancelTriggerRef?.current ?? 0;
+      let snapCamForTourChange = false;
+      if (curArthurCancel !== lastArthurTourCancel) {
+        lastArthurTourCancel = curArthurCancel;
+        if (arthurTour.isActive()) {
+          arthurTour.cancelTour();
+          audioRef.current.stopSpeech();
+          passengers.setArthurTourActive(false);
+          traffic.setArthurTourSuppressGrudge(false);
+          prevArthurTourHudKey = '';
+          setArthurTourHud(null);
+          state.ignitionOn = true;
+          state.engineRunning = true;
+          state.rpm = Math.max(520, state.rpm);
+          controls.handbrakePos = 0.5;
+          snapCamForTourChange = true;
+        }
+      }
+      if (curArthurStart !== lastArthurTourTrigger) {
+        lastArthurTourTrigger = curArthurStart;
+        if (activeTrialMode === 'pre-race') {
+          passengers.resetAll();
+          audioRef.current.stopSpeech();
+          arthurTour.startTour(state, controls);
+          state.y = getTerrainHeightAndSurface(state.x, state.z).height + 0.036;
+          passengers.setArthurTourActive(true);
+          traffic.setArthurTourSuppressGrudge(true);
+          headLookTargetYaw = 0;
+          headLookTargetPitch = 0;
+          setHasMetArthur(true);
+          setStartupDismissed(true);
+          tourActiveRef.current = false;
+          setTourActive(false);
+          snapCamForTourChange = true;
+        }
+      }
+
+      if (activeTrialMode !== 'race') {
+        if (racePhase !== 'idle') {
+          racePhase = 'idle';
+          countdownSec = 0;
+          lastCountdownInt = 0;
+          goBannerSec = 0;
+          traffic.setRaceCountdownHold(false, 1);
+          setRaceCountdownBanner(null);
+          setRaceFinishModal(null);
+        }
+      } else if (!startShieldOpenRef.current) {
+        if (arthurTour.isActive()) {
+          arthurTour.cancelTour();
+          audioRef.current.stopSpeech();
+          passengers.setArthurTourActive(false);
+          traffic.setArthurTourSuppressGrudge(false);
+          prevArthurTourHudKey = '';
+          setArthurTourHud(null);
+        }
+        const curRaceTrigger = raceGridTriggerRef?.current ?? 0;
+        if (curRaceTrigger !== lastRaceGridTrigger) {
+          lastRaceGridTrigger = curRaceTrigger;
+          // Snap Model T onto Row 2 of the Harbour Street Start Grid beside all 10 competitors
+          const gridX = -59.4;
+          const gridZ = -1.35;
+          const gridTerrainY = getTerrainHeightAndSurface(gridX, gridZ).height + 0.036;
+          state.x = gridX;
+          state.z = gridZ;
+          state.y = gridTerrainY;
+          state.vx = 0;
+          state.vy = 0;
+          state.vz = 0;
+          state.yaw = Math.PI / 2;
+          state.yawRate = 0;
+          state.pitch = 0;
+          state.roll = 0;
+          state.speedMps = 0;
+          state.speedMph = 0;
+          state.forwardSpeedMps = 0;
+          state.ignitionOn = true;
+          state.engineRunning = true;
+          state.rpm = 560;
+          controls.handbrakePos = 0.5;
+          state.lapCount = 1;
+          state.nextSector = 1;
+          state.currentLapSec = 0;
+          prevRaceLapCount = 1;
+
+          traffic.stageRaceGrid();
+          racePhase = 'countdown';
+          countdownSec = 3.15;
+          lastCountdownInt = 0;
+          goBannerSec = 0;
+          setRaceFinishModal(null);
+
+          // Frame the entire 11-entrant start grid & Race Marshal above the compact dock in Orbit view
+          if (cameraModeRef.current === 'orbit') {
+            _currentLookAt.set(-59.8, gridTerrainY - 0.55, 0.25);
+            orbitControls.target.copy(_currentLookAt);
+            camera.position.set(-45.8, gridTerrainY + 5.2, -7.4);
+            clampCameraOutsideBuildings(camera.position, _currentLookAt);
+            camera.lookAt(_currentLookAt);
+            manualOrbitResumeAt = elapsed + 4.8;
+          }
+        }
+
+        if (racePhase === 'countdown') {
+          countdownSec -= rawWallDt;
+          const countInt = Math.ceil(countdownSec);
+          if (countInt >= 1 && countInt <= 3 && countInt !== lastCountdownInt) {
+            lastCountdownInt = countInt;
+            audioRef.current.playRaceCountdownTick(countInt as 3 | 2 | 1);
+            setRaceCountdownBanner(String(countInt) as '3' | '2' | '1');
+          }
+          traffic.setRaceCountdownHold(true, 0);
+          if (countdownSec <= 0) {
+            racePhase = 'racing';
+            goBannerSec = 1.2;
+            traffic.setRaceCountdownHold(false, 1);
+            audioRef.current.playStarterPistolAndHorn();
+            setRaceCountdownBanner('GO!');
+          }
+        } else if (racePhase === 'racing' && goBannerSec > 0) {
+          goBannerSec -= rawWallDt;
+          if (goBannerSec <= 0) {
+            setRaceCountdownBanner(null);
+          }
+        }
+      }
+
+      // Step Mechanic Arthur's Pre-Race guided lap BEFORE vehicle physics so his real Model T inputs drive Lizzie
+      const tourRes = arthurTour.step(frameDt, rawWallDt, state, controls, touchControlsEnabledRef.current);
+      if (tourRes.spokenLine && !startShieldOpenRef.current) {
+        audioRef.current.speakStreetLine(tourRes.spokenLine.text, tourRes.spokenLine.speaker, false, 0.98, {
+          priority: 'queue',
+          protectDemo: true,
+        });
+      }
+      if (tourRes.hornPulse) {
+        audioRef.current.playHorn();
+      }
+      if (tourRes.justCompleted) {
+        passengers.setArthurTourActive(false);
+        traffic.setArthurTourSuppressGrudge(false);
+        grantAchievement.current('arthurs-apprentice');
+        passengerNotice =
+          "You're in the driver's seat! Explore Oamaru freely or switch to Race when ready.";
+        passengerNoticeUntil = now + 5200;
+        snapCamForTourChange = true;
+      }
+      const nextTourHudKey = tourRes.hud
+        ? `${tourRes.hud.phase}|${tourRes.hud.chapterTitle}|${tourRes.hud.speakerLine}|${tourRes.hud.progressPct}`
+        : '';
+      if (nextTourHudKey !== prevArthurTourHudKey) {
+        prevArthurTourHudKey = nextTourHudKey;
+        setArthurTourHud(tourRes.hud);
+      }
+
+      // Head-Look (Driver Cockpit & Bonnet): Mouse RMB/MMB drag, Gamepad right stick, Mobile 1-finger drag + opt-in gyro, KeyB look-back (±105°), KeyZ recentre
+      const hl = headLookInputRef?.current;
+      if (hl && hl.recentreNonce !== lastRecentreNonce) {
+        lastRecentreNonce = hl.recentreNonce;
+        headLookTargetYaw = 0;
+        headLookTargetPitch = 0;
+        gyroBaseAlpha = null;
+        gyroBaseBeta = null;
+        gyroYawOffset = 0;
+        gyroPitchOffset = 0;
+      }
+
+      const lookCamAllowed = canFreeLookCamera();
+      if (!lookCamAllowed) {
+        if (mouseLookActive) releaseMouseLook();
+        touchLookPointerId = null;
+      }
+
+      gamepadLookActive = false;
+      if (lookCamAllowed && typeof navigator.getGamepads === 'function') {
+        const pads = navigator.getGamepads();
+        for (let gpIdx = 0; gpIdx < pads.length; gpIdx++) {
+          const gp = pads[gpIdx];
+          if (gp && gp.connected && gp.axes.length >= 4) {
+            const rx = gp.axes[2] ?? 0;
+            const ry = gp.axes[3] ?? 0;
+            if (Math.hypot(rx, ry) > 0.15) {
+              gamepadLookActive = true;
+              headLookTargetYaw = THREE.MathUtils.clamp(-rx * 1.83, -1.83, 1.83);
+              headLookTargetPitch = THREE.MathUtils.clamp(-ry * 0.66, -0.49, 0.66);
+              if (Math.abs(headLookTargetYaw) > 0.08) {
+                lastLookSideSign = headLookTargetYaw >= 0 ? 1 : -1;
+              }
+            }
+            break;
+          }
+        }
+      }
+
+      if (lookCamAllowed && hl?.lookBackHeld) {
+        headLookTargetYaw = (lastLookSideSign || 1) * 1.83;
+        headLookTargetPitch = -0.04;
+      } else if (!mouseLookActive && touchLookPointerId === null && !gamepadLookActive) {
+        if (lookCamAllowed && hl?.gyroEnabled) {
+          headLookTargetYaw = gyroYawOffset;
+          headLookTargetPitch = gyroPitchOffset;
+        } else {
+          headLookTargetYaw = 0;
+          headLookTargetPitch = 0;
+        }
+      }
+      headLookTargetYaw = THREE.MathUtils.clamp(headLookTargetYaw, -1.83, 1.83);
+      headLookTargetPitch = THREE.MathUtils.clamp(headLookTargetPitch, -0.49, 0.66);
+      headLookYaw = THREE.MathUtils.damp(headLookYaw, headLookTargetYaw, 10.5, rawWallDt);
+      headLookPitch = THREE.MathUtils.damp(headLookPitch, headLookTargetPitch, 10.5, rawWallDt);
+
+      const holdOnGrid = activeTrialMode === 'race' && racePhase === 'countdown';
+
+      // Fixed 120Hz physics substeps (during Arthur's tour use standard gear logic so Low/High shifts cleanly in any control mode)
+      const physicsMode: ControlMode = tourRes.active ? 'standard' : mode;
       const fixedDt = 1 / 120;
       accumulator += frameDt;
       let steps = 0;
       while (accumulator >= fixedDt && steps < 8) {
-        stepVehiclePhysics(state, controls, mode, env, fixedDt);
+        stepVehiclePhysics(state, controls, physicsMode, env, fixedDt, activeTrialMode, holdOnGrid);
         accumulator -= fixedDt;
         steps++;
       }
 
-      // Soft collision resolution against moving vintage automobiles & grain dray
+      // Physically-correct collision & solid bouncing response across vehicles, props, cyclists, pedestrians & animals
       const dynObstacles = traffic.getObstacles();
+      const carSin = Math.sin(state.yaw);
+      const carCos = Math.cos(state.yaw);
       for (let i = 0; i < dynObstacles.length; i++) {
         const obs = dynObstacles[i];
-        const dx = state.x - obs.x;
-        const dz = state.z - obs.z;
-        const minDist = obs.radius + 1.25;
-        const distSq = dx * dx + dz * dz;
-        if (distSq < minDist * minDist) {
-          const dist = Math.sqrt(distSq) || 0.001;
-          const nx = dx / dist;
-          const nz = dz / dist;
-          const pen = minDist - dist;
-          state.x += nx * pen;
-          state.z += nz * pen;
-          const vn = state.vx * nx + state.vz * nz;
-          if (vn < 0) {
-            const inbound = -vn;
-            if (inbound > 0.8) {
-              state.impactStrength = Math.max(state.impactStrength, Math.min(1, Math.max(0.38, inbound / 3.1)));
+        if (obs.radius <= 0) continue;
+        const isSoftActor = obs.kind === 'pedestrian' || obs.kind === 'cyclist' || obs.kind === 'animal';
+        let bestPen = 0;
+        let nx = 0;
+        let nz = 0;
+        if (isSoftActor) {
+          const dx = state.x - obs.x;
+          const dz = state.z - obs.z;
+          const carRadius = obs.kind === 'cyclist' ? 1.08 : 0.94;
+          const minDist = obs.radius + carRadius;
+          const distSq = dx * dx + dz * dz;
+          if (distSq < minDist * minDist) {
+            const dist = Math.sqrt(distSq) || 0.001;
+            nx = dx / dist;
+            nz = dz / dist;
+            bestPen = minDist - dist;
+          }
+        } else {
+          // Test 3-circle Model T footprint hull so front bumper and rear fenders never merge into vehicles or barrels
+          for (let ci = 0; ci < MODEL_T_HULL_CIRCLES.length; ci++) {
+            const hc = MODEL_T_HULL_CIRCLES[ci];
+            const cx = state.x + carSin * hc.zOffset;
+            const cz = state.z + carCos * hc.zOffset;
+            const dx = cx - obs.x;
+            const dz = cz - obs.z;
+            const minDist = obs.radius + hc.radius;
+            const distSq = dx * dx + dz * dz;
+            if (distSq < minDist * minDist) {
+              const dist = Math.sqrt(distSq) || 0.001;
+              const pen = minDist - dist;
+              if (pen > bestPen) {
+                bestPen = pen;
+                nx = dx / dist;
+                nz = dz / dist;
+              }
             }
-            state.vx -= 1.06 * vn * nx;
-            state.vz -= 1.06 * vn * nz;
-            if (inbound > 1.65) {
-              const keep = inbound > 4.2 ? 0.46 : 0.58;
-              state.vx *= keep;
-              state.vz *= keep;
-              state.yawRate *= 0.55;
+          }
+        }
+        if (bestPen > 0) {
+          const relVx = state.vx - (obs.vx ?? 0);
+          const relVz = state.vz - (obs.vz ?? 0);
+          const relVn = relVx * nx + relVz * nz;
+
+          if (!isSoftActor) {
+            const clampedPen = Math.min(bestPen, 1.35);
+            state.x += nx * clampedPen;
+            state.z += nz * clampedPen;
+            if (relVn < 0) {
+              const inbound = -relVn;
+              if (inbound > 0.85) {
+                state.impactStrength = Math.max(state.impactStrength, Math.min(1, Math.max(0.38, inbound / 3.1)));
+              }
+              const e = inbound < 0.45 ? 0.0 : (obs.restitution ?? 0.42);
+              state.vx -= (1 + e) * relVn * nx;
+              state.vz -= (1 + e) * relVn * nz;
+              if (obs.actorType === 'barrel') {
+                // Heavy oak casks actively scrub Model T momentum & jolt steering!
+                state.vx *= 0.42;
+                state.vz *= 0.42;
+                state.yawRate += (nx * carCos - nz * carSin) * 0.55;
+                state.impactStrength = Math.max(state.impactStrength, 0.72);
+              } else if (inbound > 1.65) {
+                const keep = inbound > 4.2 ? 0.46 : 0.62;
+                state.vx *= keep;
+                state.vz *= keep;
+                state.yawRate *= 0.55;
+              }
+            }
+            if (obs.actorType) {
+              traffic.notifyActorCollision(obs, -nx, -nz, Math.max(2.0, Math.abs(relVn)));
+            }
+          } else {
+            const carPush = obs.kind === 'cyclist' ? 0.58 : 0.36;
+            state.x += nx * bestPen * carPush;
+            state.z += nz * bestPen * carPush;
+            if (relVn < 0) {
+              const inbound = -relVn;
+              const e = obs.restitution ?? 0.9;
+              const massBounce = obs.kind === 'cyclist' ? 0.46 : obs.kind === 'animal' ? 0.24 : 0.30;
+              state.vx -= (1 + e) * massBounce * relVn * nx;
+              state.vz -= (1 + e) * massBounce * relVn * nz;
+              if (inbound > 1.2) {
+                state.vx *= 0.88;
+                state.vz *= 0.88;
+                state.yawRate *= 0.78;
+              }
+              if (inbound > 0.75) {
+                state.impactStrength = Math.max(state.impactStrength, Math.min(1, Math.max(0.32, inbound / 4.2)));
+              }
+              traffic.notifyActorCollision(obs, -nx, -nz, Math.max(inbound, state.speedMps));
+              if (obs.actorType !== 'piper' && inbound > 0.65 && now - actorPenaltyCooldownAt > 2400) {
+                actorPenaltyCooldownAt = now;
+                state.courtesyScore = Math.max(0, state.courtesyScore - (obs.kind === 'animal' ? 7 : 9));
+              }
             }
           }
         }
@@ -1373,11 +2533,12 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       lastHornCount = curHornCount;
 
       const isSpeeding = state.speedMph > 21;
+      const isSpeedingForTraffic = activeTrialMode !== 'race' && isSpeeding;
       const isOffroadBad =
         (state.currentSurface === 'grass' || state.currentSurface === 'mud') && state.speedMps > 3.2;
-      const isSkidding = state.wheels[2].slipRatio > 0.40 && state.speedMps > 4.0;
+      const isSkidding = Math.max(state.wheels[2].slipRatio, state.wheels[3].slipRatio) > 0.40 && state.speedMps > 3.2;
       const instantBad =
-        state.impactStrength > 0.24 || isSpeeding || isOffroadBad || isSkidding || hornFired;
+        state.impactStrength > 0.24 || isSpeedingForTraffic || isOffroadBad || isSkidding || hornFired;
 
       if (instantBad) {
         const boost =
@@ -1385,7 +2546,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             ? 1.0
             : isSkidding || isOffroadBad
               ? 0.9
-              : isSpeeding
+              : isSpeedingForTraffic
                 ? 0.82
                 : 0.75;
         badDrivingMomentum = Math.max(badDrivingMomentum, boost);
@@ -1393,7 +2554,12 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         badDrivingMomentum = Math.max(0, badDrivingMomentum - frameDt * 0.42);
       }
 
-      // Update period citizens, horse carts, vintage cars, reactive dogs, fleeing sheep & seagulls
+      // Compute solar elevation early so nocturnal Kiwi & street lighting stay in sync
+      const earlyDaySpan = Math.max(6, env.sunsetHour - env.sunriseHour);
+      const earlySunSin = Math.sin(((env.timeHour - env.sunriseHour) / earlyDaySpan) * Math.PI);
+      const earlyNightFactor = THREE.MathUtils.clamp((-earlySunSin + 0.12) * 1.9, 0, 1);
+
+      // Update period citizens, horse carts, vintage cars, reactive dogs, fleeing sheep, kiwi & brewery van
       const lightsOnPreview =
         headlightsManualRef.current !== null
           ? headlightsManualRef.current
@@ -1409,14 +2575,41 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         badDrivingIntensity: badDrivingMomentum,
         hornJustFired: hornFired,
         surface: state.currentSurface,
+        trialMode: activeTrialMode,
+        nightFactor: earlyNightFactor,
+        lapCount: state.lapCount,
       });
 
       world.update(elapsed, env.timeHour, camera.position);
       const trainPos = world.getTrainPos();
-      state.racePosition = traffic.getRacePosition(state.x, state.z, state.lapCount);
+      const raceStandings = traffic.getRaceStandings(state.x, state.z, state.lapCount);
+      state.racePosition = raceStandings.find((s) => s.isPlayer)?.rank ?? 1;
+      state.raceTotalEntrants = raceStandings.length;
+
+      if (activeTrialMode === 'race' && racePhase === 'racing' && state.lapCount > prevRaceLapCount) {
+        const completedLap = prevRaceLapCount;
+        prevRaceLapCount = state.lapCount;
+        audioRef.current.playRaceFinishBell();
+        setRaceFinishModal({
+          standings: raceStandings,
+          lapSec: state.lastLapSec ?? state.currentLapSec,
+          courtesyScore: Math.round(state.courtesyScore),
+          lapCompleted: completedLap,
+        });
+      }
 
       const spatialHints = traffic.getSpatialAudioHints(state.x, state.z, state.yaw, trainPos);
       audioRef.current.update(state, env, spatialHints);
+      modelT.setStuckLanceCount(spatialHints.stuckLanceCount);
+
+      // Animate gunshot ricochet spark burst
+      if (gunshotSparkTimer > 0) {
+        gunshotSparkTimer = Math.max(0, gunshotSparkTimer - frameDt);
+        sparkGroup.visible = gunshotSparkTimer > 0;
+        const sScale = 0.5 + (gunshotSparkTimer / 0.22) * 0.9;
+        sparkGroup.scale.setScalar(sScale);
+        sparkGroup.rotation.y += frameDt * 14;
+      }
 
       if (spatialHints.piperJustHit) {
         audioRef.current.playBagpipeDeflateCrash(spatialHints.piperPan);
@@ -1437,9 +2630,114 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         audioRef.current.speakStreetLine(entry.text, entry.role, true, 1.0);
       }
 
-      // Errand progression check
+      if (spatialHints.kiwiEscapedJustNow) {
+        audioRef.current.playKiwiCall(spatialHints.kiwiPan);
+        state.courtesyScore = Math.max(0, state.courtesyScore - 15);
+        lastScoldAt = now;
+        scoldCursor += 1;
+        const entry = pickScoldingLine('kiwiGrudge', scoldCursor);
+        dialogueId += 1;
+        dialogueExpireAt = now + 5600;
+        setDialogue({
+          id: dialogueId,
+          speaker: entry.role,
+          location: 'Oamaru Night Watch',
+          text: entry.text,
+          isScolding: true,
+        });
+        audioRef.current.speakStreetLine(entry.text, entry.role, true, 1.0);
+      }
+
+      if (spatialHints.gunshotFired) {
+        audioRef.current.playRifleCrack(spatialHints.gunshotPan);
+        const fwdX = Math.sin(state.yaw);
+        const fwdZ = Math.cos(state.yaw);
+        const sideJitter = (Math.random() - 0.5) * 1.4;
+        const sparkX = state.x + fwdX * (1.2 + Math.random() * 1.8) - fwdZ * sideJitter;
+        const sparkZ = state.z + fwdZ * (1.2 + Math.random() * 1.8) + fwdX * sideJitter;
+        const sparkY = getTerrainHeightAndSurface(sparkX, sparkZ).height + 0.35 + Math.random() * 0.7;
+        sparkGroup.position.set(sparkX, sparkY, sparkZ);
+        sparkGroup.visible = true;
+        gunshotSparkTimer = 0.22;
+        if (now - lastScoldAt > 4400) {
+          lastScoldAt = now;
+          scoldCursor += 1;
+          const entry = pickScoldingLine('gunshotWarning', scoldCursor);
+          dialogueId += 1;
+          dialogueExpireAt = now + 4500;
+          setDialogue({
+            id: dialogueId,
+            speaker: entry.role,
+            location: spatialHints.nearestClusterLabel,
+            text: entry.text,
+            isScolding: true,
+          });
+          audioRef.current.speakStreetLine(entry.text, entry.role, true, 0.96);
+        }
+      }
+
+      if (spatialHints.lanceJustHit) {
+        audioRef.current.playLanceImpact(0);
+        state.impactStrength = Math.max(state.impactStrength, 0.38);
+        passengerNotice = 'Thwack! A carved Māori lance embedded in the Model T coachwork!';
+        passengerNoticeUntil = now + 3800;
+      }
+
+      if (spatialHints.barrelHitJustNow) {
+        audioRef.current.playBarrelThump(spatialHints.barrelPan);
+        state.impactStrength = Math.max(state.impactStrength, 0.56);
+        if (now - lastScoldAt > 3600) {
+          lastScoldAt = now;
+          scoldCursor += 1;
+          const entry = pickScoldingLine('beerBarrel', scoldCursor);
+          dialogueId += 1;
+          dialogueExpireAt = now + 4600;
+          setDialogue({
+            id: dialogueId,
+            speaker: entry.role,
+            location: 'North Otago Brewery Dray',
+            text: entry.text,
+            isScolding: true,
+          });
+          audioRef.current.speakStreetLine(entry.text, entry.role, true, 0.96);
+        }
+      }
+
+      // Constable Finch stop-to-clear check for the nocturnal Kiwi grudge
+      if (spatialHints.kiwiGrudgeActive) {
+        const distFinch = Math.hypot(
+          state.x - SPEED_TRAP_ZONE.constableX,
+          state.z - SPEED_TRAP_ZONE.constableZ
+        );
+        if (distFinch < 9.5 && state.speedMph < 2.5) {
+          traffic.clearKiwiGrudge();
+          modelT.setStuckLanceCount(0);
+          state.courtesyScore = Math.max(0, state.courtesyScore - 12);
+          lastScoldAt = now;
+          scoldCursor += 1;
+          const entry = pickScoldingLine('kiwiCleared', scoldCursor);
+          dialogueId += 1;
+          dialogueExpireAt = now + 5600;
+          setDialogue({
+            id: dialogueId,
+            speaker: entry.role,
+            location: 'Thames North Beat',
+            text: entry.text,
+            isScolding: true,
+          });
+          audioRef.current.speakStreetLine(entry.text, entry.role, true, 1.0);
+          passengerNotice = 'Town grudge cleared by Constable Finch. Lances removed from coachwork.';
+          passengerNoticeUntil = now + 4200;
+        }
+      }
+
+      // Errand progression check (Pre-Race only)
       const curErrand = errandStateRef.current;
-      if (now > errandCooldownUntil && (curErrand.phase === 'to-pickup' || curErrand.phase === 'to-dropoff')) {
+      if (
+        activeTrialMode !== 'race' &&
+        now > errandCooldownUntil &&
+        (curErrand.phase === 'to-pickup' || curErrand.phase === 'to-dropoff')
+      ) {
         const job = OAMARU_ERRANDS[curErrand.errandIndex];
         const target = curErrand.phase === 'to-pickup' ? job.pickup : job.dropoff;
         const distToStop = Math.hypot(state.x - target.x, state.z - target.z);
@@ -1459,6 +2757,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
               bestCourtesy: Math.max(prevRec.bestCourtesy, Math.round(state.courtesyScore)),
               errandsCompleted: prevRec.errandsCompleted + 1,
             });
+            grantAchievement.current('harbour-master');
             onErrandUpdateRef.current((prev) => ({
               ...prev,
               phase: 'completed',
@@ -1473,6 +2772,14 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       if ((resetTriggerRef?.current ?? 0) !== lastResetCount) {
         lastResetCount = resetTriggerRef?.current ?? 0;
         passengers.resetAll();
+        // Persistent nocturnal Kiwi grudge stays remembered across vehicle resets—only Constable Finch clears it!
+        if (arthurTour.isActive()) {
+          arthurTour.cancelTour();
+          passengers.setArthurTourActive(false);
+          traffic.setArthurTourSuppressGrudge(false);
+          prevArthurTourHudKey = '';
+          setArthurTourHud(null);
+        }
         autoDropoffDwellSec = 0;
         passengerNotice = null;
         liveFocusKey = null;
@@ -1486,7 +2793,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         lastImpactAt = now;
       }
 
-      const pUpdate = passengers.update(frameDt, elapsed, state);
+      const pUpdate = passengers.update(frameDt, elapsed, state, activeTrialMode);
       let curOnboardId = passengers.getOnboardId();
 
       const speakPassengerDialogue = (
@@ -1494,8 +2801,20 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         voiceRole: string,
         locationLabel: string,
         text: string,
-        interrupt = true
+        interrupt = true,
+        speechOpts?: {
+          priority?: 'ambient' | 'interrupt' | 'demo' | 'queue';
+          protectDemo?: boolean;
+        }
       ) => {
+        if (voiceRole.toLowerCase() === 'sheep') {
+          const { subtitle, mood } = parseSheepSubtitle(text);
+          sheepSubtitleId += 1;
+          sheepSubtitleExpireAt = now + 5400;
+          setSheepSubtitle({ id: sheepSubtitleId, text: subtitle });
+          audioRef.current.playPassengerSheepBleat(mood);
+          return;
+        }
         dialogueId += 1;
         dialogueExpireAt = now + 5400;
         setDialogue({
@@ -1505,8 +2824,32 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           text,
           isScolding: false,
         });
-        audioRef.current.speakStreetLine(text, voiceRole, interrupt, 0.96);
+        audioRef.current.speakStreetLine(text, voiceRole, interrupt, 0.96, speechOpts);
       };
+
+      // Race rules: only Baa-bara the Merino Sheep rides aboard during Race mode
+      if (activeTrialMode === 'race' && curOnboardId && !getPassengerById(curOnboardId).allowedInRace) {
+        const steppedOut = passengers.unloadPassenger(state.x, state.z, false);
+        curOnboardId = null;
+        autoDropoffDwellSec = 0;
+        liveFocusKey = null;
+        liveFocusUntil = -1;
+        if (tourActiveRef.current) {
+          tourActiveRef.current = false;
+          setTourActive(false);
+        }
+        if (steppedOut) {
+          passengerNotice = `Race Rules: ${steppedOut.shortName} stepped clear. Only Baa-bara rides in the Race!`;
+          passengerNoticeUntil = now + 4200;
+          speakPassengerDialogue(
+            steppedOut.shortName,
+            steppedOut.voiceRole,
+            'Race Start Rules',
+            steppedOut.raceDeclineLine,
+            true
+          );
+        }
+      }
 
       const curPassengerAction = passengerActionTriggerRef?.current ?? lastPassengerActionCount;
       const passengerActionTriggered = curPassengerAction !== lastPassengerActionCount;
@@ -1531,6 +2874,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
               audioRef.current.playPassengerBell(false);
               if (pUpdate.atPreferredDropoff) {
                 state.courtesyScore = Math.min(100, state.courtesyScore + 10);
+                grantAchievement.current('harbour-master');
                 passengerNotice = `Dropped off ${unloaded.shortName} at ${unloaded.dropoffLabel}!`;
                 passengerNoticeUntil = now + 3500;
                 speakPassengerDialogue(
@@ -1554,13 +2898,27 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             }
           }
         } else if (pUpdate.nearbyWaiting) {
-          if (state.speedMph > 14) {
+          if (activeTrialMode === 'race' && !pUpdate.nearbyWaiting.allowedInRace) {
+            const declined = pUpdate.nearbyWaiting;
+            passengerNotice = `Race Rules: Only Baa-bara rides during the Race!`;
+            passengerNoticeUntil = now + 3800;
+            speakPassengerDialogue(
+              declined.shortName,
+              declined.voiceRole,
+              'Race Rules',
+              declined.raceDeclineLine,
+              true
+            );
+          } else if (state.speedMph > 14) {
             passengerNotice = `Slow below 14 mph to pick up ${pUpdate.nearbyWaiting.shortName}!`;
             passengerNoticeUntil = now + 2600;
           } else {
             const boarded = pUpdate.nearbyWaiting;
-            passengers.boardPassenger(boarded);
-            curOnboardId = boarded.id;
+            if (!passengers.boardPassenger(boarded, activeTrialMode)) {
+              passengerNotice = `Race Rules: Only Baa-bara rides during the Race!`;
+              passengerNoticeUntil = now + 3800;
+            } else {
+              curOnboardId = boarded.id;
             autoDropoffDwellSec = 0;
             audioRef.current.playPassengerBell(true);
             if (boarded.id === 'mechanic') {
@@ -1572,18 +2930,38 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
               liveFocusKey = null;
               liveFocusUntil = -1;
               passengerNotice = 'Arthur is aboard! Inspect each control in the Model T lesson.';
+              passengerNoticeUntil = now + 4200;
+              lastPassengerBanterAt = now;
+              audioRef.current.stopSpeech();
+              speakPassengerDialogue(
+                boarded.shortName,
+                boarded.voiceRole,
+                boarded.pickupLabel,
+                boarded.greetingLine,
+                true,
+                { priority: 'demo', protectDemo: true }
+              );
+              // Queue Step 1 control instruction cleanly right behind Arthur's greeting
+              audioRef.current.speakStreetLine(
+                ARTHUR_LESSON_STEPS[0].instruction,
+                'Mechanic',
+                false,
+                0.96,
+                { priority: 'queue', protectDemo: true }
+              );
             } else {
               passengerNotice = `Picked up ${boarded.shortName}! Destination: ${boarded.dropoffLabel}.`;
+              passengerNoticeUntil = now + 4200;
+              lastPassengerBanterAt = now;
+              speakPassengerDialogue(
+                boarded.shortName,
+                boarded.voiceRole,
+                boarded.pickupLabel,
+                boarded.greetingLine,
+                true
+              );
             }
-            passengerNoticeUntil = now + 4200;
-            lastPassengerBanterAt = now;
-            speakPassengerDialogue(
-              boarded.shortName,
-              boarded.voiceRole,
-              boarded.pickupLabel,
-              boarded.greetingLine,
-              true
-            );
+            }
           }
         }
       }
@@ -1598,6 +2976,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           if (unloaded) {
             audioRef.current.playPassengerBell(false);
             state.courtesyScore = Math.min(100, state.courtesyScore + 10);
+            grantAchievement.current('harbour-master');
             passengerNotice = `Arrived! ${unloaded.shortName} hopped out at ${unloaded.dropoffLabel}!`;
             passengerNoticeUntil = now + 3800;
             speakPassengerDialogue(
@@ -1613,14 +2992,32 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         autoDropoffDwellSec = 0;
       }
 
+      // Evaluate continuous driving milestone achievements (only after leaving Start Shield)
+      if (!startShieldOpenRef.current) {
+        if (state.engineRunning) {
+          grantAchievement.current('first-start', false);
+        }
+        if (Math.hypot(state.x - 42, state.z - 196) < 44 && state.speedMps > 0.25) {
+          grantAchievement.current('wanbrow-climber');
+        }
+        if ((env.weather === 'rainy' || env.weather === 'snowy') && state.speedMps > 1.5) {
+          grantAchievement.current('four-seasons');
+        }
+        if (state.lapCount >= 2 && state.courtesyScore >= 90 && !spatialHints.piperDown) {
+          grantAchievement.current('oamaru-gentleman');
+        }
+      }
+
       if (passengerNotice && now > passengerNoticeUntil) {
         passengerNotice = null;
       }
 
       // Funny protest when slowing past another waving hitchhiker with a full front seat (max 1!)
       if (
+        !passengerActionTriggered &&
         curOnboardId &&
         pUpdate.nearbyWaiting &&
+        pUpdate.nearbyWaiting.id !== curOnboardId &&
         state.speedMph < 12 &&
         now - lastFullCarLineAt > 8500 &&
         now - lastScoldAt > 3500
@@ -1639,7 +3036,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       let badReason: BadDrivingReason | null = null;
       if (state.impactStrength > 0.22) {
         badReason = 'impact';
-      } else if (spatialHints.nearestCrowdDist < 23 && state.speedMph > 21) {
+      } else if (activeTrialMode !== 'race' && spatialHints.nearestCrowdDist < 23 && state.speedMph > 21) {
         badReason = 'speeding';
       } else if (
         spatialHints.nearestCrowdDist < 24 &&
@@ -1649,8 +3046,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         badReason = 'offroad';
       } else if (
         spatialHints.nearestCrowdDist < 22 &&
-        state.wheels[2].slipRatio > 0.42 &&
-        state.speedMps > 4.2
+        Math.max(state.wheels[2].slipRatio, state.wheels[3].slipRatio) > 0.40 &&
+        state.speedMps > 3.2
       ) {
         badReason = 'skid';
       } else if (hornFired && spatialHints.nearestCrowdDist < 21) {
@@ -1659,14 +3056,45 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         badReason = 'livestock';
       }
 
-      if (badReason && now - lastScoldAt > 3800) {
+      const arthurLessonActive = curOnboardId === 'mechanic' && tourActiveRef.current;
+      const demoSpeechLocked = arthurLessonActive || audioRef.current.isDemoSpeechActive();
+
+      if (startShieldOpenRef.current || tourRes.active) {
+        // Wait until the Start Shield modal or Arthur's Guided Tour finishes before triggering ambient street voices
+        lastChatAt = now - 6000;
+        if (dialogueExpireAt > 0) {
+          dialogueExpireAt = 0;
+          setDialogue(null);
+        }
+      } else if (demoSpeechLocked) {
+        // Protect Mechanic Arthur's control demonstration speech from being interrupted by touching horn, pedals, or brakes
+        lastChatAt = now - 4000;
+      } else if (
+        spatialHints.kiwiGrudgeActive &&
+        spatialHints.nearestCrowdDist < 22 &&
+        now - lastScoldAt > 11000
+      ) {
+        lastScoldAt = now;
+        scoldCursor += 1;
+        const entry = pickScoldingLine('kiwiGrudgeRemembered', scoldCursor, activeTrialMode);
+        dialogueId += 1;
+        dialogueExpireAt = now + 4800;
+        setDialogue({
+          id: dialogueId,
+          speaker: entry.role,
+          location: spatialHints.nearestClusterLabel,
+          text: entry.text,
+          isScolding: true,
+        });
+        audioRef.current.speakStreetLine(entry.text, entry.role, true, 0.96);
+      } else if (badReason && now - lastScoldAt > 3800) {
         lastScoldAt = now;
         const penalty =
           badReason === 'impact' ? 14 : badReason === 'livestock' ? 6 : badReason === 'offroad' || badReason === 'skid' ? 4 : 3;
         state.courtesyScore = Math.max(0, state.courtesyScore - penalty);
 
         scoldCursor += 1;
-        const entry = pickScoldingLine(badReason, scoldCursor);
+        const entry = pickScoldingLine(badReason, scoldCursor, activeTrialMode);
         dialogueId += 1;
         dialogueExpireAt = now + 4500;
         setDialogue({
@@ -1678,11 +3106,12 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         });
         audioRef.current.speakStreetLine(entry.text, entry.role, true, 0.95);
       } else if (curOnboardId) {
-        // Active passenger reacts dynamically to bumps, horn, skids, speeding, bagpiper, or gives Ford T lessons!
+        // Active passenger reacts dynamically to bumps, horn, skids, speeding, bagpiper, late-race barrels, or gives Ford T lessons!
         let rideEvt: PassengerRideEvent | null = null;
         if (state.impactStrength > 0.25) rideEvt = 'bump';
         else if (hornFired) rideEvt = 'horn';
         else if (isSkidding) rideEvt = 'skid';
+        else if (spatialHints.lateRacePressure && curOnboardId === 'sheep') rideEvt = 'race_pressure';
         else if (isSpeeding) rideEvt = 'speeding';
         else if (spatialHints.piperProximity > 0.48 && !spatialHints.piperDown) rideEvt = 'near_piper';
 
@@ -1696,7 +3125,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             rideEvt ?? 'slow_cruise',
             passengerBanterCursor,
             state,
-            mode
+            mode,
+            activeTrialMode,
+            touchControlsEnabledRef.current
           );
           speakPassengerDialogue(
             spec.shortName,
@@ -1708,14 +3139,15 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         }
       } else if (
         !badReason &&
+        !audioRef.current.isSpeechBusy() &&
         spatialHints.nearestCrowdDist < 17.5 &&
-        state.speedMph < 18 &&
-        now - lastChatAt > 6800 &&
+        (activeTrialMode === 'race' ? state.speedMph < 32 : state.speedMph < 18) &&
+        now - lastChatAt > 9500 &&
         now - lastScoldAt > 4600
       ) {
         lastChatAt = now;
         chatCursor += 1;
-        const entry = pickCasualStreetLine(chatCursor);
+        const entry = pickCasualStreetLine(chatCursor, activeTrialMode);
         dialogueId += 1;
         dialogueExpireAt = now + 4600;
         const vol = Math.min(0.88, 0.45 + spatialHints.crowdProximity * 0.45);
@@ -1732,6 +3164,10 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       if (dialogueExpireAt > 0 && now > dialogueExpireAt) {
         dialogueExpireAt = 0;
         setDialogue(null);
+      }
+      if (sheepSubtitleExpireAt > 0 && now > sheepSubtitleExpireAt) {
+        sheepSubtitleExpireAt = 0;
+        setSheepSubtitle(null);
       }
 
       // Seasonal Solar / Lunar Arc (using Oamaru 45.1°S sunriseHour & sunsetHour)
@@ -1821,15 +3257,16 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
               : env.weather === 'windy'
                 ? 0.88
                 : 1.0;
-      sunLight.intensity = THREE.MathUtils.lerp(2.2, 0.42, nightFactor) * weatherDim;
+      const qFun = qualityModeRef.current === 'fun';
+      sunLight.intensity = THREE.MathUtils.lerp(qFun ? 2.28 : 2.1, 0.42, nightFactor) * weatherDim;
 
       _cHemiSky.copy(_cSkyCurrent);
       _cHemiGround.setHex(0x6f624c).lerp(_cNightSky, nightFactor * 0.8);
       hemiLight.color.copy(_cHemiSky);
       hemiLight.groundColor.copy(_cHemiGround);
-      hemiLight.intensity = THREE.MathUtils.lerp(0.75, 0.28, nightFactor);
+      hemiLight.intensity = THREE.MathUtils.lerp(qFun ? 0.78 : 0.72, 0.28, nightFactor);
 
-      renderer.toneMappingExposure = THREE.MathUtils.lerp(1.08, 0.5, nightFactor);
+      renderer.toneMappingExposure = THREE.MathUtils.lerp(qFun ? 1.14 : 1.0, qFun ? 0.56 : 0.44, nightFactor);
 
       sky.sun.copy(_cSunCurrent);
       const timeBucket = nightFactor > 0.72 ? 'n' : duskFactor > 0.4 ? 'd' : dayFactor > 0.8 ? 'day' : 't';
@@ -1916,10 +3353,13 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         windMesh.visible = false;
       }
 
-      // Update 3D Model T Transform & Sub-parts
+      // Update 3D Model T Transform & Sub-parts (subtle engine idle hum stays purely on visual chassisGroup, zero camera shake)
       modelT.root.position.set(state.x, state.y, state.z);
       _carEuler.set(state.pitch, state.yaw, state.roll, 'YXZ');
       modelT.root.quaternion.setFromEuler(_carEuler);
+      modelT.chassisGroup.position.y = state.engineRunning
+        ? Math.sin(elapsed * 38) * 0.0014 * (1 - THREE.MathUtils.clamp(state.speedMps / 4, 0, 1))
+        : 0;
 
       modelT.frontKnuckles[0].rotation.y = state.wheels[0].steerAngle;
       modelT.frontKnuckles[1].rotation.y = state.wheels[1].steerAngle;
@@ -1927,13 +3367,29 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
       for (let i = 0; i < 4; i++) {
         modelT.wheelSpinGroups[i].rotation.x = state.wheels[i].spinAngle;
-        modelT.wheelHubs[i].position.y = 0.38 + (state.wheels[i].compression - 0.45) * 0.14;
+        modelT.wheelHubs[i].position.y = THREE.MathUtils.clamp(
+          0.38 + (state.wheels[i].compression - 0.45) * 0.24,
+          0.34,
+          0.54
+        );
       }
 
-      // Adjust driver position based on suspension compression so feet don't penetrate car floor
+      const flHubY = modelT.wheelHubs[0].position.y;
+      const frHubY = modelT.wheelHubs[1].position.y;
+      modelT.frontAxle.position.y = (flHubY + frHubY) * 0.5;
+      modelT.frontAxle.rotation.z = Math.atan2(flHubY - frHubY, 1.42);
+
+      const rlHubY = modelT.wheelHubs[2].position.y;
+      const rrHubY = modelT.wheelHubs[3].position.y;
+      const rearAxleMidY = (rlHubY + rrHubY) * 0.5;
+      modelT.rearAxle.position.y = rearAxleMidY;
+      modelT.rearAxle.rotation.z = Math.atan2(rlHubY - rrHubY, 1.42);
+      modelT.diffMesh.position.y = rearAxleMidY;
+
+      // Keep driver seated cleanly above the floorpan even under heavy suspension compression
       const avgCompression = state.wheels.reduce((sum, w) => sum + w.compression, 0) / 4;
-      const compressionOffset = (avgCompression - 0.45) * 0.12; // proportional offset
-      modelT.driverRig.root.position.y = 0.63 - compressionOffset; // driver sinks as suspension compresses
+      const compressionOffset = (avgCompression - 0.45) * 0.04;
+      modelT.driverRig.root.position.y = 0.64 - compressionOffset;
 
       modelT.handCrank.rotation.z = state.crankingProgress > 0 ? state.crankingProgress * Math.PI * 6 : 0;
       modelT.handbrakeLever.rotation.x = -(state.handbrakePos - 0.5) * 0.65;
@@ -1992,29 +3448,41 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       const bulbMat = modelT.headlightBulbs[0].material as THREE.MeshStandardMaterial;
       bulbMat.emissiveIntensity = lightsOn ? 0.4 + 2.2 * magnetoFactor : 0.25;
 
-      // Stamp tire track decals on mud, grass & snowy roads
+      // Stamp tire track decals on mud, grass, gravel & skidding roads
       const stampDist = Math.hypot(state.x - lastTrackStampX, state.z - lastTrackStampZ);
+      const maxRearSlip = Math.max(state.wheels[2].slipRatio, state.wheels[3].slipRatio);
+      const isRearSkid = maxRearSlip > 0.30;
+      const stampStep = isRearSkid ? 0.26 : 0.5;
       const leavesARut =
         state.currentSurface === 'mud' ||
         state.currentSurface === 'grass' ||
+        state.currentSurface === 'gravel' ||
         state.currentSurface === 'macadam' ||
         state.currentSurface === 'cobbles' ||
         env.snowCover > 0.22;
-      if (state.speedMps > 1.2 && stampDist >= 0.5 && leavesARut) {
+      if (state.speedMps > 1.2 && stampDist >= stampStep && leavesARut) {
         lastTrackStampX = state.x;
         lastTrackStampZ = state.z;
-        if (env.snowCover > 0.35) _trackTint.setHex(0x626b73);
-        else if (state.currentSurface === 'cobbles') _trackTint.setHex(env.wetness > 0.45 ? 0x1c1916 : 0x3a342e);
-        else if (state.currentSurface === 'mud') _trackTint.setHex(0x3b3022);
-        else if (state.currentSurface === 'grass') _trackTint.setHex(0x3e4a30);
-        else if (env.wetness > 0.45) _trackTint.setHex(0x4a4034);
-        else _trackTint.setHex(0xc6b394);
-        const stretch = THREE.MathUtils.clamp(stampDist / 0.5, 1.15, 2.8);
+        if (isRearSkid) {
+          if (state.currentSurface === 'mud') _trackTint.setHex(0x291f14);
+          else if (state.currentSurface === 'gravel') _trackTint.setHex(0x594d3b);
+          else if (state.currentSurface === 'grass') _trackTint.setHex(0x323d24);
+          else _trackTint.setHex(0x171411);
+        } else {
+          if (env.snowCover > 0.35) _trackTint.setHex(0x626b73);
+          else if (state.currentSurface === 'cobbles') _trackTint.setHex(env.wetness > 0.45 ? 0x1c1916 : 0x3a342e);
+          else if (state.currentSurface === 'mud') _trackTint.setHex(0x3b3022);
+          else if (state.currentSurface === 'grass') _trackTint.setHex(0x3e4a30);
+          else if (state.currentSurface === 'gravel') _trackTint.setHex(0x86785f);
+          else if (env.wetness > 0.45) _trackTint.setHex(0x4a4034);
+          else _trackTint.setHex(0xc6b394);
+        }
+        const stretch = THREE.MathUtils.clamp(stampDist / stampStep, 1.15, 2.8);
         [-0.71, 0.71].forEach((lx) => {
           _rearWheelPos.set(lx, 0, -1.27).applyQuaternion(modelT.root.quaternion);
           _trackDummy.position.set(state.x + _rearWheelPos.x, state.y + 0.028, state.z + _rearWheelPos.z);
           _trackDummy.rotation.set(0, state.yaw, 0);
-          _trackDummy.scale.set(1, 1, stretch);
+          _trackDummy.scale.set(isRearSkid ? 1.35 : 1, 1, stretch);
           _trackDummy.updateMatrix();
           const slot = trackCursor % trackCount;
           trackInst.setMatrixAt(slot, _trackDummy.matrix);
@@ -2051,18 +3519,30 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       }
       steamGeo.attributes.position.needsUpdate = true;
 
-      // Tire dust / water spray / snow plume particles
+      // Tire dust / water spray / gravel & skid plume particles
       dustMat.color.setHex(
-        env.weather === 'snowy' ? 0xedf2f7 : env.weather === 'rainy' ? 0xb5c2cb : 0xc2b296
+        env.weather === 'snowy'
+          ? 0xedf2f7
+          : env.weather === 'rainy'
+            ? 0xcbd5df
+            : state.currentSurface === 'mud'
+              ? 0x4f3d2a
+              : state.currentSurface === 'gravel'
+                ? 0xa89d86
+                : 0xc2b296
       );
+      const skidSpray = state.skidIntensity > 0.32 && state.speedMps > 2.2;
       if (
         state.speedMps > 2.2 &&
-        (env.weather === 'rainy' ||
+        (skidSpray ||
+          env.weather === 'rainy' ||
           env.weather === 'snowy' ||
           state.currentSurface === 'macadam' ||
+          state.currentSurface === 'gravel' ||
           state.currentSurface === 'mud' ||
           state.currentSurface === 'grass')
       ) {
+        const spread = skidSpray ? 0.95 : 0.4;
         for (let w = 2; w <= 3; w++) {
           const lx = w === 2 ? 0.71 : -0.71;
           _rearWheelPos.set(lx, 0.12, -1.35).applyQuaternion(modelT.root.quaternion);
@@ -2070,9 +3550,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           dustPositions[idx * 3] = state.x + _rearWheelPos.x + (Math.random() - 0.5) * 0.25;
           dustPositions[idx * 3 + 1] = state.y + 0.12;
           dustPositions[idx * 3 + 2] = state.z + _rearWheelPos.z + (Math.random() - 0.5) * 0.25;
-          dustVel[idx][0] = -state.vx * 0.18 + (Math.random() - 0.5) * 0.4;
-          dustVel[idx][1] = 0.55 + Math.random() * 0.45;
-          dustVel[idx][2] = -state.vz * 0.18 + (Math.random() - 0.5) * 0.4;
+          dustVel[idx][0] = -state.vx * 0.18 + (Math.random() - 0.5) * spread;
+          dustVel[idx][1] = (skidSpray ? 0.85 : 0.55) + Math.random() * 0.5;
+          dustVel[idx][2] = -state.vz * 0.18 + (Math.random() - 0.5) * spread;
           dustLife[idx] = 1.0;
           dustCursor++;
         }
@@ -2091,22 +3571,31 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       // Arthur Lesson Instrument Camera Choreography + Live Contextual Control Focus
       const liveTipInfo =
         curOnboardId === 'mechanic'
-          ? getMechanicLiveTipWithFocus(state, mode, (now - lastImpactAt) / 1000)
+          ? getMechanicLiveTipWithFocus(
+              state,
+              mode,
+              (now - lastImpactAt) / 1000,
+              touchControlsEnabledRef.current
+            )
           : null;
 
       if (curOnboardId === 'mechanic' && tourActiveRef.current) {
         prevCoachTipFocusKey = liveTipInfo?.focusKey ?? null;
         if (!prevTourActiveInLoop || tourStepIdxRef.current !== prevTourStepInLoop) {
+          const wasAlreadyInLesson = prevTourActiveInLoop;
           prevTourStepInLoop = tourStepIdxRef.current;
           const stepObj = ARTHUR_LESSON_STEPS[tourStepIdxRef.current] ?? ARTHUR_LESSON_STEPS[0];
-          // Step 0 already speaks Arthur's greetingLine on boarding; speak subsequent steps aloud
-          if (prevTourActiveInLoop) {
-            audioRef.current.speakStreetLine(stepObj.instruction, 'Mechanic', true, 0.96);
+          // On initial boarding, greetingLine queues Step 0 cleanly; when clicking Lesson Tour or Next/Prev, speak the selected step immediately
+          if (wasAlreadyInLesson || tourStepIdxRef.current > 0 || !audioRef.current.isDemoSpeechActive()) {
+            audioRef.current.speakStreetLine(stepObj.instruction, 'Mechanic', true, 0.96, {
+              priority: 'demo',
+              protectDemo: true,
+            });
           }
         }
         prevTourActiveInLoop = true;
-        // Driving briskly naturally exits the parked guided tour back to road camera
-        if (state.speedMph > 7.5) {
+        // Driving briskly naturally exits the parked guided tour back to road camera (allow gentle pedal tests without closing lesson)
+        if (state.speedMph > 14.5) {
           tourActiveRef.current = false;
           setTourActive(false);
           liveFocusCooldownUntil = elapsed + 4.5;
@@ -2154,10 +3643,14 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             ? ARTHUR_LESSON_STEPS.find((s) => s.key === liveFocusKey) ?? null
             : null;
 
-      modelT.setHighlightedInstrument(activeInstrumentStep ? activeInstrumentStep.key : null, elapsed);
+      modelT.setHighlightedInstrument(
+        tourRes.highlightKey ?? (activeInstrumentStep ? activeInstrumentStep.key : null),
+        elapsed
+      );
 
-      // Camera Choreography & Kiwi Farmer Driver Steering IK
+      // Camera Choreography & Occupant Rig IK (Driver / Passenger / Handover + Free Head-Look)
       const camMode = cameraModeRef.current;
+      const camModeJustChanged = camMode !== prevCamMode || snapCamForTourChange;
       if (camMode !== prevCamMode) {
         orbitControls.enabled = camMode === 'orbit' && !activeInstrumentStep;
         if (camMode === 'orbit') {
@@ -2183,13 +3676,15 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       prevFocusStepActive = activeInstrumentStep !== null;
 
       const mainFirstPerson = camMode === 'cockpit' || (activeInstrumentStep?.interiorShot ?? false);
-      modelT.driverRig.setFirstPersonMode(mainFirstPerson);
-      modelT.driverRig.updatePose(
-        modelT.steeringWheel,
+      modelT.setOccupantMode(tourRes.occupantMode, mainFirstPerson);
+      modelT.updateOccupants(
         state.speedMps,
         state.roll,
         state.steerAngle,
-        elapsed
+        elapsed,
+        headLookYaw,
+        headLookPitch,
+        tourRes.handoverT
       );
 
       if (activeInstrumentStep) {
@@ -2253,11 +3748,22 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             camera.updateProjectionMatrix();
           }
         } else {
-          mainCinema.stepCamera(camera, _currentLookAt, state, elapsed, frameDt, false);
+          mainCinema.stepCamera(camera, _currentLookAt, state, elapsed, frameDt, camModeJustChanged);
           orbitControls.target.copy(_currentLookAt);
         }
       } else {
-        updateStandardCameraPose(camera, _currentLookAt, camMode, state, frameDt, false);
+        updateStandardCameraPose(
+          camera,
+          _currentLookAt,
+          camMode,
+          state,
+          frameDt,
+          camModeJustChanged,
+          tourRes.occupantMode,
+          tourRes.handoverT,
+          headLookYaw,
+          headLookPitch
+        );
       }
 
       // Independent Multi-Angle Recording Pass (captures selected angle even if viewing another camera)
@@ -2286,20 +3792,32 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           if (recMode === 'orbit') {
             recCinema.stepCamera(recCamera, _recLookAt, state, elapsed, frameDt, recSwitched);
           } else {
-            updateStandardCameraPose(recCamera, _recLookAt, recMode, state, frameDt, recSwitched);
+            updateStandardCameraPose(
+              recCamera,
+              _recLookAt,
+              recMode,
+              state,
+              frameDt,
+              recSwitched,
+              tourRes.occupantMode,
+              tourRes.handoverT,
+              headLookYaw,
+              headLookPitch
+            );
           }
-          modelT.driverRig.setFirstPersonMode(recMode === 'cockpit');
+          modelT.setOccupantMode(tourRes.occupantMode, recMode === 'cockpit');
           sky.dome.position.copy(recCamera.position);
           renderer.render(scene, recCamera);
           recCtx.drawImage(canvas, 0, 0, recCanvas.width, recCanvas.height);
 
-          modelT.driverRig.setFirstPersonMode(mainFirstPerson);
+          modelT.setOccupantMode(tourRes.occupantMode, mainFirstPerson);
           sky.dome.position.copy(camera.position);
           renderer.render(scene, camera);
         }
 
         if (now - lastRecUiPush > 240) {
           lastRecUiPush = now;
+          setIsRecordingUi(true);
           onRecordingStateRef.current({
             isRecording: true,
             elapsedSec: Math.floor((now - recordingStartedAtMs) / 1000),
@@ -2309,6 +3827,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           });
         }
       } else {
+        setIsRecordingUi(false);
         sky.dome.position.copy(camera.position);
         renderer.render(scene, camera);
       }
@@ -2329,8 +3848,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         };
         setMinimapTelemetry(snapshot);
         const onboardSpec = curOnboardId ? getPassengerById(curOnboardId) : null;
-        const waitingPts = passengers.getWaitingMapPoints();
-        setMinimapMeta({
+        const waitingPts = passengers.getWaitingMapPoints(activeTrialMode);
+        const nextMeta = {
           rivals: traffic.getRivalMapPoints(),
           trainPos,
           piperPos: traffic.getPiperMapPoint(),
@@ -2343,6 +3862,24 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
                 name: onboardSpec.shortName,
               }
             : null,
+        };
+        setMinimapMeta(nextMeta);
+        const curErr = errandStateRef.current;
+        const curErrTarget =
+          activeTrialMode !== 'race' && (curErr.phase === 'to-pickup' || curErr.phase === 'to-dropoff')
+            ? (() => {
+                const job = OAMARU_ERRANDS[curErr.errandIndex];
+                const isDropoff = curErr.phase === 'to-dropoff';
+                const stop = isDropoff ? job.dropoff : job.pickup;
+                return { x: stop.x, z: stop.z, label: stop.label, isDropoff };
+              })()
+            : null;
+        onMinimapDataRef.current?.({
+          telemetry: snapshot,
+          trialMode: activeTrialMode,
+          ...nextMeta,
+          errandTarget: curErrTarget,
+          hasStartedOnce,
         });
         onPassengerHudRef.current({
           onboardId: curOnboardId,
@@ -2360,6 +3897,14 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           coachFocusKey: activeInstrumentStep ? activeInstrumentStep.key : null,
           noticeText: passengerNotice,
         });
+        if (spatialHints.kiwiGrudgeActive !== prevKiwiGrudgeUi) {
+          prevKiwiGrudgeUi = spatialHints.kiwiGrudgeActive;
+          setKiwiGrudgeUi(spatialHints.kiwiGrudgeActive);
+        }
+        if (spatialHints.lateRacePressure !== prevLateRaceUi) {
+          prevLateRaceUi = spatialHints.lateRacePressure;
+          setLateRacePressureUi(spatialHints.lateRacePressure);
+        }
         onTelemetryRef.current(snapshot, { ...env });
       }
 
@@ -2371,7 +3916,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     };
 
     if (isSoftwareGl) {
-      afterDraw(tick);
+      frameId = window.setTimeout(tick, 16);
     } else {
       frameId = requestAnimationFrame(tick);
     }
@@ -2380,9 +3925,23 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       disposed = true;
       recorderControlRef.current = null;
       stopRecordingInternal();
+      if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+      if (snapshotTimerRef.current !== null) window.clearTimeout(snapshotTimerRef.current);
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
       window.removeEventListener('resize', handleResize);
+      canvas.removeEventListener('contextmenu', handleHeadContextMenu);
+      canvas.removeEventListener('mousedown', handleHeadMouseDown);
+      window.removeEventListener('mousemove', handleHeadMouseMove);
+      window.removeEventListener('mouseup', handleHeadMouseUp);
+      window.removeEventListener('blur', handleHeadLookBlur);
+      document.removeEventListener('pointerlockchange', handlePointerLockChange);
+      canvas.removeEventListener('pointerdown', handleTouchLookDown);
+      canvas.removeEventListener('pointermove', handleTouchLookMove);
+      canvas.removeEventListener('pointerup', handleTouchLookUp);
+      canvas.removeEventListener('pointercancel', handleTouchLookUp);
+      window.removeEventListener('deviceorientation', handleDeviceOrientation);
+      releaseMouseLook();
       canvas.removeEventListener('webglcontextlost', handleContextLost);
       canvas.removeEventListener('webglcontextrestored', handleContextRestored);
       orbitControls.removeEventListener('start', onOrbitDragStart);
@@ -2400,6 +3959,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       snowMat.dispose();
       windGeo.dispose();
       windMat.dispose();
+      sparkGeo.dispose();
+      sparkMat.dispose();
       contactShadowPlane.geometry.dispose();
       contactShadowMat.dispose();
       contactShadowTex.dispose();
@@ -2411,7 +3972,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       modelT.dispose();
       world.dispose();
       textures.dispose();
+      rendererRef.current = null;
       renderer.dispose();
+      delete (window as unknown as { __oamaruQa?: unknown }).__oamaruQa;
       if (canvas.parentElement === container) {
         container.removeChild(canvas);
       }
@@ -2423,18 +3986,23 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     cameraModeRef,
     recordCameraModeRef,
     controlModeRef,
+    trialModeRef,
     headlightsManualRef,
     wiperOnRef,
     audioRef,
     hornTriggerRef,
     passengerActionTriggerRef,
     resetTriggerRef,
+    raceGridTriggerRef,
+    arthurTourTriggerRef,
+    arthurTourCancelTriggerRef,
+    headLookInputRef,
     recorderControlRef,
     errandStateRef,
   ]);
 
   const activeErrandTarget =
-    errandState.phase === 'to-pickup' || errandState.phase === 'to-dropoff'
+    trialMode !== 'race' && (errandState.phase === 'to-pickup' || errandState.phase === 'to-dropoff')
       ? (() => {
           const job = OAMARU_ERRANDS[errandState.errandIndex];
           const isDropoff = errandState.phase === 'to-dropoff';
@@ -2448,24 +4016,279 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     0,
     Math.round(Math.hypot(arthurSpec.pickupX - minimapTelemetry.x, arthurSpec.pickupZ - minimapTelemetry.z))
   );
-  const showArthurTourCard = !startShieldOpen && tourActive && passengerHud.onboardId === 'mechanic';
+  const showArthurTourCard = !startShieldOpen && !arthurTourHud && tourActive && passengerHud.onboardId === 'mechanic';
   const showStartupPrompt =
     !startShieldOpen &&
+    !arthurTourHud &&
+    trialMode === 'pre-race' &&
     !hasMetArthur &&
     !startupDismissed &&
     passengerHud.onboardId === null &&
     passengerHud.nearbyWaitingId === null &&
     passengerHud.noticeText === null;
-  const showPassengerBanner =
+  const activeLessonSteps = getArthurLessonSteps(touchControlsEnabled);
+  const currentTourStep = activeLessonSteps[tourStepIdx] ?? activeLessonSteps[0];
+
+  const isInPhotoMode =
     !startShieldOpen &&
-    !showArthurTourCard &&
-    (passengerHud.onboardId !== null ||
-      passengerHud.nearbyWaitingId !== null ||
-      passengerHud.noticeText !== null);
-  const currentTourStep = ARTHUR_LESSON_STEPS[tourStepIdx] ?? ARTHUR_LESSON_STEPS[0];
-  const focusedInstrumentTitle = passengerHud.coachFocusKey
-    ? ARTHUR_LESSON_STEPS.find((s) => s.key === passengerHud.coachFocusKey)?.title ?? null
-    : null;
+    (photoMode || (isRecordingUi && recordCameraModeRef.current === 'orbit'));
+
+  // Layer 3: ObjectiveChip (rendered top-right directly below MinimapOverlay)
+  const objectiveChipNode = (() => {
+    if (!showHUD || startShieldOpen || gamePaused || isInPhotoMode) return null;
+
+    if (arthurTourHud) {
+      return (
+        <div
+          data-testid="objective-chip"
+          className="pointer-events-auto flex max-w-[230px] items-center justify-between gap-2 rounded-xl border border-[#D4A656]/55 bg-[#161411]/92 px-3 py-1.5 text-xs text-[#F4EFE6] shadow-xl"
+        >
+          <span className="truncate font-medium">
+            Arthur Tour <span className="font-mono-tabular text-[#E8C073]">· {arthurTourHud.progressPct}%</span>
+          </span>
+          {arthurTourHud.phase !== 'handover' && (
+            <button
+              type="button"
+              onClick={() => skipArthurTourRef.current?.()}
+              className="rounded-md bg-[#D4A656] px-2 py-0.5 text-[11px] font-semibold text-[#17130E] hover:bg-[#e1b76a] shrink-0 cursor-pointer"
+            >
+              Take Wheel
+            </button>
+          )}
+        </div>
+      );
+    }
+
+    if (showArthurTourCard) {
+      return (
+        <div
+          data-testid="objective-chip"
+          className="pointer-events-auto flex max-w-[250px] flex-col gap-1.5 rounded-xl border border-[#D4A656]/55 bg-[#161411]/92 px-3 py-2 text-xs text-[#F4EFE6] shadow-xl"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate font-semibold text-[#E8C073]">
+              Lesson {tourStepIdx + 1}/{activeLessonSteps.length} · {currentTourStep.title}
+            </span>
+          </div>
+          <div className="flex items-center justify-end gap-1.5">
+            <button
+              type="button"
+              disabled={tourStepIdx === 0}
+              onClick={() => setTourStepIdx((i) => Math.max(0, i - 1))}
+              className="rounded border border-white/15 bg-white/8 px-2 py-0.5 text-[11px] disabled:opacity-40 cursor-pointer"
+            >
+              Prev
+            </button>
+            {tourStepIdx < activeLessonSteps.length - 1 ? (
+              <button
+                type="button"
+                onClick={() => setTourStepIdx((i) => Math.min(activeLessonSteps.length - 1, i + 1))}
+                className="rounded bg-[#D4A656] px-2 py-0.5 text-[11px] font-semibold text-[#17130E] cursor-pointer"
+              >
+                Next
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setTourActive(false);
+                  grantAchievement.current('arthurs-apprentice');
+                }}
+                className="rounded bg-[#73c991] px-2 py-0.5 text-[11px] font-semibold text-[#0e1f14] cursor-pointer"
+              >
+                Finish
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onPassengerAction}
+              className="rounded border border-white/15 bg-white/8 px-2 py-0.5 text-[11px] text-[#CFC5B4] cursor-pointer"
+            >
+              Unload
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    if (passengerHud.onboardId !== null) {
+      const dropDist =
+        passengerHud.dropoffX !== null && passengerHud.dropoffZ !== null
+          ? Math.round(
+              Math.hypot(passengerHud.dropoffX - minimapTelemetry.x, passengerHud.dropoffZ - minimapTelemetry.z)
+            )
+          : null;
+      return (
+        <div
+          data-testid="objective-chip"
+          className="pointer-events-auto flex max-w-[245px] items-center justify-between gap-2 rounded-xl border border-[#5ec2e6]/50 bg-[#14191e]/94 px-3 py-1.5 text-xs text-[#eef6fa] shadow-xl"
+        >
+          <span className="truncate">
+            <strong className="text-[#7bd3f4]">{passengerHud.onboardName}</strong>
+            {passengerHud.dropoffLabel ? ` → ${passengerHud.dropoffLabel}` : ''}
+            {dropDist !== null ? ` (${dropDist} m)` : ''}
+          </span>
+          <div className="flex items-center gap-1 shrink-0">
+            {passengerHud.onboardId === 'mechanic' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setTourStepIdx(0);
+                  setTourActive(true);
+                }}
+                className="rounded bg-[#D4A656]/25 px-2 py-0.5 text-[11px] font-semibold text-[#E8C073] cursor-pointer"
+              >
+                Lesson
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onPassengerAction}
+              className="rounded bg-[#5ec2e6] px-2 py-0.5 text-[11px] font-semibold text-[#0d1921] cursor-pointer"
+            >
+              Unload
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    if (passengerHud.nearbyWaitingId !== null) {
+      return (
+        <div
+          data-testid="objective-chip"
+          className="pointer-events-auto flex max-w-[240px] items-center justify-between gap-2 rounded-xl border border-[#73c991]/55 bg-[#141b16]/94 px-3 py-1.5 text-xs text-[#eef8f0] shadow-xl"
+        >
+          <span className="truncate">
+            <strong className="text-[#8fe2aa]">{passengerHud.nearbyWaitingName}</strong> ·{' '}
+            {passengerHud.nearbyWaitingDist} m
+          </span>
+          <button
+            type="button"
+            onClick={onPassengerAction}
+            className="rounded bg-[#73c991] px-2 py-0.5 text-[11px] font-semibold text-[#0e1f14] shrink-0 cursor-pointer"
+          >
+            Board
+          </button>
+        </div>
+      );
+    }
+
+    if (activeErrandTarget) {
+      const eDist = Math.round(
+        Math.hypot(activeErrandTarget.x - minimapTelemetry.x, activeErrandTarget.z - minimapTelemetry.z)
+      );
+      return (
+        <div
+          data-testid="objective-chip"
+          className="pointer-events-none flex max-w-[240px] items-center justify-between gap-2 rounded-xl border border-[#D4A656]/45 bg-[#161411]/92 px-3 py-1.5 text-xs text-[#F4EFE6] shadow-xl"
+        >
+          <span className="truncate">
+            {OAMARU_ERRANDS[errandState.errandIndex].title} · <span className="font-mono-tabular text-[#E8C073]">{eDist} m</span>
+          </span>
+        </div>
+      );
+    }
+
+    if (showStartupPrompt) {
+      return (
+        <div
+          data-testid="objective-chip"
+          className="pointer-events-auto flex max-w-[220px] items-center justify-between gap-2 rounded-xl border border-[#D4A656]/45 bg-[#161411]/92 px-3 py-1.5 text-xs text-[#F4EFE6] shadow-xl"
+        >
+          <span className="font-medium truncate">
+            Arthur <span className="font-mono-tabular text-[#E8C073]">· {distToArthurM} m</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setStartupDismissed(true)}
+            aria-label="Dismiss Arthur distance objective"
+            className="rounded px-1 text-[11px] text-[#9E9280] hover:text-white cursor-pointer"
+          >
+            ×
+          </button>
+        </div>
+      );
+    }
+
+    return null;
+  })();
+
+  // Layer 3: Strictly 1 CaptionLine resolved by priority (Arthur > Prompt > Chatter / Baa-bara)
+  const resolvedCaption: { tone: 'arthur' | 'warn' | 'notice' | 'sheep' | 'chatter'; text: string } | null = (() => {
+    if (startShieldOpen || gamePaused) return null;
+
+    if (holdRProgress > 0) {
+      return {
+        tone: 'warn',
+        text: `Hold R to reset car… (${Math.round(holdRProgress * 100)}%)`,
+      };
+    }
+
+    if (snapshotToast) {
+      return { tone: 'notice', text: snapshotToast };
+    }
+
+    if (isInPhotoMode || !showHUD) {
+      return null;
+    }
+
+    // 1. Arthur (tour voice, curbside lesson step, live mechanic coach tip)
+    if (arthurTourHud?.speakerLine) {
+      return { tone: 'arthur', text: `Arthur: “${arthurTourHud.speakerLine}”` };
+    }
+    if (showArthurTourCard) {
+      return {
+        tone: 'arthur',
+        text: `Arthur (${currentTourStep.controlHint}): “${currentTourStep.instruction}”`,
+      };
+    }
+    if (passengerHud.coachTip) {
+      return { tone: 'arthur', text: `Arthur: ${passengerHud.coachTip}` };
+    }
+
+    // 2. Prompt / Warning
+    if (minimapTelemetry.crankKickbackWarning) {
+      return { tone: 'warn', text: 'Kickback! Retard spark (Q) before cranking.' };
+    }
+    if (kiwiGrudgeUi && trialMode === 'pre-race') {
+      return {
+        tone: 'warn',
+        text: 'Kiwi grudge! Stop beside Constable Finch on Thames North to clear.',
+      };
+    }
+    if (lateRacePressureUi && trialMode === 'race') {
+      return {
+        tone: 'warn',
+        text: 'Pack closing in — watch for Brewery oak casks on Thames North!',
+      };
+    }
+    if (passengerHud.noticeText) {
+      return { tone: 'notice', text: passengerHud.noticeText };
+    }
+    if (!minimapTelemetry.engineRunning) {
+      return {
+        tone: 'notice',
+        text: touchControlsEnabled
+          ? minimapTelemetry.ignitionOn
+            ? 'Tap Crank to start the Model T engine.'
+            : 'Tap Ignition, then Crank to start the Model T.'
+          : minimapTelemetry.ignitionOn
+            ? 'Press C to hand-crank the engine.'
+            : 'Press I for Ignition, then C to hand-crank.',
+      };
+    }
+
+    // 3. Chatter / Baa-bara
+    if (sheepSubtitle) {
+      return { tone: 'sheep', text: `Baa-bara: “${sheepSubtitle.text}”` };
+    }
+    if (dialogue) {
+      return { tone: 'chatter', text: `${dialogue.speaker}: “${dialogue.text}”` };
+    }
+
+    return null;
+  })();
 
   return (
     <div className="relative h-full w-full bg-[#1a1815] touch-none">
@@ -2480,229 +4303,210 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         }}
       />
 
-      {dialogue && !showArthurTourCard && (
+      {/* Named Photo Mode Badge (Amendment #3) */}
+      {isInPhotoMode && !gamePaused && (
         <div
+          data-testid="photo-mode-badge"
+          className="fixed top-3 left-[64px] sm:top-4 sm:left-[104px] z-[35] flex items-center gap-2 rounded-xl border border-[#D4A656]/60 bg-[#161411]/92 px-3 py-1.5 text-xs text-[#F4EFE6] shadow-xl"
+        >
+          {isRecordingUi && <span className="h-2 w-2 rounded-full bg-[#e6544f] animate-pulse" />}
+          <span className="font-mono-tabular font-semibold tracking-wider text-[#E8C073]">
+            {isRecordingUi ? 'REC · PHOTO MODE' : 'PHOTO MODE'}
+          </span>
+          {onCaptureSnapshot && (
+            <button
+              type="button"
+              onClick={onCaptureSnapshot}
+              className="rounded border border-white/15 bg-white/8 px-2 py-0.5 text-[11px] hover:bg-white/15 cursor-pointer"
+            >
+              Postcard (F2)
+            </button>
+          )}
+          {onExitPhotoMode && !isRecordingUi && (
+            <button
+              type="button"
+              onClick={onExitPhotoMode}
+              className="rounded bg-[#D4A656] px-2 py-0.5 text-[11px] font-semibold text-[#17130E] cursor-pointer"
+            >
+              Exit
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Strictly 1 Bottom-Centre CaptionLine (C-018) */}
+      {resolvedCaption && (
+        <div
+          data-testid="caption-line"
+          role="status"
           aria-live="polite"
-          className={`pointer-events-none fixed top-16 left-3 sm:top-20 sm:left-6 z-15 w-[calc(100vw-24px)] sm:w-auto max-w-md rounded-xl border px-3.5 py-2 shadow-xl ${
-            dialogue.isScolding
+          className={`pointer-events-none fixed left-1/2 -translate-x-1/2 z-[35] max-w-[min(460px,calc(100vw-24px))] md:max-w-[min(460px,calc(100vw-480px))] rounded-xl border px-3.5 py-1.5 text-center text-xs leading-snug shadow-xl backdrop-blur-[2px] ${
+            touchControlsEnabled ? 'bottom-[138px]' : 'bottom-4'
+          } ${
+            resolvedCaption.tone === 'warn'
               ? 'border-[#d96b52]/70 bg-[#261613]/94 text-[#fbeae6]'
-              : 'border-[#D4A656]/45 bg-[#161411]/92 text-[#F4EFE6]'
+              : resolvedCaption.tone === 'arthur' || resolvedCaption.tone === 'sheep'
+                ? 'border-[#D4A656]/55 bg-[#15120e]/94 text-[#F6F1E7]'
+                : 'border-white/15 bg-[#161411]/92 text-[#DFD5C5]'
           }`}
         >
-          <div className="flex items-center justify-between gap-3 text-[11px]">
+          <span className={resolvedCaption.tone === 'sheep' ? 'font-display italic' : ''}>
+            {resolvedCaption.text}
+          </span>
+        </div>
+      )}
+
+      {/* Milestone Toast (docked bottom-right clear of top-centre 40%) */}
+      {showHUD && !startShieldOpen && !gamePaused && !isInPhotoMode && achievementToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none fixed bottom-20 right-3 sm:right-4 z-[35] w-[min(280px,calc(100vw-24px))] rounded-xl border border-[#D4A656]/70 bg-[#18140F]/95 px-3.5 py-2 text-[#F6F1E7] shadow-2xl"
+        >
+          <p className="font-mono-tabular text-[10px] uppercase tracking-wider text-[#E8C073]">
+            Milestone Unlocked
+          </p>
+          <p className="mt-0.5 font-display text-sm font-semibold text-[#F6F1E7]">
+            {achievementToast.title}
+          </p>
+          <p className="mt-0.5 text-[11px] leading-snug text-[#CFC5B4]">
+            {achievementToast.subtitle}
+          </p>
+        </div>
+      )}
+
+      {/* Race Countdown Banner (bottom-above-caption, clear of top-centre 40%) */}
+      {showHUD && raceCountdownBanner && trialMode === 'race' && !startShieldOpen && !gamePaused && (
+        <div
+          role="status"
+          aria-live="assertive"
+          className={`pointer-events-none fixed left-1/2 -translate-x-1/2 z-[36] flex justify-center ${
+            touchControlsEnabled ? 'bottom-[190px]' : 'bottom-16'
+          }`}
+        >
+          <div className="flex items-center gap-3 rounded-xl border border-[#D4A656]/75 bg-[#15120e]/94 px-4 py-1.5 text-center shadow-2xl">
             <span
-              className={`font-semibold ${
-                dialogue.isScolding ? 'text-[#f2917b]' : 'text-[#E8C073]'
+              className={`font-display text-2xl sm:text-3xl font-bold leading-none ${
+                raceCountdownBanner === 'GO!' ? 'text-[#7ce09e]' : 'text-[#F6F1E7]'
               }`}
             >
-              {dialogue.speaker}
+              {raceCountdownBanner}
             </span>
-            <span className="text-[#9E9280]">{dialogue.location}</span>
-          </div>
-          <p className="mt-1 text-xs leading-snug">“{dialogue.text}”</p>
-        </div>
-      )}
-
-      {showStartupPrompt && (
-        <div
-          className={`fixed left-1/2 -translate-x-1/2 z-20 flex w-[calc(100vw-24px)] sm:w-auto max-w-xl flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 rounded-xl border border-[#D4A656]/50 bg-[#161411]/94 px-3.5 py-2 sm:px-4 sm:py-2.5 text-[#F4EFE6] shadow-xl ${
-            !minimapTelemetry.engineRunning ? 'top-[7.25rem] sm:top-17' : 'top-15 sm:top-5'
-          }`}
-        >
-          <div className="min-w-0 text-xs leading-snug">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-semibold text-[#E8C073]">First Lesson: Mechanic Arthur</span>
-              <span className="text-[#9E9280]" aria-hidden="true">·</span>
-              <span className="font-mono-tabular text-[#D8CEBE]">{distToArthurM}m ahead</span>
-            </div>
-            <p className="mt-0.5 text-[11px] text-[#CFC5B4]">
-              Drive straight to Harbour St Garage Steps and press P to take a quick Ford Model T lesson.
-            </p>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={onJumpToArthur}
-              className="rounded-md bg-[#D4A656] px-3 py-1.5 text-xs font-semibold text-[#17130E] hover:bg-[#e1b76a] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              Pull Up to Arthur
-            </button>
-            <button
-              type="button"
-              onClick={() => setStartupDismissed(true)}
-              aria-label="Dismiss startup instruction"
-              className="rounded-md px-2 py-1 text-xs text-[#9E9280] hover:bg-white/10 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              Dismiss
-            </button>
-          </div>
-        </div>
-      )}
-
-      {showArthurTourCard && (
-        <div
-          className={`fixed left-1/2 -translate-x-1/2 z-20 w-[min(560px,calc(100vw-24px))] rounded-xl border border-[#D4A656]/55 bg-[#161411]/95 px-3.5 py-2.5 sm:px-4 sm:py-3 text-[#F4EFE6] shadow-2xl ${
-            !minimapTelemetry.engineRunning ? 'top-[7.25rem] sm:top-17' : 'top-15 sm:top-5'
-          }`}
-        >
-          <div className="flex items-center justify-between gap-3 text-[11px] text-[#B7AB98]">
-            <span>
-              Ford Model T Driving Lesson <span aria-hidden="true">·</span>{' '}
-              <span className="font-mono-tabular text-[#E8C073]">
-                Step {tourStepIdx + 1} / {ARTHUR_LESSON_STEPS.length}
-              </span>
+            <span className="text-[11px] text-[#DFD5C5] whitespace-nowrap">
+              {raceCountdownBanner === 'GO!'
+                ? 'Flag dropped — beat ten rivals!'
+                : '1914 Trial · Hold for GO!'}
             </span>
-            <span className="font-mono-tabular text-[#CFC5B4]">{currentTourStep.controlHint}</span>
-          </div>
-          <h3 className="mt-1 font-display text-base font-semibold text-[#F6F1E7]">
-            {currentTourStep.title}
-          </h3>
-          <p className="mt-1 text-xs leading-relaxed text-[#DFD5C5]">
-            “{currentTourStep.instruction}”
-          </p>
-          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={tourStepIdx === 0}
-                onClick={() => setTourStepIdx((i) => Math.max(0, i - 1))}
-                className="rounded-md border border-white/15 bg-white/8 px-3 py-1 text-xs font-medium text-[#EAE2D3] hover:bg-white/15 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Prev
-              </button>
-              {tourStepIdx < ARTHUR_LESSON_STEPS.length - 1 ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setTourStepIdx((i) => Math.min(ARTHUR_LESSON_STEPS.length - 1, i + 1))
-                  }
-                  className="rounded-md bg-[#D4A656] px-3 py-1 text-xs font-semibold text-[#17130E] hover:bg-[#e1b76a] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  Next Control
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setTourActive(false)}
-                  className="rounded-md bg-[#73c991] px-3 py-1 text-xs font-semibold text-[#0e1f14] hover:bg-[#90dca9] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  Finish Lesson
-                </button>
-              )}
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={onPassengerAction}
-                className="rounded-md border border-white/15 bg-white/6 px-2.5 py-1 text-xs font-medium text-[#CFC5B4] hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Unload (P)
-              </button>
-              <button
-                type="button"
-                onClick={() => setTourActive(false)}
-                className="rounded-md px-2.5 py-1 text-xs font-medium text-[#9E9280] hover:bg-white/10 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Skip Tour
-              </button>
-            </div>
           </div>
         </div>
       )}
 
-      {showPassengerBanner && (
+      {raceFinishModal && trialMode === 'race' && !startShieldOpen && (
         <div
-          className={`fixed left-1/2 -translate-x-1/2 z-20 flex w-[calc(100vw-24px)] sm:w-auto max-w-lg flex-col gap-1.5 rounded-xl border px-3.5 py-2 sm:px-4 shadow-xl transition-all ${
-            !minimapTelemetry.engineRunning ? 'top-[7.25rem] sm:top-17' : 'top-15 sm:top-5'
-          } ${
-            passengerHud.onboardId !== null
-              ? 'border-[#5ec2e6]/50 bg-[#14191e]/95 text-[#eef6fa]'
-              : 'border-[#73c991]/55 bg-[#141b16]/95 text-[#eef8f0]'
-          }`}
+          role="dialog"
+          aria-modal="true"
+          aria-label="1914 Official Trial Standings"
+          className="fixed inset-0 z-[45] flex items-center justify-center bg-black/55 p-3 sm:p-6 backdrop-blur-[2px]"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            {passengerHud.onboardId !== null ? (
-              <>
-                <div className="text-xs leading-tight">
-                  <span className="font-semibold text-[#7bd3f4]">{passengerHud.onboardName}</span>
-                  <span className="text-[#a4b6c2]"> · {passengerHud.onboardRole}</span>
-                  {passengerHud.dropoffLabel && (
-                    <span className="block text-[11px] text-[#cfdbe3]">
-                      Dropoff: {passengerHud.dropoffLabel}
+          <div className="w-full max-w-md max-h-[86vh] flex flex-col rounded-2xl border border-[#D4A656]/60 bg-[#171410]/96 text-[#F4EFE6] shadow-2xl overflow-hidden">
+            <div className="border-b border-white/10 px-4 py-3 flex items-center justify-between gap-2">
+              <div>
+                <p className="font-mono-tabular text-[10px] uppercase tracking-[0.18em] text-[#E8C073]">
+                  Oamaru 1914 · Official Lap {raceFinishModal.lapCompleted} Classification
+                </p>
+                <h2 className="font-display text-lg font-semibold text-[#F6F1E7]">
+                  Finished{' '}
+                  {(() => {
+                    const r = raceFinishModal.standings.find((s) => s.isPlayer)?.rank ?? 1;
+                    const suf = r === 1 ? 'st' : r === 2 ? 'nd' : r === 3 ? 'rd' : 'th';
+                    return `${r}${suf} of ${raceFinishModal.standings.length}`;
+                  })()}
+                </h2>
+              </div>
+              <div className="text-right font-mono-tabular text-xs text-[#CFC5B4]">
+                <div>
+                  Lap {Math.floor(raceFinishModal.lapSec / 60)}:
+                  {(raceFinishModal.lapSec % 60).toFixed(1).padStart(4, '0')}
+                </div>
+                <div className="text-[11px] text-[#9ee0af]">
+                  Courtesy {raceFinishModal.courtesyScore}%
+                </div>
+              </div>
+            </div>
+
+            <div className="overflow-y-auto px-3 py-2 divide-y divide-white/8">
+              {raceFinishModal.standings.map((row) => (
+                <div
+                  key={row.id}
+                  className={`flex items-center justify-between gap-2 px-2 py-1.5 rounded-md text-xs ${
+                    row.isPlayer
+                      ? 'bg-[#D4A656]/22 text-[#fff5df] font-semibold'
+                      : 'text-[#DFD5C5]'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="font-mono-tabular w-6 text-right text-[#E8C073] shrink-0">
+                      #{row.rank}
                     </span>
-                  )}
+                    <span className="truncate">{row.name}</span>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-[10px] uppercase tracking-wide text-[#9E9280]">
+                      {row.category === 'player'
+                        ? 'Model T'
+                        : row.category === 'van'
+                          ? 'Cask Van'
+                          : row.category}
+                    </span>
+                    <span className="font-mono-tabular w-12 text-right text-[11px] text-[#CFC5B4]">
+                      {row.rank === 1 ? 'Leader' : `-${row.gapMeters}m`}
+                    </span>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  {passengerHud.onboardId === 'mechanic' && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setTourStepIdx(0);
-                        setTourActive(true);
-                      }}
-                      className="rounded-md border border-[#D4A656]/55 bg-[#D4A656]/20 px-2.5 py-1 text-xs font-semibold text-[#E8C073] hover:bg-[#D4A656]/30 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                    >
-                      Lesson Tour
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={onPassengerAction}
-                    className="rounded-md bg-[#5ec2e6] px-2.5 py-1 text-xs font-semibold text-[#0d1921] hover:bg-[#82d3f0] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    Unload (P)
-                  </button>
-                </div>
-              </>
-            ) : passengerHud.nearbyWaitingId !== null ? (
-              <>
-                <div className="text-xs leading-tight">
-                  <span className="font-semibold text-[#8fe2aa]">
-                    {passengerHud.nearbyWaitingName} is waving!
-                  </span>
-                  <span className="block text-[11px] text-[#bfd6c5]">
-                    {passengerHud.nearbyWaitingRole} ({passengerHud.nearbyWaitingDist}m away)
-                  </span>
-                </div>
+              ))}
+            </div>
+
+            <div className="border-t border-white/10 px-4 py-3 flex items-center justify-end gap-2">
+              {onRestartRaceGrid && (
                 <button
                   type="button"
-                  onClick={onPassengerAction}
-                  className="rounded-md bg-[#73c991] px-2.5 py-1 text-xs font-semibold text-[#0e1f14] hover:bg-[#90dca9] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  onClick={() => {
+                    setRaceFinishModal(null);
+                    onRestartRaceGrid();
+                  }}
+                  className="rounded-lg border border-white/15 bg-white/8 px-3 py-1.5 text-xs font-medium text-[#EAE2D3] hover:bg-white/15 transition-colors cursor-pointer"
                 >
-                  Accept Passenger (P)
+                  Restart Grid
                 </button>
-              </>
-            ) : (
-              <span className="text-xs font-medium text-[#E8C073]">{passengerHud.noticeText}</span>
-            )}
-          </div>
-
-          {passengerHud.coachTip && (
-            <div className="border-t border-white/12 pt-1 text-[11px] leading-snug text-[#f5dba0]">
-              <span className="font-semibold text-[#E8C073]">Mechanic Tip: </span>
-              {passengerHud.coachTip}
-              {focusedInstrumentTitle && (
-                <span className="ml-1.5 text-[#8fe2aa]">· Showing {focusedInstrumentTitle}</span>
               )}
+              <button
+                type="button"
+                onClick={() => setRaceFinishModal(null)}
+                className="rounded-lg bg-[#D4A656] px-3.5 py-1.5 text-xs font-semibold text-[#17130E] hover:bg-[#e1b76a] transition-colors cursor-pointer"
+              >
+                Keep Racing
+              </button>
             </div>
-          )}
-
-          {passengerHud.noticeText && passengerHud.onboardId !== null && (
-            <div className="text-[11px] text-[#a5e6ba]">{passengerHud.noticeText}</div>
-          )}
+          </div>
         </div>
       )}
 
-      <MinimapOverlay
-        telemetry={minimapTelemetry}
-        rivals={minimapMeta.rivals}
-        trainPos={minimapMeta.trainPos}
-        piperPos={minimapMeta.piperPos}
-        waitingPassengers={minimapMeta.waitingPassengers}
-        passengerTarget={minimapMeta.passengerTarget}
-        errandTarget={activeErrandTarget}
-        hasStartedOnce={hasStartedOnce}
-      />
+      {!startShieldOpen && !gamePaused && !isInPhotoMode && (
+        <MinimapOverlay
+          telemetry={minimapTelemetry}
+          trialMode={trialMode}
+          rivals={minimapMeta.rivals}
+          trainPos={minimapMeta.trainPos}
+          piperPos={minimapMeta.piperPos}
+          waitingPassengers={minimapMeta.waitingPassengers}
+          passengerTarget={minimapMeta.passengerTarget}
+          errandTarget={activeErrandTarget}
+          hasStartedOnce={hasStartedOnce}
+          showMapWidget={showHUD}
+          onOpenFullMap={onOpenMapSheet}
+          objectiveSlot={objectiveChipNode}
+        />
+      )}
 
       {contextLost && (
         <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#181512] text-[#F4EFE6]">

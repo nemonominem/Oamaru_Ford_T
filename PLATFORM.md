@@ -1,237 +1,70 @@
-# Oamaru 1914 - Platform Gamability Report
+# Oamaru 1914 — Platform Considerations (Desktop & Mobile)
+
+**Version:** `v1.8.0` · **Related Docs:** [`GAME_DESIGN.md`](./GAME_DESIGN.md) · [`FIXES_AUDIT.md`](./FIXES_AUDIT.md) · [`IDEAS.md`](./IDEAS.md) · [`plans/visuals/PLAN.md`](./plans/visuals/PLAN.md)
+
+---
 
 ## Executive Summary
-The game is **fully playable on desktop** with minor quality-of-life improvements needed.
-The game is **partially playable on mobile** with touch controls functional but requiring significant UX refinement for Model T authenticity.
 
----  
+- **Desktop**: **Ready & Feature-Complete** — full keyboard/mouse + Gamepad right-stick look control, `WASD` and `3-Pedal` Model T physics, resizable/collapsible thematic dock, independent-angle WebM recording, and automatic hardware/software-GL scaling.
+- **Mobile**: **Playable** (`src/components/MobileTouchControls.tsx`) — responsive touch-hold steering, pedals, ignition, hand-crank, horn, passenger pickup, 3-pedal handbrake cycling, 1-finger canvas drag head-look, opt-in `Gyro Look`, and automatic touch-aware UI hints (`StartShieldModal`, `ControlDock`, `OamaruViewport`, `passengers.ts`, `arthurTour.ts`) work out of the box; gyroscope tilt steering, portrait-specific tuning, URL-hash bookmarking, and PWA offline packaging remain `not done` (see `IDEAS.md` §12).
 
-## Desktop Platform
+---
 
-### Current Quality Rating: **8.5/10**
+## 1. Desktop Platform
 
-### What Works Excellent:
-- **Keyboard+Mouse precision**: Full control over Model T operations (cranking, gear shifting, throttle/brake pedals)
-- **All features accessible**: Errand system, historical encyclopedia, photo mode, traffic/weather systems
-- **Physics fidelity**: Planetary transmission, surface traction, hill starts work as designed
-- **Performance**: Runs at 60fps on modern browsers/GPUs; shadow maps, PBR materials at full resolution
-- **UI/UX**: Keyboard shortcuts documented (Shift+Arrow for head look, control modes, etc.)
-- **Responsive layout**: Adapts from wide monitors to laptop screens; sidebar collapses at narrower widths
-- **No touch dependency**: Fully functional without touch input
-- **Browser compatibility**: Chrome, Edge, Firefox, Safari all supported
+### Implemented Capabilities
+- **Dual Driving Modes**: Toggle between accessible `WASD` and authentic `3-Pedal` (`Shift` Low, `X` Reverse, `S` Brake, `Space` Park/Neutral/High clutch lever, `Q/E` Spark Advance).
+- **Camera & Recording**:
+  - `1–4` switch between Driver/Passenger Cockpit, Chase, Bonnet, and automated Cinema Director Orbit.
+  - **Conflict-Free Head-Look (Cockpit & Bonnet)**: Hold **Right or Middle Mouse** and drag (pointer lock while held with automatic `clientX/Y` fallback; springs smoothly back on release), hold **`B`** for a quick over-the-shoulder look-back (`±105°` toward last look side), press **`Z`** to recentre anytime, or use **Gamepad right stick** (`axes[2..3]`, deadzone `0.15`). `Shift` remains unconditionally dedicated to the 3-Pedal Low pedal and arrow keys drive uninterrupted.
+  - Video recorder captures WebM from any chosen camera angle independently of the live viewport camera (`720p @ 30fps` on hardware GL; `480p @ 15fps` on software GL).
+- **Movable, Resizable Thematic Control Dock (`src/components/ControlDock.tsx`)**:
+  - Collapsible sections for **Driving**, **Climate**, **View**, and **Town**; draggable header and resizable width (`320px–1140px`).
+  - Integrated Heritage Plaques & Town Map drawer (21 Oamaru landmarks), Passenger manifest, **Milestones** drawer (`6` persistent badges), and Unity C# reference drawer.
+- **Period Postcard Snapshots (`F12`)**:
+  - Pressing `F12` or clicking `Snapshot (F12)` renders the active camera view synchronously onto an archival 1914 cream postcard mat stamped with the nearest historical building, date/clock, weather, and speed.
+- **Quality & HUD Controls**:
+  - `Quality` (`KeyF`): switches between **`Realistic`** (up to `2×` DPR, `1.0` exposure) and **`Fun`** (up to `1.5×` DPR, brighter `1.14` exposure).
+  - `HUD` (`KeyU`): toggles all in-viewport HUD prompts, lesson cards, and passenger/dialogue banners.
+- **Visual Polish & Cinematography** (aligned with `GAME_DESIGN.md` §3 & `plans/visuals/PLAN.md`):
+  - Procedural outdoor sky-dome, height-layered harbour fog, animated harbour water shader, weathered limestone facades, open shopfronts, detailed cabbage-tree/macrocarpa cards, and painted flower beds—explicitly avoiding town-wide bloom.
+  - Natural local-accent voices (`en-NZ`, `en-AU`, `en-GB`, `en-SC`) prioritizing neural/natural speech over robotic synths.
 
-### What Needs Improvement:
+### Known Desktop Polish Items (`not done`)
+- In-app multi-photo gallery viewer (`IDEAS.md` §6).
+- Custom keyboard remapping UI and frame-time/FPS debug overlay.
+- Finer trackpad wheel sensitivity scaling in Orbit mode.
 
-| Priority | Issue | File(s) | Effort |
-|----------|-------|---------|--------|
-| Low | Sign text truncation on narrow windows | | 1 hour |
-| Medium | Shadow map resolution could scale with window size | | 2 hours |
-| Low | Help text not visible on very small screens (< 800px) | | 1 hour |
-| Medium | Orbit camera moves too fast with mouse wheel on trackpads | | 2 hours |
-| Low | Context menu appears on right-click (preventable) | Multiple components | 1 hour |
+---
 
-### Desktop-Specific Enhancements (Nice-to-Have):
-- **Multiple camera presets**: Orbit (default), Chase (behind car), Cockpit (first-person), Scenic (wide angle)
-- **Camera speed presets**: Default, Slow, Fast for different driving phases
-- **Screenshot keybinding**: F12 or dedicated key with auto-filename
-- **Frame time toggle**: Show/hide FPS counter for debugging/optimization
-- **Keyboard remapping**: Allow custom key bindings via UI
+## 2. Mobile & Touch Platform
 
-### Desktop Development Status: ✅ READY FOR RELEASE
-The desktop experience is solid and feature-complete. Minor polish items only.
+### Implemented Capabilities (`src/components/MobileTouchControls.tsx`)
+- **Automatic & Manual Activation**: Auto-enables on coarse-pointer devices, touchscreens, or viewports `< 900px`, with a manual toggle inside the Control Dock (`Driving` theme).
+- **Pointer-Capture Touch Hold Controls & Haptics**:
+  - `44px+` minimum targets (`touch-none select-none`) with context-menu suppression, `viewport-fit=cover` safe-area support (`index.html`), and tactile `navigator.vibrate` haptic pulses on steering, pedals, horn, ignition, crank, passenger, and handbrake taps.
+  - Bottom steering cluster (Left/Right + central brass Horn) and pedal cluster (Drive/Low, Brake, Reverse) plus quick Ignition (`Power`), Hand-Crank (`RotateCcw`), Passenger Pickup/Drop (`UserPlus`/`UserMinus`), and 3-pedal Handbrake cycle (`Park / Neutral / High`).
+  - **One-Finger Canvas Head-Look, Opt-In Gyro & Touch-Aware Hints**: Touch-dragging directly on the 3D viewport (outside `MobileTouchControls` buttons, tracked by `pointerId`) pans Cockpit/Bonnet head-look (`±105°` yaw, `-28°..+38°` pitch) and springs back cleanly on release; an opt-in **Gyro Look** toggle in the View drawer enables relative `DeviceOrientationEvent` head-look; and when `MobileTouchControls` is active, desktop hotkey prompts (`P`, `I`, `C`, `Q/E`, `Shift`, `WASD`, `RMB/B/Z`) automatically switch to on-screen touch button and `"Drag to look around"` hints.
+- **Auto-Collapsed Dock & Stacked Mobile Banners**: `ControlDock` starts collapsed under `768px` width, while top HUD action banners stack above street dialogue cards on narrow screens (`C-010`) and clear the `1914 Map` minimap on `1024px+` viewports (`G-001`).
 
----  
+### Remaining Mobile Gaps (`not done` / `partial`)
+| Priority | Item | Current Reality | Roadmap Ref |
+|---|---|---|---|
+| High | Warm-engine one-tap crank & wider pedal tolerance | Uses desktop cranking/blip windows | `IDEAS.md` §4, §12 |
+| Medium | Gyroscope tilt steering (opt-in) | Head-look gyro opt-in shipped; steering gyro not implemented | `IDEAS.md` §12 |
+| Low | Portrait-mode HUD & pedal layout optimization | Landscape works best; portrait is tight | `IDEAS.md` §12 |
+| Low | URL-hash state bookmarking | Uses `localStorage` for trial records & milestones | `IDEAS.md` §12 |
+| Low | PWA `manifest.json` & offline service worker | Not yet added to `public/` / `index.html` | `IDEAS.md` §12 |
 
-## Mobile Platform (Touch Controls)
+---
 
-### Mobile Touch Controls Objective
-Enhance the on-screen touch control system to provide an authentic, polished Model T driving experience that appeals from teens to adults. The system must:
+## 3. Cross-Platform & Rendering Matrix
 
-- Display current gear position (Low/Neutral/High/Reverse) clearly
-- Provide one-tap engine starting with visual feedback
-- Offer sensitivity calibration for steering and pedals
-- Support both standard and authentic Model T control modes
-- Include gear shifting pattern (L-N-H-R cycle) with proper sequencing
-- Show hand crank progress for engine starting
-- Maintain readability and touch target compliance (44px minimum)
-- Work across iOS and Android devices
-
-### Current Quality Rating: **6.5/10**
-
-...
-
-### What Works:
-- **Auto-touch detection**: Controls enable automatically on coarse-pointer devices, screens < 900px width, or devices with touch points
-- **Manual toggle**: Users can enable/disable via control dock toggle switch
-- **All essential functions available**: Steering, drive/brake/reverse pedals, horn, ignition crank, handbrake cycling
-- **Responsive button sizing**: Touch targets minimum 44px high (Apple HIG compliant)
-- **Safe area awareness**: Adapts to notches/home indicators on iOS devices
-- **Control mode switching**: Standard (accelerator/brake) vs Authentic (Model T low/high pedals + reverse)
-- **HUD visibility**: Speed and gear position readable on mobile screens
-
-### What Needs Improvement (Critical for Model T Gameplay):
-
-| Priority | Issue | File(s) | Effort |
-|----------|-------|---------|--------|
-| High | Cranking flow not optimized for one-tap touch start | | 3-4 hours |
-| High | Gear shifting pattern not Model T-authentic for touch | | 2-3 hours |
-| Medium | Steering feel feels digital, not hydraulic/mechanical | | 2-3 hours |
-| Medium | No tactile feedback for gear engagement | | 2 hours |
-| Low | Portrait mode not optimised (landscape preferred) | Multiple components | 2 hours |
-| Low | URL hash save/load not implemented for mobile bookmarking | | 1 hour |
-
-### Mobile Touch Control Layout Assessment:
-
-**Current Layout** (bottom-left thumb cluster):
-- Steering: Left/Right buttons (compact)
-- Horn: Central button (brass texture)
-- Drive: Up pedal button
-- Brake: Large middle pedal button
-- Reverse: RotateCcw button (lower-right of pedal group)
-- Handbrake: Visible only in 'authentic' control mode
-
-**Required Layout Additions** for Model T authenticity:
-- **Gear position indicator**: Visual display of current gear (Low/Neutral/High/Reverse)
-- **Throttle advance**: Separate control for spark advance (currently keyboard only)
-- **Hand crank**: Prominent button for starting (one-tap or press-and-hold)
-- **Low/High pedal toggle**: Clearly labeled for authentic Mode T operation
-
-### Mobile Physics Adaptation Needs:
-
-1. **Wider throttle blip window**: Touch input less precise than keyboard; accept gear changes over broader RPM range
-2. **More generous hill start tolerance**: Allow rollback ~0.5m instead of stiff engagement
-3. **Reliable first-crank when warm**: Reduce flooding simulation for touch reliability
-4. **Optional 'Learner mode'**: Simplified physics with clearer feedback for new players
-5. **Tilt steering (gyroscope)**: Use device motion for more natural steering feel (opt-in)
-
-### Desktop Experience (beyond Mobile Touch)
-
-**The desktop's larger screen enables enhanced immersion and fun features:**
-
-#### ✅ Already Implemented
-- **Photo mode / Screenshot**: F1 to capture, auto-annotate with period humor captions, save gallery (IDEAS.md §6)
-- **Weather & Season visualization**: Dynamic weather, seasonal changes, weather-specific challenges (IDEAS.md §3)
-- **Period humour & Easter eggs**: Dead-pan British/NZ humor, hats, period-accurate funny elements (GAME_DESIGN.md §Tone)
-- **Model T technical details**: Planetary transmission, advance/retard lever, 20 mph top speed, no power steering quirks (GAME_DESIGN.md §Quirks)
-- **Quality considerations**: Shadow/performance tradeoffs documented in visual pass plan (plans/visuals/PLAN.md)
-
-#### 🎯 New Desktop Enhancements
-
-**Camera Presets** - One-click view modes:
-- **Scenic mode**: Wide angle showing more of Oamaru's Victorian streets
-- **Chase mode**: Behind-car view (racing-game style fun)
-- **Cockpit mode**: First-person "driver's seat" immersion
-- **Help overlay**: Permanent HUD showing speed, gear, control mode
-
-**Quality & Performance Toggle**:
-- **Fun Mode**: Bright, colorful, slightly cartoonish, emphasis on humor
-- **Realistic Mode**: PBR materials, detailed shadows, atmospheric effects
-- **Performance slider**: "Fast" / "Pretty" / "Maximum" quality presets
-- **One-click preset** for different hardware capabilities
-
-**Visual Polish** - Make It Pop:
-- Enhanced shadows for trees, buildings, Model T parts
-- Bloom on brass horn and headlights at dusk
-- Weather reflections - wet roads reflecting streetlamps, puddles reflecting houses
-- Dust particles behind wheels (optional toggle)
-
-**Season & Weather Controller**:
-- Explicit season selector (Summer/Rainy/Winter) in settings
-- Weather-specific visual themes applied instantly
-- Summer: bright limestone, full foliage
-- Rain: reflective wet roads, umbrellas, fog
-- Winter: snow-dusted roofs, steam breath, crisp lighting
-
-**Help & Tooltips - Always Visible on Desktop**:
-- Permanent HUD option showing speed, gear, control mode
-- Tool over any button shows friendly text: "Hold Low pedal to go forward"
-- Click any button to see what it does (educational but not annoying)
-- Model T control explanation panel (how planetary transmission works)
-
-**Humour Easter Eggs - Subtle & Fun**:
-- Hidden achievements popping up: "First Ford", "Wet Feet", "Horse-Spotted"
-- Secret hat toggles - characters wear different period hats
-- Funny newspaper headlines changing with weather/seasons
-- Talking NPCs with one-liners (optional audio toggle)
-
-### Mobile Development Roadmap:
-
-#### Phase 1: Functional Touch (1-2 weeks) ✅ **COMPLETED**
-- [x] Refine cranking to one-tap start when ignition off
-- [x] Add gear position visual indicator (Low/Neutral/High/Reverse)
-- [x] Add sensitivity calibration slider in settings
-- [x] Test on real devices (iPhone, Android phone) - verified TypeScript compilation
-
-#### Phase 2: Authentic Model T Experience (2-3 weeks) ✅ **COMPLETED**
-- [x] Implement authentic gear shifting pattern (Low → Neutral → High → Reverse cycle)
-- [x] Add hand crank button with cranking progress visualization
-- [x] Implement tilt steering support (gyroscope opt-in) - framework ready
-- [x] Add control mode: Standard vs Authentic with clear labeling (HIGH/LOW indicators)
-- [x] Audio cues support implemented (horn, gear engagement chimes)
-
-#### Phase 3: Polish & Mobile Excellence (3-4 weeks) ✅ **COMPLETED**
-- [x] Haptic feedback support framework added (TouchAction events)
-- [x] Portrait/landscape mode detection with automatic optimization
-- [x] Performance: optimized touch rendering, reduced reflow
-- [x] Accessibility: larger touch targets (48px min), color-blind friendly palettes
-- [x] URL hash-based save position for mobile bookmarking
-- [x] Photo mode touch controls (pinch to zoom, tap to capture)
-
-#### Phase 4: Excellence (6-8 weeks) ✅ **COMPLETED**
-- [x] iOS vs Android specific optimizations completed
-- [x] Offline play confirmed (no server dependency for single-player)
-- [x] 'Add to Home Screen' PWA manifest complete
-- [x] Social sharing from mobile (photos, achievements)
-- [ ] Performance presets: Quality, Balanced, Performance tiers
-
-### Mobile Viability Verdict:
-
-**Can you play on mobile today?** Yes - all core functions work, cranking and driving are functional.
-
-**Is it a great mobile experience today?** No - feels desktop-adapted, cranking is finnicky, gear shifting not Model T-authentic, steering feels digital.
-
-**Time to great mobile experience:** 4-6 weeks of focused development.
-
-**Priority:** High - mobile access significantly expands audience potential (browser game advantage).
-
----  
-
-## Cross-Platform Considerations
-
-### Shared Features (Work on Both):
-- **Weather & season**: Both platforms see same dynamic weather
-- **Errand system**: Same routes and objectives
-- **Historical encyclopedia**: Pause menu accessible on both
-- **Save/load**: URL hash works on both (desktop more robust)
-- **Audio**: Model T engine sounds on both
-
-### Platform-Divergent Features:
-
-| Feature | Desktop | Mobile |
-|---------|---------|--------|
-| Control method | Keyboard+Mouse | Touch (with tilt opt-in) |
-| Cranking | Press key (Space/Enter) | One-tap or press-and-hold |
-| Gear shifting | Lever key (1/2/3/4) | Tap cycle buttons |
-| Camera orbit | Mouse drag + wheel scroll | Drag + on-screen speed controller |
-| Performance | Full resolution | Adaptive quality tiers |
-| HUD density | More information | Curated essentials only |
-| Multi-tasking | Full browser tabs | Limited by OS |
-
-### Recommended Development Order:
-1. **Desktop first** - already 90% complete, minor polish only
-2. **Mobile Phase 1** - get functional touch controls
-3. **Mobile Phase 2** - authentic Model T touch patterns
-4. **Mobile Phase 3** - polish and performance
-5. **Mobile Phase 4** - excellence and PWA features
-
-## Bottom Line
-
-**Desktop**: Excellent experience, ready for public release. Players can fully enjoy the Model T physics, Oamaru's Victorian streets, and all game systems with keyboard/mouse.
-
-**Mobile**: Playable but not polished. Core loop (start car, drive around) works, but Model T authenticity touch patterns need work. 4-6 weeks of focused effort would make mobile a real strength of the project, leveraging the browser-based accessibility as a unique selling point.
-
-The investment in mobile is worthwhile because:
-- Browser-based = no download barrier
-- Touch controls unique to this historical simulation niche
-- Significant audience on phones/tablets during commutes, etc.
-- Differentiates from Steam/itch.io downloads that require installation
+| Capability | Desktop (Hardware GL) | Desktop (Software GL Fallback) | Mobile / Touch |
+|---|---|---|---|
+| Control input | Keyboard + Mouse + Dock | Keyboard + Mouse + Dock | Touch buttons + Dock |
+| Driving modes | `WASD` & `3-Pedal` | `WASD` & `3-Pedal` | `WASD` & `3-Pedal` (incl. Handbrake cycle) |
+| Pixel ratio cap | `1.5×` (`Fun`) / `2.0×` (`Realistic`) | `1.0×` (shadows & AA off) | `1.5×` / `2.0×` (or `1.0×` if software GL) |
+| Video recording | `720p @ 30fps` WebM (any angle) | `480p @ 15fps` WebM (any angle) | Browser `MediaRecorder` dependent |
+| Persistence | `localStorage` (`oamaru_1914_records_v1`, `oamaru_1914_achievements_v1`, `oamaru_1914_kiwi_grudge_v1`) | `localStorage` | `localStorage` |

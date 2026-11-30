@@ -15,6 +15,9 @@ export interface ModelTRig {
   wheelHubs: [THREE.Group, THREE.Group, THREE.Group, THREE.Group]; // FL, FR, RL, RR
   wheelSpinGroups: [THREE.Group, THREE.Group, THREE.Group, THREE.Group];
   frontKnuckles: [THREE.Group, THREE.Group]; // FL, FR steering pivots
+  frontAxle: THREE.Mesh;
+  rearAxle: THREE.Mesh;
+  diffMesh: THREE.Mesh;
   steeringWheel: THREE.Group;
   sparkLeverPivot: THREE.Group;
   throttleLeverPivot: THREE.Group;
@@ -36,6 +39,17 @@ export interface ModelTRig {
   headlightCones: [THREE.Mesh, THREE.Mesh];
   coolingFan: THREE.Group;
   setHighlightedInstrument: (key: ModelTInstrumentKey | null, elapsed: number) => void;
+  setStuckLanceCount: (count: number) => void;
+  setOccupantMode: (mode: 'player-driver' | 'arthur-driver' | 'handover', isFirstPerson: boolean) => void;
+  updateOccupants: (
+    speedMps: number,
+    roll: number,
+    steerAngle: number,
+    elapsed: number,
+    headYaw: number,
+    headPitch: number,
+    handoverT: number
+  ) => void;
   dispose: () => void;
 }
 
@@ -194,21 +208,21 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   rearSpring.position.set(0, 0.46, -1.27);
   chassisGroup.add(rearSpring);
 
-  // Front & Rear Solid Axles
-  const axleGeo = track(new THREE.CylinderGeometry(0.024, 0.024, 1.38, 12));
+  // Front & Rear Solid Axles (parented to root so they track wheel hub travel accurately)
+  const axleGeo = track(new THREE.CylinderGeometry(0.024, 0.024, 1.40, 12));
   axleGeo.rotateZ(Math.PI / 2);
   const frontAxle = new THREE.Mesh(axleGeo, chassisSteel);
   frontAxle.position.set(0, 0.38, 1.27);
-  chassisGroup.add(frontAxle);
+  root.add(frontAxle);
 
   const rearAxle = new THREE.Mesh(axleGeo, chassisSteel);
   rearAxle.position.set(0, 0.38, -1.27);
-  chassisGroup.add(rearAxle);
+  root.add(rearAxle);
 
   // Differential pumpkin housing on rear axle
   const diffMesh = new THREE.Mesh(track(new THREE.SphereGeometry(0.11, 14, 12)), chassisSteel);
   diffMesh.position.set(0, 0.38, -1.27);
-  chassisGroup.add(diffMesh);
+  root.add(diffMesh);
 
   // 2. Brass Radiator & Louvered Engine Hood (True Hollow Bezel Frame -> Zero Z-Fighting)
   const radShellShape = new THREE.Shape();
@@ -280,9 +294,17 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   radCap.position.set(0, 1.21, 1.32);
   chassisGroup.add(radCap);
 
-  // Hand Crank under front radiator
+  // Hand Crank & Bearing Bracket under front radiator
+  const crankBearing = new THREE.Mesh(track(new THREE.CylinderGeometry(0.028, 0.028, 0.08, 10)), chassisSteel);
+  crankBearing.rotation.x = Math.PI / 2;
+  crankBearing.position.set(0, 0.43, 1.32);
+  chassisGroup.add(crankBearing);
+
   const handCrank = new THREE.Group();
   handCrank.position.set(0, 0.43, 1.40);
+  const crankShaft = new THREE.Mesh(track(new THREE.CylinderGeometry(0.015, 0.015, 0.22, 8)), chassisSteel);
+  crankShaft.rotation.x = Math.PI / 2;
+  crankShaft.position.set(0, 0, -0.07);
   const crankArm = new THREE.Mesh(track(new THREE.BoxGeometry(0.025, 0.16, 0.025)), chassisSteel);
   crankArm.position.set(0, -0.07, 0.03);
   const crankHandle = new THREE.Mesh(
@@ -291,7 +313,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   );
   crankHandle.rotation.x = Math.PI / 2;
   crankHandle.position.set(0, -0.14, 0.07);
-  handCrank.add(crankArm, crankHandle);
+  handCrank.add(crankShaft, crankArm, crankHandle);
   chassisGroup.add(handCrank);
 
   // Tapered Hood (4-panel Ford Model T bonnet)
@@ -784,9 +806,130 @@ gl_FragColor.a *= beamShaft;`
     spinGroup.add(cap);
   });
 
-  // 10. 1914 Kiwi Farmer Driver (Right-Hand Drive, Steering-Linked Hands)
+  // 10. 1914 Kiwi Farmer Driver + Mechanic Arthur Tour Driver + Player Passenger + Handover Rigs
   const driverPool = track(createCharacterPool());
-  const driverRig = driverPool.buildKiwiFarmerDriver(chassisGroup, steeringWheel);
+  const driverRig = driverPool.buildKiwiFarmerDriver(chassisGroup, steeringWheel, 'farmer');
+  const arthurDriverRig = driverPool.buildKiwiFarmerDriver(chassisGroup, steeringWheel, 'mechanic');
+  arthurDriverRig.root.visible = false;
+
+  // Seated Player in front-left passenger seat during Arthur's Pre-Race guided lap (well clear of driver at x = -0.23)
+  const playerPassengerRig = driverPool.buildHuman('farmer', 0, {
+    seated: true,
+    splitFirstPersonArms: true,
+  });
+  playerPassengerRig.group.position.set(0.275, 0.63, -0.32);
+  playerPassengerRig.group.rotation.y = 0.04;
+  playerPassengerRig.group.visible = false;
+  chassisGroup.add(playerPassengerRig.group);
+
+  // Standing handover rigs (visible only during the 3.2s kerbside seat swap at arrival line)
+  const handoverArthurRig = driverPool.buildHuman('mechanic', 0);
+  handoverArthurRig.group.visible = false;
+  chassisGroup.add(handoverArthurRig.group);
+
+  const handoverPlayerRig = driverPool.buildHuman('farmer', 0);
+  handoverPlayerRig.group.visible = false;
+  chassisGroup.add(handoverPlayerRig.group);
+
+  let activeOccupantMode: 'player-driver' | 'arthur-driver' | 'handover' = 'player-driver';
+  let activeFirstPerson = false;
+
+  const setOccupantMode = (
+    mode: 'player-driver' | 'arthur-driver' | 'handover',
+    isFirstPerson: boolean
+  ) => {
+    activeOccupantMode = mode;
+    activeFirstPerson = isFirstPerson;
+    driverRig.root.visible = mode === 'player-driver';
+    arthurDriverRig.root.visible = mode === 'arthur-driver';
+    playerPassengerRig.group.visible = mode === 'arthur-driver';
+    handoverArthurRig.group.visible = mode === 'handover';
+    handoverPlayerRig.group.visible = mode === 'handover';
+
+    driverRig.setFirstPersonMode(mode === 'player-driver' && isFirstPerson);
+    arthurDriverRig.setFirstPersonMode(false);
+    // In first-person passenger tour view, hide player's own head/torso so it doesn't clip the camera
+    playerPassengerRig.bodyAndHeadGroup.visible = !(mode === 'arthur-driver' && isFirstPerson);
+    playerPassengerRig.armsGroup.visible = true;
+    // In first-person handover view, hide walking player body so camera rides cleanly around the car
+    handoverPlayerRig.group.visible = mode === 'handover' && !isFirstPerson;
+  };
+
+  const updateOccupants = (
+    speedMps: number,
+    roll: number,
+    steerAngle: number,
+    elapsed: number,
+    headYaw: number,
+    headPitch: number,
+    handoverT: number
+  ) => {
+    if (activeOccupantMode === 'player-driver') {
+      driverRig.updatePose(steeringWheel, speedMps, roll, steerAngle, elapsed, headYaw, headPitch);
+    } else if (activeOccupantMode === 'arthur-driver') {
+      // Arthur sits at the right-hand wheel looking ahead and occasionally glancing warmly left toward the player
+      const arthurGlance = Math.sin(elapsed * 0.9) > 0.68 ? 0.34 : 0;
+      arthurDriverRig.updatePose(steeringWheel, speedMps, roll, steerAngle, elapsed, arthurGlance, 0);
+      const roadVib = Math.max(0, Math.sin(elapsed * 22) * Math.min(0.012, speedMps * 0.0012));
+      playerPassengerRig.group.position.y = 0.63 + roadVib;
+      playerPassengerRig.group.rotation.z = -roll * 0.45 - steerAngle * 0.12;
+      playerPassengerRig.headPivot.rotation.y = THREE.MathUtils.clamp(headYaw, -1.35, 1.35);
+      playerPassengerRig.headPivot.rotation.x = -THREE.MathUtils.clamp(headPitch, -0.55, 0.55);
+      if (playerPassengerRig.leftArm && playerPassengerRig.rightArm) {
+        // leftArm is on passenger's -X (driver) side: angle +Z slightly onto passenger's own lap so it stays well clear of Arthur
+        playerPassengerRig.leftArm.rotation.x = -0.56;
+        playerPassengerRig.leftArm.rotation.z = 0.14;
+        playerPassengerRig.leftElbow.rotation.x = -0.92;
+        playerPassengerRig.rightArm.rotation.x = -0.58;
+        playerPassengerRig.rightArm.rotation.z = -0.06;
+        playerPassengerRig.rightElbow.rotation.x = -0.82;
+      }
+    } else {
+      // Animated kerbside seat-swap handover (t: 0..1)
+      const t = THREE.MathUtils.clamp(handoverT, 0, 1);
+      const stepStride = Math.sin(t * Math.PI * 6) * 0.55;
+
+      // Arthur steps out right (-X) onto the kerb and turns to wave
+      const arthurX = THREE.MathUtils.lerp(-0.92, -2.15, Math.min(1, t * 1.25));
+      const arthurZ = THREE.MathUtils.lerp(-0.35, 0.35, Math.min(1, t * 1.25));
+      handoverArthurRig.group.position.set(arthurX, 0.04, arthurZ);
+      handoverArthurRig.group.rotation.y = t < 0.72 ? -Math.PI * 0.45 : Math.PI * 0.55;
+      const aWalk = t < 0.75 ? stepStride : 0;
+      handoverArthurRig.leftLeg.rotation.x = aWalk;
+      handoverArthurRig.rightLeg.rotation.x = -aWalk;
+      handoverArthurRig.rightArm.rotation.x = t >= 0.72 ? -2.3 + Math.sin(elapsed * 7) * 0.25 : -aWalk * 0.6;
+      handoverArthurRig.leftArm.rotation.x = aWalk * 0.6;
+
+      // Player exits left (+X), arcs smoothly around the brass radiator nose (+Z), and enters right-hand driver side (-X)
+      if (!activeFirstPerson) {
+        let px = 0.95;
+        let pz = -0.3;
+        let pyaw = 0;
+        if (t < 0.32) {
+          const u = t / 0.32;
+          px = THREE.MathUtils.lerp(0.88, 1.18, u);
+          pz = THREE.MathUtils.lerp(-0.32, 1.85, u);
+          pyaw = 0.1;
+        } else if (t < 0.68) {
+          const u = (t - 0.32) / 0.36;
+          px = THREE.MathUtils.lerp(1.18, -1.08, u);
+          pz = 1.85 + Math.sin(u * Math.PI) * 0.42;
+          pyaw = -Math.PI / 2;
+        } else {
+          const u = (t - 0.68) / 0.32;
+          px = THREE.MathUtils.lerp(-1.08, -0.78, u);
+          pz = THREE.MathUtils.lerp(1.85, -0.35, u);
+          pyaw = Math.PI;
+        }
+        handoverPlayerRig.group.position.set(px, 0.04, pz);
+        handoverPlayerRig.group.rotation.y = pyaw;
+        handoverPlayerRig.leftLeg.rotation.x = stepStride;
+        handoverPlayerRig.rightLeg.rotation.x = -stepStride;
+        handoverPlayerRig.leftArm.rotation.x = -stepStride * 0.65;
+        handoverPlayerRig.rightArm.rotation.x = stepStride * 0.65;
+      }
+    }
+  };
 
   const setHighlightedInstrument = (key: ModelTInstrumentKey | null, elapsed: number) => {
     const pulse = 0.55 + Math.sin(elapsed * 5.2) * 0.38;
@@ -804,12 +947,58 @@ gl_FragColor.a *= beamShaft;`
     }
   };
 
+  // 11. Pre-allocated Carved Wooden Māori Lances (shown when stuck into bodywork during Kiwi Grudge)
+  const lanceWoodMat = track(
+    new THREE.MeshStandardMaterial({ color: 0x5c361e, roughness: 0.72, metalness: 0.04 })
+  );
+  const lanceTipMat = track(
+    new THREE.MeshStandardMaterial({ color: 0x3b2213, roughness: 0.55, metalness: 0.08 })
+  );
+  const lanceFeatherMat = track(
+    new THREE.MeshStandardMaterial({ color: 0xa62c22, roughness: 0.78 })
+  );
+  const lanceShaftGeo = track(new THREE.CylinderGeometry(0.015, 0.022, 1.55, 7));
+  const lanceBladeGeo = track(new THREE.ConeGeometry(0.042, 0.34, 6));
+  const lanceCollarGeo = track(new THREE.CylinderGeometry(0.028, 0.028, 0.09, 8));
+
+  const lanceMountConfigs: { pos: [number, number, number]; rot: [number, number, number] }[] = [
+    { pos: [0.68, 0.94, -0.78], rot: [0.32, 0.15, -0.82] }, // Rear left body tub
+    { pos: [-0.66, 0.96, -0.22], rot: [-0.24, -0.18, 0.88] }, // Front right passenger door flank
+    { pos: [0.28, 0.84, -1.52], rot: [-0.95, 0.12, 0.18] }, // Rear boot/trunk panel
+  ];
+  const stuckLances: THREE.Group[] = lanceMountConfigs.map((cfg) => {
+    const lg = new THREE.Group();
+    lg.position.set(...cfg.pos);
+    lg.rotation.set(...cfg.rot);
+    const shaft = new THREE.Mesh(lanceShaftGeo, lanceWoodMat);
+    shaft.position.y = 0.62;
+    const tip = new THREE.Mesh(lanceBladeGeo, lanceTipMat);
+    tip.position.y = -0.12;
+    tip.rotation.x = Math.PI;
+    const collar = new THREE.Mesh(lanceCollarGeo, lanceFeatherMat);
+    collar.position.y = 0.24;
+    lg.add(shaft, tip, collar);
+    lg.visible = false;
+    chassisGroup.add(lg);
+    return lg;
+  });
+
+  const setStuckLanceCount = (count: number) => {
+    const clamped = Math.max(0, Math.min(stuckLances.length, Math.floor(count)));
+    for (let i = 0; i < stuckLances.length; i++) {
+      stuckLances[i].visible = i < clamped;
+    }
+  };
+
   return {
     root,
     chassisGroup,
     wheelHubs: wheelHubs as [THREE.Group, THREE.Group, THREE.Group, THREE.Group],
     wheelSpinGroups: wheelSpinGroups as [THREE.Group, THREE.Group, THREE.Group, THREE.Group],
     frontKnuckles: frontKnuckles as [THREE.Group, THREE.Group],
+    frontAxle,
+    rearAxle,
+    diffMesh,
     steeringWheel,
     sparkLeverPivot,
     throttleLeverPivot,
@@ -831,6 +1020,9 @@ gl_FragColor.a *= beamShaft;`
     headlightCones: headlightCones as [THREE.Mesh, THREE.Mesh],
     coolingFan,
     setHighlightedInstrument,
+    setStuckLanceCount,
+    setOccupantMode,
+    updateOccupants,
     dispose: () => {
       disposables.forEach((d) => d.dispose());
     },

@@ -44,7 +44,9 @@ export interface KiwiDriverRig {
     speedMps: number,
     roll: number,
     steerAngle: number,
-    elapsed: number
+    elapsed: number,
+    headYawOffset?: number,
+    headPitchOffset?: number
   ) => void;
 }
 
@@ -56,7 +58,8 @@ export interface CharacterAssetPool {
   ) => ArticulatedHumanRig;
   buildKiwiFarmerDriver: (
     chassisGroup: THREE.Group,
-    steeringWheel: THREE.Group
+    steeringWheel: THREE.Group,
+    preset?: HumanPreset
   ) => KiwiDriverRig;
   buildSheep: (options?: {
     withHorns?: boolean;
@@ -268,7 +271,7 @@ export function createCharacterPool(): CharacterAssetPool {
   const craniumGeo = track(new THREE.SphereGeometry(0.108, 14, 12));
   const jawGeo = track(new THREE.BoxGeometry(0.112, 0.085, 0.115));
   const browGeo = track(new THREE.BoxGeometry(0.125, 0.024, 0.036));
-  const neckGeo = track(new THREE.CylinderGeometry(0.052, 0.062, 0.11, 10));
+  const neckGeo = track(new THREE.CylinderGeometry(0.052, 0.066, 0.175, 10));
   const noseGeo = track(new THREE.ConeGeometry(0.02, 0.055, 5));
   const earGeo = track(new THREE.SphereGeometry(0.024, 7, 6));
   const eyeScleraGeo = track(new THREE.SphereGeometry(0.017, 8, 6));
@@ -277,9 +280,12 @@ export function createCharacterPool(): CharacterAssetPool {
 
   const torsoGeo = track(new THREE.CylinderGeometry(0.172, 0.142, 0.46, 12));
   torsoGeo.scale(1.06, 1, 0.64);
+  const pelvisGeo = track(new THREE.CylinderGeometry(0.145, 0.142, 0.14, 12));
+  pelvisGeo.scale(1.06, 1, 0.66);
   const collarGeo = track(new THREE.TorusGeometry(0.072, 0.018, 6, 12));
   collarGeo.rotateX(Math.PI / 2);
 
+  const shoulderJointGeo = track(new THREE.SphereGeometry(0.056, 8, 7));
   const upperArmGeo = track(new THREE.CylinderGeometry(0.052, 0.044, 0.25, 9));
   const elbowJointGeo = track(new THREE.SphereGeometry(0.042, 8, 7));
   const forearmGeo = track(new THREE.CylinderGeometry(0.040, 0.029, 0.225, 10));
@@ -331,7 +337,7 @@ export function createCharacterPool(): CharacterAssetPool {
     headPivot.position.set(0, headY, 0);
 
     const neck = new THREE.Mesh(neckGeo, activeSkin);
-    neck.position.set(0, -0.06, 0);
+    neck.position.set(0, -0.088, 0);
     const skull = new THREE.Mesh(craniumGeo, activeSkin);
     skull.scale.set(0.92, 1.06, 0.98);
     skull.position.set(0, 0.06, 0);
@@ -384,9 +390,9 @@ export function createCharacterPool(): CharacterAssetPool {
       const hatBrim = new THREE.Mesh(track(new THREE.CylinderGeometry(0.24, 0.25, 0.018, 16)), farmerHatMat);
       hatBrim.position.set(0, 0.135, 0.005);
       hatBrim.rotation.x = -0.06;
-      const hatCrown = new THREE.Mesh(track(new THREE.CylinderGeometry(0.095, 0.118, 0.115, 14)), farmerHatMat);
-      hatCrown.position.set(0, 0.185, 0);
-      const hatBand = new THREE.Mesh(track(new THREE.CylinderGeometry(0.121, 0.121, 0.022, 14)), leatherBootMat);
+      const hatCrown = new THREE.Mesh(track(new THREE.CylinderGeometry(0.10, 0.124, 0.118, 14)), farmerHatMat);
+      hatCrown.position.set(0, 0.188, 0);
+      const hatBand = new THREE.Mesh(track(new THREE.CylinderGeometry(0.126, 0.126, 0.022, 14)), leatherBootMat);
       hatBand.position.set(0, 0.148, 0);
       const stache = new THREE.Mesh(track(new THREE.BoxGeometry(0.086, 0.024, 0.03)), hairBrownMat);
       stache.position.set(0, 0.01, 0.098);
@@ -399,16 +405,16 @@ export function createCharacterPool(): CharacterAssetPool {
       legMat = variantIdx % 2 === 0 ? charcoalMat : brownTweedMat;
       const hatMat = variantIdx % 2 === 0 ? darkWoolMat : brownTweedMat;
       if (variantIdx % 3 === 0) {
-        const crown = new THREE.Mesh(track(new THREE.CylinderGeometry(0.105, 0.11, 0.17, 14)), hatMat);
-        crown.position.set(0, 0.20, 0);
-        const brim = new THREE.Mesh(track(new THREE.CylinderGeometry(0.16, 0.16, 0.018, 14)), hatMat);
-        brim.position.set(0, 0.13, 0);
+        const crown = new THREE.Mesh(track(new THREE.CylinderGeometry(0.112, 0.118, 0.172, 14)), hatMat);
+        crown.position.set(0, 0.202, 0);
+        const brim = new THREE.Mesh(track(new THREE.CylinderGeometry(0.165, 0.165, 0.018, 14)), hatMat);
+        brim.position.set(0, 0.132, 0);
         headPivot.add(crown, brim);
       } else {
-        const crown = new THREE.Mesh(track(new THREE.SphereGeometry(0.115, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.58)), hatMat);
-        crown.position.set(0, 0.118, 0);
-        const brim = new THREE.Mesh(track(new THREE.CylinderGeometry(0.165, 0.165, 0.018, 14)), hatMat);
-        brim.position.set(0, 0.122, 0);
+        const crown = new THREE.Mesh(track(new THREE.SphereGeometry(0.124, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.58)), hatMat);
+        crown.position.set(0, 0.122, 0);
+        const brim = new THREE.Mesh(track(new THREE.CylinderGeometry(0.168, 0.168, 0.018, 14)), hatMat);
+        brim.position.set(0, 0.124, 0);
         headPivot.add(crown, brim);
       }
       const stache = new THREE.Mesh(track(new THREE.BoxGeometry(0.088, 0.022, 0.028)), hairBrownMat);
@@ -436,15 +442,22 @@ export function createCharacterPool(): CharacterAssetPool {
       flower.position.set(0.145, 0.155, 0.075);
       headPivot.add(hairBun, brim, crown, ribbon, flower);
 
-      // Edwardian skirt & waist sash
+      // Edwardian skirt, boots & waist sash
       if (!seated) {
         const skirtUpper = new THREE.Mesh(track(new THREE.CylinderGeometry(0.15, 0.27, 0.54, 14)), skirtMat);
         skirtUpper.position.set(0, 0.72, 0);
         skirtUpper.castShadow = true;
-        const skirtFlounce = new THREE.Mesh(track(new THREE.CylinderGeometry(0.268, 0.335, 0.36, 14)), skirtMat);
-        skirtFlounce.position.set(0, 0.26, 0);
+        const skirtFlounce = new THREE.Mesh(track(new THREE.CylinderGeometry(0.262, 0.34, 0.43, 14)), skirtMat);
+        skirtFlounce.position.set(0, 0.265, 0);
         skirtFlounce.castShadow = true;
         bodyAndHeadGroup.add(skirtUpper, skirtFlounce);
+        [-0.085, 0.085].forEach((bx) => {
+          const sole = new THREE.Mesh(bootSoleGeo, leatherBootMat);
+          sole.position.set(bx, 0.018, 0.03);
+          const vamp = new THREE.Mesh(bootUpperGeo, leatherBootMat);
+          vamp.position.set(bx, 0.052, 0.02);
+          bodyAndHeadGroup.add(sole, vamp);
+        });
       } else {
         const seatedSkirt = new THREE.Mesh(track(new THREE.CylinderGeometry(0.17, 0.24, 0.32, 12)), skirtMat);
         seatedSkirt.rotation.x = Math.PI / 2 - 0.12;
@@ -462,46 +475,71 @@ export function createCharacterPool(): CharacterAssetPool {
       sleeveUpperMat = overallMat;
       forearmMat = overallMat;
       legMat = overallMat;
-      const cap = new THREE.Mesh(track(new THREE.CylinderGeometry(0.122, 0.118, 0.058, 12)), overallMat);
-      cap.position.set(0, 0.13, 0.01);
-      const peak = new THREE.Mesh(track(new THREE.BoxGeometry(0.14, 0.016, 0.095)), leatherBootMat);
-      peak.position.set(0, 0.11, 0.115);
+      const capBand = new THREE.Mesh(track(new THREE.CylinderGeometry(0.124, 0.116, 0.038, 14)), overallMat);
+      capBand.scale.set(1.0, 1.0, 1.12);
+      capBand.position.set(0, 0.126, 0.01);
+      const capDome = new THREE.Mesh(
+        track(new THREE.SphereGeometry(0.128, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.56)),
+        overallMat
+      );
+      capDome.scale.set(1.02, 0.68, 1.14);
+      capDome.position.set(0, 0.128, 0.014);
+      const capBtn = new THREE.Mesh(track(new THREE.SphereGeometry(0.014, 7, 6)), overallMat);
+      capBtn.position.set(0, 0.214, 0.008);
+      const peak = new THREE.Mesh(track(new THREE.CylinderGeometry(0.106, 0.112, 0.015, 12)), leatherBootMat);
+      peak.scale.set(1.04, 1.0, 0.72);
+      peak.position.set(0, 0.114, 0.102);
+      peak.rotation.x = 0.08;
       const stache = new THREE.Mesh(track(new THREE.BoxGeometry(0.082, 0.022, 0.024)), hairBrownMat);
       stache.position.set(0, 0.014, 0.096);
       const rag = new THREE.Mesh(track(new THREE.BoxGeometry(0.085, 0.17, 0.036)), greaseClothMat);
       rag.position.set(0.15, torsoY - 0.17, 0.095);
       rag.rotation.z = -0.22;
       bodyAndHeadGroup.add(rag);
-      headPivot.add(cap, peak, stache);
+      headPivot.add(capBand, capDome, capBtn, peak, stache);
     } else if (preset === 'schoolboy') {
       coatMat = blazerMat;
       sleeveUpperMat = blazerMat;
       forearmMat = blazerMat;
       legMat = shortsMat;
-      const cap = new THREE.Mesh(track(new THREE.SphereGeometry(0.118, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.56)), blazerMat);
-      cap.position.set(0, 0.095, 0);
-      cap.rotation.z = -0.15;
-      const stripe = new THREE.Mesh(track(new THREE.TorusGeometry(0.114, 0.011, 6, 14)), capGoldMat);
+      const cap = new THREE.Mesh(
+        track(new THREE.SphereGeometry(0.126, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.56)),
+        blazerMat
+      );
+      cap.scale.set(1.0, 0.92, 1.06);
+      cap.position.set(0, 0.105, 0);
+      cap.rotation.z = -0.12;
+      const stripe = new THREE.Mesh(track(new THREE.TorusGeometry(0.122, 0.011, 6, 14)), capGoldMat);
       stripe.rotation.x = Math.PI / 2;
-      stripe.position.set(0, 0.105, 0);
-      const peak = new THREE.Mesh(track(new THREE.BoxGeometry(0.13, 0.015, 0.085)), blazerMat);
-      peak.position.set(0.02, 0.095, 0.11);
+      stripe.position.set(0, 0.113, 0);
+      const peak = new THREE.Mesh(track(new THREE.CylinderGeometry(0.095, 0.1, 0.014, 12)), blazerMat);
+      peak.scale.set(1.05, 1, 0.7);
+      peak.position.set(0.018, 0.102, 0.106);
+      peak.rotation.x = 0.08;
       headPivot.add(cap, stripe, peak);
     } else if (preset === 'captain') {
       coatMat = navyCoatMat;
       sleeveUpperMat = navyCoatMat;
       forearmMat = navyCoatMat;
       legMat = navyCoatMat;
-      const cap = new THREE.Mesh(track(new THREE.CylinderGeometry(0.134, 0.116, 0.072, 14)), navyCoatMat);
-      cap.position.set(0, 0.138, 0);
-      const goldBand = new THREE.Mesh(track(new THREE.CylinderGeometry(0.121, 0.121, 0.022, 14)), brassMat);
-      goldBand.position.set(0, 0.108, 0);
-      const visor = new THREE.Mesh(track(new THREE.BoxGeometry(0.14, 0.016, 0.09)), leatherBootMat);
-      visor.position.set(0, 0.098, 0.12);
+      const cap = new THREE.Mesh(track(new THREE.CylinderGeometry(0.142, 0.122, 0.072, 16)), navyCoatMat);
+      cap.position.set(0, 0.162, 0);
+      const capTop = new THREE.Mesh(
+        track(new THREE.SphereGeometry(0.142, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.5)),
+        navyCoatMat
+      );
+      capTop.scale.set(1, 0.24, 1.04);
+      capTop.position.set(0, 0.195, 0);
+      const goldBand = new THREE.Mesh(track(new THREE.CylinderGeometry(0.124, 0.121, 0.026, 16)), brassMat);
+      goldBand.position.set(0, 0.120, 0);
+      const visor = new THREE.Mesh(track(new THREE.CylinderGeometry(0.102, 0.108, 0.015, 12)), leatherBootMat);
+      visor.scale.set(1.04, 1, 0.72);
+      visor.position.set(0, 0.106, 0.108);
+      visor.rotation.x = 0.1;
       const beard = new THREE.Mesh(track(new THREE.ConeGeometry(0.082, 0.18, 10)), whiteBeardMat);
       beard.position.set(0, -0.068, 0.068);
       beard.rotation.x = Math.PI - 0.14;
-      headPivot.add(cap, goldBand, visor, beard);
+      headPivot.add(cap, capTop, goldBand, visor, beard);
     } else if (preset === 'piper') {
       coatMat = kiltJacketMat;
       sleeveUpperMat = kiltJacketMat;
@@ -510,48 +548,71 @@ export function createCharacterPool(): CharacterAssetPool {
       const beard = new THREE.Mesh(track(new THREE.ConeGeometry(0.08, 0.14, 9)), gingerBeardMat);
       beard.position.set(0, -0.048, 0.07);
       beard.rotation.x = Math.PI - 0.1;
-      const bonnet = new THREE.Mesh(track(new THREE.BoxGeometry(0.13, 0.11, 0.27)), kiltJacketMat);
-      bonnet.position.set(0, 0.16, -0.01);
-      bonnet.rotation.z = -0.14;
-      const bonnetBand = new THREE.Mesh(track(new THREE.BoxGeometry(0.138, 0.035, 0.275)), tartanMat);
-      bonnetBand.position.set(0, 0.12, -0.01);
-      bonnetBand.rotation.z = -0.14;
+      const bonnet = new THREE.Mesh(track(new THREE.BoxGeometry(0.156, 0.115, 0.28)), kiltJacketMat);
+      bonnet.position.set(0, 0.165, -0.01);
+      bonnet.rotation.z = -0.11;
+      const bonnetBand = new THREE.Mesh(track(new THREE.BoxGeometry(0.162, 0.036, 0.285)), tartanMat);
+      bonnetBand.position.set(0, 0.124, -0.01);
+      bonnetBand.rotation.z = -0.11;
       const toorie = new THREE.Mesh(track(new THREE.SphereGeometry(0.028, 7, 6)), redRibbonMat);
-      toorie.position.set(0.02, 0.22, 0.02);
+      toorie.position.set(0.018, 0.226, 0.02);
       headPivot.add(beard, bonnet, bonnetBand, toorie);
     } else if (preset === 'constable') {
       coatMat = navyCoatMat;
       sleeveUpperMat = navyCoatMat;
       forearmMat = navyCoatMat;
       legMat = navyCoatMat;
-      const helmet = new THREE.Mesh(track(new THREE.CylinderGeometry(0.095, 0.132, 0.18, 14)), navyCoatMat);
-      helmet.position.set(0, 0.168, 0);
+      const helmet = new THREE.Mesh(track(new THREE.CylinderGeometry(0.095, 0.135, 0.175, 16)), navyCoatMat);
+      helmet.position.set(0, 0.166, 0);
+      const helmetDome = new THREE.Mesh(
+        track(new THREE.SphereGeometry(0.095, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.5)),
+        navyCoatMat
+      );
+      helmetDome.position.set(0, 0.252, 0);
       const badge = new THREE.Mesh(track(new THREE.BoxGeometry(0.04, 0.05, 0.02)), brassMat);
-      badge.position.set(0, 0.168, 0.12);
+      badge.position.set(0, 0.168, 0.122);
       const stache = new THREE.Mesh(track(new THREE.BoxGeometry(0.08, 0.02, 0.025)), hairBrownMat);
       stache.position.set(0, 0.014, 0.098);
-      headPivot.add(helmet, badge, stache);
+      headPivot.add(helmet, helmetDome, badge, stache);
     } else {
-      // Worker / Newsboy
+      // Worker / Newsboy — sculpted domed Edwardian tweed flat cap
       const choices = [oliveTweedMat, brownTweedMat, navyCoatMat, charcoalMat];
       coatMat = choices[variantIdx % choices.length];
       sleeveUpperMat = coatMat;
       forearmMat = coatMat;
       legMat = brownTweedMat;
-      const cap = new THREE.Mesh(track(new THREE.CylinderGeometry(0.122, 0.118, 0.058, 12)), brownTweedMat);
-      cap.position.set(0, 0.128, 0.01);
-      const peak = new THREE.Mesh(track(new THREE.BoxGeometry(0.15, 0.016, 0.095)), leatherBootMat);
-      peak.position.set(0, 0.108, 0.115);
-      headPivot.add(cap, peak);
+      const capBand = new THREE.Mesh(track(new THREE.CylinderGeometry(0.124, 0.116, 0.038, 14)), brownTweedMat);
+      capBand.scale.set(1.0, 1.0, 1.12);
+      capBand.position.set(0, 0.124, 0.01);
+      const capDome = new THREE.Mesh(
+        track(new THREE.SphereGeometry(0.128, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.56)),
+        brownTweedMat
+      );
+      capDome.scale.set(1.02, 0.68, 1.14);
+      capDome.position.set(0, 0.126, 0.014);
+      const capBtn = new THREE.Mesh(track(new THREE.SphereGeometry(0.014, 7, 6)), brownTweedMat);
+      capBtn.position.set(0, 0.212, 0.008);
+      const peak = new THREE.Mesh(track(new THREE.CylinderGeometry(0.106, 0.112, 0.015, 12)), leatherBootMat);
+      peak.scale.set(1.04, 1.0, 0.72);
+      peak.position.set(0, 0.112, 0.102);
+      peak.rotation.x = 0.08;
+      headPivot.add(capBand, capDome, capBtn, peak);
     }
 
     bodyAndHeadGroup.add(headPivot);
 
-    // Tailored Torso, Waistcoat / Lapels / Collar / Buttons / Watch Chain
+    // Tailored Torso, Pelvis Bridge, Waistcoat / Lapels / Collar / Buttons / Watch Chain
     const torso = new THREE.Mesh(torsoGeo, coatMat);
     torso.position.set(0, torsoY, 0);
     torso.castShadow = true;
     bodyAndHeadGroup.add(torso);
+
+    if (preset !== 'lady' || seated) {
+      const pelvis = new THREE.Mesh(pelvisGeo, preset === 'piper' ? tartanMat : legMat);
+      pelvis.position.set(0, hipY + 0.025, seated ? 0.02 : 0);
+      pelvis.castShadow = true;
+      bodyAndHeadGroup.add(pelvis);
+    }
 
     const collar = new THREE.Mesh(collarGeo, preset === 'farmer' ? flannelShirtMat : creamBlouseMat);
     collar.position.set(0, torsoY + 0.21, 0);
@@ -630,7 +691,7 @@ export function createCharacterPool(): CharacterAssetPool {
     const kneePivots: THREE.Group[] = [];
     [-0.095, 0.095].forEach((lx) => {
       const hipPivot = new THREE.Group();
-      hipPivot.position.set(lx, hipY, seated ? 0.04 : 0);
+      hipPivot.position.set(lx, seated ? hipY + 0.03 : hipY, seated ? 0.05 : 0);
 
       const thighMat = preset === 'piper' ? activeSkin : legMat;
       const thigh = new THREE.Mesh(thighGeo, thighMat);
@@ -671,8 +732,10 @@ export function createCharacterPool(): CharacterAssetPool {
 
       hipPivot.add(thigh, kneePivot);
       if (seated) {
-        hipPivot.rotation.x = -1.34;
-        kneePivot.rotation.x = 1.32;
+        // Seated inside the Model T cabin: thighs level along cushion, shins angled forward onto slanted pedals/floorpan (never poking below floor!)
+        hipPivot.scale.set(1, 0.72, 1);
+        hipPivot.rotation.x = -1.56;
+        kneePivot.rotation.x = 0.92;
       }
       if (preset !== 'lady' || seated) {
         bodyAndHeadGroup.add(hipPivot);
@@ -685,9 +748,12 @@ export function createCharacterPool(): CharacterAssetPool {
     const armPivots: THREE.Group[] = [];
     const elbowPivots: THREE.Group[] = [];
     let propPivot: THREE.Object3D | undefined;
-    [-0.205, 0.205].forEach((ax, ai) => {
+    const shoulderOffset = seated ? 0.172 : 0.19;
+    [-shoulderOffset, shoulderOffset].forEach((ax, ai) => {
       const shoulderPivot = new THREE.Group();
       shoulderPivot.position.set(ax, shoulderY, 0);
+      const shoulderCap = new THREE.Mesh(shoulderJointGeo, sleeveUpperMat);
+      shoulderPivot.add(shoulderCap);
 
       const upperArm = new THREE.Mesh(upperArmGeo, sleeveUpperMat);
       upperArm.position.set(0, -0.125, 0);
@@ -806,11 +872,19 @@ export function createCharacterPool(): CharacterAssetPool {
         handGrp.add(bag);
         propPivot = bag;
       } else if (ai === 1 && preset === 'gentleman' && variantIdx % 2 === 0 && !seated) {
-        const cane = new THREE.Mesh(track(new THREE.CylinderGeometry(0.013, 0.01, 0.84, 7)), gaiterLeatherMat);
-        cane.position.set(0, -0.36, 0.12);
-        cane.rotation.x = 0.2;
-        handGrp.add(cane);
-        propPivot = cane;
+        const canePivot = new THREE.Group();
+        canePivot.position.set(0, -0.022, 0.015);
+        canePivot.rotation.x = -0.14;
+        const caneGrip = new THREE.Mesh(track(new THREE.SphereGeometry(0.021, 8, 6)), brassMat);
+        caneGrip.position.set(0, 0.012, 0);
+        const caneShaft = new THREE.Mesh(
+          track(new THREE.CylinderGeometry(0.013, 0.01, 0.86, 7)),
+          gaiterLeatherMat
+        );
+        caneShaft.position.set(0, -0.43, 0);
+        canePivot.add(caneGrip, caneShaft);
+        handGrp.add(canePivot);
+        propPivot = canePivot;
       }
 
       if (seated) {
@@ -846,9 +920,10 @@ export function createCharacterPool(): CharacterAssetPool {
   // -------------------------------------------------------------------------
   const buildKiwiFarmerDriver = (
     chassisGroup: THREE.Group,
-    steeringWheel: THREE.Group
+    steeringWheel: THREE.Group,
+    preset: HumanPreset = 'farmer'
   ): KiwiDriverRig => {
-    const rig = buildArticulatedHuman('farmer', 0, {
+    const rig = buildArticulatedHuman(preset, 0, {
       seated: true,
       splitFirstPersonArms: true,
     });
@@ -856,17 +931,17 @@ export function createCharacterPool(): CharacterAssetPool {
     rig.group.position.set(-0.23, 0.63, -0.36);
     chassisGroup.add(rig.group);
 
-    // Steering wheel rim grip anchors (outer 10-and-2 wood rim edge, clear of spokes)
+    // Steering wheel rim grip anchors (outer 10-and-2 wood rim edge, proud of rim face)
     const gripLeftAnchor = new THREE.Object3D();
-    gripLeftAnchor.position.set(0.184, 0.012, 0.095);
+    gripLeftAnchor.position.set(0.182, 0.026, 0.092);
     steeringWheel.add(gripLeftAnchor);
 
     const gripRightAnchor = new THREE.Object3D();
-    gripRightAnchor.position.set(-0.184, 0.012, 0.095);
+    gripRightAnchor.position.set(-0.182, 0.026, 0.092);
     steeringWheel.add(gripRightAnchor);
 
     const upperLen = 0.25;
-    const foreLen = 0.265;
+    const foreLen = 0.278;
 
     const aimArmToGrip = (
       shoulderPivot: THREE.Group,
@@ -875,15 +950,15 @@ export function createCharacterPool(): CharacterAssetPool {
       hubWorld: THREE.Vector3,
       sideSign: number
     ) => {
-      rig.group.getWorldQuaternion(_qParentWorld);
+      rig.armsGroup.getWorldQuaternion(_qParentWorld);
       _qInv.copy(_qParentWorld).invert();
 
-      // Convert grip point & wheel hub center into driver rig local space
+      // Convert grip point & wheel hub center into armsGroup local space
       _vDelta.copy(gripWorld);
-      rig.group.worldToLocal(_vDelta);
+      rig.armsGroup.worldToLocal(_vDelta);
 
       _vRimInward.copy(hubWorld);
-      rig.group.worldToLocal(_vRimInward);
+      rig.armsGroup.worldToLocal(_vRimInward);
       _vRimInward.sub(_vDelta).normalize(); // points from outer rim grip toward wheel hub center
 
       _vDelta.sub(shoulderPivot.position);
@@ -891,7 +966,7 @@ export function createCharacterPool(): CharacterAssetPool {
       const dist = THREE.MathUtils.clamp(_vDelta.length(), 0.14, upperLen + foreLen - 0.012);
       _vDirToGrip.copy(_vDelta).normalize();
 
-      // Elbow bend triangle via law of cosines with outward-downward pole vector
+      // Elbow bend triangle via law of cosines with outward-rearward-downward pole vector
       const cosAngle = THREE.MathUtils.clamp(
         (upperLen * upperLen + dist * dist - foreLen * foreLen) / (2 * upperLen * dist),
         -0.98,
@@ -900,9 +975,10 @@ export function createCharacterPool(): CharacterAssetPool {
       const adj = upperLen * cosAngle;
       const perp = Math.sqrt(Math.max(0, upperLen * upperLen - adj * adj));
 
-      _vPole.set(sideSign * 0.58, -0.82, 0.04);
+      // Keep inboard driver elbow (sideSign > 0, +X) neatly tucked toward steering wheel so it never intrudes into the left passenger's arm
+      _vPole.set(sideSign > 0 ? 0.20 : -0.68, -0.90, -0.24);
       _vPole.addScaledVector(_vDirToGrip, -_vPole.dot(_vDirToGrip));
-      if (_vPole.lengthSq() < 1e-4) _vPole.set(sideSign, -1, 0);
+      if (_vPole.lengthSq() < 1e-4) _vPole.set(sideSign * 0.4, -1, 0);
       _vPole.normalize();
 
       _vElbow.copy(shoulderPivot.position).addScaledVector(_vDirToGrip, adj).addScaledVector(_vPole, perp);
@@ -940,14 +1016,22 @@ export function createCharacterPool(): CharacterAssetPool {
       speedMps: number,
       roll: number,
       steerAngle: number,
-      elapsed: number
+      elapsed: number,
+      headYawOffset = 0,
+      headPitchOffset = 0
     ) => {
-      // Subtle corner lean & road vibration in exterior views
-      const roadVib = Math.sin(elapsed * 22) * Math.min(0.012, speedMps * 0.0012);
-      rig.bodyAndHeadGroup.rotation.z = -roll * 0.45 - steerAngle * 0.14;
-      rig.bodyAndHeadGroup.position.y = Math.max(0, roadVib);
-      rig.headPivot.rotation.y = THREE.MathUtils.clamp(steerAngle * 0.55, -0.35, 0.35);
-      rig.headPivot.rotation.x = Math.sin(elapsed * 2.1) * 0.03;
+      // Synchronize torso, head, and shoulder armsGroup together so joints never separate
+      const roadVib = Math.max(0, Math.sin(elapsed * 22) * Math.min(0.012, speedMps * 0.0012));
+      const leanZ = -roll * 0.45 - steerAngle * 0.14;
+      rig.bodyAndHeadGroup.rotation.z = leanZ;
+      rig.bodyAndHeadGroup.position.y = roadVib;
+      rig.armsGroup.rotation.z = leanZ;
+      rig.armsGroup.position.y = roadVib;
+      rig.headPivot.rotation.y =
+        THREE.MathUtils.clamp(steerAngle * 0.55, -0.35, 0.35) +
+        THREE.MathUtils.clamp(headYawOffset, -1.2, 1.2);
+      rig.headPivot.rotation.x =
+        Math.sin(elapsed * 2.1) * 0.03 - THREE.MathUtils.clamp(headPitchOffset, -0.5, 0.5);
 
       chassisGroup.updateWorldMatrix(true, true);
       steeringWheelObj.getWorldPosition(_vHubWorld);
@@ -956,8 +1040,8 @@ export function createCharacterPool(): CharacterAssetPool {
       gripRightAnchor.getWorldPosition(_vWorldTmp);
       _vGripR.copy(_vWorldTmp);
 
-      aimArmToGrip(rig.leftArm, rig.leftElbow, _vGripR, _vHubWorld, -1); // leftArm at x = -0.205 (driver's right)
-      aimArmToGrip(rig.rightArm, rig.rightElbow, _vGripL, _vHubWorld, 1); // rightArm at x = +0.205 (driver's left)
+      aimArmToGrip(rig.leftArm, rig.leftElbow, _vGripR, _vHubWorld, -1); // leftArm at x = -0.19 (driver's right)
+      aimArmToGrip(rig.rightArm, rig.rightElbow, _vGripL, _vHubWorld, 1); // rightArm at x = +0.19 (driver's left)
     };
 
     return {
@@ -1025,7 +1109,13 @@ export function createCharacterPool(): CharacterAssetPool {
       bodyGrp.add(collarRibbon, rosette);
     }
 
-    // Sculpted Merino Head + Tapered Muzzle + Eyes + Ears + Optional Horns
+    // Woolly neck bridge & sculpted Merino Head + Tapered Muzzle + Eyes + Ears + Optional Horns
+    const sheepNeck = new THREE.Mesh(track(new THREE.CylinderGeometry(0.088, 0.118, 0.22, 10)), sheepWoolMat);
+    sheepNeck.position.set(0, 0.13, 0.27);
+    sheepNeck.rotation.x = 0.72;
+    sheepNeck.castShadow = true;
+    bodyGrp.add(sheepNeck);
+
     const headPivot = new THREE.Group();
     headPivot.position.set(0, 0.21, 0.36);
 
@@ -1134,6 +1224,11 @@ export function createCharacterPool(): CharacterAssetPool {
     chestRuff.scale.set(0.92, 1.08, 1.05);
     chestRuff.position.set(0, 0.42, 0.22);
 
+    const neckBridge = new THREE.Mesh(track(new THREE.CylinderGeometry(0.068, 0.092, 0.19, 10)), coatMat);
+    neckBridge.position.set(0, 0.48, 0.26);
+    neckBridge.rotation.x = 0.62;
+    neckBridge.castShadow = true;
+
     const collar = new THREE.Mesh(track(new THREE.TorusGeometry(0.118, 0.018, 6, 12)), leatherBootMat);
     collar.position.set(0, 0.48, 0.24);
     collar.rotation.x = 0.55;
@@ -1203,7 +1298,7 @@ export function createCharacterPool(): CharacterAssetPool {
       kneePivots.push(knee);
     });
 
-    dGroup.add(torso, chestRuff, collar, brassTag, headPivot, tailPivot);
+    dGroup.add(torso, chestRuff, neckBridge, collar, brassTag, headPivot, tailPivot);
     return { group: dGroup, headPivot, tailPivot, legPivots, kneePivots };
   };
 
@@ -1242,55 +1337,133 @@ export function createCharacterPool(): CharacterAssetPool {
       hGroup.add(collar, hameRing, girthStrap);
     }
 
-    const neck = new THREE.Mesh(track(new THREE.CylinderGeometry(0.15, 0.24, 0.68, 12)), coatMat);
-    neck.position.set(0, 1.54, 0.72);
-    neck.rotation.x = 0.55;
+    const withers = new THREE.Mesh(track(new THREE.SphereGeometry(0.24, 12, 10)), coatMat);
+    withers.scale.set(0.86, 1.15, 1.18);
+    withers.position.set(0, 1.40, 0.44);
+    const neck = new THREE.Mesh(track(new THREE.CylinderGeometry(0.145, 0.255, 0.70, 14)), coatMat);
+    neck.scale.set(0.76, 1.0, 1.06);
+    neck.position.set(0, 1.54, 0.71);
+    neck.rotation.x = 0.56;
     neck.castShadow = true;
-    const mane = new THREE.Mesh(track(new THREE.BoxGeometry(0.07, 0.56, 0.13)), maneMat);
-    mane.position.set(0, 1.60, 0.61);
-    mane.rotation.x = 0.55;
-    hGroup.add(neck, mane);
+    const pollCrest = new THREE.Mesh(track(new THREE.SphereGeometry(0.132, 12, 10)), coatMat);
+    pollCrest.scale.set(0.76, 0.96, 1.04);
+    pollCrest.position.set(0, 1.80, 0.90);
+    hGroup.add(withers, neck, pollCrest);
+
+    // Sculpted layered mane locks along the arched dorsal neck crest
+    for (let m = 0; m < 6; m++) {
+      const mt = m / 5;
+      const lock = new THREE.Mesh(track(new THREE.ConeGeometry(0.048 - mt * 0.01, 0.18, 7)), maneMat);
+      lock.scale.set(0.72, 1.0, 1.45);
+      lock.position.set(0.018, 1.46 + mt * 0.34, 0.51 + mt * 0.34);
+      lock.rotation.x = -1.05;
+      lock.rotation.z = -0.18;
+      hGroup.add(lock);
+    }
 
     const headPivot = new THREE.Group();
-    headPivot.position.set(0, 1.80, 0.94);
+    headPivot.position.set(0, 1.79, 0.92);
 
-    const skull = new THREE.Mesh(track(new THREE.BoxGeometry(0.21, 0.24, 0.28)), coatMat);
-    skull.position.set(0, -0.02, 0.1);
-    skull.rotation.x = 0.52;
-    const muzzle = new THREE.Mesh(track(new THREE.CylinderGeometry(0.082, 0.11, 0.27, 10)), coatMat);
-    muzzle.position.set(0, -0.16, 0.24);
-    muzzle.rotation.x = Math.PI / 2 + 0.52;
-    const bridle = new THREE.Mesh(track(new THREE.TorusGeometry(0.11, 0.015, 6, 12)), harnessLeatherMat);
-    bridle.position.set(0, -0.14, 0.22);
-    bridle.rotation.y = Math.PI / 2;
-    const bit = new THREE.Mesh(track(new THREE.CylinderGeometry(0.012, 0.012, 0.22, 6)), brassMat);
+    // Sculpted organic horse skull, rounded cheeks/jowls, sloped nasal bridge, muzzle & nostrils
+    const cranium = new THREE.Mesh(track(new THREE.SphereGeometry(0.132, 14, 12)), coatMat);
+    cranium.scale.set(0.82, 0.96, 1.14);
+    cranium.position.set(0, 0.01, 0.055);
+    cranium.rotation.x = 0.55;
+    cranium.castShadow = true;
+
+    [-0.054, 0.054].forEach((cx) => {
+      const cheek = new THREE.Mesh(track(new THREE.SphereGeometry(0.092, 10, 8)), coatMat);
+      cheek.scale.set(0.62, 1.0, 1.15);
+      cheek.position.set(cx, -0.055, 0.088);
+      cheek.rotation.x = 0.52;
+      headPivot.add(cheek);
+    });
+
+    const nasalBridge = new THREE.Mesh(track(new THREE.CylinderGeometry(0.062, 0.098, 0.30, 12)), coatMat);
+    nasalBridge.scale.set(0.86, 1.0, 1.02);
+    nasalBridge.position.set(0, -0.10, 0.185);
+    nasalBridge.rotation.x = Math.PI / 2 + 0.54;
+    nasalBridge.castShadow = true;
+
+    const muzzleDome = new THREE.Mesh(track(new THREE.SphereGeometry(0.068, 12, 10)), coatMat);
+    muzzleDome.scale.set(0.94, 0.86, 1.12);
+    muzzleDome.position.set(0, -0.21, 0.305);
+
+    const lowerLip = new THREE.Mesh(track(new THREE.SphereGeometry(0.05, 10, 8)), coatMat);
+    lowerLip.scale.set(0.88, 0.72, 1.04);
+    lowerLip.position.set(0, -0.235, 0.27);
+
+    [-0.042, 0.042].forEach((nx) => {
+      const nostril = new THREE.Mesh(track(new THREE.SphereGeometry(0.022, 8, 6)), maneMat);
+      nostril.scale.set(0.7, 0.85, 1.2);
+      nostril.position.set(nx, -0.195, 0.332);
+      headPivot.add(nostril);
+    });
+
+    const forelock = new THREE.Mesh(track(new THREE.ConeGeometry(0.036, 0.14, 7)), maneMat);
+    forelock.position.set(0, 0.075, 0.145);
+    forelock.rotation.x = 0.85;
+
+    const noseband = new THREE.Mesh(track(new THREE.TorusGeometry(0.076, 0.012, 6, 14)), harnessLeatherMat);
+    noseband.position.set(0, -0.155, 0.245);
+    noseband.rotation.x = Math.PI / 2 + 0.54;
+    const browband = new THREE.Mesh(track(new THREE.TorusGeometry(0.096, 0.011, 6, 14, Math.PI)), harnessLeatherMat);
+    browband.position.set(0, 0.065, 0.095);
+    browband.rotation.x = 0.3;
+    const bit = new THREE.Mesh(track(new THREE.CylinderGeometry(0.01, 0.01, 0.18, 6)), brassMat);
     bit.rotation.z = Math.PI / 2;
-    bit.position.set(0, -0.19, 0.27);
+    bit.position.set(0, -0.21, 0.275);
 
-    [-0.095, 0.095].forEach((ex) => {
-      const eye = new THREE.Mesh(track(new THREE.SphereGeometry(0.022, 7, 6)), irisDarkMat);
-      eye.position.set(ex, 0.03, 0.13);
+    [-0.092, 0.092].forEach((ex) => {
+      const eye = new THREE.Mesh(track(new THREE.SphereGeometry(0.02, 8, 6)), irisDarkMat);
+      eye.position.set(ex, 0.012, 0.128);
       headPivot.add(eye);
       if (harnessed) {
-        const blinder = new THREE.Mesh(track(new THREE.BoxGeometry(0.014, 0.085, 0.08)), harnessLeatherMat);
-        blinder.position.set(ex * 1.12, 0.03, 0.11);
-        headPivot.add(blinder);
+        const blinker = new THREE.Mesh(track(new THREE.CylinderGeometry(0.044, 0.048, 0.012, 12)), harnessLeatherMat);
+        blinker.scale.set(1.0, 1.0, 0.88);
+        blinker.rotation.z = Math.PI / 2;
+        blinker.rotation.y = ex > 0 ? -0.22 : 0.22;
+        blinker.position.set(ex * 1.14, 0.015, 0.118);
+        headPivot.add(blinker);
       }
+      const bitRing = new THREE.Mesh(track(new THREE.TorusGeometry(0.022, 0.005, 6, 10)), brassMat);
+      bitRing.rotation.y = Math.PI / 2;
+      bitRing.position.set(ex * 0.86, -0.21, 0.275);
+      headPivot.add(bitRing);
     });
-    [-0.07, 0.07].forEach((ex) => {
-      const ear = new THREE.Mesh(track(new THREE.ConeGeometry(0.032, 0.11, 6)), coatMat);
-      ear.position.set(ex, 0.125, 0.02);
+    [-0.064, 0.064].forEach((ex) => {
+      const ear = new THREE.Mesh(track(new THREE.ConeGeometry(0.032, 0.118, 8)), coatMat);
+      ear.scale.set(0.76, 1.0, 0.62);
+      ear.position.set(ex, 0.125, 0.018);
+      ear.rotation.x = 0.24;
+      ear.rotation.z = ex > 0 ? -0.15 : 0.15;
       headPivot.add(ear);
     });
-    headPivot.add(skull, muzzle, bridle, bit);
+    headPivot.add(cranium, nasalBridge, muzzleDome, lowerLip, forelock, noseband, browband, bit);
     hGroup.add(headPivot);
 
+    // Rooted tail dock embedded inside hindquarters + LatheGeometry draped horsetail clear of hocks
     const tailPivot = new THREE.Group();
-    tailPivot.position.set(0, 1.34, -0.82);
-    const tail = new THREE.Mesh(track(new THREE.CylinderGeometry(0.045, 0.098, 0.76, 9)), maneMat);
-    tail.position.set(0, -0.35, -0.08);
-    tail.rotation.x = -0.22;
-    tailPivot.add(tail);
+    tailPivot.position.set(0, 1.32, -0.80);
+    const tailDockRoot = new THREE.Mesh(track(new THREE.SphereGeometry(0.064, 10, 8)), coatMat);
+    tailDockRoot.position.set(0, 0, 0.04);
+    const tailDock = new THREE.Mesh(track(new THREE.CylinderGeometry(0.056, 0.046, 0.24, 10)), coatMat);
+    tailDock.position.set(0, -0.04, -0.06);
+    tailDock.rotation.x = 0.56;
+    const tailProfile = [
+      new THREE.Vector2(0.0, 0.0),
+      new THREE.Vector2(0.048, -0.03),
+      new THREE.Vector2(0.078, -0.18),
+      new THREE.Vector2(0.095, -0.44),
+      new THREE.Vector2(0.068, -0.66),
+      new THREE.Vector2(0.024, -0.78),
+      new THREE.Vector2(0.0, -0.80),
+    ];
+    const tail = new THREE.Mesh(track(new THREE.LatheGeometry(tailProfile, 12)), maneMat);
+    tail.position.set(0, -0.08, -0.12);
+    tail.rotation.x = 0.18;
+    tail.castShadow = true;
+    tailPivot.add(tailDockRoot, tailDock, tail);
     hGroup.add(tailPivot);
 
     const legPivots: THREE.Group[] = [];
