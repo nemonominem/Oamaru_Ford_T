@@ -87,6 +87,7 @@ IDs are never reused. Each reporter numbers their own entries (C-001, C-002, ...
 | U-025 | 2026-12-02 | BUG | P1 | Flicker: large facade signs shimmer and lose letters, and distant windows flicker. Signs cut through round columns; window parts sit 3-5 cm proud of walls, below the depth precision of a 0.12-520 m camera at distance | open | `src/sim/oamaruWorld.ts` (sign ~2532-2538, columns ~2122-2134, window trim ~2183-2244), `src/components/OamaruViewport.tsx` (cameras ~565, ~1162; renderer ~520); see Details |
 | U-026 | 2026-12-02 | BUG | P2 | Market barrow: 2 of 5 cabbages float above the bed, and the produce is five identical green spheres. Rest props on their support and add varied, recognisable, seasonal produce | open | `src/sim/oamaruTraffic.ts` ~2033-2072; see Details |
 | U-027 | 2026-12-02 | UX | P1 | The HUD is not recognisable as a HUD: at "Full" it is a Pause button, the minimap, an objective chip, a tiny "0 MPH · N" chip and Horn/Ign buttons. "Full / Minimal" is really On / Off. Design a proper period-styled driving HUD with three real levels | open | `src/App.tsx` (`showHUD` ~147, `LiveHandsStrip` ~933, KeyU ~776), `src/components/OamaruViewport.tsx` (~4038, ~4232, ~4505), `src/components/WorkshopSheet.tsx` ~894; see Details |
+| C-034 | 2026-12-02 | TOOLING | P1 | QA checks read internal state instead of player-facing output, so whole defect classes slipped through. Build the tools behind QA.md section 6 (recording inspector, temporal-stability diff, collider overlay and drive fuzz, plausibility lint, key-conflict and hard-coded-label checks, constant provenance list, export parity) | open | `QA.md` section 6; see Details |
 
 ## Details
 
@@ -466,3 +467,23 @@ Required:
 - **Data**: the cluster reads from the existing telemetry object; no new physics state.
 
 Verification: contact-sheet panels of Full, Minimal and Off on desktop and phone in Driver and Chase views; U cycles the three levels in order; each gauge matches `__oamaruQa` telemetry within one frame (speed, gear, RPM, throttle, spark); Photo Mode hides all HUD. Log in FIXES_AUDIT.md and update PLATFORM.md.
+
+### C-034 - Output-based QA tooling (TOOLING, P1)
+
+Root-cause review by Claude (2026-12-02) of U-015..U-027 and C-027..C-033. Five causes:
+1. The same fact defined in two places that drift apart (colliders vs meshes, key names in several components, Unity export vs TypeScript): U-024, U-017, U-022, C-029.
+2. QA verified internal numbers, not what the player gets (audio telemetry read the Web Audio bus, not the saved file; stills cannot show flicker): U-020, C-033, U-025.
+3. The tester knows the game, so unexplained terms and hidden settings go unnoticed: U-015..U-018, U-023, U-027.
+4. No automatic physical-plausibility rules (resting contact, coplanar faces, solid things visible): U-024..U-026.
+5. World constants without recorded sources: C-027, C-028, C-032.
+
+Build, as scripts callable from Playwright and `__oamaruQa`:
+- `inspectRecording(file)`: frame count, duration, fps, audio tracks, speech-aligned RMS check against `speechLog()`, first-frame capture.
+- `temporalDiff(view)`: render a view twice with a 1 cm camera offset and return changed-pixel counts per region.
+- `showColliders(bool)` and a scripted drive fuzz over open areas and world edges (see U-024).
+- `lintScene()`: resting-contact gaps, parallel overlapping faces within 2 cm, sign/mesh intersections.
+- `checkBindings()`: conflicts with reserved browser/OS keys; scan of components for hard-coded key names.
+- `listWorldConstants()`: every real-world constant with its HISTORY.md reference, failing on any missing.
+- Export parity test: run shared functions (weather odds, daylight, grip) through the TypeScript and the exported C# logic with the same inputs and compare.
+
+Verification: each tool runs headless and exits non-zero on failure; re-run against v1.9.0, the tools reproduce the defects logged on 2026-12-02 (they must catch what was missed); QA.md section 6 references them by name.

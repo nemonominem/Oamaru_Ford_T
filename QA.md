@@ -227,3 +227,34 @@ const trace = await page.evaluate(() => window.__oamaruQa.stepTraffic(550, 0.05)
 - **SwiftShader frame timing**: Under headless SwiftShader software GL, a single WebGL frame can take `0.5–1.5s`. Prefer `page.waitForFunction(...)` (e.g., waiting for cockpit vignette opacity `'1'` or `speedMps >= 2`) over short fixed sleeps when verifying camera cuts or touch-hold acceleration.
 - **Cleanup command**: `rm -rf qa_shots_tmp /tmp/qa_*.mjs`
 
+---
+
+## 6. Claude L2 Release Protocol (Output-Based QA)
+
+Added 2026-12-02 after a root-cause review of U-015..U-027 and C-027..C-033: most of those defects passed earlier QA because the checks read internal state (telemetry, still images, collider lists) instead of what the player sees, hears and saves, and because the tester already knew the game. Run this protocol on every release, in addition to sections 2-4. Tooling gaps are tracked in ISSUES.md C-034.
+
+### 6.1 Principles
+1. **Test the output, not the instrumentation.** Judge the rendered frames, the played audio and the saved files. Telemetry is a cross-check, never the verdict.
+2. **Temporal defects need temporal tests.** Flicker, shimmer, pops and jitter are invisible in stills; use frame pairs or short clips.
+3. **One source per fact.** When two things must agree (mesh and collider, key binding and its label, browser logic and Unity export), check them against each other automatically.
+4. **Fresh eyes.** At least one pass is run as a first-time player who knows nothing about the controls or the terminology.
+5. **Every real-world number has a source.** Times, dates, climate, dimensions and prices must cite HISTORY.md (or a source recorded there).
+
+### 6.2 Checklist (each item names the defect class it would have caught)
+
+| # | Check | Method | Pass criterion | Catches |
+|---|---|---|---|---|
+| 1 | Recording output | Record ~10 s with a passenger line spoken; inspect the saved file with ffprobe/ffmpeg | frames >= 28 x seconds; one audio track; RMS rises above the engine bed at each `speechLog()` timestamp; first frame shows the game, not a menu | U-020, U-021, C-033 |
+| 2 | Temporal stability | Render the same view twice with the camera moved 1 cm (orbit fly-past of the main facades, near and far) and diff | no isolated pixel changes in sign/window regions above threshold | U-025 |
+| 3 | Invisible walls | Collider overlay on; scripted drive into every open area and along every world edge, in both trial modes | every stop happens against a visible object; mesh/collider consistency test passes | U-024 |
+| 4 | Physical plausibility | Lint: every prop rests on its support (<= 1 cm gap); no parallel overlapping faces within 2 cm; no sign intersecting another mesh | 0 violations | U-025, U-026 |
+| 5 | Blind recognition | Close-up crop of every animal, character and prop type; identify each without reading its intended label first | each identified correctly | U-019, U-026 |
+| 6 | First-time player | Start cold on desktop and on a phone viewport; reach every setting from the main menu and in play; list every on-screen word or key name not explained in-game | the list is empty; every setting reachable in <= 2 actions | U-015..U-018, U-023, U-027 |
+| 7 | Key conflicts | Compare every binding with browser and OS reserved keys (F1/F5/F11/F12, Ctrl/Cmd combos, Mac media F-keys) | no unguarded conflict; Mac Fn caveat has an alternative | U-022 |
+| 8 | Labels vs bindings | Every key name shown in UI, Help or docs is generated from the input map | no hard-coded key names in components | U-017, U-022 |
+| 9 | Provenance | List world constants (solar noon, daylight, weather odds, sun elevation, dimensions); each cites HISTORY.md | 0 unsourced constants | C-027, C-028, C-032 |
+| 10 | Export parity | Diff exported Unity C# behaviour against the TypeScript source it mirrors (same inputs give the same outputs for the shared functions) | no unexplained divergence; no unused public fields | C-029..C-032 |
+
+### 6.3 Reporting
+- Log each failure in ISSUES.md as a C- entry with the check number, the evidence (file, crop, measurement) and the suspected root cause.
+- When several failures share a root cause, log the root cause as its own entry and link the symptoms to it.
