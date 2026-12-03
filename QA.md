@@ -1,6 +1,8 @@
 # QA.md — Low-Token Visual & Functional QA Playbook
 
-**Applies to:** Oamaru, 1914 (`v1.8.0`) · **Related Docs:** [`README.md`](./README.md) · [`AGENTS.md`](./AGENTS.md) · [`HISTORY.md`](./HISTORY.md) · [`ISSUES.md`](./ISSUES.md) · [`TOUCHES.md`](./TOUCHES.md) · [`FIXES_AUDIT.md`](./FIXES_AUDIT.md)
+> **Source of truth:** this file in the AI Studio workspace. Copies on GitHub or in a local clone are read-only mirrors: never edit them. A session that cannot reach AI Studio queues its changes in claude-player-qa/PENDING.md (Claude's local folder) instead.
+
+**Applies to:** Oamaru, 1914 (`v1.9.0`) · **Related Docs:** [`README.md`](./README.md) · [`AGENTS.md`](./AGENTS.md) · [`HISTORY.md`](./HISTORY.md) · [`ISSUES.md`](./ISSUES.md) · [`TOUCHES.md`](./TOUCHES.md) · [`FIXES_AUDIT.md`](./FIXES_AUDIT.md)
 
 This playbook defines the standard **low-token, high-signal QA workflow** for testing **Oamaru, 1914** in a live headless browser. Instead of capturing and reading 8–15 separate full-resolution screenshots (which consumes heavy vision token budgets), every playtest pass stitches **4–6 targeted checks into a single labeled contact sheet PNG** and reads it once alongside automated console/page error checks.
 
@@ -35,8 +37,8 @@ Check these recurring failure modes whenever inspecting a contact sheet:
 | **Characters & Animals** | No floating canes or hats clipping through heads; horse head/neck/tail and street cat tail cleanly attached; pedestrians and verandah posts grounded flush onto footpaths (no levitating sidewalks). |
 | **Town, Rails & Lighting** | Zero street-running trams, tram rails, catenary masts, or power transformers (`H-001`–`H-003`); NZR harbour siding (`z = -52`) and Thames North overbridge (`z = -124`) use 3 ft 6 in (`1.067 m`) gauge with timber buffer stops & sleepers (`H-007`); dusk lamps show cast-iron gas lanterns with gentle flicker (`H-009`); timber telegraph/telephone poles carry glass insulators only; weathered limestone & generic 1914 handbills on working-district stables/stores; dry no-licence Criterion Temperance Hotel (`H-010`) and North Otago Brewery dray (`H-011`). |
 | **Camera, Head-Look & Modes** | Instant crisp cuts on `1` (Cockpit), `2` (Chase), `3` (Bonnet cleanly ahead of brass windscreen), `4` (Orbit); RMB drag, `B` (`±105°` look-back), `Z` (centre), and 1-finger touch drag pan smoothly while `Shift+Arrow` drives Low gear without head interference; Pre-Race shows open amber minimap barricades; Race seals crimson minimap barricades and keeps only Baa-bara aboard. |
-| **HUD & Subtitles** | Zero overlap between top-left street dialogue card and top-center Mechanic Arthur / Passenger banners; Baa-bara's film-style bottom subtitle sits cleanly above the dock; `F12` postcard toast sits cleanly above the subtitle; `Lap X ·` timer spacing is readable. |
-| **Dynamic Trajectories & Audio/Speech** | `maxYawStep <= 10deg` and zero lateral jumps `> 0.15m` at `dt = 0.05s` across AI racers, drays, cyclists, and Arthur's tour; `window.__oamaruQa.audio()` reports non-clipping master bus + source gains; `speechLog()` records queued/start/end/cancel lifecycle without Race speed-scolding lines. |
+| **HUD & Subtitles** | Bottom-left `[data-testid="instrument-pill"]` visible while driving and under `KeyU` Minimal HUD; top-right `[data-testid="objective-chip"]` cleanly docked under `1914 Map`; strictly one `[data-testid="caption-line"]` (`Arthur > Prompt/Warn > Chatter/Baa-bara`); zero overlap with top-centre 40% (desktop) or `MobileTouchControls`. |
+| **Dynamic Trajectories & Audio/Speech** | `maxYawStep <= 10deg` and zero lateral jumps `> 0.15m` at `dt = 0.05s` across AI racers, drays, cyclists, and Arthur's tour; `window.__oamaruQa.audio()` reports non-clipping master bus + source gains; `speechLog()` records queued/start/paused/resumed/end/cancel lifecycle without Race speed-scolding lines. |
 | **Runtime Stability** | `Console errors: 0` (excluding benign HMR WebSocket messages) and `Page errors: 0` on `localhost:3000` and published builds; any `429` status originating solely from the AI Studio `ais-dev-*` preview proxy host wrapper is a platform-owned exclusion (verify via `page.on('response')` URL logging). |
 
 ---
@@ -94,25 +96,10 @@ const snap = async (label) => {
   shots.push({ label, b64: buf.toString('base64') });
 };
 
-async function collapseDock(yes) {
-  const hide = page.getByRole('button', { name: /Hide Controls/i });
-  const show = page.getByRole('button', { name: /Show Controls/i });
-  if (yes && (await hide.isVisible().catch(() => false))) {
-    await hide.click();
-    await wait(250);
-  } else if (!yes && (await show.isVisible().catch(() => false))) {
-    await show.click();
-    await wait(250);
-  }
-}
-
 await page.goto('http://localhost:3000', { waitUntil: 'networkidle' });
 await wait(1200);
-await page.getByRole('dialog').getByRole('button', { name: /^Pre-Race/i }).click();
-await wait(250);
-await page.getByRole('dialog').getByRole('button', { name: /Drive Solo/i }).click();
+await page.click('[data-testid="start-free-drive"]');
 await wait(900);
-await collapseDock(true);
 
 // Panel 1: Orbit side profile (feet clearance + grounded wheels)
 await page.keyboard.press('Digit4');
@@ -138,29 +125,25 @@ await page.keyboard.press('Digit3');
 await wait(450);
 await snap('3. Bonnet Cut (Ahead of Windscreen)');
 
-// Panel 4: Jump to Baa-bara, board her, switch to Race or press F12
-await collapseDock(false);
-const townBtn = page.locator('button', { hasText: /Town, Passengers/i }).first();
-if ((await townBtn.getAttribute('aria-expanded')) === 'false') {
-  await townBtn.click();
-  await wait(250);
-}
-await page.getByRole('button', { name: /Passengers \(/i }).first().click();
-await wait(350);
-const overlay = page.locator('div.fixed.inset-0.z-40').first();
-await overlay.locator('article').filter({ hasText: /Baa-bara/i }).first().locator('button').first().click();
-await wait(900);
-await collapseDock(true);
+// Panel 4: Jump to Baa-bara via Pause Workshop Sheet, board her, and snap F2 postcard
+await page.click('[data-testid="pause-button"]');
+await wait(250);
+await page.click('[data-testid="workshop-tab-journal"]');
+await wait(200);
+await page.click('[data-testid="journal-sub-passengers"]');
+await wait(250);
+await page.locator('[data-testid="workshop-sheet"] article').filter({ hasText: /Baa-bara/i }).first().locator('button').first().click();
+await wait(600);
 await page.keyboard.press('Digit2');
 await wait(400);
-const acceptBtn = page.getByRole('button', { name: /Accept Passenger/i });
-if (await acceptBtn.isVisible().catch(() => false)) {
-  await acceptBtn.click();
+const boardBtn = page.locator('[data-testid="objective-chip"] button', { hasText: /Board|Accept/i }).first();
+if (await boardBtn.isVisible().catch(() => false)) {
+  await boardBtn.click();
   await wait(700);
 }
-await page.keyboard.press('F12');
+await page.keyboard.press('F2');
 await wait(500);
-await snap('4. Baa-bara Subtitle + F12 Toast + Verge Check');
+await snap('4. Baa-bara Subtitle + F2 Postcard + Verge Check');
 
 // Stitch 2x2 grid into ONE compact PNG
 const sheetPage = await browser.newPage({ viewport: { width: 1280, height: 840 } });
@@ -214,16 +197,48 @@ const trace = await page.evaluate(() => window.__oamaruQa.stepTraffic(550, 0.05)
 ## 5. Handy Selector & Timing Reference
 
 - **Engine starts running**: Do not press `KeyI` at spawn unless specifically testing ignition-off / crank-start.
-- **Start Shield (`Pre-Race` 2-step vs. `Ready to Race`)**:
-  - `Pre-Race` reveals an inline second step inside the same `role="dialog"` (`Ride with Mechanic Arthur` vs. `Drive Solo`):
-    1. `page.getByRole('dialog').getByRole('button', { name: /^Pre-Race/i }).click()`
-    2. `page.getByRole('dialog').getByRole('button', { name: /Drive Solo|Ride with Mechanic Arthur/i }).click()`
-  - Switching back to `Pre-Race` from `ControlDock` while in `Race`: expand `Driving & Pedals` if collapsed (`button` matching `/Driving & Pedals/i`, since entering `Race` collapses the accordion), click `Pre-Race`, then choose inside `[aria-label="Choose Pre-Race Start Mode"]` (`Ride with Arthur (Guided Lap)` or `Drive Solo`).
-  - `Ready to Race` launches immediately in one click (`page.getByRole('dialog').getByRole('button', { name: /Ready to Race/i }).click()`).
-- **Control Dock toggle**: `Hide Controls` / `Show Controls` buttons.
-- **Camera hotkeys**: `Digit1` (Cockpit), `Digit2` (Chase), `Digit3` (Bonnet), `Digit4` (Orbit), `F12` (1914 Postcard), `KeyU` (HUD toggle), `KeyF` (Quality toggle).
-- **Modal drawers (Passengers / Heritage / Milestones)**: Match `div.fixed.inset-0.z-40` (custom drawers without `role="dialog"`).
-- **Mobile touch selectors**: On narrow/touch viewports (`390×844` / `844×390`), `MobileTouchControls` auto-enables with `button[aria-label="Accelerate forward"]` (`Drive` / `Low`), `Steer left`, `Steer right`, `Apply brake`, `Reverse gear`, and `Sound brass horn`; the collapsed dock button reads `Controls` on `< 768px`.
+- **Start Card (`StartShieldModal`) — 3 Direct Choices**:
+  - `Learn with Arthur`: `[data-testid="start-learn-arthur"]` (Pre-Race guided tour)
+  - `Free drive`: `[data-testid="start-free-drive"]` (Pre-Race open exploration)
+  - `Race`: `[data-testid="start-race"]` (11-entrant Race grid)
+- **Pause & Workshop Sheet (`WorkshopSheet`, `Esc` / `[data-testid="pause-button"]`)**:
+  - Opens `[data-testid="workshop-sheet"]` and pauses physics/audio/speech (`snapshot().paused === true`). Resume via `Esc` or `[data-testid="workshop-resume-button"]`.
+  - Tabs: `[data-testid="workshop-tab-journal"]` (`journal-sub-map`, `journal-sub-passengers`, `journal-sub-errands`, `journal-sub-buildings`, `journal-sub-milestones`), `[data-testid="workshop-tab-driving"]` (`scheme-wasd`, `scheme-authentic`), `[data-testid="workshop-tab-camera"]` (`enter-photo-mode-button`, `snapshot-button`, `record-webm-button`), `[data-testid="workshop-tab-settings"]` (`settings-quality-toggle`, `settings-hud-toggle`).
+  - Footer: `[data-testid="workshop-reset-button"]`, `[data-testid="workshop-switch-mode"]` (shows `[data-testid="confirm-leave-race"]` when leaving Race), `[data-testid="workshop-title-button"]`.
+- **HUD Layer Selectors**: `[data-testid="instrument-pill"]`, `[data-testid="objective-chip"]`, `[data-testid="caption-line"]`, `[data-testid="live-hands-strip"]`, `[data-testid="photo-mode-badge"]`.
+- **Camera & Safe Hotkeys**: `Digit1` (Driver/Cockpit), `Digit2` (Chase), `Digit3` (Bonnet), `Digit4` (Orbit), `F2` / `F12` (1914 Postcard), `KeyU` (Full/Minimal HUD; pill stays visible), `Hold KeyR (1s)` (Reset car; short tap ignored). `KeyF` is unbound (Quality toggled in Pause → Settings).
+- **Mobile touch selectors**: On narrow/touch viewports (`375×812` / `844×390`), `MobileTouchControls` auto-enables with `[data-testid="mobile-touch-left"]` / `[data-testid="mobile-touch-right"]` and `button[aria-label="Accelerate forward"]` (`Drive` / `Low`), `Steer left`, `Steer right`, `Apply brake`, `Reverse gear`, `Sound brass horn`.
 - **SwiftShader frame timing**: Under headless SwiftShader software GL, a single WebGL frame can take `0.5–1.5s`. Prefer `page.waitForFunction(...)` (e.g., waiting for cockpit vignette opacity `'1'` or `speedMps >= 2`) over short fixed sleeps when verifying camera cuts or touch-hold acceleration.
 - **Cleanup command**: `rm -rf qa_shots_tmp /tmp/qa_*.mjs`
 
+---
+
+## 6. Claude L2 Release Protocol (Output-Based QA)
+
+Added 2026-12-02 after a root-cause review of U-015..U-027, C-031..C-038: most of those defects passed earlier QA because the checks read internal state (telemetry, still images, collider lists) instead of what the player sees, hears and saves, and because the tester already knew the game. Run this protocol on every release, in addition to sections 2-4. Tooling gaps are tracked in ISSUES.md C-034.
+
+### 6.1 Principles
+1. **Test the output, not the instrumentation.** Judge the rendered frames, the played audio and the saved files. Telemetry is a cross-check, never the verdict.
+2. **Temporal defects need temporal tests.** Flicker, shimmer, pops and jitter are invisible in stills; use frame pairs or short clips.
+3. **One source per fact.** When two things must agree (mesh and collider, key binding and its label, browser logic and Unity export), check them against each other automatically.
+4. **Fresh eyes.** At least one pass is run as a first-time player who knows nothing about the controls or the terminology.
+5. **Every real-world number has a source.** Times, dates, climate, dimensions and prices must cite HISTORY.md (or a source recorded there).
+
+### 6.2 Checklist (each item names the defect class it would have caught)
+
+| # | Check | Method | Pass criterion | Catches |
+|---|---|---|---|---|
+| 1 | Recording output | Record ~10 s with a passenger line spoken; inspect the saved file with ffprobe/ffmpeg | frames >= 28 x seconds; one audio track; RMS rises above the engine bed at each `speechLog()` timestamp; first frame shows the game, not a menu | U-020, U-021, C-033 |
+| 2 | Temporal stability | Render the same view twice with the camera moved 1 cm (orbit fly-past of the main facades, near and far) and diff | no isolated pixel changes in sign/window regions above threshold | U-025 |
+| 3 | Invisible walls | Collider overlay on; scripted drive into every open area and along every world edge, in both trial modes | every stop happens against a visible object; mesh/collider consistency test passes | U-024 |
+| 4 | Physical plausibility | Lint: every prop rests on its support (<= 1 cm gap); no parallel overlapping faces within 2 cm; no sign intersecting another mesh | 0 violations | U-025, U-026 |
+| 5 | Blind recognition | Close-up crop of every animal, character and prop type; identify each without reading its intended label first | each identified correctly | U-019, U-026 |
+| 6 | First-time player | Start cold on desktop and on a phone viewport; reach every setting from the main menu and in play; list every on-screen word or key name not explained in-game | the list is empty; every setting reachable in <= 2 actions | U-015..U-018, U-023, U-027 |
+| 7 | Key conflicts | Compare every binding with browser and OS reserved keys (F1/F5/F11/F12, Ctrl/Cmd combos, Mac media F-keys) | no unguarded conflict; Mac Fn caveat has an alternative | U-022 |
+| 8 | Labels vs bindings | Every key name shown in UI, Help or docs is generated from the input map | no hard-coded key names in components | U-017, U-022 |
+| 9 | Provenance | List world constants (solar noon, daylight, weather odds, sun elevation, dimensions); each cites HISTORY.md | 0 unsourced constants | C-035, C-036, C-032 |
+| 10 | Export parity | Diff exported Unity C# behaviour against the TypeScript source it mirrors (same inputs give the same outputs for the shared functions) | no unexplained divergence; no unused public fields | C-037, C-038, C-031, C-032 |
+
+### 6.3 Reporting
+- Log each failure in ISSUES.md as a C- entry with the check number, the evidence (file, crop, measurement) and the suspected root cause.
+- When several failures share a root cause, log the root cause as its own entry and link the symptoms to it.

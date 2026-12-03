@@ -21,7 +21,7 @@ import { computeAmbientTempC, getSeasonClimateInfo, pickLikelyWeather } from './
 import { ActiveErrandState, OAMARU_ERRANDS, loadTrialRecords } from './sim/errands';
 import { createInitialVehicleState, toggleIgnition, triggerHandCrank } from './sim/physics';
 import { PassengerHudState, PassengerSpec } from './sim/passengers';
-import { getTerrainSample } from './sim/terrain';
+import { getRenderedGroundHeight } from './sim/terrain';
 import {
   CameraMode,
   ControlMode,
@@ -217,6 +217,18 @@ export default function App() {
     };
   }, []);
 
+  const focusGameCanvas = useCallback(() => {
+    window.requestAnimationFrame(() => {
+      if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
+        document.activeElement.blur();
+      }
+      const canvasEl = document.querySelector('main canvas');
+      if (canvasEl instanceof HTMLElement) {
+        canvasEl.focus({ preventScroll: true });
+      }
+    });
+  }, []);
+
   const syncKeysToControls = useCallback(() => {
     const keys = pressedKeysRef.current;
     const touch = touchInputRef.current;
@@ -280,6 +292,7 @@ export default function App() {
   }, [clearHoldResetTimer, clearTouchInputs]);
 
   useEffect(() => {
+    audioRef.current.setPaused(gamePaused);
     if (gamePaused) {
       releaseAllHeldInputs();
     }
@@ -323,40 +336,50 @@ export default function App() {
     resetTriggerRef.current += 1;
   }, []);
 
-  const handleJumpToBuilding = useCallback((building: HistoricalBuilding) => {
-    const terrain = getTerrainSample(building.approachX, building.approachZ);
-    const v = vehicleStateRef.current;
-    v.x = building.approachX;
-    v.z = building.approachZ;
-    v.y = terrain.height;
-    v.vx = 0;
-    v.vy = 0;
-    v.vz = 0;
-    v.yaw = building.approachYaw;
-    v.yawRate = 0;
-    v.pitch = 0;
-    v.roll = 0;
-    v.gear = 'N';
-    setActiveSheet('none');
-  }, []);
+  const handleJumpToBuilding = useCallback(
+    (building: HistoricalBuilding) => {
+      const groundH = getRenderedGroundHeight(building.approachX, building.approachZ);
+      const v = vehicleStateRef.current;
+      v.x = building.approachX;
+      v.z = building.approachZ;
+      v.y = groundH;
+      v.vx = 0;
+      v.vy = 0;
+      v.vz = 0;
+      v.yaw = building.approachYaw;
+      v.yawRate = 0;
+      v.pitch = 0;
+      v.roll = 0;
+      v.gear = 'N';
+      setPhotoMode(false);
+      setActiveSheet('none');
+      focusGameCanvas();
+    },
+    [focusGameCanvas]
+  );
 
-  const handleJumpToPassenger = useCallback((spec: PassengerSpec) => {
-    if (trialModeRef.current === 'race' && !spec.allowedInRace) return;
-    const terrain = getTerrainSample(spec.approachX, spec.approachZ);
-    const v = vehicleStateRef.current;
-    v.x = spec.approachX;
-    v.z = spec.approachZ;
-    v.y = terrain.height;
-    v.vx = 0;
-    v.vy = 0;
-    v.vz = 0;
-    v.yaw = spec.approachYaw;
-    v.yawRate = 0;
-    v.pitch = 0;
-    v.roll = 0;
-    v.gear = 'N';
-    setActiveSheet('none');
-  }, []);
+  const handleJumpToPassenger = useCallback(
+    (spec: PassengerSpec) => {
+      if (trialModeRef.current === 'race' && !spec.allowedInRace) return;
+      const groundH = getRenderedGroundHeight(spec.approachX, spec.approachZ);
+      const v = vehicleStateRef.current;
+      v.x = spec.approachX;
+      v.z = spec.approachZ;
+      v.y = groundH;
+      v.vx = 0;
+      v.vy = 0;
+      v.vz = 0;
+      v.yaw = spec.approachYaw;
+      v.yawRate = 0;
+      v.pitch = 0;
+      v.roll = 0;
+      v.gear = 'N';
+      setPhotoMode(false);
+      setActiveSheet('none');
+      focusGameCanvas();
+    },
+    [focusGameCanvas]
+  );
 
   const applySeasonWeatherForDateTime = useCallback((dayOfYear: number, timeHour: number, forcePick: boolean) => {
     const env = envRef.current;
@@ -517,13 +540,19 @@ export default function App() {
     }));
   }, []);
 
-  const handleCameraChange = useCallback((mode: CameraMode) => {
-    cameraModeRef.current = mode;
-    setCameraMode(mode);
-    if (mode !== 'orbit') {
-      setPhotoMode(false);
-    }
-  }, []);
+  const handleCameraChange = useCallback(
+    (mode: CameraMode) => {
+      cameraModeRef.current = mode;
+      setCameraMode(mode);
+      if (mode !== 'orbit') {
+        setPhotoMode(false);
+      }
+      if (!gamePausedRef.current) {
+        focusGameCanvas();
+      }
+    },
+    [focusGameCanvas]
+  );
 
   const handleRecordCameraChange = useCallback((mode: CameraMode) => {
     recordCameraModeRef.current = mode;
@@ -551,25 +580,31 @@ export default function App() {
     setTrialMode('race');
     setErrandState((prev) => (prev.phase === 'idle' ? prev : { ...prev, phase: 'idle', statusMessage: null }));
     raceGridTriggerRef.current += 1;
+    setPhotoMode(false);
     setActiveSheet('none');
-  }, []);
+    focusGameCanvas();
+  }, [focusGameCanvas]);
 
-  const handleLaunchPreRaceOption = useCallback((withArthurTour: boolean) => {
-    audioRef.current.init();
-    trialModeRef.current = 'pre-race';
-    setTrialMode('pre-race');
-    if (withArthurTour) {
-      cameraModeRef.current = 'cockpit';
-      setCameraMode('cockpit');
+  const handleLaunchPreRaceOption = useCallback(
+    (withArthurTour: boolean) => {
+      audioRef.current.init();
+      trialModeRef.current = 'pre-race';
+      setTrialMode('pre-race');
+      if (withArthurTour) {
+        cameraModeRef.current = 'cockpit';
+        setCameraMode('cockpit');
+        arthurTourTriggerRef.current += 1;
+      } else {
+        arthurTourCancelTriggerRef.current += 1;
+      }
       setPhotoMode(false);
-      arthurTourTriggerRef.current += 1;
-    } else {
-      arthurTourCancelTriggerRef.current += 1;
-    }
-    setHasStartedOnce(true);
-    setStartShieldOpen(false);
-    setActiveSheet('none');
-  }, []);
+      setHasStartedOnce(true);
+      setStartShieldOpen(false);
+      setActiveSheet('none');
+      focusGameCanvas();
+    },
+    [focusGameCanvas]
+  );
 
   const handleTrialModeChange = useCallback(
     (mode: TrialMode) => {
@@ -580,12 +615,14 @@ export default function App() {
         setTrialMode('race');
         setErrandState((prev) => (prev.phase === 'idle' ? prev : { ...prev, phase: 'idle', statusMessage: null }));
         raceGridTriggerRef.current += 1;
+        setPhotoMode(false);
         setActiveSheet('none');
+        focusGameCanvas();
       } else {
         handleLaunchPreRaceOption(false);
       }
     },
-    [handleLaunchPreRaceOption]
+    [focusGameCanvas, handleLaunchPreRaceOption]
   );
 
   const handleStartFromShield = useCallback(
@@ -603,17 +640,18 @@ export default function App() {
         if (options?.startArthurTour) {
           cameraModeRef.current = 'cockpit';
           setCameraMode('cockpit');
-          setPhotoMode(false);
           arthurTourTriggerRef.current += 1;
         } else {
           arthurTourCancelTriggerRef.current += 1;
         }
       }
+      setPhotoMode(false);
       setHasStartedOnce(true);
       setStartShieldOpen(false);
       setActiveSheet('none');
+      focusGameCanvas();
     },
-    []
+    [focusGameCanvas]
   );
 
   const handleTouchChange = useCallback(
@@ -664,7 +702,8 @@ export default function App() {
     setCameraMode('orbit');
     setPhotoMode(true);
     setActiveSheet('none');
-  }, []);
+    focusGameCanvas();
+  }, [focusGameCanvas]);
 
   const handleTelemetryTick = useCallback((snapshot: VehicleState, envSnap: EnvironmentState) => {
     setTelemetry(snapshot);
@@ -703,37 +742,35 @@ export default function App() {
       // Never intercept browser shortcuts (Ctrl/Meta) or Tab focus traversal
       if (e.ctrlKey || e.metaKey || e.code === 'Tab') return;
 
+      const isTextEntryTarget =
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement ||
+        (e.target instanceof HTMLInputElement &&
+          !['range', 'button', 'checkbox', 'radio'].includes(e.target.type));
+
       if (e.code === 'Escape') {
         if (startShieldOpenRef.current || raceFinishModalOpenRef.current) return;
         if (!e.repeat) {
           e.preventDefault();
-          setActiveSheet((prev) => (prev === 'none' ? 'journal' : 'none'));
+          setActiveSheet((prev) => {
+            const next = prev === 'none' ? 'journal' : 'none';
+            if (next === 'none') focusGameCanvas();
+            return next;
+          });
         }
         return;
       }
 
       if (e.code === 'F2' || e.code === 'F12') {
         if (startShieldOpenRef.current || raceFinishModalOpenRef.current) return;
-        if (
-          e.target instanceof HTMLInputElement ||
-          e.target instanceof HTMLTextAreaElement ||
-          e.target instanceof HTMLSelectElement
-        ) {
-          return;
-        }
+        if (isTextEntryTarget) return;
         e.preventDefault();
         if (!e.repeat) handleCaptureSnapshot();
         return;
       }
 
       if (gamePausedRef.current) return;
-      if (
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement ||
-        e.target instanceof HTMLSelectElement
-      ) {
-        return;
-      }
+      if (isTextEntryTarget) return;
 
       audioRef.current.init();
 
@@ -776,7 +813,11 @@ export default function App() {
         } else if (e.code === 'KeyU') {
           handleToggleHUD();
         } else if (e.code === 'KeyM') {
-          setActiveSheet((prev) => (prev === 'journal' ? 'none' : 'journal'));
+          setActiveSheet((prev) => {
+            const next = prev === 'journal' ? 'none' : 'journal';
+            if (next === 'none') focusGameCanvas();
+            return next;
+          });
         } else if (e.code === 'KeyZ') {
           headLookInputRef.current.recentreNonce += 1;
         } else if (e.code === 'Digit1') {
@@ -845,6 +886,7 @@ export default function App() {
     };
   }, [
     clearHoldResetTimer,
+    focusGameCanvas,
     handleCameraChange,
     handleCaptureSnapshot,
     handlePassengerAction,
@@ -893,7 +935,10 @@ export default function App() {
         gamePaused={gamePaused}
         gamePausedRef={gamePausedRef}
         photoMode={photoMode}
-        onExitPhotoMode={() => setPhotoMode(false)}
+        onExitPhotoMode={() => {
+          setPhotoMode(false);
+          focusGameCanvas();
+        }}
         onCaptureSnapshot={handleCaptureSnapshot}
         holdRProgress={holdRProgress}
         onOpenMapSheet={() => setActiveSheet('journal')}
@@ -917,7 +962,13 @@ export default function App() {
       <PauseButton
         visible={!startShieldOpen && !raceFinishModalOpen}
         isPaused={activeSheet !== 'none'}
-        onClick={() => setActiveSheet((prev) => (prev === 'none' ? 'journal' : 'none'))}
+        onClick={() => {
+          setActiveSheet((prev) => {
+            const next = prev === 'none' ? 'journal' : 'none';
+            if (next === 'none') focusGameCanvas();
+            return next;
+          });
+        }}
       />
 
       {/* Layer 1: Compact Instrument Pill (always visible while driving, even in Minimal HUD mode) */}
@@ -992,7 +1043,10 @@ export default function App() {
         open={activeSheet !== 'none' && !startShieldOpen && !raceFinishModalOpen}
         activeTab={activeSheet === 'none' ? 'journal' : activeSheet}
         onTabChange={(tab) => setActiveSheet(tab)}
-        onClose={() => setActiveSheet('none')}
+        onClose={() => {
+          setActiveSheet('none');
+          focusGameCanvas();
+        }}
         telemetry={telemetry}
         env={envState}
         minimapData={effectiveMinimapData}

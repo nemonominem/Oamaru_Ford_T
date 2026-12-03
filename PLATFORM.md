@@ -1,32 +1,33 @@
 # Oamaru 1914 — Platform Considerations (Desktop & Mobile)
 
-**Version:** `v1.8.0` · **Related Docs:** [`GAME_DESIGN.md`](./GAME_DESIGN.md) · [`FIXES_AUDIT.md`](./FIXES_AUDIT.md) · [`IDEAS.md`](./IDEAS.md) · [`plans/visuals/PLAN.md`](./plans/visuals/PLAN.md)
+**Version:** `v1.9.0` · **Related Docs:** [`GAME_DESIGN.md`](./GAME_DESIGN.md) · [`FIXES_AUDIT.md`](./FIXES_AUDIT.md) · [`IDEAS.md`](./IDEAS.md) · [`plans/visuals/PLAN.md`](./plans/visuals/PLAN.md)
 
 ---
 
 ## Executive Summary
 
-- **Desktop**: **Ready & Feature-Complete** — full keyboard/mouse + Gamepad right-stick look control, `WASD` and `3-Pedal` Model T physics, resizable/collapsible thematic dock, independent-angle WebM recording, and automatic hardware/software-GL scaling.
-- **Mobile**: **Playable** (`src/components/MobileTouchControls.tsx`) — responsive touch-hold steering, pedals, ignition, hand-crank, horn, passenger pickup, 3-pedal handbrake cycling, 1-finger canvas drag head-look, opt-in `Gyro Look`, and automatic touch-aware UI hints (`StartShieldModal`, `ControlDock`, `OamaruViewport`, `passengers.ts`, `arthurTour.ts`) work out of the box; gyroscope tilt steering, portrait-specific tuning, URL-hash bookmarking, and PWA offline packaging remain `not done` (see `IDEAS.md` §12).
+- **Desktop**: **Ready & Feature-Complete** — four clean UI layers (bottom-left `InstrumentPill`, live `LiveHandsStrip` for Horn/Ignition/Crank/3-Pedal levers, top-right `ObjectiveChip` + bottom-centre `CaptionLine`, and `Esc` Pause `WorkshopSheet`), full keyboard/mouse + Gamepad right-stick look control, `WASD` and `3-Pedal` Model T physics, independent-angle WebM recording, Photo mode, and automatic hardware/software-GL scaling.
+- **Mobile**: **Playable** (`src/components/MobileTouchControls.tsx`) — responsive touch-hold steering, pedals, ignition, hand-crank, horn, passenger pickup, 3-pedal handbrake cycling/levers, 1-finger canvas drag head-look, opt-in `Gyro Look`, `PauseButton` (`44px+`) opening the pausing `WorkshopSheet` without covering live touch controls, and automatic touch-aware UI hints (`OamaruViewport`, `passengers.ts`, `arthurTour.ts`). Portrait touch band, compass minimap, and proportional brass steering arc follow in Round 3b (`IDEAS.md` §12).
 
 ---
 
 ## 1. Desktop Platform
 
 ### Implemented Capabilities
-- **Dual Driving Modes**: Toggle between accessible `WASD` and authentic `3-Pedal` (`Shift` Low, `X` Reverse, `S` Brake, `Space` Park/Neutral/High clutch lever, `Q/E` Spark Advance).
-- **Camera & Recording**:
-  - `1–4` switch between Driver/Passenger Cockpit, Chase, Bonnet, and automated Cinema Director Orbit.
+- **Dual Driving Modes**: Switch between accessible `WASD` and authentic `3-Pedal` (`Shift` Low, `X` Reverse, `S` Brake, `Space` Park/Neutral/High clutch lever, `Q/E` Spark Advance) inside **Pause → Driving Setup** (`WorkshopSheet`, allowed while parked).
+- **Camera, Photo Mode & Recording**:
+  - `1–4` switch instantly between Driver/Passenger Cockpit, Chase, Bonnet, and Cinema Director Orbit; **Camera & Postcard** in `WorkshopSheet` also launches **Photo Mode** (hides HUD chrome and displays `PHOTO MODE` / `REC · PHOTO MODE` badge).
   - **Conflict-Free Head-Look (Cockpit & Bonnet)**: Hold **Right or Middle Mouse** and drag (pointer lock while held with automatic `clientX/Y` fallback; springs smoothly back on release), hold **`B`** for a quick over-the-shoulder look-back (`±105°` toward last look side), press **`Z`** to recentre anytime, or use **Gamepad right stick** (`axes[2..3]`, deadzone `0.15`). `Shift` remains unconditionally dedicated to the 3-Pedal Low pedal and arrow keys drive uninterrupted.
   - Video recorder captures WebM from any chosen camera angle independently of the live viewport camera (`720p @ 30fps` on hardware GL; `480p @ 15fps` on software GL).
-- **Movable, Resizable Thematic Control Dock (`src/components/ControlDock.tsx`)**:
-  - Collapsible sections for **Driving**, **Climate**, **View**, and **Town**; draggable header and resizable width (`320px–1140px`).
-  - Integrated Heritage Plaques & Town Map drawer (21 Oamaru landmarks), Passenger manifest, **Milestones** drawer (`6` persistent badges), and Unity C# reference drawer.
-- **Period Postcard Snapshots (`F12`)**:
-  - Pressing `F12` or clicking `Snapshot (F12)` renders the active camera view synchronously onto an archival 1914 cream postcard mat stamped with the nearest historical building, date/clock, weather, and speed.
-- **Quality & HUD Controls**:
-  - `Quality` (`KeyF`): switches between **`Realistic`** (up to `2×` DPR, `1.0` exposure) and **`Fun`** (up to `1.5×` DPR, brighter `1.14` exposure).
-  - `HUD` (`KeyU`): toggles all in-viewport HUD prompts, lesson cards, and passenger/dialogue banners.
+- **Four-Layer Interface & Pause Workshop Sheet (`src/components/WorkshopSheet.tsx`)**:
+  - **Layer 1 (`InstrumentPill`)**: Always-visible compact pill (`mph`, `L/H/R/N`, `PARK`, `HOT` overheat warning, `Thr`/`Spk` in 3-Pedal, and `P.../11 · L... · clock` strictly in `Race` mode).
+  - **Layer 2 (`LiveHandsStrip` / `MobileTouchControls`)**: Live driving controls (`Horn`, `Ignition`, `Crank`, and `3-Pedal` levers/pedals) stay outside the pause sheet so hands never freeze behind menus.
+  - **Layer 3 (`ObjectiveChip` + `CaptionLine`)**: Single top-right objective chip docked under `1914 Map` (`Arthur · 21 m`, active tour/lesson/passenger/errand status) and strictly one bottom-centre `CaptionLine` (`Arthur > Prompt/Warn > Chatter/Baa-bara`).
+  - **Layer 4 (`WorkshopSheet`, `Esc` or `Pause` button)**: Pauses simulation, audio, and speech synthesis cleanly (`window.__oamaruQa.snapshot().paused === true`) without altering gear or handbrake, with 4 tabs (**Map & Journal** incl. 21 Heritage Plaques w/ `Drive Here`, Passengers, Errands, and 6 Milestones; **Driving Setup**; **Camera & Postcard**; **Settings** incl. Weather, `Day/Dusk/Night/Cycle` presets, Auto Weather, Audio, `Fun`/`Realistic` Graphics Quality, Full/Minimal HUD, Unity C# scripts, and full key guide), plus `Reset Car / Restart Grid`, `Pre-Race / Race` switch (with confirm when leaving Race), and `Title`.
+- **Safe Keys & Period Postcard Snapshots (`F2` / `F12`, Hold `R`)**:
+  - Pressing `F2` or `F12` (or clicking `Postcard` in Camera & Postcard) renders the active camera view synchronously onto an archival 1914 cream postcard mat.
+  - Tapping `R` ignores accidental bumps; holding **`R` for `1s`** resets the Model T to Harbour Street start.
+  - `HUD` (`KeyU`) cycles **Full** and **Minimal** HUD while keeping `InstrumentPill` visible.
 - **Visual Polish & Cinematography** (aligned with `GAME_DESIGN.md` §3 & `plans/visuals/PLAN.md`):
   - Procedural outdoor sky-dome, height-layered harbour fog, animated harbour water shader, weathered limestone facades, open shopfronts, detailed cabbage-tree/macrocarpa cards, and painted flower beds—explicitly avoiding town-wide bloom.
   - Natural local-accent voices (`en-NZ`, `en-AU`, `en-GB`, `en-SC`) prioritizing neural/natural speech over robotic synths.
@@ -41,19 +42,20 @@
 ## 2. Mobile & Touch Platform
 
 ### Implemented Capabilities (`src/components/MobileTouchControls.tsx`)
-- **Automatic & Manual Activation**: Auto-enables on coarse-pointer devices, touchscreens, or viewports `< 900px`, with a manual toggle inside the Control Dock (`Driving` theme).
-- **Pointer-Capture Touch Hold Controls & Haptics**:
+- **Automatic & Manual Activation**: Auto-enables on coarse-pointer devices, touchscreens, or viewports `< 900px`, with a manual toggle inside `WorkshopSheet` → **Driving Setup**.
+- **Pointer-Capture Touch Hold Controls, Input Release & Haptics**:
   - `44px+` minimum targets (`touch-none select-none`) with context-menu suppression, `viewport-fit=cover` safe-area support (`index.html`), and tactile `navigator.vibrate` haptic pulses on steering, pedals, horn, ignition, crank, passenger, and handbrake taps.
-  - Bottom steering cluster (Left/Right + central brass Horn) and pedal cluster (Drive/Low, Brake, Reverse) plus quick Ignition (`Power`), Hand-Crank (`RotateCcw`), Passenger Pickup/Drop (`UserPlus`/`UserMinus`), and 3-pedal Handbrake cycle (`Park / Neutral / High`).
-  - **One-Finger Canvas Head-Look, Opt-In Gyro & Touch-Aware Hints**: Touch-dragging directly on the 3D viewport (outside `MobileTouchControls` buttons, tracked by `pointerId`) pans Cockpit/Bonnet head-look (`±105°` yaw, `-28°..+38°` pitch) and springs back cleanly on release; an opt-in **Gyro Look** toggle in the View drawer enables relative `DeviceOrientationEvent` head-look; and when `MobileTouchControls` is active, desktop hotkey prompts (`P`, `I`, `C`, `Q/E`, `Shift`, `WASD`, `RMB/B/Z`) automatically switch to on-screen touch button and `"Drag to look around"` hints.
-- **Auto-Collapsed Dock & Stacked Mobile Banners**: `ControlDock` starts collapsed under `768px` width, while top HUD action banners stack above street dialogue cards on narrow screens (`C-010`) and clear the `1914 Map` minimap on `1024px+` viewports (`G-001`).
+  - All held keyboard and touch inputs release automatically on `blur`, `visibilitychange`, `pagehide`, `pointercancel`, `orientationchange`, and Pause.
+  - Bottom steering cluster (Left/Right + central brass Horn + Ignition/Crank + 3-Pedal `Thr`/`Spk` nudges) and pedal cluster (Drive/Low, Brake, Reverse, Passenger Pickup/Drop, Handbrake cycle `Park / N / High`).
+  - **One-Finger Canvas Head-Look, Opt-In Gyro & Touch-Aware Hints**: Touch-dragging directly on the 3D viewport (outside `MobileTouchControls` buttons, tracked by `pointerId`) pans Cockpit/Bonnet head-look (`±105°` yaw, `-28°..+38°` pitch) and springs back cleanly on release; an opt-in **Gyro Look** toggle in `WorkshopSheet` → **Camera & Postcard** enables relative `DeviceOrientationEvent` head-look; and when `MobileTouchControls` is active, hotkey prompts automatically switch to on-screen touch button and `"Drag to look around"` hints.
+- **Pausing Workshop Sheet**: Opening `WorkshopSheet` pauses the simulation and hides live touch controls so sheets never cover active drive buttons (`C-020`).
 
 ### Remaining Mobile Gaps (`not done` / `partial`)
 | Priority | Item | Current Reality | Roadmap Ref |
 |---|---|---|---|
 | High | Warm-engine one-tap crank & wider pedal tolerance | Uses desktop cranking/blip windows | `IDEAS.md` §4, §12 |
+| Medium | Portrait dash band, compass minimap & brass arc steering | Scheduled for Round 3b (`C-021`, `C-023`, `C-024`) | `IDEAS.md` §12 |
 | Medium | Gyroscope tilt steering (opt-in) | Head-look gyro opt-in shipped; steering gyro not implemented | `IDEAS.md` §12 |
-| Low | Portrait-mode HUD & pedal layout optimization | Landscape works best; portrait is tight | `IDEAS.md` §12 |
 | Low | URL-hash state bookmarking | Uses `localStorage` for trial records & milestones | `IDEAS.md` §12 |
 | Low | PWA `manifest.json` & offline service worker | Not yet added to `public/` / `index.html` | `IDEAS.md` §12 |
 
@@ -63,8 +65,9 @@
 
 | Capability | Desktop (Hardware GL) | Desktop (Software GL Fallback) | Mobile / Touch |
 |---|---|---|---|
-| Control input | Keyboard + Mouse + Dock | Keyboard + Mouse + Dock | Touch buttons + Dock |
-| Driving modes | `WASD` & `3-Pedal` | `WASD` & `3-Pedal` | `WASD` & `3-Pedal` (incl. Handbrake cycle) |
+| Control input | Keyboard + Mouse + `LiveHandsStrip` + `WorkshopSheet` | Keyboard + Mouse + `LiveHandsStrip` + `WorkshopSheet` | `MobileTouchControls` + `WorkshopSheet` |
+| Driving modes | `WASD` & `3-Pedal` | `WASD` & `3-Pedal` | `WASD` & `3-Pedal` (incl. Handbrake cycle & `Thr`/`Spk` steppers) |
 | Pixel ratio cap | `1.5×` (`Fun`) / `2.0×` (`Realistic`) | `1.0×` (shadows & AA off) | `1.5×` / `2.0×` (or `1.0×` if software GL) |
 | Video recording | `720p @ 30fps` WebM (any angle) | `480p @ 15fps` WebM (any angle) | Browser `MediaRecorder` dependent |
 | Persistence | `localStorage` (`oamaru_1914_records_v1`, `oamaru_1914_achievements_v1`, `oamaru_1914_kiwi_grudge_v1`) | `localStorage` | `localStorage` |
+

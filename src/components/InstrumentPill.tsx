@@ -42,8 +42,10 @@ export const InstrumentPill: React.FC<InstrumentPillProps> = ({
 
   const positionClasses = touchControlsEnabled
     ? isPortrait
-      ? 'top-3 left-[64px]'
-      : 'bottom-[128px] left-3'
+      ? 'top-3 left-[64px] sm:top-4 sm:left-[120px]'
+      : isAuthentic
+        ? 'bottom-[178px] left-3'
+        : 'bottom-[130px] left-3'
     : 'bottom-4 left-4';
 
   return (

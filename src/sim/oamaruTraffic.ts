@@ -9,6 +9,7 @@ import {
   SIDE_STREET_BLOCKADES,
   SPEED_TRAP_ZONE,
   getActiveWorldColliders,
+  getRenderedGroundHeight,
   getTerrainHeightAndSurface,
 } from './terrain';
 import {
@@ -96,6 +97,24 @@ export interface CrowdCluster {
   z: number;
   density: number;
   label: string;
+}
+
+export interface GroundingSampleEntry {
+  kind: string;
+  id: string;
+  x: number;
+  z: number;
+  actualY: number;
+  groundY: number;
+  delta: number;
+}
+
+export interface GroundingAuditResult {
+  ok: boolean;
+  count: number;
+  maxAbsDelta: number;
+  worst: GroundingSampleEntry | null;
+  violations: GroundingSampleEntry[];
 }
 
 export interface PlayerTrafficContext {
@@ -467,6 +486,7 @@ export interface OamaruTrafficHandle {
     pYaw?: number,
     trainPos?: { x: number; z: number }
   ) => SpatialTrafficAudioHints;
+  getGroundingAudit: () => GroundingAuditResult;
   dispose: () => void;
 }
 
@@ -803,26 +823,137 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
   const crateGeo = track(new THREE.BoxGeometry(1.05, 0.88, 1.05));
   const citizenStyles: CitizenStyle[] = ['gentleman', 'lady', 'worker', 'constable', 'newsboy'];
 
+  const blockadeLocalToWorld = (blk: { x: number; z: number; yaw: number }, lx: number, lz: number) => {
+    const sinY = Math.sin(blk.yaw);
+    const cosY = Math.cos(blk.yaw);
+    return {
+      x: blk.x + lx * cosY + lz * sinY,
+      z: blk.z - lx * sinY + lz * cosY,
+    };
+  };
+
+  const computeDrayGrounding = (x: number, z: number, yaw: number, horseZ = 1.72) => {
+    const sinY = Math.sin(yaw);
+    const cosY = Math.cos(yaw);
+    const hC = getRenderedGroundHeight(x, z);
+    const hFront = getRenderedGroundHeight(x + horseZ * sinY, z + horseZ * cosY);
+    const rearLX = -0.88 * cosY - 0.88 * sinY;
+    const rearLZ = 0.88 * sinY - 0.88 * cosY;
+    const rearRX = 0.88 * cosY - 0.88 * sinY;
+    const rearRZ = -0.88 * sinY - 0.88 * cosY;
+    const hRearL = getRenderedGroundHeight(x + rearLX, z + rearLZ);
+    const hRearR = getRenderedGroundHeight(x + rearRX, z + rearRZ);
+    const rearAvg = (hRearL + hRearR) * 0.5;
+    const rotX = THREE.MathUtils.clamp(-Math.atan2(hFront - rearAvg, horseZ + 0.88), -0.18, 0.18);
+    const cosPitch = Math.cos(rotX);
+    const sinPitch = Math.sin(rotX);
+    const rotZ = THREE.MathUtils.clamp(
+      Math.atan2((hRearR - hRearL) / Math.max(0.5, cosPitch), 1.76),
+      -0.14,
+      0.14
+    );
+    const sinRoll = Math.sin(rotZ);
+    const contactOffsetY = (lx: number, lz: number) => lx * sinRoll * cosPitch - lz * sinPitch;
+    const y = (
+      (hFront - contactOffsetY(0, horseZ)) +
+      (hRearL - contactOffsetY(-0.88, -0.88)) +
+      (hRearR - contactOffsetY(0.88, -0.88))
+    ) / 3;
+    return { y, rotX, rotZ, hC, hFront, hRearL, hRearR };
+  };
+
+  const computeCarGrounding = (x: number, z: number, yaw: number) => {
+    const sinY = Math.sin(yaw);
+    const cosY = Math.cos(yaw);
+    const hC = getRenderedGroundHeight(x, z);
+    const fLX = -0.72 * cosY + 1.18 * sinY;
+    const fLZ = 0.72 * sinY + 1.18 * cosY;
+    const fRX = 0.72 * cosY + 1.18 * sinY;
+    const fRZ = -0.72 * sinY + 1.18 * cosY;
+    const rLX = -0.72 * cosY - 1.12 * sinY;
+    const rLZ = 0.72 * sinY - 1.12 * cosY;
+    const rRX = 0.72 * cosY - 1.12 * sinY;
+    const rRZ = -0.72 * sinY - 1.12 * cosY;
+    const hFL = getRenderedGroundHeight(x + fLX, z + fLZ);
+    const hFR = getRenderedGroundHeight(x + fRX, z + fRZ);
+    const hRL = getRenderedGroundHeight(x + rLX, z + rLZ);
+    const hRR = getRenderedGroundHeight(x + rRX, z + rRZ);
+    const frontAvg = (hFL + hFR) * 0.5;
+    const rearAvg = (hRL + hRR) * 0.5;
+    const leftAvg = (hFL + hRL) * 0.5;
+    const rightAvg = (hFR + hRR) * 0.5;
+    const rotX = THREE.MathUtils.clamp(-Math.atan2(frontAvg - rearAvg, 2.3), -0.24, 0.24);
+    const cosPitch = Math.cos(rotX);
+    const sinPitch = Math.sin(rotX);
+    const rotZ = THREE.MathUtils.clamp(
+      Math.atan2((rightAvg - leftAvg) / Math.max(0.5, cosPitch), 1.44),
+      -0.14,
+      0.14
+    );
+    const sinRoll = Math.sin(rotZ);
+    const yAt = (lx: number, lz: number, h: number) => h - (lx * sinRoll * cosPitch - lz * sinPitch);
+    const y = (
+      yAt(-0.72, 1.18, hFL) +
+      yAt(0.72, 1.18, hFR) +
+      yAt(-0.72, -1.12, hRL) +
+      yAt(0.72, -1.12, hRR)
+    ) * 0.25;
+    return { y, rotX, rotZ, hC, frontAvg, rearAvg };
+  };
+
   const blockadeControls: {
+    blk: (typeof SIDE_STREET_BLOCKADES)[number];
+    baseH: number;
     leftWing: THREE.Group;
     rightWing: THREE.Group;
+    leftWingClosedY: number;
+    leftWingOpenY: number;
+    rightWingClosedY: number;
+    rightWingOpenY: number;
     drayRoot?: THREE.Group;
-    drayClosed?: { x: number; y: number; z: number; yaw: number; rotX: number };
-    drayOpen?: { x: number; y: number; z: number; yaw: number; rotX: number };
-    specOffsets: { sp: IdleSpectator; closedX: number; openX: number; closedZ: number; openZ: number }[];
+    drayClosed?: { x: number; y: number; z: number; yaw: number; rotX: number; rotZ: number; horseWX: number; horseWZ: number };
+    drayOpen?: { x: number; y: number; z: number; yaw: number; rotX: number; rotZ: number; horseWX: number; horseWZ: number };
+    horseEntry?: IdleAnimal;
+    specOffsets: {
+      sp: IdleSpectator;
+      closedX: number;
+      openX: number;
+      closedZ: number;
+      openZ: number;
+      closedY: number;
+      openY: number;
+      closedWX: number;
+      closedWZ: number;
+      openWX: number;
+      openWZ: number;
+    }[];
   }[] = [];
 
   SIDE_STREET_BLOCKADES.forEach((blk, idx) => {
     const bGroup = new THREE.Group();
-    const baseH = getTerrainHeightAndSurface(blk.x, blk.z).height;
+    const baseH = getRenderedGroundHeight(blk.x, blk.z);
     bGroup.position.set(blk.x, baseH, blk.z);
     bGroup.rotation.y = blk.yaw;
+
+    const wingLocalY = (centerLocalX: number) => {
+      let maxH = baseH;
+      const samples = [-1.7, 0, 1.7];
+      for (let i = 0; i < samples.length; i++) {
+        const w = blockadeLocalToWorld(blk, centerLocalX + samples[i], 0);
+        maxH = Math.max(maxH, getRenderedGroundHeight(w.x, w.z));
+      }
+      return maxH - baseH;
+    };
+    const leftWingClosedY = wingLocalY(-3.1);
+    const leftWingOpenY = wingLocalY(-5.85);
+    const rightWingClosedY = wingLocalY(3.1);
+    const rightWingOpenY = wingLocalY(5.85);
 
     const leftWing = new THREE.Group();
     const rightWing = new THREE.Group();
     [-3.1, 3.1].forEach((sx, si) => {
       const wing = si === 0 ? leftWing : rightWing;
-      wing.position.set(sx, 0, 0);
+      wing.position.set(sx, si === 0 ? leftWingClosedY : rightWingClosedY, 0);
       const rail = new THREE.Mesh(sawhorseRailGeo, si % 2 === 0 ? barrierRedMat : barrierWhiteMat);
       rail.position.set(0, 0.82, 0);
       rail.castShadow = true;
@@ -848,8 +979,13 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
     bGroup.add(leftWing, rightWing);
 
     let drayRoot: THREE.Group | undefined;
-    let drayClosed: { x: number; y: number; z: number; yaw: number; rotX: number } | undefined;
-    let drayOpen: { x: number; y: number; z: number; yaw: number; rotX: number } | undefined;
+    let drayClosed:
+      | { x: number; y: number; z: number; yaw: number; rotX: number; rotZ: number; horseWX: number; horseWZ: number }
+      | undefined;
+    let drayOpen:
+      | { x: number; y: number; z: number; yaw: number; rotX: number; rotZ: number; horseWX: number; horseWZ: number }
+      | undefined;
+    let horseEntry: IdleAnimal | undefined;
 
     if (blk.hasCart) {
       const horseHex = idx % 3 === 0 ? bayHorseHex : idx % 3 === 1 ? chestnutHorseHex : dappleGreyHex;
@@ -857,46 +993,72 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       const localX = idx % 2 === 0 ? -0.4 : 0.4;
       const localZ = -1.6;
       const localYaw = Math.PI * 0.44 * (idx % 2 === 0 ? 1 : -1);
-      // Sample terrain under both horse hooves and rear axle so wheels never sink on crowned roads/seams
-      const sinBlk = Math.sin(blk.yaw);
-      const cosBlk = Math.cos(blk.yaw);
-      const worldCenterX = blk.x + localX * cosBlk + localZ * sinBlk;
-      const worldCenterZ = blk.z - localX * sinBlk + localZ * cosBlk;
-      const worldYaw = blk.yaw + localYaw;
-      const sinD = Math.sin(worldYaw);
-      const cosD = Math.cos(worldYaw);
-      const hHorse = getTerrainHeightAndSurface(worldCenterX + 1.72 * sinD, worldCenterZ + 1.72 * cosD).height;
-      const hAxle = getTerrainHeightAndSurface(worldCenterX - 0.88 * sinD, worldCenterZ - 0.88 * cosD).height;
-      const hCenter = getTerrainHeightAndSurface(worldCenterX, worldCenterZ).height;
-      const drayY = Math.max(hHorse, hAxle, hCenter) - baseH;
-      const drayRotX = THREE.MathUtils.clamp(-Math.atan2(hHorse - hAxle, 2.6), -0.08, 0.08);
+      const closedWorld = blockadeLocalToWorld(blk, localX, localZ);
+      const closedWorldYaw = blk.yaw + localYaw;
+      const closedPose = computeDrayGrounding(closedWorld.x, closedWorld.z, closedWorldYaw);
+      const drayY = closedPose.y - baseH;
       dray.root.rotation.order = 'YXZ';
       dray.root.position.set(localX, drayY, localZ);
       dray.root.rotation.y = localYaw;
-      dray.root.rotation.x = drayRotX;
+      dray.root.rotation.x = closedPose.rotX;
+      dray.root.rotation.z = closedPose.rotZ;
       bGroup.add(dray.root);
 
-      const openLocalX = idx % 2 === 0 ? -5.85 : 5.85;
-      const openWorldX = blk.x + openLocalX * cosBlk + -2.2 * sinBlk;
-      const openWorldZ = blk.z - openLocalX * sinBlk + -2.2 * cosBlk;
-      const openY = getTerrainHeightAndSurface(openWorldX, openWorldZ).height - baseH;
+      const openLocalX = (idx % 2 === 0 ? -1 : 1) * Math.min(4.55, blk.width * 0.5 - 1.45);
+      const openLocalZ = -2.2;
+      const openLocalYaw = idx % 2 === 0 ? 0.12 : -0.12;
+      const openWorld = blockadeLocalToWorld(blk, openLocalX, openLocalZ);
+      const openWorldYaw = blk.yaw + openLocalYaw;
+      const openPose = computeDrayGrounding(openWorld.x, openWorld.z, openWorldYaw);
+      const openY = openPose.y - baseH;
       drayRoot = dray.root;
-      drayClosed = { x: localX, y: drayY, z: localZ, yaw: localYaw, rotX: drayRotX };
-      drayOpen = { x: openLocalX, y: openY, z: -2.2, yaw: idx % 2 === 0 ? 0.12 : -0.12, rotX: 0 };
+      drayClosed = {
+        x: localX,
+        y: drayY,
+        z: localZ,
+        yaw: localYaw,
+        rotX: closedPose.rotX,
+        rotZ: closedPose.rotZ,
+        horseWX: closedWorld.x + Math.sin(closedWorldYaw) * 1.72,
+        horseWZ: closedWorld.z + Math.cos(closedWorldYaw) * 1.72,
+      };
+      drayOpen = {
+        x: openLocalX,
+        y: openY,
+        z: openLocalZ,
+        yaw: openLocalYaw,
+        rotX: openPose.rotX,
+        rotZ: openPose.rotZ,
+        horseWX: openWorld.x + Math.sin(openWorldYaw) * 1.72,
+        horseWZ: openWorld.z + Math.cos(openWorldYaw) * 1.72,
+      };
 
-      idleAnimals.push({
+      horseEntry = {
         kind: 'horse',
-        x: blk.x,
-        z: blk.z,
+        x: drayClosed.horseWX,
+        z: drayClosed.horseWZ,
         head: dray.headPivot,
         tail: dray.tailPivot,
         startleTimer: 0,
         phase: idx * 1.4,
-      });
+      };
+      idleAnimals.push(horseEntry);
     }
 
     // Dense cheering & conversing crowd behind every blockade (pulls onto kerbs in Pre-Race)
-    const specOffsets: { sp: IdleSpectator; closedX: number; openX: number; closedZ: number; openZ: number }[] = [];
+    const specOffsets: {
+      sp: IdleSpectator;
+      closedX: number;
+      openX: number;
+      closedZ: number;
+      openZ: number;
+      closedY: number;
+      openY: number;
+      closedWX: number;
+      closedWZ: number;
+      openWX: number;
+      openWZ: number;
+    }[] = [];
     const totalSpecs = blk.spectatorCount + 3;
     for (let s = 0; s < totalSpecs; s++) {
       const style = s === 0 && idx % 3 === 0 ? 'constable' : citizenStyles[(idx + s) % citizenStyles.length];
@@ -906,7 +1068,11 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       const sideSign = px < 0 ? -1 : 1;
       const openX = sideSign * (5.25 + (s % 3) * 0.65);
       const openZ = s % 2 === 0 ? -0.4 : 0.85;
-      ped.group.position.set(px, 0, pz);
+      const closedW = blockadeLocalToWorld(blk, px, pz);
+      const openW = blockadeLocalToWorld(blk, openX, openZ);
+      const closedY = getRenderedGroundHeight(closedW.x, closedW.z) - baseH;
+      const openY = getRenderedGroundHeight(openW.x, openW.z) - baseH;
+      ped.group.position.set(px, closedY, pz);
       addFootDisc(ped.group);
       if (s % 3 === 1) {
         ped.group.rotation.y = 0.45; // conversing slightly sideways with neighbor
@@ -921,8 +1087,8 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         mode: s % 3 === 0 ? 'cheering' : s % 3 === 1 ? 'discussing' : 'watching',
         baseX: px,
         baseZ: pz,
-        x: blk.x + px,
-        z: blk.z + pz,
+        x: closedW.x,
+        z: closedW.z,
         knockX: 0,
         knockZ: 0,
         knockVx: 0,
@@ -931,15 +1097,34 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         collidable: false,
       };
       spectators.push(specObj);
-      specOffsets.push({ sp: specObj, closedX: px, openX, closedZ: pz, openZ });
+      specOffsets.push({
+        sp: specObj,
+        closedX: px,
+        openX,
+        closedZ: pz,
+        openZ,
+        closedY,
+        openY,
+        closedWX: closedW.x,
+        closedWZ: closedW.z,
+        openWX: openW.x,
+        openWZ: openW.z,
+      });
     }
 
     blockadeControls.push({
+      blk,
+      baseH,
       leftWing,
       rightWing,
+      leftWingClosedY,
+      leftWingOpenY,
+      rightWingClosedY,
+      rightWingOpenY,
       drayRoot,
       drayClosed,
       drayOpen,
+      horseEntry,
       specOffsets,
     });
 
@@ -958,13 +1143,18 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
     const isPre = mode === 'pre-race';
     for (let i = 0; i < blockadeControls.length; i++) {
       const bc = blockadeControls[i];
-      bc.leftWing.position.x = isPre ? -5.85 : -3.1;
-      bc.rightWing.position.x = isPre ? 5.85 : 3.1;
+      bc.leftWing.position.set(isPre ? -5.85 : -3.1, isPre ? bc.leftWingOpenY : bc.leftWingClosedY, 0);
+      bc.rightWing.position.set(isPre ? 5.85 : 3.1, isPre ? bc.rightWingOpenY : bc.rightWingClosedY, 0);
       if (bc.drayRoot && bc.drayClosed && bc.drayOpen) {
         const pose = isPre ? bc.drayOpen : bc.drayClosed;
         bc.drayRoot.position.set(pose.x, pose.y, pose.z);
         bc.drayRoot.rotation.y = pose.yaw;
         bc.drayRoot.rotation.x = pose.rotX;
+        bc.drayRoot.rotation.z = pose.rotZ;
+        if (bc.horseEntry) {
+          bc.horseEntry.x = pose.horseWX;
+          bc.horseEntry.z = pose.horseWZ;
+        }
       }
       for (let s = 0; s < bc.specOffsets.length; s++) {
         const so = bc.specOffsets[s];
@@ -972,7 +1162,9 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         const nz = isPre ? so.openZ : so.closedZ;
         so.sp.baseX = nx;
         so.sp.baseZ = nz;
-        so.sp.group.position.set(nx, 0, nz);
+        so.sp.x = isPre ? so.openWX : so.closedWX;
+        so.sp.z = isPre ? so.openWZ : so.closedWZ;
+        so.sp.group.position.set(nx, isPre ? so.openY : so.closedY, nz);
       }
     }
     syncRaceActorVisibility?.(mode);
@@ -1245,7 +1437,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
     cl.members.forEach((m, mi) => {
       const wx = cl.cx + m.dx;
       const wz = cl.cz + m.dz;
-      const wy = getTerrainHeightAndSurface(wx, wz).height;
+      const wy = getRenderedGroundHeight(wx, wz);
       const ped = createPedestrian(m.style, ci * 7 + mi);
       ped.group.position.set(wx, wy, wz);
       ped.group.rotation.y = m.yaw;
@@ -1367,7 +1559,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
 
   dogSpots.forEach((spot, idx) => {
     const dogRig = charPool.buildCollie(idx);
-    const dy = getTerrainHeightAndSurface(spot.x, spot.z).height;
+    const dy = getRenderedGroundHeight(spot.x, spot.z);
     dogRig.group.position.set(spot.x, dy, spot.z);
     dogRig.group.rotation.y = spot.yaw;
     group.add(dogRig.group);
@@ -1424,7 +1616,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
 
   sheepSpecs.forEach((sp, idx) => {
     const sheepRig = charPool.buildSheep({ withHorns: idx % 3 === 0 });
-    sheepRig.group.position.set(sp.x, getTerrainHeightAndSurface(sp.x, sp.z).height, sp.z);
+    sheepRig.group.position.set(sp.x, getRenderedGroundHeight(sp.x, sp.z), sp.z);
     sheepRig.group.rotation.y = sp.yaw;
     group.add(sheepRig.group);
 
@@ -1456,11 +1648,13 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
     [-72, 10, Math.PI * 0.8, dappleGreyHex],
     [34, -42, -0.6, chestnutHorseHex],
   ];
+  const looseHorseMeshes: { x: number; z: number; group: THREE.Group }[] = [];
   looseHorses.forEach(([hx, hz, hyaw, coatHex], idx) => {
     const horseRig = charPool.buildHorse(coatHex, false);
-    horseRig.group.position.set(hx, getTerrainHeightAndSurface(hx, hz).height, hz);
+    horseRig.group.position.set(hx, getRenderedGroundHeight(hx, hz), hz);
     horseRig.group.rotation.y = hyaw;
     group.add(horseRig.group);
+    looseHorseMeshes.push({ x: hx, z: hz, group: horseRig.group });
     idleAnimals.push({
       kind: 'horse',
       x: hx,
@@ -1497,9 +1691,12 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
     drayDriver.rightElbow.rotation.x = -0.68;
     dray.root.add(drayDriver.group);
     const pos = sampleCircuitLoop(spec.progress, spec.laneOffset);
+    const dPose = computeDrayGrounding(pos.x, pos.z, pos.yaw);
     dray.root.rotation.order = 'YXZ';
-    dray.root.position.set(pos.x, getTerrainHeightAndSurface(pos.x, pos.z).height, pos.z);
+    dray.root.position.set(pos.x, dPose.y, pos.z);
     dray.root.rotation.y = pos.yaw;
+    dray.root.rotation.x = dPose.rotX;
+    dray.root.rotation.z = dPose.rotZ;
     group.add(dray.root);
     movingDrays.push({
       group: dray.root,
@@ -1530,11 +1727,17 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
     { x: 56, z: 5.2, yaw: -Math.PI / 2, color: 0x3b1f22 },
     { x: -108.5, z: -34, yaw: 0, color: 0x1c2432 },
   ];
+  const parkedCarMeshes: { x: number; z: number; yaw: number; group: THREE.Group }[] = [];
   parkedCarSpecs.forEach((spec) => {
     const { cGroup } = createVintageCar(spec.color, false);
-    cGroup.position.set(spec.x, getTerrainHeightAndSurface(spec.x, spec.z, true).height + 0.032, spec.z);
+    const cPose = computeCarGrounding(spec.x, spec.z, spec.yaw);
+    cGroup.rotation.order = 'YXZ';
+    cGroup.position.set(spec.x, cPose.y, spec.z);
     cGroup.rotation.y = spec.yaw;
+    cGroup.rotation.x = cPose.rotX;
+    cGroup.rotation.z = cPose.rotZ;
     group.add(cGroup);
+    parkedCarMeshes.push({ x: spec.x, z: spec.z, yaw: spec.yaw, group: cGroup });
     obstacles.push({ x: spec.x, z: spec.z, radius: 1.55, kind: 'parked-car', restitution: 0.38 });
   });
   const parkedCarFrenet = parkedCarSpecs.map((spec) => {
@@ -1582,8 +1785,12 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
   movingCarSpecs.forEach((ms) => {
     const { cGroup, wheels, headlightBulbs } = createVintageCar(ms.color, true);
     const pos = sampleCircuitLoop(ms.startProgress, ms.laneOffset);
-    cGroup.position.set(pos.x, getTerrainHeightAndSurface(pos.x, pos.z).height, pos.z);
+    const cPose = computeCarGrounding(pos.x, pos.z, pos.yaw);
+    cGroup.rotation.order = 'YXZ';
+    cGroup.position.set(pos.x, cPose.y, pos.z);
     cGroup.rotation.y = pos.yaw;
+    cGroup.rotation.x = cPose.rotX;
+    cGroup.rotation.z = cPose.rotZ;
     group.add(cGroup);
 
     movingCars.push({
@@ -1740,7 +1947,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
     cRoot.add(rider.group);
 
     const pos = sampleCircuitLoop(cs.startProgress, cs.laneOffset);
-    cRoot.position.set(pos.x, getTerrainHeightAndSurface(pos.x, pos.z).height, pos.z);
+    cRoot.position.set(pos.x, getRenderedGroundHeight(pos.x, pos.z), pos.z);
     cRoot.rotation.y = pos.yaw;
     group.add(cRoot);
     const cycIdx = movingCyclists.length;
@@ -1788,7 +1995,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
   constellationSetup: {
     constableFinch.group.position.set(
       SPEED_TRAP_ZONE.constableX,
-      getTerrainHeightAndSurface(SPEED_TRAP_ZONE.constableX, SPEED_TRAP_ZONE.constableZ, true).height,
+      getRenderedGroundHeight(SPEED_TRAP_ZONE.constableX, SPEED_TRAP_ZONE.constableZ),
       SPEED_TRAP_ZONE.constableZ
     );
     constableFinch.group.rotation.y = -Math.PI / 2;
@@ -1941,7 +2148,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
   ];
   catSpots.forEach((spot, idx) => {
     const cat = buildCat(catMats[idx % catMats.length]);
-    const y = getTerrainHeightAndSurface(spot.x, spot.z).height;
+    const y = getRenderedGroundHeight(spot.x, spot.z);
     cat.group.position.set(spot.x, y, spot.z);
     group.add(cat.group);
     streetCats.push({
@@ -2009,7 +2216,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
   ];
   gooseSpots.forEach((spot, idx) => {
     const goose = buildGoose();
-    const y = getTerrainHeightAndSurface(spot.x, spot.z).height;
+    const y = getRenderedGroundHeight(spot.x, spot.z);
     goose.group.position.set(spot.x, y, spot.z);
     group.add(goose.group);
     streetGeese.push({
@@ -2036,7 +2243,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
     const barrow = new THREE.Group();
     const bx = 30;
     const bz = -8.7;
-    barrow.position.set(bx, getTerrainHeightAndSurface(bx, bz).height, bz);
+    barrow.position.set(bx, getRenderedGroundHeight(bx, bz), bz);
     const bed = new THREE.Mesh(track(new THREE.BoxGeometry(0.85, 0.16, 1.25)), timberCartMat);
     bed.position.set(0, 0.48, 0);
     const wheel = new THREE.Mesh(track(new THREE.CylinderGeometry(0.18, 0.18, 0.08, 10)), ironWheelMat);
@@ -2079,7 +2286,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
     obstacles.push({ x: bx, z: bz, radius: 0.95, kind: 'prop', restitution: 0.35 });
 
     const seller = createPedestrian('farmer', 1);
-    seller.group.position.set(bx, getTerrainHeightAndSurface(bx, bz - 1.15).height, bz - 1.15);
+    seller.group.position.set(bx, getRenderedGroundHeight(bx, bz - 1.15), bz - 1.15);
     seller.group.rotation.y = 0;
     seller.leftArm.rotation.x = -0.7;
     seller.rightArm.rotation.x = -0.7;
@@ -2088,7 +2295,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
     addFootDisc(seller.group);
     group.add(seller.group);
     const customer = createPedestrian('lady', 5);
-    customer.group.position.set(bx + 1.15, getTerrainHeightAndSurface(bx + 1.15, bz + 0.2).height, bz + 0.35);
+    customer.group.position.set(bx + 1.15, getRenderedGroundHeight(bx + 1.15, bz + 0.35), bz + 0.35);
     customer.group.rotation.y = -1.4;
     addFootDisc(customer.group);
     group.add(customer.group);
@@ -2113,11 +2320,13 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
   }
 
   // Timber bandstand in Tyne Street, south of the cart barrier and off Harbour Street.
+  const bandStandSpectators = new Set<IdleSpectator>();
+  const bandStandGroup = new THREE.Group();
   {
-    const stand = new THREE.Group();
+    const stand = bandStandGroup;
     const sx = -24;
     const sz = 22;
-    stand.position.set(sx, getTerrainHeightAndSurface(sx, sz).height, sz);
+    stand.position.set(sx, getRenderedGroundHeight(sx, sz), sz);
     const deck = new THREE.Mesh(track(new THREE.CylinderGeometry(2.15, 2.15, 0.16, 8)), timberCartMat);
     deck.position.y = 0.28;
     const roof = new THREE.Mesh(track(new THREE.ConeGeometry(2.7, 1.15, 8)), barrierRedMat);
@@ -2144,7 +2353,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
     ];
     band.forEach((m, mi) => {
       const ped = createPedestrian(m.style, 11 + mi);
-      ped.group.position.set(m.dx, 0.38, m.dz);
+      ped.group.position.set(m.dx, 0.36, m.dz);
       ped.group.rotation.y = Math.atan2(-m.dx, -m.dz);
       if (mi < 2) {
         const horn = new THREE.Mesh(track(new THREE.CylinderGeometry(0.03, 0.055, 0.42, 8)), brassMat);
@@ -2158,7 +2367,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       }
       addFootDisc(ped.group);
       stand.add(ped.group);
-      spectators.push({
+      const bandSpec: IdleSpectator = {
         group: ped.group,
         head: ped.headPivot,
         arms: [ped.leftArm, ped.rightArm],
@@ -2175,7 +2384,9 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         knockVz: 0,
         stumbleTimer: 0,
         collidable: false,
-      });
+      };
+      spectators.push(bandSpec);
+      bandStandSpectators.add(bandSpec);
     });
 
     const stemGeo = track(new THREE.CylinderGeometry(0.012, 0.012, 0.28, 4));
@@ -2186,7 +2397,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       const fz = sz + Math.sin(ang) * 2.7;
       const stem = new THREE.Mesh(stemGeo, leafMat);
       const bloom = new THREE.Mesh(bloomGeo, f % 2 === 0 ? petalMat : petalCreamMat);
-      const y = getTerrainHeightAndSurface(fx, fz).height;
+      const y = getRenderedGroundHeight(fx, fz);
       stem.position.set(fx, y + 0.14, fz);
       bloom.position.set(fx, y + 0.32, fz);
       group.add(stem, bloom);
@@ -2200,7 +2411,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
     for (let f = 0; f < 7; f++) {
       const fx = -62 + f * 0.55;
       const fz = 10.62;
-      const y = getTerrainHeightAndSurface(fx, fz).height;
+      const y = getRenderedGroundHeight(fx, fz);
       const stem = new THREE.Mesh(stemGeo, leafMat);
       const bloom = new THREE.Mesh(bloomGeo, f % 2 === 0 ? petalCreamMat : petalMat);
       stem.position.set(fx, y + 0.13, fz);
@@ -2216,7 +2427,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       { x: 86.1, z: 52.6, kind: 'paper' },
     ];
     scraps.forEach((sc) => {
-      const y = getTerrainHeightAndSurface(sc.x, sc.z).height;
+      const y = getRenderedGroundHeight(sc.x, sc.z);
       let mesh: THREE.Mesh;
       if (sc.kind === 'bottle') {
         mesh = new THREE.Mesh(track(new THREE.CylinderGeometry(0.035, 0.04, 0.18, 6)), bottleMat);
@@ -2240,7 +2451,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
     const cop = createPedestrian('constable', 4);
     const hx = -48;
     const hz = -9.62;
-    cop.group.position.set(hx, getTerrainHeightAndSurface(hx, hz).height, hz);
+    cop.group.position.set(hx, getRenderedGroundHeight(hx, hz), hz);
     cop.group.rotation.y = 0;
     addFootDisc(cop.group);
     group.add(cop.group);
@@ -2368,7 +2579,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
     justHit: false,
   };
   let piperHitQueued = false;
-  piperGroup.position.set(piper.x, getTerrainHeightAndSurface(piper.x, piper.z).height, piper.z);
+  piperGroup.position.set(piper.x, getRenderedGroundHeight(piper.x, piper.z), piper.z);
   group.add(piperGroup);
 
   // Register dynamic actor obstacle slots synced each frame in update()
@@ -2645,9 +2856,12 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
 
   const activeBreweryShuttle = () => (currentTrialMode === 'race' ? raceBreweryShuttle : preRaceBreweryShuttle);
   const drayStartPos = activeBreweryShuttle().sample(18);
+  const bStartPose = computeDrayGrounding(drayStartPos.x, drayStartPos.z, drayStartPos.yaw, 1.82);
   drayRoot.rotation.order = 'YXZ';
-  drayRoot.position.set(drayStartPos.x, getTerrainHeightAndSurface(drayStartPos.x, drayStartPos.z).height, drayStartPos.z);
+  drayRoot.position.set(drayStartPos.x, bStartPose.y, drayStartPos.z);
   drayRoot.rotation.y = drayStartPos.yaw;
+  drayRoot.rotation.x = bStartPose.rotX;
+  drayRoot.rotation.z = bStartPose.rotZ;
   group.add(drayRoot);
 
   const breweryDray = {
@@ -2869,7 +3083,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
 
     aGroup.name = `race-racer-${spec.species}`;
     const pos = sampleCircuitLoop(spec.gridProgress, spec.gridLane);
-    aGroup.position.set(pos.x, getTerrainHeightAndSurface(pos.x, pos.z).height, pos.z);
+    aGroup.position.set(pos.x, getRenderedGroundHeight(pos.x, pos.z), pos.z);
     aGroup.rotation.y = pos.yaw;
     aGroup.visible = false;
     group.add(aGroup);
@@ -2924,7 +3138,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
   marshalGroup.name = 'race-start-marshal';
   const marshalX = -53.2;
   const marshalZ = -6.7;
-  marshalGroup.position.set(marshalX, getTerrainHeightAndSurface(marshalX, marshalZ).height, marshalZ);
+  marshalGroup.position.set(marshalX, getRenderedGroundHeight(marshalX, marshalZ), marshalZ);
   marshalGroup.rotation.y = 0; // Facing south (+Z) across the start grid
   addFootDisc(marshalGroup);
 
@@ -3111,9 +3325,10 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       mc.x = pos.x;
       mc.z = pos.z;
       mc.yaw = pos.yaw;
-      const cy = getTerrainHeightAndSurface(pos.x, pos.z, true).height + 0.032;
-      mc.group.position.set(pos.x, cy, pos.z);
-      mc.group.rotation.set(0, pos.yaw, 0);
+      const cPose = computeCarGrounding(pos.x, pos.z, pos.yaw);
+      mc.group.rotation.order = 'YXZ';
+      mc.group.position.set(pos.x, cPose.y, pos.z);
+      mc.group.rotation.set(cPose.rotX, pos.yaw, cPose.rotZ);
       obstacles[obsOffsetInit + i].x = pos.x;
       obstacles[obsOffsetInit + i].z = pos.z;
       obstacles[obsOffsetInit + i].vx = 0;
@@ -3129,8 +3344,10 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       breweryDray.x = vPos.x;
       breweryDray.z = vPos.z;
       breweryDray.yaw = vPos.yaw;
-      breweryDray.group.position.set(vPos.x, getTerrainHeightAndSurface(vPos.x, vPos.z).height, vPos.z);
-      breweryDray.group.rotation.y = vPos.yaw;
+      const bPose = computeDrayGrounding(vPos.x, vPos.z, vPos.yaw, 1.82);
+      breweryDray.group.rotation.order = 'YXZ';
+      breweryDray.group.position.set(vPos.x, bPose.y, vPos.z);
+      breweryDray.group.rotation.set(bPose.rotX, vPos.yaw, bPose.rotZ);
       obstacles[breweryObsIndex].x = vPos.x;
       obstacles[breweryObsIndex].z = vPos.z;
       obstacles[breweryObsIndex].vx = 0;
@@ -3150,7 +3367,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       cyc.x = pos.x;
       cyc.z = pos.z;
       cyc.yaw = pos.yaw;
-      cyc.group.position.set(pos.x, getTerrainHeightAndSurface(pos.x, pos.z).height, pos.z);
+      cyc.group.position.set(pos.x, getRenderedGroundHeight(pos.x, pos.z), pos.z);
       cyc.group.rotation.set(0, pos.yaw, 0);
       obstacles[cycOffsetInit + i].x = pos.x;
       obstacles[cycOffsetInit + i].z = pos.z;
@@ -3170,7 +3387,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       ra.x = pos.x;
       ra.z = pos.z;
       ra.yaw = pos.yaw;
-      ra.group.position.set(pos.x, getTerrainHeightAndSurface(pos.x, pos.z).height, pos.z);
+      ra.group.position.set(pos.x, getRenderedGroundHeight(pos.x, pos.z), pos.z);
       ra.group.rotation.set(0, pos.yaw, 0);
       ra.group.visible = true;
       obstacles[ra.obsIndex].x = pos.x;
@@ -3215,7 +3432,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         if (sp.collidable) {
           sp.x = sp.baseX + sp.knockX;
           sp.z = sp.baseZ + sp.knockZ;
-          const sy = getTerrainHeightAndSurface(sp.x, sp.z).height;
+          const sy = getRenderedGroundHeight(sp.x, sp.z);
           sp.group.position.set(sp.x, sy, sp.z);
           sp.group.rotation.z = THREE.MathUtils.damp(
             sp.group.rotation.z,
@@ -3336,7 +3553,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
             kiwiState.dodgeTimer -= dt;
             kiwiState.x += kiwiState.dodgeVx * dt;
             kiwiState.z += kiwiState.dodgeVz * dt;
-            const ky = getTerrainHeightAndSurface(kiwiState.x, kiwiState.z).height;
+            const ky = getRenderedGroundHeight(kiwiState.x, kiwiState.z);
             const hop = Math.abs(Math.sin(elapsed * 22)) * 0.24;
             kiwiGroup.position.set(kiwiState.x, ky + hop, kiwiState.z);
             kiwiGroup.rotation.y = kiwiState.yaw;
@@ -3380,7 +3597,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
             } else {
               kiwiState.x += Math.sin(kiwiState.yaw) * 0.7 * dt;
               kiwiState.z += Math.cos(kiwiState.yaw) * 0.7 * dt;
-              const ky = getTerrainHeightAndSurface(kiwiState.x, kiwiState.z).height;
+              const ky = getRenderedGroundHeight(kiwiState.x, kiwiState.z);
               kiwiGroup.position.set(kiwiState.x, ky + Math.abs(Math.sin(elapsed * 8)) * 0.02, kiwiState.z);
               kiwiGroup.rotation.y = kiwiState.yaw;
               kiwiHead.rotation.x = 0.25 + Math.max(0, Math.sin(elapsed * 5.2)) * 0.38;
@@ -3415,7 +3632,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           flyingLance.active = true;
           flyingLance.progress = 0;
           flyingLance.startX = pX + Math.sin(ang) * 14;
-          flyingLance.startY = getTerrainHeightAndSurface(pX, pZ).height + 2.4;
+          flyingLance.startY = getRenderedGroundHeight(pX, pZ) + 2.4;
           flyingLance.startZ = pZ + Math.cos(ang) * 14;
           flyingLanceGroup.visible = true;
         }
@@ -3426,7 +3643,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       if (flyingLance.active && player) {
         flyingLance.progress += dt / 0.36;
         const t = Math.min(1, flyingLance.progress);
-        const carY = getTerrainHeightAndSurface(pX, pZ).height + 0.92;
+        const carY = getRenderedGroundHeight(pX, pZ) + 0.92;
         const arc = Math.sin(t * Math.PI) * 1.65;
         const lx = THREE.MathUtils.lerp(flyingLance.startX, pX, t);
         const ly = THREE.MathUtils.lerp(flyingLance.startY, carY, t) + arc;
@@ -3521,7 +3738,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           const wz = w.z + (toZ / toLen) * chaseSpd * dt + w.knockZ * 0.25;
           w.x = wx;
           w.z = wz;
-          const wy = getTerrainHeightAndSurface(wx, wz).height;
+          const wy = getRenderedGroundHeight(wx, wz);
           const phase = elapsed * 11 + w.phase;
           const stride = Math.sin(phase) * 0.62;
           w.group.position.set(wx, wy + Math.abs(Math.sin(phase)) * 0.05, wz);
@@ -3540,7 +3757,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           const wz = baseZ + rightUZ * w.latOffset + w.knockZ;
           w.x = wx;
           w.z = wz;
-          const wy = getTerrainHeightAndSurface(wx, wz).height;
+          const wy = getRenderedGroundHeight(wx, wz);
           w.group.position.set(wx, wy + Math.abs(Math.sin(elapsed * 9 + w.phase)) * 0.04, wz);
           w.group.rotation.y = Math.atan2(pX - wx, pZ - wz);
           w.group.rotation.z = w.stumbleTimer > 0 ? Math.sin(elapsed * 15 + w.phase) * 0.22 : 0;
@@ -3569,7 +3786,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           const wz = w.z1 + segZ * w.progress + rightUZ * w.latOffset + w.knockZ;
           w.x = wx;
           w.z = wz;
-          const wy = getTerrainHeightAndSurface(wx, wz).height;
+          const wy = getRenderedGroundHeight(wx, wz);
           const sway = unsteady ? Math.sin(elapsed * 1.7 + w.phase) : 0;
           w.group.position.set(wx, wy + Math.abs(sway) * 0.045, wz);
           w.group.rotation.y = Math.atan2(segX * w.dir, segZ * w.dir);
@@ -3728,7 +3945,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           dg.yaw += shortestAngleDiff(dg.yaw, dg.homeYaw) * Math.min(1, dt * 4);
         }
 
-        const groundY = getTerrainHeightAndSurface(dg.x, dg.z).height;
+        const groundY = getRenderedGroundHeight(dg.x, dg.z);
         const hopY =
           dg.speed > 0.5
             ? Math.abs(Math.sin(elapsed * 14 + dg.phase)) * 0.08
@@ -3855,7 +4072,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           sh.yaw += shortestAngleDiff(sh.yaw, moveYaw) * Math.min(1, dt * 8);
         }
 
-        const sy = getTerrainHeightAndSurface(sh.x, sh.z).height;
+        const sy = getRenderedGroundHeight(sh.x, sh.z);
         const hopY = sh.panicTimer > 0 && speedMag > 1.0 ? Math.abs(Math.sin(elapsed * 12 + sh.phase)) * 0.13 : 0;
         sh.group.position.set(sh.x, sy + hopY, sh.z);
         sh.group.rotation.y = sh.yaw;
@@ -3908,7 +4125,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           dg.z += dg.vz * dt;
           dg.vx = THREE.MathUtils.damp(dg.vx, 0, 5.5, dt);
           dg.vz = THREE.MathUtils.damp(dg.vz, 0, 5.5, dt);
-          const gy = getTerrainHeightAndSurface(dg.x, dg.z).height;
+          const gy = getRenderedGroundHeight(dg.x, dg.z);
           dg.group.position.set(dg.x, gy, dg.z);
         }
       }
@@ -4093,15 +4310,11 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         md.x = step.x;
         md.z = step.z;
         md.yaw = step.yaw;
-        const sinD = Math.sin(md.yaw);
-        const cosD = Math.cos(md.yaw);
-        const dyC = getTerrainHeightAndSurface(md.x, md.z).height;
-        const dyFront = getTerrainHeightAndSurface(md.x + 1.65 * sinD, md.z + 1.65 * cosD).height;
-        const dyRear = getTerrainHeightAndSurface(md.x - 0.9 * sinD, md.z - 0.9 * cosD).height;
-        const dy = Math.max(dyC, (dyFront + dyRear) * 0.5);
-        md.group.position.set(md.x, dy, md.z);
+        const dPose = computeDrayGrounding(md.x, md.z, md.yaw);
+        md.group.position.set(md.x, dPose.y, md.z);
         md.group.rotation.y = md.yaw;
-        md.group.rotation.x = THREE.MathUtils.clamp(-Math.atan2(dyFront - dyRear, 2.55), -0.18, 0.18);
+        md.group.rotation.x = dPose.rotX;
+        md.group.rotation.z = dPose.rotZ;
         const paceScale = md.curSpeedMps / Math.max(0.5, md.speedMps);
         const trot = Math.sin(elapsed * 6.5 * Math.max(0.25, paceScale) + i) * 0.42 * Math.min(1, paceScale * 1.1);
         md.horseLegs[0].rotation.x = trot;
@@ -4130,8 +4343,12 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         const mc = movingCars[i];
         if (holdRaceField) {
           mc.curSpeedMps = 0;
-          const cy = getTerrainHeightAndSurface(mc.x, mc.z, true).height + 0.032;
-          mc.group.position.set(mc.x, cy + Math.sin(elapsed * 32 + i) * 0.004, mc.z);
+          const cPose = computeCarGrounding(mc.x, mc.z, mc.yaw);
+          mc.group.rotation.order = 'YXZ';
+          mc.group.position.set(mc.x, cPose.y + Math.sin(elapsed * 32 + i) * 0.004, mc.z);
+          mc.group.rotation.y = mc.yaw;
+          mc.group.rotation.x = cPose.rotX;
+          mc.group.rotation.z = cPose.rotZ;
           obstacles[obsOffset + i].x = mc.x;
           obstacles[obsOffset + i].z = mc.z;
           obstacles[obsOffset + i].vx = 0;
@@ -4200,15 +4417,12 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         mc.x = step.x;
         mc.z = step.z;
         mc.yaw = step.yaw;
-        const sinY = Math.sin(mc.yaw);
-        const cosY = Math.cos(mc.yaw);
-        const frontH = getTerrainHeightAndSurface(mc.x + sinY * 1.25, mc.z + cosY * 1.25, true).height;
-        const rearH = getTerrainHeightAndSurface(mc.x - sinY * 1.25, mc.z - cosY * 1.25, true).height;
-        const cy = Math.max(getTerrainHeightAndSurface(mc.x, mc.z, true).height, (frontH + rearH) * 0.5) + 0.032;
-        mc.group.position.set(mc.x, cy, mc.z);
+        const cPose = computeCarGrounding(mc.x, mc.z, mc.yaw);
+        mc.group.position.set(mc.x, cPose.y, mc.z);
         mc.group.rotation.order = 'YXZ';
         mc.group.rotation.y = mc.yaw;
-        mc.group.rotation.x = THREE.MathUtils.clamp(Math.atan2(rearH - frontH, 2.5), -0.24, 0.24);
+        mc.group.rotation.x = cPose.rotX;
+        mc.group.rotation.z = cPose.rotZ;
 
         const spinDelta = (mc.curSpeedMps / 0.38) * dt;
         for (let w = 0; w < mc.wheels.length; w++) {
@@ -4231,7 +4445,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         if (cyc.hitTimer > 0) cyc.hitTimer = Math.max(0, cyc.hitTimer - dt);
         if (holdRaceField) {
           cyc.curSpeedMps = 0;
-          const cy = getTerrainHeightAndSurface(cyc.x, cyc.z).height;
+          const cy = getRenderedGroundHeight(cyc.x, cyc.z);
           cyc.group.position.set(cyc.x, cy, cyc.z);
           cyc.group.rotation.z = Math.sin(elapsed * 2.4 + cyc.phase) * 0.03;
           obstacles[cycOffset + i].x = cyc.x;
@@ -4290,7 +4504,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         cyc.x = step.x;
         cyc.z = step.z;
         cyc.yaw = step.yaw;
-        const cy = getTerrainHeightAndSurface(cyc.x, cyc.z).height;
+        const cy = getRenderedGroundHeight(cyc.x, cyc.z);
         cyc.group.position.set(cyc.x, cy, cyc.z);
         cyc.group.rotation.y = cyc.yaw;
         cyc.group.rotation.z = cyc.hitTimer > 0 ? Math.sin(elapsed * 18 + cyc.phase) * 0.28 : 0;
@@ -4338,11 +4552,14 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         breweryDray.z = dPos.z;
         breweryDray.yaw = dPos.yaw;
 
-        const vy = getTerrainHeightAndSurface(breweryDray.x, breweryDray.z).height;
+        const bPose = computeDrayGrounding(breweryDray.x, breweryDray.z, breweryDray.yaw, 1.82);
         const trotPhase = elapsed * breweryDray.curSpeedMps * 2.1 + 1.3;
         const trot = Math.sin(trotPhase) * 0.42;
-        breweryDray.group.position.set(breweryDray.x, vy, breweryDray.z);
+        breweryDray.group.rotation.order = 'YXZ';
+        breweryDray.group.position.set(breweryDray.x, bPose.y, breweryDray.z);
         breweryDray.group.rotation.y = breweryDray.yaw;
+        breweryDray.group.rotation.x = bPose.rotX;
+        breweryDray.group.rotation.z = bPose.rotZ;
         breweryDray.horseLegs[0].rotation.x = trot;
         breweryDray.horseLegs[1].rotation.x = -trot;
         breweryDray.horseLegs[2].rotation.x = -trot;
@@ -4373,7 +4590,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
               const cosV = Math.cos(breweryDray.yaw);
               const bx = breweryDray.x - sinV * 2.55;
               const bz = breweryDray.z - cosV * 2.55;
-              const groundH = getTerrainHeightAndSurface(bx, bz).height;
+              const groundH = getRenderedGroundHeight(bx, bz);
               const toPlayerX = pX - bx;
               const toPlayerZ = pZ - bz;
               const toDist = Math.hypot(toPlayerX, toPlayerZ) || 1;
@@ -4405,8 +4622,8 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
             if (ra.hitTimer > 0) ra.hitTimer = Math.max(0, ra.hitTimer - dt);
             if (holdRaceField) {
               ra.curSpeedMps = 0;
-              const ry = getTerrainHeightAndSurface(ra.x, ra.z).height;
-              const idleBob = ra.species === 'goose' ? Math.abs(Math.sin(elapsed * 5.2 + ra.phase)) * 0.03 : 0;
+              const ry = getRenderedGroundHeight(ra.x, ra.z);
+              const idleBob = ra.species === 'goose' ? Math.abs(Math.sin(elapsed * 5.2 + ra.phase)) * 0.015 : 0;
               ra.group.position.set(ra.x, ry + idleBob, ra.z);
               ra.group.rotation.set(0, ra.yaw, 0);
               if (ra.headPivot) ra.headPivot.rotation.x = 0.08 + Math.sin(elapsed * 3.8 + ra.phase) * 0.14;
@@ -4491,7 +4708,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
             ra.x = aStep.x;
             ra.z = aStep.z;
             ra.yaw = aStep.yaw;
-            const ay = getTerrainHeightAndSurface(ra.x, ra.z).height;
+            const ay = getRenderedGroundHeight(ra.x, ra.z);
 
             const freq = ra.species === 'horse' ? 9.5 : ra.species === 'goose' ? 14.5 : 13.5;
             const stridePhase = elapsed * freq + ra.phase;
@@ -4566,7 +4783,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           b.vz = THREE.MathUtils.damp(b.vz, 0, 0.45, dt);
           b.vy -= 14.5 * dt;
           b.y += b.vy * dt;
-          const groundH = getTerrainHeightAndSurface(b.x, b.z).height + 0.35;
+          const groundH = getRenderedGroundHeight(b.x, b.z) + 0.35;
           if (b.y < groundH) {
             b.y = groundH;
             b.vy = Math.abs(b.vy) > 1.2 ? -b.vy * 0.45 : 0;
@@ -4592,11 +4809,19 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       // Persistent smooth physical separation among AI vehicles & static road hazards
       // Updates progress & curLaneOffset directly so next frame never snaps back into overlap.
       const shiftCircuitActor = (
-        actor: { progress: number; curLaneOffset: number; curSpeedMps: number; x: number; z: number; group: THREE.Group },
+        actor: {
+          progress: number;
+          curLaneOffset: number;
+          curSpeedMps: number;
+          x: number;
+          z: number;
+          yaw: number;
+          group: THREE.Group;
+        },
         obsSlotIdx: number,
         dx: number,
         dz: number,
-        yLift = 0
+        groundKind: 'dray' | 'car' | 'cyclist'
       ) => {
         const frame = sampleCircuitLoop(actor.progress, actor.curLaneOffset);
         const dLong = THREE.MathUtils.clamp(dx * frame.fx + dz * frame.fz, -0.18, 0.18);
@@ -4607,8 +4832,19 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         const shifted = sampleCircuitLoop(actor.progress, actor.curLaneOffset);
         actor.x = shifted.x;
         actor.z = shifted.z;
-        const hy = getTerrainHeightAndSurface(actor.x, actor.z, yLift > 0).height + yLift;
-        actor.group.position.set(actor.x, hy, actor.z);
+        if (groundKind === 'dray') {
+          const gPose = computeDrayGrounding(actor.x, actor.z, actor.yaw);
+          actor.group.position.set(actor.x, gPose.y, actor.z);
+          actor.group.rotation.x = gPose.rotX;
+          actor.group.rotation.z = gPose.rotZ;
+        } else if (groundKind === 'car') {
+          const gPose = computeCarGrounding(actor.x, actor.z, actor.yaw);
+          actor.group.position.set(actor.x, gPose.y, actor.z);
+          actor.group.rotation.x = gPose.rotX;
+          actor.group.rotation.z = gPose.rotZ;
+        } else {
+          actor.group.position.set(actor.x, getRenderedGroundHeight(actor.x, actor.z), actor.z);
+        }
         obstacles[obsSlotIdx].x = actor.x;
         obstacles[obsSlotIdx].z = actor.z;
       };
@@ -4628,7 +4864,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           r: 1.75,
           mobile: true,
           applyShift: (dx, dz) => {
-            shiftCircuitActor(md, i, dx, dz);
+            shiftCircuitActor(md, i, dx, dz, 'dray');
             return { x: md.x, z: md.z };
           },
         });
@@ -4641,7 +4877,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           r: 1.55,
           mobile: true,
           applyShift: (dx, dz) => {
-            shiftCircuitActor(mc, obsOffset + i, dx, dz, 0.032);
+            shiftCircuitActor(mc, obsOffset + i, dx, dz, 'car');
             return { x: mc.x, z: mc.z };
           },
         });
@@ -4660,7 +4896,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           r: 0.68,
           mobile: true,
           applyShift: (dx, dz) => {
-            shiftCircuitActor(cyc, cycOffset + i, dx, dz);
+            shiftCircuitActor(cyc, cycOffset + i, dx, dz, 'cyclist');
             return { x: cyc.x, z: cyc.z };
           },
         });
@@ -4740,9 +4976,8 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           const face = Math.atan2(dirX, dirZ);
           cat.yaw += shortestAngleDiff(cat.yaw, face) * Math.min(1, dt * 8);
         }
-        const cy = getTerrainHeightAndSurface(cat.x, cat.z).height;
-        const crouch = cat.flee > 0 ? 0.04 : 0;
-        cat.group.position.set(cat.x, cy - crouch, cat.z);
+        const cy = getRenderedGroundHeight(cat.x, cat.z);
+        cat.group.position.set(cat.x, cy, cat.z);
         cat.group.rotation.y = cat.yaw;
         cat.tail.rotation.y = Math.sin(elapsed * (cat.flee > 0 ? 16 : 4) + cat.phase) * (cat.flee > 0 ? 0.8 : 0.35);
       }
@@ -4777,7 +5012,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         goose.z = Math.min(goose.maxZ, Math.max(goose.minZ, goose.z + (dirZ / len) * spd * dt));
         const face = Math.atan2(dirX, dirZ);
         goose.yaw += shortestAngleDiff(goose.yaw, face) * Math.min(1, dt * 6);
-        const gy = getTerrainHeightAndSurface(goose.x, goose.z).height;
+        const gy = getRenderedGroundHeight(goose.x, goose.z);
         const step = Math.abs(Math.sin(elapsed * (goose.flee > 0 ? 14 : 6) + goose.phase));
         goose.group.position.set(goose.x, gy + (spd > 0.8 ? step * 0.04 : 0), goose.z);
         goose.group.rotation.y = goose.yaw;
@@ -4862,7 +5097,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           const faceYaw = Math.atan2(pX - cop.x, pZ - cop.z);
           cop.yaw += shortestAngleDiff(cop.yaw, faceYaw) * Math.min(1, dt * 8);
         }
-        const copY = getTerrainHeightAndSurface(cop.x, cop.z).height;
+        const copY = getRenderedGroundHeight(cop.x, cop.z);
         cop.group.position.set(cop.x, copY, cop.z);
         cop.group.rotation.y = cop.yaw;
         cop.group.rotation.z = cop.stumbleTimer > 0 ? Math.sin(elapsed * 16) * 0.24 : 0;
@@ -5103,12 +5338,12 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         }
       }
 
-      const py = getTerrainHeightAndSurface(piper.x, piper.z).height;
+      const py = getRenderedGroundHeight(piper.x, piper.z);
       const runHop =
         piper.state === 'fleeing'
           ? Math.abs(Math.sin(elapsed * 17.5)) * 0.11
           : piper.state === 'playing'
-            ? Math.abs(Math.sin(elapsed * 5.2)) * 0.025
+            ? Math.abs(Math.sin(elapsed * 5.2)) * 0.012
             : 0;
       piperGroup.position.set(piper.x, py + runHop, piper.z);
       piperGroup.rotation.y = piper.yaw;
@@ -5236,8 +5471,12 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         breweryDray.x = dPos.x;
         breweryDray.z = dPos.z;
         breweryDray.yaw = dPos.yaw;
-        breweryDray.group.position.set(dPos.x, getTerrainHeightAndSurface(dPos.x, dPos.z).height, dPos.z);
+        const bPose = computeDrayGrounding(dPos.x, dPos.z, dPos.yaw, 1.82);
+        breweryDray.group.rotation.order = 'YXZ';
+        breweryDray.group.position.set(dPos.x, bPose.y, dPos.z);
         breweryDray.group.rotation.y = dPos.yaw;
+        breweryDray.group.rotation.x = bPose.rotX;
+        breweryDray.group.rotation.z = bPose.rotZ;
         obstacles[breweryObsIndex].x = dPos.x;
         obstacles[breweryObsIndex].z = dPos.z;
         if (mode === 'race') {
@@ -5527,6 +5766,254 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         barrelHitJustNow: barrelHitFrame,
         barrelPan: calcPan(barrelHitFrameX, barrelHitFrameZ),
         lateRacePressure: lateRacePressureActive,
+      };
+    },
+    getGroundingAudit: (): GroundingAuditResult => {
+      const threshold = 0.02;
+      const entries: GroundingSampleEntry[] = [];
+      const pushSample = (kind: string, id: string, x: number, z: number, actualY: number, groundY: number) => {
+        entries.push({ kind, id, x, z, actualY, groundY, delta: actualY - groundY });
+      };
+
+      const checkDrayContacts = (
+        kind: string,
+        id: string,
+        rootX: number,
+        rootY: number,
+        rootZ: number,
+        yaw: number,
+        rotX: number,
+        rotZ: number,
+        horseZ: number
+      ) => {
+        const contacts: [string, number, number][] = [
+          ['hoof', 0, horseZ],
+          ['wheel-l', -0.88, -0.88],
+          ['wheel-r', 0.88, -0.88],
+        ];
+        const sinY = Math.sin(yaw);
+        const cosY = Math.cos(yaw);
+        const cosX = Math.cos(rotX);
+        const sinX = Math.sin(rotX);
+        const cosZ = Math.cos(rotZ);
+        const sinZ = Math.sin(rotZ);
+        for (let c = 0; c < contacts.length; c++) {
+          const [tag, lx, lz] = contacts[c];
+          const x1 = lx * cosZ;
+          const y1 = lx * sinZ;
+          const y2 = y1 * cosX - lz * sinX;
+          const z2 = y1 * sinX + lz * cosX;
+          const wx = rootX + x1 * cosY + z2 * sinY;
+          const wz = rootZ - x1 * sinY + z2 * cosY;
+          const wy = rootY + y2;
+          pushSample(kind, `${id}:${tag}`, wx, wz, wy, getRenderedGroundHeight(wx, wz));
+        }
+      };
+
+      const checkCarContacts = (kind: string, id: string, groupObj: THREE.Group, yaw: number) => {
+        const rootX = groupObj.position.x;
+        const rootY = groupObj.position.y;
+        const rootZ = groupObj.position.z;
+        const rotX = groupObj.rotation.x;
+        const rotZ = groupObj.rotation.z;
+        const sinY = Math.sin(yaw);
+        const cosY = Math.cos(yaw);
+        const cosX = Math.cos(rotX);
+        const sinX = Math.sin(rotX);
+        const cosZ = Math.cos(rotZ);
+        const sinZ = Math.sin(rotZ);
+        const contacts: [string, number, number][] = [
+          ['fl', -0.72, 1.18],
+          ['fr', 0.72, 1.18],
+          ['rl', -0.72, -1.12],
+          ['rr', 0.72, -1.12],
+        ];
+        for (let c = 0; c < contacts.length; c++) {
+          const [tag, lx, lz] = contacts[c];
+          const x1 = lx * cosZ;
+          const y1 = lx * sinZ;
+          const y2 = y1 * cosX - lz * sinX;
+          const z2 = y1 * sinX + lz * cosX;
+          const wx = rootX + x1 * cosY + z2 * sinY;
+          const wz = rootZ - x1 * sinY + z2 * cosY;
+          const wy = rootY + y2;
+          pushSample(kind, `${id}:${tag}`, wx, wz, wy, getRenderedGroundHeight(wx, wz));
+        }
+      };
+
+      for (let i = 0; i < blockadeControls.length; i++) {
+        const bc = blockadeControls[i];
+        const isPre = currentTrialMode === 'pre-race';
+        if (bc.drayRoot) {
+          const wPos = blockadeLocalToWorld(bc.blk, bc.drayRoot.position.x, bc.drayRoot.position.z);
+          checkDrayContacts(
+            'blockade-dray',
+            bc.blk.id,
+            wPos.x,
+            bc.baseH + bc.drayRoot.position.y,
+            wPos.z,
+            bc.blk.yaw + bc.drayRoot.rotation.y,
+            bc.drayRoot.rotation.x,
+            bc.drayRoot.rotation.z,
+            1.72
+          );
+        }
+        for (let s = 0; s < bc.specOffsets.length; s++) {
+          const so = bc.specOffsets[s];
+          const wx = isPre ? so.openWX : so.closedWX;
+          const wz = isPre ? so.openWZ : so.closedWZ;
+          pushSample(
+            'blockade-spectator',
+            `${bc.blk.id}-spec-${s}`,
+            wx,
+            wz,
+            bc.baseH + so.sp.group.position.y,
+            getRenderedGroundHeight(wx, wz)
+          );
+        }
+      }
+
+      for (let i = 0; i < spectators.length; i++) {
+        const sp = spectators[i];
+        if (sp.collidable) {
+          pushSample('spectator', `spec-${i}`, sp.x, sp.z, sp.group.position.y, getRenderedGroundHeight(sp.x, sp.z));
+        } else if (bandStandSpectators.has(sp)) {
+          pushSample(
+            'bandstand-spectator',
+            `band-${i}`,
+            sp.x,
+            sp.z,
+            bandStandGroup.position.y + sp.group.position.y,
+            bandStandGroup.position.y + 0.36
+          );
+        }
+      }
+
+      for (let i = 0; i < walkers.length; i++) {
+        const w = walkers[i];
+        pushSample('walker', `walker-${i}`, w.x, w.z, w.group.position.y, getRenderedGroundHeight(w.x, w.z));
+      }
+
+      pushSample(
+        'constable',
+        'constable-finch',
+        SPEED_TRAP_ZONE.constableX,
+        SPEED_TRAP_ZONE.constableZ,
+        constableFinch.group.position.y,
+        getRenderedGroundHeight(SPEED_TRAP_ZONE.constableX, SPEED_TRAP_ZONE.constableZ)
+      );
+      for (let i = 0; i < beatConstables.length; i++) {
+        const cop = beatConstables[i];
+        pushSample('constable', `beat-${i}`, cop.x, cop.z, cop.group.position.y, getRenderedGroundHeight(cop.x, cop.z));
+      }
+      pushSample(
+        'piper',
+        'angus-piper',
+        piper.x,
+        piper.z,
+        piperGroup.position.y,
+        getRenderedGroundHeight(piper.x, piper.z)
+      );
+
+      for (let i = 0; i < dogs.length; i++) {
+        const dg = dogs[i];
+        const actualY = dg.speed > 0.5 || dg.barkLevel > 0.25 ? getRenderedGroundHeight(dg.x, dg.z) : dg.group.position.y;
+        pushSample('dog', `dog-${i}`, dg.x, dg.z, actualY, getRenderedGroundHeight(dg.x, dg.z));
+      }
+      for (let i = 0; i < sheepList.length; i++) {
+        const sh = sheepList[i];
+        const speedMag = Math.hypot(sh.vx, sh.vz);
+        const actualY = sh.panicTimer > 0 && speedMag > 1.0 ? getRenderedGroundHeight(sh.x, sh.z) : sh.group.position.y;
+        pushSample('sheep', `sheep-${i}`, sh.x, sh.z, actualY, getRenderedGroundHeight(sh.x, sh.z));
+      }
+      for (let i = 0; i < looseHorseMeshes.length; i++) {
+        const h = looseHorseMeshes[i];
+        pushSample('horse', `loose-horse-${i}`, h.x, h.z, h.group.position.y, getRenderedGroundHeight(h.x, h.z));
+      }
+      for (let i = 0; i < streetCats.length; i++) {
+        const cat = streetCats[i];
+        pushSample('cat', `cat-${i}`, cat.x, cat.z, cat.group.position.y, getRenderedGroundHeight(cat.x, cat.z));
+      }
+      for (let i = 0; i < streetGeese.length; i++) {
+        const g = streetGeese[i];
+        const actualY = g.flee > 0 ? getRenderedGroundHeight(g.x, g.z) : g.group.position.y;
+        pushSample('goose', `goose-${i}`, g.x, g.z, actualY, getRenderedGroundHeight(g.x, g.z));
+      }
+
+      for (let i = 0; i < parkedCarMeshes.length; i++) {
+        const pc = parkedCarMeshes[i];
+        checkCarContacts('parked-car', `parked-car-${i}`, pc.group, pc.yaw);
+      }
+      for (let i = 0; i < movingCars.length; i++) {
+        const mc = movingCars[i];
+        checkCarContacts('moving-car', mc.id, mc.group, mc.yaw);
+      }
+      for (let i = 0; i < movingDrays.length; i++) {
+        const md = movingDrays[i];
+        checkDrayContacts(
+          'moving-dray',
+          `dray-${i}`,
+          md.x,
+          md.group.position.y,
+          md.z,
+          md.yaw,
+          md.group.rotation.x,
+          md.group.rotation.z,
+          1.72
+        );
+      }
+      checkDrayContacts(
+        'brewery-dray',
+        breweryDray.id,
+        breweryDray.x,
+        breweryDray.group.position.y,
+        breweryDray.z,
+        breweryDray.yaw,
+        breweryDray.group.rotation.x,
+        breweryDray.group.rotation.z,
+        1.82
+      );
+      for (let i = 0; i < movingCyclists.length; i++) {
+        const cyc = movingCyclists[i];
+        pushSample('cyclist', cyc.id, cyc.x, cyc.z, cyc.group.position.y, getRenderedGroundHeight(cyc.x, cyc.z));
+      }
+      if (currentTrialMode === 'race') {
+        pushSample(
+          'marshal',
+          'race-marshal',
+          marshalX,
+          marshalZ,
+          marshalGroup.position.y,
+          getRenderedGroundHeight(marshalX, marshalZ)
+        );
+        for (let i = 0; i < raceAnimals.length; i++) {
+          const ra = raceAnimals[i];
+          const actualY =
+            !raceHeldOnGrid && ra.curSpeedMps > 0.4 ? getRenderedGroundHeight(ra.x, ra.z) : ra.group.position.y;
+          pushSample('race-animal', ra.id, ra.x, ra.z, actualY, getRenderedGroundHeight(ra.x, ra.z));
+        }
+      }
+
+      let maxAbsDelta = 0;
+      let worst: GroundingSampleEntry | null = null;
+      const violations: GroundingSampleEntry[] = [];
+      for (let i = 0; i < entries.length; i++) {
+        const e = entries[i];
+        const absD = Math.abs(e.delta);
+        if (absD > maxAbsDelta) {
+          maxAbsDelta = absD;
+          worst = e;
+        }
+        if (absD > threshold) {
+          violations.push(e);
+        }
+      }
+      return {
+        ok: violations.length === 0,
+        count: entries.length,
+        maxAbsDelta,
+        worst,
+        violations,
       };
     },
     dispose: () => {

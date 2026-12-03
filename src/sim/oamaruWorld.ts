@@ -6,6 +6,7 @@ import {
   ROAD_POTHOLES,
   TELEGRAPH_POLE_SPECS,
   TREE_GUARD_COORDS,
+  getRenderedGroundHeight,
   getTerrainHeightAndSurface,
 } from './terrain';
 import { SignStyle, TextureBundle } from './textures';
@@ -444,7 +445,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
 
   for (let i = 0; i < ROAD_OBSTRUCTIONS.length; i++) {
     const obs = ROAD_OBSTRUCTIONS[i];
-    const baseObsY = getTerrainHeightAndSurface(obs.x, obs.z).height;
+    const baseObsY = getRenderedGroundHeight(obs.x, obs.z);
     const oGroup = new THREE.Group();
     oGroup.position.set(obs.x, baseObsY, obs.z);
     oGroup.rotation.y = obs.yaw;
@@ -1255,8 +1256,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       emissive: new THREE.Color(0xffa742),
       emissiveIntensity: 0.22,
       polygonOffset: true,
-      polygonOffsetFactor: -2,
-      polygonOffsetUnits: -2,
+      polygonOffsetFactor: -3,
+      polygonOffsetUnits: -3,
     })
   );
   const windowRecessMat = track(
@@ -1291,7 +1292,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
         map: textures.createVintageAdTexture(h, s, bg, fg, acc, 'mural'),
         roughness: 0.82,
         polygonOffset: true,
-        polygonOffsetFactor: -1,
+        polygonOffsetFactor: -3,
+        polygonOffsetUnits: -3,
       })
     )
   );
@@ -1350,6 +1352,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       new THREE.MeshStandardMaterial({
         map: textures.createPeelingPosterTexture(h, s, bg, fg, acc, idx + 11),
         roughness: 0.92,
+        polygonOffset: true,
+        polygonOffsetFactor: -3,
+        polygonOffsetUnits: -3,
       })
     )
   );
@@ -1834,7 +1839,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
 
     const floorH = 4.15;
     const totalH = spec.floors * floorH;
-    const frontZ = spec.d * 0.5 + 0.04;
+    const frontZ = spec.d * 0.5;
 
     const titleUpper = spec.title.toUpperCase();
     const isCriterion = spec.title.includes('Criterion');
@@ -1937,7 +1942,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     if (spec.floors > 1) {
       const upperH = (spec.floors - 1) * floorH;
       const upperMesh = new THREE.Mesh(
-        track(new THREE.BoxGeometry(spec.w - 0.1, upperH, spec.d - 0.1)),
+        track(new THREE.BoxGeometry(spec.w, upperH, spec.d)),
         upperMat
       );
       upperMesh.position.y = floorH + upperH * 0.5;
@@ -2021,7 +2026,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     [-spec.w * 0.495, spec.w * 0.495].forEach((qx) => {
       for (let qy = 0.35; qy < totalH - 0.3; qy += 1.05) {
         const quoin = new THREE.Mesh(quoinGeo, trimStoneMat);
-        quoin.position.set(qx, qy, frontZ - 0.04);
+        quoin.position.set(qx, qy, frontZ - 0.02);
         bGroup.add(quoin);
       }
       const pipe = new THREE.Mesh(drainPipeGeo, wroughtIronMat);
@@ -2034,7 +2039,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     if (hasCornerReturn) {
       const sideCols = Math.max(2, Math.floor(spec.d / 5.2));
       [-1, 1].forEach((sideSign) => {
-        const sideX = sideSign * (spec.w * 0.5 + 0.03);
+        const sideX = sideSign * (spec.w * 0.5);
         const sideRotY = sideSign * (Math.PI / 2);
         for (let f = 0; f < spec.floors; f++) {
           const fy = f * floorH + 2.08;
@@ -2044,16 +2049,16 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
             sGroup.position.set(sideX, fy, sz);
             sGroup.rotation.y = sideRotY;
             const recess = new THREE.Mesh(winRecessGeo, windowRecessMat);
-            recess.position.z = -0.04;
+            recess.position.z = 0.02;
             const isSideOpen = (buildingSeedIdx + f + sc) % 3 === 0;
             const sWin = new THREE.Mesh(winGeo, isSideOpen ? openWinMat : archedWinMat);
-            sWin.position.z = 0.048;
+            sWin.position.z = 0.094;
             const sill = new THREE.Mesh(winSillGeo, trimStoneMat);
-            sill.position.set(0, -1.32, 0.12);
+            sill.position.set(0, -1.32, 0.16);
             const lintel = new THREE.Mesh(winLintelGeo, trimStoneMat);
-            lintel.position.set(0, 1.36, 0.08);
+            lintel.position.set(0, 1.36, 0.12);
             const keystone = new THREE.Mesh(winKeystoneGeo, trimStoneMat);
-            keystone.position.set(0, 1.44, 0.12);
+            keystone.position.set(0, 1.44, 0.16);
             sGroup.add(recess, sWin, sill, lintel, keystone);
             bGroup.add(sGroup);
           }
@@ -2068,14 +2073,13 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       bGroup.add(mural);
     }
 
-    // Add dirty, torn & peeling 1914 billboards and pasted posters on less prestigious / working-district walls
-    if (isWorkingGrade) {
+    // Add dirty, torn & peeling 1914 billboards and pasted posters strictly on blank working-district side walls
+    if (isWorkingGrade && !hasCornerReturn) {
       [-1, 1].forEach((sideSign, sIdx) => {
-        if (hasCornerReturn && sIdx === 0) return;
         const posterMat = peelingBillboardMats[(buildingSeedIdx * 2 + sIdx) % peelingBillboardMats.length];
         const poster = new THREE.Mesh(peelingPosterGeo, posterMat);
         poster.position.set(
-          sideSign * (spec.w * 0.5 + 0.055),
+          sideSign * (spec.w * 0.5 + 0.045),
           2.05 + ((buildingSeedIdx + sIdx) % 2) * 0.35,
           (sIdx === 0 ? 1 : -1) * Math.min(spec.d * 0.24, 3.2)
         );
@@ -2083,18 +2087,6 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
         poster.rotation.z = (sIdx === 0 ? 1 : -1) * 0.018;
         bGroup.add(poster);
       });
-
-      // Lower front-wall peeling handbill on flank pier (away from doorway & windows)
-      if (spec.w >= 12) {
-        const flankSide = buildingSeedIdx % 2 === 0 ? -1 : 1;
-        const frontPoster = new THREE.Mesh(
-          peelingPosterSmallGeo,
-          peelingBillboardMats[(buildingSeedIdx + 3) % peelingBillboardMats.length]
-        );
-        frontPoster.position.set(flankSide * (spec.w * 0.41), 1.65, frontZ + 0.055);
-        frontPoster.rotation.z = flankSide * -0.022;
-        bGroup.add(frontPoster);
-      }
     }
 
     // Hipped Corrugated Iron Roof + Twin Chimneys with Terracotta Pots
@@ -2129,7 +2121,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
 
     for (let c = 0; c <= cols; c++) {
       const px = -spec.w * 0.44 + (c / cols) * (spec.w * 0.88);
-      const pz = frontZ + (isRoundCol ? 0.28 : 0.04);
+      const pz = frontZ + (isRoundCol ? 0.28 : 0.08);
       const pilaster = new THREE.Mesh(pilasterGeo, isRoundCol ? trimStoneMat : limestoneMat);
       pilaster.position.set(px, totalH * 0.5, pz);
       pilaster.castShadow = true;
@@ -2176,7 +2168,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
           const isDoorOpen = isCommercialGround || isQueens || isIndustrial || buildingSeedIdx % 2 === 0;
           if (isDoorOpen) {
             const interiorBox = new THREE.Mesh(doorInteriorGeo, openDoorInteriorMat);
-            interiorBox.position.set(wx, 1.66, frontZ + 0.03);
+            interiorBox.position.set(wx, 1.66, frontZ + 0.05);
             bGroup.add(interiorBox);
 
             const leftPivot = new THREE.Group();
@@ -2200,31 +2192,31 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
             bGroup.add(leftPivot, rightPivot);
           } else {
             const door = new THREE.Mesh(doorGeo, timberDoorMat);
-            door.position.set(wx, 1.65, frontZ + 0.08);
+            door.position.set(wx, 1.65, frontZ + 0.09);
             bGroup.add(door);
           }
         } else {
           const useShop = f === 0 && isCommercialGround;
           const isOpenSash = !useShop && (buildingSeedIdx + f * 3 + c) % 3 !== 0;
           const recess = new THREE.Mesh(winRecessGeo, windowRecessMat);
-          recess.position.set(wx, fy, frontZ - 0.04);
+          recess.position.set(wx, fy, frontZ + 0.02);
           const win = new THREE.Mesh(
             winGeo,
             useShop ? shopfrontWinMat : isOpenSash ? openWinMat : archedWinMat
           );
-          win.position.set(wx, fy, frontZ + 0.048);
+          win.position.set(wx, fy, frontZ + 0.094);
 
           // Projecting 3D Stone Sill, Side Jambs, Lintel & Carved Keystone
           const sill = new THREE.Mesh(winSillGeo, trimStoneMat);
-          sill.position.set(wx, fy - 1.32, frontZ + 0.14);
+          sill.position.set(wx, fy - 1.32, frontZ + 0.16);
           const jambL = new THREE.Mesh(winJambGeo, trimStoneMat);
-          jambL.position.set(wx - 0.94, fy, frontZ + 0.08);
+          jambL.position.set(wx - 0.94, fy, frontZ + 0.1);
           const jambR = new THREE.Mesh(winJambGeo, trimStoneMat);
-          jambR.position.set(wx + 0.94, fy, frontZ + 0.08);
+          jambR.position.set(wx + 0.94, fy, frontZ + 0.1);
           const lintel = new THREE.Mesh(winLintelGeo, trimStoneMat);
-          lintel.position.set(wx, fy + 1.36, frontZ + 0.1);
+          lintel.position.set(wx, fy + 1.36, frontZ + 0.12);
           const keystone = new THREE.Mesh(winKeystoneGeo, trimStoneMat);
-          keystone.position.set(wx, fy + 1.44, frontZ + 0.14);
+          keystone.position.set(wx, fy + 1.44, frontZ + 0.16);
           bGroup.add(recess, win, sill, jambL, jambR, lintel, keystone);
 
           // Flower boxes on selected hotel/villa upper sills
@@ -2241,7 +2233,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
           // Alternating Triangular & Classical Pediments above Piano Nobile windows
           if (f === 1 && (isBankNSW || isOperaHouse || isCriterion) && c % 2 === 0) {
             const wPed = new THREE.Mesh(triWinPedGeo, trimStoneMat);
-            wPed.position.set(wx, fy + 1.68, frontZ + 0.14);
+            wPed.position.set(wx, fy + 1.68, frontZ + 0.15);
             bGroup.add(wPed);
           }
         }
@@ -2624,7 +2616,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   // Arthur's Garage Radiator Water Standpipe (Harbour St North kerb near Union Bank)
   {
     const spGroup = new THREE.Group();
-    const spy = getTerrainHeightAndSurface(RADIATOR_STANDPIPE.x, RADIATOR_STANDPIPE.z, true).height;
+    const spy = getRenderedGroundHeight(RADIATOR_STANDPIPE.x, RADIATOR_STANDPIPE.z);
     spGroup.position.set(RADIATOR_STANDPIPE.x, spy, RADIATOR_STANDPIPE.z);
     const castGreenMat = track(new THREE.MeshStandardMaterial({ color: 0x1c4a32, roughness: 0.55, metalness: 0.35 }));
     const waterPoolMat = track(new THREE.MeshStandardMaterial({ color: 0x39768e, roughness: 0.14, metalness: 0.2 }));
@@ -2656,7 +2648,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
 
   // Cape Wanbrow Summit Lookout (42, 174) — low Oamaru stone viewing pavilion & shelter (no beacon light or signal flags)
   {
-    const lhBaseY = getTerrainHeightAndSurface(42, 174, true).height;
+    const lhBaseY = getRenderedGroundHeight(42, 174);
     const lhGroup = new THREE.Group();
     lhGroup.position.set(42, lhBaseY, 174);
     const lookoutStoneMat = track(new THREE.MeshStandardMaterial({ color: 0xd6cab4, roughness: 0.86 }));
@@ -2816,7 +2808,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   );
   const lampHalos: THREE.Sprite[] = [];
   lampCoords.forEach(([lx, lz], i) => {
-    const ly = getTerrainHeightAndSurface(lx, lz).height;
+    const ly = getRenderedGroundHeight(lx, lz);
     const towardStreet = Math.abs(lz) > 2 && Math.abs(lz) < 20 ? (lz > 0 ? -Math.PI / 2 : Math.PI / 2) : lx > 0 ? Math.PI : 0;
     dummy.rotation.set(0, towardStreet, 0);
     dummy.scale.set(1, 1, 1);
@@ -2875,7 +2867,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     [-104, -124],
   ];
   lightPositions.forEach(([px, pz]) => {
-    const py = getTerrainHeightAndSurface(px, pz).height;
+    const py = getRenderedGroundHeight(px, pz);
     const pl = new THREE.PointLight(0xffb95e, 0, 28, 1.7);
     pl.position.set(px, py + 4.8, pz);
     group.add(pl);
@@ -2926,7 +2918,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const placeCards = (coords: [number, number][], inst: THREE.InstancedMesh) => {
     const places: { x: number; y: number; z: number; s: number }[] = [];
     coords.forEach(([tx, tz], i) => {
-      const ty = getTerrainHeightAndSurface(tx, tz).height;
+      const ty = getRenderedGroundHeight(tx, tz);
       const sc = 0.85 + ((i * 37) % 10) * 0.04;
       places.push({ x: tx, y: ty, z: tz, s: sc });
       dummy.position.set(tx, ty, tz);
@@ -2965,7 +2957,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   saplingCrownInst.name = 'sapling-cards';
 
   treeGuardCoords.forEach(([tx, tz], i) => {
-    const ty = getTerrainHeightAndSurface(tx, tz, true).height;
+    const ty = getRenderedGroundHeight(tx, tz);
     const offsets: [number, number][] = [[-0.31, -0.31], [0.31, -0.31], [-0.31, 0.31], [0.31, 0.31]];
     offsets.forEach(([ox, oz], oi) => {
       dummy.position.set(tx + ox, ty + 0.85, tz + oz);
@@ -3017,7 +3009,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   );
   let insIdx = 0;
   poleSpecs.forEach(([px, pz, rotY], i) => {
-    const py = getTerrainHeightAndSurface(px, pz, true).height;
+    const py = getRenderedGroundHeight(px, pz);
     dummy.position.set(px, py + 3.9, pz);
     dummy.rotation.set(0, rotY, 0);
     dummy.scale.set(1, 1, 1);
@@ -3101,7 +3093,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   if (tuftCoords.length > 0) {
     const tuftInst = new THREE.InstancedMesh(tuftGeo, tuftMat, tuftCoords.length);
     tuftCoords.forEach(([tx, tz], i) => {
-      const ty = getTerrainHeightAndSurface(tx, tz, true).height;
+      const ty = getRenderedGroundHeight(tx, tz);
       dummy.position.set(tx, ty - 0.01, tz);
       dummy.rotation.set(0, i * 1.17, 0);
       dummy.scale.set(0.85 + (i % 3) * 0.22, 0.8 + (i % 4) * 0.18, 0.85 + ((i + 1) % 3) * 0.22);

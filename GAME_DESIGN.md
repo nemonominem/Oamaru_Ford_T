@@ -1,6 +1,6 @@
 # Oamaru 1914 — Game Design & Principles
 
-**Version:** `v1.8.0` · **Authors:** Gilles DEMANEUF & AIStudio  
+**Version:** `v1.9.0` · **Authors:** Gilles DEMANEUF & AIStudio  
 **Related Docs:** [`HISTORY.md`](./HISTORY.md) (Historical Accuracy Register) · [`ISSUES.md`](./ISSUES.md) (Shared Bug Ledger) · [`TOUCHES.md`](./TOUCHES.md) (Script & Cinematography Touches) · [`PERSONALITIES.md`](./PERSONALITIES.md) (Character & Voice Profiles) · [`FIXES_AUDIT.md`](./FIXES_AUDIT.md) (Version & Fixes Log) · [`IDEAS.md`](./IDEAS.md) (Idea Statuses & Roadmap) · [`PLATFORM.md`](./PLATFORM.md) (Desktop & Mobile) · [`plans/visuals/PLAN.md`](./plans/visuals/PLAN.md) (Visual Pass Spec)
 
 ---
@@ -10,11 +10,11 @@
 **Oamaru, 1914** is a historical 3D driving simulation of a **1914 Ford Model T Touring** navigating the Victorian Whitestone streets, harbour, and hills of Oamaru, New Zealand. It pairs mechanical fidelity—hand cranking, spark advance, planetary pedals, and thermosyphon cooling—with a living 1914 town and dry British/Otago humour.
 
 ### Core Gameplay Loop
-1. **Start Shield & Briefing** — Launch screen displays game title, `v1.8.0`, authors, GitHub link, and expandable Quick Instructions (automatically adapted for keyboard or touch); choose **Pre-Race** (choosing **Ride with Mechanic Arthur** from the passenger seat for a full guided lap or **Drive Solo** immediately) or **Ready to Race** circuit competition (sealed barricades, 11-entrant Start Grid).
+1. **Start Card & Four-Layer HUD** — Launch card displays `v1.9.0`, authors, GitHub link, and three direct choices: **Learn with Arthur** (shotgun guided lap), **Free drive** (open Pre-Race streets), or **Race** (sealed circuit, 11-entrant Start Grid). While driving, four clean layers stay separated: **Instruments** (`InstrumentPill`, `MinimapOverlay`), **Live Hands** (`LiveHandsStrip` / `MobileTouchControls`), **Narrative** (top-right `ObjectiveChip` + single bottom-centre `CaptionLine`), and **Workshop** (`Esc` / `Pause` tabbed sheet freezing simulation & audio cleanly).
 2. **Start the Model T** — Switch on the trembler-coil ignition (`I`), retard the spark lever (`Q`) to avoid crank kickback, pull the front hand-crank (`C`), and adjust the hand throttle—demonstrated live by Mechanic Arthur during the Pre-Race passenger tour.
-3. **Master the Planetary Gearbox** — Switch between accessible **WASD** driving and authentic **3-Pedal** control (`Shift` Low pedal, `X` Reverse pedal, `S` Brake pedal, `Space` Park/Neutral/High clutch lever).
+3. **Master the Planetary Gearbox** — Switch (while parked inside **Pause → Driving Setup**) between accessible **WASD** driving and authentic **3-Pedal** control (`Shift` Low pedal, `X` Reverse pedal, `S` Brake pedal, `Space` Park/Neutral/High clutch lever).
 4. **Guided Tour, Passengers & Errands** — Ride shotgun with Mechanic Arthur (`src/sim/arthurTour.ts`) for a full voiced circuit tour with local gossip, landmark commentary, bagpiper humour, and nocturnal Kiwi warnings before stepping into the driver's seat at the arrival line; ferry 5 distinct personalities (`src/sim/passengers.ts`, with Baa-bara the Merino Sheep riding as the sole Race-legal passenger across all boarding/jump paths using expressive bleat audio and film-style bottom subtitles); and complete 4 multi-stop Pre-Race chauffeur errands (`src/sim/errands.ts`).
-5. **Explore Seasons, Heritage, Milestones & Circuit Races** — Drive across changing Southern Hemisphere weather and time-of-day, read 21 clickable historical building plaques (`src/sim/historicalBuildings.ts`), unlock 6 Oamaru 1914 milestones (`src/sim/achievements.ts`), keep your Courtesy Score (`0–100`) high, capture 1914 postcard snapshots (`F12`), and record video from any camera angle.
+5. **Explore Seasons, Heritage, Milestones & Circuit Races** — Drive across changing Southern Hemisphere weather and time-of-day, read 21 clickable historical building plaques (`src/sim/historicalBuildings.ts`) inside **Pause → Map & Journal**, unlock 6 Oamaru 1914 milestones (`src/sim/achievements.ts`), keep your Courtesy Score (`0–100`) high, capture 1914 postcard snapshots (`F2` / `F12`), enter Photo mode, and record video from any camera angle.
 
 ---
 
@@ -45,12 +45,12 @@ The visual and acoustic direction aims for **lived-in 1914 coastal Otago realism
 ### Camera Framing & Movement
 - **Four Driving & Scenic Views (`1–4`)**: Driver/Passenger Cockpit (conflict-free head-look via RMB/MMB drag with pointer lock while held, `KeyB` quick over-the-shoulder look-back clamped to `±105°`, `KeyZ` recentre, Gamepad right stick, mobile 1-finger canvas drag, and opt-in Gyro Look; spring-returns smoothly on release), Chase cam, Bonnet cam (supports the same free head-look), and automated **Cinema Director Orbit** (`createCinemaDirector`).
 - **Cinema Director Cuts**: Alternates roadside passes, upper-verandah balconies, pedestrian eye-level, rolling quarter-rear tracking, and rival-passenger perspectives, checking line-of-sight clearance so stonework never blocks the car.
-- **Independent Angle Recording & Period Snapshots**: Built-in WebM video capture (`480p@15fps` on software GL, `720p@30fps` on hardware GL) records from any selected camera angle independently of the viewport camera currently being driven, while **Period Postcard Snapshots (`F12` or `Snapshot` button)** export a cream archival postcard PNG stamped with the nearest historical building, 1914 date/time, weather, and speed.
+- **Independent Angle Recording, Photo Mode & Period Snapshots**: Built-in WebM video capture (`480p@15fps` on software GL, `720p@30fps` on hardware GL) records from any selected camera angle independently of the viewport camera currently being driven, named **Photo Mode** hides HUD chrome with a crisp `PHOTO MODE` / `REC · PHOTO MODE` badge, and **Period Postcard Snapshots (`F2` / `F12` or `Save Postcard`)** export a cream archival postcard PNG stamped with the nearest historical building, 1914 date/time, weather, and speed.
 - **Period Lens Discipline**: Measured focal lengths (~46°–50° for orbit/chase) keep Victorian limestone facades upright rather than fish-eye bowed.
 
 ### Light & Surface Effects (Restrained, Not Overdone)
 - **Outdoor Atmosphere (`outdoorSky.ts`, `heightFog.ts`)**: Procedural sky-dome and outdoor PMREM environment reflections matched to solar elevation, height-layered harbour mist, and a car-following 2048² orthographic shadow box—explicitly avoiding town-wide bloom or heavy motion blur that blows out Whitestone.
-- **Quality & HUD Toggles**: `Realistic` mode (`KeyF`, pixel ratio up to 2×, exposure `1.0`) vs brighter `Fun` mode (1.5× cap, exposure `1.14`), plus `KeyU` to hide/show all HUD overlays for clean scenic viewing.
+- **Quality & HUD Toggles**: `Realistic` mode (pixel ratio up to 2×, exposure `1.0`) vs brighter `Fun` mode (1.5× cap, exposure `1.14`) selectable inside **Pause (`Esc`) → Settings**, plus `KeyU` to cycle Full/Minimal HUD while keeping `InstrumentPill` visible.
 - **No Boring Overclean Facades**: Limestone blocks, brick piers, and corrugated iron carry mortar variation, cornice soot streaks, damp plinth moss, chipped generic 1914 period handbills (`PUBLIC NOTICE`, `WOOL SALE`, `AUCTION`, `TO LET`, `LOST DOG`), open shopfront doors, and raised-sash open windows.
 
 ### Sea, Grass, Trees & Painted Flowers
@@ -79,4 +79,4 @@ The game uses **understated, dead-pan British/New Zealand humour** grounded in 1
 2. **Restrained Craft Over Bloat**: Rich procedural weathering, outdoor light, moving sea, varied grass, detailed trees, and painted flowers without noisy post-processing stacks.
 3. **Respectful, Warm Personality**: Dry British/NZ humour and characterful local voices—never robotic, loud, or gimmicky.
 4. **Solid World Integrity**: Characters, vehicles, and props sit cleanly on terrain with solid physical collision response rather than ghosting or merging.
-5. **Accessible Anywhere**: Runs directly in desktop and mobile browsers (`ControlDock` + `MobileTouchControls`) with automatic software-GL fallback so lower-end GPUs stay playable.
+5. **Accessible Anywhere**: Runs directly in desktop and mobile browsers (`WorkshopSheet` + `LiveHandsStrip` + `MobileTouchControls`) with automatic software-GL fallback so lower-end GPUs stay playable.

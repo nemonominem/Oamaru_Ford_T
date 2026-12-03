@@ -1,6 +1,6 @@
 # Oamaru, 1914 — Ford Model T Driving Simulation
 
-**Version:** `v1.8.0` · **Authors:** Gilles DEMANEUF & AIStudio
+**Version:** `v1.9.0` · **Authors:** Gilles DEMANEUF & AIStudio
 
 A 3D WebGL driving simulation of a **1914 Ford Model T Touring** navigating the Victorian Whitestone streets, harbour, and Cape Wanbrow hills of Oamaru, New Zealand—built with **React 19, TypeScript, Vite, Tailwind CSS v4, and Three.js**.
 
@@ -11,8 +11,8 @@ A 3D WebGL driving simulation of a **1914 Ford Model T Touring** navigating the 
 - **Pre-Race Exploration vs. Race Competition**: **Pre-Race** leaves side-street blockades half-built for open town roaming and nocturnal Kiwi encounters; **Race** seals the circuit, allows only Baa-bara the Merino Sheep aboard, and triggers late-race pack pressure alongside the **North Otago Brewery** export dray dropping loose oak casks.
 - **Lively 1914 Oamaru Precinct**: 30+ Whitestone buildings (reflecting dry no-licence 1914 Oamaru with soot-streaked weathering, peeling paint, and generic period handbills), open shopfronts, raised-sash windows, Sumpter Wharf harbour water, Cape Wanbrow ridge, horse drays, touring cars, a 3 ft 6 in (`1.067 m`) NZR harbour steam siding, cyclists, townsfolk, animals, flickering municipal gas streetlamps, telegraph poles, and a Highland bagpiper.
 - **Guided Tour, Passengers & Errands**: Mechanic Arthur's 6-step cockpit lesson, 5 passengers (including Baa-bara with expressive bleat audio and film-style bottom subtitles), 4 multi-stop chauffeur errands, and 21 clickable heritage building plaques.
-- **Dynamic Otago Seasons & Cinematography**: Southern Hemisphere daylight/temperature (`45.1°S`), 5 weather modes + `Auto`, Cinema Director Orbit (`1–4`), `Quality` (`Fun` / `Realistic`, `F`), `HUD` toggle (`U`), archival 1914 postcard snapshots (`F12`), and independent-angle WebM video recording.
-- **Desktop & Mobile Ready**: Movable, resizable thematic Control Dock plus auto-detected mobile touch-hold controls (`MobileTouchControls`).
+- **Dynamic Otago Seasons & Cinematography**: Southern Hemisphere daylight/temperature (`45.1°S`), 5 weather modes + `Auto`, `Day / Dusk / Night / Cycle` presets, camera views (`1–4`), named `Photo Mode`, `Quality` (`Fun` / `Realistic` in Settings), Minimal HUD toggle (`U`), archival 1914 postcard snapshots (`F2` / `F12`), `Hold R (1s)` safe reset, and independent-angle WebM video recording.
+- **Desktop & Mobile Ready**: Four-layer UI (`InstrumentPill`, `LiveHandsStrip` / auto-detected `MobileTouchControls`, single `CaptionLine` + `ObjectiveChip`, and tabbed pausing `WorkshopSheet` via `Esc` / `Pause`).
 
 ---
 
@@ -48,6 +48,6 @@ Every Markdown file in this repository has one dedicated job so humans and codin
 - **[`PLATFORM.md`](./PLATFORM.md)** — Desktop keyboard shortcuts, mobile touch controls, and hardware vs. software-GL compatibility matrix.
 
 ### History & Roadmap
-- **[`FIXES_AUDIT.md`](./FIXES_AUDIT.md)** — Chronological version history (`v1.0.0` → `v1.8.0`) and verified regression fix log (kept in sync with `package.json` and `StartShieldModal.tsx`).
+- **[`FIXES_AUDIT.md`](./FIXES_AUDIT.md)** — Chronological version history (`v1.0.0` → `v1.9.0`) and verified regression fix log (kept in sync with `package.json` and `StartShieldModal.tsx`).
 - **[`IDEAS.md`](./IDEAS.md)** — Feature backlog and roadmap with verified **`done`**, **`partial`**, or **`not done`** statuses.
 

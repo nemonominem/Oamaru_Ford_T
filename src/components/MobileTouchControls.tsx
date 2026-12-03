@@ -227,7 +227,8 @@ export const MobileTouchControls: React.FC<MobileTouchControlsProps> = ({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => {
+            onClick={(e) => {
+              e.currentTarget.blur();
               triggerHaptic(16);
               onHorn();
             }}
@@ -241,7 +242,8 @@ export const MobileTouchControls: React.FC<MobileTouchControlsProps> = ({
           {telemetry.engineRunning && (
             <button
               type="button"
-              onClick={() => {
+              onClick={(e) => {
+                e.currentTarget.blur();
                 triggerHaptic(12);
                 onToggleIgnition();
               }}
@@ -295,7 +297,8 @@ export const MobileTouchControls: React.FC<MobileTouchControlsProps> = ({
           {(passengerHud.onboardId !== null || passengerHud.nearbyWaitingId !== null) && (
             <button
               type="button"
-              onClick={() => {
+              onClick={(e) => {
+                e.currentTarget.blur();
                 triggerHaptic(14);
                 onPassengerAction();
               }}
@@ -322,7 +325,8 @@ export const MobileTouchControls: React.FC<MobileTouchControlsProps> = ({
           {!telemetry.engineRunning && (
             <button
               type="button"
-              onClick={() => {
+              onClick={(e) => {
+                e.currentTarget.blur();
                 triggerHaptic(18);
                 if (telemetry.ignitionOn) onCrankEngine();
                 else onToggleIgnition();
@@ -344,7 +348,8 @@ export const MobileTouchControls: React.FC<MobileTouchControlsProps> = ({
           {controlMode === 'authentic' && (
             <button
               type="button"
-              onClick={() => {
+              onClick={(e) => {
+                e.currentTarget.blur();
                 triggerHaptic(12);
                 onHandbrakeCycle();
               }}

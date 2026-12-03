@@ -207,43 +207,11 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
     const sh = 90 + randWL() * 340;
     const sy = randWL() * 140;
     const streakGrad = wlCtx.createLinearGradient(0, sy, 0, sy + sh);
-    streakGrad.addColorStop(0, `rgba(48, 42, 34, ${0.18 + randWL() * 0.22})`);
-    streakGrad.addColorStop(0.55, `rgba(62, 54, 42, ${0.10 + randWL() * 0.12})`);
+    streakGrad.addColorStop(0, `rgba(48, 42, 34, ${0.12 + randWL() * 0.14})`);
+    streakGrad.addColorStop(0.55, `rgba(62, 54, 42, ${0.06 + randWL() * 0.07})`);
     streakGrad.addColorStop(1, 'rgba(62, 54, 42, 0)');
     wlCtx.fillStyle = streakGrad;
     wlCtx.fillRect(sx, sy, sw, sh);
-  }
-
-  // Peeling old ochre / limewash paint flakes revealing rough grey-buff stone underneath
-  const flakeColors = ['rgba(182, 146, 98, 0.42)', 'rgba(154, 162, 144, 0.36)', 'rgba(204, 192, 166, 0.45)'];
-  for (let p = 0; p < 18; p++) {
-    const px = 20 + randWL() * 440;
-    const py = 20 + randWL() * 440;
-    const pw = 28 + randWL() * 88;
-    const ph = 18 + randWL() * 58;
-    // Shadow edge of curling paint layer
-    wlCtx.fillStyle = 'rgba(42, 34, 24, 0.36)';
-    wlCtx.beginPath();
-    wlCtx.moveTo(px + 2, py + 3);
-    wlCtx.lineTo(px + pw + 3, py + 5);
-    wlCtx.lineTo(px + pw - 6, py + ph + 3);
-    wlCtx.lineTo(px + 8, py + ph - 2);
-    wlCtx.closePath();
-    wlCtx.fill();
-
-    // Peeled flake remnant
-    wlCtx.fillStyle = flakeColors[p % flakeColors.length];
-    wlCtx.beginPath();
-    wlCtx.moveTo(px, py);
-    wlCtx.lineTo(px + pw, py + 3);
-    wlCtx.lineTo(px + pw - 9, py + ph);
-    wlCtx.lineTo(px + 6, py + ph - 5);
-    wlCtx.closePath();
-    wlCtx.fill();
-
-    // Exposed scarred stone patch inside peeled tear
-    wlCtx.fillStyle = 'rgba(118, 106, 86, 0.44)';
-    wlCtx.fillRect(px + pw * 0.22, py + ph * 0.25, pw * 0.44, ph * 0.42);
   }
 
   // Rising damp / greenish-brown harbour moss near lower courses

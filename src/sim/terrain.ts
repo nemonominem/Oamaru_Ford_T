@@ -527,6 +527,45 @@ export function getTerrainHeightAndSurface(
   };
 }
 
+/**
+ * Shared rendered ground elevation (wharf deck, road ribbons + yLift, raised flagstones +0.004,
+ * or base terrain) used across world props, traffic actors, passengers, and grounding audits.
+ */
+export function getRenderedGroundHeight(x: number, z: number): number {
+  if (x >= 103 && x <= 168 && Math.abs(z) <= 7.2) {
+    return 1.075;
+  }
+
+  if (isOnFootpath(x, z)) {
+    return getTerrainHeightAndSurface(x, z, true).height + 0.004;
+  }
+
+  let roadLift = 0;
+  if (x >= 88.2 && x <= 101.8 && z >= -22 && z <= 22) roadLift = Math.max(roadLift, 0.038);
+  if (x >= 12 && x <= 104 && z >= -7.2 && z <= 7.2) roadLift = Math.max(roadLift, 0.036);
+  if (x >= -112 && x <= 12 && z >= -7.2 && z <= 7.2) roadLift = Math.max(roadLift, 0.03);
+  if (x >= -160 && x <= 102 && ((z >= 110.8 && z <= 125.2) || (z >= 188.8 && z <= 203.2))) {
+    roadLift = Math.max(roadLift, 0.03);
+  }
+  if (
+    (x >= -30.8 && x <= -17.2 && z >= -95 && z <= 122) ||
+    (x >= -159 && x <= 102 && z >= -74.8 && z <= -61.2) ||
+    (x >= -159.2 && x <= -144.8 && z >= -156 && z <= 204) ||
+    (x >= -160 && x <= -96.5 && z >= -155.2 && z <= -140.8) ||
+    (x >= 88.2 && x <= 101.8 && z >= -95 && z <= 204)
+  ) {
+    roadLift = Math.max(roadLift, 0.028);
+  }
+  if (x >= -111.5 && x <= -96.5 && z >= -156 && z <= 125) roadLift = Math.max(roadLift, 0.026);
+  if (x >= 12 && x <= 86 && z >= -61.5 && z <= -45) roadLift = Math.max(roadLift, 0.025);
+
+  if (roadLift > 0) {
+    return getTerrainHeightAndSurface(x, z, true).height + roadLift;
+  }
+
+  return getTerrainHeightAndSurface(x, z).height;
+}
+
 export function getTerrainSample(x: number, z: number): TerrainSample {
   const center = getTerrainHeightAndSurface(x, z, true);
   const eps = 0.25;

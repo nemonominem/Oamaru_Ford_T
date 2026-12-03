@@ -1,6 +1,6 @@
 # Oamaru 1914 — Feature Ideas & Status Tracker
 
-**Version:** `v1.8.0` · **Related Docs:** [`GAME_DESIGN.md`](./GAME_DESIGN.md) (Executed Design) · [`HISTORY.md`](./HISTORY.md) (Historical Accuracy Register) · [`TOUCHES.md`](./TOUCHES.md) (Granular Touches) · [`PERSONALITIES.md`](./PERSONALITIES.md) (Characters) · [`FIXES_AUDIT.md`](./FIXES_AUDIT.md) (Version & Fixes Log) · [`PLATFORM.md`](./PLATFORM.md) (Desktop & Mobile)
+**Version:** `v1.9.0` · **Related Docs:** [`GAME_DESIGN.md`](./GAME_DESIGN.md) (Executed Design) · [`HISTORY.md`](./HISTORY.md) (Historical Accuracy Register) · [`TOUCHES.md`](./TOUCHES.md) (Granular Touches) · [`PERSONALITIES.md`](./PERSONALITIES.md) (Characters) · [`FIXES_AUDIT.md`](./FIXES_AUDIT.md) (Version & Fixes Log) · [`PLATFORM.md`](./PLATFORM.md) (Desktop & Mobile)
 
 Every feature idea below carries an explicit implementation status verified against the current codebase:
 - **`done`** — Shipped and documented in [`GAME_DESIGN.md`](./GAME_DESIGN.md) / [`PLATFORM.md`](./PLATFORM.md)
@@ -14,7 +14,7 @@ Every feature idea below carries an explicit implementation status verified agai
 | # | Idea | Status | Documented Where (if executed) |
 |---|---|---|---|
 | 1 | Structured Errand / Route System | **`partial`** | `GAME_DESIGN.md` §1 (`src/sim/errands.ts`) |
-| 2 | Achievement & Milestone System | **`done`** | `GAME_DESIGN.md` §1 (`src/sim/achievements.ts`, `ControlDock.tsx`) |
+| 2 | Achievement & Milestone System | **`done`** | `GAME_DESIGN.md` §1 (`src/sim/achievements.ts`, `WorkshopSheet.tsx`) |
 | 3 | Weather & Season Progression | **`partial`** | `GAME_DESIGN.md` §2 (`src/sim/climate.ts`) |
 | 4 | Refined Planetary Transmission Physics | **`partial`** | `GAME_DESIGN.md` §1, §4 (`src/sim/physics.ts`) |
 | 5 | Expanded Environmental Interactions | **`done`** | `GAME_DESIGN.md` §2, §3 (`src/sim/oamaruTraffic.ts`) |
@@ -23,7 +23,7 @@ Every feature idea below carries an explicit implementation status verified agai
 | 8 | Historical Vehicle Variants | **`not done`** | — |
 | 9 | NPC Character Development & Local Voices | **`done`** | `GAME_DESIGN.md` §3, §4 (`streetVoices.ts`, `passengers.ts`, `audio.ts`) |
 | 10 | Integrated Historical Encyclopedia & Guided Tour | **`done`** | `GAME_DESIGN.md` §1, §2 (`historicalBuildings.ts`, `StartShieldModal.tsx`) |
-| 11 | Accessibility & Driving Mode Options | **`partial`** | `GAME_DESIGN.md` §3, `PLATFORM.md` (`App.tsx`, `ControlDock.tsx`) |
+| 11 | Accessibility & Driving Mode Options | **`partial`** | `GAME_DESIGN.md` §3, `PLATFORM.md` (`App.tsx`, `WorkshopSheet.tsx`) |
 | 12 | Performance & Platform Considerations | **`partial`** | `PLATFORM.md` (`MobileTouchControls.tsx`, `OamaruViewport.tsx`) |
 | 13 | Time-Based Events & Leaderboards | **`not done`** | — (local lap timing & courtesy saved locally only) |
 | 14 | User-Created Content Pipeline | **`not done`** | — |
@@ -41,7 +41,7 @@ Every feature idea below carries an explicit implementation status verified agai
 - **Not done**: 5–10 difficulty-tiered routes and progressive route unlocking.
 
 ### 2. Achievement & Milestone System — `Status: done`
-- **Done**: 6 Oamaru 1914 heritage milestones (*First Ignition*, *Arthur's Apprentice*, *Oamaru Chauffeur*, *Cape Wanbrow Climber*, *Four Seasons in One Day*, *Oamaru Gentleman*) persisted in `localStorage` (`src/sim/achievements.ts`), complete with chime notifications, HUD unlock toasts, and a dedicated **Milestones** drawer in `ControlDock.tsx`; documented in `GAME_DESIGN.md` §1.
+- **Done**: 6 Oamaru 1914 heritage milestones (*First Ignition*, *Arthur's Apprentice*, *Oamaru Chauffeur*, *Cape Wanbrow Climber*, *Four Seasons in One Day*, *Oamaru Gentleman*) persisted in `localStorage` (`src/sim/achievements.ts`), complete with chime notifications, HUD unlock toasts, and a **Milestones** section inside **Pause (`Esc`) → Map & Journal** (`WorkshopSheet.tsx`); documented in `GAME_DESIGN.md` §1.
 
 ### 3. Weather & Season Progression — `Status: partial`
 - **Done**: Southern Hemisphere astronomical daylight and temperature curve (`src/sim/climate.ts`), `Auto` seasonal weather probabilities, 5 selectable weather states (`sunny`, `cloudy`, `rainy`, `snowy`, `windy`), time-of-day presets, wet/snow road traction, working windscreen wiper, and winter snow cover; documented in `GAME_DESIGN.md` §2.
@@ -60,7 +60,7 @@ Every feature idea below carries an explicit implementation status verified agai
 - *(Optional future polish: splash water particles when driving through puddles.)*
 
 ### 6. Photo Mode with Historical Context — `Status: partial`
-- **Done**: Four camera presets (`Driver`, `Chase`, `Bonnet`, `Cinema Orbit`), `HUD` hide toggle (`KeyU`), dedicated **1914 Postcard Snapshot (`F12` / `Snapshot` button)** exporting caption-stamped PNGs with the nearest architectural landmark, independent-angle WebM video recording (`src/components/OamaruViewport.tsx`), and 21 clickable historical building plaques (`src/sim/historicalBuildings.ts`); documented in `GAME_DESIGN.md` §3 & `PLATFORM.md`.
+- **Done**: Four camera presets (`Driver`, `Chase`, `Bonnet`, `Cinema Orbit`), named **Photo Mode** (`WorkshopSheet.tsx` → `Camera & Postcard`) hiding HUD chrome, `HUD` Minimal toggle (`KeyU`), dedicated **1914 Postcard Snapshot (`F2` / `F12` / `Save Postcard`)** exporting caption-stamped PNGs with the nearest architectural landmark, independent-angle WebM video recording (`src/components/OamaruViewport.tsx`), and 21 clickable historical building plaques (`src/sim/historicalBuildings.ts`); documented in `GAME_DESIGN.md` §3 & `PLATFORM.md`.
 - **Not done**: In-app multi-photo gallery and one-click social sharing.
 
 ---
@@ -87,7 +87,7 @@ Every feature idea below carries an explicit implementation status verified agai
 - **Done**: Heritage Plaques & Town Map drawer detailing 21 Oamaru landmarks (`src/sim/historicalBuildings.ts`), Start Shield quick instructions (`src/components/StartShieldModal.tsx`), Mechanic Arthur's 6-step interactive cockpit tour (`src/sim/passengers.ts`), and Unity C# reference scripts (`src/sim/unityScripts.ts`); documented in `GAME_DESIGN.md` §1 & §2.
 
 ### 11. Accessibility & Driving Mode Options — `Status: partial`
-- **Done**: Accessible `WASD` vs Authentic `3-Pedal` driving modes, Mechanic Arthur's step-by-step tutorial, touch-aware control hints (`C-011`) replacing keyboard hotkeys when `MobileTouchControls` is active, `Fun` vs `Realistic` quality/visual toggle (`KeyF`), HUD visibility toggle (`KeyU`), and movable/resizable Control Dock (`src/components/ControlDock.tsx`); documented in `GAME_DESIGN.md` §3 & `PLATFORM.md`.
+- **Done**: Accessible `WASD` vs Authentic `3-Pedal` driving modes, Mechanic Arthur's step-by-step tutorial, touch-aware control hints (`C-011`), `Fun` vs `Realistic` quality/visual toggle inside Settings, HUD Full/Minimal toggle (`KeyU`), `Hold R (1s)` safe reset, always-visible `InstrumentPill`, live `LiveHandsStrip`, and pausing tabbed `WorkshopSheet.tsx` (`Esc`); documented in `GAME_DESIGN.md` §3 & `PLATFORM.md`.
 - **Not done**: Colour-blindness surface filters and a configurable beginner speed cap.
 
 ### 12. Performance & Platform Considerations — `Status: partial`

@@ -327,10 +327,10 @@ export function createCharacterPool(): CharacterAssetPool {
     g.scale.setScalar(scale);
 
     const activeSkin = preset === 'farmer' || preset === 'worker' ? farmerSkinMat : skinMat;
-    const torsoY = seated ? 0.31 : 1.18;
-    const shoulderY = seated ? 0.49 : 1.38;
-    const hipY = seated ? 0.09 : 0.92;
-    const headY = seated ? 0.67 : 1.54;
+    const torsoY = seated ? 0.31 : 1.1425;
+    const shoulderY = seated ? 0.49 : 1.3425;
+    const hipY = seated ? 0.09 : 0.8825;
+    const headY = seated ? 0.67 : 1.5025;
 
     // Head + Jaw + Eyes + Ears + Nose + Period Hats & Facial Hair
     const headPivot = new THREE.Group();
@@ -445,17 +445,17 @@ export function createCharacterPool(): CharacterAssetPool {
       // Edwardian skirt, boots & waist sash
       if (!seated) {
         const skirtUpper = new THREE.Mesh(track(new THREE.CylinderGeometry(0.15, 0.27, 0.54, 14)), skirtMat);
-        skirtUpper.position.set(0, 0.72, 0);
+        skirtUpper.position.set(0, 0.6825, 0);
         skirtUpper.castShadow = true;
         const skirtFlounce = new THREE.Mesh(track(new THREE.CylinderGeometry(0.262, 0.34, 0.43, 14)), skirtMat);
-        skirtFlounce.position.set(0, 0.265, 0);
+        skirtFlounce.position.set(0, 0.2275, 0);
         skirtFlounce.castShadow = true;
         bodyAndHeadGroup.add(skirtUpper, skirtFlounce);
         [-0.085, 0.085].forEach((bx) => {
           const sole = new THREE.Mesh(bootSoleGeo, leatherBootMat);
-          sole.position.set(bx, 0.018, 0.03);
+          sole.position.set(bx, 0.0175, 0.03);
           const vamp = new THREE.Mesh(bootUpperGeo, leatherBootMat);
-          vamp.position.set(bx, 0.052, 0.02);
+          vamp.position.set(bx, 0.0515, 0.02);
           bodyAndHeadGroup.add(sole, vamp);
         });
       } else {
@@ -661,19 +661,19 @@ export function createCharacterPool(): CharacterAssetPool {
       bodyAndHeadGroup.add(tie);
     } else if (preset === 'piper') {
       const kilt = new THREE.Mesh(track(new THREE.CylinderGeometry(0.16, 0.275, 0.48, 16)), tartanMat);
-      kilt.position.set(0, 0.78, 0);
+      kilt.position.set(0, 0.7425, 0);
       kilt.castShadow = true;
       const sporran = new THREE.Mesh(track(new THREE.BoxGeometry(0.13, 0.17, 0.055)), hoseCreamMat);
-      sporran.position.set(0, 0.78, 0.215);
+      sporran.position.set(0, 0.7425, 0.215);
       const sporranTop = new THREE.Mesh(track(new THREE.BoxGeometry(0.136, 0.044, 0.06)), leatherBootMat);
-      sporranTop.position.set(0, 0.87, 0.215);
+      sporranTop.position.set(0, 0.8325, 0.215);
       const plaidSash = new THREE.Mesh(track(new THREE.BoxGeometry(0.135, 0.54, 0.21)), tartanMat);
-      plaidSash.position.set(-0.04, 1.22, 0);
+      plaidSash.position.set(-0.04, 1.1825, 0);
       plaidSash.rotation.z = 0.52;
       const belt = new THREE.Mesh(track(new THREE.BoxGeometry(0.36, 0.058, 0.205)), leatherBootMat);
-      belt.position.set(0, 1.0, 0);
+      belt.position.set(0, 0.9625, 0);
       const buckle = new THREE.Mesh(track(new THREE.BoxGeometry(0.08, 0.07, 0.025)), brassMat);
-      buckle.position.set(0, 1.0, 0.112);
+      buckle.position.set(0, 0.9625, 0.112);
       bodyAndHeadGroup.add(kilt, sporran, sporranTop, plaidSash, belt, buckle);
     } else if (preset === 'worker') {
       const belt = new THREE.Mesh(track(new THREE.BoxGeometry(0.34, 0.052, 0.19)), harnessLeatherMat);
@@ -1072,7 +1072,7 @@ export function createCharacterPool(): CharacterAssetPool {
 
     const sGroup = new THREE.Group();
     const bodyGrp = new THREE.Group();
-    bodyGrp.position.set(0, seated ? 0.25 : 0.54, seated ? -0.02 : 0);
+    bodyGrp.position.set(0, seated ? 0.25 : 0.5225, seated ? -0.02 : 0);
     if (seated) bodyGrp.rotation.x = -0.32;
 
     const core = new THREE.Mesh(sheepBodyCoreGeo, sheepWoolMat);
@@ -1279,7 +1279,7 @@ export function createCharacterPool(): CharacterAssetPool {
       [-0.09, -0.19],
     ].forEach(([lx, lz]) => {
       const hip = new THREE.Group();
-      hip.position.set(lx, 0.31, lz);
+      hip.position.set(lx, 0.326, lz);
       const upper = new THREE.Mesh(collieUpperLegGeo, coatMat);
       upper.position.set(0, -0.08, 0);
       upper.castShadow = true;

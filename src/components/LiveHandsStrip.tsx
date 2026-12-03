@@ -33,6 +33,14 @@ export const LiveHandsStrip: React.FC<LiveHandsStripProps> = ({
   const leverSlot =
     telemetry.handbrakePos > 0.7 ? 'park' : telemetry.handbrakePos < 0.25 ? 'high' : 'neutral';
 
+  const returnFocusToCanvas = (el?: HTMLElement | null) => {
+    el?.blur();
+    const canvasEl = document.querySelector('main canvas');
+    if (canvasEl instanceof HTMLElement) {
+      canvasEl.focus({ preventScroll: true });
+    }
+  };
+
   return (
     <div
       data-testid="live-hands-strip"
@@ -51,6 +59,9 @@ export const LiveHandsStrip: React.FC<LiveHandsStripProps> = ({
                 step={0.02}
                 value={telemetry.handThrottle}
                 onChange={(e) => onHandThrottleChange(Number(e.target.value))}
+                onPointerUp={(e) => returnFocusToCanvas(e.currentTarget)}
+                onMouseUp={(e) => returnFocusToCanvas(e.currentTarget)}
+                onTouchEnd={(e) => returnFocusToCanvas(e.currentTarget)}
                 aria-label="Hand throttle"
                 className="w-16 accent-[#D4A656] cursor-pointer"
               />
@@ -64,6 +75,9 @@ export const LiveHandsStrip: React.FC<LiveHandsStripProps> = ({
                 step={0.02}
                 value={telemetry.sparkAdvance}
                 onChange={(e) => onSparkAdvanceChange(Number(e.target.value))}
+                onPointerUp={(e) => returnFocusToCanvas(e.currentTarget)}
+                onMouseUp={(e) => returnFocusToCanvas(e.currentTarget)}
+                onTouchEnd={(e) => returnFocusToCanvas(e.currentTarget)}
                 aria-label="Spark advance"
                 className="w-16 accent-[#D4A656] cursor-pointer"
               />
@@ -82,7 +96,10 @@ export const LiveHandsStrip: React.FC<LiveHandsStripProps> = ({
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => onHandbrakeLeverChange(item.pos)}
+                  onClick={(e) => {
+                    onHandbrakeLeverChange(item.pos);
+                    returnFocusToCanvas(e.currentTarget);
+                  }}
                   className={`rounded px-2 py-1 text-[10px] font-semibold transition-colors cursor-pointer ${
                     leverSlot === item.id
                       ? 'bg-[#D4A656] text-[#17130E]'
@@ -106,9 +123,18 @@ export const LiveHandsStrip: React.FC<LiveHandsStripProps> = ({
                   key={p.id}
                   type="button"
                   onPointerDown={() => onPedalPress(p.id, true)}
-                  onPointerUp={() => onPedalPress(p.id, false)}
-                  onPointerLeave={() => onPedalPress(p.id, false)}
-                  onPointerCancel={() => onPedalPress(p.id, false)}
+                  onPointerUp={(e) => {
+                    onPedalPress(p.id, false);
+                    returnFocusToCanvas(e.currentTarget);
+                  }}
+                  onPointerLeave={(e) => {
+                    onPedalPress(p.id, false);
+                    e.currentTarget.blur();
+                  }}
+                  onPointerCancel={(e) => {
+                    onPedalPress(p.id, false);
+                    e.currentTarget.blur();
+                  }}
                   className="rounded border border-white/15 bg-white/8 px-2 py-1 text-[10px] font-medium text-[#EAE2D3] active:bg-[#D4A656] active:text-[#17130E] cursor-pointer select-none"
                 >
                   {p.label}
@@ -122,7 +148,10 @@ export const LiveHandsStrip: React.FC<LiveHandsStripProps> = ({
       <div className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#161411]/92 px-2 py-1.5 text-xs text-[#F4EFE6] shadow-xl backdrop-blur-[2px]">
         <button
           type="button"
-          onClick={onHorn}
+          onClick={(e) => {
+            onHorn();
+            returnFocusToCanvas(e.currentTarget);
+          }}
           title="Brass Horn (H)"
           className="flex items-center gap-1 rounded-lg border border-[#D4A656]/40 bg-[#D4A656]/15 px-2.5 py-1 text-[11px] font-semibold text-[#E8C073] hover:bg-[#D4A656]/28 cursor-pointer"
         >
@@ -132,7 +161,10 @@ export const LiveHandsStrip: React.FC<LiveHandsStripProps> = ({
 
         <button
           type="button"
-          onClick={onToggleIgnition}
+          onClick={(e) => {
+            onToggleIgnition();
+            returnFocusToCanvas(e.currentTarget);
+          }}
           title="Ignition Switch (I)"
           className={`flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold cursor-pointer transition-colors ${
             telemetry.ignitionOn
@@ -147,7 +179,10 @@ export const LiveHandsStrip: React.FC<LiveHandsStripProps> = ({
         {!telemetry.engineRunning && (
           <button
             type="button"
-            onClick={onCrankEngine}
+            onClick={(e) => {
+              onCrankEngine();
+              returnFocusToCanvas(e.currentTarget);
+            }}
             disabled={!telemetry.ignitionOn || telemetry.crankingProgress > 0}
             title="Hand-Crank Engine (C)"
             className="flex items-center gap-1 rounded-lg bg-[#D4A656] px-2.5 py-1 text-[11px] font-semibold text-[#17130E] hover:bg-[#e1b76a] disabled:opacity-45 cursor-pointer"

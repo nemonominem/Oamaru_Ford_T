@@ -1,5 +1,7 @@
 # HISTORY.md - Historical Accuracy Register (Oamaru, 1914)
 
+> **Source of truth:** this file in the AI Studio workspace. Copies on GitHub or in a local clone are read-only mirrors: never edit them. A session that cannot reach AI Studio queues its changes in claude-player-qa/PENDING.md (Claude's local folder) instead.
+
 The town must be historically accurate. This register records what is verified, refuted or unverified about 1914 Oamaru, with sources. It outranks TOUCHES.md, GAME_DESIGN.md and IDEAS.md on questions of fact. Maintained by Claude (historical-accuracy checker); Gemini may propose entries marked unverified, but must not build on unverified facts.
 
 ## Rules

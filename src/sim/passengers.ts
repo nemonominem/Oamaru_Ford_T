@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { createCharacterPool } from './characterModels';
 import { ModelTInstrumentKey } from './modelTGeometry';
-import { getTerrainHeightAndSurface } from './terrain';
+import { getRenderedGroundHeight } from './terrain';
 import { ControlMode, TrialMode, VehicleState } from './types';
 
 export type PassengerId = 'mechanic' | 'sheep' | 'lady' | 'schoolboy' | 'captain';
@@ -838,7 +838,7 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
 
   const runtimes: PassengerRuntime[] = PASSENGERS.map((spec) => {
     const waitingAnchor = new THREE.Group();
-    const wy = getTerrainHeightAndSurface(spec.pickupX, spec.pickupZ).height;
+    const wy = getRenderedGroundHeight(spec.pickupX, spec.pickupZ);
     waitingAnchor.position.set(spec.pickupX, wy, spec.pickupZ);
 
     const waitingRig = createPassengerMesh(spec.id, false);
@@ -1062,7 +1062,7 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
       let atPreferredDropoff = false;
       if (onboardId) {
         const spec = getPassengerById(onboardId);
-        const dropH = getTerrainHeightAndSurface(spec.dropoffX, spec.dropoffZ).height;
+        const dropH = getRenderedGroundHeight(spec.dropoffX, spec.dropoffZ);
         const dDrop = Math.hypot(state.x - spec.dropoffX, state.z - spec.dropoffZ);
         dropoffGroup.visible = true;
         dropoffGroup.position.set(spec.dropoffX, dropH + 0.05, spec.dropoffZ);

@@ -44,6 +44,7 @@ import {
   OAMARU_LANDMARKS,
   SPEED_TRAP_ZONE,
   WORLD_COLLIDERS,
+  getRenderedGroundHeight,
   getTerrainHeightAndSurface,
 } from '../sim/terrain';
 import { installHeightFog } from '../sim/heightFog';
@@ -317,7 +318,7 @@ function clampCameraOutsideBuildings(pos: THREE.Vector3, target: THREE.Vector3):
   }
 
   // 3. Keep camera cleanly above ground/kerb height
-  const groundH = getTerrainHeightAndSurface(pos.x, pos.z).height;
+  const groundH = getRenderedGroundHeight(pos.x, pos.z);
   if (pos.y < groundH + 0.65) {
     pos.y = groundH + 0.65;
   }
@@ -417,6 +418,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
   startShieldOpenRef.current = startShieldOpen;
   const qualityModeRef = useRef(qualityMode);
   qualityModeRef.current = qualityMode;
+  const photoModeRef = useRef(photoMode);
+  photoModeRef.current = photoMode;
   const touchControlsEnabledRef = useRef(touchControlsEnabled);
   touchControlsEnabledRef.current = touchControlsEnabled;
   const onTelemetryRef = useRef(onTelemetryTick);
@@ -441,6 +444,25 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       isSoftwareGlRef.current ? 1 : Math.min(window.devicePixelRatio, qualityMode === 'realistic' ? 2 : 1.5)
     );
   }, [qualityMode]);
+
+  useEffect(() => {
+    if (gamePaused || startShieldOpen) return;
+    const rafId = window.requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (
+        active instanceof HTMLElement &&
+        active !== document.body &&
+        (active.tagName === 'BUTTON' || active.tagName === 'A' || active.tagName === 'INPUT')
+      ) {
+        active.blur();
+      }
+      const canvasEl = rendererRef.current?.domElement;
+      if (canvasEl && document.activeElement !== canvasEl) {
+        canvasEl.focus({ preventScroll: true });
+      }
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [gamePaused, startShieldOpen, photoMode]);
 
   const [contextLost, setContextLost] = useState(false);
   const [dialogue, setDialogue] = useState<StreetDialogueEvent | null>(null);
@@ -534,10 +556,18 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     renderer.shadowMap.type = THREE.PCFShadowMap;
 
     const canvas = renderer.domElement;
+    canvas.tabIndex = -1;
     canvas.style.display = 'block';
     canvas.style.width = '100%';
     canvas.style.height = '100%';
+    canvas.style.outline = 'none';
     container.appendChild(canvas);
+    const focusCanvasOnPointer = () => {
+      if (!gamePausedRef.current && !startShieldOpenRef.current) {
+        canvas.focus({ preventScroll: true });
+      }
+    };
+    canvas.addEventListener('pointerdown', focusCanvasOnPointer);
 
     const handleContextLost = (e: Event) => {
       e.preventDefault();
@@ -938,7 +968,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             const az = st.z + fz * aheadDist + rz * latDist * sgn;
             const surf = getTerrainHeightAndSurface(ax, az);
             if (surf.surface === 'water') continue;
-            const ay = surf.height + eyeAboveGround;
+            const ay = getRenderedGroundHeight(ax, az) + eyeAboveGround;
             const clearNow = isCameraSightClear(ax, ay, az, st.x, st.y + 1.0, st.z, 1.0);
             const midX = st.x + fx * (aheadDist * 0.65);
             const midZ = st.z + fz * (aheadDist * 0.65);
@@ -1020,7 +1050,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             if (rDist > 52 || rDist < 2.2) {
               needCut = true;
             } else {
-              const ry = getTerrainHeightAndSurface(rv.x, rv.z).height;
+              const ry = getRenderedGroundHeight(rv.x, rv.z);
               const sinR = Math.sin(rv.yaw);
               const cosR = Math.cos(rv.yaw);
               const px = rv.x + cosR * 0.34 - sinR * 0.15;
@@ -1090,7 +1120,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           } else if (shot === 'rival-passenger') {
             const rv = traffic.getRivalCarStates()[rivalIdx];
             if (rv) {
-              const ry = getTerrainHeightAndSurface(rv.x, rv.z).height;
+              const ry = getRenderedGroundHeight(rv.x, rv.z);
               const sinR = Math.sin(rv.yaw);
               const cosR = Math.cos(rv.yaw);
               _desiredCamPos.set(
@@ -1611,19 +1641,23 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
     const afterDraw = (cb: () => void) => {
       const gl = renderer.getContext() as WebGL2RenderingContext;
-      const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      const sync = typeof gl.fenceSync === 'function' ? gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) : null;
       gl.flush();
+      const startedAt = performance.now();
       const poll = () => {
-        if (disposed) return;
-        const status = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
-        if (status === gl.UNSIGNALED) {
-          frameId = window.setTimeout(poll, 5);
+        if (disposed) {
+          if (sync) gl.deleteSync(sync);
+          return;
+        }
+        const status = sync ? gl.getSyncParameter(sync, gl.SYNC_STATUS) : gl.SIGNALED;
+        if (status === gl.UNSIGNALED && performance.now() - startedAt < 2500) {
+          frameId = requestAnimationFrame(poll);
         } else {
           if (sync) gl.deleteSync(sync);
-          frameId = window.setTimeout(cb, 80);
+          frameId = window.setTimeout(cb, 140);
         }
       };
-      frameId = window.setTimeout(poll, 5);
+      frameId = requestAnimationFrame(poll);
     };
 
     let lastRaceGridTrigger = -1;
@@ -1826,6 +1860,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           snapshot: () => unknown;
           stepTraffic: (steps: number, stepDt?: number) => unknown[];
           stepArthur: (steps: number, stepDt?: number) => unknown[];
+          groundingAudit: () => unknown;
           audio: () => unknown;
           speechLog: () => unknown[];
           clearSpeechLog: () => void;
@@ -1843,9 +1878,16 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       snapshot: () => {
         const s = vehicleStateRef.current;
         const c = controlsRef.current;
+        const qaCamera: 'driver' | 'chase' | 'bonnet' | 'orbit' | 'photo' =
+          photoModeRef.current || (isRecordingActive && recordCameraModeRef.current === 'orbit')
+            ? 'photo'
+            : cameraModeRef.current === 'cockpit'
+              ? 'driver'
+              : cameraModeRef.current;
         return {
           t: elapsed,
           paused: Boolean(gamePausedRef.current),
+          camera: qaCamera,
           mode: trialModeRef.current,
           arthurActive: arthurTour.isActive(),
           arthurPhase: arthurTour.getPhase(),
@@ -1856,6 +1898,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             brakeInput: Number(c.brakeInput.toFixed(3)),
             reverseInput: c.reverseInput,
             steer: Number(c.steer.toFixed(3)),
+            handbrakePos: Number(c.handbrakePos.toFixed(3)),
+            gear: s.gear,
             lowPedal: c.lowPedal,
             brakePedal: c.brakePedal,
             reversePedal: c.reversePedal,
@@ -2027,6 +2071,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           endSpeedMps: Number(probeState.speedMps.toFixed(2)),
         };
       },
+      groundingAudit: () => traffic.getGroundingAudit(),
       audio: () => audioRef.current.getQaAudioSnapshot(),
       speechLog: () => audioRef.current.getQaSpeechLog(),
       clearSpeechLog: () => audioRef.current.clearQaSpeechLog(),
@@ -2069,6 +2114,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     };
 
     let lastPausedRenderKey = '';
+    let lastOccupantModeInLoop: 'player-driver' | 'arthur-driver' | 'handover' = 'player-driver';
+    let lastHandoverTInLoop = 0;
 
     const tick = () => {
       if (disposed) return;
@@ -2084,15 +2131,49 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
         const pState = vehicleStateRef.current;
         const pEnv = envRef.current;
-        const pausedKey = `${pState.x.toFixed(2)}|${pState.z.toFixed(2)}|${pEnv.weather}|${pEnv.timeHour.toFixed(2)}|${pEnv.dayOfYear}|${qualityModeRef.current}`;
+        const pCam = cameraModeRef.current;
+        const pPhoto = photoModeRef.current ? 1 : 0;
+        const pausedKey = `${pState.x.toFixed(2)}|${pState.z.toFixed(2)}|${pEnv.weather}|${pEnv.timeHour.toFixed(2)}|${pEnv.dayOfYear}|${qualityModeRef.current}|${pCam}|${pPhoto}`;
         if (pausedKey !== lastPausedRenderKey) {
           lastPausedRenderKey = pausedKey;
           modelT.root.position.set(pState.x, pState.y, pState.z);
           _carEuler.set(pState.pitch, pState.yaw, pState.roll, 'YXZ');
           modelT.root.quaternion.setFromEuler(_carEuler);
-          if (elapsed === 0 && camera.position.lengthSq() < 0.01) {
-            camera.position.set(pState.x - 5.8, pState.y + 2.4, pState.z - 4.4);
-            camera.lookAt(pState.x, pState.y + 0.9, pState.z);
+          const pOccupantMode = arthurTour.isActive() ? lastOccupantModeInLoop : 'player-driver';
+          modelT.setOccupantMode(pOccupantMode, pCam === 'cockpit');
+          orbitControls.enabled = pCam === 'orbit';
+          if (pCam === 'orbit') {
+            if (elapsed === 0 && camera.position.lengthSq() < 0.01) {
+              camera.position.set(pState.x - 5.8, pState.y + 2.4, pState.z - 4.4);
+              _currentLookAt.set(pState.x, pState.y + 0.9, pState.z);
+              camera.lookAt(_currentLookAt);
+            } else if (prevCamMode !== 'orbit') {
+              orbitControls.target.set(pState.x, pState.y + 1.02, pState.z);
+              _currentLookAt.set(pState.x, pState.y + 1.02, pState.z);
+              mainCinema.pickNextShot(pState, elapsed);
+              mainCinema.stepCamera(camera, _currentLookAt, pState, elapsed, 0.016, true);
+            }
+            if (Math.abs(camera.fov - 46) > 0.05) {
+              camera.fov = 46;
+              camera.updateProjectionMatrix();
+            }
+          } else {
+            updateStandardCameraPose(
+              camera,
+              _currentLookAt,
+              pCam,
+              pState,
+              0.016,
+              true,
+              pOccupantMode,
+              lastHandoverTInLoop,
+              headLookYaw,
+              headLookPitch
+            );
+          }
+          prevCamMode = pCam;
+          if (vignetteRef.current) {
+            vignetteRef.current.style.opacity = pCam === 'cockpit' ? '1' : '0';
           }
           sky.dome.position.copy(camera.position);
           renderer.render(scene, camera);
@@ -2214,7 +2295,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           passengers.resetAll();
           audioRef.current.stopSpeech();
           arthurTour.startTour(state, controls);
-          state.y = getTerrainHeightAndSurface(state.x, state.z).height + 0.036;
+          state.y = getRenderedGroundHeight(state.x, state.z) + 0.036;
           passengers.setArthurTourActive(true);
           traffic.setArthurTourSuppressGrudge(true);
           headLookTargetYaw = 0;
@@ -2252,7 +2333,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           // Snap Model T onto Row 2 of the Harbour Street Start Grid beside all 10 competitors
           const gridX = -59.4;
           const gridZ = -1.35;
-          const gridTerrainY = getTerrainHeightAndSurface(gridX, gridZ).height + 0.036;
+          const gridTerrainY = getRenderedGroundHeight(gridX, gridZ) + 0.036;
           state.x = gridX;
           state.z = gridZ;
           state.y = gridTerrainY;
@@ -2655,7 +2736,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         const sideJitter = (Math.random() - 0.5) * 1.4;
         const sparkX = state.x + fwdX * (1.2 + Math.random() * 1.8) - fwdZ * sideJitter;
         const sparkZ = state.z + fwdZ * (1.2 + Math.random() * 1.8) + fwdX * sideJitter;
-        const sparkY = getTerrainHeightAndSurface(sparkX, sparkZ).height + 0.35 + Math.random() * 0.7;
+        const sparkY = getRenderedGroundHeight(sparkX, sparkZ) + 0.35 + Math.random() * 0.7;
         sparkGroup.position.set(sparkX, sparkY, sparkZ);
         sparkGroup.visible = true;
         gunshotSparkTimer = 0.22;
@@ -3675,6 +3756,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       }
       prevFocusStepActive = activeInstrumentStep !== null;
 
+      lastOccupantModeInLoop = tourRes.occupantMode;
+      lastHandoverTInLoop = tourRes.handoverT;
       const mainFirstPerson = camMode === 'cockpit' || (activeInstrumentStep?.interiorShot ?? false);
       modelT.setOccupantMode(tourRes.occupantMode, mainFirstPerson);
       modelT.updateOccupants(
@@ -3942,6 +4025,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       canvas.removeEventListener('pointercancel', handleTouchLookUp);
       window.removeEventListener('deviceorientation', handleDeviceOrientation);
       releaseMouseLook();
+      canvas.removeEventListener('pointerdown', focusCanvasOnPointer);
       canvas.removeEventListener('webglcontextlost', handleContextLost);
       canvas.removeEventListener('webglcontextrestored', handleContextRestored);
       orbitControls.removeEventListener('start', onOrbitDragStart);
@@ -4049,7 +4133,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           {arthurTourHud.phase !== 'handover' && (
             <button
               type="button"
-              onClick={() => skipArthurTourRef.current?.()}
+              onClick={(e) => {
+                e.currentTarget.blur();
+                skipArthurTourRef.current?.();
+                rendererRef.current?.domElement.focus({ preventScroll: true });
+              }}
               className="rounded-md bg-[#D4A656] px-2 py-0.5 text-[11px] font-semibold text-[#17130E] hover:bg-[#e1b76a] shrink-0 cursor-pointer"
             >
               Take Wheel
@@ -4074,7 +4162,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             <button
               type="button"
               disabled={tourStepIdx === 0}
-              onClick={() => setTourStepIdx((i) => Math.max(0, i - 1))}
+              onClick={(e) => {
+                e.currentTarget.blur();
+                setTourStepIdx((i) => Math.max(0, i - 1));
+                rendererRef.current?.domElement.focus({ preventScroll: true });
+              }}
               className="rounded border border-white/15 bg-white/8 px-2 py-0.5 text-[11px] disabled:opacity-40 cursor-pointer"
             >
               Prev
@@ -4082,7 +4174,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             {tourStepIdx < activeLessonSteps.length - 1 ? (
               <button
                 type="button"
-                onClick={() => setTourStepIdx((i) => Math.min(activeLessonSteps.length - 1, i + 1))}
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  setTourStepIdx((i) => Math.min(activeLessonSteps.length - 1, i + 1));
+                  rendererRef.current?.domElement.focus({ preventScroll: true });
+                }}
                 className="rounded bg-[#D4A656] px-2 py-0.5 text-[11px] font-semibold text-[#17130E] cursor-pointer"
               >
                 Next
@@ -4090,9 +4186,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             ) : (
               <button
                 type="button"
-                onClick={() => {
+                onClick={(e) => {
+                  e.currentTarget.blur();
                   setTourActive(false);
                   grantAchievement.current('arthurs-apprentice');
+                  rendererRef.current?.domElement.focus({ preventScroll: true });
                 }}
                 className="rounded bg-[#73c991] px-2 py-0.5 text-[11px] font-semibold text-[#0e1f14] cursor-pointer"
               >
@@ -4101,7 +4199,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             )}
             <button
               type="button"
-              onClick={onPassengerAction}
+              onClick={(e) => {
+                e.currentTarget.blur();
+                onPassengerAction();
+                rendererRef.current?.domElement.focus({ preventScroll: true });
+              }}
               className="rounded border border-white/15 bg-white/8 px-2 py-0.5 text-[11px] text-[#CFC5B4] cursor-pointer"
             >
               Unload
@@ -4132,9 +4234,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             {passengerHud.onboardId === 'mechanic' && (
               <button
                 type="button"
-                onClick={() => {
+                onClick={(e) => {
+                  e.currentTarget.blur();
                   setTourStepIdx(0);
                   setTourActive(true);
+                  rendererRef.current?.domElement.focus({ preventScroll: true });
                 }}
                 className="rounded bg-[#D4A656]/25 px-2 py-0.5 text-[11px] font-semibold text-[#E8C073] cursor-pointer"
               >
@@ -4143,7 +4247,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             )}
             <button
               type="button"
-              onClick={onPassengerAction}
+              onClick={(e) => {
+                e.currentTarget.blur();
+                onPassengerAction();
+                rendererRef.current?.domElement.focus({ preventScroll: true });
+              }}
               className="rounded bg-[#5ec2e6] px-2 py-0.5 text-[11px] font-semibold text-[#0d1921] cursor-pointer"
             >
               Unload
@@ -4165,7 +4273,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           </span>
           <button
             type="button"
-            onClick={onPassengerAction}
+            onClick={(e) => {
+              e.currentTarget.blur();
+              onPassengerAction();
+              rendererRef.current?.domElement.focus({ preventScroll: true });
+            }}
             className="rounded bg-[#73c991] px-2 py-0.5 text-[11px] font-semibold text-[#0e1f14] shrink-0 cursor-pointer"
           >
             Board
@@ -4201,7 +4313,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           </span>
           <button
             type="button"
-            onClick={() => setStartupDismissed(true)}
+            onClick={(e) => {
+              e.currentTarget.blur();
+              setStartupDismissed(true);
+              rendererRef.current?.domElement.focus({ preventScroll: true });
+            }}
             aria-label="Dismiss Arthur distance objective"
             className="rounded px-1 text-[11px] text-[#9E9280] hover:text-white cursor-pointer"
           >
@@ -4307,7 +4423,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       {isInPhotoMode && !gamePaused && (
         <div
           data-testid="photo-mode-badge"
-          className="fixed top-3 left-[64px] sm:top-4 sm:left-[104px] z-[35] flex items-center gap-2 rounded-xl border border-[#D4A656]/60 bg-[#161411]/92 px-3 py-1.5 text-xs text-[#F4EFE6] shadow-xl"
+          className="fixed top-3 left-[64px] sm:top-4 sm:left-[120px] z-[35] flex items-center gap-2 rounded-xl border border-[#D4A656]/60 bg-[#161411]/92 px-3 py-1.5 text-xs text-[#F4EFE6] shadow-xl"
         >
           {isRecordingUi && <span className="h-2 w-2 rounded-full bg-[#e6544f] animate-pulse" />}
           <span className="font-mono-tabular font-semibold tracking-wider text-[#E8C073]">
@@ -4316,7 +4432,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           {onCaptureSnapshot && (
             <button
               type="button"
-              onClick={onCaptureSnapshot}
+              onClick={(e) => {
+                e.currentTarget.blur();
+                onCaptureSnapshot();
+                rendererRef.current?.domElement.focus({ preventScroll: true });
+              }}
               className="rounded border border-white/15 bg-white/8 px-2 py-0.5 text-[11px] hover:bg-white/15 cursor-pointer"
             >
               Postcard (F2)
@@ -4325,7 +4445,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           {onExitPhotoMode && !isRecordingUi && (
             <button
               type="button"
-              onClick={onExitPhotoMode}
+              onClick={(e) => {
+                e.currentTarget.blur();
+                onExitPhotoMode();
+                rendererRef.current?.domElement.focus({ preventScroll: true });
+              }}
               className="rounded bg-[#D4A656] px-2 py-0.5 text-[11px] font-semibold text-[#17130E] cursor-pointer"
             >
               Exit
@@ -4356,12 +4480,17 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         </div>
       )}
 
-      {/* Milestone Toast (docked bottom-right clear of top-centre 40%) */}
+      {/* Milestone Toast (docked clear of CaptionLine, MobileTouchControls, and top-centre 40%) */}
       {showHUD && !startShieldOpen && !gamePaused && !isInPhotoMode && achievementToast && (
         <div
+          data-testid="milestone-toast"
           role="status"
           aria-live="polite"
-          className="pointer-events-none fixed bottom-20 right-3 sm:right-4 z-[35] w-[min(280px,calc(100vw-24px))] rounded-xl border border-[#D4A656]/70 bg-[#18140F]/95 px-3.5 py-2 text-[#F6F1E7] shadow-2xl"
+          className={`pointer-events-none fixed z-[35] rounded-xl border border-[#D4A656]/70 bg-[#18140F]/95 px-3.5 py-2 text-[#F6F1E7] shadow-2xl ${
+            touchControlsEnabled
+              ? 'top-[102px] right-3 w-[min(230px,calc(100vw-24px))] sm:top-[68px] sm:left-4 sm:right-auto sm:w-[214px]'
+              : 'bottom-20 right-4 w-[min(280px,calc(100vw-24px))]'
+          }`}
         >
           <p className="font-mono-tabular text-[10px] uppercase tracking-wider text-[#E8C073]">
             Milestone Unlocked
@@ -4470,9 +4599,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
               {onRestartRaceGrid && (
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={(e) => {
+                    e.currentTarget.blur();
                     setRaceFinishModal(null);
                     onRestartRaceGrid();
+                    rendererRef.current?.domElement.focus({ preventScroll: true });
                   }}
                   className="rounded-lg border border-white/15 bg-white/8 px-3 py-1.5 text-xs font-medium text-[#EAE2D3] hover:bg-white/15 transition-colors cursor-pointer"
                 >
@@ -4481,7 +4612,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
               )}
               <button
                 type="button"
-                onClick={() => setRaceFinishModal(null)}
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  setRaceFinishModal(null);
+                  rendererRef.current?.domElement.focus({ preventScroll: true });
+                }}
                 className="rounded-lg bg-[#D4A656] px-3.5 py-1.5 text-xs font-semibold text-[#17130E] hover:bg-[#e1b76a] transition-colors cursor-pointer"
               >
                 Keep Racing

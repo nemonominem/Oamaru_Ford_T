@@ -1,6 +1,31 @@
 # ISSUES.md - Shared Bug & Accuracy Ledger (Oamaru 1914)
 
+> **Source of truth:** this file in the AI Studio workspace. Copies on GitHub or in a local clone are read-only mirrors: never edit them. A session that cannot reach AI Studio queues its changes in claude-player-qa/PENDING.md (Claude's local folder) instead.
+
 Single source of truth for every open problem in the game. Three reporters write here. Read it before planning any fix; update it after every fix.
+
+## Schedule (estimate)
+
+Maintained by Claude from claude-player-qa/SCHEDULE.md; refreshed every run. Gemini: read only.
+Capacity: about 60 Gemini minutes per quota day (resets ~21:00 NZ); planned to 45. Effort: S ≈ 4 min, M ≈ 9, L ≈ 20, XL split into L parts; +50% for bugs not yet reproduced. The largest item of each day goes in the 21:16 slice, smaller ones in the 09:16 and 14:16 slices. A round is republished only after the gate (lint, build, smoke test).
+
+| Quota day (from ~21:00 NZ) | Items with effort | Est. min | Republish |
+|---|---|---|---|
+| Thu 3 Dec | U-009 facade ghost windows (M+50%), U-011 Captain Pike clipping (M+50%), C-021 phone compass map (M) | 36 | - |
+| Fri 4 Dec | C-023 + U-007 + C-027 touch bands, Brake icon, phone camera distance (L), U-013 controls overlay (M), U-006 mouse look: G toggle, Chase view, hint (M) | 42 | v1.9.1, Sat 5 afternoon |
+| Sat 5 Dec | C-024 steering pad (M), Round 4a plan (S), C-034 output-based QA checks (M), U-025 sign and window flicker (M), C-028 + C-029 + C-030 Round 3b polish (3 x S, one turn) | 43 | - |
+| Sun 6 Dec | U-024 invisible walls (L+50%), U-020 voices in recordings (L) | 50, over budget: U-020 moves to Mon if U-024 runs long | - |
+| Mon 7 Dec | U-020 if moved (L), U-015 start-screen settings (S), U-016 Main Menu label (S), U-017 control-scheme naming (S), U-022 F12 conflict (S), C-040 opening camera is orbit (S), C-041 race switch confirm (S) | 44 | v1.10.0, Tue 8 |
+| Tue 8 Dec | U-018 pause-sheet tabs by purpose (M), U-027 recognisable HUD (M), U-021 recording starts in pause sheet (S), U-023 contextual help part 1 (L) | 42 | - |
+| Wed 9 Dec | U-023 part 2 (M), Round 4c plan (S), C-026 railway part 1: remove overbridge, track, level crossing with keeper, creek bridge, goods office (L), C-039 race grid shove (M) | 42 | v1.10.1, Thu 10 |
+| Thu 10 Dec | C-026 part 2: harbour siding, tank shunter, 4-6-2 express, whistle and keeper logic, race rule (L), C-016 Criterion card (S), C-035 1914 noon (S) | 28 | v1.11.0, Fri 11 |
+| Fri 11 Dec | C-014 speed gain in slides (M), C-015 grip in rain and snow (M), U-008 balcony rails (S), U-019 cats (M) | 31 | - |
+| Sat 12 Dec | U-026 market barrow (S), C-033 recording frame rate (M), C-013 QA hook on public build (S), C-037, C-038, C-031, C-032 Unity weather script (4 x S) | 33 | v1.11.1, Sun 13 |
+| Sun 13 Dec onward | C-036 snow (once a sourced figure exists), UX_ROADMAP.md round C | - | v1.12.x |
+
+Risks: a new P1 jumps into the next quota day; a day lost to the limit shifts everything by one day; "+50%" items (not yet reproduced) are the most likely to run long.
+
+ID note (3 Dec): entries logged on 2 Dec evening outside this file were merged here; their C-027 to C-030 were renumbered C-035 to C-038 because those IDs were already taken below. C-031 to C-034 and U-015 to U-027 keep their numbers.
 
 ## Reporters and ID prefixes
 
@@ -51,22 +76,50 @@ IDs are never reused. Each reporter numbers their own entries (C-001, C-002, ...
 | C-014 | 2026-11-30 | BUG | P2 | Car gains speed during a full-lock slide (energy gain in the skid model) | open | Round 4 |
 | C-015 | 2026-11-30 | BUG | P2 | Lower grip (rain, snow) does not limit cornering: yaw through a full-lock slide is the same as dry | open | Round 4 |
 | C-016 | 2026-11-30 | HIST | P3 | Criterion Hotel card claims it traded as a temperance hotel under no-licence: unverified | open | Round 4 |
-| C-017 | 2026-11-30 | UX | P2 | UX Round A-1: independent instrument pill (mph, gear, park, HOT warning; race data only in Race); Control Dock closed by default | planned | Round 3a (`plans/qa/2026-11-30_PLAN.md`) |
-| C-018 | 2026-11-30 | UX | P2 | UX Round A-2: one caption line (Arthur > prompt > chatter) plus objective chip; remove the Arthur banner and in-game title line | planned | Round 3a (`plans/qa/2026-11-30_PLAN.md`) |
-| C-019 | 2026-11-30 | BUG | P2 | UX Round A-3: release all held inputs on blur, visibilitychange, pointercancel, pause and rotation | planned | Round 3a (`plans/qa/2026-11-30_PLAN.md`) |
-| C-020 | 2026-11-30 | UX | P2 | UX Round A-4: settings, map and controls open as sheets that pause the game; never overlay live touch controls | planned | Round 3a (`plans/qa/2026-11-30_PLAN.md`) |
+| C-017 | 2026-11-30 | UX | P2 | UX Round A-1: independent instrument pill (mph, gear, park, HOT warning; race data only in Race); Control Dock closed by default | verified | `src/components/InstrumentPill.tsx`, `src/components/MobileTouchControls.tsx`, `src/App.tsx`, `QA.md`, `PLATFORM.md`, `FIXES_AUDIT.md`. Verified: Playwright (`1280×800`, `820×1180`, `768×1024`, `375×812`, `844×390` WASD & 3-Pedal) confirms `[data-testid="instrument-pill"]` visible on all viewports & under `KeyU` Minimal HUD, omits race counters in Pre-Race, shows `P4/4·L1` in Race & `Thr/Spk` in 3-Pedal; 0 overlaps (`layoutReport: []`). Claude L2 2026-12-02 (v1.9.0 dev): pill shows mph+gear at 1280x800 bottom-left and 390x844 top; stays visible under KeyU. |
+| C-018 | 2026-11-30 | UX | P2 | UX Round A-2: one caption line (Arthur > prompt > chatter) plus objective chip; remove the Arthur banner and in-game title line | verified | `src/components/OamaruViewport.tsx`, `src/App.tsx`, `GAME_DESIGN.md`, `QA.md`, `FIXES_AUDIT.md`. Verified: Playwright confirms `capCount <= 1`, `"Arthur · 21 m"` chip without auto-pull button, Arthur tour chip `"Arthur Tour · 0% Take Wheel"`, `MilestoneToast` clear of caption/touch bands, and `0` elements intersecting desktop top-centre `40%`. Claude L2 2026-12-02: one caption line bottom-centre; chip "Arthur · 21 m" under minimap; no Pull Up button (Board appears only within range). |
+| C-019 | 2026-11-30 | BUG | P2 | UX Round A-3: release all held inputs on blur, visibilitychange, pointercancel, pause and rotation | verified | `src/App.tsx`, `src/components/MobileTouchControls.tsx`, `src/components/OamaruViewport.tsx`, `FIXES_AUDIT.md`. Verified: Playwright `KeyW` held -> `blur` + `visibilitychange(hidden)` -> refocus sets `throttleInput: 0` & speed decays (`4.41 → 4.32 mph` over `0.8s`); `375×812` mobile touch `Drive` hold (`throttleInput: 1`) cleared to `0` on Pause button press. Claude L2 2026-12-02: 390x844 touch Drive held (throttleInput 1), Pause pressed: throttleInput 0. |
+| C-020 | 2026-11-30 | UX | P2 | UX Round A-4: settings, map and controls open as sheets that pause the game; never overlay live touch controls | verified | `src/components/WorkshopSheet.tsx`, `src/App.tsx`, `src/components/OamaruViewport.tsx`, `src/sim/audio.ts`, `QA.md`, `FIXES_AUDIT.md`. Verified: Playwright `768×1024` & `375×812` Pause button / `Esc` sets `snapshot().paused === true`, freezes `t`/`player.x`, preserves `handbrakePos`/`gear`, pauses/resumes `speechSynthesis` (`wasPaused: true`, `resumedAtMs > 0`, `cancelReason: null`), and hides `MobileTouchControls` while paused. Claude L2 2026-12-02: Esc (desktop) and 44x44 Pause button (390x844) open the sheet; paused true, t frozen, touch controls hidden; Resume leaves focus on BODY. |
 | C-021 | 2026-11-30 | UX | P3 | UX Round A-5: compass minimap on phones (68-84 px) plus next-turn cue; tap opens the full map | planned | Round 3b (`plans/qa/2026-11-30_PLAN.md`) |
-| C-022 | 2026-11-30 | UX | P3 | UX Round A-6: safe keys: hold R to reset, F2 alongside F12, quality toggle moved to settings, start card without key table | planned | Round 3a (`plans/qa/2026-11-30_PLAN.md`) |
+| C-022 | 2026-11-30 | UX | P3 | UX Round A-6: safe keys: hold R to reset, F2 alongside F12, quality toggle moved to settings, start card without key table | fixed-unverified | `src/App.tsx`, `src/components/StartShieldModal.tsx`, `src/components/WorkshopSheet.tsx`, `src/components/OamaruViewport.tsx`, `PLATFORM.md`, `QA.md`, `FIXES_AUDIT.md`. Verified: Start card (`v1.9.0`) renders 3 direct launch choices with `0` `<table/dl>` key tables; tap `KeyR` (`60ms`) leaves `x=-59.14`, hold `KeyR` (`1s`) resets to `x=-56`; `KeyF` unbound; Settings `Fun/Realistic` toggles; `F2` saves postcard (`Saved 1914 postcard`). Claude L2 2026-12-02: start card and F unbound confirmed; hold-R re-test inconclusive (browser pane hidden, sim ran at 0.12x real time), stays fixed-unverified. |
 | C-023 | 2026-11-30 | UX | P2 | UX Round B-7: reserved touch bands: dash band under the 3D view in portrait, corner anchors in landscape, safe-area insets | planned | Round 3b (`plans/qa/2026-11-30_PLAN.md`) |
 | C-024 | 2026-11-30 | UX | P2 | UX Round B-8: proportional spring-return steering pad (about 150 px brass arc); Left/Right buttons kept as a settings option | planned | Round 3b (`plans/qa/2026-11-30_PLAN.md`) |
-| C-025 | 2026-11-30 | UX | P2 | UX Round B-9: move the Control Dock content into the pause-sheet tabs; delete the Control Dock and the Move bar | planned | Round 3a (`plans/qa/2026-11-30_PLAN.md`) |
+| C-025 | 2026-11-30 | UX | P2 | UX Round B-9: move the Control Dock content into the pause-sheet tabs; delete the Control Dock and the Move bar | verified | `src/components/WorkshopSheet.tsx`, `src/components/LiveHandsStrip.tsx`, `src/App.tsx`, `TOUCHES.md`, `PLATFORM.md`, `GAME_DESIGN.md`, `IDEAS.md`, `QA.md`, `FIXES_AUDIT.md` (`ControlDock.tsx` removed). Verified: Playwright confirms `dockOld: 0`, live `LiveHandsStrip` outside pause, all 4 `WorkshopSheet` tabs (`Map & Journal` incl. 21 buildings w/ `Drive Here`, `Driving Setup`, `Camera & Postcard` incl. Photo Mode, `Settings` incl. Dusk/Night/Cycle presets), and Race-leave confirm dialog. Claude L2 2026-12-02: no Control Dock; live strip Horn/Ign/Crank outside pause; sheet tabs Map & Journal / Driving Setup / Camera & Postcard / Settings plus Reset Car / Enter 11-Car Race / Title. |
 | U-009 | 2026-11-30 | BUG | P2 | Whitestone facade looks diseased: faint ghost windows, sills and blotches drawn semi-transparently across the plain wall between the real 3D windows (Gilles screenshot, v1.9.0 dev) | open | Round 3a finish (see Details) |
-| U-010 | 2026-11-30 | BUG | P1 | Gilles could not switch to the Driver view (v1.9.0 dev, desktop, driving alone: no passenger, no Arthur). Not reproduced by Claude on desktop Free drive straight after start: key 1 and pause sheet Driver (1) both work | open | Round 3a finish (see Details) |
+| U-010 | 2026-11-30 | BUG | P1 | Gilles could not switch to the Driver view (v1.9.0 dev, desktop, driving alone: no passenger, no Arthur). Not reproduced by Claude on desktop Free drive straight after start: key 1 and pause sheet Driver (1) both work | verified | `src/App.tsx`, `src/components/OamaruViewport.tsx`, `src/components/LiveHandsStrip.tsx`, `src/components/WorkshopSheet.tsx`, `src/components/MobileTouchControls.tsx`. Bare desktop key `1` did not repro outside focus/paused/photo paths; guarded focus handoff to `CANVAS` on resume/sliders/buttons, paused camera+occupant renders, Photo mode exit, and Race/Arthur transitions; added `camera` to `__oamaruQa.snapshot()`. Verified: Playwright asserted `camera === 'driver'` (`activeTag === 'CANVAS'`) across Resume+`1`, Horn/`Thr` slider+`1`, Photo mode enter/exit+`1`, Pause sheet `Driver (1)`, Race+`1`, Learn with Arthur+`2`/`1`, and `390x844` mobile `Driver (1)` (`0` console/page errors). Claude L2 re-test 2026-12-03 (v1.9.0 dev + U-010/U-012 turn): desktop 1280x800 Free drive keys 2/1/3/4/1 all switch (activeElement CANVAS); pause sheet Resume then 3/1 OK; Photo mode enter, Esc, Resume, 1 gives driver; Race mode 1/3/1 OK; phone 390x844 pause sheet Camera tab Driver (1) then Resume gives driver. 0 console errors. |
 | U-011 | 2026-11-30 | BUG | P2 | Captain Pike merges with the car: seated passenger body intersects the seat/body shell and the camera ends up inside his back | open | Round 3a finish (see Details) |
-| U-012 | 2026-11-30 | BUG | P2 | Pedestrians, constable, horse, dray and wheel sink into the raised footpath: actors are grounded at road height, not at footpath (kerb) height | open | Round 3a finish (see Details) |
+| U-012 | 2026-11-30 | BUG | P2 | Pedestrians, constable, horse, dray and wheel sink into the raised footpath: actors are grounded at road height, not at footpath (kerb) height | verified | `src/sim/terrain.ts`, `src/sim/passengers.ts`, `src/sim/oamaruWorld.ts`, `src/sim/oamaruTraffic.ts`, `src/components/OamaruViewport.tsx`, `src/App.tsx`. Unified actor/animal/prop/vehicle lookups onto `getRenderedGroundHeight(x, z)`, fit 3-point dray & 4-corner car pitch+roll planes, kept open blockade drays on-road, and added `__oamaruQa.groundingAudit()`. Verified: 30s (`600 x 0.05s`) `stepTraffic` grounding audit passed both Pre-Race (`331` contacts, `maxAbsDelta: 0.0101 m`) and Race (`337` contacts, `maxAbsDelta: 0.0148 m`) within `<= 0.02 m` (`0` violations) plus `1280x800` Harbour St close-up screenshot. Claude L2 re-test 2026-12-03: __oamaruQa.groundingAudit() ok, 331 contacts, maxAbsDelta 0.009 m; after stepTraffic(600, 0.05) 0.005 m, 0 violations; zoomed driver-view frame of Harbour St shows pedestrians, dog, constable and dray standing on the footpath. |
 | U-013 | 2026-11-30 | UX | P2 | Optional controls overlay (approved by Gilles): toggle on/off, driving controls on the left, view/camera controls on the right, in the glyphs of the last input device; shown on first drive then fades | open | Round 3b (see Details) |
 | U-014 | 2026-11-30 | HIST | P1 | Railway flyover is not linked to any rail track | superseded by C-026 | |
 | C-026 | 2026-11-30 | HIST | P1 | Recreate the 1914 Oamaru railway: level crossing with keeper, creek bridge, goods office, harbour siding, period trains; remove the overbridge | open | Round 4 |
+| C-027 | 2026-12-02 | UX | P2 | Phone portrait 390x844: default driving camera sits so close that the car fills most of the view and the road ahead is hidden | open | Round 3b, with C-023 (see Details) |
+| C-028 | 2026-12-02 | UX | P3 | Phone: objective-chip dismiss button is 15x15 px (below the 44 px touch target) | open | Round 3b (see Details) |
+| C-029 | 2026-12-02 | DOCS | P3 | Start card GitHub link points to github.com/gdemaneuf/oamaru-1914-model-t; the workspace syncs to github.com/nemonominem/Oamaru_Ford_T | open | Round 3b (see Details) |
+| C-030 | 2026-12-02 | UX | P3 | Pause sheet Circuit Map: building labels overlap (Fellmongery/Oamaru, Timber/Seed/Union, Stone/Oamaru) at 1280x800 | open | Round 3b (see Details) |
+| C-035 | 2026-12-02 | HIST | P2 | Solar noon fixed at 12:39 (modern NZST, UTC+12); 1914 Oamaru kept NZ Mean Time (UTC+11:30), so mean solar noon is ~12:06 and every sunrise/sunset is ~33 min late | open | `src/sim/climate.ts` (`solarNoon`), `src/sim/unityScripts.ts`; see Details |
+| C-036 | 2026-12-02 | HIST | P2 | Snow far too frequent for sea-level Oamaru: Winter `snowy` weight 0.10/0.20 in `climate.ts`, 14% of winter rolls in the Unity export | open | needs a sourced figure in HISTORY.md first; see Details |
+| C-037 | 2026-12-02 | BUG | P2 | Unity export: `autoSeasonalWeather` is never read and `SelectLikelyWeatherForDateAndTime()` is never called; its seasonal odds (no Autumn) also differ from `getWeatherWeights()` in `climate.ts` | open | `src/sim/unityScripts.ts` (OamaruAtmosphereWeather.cs) |
+| C-038 | 2026-12-02 | BUG | P2 | Unity export: sun azimuth fixed at 130° (no east-to-west arc); at night the sun stays at 6° elevation as fake moonlight, so shadows never change direction | open | `src/sim/unityScripts.ts` (OamaruAtmosphereWeather.cs) |
+| C-031 | 2026-12-02 | BUG | P2 | Unity export: wetness and snow cover change per real second (wet road dries in ~2.5 s, snow clears in ~4 s), so the grip penalty vanishes almost at once | open | `src/sim/unityScripts.ts` (OamaruAtmosphereWeather.cs); check the browser sim for the same pattern |
+| C-032 | 2026-12-02 | BUG | P3 | Unity export polish: winter noon sun peak 28° (real ~21.5° at 45.1°S); `sunLight` used without null check; `_Glossiness` is Built-in only (URP/HDRP use `_Smoothness`); `WindMetersPerSec` computed but unused | open | `src/sim/unityScripts.ts` (OamaruAtmosphereWeather.cs) |
+| U-015 | 2026-12-02 | UX | P1 | Start shield: unclear how to reach Settings. The Esc hint is a small footer line, and Esc does nothing on the shield before a first start; touch devices have no Esc at all. Add a clickable Settings button and make the Esc hint prominent | open | `src/components/StartShieldModal.tsx`; see Details |
+| U-016 | 2026-12-02 | UX | P2 | Pause-sheet footer button labelled "Title" is unclear; rename to "Main Menu" (keep the home icon) | open | `src/components/WorkshopSheet.tsx` ~line 1068; see Details |
+| U-017 | 2026-12-02 | UX | P2 | "WASD" control scheme is never defined; the label names keys, not a driving style, and means nothing on touch or gamepad. Rename the two schemes and explain each in one line | open | `src/components/WorkshopSheet.tsx` ~lines 563-569, `src/components/StartShieldModal.tsx` ~line 137; see Details |
+| U-018 | 2026-12-02 | UX | P1 | Pause-sheet tabs are not organised by purpose: "Settings" is a catch-all (weather and daylight, audio, graphics, HUD, about), "Driving Setup" and "Camera & Postcard" are also settings, and photo/video capture is mixed with live camera views. Restructure into Journal / Driving / Recordings / World / Settings | open | `src/components/WorkshopSheet.tsx` (tabs ~lines 288-291); see Details |
+| U-019 | 2026-12-02 | BUG | P2 | Street cats read as dogs: box body, box head with a protruding box muzzle, long neck, thick stiff straight tail, small ears. Rebuild with a cat silhouette, using an articulated rig like the collie | open | `src/sim/oamaruTraffic.ts` `buildCat` ~lines 1883-1933; see Details |
+| U-020 | 2026-12-02 | AUDIO | P1 | WebM recordings have game sound but no commentary or voices: speech uses the browser's speechSynthesis, which bypasses Web Audio, and the tab-audio fallback can never succeed | open | `src/components/OamaruViewport.tsx` ~1367-1382, `src/sim/audio.ts` (`getRecordingAudioStream`, speech ~1130-1193); see Details |
+| U-021 | 2026-12-02 | UX | P2 | Video recording starts when Record is pressed in the pause sheet, so the clip opens on the menu; there is no keyboard shortcut for video (F2 exists for photos) | open | `src/components/OamaruViewport.tsx` (`startRecordingInternal`), `src/components/WorkshopSheet.tsx`, `src/App.tsx` key handler; see Details |
+| U-022 | 2026-12-02 | UX | P2 | F12 is bound to Save Postcard (duplicate of F2), but F12 opens developer tools in Chrome and Edge and is volume-up on Macs; remove it | open | `src/App.tsx` ~715, `src/components/WorkshopSheet.tsx` ~728, ~921 |
+| C-033 | 2026-12-02 | PERF | P2 | Orbit WebM recorded at ~12 fps (303 frames in 24.8 s) although capture requests 30 fps | open | `src/components/OamaruViewport.tsx` (recording canvas loop); see Details |
+| U-023 | 2026-12-02 | FEATURE | P1 | No contextual help: settings have no hover hints, and there is no in-game help. Add hover/long-press hints on every setting and a full Help overlay (F1, pauses the game), thematically structured, rendered from one help source that also generates the key guide | open | new `src/help/`, `src/components/WorkshopSheet.tsx`, `src/components/StartShieldModal.tsx`, `src/App.tsx`; see Details |
+| U-024 | 2026-12-02 | BUG | P1 | Invisible walls: the car is stopped on open grass where nothing is visible (recurring). Colliders are hand-typed boxes in `terrain.ts`, unrelated to the meshes, and the world edge is a silent position clamp. Derive colliders from the same data that places the meshes, make every world edge visible, add a collider debug view and a mesh/collider consistency test | open | `src/sim/terrain.ts` (`WORLD_COLLIDERS`, `PRE_RACE_WORLD_COLLIDERS`), `src/sim/physics.ts` ~648-670, `src/sim/oamaruTraffic.ts` (blockade meshes ~815-980); see Details |
+| U-025 | 2026-12-02 | BUG | P1 | Flicker: large facade signs shimmer and lose letters, and distant windows flicker. Signs cut through round columns; window parts sit 3-5 cm proud of walls, below the depth precision of a 0.12-520 m camera at distance | open | `src/sim/oamaruWorld.ts` (sign ~2532-2538, columns ~2122-2134, window trim ~2183-2244), `src/components/OamaruViewport.tsx` (cameras ~565, ~1162; renderer ~520); see Details |
+| U-026 | 2026-12-02 | BUG | P2 | Market barrow: 2 of 5 cabbages float above the bed, and the produce is five identical green spheres. Rest props on their support and add varied, recognisable, seasonal produce | open | `src/sim/oamaruTraffic.ts` ~2033-2072; see Details |
+| U-027 | 2026-12-02 | UX | P1 | The HUD is not recognisable as a HUD: at "Full" it is a Pause button, the minimap, an objective chip, a tiny "0 MPH · N" chip and Horn/Ign buttons. "Full / Minimal" is really On / Off. Design a proper period-styled driving HUD with three real levels | open | `src/App.tsx` (`showHUD` ~147, `LiveHandsStrip` ~933, KeyU ~776), `src/components/OamaruViewport.tsx` (~4038, ~4232, ~4505), `src/components/WorkshopSheet.tsx` ~894; see Details |
+| C-034 | 2026-12-02 | TOOLING | P1 | QA checks read internal state instead of player-facing output, so whole defect classes slipped through. Build the tools behind QA.md section 6 (recording inspector, temporal-stability diff, collider overlay and drive fuzz, plausibility lint, key-conflict and hard-coded-label checks, constant provenance list, export parity) | open | `QA.md` section 6; see Details |
+| C-039 | 2026-12-03 | BUG | P2 | Race grid: a rival car drives into the stationary player car at GO and shoves it to 10 mph with full skid (ignition off, neutral, no input) | open | Wed 9 Dec, M (see Details) |
+| C-040 | 2026-12-03 | UX | P2 | Every mode opens in the Orbit camera (Free drive, Race from the start card, Race from the pause sheet; desktop and phone) and stays there; Orbit belongs to Photo mode | open | Mon 7 Dec, S (see Details) |
+| C-041 | 2026-12-03 | UX | P3 | Pause sheet "Enter 11-Car Race" switches mode at once with no confirm step (Round 3a amendment, 30 Nov S5 review) | open | Mon 7 Dec, S (see Details) |
 
 ## Details
 
@@ -232,3 +285,256 @@ Sources: HISTORY.md H-007 and H-014 to H-020. Keep the real topology within the 
 - Branch lines (Kurow, Ngapara) are off-map: mention only in dialogue or a timetable board.
 - Verification: no rail segment ends in mid-air or on a structure without track (assert every rail polyline connects to the network or a buffer stop); gauge 1.067 m; crossing-keeper stop works in Pre-Race and Race (the race needs a rule: the keeper holds racers too, or trains are not scheduled during a race; propose one); __oamaruQa.snapshot() lists the trains with position and speed; contact-sheet panels of the crossing, the creek bridge and the harbour siding.
 - Update TOUCHES.md, GAME_DESIGN.md, the Heritage plaques (historicalBuildings.ts) and QA.md accordingly.
+
+
+### C-027 - Phone portrait camera too close (UX, P2)
+Repro: 390x844 (touch), start card Free drive, hold Drive about 5 s. At 12 mph the car body fills roughly two thirds of the frame and the road ahead is not visible (Claude L2 2026-12-02, v1.9.0 dev). Check which camera is the default on phones and whether a cinematic camera takes over. Acceptance: in portrait the default driving view shows at least 40 m of road ahead with the car in the lower third; contact sheet at 390x844 and 375x812.
+
+### C-028 - Objective chip dismiss target too small (UX, P3)
+Repro: 390x844, Free drive: button "Dismiss Arthur distance objective" measures 15x15 px. Acceptance: hit area of at least 44x44 px (visual glyph may stay small), no overlap with the Map button.
+
+### C-029 - GitHub link target (DOCS, P3)
+The start card link goes to https://github.com/gdemaneuf/oamaru-1914-model-t. The repository this workspace pushes to is https://github.com/nemonominem/Oamaru_Ford_T. Use the real repository URL (or remove the link if the repository is private). Acceptance: the link opens the real repository.
+
+### C-030 - Circuit map label overlap (UX, P3)
+Repro: 1280x800, Esc, Map & Journal, Circuit Map: labels Fellmongery and Oamaru, Timber / Seed / Union, and Stone / Oamaru draw on top of each other. Acceptance: no two labels intersect (bounding-box check); shorten or offset labels, or show them on hover/tap only.
+
+### C-035 to C-038, C-031 and C-032 - Climate, sun and Unity weather export (2026-12-02)
+
+Reported by Claude from a code review of the Unity export `OamaruAtmosphereWeather.cs` (text in `src/sim/unityScripts.ts`) and the browser model in `src/sim/climate.ts`.
+
+- C-035 (HIST): `climate.ts` and the Unity export both use `solarNoon = 12.65`, which matches modern NZ Standard Time (UTC+12). New Zealand Mean Time (UTC+11:30, based on 172°30'E) applied in 1914; NZ summer time only began in 1927. Oamaru (~170°58'E) lies ~1.5° west of that meridian, so mean solar noon is ~12:06 NZMT, varying by up to ~±16 min through the year (equation of time). Fix: set solar noon to ~12.1 h (optionally add the equation of time), and record the time standard with a source in HISTORY.md. Verification: sunrise/sunset for 21 Dec and 21 Jun checked against a sunrise calculator for Oamaru converted to UTC+11:30; Dusk contact-sheet timing re-checked.
+- C-036 (HIST): sea-level snow in Oamaru town is rare. Do not pick a number without a source: add a cited climate note to HISTORY.md (NIWA/MetService climatology or a historical record), then set the Winter, late-Autumn and early-Spring `snowy` weights to match (expected to be about an order of magnitude lower than now). Apply the same odds to the Unity export.
+- C-037 (BUG): the Unity script exposes `autoSeasonalWeather` but nothing reads it, and nothing calls `SelectLikelyWeatherForDateAndTime()`. Fix: call it from `Update()` when the flag is set and the hour changes, and port `getWeatherWeights()` so the export matches the browser game (four seasons, hour-dependent odds).
+- C-038 (BUG): `sunLight.transform.rotation = Euler(elev, 130, 0)` keeps a fixed azimuth. Fix: compute azimuth from the hour angle (sun in the north at noon, rising east-north-east in summer and north-east in winter), and use a separate dim moonlight or ambient term at night instead of a sun parked at 6°.
+- C-031 (BUG): `MoveTowards(..., Time.deltaTime * 0.4f)` and `* 0.25f` run in real seconds. Fix: drive drying and melting from in-game hours (time-of-day delta), with drying slower in cold or cloudy weather. Check whether the browser sim's wetness and snow-cover ramps use the same real-time rates.
+- C-032 (BUG): set the winter noon elevation to ~21.5° (90 - 45.1 - 23.44); add `if (!sunLight) return;`; use a shader-agnostic smoothness property or a per-pipeline switch; either apply `WindMetersPerSec` (dust and particle drift, car side force) or document it as an output for other scripts.
+
+### U-015 - Settings not discoverable from the start shield (UX, P1)
+
+Reported by Gilles 2026-12-02 with a screenshot of the v1.9.0 start shield. The only pointer to settings is the footer text "Drive with WASD or 3-Pedal · Esc for Pause & Settings" (`StartShieldModal.tsx` ~line 139) plus a mention in the body copy (~line 77). The Escape handler (~line 24) only acts when `hasStartedOnce` is true, so on first load Esc does nothing on the shield.
+
+Required:
+- A **Settings** button on the shield, clickable before choosing a mode, styled as a secondary action (not a fourth mode card). It opens the pause sheet on its settings tab (audio, graphics, HUD, weather and time) without starting a mode; closing the sheet returns to the shield.
+- The Esc hint made prominent: its own line near the mode cards at body-text size or larger, with Esc shown as a key cap ("Press Esc at any time for Pause & Settings"). On touch devices replace it with the matching on-screen pause control, since there is no Esc key.
+- Esc on the shield opens the same settings sheet on first load too.
+
+Verification: Playwright on desktop and a phone viewport: the Settings button is visible above the fold and opens the settings tab; `__oamaruQa` shows no mode started and no car moving; closing returns to the shield; Esc on first load opens settings; contact-sheet panel of the new shield. Log in FIXES_AUDIT.md.
+
+### U-016 - "Title" button label unclear (UX, P2)
+
+Reported by Gilles 2026-12-02 with a screenshot. The pause-sheet footer button that returns to the start shield reads "Title" (`WorkshopSheet.tsx` ~line 1068, footer comment ~line 976). Players do not read "Title" as "back to the start screen", and "shield" is internal jargon. Rename the visible label to **Main Menu**, keep the home icon, and add `aria-label="Return to main menu"`. Optionally use "Main menu" in the start-shield copy so both screens use the same name. If a race or tour is running, keep (or add) the confirm step before leaving. Verification: Playwright finds the button by its new label, clicking it shows the start shield, and no "Title" text remains in the footer; update QA.md selectors if they match on "Title". Log in FIXES_AUDIT.md.
+
+### U-017 - "WASD" control scheme never defined (UX, P2)
+
+Reported by Gilles 2026-12-02 with a screenshot of the Control Scheme setting ("Switch between modern WASD and authentic 1914 3-Pedal & Lever driving", toggle WASD / 3-Pedal). Nowhere in the game says what WASD mode is. It is also named after keys while the other option is named after the car's mechanism, and on touch or gamepad "WASD" means nothing.
+
+Required:
+- Rename the toggle options by driving style, for example **Simple** and **Authentic 1914**, and keep the key names as secondary detail. (Internal id `standard` can stay.)
+- Under each option, one line saying what it does, generated from the actual key bindings, not hand-written. Draft, to be checked against the code: Simple: "W / Up accelerate, S / Down brake and reverse, A D / Left Right steer; the gears change for you." Authentic 1914: "Shift low pedal, X reverse pedal, S brake pedal, Space hand lever (park, neutral, high), Q / E spark advance."
+- On touch and gamepad, show that device's controls instead of keyboard keys.
+- Apply the same wording on the start shield footer ("Drive with WASD or 3-Pedal", StartShieldModal.tsx ~line 137), the key guide and the HUD hints, and update GAME_DESIGN.md and PLATFORM.md.
+
+Verification: Playwright reads both option descriptions and checks each named key against the live input map (a key named in the text must change the matching control in `__oamaruQa`); touch viewport shows no keyboard key names; no visible "WASD" label remains as an option name. Log in FIXES_AUDIT.md.
+
+### U-018 - Pause-sheet tab structure (UX, P1)
+
+Reported by Gilles 2026-12-02 with screenshots. Current tabs (`WorkshopSheet.tsx` ~288-291) and contents:
+- Map & Journal: Circuit Map, Passengers, Errands, Buildings, Milestones.
+- Driving Setup: Control Scheme, Steering Sensitivity, On-Screen Touch Controls.
+- Camera & Postcard: live views Driver/Chase/Bonnet/Orbit (keys 1-4), Photo Mode, mobile gyro head-look; Postcard & WebM capture with Record Angle.
+- Settings (sun icon): Otago Weather & Daylight, Audio, Graphics quality, HUD, About / key reference / Unity export.
+
+Rule: each tab is named after one job, and every control sits in the tab of the job it serves.
+
+Target structure:
+
+| Tab | Contents |
+|---|---|
+| Journal | unchanged (map, passengers, errands, buildings, milestones) |
+| Driving | control scheme (see U-017), steering sensitivity, touch controls, live camera view (1-4), head-look and gyro, key guide (moved from About) |
+| Recordings | **Photo**: Photo Mode, Save Postcard (F2/F12). **Video**: Record WebM. Shared record angle at the top of the tab |
+| World | weather and daylight (time of day, cycle); takes the sun icon |
+| Settings | audio, graphics quality, HUD, About (version, credits, Unity C# export) |
+
+Notes:
+- Live camera views stay with Driving: they are how you see while driving, not a capture feature. Photo Mode moves to Recordings.
+- With weather out, "Settings" again means system settings only. The main-menu Settings button (U-015) opens this tab; decide whether World should also be reachable before a mode starts (recommended: yes, so players can pick weather and time before driving).
+- Five tabs must fit a phone width without horizontal scrolling: use icon plus short label, icon only below a breakpoint.
+- Update keyboard shortcuts or deep links that open a tab by id (`camera`, `settings`), QA.md selectors, GAME_DESIGN.md, PLATFORM.md.
+
+Verification: Playwright opens each tab and asserts its control set matches the table (no control in two tabs, none lost compared with v1.9.0); phone and desktop contact-sheet panels of the tab bar; Photo Mode, postcard and WebM still work from Recordings. Log in FIXES_AUDIT.md.
+
+### U-019 - Street cats look like dogs (BUG, P2)
+
+Reported by Gilles 2026-12-02 with a screenshot of the cream street cat ("Is that a cat or a dog? Too simplistic"). It is a cat: `buildCat` in `oamaruTraffic.ts` (~1893-1933), material `0xe7e2d8`. It is built from a box body, a box head, a separate box muzzle in front of the head, a cylinder neck tilted forward, four plain cylinder legs, and a straight thick cylinder tail. The muzzle and long neck are dog features; the dogs use a far more detailed articulated builder (`charPool.buildCollie`, `characterModels.ts` ~1208), so the cats stand out as placeholder geometry.
+
+Required (cat-defining features, in priority order):
+- Round, slightly flattened head (sphere or rounded box), with no protruding muzzle: a small nose and short snout flush with the face.
+- Large triangular ears set wide on the head, angled slightly outward.
+- Short or no visible neck; a rounded capsule body, slightly narrower at the chest.
+- A long, thin, flexible tail built from several segments: carried upright with a curved tip when walking, wrapped around the paws when sitting.
+- Slim legs with a crouched stance; visible eyes (amber or green).
+- Poses and motion: sit, walk (quiet gait, tail sway), groom or lie in the sun; flee from the car, as now.
+- Coats: keep the four colours and add at least one tabby or tortoiseshell pattern (texture or vertex colour).
+- Build it in `characterModels.ts` alongside the collie, with the same LOD approach and a stated triangle budget.
+
+Verification: contact-sheet close-up of each cat variant next to a collie at the same distance, in Driver and Chase views; a blind read by someone not told which is which identifies the cats; frame-time unchanged within noise; obstacle radius (0.32) and flee behaviour unchanged. Log in FIXES_AUDIT.md.
+
+### U-020 - Recorded video has no voices (AUDIO, P1)
+
+Reported by Gilles 2026-12-02 with `oamaru-1914-orbit-2026-12-02T07-41-25.webm`. Measured: one Opus stereo track, mean -19.5 dB, peak -1.4 dB, so engine and ambient sound are recorded; commentary and street voices are missing.
+
+Cause, two bugs:
+1. Voices are spoken with `window.speechSynthesis` (`audio.ts` ~1130-1193). The browser plays them directly to the system output, outside the Web Audio graph, so `getRecordingAudioStream()` (taps `masterGain`) cannot contain them.
+2. The intended fallback, `navigator.mediaDevices.getDisplayMedia({ audio: true, video: false })` (`OamaruViewport.tsx` ~1376), is rejected by Chrome, which requires `video` to be requested; the `catch` swallows the error, so it always fails silently. Even when it succeeds, a second audio track added to the MediaStream is ignored by MediaRecorder in Chrome (it records one audio track), so it would still need mixing.
+
+Fix:
+- Tab-audio capture: call `getDisplayMedia({ video: true, audio: true, preferCurrentTab: true, selfBrowserSurface: 'include', systemAudio: 'exclude' })`, stop and discard its video track, and if a tab-audio track is granted, record that track alone (it already contains game sound and voices; mixing it with the Web Audio tap would double the game sound). Explain the browser prompt to the player before it appears ("tick Share tab audio").
+- Fallback when tab audio is refused or unsupported (Safari, Firefox): keep the Web Audio track and burn the spoken lines into the video as subtitles (the text is already in `speechLog()`).
+- Longer term: if voices must always be recordable, play them as audio clips through Web Audio instead of speechSynthesis.
+
+Verification: Chrome desktop recording of a passenger line; ffprobe shows one audio track; the speech segment is audible and its RMS rises above the engine bed at the times listed in `__oamaruQa.speechLog()`; refusal path produces subtitles; no doubled engine sound.
+
+### U-021 - Video recording start and keyboard shortcut (UX, P2)
+
+Reported by Gilles 2026-12-02. Recording begins the moment Record WebM is pressed inside the pause sheet, so the clip starts with the paused game behind the menu. Required:
+- Pressing Record in the sheet arms the recording; it starts when the sheet closes and the game resumes (optionally after a short on-screen 3-2-1), and stops on the next press or when the sheet is reopened.
+- A keyboard shortcut toggles video recording during play, like F2 for photos. Proposed: **F3** (next to F2; not used today). On Macs, F-keys need Fn unless the system setting is changed, so also offer a letter alternative, chosen to avoid the current bindings, and show both in the key guide and the Recordings tab (U-018).
+- A visible recording indicator (red dot and timer) in the HUD, including in Minimal HUD.
+
+Verification: Playwright presses Record in the sheet, closes it after 3 s, stops after 5 s; the file is about 5 s long and its first frame shows the game, not the sheet; the hotkey starts and stops a recording without opening the sheet.
+
+### U-022 - F12 bound to Save Postcard (UX, P2)
+
+`App.tsx` ~715 treats F12 like F2. In Chrome and Edge F12 opens developer tools (it cannot be reliably blocked), and on Macs it is volume-up by default. It is redundant with F2. Remove the F12 binding and the "F2 / F12" labels (`WorkshopSheet.tsx` ~728, ~921), and update the key guide and docs.
+
+### C-033 - WebM frame rate ~12 fps (PERF, P2)
+
+The same file contains 303 video frames over 24.8 s (~12 fps) although `captureStream(30)` is requested (not the software-GL path, which asks for 15). The recording canvas is probably redrawn only every few game frames, or the second render pass for the record camera is too slow. Measure the recording loop's draw rate, render the record view at a fixed rate independent of the HUD, and report the achieved fps in `__oamaruQa`. Verification: a 10 s Chrome desktop recording contains at least 280 frames.
+
+### U-023 - Hover hints and in-game Help overlay (FEATURE, P1)
+
+Reported by Gilles 2026-12-02: settings lack mouse-over help; a key should open a proper, thematically structured and detailed help page while the game is paused, possibly as HTML viewed in-game.
+
+Architecture (single source, no hand-maintained duplicates):
+- **Help content**: one Markdown file per topic under `src/help/` (e.g. `getting-started.md`, `driving-model-t.md`), compiled to HTML at build time (Vite Markdown import or a small build step). Each section has a stable anchor id (`help#recordings-video`).
+- **Settings schema**: every setting control is declared once with `id`, `label`, short `hint` (one sentence, used for the tooltip) and `helpAnchor` (deep link into the Help overlay). The pause-sheet UI renders from this schema, so a setting cannot exist without a hint.
+- **Key bindings**: the key reference tables in Help, the key guide and on-screen hints are generated from the live input map (per control scheme and per device: keyboard, touch, gamepad). No key name is typed by hand anywhere. This also closes the drift behind U-017 and U-022.
+
+Behaviour:
+- **Hover hints**: every setting shows its `hint` on mouse hover and keyboard focus, and on long-press on touch. A small "?" next to each setting opens Help at that setting's anchor.
+- **Help overlay**: opened with **F1** (prevent the browser default) and a "?" button in the HUD, the pause sheet and the main menu (U-015). Opening Help pauses the simulation; Esc or the close button resumes the previous state. Layout: topic list on the left (drawer on phones), content on the right, search box, back/forward within Help. On Macs F1 needs Fn by default, so the "?" buttons must always be visible.
+
+Topics (first version):
+1. Getting started: the three modes, main menu, pausing, saving.
+2. Driving the Model T: both control schemes (U-017); the planetary gearbox, three pedals and hand lever explained; starting the engine (ignition, spark retard, crank, hand throttle); skidding and road surfaces.
+3. Controls reference: generated tables per scheme and device.
+4. Cameras and head-look: views 1-4, head-look, gyro.
+5. Recordings: photos and postcards, video, the "Share tab audio" step (U-020).
+6. World: weather, time of day, seasons, why the light and sun behave as they do.
+7. Journal: map, passengers, errands, buildings, milestones.
+8. Race: Reliability Trial rules, the course, penalties.
+9. Oamaru 1914: short history and the heritage plaques; facts only from HISTORY.md (which outranks other docs).
+10. Settings explained: audio, graphics, HUD (generated from the settings schema).
+11. Troubleshooting: no sound, low frame rate, recording without voices, touch controls.
+
+Verification: a test enumerates every setting control and fails if any lacks a `hint` or a valid `helpAnchor`; a test checks that every binding in the input map appears in the generated tables and that no key name is hard-coded in components; Playwright opens Help with F1 and with each "?" button, asserts `__oamaruQa` reports the simulation paused, follows each deep link to the right section, and closes back to play; phone and desktop contact-sheet panels. Log in FIXES_AUDIT.md and add Help to PLATFORM.md and GAME_DESIGN.md.
+
+### U-024 - Invisible walls on open ground (BUG, P1)
+
+Reported by Gilles 2026-12-02 with a Driver-view screenshot: a street end opening onto grass, an opened sawhorse barrier (white rail left, red rail right), a lamp and a tree beyond. The car cannot drive onto the grass, "as if the barrier was there when it is not. A common problem."
+
+Code review found three independent sources of invisible blocking, none tied to what is drawn:
+1. **Silent world clamp** (`physics.ts` ~669-670): `state.x = clamp(x, -190, 166)` and `state.z = clamp(z, -172, 222)`. Grass and scenery continue past these limits with no fence, kerb or edge marking. Example: the Thames and Severn North End barriers sit at z = -158, so the car stops dead 14 m beyond them on open grass.
+2. **Blockade colliders far larger than the barriers** (`terrain.ts` ~263-279). Each side-street blockade collider is a box 8-16 m deep (for example Thames North End Barrier: x -112..-96, z -166..-156), while the visible sawhorse rails are a few centimetres deep. In Free drive and Pre-Race, `PRE_RACE_WORLD_COLLIDERS` keeps two side "wings" 3.8 m wide running the full depth, so invisible walls extend up to 8 m past the rails onto the verge. The wing geometry is also computed separately from the mesh layout (`applyTrialModeToBlockades`: rails moved to x = ±5.85), so the two can drift apart.
+3. **Building-block colliders** (`WORLD_COLLIDERS`, first entries) are large rectangles covering whole blocks; wherever a block's buildings do not fill the rectangle (gardens, yards, verges), the open ground inside is blocked.
+
+Which of these stopped the car in the screenshot cannot be told without the car's position; the debug view below makes that immediate.
+
+Fix (architecture, not patching boxes one by one):
+- **Single source**: every solid object (building, wall, blockade rail, cart, crate) is declared once with its placement and footprint. The mesh builder and the collider list are both generated from that declaration; no collider is typed by hand. Blockade colliders become thin boxes matching each rail and cart, and move with them when the trial mode changes.
+- **Visible world edge**: replace the position clamp with edge colliders, and give every edge a visible reason to stop (fence, hedge, stone wall, kerb and ditch, seawall, sea). Where the grass beyond is meant to be drivable, extend the terrain and move the edge.
+- **Debug view**: a QA toggle (key plus `__oamaruQa.showColliders(true)`) drawing all active colliders as wireframes, with the car's x/z and the name of the last collider hit shown on screen.
+- **Consistency test**: for each active collider, assert it overlaps the bounding box of a visible solid mesh (tolerance 0.3 m); for each solid mesh, assert it has a collider; for each world edge, assert a visible boundary object lies within 1 m. Run in both trial modes.
+
+Verification: the test passes in Pre-Race and Race; Playwright drives onto the verge beside an opened end barrier and past the old z = -158 line without being stopped; contact-sheet panels with the collider overlay on at the Thames North End, one building block and the harbour edge. Log in FIXES_AUDIT.md.
+
+### U-025 - Flickering signs and distant windows (BUG, P1)
+
+Reported by Gilles 2026-12-02 with `oamaru-1914-orbit-2026-12-02T08-05-00.webm`: the big signs on the buildings flicker, as do some distant windows. Frame crops of the NZ Loan & Mercantile frieze sign show parts of letters missing ("M?RC?NTIL?") in a pattern that moves with the camera.
+
+Causes found in the code:
+1. **Signs intersect columns.** The fascia/ghost sign is a box 0.16 m deep centred at `frontZ + 0.18` (front face at +0.26), spanning 74-82% of the facade width. On round-column variants the columns are cylinders of radius 0.26 centred at `frontZ + 0.28`, so they stick out to +0.54 and the sign plane cuts through their middle. Letters behind each column are hidden, and along each intersection line the two surfaces have almost equal depth, so they shimmer as the camera moves (z-fighting).
+2. **Facade detail too close to the wall for the depth buffer.** Window glass, frames, sills, lintels and the balustrade sit 3-5.5 cm proud of the wall (`frontZ + 0.03`, `+0.04`, `+0.048`, `+0.055`). With near = 0.12 m and far = 520 m (main and recording cameras) and a 24-bit depth buffer, depth resolution is roughly z^2 / (near x 2^24): about 1 cm at 150 m and about 3 cm at 250 m. Beyond ~200 m the window parts and the wall fall into the same depth step and flicker.
+3. polygonOffset is applied to a few materials only, so behaviour differs between similar elements.
+
+Fix:
+- **Layout rule**: signs never intersect other facade elements. On column facades, place the sign on the entablature/frieze above the column capitals, or split it into framed panels between columns. Encode this as a rule in the facade builder (sign zone reserved per variant), not per building.
+- **Depth precision**: enable reversed-Z depth if the three.js version supports it (`reverseDepthBuffer`), otherwise `logarithmicDepthBuffer: true`; raise the near plane as far as the cockpit view allows (test 0.2-0.3 m; the Driver view must not clip the dashboard). Apply the same settings to the recording camera.
+- **Minimum relief**: no parallel overlapping faces closer than 2 cm; facade elements proud by at least 5 cm, or baked into the facade texture (with normal map) beyond a LOD distance.
+- **Lint**: a build-time check that scans each facade group for parallel overlapping faces within 2 cm and for sign boxes intersecting other meshes.
+
+Verification: an orbit fly-past of the Loan & Mercantile and Harbour St facades rendered twice with the camera moved 1 cm; per-pixel difference in sign and window regions below a threshold (no shimmer); full sign text readable in a contact-sheet crop; the lint passes; Driver view shows no near-plane clipping.
+
+### U-026 - Levitating, undifferentiated vegetables (BUG, P2)
+
+Reported by Gilles 2026-12-02 with a screenshot of the VEGETABLES barrow on the Harbour St north kerb (x 30, z -8.7). In `oamaruTraffic.ts` ~2051-2056 the barrow bed is a box 0.16 m high centred at y = 0.48 (top at 0.56). Each cabbage is a sphere of radius 0.11 squashed to 0.75 height (half-height 0.083), placed at y = 0.64 + (i % 2) x 0.06. Even-indexed cabbages sit on the bed; the two odd-indexed ones float about 6 cm above it. All five are identical green spheres, so they do not read as vegetables.
+
+Fix:
+- **Placement**: compute each item's y from the support surface (bed top plus the item's own half-height), through a shared "rest on support" helper used by all props; stack items deliberately rather than by index parity. Add low side boards to the barrow so the load looks contained.
+- **Variety and recognisability**: distinct geometry and colour per kind: cabbages with layered outer leaves, cauliflowers (white head, green leaves), bunched carrots with feathery tops, potatoes in an open sack, onions, turnips or swedes, and seasonal pumpkins or marrows. Price tickets or chalk slates optional.
+- **Season**: the produce mix follows the in-game date (`climate.ts` season), for example no pumpkins in spring.
+- **History**: check the produce list and the seller against HISTORY.md before shipping; market gardening around Oamaru in 1914 is a candidate entry, to be sourced, not assumed.
+
+Verification: a test asserts every barrow item rests within 1 cm of its support; contact-sheet close-up in Driver and Chase views where each kind is identifiable; a seasonal check at one summer and one winter date.
+
+### U-027 - HUD not recognisable; "Full / Minimal" is On / Off (UX, P1)
+
+Reported by Gilles 2026-12-02 with a Chase-view screenshot ("Where is the HUD?") taken with the HUD set to Full. What is on screen: Pause button (top left), "1914 Map" minimap with the hail target (top right), an objective chip ("Arthur · 101 m"), a small speed chip ("0 MPH | N", bottom left) and Horn / Ign On buttons (bottom right). Nothing reads as an instrument panel, so the player does not recognise any of it as the HUD.
+
+Code: `showHUD` is a boolean (`App.tsx` ~147, toggled by U). "Minimal" simply hides the minimap, objective chip, toasts and the Live Hands Strip; there is no intermediate level. In WASD mode the Live Hands Strip shows only Horn and Ignition.
+
+Required:
+- **Three real levels**, named by what they show: **Full**, **Minimal**, **Off** (U cycles; also in Settings, U-018).
+  - Full: instrument cluster + map + objective + controls strip + messages.
+  - Minimal: speed, gear/pedal state and objective only.
+  - Off: nothing except the recording indicator (U-021); Photo Mode keeps hiding everything.
+- **Instrument cluster** in period style (brass-rimmed dials consistent with the main menu's look), bottom centre or bottom left:
+  - speed (MPH) as a dial with a numeric readout;
+  - gear state from the planetary transmission (Low / High / Neutral / Reverse / Park), shown for both control schemes;
+  - engine state (off / cranking / running) and RPM or an engine-speed bar;
+  - hand throttle and spark advance positions (Authentic scheme);
+  - pedal and lever states (Authentic scheme), replacing the current plain buttons;
+  - compass heading.
+  The 1914 Model T had no factory speedometer, so label the cluster as a game aid in Help (U-023) and keep it out of Photo Mode; check this against HISTORY.md.
+- **Consistent placement**: one layout grid for all HUD elements (top-left system, top-right navigation, bottom gauges and controls), safe-area aware on phones, and no overlap with touch controls.
+- **Data**: the cluster reads from the existing telemetry object; no new physics state.
+
+Verification: contact-sheet panels of Full, Minimal and Off on desktop and phone in Driver and Chase views; U cycles the three levels in order; each gauge matches `__oamaruQa` telemetry within one frame (speed, gear, RPM, throttle, spark); Photo Mode hides all HUD. Log in FIXES_AUDIT.md and update PLATFORM.md.
+
+### C-034 - Output-based QA tooling (TOOLING, P1)
+
+Root-cause review by Claude (2026-12-02) of U-015..U-027 and C-031..C-038. Five causes:
+1. The same fact defined in two places that drift apart (colliders vs meshes, key names in several components, Unity export vs TypeScript): U-024, U-017, U-022, C-037.
+2. QA verified internal numbers, not what the player gets (audio telemetry read the Web Audio bus, not the saved file; stills cannot show flicker): U-020, C-033, U-025.
+3. The tester knows the game, so unexplained terms and hidden settings go unnoticed: U-015..U-018, U-023, U-027.
+4. No automatic physical-plausibility rules (resting contact, coplanar faces, solid things visible): U-024..U-026.
+5. World constants without recorded sources: C-035, C-036, C-032.
+
+Build, as scripts callable from Playwright and `__oamaruQa`:
+- `inspectRecording(file)`: frame count, duration, fps, audio tracks, speech-aligned RMS check against `speechLog()`, first-frame capture.
+- `temporalDiff(view)`: render a view twice with a 1 cm camera offset and return changed-pixel counts per region.
+- `showColliders(bool)` and a scripted drive fuzz over open areas and world edges (see U-024).
+- `lintScene()`: resting-contact gaps, parallel overlapping faces within 2 cm, sign/mesh intersections.
+- `checkBindings()`: conflicts with reserved browser/OS keys; scan of components for hard-coded key names.
+- `listWorldConstants()`: every real-world constant with its HISTORY.md reference, failing on any missing.
+- Export parity test: run shared functions (weather odds, daylight, grip) through the TypeScript and the exported C# logic with the same inputs and compare.
+
+Verification: each tool runs headless and exits non-zero on failure; re-run against v1.9.0, the tools reproduce the defects logged on 2026-12-02 (they must catch what was missed); QA.md section 6 references them by name.
+
+### C-039 to C-041 - Claude L2 Race slice, v1.9.0 dev (2026-12-03 14:20 NZ)
+
+- C-039 (BUG, P2) Race grid shove. Deterministic repro: desktop 1280x800, reload, start card Race, touch nothing. Sample __oamaruQa.snapshot() every frame. Countdown 3-2-1 ends at t = 0.76 (GO). Player stays at (-59.40, -1.35), 0 mph, until t = 1.16. At t = 1.24 the player shows speedMph 10.13, skidIntensity 1.0, position (-58.93, -1.70): moved 0.46 m forward and 0.34 m sideways in one 0.08 s step, while controls are gear N, throttleInput 0, handbrakePos 0.5, ignition off. Nearest rival car-navy-tourer at 2.47 m; car-roadster then closes to 1.52 m centre-to-centre at t = 1.80. Afterwards the player car rolls on at about 2.8 mph in neutral. This also explains the skidIntensity 0.99 / maxSlipRatio 0.99 spike seen at race launch in the 3 Dec morning re-test. Root cause to find (not another offset): grid slots or launch lanes of car-navy-tourer and car-roadster overlap the player's slot, or the AI launch path ignores the player car. Acceptance: same repro, the player stays at 0 mph and skidIntensity 0 from t = 0 to t = 5 with no input, and no rival comes within 2.5 m (centre to centre) of the player in the first 3 s; one short __oamaruQa assertion is enough. Note: the animal and cyclist entrants on the grid (race-horse, race-sheep, race-dog, race-goose, race-cat, bike-*) and the flag starter on the carriageway are by design and are not part of this issue.
+- C-040 (UX, P2) Opening camera. On a clean profile (localStorage holds only oamaru_1914_achievements_v1), snapshot().camera is "orbit" straight after Free drive, after Race from the start card and after Enter 11-Car Race in the pause sheet, and it stays "orbit" (checked to t = 2.4 s); the 3 Dec morning re-test saw the same on phone 390x844 Free drive (front view of the car, road ahead hidden). It was already noted on v1.8.0 in the U-006 details but never logged. Since Round 3a, Orbit is the Photo mode camera. Expected: driving opens in Chase on desktop and tablet, and in the phone default set by C-027 on phones; a camera the player picked may be remembered only if they picked it. Acceptance: snapshot().camera is "chase" (or the C-027 phone default) 1 s after each of the three start paths at 1280x800, 820x1180 and 390x844, with a clean localStorage.
+- C-041 (UX, P3) Race switch confirm. The approved Round 3a pause-sheet layout included a "Pre-Race/Race switch with confirm" (Claude S5 amendment, 30 Nov). Today, clicking "Enter 11-Car Race" in the pause sheet starts the Race immediately (snapshot().mode "race", no dialog), dropping any Free drive passenger, errand or Arthur state without warning. Acceptance: the click opens a small confirm with Race and Cancel (44 px targets on touch); Cancel leaves snapshot().mode unchanged; Race behaves as today. Same for the switch back to Free drive if one exists.

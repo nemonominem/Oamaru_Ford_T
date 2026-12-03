@@ -117,7 +117,10 @@ export const PauseButton: React.FC<{
     <button
       type="button"
       data-testid="pause-button"
-      onClick={onClick}
+      onClick={(e) => {
+        e.currentTarget.blur();
+        onClick();
+      }}
       aria-label={isPaused ? 'Resume simulation (Esc)' : 'Pause and open workshop sheet (Esc)'}
       title="Pause & Settings (Esc)"
       className="fixed top-3 left-3 sm:top-4 sm:left-4 z-[36] flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl border border-white/18 bg-[#161411]/92 px-3 text-xs font-semibold text-[#F4EFE6] shadow-xl backdrop-blur-[2px] hover:bg-[#24201b] hover:border-[#D4A656]/55 transition-colors cursor-pointer"
