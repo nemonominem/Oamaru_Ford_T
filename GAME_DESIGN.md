@@ -80,3 +80,42 @@ The game uses **understated, dead-pan British/New Zealand humour** grounded in 1
 3. **Respectful, Warm Personality**: Dry British/NZ humour and characterful local voices—never robotic, loud, or gimmicky.
 4. **Solid World Integrity**: Characters, vehicles, and props sit cleanly on terrain with solid physical collision response rather than ghosting or merging.
 5. **Accessible Anywhere**: Runs directly in desktop and mobile browsers (`WorkshopSheet` + `LiveHandsStrip` + `MobileTouchControls`) with automatic software-GL fallback so lower-end GPUs stay playable.
+
+## 6. Game State, Scenarios & Saves (approved by Gilles, 4 Dec 2026)
+
+One mechanism serves three uses: QA starting points, player saves, and staged roll-out of features. Ledger: U-028 (state format), U-029 (QA scenarios and step runner), U-030 (player saves).
+
+### 6.1 The game-state record (U-028)
+- A single versioned, plain-JSON record, `GameState`, with `schemaVersion`, `appVersion` and `seed`. Two functions own it: `captureState(): GameState` and `applyState(state: GameState): ApplyResult`. Every other feature (QA scenarios, player saves, share codes) goes through these two functions only; nothing writes sim internals directly.
+- Contents: the whole environment, not just a location. Every field is optional in the record, but an omitted field takes a fixed, documented default, never the real clock, the browser, or a previous session, so the same record always gives the same scene:
+  - **mode**: free drive, Arthur tour (with tour step), race (with race phase: grid, countdown, lap n).
+  - **car**: position, heading, speed, gear and pedal state, handbrake, spark and throttle levers, ignition, engine cold, warm, running or stalled, lamps, hood up or down, and car status: fuel and radiator water, tyres, damage, mud and dust, and any fault the game models (when those exist; the record reserves the fields).
+  - **people**: passenger aboard (id) and their trip; waiting passengers; Arthur tour phase; errand progress.
+  - **date and calendar**: full date (day, month, 1914), day of week (market day, Sunday quiet), and any dated event the town reacts to.
+  - **light**: time of day and the sun and moon position derived from date, time and Oamaru latitude; sky and cloud cover; gas street lamps lit or out; shop and window lights; car lamps (oil or acetylene) lit or out; fog and visibility.
+  - **weather**: preset and intensity, rain, snow or frost, wind speed and direction, road wetness, mud and snow cover (which feed traction).
+  - **characters**: Arthur (present, tour step, mood or grudge), passenger aboard and trip, waiting passengers, race rivals and their grid or lap positions, pedestrians, drays, horses and animals (by seed, or explicit positions and states).
+  - **world**: season; traffic seed and, optionally, explicit actor positions (cars, drays, horses, pedestrians, animals).
+  - **view**: camera mode, head-look, quality preset, HUD level.
+- **Determinism**: all randomness in the sim draws from the seeded generator, so the same record plus the same inputs replays the same way.
+- **Clean break points**: speech, Arthur lines and passenger lines restore at the start of the current step, never mid-utterance. Transient effects (skid marks, dust, splashes) are not saved.
+- **Versioning**: `applyState` migrates older records it knows and refuses unknown or newer ones with a clear message. It never half-applies: validate first, then apply, then report what was applied and what was defaulted.
+- **Size**: a typical record stays under about 4 KB so it fits in localStorage and in a short share code (compressed, base64url).
+
+### 6.2 QA scenarios (U-029; dev builds only)
+- A named library of records in `src/qa/scenarios/`, each with `id`, `title`, `purpose`, `reachableInPlay: true | false` and the issue IDs it serves.
+- Loaded by URL (`?scenario=criterion-wall`) or by `window.__oamaruQa.loadScenario(idOrState)`; plus `captureState()`, `listScenarios()` and `stepSim(steps, dt)` that advances the whole simulation and renders a frame without real time passing (so QA works even when the tab is hidden or throttled).
+- Never shipped in the public build (same gate as the QA hook, see C-013). A loaded scenario shows a small "QA scenario: <id>" tag so screenshots are labelled.
+- **Reachable or not**: scenarios with `reachableInPlay: false` are legitimate (testing a feature before it is switched on for players, or isolating one system), but must be marked, and a fix verified only in such a scenario still needs one in-play check before it counts as verified.
+- Starter set: `criterion-wall` (close-up of the Criterion / Harbour St facade, noon), `race-grid-go` (grid, 1 s before GO), `night-rain-thames`, `snow-traction` (snow, 25 mph, approaching a corner), `arthur-step-1` and `arthur-step-6`, `passenger-<id>-aboard` for each of the 5 passengers, `crank-start` (cold engine, ignition off), `phone-portrait-driving` (view and HUD only; the viewport itself is set by the tester), `passengers-busy-street` (start line, a street voice just starting a line, all 5 passengers waiting; serves C-045 and C-048).
+- **Checks per scenario**: each scenario lists the checks it must pass (for example seatBoundsAudit, groundingAudit, speechAudit, its reference shot from C-044); one command runs every scenario with its checks after a build (C-034), so the library doubles as a regression suite.
+
+### 6.3 Player saves (U-030)
+- **Continue**: autosave to localStorage at safe moments (stopped or below 5 mph, not mid-speech, not during a race) and on leaving the page; the start shield offers "Continue" when a save exists.
+- **Save slots**: 3 named slots in the Pause menu, with date, place and mode shown; Load asks for confirmation if the current drive is unsaved.
+- **Share code**: export the current state as a short code or link that another player can open; nothing leaves the browser otherwise.
+- Races are not saved mid-race (a race save restores to the grid).
+- Achievements, errands and Arthur's grudge keep their existing storage; the save record references them, it does not duplicate them.
+
+### 6.4 Feature roll-out
+- New playable features can ship behind a flag that is on only in named QA scenarios until Gilles approves them for players; the scenario then becomes the feature's regression test.

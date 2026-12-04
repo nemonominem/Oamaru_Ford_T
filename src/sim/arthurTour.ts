@@ -234,12 +234,35 @@ export interface ArthurTourStepResult {
   justCompleted: boolean;
 }
 
+export interface ArthurTourSerializedState {
+  phase: ArthurTourPhase;
+  introClock: number;
+  handoverClock: number;
+  crankTriggered: boolean;
+  traveledMeters: number;
+  lastCircuitDist: number;
+  activeBeatId: string | null;
+  activeChapterTitle: string;
+  activeLine: string;
+  activeControlHint: string | null;
+  activeHighlight: ModelTInstrumentKey | null;
+  spokenBeatIds: string[];
+  brakingForFinish: boolean;
+}
+
 export interface ArthurTourController {
   startTour: (state: VehicleState, controls: VehicleControls) => void;
   skipToHandover: (state: VehicleState, controls: VehicleControls) => void;
   cancelTour: () => void;
   isActive: () => boolean;
   getPhase: () => ArthurTourPhase;
+  captureState: () => ArthurTourSerializedState;
+  applyState: (saved: ArthurTourSerializedState, touchActive?: boolean) => {
+    hud: ArthurTourHudState | null;
+    currentLine: { text: string; speaker: string } | null;
+    occupantMode: 'player-driver' | 'arthur-driver' | 'handover';
+    highlightKey: ModelTInstrumentKey | null;
+  };
   step: (
     dt: number,
     wallDt: number,
@@ -360,6 +383,110 @@ export function createArthurTourController(): ArthurTourController {
     isActive: () => phase === 'intro' || phase === 'driving' || phase === 'handover',
 
     getPhase: () => phase,
+
+    captureState: (): ArthurTourSerializedState => ({
+      phase,
+      introClock,
+      handoverClock,
+      crankTriggered,
+      traveledMeters,
+      lastCircuitDist,
+      activeBeatId,
+      activeChapterTitle,
+      activeLine,
+      activeControlHint,
+      activeHighlight,
+      spokenBeatIds: Array.from(spokenBeatIds),
+      brakingForFinish,
+    }),
+
+    applyState: (saved: ArthurTourSerializedState, touchActive = false) => {
+      phase = saved.phase;
+      introClock = saved.introClock;
+      handoverClock = saved.handoverClock;
+      crankTriggered = saved.crankTriggered;
+      traveledMeters = saved.traveledMeters;
+      lastCircuitDist = saved.lastCircuitDist;
+      brakingForFinish = saved.brakingForFinish;
+      spokenBeatIds = new Set(saved.spokenBeatIds);
+
+      if (phase === 'idle' || phase === 'complete') {
+        activeBeatId = null;
+        activeChapterTitle = '';
+        activeLine = '';
+        activeControlHint = null;
+        activeHighlight = null;
+        return {
+          hud: null,
+          currentLine: null,
+          occupantMode: 'player-driver' as const,
+          highlightKey: null,
+        };
+      }
+
+      if (phase === 'intro') {
+        let currentBeat = TOUR_INTRO_BEATS[0];
+        for (let i = 0; i < TOUR_INTRO_BEATS.length; i++) {
+          if (introClock >= TOUR_INTRO_BEATS[i].startSec) {
+            currentBeat = TOUR_INTRO_BEATS[i];
+          }
+        }
+        activeBeatId = saved.activeBeatId ?? currentBeat.id;
+        activeChapterTitle = saved.activeChapterTitle || currentBeat.chapterTitle;
+        activeLine = saved.activeLine || currentBeat.line;
+        activeControlHint = saved.activeControlHint ?? currentBeat.controlHint;
+        activeHighlight = saved.activeHighlight ?? currentBeat.highlightKey;
+        for (const b of TOUR_INTRO_BEATS) {
+          if (b.startSec <= introClock) spokenBeatIds.add(b.id);
+        }
+      } else if (phase === 'driving') {
+        let currentLapBeat: TourLapBeat | null = null;
+        for (const b of TOUR_LAP_BEATS) {
+          if (traveledMeters >= b.atDistMeters) {
+            currentLapBeat = b;
+            spokenBeatIds.add(b.id);
+          }
+        }
+        const fallbackBeat = currentLapBeat ?? TOUR_INTRO_BEATS[TOUR_INTRO_BEATS.length - 1];
+        activeBeatId = saved.activeBeatId ?? fallbackBeat.id;
+        activeChapterTitle = saved.activeChapterTitle || fallbackBeat.chapterTitle;
+        activeLine = saved.activeLine || fallbackBeat.line;
+        activeControlHint = saved.activeControlHint ?? fallbackBeat.controlHint;
+        activeHighlight = saved.activeHighlight ?? null;
+      } else {
+        activeBeatId = saved.activeBeatId ?? null;
+        activeChapterTitle = saved.activeChapterTitle || 'Taking the Wheel';
+        activeLine =
+          saved.activeLine ||
+          "Righto, she's all yours! I'll hop out onto the kerb—climb round into the driver's seat and enjoy Oamaru!";
+        activeControlHint = saved.activeControlHint ?? 'Climbing into the right-hand driver seat...';
+        activeHighlight = null;
+      }
+
+      const hint =
+        touchActive && activeBeatId && TOUCH_CONTROL_HINT_MAP[activeBeatId]
+          ? TOUCH_CONTROL_HINT_MAP[activeBeatId]
+          : activeControlHint;
+      const pct =
+        phase === 'intro'
+          ? 0
+          : phase === 'handover'
+            ? 100
+            : Math.min(99, Math.max(1, Math.round((traveledMeters / TOTAL_CIRCUIT_LEN) * 100)));
+
+      return {
+        hud: {
+          phase,
+          chapterTitle: activeChapterTitle,
+          speakerLine: activeLine,
+          controlHint: hint,
+          progressPct: pct,
+        },
+        currentLine: activeLine ? { text: activeLine, speaker: 'Mechanic' } : null,
+        occupantMode: phase === 'handover' ? ('handover' as const) : ('arthur-driver' as const),
+        highlightKey: activeHighlight,
+      };
+    },
 
     step: (dt, wallDt, state, controls, touchActive = false) => {
       let spokenLine: { text: string; speaker: string } | null = null;

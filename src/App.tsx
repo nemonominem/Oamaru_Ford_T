@@ -9,6 +9,7 @@ import { LiveHandsStrip } from './components/LiveHandsStrip';
 import { MinimapSharedData } from './components/MinimapOverlay';
 import { MobileTouchControls, TouchDrivingState } from './components/MobileTouchControls';
 import {
+  GameStateHandle,
   OamaruViewport,
   RecorderControlHandle,
   RecordingStatusState,
@@ -19,6 +20,7 @@ import { UnlockedAchievementsMap, loadUnlockedAchievements } from './sim/achieve
 import { ModelTAudioEngine } from './sim/audio';
 import { computeAmbientTempC, getSeasonClimateInfo, pickLikelyWeather } from './sim/climate';
 import { ActiveErrandState, OAMARU_ERRANDS, loadTrialRecords } from './sim/errands';
+import type { GameState } from './sim/gameState';
 import { createInitialVehicleState, toggleIgnition, triggerHandCrank } from './sim/physics';
 import { PassengerHudState, PassengerSpec } from './sim/passengers';
 import { getRenderedGroundHeight } from './sim/terrain';
@@ -97,6 +99,10 @@ export default function App() {
     gyroEnabled: false,
   });
   const recorderControlRef = useRef<RecorderControlHandle | null>(null);
+  const gameStateHandleRef = useRef<GameStateHandle | null>(null);
+  const envManualRevisionRef = useRef<number>(0);
+
+  const [qaScenarioId, setQaScenarioId] = useState<string | null>(null);
 
   const [startShieldOpen, setStartShieldOpen] = useState<boolean>(true);
   const startShieldOpenRef = useRef<boolean>(true);
@@ -400,6 +406,7 @@ export default function App() {
 
   const handleWeatherChange = useCallback((weather: WeatherType) => {
     audioRef.current.init();
+    envManualRevisionRef.current += 1;
     envRef.current.weather = weather;
     envRef.current.autoWeather = false;
     envRef.current.temperatureC = computeAmbientTempC(
@@ -412,6 +419,7 @@ export default function App() {
 
   const handleAutoWeatherToggle = useCallback(() => {
     audioRef.current.init();
+    envManualRevisionRef.current += 1;
     const env = envRef.current;
     env.autoWeather = !env.autoWeather;
     if (env.autoWeather) {
@@ -424,6 +432,7 @@ export default function App() {
   const handleDayOfYearChange = useCallback(
     (dayOfYear: number) => {
       audioRef.current.init();
+      envManualRevisionRef.current += 1;
       applySeasonWeatherForDateTime(dayOfYear, envRef.current.timeHour, envRef.current.autoWeather);
     },
     [applySeasonWeatherForDateTime]
@@ -432,6 +441,7 @@ export default function App() {
   const handleTimeHourChange = useCallback(
     (hour: number) => {
       audioRef.current.init();
+      envManualRevisionRef.current += 1;
       const env = envRef.current;
       env.timePreset = 'day';
       if (hour >= env.sunsetHour - 0.8 && hour <= env.sunsetHour + 0.8) env.timePreset = 'dusk';
@@ -446,6 +456,7 @@ export default function App() {
   const handleTimePresetChange = useCallback(
     (preset: TimeOfDayPreset) => {
       audioRef.current.init();
+      envManualRevisionRef.current += 1;
       const env = envRef.current;
       env.timePreset = preset;
       let targetHour = env.timeHour;
@@ -718,6 +729,89 @@ export default function App() {
     }
   }, []);
 
+  const handleSyncFromGameState = useCallback(
+    (gs: GameState) => {
+      clearHoldResetTimer();
+      pressedKeysRef.current.clear();
+      clearTouchInputs();
+
+      startShieldOpenRef.current = gs.mode.startShieldOpen;
+      setStartShieldOpen(gs.mode.startShieldOpen);
+      setHasStartedOnce(gs.mode.hasStartedOnce);
+      trialModeRef.current = gs.mode.trialMode;
+      setTrialMode(gs.mode.trialMode);
+
+      cameraModeRef.current = gs.view.cameraMode;
+      setCameraMode(gs.view.cameraMode);
+      recordCameraModeRef.current = gs.view.recordCameraMode;
+      setRecordCameraMode(gs.view.recordCameraMode);
+      controlModeRef.current = gs.view.controlMode;
+      setControlMode(gs.view.controlMode);
+      setQualityMode(gs.view.qualityMode);
+      setShowHUD(gs.view.showHUD);
+      setPhotoMode(gs.view.photoMode);
+      wiperOnRef.current = gs.view.wiperOn;
+      setWiperOn(gs.view.wiperOn);
+      steerSensitivityRef.current = gs.view.steerSensitivity;
+      setSteerSensitivity(gs.view.steerSensitivity);
+      headLookInputRef.current.gyroEnabled = gs.view.headLook.gyroEnabled;
+      headLookInputRef.current.lookBackHeld = false;
+      setGyroLookEnabled(gs.view.headLook.gyroEnabled);
+
+      activeSheetRef.current = 'none';
+      setActiveSheet('none');
+      raceFinishModalOpenRef.current = false;
+      setRaceFinishModalOpen(false);
+      setErrandState({ ...gs.people.errands });
+      setEnvState({ ...envRef.current });
+      setTelemetry({
+        ...vehicleStateRef.current,
+        wheels: [...vehicleStateRef.current.wheels] as VehicleState['wheels'],
+      });
+      headlightsManualRef.current = gs.light.carLampsLit;
+      if (gs.light.carLampsLit !== null) {
+        setHeadlightsOn(gs.light.carLampsLit);
+      } else {
+        const autoOn =
+          envRef.current.timeHour >= envRef.current.sunsetHour - 0.2 ||
+          envRef.current.timeHour <= envRef.current.sunriseHour ||
+          envRef.current.weather === 'rainy' ||
+          envRef.current.weather === 'snowy';
+        setHeadlightsOn(autoOn);
+      }
+      setHeldResetNonce((n) => n + 1);
+    },
+    [clearHoldResetTimer, clearTouchInputs]
+  );
+
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    const scenarioParam = new URLSearchParams(window.location.search).get('scenario');
+    if (!scenarioParam) return;
+    let cancelled = false;
+    let tries = 0;
+    const attempt = () => {
+      if (cancelled) return;
+      const qa = (
+        window as unknown as {
+          __oamaruQa?: { loadScenario?: (idOrState: unknown) => Promise<unknown> };
+        }
+      ).__oamaruQa;
+      if (qa && typeof qa.loadScenario === 'function') {
+        void qa.loadScenario(scenarioParam);
+        return;
+      }
+      if (tries < 60) {
+        tries += 1;
+        window.setTimeout(attempt, 50);
+      }
+    };
+    window.requestAnimationFrame(attempt);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const handleToggleGyroLook = useCallback(async () => {
     const next = !headLookInputRef.current.gyroEnabled;
     if (next && typeof window !== 'undefined') {
@@ -930,6 +1024,11 @@ export default function App() {
         headLookInputRef={headLookInputRef}
         onRestartRaceGrid={handleRestartRaceGrid}
         recorderControlRef={recorderControlRef}
+        gameStateHandleRef={gameStateHandleRef}
+        onSyncFromGameState={handleSyncFromGameState}
+        envManualRevisionRef={envManualRevisionRef}
+        onQaScenarioChange={import.meta.env.DEV ? setQaScenarioId : undefined}
+        steerSensitivity={steerSensitivity}
         startShieldOpen={startShieldOpen}
         hasStartedOnce={hasStartedOnce}
         gamePaused={gamePaused}
@@ -957,6 +1056,15 @@ export default function App() {
         touchControlsEnabled={touchControlsEnabled}
         onAchievementsChange={setUnlockedAchievements}
       />
+
+      {import.meta.env.DEV && qaScenarioId && (
+        <div
+          data-testid="qa-scenario-tag"
+          className="pointer-events-none fixed top-14 left-3 z-[37] rounded-md border border-[#D4A656]/50 bg-[#161411]/90 px-2.5 py-0.5 font-mono-tabular text-[11px] font-medium tracking-wide text-[#E8C073] shadow-sm sm:top-4 sm:left-16"
+        >
+          QA scenario: {qaScenarioId}
+        </div>
+      )}
 
       {/* Layer 4 Trigger: Fixed >=44px Pause button clear of minimap and touch buttons */}
       <PauseButton

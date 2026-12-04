@@ -1,4 +1,5 @@
 import { SpatialTrafficAudioHints } from './oamaruTraffic';
+import { createSeededRng } from './seededRng';
 import { EnvironmentState, VehicleState } from './types';
 
 export interface QaAudioSourceGains {
@@ -165,6 +166,7 @@ export class ModelTAudioEngine {
   private activeDemoUtterances = 0;
   private speechLog: QaSpeechLogEntry[] = [];
   private speechLogSeq = 0;
+  private rng = createSeededRng(0xa0d10);
 
   constructor() {
     this.bindVoiceListener();
@@ -332,7 +334,7 @@ export class ModelTAudioEngine {
     const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
     const data = noiseBuffer.getChannelData(0);
     for (let i = 0; i < bufferSize; i++) {
-      data[i] = Math.random() * 2 - 1;
+      data[i] = this.rng.next() * 2 - 1;
     }
     this.noiseBuffer = noiseBuffer;
 
@@ -346,7 +348,7 @@ export class ModelTAudioEngine {
         0.5 *
           Math.sin(t * 22.0 + Math.sin(t * 5.3) * 1.8) *
           Math.cos(t * 11.7 + Math.sin(t * 3.1));
-      cData[i] = (Math.random() * 2 - 1) * (0.25 + 0.75 * Math.max(0, syllableEnv));
+      cData[i] = (this.rng.next() * 2 - 1) * (0.25 + 0.75 * Math.max(0, syllableEnv));
     }
 
     // Chuff-modulated steam train buffer (~4 chuffs/sec)
@@ -355,7 +357,7 @@ export class ModelTAudioEngine {
     for (let i = 0; i < bufferSize; i++) {
       const t = i / ctx.sampleRate;
       const pulse = Math.pow(Math.max(0, Math.sin(t * Math.PI * 4.0)), 2.2);
-      chData[i] = (Math.random() * 2 - 1) * (0.12 + 0.88 * pulse);
+      chData[i] = (this.rng.next() * 2 - 1) * (0.12 + 0.88 * pulse);
     }
 
     // Radiator boiling steam hiss
@@ -920,7 +922,7 @@ export class ModelTAudioEngine {
       return null;
     };
 
-    const jitter = () => (Math.random() - 0.5) * 0.03;
+    const jitter = () => (this.rng.next() - 0.5) * 0.03;
     const clampPitch = (p: number) => Math.max(0.90, Math.min(1.10, p));
     const clampRate = (r: number) => Math.max(0.92, Math.min(1.02, r));
 
@@ -1002,6 +1004,10 @@ export class ModelTAudioEngine {
   public stopSpeech(reason = 'stopSpeech'): void {
     this.activeDemoUtterances = 0;
     this.demoSpeechProtectedUntilMs = 0;
+    if (reason === 'applyState') {
+      this.lastSpokenText = '';
+      this.lastSpokenAt = 0;
+    }
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     try {
       this.markActiveSpeechCancelled(reason);
@@ -1203,7 +1209,7 @@ export class ModelTAudioEngine {
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     osc.type = 'triangle';
-    const startFreq = 1650 + Math.random() * 380;
+    const startFreq = 1650 + this.rng.next() * 380;
     osc.frequency.setValueAtTime(startFreq, now);
     osc.frequency.exponentialRampToValueAtTime(startFreq * 0.62, now + 0.38);
 
@@ -1273,7 +1279,7 @@ export class ModelTAudioEngine {
       rattleSrc.buffer = this.noiseBuffer;
       const rattleFilt = this.ctx.createBiquadFilter();
       rattleFilt.type = 'bandpass';
-      rattleFilt.frequency.setValueAtTime(480 + Math.random() * 140, now);
+      rattleFilt.frequency.setValueAtTime(480 + this.rng.next() * 140, now);
       rattleFilt.Q.value = 1.9;
       const rattleGain = this.ctx.createGain();
       const rVol = Math.min(0.075, 0.016 + intensity * 0.052);
@@ -1285,14 +1291,14 @@ export class ModelTAudioEngine {
       rattleSrc.connect(rattleFilt);
       rattleFilt.connect(rattleGain);
       this.connectWithOptionalPan(rattleGain, pan);
-      rattleSrc.start(now, Math.random() * 1.4, 0.56);
+      rattleSrc.start(now, this.rng.next() * 1.4, 0.56);
     }
   }
 
   private playCricketChirp(now: number, intensity: number, pan: number): void {
     if (!this.ctx || !this.masterGain || this.muted || intensity < 0.05) return;
-    const pulses = Math.random() < 0.65 ? 4 : 3;
-    const baseFreq = 4150 + Math.random() * 480;
+    const pulses = this.rng.next() < 0.65 ? 4 : 3;
+    const baseFreq = 4150 + this.rng.next() * 480;
     const vol = Math.min(0.055, 0.015 + intensity * 0.036);
 
     for (let p = 0; p < pulses; p++) {
@@ -1349,7 +1355,7 @@ export class ModelTAudioEngine {
     nSrc.connect(filt);
     filt.connect(gain);
     this.connectWithOptionalPan(gain, pan);
-    nSrc.start(now, Math.random() * 1.2, 0.32);
+    nSrc.start(now, this.rng.next() * 1.2, 0.32);
   }
 
   private playTrainWhistle(now: number, proximity: number, pan: number): void {
@@ -1399,8 +1405,8 @@ export class ModelTAudioEngine {
 
   private playDogBark(now: number, intensity: number, pan: number): void {
     if (!this.ctx || !this.masterGain || this.muted || intensity < 0.05) return;
-    const barkCount = Math.random() < 0.62 ? 2 : 1;
-    const pitchScale = 0.88 + Math.random() * 0.28;
+    const barkCount = this.rng.next() < 0.62 ? 2 : 1;
+    const pitchScale = 0.88 + this.rng.next() * 0.28;
     const vol = Math.min(0.24, 0.06 + intensity * 0.16);
 
     for (let b = 0; b < barkCount; b++) {
@@ -1412,8 +1418,8 @@ export class ModelTAudioEngine {
 
       osc.type = 'sawtooth';
       sub.type = 'triangle';
-      const fStart = (470 + Math.random() * 70) * pitchScale;
-      const fEnd = (175 + Math.random() * 35) * pitchScale;
+      const fStart = (470 + this.rng.next() * 70) * pitchScale;
+      const fEnd = (175 + this.rng.next() * 35) * pitchScale;
       osc.frequency.setValueAtTime(fStart * 0.85, t0);
       osc.frequency.exponentialRampToValueAtTime(fStart, t0 + 0.018);
       osc.frequency.exponentialRampToValueAtTime(fEnd, t0 + 0.11);
@@ -1454,15 +1460,15 @@ export class ModelTAudioEngine {
         nSrc.connect(nFilt);
         nFilt.connect(nGain);
         this.connectWithOptionalPan(nGain, pan);
-        nSrc.start(t0, Math.random() * 1.5, 0.09);
+        nSrc.start(t0, this.rng.next() * 1.5, 0.09);
       }
     }
   }
 
   private playSheepBleat(now: number, intensity: number, pan: number): void {
     if (!this.ctx || !this.masterGain || this.muted || intensity < 0.05) return;
-    const dur = 0.44 + Math.random() * 0.22;
-    const baseFreq = 215 + Math.random() * 68;
+    const dur = 0.44 + this.rng.next() * 0.22;
+    const baseFreq = 215 + this.rng.next() * 68;
     const vol = Math.min(0.20, 0.055 + intensity * 0.14);
 
     const osc = this.ctx.createOscillator();
@@ -1473,7 +1479,7 @@ export class ModelTAudioEngine {
 
     const vib = this.ctx.createOscillator();
     vib.type = 'sine';
-    vib.frequency.value = 22 + Math.random() * 6;
+    vib.frequency.value = 22 + this.rng.next() * 6;
     const vibGain = this.ctx.createGain();
     vibGain.gain.value = 18;
     vib.connect(vibGain);
@@ -1481,7 +1487,7 @@ export class ModelTAudioEngine {
 
     const formant = this.ctx.createBiquadFilter();
     formant.type = 'bandpass';
-    formant.frequency.setValueAtTime(760 + Math.random() * 190, now);
+    formant.frequency.setValueAtTime(760 + this.rng.next() * 190, now);
     formant.Q.value = 3.1;
 
     const gain = this.ctx.createGain();
@@ -1517,7 +1523,7 @@ export class ModelTAudioEngine {
     nSrc.connect(filt);
     filt.connect(gain);
     gain.connect(this.masterGain);
-    nSrc.start(now, Math.random() * 1.5, 0.18);
+    nSrc.start(now, this.rng.next() * 1.5, 0.18);
 
     const thump = this.ctx.createOscillator();
     thump.type = 'triangle';
@@ -2181,7 +2187,7 @@ export class ModelTAudioEngine {
     this.surfGain?.gain.setTargetAtTime(harbourProx < 0.06 ? 0 : harbourProx * 0.08, now, 0.25);
     this.surfPanner?.pan.setTargetAtTime(spatial?.harbourPan ?? 0, now, 0.2);
     if (harbourProx > 0.35 && now >= this.nextFoghornAt) {
-      this.nextFoghornAt = now + 28 + Math.random() * 14;
+      this.nextFoghornAt = now + 28 + this.rng.next() * 14;
       this.playSteamerFoghorn(now, harbourProx, spatial?.harbourPan ?? 0);
     }
 
@@ -2200,18 +2206,18 @@ export class ModelTAudioEngine {
 
     // Daytime Seabirds & Nighttime Crickets
     if (now >= this.nextGullAt) {
-      this.nextGullAt = now + 4.5 + Math.random() * 6.5;
+      this.nextGullAt = now + 4.5 + this.rng.next() * 6.5;
       if (dayFactor > 0.25 && (harbourProx > 0.12 || env.weather !== 'rainy')) {
         this.playSeagullCall(now, (0.016 + harbourProx * 0.042) * dayFactor, spatial?.harbourPan ?? 0);
       }
     }
 
     if (now >= this.nextCricketAt) {
-      this.nextCricketAt = now + (nightFactor > 0.5 ? 0.45 + Math.random() * 0.85 : 1.4);
+      this.nextCricketAt = now + (nightFactor > 0.5 ? 0.45 + this.rng.next() * 0.85 : 1.4);
       const cricketWeatherOk = env.weather !== 'snowy' && env.temperatureC > 2;
       const rainDamp = env.weather === 'rainy' ? 0.35 : 1.0;
       if (nightFactor > 0.22 && cricketWeatherOk) {
-        const pan = (Math.random() * 2 - 1) * 0.82;
+        const pan = (this.rng.next() * 2 - 1) * 0.82;
         this.playCricketChirp(now, nightFactor * rainDamp, pan);
       }
     }
@@ -2219,18 +2225,18 @@ export class ModelTAudioEngine {
     // Daytime Horse-Drawn Carriage & Dray Clatter + Hoofbeats
     const drayProx = spatial?.drayProximity ?? 0;
     if (now >= this.nextCarriageClatterAt) {
-      this.nextCarriageClatterAt = now + (drayProx > 0.25 ? 0.85 + Math.random() * 0.6 : 2.8 + Math.random() * 2.8);
+      this.nextCarriageClatterAt = now + (drayProx > 0.25 ? 0.85 + this.rng.next() * 0.6 : 2.8 + this.rng.next() * 2.8);
       if (drayProx > 0.08) {
         this.playCarriageClatter(now, drayProx * (0.45 + 0.55 * dayFactor), spatial?.drayPan ?? 0);
       } else if (dayFactor > 0.22) {
         const ambientClatter = dayFactor * (0.28 + 0.38 * marketPeakFactor);
-        const pan = (Math.random() * 2 - 1) * 0.78;
+        const pan = (this.rng.next() * 2 - 1) * 0.78;
         this.playCarriageClatter(now, ambientClatter, pan);
       }
     }
 
     if (now >= this.nextHoofAt) {
-      this.nextHoofAt = now + 2.2 + Math.random() * 3.8;
+      this.nextHoofAt = now + 2.2 + this.rng.next() * 3.8;
       const horseProx = spatial?.horseProximity ?? 0;
       if (horseProx > 0.22 && dayFactor > 0.15) {
         this.playHoofClipClop(now, (0.02 + horseProx * 0.055) * dayFactor, spatial?.horsePan ?? 0);
@@ -2239,30 +2245,30 @@ export class ModelTAudioEngine {
 
     const horseStartle = spatial?.horseStartleIntensity ?? 0;
     if (horseStartle > 0.25 && now >= this.nextHorseSnortAt) {
-      this.nextHorseSnortAt = now + 2.8 + Math.random() * 1.4;
+      this.nextHorseSnortAt = now + 2.8 + this.rng.next() * 1.4;
       this.playHorseSnort(now, horseStartle, spatial?.horsePan ?? 0);
     }
 
     if (trainProx > 0.16 && now >= this.nextTrainWhistleAt) {
-      this.nextTrainWhistleAt = now + 18 + Math.random() * 10;
+      this.nextTrainWhistleAt = now + 18 + this.rng.next() * 10;
       this.playTrainWhistle(now, trainProx, spatial?.trainPan ?? 0);
     }
 
     if (now >= this.nextChimeAt) {
-      this.nextChimeAt = now + 22 + Math.random() * 14;
+      this.nextChimeAt = now + 22 + this.rng.next() * 14;
       this.playCivicBellChime(now);
     }
 
     const barkIntensity = spatial?.dogBarkIntensity ?? 0;
     if (barkIntensity > 0.08 && now >= this.nextDogBarkAt) {
-      const interval = Math.max(0.32, 0.78 - barkIntensity * 0.42) + Math.random() * 0.22;
+      const interval = Math.max(0.32, 0.78 - barkIntensity * 0.42) + this.rng.next() * 0.22;
       this.nextDogBarkAt = now + interval;
       this.playDogBark(now, barkIntensity, spatial?.dogPan ?? 0);
     }
 
     const sheepPanic = spatial?.sheepPanicIntensity ?? 0;
     if (sheepPanic > 0.08 && now >= this.nextSheepBleatAt) {
-      const interval = Math.max(0.38, 0.96 - sheepPanic * 0.5) + Math.random() * 0.35;
+      const interval = Math.max(0.38, 0.96 - sheepPanic * 0.5) + this.rng.next() * 0.35;
       this.nextSheepBleatAt = now + interval;
       this.playSheepBleat(now, sheepPanic, spatial?.sheepPan ?? 0);
     }
@@ -2312,10 +2318,10 @@ export class ModelTAudioEngine {
         const marchPhrase = [0, 2, 4, 5, 4, 2, 3, 2, 0, 1, 2, 4, 6, 5, 4, 2];
         if (piperPanic > 0.2) {
           // Weird, frantic, squeaky erratic bagpipe squawks while running away
-          this.nextPiperNoteAt = now + 0.055 + Math.random() * 0.075;
-          const randIdx = Math.floor(Math.random() * chanterScale.length);
-          const squeakMult = 1.08 + piperPanic * (0.18 + Math.random() * 0.46);
-          const warble = (Math.random() - 0.5) * 95 * piperPanic;
+          this.nextPiperNoteAt = now + 0.055 + this.rng.next() * 0.075;
+          const randIdx = Math.floor(this.rng.next() * chanterScale.length);
+          const squeakMult = 1.08 + piperPanic * (0.18 + this.rng.next() * 0.46);
+          const warble = (this.rng.next() - 0.5) * 95 * piperPanic;
           this.bagpipeChanterOsc?.frequency.setValueAtTime(chanterScale[randIdx] * squeakMult + warble, now);
         } else {
           // Crisp Scottish march cadence
@@ -2405,7 +2411,7 @@ export class ModelTAudioEngine {
     const data = buf.getChannelData(0);
     for (let i = 0; i < sampleCount; i++) {
       const env = Math.pow(1 - i / sampleCount, 3.2);
-      data[i] = (Math.random() * 2 - 1) * env;
+      data[i] = (this.rng.next() * 2 - 1) * env;
     }
     const noise = this.ctx.createBufferSource();
     noise.buffer = buf;

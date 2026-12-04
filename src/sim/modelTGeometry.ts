@@ -50,6 +50,23 @@ export interface ModelTRig {
     headPitch: number,
     handoverT: number
   ) => void;
+  getSeatAuditRefs: () => {
+    cabMeshes: {
+      leftSide: THREE.Mesh;
+      rightSide: THREE.Mesh;
+      frontSeatCushion: THREE.Mesh;
+      frontSeatBack: THREE.Mesh;
+      floorPan: THREE.Mesh;
+      canopyRoof: THREE.Mesh;
+      wsGlass: THREE.Mesh;
+    };
+    occupants: {
+      id: 'driverRig' | 'arthurDriverRig' | 'playerPassengerRig';
+      group: THREE.Group;
+      bodyAndHeadGroup?: THREE.Group;
+      armsGroup?: THREE.Group;
+    }[];
+  };
   dispose: () => void;
 }
 
@@ -812,13 +829,13 @@ gl_FragColor.a *= beamShaft;`
   const arthurDriverRig = driverPool.buildKiwiFarmerDriver(chassisGroup, steeringWheel, 'mechanic');
   arthurDriverRig.root.visible = false;
 
-  // Seated Player in front-left passenger seat during Arthur's Pre-Race guided lap (well clear of driver at x = -0.23)
+  // Seated Player in front-left passenger seat during Arthur's Pre-Race guided lap (clear of cab walls & driver)
   const playerPassengerRig = driverPool.buildHuman('farmer', 0, {
     seated: true,
     splitFirstPersonArms: true,
   });
-  playerPassengerRig.group.position.set(0.275, 0.63, -0.32);
-  playerPassengerRig.group.rotation.y = 0.04;
+  playerPassengerRig.group.position.set(0.245, 0.65, -0.26);
+  playerPassengerRig.group.rotation.y = 0;
   playerPassengerRig.group.visible = false;
   chassisGroup.add(playerPassengerRig.group);
 
@@ -871,17 +888,17 @@ gl_FragColor.a *= beamShaft;`
       const arthurGlance = Math.sin(elapsed * 0.9) > 0.68 ? 0.34 : 0;
       arthurDriverRig.updatePose(steeringWheel, speedMps, roll, steerAngle, elapsed, arthurGlance, 0);
       const roadVib = Math.max(0, Math.sin(elapsed * 22) * Math.min(0.012, speedMps * 0.0012));
-      playerPassengerRig.group.position.y = 0.63 + roadVib;
-      playerPassengerRig.group.rotation.z = -roll * 0.45 - steerAngle * 0.12;
+      playerPassengerRig.group.position.y = 0.65 + roadVib;
+      playerPassengerRig.group.rotation.z = THREE.MathUtils.clamp(-roll * 0.25 - steerAngle * 0.06, -0.04, 0.04);
       playerPassengerRig.headPivot.rotation.y = THREE.MathUtils.clamp(headYaw, -1.35, 1.35);
       playerPassengerRig.headPivot.rotation.x = -THREE.MathUtils.clamp(headPitch, -0.55, 0.55);
       if (playerPassengerRig.leftArm && playerPassengerRig.rightArm) {
-        // leftArm is on passenger's -X (driver) side: angle +Z slightly onto passenger's own lap so it stays well clear of Arthur
+        // leftArm is on passenger's -X (driver) side: tuck both arms gently inward onto lap clear of leftSide & Arthur
         playerPassengerRig.leftArm.rotation.x = -0.56;
         playerPassengerRig.leftArm.rotation.z = 0.14;
         playerPassengerRig.leftElbow.rotation.x = -0.92;
         playerPassengerRig.rightArm.rotation.x = -0.58;
-        playerPassengerRig.rightArm.rotation.z = -0.06;
+        playerPassengerRig.rightArm.rotation.z = -0.14;
         playerPassengerRig.rightElbow.rotation.x = -0.82;
       }
     } else {
@@ -1023,6 +1040,27 @@ gl_FragColor.a *= beamShaft;`
     setStuckLanceCount,
     setOccupantMode,
     updateOccupants,
+    getSeatAuditRefs: () => ({
+      cabMeshes: {
+        leftSide,
+        rightSide,
+        frontSeatCushion,
+        frontSeatBack,
+        floorPan,
+        canopyRoof,
+        wsGlass,
+      },
+      occupants: [
+        { id: 'driverRig', group: driverRig.root, bodyAndHeadGroup: driverRig.bodyAndHeadGroup },
+        { id: 'arthurDriverRig', group: arthurDriverRig.root, bodyAndHeadGroup: arthurDriverRig.bodyAndHeadGroup },
+        {
+          id: 'playerPassengerRig',
+          group: playerPassengerRig.group,
+          bodyAndHeadGroup: playerPassengerRig.bodyAndHeadGroup,
+          armsGroup: playerPassengerRig.armsGroup,
+        },
+      ],
+    }),
     dispose: () => {
       disposables.forEach((d) => d.dispose());
     },

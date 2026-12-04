@@ -686,6 +686,12 @@ interface BuiltCharacterRig {
   propPivot?: THREE.Object3D;
 }
 
+export interface PassengerSystemSerializedState {
+  onboardId: PassengerId | null;
+  arthurTourDriving: boolean;
+  cooldowns: Partial<Record<PassengerId, number>>;
+}
+
 export interface PassengerSystemHandle {
   group: THREE.Group;
   update: (
@@ -703,6 +709,14 @@ export interface PassengerSystemHandle {
   boardPassenger: (spec: PassengerSpec, trialMode?: TrialMode) => boolean;
   unloadPassenger: (currentX: number, currentZ: number, atDropoff: boolean) => PassengerSpec | null;
   setArthurTourActive: (active: boolean) => void;
+  captureState: () => PassengerSystemSerializedState;
+  applyState: (
+    saved: PassengerSystemSerializedState,
+    elapsed: number,
+    state: VehicleState,
+    trialMode?: TrialMode
+  ) => void;
+  getSeatedAuditRigs: () => { id: PassengerId; group: THREE.Group }[];
   resetAll: () => void;
   dispose: () => void;
 }
@@ -883,8 +897,8 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
 
     // Front left passenger bench seat inside Ford Model T (driver is right-hand drive at x = -0.23)
     const seatedRig = createPassengerMesh(spec.id, true);
-    seatedRig.group.position.set(0.275, 0.64, -0.27);
-    seatedRig.group.rotation.y = 0.04;
+    seatedRig.group.position.set(0.245, 0.65, spec.id === 'sheep' ? -0.17 : -0.25);
+    seatedRig.group.rotation.y = 0;
     seatedRig.group.visible = false;
     seatParent.add(seatedRig.group);
 
@@ -1007,35 +1021,37 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
         }
 
         if (isOnboard) {
-          // Subtle lively passenger riding animation inside the Model T front bench
+          // Subtle lively passenger riding animation inside the Model T front bench (kept clear of seatback & side panel)
           const speedLean = Math.min(0.18, state.speedMps * 0.012);
           const bumpJolt = Math.sin(elapsed * 14) * Math.min(0.05, state.speedMps * 0.004);
-          rt.seatedRig.group.position.y = 0.64 + Math.max(0, bumpJolt) * 0.4;
-          rt.seatedRig.group.rotation.z = -state.roll * 0.65 - state.yawRate * 0.08;
-          rt.seatedRig.group.rotation.x = -speedLean * 0.3;
+          rt.seatedRig.group.position.y = (rt.spec.id === 'sheep' ? 0.66 : 0.65) + Math.max(0, bumpJolt) * 0.3;
+          rt.seatedRig.group.rotation.z = THREE.MathUtils.clamp(-state.roll * 0.22 - state.yawRate * 0.03, -0.04, 0.04);
+          rt.seatedRig.group.rotation.x = Math.max(0, speedLean * 0.1);
 
           if (rt.spec.id === 'sheep') {
-            rt.seatedRig.headPivot.rotation.y = Math.sin(elapsed * 2.4) * 0.25;
-            rt.seatedRig.headPivot.rotation.z = Math.sin(elapsed * 4.0) * 0.12;
+            rt.seatedRig.headPivot.rotation.y = Math.sin(elapsed * 2.4) * 0.22;
+            rt.seatedRig.headPivot.rotation.z = Math.sin(elapsed * 4.0) * 0.1;
           } else if (rt.spec.id === 'mechanic') {
-            // Looks over toward driver / dashboard and gestures with spanner (keep -X inboard arm angled clear)
+            // Looks over toward driver / dashboard and gestures with spanner (arms tucked inside cab width)
             rt.seatedRig.headPivot.rotation.y = 0.22 + Math.sin(elapsed * 1.9) * 0.14;
             if (rt.seatedRig.armPivots[0]) {
-              rt.seatedRig.armPivots[0].rotation.z = 0.14;
+              rt.seatedRig.armPivots[0].rotation.z = 0.12;
             }
             if (rt.seatedRig.armPivots[1]) {
-              rt.seatedRig.armPivots[1].rotation.x = -0.85 + Math.sin(elapsed * 3.4) * 0.16;
+              rt.seatedRig.armPivots[1].rotation.z = -0.14;
+              rt.seatedRig.armPivots[1].rotation.x = -0.78 + Math.sin(elapsed * 3.4) * 0.14;
             }
           } else if (rt.spec.id === 'schoolboy') {
             // Excitedly bouncing & pumping arms when moving fast
             const hype = state.speedMph > 14 ? 1.0 : 0.25;
-            rt.seatedRig.headPivot.rotation.y = Math.sin(elapsed * 3.8) * 0.28;
+            rt.seatedRig.headPivot.rotation.y = Math.sin(elapsed * 3.8) * 0.24;
             if (rt.seatedRig.armPivots[0]) {
-              rt.seatedRig.armPivots[0].rotation.z = 0.14;
-              rt.seatedRig.armPivots[0].rotation.x = -0.85 - hype * Math.abs(Math.sin(elapsed * 8)) * 0.85;
+              rt.seatedRig.armPivots[0].rotation.z = 0.12;
+              rt.seatedRig.armPivots[0].rotation.x = -0.82 - hype * Math.abs(Math.sin(elapsed * 8)) * 0.72;
             }
             if (rt.seatedRig.armPivots[1]) {
-              rt.seatedRig.armPivots[1].rotation.x = -0.85 - hype * Math.abs(Math.cos(elapsed * 8)) * 0.85;
+              rt.seatedRig.armPivots[1].rotation.z = -0.14;
+              rt.seatedRig.armPivots[1].rotation.x = -0.82 - hype * Math.abs(Math.cos(elapsed * 8)) * 0.72;
             }
           } else if (rt.spec.id === 'lady') {
             // Holds onto her wide floral hat at speed or bumps!
@@ -1044,16 +1060,18 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
               rt.seatedRig.armPivots[0].rotation.z = 0.12;
             }
             if (rt.seatedRig.armPivots[1]) {
-              rt.seatedRig.armPivots[1].rotation.x = state.speedMph > 12 ? -2.25 : -0.7;
+              rt.seatedRig.armPivots[1].rotation.z = -0.16;
+              rt.seatedRig.armPivots[1].rotation.x = state.speedMph > 12 ? -1.95 : -0.68;
             }
           } else {
             // Captain scans horizon with spyglass
-            rt.seatedRig.headPivot.rotation.y = Math.sin(elapsed * 1.2) * 0.24;
+            rt.seatedRig.headPivot.rotation.y = Math.sin(elapsed * 1.2) * 0.22;
             if (rt.seatedRig.armPivots[0]) {
               rt.seatedRig.armPivots[0].rotation.z = 0.12;
             }
             if (rt.seatedRig.armPivots[1]) {
-              rt.seatedRig.armPivots[1].rotation.x = -1.25 + Math.sin(elapsed * 1.5) * 0.12;
+              rt.seatedRig.armPivots[1].rotation.z = -0.15;
+              rt.seatedRig.armPivots[1].rotation.x = -1.16 + Math.sin(elapsed * 1.5) * 0.1;
             }
           }
         }
@@ -1139,6 +1157,65 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
         }
       }
     },
+    captureState: (): PassengerSystemSerializedState => {
+      const cooldowns: Partial<Record<PassengerId, number>> = {};
+      for (const rt of runtimes) {
+        if (rt.cooldownUntilElapsed > lastElapsed) {
+          cooldowns[rt.spec.id] = Math.max(0, rt.cooldownUntilElapsed - lastElapsed);
+        }
+      }
+      return {
+        onboardId,
+        arthurTourDriving,
+        cooldowns,
+      };
+    },
+    applyState: (
+      saved: PassengerSystemSerializedState,
+      elapsed: number,
+      state: VehicleState,
+      trialMode: TrialMode = 'pre-race'
+    ) => {
+      lastElapsed = elapsed;
+      arthurTourDriving = Boolean(saved.arthurTourDriving);
+      if (saved.onboardId) {
+        const spec = getPassengerById(saved.onboardId);
+        onboardId =
+          trialMode === 'race' && !spec.allowedInRace
+            ? null
+            : arthurTourDriving && saved.onboardId === 'mechanic'
+              ? null
+              : spec.id;
+      } else {
+        onboardId = null;
+      }
+      for (const rt of runtimes) {
+        const remCooldown = saved.cooldowns?.[rt.spec.id];
+        rt.cooldownUntilElapsed =
+          typeof remCooldown === 'number' && remCooldown > 0 ? elapsed + remCooldown : -1;
+        rt.seatedRig.group.visible = false;
+      }
+      // Run one zero-dt update pass to synchronize waiting beacons, seated rig, and dropoff beacon
+      const isRace = trialMode === 'race';
+      for (let i = 0; i < runtimes.length; i++) {
+        const rt = runtimes[i];
+        const isOnboard = onboardId === rt.spec.id;
+        const onCooldown = elapsed < rt.cooldownUntilElapsed;
+        const hiddenByTour = arthurTourDriving && rt.spec.id === 'mechanic';
+        const raceDisallowed = isRace && !rt.spec.allowedInRace;
+        rt.waitingAnchor.visible = !isOnboard && !onCooldown && !hiddenByTour && !raceDisallowed;
+        rt.seatedRig.group.visible = isOnboard && !hiddenByTour;
+      }
+      if (onboardId) {
+        const spec = getPassengerById(onboardId);
+        const dropH = getRenderedGroundHeight(spec.dropoffX, spec.dropoffZ);
+        dropoffGroup.visible = true;
+        dropoffGroup.position.set(spec.dropoffX, dropH + 0.05, spec.dropoffZ);
+      } else {
+        dropoffGroup.visible = false;
+      }
+      void state;
+    },
     resetAll: () => {
       onboardId = null;
       arthurTourDriving = false;
@@ -1149,6 +1226,11 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
         rt.waitingAnchor.visible = true;
       }
     },
+    getSeatedAuditRigs: () =>
+      runtimes.map((rt) => ({
+        id: rt.spec.id,
+        group: rt.seatedRig.group,
+      })),
     dispose: () => {
       disposables.forEach((d) => d.dispose());
     },

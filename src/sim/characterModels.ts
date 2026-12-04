@@ -38,6 +38,7 @@ export interface ArticulatedAnimalRig {
 
 export interface KiwiDriverRig {
   root: THREE.Group;
+  bodyAndHeadGroup: THREE.Group;
   setFirstPersonMode: (isCockpit: boolean) => void;
   updatePose: (
     steeringWheel: THREE.Group,
@@ -322,8 +323,21 @@ export function createCharacterPool(): CharacterAssetPool {
     const armsGroup = new THREE.Group();
     g.add(bodyAndHeadGroup, armsGroup);
 
-    const scale =
-      preset === 'schoolboy' ? 0.8 : preset === 'newsboy' ? 0.84 : preset === 'lady' ? 0.94 : 0.97 + (variantIdx % 3) * 0.02;
+    const scale = seated
+      ? preset === 'schoolboy'
+        ? 0.78
+        : preset === 'newsboy'
+          ? 0.82
+          : preset === 'lady'
+            ? 0.88
+            : 0.90
+      : preset === 'schoolboy'
+        ? 0.8
+        : preset === 'newsboy'
+          ? 0.84
+          : preset === 'lady'
+            ? 0.94
+            : 0.97 + (variantIdx % 3) * 0.02;
     g.scale.setScalar(scale);
 
     const activeSkin = preset === 'farmer' || preset === 'worker' ? farmerSkinMat : skinMat;
@@ -387,7 +401,11 @@ export function createCharacterPool(): CharacterAssetPool {
       hasGaiters = true;
 
       // Wide-brimmed Kiwi farmer felt slouch hat + leather band
-      const hatBrim = new THREE.Mesh(track(new THREE.CylinderGeometry(0.24, 0.25, 0.018, 16)), farmerHatMat);
+      const brimR = seated ? 0.195 : 0.24;
+      const hatBrim = new THREE.Mesh(
+        track(new THREE.CylinderGeometry(brimR, brimR + 0.01, 0.018, 16)),
+        farmerHatMat
+      );
       hatBrim.position.set(0, 0.135, 0.005);
       hatBrim.rotation.x = -0.06;
       const hatCrown = new THREE.Mesh(track(new THREE.CylinderGeometry(0.10, 0.124, 0.118, 14)), farmerHatMat);
@@ -431,15 +449,19 @@ export function createCharacterPool(): CharacterAssetPool {
       const hairBun = new THREE.Mesh(track(new THREE.SphereGeometry(0.062, 10, 8)), hairBrownMat);
       hairBun.position.set(0, 0.045, -0.108);
       const hatMat = variantIdx % 2 === 0 ? strawHatMat : burgundySkirtMat;
-      const brim = new THREE.Mesh(track(new THREE.CylinderGeometry(0.245, 0.255, 0.022, 16)), hatMat);
+      const ladyBrimR = seated ? 0.195 : 0.245;
+      const brim = new THREE.Mesh(
+        track(new THREE.CylinderGeometry(ladyBrimR, ladyBrimR + 0.01, 0.022, 16)),
+        hatMat
+      );
       brim.position.set(0, 0.138, 0);
       brim.rotation.x = -0.07;
       const crown = new THREE.Mesh(track(new THREE.CylinderGeometry(0.11, 0.128, 0.08, 14)), creamBlouseMat);
       crown.position.set(0, 0.178, 0);
       const ribbon = new THREE.Mesh(track(new THREE.CylinderGeometry(0.131, 0.131, 0.026, 14)), skirtMat);
       ribbon.position.set(0, 0.152, 0);
-      const flower = new THREE.Mesh(track(new THREE.SphereGeometry(0.04, 7, 6)), redRibbonMat);
-      flower.position.set(0.145, 0.155, 0.075);
+      const flower = new THREE.Mesh(track(new THREE.SphereGeometry(0.036, 7, 6)), redRibbonMat);
+      flower.position.set(seated ? 0.12 : 0.145, 0.155, 0.065);
       headPivot.add(hairBun, brim, crown, ribbon, flower);
 
       // Edwardian skirt, boots & waist sash
@@ -459,14 +481,15 @@ export function createCharacterPool(): CharacterAssetPool {
           bodyAndHeadGroup.add(sole, vamp);
         });
       } else {
-        const seatedSkirt = new THREE.Mesh(track(new THREE.CylinderGeometry(0.17, 0.24, 0.32, 12)), skirtMat);
-        seatedSkirt.rotation.x = Math.PI / 2 - 0.12;
-        seatedSkirt.position.set(0, 0.10, 0.16);
+        const seatedSkirt = new THREE.Mesh(track(new THREE.CylinderGeometry(0.14, 0.175, 0.28, 12)), skirtMat);
+        seatedSkirt.scale.set(0.84, 1, 0.82);
+        seatedSkirt.rotation.x = Math.PI / 2 - 0.1;
+        seatedSkirt.position.set(0, 0.125, 0.14);
         bodyAndHeadGroup.add(seatedSkirt);
       }
       if (variantIdx % 3 === 1) {
         const shawl = new THREE.Mesh(track(new THREE.CylinderGeometry(0.185, 0.195, 0.16, 12)), mustardShawlMat);
-        shawl.scale.set(1.05, 1, 0.68);
+        shawl.scale.set(seated ? 0.92 : 1.05, 1, seated ? 0.62 : 0.68);
         shawl.position.set(0, torsoY + 0.14, 0);
         bodyAndHeadGroup.add(shawl);
       }
@@ -492,8 +515,8 @@ export function createCharacterPool(): CharacterAssetPool {
       peak.rotation.x = 0.08;
       const stache = new THREE.Mesh(track(new THREE.BoxGeometry(0.082, 0.022, 0.024)), hairBrownMat);
       stache.position.set(0, 0.014, 0.096);
-      const rag = new THREE.Mesh(track(new THREE.BoxGeometry(0.085, 0.17, 0.036)), greaseClothMat);
-      rag.position.set(0.15, torsoY - 0.17, 0.095);
+      const rag = new THREE.Mesh(track(new THREE.BoxGeometry(0.075, 0.16, 0.034)), greaseClothMat);
+      rag.position.set(seated ? 0.128 : 0.15, torsoY - 0.17, seated ? 0.082 : 0.095);
       rag.rotation.z = -0.22;
       bodyAndHeadGroup.add(rag);
       headPivot.add(capBand, capDome, capBtn, peak, stache);
@@ -603,12 +626,14 @@ export function createCharacterPool(): CharacterAssetPool {
 
     // Tailored Torso, Pelvis Bridge, Waistcoat / Lapels / Collar / Buttons / Watch Chain
     const torso = new THREE.Mesh(torsoGeo, coatMat);
+    if (seated) torso.scale.set(0.90, 1, 0.88);
     torso.position.set(0, torsoY, 0);
     torso.castShadow = true;
     bodyAndHeadGroup.add(torso);
 
     if (preset !== 'lady' || seated) {
       const pelvis = new THREE.Mesh(pelvisGeo, preset === 'piper' ? tartanMat : legMat);
+      if (seated) pelvis.scale.set(0.90, 1, 0.88);
       pelvis.position.set(0, hipY + 0.025, seated ? 0.02 : 0);
       pelvis.castShadow = true;
       bodyAndHeadGroup.add(pelvis);
@@ -621,19 +646,19 @@ export function createCharacterPool(): CharacterAssetPool {
     if (preset === 'farmer') {
       // Flannel shirt V-insert at collar + buttoned wool waistcoat + brass pocket watch chain
       const shirtBib = new THREE.Mesh(track(new THREE.BoxGeometry(0.11, 0.18, 0.03)), flannelShirtMat);
-      shirtBib.position.set(0, torsoY + 0.13, 0.095);
+      shirtBib.position.set(0, torsoY + 0.13, seated ? 0.085 : 0.095);
       const belt = new THREE.Mesh(track(new THREE.CylinderGeometry(0.148, 0.152, 0.05, 12)), leatherBootMat);
-      belt.scale.set(1.06, 1, 0.68);
+      belt.scale.set(seated ? 0.96 : 1.06, 1, seated ? 0.62 : 0.68);
       belt.position.set(0, torsoY - 0.19, 0);
       const buckle = new THREE.Mesh(track(new THREE.BoxGeometry(0.05, 0.046, 0.02)), brassMat);
-      buckle.position.set(0, torsoY - 0.19, 0.105);
+      buckle.position.set(0, torsoY - 0.19, seated ? 0.092 : 0.105);
       const chain = new THREE.Mesh(track(new THREE.TorusGeometry(0.068, 0.007, 5, 12, Math.PI)), brassMat);
       chain.rotation.z = Math.PI;
-      chain.position.set(0.02, torsoY - 0.04, 0.098);
+      chain.position.set(0.02, torsoY - 0.04, seated ? 0.088 : 0.098);
       bodyAndHeadGroup.add(shirtBib, belt, buckle, chain);
       for (let b = 0; b < 4; b++) {
         const btn = new THREE.Mesh(track(new THREE.SphereGeometry(0.012, 6, 5)), brassMat);
-        btn.position.set(0, torsoY + 0.06 - b * 0.065, 0.105);
+        btn.position.set(0, torsoY + 0.06 - b * 0.065, seated ? 0.092 : 0.105);
         bodyAndHeadGroup.add(btn);
       }
     } else if (preset === 'gentleman') {
@@ -645,13 +670,16 @@ export function createCharacterPool(): CharacterAssetPool {
       coattail.position.set(0, torsoY - 0.27, -0.02);
       bodyAndHeadGroup.add(vest, tie, coattail);
     } else if (preset === 'captain' || preset === 'constable') {
-      const belt = new THREE.Mesh(track(new THREE.BoxGeometry(0.34, 0.055, 0.19)), leatherBootMat);
+      const belt = new THREE.Mesh(
+        track(new THREE.BoxGeometry(seated ? 0.29 : 0.34, 0.052, seated ? 0.16 : 0.19)),
+        leatherBootMat
+      );
       belt.position.set(0, torsoY - 0.18, 0);
       bodyAndHeadGroup.add(belt);
       [-0.055, 0.055].forEach((bx) => {
         [0.12, 0.0, -0.11].forEach((by) => {
           const btn = new THREE.Mesh(track(new THREE.SphereGeometry(0.015, 6, 6)), brassMat);
-          btn.position.set(bx, torsoY + by, 0.102);
+          btn.position.set(bx, torsoY + by, seated ? 0.092 : 0.102);
           bodyAndHeadGroup.add(btn);
         });
       });
@@ -689,40 +717,45 @@ export function createCharacterPool(): CharacterAssetPool {
     // Articulated Multi-Joint Legs (Hip -> Thigh -> Knee -> Shin/Gaiter -> Boot)
     const legPivots: THREE.Group[] = [];
     const kneePivots: THREE.Group[] = [];
+    const thighScale = seated ? 0.68 : 1.0;
+    const shinScale = seated ? 0.54 : 1.0;
     [-0.095, 0.095].forEach((lx) => {
       const hipPivot = new THREE.Group();
-      hipPivot.position.set(lx, seated ? hipY + 0.03 : hipY, seated ? 0.05 : 0);
+      hipPivot.position.set(lx * (seated ? 0.90 : 1.0), seated ? hipY + 0.045 : hipY, seated ? 0.04 : 0);
 
       const thighMat = preset === 'piper' ? activeSkin : legMat;
       const thigh = new THREE.Mesh(thighGeo, thighMat);
-      thigh.position.set(0, -0.21, 0);
+      thigh.scale.set(1, thighScale, 1);
+      thigh.position.set(0, -0.21 * thighScale, 0);
       thigh.castShadow = true;
 
       const kneePivot = new THREE.Group();
-      kneePivot.position.set(0, -0.42, 0);
+      kneePivot.position.set(0, -0.42 * thighScale, 0);
       const kneeCap = new THREE.Mesh(kneeJointGeo, preset === 'piper' ? activeSkin : legMat);
       kneePivot.add(kneeCap);
 
       const shinMat = hasGaiters ? gaiterLeatherMat : preset === 'piper' ? hoseCreamMat : preset === 'schoolboy' ? activeSkin : legMat;
       const shin = new THREE.Mesh(shinGeo, shinMat);
-      shin.position.set(0, -0.205, 0);
+      shin.scale.set(1, shinScale, 1);
+      shin.position.set(0, -0.205 * shinScale, 0);
       shin.castShadow = true;
       kneePivot.add(shin);
 
       if (hasGaiters) {
         [-0.06, -0.20, -0.34].forEach((sy) => {
           const strap = new THREE.Mesh(gaiterStrapGeo, leatherBootMat);
-          strap.position.set(0, sy, 0);
+          strap.position.set(0, sy * shinScale, 0);
           kneePivot.add(strap);
         });
       } else if (preset === 'piper') {
         const flash = new THREE.Mesh(track(new THREE.BoxGeometry(0.028, 0.085, 0.025)), redRibbonMat);
-        flash.position.set(lx > 0 ? 0.056 : -0.056, -0.09, 0.02);
+        flash.position.set(lx > 0 ? 0.056 : -0.056, -0.09 * shinScale, 0.02);
         kneePivot.add(flash);
       }
 
       const bootGroup = new THREE.Group();
-      bootGroup.position.set(0, -0.43, 0.03);
+      bootGroup.position.set(0, -0.43 * shinScale, seated ? 0.022 : 0.03);
+      if (seated) bootGroup.scale.setScalar(0.88);
       const sole = new THREE.Mesh(bootSoleGeo, leatherBootMat);
       sole.position.set(0, -0.015, 0);
       const vamp = new THREE.Mesh(bootUpperGeo, leatherBootMat);
@@ -732,10 +765,9 @@ export function createCharacterPool(): CharacterAssetPool {
 
       hipPivot.add(thigh, kneePivot);
       if (seated) {
-        // Seated inside the Model T cabin: thighs level along cushion, shins angled forward onto slanted pedals/floorpan (never poking below floor!)
-        hipPivot.scale.set(1, 0.72, 1);
-        hipPivot.rotation.x = -1.56;
-        kneePivot.rotation.x = 0.92;
+        // Seated inside the Model T cabin: thighs rest on cushion, shins angled cleanly to floorboards above y = 0.50
+        hipPivot.rotation.x = -1.62;
+        kneePivot.rotation.x = 1.38;
       }
       if (preset !== 'lady' || seated) {
         bodyAndHeadGroup.add(hipPivot);
@@ -748,7 +780,7 @@ export function createCharacterPool(): CharacterAssetPool {
     const armPivots: THREE.Group[] = [];
     const elbowPivots: THREE.Group[] = [];
     let propPivot: THREE.Object3D | undefined;
-    const shoulderOffset = seated ? 0.172 : 0.19;
+    const shoulderOffset = seated ? 0.148 : 0.19;
     [-shoulderOffset, shoulderOffset].forEach((ax, ai) => {
       const shoulderPivot = new THREE.Group();
       shoulderPivot.position.set(ax, shoulderY, 0);
@@ -855,20 +887,23 @@ export function createCharacterPool(): CharacterAssetPool {
 
       // Signature Props
       if (ai === 1 && preset === 'mechanic') {
-        const spanner = new THREE.Mesh(track(new THREE.BoxGeometry(0.028, 0.22, 0.016)), brassMat);
-        spanner.position.set(0, -0.02, 0.075);
+        const spanner = new THREE.Mesh(track(new THREE.BoxGeometry(0.026, 0.19, 0.015)), brassMat);
+        spanner.position.set(0, -0.02, 0.065);
         spanner.rotation.x = Math.PI / 2;
         handGrp.add(spanner);
         propPivot = spanner;
       } else if (ai === 1 && preset === 'captain') {
-        const spyglass = new THREE.Mesh(track(new THREE.CylinderGeometry(0.024, 0.017, 0.25, 8)), brassMat);
+        const spyglass = new THREE.Mesh(
+          track(new THREE.CylinderGeometry(0.022, 0.016, seated ? 0.21 : 0.25, 8)),
+          brassMat
+        );
         spyglass.rotation.x = Math.PI / 2;
-        spyglass.position.set(0, -0.01, 0.095);
+        spyglass.position.set(0, -0.01, seated ? 0.075 : 0.095);
         handGrp.add(spyglass);
         propPivot = spyglass;
       } else if (ai === 0 && preset === 'lady') {
-        const bag = new THREE.Mesh(track(new THREE.BoxGeometry(0.07, 0.15, 0.16)), leatherBootMat);
-        bag.position.set(0, -0.09, 0.02);
+        const bag = new THREE.Mesh(track(new THREE.BoxGeometry(0.06, 0.13, 0.13)), leatherBootMat);
+        bag.position.set(0, -0.07, 0.02);
         handGrp.add(bag);
         propPivot = bag;
       } else if (ai === 1 && preset === 'gentleman' && variantIdx % 2 === 0 && !seated) {
@@ -927,17 +962,17 @@ export function createCharacterPool(): CharacterAssetPool {
       seated: true,
       splitFirstPersonArms: true,
     });
-    // Seat farmer cleanly behind the right-hand-drive steering wheel (x = -0.23)
-    rig.group.position.set(-0.23, 0.63, -0.36);
+    // Seat farmer cleanly behind the right-hand-drive steering wheel (x = -0.23, clear of frontSeatBack)
+    rig.group.position.set(-0.23, 0.65, -0.315);
     chassisGroup.add(rig.group);
 
-    // Steering wheel rim grip anchors (outer 10-and-2 wood rim edge, proud of rim face)
+    // Steering wheel rim grip anchors (10-and-2 wood rim edge, proud of rim face, clear of rightSide wall)
     const gripLeftAnchor = new THREE.Object3D();
-    gripLeftAnchor.position.set(0.182, 0.026, 0.092);
+    gripLeftAnchor.position.set(0.162, 0.024, 0.112);
     steeringWheel.add(gripLeftAnchor);
 
     const gripRightAnchor = new THREE.Object3D();
-    gripRightAnchor.position.set(-0.182, 0.026, 0.092);
+    gripRightAnchor.position.set(-0.162, 0.024, 0.112);
     steeringWheel.add(gripRightAnchor);
 
     const upperLen = 0.25;
@@ -975,8 +1010,8 @@ export function createCharacterPool(): CharacterAssetPool {
       const adj = upperLen * cosAngle;
       const perp = Math.sqrt(Math.max(0, upperLen * upperLen - adj * adj));
 
-      // Keep inboard driver elbow (sideSign > 0, +X) neatly tucked toward steering wheel so it never intrudes into the left passenger's arm
-      _vPole.set(sideSign > 0 ? 0.20 : -0.68, -0.90, -0.24);
+      // Keep both driver elbows tucked cleanly inside the Model T cabin (rightSide x = -0.46 and passenger gap)
+      _vPole.set(sideSign > 0 ? 0.12 : 0.08, -0.96, -0.24);
       _vPole.addScaledVector(_vDirToGrip, -_vPole.dot(_vDirToGrip));
       if (_vPole.lengthSq() < 1e-4) _vPole.set(sideSign * 0.4, -1, 0);
       _vPole.normalize();
@@ -1046,6 +1081,7 @@ export function createCharacterPool(): CharacterAssetPool {
 
     return {
       root: rig.group,
+      bodyAndHeadGroup: rig.bodyAndHeadGroup,
       setFirstPersonMode,
       updatePose,
     };
@@ -1071,9 +1107,12 @@ export function createCharacterPool(): CharacterAssetPool {
     const hasRibbon = options?.hasRibbon ?? false;
 
     const sGroup = new THREE.Group();
+    if (seated) {
+      sGroup.scale.set(0.66, 0.72, 0.58);
+    }
     const bodyGrp = new THREE.Group();
-    bodyGrp.position.set(0, seated ? 0.25 : 0.5225, seated ? -0.02 : 0);
-    if (seated) bodyGrp.rotation.x = -0.32;
+    bodyGrp.position.set(0, seated ? 0.28 : 0.5225, seated ? 0.08 : 0);
+    if (seated) bodyGrp.rotation.x = -0.34;
 
     const core = new THREE.Mesh(sheepBodyCoreGeo, sheepWoolMat);
     core.scale.set(0.92, 0.94, 1.45);
@@ -1192,8 +1231,8 @@ export function createCharacterPool(): CharacterAssetPool {
       hip.add(upper, knee);
 
       if (seated) {
-        hip.rotation.x = idx < 2 ? -1.12 : -0.72;
-        knee.rotation.x = 0.65;
+        hip.rotation.x = idx < 2 ? -1.32 : -1.48;
+        knee.rotation.x = idx < 2 ? 1.14 : 1.32;
       }
       bodyGrp.add(hip);
       legPivots.push(hip);

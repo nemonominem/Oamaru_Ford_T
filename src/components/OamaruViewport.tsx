@@ -16,6 +16,7 @@ import {
   ARTHUR_LESSON_STEPS,
   PASSENGERS,
   PassengerHudState,
+  PassengerId,
   PassengerRideEvent,
   WaitingMapPoint,
   buildPassengerSystem,
@@ -51,6 +52,17 @@ import { installHeightFog } from '../sim/heightFog';
 import { createOutdoorSky } from '../sim/outdoorSky';
 import { createProceduralTextures } from '../sim/textures';
 import { createArthurTourController } from '../sim/arthurTour';
+import { computeCelestialLight, get1914CalendarInfo } from '../sim/climate';
+import {
+  ApplyStateResult,
+  GAME_STATE_APP_VERSION,
+  GAME_STATE_SCHEMA_VERSION,
+  GameState,
+  defaultVisibilityForWeather,
+  defaultWindForWeather,
+  validateAndNormalizeGameState,
+} from '../sim/gameState';
+import { DEFAULT_SIM_SEED, createSeededRng, simRng } from '../sim/seededRng';
 import {
   ArthurTourHudState,
   CameraMode,
@@ -65,6 +77,11 @@ import {
   VehicleState,
 } from '../sim/types';
 import { MinimapOverlay, MinimapSharedData } from './MinimapOverlay';
+
+export interface GameStateHandle {
+  captureState: () => GameState;
+  applyState: (state: unknown) => ApplyStateResult;
+}
 
 export interface RecorderControlHandle {
   start: () => void;
@@ -101,6 +118,11 @@ interface OamaruViewportProps {
   headLookInputRef?: React.MutableRefObject<HeadLookInput>;
   onRestartRaceGrid?: () => void;
   recorderControlRef: React.MutableRefObject<RecorderControlHandle | null>;
+  gameStateHandleRef?: React.MutableRefObject<GameStateHandle | null>;
+  onSyncFromGameState?: (gs: GameState) => void;
+  envManualRevisionRef?: React.MutableRefObject<number>;
+  onQaScenarioChange?: (scenarioId: string | null) => void;
+  steerSensitivity?: number;
   startShieldOpen: boolean;
   hasStartedOnce: boolean;
   gamePaused: boolean;
@@ -386,6 +408,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
   headLookInputRef,
   onRestartRaceGrid,
   recorderControlRef,
+  gameStateHandleRef,
+  onSyncFromGameState,
+  envManualRevisionRef,
+  onQaScenarioChange,
+  steerSensitivity = 1.0,
   startShieldOpen,
   hasStartedOnce,
   gamePaused,
@@ -416,14 +443,24 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
   const isSoftwareGlRef = useRef(false);
   const startShieldOpenRef = useRef(startShieldOpen);
   startShieldOpenRef.current = startShieldOpen;
+  const hasStartedOnceRef = useRef(hasStartedOnce);
+  hasStartedOnceRef.current = hasStartedOnce;
   const qualityModeRef = useRef(qualityMode);
   qualityModeRef.current = qualityMode;
+  const showHUDRef = useRef(showHUD);
+  showHUDRef.current = showHUD;
+  const steerSensitivityRef = useRef(steerSensitivity);
+  steerSensitivityRef.current = steerSensitivity;
   const photoModeRef = useRef(photoMode);
   photoModeRef.current = photoMode;
   const touchControlsEnabledRef = useRef(touchControlsEnabled);
   touchControlsEnabledRef.current = touchControlsEnabled;
   const onTelemetryRef = useRef(onTelemetryTick);
   onTelemetryRef.current = onTelemetryTick;
+  const onSyncFromGameStateRef = useRef(onSyncFromGameState);
+  onSyncFromGameStateRef.current = onSyncFromGameState;
+  const onQaScenarioChangeRef = useRef(onQaScenarioChange);
+  onQaScenarioChangeRef.current = onQaScenarioChange;
   const onErrandUpdateRef = useRef(onErrandUpdate);
   onErrandUpdateRef.current = onErrandUpdate;
   const onPassengerHudRef = useRef(onPassengerHudChange);
@@ -732,12 +769,14 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     scene.add(dustPoints);
     let dustCursor = 0;
 
+    let weatherFxRng = createSeededRng(DEFAULT_SIM_SEED);
+
     // 3D Rain Streaks Pool
     const rainCount = 360;
     const rainPositions = new Float32Array(rainCount * 6);
     const rainDrops: [number, number, number][] = [];
     for (let i = 0; i < rainCount; i++) {
-      rainDrops.push([(Math.random() - 0.5) * 46, Math.random() * 22, (Math.random() - 0.5) * 46]);
+      rainDrops.push([(weatherFxRng.next() - 0.5) * 46, weatherFxRng.next() * 22, (weatherFxRng.next() - 0.5) * 46]);
     }
     const rainGeo = new THREE.BufferGeometry();
     rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPositions, 3));
@@ -758,10 +797,10 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     const snowFlakes: [number, number, number, number][] = [];
     for (let i = 0; i < snowCount; i++) {
       snowFlakes.push([
-        (Math.random() - 0.5) * 48,
-        Math.random() * 22,
-        (Math.random() - 0.5) * 48,
-        Math.random() * Math.PI * 2,
+        (weatherFxRng.next() - 0.5) * 48,
+        weatherFxRng.next() * 22,
+        (weatherFxRng.next() - 0.5) * 48,
+        weatherFxRng.next() * Math.PI * 2,
       ]);
     }
     const snowGeo = new THREE.BufferGeometry();
@@ -783,7 +822,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     const windStreakPositions = new Float32Array(windStreakCount * 6);
     const windStreaks: [number, number, number][] = [];
     for (let i = 0; i < windStreakCount; i++) {
-      windStreaks.push([(Math.random() - 0.5) * 52, 0.3 + Math.random() * 9, (Math.random() - 0.5) * 52]);
+      windStreaks.push([
+        (weatherFxRng.next() - 0.5) * 52,
+        0.3 + weatherFxRng.next() * 9,
+        (weatherFxRng.next() - 0.5) * 52,
+      ]);
     }
     const windGeo = new THREE.BufferGeometry();
     windGeo.setAttribute('position', new THREE.BufferAttribute(windStreakPositions, 3));
@@ -797,6 +840,48 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     windMesh.frustumCulled = false;
     windMesh.visible = false;
     scene.add(windMesh);
+
+    const resetWeatherAndTransientVfx = (seedVal: number, stateX: number, stateZ: number) => {
+      weatherFxRng = createSeededRng(seedVal);
+      for (let i = 0; i < rainCount; i++) {
+        rainDrops[i][0] = (weatherFxRng.next() - 0.5) * 46;
+        rainDrops[i][1] = weatherFxRng.next() * 22;
+        rainDrops[i][2] = (weatherFxRng.next() - 0.5) * 46;
+      }
+      for (let i = 0; i < snowCount; i++) {
+        snowFlakes[i][0] = (weatherFxRng.next() - 0.5) * 48;
+        snowFlakes[i][1] = weatherFxRng.next() * 22;
+        snowFlakes[i][2] = (weatherFxRng.next() - 0.5) * 48;
+        snowFlakes[i][3] = weatherFxRng.next() * Math.PI * 2;
+      }
+      for (let i = 0; i < windStreakCount; i++) {
+        windStreaks[i][0] = (weatherFxRng.next() - 0.5) * 52;
+        windStreaks[i][1] = 0.3 + weatherFxRng.next() * 9;
+        windStreaks[i][2] = (weatherFxRng.next() - 0.5) * 52;
+      }
+      trackCursor = 0;
+      lastTrackStampX = stateX;
+      lastTrackStampZ = stateZ;
+      _trackDummy.position.set(0, -50, 0);
+      _trackDummy.scale.set(1, 1, 1);
+      _trackDummy.updateMatrix();
+      for (let i = 0; i < trackCount; i++) {
+        trackInst.setMatrixAt(i, _trackDummy.matrix);
+      }
+      trackInst.instanceMatrix.needsUpdate = true;
+      steamCursor = 0;
+      for (let i = 0; i < steamCount; i++) {
+        steamLife[i] = 0;
+        steamPositions[i * 3 + 1] = -50;
+      }
+      steamGeo.attributes.position.needsUpdate = true;
+      dustCursor = 0;
+      for (let i = 0; i < dustCount; i++) {
+        dustLife[i] = 0;
+        dustPositions[i * 3 + 1] = -50;
+      }
+      dustGeo.attributes.position.needsUpdate = true;
+    };
 
     // Pre-allocated gunshot ricochet spark burst (Kiwi night grudge)
     const sparkGroup = new THREE.Group();
@@ -899,6 +984,27 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     let prevFocusStepActive = false;
     let prevTourActiveInLoop = false;
     let prevTourStepInLoop = -1;
+    let activeSeed = DEFAULT_SIM_SEED;
+    const lightEnvOverrides = {
+      cloudCover: null as number | null,
+      gasStreetLampsLit: null as boolean | null,
+      windowLightsLit: null as boolean | null,
+      fogDensity: null as number | null,
+      windDirectionDeg: 315,
+      frost: 0,
+      mud: 0,
+      datedEvent: null as string | null,
+      lastEnvManualRevision: envManualRevisionRef?.current ?? 0,
+    };
+    let carStatusExtras = {
+      fuel: 1,
+      water: 1,
+      tyres: [1, 1, 1, 1] as [number, number, number, number],
+      damage: 0,
+      dust: 0,
+      faults: [] as string[],
+      hoodUp: false,
+    };
 
     // Reusable Cinema Director Orbit Factory (powers both Main Orbit and independent Recording Orbit)
     const createCinemaDirector = () => {
@@ -1226,18 +1332,18 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
       if (modeToUse === 'cockpit') {
         if (occupantMode === 'handover') {
-          // Smoothly step out of left passenger seat (x = 0.275), walk around brass nose, and settle into right driver seat (-0.23)
-          let ex = 0.275;
+          // Smoothly step out of left passenger seat (x = 0.245), walk around brass nose, and settle into right driver seat (-0.23)
+          let ex = 0.245;
           let ey = 1.42;
-          let ez = -0.34;
+          let ez = -0.28;
           let lx = 0;
           let ly = 1.18;
           let lz = 12.0;
           if (handoverT < 0.32) {
             const p = handoverT / 0.32;
-            ex = THREE.MathUtils.lerp(0.275, 1.38, p);
+            ex = THREE.MathUtils.lerp(0.245, 1.38, p);
             ey = THREE.MathUtils.lerp(1.42, 1.56, p);
-            ez = THREE.MathUtils.lerp(-0.34, 0.25, p);
+            ez = THREE.MathUtils.lerp(-0.28, 0.25, p);
             lx = THREE.MathUtils.lerp(0.0, -0.25, p);
             ly = 1.12;
             lz = THREE.MathUtils.lerp(12.0, 0.4, p);
@@ -1254,7 +1360,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             const p = (handoverT - 0.72) / 0.28;
             ex = THREE.MathUtils.lerp(-1.38, -0.23, p);
             ey = THREE.MathUtils.lerp(1.56, 1.44, p);
-            ez = THREE.MathUtils.lerp(0.25, -0.36, p);
+            ez = THREE.MathUtils.lerp(0.25, -0.32, p);
             lx = THREE.MathUtils.lerp(-0.23, -0.18, p);
             ly = THREE.MathUtils.lerp(1.08, 1.20, p);
             lz = THREE.MathUtils.lerp(0.6, 14.0, p);
@@ -1262,9 +1368,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           _offsetVec.set(ex, ey, ez).applyQuaternion(_carQuat);
           _lookOffsetVec.set(lx, ly, lz).applyQuaternion(_carQuat);
         } else {
-          const seatX = occupantMode === 'arthur-driver' ? 0.275 : -0.23;
+          const seatX = occupantMode === 'arthur-driver' ? 0.245 : -0.23;
           const seatY = occupantMode === 'arthur-driver' ? 1.42 : 1.44;
-          const seatZ = occupantMode === 'arthur-driver' ? -0.34 : -0.36;
+          const seatZ = occupantMode === 'arthur-driver' ? -0.28 : -0.32;
           _offsetVec.set(seatX, seatY, seatZ);
           _headLookEuler.set(-headPitch, headYaw, 0, 'YXZ');
           _headDirVec.set(0, -0.22, 14.0).applyEuler(_headLookEuler);
@@ -1293,7 +1399,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
       if (!snap && st.skidIntensity > 0.15) {
         const skidShakeAmp = Math.min(0.012, (st.skidIntensity - 0.15) * 0.014);
-        const tShake = performance.now();
+        const tShake = elapsed * 1000;
         const shakeX = Math.sin(tShake * 0.047) * skidShakeAmp;
         const shakeY = Math.cos(tShake * 0.061) * skidShakeAmp * 0.75;
         _desiredCamPos.x += shakeX;
@@ -1854,13 +1960,25 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     canvas.addEventListener('pointercancel', handleTouchLookUp);
     window.addEventListener('deviceorientation', handleDeviceOrientation);
 
+    const devQaBindings = import.meta.env.DEV
+      ? {
+          stepSim: (steps: number, stepDt = 1 / 60) => stepSimImpl(steps, stepDt),
+          loadScenario: async (idOrState: unknown) => loadScenarioImpl(idOrState),
+          listScenarios: async () => listScenariosImpl(),
+        }
+      : {};
+
     (
       window as unknown as {
         __oamaruQa?: {
           snapshot: () => unknown;
+          captureState: () => GameState;
+          applyState: (state: unknown) => ApplyStateResult;
           stepTraffic: (steps: number, stepDt?: number) => unknown[];
           stepArthur: (steps: number, stepDt?: number) => unknown[];
           groundingAudit: () => unknown;
+          boardPassengerForQa: (id: PassengerId | null) => unknown;
+          seatBoundsAudit: () => unknown;
           audio: () => unknown;
           speechLog: () => unknown[];
           clearSpeechLog: () => void;
@@ -1872,9 +1990,15 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             steps?: number,
             stepDt?: number
           ) => unknown;
+          stepSim?: (steps: number, stepDt?: number) => unknown;
+          loadScenario?: (idOrState: unknown) => Promise<unknown>;
+          listScenarios?: () => Promise<unknown[]>;
         };
       }
     ).__oamaruQa = {
+      captureState: () => captureStateImpl(),
+      applyState: (state: unknown) => applyStateImpl(state),
+      ...devQaBindings,
       snapshot: () => {
         const s = vehicleStateRef.current;
         const c = controlsRef.current;
@@ -2072,6 +2196,167 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         };
       },
       groundingAudit: () => traffic.getGroundingAudit(),
+      boardPassengerForQa: (id: PassengerId | null) => {
+        const s = vehicleStateRef.current;
+        if (id === null) {
+          passengers.unloadPassenger(s.x, s.z, false);
+          return { onboardId: passengers.getOnboardId() };
+        }
+        const spec = getPassengerById(id);
+        passengers.boardPassenger(spec, 'pre-race');
+        passengers.update(0.016, elapsed, s, 'pre-race');
+        return { onboardId: passengers.getOnboardId() };
+      },
+      seatBoundsAudit: () => {
+        const { cabMeshes, occupants } = modelT.getSeatAuditRefs();
+        const passengerRigs = passengers.getSeatedAuditRigs();
+        modelT.chassisGroup.updateMatrixWorld(true);
+        const invChassis = new THREE.Matrix4().copy(modelT.chassisGroup.matrixWorld).invert();
+        const invSeatBack = new THREE.Matrix4().copy(cabMeshes.frontSeatBack.matrix).invert();
+        const matToChassis = new THREE.Matrix4();
+        const v = new THREE.Vector3();
+        const vBack = new THREE.Vector3();
+        const driverEye = new THREE.Vector3(-0.23, 1.44, -0.32);
+        const arthurEye = new THREE.Vector3(0.245, 1.42, -0.28);
+
+        const prevOnboard = passengers.getOnboardId();
+        const prevState = vehicleStateRef.current;
+
+        const isDescendantOf = (obj: THREE.Object3D, ancestor?: THREE.Group) => {
+          if (!ancestor) return false;
+          let cur: THREE.Object3D | null = obj;
+          while (cur) {
+            if (cur === ancestor) return true;
+            cur = cur.parent;
+          }
+          return false;
+        };
+
+        const measureGroup = (
+          id: string,
+          group: THREE.Group,
+          checkCamEye: THREE.Vector3,
+          skipCamSubgroup?: THREE.Group
+        ) => {
+          group.updateMatrixWorld(true);
+          let minX = Infinity;
+          let maxX = -Infinity;
+          let minY = Infinity;
+          let maxY = -Infinity;
+          let minZ = Infinity;
+          let maxZ = -Infinity;
+          let leftSidePen = 0;
+          let rightSidePen = 0;
+          let seatBackPen = 0;
+          let floorPen = 0;
+          let roofPen = 0;
+          let wsPen = 0;
+          let minCamDist = Infinity;
+
+          group.traverse((obj) => {
+            if (!(obj instanceof THREE.Mesh)) return;
+            const posAttr = obj.geometry.getAttribute('position');
+            if (!posAttr) return;
+            const skipCamForMesh = isDescendantOf(obj, skipCamSubgroup);
+            matToChassis.multiplyMatrices(invChassis, obj.matrixWorld);
+            for (let i = 0; i < posAttr.count; i++) {
+              v.fromBufferAttribute(posAttr, i).applyMatrix4(matToChassis);
+              if (v.x < minX) minX = v.x;
+              if (v.x > maxX) maxX = v.x;
+              if (v.y < minY) minY = v.y;
+              if (v.y > maxY) maxY = v.y;
+              if (v.z < minZ) minZ = v.z;
+              if (v.z > maxZ) maxZ = v.z;
+
+              // Check inner side-wall envelope across full torso/shoulder/arm height (0.49..1.25 m) so elbows/coats never overhang panels
+              if (v.y >= 0.49 && v.y <= 1.25 && v.z >= -1.33 && v.z <= 0.29) {
+                if (v.x > 0.46) leftSidePen = Math.max(leftSidePen, v.x - 0.46);
+                if (v.x < -0.46) rightSidePen = Math.max(rightSidePen, -0.46 - v.x);
+              }
+              vBack.copy(v).applyMatrix4(invSeatBack);
+              if (Math.abs(vBack.x) <= 0.46 && Math.abs(vBack.y) <= 0.21 && vBack.z < 0.07 && vBack.z > -0.25) {
+                seatBackPen = Math.max(seatBackPen, 0.07 - vBack.z);
+              }
+              if (v.x >= -0.48 && v.x <= 0.48 && v.z >= -1.345 && v.z <= 0.305 && v.y < 0.50) {
+                floorPen = Math.max(floorPen, 0.50 - v.y);
+              }
+              if (v.x >= -0.51 && v.x <= 0.51 && v.z >= -1.39 && v.z <= 0.27 && v.y > 1.695) {
+                roofPen = Math.max(roofPen, v.y - 1.695);
+              }
+              if (v.x >= -0.45 && v.x <= 0.45 && v.y >= 1.05 && v.y <= 1.62 && v.z > 0.24) {
+                wsPen = Math.max(wsPen, v.z - 0.24);
+              }
+              if (!skipCamForMesh) {
+                const camD = v.distanceTo(checkCamEye);
+                if (camD < minCamDist) minCamDist = camD;
+              }
+            }
+          });
+
+          const ok =
+            leftSidePen <= 0.001 &&
+            rightSidePen <= 0.001 &&
+            seatBackPen <= 0.001 &&
+            floorPen <= 0.001 &&
+            roofPen <= 0.001 &&
+            wsPen <= 0.001 &&
+            minCamDist > 0.14;
+
+          return {
+            id,
+            ok,
+            bounds: {
+              minX: Number(minX.toFixed(4)),
+              maxX: Number(maxX.toFixed(4)),
+              minY: Number(minY.toFixed(4)),
+              maxY: Number(maxY.toFixed(4)),
+              minZ: Number(minZ.toFixed(4)),
+              maxZ: Number(maxZ.toFixed(4)),
+            },
+            penetrations: {
+              leftSide: Number(leftSidePen.toFixed(4)),
+              rightSide: Number(rightSidePen.toFixed(4)),
+              seatBack: Number(seatBackPen.toFixed(4)),
+              floor: Number(floorPen.toFixed(4)),
+              roof: Number(roofPen.toFixed(4)),
+              windshield: Number(wsPen.toFixed(4)),
+            },
+            minCamDist: Number(minCamDist.toFixed(4)),
+          };
+        };
+
+        const results = [];
+        const testPose = { ...prevState, speedMps: 6, speedMph: 13.4, roll: 0, yawRate: 0 };
+        for (const pRig of passengerRigs) {
+          passengers.boardPassenger(getPassengerById(pRig.id), 'pre-race');
+          passengers.update(0.016, elapsed, testPose, 'pre-race');
+          results.push(measureGroup(`passenger:${pRig.id}`, pRig.group, driverEye));
+        }
+        if (prevOnboard) {
+          passengers.boardPassenger(getPassengerById(prevOnboard), trialModeRef.current);
+          passengers.update(0.016, elapsed, prevState, trialModeRef.current);
+        } else {
+          passengers.unloadPassenger(prevState.x, prevState.z, false);
+        }
+
+        // Ensure Arthur tour driver & player passenger poses are fresh for measurement
+        modelT.setOccupantMode('arthur-driver', false);
+        modelT.updateOccupants(0, 0, 0, elapsed, 0, 0, 0);
+        modelT.setOccupantMode('player-driver', cameraModeRef.current === 'cockpit');
+
+        for (const occ of occupants) {
+          const skipForCam =
+            occ.id === 'driverRig' || occ.id === 'playerPassengerRig' ? occ.bodyAndHeadGroup : undefined;
+          const eye =
+            occ.id === 'playerPassengerRig' || occ.id === 'arthurDriverRig' ? arthurEye : driverEye;
+          results.push(measureGroup(occ.id, occ.group, eye, skipForCam));
+        }
+
+        return {
+          ok: results.every((r) => r.ok),
+          results,
+        };
+      },
       audio: () => audioRef.current.getQaAudioSnapshot(),
       speechLog: () => audioRef.current.getQaSpeechLog(),
       clearSpeechLog: () => audioRef.current.clearQaSpeechLog(),
@@ -2117,109 +2402,555 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     let lastOccupantModeInLoop: 'player-driver' | 'arthur-driver' | 'handover' = 'player-driver';
     let lastHandoverTInLoop = 0;
 
-    const tick = () => {
-      if (disposed) return;
-      const now = performance.now();
+    const captureStateImpl = (): GameState => {
+      const s = vehicleStateRef.current;
+      const c = controlsRef.current;
+      const env = envRef.current;
+      const trafficSnap = traffic.captureState();
+      const passengerSnap = passengers.captureState();
+      const arthurSnap = arthurTour.captureState();
+      const cal = get1914CalendarInfo(env.dayOfYear);
+      const cel = computeCelestialLight(env.dayOfYear, env.timeHour);
+      const hasFogDensityOverride = lightEnvOverrides.fogDensity !== null;
 
-      if (gamePausedRef.current) {
-        lastTime = now;
-        accumulator = 0;
-        audioRef.current.setPaused(true);
-        if (mouseLookActive) releaseMouseLook();
-        touchLookPointerId = null;
-        gamepadLookActive = false;
+      return {
+        schemaVersion: GAME_STATE_SCHEMA_VERSION,
+        appVersion: GAME_STATE_APP_VERSION,
+        seed: activeSeed,
+        rngState: simRng.getState(),
+        elapsed: Number(elapsed.toFixed(4)),
+        mode: {
+          trialMode: trialModeRef.current,
+          startShieldOpen: Boolean(startShieldOpenRef.current),
+          hasStartedOnce: Boolean(hasStartedOnceRef.current),
+          racePhase,
+          countdownSec: Number(countdownSec.toFixed(3)),
+          goBannerSec: Number(goBannerSec.toFixed(3)),
+        },
+        car: {
+          x: Number(s.x.toFixed(4)),
+          y: Number(s.y.toFixed(4)),
+          z: Number(s.z.toFixed(4)),
+          vx: Number(s.vx.toFixed(4)),
+          vy: Number(s.vy.toFixed(4)),
+          vz: Number(s.vz.toFixed(4)),
+          yaw: Number(s.yaw.toFixed(5)),
+          pitch: Number(s.pitch.toFixed(5)),
+          roll: Number(s.roll.toFixed(5)),
+          yawRate: Number(s.yawRate.toFixed(5)),
+          speedMps: Number(s.speedMps.toFixed(4)),
+          speedMph: Number(s.speedMph.toFixed(4)),
+          forwardSpeedMps: Number(s.forwardSpeedMps.toFixed(4)),
+          ignitionOn: s.ignitionOn,
+          engineRunning: s.engineRunning,
+          crankingProgress: Number(s.crankingProgress.toFixed(3)),
+          crankKickbackWarning: s.crankKickbackWarning,
+          rpm: Math.round(s.rpm),
+          engineTempC: Number(s.engineTempC.toFixed(2)),
+          isOverheating: s.isOverheating,
+          backfireTrigger: s.backfireTrigger,
+          stallWarning: s.stallWarning,
+          knocking: s.knocking,
+          impactStrength: Number(s.impactStrength.toFixed(3)),
+          mudAccumulation: Number(s.mudAccumulation.toFixed(3)),
+          gear: s.gear,
+          clutchEngagement: Number(s.clutchEngagement.toFixed(3)),
+          handThrottle: Number(s.handThrottle.toFixed(3)),
+          sparkAdvance: Number(s.sparkAdvance.toFixed(3)),
+          handbrakePos: Number(s.handbrakePos.toFixed(3)),
+          steerAngle: Number(s.steerAngle.toFixed(4)),
+          lapCount: s.lapCount,
+          nextSector: s.nextSector,
+          currentLapSec: Number(s.currentLapSec.toFixed(3)),
+          lastLapSec: s.lastLapSec !== null ? Number(s.lastLapSec.toFixed(3)) : null,
+          bestLapSec: s.bestLapSec !== null ? Number(s.bestLapSec.toFixed(3)) : null,
+          courtesyScore: Number(s.courtesyScore.toFixed(2)),
+          distanceDrivenMiles: Number(s.distanceDrivenMiles.toFixed(4)),
+          controls: {
+            steer: Number(c.steer.toFixed(3)),
+            horn: c.horn,
+            throttleInput: Number(c.throttleInput.toFixed(3)),
+            brakeInput: Number(c.brakeInput.toFixed(3)),
+            reverseInput: c.reverseInput,
+            handThrottle: Number(c.handThrottle.toFixed(3)),
+            sparkAdvance: Number(c.sparkAdvance.toFixed(3)),
+            lowPedal: c.lowPedal,
+            reversePedal: c.reversePedal,
+            brakePedal: c.brakePedal,
+            handbrakePos: Number(c.handbrakePos.toFixed(3)),
+          },
+          fuel: carStatusExtras.fuel,
+          water: carStatusExtras.water,
+          tyres: [...carStatusExtras.tyres] as [number, number, number, number],
+          damage: carStatusExtras.damage,
+          dust: carStatusExtras.dust,
+          faults: [...carStatusExtras.faults],
+          hoodUp: carStatusExtras.hoodUp,
+        },
+        people: {
+          passengers: {
+            onboardId: passengerSnap.onboardId,
+            cooldowns: passengerSnap.cooldowns,
+          },
+          arthur: {
+            hasMetArthur,
+            lessonActive: tourActiveRef.current,
+            lessonStep: tourStepIdxRef.current + 1,
+            guidedTour: arthurSnap,
+          },
+          errands: { ...errandStateRef.current },
+        },
+        date: {
+          dayOfYear: env.dayOfYear,
+          year: 1914,
+          month: cal.monthIndex + 1,
+          day: cal.dayOfMonth,
+          dateLabel: cal.dateLabel,
+          weekday: cal.weekday,
+          isoDate: cal.isoDate,
+          isMarketDay: cal.weekday === 'Saturday',
+          isSunday: cal.weekday === 'Sunday',
+          datedEvent: lightEnvOverrides.datedEvent,
+        },
+        light: {
+          timePreset: env.timePreset,
+          timeHour: Number(env.timeHour.toFixed(4)),
+          sunriseHour: Number(cel.sunriseHour.toFixed(3)),
+          sunsetHour: Number(cel.sunsetHour.toFixed(3)),
+          sunElevationDeg: cel.sunElevationDeg,
+          sunAzimuthDeg: cel.sunAzimuthDeg,
+          moonPhase: Number(((env.dayOfYear % 29.53) / 29.53).toFixed(3)),
+          moonElevationDeg: cel.moonElevationDeg,
+          moonAzimuthDeg: cel.moonAzimuthDeg,
+          cloudCover:
+            lightEnvOverrides.cloudCover !== null
+              ? lightEnvOverrides.cloudCover
+              : env.weather === 'rainy' || env.weather === 'snowy'
+                ? 0.9
+                : env.weather === 'cloudy'
+                  ? 0.72
+                  : env.weather === 'windy'
+                    ? 0.35
+                    : 0.12,
+          gasStreetLampsLit: lightEnvOverrides.gasStreetLampsLit,
+          windowLightsLit: lightEnvOverrides.windowLightsLit,
+          carLampsLit: headlightsManualRef.current,
+          fogDensity: hasFogDensityOverride ? lightEnvOverrides.fogDensity : Number(fog.density.toFixed(5)),
+          visibilityMeters: Number(env.visibilityMeters.toFixed(1)),
+        },
+        weather: {
+          weather: env.weather,
+          autoWeather: env.autoWeather,
+          autoWeatherTimer: Number(autoWeatherTimer.toFixed(3)),
+          autoRollSeed,
+          temperatureC: Number(env.temperatureC.toFixed(2)),
+          rainIntensity: env.weather === 'rainy' ? 1 : 0,
+          snowIntensity: env.weather === 'snowy' ? 1 : 0,
+          frost: lightEnvOverrides.frost,
+          windMps: Number(env.windMps.toFixed(3)),
+          windDirectionDeg: lightEnvOverrides.windDirectionDeg,
+          wetness: Number(env.wetness.toFixed(4)),
+          mud: lightEnvOverrides.mud,
+          snowCover: Number(env.snowCover.toFixed(4)),
+        },
+        world: {
+          seasonName: (env.seasonName as GameState['world']['seasonName']),
+          kiwiGrudgeActive: trafficSnap.kiwiGrudgeActive,
+          stuckLanceCount: trafficSnap.stuckLanceCount,
+          arthurTourSuppressGrudge: trafficSnap.arthurTourSuppressGrudge,
+          actors: 'explicit',
+          traffic: trafficSnap,
+        },
+        view: {
+          cameraMode: cameraModeRef.current,
+          recordCameraMode: recordCameraModeRef.current,
+          headLook: {
+            yaw: Number(headLookYaw.toFixed(4)),
+            pitch: Number(headLookPitch.toFixed(4)),
+            targetYaw: Number(headLookTargetYaw.toFixed(4)),
+            targetPitch: Number(headLookTargetPitch.toFixed(4)),
+            gyroEnabled: Boolean(headLookInputRef?.current.gyroEnabled),
+          },
+          controlMode: controlModeRef.current,
+          qualityMode: qualityModeRef.current,
+          showHUD: Boolean(showHUDRef.current),
+          photoMode: Boolean(photoModeRef.current),
+          wiperOn: Boolean(wiperOnRef.current),
+          steerSensitivity: Number(steerSensitivityRef.current.toFixed(2)),
+        },
+      };
+    };
 
-        const pState = vehicleStateRef.current;
-        const pEnv = envRef.current;
-        const pCam = cameraModeRef.current;
-        const pPhoto = photoModeRef.current ? 1 : 0;
-        const pausedKey = `${pState.x.toFixed(2)}|${pState.z.toFixed(2)}|${pEnv.weather}|${pEnv.timeHour.toFixed(2)}|${pEnv.dayOfYear}|${qualityModeRef.current}|${pCam}|${pPhoto}`;
-        if (pausedKey !== lastPausedRenderKey) {
-          lastPausedRenderKey = pausedKey;
-          modelT.root.position.set(pState.x, pState.y, pState.z);
-          _carEuler.set(pState.pitch, pState.yaw, pState.roll, 'YXZ');
-          modelT.root.quaternion.setFromEuler(_carEuler);
-          const pOccupantMode = arthurTour.isActive() ? lastOccupantModeInLoop : 'player-driver';
-          modelT.setOccupantMode(pOccupantMode, pCam === 'cockpit');
-          orbitControls.enabled = pCam === 'orbit';
-          if (pCam === 'orbit') {
-            if (elapsed === 0 && camera.position.lengthSq() < 0.01) {
-              camera.position.set(pState.x - 5.8, pState.y + 2.4, pState.z - 4.4);
-              _currentLookAt.set(pState.x, pState.y + 0.9, pState.z);
-              camera.lookAt(_currentLookAt);
-            } else if (prevCamMode !== 'orbit') {
-              orbitControls.target.set(pState.x, pState.y + 1.02, pState.z);
-              _currentLookAt.set(pState.x, pState.y + 1.02, pState.z);
-              mainCinema.pickNextShot(pState, elapsed);
-              mainCinema.stepCamera(camera, _currentLookAt, pState, elapsed, 0.016, true);
-            }
-            if (Math.abs(camera.fov - 46) > 0.05) {
-              camera.fov = 46;
-              camera.updateProjectionMatrix();
-            }
-          } else {
-            updateStandardCameraPose(
-              camera,
-              _currentLookAt,
-              pCam,
-              pState,
-              0.016,
-              true,
-              pOccupantMode,
-              lastHandoverTInLoop,
-              headLookYaw,
-              headLookPitch
-            );
-          }
-          prevCamMode = pCam;
-          if (vignetteRef.current) {
-            vignetteRef.current.style.opacity = pCam === 'cockpit' ? '1' : '0';
-          }
-          sky.dome.position.copy(camera.position);
-          renderer.render(scene, camera);
-        }
-
-        if (now - lastUiPush > 180) {
-          lastUiPush = now;
-          const snapshot: VehicleState = {
-            ...pState,
-            wheels: [
-              { ...pState.wheels[0] },
-              { ...pState.wheels[1] },
-              { ...pState.wheels[2] },
-              { ...pState.wheels[3] },
-            ],
-          };
-          setMinimapTelemetry(snapshot);
-          onTelemetryRef.current(snapshot, { ...pEnv });
-        }
-
-        frameId = window.setTimeout(tick, isSoftwareGl ? 90 : 60);
-        return;
+    const applyStateImpl = (rawInput: unknown): ApplyStateResult => {
+      const outcome = validateAndNormalizeGameState(rawInput);
+      if (!outcome.ok) {
+        return {
+          ok: false,
+          error: outcome.error,
+          schemaVersion: outcome.schemaVersion,
+          applied: [],
+          defaulted: [],
+        };
       }
-      lastPausedRenderKey = '';
 
-      audioRef.current.setPaused(false);
-      const rawWallDt = Math.min(0.45, Math.max(0.001, (now - lastTime) / 1000));
-      const frameDt = Math.min(0.08, rawWallDt);
-      lastTime = now;
+      const norm = outcome.state;
+
+      // 1. RNG & sim clock (never wall clock)
+      activeSeed = norm.seed;
+      simRng.setState(norm.rngState);
+      elapsed = norm.elapsed;
+      accumulator = 0;
+
+      // 2. Clean speech break point BEFORE emitting any restored line
+      audioRef.current.stopSpeech('applyState');
+      audioRef.current.setPaused(norm.mode.startShieldOpen);
+      if (!norm.mode.startShieldOpen) {
+        try {
+          audioRef.current.init();
+        } catch {
+          // AudioContext may defer until user gesture
+        }
+      }
+
+      // 3. Mode & trigger synchronization (prevent useEffect / tick ref-edge re-triggers)
+      trialModeRef.current = norm.mode.trialMode;
+      startShieldOpenRef.current = norm.mode.startShieldOpen;
+      hasStartedOnceRef.current = norm.mode.hasStartedOnce;
+      racePhase = norm.mode.trialMode === 'race' ? norm.mode.racePhase : 'idle';
+      countdownSec = norm.mode.countdownSec;
+      lastCountdownInt = racePhase === 'countdown' ? Math.max(0, Math.ceil(countdownSec) - 1) : 0;
+      goBannerSec = norm.mode.goBannerSec;
+      lastRaceGridTrigger = raceGridTriggerRef?.current ?? lastRaceGridTrigger;
+      lastArthurTourTrigger = arthurTourTriggerRef?.current ?? lastArthurTourTrigger;
+      lastArthurTourCancel = arthurTourCancelTriggerRef?.current ?? lastArthurTourCancel;
+      lastResetCount = resetTriggerRef?.current ?? lastResetCount;
+      lastHornCount = hornTriggerRef?.current ?? lastHornCount;
+      lastPassengerActionCount = passengerActionTriggerRef?.current ?? lastPassengerActionCount;
+
+      if (racePhase === 'countdown' && countdownSec > 0) {
+        const countInt = Math.max(1, Math.min(3, Math.ceil(countdownSec))) as 1 | 2 | 3;
+        setRaceCountdownBanner(String(countInt) as '3' | '2' | '1');
+      } else if (racePhase === 'racing' && goBannerSec > 0) {
+        setRaceCountdownBanner('GO!');
+      } else {
+        setRaceCountdownBanner(null);
+      }
+      setRaceFinishModal(null);
+
+      // 4. Environment, date, weather & light
+      const env = envRef.current;
+      env.dayOfYear = norm.date.dayOfYear;
+      env.seasonName = norm.world.seasonName;
+      env.dateLabel = norm.date.dateLabel;
+      env.sunriseHour = norm.light.sunriseHour;
+      env.sunsetHour = norm.light.sunsetHour;
+      env.timePreset = norm.light.timePreset;
+      env.timeHour = norm.light.timeHour;
+      env.weather = norm.weather.weather;
+      env.autoWeather = norm.weather.autoWeather;
+      env.temperatureC = norm.weather.temperatureC;
+      env.windMps = norm.weather.windMps;
+      env.wetness = norm.weather.wetness;
+      env.snowCover = norm.weather.snowCover;
+      env.visibilityMeters = norm.light.visibilityMeters;
+      autoWeatherTimer = norm.weather.autoWeatherTimer;
+      autoRollSeed = norm.weather.autoRollSeed;
+      headlightsManualRef.current = norm.light.carLampsLit;
+      lightEnvOverrides.cloudCover = norm.light.cloudCover;
+      lightEnvOverrides.gasStreetLampsLit = norm.light.gasStreetLampsLit;
+      lightEnvOverrides.windowLightsLit = norm.light.windowLightsLit;
+      lightEnvOverrides.fogDensity = norm.light.fogDensity;
+      lightEnvOverrides.windDirectionDeg = norm.weather.windDirectionDeg;
+      lightEnvOverrides.frost = norm.weather.frost;
+      lightEnvOverrides.mud = norm.weather.mud;
+      lightEnvOverrides.datedEvent = norm.date.datedEvent;
+      lightEnvOverrides.lastEnvManualRevision = envManualRevisionRef?.current ?? lightEnvOverrides.lastEnvManualRevision;
+      if (norm.light.fogDensity !== null) {
+        fog.density = norm.light.fogDensity;
+      }
+      envKey = '';
+
+      // 5. Vehicle state & controls
+      const s = vehicleStateRef.current;
+      const groundAtCar = getTerrainHeightAndSurface(norm.car.x, norm.car.z);
+      s.x = norm.car.x;
+      s.y = norm.car.y;
+      s.z = norm.car.z;
+      s.vx = norm.car.vx;
+      s.vy = norm.car.vy;
+      s.vz = norm.car.vz;
+      s.yaw = norm.car.yaw;
+      s.pitch = norm.car.pitch;
+      s.roll = norm.car.roll;
+      s.yawRate = norm.car.yawRate;
+      s.speedMps = norm.car.speedMps;
+      s.speedMph = norm.car.speedMph;
+      s.forwardSpeedMps = norm.car.forwardSpeedMps;
+      s.ignitionOn = norm.car.ignitionOn;
+      s.engineRunning = norm.car.engineRunning;
+      s.crankingProgress = norm.car.crankingProgress;
+      s.crankKickbackWarning = norm.car.crankKickbackWarning;
+      s.rpm = norm.car.rpm;
+      s.engineTempC = norm.car.engineTempC;
+      s.isOverheating = norm.car.isOverheating;
+      s.backfireTrigger = norm.car.backfireTrigger;
+      s.stallWarning = norm.car.stallWarning;
+      s.knocking = norm.car.knocking;
+      s.impactStrength = norm.car.impactStrength;
+      s.mudAccumulation = norm.car.mudAccumulation;
+      s.gear = norm.car.gear;
+      s.clutchEngagement = norm.car.clutchEngagement;
+      s.handThrottle = norm.car.handThrottle;
+      s.sparkAdvance = norm.car.sparkAdvance;
+      s.handbrakePos = norm.car.handbrakePos;
+      s.steerAngle = norm.car.steerAngle;
+      s.currentSurface = groundAtCar.surface;
+      s.lapCount = norm.car.lapCount;
+      s.nextSector = norm.car.nextSector;
+      s.currentLapSec = norm.car.currentLapSec;
+      s.lastLapSec = norm.car.lastLapSec;
+      s.bestLapSec = norm.car.bestLapSec;
+      s.courtesyScore = norm.car.courtesyScore;
+      s.distanceDrivenMiles = norm.car.distanceDrivenMiles;
+      s.rearLockup = false;
+      s.skidIntensity = 0;
+      for (let wi = 0; wi < 4; wi++) {
+        s.wheels[wi].compression = 0.45;
+        s.wheels[wi].slipRatio = 0;
+        s.wheels[wi].grounded = true;
+        s.wheels[wi].surface = groundAtCar.surface;
+        s.wheels[wi].steerAngle = wi < 2 ? norm.car.steerAngle : 0;
+        s.wheels[wi].spinAngle = 0;
+      }
+      // Run one 0-dt ground/suspension settle when moving or explicit defaults
+      prevRaceLapCount = s.lapCount;
+      lastBackfireCount = s.backfireTrigger;
+      prevKickbackWarning = s.crankKickbackWarning;
+      carStatusExtras = {
+        fuel: norm.car.fuel,
+        water: norm.car.water,
+        tyres: [...norm.car.tyres] as [number, number, number, number],
+        damage: norm.car.damage,
+        dust: norm.car.dust,
+        faults: [...norm.car.faults],
+        hoodUp: norm.car.hoodUp,
+      };
+
+      const c = controlsRef.current;
+      c.steer = norm.car.controls.steer;
+      c.horn = norm.car.controls.horn;
+      c.throttleInput = norm.car.controls.throttleInput;
+      c.brakeInput = norm.car.controls.brakeInput;
+      c.reverseInput = norm.car.controls.reverseInput;
+      c.handThrottle = norm.car.controls.handThrottle;
+      c.sparkAdvance = norm.car.controls.sparkAdvance;
+      c.lowPedal = norm.car.controls.lowPedal;
+      c.reversePedal = norm.car.controls.reversePedal;
+      c.brakePedal = norm.car.controls.brakePedal;
+      c.handbrakePos = norm.car.controls.handbrakePos;
+
+      // 6. Traffic & World characters
+      const explicitTraffic = norm.world.actors === 'explicit' && norm.world.traffic;
+      traffic.applyState(
+        {
+          trialMode: norm.mode.trialMode,
+          kiwiGrudgeActive: norm.world.kiwiGrudgeActive,
+          stuckLanceCount: norm.world.stuckLanceCount,
+          arthurTourSuppressGrudge: norm.world.arthurTourSuppressGrudge,
+          raceHeldOnGrid: norm.mode.trialMode === 'race' && norm.mode.racePhase === 'countdown',
+          flagDropTarget: norm.mode.trialMode === 'race' && norm.mode.racePhase === 'racing' ? 1 : 0,
+          flagDropSmooth: norm.mode.trialMode === 'race' && norm.mode.racePhase === 'racing' ? 1 : 0,
+          raceElapsedSec: 0,
+          challengerIds: [],
+          challengerSurgeBias: 0,
+          ...(explicitTraffic ? norm.world.traffic : {}),
+        },
+        { resetActors: !explicitTraffic }
+      );
+      if (!explicitTraffic && norm.mode.trialMode === 'race' && (racePhase === 'countdown' || racePhase === 'racing')) {
+        traffic.stageRaceGrid();
+        traffic.setRaceCountdownHold(racePhase === 'countdown', racePhase === 'racing' ? 1 : 0);
+      }
+
+      // 7. Arthur tour, Passengers & Errands
+      arthurTour.applyState(norm.people.arthur.guidedTour, touchControlsEnabledRef.current);
+      const guidedTourActive = arthurTour.isActive();
+      traffic.setArthurTourSuppressGrudge(guidedTourActive || norm.world.arthurTourSuppressGrudge);
+      passengers.applyState(
+        {
+          onboardId: norm.people.passengers.onboardId,
+          arthurTourDriving: guidedTourActive,
+          cooldowns: norm.people.passengers.cooldowns,
+        },
+        norm.elapsed,
+        s,
+        norm.mode.trialMode
+      );
+      setHasMetArthur(norm.people.arthur.hasMetArthur);
+      if (norm.people.arthur.hasMetArthur || guidedTourActive) {
+        setStartupDismissed(true);
+      }
+      tourStepIdxRef.current = Math.max(0, Math.min(ARTHUR_LESSON_STEPS.length - 1, norm.people.arthur.lessonStep - 1));
+      setTourStepIdx(tourStepIdxRef.current);
+      const lessonShouldBeActive =
+        !guidedTourActive && passengers.getOnboardId() === 'mechanic' && norm.people.arthur.lessonActive;
+      tourActiveRef.current = lessonShouldBeActive;
+      setTourActive(lessonShouldBeActive);
+
+      errandStateRef.current = { ...norm.people.errands };
+      onErrandUpdateRef.current({ ...norm.people.errands });
+
+      // 8. Clear transient VFX & sim-clock speech/cooldown timers cleanly
+      resetWeatherAndTransientVfx(norm.seed, s.x, s.z);
+      const baseMs = norm.elapsed * 1000;
+      lastScoldAt = baseMs - 10000;
+      actorPenaltyCooldownAt = baseMs - 10000;
+      lastChatAt = baseMs - 10000;
+      lastPassengerBanterAt = baseMs - 10000;
+      lastFullCarLineAt = baseMs - 10000;
+      lastImpactAt = baseMs - 10000;
+      errandCooldownUntil = 0;
+      dialogueExpireAt = 0;
+      sheepSubtitleExpireAt = 0;
+      passengerNotice = null;
+      passengerNoticeUntil = 0;
+      autoDropoffDwellSec = 0;
+      liveFocusKey = null;
+      liveFocusUntil = -1;
+      prevCoachTipFocusKey = null;
+      setDialogue(null);
+      setSheepSubtitle(null);
+      setKiwiGrudgeUi(norm.world.kiwiGrudgeActive);
+      setLateRacePressureUi(false);
+
+      // 9. View, camera, head-look
+      cameraModeRef.current = norm.view.cameraMode;
+      recordCameraModeRef.current = norm.view.recordCameraMode;
+      controlModeRef.current = norm.view.controlMode;
+      qualityModeRef.current = norm.view.qualityMode;
+      showHUDRef.current = norm.view.showHUD;
+      photoModeRef.current = norm.view.photoMode;
+      wiperOnRef.current = norm.view.wiperOn;
+      steerSensitivityRef.current = norm.view.steerSensitivity;
+      headLookYaw = norm.view.headLook.yaw;
+      headLookPitch = norm.view.headLook.pitch;
+      headLookTargetYaw = norm.view.headLook.targetYaw;
+      headLookTargetPitch = norm.view.headLook.targetPitch;
+      if (headLookInputRef?.current) {
+        headLookInputRef.current.gyroEnabled = norm.view.headLook.gyroEnabled;
+        headLookInputRef.current.lookBackHeld = false;
+      }
+      prevCamMode = norm.view.cameraMode;
+      manualOrbitDragging = false;
+      manualOrbitResumeAt = -1;
+      orbitControls.enabled = norm.view.cameraMode === 'orbit';
+      if (norm.view.cameraMode === 'orbit') {
+        orbitControls.target.set(s.x, s.y + 0.95, s.z);
+        _currentLookAt.set(s.x, s.y + 0.95, s.z);
+        mainCinema.pickNextShot(s, elapsed);
+        mainCinema.stepCamera(camera, _currentLookAt, s, elapsed, 0.016, true);
+      }
+
+      // Update Tour/Lesson speech cleanly from the start of the active step
+      if (guidedTourActive) {
+        const res0 = arthurTour.step(0, 0, s, c, touchControlsEnabledRef.current);
+        prevArthurTourHudKey = res0.hud
+          ? `${res0.hud.phase}|${res0.hud.chapterTitle}|${res0.hud.speakerLine}|${res0.hud.progressPct}`
+          : '';
+        setArthurTourHud(res0.hud);
+        lastOccupantModeInLoop = res0.occupantMode;
+        lastHandoverTInLoop = res0.handoverT;
+        const lineToSpeak = norm.people.arthur.guidedTour.activeLine || res0.hud?.speakerLine || '';
+        if (lineToSpeak && !norm.mode.startShieldOpen) {
+          audioRef.current.speakStreetLine(lineToSpeak, 'Mechanic', false, 0.98, {
+            priority: 'demo',
+            protectDemo: true,
+          });
+        }
+      } else {
+        prevArthurTourHudKey = '';
+        setArthurTourHud(null);
+        lastOccupantModeInLoop = 'player-driver';
+        lastHandoverTInLoop = 0;
+        if (lessonShouldBeActive && !norm.mode.startShieldOpen) {
+          prevTourActiveInLoop = true;
+          prevTourStepInLoop = tourStepIdxRef.current;
+          const stepObj = ARTHUR_LESSON_STEPS[tourStepIdxRef.current] ?? ARTHUR_LESSON_STEPS[0];
+          audioRef.current.speakStreetLine(stepObj.instruction, 'Mechanic', true, 0.96, {
+            priority: 'demo',
+            protectDemo: true,
+          });
+        } else {
+          prevTourActiveInLoop = false;
+          prevTourStepInLoop = -1;
+        }
+      }
+
+      // Snap camera & render frame 0 immediately
+      if (norm.view.cameraMode !== 'orbit') {
+        updateStandardCameraPose(
+          camera,
+          _currentLookAt,
+          norm.view.cameraMode,
+          s,
+          0.016,
+          true,
+          lastOccupantModeInLoop,
+          lastHandoverTInLoop,
+          headLookYaw,
+          headLookPitch
+        );
+      }
+      stepSimulation(0, 0, true, true, performance.now());
+
+      // Sync React parent UI (App.tsx)
+      onSyncFromGameStateRef.current?.(norm);
+
+      return {
+        ok: true,
+        schemaVersion: GAME_STATE_SCHEMA_VERSION,
+        applied: outcome.applied,
+        defaulted: outcome.defaulted,
+      };
+    };
+
+    const stepSimulation = (
+      frameDt: number,
+      rawWallDt: number,
+      renderFrame: boolean,
+      forcePushUi: boolean,
+      wallNowMs = performance.now()
+    ) => {
+      if (disposed) return;
       elapsed += frameDt;
+      const simNowMs = elapsed * 1000;
 
       const state = vehicleStateRef.current;
       const controls = controlsRef.current;
       const mode = controlModeRef.current;
       const env = envRef.current;
 
-      if (env.timePreset === 'auto') {
-        env.timeHour = (env.timeHour + frameDt * 0.45) % 24;
+      const curRev = envManualRevisionRef?.current ?? lightEnvOverrides.lastEnvManualRevision;
+      if (curRev !== lightEnvOverrides.lastEnvManualRevision) {
+        lightEnvOverrides.lastEnvManualRevision = curRev;
+        lightEnvOverrides.gasStreetLampsLit = null;
+        lightEnvOverrides.windowLightsLit = null;
+        lightEnvOverrides.fogDensity = null;
+        lightEnvOverrides.cloudCover = null;
       }
 
-      if (env.autoWeather) {
-        autoWeatherTimer += frameDt;
-        if (autoWeatherTimer >= 36) {
-          autoWeatherTimer = 0;
-          autoRollSeed += 1;
-          env.weather = pickLikelyWeather(env.dayOfYear, env.timeHour, autoRollSeed);
+      if (frameDt > 0) {
+        if (env.timePreset === 'auto') {
+          env.timeHour = (env.timeHour + frameDt * 0.45) % 24;
+        }
+
+        if (env.autoWeather) {
+          autoWeatherTimer += frameDt;
+          if (autoWeatherTimer >= 36) {
+            autoWeatherTimer = 0;
+            autoRollSeed += 1;
+            env.weather = pickLikelyWeather(env.dayOfYear, env.timeHour, autoRollSeed);
+          }
         }
       }
 
@@ -2240,30 +2971,21 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
               : 0.0;
       const targetSnow = env.weather === 'snowy' ? 1.0 : 0.0;
 
-      env.wetness = THREE.MathUtils.damp(env.wetness, targetWet, 2.2, frameDt);
-      env.snowCover = THREE.MathUtils.damp(env.snowCover, targetSnow, 0.9, frameDt);
-
-      env.windMps =
-        env.weather === 'windy'
-          ? 14.8 + Math.sin(elapsed * 0.85) * 3.8
-          : env.weather === 'rainy'
-            ? 7.8 + Math.sin(elapsed * 0.7) * 2.5
-            : env.weather === 'snowy'
-              ? 4.8 + Math.sin(elapsed * 0.5) * 1.4
-              : env.weather === 'cloudy'
-                ? 3.2
-                : 1.8;
-
-      env.visibilityMeters =
-        env.weather === 'snowy'
-          ? 85
-          : env.weather === 'rainy'
-            ? 110
-            : env.weather === 'cloudy'
-              ? 195
-              : env.weather === 'windy'
-                ? 220
-                : 300;
+      if (frameDt > 0) {
+        env.wetness = THREE.MathUtils.damp(env.wetness, targetWet, 2.2, frameDt);
+        env.snowCover = THREE.MathUtils.damp(env.snowCover, targetSnow, 0.9, frameDt);
+        env.windMps =
+          env.weather === 'windy'
+            ? 14.8 + Math.sin(elapsed * 0.85) * 3.8
+            : env.weather === 'rainy'
+              ? 7.8 + Math.sin(elapsed * 0.7) * 2.5
+              : env.weather === 'snowy'
+                ? 4.8 + Math.sin(elapsed * 0.5) * 1.4
+                : env.weather === 'cloudy'
+                  ? 3.2
+                  : 1.8;
+        env.visibilityMeters = defaultVisibilityForWeather(env.weather);
+      }
 
       // Sync Pre-Race (open side streets) vs Race (sealed circuit + 11-entrant Start Grid & 3-2-1-GO)
       const activeTrialMode = trialModeRef.current;
@@ -2415,7 +3137,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         grantAchievement.current('arthurs-apprentice');
         passengerNotice =
           "You're in the driver's seat! Explore Oamaru freely or switch to Race when ready.";
-        passengerNoticeUntil = now + 5200;
+        passengerNoticeUntil = simNowMs + 5200;
         snapCamForTourChange = true;
       }
       const nextTourHudKey = tourRes.hud
@@ -2487,12 +3209,14 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       // Fixed 120Hz physics substeps (during Arthur's tour use standard gear logic so Low/High shifts cleanly in any control mode)
       const physicsMode: ControlMode = tourRes.active ? 'standard' : mode;
       const fixedDt = 1 / 120;
-      accumulator += frameDt;
-      let steps = 0;
-      while (accumulator >= fixedDt && steps < 8) {
-        stepVehiclePhysics(state, controls, physicsMode, env, fixedDt, activeTrialMode, holdOnGrid);
-        accumulator -= fixedDt;
-        steps++;
+      if (frameDt > 0) {
+        accumulator += frameDt;
+        let steps = 0;
+        while (accumulator >= fixedDt && steps < 8) {
+          stepVehiclePhysics(state, controls, physicsMode, env, fixedDt, activeTrialMode, holdOnGrid);
+          accumulator -= fixedDt;
+          steps++;
+        }
       }
 
       // Physically-correct collision & solid bouncing response across vehicles, props, cyclists, pedestrians & animals
@@ -2591,8 +3315,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
                 state.impactStrength = Math.max(state.impactStrength, Math.min(1, Math.max(0.32, inbound / 4.2)));
               }
               traffic.notifyActorCollision(obs, -nx, -nz, Math.max(inbound, state.speedMps));
-              if (obs.actorType !== 'piper' && inbound > 0.65 && now - actorPenaltyCooldownAt > 2400) {
-                actorPenaltyCooldownAt = now;
+              if (obs.actorType !== 'piper' && inbound > 0.65 && simNowMs - actorPenaltyCooldownAt > 2400) {
+                actorPenaltyCooldownAt = simNowMs;
                 state.courtesyScore = Math.max(0, state.courtesyScore - (obs.kind === 'animal' ? 7 : 9));
               }
             }
@@ -2696,11 +3420,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         audioRef.current.playBagpipeDeflateCrash(spatialHints.piperPan);
         state.impactStrength = Math.max(state.impactStrength, 0.54);
         state.courtesyScore = Math.max(0, state.courtesyScore - 15);
-        lastScoldAt = now;
+        lastScoldAt = simNowMs;
         const entry = pickScoldingLine('piperHit', piperHitCursor);
         piperHitCursor += 1;
         dialogueId += 1;
-        dialogueExpireAt = now + 5200;
+        dialogueExpireAt = simNowMs + 5200;
         setDialogue({
           id: dialogueId,
           speaker: entry.role,
@@ -2714,11 +3438,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       if (spatialHints.kiwiEscapedJustNow) {
         audioRef.current.playKiwiCall(spatialHints.kiwiPan);
         state.courtesyScore = Math.max(0, state.courtesyScore - 15);
-        lastScoldAt = now;
+        lastScoldAt = simNowMs;
         scoldCursor += 1;
         const entry = pickScoldingLine('kiwiGrudge', scoldCursor);
         dialogueId += 1;
-        dialogueExpireAt = now + 5600;
+        dialogueExpireAt = simNowMs + 5600;
         setDialogue({
           id: dialogueId,
           speaker: entry.role,
@@ -2733,19 +3457,19 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         audioRef.current.playRifleCrack(spatialHints.gunshotPan);
         const fwdX = Math.sin(state.yaw);
         const fwdZ = Math.cos(state.yaw);
-        const sideJitter = (Math.random() - 0.5) * 1.4;
-        const sparkX = state.x + fwdX * (1.2 + Math.random() * 1.8) - fwdZ * sideJitter;
-        const sparkZ = state.z + fwdZ * (1.2 + Math.random() * 1.8) + fwdX * sideJitter;
-        const sparkY = getRenderedGroundHeight(sparkX, sparkZ) + 0.35 + Math.random() * 0.7;
+        const sideJitter = (simRng.next() - 0.5) * 1.4;
+        const sparkX = state.x + fwdX * (1.2 + simRng.next() * 1.8) - fwdZ * sideJitter;
+        const sparkZ = state.z + fwdZ * (1.2 + simRng.next() * 1.8) + fwdX * sideJitter;
+        const sparkY = getRenderedGroundHeight(sparkX, sparkZ) + 0.35 + simRng.next() * 0.7;
         sparkGroup.position.set(sparkX, sparkY, sparkZ);
         sparkGroup.visible = true;
         gunshotSparkTimer = 0.22;
-        if (now - lastScoldAt > 4400) {
-          lastScoldAt = now;
+        if (simNowMs - lastScoldAt > 4400) {
+          lastScoldAt = simNowMs;
           scoldCursor += 1;
           const entry = pickScoldingLine('gunshotWarning', scoldCursor);
           dialogueId += 1;
-          dialogueExpireAt = now + 4500;
+          dialogueExpireAt = simNowMs + 4500;
           setDialogue({
             id: dialogueId,
             speaker: entry.role,
@@ -2761,18 +3485,18 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         audioRef.current.playLanceImpact(0);
         state.impactStrength = Math.max(state.impactStrength, 0.38);
         passengerNotice = 'Thwack! A carved Māori lance embedded in the Model T coachwork!';
-        passengerNoticeUntil = now + 3800;
+        passengerNoticeUntil = simNowMs + 3800;
       }
 
       if (spatialHints.barrelHitJustNow) {
         audioRef.current.playBarrelThump(spatialHints.barrelPan);
         state.impactStrength = Math.max(state.impactStrength, 0.56);
-        if (now - lastScoldAt > 3600) {
-          lastScoldAt = now;
+        if (simNowMs - lastScoldAt > 3600) {
+          lastScoldAt = simNowMs;
           scoldCursor += 1;
           const entry = pickScoldingLine('beerBarrel', scoldCursor);
           dialogueId += 1;
-          dialogueExpireAt = now + 4600;
+          dialogueExpireAt = simNowMs + 4600;
           setDialogue({
             id: dialogueId,
             speaker: entry.role,
@@ -2794,11 +3518,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           traffic.clearKiwiGrudge();
           modelT.setStuckLanceCount(0);
           state.courtesyScore = Math.max(0, state.courtesyScore - 12);
-          lastScoldAt = now;
+          lastScoldAt = simNowMs;
           scoldCursor += 1;
           const entry = pickScoldingLine('kiwiCleared', scoldCursor);
           dialogueId += 1;
-          dialogueExpireAt = now + 5600;
+          dialogueExpireAt = simNowMs + 5600;
           setDialogue({
             id: dialogueId,
             speaker: entry.role,
@@ -2808,7 +3532,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           });
           audioRef.current.speakStreetLine(entry.text, entry.role, true, 1.0);
           passengerNotice = 'Town grudge cleared by Constable Finch. Lances removed from coachwork.';
-          passengerNoticeUntil = now + 4200;
+          passengerNoticeUntil = simNowMs + 4200;
         }
       }
 
@@ -2816,14 +3540,14 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       const curErrand = errandStateRef.current;
       if (
         activeTrialMode !== 'race' &&
-        now > errandCooldownUntil &&
+        simNowMs > errandCooldownUntil &&
         (curErrand.phase === 'to-pickup' || curErrand.phase === 'to-dropoff')
       ) {
         const job = OAMARU_ERRANDS[curErrand.errandIndex];
         const target = curErrand.phase === 'to-pickup' ? job.pickup : job.dropoff;
         const distToStop = Math.hypot(state.x - target.x, state.z - target.z);
         if (distToStop < 16 && state.speedMph < 10.5) {
-          errandCooldownUntil = now + 2000;
+          errandCooldownUntil = simNowMs + 2000;
           audioRef.current.playErrandChime();
           if (curErrand.phase === 'to-pickup') {
             onErrandUpdateRef.current((prev) => ({
@@ -2871,7 +3595,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       }
 
       if (state.impactStrength > 0.35) {
-        lastImpactAt = now;
+        lastImpactAt = simNowMs;
       }
 
       const pUpdate = passengers.update(frameDt, elapsed, state, activeTrialMode);
@@ -2891,13 +3615,13 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         if (voiceRole.toLowerCase() === 'sheep') {
           const { subtitle, mood } = parseSheepSubtitle(text);
           sheepSubtitleId += 1;
-          sheepSubtitleExpireAt = now + 5400;
+          sheepSubtitleExpireAt = simNowMs + 5400;
           setSheepSubtitle({ id: sheepSubtitleId, text: subtitle });
           audioRef.current.playPassengerSheepBleat(mood);
           return;
         }
         dialogueId += 1;
-        dialogueExpireAt = now + 5400;
+        dialogueExpireAt = simNowMs + 5400;
         setDialogue({
           id: dialogueId,
           speaker: speakerName,
@@ -2921,7 +3645,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         }
         if (steppedOut) {
           passengerNotice = `Race Rules: ${steppedOut.shortName} stepped clear. Only Baa-bara rides in the Race!`;
-          passengerNoticeUntil = now + 4200;
+          passengerNoticeUntil = simNowMs + 4200;
           speakPassengerDialogue(
             steppedOut.shortName,
             steppedOut.voiceRole,
@@ -2940,7 +3664,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         if (curOnboardId) {
           if (state.speedMph > 16) {
             passengerNotice = 'Slow down under 16 mph to unload safely!';
-            passengerNoticeUntil = now + 2600;
+            passengerNoticeUntil = simNowMs + 2600;
           } else {
             const unloaded = passengers.unloadPassenger(state.x, state.z, pUpdate.atPreferredDropoff);
             curOnboardId = null;
@@ -2957,7 +3681,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
                 state.courtesyScore = Math.min(100, state.courtesyScore + 10);
                 grantAchievement.current('harbour-master');
                 passengerNotice = `Dropped off ${unloaded.shortName} at ${unloaded.dropoffLabel}!`;
-                passengerNoticeUntil = now + 3500;
+                passengerNoticeUntil = simNowMs + 3500;
                 speakPassengerDialogue(
                   unloaded.shortName,
                   unloaded.voiceRole,
@@ -2967,7 +3691,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
                 );
               } else {
                 passengerNotice = `${unloaded.shortName} stepped out onto the kerb.`;
-                passengerNoticeUntil = now + 2800;
+                passengerNoticeUntil = simNowMs + 2800;
                 speakPassengerDialogue(
                   unloaded.shortName,
                   unloaded.voiceRole,
@@ -2982,7 +3706,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           if (activeTrialMode === 'race' && !pUpdate.nearbyWaiting.allowedInRace) {
             const declined = pUpdate.nearbyWaiting;
             passengerNotice = `Race Rules: Only Baa-bara rides during the Race!`;
-            passengerNoticeUntil = now + 3800;
+            passengerNoticeUntil = simNowMs + 3800;
             speakPassengerDialogue(
               declined.shortName,
               declined.voiceRole,
@@ -2992,12 +3716,12 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             );
           } else if (state.speedMph > 14) {
             passengerNotice = `Slow below 14 mph to pick up ${pUpdate.nearbyWaiting.shortName}!`;
-            passengerNoticeUntil = now + 2600;
+            passengerNoticeUntil = simNowMs + 2600;
           } else {
             const boarded = pUpdate.nearbyWaiting;
             if (!passengers.boardPassenger(boarded, activeTrialMode)) {
               passengerNotice = `Race Rules: Only Baa-bara rides during the Race!`;
-              passengerNoticeUntil = now + 3800;
+              passengerNoticeUntil = simNowMs + 3800;
             } else {
               curOnboardId = boarded.id;
             autoDropoffDwellSec = 0;
@@ -3011,8 +3735,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
               liveFocusKey = null;
               liveFocusUntil = -1;
               passengerNotice = 'Arthur is aboard! Inspect each control in the Model T lesson.';
-              passengerNoticeUntil = now + 4200;
-              lastPassengerBanterAt = now;
+              passengerNoticeUntil = simNowMs + 4200;
+              lastPassengerBanterAt = simNowMs;
               audioRef.current.stopSpeech();
               speakPassengerDialogue(
                 boarded.shortName,
@@ -3032,8 +3756,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
               );
             } else {
               passengerNotice = `Picked up ${boarded.shortName}! Destination: ${boarded.dropoffLabel}.`;
-              passengerNoticeUntil = now + 4200;
-              lastPassengerBanterAt = now;
+              passengerNoticeUntil = simNowMs + 4200;
+              lastPassengerBanterAt = simNowMs;
               speakPassengerDialogue(
                 boarded.shortName,
                 boarded.voiceRole,
@@ -3059,7 +3783,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             state.courtesyScore = Math.min(100, state.courtesyScore + 10);
             grantAchievement.current('harbour-master');
             passengerNotice = `Arrived! ${unloaded.shortName} hopped out at ${unloaded.dropoffLabel}!`;
-            passengerNoticeUntil = now + 3800;
+            passengerNoticeUntil = simNowMs + 3800;
             speakPassengerDialogue(
               unloaded.shortName,
               unloaded.voiceRole,
@@ -3089,7 +3813,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         }
       }
 
-      if (passengerNotice && now > passengerNoticeUntil) {
+      if (passengerNotice && simNowMs > passengerNoticeUntil) {
         passengerNotice = null;
       }
 
@@ -3100,10 +3824,10 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         pUpdate.nearbyWaiting &&
         pUpdate.nearbyWaiting.id !== curOnboardId &&
         state.speedMph < 12 &&
-        now - lastFullCarLineAt > 8500 &&
-        now - lastScoldAt > 3500
+        simNowMs - lastFullCarLineAt > 8500 &&
+        simNowMs - lastScoldAt > 3500
       ) {
-        lastFullCarLineAt = now;
+        lastFullCarLineAt = simNowMs;
         const waver = pUpdate.nearbyWaiting;
         speakPassengerDialogue(
           waver.shortName,
@@ -3142,24 +3866,24 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
       if (startShieldOpenRef.current || tourRes.active) {
         // Wait until the Start Shield modal or Arthur's Guided Tour finishes before triggering ambient street voices
-        lastChatAt = now - 6000;
+        lastChatAt = simNowMs - 6000;
         if (dialogueExpireAt > 0) {
           dialogueExpireAt = 0;
           setDialogue(null);
         }
       } else if (demoSpeechLocked) {
         // Protect Mechanic Arthur's control demonstration speech from being interrupted by touching horn, pedals, or brakes
-        lastChatAt = now - 4000;
+        lastChatAt = simNowMs - 4000;
       } else if (
         spatialHints.kiwiGrudgeActive &&
         spatialHints.nearestCrowdDist < 22 &&
-        now - lastScoldAt > 11000
+        simNowMs - lastScoldAt > 11000
       ) {
-        lastScoldAt = now;
+        lastScoldAt = simNowMs;
         scoldCursor += 1;
         const entry = pickScoldingLine('kiwiGrudgeRemembered', scoldCursor, activeTrialMode);
         dialogueId += 1;
-        dialogueExpireAt = now + 4800;
+        dialogueExpireAt = simNowMs + 4800;
         setDialogue({
           id: dialogueId,
           speaker: entry.role,
@@ -3168,8 +3892,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           isScolding: true,
         });
         audioRef.current.speakStreetLine(entry.text, entry.role, true, 0.96);
-      } else if (badReason && now - lastScoldAt > 3800) {
-        lastScoldAt = now;
+      } else if (badReason && simNowMs - lastScoldAt > 3800) {
+        lastScoldAt = simNowMs;
         const penalty =
           badReason === 'impact' ? 14 : badReason === 'livestock' ? 6 : badReason === 'offroad' || badReason === 'skid' ? 4 : 3;
         state.courtesyScore = Math.max(0, state.courtesyScore - penalty);
@@ -3177,7 +3901,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         scoldCursor += 1;
         const entry = pickScoldingLine(badReason, scoldCursor, activeTrialMode);
         dialogueId += 1;
-        dialogueExpireAt = now + 4500;
+        dialogueExpireAt = simNowMs + 4500;
         setDialogue({
           id: dialogueId,
           speaker: entry.role,
@@ -3197,8 +3921,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         else if (spatialHints.piperProximity > 0.48 && !spatialHints.piperDown) rideEvt = 'near_piper';
 
         const cooldownMs = rideEvt ? 4800 : 9800;
-        if (now - lastPassengerBanterAt > cooldownMs && now - lastScoldAt > 4200) {
-          lastPassengerBanterAt = now;
+        if (simNowMs - lastPassengerBanterAt > cooldownMs && simNowMs - lastScoldAt > 4200) {
+          lastPassengerBanterAt = simNowMs;
           passengerBanterCursor += 1;
           const spec = getPassengerById(curOnboardId);
           const line = pickPassengerRideLine(
@@ -3219,18 +3943,19 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           );
         }
       } else if (
+        frameDt > 0 &&
         !badReason &&
         !audioRef.current.isSpeechBusy() &&
         spatialHints.nearestCrowdDist < 17.5 &&
         (activeTrialMode === 'race' ? state.speedMph < 32 : state.speedMph < 18) &&
-        now - lastChatAt > 9500 &&
-        now - lastScoldAt > 4600
+        simNowMs - lastChatAt > 9500 &&
+        simNowMs - lastScoldAt > 4600
       ) {
-        lastChatAt = now;
+        lastChatAt = simNowMs;
         chatCursor += 1;
         const entry = pickCasualStreetLine(chatCursor, activeTrialMode);
         dialogueId += 1;
-        dialogueExpireAt = now + 4600;
+        dialogueExpireAt = simNowMs + 4600;
         const vol = Math.min(0.88, 0.45 + spatialHints.crowdProximity * 0.45);
         setDialogue({
           id: dialogueId,
@@ -3242,11 +3967,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         audioRef.current.speakStreetLine(entry.text, entry.role, false, vol);
       }
 
-      if (dialogueExpireAt > 0 && now > dialogueExpireAt) {
+      if (dialogueExpireAt > 0 && simNowMs > dialogueExpireAt) {
         dialogueExpireAt = 0;
         setDialogue(null);
       }
-      if (sheepSubtitleExpireAt > 0 && now > sheepSubtitleExpireAt) {
+      if (sheepSubtitleExpireAt > 0 && simNowMs > sheepSubtitleExpireAt) {
         sheepSubtitleExpireAt = 0;
         setSheepSubtitle(null);
       }
@@ -3291,17 +4016,21 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       bgColor.copy(sky.horizon);
       fog.color.copy(sky.horizon);
 
-      const targetFogDensity =
-        env.weather === 'snowy'
-          ? 0.015
-          : env.weather === 'rainy'
-            ? 0.011
-            : env.weather === 'cloudy'
-              ? 0.0068
-              : env.weather === 'windy'
-                ? 0.0058
-                : 0.0042 + duskFactor * 0.0015;
-      fog.density = THREE.MathUtils.damp(fog.density, targetFogDensity, 3.0, frameDt);
+      if (lightEnvOverrides.fogDensity !== null) {
+        fog.density = lightEnvOverrides.fogDensity;
+      } else {
+        const targetFogDensity =
+          env.weather === 'snowy'
+            ? 0.015
+            : env.weather === 'rainy'
+              ? 0.011
+              : env.weather === 'cloudy'
+                ? 0.0068
+                : env.weather === 'windy'
+                  ? 0.0058
+                  : 0.0042 + duskFactor * 0.0015;
+        fog.density = frameDt > 0 ? THREE.MathUtils.damp(fog.density, targetFogDensity, 3.0, frameDt) : targetFogDensity;
+      }
 
       const seasonalCos = Math.cos(((env.dayOfYear - 355) / 365) * Math.PI * 2);
       const maxSolarElevHeight = 62 + seasonalCos * 26;
@@ -3360,7 +4089,10 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         envTex = nextEnv;
       }
 
-      world.setAtmosphereVisuals(env.wetness, env.snowCover, nightFactor, sky.horizon, _sunDir, _cSunCurrent);
+      world.setAtmosphereVisuals(env.wetness, env.snowCover, nightFactor, sky.horizon, _sunDir, _cSunCurrent, {
+        gasStreetLampsLit: lightEnvOverrides.gasStreetLampsLit,
+        windowLightsLit: lightEnvOverrides.windowLightsLit,
+      });
 
       const autoLamps = nightFactor > 0.32 || env.weather === 'rainy' || env.weather === 'snowy';
       const lightsOn = headlightsManualRef.current !== null ? headlightsManualRef.current : autoLamps;
@@ -3374,9 +4106,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           drop[1] -= 22 * frameDt;
           drop[0] -= env.windMps * 0.35 * frameDt;
           if (drop[1] < 0) {
-            drop[0] = (Math.random() - 0.5) * 46;
-            drop[1] = 16 + Math.random() * 8;
-            drop[2] = (Math.random() - 0.5) * 46;
+            drop[0] = (weatherFxRng.next() - 0.5) * 46;
+            drop[1] = 16 + weatherFxRng.next() * 8;
+            drop[2] = (weatherFxRng.next() - 0.5) * 46;
           }
           const wx = state.x + drop[0];
           const wy = state.y + drop[1];
@@ -3399,9 +4131,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           fl[0] += (Math.sin(elapsed * 1.4 + fl[3]) * 0.8 - env.windMps * 0.22) * frameDt;
           fl[2] += Math.cos(elapsed * 1.1 + fl[3]) * 0.6 * frameDt;
           if (fl[1] < 0) {
-            fl[0] = (Math.random() - 0.5) * 48;
-            fl[1] = 15 + Math.random() * 7;
-            fl[2] = (Math.random() - 0.5) * 48;
+            fl[0] = (weatherFxRng.next() - 0.5) * 48;
+            fl[1] = 15 + weatherFxRng.next() * 7;
+            fl[2] = (weatherFxRng.next() - 0.5) * 48;
           }
           sAttr.setXYZ(i, state.x + fl[0], state.y + fl[1], state.z + fl[2]);
         }
@@ -3420,8 +4152,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           st[1] += Math.sin(elapsed * 3.5 + i) * 0.45 * frameDt;
           if (st[0] < -26) {
             st[0] = 26;
-            st[1] = 0.3 + Math.random() * 9;
-            st[2] = (Math.random() - 0.5) * 52;
+            st[1] = 0.3 + weatherFxRng.next() * 9;
+            st[2] = (weatherFxRng.next() - 0.5) * 52;
           }
           const wx = state.x + st[0];
           const wy = state.y + st[1];
@@ -3577,14 +4309,14 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       // Radiator boiling steam puffs
       if (state.isOverheating || state.engineTempC > 98) {
         _radCapPos.set(0, 1.15, 1.38).applyQuaternion(modelT.root.quaternion);
-        if (Math.random() < (state.isOverheating ? 0.85 : 0.4)) {
+        if (weatherFxRng.next() < (state.isOverheating ? 0.85 : 0.4)) {
           const idx = steamCursor % steamCount;
-          steamPositions[idx * 3] = state.x + _radCapPos.x + (Math.random() - 0.5) * 0.08;
+          steamPositions[idx * 3] = state.x + _radCapPos.x + (weatherFxRng.next() - 0.5) * 0.08;
           steamPositions[idx * 3 + 1] = state.y + _radCapPos.y;
-          steamPositions[idx * 3 + 2] = state.z + _radCapPos.z + (Math.random() - 0.5) * 0.08;
-          steamVel[idx][0] = state.vx * 0.35 + (Math.random() - 0.5) * 0.4;
-          steamVel[idx][1] = 1.2 + Math.random() * 0.7;
-          steamVel[idx][2] = state.vz * 0.35 + (Math.random() - 0.5) * 0.4;
+          steamPositions[idx * 3 + 2] = state.z + _radCapPos.z + (weatherFxRng.next() - 0.5) * 0.08;
+          steamVel[idx][0] = state.vx * 0.35 + (weatherFxRng.next() - 0.5) * 0.4;
+          steamVel[idx][1] = 1.2 + weatherFxRng.next() * 0.7;
+          steamVel[idx][2] = state.vz * 0.35 + (weatherFxRng.next() - 0.5) * 0.4;
           steamLife[idx] = 1.0;
           steamCursor++;
         }
@@ -3628,12 +4360,12 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           const lx = w === 2 ? 0.71 : -0.71;
           _rearWheelPos.set(lx, 0.12, -1.35).applyQuaternion(modelT.root.quaternion);
           const idx = dustCursor % dustCount;
-          dustPositions[idx * 3] = state.x + _rearWheelPos.x + (Math.random() - 0.5) * 0.25;
+          dustPositions[idx * 3] = state.x + _rearWheelPos.x + (weatherFxRng.next() - 0.5) * 0.25;
           dustPositions[idx * 3 + 1] = state.y + 0.12;
-          dustPositions[idx * 3 + 2] = state.z + _rearWheelPos.z + (Math.random() - 0.5) * 0.25;
-          dustVel[idx][0] = -state.vx * 0.18 + (Math.random() - 0.5) * spread;
-          dustVel[idx][1] = (skidSpray ? 0.85 : 0.55) + Math.random() * 0.5;
-          dustVel[idx][2] = -state.vz * 0.18 + (Math.random() - 0.5) * spread;
+          dustPositions[idx * 3 + 2] = state.z + _rearWheelPos.z + (weatherFxRng.next() - 0.5) * 0.25;
+          dustVel[idx][0] = -state.vx * 0.18 + (weatherFxRng.next() - 0.5) * spread;
+          dustVel[idx][1] = (skidSpray ? 0.85 : 0.55) + weatherFxRng.next() * 0.5;
+          dustVel[idx][2] = -state.vz * 0.18 + (weatherFxRng.next() - 0.5) * spread;
           dustLife[idx] = 1.0;
           dustCursor++;
         }
@@ -3655,7 +4387,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           ? getMechanicLiveTipWithFocus(
               state,
               mode,
-              (now - lastImpactAt) / 1000,
+              (simNowMs - lastImpactAt) / 1000,
               touchControlsEnabledRef.current
             )
           : null;
@@ -3849,77 +4581,78 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         );
       }
 
-      // Independent Multi-Angle Recording Pass (captures selected angle even if viewing another camera)
-      if (isRecordingActive && recCtx) {
-        syncRecCanvasSize();
-        const recMode = recordCameraModeRef.current;
-        activeRecAngle = recMode;
-        const recSwitched = lastRecModeInLoop !== recMode;
-        if (recSwitched && recMode === 'orbit') {
-          recCinema.pickNextShot(state, elapsed);
-        }
-        lastRecModeInLoop = recMode;
-
-        const sameAsMain =
-          recMode === camMode &&
-          !activeInstrumentStep &&
-          !(camMode === 'orbit' && (manualOrbitDragging || elapsed < manualOrbitResumeAt));
-
-        if (sameAsMain) {
-          sky.dome.position.copy(camera.position);
-          renderer.render(scene, camera);
-          recCtx.drawImage(canvas, 0, 0, recCanvas.width, recCanvas.height);
-        } else {
-          recCamera.aspect = camera.aspect;
-          recCamera.updateProjectionMatrix();
-          if (recMode === 'orbit') {
-            recCinema.stepCamera(recCamera, _recLookAt, state, elapsed, frameDt, recSwitched);
-          } else {
-            updateStandardCameraPose(
-              recCamera,
-              _recLookAt,
-              recMode,
-              state,
-              frameDt,
-              recSwitched,
-              tourRes.occupantMode,
-              tourRes.handoverT,
-              headLookYaw,
-              headLookPitch
-            );
+      if (renderFrame) {
+        // Independent Multi-Angle Recording Pass (captures selected angle even if viewing another camera)
+        if (isRecordingActive && recCtx) {
+          syncRecCanvasSize();
+          const recMode = recordCameraModeRef.current;
+          activeRecAngle = recMode;
+          const recSwitched = lastRecModeInLoop !== recMode;
+          if (recSwitched && recMode === 'orbit') {
+            recCinema.pickNextShot(state, elapsed);
           }
-          modelT.setOccupantMode(tourRes.occupantMode, recMode === 'cockpit');
-          sky.dome.position.copy(recCamera.position);
-          renderer.render(scene, recCamera);
-          recCtx.drawImage(canvas, 0, 0, recCanvas.width, recCanvas.height);
+          lastRecModeInLoop = recMode;
 
-          modelT.setOccupantMode(tourRes.occupantMode, mainFirstPerson);
+          const sameAsMain =
+            recMode === camMode &&
+            !activeInstrumentStep &&
+            !(camMode === 'orbit' && (manualOrbitDragging || elapsed < manualOrbitResumeAt));
+
+          if (sameAsMain) {
+            sky.dome.position.copy(camera.position);
+            renderer.render(scene, camera);
+            recCtx.drawImage(canvas, 0, 0, recCanvas.width, recCanvas.height);
+          } else {
+            recCamera.aspect = camera.aspect;
+            recCamera.updateProjectionMatrix();
+            if (recMode === 'orbit') {
+              recCinema.stepCamera(recCamera, _recLookAt, state, elapsed, frameDt, recSwitched);
+            } else {
+              updateStandardCameraPose(
+                recCamera,
+                _recLookAt,
+                recMode,
+                state,
+                frameDt,
+                recSwitched,
+                tourRes.occupantMode,
+                tourRes.handoverT,
+                headLookYaw,
+                headLookPitch
+              );
+            }
+            modelT.setOccupantMode(tourRes.occupantMode, recMode === 'cockpit');
+            sky.dome.position.copy(recCamera.position);
+            renderer.render(scene, recCamera);
+            recCtx.drawImage(canvas, 0, 0, recCanvas.width, recCanvas.height);
+
+            modelT.setOccupantMode(tourRes.occupantMode, mainFirstPerson);
+            sky.dome.position.copy(camera.position);
+            renderer.render(scene, camera);
+          }
+
+          if (wallNowMs - lastRecUiPush > 240) {
+            lastRecUiPush = wallNowMs;
+            setIsRecordingUi(true);
+            onRecordingStateRef.current({
+              isRecording: true,
+              elapsedSec: Math.floor((wallNowMs - recordingStartedAtMs) / 1000),
+              recordedMode: recMode,
+              error: null,
+              lastSavedFilename,
+            });
+          }
+        } else {
+          setIsRecordingUi(false);
           sky.dome.position.copy(camera.position);
           renderer.render(scene, camera);
         }
-
-        if (now - lastRecUiPush > 240) {
-          lastRecUiPush = now;
-          setIsRecordingUi(true);
-          onRecordingStateRef.current({
-            isRecording: true,
-            elapsedSec: Math.floor((now - recordingStartedAtMs) / 1000),
-            recordedMode: recMode,
-            error: null,
-            lastSavedFilename,
-          });
+        if (vignetteRef.current) {
+          vignetteRef.current.style.opacity = camMode === 'cockpit' ? '1' : '0';
         }
-      } else {
-        setIsRecordingUi(false);
-        sky.dome.position.copy(camera.position);
-        renderer.render(scene, camera);
-      }
-      if (vignetteRef.current) {
-        vignetteRef.current.style.opacity = camMode === 'cockpit' ? '1' : '0';
       }
 
-      if (now - lastUiPush > 50) {
-        lastUiPush = now;
+      if (forcePushUi) {
         const snapshot: VehicleState = {
           ...state,
           wheels: [
@@ -3962,7 +4695,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           trialMode: activeTrialMode,
           ...nextMeta,
           errandTarget: curErrTarget,
-          hasStartedOnce,
+          hasStartedOnce: hasStartedOnceRef.current,
         });
         onPassengerHudRef.current({
           onboardId: curOnboardId,
@@ -3990,6 +4723,181 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         }
         onTelemetryRef.current(snapshot, { ...env });
       }
+    };
+
+    const stepSimImpl = (steps: number, stepDt = 1 / 60) => {
+      if (disposed) return null;
+      const n = Math.max(0, Math.min(20000, Math.round(steps)));
+      const dt = Math.max(1 / 240, Math.min(0.1, stepDt));
+      lastPausedRenderKey = '';
+      audioRef.current.setPaused(Boolean(startShieldOpenRef.current));
+      if (n === 0) {
+        stepSimulation(0, 0, true, true, performance.now());
+      } else {
+        for (let i = 0; i < n; i++) {
+          const isFinal = i === n - 1;
+          stepSimulation(dt, dt, isFinal, isFinal, performance.now());
+        }
+      }
+      return {
+        ok: true,
+        steps: n,
+        dt,
+        elapsed: Number(elapsed.toFixed(4)),
+        x: vehicleStateRef.current.x,
+        y: vehicleStateRef.current.y,
+        z: vehicleStateRef.current.z,
+        speedMph: vehicleStateRef.current.speedMph,
+      };
+    };
+
+    const listScenariosImpl = async () => {
+      if (!import.meta.env.DEV) return [];
+      const mod = await import('../qa/scenarios/index');
+      return mod.listQaScenarios();
+    };
+
+    const loadScenarioImpl = async (idOrState: unknown) => {
+      if (!import.meta.env.DEV) {
+        return { ok: false, error: 'QA scenarios are available in dev builds only.' };
+      }
+      if (typeof idOrState === 'string') {
+        const mod = await import('../qa/scenarios/index');
+        const scenario = mod.getQaScenarioById(idOrState);
+        if (!scenario) {
+          return { ok: false, error: `Unknown QA scenario: ${idOrState}` };
+        }
+        const res = applyStateImpl(scenario.state);
+        if (res.ok) {
+          onQaScenarioChangeRef.current?.(scenario.id);
+          if (scenario.initialSpeech) {
+            const sp = scenario.initialSpeech;
+            const voiceRole = sp.role ?? 'Townsperson';
+            dialogueId += 1;
+            lastChatAt = elapsed * 1000;
+            dialogueExpireAt = elapsed * 1000 + 5400;
+            setDialogue({
+              id: dialogueId,
+              speaker: sp.speaker ?? voiceRole,
+              location: sp.location ?? 'Harbour Street',
+              text: sp.text,
+              isScolding: Boolean(sp.isScolding),
+            });
+            audioRef.current.speakStreetLine(sp.text, voiceRole, Boolean(sp.isScolding), 0.9, {
+              priority: sp.priority ?? 'ambient',
+            });
+          }
+        }
+        return {
+          ...res,
+          scenarioId: scenario.id,
+          reachableInPlay: scenario.reachableInPlay,
+          checks: scenario.checks,
+        };
+      }
+      const res = applyStateImpl(idOrState);
+      if (res.ok) {
+        onQaScenarioChangeRef.current?.(null);
+      }
+      return res;
+    };
+
+    if (gameStateHandleRef) {
+      gameStateHandleRef.current = {
+        captureState: captureStateImpl,
+        applyState: applyStateImpl,
+      };
+    }
+
+    const tick = () => {
+      if (disposed) return;
+      const now = performance.now();
+
+      if (gamePausedRef.current) {
+        lastTime = now;
+        accumulator = 0;
+        audioRef.current.setPaused(true);
+        if (mouseLookActive) releaseMouseLook();
+        touchLookPointerId = null;
+        gamepadLookActive = false;
+
+        const pState = vehicleStateRef.current;
+        const pEnv = envRef.current;
+        const pCam = cameraModeRef.current;
+        const pPhoto = photoModeRef.current ? 1 : 0;
+        const pausedKey = `${pState.x.toFixed(2)}|${pState.z.toFixed(2)}|${pEnv.weather}|${pEnv.timeHour.toFixed(2)}|${pEnv.dayOfYear}|${qualityModeRef.current}|${pCam}|${pPhoto}`;
+        if (pausedKey !== lastPausedRenderKey) {
+          lastPausedRenderKey = pausedKey;
+          modelT.root.position.set(pState.x, pState.y, pState.z);
+          _carEuler.set(pState.pitch, pState.yaw, pState.roll, 'YXZ');
+          modelT.root.quaternion.setFromEuler(_carEuler);
+          const pOccupantMode = arthurTour.isActive() ? lastOccupantModeInLoop : 'player-driver';
+          modelT.setOccupantMode(pOccupantMode, pCam === 'cockpit');
+          orbitControls.enabled = pCam === 'orbit';
+          if (pCam === 'orbit') {
+            if (elapsed === 0 && camera.position.lengthSq() < 0.01) {
+              camera.position.set(pState.x - 5.8, pState.y + 2.4, pState.z - 4.4);
+              _currentLookAt.set(pState.x, pState.y + 0.9, pState.z);
+              camera.lookAt(_currentLookAt);
+            } else if (prevCamMode !== 'orbit') {
+              orbitControls.target.set(pState.x, pState.y + 1.02, pState.z);
+              _currentLookAt.set(pState.x, pState.y + 1.02, pState.z);
+              mainCinema.pickNextShot(pState, elapsed);
+              mainCinema.stepCamera(camera, _currentLookAt, pState, elapsed, 0.016, true);
+            }
+            if (Math.abs(camera.fov - 46) > 0.05) {
+              camera.fov = 46;
+              camera.updateProjectionMatrix();
+            }
+          } else {
+            updateStandardCameraPose(
+              camera,
+              _currentLookAt,
+              pCam,
+              pState,
+              0.016,
+              true,
+              pOccupantMode,
+              lastHandoverTInLoop,
+              headLookYaw,
+              headLookPitch
+            );
+          }
+          prevCamMode = pCam;
+          if (vignetteRef.current) {
+            vignetteRef.current.style.opacity = pCam === 'cockpit' ? '1' : '0';
+          }
+          sky.dome.position.copy(camera.position);
+          renderer.render(scene, camera);
+        }
+
+        if (now - lastUiPush > 180) {
+          lastUiPush = now;
+          const snapshot: VehicleState = {
+            ...pState,
+            wheels: [
+              { ...pState.wheels[0] },
+              { ...pState.wheels[1] },
+              { ...pState.wheels[2] },
+              { ...pState.wheels[3] },
+            ],
+          };
+          setMinimapTelemetry(snapshot);
+          onTelemetryRef.current(snapshot, { ...pEnv });
+        }
+
+        frameId = window.setTimeout(tick, isSoftwareGl ? 90 : 60);
+        return;
+      }
+      lastPausedRenderKey = '';
+
+      audioRef.current.setPaused(false);
+      const rawWallDt = Math.min(0.45, Math.max(0.001, (now - lastTime) / 1000));
+      const frameDt = Math.min(0.08, rawWallDt);
+      lastTime = now;
+      const pushUiNow = now - lastUiPush > 50;
+      if (pushUiNow) lastUiPush = now;
+      stepSimulation(frameDt, rawWallDt, true, pushUiNow, now);
 
       if (isSoftwareGl) {
         afterDraw(tick);
@@ -4007,6 +4915,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     return () => {
       disposed = true;
       recorderControlRef.current = null;
+      if (gameStateHandleRef) {
+        gameStateHandleRef.current = null;
+      }
       stopRecordingInternal();
       if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
       if (snapshotTimerRef.current !== null) window.clearTimeout(snapshotTimerRef.current);

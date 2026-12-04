@@ -188,54 +188,45 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
   const limestoneBump = configureTexture(limeBumpCanvas, 2, 2, maxAnisotropy, false);
   createdTextures.push(limestone, limestoneBump);
 
-  // 1b. Grimy Weathered Limestone with Soot Streaks, Damp Lichen & Peeling Old Paint (for stables, warehouses, backstreet blocks)
+  // 1b. Aged Weathered Oamaru Limestone (natural warm-toned ashlar variation without blotchy streaks or repeating damp bands)
   const wLimeCanvas = document.createElement('canvas');
   wLimeCanvas.width = 512;
   wLimeCanvas.height = 512;
   const wlCtx = wLimeCanvas.getContext('2d')!;
-  wlCtx.drawImage(limeCanvas, 0, 0);
   const randWL = seededNoise(1899);
 
-  // Overall warm-sooty patina darkening
-  wlCtx.fillStyle = 'rgba(84, 73, 56, 0.22)';
+  wlCtx.fillStyle = '#c8ba9f';
   wlCtx.fillRect(0, 0, 512, 512);
 
-  // Vertical coal-soot & rain runoff streaks from ledges/gutters
-  for (let s = 0; s < 36; s++) {
-    const sx = randWL() * 512;
-    const sw = 8 + randWL() * 26;
-    const sh = 90 + randWL() * 340;
-    const sy = randWL() * 140;
-    const streakGrad = wlCtx.createLinearGradient(0, sy, 0, sy + sh);
-    streakGrad.addColorStop(0, `rgba(48, 42, 34, ${0.12 + randWL() * 0.14})`);
-    streakGrad.addColorStop(0.55, `rgba(62, 54, 42, ${0.06 + randWL() * 0.07})`);
-    streakGrad.addColorStop(1, 'rgba(62, 54, 42, 0)');
-    wlCtx.fillStyle = streakGrad;
-    wlCtx.fillRect(sx, sy, sw, sh);
-  }
+  for (let r = 0; r < rows; r++) {
+    const cols = 4;
+    const colW = 512 / cols;
+    const offset = (r % 2) * (colW * 0.5);
+    for (let c = -1; c <= cols; c++) {
+      const bx = c * colW + offset;
+      const by = r * rowH;
+      const shade = Math.floor((randWL() - 0.5) * 18);
+      const red = 204 + shade;
+      const green = 191 + shade;
+      const blue = 165 + Math.floor(shade * 0.85);
+      wlCtx.fillStyle = `rgb(${red},${green},${blue})`;
+      wlCtx.fillRect(bx + 2, by + 2, colW - 4, rowH - 4);
 
-  // Rising damp / greenish-brown harbour moss near lower courses
-  const dampGrad = wlCtx.createLinearGradient(0, 390, 0, 512);
-  dampGrad.addColorStop(0, 'rgba(54, 58, 38, 0)');
-  dampGrad.addColorStop(0.6, 'rgba(58, 56, 38, 0.24)');
-  dampGrad.addColorStop(1, 'rgba(42, 40, 28, 0.46)');
-  wlCtx.fillStyle = dampGrad;
-  wlCtx.fillRect(0, 390, 512, 122);
+      for (let g = 0; g < 36; g++) {
+        const gx = bx + 4 + randWL() * (colW - 8);
+        const gy = by + 4 + randWL() * (rowH - 8);
+        wlCtx.fillStyle = randWL() > 0.5 ? 'rgba(138,124,98,0.18)' : 'rgba(232,223,204,0.16)';
+        wlCtx.fillRect(gx, gy, 2 + randWL() * 3, 2);
+      }
 
-  // Fine masonry hairline cracks & grime grit
-  wlCtx.strokeStyle = 'rgba(52, 44, 34, 0.42)';
-  wlCtx.lineWidth = 1.4;
-  for (let c = 0; c < 14; c++) {
-    let cx = randWL() * 512;
-    let cy = randWL() * 512;
-    wlCtx.beginPath();
-    wlCtx.moveTo(cx, cy);
-    for (let seg = 0; seg < 5; seg++) {
-      cx += (randWL() - 0.5) * 24;
-      cy += 8 + randWL() * 20;
-      wlCtx.lineTo(cx, cy);
+      const jointPatina = wlCtx.createLinearGradient(0, by, 0, by + 12);
+      jointPatina.addColorStop(0, 'rgba(98,86,68,0.20)');
+      jointPatina.addColorStop(1, 'rgba(98,86,68,0)');
+      wlCtx.fillStyle = jointPatina;
+      wlCtx.fillRect(bx + 2, by + 2, colW - 4, 12);
     }
-    wlCtx.stroke();
+    wlCtx.fillStyle = 'rgba(104,92,74,0.58)';
+    wlCtx.fillRect(0, r * rowH, 512, 2.5);
   }
   const limestoneWeathered = configureTexture(wLimeCanvas, 2, 2, maxAnisotropy, true);
   createdTextures.push(limestoneWeathered);

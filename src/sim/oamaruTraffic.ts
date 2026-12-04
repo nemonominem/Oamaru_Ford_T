@@ -22,6 +22,7 @@ import {
   loadPersistedKiwiGrudge,
   savePersistedKiwiGrudge,
 } from './arthurTour';
+import { simRng } from './seededRng';
 import { RaceEntrantCategory, RaceStandingEntry, SurfaceType, TrialMode } from './types';
 
 /**
@@ -444,6 +445,50 @@ interface BeatConstable {
   phase: number;
 }
 
+export interface TrafficActorOverride {
+  id: string;
+  x?: number;
+  z?: number;
+  yaw?: number;
+  speed?: number;
+  laneOffset?: number;
+  progress?: number;
+  totalDist?: number;
+}
+
+export interface TrafficSerializedState {
+  trialMode: TrialMode;
+  kiwiGrudgeActive: boolean;
+  stuckLanceCount: number;
+  arthurTourSuppressGrudge: boolean;
+  raceHeldOnGrid: boolean;
+  flagDropTarget: number;
+  flagDropSmooth: number;
+  raceElapsedSec: number;
+  challengerIds: string[];
+  challengerSurgeBias: number;
+  piper?: {
+    x: number;
+    z: number;
+    yaw: number;
+    state: 'playing' | 'fleeing' | 'down';
+    panicTimer: number;
+    downTimer: number;
+  };
+  breweryDray?: {
+    shuttleDist: number;
+    x: number;
+    z: number;
+    yaw: number;
+    curSpeedMps: number;
+    dropCooldown: number;
+  };
+  cars?: TrafficActorOverride[];
+  drays?: TrafficActorOverride[];
+  cyclists?: TrafficActorOverride[];
+  raceAnimals?: TrafficActorOverride[];
+}
+
 export interface OamaruTrafficHandle {
   group: THREE.Group;
   update: (
@@ -465,6 +510,8 @@ export interface OamaruTrafficHandle {
   setRaceCountdownHold: (held: boolean, flagDropProgress?: number) => void;
   setArthurTourSuppressGrudge: (suppress: boolean) => void;
   clearKiwiGrudge: () => void;
+  captureState: () => TrafficSerializedState;
+  applyState: (saved: TrafficSerializedState, options?: { resetActors?: boolean }) => void;
   getRivalMapPoints: () => { x: number; z: number; category: RaceEntrantCategory }[];
   getRivalCarStates: () => { x: number; z: number; yaw: number }[];
   getDynamicDebugStates: () => {
@@ -3291,12 +3338,12 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
 
     // Roll 3 final-sprint challengers per race (1 car, 1 cyclist, 1 speedy animal)
     // and a pace bias centered so a front-running player faces ~50% winning odds.
-    const carPick = movingCars[Math.floor(Math.random() * movingCars.length)].id;
+    const carPick = movingCars[Math.floor(simRng.next() * movingCars.length)].id;
     const midPool = [movingCyclists[0].id, movingCyclists[1].id];
-    const midPick = midPool[Math.floor(Math.random() * midPool.length)];
-    const animalPick = raceAnimals[Math.floor(Math.random() * raceAnimals.length)].id;
+    const midPick = midPool[Math.floor(simRng.next() * midPool.length)];
+    const animalPick = raceAnimals[Math.floor(simRng.next() * raceAnimals.length)].id;
     challengerIds = new Set<string>([carPick, midPick, animalPick]);
-    challengerSurgeBias = 0.96 + Math.random() * 0.13; // ~0.96..1.09 (~50% beat-the-player split)
+    challengerSurgeBias = 0.96 + simRng.next() * 0.13; // ~0.96..1.09 (~50% beat-the-player split)
 
     // Clear any grain dray away from the start grid zone
     for (let i = 0; i < movingDrays.length; i++) {
@@ -3532,7 +3579,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           if (kiwiState.respawnCooldown <= 0) {
             const fwdX = Math.sin(pYaw);
             const fwdZ = Math.cos(pYaw);
-            const sideSign = Math.random() < 0.5 ? 1 : -1;
+            const sideSign = simRng.next() < 0.5 ? 1 : -1;
             const spawnX = THREE.MathUtils.clamp(pX + fwdX * 24 + -fwdZ * sideSign * 1.4, -146, 94);
             const spawnZ = THREE.MathUtils.clamp(pZ + fwdZ * 24 + fwdX * sideSign * 1.4, -148, 192);
             const sample = getTerrainHeightAndSurface(spawnX, spawnZ);
@@ -3616,19 +3663,19 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         gunshotCooldown -= dt;
         lanceCooldown -= dt;
         if (gunshotCooldown <= 0 && pSpeed > 0.6) {
-          gunshotCooldown = 3.6 + Math.random() * 2.4;
-          const side = Math.random() < 0.5 ? 1 : -1;
+          gunshotCooldown = 3.6 + simRng.next() * 2.4;
+          const side = simRng.next() < 0.5 ? 1 : -1;
           const fwdX = Math.sin(pYaw);
           const fwdZ = Math.cos(pYaw);
           const rX = -fwdZ;
           const rZ = fwdX;
           gunshotFiredFrame = true;
-          gunshotFrameX = pX + fwdX * (1.2 + Math.random() * 2.5) + rX * side * (1.1 + Math.random() * 1.4);
-          gunshotFrameZ = pZ + fwdZ * (1.2 + Math.random() * 2.5) + rZ * side * (1.1 + Math.random() * 1.4);
+          gunshotFrameX = pX + fwdX * (1.2 + simRng.next() * 2.5) + rX * side * (1.1 + simRng.next() * 1.4);
+          gunshotFrameZ = pZ + fwdZ * (1.2 + simRng.next() * 2.5) + rZ * side * (1.1 + simRng.next() * 1.4);
         }
         if (lanceCooldown <= 0 && !flyingLance.active && kiwiStuckLancesCountSafe()) {
-          lanceCooldown = 9.5 + Math.random() * 4.5;
-          const ang = pYaw + (Math.random() < 0.5 ? 1 : -1) * (1.1 + Math.random() * 0.7);
+          lanceCooldown = 9.5 + simRng.next() * 4.5;
+          const ang = pYaw + (simRng.next() < 0.5 ? 1 : -1) * (1.1 + simRng.next() * 0.7);
           flyingLance.active = true;
           flyingLance.progress = 0;
           flyingLance.startX = pX + Math.sin(ang) * 14;
@@ -4583,7 +4630,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           breweryDray.dropCooldown -= dt;
           const distVanPlayer = Math.hypot(breweryDray.x - pX, breweryDray.z - pZ);
           if (breweryDray.dropCooldown <= 0 && distVanPlayer > 9 && distVanPlayer < 36) {
-            breweryDray.dropCooldown = 3.2 + Math.random() * 1.4;
+            breweryDray.dropCooldown = 3.2 + simRng.next() * 1.4;
             const slot = beerBarrels.find((b) => !b.active);
             if (slot) {
               const sinV = Math.sin(breweryDray.yaw);
@@ -4594,7 +4641,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
               const toPlayerX = pX - bx;
               const toPlayerZ = pZ - bz;
               const toDist = Math.hypot(toPlayerX, toPlayerZ) || 1;
-              const rollSpeed = 2.4 + Math.random() * 0.8;
+              const rollSpeed = 2.4 + simRng.next() * 0.8;
               slot.active = true;
               slot.age = 0;
               slot.x = bx;
@@ -4603,7 +4650,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
               slot.vy = 1.05;
               slot.vx = (toPlayerX / toDist) * rollSpeed * 0.55 - sinV * 1.45;
               slot.vz = (toPlayerZ / toDist) * rollSpeed * 0.55 - cosV * 1.45;
-              slot.yaw = breweryDray.yaw + (Math.random() - 0.5) * 0.35;
+              slot.yaw = breweryDray.yaw + (simRng.next() - 0.5) * 0.35;
               slot.group.position.set(slot.x, slot.y, slot.z);
               slot.group.rotation.y = slot.yaw;
               slot.group.visible = true;
@@ -5215,7 +5262,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
 
           if (threatClose) {
             if (piper.state !== 'fleeing') {
-              piper.dodgeSeed = Math.random() < 0.5 ? 1 : -1;
+              piper.dodgeSeed = simRng.next() < 0.5 ? 1 : -1;
             }
             piper.state = 'fleeing';
             piper.panicTimer = Math.max(piper.panicTimer, 2.5);
@@ -5526,6 +5573,492 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       for (let i = 0; i < beatConstables.length; i++) {
         beatConstables[i].chasing = false;
         beatConstables[i].chaseLeft = 0;
+      }
+    },
+    captureState: (): TrafficSerializedState => {
+      const cars: TrafficActorOverride[] = movingCars.map((mc) => ({
+        id: mc.id,
+        x: Number(mc.x.toFixed(4)),
+        z: Number(mc.z.toFixed(4)),
+        yaw: Number(mc.yaw.toFixed(4)),
+        speed: Number(mc.curSpeedMps.toFixed(4)),
+        laneOffset: Number(mc.curLaneOffset.toFixed(4)),
+        progress: Number(mc.progress.toFixed(4)),
+        totalDist: Number(mc.totalDist.toFixed(4)),
+      }));
+      const drays: TrafficActorOverride[] = movingDrays.map((md, idx) => ({
+        id: `dray-${idx}`,
+        x: Number(md.x.toFixed(4)),
+        z: Number(md.z.toFixed(4)),
+        yaw: Number(md.yaw.toFixed(4)),
+        speed: Number(md.curSpeedMps.toFixed(4)),
+        laneOffset: Number(md.curLaneOffset.toFixed(4)),
+        progress: Number(md.progress.toFixed(4)),
+      }));
+      const cyclists: TrafficActorOverride[] = movingCyclists.map((cyc) => ({
+        id: cyc.id,
+        x: Number(cyc.x.toFixed(4)),
+        z: Number(cyc.z.toFixed(4)),
+        yaw: Number(cyc.yaw.toFixed(4)),
+        speed: Number(cyc.curSpeedMps.toFixed(4)),
+        laneOffset: Number(cyc.curLaneOffset.toFixed(4)),
+        progress: Number(cyc.progress.toFixed(4)),
+        totalDist: Number(cyc.totalDist.toFixed(4)),
+      }));
+      const raceAnimalsState: TrafficActorOverride[] | undefined =
+        currentTrialMode === 'race'
+          ? raceAnimals.map((ra) => ({
+              id: ra.id,
+              x: Number(ra.x.toFixed(4)),
+              z: Number(ra.z.toFixed(4)),
+              yaw: Number(ra.yaw.toFixed(4)),
+              speed: Number(ra.curSpeedMps.toFixed(4)),
+              laneOffset: Number(ra.curLaneOffset.toFixed(4)),
+              progress: Number(ra.progress.toFixed(4)),
+              totalDist: Number(ra.totalDist.toFixed(4)),
+            }))
+          : undefined;
+      return {
+        trialMode: currentTrialMode,
+        kiwiGrudgeActive,
+        stuckLanceCount,
+        arthurTourSuppressGrudge,
+        raceHeldOnGrid,
+        flagDropTarget: Number(flagDropTarget.toFixed(4)),
+        flagDropSmooth: Number(flagDropSmooth.toFixed(4)),
+        raceElapsedSec: Number(raceElapsedSec.toFixed(4)),
+        challengerIds: Array.from(challengerIds),
+        challengerSurgeBias: Number(challengerSurgeBias.toFixed(4)),
+        piper: {
+          x: Number(piper.x.toFixed(4)),
+          z: Number(piper.z.toFixed(4)),
+          yaw: Number(piper.yaw.toFixed(4)),
+          state: piper.state,
+          panicTimer: Number(piper.panicTimer.toFixed(4)),
+          downTimer: Number(piper.downTimer.toFixed(4)),
+        },
+        breweryDray: {
+          shuttleDist: Number(breweryDray.shuttleDist.toFixed(4)),
+          x: Number(breweryDray.x.toFixed(4)),
+          z: Number(breweryDray.z.toFixed(4)),
+          yaw: Number(breweryDray.yaw.toFixed(4)),
+          curSpeedMps: Number(breweryDray.curSpeedMps.toFixed(4)),
+          dropCooldown: Number(breweryDray.dropCooldown.toFixed(4)),
+        },
+        cars,
+        drays,
+        cyclists,
+        ...(raceAnimalsState ? { raceAnimals: raceAnimalsState } : {}),
+      };
+    },
+    applyState: (saved: TrafficSerializedState, options?: { resetActors?: boolean }) => {
+      const shouldReset = options?.resetActors ?? true;
+      const mode = saved.trialMode;
+      applyTrialModeToBlockades(mode);
+
+      if (shouldReset) {
+        latestDogBarkIntensity = 0;
+        latestChasingDogCount = 0;
+        latestSheepPanicIntensity = 0;
+        latestHorseStartle = 0;
+
+        for (let i = 0; i < walkers.length; i++) {
+          const w = walkers[i];
+          const initProg = (i * 0.23) % 1;
+          w.progress = initProg;
+          w.dir = i % 2 === 0 ? 1 : -1;
+          w.evadeTimer = 0;
+          w.latOffset = 0;
+          w.knockX = 0;
+          w.knockZ = 0;
+          w.knockVx = 0;
+          w.knockVz = 0;
+          w.stumbleTimer = 0;
+          w.x = w.x1 + (w.x2 - w.x1) * initProg;
+          w.z = w.z1 + (w.z2 - w.z1) * initProg;
+          const wy = getRenderedGroundHeight(w.x, w.z);
+          w.group.position.set(w.x, wy, w.z);
+          w.group.rotation.set(0, Math.atan2((w.x2 - w.x1) * w.dir, (w.z2 - w.z1) * w.dir), 0);
+          obstacles[walkerObsOffset + i].x = w.x;
+          obstacles[walkerObsOffset + i].z = w.z;
+        }
+
+        let specObsCursor = 0;
+        for (let i = 0; i < spectators.length; i++) {
+          const sp = spectators[i];
+          sp.knockX = 0;
+          sp.knockZ = 0;
+          sp.knockVx = 0;
+          sp.knockVz = 0;
+          sp.stumbleTimer = 0;
+          if (sp.collidable) {
+            sp.x = sp.baseX;
+            sp.z = sp.baseZ;
+            sp.group.position.set(sp.x, getRenderedGroundHeight(sp.x, sp.z), sp.z);
+            sp.group.rotation.z = 0;
+            const obs = obstacles[specObsIndices[specObsCursor++]];
+            if (obs) {
+              obs.x = sp.x;
+              obs.z = sp.z;
+            }
+          }
+        }
+
+        for (let i = 0; i < beatConstables.length; i++) {
+          const cop = beatConstables[i];
+          cop.x = cop.homeX;
+          cop.z = cop.homeZ;
+          cop.yaw = 0;
+          cop.speed = 0;
+          cop.chasing = false;
+          cop.chaseLeft = 0;
+          cop.knockVx = 0;
+          cop.knockVz = 0;
+          cop.stumbleTimer = 0;
+          cop.group.position.set(cop.x, getRenderedGroundHeight(cop.x, cop.z), cop.z);
+          cop.group.rotation.set(0, 0, 0);
+          obstacles[copObsOffset + i].x = cop.x;
+          obstacles[copObsOffset + i].z = cop.z;
+        }
+
+        for (let i = 0; i < dogs.length; i++) {
+          const dg = dogs[i];
+          dg.x = dg.homeX;
+          dg.z = dg.homeZ;
+          dg.yaw = dg.homeYaw;
+          dg.speed = 0;
+          dg.isChasing = false;
+          dg.barkLevel = 0;
+          dg.vx = 0;
+          dg.vz = 0;
+          dg.hitTimer = 0;
+          dg.group.position.set(dg.x, getRenderedGroundHeight(dg.x, dg.z), dg.z);
+          dg.group.rotation.set(0, dg.yaw, 0);
+          obstacles[dogObsOffset + i].x = dg.x;
+          obstacles[dogObsOffset + i].z = dg.z;
+        }
+
+        for (let i = 0; i < sheepList.length; i++) {
+          const sh = sheepList[i];
+          sh.x = sh.homeX;
+          sh.z = sh.homeZ;
+          sh.yaw = sheepSpecs[i].yaw;
+          sh.vx = 0;
+          sh.vz = 0;
+          sh.panicTimer = 0;
+          sh.group.position.set(sh.x, getRenderedGroundHeight(sh.x, sh.z), sh.z);
+          sh.group.rotation.set(0, sh.yaw, 0);
+          obstacles[sheepObsOffset + i].x = sh.x;
+          obstacles[sheepObsOffset + i].z = sh.z;
+          obstacles[sheepObsOffset + i].vx = 0;
+          obstacles[sheepObsOffset + i].vz = 0;
+        }
+
+        for (let i = 0; i < streetCats.length; i++) {
+          const cat = streetCats[i];
+          cat.x = cat.homeX;
+          cat.z = cat.homeZ;
+          cat.yaw = i % 2 === 0 ? 0 : Math.PI;
+          cat.flee = 0;
+          cat.vx = 0;
+          cat.vz = 0;
+          cat.group.position.set(cat.x, getRenderedGroundHeight(cat.x, cat.z), cat.z);
+          cat.group.rotation.set(0, cat.yaw, 0);
+          obstacles[catObsOffset + i].x = cat.x;
+          obstacles[catObsOffset + i].z = cat.z;
+        }
+
+        for (let i = 0; i < streetGeese.length; i++) {
+          const g = streetGeese[i];
+          g.x = gooseSpots[i].x;
+          g.z = gooseSpots[i].z;
+          g.yaw = 0.4;
+          g.flee = 0;
+          g.vx = 0;
+          g.vz = 0;
+          g.group.position.set(g.x, getRenderedGroundHeight(g.x, g.z), g.z);
+          g.group.rotation.set(0, g.yaw, 0);
+          obstacles[gooseObsOffset + i].x = g.x;
+          obstacles[gooseObsOffset + i].z = g.z;
+        }
+
+        for (let i = 0; i < idleAnimals.length; i++) {
+          idleAnimals[i].startleTimer = 0;
+        }
+
+        for (let i = 0; i < movingDrays.length; i++) {
+          const md = movingDrays[i];
+          const spec = movingDraySpecs[i];
+          md.progress = spec.progress;
+          md.curSpeedMps = spec.speedMps;
+          md.curLaneOffset = spec.laneOffset;
+          const pos = sampleCircuitLoop(md.progress, md.curLaneOffset);
+          md.x = pos.x;
+          md.z = pos.z;
+          md.yaw = pos.yaw;
+          const dPose = computeDrayGrounding(md.x, md.z, md.yaw);
+          md.group.rotation.order = 'YXZ';
+          md.group.position.set(md.x, dPose.y, md.z);
+          md.group.rotation.set(dPose.rotX, md.yaw, dPose.rotZ);
+          obstacles[i].x = md.x;
+          obstacles[i].z = md.z;
+          obstacles[i].vx = 0;
+          obstacles[i].vz = 0;
+        }
+
+        const carObsOffset = movingDrays.length + parkedCarSpecs.length;
+        for (let i = 0; i < movingCars.length; i++) {
+          const mc = movingCars[i];
+          const spec = movingCarSpecs[i];
+          mc.progress = spec.startProgress;
+          mc.totalDist = spec.startProgress;
+          mc.curSpeedMps = spec.speedMps;
+          mc.curLaneOffset = spec.laneOffset;
+          const pos = sampleCircuitLoop(mc.progress, mc.curLaneOffset);
+          mc.x = pos.x;
+          mc.z = pos.z;
+          mc.yaw = pos.yaw;
+          const cPose = computeCarGrounding(mc.x, mc.z, mc.yaw);
+          mc.group.rotation.order = 'YXZ';
+          mc.group.position.set(mc.x, cPose.y, mc.z);
+          mc.group.rotation.set(cPose.rotX, mc.yaw, cPose.rotZ);
+          obstacles[carObsOffset + i].x = mc.x;
+          obstacles[carObsOffset + i].z = mc.z;
+          obstacles[carObsOffset + i].vx = 0;
+          obstacles[carObsOffset + i].vz = 0;
+        }
+
+        const cycObsOffset = carObsOffset + movingCars.length;
+        for (let i = 0; i < movingCyclists.length; i++) {
+          const cyc = movingCyclists[i];
+          const spec = cyclistSpecs[i];
+          cyc.progress = spec.startProgress;
+          cyc.totalDist = spec.startProgress;
+          cyc.curSpeedMps = spec.speedMps;
+          cyc.curLaneOffset = spec.laneOffset;
+          cyc.hitTimer = 0;
+          const pos = sampleCircuitLoop(cyc.progress, cyc.curLaneOffset);
+          cyc.x = pos.x;
+          cyc.z = pos.z;
+          cyc.yaw = pos.yaw;
+          cyc.group.position.set(cyc.x, getRenderedGroundHeight(cyc.x, cyc.z), cyc.z);
+          cyc.group.rotation.set(0, cyc.yaw, 0);
+          obstacles[cycObsOffset + i].x = cyc.x;
+          obstacles[cycObsOffset + i].z = cyc.z;
+          obstacles[cycObsOffset + i].vx = 0;
+          obstacles[cycObsOffset + i].vz = 0;
+        }
+
+        for (let i = 0; i < raceAnimals.length; i++) {
+          const ra = raceAnimals[i];
+          ra.progress = ra.gridProgress;
+          ra.totalDist = ra.gridProgress;
+          ra.curLaneOffset = ra.gridLane;
+          ra.curSpeedMps = ra.speedMps;
+          ra.hitTimer = 0;
+          const pos = sampleCircuitLoop(ra.progress, ra.curLaneOffset);
+          ra.x = pos.x;
+          ra.z = pos.z;
+          ra.yaw = pos.yaw;
+          ra.group.position.set(ra.x, getRenderedGroundHeight(ra.x, ra.z), ra.z);
+          ra.group.rotation.set(0, ra.yaw, 0);
+          obstacles[ra.obsIndex].x = ra.x;
+          obstacles[ra.obsIndex].z = ra.z;
+          obstacles[ra.obsIndex].vx = 0;
+          obstacles[ra.obsIndex].vz = 0;
+        }
+
+        const bShuttle = mode === 'race' ? raceBreweryShuttle : preRaceBreweryShuttle;
+        breweryDray.shuttleDist = 18;
+        breweryDray.curSpeedMps = breweryDray.speedMps;
+        breweryDray.dropCooldown = 2.8;
+        const bPos = bShuttle.sample(breweryDray.shuttleDist);
+        breweryDray.x = bPos.x;
+        breweryDray.z = bPos.z;
+        breweryDray.yaw = bPos.yaw;
+        const bPose = computeDrayGrounding(bPos.x, bPos.z, bPos.yaw, 1.82);
+        breweryDray.group.rotation.order = 'YXZ';
+        breweryDray.group.position.set(bPos.x, bPose.y, bPos.z);
+        breweryDray.group.rotation.set(bPose.rotX, bPos.yaw, bPose.rotZ);
+        obstacles[breweryObsIndex].x = bPos.x;
+        obstacles[breweryObsIndex].z = bPos.z;
+        obstacles[breweryObsIndex].vx = 0;
+        obstacles[breweryObsIndex].vz = 0;
+
+        for (let i = 0; i < beerBarrels.length; i++) {
+          beerBarrels[i].active = false;
+          beerBarrels[i].group.visible = false;
+          obstacles[beerBarrels[i].obsIndex].radius = 0;
+        }
+
+        kiwiState.active = false;
+        kiwiState.x = -18;
+        kiwiState.z = 2.5;
+        kiwiState.yaw = Math.PI / 2;
+        kiwiState.dodgeTimer = 0;
+        kiwiState.dodgeVx = 0;
+        kiwiState.dodgeVz = 0;
+        kiwiState.respawnCooldown = 3.0;
+        kiwiState.justEscaped = false;
+        kiwiGroup.visible = false;
+        flyingLance.active = false;
+        flyingLance.progress = 0;
+        flyingLanceGroup.visible = false;
+        gunshotCooldown = 3.2;
+        lanceCooldown = 8.5;
+        gunshotFiredFrame = false;
+        lanceHitFrame = false;
+        lateRacePressureActive = false;
+        barrelHitFrame = false;
+
+        piper.x = -10;
+        piper.z = 4.2;
+        piper.yaw = Math.PI / 2;
+        piper.vx = 0;
+        piper.vz = 0;
+        piper.patrolDir = 1;
+        piper.state = 'playing';
+        piper.panicTimer = 0;
+        piper.downTimer = 0;
+        piper.panicLevel = 0;
+        piper.dodgeSeed = 1;
+        piper.justHit = false;
+        piperHitQueued = false;
+        piperBodyPivot.rotation.set(0, 0, 0);
+        piperBodyPivot.position.y = 0;
+        piperGroup.position.set(piper.x, getRenderedGroundHeight(piper.x, piper.z), piper.z);
+        piperGroup.rotation.y = piper.yaw;
+        obstacles[piperObsIndex].x = piper.x;
+        obstacles[piperObsIndex].z = piper.z;
+        obstacles[piperObsIndex].radius = 0.45;
+      }
+
+      kiwiGrudgeActive = saved.kiwiGrudgeActive;
+      stuckLanceCount = saved.stuckLanceCount;
+      arthurTourSuppressGrudge = saved.arthurTourSuppressGrudge;
+      raceHeldOnGrid = saved.raceHeldOnGrid;
+      flagDropTarget = saved.flagDropTarget;
+      flagDropSmooth = saved.flagDropSmooth;
+      raceElapsedSec = saved.raceElapsedSec;
+      challengerIds = new Set(saved.challengerIds);
+      challengerSurgeBias = saved.challengerSurgeBias;
+
+      if (saved.piper) {
+        piper.x = saved.piper.x;
+        piper.z = saved.piper.z;
+        piper.yaw = saved.piper.yaw;
+        piper.state = saved.piper.state;
+        piper.panicTimer = saved.piper.panicTimer;
+        piper.downTimer = saved.piper.downTimer;
+        piperBodyPivot.rotation.set(piper.state === 'down' ? Math.PI * 0.48 : 0, 0, 0);
+        piperBodyPivot.position.y = piper.state === 'down' ? 0.16 : 0;
+        piperGroup.position.set(piper.x, getRenderedGroundHeight(piper.x, piper.z), piper.z);
+        piperGroup.rotation.y = piper.yaw;
+        obstacles[piperObsIndex].x = piper.x;
+        obstacles[piperObsIndex].z = piper.z;
+        obstacles[piperObsIndex].radius = piper.state === 'down' ? 0 : 0.45;
+      }
+
+      if (saved.breweryDray) {
+        breweryDray.shuttleDist = saved.breweryDray.shuttleDist;
+        breweryDray.x = saved.breweryDray.x;
+        breweryDray.z = saved.breweryDray.z;
+        breweryDray.yaw = saved.breweryDray.yaw;
+        breweryDray.curSpeedMps = saved.breweryDray.curSpeedMps;
+        breweryDray.dropCooldown = saved.breweryDray.dropCooldown;
+        const bPose = computeDrayGrounding(breweryDray.x, breweryDray.z, breweryDray.yaw, 1.82);
+        breweryDray.group.rotation.order = 'YXZ';
+        breweryDray.group.position.set(breweryDray.x, bPose.y, breweryDray.z);
+        breweryDray.group.rotation.set(bPose.rotX, breweryDray.yaw, bPose.rotZ);
+        obstacles[breweryObsIndex].x = breweryDray.x;
+        obstacles[breweryObsIndex].z = breweryDray.z;
+      }
+
+      const carObsOffset = movingDrays.length + parkedCarSpecs.length;
+      if (saved.cars) {
+        for (const ov of saved.cars) {
+          const idx = movingCars.findIndex((c) => c.id === ov.id);
+          if (idx < 0) continue;
+          const mc = movingCars[idx];
+          if (ov.progress !== undefined) mc.progress = ov.progress;
+          if (ov.totalDist !== undefined) mc.totalDist = ov.totalDist;
+          else if (ov.progress !== undefined) mc.totalDist = ov.progress;
+          if (ov.laneOffset !== undefined) mc.curLaneOffset = ov.laneOffset;
+          if (ov.speed !== undefined) mc.curSpeedMps = ov.speed;
+          const sampled = sampleCircuitLoop(mc.progress, mc.curLaneOffset);
+          mc.x = ov.x ?? sampled.x;
+          mc.z = ov.z ?? sampled.z;
+          mc.yaw = ov.yaw ?? sampled.yaw;
+          const cPose = computeCarGrounding(mc.x, mc.z, mc.yaw);
+          mc.group.rotation.order = 'YXZ';
+          mc.group.position.set(mc.x, cPose.y, mc.z);
+          mc.group.rotation.set(cPose.rotX, mc.yaw, cPose.rotZ);
+          obstacles[carObsOffset + idx].x = mc.x;
+          obstacles[carObsOffset + idx].z = mc.z;
+        }
+      }
+
+      if (saved.drays) {
+        for (const ov of saved.drays) {
+          const idx = Number(ov.id.replace('dray-', ''));
+          if (!Number.isInteger(idx) || idx < 0 || idx >= movingDrays.length) continue;
+          const md = movingDrays[idx];
+          if (ov.progress !== undefined) md.progress = ov.progress;
+          if (ov.laneOffset !== undefined) md.curLaneOffset = ov.laneOffset;
+          if (ov.speed !== undefined) md.curSpeedMps = ov.speed;
+          const sampled = sampleCircuitLoop(md.progress, md.curLaneOffset);
+          md.x = ov.x ?? sampled.x;
+          md.z = ov.z ?? sampled.z;
+          md.yaw = ov.yaw ?? sampled.yaw;
+          const dPose = computeDrayGrounding(md.x, md.z, md.yaw);
+          md.group.rotation.order = 'YXZ';
+          md.group.position.set(md.x, dPose.y, md.z);
+          md.group.rotation.set(dPose.rotX, md.yaw, dPose.rotZ);
+          obstacles[idx].x = md.x;
+          obstacles[idx].z = md.z;
+        }
+      }
+
+      const cycObsOffset = carObsOffset + movingCars.length;
+      if (saved.cyclists) {
+        for (const ov of saved.cyclists) {
+          const idx = movingCyclists.findIndex((c) => c.id === ov.id);
+          if (idx < 0) continue;
+          const cyc = movingCyclists[idx];
+          if (ov.progress !== undefined) cyc.progress = ov.progress;
+          if (ov.totalDist !== undefined) cyc.totalDist = ov.totalDist;
+          else if (ov.progress !== undefined) cyc.totalDist = ov.progress;
+          if (ov.laneOffset !== undefined) cyc.curLaneOffset = ov.laneOffset;
+          if (ov.speed !== undefined) cyc.curSpeedMps = ov.speed;
+          const sampled = sampleCircuitLoop(cyc.progress, cyc.curLaneOffset);
+          cyc.x = ov.x ?? sampled.x;
+          cyc.z = ov.z ?? sampled.z;
+          cyc.yaw = ov.yaw ?? sampled.yaw;
+          cyc.group.position.set(cyc.x, getRenderedGroundHeight(cyc.x, cyc.z), cyc.z);
+          cyc.group.rotation.set(0, cyc.yaw, 0);
+          obstacles[cycObsOffset + idx].x = cyc.x;
+          obstacles[cycObsOffset + idx].z = cyc.z;
+        }
+      }
+
+      if (saved.raceAnimals) {
+        for (const ov of saved.raceAnimals) {
+          const ra = raceAnimals.find((a) => a.id === ov.id);
+          if (!ra) continue;
+          if (ov.progress !== undefined) ra.progress = ov.progress;
+          if (ov.totalDist !== undefined) ra.totalDist = ov.totalDist;
+          else if (ov.progress !== undefined) ra.totalDist = ov.progress;
+          if (ov.laneOffset !== undefined) ra.curLaneOffset = ov.laneOffset;
+          if (ov.speed !== undefined) ra.curSpeedMps = ov.speed;
+          const sampled = sampleCircuitLoop(ra.progress, ra.curLaneOffset);
+          ra.x = ov.x ?? sampled.x;
+          ra.z = ov.z ?? sampled.z;
+          ra.yaw = ov.yaw ?? sampled.yaw;
+          ra.group.position.set(ra.x, getRenderedGroundHeight(ra.x, ra.z), ra.z);
+          ra.group.rotation.set(0, ra.yaw, 0);
+          obstacles[ra.obsIndex].x = ra.x;
+          obstacles[ra.obsIndex].z = ra.z;
+        }
       }
     },
     getRivalMapPoints: () => {

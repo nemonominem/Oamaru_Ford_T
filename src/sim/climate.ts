@@ -139,3 +139,118 @@ export function pickLikelyWeather(dayOfYear: number, timeHour: number, rollSeed 
   }
   return 'cloudy';
 }
+
+const WEEKDAYS_1914 = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+] as const;
+
+export type Weekday1914 = (typeof WEEKDAYS_1914)[number];
+
+export interface Calendar1914Info {
+  year: 1914;
+  dayOfYear: number;
+  monthIndex: number;
+  monthName: string;
+  dayOfMonth: number;
+  dateLabel: string;
+  weekday: Weekday1914;
+  isoDate: string;
+}
+
+/**
+ * 1914 was a non-leap year beginning on Thursday, 1 January 1914.
+ */
+export function get1914CalendarInfo(dayOfYear: number): Calendar1914Info {
+  const day = Math.max(1, Math.min(365, Math.round(dayOfYear)));
+  let rem = day;
+  let monthIdx = 0;
+  while (monthIdx < 11 && rem > MONTH_DAYS[monthIdx]) {
+    rem -= MONTH_DAYS[monthIdx];
+    monthIdx++;
+  }
+  // 1 Jan 1914 = Thursday (index 4)
+  const weekday = WEEKDAYS_1914[(4 + (day - 1)) % 7];
+  const mm = String(monthIdx + 1).padStart(2, '0');
+  const dd = String(rem).padStart(2, '0');
+  return {
+    year: 1914,
+    dayOfYear: day,
+    monthIndex: monthIdx,
+    monthName: MONTH_NAMES[monthIdx],
+    dayOfMonth: rem,
+    dateLabel: `${rem} ${MONTH_NAMES[monthIdx]}`,
+    weekday,
+    isoDate: `1914-${mm}-${dd}`,
+  };
+}
+
+export interface CelestialLightInfo {
+  sunriseHour: number;
+  sunsetHour: number;
+  sunAngle: number;
+  sunSin: number;
+  dayFactor: number;
+  duskFactor: number;
+  nightFactor: number;
+  sunDirX: number;
+  sunHeight: number;
+  sunElevationDeg: number;
+  sunAzimuthDeg: number;
+  moonElevationDeg: number;
+  moonAzimuthDeg: number;
+}
+
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+
+/**
+ * Derives Oamaru (45.1°S) solar & lunar geometry deterministically from dayOfYear and timeHour.
+ */
+export function computeCelestialLight(dayOfYear: number, timeHour: number): CelestialLightInfo {
+  const day = Math.max(1, Math.min(365, Math.round(dayOfYear)));
+  const info = getSeasonClimateInfo(day);
+  const daySpan = Math.max(6, info.sunsetHour - info.sunriseHour);
+  const sunAngle = ((timeHour - info.sunriseHour) / daySpan) * Math.PI;
+  const sunSin = Math.sin(sunAngle);
+
+  const dayFactor = clamp01((sunSin + 0.1) / 0.65);
+  const duskFactor = clamp01(1 - Math.abs(sunSin) * 2.8);
+  const nightFactor = clamp01((-sunSin + 0.12) * 1.9);
+
+  const seasonalCos = Math.cos(((day - 355) / 365) * Math.PI * 2);
+  const maxSolarElevHeight = 62 + seasonalCos * 26;
+  const sunHeight = Math.max(14, Math.abs(sunSin) * maxSolarElevHeight);
+  const sunDirX = Math.cos(sunAngle) * 65;
+
+  const maxSolarElevDeg = 68 + seasonalCos * 23.4; // ~91.4 deg max in Dec vs ~44.6 deg in Jun (Oamaru 45.1°S)
+  const sunElevationDeg = Number((sunSin * Math.min(82, maxSolarElevDeg)).toFixed(2));
+  const sunAzimuthDeg = Number((((Math.atan2(sunDirX, -32) * 180) / Math.PI + 360) % 360).toFixed(2));
+
+  // Synodic lunar offset (~29.53-day cycle relative to Jan 1, 1914)
+  const lunarPhaseOffsetHours = (((day % 29.53) / 29.53) * 24 - 12);
+  const moonHourAngle = ((timeHour - 12.65 + lunarPhaseOffsetHours) / 24) * Math.PI * 2;
+  const moonElevationDeg = Number((-Math.cos(moonHourAngle) * 48).toFixed(2));
+  const moonAzimuthDeg = Number((((moonHourAngle * 180) / Math.PI + 180) % 360).toFixed(2));
+
+  return {
+    sunriseHour: info.sunriseHour,
+    sunsetHour: info.sunsetHour,
+    sunAngle,
+    sunSin,
+    dayFactor,
+    duskFactor,
+    nightFactor,
+    sunDirX,
+    sunHeight,
+    sunElevationDeg,
+    sunAzimuthDeg,
+    moonElevationDeg,
+    moonAzimuthDeg,
+  };
+}
+

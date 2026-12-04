@@ -242,3 +242,38 @@ Added 2026-12-02 after a root-cause review of U-015..U-027, C-031..C-038: most o
 ### 6.3 Reporting
 - Log each failure in ISSUES.md as a C- entry with the check number, the evidence (file, crop, measurement) and the suspected root cause.
 - When several failures share a root cause, log the root cause as its own entry and link the symptoms to it.
+
+---
+
+## 7. Deterministic Game State & Starter Scenarios (`U-028` / `U-029`, Dev Builds Only)
+
+To make visual, audio, speech, and physics regressions immediately reproducible—even in hidden or throttled headless browser tabs—the simulator uses a single versioned plain-JSON `GameState` (`schemaVersion: 1`, `src/sim/gameState.ts`) with seeded simulation randomness (`simRng`, `weatherFxRng`) and a dev-only starter scenario library (`src/qa/scenarios/`).
+
+### 7.1 How to Use
+
+- **URL Parameter**: Append `?scenario=<id>` (e.g. `http://localhost:3000/?scenario=criterion-wall`) to boot directly into that scenario. A small `"QA scenario: <id>"` tag renders on screen in dev mode.
+- **Dev Hook (`window.__oamaruQa`, stripped from production builds)**:
+  - `listScenarios()` — Lists all starter scenarios with `id`, `title`, `purpose`, `reachableInPlay`, `issueIds`, and `checks`.
+  - `loadScenario(idOrState)` — Applies a named starter scenario or inline `GameState` object cleanly through `applyState()`.
+  - `captureState()` / `applyState(state)` — Serializes or restores full environment state (`mode`, `car` pose/levers/engine/reserved fields, `people` & errands, 1914 `date`, `light`, `weather`, `world` seed/actors, `view`); validates `schemaVersion` atomically before mutating state and restarts active speech cleanly at step start.
+  - `stepSim(steps, dt)` — Steps the complete simulation (`physics`, `traffic`, `arthur`, `passengers`, `weather`, atmosphere, captions) and renders frames synchronously without wall-clock `requestAnimationFrame` throttling (works reliably in hidden tabs).
+
+### 7.2 Starter Scenarios (`src/qa/scenarios/index.ts`)
+
+| ID | Reachable | Issues | Purpose |
+|---|---|---|---|
+| `criterion-wall` | `true` | `U-009`, `C-044` | Noon Bonnet close-up facing the Criterion Temperance Hotel Harbour St facade. |
+| `race-grid-go` | `true` | `C-039`, `C-044` | 11-entrant Race start grid with `1.0 s` left on countdown to test GO launch spacing. |
+| `night-rain-thames` | `true` | `U-028`, `U-029` | Night coastal rain on Thames St (`21:30`, gas streetlamps & acetylene headlamps lit). |
+| `snow-traction` | `true` | `U-028`, `U-029` | Winter snow (`25 mph`) entering a corner to verify snow cover, frost & tyre traction. |
+| `arthur-step-1` | `true` | `U-028`, `U-029` | Mechanic Arthur guided lesson Step 1 (Ignition intro) with clean speech start. |
+| `arthur-step-6` | `true` | `U-028`, `U-029` | Mechanic Arthur guided lesson Step 6 (Speedometer & Ammeter) HUD & line continuity. |
+| `passenger-mechanic-aboard` | `true` | `U-011`, `C-045`, `C-047` | Mechanic Arthur seated aboard in Free drive for cab clearance & speech checks. |
+| `passenger-sheep-aboard` | `true` | `C-045`, `C-047` | Baa-bara the Ewe seated aboard in Free drive (`20 mph` bleat synthesis + subtitles). |
+| `passenger-lady-aboard` | `true` | `C-045`, `C-047` | Mrs. Clara Kensington seated aboard in Free drive. |
+| `passenger-schoolboy-aboard` | `true` | `C-045`, `C-047` | Master Tommy Pritchard seated aboard in Free drive. |
+| `passenger-captain-aboard` | `true` | `U-011`, `C-045`, `C-047` | Capt. Barnacle Pike seated aboard in Free drive for cab/camera clearance checks. |
+| `crank-start` | `true` | `U-028`, `U-029` | Cold morning harbourside start (`ignitionOn: false`, engine cold & stalled). |
+| `phone-portrait-driving` | `true` | `C-027`, `U-029` | Chase view & HUD driving state configured for phone portrait viewport testing. |
+| `passengers-busy-street` | `true` | `C-045`, `C-046`, `C-048` | Start line with all 5 passengers waiting and a street voice actively speaking. |
+

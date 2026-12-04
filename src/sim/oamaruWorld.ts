@@ -22,7 +22,8 @@ export interface OamaruWorldHandle {
     nightFactor: number,
     skyColor: THREE.Color,
     sunDir: THREE.Vector3,
-    sunColor: THREE.Color
+    sunColor: THREE.Color,
+    overrides?: { gasStreetLampsLit?: boolean | null; windowLightsLit?: boolean | null }
   ) => void;
   dispose: () => void;
 }
@@ -1362,7 +1363,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const peelingPosterSmallGeo = track(new THREE.PlaneGeometry(2.15, 1.38));
 
   // Shared Architectural Relief Geometries (reused across all 30+ Oamaru buildings)
-  const winRecessGeo = track(new THREE.BoxGeometry(1.82, 2.6, 0.14));
+  const winRecessGeo = track(new THREE.BoxGeometry(1.82, 2.6, 0.06));
   const winGeo = track(new THREE.PlaneGeometry(1.72, 2.52));
   const winSillGeo = track(new THREE.BoxGeometry(2.14, 0.16, 0.36));
   const winJambGeo = track(new THREE.BoxGeometry(0.18, 2.66, 0.24));
@@ -1590,9 +1591,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     },
     // Southern Wansbeck / Wanbrow Terrace Buildings
     {
-      x: 52,
+      x: 47,
       z: 92,
-      w: 24,
+      w: 22,
       d: 20,
       floors: 2,
       facing: 'south',
@@ -1602,9 +1603,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       signBg: '#212b26',
     },
     {
-      x: -60,
+      x: -54,
       z: 92,
-      w: 24,
+      w: 22,
       d: 20,
       floors: 2,
       facing: 'south',
@@ -2049,10 +2050,10 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
             sGroup.position.set(sideX, fy, sz);
             sGroup.rotation.y = sideRotY;
             const recess = new THREE.Mesh(winRecessGeo, windowRecessMat);
-            recess.position.z = 0.02;
+            recess.position.z = 0.03;
             const isSideOpen = (buildingSeedIdx + f + sc) % 3 === 0;
             const sWin = new THREE.Mesh(winGeo, isSideOpen ? openWinMat : archedWinMat);
-            sWin.position.z = 0.094;
+            sWin.position.z = 0.095;
             const sill = new THREE.Mesh(winSillGeo, trimStoneMat);
             sill.position.set(0, -1.32, 0.16);
             const lintel = new THREE.Mesh(winLintelGeo, trimStoneMat);
@@ -2068,7 +2069,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       // Exposed stone gable side-wall vintage painted murals + peeling 1914 pasted billboards on working-grade blocks
       const muralSide = buildingSeedIdx % 2 === 0 ? 1 : -1;
       const mural = new THREE.Mesh(muralGeo, muralAdMats[buildingSeedIdx % muralAdMats.length]);
-      mural.position.set(muralSide * (spec.w * 0.5 + 0.04), floorH + 1.85, 0);
+      mural.position.set(muralSide * (spec.w * 0.5 + 0.06), floorH + 1.85, 0);
       mural.rotation.y = muralSide * (Math.PI / 2);
       bGroup.add(mural);
     }
@@ -2079,7 +2080,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
         const posterMat = peelingBillboardMats[(buildingSeedIdx * 2 + sIdx) % peelingBillboardMats.length];
         const poster = new THREE.Mesh(peelingPosterGeo, posterMat);
         poster.position.set(
-          sideSign * (spec.w * 0.5 + 0.045),
+          sideSign * (spec.w * 0.5 + 0.08),
           2.05 + ((buildingSeedIdx + sIdx) % 2) * 0.35,
           (sIdx === 0 ? 1 : -1) * Math.min(spec.d * 0.24, 3.2)
         );
@@ -2168,7 +2169,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
           const isDoorOpen = isCommercialGround || isQueens || isIndustrial || buildingSeedIdx % 2 === 0;
           if (isDoorOpen) {
             const interiorBox = new THREE.Mesh(doorInteriorGeo, openDoorInteriorMat);
-            interiorBox.position.set(wx, 1.66, frontZ + 0.05);
+            interiorBox.position.set(wx, 1.66, frontZ + 0.06);
             bGroup.add(interiorBox);
 
             const leftPivot = new THREE.Group();
@@ -2199,12 +2200,12 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
           const useShop = f === 0 && isCommercialGround;
           const isOpenSash = !useShop && (buildingSeedIdx + f * 3 + c) % 3 !== 0;
           const recess = new THREE.Mesh(winRecessGeo, windowRecessMat);
-          recess.position.set(wx, fy, frontZ + 0.02);
+          recess.position.set(wx, fy, frontZ + 0.03);
           const win = new THREE.Mesh(
             winGeo,
             useShop ? shopfrontWinMat : isOpenSash ? openWinMat : archedWinMat
           );
-          win.position.set(wx, fy, frontZ + 0.094);
+          win.position.set(wx, fy, frontZ + 0.095);
 
           // Projecting 3D Stone Sill, Side Jambs, Lintel & Carved Keystone
           const sill = new THREE.Mesh(winSillGeo, trimStoneMat);
@@ -3111,9 +3112,12 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const cNormalRoof = new THREE.Color(0xffffff);
   const cSnowRoof = new THREE.Color(0xe9eff5);
 
+  let lastElapsedSec = 0;
+
   return {
     group,
     update: (elapsedTime: number, timeHour = 12, view?: THREE.Vector3) => {
+      lastElapsedSec = elapsedTime;
       if (view) {
         for (let b = 0; b < foliageBillboards.length; b++) {
           const batch = foliageBillboards[b];
@@ -3185,7 +3189,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       nightFactor: number,
       skyColor: THREE.Color,
       sunDir: THREE.Vector3,
-      sunColor: THREE.Color
+      sunColor: THREE.Color,
+      overrides?: { gasStreetLampsLit?: boolean | null; windowLightsLit?: boolean | null }
     ) => {
       harbour.setLight(skyColor, sunColor, sunDir);
       cobbleMat.roughness = 0.82 - wetness * 0.58;
@@ -3206,26 +3211,38 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       cabbageMat.color.setHex(0xffffff).lerp(cSnowTerrain, snowCover * 0.5);
       macrocarpaMat.color.setHex(0xffffff).lerp(cSnowTerrain, snowCover * 0.5);
       saplingCardMat.color.setHex(0xffffff).lerp(cSnowTerrain, snowCover * 0.5);
-      const tSec = performance.now() * 0.001;
+      const tSec = lastElapsedSec;
       const gasFlicker = 0.94 + 0.06 * Math.sin(tSec * 5.7) * Math.cos(tSec * 3.1);
-      const haloOn = nightFactor > 0.08;
-      haloMat.opacity = haloOn ? (nightFactor - 0.08) * 0.72 * gasFlicker : 0;
+      const gasFactor =
+        overrides?.gasStreetLampsLit === true
+          ? Math.max(nightFactor, 0.85)
+          : overrides?.gasStreetLampsLit === false
+            ? 0
+            : nightFactor;
+      const winFactor =
+        overrides?.windowLightsLit === true
+          ? Math.max(nightFactor, 0.85)
+          : overrides?.windowLightsLit === false
+            ? 0
+            : nightFactor;
+      const haloOn = gasFactor > 0.08;
+      haloMat.opacity = haloOn ? (gasFactor - 0.08) * 0.72 * gasFlicker : 0;
       for (let i = 0; i < lampHalos.length; i++) lampHalos[i].visible = haloOn;
 
-      lampGlowMat.emissiveIntensity = (0.32 + nightFactor * 2.1) * gasFlicker;
-      moleBeaconMat.emissiveIntensity = 0.35 + nightFactor * 2.4;
+      lampGlowMat.emissiveIntensity = (0.32 + gasFactor * 2.1) * gasFlicker;
+      moleBeaconMat.emissiveIntensity = 0.35 + gasFactor * 2.4;
 
       for (let i = 0; i < cornerLanternGlowMats.length; i++) {
-        cornerLanternGlowMats[i].emissiveIntensity = (0.32 + nightFactor * 2.0) * gasFlicker;
+        cornerLanternGlowMats[i].emissiveIntensity = (0.32 + gasFactor * 2.0) * gasFlicker;
       }
-      archedWinMat.emissiveIntensity = nightFactor * 0.78;
-      shopfrontWinMat.emissiveIntensity = nightFactor * 0.85;
-      openWinMat.emissiveIntensity = 0.08 + nightFactor * 0.85;
-      openDoorInteriorMat.emissiveIntensity = 0.2 + nightFactor * 0.92;
+      archedWinMat.emissiveIntensity = winFactor * 0.78;
+      shopfrontWinMat.emissiveIntensity = winFactor * 0.85;
+      openWinMat.emissiveIntensity = 0.08 + winFactor * 0.85;
+      openDoorInteriorMat.emissiveIntensity = 0.2 + winFactor * 0.92;
       for (let i = 0; i < clockHands.length; i++) {
-        clockHands[i].faceMat.emissiveIntensity = 0.1 + nightFactor * 0.75;
+        clockHands[i].faceMat.emissiveIntensity = 0.1 + gasFactor * 0.75;
       }
-      const poolIntensity = nightFactor * 14.0 * gasFlicker;
+      const poolIntensity = gasFactor * 14.0 * gasFlicker;
       for (let i = 0; i < streetPointLights.length; i++) {
         streetPointLights[i].intensity = poolIntensity;
       }
