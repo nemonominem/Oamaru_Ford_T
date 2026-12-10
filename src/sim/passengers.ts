@@ -333,7 +333,7 @@ export const PASSENGERS: PassengerSpec[] = [
     approachYaw: Math.PI / 2,
     dropoffX: -6,
     dropoffZ: 117.5,
-    dropoffLabel: 'Wanbrow Ridge Lookout',
+    dropoffLabel: 'Cape Wanbrow Signal Ridge',
     mapColor: '#6aa9d9',
     allowedInRace: false,
     raceDeclineLine:

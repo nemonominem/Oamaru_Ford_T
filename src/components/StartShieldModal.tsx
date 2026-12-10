@@ -2,8 +2,8 @@ import React, { useEffect } from 'react';
 import { Car, ExternalLink, Flag, UserCheck, X } from 'lucide-react';
 import { TrialMode } from '../sim/types';
 
-export const APP_VERSION = 'v1.9.0';
-export const GITHUB_REPO_URL = 'https://github.com/gdemaneuf/oamaru-1914-model-t';
+export const APP_VERSION = 'v1.9.2';
+export const GITHUB_REPO_URL = 'https://github.com/nemonominem/Oamaru_Ford_T';
 
 interface StartShieldModalProps {
   open: boolean;
@@ -135,7 +135,9 @@ export const StartShieldModal: React.FC<StartShieldModalProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-[11px] text-[#9E9280]">
             <span>
               Drive with <span className="text-[#CFC5B4]">WASD</span> or{' '}
-              <span className="text-[#CFC5B4]">3-Pedal</span> ·{' '}
+              <span className="text-[#CFC5B4]">3-Pedal</span> · Look:{' '}
+              <span className="text-[#CFC5B4]">Right-drag</span> or{' '}
+              <span className="text-[#E8C073]">G</span> (B back, Z centre) ·{' '}
               <span className="text-[#E8C073]">Esc</span> for Pause &amp; Settings
             </span>
             <a

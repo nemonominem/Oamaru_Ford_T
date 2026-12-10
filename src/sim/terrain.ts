@@ -111,8 +111,8 @@ export const OAMARU_LANDMARKS: Landmark[] = [
   },
   {
     id: 'wanbrow-lookout',
-    name: 'Cape Wanbrow Summit Lookout',
-    subtitle: 'Cape Wanbrow Summit Ridge',
+    name: 'Cape Wanbrow Signal Station',
+    subtitle: 'Cape Wanbrow Signal Ridge',
     x: 20,
     z: 196,
     radius: 40,
@@ -254,7 +254,7 @@ export const WORLD_COLLIDERS: ColliderBox[] = [
   { minX: -92, maxX: -62, minZ: -136, maxZ: -112, label: 'Steam Flour Mill' },
   { minX: -142, maxX: -114, minZ: -132, maxZ: -116, label: 'Thames-Severn Overbridge Pier' },
   { minX: -168, maxX: -160, minZ: -132, maxZ: -116, label: 'Severn Overbridge West Abutment' },
-  { minX: 28, maxX: 56, minZ: 162, maxZ: 186, label: 'Cape Wanbrow Summit Lookout Compound' },
+  { minX: 28, maxX: 56, minZ: 162, maxZ: 186, label: 'Cape Wanbrow Signal Station Compound' },
 
   // Harbour Seawall Edge Colliders (keep Sumpter Wharf |z| <= 7.2 open, guard cliff drop-offs)
   { minX: 102.5, maxX: 111, minZ: -170, maxZ: -9, label: 'North Harbour Seawall' },
@@ -334,6 +334,79 @@ export interface FootpathRect {
   kerbEdge: 'north' | 'south' | 'east' | 'west';
 }
 
+export interface WalkableBoxDeckSpec {
+  id: string;
+  label: string;
+  xMin: number;
+  xMax: number;
+  zMin: number;
+  zMax: number;
+  topY: number;
+  thickness: number;
+  surface: SurfaceType;
+  bumpAmplitude: number;
+}
+
+export const HARBOUR_PROMENADE_SPEC: WalkableBoxDeckSpec = {
+  id: 'harbour-promenade',
+  label: 'Harbour Seawall Promenade',
+  xMin: 103,
+  xMax: 108,
+  zMin: -172.5,
+  zMax: 222.5,
+  topY: 1.45,
+  thickness: 3.6,
+  surface: 'macadam',
+  bumpAmplitude: 0.008,
+};
+
+export const WHARF_DECK_SPEC: WalkableBoxDeckSpec = {
+  id: 'sumpter-wharf',
+  label: 'Sumpter Wharf Deck',
+  xMin: 103,
+  xMax: 168,
+  zMin: -7.2,
+  zMax: 7.2,
+  topY: 1.075,
+  thickness: 0.35,
+  surface: 'wharf',
+  bumpAmplitude: 0.012,
+};
+
+export const WALKABLE_BOX_DECKS: readonly WalkableBoxDeckSpec[] = [
+  HARBOUR_PROMENADE_SPEC,
+  WHARF_DECK_SPEC,
+];
+
+export type RoadMaterialKind = 'macadam' | 'cobbles' | 'mud';
+
+export interface RoadRibbonSpec {
+  id: string;
+  xMin: number;
+  xMax: number;
+  zMin: number;
+  zMax: number;
+  segsX: number;
+  segsZ: number;
+  materialKind: RoadMaterialKind;
+  yLift: number;
+}
+
+export const ROAD_RIBBON_SPECS: readonly RoadRibbonSpec[] = [
+  { id: 'harbour-west', xMin: -112, xMax: 12, zMin: -7.2, zMax: 7.2, segsX: 32, segsZ: 6, materialKind: 'macadam', yLift: 0.03 },
+  { id: 'harbour-cobbles', xMin: 12, xMax: 104, zMin: -7.2, zMax: 7.2, segsX: 26, segsZ: 6, materialKind: 'cobbles', yLift: 0.036 },
+  { id: 'tyne', xMin: -30.8, xMax: -17.2, zMin: -95, zMax: 122, segsX: 6, segsZ: 64, materialKind: 'macadam', yLift: 0.028 },
+  { id: 'itchen', xMin: -159, xMax: 102, zMin: -74.8, zMax: -61.2, segsX: 48, segsZ: 6, materialKind: 'macadam', yLift: 0.028 },
+  { id: 'thames', xMin: -111.5, xMax: -96.5, zMin: -156, zMax: 125, segsX: 6, segsZ: 68, materialKind: 'macadam', yLift: 0.026 },
+  { id: 'severn', xMin: -159.2, xMax: -144.8, zMin: -156, zMax: 204, segsX: 6, segsZ: 120, materialKind: 'macadam', yLift: 0.028 },
+  { id: 'wansbeck', xMin: -160, xMax: 102, zMin: 110.8, zMax: 125.2, segsX: 96, segsZ: 6, materialKind: 'macadam', yLift: 0.03 },
+  { id: 'wanbrow-summit', xMin: -160, xMax: 102, zMin: 188.8, zMax: 203.2, segsX: 96, segsZ: 6, materialKind: 'macadam', yLift: 0.03 },
+  { id: 'north-civic', xMin: -160, xMax: -96.5, zMin: -155.2, zMax: -140.8, segsX: 18, segsZ: 6, materialKind: 'macadam', yLift: 0.028 },
+  { id: 'quay-main', xMin: 88.2, xMax: 101.8, zMin: -95, zMax: 204, segsX: 6, segsZ: 120, materialKind: 'macadam', yLift: 0.028 },
+  { id: 'quay-cobbles', xMin: 88.2, xMax: 101.8, zMin: -22, zMax: 22, segsX: 6, segsZ: 14, materialKind: 'cobbles', yLift: 0.038 },
+  { id: 'rail-mud-siding', xMin: 12, xMax: 86, zMin: -61.5, zMax: -45, segsX: 22, segsZ: 8, materialKind: 'mud', yLift: 0.025 },
+];
+
 export const FOOTPATH_RECTS: FootpathRect[] = [
   // Harbour St North & South Flagstone Pavements (spanning kerb to building plinth line)
   { xMin: -94, xMax: -31.5, zMin: -12.2, zMax: -7.25, kerbEdge: 'north' },
@@ -363,48 +436,16 @@ export function isOnFootpath(x: number, z: number): boolean {
   return false;
 }
 
-function isInUrbanBuildingLot(x: number, z: number): boolean {
-  // First 12 entries in WORLD_COLLIDERS are the urban building compounds
-  for (let i = 0; i < 12; i++) {
-    const b = WORLD_COLLIDERS[i];
-    if (x >= b.minX - 1 && x <= b.maxX + 1 && z >= b.minZ - 1 && z <= b.maxZ + 1) return true;
-  }
-  return false;
+function isInsideWalkableBox(x: number, z: number, box: WalkableBoxDeckSpec, margin = 0): boolean {
+  return (
+    x >= box.xMin - margin &&
+    x <= box.xMax + margin &&
+    z >= box.zMin - margin &&
+    z <= box.zMax + margin
+  );
 }
 
-/**
- * Computes terrain elevation y(x, z) and surface classification for the extended 1914 Oamaru circuit.
- */
-export function getTerrainHeightAndSurface(
-  x: number,
-  z: number,
-  skipPotholes = false,
-  skipFootpath = false
-): {
-  height: number;
-  surface: SurfaceType;
-  bumpAmplitude: number;
-  rutPull: number;
-} {
-  if (x >= 103 && x <= 168 && Math.abs(z) <= 7.2) {
-    const plankBump = Math.sin(x * 11.5) * 0.008;
-    return {
-      height: 1.05 + plankBump,
-      surface: 'wharf',
-      bumpAmplitude: 0.012,
-      rutPull: 0,
-    };
-  }
-
-  if (x > 107) {
-    return {
-      height: -1.35,
-      surface: 'water',
-      bumpAmplitude: 0,
-      rutPull: 0,
-    };
-  }
-
+function computeBaseDatumHeight(x: number, z: number): number {
   let baseHeight = 1.0;
 
   // Gentle western terrace rise across Severn Street (-140..-200)
@@ -426,6 +467,68 @@ export function getTerrainHeightAndSurface(
 
   if (z < -160) {
     baseHeight += smoothstep(-160, -230, z) * 5.2;
+  }
+
+  return baseHeight;
+}
+
+function isInUrbanBuildingLot(x: number, z: number): boolean {
+  // First 12 entries in WORLD_COLLIDERS are the urban building compounds
+  for (let i = 0; i < 12; i++) {
+    const b = WORLD_COLLIDERS[i];
+    if (x >= b.minX - 1 && x <= b.maxX + 1 && z >= b.minZ - 1 && z <= b.maxZ + 1) return true;
+  }
+  return false;
+}
+
+/**
+ * Computes terrain elevation y(x, z) and surface classification for the extended 1914 Oamaru circuit.
+ * Derived from the same shared deck, road, and footpath specs that place rendered world meshes.
+ */
+export function getTerrainHeightAndSurface(
+  x: number,
+  z: number,
+  skipPotholes = false,
+  skipDecksAndFootpaths = false
+): {
+  height: number;
+  surface: SurfaceType;
+  bumpAmplitude: number;
+  rutPull: number;
+} {
+  const baseHeight = computeBaseDatumHeight(x, z);
+
+  // Raised harbour seawall promenade (x = 103..108, topY = 1.45 m) takes precedence wherever above base slope
+  if (!skipDecksAndFootpaths && isInsideWalkableBox(x, z, HARBOUR_PROMENADE_SPEC)) {
+    const underlyingH =
+      x > 107 ? -1.35 : Math.max(baseHeight, isInsideWalkableBox(x, z, WHARF_DECK_SPEC) ? WHARF_DECK_SPEC.topY : baseHeight);
+    if (HARBOUR_PROMENADE_SPEC.topY >= underlyingH - 0.005) {
+      return {
+        height: HARBOUR_PROMENADE_SPEC.topY,
+        surface: HARBOUR_PROMENADE_SPEC.surface,
+        bumpAmplitude: HARBOUR_PROMENADE_SPEC.bumpAmplitude,
+        rutPull: 0,
+      };
+    }
+  }
+
+  // Timber Sumpter Wharf deck (x = 103..168, |z| <= 7.2)
+  if (!skipDecksAndFootpaths && isInsideWalkableBox(x, z, WHARF_DECK_SPEC)) {
+    return {
+      height: WHARF_DECK_SPEC.topY,
+      surface: WHARF_DECK_SPEC.surface,
+      bumpAmplitude: WHARF_DECK_SPEC.bumpAmplitude,
+      rutPull: 0,
+    };
+  }
+
+  if (x > 107) {
+    return {
+      height: -1.35,
+      surface: 'water',
+      bumpAmplitude: 0,
+      rutPull: 0,
+    };
   }
 
   const onHarbourSt = Math.abs(z) <= 7.2 && x >= -112 && x <= 104;
@@ -498,10 +601,10 @@ export function getTerrainHeightAndSurface(
     };
   }
 
-  // Raised Stone Flagstone Footpaths (+0.14m above smooth base datum)
-  if (!skipFootpath && isOnFootpath(x, z)) {
+  // Raised Stone Flagstone Footpaths (+0.144m above smooth base datum)
+  if (!skipDecksAndFootpaths && isOnFootpath(x, z)) {
     return {
-      height: baseHeight + 0.14,
+      height: baseHeight + 0.144,
       surface: 'macadam',
       bumpAmplitude: 0.007,
       rutPull: 0,
@@ -509,7 +612,7 @@ export function getTerrainHeightAndSurface(
   }
 
   // Keep urban building lots level with surrounding streets rather than undulating wildly
-  if (isInUrbanBuildingLot(x, z) || (skipFootpath && isOnFootpath(x, z))) {
+  if (isInUrbanBuildingLot(x, z) || (skipDecksAndFootpaths && isOnFootpath(x, z))) {
     return {
       height: baseHeight + 0.06,
       surface: 'grass',
@@ -528,42 +631,101 @@ export function getTerrainHeightAndSurface(
 }
 
 /**
- * Shared rendered ground elevation (wharf deck, road ribbons + yLift, raised flagstones +0.004,
- * or base terrain) used across world props, traffic actors, passengers, and grounding audits.
+ * Shared rendered ground elevation (promenade, wharf deck, road ribbons + yLift,
+ * raised flagstones, or base terrain) built from the exact shared deck/road/footpath specs.
  */
 export function getRenderedGroundHeight(x: number, z: number): number {
-  if (x >= 103 && x <= 168 && Math.abs(z) <= 7.2) {
-    return 1.075;
+  const baseSample = getTerrainHeightAndSurface(x, z, true, true);
+
+  // Harbour seawall promenade wins wherever its 1.45 m top lies above underlying ground
+  if (isInsideWalkableBox(x, z, HARBOUR_PROMENADE_SPEC) && HARBOUR_PROMENADE_SPEC.topY >= baseSample.height - 0.005) {
+    return HARBOUR_PROMENADE_SPEC.topY;
   }
 
-  if (isOnFootpath(x, z)) {
-    return getTerrainHeightAndSurface(x, z, true).height + 0.004;
+  if (isInsideWalkableBox(x, z, WHARF_DECK_SPEC)) {
+    return WHARF_DECK_SPEC.topY;
   }
 
   let roadLift = 0;
-  if (x >= 88.2 && x <= 101.8 && z >= -22 && z <= 22) roadLift = Math.max(roadLift, 0.038);
-  if (x >= 12 && x <= 104 && z >= -7.2 && z <= 7.2) roadLift = Math.max(roadLift, 0.036);
-  if (x >= -112 && x <= 12 && z >= -7.2 && z <= 7.2) roadLift = Math.max(roadLift, 0.03);
-  if (x >= -160 && x <= 102 && ((z >= 110.8 && z <= 125.2) || (z >= 188.8 && z <= 203.2))) {
-    roadLift = Math.max(roadLift, 0.03);
+  for (let i = 0; i < ROAD_RIBBON_SPECS.length; i++) {
+    const r = ROAD_RIBBON_SPECS[i];
+    if (x >= r.xMin && x <= r.xMax && z >= r.zMin && z <= r.zMax && r.yLift > roadLift) {
+      roadLift = r.yLift;
+    }
   }
-  if (
-    (x >= -30.8 && x <= -17.2 && z >= -95 && z <= 122) ||
-    (x >= -159 && x <= 102 && z >= -74.8 && z <= -61.2) ||
-    (x >= -159.2 && x <= -144.8 && z >= -156 && z <= 204) ||
-    (x >= -160 && x <= -96.5 && z >= -155.2 && z <= -140.8) ||
-    (x >= 88.2 && x <= 101.8 && z >= -95 && z <= 204)
-  ) {
-    roadLift = Math.max(roadLift, 0.028);
-  }
-  if (x >= -111.5 && x <= -96.5 && z >= -156 && z <= 125) roadLift = Math.max(roadLift, 0.026);
-  if (x >= 12 && x <= 86 && z >= -61.5 && z <= -45) roadLift = Math.max(roadLift, 0.025);
-
   if (roadLift > 0) {
-    return getTerrainHeightAndSurface(x, z, true).height + roadLift;
+    return baseSample.height + roadLift;
+  }
+
+  if (isOnFootpath(x, z)) {
+    return baseSample.height + 0.144;
   }
 
   return getTerrainHeightAndSurface(x, z).height;
+}
+
+export interface TussockPlacementCheck {
+  valid: boolean;
+  reason: string | null;
+}
+
+function isBuiltOrRestrictedPoint(x: number, z: number): string | null {
+  if (isInsideWalkableBox(x, z, HARBOUR_PROMENADE_SPEC)) return 'promenade';
+  if (isInsideWalkableBox(x, z, WHARF_DECK_SPEC)) return 'wharf';
+  if (isOnFootpath(x, z)) return 'footpath';
+  for (let i = 0; i < ROAD_RIBBON_SPECS.length; i++) {
+    const r = ROAD_RIBBON_SPECS[i];
+    if (x >= r.xMin && x <= r.xMax && z >= r.zMin && z <= r.zMax) return `road:${r.id}`;
+  }
+  for (let i = 0; i < WORLD_COLLIDERS.length; i++) {
+    const c = WORLD_COLLIDERS[i];
+    if (x >= c.minX && x <= c.maxX && z >= c.minZ && z <= c.maxZ) return `collider:${c.label || i}`;
+  }
+  const s = getTerrainHeightAndSurface(x, z, true);
+  if (s.surface !== 'grass') return `surface:${s.surface}`;
+  return null;
+}
+
+/**
+ * Checks that a tussock clump lies strictly on open grass and stays >= minEdgeDistM
+ * clear of every road, kerb, footpath, promenade, wharf, water, building, and wall.
+ */
+export function checkTussockPlacement(x: number, z: number, minEdgeDistM = 0.5): TussockPlacementCheck {
+  const centerBlock = isBuiltOrRestrictedPoint(x, z);
+  if (centerBlock) {
+    return { valid: false, reason: centerBlock };
+  }
+  const diag = minEdgeDistM * Math.SQRT1_2;
+  const offsets: readonly [number, number][] = [
+    [minEdgeDistM, 0],
+    [-minEdgeDistM, 0],
+    [0, minEdgeDistM],
+    [0, -minEdgeDistM],
+    [diag, diag],
+    [-diag, diag],
+    [diag, -diag],
+    [-diag, -diag],
+  ];
+  for (let i = 0; i < offsets.length; i++) {
+    const [ox, oz] = offsets[i];
+    const hit = isBuiltOrRestrictedPoint(x + ox, z + oz);
+    if (hit) {
+      return { valid: false, reason: `${hit}@edge` };
+    }
+  }
+  for (let i = 0; i < TREE_GUARD_COORDS.length; i++) {
+    const [tx, tz] = TREE_GUARD_COORDS[i];
+    if (Math.hypot(x - tx, z - tz) < 0.75 + minEdgeDistM) {
+      return { valid: false, reason: 'tree-guard' };
+    }
+  }
+  for (let i = 0; i < TELEGRAPH_POLE_SPECS.length; i++) {
+    const [px, pz] = TELEGRAPH_POLE_SPECS[i];
+    if (Math.hypot(x - px, z - pz) < 0.4 + minEdgeDistM) {
+      return { valid: false, reason: 'telegraph-pole' };
+    }
+  }
+  return { valid: true, reason: null };
 }
 
 export function getTerrainSample(x: number, z: number): TerrainSample {
@@ -622,5 +784,90 @@ export function getTerrainSample(x: number, z: number): TerrainSample {
     rollingResistance,
     bumpAmplitude: center.bumpAmplitude,
     rutPull: center.rutPull,
+  };
+}
+
+export interface FootprintSamplePoint {
+  lx: number;
+  lz: number;
+  wx: number;
+  wz: number;
+  groundY: number;
+}
+
+export interface FootprintPlacement {
+  x: number;
+  z: number;
+  width: number;
+  depth: number;
+  yaw: number;
+  floorY: number;
+  minGroundY: number;
+  maxGroundY: number;
+  centerGroundY: number;
+  skirtDepth: number;
+  margin: number;
+  samples: FootprintSamplePoint[];
+}
+
+/**
+ * Shared ground placement helper for every placed building and prop.
+ * Samples the rendered ground at the rotated footprint corners, edge midpoints,
+ * and centre, sets floorY to the highest sample so terrain never pokes through,
+ * and computes skirtDepth down below the lowest sample so sloped bases never float.
+ */
+export function sampleFootprintGround(
+  x: number,
+  z: number,
+  width: number,
+  depth: number,
+  yaw = 0,
+  margin = 0.45
+): FootprintPlacement {
+  const halfW = Math.max(0.05, width * 0.5);
+  const halfD = Math.max(0.05, depth * 0.5);
+  const cosY = Math.cos(yaw);
+  const sinY = Math.sin(yaw);
+  const gridOffsets: readonly [number, number][] = [
+    [0, 0],
+    [-halfW, -halfD],
+    [halfW, -halfD],
+    [-halfW, halfD],
+    [halfW, halfD],
+    [0, -halfD],
+    [0, halfD],
+    [-halfW, 0],
+    [halfW, 0],
+  ];
+
+  const samples: FootprintSamplePoint[] = [];
+  let minGroundY = Infinity;
+  let maxGroundY = -Infinity;
+  let centerGroundY = 0;
+
+  for (let i = 0; i < gridOffsets.length; i++) {
+    const [lx, lz] = gridOffsets[i];
+    const wx = x + lx * cosY + lz * sinY;
+    const wz = z - lx * sinY + lz * cosY;
+    const groundY = getRenderedGroundHeight(wx, wz);
+    samples.push({ lx, lz, wx, wz, groundY });
+    if (i === 0) centerGroundY = groundY;
+    if (groundY < minGroundY) minGroundY = groundY;
+    if (groundY > maxGroundY) maxGroundY = groundY;
+  }
+
+  return {
+    x,
+    z,
+    width,
+    depth,
+    yaw,
+    floorY: maxGroundY,
+    minGroundY,
+    maxGroundY,
+    centerGroundY,
+    skirtDepth: maxGroundY - minGroundY + margin,
+    margin,
+    samples,
   };
 }

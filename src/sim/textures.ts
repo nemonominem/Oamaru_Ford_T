@@ -27,6 +27,7 @@ export interface TextureBundle {
   mud: THREE.CanvasTexture;
   wharfTimber: THREE.CanvasTexture;
   corrugatedIron: THREE.CanvasTexture;
+  weatherboard: THREE.CanvasTexture;
   grass: THREE.CanvasTexture;
   wornEarth: THREE.CanvasTexture;
   cabbageTree: THREE.Texture;
@@ -755,6 +756,29 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
   const corrugatedIron = configureTexture(ironCanvas, 4, 3, maxAnisotropy, true);
   createdTextures.push(corrugatedIron);
 
+  // 11b. Edwardian Cream / Fawn Bevelled Weatherboard Siding (H-031)
+  const wbCanvas = document.createElement('canvas');
+  wbCanvas.width = 256;
+  wbCanvas.height = 256;
+  const wbCtx = wbCanvas.getContext('2d')!;
+  wbCtx.fillStyle = '#ddd0b4';
+  wbCtx.fillRect(0, 0, 256, 256);
+  const randWb = seededNoise(1900);
+  const boardH = 32;
+  for (let by = 0; by < 256; by += boardH) {
+    const grad = wbCtx.createLinearGradient(0, by, 0, by + boardH);
+    const v = Math.floor((randWb() - 0.5) * 10);
+    grad.addColorStop(0, `rgb(${216 + v},${203 + v},${174 + v})`);
+    grad.addColorStop(0.84, `rgb(${224 + v},${211 + v},${182 + v})`);
+    grad.addColorStop(1, `rgb(${164 + v},${151 + v},${126 + v})`);
+    wbCtx.fillStyle = grad;
+    wbCtx.fillRect(0, by, 256, boardH);
+    wbCtx.fillStyle = 'rgba(84, 70, 50, 0.34)';
+    wbCtx.fillRect(0, by + boardH - 2, 256, 2);
+  }
+  const weatherboard = configureTexture(wbCanvas, 2, 2, maxAnisotropy, true);
+  createdTextures.push(weatherboard);
+
   // 12. Otago Coastal Tussock & Grass
   const grassCanvas = document.createElement('canvas');
   grassCanvas.width = 512;
@@ -1308,6 +1332,7 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
     mud,
     wharfTimber,
     corrugatedIron,
+    weatherboard,
     grass,
     wornEarth,
     cabbageTree,

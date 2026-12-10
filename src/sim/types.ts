@@ -147,6 +147,7 @@ export interface VehicleState {
   skidIntensity: number;
   slopePercent: number;
   nearestLandmark: Landmark | null;
+  focusLandmark?: { landmark: Landmark; originX: number; originZ: number; yearBuilt?: string } | null;
   distanceDrivenMiles: number;
 
   // Circuit Timing & Courtesy Standings
@@ -191,5 +192,6 @@ export interface HeadLookInput {
   lookBackHeld: boolean;
   recentreNonce: number;
   gyroEnabled: boolean;
+  mouseLookLocked: boolean;
 }
 

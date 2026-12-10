@@ -4,10 +4,11 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ControlsHintOverlay, InputDeviceKind } from './components/ControlsHintOverlay';
 import { InstrumentPill } from './components/InstrumentPill';
 import { LiveHandsStrip } from './components/LiveHandsStrip';
 import { MinimapSharedData } from './components/MinimapOverlay';
-import { MobileTouchControls, TouchDrivingState } from './components/MobileTouchControls';
+import { MobileTouchControls, TouchDrivingState, TouchSteerMode } from './components/MobileTouchControls';
 import {
   GameStateHandle,
   OamaruViewport,
@@ -23,6 +24,8 @@ import { ActiveErrandState, OAMARU_ERRANDS, loadTrialRecords } from './sim/erran
 import type { GameState } from './sim/gameState';
 import { createInitialVehicleState, toggleIgnition, triggerHandCrank } from './sim/physics';
 import { PassengerHudState, PassengerSpec } from './sim/passengers';
+import { exitPointerLockSafe, requestPointerLockSafe } from './sim/pointerLock';
+import { isQaModeEnabled } from './qa/qaGate';
 import { getRenderedGroundHeight } from './sim/terrain';
 import {
   CameraMode,
@@ -30,6 +33,7 @@ import {
   EnvironmentState,
   HeadLookInput,
   HistoricalBuilding,
+  Landmark,
   TimeOfDayPreset,
   TrialMode,
   VehicleControls,
@@ -62,6 +66,38 @@ function buildInitialEnv(): EnvironmentState {
   };
 }
 
+const CONTROLS_OVERLAY_PREF_KEY = 'oamaru_1914_controls_overlay_pref_v1';
+const CONTROLS_OVERLAY_SEEN_KEY = 'oamaru_1914_controls_overlay_seen_v1';
+const TOUCH_STEER_MODE_KEY = 'oamaru_1914_touch_steer_mode_v1';
+
+function loadTouchSteerMode(): TouchSteerMode {
+  try {
+    const raw = window.localStorage.getItem(TOUCH_STEER_MODE_KEY);
+    if (raw === 'buttons' || raw === 'pad') return raw;
+  } catch {
+    // ignore storage access issues
+  }
+  return 'pad';
+}
+
+function loadControlsOverlayPref(): 'auto' | 'on' | 'off' {
+  try {
+    const raw = window.localStorage.getItem(CONTROLS_OVERLAY_PREF_KEY);
+    if (raw === 'on' || raw === 'off') return raw;
+  } catch {
+    // ignore storage access issues
+  }
+  return 'auto';
+}
+
+function loadControlsOverlaySeen(): boolean {
+  try {
+    return window.localStorage.getItem(CONTROLS_OVERLAY_SEEN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 export default function App() {
   const vehicleStateRef = useRef<VehicleState>(createInitialVehicleState());
   const controlsRef = useRef<VehicleControls>({
@@ -81,6 +117,7 @@ export default function App() {
   const envRef = useRef<EnvironmentState>(buildInitialEnv());
 
   const cameraModeRef = useRef<CameraMode>('orbit');
+  const userPickedCameraRef = useRef<boolean>(false);
   const recordCameraModeRef = useRef<CameraMode>('orbit');
   const controlModeRef = useRef<ControlMode>('standard');
   const trialModeRef = useRef<TrialMode>('pre-race');
@@ -97,6 +134,7 @@ export default function App() {
     lookBackHeld: false,
     recentreNonce: 0,
     gyroEnabled: false,
+    mouseLookLocked: false,
   });
   const recorderControlRef = useRef<RecorderControlHandle | null>(null);
   const gameStateHandleRef = useRef<GameStateHandle | null>(null);
@@ -124,8 +162,8 @@ export default function App() {
 
   const [holdRProgress, setHoldRProgress] = useState<number>(0);
   const [heldResetNonce, setHeldResetNonce] = useState<number>(0);
-  const holdRIntervalRef = useRef<number | null>(null);
-  const holdRStartAtRef = useRef<number | null>(null);
+  const holdRHeldRef = useRef<boolean>(false);
+  const holdRSessionNonceRef = useRef<number>(0);
 
   const [isPortrait, setIsPortrait] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerHeight > window.innerWidth : false
@@ -185,11 +223,41 @@ export default function App() {
   errandStateRef.current = errandState;
 
   const [gyroLookEnabled, setGyroLookEnabled] = useState<boolean>(false);
+  const [mouseLookLocked, setMouseLookLocked] = useState<boolean>(false);
+  const justUnlockedMouseLookAtRef = useRef<number>(-10000);
   const [touchControlsEnabled, setTouchControlsEnabled] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     const coarse = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
     return coarse || window.innerWidth < 900 || navigator.maxTouchPoints > 0;
   });
+  const [lastInputDevice, setLastInputDevice] = useState<InputDeviceKind>(() => {
+    if (typeof window === 'undefined') return 'keyboard';
+    const coarse = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+    return coarse || window.innerWidth < 900 || navigator.maxTouchPoints > 0 ? 'touch' : 'keyboard';
+  });
+  const [controlsOverlayPref, setControlsOverlayPref] = useState<'auto' | 'on' | 'off'>(() =>
+    loadControlsOverlayPref()
+  );
+  const controlsOverlayPrefRef = useRef<'auto' | 'on' | 'off'>(controlsOverlayPref);
+  controlsOverlayPrefRef.current = controlsOverlayPref;
+  const [controlsOverlayAutoActive, setControlsOverlayAutoActive] = useState<boolean>(
+    () => !loadControlsOverlaySeen()
+  );
+  const controlsOverlayAutoActiveRef = useRef<boolean>(controlsOverlayAutoActive);
+  controlsOverlayAutoActiveRef.current = controlsOverlayAutoActive;
+  const [controlsOverlayFading, setControlsOverlayFading] = useState<boolean>(false);
+  const firstDriveElapsedMsRef = useRef<number>(0);
+  const autoFadeTimerRef = useRef<number | null>(null);
+  const autoFadeStartedRef = useRef<boolean>(false);
+
+  const controlsOverlayEnabled =
+    controlsOverlayPref === 'on'
+      ? true
+      : controlsOverlayPref === 'off'
+        ? false
+        : controlsOverlayAutoActive;
+
+  const [touchSteerMode, setTouchSteerMode] = useState<TouchSteerMode>(() => loadTouchSteerMode());
 
   const gamePaused = startShieldOpen || raceFinishModalOpen || activeSheet !== 'none';
   const gamePausedRef = useRef<boolean>(gamePaused);
@@ -199,17 +267,15 @@ export default function App() {
   const touchInputRef = useRef<TouchDrivingState>({
     steerLeft: false,
     steerRight: false,
+    steerAnalog: 0,
     drive: false,
     brake: false,
     reverse: false,
   });
 
   const clearHoldResetTimer = useCallback(() => {
-    if (holdRIntervalRef.current !== null) {
-      window.clearInterval(holdRIntervalRef.current);
-      holdRIntervalRef.current = null;
-    }
-    holdRStartAtRef.current = null;
+    holdRHeldRef.current = false;
+    holdRSessionNonceRef.current += 1;
     setHoldRProgress(0);
   }, []);
 
@@ -217,6 +283,7 @@ export default function App() {
     touchInputRef.current = {
       steerLeft: false,
       steerRight: false,
+      steerAnalog: 0,
       drive: false,
       brake: false,
       reverse: false,
@@ -246,9 +313,12 @@ export default function App() {
     const arrowUp = keys.has('ArrowUp');
     const arrowDown = keys.has('ArrowDown');
 
-    const left = keys.has('KeyA') || arrowLeft || touch.steerLeft;
-    const right = keys.has('KeyD') || arrowRight || touch.steerRight;
-    const rawSteer = (right ? 1 : 0) - (left ? 1 : 0);
+    const left = keys.has('KeyA') || arrowLeft;
+    const right = keys.has('KeyD') || arrowRight;
+    const keySteer = (right ? 1 : 0) - (left ? 1 : 0);
+    const btnTouchSteer = (touch.steerRight ? 1 : 0) - (touch.steerLeft ? 1 : 0);
+    const rawTouchSteer = touch.steerAnalog !== 0 ? touch.steerAnalog : btnTouchSteer;
+    const rawSteer = keySteer !== 0 ? keySteer : rawTouchSteer;
     ctrl.steer = Math.max(-1, Math.min(1, rawSteer * steerSensitivityRef.current));
 
     const fwd = keys.has('KeyW') || arrowUp || touch.drive;
@@ -297,6 +367,30 @@ export default function App() {
     setHeldResetNonce((n) => n + 1);
   }, [clearHoldResetTimer, clearTouchInputs]);
 
+  const setMouseLookLockedSynced = useCallback(
+    (next: boolean, fromPointerLockExit = false) => {
+      if (fromPointerLockExit) {
+        justUnlockedMouseLookAtRef.current = performance.now();
+      }
+      headLookInputRef.current.mouseLookLocked = next;
+      setMouseLookLocked(next);
+      if (next && !gamePausedRef.current && cameraModeRef.current !== 'orbit') {
+        const canvasEl = document.querySelector('main canvas');
+        if (canvasEl instanceof HTMLElement) {
+          canvasEl.focus({ preventScroll: true });
+          void requestPointerLockSafe(canvasEl, () => {
+            if (headLookInputRef.current.mouseLookLocked && !gamePausedRef.current) {
+              window.dispatchEvent(new Event('oamaru-pointerlock-refused'));
+            }
+          });
+        }
+      } else if (!next && document.pointerLockElement) {
+        void exitPointerLockSafe();
+      }
+    },
+    []
+  );
+
   useEffect(() => {
     audioRef.current.setPaused(gamePaused);
     if (gamePaused) {
@@ -313,9 +407,15 @@ export default function App() {
       releaseAllHeldInputs();
     };
     const onVisibilityChange = () => {
-      if (document.hidden) releaseAllHeldInputs();
+      if (document.hidden) {
+        releaseAllHeldInputs();
+        setMouseLookLockedSynced(false);
+      }
     };
-    const onPageHide = () => releaseAllHeldInputs();
+    const onPageHide = () => {
+      releaseAllHeldInputs();
+      setMouseLookLockedSynced(false);
+    };
     const onPointerCancel = () => releaseAllHeldInputs();
 
     window.addEventListener('resize', onResize);
@@ -331,7 +431,7 @@ export default function App() {
       window.removeEventListener('pagehide', onPageHide);
       window.removeEventListener('pointercancel', onPointerCancel);
     };
-  }, [releaseAllHeldInputs]);
+  }, [releaseAllHeldInputs, setMouseLookLockedSynced]);
 
   const handleResetVehicle = useCallback(() => {
     const fresh = createInitialVehicleState();
@@ -357,6 +457,25 @@ export default function App() {
       v.pitch = 0;
       v.roll = 0;
       v.gear = 'N';
+      const focusLm: Landmark = {
+        id: building.id,
+        name: building.name,
+        subtitle: building.streetLocation,
+        x: building.x,
+        z: building.z,
+        radius: 26,
+      };
+      v.focusLandmark = {
+        landmark: focusLm,
+        originX: building.approachX,
+        originZ: building.approachZ,
+        yearBuilt: building.yearBuilt,
+      };
+      v.nearestLandmark = focusLm;
+      setTelemetry({
+        ...v,
+        wheels: [...v.wheels] as VehicleState['wheels'],
+      });
       setPhotoMode(false);
       setActiveSheet('none');
       focusGameCanvas();
@@ -380,6 +499,7 @@ export default function App() {
       v.pitch = 0;
       v.roll = 0;
       v.gear = 'N';
+      v.focusLandmark = null;
       setPhotoMode(false);
       setActiveSheet('none');
       focusGameCanvas();
@@ -529,6 +649,33 @@ export default function App() {
     setShowHUD((prev) => !prev);
   }, []);
 
+  const handleToggleControlsOverlay = useCallback(() => {
+    if (autoFadeTimerRef.current !== null) {
+      window.clearTimeout(autoFadeTimerRef.current);
+      autoFadeTimerRef.current = null;
+    }
+    autoFadeStartedRef.current = false;
+    setControlsOverlayFading(false);
+    const currentVisible =
+      controlsOverlayPrefRef.current === 'on'
+        ? true
+        : controlsOverlayPrefRef.current === 'off'
+          ? false
+          : controlsOverlayAutoActiveRef.current;
+    const nextPref: 'on' | 'off' = currentVisible ? 'off' : 'on';
+    controlsOverlayPrefRef.current = nextPref;
+    setControlsOverlayPref(nextPref);
+    try {
+      window.localStorage.setItem(CONTROLS_OVERLAY_PREF_KEY, nextPref);
+      if (nextPref === 'off') {
+        window.localStorage.setItem(CONTROLS_OVERLAY_SEEN_KEY, '1');
+        setControlsOverlayAutoActive(false);
+      }
+    } catch {
+      // ignore storage failures
+    }
+  }, []);
+
   const handleStartOrAdvanceErrand = useCallback(() => {
     if (trialModeRef.current === 'race') return;
     audioRef.current.init();
@@ -553,16 +700,19 @@ export default function App() {
 
   const handleCameraChange = useCallback(
     (mode: CameraMode) => {
+      userPickedCameraRef.current = true;
       cameraModeRef.current = mode;
       setCameraMode(mode);
       if (mode !== 'orbit') {
         setPhotoMode(false);
+      } else {
+        setMouseLookLockedSynced(false);
       }
       if (!gamePausedRef.current) {
         focusGameCanvas();
       }
     },
-    [focusGameCanvas]
+    [focusGameCanvas, setMouseLookLockedSynced]
   );
 
   const handleRecordCameraChange = useCallback((mode: CameraMode) => {
@@ -591,6 +741,10 @@ export default function App() {
     setTrialMode('race');
     setErrandState((prev) => (prev.phase === 'idle' ? prev : { ...prev, phase: 'idle', statusMessage: null }));
     raceGridTriggerRef.current += 1;
+    if (!userPickedCameraRef.current || cameraModeRef.current === 'orbit') {
+      cameraModeRef.current = 'chase';
+      setCameraMode('chase');
+    }
     setPhotoMode(false);
     setActiveSheet('none');
     focusGameCanvas();
@@ -607,6 +761,10 @@ export default function App() {
         arthurTourTriggerRef.current += 1;
       } else {
         arthurTourCancelTriggerRef.current += 1;
+        if (!userPickedCameraRef.current || cameraModeRef.current === 'orbit') {
+          cameraModeRef.current = 'chase';
+          setCameraMode('chase');
+        }
       }
       setPhotoMode(false);
       setHasStartedOnce(true);
@@ -626,6 +784,10 @@ export default function App() {
         setTrialMode('race');
         setErrandState((prev) => (prev.phase === 'idle' ? prev : { ...prev, phase: 'idle', statusMessage: null }));
         raceGridTriggerRef.current += 1;
+        if (!userPickedCameraRef.current || cameraModeRef.current === 'orbit') {
+          cameraModeRef.current = 'chase';
+          setCameraMode('chase');
+        }
         setPhotoMode(false);
         setActiveSheet('none');
         focusGameCanvas();
@@ -645,6 +807,10 @@ export default function App() {
         setTrialMode('race');
         setErrandState((prev) => (prev.phase === 'idle' ? prev : { ...prev, phase: 'idle', statusMessage: null }));
         raceGridTriggerRef.current += 1;
+        if (!userPickedCameraRef.current || cameraModeRef.current === 'orbit') {
+          cameraModeRef.current = 'chase';
+          setCameraMode('chase');
+        }
       } else if (mode === 'pre-race') {
         trialModeRef.current = 'pre-race';
         setTrialMode('pre-race');
@@ -654,7 +820,14 @@ export default function App() {
           arthurTourTriggerRef.current += 1;
         } else {
           arthurTourCancelTriggerRef.current += 1;
+          if (!userPickedCameraRef.current || cameraModeRef.current === 'orbit') {
+            cameraModeRef.current = 'chase';
+            setCameraMode('chase');
+          }
         }
+      } else if (!userPickedCameraRef.current || cameraModeRef.current === 'orbit') {
+        cameraModeRef.current = 'chase';
+        setCameraMode('chase');
       }
       setPhotoMode(false);
       setHasStartedOnce(true);
@@ -668,11 +841,37 @@ export default function App() {
   const handleTouchChange = useCallback(
     (key: keyof TouchDrivingState, active: boolean) => {
       audioRef.current.init();
-      touchInputRef.current[key] = active;
+      if (key === 'steerAnalog') {
+        touchInputRef.current.steerAnalog = active ? 1 : 0;
+      } else {
+        touchInputRef.current[key] = active;
+      }
       syncKeysToControls();
     },
     [syncKeysToControls]
   );
+
+  const handleTouchSteerAnalog = useCallback(
+    (value: number) => {
+      audioRef.current.init();
+      touchInputRef.current.steerAnalog = Math.max(-1, Math.min(1, value));
+      syncKeysToControls();
+    },
+    [syncKeysToControls]
+  );
+
+  const handleTouchSteerModeChange = useCallback((mode: TouchSteerMode) => {
+    setTouchSteerMode(mode);
+    touchInputRef.current.steerAnalog = 0;
+    touchInputRef.current.steerLeft = false;
+    touchInputRef.current.steerRight = false;
+    syncKeysToControls();
+    try {
+      window.localStorage.setItem(TOUCH_STEER_MODE_KEY, mode);
+    } catch {
+      // ignore storage issues
+    }
+  }, [syncKeysToControls]);
 
   const handleHandbrakeCycle = useCallback(() => {
     audioRef.current.init();
@@ -682,9 +881,10 @@ export default function App() {
 
   const handleOpenTitle = useCallback(() => {
     releaseAllHeldInputs();
+    setMouseLookLockedSynced(false);
     setActiveSheet('none');
     setStartShieldOpen(true);
-  }, [releaseAllHeldInputs]);
+  }, [releaseAllHeldInputs, setMouseLookLockedSynced]);
 
   const handleControlModeChange = useCallback((mode: ControlMode) => {
     const v = vehicleStateRef.current;
@@ -741,6 +941,7 @@ export default function App() {
       trialModeRef.current = gs.mode.trialMode;
       setTrialMode(gs.mode.trialMode);
 
+      userPickedCameraRef.current = gs.view.cameraMode !== 'orbit';
       cameraModeRef.current = gs.view.cameraMode;
       setCameraMode(gs.view.cameraMode);
       recordCameraModeRef.current = gs.view.recordCameraMode;
@@ -756,7 +957,9 @@ export default function App() {
       setSteerSensitivity(gs.view.steerSensitivity);
       headLookInputRef.current.gyroEnabled = gs.view.headLook.gyroEnabled;
       headLookInputRef.current.lookBackHeld = false;
+      headLookInputRef.current.mouseLookLocked = false;
       setGyroLookEnabled(gs.view.headLook.gyroEnabled);
+      setMouseLookLocked(false);
 
       activeSheetRef.current = 'none';
       setActiveSheet('none');
@@ -785,7 +988,7 @@ export default function App() {
   );
 
   useEffect(() => {
-    if (!import.meta.env.DEV) return;
+    if (!isQaModeEnabled()) return;
     const scenarioParam = new URLSearchParams(window.location.search).get('scenario');
     if (!scenarioParam) return;
     let cancelled = false;
@@ -831,6 +1034,17 @@ export default function App() {
     setGyroLookEnabled(next);
   }, []);
 
+  const handleToggleMouseLook = useCallback(() => {
+    const next = !headLookInputRef.current.mouseLookLocked;
+    if (next && cameraModeRef.current === 'orbit') {
+      userPickedCameraRef.current = true;
+      cameraModeRef.current = 'chase';
+      setCameraMode('chase');
+      setPhotoMode(false);
+    }
+    setMouseLookLockedSynced(next);
+  }, [setMouseLookLockedSynced]);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       // Never intercept browser shortcuts (Ctrl/Meta) or Tab focus traversal
@@ -845,10 +1059,31 @@ export default function App() {
       if (e.code === 'Escape') {
         if (startShieldOpenRef.current || raceFinishModalOpenRef.current) return;
         if (!e.repeat) {
+          const unlockedJustNow = performance.now() - justUnlockedMouseLookAtRef.current < 220;
+          if ((headLookInputRef.current.mouseLookLocked || unlockedJustNow) && activeSheetRef.current === 'none') {
+            e.preventDefault();
+            setMouseLookLockedSynced(false);
+            focusGameCanvas();
+            return;
+          }
           e.preventDefault();
           setActiveSheet((prev) => {
             const next = prev === 'none' ? 'journal' : 'none';
-            if (next === 'none') focusGameCanvas();
+            if (next === 'none') {
+              focusGameCanvas();
+              if (headLookInputRef.current.mouseLookLocked && cameraModeRef.current !== 'orbit') {
+                const canvasEl = document.querySelector('main canvas');
+                if (canvasEl instanceof HTMLElement) {
+                  void requestPointerLockSafe(canvasEl, () => {
+                    if (headLookInputRef.current.mouseLookLocked && !gamePausedRef.current) {
+                      window.dispatchEvent(new Event('oamaru-pointerlock-refused'));
+                    }
+                  });
+                }
+              }
+            } else if (headLookInputRef.current.mouseLookLocked && document.pointerLockElement) {
+              void exitPointerLockSafe();
+            }
             return next;
           });
         }
@@ -866,6 +1101,7 @@ export default function App() {
       if (gamePausedRef.current) return;
       if (isTextEntryTarget) return;
 
+      setLastInputDevice('keyboard');
       audioRef.current.init();
 
       if (e.code === 'Space') {
@@ -885,19 +1121,9 @@ export default function App() {
         } else if (e.code === 'KeyI') {
           handleToggleIgnition();
         } else if (e.code === 'KeyR') {
-          clearHoldResetTimer();
-          holdRStartAtRef.current = performance.now();
-          setHoldRProgress(0.05);
-          holdRIntervalRef.current = window.setInterval(() => {
-            if (holdRStartAtRef.current === null) return;
-            const elapsed = performance.now() - holdRStartAtRef.current;
-            const pct = Math.min(1, elapsed / 1000);
-            setHoldRProgress(pct);
-            if (elapsed >= 1000) {
-              clearHoldResetTimer();
-              handleResetVehicle();
-            }
-          }, 50);
+          holdRHeldRef.current = true;
+          holdRSessionNonceRef.current += 1;
+          setHoldRProgress(0.02);
         } else if (e.code === 'KeyC') {
           triggerHandCrank(vehicleStateRef.current, controlModeRef.current, controlsRef.current.sparkAdvance);
         } else if (e.code === 'KeyL') {
@@ -906,12 +1132,18 @@ export default function App() {
           handleToggleWiper();
         } else if (e.code === 'KeyU') {
           handleToggleHUD();
+        } else if (e.code === 'KeyK') {
+          handleToggleControlsOverlay();
         } else if (e.code === 'KeyM') {
           setActiveSheet((prev) => {
             const next = prev === 'journal' ? 'none' : 'journal';
             if (next === 'none') focusGameCanvas();
             return next;
           });
+        } else if (e.code === 'KeyG') {
+          if (cameraModeRef.current !== 'orbit') {
+            setMouseLookLockedSynced(!headLookInputRef.current.mouseLookLocked);
+          }
         } else if (e.code === 'KeyZ') {
           headLookInputRef.current.recentreNonce += 1;
         } else if (e.code === 'Digit1') {
@@ -965,6 +1197,7 @@ export default function App() {
 
     const onBlur = () => {
       releaseAllHeldInputs();
+      setMouseLookLockedSynced(false);
     };
 
     window.addEventListener('keydown', onKeyDown);
@@ -985,16 +1218,106 @@ export default function App() {
     handleCaptureSnapshot,
     handlePassengerAction,
     handleResetVehicle,
+    handleToggleControlsOverlay,
     handleToggleHUD,
     handleToggleHeadlights,
     handleToggleIgnition,
     handleToggleWiper,
     releaseAllHeldInputs,
+    setMouseLookLockedSynced,
     syncKeysToControls,
   ]);
 
+  useEffect(() => {
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') {
+        setLastInputDevice('touch');
+      }
+    };
+    const onGamepadConnected = () => {
+      setLastInputDevice('gamepad');
+    };
+    window.addEventListener('pointerdown', onPointerDown, { passive: true });
+    window.addEventListener('gamepadconnected', onGamepadConnected);
+    const gamepadPoll = window.setInterval(() => {
+      if (gamePausedRef.current || startShieldOpenRef.current) return;
+      if (typeof navigator.getGamepads !== 'function') return;
+      const pads = navigator.getGamepads();
+      for (let i = 0; i < pads.length; i++) {
+        const gp = pads[i];
+        if (!gp || !gp.connected) continue;
+        const buttonActive = gp.buttons.some((b) => b.pressed || b.value > 0.25);
+        const axisActive = gp.axes.some((a) => Math.abs(a) > 0.35);
+        if (buttonActive || axisActive) {
+          setLastInputDevice('gamepad');
+          break;
+        }
+      }
+    }, 120);
+
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('gamepadconnected', onGamepadConnected);
+      window.clearInterval(gamepadPoll);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (
+      controlsOverlayPref !== 'auto' ||
+      !controlsOverlayAutoActive ||
+      startShieldOpen ||
+      gamePaused
+    ) {
+      return;
+    }
+    let lastMs = performance.now();
+    const fadeCheckId = window.setInterval(() => {
+      if (autoFadeStartedRef.current) return;
+      const nowMs = performance.now();
+      const dtMs = Math.min(250, Math.max(0, nowMs - lastMs));
+      lastMs = nowMs;
+      const ctrl = controlsRef.current;
+      const v = vehicleStateRef.current;
+      const isActivelyDriving =
+        v.speedMph >= 0.8 ||
+        ctrl.throttleInput > 0.1 ||
+        ctrl.lowPedal ||
+        ctrl.reversePedal ||
+        ctrl.reverseInput;
+      if (!isActivelyDriving) return;
+      firstDriveElapsedMsRef.current += dtMs;
+      if (firstDriveElapsedMsRef.current >= 7500) {
+        autoFadeStartedRef.current = true;
+        setControlsOverlayFading(true);
+        try {
+          window.localStorage.setItem(CONTROLS_OVERLAY_SEEN_KEY, '1');
+        } catch {
+          // ignore storage failures
+        }
+        autoFadeTimerRef.current = window.setTimeout(() => {
+          controlsOverlayAutoActiveRef.current = false;
+          setControlsOverlayAutoActive(false);
+          setControlsOverlayFading(false);
+          autoFadeTimerRef.current = null;
+        }, 600);
+      }
+    }, 125);
+    return () => window.clearInterval(fadeCheckId);
+  }, [controlsOverlayPref, controlsOverlayAutoActive, startShieldOpen, gamePaused]);
+
+  useEffect(() => {
+    return () => {
+      if (autoFadeTimerRef.current !== null) {
+        window.clearTimeout(autoFadeTimerRef.current);
+      }
+    };
+  }, []);
+
   const isOrbitPhotoRecording = recordingStatus.isRecording && recordCameraMode === 'orbit';
   const hideChromeForPhoto = photoMode || isOrbitPhotoRecording;
+  const controlsOverlayShowing =
+    !startShieldOpen && !gamePaused && showHUD && !hideChromeForPhoto && controlsOverlayEnabled;
   const effectiveMinimapData: MinimapSharedData = minimapData ?? {
     telemetry,
     trialMode,
@@ -1002,65 +1325,86 @@ export default function App() {
   };
 
   return (
-    <main className="relative h-screen w-screen overflow-hidden bg-[#141311]">
-      <OamaruViewport
-        vehicleStateRef={vehicleStateRef}
-        controlsRef={controlsRef}
-        envRef={envRef}
-        cameraModeRef={cameraModeRef}
-        recordCameraModeRef={recordCameraModeRef}
-        controlModeRef={controlModeRef}
-        trialMode={trialMode}
-        trialModeRef={trialModeRef}
-        headlightsManualRef={headlightsManualRef}
-        wiperOnRef={wiperOnRef}
-        audioRef={audioRef}
-        hornTriggerRef={hornTriggerRef}
-        passengerActionTriggerRef={passengerActionTriggerRef}
-        resetTriggerRef={resetTriggerRef}
-        raceGridTriggerRef={raceGridTriggerRef}
-        arthurTourTriggerRef={arthurTourTriggerRef}
-        arthurTourCancelTriggerRef={arthurTourCancelTriggerRef}
-        headLookInputRef={headLookInputRef}
-        onRestartRaceGrid={handleRestartRaceGrid}
-        recorderControlRef={recorderControlRef}
-        gameStateHandleRef={gameStateHandleRef}
-        onSyncFromGameState={handleSyncFromGameState}
-        envManualRevisionRef={envManualRevisionRef}
-        onQaScenarioChange={import.meta.env.DEV ? setQaScenarioId : undefined}
-        steerSensitivity={steerSensitivity}
-        startShieldOpen={startShieldOpen}
-        hasStartedOnce={hasStartedOnce}
-        gamePaused={gamePaused}
-        gamePausedRef={gamePausedRef}
-        photoMode={photoMode}
-        onExitPhotoMode={() => {
-          setPhotoMode(false);
-          focusGameCanvas();
-        }}
-        onCaptureSnapshot={handleCaptureSnapshot}
-        holdRProgress={holdRProgress}
-        onOpenMapSheet={() => setActiveSheet('journal')}
-        onMinimapDataChange={setMinimapData}
-        onRaceFinishModalOpenChange={setRaceFinishModalOpen}
-        passengerHud={passengerHud}
-        onPassengerHudChange={setPassengerHud}
-        onPassengerAction={handlePassengerAction}
-        onRecordingStateChange={setRecordingStatus}
-        errandState={errandState}
-        errandStateRef={errandStateRef}
-        onErrandUpdate={setErrandState}
-        onTelemetryTick={handleTelemetryTick}
-        qualityMode={qualityMode}
-        showHUD={showHUD}
-        touchControlsEnabled={touchControlsEnabled}
-        onAchievementsChange={setUnlockedAchievements}
-      />
+    <main className="relative flex flex-col h-[100dvh] w-screen overflow-hidden bg-[#141311]">
+      <div className="relative flex-1 min-h-0 w-full">
+        <OamaruViewport
+          vehicleStateRef={vehicleStateRef}
+          controlsRef={controlsRef}
+          envRef={envRef}
+          cameraModeRef={cameraModeRef}
+          recordCameraModeRef={recordCameraModeRef}
+          controlModeRef={controlModeRef}
+          trialMode={trialMode}
+          trialModeRef={trialModeRef}
+          headlightsManualRef={headlightsManualRef}
+          wiperOnRef={wiperOnRef}
+          audioRef={audioRef}
+          hornTriggerRef={hornTriggerRef}
+          passengerActionTriggerRef={passengerActionTriggerRef}
+          resetTriggerRef={resetTriggerRef}
+          raceGridTriggerRef={raceGridTriggerRef}
+          arthurTourTriggerRef={arthurTourTriggerRef}
+          arthurTourCancelTriggerRef={arthurTourCancelTriggerRef}
+          headLookInputRef={headLookInputRef}
+          onMouseLookLockChange={setMouseLookLockedSynced}
+          onRestartRaceGrid={handleRestartRaceGrid}
+          recorderControlRef={recorderControlRef}
+          gameStateHandleRef={gameStateHandleRef}
+          onSyncFromGameState={handleSyncFromGameState}
+          envManualRevisionRef={envManualRevisionRef}
+          onQaScenarioChange={isQaModeEnabled() ? setQaScenarioId : undefined}
+          steerSensitivity={steerSensitivity}
+          startShieldOpen={startShieldOpen}
+          hasStartedOnce={hasStartedOnce}
+          gamePaused={gamePaused}
+          gamePausedRef={gamePausedRef}
+          photoMode={photoMode}
+          onExitPhotoMode={() => {
+            setPhotoMode(false);
+            focusGameCanvas();
+          }}
+          onCaptureSnapshot={handleCaptureSnapshot}
+          holdRProgress={holdRProgress}
+          holdRHeldRef={holdRHeldRef}
+          holdRSessionNonceRef={holdRSessionNonceRef}
+          onHoldRProgressChange={setHoldRProgress}
+          onHoldRTriggerReset={handleResetVehicle}
+          onOpenMapSheet={() => setActiveSheet('journal')}
+          onMinimapDataChange={setMinimapData}
+          onRaceFinishModalOpenChange={setRaceFinishModalOpen}
+          passengerHud={passengerHud}
+          onPassengerHudChange={setPassengerHud}
+          onPassengerAction={handlePassengerAction}
+          onRecordingStateChange={setRecordingStatus}
+          errandState={errandState}
+          errandStateRef={errandStateRef}
+          onErrandUpdate={setErrandState}
+          onTelemetryTick={handleTelemetryTick}
+          qualityMode={qualityMode}
+          showHUD={showHUD}
+          touchControlsEnabled={touchControlsEnabled}
+          isPortrait={isPortrait}
+          controlsHintVisible={controlsOverlayShowing}
+          onAchievementsChange={setUnlockedAchievements}
+        />
 
-      {import.meta.env.DEV && qaScenarioId && (
+        {/* Layer 3/HUD Optional Controls Overlay (left: driving, right: camera/view; clear of top-centre 40% & touch dash) */}
+        <ControlsHintOverlay
+          visible={controlsOverlayShowing}
+          fadingOut={controlsOverlayFading}
+          inputDevice={lastInputDevice}
+          controlMode={controlMode}
+          touchControlsEnabled={touchControlsEnabled}
+          isPortrait={isPortrait}
+          gyroLookEnabled={gyroLookEnabled}
+          touchSteerMode={touchSteerMode}
+        />
+      </div>
+
+      {isQaModeEnabled() && qaScenarioId && (
         <div
           data-testid="qa-scenario-tag"
-          className="pointer-events-none fixed top-14 left-3 z-[37] rounded-md border border-[#D4A656]/50 bg-[#161411]/90 px-2.5 py-0.5 font-mono-tabular text-[11px] font-medium tracking-wide text-[#E8C073] shadow-sm sm:top-4 sm:left-16"
+          className="pointer-events-none fixed top-[calc(max(12px,env(safe-area-inset-top))+50px)] left-[max(12px,env(safe-area-inset-left))] sm:top-[calc(max(16px,env(safe-area-inset-top))+50px)] sm:left-[max(16px,env(safe-area-inset-left))] z-[37] max-w-[144px] sm:max-w-[260px] truncate rounded-md border border-[#D4A656]/50 bg-[#161411]/90 px-2.5 py-0.5 font-mono-tabular text-[11px] font-medium tracking-wide text-[#E8C073] shadow-sm"
         >
           QA scenario: {qaScenarioId}
         </div>
@@ -1117,14 +1461,17 @@ export default function App() {
         }}
       />
 
-      {/* Layer 2 (Touch): Mobile steering, pedals & live hand controls */}
+      {/* Layer 2 (Touch): Reserved portrait dash band or landscape corner anchors */}
       <MobileTouchControls
         visible={!startShieldOpen && !gamePaused && touchControlsEnabled && !hideChromeForPhoto}
+        layoutMode={isPortrait ? 'portrait-dash' : 'landscape-corners'}
         releaseNonce={heldResetNonce}
         telemetry={telemetry}
         controlMode={controlMode}
+        steerMode={touchSteerMode}
         passengerHud={passengerHud}
         onTouchChange={handleTouchChange}
+        onSteerAnalogChange={handleTouchSteerAnalog}
         onHorn={handleHorn}
         onPassengerAction={handlePassengerAction}
         onToggleIgnition={handleToggleIgnition}
@@ -1168,7 +1515,15 @@ export default function App() {
         steerSensitivity={steerSensitivity}
         onSteerSensitivityChange={handleSteerSensitivityChange}
         touchControlsEnabled={touchControlsEnabled}
-        onToggleTouchControls={() => setTouchControlsEnabled((prev) => !prev)}
+        onToggleTouchControls={() =>
+          setTouchControlsEnabled((prev) => {
+            const next = !prev;
+            setLastInputDevice(next ? 'touch' : 'keyboard');
+            return next;
+          })
+        }
+        touchSteerMode={touchSteerMode}
+        onTouchSteerModeChange={handleTouchSteerModeChange}
         cameraMode={cameraMode}
         recordCameraMode={recordCameraMode}
         recordingStatus={recordingStatus}
@@ -1179,12 +1534,16 @@ export default function App() {
         onToggleRecording={handleToggleRecording}
         gyroLookEnabled={gyroLookEnabled}
         onToggleGyroLook={handleToggleGyroLook}
+        mouseLookLocked={mouseLookLocked}
+        onToggleMouseLook={handleToggleMouseLook}
         muted={muted}
         onToggleMute={handleToggleMute}
         qualityMode={qualityMode}
         onQualityChange={handleQualityChange}
         showHUD={showHUD}
         onToggleHUD={handleToggleHUD}
+        controlsOverlayEnabled={controlsOverlayEnabled}
+        onToggleControlsOverlay={handleToggleControlsOverlay}
         onWeatherChange={handleWeatherChange}
         onAutoWeatherToggle={handleAutoWeatherToggle}
         onDayOfYearChange={handleDayOfYearChange}

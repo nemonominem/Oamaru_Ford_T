@@ -17,7 +17,7 @@
 - **Dual Driving Modes**: Switch between accessible `WASD` and authentic `3-Pedal` (`Shift` Low, `X` Reverse, `S` Brake, `Space` Park/Neutral/High clutch lever, `Q/E` Spark Advance) inside **Pause → Driving Setup** (`WorkshopSheet`, allowed while parked).
 - **Camera, Photo Mode & Recording**:
   - `1–4` switch instantly between Driver/Passenger Cockpit, Chase, Bonnet, and Cinema Director Orbit; **Camera & Postcard** in `WorkshopSheet` also launches **Photo Mode** (hides HUD chrome and displays `PHOTO MODE` / `REC · PHOTO MODE` badge).
-  - **Conflict-Free Head-Look (Cockpit & Bonnet)**: Hold **Right or Middle Mouse** and drag (pointer lock while held with automatic `clientX/Y` fallback; springs smoothly back on release), hold **`B`** for a quick over-the-shoulder look-back (`±105°` toward last look side), press **`Z`** to recentre anytime, or use **Gamepad right stick** (`axes[2..3]`, deadzone `0.15`). `Shift` remains unconditionally dedicated to the 3-Pedal Low pedal and arrow keys drive uninterrupted.
+  - **Conflict-Free Head-Look (Driver, Chase & Bonnet)**: Hold **Right or Middle Mouse** and drag (pointer lock while held with automatic `clientX/Y` fallback; springs smoothly back on release), or press **`G`** (or toggle **Mouse Look (G)** in **Pause → Camera & Postcard**) for hold-free pointer-lock mouse look (`Esc` releases cleanly without touching driving controls). In **Chase (`2`)**, head-look orbits the camera around the car. Hold **`B`** for a quick over-the-shoulder look-back (`±105°` toward last look side), press **`Z`** to recentre anytime, or use **Gamepad right stick** (`axes[2..3]`, deadzone `0.15`). A one-time desktop hint appears on first drive in Driver view. `Shift` remains unconditionally dedicated to the 3-Pedal Low pedal and arrow keys drive uninterrupted.
   - Video recorder captures WebM from any chosen camera angle independently of the live viewport camera (`720p @ 30fps` on hardware GL; `480p @ 15fps` on software GL).
 - **Four-Layer Interface & Pause Workshop Sheet (`src/components/WorkshopSheet.tsx`)**:
   - **Layer 1 (`InstrumentPill`)**: Always-visible compact pill (`mph`, `L/H/R/N`, `PARK`, `HOT` overheat warning, `Thr`/`Spk` in 3-Pedal, and `P.../11 · L... · clock` strictly in `Race` mode).
@@ -27,7 +27,7 @@
 - **Safe Keys & Period Postcard Snapshots (`F2` / `F12`, Hold `R`)**:
   - Pressing `F2` or `F12` (or clicking `Postcard` in Camera & Postcard) renders the active camera view synchronously onto an archival 1914 cream postcard mat.
   - Tapping `R` ignores accidental bumps; holding **`R` for `1s`** resets the Model T to Harbour Street start.
-  - `HUD` (`KeyU`) cycles **Full** and **Minimal** HUD while keeping `InstrumentPill` visible.
+  - **`HUD` (`KeyU`) & Optional Controls Overlay (`KeyK`)**: `KeyU` cycles **Full** and **Minimal** HUD while keeping `InstrumentPill` visible; `KeyK` (or **Settings → Controls (`K`)**) toggles the left/right device-aware `ControlsHintOverlay` (`keyboard`, `gamepad`, or `touch` glyphs), which also auto-shows on the first drive and fades out cleanly after ~8 s of driving (`oamaru_1914_controls_overlay_pref_v1` / `_seen_v1`).
 - **Visual Polish & Cinematography** (aligned with `GAME_DESIGN.md` §3 & `plans/visuals/PLAN.md`):
   - Procedural outdoor sky-dome, height-layered harbour fog, animated harbour water shader, weathered limestone facades, open shopfronts, detailed cabbage-tree/macrocarpa cards, and painted flower beds—explicitly avoiding town-wide bloom.
   - Natural local-accent voices (`en-NZ`, `en-AU`, `en-GB`, `en-SC`) prioritizing neural/natural speech over robotic synths.
@@ -46,15 +46,14 @@
 - **Pointer-Capture Touch Hold Controls, Input Release & Haptics**:
   - `44px+` minimum targets (`touch-none select-none`) with context-menu suppression, `viewport-fit=cover` safe-area support (`index.html`), and tactile `navigator.vibrate` haptic pulses on steering, pedals, horn, ignition, crank, passenger, and handbrake taps.
   - All held keyboard and touch inputs release automatically on `blur`, `visibilitychange`, `pagehide`, `pointercancel`, `orientationchange`, and Pause.
-  - Bottom steering cluster (Left/Right + central brass Horn + Ignition/Crank + 3-Pedal `Thr`/`Spk` nudges) and pedal cluster (Drive/Low, Brake, Reverse, Passenger Pickup/Drop, Handbrake cycle `Park / N / High`).
-  - **One-Finger Canvas Head-Look, Opt-In Gyro & Touch-Aware Hints**: Touch-dragging directly on the 3D viewport (outside `MobileTouchControls` buttons, tracked by `pointerId`) pans Cockpit/Bonnet head-look (`±105°` yaw, `-28°..+38°` pitch) and springs back cleanly on release; an opt-in **Gyro Look** toggle in `WorkshopSheet` → **Camera & Postcard** enables relative `DeviceOrientationEvent` head-look; and when `MobileTouchControls` is active, hotkey prompts automatically switch to on-screen touch button and `"Drag to look around"` hints.
+  - Portrait phones/tablets reserve a solid Edwardian bottom dash band beneath the 3D viewport (`C-023`); landscape touch layouts anchor clusters in the bottom-left and bottom-right corners with safe-area padding. Steering defaults to the proportional spring-return brass arc pad (`C-024`) with a persisted `Left / Right` option in `WorkshopSheet` → **Driving Setup**, paired with Horn, Ignition/Crank, 3-Pedal `Thr`/`Spk` steppers, Reverse, octagonal Stop Brake (`U-007`), Drive/Low, Passenger Pickup/Drop, and Handbrake cycle (`Park / N / High`). Phone viewports also render a `76×76 px` North-up compass minimap with an active objective/race next-turn cue (`C-021`, tap opens pausing `Map & Journal`).
+  - **One-Finger Canvas Head-Look, Opt-In Gyro & Touch-Aware Hints**: Touch-dragging directly on the 3D viewport (outside `MobileTouchControls` buttons, tracked by `pointerId`) pans Driver/Chase/Bonnet head-look (`±105°` yaw, `-28°..+38°` pitch) and springs back cleanly on release; an opt-in **Gyro Look** toggle in `WorkshopSheet` → **Camera & Postcard** enables relative `DeviceOrientationEvent` head-look; and when `MobileTouchControls` is active, hotkey prompts automatically switch to on-screen touch button and `"Drag to look around"` hints.
 - **Pausing Workshop Sheet**: Opening `WorkshopSheet` pauses the simulation and hides live touch controls so sheets never cover active drive buttons (`C-020`).
 
 ### Remaining Mobile Gaps (`not done` / `partial`)
 | Priority | Item | Current Reality | Roadmap Ref |
 |---|---|---|---|
 | High | Warm-engine one-tap crank & wider pedal tolerance | Uses desktop cranking/blip windows | `IDEAS.md` §4, §12 |
-| Medium | Portrait dash band, compass minimap & brass arc steering | Scheduled for Round 3b (`C-021`, `C-023`, `C-024`) | `IDEAS.md` §12 |
 | Medium | Gyroscope tilt steering (opt-in) | Head-look gyro opt-in shipped; steering gyro not implemented | `IDEAS.md` §12 |
 | Low | URL-hash state bookmarking | Uses `localStorage` for trial records & milestones | `IDEAS.md` §12 |
 | Low | PWA `manifest.json` & offline service worker | Not yet added to `public/` / `index.html` | `IDEAS.md` §12 |

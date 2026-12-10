@@ -76,6 +76,8 @@ interface WorkshopSheetProps {
   onSteerSensitivityChange: (val: number) => void;
   touchControlsEnabled: boolean;
   onToggleTouchControls: () => void;
+  touchSteerMode: 'pad' | 'buttons';
+  onTouchSteerModeChange: (mode: 'pad' | 'buttons') => void;
   cameraMode: CameraMode;
   recordCameraMode: CameraMode;
   recordingStatus: RecordingStatusState;
@@ -86,12 +88,16 @@ interface WorkshopSheetProps {
   onToggleRecording: () => void;
   gyroLookEnabled: boolean;
   onToggleGyroLook: () => void;
+  mouseLookLocked: boolean;
+  onToggleMouseLook: () => void;
   muted: boolean;
   onToggleMute: () => void;
   qualityMode: 'fun' | 'realistic';
   onQualityChange: () => void;
   showHUD: boolean;
   onToggleHUD: () => void;
+  controlsOverlayEnabled: boolean;
+  onToggleControlsOverlay: () => void;
   onWeatherChange: (weather: WeatherType) => void;
   onAutoWeatherToggle: () => void;
   onDayOfYearChange: (day: number) => void;
@@ -123,7 +129,7 @@ export const PauseButton: React.FC<{
       }}
       aria-label={isPaused ? 'Resume simulation (Esc)' : 'Pause and open workshop sheet (Esc)'}
       title="Pause & Settings (Esc)"
-      className="fixed top-3 left-3 sm:top-4 sm:left-4 z-[36] flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl border border-white/18 bg-[#161411]/92 px-3 text-xs font-semibold text-[#F4EFE6] shadow-xl backdrop-blur-[2px] hover:bg-[#24201b] hover:border-[#D4A656]/55 transition-colors cursor-pointer"
+      className="fixed top-[max(12px,env(safe-area-inset-top))] left-[max(12px,env(safe-area-inset-left))] sm:top-[max(16px,env(safe-area-inset-top))] sm:left-[max(16px,env(safe-area-inset-left))] z-[36] flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl border border-white/18 bg-[#161411]/92 px-3 text-xs font-semibold text-[#F4EFE6] shadow-xl backdrop-blur-[2px] hover:bg-[#24201b] hover:border-[#D4A656]/55 transition-colors cursor-pointer"
     >
       {isPaused ? (
         <Play className="h-4 w-4 text-[#E8C073]" />
@@ -154,6 +160,8 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
   onSteerSensitivityChange,
   touchControlsEnabled,
   onToggleTouchControls,
+  touchSteerMode,
+  onTouchSteerModeChange,
   cameraMode,
   recordCameraMode,
   recordingStatus,
@@ -164,12 +172,16 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
   onToggleRecording,
   gyroLookEnabled,
   onToggleGyroLook,
+  mouseLookLocked,
+  onToggleMouseLook,
   muted,
   onToggleMute,
   qualityMode,
   onQualityChange,
   showHUD,
   onToggleHUD,
+  controlsOverlayEnabled,
+  onToggleControlsOverlay,
   onWeatherChange,
   onAutoWeatherToggle,
   onDayOfYearChange,
@@ -254,7 +266,10 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                 {env.dateLabel}, 1914 · {clockLabel} · {env.temperatureC.toFixed(0)}°C
               </span>
             </div>
-            <h2 className="font-display text-base sm:text-lg font-semibold text-[#F6F1E7] truncate">
+            <h2
+              data-testid="workshop-header-landmark"
+              className="font-display text-base sm:text-lg font-semibold text-[#F6F1E7] truncate"
+            >
               {telemetry.nearestLandmark ? telemetry.nearestLandmark.name : 'Harbour District, Oamaru'}
             </h2>
           </div>
@@ -614,24 +629,57 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                 />
               </div>
 
-              <div className="rounded-xl border border-white/10 bg-white/4 p-4 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h3 className="text-sm font-semibold text-[#F6F1E7]">On-Screen Touch Controls</h3>
-                  <p className="text-xs text-[#B7AB98]">
-                    Live steering & pedals overlay for touch screens (hand controls stay live while driving).
-                  </p>
+              <div className="rounded-xl border border-white/10 bg-white/4 p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-semibold text-[#F6F1E7]">On-Screen Touch Controls</h3>
+                    <p className="text-xs text-[#B7AB98]">
+                      Live steering & pedals overlay for touch screens (hand controls stay live while driving).
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onToggleTouchControls}
+                    className={`min-h-[40px] rounded-lg px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${
+                      touchControlsEnabled
+                        ? 'bg-[#D4A656] text-[#17130E]'
+                        : 'border border-white/15 bg-white/8 text-[#DFD5C5]'
+                    }`}
+                  >
+                    {touchControlsEnabled ? 'Touch On' : 'Touch Off'}
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={onToggleTouchControls}
-                  className={`min-h-[40px] rounded-lg px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${
-                    touchControlsEnabled
-                      ? 'bg-[#D4A656] text-[#17130E]'
-                      : 'border border-white/15 bg-white/8 text-[#DFD5C5]'
-                  }`}
-                >
-                  {touchControlsEnabled ? 'Touch On' : 'Touch Off'}
-                </button>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
+                  <div>
+                    <h4 className="text-xs font-semibold text-[#F6F1E7]">Touch Steering Style</h4>
+                    <p className="text-[11px] text-[#B7AB98]">
+                      Proportional brass arc returns smoothly to centre; classic Left / Right buttons stay optional.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {(
+                      [
+                        { id: 'pad', label: 'Brass Arc Pad' },
+                        { id: 'buttons', label: 'Left / Right' },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        data-testid={`touch-steer-mode-${opt.id}`}
+                        onClick={() => onTouchSteerModeChange(opt.id)}
+                        className={`min-h-[40px] rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                          touchSteerMode === opt.id
+                            ? 'bg-[#D4A656] text-[#17130E]'
+                            : 'border border-white/15 bg-white/6 text-[#DFD5C5] hover:bg-white/14'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
             </div>
           )}
@@ -677,6 +725,26 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                       {cam.label}
                     </button>
                   ))}
+                </div>
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <div>
+                    <span className="text-xs text-[#CFC5B4]">Mouse Look (G)</span>
+                    <p className="text-[11px] text-[#9E9280]">
+                      Hold-free pointer-lock look in Driver, Chase, and Bonnet views (Esc releases).
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    data-testid="camera-mouselook-toggle"
+                    onClick={onToggleMouseLook}
+                    className={`shrink-0 rounded-lg px-3 py-1 text-xs font-semibold cursor-pointer ${
+                      mouseLookLocked
+                        ? 'bg-[#D4A656] text-[#17130E]'
+                        : 'border border-white/15 bg-white/8 text-[#DFD5C5]'
+                    }`}
+                  >
+                    {mouseLookLocked ? 'Mouse Look On' : 'Mouse Look Off'}
+                  </button>
                 </div>
                 <div className="flex items-center justify-between pt-1">
                   <span className="text-xs text-[#CFC5B4]">Mobile Gyro Head-Look</span>
@@ -863,8 +931,8 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                 </div>
               </div>
 
-              {/* Audio, Graphics Quality, HUD */}
-              <div className="grid gap-2.5 sm:grid-cols-3">
+              {/* Audio, Graphics Quality, HUD, Controls Overlay */}
+              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
                 <button
                   type="button"
                   onClick={onToggleMute}
@@ -896,6 +964,18 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                   <span>HUD (U)</span>
                   <span className="font-semibold text-[#E8C073]">{showHUD ? 'Full' : 'Minimal'}</span>
                 </button>
+
+                <button
+                  type="button"
+                  data-testid="settings-controls-overlay-toggle"
+                  onClick={onToggleControlsOverlay}
+                  className="flex min-h-[44px] items-center justify-between rounded-xl border border-white/12 bg-white/5 px-3.5 py-2 text-xs font-medium cursor-pointer hover:bg-white/10"
+                >
+                  <span>Controls (K)</span>
+                  <span className="font-semibold text-[#E8C073]">
+                    {controlsOverlayEnabled ? 'On' : 'Off'}
+                  </span>
+                </button>
               </div>
 
               {/* About / Developer Block (Unity C# + Full Key Reference) */}
@@ -919,9 +999,9 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                       <div><strong className="text-[#E8C073]">H · P · L · V</strong> — Horn, Passenger, Lamps, Wiper</div>
                       <div><strong className="text-[#E8C073]">Q / E · Space · X</strong> — Spark, Park Brake, Reverse</div>
                       <div><strong className="text-[#E8C073]">Shift (3-Pedal)</strong> — Low Gear Pedal</div>
-                      <div><strong className="text-[#E8C073]">1–4 · RMB Drag · B / Z</strong> — Views & Head-Look</div>
-                      <div><strong className="text-[#E8C073]">U · M · Esc</strong> — HUD Minimal, Map, Pause</div>
-                      <div><strong className="text-[#E8C073]">Hold R (1s) · F2 / F12</strong> — Reset Car, Postcard</div>
+                      <div><strong className="text-[#E8C073]">1–4 · RMB Drag / G · B / Z</strong> — Views & Head-Look (Esc exits G)</div>
+                      <div><strong className="text-[#E8C073]">U · K · M · Esc</strong> — HUD Minimal, Controls Overlay, Map, Pause</div>
+                      <div><strong className="text-[#E8C073]">Hold R (2.5s) · F2 / F12</strong> — Reset Car, Postcard</div>
                     </div>
 
                     <div className="space-y-2 border-t border-white/10 pt-3">

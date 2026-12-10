@@ -41,6 +41,7 @@ export const CircuitMapSvg: React.FC<
   viewRadius = VIEW_RADIUS,
   className = 'block w-full h-auto',
 }) => {
+  const [activeBuildingId, setActiveBuildingId] = useState<string | null>(null);
   const px = telemetry.x;
   const pz = telemetry.z;
 
@@ -241,38 +242,189 @@ export const CircuitMapSvg: React.FC<
         strokeWidth={1.4}
       />
 
-      {/* Historical Whitestone Buildings */}
-      {nearbyBuildings.map((b) => {
-        const bx = toMapX(b.x);
-        const by = toMapY(b.z);
-        const bw = 14;
-        const bh = 14;
-        const isNearest = b.name === closestName && closestDist < 42;
-        return (
-          <g key={b.id}>
-            <rect
-              x={bx - bw * 0.5}
-              y={by - bh * 0.5}
-              width={bw}
-              height={bh}
-              rx={1.5}
-              fill={isNearest ? '#e6c278' : '#cfc2a6'}
-              stroke="#3b3328"
-              strokeWidth={1}
-            />
-            <text
-              x={bx}
-              y={by + bh * 0.5 + 7.5}
-              textAnchor="middle"
-              fontSize="7"
-              fontWeight={isNearest ? '600' : '400'}
-              fill={isNearest ? '#f4d58d' : '#c7bba7'}
+      {/* Historical Whitestone Buildings (C-030 non-overlapping label placement + hover/tap reveal) */}
+      {(() => {
+        const bw = viewRadius > 150 ? 10 : 14;
+        const bh = viewRadius > 150 ? 10 : 14;
+        interface LabelBox {
+          left: number;
+          right: number;
+          top: number;
+          bottom: number;
+        }
+        const occupied: LabelBox[] = [
+          // Reserve center player chevron
+          {
+            left: MAP_SIZE * 0.5 - 12,
+            right: MAP_SIZE * 0.5 + 12,
+            top: MAP_SIZE * 0.5 - 12,
+            bottom: MAP_SIZE * 0.5 + 12,
+          },
+        ];
+        // Reserve waiting-passenger initial circles so building labels never collide with them
+        for (const wp of waitingPassengers) {
+          const mx = toMapX(wp.x);
+          const my = toMapY(wp.z);
+          const dx = mx - MAP_SIZE * 0.5;
+          const dy = my - MAP_SIZE * 0.5;
+          const maxHalf = MAP_SIZE * 0.5 - 10;
+          const off = Math.abs(dx) > maxHalf || Math.abs(dy) > maxHalf;
+          const cx = off ? MAP_SIZE * 0.5 + dx / (Math.max(Math.abs(dx), Math.abs(dy)) / maxHalf) : mx;
+          const cy = off ? MAP_SIZE * 0.5 + dy / (Math.max(Math.abs(dx), Math.abs(dy)) / maxHalf) : my;
+          occupied.push({ left: cx - 9, right: cx + 9, top: cy - 9, bottom: cy + 9 });
+        }
+
+        const intersects = (a: LabelBox, b: LabelBox) =>
+          a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
+        const compactBuildingLabel = (name: string): string => {
+          const first = name.split(' ')[0];
+          if (first === 'Oamaru') {
+            if (name.includes('Mail')) return 'Mail';
+            if (name.includes('Courthouse')) return 'Courthouse';
+            if (name.includes('Town Hall')) return 'Town Hall';
+            if (name.includes('Port')) return 'Port';
+          }
+          if (first === 'Bank' && name.includes('Wales')) return 'NSW Bank';
+          if (first === 'Bank' && name.includes('Zealand')) return 'BNZ';
+          if (first === 'Queen’s' || first === "Queen's") return "Queen's";
+          if (first === 'Sailors’' || first === "Sailors'") return 'Sailors';
+          if (first === 'N.Z.') return 'Elevator';
+          return first.replace(/[.,]/g, '');
+        };
+
+        const prioritized = [...nearbyBuildings].sort((a, b) => {
+          const aPri = a.id === activeBuildingId ? -2 : a.name === closestName ? -1 : 0;
+          const bPri = b.id === activeBuildingId ? -2 : b.name === closestName ? -1 : 0;
+          if (aPri !== bPri) return aPri - bPri;
+          return Math.hypot(a.x - px, a.z - pz) - Math.hypot(b.x - px, b.z - pz);
+        });
+
+        const placedLabels = new Map<
+          string,
+          { x: number; y: number; anchor: 'middle' | 'start' | 'end'; text: string }
+        >();
+
+        for (const b of prioritized) {
+          const bx = toMapX(b.x);
+          const by = toMapY(b.z);
+          if (bx < 4 || bx > MAP_SIZE - 4 || by < 4 || by > MAP_SIZE - 4) continue;
+          const text = compactBuildingLabel(b.name);
+          const estW = Math.max(18, text.length * 5.2 + 8);
+          const estH = 11.5;
+
+          const candidates: {
+            x: number;
+            y: number;
+            anchor: 'middle' | 'start' | 'end';
+            box: LabelBox;
+          }[] = [
+            {
+              x: bx,
+              y: by + bh * 0.5 + 8.5,
+              anchor: 'middle',
+              box: {
+                left: bx - estW * 0.5,
+                right: bx + estW * 0.5,
+                top: by + bh * 0.5 + 0.5,
+                bottom: by + bh * 0.5 + 0.5 + estH,
+              },
+            },
+            {
+              x: bx,
+              y: by - bh * 0.5 - 3,
+              anchor: 'middle',
+              box: {
+                left: bx - estW * 0.5,
+                right: bx + estW * 0.5,
+                top: by - bh * 0.5 - 3 - 8.5,
+                bottom: by - bh * 0.5,
+              },
+            },
+            {
+              x: bx + bw * 0.5 + 3,
+              y: by + 2.5,
+              anchor: 'start',
+              box: {
+                left: bx + bw * 0.5 + 1,
+                right: bx + bw * 0.5 + 3 + estW,
+                top: by - 5.5,
+                bottom: by + 6,
+              },
+            },
+            {
+              x: bx - bw * 0.5 - 3,
+              y: by + 2.5,
+              anchor: 'end',
+              box: {
+                left: bx - bw * 0.5 - 3 - estW,
+                right: bx - bw * 0.5 - 1,
+                top: by - 5.5,
+                bottom: by + 6,
+              },
+            },
+          ];
+
+          for (const cand of candidates) {
+            if (
+              cand.box.left < 2 ||
+              cand.box.right > MAP_SIZE - 2 ||
+              cand.box.top < 2 ||
+              cand.box.bottom > MAP_SIZE - 2
+            ) {
+              continue;
+            }
+            if (occupied.some((occ) => intersects(cand.box, occ))) continue;
+            occupied.push(cand.box);
+            placedLabels.set(b.id, { x: cand.x, y: cand.y, anchor: cand.anchor, text });
+            break;
+          }
+        }
+
+        return nearbyBuildings.map((b) => {
+          const bx = toMapX(b.x);
+          const by = toMapY(b.z);
+          const isNearest = b.name === closestName && closestDist < 42;
+          const isSelected = b.id === activeBuildingId;
+          const placed = placedLabels.get(b.id);
+          return (
+            <g
+              key={b.id}
+              onMouseEnter={() => setActiveBuildingId(b.id)}
+              onMouseLeave={() => setActiveBuildingId((prev) => (prev === b.id ? null : prev))}
+              onClick={() => setActiveBuildingId((prev) => (prev === b.id ? null : b.id))}
+              className="cursor-pointer"
             >
-              {b.name.split(' ')[0]}
-            </text>
-          </g>
-        );
-      })}
+              <title>{`${b.name} — ${b.streetLocation}`}</title>
+              <rect
+                x={bx - bw * 0.5}
+                y={by - bh * 0.5}
+                width={bw}
+                height={bh}
+                rx={1.5}
+                fill={isSelected || isNearest ? '#e6c278' : '#cfc2a6'}
+                stroke={isSelected ? '#ffffff' : '#3b3328'}
+                strokeWidth={isSelected ? 1.3 : 1}
+              />
+              {placed && (
+                <text
+                  x={placed.x}
+                  y={placed.y}
+                  textAnchor={placed.anchor}
+                  fontSize="6.6"
+                  fontWeight={isSelected || isNearest ? '700' : '500'}
+                  fill={isSelected || isNearest ? '#f7dc9b' : '#d5cab7'}
+                  stroke="#181511"
+                  strokeWidth={2.2}
+                  paintOrder="stroke"
+                >
+                  {placed.text}
+                </text>
+              )}
+            </g>
+          );
+        });
+      })()}
 
       {/* Harbour Shunting Steam Locomotive */}
       {trainPos && (
@@ -446,6 +598,256 @@ export const CircuitMapSvg: React.FC<
   );
 };
 
+const isCompactViewport = (): boolean =>
+  typeof window !== 'undefined' && (window.innerWidth < 768 || window.innerHeight < 540);
+
+const isCompactLandscapeViewport = (): boolean =>
+  typeof window !== 'undefined' && window.innerWidth >= 600 && window.innerHeight < 540;
+
+const COMPASS_SIZE = 76;
+const COMPASS_CENTER = COMPASS_SIZE * 0.5;
+const COMPASS_VIEW_RADIUS = 92;
+
+interface CompassNavTarget {
+  x: number;
+  z: number;
+  color: string;
+  kind: 'errand' | 'passenger' | 'race';
+}
+
+const PhoneCompassMinimap: React.FC<{
+  telemetry: VehicleState;
+  trialMode: TrialMode;
+  activeTarget: CompassNavTarget | null;
+  onOpenFullMap: () => void;
+}> = ({ telemetry, trialMode, activeTarget, onOpenFullMap }) => {
+  const px = telemetry.x;
+  const pz = telemetry.z;
+  const headingDeg = 180 - (telemetry.yaw * 180) / Math.PI;
+  const scalePx = COMPASS_SIZE / (COMPASS_VIEW_RADIUS * 2);
+  const toCompassX = (wx: number) => (wx - px) * scalePx + COMPASS_CENTER;
+  const toCompassY = (wz: number) => (wz - pz) * scalePx + COMPASS_CENTER;
+
+  const circuitPointsAttr = CIRCUIT_LOOP_POINTS.map(
+    ([cx, cz]) => `${toCompassX(cx).toFixed(1)},${toCompassY(cz).toFixed(1)}`
+  ).join(' ');
+
+  let turnGlyph = '';
+  let turnKind: 'none' | 'straight' | 'left' | 'right' | 'uturn' = 'none';
+  let targetDistM = 0;
+  let bearingDeg = 0;
+
+  if (activeTarget) {
+    const dx = activeTarget.x - px;
+    const dz = activeTarget.z - pz;
+    targetDistM = Math.round(Math.hypot(dx, dz));
+    const fwdX = Math.sin(telemetry.yaw);
+    const fwdZ = Math.cos(telemetry.yaw);
+    const leftX = Math.cos(telemetry.yaw);
+    const leftZ = -Math.sin(telemetry.yaw);
+    const fDot = dx * fwdX + dz * fwdZ;
+    const lDot = dx * leftX + dz * leftZ;
+    const relRad = Math.atan2(lDot, fDot);
+    bearingDeg = (Math.atan2(dx, -dz) * 180) / Math.PI;
+
+    if (Math.abs(relRad) > 2.4) {
+      turnGlyph = '↺';
+      turnKind = 'uturn';
+    } else if (relRad > 0.35) {
+      turnGlyph = '↰';
+      turnKind = 'left';
+    } else if (relRad < -0.35) {
+      turnGlyph = '↱';
+      turnKind = 'right';
+    } else {
+      turnGlyph = '↑';
+      turnKind = 'straight';
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      data-testid="compass-minimap"
+      data-turn-cue={turnKind}
+      onClick={onOpenFullMap}
+      aria-label={
+        activeTarget
+          ? `Open full circuit map (${activeTarget.kind} ${turnKind} ${targetDistM} metres)`
+          : 'Open full circuit map'
+      }
+      title="Tap for full 1914 Map & Journal"
+      className="pointer-events-auto relative flex h-[76px] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#D4A656]/75 bg-[#161411]/95 shadow-xl transition-transform active:scale-95 cursor-pointer touch-manipulation"
+    >
+      <svg
+        width={COMPASS_SIZE}
+        height={COMPASS_SIZE}
+        viewBox={`0 0 ${COMPASS_SIZE} ${COMPASS_SIZE}`}
+        className="pointer-events-none block h-full w-full"
+        aria-hidden="true"
+      >
+        <defs>
+          <clipPath id="oamaru-compass-dial-clip">
+            <circle cx={COMPASS_CENTER} cy={COMPASS_CENTER} r={COMPASS_CENTER - 9} />
+          </clipPath>
+        </defs>
+
+        {/* Outer brass bezel & inner dark dial */}
+        <circle
+          cx={COMPASS_CENTER}
+          cy={COMPASS_CENTER}
+          r={COMPASS_CENTER - 2.5}
+          fill="none"
+          stroke="rgba(212, 166, 86, 0.35)"
+          strokeWidth={1.2}
+        />
+        <circle
+          cx={COMPASS_CENTER}
+          cy={COMPASS_CENTER}
+          r={COMPASS_CENTER - 9}
+          fill="#1f1c17"
+          stroke="rgba(255, 255, 255, 0.14)"
+          strokeWidth={0.9}
+        />
+
+        {/* North-up clipped local street context */}
+        <g clipPath="url(#oamaru-compass-dial-clip)">
+          <rect x={toCompassX(107)} y={-200} width={220} height={450} fill="#1d3847" />
+          <rect
+            x={toCompassX(-112)}
+            y={toCompassY(-7.2)}
+            width={216 * scalePx}
+            height={14.4 * scalePx}
+            fill="#6d6354"
+          />
+          <rect
+            x={toCompassX(-30.8)}
+            y={toCompassY(-95)}
+            width={13.6 * scalePx}
+            height={217 * scalePx}
+            fill="#665d4f"
+          />
+          <rect
+            x={toCompassX(-159)}
+            y={toCompassY(-74.8)}
+            width={261 * scalePx}
+            height={13.6 * scalePx}
+            fill="#6d6354"
+          />
+          <rect
+            x={toCompassX(-111.5)}
+            y={toCompassY(-105)}
+            width={15 * scalePx}
+            height={230 * scalePx}
+            fill="#6d6354"
+          />
+          <rect
+            x={toCompassX(-159.2)}
+            y={toCompassY(-80)}
+            width={14.4 * scalePx}
+            height={205 * scalePx}
+            fill="#6d6354"
+          />
+          <rect
+            x={toCompassX(88.2)}
+            y={toCompassY(-95)}
+            width={13.6 * scalePx}
+            height={230 * scalePx}
+            fill="#6d6354"
+          />
+          <rect
+            x={toCompassX(-160)}
+            y={toCompassY(110.8)}
+            width={262 * scalePx}
+            height={14.4 * scalePx}
+            fill="#6d6354"
+          />
+          <polygon
+            points={circuitPointsAttr}
+            fill="none"
+            stroke="#D4A656"
+            strokeWidth={1.1}
+            strokeDasharray="2.5 2"
+            opacity={0.72}
+          />
+          {trialMode === 'race' && activeTarget?.kind === 'race' && (
+            <circle
+              cx={toCompassX(activeTarget.x)}
+              cy={toCompassY(activeTarget.z)}
+              r={3}
+              fill="#73c991"
+              stroke="#161411"
+              strokeWidth={0.8}
+            />
+          )}
+        </g>
+
+        {/* E / S / W subtle compass ticks */}
+        <line x1={COMPASS_SIZE - 8} y1={COMPASS_CENTER} x2={COMPASS_SIZE - 4} y2={COMPASS_CENTER} stroke="#9E9280" strokeWidth={1.2} />
+        <line x1={COMPASS_CENTER} y1={COMPASS_SIZE - 8} x2={COMPASS_CENTER} y2={COMPASS_SIZE - 4} stroke="#9E9280" strokeWidth={1.2} />
+        <line x1={4} y1={COMPASS_CENTER} x2={8} y2={COMPASS_CENTER} stroke="#9E9280" strokeWidth={1.2} />
+
+        {/* North-up Marker (N at 12 o'clock) */}
+        <rect
+          x={COMPASS_CENTER - 6.5}
+          y={1.5}
+          width={13}
+          height={10.5}
+          rx={3}
+          fill="#161411"
+          stroke="#D4A656"
+          strokeWidth={0.9}
+        />
+        <text
+          x={COMPASS_CENTER}
+          y={9.4}
+          textAnchor="middle"
+          fontSize="7.8"
+          fontWeight="800"
+          fill="#E8C073"
+        >
+          N
+        </text>
+
+        {/* Active Objective / Race Checkpoint Perimeter Bearing Arrow */}
+        {activeTarget && (
+          <g transform={`translate(${COMPASS_CENTER}, ${COMPASS_CENTER}) rotate(${bearingDeg})`}>
+            <polygon
+              points="0,-29 3.6,-22.5 -3.6,-22.5"
+              fill={activeTarget.color}
+              stroke="#161411"
+              strokeWidth={0.8}
+            />
+          </g>
+        )}
+
+        {/* Live Model T Heading Arrow */}
+        <g transform={`translate(${COMPASS_CENTER}, ${COMPASS_CENTER}) rotate(${headingDeg})`}>
+          <circle cx={0} cy={0} r={6.2} fill="rgba(212, 166, 86, 0.2)" />
+          <polygon
+            points="0,-6.4 4.6,4.8 0,2.3 -4.6,4.8"
+            fill="#D4A656"
+            stroke="#161411"
+            strokeWidth={1.1}
+          />
+        </g>
+      </svg>
+
+      {/* Next-Turn Cue Badge (shown when objective or race checkpoint is active) */}
+      {activeTarget && (
+        <span
+          data-testid="compass-turn-cue"
+          className="pointer-events-none absolute bottom-[3px] left-1/2 -translate-x-1/2 flex items-center gap-0.5 rounded-full border border-white/20 bg-[#12100d]/95 px-1.5 py-[1px] font-mono-tabular text-[9px] font-bold leading-none whitespace-nowrap shadow"
+          style={{ color: activeTarget.color }}
+        >
+          <span>{turnGlyph}</span>
+          <span>{targetDistM}m</span>
+        </span>
+      )}
+    </button>
+  );
+};
+
 export const MinimapOverlay: React.FC<MinimapOverlayProps> = ({
   telemetry,
   trialMode = 'pre-race',
@@ -460,10 +862,23 @@ export const MinimapOverlay: React.FC<MinimapOverlayProps> = ({
   onOpenFullMap,
   objectiveSlot,
 }) => {
-  const [closed, setClosed] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth < 768 : false
-  );
+  const [compactViewport, setCompactViewport] = useState(isCompactViewport);
+  const [compactLandscape, setCompactLandscape] = useState(isCompactLandscapeViewport);
+  const [closed, setClosed] = useState(isCompactViewport);
   const [collapsed, setCollapsed] = useState(false);
+
+  useEffect(() => {
+    const onResize = () => {
+      const compact = isCompactViewport();
+      setCompactViewport(compact);
+      setCompactLandscape(isCompactLandscapeViewport());
+      if (compact) {
+        setClosed(true);
+      }
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -517,22 +932,63 @@ export const MinimapOverlay: React.FC<MinimapOverlayProps> = ({
     return dirs[idx];
   };
 
+  const nextCp = CIRCUIT_CHECKPOINTS[telemetry.nextSector] ?? CIRCUIT_CHECKPOINTS[0];
+  const activeCompassTarget: CompassNavTarget | null = errandTarget
+    ? {
+        x: errandTarget.x,
+        z: errandTarget.z,
+        color: errandTarget.isDropoff ? '#f2b950' : '#5ecb8b',
+        kind: 'errand',
+      }
+    : passengerTarget
+      ? {
+          x: passengerTarget.x,
+          z: passengerTarget.z,
+          color: '#5ec2e6',
+          kind: 'passenger',
+        }
+      : trialMode === 'race'
+        ? {
+            x: nextCp.x,
+            z: nextCp.z,
+            color: '#73c991',
+            kind: 'race',
+          }
+        : null;
+
+  const usePhoneCompass = showMapWidget && compactViewport && closed;
+
   return (
-    <div className="pointer-events-none fixed top-3 right-3 sm:top-4 sm:right-4 z-[34] flex flex-col items-end gap-2">
+    <div
+      className={`pointer-events-none fixed top-[max(12px,env(safe-area-inset-top))] right-[max(12px,env(safe-area-inset-right))] sm:top-[max(16px,env(safe-area-inset-top))] sm:right-[max(16px,env(safe-area-inset-right))] z-[34] flex ${
+        usePhoneCompass && compactLandscape
+          ? 'flex-row-reverse items-start gap-2'
+          : 'flex-col items-end gap-2'
+      }`}
+    >
       {showMapWidget &&
         (closed ? (
-          <button
-            type="button"
-            data-testid="minimap-open-button"
-            onClick={() => (onOpenFullMap ? onOpenFullMap() : setClosed(false))}
-            aria-label="Open circuit map"
-            title="Open 1914 Circuit Map (M)"
-            className="pointer-events-auto flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/15 bg-[#161411]/92 px-3 py-1.5 text-xs font-medium text-[#F4EFE6] shadow-lg hover:bg-[#23201b] transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <MapIcon className="h-3.5 w-3.5 text-[#E8C073]" />
-            <span className="hidden sm:inline">Circuit Map</span>
-            <span className="sm:hidden">Map</span>
-          </button>
+          compactViewport ? (
+            <PhoneCompassMinimap
+              telemetry={telemetry}
+              trialMode={trialMode}
+              activeTarget={activeCompassTarget}
+              onOpenFullMap={() => (onOpenFullMap ? onOpenFullMap() : setClosed(false))}
+            />
+          ) : (
+            <button
+              type="button"
+              data-testid="minimap-open-button"
+              onClick={() => (onOpenFullMap ? onOpenFullMap() : setClosed(false))}
+              aria-label="Open circuit map"
+              title="Open 1914 Circuit Map (M)"
+              className="pointer-events-auto flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/15 bg-[#161411]/92 px-3 py-1.5 text-xs font-medium text-[#F4EFE6] shadow-lg hover:bg-[#23201b] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <MapIcon className="h-3.5 w-3.5 text-[#E8C073]" />
+              <span className="hidden sm:inline">Circuit Map</span>
+              <span className="sm:hidden">Map</span>
+            </button>
+          )
         ) : (
           <aside
             data-testid="minimap-panel"

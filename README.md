@@ -1,6 +1,6 @@
 # Oamaru, 1914 — Ford Model T Driving Simulation
 
-**Version:** `v1.9.0` · **Authors:** Gilles DEMANEUF & AIStudio
+**Version:** `v1.9.2` · **Authors:** Gilles DEMANEUF & AIStudio
 
 A 3D WebGL driving simulation of a **1914 Ford Model T Touring** navigating the Victorian Whitestone streets, harbour, and Cape Wanbrow hills of Oamaru, New Zealand—built with **React 19, TypeScript, Vite, Tailwind CSS v4, and Three.js**.
 
@@ -48,6 +48,6 @@ Every Markdown file in this repository has one dedicated job so humans and codin
 - **[`PLATFORM.md`](./PLATFORM.md)** — Desktop keyboard shortcuts, mobile touch controls, and hardware vs. software-GL compatibility matrix.
 
 ### History & Roadmap
-- **[`FIXES_AUDIT.md`](./FIXES_AUDIT.md)** — Chronological version history (`v1.0.0` → `v1.9.0`) and verified regression fix log (kept in sync with `package.json` and `StartShieldModal.tsx`).
+- **[`FIXES_AUDIT.md`](./FIXES_AUDIT.md)** — Chronological version history (`v1.0.0` → `v1.9.2`) and verified regression fix log (kept in sync with `package.json` and `StartShieldModal.tsx`).
 - **[`IDEAS.md`](./IDEAS.md)** — Feature backlog and roadmap with verified **`done`**, **`partial`**, or **`not done`** statuses.
 

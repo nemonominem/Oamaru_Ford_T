@@ -11,6 +11,7 @@ import {
   getActiveWorldColliders,
   getRenderedGroundHeight,
   getTerrainHeightAndSurface,
+  sampleFootprintGround,
 } from './terrain';
 import {
   ArticulatedHumanRig,
@@ -79,6 +80,7 @@ export type ObstacleActorType =
   | 'goose'
   | 'horse'
   | 'race-animal'
+  | 'car'
   | 'barrel';
 
 export interface DynamicObstacle {
@@ -103,11 +105,20 @@ export interface CrowdCluster {
 export interface GroundingSampleEntry {
   kind: string;
   id: string;
+  surface: string;
   x: number;
   z: number;
   actualY: number;
   groundY: number;
   delta: number;
+}
+
+export interface GroundingSurfaceSummary {
+  surface: string;
+  count: number;
+  maxAbsDelta: number;
+  worstId: string | null;
+  violationCount: number;
 }
 
 export interface GroundingAuditResult {
@@ -116,6 +127,27 @@ export interface GroundingAuditResult {
   maxAbsDelta: number;
   worst: GroundingSampleEntry | null;
   violations: GroundingSampleEntry[];
+  bySurface: Record<string, GroundingSurfaceSummary>;
+}
+
+export interface FootprintAuditEntry {
+  id: string;
+  title: string;
+  kind: 'building' | 'structure';
+  x: number;
+  z: number;
+  width: number;
+  depth: number;
+  yaw: number;
+  group: THREE.Object3D;
+}
+
+export interface RaceEntrantHealthEntry {
+  id: string;
+  progress: number;
+  speed: number;
+  stalledFrames: number;
+  maxStalledFrames: number;
 }
 
 export interface PlayerTrafficContext {
@@ -294,6 +326,10 @@ interface MovingVintageCar {
   x: number;
   z: number;
   yaw: number;
+  isYielding: boolean;
+  lowSpeedSec: number;
+  stalledFrames: number;
+  maxStalledFrames: number;
 }
 
 interface MovingHorseDray {
@@ -312,6 +348,8 @@ interface MovingHorseDray {
   x: number;
   z: number;
   yaw: number;
+  isYielding: boolean;
+  lowSpeedSec: number;
 }
 
 interface MovingCyclist {
@@ -339,6 +377,10 @@ interface MovingCyclist {
   yaw: number;
   hitTimer: number;
   phase: number;
+  isYielding: boolean;
+  lowSpeedSec: number;
+  stalledFrames: number;
+  maxStalledFrames: number;
 }
 
 interface RaceAnimalRacer {
@@ -369,6 +411,10 @@ interface RaceAnimalRacer {
   hitTimer: number;
   phase: number;
   obsIndex: number;
+  isYielding: boolean;
+  lowSpeedSec: number;
+  stalledFrames: number;
+  maxStalledFrames: number;
 }
 
 interface Seagull {
@@ -474,6 +520,7 @@ export interface TrafficSerializedState {
     state: 'playing' | 'fleeing' | 'down';
     panicTimer: number;
     downTimer: number;
+    noFlee?: boolean;
   };
   breweryDray?: {
     shuttleDist: number;
@@ -512,6 +559,7 @@ export interface OamaruTrafficHandle {
   clearKiwiGrudge: () => void;
   captureState: () => TrafficSerializedState;
   applyState: (saved: TrafficSerializedState, options?: { resetActors?: boolean }) => void;
+  getRaceHealth: () => RaceEntrantHealthEntry[];
   getRivalMapPoints: () => { x: number; z: number; category: RaceEntrantCategory }[];
   getRivalCarStates: () => { x: number; z: number; yaw: number }[];
   getDynamicDebugStates: () => {
@@ -534,10 +582,11 @@ export interface OamaruTrafficHandle {
     trainPos?: { x: number; z: number }
   ) => SpatialTrafficAudioHints;
   getGroundingAudit: () => GroundingAuditResult;
+  getFootprintEntries: () => readonly FootprintAuditEntry[];
   dispose: () => void;
 }
 
-export function buildOamaruTraffic(): OamaruTrafficHandle {
+export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Object3D[]): OamaruTrafficHandle {
   const disposables: { dispose: () => void }[] = [];
   const track = <T extends { dispose: () => void }>(item: T): T => {
     disposables.push(item);
@@ -1311,7 +1360,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         { dx: 0, dz: 2.5, yaw: Math.PI / 2, style: 'newsboy', mode: 'cheering' },
       ],
     },
-    // Wanbrow Ridge Coastal Lookouts
+    // Wanbrow Ridge Coastal Viewpoint
     {
       cx: 12,
       cz: 109.2,
@@ -1456,11 +1505,11 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         { dx: 0.0, dz: 1.7, yaw: Math.PI / 2, style: 'newsboy', mode: 'cheering' },
       ],
     },
-    // Cape Wanbrow Summit Lookout Viewpoint
+    // Cape Wanbrow Signal Station Viewpoint
     {
       cx: 42,
       cz: 187.5,
-      label: 'Cape Wanbrow Summit Lookout',
+      label: 'Cape Wanbrow Signal Station',
       members: [
         { dx: -2.4, dz: 0.0, yaw: 0.3, style: 'lady', mode: 'watching' },
         { dx: -1.2, dz: 0.2, yaw: -0.4, style: 'gentleman', mode: 'discussing' },
@@ -1761,6 +1810,8 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       x: pos.x,
       z: pos.z,
       yaw: pos.yaw,
+      isYielding: false,
+      lowSpeedSec: 0,
     });
     obstacles.push({ x: pos.x, z: pos.z, radius: 1.75, kind: 'vehicle', restitution: 0.35, vx: 0, vz: 0 });
   });
@@ -1804,8 +1855,8 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       startProgress: 82,
       speedMps: 7.9,
       laneOffset: 2.3,
-      gridProgress: 39.2,
-      gridLane: -3.7,
+      gridProgress: 38.2,
+      gridLane: -3.9,
       color: 0x5c2224,
     },
     {
@@ -1814,8 +1865,8 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       startProgress: 310,
       speedMps: 7.6,
       laneOffset: 2.1,
-      gridProgress: 39.2,
-      gridLane: 0.1,
+      gridProgress: 38.2,
+      gridLane: 1.55,
       color: 0x1e2c3f,
     },
     {
@@ -1824,8 +1875,8 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       startProgress: 520,
       speedMps: 7.4,
       laneOffset: -2.2,
-      gridProgress: 39.2,
-      gridLane: 3.8,
+      gridProgress: 38.2,
+      gridLane: 4.1,
       color: 0x263529,
     },
   ];
@@ -1858,8 +1909,23 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       x: pos.x,
       z: pos.z,
       yaw: pos.yaw,
+      isYielding: false,
+      lowSpeedSec: 0,
+      stalledFrames: 0,
+      maxStalledFrames: 0,
     });
-    obstacles.push({ x: pos.x, z: pos.z, radius: 1.55, kind: 'vehicle', restitution: 0.45, vx: 0, vz: 0 });
+    const carIdx = movingCars.length - 1;
+    obstacles.push({
+      x: pos.x,
+      z: pos.z,
+      radius: 1.55,
+      kind: 'vehicle',
+      restitution: 0.45,
+      vx: 0,
+      vz: 0,
+      actorType: 'car',
+      actorIdx: carIdx,
+    });
   });
 
   // Animated 1914 Edwardian safety bicycles. The frame is +z forward,
@@ -2023,6 +2089,10 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       yaw: pos.yaw,
       hitTimer: 0,
       phase: idx * 1.9,
+      isYielding: false,
+      lowSpeedSec: 0,
+      stalledFrames: 0,
+      maxStalledFrames: 0,
     });
     obstacles.push({
       x: pos.x,
@@ -2366,16 +2436,32 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
     });
   }
 
+  const trafficFootprintEntries: FootprintAuditEntry[] = [];
+
   // Timber bandstand in Tyne Street, south of the cart barrier and off Harbour Street.
   const bandStandSpectators = new Set<IdleSpectator>();
   const bandStandGroup = new THREE.Group();
+  let bandStandDeckMesh: THREE.Mesh | null = null;
   {
     const stand = bandStandGroup;
     const sx = -24;
     const sz = 22;
-    stand.position.set(sx, getRenderedGroundHeight(sx, sz), sz);
+    const standPlacement = sampleFootprintGround(sx, sz, 4.3, 4.3, 0, 0.35);
+    stand.position.set(sx, standPlacement.floorY, sz);
+    const plinthTopY = 0.22;
+    const plinthBotY = standPlacement.minGroundY - 0.35 - standPlacement.floorY;
+    const plinthH = plinthTopY - plinthBotY;
+    const plinth = new THREE.Mesh(
+      track(new THREE.CylinderGeometry(2.18, 2.26, plinthH, 8)),
+      track(new THREE.MeshStandardMaterial({ color: 0xbfb299, roughness: 0.88 }))
+    );
+    plinth.position.y = plinthBotY + plinthH * 0.5;
+    plinth.receiveShadow = true;
+    plinth.castShadow = true;
     const deck = new THREE.Mesh(track(new THREE.CylinderGeometry(2.15, 2.15, 0.16, 8)), timberCartMat);
     deck.position.y = 0.28;
+    deck.userData.surfaceLabel = 'bandstand';
+    bandStandDeckMesh = deck;
     const roof = new THREE.Mesh(track(new THREE.ConeGeometry(2.7, 1.15, 8)), barrierRedMat);
     roof.position.y = 3.15;
     const finial = new THREE.Mesh(track(new THREE.SphereGeometry(0.1, 8, 6)), brassMat);
@@ -2389,8 +2475,19 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       rail.rotation.y = -ang - Math.PI / 8;
       stand.add(post, rail);
     }
-    stand.add(deck, roof, finial);
+    stand.add(plinth, deck, roof, finial);
     group.add(stand);
+    trafficFootprintEntries.push({
+      id: 'tyne-bandstand',
+      title: 'Tyne St Bandstand',
+      kind: 'structure',
+      x: sx,
+      z: sz,
+      width: 2.75,
+      depth: 2.75,
+      yaw: 0,
+      group: stand,
+    });
     obstacles.push({ x: sx, z: sz, radius: 2.2, kind: 'prop', restitution: 0.35 });
 
     const band: { dx: number; dz: number; style: CitizenStyle; mode: IdleSpectator['mode'] }[] = [
@@ -2624,6 +2721,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
     panicLevel: 0,
     dodgeSeed: 1,
     justHit: false,
+    noFlee: false,
   };
   let piperHitQueued = false;
   piperGroup.position.set(piper.x, getRenderedGroundHeight(piper.x, piper.z), piper.z);
@@ -3176,6 +3274,10 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       hitTimer: 0,
       phase: idx * 1.45,
       obsIndex: obsIdx,
+      isYielding: false,
+      lowSpeedSec: 0,
+      stalledFrames: 0,
+      maxStalledFrames: 0,
     });
   });
 
@@ -3368,6 +3470,10 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       mc.totalDist = mc.gridProgress;
       mc.curLaneOffset = mc.gridLane;
       mc.curSpeedMps = 0;
+      mc.isYielding = false;
+      mc.lowSpeedSec = 0;
+      mc.stalledFrames = 0;
+      mc.maxStalledFrames = 0;
       const pos = sampleCircuitLoop(mc.progress, mc.curLaneOffset);
       mc.x = pos.x;
       mc.z = pos.z;
@@ -3410,6 +3516,10 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       cyc.curLaneOffset = cyc.gridLane;
       cyc.curSpeedMps = 0;
       cyc.hitTimer = 0;
+      cyc.isYielding = false;
+      cyc.lowSpeedSec = 0;
+      cyc.stalledFrames = 0;
+      cyc.maxStalledFrames = 0;
       const pos = sampleCircuitLoop(cyc.progress, cyc.curLaneOffset);
       cyc.x = pos.x;
       cyc.z = pos.z;
@@ -3430,6 +3540,10 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       ra.curLaneOffset = ra.gridLane;
       ra.curSpeedMps = 0;
       ra.hitTimer = 0;
+      ra.isYielding = false;
+      ra.lowSpeedSec = 0;
+      ra.stalledFrames = 0;
+      ra.maxStalledFrames = 0;
       const pos = sampleCircuitLoop(ra.progress, ra.curLaneOffset);
       ra.x = pos.x;
       ra.z = pos.z;
@@ -4188,80 +4302,77 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         lookAhead: number,
         maxLaneHalf: number,
         selfType: 'dray' | 'car' | 'cyclist' | 'van' | 'animal',
-        selfIdx: number
+        selfIdx: number,
+        selfLowSpeedSec = 0
       ): { targetLane: number; targetSpeed: number } => {
-        let targetLane = baseLane;
-        let targetSpeed = baseSpeed;
-        let closestBlockingFwd = Infinity;
+        interface FrenetObs {
+          fwdArc: number;
+          lane: number;
+          r: number;
+          speed: number;
+          clearLat: number;
+          isPlayer: boolean;
+          isYielding: boolean;
+          isStatic: boolean;
+        }
+        const obsList: FrenetObs[] = [];
 
-        const considerFrenetObstacle = (obsDist: number, obsLane: number, obsR: number, obsSpeed: number) => {
+        const considerFrenetObstacle = (
+          obsDist: number,
+          obsLane: number,
+          obsR: number,
+          obsSpeed: number,
+          isPlayer = false,
+          isYielding = false,
+          isStatic = false
+        ) => {
           let fwdArc = obsDist - myProgress;
           if (fwdArc > TOTAL_CIRCUIT_LEN * 0.5) fwdArc -= TOTAL_CIRCUIT_LEN;
           if (fwdArc < -TOTAL_CIRCUIT_LEN * 0.5) fwdArc += TOTAL_CIRCUIT_LEN;
-          const tailKeepClear = myRadius + obsR + 1.5;
+          const tailKeepClear = isPlayer
+            ? myRadius + obsR + 2.4
+            : Math.min(0.65, (myRadius + obsR) * 0.35);
           if (fwdArc <= -tailKeepClear || fwdArc >= lookAhead) return;
-
-          const clearLat = myRadius + obsR + 0.85;
-          const blocksPath =
-            Math.abs(curLane - obsLane) < clearLat || Math.abs(targetLane - obsLane) < clearLat;
-          if (!blocksPath) return;
-
-          if (fwdArc < closestBlockingFwd) {
-            closestBlockingFwd = fwdArc;
-            const leftCand = obsLane - clearLat;
-            const rightCand = obsLane + clearLat;
-            const leftFits = Math.abs(leftCand) <= maxLaneHalf;
-            const rightFits = Math.abs(rightCand) <= maxLaneHalf;
-
-            let chosen = targetLane;
-            if (Math.abs(curLane - obsLane) > 0.25) {
-              // Hysteresis: hold the side we are already passing on unless blocked by kerb
-              const preferRight = curLane >= obsLane;
-              if (preferRight && rightFits) chosen = rightCand;
-              else if (!preferRight && leftFits) chosen = leftCand;
-              else if (rightFits) chosen = rightCand;
-              else if (leftFits) chosen = leftCand;
-              else chosen = THREE.MathUtils.clamp(obsLane >= 0 ? -maxLaneHalf : maxLaneHalf, -maxLaneHalf, maxLaneHalf);
-            } else {
-              if (leftFits && rightFits) {
-                chosen = Math.abs(leftCand - baseLane) <= Math.abs(rightCand - baseLane) ? leftCand : rightCand;
-              } else if (leftFits) {
-                chosen = leftCand;
-              } else if (rightFits) {
-                chosen = rightCand;
-              } else {
-                chosen = THREE.MathUtils.clamp(obsLane >= 0 ? -maxLaneHalf : maxLaneHalf, -maxLaneHalf, maxLaneHalf);
-              }
-            }
-            targetLane = THREE.MathUtils.clamp(chosen, -maxLaneHalf, maxLaneHalf);
-
-            if (fwdArc > 0 && Math.abs(curLane - obsLane) < clearLat * 0.88) {
-              const gap = fwdArc - (myRadius + obsR);
-              const minPassSpeed =
-                obsSpeed <= 0.01 ? Math.max(1.2, baseSpeed * 0.48) : Math.max(0.8, obsSpeed * 0.86);
-              if (gap < 2.4) {
-                targetSpeed = Math.min(targetSpeed, minPassSpeed);
-              } else if (gap < 6.2) {
-                const t = (gap - 2.4) / 3.8;
-                targetSpeed = Math.min(targetSpeed, minPassSpeed + (baseSpeed - minPassSpeed) * t);
-              }
-            }
-          }
+          const clearLat = myRadius + obsR + (isPlayer ? 1.05 : 0.65);
+          obsList.push({
+            fwdArc,
+            lane: obsLane,
+            r: obsR,
+            speed: obsSpeed,
+            clearLat,
+            isPlayer,
+            isYielding,
+            isStatic,
+          });
         };
 
         for (let k = 0; k < parkedCarFrenet.length; k++) {
-          considerFrenetObstacle(parkedCarFrenet[k].dist, parkedCarFrenet[k].lane, parkedCarFrenet[k].radius, 0);
+          considerFrenetObstacle(parkedCarFrenet[k].dist, parkedCarFrenet[k].lane, parkedCarFrenet[k].radius, 0, false, false, true);
         }
         for (let k = 0; k < roadObsFrenet.length; k++) {
-          considerFrenetObstacle(roadObsFrenet[k].dist, roadObsFrenet[k].lane, roadObsFrenet[k].radius, 0);
+          considerFrenetObstacle(roadObsFrenet[k].dist, roadObsFrenet[k].lane, roadObsFrenet[k].radius, 0, false, false, true);
         }
         for (let k = 0; k < movingDrays.length; k++) {
           if (selfType === 'dray' && k === selfIdx) continue;
-          considerFrenetObstacle(movingDrays[k].progress, movingDrays[k].curLaneOffset, 1.75, movingDrays[k].curSpeedMps);
+          considerFrenetObstacle(
+            movingDrays[k].progress,
+            movingDrays[k].curLaneOffset,
+            1.75,
+            movingDrays[k].curSpeedMps,
+            false,
+            movingDrays[k].isYielding
+          );
         }
         for (let k = 0; k < movingCars.length; k++) {
           if (selfType === 'car' && k === selfIdx) continue;
-          considerFrenetObstacle(movingCars[k].progress, movingCars[k].curLaneOffset, 1.55, movingCars[k].curSpeedMps);
+          considerFrenetObstacle(
+            movingCars[k].progress,
+            movingCars[k].curLaneOffset,
+            1.55,
+            movingCars[k].curSpeedMps,
+            false,
+            movingCars[k].isYielding
+          );
         }
         const drayProj = projectToCircuitLoop(breweryDray.x, breweryDray.z);
         if (Math.abs(drayProj.laneOffset) < 6.8) {
@@ -4273,7 +4384,9 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
             movingCyclists[k].progress,
             movingCyclists[k].curLaneOffset,
             0.68,
-            movingCyclists[k].curSpeedMps
+            movingCyclists[k].curSpeedMps,
+            false,
+            movingCyclists[k].isYielding
           );
         }
         if (currentTrialMode === 'race') {
@@ -4283,17 +4396,138 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
               raceAnimals[k].progress,
               raceAnimals[k].curLaneOffset,
               raceAnimals[k].radius,
-              raceAnimals[k].curSpeedMps
+              raceAnimals[k].curSpeedMps,
+              false,
+              raceAnimals[k].isYielding
             );
           }
         }
         if (player) {
-          considerFrenetObstacle(playerSegDist, playerLaneOffset, 1.35, Math.max(0, pSpeed));
+          considerFrenetObstacle(playerSegDist, playerLaneOffset, 1.55, Math.max(0, pSpeed), true);
         }
         if (piperProj) {
           considerFrenetObstacle(piperProj.dist, piperProj.laneOffset, 0.55, 0.6);
         }
-        return { targetLane, targetSpeed };
+
+        if (obsList.length === 0) {
+          return { targetLane: baseLane, targetSpeed: baseSpeed };
+        }
+
+        const candidateSet = new Set<number>();
+        const addCand = (v: number) => {
+          candidateSet.add(Number(THREE.MathUtils.clamp(v, -maxLaneHalf, maxLaneHalf).toFixed(3)));
+        };
+        addCand(baseLane);
+        addCand(curLane);
+        addCand(0);
+        addCand(-maxLaneHalf);
+        addCand(maxLaneHalf);
+        addCand(-maxLaneHalf * 0.72);
+        addCand(maxLaneHalf * 0.72);
+        for (let k = 0; k < obsList.length; k++) {
+          const o = obsList[k];
+          addCand(o.lane - o.clearLat);
+          addCand(o.lane + o.clearLat);
+        }
+
+        let bestLane = THREE.MathUtils.clamp(baseLane, -maxLaneHalf, maxLaneHalf);
+        let bestCost = Infinity;
+        for (const cand of candidateSet) {
+          let cost = Math.abs(cand - baseLane) * 0.45 + Math.abs(cand - curLane) * 0.85;
+          for (let k = 0; k < obsList.length; k++) {
+            const o = obsList[k];
+            const rearScale = o.fwdArc < 0 && !o.isPlayer ? 0.35 : 1.0;
+            const timeWeight = ((o.isPlayer ? 4.8 : 2.2) * rearScale) / Math.max(0.6, Math.max(0, o.fwdArc) + 1.2);
+            const latGapCand = Math.abs(cand - o.lane);
+            if (latGapCand < o.clearLat) {
+              const deficit = o.clearLat - latGapCand;
+              cost += deficit * deficit * 14.0 * timeWeight;
+            }
+            if (
+              o.fwdArc > -0.6 &&
+              o.fwdArc < 10.5 &&
+              Math.abs(curLane - o.lane) > 0.25 &&
+              (curLane - o.lane) * (cand - o.lane) < 0
+            ) {
+              cost += (o.isPlayer ? 60.0 : 28.0) * timeWeight;
+            }
+          }
+          if (cost < bestCost) {
+            bestCost = cost;
+            bestLane = cand;
+          }
+        }
+
+        let targetSpeed = baseSpeed;
+        let blockedByPlayer = false;
+        let closestBlockingLane: number | null = null;
+        let closestBlockingGap = Infinity;
+        for (let k = 0; k < obsList.length; k++) {
+          const o = obsList[k];
+          if (o.fwdArc <= 0) continue;
+          if (Math.abs(curLane - o.lane) < o.clearLat * 0.94) {
+            const gap = o.fwdArc - (myRadius + o.r);
+            if (gap < closestBlockingGap) {
+              closestBlockingGap = gap;
+              closestBlockingLane = o.lane;
+            }
+            if (o.speed <= 0.25) {
+              if (o.isPlayer) {
+                if (gap < 2.2) {
+                  targetSpeed = 0;
+                  blockedByPlayer = true;
+                } else if (gap < 6.4) {
+                  const t = (gap - 2.2) / 4.2;
+                  targetSpeed = Math.min(targetSpeed, baseSpeed * t);
+                }
+              } else if (o.isYielding) {
+                const passCreep = Math.max(1.8, baseSpeed * 0.42);
+                if (gap < 1.8) {
+                  targetSpeed = Math.min(targetSpeed, passCreep);
+                } else if (gap < 5.6) {
+                  const t = (gap - 1.8) / 3.8;
+                  targetSpeed = Math.min(targetSpeed, passCreep + (baseSpeed - passCreep) * t);
+                }
+              } else if (o.isStatic) {
+                const steerFloor = Math.max(2.0, baseSpeed * 0.45);
+                if (gap < 2.0) {
+                  targetSpeed = Math.min(targetSpeed, steerFloor);
+                } else if (gap < 5.6) {
+                  const t = (gap - 2.0) / 3.6;
+                  targetSpeed = Math.min(targetSpeed, steerFloor + (baseSpeed - steerFloor) * t);
+                }
+              } else {
+                const floor = Math.max(1.6, baseSpeed * 0.35);
+                if (gap < 1.8) {
+                  targetSpeed = Math.min(targetSpeed, floor);
+                } else if (gap < 5.4) {
+                  const t = (gap - 1.8) / 3.6;
+                  targetSpeed = Math.min(targetSpeed, floor + (baseSpeed - floor) * t);
+                }
+              }
+            } else {
+              const minPassSpeed = Math.max(1.4, o.speed * 0.88);
+              if (gap < 2.4) {
+                targetSpeed = Math.min(targetSpeed, minPassSpeed);
+              } else if (gap < 6.2) {
+                const t = (gap - 2.4) / 3.8;
+                targetSpeed = Math.min(targetSpeed, minPassSpeed + (baseSpeed - minPassSpeed) * t);
+              }
+            }
+          }
+        }
+
+        // Deterministic deadlock breaker: if slowed for >1.6 s (and not yielding nose-to-tail behind stationary player),
+        // nudge lane open and engage steady overtake creep so no AI pair ever stalls out.
+        if (!blockedByPlayer && selfLowSpeedSec > 1.6) {
+          targetSpeed = Math.max(targetSpeed, Math.max(2.4, baseSpeed * 0.52));
+          if (closestBlockingLane !== null && Math.abs(bestLane - closestBlockingLane) < myRadius + 1.8) {
+            const tieDir = closestBlockingLane > 0.15 ? -1 : closestBlockingLane < -0.15 ? 1 : selfIdx % 2 === 0 ? -1 : 1;
+            bestLane = THREE.MathUtils.clamp(tieDir * maxLaneHalf * 0.88, -maxLaneHalf, maxLaneHalf);
+          }
+        }
+
+        return { targetLane: bestLane, targetSpeed };
       };
 
       const advanceAlongCircuit = (
@@ -4335,9 +4569,12 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           14.5,
           5.4,
           'dray',
-          i
+          i,
+          md.lowSpeedSec
         );
         md.curSpeedMps = THREE.MathUtils.damp(md.curSpeedMps, avoid.targetSpeed, 4.5, dt);
+        md.isYielding = md.curSpeedMps < Math.max(0.6, md.speedMps * 0.28);
+        md.lowSpeedSec = md.curSpeedMps < 0.55 ? md.lowSpeedSec + dt : 0;
         const prevX = md.x;
         const prevZ = md.z;
         const step = advanceAlongCircuit(
@@ -4390,6 +4627,12 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         const mc = movingCars[i];
         if (holdRaceField) {
           mc.curSpeedMps = 0;
+          mc.isYielding = false;
+          mc.lowSpeedSec = 0;
+          if (currentTrialMode === 'race') {
+            mc.stalledFrames += 1;
+            if (mc.stalledFrames > mc.maxStalledFrames) mc.maxStalledFrames = mc.stalledFrames;
+          }
           const cPose = computeCarGrounding(mc.x, mc.z, mc.yaw);
           mc.group.rotation.order = 'YXZ';
           mc.group.position.set(mc.x, cPose.y + Math.sin(elapsed * 32 + i) * 0.004, mc.z);
@@ -4441,9 +4684,20 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           16.5,
           5.3,
           'car',
-          i
+          i,
+          mc.lowSpeedSec
         );
         mc.curSpeedMps = THREE.MathUtils.damp(mc.curSpeedMps, avoid.targetSpeed, 5.2, dt);
+        mc.isYielding = mc.curSpeedMps < Math.max(0.6, desiredCruise * 0.25);
+        mc.lowSpeedSec = mc.curSpeedMps < 0.55 ? mc.lowSpeedSec + dt : 0;
+        if (currentTrialMode === 'race') {
+          if (mc.curSpeedMps * 2.23694 < 0.5) {
+            mc.stalledFrames += 1;
+            if (mc.stalledFrames > mc.maxStalledFrames) mc.maxStalledFrames = mc.stalledFrames;
+          } else {
+            mc.stalledFrames = 0;
+          }
+        }
         const prevX = mc.x;
         const prevZ = mc.z;
         const step = advanceAlongCircuit(
@@ -4492,6 +4746,12 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         if (cyc.hitTimer > 0) cyc.hitTimer = Math.max(0, cyc.hitTimer - dt);
         if (holdRaceField) {
           cyc.curSpeedMps = 0;
+          cyc.isYielding = false;
+          cyc.lowSpeedSec = 0;
+          if (currentTrialMode === 'race') {
+            cyc.stalledFrames += 1;
+            if (cyc.stalledFrames > cyc.maxStalledFrames) cyc.maxStalledFrames = cyc.stalledFrames;
+          }
           const cy = getRenderedGroundHeight(cyc.x, cyc.z);
           cyc.group.position.set(cyc.x, cy, cyc.z);
           cyc.group.rotation.z = Math.sin(elapsed * 2.4 + cyc.phase) * 0.03;
@@ -4527,10 +4787,21 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           10.5,
           5.6,
           'cyclist',
-          i
+          i,
+          cyc.lowSpeedSec
         );
         const desiredSpeed = cyc.hitTimer > 0 ? Math.min(avoid.targetSpeed, cyc.speedMps * 0.35) : avoid.targetSpeed;
         cyc.curSpeedMps = THREE.MathUtils.damp(cyc.curSpeedMps, desiredSpeed, 5.5, dt);
+        cyc.isYielding = cyc.curSpeedMps < Math.max(0.6, desiredSpeed * 0.25);
+        cyc.lowSpeedSec = cyc.curSpeedMps < 0.55 ? cyc.lowSpeedSec + dt : 0;
+        if (currentTrialMode === 'race') {
+          if (cyc.curSpeedMps * 2.23694 < 0.5) {
+            cyc.stalledFrames += 1;
+            if (cyc.stalledFrames > cyc.maxStalledFrames) cyc.maxStalledFrames = cyc.stalledFrames;
+          } else {
+            cyc.stalledFrames = 0;
+          }
+        }
         const prevX = cyc.x;
         const prevZ = cyc.z;
         const step = advanceAlongCircuit(
@@ -4669,6 +4940,10 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
             if (ra.hitTimer > 0) ra.hitTimer = Math.max(0, ra.hitTimer - dt);
             if (holdRaceField) {
               ra.curSpeedMps = 0;
+              ra.isYielding = false;
+              ra.lowSpeedSec = 0;
+              ra.stalledFrames += 1;
+              if (ra.stalledFrames > ra.maxStalledFrames) ra.maxStalledFrames = ra.stalledFrames;
               const ry = getRenderedGroundHeight(ra.x, ra.z);
               const idleBob = ra.species === 'goose' ? Math.abs(Math.sin(elapsed * 5.2 + ra.phase)) * 0.015 : 0;
               ra.group.position.set(ra.x, ry + idleBob, ra.z);
@@ -4730,11 +5005,20 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
               targetSpeed,
               ra.radius,
               9.5,
-              4.9,
+              5.2,
               'animal',
-              i
+              i,
+              ra.lowSpeedSec
             );
             ra.curSpeedMps = THREE.MathUtils.damp(ra.curSpeedMps, raAvoid.targetSpeed, 4.6, dt);
+            ra.isYielding = ra.curSpeedMps < Math.max(0.6, targetSpeed * 0.25);
+            ra.lowSpeedSec = ra.curSpeedMps < 0.55 ? ra.lowSpeedSec + dt : 0;
+            if (ra.curSpeedMps * 2.23694 < 0.5) {
+              ra.stalledFrames += 1;
+              if (ra.stalledFrames > ra.maxStalledFrames) ra.maxStalledFrames = ra.stalledFrames;
+            } else {
+              ra.stalledFrames = 0;
+            }
             const prevAX = ra.x;
             const prevAZ = ra.z;
             const aStep = advanceAlongCircuit(
@@ -5245,6 +5529,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           piper.vx = 0;
           piper.vz = 0;
           piper.justHit = true;
+          piper.noFlee = false;
 
           const pushA = Math.atan2(piper.x - pX, piper.z - pZ);
           piper.x = pX + Math.sin(pushA) * 1.95;
@@ -5256,9 +5541,10 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           const toPiperZ = (piper.z - pZ) / (distPiperCar || 1);
           const aimedAtPiper = toPiperX * fwdCarX + toPiperZ * fwdCarZ > 0.25;
           const threatClose =
-            distPiperCar < 12.5 ||
-            (distPiperCar < 24 && pSpeed > 2.2 && aimedAtPiper) ||
-            (distPiperCar < 25 && hornFired);
+            !piper.noFlee &&
+            (distPiperCar < 12.5 ||
+              (distPiperCar < 24 && pSpeed > 2.2 && aimedAtPiper) ||
+              (distPiperCar < 25 && hornFired));
 
           if (threatClose) {
             if (piper.state !== 'fleeing') {
@@ -5291,6 +5577,11 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
             piper.vx = THREE.MathUtils.damp(piper.vx, desX * fleeSpeed, 9.5, dt);
             piper.vz = THREE.MathUtils.damp(piper.vz, desZ * fleeSpeed, 9.5, dt);
             piper.panicLevel = Math.max(0.35, Math.min(1, 1.15 - distPiperCar / 26));
+          } else if (piper.noFlee) {
+            // QA deterministic target mode: hold lane while playing pipes until struck
+            piper.vx = 0;
+            piper.vz = 0;
+            piper.panicLevel = THREE.MathUtils.damp(piper.panicLevel, 0, 5, dt);
           } else {
             // Calm Harbour St patrol while playing bagpipes
             if (piper.x > 34) piper.patrolDir = -1;
@@ -5446,6 +5737,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           piper.vx = 0;
           piper.vz = 0;
           piper.justHit = true;
+          piper.noFlee = false;
           piperHitQueued = true;
           piper.x += pushDirX * 1.45;
           piper.z += pushDirZ * 1.45;
@@ -5499,6 +5791,9 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         const ra = raceAnimals[idx];
         ra.hitTimer = 1.4;
         ra.curSpeedMps = Math.max(1.4, ra.curSpeedMps * 0.38);
+      } else if (obs.actorType === 'car' && idx >= 0 && idx < movingCars.length) {
+        const mc = movingCars[idx];
+        mc.curSpeedMps = Math.max(0.6, mc.curSpeedMps * 0.35);
       } else if (obs.actorType === 'barrel' && idx >= 0 && idx < beerBarrels.length) {
         const br = beerBarrels[idx];
         br.vx = pushDirX * bounceSpd * 1.45;
@@ -5814,6 +6109,10 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           mc.totalDist = spec.startProgress;
           mc.curSpeedMps = spec.speedMps;
           mc.curLaneOffset = spec.laneOffset;
+          mc.isYielding = false;
+          mc.lowSpeedSec = 0;
+          mc.stalledFrames = 0;
+          mc.maxStalledFrames = 0;
           const pos = sampleCircuitLoop(mc.progress, mc.curLaneOffset);
           mc.x = pos.x;
           mc.z = pos.z;
@@ -5837,6 +6136,10 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           cyc.curSpeedMps = spec.speedMps;
           cyc.curLaneOffset = spec.laneOffset;
           cyc.hitTimer = 0;
+          cyc.isYielding = false;
+          cyc.lowSpeedSec = 0;
+          cyc.stalledFrames = 0;
+          cyc.maxStalledFrames = 0;
           const pos = sampleCircuitLoop(cyc.progress, cyc.curLaneOffset);
           cyc.x = pos.x;
           cyc.z = pos.z;
@@ -5856,6 +6159,10 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           ra.curLaneOffset = ra.gridLane;
           ra.curSpeedMps = ra.speedMps;
           ra.hitTimer = 0;
+          ra.isYielding = false;
+          ra.lowSpeedSec = 0;
+          ra.stalledFrames = 0;
+          ra.maxStalledFrames = 0;
           const pos = sampleCircuitLoop(ra.progress, ra.curLaneOffset);
           ra.x = pos.x;
           ra.z = pos.z;
@@ -5923,6 +6230,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         piper.panicLevel = 0;
         piper.dodgeSeed = 1;
         piper.justHit = false;
+        piper.noFlee = false;
         piperHitQueued = false;
         piperBodyPivot.rotation.set(0, 0, 0);
         piperBodyPivot.position.y = 0;
@@ -5950,6 +6258,8 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         piper.state = saved.piper.state;
         piper.panicTimer = saved.piper.panicTimer;
         piper.downTimer = saved.piper.downTimer;
+        piper.noFlee = Boolean(saved.piper.noFlee);
+        piper.justHit = false;
         piperBodyPivot.rotation.set(piper.state === 'down' ? Math.PI * 0.48 : 0, 0, 0);
         piperBodyPivot.position.y = piper.state === 'down' ? 0.16 : 0;
         piperGroup.position.set(piper.x, getRenderedGroundHeight(piper.x, piper.z), piper.z);
@@ -5985,6 +6295,10 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           else if (ov.progress !== undefined) mc.totalDist = ov.progress;
           if (ov.laneOffset !== undefined) mc.curLaneOffset = ov.laneOffset;
           if (ov.speed !== undefined) mc.curSpeedMps = ov.speed;
+          mc.isYielding = false;
+          mc.lowSpeedSec = 0;
+          mc.stalledFrames = 0;
+          mc.maxStalledFrames = 0;
           const sampled = sampleCircuitLoop(mc.progress, mc.curLaneOffset);
           mc.x = ov.x ?? sampled.x;
           mc.z = ov.z ?? sampled.z;
@@ -6006,6 +6320,8 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           if (ov.progress !== undefined) md.progress = ov.progress;
           if (ov.laneOffset !== undefined) md.curLaneOffset = ov.laneOffset;
           if (ov.speed !== undefined) md.curSpeedMps = ov.speed;
+          md.isYielding = false;
+          md.lowSpeedSec = 0;
           const sampled = sampleCircuitLoop(md.progress, md.curLaneOffset);
           md.x = ov.x ?? sampled.x;
           md.z = ov.z ?? sampled.z;
@@ -6030,6 +6346,10 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           else if (ov.progress !== undefined) cyc.totalDist = ov.progress;
           if (ov.laneOffset !== undefined) cyc.curLaneOffset = ov.laneOffset;
           if (ov.speed !== undefined) cyc.curSpeedMps = ov.speed;
+          cyc.isYielding = false;
+          cyc.lowSpeedSec = 0;
+          cyc.stalledFrames = 0;
+          cyc.maxStalledFrames = 0;
           const sampled = sampleCircuitLoop(cyc.progress, cyc.curLaneOffset);
           cyc.x = ov.x ?? sampled.x;
           cyc.z = ov.z ?? sampled.z;
@@ -6050,6 +6370,10 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           else if (ov.progress !== undefined) ra.totalDist = ov.progress;
           if (ov.laneOffset !== undefined) ra.curLaneOffset = ov.laneOffset;
           if (ov.speed !== undefined) ra.curSpeedMps = ov.speed;
+          ra.isYielding = false;
+          ra.lowSpeedSec = 0;
+          ra.stalledFrames = 0;
+          ra.maxStalledFrames = 0;
           const sampled = sampleCircuitLoop(ra.progress, ra.curLaneOffset);
           ra.x = ov.x ?? sampled.x;
           ra.z = ov.z ?? sampled.z;
@@ -6060,6 +6384,42 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           obstacles[ra.obsIndex].z = ra.z;
         }
       }
+    },
+    getRaceHealth: (): RaceEntrantHealthEntry[] => {
+      const out: RaceEntrantHealthEntry[] = [];
+      for (let i = 0; i < movingCars.length; i++) {
+        const mc = movingCars[i];
+        out.push({
+          id: mc.id,
+          progress: Number(mc.totalDist.toFixed(3)),
+          speed: Number((mc.curSpeedMps * 2.23694).toFixed(3)),
+          stalledFrames: mc.stalledFrames,
+          maxStalledFrames: mc.maxStalledFrames,
+        });
+      }
+      for (let i = 0; i < movingCyclists.length; i++) {
+        const cyc = movingCyclists[i];
+        out.push({
+          id: cyc.id,
+          progress: Number(cyc.totalDist.toFixed(3)),
+          speed: Number((cyc.curSpeedMps * 2.23694).toFixed(3)),
+          stalledFrames: cyc.stalledFrames,
+          maxStalledFrames: cyc.maxStalledFrames,
+        });
+      }
+      if (currentTrialMode === 'race') {
+        for (let i = 0; i < raceAnimals.length; i++) {
+          const ra = raceAnimals[i];
+          out.push({
+            id: ra.id,
+            progress: Number(ra.totalDist.toFixed(3)),
+            speed: Number((ra.curSpeedMps * 2.23694).toFixed(3)),
+            stalledFrames: ra.stalledFrames,
+            maxStalledFrames: ra.maxStalledFrames,
+          });
+        }
+      }
+      return out;
     },
     getRivalMapPoints: () => {
       const pts: { x: number; z: number; category: RaceEntrantCategory }[] = movingCars.map((mc) => ({
@@ -6155,7 +6515,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       }
       return out;
     },
-    getPiperMapPoint: () => ({ x: piper.x, z: piper.z, down: piper.state === 'down' }),
+    getPiperMapPoint: () => ({ x: piper.x, z: piper.z, down: piper.state === 'down', state: piper.state }),
     getRacePosition: (px: number, pz: number, playerLap: number): number => {
       const standings = computeRaceStandings(px, pz, playerLap);
       return standings.find((s) => s.isPlayer)?.rank ?? 1;
@@ -6304,8 +6664,50 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
     getGroundingAudit: (): GroundingAuditResult => {
       const threshold = 0.02;
       const entries: GroundingSampleEntry[] = [];
-      const pushSample = (kind: string, id: string, x: number, z: number, actualY: number, groundY: number) => {
-        entries.push({ kind, id, x, z, actualY, groundY, delta: actualY - groundY });
+      const rayTargets: THREE.Object3D[] = [];
+      if (getWalkableMeshes) {
+        const worldTargets = getWalkableMeshes();
+        for (let i = 0; i < worldTargets.length; i++) {
+          rayTargets.push(worldTargets[i]);
+        }
+      }
+      if (bandStandDeckMesh) {
+        rayTargets.push(bandStandDeckMesh);
+      }
+      if (rayTargets.length > 0) {
+        for (let i = 0; i < rayTargets.length; i++) {
+          rayTargets[i].updateMatrixWorld(true);
+        }
+      }
+      const raycaster = new THREE.Raycaster();
+      const rayOrigin = new THREE.Vector3();
+      const rayDir = new THREE.Vector3(0, -1, 0);
+
+      const sampleRenderedSurface = (x: number, z: number, actualY: number): { groundY: number; surface: string } => {
+        if (rayTargets.length > 0) {
+          const fallbackY = getRenderedGroundHeight(x, z);
+          rayOrigin.set(x, Math.max(fallbackY, actualY) + 12, z);
+          raycaster.set(rayOrigin, rayDir);
+          const hits = raycaster.intersectObjects(rayTargets, false);
+          if (hits.length > 0) {
+            const hit = hits[0];
+            const rawLbl = hit.object.userData?.surfaceLabel;
+            const surface =
+              typeof rawLbl === 'string' && rawLbl.length > 0 && rawLbl !== 'terrain'
+                ? rawLbl
+                : getTerrainHeightAndSurface(x, z, true).surface;
+            return { groundY: hit.point.y, surface };
+          }
+        }
+        return {
+          groundY: getRenderedGroundHeight(x, z),
+          surface: getTerrainHeightAndSurface(x, z, true).surface,
+        };
+      };
+
+      const pushSample = (kind: string, id: string, x: number, z: number, actualY: number) => {
+        const { groundY, surface } = sampleRenderedSurface(x, z, actualY);
+        entries.push({ kind, id, surface, x, z, actualY, groundY, delta: actualY - groundY });
       };
 
       const checkDrayContacts = (
@@ -6339,7 +6741,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           const wx = rootX + x1 * cosY + z2 * sinY;
           const wz = rootZ - x1 * sinY + z2 * cosY;
           const wy = rootY + y2;
-          pushSample(kind, `${id}:${tag}`, wx, wz, wy, getRenderedGroundHeight(wx, wz));
+          pushSample(kind, `${id}:${tag}`, wx, wz, wy);
         }
       };
 
@@ -6370,7 +6772,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
           const wx = rootX + x1 * cosY + z2 * sinY;
           const wz = rootZ - x1 * sinY + z2 * cosY;
           const wy = rootY + y2;
-          pushSample(kind, `${id}:${tag}`, wx, wz, wy, getRenderedGroundHeight(wx, wz));
+          pushSample(kind, `${id}:${tag}`, wx, wz, wy);
         }
       };
 
@@ -6400,8 +6802,7 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
             `${bc.blk.id}-spec-${s}`,
             wx,
             wz,
-            bc.baseH + so.sp.group.position.y,
-            getRenderedGroundHeight(wx, wz)
+            bc.baseH + so.sp.group.position.y
           );
         }
       }
@@ -6409,22 +6810,15 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       for (let i = 0; i < spectators.length; i++) {
         const sp = spectators[i];
         if (sp.collidable) {
-          pushSample('spectator', `spec-${i}`, sp.x, sp.z, sp.group.position.y, getRenderedGroundHeight(sp.x, sp.z));
+          pushSample('spectator', `spec-${i}`, sp.x, sp.z, sp.group.position.y);
         } else if (bandStandSpectators.has(sp)) {
-          pushSample(
-            'bandstand-spectator',
-            `band-${i}`,
-            sp.x,
-            sp.z,
-            bandStandGroup.position.y + sp.group.position.y,
-            bandStandGroup.position.y + 0.36
-          );
+          pushSample('bandstand-spectator', `band-${i}`, sp.x, sp.z, bandStandGroup.position.y + sp.group.position.y);
         }
       }
 
       for (let i = 0; i < walkers.length; i++) {
         const w = walkers[i];
-        pushSample('walker', `walker-${i}`, w.x, w.z, w.group.position.y, getRenderedGroundHeight(w.x, w.z));
+        pushSample('walker', `walker-${i}`, w.x, w.z, w.group.position.y);
       }
 
       pushSample(
@@ -6432,45 +6826,37 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         'constable-finch',
         SPEED_TRAP_ZONE.constableX,
         SPEED_TRAP_ZONE.constableZ,
-        constableFinch.group.position.y,
-        getRenderedGroundHeight(SPEED_TRAP_ZONE.constableX, SPEED_TRAP_ZONE.constableZ)
+        constableFinch.group.position.y
       );
       for (let i = 0; i < beatConstables.length; i++) {
         const cop = beatConstables[i];
-        pushSample('constable', `beat-${i}`, cop.x, cop.z, cop.group.position.y, getRenderedGroundHeight(cop.x, cop.z));
+        pushSample('constable', `beat-${i}`, cop.x, cop.z, cop.group.position.y);
       }
-      pushSample(
-        'piper',
-        'angus-piper',
-        piper.x,
-        piper.z,
-        piperGroup.position.y,
-        getRenderedGroundHeight(piper.x, piper.z)
-      );
+      pushSample('piper', 'angus-piper', piper.x, piper.z, piperGroup.position.y);
 
       for (let i = 0; i < dogs.length; i++) {
         const dg = dogs[i];
         const actualY = dg.speed > 0.5 || dg.barkLevel > 0.25 ? getRenderedGroundHeight(dg.x, dg.z) : dg.group.position.y;
-        pushSample('dog', `dog-${i}`, dg.x, dg.z, actualY, getRenderedGroundHeight(dg.x, dg.z));
+        pushSample('dog', `dog-${i}`, dg.x, dg.z, actualY);
       }
       for (let i = 0; i < sheepList.length; i++) {
         const sh = sheepList[i];
         const speedMag = Math.hypot(sh.vx, sh.vz);
         const actualY = sh.panicTimer > 0 && speedMag > 1.0 ? getRenderedGroundHeight(sh.x, sh.z) : sh.group.position.y;
-        pushSample('sheep', `sheep-${i}`, sh.x, sh.z, actualY, getRenderedGroundHeight(sh.x, sh.z));
+        pushSample('sheep', `sheep-${i}`, sh.x, sh.z, actualY);
       }
       for (let i = 0; i < looseHorseMeshes.length; i++) {
         const h = looseHorseMeshes[i];
-        pushSample('horse', `loose-horse-${i}`, h.x, h.z, h.group.position.y, getRenderedGroundHeight(h.x, h.z));
+        pushSample('horse', `loose-horse-${i}`, h.x, h.z, h.group.position.y);
       }
       for (let i = 0; i < streetCats.length; i++) {
         const cat = streetCats[i];
-        pushSample('cat', `cat-${i}`, cat.x, cat.z, cat.group.position.y, getRenderedGroundHeight(cat.x, cat.z));
+        pushSample('cat', `cat-${i}`, cat.x, cat.z, cat.group.position.y);
       }
       for (let i = 0; i < streetGeese.length; i++) {
         const g = streetGeese[i];
         const actualY = g.flee > 0 ? getRenderedGroundHeight(g.x, g.z) : g.group.position.y;
-        pushSample('goose', `goose-${i}`, g.x, g.z, actualY, getRenderedGroundHeight(g.x, g.z));
+        pushSample('goose', `goose-${i}`, g.x, g.z, actualY);
       }
 
       for (let i = 0; i < parkedCarMeshes.length; i++) {
@@ -6508,28 +6894,22 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
       );
       for (let i = 0; i < movingCyclists.length; i++) {
         const cyc = movingCyclists[i];
-        pushSample('cyclist', cyc.id, cyc.x, cyc.z, cyc.group.position.y, getRenderedGroundHeight(cyc.x, cyc.z));
+        pushSample('cyclist', cyc.id, cyc.x, cyc.z, cyc.group.position.y);
       }
       if (currentTrialMode === 'race') {
-        pushSample(
-          'marshal',
-          'race-marshal',
-          marshalX,
-          marshalZ,
-          marshalGroup.position.y,
-          getRenderedGroundHeight(marshalX, marshalZ)
-        );
+        pushSample('marshal', 'race-marshal', marshalX, marshalZ, marshalGroup.position.y);
         for (let i = 0; i < raceAnimals.length; i++) {
           const ra = raceAnimals[i];
           const actualY =
             !raceHeldOnGrid && ra.curSpeedMps > 0.4 ? getRenderedGroundHeight(ra.x, ra.z) : ra.group.position.y;
-          pushSample('race-animal', ra.id, ra.x, ra.z, actualY, getRenderedGroundHeight(ra.x, ra.z));
+          pushSample('race-animal', ra.id, ra.x, ra.z, actualY);
         }
       }
 
       let maxAbsDelta = 0;
       let worst: GroundingSampleEntry | null = null;
       const violations: GroundingSampleEntry[] = [];
+      const bySurface: Record<string, GroundingSurfaceSummary> = {};
       for (let i = 0; i < entries.length; i++) {
         const e = entries[i];
         const absD = Math.abs(e.delta);
@@ -6540,6 +6920,19 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         if (absD > threshold) {
           violations.push(e);
         }
+        let surfStats = bySurface[e.surface];
+        if (!surfStats) {
+          surfStats = { surface: e.surface, count: 0, maxAbsDelta: 0, worstId: null, violationCount: 0 };
+          bySurface[e.surface] = surfStats;
+        }
+        surfStats.count++;
+        if (absD > surfStats.maxAbsDelta) {
+          surfStats.maxAbsDelta = absD;
+          surfStats.worstId = e.id;
+        }
+        if (absD > threshold) {
+          surfStats.violationCount++;
+        }
       }
       return {
         ok: violations.length === 0,
@@ -6547,8 +6940,10 @@ export function buildOamaruTraffic(): OamaruTrafficHandle {
         maxAbsDelta,
         worst,
         violations,
+        bySurface,
       };
     },
+    getFootprintEntries: (): readonly FootprintAuditEntry[] => trafficFootprintEntries,
     dispose: () => {
       disposables.forEach((d) => d.dispose());
     },

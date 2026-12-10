@@ -23,7 +23,7 @@ import type {
 } from './types';
 
 export const GAME_STATE_SCHEMA_VERSION = 1 as const;
-export const GAME_STATE_APP_VERSION = 'v1.9.0';
+export const GAME_STATE_APP_VERSION = 'v1.9.2';
 
 export interface GameStateMode {
   trialMode: TrialMode;
@@ -1297,7 +1297,7 @@ export function validateAndNormalizeGameState(raw: unknown): ValidationOutcome {
       }
       if (hl.pitch !== undefined) {
         if (!isFiniteNum(hl.pitch)) return fail('Invalid view.headLook.pitch.');
-        out.view.headLook.pitch = Math.max(-0.49, Math.min(0.66, hl.pitch));
+        out.view.headLook.pitch = Math.max(-0.61, Math.min(0.61, hl.pitch));
       }
       if (hl.targetYaw !== undefined) {
         if (!isFiniteNum(hl.targetYaw)) return fail('Invalid view.headLook.targetYaw.');
@@ -1307,7 +1307,7 @@ export function validateAndNormalizeGameState(raw: unknown): ValidationOutcome {
       }
       if (hl.targetPitch !== undefined) {
         if (!isFiniteNum(hl.targetPitch)) return fail('Invalid view.headLook.targetPitch.');
-        out.view.headLook.targetPitch = Math.max(-0.49, Math.min(0.66, hl.targetPitch));
+        out.view.headLook.targetPitch = Math.max(-0.61, Math.min(0.61, hl.targetPitch));
       } else {
         out.view.headLook.targetPitch = out.view.headLook.pitch;
       }
@@ -1368,3 +1368,191 @@ export function validateAndNormalizeGameState(raw: unknown): ValidationOutcome {
     },
   };
 }
+
+export interface GameStateDiffEntry {
+  path: string;
+  a: unknown;
+  b: unknown;
+}
+
+export interface GameStateDiffOptions {
+  pos?: number;
+  angle?: number;
+  ignore?: string[];
+}
+
+export interface GameStateDiffResult {
+  same: boolean;
+  diffs: GameStateDiffEntry[];
+  summary: string;
+}
+
+const POSITION_DIFF_PATHS = new Set<string>([
+  'car.x',
+  'car.y',
+  'car.z',
+  'people.arthur.guidedTour.traveledMeters',
+  'people.arthur.guidedTour.lastCircuitDist',
+]);
+
+const ANGLE_DIFF_PATHS = new Set<string>([
+  'car.yaw',
+  'car.pitch',
+  'car.roll',
+  'car.steerAngle',
+  'view.headLook.yaw',
+  'view.headLook.pitch',
+  'view.headLook.targetYaw',
+  'view.headLook.targetPitch',
+]);
+
+function isPositionDiffPath(path: string): boolean {
+  return (
+    POSITION_DIFF_PATHS.has(path) ||
+    path.endsWith('.x') ||
+    path.endsWith('.y') ||
+    path.endsWith('.z')
+  );
+}
+
+function isAngleDiffPath(path: string): boolean {
+  return ANGLE_DIFF_PATHS.has(path) || path.endsWith('.yaw');
+}
+
+function isPathIgnored(path: string, ignoreList: readonly string[]): boolean {
+  if (!path || ignoreList.length === 0) return false;
+  for (let i = 0; i < ignoreList.length; i++) {
+    const pattern = ignoreList[i];
+    if (!pattern) continue;
+    if (path === pattern || path.startsWith(`${pattern}.`) || path.startsWith(`${pattern}[`)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function formatDiffSummary(diffs: readonly GameStateDiffEntry[]): string {
+  if (diffs.length === 0) return '0 diffs';
+  const listed = diffs
+    .slice(0, 6)
+    .map((d) => d.path || 'root')
+    .join(', ');
+  return `${diffs.length} diff${diffs.length === 1 ? '' : 's'}: ${listed}${diffs.length > 6 ? ', ...' : ''}`;
+}
+
+/**
+ * Compares two GameState-shaped records and returns every differing leaf path.
+ * Refuses/reports schemaVersion mismatches cleanly without throwing.
+ */
+export function diffGameStates(
+  a: unknown,
+  b: unknown,
+  opts?: GameStateDiffOptions
+): GameStateDiffResult {
+  const posTol = isFiniteNum(opts?.pos) && opts.pos >= 0 ? opts.pos : 0.01;
+  const angleTol = isFiniteNum(opts?.angle) && opts.angle >= 0 ? opts.angle : 0.01;
+  const ignoreList = Array.isArray(opts?.ignore)
+    ? opts.ignore.filter((v): v is string => typeof v === 'string' && v.length > 0)
+    : [];
+
+  if (!isPlainObject(a) || !isPlainObject(b)) {
+    const same = Object.is(a, b);
+    const diffs = same ? [] : [{ path: 'root', a, b }];
+    return { same, diffs, summary: formatDiffSummary(diffs) };
+  }
+
+  if (a.schemaVersion !== b.schemaVersion && !isPathIgnored('schemaVersion', ignoreList)) {
+    const diffs: GameStateDiffEntry[] = [
+      { path: 'schemaVersion', a: a.schemaVersion, b: b.schemaVersion },
+    ];
+    return { same: false, diffs, summary: formatDiffSummary(diffs) };
+  }
+
+  const diffs: GameStateDiffEntry[] = [];
+  const visited = new WeakSet<object>();
+
+  const walk = (path: string, va: unknown, vb: unknown) => {
+    if (isPathIgnored(path, ignoreList)) return;
+    if (Object.is(va, vb)) return;
+
+    if (typeof va === 'number' && typeof vb === 'number') {
+      if (!Number.isFinite(va) || !Number.isFinite(vb)) {
+        if (!Number.isNaN(va) || !Number.isNaN(vb)) {
+          diffs.push({ path, a: va, b: vb });
+        }
+        return;
+      }
+      if (isAngleDiffPath(path)) {
+        const delta = Math.abs(Math.atan2(Math.sin(va - vb), Math.cos(va - vb)));
+        if (delta > angleTol) {
+          diffs.push({ path, a: va, b: vb });
+        }
+        return;
+      }
+      if (isPositionDiffPath(path)) {
+        if (Math.abs(va - vb) > posTol) {
+          diffs.push({ path, a: va, b: vb });
+        }
+        return;
+      }
+      if (Math.abs(va - vb) > 1e-6) {
+        diffs.push({ path, a: va, b: vb });
+      }
+      return;
+    }
+
+    if (Array.isArray(va) && Array.isArray(vb)) {
+      if (visited.has(va) || visited.has(vb)) return;
+      visited.add(va);
+      visited.add(vb);
+      const maxLen = Math.max(va.length, vb.length);
+      for (let i = 0; i < maxLen; i++) {
+        const itemPath = `${path}[${i}]`;
+        if (i >= va.length) {
+          if (!isPathIgnored(itemPath, ignoreList)) diffs.push({ path: itemPath, a: undefined, b: vb[i] });
+        } else if (i >= vb.length) {
+          if (!isPathIgnored(itemPath, ignoreList)) diffs.push({ path: itemPath, a: va[i], b: undefined });
+        } else {
+          walk(itemPath, va[i], vb[i]);
+        }
+      }
+      return;
+    }
+
+    if (isPlainObject(va) && isPlainObject(vb)) {
+      if (visited.has(va) || visited.has(vb)) return;
+      visited.add(va);
+      visited.add(vb);
+      const seenKeys = new Set<string>();
+      const keysA = Object.keys(va);
+      const keysB = Object.keys(vb);
+      for (const k of keysA) {
+        seenKeys.add(k);
+        const nextPath = path ? `${path}.${k}` : k;
+        if (Object.prototype.hasOwnProperty.call(vb, k)) {
+          walk(nextPath, va[k], vb[k]);
+        } else if (!isPathIgnored(nextPath, ignoreList)) {
+          diffs.push({ path: nextPath, a: va[k], b: undefined });
+        }
+      }
+      for (const k of keysB) {
+        if (seenKeys.has(k)) continue;
+        const nextPath = path ? `${path}.${k}` : k;
+        if (!isPathIgnored(nextPath, ignoreList)) {
+          diffs.push({ path: nextPath, a: undefined, b: vb[k] });
+        }
+      }
+      return;
+    }
+
+    diffs.push({ path, a: va, b: vb });
+  };
+
+  walk('', a, b);
+  return {
+    same: diffs.length === 0,
+    diffs,
+    summary: formatDiffSummary(diffs),
+  };
+}
+

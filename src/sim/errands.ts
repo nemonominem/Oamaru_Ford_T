@@ -35,9 +35,9 @@ export const OAMARU_ERRANDS: ChauffeurErrand[] = [
       label: 'Sumpter Wharf Gate',
       x: 98,
       z: 0,
-      prompt: 'Deliver the Royal Mail sacks to the SS Oamaru steamer gate at East Harbour.',
+      prompt: 'Deliver the Royal Mail sacks to the Union Company steamer gate at East Harbour.',
     },
-    rewardNote: 'Mail aboard the SS Oamaru right on schedule!',
+    rewardNote: 'Mail aboard the coastal steamer right on schedule!',
   },
   {
     id: 'harbour-wanbrow',
@@ -49,7 +49,7 @@ export const OAMARU_ERRANDS: ChauffeurErrand[] = [
       prompt: 'Collect the Harbour Master outside the Harbour Board offices.',
     },
     dropoff: {
-      label: 'Wanbrow Ridge Lookout',
+      label: 'Cape Wanbrow Signal Ridge',
       x: -8,
       z: 118,
       prompt: 'Drive smoothly up Cape Wanbrow Ridge without spooking the Merino flock.',
@@ -75,7 +75,7 @@ export const OAMARU_ERRANDS: ChauffeurErrand[] = [
   },
   {
     id: 'wanbrow-survey-run',
-    title: 'Cape Wanbrow Lookout Run',
+    title: 'Cape Wanbrow Signal Station Run',
     pickup: {
       label: 'Seed & Produce Store',
       x: 49,
@@ -83,12 +83,12 @@ export const OAMARU_ERRANDS: ChauffeurErrand[] = [
       prompt: 'Collect coastal survey stores outside the Seed & Produce Store on Harbour St.',
     },
     dropoff: {
-      label: 'Cape Wanbrow Summit Lookout',
+      label: 'Cape Wanbrow Signal Station',
       x: 42,
       z: 196,
-      prompt: 'Climb the 12% Cape Wanbrow grade in Low gear to reach the Cape Wanbrow Summit Lookout.',
+      prompt: 'Climb the 12% Cape Wanbrow grade in Low gear to reach the Cape Wanbrow Signal Station.',
     },
-    rewardNote: 'Survey stores delivered safely to the Cape Wanbrow Summit Lookout!',
+    rewardNote: 'Survey stores delivered safely to the Cape Wanbrow Signal Station!',
   },
 ];
 

@@ -209,6 +209,7 @@ export function createInitialVehicleState(): VehicleState {
     skidIntensity: 0,
     slopePercent: 0,
     nearestLandmark: OAMARU_LANDMARKS[1],
+    focusLandmark: null,
     distanceDrivenMiles: 0,
     lapCount: 1,
     nextSector: 1,
@@ -850,17 +851,26 @@ export function stepVehiclePhysics(
   state.pitch = clamp(approach(state.pitch, terrainPitch + accelPitch, 1.2, dt), -0.32, 0.32);
   state.roll = clamp(approach(state.roll, terrainRoll + cornerRoll, 1.4, dt), -0.28, 0.28);
 
-  // 10. Nearest Landmark
-  let closest = OAMARU_LANDMARKS[0];
-  let bestDist = Infinity;
-  for (const lm of OAMARU_LANDMARKS) {
-    const d = Math.hypot(state.x - lm.x, state.z - lm.z);
-    if (d < bestDist) {
-      bestDist = d;
-      closest = lm;
+  // 10. Nearest Landmark (preserve Drive Here focus landmark until car moves > 20 m)
+  if (state.focusLandmark) {
+    if (Math.hypot(state.x - state.focusLandmark.originX, state.z - state.focusLandmark.originZ) <= 20) {
+      state.nearestLandmark = state.focusLandmark.landmark;
+    } else {
+      state.focusLandmark = null;
     }
   }
-  state.nearestLandmark = bestDist <= closest.radius + 14 ? closest : null;
+  if (!state.focusLandmark) {
+    let closest = OAMARU_LANDMARKS[0];
+    let bestDist = Infinity;
+    for (const lm of OAMARU_LANDMARKS) {
+      const d = Math.hypot(state.x - lm.x, state.z - lm.z);
+      if (d < bestDist) {
+        bestDist = d;
+        closest = lm;
+      }
+    }
+    state.nearestLandmark = bestDist <= closest.radius + 14 ? closest : null;
+  }
 
   // 11. Circuit Lap & Sector Timing
   if (!holdOnGrid && (state.speedMps > 0.25 || state.currentLapSec > 0)) {

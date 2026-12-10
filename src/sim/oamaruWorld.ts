@@ -1,14 +1,20 @@
 import * as THREE from 'three';
 import {
   FOOTPATH_RECTS,
+  HARBOUR_PROMENADE_SPEC,
   RADIATOR_STANDPIPE,
   ROAD_OBSTRUCTIONS,
   ROAD_POTHOLES,
+  ROAD_RIBBON_SPECS,
   TELEGRAPH_POLE_SPECS,
   TREE_GUARD_COORDS,
+  WHARF_DECK_SPEC,
+  checkTussockPlacement,
   getRenderedGroundHeight,
   getTerrainHeightAndSurface,
+  sampleFootprintGround,
 } from './terrain';
+import type { FootprintAuditEntry } from './oamaruTraffic';
 import { SignStyle, TextureBundle } from './textures';
 import { HarbourWater, createHarbourWater } from './waterSurface';
 
@@ -16,6 +22,10 @@ export interface OamaruWorldHandle {
   group: THREE.Group;
   update: (elapsedTime: number, timeHour?: number, view?: THREE.Vector3) => void;
   getTrainPos: () => { x: number; z: number };
+  getFootprintEntries: () => readonly FootprintAuditEntry[];
+  getWalkableMeshes: () => readonly THREE.Object3D[];
+  getTussockCoords: () => readonly [number, number][];
+  getTussockGroupCount: () => number;
   setAtmosphereVisuals: (
     wetness: number,
     snowCover: number,
@@ -60,6 +70,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   };
 
   const group = new THREE.Group();
+  const worldFootprintEntries: FootprintAuditEntry[] = [];
+  const walkableMeshes: THREE.Object3D[] = [];
 
   // ---------------------------------------------------------------------------
   // 1. Extended Continuous Heightfield Terrain Mesh (covering Severn to Harbour & Wanbrow Summit)
@@ -115,7 +127,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     posAttr.setX(i, vx);
     posAttr.setZ(i, vz);
 
-    const { height, surface } = getTerrainHeightAndSurface(vx, vz);
+    const { height, surface } = getTerrainHeightAndSurface(vx, vz, false, true);
     const finalY = vx > 107 ? -1.8 : height;
     posAttr.setY(i, finalY);
 
@@ -171,7 +183,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   terrainMat.customProgramCacheKey = () => 'terrain-worn';
   const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
   terrainMesh.receiveShadow = true;
+  terrainMesh.userData.surfaceLabel = 'terrain';
   group.add(terrainMesh);
+  walkableMeshes.push(terrainMesh);
 
   // ---------------------------------------------------------------------------
   // 2. Extended Urban Circuit Road Ribbons
@@ -184,7 +198,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     segsX: number,
     segsZ: number,
     material: THREE.Material,
-    yLift = 0.028
+    yLift = 0.028,
+    surfaceLabel = 'macadam'
   ) => {
     const w = xMax - xMin;
     const d = zMax - zMin;
@@ -196,14 +211,16 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     for (let i = 0; i < p.count; i++) {
       const wx = cx + p.getX(i);
       const wz = cz + p.getZ(i);
-      const h = getTerrainHeightAndSurface(wx, wz).height;
+      const h = getTerrainHeightAndSurface(wx, wz, true, true).height;
       p.setY(i, h + yLift);
     }
     geo.computeVertexNormals();
     const mesh = new THREE.Mesh(geo, material);
     mesh.position.set(cx, 0, cz);
     mesh.receiveShadow = true;
+    mesh.userData.surfaceLabel = surfaceLabel;
     group.add(mesh);
+    walkableMeshes.push(mesh);
   };
 
   const macadamMat = track(
@@ -241,19 +258,25 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     })
   );
 
-  // Circuit & Precinct Streets
-  addRoadRibbon(-112, 12, -7.2, 7.2, 32, 6, macadamMat, 0.03);
-  addRoadRibbon(12, 104, -7.2, 7.2, 26, 6, cobbleMat, 0.036);
-  addRoadRibbon(-30.8, -17.2, -95, 122, 6, 48, macadamMat, 0.028);
-  addRoadRibbon(-159, 102, -74.8, -61.2, 48, 6, macadamMat, 0.028);
-  addRoadRibbon(-111.5, -96.5, -156, 125, 6, 68, macadamMat, 0.026);
-  addRoadRibbon(-159.2, -144.8, -156, 204, 6, 86, macadamMat, 0.028);
-  addRoadRibbon(-160, 102, 110.8, 125.2, 54, 6, macadamMat, 0.03);
-  addRoadRibbon(-160, 102, 188.8, 203.2, 54, 6, macadamMat, 0.03);
-  addRoadRibbon(-160, -96.5, -155.2, -140.8, 18, 6, macadamMat, 0.028);
-  addRoadRibbon(88.2, 101.8, -95, 204, 6, 74, macadamMat, 0.028);
-  addRoadRibbon(88.2, 101.8, -22, 22, 6, 14, cobbleMat, 0.038);
-  addRoadRibbon(12, 86, -61.5, -45, 22, 8, mudMat, 0.025);
+  // Circuit & Precinct Streets (built directly from shared ROAD_RIBBON_SPECS)
+  const roadMaterialMap = {
+    macadam: macadamMat,
+    cobbles: cobbleMat,
+    mud: mudMat,
+  } as const;
+  ROAD_RIBBON_SPECS.forEach((spec) => {
+    addRoadRibbon(
+      spec.xMin,
+      spec.xMax,
+      spec.zMin,
+      spec.zMax,
+      spec.segsX,
+      spec.segsZ,
+      roadMaterialMap[spec.materialKind],
+      spec.yLift,
+      spec.materialKind
+    );
+  });
 
   // Raised Oamaru Whitestone Flagstone Footpaths & Dressed Bluestone Kerbs
   const footpathMat = track(
@@ -288,21 +311,23 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     const segsX = Math.max(4, Math.round(w / 6));
     const segsZ = Math.max(2, Math.round(d / 3));
 
-    // Top flagstone surface matching getTerrainHeightAndSurface(wx, wz, true)
+    // Top flagstone surface matching getRenderedGroundHeight(wx, wz)
     const topGeo = track(new THREE.PlaneGeometry(w, d, segsX, segsZ));
     topGeo.rotateX(-Math.PI / 2);
     const tp = topGeo.attributes.position;
     for (let i = 0; i < tp.count; i++) {
       const wx = cx + tp.getX(i);
       const wz = cz + tp.getZ(i);
-      const h = getTerrainHeightAndSurface(wx, wz, true).height;
-      tp.setY(i, h + 0.004);
+      const h = getTerrainHeightAndSurface(wx, wz, true, true).height + 0.144;
+      tp.setY(i, h);
     }
     topGeo.computeVertexNormals();
     const topMesh = new THREE.Mesh(topGeo, footpathMat);
     topMesh.position.set(cx, 0, cz);
     topMesh.receiveShadow = true;
+    topMesh.userData.surfaceLabel = 'footpath';
     group.add(topMesh);
+    walkableMeshes.push(topMesh);
 
     // Solid vertical stone side skirts extending 0.34m down into the ground so edges never levitate
     const skirtDepth = 0.34;
@@ -319,7 +344,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
         const v = sp.getY(i); // +skirtDepth/2 top, -skirtDepth/2 bottom
         const wx = sx1 + dx * u;
         const wz = sz1 + dz * u;
-        const topY = getTerrainHeightAndSurface(wx, wz, true).height + 0.004;
+        const topY = getTerrainHeightAndSurface(wx, wz, true, true).height + 0.144;
         const y = v > 0 ? topY : topY - skirtDepth;
         sp.setXYZ(i, wx, y, wz);
       }
@@ -446,9 +471,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
 
   for (let i = 0; i < ROAD_OBSTRUCTIONS.length; i++) {
     const obs = ROAD_OBSTRUCTIONS[i];
-    const baseObsY = getRenderedGroundHeight(obs.x, obs.z);
+    const obsPlacement = sampleFootprintGround(obs.x, obs.z, obs.radius * 1.4, obs.radius * 1.4, obs.yaw, 0.08);
     const oGroup = new THREE.Group();
-    oGroup.position.set(obs.x, baseObsY, obs.z);
+    oGroup.position.set(obs.x, obs.kind === 'sawhorse' ? obsPlacement.floorY : obsPlacement.minGroundY, obs.z);
     oGroup.rotation.y = obs.yaw;
 
     if (obs.kind === 'crate') {
@@ -482,16 +507,18 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       handles.rotation.x = 0.18;
       oGroup.add(tray, wheel, handles);
     } else if (obs.kind === 'sawhorse') {
+      const extraLegDrop = obsPlacement.floorY - obsPlacement.minGroundY + 0.08;
+      const legLen = 0.86 + extraLegDrop;
       const bar = new THREE.Mesh(track(new THREE.BoxGeometry(1.5, 0.16, 0.1)), sawhorsePaintMat);
       bar.position.set(0, 0.78, 0);
       bar.castShadow = true;
       [-0.56, 0.56].forEach((lx) => {
-        const legA = new THREE.Mesh(track(new THREE.BoxGeometry(0.08, 0.86, 0.08)), crateWoodMat);
-        legA.position.set(lx, 0.4, 0.16);
+        const legA = new THREE.Mesh(track(new THREE.BoxGeometry(0.08, legLen, 0.08)), crateWoodMat);
+        legA.position.set(lx, 0.4 - extraLegDrop * 0.45, 0.16);
         legA.rotation.x = -0.36;
         legA.castShadow = true;
-        const legB = new THREE.Mesh(track(new THREE.BoxGeometry(0.08, 0.86, 0.08)), crateWoodMat);
-        legB.position.set(lx, 0.4, -0.16);
+        const legB = new THREE.Mesh(track(new THREE.BoxGeometry(0.08, legLen, 0.08)), crateWoodMat);
+        legB.position.set(lx, 0.4 - extraLegDrop * 0.45, -0.16);
         legB.rotation.x = 0.36;
         legB.castShadow = true;
         oGroup.add(legA, legB);
@@ -533,7 +560,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   }
 
   // Start / Finish 1914 Trial Timber Banner Arch spanning Harbour Street at x = -56
-  const startBaseH = getTerrainHeightAndSurface(-56, 0).height;
+  const startBaseH = getRenderedGroundHeight(-56, 0);
   const bannerPostMat = track(new THREE.MeshStandardMaterial({ color: 0x3b2a1c, roughness: 0.85 }));
   const bannerTex = textures.createSignTexture(
     '1914 Oamaru Reliability Trial',
@@ -545,12 +572,25 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
 
   const archGroup = new THREE.Group();
   archGroup.position.set(-56, startBaseH, 0);
-  const postGeo = track(new THREE.CylinderGeometry(0.14, 0.16, 6.2, 10));
-  [-7.5, 7.5].forEach((pz) => {
-    const post = new THREE.Mesh(postGeo, bannerPostMat);
-    post.position.set(0, 3.1, pz);
+  [-7.5, 7.5].forEach((pz, pIdx) => {
+    const postPlacement = sampleFootprintGround(-56, pz, 0.36, 0.36, 0, 0.35);
+    const postBotLocal = postPlacement.minGroundY - 0.35 - startBaseH;
+    const postH = 6.2 - postBotLocal;
+    const post = new THREE.Mesh(track(new THREE.CylinderGeometry(0.14, 0.17, postH, 10)), bannerPostMat);
+    post.position.set(0, postBotLocal + postH * 0.5, pz);
     post.castShadow = true;
     archGroup.add(post);
+    worldFootprintEntries.push({
+      id: pIdx === 0 ? 'start-arch-north-post' : 'start-arch-south-post',
+      title: pIdx === 0 ? 'Start Banner Arch North Post' : 'Start Banner Arch South Post',
+      kind: 'structure',
+      x: -56,
+      z: pz,
+      width: 0.22,
+      depth: 0.22,
+      yaw: 0,
+      group: post,
+    });
   });
   const bannerBoard = new THREE.Mesh(track(new THREE.BoxGeometry(0.28, 1.4, 15.6)), bannerMat);
   bannerBoard.position.set(0, 5.4, 0);
@@ -630,17 +670,25 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   group.add(sleeperInst);
 
   // Heavy Bolted Timber Railway Buffer Stops at Both Ends of the Harbour Siding (no dead-end rails!)
-  [13.6, 88.4].forEach((bx) => {
-    const by = getTerrainHeightAndSurface(bx, -52, false).height;
+  [13.6, 88.4].forEach((bx, bIdx) => {
+    const stopPl = sampleFootprintGround(bx, -52, 0.95, 1.45, 0, 0.35);
+    const by = stopPl.floorY;
+    const stopBotLocal = stopPl.minGroundY - 0.35 - by;
     const dir = bx < 50 ? 1 : -1;
     const stopGrp = new THREE.Group();
     stopGrp.position.set(bx, by, -52);
+    const sillH = 0.06 - stopBotLocal;
+    const sleeperSill = new THREE.Mesh(track(new THREE.BoxGeometry(0.95, sillH, 1.45)), tieMat);
+    sleeperSill.position.set(-dir * 0.12, stopBotLocal + sillH * 0.5, 0);
+    sleeperSill.receiveShadow = true;
+    stopGrp.add(sleeperSill);
     [-0.56, 0.56].forEach((sz) => {
-      const post = new THREE.Mesh(track(new THREE.BoxGeometry(0.18, 0.96, 0.18)), tieMat);
-      post.position.set(0, 0.48, sz);
+      const postH = 0.96 - stopBotLocal;
+      const post = new THREE.Mesh(track(new THREE.BoxGeometry(0.18, postH, 0.18)), tieMat);
+      post.position.set(0, stopBotLocal + postH * 0.5, sz);
       post.castShadow = true;
-      const brace = new THREE.Mesh(track(new THREE.BoxGeometry(0.14, 0.92, 0.14)), tieMat);
-      brace.position.set(-dir * 0.36, 0.36, sz);
+      const brace = new THREE.Mesh(track(new THREE.BoxGeometry(0.14, 0.92 - stopBotLocal, 0.14)), tieMat);
+      brace.position.set(-dir * 0.36, 0.36 + stopBotLocal * 0.3, sz);
       brace.rotation.z = dir * 0.62;
       stopGrp.add(post, brace);
     });
@@ -654,6 +702,17 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     whiteStripe.position.set(dir * 0.08, 0.78, 0);
     stopGrp.add(beam, whiteStripe);
     group.add(stopGrp);
+    worldFootprintEntries.push({
+      id: bIdx === 0 ? 'siding-buffer-west' : 'siding-buffer-east',
+      title: bIdx === 0 ? 'Siding Buffer Stop West' : 'Siding Buffer Stop East',
+      kind: 'structure',
+      x: bx - dir * 0.12,
+      z: -52,
+      width: 0.88,
+      depth: 1.38,
+      yaw: 0,
+      group: stopGrp,
+    });
   });
 
   // Street tramway omitted: Oamaru had no urban passenger tramway or public electricity in 1914 (HISTORY.md H-001/H-003).
@@ -728,7 +787,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   let currentTrainX = 50;
 
   // ---------------------------------------------------------------------------
-  // 3. Harbour Seawall, Sumpter Wharf & SS Oamaru Steamship
+  // 3. Harbour Seawall, Sumpter Wharf & Union Company Coastal Steamer
   // ---------------------------------------------------------------------------
   const limestoneMat = track(
     new THREE.MeshStandardMaterial({
@@ -774,10 +833,25 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     })
   );
 
-  const seawall = new THREE.Mesh(track(new THREE.BoxGeometry(5, 3.6, 395)), rusticatedMat);
-  seawall.position.set(105.5, -0.35, 25);
+  const seawall = new THREE.Mesh(
+    track(
+      new THREE.BoxGeometry(
+        HARBOUR_PROMENADE_SPEC.xMax - HARBOUR_PROMENADE_SPEC.xMin,
+        HARBOUR_PROMENADE_SPEC.thickness,
+        HARBOUR_PROMENADE_SPEC.zMax - HARBOUR_PROMENADE_SPEC.zMin
+      )
+    ),
+    rusticatedMat
+  );
+  seawall.position.set(
+    (HARBOUR_PROMENADE_SPEC.xMin + HARBOUR_PROMENADE_SPEC.xMax) * 0.5,
+    HARBOUR_PROMENADE_SPEC.topY - HARBOUR_PROMENADE_SPEC.thickness * 0.5,
+    (HARBOUR_PROMENADE_SPEC.zMin + HARBOUR_PROMENADE_SPEC.zMax) * 0.5
+  );
   seawall.receiveShadow = true;
+  seawall.userData.surfaceLabel = 'harbour-promenade';
   group.add(seawall);
+  walkableMeshes.push(seawall);
 
   // Oamaru Breakwater Stone Mole jutting eastward from South Quay to shelter the harbour basin
   const breakwaterGroup = new THREE.Group();
@@ -816,11 +890,26 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       metalness: 0.04,
     })
   );
-  const wharfDeck = new THREE.Mesh(track(new THREE.BoxGeometry(65, 0.35, 14.4)), wharfMat);
-  wharfDeck.position.set(135.5, 0.9, 0);
+  const wharfDeck = new THREE.Mesh(
+    track(
+      new THREE.BoxGeometry(
+        WHARF_DECK_SPEC.xMax - WHARF_DECK_SPEC.xMin,
+        WHARF_DECK_SPEC.thickness,
+        WHARF_DECK_SPEC.zMax - WHARF_DECK_SPEC.zMin
+      )
+    ),
+    wharfMat
+  );
+  wharfDeck.position.set(
+    (WHARF_DECK_SPEC.xMin + WHARF_DECK_SPEC.xMax) * 0.5,
+    WHARF_DECK_SPEC.topY - WHARF_DECK_SPEC.thickness * 0.5,
+    (WHARF_DECK_SPEC.zMin + WHARF_DECK_SPEC.zMax) * 0.5
+  );
   wharfDeck.receiveShadow = true;
   wharfDeck.castShadow = true;
+  wharfDeck.userData.surfaceLabel = 'wharf';
   group.add(wharfDeck);
+  walkableMeshes.push(wharfDeck);
 
   const pilingGeo = track(new THREE.CylinderGeometry(0.22, 0.24, 4.2, 10));
   const pilingMat = track(new THREE.MeshStandardMaterial({ color: 0x3a2e22, roughness: 0.9 }));
@@ -1725,10 +1814,10 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       w: 20,
       d: 20,
       floors: 2,
-      facing: 'east',
-      variant: 'italianate-verandah',
+      facing: 'north',
+      variant: 'greek-revival',
       title: 'Star & Garter',
-      subtitle: '',
+      subtitle: 'Itchen Street',
       signBg: '#31201d',
     },
     // Outer Itchen St North Terrace (z = -89, facing south)
@@ -1831,12 +1920,18 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
 
   const buildHistoricalFacade = (spec: BuildingSpec) => {
     const bGroup = new THREE.Group();
-    const baseH = getTerrainHeightAndSurface(spec.x, spec.z).height;
+    const bYaw =
+      spec.facing === 'north'
+        ? Math.PI
+        : spec.facing === 'west'
+          ? -Math.PI / 2
+          : spec.facing === 'east'
+            ? Math.PI / 2
+            : 0;
+    const placement = sampleFootprintGround(spec.x, spec.z, spec.w + 0.14, spec.d + 0.14, bYaw, 0.55);
+    const baseH = placement.floorY;
     bGroup.position.set(spec.x, baseH, spec.z);
-
-    if (spec.facing === 'north') bGroup.rotation.y = Math.PI;
-    else if (spec.facing === 'west') bGroup.rotation.y = -Math.PI / 2;
-    else if (spec.facing === 'east') bGroup.rotation.y = Math.PI / 2;
+    bGroup.rotation.y = bYaw;
 
     const floorH = 4.15;
     const totalH = spec.floors * floorH;
@@ -1852,7 +1947,6 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     const isLoanMercantile = spec.title.includes('Loan & Mercantile');
     const isQueens =
       spec.title.includes('Queen’s') ||
-      spec.title.includes('Star & Garter') ||
       titleUpper.includes('PRIVATE HOTEL');
     const isUnion =
       spec.title.includes('Union Bank') ||
@@ -1886,12 +1980,11 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       spec.title.includes('J. G. Flett');
 
     const localGroundY = (lx: number, lz: number): number => {
-      const rot = bGroup.rotation.y;
-      const cosR = Math.cos(rot);
-      const sinR = Math.sin(rot);
+      const cosR = Math.cos(bYaw);
+      const sinR = Math.sin(bYaw);
       const wx = spec.x + lx * cosR + lz * sinR;
       const wz = spec.z - lx * sinR + lz * cosR;
-      return getTerrainHeightAndSurface(wx, wz, true).height - baseH;
+      return getRenderedGroundHeight(wx, wz) - baseH;
     };
 
     const isPrestigeCivic =
@@ -1925,14 +2018,35 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
           : limestoneMat;
     const groundWallMat = isWorkingGrade ? weatheredLimestoneMat : rusticatedMat;
 
-    // Ground & Upper Stone Massing (plus deep stone foundation skirt so sloped lots never show gaps)
+    // Ground & Upper Stone Massing (plinth reaches cleanly below the lowest sampled corner)
+    const foundationTopLocal = 0.16;
+    const foundationBotLocal = placement.minGroundY - placement.margin - baseH;
+    const foundationHeight = Math.max(0.65, foundationTopLocal - foundationBotLocal);
     const foundationMesh = new THREE.Mesh(
-      track(new THREE.BoxGeometry(spec.w + 0.14, 0.56, spec.d + 0.14)),
+      track(new THREE.BoxGeometry(spec.w + 0.14, foundationHeight, spec.d + 0.14)),
       trimStoneMat
     );
-    foundationMesh.position.y = -0.22;
+    foundationMesh.position.y = foundationBotLocal + foundationHeight * 0.5;
     foundationMesh.receiveShadow = true;
     bGroup.add(foundationMesh);
+
+    const doorFrontGroundY = Math.min(
+      localGroundY(-1.2, frontZ + 0.35),
+      localGroundY(1.2, frontZ + 0.35),
+      localGroundY(0, frontZ + 0.65)
+    );
+    if (doorFrontGroundY < -0.06 && spec.variant !== 'portico-palazzo') {
+      const stoopTop = 0.04;
+      const stoopBot = doorFrontGroundY - 0.32;
+      const stoopH = stoopTop - stoopBot;
+      const stoopMesh = new THREE.Mesh(
+        track(new THREE.BoxGeometry(3.4, stoopH, 0.95)),
+        trimStoneMat
+      );
+      stoopMesh.position.set(0, stoopBot + stoopH * 0.5, frontZ + 0.42);
+      stoopMesh.receiveShadow = true;
+      bGroup.add(stoopMesh);
+    }
 
     const groundMesh = new THREE.Mesh(track(new THREE.BoxGeometry(spec.w, floorH, spec.d)), groundWallMat);
     groundMesh.position.y = floorH * 0.5;
@@ -2166,7 +2280,12 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
           lintel.position.set(wx, 3.45, frontZ + 0.12);
           bGroup.add(jambL, jambR, lintel);
 
-          const isDoorOpen = isCommercialGround || isQueens || isIndustrial || buildingSeedIdx % 2 === 0;
+          const isDoorOpen =
+            isCommercialGround ||
+            isQueens ||
+            isIndustrial ||
+            spec.title.includes('Star & Garter') ||
+            buildingSeedIdx % 2 === 0;
           if (isDoorOpen) {
             const interiorBox = new THREE.Mesh(doorInteriorGeo, openDoorInteriorMat);
             interiorBox.position.set(wx, 1.66, frontZ + 0.06);
@@ -2342,8 +2461,19 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       });
 
       if (spec.variant === 'portico-palazzo') {
-        const steps = new THREE.Mesh(track(new THREE.BoxGeometry(8.8, 0.78, 2.8)), rusticatedMat);
-        steps.position.set(0, 0.39, frontZ + 1.2);
+        const stepMinLocalY = Math.min(
+          localGroundY(-4.3, frontZ + 2.55),
+          localGroundY(4.3, frontZ + 2.55),
+          localGroundY(-4.3, frontZ - 0.15),
+          localGroundY(4.3, frontZ - 0.15),
+          localGroundY(0, frontZ + 1.2)
+        );
+        const stepBotLocal = Math.min(-0.12, stepMinLocalY - 0.35);
+        const stepH = 0.78 - stepBotLocal;
+        const steps = new THREE.Mesh(track(new THREE.BoxGeometry(8.8, stepH, 2.8)), rusticatedMat);
+        steps.position.set(0, stepBotLocal + stepH * 0.5, frontZ + 1.2);
+        steps.userData.surfaceLabel = 'steps';
+        walkableMeshes.push(steps);
         const porticoRoof = new THREE.Mesh(track(new THREE.BoxGeometry(8.6, 0.5, 2.4)), trimStoneMat);
         porticoRoof.position.set(0, totalH - 0.15, frontZ + 1.05);
         bGroup.add(steps, porticoRoof);
@@ -2548,7 +2678,11 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       // Sidewalk A-frame advertising sandwich board seated cleanly on top of footpath
       const abX = -bladeSide * (spec.w * 0.24);
       const abZ = frontZ + 1.65;
-      const abGroundY = localGroundY(abX, abZ);
+      const abGroundY = Math.min(
+        localGroundY(abX, abZ),
+        localGroundY(abX - 0.3, abZ - 0.2),
+        localGroundY(abX + 0.3, abZ + 0.2)
+      );
       const abGroup = new THREE.Group();
       abGroup.position.set(abX, abGroundY + 0.54, abZ);
       abGroup.rotation.y = bladeSide * 0.24;
@@ -2566,13 +2700,21 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       // Market display crates & flour/grain sacks hugging building plinth at local ground level
       const crateX = -spec.w * 0.34;
       const crateZ = frontZ + 0.55;
-      const crateGroundY = localGroundY(crateX, crateZ);
+      const crateGroundY = Math.min(
+        localGroundY(crateX, crateZ),
+        localGroundY(crateX + 0.35, crateZ + 0.28),
+        localGroundY(crateX - 0.35, crateZ - 0.28)
+      );
       const crateL = new THREE.Mesh(crateSmallGeo, crateWoodMat);
       crateL.position.set(crateX, crateGroundY + 0.28, crateZ);
       crateL.rotation.y = 0.18;
       crateL.castShadow = true;
+      const sackGroundY = Math.min(
+        localGroundY(crateX + 0.65, frontZ + 0.52),
+        localGroundY(crateX + 0.9, frontZ + 0.72)
+      );
       const sack = new THREE.Mesh(sackGeo, sackBurlapMat);
-      sack.position.set(crateX + 0.65, crateGroundY + 0.36, frontZ + 0.52);
+      sack.position.set(crateX + 0.65, sackGroundY + 0.36, frontZ + 0.52);
       sack.rotation.z = 0.14;
       bGroup.add(crateL, sack);
 
@@ -2605,6 +2747,18 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       bGroup.add(kioskFrame, kioskFace);
     }
 
+    worldFootprintEntries.push({
+      id: `building-${buildingSeedIdx}-${spec.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}`,
+      title: spec.title,
+      kind: 'building',
+      x: spec.x,
+      z: spec.z,
+      width: spec.w,
+      depth: spec.d,
+      yaw: bYaw,
+      group: bGroup,
+    });
+
     buildingSeedIdx += 1;
     group.add(bGroup);
   };
@@ -2612,13 +2766,19 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   buildings.forEach(buildHistoricalFacade);
 
   // ---------------------------------------------------------------------------
-  // 4b. Cape Wanbrow Summit Lookout, N.Z.R. Railway Overbridge & Arthur's Standpipe
+  // 4b. Cape Wanbrow Signal Station (H-045 / A-028), N.Z.R. Railway Overbridge & Arthur's Standpipe
   // ---------------------------------------------------------------------------
   // Arthur's Garage Radiator Water Standpipe (Harbour St North kerb near Union Bank)
   {
+    const spPl = sampleFootprintGround(RADIATOR_STANDPIPE.x, RADIATOR_STANDPIPE.z + 0.26, 1.32, 1.26, 0, 0.35);
     const spGroup = new THREE.Group();
-    const spy = getRenderedGroundHeight(RADIATOR_STANDPIPE.x, RADIATOR_STANDPIPE.z);
+    const spy = spPl.floorY;
     spGroup.position.set(RADIATOR_STANDPIPE.x, spy, RADIATOR_STANDPIPE.z);
+    const spBotLocal = spPl.minGroundY - 0.35 - spy;
+    const spBaseH = 0.04 - spBotLocal;
+    const spApron = new THREE.Mesh(track(new THREE.BoxGeometry(1.34, spBaseH, 1.28)), trimStoneMat);
+    spApron.position.set(0, spBotLocal + spBaseH * 0.5, 0.26);
+    spApron.receiveShadow = true;
     const castGreenMat = track(new THREE.MeshStandardMaterial({ color: 0x1c4a32, roughness: 0.55, metalness: 0.35 }));
     const waterPoolMat = track(new THREE.MeshStandardMaterial({ color: 0x39768e, roughness: 0.14, metalness: 0.2 }));
     const col = new THREE.Mesh(track(new THREE.CylinderGeometry(0.11, 0.14, 1.38, 10)), castGreenMat);
@@ -2643,65 +2803,349 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     spSign.position.set(0, 1.78, 0);
     const spPost = new THREE.Mesh(track(new THREE.CylinderGeometry(0.03, 0.03, 0.4, 6)), wroughtIronMat);
     spPost.position.set(0, 1.54, 0);
-    spGroup.add(col, cap, valveWheel, spout, troughFrame, troughWater, spSign, spPost);
+    spGroup.add(spApron, col, cap, valveWheel, spout, troughFrame, troughWater, spSign, spPost);
     group.add(spGroup);
+    worldFootprintEntries.push({
+      id: 'standpipe-arthur',
+      title: "Arthur's Radiator Standpipe",
+      kind: 'structure',
+      x: RADIATOR_STANDPIPE.x,
+      z: RADIATOR_STANDPIPE.z + 0.26,
+      width: 1.24,
+      depth: 1.18,
+      yaw: 0,
+      group: spGroup,
+    });
   }
 
-  // Cape Wanbrow Summit Lookout (42, 174) — low Oamaru stone viewing pavilion & shelter (no beacon light or signal flags)
+  // Cape Wanbrow Signal Station (42, 174) — Timber Signal Hut, Flag Shed & Tall Signal Flagstaff (H-045 / A-028, Culture Waitaki acc. 1930P)
   {
-    const lhBaseY = getRenderedGroundHeight(42, 174);
-    const lhGroup = new THREE.Group();
-    lhGroup.position.set(42, lhBaseY, 174);
-    const lookoutStoneMat = track(new THREE.MeshStandardMaterial({ color: 0xd6cab4, roughness: 0.86 }));
-    const shelterRoofMat = track(new THREE.MeshStandardMaterial({ color: 0x5c362c, roughness: 0.68 }));
+    const wbWallMat = track(
+      new THREE.MeshStandardMaterial({
+        map: textures.weatherboard,
+        color: 0xe6dac0,
+        roughness: 0.84,
+      })
+    );
+    const trimGreenMat = track(new THREE.MeshStandardMaterial({ color: 0x264431, roughness: 0.72 }));
+    const doorRedMat = track(new THREE.MeshStandardMaterial({ color: 0x6f2620, roughness: 0.68 }));
+    const signalRoofMat = track(
+      new THREE.MeshStandardMaterial({
+        map: textures.corrugatedIron,
+        color: 0x7b3b30,
+        roughness: 0.66,
+        metalness: 0.16,
+      })
+    );
+    const flagShedRoofMat = track(
+      new THREE.MeshStandardMaterial({
+        map: textures.corrugatedIron,
+        color: 0x8b9094,
+        roughness: 0.64,
+        metalness: 0.22,
+      })
+    );
+    const sparMat = track(new THREE.MeshStandardMaterial({ color: 0xede6d8, roughness: 0.72 }));
 
-    const plinth = new THREE.Mesh(track(new THREE.BoxGeometry(8.2, 1.0, 8.2)), rusticatedMat);
-    plinth.position.y = 0.5;
-    plinth.castShadow = true;
-    const pavilion = new THREE.Mesh(track(new THREE.BoxGeometry(5.2, 2.7, 5.2)), lookoutStoneMat);
-    pavilion.position.y = 2.35;
-    pavilion.castShadow = true;
-    const parapetRing = new THREE.Mesh(track(new THREE.BoxGeometry(7.4, 0.72, 7.4)), rusticatedMat);
-    parapetRing.position.y = 1.36;
-    parapetRing.castShadow = true;
-    for (let p = 0; p < 4; p++) {
-      const sx = p < 2 ? -2.2 : 2.2;
-      const sz = p % 2 === 0 ? -2.2 : 2.2;
-      const post = new THREE.Mesh(track(new THREE.BoxGeometry(0.42, 1.85, 0.42)), rusticatedMat);
-      post.position.set(sx, 4.55, sz);
-      post.castShadow = true;
-      lhGroup.add(post);
-    }
-    const lookoutRoof = new THREE.Mesh(track(new THREE.ConeGeometry(4.1, 1.35, 4)), shelterRoofMat);
-    lookoutRoof.rotation.y = Math.PI / 4;
-    lookoutRoof.position.y = 6.05;
-    lookoutRoof.castShadow = true;
+    const buildGableRoof = (w: number, d: number, rise: number, overhang: number, mat: THREE.Material): THREE.Mesh => {
+      const hw = w * 0.5 + overhang;
+      const shape = new THREE.Shape();
+      shape.moveTo(-hw, 0);
+      shape.lineTo(hw, 0);
+      shape.lineTo(0, rise);
+      shape.closePath();
+      const roofGeo = track(
+        new THREE.ExtrudeGeometry(shape, { depth: d + overhang * 2, bevelEnabled: false })
+      );
+      roofGeo.translate(0, 0, -(d * 0.5 + overhang));
+      const mesh = new THREE.Mesh(roofGeo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      return mesh;
+    };
 
-    // Plain stone shelter beside the lookout
-    const shelter = new THREE.Mesh(track(new THREE.BoxGeometry(8.8, 3.0, 6.2)), limestoneMat);
-    shelter.position.set(-8.4, 1.5, -1.2);
-    shelter.castShadow = true;
-    const shelterCap = new THREE.Mesh(track(new THREE.ConeGeometry(6.0, 1.9, 4)), shelterRoofMat);
-    shelterCap.rotation.y = Math.PI / 4;
-    shelterCap.position.set(-8.4, 3.95, -1.2);
+    // 1. Small Timber Harbour Signal Hut at (42, 174), harbour window oriented northwest/north toward harbour & breakwater
+    const hutW = 4.6;
+    const hutD = 4.0;
+    const hutH = 2.75;
+    const hutYaw = Math.PI * 0.88;
+    const hutPl = sampleFootprintGround(42, 174, hutW + 0.3, hutD + 0.3, hutYaw, 0.6);
+    const hutGroup = new THREE.Group();
+    hutGroup.position.set(42, hutPl.floorY, 174);
+    hutGroup.rotation.y = hutYaw;
 
-    lhGroup.add(plinth, pavilion, parapetRing, lookoutRoof, shelter, shelterCap);
-    group.add(lhGroup);
+    const hutFoundTop = 0.16;
+    const hutFoundBot = hutPl.minGroundY - hutPl.margin - hutPl.floorY;
+    const hutFoundH = Math.max(0.75, hutFoundTop - hutFoundBot);
+    const hutPlinth = new THREE.Mesh(
+      track(new THREE.BoxGeometry(hutW + 0.34, hutFoundH, hutD + 0.34)),
+      rusticatedMat
+    );
+    hutPlinth.position.y = hutFoundBot + hutFoundH * 0.5;
+    hutPlinth.receiveShadow = true;
+    hutPlinth.castShadow = true;
+
+    const hutBody = new THREE.Mesh(track(new THREE.BoxGeometry(hutW, hutH, hutD)), wbWallMat);
+    hutBody.position.y = hutH * 0.5;
+    hutBody.castShadow = true;
+    hutBody.receiveShadow = true;
+
+    const hutRoof = buildGableRoof(hutW, hutD, 1.35, 0.34, signalRoofMat);
+    hutRoof.position.y = hutH - 0.02;
+
+    const stovepipe = new THREE.Mesh(track(new THREE.CylinderGeometry(0.11, 0.13, 1.45, 8)), wroughtIronMat);
+    stovepipe.position.set(-hutW * 0.25, hutH + 1.05, -hutD * 0.18);
+    stovepipe.castShadow = true;
+    const stoveCap = new THREE.Mesh(track(new THREE.ConeGeometry(0.22, 0.14, 8)), wroughtIronMat);
+    stoveCap.position.set(-hutW * 0.25, hutH + 1.82, -hutD * 0.18);
+
+    // Corner timber trim battens (H-031 dark green trim)
+    [-hutW * 0.5, hutW * 0.5].forEach((cx) => {
+      [-hutD * 0.5, hutD * 0.5].forEach((cz) => {
+        const batten = new THREE.Mesh(track(new THREE.BoxGeometry(0.16, hutH + 0.04, 0.16)), trimGreenMat);
+        batten.position.set(cx, hutH * 0.5, cz);
+        hutGroup.add(batten);
+      });
+    });
+
+    // Harbour-facing NW lookout window bay (+z local faces NW/harbour when yaw ~ 0.88*PI)
+    const lookoutFrame = new THREE.Mesh(track(new THREE.BoxGeometry(2.35, 1.25, 0.14)), trimGreenMat);
+    lookoutFrame.position.set(0, 1.56, hutD * 0.5 + 0.03);
+    const lookoutGlass = new THREE.Mesh(track(new THREE.PlaneGeometry(2.05, 0.98)), openWinMat);
+    lookoutGlass.position.set(0, 1.56, hutD * 0.5 + 0.11);
+    const lookoutSill = new THREE.Mesh(track(new THREE.BoxGeometry(2.5, 0.12, 0.26)), trimGreenMat);
+    lookoutSill.position.set(0, 0.9, hutD * 0.5 + 0.09);
+
+    // Side sash window facing approach climb (+x local)
+    const sideFrame = new THREE.Mesh(track(new THREE.BoxGeometry(0.14, 1.1, 1.3)), trimGreenMat);
+    sideFrame.position.set(-hutW * 0.5 - 0.03, 1.52, 0);
+    const sideGlass = new THREE.Mesh(track(new THREE.PlaneGeometry(1.06, 0.86)), archedWinMat);
+    sideGlass.rotation.y = -Math.PI / 2;
+    sideGlass.position.set(-hutW * 0.5 - 0.11, 1.52, 0);
+
+    // Summit-facing door & grounded entry step (-z local faces south summit road)
+    const doorFrame = new THREE.Mesh(track(new THREE.BoxGeometry(1.18, 2.15, 0.14)), trimGreenMat);
+    doorFrame.position.set(0, 1.08, -hutD * 0.5 - 0.03);
+    const hutDoor = new THREE.Mesh(track(new THREE.BoxGeometry(0.96, 1.98, 0.08)), doorRedMat);
+    hutDoor.position.set(0, 1.01, -hutD * 0.5 - 0.08);
+    const cosH = Math.cos(hutYaw);
+    const sinH = Math.sin(hutYaw);
+    const stepZLocal = -hutD * 0.5 - 0.45;
+    const stepWX = 42 + stepZLocal * sinH;
+    const stepWZ = 174 + stepZLocal * cosH;
+    const stepPl = sampleFootprintGround(stepWX, stepWZ, 1.5, 0.85, hutYaw, 0.35);
+    const stepTop = 0.08;
+    const stepBot = stepPl.minGroundY - 0.35 - hutPl.floorY;
+    const stepH = Math.max(0.45, stepTop - stepBot);
+    const hutStep = new THREE.Mesh(track(new THREE.BoxGeometry(1.5, stepH, 0.85)), rusticatedMat);
+    hutStep.position.set(0, stepBot + stepH * 0.5, stepZLocal);
+    hutStep.receiveShadow = true;
+    hutStep.userData.surfaceLabel = 'steps';
+    walkableMeshes.push(hutStep);
+
+    hutGroup.add(
+      hutPlinth,
+      hutBody,
+      hutRoof,
+      stovepipe,
+      stoveCap,
+      lookoutFrame,
+      lookoutGlass,
+      lookoutSill,
+      sideFrame,
+      sideGlass,
+      doorFrame,
+      hutDoor,
+      hutStep
+    );
+    group.add(hutGroup);
+    worldFootprintEntries.push({
+      id: 'wanbrow-signal-hut',
+      title: 'Cape Wanbrow Signal Hut',
+      kind: 'building',
+      x: 42,
+      z: 174,
+      width: hutW,
+      depth: hutD,
+      yaw: hutYaw,
+      group: hutGroup,
+    });
+
+    // 2. Separate Timber Flag Shed at (34.5, 173.5) with its own grounded plinth (never floats off ridge!)
+    const shedW = 3.2;
+    const shedD = 2.5;
+    const shedH = 2.15;
+    const shedYaw = hutYaw + 0.06;
+    const shedPl = sampleFootprintGround(34.5, 173.5, shedW + 0.25, shedD + 0.25, shedYaw, 0.6);
+    const shedGroup = new THREE.Group();
+    shedGroup.position.set(34.5, shedPl.floorY, 173.5);
+    shedGroup.rotation.y = shedYaw;
+
+    const shedFoundBot = shedPl.minGroundY - shedPl.margin - shedPl.floorY;
+    const shedFoundH = Math.max(0.65, 0.14 - shedFoundBot);
+    const shedPlinth = new THREE.Mesh(
+      track(new THREE.BoxGeometry(shedW + 0.26, shedFoundH, shedD + 0.26)),
+      rusticatedMat
+    );
+    shedPlinth.position.y = shedFoundBot + shedFoundH * 0.5;
+    shedPlinth.receiveShadow = true;
+    shedPlinth.castShadow = true;
+
+    const shedBody = new THREE.Mesh(track(new THREE.BoxGeometry(shedW, shedH, shedD)), wbWallMat);
+    shedBody.position.y = shedH * 0.5;
+    shedBody.castShadow = true;
+    shedBody.receiveShadow = true;
+
+    const shedRoof = buildGableRoof(shedW, shedD, 0.95, 0.25, flagShedRoofMat);
+    shedRoof.position.y = shedH - 0.02;
+
+    const shedDoorFrame = new THREE.Mesh(track(new THREE.BoxGeometry(1.1, 1.82, 0.12)), trimGreenMat);
+    shedDoorFrame.position.set(0, 0.92, -shedD * 0.5 - 0.03);
+    const shedDoor = new THREE.Mesh(track(new THREE.BoxGeometry(0.9, 1.68, 0.08)), doorRedMat);
+    shedDoor.position.set(0, 0.86, -shedD * 0.5 - 0.07);
+
+    shedGroup.add(shedPlinth, shedBody, shedRoof, shedDoorFrame, shedDoor);
+    group.add(shedGroup);
+    worldFootprintEntries.push({
+      id: 'wanbrow-flag-shed',
+      title: 'Cape Wanbrow Flag Shed',
+      kind: 'building',
+      x: 34.5,
+      z: 173.5,
+      width: shedW,
+      depth: shedD,
+      yaw: shedYaw,
+      group: shedGroup,
+    });
+
+    // 3. Tall Timber Flagstaff with Yardarm, Stays & Maritime Signal Flags at (48.5, 173.2)
+    const staffPl = sampleFootprintGround(48.5, 173.2, 1.5, 1.5, 0, 0.6);
+    const staffGroup = new THREE.Group();
+    staffGroup.position.set(48.5, staffPl.floorY, 173.2);
+
+    const staffBot = staffPl.minGroundY - staffPl.margin - staffPl.floorY;
+    const staffPlinthH = Math.max(0.7, 0.42 - staffBot);
+    const staffPlinth = new THREE.Mesh(
+      track(new THREE.BoxGeometry(1.5, staffPlinthH, 1.5)),
+      rusticatedMat
+    );
+    staffPlinth.position.y = staffBot + staffPlinthH * 0.5;
+    staffPlinth.receiveShadow = true;
+    staffPlinth.castShadow = true;
+
+    const mastLower = new THREE.Mesh(track(new THREE.CylinderGeometry(0.11, 0.17, 7.6, 10)), sparMat);
+    mastLower.position.y = 4.1;
+    mastLower.castShadow = true;
+    const mastTop = new THREE.Mesh(track(new THREE.CylinderGeometry(0.06, 0.11, 4.4, 8)), sparMat);
+    mastTop.position.y = 9.8;
+    mastTop.castShadow = true;
+    const mastCap = new THREE.Mesh(track(new THREE.SphereGeometry(0.11, 8, 8)), brassHardwareMat);
+    mastCap.position.y = 12.05;
+
+    const crosstree = new THREE.Mesh(track(new THREE.BoxGeometry(1.5, 0.12, 0.18)), trimGreenMat);
+    crosstree.position.y = 7.75;
+    const yardarm = new THREE.Mesh(track(new THREE.CylinderGeometry(0.055, 0.055, 4.6, 8)), sparMat);
+    yardarm.rotation.z = Math.PI / 2 - 0.05;
+    yardarm.position.set(0, 8.65, 0.14);
+    yardarm.castShadow = true;
+
+    // Angled base timber braces anchoring mast to stone collar
+    [-0.45, 0.45].forEach((bx) => {
+      const brace = new THREE.Mesh(track(new THREE.BoxGeometry(0.11, 1.45, 0.11)), trimGreenMat);
+      brace.position.set(bx, 0.92, 0);
+      brace.rotation.z = bx > 0 ? 0.36 : -0.36;
+      staffGroup.add(brace);
+    });
+
+    // Maritime Code Signal Flags & Masthead Harbour Pennant
+    const flagSpecs: { x: number; y: number; w: number; h: number; color: number }[] = [
+      { x: 0.62, y: 11.45, w: 1.25, h: 0.55, color: 0xb42724 },
+      { x: -1.75, y: 8.15, w: 0.85, h: 0.58, color: 0xd9a82c },
+      { x: -1.75, y: 7.42, w: 0.85, h: 0.58, color: 0x1b467a },
+      { x: 1.75, y: 8.05, w: 0.85, h: 0.58, color: 0xf0eadb },
+    ];
+    flagSpecs.forEach((fl) => {
+      const halyard = new THREE.Mesh(track(new THREE.CylinderGeometry(0.012, 0.012, 8.2, 4)), wroughtIronMat);
+      halyard.position.set(fl.x > 0 && fl.y < 10 ? 1.95 : fl.x < 0 ? -1.95 : 0.16, 4.6, 0.14);
+      const flagCloth = new THREE.Mesh(
+        track(new THREE.BoxGeometry(fl.w, fl.h, 0.035)),
+        track(new THREE.MeshStandardMaterial({ color: fl.color, roughness: 0.85 }))
+      );
+      flagCloth.position.set(fl.x, fl.y, 0.14);
+      flagCloth.rotation.y = 0.14;
+      flagCloth.castShadow = true;
+      staffGroup.add(halyard, flagCloth);
+    });
+
+    staffGroup.add(staffPlinth, mastLower, mastTop, mastCap, crosstree, yardarm);
+    group.add(staffGroup);
+    worldFootprintEntries.push({
+      id: 'wanbrow-flagstaff',
+      title: 'Cape Wanbrow Signal Flagstaff',
+      kind: 'structure',
+      x: 48.5,
+      z: 173.2,
+      width: 1.4,
+      depth: 1.4,
+      yaw: 0,
+      group: staffGroup,
+    });
+
+    // Painted Harbour Board notice sign facing the summit road
+    const signPl = sampleFootprintGround(42, 179.2, 2.2, 0.4, 0, 0.4);
+    const noticeGrp = new THREE.Group();
+    noticeGrp.position.set(42, signPl.floorY, 179.2);
+    const signBot = signPl.minGroundY - 0.4 - signPl.floorY;
+    const postLen = 1.65 - signBot;
+    [-0.85, 0.85].forEach((px) => {
+      const p = new THREE.Mesh(track(new THREE.BoxGeometry(0.11, postLen, 0.11)), trimGreenMat);
+      p.position.set(px, signBot + postLen * 0.5, 0);
+      p.castShadow = true;
+      noticeGrp.add(p);
+    });
+    const stSignTex = textures.createSignTexture(
+      'SIGNAL STATION',
+      'Oamaru Harbour Board',
+      '#1e2e24',
+      '#f2e8d0',
+      'painted'
+    );
+    const stSignMat = track(new THREE.MeshStandardMaterial({ map: stSignTex, roughness: 0.65 }));
+    const stSignBoard = new THREE.Mesh(track(new THREE.BoxGeometry(2.1, 0.72, 0.08)), stSignMat);
+    stSignBoard.position.set(0, 1.45, 0);
+    stSignBoard.castShadow = true;
+    noticeGrp.add(stSignBoard);
+    group.add(noticeGrp);
   }
 
   // N.Z.R. Railway Overbridge spanning Severn St & Thames St at z = -124
   {
     const obGroup = new THREE.Group();
     const deckY = 8.8;
-    const pierWest = new THREE.Mesh(track(new THREE.BoxGeometry(7.2, 8.8, 12)), rusticatedMat);
-    pierWest.position.set(-164, 4.4, -124);
-    pierWest.castShadow = true;
-    const pierCenter = new THREE.Mesh(track(new THREE.BoxGeometry(24, 8.8, 12)), rusticatedMat);
-    pierCenter.position.set(-128, 4.4, -124);
-    pierCenter.castShadow = true;
-    const pierEast = new THREE.Mesh(track(new THREE.BoxGeometry(4.2, 8.8, 12)), rusticatedMat);
-    pierEast.position.set(-93.8, 4.4, -124);
-    pierEast.castShadow = true;
+    const makeGroundedPier = (id: string, title: string, px: number, pz: number, pw: number, pd: number) => {
+      const pPl = sampleFootprintGround(px, pz, pw, pd, 0, 0.5);
+      const pBot = Math.min(0, pPl.minGroundY - 0.5);
+      const pH = deckY - pBot;
+      const pier = new THREE.Mesh(track(new THREE.BoxGeometry(pw, pH, pd)), rusticatedMat);
+      pier.position.set(px, pBot + pH * 0.5, pz);
+      pier.castShadow = true;
+      pier.receiveShadow = true;
+      obGroup.add(pier);
+      worldFootprintEntries.push({
+        id,
+        title,
+        kind: 'structure',
+        x: px,
+        z: pz,
+        width: pw - 0.2,
+        depth: pd - 0.2,
+        yaw: 0,
+        group: pier,
+      });
+    };
+    makeGroundedPier('overbridge-pier-west', 'N.Z.R. Overbridge West Pier', -164, -124, 7.2, 12);
+    makeGroundedPier('overbridge-pier-center', 'N.Z.R. Overbridge Centre Pier', -128, -124, 24, 12);
+    makeGroundedPier('overbridge-pier-east', 'N.Z.R. Overbridge East Pier', -93.8, -124, 4.2, 12);
 
     const girderMat = track(new THREE.MeshStandardMaterial({ color: 0x26292d, roughness: 0.58, metalness: 0.65 }));
     const deckTimber = track(new THREE.MeshStandardMaterial({ color: 0x6c4c2f, roughness: 0.82 }));
@@ -2738,14 +3182,14 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     const obSignBack = obSign.clone();
     obSignBack.rotation.y = Math.PI;
     obSignBack.position.set(-104, deckY + 0.8, -128.0);
-    obGroup.add(pierWest, pierCenter, pierEast, deckSlab, girderSouth, girderNorth, railN, railS, obSleepers, obSign, obSignBack);
+    obGroup.add(deckSlab, girderSouth, girderNorth, railN, railS, obSleepers, obSign, obSignBack);
     group.add(obGroup);
   }
 
   // ---------------------------------------------------------------------------
   // 5. 1914 Gas Street Lanterns, Trees & Seasonal Snow/Wetness Materials (H-003, H-009)
   // ---------------------------------------------------------------------------
-  const lampBaseGeo = track(new THREE.CylinderGeometry(0.14, 0.21, 0.52, 8));
+  const lampBaseGeo = track(new THREE.CylinderGeometry(0.14, 0.23, 0.86, 8));
   const lampPostGeo = track(new THREE.CylinderGeometry(0.055, 0.11, 4.25, 8));
   const lampLadderBarGeo = track(new THREE.BoxGeometry(0.48, 0.045, 0.045));
   const lampHeadGeo = track(new THREE.CylinderGeometry(0.21, 0.13, 0.44, 6));
@@ -2809,12 +3253,13 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   );
   const lampHalos: THREE.Sprite[] = [];
   lampCoords.forEach(([lx, lz], i) => {
-    const ly = getRenderedGroundHeight(lx, lz);
+    const lampPl = sampleFootprintGround(lx, lz, 0.44, 0.44, 0, 0.25);
+    const ly = lampPl.minGroundY;
     const towardStreet = Math.abs(lz) > 2 && Math.abs(lz) < 20 ? (lz > 0 ? -Math.PI / 2 : Math.PI / 2) : lx > 0 ? Math.PI : 0;
     dummy.rotation.set(0, towardStreet, 0);
     dummy.scale.set(1, 1, 1);
 
-    dummy.position.set(lx, ly + 0.26, lz);
+    dummy.position.set(lx, ly + 0.09, lz);
     dummy.updateMatrix();
     baseInst.setMatrixAt(i, dummy.matrix);
 
@@ -2944,7 +3389,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const treeGuardCoords = TREE_GUARD_COORDS;
   const whitePaintMat = track(new THREE.MeshStandardMaterial({ color: 0xede6d8, roughness: 0.78 }));
   const saplingCardMat = cardMat(textures.cabbageTree);
-  const guardPostGeo = track(new THREE.BoxGeometry(0.06, 1.55, 0.06));
+  const guardPostGeo = track(new THREE.BoxGeometry(0.06, 1.85, 0.06));
   const guardRingGeo = track(new THREE.BoxGeometry(0.74, 0.07, 0.74));
   const saplingTrunkGeo = track(new THREE.CylinderGeometry(0.055, 0.085, 2.75, 6));
   const saplingCrownGeo = uprightCard(1.45, 2.9);
@@ -2958,10 +3403,11 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   saplingCrownInst.name = 'sapling-cards';
 
   treeGuardCoords.forEach(([tx, tz], i) => {
-    const ty = getRenderedGroundHeight(tx, tz);
+    const guardPl = sampleFootprintGround(tx, tz, 0.7, 0.7, 0, 0.2);
+    const ty = guardPl.minGroundY;
     const offsets: [number, number][] = [[-0.31, -0.31], [0.31, -0.31], [-0.31, 0.31], [0.31, 0.31]];
     offsets.forEach(([ox, oz], oi) => {
-      dummy.position.set(tx + ox, ty + 0.85, tz + oz);
+      dummy.position.set(tx + ox, ty + 0.70, tz + oz);
       dummy.rotation.set(0, 0, 0);
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
@@ -2996,7 +3442,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
 
   // 1914 Timber Telegraph & Telephone Poles with Crossarms & Glass Insulators (H-003: no electric power lines)
   const poleSpecs = TELEGRAPH_POLE_SPECS;
-  const telePoleGeo = track(new THREE.CylinderGeometry(0.11, 0.16, 7.8, 7));
+  const telePoleGeo = track(new THREE.CylinderGeometry(0.11, 0.16, 8.2, 7));
   const teleArmGeo = track(new THREE.BoxGeometry(1.75, 0.11, 0.11));
   const teleInsulatorGeo = track(new THREE.CylinderGeometry(0.032, 0.044, 0.095, 7));
   const teleInsulatorMat = track(new THREE.MeshStandardMaterial({ color: 0x7cb8b0, roughness: 0.22, metalness: 0.06 }));
@@ -3010,8 +3456,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   );
   let insIdx = 0;
   poleSpecs.forEach(([px, pz, rotY], i) => {
-    const py = getRenderedGroundHeight(px, pz);
-    dummy.position.set(px, py + 3.9, pz);
+    const polePl = sampleFootprintGround(px, pz, 0.34, 0.34, rotY, 0.3);
+    const py = polePl.minGroundY;
+    dummy.position.set(px, py + 3.7, pz);
     dummy.rotation.set(0, rotY, 0);
     dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
@@ -3039,20 +3486,58 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   teleInsulatorInst.computeBoundingSphere();
   group.add(telePoleInst, teleArmInst, teleInsulatorInst);
 
-  // Natural Crossed-Blade Otago Tussock Grass Clumps (strictly on grass verges — NEVER on roads/footpaths!)
-  const rawTuftCoords: [number, number][] = [];
-  for (let gx = -150; gx <= 90; gx += 7.5) {
-    rawTuftCoords.push([gx, 126.4 + ((gx * 7) % 3) * 0.45]);
-    rawTuftCoords.push([gx, 109.6 - ((gx * 5) % 3) * 0.35]);
-  }
-  for (let gz = -72; gz <= 105; gz += 8) {
-    rawTuftCoords.push([-160.8, gz]);
-    rawTuftCoords.push([103.0, gz]);
-  }
-  const tuftCoords = rawTuftCoords.filter(([tx, tz]) => {
-    const s = getTerrainHeightAndSurface(tx, tz, true);
-    return s.surface === 'grass';
-  });
+  // Natural Crossed-Blade Otago Tussock Grass Clumps (open paddocks, Cape Wanbrow & verges; seeded 2-5 clump groups, >= 0.55 m from any built surface)
+  let tuftSeed = 0x1914033;
+  const nextTuftRand = () => {
+    tuftSeed = (tuftSeed * 1664525 + 1013904223) >>> 0;
+    return tuftSeed / 0xffffffff;
+  };
+  const TUSSOCK_EDGE_CLEARANCE_M = 0.55;
+  const tuftCoords: [number, number][] = [];
+  let tussockGroupCount = 0;
+
+  const scatterTussockRegion = (
+    xMin: number,
+    xMax: number,
+    zMin: number,
+    zMax: number,
+    clusterCount: number
+  ) => {
+    for (let c = 0; c < clusterCount; c++) {
+      const cx = xMin + nextTuftRand() * (xMax - xMin);
+      const cz = zMin + nextTuftRand() * (zMax - zMin);
+      const targetSize = 2 + Math.floor(nextTuftRand() * 4); // 2..5 clumps per natural group
+      const groupClumps: [number, number][] = [];
+      for (let attempt = 0; attempt < targetSize * 3 && groupClumps.length < targetSize; attempt++) {
+        const ang = nextTuftRand() * Math.PI * 2;
+        const rad = attempt === 0 ? nextTuftRand() * 0.3 : 0.38 + nextTuftRand() * 1.15;
+        const px = Number((cx + Math.cos(ang) * rad).toFixed(2));
+        const pz = Number((cz + Math.sin(ang) * rad).toFixed(2));
+        if (
+          checkTussockPlacement(px, pz, TUSSOCK_EDGE_CLEARANCE_M).valid &&
+          groupClumps.every(([ex, ez]) => Math.hypot(ex - px, ez - pz) >= 0.28)
+        ) {
+          groupClumps.push([px, pz]);
+        }
+      }
+      if (groupClumps.length >= 2) {
+        tussockGroupCount++;
+        for (let k = 0; k < groupClumps.length; k++) {
+          tuftCoords.push(groupClumps[k]);
+        }
+      }
+    }
+  };
+
+  // Cape Wanbrow headland hillsides, terraces & summit ridge paddocks
+  scatterTussockRegion(-138, 82, 130, 182, 26);
+  scatterTussockRegion(-152, 86, 206, 232, 18);
+  scatterTussockRegion(-12, 78, 72, 106, 12);
+  // Northern paddocks (north of Civic Loop & around railway corridor east)
+  scatterTussockRegion(-170, 82, -208, -162, 18);
+  scatterTussockRegion(-46, 80, -142, -80, 16);
+  // Western Severn Street hills & outer paddocks
+  scatterTussockRegion(-216, -166, -148, 198, 22);
 
   // Build a multi-blade fanned tussock grass clump (5 slender curved blades — no pyramids!)
   const bladePositions: number[] = [];
@@ -3096,8 +3581,11 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     tuftCoords.forEach(([tx, tz], i) => {
       const ty = getRenderedGroundHeight(tx, tz);
       dummy.position.set(tx, ty - 0.01, tz);
-      dummy.rotation.set(0, i * 1.17, 0);
-      dummy.scale.set(0.85 + (i % 3) * 0.22, 0.8 + (i % 4) * 0.18, 0.85 + ((i + 1) % 3) * 0.22);
+      dummy.rotation.set(0, i * 1.17 + nextTuftRand() * 0.4, 0);
+      const sx = 0.84 + nextTuftRand() * 0.36;
+      const sy = 0.78 + nextTuftRand() * 0.42;
+      const sz = 0.84 + nextTuftRand() * 0.36;
+      dummy.scale.set(sx, sy, sz);
       dummy.updateMatrix();
       tuftInst.setMatrixAt(i, dummy.matrix);
     });
@@ -3183,6 +3671,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       }
     },
     getTrainPos: () => ({ x: currentTrainX, z: -52 }),
+    getFootprintEntries: (): readonly FootprintAuditEntry[] => worldFootprintEntries,
     setAtmosphereVisuals: (
       wetness: number,
       snowCover: number,
@@ -3251,5 +3740,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       harbour.dispose();
       disposables.forEach((d) => d.dispose());
     },
+    getWalkableMeshes: () => walkableMeshes,
+    getTussockCoords: () => tuftCoords,
+    getTussockGroupCount: () => tussockGroupCount,
   };
 }

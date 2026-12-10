@@ -42,18 +42,18 @@ export const InstrumentPill: React.FC<InstrumentPillProps> = ({
 
   const positionClasses = touchControlsEnabled
     ? isPortrait
-      ? 'top-3 left-[64px] sm:top-4 sm:left-[120px]'
+      ? 'top-[max(12px,env(safe-area-inset-top))] left-[calc(max(12px,env(safe-area-inset-left))+52px)] sm:top-[max(16px,env(safe-area-inset-top))] sm:left-[calc(max(16px,env(safe-area-inset-left))+102px)] max-w-[calc(100vw-164px)] sm:max-w-[calc(100vw-340px)]'
       : isAuthentic
-        ? 'bottom-[178px] left-3'
-        : 'bottom-[130px] left-3'
-    : 'bottom-4 left-4';
+        ? 'bottom-[calc(max(10px,env(safe-area-inset-bottom))+168px)] left-[max(12px,env(safe-area-inset-left))] max-w-[calc(100vw-240px)]'
+        : 'bottom-[calc(max(10px,env(safe-area-inset-bottom))+126px)] left-[max(12px,env(safe-area-inset-left))] max-w-[calc(100vw-240px)]'
+    : 'bottom-[max(16px,env(safe-area-inset-bottom))] left-[max(16px,env(safe-area-inset-left))] max-w-[calc(100vw-140px)]';
 
   return (
     <div
       data-testid="instrument-pill"
       role="status"
       aria-label="Vehicle instruments"
-      className={`pointer-events-none fixed ${positionClasses} z-[34] flex max-w-[calc(100vw-140px)] flex-wrap items-center gap-1.5 rounded-xl border border-white/15 bg-[#161411]/92 px-2.5 py-1.5 text-[#F4EFE6] shadow-xl backdrop-blur-[2px]`}
+      className={`pointer-events-none fixed ${positionClasses} z-[34] flex flex-wrap items-center gap-1.5 rounded-xl border border-white/15 bg-[#161411]/92 px-2.5 py-1.5 text-[#F4EFE6] shadow-xl backdrop-blur-[2px]`}
     >
       <div className="flex items-baseline gap-1 pr-0.5">
         <span className="font-mono-tabular text-base sm:text-lg font-bold leading-none text-[#F6F1E7]">

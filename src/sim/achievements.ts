@@ -35,7 +35,7 @@ export const OAMARU_ACHIEVEMENTS: AchievementSpec[] = [
   {
     id: 'wanbrow-climber',
     title: 'Cape Wanbrow Climber',
-    subtitle: 'Scaled the 12% coastal grade to the Cape Wanbrow Summit Lookout.',
+    subtitle: 'Scaled the 12% coastal grade to the Cape Wanbrow Signal Station.',
     yearTag: '12% Grade · Low Gear',
   },
   {

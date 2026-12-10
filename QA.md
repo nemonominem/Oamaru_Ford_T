@@ -2,7 +2,7 @@
 
 > **Source of truth:** this file in the AI Studio workspace. Copies on GitHub or in a local clone are read-only mirrors: never edit them. A session that cannot reach AI Studio queues its changes in claude-player-qa/PENDING.md (Claude's local folder) instead.
 
-**Applies to:** Oamaru, 1914 (`v1.9.0`) · **Related Docs:** [`README.md`](./README.md) · [`AGENTS.md`](./AGENTS.md) · [`HISTORY.md`](./HISTORY.md) · [`ISSUES.md`](./ISSUES.md) · [`TOUCHES.md`](./TOUCHES.md) · [`FIXES_AUDIT.md`](./FIXES_AUDIT.md)
+**Applies to:** Oamaru, 1914 (`v1.9.2`) · **Related Docs:** [`README.md`](./README.md) · [`AGENTS.md`](./AGENTS.md) · [`HISTORY.md`](./HISTORY.md) · [`ISSUES.md`](./ISSUES.md) · [`TOUCHES.md`](./TOUCHES.md) · [`FIXES_AUDIT.md`](./FIXES_AUDIT.md)
 
 This playbook defines the standard **low-token, high-signal QA workflow** for testing **Oamaru, 1914** in a live headless browser. Instead of capturing and reading 8–15 separate full-resolution screenshots (which consumes heavy vision token budgets), every playtest pass stitches **4–6 targeted checks into a single labeled contact sheet PNG** and reads it once alongside automated console/page error checks.
 
@@ -35,9 +35,9 @@ Check these recurring failure modes whenever inspecting a contact sheet:
 |---|---|
 | **Model T & Grounding** | Zero driver/passenger boots poking beneath the running boards or floorpan; all 4 wheels sitting squarely on top of cobbles, macadam, footpaths, and kerb edges (no buried rims); axles/differential connected to chassis. |
 | **Characters & Animals** | No floating canes or hats clipping through heads; horse head/neck/tail and street cat tail cleanly attached; pedestrians and verandah posts grounded flush onto footpaths (no levitating sidewalks). |
-| **Town, Rails & Lighting** | Zero street-running trams, tram rails, catenary masts, or power transformers (`H-001`–`H-003`); NZR harbour siding (`z = -52`) and Thames North overbridge (`z = -124`) use 3 ft 6 in (`1.067 m`) gauge with timber buffer stops & sleepers (`H-007`); dusk lamps show cast-iron gas lanterns with gentle flicker (`H-009`); timber telegraph/telephone poles carry glass insulators only; weathered limestone & generic 1914 handbills on working-district stables/stores; dry no-licence Criterion Temperance Hotel (`H-010`) and North Otago Brewery dray (`H-011`). |
+| **Town, Rails & Lighting** | Zero street-running trams, tram rails, catenary masts, or power transformers (`H-001`–`H-003`); NZR harbour siding (`z = -52`) and Thames North overbridge (`z = -124`) use 3 ft 6 in (`1.067 m`) gauge with timber buffer stops & sleepers (`H-007`); dusk lamps show cast-iron gas lanterns with gentle flicker (`H-009`); timber telegraph/telephone poles carry glass insulators only; weathered limestone & generic 1914 handbills on working-district stables/stores; dry no-licence Criterion Temperance Hotel (`H-010`) and North Otago Brewery dray (`H-011`); no ship named Oamaru (`H-046`). |
 | **Camera, Head-Look & Modes** | Instant crisp cuts on `1` (Cockpit), `2` (Chase), `3` (Bonnet cleanly ahead of brass windscreen), `4` (Orbit); RMB drag, `B` (`±105°` look-back), `Z` (centre), and 1-finger touch drag pan smoothly while `Shift+Arrow` drives Low gear without head interference; Pre-Race shows open amber minimap barricades; Race seals crimson minimap barricades and keeps only Baa-bara aboard. |
-| **HUD & Subtitles** | Bottom-left `[data-testid="instrument-pill"]` visible while driving and under `KeyU` Minimal HUD; top-right `[data-testid="objective-chip"]` cleanly docked under `1914 Map`; strictly one `[data-testid="caption-line"]` (`Arthur > Prompt/Warn > Chatter/Baa-bara`); zero overlap with top-centre 40% (desktop) or `MobileTouchControls`. |
+| **HUD & Subtitles** | Bottom-left `[data-testid="instrument-pill"]` visible while driving and under `KeyU` Minimal HUD; top-right `[data-testid="objective-chip"]` cleanly docked under `1914 Map`; strictly one `[data-testid="caption-line"]` (`Arthur > Prompt/Warn > Chatter/Baa-bara`); optional `[data-testid="controls-hint-overlay"]` (`KeyK` / Settings toggle, device glyphs, fades after ~8 s of first drive, hides under `KeyU` & Photo Mode); zero overlap with top-centre 40%, `MilestoneToast`, or `MobileTouchControls`. |
 | **Dynamic Trajectories & Audio/Speech** | `maxYawStep <= 10deg` and zero lateral jumps `> 0.15m` at `dt = 0.05s` across AI racers, drays, cyclists, and Arthur's tour; `window.__oamaruQa.audio()` reports non-clipping master bus + source gains; `speechLog()` records queued/start/paused/resumed/end/cancel lifecycle without Race speed-scolding lines. |
 | **Runtime Stability** | `Console errors: 0` (excluding benign HMR WebSocket messages) and `Page errors: 0` on `localhost:3000` and published builds; any `429` status originating solely from the AI Studio `ais-dev-*` preview proxy host wrapper is a platform-owned exclusion (verify via `page.on('response')` URL logging). |
 
@@ -206,7 +206,7 @@ const trace = await page.evaluate(() => window.__oamaruQa.stepTraffic(550, 0.05)
   - Tabs: `[data-testid="workshop-tab-journal"]` (`journal-sub-map`, `journal-sub-passengers`, `journal-sub-errands`, `journal-sub-buildings`, `journal-sub-milestones`), `[data-testid="workshop-tab-driving"]` (`scheme-wasd`, `scheme-authentic`), `[data-testid="workshop-tab-camera"]` (`enter-photo-mode-button`, `snapshot-button`, `record-webm-button`), `[data-testid="workshop-tab-settings"]` (`settings-quality-toggle`, `settings-hud-toggle`).
   - Footer: `[data-testid="workshop-reset-button"]`, `[data-testid="workshop-switch-mode"]` (shows `[data-testid="confirm-leave-race"]` when leaving Race), `[data-testid="workshop-title-button"]`.
 - **HUD Layer Selectors**: `[data-testid="instrument-pill"]`, `[data-testid="objective-chip"]`, `[data-testid="caption-line"]`, `[data-testid="live-hands-strip"]`, `[data-testid="photo-mode-badge"]`.
-- **Camera & Safe Hotkeys**: `Digit1` (Driver/Cockpit), `Digit2` (Chase), `Digit3` (Bonnet), `Digit4` (Orbit), `F2` / `F12` (1914 Postcard), `KeyU` (Full/Minimal HUD; pill stays visible), `Hold KeyR (1s)` (Reset car; short tap ignored). `KeyF` is unbound (Quality toggled in Pause → Settings).
+- **Camera & Safe Hotkeys**: `Digit1` (Driver/Cockpit), `Digit2` (Chase), `Digit3` (Bonnet), `Digit4` (Orbit), `F2` / `F12` (1914 Postcard), `KeyU` (Full/Minimal HUD; pill stays visible), `Hold KeyR (2.5s)` (Reset car on sim clock; short tap ignored). `KeyF` is unbound (Quality toggled in Pause → Settings).
 - **Mobile touch selectors**: On narrow/touch viewports (`375×812` / `844×390`), `MobileTouchControls` auto-enables with `[data-testid="mobile-touch-left"]` / `[data-testid="mobile-touch-right"]` and `button[aria-label="Accelerate forward"]` (`Drive` / `Low`), `Steer left`, `Steer right`, `Apply brake`, `Reverse gear`, `Sound brass horn`.
 - **SwiftShader frame timing**: Under headless SwiftShader software GL, a single WebGL frame can take `0.5–1.5s`. Prefer `page.waitForFunction(...)` (e.g., waiting for cockpit vignette opacity `'1'` or `speedMps >= 2`) over short fixed sleeps when verifying camera cuts or touch-hold acceleration.
 - **Cleanup command**: `rm -rf qa_shots_tmp /tmp/qa_*.mjs`
@@ -251,12 +251,23 @@ To make visual, audio, speech, and physics regressions immediately reproducible�
 
 ### 7.1 How to Use
 
-- **URL Parameter**: Append `?scenario=<id>` (e.g. `http://localhost:3000/?scenario=criterion-wall`) to boot directly into that scenario. A small `"QA scenario: <id>"` tag renders on screen in dev mode.
-- **Dev Hook (`window.__oamaruQa`, stripped from production builds)**:
+- **URL Parameter**: Append `?scenario=<id>` (e.g. `http://localhost:3000/?scenario=criterion-wall`) to boot directly into that scenario (requires dev mode or `?qa=1`). A small `"QA scenario: <id>"` tag renders on screen when QA mode is active.
+- **QA Hook (`window.__oamaruQa`, available only when `import.meta.env.DEV` is true or `?qa=1` is present)**:
   - `listScenarios()` — Lists all starter scenarios with `id`, `title`, `purpose`, `reachableInPlay`, `issueIds`, and `checks`.
   - `loadScenario(idOrState)` — Applies a named starter scenario or inline `GameState` object cleanly through `applyState()`.
   - `captureState()` / `applyState(state)` — Serializes or restores full environment state (`mode`, `car` pose/levers/engine/reserved fields, `people` & errands, 1914 `date`, `light`, `weather`, `world` seed/actors, `view`); validates `schemaVersion` atomically before mutating state and restarts active speech cleanly at step start.
+  - `diffState(a, b?, opts?)` — Compares two `GameState` records (`b` defaults to live `captureState()`) with tolerances `{ pos: 0.01, angle: 0.01, ignore: [] }` and returns `{ same, diffs: [{ path, a, b }], summary }` (handling `schemaVersion` mismatches safely without throwing).
   - `stepSim(steps, dt)` — Steps the complete simulation (`physics`, `traffic`, `arthur`, `passengers`, `weather`, atmosphere, captions) and renders frames synchronously without wall-clock `requestAnimationFrame` throttling (works reliably in hidden tabs).
+  - `look(dx, dy)` — Feeds a pixel mouse delta through the same `applyMouseLookDelta()` path and yaw/pitch clamps (`±1.83 rad` yaw, `±0.61 rad` / `±35°` pitch) as live mouse-look; `look()` needs the `G` lock (or held RMB) first, otherwise it returns `ok:false`.
+  - `raceHealth()` — Returns per-entrant `{ id, progress, speed, stalledFrames, maxStalledFrames }` (`speed` in mph) across all 10 AI race entrants to verify launch clearance and detect grid deadlocks.
+  - `knockPiperForQa()` — Loads the `piper-knockdown` scenario (`car` `3 m` behind a non-fleeing bagpiper at `15 mph` in his lane); per-frame `stepSim(1, 1/60)` for `3 s` verifies `snapshot().piper.state === 'down'`, `audio().gains.bagpipes === 0` within `3` frames (`<= 50 ms`) of impact, and `courtesyScore` drop of `16`.
+  - `speechAudit(opts?)` — Runs a deterministic silent-synth audit across `{ scenario: 'passengers-busy-street', repeats: 3 }` on the `stepSim` clock, reporting `{ ok, totalExpected, spokenCount, lines, dropped, cutLines, overlaps, missingSubtitles, sharedVoices, duckDb, summary }`.
+- **Standing Driving-Scenario Rule (`C-074`, Gilles, 8 Dec 2026)**:
+  - Every check of a driving QA scenario (L1 or L2) **must await `loadScenario(id)`**, run **at least `10 s` of sim (`stepSim(600, 1/60)`)**, and assert `0` impacts (`impactStrength === 0`) and speed within the scenario's intent; a `5 s` run is not acceptance.
+- **Headless Diagnostic Guardrails (`C-077`)**:
+  - Always make and save every code edit **before** running any headless browser check; items verifiable by build output or `grep` (e.g. bundle gating, material setup) skip headless runs entirely.
+  - Wrap every headless Playwright run in a hard wall-clock timeout (`90 s` per browser launch, `180 s` per script) and kill the browser process tree on timeout (`browser.close()` + `pkill -x chrome-headless-shell` if hung); never issue per-frame `stepSim(1, 1/60)` loops in long runs (batch steps so SwiftShader renders once per checkpoint).
+  - If a headless check hangs once, stop further browser checks for that turn, run `npm run lint` and `npm run build`, mark the item `fixed-unverified` with a clear note, and report any headless run durations.
 
 ### 7.2 Starter Scenarios (`src/qa/scenarios/index.ts`)
 
@@ -276,4 +287,5 @@ To make visual, audio, speech, and physics regressions immediately reproducible�
 | `crank-start` | `true` | `U-028`, `U-029` | Cold morning harbourside start (`ignitionOn: false`, engine cold & stalled). |
 | `phone-portrait-driving` | `true` | `C-027`, `U-029` | Chase view & HUD driving state configured for phone portrait viewport testing. |
 | `passengers-busy-street` | `true` | `C-045`, `C-046`, `C-048` | Start line with all 5 passengers waiting and a street voice actively speaking. |
+| `piper-knockdown` | `true` | `C-075` | Car `3 m` behind a non-fleeing Highland bagpiper at `15 mph` for knockdown/silence/courtesy checks. |
 

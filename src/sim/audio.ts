@@ -35,13 +35,16 @@ export interface QaSpeechLogEntry {
   text: string;
   voice: string | null;
   lang: string | null;
-  priority: 'ambient' | 'interrupt' | 'demo' | 'queue' | 'sheep-bleat';
+  priority: 'ambient' | 'passenger' | 'interrupt' | 'demo' | 'queue' | 'sheep-bleat';
   status: 'queued' | 'speaking' | 'paused' | 'ended' | 'cancelled' | 'error' | 'skipped' | 'synthesized';
   queuedAtMs: number;
   startAtMs: number | null;
   endAtMs: number | null;
   cancelAtMs: number | null;
   cancelReason: string | null;
+  pitch?: number | null;
+  rate?: number | null;
+  subtitleShown?: boolean;
   pausedAtMs?: number | null;
   resumedAtMs?: number | null;
   wasPaused?: boolean;
@@ -166,10 +169,31 @@ export class ModelTAudioEngine {
   private activeDemoUtterances = 0;
   private speechLog: QaSpeechLogEntry[] = [];
   private speechLogSeq = 0;
+  private simClockMs: number | null = null;
+  private activeSpeechItem: QaSpeechLogEntry | null = null;
+  private pendingSpeechQueue: Array<{
+    formatted: string;
+    role: string;
+    isScolding: boolean;
+    volumeScale: number;
+    priority: 'passenger' | 'interrupt' | 'demo' | 'queue';
+    protectDemo: boolean;
+    subtitleShown: boolean;
+    logEntry: QaSpeechLogEntry;
+    queuedAtMs: number;
+  }> = [];
   private rng = createSeededRng(0xa0d10);
 
   constructor() {
     this.bindVoiceListener();
+  }
+
+  public setSimClockMs(ms: number | null): void {
+    this.simClockMs = ms;
+  }
+
+  private nowMs(): number {
+    return this.simClockMs ?? performance.now();
   }
 
   private pushSpeechLog(entry: Omit<QaSpeechLogEntry, 'id'>): QaSpeechLogEntry {
@@ -182,8 +206,22 @@ export class ModelTAudioEngine {
     return full;
   }
 
+  private hasOnlyAmbientActive(): boolean {
+    if (this.pendingSpeechQueue.length > 0) return false;
+    if (this.activeSpeechItem) {
+      return this.activeSpeechItem.priority === 'ambient';
+    }
+    for (let i = this.speechLog.length - 1; i >= 0; i--) {
+      const item = this.speechLog[i];
+      if (item.status === 'queued' || item.status === 'speaking' || item.status === 'paused') {
+        return item.priority === 'ambient';
+      }
+    }
+    return false;
+  }
+
   private markActiveSpeechCancelled(reason: string): void {
-    const nowMs = performance.now();
+    const nowMs = this.nowMs();
     for (let i = this.speechLog.length - 1; i >= 0; i--) {
       const item = this.speechLog[i];
       if (item.status === 'queued' || item.status === 'speaking' || item.status === 'paused') {
@@ -192,6 +230,8 @@ export class ModelTAudioEngine {
         item.cancelReason = reason;
       }
     }
+    this.activeSpeechItem = null;
+    this.pendingSpeechQueue = [];
   }
 
   private refreshVoices = (): void => {
@@ -753,7 +793,7 @@ export class ModelTAudioEngine {
   public setPaused(paused: boolean): void {
     if (this.paused === paused) return;
     this.paused = paused;
-    const nowMs = performance.now();
+    const nowMs = this.nowMs();
 
     if (this.ctx) {
       if (paused) {
@@ -986,6 +1026,7 @@ export class ModelTAudioEngine {
   }
 
   public isSpeechBusy(): boolean {
+    if (this.pendingSpeechQueue.length > 0 || this.activeSpeechItem !== null) return true;
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
     try {
       return window.speechSynthesis.speaking || window.speechSynthesis.pending;
@@ -995,8 +1036,9 @@ export class ModelTAudioEngine {
   }
 
   public isDemoSpeechActive(): boolean {
-    if (this.activeDemoUtterances > 0 && performance.now() < this.demoSpeechProtectedUntilMs) {
-      return this.isSpeechBusy() || performance.now() < this.demoSpeechProtectedUntilMs;
+    const nowMs = this.nowMs();
+    if (this.activeDemoUtterances > 0 && nowMs < this.demoSpeechProtectedUntilMs) {
+      return this.isSpeechBusy() || nowMs < this.demoSpeechProtectedUntilMs;
     }
     return false;
   }
@@ -1008,151 +1050,63 @@ export class ModelTAudioEngine {
       this.lastSpokenText = '';
       this.lastSpokenAt = 0;
     }
+    this.markActiveSpeechCancelled(reason);
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     try {
-      this.markActiveSpeechCancelled(reason);
       window.speechSynthesis.cancel();
     } catch {
       // ignore speech synthesis errors
     }
   }
 
-  public speakStreetLine(
-    text: string,
-    role: string,
-    isScolding: boolean,
-    volumeScale: number,
-    options?: {
-      priority?: 'ambient' | 'interrupt' | 'demo' | 'queue';
-      protectDemo?: boolean;
-    }
-  ): void {
-    if (this.muted || this.paused || !this.initialized) return;
-    const nowMs = performance.now();
-    if (role.toLowerCase() === 'sheep') {
-      this.playPassengerSheepBleat(isScolding ? 'indignant' : 'curious');
-      this.pushSpeechLog({
-        who: role,
-        text: text.slice(0, 80),
-        voice: 'WebAudio-SheepFormant',
-        lang: 'nz-merino',
-        priority: 'sheep-bleat',
-        status: 'synthesized',
-        queuedAtMs: nowMs,
-        startAtMs: nowMs,
-        endAtMs: nowMs + 650,
-        cancelAtMs: null,
-        cancelReason: null,
-      });
-      return;
-    }
-    this.bindVoiceListener();
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  private getActiveVoices(): SpeechSynthesisVoice[] {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return this.cachedVoices;
     try {
       const synth = window.speechSynthesis;
-      const formatted = this.formatSpeechText(text);
-      const snippet = formatted.slice(0, 80);
-      const priority = options?.priority ?? (isScolding ? 'interrupt' : 'ambient');
-      const protectDemo = Boolean(options?.protectDemo || priority === 'demo' || priority === 'queue');
-
-      if (formatted === this.lastSpokenText && nowMs - this.lastSpokenAt < 12000) {
-        return;
-      }
-
-      // Never allow casual street chatter or driving-reaction scolds to silence an active Arthur control demonstration
-      if (!protectDemo && this.isDemoSpeechActive()) {
-        this.pushSpeechLog({
-          who: role,
-          text: snippet,
-          voice: null,
-          lang: null,
-          priority,
-          status: 'skipped',
-          queuedAtMs: nowMs,
-          startAtMs: null,
-          endAtMs: null,
-          cancelAtMs: nowMs,
-          cancelReason: 'demo-protected',
-        });
-        return;
-      }
-
-      if (priority === 'interrupt' || priority === 'demo') {
-        this.markActiveSpeechCancelled(`preempted-by-${priority}`);
-        synth.cancel();
-        if (priority === 'interrupt') {
-          this.activeDemoUtterances = 0;
-          this.demoSpeechProtectedUntilMs = 0;
-        }
-      } else if (priority === 'ambient' && (synth.speaking || synth.pending)) {
-        this.pushSpeechLog({
-          who: role,
-          text: snippet,
-          voice: null,
-          lang: null,
-          priority,
-          status: 'skipped',
-          queuedAtMs: nowMs,
-          startAtMs: null,
-          endAtMs: null,
-          cancelAtMs: nowMs,
-          cancelReason: 'ambient-busy',
-        });
-        return;
-      }
-
-      if (isScolding && role.toLowerCase() === 'constable') {
-        this.playConstableWhistleCue(volumeScale);
-      }
-
-      // Retry loading voices if cache is still empty (voices may load asynchronously)
       let voices = synth.getVoices();
       if (voices.length === 0 && !this.voicesLoaded) {
         this.refreshVoices();
         voices = synth.getVoices();
       }
-      const activeVoices = voices.length > 0 ? voices : this.cachedVoices;
-      // Avoid speaking with an uninitialized default OS voice before voices load
-      if (activeVoices.length === 0) {
-        this.pushSpeechLog({
-          who: role,
-          text: snippet,
-          voice: null,
-          lang: null,
-          priority,
-          status: 'skipped',
-          queuedAtMs: nowMs,
-          startAtMs: null,
-          endAtMs: null,
-          cancelAtMs: nowMs,
-          cancelReason: 'no-voices',
-        });
-        return;
-      }
+      return voices.length > 0 ? voices : this.cachedVoices;
+    } catch {
+      return this.cachedVoices;
+    }
+  }
 
-      const profile = this.resolveCharacterSpeechSpec(role, isScolding, activeVoices);
-      if (!profile.voice) return;
+  public resetSpeechVoicesCache(): void {
+    this.cachedVoices = [];
+    this.voicesLoaded = false;
+    this.refreshVoices();
+  }
 
+  private dispatchSpeechUtterance(params: {
+    formatted: string;
+    role: string;
+    isScolding: boolean;
+    volumeScale: number;
+    priority: 'ambient' | 'passenger' | 'interrupt' | 'demo' | 'queue';
+    protectDemo: boolean;
+    voice: SpeechSynthesisVoice;
+    pitch: number;
+    rate: number;
+    logEntry: QaSpeechLogEntry;
+  }): void {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const { formatted, volumeScale, protectDemo, voice, pitch, rate, logEntry } = params;
+    try {
+      const synth = window.speechSynthesis;
+      const nowMs = this.nowMs();
       const utt = new SpeechSynthesisUtterance(formatted);
-      utt.voice = profile.voice;
-      utt.lang = profile.voice.lang;
-      utt.pitch = profile.pitch;
-      utt.rate = profile.rate;
+      try {
+        utt.voice = voice;
+      } catch {
+        // Fallback when platform SpeechSynthesisVoice WebIDL rejects a mocked voice object
+      }
+      utt.lang = voice.lang;
+      utt.pitch = pitch;
+      utt.rate = rate;
       utt.volume = Math.max(0.42, Math.min(1.0, volumeScale));
-
-      const logEntry = this.pushSpeechLog({
-        who: role,
-        text: snippet,
-        voice: profile.voice.name,
-        lang: profile.voice.lang,
-        priority,
-        status: 'queued',
-        queuedAtMs: nowMs,
-        startAtMs: null,
-        endAtMs: null,
-        cancelAtMs: null,
-        cancelReason: null,
-      });
 
       const releaseDemo = protectDemo
         ? () => {
@@ -1169,26 +1123,36 @@ export class ModelTAudioEngine {
         this.demoSpeechProtectedUntilMs = Math.max(this.demoSpeechProtectedUntilMs, nowMs) + estimatedMs;
       }
 
+      this.activeSpeechItem = logEntry;
+
       utt.onstart = () => {
         if (logEntry.status === 'queued') {
           logEntry.status = 'speaking';
         }
-        logEntry.startAtMs = performance.now();
+        logEntry.startAtMs = this.nowMs();
       };
       utt.onend = () => {
         if (logEntry.status !== 'cancelled') {
           logEntry.status = 'ended';
         }
-        logEntry.endAtMs = performance.now();
+        logEntry.endAtMs = this.nowMs();
+        if (this.activeSpeechItem === logEntry) {
+          this.activeSpeechItem = null;
+        }
         releaseDemo?.();
+        this.stepSpeechQueue();
       };
       utt.onerror = (ev) => {
         if (logEntry.status !== 'cancelled') {
           logEntry.status = 'error';
           logEntry.cancelReason = (ev as SpeechSynthesisErrorEvent).error ?? 'speech-error';
         }
-        logEntry.endAtMs = performance.now();
+        logEntry.endAtMs = this.nowMs();
+        if (this.activeSpeechItem === logEntry) {
+          this.activeSpeechItem = null;
+        }
         releaseDemo?.();
+        this.stepSpeechQueue();
       };
 
       if (synth.paused) {
@@ -1197,6 +1161,276 @@ export class ModelTAudioEngine {
       this.lastSpokenText = formatted;
       this.lastSpokenAt = nowMs;
       synth.speak(utt);
+    } catch {
+      if (logEntry.status === 'queued') {
+        logEntry.status = 'error';
+        logEntry.cancelReason = 'dispatch-error';
+      }
+      if (this.activeSpeechItem === logEntry) {
+        this.activeSpeechItem = null;
+      }
+    }
+  }
+
+  public stepSpeechQueue(): void {
+    if (this.muted || this.paused || typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      return;
+    }
+    let synth: SpeechSynthesis;
+    try {
+      synth = window.speechSynthesis;
+    } catch {
+      return;
+    }
+    const nowMs = this.nowMs();
+    if (this.activeSpeechItem && !synth.speaking && !synth.pending) {
+      const startedOrQueued = this.activeSpeechItem.startAtMs ?? this.activeSpeechItem.queuedAtMs;
+      if (nowMs - startedOrQueued > 450) {
+        if (this.activeSpeechItem.status === 'speaking' || this.activeSpeechItem.status === 'queued') {
+          this.activeSpeechItem.status = 'ended';
+          this.activeSpeechItem.endAtMs = nowMs;
+        }
+        this.activeSpeechItem = null;
+      }
+    }
+    while (this.pendingSpeechQueue.length > 0 && !this.activeSpeechItem && !synth.speaking && !synth.pending) {
+      const next = this.pendingSpeechQueue.shift()!;
+      if (nowMs - next.queuedAtMs > 12000) {
+        next.logEntry.status = 'cancelled';
+        next.logEntry.cancelAtMs = nowMs;
+        next.logEntry.cancelReason = 'queue-expired';
+        continue;
+      }
+      const activeVoices = this.getActiveVoices();
+      const profile = this.resolveCharacterSpeechSpec(next.role, next.isScolding, activeVoices);
+      if (!profile.voice) {
+        next.logEntry.status = 'skipped';
+        next.logEntry.cancelAtMs = nowMs;
+        next.logEntry.cancelReason = 'no-voices';
+        continue;
+      }
+      next.logEntry.voice = profile.voice.name;
+      next.logEntry.lang = profile.voice.lang;
+      next.logEntry.pitch = Number(profile.pitch.toFixed(3));
+      next.logEntry.rate = Number(profile.rate.toFixed(3));
+      this.dispatchSpeechUtterance({
+        formatted: next.formatted,
+        role: next.role,
+        isScolding: next.isScolding,
+        volumeScale: next.volumeScale,
+        priority: next.priority,
+        protectDemo: next.protectDemo,
+        voice: profile.voice,
+        pitch: profile.pitch,
+        rate: profile.rate,
+        logEntry: next.logEntry,
+      });
+    }
+  }
+
+  public speakStreetLine(
+    text: string,
+    role: string,
+    isScolding: boolean,
+    volumeScale: number,
+    options?: {
+      priority?: 'ambient' | 'passenger' | 'interrupt' | 'demo' | 'queue';
+      protectDemo?: boolean;
+      allowRepeat?: boolean;
+      subtitleShown?: boolean;
+      sheepMood?: 'happy' | 'alarmed' | 'indignant' | 'curious';
+    }
+  ): void {
+    if (this.muted || this.paused || !this.initialized) return;
+    const nowMs = this.nowMs();
+    if (role.toLowerCase() === 'sheep') {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        try {
+          const synth = window.speechSynthesis;
+          if ((synth.speaking || synth.pending || this.activeSpeechItem) && this.hasOnlyAmbientActive()) {
+            this.markActiveSpeechCancelled('preempted-by-passenger');
+            synth.cancel();
+          }
+        } catch {
+          // ignore speech synthesis cancellation errors
+        }
+      }
+      this.playPassengerSheepBleat(options?.sheepMood ?? (isScolding ? 'indignant' : 'curious'));
+      this.pushSpeechLog({
+        who: role,
+        text: text.slice(0, 80),
+        voice: 'WebAudio-SheepFormant',
+        lang: 'nz-merino',
+        priority: 'sheep-bleat',
+        status: 'synthesized',
+        queuedAtMs: nowMs,
+        startAtMs: nowMs,
+        endAtMs: nowMs + 650,
+        cancelAtMs: null,
+        cancelReason: null,
+        pitch: null,
+        rate: null,
+        subtitleShown: options?.subtitleShown ?? true,
+      });
+      return;
+    }
+    this.bindVoiceListener();
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    try {
+      const synth = window.speechSynthesis;
+      const formatted = this.formatSpeechText(text);
+      const snippet = formatted.slice(0, 80);
+      const priority = options?.priority ?? (isScolding ? 'interrupt' : 'ambient');
+      const protectDemo = Boolean(options?.protectDemo || priority === 'demo' || priority === 'queue');
+      const allowRepeat = Boolean(options?.allowRepeat);
+      const subtitleShown = Boolean(options?.subtitleShown ?? true);
+
+      const dedupeWindowMs = priority === 'passenger' ? 1200 : 12000;
+      if (!allowRepeat && formatted === this.lastSpokenText && nowMs - this.lastSpokenAt < dedupeWindowMs) {
+        return;
+      }
+
+      // Never allow casual street chatter to silence an active Arthur control demonstration
+      if (priority === 'ambient' && !protectDemo && this.isDemoSpeechActive()) {
+        this.pushSpeechLog({
+          who: role,
+          text: snippet,
+          voice: null,
+          lang: null,
+          priority,
+          status: 'skipped',
+          queuedAtMs: nowMs,
+          startAtMs: null,
+          endAtMs: null,
+          cancelAtMs: nowMs,
+          cancelReason: 'demo-protected',
+          pitch: null,
+          rate: null,
+          subtitleShown: false,
+        });
+        return;
+      }
+
+      const synthBusy =
+        synth.speaking ||
+        synth.pending ||
+        this.activeSpeechItem !== null ||
+        this.pendingSpeechQueue.length > 0;
+
+      let queueInsteadOfImmediate = false;
+      if (priority === 'interrupt') {
+        this.markActiveSpeechCancelled('preempted-by-interrupt');
+        synth.cancel();
+        this.activeDemoUtterances = 0;
+        this.demoSpeechProtectedUntilMs = 0;
+      } else if (priority === 'demo') {
+        this.markActiveSpeechCancelled(this.hasOnlyAmbientActive() ? 'preempted-by-passenger' : 'preempted-by-demo');
+        synth.cancel();
+      } else if (priority === 'passenger' || priority === 'queue') {
+        if (synthBusy) {
+          if (this.hasOnlyAmbientActive()) {
+            this.markActiveSpeechCancelled('preempted-by-passenger');
+            synth.cancel();
+          } else if (this.pendingSpeechQueue.length < 6) {
+            queueInsteadOfImmediate = true;
+          } else {
+            this.markActiveSpeechCancelled('preempted-by-passenger');
+            synth.cancel();
+          }
+        }
+      } else if (priority === 'ambient' && synthBusy) {
+        this.pushSpeechLog({
+          who: role,
+          text: snippet,
+          voice: null,
+          lang: null,
+          priority,
+          status: 'skipped',
+          queuedAtMs: nowMs,
+          startAtMs: null,
+          endAtMs: null,
+          cancelAtMs: nowMs,
+          cancelReason: 'ambient-busy',
+          pitch: null,
+          rate: null,
+          subtitleShown: false,
+        });
+        return;
+      }
+
+      if (isScolding && role.toLowerCase() === 'constable') {
+        this.playConstableWhistleCue(volumeScale);
+      }
+
+      const activeVoices = this.getActiveVoices();
+      // Avoid speaking with an uninitialized default OS voice before voices load
+      if (activeVoices.length === 0) {
+        this.pushSpeechLog({
+          who: role,
+          text: snippet,
+          voice: null,
+          lang: null,
+          priority,
+          status: 'skipped',
+          queuedAtMs: nowMs,
+          startAtMs: null,
+          endAtMs: null,
+          cancelAtMs: nowMs,
+          cancelReason: 'no-voices',
+          pitch: null,
+          rate: null,
+          subtitleShown,
+        });
+        return;
+      }
+
+      const profile = this.resolveCharacterSpeechSpec(role, isScolding, activeVoices);
+      if (!profile.voice) return;
+
+      const logEntry = this.pushSpeechLog({
+        who: role,
+        text: snippet,
+        voice: profile.voice.name,
+        lang: profile.voice.lang,
+        priority,
+        status: 'queued',
+        queuedAtMs: nowMs,
+        startAtMs: null,
+        endAtMs: null,
+        cancelAtMs: null,
+        cancelReason: null,
+        pitch: Number(profile.pitch.toFixed(3)),
+        rate: Number(profile.rate.toFixed(3)),
+        subtitleShown,
+      });
+
+      if (queueInsteadOfImmediate && priority !== 'ambient') {
+        this.pendingSpeechQueue.push({
+          formatted,
+          role,
+          isScolding,
+          volumeScale,
+          priority,
+          protectDemo,
+          subtitleShown,
+          logEntry,
+          queuedAtMs: nowMs,
+        });
+        return;
+      }
+
+      this.dispatchSpeechUtterance({
+        formatted,
+        role,
+        isScolding,
+        volumeScale,
+        priority,
+        protectDemo,
+        voice: profile.voice,
+        pitch: profile.pitch,
+        rate: profile.rate,
+        logEntry,
+      });
     } catch {
       // ignore speech synthesis errors in restricted environments
     }
@@ -2281,11 +2515,18 @@ export class ModelTAudioEngine {
       if (!this.wasPiperDown && this.bagpipeGain) {
         const bg = this.bagpipeGain.gain;
         bg.cancelScheduledValues(now);
-        bg.setValueAtTime(Math.min(1, Math.max(0, bg.value)), now);
-        bg.linearRampToValueAtTime(0, now + 0.035);
-        bg.setValueAtTime(0, now + 0.04);
+        if (this.ctx && this.ctx.state !== 'running') {
+          bg.setValueAtTime(0, now);
+          bg.value = 0;
+        } else {
+          bg.setValueAtTime(Math.min(1, Math.max(0, bg.value)), now);
+          bg.linearRampToValueAtTime(0, now + 0.035);
+          bg.setValueAtTime(0, now + 0.04);
+        }
       } else if (this.bagpipeGain) {
+        this.bagpipeGain.gain.cancelScheduledValues(now);
         this.bagpipeGain.gain.setValueAtTime(0, now);
+        this.bagpipeGain.gain.value = 0;
       }
       this.wasPiperDown = true;
     } else {

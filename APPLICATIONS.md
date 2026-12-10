@@ -1,0 +1,95 @@
+# APPLICATIONS.md - How the game uses the historical findings
+
+> **Source of truth:** this file in the AI Studio workspace. Copies on GitHub or in a local clone are read-only mirrors: never edit them. Maintained by Claude; decisions of type Licence or Deferred are Gilles's.
+
+Findings live in HISTORY.md (facts, status and sources only). This file records what the game does with them. The game is a 1914 Oamaru with one declared fantasy: the **Oamaru Motor Carnival** (a race on closed streets, with comic entrants; HISTORY.md L-001). Everything outside that frame follows the findings.
+
+Decision types: **Adopt** (depict as fact; only verified findings), **Adapt** (true in spirit, stylised for play), **Licence** (declared fantasy; needs Gilles's approval and an L- entry in HISTORY.md), **Deferred** (decision parked by Gilles), **Reject** (finding noted, not used, or the game must not show it).
+
+Rules for Gemini: build only what an Adopt, Adapt or approved Licence entry says, through the issue it names. A finding without an application is not yet a game requirement. If code or TOUCHES.md contradicts an entry here, this file wins (HISTORY.md outranks both on facts).
+
+Sections follow the same 11 domains as HISTORY.md. A- IDs are never renumbered.
+
+## 1. Town plan and streets
+
+| ID | Findings | Decision | Application | Issues |
+|---|---|---|---|---|
+| A-025 | H-038 | Adopt | Troopers' Memorial stands mid-Thames St at its photographed position; traffic and racers pass on either side; solid collider. In Race mode it is a natural chicane and a spectator point | C-065 |
+
+## 2. Harbour
+
+| ID | Findings | Decision | Application | Issues |
+|---|---|---|---|---|
+| A-028 | H-045 | Adapt (proposed by Claude 9 Dec 2026; goes ahead unless Gilles objects) | The Cape Wanbrow summit destination becomes the harbour signal station: a small timber signal hut, a flag shed and a tall flagstaff with signal flags; no stone pavilion, shelter or lighthouse. Player-visible names (plaque, minimap, errand, milestone, passenger drop-off) become Cape Wanbrow Signal Station; the view and the climb stay | C-081 (with U-034) |
+| A-029 | H-046 | Reject (unverified name) | No ship named Oamaru: the wharf steamer and the Royal Mail errand use unnamed wording (the Union Company steamer, the coastal steamer) and no name on the hull, until a named 1914 steamer calling at Oamaru is verified | C-080 |
+
+## 3. Railway and tramways
+
+| ID | Findings | Decision | Application | Issues |
+|---|---|---|---|---|
+| A-013 | H-001, H-002 | Reject | No passenger tram, street rails or catenary | C-001 (verified) |
+| A-015 | H-004, H-015 | Adopt | Humber Street through station (1900) north of the precinct; old station at the foot of Wansbeck St as the goods office; station footbridge only | C-026 |
+| A-016 | H-005, H-006, H-018 | Adopt (partial) | One siding to the wharves; breakwater line shown only where documented (domains 2 and 3) | C-026 |
+| A-017 | H-007 | Adopt | All track at 1.067 m gauge | C-003 (verified) |
+| A-018 | H-008, H-017 | Reject (no evidence) | No rails along Humber, Harbour or waterfront streets beyond documented track; no road overbridge | C-026 |
+| A-019 | H-014, H-016 | Adopt | Level crossing at lower Thames St / Itchen St with a keeper; low rail bridge over Oamaru Creek | C-026 |
+| A-020 | H-019, H-020 | Adapt | Tank shunter in F-class style; 4-6-2 express in A/Q style; no engine numbers; branch lines named only in dialogue (domains 3 and 9) | C-026 |
+| A-023 | H-037 | Adapt (decided by Gilles, 6 Dec 2026) | Trains keep the historical frequency in every mode. With the game day compressed, a scheduled movement passes the Thames St crossing every few game-minutes at the timetable's relative density: weekday busier in the afternoon, Saturday lighter, Sunday none. Race mode: the carnival does not stop the railway; a train occasionally takes precedence, the keeper closes the crossing and racers must wait or lose time (a race hazard). No train spawns more often than the timetable allows, and nothing is invented for drama. The schedule comes from one timetable data table (time, direction, train type, days), not random timers | C-026 part 2 |
+
+## 4. Civic and commercial buildings
+
+| ID | Findings | Decision | Application | Issues |
+|---|---|---|---|---|
+| A-022 | H-012, H-013, building register | Adopt | Only V names on signs; Bank of New Zealand, National Bank, Bank of NSW; plain trade signs otherwise | C-007, C-008, C-009 |
+| A-030 | H-044 | Adopt | Star & Garter: a working hotel without a liquor licence in 1914, on the Itchen St frontage, mid-block beside Flett's bookshop building, facade facing Itchen St; no Thames St corner and no Thames-facing balcony | C-082 (with C-072) |
+
+## 5. Lighting and night
+
+| ID | Findings | Decision | Application | Issues |
+|---|---|---|---|---|
+| A-012 | H-033 | Adopt | At night the Opera House windows glow electric-white; every other window and lamp is warm gas light | C-064 |
+| A-014 | H-003, H-009, H-033 | Adopt | Gas street lamps; telegraph and telephone poles only; the Opera House the one electric-lit building | C-002 (verified), C-064 |
+
+## 6. Industry and edges
+
+No applications yet.
+
+## 7. Materials, colour and weathering
+
+| ID | Findings | Decision | Application | Issues |
+|---|---|---|---|---|
+| A-010 | H-031 | Adopt | Colours: pale whitestone, cream and fawn render, dark red and green joinery, bare or red-oxide iron roofs | C-060 |
+| A-026 | H-039, H-040, H-041, H-010 | Adopt | Streetscape follows the photographs: pale unsealed road with ruts and dust, kerb and channel, continuous verandas with fascia signs using only 1909-1914 business names from HISTORY.md, timber phone poles with crossarms and no power lines, kerb gas lamps, few or no street trees, traffic mostly horse with cars mostly around the station; no bar or beer signage anywhere | C-066 |
+
+## 8. People and street life
+
+| ID | Findings | Decision | Application | Issues |
+|---|---|---|---|---|
+| A-007 | H-026, H-027, H-028 | Adopt | Weekly rhythm: Saturday-night peak (shops lit and open to 10 p.m., promenading crowds, a band in Thames Street); quiet half-holiday afternoon and quiet Sunday | C-057 |
+| A-008 | H-030 | Adopt | Traffic mix: many bicycles (men and women), carts, drays, horse cabs; few cars | C-058 |
+| A-009 | H-029, H-032 | Adopt | Soundscape: hooves on macadam, iron tyres on cobbles, bicycle bells, dogs, band music; night-soil cart after dark | C-059 |
+| A-011 | H-029, H-036 | Adopt (gameplay touches Adapt) | Dust and manure: dust clouds behind wheels on dry macadam in summer (it is mostly dried manure); manure dropped by horses on the road; a sweeper with pan and broom by day; a water cart damping the dust in summer (driving behind it leaves wet ruts); mud and ruts in winter. Adapt: dusting pedestrians lowers the Courtesy score and draws remarks; passengers complain of dust | C-063 |
+| A-027 | H-042, H-043, H-026, H-037 | Adapt (requested by Gilles, 6 Dec 2026) | The player chooses the race day (7 real dates, RACE_DAYS.md) and the time of day (Sunrise, Day, Sunset, Night); every effect reads one RaceDay data table. War Day = Mon 17 Aug 1914 troop-train day as recorded, no licence needed; the 5 Aug declaration evening is parked as a later day. Spring days use 1913 dates (before the war) | U-036 |
+
+## 9. Vehicles and the Ford T
+
+| ID | Findings | Decision | Application | Issues |
+|---|---|---|---|---|
+| A-003 | H-024 | Deferred (Gilles, 6 Dec 2026: the car already feels fast; decide later) | Race only: about 40 mph flat out on straights; Free drive keeps town speeds | C-055 |
+| A-005 | H-034 | Adopt | Radiator water: boiling turns water to steam that escapes; the level drops faster on hot days, crawling in traffic, and lugging uphill in High; low water raises temperature further and costs power; refill at the standpipe, a horse trough or a tap with a can; steam at the radiator cap warns of boiling | C-061 |
+| A-006 | H-035 | Adopt | Gravity fuel: with a low tank the engine starves on steep climbs; Arthur's tip: turn round and climb in reverse | C-062 |
+| A-024 | H-025 | Adopt | No overhead-valve speed heads or later speed parts on the 1914 car; a stripped, lightened car is period-correct for carnival entrants | existing (keep) |
+
+## 10. Motor competition and law
+
+| ID | Findings | Decision | Application | Issues |
+|---|---|---|---|---|
+| A-001 | H-021, H-022, H-023 | Licence (approved by Gilles, 6 Dec 2026; HISTORY.md L-001) | The Race is the "Oamaru Motor Carnival": council-permitted closed streets, closure notices on posts, constables at the barricades, bunting; the comic entrants (horse, sheep, dog, goose, cat) are part of the carnival joke | C-054 |
+| A-002 | H-021, H-023 | Adopt | An authentic event: a timed hill climb, one car at a time, stopwatch timekeepers and flags (Cape Wanbrow road) | C-056 |
+| A-004 | H-022 | Adopt | Free drive: town by-law feel; the constable warns of "furious driving" and cornering speed | existing (keep) |
+
+## 11. Licensing and humour (dry town)
+
+| ID | Findings | Decision | Application | Issues |
+|---|---|---|---|---|
+| A-021 | H-010, H-011 | Adopt | Dry town: no licensed bars; sly grog and drinkers taking the train out of town as humour; the North Otago Brewery dray hauls out of town, never to local hotels (domains 6 and 11) | C-006 (verified) |

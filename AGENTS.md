@@ -1,6 +1,6 @@
 # AGENTS.md — Oamaru 1914 (LLM & Contributor Guide)
 
-Welcome to **Oamaru, 1914** (`v1.9.0`, by Gilles DEMANEUF & AIStudio)—a browser-based 3D driving simulation of a 1914 Ford Model T Touring in Victorian Oamaru, New Zealand, built with **React 19, TypeScript, Vite, Tailwind CSS v4, and Three.js**.
+Welcome to **Oamaru, 1914** (`v1.9.2`, by Gilles DEMANEUF & AIStudio)—a browser-based 3D driving simulation of a 1914 Ford Model T Touring in Victorian Oamaru, New Zealand, built with **React 19, TypeScript, Vite, Tailwind CSS v4, and Three.js**.
 
 Read this file first before modifying code or documentation.
 
@@ -19,7 +19,7 @@ Each `.md` file has one clear responsibility. Keep them synchronized whenever fe
 | `TOUCHES.md` | **Granular script, slapstick, wildlife, mechanical, race-tension & cinematography touches** (e.g., Bagpiper cut-off, Kiwi night grudge, Baa-bara film subtitles, Pre-Race partial blockades, North Otago Brewery export casks). Read before altering gameplay or scene scripts so signature details are never reverted (subject to `HISTORY.md`). |
 | `PERSONALITIES.md` | **Character & voice profiles** for all 5 passengers and key town figures (Arthur, Baa-bara, Mrs. Kensington, Tommy, Capt. Pike, Piper Angus, Constable Finch, North Otago Brewery Driver, Kiwi). |
 | `plans/visuals/PLAN.md` | Ordered Three.js shader/rendering pass architecture and strict visual boundaries (e.g., no town-wide bloom). |
-| `FIXES_AUDIT.md` | Chronological release changelog (`v1.0.0` → `v1.9.0`) and regression fix audit. Append new fixes and bump versions here. |
+| `FIXES_AUDIT.md` | Chronological release changelog (`v1.0.0` → `v1.9.2`) and regression fix audit. Append new fixes and bump versions here. |
 | `IDEAS.md` | Feature backlog with verified statuses: **`done`**, **`partial`**, or **`not done`**. Update status and link to `GAME_DESIGN.md` / `PLATFORM.md` when shipped. |
 | `PLATFORM.md` | Desktop & mobile touch capabilities, keyboard shortcuts, and hardware vs. software-GL matrix. |
 | `QA.md` | Low-token headless Playwright **contact-sheet** QA workflow, `window.__oamaruQa` telemetry (spatial, audio, speech), reusable script template, and visual/functional regression checklist. |
@@ -34,7 +34,7 @@ Each `.md` file has one clear responsibility. Keep them synchronized whenever fe
   - `InstrumentPill.tsx` & `LiveHandsStrip.tsx`: Compact always-visible speedometer/gear/PARK/HOT pill (showing Race standing only in Race and `Thr/Spk` in `3-Pedal`) plus unpaused desktop live hands strip (`Horn`, `Ignition`, `Crank`, `3-Pedal` levers & pedals).
   - `WorkshopSheet.tsx`: Pausing 4-tab menu (`Esc` / `PauseButton`: `Map & Journal`, `Driving Setup`, `Camera & Postcard`, `Settings`) with climate/time presets, `Photo Mode`, Heritage Plaques, Passengers, Errands, Milestones, Unity C#/key ref, `Reset Car`, Race confirm switcher, and `Title`.
   - `MobileTouchControls.tsx`: Coarse-pointer / narrow-screen touch-hold steering, pedals, ignition, crank, horn, passenger, 3-pedal handbrake cycle, and `navigator.vibrate` tactile haptics.
-  - `StartShieldModal.tsx`: Opening heritage shield (`APP_VERSION = 'v1.9.0'`, authors, GitHub URL, 3 direct launch choices: `Learn with Arthur`, `Free drive`, `Race`).
+  - `StartShieldModal.tsx`: Opening heritage shield (`APP_VERSION = 'v1.9.2'`, authors, GitHub URL, 3 direct launch choices: `Learn with Arthur`, `Free drive`, `Race`).
   - `MinimapOverlay.tsx`: Live town circuit, landmark, and passenger minimap.
 - **`src/sim/`**:
   - `physics.ts`: Model T planetary transmission (`Low`, `High`, `Reverse`, `Park/Neutral`), spark advance & crank kickback, thermosyphon cooling/boiling, mode-aware blockade collision bounds, single `TRACTION_BRAKE_TABLE` surface-based per-axle friction-circle traction & rear-only brake lockup, lap & courtesy scoring.

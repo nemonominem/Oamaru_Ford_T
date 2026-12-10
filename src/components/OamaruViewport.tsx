@@ -18,6 +18,7 @@ import {
   PassengerHudState,
   PassengerId,
   PassengerRideEvent,
+  PassengerSpec,
   WaitingMapPoint,
   buildPassengerSystem,
   getArthurLessonSteps,
@@ -27,6 +28,8 @@ import {
   pickPassengerRideLine,
 } from '../sim/passengers';
 import { MODEL_T_HULL_CIRCLES, stepVehiclePhysics } from '../sim/physics';
+import { exitPointerLockSafe, requestPointerLockSafe } from '../sim/pointerLock';
+import { installOamaruQa, isQaModeEnabled } from '../qa/qaGate';
 import {
   BadDrivingReason,
   StreetDialogueEvent,
@@ -45,8 +48,10 @@ import {
   OAMARU_LANDMARKS,
   SPEED_TRAP_ZONE,
   WORLD_COLLIDERS,
+  checkTussockPlacement,
   getRenderedGroundHeight,
   getTerrainHeightAndSurface,
+  sampleFootprintGround,
 } from '../sim/terrain';
 import { installHeightFog } from '../sim/heightFog';
 import { createOutdoorSky } from '../sim/outdoorSky';
@@ -58,8 +63,11 @@ import {
   GAME_STATE_APP_VERSION,
   GAME_STATE_SCHEMA_VERSION,
   GameState,
+  GameStateDiffOptions,
+  GameStateDiffResult,
   defaultVisibilityForWeather,
   defaultWindForWeather,
+  diffGameStates,
   validateAndNormalizeGameState,
 } from '../sim/gameState';
 import { DEFAULT_SIM_SEED, createSeededRng, simRng } from '../sim/seededRng';
@@ -116,6 +124,7 @@ interface OamaruViewportProps {
   arthurTourTriggerRef?: React.MutableRefObject<number>;
   arthurTourCancelTriggerRef?: React.MutableRefObject<number>;
   headLookInputRef?: React.MutableRefObject<HeadLookInput>;
+  onMouseLookLockChange?: (locked: boolean, fromPointerLockExit?: boolean) => void;
   onRestartRaceGrid?: () => void;
   recorderControlRef: React.MutableRefObject<RecorderControlHandle | null>;
   gameStateHandleRef?: React.MutableRefObject<GameStateHandle | null>;
@@ -131,6 +140,10 @@ interface OamaruViewportProps {
   onExitPhotoMode?: () => void;
   onCaptureSnapshot?: () => void;
   holdRProgress: number;
+  holdRHeldRef?: React.MutableRefObject<boolean>;
+  holdRSessionNonceRef?: React.MutableRefObject<number>;
+  onHoldRProgressChange?: (progress: number) => void;
+  onHoldRTriggerReset?: () => void;
   onOpenMapSheet?: () => void;
   onMinimapDataChange?: (data: MinimapSharedData) => void;
   onRaceFinishModalOpenChange?: (open: boolean) => void;
@@ -145,6 +158,8 @@ interface OamaruViewportProps {
   qualityMode: 'fun' | 'realistic';
   showHUD: boolean;
   touchControlsEnabled?: boolean;
+  isPortrait?: boolean;
+  controlsHintVisible?: boolean;
   onAchievementsChange?: (unlocked: UnlockedAchievementsMap) => void;
 }
 
@@ -166,6 +181,12 @@ const _radCapPos = new THREE.Vector3();
 const _trackDummy = new THREE.Object3D();
 const _segDir = new THREE.Vector3();
 const _shadowBiasVec = new THREE.Vector3();
+const _qaProjVec = new THREE.Vector3();
+const _qaCarQuat = new THREE.Quaternion();
+const _qaCarEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+const _fpRaycaster = new THREE.Raycaster();
+const _fpRayOrigin = new THREE.Vector3();
+const _fpRayDir = new THREE.Vector3(0, 1, 0);
 
 type CinemaShotKind =
   | 'roadside-pass'
@@ -406,6 +427,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
   arthurTourTriggerRef,
   arthurTourCancelTriggerRef,
   headLookInputRef,
+  onMouseLookLockChange,
   onRestartRaceGrid,
   recorderControlRef,
   gameStateHandleRef,
@@ -421,6 +443,10 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
   onExitPhotoMode,
   onCaptureSnapshot,
   holdRProgress,
+  holdRHeldRef,
+  holdRSessionNonceRef,
+  onHoldRProgressChange,
+  onHoldRTriggerReset,
   onOpenMapSheet,
   onMinimapDataChange,
   onRaceFinishModalOpenChange,
@@ -435,6 +461,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
   qualityMode,
   showHUD,
   touchControlsEnabled = false,
+  isPortrait = false,
+  controlsHintVisible = false,
   onAchievementsChange,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
@@ -473,6 +501,12 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
   onMinimapDataRef.current = onMinimapDataChange;
   const onRaceFinishModalOpenRef = useRef(onRaceFinishModalOpenChange);
   onRaceFinishModalOpenRef.current = onRaceFinishModalOpenChange;
+  const onMouseLookLockChangeRef = useRef(onMouseLookLockChange);
+  onMouseLookLockChangeRef.current = onMouseLookLockChange;
+  const onHoldRProgressRef = useRef(onHoldRProgressChange);
+  onHoldRProgressRef.current = onHoldRProgressChange;
+  const onHoldRTriggerResetRef = useRef(onHoldRTriggerReset);
+  onHoldRTriggerResetRef.current = onHoldRTriggerReset;
 
   useEffect(() => {
     const r = rendererRef.current;
@@ -526,6 +560,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     subtitle: string;
   } | null>(null);
   const [snapshotToast, setSnapshotToast] = useState<string | null>(null);
+  const [driverLookHintVisible, setDriverLookHintVisible] = useState(false);
+  const [mouseLookFallbackHintVisible, setMouseLookFallbackHintVisible] = useState(false);
 
   useEffect(() => {
     onRaceFinishModalOpenRef.current?.(Boolean(raceFinishModal));
@@ -533,6 +569,10 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
   const unlockedMapRef = useRef<UnlockedAchievementsMap>(loadUnlockedAchievements());
   const toastTimerRef = useRef<number | null>(null);
   const snapshotTimerRef = useRef<number | null>(null);
+  const shownDriverLookHintRef = useRef(false);
+  const driverLookHintTimerRef = useRef<number | null>(null);
+  const shownMouseLookFallbackHintRef = useRef(false);
+  const mouseLookFallbackHintTimerRef = useRef<number | null>(null);
   const tourActiveRef = useRef(false);
   tourActiveRef.current = tourActive;
   const tourStepIdxRef = useRef(0);
@@ -669,7 +709,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     const world = buildOamaruWorld(textures, isSoftwareGl);
     scene.add(world.group);
 
-    const traffic = buildOamaruTraffic();
+    const traffic = buildOamaruTraffic(() => world.getWalkableMeshes());
     scene.add(traffic.group);
 
     const modelT = buildFordModelT(isSoftwareGl, textures.radiatorHoneycomb);
@@ -729,6 +769,33 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     let lastTrackStampX = vehicleStateRef.current.x;
     let lastTrackStampZ = vehicleStateRef.current.z;
 
+    const createSoftParticleTexture = () => {
+      const size = 64;
+      const texCanvas = document.createElement('canvas');
+      texCanvas.width = size;
+      texCanvas.height = size;
+      const ctx = texCanvas.getContext('2d');
+      if (ctx) {
+        const half = size * 0.5;
+        const grad = ctx.createRadialGradient(half, half, 0, half, half, half);
+        grad.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
+        grad.addColorStop(0.35, 'rgba(255, 255, 255, 0.78)');
+        grad.addColorStop(0.72, 'rgba(255, 255, 255, 0.22)');
+        grad.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+        ctx.clearRect(0, 0, size, size);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, size, size);
+      }
+      const tex = new THREE.CanvasTexture(texCanvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.generateMipmaps = false;
+      tex.minFilter = THREE.LinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.needsUpdate = true;
+      return tex;
+    };
+    const softParticleSpriteTex = createSoftParticleTexture();
+
     // Radiator boiling steam particle pool
     const steamCount = 26;
     const steamPositions = new Float32Array(steamCount * 3);
@@ -740,6 +807,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     const steamMat = new THREE.PointsMaterial({
       color: 0xf4f7fa,
       size: 0.45,
+      map: softParticleSpriteTex,
+      alphaTest: 0.02,
       transparent: true,
       opacity: 0.55,
       depthWrite: false,
@@ -759,7 +828,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
     const dustMat = new THREE.PointsMaterial({
       color: 0xc2b296,
-      size: 0.42,
+      size: 0.34,
+      map: softParticleSpriteTex,
+      alphaTest: 0.02,
       transparent: true,
       opacity: 0.42,
       depthWrite: false,
@@ -807,7 +878,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPositions, 3));
     const snowMat = new THREE.PointsMaterial({
       color: 0xf4f8fc,
-      size: 0.22,
+      size: 0.24,
+      map: softParticleSpriteTex,
+      alphaTest: 0.02,
       transparent: true,
       opacity: 0.86,
       depthWrite: false,
@@ -931,15 +1004,26 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       renderer.compile(scene, camera);
     }
 
+    let lastPausedRenderKey = '';
+    let prevCanvasW = 0;
+    let prevCanvasH = 0;
     const handleResize = () => {
       if (!container) return;
       const w = container.clientWidth;
       const h = Math.max(1, container.clientHeight);
+      if (w === prevCanvasW && h === prevCanvasH) return;
+      prevCanvasW = w;
+      prevCanvasH = h;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      lastPausedRenderKey = '';
     };
+    handleResize();
     window.addEventListener('resize', handleResize);
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => handleResize()) : null;
+    resizeObserver?.observe(container);
 
     let frameId = 0;
     let disposed = false;
@@ -966,6 +1050,10 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     let lastHornCount = hornTriggerRef?.current ?? 0;
     let lastPassengerActionCount = passengerActionTriggerRef?.current ?? 0;
     let lastResetCount = resetTriggerRef?.current ?? 0;
+    const HOLD_R_RESET_SECONDS = 2.5;
+    let holdRSimSec = 0;
+    let lastReportedHoldRPct = 0;
+    let lastHoldRSessionNonce = holdRSessionNonceRef?.current ?? 0;
     let lastBackfireCount = vehicleStateRef.current.backfireTrigger;
     let prevKickbackWarning = vehicleStateRef.current.crankKickbackWarning;
     let badDrivingMomentum = 0;
@@ -985,6 +1073,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     let prevTourActiveInLoop = false;
     let prevTourStepInLoop = -1;
     let activeSeed = DEFAULT_SIM_SEED;
+    let activeMockSpeechAdvance: ((elapsedSec: number) => void) | null = null;
+    let speechAuditActive = false;
     const lightEnvOverrides = {
       cloudCover: null as number | null,
       gasStreetLampsLit: null as boolean | null,
@@ -1004,6 +1094,122 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       dust: 0,
       faults: [] as string[],
       hoodUp: false,
+    };
+
+    const speakPassengerDialogue = (
+      speakerName: string,
+      voiceRole: string,
+      locationLabel: string,
+      text: string,
+      interrupt = true,
+      speechOpts?: {
+        priority?: 'ambient' | 'passenger' | 'interrupt' | 'demo' | 'queue';
+        protectDemo?: boolean;
+        allowRepeat?: boolean;
+      }
+    ) => {
+      const simNowMs = elapsed * 1000;
+      if (voiceRole.toLowerCase() === 'sheep') {
+        const { subtitle, mood } = parseSheepSubtitle(text);
+        dialogueExpireAt = 0;
+        setDialogue(null);
+        sheepSubtitleId += 1;
+        sheepSubtitleExpireAt = simNowMs + 5400;
+        setSheepSubtitle({ id: sheepSubtitleId, text: subtitle });
+        audioRef.current.speakStreetLine(subtitle, voiceRole, interrupt, 0.96, {
+          priority: 'passenger',
+          sheepMood: mood,
+          subtitleShown: true,
+          allowRepeat: speechOpts?.allowRepeat ?? true,
+        });
+        return;
+      }
+      sheepSubtitleExpireAt = 0;
+      setSheepSubtitle(null);
+      dialogueId += 1;
+      dialogueExpireAt = simNowMs + 5400;
+      setDialogue({
+        id: dialogueId,
+        speaker: speakerName,
+        location: locationLabel,
+        text,
+        isScolding: false,
+        isPassengerLine: true,
+      });
+      audioRef.current.speakStreetLine(text, voiceRole, interrupt, 0.96, {
+        priority: speechOpts?.priority ?? 'passenger',
+        protectDemo: speechOpts?.protectDemo,
+        allowRepeat: speechOpts?.allowRepeat ?? true,
+        subtitleShown: true,
+      });
+    };
+
+    const boardPassengerWithDialogue = (
+      boarded: PassengerSpec,
+      opts: { startLesson: boolean; trialMode?: TrialMode }
+    ): boolean => {
+      const modeNow = opts.trialMode ?? trialModeRef.current;
+      const simNowMs = elapsed * 1000;
+      if (!passengers.boardPassenger(boarded, modeNow)) {
+        passengerNotice = 'Race Rules: Only Baa-bara rides during the Race!';
+        passengerNoticeUntil = simNowMs + 3800;
+        return false;
+      }
+      passengers.update(0.016, elapsed, vehicleStateRef.current, modeNow);
+      autoDropoffDwellSec = 0;
+      if (!startShieldOpenRef.current) {
+        try {
+          audioRef.current.init();
+        } catch {
+          // AudioContext may defer until user gesture
+        }
+      }
+      audioRef.current.playPassengerBell(true);
+      if (boarded.id === 'mechanic' && opts.startLesson) {
+        setHasMetArthur(true);
+        tourStepIdxRef.current = 0;
+        tourActiveRef.current = true;
+        setTourStepIdx(0);
+        setTourActive(true);
+        liveFocusKey = null;
+        liveFocusUntil = -1;
+        passengerNotice = 'Arthur is aboard! Inspect each control in the Model T lesson.';
+        passengerNoticeUntil = simNowMs + 4200;
+        lastPassengerBanterAt = simNowMs;
+        speakPassengerDialogue(
+          boarded.shortName,
+          boarded.voiceRole,
+          boarded.pickupLabel,
+          boarded.greetingLine,
+          true,
+          { priority: 'demo', protectDemo: true, allowRepeat: true }
+        );
+        // Queue Step 1 control instruction cleanly right behind Arthur's greeting
+        audioRef.current.speakStreetLine(
+          ARTHUR_LESSON_STEPS[0].instruction,
+          'Mechanic',
+          false,
+          0.96,
+          { priority: 'queue', protectDemo: true, allowRepeat: true, subtitleShown: true }
+        );
+      } else {
+        if (boarded.id !== 'mechanic' && tourActiveRef.current) {
+          tourActiveRef.current = false;
+          setTourActive(false);
+        }
+        passengerNotice = `Picked up ${boarded.shortName}! Destination: ${boarded.dropoffLabel}.`;
+        passengerNoticeUntil = simNowMs + 4200;
+        lastPassengerBanterAt = simNowMs;
+        speakPassengerDialogue(
+          boarded.shortName,
+          boarded.voiceRole,
+          boarded.pickupLabel,
+          boarded.greetingLine,
+          true,
+          { priority: 'passenger', allowRepeat: true }
+        );
+      }
+      return true;
     };
 
     // Reusable Cinema Director Orbit Factory (powers both Main Orbit and independent Recording Orbit)
@@ -1329,6 +1535,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         _camCarEuler.set(st.pitch * 0.55, st.yaw, st.roll * 0.35, 'YXZ');
       }
       _carQuat.setFromEuler(_camCarEuler);
+      const camAspect = Number.isFinite(targetCam.aspect) && targetCam.aspect > 0.1 ? targetCam.aspect : 1;
+      const portraitFactor = THREE.MathUtils.clamp((1.0 - camAspect) / 0.5, 0, 1);
 
       if (modeToUse === 'cockpit') {
         if (occupantMode === 'handover') {
@@ -1390,8 +1598,25 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         // Car local +z is the bonnet, the same forward physics uses
         // (yaw 0 keeps local +z on world +z). Chase sits on local −z
         // and looks toward local +z; lookAt then aims the camera's own −z.
-        _offsetVec.set(0, 2.05 + speedPullback * 0.18, -6.7 - speedPullback).applyQuaternion(_carQuat);
-        _lookOffsetVec.set(0, 0.92, 4.4).applyQuaternion(_carQuat);
+        // For narrow portrait viewports, elevate/pull back, lift aim pitch, and
+        // widen vertical FOV proportionally so >=40 m road ahead is visible above the lower-third car.
+        const camY = 2.05 + speedPullback * 0.18 + portraitFactor * 1.15;
+        const camBack = 6.7 + speedPullback + portraitFactor * 2.2;
+        const lookY = 0.92 + portraitFactor * 2.05;
+        const lookAhead = 4.4 + portraitFactor * 14.6;
+        if (Math.abs(headYaw) > 0.0005 || Math.abs(headPitch) > 0.0005) {
+          const pivotY = 1.12;
+          _headLookEuler.set(-headPitch * 0.48, headYaw, 0, 'YXZ');
+          _offsetVec.set(0, camY - pivotY, -camBack).applyEuler(_headLookEuler);
+          _offsetVec.y += pivotY;
+          _lookOffsetVec.set(0, lookY - pivotY, lookAhead).applyEuler(_headLookEuler);
+          _lookOffsetVec.y += pivotY;
+          _offsetVec.applyQuaternion(_carQuat);
+          _lookOffsetVec.applyQuaternion(_carQuat);
+        } else {
+          _offsetVec.set(0, camY, -camBack).applyQuaternion(_carQuat);
+          _lookOffsetVec.set(0, lookY, lookAhead).applyQuaternion(_carQuat);
+        }
       }
 
       _desiredCamPos.set(st.x + _offsetVec.x, Math.max(st.y + 0.5, st.y + _offsetVec.y), st.z + _offsetVec.z);
@@ -1417,8 +1642,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         targetCam.position.copy(_desiredCamPos);
         lookVec.copy(_desiredLookAt);
       } else {
-        const posLambda = modeToUse === 'chase' ? 7.5 : isHandover ? 11 : 34;
-        const lookLambda = modeToUse === 'chase' ? 9.5 : isHandover ? 11 : 34;
+        const chaseOrbited = modeToUse === 'chase' && (Math.abs(headYaw) > 0.015 || Math.abs(headPitch) > 0.015);
+        const posLambda = modeToUse === 'chase' ? (chaseOrbited ? 14 : 7.5) : isHandover ? 11 : 34;
+        const lookLambda = modeToUse === 'chase' ? (chaseOrbited ? 15 : 9.5) : isHandover ? 11 : 34;
         targetCam.position.x = THREE.MathUtils.damp(targetCam.position.x, _desiredCamPos.x, posLambda, dt);
         targetCam.position.y = THREE.MathUtils.damp(targetCam.position.y, _desiredCamPos.y, posLambda, dt);
         targetCam.position.z = THREE.MathUtils.damp(targetCam.position.z, _desiredCamPos.z, posLambda, dt);
@@ -1432,9 +1658,15 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
       targetCam.lookAt(lookVec);
       const targetFov =
-        modeToUse === 'cockpit' ? 64 : modeToUse === 'bonnet' ? 52 : 50 + Math.min(3, st.speedMph * 0.06);
+        modeToUse === 'cockpit'
+          ? 64 + portraitFactor * 10
+          : modeToUse === 'bonnet'
+            ? 52 + portraitFactor * 12
+            : 50 + Math.min(3, st.speedMph * 0.06) + portraitFactor * 15;
       if (snap || Math.abs(targetCam.fov - targetFov) > 0.05) {
-        targetCam.fov = snap ? targetFov : THREE.MathUtils.damp(targetCam.fov, targetFov, 5, dt);
+        targetCam.fov = snap || Math.abs(targetCam.fov - targetFov) > 4
+          ? targetFov
+          : THREE.MathUtils.damp(targetCam.fov, targetFov, 8, dt);
         targetCam.updateProjectionMatrix();
       }
     };
@@ -1654,23 +1886,35 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       // Nearest historical building or landmark caption
       let captionTitle = 'Victorian Whitestone Precinct';
       let captionSub = 'Harbour & Thames Streets, Oamaru';
-      let bestDist = 52;
-      for (const b of OAMARU_HISTORICAL_BUILDINGS) {
-        const d = Math.hypot(st.x - b.x, st.z - b.z);
-        if (d < bestDist) {
-          bestDist = d;
-          captionTitle = `${b.name} (${b.yearBuilt})`;
-          captionSub = b.streetLocation;
+      const activeFocus =
+        st.focusLandmark &&
+        Math.hypot(st.x - st.focusLandmark.originX, st.z - st.focusLandmark.originZ) <= 20
+          ? st.focusLandmark
+          : null;
+      if (activeFocus) {
+        captionTitle = activeFocus.yearBuilt
+          ? `${activeFocus.landmark.name} (${activeFocus.yearBuilt})`
+          : activeFocus.landmark.name;
+        captionSub = activeFocus.landmark.subtitle;
+      } else {
+        let bestDist = 52;
+        for (const b of OAMARU_HISTORICAL_BUILDINGS) {
+          const d = Math.hypot(st.x - b.x, st.z - b.z);
+          if (d < bestDist) {
+            bestDist = d;
+            captionTitle = `${b.name} (${b.yearBuilt})`;
+            captionSub = b.streetLocation;
+          }
         }
-      }
-      if (bestDist >= 52) {
-        let bestLmDist = 9999;
-        for (const lm of OAMARU_LANDMARKS) {
-          const d = Math.hypot(st.x - lm.x, st.z - lm.z);
-          if (d < bestLmDist) {
-            bestLmDist = d;
-            captionTitle = lm.name;
-            captionSub = lm.subtitle;
+        if (bestDist >= 52) {
+          let bestLmDist = 9999;
+          for (const lm of OAMARU_LANDMARKS) {
+            const d = Math.hypot(st.x - lm.x, st.z - lm.z);
+            if (d < bestLmDist) {
+              bestLmDist = d;
+              captionTitle = lm.name;
+              captionSub = lm.subtitle;
+            }
           }
         }
       }
@@ -1788,6 +2032,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     let mouseLookBtn = -1;
     let lastMouseX = 0;
     let lastMouseY = 0;
+    let hasLastMousePos = false;
+    let prevPointerLocked = false;
+    let skipLockEntrySpike = false;
     let touchLookPointerId: number | null = null;
     let lastTouchX = 0;
     let lastTouchY = 0;
@@ -1802,18 +2049,32 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     let gyroPitchOffset = 0;
 
     const canFreeLookCamera = () =>
-      (cameraModeRef.current === 'cockpit' || cameraModeRef.current === 'bonnet') &&
-      !startShieldOpenRef.current;
+      cameraModeRef.current !== 'orbit' &&
+      !startShieldOpenRef.current &&
+      !gamePausedRef.current;
 
-    const releaseMouseLook = () => {
+    const HEAD_LOOK_MAX_PITCH = 0.61; // 35 deg limit (0.6108 rad -> strictly <= 0.61)
+
+    const triggerMouseLookFallbackHint = () => {
+      if (!headLookInputRef?.current.mouseLookLocked || touchControlsEnabledRef.current) return;
+      if (shownMouseLookFallbackHintRef.current) return;
+      shownMouseLookFallbackHintRef.current = true;
+      setMouseLookFallbackHintVisible(true);
+      if (mouseLookFallbackHintTimerRef.current !== null) {
+        window.clearTimeout(mouseLookFallbackHintTimerRef.current);
+      }
+      mouseLookFallbackHintTimerRef.current = window.setTimeout(() => {
+        setMouseLookFallbackHintVisible(false);
+        mouseLookFallbackHintTimerRef.current = null;
+      }, 5000);
+    };
+
+    const releaseMouseLook = (forceExitLock = false) => {
       mouseLookActive = false;
       mouseLookBtn = -1;
-      if (document.pointerLockElement === canvas) {
-        try {
-          document.exitPointerLock?.();
-        } catch {
-          // ignore exitPointerLock errors
-        }
+      const keepHoldFreeLock = !forceExitLock && Boolean(headLookInputRef?.current.mouseLookLocked);
+      if (!keepHoldFreeLock && document.pointerLockElement === canvas) {
+        void exitPointerLockSafe();
       }
     };
 
@@ -1831,30 +2092,76 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         mouseLookBtn = e.button;
         lastMouseX = e.clientX;
         lastMouseY = e.clientY;
-        try {
-          canvas.requestPointerLock?.();
-        } catch {
-          // pointer lock optional; fallback uses clientX/clientY delta
-        }
+        hasLastMousePos = true;
+        void requestPointerLockSafe(canvas);
       }
     };
 
     const handleHeadMouseMove = (e: MouseEvent) => {
-      if (!mouseLookActive) return;
+      const holdFree = Boolean(headLookInputRef?.current.mouseLookLocked);
+      const isLooking = mouseLookActive || holdFree;
+      if (!isLooking) {
+        lastMouseX = e.clientX;
+        lastMouseY = e.clientY;
+        hasLastMousePos = true;
+        return;
+      }
       if (!canFreeLookCamera()) {
-        releaseMouseLook();
+        if (mouseLookActive) releaseMouseLook();
+        if (holdFree) onMouseLookLockChangeRef.current?.(false);
+        lastMouseX = e.clientX;
+        lastMouseY = e.clientY;
+        hasLastMousePos = true;
         return;
       }
       const locked = document.pointerLockElement === canvas;
-      const dx = locked ? e.movementX : e.clientX - lastMouseX;
-      const dy = locked ? e.movementY : e.clientY - lastMouseY;
+      if (locked && skipLockEntrySpike) {
+        skipLockEntrySpike = false;
+        if (Math.hypot(e.movementX, e.movementY) > 120) {
+          lastMouseX = e.clientX;
+          lastMouseY = e.clientY;
+          hasLastMousePos = true;
+          return;
+        }
+      }
+      if (locked && mouseLookActive && !holdFree && e.buttons === 0) {
+        lastMouseX = e.clientX;
+        lastMouseY = e.clientY;
+        hasLastMousePos = true;
+        return;
+      }
+      let dx = 0;
+      let dy = 0;
+      if (locked) {
+        dx = e.movementX;
+        dy = e.movementY;
+      } else if (hasLastMousePos) {
+        dx = e.clientX - lastMouseX;
+        dy = e.clientY - lastMouseY;
+      } else if (e.movementX !== 0 || e.movementY !== 0) {
+        dx = e.movementX;
+        dy = e.movementY;
+      }
       lastMouseX = e.clientX;
       lastMouseY = e.clientY;
+      hasLastMousePos = true;
+      if (dx === 0 && dy === 0) return;
+      applyMouseLookDelta(dx, dy);
+    };
+
+    const applyMouseLookDelta = (dx: number, dy: number): boolean => {
+      if (!canFreeLookCamera()) return false;
+      if (dx === 0 && dy === 0) return true;
       headLookTargetYaw = THREE.MathUtils.clamp(headLookTargetYaw - dx * 0.0046, -1.83, 1.83);
-      headLookTargetPitch = THREE.MathUtils.clamp(headLookTargetPitch - dy * 0.0040, -0.49, 0.66);
+      headLookTargetPitch = THREE.MathUtils.clamp(
+        headLookTargetPitch - dy * 0.0040,
+        -HEAD_LOOK_MAX_PITCH,
+        HEAD_LOOK_MAX_PITCH
+      );
       if (Math.abs(headLookTargetYaw) > 0.08) {
         lastLookSideSign = headLookTargetYaw >= 0 ? 1 : -1;
       }
+      return true;
     };
 
     const handleHeadMouseUp = (e: MouseEvent) => {
@@ -1865,9 +2172,28 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     };
 
     const handlePointerLockChange = () => {
-      if (document.pointerLockElement !== canvas && !mouseLookActive) {
-        releaseMouseLook();
+      const nowLocked = document.pointerLockElement === canvas;
+      if (nowLocked && !prevPointerLocked) {
+        skipLockEntrySpike = true;
       }
+      if (prevPointerLocked && !nowLocked) {
+        skipLockEntrySpike = false;
+        if (mouseLookActive) releaseMouseLook(true);
+        if (headLookInputRef?.current.mouseLookLocked) {
+          onMouseLookLockChangeRef.current?.(false, true);
+        }
+      }
+      prevPointerLocked = nowLocked;
+    };
+
+    const handlePointerLockError = () => {
+      if (headLookInputRef?.current.mouseLookLocked) {
+        triggerMouseLookFallbackHint();
+      }
+    };
+
+    const handlePointerLockRefused = () => {
+      triggerMouseLookFallbackHint();
     };
 
     const handleTouchLookDown = (e: PointerEvent) => {
@@ -1896,7 +2222,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       lastTouchX = e.clientX;
       lastTouchY = e.clientY;
       headLookTargetYaw = THREE.MathUtils.clamp(headLookTargetYaw - dx * 0.0052, -1.83, 1.83);
-      headLookTargetPitch = THREE.MathUtils.clamp(headLookTargetPitch - dy * 0.0044, -0.49, 0.66);
+      headLookTargetPitch = THREE.MathUtils.clamp(
+        headLookTargetPitch - dy * 0.0044,
+        -HEAD_LOOK_MAX_PITCH,
+        HEAD_LOOK_MAX_PITCH
+      );
       if (Math.abs(headLookTargetYaw) > 0.08) {
         lastLookSideSign = headLookTargetYaw >= 0 ? 1 : -1;
       }
@@ -1939,7 +2269,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       if (dAlpha < -180) dAlpha += 360;
       const dBeta = e.beta - gyroBaseBeta;
       gyroYawOffset = THREE.MathUtils.clamp(THREE.MathUtils.degToRad(dAlpha), -1.83, 1.83);
-      gyroPitchOffset = THREE.MathUtils.clamp(THREE.MathUtils.degToRad(dBeta), -0.49, 0.66);
+      gyroPitchOffset = THREE.MathUtils.clamp(
+        THREE.MathUtils.degToRad(dBeta),
+        -HEAD_LOOK_MAX_PITCH,
+        HEAD_LOOK_MAX_PITCH
+      );
     };
 
     const handleHeadLookBlur = () => {
@@ -1954,51 +2288,147 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     window.addEventListener('mouseup', handleHeadMouseUp);
     window.addEventListener('blur', handleHeadLookBlur);
     document.addEventListener('pointerlockchange', handlePointerLockChange);
+    document.addEventListener('pointerlockerror', handlePointerLockError);
+    window.addEventListener('oamaru-pointerlock-refused', handlePointerLockRefused);
     canvas.addEventListener('pointerdown', handleTouchLookDown);
     canvas.addEventListener('pointermove', handleTouchLookMove);
     canvas.addEventListener('pointerup', handleTouchLookUp);
     canvas.addEventListener('pointercancel', handleTouchLookUp);
     window.addEventListener('deviceorientation', handleDeviceOrientation);
 
-    const devQaBindings = import.meta.env.DEV
-      ? {
-          stepSim: (steps: number, stepDt = 1 / 60) => stepSimImpl(steps, stepDt),
-          loadScenario: async (idOrState: unknown) => loadScenarioImpl(idOrState),
-          listScenarios: async () => listScenariosImpl(),
-        }
-      : {};
-
-    (
-      window as unknown as {
-        __oamaruQa?: {
-          snapshot: () => unknown;
-          captureState: () => GameState;
-          applyState: (state: unknown) => ApplyStateResult;
-          stepTraffic: (steps: number, stepDt?: number) => unknown[];
-          stepArthur: (steps: number, stepDt?: number) => unknown[];
-          groundingAudit: () => unknown;
-          boardPassengerForQa: (id: PassengerId | null) => unknown;
-          seatBoundsAudit: () => unknown;
-          audio: () => unknown;
-          speechLog: () => unknown[];
-          clearSpeechLog: () => void;
-          assertRacePassengerExclusivity: () => unknown;
-          probeSkidPhysics: (
-            pose: { x: number; z: number; yaw?: number; forwardMps?: number },
-            controlsPatch: Partial<VehicleControls>,
-            envPatch?: Partial<EnvironmentState>,
-            steps?: number,
-            stepDt?: number
-          ) => unknown;
-          stepSim?: (steps: number, stepDt?: number) => unknown;
-          loadScenario?: (idOrState: unknown) => Promise<unknown>;
-          listScenarios?: () => Promise<unknown[]>;
-        };
-      }
-    ).__oamaruQa = {
+    const cleanupOamaruQa = installOamaruQa(() => ({
       captureState: () => captureStateImpl(),
       applyState: (state: unknown) => applyStateImpl(state),
-      ...devQaBindings,
+      stepSim: (steps: number, stepDt = 1 / 60) => stepSimImpl(steps, stepDt),
+      look: (dx: number, dy: number) => {
+        const holdFree = Boolean(headLookInputRef?.current.mouseLookLocked);
+        const isLooking = mouseLookActive || holdFree;
+        if (!isLooking || !applyMouseLookDelta(Number(dx) || 0, Number(dy) || 0)) {
+          return {
+            ok: false,
+            yaw: Number(headLookYaw.toFixed(4)),
+            pitch: Number(headLookPitch.toFixed(4)),
+            targetYaw: Number(headLookTargetYaw.toFixed(4)),
+            targetPitch: Number(headLookTargetPitch.toFixed(4)),
+          };
+        }
+        return {
+          ok: true,
+          yaw: Number(headLookYaw.toFixed(4)),
+          pitch: Number(headLookPitch.toFixed(4)),
+          targetYaw: Number(headLookTargetYaw.toFixed(4)),
+          targetPitch: Number(headLookTargetPitch.toFixed(4)),
+        };
+      },
+      loadScenario: async (idOrState: unknown) => loadScenarioImpl(idOrState),
+      knockPiperForQa: async () => loadScenarioImpl('piper-knockdown'),
+      listScenarios: async () => listScenariosImpl(),
+      speechAudit: async (opts?: { scenario?: string; repeats?: number }) => speechAuditImpl(opts),
+      diffState: (a: unknown, b?: unknown, opts?: GameStateDiffOptions): GameStateDiffResult =>
+        diffGameStates(a, b === undefined ? captureStateImpl() : b, opts),
+      raceHealth: () => traffic.getRaceHealth(),
+      footprintAudit: (thresholdM = 0.05) => {
+        const entries = [...world.getFootprintEntries(), ...traffic.getFootprintEntries()];
+        const violations: Array<{
+          id: string;
+          title: string;
+          kind: 'building' | 'structure';
+          worstGapM: number;
+          missingSampleCount: number;
+          worstPoint: { wx: number; wz: number; groundY: number; meshBottomY: number | null };
+        }> = [];
+        let worstGapM = 0;
+        let worstId: string | null = null;
+        let sampleCount = 0;
+
+        for (let i = 0; i < entries.length; i++) {
+          const entry = entries[i];
+          entry.group.updateMatrixWorld(true);
+          const insetW = Math.max(0.08, entry.width - 0.12);
+          const insetD = Math.max(0.08, entry.depth - 0.12);
+          const placement = sampleFootprintGround(entry.x, entry.z, insetW, insetD, entry.yaw, 0);
+
+          let entryWorstGap = -Infinity;
+          let entryMissingCount = 0;
+          let entryWorstPt = { wx: entry.x, wz: entry.z, groundY: 0, meshBottomY: null as number | null };
+
+          for (let k = 0; k < placement.samples.length; k++) {
+            const pt = placement.samples[k];
+            sampleCount += 1;
+            _fpRayOrigin.set(pt.wx, pt.groundY - 25, pt.wz);
+            _fpRaycaster.set(_fpRayOrigin, _fpRayDir);
+            _fpRaycaster.far = 60;
+            const hits = _fpRaycaster.intersectObject(entry.group, true);
+
+            let lowestHitY: number | null = null;
+            for (let h = 0; h < hits.length; h++) {
+              if (lowestHitY === null || hits[h].point.y < lowestHitY) {
+                lowestHitY = hits[h].point.y;
+              }
+            }
+
+            if (lowestHitY === null) {
+              entryMissingCount += 1;
+              entryWorstGap = Infinity;
+              entryWorstPt = { wx: pt.wx, wz: pt.wz, groundY: pt.groundY, meshBottomY: null };
+            } else {
+              const gap = lowestHitY - pt.groundY;
+              if (gap > entryWorstGap) {
+                entryWorstGap = gap;
+                entryWorstPt = {
+                  wx: Number(pt.wx.toFixed(2)),
+                  wz: Number(pt.wz.toFixed(2)),
+                  groundY: Number(pt.groundY.toFixed(3)),
+                  meshBottomY: Number(lowestHitY.toFixed(3)),
+                };
+              }
+            }
+          }
+
+          if (entryWorstGap > worstGapM) {
+            worstGapM = entryWorstGap;
+            worstId = entry.id;
+          }
+          if (entryMissingCount > 0 || entryWorstGap > thresholdM) {
+            violations.push({
+              id: entry.id,
+              title: entry.title,
+              kind: entry.kind,
+              worstGapM: Number.isFinite(entryWorstGap) ? Number(entryWorstGap.toFixed(4)) : 999,
+              missingSampleCount: entryMissingCount,
+              worstPoint: entryWorstPt,
+            });
+          }
+        }
+
+        return {
+          ok: violations.length === 0,
+          thresholdM,
+          total: entries.length,
+          sampleCount,
+          worstId,
+          worstGapM: Number.isFinite(worstGapM) ? Number(worstGapM.toFixed(4)) : 999,
+          violations,
+        };
+      },
+      tussockAudit: (minEdgeDistM = 0.5) => {
+        const coords = world.getTussockCoords();
+        const violations: Array<{ index: number; x: number; z: number; reason: string }> = [];
+        for (let i = 0; i < coords.length; i++) {
+          const [tx, tz] = coords[i];
+          const res = checkTussockPlacement(tx, tz, minEdgeDistM);
+          if (!res.valid) {
+            violations.push({ index: i, x: tx, z: tz, reason: res.reason || 'non-grass' });
+          }
+        }
+        return {
+          ok: violations.length === 0 && coords.length > 0,
+          minEdgeDistM,
+          total: coords.length,
+          groupCount: world.getTussockGroupCount(),
+          violations,
+        };
+      },
       snapshot: () => {
         const s = vehicleStateRef.current;
         const c = controlsRef.current;
@@ -2008,10 +2438,46 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             : cameraModeRef.current === 'cockpit'
               ? 'driver'
               : cameraModeRef.current;
+        camera.updateMatrixWorld();
+        const projectScreen = (wx: number, wy: number, wz: number) => {
+          _qaProjVec.set(wx, wy, wz).project(camera);
+          return {
+            x: Number(((1 + _qaProjVec.x) * 0.5).toFixed(4)),
+            y: Number(((1 - _qaProjVec.y) * 0.5).toFixed(4)),
+            inFront: _qaProjVec.z >= -1 && _qaProjVec.z <= 1,
+          };
+        };
+        _qaCarEuler.set(0, s.yaw, 0);
+        _qaCarQuat.setFromEuler(_qaCarEuler);
+        const sinY = Math.sin(s.yaw);
+        const cosY = Math.cos(s.yaw);
+        const topOff = _offsetVec.set(0, 1.84, -0.35).applyQuaternion(_qaCarQuat);
+        const topPt = projectScreen(s.x + topOff.x, s.y + topOff.y, s.z + topOff.z);
+        const ctrPt = projectScreen(s.x, s.y + 0.85, s.z);
+        const botOff = _offsetVec.set(0, 0.0, -1.4).applyQuaternion(_qaCarQuat);
+        const botPt = projectScreen(s.x + botOff.x, s.y + botOff.y, s.z + botOff.z);
+        const r40x = s.x + sinY * 40;
+        const r40z = s.z + cosY * 40;
+        const r40 = projectScreen(r40x, getTerrainHeightAndSurface(r40x, r40z).height, r40z);
+        const r55x = s.x + sinY * 55;
+        const r55z = s.z + cosY * 55;
+        const r55 = projectScreen(r55x, getTerrainHeightAndSurface(r55x, r55z).height, r55z);
         return {
           t: elapsed,
           paused: Boolean(gamePausedRef.current),
           camera: qaCamera,
+          cameraFraming: {
+            fov: Number(camera.fov.toFixed(2)),
+            aspect: Number(camera.aspect.toFixed(4)),
+            carTopY: topPt.y,
+            carCenterY: ctrPt.y,
+            carBottomY: botPt.y,
+            carInLowerThird: ctrPt.inFront && ctrPt.y >= 0.62 && botPt.y <= 0.96,
+            road40mY: r40.y,
+            road40mVisible: r40.inFront && r40.x >= 0 && r40.x <= 1 && r40.y >= 0.05 && r40.y < topPt.y,
+            road55mY: r55.y,
+            road55mVisible: r55.inFront && r55.x >= 0 && r55.x <= 1 && r55.y >= 0.05 && r55.y < r40.y,
+          },
           mode: trialModeRef.current,
           arthurActive: arthurTour.isActive(),
           arthurPhase: arthurTour.getPhase(),
@@ -2033,6 +2499,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             pitch: Number(headLookPitch.toFixed(4)),
             targetYaw: Number(headLookTargetYaw.toFixed(4)),
             targetPitch: Number(headLookTargetPitch.toFixed(4)),
+            mouseLookLocked: Boolean(headLookInputRef?.current.mouseLookLocked),
           },
           player: {
             x: s.x,
@@ -2054,7 +2521,10 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             rearLocked: s.rearLockup,
             skidIntensity: Number(s.skidIntensity.toFixed(4)),
           },
+          nearestLandmark: s.nearestLandmark ? s.nearestLandmark.name : null,
+          nearestLandmark: s.nearestLandmark ? s.nearestLandmark.name : null,
           actors: traffic.getDynamicDebugStates(),
+          piper: traffic.getPiperMapPoint(),
         };
       },
       stepTraffic: (steps: number, stepDt = 0.05) => {
@@ -2110,7 +2580,13 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         }
         return trace;
       },
-      probeSkidPhysics: (pose, controlsPatch, envPatch = {}, steps = 30, stepDt = 1 / 60) => {
+      probeSkidPhysics: (
+        pose: { x: number; z: number; yaw?: number; forwardMps?: number },
+        controlsPatch: Partial<VehicleControls>,
+        envPatch: Partial<EnvironmentState> = {},
+        steps = 30,
+        stepDt = 1 / 60
+      ) => {
         const base = vehicleStateRef.current;
         const probeYaw = pose.yaw ?? base.yaw;
         const fwdMps = pose.forwardMps ?? 0;
@@ -2200,11 +2676,23 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         const s = vehicleStateRef.current;
         if (id === null) {
           passengers.unloadPassenger(s.x, s.z, false);
+          autoDropoffDwellSec = 0;
+          liveFocusKey = null;
+          liveFocusUntil = -1;
+          if (tourActiveRef.current) {
+            tourActiveRef.current = false;
+            setTourActive(false);
+          }
+          dialogueExpireAt = 0;
+          sheepSubtitleExpireAt = 0;
+          passengerNotice = null;
+          passengerNoticeUntil = 0;
+          setDialogue(null);
+          setSheepSubtitle(null);
           return { onboardId: passengers.getOnboardId() };
         }
         const spec = getPassengerById(id);
-        passengers.boardPassenger(spec, 'pre-race');
-        passengers.update(0.016, elapsed, s, 'pre-race');
+        boardPassengerWithDialogue(spec, { startLesson: false, trialMode: trialModeRef.current });
         return { onboardId: passengers.getOnboardId() };
       },
       seatBoundsAudit: () => {
@@ -2383,7 +2871,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           nonSheepBlocked,
         };
       },
-    };
+    }));
 
     skipArthurTourRef.current = () => {
       if (!arthurTour.isActive()) return;
@@ -2398,7 +2886,6 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       );
     };
 
-    let lastPausedRenderKey = '';
     let lastOccupantModeInLoop: 'player-driver' | 'arthur-driver' | 'handover' = 'player-driver';
     let lastHandoverTInLoop = 0;
 
@@ -2581,6 +3068,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       };
     };
 
+    let suppressScenarioClearInApply = false;
+
     const applyStateImpl = (rawInput: unknown): ApplyStateResult => {
       const outcome = validateAndNormalizeGameState(rawInput);
       if (!outcome.ok) {
@@ -2593,6 +3082,10 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         };
       }
 
+      if (!suppressScenarioClearInApply) {
+        onQaScenarioChangeRef.current?.(null);
+      }
+
       const norm = outcome.state;
 
       // 1. RNG & sim clock (never wall clock)
@@ -2600,6 +3093,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       simRng.setState(norm.rngState);
       elapsed = norm.elapsed;
       accumulator = 0;
+      if (activeMockSpeechAdvance) {
+        audioRef.current.setSimClockMs(elapsed * 1000);
+      }
 
       // 2. Clean speech break point BEFORE emitting any restored line
       audioRef.current.stopSpeech('applyState');
@@ -2624,6 +3120,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       lastArthurTourTrigger = arthurTourTriggerRef?.current ?? lastArthurTourTrigger;
       lastArthurTourCancel = arthurTourCancelTriggerRef?.current ?? lastArthurTourCancel;
       lastResetCount = resetTriggerRef?.current ?? lastResetCount;
+      holdRSimSec = 0;
+      lastReportedHoldRPct = 0;
+      lastHoldRSessionNonce = holdRSessionNonceRef?.current ?? lastHoldRSessionNonce;
       lastHornCount = hornTriggerRef?.current ?? lastHornCount;
       lastPassengerActionCount = passengerActionTriggerRef?.current ?? lastPassengerActionCount;
 
@@ -2714,6 +3213,32 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       s.distanceDrivenMiles = norm.car.distanceDrivenMiles;
       s.rearLockup = false;
       s.skidIntensity = 0;
+      s.focusLandmark = null;
+      {
+        let closestLm = OAMARU_LANDMARKS[0];
+        let bestLmDist = Infinity;
+        for (const lm of OAMARU_LANDMARKS) {
+          const d = Math.hypot(s.x - lm.x, s.z - lm.z);
+          if (d < bestLmDist) {
+            bestLmDist = d;
+            closestLm = lm;
+          }
+        }
+        s.nearestLandmark = bestLmDist <= closestLm.radius + 14 ? closestLm : null;
+      }
+      s.focusLandmark = null;
+      {
+        let closestLm = OAMARU_LANDMARKS[0];
+        let bestLmDist = Infinity;
+        for (const lm of OAMARU_LANDMARKS) {
+          const d = Math.hypot(s.x - lm.x, s.z - lm.z);
+          if (d < bestLmDist) {
+            bestLmDist = d;
+            closestLm = lm;
+          }
+        }
+        s.nearestLandmark = bestLmDist <= closestLm.radius + 14 ? closestLm : null;
+      }
       for (let wi = 0; wi < 4; wi++) {
         s.wheels[wi].compression = 0.45;
         s.wheels[wi].slipRatio = 0;
@@ -2751,6 +3276,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
       // 6. Traffic & World characters
       const explicitTraffic = norm.world.actors === 'explicit' && norm.world.traffic;
+      const hasFullTrafficArrays = Boolean(explicitTraffic && norm.world.traffic?.cars);
       traffic.applyState(
         {
           trialMode: norm.mode.trialMode,
@@ -2765,7 +3291,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           challengerSurgeBias: 0,
           ...(explicitTraffic ? norm.world.traffic : {}),
         },
-        { resetActors: !explicitTraffic }
+        { resetActors: !hasFullTrafficArrays }
       );
       if (!explicitTraffic && norm.mode.trialMode === 'race' && (racePhase === 'countdown' || racePhase === 'racing')) {
         traffic.stageRaceGrid();
@@ -2839,6 +3365,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       if (headLookInputRef?.current) {
         headLookInputRef.current.gyroEnabled = norm.view.headLook.gyroEnabled;
         headLookInputRef.current.lookBackHeld = false;
+        headLookInputRef.current.mouseLookLocked = false;
       }
       prevCamMode = norm.view.cameraMode;
       manualOrbitDragging = false;
@@ -2923,7 +3450,38 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     ) => {
       if (disposed) return;
       elapsed += frameDt;
+      if (activeMockSpeechAdvance) {
+        audioRef.current.setSimClockMs(elapsed * 1000);
+        activeMockSpeechAdvance(elapsed);
+      }
       const simNowMs = elapsed * 1000;
+
+      const curHoldRSessionNonce = holdRSessionNonceRef?.current ?? lastHoldRSessionNonce;
+      if (curHoldRSessionNonce !== lastHoldRSessionNonce) {
+        lastHoldRSessionNonce = curHoldRSessionNonce;
+        holdRSimSec = 0;
+        lastReportedHoldRPct = 0;
+      }
+      if (holdRHeldRef?.current) {
+        if (frameDt > 0) {
+          holdRSimSec += frameDt;
+          const nextPct = Math.min(1, holdRSimSec / HOLD_R_RESET_SECONDS);
+          if (holdRSimSec >= HOLD_R_RESET_SECONDS) {
+            holdRSimSec = 0;
+            holdRHeldRef.current = false;
+            lastReportedHoldRPct = 0;
+            onHoldRProgressRef.current?.(0);
+            onHoldRTriggerResetRef.current?.();
+          } else if (Math.abs(nextPct - lastReportedHoldRPct) >= 0.02 || forcePushUi) {
+            lastReportedHoldRPct = nextPct;
+            onHoldRProgressRef.current?.(nextPct);
+          }
+        }
+      } else if (holdRSimSec > 0 || lastReportedHoldRPct > 0) {
+        holdRSimSec = 0;
+        lastReportedHoldRPct = 0;
+        onHoldRProgressRef.current?.(0);
+      }
 
       const state = vehicleStateRef.current;
       const controls = controlsRef.current;
@@ -3148,7 +3706,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         setArthurTourHud(tourRes.hud);
       }
 
-      // Head-Look (Driver Cockpit & Bonnet): Mouse RMB/MMB drag, Gamepad right stick, Mobile 1-finger drag + opt-in gyro, KeyB look-back (±105°), KeyZ recentre
+      // Head-Look (Driver Cockpit, Chase & Bonnet): Mouse RMB/MMB drag or KeyG toggle, Gamepad right stick, Mobile 1-finger drag + opt-in gyro, KeyB look-back (±105°), KeyZ recentre
       const hl = headLookInputRef?.current;
       if (hl && hl.recentreNonce !== lastRecentreNonce) {
         lastRecentreNonce = hl.recentreNonce;
@@ -3162,7 +3720,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
       const lookCamAllowed = canFreeLookCamera();
       if (!lookCamAllowed) {
-        if (mouseLookActive) releaseMouseLook();
+        if (mouseLookActive) releaseMouseLook(true);
+        if (hl?.mouseLookLocked) onMouseLookLockChangeRef.current?.(false);
         touchLookPointerId = null;
       }
 
@@ -3177,7 +3736,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             if (Math.hypot(rx, ry) > 0.15) {
               gamepadLookActive = true;
               headLookTargetYaw = THREE.MathUtils.clamp(-rx * 1.83, -1.83, 1.83);
-              headLookTargetPitch = THREE.MathUtils.clamp(-ry * 0.66, -0.49, 0.66);
+              headLookTargetPitch = THREE.MathUtils.clamp(
+                -ry * HEAD_LOOK_MAX_PITCH,
+                -HEAD_LOOK_MAX_PITCH,
+                HEAD_LOOK_MAX_PITCH
+              );
               if (Math.abs(headLookTargetYaw) > 0.08) {
                 lastLookSideSign = headLookTargetYaw >= 0 ? 1 : -1;
               }
@@ -3190,7 +3753,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       if (lookCamAllowed && hl?.lookBackHeld) {
         headLookTargetYaw = (lastLookSideSign || 1) * 1.83;
         headLookTargetPitch = -0.04;
-      } else if (!mouseLookActive && touchLookPointerId === null && !gamepadLookActive) {
+      } else if (!mouseLookActive && !hl?.mouseLookLocked && touchLookPointerId === null && !gamepadLookActive) {
         if (lookCamAllowed && hl?.gyroEnabled) {
           headLookTargetYaw = gyroYawOffset;
           headLookTargetPitch = gyroPitchOffset;
@@ -3199,10 +3762,23 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           headLookTargetPitch = 0;
         }
       }
+      if (!hl?.mouseLookLocked && mouseLookFallbackHintTimerRef.current !== null) {
+        window.clearTimeout(mouseLookFallbackHintTimerRef.current);
+        mouseLookFallbackHintTimerRef.current = null;
+        setMouseLookFallbackHintVisible(false);
+      }
       headLookTargetYaw = THREE.MathUtils.clamp(headLookTargetYaw, -1.83, 1.83);
-      headLookTargetPitch = THREE.MathUtils.clamp(headLookTargetPitch, -0.49, 0.66);
+      headLookTargetPitch = THREE.MathUtils.clamp(
+        headLookTargetPitch,
+        -HEAD_LOOK_MAX_PITCH,
+        HEAD_LOOK_MAX_PITCH
+      );
       headLookYaw = THREE.MathUtils.damp(headLookYaw, headLookTargetYaw, 10.5, rawWallDt);
-      headLookPitch = THREE.MathUtils.damp(headLookPitch, headLookTargetPitch, 10.5, rawWallDt);
+      headLookPitch = THREE.MathUtils.clamp(
+        THREE.MathUtils.damp(headLookPitch, headLookTargetPitch, 10.5, rawWallDt),
+        -HEAD_LOOK_MAX_PITCH,
+        HEAD_LOOK_MAX_PITCH
+      );
 
       const holdOnGrid = activeTrialMode === 'race' && racePhase === 'countdown';
 
@@ -3274,7 +3850,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             state.z += nz * clampedPen;
             if (relVn < 0) {
               const inbound = -relVn;
-              if (inbound > 0.85) {
+              if (inbound > (obs.kind === 'vehicle' ? 0.35 : 0.85)) {
                 state.impactStrength = Math.max(state.impactStrength, Math.min(1, Math.max(0.38, inbound / 3.1)));
               }
               const e = inbound < 0.45 ? 0.0 : (obs.restitution ?? 0.42);
@@ -3405,6 +3981,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
       const spatialHints = traffic.getSpatialAudioHints(state.x, state.z, state.yaw, trainPos);
       audioRef.current.update(state, env, spatialHints);
+      audioRef.current.stepSpeechQueue();
       modelT.setStuckLanceCount(spatialHints.stuckLanceCount);
 
       // Animate gunshot ricochet spark burst
@@ -3419,7 +3996,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       if (spatialHints.piperJustHit) {
         audioRef.current.playBagpipeDeflateCrash(spatialHints.piperPan);
         state.impactStrength = Math.max(state.impactStrength, 0.54);
-        state.courtesyScore = Math.max(0, state.courtesyScore - 15);
+        state.courtesyScore = Math.max(0, state.courtesyScore - 16);
         lastScoldAt = simNowMs;
         const entry = pickScoldingLine('piperHit', piperHitCursor);
         piperHitCursor += 1;
@@ -3601,37 +4178,6 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       const pUpdate = passengers.update(frameDt, elapsed, state, activeTrialMode);
       let curOnboardId = passengers.getOnboardId();
 
-      const speakPassengerDialogue = (
-        speakerName: string,
-        voiceRole: string,
-        locationLabel: string,
-        text: string,
-        interrupt = true,
-        speechOpts?: {
-          priority?: 'ambient' | 'interrupt' | 'demo' | 'queue';
-          protectDemo?: boolean;
-        }
-      ) => {
-        if (voiceRole.toLowerCase() === 'sheep') {
-          const { subtitle, mood } = parseSheepSubtitle(text);
-          sheepSubtitleId += 1;
-          sheepSubtitleExpireAt = simNowMs + 5400;
-          setSheepSubtitle({ id: sheepSubtitleId, text: subtitle });
-          audioRef.current.playPassengerSheepBleat(mood);
-          return;
-        }
-        dialogueId += 1;
-        dialogueExpireAt = simNowMs + 5400;
-        setDialogue({
-          id: dialogueId,
-          speaker: speakerName,
-          location: locationLabel,
-          text,
-          isScolding: false,
-        });
-        audioRef.current.speakStreetLine(text, voiceRole, interrupt, 0.96, speechOpts);
-      };
-
       // Race rules: only Baa-bara the Merino Sheep rides aboard during Race mode
       if (activeTrialMode === 'race' && curOnboardId && !getPassengerById(curOnboardId).allowedInRace) {
         const steppedOut = passengers.unloadPassenger(state.x, state.z, false);
@@ -3719,53 +4265,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             passengerNoticeUntil = simNowMs + 2600;
           } else {
             const boarded = pUpdate.nearbyWaiting;
-            if (!passengers.boardPassenger(boarded, activeTrialMode)) {
-              passengerNotice = `Race Rules: Only Baa-bara rides during the Race!`;
-              passengerNoticeUntil = simNowMs + 3800;
-            } else {
+            if (boardPassengerWithDialogue(boarded, { startLesson: true, trialMode: activeTrialMode })) {
               curOnboardId = boarded.id;
-            autoDropoffDwellSec = 0;
-            audioRef.current.playPassengerBell(true);
-            if (boarded.id === 'mechanic') {
-              setHasMetArthur(true);
-              tourStepIdxRef.current = 0;
-              tourActiveRef.current = true;
-              setTourStepIdx(0);
-              setTourActive(true);
-              liveFocusKey = null;
-              liveFocusUntil = -1;
-              passengerNotice = 'Arthur is aboard! Inspect each control in the Model T lesson.';
-              passengerNoticeUntil = simNowMs + 4200;
-              lastPassengerBanterAt = simNowMs;
-              audioRef.current.stopSpeech();
-              speakPassengerDialogue(
-                boarded.shortName,
-                boarded.voiceRole,
-                boarded.pickupLabel,
-                boarded.greetingLine,
-                true,
-                { priority: 'demo', protectDemo: true }
-              );
-              // Queue Step 1 control instruction cleanly right behind Arthur's greeting
-              audioRef.current.speakStreetLine(
-                ARTHUR_LESSON_STEPS[0].instruction,
-                'Mechanic',
-                false,
-                0.96,
-                { priority: 'queue', protectDemo: true }
-              );
-            } else {
-              passengerNotice = `Picked up ${boarded.shortName}! Destination: ${boarded.dropoffLabel}.`;
-              passengerNoticeUntil = simNowMs + 4200;
-              lastPassengerBanterAt = simNowMs;
-              speakPassengerDialogue(
-                boarded.shortName,
-                boarded.voiceRole,
-                boarded.pickupLabel,
-                boarded.greetingLine,
-                true
-              );
-            }
             }
           }
         }
@@ -3921,7 +4422,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         else if (spatialHints.piperProximity > 0.48 && !spatialHints.piperDown) rideEvt = 'near_piper';
 
         const cooldownMs = rideEvt ? 4800 : 9800;
-        if (simNowMs - lastPassengerBanterAt > cooldownMs && simNowMs - lastScoldAt > 4200) {
+        if (
+          !audioRef.current.isSpeechBusy() &&
+          simNowMs - lastPassengerBanterAt > cooldownMs &&
+          simNowMs - lastScoldAt > 4200
+        ) {
           lastPassengerBanterAt = simNowMs;
           passengerBanterCursor += 1;
           const spec = getPassengerById(curOnboardId);
@@ -3939,7 +4444,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             spec.voiceRole,
             curOnboardId === 'mechanic' ? 'Ford T Lesson' : `En route: ${spec.dropoffLabel}`,
             line,
-            rideEvt !== null
+            rideEvt !== null,
+            { priority: 'passenger', allowRepeat: true }
           );
         }
       } else if (
@@ -4400,9 +4906,12 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           const stepObj = ARTHUR_LESSON_STEPS[tourStepIdxRef.current] ?? ARTHUR_LESSON_STEPS[0];
           // On initial boarding, greetingLine queues Step 0 cleanly; when clicking Lesson Tour or Next/Prev, speak the selected step immediately
           if (wasAlreadyInLesson || tourStepIdxRef.current > 0 || !audioRef.current.isDemoSpeechActive()) {
+            dialogueExpireAt = 0;
+            setDialogue(null);
             audioRef.current.speakStreetLine(stepObj.instruction, 'Mechanic', true, 0.96, {
               priority: 'demo',
               protectDemo: true,
+              subtitleShown: true,
             });
           }
         }
@@ -4721,6 +5230,23 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           prevLateRaceUi = spatialHints.lateRacePressure;
           setLateRacePressureUi(spatialHints.lateRacePressure);
         }
+        if (
+          !shownDriverLookHintRef.current &&
+          !touchControlsEnabledRef.current &&
+          cameraModeRef.current === 'cockpit' &&
+          !startShieldOpenRef.current &&
+          !gamePausedRef.current &&
+          tourRes.occupantMode === 'player-driver' &&
+          state.speedMph >= 1.2
+        ) {
+          shownDriverLookHintRef.current = true;
+          setDriverLookHintVisible(true);
+          if (driverLookHintTimerRef.current !== null) window.clearTimeout(driverLookHintTimerRef.current);
+          driverLookHintTimerRef.current = window.setTimeout(() => {
+            setDriverLookHintVisible(false);
+            driverLookHintTimerRef.current = null;
+          }, 6000);
+        }
         onTelemetryRef.current(snapshot, { ...env });
       }
     };
@@ -4752,14 +5278,14 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     };
 
     const listScenariosImpl = async () => {
-      if (!import.meta.env.DEV) return [];
+      if (!isQaModeEnabled()) return [];
       const mod = await import('../qa/scenarios/index');
       return mod.listQaScenarios();
     };
 
     const loadScenarioImpl = async (idOrState: unknown) => {
-      if (!import.meta.env.DEV) {
-        return { ok: false, error: 'QA scenarios are available in dev builds only.' };
+      if (!isQaModeEnabled()) {
+        return { ok: false, error: 'QA scenarios are available only in dev or ?qa=1 mode.' };
       }
       if (typeof idOrState === 'string') {
         const mod = await import('../qa/scenarios/index');
@@ -4767,7 +5293,13 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         if (!scenario) {
           return { ok: false, error: `Unknown QA scenario: ${idOrState}` };
         }
-        const res = applyStateImpl(scenario.state);
+        suppressScenarioClearInApply = true;
+        let res: ApplyStateResult;
+        try {
+          res = applyStateImpl(scenario.state);
+        } finally {
+          suppressScenarioClearInApply = false;
+        }
         if (res.ok) {
           onQaScenarioChangeRef.current?.(scenario.id);
           if (scenario.initialSpeech) {
@@ -4802,6 +5334,412 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       return res;
     };
 
+    const speechAuditImpl = async (opts?: { scenario?: string; repeats?: number }) => {
+      if (!isQaModeEnabled()) {
+        return { ok: false, error: 'speechAudit is available only in dev or ?qa=1 mode.' };
+      }
+      const scenarioId = opts?.scenario ?? 'passengers-busy-street';
+      const repeats = Math.max(1, Math.min(10, Math.round(opts?.repeats ?? 3)));
+      const hadOwnSynth = Object.prototype.hasOwnProperty.call(window, 'speechSynthesis');
+      const origSynthDesc = hadOwnSynth ? Object.getOwnPropertyDescriptor(window, 'speechSynthesis') : undefined;
+      const hadOwnUtt = Object.prototype.hasOwnProperty.call(window, 'SpeechSynthesisUtterance');
+      const origUttDesc = hadOwnUtt ? Object.getOwnPropertyDescriptor(window, 'SpeechSynthesisUtterance') : undefined;
+
+      const realSynth = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : undefined;
+      let realVoices: SpeechSynthesisVoice[] = [];
+      try {
+        realVoices = realSynth ? [...realSynth.getVoices()] : [];
+      } catch {
+        realVoices = [];
+      }
+      const fallbackLinuxHeadlessVoices = [
+        { name: 'Karen', lang: 'en-AU', localService: true, default: false, voiceURI: 'headless-fallback-karen' },
+        { name: 'Kate', lang: 'en-GB', localService: true, default: false, voiceURI: 'headless-fallback-kate' },
+        { name: 'Daniel', lang: 'en-GB', localService: true, default: true, voiceURI: 'headless-fallback-daniel' },
+      ] as unknown as SpeechSynthesisVoice[];
+      const auditVoices = realVoices.length > 0 ? realVoices : fallbackLinuxHeadlessVoices;
+
+      class MockSpeechSynthesisUtterance {
+        text: string;
+        lang = '';
+        pitch = 1;
+        rate = 1;
+        volume = 1;
+        voice: SpeechSynthesisVoice | null = null;
+        onstart: ((this: SpeechSynthesisUtterance, ev: SpeechSynthesisEvent) => unknown) | null = null;
+        onend: ((this: SpeechSynthesisUtterance, ev: SpeechSynthesisEvent) => unknown) | null = null;
+        onerror: ((this: SpeechSynthesisUtterance, ev: SpeechSynthesisErrorEvent) => unknown) | null = null;
+        constructor(text = '') {
+          this.text = text;
+        }
+      }
+
+      let activeUtt: SpeechSynthesisUtterance | null = null;
+      let activeEndSec = Infinity;
+      const uttQueue: SpeechSynthesisUtterance[] = [];
+      let mockPaused = false;
+      const listeners = new Map<string, Set<EventListenerOrEventListenerObject>>();
+
+      const startMockUtt = (utt: SpeechSynthesisUtterance) => {
+        activeUtt = utt;
+        const rate = typeof utt.rate === 'number' && utt.rate > 0 ? utt.rate : 1;
+        const textLen = (utt.text ?? '').length;
+        const durSec = Math.max(0.8, Math.min(8.0, textLen / 16 / rate));
+        activeEndSec = elapsed + durSec;
+        try {
+          utt.onstart?.(new Event('start') as SpeechSynthesisEvent);
+        } catch {
+          // ignore listener callback exceptions in audit mock
+        }
+      };
+
+      const mockSynth = {
+        get speaking() {
+          return activeUtt !== null && !mockPaused;
+        },
+        get pending() {
+          return uttQueue.length > 0;
+        },
+        get paused() {
+          return mockPaused;
+        },
+        get onvoiceschanged() {
+          return null;
+        },
+        set onvoiceschanged(_fn: unknown) {
+          // no-op
+        },
+        getVoices: () => auditVoices,
+        speak: (utt: SpeechSynthesisUtterance) => {
+          if (!activeUtt && !mockPaused) {
+            startMockUtt(utt);
+          } else {
+            uttQueue.push(utt);
+          }
+        },
+        cancel: () => {
+          uttQueue.length = 0;
+          if (activeUtt) {
+            const cancelled = activeUtt;
+            activeUtt = null;
+            activeEndSec = Infinity;
+            try {
+              cancelled.onerror?.({ error: 'canceled' } as unknown as SpeechSynthesisErrorEvent);
+            } catch {
+              // ignore listener exceptions
+            }
+          }
+        },
+        pause: () => {
+          mockPaused = true;
+        },
+        resume: () => {
+          mockPaused = false;
+          if (!activeUtt && uttQueue.length > 0) {
+            startMockUtt(uttQueue.shift()!);
+          }
+        },
+        addEventListener: (type: string, fn: EventListenerOrEventListenerObject) => {
+          let set = listeners.get(type);
+          if (!set) {
+            set = new Set();
+            listeners.set(type, set);
+          }
+          set.add(fn);
+        },
+        removeEventListener: (type: string, fn: EventListenerOrEventListenerObject) => {
+          listeners.get(type)?.delete(fn);
+        },
+        dispatchEvent: () => true,
+      } as unknown as SpeechSynthesis;
+
+      const advanceMockClock = (elapsedSec: number) => {
+        let guard = 0;
+        while (!mockPaused && activeUtt && elapsedSec >= activeEndSec && guard < 16) {
+          guard += 1;
+          const finished = activeUtt;
+          activeUtt = null;
+          activeEndSec = Infinity;
+          try {
+            finished.onend?.(new Event('end') as SpeechSynthesisEvent);
+          } catch {
+            // ignore listener exceptions
+          }
+          if (!activeUtt && uttQueue.length > 0) {
+            startMockUtt(uttQueue.shift()!);
+          }
+        }
+      };
+
+      const flushUiTask = () =>
+        new Promise<void>((resolve) => {
+          if (typeof MessageChannel !== 'undefined') {
+            const ch = new MessageChannel();
+            ch.port1.onmessage = () => resolve();
+            ch.port2.postMessage(null);
+          } else {
+            window.setTimeout(resolve, 0);
+          }
+        });
+
+      const auditLines: Array<{
+        who: string;
+        text: string;
+        priority: string;
+        status: string;
+        cancelReason: string | null;
+        subtitleShown: boolean;
+        voiceName: string | null;
+        pitch: number | null;
+        rate: number | null;
+      }> = [];
+      const engineIdleSamples: number[] = [];
+      const engineSpeechSamples: number[] = [];
+      let missingSubtitles = 0;
+
+      try {
+        speechAuditActive = true;
+        Object.defineProperty(window, 'SpeechSynthesisUtterance', {
+          configurable: true,
+          writable: true,
+          value: MockSpeechSynthesisUtterance,
+        });
+        Object.defineProperty(window, 'speechSynthesis', {
+          configurable: true,
+          writable: true,
+          value: mockSynth,
+        });
+        audioRef.current.resetSpeechVoicesCache();
+        activeMockSpeechAdvance = advanceMockClock;
+        audioRef.current.stopSpeech('audit-reset');
+        audioRef.current.clearQaSpeechLog();
+        audioRef.current.setSimClockMs(elapsed * 1000);
+
+        const loadRes = (await loadScenarioImpl(scenarioId)) as { ok?: boolean; error?: string };
+        if (!loadRes?.ok) {
+          return {
+            ok: false,
+            error: loadRes?.error ?? `Failed to load scenario: ${scenarioId}`,
+          };
+        }
+        stepSimulation(1 / 60, 1 / 60, false, true, performance.now());
+
+        const unloadForAudit = () => {
+          if (audioRef.current.isSpeechBusy()) {
+            audioRef.current.stopSpeech('audit-unload');
+          }
+          const s = vehicleStateRef.current;
+          passengers.unloadPassenger(s.x, s.z, false);
+          autoDropoffDwellSec = 0;
+          liveFocusKey = null;
+          liveFocusUntil = -1;
+          if (tourActiveRef.current) {
+            tourActiveRef.current = false;
+            setTourActive(false);
+          }
+          dialogueExpireAt = 0;
+          sheepSubtitleExpireAt = 0;
+          passengerNotice = null;
+          passengerNoticeUntil = 0;
+          setDialogue(null);
+          setSheepSubtitle(null);
+        };
+
+        for (let r = 0; r < repeats; r++) {
+          for (let pi = 0; pi < PASSENGERS.length; pi++) {
+            const spec = PASSENGERS[pi];
+            if (!audioRef.current.isSpeechBusy()) {
+              audioRef.current.speakStreetLine(
+                "My word, Mr. Ford's touring car runs far quieter than the traction engine!",
+                'Lady',
+                false,
+                0.9,
+                { priority: 'ambient', allowRepeat: true, subtitleShown: true }
+              );
+              stepSimulation(1 / 60, 1 / 60, false, false, performance.now());
+            }
+
+            const prevLen = audioRef.current.getQaSpeechLog().length;
+            boardPassengerWithDialogue(spec, { startLesson: false, trialMode: trialModeRef.current });
+
+            await flushUiTask();
+            await flushUiTask();
+            const capEl = document.querySelector('[data-testid="caption-line"]');
+            const domCaption = capEl?.textContent?.trim() ?? '';
+            const expectedSpeaker = spec.id === 'sheep' ? 'Baa-bara' : spec.shortName;
+            const domHasSubtitle = domCaption.includes(expectedSpeaker) && domCaption.length > expectedSpeaker.length + 2;
+
+            // Step sim clock synchronously (no WebGL render per tick so hidden/SwiftShader runs < 2s)
+            const maxSteps = 55;
+            for (let sIdx = 0; sIdx < maxSteps; sIdx++) {
+              const snapNow = audioRef.current.getQaAudioSnapshot();
+              if (snapNow.speechBusy) {
+                engineSpeechSamples.push(snapNow.gains.engine);
+              } else {
+                engineIdleSamples.push(snapNow.gains.engine);
+              }
+              stepSimulation(0.25, 0.25, false, false, performance.now());
+              if (!audioRef.current.isSpeechBusy() && (spec.id !== 'sheep' || sIdx >= 3)) {
+                break;
+              }
+            }
+            const postIdleSnap = audioRef.current.getQaAudioSnapshot();
+            if (!postIdleSnap.speechBusy) {
+              engineIdleSamples.push(postIdleSnap.gains.engine);
+            }
+
+            const logsAfter = audioRef.current.getQaSpeechLog();
+            const newEntries = logsAfter.slice(prevLen);
+            const matchEntry =
+              newEntries.find((e) => e.who.toLowerCase() === spec.voiceRole.toLowerCase()) ??
+              newEntries[newEntries.length - 1] ??
+              null;
+
+            const subtitleShown = Boolean((matchEntry?.subtitleShown ?? false) && domHasSubtitle);
+            if (!subtitleShown) {
+              missingSubtitles += 1;
+            }
+            if (matchEntry) {
+              auditLines.push({
+                who: matchEntry.who,
+                text: matchEntry.text.slice(0, 80),
+                priority: matchEntry.priority,
+                status: matchEntry.status,
+                cancelReason: matchEntry.cancelReason,
+                subtitleShown,
+                voiceName: matchEntry.voice,
+                pitch: matchEntry.pitch ?? null,
+                rate: matchEntry.rate ?? null,
+              });
+            } else {
+              auditLines.push({
+                who: spec.voiceRole,
+                text: spec.greetingLine.slice(0, 80),
+                priority: 'passenger',
+                status: 'skipped',
+                cancelReason: 'no-log-entry',
+                subtitleShown,
+                voiceName: null,
+                pitch: null,
+                rate: null,
+              });
+            }
+
+            unloadForAudit();
+            stepSimulation(1 / 60, 1 / 60, false, true, performance.now());
+          }
+        }
+
+        const totalExpected = PASSENGERS.length * repeats;
+        const spokenCount = auditLines.filter(
+          (l) => l.status === 'ended' || l.status === 'speaking' || l.status === 'synthesized'
+        ).length;
+        const dropped = auditLines.filter((l) => l.status === 'skipped' || l.status === 'error').length;
+        const cutLines = auditLines.filter((l) => l.status === 'cancelled').length;
+
+        // Overlap check across all spoken lines logged during the audit
+        const fullLog = audioRef.current.getQaSpeechLog();
+        let overlaps = 0;
+        const spokenIntervals = fullLog.filter((e) => e.startAtMs !== null);
+        for (let i = 0; i < spokenIntervals.length; i++) {
+          const a = spokenIntervals[i];
+          const aStart = a.startAtMs!;
+          const aEnd = a.cancelAtMs ?? a.endAtMs ?? Infinity;
+          for (let j = i + 1; j < spokenIntervals.length; j++) {
+            const b = spokenIntervals[j];
+            const bStart = b.startAtMs!;
+            const bEnd = b.cancelAtMs ?? b.endAtMs ?? Infinity;
+            if (Math.min(aEnd, bEnd) - Math.max(aStart, bStart) > 1) {
+              overlaps += 1;
+            }
+          }
+        }
+
+        // Shared voices check (e.g. Mechanic vs Captain, C-046 telemetry)
+        const roleProfiles = new Map<string, { voiceName: string; pitch: number; rate: number }>();
+        for (const l of auditLines) {
+          if (l.who.toLowerCase() === 'sheep' || !l.voiceName) continue;
+          if (!roleProfiles.has(l.who)) {
+            roleProfiles.set(l.who, {
+              voiceName: l.voiceName,
+              pitch: l.pitch ?? 1,
+              rate: l.rate ?? 1,
+            });
+          }
+        }
+        const sharedVoices: string[] = [];
+        const rolesArr = Array.from(roleProfiles.entries());
+        for (let i = 0; i < rolesArr.length; i++) {
+          for (let j = i + 1; j < rolesArr.length; j++) {
+            const [rA, pA] = rolesArr[i];
+            const [rB, pB] = rolesArr[j];
+            if (pA.voiceName === pB.voiceName) {
+              sharedVoices.push(`${rA} & ${rB} share ${pA.voiceName} (pitch ${pA.pitch}/${pB.pitch}, rate ${pA.rate}/${pB.rate})`);
+            }
+          }
+        }
+
+        const avg = (arr: number[]) =>
+          arr.length > 0 ? arr.reduce((acc, v) => acc + v, 0) / arr.length : 0;
+        const idleEng = avg(engineIdleSamples);
+        const speechEng = avg(engineSpeechSamples);
+        const duckDb =
+          idleEng > 0.0001 && speechEng > 0.0001 ? Number((20 * Math.log10(speechEng / idleEng)).toFixed(1)) : 0;
+        const hasDucking = duckDb < -0.2;
+
+        const ok =
+          dropped === 0 &&
+          cutLines === 0 &&
+          overlaps === 0 &&
+          missingSubtitles === 0 &&
+          spokenCount === totalExpected &&
+          sharedVoices.length === 0 &&
+          hasDucking;
+
+        const voiceDesc = sharedVoices.length === 0 ? 'voices distinct' : `${sharedVoices.length} shared voice(s)`;
+        const duckDesc = hasDucking ? `engine duck ${duckDb} dB` : `engine duck ${duckDb} dB (no ducking)`;
+        const summary = `${spokenCount}/${totalExpected} boarding lines spoken, ${dropped} dropped, ${overlaps} overlaps, ${missingSubtitles} missing subtitles, ${voiceDesc}, ${duckDesc}`;
+
+        stepSimulation(0, 0, true, true, performance.now());
+
+        return {
+          ok,
+          scenarioId,
+          repeats,
+          totalExpected,
+          spokenCount,
+          voiceSource: realVoices.length > 0 ? 'browser-voices' : 'headless-fallback',
+          browserVoiceCount: realVoices.length,
+          lines: auditLines,
+          dropped,
+          cutLines,
+          overlaps,
+          missingSubtitles,
+          sharedVoices,
+          duckDb,
+          summary,
+        };
+      } finally {
+        speechAuditActive = false;
+        lastTime = performance.now();
+        activeMockSpeechAdvance = null;
+        audioRef.current.stopSpeech('audit-done');
+        audioRef.current.setSimClockMs(null);
+        if (hadOwnSynth && origSynthDesc) {
+          Object.defineProperty(window, 'speechSynthesis', origSynthDesc);
+        } else {
+          delete (window as unknown as { speechSynthesis?: SpeechSynthesis }).speechSynthesis;
+        }
+        if (hadOwnUtt && origUttDesc) {
+          Object.defineProperty(window, 'SpeechSynthesisUtterance', origUttDesc);
+        } else {
+          delete (window as unknown as { SpeechSynthesisUtterance?: typeof SpeechSynthesisUtterance })
+            .SpeechSynthesisUtterance;
+        }
+        audioRef.current.resetSpeechVoicesCache();
+      }
+    };
+
     if (gameStateHandleRef) {
       gameStateHandleRef.current = {
         captureState: captureStateImpl,
@@ -4812,6 +5750,12 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     const tick = () => {
       if (disposed) return;
       const now = performance.now();
+
+      if (speechAuditActive) {
+        lastTime = now;
+        frameId = isSoftwareGl ? window.setTimeout(tick, 40) : requestAnimationFrame(tick);
+        return;
+      }
 
       if (gamePausedRef.current) {
         lastTime = now;
@@ -4921,15 +5865,22 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       stopRecordingInternal();
       if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
       if (snapshotTimerRef.current !== null) window.clearTimeout(snapshotTimerRef.current);
+      if (driverLookHintTimerRef.current !== null) window.clearTimeout(driverLookHintTimerRef.current);
+      if (mouseLookFallbackHintTimerRef.current !== null) {
+        window.clearTimeout(mouseLookFallbackHintTimerRef.current);
+      }
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
       window.removeEventListener('resize', handleResize);
+      resizeObserver?.disconnect();
       canvas.removeEventListener('contextmenu', handleHeadContextMenu);
       canvas.removeEventListener('mousedown', handleHeadMouseDown);
       window.removeEventListener('mousemove', handleHeadMouseMove);
       window.removeEventListener('mouseup', handleHeadMouseUp);
       window.removeEventListener('blur', handleHeadLookBlur);
       document.removeEventListener('pointerlockchange', handlePointerLockChange);
+      document.removeEventListener('pointerlockerror', handlePointerLockError);
+      window.removeEventListener('oamaru-pointerlock-refused', handlePointerLockRefused);
       canvas.removeEventListener('pointerdown', handleTouchLookDown);
       canvas.removeEventListener('pointermove', handleTouchLookMove);
       canvas.removeEventListener('pointerup', handleTouchLookUp);
@@ -4952,6 +5903,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       rainMat.dispose();
       snowGeo.dispose();
       snowMat.dispose();
+      softParticleSpriteTex.dispose();
       windGeo.dispose();
       windMat.dispose();
       sparkGeo.dispose();
@@ -4969,7 +5921,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       textures.dispose();
       rendererRef.current = null;
       renderer.dispose();
-      delete (window as unknown as { __oamaruQa?: unknown }).__oamaruQa;
+      cleanupOamaruQa();
       if (canvas.parentElement === container) {
         container.removeChild(canvas);
       }
@@ -4988,6 +5940,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     hornTriggerRef,
     passengerActionTriggerRef,
     resetTriggerRef,
+    holdRHeldRef,
+    holdRSessionNonceRef,
     raceGridTriggerRef,
     arthurTourTriggerRef,
     arthurTourCancelTriggerRef,
@@ -5028,7 +5982,12 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     !startShieldOpen &&
     (photoMode || (isRecordingUi && recordCameraModeRef.current === 'orbit'));
 
-  // Layer 3: ObjectiveChip (rendered top-right directly below MinimapOverlay)
+  // Layer 3: ObjectiveChip (rendered top-right beside compass on landscape phone, below minimap otherwise)
+  const objectiveChipWidthClass =
+    touchControlsEnabled && !isPortrait
+      ? 'max-w-[152px] min-[900px]:max-w-[235px]'
+      : 'max-w-[min(198px,calc(100vw-168px))] sm:max-w-[240px]';
+
   const objectiveChipNode = (() => {
     if (!showHUD || startShieldOpen || gamePaused || isInPhotoMode) return null;
 
@@ -5036,7 +5995,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       return (
         <div
           data-testid="objective-chip"
-          className="pointer-events-auto flex max-w-[230px] items-center justify-between gap-2 rounded-xl border border-[#D4A656]/55 bg-[#161411]/92 px-3 py-1.5 text-xs text-[#F4EFE6] shadow-xl"
+          className={`pointer-events-auto flex ${objectiveChipWidthClass} items-center justify-between gap-2 rounded-xl border border-[#D4A656]/55 bg-[#161411]/92 px-3 py-1.5 text-xs text-[#F4EFE6] shadow-xl`}
         >
           <span className="truncate font-medium">
             Arthur Tour <span className="font-mono-tabular text-[#E8C073]">· {arthurTourHud.progressPct}%</span>
@@ -5062,7 +6021,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       return (
         <div
           data-testid="objective-chip"
-          className="pointer-events-auto flex max-w-[250px] flex-col gap-1.5 rounded-xl border border-[#D4A656]/55 bg-[#161411]/92 px-3 py-2 text-xs text-[#F4EFE6] shadow-xl"
+          className={`pointer-events-auto flex ${objectiveChipWidthClass} flex-col gap-1.5 rounded-xl border border-[#D4A656]/55 bg-[#161411]/92 px-3 py-2 text-xs text-[#F4EFE6] shadow-xl`}
         >
           <div className="flex items-center justify-between gap-2">
             <span className="truncate font-semibold text-[#E8C073]">
@@ -5134,7 +6093,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       return (
         <div
           data-testid="objective-chip"
-          className="pointer-events-auto flex max-w-[245px] items-center justify-between gap-2 rounded-xl border border-[#5ec2e6]/50 bg-[#14191e]/94 px-3 py-1.5 text-xs text-[#eef6fa] shadow-xl"
+          className={`pointer-events-auto flex ${objectiveChipWidthClass} items-center justify-between gap-2 rounded-xl border border-[#5ec2e6]/50 bg-[#14191e]/94 px-3 py-1.5 text-xs text-[#eef6fa] shadow-xl`}
         >
           <span className="truncate">
             <strong className="text-[#7bd3f4]">{passengerHud.onboardName}</strong>
@@ -5176,7 +6135,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       return (
         <div
           data-testid="objective-chip"
-          className="pointer-events-auto flex max-w-[240px] items-center justify-between gap-2 rounded-xl border border-[#73c991]/55 bg-[#141b16]/94 px-3 py-1.5 text-xs text-[#eef8f0] shadow-xl"
+          className={`pointer-events-auto flex ${objectiveChipWidthClass} items-center justify-between gap-2 rounded-xl border border-[#73c991]/55 bg-[#141b16]/94 px-3 py-1.5 text-xs text-[#eef8f0] shadow-xl`}
         >
           <span className="truncate">
             <strong className="text-[#8fe2aa]">{passengerHud.nearbyWaitingName}</strong> ·{' '}
@@ -5204,7 +6163,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       return (
         <div
           data-testid="objective-chip"
-          className="pointer-events-none flex max-w-[240px] items-center justify-between gap-2 rounded-xl border border-[#D4A656]/45 bg-[#161411]/92 px-3 py-1.5 text-xs text-[#F4EFE6] shadow-xl"
+          className={`pointer-events-none flex ${objectiveChipWidthClass} items-center justify-between gap-2 rounded-xl border border-[#D4A656]/45 bg-[#161411]/92 px-3 py-1.5 text-xs text-[#F4EFE6] shadow-xl`}
         >
           <span className="truncate">
             {OAMARU_ERRANDS[errandState.errandIndex].title} · <span className="font-mono-tabular text-[#E8C073]">{eDist} m</span>
@@ -5217,7 +6176,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       return (
         <div
           data-testid="objective-chip"
-          className="pointer-events-auto flex max-w-[220px] items-center justify-between gap-2 rounded-xl border border-[#D4A656]/45 bg-[#161411]/92 px-3 py-1.5 text-xs text-[#F4EFE6] shadow-xl"
+          className={`pointer-events-auto flex ${objectiveChipWidthClass} items-center justify-between gap-1.5 rounded-xl border border-[#D4A656]/45 bg-[#161411]/92 text-xs text-[#F4EFE6] shadow-xl ${
+            touchControlsEnabled ? 'py-0.5 pl-3 pr-0.5' : 'px-3 py-1.5 gap-2'
+          }`}
         >
           <span className="font-medium truncate">
             Arthur <span className="font-mono-tabular text-[#E8C073]">· {distToArthurM} m</span>
@@ -5230,7 +6191,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
               rendererRef.current?.domElement.focus({ preventScroll: true });
             }}
             aria-label="Dismiss Arthur distance objective"
-            className="rounded px-1 text-[11px] text-[#9E9280] hover:text-white cursor-pointer"
+            className={
+              touchControlsEnabled
+                ? 'min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-sm font-semibold text-[#CFC5B4] hover:bg-white/10 hover:text-white cursor-pointer shrink-0 touch-manipulation'
+                : 'rounded px-1 text-[11px] text-[#9E9280] hover:text-white cursor-pointer shrink-0'
+            }
           >
             ×
           </button>
@@ -5260,10 +6225,23 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       return null;
     }
 
-    // 1. Arthur (tour voice, curbside lesson step, live mechanic coach tip)
+    // 1. Arthur tour voice
     if (arthurTourHud?.speakerLine) {
       return { tone: 'arthur', text: `Arthur: “${arthurTourHud.speakerLine}”` };
     }
+
+    // 2. Active passenger spoken subtitle (must never be masked by pickup notices or prompts)
+    if (sheepSubtitle) {
+      return { tone: 'sheep', text: `Baa-bara: “${sheepSubtitle.text}”` };
+    }
+    if (dialogue?.isPassengerLine) {
+      return {
+        tone: dialogue.speaker.includes('Arthur') ? 'arthur' : 'chatter',
+        text: `${dialogue.speaker}: “${dialogue.text}”`,
+      };
+    }
+
+    // 3. Arthur curbside lesson step & coach tip
     if (showArthurTourCard) {
       return {
         tone: 'arthur',
@@ -5274,7 +6252,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       return { tone: 'arthur', text: `Arthur: ${passengerHud.coachTip}` };
     }
 
-    // 2. Prompt / Warning
+    // 4. Prompt / Warning
     if (minimapTelemetry.crankKickbackWarning) {
       return { tone: 'warn', text: 'Kickback! Retard spark (Q) before cranking.' };
     }
@@ -5306,10 +6284,21 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       };
     }
 
-    // 3. Chatter / Baa-bara
-    if (sheepSubtitle) {
-      return { tone: 'sheep', text: `Baa-bara: “${sheepSubtitle.text}”` };
+    if (mouseLookFallbackHintVisible && !touchControlsEnabled) {
+      return {
+        tone: 'notice',
+        text: 'Mouse look on — Esc to stop',
+      };
     }
+
+    if (driverLookHintVisible && !touchControlsEnabled && cameraModeRef.current === 'cockpit') {
+      return {
+        tone: 'notice',
+        text: 'Right-drag (or G) to look around · Z recentres · B looks back',
+      };
+    }
+
+    // 5. Ambient Chatter
     if (dialogue) {
       return { tone: 'chatter', text: `${dialogue.speaker}: “${dialogue.text}”` };
     }
@@ -5334,7 +6323,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       {isInPhotoMode && !gamePaused && (
         <div
           data-testid="photo-mode-badge"
-          className="fixed top-3 left-[64px] sm:top-4 sm:left-[120px] z-[35] flex items-center gap-2 rounded-xl border border-[#D4A656]/60 bg-[#161411]/92 px-3 py-1.5 text-xs text-[#F4EFE6] shadow-xl"
+          className="fixed top-[max(12px,env(safe-area-inset-top))] left-[calc(max(12px,env(safe-area-inset-left))+52px)] sm:top-[max(16px,env(safe-area-inset-top))] sm:left-[calc(max(16px,env(safe-area-inset-left))+102px)] z-[35] flex items-center gap-2 rounded-xl border border-[#D4A656]/60 bg-[#161411]/92 px-3 py-1.5 text-xs text-[#F4EFE6] shadow-xl"
         >
           {isRecordingUi && <span className="h-2 w-2 rounded-full bg-[#e6544f] animate-pulse" />}
           <span className="font-mono-tabular font-semibold tracking-wider text-[#E8C073]">
@@ -5369,14 +6358,18 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         </div>
       )}
 
-      {/* Strictly 1 Bottom-Centre CaptionLine (C-018) */}
+      {/* Strictly 1 Bottom-Centre CaptionLine inside viewport container (C-018, C-023) */}
       {resolvedCaption && (
         <div
           data-testid="caption-line"
           role="status"
           aria-live="polite"
-          className={`pointer-events-none fixed left-1/2 -translate-x-1/2 z-[35] max-w-[min(460px,calc(100vw-24px))] md:max-w-[min(460px,calc(100vw-480px))] rounded-xl border px-3.5 py-1.5 text-center text-xs leading-snug shadow-xl backdrop-blur-[2px] ${
-            touchControlsEnabled ? 'bottom-[138px]' : 'bottom-4'
+          className={`pointer-events-none absolute left-1/2 -translate-x-1/2 z-[35] rounded-xl border px-3.5 py-1.5 text-center text-xs leading-snug shadow-xl backdrop-blur-[2px] ${
+            touchControlsEnabled
+              ? isPortrait
+                ? 'bottom-2.5 w-max max-w-[min(440px,calc(100%-24px))]'
+                : 'bottom-[136px] w-max max-w-[min(420px,calc(100%-24px))] min-[780px]:bottom-[max(10px,env(safe-area-inset-bottom))] min-[780px]:max-w-[min(268px,calc(100%-560px))]'
+              : 'bottom-[max(16px,env(safe-area-inset-bottom))] w-max max-w-[min(460px,calc(100%-24px))] md:max-w-[min(460px,calc(100%-480px))]'
           } ${
             resolvedCaption.tone === 'warn'
               ? 'border-[#d96b52]/70 bg-[#261613]/94 text-[#fbeae6]'
@@ -5397,31 +6390,39 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           data-testid="milestone-toast"
           role="status"
           aria-live="polite"
-          className={`pointer-events-none fixed z-[35] rounded-xl border border-[#D4A656]/70 bg-[#18140F]/95 px-3.5 py-2 text-[#F6F1E7] shadow-2xl ${
+          className={`pointer-events-none fixed z-[35] rounded-xl border border-[#D4A656]/70 bg-[#18140F]/95 px-3 text-[#F6F1E7] shadow-2xl ${
             touchControlsEnabled
-              ? 'top-[102px] right-3 w-[min(230px,calc(100vw-24px))] sm:top-[68px] sm:left-4 sm:right-auto sm:w-[214px]'
-              : 'bottom-20 right-4 w-[min(280px,calc(100vw-24px))]'
+              ? isPortrait
+                ? 'py-2 top-[calc(max(12px,env(safe-area-inset-top))+142px)] left-[max(12px,env(safe-area-inset-left))] sm:top-[calc(max(16px,env(safe-area-inset-top))+142px)] sm:left-[max(16px,env(safe-area-inset-left))] w-[min(214px,calc(100vw-24px))]'
+                : controlsHintVisible
+                  ? 'py-1.5 top-[calc(max(12px,env(safe-area-inset-top))+164px)] right-[max(12px,env(safe-area-inset-right))] sm:top-[calc(max(16px,env(safe-area-inset-top))+162px)] sm:right-[max(16px,env(safe-area-inset-right))] w-[min(238px,calc(100vw-24px))]'
+                  : 'py-2 top-[calc(max(12px,env(safe-area-inset-top))+86px)] right-[max(12px,env(safe-area-inset-right))] sm:top-[calc(max(16px,env(safe-area-inset-top))+84px)] sm:right-[max(16px,env(safe-area-inset-right))] w-[min(220px,calc(100vw-24px))]'
+              : 'py-2 bottom-[max(80px,calc(env(safe-area-inset-bottom)+64px))] right-[max(16px,env(safe-area-inset-right))] w-[min(280px,calc(100vw-24px))]'
           }`}
         >
           <p className="font-mono-tabular text-[10px] uppercase tracking-wider text-[#E8C073]">
             Milestone Unlocked
           </p>
-          <p className="mt-0.5 font-display text-sm font-semibold text-[#F6F1E7]">
+          <p className="mt-0.5 font-display text-sm font-semibold leading-tight text-[#F6F1E7]">
             {achievementToast.title}
           </p>
-          <p className="mt-0.5 text-[11px] leading-snug text-[#CFC5B4]">
+          <p className="mt-0.5 text-[11px] leading-snug text-[#CFC5B4] line-clamp-2">
             {achievementToast.subtitle}
           </p>
         </div>
       )}
 
-      {/* Race Countdown Banner (bottom-above-caption, clear of top-centre 40%) */}
+      {/* Race Countdown Banner (inside viewport container, clear of touch corners & top-centre 40%) */}
       {showHUD && raceCountdownBanner && trialMode === 'race' && !startShieldOpen && !gamePaused && (
         <div
           role="status"
           aria-live="assertive"
-          className={`pointer-events-none fixed left-1/2 -translate-x-1/2 z-[36] flex justify-center ${
-            touchControlsEnabled ? 'bottom-[190px]' : 'bottom-16'
+          className={`pointer-events-none absolute left-1/2 -translate-x-1/2 z-[36] flex justify-center ${
+            touchControlsEnabled
+              ? isPortrait
+                ? 'bottom-16 max-w-[calc(100%-24px)]'
+                : 'bottom-[175px] max-w-[calc(100%-24px)] min-[780px]:bottom-16 min-[780px]:max-w-[min(268px,calc(100%-560px))]'
+              : 'bottom-16 max-w-[calc(100%-24px)]'
           }`}
         >
           <div className="flex items-center gap-3 rounded-xl border border-[#D4A656]/75 bg-[#15120e]/94 px-4 py-1.5 text-center shadow-2xl">
@@ -5432,7 +6433,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             >
               {raceCountdownBanner}
             </span>
-            <span className="text-[11px] text-[#DFD5C5] whitespace-nowrap">
+            <span className="text-[11px] text-[#DFD5C5]">
               {raceCountdownBanner === 'GO!'
                 ? 'Flag dropped — beat ten rivals!'
                 : '1914 Trial · Hold for GO!'}
