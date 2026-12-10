@@ -2,7 +2,7 @@
 
 > **Source of truth:** this file in the AI Studio workspace. Copies on GitHub or in a local clone are read-only mirrors: never edit them. A session that cannot reach AI Studio queues its changes in claude-player-qa/PENDING.md (Claude's local folder) instead.
 
-**Applies to:** Oamaru, 1914 (`v1.9.2`) · **Related Docs:** [`README.md`](./README.md) · [`AGENTS.md`](./AGENTS.md) · [`HISTORY.md`](./HISTORY.md) · [`ISSUES.md`](./ISSUES.md) · [`TOUCHES.md`](./TOUCHES.md) · [`FIXES_AUDIT.md`](./FIXES_AUDIT.md)
+**Applies to:** Oamaru, 1914 (`v1.9.3`) · **Related Docs:** [`README.md`](./README.md) · [`AGENTS.md`](./AGENTS.md) · [`HISTORY.md`](./HISTORY.md) · [`ISSUES.md`](./ISSUES.md) · [`TOUCHES.md`](./TOUCHES.md) · [`FIXES_AUDIT.md`](./FIXES_AUDIT.md)
 
 This playbook defines the standard **low-token, high-signal QA workflow** for testing **Oamaru, 1914** in a live headless browser. Instead of capturing and reading 8–15 separate full-resolution screenshots (which consumes heavy vision token budgets), every playtest pass stitches **4–6 targeted checks into a single labeled contact sheet PNG** and reads it once alongside automated console/page error checks.
 

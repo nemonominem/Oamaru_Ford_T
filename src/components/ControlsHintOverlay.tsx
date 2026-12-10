@@ -175,6 +175,92 @@ function getCameraRows(
       ];
 }
 
+interface ControlsGuideCardsProps {
+  inputDevice: InputDeviceKind;
+  controlMode: ControlMode;
+  compact?: boolean;
+  isLandscapeTouch?: boolean;
+  gyroLookEnabled?: boolean;
+  touchSteerMode?: 'pad' | 'buttons';
+  showHideHint?: boolean;
+  cardClassName?: string;
+}
+
+export const ControlsGuideCards: React.FC<ControlsGuideCardsProps> = ({
+  inputDevice,
+  controlMode,
+  compact = false,
+  isLandscapeTouch = false,
+  gyroLookEnabled = false,
+  touchSteerMode = 'pad',
+  showHideHint = false,
+  cardClassName = '',
+}) => {
+  const deviceTitle =
+    inputDevice === 'gamepad' ? 'Gamepad' : inputDevice === 'touch' ? 'Touch' : 'Keyboard';
+  const drivingTitle =
+    controlMode === 'authentic' ? `3-Pedal · ${deviceTitle}` : `Driving · ${deviceTitle}`;
+  const cameraTitle = 'View & Camera';
+
+  const drivingRows = getDrivingRows(inputDevice, controlMode, compact, touchSteerMode);
+  const cameraRows = getCameraRows(inputDevice, gyroLookEnabled, compact);
+
+  const renderCard = (testId: string, title: string, rows: HintRow[]) => (
+    <section
+      key={testId}
+      data-testid={testId}
+      aria-label={title}
+      className={`rounded-xl border border-white/15 bg-[#161411]/92 text-[#F4EFE6] shadow-xl ${
+        isLandscapeTouch ? 'px-2 py-1' : compact ? 'px-2 py-1.5' : 'px-3 py-2.5'
+      } ${cardClassName}`}
+    >
+      <div
+        className={`flex items-center justify-between gap-2 border-b border-white/10 ${
+          isLandscapeTouch ? 'pb-0.5 mb-0.5' : compact ? 'pb-1 mb-1' : 'pb-1.5 mb-1.5'
+        }`}
+      >
+        <span
+          className={`font-semibold uppercase tracking-wider text-[#E8C073] ${
+            isLandscapeTouch ? 'text-[9px] leading-tight' : compact ? 'text-[9.5px]' : 'text-[10.5px]'
+          }`}
+        >
+          {title}
+        </span>
+        {showHideHint && !compact && testId === 'controls-hint-camera' && (
+          <span className="font-mono-tabular text-[9.5px] text-[#9E9280]">K hides</span>
+        )}
+      </div>
+      <div className={isLandscapeTouch ? 'space-y-0.5' : compact ? 'space-y-1' : 'space-y-1.5'}>
+        {rows.map((row) => (
+          <div key={row.label} className="flex items-center justify-between gap-1.5">
+            <span
+              className={`text-[#CFC5B4] truncate ${
+                isLandscapeTouch ? 'text-[9px] leading-tight' : compact ? 'text-[9.5px]' : 'text-[11px]'
+              }`}
+            >
+              {row.label}
+            </span>
+            <span className="flex flex-wrap items-center justify-end gap-0.5 shrink-0">
+              {row.glyphs.map((g, idx) => (
+                <KeyGlyph key={`${row.label}-${idx}`} compact={compact}>
+                  {g}
+                </KeyGlyph>
+              ))}
+            </span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+
+  return (
+    <>
+      {renderCard('controls-hint-driving', drivingTitle, drivingRows)}
+      {renderCard('controls-hint-camera', cameraTitle, cameraRows)}
+    </>
+  );
+};
+
 export const ControlsHintOverlay: React.FC<ControlsHintOverlayProps> = ({
   visible,
   fadingOut = false,

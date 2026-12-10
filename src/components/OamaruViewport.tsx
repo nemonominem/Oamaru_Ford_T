@@ -57,6 +57,7 @@ import { installHeightFog } from '../sim/heightFog';
 import { createOutdoorSky } from '../sim/outdoorSky';
 import { createProceduralTextures } from '../sim/textures';
 import { createArthurTourController } from '../sim/arthurTour';
+import { TOTAL_CIRCUIT_LEN, sampleCircuitLoop } from '../sim/circuitPath';
 import { computeCelestialLight, get1914CalendarInfo } from '../sim/climate';
 import {
   ApplyStateResult,
@@ -2055,9 +2056,17 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
     const HEAD_LOOK_MAX_PITCH = 0.61; // 35 deg limit (0.6108 rad -> strictly <= 0.61)
 
+    const clearMouseLookFallbackHint = () => {
+      if (mouseLookFallbackHintTimerRef.current !== null) {
+        window.clearTimeout(mouseLookFallbackHintTimerRef.current);
+        mouseLookFallbackHintTimerRef.current = null;
+      }
+      setMouseLookFallbackHintVisible(false);
+    };
+
     const triggerMouseLookFallbackHint = () => {
       if (!headLookInputRef?.current.mouseLookLocked || touchControlsEnabledRef.current) return;
-      if (shownMouseLookFallbackHintRef.current) return;
+      if (!canFreeLookCamera()) return;
       shownMouseLookFallbackHintRef.current = true;
       setMouseLookFallbackHintVisible(true);
       if (mouseLookFallbackHintTimerRef.current !== null) {
@@ -2066,7 +2075,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       mouseLookFallbackHintTimerRef.current = window.setTimeout(() => {
         setMouseLookFallbackHintVisible(false);
         mouseLookFallbackHintTimerRef.current = null;
-      }, 5000);
+      }, 6000);
     };
 
     const releaseMouseLook = (forceExitLock = false) => {
@@ -2094,6 +2103,16 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         lastMouseY = e.clientY;
         hasLastMousePos = true;
         void requestPointerLockSafe(canvas);
+      } else if (
+        e.button === 0 &&
+        headLookInputRef?.current.mouseLookLocked &&
+        document.pointerLockElement !== canvas
+      ) {
+        void requestPointerLockSafe(canvas, () => {
+          if (headLookInputRef?.current.mouseLookLocked && canFreeLookCamera()) {
+            triggerMouseLookFallbackHint();
+          }
+        });
       }
     };
 
@@ -2108,7 +2127,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       }
       if (!canFreeLookCamera()) {
         if (mouseLookActive) releaseMouseLook();
-        if (holdFree) onMouseLookLockChangeRef.current?.(false);
+        if (holdFree && cameraModeRef.current === 'orbit') {
+          onMouseLookLockChangeRef.current?.(false);
+        }
         lastMouseX = e.clientX;
         lastMouseY = e.clientY;
         hasLastMousePos = true;
@@ -2175,11 +2196,16 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       const nowLocked = document.pointerLockElement === canvas;
       if (nowLocked && !prevPointerLocked) {
         skipLockEntrySpike = true;
+        clearMouseLookFallbackHint();
       }
       if (prevPointerLocked && !nowLocked) {
         skipLockEntrySpike = false;
         if (mouseLookActive) releaseMouseLook(true);
-        if (headLookInputRef?.current.mouseLookLocked) {
+        if (
+          headLookInputRef?.current.mouseLookLocked &&
+          !gamePausedRef.current &&
+          !startShieldOpenRef.current
+        ) {
           onMouseLookLockChangeRef.current?.(false, true);
         }
       }
@@ -2187,13 +2213,15 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     };
 
     const handlePointerLockError = () => {
-      if (headLookInputRef?.current.mouseLookLocked) {
+      if (headLookInputRef?.current.mouseLookLocked && canFreeLookCamera()) {
         triggerMouseLookFallbackHint();
       }
     };
 
     const handlePointerLockRefused = () => {
-      triggerMouseLookFallbackHint();
+      if (headLookInputRef?.current.mouseLookLocked && canFreeLookCamera()) {
+        triggerMouseLookFallbackHint();
+      }
     };
 
     const handleTouchLookDown = (e: PointerEvent) => {
@@ -2522,7 +2550,6 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             skidIntensity: Number(s.skidIntensity.toFixed(4)),
           },
           nearestLandmark: s.nearestLandmark ? s.nearestLandmark.name : null,
-          nearestLandmark: s.nearestLandmark ? s.nearestLandmark.name : null,
           actors: traffic.getDynamicDebugStates(),
           piper: traffic.getPiperMapPoint(),
         };
@@ -2672,6 +2699,86 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         };
       },
       groundingAudit: () => traffic.getGroundingAudit(),
+      tourClearanceAudit: (minRequiredM = 1.5) => {
+        const TOUR_LANE_OFFSET = -1.6;
+        const pathPts: { x: number; z: number }[] = [];
+        for (let d = 0; d < TOTAL_CIRCUIT_LEN; d += 0.5) {
+          const p = sampleCircuitLoop(d, TOUR_LANE_OFFSET);
+          pathPts.push({ x: p.x, z: p.z });
+        }
+        const minPathDist = (px: number, pz: number): number => {
+          let best = Infinity;
+          for (let i = 0; i < pathPts.length; i++) {
+            const dx = pathPts[i].x - px;
+            const dz = pathPts[i].z - pz;
+            const d = Math.hypot(dx, dz);
+            if (d < best) best = d;
+          }
+          return best;
+        };
+
+        const allEntries: Array<{
+          id: string;
+          category: 'passenger' | 'walker' | 'spectator' | 'constable' | 'piper';
+          x: number;
+          z: number;
+          minDistM: number;
+          approachDistM?: number;
+          boardableFromLane?: boolean;
+        }> = [];
+
+        for (let i = 0; i < PASSENGERS.length; i++) {
+          const spec = PASSENGERS[i];
+          const minDistM = minPathDist(spec.pickupX, spec.pickupZ);
+          const approachDistM = Math.hypot(spec.approachX - spec.pickupX, spec.approachZ - spec.pickupZ);
+          allEntries.push({
+            id: `passenger-${spec.id}`,
+            category: 'passenger',
+            x: spec.pickupX,
+            z: spec.pickupZ,
+            minDistM: Number(minDistM.toFixed(3)),
+            approachDistM: Number(approachDistM.toFixed(3)),
+            boardableFromLane: approachDistM < 10.5 && (spec.id === 'sheep' || minDistM < 10.5),
+          });
+        }
+
+        const trafficPeople = traffic.getPeopleAuditPoints();
+        for (let i = 0; i < trafficPeople.length; i++) {
+          const tp = trafficPeople[i];
+          const minDistM = minPathDist(tp.x, tp.z);
+          allEntries.push({
+            id: tp.id,
+            category: tp.category,
+            x: Number(tp.x.toFixed(2)),
+            z: Number(tp.z.toFixed(2)),
+            minDistM: Number(minDistM.toFixed(3)),
+          });
+        }
+
+        let globalMin = Infinity;
+        let worst: (typeof allEntries)[number] | null = null;
+        const violations: Array<(typeof allEntries)[number]> = [];
+        for (let i = 0; i < allEntries.length; i++) {
+          const item = allEntries[i];
+          if (item.minDistM < globalMin) {
+            globalMin = item.minDistM;
+            worst = item;
+          }
+          if (item.minDistM < minRequiredM) {
+            violations.push(item);
+          }
+        }
+
+        return {
+          ok: violations.length === 0,
+          thresholdM: minRequiredM,
+          checkedCount: allEntries.length,
+          minDistanceM: Number((Number.isFinite(globalMin) ? globalMin : 0).toFixed(3)),
+          worst,
+          passengers: allEntries.filter((e) => e.category === 'passenger'),
+          violations,
+        };
+      },
       boardPassengerForQa: (id: PassengerId | null) => {
         const s = vehicleStateRef.current;
         if (id === null) {
@@ -3721,7 +3828,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       const lookCamAllowed = canFreeLookCamera();
       if (!lookCamAllowed) {
         if (mouseLookActive) releaseMouseLook(true);
-        if (hl?.mouseLookLocked) onMouseLookLockChangeRef.current?.(false);
+        if (hl?.mouseLookLocked && cameraModeRef.current === 'orbit') {
+          onMouseLookLockChangeRef.current?.(false);
+        }
         touchLookPointerId = null;
       }
 
@@ -6287,7 +6396,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     if (mouseLookFallbackHintVisible && !touchControlsEnabled) {
       return {
         tone: 'notice',
-        text: 'Mouse look on — Esc to stop',
+        text: 'Mouse look on — Click to look · Esc to stop',
       };
     }
 

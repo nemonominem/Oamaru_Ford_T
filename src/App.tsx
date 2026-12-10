@@ -367,6 +367,47 @@ export default function App() {
     setHeldResetNonce((n) => n + 1);
   }, [clearHoldResetTimer, clearTouchInputs]);
 
+  const requestMouseLookPointerLock = useCallback(() => {
+    if (
+      !headLookInputRef.current.mouseLookLocked ||
+      gamePausedRef.current ||
+      startShieldOpenRef.current ||
+      raceFinishModalOpenRef.current ||
+      cameraModeRef.current === 'orbit'
+    ) {
+      return;
+    }
+    const canvasEl = document.querySelector('main canvas');
+    if (canvasEl instanceof HTMLElement && document.pointerLockElement !== canvasEl) {
+      void requestPointerLockSafe(canvasEl, () => {
+        if (
+          headLookInputRef.current.mouseLookLocked &&
+          !gamePausedRef.current &&
+          !startShieldOpenRef.current
+        ) {
+          window.dispatchEvent(new Event('oamaru-pointerlock-refused'));
+        }
+      });
+    }
+  }, []);
+
+  const openPauseSheet = useCallback((tab: WorkshopTab = 'journal') => {
+    activeSheetRef.current = tab;
+    gamePausedRef.current = true;
+    setActiveSheet(tab);
+    if (document.pointerLockElement) {
+      void exitPointerLockSafe();
+    }
+  }, []);
+
+  const resumeFromPause = useCallback(() => {
+    activeSheetRef.current = 'none';
+    gamePausedRef.current = Boolean(startShieldOpenRef.current || raceFinishModalOpenRef.current);
+    setActiveSheet('none');
+    focusGameCanvas();
+    requestMouseLookPointerLock();
+  }, [focusGameCanvas, requestMouseLookPointerLock]);
+
   const setMouseLookLockedSynced = useCallback(
     (next: boolean, fromPointerLockExit = false) => {
       if (fromPointerLockExit) {
@@ -374,21 +415,17 @@ export default function App() {
       }
       headLookInputRef.current.mouseLookLocked = next;
       setMouseLookLocked(next);
-      if (next && !gamePausedRef.current && cameraModeRef.current !== 'orbit') {
+      if (next && !gamePausedRef.current && !startShieldOpenRef.current && cameraModeRef.current !== 'orbit') {
         const canvasEl = document.querySelector('main canvas');
         if (canvasEl instanceof HTMLElement) {
           canvasEl.focus({ preventScroll: true });
-          void requestPointerLockSafe(canvasEl, () => {
-            if (headLookInputRef.current.mouseLookLocked && !gamePausedRef.current) {
-              window.dispatchEvent(new Event('oamaru-pointerlock-refused'));
-            }
-          });
+          requestMouseLookPointerLock();
         }
       } else if (!next && document.pointerLockElement) {
         void exitPointerLockSafe();
       }
     },
-    []
+    [requestMouseLookPointerLock]
   );
 
   useEffect(() => {
@@ -1067,25 +1104,11 @@ export default function App() {
             return;
           }
           e.preventDefault();
-          setActiveSheet((prev) => {
-            const next = prev === 'none' ? 'journal' : 'none';
-            if (next === 'none') {
-              focusGameCanvas();
-              if (headLookInputRef.current.mouseLookLocked && cameraModeRef.current !== 'orbit') {
-                const canvasEl = document.querySelector('main canvas');
-                if (canvasEl instanceof HTMLElement) {
-                  void requestPointerLockSafe(canvasEl, () => {
-                    if (headLookInputRef.current.mouseLookLocked && !gamePausedRef.current) {
-                      window.dispatchEvent(new Event('oamaru-pointerlock-refused'));
-                    }
-                  });
-                }
-              }
-            } else if (headLookInputRef.current.mouseLookLocked && document.pointerLockElement) {
-              void exitPointerLockSafe();
-            }
-            return next;
-          });
+          if (activeSheetRef.current === 'none') {
+            openPauseSheet('journal');
+          } else {
+            resumeFromPause();
+          }
         }
         return;
       }
@@ -1135,11 +1158,11 @@ export default function App() {
         } else if (e.code === 'KeyK') {
           handleToggleControlsOverlay();
         } else if (e.code === 'KeyM') {
-          setActiveSheet((prev) => {
-            const next = prev === 'journal' ? 'none' : 'journal';
-            if (next === 'none') focusGameCanvas();
-            return next;
-          });
+          if (activeSheetRef.current === 'journal') {
+            resumeFromPause();
+          } else {
+            openPauseSheet('journal');
+          }
         } else if (e.code === 'KeyG') {
           if (cameraModeRef.current !== 'orbit') {
             setMouseLookLockedSynced(!headLookInputRef.current.mouseLookLocked);
@@ -1369,7 +1392,7 @@ export default function App() {
           holdRSessionNonceRef={holdRSessionNonceRef}
           onHoldRProgressChange={setHoldRProgress}
           onHoldRTriggerReset={handleResetVehicle}
-          onOpenMapSheet={() => setActiveSheet('journal')}
+          onOpenMapSheet={() => openPauseSheet('journal')}
           onMinimapDataChange={setMinimapData}
           onRaceFinishModalOpenChange={setRaceFinishModalOpen}
           passengerHud={passengerHud}
@@ -1415,11 +1438,11 @@ export default function App() {
         visible={!startShieldOpen && !raceFinishModalOpen}
         isPaused={activeSheet !== 'none'}
         onClick={() => {
-          setActiveSheet((prev) => {
-            const next = prev === 'none' ? 'journal' : 'none';
-            if (next === 'none') focusGameCanvas();
-            return next;
-          });
+          if (activeSheetRef.current === 'none') {
+            openPauseSheet('journal');
+          } else {
+            resumeFromPause();
+          }
         }}
       />
 
@@ -1498,10 +1521,7 @@ export default function App() {
         open={activeSheet !== 'none' && !startShieldOpen && !raceFinishModalOpen}
         activeTab={activeSheet === 'none' ? 'journal' : activeSheet}
         onTabChange={(tab) => setActiveSheet(tab)}
-        onClose={() => {
-          setActiveSheet('none');
-          focusGameCanvas();
-        }}
+        onClose={resumeFromPause}
         telemetry={telemetry}
         env={envState}
         minimapData={effectiveMinimapData}
@@ -1559,12 +1579,17 @@ export default function App() {
         unlockedAchievements={unlockedAchievements}
       />
 
-      {/* Start Card (3 direct choices, no key table) */}
+      {/* Start Card (3 direct choices + How to drive button, no key table) */}
       <StartShieldModal
         open={startShieldOpen}
         hasStartedOnce={hasStartedOnce}
         trialMode={trialMode}
         onStart={handleStartFromShield}
+        inputDevice={lastInputDevice}
+        controlMode={controlMode}
+        touchControlsEnabled={touchControlsEnabled}
+        touchSteerMode={touchSteerMode}
+        gyroLookEnabled={gyroLookEnabled}
       />
     </main>
   );

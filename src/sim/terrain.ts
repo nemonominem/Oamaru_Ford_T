@@ -413,18 +413,20 @@ export const FOOTPATH_RECTS: FootpathRect[] = [
   { xMin: -16.5, xMax: 86, zMin: -12.2, zMax: -7.25, kerbEdge: 'north' },
   { xMin: -94, xMax: -31.5, zMin: 7.25, zMax: 12.2, kerbEdge: 'south' },
   { xMin: -16.5, xMax: 86, zMin: 7.25, zMax: 12.2, kerbEdge: 'south' },
-  // Thames St East & West Flagstone Pavements
-  { xMin: -115.2, xMax: -111.5, zMin: -60, zMax: -10.8, kerbEdge: 'east' },
+  // Thames St East & West Flagstone Pavements (South of Harbour & Harbour-to-Itchen split cleanly below)
   { xMin: -115.2, xMax: -111.5, zMin: 10.8, zMax: 105, kerbEdge: 'east' },
-  { xMin: -96.5, xMax: -93.6, zMin: -60, zMax: -10.8, kerbEdge: 'west' },
   { xMin: -96.5, xMax: -93.6, zMin: 10.8, zMax: 105, kerbEdge: 'west' },
-  // Itchen, Severn, Thames North & Summit Flagstone Pavements
-  { xMin: -143, xMax: -31.5, zMin: -77.6, zMax: -74.8, kerbEdge: 'north' },
-  { xMin: -143, xMax: -31.5, zMin: -61.2, zMax: -57.8, kerbEdge: 'south' },
+  // Itchen, Severn, Thames North & Summit Flagstone Pavements (split around Thames St carriageway [-111.5..-96.5])
+  { xMin: -143, xMax: -111.5, zMin: -77.6, zMax: -74.8, kerbEdge: 'north' },
+  { xMin: -96.5, xMax: -31.5, zMin: -77.6, zMax: -74.8, kerbEdge: 'north' },
+  { xMin: -143, xMax: -111.5, zMin: -61.2, zMax: -57.8, kerbEdge: 'south' },
+  { xMin: -96.5, xMax: -31.5, zMin: -61.2, zMax: -57.8, kerbEdge: 'south' },
   { xMin: -144.8, xMax: -141.6, zMin: -58, zMax: 104, kerbEdge: 'west' },
   { xMin: -161.6, xMax: -159.2, zMin: -58, zMax: 96, kerbEdge: 'east' },
-  { xMin: -115.2, xMax: -111.5, zMin: -140, zMax: -76, kerbEdge: 'east' },
-  { xMin: -96.5, xMax: -93.6, zMin: -140, zMax: -76, kerbEdge: 'west' },
+  { xMin: -115.2, xMax: -111.5, zMin: -140, zMax: -77.6, kerbEdge: 'east' },
+  { xMin: -96.5, xMax: -93.6, zMin: -140, zMax: -77.6, kerbEdge: 'west' },
+  { xMin: -115.2, xMax: -111.5, zMin: -57.8, zMax: -10.8, kerbEdge: 'east' },
+  { xMin: -96.5, xMax: -93.6, zMin: -57.8, zMax: -10.8, kerbEdge: 'west' },
   { xMin: -16, xMax: 84, zMin: 185.8, zMax: 188.8, kerbEdge: 'south' },
 ];
 
@@ -434,6 +436,47 @@ export function isOnFootpath(x: number, z: number): boolean {
     if (x >= f.xMin && x <= f.xMax && z >= f.zMin && z <= f.zMax) return true;
   }
   return false;
+}
+
+export function placeOnNearestFootpath(
+  x: number,
+  z: number,
+  insetFromKerb = 1.1
+): { x: number; z: number; footpath: FootpathRect } {
+  let best = FOOTPATH_RECTS[0];
+  let bestDist = Infinity;
+  for (let i = 0; i < FOOTPATH_RECTS.length; i++) {
+    const f = FOOTPATH_RECTS[i];
+    const cx = Math.max(f.xMin, Math.min(f.xMax, x));
+    const cz = Math.max(f.zMin, Math.min(f.zMax, z));
+    const d = Math.hypot(cx - x, cz - z);
+    if (d < bestDist) {
+      bestDist = d;
+      best = f;
+    }
+  }
+
+  const midX = (best.xMin + best.xMax) * 0.5;
+  const midZ = (best.zMin + best.zMax) * 0.5;
+  const padX = Math.min(0.5, (best.xMax - best.xMin) * 0.35);
+  const padZ = Math.min(0.5, (best.zMax - best.zMin) * 0.35);
+
+  let outX = Math.max(best.xMin + padX, Math.min(best.xMax - padX, x));
+  let outZ = Math.max(best.zMin + padZ, Math.min(best.zMax - padZ, z));
+
+  if (x < best.xMin) {
+    outX = Math.min(midX, best.xMin + insetFromKerb);
+  } else if (x > best.xMax) {
+    outX = Math.max(midX, best.xMax - insetFromKerb);
+  } else if (z < best.zMin) {
+    outZ = Math.min(midZ, best.zMin + insetFromKerb);
+  } else if (z > best.zMax) {
+    outZ = Math.max(midZ, best.zMax - insetFromKerb);
+  }
+
+  outX = Number(Math.max(best.xMin + padX, Math.min(best.xMax - padX, outX)).toFixed(2));
+  outZ = Number(Math.max(best.zMin + padZ, Math.min(best.zMax - padZ, outZ)).toFixed(2));
+  return { x: outX, z: outZ, footpath: best };
 }
 
 function isInsideWalkableBox(x: number, z: number, box: WalkableBoxDeckSpec, margin = 0): boolean {
@@ -479,6 +522,32 @@ function isInUrbanBuildingLot(x: number, z: number): boolean {
     if (x >= b.minX - 1 && x <= b.maxX + 1 && z >= b.minZ - 1 && z <= b.maxZ + 1) return true;
   }
   return false;
+}
+
+function minBoxDist(x: number, z: number, xMin: number, xMax: number, zMin: number, zMax: number): number {
+  const dx = x < xMin ? xMin - x : x > xMax ? x - xMax : 0;
+  const dz = z < zMin ? zMin - z : z > zMax ? z - zMax : 0;
+  return Math.hypot(dx, dz);
+}
+
+function urbanVergeBlend(x: number, z: number): number {
+  let d = Infinity;
+  for (let i = 0; i < ROAD_RIBBON_SPECS.length; i++) {
+    const r = ROAD_RIBBON_SPECS[i];
+    const bd = minBoxDist(x, z, r.xMin, r.xMax, r.zMin, r.zMax);
+    if (bd < d) d = bd;
+  }
+  for (let i = 0; i < FOOTPATH_RECTS.length; i++) {
+    const f = FOOTPATH_RECTS[i];
+    const bd = minBoxDist(x, z, f.xMin, f.xMax, f.zMin, f.zMax);
+    if (bd < d) d = bd;
+  }
+  for (let i = 0; i < 12; i++) {
+    const b = WORLD_COLLIDERS[i];
+    const bd = minBoxDist(x, z, b.minX - 1, b.maxX + 1, b.minZ - 1, b.maxZ + 1);
+    if (bd < d) d = bd;
+  }
+  return smoothstep(0.5, 6.5, d);
 }
 
 /**
@@ -531,36 +600,47 @@ export function getTerrainHeightAndSurface(
     };
   }
 
-  const onHarbourSt = Math.abs(z) <= 7.2 && x >= -112 && x <= 104;
-  const onTyneSt = Math.abs(x - -24) <= 6.8 && z >= -95 && z <= 122;
-  const onItchenSt = Math.abs(z - -68) <= 6.8 && x >= -159 && x <= 102;
-  const onQuayRoad = Math.abs(x - 95) <= 6.8 && z >= -95 && z <= 204;
-  const onThamesSt = Math.abs(x - -104) <= 7.5 && z >= -156 && z <= 125;
-  const onSevernSt = Math.abs(x - -152) <= 7.2 && z >= -156 && z <= 204;
-  const onWansbeckRidge = Math.abs(z - 118) <= 7.2 && x >= -160 && x <= 102;
-  const onWanbrowSummit = Math.abs(z - 196) <= 7.2 && x >= -160 && x <= 102;
-  const onNorthCivicLoop = Math.abs(z - -148) <= 7.2 && x >= -160 && x <= -96.5;
-  const onRailMudSiding = z >= -61.5 && z <= -45 && x >= 12 && x <= 86;
+  const EPS = 1e-4;
+  const onHarbourSt = Math.abs(z) <= 7.2 + EPS && x >= -112 - EPS && x <= 104 + EPS;
+  const onTyneSt = Math.abs(x - -24) <= 6.8 + EPS && z >= -95 - EPS && z <= 122 + EPS;
+  const onItchenSt = Math.abs(z - -68) <= 6.8 + EPS && x >= -159 - EPS && x <= 102 + EPS;
+  const onQuayRoad = Math.abs(x - 95) <= 6.8 + EPS && z >= -95 - EPS && z <= 204 + EPS;
+  const onThamesSt = Math.abs(x - -104) <= 7.5 + EPS && z >= -156 - EPS && z <= 125 + EPS;
+  const onSevernSt = Math.abs(x - -152) <= 7.2 + EPS && z >= -156 - EPS && z <= 204 + EPS;
+  const onWansbeckRidge = Math.abs(z - 118) <= 7.2 + EPS && x >= -160 - EPS && x <= 102 + EPS;
+  const onWanbrowSummit = Math.abs(z - 196) <= 7.2 + EPS && x >= -160 - EPS && x <= 102 + EPS;
+  const onNorthCivicLoop = Math.abs(z - -148) <= 7.2 + EPS && x >= -160 - EPS && x <= -96.5 + EPS;
+  const onRailMudSiding = z >= -61.5 - EPS && z <= -45 + EPS && x >= 12 - EPS && x <= 86 + EPS;
 
   if (onRailMudSiding) {
-    const rutWave = Math.sin(x * 0.65) * 0.045 + Math.cos(z * 2.4) * 0.055;
-    const rutPull = Math.sin(x * 0.35 + z * 0.8) * 0.28;
+    const edgeT =
+      smoothstep(12, 15.5, x) *
+      smoothstep(86, 82.5, x) *
+      smoothstep(-61.5, -58.5, z) *
+      smoothstep(-45, -48, z);
+    const mudBase = 0.035 * (1 - edgeT) + -0.06 * edgeT;
+    const rutWave = skipPotholes ? 0 : (Math.sin(x * 0.65) * 0.045 + Math.cos(z * 2.4) * 0.055) * edgeT;
+    const rutPull = Math.sin(x * 0.35 + z * 0.8) * 0.28 * edgeT;
     return {
-      height: baseHeight - 0.06 + rutWave,
+      height: baseHeight + mudBase + rutWave,
       surface: 'mud',
       bumpAmplitude: 0.045,
       rutPull,
     };
   }
 
-  // Bluestone Cobblestones on East Harbour Street & Quay corner
+  // Bluestone Cobblestones on East Harbour Street & Quay corner (flush datum at macadam junctions)
   if ((onHarbourSt && x >= 12) || (onQuayRoad && z >= -22 && z <= 22)) {
-    const distFromCenter = onHarbourSt ? Math.abs(z) / 7.2 : Math.abs(x - 95) / 6.8;
-    const crown = (1 - distFromCenter * distFromCenter) * 0.07;
-    const settRipple = Math.sin(x * 7.5) * Math.sin(z * 7.5) * 0.011;
+    const onHarbourCobbles = onHarbourSt && x >= 12;
+    const distFromCenter = onHarbourCobbles ? Math.abs(z) / 7.2 : Math.abs(x - 95) / 6.8;
+    const seamBlend = onHarbourCobbles
+      ? smoothstep(12, 15, x)
+      : smoothstep(-22, -19, z) * smoothstep(22, 19, z);
+    const crown = Math.max(0, 1 - distFromCenter * distFromCenter) * 0.035 * seamBlend;
+    const settRipple = skipPotholes ? 0 : Math.sin(x * 7.5) * Math.sin(z * 7.5) * 0.011;
     const hole = skipPotholes ? { dip: 0, bumpBoost: 0, rutBias: 0 } : samplePotholeAt(x, z);
     return {
-      height: baseHeight + crown + settRipple - hole.dip,
+      height: baseHeight + 0.05 + crown + settRipple - hole.dip,
       surface: 'cobbles',
       bumpAmplitude: 0.024 + hole.bumpBoost,
       rutPull: hole.rutBias,
@@ -569,7 +649,7 @@ export function getTerrainHeightAndSurface(
 
   // Loose Otago Coastal Gravel along Cape Wanbrow headland climb, Summit Ridge & Wansbeck terrace
   if (z > 78 && (onQuayRoad || onWansbeckRidge || onWanbrowSummit)) {
-    const shingleMicro = Math.sin(x * 3.1 + z * 2.4) * 0.012;
+    const shingleMicro = skipPotholes ? 0 : Math.sin(x * 3.1 + z * 2.4) * 0.012;
     const hole = skipPotholes ? { dip: 0, bumpBoost: 0, rutBias: 0 } : samplePotholeAt(x, z);
     return {
       height: baseHeight + 0.045 + shingleMicro - hole.dip,
@@ -591,7 +671,7 @@ export function getTerrainHeightAndSurface(
     onWanbrowSummit ||
     onNorthCivicLoop
   ) {
-    const gravelMicro = Math.sin(x * 2.1 + z * 1.7) * 0.008;
+    const gravelMicro = skipPotholes ? 0 : Math.sin(x * 2.1 + z * 1.7) * 0.008;
     const hole = skipPotholes ? { dip: 0, bumpBoost: 0, rutBias: 0 } : samplePotholeAt(x, z);
     return {
       height: baseHeight + 0.05 + gravelMicro - hole.dip,
@@ -601,20 +681,20 @@ export function getTerrainHeightAndSurface(
     };
   }
 
-  // Raised Stone Flagstone Footpaths (+0.144m above smooth base datum)
+  // Raised Stone Flagstone Footpaths (+0.144m above smooth verge datum)
   if (!skipDecksAndFootpaths && isOnFootpath(x, z)) {
     return {
-      height: baseHeight + 0.144,
+      height: baseHeight + 0.055 + 0.144,
       surface: 'macadam',
       bumpAmplitude: 0.007,
       rutPull: 0,
     };
   }
 
-  // Keep urban building lots level with surrounding streets rather than undulating wildly
+  // Keep urban building lots & footpath edges smoothly level with streets, blending gently into open grass undulation
   if (isInUrbanBuildingLot(x, z) || (skipDecksAndFootpaths && isOnFootpath(x, z))) {
     return {
-      height: baseHeight + 0.06,
+      height: baseHeight + 0.055,
       surface: 'grass',
       bumpAmplitude: 0.012,
       rutPull: 0,
@@ -622,11 +702,12 @@ export function getTerrainHeightAndSurface(
   }
 
   const undulation = Math.sin(x * 0.08) * Math.cos(z * 0.08) * 0.25;
+  const vergeT = urbanVergeBlend(x, z);
   return {
-    height: baseHeight + undulation,
+    height: baseHeight + (1 - vergeT) * 0.055 + vergeT * undulation,
     surface: 'grass',
-    bumpAmplitude: 0.03,
-    rutPull: Math.sin(x * 0.2 + z * 0.2) * 0.08,
+    bumpAmplitude: 0.012 + vergeT * 0.018,
+    rutPull: vergeT * Math.sin(x * 0.2 + z * 0.2) * 0.08,
   };
 }
 

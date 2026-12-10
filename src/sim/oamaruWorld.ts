@@ -80,8 +80,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const terrainD = 560;
   const centerX = -15;
   const centerZ = 24;
-  const segX = 148;
-  const segZ = 164;
+  const segX = 240;
+  const segZ = 280;
   const terrainGeo = track(new THREE.PlaneGeometry(terrainW, terrainD, segX, segZ));
   terrainGeo.rotateX(-Math.PI / 2);
 
@@ -127,7 +127,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     posAttr.setX(i, vx);
     posAttr.setZ(i, vz);
 
-    const { height, surface } = getTerrainHeightAndSurface(vx, vz, false, true);
+    const { height, surface } = getTerrainHeightAndSurface(vx, vz, true, true);
     const finalY = vx > 107 ? -1.8 : height;
     posAttr.setY(i, finalY);
 
@@ -308,8 +308,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     const d = zMax - zMin;
     const cx = (xMin + xMax) * 0.5;
     const cz = (zMin + zMax) * 0.5;
-    const segsX = Math.max(4, Math.round(w / 6));
-    const segsZ = Math.max(2, Math.round(d / 3));
+    const segsX = Math.max(4, Math.round(w / 3));
+    const segsZ = Math.max(2, Math.round(d / 2));
 
     // Top flagstone surface matching getRenderedGroundHeight(wx, wz)
     const topGeo = track(new THREE.PlaneGeometry(w, d, segsX, segsZ));

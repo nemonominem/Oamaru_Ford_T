@@ -15,6 +15,8 @@ Sections follow the same 11 domains as HISTORY.md. A- IDs are never renumbered.
 | ID | Findings | Decision | Application | Issues |
 |---|---|---|---|---|
 | A-025 | H-038 | Adopt | Troopers' Memorial stands mid-Thames St at its photographed position; traffic and racers pass on either side; solid collider. In Race mode it is a natural chicane and a spectator point | C-065 |
+| A-031 | H-048, H-049 | Adapt (proposed by Claude 10 Dec 2026; WAITS for Gilles because it moves buildings) | Thames Street is 15 m wide in the game (ROAD_RIBBON_SPECS thames, x -111.5 to -96.5); the real bridge carrying it was 40.24 m wide. Not to be built until H-049 is verified and Gilles chooses. The stone bridge over the creek belongs with the railway creek bridge | none yet (bridge part: C-026) |
+| A-032 | H-050 | Adapt (proposed by Claude 10 Dec 2026; goes ahead unless Gilles objects) | Traffic and crowd density by zone outside the Race: Thames Street and the station busiest; Tyne, Harbour and Itchen Streets quieter, mostly drays and stores | C-066 part 2 |
 
 ## 2. Harbour
 

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { createCharacterPool } from './characterModels';
 import { ModelTInstrumentKey } from './modelTGeometry';
-import { getRenderedGroundHeight } from './terrain';
+import { getRenderedGroundHeight, placeOnNearestFootpath } from './terrain';
 import { ControlMode, TrialMode, VehicleState } from './types';
 
 export type PassengerId = 'mechanic' | 'sheep' | 'lady' | 'schoolboy' | 'captain';
@@ -192,6 +192,8 @@ export interface PassengerHudState {
   noticeText: string | null;
 }
 
+const LADY_FOOTPATH_SPOT = placeOnNearestFootpath(-102, -18, 1.1);
+
 export const PASSENGERS: PassengerSpec[] = [
   {
     id: 'mechanic',
@@ -262,12 +264,12 @@ export const PASSENGERS: PassengerSpec[] = [
     badgeSubtitle: 'Tea-Party Lady',
     mapInitial: 'K',
     voiceRole: 'Lady',
-    pickupX: -102,
-    pickupZ: -18,
-    pickupYaw: Math.PI / 2,
+    pickupX: LADY_FOOTPATH_SPOT.x,
+    pickupZ: LADY_FOOTPATH_SPOT.z,
+    pickupYaw: -Math.PI / 2,
     pickupLabel: 'Oamaru Town Hall & Opera House',
-    approachX: -104,
-    approachZ: -26,
+    approachX: -102.4,
+    approachZ: -24,
     approachYaw: 0,
     dropoffX: -54,
     dropoffZ: 6.8,

@@ -573,6 +573,12 @@ export interface OamaruTrafficHandle {
     progress: number;
   }[];
   getPiperMapPoint: () => { x: number; z: number; down: boolean };
+  getPeopleAuditPoints: () => Array<{
+    id: string;
+    category: 'walker' | 'spectator' | 'constable' | 'piper';
+    x: number;
+    z: number;
+  }>;
   getRacePosition: (px: number, pz: number, playerLap: number) => number;
   getRaceStandings: (px: number, pz: number, playerLap: number) => RaceStandingEntry[];
   getSpatialAudioHints: (
@@ -1608,8 +1614,13 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   sidewalkWalkRoutes.forEach((rt, wi) => {
     const ped = createPedestrian(rt.style, wi + 2);
     addFootDisc(ped.group);
-    group.add(ped.group);
     const initProg = (wi * 0.23) % 1;
+    const initDir = wi % 2 === 0 ? 1 : -1;
+    const initX = rt.x1 + (rt.x2 - rt.x1) * initProg;
+    const initZ = rt.z1 + (rt.z2 - rt.z1) * initProg;
+    ped.group.position.set(initX, getRenderedGroundHeight(initX, initZ), initZ);
+    ped.group.rotation.y = Math.atan2((rt.x2 - rt.x1) * initDir, (rt.z2 - rt.z1) * initDir);
+    group.add(ped.group);
     walkers.push({
       group: ped.group,
       leftLeg: ped.leftLeg,
@@ -1627,11 +1638,11 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       speed: rt.speed,
       phase: wi * 1.8,
       progress: initProg,
-      dir: wi % 2 === 0 ? 1 : -1,
+      dir: initDir,
       evadeTimer: 0,
       gait: rt.gait,
-      x: rt.x1 + (rt.x2 - rt.x1) * initProg,
-      z: rt.z1 + (rt.z2 - rt.z1) * initProg,
+      x: initX,
+      z: initZ,
       latOffset: 0,
       knockX: 0,
       knockZ: 0,
@@ -1773,8 +1784,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     driverVariant: number;
   }[] = [
     { coat: bayHorseHex, cargo: 'grain', progress: 680, speedMps: 3.1, laneOffset: -2.9, driver: 'worker', driverVariant: 9 },
-    { coat: chestnutHorseHex, cargo: 'milk', progress: 90, speedMps: 2.45, laneOffset: 5.35, driver: 'worker', driverVariant: 4 },
-    { coat: dappleGreyHex, cargo: 'bread', progress: 128, speedMps: 2.7, laneOffset: -5.4, driver: 'farmer', driverVariant: 2 },
+    { coat: chestnutHorseHex, cargo: 'milk', progress: 90, speedMps: 2.45, laneOffset: 4.2, driver: 'worker', driverVariant: 4 },
+    { coat: dappleGreyHex, cargo: 'bread', progress: 128, speedMps: 2.7, laneOffset: -4.2, driver: 'farmer', driverVariant: 2 },
   ];
   movingDraySpecs.forEach((spec) => {
     const dray = createParkedDray(spec.coat, spec.cargo);
@@ -2477,6 +2488,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     }
     stand.add(plinth, deck, roof, finial);
     group.add(stand);
+    stand.updateMatrixWorld(true);
     trafficFootprintEntries.push({
       id: 'tyne-bandstand',
       title: 'Tyne St Bandstand',
@@ -4567,7 +4579,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           md.speedMps,
           1.75,
           14.5,
-          5.4,
+          4.3,
           'dray',
           i,
           md.lowSpeedSec
@@ -4682,7 +4694,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           desiredCruise,
           1.55,
           16.5,
-          5.3,
+          4.6,
           'car',
           i,
           mc.lowSpeedSec
@@ -4785,7 +4797,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           baseCycSpeed,
           0.68,
           10.5,
-          5.6,
+          5.2,
           'cyclist',
           i,
           cyc.lowSpeedSec
@@ -6516,6 +6528,31 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       return out;
     },
     getPiperMapPoint: () => ({ x: piper.x, z: piper.z, down: piper.state === 'down', state: piper.state }),
+    getPeopleAuditPoints: () => {
+      const out: Array<{
+        id: string;
+        category: 'walker' | 'spectator' | 'constable' | 'piper';
+        x: number;
+        z: number;
+      }> = [];
+      for (let i = 0; i < walkers.length; i++) {
+        out.push({ id: `walker-${i}`, category: 'walker', x: walkers[i].x, z: walkers[i].z });
+      }
+      for (let i = 0; i < spectators.length; i++) {
+        out.push({ id: `spectator-${i}`, category: 'spectator', x: spectators[i].x, z: spectators[i].z });
+      }
+      out.push({
+        id: 'constable-finch',
+        category: 'constable',
+        x: SPEED_TRAP_ZONE.constableX,
+        z: SPEED_TRAP_ZONE.constableZ,
+      });
+      for (let i = 0; i < beatConstables.length; i++) {
+        out.push({ id: `beat-constable-${i}`, category: 'constable', x: beatConstables[i].x, z: beatConstables[i].z });
+      }
+      out.push({ id: 'angus-piper', category: 'piper', x: piper.x, z: piper.z });
+      return out;
+    },
     getRacePosition: (px: number, pz: number, playerLap: number): number => {
       const standings = computeRaceStandings(px, pz, playerLap);
       return standings.find((s) => s.isPlayer)?.rank ?? 1;

@@ -1,8 +1,9 @@
-import React, { useEffect } from 'react';
-import { Car, ExternalLink, Flag, UserCheck, X } from 'lucide-react';
-import { TrialMode } from '../sim/types';
+import React, { useEffect, useState } from 'react';
+import { BookOpen, Car, ExternalLink, Flag, UserCheck, X } from 'lucide-react';
+import { ControlMode, TrialMode } from '../sim/types';
+import { ControlsGuideCards, InputDeviceKind } from './ControlsHintOverlay';
 
-export const APP_VERSION = 'v1.9.2';
+export const APP_VERSION = 'v1.9.3';
 export const GITHUB_REPO_URL = 'https://github.com/nemonominem/Oamaru_Ford_T';
 
 interface StartShieldModalProps {
@@ -10,6 +11,11 @@ interface StartShieldModalProps {
   hasStartedOnce: boolean;
   trialMode: TrialMode;
   onStart: (mode?: TrialMode, options?: { startArthurTour?: boolean }) => void;
+  inputDevice?: InputDeviceKind;
+  controlMode?: ControlMode;
+  touchControlsEnabled?: boolean;
+  touchSteerMode?: 'pad' | 'buttons';
+  gyroLookEnabled?: boolean;
 }
 
 export const StartShieldModal: React.FC<StartShieldModalProps> = ({
@@ -17,17 +23,41 @@ export const StartShieldModal: React.FC<StartShieldModalProps> = ({
   hasStartedOnce,
   trialMode,
   onStart,
+  inputDevice = 'keyboard',
+  controlMode = 'standard',
+  touchControlsEnabled = false,
+  touchSteerMode = 'pad',
+  gyroLookEnabled = false,
 }) => {
+  const [showHowToDrive, setShowHowToDrive] = useState(false);
+  const [helpDevice, setHelpDevice] = useState<InputDeviceKind>(
+    touchControlsEnabled ? 'touch' : inputDevice
+  );
+  const [helpControlMode, setHelpControlMode] = useState<ControlMode>(controlMode);
+
+  useEffect(() => {
+    if (!open) {
+      setShowHowToDrive(false);
+    } else {
+      setHelpDevice(touchControlsEnabled ? 'touch' : inputDevice);
+      setHelpControlMode(controlMode);
+    }
+  }, [open, touchControlsEnabled, inputDevice, controlMode]);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && hasStartedOnce) {
-        onStart();
+      if (e.key === 'Escape') {
+        if (showHowToDrive) {
+          setShowHowToDrive(false);
+        } else if (hasStartedOnce) {
+          onStart();
+        }
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, hasStartedOnce, onStart]);
+  }, [open, hasStartedOnce, showHowToDrive, onStart]);
 
   if (!open) return null;
 
@@ -50,18 +80,25 @@ export const StartShieldModal: React.FC<StartShieldModalProps> = ({
               id="start-shield-title"
               className="mt-1 font-display text-2xl font-semibold tracking-tight text-[#F6F1E7] sm:mt-1.5 sm:text-4xl"
             >
-              Oamaru, 1914
+              {showHowToDrive ? 'How to Drive' : 'Oamaru, 1914'}
             </h1>
             <p className="mt-1 text-xs sm:text-sm text-[#CFC5B4]">
-              Ford Model T Touring Driving Simulation across the Victorian Whitestone Precinct
+              {showHowToDrive
+                ? '1914 Ford Model T controls, cameras & starting sequence'
+                : 'Ford Model T Touring Driving Simulation across the Victorian Whitestone Precinct'}
             </p>
           </div>
 
-          {hasStartedOnce && (
+          {(showHowToDrive || hasStartedOnce) && (
             <button
               type="button"
-              onClick={() => onStart()}
-              aria-label="Close title card and return to driving"
+              onClick={() => {
+                if (showHowToDrive) setShowHowToDrive(false);
+                else onStart();
+              }}
+              aria-label={
+                showHowToDrive ? 'Close driving instructions' : 'Close title card and return to driving'
+              }
               className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg p-1.5 text-[#B7AB98] hover:bg-white/10 hover:text-white transition-colors cursor-pointer shrink-0"
             >
               <X className="h-5 w-5" />
@@ -69,89 +106,179 @@ export const StartShieldModal: React.FC<StartShieldModalProps> = ({
           )}
         </div>
 
-        {/* Concise Body & Three Direct Choices */}
-        <div className="overflow-y-auto px-4 py-4 sm:px-6 sm:py-5 space-y-5">
-          <p className="text-sm leading-relaxed text-[#DFD5C5]">
-            Take the wheel of a 1914 Ford Model T Touring along Harbour, Thames, Itchen, and Severn
-            streets. Choose how to begin—all controls, weather presets, heritage plaques, and the
-            full key guide live inside the Pause menu (Esc).
-          </p>
+        {showHowToDrive ? (
+          <div
+            data-testid="start-how-to-drive-panel"
+            className="overflow-y-auto px-4 py-4 sm:px-6 sm:py-5 space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div
+                role="group"
+                aria-label="Input device"
+                className="flex items-center gap-1 rounded-lg bg-white/6 p-1"
+              >
+                {(
+                  [
+                    { id: 'keyboard', label: 'Keyboard' },
+                    { id: 'touch', label: 'Touch' },
+                    { id: 'gamepad', label: 'Gamepad' },
+                  ] as const
+                ).map((dev) => (
+                  <button
+                    key={dev.id}
+                    type="button"
+                    onClick={() => setHelpDevice(dev.id)}
+                    className={`min-h-[36px] rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                      helpDevice === dev.id
+                        ? 'bg-[#D4A656] text-[#17130E] font-semibold'
+                        : 'text-[#CFC5B4] hover:text-white'
+                    }`}
+                  >
+                    {dev.label}
+                  </button>
+                ))}
+              </div>
 
-          <div className="grid gap-3 sm:grid-cols-3">
-            <button
-              type="button"
-              data-testid="start-learn-arthur"
-              onClick={() => onStart('pre-race', { startArthurTour: true })}
-              className="min-h-[76px] flex flex-col items-start justify-between gap-1.5 rounded-xl bg-[#D4A656] px-4 py-3 text-left text-[#17130E] hover:bg-[#e1b76a] transition-colors cursor-pointer shadow-lg"
-            >
-              <span className="flex items-center gap-1.5 text-sm font-bold">
-                <UserCheck className="h-4 w-4 shrink-0" />
-                <span>Learn with Arthur</span>
-              </span>
-              <span className="text-[11px] leading-snug text-[#2e2416]">
-                Ride shotgun for a Model T startup &amp; gossip lap before handover.
-              </span>
-            </button>
+              <div
+                role="group"
+                aria-label="Driving mode"
+                className="flex items-center gap-1 rounded-lg bg-white/6 p-1"
+              >
+                {(
+                  [
+                    { id: 'standard', label: 'WASD' },
+                    { id: 'authentic', label: '3-Pedal' },
+                  ] as const
+                ).map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setHelpControlMode(m.id)}
+                    className={`min-h-[36px] rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                      helpControlMode === m.id
+                        ? 'bg-[#D4A656] text-[#17130E] font-semibold'
+                        : 'text-[#CFC5B4] hover:text-white'
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-            <button
-              type="button"
-              data-testid="start-free-drive"
-              onClick={() => onStart('pre-race', { startArthurTour: false })}
-              className={`min-h-[76px] flex flex-col items-start justify-between gap-1.5 rounded-xl border px-4 py-3 text-left transition-colors cursor-pointer ${
-                hasStartedOnce && trialMode === 'pre-race'
-                  ? 'border-[#D4A656]/70 bg-[#D4A656]/18 text-[#F6F1E7]'
-                  : 'border-white/15 bg-white/7 text-[#F6F1E7] hover:bg-white/14'
-              }`}
-            >
-              <span className="flex items-center gap-1.5 text-sm font-semibold">
-                <Car className="h-4 w-4 text-[#E8C073] shrink-0" />
-                <span>Free drive</span>
-              </span>
-              <span className="text-[11px] leading-snug text-[#CFC5B4]">
-                Take the wheel straight away across open 1914 Oamaru streets.
-              </span>
-            </button>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <ControlsGuideCards
+                inputDevice={helpDevice}
+                controlMode={helpControlMode}
+                compact={false}
+                gyroLookEnabled={gyroLookEnabled}
+                touchSteerMode={touchSteerMode}
+              />
+            </div>
 
-            <button
-              type="button"
-              data-testid="start-race"
-              onClick={() => onStart('race')}
-              className={`min-h-[76px] flex flex-col items-start justify-between gap-1.5 rounded-xl border px-4 py-3 text-left transition-colors cursor-pointer ${
-                hasStartedOnce && trialMode === 'race'
-                  ? 'border-[#D4A656]/70 bg-[#D4A656]/18 text-[#F6F1E7]'
-                  : 'border-[#D4A656]/45 bg-[#D4A656]/12 text-[#F6F1E7] hover:bg-[#D4A656]/22'
-              }`}
-            >
-              <span className="flex items-center gap-1.5 text-sm font-semibold text-[#E8C073]">
-                <Flag className="h-4 w-4 shrink-0" />
-                <span>Race</span>
+            <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-3">
+              <span className="text-xs text-[#9E9280]">
+                Switch modes, weather &amp; full key reference anytime in Pause (Esc).
               </span>
-              <span className="text-[11px] leading-snug text-[#CFC5B4]">
-                11-entrant Reliability Trial around the sealed Whitestone circuit.
-              </span>
-            </button>
+              <button
+                type="button"
+                data-testid="start-how-to-drive-close"
+                onClick={() => setShowHowToDrive(false)}
+                className="min-h-[44px] min-w-[88px] rounded-xl bg-[#D4A656] px-4 py-2 text-xs sm:text-sm font-semibold text-[#17130E] hover:bg-[#e1b76a] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                Close
+              </button>
+            </div>
           </div>
+        ) : (
+          /* Concise Body & Three Direct Choices */
+          <div className="overflow-y-auto px-4 py-4 sm:px-6 sm:py-5 space-y-5">
+            <p className="text-sm leading-relaxed text-[#DFD5C5]">
+              Take the wheel of a 1914 Ford Model T Touring along Harbour, Thames, Itchen, and Severn
+              streets. Choose how to begin—all controls, weather presets, heritage plaques, and the
+              full key guide live inside the Pause menu (Esc).
+            </p>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-[11px] text-[#9E9280]">
-            <span>
-              Drive with <span className="text-[#CFC5B4]">WASD</span> or{' '}
-              <span className="text-[#CFC5B4]">3-Pedal</span> · Look:{' '}
-              <span className="text-[#CFC5B4]">Right-drag</span> or{' '}
-              <span className="text-[#E8C073]">G</span> (B back, Z centre) ·{' '}
-              <span className="text-[#E8C073]">Esc</span> for Pause &amp; Settings
-            </span>
-            <a
-              href={GITHUB_REPO_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1 text-xs font-medium text-[#E8C073] hover:text-[#f5d896] underline underline-offset-4 whitespace-nowrap shrink-0"
-            >
-              <span>GitHub</span>
-              <ExternalLink className="h-3.5 w-3.5" />
-            </a>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <button
+                type="button"
+                data-testid="start-learn-arthur"
+                onClick={() => onStart('pre-race', { startArthurTour: true })}
+                className="min-h-[76px] flex flex-col items-start justify-between gap-1.5 rounded-xl bg-[#D4A656] px-4 py-3 text-left text-[#17130E] hover:bg-[#e1b76a] transition-colors cursor-pointer shadow-lg"
+              >
+                <span className="flex items-center gap-1.5 text-sm font-bold">
+                  <UserCheck className="h-4 w-4 shrink-0" />
+                  <span>Learn with Arthur</span>
+                </span>
+                <span className="text-[11px] leading-snug text-[#2e2416]">
+                  Ride shotgun for a Model T startup &amp; gossip lap before handover.
+                </span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="start-free-drive"
+                onClick={() => onStart('pre-race', { startArthurTour: false })}
+                className={`min-h-[76px] flex flex-col items-start justify-between gap-1.5 rounded-xl border px-4 py-3 text-left transition-colors cursor-pointer ${
+                  hasStartedOnce && trialMode === 'pre-race'
+                    ? 'border-[#D4A656]/70 bg-[#D4A656]/18 text-[#F6F1E7]'
+                    : 'border-white/15 bg-white/7 text-[#F6F1E7] hover:bg-white/14'
+                }`}
+              >
+                <span className="flex items-center gap-1.5 text-sm font-semibold">
+                  <Car className="h-4 w-4 text-[#E8C073] shrink-0" />
+                  <span>Free drive</span>
+                </span>
+                <span className="text-[11px] leading-snug text-[#CFC5B4]">
+                  Take the wheel straight away across open 1914 Oamaru streets.
+                </span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="start-race"
+                onClick={() => onStart('race')}
+                className={`min-h-[76px] flex flex-col items-start justify-between gap-1.5 rounded-xl border px-4 py-3 text-left transition-colors cursor-pointer ${
+                  hasStartedOnce && trialMode === 'race'
+                    ? 'border-[#D4A656]/70 bg-[#D4A656]/18 text-[#F6F1E7]'
+                    : 'border-[#D4A656]/45 bg-[#D4A656]/12 text-[#F6F1E7] hover:bg-[#D4A656]/22'
+                }`}
+              >
+                <span className="flex items-center gap-1.5 text-sm font-semibold text-[#E8C073]">
+                  <Flag className="h-4 w-4 shrink-0" />
+                  <span>Race</span>
+                </span>
+                <span className="text-[11px] leading-snug text-[#CFC5B4]">
+                  11-entrant Reliability Trial around the sealed Whitestone circuit.
+                </span>
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3">
+              <button
+                type="button"
+                data-testid="start-how-to-drive"
+                onClick={() => setShowHowToDrive(true)}
+                className="min-h-[44px] flex items-center gap-2 rounded-xl border border-[#D4A656]/45 bg-white/7 px-4 py-2 text-xs sm:text-sm font-semibold text-[#F6F1E7] hover:bg-white/14 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <BookOpen className="h-4 w-4 text-[#E8C073] shrink-0" />
+                <span>How to drive</span>
+              </button>
+
+              <a
+                href={GITHUB_REPO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-h-[44px] flex items-center gap-1 px-2 text-xs font-medium text-[#E8C073] hover:text-[#f5d896] underline underline-offset-4 whitespace-nowrap shrink-0"
+              >
+                <span>GitHub</span>
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );
 };
+
