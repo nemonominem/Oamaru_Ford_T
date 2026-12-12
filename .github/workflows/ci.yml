@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Type check, build, sim tests, browser smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # The repo keeps bun.lock rather than package-lock.json, so this is a plain install.
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Type check (npm run lint)
+        run: npm run lint
+
+      - name: Build (npm run build)
+        run: npm run build
+
+      - name: Simulation tests (npm test)
+        run: npm test
+
+      # Playwright is installed only on the CI machine (--no-save), so package.json and
+      # bun.lock stay as AI Studio keeps them.
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1
+          npx playwright install --with-deps chromium
+
+      - name: Browser smoke test (npm run test:smoke)
+        run: |
+          npx vite preview --port 4173 --strictPort &
+          for i in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && break; sleep 1; done
+          npm run test:smoke
+        env:
+          BASE_URL: http://localhost:4173
+          SMOKE_OUT: smoke-output
+
+      - name: Keep smoke-test screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-screenshots
+          path: smoke-output/
+          if-no-files-found: ignore
+          retention-days: 14
