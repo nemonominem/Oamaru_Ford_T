@@ -6,6 +6,7 @@ import {
   wrapCircuitAngle,
 } from './circuitPath';
 import { ModelTInstrumentKey } from './modelTGeometry';
+import { MODEL_T_HULL_CIRCLES } from './physics';
 import { ArthurTourHudState, ArthurTourPhase, VehicleControls, VehicleState } from './types';
 
 // ---------------------------------------------------------------------------
@@ -268,8 +269,179 @@ export interface ArthurTourController {
     wallDt: number,
     state: VehicleState,
     controls: VehicleControls,
-    touchActive?: boolean
+    touchActive?: boolean,
+    trafficObstacles?: ReadonlyArray<TourTrafficObstacle>
   ) => ArthurTourStepResult;
+}
+
+// ---------------------------------------------------------------------------
+// Traffic awareness for Arthur's demo lap
+// ---------------------------------------------------------------------------
+
+/** Anything on or near the road that Arthur must not drive into (shape of traffic.getObstacles()). */
+export interface TourTrafficObstacle {
+  x: number;
+  z: number;
+  radius: number;
+  kind?: string;
+  vx?: number;
+  vz?: number;
+}
+
+export interface TourTrafficPlan {
+  /** Lane offset Arthur should steer towards (base tour lane unless he is passing something). */
+  targetLane: number;
+  /** Highest speed that keeps a safe gap to whatever blocks the lane he is in (Infinity when clear). */
+  speedCapMps: number;
+  /** Index into the obstacle list of what limits his speed, or -1. */
+  leadIndex: number;
+  /** Gap in metres to that obstacle (Infinity when clear). */
+  leadGapM: number;
+}
+
+export const TOUR_BASE_LANE_OFFSET = -1.6; // Left-hand (NZ) driving lane inside the circuit
+const TOUR_CAR_HALF_WIDTH = 0.95;
+const TOUR_SIDE_MARGIN = 0.6;
+const TOUR_SIDE_MARGIN_MOVING = 1.2;
+const TOUR_LATERAL_PREVIEW_S = 1.6;
+const TOUR_CAR_HALF_LENGTH = 2.1;
+const TOUR_FOLLOW_GAP = 3.0;
+const TOUR_LOOK_AHEAD = 34;
+const TOUR_LOOK_BEHIND = 7;
+/** Furthest Arthur will move towards the crown of the road to pass a slow cart. */
+const TOUR_PASS_MAX_LANE = 1.4;
+/** Closest Arthur will move towards the kerb to keep clear of something on the crown side. */
+const TOUR_KERB_MIN_LANE = -3.4;
+
+const TOUR_TTC_HORIZON_S = 3.0;
+const TOUR_TTC_STEP_S = 0.1;
+const TOUR_TTC_STOP_S = 1.3;
+const TOUR_TTC_MARGIN = 0.3;
+
+/** First time (s) within the horizon at which the car's hull is predicted to touch the obstacle, or null. */
+function predictTourContact(
+  carDist: number,
+  carLane: number,
+  carSpeedMps: number,
+  obs: TourTrafficObstacle
+): number | null {
+  const vx = obs.vx ?? 0;
+  const vz = obs.vz ?? 0;
+  for (let t = TOUR_TTC_STEP_S; t <= TOUR_TTC_HORIZON_S + 1e-6; t += TOUR_TTC_STEP_S) {
+    const c = sampleCircuitLoop(carDist + carSpeedMps * t, carLane);
+    const ox = obs.x + vx * t;
+    const oz = obs.z + vz * t;
+    for (let h = 0; h < MODEL_T_HULL_CIRCLES.length; h++) {
+      const hc = MODEL_T_HULL_CIRCLES[h];
+      const hx = c.x + c.fx * hc.zOffset;
+      const hz = c.z + c.fz * hc.zOffset;
+      const reach = obs.radius + hc.radius + TOUR_TTC_MARGIN;
+      if ((hx - ox) * (hx - ox) + (hz - oz) * (hz - oz) < reach * reach) return t;
+    }
+  }
+  return null;
+}
+
+function wrapCircuitDelta(d: number): number {
+  if (d > TOTAL_CIRCUIT_LEN * 0.5) return d - TOTAL_CIRCUIT_LEN;
+  if (d < -TOTAL_CIRCUIT_LEN * 0.5) return d + TOTAL_CIRCUIT_LEN;
+  return d;
+}
+
+/**
+ * Decide how Arthur deals with traffic on his lap. Pure: depends only on where the
+ * car is along the circuit (carDist, curLane) and on the obstacle list.
+ *
+ * - Anything ahead (or alongside) that sits within a car's width of the base tour lane
+ *   and can be passed without crossing TOUR_PASS_MAX_LANE moves his target lane out.
+ * - Anything ahead that overlaps the lane he is actually in caps his speed so he
+ *   follows it at TOUR_FOLLOW_GAP and stops behind it if it stops.
+ */
+export function planTourTraffic(
+  carDist: number,
+  curLane: number,
+  obstacles: ReadonlyArray<TourTrafficObstacle> | undefined,
+  carSpeedMps = 0
+): TourTrafficPlan {
+  const plan: TourTrafficPlan = {
+    targetLane: TOUR_BASE_LANE_OFFSET,
+    speedCapMps: Infinity,
+    leadIndex: -1,
+    leadGapM: Infinity,
+  };
+  if (!obstacles) return plan;
+  let passFloor = TOUR_BASE_LANE_OFFSET;
+  let keepCeiling = Infinity;
+  // Cheap straight-line pre-filter so only nearby obstacles are projected onto the circuit
+  const carPos = sampleCircuitLoop(carDist, curLane);
+  const nearSq = (TOUR_LOOK_AHEAD + 12) * (TOUR_LOOK_AHEAD + 12);
+  for (let i = 0; i < obstacles.length; i++) {
+    const obs = obstacles[i];
+    if (!(obs.radius > 0)) continue;
+    const dxCar = obs.x - carPos.x;
+    const dzCar = obs.z - carPos.z;
+    if (dxCar * dxCar + dzCar * dzCar > nearSq) continue;
+    const proj = projectToCircuitLoop(obs.x, obs.z);
+    if (Math.abs(proj.laneOffset) > 9) continue; // off the carriageway
+    const ahead = wrapCircuitDelta(proj.dist - carDist);
+    if (ahead < -TOUR_LOOK_BEHIND || ahead > TOUR_LOOK_AHEAD) continue;
+    const vx = obs.vx ?? 0;
+    const vz = obs.vz ?? 0;
+    const obsAlongMps = Math.max(0, vx * proj.fx + vz * proj.fz);
+    const isMoving = Math.hypot(vx, vz) > 0.3;
+    // Carts and cars drift across the road as they dodge things: allow more room, and
+    // look where this one is heading over the next TOUR_LATERAL_PREVIEW_S seconds.
+    const clearNeeded = obs.radius + TOUR_CAR_HALF_WIDTH + (isMoving ? TOUR_SIDE_MARGIN_MOVING : TOUR_SIDE_MARGIN);
+    const latDrift = THREE.MathUtils.clamp((vx * proj.nx + vz * proj.nz) * TOUR_LATERAL_PREVIEW_S, -2.5, 2.5);
+    const laneLo = Math.min(proj.laneOffset, proj.laneOffset + latDrift);
+    const laneHi = Math.max(proj.laneOffset, proj.laneOffset + latDrift);
+    const laneGapTo = (lane: number) => (lane < laneLo ? laneLo - lane : lane > laneHi ? lane - laneHi : 0);
+
+    // Anything that crowds the base lane: pass it on the crown side if it sits towards the
+    // kerb, or tuck in towards the kerb if it sits (or is drifting) towards the crown
+    if (laneGapTo(TOUR_BASE_LANE_OFFSET) < clearNeeded) {
+      if (proj.laneOffset <= TOUR_BASE_LANE_OFFSET) {
+        const passLane = laneHi + clearNeeded;
+        if (passLane <= TOUR_PASS_MAX_LANE) passFloor = Math.max(passFloor, passLane);
+      } else {
+        const keepLane = laneLo - clearNeeded;
+        if (keepLane >= TOUR_KERB_MIN_LANE) keepCeiling = Math.min(keepCeiling, keepLane);
+      }
+    }
+
+    // Follow anything ahead that overlaps the lane the car is in right now
+    if (ahead > 0 && laneGapTo(curLane) < clearNeeded) {
+      const gap = ahead - obs.radius - TOUR_CAR_HALF_LENGTH;
+      const room = gap - TOUR_FOLLOW_GAP;
+      const cap = room <= 0 ? 0 : obsAlongMps + Math.sqrt(2 * 2.2 * room);
+      if (cap < plan.speedCapMps) {
+        plan.speedCapMps = cap;
+        plan.leadIndex = i;
+        plan.leadGapM = gap;
+      }
+    }
+
+    // Safety net for what the lane picture misses (carts swerving across, a dray coming out
+    // of a side road, corner-cutting): sweep the car's hull along the road and the obstacle
+    // along its own velocity for TOUR_TTC_HORIZON_S, and slow down for any predicted touch.
+    if (ahead > -TOUR_CAR_HALF_LENGTH) {
+      const tc = predictTourContact(carDist, curLane, Math.max(carSpeedMps, 2), obs);
+      if (tc !== null) {
+        const cap = tc <= TOUR_TTC_STOP_S ? 0 : obsAlongMps + (tc - TOUR_TTC_STOP_S) * 2.0;
+        if (cap < plan.speedCapMps) {
+          plan.speedCapMps = cap;
+          plan.leadIndex = i;
+          plan.leadGapM = Math.max(0, ahead - obs.radius - TOUR_CAR_HALF_LENGTH);
+        }
+      }
+    }
+  }
+  // When both sides are crowded the gap is too narrow to use: hold the base lane and let
+  // the follow cap above slow him behind whichever is in the way.
+  if (passFloor <= keepCeiling) {
+    plan.targetLane = keepCeiling < TOUR_BASE_LANE_OFFSET ? keepCeiling : passFloor;
+  }
+  return plan;
 }
 
 export function createArthurTourController(): ArthurTourController {
@@ -288,7 +460,8 @@ export function createArthurTourController(): ArthurTourController {
   let brakingForFinish = false;
 
   const HANDOVER_DURATION_SEC = 3.2;
-  const TOUR_LANE_OFFSET = -1.6; // Left-hand (NZ) driving lane inside the circuit
+  const TOUR_LANE_OFFSET = TOUR_BASE_LANE_OFFSET;
+  let tourLane = TOUR_BASE_LANE_OFFSET; // eases out to pass slow traffic, then back
 
   const resetInternal = () => {
     introClock = 0;
@@ -303,6 +476,7 @@ export function createArthurTourController(): ArthurTourController {
     activeHighlight = null;
     spokenBeatIds = new Set<string>();
     brakingForFinish = false;
+    tourLane = TOUR_BASE_LANE_OFFSET;
   };
 
   const snapToArrivalLine = (state: VehicleState, controls: VehicleControls) => {
@@ -488,7 +662,7 @@ export function createArthurTourController(): ArthurTourController {
       };
     },
 
-    step: (dt, wallDt, state, controls, touchActive = false) => {
+    step: (dt, wallDt, state, controls, touchActive = false, trafficObstacles) => {
       let spokenLine: { text: string; speaker: string } | null = null;
       let hornPulse = false;
 
@@ -645,10 +819,16 @@ export function createArthurTourController(): ArthurTourController {
 
         const distRemaining = TOTAL_CIRCUIT_LEN - traveledMeters;
 
+        // Traffic: pull out round slow drays and parked vehicles, or follow and stop behind them
+        const trafficPlan = planTourTraffic(proj.dist, proj.laneOffset, trafficObstacles, state.speedMps);
+        const laneRate = trafficPlan.targetLane > tourLane ? 1.8 : 0.9; // out briskly, back gently
+        const laneStep = laneRate * Math.max(0, dt);
+        tourLane += THREE.MathUtils.clamp(trafficPlan.targetLane - tourLane, -laneStep, laneStep);
+
         // Pure-pursuit lookahead steering along the rounded 6-corner Oamaru circuit
         const lookahead = THREE.MathUtils.clamp(9.5 + state.speedMps * 0.85, 9.5, 19.0);
-        const targetSample = sampleCircuitLoop(proj.dist + lookahead, TOUR_LANE_OFFSET);
-        const farSample = sampleCircuitLoop(proj.dist + lookahead + 16, TOUR_LANE_OFFSET);
+        const targetSample = sampleCircuitLoop(proj.dist + lookahead, tourLane);
+        const farSample = sampleCircuitLoop(proj.dist + lookahead + 16, tourLane);
 
         const desiredYaw = Math.atan2(targetSample.x - state.x, targetSample.z - state.z);
         const yawErr = wrapCircuitAngle(desiredYaw - state.yaw);
@@ -664,6 +844,8 @@ export function createArthurTourController(): ArthurTourController {
           brakingForFinish = true;
           targetSpeedMps = Math.max(0, (distRemaining / 38) * 6.5);
         }
+        const trafficLimited = trafficPlan.speedCapMps < targetSpeedMps;
+        if (trafficLimited) targetSpeedMps = trafficPlan.speedCapMps;
 
         // Authentic Model T pedal & lever actuation (works smoothly in both WASD and 3-Pedal modes)
         controls.reverseInput = false;
@@ -677,6 +859,14 @@ export function createArthurTourController(): ArthurTourController {
           controls.brakePedal = true;
           controls.lowPedal = false;
           controls.handbrakePos = 0.85;
+        } else if (trafficLimited && targetSpeedMps < 0.5) {
+          // Something stopped across the lane ahead: wait behind it on the foot brake
+          controls.throttleInput = 0;
+          controls.handThrottle = 0.14;
+          controls.brakeInput = 1.0;
+          controls.brakePedal = true;
+          controls.lowPedal = false;
+          controls.handbrakePos = 0.0;
         } else if (state.speedMps < targetSpeedMps - 0.35) {
           const accelNeed = THREE.MathUtils.clamp((targetSpeedMps - state.speedMps) / 4.2, 0.35, 1.0);
           controls.throttleInput = accelNeed;
@@ -686,10 +876,14 @@ export function createArthurTourController(): ArthurTourController {
           controls.handbrakePos = 0.0;
           // Use Low gear when pulling away or climbing Cape Wanbrow so the radiator stays cool!
           controls.lowPedal = state.speedMps < 4.4 || isSteepClimb;
-        } else if (state.speedMps > targetSpeedMps + 0.9) {
+        } else if (state.speedMps > targetSpeedMps + (trafficLimited ? 0.3 : 0.9)) {
           controls.throttleInput = 0;
           controls.handThrottle = 0.18;
-          const brakeAmt = THREE.MathUtils.clamp((state.speedMps - targetSpeedMps) / 4.0, 0.2, 0.85);
+          const brakeAmt = THREE.MathUtils.clamp(
+            (state.speedMps - targetSpeedMps) / (trafficLimited ? 2.0 : 4.0),
+            0.2,
+            trafficLimited ? 1.0 : 0.85
+          );
           controls.brakeInput = brakeAmt;
           controls.brakePedal = brakeAmt > 0.3;
           controls.lowPedal = false;
