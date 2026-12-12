@@ -50,6 +50,32 @@ export interface QaSpeechLogEntry {
   wasPaused?: boolean;
 }
 
+export interface TourSpeechBridgeStatus {
+  canSpeak: boolean;
+  busy: boolean;
+  activeLineText: string;
+  activeLineStarted: boolean;
+  activeStartAtMs: number | null;
+  activeQueuedAtMs: number | null;
+}
+
+let sharedSpeechEngine: ModelTAudioEngine | null = null;
+
+export function getTourSpeechBridgeStatus(): TourSpeechBridgeStatus {
+  if (!sharedSpeechEngine) {
+    return {
+      canSpeak: false,
+      busy: false,
+      activeLineText: '',
+      activeLineStarted: false,
+      activeStartAtMs: null,
+      activeQueuedAtMs: null,
+    };
+  }
+  sharedSpeechEngine.stepSpeechQueue();
+  return sharedSpeechEngine.getTourSpeechStatus();
+}
+
 export class ModelTAudioEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
@@ -171,12 +197,22 @@ export class ModelTAudioEngine {
   private speechLogSeq = 0;
   private simClockMs: number | null = null;
   private activeSpeechItem: QaSpeechLogEntry | null = null;
+  private activeRawSpeech: {
+    id: number;
+    who: string;
+    rawText: string;
+    priority: QaSpeechLogEntry['priority'];
+    started: boolean;
+    queuedAtMs: number;
+    startAtMs: number | null;
+  } | null = null;
   private pendingSpeechQueue: Array<{
+    rawText: string;
     formatted: string;
     role: string;
     isScolding: boolean;
     volumeScale: number;
-    priority: 'passenger' | 'interrupt' | 'demo' | 'queue';
+    priority: 'ambient' | 'passenger' | 'interrupt' | 'demo' | 'queue';
     protectDemo: boolean;
     subtitleShown: boolean;
     logEntry: QaSpeechLogEntry;
@@ -185,6 +221,7 @@ export class ModelTAudioEngine {
   private rng = createSeededRng(0xa0d10);
 
   constructor() {
+    sharedSpeechEngine = this;
     this.bindVoiceListener();
   }
 
@@ -231,6 +268,7 @@ export class ModelTAudioEngine {
       }
     }
     this.activeSpeechItem = null;
+    this.activeRawSpeech = null;
     this.pendingSpeechQueue = [];
   }
 
@@ -1043,7 +1081,27 @@ export class ModelTAudioEngine {
     return false;
   }
 
+  public getTourSpeechStatus(): TourSpeechBridgeStatus {
+    const hasSynth = typeof window !== 'undefined' && 'speechSynthesis' in window;
+    const canSpeak =
+      !this.muted &&
+      !this.paused &&
+      this.initialized &&
+      hasSynth &&
+      this.getActiveVoices().length > 0;
+    const raw = this.activeRawSpeech;
+    return {
+      canSpeak,
+      busy: this.isSpeechBusy(),
+      activeLineText: raw && raw.started ? raw.rawText : '',
+      activeLineStarted: Boolean(raw && raw.started),
+      activeStartAtMs: raw?.startAtMs ?? null,
+      activeQueuedAtMs: raw?.queuedAtMs ?? null,
+    };
+  }
+
   public stopSpeech(reason = 'stopSpeech'): void {
+    sharedSpeechEngine = this;
     this.activeDemoUtterances = 0;
     this.demoSpeechProtectedUntilMs = 0;
     if (reason === 'applyState') {
@@ -1081,19 +1139,21 @@ export class ModelTAudioEngine {
   }
 
   private dispatchSpeechUtterance(params: {
+    rawText: string;
     formatted: string;
     role: string;
     isScolding: boolean;
     volumeScale: number;
     priority: 'ambient' | 'passenger' | 'interrupt' | 'demo' | 'queue';
     protectDemo: boolean;
+    subtitleRequested: boolean;
     voice: SpeechSynthesisVoice;
     pitch: number;
     rate: number;
     logEntry: QaSpeechLogEntry;
   }): void {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    const { formatted, volumeScale, protectDemo, voice, pitch, rate, logEntry } = params;
+    const { rawText, formatted, volumeScale, protectDemo, subtitleRequested, voice, pitch, rate, logEntry } = params;
     try {
       const synth = window.speechSynthesis;
       const nowMs = this.nowMs();
@@ -1118,18 +1178,35 @@ export class ModelTAudioEngine {
         : null;
 
       if (protectDemo) {
-        const estimatedMs = Math.max(3500, Math.min(18000, formatted.length * 72));
+        const estimatedMs = Math.max(3500, Math.min(28000, formatted.length * 78));
         this.activeDemoUtterances += 1;
         this.demoSpeechProtectedUntilMs = Math.max(this.demoSpeechProtectedUntilMs, nowMs) + estimatedMs;
       }
 
       this.activeSpeechItem = logEntry;
+      this.activeRawSpeech = {
+        id: logEntry.id,
+        who: logEntry.who,
+        rawText,
+        priority: logEntry.priority,
+        started: false,
+        queuedAtMs: logEntry.queuedAtMs,
+        startAtMs: null,
+      };
 
       utt.onstart = () => {
         if (logEntry.status === 'queued') {
           logEntry.status = 'speaking';
         }
-        logEntry.startAtMs = this.nowMs();
+        const startedAt = this.nowMs();
+        logEntry.startAtMs = startedAt;
+        if (subtitleRequested) {
+          logEntry.subtitleShown = true;
+        }
+        if (this.activeRawSpeech && this.activeRawSpeech.id === logEntry.id) {
+          this.activeRawSpeech.started = true;
+          this.activeRawSpeech.startAtMs = startedAt;
+        }
       };
       utt.onend = () => {
         if (logEntry.status !== 'cancelled') {
@@ -1138,6 +1215,9 @@ export class ModelTAudioEngine {
         logEntry.endAtMs = this.nowMs();
         if (this.activeSpeechItem === logEntry) {
           this.activeSpeechItem = null;
+        }
+        if (this.activeRawSpeech?.id === logEntry.id) {
+          this.activeRawSpeech = null;
         }
         releaseDemo?.();
         this.stepSpeechQueue();
@@ -1150,6 +1230,9 @@ export class ModelTAudioEngine {
         logEntry.endAtMs = this.nowMs();
         if (this.activeSpeechItem === logEntry) {
           this.activeSpeechItem = null;
+        }
+        if (this.activeRawSpeech?.id === logEntry.id) {
+          this.activeRawSpeech = null;
         }
         releaseDemo?.();
         this.stepSpeechQueue();
@@ -1169,6 +1252,9 @@ export class ModelTAudioEngine {
       if (this.activeSpeechItem === logEntry) {
         this.activeSpeechItem = null;
       }
+      if (this.activeRawSpeech?.id === logEntry.id) {
+        this.activeRawSpeech = null;
+      }
     }
   }
 
@@ -1185,17 +1271,27 @@ export class ModelTAudioEngine {
     const nowMs = this.nowMs();
     if (this.activeSpeechItem && !synth.speaking && !synth.pending) {
       const startedOrQueued = this.activeSpeechItem.startAtMs ?? this.activeSpeechItem.queuedAtMs;
-      if (nowMs - startedOrQueued > 450) {
+      const staleLimitMs = this.activeSpeechItem.startAtMs === null ? 2500 : 600;
+      if (nowMs - startedOrQueued > staleLimitMs) {
         if (this.activeSpeechItem.status === 'speaking' || this.activeSpeechItem.status === 'queued') {
           this.activeSpeechItem.status = 'ended';
           this.activeSpeechItem.endAtMs = nowMs;
+        }
+        if (this.activeRawSpeech?.id === this.activeSpeechItem.id) {
+          this.activeRawSpeech = null;
+        }
+        if (this.activeSpeechItem.priority === 'demo' || this.activeSpeechItem.priority === 'queue') {
+          this.activeDemoUtterances = Math.max(0, this.activeDemoUtterances - 1);
+          if (this.activeDemoUtterances === 0) {
+            this.demoSpeechProtectedUntilMs = 0;
+          }
         }
         this.activeSpeechItem = null;
       }
     }
     while (this.pendingSpeechQueue.length > 0 && !this.activeSpeechItem && !synth.speaking && !synth.pending) {
       const next = this.pendingSpeechQueue.shift()!;
-      if (nowMs - next.queuedAtMs > 12000) {
+      if (next.priority === 'ambient' && nowMs - next.queuedAtMs > 12000) {
         next.logEntry.status = 'cancelled';
         next.logEntry.cancelAtMs = nowMs;
         next.logEntry.cancelReason = 'queue-expired';
@@ -1214,12 +1310,14 @@ export class ModelTAudioEngine {
       next.logEntry.pitch = Number(profile.pitch.toFixed(3));
       next.logEntry.rate = Number(profile.rate.toFixed(3));
       this.dispatchSpeechUtterance({
+        rawText: next.rawText,
         formatted: next.formatted,
         role: next.role,
         isScolding: next.isScolding,
         volumeScale: next.volumeScale,
         priority: next.priority,
         protectDemo: next.protectDemo,
+        subtitleRequested: next.subtitleShown,
         voice: profile.voice,
         pitch: profile.pitch,
         rate: profile.rate,
@@ -1241,6 +1339,7 @@ export class ModelTAudioEngine {
       sheepMood?: 'happy' | 'alarmed' | 'indignant' | 'curious';
     }
   ): void {
+    sharedSpeechEngine = this;
     if (this.muted || this.paused || !this.initialized) return;
     const nowMs = this.nowMs();
     if (role.toLowerCase() === 'sheep') {
@@ -1331,7 +1430,7 @@ export class ModelTAudioEngine {
           if (this.hasOnlyAmbientActive()) {
             this.markActiveSpeechCancelled('preempted-by-passenger');
             synth.cancel();
-          } else if (this.pendingSpeechQueue.length < 6) {
+          } else if (priority === 'queue' || this.pendingSpeechQueue.length < 6) {
             queueInsteadOfImmediate = true;
           } else {
             this.markActiveSpeechCancelled('preempted-by-passenger');
@@ -1401,11 +1500,12 @@ export class ModelTAudioEngine {
         cancelReason: null,
         pitch: Number(profile.pitch.toFixed(3)),
         rate: Number(profile.rate.toFixed(3)),
-        subtitleShown,
+        subtitleShown: priority === 'queue' ? false : subtitleShown,
       });
 
       if (queueInsteadOfImmediate && priority !== 'ambient') {
         this.pendingSpeechQueue.push({
+          rawText: text,
           formatted,
           role,
           isScolding,
@@ -1420,12 +1520,14 @@ export class ModelTAudioEngine {
       }
 
       this.dispatchSpeechUtterance({
+        rawText: text,
         formatted,
         role,
         isScolding,
         volumeScale,
         priority,
         protectDemo,
+        subtitleRequested: subtitleShown,
         voice: profile.voice,
         pitch: profile.pitch,
         rate: profile.rate,
@@ -2840,5 +2942,8 @@ export class ModelTAudioEngine {
       // ignore close errors
     }
     this.initialized = false;
+    if (sharedSpeechEngine === this) {
+      sharedSpeechEngine = null;
+    }
   }
 }
