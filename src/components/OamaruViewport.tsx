@@ -2027,6 +2027,19 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     let prevRaceLapCount = vehicleStateRef.current.lapCount;
 
     const arthurTour = createArthurTourController();
+    // QA: ring buffer of everything the player's car touched (read via __oamaruQa.contactLog())
+    const contactLog: Array<{
+      t: number;
+      obsIndex: number;
+      kind: string;
+      actorType: string | null;
+      actorIdx: number | null;
+      x: number;
+      z: number;
+      speedMph: number;
+      inbound: number;
+      tourActive: boolean;
+    }> = [];
     let lastArthurTourTrigger = 0;
     let lastArthurTourCancel = 0;
     let prevArthurTourHudKey = '';
@@ -2597,7 +2610,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         const mode = trialModeRef.current;
         for (let i = 0; i < steps; i++) {
           elapsed += stepDt;
-          const res = arthurTour.step(stepDt, stepDt, s, c);
+          const res = arthurTour.step(stepDt, stepDt, s, c, false, traffic.getObstacles());
           const subSteps = Math.max(1, Math.round(stepDt / (1 / 120)));
           const subDt = stepDt / subSteps;
           for (let k = 0; k < subSteps; k++) {
@@ -2707,6 +2720,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         };
       },
       groundingAudit: () => traffic.getGroundingAudit(),
+      contactLog: (clear = false) => {
+        const out = contactLog.slice();
+        if (clear) contactLog.length = 0;
+        return out;
+      },
       tourClearanceAudit: (minRequiredM = 1.5) => {
         const TOUR_LANE_OFFSET = -1.6;
         const pathPts: { x: number; z: number }[] = [];
@@ -3794,7 +3812,14 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       }
 
       // Step Mechanic Arthur's Pre-Race guided lap BEFORE vehicle physics so his real Model T inputs drive Lizzie
-      const tourRes = arthurTour.step(frameDt, rawWallDt, state, controls, touchControlsEnabledRef.current);
+      const tourRes = arthurTour.step(
+        frameDt,
+        rawWallDt,
+        state,
+        controls,
+        touchControlsEnabledRef.current,
+        traffic.getObstacles()
+      );
       if (tourRes.spokenLine && !startShieldOpenRef.current) {
         audioRef.current.speakStreetLine(tourRes.spokenLine.text, tourRes.spokenLine.speaker, false, 0.98, {
           priority: 'queue',
@@ -3960,6 +3985,19 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           const relVx = state.vx - (obs.vx ?? 0);
           const relVz = state.vz - (obs.vz ?? 0);
           const relVn = relVx * nx + relVz * nz;
+          contactLog.push({
+            t: Number(elapsed.toFixed(2)),
+            obsIndex: i,
+            kind: obs.kind,
+            actorType: obs.actorType ?? null,
+            actorIdx: obs.actorIdx ?? null,
+            x: Number(state.x.toFixed(2)),
+            z: Number(state.z.toFixed(2)),
+            speedMph: Number(state.speedMph.toFixed(2)),
+            inbound: Number(Math.max(0, -relVn).toFixed(3)),
+            tourActive: tourRes.active,
+          });
+          if (contactLog.length > 200) contactLog.shift();
 
           if (!isSoftActor) {
             const clampedPen = Math.min(bestPen, 1.35);
