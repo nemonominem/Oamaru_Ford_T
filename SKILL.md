@@ -99,7 +99,8 @@ From 12 Dec 2026 the work is split between two scheduled tasks:
    - Every prompt starts with: "Before starting, pull the latest `main` from GitHub into AI Studio (Step 1: Pull) so you include any merged Claude PRs" and ends with: "When this pass builds cleanly, commit and push to `main` with the message `vX.Y.Z <date> pass N: <issue IDs>`. Unpushed work is lost if your credit runs out." Prompts cite issue IDs and the files named in the plan; nothing outside the plan.
    - Never interrupt a running turn; check-backs as in §6d.
 5. **Republish only after verifying with real input** (§4 verification rule): the built-in browser's own mouse and keyboard on the dev preview, pointer lock really engaged where relevant, screenshot in the run log. Dev-only hooks or Gemini's own checks are not enough. If verification fails, do not republish; note it for the morning routine.
-6. Write **`runs/<YYYY-MM-DD>-pm.md`** (prompts sent verbatim, pass results, pushes with commit hashes, PRs skipped, verification and publish outcome), update STATE.md, then commit and push `qa` (§2d.2). Send Gilles the short summary.
+6. Write **`runs/<YYYY-MM-DD>-pm.md`** (prompts sent verbatim, pass results, pushes with commit hashes, PRs skipped, verification and publish outcome), update STATE.md.
+7. Rebuild and republish the project dashboard (`python3 scripts/build_dashboard.py`, then publish `dashboard/dashboard.html` as index.html to the dashboard artifact named in ARTIFACTS.json); Gilles's tasks live in `dashboard/data/tasks.json`. Then commit and push `qa` (§2d.2) and send Gilles the short summary.
 
 **Rules that stay:** never push to `main` from the Mac (changes reach `main` only through Gemini/AI Studio pushes or PRs Gilles merges); never force-push `qa`; never merge `qa` into `main`; write `trig_…`, never a real scheduled-task ID, in any file.
 

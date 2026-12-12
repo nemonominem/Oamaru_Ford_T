@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oamaru 1914 dashboard</title>
+<meta name="claude:search" content="Project dashboard for a 1914 Ford Model T driving game: open tasks for the owner, tonight's build plan, bug-ledger counts and urgent issues, recent QA runs, decisions, peer reviews and research notes, with links to play the game and to its build project. A status board or control room view.">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--band:light-dark(#0b1f4b,#070f26);--bg:light-dark(#fff,#0d1630);--panel:light-dark(#f4f6fb,#131e3d);--ink:light-dark(#0e1733,#e8ecf7);--mute:light-dark(#56607a,#9aa5c4);--rule:light-dark(#dfe3ee,#26325a);--acc:#e0115f;--on:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.08;margin:0}
+a{color:inherit;text-decoration-color:var(--acc);text-underline-offset:3px}
+a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.w{max-width:1240px;margin:0 auto;padding:0 18px}
+section{padding:26px 0;border-top:1px solid var(--rule)}
+h2{font-size:24px;margin-bottom:12px}
+.mute{color:var(--mute);font-size:14px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script><style>
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--band);color:var(--on);padding:26px 0 22px}
+header h1{font-size:clamp(32px,5vw,48px);font-weight:800}
+header p{margin:6px 0 16px;opacity:.85}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+.links a{color:var(--on);border:1.5px solid rgba(255,255,255,.5);border-radius:999px;padding:6px 14px;text-decoration:none;font-weight:500;min-height:44px;display:inline-flex;align-items:center}
+.links a:first-child{background:var(--acc);border-color:var(--acc)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:18px}
+.kpi{background:rgba(255,255,255,.08);border-radius:8px;padding:10px 14px}
+.kpi b{display:block;font:800 34px/1 "Red Hat Display",sans-serif}
+.kpi span{font-size:13px;opacity:.85}
+</style>
+<header><div class="w"><h1>Oamaru 1914: project dashboard</h1><p id="built">Built from branch qa.</p><nav class="links" id="links"></nav><div class="kpis" id="kpis"></div></div></header>
+
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--rule);border-left:5px solid var(--acc);border-radius:6px;padding:14px 16px}
+.card h3{margin:0 0 6px;font:700 17px/1.25 "Red Hat Display",sans-serif}
+.card p{margin:0;font-size:15px;overflow-wrap:anywhere}
+.tag{display:inline-block;font:700 12px/1.6 "Red Hat Text",sans-serif;border:1.5px solid currentColor;border-radius:999px;padding:0 9px;margin-right:6px}
+.hot{color:var(--acc)}
+pre{white-space:pre-wrap;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:14px;font:13.5px/1.5 ui-monospace,Menlo,monospace;max-height:420px;overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th{color:var(--mute);font-weight:500}
+ul.plain{margin:0;padding-left:18px}
+ul.plain li{margin:4px 0;overflow-wrap:anywhere}
+</style>
+<main class="w">
+<section id="tasks"><h2>Needs you</h2><div class="cards" id="t"></div></section>
+<section id="tonight"><h2>Tonight's plan for Gemini</h2><div id="p"></div></section>
+<section id="issues"><h2>Bug ledger (ISSUES.md on main)</h2><div id="i"></div></section>
+<section id="runs"><h2>Recent QA runs</h2><p class="mute">am = 07:23 cloud coding and QA pass; pm = 21:16 evening Gemini slice; older logs are single-day files.</p><div id="r"></div></section>
+<section id="state"><h2>Latest state</h2><ul class="plain" id="s"></ul></section>
+<section id="decisions"><h2>Decisions</h2><div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Decision</th><th>Where</th></tr></thead><tbody id="d"></tbody></table></div></section>
+<section id="reviews"><h2>Peer reviews</h2><div class="cards" id="v"></div></section>
+<section id="research"><h2>Research notes</h2><div class="cards" id="n"></div></section>
+<section><p class="mute">This page holds no data of its own: it is built by scripts/build_dashboard.py on branch qa from dashboard/data/*.json, runs/, STATE.md, PLAN_TONIGHT.md and main's ISSUES.md. Edit those, rebuild, republish.</p></section>
+</main>
+
+<script>
+{
+const D=/*DATA*/null;
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const md=s=>esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/`([^`]+)`/g,"<code>$1</code>");
+const link=(u,t)=>u?`<a href="${esc(u)}">${esc(t)}</a>`:esc(t);
+const nz=iso=>{const d=new Date(iso);return isNaN(d)?esc(iso):new Intl.DateTimeFormat("en-NZ",{timeZone:"Pacific/Auckland",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",hour12:false}).format(d)+" NZ"};
+const $=id=>document.getElementById(id);
+$("built").textContent="Built "+nz(D.built).replace(/<[^>]+>/g,"")+" from branch qa.";
+$("links").innerHTML=D.links.map(l=>`<a href="${esc(l.url)}">${esc(l.label)}</a>`).join("");
+const open=D.tasks.filter(t=>t.status!=="done");
+const I=D.issues;
+const k=[[open.length,"tasks need you"],[I?(I.counts.open||0)+(I.counts.reopened||0):"–","open issues"],[I?(I.counts["fixed-unverified"]||0):"–","fixed, not verified"],[I?I.hot.length:"–","open P0/P1"],[D.runs.length?D.runs[0].file.replace(".md",""):"–","latest run log"]];
+$("kpis").innerHTML=k.map(([n,l])=>`<div class="kpi"><b>${esc(n)}</b><span>${esc(l)}</span></div>`).join("");
+$("t").innerHTML=open.map(t=>`<div class="card"><h3>${esc(t.id)} ${esc(t.title)}</h3><p class="mute">Added ${esc(t.added)} · ${esc(t.status)}</p><p>${esc(t.detail)}</p></div>`).join("")||"<p>Nothing needs you.</p>";
+$("p").innerHTML=D.plan?`<p class="mute">PLAN_TONIGHT.md, written ${nz(D.plan.mtime)} by the morning pass.</p><pre>${esc(D.plan.text)}</pre>`:`<p class="mute">No PLAN_TONIGHT.md yet: the evening run falls back to SCHEDULE.md's row for today.</p>`;
+$("i").innerHTML=I?`<p>${Object.entries(I.counts).sort((a,b)=>b[1]-a[1]).map(([s,n])=>`<span class="tag">${esc(n)} ${esc(s)}</span>`).join("")} of ${I.total}</p>${I.hot.length?`<h3 class="hot">Open P0/P1</h3><div class="scroll"><table class="stack"><thead><tr><th>ID</th><th>Sev</th><th>Summary</th><th>Status</th></tr></thead><tbody>${I.hot.map(r=>`<tr><td>${esc(r.id)}</td><td class="hot">${esc(r.sev)}</td><td>${esc(r.summary)}</td><td>${esc(r.status)}</td></tr>`).join("")}</tbody></table></div>`:"<p>No open P0 or P1.</p>"}`:`<p class="mute">ISSUES.md was not found next to the qa worktree when this page was built.</p>`;
+$("r").innerHTML=`<div class="cards">${D.runs.map(r=>`<div class="card"><h3>${link("https://github.com/nemonominem/Oamaru_Ford_T/blob/qa/runs/"+r.file,r.file.replace(".md",""))}</h3><ul class="plain">${r.heads.map(h=>`<li>${md(h)}</li>`).join("")}</ul></div>`).join("")}</div>`;
+$("s").innerHTML=D.state.map(s=>`<li>${md(s)}</li>`).join("");
+$("d").innerHTML=[...D.decisions].reverse().map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.decision)}</td><td>${esc(x.source)}</td></tr>`).join("");
+$("v").innerHTML=D.reviews.map(v=>`<div class="card"><h3>${link(v.url,v.title)}</h3><p class="mute">${esc(v.date)}${v.where?" · "+esc(v.where):""}</p><p><b>Verdict:</b> ${esc(v.verdict)}</p><p><b>State:</b> ${esc(v.state)}</p>${(v.points||[]).length?`<ul class="plain">${v.points.map(p=>`<li>${esc(p.point)}: <b>${esc(p.state)}</b></li>`).join("")}</ul>`:""}</div>`).join("");
+$("n").innerHTML=D.research.map(n=>`<div class="card"><h3>${esc(n.title)}</h3><p class="mute">${esc(n.date||"date to come")} · ${esc(n.where)}</p><p>${esc(n.summary)}</p></div>`).join("");
+}
+</script>
+</body>
+</html>

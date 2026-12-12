@@ -1,0 +1,7 @@
+[
+ {"title":"Race days and 1914 visual reference","date":"2026-12-06","where":"claude.ai project doc claude/race-days-and-1914-visual-reference-2026-12-06.md; qa: RACE_DAYS.md, VISUAL_REF.md, VISUAL_SPRINT.md","summary":"Seven race days with sun and moon times, the photo and film catalogue, the 1914 street rules (unsealed roads, no-licence town, gas lamps, the Boer War memorial)."},
+ {"title":"History: racing and street life","date":"2026-12-06","where":"claude.ai project doc claude/history-racing-and-street-life-2026-12-06.md; main: HISTORY.md, APPLICATIONS.md","summary":"How one would race a Model T in 1914 and what Oamaru, Dunedin and Invercargill streets were like; Findings vs Applications."},
+ {"title":"Architecture research threads","date":"2026-12-06","where":"qa: ARCH_RESEARCH.md","summary":"Seven threads: town plan, harbour, railway estate, civic and commercial, lighting, industry, materials."},
+ {"title":"UX tournament","date":"2026-11-30","where":"claude.ai project doc claude/ux-tournament-2026-11-30.md","summary":"Multi-model review of the controls and interface; fed the UX roadmap."},
+ {"title":"Moving the game to a proper engine","date":null,"where":"to be filed (see task T-003)","summary":"Discussion on eventually moving the game from the AI Studio React/three.js build to a proper game engine. Content not yet imported."}
+]

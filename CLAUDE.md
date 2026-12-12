@@ -8,4 +8,4 @@ This branch holds Claude's player-QA files for the Oamaru 1914 game; the procedu
 
 - **Before** publishing or updating an artifact: read `ARTIFACTS.json`. Update the live record's artifact instead of publishing a duplicate, following its `publish_procedure`; never write to a frozen, superseded or retired one.
 - **After** publishing a new artifact, or changing what a record states (status, purpose, sources, writer, procedure, link, visibility): update the record (or add one), run `python3 scripts/artifacts_check.py`, commit on branch `qa`, and republish the file to the `Artifacts_Contract` artifact (its link is in the file). A routine republish needs no registry edit. `scripts/artifacts_contract.html` is that page's renderer; it holds no data.
-- Only Gilles retires or deletes an artifact. Propose it on his to-do list (claude.ai project doc `claude/tasks-gilles.md`).
+- Only Gilles retires or deletes an artifact. Propose it as a task on the project dashboard (`dashboard/data/tasks.json`).

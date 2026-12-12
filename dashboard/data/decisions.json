@@ -1,0 +1,13 @@
+[
+ {"date":"2026-11-27","decision":"Claude republishes the game after each passed fix round (gated S6b republish).","source":"SKILL.md S6b"},
+ {"date":"2026-12-03","decision":"No lighter Gemini models in AI Studio; pace work to Gemini's daily credit instead.","source":"SKILL.md 6d"},
+ {"date":"2026-12-06","decision":"History is kept as Findings (HISTORY.md, facts only) and Applications (APPLICATIONS.md, game decisions); the same method applies to architecture and the town fabric.","source":"main: HISTORY.md, APPLICATIONS.md"},
+ {"date":"2026-12-06","decision":"Race mode is a fantasy 'carnival' race: approved artistic licence L-001. Top speed (C-055) deferred.","source":"main: APPLICATIONS.md A-001, ISSUES.md C-054, C-055"},
+ {"date":"2026-12-06","decision":"Trains keep the historical timetable frequency; a scheduled train occasionally has precedence at the crossing in race mode.","source":"main: APPLICATIONS.md A-023, ISSUES.md C-026"},
+ {"date":"2026-12-06","decision":"Race date and time of day are chosen by the player: 7 days (5 seasonal, Carnival = Easter Monday 13 Apr 1914, War Day = Mon 17 Aug 1914 troop train) x sunrise, day, sunset, night.","source":"qa: RACE_DAYS.md"},
+ {"date":"2026-12-09","decision":"'Verified' requires real input on the published build with a screenshot; dev-only hooks give at most 'fixed on dev'.","source":"qa: SKILL.md 4"},
+ {"date":"2026-12-09","decision":"The game code is pushed to GitHub every day so regressions can be audited.","source":"qa: SKILL.md 2c"},
+ {"date":"2026-12-12","decision":"Claude's QA files live on the orphan branch qa (worktree claude-player-qa), never merged into main; scheduled-task ids written as trig_...","source":"qa: SKILL.md 2d"},
+ {"date":"2026-12-12","decision":"Two routines: 07:23 NZ cloud coding and QA pass (PRs, PLAN_TONIGHT.md) and 21:16 NZ Mac evening Gemini slice.","source":"qa: SKILL.md 2e"},
+ {"date":"2026-12-12","decision":"Main artifacts are registered in ARTIFACTS.json on qa; this dashboard covers tasks, reviews, QA runs, decisions and research notes.","source":"qa: ARTIFACTS.json"}
+]
