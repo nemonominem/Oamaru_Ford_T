@@ -1,0 +1,65 @@
+{
+  "schema": "artifacts-contract/1",
+  "project": "Oamaru 1914: Ford Model T driving game (Google AI Studio build, Claude player QA)",
+  "registry_path": "ARTIFACTS.json at the root of branch qa of github.com/nemonominem/Oamaru_Ford_T (on Gilles's Mac: the worktree /Users/gillesdemaneuf/Work/AIStudio/Oamaru_Ford_T/claude-player-qa). Not on main: main is Gemini's workspace, mirrored from AI Studio.",
+  "updated": "2026-12-12T06:20:00Z",
+  "updated_by": "Claude, Oamaru 1914 project chat 'Set up the Artifacts Registry' (12 Dec 2026)",
+  "contract": {
+    "rules": [
+      "This file is the only authority on which main artifacts belong to this project and which of them are live. A copy anywhere else (the Artifacts_Contract page, memory, chat) is a rendering of it.",
+      "Only main artifacts are recorded here. Granular items (emails, reviews, proposals and the like) are tracked inside a main artifact; covered_elsewhere names it as their source of truth. Do not repeat them here.",
+      "Before publishing a new artifact or updating an existing one, read this file. If a live record already serves the purpose, update that artifact; do not publish a second one.",
+      "After publishing a new artifact, or after any change to what a record states (status, purpose, sources, writer, procedure, link, visibility), edit this file in the same piece of work: add or update the record, set its last_updated, then set the top-level updated and updated_by. A routine republish of a live artifact's content changes none of those and needs no edit here.",
+      "Never delete a record. An artifact that is no longer used changes status; its record stays so that old links can be explained.",
+      "A record with status frozen, superseded or retired is never written to. To revive one, set it back to live first and say why in notes.",
+      "When a new artifact replaces an old one, set the old record to superseded and its superseded_by to the new record's id, in the same edit that adds the new record.",
+      "Only the project owner decides that an artifact is retired or deleted. A session proposes; until he answers, the record stays as it is and the question goes on the project's to-do list (Gilles's to-do list: the claude.ai project doc claude/tasks-gilles.md in the \"Ford T Oamaru 1914\" project).",
+      "After editing this file, run scripts/artifacts_check.py, commit the file on branch qa (the Mac's QA routine pushes qa at the end of each evening run), and republish it to the Artifacts_Contract artifact (file ARTIFACTS.json, nothing else changes). A session that cannot publish skips that step; any later session that can publish compares the page's 'updated' with this file's and republishes if the page is behind."
+    ],
+    "status": {
+      "live": "In use. Sessions update it in place.",
+      "frozen": "Kept as a record of a finished task, still worth opening. Never updated.",
+      "superseded": "Replaced by the artifact named in superseded_by. Never updated.",
+      "retired": "No longer needed and safe to delete. Never updated."
+    },
+    "fields": {
+      "id": "Stable kebab-case key, unique in this file. Never reused.",
+      "title": "The artifact's title as published.",
+      "url": "Its link. null only between creation and first publish.",
+      "slug": "Server slug (UUID) if the host has one, else null.",
+      "kind": "What it is: page, doc, sheet, slides, other.",
+      "purpose": "One or two sentences: the job it does and for whom.",
+      "status": "live | frozen | superseded | retired.",
+      "superseded_by": "id of the replacing record, required when status is superseded, else null.",
+      "sources": "Paths of the files it is built from, each prefixed repo:, project-files: or device:.",
+      "written_by": "The script, workflow or kind of session that publishes it.",
+      "publish_procedure": "The steps a session must follow to update it, or null if none beyond a plain republish.",
+      "visibility": "owner | shared | public, as last observed.",
+      "last_updated": "UTC time of the last publish known to this registry. Refreshed whenever the record is edited, not on every routine republish, so it is a lower bound.",
+      "notes": "Anything else a cold reader needs. May be empty."
+    },
+    "covered_elsewhere": "A list of {items, source_of_truth, where}: a kind of granular item, the id of the live main artifact that tracks it, and where inside it."
+  },
+  "artifacts": [
+    {
+      "id": "artifacts-contract",
+      "title": "Artifacts_Contract",
+      "url": "https://claude.ai/artifact/3S3q5wM1JGWZZRBjPM1LoL",
+      "slug": "13b19d73-0542-4de4-aa32-20415ae204ab",
+      "kind": "page",
+      "purpose": "Renders this registry so that Gilles can see which Oamaru 1914 main artifacts are live and which are historical.",
+      "status": "live",
+      "superseded_by": null,
+      "sources": [
+        "repo:ARTIFACTS.json",
+        "repo:scripts/artifacts_contract.html"
+      ],
+      "written_by": "Any session that edits ARTIFACTS.json.",
+      "publish_procedure": "After editing ARTIFACTS.json and running python3 scripts/artifacts_check.py, publish ARTIFACTS.json alone to this artifact (patch mode). index.html is the renderer (scripts/artifacts_contract.html, copied from the Roman Roads project) and changes only if the renderer changes.",
+      "visibility": "owner",
+      "last_updated": "2026-12-12T06:19:15Z",
+      "notes": "The page holds no data of its own; it fetches ARTIFACTS.json. Separate from the Artifacts_Contract pages of the WHO, Roman Roads, Kim Ju Ae, Mayor Brown and FBRA/PC120 projects. repo: paths in this file are relative to the root of branch qa."
+    }
+  ],
+  "covered_elsewhere": []
+}

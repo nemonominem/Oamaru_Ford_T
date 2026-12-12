@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Artifacts_Contract</title>
+<meta name="claude:search" content="A registry page that lists a project's published artifacts and working documents (reviews, reports, notes, plans) with their status: live, frozen, superseded or retired. Each entry shows where the item is, its purpose, who writes it and when it last changed; buttons filter by kind. The rules sessions follow come last. A plain view of an ARTIFACTS.json file, also called an artifact inventory or index.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;800&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: one column, summary first, live items first, then a historical section (frozen, superseded, retired), then what is covered elsewhere, then the rules. Same tokens as the project's board. */
+:root{
+  --band:#0b1f4b; --bg:#ffffff; --panel:#f6f7fb; --ink:#0e1733; --mute:#56607a; --rule:#dfe3ee; --acc:#e0115f; --on:#ffffff;
+  --live:#1d7a4f; --frozen:#2b5fb8; --superseded:#9a6200; --retired:#6b7280;
+  --display:"Red Hat Display",system-ui,sans-serif; --body:"Red Hat Text",system-ui,sans-serif; --mono:"Red Hat Mono",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --band:#070f26; --bg:#0d1630; --panel:#131e3d; --ink:#e8ecf7; --mute:#9aa5c4; --rule:#26325a;
+  --live:#4cc38a; --frozen:#7fa8f0; --superseded:#e0a340; --retired:#9aa3b5; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --band:#070f26; --bg:#0d1630; --panel:#131e3d; --ink:#e8ecf7; --mute:#9aa5c4; --rule:#26325a;
+  --live:#4cc38a; --frozen:#7fa8f0; --superseded:#e0a340; --retired:#9aa3b5; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--body)}
+header{background:var(--band);color:var(--on);padding:22px 20px}
+header .in,main{max-width:980px;margin:0 auto}
+h1{font:800 26px/1.1 var(--display);letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
+header p{margin:0;opacity:.85;font-size:14px}
+main{padding:20px;display:flex;flex-direction:column;gap:26px}
+h2{font:600 18px/1.2 var(--display);letter-spacing:-.01em;margin:0 0 10px}
+h3{font:600 15px/1.2 var(--display);margin:18px 0 8px;color:var(--mute)}
+.counts{display:flex;flex-wrap:wrap;gap:8px}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1.5px solid currentColor;border-radius:999px;padding:1px 10px;font:700 12px/1.6 var(--body);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.s-live{color:var(--live)}.s-frozen{color:var(--frozen)}.s-superseded{color:var(--superseded)}.s-retired{color:var(--retired)}
+.counts .pill b{font-variant-numeric:tabular-nums}
+.list{display:flex;flex-direction:column;gap:12px}
+.art{border:1px solid var(--rule);border-left:5px solid var(--st);border-radius:6px;background:var(--panel);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.art.off{background:transparent}
+.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px}
+.top a,.top .t{font:600 17px/1.25 var(--display);color:var(--ink)}
+.top a{text-decoration:underline;text-decoration-color:var(--acc);text-underline-offset:3px}
+.top a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.id{font:12px var(--mono);color:var(--mute)}
+.kind{font:700 11px/1.7 var(--body);text-transform:uppercase;letter-spacing:.05em;color:var(--mute);border:1px solid var(--rule);border-radius:4px;padding:0 6px;background:var(--bg)}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.filters button{font:500 13px var(--body);color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:999px;padding:3px 12px;cursor:pointer}
+.filters button[aria-pressed="true"]{background:var(--band);color:var(--on);border-color:var(--band)}
+.filters button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.art[hidden]{display:none}
+.purpose{margin:0 0 6px;max-width:68ch}
+dl{display:grid;grid-template-columns:130px 1fr;gap:4px 14px;margin:0;font-size:13.5px}
+dt{color:var(--mute)}
+dd{margin:0;min-width:0;overflow-wrap:anywhere}
+dd ul{margin:0;padding:0;list-style:none}
+code{font:12.5px var(--mono)}
+.sup{font-weight:700}
+ol.rules{margin:0;padding-left:22px;max-width:72ch;display:flex;flex-direction:column;gap:6px}
+table.st{border-collapse:collapse;font-size:13.5px}
+table.st td{padding:4px 12px 4px 0;vertical-align:top}
+.err{border:1.5px solid var(--acc);border-radius:6px;padding:12px 14px}
+footer{color:var(--mute);font-size:12.5px;border-top:1px solid var(--rule);padding-top:12px}
+@media (max-width:520px){dl{grid-template-columns:1fr}dt{margin-top:4px}}
+</style>
+</head>
+<body>
+<header><div class="in"><h1 id="h">Artifacts registry</h1><p id="sub">Loading ARTIFACTS.json…</p></div></header>
+<main id="m"></main>
+<script>
+const ORDER=["live","frozen","superseded","retired"];
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function when(iso){
+  if(!iso)return "not yet published";
+  const d=new Date(iso); if(isNaN(d))return esc(iso);
+  const nz=new Intl.DateTimeFormat("en-NZ",{timeZone:"Pacific/Auckland",day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}).format(d);
+  return nz+" NZ ("+iso.slice(0,16).replace("T"," ")+" UTC)";
+}
+const web=l=>/^https:\/\//.test(l||"");
+function row(k,v){return v?`<dt>${k}</dt><dd>${v}</dd>`:""}
+function art(a,byId){
+  const sup=a.superseded_by?(()=>{const n=byId[a.superseded_by];return `<span class="sup">Replaced by ${n?`<a href="${web(n.url)?esc(n.url):"#"+esc(n.id)}">${esc(n.title)}</a>`:esc(a.superseded_by)}</span>`})():"";
+  const title=web(a.url)?`<a href="${esc(a.url)}">${esc(a.title)}</a>`:`<span class="t">${esc(a.title)}</span>`;
+  const where=a.url&&!web(a.url)?`<code>${esc(a.url)}</code>`:"";
+  const src=(a.sources||[]).length?`<ul>${a.sources.map(s=>`<li><code>${esc(s)}</code></li>`).join("")}</ul>`:"";
+  return `<article class="art s-${esc(a.status)}${a.status==="live"?"":" off"}" style="--st:currentColor" id="${esc(a.id)}" data-kind="${esc(a.kind)}">
+   <div class="top"><span class="pill">${esc(a.status)}</span><span style="color:var(--ink)">${title}</span><span class="kind">${esc(a.kind)}</span><span class="id">${esc(a.id)} · ${esc(a.visibility)}</span></div>
+   <div style="color:var(--ink);display:flex;flex-direction:column;gap:8px">
+   <p class="purpose">${esc(a.purpose)}</p>
+   <dl>${row("Where",where)}${row("Replaced",sup)}${row("Last updated",when(a.last_updated))}${row("Written by",esc(a.written_by))}${row("To update it",esc(a.publish_procedure))}${row("Sources",src)}${row("Notes",esc(a.notes))}</dl>
+   </div></article>`;
+}
+(async()=>{
+  const m=document.getElementById("m"),sub=document.getElementById("sub");
+  let R;
+  try{R=await (await fetch("ARTIFACTS.json",{cache:"no-store"})).json()}
+  catch(e){sub.textContent="Could not load ARTIFACTS.json.";m.innerHTML='<p class="err">The registry file is missing from this artifact or is not valid JSON. Republish ARTIFACTS.json from the project root.</p>';return}
+  const A=R.artifacts||[],byId=Object.fromEntries(A.map(a=>[a.id,a]));
+  document.getElementById("h").textContent="Artifacts registry: "+(R.project||"");
+  sub.textContent="Registry file updated "+when(R.updated).replace(/<[^>]+>/g,"")+" by "+(R.updated_by||"unknown")+".";
+  const counts=ORDER.map(s=>`<span class="pill s-${s}"><b>${A.filter(a=>a.status===s).length}</b> ${s}</span>`).join("");
+  const sorted=[...A].sort((x,y)=>ORDER.indexOf(x.status)-ORDER.indexOf(y.status)||String(y.last_updated||"").localeCompare(String(x.last_updated||"")));
+  const C=R.contract||{};
+  const kinds=[...new Set(sorted.map(a=>a.kind))];
+  const filters=`<div class="filters" role="group" aria-label="Filter by kind"><button type="button" data-k="" aria-pressed="true">All ${A.length}</button>${kinds.map(k=>`<button type="button" data-k="${esc(k)}" aria-pressed="false">${esc(k)} ${A.filter(a=>a.kind===k).length}</button>`).join("")}</div>`;
+  const live=sorted.filter(a=>a.status==="live"),hist=sorted.filter(a=>a.status!=="live");
+  const S=C.scope||{};
+  m.innerHTML=`<section><div class="counts">${counts}</div></section>
+  <section>${filters}</section>
+  <section><h2>Live: in use, updated in place (${live.length})</h2><p class="purpose">Update these, never publish a second one.</p><div class="list">${live.map(a=>art(a,byId)).join("")||"<p>No live items.</p>"}</div></section>
+  <section><h2>Historical: not live, never written to (${hist.length})</h2><p class="purpose">Frozen, superseded and retired artifacts, kept so that old links can be explained.</p>${ORDER.slice(1).filter(s=>hist.some(a=>a.status===s)).map(s=>`<div class="grp"><h3>Not live / ${s}</h3><div class="list">${hist.filter(a=>a.status===s).map(a=>art(a,byId)).join("")}</div></div>`).join("")||"<p>No historical items.</p>"}</section>
+  <section><h2>What each status means</h2><table class="st">${ORDER.map(s=>`<tr><td><span class="pill s-${s}">${s}</span></td><td>${esc((C.status||{})[s])}</td></tr>`).join("")}</table></section>
+  ${(R.covered_elsewhere||[]).length?`<section><h2>Covered elsewhere, not repeated here</h2><p class="purpose">These items are tracked inside a main artifact, which is their only source of truth.</p><table class="st">${R.covered_elsewhere.map(c=>{const n=byId[c.source_of_truth];return `<tr><td><b>${esc(c.items)}</b></td><td>${n&&web(n.url)?`<a href="${esc(n.url)}">${esc(n.title)}</a>`:esc(c.source_of_truth)}: ${esc(c.where)}</td></tr>`}).join("")}</table></section>`:""}
+  ${S.in?`<section><h2>What belongs here</h2><p class="purpose">${esc(S.in)}</p><p class="purpose">Left out: ${esc(S.out)}</p><p class="purpose">${esc(S.sets)}</p></section>`:""}
+  <section><h2>Rules for every session</h2><ol class="rules">${(C.rules||[]).map(r=>`<li>${esc(r)}</li>`).join("")}</ol></section>
+  <footer>This page holds no data of its own. It renders <code>${esc(R.registry_path||"ARTIFACTS.json")}</code>, schema <code>${esc(R.schema)}</code>. To change anything here, edit that file.</footer>`;
+  m.querySelector(".filters").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+    m.querySelectorAll(".filters button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+    m.querySelectorAll(".art").forEach(x=>x.hidden=!!b.dataset.k&&x.dataset.kind!==b.dataset.k);
+    m.querySelectorAll(".grp").forEach(g=>g.hidden=![...g.querySelectorAll(".art")].some(x=>!x.hidden))});
+})();
+</script>
+</body>
+</html>
