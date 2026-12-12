@@ -1,8 +1,30 @@
 [
- {"id":"T-001","title":"Clear the bot checks on Papers Past and Culture Waitaki","status":"open","added":"2026-12-10",
-  "detail":"When: in a live chat with Claude, with the Claude desktop app open on the Mac. In the built-in browser, open https://paperspast.natlib.govt.nz/newspapers/OAM19160415.2.4 and https://collection.culturewaitaki.org.nz/objects/101980 and complete any 'confirm you are human' check yourself, then tell Claude. Claude never solves or works around a check itself. Unlocks: 1914 newspaper evidence on street surfaces and shop occupants, and the Tyne Street photo (object 101980)."},
- {"id":"T-002","title":"Go through old photos of Oamaru with Claude","status":"open","added":"2026-12-10",
-  "detail":"After T-001. Questions, in order: (1) How wide is Thames Street, kerb to kerb and building to building (H-049)? Decides A-031. (2) At what angles do Harbour, Tyne, Itchen, Thames and Severn Streets meet? The game draws them all square. (3) Did the Star and Garter have a veranda or balcony in 1914 (H-044)? (4) What did the Cape Wanbrow signal hut look like (H-045)? Start with VR-001 (https://collection.culturewaitaki.org.nz/objects/100651) and VR-004 (https://collection.culturewaitaki.org.nz/objects/100646). Claude records findings in VISUAL_REF.md and HISTORY.md."},
- {"id":"T-003","title":"Say where the game-engine discussion is, so it can be filed as a research note","status":"open","added":"2026-12-12",
-  "detail":"The discussion on eventually moving the game to a proper engine is not visible from the Oamaru project chat. Point Claude to the chat, channel or file; it will be summarised under Research notes here."}
+ {
+  "id": "T-001",
+  "title": "Clear the bot checks on Papers Past and Culture Waitaki",
+  "status": "open",
+  "added": "2026-12-10",
+  "detail": "When: in a live chat with Claude, with the Claude desktop app open on the Mac. In the built-in browser, open https://paperspast.natlib.govt.nz/newspapers/OAM19160415.2.4 and https://collection.culturewaitaki.org.nz/objects/101980 and complete any 'confirm you are human' check yourself, then tell Claude. Claude never solves or works around a check itself. Unlocks: 1914 newspaper evidence on street surfaces and shop occupants, and the Tyne Street photo (object 101980)."
+ },
+ {
+  "id": "T-002",
+  "title": "Go through old photos of Oamaru with Claude",
+  "status": "open",
+  "added": "2026-12-10",
+  "detail": "After T-001. Questions, in order: (1) How wide is Thames Street, kerb to kerb and building to building (H-049)? Decides A-031. (2) At what angles do Harbour, Tyne, Itchen, Thames and Severn Streets meet? The game draws them all square. (3) Did the Star and Garter have a veranda or balcony in 1914 (H-044)? (4) What did the Cape Wanbrow signal hut look like (H-045)? Start with VR-001 (https://collection.culturewaitaki.org.nz/objects/100651) and VR-004 (https://collection.culturewaitaki.org.nz/objects/100646). Claude records findings in VISUAL_REF.md and HISTORY.md."
+ },
+ {
+  "id": "T-003",
+  "title": "Say where the game-engine discussion is, so it can be filed as a research note",
+  "status": "open",
+  "added": "2026-12-12",
+  "detail": "The discussion on eventually moving the game to a proper engine is not visible from the Oamaru project chat. Point Claude to the chat, channel or file; it will be summarised under Research notes here."
+ },
+ {
+  "id": "T-004",
+  "title": "Sync AI Studio with GitHub (Step 1 Pull, then Step 2 Push) so tonight's C-085 pass reaches main",
+  "status": "open",
+  "added": "2026-12-12",
+  "detail": "Gemini finished pass 1 (C-085, U-012 bookkeeping) cleanly on 12 Dec 21:27 NZ but cannot push from its sandbox, and Claude's click on Step 1 Pull was blocked by auto mode. In AI Studio (https://aistudio.google.com/apps/fea81c08-88c4-4ec1-b83d-4c03fcd706a1), open the GitHub panel: Step 1 Pull (brings PR #1/#2 into the workspace; Gemini already merged them by hand, check nothing doubles), then Step 2 Push with message 'v1.9.4 2026-12-12 pass 1: C-085 U-012'. Or tell Claude it may click those two buttons in the evening runs. Unblocks: Phase B passes, the GitHub snapshot and the v1.9.4 republish."
+ }
 ]
