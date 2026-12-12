@@ -1,7 +1,15 @@
 import React from 'react';
+import {
+  ControlHintRow,
+  InputDeviceKind,
+  getCameraHintRows,
+  getControlSchemeLabel,
+  getDeviceDisplayName,
+  getDrivingHintRows,
+} from '../sim/controlSchemes';
 import { ControlMode } from '../sim/types';
 
-export type InputDeviceKind = 'keyboard' | 'gamepad' | 'touch';
+export type { InputDeviceKind };
 
 interface ControlsHintOverlayProps {
   visible: boolean;
@@ -12,11 +20,6 @@ interface ControlsHintOverlayProps {
   isPortrait: boolean;
   gyroLookEnabled?: boolean;
   touchSteerMode?: 'pad' | 'buttons';
-}
-
-interface HintRow {
-  label: string;
-  glyphs: string[];
 }
 
 const KeyGlyph: React.FC<{ children: React.ReactNode; compact?: boolean }> = ({
@@ -31,149 +34,6 @@ const KeyGlyph: React.FC<{ children: React.ReactNode; compact?: boolean }> = ({
     {children}
   </span>
 );
-
-function getDrivingRows(
-  inputDevice: InputDeviceKind,
-  controlMode: ControlMode,
-  compact: boolean,
-  touchSteerMode: 'pad' | 'buttons'
-): HintRow[] {
-  if (inputDevice === 'touch') {
-    const steerLabel = touchSteerMode === 'buttons' ? ['◀ Left', '▶ Right'] : ['Brass Arc'];
-    if (controlMode === 'authentic') {
-      return compact
-        ? [
-            { label: 'Steer / Eng', glyphs: [touchSteerMode === 'buttons' ? '◀ ▶' : 'Arc', 'Horn', 'Crank'] },
-            { label: 'Low / Brk', glyphs: ['▲ Low', '■ Brake'] },
-            { label: 'Rev / Lever', glyphs: ['↺ Rev', 'Lever', 'Thr'] },
-          ]
-        : [
-            { label: 'Pedals', glyphs: ['▲ Low', '■ Brake', '↺ Rev'] },
-            { label: 'Hand Levers', glyphs: ['Lever', 'Thr −/+', 'Spk −/+'] },
-            { label: 'Steer', glyphs: steerLabel },
-            { label: 'Horn / Start', glyphs: ['Horn', 'Ign', 'Crank'] },
-          ];
-    }
-    return compact
-      ? [
-          { label: 'Steer', glyphs: steerLabel },
-          { label: 'Drive / Brk', glyphs: ['▲ Drive', '■ Brake'] },
-          { label: 'Rev / Eng', glyphs: ['↺ Rev', 'Horn', 'Ign'] },
-        ]
-      : [
-          { label: 'Steer', glyphs: steerLabel },
-          { label: 'Drive / Brake', glyphs: ['▲ Drive', '■ Brake'] },
-          { label: 'Reverse', glyphs: ['↺ Rev'] },
-          { label: 'Horn / Start', glyphs: ['Horn', 'Ign', 'Crank'] },
-        ];
-  }
-
-  if (inputDevice === 'gamepad') {
-    if (controlMode === 'authentic') {
-      return compact
-        ? [
-            { label: 'Steer', glyphs: ['L-Stick'] },
-            { label: '3 Pedals', glyphs: ['A Low', 'LT Brk', 'B Rev'] },
-            { label: 'Levers / Horn', glyphs: ['RB Park', 'Y Horn', 'X Ign'] },
-          ]
-        : [
-            { label: 'Steer', glyphs: ['L-Stick'] },
-            { label: 'Low / Brake / Rev', glyphs: ['A', 'LT', 'B'] },
-            { label: 'Park / Throttle', glyphs: ['RB', 'RT'] },
-            { label: 'Horn / Crank', glyphs: ['Y Horn', 'X Ign/Crank'] },
-          ];
-    }
-    return compact
-      ? [
-          { label: 'Steer', glyphs: ['L-Stick'] },
-          { label: 'Drive / Brake', glyphs: ['RT', 'LT'] },
-          { label: 'Gear / Horn', glyphs: ['B Rev', 'A Park', 'Y Horn'] },
-        ]
-      : [
-          { label: 'Steer', glyphs: ['L-Stick'] },
-          { label: 'Throttle / Brake', glyphs: ['RT', 'LT'] },
-          { label: 'Reverse / Park', glyphs: ['B', 'A'] },
-          { label: 'Horn / Crank', glyphs: ['Y Horn', 'X Ign/Crank'] },
-        ];
-  }
-
-  // Keyboard
-  if (controlMode === 'authentic') {
-    return compact
-      ? [
-          { label: 'Steer', glyphs: ['A', 'D'] },
-          { label: '3 Pedals', glyphs: ['Shift Low', 'S Brk', 'X Rev'] },
-          { label: 'Levers / Start', glyphs: ['Space', 'Q/E', 'H', 'I/C'] },
-        ]
-      : [
-          { label: 'Steer', glyphs: ['A', 'D', '◀', '▶'] },
-          { label: 'Low / Rev / Brake', glyphs: ['Shift', 'X', 'S'] },
-          { label: 'Lever / Spark / Thr', glyphs: ['Space', 'Q/E', 'W'] },
-          { label: 'Horn / Ign / Crank', glyphs: ['H', 'I', 'C'] },
-        ];
-  }
-
-  return compact
-    ? [
-        { label: 'Steer', glyphs: ['A', 'D'] },
-        { label: 'Drive / Brake', glyphs: ['W', 'S'] },
-        { label: 'Gear / Horn', glyphs: ['X Rev', 'Space', 'H', 'I/C'] },
-      ]
-    : [
-        { label: 'Steer', glyphs: ['A', 'D', '◀', '▶'] },
-        { label: 'Throttle / Brake', glyphs: ['W', 'S'] },
-        { label: 'Reverse / Park', glyphs: ['X', 'Space'] },
-        { label: 'Horn / Ign / Crank', glyphs: ['H', 'I', 'C'] },
-      ];
-}
-
-function getCameraRows(
-  inputDevice: InputDeviceKind,
-  gyroLookEnabled: boolean,
-  compact: boolean
-): HintRow[] {
-  if (inputDevice === 'touch') {
-    return compact
-      ? [
-          { label: 'Look', glyphs: [gyroLookEnabled ? 'Gyro / Drag' : 'Drag Sky'] },
-          { label: 'Views 1–4', glyphs: ['Pause → Camera'] },
-          { label: 'Map / Hide', glyphs: ['Map', 'K'] },
-        ]
-      : [
-          { label: 'Head-Look', glyphs: [gyroLookEnabled ? 'Gyro / Drag' : 'Drag View'] },
-          { label: 'Views & Photo', glyphs: ['Pause → Camera'] },
-          { label: 'Map & Sheet', glyphs: ['Map', 'Pause'] },
-        ];
-  }
-
-  if (inputDevice === 'gamepad') {
-    return compact
-      ? [
-          { label: 'Head-Look', glyphs: ['R-Stick'] },
-          { label: 'Centre / Back', glyphs: ['R3', 'RB'] },
-          { label: 'Views / Pause', glyphs: ['D-Pad 1–4', 'Menu'] },
-        ]
-      : [
-          { label: 'Head-Look', glyphs: ['R-Stick'] },
-          { label: 'Recentre / Back', glyphs: ['R3', 'RB'] },
-          { label: 'Views 1–4', glyphs: ['D-Pad'] },
-          { label: 'Postcard / Pause', glyphs: ['Share / F2', 'Menu'] },
-        ];
-  }
-
-  return compact
-    ? [
-        { label: 'Views', glyphs: ['1', '2', '3', '4'] },
-        { label: 'Look', glyphs: ['RMB', 'G', 'B', 'Z'] },
-        { label: 'Card / Pause', glyphs: ['F2', 'K', 'Esc'] },
-      ]
-    : [
-        { label: 'Views', glyphs: ['1', '2', '3', '4'] },
-        { label: 'Head-Look', glyphs: ['RMB Drag', 'G'] },
-        { label: 'Back / Recentre', glyphs: ['B', 'Z'] },
-        { label: 'Card / Hide / Pause', glyphs: ['F2', 'K', 'Esc'] },
-      ];
-}
 
 interface ControlsGuideCardsProps {
   inputDevice: InputDeviceKind;
@@ -196,16 +56,14 @@ export const ControlsGuideCards: React.FC<ControlsGuideCardsProps> = ({
   showHideHint = false,
   cardClassName = '',
 }) => {
-  const deviceTitle =
-    inputDevice === 'gamepad' ? 'Gamepad' : inputDevice === 'touch' ? 'Touch' : 'Keyboard';
-  const drivingTitle =
-    controlMode === 'authentic' ? `3-Pedal · ${deviceTitle}` : `Driving · ${deviceTitle}`;
+  const deviceTitle = getDeviceDisplayName(inputDevice);
+  const drivingTitle = `${getControlSchemeLabel(controlMode)} · ${deviceTitle}`;
   const cameraTitle = 'View & Camera';
 
-  const drivingRows = getDrivingRows(inputDevice, controlMode, compact, touchSteerMode);
-  const cameraRows = getCameraRows(inputDevice, gyroLookEnabled, compact);
+  const drivingRows = getDrivingHintRows(inputDevice, controlMode, compact, touchSteerMode);
+  const cameraRows = getCameraHintRows(inputDevice, gyroLookEnabled, compact);
 
-  const renderCard = (testId: string, title: string, rows: HintRow[]) => (
+  const renderCard = (testId: string, title: string, rows: ControlHintRow[]) => (
     <section
       key={testId}
       data-testid={testId}
@@ -277,19 +135,17 @@ export const ControlsHintOverlay: React.FC<ControlsHintOverlayProps> = ({
   const isLandscapeTouch = touchControlsEnabled && !isPortrait;
   const compact = touchControlsEnabled;
 
-  const deviceTitle =
-    inputDevice === 'gamepad' ? 'Gamepad' : inputDevice === 'touch' ? 'Touch' : 'Keyboard';
-  const drivingTitle =
-    controlMode === 'authentic' ? `3-Pedal · ${deviceTitle}` : `Driving · ${deviceTitle}`;
+  const deviceTitle = getDeviceDisplayName(inputDevice);
+  const drivingTitle = `${getControlSchemeLabel(controlMode)} · ${deviceTitle}`;
   const cameraTitle = `View & Camera`;
 
-  const drivingRows = getDrivingRows(inputDevice, controlMode, compact, touchSteerMode);
-  const cameraRows = getCameraRows(inputDevice, gyroLookEnabled, compact);
+  const drivingRows = getDrivingHintRows(inputDevice, controlMode, compact, touchSteerMode);
+  const cameraRows = getCameraHintRows(inputDevice, gyroLookEnabled, compact);
 
   const renderCard = (
     testId: string,
     title: string,
-    rows: HintRow[],
+    rows: ControlHintRow[],
     extraClass: string
   ) => (
     <section

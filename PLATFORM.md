@@ -6,7 +6,7 @@
 
 ## Executive Summary
 
-- **Desktop**: **Ready & Feature-Complete** — four clean UI layers (bottom-left `InstrumentPill`, live `LiveHandsStrip` for Horn/Ignition/Crank/3-Pedal levers, top-right `ObjectiveChip` + bottom-centre `CaptionLine`, and `Esc` Pause `WorkshopSheet`), full keyboard/mouse + Gamepad right-stick look control, `WASD` and `3-Pedal` Model T physics, independent-angle WebM recording, Photo mode, and automatic hardware/software-GL scaling.
+- **Desktop**: **Ready & Feature-Complete** — four clean UI layers (bottom-left `InstrumentPill`, live `LiveHandsStrip` for Horn/Ignition/Crank/Authentic 1914 levers, top-right `ObjectiveChip` + bottom-centre `CaptionLine`, and `Esc` Pause `WorkshopSheet`), full keyboard/mouse + Gamepad right-stick look control, `Simple` and `Authentic 1914` Model T physics, independent-angle WebM recording, Photo mode, and automatic hardware/software-GL scaling.
 - **Mobile**: **Playable** (`src/components/MobileTouchControls.tsx`) — responsive touch-hold steering, pedals, ignition, hand-crank, horn, passenger pickup, 3-pedal handbrake cycling/levers, 1-finger canvas drag head-look, opt-in `Gyro Look`, `PauseButton` (`44px+`) opening the pausing `WorkshopSheet` without covering live touch controls, and automatic touch-aware UI hints (`OamaruViewport`, `passengers.ts`, `arthurTour.ts`). Portrait touch band, compass minimap, and proportional brass steering arc follow in Round 3b (`IDEAS.md` §12).
 
 ---
@@ -14,7 +14,7 @@
 ## 1. Desktop Platform
 
 ### Implemented Capabilities
-- **Dual Driving Modes**: Switch between accessible `WASD` and authentic `3-Pedal` (`Shift` Low, `X` Reverse, `S` Brake, `Space` Park/Neutral/High clutch lever, `Q/E` Spark Advance) inside **Pause → Driving Setup** (`WorkshopSheet`, allowed while parked).
+- **Dual Driving Modes**: Switch between accessible `Simple` (automatic shifting) and `Authentic 1914` (`Shift` Low, `X` Reverse, `S` Brake, `Space` Park/Neutral/High hand lever, `Q/E` Spark Advance) inside **Pause → Driving Setup** (`WorkshopSheet`, allowed while parked), with live per-device control summaries (`src/sim/controlSchemes.ts`).
 - **Camera, Photo Mode & Recording**:
   - `1–4` switch instantly between Driver/Passenger Cockpit, Chase, Bonnet, and Cinema Director Orbit; **Camera & Postcard** in `WorkshopSheet` also launches **Photo Mode** (hides HUD chrome and displays `PHOTO MODE` / `REC · PHOTO MODE` badge).
   - **Conflict-Free Head-Look (Driver, Chase & Bonnet)**: Hold **Right or Middle Mouse** and drag (pointer lock while held with automatic `clientX/Y` fallback; springs smoothly back on release), or press **`G`** (or toggle **Mouse Look (G)** in **Pause → Camera & Postcard**) for hold-free pointer-lock mouse look (`Esc` releases cleanly without touching driving controls). In **Chase (`2`)**, head-look orbits the camera around the car. Hold **`B`** for a quick over-the-shoulder look-back (`±105°` toward last look side), press **`Z`** to recentre anytime, or use **Gamepad right stick** (`axes[2..3]`, deadzone `0.15`). A one-time desktop hint appears on first drive in Driver view. `Shift` remains unconditionally dedicated to the 3-Pedal Low pedal and arrow keys drive uninterrupted.
@@ -23,9 +23,9 @@
   - **Layer 1 (`InstrumentPill`)**: Always-visible compact pill (`mph`, `L/H/R/N`, `PARK`, `HOT` overheat warning, `Thr`/`Spk` in 3-Pedal, and `P.../11 · L... · clock` strictly in `Race` mode).
   - **Layer 2 (`LiveHandsStrip` / `MobileTouchControls`)**: Live driving controls (`Horn`, `Ignition`, `Crank`, and `3-Pedal` levers/pedals) stay outside the pause sheet so hands never freeze behind menus.
   - **Layer 3 (`ObjectiveChip` + `CaptionLine`)**: Single top-right objective chip docked under `1914 Map` (`Arthur · 21 m`, active tour/lesson/passenger/errand status) and strictly one bottom-centre `CaptionLine` (`Arthur > Prompt/Warn > Chatter/Baa-bara`).
-  - **Layer 4 (`WorkshopSheet`, `Esc` or `Pause` button)**: Pauses simulation, audio, and speech synthesis cleanly (`window.__oamaruQa.snapshot().paused === true`) without altering gear or handbrake, with 4 tabs (**Map & Journal** incl. 21 Heritage Plaques w/ `Drive Here`, Passengers, Errands, and 6 Milestones; **Driving Setup**; **Camera & Postcard**; **Settings** incl. Weather, `Day/Dusk/Night/Cycle` presets, Auto Weather, Audio, `Fun`/`Realistic` Graphics Quality, Full/Minimal HUD, Unity C# scripts, and full key guide), plus `Reset Car / Restart Grid`, `Pre-Race / Race` switch (with confirm when leaving Race), and `Title`.
-- **Safe Keys & Period Postcard Snapshots (`F2` / `F12`, Hold `R`)**:
-  - Pressing `F2` or `F12` (or clicking `Postcard` in Camera & Postcard) renders the active camera view synchronously onto an archival 1914 cream postcard mat.
+  - **Layer 4 (`WorkshopSheet`, `Esc` or `Pause` button)**: Pauses simulation, audio, and speech synthesis cleanly (`window.__oamaruQa.snapshot().paused === true`) without altering gear or handbrake, with 4 tabs (**Map & Journal** incl. 21 Heritage Plaques w/ `Drive Here`, Passengers, Errands, and 6 Milestones; **Driving Setup**; **Camera & Postcard**; **Settings** incl. Weather, `Day/Dusk/Night/Cycle` presets, Auto Weather, Audio, `Fun`/`Realistic` Graphics Quality, Full/Minimal HUD, Unity C# scripts, and full key guide), plus `Reset Car / Restart Grid`, `Pre-Race / Race` switch (with confirm when leaving Race), and `Main Menu`.
+- **Safe Keys & Period Postcard Snapshots (`F2`, Hold `R`)**:
+  - Pressing `F2` (or clicking `Postcard` in Camera & Postcard) renders the active camera view synchronously onto an archival 1914 cream postcard mat.
   - Tapping `R` ignores accidental bumps; holding **`R` for `1s`** resets the Model T to Harbour Street start.
   - **`HUD` (`KeyU`) & Optional Controls Overlay (`KeyK`)**: `KeyU` cycles **Full** and **Minimal** HUD while keeping `InstrumentPill` visible; `KeyK` (or **Settings → Controls (`K`)**) toggles the left/right device-aware `ControlsHintOverlay` (`keyboard`, `gamepad`, or `touch` glyphs), which also auto-shows on the first drive and fades out cleanly after ~8 s of driving (`oamaru_1914_controls_overlay_pref_v1` / `_seen_v1`).
 - **Visual Polish & Cinematography** (aligned with `GAME_DESIGN.md` §3 & `plans/visuals/PLAN.md`):
@@ -65,7 +65,7 @@
 | Capability | Desktop (Hardware GL) | Desktop (Software GL Fallback) | Mobile / Touch |
 |---|---|---|---|
 | Control input | Keyboard + Mouse + `LiveHandsStrip` + `WorkshopSheet` | Keyboard + Mouse + `LiveHandsStrip` + `WorkshopSheet` | `MobileTouchControls` + `WorkshopSheet` |
-| Driving modes | `WASD` & `3-Pedal` | `WASD` & `3-Pedal` | `WASD` & `3-Pedal` (incl. Handbrake cycle & `Thr`/`Spk` steppers) |
+| Driving modes | `Simple` & `Authentic 1914` | `Simple` & `Authentic 1914` | `Simple` & `Authentic 1914` (incl. Lever cycle & `Thr`/`Spk` steppers) |
 | Pixel ratio cap | `1.5×` (`Fun`) / `2.0×` (`Realistic`) | `1.0×` (shadows & AA off) | `1.5×` / `2.0×` (or `1.0×` if software GL) |
 | Video recording | `720p @ 30fps` WebM (any angle) | `480p @ 15fps` WebM (any angle) | Browser `MediaRecorder` dependent |
 | Persistence | `localStorage` (`oamaru_1914_records_v1`, `oamaru_1914_achievements_v1`, `oamaru_1914_kiwi_grudge_v1`) | `localStorage` | `localStorage` |

@@ -1,6 +1,6 @@
 # AGENTS.md — Oamaru 1914 (LLM & Contributor Guide)
 
-Welcome to **Oamaru, 1914** (`v1.9.3`, by Gilles DEMANEUF & AIStudio)—a browser-based 3D driving simulation of a 1914 Ford Model T Touring in Victorian Oamaru, New Zealand, built with **React 19, TypeScript, Vite, Tailwind CSS v4, and Three.js**.
+Welcome to **Oamaru, 1914** (`v1.9.4`, by Gilles DEMANEUF & AIStudio)—a browser-based 3D driving simulation of a 1914 Ford Model T Touring in Victorian Oamaru, New Zealand, built with **React 19, TypeScript, Vite, Tailwind CSS v4, and Three.js**.
 
 Read this file first before modifying code or documentation.
 
@@ -19,7 +19,7 @@ Each `.md` file has one clear responsibility. Keep them synchronized whenever fe
 | `TOUCHES.md` | **Granular script, slapstick, wildlife, mechanical, race-tension & cinematography touches** (e.g., Bagpiper cut-off, Kiwi night grudge, Baa-bara film subtitles, Pre-Race partial blockades, North Otago Brewery export casks). Read before altering gameplay or scene scripts so signature details are never reverted (subject to `HISTORY.md`). |
 | `PERSONALITIES.md` | **Character & voice profiles** for all 5 passengers and key town figures (Arthur, Baa-bara, Mrs. Kensington, Tommy, Capt. Pike, Piper Angus, Constable Finch, North Otago Brewery Driver, Kiwi). |
 | `plans/visuals/PLAN.md` | Ordered Three.js shader/rendering pass architecture and strict visual boundaries (e.g., no town-wide bloom). |
-| `FIXES_AUDIT.md` | Chronological release changelog (`v1.0.0` → `v1.9.3`) and regression fix audit. Append new fixes and bump versions here. |
+| `FIXES_AUDIT.md` | Chronological release changelog (`v1.0.0` → `v1.9.4`) and regression fix audit. Append new fixes and bump versions here. |
 | `IDEAS.md` | Feature backlog with verified statuses: **`done`**, **`partial`**, or **`not done`**. Update status and link to `GAME_DESIGN.md` / `PLATFORM.md` when shipped. |
 | `PLATFORM.md` | Desktop & mobile touch capabilities, keyboard shortcuts, and hardware vs. software-GL matrix. |
 | `QA.md` | Low-token headless Playwright **contact-sheet** QA workflow, `window.__oamaruQa` telemetry (spatial, audio, speech), reusable script template, and visual/functional regression checklist. |
@@ -30,11 +30,11 @@ Each `.md` file has one clear responsibility. Keep them synchronized whenever fe
 
 - **`src/App.tsx`**: Top-level app state (`trialMode`, `cameraMode`, `recordCameraMode`, `controlMode`, `qualityMode`, `showHUD`, `weather`, `dayOfYear`, `timeHour`, `errandState`, keyboard shortcuts).
 - **`src/components/`**:
-  - `OamaruViewport.tsx`: Three.js WebGL renderer, camera modes (`cockpit`, `chase`, `bonnet`, `orbit` via `createCinemaDirector`), conflict-free head-look (RMB/MMB drag, `KeyB` look-back `±105°`, `KeyZ` recentre, Gamepad right stick, mobile 1-finger canvas drag & opt-in gyro), independent-angle WebM recorder, period 1914 postcard snapshot (`F2` / `F12`), single `CaptionLine` + `ObjectiveChip` narrative layer, film-style bottom subtitles for Baa-bara, Kiwi grudge sparks & Finch stop-to-clear check, milestone evaluation/toasts, `window.__oamaruQa` runtime/audio/speech telemetry, software-GL fallback (`isSoftwareGl`), solid physics collisions, and HUD overlays.
-  - `InstrumentPill.tsx` & `LiveHandsStrip.tsx`: Compact always-visible speedometer/gear/PARK/HOT pill (showing Race standing only in Race and `Thr/Spk` in `3-Pedal`) plus unpaused desktop live hands strip (`Horn`, `Ignition`, `Crank`, `3-Pedal` levers & pedals).
-  - `WorkshopSheet.tsx`: Pausing 4-tab menu (`Esc` / `PauseButton`: `Map & Journal`, `Driving Setup`, `Camera & Postcard`, `Settings`) with climate/time presets, `Photo Mode`, Heritage Plaques, Passengers, Errands, Milestones, Unity C#/key ref, `Reset Car`, Race confirm switcher, and `Title`.
-  - `MobileTouchControls.tsx`: Coarse-pointer / narrow-screen touch-hold steering, pedals, ignition, crank, horn, passenger, 3-pedal handbrake cycle, and `navigator.vibrate` tactile haptics.
-  - `StartShieldModal.tsx`: Opening heritage shield (`APP_VERSION = 'v1.9.3'`, authors, GitHub URL, 3 direct launch choices: `Learn with Arthur`, `Free drive`, `Race`).
+  - `OamaruViewport.tsx`: Three.js WebGL renderer, camera modes (`cockpit`, `chase`, `bonnet`, `orbit` via `createCinemaDirector`), conflict-free head-look (RMB/MMB drag, `KeyB` look-back `±105°`, `KeyZ` recentre, Gamepad right stick, mobile 1-finger canvas drag & opt-in gyro), independent-angle WebM recorder, period 1914 postcard snapshot (`F2`), single `CaptionLine` + `ObjectiveChip` narrative layer, film-style bottom subtitles for Baa-bara, Kiwi grudge sparks & Finch stop-to-clear check, milestone evaluation/toasts, `window.__oamaruQa` runtime/audio/speech telemetry, software-GL fallback (`isSoftwareGl`), solid physics collisions, and HUD overlays.
+  - `InstrumentPill.tsx` & `LiveHandsStrip.tsx`: Compact always-visible speedometer/gear/PARK/HOT pill (showing Race standing only in Race and `Thr/Spk` in `Authentic 1914`) plus unpaused desktop live hands strip (`Horn`, `Ignition`, `Crank`, `Authentic 1914` levers & pedals).
+  - `WorkshopSheet.tsx`: Pausing 4-tab menu (`Esc` / `PauseButton`: `Map & Journal`, `Driving Setup`, `Camera & Postcard`, `Settings`) with climate/time presets, `Photo Mode`, Heritage Plaques, Passengers, Errands, Milestones, Unity C#/key ref, `Reset Car`, Race confirm switcher, and `Main Menu`.
+  - `MobileTouchControls.tsx`: Coarse-pointer / narrow-screen touch-hold steering, pedals, ignition, crank, horn, passenger, Authentic 1914 handbrake cycle, and `navigator.vibrate` tactile haptics.
+  - `StartShieldModal.tsx`: Opening heritage shield (`APP_VERSION = 'v1.9.4'`, authors, GitHub URL, 3 direct launch choices: `Learn with Arthur`, `Free drive`, `Race`).
   - `MinimapOverlay.tsx`: Live town circuit, landmark, and passenger minimap.
 - **`src/sim/`**:
   - `physics.ts`: Model T planetary transmission (`Low`, `High`, `Reverse`, `Park/Neutral`), spark advance & crank kickback, thermosyphon cooling/boiling, mode-aware blockade collision bounds, single `TRACTION_BRAKE_TABLE` surface-based per-axle friction-circle traction & rear-only brake lockup, lap & courtesy scoring.

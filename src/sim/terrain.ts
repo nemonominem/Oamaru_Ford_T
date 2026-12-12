@@ -728,9 +728,16 @@ export function getRenderedGroundHeight(x: number, z: number): number {
   }
 
   let roadLift = 0;
+  const EDGE_EPS = 1e-6;
   for (let i = 0; i < ROAD_RIBBON_SPECS.length; i++) {
     const r = ROAD_RIBBON_SPECS[i];
-    if (x >= r.xMin && x <= r.xMax && z >= r.zMin && z <= r.zMax && r.yLift > roadLift) {
+    if (
+      x >= r.xMin - EDGE_EPS &&
+      x <= r.xMax + EDGE_EPS &&
+      z >= r.zMin - EDGE_EPS &&
+      z <= r.zMax + EDGE_EPS &&
+      r.yLift > roadLift
+    ) {
       roadLift = r.yLift;
     }
   }

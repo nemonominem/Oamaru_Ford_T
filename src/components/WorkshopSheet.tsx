@@ -51,6 +51,11 @@ import {
   VehicleState,
   WeatherType,
 } from '../sim/types';
+import {
+  CONTROL_SCHEME_META,
+  InputDeviceKind,
+  formatControlSchemeSummary,
+} from '../sim/controlSchemes';
 import { CircuitMapSvg, MinimapSharedData } from './MinimapOverlay';
 import type { RecordingStatusState } from './OamaruViewport';
 
@@ -70,8 +75,10 @@ interface WorkshopSheetProps {
   onRestartRaceGrid: () => void;
   onResetVehicle: () => void;
   onOpenTitle: () => void;
+  arthurTourActive?: boolean;
   controlMode: ControlMode;
   onControlModeChange: (mode: ControlMode) => void;
+  inputDevice?: InputDeviceKind;
   steerSensitivity: number;
   onSteerSensitivityChange: (val: number) => void;
   touchControlsEnabled: boolean;
@@ -154,8 +161,10 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
   onRestartRaceGrid,
   onResetVehicle,
   onOpenTitle,
+  arthurTourActive = false,
   controlMode,
   onControlModeChange,
+  inputDevice = 'keyboard',
   steerSensitivity,
   onSteerSensitivityChange,
   touchControlsEnabled,
@@ -198,7 +207,9 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
 }) => {
   const [journalSub, setJournalSub] = useState<JournalSubTab>('map');
   const [confirmLeaveRace, setConfirmLeaveRace] = useState(false);
+  const [confirmEnterRace, setConfirmEnterRace] = useState(false);
   const [confirmResetCar, setConfirmResetCar] = useState(false);
+  const [confirmMainMenu, setConfirmMainMenu] = useState(false);
   const [devExpanded, setDevExpanded] = useState(false);
   const [selectedScriptIdx, setSelectedScriptIdx] = useState(0);
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
@@ -206,6 +217,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
   if (!open) return null;
 
   const isParked = telemetry.handbrakePos > 0.7 || telemetry.speedMps < 0.25;
+  const effectiveDevice: InputDeviceKind = touchControlsEnabled ? 'touch' : inputDevice;
   const activeErrand = OAMARU_ERRANDS[errandState.errandIndex] ?? OAMARU_ERRANDS[0];
   const unlockedCount = Object.keys(unlockedAchievements).length;
   const activeScript = UNITY_CSHARP_SCRIPTS[selectedScriptIdx] ?? UNITY_CSHARP_SCRIPTS[0];
@@ -234,11 +246,20 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
 
   const handleRequestModeSwitch = (target: TrialMode) => {
     if (target === trialMode) return;
+    setConfirmResetCar(false);
+    setConfirmMainMenu(false);
     if (trialMode === 'race' && target === 'pre-race') {
+      setConfirmEnterRace(false);
       setConfirmLeaveRace(true);
       return;
     }
+    if (trialMode === 'pre-race' && target === 'race') {
+      setConfirmLeaveRace(false);
+      setConfirmEnterRace(true);
+      return;
+    }
     setConfirmLeaveRace(false);
+    setConfirmEnterRace(false);
     onTrialModeChange(target);
     onClose();
   };
@@ -573,19 +594,19 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
 
           {activeTab === 'driving' && (
             <div className="space-y-4">
-              <div className="rounded-xl border border-white/10 bg-white/4 p-4 space-y-2.5">
+              <div className="rounded-xl border border-white/10 bg-white/4 p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="text-sm font-semibold text-[#F6F1E7]">Control Scheme</h3>
                     <p className="text-xs text-[#B7AB98]">
-                      Switch between modern WASD and authentic 1914 3-Pedal & Lever driving.
+                      Switch between Simple automatic shifting and Authentic 1914 3-Pedal &amp; Lever driving.
                     </p>
                   </div>
                   <div className="flex items-center gap-1.5">
                     {(
                       [
-                        { id: 'standard', label: 'WASD' },
-                        { id: 'authentic', label: '3-Pedal' },
+                        { id: 'standard', label: CONTROL_SCHEME_META.standard.label },
+                        { id: 'authentic', label: CONTROL_SCHEME_META.authentic.label },
                       ] as const
                     ).map((opt) => (
                       <button
@@ -605,9 +626,25 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                     ))}
                   </div>
                 </div>
+                <div className="space-y-1.5 border-t border-white/10 pt-2.5 text-xs text-[#CFC5B4]">
+                  {(['standard', 'authentic'] as const).map((schemeId) => (
+                    <p
+                      key={schemeId}
+                      data-testid={`scheme-desc-${schemeId}`}
+                      className={controlMode === schemeId ? 'text-[#F6F1E7]' : 'text-[#B7AB98]'}
+                    >
+                      <strong className="text-[#E8C073]">
+                        {CONTROL_SCHEME_META[schemeId].label}:
+                      </strong>{' '}
+                      {formatControlSchemeSummary(schemeId, effectiveDevice, { touchSteerMode })}
+                    </p>
+                  ))}
+                </div>
                 {!isParked && (
                   <p data-testid="parked-required-hint" className="text-xs text-[#E8C073]">
-                    Engage Park brake (Space) or stop completely before changing control scheme.
+                    {effectiveDevice === 'touch'
+                      ? 'Engage Park brake or stop completely before changing control scheme.'
+                      : 'Engage Park brake (Space) or stop completely before changing control scheme.'}
                   </p>
                 )}
               </div>
@@ -796,7 +833,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                     className="flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#D4A656]/55 bg-[#D4A656]/18 px-3.5 py-1.5 text-xs font-semibold text-[#E8C073] hover:bg-[#D4A656]/28 cursor-pointer"
                   >
                     <Camera className="h-3.5 w-3.5" />
-                    <span>Save Postcard (F2 / F12)</span>
+                    <span>Save Postcard (F2)</span>
                   </button>
                   <button
                     type="button"
@@ -998,10 +1035,10 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                       <div><strong className="text-[#E8C073]">I · C</strong> — Ignition & Hand-Crank</div>
                       <div><strong className="text-[#E8C073]">H · P · L · V</strong> — Horn, Passenger, Lamps, Wiper</div>
                       <div><strong className="text-[#E8C073]">Q / E · Space · X</strong> — Spark, Park Brake, Reverse</div>
-                      <div><strong className="text-[#E8C073]">Shift (3-Pedal)</strong> — Low Gear Pedal</div>
+                      <div><strong className="text-[#E8C073]">Shift (Authentic 1914)</strong> — Low Gear Pedal</div>
                       <div><strong className="text-[#E8C073]">1–4 · RMB Drag / G · B / Z</strong> — Views & Head-Look (Esc exits G)</div>
                       <div><strong className="text-[#E8C073]">U · K · M · Esc</strong> — HUD Minimal, Controls Overlay, Map, Pause</div>
-                      <div><strong className="text-[#E8C073]">Hold R (2.5s) · F2 / F12</strong> — Reset Car, Postcard</div>
+                      <div><strong className="text-[#E8C073]">Hold R (2.5s) · F2</strong> — Reset Car, Postcard</div>
                     </div>
 
                     <div className="space-y-2 border-t border-white/10 pt-3">
@@ -1056,7 +1093,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
           )}
         </div>
 
-        {/* Footer Session Actions: Reset/Restart, Pre-Race/Race Switch (with confirm), Title */}
+        {/* Footer Session Actions: Reset/Restart, Pre-Race/Race Switch (with confirm), Main Menu */}
         <div className="border-t border-white/10 bg-[#1b1814] px-4 py-3 space-y-2.5">
           {confirmLeaveRace && (
             <div
@@ -1068,7 +1105,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                 <button
                   type="button"
                   onClick={() => setConfirmLeaveRace(false)}
-                  className="rounded-lg border border-white/15 px-3 py-1 text-xs cursor-pointer"
+                  className="min-h-[44px] rounded-lg border border-white/15 px-3 py-1.5 text-xs cursor-pointer"
                 >
                   Stay in Race
                 </button>
@@ -1080,9 +1117,40 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                     onTrialModeChange('pre-race');
                     onClose();
                   }}
-                  className="rounded-lg bg-[#d96b52] px-3 py-1 text-xs font-semibold text-white cursor-pointer"
+                  className="min-h-[44px] rounded-lg bg-[#d96b52] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
                 >
                   Switch to Pre-Race
+                </button>
+              </div>
+            </div>
+          )}
+
+          {confirmEnterRace && (
+            <div
+              data-testid="confirm-enter-race"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D4A656]/55 bg-[#241e15] px-3.5 py-2 text-xs text-[#F6F1E7]"
+            >
+              <span>Enter 11-Car Race? Any active Free drive passenger, errand, or tour will be reset.</span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="confirm-enter-race-cancel"
+                  onClick={() => setConfirmEnterRace(false)}
+                  className="min-h-[44px] rounded-lg border border-white/15 px-3 py-1.5 text-xs cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  data-testid="confirm-enter-race-yes"
+                  onClick={() => {
+                    setConfirmEnterRace(false);
+                    onTrialModeChange('race');
+                    onClose();
+                  }}
+                  className="min-h-[44px] rounded-lg bg-[#D4A656] px-3 py-1.5 text-xs font-semibold text-[#17130E] cursor-pointer"
+                >
+                  Race
                 </button>
               </div>
             </div>
@@ -1098,7 +1166,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                 <button
                   type="button"
                   onClick={() => setConfirmResetCar(false)}
-                  className="rounded-lg border border-white/15 px-3 py-1 text-xs cursor-pointer"
+                  className="min-h-[44px] rounded-lg border border-white/15 px-3 py-1.5 text-xs cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -1110,9 +1178,42 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                     else onResetVehicle();
                     onClose();
                   }}
-                  className="rounded-lg bg-[#D4A656] px-3 py-1 text-xs font-semibold text-[#17130E] cursor-pointer"
+                  className="min-h-[44px] rounded-lg bg-[#D4A656] px-3 py-1.5 text-xs font-semibold text-[#17130E] cursor-pointer"
                 >
                   Confirm
+                </button>
+              </div>
+            </div>
+          )}
+
+          {confirmMainMenu && (
+            <div
+              data-testid="confirm-main-menu"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D4A656]/55 bg-[#241e15] px-3.5 py-2 text-xs text-[#F6F1E7]"
+            >
+              <span>
+                {trialMode === 'race'
+                  ? 'Return to Main Menu? Active Race session stays paused until you switch modes.'
+                  : 'Return to Main Menu? Arthur’s tour stays paused until you switch modes.'}
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmMainMenu(false)}
+                  className="min-h-[44px] rounded-lg border border-white/15 px-3 py-1.5 text-xs cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  data-testid="confirm-main-menu-yes"
+                  onClick={() => {
+                    setConfirmMainMenu(false);
+                    onOpenTitle();
+                  }}
+                  className="min-h-[44px] rounded-lg bg-[#D4A656] px-3 py-1.5 text-xs font-semibold text-[#17130E] cursor-pointer"
+                >
+                  Main Menu
                 </button>
               </div>
             </div>
@@ -1123,8 +1224,13 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
               <button
                 type="button"
                 data-testid="workshop-reset-button"
-                onClick={() => setConfirmResetCar(true)}
-                className="flex min-h-[40px] items-center gap-1.5 rounded-xl border border-white/15 bg-white/8 px-3 py-1.5 text-xs font-medium text-[#F4EFE6] hover:bg-white/15 cursor-pointer"
+                onClick={() => {
+                  setConfirmLeaveRace(false);
+                  setConfirmEnterRace(false);
+                  setConfirmMainMenu(false);
+                  setConfirmResetCar(true);
+                }}
+                className="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/15 bg-white/8 px-3 py-1.5 text-xs font-medium text-[#F4EFE6] hover:bg-white/15 cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>{trialMode === 'race' ? 'Restart Grid' : 'Reset Car'}</span>
@@ -1134,7 +1240,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                 type="button"
                 data-testid="workshop-switch-mode"
                 onClick={() => handleRequestModeSwitch(trialMode === 'race' ? 'pre-race' : 'race')}
-                className="flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#D4A656]/45 bg-[#D4A656]/15 px-3 py-1.5 text-xs font-semibold text-[#E8C073] hover:bg-[#D4A656]/25 cursor-pointer"
+                className="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#D4A656]/45 bg-[#D4A656]/15 px-3 py-1.5 text-xs font-semibold text-[#E8C073] hover:bg-[#D4A656]/25 cursor-pointer"
               >
                 <Flag className="h-3.5 w-3.5" />
                 <span>{trialMode === 'race' ? 'Switch to Pre-Race' : 'Enter 11-Car Race'}</span>
@@ -1143,12 +1249,23 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
 
             <button
               type="button"
-              data-testid="workshop-title-button"
-              onClick={onOpenTitle}
-              className="flex min-h-[40px] items-center gap-1.5 rounded-xl border border-white/15 bg-white/6 px-3 py-1.5 text-xs font-medium text-[#CFC5B4] hover:text-white hover:bg-white/12 cursor-pointer"
+              data-testid="workshop-main-menu-button"
+              aria-label="Return to main menu"
+              onClick={() => {
+                setConfirmLeaveRace(false);
+                setConfirmEnterRace(false);
+                setConfirmResetCar(false);
+                if (trialMode === 'race' || arthurTourActive) {
+                  setConfirmMainMenu(true);
+                  return;
+                }
+                setConfirmMainMenu(false);
+                onOpenTitle();
+              }}
+              className="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/15 bg-white/6 px-3 py-1.5 text-xs font-medium text-[#CFC5B4] hover:text-white hover:bg-white/12 cursor-pointer"
             >
               <Home className="h-3.5 w-3.5" />
-              <span>Title</span>
+              <span>Main Menu</span>
             </button>
           </div>
         </div>

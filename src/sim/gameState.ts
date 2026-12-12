@@ -23,7 +23,7 @@ import type {
 } from './types';
 
 export const GAME_STATE_SCHEMA_VERSION = 1 as const;
-export const GAME_STATE_APP_VERSION = 'v1.9.3';
+export const GAME_STATE_APP_VERSION = 'v1.9.4';
 
 export interface GameStateMode {
   trialMode: TrialMode;

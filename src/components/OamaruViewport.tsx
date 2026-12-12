@@ -162,6 +162,7 @@ interface OamaruViewportProps {
   isPortrait?: boolean;
   controlsHintVisible?: boolean;
   onAchievementsChange?: (unlocked: UnlockedAchievementsMap) => void;
+  onArthurTourActiveChange?: (active: boolean) => void;
 }
 
 // Pre-allocated math helpers outside render loop (zero GC)
@@ -465,6 +466,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
   isPortrait = false,
   controlsHintVisible = false,
   onAchievementsChange,
+  onArthurTourActiveChange,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const vignetteRef = useRef<HTMLDivElement | null>(null);
@@ -508,6 +510,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
   onHoldRProgressRef.current = onHoldRProgressChange;
   const onHoldRTriggerResetRef = useRef(onHoldRTriggerReset);
   onHoldRTriggerResetRef.current = onHoldRTriggerReset;
+  const onArthurTourActiveChangeRef = useRef(onArthurTourActiveChange);
+  onArthurTourActiveChangeRef.current = onArthurTourActiveChange;
 
   useEffect(() => {
     const r = rendererRef.current;
@@ -567,6 +571,10 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
   useEffect(() => {
     onRaceFinishModalOpenRef.current?.(Boolean(raceFinishModal));
   }, [raceFinishModal]);
+
+  useEffect(() => {
+    onArthurTourActiveChangeRef.current?.(tourActive || arthurTourHud !== null);
+  }, [tourActive, arthurTourHud]);
   const unlockedMapRef = useRef<UnlockedAchievementsMap>(loadUnlockedAchievements());
   const toastTimerRef = useRef<number | null>(null);
   const snapshotTimerRef = useRef<number | null>(null);

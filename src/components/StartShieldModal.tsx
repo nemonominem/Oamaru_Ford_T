@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { BookOpen, Car, ExternalLink, Flag, UserCheck, X } from 'lucide-react';
+import { BookOpen, Car, ExternalLink, Flag, Pause, Settings, UserCheck, X } from 'lucide-react';
 import { ControlMode, TrialMode } from '../sim/types';
+import { CONTROL_SCHEME_META, formatControlSchemeSummary } from '../sim/controlSchemes';
 import { ControlsGuideCards, InputDeviceKind } from './ControlsHintOverlay';
 
-export const APP_VERSION = 'v1.9.3';
+export const APP_VERSION = 'v1.9.4';
 export const GITHUB_REPO_URL = 'https://github.com/nemonominem/Oamaru_Ford_T';
 
 interface StartShieldModalProps {
@@ -11,6 +12,7 @@ interface StartShieldModalProps {
   hasStartedOnce: boolean;
   trialMode: TrialMode;
   onStart: (mode?: TrialMode, options?: { startArthurTour?: boolean }) => void;
+  onOpenSettings: () => void;
   inputDevice?: InputDeviceKind;
   controlMode?: ControlMode;
   touchControlsEnabled?: boolean;
@@ -23,6 +25,7 @@ export const StartShieldModal: React.FC<StartShieldModalProps> = ({
   hasStartedOnce,
   trialMode,
   onStart,
+  onOpenSettings,
   inputDevice = 'keyboard',
   controlMode = 'standard',
   touchControlsEnabled = false,
@@ -47,17 +50,18 @@ export const StartShieldModal: React.FC<StartShieldModalProps> = ({
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !e.repeat) {
+        e.preventDefault();
         if (showHowToDrive) {
           setShowHowToDrive(false);
-        } else if (hasStartedOnce) {
-          onStart();
+        } else {
+          onOpenSettings();
         }
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, hasStartedOnce, showHowToDrive, onStart]);
+  }, [open, showHowToDrive, onOpenSettings]);
 
   if (!open) return null;
 
@@ -97,7 +101,7 @@ export const StartShieldModal: React.FC<StartShieldModalProps> = ({
                 else onStart();
               }}
               aria-label={
-                showHowToDrive ? 'Close driving instructions' : 'Close title card and return to driving'
+                showHowToDrive ? 'Close driving instructions' : 'Close main menu and return to driving'
               }
               className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg p-1.5 text-[#B7AB98] hover:bg-white/10 hover:text-white transition-colors cursor-pointer shrink-0"
             >
@@ -146,8 +150,8 @@ export const StartShieldModal: React.FC<StartShieldModalProps> = ({
               >
                 {(
                   [
-                    { id: 'standard', label: 'WASD' },
-                    { id: 'authentic', label: '3-Pedal' },
+                    { id: 'standard', label: CONTROL_SCHEME_META.standard.label },
+                    { id: 'authentic', label: CONTROL_SCHEME_META.authentic.label },
                   ] as const
                 ).map((m) => (
                   <button
@@ -165,6 +169,13 @@ export const StartShieldModal: React.FC<StartShieldModalProps> = ({
                 ))}
               </div>
             </div>
+
+            <p data-testid="start-scheme-summary" className="text-xs text-[#CFC5B4]">
+              <strong className="text-[#E8C073]">
+                {CONTROL_SCHEME_META[helpControlMode].label}:
+              </strong>{' '}
+              {formatControlSchemeSummary(helpControlMode, helpDevice, { touchSteerMode })}
+            </p>
 
             <div className="grid gap-3 sm:grid-cols-2">
               <ControlsGuideCards
@@ -195,8 +206,8 @@ export const StartShieldModal: React.FC<StartShieldModalProps> = ({
           <div className="overflow-y-auto px-4 py-4 sm:px-6 sm:py-5 space-y-5">
             <p className="text-sm leading-relaxed text-[#DFD5C5]">
               Take the wheel of a 1914 Ford Model T Touring along Harbour, Thames, Itchen, and Severn
-              streets. Choose how to begin—all controls, weather presets, heritage plaques, and the
-              full key guide live inside the Pause menu (Esc).
+              streets. Choose how to begin—all driving modes, weather presets, and heritage guides are
+              always at hand.
             </p>
 
             <div className="grid gap-3 sm:grid-cols-3">
@@ -254,16 +265,52 @@ export const StartShieldModal: React.FC<StartShieldModalProps> = ({
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3">
-              <button
-                type="button"
-                data-testid="start-how-to-drive"
-                onClick={() => setShowHowToDrive(true)}
-                className="min-h-[44px] flex items-center gap-2 rounded-xl border border-[#D4A656]/45 bg-white/7 px-4 py-2 text-xs sm:text-sm font-semibold text-[#F6F1E7] hover:bg-white/14 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-              >
-                <BookOpen className="h-4 w-4 text-[#E8C073] shrink-0" />
-                <span>How to drive</span>
-              </button>
+            <p
+              data-testid="start-pause-hint"
+              className="flex flex-wrap items-center gap-1.5 rounded-xl border border-white/10 bg-white/4 px-3.5 py-2.5 text-sm text-[#DFD5C5]"
+            >
+              {touchControlsEnabled ? (
+                <>
+                  <span>Tap the top-left</span>
+                  <span className="inline-flex items-center gap-1 rounded-md border border-white/20 bg-white/10 px-2 py-0.5 text-xs font-semibold text-[#E8C073]">
+                    <Pause className="h-3 w-3" />
+                    <span>Pause</span>
+                  </span>
+                  <span>button at any time for Pause &amp; Settings.</span>
+                </>
+              ) : (
+                <>
+                  <span>Press</span>
+                  <kbd className="inline-flex items-center rounded-md border border-[#D4A656]/50 bg-[#231f1a] px-2 py-0.5 font-mono-tabular text-xs font-semibold text-[#E8C073] shadow-sm">
+                    Esc
+                  </kbd>
+                  <span>at any time for Pause &amp; Settings.</span>
+                </>
+              )}
+            </p>
+
+            <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-white/10 pt-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="start-how-to-drive"
+                  onClick={() => setShowHowToDrive(true)}
+                  className="min-h-[44px] flex items-center gap-2 rounded-xl border border-[#D4A656]/45 bg-white/7 px-4 py-2 text-xs sm:text-sm font-semibold text-[#F6F1E7] hover:bg-white/14 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <BookOpen className="h-4 w-4 text-[#E8C073] shrink-0" />
+                  <span>How to drive</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="start-settings-button"
+                  onClick={onOpenSettings}
+                  className="min-h-[44px] flex items-center gap-2 rounded-xl border border-white/18 bg-white/7 px-4 py-2 text-xs sm:text-sm font-semibold text-[#F6F1E7] hover:bg-white/14 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Settings className="h-4 w-4 text-[#E8C073] shrink-0" />
+                  <span>Settings</span>
+                </button>
+              </div>
 
               <a
                 href={GITHUB_REPO_URL}

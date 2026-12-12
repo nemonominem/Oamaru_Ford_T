@@ -1,12 +1,23 @@
 # Oamaru 1914 — Version History & Fixes Log
 
-**Current Version:** `v1.9.3` · **Related Docs:** [`HISTORY.md`](./HISTORY.md) · [`ISSUES.md`](./ISSUES.md) · [`GAME_DESIGN.md`](./GAME_DESIGN.md) · [`TOUCHES.md`](./TOUCHES.md) · [`PERSONALITIES.md`](./PERSONALITIES.md) · [`IDEAS.md`](./IDEAS.md) · [`PLATFORM.md`](./PLATFORM.md)
+**Current Version:** `v1.9.4` · **Related Docs:** [`HISTORY.md`](./HISTORY.md) · [`ISSUES.md`](./ISSUES.md) · [`GAME_DESIGN.md`](./GAME_DESIGN.md) · [`TOUCHES.md`](./TOUCHES.md) · [`PERSONALITIES.md`](./PERSONALITIES.md) · [`IDEAS.md`](./IDEAS.md) · [`PLATFORM.md`](./PLATFORM.md)
 
 This file tracks release milestones, structural improvements, and verified bug fixes across the Oamaru 1914 Ford Model T simulation.
 
 ---
 
-## Version History (`v1.0.0` → `v1.9.3`)
+## Version History (`v1.0.0` → `v1.9.4`)
+
+### `v1.9.4` — Race Standings, Grounding & Constable Clearance, UI/Controls Polish & Clean-Install Fix (`C-084`, `U-012`, `U-038`, `U-015`, `U-016`, `U-017`, `U-022`, `C-041`, `C-086`)
+- **`C-084` — Unwrapped Lap-1 Pre-Start Race Standings & Shared Progress**: `src/sim/oamaruTraffic.ts` replaced the `12 s` `onStartApron` timer with a persistent `playerCrossedStartLine` flag and shared `getPlayerRaceProgress()` across `computeRaceStandings()` and `lateRacePressureActive` so an idle or slow starter never wraps `+TOTAL_CIRCUIT_LEN` on lap 1 (`P10/11`, `gapMeters` `38..368 m`, `lateRacePressure: false` over `60 s` idle).
+- **`U-012` — Portico Step Route Clearance & Footpath/Road Edge Grounding Parity**: `src/sim/oamaruTraffic.ts`, `src/sim/terrain.ts` routed `walker-6` south of the Bank of NSW portico steps (`z1: -42.5..-14`), confined `walker-17`/`walker-19` to clear footpaths, matched Three.js `PlaneGeometry` `1e-6` boundary tolerance in `getRenderedGroundHeight()`, and capped walker evade/sway and bagpiper flee vertical bounce (`<= 0.016 m`), passing `getGroundingAudit()` (`ok: true`, `maxAbsDelta <= 0.0195 m`) at every 100-step interval across `0..1800`.
+- **`U-038` — Beat Constable Tour Corridor Clearance**: `src/sim/arthurTour.ts`, `src/sim/oamaruTraffic.ts` lowered Arthur's cruise target (`8.6 m/s`) below the speeding threshold, suppressed non-grudge constable chases during `arthurTourSuppressGrudge`, and kept non-grudge `beat-constable-0` kerb patrol at `z <= -3.8` so every actor stays `>= 2.205 m` (`>= 1.5 m`) clear of Arthur's tour lane across calm, provoked, and demo intervals.
+- **`U-015` — Start Shield Settings Button, Prominent Esc/Pause Hint & Pre-Start Esc**: `src/components/StartShieldModal.tsx`, `src/App.tsx` added a secondary `Settings` button (`>= 44 px`), prominent `Esc` key-cap / touch `Pause` hint banner near the mode cards, and first-load `Esc` handling to open Pause Settings without starting a mode and return cleanly to the start screen on close.
+- **`U-016` — `Main Menu` Pause-Sheet Footer Label & Active-Session Confirm**: `src/components/WorkshopSheet.tsx`, `src/App.tsx`, `src/components/OamaruViewport.tsx`, `src/components/StartShieldModal.tsx`, `QA.md`, `PLATFORM.md` renamed the footer `Title` button to `Main Menu` with `aria-label="Return to main menu"`, added confirmation when a Race or Arthur Tour is active, and updated selector docs.
+- **`U-017` — `Simple` & `Authentic 1914` Control Schemes with Live Device Summaries**: `src/sim/controlSchemes.ts`, `src/components/WorkshopSheet.tsx`, `src/components/StartShieldModal.tsx`, `src/components/ControlsHintOverlay.tsx`, `src/App.tsx`, `src/sim/passengers.ts`, `src/sim/arthurTour.ts`, `GAME_DESIGN.md`, `PLATFORM.md`, `QA.md` renamed `WASD` / `3-Pedal` to `Simple` and `Authentic 1914`, generated single-line per-device (`keyboard` / `touch` / `gamepad`) explanations from one shared binding table with zero keyboard keys leaked on touch/gamepad, and unified HUD/guide card titles.
+- **`U-022` — Remove Redundant `F12` Save Postcard Binding**: `src/App.tsx`, `src/components/WorkshopSheet.tsx`, `GAME_DESIGN.md`, `PLATFORM.md`, `QA.md` removed the `F12` key listener and `F2 / F12` labels (leaving `F2` exclusively) to avoid DevTools and macOS volume key conflicts.
+- **`C-041` — Pause-Sheet `Enter 11-Car Race` Confirmation Dialog**: `src/components/WorkshopSheet.tsx`, `QA.md` added an inline confirmation panel (`Race` / `Cancel`, `>= 44 px` touch targets) when switching from Pre-Race into the 11-Car Race, matching the `>= 44 px` Leave-Race confirm controls.
+- **`C-086` — Align `esbuild` DevDependency with Vite 8 Peer Range**: `package.json` updated `"esbuild"` from `"^0.25.0"` to `"^0.28.0"` (satisfying Vite 8's `^0.27.0 || ^0.28.0` optional peer and matching `tsx`'s `~0.28.0`), eliminating `ERESOLVE` on plain `npm install`.
 
 ### `v1.9.3` — Mouse Look Pause Fix, Tour Clearance, Start Controls Help, Grounding & Audit Cleanup (`C-083`, `U-037`, `U-038`, `U-039`, `U-034`, `C-081`, `U-033`, `U-012`)
 - **`C-083` — Duplicate `nearestLandmark` Property Removal**: `src/components/OamaruViewport.tsx` removed the duplicated `nearestLandmark` key in `__oamaruQa.snapshot()` that caused `tsc --noEmit` (`TS1117`) to fail.

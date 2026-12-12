@@ -511,6 +511,7 @@ export interface TrafficSerializedState {
   flagDropTarget: number;
   flagDropSmooth: number;
   raceElapsedSec: number;
+  playerCrossedStartLine?: boolean;
   challengerIds: string[];
   challengerSurgeBias: number;
   piper?: {
@@ -1583,7 +1584,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     { x1: -78, z1: 10.3, x2: 24, z2: 10.3, style: 'gentleman', speed: 1.32 },
     { x1: 12, z1: -9.5, x2: 78, z2: -9.5, style: 'worker', speed: 1.4 },
     { x1: 28, z1: 10.4, x2: 78, z2: 10.4, style: 'newsboy', speed: 1.55 },
-    { x1: -95.2, z1: -56, x2: -95.2, z2: -16, style: 'lady', speed: 1.2 },
+    { x1: -95.2, z1: -42.5, x2: -95.2, z2: -14, style: 'lady', speed: 1.2 },
     { x1: -95.2, z1: 18, x2: -95.2, z2: 94, style: 'gentleman', speed: 1.28 },
     { x1: -112.8, z1: -58, x2: -112.8, z2: -18, style: 'gentleman', speed: 1.3 },
     { x1: -112.8, z1: 18, x2: -112.8, z2: 96, style: 'lady', speed: 1.16 },
@@ -1594,9 +1595,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     { x1: 86.2, z1: -62, x2: 86.2, z2: -14, style: 'worker', speed: 1.44 },
     { x1: -82, z1: 109.2, x2: 74, z2: 109.2, style: 'lady', speed: 1.18 },
     { x1: -34, z1: 109.6, x2: 52, z2: 109.6, style: 'gentleman', speed: 1.34 },
-    { x1: -88, z1: -75.5, x2: 52, z2: -75.5, style: 'worker', speed: 1.36 },
+    { x1: -88, z1: -76.0, x2: -33.5, z2: -76.0, style: 'worker', speed: 1.36 },
     { x1: -14, z1: 28, x2: -14, z2: 92, style: 'lady', speed: 1.22 },
-    { x1: -34, z1: -9.8, x2: 46, z2: -9.8, style: 'newsboy', speed: 1.6 },
+    { x1: -15.5, z1: -9.8, x2: 46, z2: -9.8, style: 'newsboy', speed: 1.6 },
     { x1: -112.8, z1: -136, x2: -112.8, z2: -82, style: 'worker', speed: 1.32 },
     { x1: -10, z1: 187.5, x2: 76, z2: 187.5, style: 'gentleman', speed: 1.26 },
     // Brisk dry-town walkers along Harbour St South footpath (no licensed-pub loitering, H-010)
@@ -3339,6 +3340,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   let flagDropTarget = 0;
   let flagDropSmooth = 0;
   let raceElapsedSec = 0;
+  let playerCrossedStartLine = false;
   let challengerIds = new Set<string>(['car-roadster', 'bike-finlayson', 'race-horse']);
   let challengerSurgeBias = 1.03;
 
@@ -3352,6 +3354,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     }
     if (!isRace) {
       raceHeldOnGrid = false;
+      playerCrossedStartLine = false;
       for (let i = 0; i < beerBarrels.length; i++) {
         beerBarrels[i].active = false;
         beerBarrels[i].group.visible = false;
@@ -3361,14 +3364,21 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   };
   syncRaceActorVisibility(currentTrialMode);
 
-  const computeRaceStandings = (px: number, pz: number, playerLap: number): RaceStandingEntry[] => {
+  const getPlayerRaceProgress = (px: number, pz: number, playerLap: number) => {
     const proj = projectToCircuitLoop(px, pz);
     let relDist = proj.dist - 48;
-    const onStartApron = playerLap === 1 && raceElapsedSec < 12 && relDist < 0 && relDist > -25;
-    if (relDist < 0 && !onStartApron) {
+    const preStartLap1 = playerLap <= 1 && !playerCrossedStartLine && relDist < 0 && relDist > -45;
+    const finishCircleNewLap = playerLap >= 2 && relDist < 0 && relDist > -14;
+    if (relDist < 0 && !preStartLap1 && !finishCircleNewLap) {
       relDist += TOTAL_CIRCUIT_LEN;
     }
-    const playerCumulative = (playerLap - 1) * TOTAL_CIRCUIT_LEN + relDist;
+    const cumDist = (playerLap - 1) * TOTAL_CIRCUIT_LEN + relDist;
+    const normProg = Math.max(0, relDist) / TOTAL_CIRCUIT_LEN;
+    return { proj, relDist, cumDist, normProg };
+  };
+
+  const computeRaceStandings = (px: number, pz: number, playerLap: number): RaceStandingEntry[] => {
+    const { cumDist: playerCumulative } = getPlayerRaceProgress(px, pz, playerLap);
 
     const raw: {
       id: string;
@@ -3449,6 +3459,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     flagDropTarget = 0;
     flagDropSmooth = 0;
     raceElapsedSec = 0;
+    playerCrossedStartLine = false;
 
     // Roll 3 final-sprint challengers per race (1 car, 1 cyclist, 1 speedy animal)
     // and a pace bias centered so a front-running player faces ~50% winning odds.
@@ -3657,12 +3668,22 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       const activeColliders = getActiveWorldColliders(currentTrialMode);
 
       // Compute player circuit progress, lateral lane offset & late-race front-runner pressure
-      const playerProj = player ? projectToCircuitLoop(pX, pZ) : { dist: 0, laneOffset: 0 };
-      const playerSegDist = playerProj.dist;
-      const playerLaneOffset = THREE.MathUtils.clamp(playerProj.laneOffset, -4.3, 4.3);
-      const playerNormProg = ((playerSegDist - 48 + TOTAL_CIRCUIT_LEN) % TOTAL_CIRCUIT_LEN) / TOTAL_CIRCUIT_LEN;
-      const playerCumDist =
-        (playerLap - 1) * TOTAL_CIRCUIT_LEN + ((playerSegDist - 48 + TOTAL_CIRCUIT_LEN) % TOTAL_CIRCUIT_LEN);
+      const playerProg = player
+        ? getPlayerRaceProgress(pX, pZ, playerLap)
+        : { proj: { dist: 0, laneOffset: 0 }, relDist: 0, cumDist: 0, normProg: 0 };
+      const playerSegDist = playerProg.proj.dist;
+      const playerLaneOffset = THREE.MathUtils.clamp(playerProg.proj.laneOffset, -4.3, 4.3);
+      const rawRelFromLine = playerSegDist - 48;
+      if (
+        currentTrialMode === 'race' &&
+        !raceHeldOnGrid &&
+        player &&
+        (playerLap >= 2 || (rawRelFromLine >= 0 && rawRelFromLine < TOTAL_CIRCUIT_LEN * 0.5))
+      ) {
+        playerCrossedStartLine = true;
+      }
+      const playerNormProg = playerProg.normProg;
+      const playerCumDist = playerProg.cumDist;
       if (currentTrialMode === 'race' && !raceHeldOnGrid) {
         raceElapsedSec += dt;
       }
@@ -3914,7 +3935,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           const wy = getRenderedGroundHeight(wx, wz);
           const phase = elapsed * 11 + w.phase;
           const stride = Math.sin(phase) * 0.62;
-          w.group.position.set(wx, wy + Math.abs(Math.sin(phase)) * 0.05, wz);
+          w.group.position.set(wx, wy + Math.abs(Math.sin(phase)) * 0.015, wz);
           w.group.rotation.y = Math.atan2(toX, toZ);
           w.group.rotation.z = 0;
           w.leftLeg.rotation.x = stride;
@@ -3931,7 +3952,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           w.x = wx;
           w.z = wz;
           const wy = getRenderedGroundHeight(wx, wz);
-          w.group.position.set(wx, wy + Math.abs(Math.sin(elapsed * 9 + w.phase)) * 0.04, wz);
+          w.group.position.set(wx, wy + Math.abs(Math.sin(elapsed * 9 + w.phase)) * 0.015, wz);
           w.group.rotation.y = Math.atan2(pX - wx, pZ - wz);
           w.group.rotation.z = w.stumbleTimer > 0 ? Math.sin(elapsed * 15 + w.phase) * 0.22 : 0;
           w.leftLeg.rotation.x = THREE.MathUtils.damp(w.leftLeg.rotation.x, 0, 12, dt);
@@ -3961,7 +3982,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           w.z = wz;
           const wy = getRenderedGroundHeight(wx, wz);
           const sway = unsteady ? Math.sin(elapsed * 1.7 + w.phase) : 0;
-          w.group.position.set(wx, wy + Math.abs(sway) * 0.045, wz);
+          w.group.position.set(wx, wy + Math.abs(sway) * 0.015, wz);
           w.group.rotation.y = Math.atan2(segX * w.dir, segZ * w.dir);
           w.group.rotation.z = sway * 0.16;
 
@@ -5380,10 +5401,14 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         const distHome = Math.hypot(pX - cop.homeX, pZ - cop.homeZ);
         const grudgeLive = kiwiGrudgeActive && !arthurTourSuppressGrudge;
         const reckless =
-          (grudgeLive && distCar < 38) ||
-          (distHome < 70 &&
-            (badDrive > 0.42 || hornFired || (currentTrialMode !== 'race' && pSpeed > 9 && distCar < 26)));
-        if (reckless) {
+          !arthurTourSuppressGrudge &&
+          ((grudgeLive && distCar < 38) ||
+            (distHome < 70 &&
+              (badDrive > 0.42 || hornFired || (currentTrialMode !== 'race' && pSpeed > 9 && distCar < 26))));
+        if (arthurTourSuppressGrudge) {
+          cop.chasing = false;
+          cop.chaseLeft = 0;
+        } else if (reckless) {
           cop.chasing = true;
           cop.chaseLeft = grudgeLive ? 5.0 : 3.4;
         } else {
@@ -5398,7 +5423,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           const fwdX = Math.sin(pYaw);
           const fwdZ = Math.cos(pYaw);
           targetX = pX - fwdX * 2.35;
-          targetZ = pZ - fwdZ * 2.35;
+          targetZ = grudgeLive ? pZ - fwdZ * 2.35 : Math.min(-3.8, pZ - fwdZ * 2.35);
           desired = distCar > 2.5 ? 5.6 : 0;
         }
         cop.speed = THREE.MathUtils.damp(cop.speed, cop.stumbleTimer > 0 ? 0 : desired, 6, dt);
@@ -5408,12 +5433,15 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           const distT = Math.hypot(toX, toZ) || 1;
           let nextX = cop.x + (toX / distT) * cop.speed * dt;
           let nextZ = cop.z + (toZ / distT) * cop.speed * dt;
+          if (!grudgeLive) {
+            nextZ = Math.min(-3.8, nextZ);
+          }
           const carDx = nextX - pX;
           const carDz = nextZ - pZ;
           const carD = Math.hypot(carDx, carDz);
           if (carD < 2.15 && carD > 0.001) {
             nextX = pX + (carDx / carD) * 2.15;
-            nextZ = pZ + (carDz / carD) * 2.15;
+            nextZ = grudgeLive ? pZ + (carDz / carD) * 2.15 : Math.min(-3.8, pZ + (carDz / carD) * 2.15);
           }
           for (let c = 0; c < activeColliders.length; c++) {
             const box = activeColliders[c];
@@ -5691,7 +5719,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       const py = getRenderedGroundHeight(piper.x, piper.z);
       const runHop =
         piper.state === 'fleeing'
-          ? Math.abs(Math.sin(elapsed * 17.5)) * 0.11
+          ? Math.abs(Math.sin(elapsed * 17.5)) * 0.016
           : piper.state === 'playing'
             ? Math.abs(Math.sin(elapsed * 5.2)) * 0.012
             : 0;
@@ -5869,6 +5897,14 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         flyingLanceGroup.visible = false;
         kiwiState.active = false;
         kiwiGroup.visible = false;
+        for (let i = 0; i < beatConstables.length; i++) {
+          const cop = beatConstables[i];
+          cop.chasing = false;
+          cop.chaseLeft = 0;
+          cop.knockVx = 0;
+          cop.knockVz = 0;
+          if (cop.z > -3.8) cop.z = -3.8;
+        }
       }
     },
     clearKiwiGrudge: () => {
@@ -5934,6 +5970,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         flagDropTarget: Number(flagDropTarget.toFixed(4)),
         flagDropSmooth: Number(flagDropSmooth.toFixed(4)),
         raceElapsedSec: Number(raceElapsedSec.toFixed(4)),
+        playerCrossedStartLine,
         challengerIds: Array.from(challengerIds),
         challengerSurgeBias: Number(challengerSurgeBias.toFixed(4)),
         piper: {
@@ -6260,6 +6297,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       flagDropTarget = saved.flagDropTarget;
       flagDropSmooth = saved.flagDropSmooth;
       raceElapsedSec = saved.raceElapsedSec;
+      playerCrossedStartLine = Boolean(saved.playerCrossedStartLine);
       challengerIds = new Set(saved.challengerIds);
       challengerSurgeBias = saved.challengerSurgeBias;
 

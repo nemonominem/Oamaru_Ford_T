@@ -2,7 +2,7 @@
 
 > **Source of truth:** this file in the AI Studio workspace. Copies on GitHub or in a local clone are read-only mirrors: never edit them. A session that cannot reach AI Studio queues its changes in claude-player-qa/PENDING.md (Claude's local folder) instead.
 
-**Applies to:** Oamaru, 1914 (`v1.9.3`) · **Related Docs:** [`README.md`](./README.md) · [`AGENTS.md`](./AGENTS.md) · [`HISTORY.md`](./HISTORY.md) · [`ISSUES.md`](./ISSUES.md) · [`TOUCHES.md`](./TOUCHES.md) · [`FIXES_AUDIT.md`](./FIXES_AUDIT.md)
+**Applies to:** Oamaru, 1914 (`v1.9.4`) · **Related Docs:** [`README.md`](./README.md) · [`AGENTS.md`](./AGENTS.md) · [`HISTORY.md`](./HISTORY.md) · [`ISSUES.md`](./ISSUES.md) · [`TOUCHES.md`](./TOUCHES.md) · [`FIXES_AUDIT.md`](./FIXES_AUDIT.md)
 
 This playbook defines the standard **low-token, high-signal QA workflow** for testing **Oamaru, 1914** in a live headless browser. Instead of capturing and reading 8–15 separate full-resolution screenshots (which consumes heavy vision token budgets), every playtest pass stitches **4–6 targeted checks into a single labeled contact sheet PNG** and reads it once alongside automated console/page error checks.
 
@@ -203,10 +203,10 @@ const trace = await page.evaluate(() => window.__oamaruQa.stepTraffic(550, 0.05)
   - `Race`: `[data-testid="start-race"]` (11-entrant Race grid)
 - **Pause & Workshop Sheet (`WorkshopSheet`, `Esc` / `[data-testid="pause-button"]`)**:
   - Opens `[data-testid="workshop-sheet"]` and pauses physics/audio/speech (`snapshot().paused === true`). Resume via `Esc` or `[data-testid="workshop-resume-button"]`.
-  - Tabs: `[data-testid="workshop-tab-journal"]` (`journal-sub-map`, `journal-sub-passengers`, `journal-sub-errands`, `journal-sub-buildings`, `journal-sub-milestones`), `[data-testid="workshop-tab-driving"]` (`scheme-wasd`, `scheme-authentic`), `[data-testid="workshop-tab-camera"]` (`enter-photo-mode-button`, `snapshot-button`, `record-webm-button`), `[data-testid="workshop-tab-settings"]` (`settings-quality-toggle`, `settings-hud-toggle`).
-  - Footer: `[data-testid="workshop-reset-button"]`, `[data-testid="workshop-switch-mode"]` (shows `[data-testid="confirm-leave-race"]` when leaving Race), `[data-testid="workshop-title-button"]`.
+  - Tabs: `[data-testid="workshop-tab-journal"]` (`journal-sub-map`, `journal-sub-passengers`, `journal-sub-errands`, `journal-sub-buildings`, `journal-sub-milestones`), `[data-testid="workshop-tab-driving"]` (`scheme-standard`, `scheme-authentic`), `[data-testid="workshop-tab-camera"]` (`enter-photo-mode-button`, `snapshot-button`, `record-webm-button`), `[data-testid="workshop-tab-settings"]` (`settings-quality-toggle`, `settings-hud-toggle`).
+  - Footer: `[data-testid="workshop-reset-button"]`, `[data-testid="workshop-switch-mode"]` (shows `[data-testid="confirm-enter-race"]` when entering Race and `[data-testid="confirm-leave-race"]` when leaving Race), `[data-testid="workshop-main-menu-button"]` (`Main Menu`).
 - **HUD Layer Selectors**: `[data-testid="instrument-pill"]`, `[data-testid="objective-chip"]`, `[data-testid="caption-line"]`, `[data-testid="live-hands-strip"]`, `[data-testid="photo-mode-badge"]`.
-- **Camera & Safe Hotkeys**: `Digit1` (Driver/Cockpit), `Digit2` (Chase), `Digit3` (Bonnet), `Digit4` (Orbit), `F2` / `F12` (1914 Postcard), `KeyU` (Full/Minimal HUD; pill stays visible), `Hold KeyR (2.5s)` (Reset car on sim clock; short tap ignored). `KeyF` is unbound (Quality toggled in Pause → Settings).
+- **Camera & Safe Hotkeys**: `Digit1` (Driver/Cockpit), `Digit2` (Chase), `Digit3` (Bonnet), `Digit4` (Orbit), `F2` (1914 Postcard), `KeyU` (Full/Minimal HUD; pill stays visible), `Hold KeyR (2.5s)` (Reset car on sim clock; short tap ignored). `KeyF` is unbound (Quality toggled in Pause → Settings).
 - **Mobile touch selectors**: On narrow/touch viewports (`375×812` / `844×390`), `MobileTouchControls` auto-enables with `[data-testid="mobile-touch-left"]` / `[data-testid="mobile-touch-right"]` and `button[aria-label="Accelerate forward"]` (`Drive` / `Low`), `Steer left`, `Steer right`, `Apply brake`, `Reverse gear`, `Sound brass horn`.
 - **SwiftShader frame timing**: Under headless SwiftShader software GL, a single WebGL frame can take `0.5–1.5s`. Prefer `page.waitForFunction(...)` (e.g., waiting for cockpit vignette opacity `'1'` or `speedMps >= 2`) over short fixed sleeps when verifying camera cuts or touch-hold acceleration.
 - **Cleanup command**: `rm -rf qa_shots_tmp /tmp/qa_*.mjs`

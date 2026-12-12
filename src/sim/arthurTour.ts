@@ -99,7 +99,7 @@ const TOUR_INTRO_BEATS: readonly TourIntroBeat[] = [
     startSec: 8.8,
     chapterTitle: 'Harbour Street · Planetary Pedals & Gears',
     line: 'No stick shift here! Left pedal is Low gear, middle is Reverse, right is the Brake, and the outer lever locks High gear or Park.',
-    controlHint: 'WASD or 3-Pedal (Shift Low · X Rev · S Brake · Space Clutch)',
+    controlHint: 'Simple or Authentic 1914 (Shift Low · X Rev · S Brake · Space Lever)',
     highlightKey: 'pedals',
   },
   {
@@ -153,7 +153,7 @@ const TOUR_LAP_BEATS: readonly TourLapBeat[] = [
     atDistMeters: 275,
     chapterTitle: 'Cape Wanbrow · Shifting Down to Low Gear',
     line: "Steep climb up Cape Wanbrow ahead! Watch me drop back into Low gear so the thermosyphon radiator stays cool—lug her uphill in High and she'll boil like a billy tea!",
-    controlHint: '3-Pedal tip: hold Shift (Low) on steep climbs',
+    controlHint: 'Authentic 1914 tip: hold Shift (Low) on steep climbs',
     highlightKey: 'pedals',
   },
   {
@@ -216,7 +216,7 @@ const TOUCH_CONTROL_HINT_MAP: Record<string, string> = {
   'intro-launch': 'Drag to look around anytime during the tour',
   'lap-harbour': 'Drag to look left & right along Harbour Street',
   'lap-bagpiper': 'Drag to watch the kerb ahead',
-  'lap-wanbrow': '3-Pedal tip: hold Low on steep climbs',
+  'lap-wanbrow': 'Authentic 1914 tip: hold Low on steep climbs',
   'lap-sheep': 'Tap Board near waving locals when driving solo',
   'lap-ridge': 'Drag to glance up at rooftops or down at gauges',
   'lap-severn': 'Hold Brake smoothly without locking the rear wheels',
@@ -658,7 +658,7 @@ export function createArthurTourController(): ArthurTourController {
         // Corner sharpness lookahead for smooth corner braking
         const turnDelta = Math.abs(wrapCircuitAngle(farSample.yaw - targetSample.yaw));
         const isSteepClimb = state.slopePercent > 4.2 || (traveledMeters > 255 && traveledMeters < 470);
-        let targetSpeedMps = turnDelta > 0.35 ? 4.8 : isSteepClimb ? 6.6 : 9.4;
+        let targetSpeedMps = turnDelta > 0.35 ? 4.8 : isSteepClimb ? 6.6 : 8.6;
 
         if (distRemaining < 38) {
           brakingForFinish = true;

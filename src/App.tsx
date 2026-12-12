@@ -149,12 +149,14 @@ export default function App() {
   const [activeSheet, setActiveSheet] = useState<'none' | WorkshopTab>('none');
   const activeSheetRef = useRef<'none' | WorkshopTab>('none');
   activeSheetRef.current = activeSheet;
+  const returnToStartShieldRef = useRef<boolean>(false);
 
   const [raceFinishModalOpen, setRaceFinishModalOpen] = useState<boolean>(false);
   const raceFinishModalOpenRef = useRef<boolean>(false);
   raceFinishModalOpenRef.current = raceFinishModalOpen;
 
   const [hasStartedOnce, setHasStartedOnce] = useState<boolean>(false);
+  const [arthurTourActive, setArthurTourActive] = useState<boolean>(false);
   const [photoMode, setPhotoMode] = useState<boolean>(false);
   const [steerSensitivity, setSteerSensitivity] = useState<number>(1.0);
   const steerSensitivityRef = useRef<number>(1.0);
@@ -400,7 +402,25 @@ export default function App() {
     }
   }, []);
 
+  const openSettingsFromStartShield = useCallback(() => {
+    returnToStartShieldRef.current = true;
+    startShieldOpenRef.current = false;
+    activeSheetRef.current = 'settings';
+    gamePausedRef.current = true;
+    setStartShieldOpen(false);
+    setActiveSheet('settings');
+  }, []);
+
   const resumeFromPause = useCallback(() => {
+    if (returnToStartShieldRef.current) {
+      returnToStartShieldRef.current = false;
+      activeSheetRef.current = 'none';
+      startShieldOpenRef.current = true;
+      gamePausedRef.current = true;
+      setActiveSheet('none');
+      setStartShieldOpen(true);
+      return;
+    }
     activeSheetRef.current = 'none';
     gamePausedRef.current = Boolean(startShieldOpenRef.current || raceFinishModalOpenRef.current);
     setActiveSheet('none');
@@ -481,6 +501,8 @@ export default function App() {
 
   const handleJumpToBuilding = useCallback(
     (building: HistoricalBuilding) => {
+      returnToStartShieldRef.current = false;
+      setHasStartedOnce(true);
       const groundH = getRenderedGroundHeight(building.approachX, building.approachZ);
       const v = vehicleStateRef.current;
       v.x = building.approachX;
@@ -523,6 +545,8 @@ export default function App() {
   const handleJumpToPassenger = useCallback(
     (spec: PassengerSpec) => {
       if (trialModeRef.current === 'race' && !spec.allowedInRace) return;
+      returnToStartShieldRef.current = false;
+      setHasStartedOnce(true);
       const groundH = getRenderedGroundHeight(spec.approachX, spec.approachZ);
       const v = vehicleStateRef.current;
       v.x = spec.approachX;
@@ -773,6 +797,7 @@ export default function App() {
 
   const handleRestartRaceGrid = useCallback(() => {
     audioRef.current.init();
+    returnToStartShieldRef.current = false;
     arthurTourCancelTriggerRef.current += 1;
     trialModeRef.current = 'race';
     setTrialMode('race');
@@ -783,6 +808,7 @@ export default function App() {
       setCameraMode('chase');
     }
     setPhotoMode(false);
+    setHasStartedOnce(true);
     setActiveSheet('none');
     focusGameCanvas();
   }, [focusGameCanvas]);
@@ -790,6 +816,7 @@ export default function App() {
   const handleLaunchPreRaceOption = useCallback(
     (withArthurTour: boolean) => {
       audioRef.current.init();
+      returnToStartShieldRef.current = false;
       trialModeRef.current = 'pre-race';
       setTrialMode('pre-race');
       if (withArthurTour) {
@@ -815,6 +842,7 @@ export default function App() {
   const handleTrialModeChange = useCallback(
     (mode: TrialMode) => {
       audioRef.current.init();
+      returnToStartShieldRef.current = false;
       if (mode === 'race') {
         arthurTourCancelTriggerRef.current += 1;
         trialModeRef.current = 'race';
@@ -826,6 +854,7 @@ export default function App() {
           setCameraMode('chase');
         }
         setPhotoMode(false);
+        setHasStartedOnce(true);
         setActiveSheet('none');
         focusGameCanvas();
       } else {
@@ -838,6 +867,7 @@ export default function App() {
   const handleStartFromShield = useCallback(
     (mode?: TrialMode, options?: { startArthurTour?: boolean }) => {
       audioRef.current.init();
+      returnToStartShieldRef.current = false;
       if (mode === 'race') {
         arthurTourCancelTriggerRef.current += 1;
         trialModeRef.current = 'race';
@@ -917,6 +947,7 @@ export default function App() {
   }, []);
 
   const handleOpenTitle = useCallback(() => {
+    returnToStartShieldRef.current = false;
     releaseAllHeldInputs();
     setMouseLookLockedSynced(false);
     setActiveSheet('none');
@@ -946,6 +977,7 @@ export default function App() {
   );
 
   const handleEnterPhotoMode = useCallback(() => {
+    returnToStartShieldRef.current = false;
     cameraModeRef.current = 'orbit';
     setCameraMode('orbit');
     setPhotoMode(true);
@@ -1113,7 +1145,7 @@ export default function App() {
         return;
       }
 
-      if (e.code === 'F2' || e.code === 'F12') {
+      if (e.code === 'F2') {
         if (startShieldOpenRef.current || raceFinishModalOpenRef.current) return;
         if (isTextEntryTarget) return;
         e.preventDefault();
@@ -1409,6 +1441,7 @@ export default function App() {
           isPortrait={isPortrait}
           controlsHintVisible={controlsOverlayShowing}
           onAchievementsChange={setUnlockedAchievements}
+          onArthurTourActiveChange={setArthurTourActive}
         />
 
         {/* Layer 3/HUD Optional Controls Overlay (left: driving, right: camera/view; clear of top-centre 40% & touch dash) */}
@@ -1530,8 +1563,10 @@ export default function App() {
         onRestartRaceGrid={handleRestartRaceGrid}
         onResetVehicle={handleResetVehicle}
         onOpenTitle={handleOpenTitle}
+        arthurTourActive={arthurTourActive}
         controlMode={controlMode}
         onControlModeChange={handleControlModeChange}
+        inputDevice={lastInputDevice}
         steerSensitivity={steerSensitivity}
         onSteerSensitivityChange={handleSteerSensitivityChange}
         touchControlsEnabled={touchControlsEnabled}
@@ -1579,12 +1614,13 @@ export default function App() {
         unlockedAchievements={unlockedAchievements}
       />
 
-      {/* Start Card (3 direct choices + How to drive button, no key table) */}
+      {/* Start Card (3 direct choices + How to drive / Settings buttons) */}
       <StartShieldModal
         open={startShieldOpen}
         hasStartedOnce={hasStartedOnce}
         trialMode={trialMode}
         onStart={handleStartFromShield}
+        onOpenSettings={openSettingsFromStartShield}
         inputDevice={lastInputDevice}
         controlMode={controlMode}
         touchControlsEnabled={touchControlsEnabled}

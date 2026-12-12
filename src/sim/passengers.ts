@@ -165,11 +165,11 @@ export function getArthurLessonSteps(touchActive = false): ArthurLessonStep[] {
         ...step,
         instruction:
           'No stick shift here! Hold Low on the right to drive, Rev to back up, and Brake to stop the transmission.',
-        controlHint: '3-Pedal: Low · Rev · Brake',
+        controlHint: 'Authentic 1914: Low · Rev · Brake',
       };
     }
     if (step.key === 'handbrake') {
-      return { ...step, controlHint: 'Tap Lever for High / N / Park in 3-Pedal' };
+      return { ...step, controlHint: 'Tap Lever for High / N / Park in Authentic 1914' };
     }
     return step;
   });
@@ -428,21 +428,21 @@ export function getMechanicLiveTipWithFocus(
     if (touchActive) {
       return controlMode === 'authentic'
         ? {
-            text: '3-Pedal Lesson: Advance Spark & open Throttle in Controls, tap Lever to High or hold Low!',
+            text: 'Authentic 1914: Advance Spark & open Throttle in Controls, tap Lever to High or hold Low!',
             focusKey: 'pedals',
           }
         : {
-            text: 'Touch Lesson: Hold Drive to glide off in Low then auto-shift to High; hold Brake to slow or Rev to back up!',
+            text: 'Simple (Touch): Hold Drive to glide off in Low then auto-shift to High; hold Brake to slow or Rev to back up!',
             focusKey: 'pedals',
           };
     }
     return controlMode === 'authentic'
       ? {
-          text: '3-Pedal Lesson: Advance Spark (E), open Throttle slightly, release Handbrake (Space) to High or hold Shift for Low!',
+          text: 'Authentic 1914: Advance Spark (E), open Throttle slightly, release Handbrake (Space) to High or hold Shift for Low!',
           focusKey: 'pedals',
         }
       : {
-          text: 'WASD Lesson: Hold W to glide off in Low then auto-shift to High; use S to brake or double-back into Reverse!',
+          text: 'Simple: Hold W to glide off in Low then auto-shift to High; use S to brake or double-back into Reverse!',
           focusKey: 'pedals',
         };
   }
