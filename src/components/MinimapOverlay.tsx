@@ -848,6 +848,13 @@ const PhoneCompassMinimap: React.FC<{
   );
 };
 
+// C-068: on touch layouts the minimap header buttons get a 44x44 px hit area (icons unchanged).
+// Mirrors App.tsx's touch-controls test (coarse pointer, touch points, or a viewport under 900 px);
+// the panel widens a little so the three 44 px buttons and the race position still fit.
+const MINIMAP_TOUCH_BUTTON = 'any-pointer-coarse:min-h-11 any-pointer-coarse:min-w-11 max-[899px]:min-h-11 max-[899px]:min-w-11';
+const MINIMAP_TOUCH_GAP = 'any-pointer-coarse:gap-0 max-[899px]:gap-0';
+const MINIMAP_TOUCH_PANEL = 'any-pointer-coarse:w-[224px] max-[899px]:w-[224px]';
+
 export const MinimapOverlay: React.FC<MinimapOverlayProps> = ({
   telemetry,
   trialMode = 'pre-race',
@@ -993,11 +1000,11 @@ export const MinimapOverlay: React.FC<MinimapOverlayProps> = ({
           <aside
             data-testid="minimap-panel"
             aria-label="Oamaru Victorian Circuit Minimap"
-            className="pointer-events-auto w-[196px] rounded-xl border border-white/15 bg-[#161411]/92 p-2 shadow-xl"
+            className={`pointer-events-auto w-[196px] ${MINIMAP_TOUCH_PANEL} rounded-xl border border-white/15 bg-[#161411]/92 p-2 shadow-xl`}
           >
             <div className="mb-1.5 flex items-center justify-between gap-1 text-[11px] text-[#CFC5B4]">
-              <span className="font-medium text-[#F4EFE6] truncate">1914 Map</span>
-              <div className="flex items-center gap-1">
+              <span className="min-w-0 font-medium text-[#F4EFE6] truncate">1914 Map</span>
+              <div className={`flex shrink-0 items-center gap-1 ${MINIMAP_TOUCH_GAP}`}>
                 {trialMode === 'race' && (
                   <span className="font-mono-tabular text-[10px] text-[#E8C073]">
                     P{telemetry.racePosition}/{telemetry.raceTotalEntrants}·L{telemetry.lapCount}
@@ -1009,7 +1016,7 @@ export const MinimapOverlay: React.FC<MinimapOverlayProps> = ({
                     onClick={onOpenFullMap}
                     aria-label="Open full Map & Journal"
                     title="Open Map & Journal (M)"
-                    className="flex items-center justify-center rounded p-1 text-[#CFC5B4] hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+                    className={`flex items-center justify-center rounded p-1 text-[#CFC5B4] hover:bg-white/10 hover:text-white transition-colors cursor-pointer ${MINIMAP_TOUCH_BUTTON}`}
                   >
                     <Maximize2 className="h-3 w-3" />
                   </button>
@@ -1019,7 +1026,7 @@ export const MinimapOverlay: React.FC<MinimapOverlayProps> = ({
                   onClick={() => setCollapsed((prev) => !prev)}
                   aria-label={collapsed ? 'Expand circuit map' : 'Collapse circuit map'}
                   title={collapsed ? 'Expand map' : 'Collapse map'}
-                  className="flex items-center justify-center rounded p-1 text-[#9E9280] hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+                  className={`flex items-center justify-center rounded p-1 text-[#9E9280] hover:bg-white/10 hover:text-white transition-colors cursor-pointer ${MINIMAP_TOUCH_BUTTON}`}
                 >
                   {collapsed ? (
                     <ChevronUp className="h-3.5 w-3.5" />
@@ -1032,7 +1039,7 @@ export const MinimapOverlay: React.FC<MinimapOverlayProps> = ({
                   onClick={() => setClosed(true)}
                   aria-label="Close circuit map"
                   title="Hide minimap"
-                  className="flex items-center justify-center rounded p-1 text-[#9E9280] hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+                  className={`flex items-center justify-center rounded p-1 text-[#9E9280] hover:bg-white/10 hover:text-white transition-colors cursor-pointer ${MINIMAP_TOUCH_BUTTON}`}
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>

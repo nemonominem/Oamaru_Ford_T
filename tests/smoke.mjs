@@ -71,6 +71,49 @@ try {
     if (moved < 1) throw new Error(`car moved only ${moved.toFixed(2)} m with W held`);
   });
 
+  // C-068: on a touch tablet the minimap header buttons need a 44x44 px hit area and must not overlap.
+  await step('tablet 820x1180 touch: minimap header buttons are at least 44x44 and do not overlap', async () => {
+    const tablet = await browser.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true });
+    const tp = await tablet.newPage();
+    tp.on('pageerror', (e) => problems.push(`tablet page error: ${String(e).slice(0, 300)}`));
+    tp.on('console', (m) => {
+      if (m.type() === 'error') problems.push(`tablet console error: ${m.text().slice(0, 300)}`);
+    });
+    try {
+      await tp.goto(`${BASE_URL}/?qa=1`, { waitUntil: 'load' });
+      await tp.getByTestId('start-shield-modal').waitFor({ timeout: 60_000 });
+      await tp.getByRole('button', { name: /Free drive/ }).tap();
+      await tp.getByTestId('start-shield-modal').waitFor({ state: 'detached', timeout: 30_000 });
+      const panel = tp.getByTestId('minimap-panel');
+      await panel.waitFor({ timeout: 30_000 });
+      const names = ['Open full Map & Journal', 'Collapse circuit map', 'Close circuit map'];
+      const boxes = [];
+      for (const name of names) {
+        const box = await panel.getByRole('button', { name }).boundingBox();
+        if (!box) throw new Error(`${name}: not visible`);
+        if (box.width < 44 || box.height < 44) {
+          throw new Error(`${name}: ${box.width.toFixed(0)}x${box.height.toFixed(0)} px, below 44x44`);
+        }
+        boxes.push({ name, ...box });
+      }
+      for (let i = 0; i < boxes.length; i++) {
+        for (let j = i + 1; j < boxes.length; j++) {
+          const a = boxes[i];
+          const b = boxes[j];
+          const ox = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+          const oy = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+          if (ox > 0.5 && oy > 0.5) throw new Error(`${a.name} overlaps ${b.name}`);
+        }
+      }
+      const pb = await panel.boundingBox();
+      const last = boxes[boxes.length - 1];
+      if (pb && last.x + last.width > pb.x + pb.width + 0.5) throw new Error('Close button sticks out of the minimap panel');
+      await panel.screenshot({ path: `${OUT}/4-tablet-minimap.png`, timeout: 90_000 }).catch(() => {});
+    } finally {
+      await tablet.close();
+    }
+  });
+
   await step('no console or page errors', async () => {
     if (problems.length) throw new Error(problems.join(' | '));
   });
