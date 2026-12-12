@@ -274,6 +274,7 @@ The town must be historically accurate for Oamaru in 1914. Claude owns `HISTORY.
 ## 4.5a Jump to scene for targeted tests (Gilles, 13 Dec 2026)
 Test only the stretch a change touches, never a full Arthur lap unless Gilles asks (one lap costs ~30 min in headless software WebGL).
 - Boot straight into a scene: `<build>/?qa=1&scenario=<id>` (QA.md 7.1; dev or `?qa=1` only; a "QA scenario: <id>" tag shows on screen). Or, after load, `await __oamaruQa.loadScenario(id)`; `listScenarios()` gives ids, purpose and issueIds (e.g. criterion-wall, race-grid-go, night-rain-thames, snow-traction, arthur-step-1, arthur-step-6, crank-start, phone-portrait-driving, passengers-busy-street, piper-knockdown, wanbrow-lookout, harbour-promenade, passenger-*-aboard). For a spot no scenario reaches, `applyState()` a captured GameState, and add a named scenario in the fix's PR.
+- Place the car about 10 s of driving BEFORE the spot under test (Gilles, 13 Dec), not on it, so the approach is driven with real input and the spot is reached naturally.
 - Then drive with real keyboard/mouse input; advance time with `stepSim` in batches (e.g. stepSim(15) per 0.25 s: every stepSim call renders one frame). Driving checks run at least 10 s of sim and assert 0 impacts (QA.md 7.1, C-074).
 - The scene jump only places the game; it never counts as the input that proves a fix (verification still needs real input and a screenshot).
 
