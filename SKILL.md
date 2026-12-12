@@ -271,6 +271,12 @@ The town must be historically accurate for Oamaru in 1914. Claude owns `HISTORY.
 - **Findings vs Applications (Gilles, 6 Dec 2026):** HISTORY.md holds raw findings only (fact, status, sources). Game decisions live in APPLICATIONS.md (A-NNN: Adopt / Adapt / Licence / Reject, with H- and C- references). The one declared fantasy is the Oamaru Motor Carnival (the Race); everything else follows the findings. Never write a game decision into HISTORY.md, and never put an unverified finding into an Adopt application.
 - **Names:** every shop sign and plaque must match the *Building and shop-name register* in `HISTORY.md` (V only). Next research target: 1914 occupants of the candidate buildings, from 1914 advertisements in the *Oamaru Mail* and *North Otago Times* on Papers Past, and Wise's 1914 directory if it is reachable. Papers Past article pages often block WebFetch, but the search snippets carry the text; cite them by article ID.
 
+## 4.5a Jump to scene for targeted tests (Gilles, 13 Dec 2026)
+Test only the stretch a change touches, never a full Arthur lap unless Gilles asks (one lap costs ~30 min in headless software WebGL).
+- Boot straight into a scene: `<build>/?qa=1&scenario=<id>` (QA.md 7.1; dev or `?qa=1` only; a "QA scenario: <id>" tag shows on screen). Or, after load, `await __oamaruQa.loadScenario(id)`; `listScenarios()` gives ids, purpose and issueIds (e.g. criterion-wall, race-grid-go, night-rain-thames, snow-traction, arthur-step-1, arthur-step-6, crank-start, phone-portrait-driving, passengers-busy-street, piper-knockdown, wanbrow-lookout, harbour-promenade, passenger-*-aboard). For a spot no scenario reaches, `applyState()` a captured GameState, and add a named scenario in the fix's PR.
+- Then drive with real keyboard/mouse input; advance time with `stepSim` in batches (e.g. stepSim(15) per 0.25 s: every stepSim call renders one frame). Driving checks run at least 10 s of sim and assert 0 impacts (QA.md 7.1, C-074).
+- The scene jump only places the game; it never counts as the input that proves a fix (verification still needs real input and a screenshot).
+
 ## 4.6 Focused review panels on Monica (Gilles, 1 Dec 2026)
 A lighter, themed version of `ux-tournament/SKILL.md`: one round, 3 to 5 models, one theme, screenshots attached.
 
