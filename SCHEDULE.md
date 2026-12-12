@@ -65,3 +65,9 @@ Fri 11 = C-084, U-012 remainder, U-038 remainder, U-015, U-016, U-017, U-022, C-
 
 ## Adjustment 11 Dec 14:30
 Fri 11 adds C-086 (S, esbuild/vite peer range); then C-085 Arthur speech pacing (M) if budget, else first on Sat 12. U-018 only if budget. Current table: ISSUES.md Schedule.
+
+
+## Routine change 12 Dec 2026 (Gilles)
+- 07:23 NZ: cloud "daily coding and QA pass" (until 8 Jan 2027): verifies Gemini's push with real input, <= 3 fix PRs against main, writes runs/<date>-am.md, STATE.md and PLAN_TONIGHT.md.
+- 21:16 NZ: Mac "QA (evening Gemini slice)": pulls qa, prompts Gemini from PLAN_TONIGHT.md (conservative pass first, then small passes; Gemini pulls main before and pushes after each pass), skips issues with an open Claude PR, republishes only after real-input verification, writes runs/<date>-pm.md.
+- The 09:16 and 14:16 slices are retired. From now on PLAN_TONIGHT.md is the source for each night's Gemini work; the day tables above are a fallback when PLAN_TONIGHT.md is missing or stale.

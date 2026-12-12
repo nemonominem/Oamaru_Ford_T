@@ -71,7 +71,7 @@ Only files that have been opened are loaded as models.
 
 ## 2c. Daily GitHub snapshot and regression watch (Gilles, 9 Dec 2026)
 Why: on 9 Dec Gilles found regressions (U-006 mouse look, U-012 footpath grounding) and GitHub was still at 4 Dec (ce35372), so nothing could be audited or diffed.
-1. **When:** once a day at the first slice where no Gemini turn is running and the workspace builds - normally the 14:16 slice; otherwise the next check-back after a clean turn. Never during a running turn.
+1. **When:** Gemini pushes `main` after each pass of the evening slice (§2e); the evening run checks that the last push happened and, if not, uses the AI Studio GitHub button once the last pass has finished and the workspace builds. Never during a running turn. The 07:23 morning routine diffs and re-tests (§2e).
 2. **How:** AI Studio GitHub panel -> commit message `vX.Y.Z YYYY-MM-DD daily snapshot: <issue IDs in this build>` -> push. Then `git pull --ff-only` on the Mac; record the HEAD hash in STATE.md and the run log. If the panel demands a pull first, stop and follow §2b (divergence).
 3. **Regression watch (every snapshot):** `git diff --stat <previous HEAD> <new HEAD>`; for each file touched, list the VERIFIED issues whose fix lives in that file (from FIXES_AUDIT / Details) and re-test those at the next S7 with the player-path method (§7 rule below). Log the list in the run log under "Regression watch".
 4. **Republish tag:** each republish (S6b) also gets a snapshot, so every published version has a GitHub commit.
@@ -80,8 +80,28 @@ Why: on 9 Dec Gilles found regressions (U-006 mouse look, U-012 footpath groundi
 ## 2d. This folder is a git worktree of branch `qa` (Gilles, 12 Dec 2026)
 `claude-player-qa/` is a worktree (created with relative paths) of the **orphan branch `qa`** of the PUBLIC repo `nemonominem/Oamaru_Ford_T`. Branch `qa` holds only the QA files, at its root; it shares no history with `main` and is **never merged into `main`** (AI Studio's GitHub panel pushes `main`; QA files must never reach Gemini's workspace). `claude-player-qa/` is excluded from `main` through `.git/info/exclude`. Ignored in `qa`: `.DS_Store`, `tmp/`, `*.bak`, `*.lock`.
 1. **Start of every run** (before S0): `cd ~/Work/AIStudio/Oamaru_Ford_T/claude-player-qa && git pull --rebase origin qa`. Run git through `Control_your_Mac__osascript` (the Mac's git has the GitHub credentials; device_bash cannot push and leaves lock files). If the pull reports a conflict, stop, `git rebase --abort`, and notify Gilles.
-2. **End of every run** (after the run log and STATE.md are written): `git add -A && git commit -m "qa: <date> <slice> run log" -m "<one line of what changed>" && git push origin qa`. Skip the commit if nothing changed. A failed push is retried once at the next run start; never force-push.
+2. **End of every run** (after the run log and STATE.md are written): `git add -A && git commit -m "qa: <date> pm run log" -m "<one line of what changed>" && git push origin qa`. Skip the commit if nothing changed. A failed push is retried once at the next run start; never force-push.
 3. **The repo is public.** Never write credentials, tokens, cookies, personal data beyond what is already in these files, or scheduled-task IDs: write `trig_…` instead of the real ID (the real ID is only needed in the tool call, not in the files).
+
+
+## 2e. Two routines; this skill is the EVENING Gemini slice only (Gilles, 12 Dec 2026)
+From 12 Dec 2026 the work is split between two scheduled tasks:
+- **Morning, 07:23 NZ - "Oamaru 1914 daily coding and QA pass"** (cloud routine in Claude Duet, until 8 Jan 2027): pulls `main` and `qa`, verifies Gemini's push with real input, opens at most 3 fix PRs against `main` (branches `fix/<short-name>`, Gilles merges), writes `runs/<date>-am.md`, updates STATE.md and writes **PLAN_TONIGHT.md** on `qa`.
+- **Evening, 21:16 NZ - "Oamaru 1914 QA (evening Gemini slice)"** (this skill, on Gilles's Mac, built-in browser): drives Gemini in AI Studio. The 09:16 and 14:16 slices are gone; ignore older references to them in this file (morning re-tests now belong to the 07:23 routine).
+
+**Evening run, in order:**
+1. `git pull --rebase origin qa` in `claude-player-qa` (§2d.1). Read STATE.md, then **PLAN_TONIGHT.md**. If PLAN_TONIGHT.md is missing or older than today's date, fall back to SCHEDULE.md's row for today and say so in the run log.
+2. S0/S1 as before (AI Studio signed in, last Gemini turn state, quota text).
+3. **List open Claude PRs** against `main` (GitHub: `https://github.com/nemonominem/Oamaru_Ford_T/pulls`, branches `fix/*`). **Skip any issue that has an open Claude PR**, even if PLAN_TONIGHT.md or SCHEDULE.md lists it, and tell Gemini not to touch those files.
+4. **Prompt Gemini from PLAN_TONIGHT.md, one pass at a time:**
+   - **Pass 1 = the conservative pass** named in the plan, sized to finish well within Gemini's daily credit.
+   - Then the **small optional passes** in the plan's order, each sent only after the previous one finished clean and was pushed, and only while there is no quota text.
+   - Every prompt starts with: "Before starting, pull the latest `main` from GitHub into AI Studio (Step 1: Pull) so you include any merged Claude PRs" and ends with: "When this pass builds cleanly, commit and push to `main` with the message `vX.Y.Z <date> pass N: <issue IDs>`. Unpushed work is lost if your credit runs out." Prompts cite issue IDs and the files named in the plan; nothing outside the plan.
+   - Never interrupt a running turn; check-backs as in §6d.
+5. **Republish only after verifying with real input** (§4 verification rule): the built-in browser's own mouse and keyboard on the dev preview, pointer lock really engaged where relevant, screenshot in the run log. Dev-only hooks or Gemini's own checks are not enough. If verification fails, do not republish; note it for the morning routine.
+6. Write **`runs/<YYYY-MM-DD>-pm.md`** (prompts sent verbatim, pass results, pushes with commit hashes, PRs skipped, verification and publish outcome), update STATE.md, then commit and push `qa` (§2d.2). Send Gilles the short summary.
+
+**Rules that stay:** never push to `main` from the Mac (changes reach `main` only through Gemini/AI Studio pushes or PRs Gilles merges); never force-push `qa`; never merge `qa` into `main`; write `trig_…`, never a real scheduled-task ID, in any file.
 
 ## 3. Daily pipeline (state machine)
 
