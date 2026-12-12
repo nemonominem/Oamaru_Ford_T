@@ -1,0 +1,383 @@
+---
+name: oamaru-player-qa
+description: Second-level PLAYER QA and daily orchestration of the Google AI Studio build agent for Oamaru 1914. For Claude only, run from the Claude app against the user's Mac. NOT an AI Studio / Gemini skill.
+audience: Claude (cloud session linked to Gilles's Mac, built-in browser)
+not_for: Gemini / Google AI Studio Build agent. Its own skill is .agents/skills/oamaru-1914-dev/SKILL.md and its QA playbook is QA.md.
+version: 0.8 (2026-12-12: §6d.0 quota day shape: Phase A finished main job, Phase B one small item per prompt until the limit, quota-cut item restarted first next day and never published partial; 0.7 2026-12-11: Gemini limit in cost units, not minutes; 0.6 2026-12-08: §6d.7a hung turns do not count as credit spend; 0.5 2026-12-07: §6e auto-approval of technical suggestions; 0.4 2026-12-03: single-writer rule §2a; three copies, sync direction and divergence recovery §2b; PENDING.md; S0 consistency check)
+---
+
+# Oamaru 1914: second-level player QA (Claude)
+
+> **This file is for Claude, not for AI Studio.** If you are Gemini or the AI Studio build agent, stop: follow `AGENTS.md`, `QA.md` and `.agents/skills/oamaru-1914-dev/SKILL.md` instead.
+
+## 1. Purpose and division of labour
+
+There are two QA levels. They must stay independent, or the second level only repeats the first.
+
+| Level | Who | Method | Strength | Blind spots |
+|---|---|---|---|---|
+| L1 | Gemini in AI Studio (free daily credits) | `QA.md`: headless Playwright under SwiftShader, contact sheets, `window.__oamaruQa` telemetry | Cheap, deterministic, owns the code | Grades its own work. It never plays the game as a human does, never hears it, and only sees a few fixed views. |
+| L2 (this skill) | Claude | Plays the live dev preview in a real browser (GPU, real input, real timing) on desktop, tablet and mobile viewports. Checks sound and speech, and audits the docs against the build. | Independent; catches feel, timing, interaction and audio bugs | Costs Claude tokens, so it is kept targeted |
+
+Claude orchestrates. Gemini writes all game code. **Claude never edits the game code**, never restores checkpoints, and never publishes.
+
+## 2. Fixed facts (re-verify if anything fails)
+
+| Item | Value |
+|---|---|
+| AI Studio app | `https://aistudio.google.com/apps/fea81c08-88c4-4ec1-b83d-4c03fcd706a1?showPreview=true&showAssistant=true` |
+| Live dev preview (standalone) | `https://ais-dev-u4tvlpzmvaf534cyrps6eo-716802368521.asia-northeast1.run.app/` (from the AI Studio page's first `iframe[src*="run.app"]`; re-read it from there if this URL fails) |
+| Source of truth for code and docs | The AI Studio workspace (v1.6.0 on 2026-11-27) |
+| Local folder | `~/Work/AIStudio/Oamaru_Ford_T`: a **read-only mirror** of the AI Studio workspace, fed by `git pull` from `github.com/nemonominem/Oamaru_Ford_T` (AI Studio pushes only when its GitHub button is used). Never edit or commit its shared docs (§2a). Only `claude-player-qa/` is Claude's own writable folder. |
+| Claude's state folder | `~/Work/AIStudio/Oamaru_Ford_T/claude-player-qa/` (this file, `STATE.md`, `runs/`) |
+| Browser | Built-in browser (Claude desktop app). Google sign-in persists there. Claude never enters passwords. If AI Studio shows "Choose an account", stop and notify Gilles. |
+| L1 QA hooks | `window.__oamaruQa = { snapshot(), stepTraffic(steps, dt), stepArthur(steps, dt) }` in the preview |
+| **Shared issue ledger** | `ISSUES.md` (AI Studio workspace root). Reporters: `U-` Gilles, `C-` Claude, `G-` Gemini. This is where all findings are logged, so Gemini reads them as a peer developer's bug reports. |
+| **Historical register** | `HISTORY.md` (workspace root). Verified, refuted and unverified 1914 facts with sources. It outranks `TOUCHES.md` and `GAME_DESIGN.md` on questions of fact. Claude maintains it. |
+| Gemini's docs | `AGENTS.md`, `CLAUDE.md`, `GAME_DESIGN.md`, `TOUCHES.md`, `PERSONALITIES.md`, `IDEAS.md`, `PLATFORM.md`, `FIXES_AUDIT.md`, `QA.md`, `plans/visuals/PLAN.md`, `README.md` |
+
+## 2a. Single-writer rule for shared docs (Gilles, 3 Dec 2026)
+Lesson: on 2 Dec an interactive session without the built-in browser wrote 21 entries into the local git `ISSUES.md` and section 6 into the local `QA.md`, committed and pushed them, and numbered them from the stale local file, so C-027..C-030 clashed with different entries in AI Studio. Gemini never saw them. Repaired on 3 Dec (renumbered C-035..C-038).
+1. **One writable copy.** `ISSUES.md`, `HISTORY.md`, `QA.md` and every other doc Gemini reads are edited **only in the AI Studio workspace** (§5). The local clone and GitHub are mirrors; each shared doc carries a "Source of truth" line saying so. Never edit, commit or push them locally.
+2. **No browser? Queue, do not write.** A session that cannot reach AI Studio writes new findings, status changes and doc edits to `claude-player-qa/PENDING.md` with **provisional IDs** (`P-1`, `P-2`, ...), never real `C-`/`U-`/`H-` numbers. Each item says which file and section it targets and carries the full ledger row and Details text (or the exact doc text to add).
+3. **Real IDs are allocated only in AI Studio**, at the moment of writing: next ID = highest ID of that prefix in the AI Studio file + 1. The "Next IDs" line in `STATE.md` is a hint, never the source. Other local files (`SCHEDULE.md`, run logs) may cite P- IDs until the item is written; the writing run replaces them with the real IDs.
+4. **Mirror refresh: DAILY** (Gilles, 9 Dec 2026: "keep pushing the code to the repo every day so that we can always audit the GitHub"), by AI Studio's GitHub button followed by `git pull`, see §2c. If the local clone has commits that are not in AI Studio, stop and tell Gilles instead of pulling or resetting.
+
+## 2b. The three copies, syncing, and recovering from divergence
+**The three copies** (data only ever flows downwards):
+1. **AI Studio workspace**: the source of truth. Gemini works here; Claude edits shared docs only here (§2a).
+2. **GitHub** `nemonominem/Oamaru_Ford_T`: updated only by AI Studio's **GitHub** button (header, "Open GitHub panel"), which pushes the workspace.
+3. **Mac folder** `~/Work/AIStudio/Oamaru_Ford_T`: updated only by `git pull --ff-only` from GitHub (run it through `Control_your_Mac__osascript`, which uses the Mac's own git and credentials; device_bash also works for pulls but needs delete permission for git's lock files and cannot push).
+
+**Sync** = GitHub button in AI Studio, then `git pull` on the Mac, then record the new HEAD as the S0 baseline in `STATE.md`. Daily per §2c. Never push or commit `main` from the Mac (the only exception is branch `qa`, §2d).
+
+**If the copies diverge** (S0 check fails, or anything was written below copy 1):
+1. Stop writing to the ledger and notify Gilles with what differs.
+2. Find what is only below: `git log` / `git show --stat` for local or GitHub commits since the last baseline, and diff each shared doc against the AI Studio file (open it, read its Monaco model).
+3. Merge it **up** into AI Studio in one Manual edit save: AI Studio's text is the base; add only the missing rows, Details and sections. If an ID clashes, the AI Studio entry keeps its ID and the incoming one gets the next free ID; renumber it everywhere in the incoming text, and record the old-to-new mapping in `STATE.md`, the run log and a short "ID note" in ISSUES.md.
+4. Update every Claude-side reference (`SCHEDULE.md`, `STATE.md`) to the new IDs, then re-read the saved AI Studio files to verify.
+5. Bring the lower copies back in line with a sync (above). AI Studio's GitHub panel will not push while GitHub has commits it lacks: it forces "Step 1: Pull changes to Google AI Studio" first, which would bring the stray content back over the fix. With Gilles's OK, first revert the stray commits on GitHub from the Mac (`git revert --no-commit <commits>`, commit with `-c user.name/-c user.email` taken from the earlier commits, then push via `Control_your_Mac__osascript` because the device_bash VM has no GitHub credentials), fingerprint the shared docs in AI Studio, run Step 1 (it must leave them identical), Step 2 push, then `git pull --ff-only` on the Mac and record the new HEAD as the S0 baseline.
+6. Write a one-paragraph lesson into §2a if the cause was new.
+Worked example: 3 Dec 2026, local C-027..C-030 renumbered C-035..C-038 (runs/2026-12-03.md).
+
+### Reading workspace files cheaply
+Open a file in the AI Studio Code tab (click it in the file explorer). The editor is Monaco, so the text can then be read in one call:
+```js
+window.monaco.editor.getModels().filter(m => /QA|IDEAS|TOUCHES/.test(m.uri.toString()))
+  .map(m => '=== ' + m.uri + '\n' + m.getValue()).join('\n')
+```
+Only files that have been opened are loaded as models.
+
+
+## 2c. Daily GitHub snapshot and regression watch (Gilles, 9 Dec 2026)
+Why: on 9 Dec Gilles found regressions (U-006 mouse look, U-012 footpath grounding) and GitHub was still at 4 Dec (ce35372), so nothing could be audited or diffed.
+1. **When:** once a day at the first slice where no Gemini turn is running and the workspace builds - normally the 14:16 slice; otherwise the next check-back after a clean turn. Never during a running turn.
+2. **How:** AI Studio GitHub panel -> commit message `vX.Y.Z YYYY-MM-DD daily snapshot: <issue IDs in this build>` -> push. Then `git pull --ff-only` on the Mac; record the HEAD hash in STATE.md and the run log. If the panel demands a pull first, stop and follow §2b (divergence).
+3. **Regression watch (every snapshot):** `git diff --stat <previous HEAD> <new HEAD>`; for each file touched, list the VERIFIED issues whose fix lives in that file (from FIXES_AUDIT / Details) and re-test those at the next S7 with the player-path method (§7 rule below). Log the list in the run log under "Regression watch".
+4. **Republish tag:** each republish (S6b) also gets a snapshot, so every published version has a GitHub commit.
+
+
+## 2d. This folder is a git worktree of branch `qa` (Gilles, 12 Dec 2026)
+`claude-player-qa/` is a worktree (created with relative paths) of the **orphan branch `qa`** of the PUBLIC repo `nemonominem/Oamaru_Ford_T`. Branch `qa` holds only the QA files, at its root; it shares no history with `main` and is **never merged into `main`** (AI Studio's GitHub panel pushes `main`; QA files must never reach Gemini's workspace). `claude-player-qa/` is excluded from `main` through `.git/info/exclude`. Ignored in `qa`: `.DS_Store`, `tmp/`, `*.bak`, `*.lock`.
+1. **Start of every run** (before S0): `cd ~/Work/AIStudio/Oamaru_Ford_T/claude-player-qa && git pull --rebase origin qa`. Run git through `Control_your_Mac__osascript` (the Mac's git has the GitHub credentials; device_bash cannot push and leaves lock files). If the pull reports a conflict, stop, `git rebase --abort`, and notify Gilles.
+2. **End of every run** (after the run log and STATE.md are written): `git add -A && git commit -m "qa: <date> <slice> run log" -m "<one line of what changed>" && git push origin qa`. Skip the commit if nothing changed. A failed push is retried once at the next run start; never force-push.
+3. **The repo is public.** Never write credentials, tokens, cookies, personal data beyond what is already in these files, or scheduled-task IDs: write `trig_…` instead of the real ID (the real ID is only needed in the tool call, not in the files).
+
+## 3. Daily pipeline (state machine)
+
+Each run moves through these states and records the outcome in `STATE.md`. A run may stop at any state; the next run resumes from `STATE.md`.
+
+```
+S0 PREFLIGHT ─► S1 ASSESS ─┬─► S2 RESUME (stalled: credits/cancel/error)
+                           ├─► S3 L1-QA REQUEST (last task finished cleanly)
+                           └─► wait (still running)
+S3 ─► S4 PLAN REQUEST ─► S5 PLAN REVIEW ─┬─► S6 GO (approved)
+                                          └─► S5b REVISE (rejected, max 2 rounds, then escalate)
+S6 ─► (fix round done) S6b REPUBLISH (gated) ─► S7 L2 PLAYER QA ─► S8 HANDOFF of L2 findings ─► back to S4
+```
+
+### S0 Preflight
+1. The browser tools respond. Otherwise report "the built-in browser is offline (Mac asleep or Claude app closed)" and stop.
+2. Open the AI Studio URL. If it shows the Google account chooser, stop and notify Gilles (sign-in is his job).
+3. Read `STATE.md` (last state, open findings, plan under review).
+4. **Drain `PENDING.md`** (§2a): if it holds items, open the target files in AI Studio, assign real IDs from the AI Studio files, apply all items in one Manual edit save, verify by re-reading the models, replace the P- IDs in `SCHEDULE.md`, log the P- to real ID mapping in the run log, and empty `PENDING.md` (keep its header).
+5. **Consistency check** (cheap, text only): every `C-`/`U-`/`G-`/`H-` ID cited in `SCHEDULE.md` and in `STATE.md`'s latest update exists in the AI Studio ledger; the local clone's `git log -1` matches the last known sync (no local commits since); and `git status` shows no modified shared docs. On any mismatch, stop before S1, notify Gilles with what differs, and do not write to the ledger until it is resolved.
+
+### S1 Assess the build agent
+Read the chat panel with `get_page_text` and look at the **last Gemini turn only**:
+
+| Signal in the last turn | Meaning | Next |
+|---|---|---|
+| "Ran for …" plus a summary, with no error | Finished cleanly | S3, or S5 if a plan was pending |
+| "Canceled" | Interrupted | S2 |
+| Quota, limit, "resource exhausted", 429, "try again tomorrow", or similar banner text | Credits exhausted | S2 if a new day has started, otherwise log it and stop |
+| Spinner, "Waiting…", or a running action list | Still working | Log it and stop (do not interrupt) |
+| Build failed, or a red error toast | Broken build | S2, quoting the error |
+
+**Record the exact wording of any credit-exhaustion message in `STATE.md` the first time it appears.** It has not been observed yet, so the table above is a best guess until then.
+
+### S2 Resume
+Prompt: `Continue the previous task from where it stopped. First state in 3 lines what was done and what remains, then finish it. Run npm run lint and npm run build at the end.`
+
+### S3 Request L1 QA (Gemini's own skill)
+Prompt template (fill in the focus list from `STATE.md` and recent changes):
+```
+Run your QA.md workflow (contact-sheet mode, low token) on three viewports:
+desktop 1280x800, tablet 820x1180, mobile 390x844 and 844x390.
+Focus: <areas changed since the last QA + open findings>.
+Also run the __oamaruQa dynamic trajectory check.
+Do NOT change code in this turn. Output a findings table:
+id | viewport | area | severity (P0 crash/blocker, P1 broken feature, P2 visible defect, P3 polish) | evidence | suspected file.
+```
+
+### S4 Request a plan
+```
+Write a fix plan to plans/qa/<YYYY-MM-DD>_PLAN.md covering the findings above
+(plus Claude L2 findings: <ids>). Do NOT edit code yet.
+For each item: finding id, root cause hypothesis, files, change, how it will be verified
+(which QA.md panel or __oamaruQa assertion), risk to TOUCHES.md / PERSONALITIES.md items.
+Order by severity. Cap at what fits in one day's credits.
+```
+
+### S4 backlog: UX roadmap (Gilles, 2026-11-30)
+When the QA queue is clear (no open P0/P1 and the last round verified), the next S4 plan request takes the next unfinished round from `claude-player-qa/UX_ROADMAP.md` (A, then B, then C). Log the round's items as `C-` entries in `ISSUES.md` first, with their acceptance checks. In S5, reject plans that contradict that file's calls. New P0/P1 findings always come before UX work. Update the Status column in `UX_ROADMAP.md` at every state change.
+
+### S5 Plan review (Claude's gate)
+Read the plan file through Monaco. Approve only if **all** of these hold:
+1. Every P0/P1 finding is covered, or explicitly deferred with a reason.
+2. Each item names concrete files and a concrete verification step. "Should work now" is not a verification.
+3. Nothing violates `AGENTS.md` §3 guardrails (no town-wide bloom, no deletion of `TOUCHES.md` gags or character voices, version sync kept).
+4. No speculative rewrites outside the findings (scope creep burns credits and causes regressions).
+5. Fixes for symptoms that have recurred in `FIXES_AUDIT.md` (for example clipping, grounding, jitter) address the root cause, not another offset tweak.
+
+If rejected, reply with numbered objections only. After 2 rejected rounds, escalate to Gilles.
+
+### S6 Go
+`Plan approved. Implement it in order. After each item, run its stated verification. Finish with npm run lint, npm run build, a FIXES_AUDIT.md entry and the IDEAS.md status updates.`
+
+### S6b Republish (standing instruction from Gilles, 2026-11-27)
+After every completed fix round, republish so the public game keeps improving. App URL: `https://oamaru-1914-ford-t-simulation.ai.studio` (already published).
+**Gate (all must pass, otherwise do not publish and log why):**
+1. The last Gemini turn finished cleanly and reported `npm run lint` and `npm run build` passing.
+2. L2 smoke (§4.2 "every run") passes on the dev preview at desktop and mobile: start shield, then drive, cameras, 0 console errors.
+3. No open P0, and no P1 that was fixed in this round fails re-test (no regression worse than the published build).
+4. Version bumped consistently (`package.json`, `APP_VERSION`, `FIXES_AUDIT.md`).
+
+**Steps:** header **Publish** button ("Open publish settings"), then the Publish tab, then **Republish**. Wait for `Status: Ready`, then open the app URL in a new tab and run a 30 s smoke test (loads, start shield shows the new version, drive works). Record the version, time and result in `runs/<date>.md`.
+**Never** touch *Unpublish app*, *Advanced settings*, the API key, Secrets or Integrations. If Republish fails (for example the known icon-upload error), log it as a `C-` TOOLING issue and tell Gilles.
+Optional: the same panel has a **GitHub** tab. Pushing there and then running `git pull` in `~/Work/AIStudio/Oamaru_Ford_T` keeps the local copy current. Only do this if Gilles asks.
+
+### S7 L2 player QA (Claude): see §4
+Run this after a fix cycle has finished cleanly, and at least every second day even with no changes.
+
+### S8 Handoff of L2 findings
+**Log first, prompt second.** Every Claude finding gets a `C-NNN` entry in `ISSUES.md` (ledger row plus a Details section) before Gemini is prompted. The prompt then cites IDs only: `Plan fixes for C-007, C-009 (see ISSUES.md)`. Gemini's own QA findings must go into the same ledger as `G-NNN` (tell it once: "log your QA findings in ISSUES.md as G- entries per its rules"). Claude moves a C- entry to `verified` only after re-testing it in play. **Standing delegation (Gilles, 2026-11-30):** Claude also moves U- (and G-) entries to `verified` itself once they pass its L2 re-test in play; Gilles does not sign off. He spot-checks later from the run logs, so each run log must state exactly what was re-tested and how.
+
+For each finding, give Gemini the **cheapest evidence that is sufficient**, in this order:
+1. **Text plus a deterministic repro**: viewport, mode, exact key and click sequence with timings, and the `__oamaruQa.snapshot()` / audio-telemetry numbers before and after. Gemini can replay this in its own Playwright, which is better than any video.
+2. **A still frame**: if a picture is needed, attach one zoomed screenshot (see §5).
+3. **A short clip (2–6 s)**: only for motion, timing or flicker bugs that a frame cannot show (see §5).
+
+Then go to S4.
+
+## 4. L2 player QA protocol
+
+**Verification rule (9 Dec 2026, after Gilles found U-006 and U-012 regressions):**
+- A dev-only check (QA hooks, synthetic events, Gemini's own audits) gives at most **fixed-dev**, never **verified**.
+- **Verified** requires the player path: real input through the built-in browser's own mouse/keyboard actions (pointer lock actually engaged, real clicks after Resume), on the **published** build after the S6b republish, plus a screenshot in the run log. Gemini's QA hooks are supporting evidence only (lesson: speechAudit invented voices, U-012 audit read the wrong surface, U-006 was passed with pointer lock refused).
+- Items verified before 9 Dec in the input, grounding, collision and camera areas are re-tested under this rule over the next S7 slices (list in STATE.md "Re-verify backlog").
+
+Run it in a **separate tab on the standalone preview URL**. The AI Studio iframe is cross-origin, so JavaScript cannot reach inside it.
+
+### 4.1 Viewports
+Use `resize_window` presets: `desktop`, `tablet` (768x1024), `mobile` (375x812; this emulates a touch user agent), plus a custom 844x390 landscape phone. Reload after each switch. **Reset to `desktop` when done.**
+
+### 4.2 Scenario rotation (do not run everything every day)
+- **Every run (smoke, about 5 min):** start shield, then Pre-Race; crank or start; drive 30 s in chase view; cycle cameras 1-2-3-4; HUD `U`; quality `F`; postcard `F12`; console errors = 0.
+- **Plus one deep slice per day, in rotation (record the index in `STATE.md`):**
+  1. Arthur's guided tour, start to finish: speech continuity while touching every control; seat and arm clipping in cockpit view
+  2. Race mode: lap with 14 actors; collisions with props, tram and drays; scene shake; barricades sealed
+  3. Passengers: board each of the 5; subtitles (Baa-bara); voice and accent per `PERSONALITIES.md`
+  4. Weather, time of day and season: rain, snow, night lamps, fog; physics traction change
+  5. Mobile touch controls (portrait and landscape): 44 px targets, crank flow, gear cycle, horn, haptics
+  6. Errands and milestones: 4 errands, 6 badges, 16 heritage plaques
+  7. **Doc audit**: pick 6 items marked `done` in `IDEAS.md` / `PLATFORM.md` / `GAME_DESIGN.md` and 6 signature touches from `TOUCHES.md`, and verify each in play. Any `done` claim that fails is a P1 finding ("claimed but not implemented").
+  9. **Architecture research** (ARCH_RESEARCH.md): next open thread; findings to HISTORY.md, proposed applications to APPLICATIONS.md, sized issues to SCHEDULE.md. Adopt and Adapt applications go ahead unless Gilles objects; Licence and Deferred items wait for him.
+  8. **History audit** (§4.5): 3–5 depicted items checked against sources and entered in `HISTORY.md`.
+
+### 4.3 Sound and speech (Claude cannot hear, so audio is measured)
+Audio must be checked through telemetry. A tap injected from outside does not work: tested 2026-11-27, the game's Web Audio graph is wired to the output before an injected script can run, so the tap captured nothing.
+
+**One-time request to Gemini (first run, S4/S6 as a normal plan item):**
+```
+Extend window.__oamaruQa (dev only, zero UI) with audio telemetry:
+- audio(): { ctxState, masterRms, masterPeak, clipping:boolean, activeSources:{engine,horn,hooves,bagpipes,gulls,...}: gain values }
+  using an AnalyserNode on the master bus (insert it inside audio.ts, not by patching from outside).
+- speechLog(): array of { who, text(<=80 chars), voiceName, lang, queuedAt, startAt, endAt, canceledAt, cancelReason }
+  recorded by wrapping every speechSynthesis.speak/cancel call site in the game.
+- clearSpeechLog().
+```
+Until that hook exists, the fallback is to wrap `speechSynthesis.speak/cancel` before triggering speech. That works because speech goes through calls made at runtime; only the Web Audio tap fails. Log text, voice, lang and start/end/cancel events.
+
+**Audio assertions (sample at 4 Hz during each scenario):**
+
+| Check | Pass criterion |
+|---|---|
+| Context alive | `ctxState === 'running'` after the first user gesture |
+| No silence where sound is expected | engine running ⇒ `masterRms > 0.005`; horn press ⇒ an RMS spike within 150 ms |
+| No clipping | `masterPeak < 0.99` throughout; flag any `clipping:true` |
+| No stuck sounds | horn and bagpipes gain return to 0 within 1 s of release / `piperDown` |
+| Speech continuity | no utterance `canceledAt` while Arthur's tour or a passenger line is active, unless the cancel reason is scene end; no overlapping speakers |
+| Voice fidelity | `lang` is in `en-NZ / en-AU / en-GB / en-SC` and `voiceName` is not a robotic synth (per `AGENTS.md` §3.3); Baa-bara produces bleats plus subtitles, never TTS |
+| Ducking | the engine bed should drop while speech is active (if designed; if not, log it as P3 and suggest it) |
+
+What telemetry cannot judge is the *quality* of the sound (timbre, accent, humour delivery). For that, record a short clip **with** audio (§5) only when a metric points to a problem, and list it for Gilles as "needs a human listen".
+
+### 4.4 Motion and visuals
+- **Scenario driving checks (Gilles, 8 Dec 2026):** await `loadScenario(id)` before reading state, then run at least 10 s of sim (`stepSim(600, 1/60)`) and assert 0 impacts and the intended speed. A 5 s run is not acceptance (C-074: night-rain-thames passed at 5 s and crashed at 8.8 s).
+- Run `__oamaruQa.stepTraffic(550, 0.05)` and compute `maxYawStep` and lateral jumps as `QA.md` §4b does (independent re-check of L1's claims).
+- Screenshots at `scale ≤ 0.5` unless inspecting detail; use `zoom` on regions. Prefer `get_page_text` / `find` for HUD text checks.
+- Check performance by sampling `requestAnimationFrame` deltas for 5 s per viewport: report p50/p95 frame time; p95 > 33 ms on desktop is P2.
+
+### 4.5 Historical accuracy (Claude is the final checker)
+The town must be historically accurate for Oamaru in 1914. Claude owns `HISTORY.md`.
+- **Method:** pick 3–5 depicted items per audit (from play, `TOUCHES.md`, `GAME_DESIGN.md`, signs, plaques, vehicles, uniforms, infrastructure). For each, search primary sources first: Papers Past (Oamaru Mail, North Otago Times, ODT), Heritage New Zealand listings, NZETC *Cyclopedia of New Zealand* (Otago volume), Te Ara, DigitalNZ, and dated photographs (Waitaki District Archive, Alexander Turnbull Library).
+- **Register:** add a row as verified, refuted or unverified, with the source. Only verified facts may be depicted as fact; refuted items become `C-` HIST entries in `ISSUES.md` (P1 if clearly anachronistic, P2 otherwise). Unverified items stay out of the game until checked.
+- **Precedence:** a refuted fact overrides `TOUCHES.md` gags and Gemini's guardrail "never delete touches". Say so explicitly in the issue, and require `TOUCHES.md` and `QA.md` to be updated so the item is not reintroduced.
+- **Licence:** a deliberate departure from fact needs Gilles's explicit approval and is recorded under *Licence* in `HISTORY.md`.
+- **Watch the 1914 baseline:** no electric trams or overhead wires; gas street lighting (verified, H-009); telegraph and telephone poles only (Oamaru's municipal electricity only started in Sept 1918); **a dry no-licence town 1906–1960, so no licensed pubs** (H-010); NZR 3 ft 6 in gauge; left-hand traffic; Model T 1914 specification (to verify: brass radiator, oil or acetylene lamps).
+- **Findings vs Applications (Gilles, 6 Dec 2026):** HISTORY.md holds raw findings only (fact, status, sources). Game decisions live in APPLICATIONS.md (A-NNN: Adopt / Adapt / Licence / Reject, with H- and C- references). The one declared fantasy is the Oamaru Motor Carnival (the Race); everything else follows the findings. Never write a game decision into HISTORY.md, and never put an unverified finding into an Adopt application.
+- **Names:** every shop sign and plaque must match the *Building and shop-name register* in `HISTORY.md` (V only). Next research target: 1914 occupants of the candidate buildings, from 1914 advertisements in the *Oamaru Mail* and *North Otago Times* on Papers Past, and Wise's 1914 directory if it is reachable. Papers Past article pages often block WebFetch, but the search snippets carry the text; cite them by article ID.
+
+## 4.6 Focused review panels on Monica (Gilles, 1 Dec 2026)
+A lighter, themed version of `ux-tournament/SKILL.md`: one round, 3 to 5 models, one theme, screenshots attached.
+
+**Themes (rotate, one panel at a time):**
+1. Ford Model T look and feel: body, brass, cockpit, pedals and levers, wheels, engine and horn sound (attach a short audio description from `__oamaruQa.audio()` if useful).
+2. Buildings and streetscape: whitestone facades, verandahs, signs, weathering, against period photos of Harbour, Tyne, Itchen and Thames streets.
+3. Oamaru map and town layout in 1914: street grid, harbour, wharves, Cape Wanbrow, landmark placement (minimap plus overhead orbit views).
+4. Railway map and look: track alignment, level crossing, creek bridge, station direction, harbour siding, rolling stock. **Run this one after C-026 is implemented**, otherwise it only restates C-026.
+5. People and costume: 1914 dress, hats, uniforms, horses and drays.
+
+**Evidence pack:** 2 annotated sheets per theme (numbered labels), captured in the built-in browser at desktop and one mobile viewport, saved to `claude-player-qa/panels/<YYYY-MM-DD>_<theme>/`. Attach them as `ux-tournament/SKILL.md` §2 says (Claude in Chrome upload, then computer use; never ask Gilles to paste).
+
+**Brief (identical for every model), fixed sections, about 600 words maximum:** (1) what looks wrong or anachronistic, citing sheet labels; (2) what a 1914 Oamaru resident would expect to see instead; (3) the top 5 fixes ranked by impact over effort; (4) for every historical claim, the source the model relies on, or "uncertain". Include HISTORY.md's verified facts in the brief, so that models do not re-litigate them.
+
+**Synthesis (Claude):**
+- Visual or feel findings that 2 or more models raise, and that Claude confirms on the screenshots, become `C-` issues ("panel: <theme> <date>").
+- **Historical claims from models are hypotheses, never facts.** Each one enters `HISTORY.md` as unverified, and is only promoted after Claude finds a primary or reputable source (§4.5). Hallucinated detail (invented firm names, dates, locomotive numbers) is discarded.
+- One short summary doc per panel in the claude.ai project (`claude/panel-<theme>-<date>.md`): models used, consensus, disagreements, issues raised, claims verified or rejected.
+
+**Cadence and cost:** at most one panel a week, in an interactive session or an evening slice that has budget left (§6a). Use 3 models by default (5 only for big decisions). Panels use Gilles's Monica credits, not Gemini's. Reading the replies costs Claude tokens, so the fixed format and word limit matter. If no attach route is available unattended, park the panel and do it at the next interactive session.
+
+## 5. Evidence capture and transfer
+
+**Writing files into the AI Studio workspace (verified 2026-11-27):** set `File` objects on the explorer's upload input and dispatch `change`. This works for text files and small binaries:
+```js
+const input = [...document.querySelectorAll('input[type=file]')].find(i => i.multiple && !i.accept);
+const dt = new DataTransfer(); dt.items.add(new File([text], 'ISSUES.md', {type:'text/markdown'}));
+input.files = dt.files; input.dispatchEvent(new Event('change', {bubbles:true}));
+```
+Files land at the workspace root. **Upload is for new files only:** uploading an existing name creates `NAME-1.md` instead of overwriting.
+**Editing an existing file (verified):** open it from the explorer, then `monaco.editor.getEditors().find(e => e.getModel() === model).executeEdits('claude-qa', [{range: model.getFullModelRange(), text: newText}])`, then **Save**. This works even while the Markdown Preview is shown. Each save adds a "Manual edit" checkpoint to Gemini's chat, so batch your edits into one save. Then click the **Save** button in the "Unsaved changes" bar, and confirm by opening the file and reading its Monaco model. Do not use "Create new file": its rename box forces a `.tsx` extension. If you create a stray file, use **Discard** in the same bar, but only when the bar contains nothing but your own change. Avoid backticks and `${` in content embedded in a `String.raw` template.
+To update `ISSUES.md`, read the model, edit the text in JavaScript, and re-upload the whole file.
+
+**Still frame:** `computer` screenshot or zoom. The image file lands in Claude's container (`/tmp/claude-tool-results/...jpg`).
+
+**Clip (in-page, verified working 2026-11-27):**
+```js
+const c = document.querySelector('canvas'); const s = c.captureStream(15);
+// add audio: if __oamaruQa exposes the master AudioContext/bus, connect it to ctx.createMediaStreamDestination()
+// and s.addTrack(dest.stream.getAudioTracks()[0]). speechSynthesis output is NOT capturable this way.
+const r = new MediaRecorder(s, { mimeType: 'video/webm;codecs=vp9', videoBitsPerSecond: 400000 });
+```
+3 s at about 1332x981 came to about 168 KB. Keep clips at 6 s or less at 400 kbps.
+
+**Getting media into the AI Studio prompt (preference order):**
+1. **Do not send media**: send the deterministic repro (§3 S8.1). This is the default.
+2. **Workspace inbox (one-time Gemini change, to verify):** the preview appears to be served from the build agent's own dev server (`ais-dev-…run.app`; `QA.md` uses `localhost:3000`). Ask Gemini to add a dev-only `POST /__qa/upload` route that writes to `qa_inbox/<name>`. The preview page then uploads its own recorded blob with `fetch` (same origin, no file dialog, nothing passes through Claude's context), and Gemini reads `qa_inbox/` directly. Confirm on first use that the file appears in the Code tab. If it does not, the preview is not the agent's container, so use option 3.
+3. **Attach button**: the AI Studio prompt has an `input[type=file][multiple]`. Get the file onto that input by downloading the clip, then using the `+` button and the macOS file dialog through computer use (needs Gilles's approval for computer use). Avoid moving base64 through `javascript_tool`: it costs about 1 token per 3–4 characters.
+
+## 6. Guardrails for Claude
+- **Asks to Gilles (2026-12-06):** start every question, decision request or action for him with an emoji (👉 action, ❓ decision) and give the direct link when asking him to open something.
+- Prompts to Gemini are authorised by Gilles for this workflow. **Republish** is authorised only through the S6b gate. Never click **Restore**, **Unpublish**, **Share**, **Remix**, delete files, or change AI Studio settings.
+- Never interrupt a running Gemini task.
+- One Gemini prompt per state transition; keep prompts short and structured (credits are the scarce resource).
+- Do not run L2 deep slices on a build that failed lint or build.
+- Never sign in or enter credentials; escalate.
+- Keep Claude's own cost down: text and telemetry first, then screenshots at 0.5 scale, then a zoom, and a clip last.
+
+## 6a. Claude usage budget (Gilles: at most 50% of Claude's allowance for this project)
+**Limits that apply:** a 5-hour session limit and a weekly limit across all models, both shown as progress bars at `https://claude.ai/settings/usage` (the weekly bar resets at a fixed time each week, shown on that page). There is also optional pay-as-you-go *usage credits*: **this project must never cause them to be spent.**
+
+**Budget design:**
+- **Weekly:** project share = 50% of the weekly bar. **Daily target D = 50% ÷ 7 ≈ 7.1 points of the weekly bar.**
+- **Daily slices:** three scheduled runs a day, at least 5 hours apart (09:16, 14:16 and 21:16 NZ), so each lands in a different 5-hour Claude window. **Slice target ≈ 2.4 weekly points.** Roles are set by the Gemini quota day (see §6c), not by the clock:
+  - **Evening 21:16 (first slice of a new Gemini quota day): the Gemini slice.** S1, then send the day's Gemini work (S2/S4/S6), sized per §6c. Before exiting, schedule one check-back in this same session about 45 min later (`send_later`, own_followup) to read the result and, if the turn finished cleanly with quota left, send the next small item.
+  - **Morning 09:16: verify and publish.** S1; if the last turn finished cleanly, S6b gate and republish, then S7 re-tests of the fixed-unverified items, then log findings (S8 ledger entries only). Send Gemini a prompt only if the last turn was cut off by something other than quota (for example a closed tab) and a small item remains.
+  - **Afternoon 14:16: Claude-only work.** L2 deep slice in the rotation, history audit, ledger upkeep, S5 plan review. A Gemini prompt only for a plan review reply (S5b) or a small item, and only if the morning showed quota left. If the build is mid-round, do a history audit or exit.
+  - Any run whose state has nothing to do exits within a few tool calls.
+- **Accounting:** each run appends `start weekly %, end weekly %, start session %, end session %, tool calls` to `claude-player-qa/USAGE.md`. Project spend this week = sum of (end − start).
+- **Guards (checked at S0 and before every expensive step: deep slice, history audit, clip):**
+  1. **Weekly pace:** stop if project spend this week ≥ D × (days since weekly reset + 1). Unused budget carries forward within the week, never past the reset.
+  2. **Weekly total:** stop if the overall weekly bar is ≥ 85% (whoever used it), so Gilles keeps headroom and usage credits are never triggered.
+  3. **5-hour window:** do not start if the session bar is ≥ 50% (Gilles is busy; leave the window to him). Stop mid-run once this run has used 25 points of the session bar, or the bar reaches 75%.
+  4. **Slice cap:** stop once this run has used 2.4 weekly points, plus any carry-forward, but no more than 2× the slice.
+  5. **Stopping:** save STATE.md, write the run log, and exit quietly. A budget stop is not an escalation: mention it only in the summary.
+- **If the usage page is not readable** (on 2026-11-27 the built-in browser was not signed in to claude.ai): use proxy caps per run: at most 40 tool calls; at most 6 screenshots, at scale 0.5 or less; one deep slice per day (evening run only); a history audit of at most 5 items and 8 searches; no video clips except for a P1 motion bug; prefer `get_page_text` and `javascript_tool` reads over images. Log tool-call counts in `USAGE.md` and tell Gilles in the first summary that exact metering needs a claude.ai sign-in in the built-in browser.
+- Gemini credits are separate: use them freely (Gilles's instruction), but one prompt per state transition.
+
+## 6c. Gemini quota and turn sizing (learned 27 Nov to 2 Dec 2026)
+Experience: Round 3a (approved 30 Nov 14:28) took more than 5 slices because (a) the daily Gemini limit resets at about **21:00 NZ**, so prompts sent at 14:00 to 20:59 on a day that already had a big turn fail at once ("Ran for 0s / Quota limits exceeded"); (b) one turn holding a whole round (5+ items plus the full Playwright suite) either used up the quota or was cancelled before it wrote statuses, so nothing was marked done; (c) a turn left running overnight was cancelled with no error, most likely because the AI Studio tab or app closed (Mac asleep).
+Rules:
+1. **One quota day = 21:00 NZ to 21:00 NZ.** Big Gemini work starts in the 21:16 slice. Before any prompt in another slice, check the last turns: if the current quota day already shows "Quota limits exceeded" or the daily-limit banner, do not send; log it and do Claude-only work.
+2. **Small turns.** At most 2 items per prompt (one if it touches many files). Each prompt ends with: run lint and build, set the item's ISSUES.md status, add its FIXES_AUDIT line, then stop. Bump the version only in the turn that finishes the round.
+3. **Light L1 checks.** Gemini runs lint, build and one short metrics or `__oamaruQa` assertion per item. Do not ask for the full 6-panel Playwright suite inside a fix turn: it is what ran out the clock on 1 Dec. Claude's L2 re-test is the real verification. A full Gemini QA run (S3) is a separate, deliberate turn at the start of a quota day.
+4. **Keep the tab alive.** Never close the AI Studio tab while Gemini runs. The evening check-back (§6a) reads the result about 45 min later, while the Mac is most likely still awake. If a turn shows "Canceled" with no error card, treat it as an interruption, not quota: resend the remaining small item.
+5. **Do not switch model or click "Continue to upgrade"** on the quota banner without Gilles's OK.
+6. **Usage metering:** the claude.ai usage page is not readable (built-in browser not signed in), so `USAGE.md` records tool calls only and the proxy caps in §6a apply. If Gilles signs in there, start recording the weekly and session percentages.
+
+## 6d. Gemini credit-aware batching (Gilles, 3 Dec 2026: avoid hitting the daily limit)
+Goal: no turn should die on "Quota limits exceeded", and no item should be left half-done.
+1. **Estimate before sending.** Give every item an effort size (S, M, L, XL) using the calibration in `GEMINI_LOAD.md`. Write the size in the ISSUES.md row (Fix / plan ref column) and in `SCHEDULE.md`.
+0. **Quota day shape (Gilles, 11-12 Dec 2026). The Gemini daily limit is counted in cost units or tokens, not minutes; AI Studio shows no quota meter, only the "Quota limits exceeded" card or the daily-limit banner.** Fill each quota day in two phases:
+   - **Phase A, main job (21:16 slice):** one coherent batch sized by the proxy (the minute calibration in `GEMINI_LOAD.md`, or a better proxy when one exists) so that it finishes cleanly: all items done, statuses written, FIXES_AUDIT lines added, version bumped, lint and build reported. This is the job that the next morning's S6b gate can publish.
+   - **Phase B, top-up (check-backs):** after a clean Phase A, keep sending **one small item per prompt** (S, or a clearly bounded part of an M), each self-contained (status, FIXES_AUDIT line, lint and build), until the limit is actually hit. Minutes left in the proxy budget are never a reason to stop; only the quota card or banner stops. A refusal comes back at once ("Ran for 0s" or "Quota limits exceeded") and costs nothing (see 7a).
+   - **Quota-cut item:** the item that was cut off is **re-sent first in the next 21:16 slice** as a restart: "the previous turn hit the quota mid-item; check what is already in the code, complete it, then statuses, FIXES_AUDIT, lint and build". Its saved partial code is never published (Gilles, 12 Dec: "We need full C-085"): the S6b gate holds until the restarted item finishes cleanly. If the partial code makes the build unpublishable, say so in the run log and the summary.
+   - The minute budget below is kept only to size Phase A and to order items.
+   Lesson: 11 Dec 22:03, C-085 (M) was held back with "7 min left"; when sent at 22:45 it hit the quota mid-item with 5 files saved and no statuses or lint/build, which blocked the Sat 12 republish of v1.9.4.
+2. **Budget per quota day = 45 Gemini minutes** (75% of the observed ~60; recalibrate weekly from the log: capacity = median total on days that hit the limit).
+3. **Fill the day in this order:** the item started first gets the most headroom, so send the largest item (L) in the **21:16 slice, just after the ~21:00 reset**; the 09:16 and 14:16 slices only send S or M items that fit the budget left (estimated spend so far from `GEMINI_LOAD.md`). Never start an L or XL item with less than 25 minutes left.
+4. **Split XL items** into L parts, each with its own acceptance check and its own ISSUES.md status, one part per quota day (for example C-026: part 1 track and crossing, part 2 trains, audio and keeper logic).
+5. **One turn = one coherent batch** that ends with lint and build. Ask Gemini to stop after a finished item if it judges it cannot finish the next one ("stop cleanly" clause in every Go prompt).
+6. **Cut waste:** give exact repro steps and file pointers so Gemini does not spend a turn diagnosing; tell it to use ESM imports in Playwright; do not ask for plan-only turns for rounds of S items (approve a list instead).
+7a. **Run time is only a proxy for credits, and only while Gemini is working** (Gilles, 8 Dec 2026). A turn that ends with 0 edits because the environment hung (stuck headless test, frozen runner, closed tab) did not spend its run time as credits: count it as 5 min at most, not its "Ran for". Never skip or shrink the rest of the day because of such a turn. If unsure how much quota is left, send the next small batch: a day that is really out of quota bounces at once ("Ran for 0s" / "Quota limits exceeded"), so the test costs nothing. Example: 8 Dec 21:20 turn, 41m 47s with 0 edits (C-077), was wrongly booked as 41.8 min and the retry waited until Gilles pointed it out.
+7. **Log every turn** in `GEMINI_LOAD.md` (Ran for, items finished, hit the limit or not) and re-estimate `SCHEDULE.md` when a day over- or under-runs by more than 10 minutes.
+8. **If a limit is hit anyway:** record the remaining items, resend in the next 21:16 slice, and shrink that day's budget by 10 minutes until two clean days in a row.
+9. **No lighter models** (Gilles, 3 Dec 2026): always use the main model (Gemini 4 Hydrogen); lighter models give poor results, and even Hydrogen can struggle. Instead, keep items small and well specified.
+
+## 6e. Suggest enhancements (Gilles, 4 Dec 2026)
+Think out of the box. When a run hits friction (a re-test that is slow or impossible, a bug class that keeps recurring, a check that depends on luck or timing), propose the structural fix, not just the workaround. Example: on 4 Dec the U-009 re-test could not reach the Criterion wall, and Gilles proposed saved-state QA starting points (U-028 to U-030, GAME_DESIGN.md section 6) that also give players saves. Note each idea in the run log under "Suggestions" with the problem it removes, rough Gemini size (S/M/L) and what it unlocks; put one or two in the end-of-run summary to Gilles. **Auto-approval (Gilles, 7 Dec 2026):** purely technical fixes and improvements (QA hooks, tooling, test reliability, build hygiene, performance, code-health, accessibility sizing) need no sign-off: log them in ISSUES.md as `C-` entries straight away ("auto-approved, technical"), size them, schedule them, and mention them in the run summary. Still ask Gilles first for anything that changes what the player sees or how the game plays (design, controls, UX direction), historical choices or licence, cost or settings, and anything irreversible.
+
+## 6b. Escalation to Gilles (mobile)
+Gilles gets push notifications from these runs on his phone and will step in. Notify him (PushNotification or SendUserMessage, one short message saying what is blocked and what you need) and park the run in `STATE.md` when:
+- Google sign-in is required, or the built-in browser or Mac is unreachable;
+- a plan is rejected twice (S5b), or Gemini contradicts `HISTORY.md` and insists;
+- the republish gate fails because of a regression, or Republish errors;
+- a historical question needs a design decision (artistic licence) or the sources conflict;
+- anything irreversible or ambiguous comes up (deleting user content, changing settings).
+Do not notify for routine progress; the end-of-run summary covers that.
+
+## 7. Files Claude maintains
+In the **AI Studio workspace** (shared with Gemini): `ISSUES.md` (C- entries), `HISTORY.md`.
+In the **local folder `claude-player-qa/`** (Claude only; the rest of the local clone is a read-only mirror, §2a):
+- `PENDING.md`: queue for findings and doc edits made when AI Studio is unreachable, with provisional P- IDs; drained at S0 of the next run that reaches AI Studio.
+- `STATE.md`: current state (S0–S8), plan under review, rotation index, open L2 findings table (`id | first seen | viewport | area | severity | evidence | status | Gemini plan ref`), the observed credit-exhaustion wording, the current preview URL.
+- `runs/<YYYY-MM-DD>.md`: what was observed, what was sent to Gemini (verbatim prompts), and results. One file per run; summarise and prune older ones monthly.
+
+## 8. Known issues found while writing this skill (2026-11-27)
+All are logged in `ISSUES.md` as U-001 and C-001 to C-005.
+- The electric tram, catenary, power lines and electric street lighting are anachronisms (C-001, C-002). They supersede Gilles's catenary report (U-001).
+- Gemini's own `.agents/skills/oamaru-1914-dev/SKILL.md` still says v1.5.0; the docs say v1.6.0 (version-sync guardrail). P3.
+- The local folder and GitHub are two days behind AI Studio (no `QA.md`, `arthurTour.ts`, `circuitPath.ts`). Either push from AI Studio's GitHub button and `git pull`, or treat AI Studio as the only truth (this skill does the latter).
+- No audio telemetry exists yet (§4.3).

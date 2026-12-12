@@ -1,0 +1,21 @@
+# Gemini credit load (see SKILL.md §6d)
+
+## Calibration (from runs/, 27 Nov - 3 Dec 2026)
+- The quota day resets at about 21:00 NZ (midnight US Pacific). The banner says "daily limit for this model", so the limit is per model.
+- Observed capacity: about 60 minutes of Gemini run time per quota day (2 Dec: 33m 0s + 18m 21s, then 9m 18s more before the limit). Plan to 45 minutes; keep 15 minutes for retries and resumes.
+- Observed cost per item, including Gemini's own lint, build and QA: S ≈ 4 min (copy, label, constant, single-file UI tweak); M ≈ 9 min (one bug in 1 to 3 files, or a contained feature; 2 M bugs took 18m 21s); L ≈ 20 min (new subsystem, multi-file feature, or a bug that is hard to reproduce); XL = more than 30 min: always split into L parts, one per quota day. A plan-only turn takes 2 to 7 min. Add 50% for bugs not yet reproduced (diagnosis turns burn credits: the 3 Dec 9m 18s turn produced no edits).
+
+## Log (one line per quota day; minutes from "Ran for", outcome)
+| Quota day (starts ~21:00 NZ) | Turns (min) | Total | Hit limit? | Notes |
+|---|---|---|---|---|
+| 2 Dec | 33.0 (Round 3a), 18.4 (U-010, U-012), 9.3 (diagnosis only) | 60.7 | yes | basis for the 60-min capacity |
+| 3 Dec | 48.7 (U-009 + U-011, est. 27 as 2 x M+50%) | 48.7 | no | finished clean (tsc + build OK, 11 files, fixed-unverified); 80% over estimate; C-021 not sent (over the 45-min budget). Unreproduced visual bugs ran ~24 min each: treat M+50% as L next time |
+| 4 Dec | 42.4 (U-028 + U-029, est. 29 = L + M) | 42.4 | no | finished clean (10 files, lint + build OK, both fixed-unverified); 46% over estimate; C-021 not sent (budget). New-subsystem feature work: size as L+50% |
+| 6 Dec | 18.3 (C-024 + C-021, est. 18), 7.5 (C-028..C-030 + C-053 + v1.9.1 bump, est. 16) | 25.8 | no | both clean; 4 x S ran in half the estimate: S items with exact specs ~2 min each |
+| 5 Dec | 16.2 (C-023 + U-007 + C-027, est. 30), 31.2 (U-006 + U-013, est. 18-27) | 47.4 | no | both clean (8 files each, lint + build OK, all fixed-unverified). Layout+camera ran 46% under; P1 feature pair (pointer lock + overlay) ran ~15-70% over: size UX features with new input modes as L |
+| 2026-12-06 | 21:16 slice | n/a | n/a | n/a | n/a | about 14 | S0 PENDING drain P-3..P-5 (C-065, C-066, U-036; 1 manual edit, 4 files); C-024 + C-021 sent ~21:24 (est. 18 min) |
+| 7 Dec | 35.4 (C-045 + C-048 + C-050 + C-049, est. 21) | 35.4 | no | finished clean (4 files, tsc + build OK, all fixed-unverified); 69% over estimate: tooling items with new QA harness pieces (speech mock on the stepSim clock) ran like M, not S. C-070 + C-069 + C-051 not sent (day at 35.4) |
+| 8 Dec | 41.8 wall clock, counted as <=5 (hung, 0 edits; SKILL 6d.7a) + retry pending | ~21 | no | follow-on 7.4 (C-075 + C-076 + C-039, clean); retry 9.0 (C-077 + C-070 + C-051 + C-074 + C-048 + C-069, 6 items, clean; ~1.5 min/item with exact specs). First turn FAILED, 0 edits (run time is not credit spend here): a SwiftShader headless diagnostic hung and wedged the container (file writes, restart, lint blocked). Logged C-077. Lesson: order edits before any headless check; bound every headless run |
+| 9 Dec | 15.9 (C-078 + C-079 + C-080 + C-082 + C-072 + v1.9.2, est. 22-30, clean), ~40 wall (ground part 1: U-034 + C-081 + U-012r/U-033; header showed "Ran for 1h 17s") | ~56 | yes | follow-on hit the daily limit after 10 files edited but before saving or logging (edits left as Unsaved changes). Lesson: an L-sized ground batch after 16 min used is too big; ~40 min of grounding work exhausted the rest of the day. Thu 10 budget -10 min per 6d.8 |
+| 10 Dec | 4.9 as shown after a reload, approximate (C-083 + U-037 + U-038 + U-039 + bookkeeping + v1.9.3, est. ~15), 11.6 (U-012 placement half, clean) | ~16.5 | no | first turn clean, 14 files; no headless check (Playwright missing in the container) |
+| 11 Dec | 27.6 (C-084 + U-012r + U-038r + U-015 + U-016 + U-017 + U-022 + C-041 + C-086 + v1.9.4, est. ~36), ~11.8 (C-085 + U-012 status; QUOTA CUT, 5 files saved, no statuses, no lint/build) | ~39 | yes | first turn: lint + build reported OK, 19 files, Error card (3 malformed edits + 4 failed reads), U-012 status not written. Limit hit at ~39 min of run time (minutes are only a proxy, SKILL 6d.0) |

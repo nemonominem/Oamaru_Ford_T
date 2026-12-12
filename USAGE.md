@@ -1,0 +1,82 @@
+# Claude usage ledger: Oamaru project (see SKILL.md §6a)
+
+Daily target D = 7.1 weekly points; slice target ≈ 2.4. Guards: weekly pace, overall weekly bar 85% or more, session bar 50% or more at start, run spend of 25 session points or more. Never trigger usage credits.
+
+| Date | Run (slice) | Start weekly % | End weekly % | Start session % | End session % | Tool calls | Notes |
+|---|---|---|---|---|---|---|---|
+| 2026-11-27 | setup (interactive) | n/a | n/a | n/a | n/a | about 150 | Usage page not readable (built-in browser not signed in to claude.ai) |
+| 2026-11-28 | 20:16 slice | n/a | n/a | n/a | n/a | 5 | Blocked: folder not connected |
+| 2026-11-28 | catch-up (interactive) | n/a | n/a | n/a | n/a | about 38 | S2 resume, S5 approve with amendments, S6 Go; usage page not read |
+| 2026-11-29 | 09:16 slice | n/a | n/a | n/a | n/a | about 16 | Gemini daily limit hit mid Round 2; nothing sent |
+| 2026-11-29 | 18:05 re-run (interactive) | n/a | n/a | n/a | n/a | about 6 | Still Gemini daily limit; reset ~21:00 NZ |
+| 2026-11-29 | 20:16 slice | n/a | n/a | n/a | n/a | about 7 | Still Gemini daily limit (reset in 43 min); exited quietly |
+| 2026-11-29 | 21:10 one-off + 21:35 check-back | n/a | n/a | n/a | n/a | about 40 | S2 sent; Round 2 done; S6b gate passed; republished v1.8.0 |
+| 2026-11-30 | 09:16 slice | n/a | n/a | n/a | n/a | about 38 | S7 re-tests, ISSUES.md update (1 manual edit), S4 Round 3 sent |
+| 2026-11-30 | 14:16 slice | n/a | n/a | n/a | n/a | about 28 | S5 review (approve 3a with 9 amendments), S6 Go Round 3a sent |
+| 2026-11-30 | 20:16 slice | n/a | n/a | n/a | n/a | about 18 | Gemini daily limit (18:05 S2 failed); ISSUES.md U-010 update + U-013 logged; nothing sent or published |
+| 2026-12-01 | 09:16 slice | n/a | n/a | n/a | n/a | about 12 | S2 resend (Round 3a + U-009..U-012; U-013 to 3b, C-026 to Round 4); Gemini running |
+| 2026-12-01 | 14:16 slice | n/a | n/a | n/a | n/a | about 16 | Round 3a Canceled (quota); S2 resend failed at 0s, daily limit resets ~21:00 NZ; nothing published |
+| 2026-12-01 | 21:16 slice | n/a | n/a | n/a | n/a | about 9 | Quota reset; S2 resend narrowed to Round 3a only; Gemini running |
+| 2026-12-02 | 09:16 slice | n/a | n/a | n/a | n/a | about 10 | Round 3a turn Canceled overnight (no error, tab gone); S2 sent to finish verification/statuses/v1.9.0; Gemini running |
+| 2026-12-02 | 14:16 slice | n/a | n/a | n/a | n/a | about 38 | Round 3a finished (33m, lint+build OK); S6b gate passed; **republished v1.9.0**; verified C-017, C-018, C-019, C-020, C-025; logged C-027..C-030; no Gemini prompt |
+| 2026-12-02 | 21:16 slice | n/a | n/a | n/a | n/a | about 12 | New quota day; S6 small turn U-010 + U-012 sent, Gemini running; check-back ~22:03 NZ |
+| 2026-12-02 | 22:03 check-back | n/a | n/a | n/a | n/a | about 5 | U-010+U-012 finished clean; S6 U-009+U-011 sent, Gemini running |
+| 2026-12-03 | 09:16 slice | n/a | n/a | n/a | n/a | about 35 | U-009+U-011 turn hit daily limit, no edits; verified U-010, U-012; no republish (no version bump); no Gemini prompt |
+| 2026-12-03 | 14:16 slice | n/a | n/a | n/a | n/a | about 32 | Race slice: C-039..C-041 logged; ledger merge of 2 Dec local-only entries (C-027..C-030 local renumbered C-035..C-038); Schedule section added to ISSUES.md; no Gemini prompt, no republish |
+| 2026-12-03 | 21:16 slice | n/a | n/a | n/a | n/a | about 14 | S0 pass (baseline 8f13df7); S6 U-009 + U-011 sent, Gemini running; check-back ~22:03 |
+| 2026-12-03 | 22:03 check-back | n/a | n/a | n/a | n/a | about 4 | still running (U-009 done, U-011 in progress); re-check ~22:35 |
+| 2026-12-03 | 22:35 check-back 2 | n/a | n/a | n/a | n/a | about 5 | U-009 + U-011 done clean (48m 43s); C-021 held (over budget) |
+| 2026-12-04 | 09:16 slice | n/a | n/a | n/a | n/a | about 33 | S7: U-011 verified, U-009 partial (Criterion close-up pending); Schedule refreshed in ISSUES.md; no prompt, no republish |
+| 2026-12-04 | ~10:00 interactive | n/a | n/a | n/a | n/a | about 12 | GAME_DESIGN.md section 6 + U-028..U-030 logged; implementation queued for 21:16 |
+| 2026-12-04 | 14:16 slice | n/a | n/a | n/a | n/a | about 26 | Passengers slice; C-045..C-047 logged (1 manual edit); no prompt, no republish; bridge dropped once |
+| 2026-12-04 | 21:16 slice | n/a | n/a | n/a | n/a | about 14 | S0 pass; S6 U-028 + U-029 feature turn sent, Gemini running; check-back ~22:04 |
+| 2026-12-04 | 22:05 check-back | n/a | n/a | n/a | n/a | about 4 | U-028 + U-029 still running (25m, 4/5 steps); re-check ~22:35 |
+| 2026-12-04 | 22:36 check-back 2 | n/a | n/a | n/a | n/a | about 6 | U-028 + U-029 done clean (42m 26s), both fixed-unverified; C-021 held (budget) |
+| 2026-12-05 | 09:16 slice | n/a | n/a | n/a | n/a | about 36 | S0 pass; S7: U-028 + U-009 verified, U-029 partial, C-045 repro confirmed; C-049 logged (1 manual edit); no prompt, no republish |
+| 2026-12-05 | ~10:15 interactive | n/a | n/a | n/a | n/a | about 8 | C-050 diffState logged (1 manual edit) |
+| 2026-12-05 | ~13:25 interactive | n/a | n/a | n/a | n/a | about 6 | U-031 water game over logged (1 manual edit) |
+| 2026-12-05 | ~13:30 interactive | n/a | n/a | n/a | n/a | about 3 | U-032 bollard collision logged (1 manual edit) |
+| 2026-12-05 | ~13:40 interactive | n/a | n/a | n/a | n/a | about 3 | U-012 reopened (promenade grounding; 1 manual edit) |
+| 2026-12-05 | ~13:50 interactive | n/a | n/a | n/a | n/a | about 7 | U-033 tussock placement logged (1 manual edit; code read in local mirror) |
+| 2026-12-05 | ~14:00 interactive | n/a | n/a | n/a | n/a | about 4 | U-034 floating lookout logged (1 manual edit) |
+| 2026-12-05 | ~14:10 interactive | n/a | n/a | n/a | n/a | about 5 | U-035 steering hands logged (1 manual edit) |
+| 2026-12-05 | 14:16 slice | n/a | n/a | n/a | n/a | about 27 | Weather slice: C-015 still reproduces, C-049 widened, C-051 + C-052 logged (1 manual edit); no prompt, no republish |
+| 2026-12-05 | 21:16 slice | n/a | n/a | n/a | n/a | about 17 | S0 pass; Schedule re-estimated (1 manual edit); C-023 + U-007 + C-027 turn sent, Gemini running; check-back ~22:04 |
+| 2026-12-05 | 22:04 check-back | n/a | n/a | n/a | n/a | about 8 | C-023+U-007+C-027 done clean (16m 9s); U-006 + U-013 sent; check-back 2 ~22:36 |
+| 2026-12-05 | 22:36 check-back 2 | n/a | n/a | n/a | n/a | about 4 | U-006 + U-013 still running (23m 41s, 3/5 steps); check-back 3 ~23:02 |
+| 2026-12-05 | 23:02 check-back 3 | n/a | n/a | n/a | n/a | about 3 | U-006 + U-013 done clean (31m 12s); day 47.4 min; nothing more sent |
+| 2026-12-06 | 09:16 slice | n/a | n/a | n/a | n/a | about 30 | S0 pass; S7: C-023, U-007, C-027, U-006, U-013, C-040 verified; C-053 logged (1 manual edit); no prompt, no republish |
+| 2026-12-06 | 14:16 slice | n/a | n/a | n/a | n/a | about 30 | S0 PENDING drain P-1 + P-2 (HISTORY.md restructured, APPLICATIONS.md created, C-054..C-064; 1 manual edit, 3 files); no prompt, no republish |
+| 2026-12-06 | 21:16 slice | n/a | n/a | n/a | n/a | about 14 | S0 PENDING drain P-3..P-5 (C-065, C-066, U-036; 1 manual edit, 4 files); C-024 + C-021 sent ~21:24 |
+| 2026-12-06 | 22:06 check-back | n/a | n/a | n/a | n/a | about 6 | C-024 + C-021 clean (18m 18s); finisher C-028..C-030 + C-053 + v1.9.1 sent |
+| 2026-12-06 | 22:38 check-back 2 | n/a | n/a | n/a | n/a | about 3 | finisher clean (7m 30s), v1.9.1; Round 3b complete; nothing sent |
+| 2026-12-07 | 09:16 slice | n/a | n/a | n/a | n/a | about 40 | S0 pass; S6b gate passed, v1.9.1 republished + live smoke; S7: C-021, C-024, C-028, C-029, C-030, C-053 verified; C-067, C-068 logged (1 manual edit); no prompt |
+| 2026-12-07 | 14:16 slice | n/a | n/a | n/a | n/a | about 22 | S0 pass; deep slice 6 Errands: 4 errands OK, milestones 4/6; C-071..C-073 logged (1 manual edit); no prompt, no republish |
+| 2026-12-07 | 21:16 slice | n/a | n/a | n/a | n/a | about 14 | S0 pass; C-045 + C-048 + C-050 + C-049 sent ~21:19; check-back ~22:04; no ledger edit, no republish |
+| 2026-12-07 | 22:05 check-back 1 | n/a | n/a | n/a | n/a | about 3 | turn still running (28m 17s, 5/6 steps); check-back 2 ~22:36 |
+| 2026-12-07 | 22:37 check-back 2 | n/a | n/a | n/a | n/a | about 4 | turn clean (35m 22s); 4 items fixed-unverified; nothing more sent |
+| 2026-12-08 | 09:16 slice | n/a | n/a | n/a | n/a | about 32 | S0 pass; S7: C-045, C-049, C-050 verified, C-048 reopened, C-074 logged (1 manual edit); no prompt, no republish |
+| 2026-12-08 | ~10:10 interactive | n/a | n/a | n/a | n/a | about 7 | 10 s scenario rule recorded (C-074, 1 manual edit; SKILL.md 4.4) |
+| 2026-12-08 | 14:16 slice | n/a | n/a | n/a | n/a | about 40 | S0 pass; deep slice 7 Doc audit: 11/12 pass, 1 unverifiable; C-039 re-check (still reproduces), C-073 extended (1 manual edit); no prompt, no republish |
+| 2026-12-08 | 21:16 slice | n/a | n/a | n/a | n/a | about 14 | S0 pass; C-075 + C-076 logged (1 manual edit); C-070 + C-048 + C-051 + C-074 + C-069 sent ~21:20; check-back ~22:04 |
+| 2026-12-08 | 22:05 check-back 1 | n/a | n/a | n/a | n/a | about 6 | batch ran 41m 47s with 0 edits (container hang); C-077 logged (1 manual edit); nothing resent |
+| 2026-12-08 | ~22:18 interactive | n/a | n/a | n/a | n/a | about 4 | Gilles live: retry C-077 + C-070 + C-051 (+3 if budget) sent; check-back ~22:49 |
+| 2026-12-08 | 22:50 check-back 2 | n/a | n/a | n/a | n/a | about 5 | retry clean 9m 2s (6 items); C-075 + C-076 (+C-039) sent |
+| 2026-12-08 | 23:22 check-back 3 | n/a | n/a | n/a | n/a | about 3 | follow-on clean 7m 23s (C-075, C-076, C-039); nothing more sent |
+| 2026-12-09 | 09:16 slice | n/a | n/a | n/a | n/a | about 30 | S0 pass; S7: C-077, C-051, C-074, C-048, C-069, C-075, C-076, C-039 verified; C-078, C-079 logged (1 manual edit); no prompt, no republish |
+| 2026-12-09 | 14:16 slice | n/a | n/a | n/a | n/a | about 20 | S0 pass; deep slice 8 History audit: H-044..H-046, A-028..A-030, C-080..C-082 (1 manual edit, 3 files); no prompt, no republish |
+| 2026-12-09 | 21:16 slice | n/a | n/a | n/a | n/a | about 20 | S0 pass; C-078 + C-079 + C-080 + C-082/C-072 + v1.9.2 bump sent ~21:20; check-back ~22:04; no ledger edit, no republish |
+| 2026-12-09 | 22:04 check-back 1 | n/a | n/a | n/a | n/a | about 12 | first turn clean 15m 52s (5 items + v1.9.2); ground part 1 (U-034 + C-081, U-012r + U-033 if budget) sent ~22:08 |
+| 2026-12-09 | 22:47 check-back 2 | n/a | n/a | n/a | n/a | about 6 | follow-on hit the daily limit (Ran for 1h 17s as shown, 10 files, unsaved edits pending); escalated Save/Discard to Gilles; no drain, no snapshot |
+| 2026-12-09 | ~23:00 interactive | n/a | n/a | n/a | n/a | about 7 | Gilles: Save now; saved 11-file Manual edit, preview v1.9.2 0 errors, footprintAudit 0 violations |
+| 2026-12-10 | 09:16 slice | n/a | n/a | n/a | n/a | about 35 | S0 pass; PENDING drained (U-037..U-039, U-012; 1 manual edit); gate failed (last turn cut by quota), no republish; U-037 + U-038 root causes found; no prompt |
+| 2026-12-10 | 14:16 slice | n/a | n/a | n/a | n/a | about 40 | S0 pass; first daily snapshot f1c7521; C-083 lint failure found; rotation 9: H-047..H-050, A-031, A-032 (1 manual edit, 3 files); no prompt, no republish |
+| 2026-12-10 | 21:16 slice | n/a | n/a | n/a | n/a | about 9 | S0 pass; C-083 + U-037 + U-038 + U-039 + v1.9.3 sent ~21:20; check-back ~22:05; no ledger edit, no republish |
+| 2026-12-10 | 22:02 check-back | n/a | n/a | n/a | n/a | about 8 | first turn clean (4 items + v1.9.3); U-012 placement half sent ~22:05; no republish |
+| 2026-12-11 | 09:16 slice | n/a | n/a | n/a | n/a | about 40 | S0 pass; v1.9.3 republished; 4 verified, C-084 opened, U-012/U-038 reopened (1 manual edit); snapshot 48fa087; no prompt |
+| 2026-12-11 | 14:16 slice | n/a | n/a | n/a | n/a | about 30 | S0 pass; rotation 1 Arthur tour on published v1.9.3; C-085, C-086 opened, C-083 verified (1 manual edit, 202,884); no prompt, no republish |
+| 2026-12-11 | 21:16 slice | n/a | n/a | n/a | n/a | about 8 | S0 pass; batch C-084 + U-012r + U-038r + U-015/016/017/022 + C-041 + C-086 (+ C-085 if budget) + v1.9.4 sent ~21:17; check-back ~22:03; no ledger edit, no republish |
+| 2026-12-11 | 22:03 check-back | n/a | n/a | n/a | n/a | about 12 | turn finished 27.6 min, v1.9.4, 8 of 9 statuses written (U-012 still open), error card noted; dev preview 0 errors; nothing more sent; no republish |
+| 2026-12-11 | 23:33 check-back | n/a | n/a | n/a | n/a | about 6 | C-085 turn quota-cut (5 files saved, no statuses, no lint/build); dev preview 0 errors; republish decision asked of Gilles |
+| 2026-12-12 | 09:16 slice | n/a | n/a | n/a | n/a | about 25 | S0 pass; snapshot blocked (GitHub sign-in); dev re-tests 7 items pass, C-085 partial still drops lines (1 manual edit, 206,931); no prompt, no republish |
+| 2026-12-12 | 14:16 slice | n/a | n/a | n/a | n/a | about 34 | S0 pass; snapshot 9bee3db pushed+pulled; clean-clone lint/build pass, C-086 verified; C-085 partial code found absent; rotation 2 Race partial; 1 manual edit (207,748); no prompt, no republish |

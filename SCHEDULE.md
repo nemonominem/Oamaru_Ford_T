@@ -1,0 +1,67 @@
+# Estimated schedule (as of Thu 3 Dec 2026, 14:50 NZ; adjusted 22:40 NZ)
+
+Adjustment 5 Dec 21:20: re-estimated in the ISSUES.md Schedule section (current table lives there): Sat 5 = C-023+U-007+C-027 (sent 21:18), U-013 if budget; Sun 6 = U-006, C-021, C-024, C-028..C-030; Mon 7 = C-045, C-048..C-051, C-034; Tue 8 = U-012 reopened, U-033, U-034, U-030; Wed 9 = U-024, U-032, U-031; Thu 10 = U-035, C-042, U-020, U-025.
+Adjustment 9 Dec 09:50: Wed 9 = C-078 + C-079 + v1.9.2 bump, then ground part 1 (U-012 reopened, U-033, U-034) if budget; everything after shifts one day (current table in ISSUES.md Schedule).
+
+Adjustment 3 Dec 22:40: Thu quota day ran 48.7 min on U-009 + U-011 alone (done, fixed-unverified), so C-021 (M) moves to Fri 4 Dec and U-006 (M) moves from Fri to Sat; later days slide by about one M item. The next 21:16 run re-estimates the table and refreshes the ISSUES.md Schedule section.
+
+Adjustment 4 Dec 10:05: Gilles approved U-028 (game-state record, L), U-029 (QA scenarios + stepSim, M), U-030 (player saves, M); GAME_DESIGN.md section 6. Fri 4 = U-028 + U-029 + C-021 (38); Sat 5 = C-023+U-007+C-027, U-013, U-006 (38); Sun 6 = C-024, C-028..C-030, Round 4a plan, C-034 (34; v1.9.1 Mon 7 morning); Mon 7 = U-030, U-024; everything after slides one day (current table lives in ISSUES.md).
+
+Adjustment 4 Dec 09:30: copied into the ISSUES.md Schedule section. Fri 4 Dec = C-023+U-007+C-027 (L), C-021 (M), U-013 (M), 38 min; Sat 5 = U-006, C-024, C-028..C-030, Round 4a plan, C-034 (43; v1.9.1 republish Sun 6 morning); Sun 6 = U-024 (L+50%), U-025 (M); Mon 7 = U-020 (L) plus the six S items. The table below is the 3 Dec version; ISSUES.md holds the current one.
+
+To be copied to the top of ISSUES.md in AI Studio as "## Schedule (estimate)" and refreshed by every run (SKILL.md §6d).
+Capacity: about 60 Gemini minutes per quota day (resets ~21:00 NZ); planned to 45. Effort: S ≈ 4 min, M ≈ 9, L ≈ 20, XL split into L parts; +50% for bugs not yet reproduced. The largest item of each day goes in the 21:16 slice, smaller ones in the 09:16 and 14:16 slices. A round is republished only after the gate (lint, build, smoke test).
+
+| Quota day (from ~21:00 NZ) | Items with effort | Est. min | Republish |
+|---|---|---|---|
+| Thu 3 Dec | U-009 facade ghost windows (M+50%), U-011 Captain Pike clipping (M+50%), C-021 phone compass map (M) | 36 | - |
+| Fri 4 Dec | C-023 + U-007 + C-027 touch bands, Brake icon, phone camera distance (L), U-013 controls overlay (M), U-006 mouse look: G toggle, Chase view, hint (M) | 42 | v1.9.1, Sat 5 afternoon |
+| Sat 5 Dec | C-024 steering pad (M), Round 4a plan (S), C-034 output-based QA checks (M), U-025 sign and window flicker (M), C-028 + C-029 + C-030 Round 3b polish (3 x S, one turn) | 43 | - |
+| Sun 6 Dec | U-024 invisible walls (L+50%), U-020 voices in recordings (L) | 50, over budget: U-020 moves to Mon if U-024 runs long | - |
+| Mon 7 Dec | U-020 if moved (L), U-015 start-screen settings (S), U-016 Main Menu label (S), U-017 control-scheme naming (S), U-022 F12 conflict (S), C-040 opening camera is orbit (S), C-041 race switch confirm (S) | 44 | v1.10.0, Tue 8 |
+| Tue 8 Dec | U-018 pause-sheet tabs by purpose (M), U-027 recognisable HUD (M), U-021 recording starts in pause sheet (S), U-023 contextual help part 1 (L) | 42 | - |
+| Wed 9 Dec | U-023 part 2 (M), Round 4c plan (S), C-026 railway part 1: remove overbridge, track, level crossing with keeper, creek bridge, goods office (L), C-039 race grid shove (M) | 42 | v1.10.1, Thu 10 |
+| Thu 10 Dec | C-026 part 2: harbour siding, tank shunter, 4-6-2 express, whistle and keeper logic, race rule (L), C-016 Criterion card (S), C-035 1914 noon (S) | 28 | v1.11.0, Fri 11 |
+| Fri 11 Dec | C-014 speed gain in slides (M), C-015 grip in rain and snow (M), U-008 balcony rails (S), U-019 cats (M) | 31 | - |
+| Sat 12 Dec | U-026 market barrow (S), C-033 recording frame rate (M), C-013 QA hook on public build (S), C-037, C-038, C-031, C-032 Unity weather script (4 x S) | 33 | v1.11.1, Sun 13 |
+| Sun 13 Dec onward | C-036 snow (once a sourced figure exists), UX_ROADMAP.md round C | - | v1.12.x |
+
+Risks: a new P1 jumps into the next quota day; a day lost to the limit shifts everything by one day; "+50%" items (not yet reproduced) are the most likely to run long.
+
+ID note (3 Dec 14:50): the 2 Dec evening entries were logged only in the local git copy, where C-027 to C-030 clashed with different shared-ledger entries. They were merged into the shared ISSUES.md with the local C-027, C-028, C-029, C-030 renumbered C-035, C-036, C-037, C-038. C-031 to C-034 and U-015 to U-027 keep their numbers.
+
+
+## Added 6 Dec 2026: history and street-life applications (written to AI Studio 6 Dec 14:20 NZ; IDs C-054..C-064 are final, unchanged at drain)
+Queued after the rounds above, in this order (effort in Gemini minutes: S 4, M 9, L 20). Round 6 = quick wins and gameplay, Round 7 = town atmosphere. Each L sits alone at the 21:16 slice.
+| Round | Items with effort | Est. min |
+|---|---|---|
+| 6a | C-054 carnival framing (S), C-064 Opera House electric light (S), C-061 radiator water level (M), C-062 gravity fuel and reverse climb (M) | 26 |
+| 6b | C-063 dust and manure, part 1 visuals (M), part 2 Courtesy and passenger reactions (M) | 18 |
+| 7a | C-057 weekly rhythm, part 1 crowd and shop-light schedule (M), part 2 Saturday-night band in Thames St (M), C-058 traffic mix (M) | 27 |
+| 7b | C-059 soundscape (M), C-060 period colours (M) | 18 |
+| 7c | C-056 timed hill climb up the Cape Wanbrow road (L) | 20 |
+Deferred, not scheduled: C-055 top speed (Gilles, 6 Dec).
+Claude-only, in parallel (no Gemini credits): ARCH_RESEARCH.md threads 1 to 7, one per evening slice with budget (town plan and harbour first); each produces findings and proposed applications.
+
+
+## Added 6 Dec 2026 17:20: visual sprint and race days (drained 6 Dec 21:20: P-3 = C-065, P-4 = C-066, P-5 = U-036)
+Effort in Gemini minutes (S 4, M 9, L 20). Follows Rounds 6-7; quota days estimated from the table above (Round 6a+6b Mon 14 Dec, 7a+7b Tue 15 Dec, 7c Wed 16 Dec).
+| Quota day | Items with effort | Est. min | Republish |
+|---|---|---|---|
+| Wed 16 Dec | 7c hill climb (L), C-065 Troopers' Memorial mid-Thames St (M) | 29 | v1.13.0, Thu 17 |
+| Thu 17 Dec | C-066 streetscape part 1: road surface, verandas and 1913 business signs, no bar signage (L); part 2: poles, gas lamps, young trees, traffic by zone (L) | 40 | v1.13.1, Fri 18 |
+| Fri 18 Dec | Round 9 plan (S), U-036a RaceDay table + Day/Time selector + QA hook (L), U-036d weather/road-state hooks into radiator, dust, soundscape (M) | 33 | - |
+| Sat 19 Dec | U-036b lighting by TimeSlot: sun, moon, gas lamps, headlamps (L), U-036c War Day: troop train entry, station send-off crowd, Severn St crossing children (M; needs C-026 parts 1-2) | 29 | v1.14.0, Sun 20 |
+Claude-only before 18 Dec: replace weather PLACEHOLDERs for the 7 days from the Oamaru Mail/ODT; find the 17 Aug 1914 troop-train departure time; confirm NZ Mean Time +11:30 and Easter Monday 1914 shop closing.
+
+## Re-baseline 6 Dec 20:20 NZ (slip of 1 day)
+Last Gemini turn ran on 5 Dec with the Fri 4 batch; the Sat 5 batch (C-024 etc.) starts at the Sun 6 21:16 slice. Every row from "Sat 5 Dec" to "Sat 12 Dec" above shifts +1 day; "Sun 13 Dec onward" had slack, so Rounds 6-9 keep their dates (Mon 14 to Sat 19 Dec).
+
+## Adjustment 10 Dec 09:45
+Thu 10 = U-037 (P1, S), U-038 (S), U-039 (S), then U-012 placement half + FIXES_AUDIT cleanup + v1.9.3 (M+50%), about 27 min of a 35-min budget. The old Thu 10 row (U-035, C-042, U-020, U-025) and later rows slide one day. Current table: ISSUES.md Schedule.
+
+## Adjustment 11 Dec 09:35
+Fri 11 = C-084, U-012 remainder, U-038 remainder, U-015, U-016, U-017, U-022, C-041 (8 x S, 32 min); U-018 only if budget; v1.9.4 Sat 12. Current table: ISSUES.md Schedule.
+
+## Adjustment 11 Dec 14:30
+Fri 11 adds C-086 (S, esbuild/vite peer range); then C-085 Arthur speech pacing (M) if budget, else first on Sat 12. U-018 only if budget. Current table: ISSUES.md Schedule.
