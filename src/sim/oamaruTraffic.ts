@@ -638,6 +638,53 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   const timberCartMat = track(new THREE.MeshStandardMaterial({ color: 0x6c4c2f, roughness: 0.82 }));
   const burlapMat = track(new THREE.MeshStandardMaterial({ color: 0xa68f68, roughness: 0.95 }));
   const ironWheelMat = track(new THREE.MeshStandardMaterial({ color: 0x222325, roughness: 0.55, metalness: 0.6 }));
+
+  // Textured timber packing crate & staved oak cask materials (U-044)
+  const crateCanvas = document.createElement('canvas');
+  crateCanvas.width = 128;
+  crateCanvas.height = 128;
+  const crateCtx = crateCanvas.getContext('2d')!;
+  crateCtx.fillStyle = '#9c784c';
+  crateCtx.fillRect(0, 0, 128, 128);
+  for (let p = 0; p < 5; p++) {
+    crateCtx.fillStyle = p % 2 === 0 ? '#a88355' : '#916d43';
+    crateCtx.fillRect(0, p * 25 + 1, 128, 22);
+    crateCtx.fillStyle = '#4a321a';
+    crateCtx.fillRect(0, p * 25, 128, 2);
+  }
+  crateCtx.strokeStyle = '#6f4e2a';
+  crateCtx.lineWidth = 10;
+  crateCtx.strokeRect(5, 5, 118, 118);
+  crateCtx.beginPath();
+  crateCtx.moveTo(8, 120);
+  crateCtx.lineTo(120, 8);
+  crateCtx.stroke();
+  const crateTex = track(new THREE.CanvasTexture(crateCanvas));
+  crateTex.colorSpace = THREE.SRGBColorSpace;
+  crateTex.name = 'crate-plank-tex';
+  const texturedCrateMat = track(
+    new THREE.MeshStandardMaterial({ map: crateTex, roughness: 0.86 })
+  );
+
+  const caskCanvas = document.createElement('canvas');
+  caskCanvas.width = 128;
+  caskCanvas.height = 128;
+  const caskCtx = caskCanvas.getContext('2d')!;
+  caskCtx.fillStyle = '#6f4828';
+  caskCtx.fillRect(0, 0, 128, 128);
+  for (let s = 0; s < 10; s++) {
+    const sx = Math.round(s * 12.8);
+    caskCtx.fillStyle = s % 2 === 0 ? '#794f2d' : '#654022';
+    caskCtx.fillRect(sx + 1, 0, 11, 128);
+    caskCtx.fillStyle = '#382210';
+    caskCtx.fillRect(sx, 0, 1.5, 128);
+  }
+  const caskTex = track(new THREE.CanvasTexture(caskCanvas));
+  caskTex.colorSpace = THREE.SRGBColorSpace;
+  caskTex.name = 'oak-cask-stave-tex';
+  const texturedCaskMat = track(
+    new THREE.MeshStandardMaterial({ map: caskTex, roughness: 0.78 })
+  );
   const rubberTyreMat = track(new THREE.MeshStandardMaterial({ color: 0x45433f, roughness: 0.86 }));
   const barrierRedMat = track(new THREE.MeshStandardMaterial({ color: 0x8f2924, roughness: 0.75 }));
   const barrierWhiteMat = track(new THREE.MeshStandardMaterial({ color: 0xe8e0d0, roughness: 0.78 }));
@@ -953,6 +1000,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   const sawhorseRailGeo = track(new THREE.BoxGeometry(4.4, 0.24, 0.12));
   const sawhorseLegGeo = track(new THREE.CylinderGeometry(0.04, 0.05, 1.05, 6));
   const barrelGeo = track(new THREE.CylinderGeometry(0.36, 0.38, 0.92, 10));
+  const barrelWingHoopGeo = track(new THREE.CylinderGeometry(0.382, 0.382, 0.055, 10));
   const crateGeo = track(new THREE.BoxGeometry(1.05, 0.88, 1.05));
   const citizenStyles: CitizenStyle[] = ['gentleman', 'lady', 'worker', 'constable', 'newsboy'];
 
@@ -1099,12 +1147,19 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       });
     });
 
-    const barrel = new THREE.Mesh(barrelGeo, timberCartMat);
+    const barrel = new THREE.Mesh(barrelGeo, texturedCaskMat);
+    barrel.name = 'blockade-wing-barrel';
     barrel.position.set(-1.5, 0.46, 0.6);
     barrel.castShadow = true;
+    const barrelHoopLow = new THREE.Mesh(barrelWingHoopGeo, ironWheelMat);
+    barrelHoopLow.position.y = -0.22;
+    const barrelHoopHigh = new THREE.Mesh(barrelWingHoopGeo, ironWheelMat);
+    barrelHoopHigh.position.y = 0.22;
+    barrel.add(barrelHoopLow, barrelHoopHigh);
     leftWing.add(barrel);
 
-    const crate = new THREE.Mesh(crateGeo, burlapMat);
+    const crate = new THREE.Mesh(crateGeo, texturedCrateMat);
+    crate.name = 'blockade-wing-crate';
     crate.position.set(1.4, 0.44, 0.5);
     crate.castShadow = true;
     rightWing.add(crate);
@@ -1276,6 +1331,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     const isPre = mode === 'pre-race';
     for (let i = 0; i < blockadeControls.length; i++) {
       const bc = blockadeControls[i];
+      // Race blockade wings (sawhorse, barrel, crate) only appear when streets are closed for Race (U-044)
+      bc.leftWing.visible = !isPre;
+      bc.rightWing.visible = !isPre;
       bc.leftWing.position.set(isPre ? -5.85 : -3.1, isPre ? bc.leftWingOpenY : bc.leftWingClosedY, 0);
       bc.rightWing.position.set(isPre ? 5.85 : 3.1, isPre ? bc.rightWingOpenY : bc.rightWingClosedY, 0);
       if (bc.drayRoot && bc.drayClosed && bc.drayOpen) {
@@ -2816,7 +2874,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         mesh.position.set(sc.x, y + 0.02, sc.z);
         mesh.rotation.y = 0.6;
       } else {
-        mesh = new THREE.Mesh(track(new THREE.BoxGeometry(0.38, 0.28, 0.32)), burlapMat);
+        mesh = new THREE.Mesh(track(new THREE.BoxGeometry(0.38, 0.28, 0.32)), texturedCrateMat);
+        mesh.name = 'roadside-scrap-crate';
         mesh.position.set(sc.x, y + 0.14, sc.z);
         mesh.rotation.y = 0.3;
       }
@@ -3113,7 +3172,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   });
 
   const draySignMat = track(new THREE.MeshStandardMaterial({ map: brewerySignTex, roughness: 0.65 }));
-  const barrelOakMat = track(new THREE.MeshStandardMaterial({ color: 0x704728, roughness: 0.78 }));
+  const barrelOakMat = texturedCaskMat;
   const drayBed = new THREE.Mesh(track(new THREE.BoxGeometry(1.56, 0.22, 2.48)), timberCartMat);
   drayBed.position.set(0, 0.84, -0.88);
   drayBed.castShadow = true;

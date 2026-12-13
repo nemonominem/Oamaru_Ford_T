@@ -1137,6 +1137,110 @@ test('C-035: Oamaru 1914 NZMT (GMT+11:30) solar noon is ~12.1 h across the year'
   }
 });
 
+test('U-044: no untextured crate or barrel is visible outside Race mode', async () => {
+  const prevDocDesc = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  const stubCanvas = () => ({
+    width: 128,
+    height: 128,
+    getContext: () => ({
+      fillStyle: '#000',
+      strokeStyle: '#000',
+      lineWidth: 1,
+      font: '12px sans-serif',
+      textAlign: 'left',
+      textBaseline: 'alphabetic',
+      fillRect: () => {},
+      strokeRect: () => {},
+      clearRect: () => {},
+      beginPath: () => {},
+      closePath: () => {},
+      moveTo: () => {},
+      lineTo: () => {},
+      arc: () => {},
+      ellipse: () => {},
+      quadraticCurveTo: () => {},
+      clip: () => {},
+      save: () => {},
+      restore: () => {},
+      translate: () => {},
+      rotate: () => {},
+      stroke: () => {},
+      fill: () => {},
+      fillText: () => {},
+      drawImage: () => {},
+      measureText: (t) => ({ width: String(t).length * 8 }),
+      createRadialGradient: () => ({ addColorStop: () => {} }),
+      createLinearGradient: () => ({ addColorStop: () => {} }),
+      getImageData: (_x, _y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+      createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+      putImageData: () => {},
+    }),
+  });
+  Object.defineProperty(globalThis, 'document', {
+    configurable: true,
+    writable: true,
+    value: {
+      createElement: (tag) => (tag === 'canvas' ? stubCanvas() : {}),
+    },
+  });
+
+  const { buildOamaruTraffic } = await import('../src/sim/oamaruTraffic.ts');
+  const traffic = buildOamaruTraffic();
+  const isEffectivelyVisible = (obj) => {
+    let cur = obj;
+    while (cur) {
+      if (!cur.visible) return false;
+      cur = cur.parent;
+    }
+    return true;
+  };
+  const collectCrateAndBarrel = () => {
+    const out = [];
+    traffic.group.traverse((child) => {
+      if (!child.isMesh) return;
+      if (/crate|barrel/i.test(child.name)) {
+        out.push(child);
+      }
+    });
+    return out;
+  };
+
+  try {
+    // 1. Default / Pre-Race: blockade wing crates & barrels must be hidden; any visible crate/barrel must have a texture map
+    traffic.setTrialMode('pre-race');
+    const preMeshes = collectCrateAndBarrel();
+    const visibleWingPre = preMeshes.filter(
+      (m) => m.name.startsWith('blockade-wing-') && isEffectivelyVisible(m)
+    );
+    assert.equal(visibleWingPre.length, 0, 'expected 0 blockade wing crates/barrels visible outside Race');
+    for (const m of preMeshes.filter(isEffectivelyVisible)) {
+      assert.ok(m.material?.map, `visible ${m.name} outside Race must have a texture map`);
+    }
+
+    // 2. Race: blockade wings visible and textured
+    traffic.setTrialMode('race');
+    const visibleWingRace = collectCrateAndBarrel().filter(
+      (m) => m.name.startsWith('blockade-wing-') && isEffectivelyVisible(m)
+    );
+    assert.equal(visibleWingRace.length, 28, `expected 28 blockade wing barrels/crates in Race, got ${visibleWingRace.length}`);
+    for (const m of visibleWingRace) {
+      assert.ok(m.material?.map, `Race ${m.name} must have a texture map`);
+    }
+
+    // 3. Return to Pre-Race hides blockade wings again
+    traffic.setTrialMode('pre-race');
+    const visibleAfterReset = collectCrateAndBarrel().filter(
+      (m) => m.name.startsWith('blockade-wing-') && isEffectivelyVisible(m)
+    );
+    assert.equal(visibleAfterReset.length, 0);
+  } finally {
+    traffic.dispose();
+    if (prevDocDesc) Object.defineProperty(globalThis, 'document', prevDocDesc);
+    else delete globalThis.document;
+  }
+});
+
+
 
 
 
