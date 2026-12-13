@@ -910,9 +910,9 @@ Update 11 Dec (`U-038` constable remainder, `v1.9.4`): Lowered Arthur's straight
 
 ### C-090 - Criterion line implies drinkers (HIST, P2)
 - `arthurTour.ts` Harbour St line: "Mind the patrons wobbling out of the Criterion Hotel; their balance is worse than a worn kingpin." Oamaru had no bars from 1906 (H-010); the Criterion ran as a temperance hotel (Heritage NZ List 4689, cited in H-010).
-- Fix: keep the joke, drop the drink. For example: "Mind the boarders stepping out of the Criterion Hotel; they cross with less warning than a worn kingpin gives you." Check the subtitle and any other line that mentions patrons, ales or drinking at the Criterion.
+- Fix: keep the joke, drop the drink. For example: "Mind the boarders stepping out of the Criterion Hotel; they give less warning than a worn kingpin." Check the subtitle and any other line that mentions patrons, ales or drinking at the Criterion.
 - Acceptance: no tour or street line places drinkers at a hotel; C-016 (the Buildings card) is handled in the same pass.
-- Claude 14 Dec: Arthur's line now reads "Mind the boarders stepping out of the Criterion Hotel; they cross with less warning than a worn kingpin gives you." No other tour, street or passenger line ties drink to a hotel; npm test now checks that (fails on the old line). The unused `gait: 'unsteady'` walker code in `oamaruTraffic.ts` has no walker assigned, so nothing sways outside the Criterion. Spoken check of the new line still to do with real voices.
+- Claude 14 Dec: Arthur's line now reads "Mind the boarders stepping out of the Criterion Hotel; they give less warning than a worn kingpin." No other tour, street or passenger line ties drink to a hotel; npm test now checks that (fails on the old line). The unused `gait: 'unsteady'` walker code in `oamaruTraffic.ts` has no walker assigned, so nothing sways outside the Criterion. Spoken check of the new line still to do with real voices.
 
 ### C-091 - Owner screenshots ship with the game (PERF, P2)
 - `public/assets/aistudio` holds 8.0 MB of feedback screenshots and a .mov uploaded through AI Studio. Vite copies everything under `public/` into the build, so every player downloads them and they are publicly reachable on the published site. No file in `src` refers to them.
