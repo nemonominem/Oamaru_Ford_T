@@ -12,10 +12,7 @@ import {
   Cloud,
   CloudRain,
   CloudSnow,
-  Code2,
   Compass,
-  Copy,
-  Download,
   Flag,
   Home,
   Landmark as LandmarkIcon,
@@ -40,7 +37,6 @@ import { OAMARU_ACHIEVEMENTS, UnlockedAchievementsMap } from '../sim/achievement
 import { ActiveErrandState, OAMARU_ERRANDS } from '../sim/errands';
 import { OAMARU_HISTORICAL_BUILDINGS } from '../sim/historicalBuildings';
 import { PASSENGERS, PassengerHudState, PassengerSpec } from '../sim/passengers';
-import { UNITY_CSHARP_SCRIPTS } from '../sim/unityScripts';
 import {
   CameraMode,
   ControlMode,
@@ -211,8 +207,6 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
   const [confirmResetCar, setConfirmResetCar] = useState(false);
   const [confirmMainMenu, setConfirmMainMenu] = useState(false);
   const [devExpanded, setDevExpanded] = useState(false);
-  const [selectedScriptIdx, setSelectedScriptIdx] = useState(0);
-  const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
 
   if (!open) return null;
 
@@ -220,29 +214,6 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
   const effectiveDevice: InputDeviceKind = touchControlsEnabled ? 'touch' : inputDevice;
   const activeErrand = OAMARU_ERRANDS[errandState.errandIndex] ?? OAMARU_ERRANDS[0];
   const unlockedCount = Object.keys(unlockedAchievements).length;
-  const activeScript = UNITY_CSHARP_SCRIPTS[selectedScriptIdx] ?? UNITY_CSHARP_SCRIPTS[0];
-
-  const handleCopyScript = async (idx: number, code: string) => {
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopiedIdx(idx);
-      window.setTimeout(() => setCopiedIdx(null), 1600);
-    } catch {
-      // ignore clipboard blocks
-    }
-  };
-
-  const handleDownloadScript = (filename: string, code: string) => {
-    const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  };
 
   const handleRequestModeSwitch = (target: TrialMode) => {
     if (target === trialMode) return;
@@ -1015,7 +986,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                 </button>
               </div>
 
-              {/* About / Developer Block (Unity C# + Full Key Reference) */}
+              {/* About / Full Key Reference */}
               <div className="rounded-xl border border-white/10 bg-white/4">
                 <button
                   type="button"
@@ -1024,7 +995,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                 >
                   <span className="flex items-center gap-2">
                     <BookOpen className="h-4 w-4 text-[#E8C073]" />
-                    <span>About, Key Reference & Unity C# Developer Export</span>
+                    <span>About & Key Reference</span>
                   </span>
                   {devExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                 </button>
@@ -1041,51 +1012,6 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                       <div><strong className="text-[#E8C073]">Hold R (2.5s) · F2</strong> — Reset Car, Postcard</div>
                     </div>
 
-                    <div className="space-y-2 border-t border-white/10 pt-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="flex items-center gap-1.5 font-semibold text-[#F6F1E7]">
-                          <Code2 className="h-4 w-4 text-[#E8C073]" />
-                          Unity C# Scripts ({activeScript.filename})
-                        </span>
-                        <div className="flex gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => handleCopyScript(selectedScriptIdx, activeScript.code)}
-                            className="flex items-center gap-1 rounded border border-white/15 px-2.5 py-1 text-[11px] cursor-pointer"
-                          >
-                            <Copy className="h-3 w-3" />
-                            <span>{copiedIdx === selectedScriptIdx ? 'Copied' : 'Copy'}</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDownloadScript(activeScript.filename, activeScript.code)}
-                            className="flex items-center gap-1 rounded bg-[#D4A656] px-2.5 py-1 text-[11px] font-semibold text-[#17130E] cursor-pointer"
-                          >
-                            <Download className="h-3 w-3" />
-                            <span>.cs</span>
-                          </button>
-                        </div>
-                      </div>
-                      <div className="flex gap-1.5 overflow-x-auto">
-                        {UNITY_CSHARP_SCRIPTS.map((script, idx) => (
-                          <button
-                            key={script.filename}
-                            type="button"
-                            onClick={() => setSelectedScriptIdx(idx)}
-                            className={`rounded px-2.5 py-1 text-[11px] whitespace-nowrap cursor-pointer ${
-                              selectedScriptIdx === idx
-                                ? 'bg-[#D4A656] text-[#17130E] font-semibold'
-                                : 'bg-white/6 text-[#CFC5B4]'
-                            }`}
-                          >
-                            {script.filename}
-                          </button>
-                        ))}
-                      </div>
-                      <pre className="max-h-40 overflow-auto rounded-lg bg-[#100e0c] p-3 font-mono-tabular text-[11px] text-[#DFD5C5]">
-                        {activeScript.code}
-                      </pre>
-                    </div>
                   </div>
                 )}
               </div>
