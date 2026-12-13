@@ -1,12 +1,16 @@
 # Oamaru 1914 — Version History & Fixes Log
 
-**Current Version:** `v1.9.4` · **Related Docs:** [`HISTORY.md`](./HISTORY.md) · [`ISSUES.md`](./ISSUES.md) · [`GAME_DESIGN.md`](./GAME_DESIGN.md) · [`TOUCHES.md`](./TOUCHES.md) · [`PERSONALITIES.md`](./PERSONALITIES.md) · [`IDEAS.md`](./IDEAS.md) · [`PLATFORM.md`](./PLATFORM.md)
+**Current Version:** `v1.9.5` · **Related Docs:** [`HISTORY.md`](./HISTORY.md) · [`ISSUES.md`](./ISSUES.md) · [`GAME_DESIGN.md`](./GAME_DESIGN.md) · [`TOUCHES.md`](./TOUCHES.md) · [`PERSONALITIES.md`](./PERSONALITIES.md) · [`IDEAS.md`](./IDEAS.md) · [`PLATFORM.md`](./PLATFORM.md)
 
 This file tracks release milestones, structural improvements, and verified bug fixes across the Oamaru 1914 Ford Model T simulation.
 
 ---
 
-## Version History (`v1.0.0` → `v1.9.4`)
+## Version History (`v1.0.0` → `v1.9.5`)
+
+### `v1.9.5` — Facade Depth Relief, Column-Clear Signage & Closed Balcony Returns (`U-025`, `U-008`)
+- **`U-025` — Facade Sign Clearance & 250 m Depth-Precision Relief**: `src/sim/oamaruWorld.ts`, `tests/sim.test.mjs` kept `OamaruViewport.tsx` camera `near=0.12, far=520` unchanged and resolved Z-fighting strictly in facade geometry: reserved an entablature frieze band (`friezeH = 1.76 m`, `signY = totalH + 0.98`, `z = frontZ + 0.06`, `depth = 0.16`) above column capitals, portico roofs, and canopies across all 36 buildings; pushed front/side window recesses (`+0.055 m`), glass (`+0.105 m`), trim (`+0.10..+0.16 m`), segmented parapet balustrades (`±(frontZ + 0.07 m)` strictly between stone piers), noticeboard posters (`+5 cm` off frame), Chief Post Office clock hands (`+6 cm` separation), and Cape Wanbrow Signal Hut/Flag Shed window/door faces (`>= 0.05 m`) comfortably past the 250 m depth step (`DEPTH_STEP_250M ≈ 0.031 m`); and removed inconsistent `polygonOffset` flags (`npm test` facade audit: `302` pre-fix violations -> `0` post-fix).
+- **`U-008` — First-Floor Balcony Open Side-End Railings**: `src/sim/oamaruWorld.ts`, `tests/sim.test.mjs` extended the shared `italianate-verandah` balcony builder across all 6 balcony buildings (`PRIVATE HOTEL`, `Criterion Hotel`, `COASTAL RESIDENCE`, `FELLMONGERY & WOOL`, `Queen’s Hotel`, `STONE RESIDENCE`) with cast-iron lace left/right side returns (`UV-u` scaled to match front picket pitch), corner and wall-return newel posts with finials, and continuous top handrails, shifted to `frontZ + vDepth - 0.08` clear of verandah posts (`6/6` balcony buildings verified in `npm test`).
 
 ### `v1.9.4` — Race Standings, Grounding & Constable Clearance, UI/Controls Polish, Clean-Install & Tour Speech Pacing (`C-084`, `U-012`, `U-038`, `U-015`, `U-016`, `U-017`, `U-022`, `C-041`, `C-086`, `C-085`)
 - **`C-084` — Unwrapped Lap-1 Pre-Start Race Standings & Shared Progress**: `src/sim/oamaruTraffic.ts` replaced the `12 s` `onStartApron` timer with a persistent `playerCrossedStartLine` flag and shared `getPlayerRaceProgress()` across `computeRaceStandings()` and `lateRacePressureActive` so an idle or slow starter never wraps `+TOTAL_CIRCUIT_LEN` on lap 1 (`P10/11`, `gapMeters` `38..368 m`, `lateRacePressure: false` over `60 s` idle).

@@ -401,3 +401,411 @@ test('C-085: silent/muted Arthur tour paces intro and lap on realistic reading d
   }
 });
 
+test('U-025 & U-008: facade geometry clears columns, exceeds 250 m depth step, and closes balcony side ends', async () => {
+  const THREE = await import('three');
+  const { buildOamaruWorld } = await import('../src/sim/oamaruWorld.ts');
+
+  const prevDocDesc = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  const stubCanvas = () => {
+    const el = {
+      width: 256,
+      height: 256,
+      getContext: () => ({
+        fillStyle: '#000',
+        strokeStyle: '#000',
+        lineWidth: 1,
+        font: '12px sans-serif',
+        textAlign: 'left',
+        textBaseline: 'alphabetic',
+        fillRect: () => {},
+        strokeRect: () => {},
+        clearRect: () => {},
+        beginPath: () => {},
+        closePath: () => {},
+        moveTo: () => {},
+        lineTo: () => {},
+        arc: () => {},
+        ellipse: () => {},
+        quadraticCurveTo: () => {},
+        clip: () => {},
+        save: () => {},
+        restore: () => {},
+        translate: () => {},
+        rotate: () => {},
+        stroke: () => {},
+        fill: () => {},
+        fillText: () => {},
+        drawImage: () => {},
+        measureText: (t) => ({ width: String(t).length * 8 }),
+        createRadialGradient: () => ({ addColorStop: () => {} }),
+        createLinearGradient: () => ({ addColorStop: () => {} }),
+        getImageData: (_x, _y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+        createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+        putImageData: () => {},
+      }),
+    };
+    return el;
+  };
+  Object.defineProperty(globalThis, 'document', {
+    configurable: true,
+    writable: true,
+    value: {
+      createElement: (tag) => (tag === 'canvas' ? stubCanvas() : {}),
+    },
+  });
+
+  const makeTex = (label) => {
+    const t = new THREE.Texture();
+    t.name = label;
+    return t;
+  };
+  const mockTextures = {
+    limestone: makeTex('limestone'),
+    limestoneBump: makeTex('limestoneBump'),
+    limestoneWeathered: makeTex('limestoneWeathered'),
+    limestoneRusticated: makeTex('limestoneRusticated'),
+    limestoneRusticatedBump: makeTex('limestoneRusticatedBump'),
+    polychromeStone: makeTex('polychromeStone'),
+    archedWindow: makeTex('archedWindow'),
+    openSashWindow: makeTex('openSashWindow'),
+    shopfrontWindow: makeTex('shopfrontWindow'),
+    castIronLace: makeTex('castIronLace'),
+    balustradeStone: makeTex('balustradeStone'),
+    stripedAwning: makeTex('stripedAwning'),
+    footpathStone: makeTex('footpathStone'),
+    timberDoors: makeTex('timberDoors'),
+    posterCollage: makeTex('posterCollage'),
+    cobbles: makeTex('cobbles'),
+    cobblesBump: makeTex('cobblesBump'),
+    cobblesNormal: makeTex('cobblesNormal'),
+    macadam: makeTex('macadam'),
+    mud: makeTex('mud'),
+    wharfTimber: makeTex('wharfTimber'),
+    corrugatedIron: makeTex('corrugatedIron'),
+    weatherboard: makeTex('weatherboard'),
+    grass: makeTex('grass'),
+    wornEarth: makeTex('wornEarth'),
+    cabbageTree: makeTex('cabbageTree'),
+    macrocarpa: makeTex('macrocarpa'),
+    radiatorHoneycomb: makeTex('radiatorHoneycomb'),
+    clockFace: makeTex('clockFace'),
+    createSignTexture: (title) => makeTex(`sign:${title}`),
+    createVintageAdTexture: (h) => makeTex(`ad:${h}`),
+    createPeelingPosterTexture: (h) => makeTex(`poster:${h}`),
+    dispose: () => {},
+  };
+
+  // Match OamaruViewport.tsx main & recording camera planes (near=0.12, far=520, 24-bit depth buffer)
+  const DEPTH_STEP_250M = (250 ** 2 * (520 - 0.12)) / (0.12 * 520 * (2 ** 24 - 1));
+  const localBoxInParent = (obj, parent) => {
+    const invParent = new THREE.Matrix4().copy(parent.matrixWorld).invert();
+    const rel = new THREE.Matrix4().multiplyMatrices(invParent, obj.matrixWorld);
+    obj.geometry.computeBoundingBox();
+    const box = obj.geometry.boundingBox.clone();
+    box.applyMatrix4(rel);
+    return box;
+  };
+  const boxesOverlap = (a, b, tol = 1e-4) =>
+    a.max.x > b.min.x + tol &&
+    a.min.x < b.max.x - tol &&
+    a.max.y > b.min.y + tol &&
+    a.min.y < b.max.y - tol &&
+    a.max.z > b.min.z + tol &&
+    a.min.z < b.max.z - tol;
+
+  const world = buildOamaruWorld(mockTextures, false);
+  try {
+    world.group.updateMatrixWorld(true);
+    const entries = world.getFootprintEntries();
+    const buildings = entries.filter((e) => e.id.startsWith('building-'));
+    assert.ok(buildings.length >= 30, `expected >= 30 town buildings, got ${buildings.length}`);
+
+    const violations = [];
+    let balconyBuildings = 0;
+
+    for (const entry of buildings) {
+      const bGroup = entry.group;
+      bGroup.updateMatrixWorld(true);
+      const halfW = entry.width * 0.5;
+      const frontZ = entry.depth * 0.5;
+
+      const signBoxes = [];
+      const columnBoxes = [];
+      const canopyBoxes = [];
+      const porticoBoxes = [];
+      const pierBoxes = [];
+      const parapetBals = [];
+      const balconyFloors = [];
+      const balconyLaces = [];
+      const verandahPosts = [];
+      const kiosks = [];
+
+      bGroup.traverse((child) => {
+        if (!child.isMesh || !child.geometry) return;
+        const box = localBoxInParent(child, bGroup);
+        const size = new THREE.Vector3();
+        const center = new THREE.Vector3();
+        box.getSize(size);
+        box.getCenter(center);
+        const mapName = child.material?.map?.name ?? '';
+
+        if (mapName.startsWith('sign:')) {
+          if (size.x > entry.width * 0.5) signBoxes.push({ child, box, size, center });
+        }
+        // Round columns, square pilasters, column capitals, portico roofs & canopies
+        if (child.geometry.type === 'CylinderGeometry' && size.y >= 7.0 && center.z > frontZ - 0.1) {
+          columnBoxes.push({ child, box, kind: 'round-column' });
+        } else if (
+          child.geometry.type === 'BoxGeometry' &&
+          Math.abs(size.x - 0.46) < 0.03 &&
+          size.y >= 7.0 &&
+          center.z > frontZ - 0.1
+        ) {
+          columnBoxes.push({ child, box, kind: 'pilaster' });
+        } else if (
+          child.geometry.type === 'BoxGeometry' &&
+          Math.abs(size.x - 0.76) < 0.03 &&
+          Math.abs(size.y - 0.14) < 0.03 &&
+          center.z > frontZ - 0.1
+        ) {
+          columnBoxes.push({ child, box, kind: 'capital-abacus' });
+        } else if (
+          child.geometry.type === 'BoxGeometry' &&
+          Math.abs(size.x - 8.6) < 0.1 &&
+          Math.abs(size.z - 2.4) < 0.1
+        ) {
+          porticoBoxes.push({ child, box });
+        } else if (
+          child.geometry.type === 'BoxGeometry' &&
+          size.z > 2.8 &&
+          Math.abs(size.y - 0.12) < 0.6 &&
+          size.x > entry.width * 0.8 &&
+          center.y > 3.5 &&
+          center.y < 5.0 &&
+          center.z > frontZ
+        ) {
+          canopyBoxes.push({ child, box });
+        }
+
+        // Parapet balustrades & stone piers
+        if (mapName === 'balustradeStone') {
+          parapetBals.push({ child, box, center });
+        } else if (
+          child.geometry.type === 'BoxGeometry' &&
+          Math.abs(size.x - 0.68) < 0.03 &&
+          Math.abs(size.z - 0.56) < 0.03 &&
+          center.y > 8.0
+        ) {
+          pierBoxes.push({ child, box });
+        }
+
+        // Balcony floors, cast-iron lace railings, verandah posts
+        if (
+          child.geometry.type === 'BoxGeometry' &&
+          Math.abs(size.x - entry.width) < 0.2 &&
+          Math.abs(size.y - 0.16) < 0.03 &&
+          Math.abs(size.z - 3.35) < 0.1 &&
+          center.z > frontZ
+        ) {
+          balconyFloors.push({ child, box });
+        }
+        if (mapName === 'castIronLace' && center.y > 4.15) {
+          balconyLaces.push({ child, box, size, center });
+        }
+        if (
+          child.geometry.type === 'CylinderGeometry' &&
+          center.z > frontZ + 2.5 &&
+          size.y >= 1.5 &&
+          Math.max(size.x, size.z) < 0.3
+        ) {
+          verandahPosts.push({ child, box });
+        }
+
+        // Window parts & front noticeboards (check proud distance >= DEPTH_STEP_250M)
+        const isFrontPlaneDetail =
+          center.z > frontZ - 0.05 && center.z < frontZ + 0.5 && Math.abs(center.x) < halfW - 0.2;
+        const isSidePlaneDetail =
+          Math.abs(Math.abs(center.x) - halfW) < 0.5 && Math.abs(center.z) < frontZ - 0.2;
+
+        if (isFrontPlaneDetail && (mapName === 'archedWindow' || mapName === 'openSashWindow' || mapName === 'shopfrontWindow')) {
+          const proud = box.max.z - frontZ;
+          if (proud < DEPTH_STEP_250M * 1.5) {
+            violations.push(`${entry.id}: front window glass proud ${proud.toFixed(4)}m < 1.5*depthStep`);
+          }
+        }
+        if (isSidePlaneDetail && (mapName === 'archedWindow' || mapName === 'openSashWindow')) {
+          const sideSign = center.x > 0 ? 1 : -1;
+          const proud = sideSign > 0 ? box.max.x - halfW : -halfW - box.min.x;
+          if (proud < DEPTH_STEP_250M * 1.5) {
+            violations.push(`${entry.id}: side window glass proud ${proud.toFixed(4)}m < 1.5*depthStep`);
+          }
+        }
+        if (isFrontPlaneDetail && child.geometry.type === 'BoxGeometry') {
+          const isWinTrim =
+            Math.abs(size.x - 1.82) < 0.05 ||
+            Math.abs(size.x - 2.14) < 0.05 ||
+            Math.abs(size.x - 0.18) < 0.03 ||
+            Math.abs(size.x - 2.12) < 0.05 ||
+            Math.abs(size.x - 0.32) < 0.03;
+          if (isWinTrim && box.max.z - frontZ < DEPTH_STEP_250M * 1.5) {
+            violations.push(`${entry.id}: window trim proud ${(box.max.z - frontZ).toFixed(4)}m`);
+          }
+        }
+        if (mapName === 'posterCollage') {
+          kiosks.push({ kind: 'face', box });
+        } else if (
+          child.geometry.type === 'BoxGeometry' &&
+          Math.abs(size.x - 2.6) < 0.05 &&
+          Math.abs(size.y - 1.45) < 0.05
+        ) {
+          kiosks.push({ kind: 'frame', box });
+        }
+      });
+
+      // U-025 (1): Sign boxes must never intersect columns, capitals, portico roof, or verandah canopies
+      for (const s of signBoxes) {
+        const proud = s.box.max.z - frontZ;
+        if (proud < DEPTH_STEP_250M * 1.5) {
+          violations.push(`${entry.id}: sign box proud ${proud.toFixed(4)}m < 1.5*depthStep`);
+        }
+        for (const col of columnBoxes) {
+          if (boxesOverlap(s.box, col.box)) {
+            violations.push(`${entry.id}: sign box intersects ${col.kind}`);
+          }
+        }
+        for (const p of porticoBoxes) {
+          if (boxesOverlap(s.box, p.box)) {
+            violations.push(`${entry.id}: sign box intersects portico roof`);
+          }
+        }
+        for (const c of canopyBoxes) {
+          if (boxesOverlap(s.box, c.box)) {
+            violations.push(`${entry.id}: sign box intersects verandah canopy`);
+          }
+        }
+      }
+
+      // U-025 (2): Parapet balustrades sit proud of wall plane by >= 1.5 * depthStep and never intersect piers
+      for (const bal of parapetBals) {
+        const isFront = bal.center.z > 0;
+        const proud = isFront ? bal.center.z - frontZ : -frontZ - bal.center.z;
+        if (proud < Math.max(DEPTH_STEP_250M * 1.5, 0.05)) {
+          violations.push(`${entry.id}: parapet balustrade proud ${proud.toFixed(4)}m < 0.05m`);
+        }
+        for (const pier of pierBoxes) {
+          if (boxesOverlap(bal.box, pier.box)) {
+            violations.push(`${entry.id}: parapet balustrade intersects stone pier`);
+          }
+        }
+      }
+
+      // Noticeboards: poster face must sit >= DEPTH_STEP_250M proud of frame and frame must clear columns
+      const kFrame = kiosks.find((k) => k.kind === 'frame');
+      const kFace = kiosks.find((k) => k.kind === 'face');
+      if (kFrame && kFace) {
+        const sep = kFace.box.min.z - kFrame.box.max.z;
+        if (sep < DEPTH_STEP_250M) {
+          violations.push(`${entry.id}: noticeboard poster sep ${sep.toFixed(4)}m < depthStep`);
+        }
+        for (const col of columnBoxes) {
+          if (boxesOverlap(kFrame.box, col.box)) {
+            violations.push(`${entry.id}: noticeboard frame intersects ${col.kind}`);
+          }
+        }
+      }
+
+      // U-008: Every first-floor balcony has front, left side-end, and right side-end railings + clears posts
+      if (balconyFloors.length > 0) {
+        balconyBuildings += 1;
+        const floorBox = balconyFloors[0].box;
+        const hasFront = balconyLaces.some(
+          (l) => l.size.x > entry.width * 0.7 && l.center.z > floorBox.max.z - 0.4
+        );
+        const hasLeft = balconyLaces.some(
+          (l) => l.size.z > 2.2 && l.center.x < -halfW + 0.5
+        );
+        const hasRight = balconyLaces.some(
+          (l) => l.size.z > 2.2 && l.center.x > halfW - 0.5
+        );
+        if (!hasFront || !hasLeft || !hasRight) {
+          violations.push(
+            `${entry.id}: balcony missing railing(s) front=${hasFront} left=${hasLeft} right=${hasRight}`
+          );
+        }
+        for (const lace of balconyLaces) {
+          for (const post of verandahPosts) {
+            if (boxesOverlap(lace.box, post.box)) {
+              violations.push(`${entry.id}: balcony railing intersects verandah post`);
+            }
+          }
+        }
+      }
+    }
+
+    assert.equal(balconyBuildings, 6, `expected 6 first-floor balcony buildings, got ${balconyBuildings}`);
+
+    // Also audit Cape Wanbrow Signal Hut & Flag Shed window/door depth offsets at 250 m
+    for (const id of ['wanbrow-signal-hut', 'wanbrow-flag-shed']) {
+      const e = entries.find((x) => x.id === id);
+      assert.ok(e, `missing ${id}`);
+      e.group.updateMatrixWorld(true);
+      const boxes = [];
+      e.group.traverse((child) => {
+        if (child.isMesh && child.geometry) {
+          boxes.push({
+            child,
+            box: localBoxInParent(child, e.group),
+            mapName: child.material?.map?.name ?? '',
+          });
+        }
+      });
+      const glasses = boxes.filter(
+        (b) => b.mapName === 'openSashWindow' || b.mapName === 'archedWindow'
+      );
+      for (const g of glasses) {
+        const gCenter = new THREE.Vector3();
+        g.box.getCenter(gCenter);
+        // Find matching backing frame behind this glass
+        const frame = boxes.find((b) => {
+          if (b === g || b.child.geometry.type !== 'BoxGeometry') return false;
+          const bCenter = new THREE.Vector3();
+          b.box.getCenter(bCenter);
+          return Math.abs(bCenter.y - gCenter.y) < 0.25 && bCenter.distanceTo(gCenter) < 0.4;
+        });
+        if (frame) {
+          const gSize = new THREE.Vector3();
+          g.box.getSize(gSize);
+          const sep =
+            gSize.z < gSize.x
+              ? Math.abs(g.box.max.z - frame.box.max.z)
+              : Math.abs(g.box.min.x - frame.box.min.x);
+          if (sep < DEPTH_STEP_250M) {
+            violations.push(`${id}: window glass separation from frame ${sep.toFixed(4)}m < depthStep`);
+          }
+        }
+      }
+      // Door slab vs door frame (centered on x = 0 so corner battens are excluded)
+      const isCenterFrontDoor = (b) => {
+        const c = new THREE.Vector3();
+        b.box.getCenter(c);
+        return b.child.geometry.type === 'BoxGeometry' && Math.abs(c.x) < 0.2 && b.box.min.z < -1.1;
+      };
+      const door = boxes.find((b) => isCenterFrontDoor(b) && b.box.max.z - b.box.min.z < 0.12 && b.box.max.y - b.box.min.y > 1.5);
+      const doorFrame = boxes.find((b) => b !== door && isCenterFrontDoor(b) && b.box.max.y - b.box.min.y > 1.7);
+      if (door && doorFrame) {
+        const sep = Math.abs(doorFrame.box.min.z - door.box.min.z);
+        if (sep < DEPTH_STEP_250M) {
+          violations.push(`${id}: door face separation from frame ${sep.toFixed(4)}m < depthStep`);
+        }
+      }
+    }
+
+    assert.deepEqual(violations, []);
+  } finally {
+    world.dispose();
+    if (prevDocDesc) Object.defineProperty(globalThis, 'document', prevDocDesc);
+    else delete globalThis.document;
+  }
+});
+
+

@@ -4,7 +4,7 @@ import { ControlMode, TrialMode } from '../sim/types';
 import { CONTROL_SCHEME_META, formatControlSchemeSummary } from '../sim/controlSchemes';
 import { ControlsGuideCards, InputDeviceKind } from './ControlsHintOverlay';
 
-export const APP_VERSION = 'v1.9.4';
+export const APP_VERSION = 'v1.9.5';
 export const GITHUB_REPO_URL = 'https://github.com/nemonominem/Oamaru_Ford_T';
 
 interface StartShieldModalProps {
