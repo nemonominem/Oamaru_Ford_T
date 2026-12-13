@@ -16,9 +16,9 @@
  {
   "id": "T-003",
   "title": "Say where the game-engine discussion is, so it can be filed as a research note",
-  "status": "open",
+  "status": "done",
   "added": "2026-12-12",
-  "detail": "The discussion on eventually moving the game to a proper engine is not visible from the Oamaru project chat. Point Claude to the chat, channel or file; it will be summarised under Research notes here."
+  "detail": "The discussion on eventually moving the game to a proper engine is not visible from the Oamaru project chat. Point Claude to the chat, channel or file; it will be summarised under Research notes here. Done 14 Dec 2026: the discussion is the Fable peer review (11 Dec) and the Blender rollout thread (14 Dec); filed under Research notes and Decisions."
  },
  {
   "id": "T-004",
