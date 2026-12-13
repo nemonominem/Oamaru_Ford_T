@@ -2,7 +2,7 @@
 
 Written by the morning pass, 13 Dec ~08:20 NZ. **Update 13 Dec ~09:00 NZ: Gilles merged PR #3 and PR #4; main = 414cd63 (dee4376 + #3 + #4). No Claude PRs are open, so every file is free tonight. Step 1 Pull in AI Studio before pass 1 is essential: without it Gemini works on a workspace missing #3 and #4 and its push would clash.**
 
-**Update 13 Dec ~17:55 NZ (playtest fixes thread): Claude PR #5 (Gilles's 13 Dec playtest, 12 fixes) touches `src/sim/oamaruWorld.ts`, `src/sim/terrain.ts`, `src/sim/oamaruTraffic.ts`, `src/components/OamaruViewport.tsx`, `src/sim/controlSchemes.ts`, `src/components/WorkshopSheet.tsx` and ISSUES.md (new rows U-040 to U-052). MERGED 13 Dec ~18:05 NZ: main = 0fb698a. Pull first in AI Studio; all files are free and pass 1 below adds U-008.**
+**Update 13 Dec ~17:55 NZ (playtest fixes thread): Claude PR #5 (Gilles's 13 Dec playtest, 12 fixes) touches `src/sim/oamaruWorld.ts`, `src/sim/terrain.ts`, `src/sim/oamaruTraffic.ts`, `src/components/OamaruViewport.tsx`, `src/sim/controlSchemes.ts`, `src/components/WorkshopSheet.tsx` and ISSUES.md (new rows U-040 to U-052). MERGED 13 Dec ~18:05 NZ: main = 0fb698a. PR #6 (steamer mooring ropes, oamaruWorld.ts) MERGED ~20:10 NZ: main = a6f888e. Pull first in AI Studio; all files are free and pass 1 below adds U-008.**
 
 ## Pass 1 addition: U-008 balcony railings (S), same balustrade code as U-025
 - Gilles 13 Dec: "Still no fix to the missing railings". Add railings to the two open side ends of every first-floor balcony (U-008 row and Details), in the same facade pass as U-025 so the balustrade offsets are set once. File: `src/sim/oamaruWorld.ts`.
