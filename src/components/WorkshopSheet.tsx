@@ -1036,7 +1036,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                       <div><strong className="text-[#E8C073]">H · P · L · V</strong> — Horn, Passenger, Lamps, Wiper</div>
                       <div><strong className="text-[#E8C073]">Q / E · Space · X</strong> — Spark, Park Brake, Reverse</div>
                       <div><strong className="text-[#E8C073]">Shift (Authentic 1914)</strong> — Low Gear Pedal</div>
-                      <div><strong className="text-[#E8C073]">1–4 · RMB Drag / G · B / Z</strong> — Views & Head-Look (Esc exits G)</div>
+                      <div><strong className="text-[#E8C073]">1–4 · RMB or Alt Drag / G · B / Z</strong> — Views & Head-Look (Esc exits G)</div>
                       <div><strong className="text-[#E8C073]">U · K · M · Esc</strong> — HUD Minimal, Controls Overlay, Map, Pause</div>
                       <div><strong className="text-[#E8C073]">Hold R (2.5s) · F2</strong> — Reset Car, Postcard</div>
                     </div>

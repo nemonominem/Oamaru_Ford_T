@@ -2116,7 +2116,10 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
     const handleHeadMouseDown = (e: MouseEvent) => {
       if (!canFreeLookCamera()) return;
-      if (e.button === 2 || e.button === 1) {
+      // 13 Dec playtest (U-052): right-drag is awkward on a Mac trackpad or Magic Mouse, so Alt/Option or
+      // Ctrl + left-drag also holds head-look.
+      const modifierLeftDrag = e.button === 0 && (e.altKey || e.ctrlKey);
+      if (e.button === 2 || e.button === 1 || modifierLeftDrag) {
         e.preventDefault();
         mouseLookActive = true;
         mouseLookBtn = e.button;
@@ -6449,7 +6452,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     if (driverLookHintVisible && !touchControlsEnabled && cameraModeRef.current === 'cockpit') {
       return {
         tone: 'notice',
-        text: 'Right-drag (or G) to look around · Z recentres · B looks back',
+        text: 'Right-drag or Option-drag (or G) to look around · Z recentres · B looks back',
       };
     }
 
