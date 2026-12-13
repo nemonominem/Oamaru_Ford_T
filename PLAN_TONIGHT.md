@@ -2,6 +2,16 @@
 
 Written by the morning pass, 13 Dec ~08:20 NZ. **Update 13 Dec ~09:00 NZ: Gilles merged PR #3 and PR #4; main = 414cd63 (dee4376 + #3 + #4). No Claude PRs are open, so every file is free tonight. Step 1 Pull in AI Studio before pass 1 is essential: without it Gemini works on a workspace missing #3 and #4 and its push would clash.**
 
+**Update 13 Dec ~17:55 NZ (playtest fixes thread): Claude PR #5 (Gilles's 13 Dec playtest, 12 fixes) touches `src/sim/oamaruWorld.ts`, `src/sim/terrain.ts`, `src/sim/oamaruTraffic.ts`, `src/components/OamaruViewport.tsx`, `src/sim/controlSchemes.ts`, `src/components/WorkshopSheet.tsx` and ISSUES.md (new rows U-040 to U-052). It is meant to be merged before 21:16. If it is merged: Pull first, then all files are free and pass 1 below adds U-008. If it is still open: hold pass 1 (oamaruWorld.ts) and run only C-073 and C-046.**
+
+## Pass 1 addition: U-008 balcony railings (S), same balustrade code as U-025
+- Gilles 13 Dec: "Still no fix to the missing railings". Add railings to the two open side ends of every first-floor balcony (U-008 row and Details), in the same facade pass as U-025 so the balustrade offsets are set once. File: `src/sim/oamaruWorld.ts`.
+
+## Further small passes from the 13 Dec playtest (after pass 1, each alone)
+- **U-035** driver hands on the wheel (M): grip the rim at about 10 and 2, sleeves leading back to the body. Files: `src/sim/characterModels.ts`, `src/sim/modelTGeometry.ts` (steering wheel section).
+- **U-044** plain crate and barrel at the kerb (S): find where the untextured crate and barrel come from (likely the race blockade wings outside Race) and give them the textured crate/cask kit or hide them outside Race. File: `src/sim/oamaruTraffic.ts`.
+- Not tonight (L/M, scheduled later): U-041 shop interiors behind open doors, U-047 Baa-bara legs, U-051 car sinking into a facade (needs a repro first).
+
 ## Before pass 1
 1. In AI Studio's GitHub panel, Step 1 Pull (SKILL §2e.4), so anything Gilles merged today is in the workspace.
 2. Check which Claude PRs are still open (github.com/nemonominem/Oamaru_Ford_T/pulls). Gemini must not touch the files of an open one:
