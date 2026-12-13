@@ -1486,6 +1486,38 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       emissiveIntensity: 0.08,
     })
   );
+  // C-064 / H-033: Oamaru Opera House (1907) had its own electric plant; all other buildings & lamps stay warm gas.
+  const operaElectricEmissive = new THREE.Color(0xf4f8ff);
+  const operaArchedWinMat = track(
+    new THREE.MeshStandardMaterial({
+      name: 'opera-electric-arched-window',
+      map: textures.archedWindow,
+      roughness: 0.3,
+      metalness: 0.22,
+      emissive: operaElectricEmissive,
+      emissiveIntensity: 0,
+    })
+  );
+  const operaShopfrontWinMat = track(
+    new THREE.MeshStandardMaterial({
+      name: 'opera-electric-shopfront-window',
+      map: textures.shopfrontWindow,
+      roughness: 0.22,
+      metalness: 0.16,
+      emissive: operaElectricEmissive,
+      emissiveIntensity: 0,
+    })
+  );
+  const operaOpenWinMat = track(
+    new THREE.MeshStandardMaterial({
+      name: 'opera-electric-open-window',
+      map: textures.openSashWindow,
+      roughness: 0.38,
+      metalness: 0.1,
+      emissive: operaElectricEmissive,
+      emissiveIntensity: 0.06,
+    })
+  );
   const openDoorInteriorMat = track(
     new THREE.MeshStandardMaterial({
       color: 0x382819,
@@ -2310,6 +2342,10 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       bGroup.add(pipe);
     });
 
+    const winArchedMat = isOperaHouse ? operaArchedWinMat : archedWinMat;
+    const winShopMat = isOperaHouse ? operaShopfrontWinMat : shopfrontWinMat;
+    const winOpenMat = isOperaHouse ? operaOpenWinMat : openWinMat;
+
     // Wrap-around Corner Side Windows + Painted 1914 Gable Wall Advertising Murals
     if (hasCornerReturn) {
       const sideCols = Math.max(2, Math.floor(spec.d / 5.2));
@@ -2326,7 +2362,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
             const recess = new THREE.Mesh(winRecessGeo, windowRecessMat);
             recess.position.z = WIN_RECESS_Z;
             const isSideOpen = (buildingSeedIdx + f + sc) % 3 === 0;
-            const sWin = new THREE.Mesh(winGeo, isSideOpen ? openWinMat : archedWinMat);
+            const sWin = new THREE.Mesh(winGeo, isSideOpen ? winOpenMat : winArchedMat);
             sWin.position.z = WIN_GLASS_Z;
             const sill = new THREE.Mesh(winSillGeo, trimStoneMat);
             sill.position.set(0, -1.32, WIN_SILL_Z);
@@ -2486,7 +2522,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
           recess.position.set(wx, fy, frontZ + WIN_RECESS_Z);
           const win = new THREE.Mesh(
             winGeo,
-            useShop ? shopfrontWinMat : isOpenSash ? openWinMat : archedWinMat
+            useShop ? winShopMat : isOpenSash ? winOpenMat : winArchedMat
           );
           win.position.set(wx, fy, frontZ + WIN_GLASS_Z);
 
@@ -4030,6 +4066,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       archedWinMat.emissiveIntensity = winFactor * 0.78;
       shopfrontWinMat.emissiveIntensity = winFactor * 0.85;
       openWinMat.emissiveIntensity = 0.08 + winFactor * 0.85;
+      operaArchedWinMat.emissiveIntensity = winFactor * 1.05;
+      operaShopfrontWinMat.emissiveIntensity = winFactor * 1.15;
+      operaOpenWinMat.emissiveIntensity = 0.06 + winFactor * 1.1;
       openDoorInteriorMat.emissiveIntensity = 0.2 + winFactor * 0.92;
       for (let i = 0; i < clockHands.length; i++) {
         clockHands[i].faceMat.emissiveIntensity = 0.1 + gasFactor * 0.75;

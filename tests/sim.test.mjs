@@ -801,6 +801,37 @@ test('U-025 & U-008: facade geometry clears columns, exceeds 250 m depth step, a
     }
 
     assert.deepEqual(violations, []);
+
+    // C-064: At night Opera House windows glow electric-white while every other building window stays warm gas light
+    world.setAtmosphereVisuals(
+      0,
+      0,
+      1,
+      new THREE.Color(0x0b1220),
+      new THREE.Vector3(0, -1, 0),
+      new THREE.Color(0x223344)
+    );
+    const windowTexNames = new Set(['archedWindow', 'openSashWindow', 'shopfrontWindow']);
+    let operaWinCount = 0;
+    let gasWinCount = 0;
+    for (const entry of buildings) {
+      const isOpera = entry.title.includes('Opera House');
+      entry.group.traverse((child) => {
+        if (!child.isMesh || !child.material) return;
+        const mapName = child.material.map?.name ?? '';
+        if (!windowTexNames.has(mapName)) return;
+        const em = child.material.emissive;
+        assert.ok(child.material.emissiveIntensity >= 0.7, `${entry.id} window should glow at night`);
+        if (isOpera) {
+          operaWinCount += 1;
+          assert.ok(em.b >= 0.9 && em.r >= 0.9, `${entry.id} window must glow electric-white`);
+        } else {
+          gasWinCount += 1;
+          assert.ok(em.r > em.b * 1.4, `${entry.id} window must stay warm gas light`);
+        }
+      });
+    }
+    assert.ok(operaWinCount > 0 && gasWinCount > 0);
   } finally {
     world.dispose();
     if (prevDocDesc) Object.defineProperty(globalThis, 'document', prevDocDesc);
