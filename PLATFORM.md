@@ -32,9 +32,11 @@
   - Procedural outdoor sky-dome, height-layered harbour fog, animated harbour water shader, weathered limestone facades, open shopfronts, detailed cabbage-tree/macrocarpa cards, and painted flower beds—explicitly avoiding town-wide bloom.
   - Natural local-accent voices (`en-NZ`, `en-AU`, `en-GB`, `en-SC`) prioritizing neural/natural speech over robotic synths.
 
+- **Frame-time readout (`C-096`)**: `?fps=1` shows fps, p95 frame interval, p95 work time and a verdict against the 60 fps target / 30 fps floor (`tools/assets/PLAN.md` §5.1); `__oamaruQa.frameStats()` returns the same in QA mode.
+
 ### Known Desktop Polish Items (`not done`)
 - In-app multi-photo gallery viewer (`IDEAS.md` §6).
-- Custom keyboard remapping UI and frame-time/FPS debug overlay.
+- Custom keyboard remapping UI.
 - Finer trackpad wheel sensitivity scaling in Orbit mode.
 
 ---
