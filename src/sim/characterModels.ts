@@ -25,6 +25,7 @@ export interface ArticulatedHumanRig {
   rightLeg: THREE.Group;
   leftKnee: THREE.Group;
   rightKnee: THREE.Group;
+  handGripAnchors?: [THREE.Object3D, THREE.Object3D];
   propPivot?: THREE.Object3D;
 }
 
@@ -39,6 +40,7 @@ export interface ArticulatedAnimalRig {
 export interface KiwiDriverRig {
   root: THREE.Group;
   bodyAndHeadGroup: THREE.Group;
+  handGripAnchors: [THREE.Object3D, THREE.Object3D];
   setFirstPersonMode: (isCockpit: boolean) => void;
   updatePose: (
     steeringWheel: THREE.Group,
@@ -55,7 +57,7 @@ export interface CharacterAssetPool {
   buildHuman: (
     preset: HumanPreset,
     variantIdx?: number,
-    options?: { seated?: boolean; splitFirstPersonArms?: boolean }
+    options?: { seated?: boolean; splitFirstPersonArms?: boolean; driverGrip?: boolean }
   ) => ArticulatedHumanRig;
   buildKiwiFarmerDriver: (
     chassisGroup: THREE.Group,
@@ -76,9 +78,16 @@ export interface CharacterAssetPool {
 const _vGripL = new THREE.Vector3();
 const _vGripR = new THREE.Vector3();
 const _vHubWorld = new THREE.Vector3();
+const _vHubLocal = new THREE.Vector3();
+const _vGripLocal = new THREE.Vector3();
+const _vWristTarget = new THREE.Vector3();
 const _vRimInward = new THREE.Vector3();
+const _vWheelNormalW = new THREE.Vector3();
+const _vWheelNormalL = new THREE.Vector3();
+const _vCurlDir = new THREE.Vector3();
 const _vDelta = new THREE.Vector3();
 const _vPole = new THREE.Vector3();
+const _vAltPole = new THREE.Vector3();
 const _vElbow = new THREE.Vector3();
 const _vUpperDir = new THREE.Vector3();
 const _vForeDir = new THREE.Vector3();
@@ -89,6 +98,7 @@ const _vBasisY = new THREE.Vector3();
 const _vBasisZ = new THREE.Vector3();
 const _mHandBasis = new THREE.Matrix4();
 const _qParentWorld = new THREE.Quaternion();
+const _qWheelWorld = new THREE.Quaternion();
 const _qTemp = new THREE.Quaternion();
 const _qInv = new THREE.Quaternion();
 const _vWorldTmp = new THREE.Vector3();
@@ -315,9 +325,10 @@ export function createCharacterPool(): CharacterAssetPool {
   const buildArticulatedHuman = (
     preset: HumanPreset,
     variantIdx = 0,
-    options?: { seated?: boolean; splitFirstPersonArms?: boolean }
+    options?: { seated?: boolean; splitFirstPersonArms?: boolean; driverGrip?: boolean }
   ): ArticulatedHumanRig => {
     const seated = options?.seated ?? false;
+    const driverGrip = options?.driverGrip ?? preset === 'farmer';
     const g = new THREE.Group();
     const bodyAndHeadGroup = new THREE.Group();
     const armsGroup = new THREE.Group();
@@ -779,6 +790,7 @@ export function createCharacterPool(): CharacterAssetPool {
     // Articulated Multi-Joint Arms (Shoulder -> Upper Arm -> Elbow -> Forearm -> Sculpted Hand)
     const armPivots: THREE.Group[] = [];
     const elbowPivots: THREE.Group[] = [];
+    const handGripAnchors: THREE.Object3D[] = [];
     let propPivot: THREE.Object3D | undefined;
     const shoulderOffset = seated ? 0.148 : 0.19;
     [-shoulderOffset, shoulderOffset].forEach((ax, ai) => {
@@ -812,41 +824,46 @@ export function createCharacterPool(): CharacterAssetPool {
         elbowPivot.add(wristCuff);
       }
 
-      // Sculpted Hand (1914 Tan Leather Driving Gloves for Driver; articulated palm + thumb for pedestrians)
+      // Sculpted Hand (1914 Tan Leather Driving Gloves for farmer driver; curled mechanic hands for Arthur driver; palm + thumb for pedestrians)
       const handGrp = new THREE.Group();
       handGrp.position.set(0, -0.236, 0);
 
-      if (preset === 'farmer') {
-        const gauntlet = new THREE.Mesh(gloveGauntletGeo, gloveTrimMat);
-        gauntlet.position.set(0, 0.012, 0);
-        gauntlet.castShadow = true;
+      if (driverGrip) {
+        const useLeatherGloves = preset === 'farmer';
+        const gripHandMat = useLeatherGloves ? gloveLeatherMat : activeSkin;
+        if (useLeatherGloves) {
+          const gauntlet = new THREE.Mesh(gloveGauntletGeo, gloveTrimMat);
+          gauntlet.position.set(0, 0.012, 0);
+          gauntlet.castShadow = true;
+          handGrp.add(gauntlet);
+        }
 
-        const palmMesh = new THREE.Mesh(glovePalmGeo, gloveLeatherMat);
+        const palmMesh = new THREE.Mesh(glovePalmGeo, gripHandMat);
         palmMesh.position.set(0, -0.028, 0.002);
         palmMesh.castShadow = true;
 
-        const knuckleBridge = new THREE.Mesh(gloveKnuckleGeo, gloveLeatherMat);
-        knuckleBridge.position.set(0, -0.058, 0.004);
+        const knuckleBridge = new THREE.Mesh(gloveKnuckleGeo, gripHandMat);
+        knuckleBridge.position.set(0, -0.056, 0.002);
         knuckleBridge.castShadow = true;
-        handGrp.add(gauntlet, palmMesh, knuckleBridge);
+        handGrp.add(palmMesh, knuckleBridge);
 
-        // 4 Articulated Curled Fingers wrapping gently around steering rim (+Z inward)
+        // 4 Articulated Curled Fingers wrapping around and under steering rim (+Z curl direction)
         const fingerOffsets = [-0.022, -0.0075, 0.0075, 0.022];
         const fingerScales = [0.94, 1.04, 1.0, 0.86];
         for (let fi = 0; fi < 4; fi++) {
           const fingerBase = new THREE.Group();
-          fingerBase.position.set(fingerOffsets[fi], -0.058, 0.004);
-          fingerBase.rotation.x = -0.68;
+          fingerBase.position.set(fingerOffsets[fi], -0.056, 0.002);
+          fingerBase.rotation.x = -0.92;
 
-          const prox = new THREE.Mesh(gloveFingerProxGeo, gloveLeatherMat);
+          const prox = new THREE.Mesh(gloveFingerProxGeo, gripHandMat);
           prox.scale.setScalar(fingerScales[fi]);
           prox.position.set(0, -0.016 * fingerScales[fi], 0);
           prox.castShadow = true;
 
           const midJoint = new THREE.Group();
           midJoint.position.set(0, -0.032 * fingerScales[fi], 0);
-          midJoint.rotation.x = -1.02;
-          const dist = new THREE.Mesh(gloveFingerDistGeo, gloveLeatherMat);
+          midJoint.rotation.x = -1.28;
+          const dist = new THREE.Mesh(gloveFingerDistGeo, gripHandMat);
           dist.scale.setScalar(fingerScales[fi]);
           dist.position.set(0, -0.013 * fingerScales[fi], 0);
           dist.castShadow = true;
@@ -856,24 +873,30 @@ export function createCharacterPool(): CharacterAssetPool {
           handGrp.add(fingerBase);
         }
 
-        // Opposing Curled Thumb (top/12-o'clock rim side: -X for ai===0 right hand, +X for ai===1 left hand)
+        // Opposing Thumb lying along the 12-o'clock inner/top rim side (-X for ai===0 right hand, +X for ai===1 left hand)
         const thumbSide = ai === 0 ? -1 : 1;
         const thumbPivot = new THREE.Group();
-        thumbPivot.position.set(thumbSide * 0.030, -0.024, 0.009);
-        thumbPivot.rotation.z = thumbSide * -0.52;
-        thumbPivot.rotation.x = -0.55;
-        const thumbMesh = new THREE.Mesh(gloveThumbProxGeo, gloveLeatherMat);
+        thumbPivot.position.set(thumbSide * 0.030, -0.028, 0.014);
+        thumbPivot.rotation.z = thumbSide * -0.72;
+        thumbPivot.rotation.x = -0.36;
+        const thumbMesh = new THREE.Mesh(gloveThumbProxGeo, gripHandMat);
         thumbMesh.position.set(0, -0.018, 0);
         thumbMesh.castShadow = true;
         const thumbTipPivot = new THREE.Group();
         thumbTipPivot.position.set(0, -0.034, 0);
-        thumbTipPivot.rotation.x = -0.58;
-        const thumbTip = new THREE.Mesh(gloveFingerDistGeo, gloveLeatherMat);
+        thumbTipPivot.rotation.x = -0.46;
+        const thumbTip = new THREE.Mesh(gloveFingerDistGeo, gripHandMat);
         thumbTip.scale.set(1.05, 0.85, 1.05);
         thumbTip.position.set(0, -0.012, 0);
         thumbTipPivot.add(thumbTip);
         thumbPivot.add(thumbMesh, thumbTipPivot);
         handGrp.add(thumbPivot);
+
+        const gripPocketAnchor = new THREE.Object3D();
+        gripPocketAnchor.name = ai === 0 ? 'driver-hand-grip-right' : 'driver-hand-grip-left';
+        gripPocketAnchor.position.set(0, -0.048, 0.020);
+        handGrp.add(gripPocketAnchor);
+        handGripAnchors.push(gripPocketAnchor);
       } else {
         const palm = new THREE.Mesh(palmGeo, activeSkin);
         palm.position.set(0, -0.018, 0);
@@ -885,8 +908,8 @@ export function createCharacterPool(): CharacterAssetPool {
       }
       elbowPivot.add(handGrp);
 
-      // Signature Props
-      if (ai === 1 && preset === 'mechanic') {
+      // Signature Props (skip mechanic spanner when driving the wheel)
+      if (ai === 1 && preset === 'mechanic' && !driverGrip) {
         const spanner = new THREE.Mesh(track(new THREE.BoxGeometry(0.026, 0.19, 0.015)), brassMat);
         spanner.position.set(0, -0.02, 0.065);
         spanner.rotation.x = Math.PI / 2;
@@ -946,12 +969,13 @@ export function createCharacterPool(): CharacterAssetPool {
       rightLeg: legPivots[1],
       leftKnee: kneePivots[0],
       rightKnee: kneePivots[1],
+      handGripAnchors: handGripAnchors.length === 2 ? [handGripAnchors[0], handGripAnchors[1]] : undefined,
       propPivot,
     };
   };
 
   // -------------------------------------------------------------------------
-  // 2. 1914 Kiwi Farmer Driver Rig (Full Body Exterior / Hands-Only Driver View)
+  // 2. 1914 Kiwi Farmer / Mechanic Driver Rig (Full Body Exterior / Hands-Only Driver View)
   // -------------------------------------------------------------------------
   const buildKiwiFarmerDriver = (
     chassisGroup: THREE.Group,
@@ -961,76 +985,125 @@ export function createCharacterPool(): CharacterAssetPool {
     const rig = buildArticulatedHuman(preset, 0, {
       seated: true,
       splitFirstPersonArms: true,
+      driverGrip: true,
     });
-    // Seat farmer cleanly behind the right-hand-drive steering wheel (x = -0.23, clear of frontSeatBack)
+    // Seat driver cleanly on bench back clear of frontSeatBack while giving natural arm reach to 10 & 2 rim
     rig.group.position.set(-0.23, 0.65, -0.315);
     chassisGroup.add(rig.group);
 
-    // Steering wheel rim grip anchors (10-and-2 wood rim edge, proud of rim face, clear of rightSide wall)
+    // Steering wheel rim grip anchors (exact R = 0.19 rim centerline at ~10 and 2 o'clock)
+    const WHEEL_RIM_RADIUS = 0.19;
+    const BASE_GRIP_ANGLE = (55 * Math.PI) / 180;
+    const MAX_GRIP_FOLLOW = 0.68;
     const gripLeftAnchor = new THREE.Object3D();
-    gripLeftAnchor.position.set(0.162, 0.024, 0.112);
+    gripLeftAnchor.position.set(
+      WHEEL_RIM_RADIUS * Math.sin(BASE_GRIP_ANGLE),
+      0,
+      WHEEL_RIM_RADIUS * Math.cos(BASE_GRIP_ANGLE)
+    );
     steeringWheel.add(gripLeftAnchor);
 
     const gripRightAnchor = new THREE.Object3D();
-    gripRightAnchor.position.set(-0.162, 0.024, 0.112);
+    gripRightAnchor.position.set(
+      -WHEEL_RIM_RADIUS * Math.sin(BASE_GRIP_ANGLE),
+      0,
+      WHEEL_RIM_RADIUS * Math.cos(BASE_GRIP_ANGLE)
+    );
     steeringWheel.add(gripRightAnchor);
 
     const upperLen = 0.25;
-    const foreLen = 0.278;
+    const foreLen = 0.284; // elbowPivot -> gripPocketAnchor y (-0.236 - 0.048)
+    const handPocketZ = 0.020; // gripPocketAnchor +Z offset inside handGrp
+    // Keep driver right elbow + cuff/gauntlet strictly inside rightSide panel (x = -0.46) even under steer lean
+    const minElbowLocalX = -0.140;
 
     const aimArmToGrip = (
       shoulderPivot: THREE.Group,
       elbowPivot: THREE.Group,
       gripWorld: THREE.Vector3,
       hubWorld: THREE.Vector3,
+      wheelNormalWorld: THREE.Vector3,
       sideSign: number
     ) => {
       rig.armsGroup.getWorldQuaternion(_qParentWorld);
       _qInv.copy(_qParentWorld).invert();
 
-      // Convert grip point & wheel hub center into armsGroup local space
-      _vDelta.copy(gripWorld);
-      rig.armsGroup.worldToLocal(_vDelta);
+      _vGripLocal.copy(gripWorld);
+      rig.armsGroup.worldToLocal(_vGripLocal);
 
-      _vRimInward.copy(hubWorld);
-      rig.armsGroup.worldToLocal(_vRimInward);
-      _vRimInward.sub(_vDelta).normalize(); // points from outer rim grip toward wheel hub center
+      _vHubLocal.copy(hubWorld);
+      rig.armsGroup.worldToLocal(_vHubLocal);
 
-      _vDelta.sub(shoulderPivot.position);
+      _vRimInward.copy(_vHubLocal).sub(_vGripLocal).normalize();
+      _vWheelNormalL.copy(wheelNormalWorld).applyQuaternion(_qInv).normalize();
 
-      const dist = THREE.MathUtils.clamp(_vDelta.length(), 0.14, upperLen + foreLen - 0.012);
-      _vDirToGrip.copy(_vDelta).normalize();
+      // Curl direction (+Z_hand): down through wheel plane (-wheelNormal) and radially inward so knuckles sit on top & fingers wrap under
+      _vCurlDir.copy(_vWheelNormalL).multiplyScalar(-0.74).addScaledVector(_vRimInward, 0.67).normalize();
 
-      // Elbow bend triangle via law of cosines with outward-rearward-downward pole vector
-      const cosAngle = THREE.MathUtils.clamp(
-        (upperLen * upperLen + dist * dist - foreLen * foreLen) / (2 * upperLen * dist),
-        -0.98,
-        0.98
-      );
-      const adj = upperLen * cosAngle;
-      const perp = Math.sqrt(Math.max(0, upperLen * upperLen - adj * adj));
+      _vWristTarget.copy(_vGripLocal).addScaledVector(_vCurlDir, -handPocketZ);
 
-      // Keep both driver elbows tucked cleanly inside the Model T cabin (rightSide x = -0.46 and passenger gap)
-      _vPole.set(sideSign > 0 ? 0.12 : 0.08, -0.96, -0.24);
-      _vPole.addScaledVector(_vDirToGrip, -_vPole.dot(_vDirToGrip));
-      if (_vPole.lengthSq() < 1e-4) _vPole.set(sideSign * 0.4, -1, 0);
-      _vPole.normalize();
+      for (let pass = 0; pass < 2; pass++) {
+        _vDelta.copy(_vWristTarget).sub(shoulderPivot.position);
 
-      _vElbow.copy(shoulderPivot.position).addScaledVector(_vDirToGrip, adj).addScaledVector(_vPole, perp);
-      _vUpperDir.copy(_vElbow).sub(shoulderPivot.position).normalize();
-      _vForeDir.copy(shoulderPivot.position).add(_vDelta).sub(_vElbow).normalize();
+        const dist = THREE.MathUtils.clamp(_vDelta.length(), 0.14, upperLen + foreLen - 0.015);
+        _vDirToGrip.copy(_vDelta).normalize();
+
+        const cosAngle = THREE.MathUtils.clamp(
+          (upperLen * upperLen + dist * dist - foreLen * foreLen) / (2 * upperLen * dist),
+          -0.98,
+          0.98
+        );
+        const adj = upperLen * cosAngle;
+        const perp = Math.sqrt(Math.max(0, upperLen * upperLen - adj * adj));
+
+        // Outward, downward, and rearward elbow pole so sleeves lead cleanly back toward the torso
+        _vPole.set(sideSign * 0.28, -0.82, -0.50);
+        _vPole.addScaledVector(_vDirToGrip, -_vPole.dot(_vDirToGrip));
+        if (_vPole.lengthSq() < 1e-4) _vPole.set(sideSign * 0.4, -1, 0);
+        _vPole.normalize();
+
+        _vElbow.copy(shoulderPivot.position).addScaledVector(_vDirToGrip, adj).addScaledVector(_vPole, perp);
+        if (sideSign < 0 && _vElbow.x < minElbowLocalX && perp > 1e-4) {
+          // Rotate elbow around shoulder-to-wrist circle inward to clear rightSide door without stretching
+          const centerX = shoulderPivot.position.x + _vDirToGrip.x * adj;
+          _vAltPole.set(0.55, -0.68, -0.48);
+          _vAltPole.addScaledVector(_vDirToGrip, -_vAltPole.dot(_vDirToGrip));
+          if (_vAltPole.lengthSq() < 1e-4) _vAltPole.set(0, -1, 0);
+          _vAltPole.normalize();
+          const tBlend = THREE.MathUtils.clamp(
+            (minElbowLocalX - _vElbow.x) / Math.max(0.02, centerX + _vAltPole.x * perp - _vElbow.x),
+            0,
+            1
+          );
+          _vPole.lerp(_vAltPole, tBlend);
+          _vPole.addScaledVector(_vDirToGrip, -_vPole.dot(_vDirToGrip)).normalize();
+          _vElbow.copy(shoulderPivot.position).addScaledVector(_vDirToGrip, adj).addScaledVector(_vPole, perp);
+        }
+
+        _vUpperDir.copy(_vElbow).sub(shoulderPivot.position).normalize();
+        _vForeDir.copy(_vWristTarget).sub(_vElbow).normalize();
+
+        _vBasisY.copy(_vForeDir).negate();
+        _vBasisZ.copy(_vCurlDir).addScaledVector(_vBasisY, -_vCurlDir.dot(_vBasisY));
+        if (_vBasisZ.lengthSq() < 1e-4) {
+          _vBasisZ.set(sideSign * -1, 0, 0);
+        } else {
+          _vBasisZ.normalize();
+        }
+        _vWristTarget.copy(_vGripLocal).addScaledVector(_vBasisZ, -handPocketZ);
+      }
 
       shoulderPivot.quaternion.setFromUnitVectors(_vDown, _vUpperDir);
 
-      // Convert forearm direction & wheel-inward normal into shoulderPivot local space
+      // Convert forearm direction & curl direction into shoulderPivot local space
       _qTemp.copy(shoulderPivot.quaternion).invert();
       _vForeDir.applyQuaternion(_qTemp).normalize();
-      _vRimInward.applyQuaternion(_qTemp).normalize();
+      _vCurlDir.applyQuaternion(_qTemp).normalize();
 
       // Orthonormal twist-locked wrist frame:
-      // -Y_local = forearm axis toward wrist, +Z_local = inward toward rim center (finger curl direction)
+      // -Y_local = forearm axis toward wrist, +Z_local = palm/finger curl direction (down-and-inward round rim)
       _vBasisY.copy(_vForeDir).negate();
-      _vBasisZ.copy(_vRimInward).addScaledVector(_vBasisY, -_vRimInward.dot(_vBasisY));
+      _vBasisZ.copy(_vCurlDir).addScaledVector(_vBasisY, -_vCurlDir.dot(_vBasisY));
       if (_vBasisZ.lengthSq() < 1e-4) {
         _vBasisZ.set(sideSign * -1, 0, 0);
       } else {
@@ -1068,20 +1141,42 @@ export function createCharacterPool(): CharacterAssetPool {
       rig.headPivot.rotation.x =
         Math.sin(elapsed * 2.1) * 0.03 - THREE.MathUtils.clamp(headPitchOffset, -0.5, 0.5);
 
+      // Follow steering wheel 1:1 near center and re-grip smoothly along rim at large turns so arms never cross
+      const wheelRot = steeringWheelObj.rotation.y;
+      const followAngle = MAX_GRIP_FOLLOW * Math.tanh(wheelRot / MAX_GRIP_FOLLOW);
+      const thetaLeft = BASE_GRIP_ANGLE + followAngle - wheelRot;
+      const thetaRight = -BASE_GRIP_ANGLE + followAngle - wheelRot;
+      gripLeftAnchor.position.set(
+        WHEEL_RIM_RADIUS * Math.sin(thetaLeft),
+        0,
+        WHEEL_RIM_RADIUS * Math.cos(thetaLeft)
+      );
+      gripRightAnchor.position.set(
+        WHEEL_RIM_RADIUS * Math.sin(thetaRight),
+        0,
+        WHEEL_RIM_RADIUS * Math.cos(thetaRight)
+      );
+
       chassisGroup.updateWorldMatrix(true, true);
       steeringWheelObj.getWorldPosition(_vHubWorld);
+      steeringWheelObj.getWorldQuaternion(_qWheelWorld);
+      _vWheelNormalW.set(0, 1, 0).applyQuaternion(_qWheelWorld).normalize();
       gripLeftAnchor.getWorldPosition(_vWorldTmp);
       _vGripL.copy(_vWorldTmp);
       gripRightAnchor.getWorldPosition(_vWorldTmp);
       _vGripR.copy(_vWorldTmp);
 
-      aimArmToGrip(rig.leftArm, rig.leftElbow, _vGripR, _vHubWorld, -1); // leftArm at x = -0.19 (driver's right)
-      aimArmToGrip(rig.rightArm, rig.rightElbow, _vGripL, _vHubWorld, 1); // rightArm at x = +0.19 (driver's left)
+      aimArmToGrip(rig.leftArm, rig.leftElbow, _vGripR, _vHubWorld, _vWheelNormalW, -1); // leftArm at x = -0.148 (driver's right, 2 o'clock)
+      aimArmToGrip(rig.rightArm, rig.rightElbow, _vGripL, _vHubWorld, _vWheelNormalW, 1); // rightArm at x = +0.148 (driver's left, 10 o'clock)
     };
+
+    const fallbackGripR = rig.handGripAnchors ? rig.handGripAnchors[0] : rig.leftElbow;
+    const fallbackGripL = rig.handGripAnchors ? rig.handGripAnchors[1] : rig.rightElbow;
 
     return {
       root: rig.group,
       bodyAndHeadGroup: rig.bodyAndHeadGroup,
+      handGripAnchors: [fallbackGripR, fallbackGripL],
       setFirstPersonMode,
       updatePose,
     };

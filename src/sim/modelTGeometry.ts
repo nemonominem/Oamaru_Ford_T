@@ -679,14 +679,14 @@ gl_FragColor.a *= beamShaft;`
   });
 
   // 8. Right-Hand Drive (NZ) Steering Column, Pedals & Handbrake Lever
-  const column = new THREE.Mesh(track(new THREE.CylinderGeometry(0.022, 0.022, 0.72, 10)), polishedBrass);
-  column.position.set(-0.23, 0.86, 0.05);
-  column.rotation.x = -0.68;
+  const column = new THREE.Mesh(track(new THREE.CylinderGeometry(0.022, 0.022, 0.74, 10)), polishedBrass);
+  column.position.set(-0.23, 0.944, 0.203);
+  column.rotation.x = -0.77;
   chassisGroup.add(column);
 
   const steeringWheel = new THREE.Group();
-  steeringWheel.position.set(-0.23, 1.11, -0.18);
-  steeringWheel.rotation.x = -0.68;
+  steeringWheel.position.set(-0.23, 1.210, -0.055);
+  steeringWheel.rotation.x = -0.77;
 
   const wheelRim = new THREE.Mesh(track(new THREE.TorusGeometry(0.19, 0.018, 10, 28)), hickoryWood);
   wheelRim.rotation.x = Math.PI / 2;
@@ -701,8 +701,8 @@ gl_FragColor.a *= beamShaft;`
 
   // Brass Steering Column Quadrant + Spark Advance (Left/+X) & Hand Throttle (Right/-X) Levers
   const quadrantGroup = new THREE.Group();
-  quadrantGroup.position.set(-0.23, 1.075, -0.152);
-  quadrantGroup.rotation.x = -0.68;
+  quadrantGroup.position.set(-0.23, 1.178, -0.024);
+  quadrantGroup.rotation.x = -0.77;
   const quadrantArc = new THREE.Mesh(
     track(new THREE.TorusGeometry(0.085, 0.008, 6, 18, Math.PI)),
     instrumentHighlightMats.sparkThrottle

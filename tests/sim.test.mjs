@@ -1240,6 +1240,161 @@ test('U-044: no untextured crate or barrel is visible outside Race mode', async 
   }
 });
 
+test('U-035 driver and Arthur hands grip steering rim within 2 cm at 0 and +-90 deg without clipping', async () => {
+  const prevDocDesc = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  const stubCanvas = () => ({
+    width: 128,
+    height: 128,
+    style: {},
+    getContext: () => ({
+      fillStyle: '#000',
+      strokeStyle: '#000',
+      lineWidth: 1,
+      font: '12px sans-serif',
+      textAlign: 'left',
+      textBaseline: 'alphabetic',
+      fillRect: () => {},
+      strokeRect: () => {},
+      clearRect: () => {},
+      beginPath: () => {},
+      closePath: () => {},
+      moveTo: () => {},
+      lineTo: () => {},
+      arc: () => {},
+      ellipse: () => {},
+      quadraticCurveTo: () => {},
+      bezierCurveTo: () => {},
+      clip: () => {},
+      save: () => {},
+      restore: () => {},
+      translate: () => {},
+      rotate: () => {},
+      scale: () => {},
+      stroke: () => {},
+      fill: () => {},
+      fillText: () => {},
+      drawImage: () => {},
+      measureText: (t) => ({ width: String(t).length * 8 }),
+      createRadialGradient: () => ({ addColorStop: () => {} }),
+      createLinearGradient: () => ({ addColorStop: () => {} }),
+      getImageData: (_x, _y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+      createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+      putImageData: () => {},
+    }),
+  });
+  Object.defineProperty(globalThis, 'document', {
+    configurable: true,
+    writable: true,
+    value: {
+      createElement: (tag) => (tag === 'canvas' ? stubCanvas() : {}),
+    },
+  });
+
+  const THREE = await import('three');
+  const { buildFordModelT } = await import('../src/sim/modelTGeometry.ts');
+  const modelT = buildFordModelT();
+
+  try {
+    const RIM_RADIUS = 0.19;
+    const MAX_RIM_ERROR_M = 0.02; // 2 cm tolerance
+    const { occupants } = modelT.getSeatAuditRefs();
+    const invWheel = new THREE.Matrix4();
+    const invChassis = new THREE.Matrix4();
+    const wheelTiltQuat = new THREE.Quaternion().setFromEuler(
+      new THREE.Euler(modelT.steeringWheel.rotation.x, 0, 0)
+    );
+    const invWheelPlane = new THREE.Matrix4()
+      .compose(modelT.steeringWheel.position, wheelTiltQuat, new THREE.Vector3(1, 1, 1))
+      .invert();
+    const matToChassis = new THREE.Matrix4();
+    const pWheelLocal = new THREE.Vector3();
+    const pPlane = new THREE.Vector3();
+    const v = new THREE.Vector3();
+
+    for (const [mode, occId] of [
+      ['player-driver', 'driverRig'],
+      ['arthur-driver', 'arthurDriverRig'],
+    ]) {
+      modelT.setOccupantMode(mode, false);
+      const occ = occupants.find((o) => o.id === occId);
+      assert.ok(occ, `expected occupant ${occId}`);
+
+      const anchorRight = occ.group.getObjectByName('driver-hand-grip-right');
+      const anchorLeft = occ.group.getObjectByName('driver-hand-grip-left');
+      assert.ok(anchorRight && anchorLeft, `${mode} must expose both steering hand grip anchors`);
+
+      const clockAngles = {};
+      for (const deg of [0, 90, -90]) {
+        const wheelRot = (deg * Math.PI) / 180;
+        modelT.steeringWheel.rotation.y = wheelRot;
+        modelT.updateOccupants(6, 0, wheelRot / 2.2, 1.0, 0, 0, 0);
+        modelT.chassisGroup.updateMatrixWorld(true);
+        invWheel.copy(modelT.steeringWheel.matrixWorld).invert();
+        invChassis.copy(modelT.chassisGroup.matrixWorld).invert();
+
+        for (const [handName, anchor] of [
+          ['right', anchorRight],
+          ['left', anchorLeft],
+        ]) {
+          anchor.getWorldPosition(pWheelLocal).applyMatrix4(invWheel);
+          const rimErr = Math.hypot(Math.hypot(pWheelLocal.x, pWheelLocal.z) - RIM_RADIUS, pWheelLocal.y);
+          assert.ok(
+            rimErr <= MAX_RIM_ERROR_M,
+            `${mode} ${handName} hand at ${deg} deg drifted ${(rimErr * 100).toFixed(2)} cm from rim`
+          );
+        }
+
+        // Check ~10 and 2 o'clock grip + non-crossing wheel-plane follow
+        anchorRight.getWorldPosition(pPlane).applyMatrix4(invChassis).applyMatrix4(invWheelPlane);
+        const rightDeg = (Math.atan2(pPlane.x, pPlane.z) * 180) / Math.PI;
+        const rightX = pPlane.x;
+        anchorLeft.getWorldPosition(pPlane).applyMatrix4(invChassis).applyMatrix4(invWheelPlane);
+        const leftDeg = (Math.atan2(pPlane.x, pPlane.z) * 180) / Math.PI;
+        const leftX = pPlane.x;
+        clockAngles[deg] = { rightDeg, leftDeg };
+
+        assert.ok(leftX > rightX + 0.08, `${mode} arms crossed at ${deg} deg (L=${leftX}, R=${rightX})`);
+        if (deg === 0) {
+          assert.ok(leftDeg >= 40 && leftDeg <= 70, `${mode} left hand not at ~10 o'clock: ${leftDeg}`);
+          assert.ok(rightDeg <= -40 && rightDeg >= -70, `${mode} right hand not at ~2 o'clock: ${rightDeg}`);
+        }
+
+        // Verify no arm/elbow/body vertex clips outside cab side walls (-0.46..0.46)
+        occ.group.traverse((obj) => {
+          if (!obj.isMesh) return;
+          const posAttr = obj.geometry.getAttribute('position');
+          if (!posAttr) return;
+          matToChassis.multiplyMatrices(invChassis, obj.matrixWorld);
+          for (let i = 0; i < posAttr.count; i++) {
+            v.fromBufferAttribute(posAttr, i).applyMatrix4(matToChassis);
+            if (v.y >= 0.49 && v.y <= 1.25 && v.z >= -1.33 && v.z <= 0.29) {
+              assert.ok(
+                v.x >= -0.461 && v.x <= 0.461,
+                `${mode} vertex outside cab side at ${deg} deg: x=${v.x.toFixed(4)}`
+              );
+            }
+          }
+        });
+      }
+
+      assert.ok(
+        clockAngles[90].rightDeg > clockAngles[0].rightDeg &&
+          clockAngles[0].rightDeg > clockAngles[-90].rightDeg,
+        `${mode} right hand did not follow wheel turn`
+      );
+      assert.ok(
+        clockAngles[90].leftDeg > clockAngles[0].leftDeg &&
+          clockAngles[0].leftDeg > clockAngles[-90].leftDeg,
+        `${mode} left hand did not follow wheel turn`
+      );
+    }
+  } finally {
+    modelT.dispose();
+    if (prevDocDesc) Object.defineProperty(globalThis, 'document', prevDocDesc);
+    else delete globalThis.document;
+  }
+});
+
 
 
 
