@@ -1400,6 +1400,38 @@ test('U-035 driver and Arthur hands grip steering rim within 2 cm at 0 and +-90 
 
 
 
+test('C-091: no owner screenshots or recordings ship under public/', async () => {
+  const { readdirSync, statSync, existsSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const root = new URL('../public', import.meta.url).pathname;
+  assert.equal(existsSync(join(root, 'assets', 'aistudio')), false, 'public/assets/aistudio must not exist');
+  const offenders = [];
+  const walk = (dir) => {
+    if (!existsSync(dir)) return;
+    for (const name of readdirSync(dir)) {
+      const p = join(dir, name);
+      if (statSync(p).isDirectory()) walk(p);
+      else if (/\.(mov|mp4|webm)$/i.test(name) || /^(image|screen[_ ]?shot|screen[_ ]?recording)/i.test(name)) offenders.push(p);
+    }
+  };
+  walk(root);
+  assert.deepEqual(offenders, [], 'feedback uploads belong in docs/feedback/, not public/');
+});
+
+test('C-090: no tour, street or passenger line places drinkers at a hotel (dry Oamaru, H-010)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const files = ['arthurTour.ts', 'streetVoices.ts', 'passengers.ts'];
+  const drink = /\b(patrons?|wobbl\w*|tipsy|drunk\w*|ales?|beer|pints?|stout|whisk(?:e)?y|grog|tavern|saloon bar|public bar)\b/i;
+  const offenders = [];
+  for (const f of files) {
+    const src = readFileSync(new URL(`../src/sim/${f}`, import.meta.url), 'utf8');
+    for (const line of src.split('\n')) {
+      if (/hotel/i.test(line) && drink.test(line)) offenders.push(`${f}: ${line.trim().slice(0, 120)}`);
+    }
+  }
+  assert.deepEqual(offenders, []);
+});
+
 test('C-089: the kiwi grudge is shouting and the constable only: no shots, lances or rifles', async () => {
   const { readFileSync } = await import('node:fs');
   // 1. No weapon left in the tour, voice, traffic, car, audio or viewport code for this mechanic.
