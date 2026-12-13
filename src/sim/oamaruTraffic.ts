@@ -193,12 +193,8 @@ export interface SpatialTrafficAudioHints {
   kiwiEscapedJustNow: boolean;
   kiwiGrudgeActive: boolean;
   kiwiPan: number;
-  gunshotFired: boolean;
-  gunshotX: number;
-  gunshotZ: number;
-  gunshotPan: number;
-  lanceJustHit: boolean;
-  stuckLanceCount: number;
+  grudgeShoutJustNow: boolean;
+  grudgeShoutPan: number;
   barrelHitJustNow: boolean;
   barrelPan: number;
   lateRacePressure: boolean;
@@ -507,7 +503,6 @@ export interface TrafficActorOverride {
 export interface TrafficSerializedState {
   trialMode: TrialMode;
   kiwiGrudgeActive: boolean;
-  stuckLanceCount: number;
   arthurTourSuppressGrudge: boolean;
   raceHeldOnGrid: boolean;
   flagDropTarget: number;
@@ -3060,7 +3055,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   obstacles.push({ x: piper.x, z: piper.z, radius: 0.45, kind: 'pedestrian', restitution: 0.90, actorType: 'piper', actorIdx: 0 });
 
   // ---------------------------------------------------------------------------
-  // 7. Nocturnal Brown Kiwi & Flying Māori Lance (Pre-Race Night Grudge)
+  // 7. Nocturnal Brown Kiwi & the town's grudge (Pre-Race night; shouting and the constable only, C-089)
   // ---------------------------------------------------------------------------
   const kiwiFeatherMat = track(new THREE.MeshStandardMaterial({ color: 0x4d3423, roughness: 0.92 }));
   const kiwiBillMat = track(new THREE.MeshStandardMaterial({ color: 0xdecbb0, roughness: 0.6 }));
@@ -3100,42 +3095,16 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   };
   const initialPersistedGrudge = loadPersistedKiwiGrudge();
   let kiwiGrudgeActive = initialPersistedGrudge.active;
-  let stuckLanceCount = initialPersistedGrudge.stuckLances;
   let arthurTourSuppressGrudge = false;
-  let gunshotCooldown = 3.2;
-  let lanceCooldown = 8.5;
-  let gunshotFiredFrame = false;
-  let gunshotFrameX = 0;
-  let gunshotFrameZ = 0;
-  let lanceHitFrame = false;
+  // While the grudge is on, a passer-by shouts at the car now and then (no weapons, C-089).
+  let grudgeShoutCooldown = 3.2;
+  let grudgeShoutFrame = false;
+  let grudgeShoutFrameX = 0;
+  let grudgeShoutFrameZ = 0;
   let lateRacePressureActive = false;
   let barrelHitFrame = false;
   let barrelHitFrameX = 0;
   let barrelHitFrameZ = 0;
-
-  // Pooled in-flight Māori lance mesh (arcs from angry townsfolk to Model T during Kiwi Grudge)
-  const flyingLanceGroup = new THREE.Group();
-  const flyShaft = new THREE.Mesh(
-    track(new THREE.CylinderGeometry(0.016, 0.022, 1.5, 7)),
-    track(new THREE.MeshStandardMaterial({ color: 0x5c361e, roughness: 0.72 }))
-  );
-  flyShaft.rotation.x = Math.PI / 2;
-  const flyTip = new THREE.Mesh(
-    track(new THREE.ConeGeometry(0.042, 0.32, 6)),
-    track(new THREE.MeshStandardMaterial({ color: 0x3b2213, roughness: 0.55 }))
-  );
-  flyTip.rotation.x = Math.PI / 2;
-  flyTip.position.z = 0.85;
-  flyingLanceGroup.add(flyShaft, flyTip);
-  flyingLanceGroup.visible = false;
-  group.add(flyingLanceGroup);
-  const flyingLance = {
-    active: false,
-    progress: 0,
-    startX: 0,
-    startY: 1.5,
-    startZ: 0,
-  };
 
   // ---------------------------------------------------------------------------
   // 8. 1914 North Otago Brewery Horse-Drawn Dray & Pooled Oak Casks (H-010/H-011)
@@ -3995,8 +3964,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
 
       // Reset one-frame audio/VFX pulses
       kiwiState.justEscaped = false;
-      gunshotFiredFrame = false;
-      lanceHitFrame = false;
+      grudgeShoutFrame = false;
       barrelHitFrame = false;
 
       // Nocturnal Kiwi (Pre-Race night only, paused during Arthur's guided tour): spawns ahead & always dodges
@@ -4061,9 +4029,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
               kiwiState.dodgeTimer = 0.82;
               kiwiState.justEscaped = true;
               kiwiGrudgeActive = true;
-              savePersistedKiwiGrudge(true, stuckLanceCount);
-              gunshotCooldown = Math.min(gunshotCooldown, 2.2);
-              lanceCooldown = Math.min(lanceCooldown, 4.8);
+              savePersistedKiwiGrudge(true);
+              grudgeShoutCooldown = Math.min(grudgeShoutCooldown, 2.2);
             } else if (distKiwi > 56) {
               kiwiState.active = false;
               kiwiGroup.visible = false;
@@ -4085,53 +4052,17 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         kiwiGroup.visible = false;
       }
 
-      // Kiwi Grudge Escalation: warning gunshots & flying carved Māori lances (paused during Arthur's tour)
+      // Kiwi grudge: passers-by shout after the car now and then; Constable Finch clears it (C-089: no weapons)
       if (kiwiGrudgeActive && !arthurTourSuppressGrudge && player) {
-        gunshotCooldown -= dt;
-        lanceCooldown -= dt;
-        if (gunshotCooldown <= 0 && pSpeed > 0.6) {
-          gunshotCooldown = 3.6 + simRng.next() * 2.4;
+        grudgeShoutCooldown -= dt;
+        if (grudgeShoutCooldown <= 0 && pSpeed > 0.6) {
+          grudgeShoutCooldown = 4.8 + simRng.next() * 3.2;
           const side = simRng.next() < 0.5 ? 1 : -1;
           const fwdX = Math.sin(pYaw);
           const fwdZ = Math.cos(pYaw);
-          const rX = -fwdZ;
-          const rZ = fwdX;
-          gunshotFiredFrame = true;
-          gunshotFrameX = pX + fwdX * (1.2 + simRng.next() * 2.5) + rX * side * (1.1 + simRng.next() * 1.4);
-          gunshotFrameZ = pZ + fwdZ * (1.2 + simRng.next() * 2.5) + rZ * side * (1.1 + simRng.next() * 1.4);
-        }
-        if (lanceCooldown <= 0 && !flyingLance.active && kiwiStuckLancesCountSafe()) {
-          lanceCooldown = 9.5 + simRng.next() * 4.5;
-          const ang = pYaw + (simRng.next() < 0.5 ? 1 : -1) * (1.1 + simRng.next() * 0.7);
-          flyingLance.active = true;
-          flyingLance.progress = 0;
-          flyingLance.startX = pX + Math.sin(ang) * 14;
-          flyingLance.startY = getRenderedGroundHeight(pX, pZ) + 2.4;
-          flyingLance.startZ = pZ + Math.cos(ang) * 14;
-          flyingLanceGroup.visible = true;
-        }
-      }
-      function kiwiStuckLancesCountSafe(): boolean {
-        return stuckLanceCount < 3;
-      }
-      if (flyingLance.active && player) {
-        flyingLance.progress += dt / 0.36;
-        const t = Math.min(1, flyingLance.progress);
-        const carY = getRenderedGroundHeight(pX, pZ) + 0.92;
-        const arc = Math.sin(t * Math.PI) * 1.65;
-        const lx = THREE.MathUtils.lerp(flyingLance.startX, pX, t);
-        const ly = THREE.MathUtils.lerp(flyingLance.startY, carY, t) + arc;
-        const lz = THREE.MathUtils.lerp(flyingLance.startZ, pZ, t);
-        flyingLanceGroup.position.set(lx, ly, lz);
-        flyingLanceGroup.lookAt(pX, carY, pZ);
-        if (t >= 1) {
-          flyingLance.active = false;
-          flyingLanceGroup.visible = false;
-          if (stuckLanceCount < 3) {
-            stuckLanceCount += 1;
-            lanceHitFrame = true;
-            savePersistedKiwiGrudge(kiwiGrudgeActive, stuckLanceCount);
-          }
+          grudgeShoutFrame = true;
+          grudgeShoutFrameX = pX + fwdX * (2 + simRng.next() * 4) - fwdZ * side * (3 + simRng.next() * 2);
+          grudgeShoutFrameZ = pZ + fwdZ * (2 + simRng.next() * 4) + fwdX * side * (3 + simRng.next() * 2);
         }
       }
 
@@ -6155,25 +6086,18 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         obstacles[breweryObsIndex].z = dPos.z;
         if (mode === 'race') {
           kiwiGrudgeActive = false;
-          stuckLanceCount = 0;
-          flyingLance.active = false;
-          flyingLanceGroup.visible = false;
           kiwiState.active = false;
           kiwiGroup.visible = false;
         } else {
           // Returning to Pre-Race: Oamaru still remembers any uncleared Kiwi grudge
           const stored = loadPersistedKiwiGrudge();
           kiwiGrudgeActive = stored.active;
-          stuckLanceCount = stored.stuckLances;
         }
       }
     },
     stageRaceGrid: () => {
       applyTrialModeToBlockades('race');
       kiwiGrudgeActive = false;
-      stuckLanceCount = 0;
-      flyingLance.active = false;
-      flyingLanceGroup.visible = false;
       kiwiState.active = false;
       kiwiGroup.visible = false;
       stageRaceGridInternal();
@@ -6185,8 +6109,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     setArthurTourSuppressGrudge: (suppress: boolean) => {
       arthurTourSuppressGrudge = suppress;
       if (suppress) {
-        flyingLance.active = false;
-        flyingLanceGroup.visible = false;
         kiwiState.active = false;
         kiwiGroup.visible = false;
         for (let i = 0; i < beatConstables.length; i++) {
@@ -6201,10 +6123,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     },
     clearKiwiGrudge: () => {
       kiwiGrudgeActive = false;
-      stuckLanceCount = 0;
       clearPersistedKiwiGrudge();
-      flyingLance.active = false;
-      flyingLanceGroup.visible = false;
       for (let i = 0; i < beatConstables.length; i++) {
         beatConstables[i].chasing = false;
         beatConstables[i].chaseLeft = 0;
@@ -6256,7 +6175,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       return {
         trialMode: currentTrialMode,
         kiwiGrudgeActive,
-        stuckLanceCount,
         arthurTourSuppressGrudge,
         raceHeldOnGrid,
         flagDropTarget: Number(flagDropTarget.toFixed(4)),
@@ -6549,13 +6467,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         kiwiState.respawnCooldown = 3.0;
         kiwiState.justEscaped = false;
         kiwiGroup.visible = false;
-        flyingLance.active = false;
-        flyingLance.progress = 0;
-        flyingLanceGroup.visible = false;
-        gunshotCooldown = 3.2;
-        lanceCooldown = 8.5;
-        gunshotFiredFrame = false;
-        lanceHitFrame = false;
+        grudgeShoutCooldown = 3.2;
+        grudgeShoutFrame = false;
         lateRacePressureActive = false;
         barrelHitFrame = false;
 
@@ -6583,7 +6496,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       }
 
       kiwiGrudgeActive = saved.kiwiGrudgeActive;
-      stuckLanceCount = saved.stuckLanceCount;
       arthurTourSuppressGrudge = saved.arthurTourSuppressGrudge;
       raceHeldOnGrid = saved.raceHeldOnGrid;
       flagDropTarget = saved.flagDropTarget;
@@ -7017,12 +6929,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         kiwiEscapedJustNow: kiwiState.justEscaped,
         kiwiGrudgeActive,
         kiwiPan: calcPan(kiwiState.x, kiwiState.z),
-        gunshotFired: gunshotFiredFrame,
-        gunshotX: gunshotFrameX,
-        gunshotZ: gunshotFrameZ,
-        gunshotPan: calcPan(gunshotFrameX, gunshotFrameZ),
-        lanceJustHit: lanceHitFrame,
-        stuckLanceCount,
+        grudgeShoutJustNow: grudgeShoutFrame,
+        grudgeShoutPan: calcPan(grudgeShoutFrameX, grudgeShoutFrameZ),
         barrelHitJustNow: barrelHitFrame,
         barrelPan: calcPan(barrelHitFrameX, barrelHitFrameZ),
         lateRacePressure: lateRacePressureActive,

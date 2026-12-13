@@ -18,31 +18,26 @@ const KIWI_GRUDGE_STORAGE_KEY = 'oamaru_1914_kiwi_grudge_v1';
 
 export interface PersistedKiwiGrudge {
   active: boolean;
-  stuckLances: number;
 }
 
 export function loadPersistedKiwiGrudge(): PersistedKiwiGrudge {
-  if (typeof window === 'undefined') return { active: false, stuckLances: 0 };
+  if (typeof window === 'undefined') return { active: false };
   try {
     const raw = window.localStorage.getItem(KIWI_GRUDGE_STORAGE_KEY);
-    if (!raw) return { active: false, stuckLances: 0 };
+    if (!raw) return { active: false };
     const parsed = JSON.parse(raw) as Partial<PersistedKiwiGrudge>;
     return {
       active: Boolean(parsed.active),
-      stuckLances: Math.max(0, Math.min(3, Math.floor(Number(parsed.stuckLances) || 0))),
     };
   } catch {
-    return { active: false, stuckLances: 0 };
+    return { active: false };
   }
 }
 
-export function savePersistedKiwiGrudge(active: boolean, stuckLances: number): void {
+export function savePersistedKiwiGrudge(active: boolean): void {
   if (typeof window === 'undefined') return;
   try {
-    const payload: PersistedKiwiGrudge = {
-      active,
-      stuckLances: Math.max(0, Math.min(3, Math.floor(stuckLances))),
-    };
+    const payload: PersistedKiwiGrudge = { active };
     window.localStorage.setItem(KIWI_GRUDGE_STORAGE_KEY, JSON.stringify(payload));
   } catch {
     // Ignore storage quota / privacy mode errors
@@ -136,7 +131,7 @@ const TOUR_LAP_BEATS: readonly TourLapBeat[] = [
     id: 'lap-harbour',
     atDistMeters: 0,
     chapterTitle: 'Harbour Street · Whitestone Precinct',
-    line: "Welcome to Harbour Street—carved out of creamy Oamaru Whitestone! Mind the patrons wobbling out of the Criterion Hotel; their balance is worse than a worn kingpin.",
+    line: "Welcome to Harbour Street—carved out of creamy Oamaru Whitestone! Mind the boarders stepping out of the Criterion Hotel; they give less warning than a worn kingpin.",
     controlHint: 'Look left & right with right-mouse drag or touch drag (B glance back)',
     highlightKey: null,
   },
@@ -176,7 +171,7 @@ const TOUR_LAP_BEATS: readonly TourLapBeat[] = [
     id: 'lap-kiwi-warning',
     atDistMeters: 405,
     chapterTitle: 'Cape Wanbrow Ridge · Strict Warning: Nocturnal Kiwis!',
-    line: "Now listen close—if you explore Oamaru after dark, never try to run over a Kiwi! They only pop up at night. You'll miss the nimble blighter anyway, then every local nearby will chase you down, remember your car, fire warning shots, and lob Māori lances into your bodywork!",
+    line: "Now listen close—if you explore Oamaru after dark, never try to run over a Kiwi! They only pop up at night. You'll miss the nimble blighter anyway, then every local nearby will chase you down, remember your car, shout after you, and Constable Finch will want your number!",
     controlHint: 'Kiwis appear only at night in Pre-Race mode',
     highlightKey: null,
   },

@@ -1399,3 +1399,107 @@ test('U-035 driver and Arthur hands grip steering rim within 2 cm at 0 and +-90 
 
 
 
+
+test('C-091: no owner screenshots or recordings ship under public/', async () => {
+  const { readdirSync, statSync, existsSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const root = new URL('../public', import.meta.url).pathname;
+  assert.equal(existsSync(join(root, 'assets', 'aistudio')), false, 'public/assets/aistudio must not exist');
+  const offenders = [];
+  const walk = (dir) => {
+    if (!existsSync(dir)) return;
+    for (const name of readdirSync(dir)) {
+      const p = join(dir, name);
+      if (statSync(p).isDirectory()) walk(p);
+      else if (/\.(mov|mp4|webm)$/i.test(name) || /^(image|screen[_ ]?shot|screen[_ ]?recording)/i.test(name)) offenders.push(p);
+    }
+  };
+  walk(root);
+  assert.deepEqual(offenders, [], 'feedback uploads belong in docs/feedback/, not public/');
+});
+
+test('C-090: no tour, street or passenger line places drinkers at a hotel (dry Oamaru, H-010)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const files = ['arthurTour.ts', 'streetVoices.ts', 'passengers.ts'];
+  const drink = /\b(patrons?|wobbl\w*|tipsy|drunk\w*|ales?|beer|pints?|stout|whisk(?:e)?y|grog|tavern|saloon bar|public bar)\b/i;
+  const offenders = [];
+  for (const f of files) {
+    const src = readFileSync(new URL(`../src/sim/${f}`, import.meta.url), 'utf8');
+    for (const line of src.split('\n')) {
+      if (/hotel/i.test(line) && drink.test(line)) offenders.push(`${f}: ${line.trim().slice(0, 120)}`);
+    }
+  }
+  assert.deepEqual(offenders, []);
+});
+
+test('C-089: the kiwi grudge is shouting and the constable only: no shots, lances or rifles', async () => {
+  const { readFileSync } = await import('node:fs');
+  // 1. No weapon left in the tour, voice, traffic, car, audio or viewport code for this mechanic.
+  const weapon = /\b(lances?|lanceJustHit|stuckLance\w*|gunshot\w*|rifle\w*|birdshot|warning shots?|playRifleCrack|playLanceImpact)\b/i;
+  const files = [
+    'src/sim/arthurTour.ts',
+    'src/sim/streetVoices.ts',
+    'src/sim/oamaruTraffic.ts',
+    'src/sim/modelTGeometry.ts',
+    'src/sim/audio.ts',
+    'src/components/OamaruViewport.tsx',
+  ];
+  const offenders = [];
+  for (const f of files) {
+    readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
+      .split('\n')
+      .forEach((line, i) => {
+        if (weapon.test(line)) offenders.push(`${f}:${i + 1}: ${line.trim().slice(0, 100)}`);
+      });
+  }
+  assert.deepEqual(offenders, []);
+
+  // 2. The grudge still starts, makes passers-by shout while the car moves, and clears.
+  const prevDocDesc = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  const ctx2d = new Proxy(
+    {
+      measureText: (t) => ({ width: String(t).length * 8 }),
+      createRadialGradient: () => ({ addColorStop: () => {} }),
+      createLinearGradient: () => ({ addColorStop: () => {} }),
+      createPattern: () => ({}),
+      getImageData: (_x, _y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+      createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+    },
+    { get: (target, key) => (key in target ? target[key] : () => {}), set: () => true }
+  );
+  Object.defineProperty(globalThis, 'document', {
+    configurable: true,
+    writable: true,
+    value: { createElement: (tag) => (tag === 'canvas' ? { width: 128, height: 128, getContext: () => ctx2d } : {}) },
+  });
+  const { buildOamaruTraffic } = await import('../src/sim/oamaruTraffic.ts');
+  const traffic = buildOamaruTraffic();
+  try {
+    traffic.setTrialMode('pre-race');
+    traffic.applyState({ ...traffic.captureState(), kiwiGrudgeActive: true });
+    assert.equal(traffic.captureState().kiwiGrudgeActive, true);
+    const hintsKeys = Object.keys(traffic.getSpatialAudioHints(0, 0, 0));
+    assert.ok(hintsKeys.includes('grudgeShoutJustNow'));
+    assert.equal(hintsKeys.filter((k) => weapon.test(k)).length, 0, 'no weapon fields in the audio hints');
+
+    let shouts = 0;
+    let x = -60;
+    const dt = 1 / 30;
+    for (let f = 0; f < 30 * 20; f++) {
+      x += 6 * dt;
+      traffic.update(dt, f * dt, 2, true, {
+        x, z: 2.5, yaw: Math.PI / 2, speedMps: 6, badDrivingIntensity: 0, hornJustFired: false,
+        surface: 'macadam', trialMode: 'pre-race', nightFactor: 0.9, lapCount: 0,
+      });
+      if (traffic.getSpatialAudioHints(x, 2.5, Math.PI / 2).grudgeShoutJustNow) shouts += 1;
+    }
+    assert.ok(shouts >= 2 && shouts <= 6, `expected a few shouts in 20 s, got ${shouts}`);
+
+    traffic.clearKiwiGrudge();
+    assert.equal(traffic.captureState().kiwiGrudgeActive, false);
+  } finally {
+    traffic.dispose();
+    if (prevDocDesc) Object.defineProperty(globalThis, 'document', prevDocDesc);
+    else delete globalThis.document;
+  }
+});

@@ -965,26 +965,6 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       dustGeo.attributes.position.needsUpdate = true;
     };
 
-    // Pre-allocated gunshot ricochet spark burst (Kiwi night grudge)
-    const sparkGroup = new THREE.Group();
-    sparkGroup.visible = false;
-    const sparkGeo = new THREE.ConeGeometry(0.045, 0.38, 4);
-    const sparkMat = new THREE.MeshBasicMaterial({
-      color: 0xffcf5c,
-      transparent: true,
-      opacity: 0.92,
-      depthWrite: false,
-    });
-    for (let s = 0; s < 6; s++) {
-      const ray = new THREE.Mesh(sparkGeo, sparkMat);
-      const a = (s / 6) * Math.PI * 2;
-      ray.rotation.z = Math.PI * 0.35 + (s % 2) * 0.22;
-      ray.rotation.y = a;
-      ray.position.set(Math.cos(a) * 0.14, 0.12 + (s % 3) * 0.05, Math.sin(a) * 0.14);
-      sparkGroup.add(ray);
-    }
-    scene.add(sparkGroup);
-
     // Initialize camera directly in the active initial mode (Driver Cockpit by default)
     const initState = vehicleStateRef.current;
     _carEuler.set(0, initState.yaw, 0);
@@ -1050,7 +1030,6 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     let dialogueId = 0;
     let sheepSubtitleExpireAt = 0;
     let sheepSubtitleId = 0;
-    let gunshotSparkTimer = 0;
     let prevKiwiGrudgeUi = false;
     let prevLateRaceUi = false;
     let chatCursor = 0;
@@ -3179,7 +3158,6 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         world: {
           seasonName: (env.seasonName as GameState['world']['seasonName']),
           kiwiGrudgeActive: trafficSnap.kiwiGrudgeActive,
-          stuckLanceCount: trafficSnap.stuckLanceCount,
           arthurTourSuppressGrudge: trafficSnap.arthurTourSuppressGrudge,
           actors: 'explicit',
           traffic: trafficSnap,
@@ -3417,7 +3395,6 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         {
           trialMode: norm.mode.trialMode,
           kiwiGrudgeActive: norm.world.kiwiGrudgeActive,
-          stuckLanceCount: norm.world.stuckLanceCount,
           arthurTourSuppressGrudge: norm.world.arthurTourSuppressGrudge,
           raceHeldOnGrid: norm.mode.trialMode === 'race' && norm.mode.racePhase === 'countdown',
           flagDropTarget: norm.mode.trialMode === 'race' && norm.mode.racePhase === 'racing' ? 1 : 0,
@@ -4140,16 +4117,6 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       const spatialHints = traffic.getSpatialAudioHints(state.x, state.z, state.yaw, trainPos);
       audioRef.current.update(state, env, spatialHints);
       audioRef.current.stepSpeechQueue();
-      modelT.setStuckLanceCount(spatialHints.stuckLanceCount);
-
-      // Animate gunshot ricochet spark burst
-      if (gunshotSparkTimer > 0) {
-        gunshotSparkTimer = Math.max(0, gunshotSparkTimer - frameDt);
-        sparkGroup.visible = gunshotSparkTimer > 0;
-        const sScale = 0.5 + (gunshotSparkTimer / 0.22) * 0.9;
-        sparkGroup.scale.setScalar(sScale);
-        sparkGroup.rotation.y += frameDt * 14;
-      }
 
       if (spatialHints.piperJustHit) {
         audioRef.current.playBagpipeDeflateCrash(spatialHints.piperPan);
@@ -4188,21 +4155,12 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         audioRef.current.speakStreetLine(entry.text, entry.role, true, 1.0);
       }
 
-      if (spatialHints.gunshotFired) {
-        audioRef.current.playRifleCrack(spatialHints.gunshotPan);
-        const fwdX = Math.sin(state.yaw);
-        const fwdZ = Math.cos(state.yaw);
-        const sideJitter = (simRng.next() - 0.5) * 1.4;
-        const sparkX = state.x + fwdX * (1.2 + simRng.next() * 1.8) - fwdZ * sideJitter;
-        const sparkZ = state.z + fwdZ * (1.2 + simRng.next() * 1.8) + fwdX * sideJitter;
-        const sparkY = getRenderedGroundHeight(sparkX, sparkZ) + 0.35 + simRng.next() * 0.7;
-        sparkGroup.position.set(sparkX, sparkY, sparkZ);
-        sparkGroup.visible = true;
-        gunshotSparkTimer = 0.22;
+      if (spatialHints.grudgeShoutJustNow) {
+        // C-089: the grudge is people shouting, not weapons; only a spoken line and its subtitle.
         if (simNowMs - lastScoldAt > 4400) {
           lastScoldAt = simNowMs;
           scoldCursor += 1;
-          const entry = pickScoldingLine('gunshotWarning', scoldCursor);
+          const entry = pickScoldingLine('grudgeShout', scoldCursor);
           dialogueId += 1;
           dialogueExpireAt = simNowMs + 4500;
           setDialogue({
@@ -4214,13 +4172,6 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           });
           audioRef.current.speakStreetLine(entry.text, entry.role, true, 0.96);
         }
-      }
-
-      if (spatialHints.lanceJustHit) {
-        audioRef.current.playLanceImpact(0);
-        state.impactStrength = Math.max(state.impactStrength, 0.38);
-        passengerNotice = 'Thwack! A carved Māori lance embedded in the Model T coachwork!';
-        passengerNoticeUntil = simNowMs + 3800;
       }
 
       if (spatialHints.barrelHitJustNow) {
@@ -4251,7 +4202,6 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         );
         if (distFinch < 9.5 && state.speedMph < 2.5) {
           traffic.clearKiwiGrudge();
-          modelT.setStuckLanceCount(0);
           state.courtesyScore = Math.max(0, state.courtesyScore - 12);
           lastScoldAt = simNowMs;
           scoldCursor += 1;
@@ -4266,7 +4216,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             isScolding: true,
           });
           audioRef.current.speakStreetLine(entry.text, entry.role, true, 1.0);
-          passengerNotice = 'Town grudge cleared by Constable Finch. Lances removed from coachwork.';
+          passengerNotice = 'Town grudge cleared by Constable Finch. He has your number in his notebook.';
           passengerNoticeUntil = simNowMs + 4200;
         }
       }
@@ -6064,8 +6014,6 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       softParticleSpriteTex.dispose();
       windGeo.dispose();
       windMat.dispose();
-      sparkGeo.dispose();
-      sparkMat.dispose();
       contactShadowPlane.geometry.dispose();
       contactShadowMat.dispose();
       contactShadowTex.dispose();
