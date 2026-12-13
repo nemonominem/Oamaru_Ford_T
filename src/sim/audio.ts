@@ -2063,67 +2063,6 @@ export class ModelTAudioEngine {
     });
   }
 
-  public playRifleCrack(pan = 0): void {
-    this.init();
-    if (!this.ctx || !this.masterGain || this.muted || !this.noiseBuffer) return;
-    const now = this.ctx.currentTime;
-
-    // Sharp powder crack + distant Oamaru street slap echo
-    [0, 0.14].forEach((offset, echoIdx) => {
-      if (!this.ctx || !this.noiseBuffer) return;
-      const t0 = now + offset;
-      const src = this.ctx.createBufferSource();
-      src.buffer = this.noiseBuffer;
-
-      const bp = this.ctx.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.frequency.setValueAtTime(echoIdx === 0 ? 1950 : 950, t0);
-      bp.Q.value = echoIdx === 0 ? 0.9 : 1.4;
-
-      const g = this.ctx.createGain();
-      const peak = echoIdx === 0 ? 0.42 : 0.14;
-      g.gain.setValueAtTime(peak, t0);
-      g.gain.exponentialRampToValueAtTime(0.001, t0 + (echoIdx === 0 ? 0.16 : 0.24));
-
-      src.connect(bp);
-      bp.connect(g);
-      this.connectWithOptionalPan(g, pan);
-      src.start(t0);
-      src.stop(t0 + 0.28);
-    });
-  }
-
-  public playLanceImpact(pan = 0): void {
-    this.init();
-    if (!this.ctx || !this.masterGain || this.muted) return;
-    const now = this.ctx.currentTime;
-
-    // Heavy wooden spear thump + resonant shaft twang into coachwork
-    const body = this.ctx.createOscillator();
-    body.type = 'triangle';
-    body.frequency.setValueAtTime(210, now);
-    body.frequency.exponentialRampToValueAtTime(62, now + 0.16);
-    const bGain = this.ctx.createGain();
-    bGain.gain.setValueAtTime(0.36, now);
-    bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-    body.connect(bGain);
-    this.connectWithOptionalPan(bGain, pan);
-    body.start(now);
-    body.stop(now + 0.2);
-
-    const twang = this.ctx.createOscillator();
-    twang.type = 'sine';
-    twang.frequency.setValueAtTime(340, now + 0.02);
-    twang.frequency.exponentialRampToValueAtTime(255, now + 0.28);
-    const tGain = this.ctx.createGain();
-    tGain.gain.setValueAtTime(0.14, now + 0.02);
-    tGain.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
-    twang.connect(tGain);
-    this.connectWithOptionalPan(tGain, pan);
-    twang.start(now + 0.02);
-    twang.stop(now + 0.32);
-  }
-
   public playBarrelThump(intensity = 0.85, pan = 0): void {
     this.init();
     if (!this.ctx || !this.masterGain || this.muted) return;

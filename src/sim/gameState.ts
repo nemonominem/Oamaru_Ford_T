@@ -148,7 +148,6 @@ export interface GameStateWeather {
 export interface GameStateWorld {
   seasonName: 'Summer' | 'Autumn' | 'Winter' | 'Spring';
   kiwiGrudgeActive: boolean;
-  stuckLanceCount: number;
   arthurTourSuppressGrudge: boolean;
   actors: 'by-seed' | 'explicit';
   traffic: Partial<TrafficSerializedState> | null;
@@ -392,7 +391,6 @@ export function createDefaultGameState(): GameState {
     world: {
       seasonName: season.seasonName,
       kiwiGrudgeActive: false,
-      stuckLanceCount: 0,
       arthurTourSuppressGrudge: false,
       actors: 'by-seed',
       traffic: null,
@@ -1236,12 +1234,7 @@ export function validateAndNormalizeGameState(raw: unknown): ValidationOutcome {
       if (typeof raw.world.kiwiGrudgeActive !== 'boolean') return fail('Invalid world.kiwiGrudgeActive.');
       out.world.kiwiGrudgeActive = raw.world.kiwiGrudgeActive;
     }
-    if (raw.world.stuckLanceCount !== undefined) {
-      if (!isFiniteNum(raw.world.stuckLanceCount) || raw.world.stuckLanceCount < 0) {
-        return fail('Invalid world.stuckLanceCount.');
-      }
-      out.world.stuckLanceCount = Math.max(0, Math.min(3, Math.round(raw.world.stuckLanceCount)));
-    }
+    // world.stuckLanceCount (pre-C-089 saves) is ignored: the grudge no longer sticks anything in the car.
     if (raw.world.arthurTourSuppressGrudge !== undefined) {
       if (typeof raw.world.arthurTourSuppressGrudge !== 'boolean') {
         return fail('Invalid world.arthurTourSuppressGrudge.');

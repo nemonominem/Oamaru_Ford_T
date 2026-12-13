@@ -50,7 +50,7 @@ This guide defines the personalities, historical grounding, comedic voices, acce
 ### Constable Finch (`oamaruTraffic.ts`, `streetVoices.ts`)
 - **Role**: Senior Beat Officer stationed with pocket-watch at **Thames North Speed Trap** (`(-96.2, -106)`).
 - **Personality**: Upright, dryly sarcastic guardian of Edwardian order. Treats speeding at 22 mph as a moral crisis of the British Empire.
-- **Gameplay Role**: In **Pre-Race**, clocks high-speed passes with raised truncheon/hand and whistle (`SPEED_TRAP_ZONE`). In **Race** mode, stands down the speed trap and waves drivers cleanly through Thames North (unless an active Pre-Race Kiwi grudge persists). **Crucially**, bringing the Model T to a complete stop beside him clears any active **Nocturnal Kiwi Town Grudge**, detaches embedded lances, and earns a stern civic lecture (`-12` courtesy).
+- **Gameplay Role**: In **Pre-Race**, clocks high-speed passes with raised truncheon/hand and whistle (`SPEED_TRAP_ZONE`). In **Race** mode, stands down the speed trap and waves drivers cleanly through Thames North (unless an active Pre-Race Kiwi grudge persists). **Crucially**, bringing the Model T to a complete stop beside him clears any active **Nocturnal Kiwi Town Grudge**, takes the car's number, and earns a stern civic lecture (`-12` courtesy).
 
 ### "Jock" McAllister (North Otago Brewery Dray Driver) (`oamaruTraffic.ts`)
 - **Role**: Driver of the horse-drawn **1914 North Otago Brewery Export Dray** (`NORTH OTAGO BREWERY`, `HISTORY.md` `H-011`) hauling out-of-town export casks toward the Humber Street railway siding / wharf yards (never to local no-licence hotels).
@@ -72,4 +72,4 @@ This guide defines the personalities, historical grounding, comedic voices, acce
 
 ### Farm Collies & Precinct Crowds (`oamaruTraffic.ts`, `streetVoices.ts`)
 - **Farm Collies**: Loyal, suspicious working dogs along Cape Wanbrow and Harbour verges; gallop beside cars' flanks barking joyfully or furiously whenever provoked or when `kiwiGrudgeActive` is raised.
-- **Townsfolk & Beat Constables (`en-NZ` / `en-GB` / `en-SC`)**: Discuss wool prices and steamers in calm driving; scold reckless motorists; and turn into a unified, lance-and-shotgun-wielding civic posse if the player tries to run down a nocturnal kiwi.
+- **Townsfolk & Beat Constables (`en-NZ` / `en-GB` / `en-SC`)**: Discuss wool prices and steamers in calm driving; scold reckless motorists; and turn into a shouting, fist-shaking civic posse (no weapons, `C-089`) if the player tries to run down a nocturnal kiwi.
