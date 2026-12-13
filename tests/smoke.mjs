@@ -71,6 +71,16 @@ try {
     if (moved < 1) throw new Error(`car moved only ${moved.toFixed(2)} m with W held`);
   });
 
+  // C-096: the frame-time readout fills from live frames (the number itself means nothing under SwiftShader).
+  await step('frame-time readout reports live frames', async () => {
+    await page.waitForFunction(() => (window.__oamaruQa.frameStats()?.frames ?? 0) >= 3, null, { timeout: 60_000 });
+    const fs = await page.evaluate(() => window.__oamaruQa.frameStats());
+    if (!['target', 'floor', 'below-floor'].includes(fs.verdict)) throw new Error(`verdict ${fs.verdict}`);
+    for (const k of ['fps', 'intervalP95Ms', 'workP95Ms']) {
+      if (!Number.isFinite(fs[k]) || fs[k] <= 0) throw new Error(`frameStats.${k} = ${fs[k]}`);
+    }
+  });
+
   // C-068: on a touch tablet the minimap header buttons need a 44x44 px hit area and must not overlap.
   await step('tablet 820x1180 touch: minimap header buttons are at least 44x44 and do not overlap', async () => {
     const tablet = await browser.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true });

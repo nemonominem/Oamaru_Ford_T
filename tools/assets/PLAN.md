@@ -114,6 +114,26 @@ the rig), a fleece shell for Baa-bara, a longer neck and mane for the horse.
 Budgets are per spec (`budget.maxTriangles`, `budget.maxBytes`) and enforced by `build.py` and by
 `tests/assets.test.mjs`. The total is checked by the same test.
 
+### 5.1 Frame-rate targets (C-096, agreed with Gilles 14 Dec)
+
+| Target | Frame time | Where |
+|---|---|---|
+| 60 fps | 16.7 ms | Desktop and laptop with a graphics card (hardware WebGL) |
+| 30 fps floor | 33.3 ms | Phones, tablets and weak machines |
+| 24 fps | 41.7 ms | Recordings only (C-033), for the period film look; never for play |
+
+- **Measured by** the frame-time readout: open the game with `?fps=1` for the overlay (works on the published
+  game), or call `__oamaruQa.frameStats()` with `?qa=1`. It reports fps, the p50/p95/p99 frame interval, the p95
+  time spent in our own frame work, and a verdict (`target`, `floor`, `below-floor`) on the p95 interval with
+  10% allowance for display jitter. Pauses, a hidden tab and gaps over 5 s clear the window; slow frames count.
+- **A model rollout pass** that adds figures or animals in numbers records the readout before and after on the
+  Mac, in the same busy scene (Race start, Thames St), in its PR. A drop that moves the verdict down a step
+  holds the PR.
+- **Headless numbers do not count:** SwiftShader in CI renders 20-100 times slower than a GPU, so CI checks the
+  readout's logic (`tests/frameStats.test.mjs`), not the frame rate.
+- Handling does not depend on frame rate once C-092 (fixed-step DOM-free sim core) lands, so the floor is about
+  smoothness, not about the car driving differently.
+
 ## 6. Feasibility results (14 Dec, headless Chromium, SwiftShader software GL)
 
 - **Skinned person:** `driver-farmer-1914` 4,452 triangles, 208 KB, 24 bones, clips idle 3.0 s, walk 1.08 s,

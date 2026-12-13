@@ -29,6 +29,7 @@ import {
 } from '../sim/passengers';
 import { MODEL_T_HULL_CIRCLES, stepVehiclePhysics } from '../sim/physics';
 import { exitPointerLockSafe, requestPointerLockSafe } from '../sim/pointerLock';
+import { FrameStats, formatFrameStats, isFpsOverlayRequested } from '../sim/frameStats';
 import { installOamaruQa, isQaModeEnabled } from '../qa/qaGate';
 import {
   BadDrivingReason,
@@ -470,6 +471,10 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const vignetteRef = useRef<HTMLDivElement | null>(null);
+  const fpsOverlayRef = useRef<HTMLDivElement | null>(null);
+  const [showFpsOverlay] = useState(() =>
+    typeof window !== 'undefined' && isFpsOverlayRequested(window.location.search)
+  );
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const isSoftwareGlRef = useRef(false);
   const startShieldOpenRef = useRef(startShieldOpen);
@@ -1018,6 +1023,15 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     let disposed = false;
     let lastTime = performance.now();
     let accumulator = 0;
+    // C-096: frame-time readout (?fps=1 overlay, __oamaruQa.frameStats()).
+    const frameStats = new FrameStats(600);
+    let lastFpsOverlayPush = 0;
+    let prevFrameAt = performance.now();
+    const onFrameStatsVisibility = () => {
+      frameStats.reset();
+      prevFrameAt = performance.now();
+    };
+    document.addEventListener('visibilitychange', onFrameStatsVisibility);
     let elapsed = 0;
     let lastUiPush = 0;
     let prevCamMode: CameraMode = cameraModeRef.current;
@@ -2358,6 +2372,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       diffState: (a: unknown, b?: unknown, opts?: GameStateDiffOptions): GameStateDiffResult =>
         diffGameStates(a, b === undefined ? captureStateImpl() : b, opts),
       raceHealth: () => traffic.getRaceHealth(),
+      frameStats: () => frameStats.summary(),
       footprintAudit: (thresholdM = 0.05) => {
         const entries = [...world.getFootprintEntries(), ...traffic.getFootprintEntries()];
         const violations: Array<{
@@ -5877,6 +5892,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       if (gamePausedRef.current) {
         lastTime = now;
         accumulator = 0;
+        frameStats.reset();
+        prevFrameAt = now;
         audioRef.current.setPaused(true);
         if (mouseLookActive) releaseMouseLook();
         touchLookPointerId = null;
@@ -5959,6 +5976,16 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       const pushUiNow = now - lastUiPush > 50;
       if (pushUiNow) lastUiPush = now;
       stepSimulation(frameDt, rawWallDt, true, pushUiNow, now);
+      // Slow frames count (a weak machine must read 'below-floor'); a hidden tab is handled by the
+      // visibilitychange listener, and a gap over 5 s is a stall, not play (rawWallDt is capped, so use now).
+      const intervalMs = now - prevFrameAt;
+      prevFrameAt = now;
+      if (intervalMs <= 5000) frameStats.push(intervalMs, performance.now() - now);
+      else frameStats.reset();
+      if (fpsOverlayRef.current && now - lastFpsOverlayPush > 500) {
+        lastFpsOverlayPush = now;
+        fpsOverlayRef.current.textContent = formatFrameStats(frameStats.summary());
+      }
 
       if (isSoftwareGl) {
         afterDraw(tick);
@@ -5976,6 +6003,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     return () => {
       disposed = true;
       recorderControlRef.current = null;
+      document.removeEventListener('visibilitychange', onFrameStatsVisibility);
       if (gameStateHandleRef) {
         gameStateHandleRef.current = null;
       }
@@ -6433,6 +6461,15 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             'radial-gradient(ellipse at center, transparent 46%, rgba(16, 12, 8, 0.5) 100%)',
         }}
       />
+      {showFpsOverlay && (
+        <div
+          ref={fpsOverlayRef}
+          data-testid="fps-overlay"
+          className="pointer-events-none absolute left-2 top-2 z-40 rounded bg-black/60 px-2 py-1 font-mono text-[11px] text-amber-100"
+        >
+          fps —
+        </div>
+      )}
 
       {/* Named Photo Mode Badge (Amendment #3) */}
       {isInPhotoMode && !gamePaused && (
