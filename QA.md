@@ -220,7 +220,7 @@ Added 2026-12-02 after a root-cause review of U-015..U-027, C-031..C-038: most o
 ### 6.1 Principles
 1. **Test the output, not the instrumentation.** Judge the rendered frames, the played audio and the saved files. Telemetry is a cross-check, never the verdict.
 2. **Temporal defects need temporal tests.** Flicker, shimmer, pops and jitter are invisible in stills; use frame pairs or short clips.
-3. **One source per fact.** When two things must agree (mesh and collider, key binding and its label, browser logic and Unity export), check them against each other automatically.
+3. **One source per fact.** When two things must agree (mesh and collider, key binding and its label, browser logic and its documentation), check them against each other automatically.
 4. **Fresh eyes.** At least one pass is run as a first-time player who knows nothing about the controls or the terminology.
 5. **Every real-world number has a source.** Times, dates, climate, dimensions and prices must cite HISTORY.md (or a source recorded there).
 
@@ -237,7 +237,7 @@ Added 2026-12-02 after a root-cause review of U-015..U-027, C-031..C-038: most o
 | 7 | Key conflicts | Compare every binding with browser and OS reserved keys (F1/F5/F11/F12, Ctrl/Cmd combos, Mac media F-keys) | no unguarded conflict; Mac Fn caveat has an alternative | U-022 |
 | 8 | Labels vs bindings | Every key name shown in UI, Help or docs is generated from the input map | no hard-coded key names in components | U-017, U-022 |
 | 9 | Provenance | List world constants (solar noon, daylight, weather odds, sun elevation, dimensions); each cites HISTORY.md | 0 unsourced constants | C-035, C-036, C-032 |
-| 10 | Export parity | Diff exported Unity C# behaviour against the TypeScript source it mirrors (same inputs give the same outputs for the shared functions) | no unexplained divergence; no unused public fields | C-037, C-038, C-031, C-032 |
+| 10 | Export parity | Retired 13 Dec: the Unity C# export was removed (C-031, C-032, C-037, C-038 wontfix) | - | - |
 
 ### 6.3 Reporting
 - Log each failure in ISSUES.md as a C- entry with the check number, the evidence (file, crop, measurement) and the suspected root cause.

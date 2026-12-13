@@ -86,24 +86,13 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const terrainGeo = track(new THREE.PlaneGeometry(terrainW, terrainD, segX, segZ));
   terrainGeo.rotateX(-Math.PI / 2);
 
-  const roadBands: readonly [number, number, number, number][] = [
-    [-112, 104, -7.2, 7.2],
-    [-30.8, -17.2, -95, 122],
-    [-159, 102, -74.8, -61.2],
-    [-111.5, -96.5, -156, 125],
-    [-159.2, -144.8, -156, 204],
-    [-160, 102, 110.8, 125.2],
-    [-160, 102, 188.8, 203.2],
-    [-160, -96.5, -155.2, -140.8],
-    [88.2, 101.8, -95, 204],
-    [12, 86, -61.5, -45],
-  ];
   const vergeWear = (x: number, z: number): number => {
     let nearest = 99;
-    for (let r = 0; r < roadBands.length; r++) {
-      const band = roadBands[r];
-      const dx = x < band[0] ? band[0] - x : x > band[1] ? x - band[1] : 0;
-      const dz = z < band[2] ? band[2] - z : z > band[3] ? z - band[3] : 0;
+    // Worn verges follow the same road list that builds the road meshes (terrain.ts).
+    for (let r = 0; r < ROAD_RIBBON_SPECS.length; r++) {
+      const road = ROAD_RIBBON_SPECS[r];
+      const dx = x < road.xMin ? road.xMin - x : x > road.xMax ? x - road.xMax : 0;
+      const dz = z < road.zMin ? road.zMin - z : z > road.zMax ? z - road.zMax : 0;
       nearest = Math.min(nearest, Math.hypot(dx, dz));
     }
     if (nearest < 0.4) return 1;
