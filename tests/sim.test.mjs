@@ -1400,6 +1400,24 @@ test('U-035 driver and Arthur hands grip steering rim within 2 cm at 0 and +-90 
 
 
 
+test('C-091: no owner screenshots or recordings ship under public/', async () => {
+  const { readdirSync, statSync, existsSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const root = new URL('../public', import.meta.url).pathname;
+  assert.equal(existsSync(join(root, 'assets', 'aistudio')), false, 'public/assets/aistudio must not exist');
+  const offenders = [];
+  const walk = (dir) => {
+    if (!existsSync(dir)) return;
+    for (const name of readdirSync(dir)) {
+      const p = join(dir, name);
+      if (statSync(p).isDirectory()) walk(p);
+      else if (/\.(mov|mp4|webm)$/i.test(name) || /^(image|screen[_ ]?shot|screen[_ ]?recording)/i.test(name)) offenders.push(p);
+    }
+  };
+  walk(root);
+  assert.deepEqual(offenders, [], 'feedback uploads belong in docs/feedback/, not public/');
+});
+
 test('C-090: no tour, street or passenger line places drinkers at a hotel (dry Oamaru, H-010)', async () => {
   const { readFileSync } = await import('node:fs');
   const files = ['arthurTour.ts', 'streetVoices.ts', 'passengers.ts'];
