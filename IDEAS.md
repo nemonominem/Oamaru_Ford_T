@@ -1,6 +1,6 @@
 # Oamaru 1914 — Feature Ideas & Status Tracker
 
-**Version:** `v1.9.0` · **Related Docs:** [`GAME_DESIGN.md`](./GAME_DESIGN.md) (Executed Design) · [`HISTORY.md`](./HISTORY.md) (Historical Accuracy Register) · [`TOUCHES.md`](./TOUCHES.md) (Granular Touches) · [`PERSONALITIES.md`](./PERSONALITIES.md) (Characters) · [`FIXES_AUDIT.md`](./FIXES_AUDIT.md) (Version & Fixes Log) · [`PLATFORM.md`](./PLATFORM.md) (Desktop & Mobile)
+**Version:** `v1.9.5` · **Related Docs:** [`GAME_DESIGN.md`](./GAME_DESIGN.md) (Executed Design) · [`HISTORY.md`](./HISTORY.md) (Historical Accuracy Register) · [`TOUCHES.md`](./TOUCHES.md) (Granular Touches) · [`PERSONALITIES.md`](./PERSONALITIES.md) (Characters) · [`FIXES_AUDIT.md`](./FIXES_AUDIT.md) (Version & Fixes Log) · [`PLATFORM.md`](./PLATFORM.md) (Desktop & Mobile)
 
 Every feature idea below carries an explicit implementation status verified against the current codebase:
 - **`done`** — Shipped and documented in [`GAME_DESIGN.md`](./GAME_DESIGN.md) / [`PLATFORM.md`](./PLATFORM.md)
@@ -37,7 +37,7 @@ Every feature idea below carries an explicit implementation status verified agai
 ## Core Gameplay Systems
 
 ### 1. Structured Errand / Route System — `Status: partial`
-- **Done**: 4 named multi-stop chauffeur errands in `src/sim/errands.ts` (*Royal Mail Dispatch*, *Harbour Master Survey*, *Otago Wheat Sample*, *Breakwater Lamp Oil Run*) with pickup/dropoff prompts, clean-streak tracking, and `localStorage` completion counts; documented in `GAME_DESIGN.md` §1.
+- **Done**: 4 named multi-stop chauffeur errands in `src/sim/errands.ts` (*Royal Mail Dispatch*, *Harbour Master Survey*, *Otago Wheat Sample*, *Cape Wanbrow Signal Station Run*) with pickup/dropoff prompts, clean-streak tracking, and `localStorage` completion counts; documented in `GAME_DESIGN.md` §1.
 - **Not done**: 5–10 difficulty-tiered routes and progressive route unlocking.
 
 ### 2. Achievement & Milestone System — `Status: done`

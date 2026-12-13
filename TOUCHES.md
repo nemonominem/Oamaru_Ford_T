@@ -1,6 +1,6 @@
 # Oamaru 1914 — Script, Cinematography & Gameplay Touches
 
-**Version:** `v1.9.0` · **Related Docs:** [`AGENTS.md`](./AGENTS.md) · [`HISTORY.md`](./HISTORY.md) · [`PERSONALITIES.md`](./PERSONALITIES.md) · [`GAME_DESIGN.md`](./GAME_DESIGN.md) · [`plans/visuals/PLAN.md`](./plans/visuals/PLAN.md)
+**Version:** `v1.9.5` · **Related Docs:** [`AGENTS.md`](./AGENTS.md) · [`HISTORY.md`](./HISTORY.md) · [`PERSONALITIES.md`](./PERSONALITIES.md) · [`GAME_DESIGN.md`](./GAME_DESIGN.md) · [`plans/visuals/PLAN.md`](./plans/visuals/PLAN.md)
 
 This document records every granular **script gag, cinematography decision, crowd interaction, animal behaviour, mechanical quirk, and audio rule** in **Oamaru, 1914**. Keep this guide current whenever a touch is added or refined so subtle comedic, narrative, or visual choices are never accidentally stripped out or flattened.
 
