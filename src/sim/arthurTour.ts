@@ -136,7 +136,7 @@ const TOUR_LAP_BEATS: readonly TourLapBeat[] = [
     id: 'lap-harbour',
     atDistMeters: 0,
     chapterTitle: 'Harbour Street · Whitestone Precinct',
-    line: "Welcome to Harbour Street—carved out of creamy Oamaru Whitestone! Mind the patrons wobbling out of the Criterion Hotel; their balance is worse than a worn kingpin.",
+    line: "Welcome to Harbour Street—carved out of creamy Oamaru Whitestone! Mind the boarders stepping out of the Criterion Hotel; they cross with less warning than a worn kingpin gives you.",
     controlHint: 'Look left & right with right-mouse drag or touch drag (B glance back)',
     highlightKey: null,
   },
