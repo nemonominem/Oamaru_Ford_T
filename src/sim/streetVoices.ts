@@ -11,7 +11,7 @@ export type BadDrivingReason =
   | 'speedTrap'
   | 'kiwiGrudge'
   | 'kiwiGrudgeRemembered'
-  | 'gunshotWarning'
+  | 'grudgeShout'
   | 'kiwiCleared'
   | 'beerBarrel';
 
@@ -251,20 +251,20 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
       text: 'There’s the kiwi-chaser back on the street! Pull up beside Constable Finch on Thames North at once!',
     },
   ],
-  gunshotWarning: [
+  grudgeShout: [
     {
       role: 'Dockworker',
-      text: 'Watch your mudguards, motorist—that’s birdshot across the cobbles! Yield to Constable Finch!',
+      text: 'Oi! That’s the kiwi-chaser! Pull over and own up to Constable Finch, you menace!',
     },
     {
       role: 'Gentleman',
-      text: 'Steady on! Even the local rifle club hasn’t forgotten that kiwi business!',
+      text: 'Shame on you, sir! The whole street saw what you did to that poor kiwi!',
     },
   ],
   kiwiCleared: [
     {
       role: 'Constable',
-      text: 'Right then—lances out of the woodwork and peace restored. Leave our nocturnal kiwis well alone in future, sir!',
+      text: 'Right then—your number’s in my notebook and the matter’s closed. Leave our nocturnal kiwis well alone in future, sir!',
     },
   ],
   beerBarrel: [

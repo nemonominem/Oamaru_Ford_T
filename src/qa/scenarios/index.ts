@@ -931,6 +931,80 @@ export const QA_SCENARIOS: readonly QaScenarioDefinition[] = [
       },
     ],
   },
+  {
+    id: 'kiwi-grudge-night',
+    title: 'Kiwi grudge at night on Thames Street (C-089)',
+    purpose:
+      'Pre-Race at night with an active kiwi grudge, about 10 s of driving north of Constable Finch on Thames St: passers-by shout after the moving car (no weapons), and stopping beside Finch clears the grudge.',
+    reachableInPlay: true,
+    issueIds: ['C-089'],
+    state: {
+      schemaVersion: GAME_STATE_SCHEMA_VERSION,
+      appVersion: GAME_STATE_APP_VERSION,
+      seed: 0x19140814,
+      mode: {
+        trialMode: 'pre-race',
+        startShieldOpen: false,
+        hasStartedOnce: true,
+        racePhase: 'idle',
+      },
+      car: {
+        x: -105.0,
+        z: -46,
+        yaw: Math.PI,
+        speedMph: 12,
+        gear: 'HIGH',
+        handbrakePos: 0,
+        handThrottle: 0.22,
+        sparkAdvance: 0.65,
+        ignitionOn: true,
+        engineRunning: true,
+        rpm: 980,
+        controls: {
+          throttleInput: 0.22,
+          handbrakePos: 0,
+          handThrottle: 0.22,
+          sparkAdvance: 0.65,
+        },
+      },
+      date: { dayOfYear: 228 },
+      light: {
+        timePreset: 'night',
+        timeHour: 21.5,
+        gasStreetLampsLit: true,
+        windowLightsLit: true,
+        carLampsLit: true,
+        cloudCover: 0.2,
+      },
+      weather: {
+        weather: 'sunny',
+        autoWeather: false,
+        wetness: 0,
+        windMps: 2,
+      },
+      world: {
+        kiwiGrudgeActive: true,
+        arthurTourSuppressGrudge: false,
+        actors: 'by-seed',
+        traffic: null,
+      },
+      view: {
+        cameraMode: 'chase',
+        wiperOn: false,
+        showHUD: true,
+      },
+    },
+    checks: [
+      {
+        id: 'kiwi-grudge-shouts-and-clears',
+        title: 'Grudge is shouting only, and Finch clears it',
+        purpose:
+          'Drive toward Finch: at least one grudge shout subtitle appears, no shot, spark or lance is seen or heard; stop within 9.5 m of Finch and the grudge clears.',
+        reachableInPlay: true,
+        issueIds: ['C-089'],
+      },
+    ],
+  },
 ];
 
 export function getQaScenarioById(id: string): QaScenarioDefinition | null {

@@ -39,7 +39,6 @@ export interface ModelTRig {
   headlightCones: [THREE.Mesh, THREE.Mesh];
   coolingFan: THREE.Group;
   setHighlightedInstrument: (key: ModelTInstrumentKey | null, elapsed: number) => void;
-  setStuckLanceCount: (count: number) => void;
   setOccupantMode: (mode: 'player-driver' | 'arthur-driver' | 'handover', isFirstPerson: boolean) => void;
   updateOccupants: (
     speedMps: number,
@@ -964,49 +963,6 @@ gl_FragColor.a *= beamShaft;`
     }
   };
 
-  // 11. Pre-allocated Carved Wooden Māori Lances (shown when stuck into bodywork during Kiwi Grudge)
-  const lanceWoodMat = track(
-    new THREE.MeshStandardMaterial({ color: 0x5c361e, roughness: 0.72, metalness: 0.04 })
-  );
-  const lanceTipMat = track(
-    new THREE.MeshStandardMaterial({ color: 0x3b2213, roughness: 0.55, metalness: 0.08 })
-  );
-  const lanceFeatherMat = track(
-    new THREE.MeshStandardMaterial({ color: 0xa62c22, roughness: 0.78 })
-  );
-  const lanceShaftGeo = track(new THREE.CylinderGeometry(0.015, 0.022, 1.55, 7));
-  const lanceBladeGeo = track(new THREE.ConeGeometry(0.042, 0.34, 6));
-  const lanceCollarGeo = track(new THREE.CylinderGeometry(0.028, 0.028, 0.09, 8));
-
-  const lanceMountConfigs: { pos: [number, number, number]; rot: [number, number, number] }[] = [
-    { pos: [0.68, 0.94, -0.78], rot: [0.32, 0.15, -0.82] }, // Rear left body tub
-    { pos: [-0.66, 0.96, -0.22], rot: [-0.24, -0.18, 0.88] }, // Front right passenger door flank
-    { pos: [0.28, 0.84, -1.52], rot: [-0.95, 0.12, 0.18] }, // Rear boot/trunk panel
-  ];
-  const stuckLances: THREE.Group[] = lanceMountConfigs.map((cfg) => {
-    const lg = new THREE.Group();
-    lg.position.set(...cfg.pos);
-    lg.rotation.set(...cfg.rot);
-    const shaft = new THREE.Mesh(lanceShaftGeo, lanceWoodMat);
-    shaft.position.y = 0.62;
-    const tip = new THREE.Mesh(lanceBladeGeo, lanceTipMat);
-    tip.position.y = -0.12;
-    tip.rotation.x = Math.PI;
-    const collar = new THREE.Mesh(lanceCollarGeo, lanceFeatherMat);
-    collar.position.y = 0.24;
-    lg.add(shaft, tip, collar);
-    lg.visible = false;
-    chassisGroup.add(lg);
-    return lg;
-  });
-
-  const setStuckLanceCount = (count: number) => {
-    const clamped = Math.max(0, Math.min(stuckLances.length, Math.floor(count)));
-    for (let i = 0; i < stuckLances.length; i++) {
-      stuckLances[i].visible = i < clamped;
-    }
-  };
-
   return {
     root,
     chassisGroup,
@@ -1037,7 +993,6 @@ gl_FragColor.a *= beamShaft;`
     headlightCones: headlightCones as [THREE.Mesh, THREE.Mesh],
     coolingFan,
     setHighlightedInstrument,
-    setStuckLanceCount,
     setOccupantMode,
     updateOccupants,
     getSeatAuditRefs: () => ({

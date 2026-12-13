@@ -95,3 +95,4 @@ No applications yet.
 | ID | Findings | Decision | Application | Issues |
 |---|---|---|---|---|
 | A-021 | H-010, H-011 | Adopt | Dry town: no licensed bars; sly grog and drinkers taking the train out of town as humour; the North Otago Brewery dray hauls out of town, never to local hotels (domains 6 and 11) | C-006 (verified) |
+| A-033 | none (11 Dec peer review found no source) | Reject | The kiwi grudge has no gunfire and no Māori weapons: armed townsfolk shooting at and throwing carved lances at a motorist is not plausible for 1914 Oamaru and caricatures Māori. The grudge stays as shouting passers-by and Constable Finch taking the car's number (Gilles scheduled the fix, 13 Dec) | C-089 |
