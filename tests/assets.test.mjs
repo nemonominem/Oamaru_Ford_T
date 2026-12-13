@@ -56,3 +56,9 @@ test('the game model table lists each built asset at its served path', () => {
     assert.ok(src.includes(`'${spec.id}': '${served}'`), `${spec.id}: not in MODEL_FILES as '${served}'`);
   }
 });
+
+test('all generated models together stay within the 8 MB total (tools/assets/PLAN.md section 5)', () => {
+  const TOTAL_MAX_BYTES = 8_000_000;
+  const total = specs.reduce((sum, spec) => sum + readFileSync(join(ROOT, spec.output)).length, 0);
+  assert.ok(total <= TOTAL_MAX_BYTES, `public/models total ${total} bytes > ${TOTAL_MAX_BYTES}`);
+});

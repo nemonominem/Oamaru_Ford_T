@@ -42,6 +42,8 @@ export interface KiwiDriverRig {
   bodyAndHeadGroup: THREE.Group;
   handGripAnchors: [THREE.Object3D, THREE.Object3D];
   setFirstPersonMode: (isCockpit: boolean) => void;
+  /** Set once the Blender-built skinned driver has replaced the primitive one (src/sim/driverRig.ts). */
+  skinned?: import('./driverRig').SkinnedDriver;
   updatePose: (
     steeringWheel: THREE.Group,
     speedMps: number,

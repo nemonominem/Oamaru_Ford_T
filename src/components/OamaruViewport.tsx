@@ -2858,12 +2858,19 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
           group.traverse((obj) => {
             if (!(obj instanceof THREE.Mesh)) return;
+            // Skip a primitive driver that a skinned Blender driver has replaced (kept only as the fallback).
+            for (let a: THREE.Object3D | null = obj; a && a !== group; a = a.parent) {
+              if (a.userData.replacedBySkinned) return;
+            }
             const posAttr = obj.geometry.getAttribute('position');
             if (!posAttr) return;
             const skipCamForMesh = isDescendantOf(obj, skipCamSubgroup);
             matToChassis.multiplyMatrices(invChassis, obj.matrixWorld);
+            // Skinned meshes (Blender drivers, src/sim/driverRig.ts) are measured as posed, not in bind pose.
+            const skinned = (obj as THREE.SkinnedMesh).isSkinnedMesh ? (obj as THREE.SkinnedMesh) : null;
             for (let i = 0; i < posAttr.count; i++) {
-              v.fromBufferAttribute(posAttr, i).applyMatrix4(matToChassis);
+              if (skinned) skinned.getVertexPosition(i, v).applyMatrix4(matToChassis);
+              else v.fromBufferAttribute(posAttr, i).applyMatrix4(matToChassis);
               if (v.x < minX) minX = v.x;
               if (v.x > maxX) maxX = v.x;
               if (v.y < minY) minY = v.y;
@@ -2946,6 +2953,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         modelT.setOccupantMode('arthur-driver', false);
         modelT.updateOccupants(0, 0, 0, elapsed, 0, 0, 0);
         modelT.setOccupantMode('player-driver', cameraModeRef.current === 'cockpit');
+        // Re-pose the player driver for the current wheel angle (the Arthur call above left it posed for his mode).
+        modelT.updateOccupants(0, 0, prevState.steerAngle, elapsed, 0, 0, 0);
 
         for (const occ of occupants) {
           const skipForCam =

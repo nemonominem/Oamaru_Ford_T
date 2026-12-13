@@ -1,0 +1,419 @@
+// Skinned driver from the Blender pipeline (tools/assets/specs/driver-*.json) with runtime IK that keeps both
+// hands closed on the steering rim (U-035).
+//
+// The GLB carries one armature and two skinned meshes: "body" (torso, legs, head) and "arms" (sleeves and
+// hands). Each hand is modelled closed round a bar of the rim's section; its non-deforming child bone
+// grip_L / grip_R sits at the centre of that bar with its +Y axis along the bar. Each frame:
+//   1. grip points are placed on the rim centreline; they turn with the wheel 1:1 (gripAngle; the lower hand only
+//      slides a little past 4 or 8 o'clock at big locks);
+//   2. each hand is turned rigidly so its grip bone lies on the rim, along the rim tangent, palm over the top;
+//   3. a two-bone solve (shoulder -> elbow -> wrist) with an out-and-down elbow pole sets the arm;
+//   4. the legs are solved the same way onto the pedals (left foot clutch, right foot brake).
+// All bone rotations are set as "rest rotation, then a delta that maps a rest frame onto the wanted frame",
+// computed in the figure's own space, so they do not depend on how Blender oriented the bones.
+//
+// The primitive driver from characterModels.ts stays as the fallback: it is built first and hidden only when
+// this rig is attached. attachSkinnedDriver() swaps the methods of the existing KiwiDriverRig object, so code
+// that already holds it (the viewport, the seat audit) keeps working.
+import * as THREE from 'three';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import type { KiwiDriverRig } from './characterModels';
+
+export const RIM_RADIUS = 0.19;
+const BASE_GRIP_ANGLE = (55 * Math.PI) / 180; // 10 and 2 o'clock
+
+// Where the figure's hip joint sits in the chassis frame: on the front cushion (top y 0.70), far enough ahead of
+// the seat back (front face near z -0.45) that the coat's back clears it. The rig root stays where the primitive driver's root is, because the viewport moves
+// root.position.y with the suspension.
+const HIP_IN_CHASSIS = new THREE.Vector3(0.012, 0.79, -0.312);
+// Pedal tops (chassis): clutch -0.14, brake -0.32 in x; y 0.56, z 0.06 (modelTGeometry.ts).
+const PEDAL_LEFT = new THREE.Vector3(-0.14, 0.56, 0.06);
+const PEDAL_RIGHT = new THREE.Vector3(-0.32, 0.56, 0.06);
+
+type Side = 'L' | 'R';
+
+const GRIP_SLIDE_FROM = (75 * Math.PI) / 180;
+const GRIP_SLIDE_SPAN = (12 * Math.PI) / 180;
+
+/**
+ * Where a hand holds the rim, in radians from 12 o'clock towards the car's left (+X) in the wheel plane.
+ * The hands turn with the wheel 1:1 (fixed grip points) until the lower hand passes about 4 or 8 o'clock
+ * (95 degrees from the top); from there it slides along the rim and stops near 107 degrees, so the right
+ * forearm never goes through the body side at full right lock (and the left one stays clear of the
+ * passenger). That only happens beyond 40 degrees of wheel turn.
+ */
+export function gripAngle(side: Side, wheelRot: number): number {
+  const theta = (side === 'L' ? 1 : -1) * BASE_GRIP_ANGLE + wheelRot;
+  const a = Math.abs(theta);
+  if (a <= GRIP_SLIDE_FROM) return theta;
+  return Math.sign(theta) * (GRIP_SLIDE_FROM + GRIP_SLIDE_SPAN * Math.tanh((a - GRIP_SLIDE_FROM) / GRIP_SLIDE_SPAN));
+}
+
+interface ChainRest {
+  upper: THREE.Bone;
+  lower: THREE.Bone;
+  end: THREE.Bone;
+  lenUpper: number;
+  lenLower: number;
+  qUpper: THREE.Quaternion; // rest rotations in figure space
+  qLower: THREE.Quaternion;
+  qEnd: THREE.Quaternion;
+  upper0: THREE.Vector3; // rest directions in figure space
+  lower0: THREE.Vector3;
+}
+
+interface HandRest extends ChainRest {
+  grip: THREE.Bone;
+  gripOffset0: THREE.Vector3; // rest (grip head - wrist) in figure space
+  d0: THREE.Vector3;
+  n0: THREE.Vector3;
+  g0: THREE.Vector3;
+}
+
+export interface SkinnedDriver {
+  figure: THREE.Object3D;
+  bodyGroup: THREE.Group;
+  armsGroup: THREE.Group;
+  grips: Record<Side, THREE.Bone>;
+  /** Rim point and tangent (chassis frame) each hand was last put on; for tests and QA. */
+  lastTargets: Record<Side, { point: THREE.Vector3; tangent: THREE.Vector3 }>;
+  updatePose: KiwiDriverRig['updatePose'];
+  setFirstPersonMode: (isCockpit: boolean) => void;
+}
+
+const _m1 = new THREE.Matrix4();
+const _m2 = new THREE.Matrix4();
+const _q1 = new THREE.Quaternion();
+const _q2 = new THREE.Quaternion();
+const _v1 = new THREE.Vector3();
+const _v2 = new THREE.Vector3();
+const _v3 = new THREE.Vector3();
+
+/** Rotation that maps the orthonormal frame (a0, b0, a0 x b0) onto (a, b, a x b). b is made perpendicular. */
+function frameDelta(a0: THREE.Vector3, b0: THREE.Vector3, a: THREE.Vector3, b: THREE.Vector3, out: THREE.Quaternion) {
+  const x0 = a0.clone().normalize();
+  const y0 = b0.clone().addScaledVector(x0, -b0.dot(x0)).normalize();
+  const z0 = new THREE.Vector3().crossVectors(x0, y0);
+  const x1 = a.clone().normalize();
+  const y1 = b.clone().addScaledVector(x1, -b.dot(x1)).normalize();
+  const z1 = new THREE.Vector3().crossVectors(x1, y1);
+  _m1.makeBasis(x0, y0, z0);
+  _m2.makeBasis(x1, y1, z1);
+  _m1.transpose();
+  _m2.multiply(_m1);
+  return out.setFromRotationMatrix(_m2);
+}
+
+export function attachSkinnedDriver(
+  rig: KiwiDriverRig,
+  gltf: { scene: THREE.Object3D },
+  chassisGroup: THREE.Group,
+  steeringWheel: THREE.Group
+): SkinnedDriver {
+  const figure = cloneSkinned(gltf.scene);
+  figure.name = 'skinned-driver';
+  const bodyGroup = new THREE.Group();
+  bodyGroup.name = 'skinned-driver-body';
+  const armsGroup = new THREE.Group();
+  armsGroup.name = 'skinned-driver-arms';
+  figure.add(bodyGroup, armsGroup);
+  const skinned: THREE.SkinnedMesh[] = [];
+  figure.traverse((o) => {
+    const sm = o as THREE.SkinnedMesh;
+    if (sm.isSkinnedMesh) skinned.push(sm);
+  });
+  figure.updateMatrixWorld(true);
+  for (const sm of skinned) {
+    // Blender names the material slices arms_1, arms_2 ... / body_1 ...
+    (sm.name.startsWith('arms') ? armsGroup : bodyGroup).attach(sm);
+    sm.castShadow = true;
+    sm.receiveShadow = true;
+    sm.frustumCulled = false; // bind-pose bounds do not follow the IK
+  }
+
+  const bone = (name: string) => {
+    const b = figure.getObjectByName(name) as THREE.Bone | undefined;
+    if (!b) throw new Error(`skinned driver: bone ${name} missing`);
+    return b;
+  };
+
+  // Rest data in figure space (the figure is at the origin of its own frame here).
+  const restQ = (b: THREE.Bone) => b.getWorldQuaternion(new THREE.Quaternion());
+  const restP = (b: THREE.Bone) => b.getWorldPosition(new THREE.Vector3());
+  const chain = (upper: string, lower: string, end: string): ChainRest => {
+    const u = bone(upper);
+    const l = bone(lower);
+    const e = bone(end);
+    const pu = restP(u);
+    const pl = restP(l);
+    const pe = restP(e);
+    return {
+      upper: u,
+      lower: l,
+      end: e,
+      lenUpper: pl.distanceTo(pu),
+      lenLower: pe.distanceTo(pl),
+      qUpper: restQ(u),
+      qLower: restQ(l),
+      qEnd: restQ(e),
+      upper0: pl.clone().sub(pu).normalize(),
+      lower0: pe.clone().sub(pl).normalize(),
+    };
+  };
+  const hand = (side: Side): HandRest => {
+    const c = chain(`upperarm_${side}`, `forearm_${side}`, `hand_${side}`);
+    const grip = bone(`grip_${side}`);
+    const x = side === 'L' ? 1 : -1;
+    return {
+      ...c,
+      grip,
+      gripOffset0: restP(grip).sub(restP(c.end)),
+      d0: new THREE.Vector3(0, -1, 0),
+      n0: new THREE.Vector3(-x, 0, 0),
+      g0: new THREE.Vector3(0, 0, 1),
+    };
+  };
+  const hands: Record<Side, HandRest> = { L: hand('L'), R: hand('R') };
+  const legs: Record<Side, ChainRest> = {
+    L: chain('thigh_L', 'shin_L', 'foot_L'),
+    R: chain('thigh_R', 'shin_R', 'foot_R'),
+  };
+  // The foot bone runs ankle -> toe in the rest pose (bone +Y).
+  const toeRest: Record<Side, THREE.Vector3> = {
+    L: new THREE.Vector3(0, 1, 0).applyQuaternion(legs.L.qEnd),
+    R: new THREE.Vector3(0, 1, 0).applyQuaternion(legs.R.qEnd),
+  };
+  const hips = bone('hips');
+  const head = bone('head');
+  const neck = bone('neck');
+  const hipRestY = restP(hips).y;
+  const restLocal = new Map<THREE.Bone, THREE.Quaternion>();
+  figure.traverse((o) => {
+    if ((o as THREE.Bone).isBone) restLocal.set(o as THREE.Bone, o.quaternion.clone());
+  });
+
+  // Put the figure in the root so its hip joint lands on the seat.
+  // The root sits at the driver's x already (-0.23), so the figure is centred on the steering column.
+  figure.position.set(
+    HIP_IN_CHASSIS.x,
+    HIP_IN_CHASSIS.y - hipRestY - rig.root.position.y,
+    HIP_IN_CHASSIS.z - rig.root.position.z
+  );
+  rig.root.add(figure);
+
+  // ---- helpers in figure space ----
+  const figInv = new THREE.Matrix4();
+  const figQuatInv = new THREE.Quaternion();
+  const toFigure = (worldPoint: THREE.Vector3, out: THREE.Vector3) => out.copy(worldPoint).applyMatrix4(figInv);
+  const dirToFigure = (worldDir: THREE.Vector3, out: THREE.Vector3) =>
+    out.copy(worldDir).applyQuaternion(figQuatInv).normalize();
+  const figPos = (b: THREE.Object3D, out: THREE.Vector3) => toFigure(b.getWorldPosition(out), out);
+  const setFigQuat = (b: THREE.Bone, qFig: THREE.Quaternion) => {
+    const parent = b.parent!;
+    parent.getWorldQuaternion(_q1);
+    _q1.premultiply(figQuatInv); // parent rotation in figure space
+    b.quaternion.copy(_q1.invert().multiply(qFig));
+    b.updateMatrixWorld(true);
+  };
+  const rotateFig = (b: THREE.Bone, axisFig: THREE.Vector3, angle: number) => {
+    b.getWorldQuaternion(_q2).premultiply(figQuatInv);
+    _q2.premultiply(_q1.setFromAxisAngle(axisFig, angle));
+    setFigQuat(b, _q2.clone());
+  };
+
+  /** Two-bone solve; returns the elbow/knee position and the reached end position (figure space). */
+  const solveTwoBone = (
+    c: ChainRest,
+    target: THREE.Vector3,
+    pole: THREE.Vector3,
+    hinge0: THREE.Vector3,
+    endFrame: ((lowerDir: THREE.Vector3) => THREE.Quaternion) | null
+  ) => {
+    const S = figPos(c.upper, new THREE.Vector3());
+    const toT = target.clone().sub(S);
+    const a = c.lenUpper;
+    const b = c.lenLower;
+    const dist = THREE.MathUtils.clamp(toT.length(), Math.abs(a - b) + 1e-3, a + b - 1e-4);
+    const dir = toT.normalize();
+    const cos = THREE.MathUtils.clamp((a * a + dist * dist - b * b) / (2 * a * dist), -1, 1);
+    const sin = Math.sqrt(1 - cos * cos);
+    const p = pole.clone().addScaledVector(dir, -pole.dot(dir));
+    if (p.lengthSq() < 1e-8) p.set(1, 0, 0).addScaledVector(dir, -dir.x);
+    p.normalize();
+    const E = S.clone().addScaledVector(dir, a * cos).addScaledVector(p, a * sin);
+    const T = S.clone().addScaledVector(dir, dist);
+    const u = E.clone().sub(S).normalize();
+    const f = T.clone().sub(E).normalize();
+    const h = new THREE.Vector3().crossVectors(u, f);
+    if (h.lengthSq() < 1e-8) h.crossVectors(u, p);
+    h.normalize();
+    // Hinge axes in the rest pose: the rest limb is nearly straight, so give the flexion axis explicitly.
+    frameDelta(c.upper0, hinge0, u, h, _q2);
+    setFigQuat(c.upper, _q2.multiply(c.qUpper).clone());
+    if (endFrame) {
+      setFigQuat(c.lower, endFrame(f));
+    } else {
+      frameDelta(c.lower0, hinge0, f, h, _q2);
+      setFigQuat(c.lower, _q2.multiply(c.qLower).clone());
+    }
+    return { E, T, f };
+  };
+
+  const elbowHinge0 = new THREE.Vector3(-1, 0, 0);
+  const kneeHinge0 = new THREE.Vector3(1, 0, 0);
+  const lastTargets: SkinnedDriver['lastTargets'] = {
+    L: { point: new THREE.Vector3(), tangent: new THREE.Vector3() },
+    R: { point: new THREE.Vector3(), tangent: new THREE.Vector3() },
+  };
+
+  const wheelPlane = new THREE.Matrix4();
+  const tiltOnly = new THREE.Quaternion();
+  const pW = new THREE.Vector3();
+  const tW = new THREE.Vector3();
+  const chassisInv = new THREE.Matrix4();
+
+  const placeHand = (side: Side, wheelRot: number) => {
+    const hr = hands[side];
+    const x = side === 'L' ? 1 : -1;
+    const theta = gripAngle(side, wheelRot);
+    pW.set(RIM_RADIUS * Math.sin(theta), 0, RIM_RADIUS * Math.cos(theta)).applyMatrix4(wheelPlane);
+    // Thumb side runs along the rim towards 12 o'clock: d(theta) is (cos, 0, -sin); towards 12 is -x * that.
+    tW.set(Math.cos(theta), 0, -Math.sin(theta)).multiplyScalar(-x).transformDirection(wheelPlane);
+    lastTargets[side].point.copy(pW).applyMatrix4(chassisInv);
+    lastTargets[side].tangent.copy(tW).transformDirection(chassisInv);
+
+    const P = toFigure(pW, new THREE.Vector3());
+    const g = dirToFigure(tW, new THREE.Vector3());
+    const S = figPos(hr.upper, new THREE.Vector3());
+    // Forearm direction guess, refined twice: hand frame depends on the forearm, the wrist on the hand frame.
+    let fore = P.clone().sub(S).normalize();
+    // Elbows hang down and back; the right (outer) elbow is tucked in so the sleeve stays inside the body side
+    // (chassis x -0.46), the left one may open out a little towards the passenger.
+    const pole = new THREE.Vector3(side === 'L' ? 0.3 : 0.12, -0.9, -0.35).normalize();
+    const R = new THREE.Quaternion();
+    for (let pass = 0; pass < 3; pass++) {
+      const d = fore.clone().addScaledVector(g, -fore.dot(g));
+      if (d.lengthSq() < 1e-6) d.set(0, 0, 1);
+      d.normalize();
+      // Hand frame (d fingers, g bar axis, palm normal n = d x g for the left hand, g x d for the right) is the
+      // rest frame turned by R; the rest frames have the same handedness, so mapping (d, g) fixes n too.
+      frameDelta(hr.d0, hr.g0, d, g, R);
+      const W = P.clone().sub(hr.gripOffset0.clone().applyQuaternion(R));
+      const S2 = figPos(hr.upper, new THREE.Vector3());
+      const toW = W.clone().sub(S2);
+      const dist = Math.min(toW.length(), hr.lenUpper + hr.lenLower - 1e-4);
+      const dir = toW.normalize();
+      const cos = (hr.lenUpper ** 2 + dist ** 2 - hr.lenLower ** 2) / (2 * hr.lenUpper * dist);
+      const pp = pole.clone().addScaledVector(dir, -pole.dot(dir)).normalize();
+      const E = S2.clone().addScaledVector(dir, hr.lenUpper * cos).addScaledVector(pp, hr.lenUpper * Math.sqrt(Math.max(0, 1 - cos * cos)));
+      fore = W.clone().sub(E).normalize();
+      if (pass === 2) {
+        const nRest = hr.n0.clone();
+        const handQ = R.clone().multiply(hr.qEnd);
+        solveTwoBone(hr, W, pole, elbowHinge0, (f) => {
+          // Forearm twists with the hand (pronation), hinge at the wrist only.
+          const nNow = nRest.clone().applyQuaternion(R);
+          frameDelta(hr.lower0, hr.n0, f, nNow, _q2);
+          return _q2.multiply(hr.qLower).clone();
+        });
+        setFigQuat(hr.end, handQ);
+      }
+    }
+  };
+
+  const placeFoot = (side: Side) => {
+    const c = legs[side];
+    const pedal = side === 'L' ? PEDAL_LEFT : PEDAL_RIGHT;
+    _v1.copy(pedal);
+    chassisGroup.localToWorld(_v1);
+    const pedalFig = toFigure(_v1, new THREE.Vector3());
+    // Ankle above and behind the pedal pad; sole on the pad, toe raised ~25 degrees.
+    const toe = new THREE.Vector3(0, Math.sin(0.44), Math.cos(0.44));
+    const ankle = pedalFig.clone().addScaledVector(toe, -0.06).add(_v3.set(0, 0.075, 0));
+    const x = side === 'L' ? 1 : -1;
+    // Knees up and forward; the right knee stays inside the body side, the left may open a little.
+    solveTwoBone(c, ankle, new THREE.Vector3(x > 0 ? 0.25 : -0.05, 1, 0.25), kneeHinge0, null);
+    frameDelta(toeRest[side], new THREE.Vector3(1, 0, 0), toe, new THREE.Vector3(1, 0, 0), _q2);
+    setFigQuat(c.end, _q2.multiply(c.qEnd).clone());
+  };
+
+  const updatePose: KiwiDriverRig['updatePose'] = (
+    wheelObj,
+    speedMps,
+    roll,
+    steerAngle,
+    elapsed,
+    headYawOffset = 0,
+    headPitchOffset = 0
+  ) => {
+    for (const [b, q] of restLocal) b.quaternion.copy(q);
+    figure.updateMatrixWorld(true);
+    figInv.copy(figure.matrixWorld).invert();
+    figure.getWorldQuaternion(figQuatInv).invert();
+    chassisInv.copy(chassisGroup.matrixWorld).invert();
+
+    // Body: lean into turns and road shake (same amounts as the primitive driver), head follows the road.
+    const roadVib = Math.max(0, Math.sin(elapsed * 22) * Math.min(0.012, speedMps * 0.0012));
+    const leanZ = THREE.MathUtils.clamp(-roll * 0.45 - steerAngle * 0.08, -0.12, 0.03);
+    rotateFig(hips, _v2.set(0, 0, 1), leanZ);
+    rotateFig(bone('spine'), _v2.set(1, 0, 0), 0.05 + roadVib * 2);
+    const yaw =
+      THREE.MathUtils.clamp(steerAngle * 0.55, -0.35, 0.35) + THREE.MathUtils.clamp(headYawOffset, -1.2, 1.2);
+    const pitch = Math.sin(elapsed * 2.1) * 0.03 - THREE.MathUtils.clamp(headPitchOffset, -0.5, 0.5);
+    rotateFig(neck, _v2.set(0, 1, 0), yaw * 0.4);
+    rotateFig(head, _v2.set(0, 1, 0), yaw * 0.6);
+    rotateFig(head, _v2.set(1, 0, 0), -pitch);
+
+    // Wheel plane: the wheel's position and tilt, without its spin.
+    const parent = wheelObj.parent!;
+    tiltOnly.setFromEuler(new THREE.Euler(wheelObj.rotation.x, 0, 0));
+    wheelPlane.compose(wheelObj.position, tiltOnly, new THREE.Vector3(1, 1, 1)).premultiply(parent.matrixWorld);
+    const wheelRot = wheelObj.rotation.y;
+    placeHand('L', wheelRot);
+    placeHand('R', wheelRot);
+    placeFoot('L');
+    placeFoot('R');
+  };
+
+  const setFirstPersonMode = (isCockpit: boolean) => {
+    bodyGroup.visible = !isCockpit;
+    armsGroup.visible = true;
+  };
+
+  return {
+    figure,
+    bodyGroup,
+    armsGroup,
+    grips: { L: hands.L.grip, R: hands.R.grip },
+    lastTargets,
+    updatePose,
+    setFirstPersonMode,
+  };
+}
+
+/**
+ * Swap the primitive driver in `rig` for the skinned one. The primitive meshes are hidden (kept for the
+ * fallback and the seat audit's named anchors); rig.updatePose / setFirstPersonMode / bodyAndHeadGroup now
+ * drive the skinned figure.
+ */
+export function adoptSkinnedDriver(
+  rig: KiwiDriverRig,
+  gltf: { scene: THREE.Object3D },
+  chassisGroup: THREE.Group,
+  steeringWheel: THREE.Group,
+  isFirstPerson: boolean
+): SkinnedDriver {
+  const primitives = [...rig.root.children];
+  const driver = attachSkinnedDriver(rig, gltf, chassisGroup, steeringWheel);
+  for (const c of primitives) {
+    c.visible = false;
+    c.userData.replacedBySkinned = true; // the seat audit ignores the hidden fallback
+  }
+  rig.bodyAndHeadGroup = driver.bodyGroup;
+  rig.updatePose = driver.updatePose;
+  rig.setFirstPersonMode = driver.setFirstPersonMode;
+  rig.skinned = driver;
+  driver.setFirstPersonMode(isFirstPerson);
+  driver.updatePose(steeringWheel, 0, 0, 0, 0, 0, 0);
+  return driver;
+}

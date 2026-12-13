@@ -1,0 +1,291 @@
+"""A 1914 townsman as a skinned figure: one armature, a "body" mesh and an "arms" mesh that share it, and
+three clips (idle, walk, sit). Spec: tools/assets/specs/figure-*.json.
+
+Rest pose: standing, facing +Z, arms hanging, origin on the ground between the feet. Every joint position is
+derived from the spec's height, so a taller or shorter figure keeps its parts joined.
+
+The hands are modelled closed round a bar of the steering rim's section. Each hand has a non-deforming
+`grip_L` / `grip_R` bone whose head is the centre of that bar and whose axis runs along it, so the game can put
+the bar on the rim exactly (src/sim/driverRig.ts) and a test can measure how far a hand is from the rim.
+The same closed hand reads as a relaxed fist when the figure walks.
+"""
+
+from __future__ import annotations
+
+import math
+
+from mathutils import Vector
+
+from . import rig
+from .common import Assembly
+
+
+def joints(h: float) -> dict:
+    s = h / 1.72
+    J = {
+        "root": (0, 0, 0),
+        "hips": (0, 0.97, 0),
+        "spine": (0, 1.07, 0),
+        "chest": (0, 1.24, 0),
+        "neck": (0, 1.45, 0.0),
+        "head": (0, 1.53, 0.01),
+        "headTop": (0, 1.72, 0.01),
+    }
+    for side, x in (("L", 1), ("R", -1)):
+        J[f"shoulder_{side}"] = (x * 0.185, 1.415, -0.005)
+        J[f"elbow_{side}"] = (x * 0.215, 1.125, -0.02)
+        J[f"wrist_{side}"] = (x * 0.225, 0.865, 0.01)
+        J[f"hip_{side}"] = (x * 0.095, 0.93, 0.0)
+        J[f"knee_{side}"] = (x * 0.1, 0.505, 0.015)
+        J[f"ankle_{side}"] = (x * 0.1, 0.085, -0.02)
+        J[f"toe_{side}"] = (x * 0.105, 0.02, 0.15)
+    return {k: tuple(c * s for c in v) for k, v in J.items()}
+
+
+def hand_frame(side: str):
+    """Rest-pose hand frame: d = wrist -> knuckles, n = palm normal (towards the bar), g = bar axis (thumb side)."""
+    x = 1 if side == "L" else -1
+    d = Vector((0, -1, 0))
+    n = Vector((-x, 0, 0))  # palms face the thighs
+    g = Vector((0, 0, 1))   # thumbs forward
+    return d, n, g
+
+
+BAR_RADIUS = 0.019       # steering rim section (src/sim/modelTGeometry.ts torus tube 0.018) plus a hair
+GRIP_ALONG = 0.082       # wrist -> bar centre along d
+GRIP_OUT = 0.038         # palm plane -> bar centre along n
+
+
+def grip_centre(J, side):
+    d, n, g = hand_frame(side)
+    return Vector(J[f"wrist_{side}"]) + d * GRIP_ALONG + n * GRIP_OUT
+
+
+def build_hand(asm: Assembly, J, side: str, material: str, cuff_material: str | None):
+    d, n, g = hand_frame(side)
+    w = Vector(J[f"wrist_{side}"])
+    bone = f"hand_{side}"
+    C = grip_centre(J, side)
+    # Palm: a flattened lathe from the wrist to the knuckles.
+    # The lathe frame is (u = d x g, v = d x u): u is across the palm's thickness, v across its width.
+    asm.lathe(w - d * 0.01, d, [(0.0, 0.0), (0.028, 0.004), (0.036, 0.03), (0.042, 0.062), (0.034, 0.08), (0.0, 0.086)],
+              12, material, weights=bone, ref=g, scale_uv=(0.42, 1.0))
+    # Four fingers wrapped round the bar: arcs about C in the (d, n) plane, from the knuckle line round the far
+    # side of the bar and back under it towards the palm.
+    for k, (off, reach, r) in enumerate(((0.027, 250, 0.0095), (0.009, 262, 0.0102), (-0.009, 252, 0.0098),
+                                          (-0.026, 232, 0.0085))):
+        rad = BAR_RADIUS + r + 0.001
+        knuckle = w + d * 0.08 + g * off
+        rel = knuckle - C
+        a0 = math.atan2(rel.dot(n), rel.dot(d))
+        pts = [knuckle - d * 0.012]
+        for i in range(9):
+            a = a0 + math.radians(reach) * i / 8
+            pts.append(C + (d * math.cos(a) + n * math.sin(a)) * rad + g * off)
+        radii = [r * 1.1] + [r * (1.0 - 0.25 * i / 8) for i in range(9)]
+        asm.tube(pts, radii, 7, material, weights=bone)
+    # Thumb: from the heel of the hand over the bar, lying along it on the far side.
+    t0 = w + d * 0.025 + n * 0.022 + g * 0.03
+    t1 = C - n * 0.004 + d * 0.004 + g * 0.05
+    t2 = C + d * (BAR_RADIUS + 0.009) + g * 0.052
+    t3 = C + d * (BAR_RADIUS + 0.008) - n * 0.01 + g * 0.03
+    asm.tube([t0, t1, t2, t3], [0.012, 0.011, 0.0095, 0.008], 7, material, weights=bone)
+    if cuff_material:
+        # Gauntlet cuff flaring back over the sleeve end.
+        asm.lathe(w, -d, [(0.034, -0.012), (0.04, 0.03), (0.047, 0.075), (0.045, 0.08)], 12, cuff_material,
+                  weights=f"forearm_{side}", ref=g, smooth=True, scale_uv=(0.8, 1.0))
+
+
+def build(spec: dict):
+    f = spec["figure"]
+    J = joints(f["height"])
+    mats = spec["materials"]
+    outfit = f["outfit"]
+    coat = "coat" if "coat" in mats else "overalls"
+    legs = "trousers" if "trousers" in mats else "overalls"
+    skin = "skin"
+    gloves = "gloves" if f.get("gloves") else skin
+
+    bones = [
+        ("root", None, J["root"], (0, 0, 0.15)),
+        ("hips", "root", J["hips"], J["spine"]),
+        ("spine", "hips", J["spine"], J["chest"]),
+        ("chest", "spine", J["chest"], J["neck"]),
+        ("neck", "chest", J["neck"], J["head"]),
+        ("head", "neck", J["head"], J["headTop"]),
+    ]
+    for s in ("L", "R"):
+        bones += [
+            (f"upperarm_{s}", "chest", J[f"shoulder_{s}"], J[f"elbow_{s}"]),
+            (f"forearm_{s}", f"upperarm_{s}", J[f"elbow_{s}"], J[f"wrist_{s}"]),
+            (f"hand_{s}", f"forearm_{s}", J[f"wrist_{s}"], tuple(Vector(J[f"wrist_{s}"]) + Vector((0, -0.08, 0)))),
+            (f"grip_{s}", f"hand_{s}", tuple(grip_centre(J, s)),
+             tuple(grip_centre(J, s) + hand_frame(s)[2] * 0.06)),
+            (f"thigh_{s}", "hips", J[f"hip_{s}"], J[f"knee_{s}"]),
+            (f"shin_{s}", f"thigh_{s}", J[f"knee_{s}"], J[f"ankle_{s}"]),
+            (f"foot_{s}", f"shin_{s}", J[f"ankle_{s}"], J[f"toe_{s}"]),
+        ]
+    arm = rig.build_armature(spec["id"] + "-rig", bones)
+
+    # ---------------- body mesh ----------------
+    vc = spec.get("vertexColors", True)
+    body = Assembly("body", mats, seed=spec.get("seed", 1914), vertex_colors=vc)
+    # Torso: elliptical rings from the coat hem to the shoulders, weighted hips -> spine -> chest by height.
+    hem = 0.80 if outfit == "farmer" else 0.86
+    torso = [(hem, 0.175, 0.125), (0.9, 0.17, 0.12), (0.98, 0.165, 0.115), (1.08, 0.155, 0.11),
+             (1.18, 0.16, 0.115), (1.28, 0.175, 0.12), (1.36, 0.18, 0.118), (1.42, 0.16, 0.1), (1.46, 0.08, 0.07)]
+    sy = f["height"] / 1.72
+    weights_torso = rig.blend_y([(0, "hips"), (1.07 * sy, "spine"), (1.24 * sy, "chest")], 0.05 * sy)
+    ring_pts = []
+    for y, rx, rz in torso:
+        ring_pts.append([(rx * math.cos(a) * sy, y * sy, (rz * math.sin(a) + 0.005) * sy)
+                         for a in (2 * math.pi * i / 16 for i in range(16))])
+    asm_grid = [[ring_pts[i][j] for j in range(16)] for i in range(len(torso))]
+    body.sheet(asm_grid, 0.012, coat, weights=weights_torso, closed_u=True)
+    # Shirt front / collar and tie in the coat's V.
+    neck_base = Vector(J["neck"])
+    body.lathe(neck_base + Vector((0, -0.02, 0)), (0, 1, 0), [(0.058, 0.0), (0.06, 0.035), (0.052, 0.05)], 12,
+               "shirt", weights="neck")
+    if outfit == "farmer":
+        body.box((0, 1.33 * sy, 0.118 * sy), (0.07, 0.2, 0.012), "shirt", weights="chest")
+        body.box((0, 1.33 * sy, 0.126 * sy), (0.03, 0.17, 0.01), "tie", weights="chest")
+        # Coat buttons
+        for y in (1.1, 1.18, 1.26):
+            body.ellipsoid((0, y * sy, 0.128 * sy), (0.008, 0.008, 0.004), 6, 4, "boots",
+                           weights=weights_torso)
+    else:
+        # Overall bib with straps over a collarless shirt.
+        body.box((0, 1.27 * sy, 0.122 * sy), (0.2, 0.22, 0.012), "overalls", weights="chest")
+        for x in (-1, 1):
+            body.box((x * 0.08 * sy, 1.39 * sy, 0.05 * sy), (0.035, 0.012, 0.16), "overalls", weights="chest",
+                     rotation=None)
+    # Neck
+    body.lathe(Vector(J["neck"]) - Vector((0, 0.02, 0)), (0, 1, 0), [(0.05, 0.0), (0.048, 0.1)], 10, skin,
+               weights="neck")
+    # Head: skull, jaw, nose, ears, eyes, moustache.
+    hc = Vector(J["head"]) + Vector((0, 0.1, 0.0)) * sy
+    body.ellipsoid(hc, (0.083 * sy, 0.105 * sy, 0.095 * sy), 14, 10, skin, weights="head")
+    body.ellipsoid(hc + Vector((0, -0.055, 0.03)) * sy, (0.068 * sy, 0.055 * sy, 0.07 * sy), 12, 8, skin,
+                   weights="head")
+    body.lathe(hc + Vector((0, -0.005, 0.088)) * sy, (0, -0.35, 1), [(0.012, 0.0), (0.016, 0.02), (0.0, 0.034)], 8,
+               skin, weights="head")
+    for x in (-1, 1):
+        body.ellipsoid(hc + Vector((x * 0.084, 0.0, -0.005)) * sy, (0.012, 0.03, 0.02), 8, 6, skin, weights="head")
+        body.ellipsoid(hc + Vector((x * 0.032, 0.022, 0.082)) * sy, (0.011, 0.007, 0.006), 8, 5, "eyes",
+                       weights="head")
+        body.box(hc + Vector((x * 0.032, 0.042, 0.088)) * sy, (0.03, 0.007, 0.01), "hair", weights="head")
+    if f.get("moustache"):
+        body.tube([hc + Vector((-0.032, -0.04, 0.085)) * sy, hc + Vector((0, -0.033, 0.094)) * sy,
+                   hc + Vector((0.032, -0.04, 0.085)) * sy], [0.007, 0.01, 0.007], 6, "hair", weights="head")
+    # Hair at the back and sides under the cap.
+    body.ellipsoid(hc + Vector((0, 0.01, -0.012)) * sy, (0.086 * sy, 0.09 * sy, 0.092 * sy), 12, 8, "hair",
+                   weights="head")
+    # Flat cap: crown, band and peak.
+    cap_c = hc + Vector((0, 0.07, 0.0)) * sy
+    body.lathe(cap_c, (0, 1, 0), [(0.093 * sy, 0.0), (0.1 * sy, 0.02), (0.095 * sy, 0.045), (0.0, 0.055)], 16,
+               "hat", weights="head", ref=(0, 0, 1), scale_uv=(1.0, 1.12))
+    body.prism([(-0.075, 0.0), (0.075, 0.0), (0.06, 0.06), (0.0, 0.072), (-0.06, 0.06)],
+               cap_c + Vector((0, 0.008, 0.085)) * sy, (1, 0, 0), (0, 0.16, 1), 0.008, "hat", weights="head")
+    # Legs (trousers) from the hips to the ankles, weighted across hip and knee; turned-up cuffs; boots.
+    for s, x in (("L", 1), ("R", -1)):
+        hip, knee, ankle = Vector(J[f"hip_{s}"]), Vector(J[f"knee_{s}"]), Vector(J[f"ankle_{s}"])
+        top = hip + Vector((0, 0.05, 0))
+        pts = [top, hip.lerp(knee, 0.35), hip.lerp(knee, 0.75), knee, knee.lerp(ankle, 0.3), knee.lerp(ankle, 0.75),
+               ankle + Vector((0, 0.03, 0))]
+        radii = [0.085, 0.075, 0.062, 0.058, 0.055, 0.05, 0.052]
+        upper = rig.blend_along(hip, knee, "hips", f"thigh_{s}", 0.0, 0.12)
+        lower = rig.blend_along(hip, ankle, f"thigh_{s}", f"shin_{s}", 0.5, 0.05)
+
+        def wl(co, upper=upper, lower=lower, hip=hip, knee=knee, s=s):
+            if (Vector(co) - hip).dot(knee - hip) < 0.15 * (knee - hip).length_squared:
+                return upper(co)
+            return lower(co)
+
+        body.tube(pts, [r * sy for r in radii], 12, legs, weights=wl)
+        # Boot: sole, upper and toe cap, rigid to the foot.
+        toe = Vector(J[f"toe_{s}"])
+        body.lathe(ankle + Vector((0, 0.04, -0.03)), (0, -1, 0.0), [(0.045, 0.0), (0.05, 0.06), (0.0, 0.085)], 10,
+                   "boots", weights=f"foot_{s}")
+        body.tube([Vector((ankle.x, 0.045, ankle.z - 0.03)), Vector((toe.x, 0.04, toe.z - 0.03)),
+                   Vector((toe.x, 0.035, toe.z + 0.02))], [(0.045, 0.04), (0.046, 0.035), (0.035, 0.028)], 10,
+                  "boots", weights=f"foot_{s}")
+        body.box((ankle.x, 0.006, (ankle.z + toe.z) / 2 + 0.005), (0.09, 0.012, 0.29), "boots", weights=f"foot_{s}",
+                 bevel=0.004)
+    body_obj = body.to_object()
+    body_obj.name = "body"
+    body_obj.data.name = "body"
+    rig.skin(body_obj, arm)
+
+    # ---------------- arms mesh (sleeves + hands) ----------------
+    arms = Assembly("arms", mats, seed=spec.get("seed", 1914) + 1, vertex_colors=vc)
+    for s, x in (("L", 1), ("R", -1)):
+        sh, el, wr = Vector(J[f"shoulder_{s}"]), Vector(J[f"elbow_{s}"]), Vector(J[f"wrist_{s}"])
+        top = sh + Vector((-x * 0.03, 0.04, 0))
+        pts = [top, sh.lerp(el, 0.15), sh.lerp(el, 0.6), el, el.lerp(wr, 0.4), el.lerp(wr, 0.9),
+               wr + Vector((0, 0.0, 0))]
+        radii = [0.06, 0.06, 0.054, 0.05, 0.047, 0.043, 0.045]
+        w_up = rig.blend_along(sh, el, "chest", f"upperarm_{s}", 0.02, 0.1)
+        w_low = rig.blend_along(sh, wr, f"upperarm_{s}", f"forearm_{s}", 0.53, 0.05)
+
+        def wa(co, w_up=w_up, w_low=w_low, sh=sh, el=el):
+            if (Vector(co) - sh).dot(el - sh) < 0.25 * (el - sh).length_squared:
+                return w_up(co)
+            return w_low(co)
+
+        arms.tube(pts, [r * sy for r in radii], 12, coat, weights=wa)
+        # Shirt cuff
+        arms.lathe(wr + Vector((0, 0.012, 0)), (0, -1, 0), [(0.04, 0.0), (0.04, 0.014)], 10, "shirt",
+                   weights=f"forearm_{s}")
+        build_hand(arms, J, s, gloves, "gloves" if f.get("gloves") else None)
+    arms_obj = arms.to_object()
+    arms_obj.name = "arms"
+    arms_obj.data.name = "arms"
+    rig.skin(arms_obj, arm)
+
+    # ---------------- clips ----------------
+    X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
+    D = rig.deg
+
+    def walk(ph):
+        a = math.sin(2 * math.pi * ph)
+        b = math.sin(2 * math.pi * ph + math.pi / 2)
+        knee_l = max(0.0, -math.sin(2 * math.pi * ph - 0.6))
+        knee_r = max(0.0, math.sin(2 * math.pi * ph - 0.6))
+        pose = {
+            "thigh_L": [(X, D(-24) * a)], "thigh_R": [(X, D(24) * a)],
+            "shin_L": [(X, D(55) * knee_l + D(4))], "shin_R": [(X, D(55) * knee_r + D(4))],
+            "foot_L": [(X, D(-10) * a)], "foot_R": [(X, D(10) * a)],
+            "upperarm_L": [(X, D(18) * a), (Z, D(5))], "upperarm_R": [(X, D(-18) * a), (Z, D(-5))],
+            "forearm_L": [(X, D(-14) + D(-8) * max(0, -a))], "forearm_R": [(X, D(-14) + D(-8) * max(0, a))],
+            "spine": [(Y, D(4) * a)], "chest": [(Y, D(-7) * a), (X, D(3))],
+            "head": [(Y, D(3) * a)],
+        }
+        return pose, (0, -0.018 * abs(b) * sy + 0.0, 0)
+
+    def idle(ph):
+        a = math.sin(2 * math.pi * ph)
+        pose = {
+            "chest": [(X, D(1.5) * a)], "neck": [(X, D(-1) * a)],
+            "head": [(Y, D(6) * math.sin(2 * math.pi * ph + 1.0))],
+            "upperarm_L": [(Z, D(3)), (X, D(2) * a)], "upperarm_R": [(Z, D(-3)), (X, D(2) * a)],
+            "forearm_L": [(X, D(-12))], "forearm_R": [(X, D(-12))],
+            "hips": [(Z, D(1.2) * a)],
+        }
+        return pose, (0, 0, 0)
+
+    def sit(_ph):
+        pose = {
+            "thigh_L": [(X, D(-88)), (Y, D(-6))], "thigh_R": [(X, D(-88)), (Y, D(6))],
+            "shin_L": [(X, D(84))], "shin_R": [(X, D(84))],
+            "foot_L": [(X, D(-4))], "foot_R": [(X, D(-4))],
+            "spine": [(X, D(-4))],
+            "upperarm_L": [(X, D(-22)), (Z, D(6))], "upperarm_R": [(X, D(-22)), (Z, D(-6))],
+            "forearm_L": [(X, D(-60))], "forearm_R": [(X, D(-60))],
+        }
+        return pose, (0, 0, 0)
+
+    root = "root"
+    rig.add_clip(arm, "idle", rig.cycle(8, 72, idle), root)
+    rig.add_clip(arm, "walk", rig.cycle(8, 26, walk), root)
+    rig.add_clip(arm, "sit", [(0, *sit(0)), (1, *sit(0))], root)
+    return [arm, body_obj, arms_obj]
