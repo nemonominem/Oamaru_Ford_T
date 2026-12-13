@@ -230,7 +230,7 @@ export const TELEGRAPH_POLE_SPECS: readonly [number, number, number][] = [
 
 /** Mooring bollards on the south edge of Sumpter Wharf (x, z), solid to the car (13 Dec playtest, steamer moored alongside). */
 export const WHARF_MOORING_BOLLARDS: readonly [number, number][] = [
-  [124.5, -6.75], [139, -6.75], [152, -6.75], [165.5, -6.75],
+  [124.5, -6.75], [139, -6.75], [152, -6.75], [167.2, -6.75],
 ];
 
 export interface StaticPropCollider {
