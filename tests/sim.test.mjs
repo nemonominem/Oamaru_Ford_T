@@ -9,6 +9,7 @@ const { TOTAL_CIRCUIT_LEN, projectToCircuitLoop, sampleCircuitLoop } = await imp
 const { createDefaultGameState, validateAndNormalizeGameState } = await import('../src/sim/gameState.ts');
 const { ModelTAudioEngine } = await import('../src/sim/audio.ts');
 const { createArthurTourController } = await import('../src/sim/arthurTour.ts');
+const { getSeasonClimateInfo, computeCelestialLight } = await import('../src/sim/climate.ts');
 
 const ENV = {
   weather: 'clear',
@@ -1122,6 +1123,20 @@ test('C-046: Mechanic Arthur and Captain Pike have distinct voices and engine du
     }
   }
 });
+
+test('C-035: Oamaru 1914 NZMT (GMT+11:30) solar noon is ~12.1 h across the year', () => {
+  for (const day of [80, 172, 265, 355]) {
+    const info = getSeasonClimateInfo(day);
+    const solarNoon = (info.sunriseHour + info.sunsetHour) / 2;
+    assert.ok(
+      Math.abs(solarNoon - 12.1) < 0.02,
+      `day ${day}: expected 1914 NZMT solar noon ~12.1 h, got ${solarNoon.toFixed(4)} h`
+    );
+    const peak = computeCelestialLight(day, 12.1);
+    assert.ok(peak.sunSin > 0.999, `day ${day}: expected sunSin ~ 1.0 at 12.1 h, got ${peak.sunSin}`);
+  }
+});
+
 
 
 

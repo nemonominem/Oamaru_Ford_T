@@ -12,6 +12,8 @@ export interface SeasonClimateInfo {
   baseNightTempC: number;
 }
 
+export const OAMARU_SOLAR_NOON_NZMT = 12.1;
+
 /**
  * Computes Southern Hemisphere (Oamaru, 45.1°S) astronomical daylight and seasonal temperature for dayOfYear (1..365).
  */
@@ -36,9 +38,10 @@ export function getSeasonClimateInfo(dayOfYear: number): SeasonClimateInfo {
   // Southern Hemisphere solstice: longest day ~Dec 21 (day 355), shortest day ~Jun 21 (day 172)
   const seasonalCos = Math.cos(((day - 355) / 365) * Math.PI * 2); // +1 in Summer, -1 in Winter
 
-  // Oamaru daylight spans ~8.8 hrs in mid-winter (08:05–16:55) to ~15.4 hrs in mid-summer (05:45–21:10)
+  // 1914 NZ Mean Time (GMT+11:30, 172.5°E): Oamaru (170.97°E) mean solar noon ~12.1 h (12:06 NZMT)
+  // Oamaru daylight spans ~8.8 hrs in mid-winter (~07:42–16:30) to ~15.4 hrs in mid-summer (~04:24–19:48)
   const halfDaylight = 6.05 + seasonalCos * 1.65;
-  const solarNoon = 12.65;
+  const solarNoon = OAMARU_SOLAR_NOON_NZMT;
   const sunriseHour = solarNoon - halfDaylight;
   const sunsetHour = solarNoon + halfDaylight;
 
@@ -233,7 +236,7 @@ export function computeCelestialLight(dayOfYear: number, timeHour: number): Cele
 
   // Synodic lunar offset (~29.53-day cycle relative to Jan 1, 1914)
   const lunarPhaseOffsetHours = (((day % 29.53) / 29.53) * 24 - 12);
-  const moonHourAngle = ((timeHour - 12.65 + lunarPhaseOffsetHours) / 24) * Math.PI * 2;
+  const moonHourAngle = ((timeHour - OAMARU_SOLAR_NOON_NZMT + lunarPhaseOffsetHours) / 24) * Math.PI * 2;
   const moonElevationDeg = Number((-Math.cos(moonHourAngle) * 48).toFixed(2));
   const moonAzimuthDeg = Number((((moonHourAngle * 180) / Math.PI + 180) % 360).toFixed(2));
 
