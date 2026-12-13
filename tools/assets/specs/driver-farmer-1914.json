@@ -1,0 +1,34 @@
+{
+  "id": "driver-farmer-1914",
+  "builder": "figure",
+  "output": "public/models/driver-farmer-1914.glb",
+  "description": "The player's driver: a North Otago farmer in tweed jacket, flat cap and driving gauntlets. Skinned figure with idle, walk and sit clips; grip.L / grip.R bones mark the centre of the bar each closed hand holds, so the game's IK can put both hands on the steering rim exactly.",
+  "period": {
+    "summary": "Tweed sack jacket, waistcoat-less shirt and tie, wool trousers, laced leather boots, flat cap; leather motoring gauntlets with flared cuffs, as sold for open cars in the 1910s.",
+    "status": "generic dress of the period, matching the existing in-game driver (characterModels.ts buildKiwiFarmerDriver 'farmer'); no named person",
+    "notes": ["No sunglasses, wristwatch or zip fasteners: all later.", "Moustache kept from the existing driver."]
+  },
+  "convention": {
+    "units": "metres",
+    "up": "+Y (game)",
+    "forward": "+Z (game) is the way he faces; his left side is +X",
+    "origin": "on the ground between his feet in the standing rest pose"
+  },
+  "figure": {"height": 1.74, "outfit": "farmer", "gloves": true, "moustache": true},
+  "vertexColors": false,
+  "seed": 1914,
+  "materials": {
+    "coat": {"color": "#5b5444", "roughness": 0.95, "metalness": 0.0, "jitter": 0.0},
+    "trousers": {"color": "#45413a", "roughness": 0.95, "metalness": 0.0, "jitter": 0.0},
+    "shirt": {"color": "#d8d0bd", "roughness": 0.85, "metalness": 0.0, "jitter": 0.0},
+    "tie": {"color": "#5a2a24", "roughness": 0.7, "metalness": 0.0, "jitter": 0.0},
+    "skin": {"color": "#c99a7c", "roughness": 0.7, "metalness": 0.0, "jitter": 0.0},
+    "gloves": {"color": "#7a5232", "roughness": 0.6, "metalness": 0.0, "jitter": 0.0},
+    "boots": {"color": "#2a211b", "roughness": 0.55, "metalness": 0.0, "jitter": 0.0},
+    "hat": {"color": "#4c4a42", "roughness": 0.95, "metalness": 0.0, "jitter": 0.0},
+    "hair": {"color": "#6b5a48", "roughness": 0.9, "metalness": 0.0, "jitter": 0.0},
+    "eyes": {"color": "#1d1a17", "roughness": 0.3, "metalness": 0.0, "jitter": 0.0}
+  },
+  "checks": {"groundAtOrigin": true},
+  "budget": {"maxTriangles": 9000, "maxBytes": 450000, "lod": "single level for the driver (always within ~3 m of a camera)"}
+}

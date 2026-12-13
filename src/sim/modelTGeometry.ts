@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { KiwiDriverRig, createCharacterPool } from './characterModels';
+import { loadModel } from './assetModels';
+import { adoptSkinnedDriver } from './driverRig';
 
 export type ModelTInstrumentKey =
   | 'ignition'
@@ -29,6 +31,9 @@ export interface ModelTRig {
   fenderPaint: THREE.MeshPhysicalMaterial;
   fenderMud: { value: number };
   driverRig: KiwiDriverRig;
+  arthurDriverRig: KiwiDriverRig;
+  /** Swap a driver for its skinned Blender model (done automatically when the GLB loads; tests call it). */
+  adoptDriverModel: (who: 'player' | 'arthur', model: { scene: THREE.Object3D }) => import('./driverRig').SkinnedDriver;
   pedals: {
     low: THREE.Mesh;
     reverse: THREE.Mesh;
@@ -850,6 +855,19 @@ gl_FragColor.a *= beamShaft;`
   let activeOccupantMode: 'player-driver' | 'arthur-driver' | 'handover' = 'player-driver';
   let activeFirstPerson = false;
 
+  // U-035 / C-095: swap both drivers for the skinned Blender figures (tools/assets/specs/driver-*.json) once the
+  // GLBs have loaded; the primitive rigs above stay as the fallback (Node tests, offline, failed fetch).
+  const adoptDriverModel = (who: 'player' | 'arthur', model: { scene: THREE.Object3D }) =>
+    adoptSkinnedDriver(
+      who === 'player' ? driverRig : arthurDriverRig,
+      model,
+      chassisGroup,
+      steeringWheel,
+      who === 'player' && activeOccupantMode === 'player-driver' && activeFirstPerson
+    );
+  loadModel('driver-farmer-1914').then((m) => adoptDriverModel('player', m), () => undefined);
+  loadModel('driver-mechanic-1914').then((m) => adoptDriverModel('arthur', m), () => undefined);
+
   const setOccupantMode = (
     mode: 'player-driver' | 'arthur-driver' | 'handover',
     isFirstPerson: boolean
@@ -983,6 +1001,8 @@ gl_FragColor.a *= beamShaft;`
     fenderPaint,
     fenderMud,
     driverRig,
+    arthurDriverRig,
+    adoptDriverModel,
     pedals: {
       low: pedalLow,
       reverse: pedalReverse,

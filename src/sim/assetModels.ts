@@ -9,11 +9,19 @@
 // geometry and materials are shared between copies and live as long as the page.
 import * as THREE from 'three';
 
-export type ModelId = 'wheelbarrow-1914';
+export type ModelId = 'wheelbarrow-1914' | 'driver-farmer-1914' | 'driver-mechanic-1914';
 
 const MODEL_FILES: Record<ModelId, string> = {
   'wheelbarrow-1914': 'models/wheelbarrow-1914.glb',
+  'driver-farmer-1914': 'models/driver-farmer-1914.glb',
+  'driver-mechanic-1914': 'models/driver-mechanic-1914.glb',
 };
+
+/** What a loaded model gives its users: the scene to clone and its animation clips. */
+export interface LoadedModel {
+  scene: THREE.Object3D;
+  animations: THREE.AnimationClip[];
+}
 
 export type ModelStatus = 'pending' | 'loaded' | 'failed' | 'unavailable';
 
@@ -23,14 +31,14 @@ if (typeof window !== 'undefined') {
   (window as unknown as { __oamaruModels?: typeof status }).__oamaruModels = status;
 }
 
-const templates = new Map<ModelId, Promise<THREE.Object3D>>();
+const templates = new Map<ModelId, Promise<LoadedModel>>();
 
 function modelUrl(id: ModelId): string {
   const base = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
   return `${base}${MODEL_FILES[id]}`;
 }
 
-function loadTemplate(id: ModelId): Promise<THREE.Object3D> {
+export function loadModel(id: ModelId): Promise<LoadedModel> {
   let p = templates.get(id);
   if (!p) {
     p = (async () => {
@@ -50,7 +58,7 @@ function loadTemplate(id: ModelId): Promise<THREE.Object3D> {
         }
       });
       status[id] = 'loaded';
-      return gltf.scene;
+      return { scene: gltf.scene, animations: gltf.animations };
     })();
     p.catch(() => {
       if (status[id] !== 'unavailable') status[id] = 'failed';
@@ -66,10 +74,10 @@ function loadTemplate(id: ModelId): Promise<THREE.Object3D> {
  */
 export function mountModel(target: THREE.Group, id: ModelId, fallback: THREE.Object3D[]): void {
   target.add(...fallback);
-  loadTemplate(id).then(
+  loadModel(id).then(
     (template) => {
       target.remove(...fallback);
-      const copy = template.clone(true);
+      const copy = template.scene.clone(true);
       copy.name = `model:${id}`;
       target.add(copy);
     },

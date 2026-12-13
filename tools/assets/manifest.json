@@ -22,7 +22,89 @@
         "paint",
         "iron"
       ],
+      "nodes": {
+        "wheelbarrow-1914": 1540
+      },
       "blender": "5.3.1"
+    },
+    "driver-farmer-1914": {
+      "id": "driver-farmer-1914",
+      "spec": "tools/assets/specs/driver-farmer-1914.json",
+      "output": "public/models/driver-farmer-1914.glb",
+      "triangles": 4452,
+      "bytes": 208488,
+      "sha256": "b18d713e3faee163e73ff60fdfed99e86c28c52021072ba2569ab05d1119ce37",
+      "boundsMin": [
+        -0.2731,
+        0.0,
+        -0.1214
+      ],
+      "boundsMax": [
+        0.2731,
+        1.7748,
+        0.2158
+      ],
+      "materials": [
+        "coat",
+        "trousers",
+        "shirt",
+        "tie",
+        "skin",
+        "gloves",
+        "boots",
+        "hat",
+        "hair",
+        "eyes"
+      ],
+      "nodes": {
+        "body": 2484,
+        "arms": 1968
+      },
+      "blender": "5.3.1",
+      "bones": 20,
+      "animations": [
+        "idle",
+        "sit",
+        "walk"
+      ]
+    },
+    "driver-mechanic-1914": {
+      "id": "driver-mechanic-1914",
+      "spec": "tools/assets/specs/driver-mechanic-1914.json",
+      "output": "public/models/driver-mechanic-1914.glb",
+      "triangles": 4140,
+      "bytes": 197836,
+      "sha256": "6faa2f5665f9bad23b4d00602da77e96622e5dc5ddcea29b4edba7c97d7ce099",
+      "boundsMin": [
+        -0.2731,
+        0.0,
+        -0.1214
+      ],
+      "boundsMax": [
+        0.2731,
+        1.7748,
+        0.2158
+      ],
+      "materials": [
+        "overalls",
+        "shirt",
+        "skin",
+        "boots",
+        "hat",
+        "hair",
+        "eyes"
+      ],
+      "nodes": {
+        "body": 2356,
+        "arms": 1784
+      },
+      "blender": "5.3.1",
+      "bones": 20,
+      "animations": [
+        "idle",
+        "sit",
+        "walk"
+      ]
     }
   }
 }

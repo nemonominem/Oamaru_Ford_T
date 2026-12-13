@@ -1053,6 +1053,57 @@ export const QA_SCENARIOS: readonly QaScenarioDefinition[] = [
       },
     ],
   },
+  {
+    id: 'cockpit-hands',
+    title: 'Driver hands on the steering rim while driving (skinned driver + IK)',
+    purpose:
+      'Model T rolling north along Thames Street in high gear at midday, cockpit view, so steering with A/D shows the Blender-built driver (tools/assets/specs/driver-farmer-1914.json) holding the rim at 10 and 2 through the whole lock; switch to chase to see the arms from outside.',
+    reachableInPlay: true,
+    issueIds: ['U-035', 'C-095'],
+    state: {
+      schemaVersion: GAME_STATE_SCHEMA_VERSION,
+      appVersion: GAME_STATE_APP_VERSION,
+      seed: BASE_SEED,
+      mode: {
+        trialMode: 'pre-race',
+        startShieldOpen: false,
+        hasStartedOnce: true,
+        racePhase: 'idle',
+      },
+      car: {
+        x: -105.0,
+        z: -26,
+        yaw: Math.PI,
+        speedMph: 12,
+        gear: 'HIGH',
+        handbrakePos: 0,
+        handThrottle: 0.24,
+        sparkAdvance: 0.65,
+        ignitionOn: true,
+        engineRunning: true,
+        rpm: 950,
+        controls: { throttleInput: 0, handbrakePos: 0, handThrottle: 0.24, sparkAdvance: 0.65 },
+      },
+      date: { dayOfYear: 45 },
+      light: { timePreset: 'day', timeHour: 12.0 },
+      weather: { weather: 'sunny', autoWeather: false },
+      view: {
+        cameraMode: 'cockpit',
+        headLook: { yaw: 0, pitch: 0.12, targetYaw: 0, targetPitch: 0.12 },
+        showHUD: true,
+      },
+    },
+    checks: [
+      {
+        id: 'cockpit-hands-on-rim',
+        title: 'Both hands stay closed on the rim from full left to full right',
+        purpose:
+          'Hold A, then D, for a few seconds each while rolling: both gloved hands stay on the rim at their grip points and turn with the wheel; no hand floats, sinks into the rim or crosses the other arm. window.__oamaruModels reports driver-farmer-1914 loaded.',
+        reachableInPlay: true,
+        issueIds: ['U-035'],
+      },
+    ],
+  },
 ];
 
 export function getQaScenarioById(id: string): QaScenarioDefinition | null {
