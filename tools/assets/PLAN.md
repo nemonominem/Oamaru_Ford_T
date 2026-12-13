@@ -125,7 +125,7 @@ Budgets are per spec (`budget.maxTriangles`, `budget.maxBytes`) and enforced by 
 - **Measured by** the frame-time readout: open the game with `?fps=1` for the overlay (works on the published
   game), or call `__oamaruQa.frameStats()` with `?qa=1`. It reports fps, the p50/p95/p99 frame interval, the p95
   time spent in our own frame work, and a verdict (`target`, `floor`, `below-floor`) on the p95 interval with
-  10% allowance for display jitter. Pauses and gaps over 1 s (hidden tab, long stall) clear the window.
+  10% allowance for display jitter. Pauses, a hidden tab and gaps over 5 s clear the window; slow frames count.
 - **A model rollout pass** that adds figures or animals in numbers records the readout before and after on the
   Mac, in the same busy scene (Race start, Thames St), in its PR. A drop that moves the verdict down a step
   holds the PR.

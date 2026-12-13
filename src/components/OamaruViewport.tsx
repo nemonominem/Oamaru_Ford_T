@@ -1027,6 +1027,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     const frameStats = new FrameStats(600);
     let lastFpsOverlayPush = 0;
     let prevFrameAt = performance.now();
+    const onFrameStatsVisibility = () => {
+      frameStats.reset();
+      prevFrameAt = performance.now();
+    };
+    document.addEventListener('visibilitychange', onFrameStatsVisibility);
     let elapsed = 0;
     let lastUiPush = 0;
     let prevCamMode: CameraMode = cameraModeRef.current;
@@ -5971,10 +5976,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       const pushUiNow = now - lastUiPush > 50;
       if (pushUiNow) lastUiPush = now;
       stepSimulation(frameDt, rawWallDt, true, pushUiNow, now);
-      // A gap over 1 s is a hidden tab or a long stall, not play (rawWallDt is capped at 0.45 s, so use now).
+      // Slow frames count (a weak machine must read 'below-floor'); a hidden tab is handled by the
+      // visibilitychange listener, and a gap over 5 s is a stall, not play (rawWallDt is capped, so use now).
       const intervalMs = now - prevFrameAt;
       prevFrameAt = now;
-      if (intervalMs < 1000) frameStats.push(intervalMs, performance.now() - now);
+      if (intervalMs <= 5000) frameStats.push(intervalMs, performance.now() - now);
       else frameStats.reset();
       if (fpsOverlayRef.current && now - lastFpsOverlayPush > 500) {
         lastFpsOverlayPush = now;
@@ -5997,6 +6003,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     return () => {
       disposed = true;
       recorderControlRef.current = null;
+      document.removeEventListener('visibilitychange', onFrameStatsVisibility);
       if (gameStateHandleRef) {
         gameStateHandleRef.current = null;
       }
