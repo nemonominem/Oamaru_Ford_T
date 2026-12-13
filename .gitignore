@@ -9,3 +9,8 @@ coverage/
 
 # Browser smoke-test screenshots
 smoke-output/
+
+# Blender asset pipeline: preview renders and local venv
+tools/assets/previews/
+.venv-assets/
+__pycache__/

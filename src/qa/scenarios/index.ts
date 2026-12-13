@@ -1005,6 +1005,54 @@ export const QA_SCENARIOS: readonly QaScenarioDefinition[] = [
       },
     ],
   },
+  {
+    id: 'wanbrow-wheelbarrow',
+    title: 'Wheelbarrow on the Cape Wanbrow climb (generated model)',
+    purpose:
+      'Parks the Model T about 7 m short of the roadside wheelbarrow (obs-barrow-wanbrow) facing it at midday, to compare the Blender-generated GLB (tools/assets/specs/wheelbarrow-1914.json) with the primitive fallback.',
+    reachableInPlay: true,
+    issueIds: ['U-046'],
+    state: {
+      schemaVersion: GAME_STATE_SCHEMA_VERSION,
+      appVersion: GAME_STATE_APP_VERSION,
+      seed: BASE_SEED,
+      mode: {
+        trialMode: 'pre-race',
+        startShieldOpen: false,
+        hasStartedOnce: true,
+        racePhase: 'idle',
+      },
+      car: {
+        x: -50.5,
+        z: 112.5,
+        yaw: 0.686,
+        speedMps: 0,
+        gear: 'N',
+        handbrakePos: 1.0,
+        ignitionOn: true,
+        engineRunning: true,
+        rpm: 520,
+      },
+      date: { dayOfYear: 45 },
+      light: { timePreset: 'day', timeHour: 12.0 },
+      weather: { weather: 'sunny', autoWeather: false },
+      view: {
+        cameraMode: 'cockpit',
+        headLook: { yaw: 0, pitch: 0.12, targetYaw: 0, targetPitch: 0.12 },
+        showHUD: true,
+      },
+    },
+    checks: [
+      {
+        id: 'wanbrow-wheelbarrow-model',
+        title: 'Generated wheelbarrow model loads and stands on the ground',
+        purpose:
+          'window.__oamaruModels reports wheelbarrow-1914 loaded; tyre and both legs touch the ground; no primitive barrow left alongside it.',
+        reachableInPlay: true,
+        issueIds: ['U-046'],
+      },
+    ],
+  },
 ];
 
 export function getQaScenarioById(id: string): QaScenarioDefinition | null {

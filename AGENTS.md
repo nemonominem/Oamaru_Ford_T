@@ -36,6 +36,7 @@ Each `.md` file has one clear responsibility. Keep them synchronized whenever fe
   - `MobileTouchControls.tsx`: Coarse-pointer / narrow-screen touch-hold steering, pedals, ignition, crank, horn, passenger, Authentic 1914 handbrake cycle, and `navigator.vibrate` tactile haptics.
   - `StartShieldModal.tsx`: Opening heritage shield (`APP_VERSION = 'v1.9.4'`, authors, GitHub URL, 3 direct launch choices: `Learn with Arthur`, `Free drive`, `Race`).
   - `MinimapOverlay.tsx`: Live town circuit, landmark, and passenger minimap.
+- **`tools/assets/` + `src/sim/assetModels.ts`** (trial, C-095): props generated from a JSON spec by Blender headless into `public/models/*.glb`, loaded by `mountModel()` with the primitive version as fallback. Never edit a GLB by hand; change the spec and rebuild (`tools/assets/README.md`).
 - **`src/sim/`**:
   - `physics.ts`: Model T planetary transmission (`Low`, `High`, `Reverse`, `Park/Neutral`), spark advance & crank kickback, thermosyphon cooling/boiling, mode-aware blockade collision bounds, single `TRACTION_BRAKE_TABLE` surface-based per-axle friction-circle traction & rear-only brake lockup, lap & courtesy scoring.
   - `modelTGeometry.ts`: Model T chassis, radiator honeycomb, hand-crank, suspension axles/differential, lamps, gauges.

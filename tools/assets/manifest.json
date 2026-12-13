@@ -1,0 +1,28 @@
+{
+  "assets": {
+    "wheelbarrow-1914": {
+      "id": "wheelbarrow-1914",
+      "spec": "tools/assets/specs/wheelbarrow-1914.json",
+      "output": "public/models/wheelbarrow-1914.glb",
+      "triangles": 1540,
+      "bytes": 97208,
+      "sha256": "db3de222435ebf5d50158c3fcd38aeae0e26f30606c44667c922045ae8829e0a",
+      "boundsMin": [
+        -0.3264,
+        -0.0022,
+        -1.0024
+      ],
+      "boundsMax": [
+        0.3264,
+        0.6925,
+        0.875
+      ],
+      "materials": [
+        "timber",
+        "paint",
+        "iron"
+      ],
+      "blender": "5.3.1"
+    }
+  }
+}

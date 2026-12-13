@@ -1,0 +1,84 @@
+// Generated models (GLB) built by the Blender pipeline in tools/assets/ and served from public/models/.
+//
+// Data path: tools/assets/specs/<id>.json -> tools/assets/build.py (Blender, headless) -> public/models/<id>.glb
+// -> mountModel() here. The GLB is in game units and axes (metres, +Y up, +Z forward, origin on the ground).
+//
+// Each call site keeps its hand-built primitive version as the fallback: it is shown at once and replaced by
+// the generated model when the GLB has loaded. If the file cannot be fetched (Node tests, offline build), the
+// fallback simply stays. One fetch and one parse per model id; every mount clones the parsed scene, so
+// geometry and materials are shared between copies and live as long as the page.
+import * as THREE from 'three';
+
+export type ModelId = 'wheelbarrow-1914';
+
+const MODEL_FILES: Record<ModelId, string> = {
+  'wheelbarrow-1914': 'models/wheelbarrow-1914.glb',
+};
+
+export type ModelStatus = 'pending' | 'loaded' | 'failed' | 'unavailable';
+
+// QA: readable from Playwright as window.__oamaruModels (id -> status).
+const status: Partial<Record<ModelId, ModelStatus>> = {};
+if (typeof window !== 'undefined') {
+  (window as unknown as { __oamaruModels?: typeof status }).__oamaruModels = status;
+}
+
+const templates = new Map<ModelId, Promise<THREE.Object3D>>();
+
+function modelUrl(id: ModelId): string {
+  const base = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
+  return `${base}${MODEL_FILES[id]}`;
+}
+
+function loadTemplate(id: ModelId): Promise<THREE.Object3D> {
+  let p = templates.get(id);
+  if (!p) {
+    p = (async () => {
+      if (typeof window === 'undefined' || typeof fetch === 'undefined') {
+        status[id] = 'unavailable';
+        throw new Error(`model ${id}: no browser`);
+      }
+      status[id] = 'pending';
+      // Loaded on demand so the loader stays out of the main chunk and out of Node tests.
+      const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
+      const gltf = await new GLTFLoader().loadAsync(modelUrl(id));
+      gltf.scene.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (mesh.isMesh) {
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+        }
+      });
+      status[id] = 'loaded';
+      return gltf.scene;
+    })();
+    p.catch(() => {
+      if (status[id] !== 'unavailable') status[id] = 'failed';
+    });
+    templates.set(id, p);
+  }
+  return p;
+}
+
+/**
+ * Show `fallback` in `target` now; swap it for the generated model `id` once that has loaded.
+ * The model is placed at the target's origin, so the target's position, ground height and yaw apply to it.
+ */
+export function mountModel(target: THREE.Group, id: ModelId, fallback: THREE.Object3D[]): void {
+  target.add(...fallback);
+  loadTemplate(id).then(
+    (template) => {
+      target.remove(...fallback);
+      const copy = template.clone(true);
+      copy.name = `model:${id}`;
+      target.add(copy);
+    },
+    () => {
+      /* keep the fallback */
+    }
+  );
+}
+
+export function getModelStatus(): Partial<Record<ModelId, ModelStatus>> {
+  return { ...status };
+}
