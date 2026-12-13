@@ -23,12 +23,16 @@ Capacity: about 60 Gemini minutes per quota day (resets ~21:00 NZ); planned to 4
 | Fri 11 Dec | C-084 race position (S), U-012 remainder (S), U-038 constable (S), U-015, U-016, U-017, U-022, C-041 (5 x S), C-086 (S); then C-085 Arthur speech pacing (M) if budget, else first on Sat 12; U-018 pause-sheet tabs (M) only if budget | 32 | v1.9.4, Sat 12 |
 | Sat 12 Dec | U-021 recording in pause sheet (S), U-023 contextual help part 1 (L) and part 2 (M), C-046 + C-047 (2 x S) | 41 | v1.10.1, Sun 13 |
 | Sun 13 Dec | Round 4c plan (S), C-026 railway part 1 (L), C-039 race grid shove (M) | 33 | - |
-| Mon 14 Dec | C-026 railway part 2 (L), C-016 Criterion card (S), C-035 1914 noon (S) | 28 | v1.11.0, Tue 15 |
-| Tue 15 Dec | C-014 speed gain in slides (M), C-015 grip in rain and snow (M), U-008 balcony rails (S), U-019 cats (M), C-052 snow and fog look (S-M) | 37 | - |
-| Wed 16 Dec | C-043 input replays (M), C-044 reference shots (M), C-033 recording frame rate (M), U-026 market barrow (S), C-013 QA hook on public build (S) | 35 | - |
-| Thu 17 Dec onward | C-031, C-032, C-037, C-038 Unity weather script (4 x S), C-036 snow (once a sourced figure exists), UX_ROADMAP.md round C | - | v1.11.1, Fri 18 |
+| Mon 14 Dec | Peer-review content fixes, before C-026 part 2 (Gilles, 13 Dec): C-089 Kiwi grudge lances (M), C-090 Criterion line (S), C-091 shipped screenshots (S); C-016 Criterion card (S), C-035 1914 noon (S), C-044 reference shots (M) | 39 | v1.11.0, Tue 15 |
+| Tue 15 Dec | C-092 DOM-free sim core, parts 1 and 2 (2 x L, Claude pass, PR held for Gilles) | 40 | - |
+| Wed 16 Dec | C-093 split OamaruViewport, part 1 (L, Claude pass, PR held for Gilles); C-026 railway part 2 (L) only once C-092 is merged | 40 | - |
+| Thu 17 Dec | C-014 speed gain in slides (M), C-015 grip in rain and snow (M), U-008 balcony rails (S), U-019 cats (M), C-052 snow and fog look (S-M) | 37 | - |
+| Fri 18 Dec | C-043 input replays (M), C-033 recording frame rate (M), U-026 market barrow (S), C-013 QA hook on public build (S), C-093 part 2 (L, Claude pass) | 42 | - |
+| Sat 19 Dec onward | C-031, C-032, C-037, C-038 Unity weather script (4 x S), C-036 snow (once a sourced figure exists), UX_ROADMAP.md round C | - | v1.11.1, Sun 20 |
 
 Risks: a new P1 jumps into the next quota day; a day lost to the limit shifts everything by one day; "+50%" items are the most likely to run long.
+
+Adjustment 13 Dec 20:00 (Gilles: "Schedule them", on the open items of the 11 Dec peer review): C-089 to C-093 are placed ahead of C-026 railway part 2, with C-044 moved up from Wed 16. C-092 must be merged before C-026 part 2 starts, so the railway is built on the fixed-tick sim. The Claude daily pass codes C-092 and C-093; both exceed 600 lines, so their pull requests wait for Gilles before merging. The old Tue 15 and Wed 16 rows move to Thu 17 and Fri 18; the Thu 17 onward row moves to Sat 19. Not scheduled: removing the Unity export (it backs the Workshop sheet and C-031, C-032, C-037, C-038 fix it), and the data-first town (one road definition instead of `roadBands` and `ROAD_RIBBON_SPECS`), which needs its own decision.
 
 Adjustment 5 Dec 21:20: placed the 5 Dec items (U-031 to U-035, U-012 reopened, C-049 to C-052). C-021 and U-006 move to Sun 6 with C-024 and the polish turn; the scenario and tooling batch (C-045, C-048 to C-051) and C-034 on Mon 7; the ground and collider batch is split in two (heights and placement Tue 8, colliders and water edge Wed 9); later items slide by about two days. U-029 acceptance (4) (absent from the production bundle) is re-tested after the v1.9.1 republish.
 
@@ -201,6 +205,11 @@ IDs are never reused. Each reporter numbers their own entries (C-001, C-002, ...
 | U-050 | 2026-12-13 | VIS | P2 | "Weird pieces of wood in the bandstand" | fixed-unverified | `src/sim/oamaruTraffic.ts` bandstand: rails were set radially between posts (loose timbers); now proper chord railings with top and bottom rails and balusters, entrance side left open. compare-bandstand.png |
 | U-051 | 2026-12-13 | BUG | P1 | "The left of the car is absorbed by the wall": the player's Ford, on the footpath, sinks into a building facade near a red barrier and barrel | open | M, needs repro. Likely a gap between footpath and facade colliders at that frontage (or a blockade pushing the car into the wall). Screens: feedback-2026-12-13/playtest/16a-16c |
 | U-052 | 2026-12-13 | UX | P1 | "I still can't turn the head" (see U-006, U-037) | fixed-unverified | `src/components/OamaruViewport.tsx`, `src/sim/controlSchemes.ts`, `src/components/WorkshopSheet.tsx`: Option/Alt or Ctrl + left-drag now holds head-look like right-drag (right-drag is awkward on a Mac trackpad or Magic Mouse); hint and controls card say so. Headless check: Alt-drag and Ctrl-drag turn the head as right-drag does, plain left-drag does not. Still to confirm on Gilles's Mac with the published build |
+| C-089 | 2026-12-13 | HIST | P1 | Kiwi grudge: townsfolk fire warning shots and throw "carved Māori lances" at the car. No HISTORY.md or APPLICATIONS.md entry supports it, and it presents Māori as a weapon-throwing mob | open | M. `src/sim/arthurTour.ts` (~line 179), `src/sim/streetVoices.ts` (kiwiCleared, rifle-club line), `src/sim/oamaruTraffic.ts` (lance pool and escalation, ~3047-4060); see Details |
+| C-090 | 2026-12-13 | HIST | P2 | Arthur's Harbour St line "Mind the patrons wobbling out of the Criterion Hotel" implies drinkers at a bar, which contradicts H-010 (dry town from 1906) | open | S. `src/sim/arthurTour.ts` (~line 139); see Details |
+| C-091 | 2026-12-13 | PERF | P2 | 8.0 MB of owner screenshots and a screen recording in `public/assets/aistudio` ship with every build; nothing in `src` uses them | open | S. see Details |
+| C-092 | 2026-12-13 | TOOLING | P1 | Simulation core is not separable from the browser: traffic steps on frame time outside the fixed 1/120 s loop, physics writes localStorage, traffic needs `document` and three.js, so it cannot run in Node tests or on a server | open | 2 x L, Claude pass, PR held for Gilles. `src/components/OamaruViewport.tsx` (~4109), `src/sim/physics.ts` (886), `src/sim/oamaruTraffic.ts`; see Details |
+| C-093 | 2026-12-13 | TOOLING | P2 | `OamaruViewport.tsx` is 6,728 lines, about 5,400 of them in one `useEffect` that owns scene, input, loop, audio and HUD | open | 2 x L after C-092, Claude pass, PR held for Gilles; see Details |
 
 ## Details
 
@@ -883,3 +892,31 @@ Update 11 Dec (`U-038` constable remainder, `v1.9.4`): Lowered Arthur's straight
 - Fix: raise the esbuild devDependency to a version inside vite's peer range (or drop it if nothing imports it directly), regenerate the lockfile.
 - Acceptance: on a clean clone, plain npm install (no flags), npm run lint and npm run build all pass.
 - VERIFIED 12 Dec 2026 14:16 (Claude): clean clone of GitHub 9bee3db (v1.9.4 daily snapshot), plain npm install with no flags succeeds, npm run lint (tsc --noEmit) passes, npm run build passes.
+
+### C-089 - Kiwi grudge: warning shots and Māori lances (HIST, P1)
+- Found in the 11 Dec peer review (Claude Fable reviewer): Arthur tells the player that locals will "fire warning shots, and lob Māori lances into your bodywork", and the escalation in `oamaruTraffic.ts` spawns carved lances that arc into the car. No HISTORY.md finding or APPLICATIONS.md decision covers it. Armed townsfolk throwing Māori weapons at a motorist in 1914 Oamaru is not plausible, and it is a racial caricature in a game that may be shown publicly.
+- Fix: remove the gunshots and the lances (meshes, pool, cooldowns, `lanceJustHit` and any damage or sound tied to them). Keep the kiwi grudge itself and its night-only kiwi: locals shout and shake fists, the beat constable takes the car's number, and the grudge clears as now. Reword Arthur's warning (`arthurTour.ts`), the kiwiCleared constable line and the rifle-club gentleman line (`streetVoices.ts`) to match. Add an APPLICATIONS.md entry recording the decision.
+- Acceptance: no "lance", "gunshot" or "rifle" left in tour, voice or traffic code for this mechanic; the grudge scenario still starts, escalates (shouting, constable) and clears; CI green.
+
+### C-090 - Criterion line implies drinkers (HIST, P2)
+- `arthurTour.ts` Harbour St line: "Mind the patrons wobbling out of the Criterion Hotel; their balance is worse than a worn kingpin." Oamaru had no bars from 1906 (H-010); the Criterion ran as a temperance hotel (Heritage NZ List 4689, cited in H-010).
+- Fix: keep the joke, drop the drink. For example: "Mind the boarders stepping out of the Criterion Hotel; they cross with less warning than a worn kingpin gives you." Check the subtitle and any other line that mentions patrons, ales or drinking at the Criterion.
+- Acceptance: no tour or street line places drinkers at a hotel; C-016 (the Buildings card) is handled in the same pass.
+
+### C-091 - Owner screenshots ship with the game (PERF, P2)
+- `public/assets/aistudio` holds 8.0 MB of feedback screenshots and a .mov uploaded through AI Studio. Vite copies everything under `public/` into the build, so every player downloads them and they are publicly reachable on the published site. No file in `src` refers to them.
+- Fix: move the folder out of `public/` (for example to `docs/feedback/`, or delete it if nothing needs it) and check after the next AI Studio sync that uploads do not reappear under `public/`.
+- Acceptance: `npm run build` output has no `assets/aistudio`; build size drops by about 8 MB; CI green.
+
+### C-092 - DOM-free simulation core on one fixed tick (TOOLING, P1)
+- Why: tests, replays (C-043), network play and any engine port need the simulation to run without a browser. The 11 Dec review measured physics alone as deterministic (byte-identical repeat runs; 120, 60 and 30 Hz runs end within 0.17 m), but traffic throws "document is not defined" in Node.
+- Current: `traffic.update(frameDt, ...)` in the render loop (`OamaruViewport.tsx` ~4109) runs on variable frame time, outside the 1/120 s accumulator that steps physics; `physics.ts` line 886 calls `saveTrialRecords` (localStorage); `oamaruTraffic.ts` builds three.js meshes and touches `document` in the same module as its movement logic.
+- Part 1: step traffic inside the fixed loop with the fixed dt; move persistence out of `physics.ts` (physics returns a trial result, the viewport saves it); split `oamaruTraffic.ts` movement and state from its meshes so the state module imports neither three nor the DOM.
+- Part 2: inject world data (roads, colliders, surfaces) into the sim instead of importing render-side modules; add a Node test that runs physics and traffic together for 60 s of sim time.
+- Acceptance: the Node test runs in CI with no DOM shim; two identical runs give identical state; 120, 60 and 30 Hz runs end within 0.2 m of each other; the browser smoke test and the affected QA scenarios pass with real input; no visible change in play.
+- Holds: over 600 lines and engine code, so the PR waits for Gilles. C-026 railway part 2 starts only after this is merged.
+
+### C-093 - Split OamaruViewport (TOOLING, P2)
+- After C-092. Move the single `useEffect` (lines ~614-6038 at v1.9.3) into modules behind a small render adapter: scene and lighting setup, input and camera, the fixed-step loop, audio and speech, HUD and React bridges. `OamaruViewport.tsx` keeps mounting and wiring.
+- Do it in two PRs, each a pure move with no behaviour change, so the reference shots (C-044) and the smoke test can prove nothing changed.
+- Acceptance: no file over 1,500 lines among the new modules; reference shots unchanged within threshold; CI green; PRs wait for Gilles.
