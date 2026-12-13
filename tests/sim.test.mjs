@@ -1417,3 +1417,17 @@ test('C-091: no owner screenshots or recordings ship under public/', async () =>
   walk(root);
   assert.deepEqual(offenders, [], 'feedback uploads belong in docs/feedback/, not public/');
 });
+
+test('C-090: no tour, street or passenger line places drinkers at a hotel (dry Oamaru, H-010)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const files = ['arthurTour.ts', 'streetVoices.ts', 'passengers.ts'];
+  const drink = /\b(patrons?|wobbl\w*|tipsy|drunk\w*|ales?|beer|pints?|stout|whisk(?:e)?y|grog|tavern|saloon bar|public bar)\b/i;
+  const offenders = [];
+  for (const f of files) {
+    const src = readFileSync(new URL(`../src/sim/${f}`, import.meta.url), 'utf8');
+    for (const line of src.split('\n')) {
+      if (/hotel/i.test(line) && drink.test(line)) offenders.push(`${f}: ${line.trim().slice(0, 120)}`);
+    }
+  }
+  assert.deepEqual(offenders, []);
+});
