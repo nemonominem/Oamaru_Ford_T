@@ -1,6 +1,13 @@
 # Generated models (Blender, headless)
 
-Trial pipeline, December 2026 (ISSUES.md C-095). One asset so far: the Cape Wanbrow wheelbarrow.
+Pipeline started December 2026 (ISSUES.md C-095). What to build next, budgets and who may edit what:
+[PLAN.md](PLAN.md).
+
+| Asset | Builder | In the game |
+|---|---|---|
+| `wheelbarrow-1914` | `wheelbarrow` | Cape Wanbrow, via `mountModel` |
+| `driver-farmer-1914`, `driver-mechanic-1914` | `figure` (skinned, clips idle/walk/sit) | the driver and Arthur, posed by `src/sim/driverRig.ts` (U-035) |
+| `animal-cat-1914` | `quadruped` (skinned, clips idle/walk/sit) | not yet mounted (spike) |
 
 ## Data path
 
@@ -9,16 +16,24 @@ tools/assets/specs/<id>.json      what the model is: dimensions, period notes, m
         │
 tools/assets/build.py             reads every spec, runs tools/assets/builders/<builder>.py in Blender (bpy)
         │
-public/models/<id>.glb            one mesh, one primitive per material, vertex colours, no textures
-tools/assets/manifest.json        triangles, bytes, sha256, bounds per asset (written by build.py)
+public/models/<id>.glb            one or more named mesh nodes, one primitive per material, optional vertex
+                                  colours, no textures; skinned assets add one armature and glTF clips
+tools/assets/manifest.json        triangles, bytes, sha256, bounds, nodes, bones, clips (written by build.py)
         │
-src/sim/assetModels.ts            MODEL_FILES table + mountModel(): shows the primitive fallback at once,
-                                  swaps in the GLB when it has loaded, keeps the fallback if it cannot load
+src/sim/assetModels.ts            MODEL_FILES table; mountModel() for static props (shows the primitive
+                                  fallback at once, swaps in the GLB, keeps the fallback if it cannot load);
+                                  loadModel() for skinned figures (scene + clips)
+src/sim/driverRig.ts              the skinned driver: IK arms on the wheel's grip points, feet on the pedals
 tests/assets.test.mjs             CI check, no Blender needed: GLB matches manifest hash, within budget,
-                                  origin on the ground, listed in MODEL_FILES
+                                  origin on the ground, listed in MODEL_FILES, 8 MB total
+tests/driverRig.test.mjs          hands within 5 mm of the rim and the figure inside the tub across full lock
 ```
 
 ## Rules
+
+Skinned assets: bone names use `_L` / `_R` (Three.js strips dots from node names). A builder that writes
+several meshes names each node, so the game can show or hide parts (the driver's body is hidden in the cockpit
+view, his arms stay). Each material is a separate draw call: crowd figures keep to two (PLAN.md section 5).
 
 - **Never edit a GLB by hand or in AI Studio.** Change the spec (or the builder), rebuild, commit spec + GLB +
   manifest together. The test fails if the GLB and manifest disagree.
@@ -46,7 +61,9 @@ Gemini in AI Studio cannot run Blender: it can edit a spec, and the cloud pass r
 
 ## Adding an asset
 
-1. Write `specs/<id>.json` (copy the wheelbarrow's layout) and `builders/<builder>.py` with `build(spec) -> Assembly`.
+1. Write `specs/<id>.json` (copy the closest existing spec) and, only if no builder fits, `builders/<builder>.py`
+   with `build(spec)` returning an `Assembly` (one mesh) or a list of Blender objects (an armature and the
+   meshes it skins). People use `figure`, four-legged animals `quadruped`.
 2. Run the build with `--preview` and look at the previews.
 3. Add `'<id>': 'models/<id>.glb'` to `MODEL_FILES` in `src/sim/assetModels.ts` and call `mountModel(group, '<id>', fallback)`
    where the primitive version is built today.

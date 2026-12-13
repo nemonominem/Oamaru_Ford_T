@@ -105,6 +105,39 @@
         "sit",
         "walk"
       ]
+    },
+    "animal-cat-1914": {
+      "id": "animal-cat-1914",
+      "spec": "tools/assets/specs/animal-cat-1914.json",
+      "output": "public/models/animal-cat-1914.glb",
+      "triangles": 1164,
+      "bytes": 90364,
+      "sha256": "e22d5b5e714ee180e3943c2f0c84e0179635b435d4c3311dcac3eda521ff7dc7",
+      "boundsMin": [
+        -0.085,
+        -0.0009,
+        -0.3618
+      ],
+      "boundsMax": [
+        0.085,
+        0.3937,
+        0.3205
+      ],
+      "materials": [
+        "fur",
+        "eyes",
+        "nose"
+      ],
+      "nodes": {
+        "body": 1164
+      },
+      "blender": "5.3.1",
+      "bones": 16,
+      "animations": [
+        "idle",
+        "sit",
+        "walk"
+      ]
     }
   }
 }

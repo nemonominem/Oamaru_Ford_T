@@ -9,12 +9,14 @@
 // geometry and materials are shared between copies and live as long as the page.
 import * as THREE from 'three';
 
-export type ModelId = 'wheelbarrow-1914' | 'driver-farmer-1914' | 'driver-mechanic-1914';
+export type ModelId = 'wheelbarrow-1914' | 'driver-farmer-1914' | 'driver-mechanic-1914' | 'animal-cat-1914';
 
 const MODEL_FILES: Record<ModelId, string> = {
   'wheelbarrow-1914': 'models/wheelbarrow-1914.glb',
   'driver-farmer-1914': 'models/driver-farmer-1914.glb',
   'driver-mechanic-1914': 'models/driver-mechanic-1914.glb',
+  // Spike (tools/assets/PLAN.md): built and tested, not yet mounted; the street cats still use buildCat.
+  'animal-cat-1914': 'models/animal-cat-1914.glb',
 };
 
 /** What a loaded model gives its users: the scene to clone and its animation clips. */
