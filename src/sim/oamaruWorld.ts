@@ -7,6 +7,7 @@ import {
   ROAD_POTHOLES,
   ROAD_RIBBON_SPECS,
   TELEGRAPH_POLE_SPECS,
+  WHARF_MOORING_BOLLARDS,
   TREE_GUARD_COORDS,
   WHARF_DECK_SPEC,
   checkTussockPlacement,
@@ -495,17 +496,36 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       bale2.castShadow = true;
       oGroup.add(bale1, bale2);
     } else if (obs.kind === 'wheelbarrow') {
-      const tray = new THREE.Mesh(track(new THREE.BoxGeometry(0.62, 0.34, 0.92)), crateWoodMat);
-      tray.position.set(0, 0.44, 0);
-      tray.rotation.x = 0.16;
+      // At rest as a real barrow stands: the wheel (tyre touching the ground) at the front, two legs under
+      // the back of the tray, two separate handles rising behind (13 Dec playtest: the old tray hung tilted
+      // over nothing and the handles were one solid plank).
+      const trayBottom = 0.3;
+      const tray = new THREE.Mesh(track(new THREE.BoxGeometry(0.62, 0.3, 0.86)), crateWoodMat);
+      tray.position.set(0, trayBottom + 0.15, 0.02);
       tray.castShadow = true;
-      const wheel = new THREE.Mesh(track(new THREE.TorusGeometry(0.22, 0.04, 6, 14)), barrowWheelMat);
+      const wheel = new THREE.Mesh(track(new THREE.TorusGeometry(0.2, 0.04, 6, 14)), barrowWheelMat);
       wheel.rotation.y = Math.PI / 2;
-      wheel.position.set(0, 0.24, 0.54);
-      const handles = new THREE.Mesh(track(new THREE.BoxGeometry(0.56, 0.06, 1.35)), barkMat);
-      handles.position.set(0, 0.38, -0.18);
-      handles.rotation.x = 0.18;
-      oGroup.add(tray, wheel, handles);
+      wheel.position.set(0, 0.24, 0.6);
+      const hub = new THREE.Mesh(track(new THREE.CylinderGeometry(0.04, 0.04, 0.1, 8)), barrowWheelMat);
+      hub.rotation.z = Math.PI / 2;
+      hub.position.copy(wheel.position);
+      const legGeo = track(new THREE.BoxGeometry(0.045, trayBottom, 0.045));
+      [-0.24, 0.24].forEach((lx) => {
+        const leg = new THREE.Mesh(legGeo, barkMat);
+        leg.position.set(lx, trayBottom * 0.5, -0.3);
+        oGroup.add(leg);
+      });
+      // Handles: from the wheel axle, under the tray, out behind and up to hand height (front low, back high).
+      const handleLen = 1.55;
+      const handleRise = 0.32;
+      const handleTilt = Math.asin(handleRise / handleLen);
+      [-0.26, 0.26].forEach((hx) => {
+        const handle = new THREE.Mesh(track(new THREE.BoxGeometry(0.045, 0.05, handleLen)), barkMat);
+        handle.position.set(hx, 0.24 + handleRise * 0.5 + 0.02, 0.6 - (handleLen * Math.cos(handleTilt)) * 0.5);
+        handle.rotation.x = handleTilt;
+        oGroup.add(handle);
+      });
+      oGroup.add(tray, wheel, hub);
     } else if (obs.kind === 'sawhorse') {
       const extraLegDrop = obsPlacement.floorY - obsPlacement.minGroundY + 0.08;
       const legLen = 0.86 + extraLegDrop;
@@ -929,7 +949,10 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   group.add(pilings);
 
   const shipGroup = new THREE.Group();
-  shipGroup.position.set(148, -1.1, -18.5);
+  // 13 Dec playtest: moored alongside the south face of Sumpter Wharf (deck edge z -7.2, hull half-beam 4.48,
+  // fenders between) instead of riding 6.8 m off it; mooring lines are added once the hull is built.
+  const SHIP_Z = WHARF_DECK_SPEC.zMin - 4.48 - 0.55;
+  shipGroup.position.set(148, -1.1, SHIP_Z);
   const hullMat = track(new THREE.MeshStandardMaterial({ color: 0x1d2227, roughness: 0.62, metalness: 0.28 }));
   const redOxide = track(new THREE.MeshStandardMaterial({ color: 0x6f2620, roughness: 0.72 }));
   const whiteDeck = track(new THREE.MeshStandardMaterial({ color: 0xe3ddd0, roughness: 0.75 }));
@@ -1258,6 +1281,65 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     shipSmokePuffs.push(puff);
   }
   group.add(shipGroup);
+
+  // Timber fenders on the wharf face, bollards on the deck edge, and the steamer's head, stern and spring lines.
+  const fenderMat = track(new THREE.MeshStandardMaterial({ color: 0x3a2e22, roughness: 0.92 }));
+  const fenderGeo = track(new THREE.BoxGeometry(0.22, 2.6, 0.22));
+  for (let fx = 124; fx <= 172; fx += 4) {
+    if (fx > WHARF_DECK_SPEC.xMax - 0.3) break;
+    const fender = new THREE.Mesh(fenderGeo, fenderMat);
+    fender.position.set(fx, WHARF_DECK_SPEC.topY - 1.25, WHARF_DECK_SPEC.zMin - 0.12);
+    group.add(fender);
+  }
+  const wharfBollardGeo = track(new THREE.CylinderGeometry(0.17, 0.21, 0.5, 8));
+  const wharfBollardCapGeo = track(new THREE.CylinderGeometry(0.24, 0.24, 0.07, 8));
+  WHARF_MOORING_BOLLARDS.forEach(([bx, bz]) => {
+    const bol = new THREE.Mesh(wharfBollardGeo, bollardMat);
+    bol.position.set(bx, WHARF_DECK_SPEC.topY + 0.25, bz);
+    bol.castShadow = true;
+    const cap = new THREE.Mesh(wharfBollardCapGeo, bollardMat);
+    cap.position.set(bx, WHARF_DECK_SPEC.topY + 0.52, bz);
+    group.add(bol, cap);
+  });
+  // [ship-local fairlead (x, y, z), bollard index]: head line, forward spring, after spring, stern line.
+  const mooringLines: { local: THREE.Vector3; bollard: number }[] = [
+    { local: new THREE.Vector3(20.5, 4.6, 3.2), bollard: 3 },
+    { local: new THREE.Vector3(9.0, 3.9, 4.2), bollard: 1 },
+    { local: new THREE.Vector3(-6.0, 3.9, 4.2), bollard: 2 },
+    { local: new THREE.Vector3(-19.5, 4.4, 3.0), bollard: 0 },
+  ];
+  const MOOR_SEGS = 10;
+  const mooringPos = new Float32Array(mooringLines.length * MOOR_SEGS * 2 * 3);
+  const mooringGeo = track(new THREE.BufferGeometry());
+  mooringGeo.setAttribute('position', new THREE.BufferAttribute(mooringPos, 3));
+  const mooringMat = track(new THREE.LineBasicMaterial({ color: 0x6b5a3e }));
+  const mooringMesh = new THREE.LineSegments(mooringGeo, mooringMat);
+  mooringMesh.frustumCulled = false;
+  group.add(mooringMesh);
+  const moorTmp = new THREE.Vector3();
+  const updateMooringLines = () => {
+    shipGroup.updateMatrixWorld(true);
+    let o = 0;
+    mooringLines.forEach((ml) => {
+      moorTmp.copy(ml.local);
+      shipGroup.localToWorld(moorTmp);
+      const [bx, bz] = WHARF_MOORING_BOLLARDS[ml.bollard];
+      const ex = bx;
+      const ey = WHARF_DECK_SPEC.topY + 0.42;
+      const ez = bz;
+      const span = Math.hypot(ex - moorTmp.x, ez - moorTmp.z);
+      const sag = Math.min(0.6, span * 0.03);
+      for (let k = 0; k < MOOR_SEGS; k++) {
+        for (const t of [k / MOOR_SEGS, (k + 1) / MOOR_SEGS]) {
+          mooringPos[o++] = moorTmp.x + (ex - moorTmp.x) * t;
+          mooringPos[o++] = moorTmp.y + (ey - moorTmp.y) * t - sag * 4 * t * (1 - t);
+          mooringPos[o++] = moorTmp.z + (ez - moorTmp.z) * t;
+        }
+      }
+    });
+    mooringGeo.attributes.position.needsUpdate = true;
+  };
+  updateMooringLines();
 
   const harbour: HarbourWater = createHarbourWater();
   group.add(harbour.mesh);
@@ -2780,7 +2862,6 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     spApron.position.set(0, spBotLocal + spBaseH * 0.5, 0.26);
     spApron.receiveShadow = true;
     const castGreenMat = track(new THREE.MeshStandardMaterial({ color: 0x1c4a32, roughness: 0.55, metalness: 0.35 }));
-    const waterPoolMat = track(new THREE.MeshStandardMaterial({ color: 0x39768e, roughness: 0.14, metalness: 0.2 }));
     const col = new THREE.Mesh(track(new THREE.CylinderGeometry(0.11, 0.14, 1.38, 10)), castGreenMat);
     col.position.y = 0.69;
     col.castShadow = true;
@@ -2792,11 +2873,32 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     const spout = new THREE.Mesh(track(new THREE.TorusGeometry(0.22, 0.03, 6, 12, Math.PI)), brassHardwareMat);
     spout.position.set(0, 1.15, 0.22);
     spout.rotation.y = Math.PI / 2;
-    const troughFrame = new THREE.Mesh(track(new THREE.BoxGeometry(1.1, 0.34, 0.52)), crateWoodMat);
-    troughFrame.position.set(0, 0.17, 0.55);
-    troughFrame.castShadow = true;
-    const troughWater = new THREE.Mesh(track(new THREE.BoxGeometry(0.96, 0.08, 0.38)), waterPoolMat);
-    troughWater.position.set(0, 0.31, 0.55);
+    // Hollow timber trough: base plus four walls, water lying 6 cm below the rim (13 Dec playtest: the water was
+    // a solid box standing 1 cm proud of a solid trough, so it read as a raised slab of glass).
+    const troughFrame = new THREE.Group();
+    troughFrame.position.set(0, 0, 0.55);
+    const tBase = new THREE.Mesh(track(new THREE.BoxGeometry(1.1, 0.08, 0.52)), crateWoodMat);
+    tBase.position.y = 0.04;
+    const tSideGeo = track(new THREE.BoxGeometry(1.1, 0.34, 0.06));
+    const tEndGeo = track(new THREE.BoxGeometry(0.06, 0.34, 0.4));
+    const tFront = new THREE.Mesh(tSideGeo, crateWoodMat);
+    tFront.position.set(0, 0.17, 0.23);
+    const tBack = new THREE.Mesh(tSideGeo, crateWoodMat);
+    tBack.position.set(0, 0.17, -0.23);
+    const tEndL = new THREE.Mesh(tEndGeo, crateWoodMat);
+    tEndL.position.set(-0.52, 0.17, 0);
+    const tEndR = new THREE.Mesh(tEndGeo, crateWoodMat);
+    tEndR.position.set(0.52, 0.17, 0);
+    [tBase, tFront, tBack, tEndL, tEndR].forEach((m) => {
+      m.castShadow = true;
+      troughFrame.add(m);
+    });
+    const troughWaterMat = track(
+      new THREE.MeshStandardMaterial({ color: 0x23404a, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.88 })
+    );
+    const troughWater = new THREE.Mesh(track(new THREE.PlaneGeometry(0.98, 0.4)), troughWaterMat);
+    troughWater.rotation.x = -Math.PI / 2;
+    troughWater.position.set(0, 0.28, 0.55);
     const spSignTex = textures.createVintageAdTexture('WATER', 'Radiators · Standpipe', '#193b29', '#f6eee0', '#dfc074', 'aboard');
     const spSignMat = track(new THREE.MeshStandardMaterial({ map: spSignTex, roughness: 0.6 }));
     const spSign = new THREE.Mesh(track(new THREE.BoxGeometry(0.68, 0.44, 0.05)), spSignMat);
@@ -3486,6 +3588,60 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   teleInsulatorInst.computeBoundingSphere();
   group.add(telePoleInst, teleArmInst, teleInsulatorInst);
 
+  // Telegraph wires (13 Dec playtest: poles stood with bare insulators). One wire per insulator, strung to
+  // the matching insulator of the next pole in the same line (same rotY and same x or z), with a slight sag.
+  {
+    const insTop = 0.095 + 0.05;
+    const runs = new Map<string, [number, number, number, number][]>();
+    poleSpecs.forEach(([px, pz, rotY]) => {
+      const alongZ = Math.abs(Math.sin(rotY)) < 0.5;
+      const key = alongZ ? `z:${px.toFixed(1)}` : `x:${pz.toFixed(1)}`;
+      const py = sampleFootprintGround(px, pz, 0.34, 0.34, rotY, 0.3).minGroundY;
+      if (!runs.has(key)) runs.set(key, []);
+      runs.get(key)!.push([px, pz, rotY, py]);
+    });
+    const WIRE_SEGS = 12;
+    const wirePts: number[] = [];
+    runs.forEach((list, key) => {
+      const alongZ = key.startsWith('z:');
+      list.sort((a, b) => (alongZ ? a[1] - b[1] : a[0] - b[0]));
+      for (let i = 0; i + 1 < list.length; i++) {
+        const [ax, az, aRot, ay] = list[i];
+        const [bx2, bz2, , by] = list[i + 1];
+        const span = Math.hypot(bx2 - ax, bz2 - az);
+        if (span > 60) continue;
+        const sag = Math.min(0.9, span * 0.022);
+        const cosR = Math.cos(aRot);
+        const sinR = Math.sin(aRot);
+        [7.25, 6.65].forEach((armY) => {
+          insulatorOffsets.forEach((ox) => {
+            const sx0 = ax + cosR * ox;
+            const sz0 = az - sinR * ox;
+            const sy0 = ay + armY + insTop;
+            const ex0 = bx2 + cosR * ox;
+            const ez0 = bz2 - sinR * ox;
+            const ey0 = by + armY + insTop;
+            for (let k = 0; k < WIRE_SEGS; k++) {
+              for (const t of [k / WIRE_SEGS, (k + 1) / WIRE_SEGS]) {
+                wirePts.push(
+                  sx0 + (ex0 - sx0) * t,
+                  sy0 + (ey0 - sy0) * t - sag * 4 * t * (1 - t),
+                  sz0 + (ez0 - sz0) * t
+                );
+              }
+            }
+          });
+        });
+      }
+    });
+    const wireGeo = track(new THREE.BufferGeometry());
+    wireGeo.setAttribute('position', new THREE.Float32BufferAttribute(wirePts, 3));
+    const wireMat = track(new THREE.LineBasicMaterial({ color: 0x2b2a28, transparent: true, opacity: 0.85 }));
+    const wires = new THREE.LineSegments(wireGeo, wireMat);
+    wires.name = 'telegraph-wires';
+    group.add(wires);
+  }
+
   // Natural Crossed-Blade Otago Tussock Grass Clumps (open paddocks, Cape Wanbrow & verges; seeded 2-5 clump groups, >= 0.55 m from any built surface)
   let tuftSeed = 0x1914033;
   const nextTuftRand = () => {
@@ -3624,6 +3780,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       shipGroup.position.y = -1.08 + Math.sin(elapsedTime * 1.1) * 0.07;
       shipGroup.rotation.z = Math.sin(elapsedTime * 0.85) * 0.012;
       shipGroup.rotation.x = Math.cos(elapsedTime * 0.65) * 0.008;
+      updateMooringLines();
 
       for (let i = 0; i < shipSmokePuffs.length; i++) {
         const phase = (elapsedTime * 0.24 + i / shipSmokePuffs.length) % 1;

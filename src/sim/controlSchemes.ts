@@ -279,7 +279,7 @@ export function getCameraHintRows(
       ]
     : [
         { label: 'Views', glyphs: ['1', '2', '3', '4'] },
-        { label: 'Head-Look', glyphs: ['RMB Drag', 'G'] },
+        { label: 'Head-Look', glyphs: ['RMB Drag', 'Alt Drag', 'G'] },
         { label: 'Back / Recentre', glyphs: ['B', 'Z'] },
         { label: 'Card / Hide / Pause', glyphs: ['F2', 'K', 'Esc'] },
       ];

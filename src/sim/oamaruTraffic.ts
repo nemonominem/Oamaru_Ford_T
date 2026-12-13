@@ -432,6 +432,8 @@ interface Seagull {
 interface StreetCat {
   group: THREE.Group;
   tail: THREE.Object3D;
+  /** Hip pivots: front-left, front-right, back-left, back-right (U-019 / 13 Dec playtest: legs swing in a walking gait). */
+  legs: THREE.Object3D[];
   homeX: number;
   homeZ: number;
   x: number;
@@ -812,15 +814,43 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     radCap.position.set(0, 1.14, 1.42);
     cGroup.add(bonnet, radShell, radCore, radCap);
 
-    // Open Touring Coachwork Tub + Tufted Leather Seats
-    const tub = new THREE.Mesh(track(new THREE.BoxGeometry(1.36, 0.62, 1.55)), paintMat);
-    tub.position.set(0, 0.80, -0.45);
-    tub.castShadow = true;
-    const seatBack = new THREE.Mesh(track(new THREE.BoxGeometry(1.22, 0.46, 0.18)), leatherSeatMat);
-    seatBack.position.set(0, 1.08, -1.06);
+    // Open Touring Coachwork: a hollow tub (floor, sides, back, scuttle) so both seats show from outside,
+    // with the folding top furled behind the rear seat. 13 Dec playtest: the old tub was one solid box that
+    // swallowed the seats and read as an enclosed car; a 1914 touring car is open, with no side windows.
+    const tubFloor = new THREE.Mesh(track(new THREE.BoxGeometry(1.3, 0.06, 1.5)), paintMat);
+    tubFloor.position.set(0, 0.52, -0.45);
+    const tubSideGeo = track(new THREE.BoxGeometry(0.06, 0.62, 1.55));
+    const tubSideL = new THREE.Mesh(tubSideGeo, paintMat);
+    tubSideL.position.set(-0.65, 0.80, -0.45);
+    tubSideL.castShadow = true;
+    const tubSideR = new THREE.Mesh(tubSideGeo, paintMat);
+    tubSideR.position.set(0.65, 0.80, -0.45);
+    tubSideR.castShadow = true;
+    const tubBack = new THREE.Mesh(track(new THREE.BoxGeometry(1.36, 0.62, 0.06)), paintMat);
+    tubBack.position.set(0, 0.80, -1.2);
+    tubBack.castShadow = true;
+    const scuttle = new THREE.Mesh(track(new THREE.BoxGeometry(1.36, 0.62, 0.1)), paintMat);
+    scuttle.position.set(0, 0.80, 0.28);
+    const sideCapGeo = track(new THREE.BoxGeometry(0.1, 0.04, 1.55));
+    const capL = new THREE.Mesh(sideCapGeo, leatherSeatMat);
+    capL.position.set(-0.65, 1.12, -0.45);
+    const capR = new THREE.Mesh(sideCapGeo, leatherSeatMat);
+    capR.position.set(0.65, 1.12, -0.45);
     const frontSeat = new THREE.Mesh(track(new THREE.BoxGeometry(1.20, 0.22, 0.50)), leatherSeatMat);
     frontSeat.position.set(0, 0.82, -0.15);
-    cGroup.add(tub, seatBack, frontSeat);
+    const frontSeatBack = new THREE.Mesh(track(new THREE.BoxGeometry(1.2, 0.42, 0.12)), leatherSeatMat);
+    frontSeatBack.position.set(0, 1.08, -0.43);
+    frontSeatBack.rotation.x = -0.12;
+    const rearSeat = new THREE.Mesh(track(new THREE.BoxGeometry(1.20, 0.22, 0.5)), leatherSeatMat);
+    rearSeat.position.set(0, 0.82, -0.86);
+    const seatBack = new THREE.Mesh(track(new THREE.BoxGeometry(1.22, 0.46, 0.14)), leatherSeatMat);
+    seatBack.position.set(0, 1.1, -1.12);
+    seatBack.rotation.x = -0.12;
+    const hoodMat = track(new THREE.MeshStandardMaterial({ color: 0x1c1a18, roughness: 0.9 }));
+    const furledHood = new THREE.Mesh(track(new THREE.CylinderGeometry(0.11, 0.11, 1.3, 10)), hoodMat);
+    furledHood.rotation.z = Math.PI / 2;
+    furledHood.position.set(0, 1.22, -1.28);
+    cGroup.add(tubFloor, tubSideL, tubSideR, tubBack, scuttle, capL, capR, frontSeat, frontSeatBack, rearSeat, seatBack, furledHood);
 
     // Brass-framed Glass Windscreen
     const wsFrame = new THREE.Mesh(track(new THREE.BoxGeometry(1.18, 0.05, 0.05)), brassMat);
@@ -2205,6 +2235,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   const leafMat = track(new THREE.MeshStandardMaterial({ color: 0x2f6b34, roughness: 0.8 }));
   const petalMat = track(new THREE.MeshStandardMaterial({ color: 0xc4485a, roughness: 0.7 }));
   const petalCreamMat = track(new THREE.MeshStandardMaterial({ color: 0xf0e2a8, roughness: 0.7 }));
+  const flowerYellowMat = track(new THREE.MeshStandardMaterial({ color: 0xe8c23a, roughness: 0.7 }));
+  const flowerPurpleMat = track(new THREE.MeshStandardMaterial({ color: 0x7a4f9e, roughness: 0.7 }));
   const cabbageMat = track(new THREE.MeshStandardMaterial({ color: 0x3d7a3a, roughness: 0.78 }));
   const paperMat = track(new THREE.MeshStandardMaterial({ color: 0xd9d3c4, roughness: 0.9 }));
   const bottleMat = track(
@@ -2225,7 +2257,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   const gooseBodyMat = track(new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.72 }));
   const gooseFeetMat = track(new THREE.MeshStandardMaterial({ color: 0xe07a22, roughness: 0.6 }));
 
-  const buildCat = (mat: THREE.Material): { group: THREE.Group; tail: THREE.Object3D } => {
+  const buildCat = (mat: THREE.Material): { group: THREE.Group; tail: THREE.Object3D; legs: THREE.Object3D[] } => {
     const cat = new THREE.Group();
     const body = new THREE.Mesh(track(new THREE.BoxGeometry(0.18, 0.14, 0.38, 2, 2, 2)), mat);
     body.position.set(0, 0.17, 0);
@@ -2243,17 +2275,23 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     earR.position.set(0.045, 0.365, 0.23);
     const legGeo = track(new THREE.CylinderGeometry(0.022, 0.017, 0.14, 8));
     const pawGeo = track(new THREE.BoxGeometry(0.042, 0.024, 0.056));
+    const legs: THREE.Object3D[] = [];
     [
       [-0.058, 0.13],
       [0.058, 0.13],
       [-0.058, -0.13],
       [0.058, -0.13],
     ].forEach(([lx, lz]) => {
+      // Hip pivot at the top of the leg, so a rotation swings the leg and paw from the body.
+      const hip = new THREE.Group();
+      hip.position.set(lx, 0.145, lz);
       const leg = new THREE.Mesh(legGeo, mat);
-      leg.position.set(lx, 0.075, lz);
+      leg.position.set(0, -0.07, 0);
       const paw = new THREE.Mesh(pawGeo, mat);
-      paw.position.set(lx, 0.012, lz + 0.012);
-      cat.add(leg, paw);
+      paw.position.set(0, -0.133, 0.012);
+      hip.add(leg, paw);
+      cat.add(hip);
+      legs.push(hip);
     });
     const tailPivot = new THREE.Group();
     tailPivot.position.set(0, 0.21, -0.17);
@@ -2266,7 +2304,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     tailTip.position.set(0, 0.23, -0.112);
     tailPivot.add(tailRoot, tail, tailTip);
     cat.add(body, neck, head, muzzle, earL, earR, tailPivot);
-    return { group: cat, tail: tailPivot };
+    return { group: cat, tail: tailPivot, legs };
   };
 
   const catSpots: { x: number; z: number; sit: boolean; minX: number; maxX: number; minZ: number; maxZ: number }[] = [
@@ -2283,6 +2321,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     streetCats.push({
       group: cat.group,
       tail: cat.tail,
+      legs: cat.legs,
       homeX: spot.x,
       homeZ: spot.z,
       x: spot.x,
@@ -2368,29 +2407,90 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   });
 
   // Market-garden barrow on the north kerb. The seller uses the farmer rig.
+  // 13 Dec playtest: moved off the gas lamp at x 30 (the lamp post ran through the bed), produce now
+  // rests on the bed, the barrow stands on its wheel and two legs, the sign has a post, and the seller talks.
   {
     const barrow = new THREE.Group();
-    const bx = 30;
+    const bx = 33.4;
     const bz = -8.7;
     barrow.position.set(bx, getRenderedGroundHeight(bx, bz), bz);
+    const BED_TOP = 0.56;
     const bed = new THREE.Mesh(track(new THREE.BoxGeometry(0.85, 0.16, 1.25)), timberCartMat);
-    bed.position.set(0, 0.48, 0);
-    const wheel = new THREE.Mesh(track(new THREE.CylinderGeometry(0.18, 0.18, 0.08, 10)), ironWheelMat);
+    bed.position.set(0, BED_TOP - 0.08, 0);
+    bed.castShadow = true;
+    // Low side boards round the bed
+    const boardGeoLong = track(new THREE.BoxGeometry(0.03, 0.12, 1.25));
+    const boardGeoShort = track(new THREE.BoxGeometry(0.85, 0.12, 0.03));
+    [-0.41, 0.41].forEach((sx) => {
+      const b = new THREE.Mesh(boardGeoLong, timberCartMat);
+      b.position.set(sx, BED_TOP + 0.06, 0);
+      barrow.add(b);
+    });
+    [-0.61, 0.61].forEach((sz) => {
+      const b = new THREE.Mesh(boardGeoShort, timberCartMat);
+      b.position.set(0, BED_TOP + 0.06, sz);
+      barrow.add(b);
+    });
+    // Iron-shod wheel at the front, axle under the bed; its rim touches the ground (radius 0.2, centre 0.2).
+    const wheel = new THREE.Mesh(track(new THREE.CylinderGeometry(0.2, 0.2, 0.07, 14)), ironWheelMat);
     wheel.rotation.z = Math.PI / 2;
-    wheel.position.set(0, 0.2, 0.48);
+    wheel.position.set(0, 0.2, 0.5);
+    const forkGeo = track(new THREE.BoxGeometry(0.035, 0.22, 0.05));
+    [-0.06, 0.06].forEach((fx) => {
+      const fork = new THREE.Mesh(forkGeo, timberCartMat);
+      fork.position.set(fx, 0.3, 0.5);
+      barrow.add(fork);
+    });
+    // Two rear legs carry the back of the bed on the ground.
+    const legGeo = track(new THREE.BoxGeometry(0.05, BED_TOP - 0.16, 0.05));
+    [-0.34, 0.34].forEach((lx) => {
+      const leg = new THREE.Mesh(legGeo, timberCartMat);
+      leg.position.set(lx, (BED_TOP - 0.16) * 0.5, -0.5);
+      barrow.add(leg);
+    });
+    // Handles run back from under the bed and rise gently towards the seller's hands.
     [-0.36, 0.36].forEach((hx) => {
-      const handle = new THREE.Mesh(track(new THREE.BoxGeometry(0.04, 0.04, 0.7)), timberCartMat);
-      handle.position.set(hx, 0.7, -0.7);
-      handle.rotation.x = -0.45;
+      const handle = new THREE.Mesh(track(new THREE.BoxGeometry(0.045, 0.045, 1.0)), timberCartMat);
+      handle.position.set(hx, BED_TOP - 0.1, -0.95);
+      handle.rotation.x = -0.12;
       barrow.add(handle);
     });
+    // Produce resting on the bed: cabbages, a heap of potatoes and bunches of carrots.
     const cabbageGeo = track(new THREE.SphereGeometry(0.11, 8, 6));
-    [[-0.2, 0.12], [0.18, 0.08], [0, 0.22], [-0.12, -0.16], [0.2, -0.18]].forEach(([cx, cz], i) => {
+    const cabbageHalfH = 0.11 * 0.75;
+    [[-0.2, 0.32], [0.18, 0.3], [0, 0.48], [-0.18, 0.1]].forEach(([cx, cz]) => {
       const cabbage = new THREE.Mesh(cabbageGeo, cabbageMat);
       cabbage.scale.set(1, 0.75, 1);
-      cabbage.position.set(cx, 0.64 + (i % 2) * 0.06, cz);
+      cabbage.position.set(cx, BED_TOP + cabbageHalfH, cz);
       barrow.add(cabbage);
     });
+    const potatoMat = track(new THREE.MeshStandardMaterial({ color: 0x9a7a4e, roughness: 0.95 }));
+    const potatoGeo = track(new THREE.SphereGeometry(0.045, 6, 5));
+    for (let k = 0; k < 9; k++) {
+      const potato = new THREE.Mesh(potatoGeo, potatoMat);
+      const px = 0.1 + (k % 3) * 0.09;
+      const pz = -0.15 - Math.floor(k / 3) * 0.09;
+      potato.scale.set(1.2, 0.8, 1);
+      potato.position.set(px, BED_TOP + 0.036, pz);
+      potato.rotation.y = k * 0.7;
+      barrow.add(potato);
+    }
+    const carrotMat = track(new THREE.MeshStandardMaterial({ color: 0xd8742a, roughness: 0.7 }));
+    const carrotGeo = track(new THREE.ConeGeometry(0.022, 0.18, 6));
+    const topGeo = track(new THREE.ConeGeometry(0.03, 0.09, 5));
+    for (let k = 0; k < 6; k++) {
+      const carrot = new THREE.Mesh(carrotGeo, carrotMat);
+      carrot.rotation.z = Math.PI / 2;
+      carrot.position.set(-0.22, BED_TOP + 0.022 + (k % 2) * 0.03, -0.12 - Math.floor(k / 2) * 0.06);
+      const top = new THREE.Mesh(topGeo, leafMat);
+      top.rotation.z = Math.PI / 2;
+      top.position.set(-0.36, carrot.position.y, carrot.position.z);
+      barrow.add(carrot, top);
+    }
+    // Sign post fixed to the front board
+    const signPost = new THREE.Mesh(track(new THREE.BoxGeometry(0.04, 0.44, 0.04)), timberCartMat);
+    signPost.position.set(0, BED_TOP + 0.22, 0.6);
+    barrow.add(signPost);
     const signCanvas = document.createElement('canvas');
     signCanvas.width = 256;
     signCanvas.height = 64;
@@ -2409,20 +2509,37 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     signTex.colorSpace = THREE.SRGBColorSpace;
     const signMat = track(new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.8 }));
     const sign = new THREE.Mesh(track(new THREE.BoxGeometry(0.72, 0.2, 0.03)), signMat);
-    sign.position.set(0, 0.95, 0.2);
+    sign.position.set(0, BED_TOP + 0.48, 0.6);
     barrow.add(bed, wheel, sign);
     group.add(barrow);
     obstacles.push({ x: bx, z: bz, radius: 0.95, kind: 'prop', restitution: 0.35 });
 
     const seller = createPedestrian('farmer', 1);
-    seller.group.position.set(bx, getRenderedGroundHeight(bx, bz - 1.15), bz - 1.15);
-    seller.group.rotation.y = 0;
-    seller.leftArm.rotation.x = -0.7;
-    seller.rightArm.rotation.x = -0.7;
-    seller.leftElbow.rotation.x = -0.4;
-    seller.rightElbow.rotation.x = -0.4;
+    const sellerX = bx - 0.15;
+    const sellerZ = bz - 1.7;
+    seller.group.position.set(sellerX, getRenderedGroundHeight(sellerX, sellerZ), sellerZ);
+    // Half turned to the customer, talking her through the produce.
+    seller.group.rotation.y = 0.55;
     addFootDisc(seller.group);
     group.add(seller.group);
+    spectators.push({
+      group: seller.group,
+      head: seller.headPivot,
+      arms: [seller.leftArm, seller.rightArm],
+      elbows: [seller.leftElbow, seller.rightElbow],
+      phase: 0.7,
+      mode: 'discussing',
+      baseX: sellerX,
+      baseZ: sellerZ,
+      x: sellerX,
+      z: sellerZ,
+      knockX: 0,
+      knockZ: 0,
+      knockVx: 0,
+      knockVz: 0,
+      stumbleTimer: 0,
+      collidable: true,
+    });
     const customer = createPedestrian('lady', 5);
     customer.group.position.set(bx + 1.15, getRenderedGroundHeight(bx + 1.15, bz + 0.35), bz + 0.35);
     customer.group.rotation.y = -1.4;
@@ -2478,14 +2595,44 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     roof.position.y = 3.15;
     const finial = new THREE.Mesh(track(new THREE.SphereGeometry(0.1, 8, 6)), brassMat);
     finial.position.y = 3.78;
+    // Eight posts on a 1.95 m circle. Each side gets a top rail, a bottom rail and turned balusters,
+    // laid along the chord between its two posts (13 Dec playtest: the old single rail sat on the post
+    // circle and pointed radially, so it read as loose timber sticking out of the stand). One side is
+    // left open as the band's entrance from Tyne St.
+    const POST_R = 1.95;
+    const sideAngle = Math.PI / 4;
+    const chordLen = 2 * POST_R * Math.sin(sideAngle / 2) - 0.12;
+    const apothem = POST_R * Math.cos(sideAngle / 2);
+    const deckTopY = 0.36;
+    const railGeo = track(new THREE.BoxGeometry(chordLen, 0.055, 0.06));
+    const balusterGeo = track(new THREE.CylinderGeometry(0.018, 0.022, 0.5, 6));
+    const postGeo = track(new THREE.CylinderGeometry(0.06, 0.07, 2.55, 6));
     for (let p = 0; p < 8; p++) {
       const ang = (p / 8) * Math.PI * 2;
-      const post = new THREE.Mesh(track(new THREE.CylinderGeometry(0.06, 0.07, 2.55, 6)), timberCartMat);
-      post.position.set(Math.cos(ang) * 1.95, 1.55, Math.sin(ang) * 1.95);
-      const rail = new THREE.Mesh(track(new THREE.BoxGeometry(1.45, 0.06, 0.06)), timberCartMat);
-      rail.position.set(Math.cos(ang + Math.PI / 8) * 1.95, 0.85, Math.sin(ang + Math.PI / 8) * 1.95);
-      rail.rotation.y = -ang - Math.PI / 8;
-      stand.add(post, rail);
+      const post = new THREE.Mesh(postGeo, timberCartMat);
+      post.position.set(Math.cos(ang) * POST_R, 1.55, Math.sin(ang) * POST_R);
+      stand.add(post);
+      if (p === 1) continue; // entrance
+      const mid = ang + sideAngle / 2;
+      const cx = Math.cos(mid) * apothem;
+      const cz = Math.sin(mid) * apothem;
+      // A box's long (X) axis after rotation.y = r points along (cos r, -sin r); the chord's tangent at
+      // angle m is (-sin m, cos m), so r = pi/2 - m (sign of the direction does not matter for a rail).
+      const yaw = Math.PI / 2 - mid;
+      [deckTopY + 0.12, deckTopY + 0.66].forEach((ry) => {
+        const rail = new THREE.Mesh(railGeo, timberCartMat);
+        rail.position.set(cx, ry, cz);
+        rail.rotation.y = yaw;
+        stand.add(rail);
+      });
+      const tx = -Math.sin(mid);
+      const tz = Math.cos(mid);
+      for (let b = 1; b <= 5; b++) {
+        const t = (b / 6 - 0.5) * chordLen;
+        const bal = new THREE.Mesh(balusterGeo, timberCartMat);
+        bal.position.set(cx + tx * t, deckTopY + 0.39, cz + tz * t);
+        stand.add(bal);
+      }
     }
     stand.add(plinth, deck, roof, finial);
     group.add(stand);
@@ -2546,34 +2693,108 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       bandStandSpectators.add(bandSpec);
     });
 
-    const stemGeo = track(new THREE.CylinderGeometry(0.012, 0.012, 0.28, 4));
-    const bloomGeo = track(new THREE.SphereGeometry(0.06, 6, 5));
-    for (let f = 0; f < 10; f++) {
-      const ang = (f / 10) * Math.PI * 2;
-      const fx = sx + Math.cos(ang) * 2.7;
-      const fz = sz + Math.sin(ang) * 2.7;
-      const stem = new THREE.Mesh(stemGeo, leafMat);
-      const bloom = new THREE.Mesh(bloomGeo, f % 2 === 0 ? petalMat : petalCreamMat);
-      const y = getRenderedGroundHeight(fx, fz);
-      stem.position.set(fx, y + 0.14, fz);
-      bloom.position.set(fx, y + 0.32, fz);
-      group.add(stem, bloom);
+    // Ring flower bed round the plinth (13 Dec playtest: flowers stood on bare paving with no bed).
+    // Built in world space: soil annulus with a low timber edging, filled with leafy clumps in bloom.
+    const BED_IN = 2.4;
+    const BED_OUT = 3.15;
+    let ringMaxY = -Infinity;
+    let ringMinY = Infinity;
+    for (let k = 0; k < 24; k++) {
+      const a = (k / 24) * Math.PI * 2;
+      for (const r of [BED_IN, BED_OUT]) {
+        const gy = getRenderedGroundHeight(sx + Math.cos(a) * r, sz + Math.sin(a) * r);
+        ringMaxY = Math.max(ringMaxY, gy);
+        ringMinY = Math.min(ringMinY, gy);
+      }
+    }
+    const bedTopY = ringMaxY + 0.1;
+    const bedDepth = bedTopY - ringMinY + 0.15;
+    const makeAnnulus = (rIn: number, rOut: number, depth: number) => {
+      const shape = new THREE.Shape();
+      shape.absarc(0, 0, rOut, 0, Math.PI * 2, false);
+      const hole = new THREE.Path();
+      hole.absarc(0, 0, rIn, 0, Math.PI * 2, true);
+      shape.holes.push(hole);
+      const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 40 });
+      geo.rotateX(Math.PI / 2); // extrude downwards from y = 0
+      return track(geo);
+    };
+    const soilMat = track(new THREE.MeshStandardMaterial({ color: 0x3e2c1f, roughness: 1 }));
+    const edgingMat = track(new THREE.MeshStandardMaterial({ color: 0x5a4330, roughness: 0.9 }));
+    const soil = new THREE.Mesh(makeAnnulus(BED_IN + 0.06, BED_OUT - 0.06, bedDepth), soilMat);
+    soil.position.set(sx, bedTopY - 0.03, sz);
+    soil.receiveShadow = true;
+    const edgeOuter = new THREE.Mesh(makeAnnulus(BED_OUT - 0.06, BED_OUT, bedDepth + 0.04), edgingMat);
+    edgeOuter.position.set(sx, bedTopY + 0.01, sz);
+    const edgeInner = new THREE.Mesh(makeAnnulus(BED_IN, BED_IN + 0.06, bedDepth + 0.04), edgingMat);
+    edgeInner.position.set(sx, bedTopY + 0.01, sz);
+    group.add(soil, edgeOuter, edgeInner);
+
+    const clumpGeo = track(new THREE.SphereGeometry(0.13, 7, 5));
+    const bloomGeo = track(new THREE.SphereGeometry(0.045, 6, 4));
+    const bloomMats = [petalMat, petalCreamMat, flowerYellowMat, flowerPurpleMat];
+    const plants = 28;
+    for (let f = 0; f < plants; f++) {
+      const ang = (f / plants) * Math.PI * 2 + (f % 2) * 0.05;
+      const r = (BED_IN + BED_OUT) * 0.5 + ((f % 3) - 1) * 0.18;
+      const fx = sx + Math.cos(ang) * r;
+      const fz = sz + Math.sin(ang) * r;
+      const clump = new THREE.Mesh(clumpGeo, leafMat);
+      clump.scale.set(1, 0.7, 1);
+      clump.position.set(fx, bedTopY - 0.03 + 0.08, fz);
+      group.add(clump);
+      const mat = bloomMats[Math.floor(f / 2) % bloomMats.length];
+      for (let b = 0; b < 4; b++) {
+        const ba = b * 1.7 + f;
+        const bloom = new THREE.Mesh(bloomGeo, mat);
+        bloom.position.set(fx + Math.cos(ba) * 0.08, bedTopY - 0.03 + 0.15 + (b % 2) * 0.03, fz + Math.sin(ba) * 0.08);
+        group.add(bloom);
+      }
     }
   }
 
   // A short flower row on the Criterion front, and a little street rubbish. Not a tip.
   {
-    const stemGeo = track(new THREE.CylinderGeometry(0.012, 0.012, 0.26, 4));
-    const bloomGeo = track(new THREE.SphereGeometry(0.055, 6, 5));
-    for (let f = 0; f < 7; f++) {
-      const fx = -62 + f * 0.55;
-      const fz = 10.62;
-      const y = getRenderedGroundHeight(fx, fz);
-      const stem = new THREE.Mesh(stemGeo, leafMat);
-      const bloom = new THREE.Mesh(bloomGeo, f % 2 === 0 ? petalCreamMat : petalMat);
-      stem.position.set(fx, y + 0.13, fz);
-      bloom.position.set(fx, y + 0.28, fz);
-      group.add(stem, bloom);
+    // 13 Dec playtest: the row now grows in a timber planter box set on the footpath, not out of bare paving.
+    {
+      const x0 = -62.3;
+      const x1 = -58.4;
+      const pz = 10.62;
+      let maxY = -Infinity;
+      let minY = Infinity;
+      for (let k = 0; k <= 6; k++) {
+        const gy = getRenderedGroundHeight(x0 + ((x1 - x0) * k) / 6, pz);
+        maxY = Math.max(maxY, gy);
+        minY = Math.min(minY, gy);
+      }
+      const boxTop = maxY + 0.32;
+      const boxH = boxTop - minY + 0.05;
+      const len = x1 - x0;
+      const planter = new THREE.Mesh(track(new THREE.BoxGeometry(len, boxH, 0.4)), timberCartMat);
+      planter.position.set((x0 + x1) * 0.5, boxTop - boxH * 0.5, pz);
+      planter.castShadow = true;
+      const soilTop = new THREE.Mesh(
+        track(new THREE.BoxGeometry(len - 0.08, 0.02, 0.32)),
+        track(new THREE.MeshStandardMaterial({ color: 0x3e2c1f, roughness: 1 }))
+      );
+      soilTop.position.set((x0 + x1) * 0.5, boxTop - 0.03, pz);
+      group.add(planter, soilTop);
+      const clumpGeo = track(new THREE.SphereGeometry(0.12, 7, 5));
+      const bloomGeo = track(new THREE.SphereGeometry(0.042, 6, 4));
+      for (let f = 0; f < 8; f++) {
+        const fx = x0 + 0.27 + f * ((len - 0.54) / 7);
+        const clump = new THREE.Mesh(clumpGeo, leafMat);
+        clump.scale.set(1, 0.75, 0.9);
+        clump.position.set(fx, boxTop + 0.04, pz);
+        group.add(clump);
+        const mat = f % 2 === 0 ? petalCreamMat : petalMat;
+        for (let b = 0; b < 4; b++) {
+          const ba = b * 1.6 + f;
+          const bloom = new THREE.Mesh(bloomGeo, mat);
+          bloom.position.set(fx + Math.cos(ba) * 0.07, boxTop + 0.12 + (b % 2) * 0.03, pz + Math.sin(ba) * 0.06);
+          group.add(bloom);
+        }
+      }
     }
     const scraps: { x: number; z: number; kind: 'paper' | 'bottle' | 'crate' }[] = [
       { x: -44.5, z: 10.35, kind: 'bottle' },
@@ -5322,6 +5543,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         let dirX = 0;
         let dirZ = 0;
         let spd = 0;
+        let moved = 0;
         if (cat.flee > 0) {
           dirX = cat.x - pX;
           dirZ = cat.z - pZ;
@@ -5335,11 +5557,22 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         }
         const len = Math.hypot(dirX, dirZ);
         if (spd > 0.05 && len > 0.05) {
-          cat.x = Math.min(cat.maxX, Math.max(cat.minX, cat.x + (dirX / len) * spd * dt));
-          cat.z = Math.min(cat.maxZ, Math.max(cat.minZ, cat.z + (dirZ / len) * spd * dt));
+          const nx = Math.min(cat.maxX, Math.max(cat.minX, cat.x + (dirX / len) * spd * dt));
+          const nz = Math.min(cat.maxZ, Math.max(cat.minZ, cat.z + (dirZ / len) * spd * dt));
+          moved = dt > 0 ? Math.hypot(nx - cat.x, nz - cat.z) / dt : 0;
+          cat.x = nx;
+          cat.z = nz;
           const face = Math.atan2(dirX, dirZ);
           cat.yaw += shortestAngleDiff(cat.yaw, face) * Math.min(1, dt * 8);
         }
+        // Diagonal-pair walk/trot gait: stride rate follows ground speed, legs at rest when still.
+        const gaitAmp = moved > 0.05 ? Math.min(0.55, 0.28 + moved * 0.08) : 0;
+        const gaitPhase = elapsed * (4 + moved * 4.2) + cat.phase;
+        const swingA = Math.sin(gaitPhase) * gaitAmp;
+        cat.legs[0].rotation.x = swingA;
+        cat.legs[3].rotation.x = swingA;
+        cat.legs[1].rotation.x = -swingA;
+        cat.legs[2].rotation.x = -swingA;
         const cy = getRenderedGroundHeight(cat.x, cat.z);
         cat.group.position.set(cat.x, cy, cat.z);
         cat.group.rotation.y = cat.yaw;

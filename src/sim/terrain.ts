@@ -228,6 +228,11 @@ export const TELEGRAPH_POLE_SPECS: readonly [number, number, number][] = [
   [-120, 110.2, Math.PI / 2], [-64, 110.2, Math.PI / 2], [12, 110.2, Math.PI / 2], [68, 110.2, Math.PI / 2],
 ];
 
+/** Mooring bollards on the south edge of Sumpter Wharf (x, z), solid to the car (13 Dec playtest, steamer moored alongside). */
+export const WHARF_MOORING_BOLLARDS: readonly [number, number][] = [
+  [124.5, -6.75], [139, -6.75], [152, -6.75], [165.5, -6.75],
+];
+
 export interface StaticPropCollider {
   x: number;
   z: number;
@@ -237,6 +242,7 @@ export interface StaticPropCollider {
 export const STATIC_PROP_COLLIDERS: readonly StaticPropCollider[] = [
   ...TREE_GUARD_COORDS.map(([x, z]) => ({ x, z, radius: 0.44 })),
   ...TELEGRAPH_POLE_SPECS.map(([x, z]) => ({ x, z, radius: 0.22 })),
+  ...WHARF_MOORING_BOLLARDS.map(([x, z]) => ({ x, z, radius: 0.26 })),
 ];
 
 export const WORLD_COLLIDERS: ColliderBox[] = [

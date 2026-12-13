@@ -2116,7 +2116,10 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
     const handleHeadMouseDown = (e: MouseEvent) => {
       if (!canFreeLookCamera()) return;
-      if (e.button === 2 || e.button === 1) {
+      // 13 Dec playtest (U-052): right-drag is awkward on a Mac trackpad or Magic Mouse, so Alt/Option or
+      // Ctrl + left-drag also holds head-look.
+      const modifierLeftDrag = e.button === 0 && (e.altKey || e.ctrlKey);
+      if (e.button === 2 || e.button === 1 || modifierLeftDrag) {
         e.preventDefault();
         mouseLookActive = true;
         mouseLookBtn = e.button;
@@ -6449,7 +6452,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     if (driverLookHintVisible && !touchControlsEnabled && cameraModeRef.current === 'cockpit') {
       return {
         tone: 'notice',
-        text: 'Right-drag (or G) to look around · Z recentres · B looks back',
+        text: 'Right-drag or Option-drag (or G) to look around · Z recentres · B looks back',
       };
     }
 
@@ -6519,12 +6522,12 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           data-testid="caption-line"
           role="status"
           aria-live="polite"
-          className={`pointer-events-none absolute left-1/2 -translate-x-1/2 z-[35] rounded-xl border px-3.5 py-1.5 text-center text-xs leading-snug shadow-xl backdrop-blur-[2px] ${
+          className={`pointer-events-none absolute left-1/2 -translate-x-1/2 z-[35] rounded-xl border px-4 py-2 text-center text-sm leading-snug shadow-xl backdrop-blur-[2px] ${
             touchControlsEnabled
               ? isPortrait
                 ? 'bottom-2.5 w-max max-w-[min(440px,calc(100%-24px))]'
                 : 'bottom-[136px] w-max max-w-[min(420px,calc(100%-24px))] min-[780px]:bottom-[max(10px,env(safe-area-inset-bottom))] min-[780px]:max-w-[min(268px,calc(100%-560px))]'
-              : 'bottom-[max(16px,env(safe-area-inset-bottom))] w-max max-w-[min(460px,calc(100%-24px))] md:max-w-[min(460px,calc(100%-480px))]'
+              : 'bottom-[max(16px,env(safe-area-inset-bottom))] w-max max-w-[min(560px,calc(100%-24px))] md:max-w-[min(620px,calc(100%-420px))] md:text-[17px] md:px-5'
           } ${
             resolvedCaption.tone === 'warn'
               ? 'border-[#d96b52]/70 bg-[#261613]/94 text-[#fbeae6]'
@@ -6533,7 +6536,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
                 : 'border-white/15 bg-[#161411]/92 text-[#DFD5C5]'
           }`}
         >
-          <span className={resolvedCaption.tone === 'sheep' ? 'font-display italic' : ''}>
+          <span className={resolvedCaption.tone === 'sheep' ? 'font-display italic font-medium tracking-[0.01em]' : ''}>
             {resolvedCaption.text}
           </span>
         </div>
