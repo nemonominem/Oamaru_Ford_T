@@ -242,7 +242,7 @@ export const CircuitMapSvg: React.FC<
         strokeWidth={1.4}
       />
 
-      {/* Historical Whitestone Buildings (C-030 non-overlapping label placement + hover/tap reveal) */}
+      {/* Historical Whitestone Buildings (C-030/C-067: reserve squares & markers, nudge clear, draw labels on top) */}
       {(() => {
         const bw = viewRadius > 150 ? 10 : 14;
         const bh = viewRadius > 150 ? 10 : 14;
@@ -260,7 +260,28 @@ export const CircuitMapSvg: React.FC<
             top: MAP_SIZE * 0.5 - 12,
             bottom: MAP_SIZE * 0.5 + 12,
           },
+          // Reserve next circuit checkpoint ring
+          {
+            left: toMapX(nextCp.x) - 6,
+            right: toMapX(nextCp.x) + 6,
+            top: toMapY(nextCp.z) - 6,
+            bottom: toMapY(nextCp.z) + 6,
+          },
         ];
+
+        // Reserve all visible building squares so labels never land across any building glyph
+        for (const b of nearbyBuildings) {
+          const bx = toMapX(b.x);
+          const by = toMapY(b.z);
+          if (bx < -bw || bx > MAP_SIZE + bw || by < -bh || by > MAP_SIZE + bh) continue;
+          occupied.push({
+            left: bx - bw * 0.5 - 1,
+            right: bx + bw * 0.5 + 1,
+            top: by - bh * 0.5 - 1,
+            bottom: by + bh * 0.5 + 1,
+          });
+        }
+
         // Reserve waiting-passenger initial circles so building labels never collide with them
         for (const wp of waitingPassengers) {
           const mx = toMapX(wp.x);
@@ -272,6 +293,39 @@ export const CircuitMapSvg: React.FC<
           const cx = off ? MAP_SIZE * 0.5 + dx / (Math.max(Math.abs(dx), Math.abs(dy)) / maxHalf) : mx;
           const cy = off ? MAP_SIZE * 0.5 + dy / (Math.max(Math.abs(dx), Math.abs(dy)) / maxHalf) : my;
           occupied.push({ left: cx - 9, right: cx + 9, top: cy - 9, bottom: cy + 9 });
+        }
+
+        if (trainPos) {
+          const tx = toMapX(trainPos.x);
+          const ty = toMapY(trainPos.z);
+          occupied.push({ left: tx - 6.5, right: tx + 6.5, top: ty - 3.5, bottom: ty + 3.5 });
+        }
+        if (piperPos) {
+          const pmx = toMapX(piperPos.x);
+          const pmy = toMapY(piperPos.z);
+          occupied.push({ left: pmx - 4.5, right: pmx + 4.5, top: pmy - 4.5, bottom: pmy + 4.5 });
+        }
+        for (const rv of rivals) {
+          const rmx = toMapX(rv.x);
+          const rmy = toMapY(rv.z);
+          occupied.push({ left: rmx - 4.5, right: rmx + 4.5, top: rmy - 4.5, bottom: rmy + 4.5 });
+        }
+        if (passengerTarget) {
+          const tx = toMapX(passengerTarget.x);
+          const ty = toMapY(passengerTarget.z);
+          const dx = tx - MAP_SIZE * 0.5;
+          const dy = ty - MAP_SIZE * 0.5;
+          const maxHalf = MAP_SIZE * 0.5 - 11;
+          const offMap = Math.abs(dx) > maxHalf || Math.abs(dy) > maxHalf;
+          const sc = offMap ? Math.max(Math.abs(dx), Math.abs(dy)) / maxHalf : 1;
+          const pxPlot = MAP_SIZE * 0.5 + dx / sc;
+          const pyPlot = MAP_SIZE * 0.5 + dy / sc;
+          occupied.push({ left: pxPlot - 8, right: pxPlot + 8, top: pyPlot - 8, bottom: pyPlot + 8 });
+        }
+        if (errandTarget) {
+          const ex = toMapX(errandTarget.x);
+          const ey = toMapY(errandTarget.z);
+          occupied.push({ left: ex - 8, right: ex + 8, top: ey - 8, bottom: ey + 8 });
         }
 
         const intersects = (a: LabelBox, b: LabelBox) =>
@@ -300,10 +354,14 @@ export const CircuitMapSvg: React.FC<
           return Math.hypot(a.x - px, a.z - pz) - Math.hypot(b.x - px, b.z - pz);
         });
 
-        const placedLabels = new Map<
-          string,
-          { x: number; y: number; anchor: 'middle' | 'start' | 'end'; text: string }
-        >();
+        const placedLabels: {
+          id: string;
+          x: number;
+          y: number;
+          anchor: 'middle' | 'start' | 'end';
+          text: string;
+          highlight: boolean;
+        }[] = [];
 
         for (const b of prioritized) {
           const bx = toMapX(b.x);
@@ -313,56 +371,71 @@ export const CircuitMapSvg: React.FC<
           const estW = Math.max(18, text.length * 5.2 + 8);
           const estH = 11.5;
 
-          const candidates: {
-            x: number;
-            y: number;
-            anchor: 'middle' | 'start' | 'end';
-            box: LabelBox;
-          }[] = [
-            {
-              x: bx,
-              y: by + bh * 0.5 + 8.5,
-              anchor: 'middle',
-              box: {
-                left: bx - estW * 0.5,
-                right: bx + estW * 0.5,
-                top: by + bh * 0.5 + 0.5,
-                bottom: by + bh * 0.5 + 0.5 + estH,
-              },
+          const makeBelow = (dx = 0, dy = 0) => ({
+            x: bx + dx,
+            y: by + bh * 0.5 + 8.5 + dy,
+            anchor: 'middle' as const,
+            box: {
+              left: bx + dx - estW * 0.5,
+              right: bx + dx + estW * 0.5,
+              top: by + bh * 0.5 + 0.5 + dy,
+              bottom: by + bh * 0.5 + 0.5 + estH + dy,
             },
-            {
-              x: bx,
-              y: by - bh * 0.5 - 3,
-              anchor: 'middle',
-              box: {
-                left: bx - estW * 0.5,
-                right: bx + estW * 0.5,
-                top: by - bh * 0.5 - 3 - 8.5,
-                bottom: by - bh * 0.5,
-              },
+          });
+          const makeAbove = (dx = 0, dy = 0) => ({
+            x: bx + dx,
+            y: by - bh * 0.5 - 3.2 + dy,
+            anchor: 'middle' as const,
+            box: {
+              left: bx + dx - estW * 0.5,
+              right: bx + dx + estW * 0.5,
+              top: by - bh * 0.5 - 3.2 - 8.5 + dy,
+              bottom: by - bh * 0.5 - 0.5 + dy,
             },
-            {
-              x: bx + bw * 0.5 + 3,
-              y: by + 2.5,
-              anchor: 'start',
-              box: {
-                left: bx + bw * 0.5 + 1,
-                right: bx + bw * 0.5 + 3 + estW,
-                top: by - 5.5,
-                bottom: by + 6,
-              },
+          });
+          const makeRight = (dx = 0, dy = 0) => ({
+            x: bx + bw * 0.5 + 3 + dx,
+            y: by + 2.5 + dy,
+            anchor: 'start' as const,
+            box: {
+              left: bx + bw * 0.5 + 1 + dx,
+              right: bx + bw * 0.5 + 3 + estW + dx,
+              top: by - 5.5 + dy,
+              bottom: by + 6 + dy,
             },
-            {
-              x: bx - bw * 0.5 - 3,
-              y: by + 2.5,
-              anchor: 'end',
-              box: {
-                left: bx - bw * 0.5 - 3 - estW,
-                right: bx - bw * 0.5 - 1,
-                top: by - 5.5,
-                bottom: by + 6,
-              },
+          });
+          const makeLeft = (dx = 0, dy = 0) => ({
+            x: bx - bw * 0.5 - 3 + dx,
+            y: by + 2.5 + dy,
+            anchor: 'end' as const,
+            box: {
+              left: bx - bw * 0.5 - 3 - estW + dx,
+              right: bx - bw * 0.5 - 1 + dx,
+              top: by - 5.5 + dy,
+              bottom: by + 6 + dy,
             },
+          });
+
+          // Primary 4 anchors, then nudged variants so dense clusters clear adjacent building squares
+          const candidates = [
+            makeBelow(0, 0),
+            makeAbove(0, 0),
+            makeRight(0, 0),
+            makeLeft(0, 0),
+            makeBelow(-9, 0),
+            makeBelow(9, 0),
+            makeAbove(-9, 0),
+            makeAbove(9, 0),
+            makeRight(0, -7),
+            makeRight(0, 7),
+            makeLeft(0, -7),
+            makeLeft(0, 7),
+            makeBelow(0, 5),
+            makeAbove(0, -5),
+            makeBelow(-16, 0),
+            makeBelow(16, 0),
+            makeAbove(-16, 0),
+            makeAbove(16, 0),
           ];
 
           for (const cand of candidates) {
@@ -376,224 +449,242 @@ export const CircuitMapSvg: React.FC<
             }
             if (occupied.some((occ) => intersects(cand.box, occ))) continue;
             occupied.push(cand.box);
-            placedLabels.set(b.id, { x: cand.x, y: cand.y, anchor: cand.anchor, text });
+            const isNearest = b.name === closestName && closestDist < 42;
+            const isSelected = b.id === activeBuildingId;
+            placedLabels.push({
+              id: b.id,
+              x: cand.x,
+              y: cand.y,
+              anchor: cand.anchor,
+              text,
+              highlight: isSelected || isNearest,
+            });
             break;
           }
         }
 
-        return nearbyBuildings.map((b) => {
-          const bx = toMapX(b.x);
-          const by = toMapY(b.z);
-          const isNearest = b.name === closestName && closestDist < 42;
-          const isSelected = b.id === activeBuildingId;
-          const placed = placedLabels.get(b.id);
-          return (
-            <g
-              key={b.id}
-              onMouseEnter={() => setActiveBuildingId(b.id)}
-              onMouseLeave={() => setActiveBuildingId((prev) => (prev === b.id ? null : prev))}
-              onClick={() => setActiveBuildingId((prev) => (prev === b.id ? null : b.id))}
-              className="cursor-pointer"
-            >
-              <title>{`${b.name} — ${b.streetLocation}`}</title>
-              <rect
-                x={bx - bw * 0.5}
-                y={by - bh * 0.5}
-                width={bw}
-                height={bh}
-                rx={1.5}
-                fill={isSelected || isNearest ? '#e6c278' : '#cfc2a6'}
-                stroke={isSelected ? '#ffffff' : '#3b3328'}
-                strokeWidth={isSelected ? 1.3 : 1}
+        return (
+          <>
+            {/* Building Squares */}
+            {nearbyBuildings.map((b) => {
+              const bx = toMapX(b.x);
+              const by = toMapY(b.z);
+              const isNearest = b.name === closestName && closestDist < 42;
+              const isSelected = b.id === activeBuildingId;
+              return (
+                <g
+                  key={b.id}
+                  onMouseEnter={() => setActiveBuildingId(b.id)}
+                  onMouseLeave={() => setActiveBuildingId((prev) => (prev === b.id ? null : prev))}
+                  onClick={() => setActiveBuildingId((prev) => (prev === b.id ? null : b.id))}
+                  className="cursor-pointer"
+                >
+                  <title>{`${b.name} — ${b.streetLocation}`}</title>
+                  <rect
+                    x={bx - bw * 0.5}
+                    y={by - bh * 0.5}
+                    width={bw}
+                    height={bh}
+                    rx={1.5}
+                    fill={isSelected || isNearest ? '#e6c278' : '#cfc2a6'}
+                    stroke={isSelected ? '#ffffff' : '#3b3328'}
+                    strokeWidth={isSelected ? 1.3 : 1}
+                  />
+                </g>
+              );
+            })}
+
+            {/* Harbour Shunting Steam Locomotive */}
+            {trainPos && (
+              <g transform={`translate(${toMapX(trainPos.x)}, ${toMapY(trainPos.z)})`}>
+                <rect
+                  x={-5.5}
+                  y={-2.5}
+                  width={11}
+                  height={5}
+                  rx={1}
+                  fill="#8ea4b5"
+                  stroke="#161411"
+                  strokeWidth={0.8}
+                />
+              </g>
+            )}
+
+            {/* Moving Race Competitors */}
+            {rivals.map((rv, idx) => {
+              const fill =
+                rv.category === 'van'
+                  ? '#e6a945'
+                  : rv.category === 'bicycle'
+                    ? '#6eb6e6'
+                    : rv.category === 'animal'
+                      ? '#7ad696'
+                      : '#b94d44';
+              const radius =
+                rv.category === 'van'
+                  ? 3.8
+                  : rv.category === 'car' || !rv.category
+                    ? 3.4
+                    : rv.category === 'bicycle'
+                      ? 2.9
+                      : 2.6;
+              return (
+                <circle
+                  key={`rival-${idx}`}
+                  cx={toMapX(rv.x)}
+                  cy={toMapY(rv.z)}
+                  r={radius}
+                  fill={fill}
+                  stroke="#161411"
+                  strokeWidth={0.95}
+                />
+              );
+            })}
+
+            {/* Scottish Bagpiper Marker */}
+            {piperPos && (
+              <circle
+                cx={toMapX(piperPos.x)}
+                cy={toMapY(piperPos.z)}
+                r={piperPos.down ? 2.4 : 3.2}
+                fill={piperPos.down ? '#9e473f' : '#2f9460'}
+                stroke="#f2e6c9"
+                strokeWidth={0.9}
               />
-              {placed && (
+            )}
+
+            {/* Waiting Hitchhiking Passengers */}
+            {waitingPassengers.map((wp) => {
+              const mx = toMapX(wp.x);
+              const my = toMapY(wp.z);
+              const dx = mx - MAP_SIZE * 0.5;
+              const dy = my - MAP_SIZE * 0.5;
+              const margin = 10;
+              const maxHalf = MAP_SIZE * 0.5 - margin;
+              const isOffMap = Math.abs(dx) > maxHalf || Math.abs(dy) > maxHalf;
+
+              if (!isOffMap) {
+                return (
+                  <g key={wp.id} transform={`translate(${mx}, ${my})`}>
+                    <title>{`${wp.name} (${wp.roleLabel}) — ${wp.pickupLabel}`}</title>
+                    {wp.isInstructor && (
+                      <circle
+                        cx={0}
+                        cy={0}
+                        r={7.2}
+                        fill="none"
+                        stroke="#f0c65d"
+                        strokeWidth={1.1}
+                        strokeDasharray="2 1.5"
+                      />
+                    )}
+                    <circle
+                      cx={0}
+                      cy={0}
+                      r={5.0}
+                      fill={wp.color}
+                      stroke={wp.isInstructor ? '#fff3cf' : '#161411'}
+                      strokeWidth={1.1}
+                    />
+                    <text x={0} y={2.1} textAnchor="middle" fontSize="6.2" fontWeight="800" fill="#161411">
+                      {wp.initial}
+                    </text>
+                  </g>
+                );
+              }
+
+              const scale = Math.max(Math.abs(dx), Math.abs(dy)) / maxHalf;
+              const ex = MAP_SIZE * 0.5 + dx / scale;
+              const ey = MAP_SIZE * 0.5 + dy / scale;
+              const angDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
+              return (
+                <g key={wp.id} transform={`translate(${ex}, ${ey})`}>
+                  <title>{`${wp.name} (${Math.round(Math.hypot(wp.x - px, wp.z - pz))}m ${compassDir(wp.x, wp.z)})`}</title>
+                  <g transform={`rotate(${angDeg})`}>
+                    <polygon points="8,0 3,-3.2 3,3.2" fill={wp.color} stroke="#161411" strokeWidth={0.7} />
+                  </g>
+                  <circle cx={0} cy={0} r={5.4} fill={wp.color} stroke="#161411" strokeWidth={1.0} />
+                  <text x={0} y={2.1} textAnchor="middle" fontSize="6.2" fontWeight="800" fill="#161411">
+                    {wp.initial}
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* Active Passenger Destination Target */}
+            {passengerTarget &&
+              (() => {
+                const tx = toMapX(passengerTarget.x);
+                const ty = toMapY(passengerTarget.z);
+                const dx = tx - MAP_SIZE * 0.5;
+                const dy = ty - MAP_SIZE * 0.5;
+                const maxHalf = MAP_SIZE * 0.5 - 11;
+                const offMap = Math.abs(dx) > maxHalf || Math.abs(dy) > maxHalf;
+                const sc = offMap ? Math.max(Math.abs(dx), Math.abs(dy)) / maxHalf : 1;
+                const pxPlot = MAP_SIZE * 0.5 + dx / sc;
+                const pyPlot = MAP_SIZE * 0.5 + dy / sc;
+                return (
+                  <g transform={`translate(${pxPlot}, ${pyPlot})`}>
+                    <title>{`Dropoff: ${passengerTarget.label}`}</title>
+                    <circle cx={0} cy={0} r={6.8} fill="none" stroke="#5ec2e6" strokeWidth={1.5} />
+                    <polygon points="0,-4 4,0 0,4 -4,0" fill="#5ec2e6" stroke="#161411" strokeWidth={0.8} />
+                  </g>
+                );
+              })()}
+
+            {/* Active 1914 Chauffeur Errand Target */}
+            {errandTarget && (
+              <g transform={`translate(${toMapX(errandTarget.x)}, ${toMapY(errandTarget.z)})`}>
+                <circle
+                  cx={0}
+                  cy={0}
+                  r={7}
+                  fill="none"
+                  stroke={errandTarget.isDropoff ? '#f2b950' : '#5ecb8b'}
+                  strokeWidth={1.6}
+                />
+                <polygon
+                  points="0,-4.5 4.5,0 0,4.5 -4.5,0"
+                  fill={errandTarget.isDropoff ? '#f2b950' : '#5ecb8b'}
+                  stroke="#161411"
+                  strokeWidth={0.8}
+                />
+              </g>
+            )}
+
+            {/* Player Model T Directional Arrow */}
+            <g transform={`translate(${MAP_SIZE * 0.5}, ${MAP_SIZE * 0.5}) rotate(${headingDeg})`}>
+              <circle cx={0} cy={0} r={8.5} fill="rgba(212, 166, 86, 0.22)" />
+              <polygon
+                points="0,-7 5,5.5 0,2.8 -5,5.5"
+                fill="#D4A656"
+                stroke="#161411"
+                strokeWidth={1.2}
+              />
+            </g>
+
+            {/* Building Labels rendered last (z-order above all squares & map markers) */}
+            <g className="pointer-events-none">
+              {placedLabels.map((lbl) => (
                 <text
-                  x={placed.x}
-                  y={placed.y}
-                  textAnchor={placed.anchor}
+                  key={`lbl-${lbl.id}`}
+                  x={lbl.x}
+                  y={lbl.y}
+                  textAnchor={lbl.anchor}
                   fontSize="6.6"
-                  fontWeight={isSelected || isNearest ? '700' : '500'}
-                  fill={isSelected || isNearest ? '#f7dc9b' : '#d5cab7'}
+                  fontWeight={lbl.highlight ? '700' : '500'}
+                  fill={lbl.highlight ? '#f7dc9b' : '#d5cab7'}
                   stroke="#181511"
                   strokeWidth={2.2}
                   paintOrder="stroke"
                 >
-                  {placed.text}
+                  {lbl.text}
                 </text>
-              )}
+              ))}
             </g>
-          );
-        });
+          </>
+        );
       })()}
-
-      {/* Harbour Shunting Steam Locomotive */}
-      {trainPos && (
-        <g transform={`translate(${toMapX(trainPos.x)}, ${toMapY(trainPos.z)})`}>
-          <rect
-            x={-5.5}
-            y={-2.5}
-            width={11}
-            height={5}
-            rx={1}
-            fill="#8ea4b5"
-            stroke="#161411"
-            strokeWidth={0.8}
-          />
-        </g>
-      )}
-
-      {/* Moving Race Competitors */}
-      {rivals.map((rv, idx) => {
-        const fill =
-          rv.category === 'van'
-            ? '#e6a945'
-            : rv.category === 'bicycle'
-              ? '#6eb6e6'
-              : rv.category === 'animal'
-                ? '#7ad696'
-                : '#b94d44';
-        const radius =
-          rv.category === 'van'
-            ? 3.8
-            : rv.category === 'car' || !rv.category
-              ? 3.4
-              : rv.category === 'bicycle'
-                ? 2.9
-                : 2.6;
-        return (
-          <circle
-            key={`rival-${idx}`}
-            cx={toMapX(rv.x)}
-            cy={toMapY(rv.z)}
-            r={radius}
-            fill={fill}
-            stroke="#161411"
-            strokeWidth={0.95}
-          />
-        );
-      })}
-
-      {/* Scottish Bagpiper Marker */}
-      {piperPos && (
-        <circle
-          cx={toMapX(piperPos.x)}
-          cy={toMapY(piperPos.z)}
-          r={piperPos.down ? 2.4 : 3.2}
-          fill={piperPos.down ? '#9e473f' : '#2f9460'}
-          stroke="#f2e6c9"
-          strokeWidth={0.9}
-        />
-      )}
-
-      {/* Waiting Hitchhiking Passengers */}
-      {waitingPassengers.map((wp) => {
-        const mx = toMapX(wp.x);
-        const my = toMapY(wp.z);
-        const dx = mx - MAP_SIZE * 0.5;
-        const dy = my - MAP_SIZE * 0.5;
-        const margin = 10;
-        const maxHalf = MAP_SIZE * 0.5 - margin;
-        const isOffMap = Math.abs(dx) > maxHalf || Math.abs(dy) > maxHalf;
-
-        if (!isOffMap) {
-          return (
-            <g key={wp.id} transform={`translate(${mx}, ${my})`}>
-              <title>{`${wp.name} (${wp.roleLabel}) — ${wp.pickupLabel}`}</title>
-              {wp.isInstructor && (
-                <circle
-                  cx={0}
-                  cy={0}
-                  r={7.2}
-                  fill="none"
-                  stroke="#f0c65d"
-                  strokeWidth={1.1}
-                  strokeDasharray="2 1.5"
-                />
-              )}
-              <circle
-                cx={0}
-                cy={0}
-                r={5.0}
-                fill={wp.color}
-                stroke={wp.isInstructor ? '#fff3cf' : '#161411'}
-                strokeWidth={1.1}
-              />
-              <text x={0} y={2.1} textAnchor="middle" fontSize="6.2" fontWeight="800" fill="#161411">
-                {wp.initial}
-              </text>
-            </g>
-          );
-        }
-
-        const scale = Math.max(Math.abs(dx), Math.abs(dy)) / maxHalf;
-        const ex = MAP_SIZE * 0.5 + dx / scale;
-        const ey = MAP_SIZE * 0.5 + dy / scale;
-        const angDeg = (Math.atan2(dy, dx) * 180) / Math.PI;
-        return (
-          <g key={wp.id} transform={`translate(${ex}, ${ey})`}>
-            <title>{`${wp.name} (${Math.round(Math.hypot(wp.x - px, wp.z - pz))}m ${compassDir(wp.x, wp.z)})`}</title>
-            <g transform={`rotate(${angDeg})`}>
-              <polygon points="8,0 3,-3.2 3,3.2" fill={wp.color} stroke="#161411" strokeWidth={0.7} />
-            </g>
-            <circle cx={0} cy={0} r={5.4} fill={wp.color} stroke="#161411" strokeWidth={1.0} />
-            <text x={0} y={2.1} textAnchor="middle" fontSize="6.2" fontWeight="800" fill="#161411">
-              {wp.initial}
-            </text>
-          </g>
-        );
-      })}
-
-      {/* Active Passenger Destination Target */}
-      {passengerTarget &&
-        (() => {
-          const tx = toMapX(passengerTarget.x);
-          const ty = toMapY(passengerTarget.z);
-          const dx = tx - MAP_SIZE * 0.5;
-          const dy = ty - MAP_SIZE * 0.5;
-          const maxHalf = MAP_SIZE * 0.5 - 11;
-          const offMap = Math.abs(dx) > maxHalf || Math.abs(dy) > maxHalf;
-          const sc = offMap ? Math.max(Math.abs(dx), Math.abs(dy)) / maxHalf : 1;
-          const pxPlot = MAP_SIZE * 0.5 + dx / sc;
-          const pyPlot = MAP_SIZE * 0.5 + dy / sc;
-          return (
-            <g transform={`translate(${pxPlot}, ${pyPlot})`}>
-              <title>{`Dropoff: ${passengerTarget.label}`}</title>
-              <circle cx={0} cy={0} r={6.8} fill="none" stroke="#5ec2e6" strokeWidth={1.5} />
-              <polygon points="0,-4 4,0 0,4 -4,0" fill="#5ec2e6" stroke="#161411" strokeWidth={0.8} />
-            </g>
-          );
-        })()}
-
-      {/* Active 1914 Chauffeur Errand Target */}
-      {errandTarget && (
-        <g transform={`translate(${toMapX(errandTarget.x)}, ${toMapY(errandTarget.z)})`}>
-          <circle
-            cx={0}
-            cy={0}
-            r={7}
-            fill="none"
-            stroke={errandTarget.isDropoff ? '#f2b950' : '#5ecb8b'}
-            strokeWidth={1.6}
-          />
-          <polygon
-            points="0,-4.5 4.5,0 0,4.5 -4.5,0"
-            fill={errandTarget.isDropoff ? '#f2b950' : '#5ecb8b'}
-            stroke="#161411"
-            strokeWidth={0.8}
-          />
-        </g>
-      )}
-
-      {/* Player Model T Directional Arrow */}
-      <g transform={`translate(${MAP_SIZE * 0.5}, ${MAP_SIZE * 0.5}) rotate(${headingDeg})`}>
-        <circle cx={0} cy={0} r={8.5} fill="rgba(212, 166, 86, 0.22)" />
-        <polygon
-          points="0,-7 5,5.5 0,2.8 -5,5.5"
-          fill="#D4A656"
-          stroke="#161411"
-          strokeWidth={1.2}
-        />
-      </g>
     </svg>
   );
 };
