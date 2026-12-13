@@ -4,7 +4,7 @@ Written by the morning pass, 14 Dec ~07:50 NZ. main = **3b6daf8** (Gemini v1.9.5
 
 ## Before anything
 1. In AI Studio's GitHub panel, Step 1 Pull (SKILL §2e.4). Expect 3b6daf8 or later; check that 743f9bf is an ancestor.
-2. Open Claude PRs: only **#9** (Blender asset pipeline trial, held for Gilles). Gemini must not touch `tools/assets/`, `.github/workflows/` or the wheelbarrow code in `src/sim/oamaruWorld.ts` / `src/sim/terrain.ts` that #9 changes.
+2. Open Claude PRs: only **#9** (Blender asset pipeline trial, held for Gilles). Gemini must not touch its files: `tools/assets/`, `public/models/`, `src/sim/assetModels.ts`, `tests/assets.test.mjs`, `package.json`, and the wheelbarrow code in `src/sim/oamaruWorld.ts`.
 
 ## Main job tonight: republish gate (most valuable)
 Eleven fixes on main are unverified because live is v1.9.4. On the Mac dev preview, with real input and real voices (jump-to-scene, not full laps):
