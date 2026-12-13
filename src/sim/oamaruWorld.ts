@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mountModel } from './assetModels';
 import {
   FOOTPATH_RECTS,
   HARBOUR_PROMENADE_SPEC,
@@ -495,6 +496,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       bale2.castShadow = true;
       oGroup.add(bale1, bale2);
     } else if (obs.kind === 'wheelbarrow') {
+      // Generated model (tools/assets/specs/wheelbarrow-1914.json, built with Blender) replaces the primitive
+      // barrow below once its GLB has loaded; the primitive one stays as the fallback.
+      const fallback: THREE.Object3D[] = [];
       // At rest as a real barrow stands: the wheel (tyre touching the ground) at the front, two legs under
       // the back of the tray, two separate handles rising behind (13 Dec playtest: the old tray hung tilted
       // over nothing and the handles were one solid plank).
@@ -512,7 +516,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       [-0.24, 0.24].forEach((lx) => {
         const leg = new THREE.Mesh(legGeo, barkMat);
         leg.position.set(lx, trayBottom * 0.5, -0.3);
-        oGroup.add(leg);
+        fallback.push(leg);
       });
       // Handles: from the wheel axle, under the tray, out behind and up to hand height (front low, back high).
       const handleLen = 1.55;
@@ -522,9 +526,10 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
         const handle = new THREE.Mesh(track(new THREE.BoxGeometry(0.045, 0.05, handleLen)), barkMat);
         handle.position.set(hx, 0.24 + handleRise * 0.5 + 0.02, 0.6 - (handleLen * Math.cos(handleTilt)) * 0.5);
         handle.rotation.x = handleTilt;
-        oGroup.add(handle);
+        fallback.push(handle);
       });
-      oGroup.add(tray, wheel, hub);
+      fallback.push(tray, wheel, hub);
+      mountModel(oGroup, 'wheelbarrow-1914', fallback);
     } else if (obs.kind === 'sawhorse') {
       const extraLegDrop = obsPlacement.floorY - obsPlacement.minGroundY + 0.08;
       const legLen = 0.86 + extraLegDrop;

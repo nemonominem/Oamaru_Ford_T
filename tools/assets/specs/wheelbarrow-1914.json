@@ -1,0 +1,71 @@
+{
+  "$schema": "../spec.schema.json",
+  "id": "wheelbarrow-1914",
+  "builder": "wheelbarrow",
+  "output": "public/models/wheelbarrow-1914.glb",
+  "description": "Timber tray wheelbarrow left at the roadside on the Cape Wanbrow climb (ROAD_OBSTRUCTIONS id obs-barrow-wanbrow).",
+  "period": {
+    "summary": "Common timber barrow of the period: painted plank tray with raked sides, two long hardwood shafts running from the wheel axle to the hand grips, a timber-spoked wheel with an iron tyre, iron axle brackets and leg stays.",
+    "status": "generic type, not a named maker; to check against a 1910s NZ photograph (Gilles task T-002, old photos review) before any detail is treated as fact",
+    "notes": [
+      "No pneumatic tyre and no pressed-steel tray: both belong to later decades.",
+      "Paint is a faded red-oxide on the tray only; shafts and legs are bare weathered timber."
+    ]
+  },
+  "convention": {
+    "units": "metres",
+    "up": "+Y (game)",
+    "forward": "+Z (game) points to the wheel; the grips are at -Z",
+    "origin": "on the ground, centred between the legs across X; the tyre and both leg feet touch y = 0"
+  },
+  "dimensions": {
+    "wheelRadius": 0.215,
+    "tyreWidth": 0.045,
+    "spokes": 8,
+    "axleZ": 0.66,
+    "legZ": -0.2,
+    "legHeight": 0.34,
+    "shaftSpacing": 0.5,
+    "shaftSection": [
+      0.05,
+      0.06
+    ],
+    "gripZ": -1.0,
+    "tray": {
+      "bottomWidth": 0.44,
+      "bottomLength": 0.6,
+      "topWidth": 0.64,
+      "topLength": 0.86,
+      "depth": 0.26,
+      "boardThickness": 0.022,
+      "boardsPerSide": 3,
+      "centreZ": 0.12,
+      "frontRakeShare": 0.77
+    }
+  },
+  "materials": {
+    "timber": {
+      "color": "#6f6350",
+      "roughness": 0.88,
+      "metalness": 0.0,
+      "jitter": 0.08
+    },
+    "paint": {
+      "color": "#6b3a2e",
+      "roughness": 0.8,
+      "metalness": 0.0,
+      "jitter": 0.1
+    },
+    "iron": {
+      "color": "#34302c",
+      "roughness": 0.6,
+      "metalness": 0.7,
+      "jitter": 0.03
+    }
+  },
+  "budget": {
+    "maxTriangles": 3000,
+    "maxBytes": 120000,
+    "lod": "single level; the barrow is a roadside prop seen from at most ~60 m"
+  }
+}
