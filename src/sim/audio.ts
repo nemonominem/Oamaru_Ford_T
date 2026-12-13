@@ -981,18 +981,13 @@ export class ModelTAudioEngine {
     const sortByNaturalQuality = (arr: SpeechSynthesisVoice[]) =>
       [...arr].sort((a, b) => voiceQualityScore(b) - voiceQualityScore(a));
 
-    // Only retain voices near the top quality score in each pool so character slots
-    // never degrade into low-quality legacy voices just to fill extra slots.
-    const topQualityTier = (arr: SpeechSynthesisVoice[]): SpeechSynthesisVoice[] => {
-      const sorted = sortByNaturalQuality(arr);
-      if (sorted.length <= 1) return sorted;
-      const topScore = voiceQualityScore(sorted[0]);
-      return sorted.filter((v) => voiceQualityScore(v) >= topScore - 35);
-    };
-
-    const sortedAll = topQualityTier(pool);
-    const femaleVoices = topQualityTier(pool.filter((v) => femaleHint.test(v.name)));
-    const maleVoices = topQualityTier(pool.filter((v) => maleHint.test(v.name) && !femaleHint.test(v.name)));
+    const sortedAll = sortByNaturalQuality(pool);
+    const rawSorted = sortByNaturalQuality(rawPool);
+    const femaleVoices = sortByNaturalQuality(pool.filter((v) => femaleHint.test(v.name)));
+    const maleVoices = sortByNaturalQuality(pool.filter((v) => maleHint.test(v.name) && !femaleHint.test(v.name)));
+    const neutralVoices = sortByNaturalQuality(
+      pool.filter((v) => !femaleHint.test(v.name) && !maleHint.test(v.name))
+    );
 
     const pickFrom = (preferred: SpeechSynthesisVoice[], slot: number): SpeechSynthesisVoice | null => {
       if (preferred.length > 0) return preferred[slot % preferred.length];
@@ -1000,22 +995,51 @@ export class ModelTAudioEngine {
       return null;
     };
 
+    const pickDistinct = (
+      candidates: SpeechSynthesisVoice[],
+      avoidNames: Array<string | undefined>
+    ): SpeechSynthesisVoice | null => candidates.find((v) => !avoidNames.includes(v.name)) ?? null;
+
+    // Reserve non-overlapping high-quality en-* voices across core passenger roles so
+    // Mechanic Arthur and Captain Pike never collapse onto the same voice when >1 en-* exists.
+    const ladyVoice = femaleVoices[0] ?? sortedAll[0] ?? null;
+    const schoolboyVoice =
+      pickDistinct([...femaleVoices.slice(1), ...neutralVoices, ...sortedAll], [ladyVoice?.name]) ??
+      (femaleVoices.length > 1 ? femaleVoices[1] : sortedAll[0]) ??
+      null;
+    const captainVoice =
+      pickDistinct([...maleVoices, ...neutralVoices, ...sortedAll], [ladyVoice?.name, schoolboyVoice?.name]) ??
+      maleVoices[0] ??
+      sortedAll[0] ??
+      null;
+    const mechanicCandidates = [
+      ...maleVoices,
+      ...neutralVoices,
+      ...sortedAll,
+      ...(rawPool.length > 1 ? rawSorted : []),
+    ];
+    const mechanicVoice =
+      pickDistinct(mechanicCandidates, [captainVoice?.name, ladyVoice?.name, schoolboyVoice?.name]) ??
+      pickDistinct(mechanicCandidates, [captainVoice?.name]) ??
+      maleVoices[0] ??
+      sortedAll[0] ??
+      null;
+
     const jitter = () => (this.rng.next() - 0.5) * 0.03;
-    const clampPitch = (p: number) => Math.max(0.90, Math.min(1.10, p));
-    const clampRate = (r: number) => Math.max(0.92, Math.min(1.02, r));
+    const clampPitch = (p: number) => Math.max(0.82, Math.min(1.12, p));
+    const clampRate = (r: number) => Math.max(0.88, Math.min(1.05, r));
 
     const norm = role.toLowerCase();
     if (norm === 'lady') {
       return {
-        voice: pickFrom(femaleVoices, 0) ?? pickFrom(sortedAll, 0),
+        voice: ladyVoice,
         pitch: clampPitch((isScolding ? 1.07 : 1.03) + jitter()),
         rate: clampRate((isScolding ? 1.00 : 0.96) + jitter() * 0.4),
       };
     }
     if (norm === 'schoolboy') {
-      const youthList = femaleVoices.length > 1 ? [femaleVoices[1], femaleVoices[0]] : sortedAll;
       return {
-        voice: pickFrom(youthList, 0) ?? pickFrom(sortedAll, 0),
+        voice: schoolboyVoice,
         pitch: clampPitch(1.09 + jitter()),
         rate: clampRate(1.00 + jitter() * 0.4),
       };
@@ -1023,41 +1047,45 @@ export class ModelTAudioEngine {
     if (norm === 'newsboy') {
       const youthList = femaleVoices.length > 0 ? femaleVoices : sortedAll;
       return {
-        voice: pickFrom(youthList, 1) ?? pickFrom(sortedAll, 0),
+        voice: pickFrom(youthList, 1) ?? sortedAll[0] ?? null,
         pitch: clampPitch(1.07 + jitter()),
         rate: clampRate(1.01 + jitter() * 0.4),
       };
     }
     if (norm === 'captain') {
       return {
-        voice: pickFrom(maleVoices, 0) ?? pickFrom(sortedAll, 0),
-        pitch: clampPitch(0.91 + jitter()),
-        rate: clampRate(0.94 + jitter() * 0.4),
+        voice: captainVoice,
+        pitch: clampPitch(0.84 + jitter()),
+        rate: clampRate(0.90 + jitter() * 0.4),
       };
     }
     if (norm === 'constable') {
       return {
-        voice: pickFrom(maleVoices, 1) ?? pickFrom(sortedAll, 0),
+        voice:
+          pickDistinct([...maleVoices, ...neutralVoices, ...sortedAll], [captainVoice?.name, mechanicVoice?.name]) ??
+          pickFrom(maleVoices, 1),
         pitch: clampPitch(0.94 + jitter()),
         rate: clampRate((isScolding ? 0.99 : 0.95) + jitter() * 0.4),
       };
     }
     if (norm === 'dockworker') {
       return {
-        voice: pickFrom(maleVoices, 2) ?? pickFrom(sortedAll, 0),
+        voice:
+          pickDistinct([...maleVoices, ...neutralVoices, ...sortedAll], [captainVoice?.name, mechanicVoice?.name]) ??
+          pickFrom(maleVoices, 2),
         pitch: clampPitch(0.95 + jitter()),
         rate: clampRate((isScolding ? 1.00 : 0.97) + jitter() * 0.4),
       };
     }
     if (norm === 'mechanic') {
       return {
-        voice: pickFrom(maleVoices, 3) ?? pickFrom(sortedAll, 0),
-        pitch: clampPitch(0.98 + jitter()),
-        rate: clampRate(0.97 + jitter() * 0.4),
+        voice: mechanicVoice,
+        pitch: clampPitch(1.03 + jitter()),
+        rate: clampRate(1.00 + jitter() * 0.4),
       };
     }
     return {
-      voice: pickFrom(maleVoices, 4) ?? pickFrom(sortedAll, 0),
+      voice: pickFrom(maleVoices, 4) ?? sortedAll[0] ?? null,
       pitch: clampPitch((isScolding ? 1.01 : 0.98) + jitter()),
       rate: clampRate((isScolding ? 1.00 : 0.96) + jitter() * 0.4),
     };
@@ -2358,6 +2386,12 @@ export class ModelTAudioEngine {
         : 0;
     this.steamHissGain?.gain.setTargetAtTime(steamVol, now, 0.16);
 
+    const speechDuckActive = this.isSpeechBusy();
+    const engineDuckMul = speechDuckActive ? 0.5 : 1.0; // ~ -6 dB under speech
+    const engineDuckTau = speechDuckActive ? 0.05 : 0.12; // ~150 ms attack, <=0.5 s release
+    const ambDuckMul = speechDuckActive ? 0.65 : 1.0;
+    const ambDuckTau = speechDuckActive ? 0.06 : 0.14;
+
     // Player Model T Engine Audio: hard-anchored ramp to exact zero when engineRunning is false
     if (!state.engineRunning) {
       if (this.wasEngineRunning) {
@@ -2412,14 +2446,14 @@ export class ModelTAudioEngine {
       const loadFilter = 140 + (state.rpm / 2000) * 320 + state.handThrottle * 160;
       this.engineFilter?.frequency.setTargetAtTime(loadFilter, now, 0.05);
 
-      const engVol = 0.22 + state.handThrottle * 0.2;
-      this.engineGain?.gain.setTargetAtTime(engVol, now, 0.05);
+      const engVol = (0.22 + state.handThrottle * 0.2) * engineDuckMul;
+      this.engineGain?.gain.setTargetAtTime(engVol, now, engineDuckTau);
 
       if (state.gear === 'LOW' || state.gear === 'REV') {
         const whineFreq = 160 + state.speedMph * 22;
-        const whineVol = Math.min(0.08, 0.015 + state.speedMph * 0.005);
+        const whineVol = Math.min(0.08, 0.015 + state.speedMph * 0.005) * engineDuckMul;
         this.gearWhineOsc?.frequency.setTargetAtTime(whineFreq, now, 0.05);
-        this.gearWhineGain?.gain.setTargetAtTime(whineVol, now, 0.05);
+        this.gearWhineGain?.gain.setTargetAtTime(whineVol, now, engineDuckTau);
       } else {
         this.gearWhineGain?.gain.setTargetAtTime(0, now, 0.06);
       }
@@ -2448,7 +2482,7 @@ export class ModelTAudioEngine {
     if (targetRoadGain === 0 && this.roadGain) {
       this.roadGain.gain.setTargetAtTime(0, now, 0.03);
     } else {
-      this.roadGain?.gain.setTargetAtTime(targetRoadGain, now, 0.05);
+      this.roadGain?.gain.setTargetAtTime(targetRoadGain * ambDuckMul, now, speechDuckActive ? 0.05 : 0.12);
     }
 
     // Active skid / brake lockup tyre scrub & gravel crunch
@@ -2503,7 +2537,7 @@ export class ModelTAudioEngine {
     const densityScale = Math.min(1.5, 0.65 + (spatial?.crowdDensity ?? 4) * 0.1);
     const crowdTimeScale = 0.12 + 0.88 * dayFactor;
     const targetCrowdVol = crowdProx <= 0.04 ? 0 : crowdProx * 0.15 * densityScale * crowdTimeScale;
-    this.crowdGain?.gain.setTargetAtTime(targetCrowdVol, now, 0.14);
+    this.crowdGain?.gain.setTargetAtTime(targetCrowdVol * ambDuckMul, now, ambDuckTau);
     this.crowdFormantLow?.frequency.setTargetAtTime(390 + crowdProx * 120, now, 0.2);
     this.crowdPanner?.pan.setTargetAtTime(spatial?.crowdPan ?? 0, now, 0.12);
 
@@ -2512,15 +2546,19 @@ export class ModelTAudioEngine {
       dayFactor < 0.02 || crowdProx < 0.06
         ? 0
         : crowdProx * 0.055 * dayFactor * (0.45 + 0.55 * marketPeakFactor);
-    this.marketBustleGain?.gain.setTargetAtTime(targetMarketVol, now, 0.2);
+    this.marketBustleGain?.gain.setTargetAtTime(targetMarketVol * ambDuckMul, now, speechDuckActive ? 0.08 : 0.15);
     const targetCityAmbVol = crowdProx < 0.1 ? 0 : (crowdProx - 0.1) * 0.012 * dayFactor;
-    this.cityAmbGain?.gain.setTargetAtTime(targetCityAmbVol, now, 0.22);
+    this.cityAmbGain?.gain.setTargetAtTime(targetCityAmbVol * ambDuckMul, now, speechDuckActive ? 0.08 : 0.15);
 
     const targetNightHumVol = nightFactor < 0.02 ? 0 : nightFactor * 0.042;
-    this.nightHumGain?.gain.setTargetAtTime(targetNightHumVol, now, 0.35);
+    this.nightHumGain?.gain.setTargetAtTime(targetNightHumVol * ambDuckMul, now, speechDuckActive ? 0.08 : 0.18);
 
     const harbourProx = spatial?.harbourProximity ?? 0;
-    this.surfGain?.gain.setTargetAtTime(harbourProx < 0.06 ? 0 : harbourProx * 0.08, now, 0.25);
+    this.surfGain?.gain.setTargetAtTime(
+      (harbourProx < 0.06 ? 0 : harbourProx * 0.08) * ambDuckMul,
+      now,
+      speechDuckActive ? 0.08 : 0.18
+    );
     this.surfPanner?.pan.setTargetAtTime(spatial?.harbourPan ?? 0, now, 0.2);
     if (harbourProx > 0.35 && now >= this.nextFoghornAt) {
       this.nextFoghornAt = now + 28 + this.rng.next() * 14;

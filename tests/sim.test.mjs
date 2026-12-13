@@ -839,4 +839,289 @@ test('U-025 & U-008: facade geometry clears columns, exceeds 250 m depth step, a
   }
 });
 
+function installMockAudioContext() {
+  const prevAudioCtxDesc = Object.getOwnPropertyDescriptor(globalThis, 'AudioContext');
+  let simTimeSec = 0;
+  const scheduledParams = [];
+
+  const advanceTargets = (dt) => {
+    for (const p of scheduledParams) {
+      if (p.mode === 'target' && p.tau > 0) {
+        p.value += (p.target - p.value) * (1 - Math.exp(-dt / p.tau));
+      } else if (p.mode === 'ramp' && p.endTime > p.startTime) {
+        const t = Math.min(1, Math.max(0, (simTimeSec - p.startTime) / (p.endTime - p.startTime)));
+        p.value = p.startValue + (p.target - p.startValue) * t;
+        if (t >= 1) p.mode = 'static';
+      }
+    }
+  };
+
+  const makeParam = (initial = 0) => {
+    const param = {
+      value: initial,
+      mode: 'static',
+      target: initial,
+      startValue: initial,
+      startTime: 0,
+      endTime: 0,
+      tau: 0.05,
+      setValueAtTime(v) {
+        this.value = v;
+        this.target = v;
+        this.mode = 'static';
+      },
+      setTargetAtTime(target, _startTime, tau) {
+        this.target = target;
+        this.tau = Math.max(1e-4, tau);
+        this.mode = 'target';
+      },
+      linearRampToValueAtTime(target, endTime) {
+        this.startValue = this.value;
+        this.target = target;
+        this.startTime = simTimeSec;
+        this.endTime = endTime;
+        this.mode = 'ramp';
+      },
+      exponentialRampToValueAtTime(target, endTime) {
+        this.linearRampToValueAtTime(target, endTime);
+      },
+      cancelScheduledValues() {
+        this.mode = 'static';
+      },
+      cancelAndHoldAtTime() {
+        this.mode = 'static';
+      },
+    };
+    scheduledParams.push(param);
+    return param;
+  };
+
+  const nodeBase = () => ({ connect: () => {}, disconnect: () => {} });
+
+  class MockAudioContext {
+    constructor() {
+      this.sampleRate = 48000;
+      this.state = 'running';
+      this.destination = nodeBase();
+    }
+    get currentTime() {
+      return simTimeSec;
+    }
+    resume() {
+      this.state = 'running';
+      return Promise.resolve();
+    }
+    suspend() {
+      this.state = 'suspended';
+      return Promise.resolve();
+    }
+    close() {
+      this.state = 'closed';
+      return Promise.resolve();
+    }
+    createGain() {
+      return { ...nodeBase(), gain: makeParam(1) };
+    }
+    createOscillator() {
+      return {
+        ...nodeBase(),
+        type: 'sine',
+        frequency: makeParam(440),
+        start: () => {},
+        stop: () => {},
+      };
+    }
+    createBiquadFilter() {
+      return {
+        ...nodeBase(),
+        type: 'lowpass',
+        frequency: makeParam(350),
+        Q: makeParam(1),
+        gain: makeParam(0),
+      };
+    }
+    createStereoPanner() {
+      return { ...nodeBase(), pan: makeParam(0) };
+    }
+    createAnalyser() {
+      return {
+        ...nodeBase(),
+        fftSize: 1024,
+        getFloatTimeDomainData: (arr) => arr.fill(0),
+      };
+    }
+    createBuffer(channels, length, sampleRate) {
+      const data = Array.from({ length: channels }, () => new Float32Array(length));
+      return {
+        sampleRate,
+        length,
+        numberOfChannels: channels,
+        getChannelData: (ch) => data[ch],
+      };
+    }
+    createBufferSource() {
+      return {
+        ...nodeBase(),
+        buffer: null,
+        loop: false,
+        playbackRate: makeParam(1),
+        start: () => {},
+        stop: () => {},
+      };
+    }
+  }
+
+  Object.defineProperty(globalThis, 'AudioContext', {
+    configurable: true,
+    writable: true,
+    value: MockAudioContext,
+  });
+
+  const advanceSec = (dt) => {
+    simTimeSec += dt;
+    advanceTargets(dt);
+  };
+
+  const restore = () => {
+    if (prevAudioCtxDesc) Object.defineProperty(globalThis, 'AudioContext', prevAudioCtxDesc);
+    else delete globalThis.AudioContext;
+  };
+
+  return { advanceSec, now: () => simTimeSec, restore };
+}
+
+test('C-046: Mechanic Arthur and Captain Pike have distinct voices and engine ducks under speech', () => {
+  // 1a. Multi-voice browser where Daniel Enhanced outscores Oliver standard (> 35 pts gap)
+  {
+    const mockAudio = installMockAudioContext();
+    const mock = installMockSpeech({
+      voices: [
+        { name: 'Daniel (Enhanced)', lang: 'en-GB', localService: false },
+        { name: 'Oliver', lang: 'en-GB', localService: true },
+        { name: 'Karen', lang: 'en-AU', localService: true },
+        { name: 'Kate', lang: 'en-GB', localService: true },
+      ],
+    });
+    const audio = new ModelTAudioEngine();
+    try {
+      audio.init();
+      audio.speakStreetLine('Steady as she goes, helmsman.', 'Captain', false, 1.0, {
+        priority: 'passenger',
+        subtitleShown: true,
+      });
+      mock.advanceTo(10);
+      audio.speakStreetLine('Ease off the spark before cranking.', 'Mechanic', false, 1.0, {
+        priority: 'passenger',
+        subtitleShown: true,
+      });
+      mock.advanceTo(20);
+      const log = audio.getQaSpeechLog();
+      const cap = log.find((e) => e.who === 'Captain');
+      const mech = log.find((e) => e.who === 'Mechanic');
+      assert.ok(cap && mech);
+      assert.notEqual(cap.voice, mech.voice, 'Captain and Mechanic must use different voiceName when >1 en-* voice exists');
+      assert.equal(cap.voice, 'Daniel (Enhanced)');
+      assert.equal(mech.voice, 'Oliver');
+    } finally {
+      audio.dispose();
+      mock.restore();
+      mockAudio.restore();
+    }
+  }
+
+  // 1b. Single en-* voice fallback: pitch and rate clearly separate Captain and Mechanic
+  {
+    const mockAudio = installMockAudioContext();
+    const mock = installMockSpeech({
+      voices: [{ name: 'Daniel', lang: 'en-GB', localService: true }],
+    });
+    const audio = new ModelTAudioEngine();
+    try {
+      audio.init();
+      audio.speakStreetLine('Mind the leeward kerb, lad.', 'Captain', false, 1.0, {
+        priority: 'passenger',
+        subtitleShown: true,
+      });
+      mock.advanceTo(10);
+      audio.speakStreetLine('Halfway down on the left pedal is neutral.', 'Mechanic', false, 1.0, {
+        priority: 'passenger',
+        subtitleShown: true,
+      });
+      mock.advanceTo(20);
+      const log = audio.getQaSpeechLog();
+      const cap = log.find((e) => e.who === 'Captain');
+      const mech = log.find((e) => e.who === 'Mechanic');
+      assert.ok(cap && mech);
+      assert.ok(mech.pitch - cap.pitch >= 0.14, `expected clear pitch split, got cap=${cap.pitch} mech=${mech.pitch}`);
+      assert.ok(mech.rate - cap.rate >= 0.07, `expected clear rate split, got cap=${cap.rate} mech=${mech.rate}`);
+    } finally {
+      audio.dispose();
+      mock.restore();
+      mockAudio.restore();
+    }
+  }
+
+  // 2. Engine bed ducks (~ -6 dB) while speechBusy and recovers within ~0.5 s afterwards
+  {
+    const mockSpeech = installMockSpeech({
+      voices: [
+        { name: 'Daniel', lang: 'en-GB', localService: true },
+        { name: 'Oliver', lang: 'en-GB', localService: true },
+      ],
+    });
+    const mockAudio = installMockAudioContext();
+    const audio = new ModelTAudioEngine();
+    try {
+      audio.init();
+      const state = createInitialVehicleState();
+      state.engineRunning = true;
+      state.ignitionOn = true;
+      state.rpm = 780;
+      state.handThrottle = 0.15;
+
+      // Settle baseline running engine gain (no speech)
+      for (let i = 0; i < 20; i++) {
+        audio.update(state, ENV);
+        mockAudio.advanceSec(0.05);
+      }
+      const idleSnap = audio.getQaAudioSnapshot();
+      assert.equal(idleSnap.speechBusy, false);
+      const idleEng = idleSnap.gains.engine;
+      assert.ok(idleEng > 0.2, `expected running baseline engine gain > 0.2, got ${idleEng}`);
+
+      // Trigger passenger speech and verify ducking
+      audio.speakStreetLine('Right down on the left pedal engages Low gear for pulling away.', 'Mechanic', false, 1.0, {
+        priority: 'passenger',
+        subtitleShown: true,
+      });
+      for (let i = 0; i < 6; i++) {
+        audio.update(state, ENV);
+        mockAudio.advanceSec(0.05);
+      }
+      const duckSnap = audio.getQaAudioSnapshot();
+      assert.equal(duckSnap.speechBusy, true);
+      const duckDb = 20 * Math.log10(duckSnap.gains.engine / idleEng);
+      assert.ok(duckDb <= -4.5 && duckDb >= -7.5, `expected ~ -6 dB duck, got ${duckDb.toFixed(2)} dB`);
+
+      // Finish speech and verify engine gain recovers within 0.5 s
+      mockSpeech.advanceTo(20);
+      assert.equal(audio.isSpeechBusy(), false);
+      for (let i = 0; i < 10; i++) {
+        audio.update(state, ENV);
+        mockAudio.advanceSec(0.05); // 0.50 s total
+      }
+      const restoredEng = audio.getQaAudioSnapshot().gains.engine;
+      assert.ok(
+        restoredEng >= idleEng * 0.9,
+        `expected engine gain restored >= 90% within 0.5 s (${restoredEng.toFixed(4)} vs idle ${idleEng.toFixed(4)})`
+      );
+    } finally {
+      audio.dispose();
+      mockAudio.restore();
+      mockSpeech.restore();
+    }
+  }
+});
+
+
 
