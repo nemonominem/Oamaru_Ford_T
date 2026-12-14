@@ -2,8 +2,8 @@
   "schema": "artifacts-contract/1",
   "project": "Oamaru 1914: Ford Model T driving game (Google AI Studio build, Claude player QA)",
   "registry_path": "ARTIFACTS.json at the root of branch qa of github.com/nemonominem/Oamaru_Ford_T (on Gilles's Mac: the worktree /Users/gillesdemaneuf/Work/AIStudio/Oamaru_Ford_T/claude-player-qa). Not on main: main is Gemini's workspace, mirrored from AI Studio.",
-  "updated": "2026-12-12T08:00:00Z",
-  "updated_by": "Claude, Oamaru 1914 project chat: dashboard added, two Docs frozen, game and AI Studio project registered as views (Gilles, 12 Dec 2026)",
+  "updated": "2026-12-14T20:27:00Z",
+  "updated_by": "Claude, Oamaru 1914 MOOD.md thread: dashboard republished with 15 Dec decisions; research coverage names the MOOD.md place bible (Gilles, 15 Dec 2026: \"Keep everything up to date as per artefacts contract\")",
   "contract": {
     "rules": [
       "This file is the only authority on which main artifacts belong to this project and which of them are live. A copy anywhere else (the Artifacts_Contract page, memory, chat) is a rendering of it.",
@@ -79,7 +79,7 @@
       "written_by": "scripts/build_dashboard.py on branch qa (run on the Mac in the qa worktree, so it can read main's ISSUES.md next to it); republished by any session that changes its data, and by the QA routines after their run.",
       "publish_procedure": "Edit dashboard/data/*.json (or the run log / STATE.md that feeds it), never dashboard/dashboard.html. Run python3 scripts/build_dashboard.py in the qa worktree, then publish dashboard/dashboard.html as index.html to this slug.",
       "visibility": "owner",
-      "last_updated": "2026-12-12T08:00:00Z",
+      "last_updated": "2026-12-14T20:21:33Z",
       "notes": "Created 12 Dec 2026 at Gilles's request. Also reads PLAN_TONIGHT.md and ../ISSUES.md (main) when present. dashboard/dashboard.html is generated and gitignored."
     },
     {
@@ -176,12 +176,12 @@
     {
       "items": "Bugs, findings and historical applications",
       "source_of_truth": "project-dashboard",
-      "where": "Bug ledger section (counts and open P0/P1) read from ISSUES.md on main; the ledger itself is ISSUES.md, HISTORY.md and APPLICATIONS.md on main, edited only in AI Studio."
+      "where": "Bug ledger section (counts and open P0/P1) read from ISSUES.md on main; the ledger itself is ISSUES.md, HISTORY.md and APPLICATIONS.md on main, edited by Claude PRs and Gemini passes (AI Studio syncs both ways with GitHub; main is the source of truth)."
     },
     {
-      "items": "Research notes (race days, visual reference, history, architecture, UX tournament, moving to a proper engine)",
+      "items": "Research notes (race days, visual reference, history, architecture, UX tournament, moving to a proper engine, the MOOD.md place bible)",
       "source_of_truth": "project-dashboard",
-      "where": "Research notes section, from repo:dashboard/data/research.json, pointing to the qa files and claude.ai project docs that hold the text."
+      "where": "Research notes section, from repo:dashboard/data/research.json, pointing to the qa files and claude.ai project docs that hold the text. The place bible itself is MOOD.md on main (repo text, not a registry record); its open research questions go to PLAN_TONIGHT.md on qa."
     }
   ]
 }
