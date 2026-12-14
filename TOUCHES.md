@@ -6,13 +6,16 @@ This document records every granular **script gag, cinematography decision, crow
 
 ---
 
+### Varied lines (rule, Gilles 15 Dec 2026)
+- Every line that can recur in play (bystander reactions, constable warnings, grudge shouts, passenger remarks, gag punchlines) is drawn from a **pool of differently worded variants on the same idea**, not one fixed sentence, and the **same variant never plays twice in a row**. A new gag ships with at least three variants. One-off scripted lines (Arthur's tour chapters, the tutorial steps) may stay fixed.
+
 ## 1. Crowd & Scripted Town Gags
 
 ### Highland Bagpiper Pursuit & Knockdown (`oamaruTraffic.ts`, `audio.ts`, `streetVoices.ts`, `OamaruViewport.tsx`)
 - **Behaviour**: Bagpiper **Angus MacLeod** patrols Harbour Street (`x: -34..34, z: 4.2`) playing continuous spatial Highland bagpipes (bass/tenor drones + chanter melody).
 - **Escalating Panic**: Driving close (`< 12.5m`), rushing toward him (`< 24m` & aimed), or sounding the brass horn (`< 25m`) sends him into a fast sidestepping sprint (`4.5–5.2 m/s`) while his pipes emit frantic, off-key Bb squawks (`piperPanicLevel`).
 - **Knockdown & Immediate Silence**: Striking him with the car or bumpers drops him flat for `6.5s` (`state = 'down'`). **Critical rule**: the bagpipe audio gain cuts out cleanly within ~35ms (`piperDown === true`)—never let a lingering drone continue playing while he is down!
-- **Planned (C-105, not built yet; Gilles 15 Dec 2026, licence L-003)**: about 1 in 10 hard hits above a speed threshold launch Angus in a short arc, kilt flipping up, under a chunky censor mosaic over kilt and legs (nothing modelled beneath); then the normal knockdown, pipes silent at once. One granny-style bystander line: *"For God's sake, there are children playing this game!"* A rude-gags setting (on by default) turns the launch off.
+- **Planned (C-105, not built yet; Gilles 15 Dec 2026, licence L-003)**: about 1 in 10 hard hits above a speed threshold launch Angus in a short arc, kilt flipping up, under a chunky censor mosaic over kilt and legs (nothing modelled beneath); then the normal knockdown, pipes silent at once. A granny-style bystander reacts from a small rotating pool (Varied lines rule), e.g. *"For God's sake, there are children playing this game!"*, *"Cover him up, there are children watching!"*, *"Not in front of the young ones!"* A rude-gags setting (on by default) turns the launch off.
 - **Spectator Reaction**: Immediately queues a deadpan bystander reaction such as *"Good gracious! You got him! Quiet at last—though Constable Finch saw the whole thing!"* and imposes a `-16` courtesy penalty.
 
 ### Nocturnal Kiwi Dodge & Persistent Town Grudge (`Pre-Race` Night) (`oamaruTraffic.ts`, `arthurTour.ts`, `modelTGeometry.ts`, `audio.ts`, `OamaruViewport.tsx`)
@@ -26,6 +29,7 @@ This document records every granular **script gag, cinematography decision, crow
 ### Dry (No-Licence) 1914 Town Banter & Sly-Grog Humour (`oamaruTraffic.ts`, `streetVoices.ts`, `oamaruWorld.ts`)
 - Per `HISTORY.md` (`H-010`), Oamaru carried no-licence in 1905 and remained dry from 1906 until the 1960s. Hotels operate as **temperance or private boarding houses** (`Criterion` Temperance Hotel; no ales & spirits signage or public bar interiors), and dry-town street humour centres on hurried gents clutching carpetbags toward the Humber Street train south, beat constables eyeing brown-paper sly-grog parcels, and temperance chatter.
 - **Race vs. Pre-Race Voice & Constable Rules**: Speed-trap lectures and `"not a racetrack"` scoldings fire in **Pre-Race** only; in **Race**, crowds cheer passing drivers and Baa-bara, while Constable Finch waves entrants cleanly through Thames North (unless a Pre-Race Kiwi grudge is active).
+- **Planned (C-106, not built yet; Gilles 15 Dec 2026)**: a temperance hall with a banner and a meeting notice (generic "Temperance Hall" until a 1914 Oamaru temperance body is verified in `HISTORY.md`), and now and then two or three tipsy men weaving down the street past it, making deadpan remarks from a varied pool. The town is legally dry (`H-010`), so the drink is home brew or sly grog (`H-032`) or the train south, never a hotel or a sale on screen (C-090 rule); no slurs, nothing cruel.
 
 ### Full-Seat Passenger Protests (`passengers.ts`, `OamaruViewport.tsx`)
 - The Model T front bench holds **1 passenger max**. Slowing past another waving townsfolk (`< 12 mph`) while a passenger is already seated prompts dry protests from the kerb (*"One passenger per bench? Typical Yankee economy!"*, *"You've only got two seats and one's taken!"*).
