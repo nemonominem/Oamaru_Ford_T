@@ -1,5 +1,7 @@
 # PLAN_TONIGHT.md - Mon 14 Dec 2026, REPUBLISH-ONLY RERUN (pm4)
 
+> **Superseded for Tue 15 by Gilles's decision of 15 Dec 07:13 NZ (STATE.md top line): tonight republishes unless a real failure shows; look-only checks do not block. If the 07:23 pass has not rewritten this file, follow that decision: Step 1 Pull, load smoke, quick C-100 check with real keys, republish.**
+
 Rewritten 14 Dec ~23:10 NZ by the voice-fix thread, after pm3 (runs/2026-12-14-pm3.md) held the republish on C-100. Gilles said yes to fixing it now and rerunning. This replaces the pm3 plan.
 
 Run it when Gilles presses **Run now** with this routine's chat OPEN in the Claude desktop app (pm3 showed this gives 60 fps). If `browser.show()` returns false, stop at once, log it and tell Gilles.
