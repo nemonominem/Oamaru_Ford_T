@@ -1571,7 +1571,10 @@ export default function App() {
       <WorkshopSheet
         open={activeSheet !== 'none' && !startShieldOpen && !raceFinishModalOpen}
         activeTab={activeSheet === 'none' ? 'journal' : activeSheet}
-        onTabChange={(tab) => setActiveSheet(tab)}
+        onTabChange={(tab) => {
+          activeSheetRef.current = tab;
+          setActiveSheet(tab);
+        }}
         onClose={resumeFromPause}
         telemetry={telemetry}
         env={envState}

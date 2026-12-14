@@ -6,15 +6,15 @@ import {
   Calendar,
   Camera,
   Check,
-  ChevronDown,
-  ChevronRight,
   Circle,
   Cloud,
   CloudRain,
   CloudSnow,
   Compass,
+  ExternalLink,
   Flag,
   Home,
+  Info,
   Landmark as LandmarkIcon,
   Map as MapIcon,
   MapPin,
@@ -22,6 +22,7 @@ import {
   Pause,
   Play,
   RotateCcw,
+  Settings,
   Sliders,
   Square,
   Sun,
@@ -59,8 +60,9 @@ import {
 } from '../sim/controlSchemes';
 import { CircuitMapSvg, MinimapSharedData } from './MinimapOverlay';
 import type { RecordingStatusState } from './OamaruViewport';
+import { APP_VERSION, GITHUB_REPO_URL } from './StartShieldModal';
 
-export type WorkshopTab = 'journal' | 'driving' | 'camera' | 'settings';
+export type WorkshopTab = 'journal' | 'driving' | 'recordings' | 'world' | 'settings';
 type JournalSubTab = 'map' | 'passengers' | 'errands' | 'buildings' | 'milestones';
 
 interface WorkshopSheetProps {
@@ -213,7 +215,6 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
   const [confirmEnterRace, setConfirmEnterRace] = useState(false);
   const [confirmResetCar, setConfirmResetCar] = useState(false);
   const [confirmMainMenu, setConfirmMainMenu] = useState(false);
-  const [devExpanded, setDevExpanded] = useState(false);
 
   if (!open) return null;
 
@@ -297,18 +298,19 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
           </div>
         </div>
 
-        {/* Four Primary Workshop Tabs */}
+        {/* Five Purpose-Driven Workshop Tabs (icon-only < 640 px to fit 375 px without horizontal scroll) */}
         <div
           role="tablist"
           aria-label="Workshop sections"
-          className="flex items-center gap-1.5 overflow-x-auto border-b border-white/10 bg-[#13110e] px-4 py-2"
+          className="grid grid-cols-5 gap-1 border-b border-white/10 bg-[#13110e] px-2.5 sm:px-4 py-2"
         >
           {(
             [
-              { id: 'journal', label: 'Map & Journal', icon: Compass },
-              { id: 'driving', label: 'Driving Setup', icon: Sliders },
-              { id: 'camera', label: 'Camera & Postcard', icon: Camera },
-              { id: 'settings', label: 'Settings', icon: Sun },
+              { id: 'journal', label: 'Journal', icon: Compass },
+              { id: 'driving', label: 'Driving', icon: Sliders },
+              { id: 'recordings', label: 'Recordings', icon: Camera },
+              { id: 'world', label: 'World', icon: Sun },
+              { id: 'settings', label: 'Settings', icon: Settings },
             ] as const
           ).map(({ id, label, icon: Icon }) => {
             const active = activeTab === id;
@@ -317,17 +319,19 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                 key={id}
                 role="tab"
                 aria-selected={active}
+                aria-label={label}
+                title={label}
                 data-testid={`workshop-tab-${id}`}
                 type="button"
                 onClick={() => onTabChange(id)}
-                className={`flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                className={`flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-lg px-1.5 sm:px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                   active
                     ? 'bg-[#D4A656] text-[#17130E]'
                     : 'bg-white/6 text-[#CFC5B4] hover:bg-white/12 hover:text-white'
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{label}</span>
+                <Icon className="h-4 w-4 sm:h-3.5 sm:w-3.5 shrink-0" />
+                <span className="sr-only sm:not-sr-only sm:inline truncate">{label}</span>
               </button>
             );
           })}
@@ -696,7 +700,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                         data-testid={`scheme-${opt.id}`}
                         disabled={!isParked}
                         onClick={() => onControlModeChange(opt.id)}
-                        className={`min-h-[40px] rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
+                        className={`min-h-[44px] rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
                           controlMode === opt.id
                             ? 'bg-[#D4A656] text-[#17130E]'
                             : 'border border-white/15 bg-white/6 text-[#DFD5C5] hover:bg-white/14'
@@ -752,13 +756,13 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                   <div>
                     <h3 className="text-sm font-semibold text-[#F6F1E7]">On-Screen Touch Controls</h3>
                     <p className="text-xs text-[#B7AB98]">
-                      Live steering & pedals overlay for touch screens (hand controls stay live while driving).
+                      Live steering &amp; pedals overlay for touch screens (hand controls stay live while driving).
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={onToggleTouchControls}
-                    className={`min-h-[40px] rounded-lg px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${
+                    className={`min-h-[44px] rounded-lg px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${
                       touchControlsEnabled
                         ? 'bg-[#D4A656] text-[#17130E]'
                         : 'border border-white/15 bg-white/8 text-[#DFD5C5]'
@@ -787,7 +791,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                         type="button"
                         data-testid={`touch-steer-mode-${opt.id}`}
                         onClick={() => onTouchSteerModeChange(opt.id)}
-                        className={`min-h-[40px] rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                        className={`min-h-[44px] rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                           touchSteerMode === opt.id
                             ? 'bg-[#D4A656] text-[#17130E]'
                             : 'border border-white/15 bg-white/6 text-[#DFD5C5] hover:bg-white/14'
@@ -799,27 +803,13 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                   </div>
                 </div>
               </div>
-            </div>
-          )}
 
-          {activeTab === 'camera' && (
-            <div className="space-y-4">
               <div className="rounded-xl border border-white/10 bg-white/4 p-4 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h3 className="text-sm font-semibold text-[#F6F1E7]">Camera & Photo Mode</h3>
-                    <p className="text-xs text-[#B7AB98]">
-                      Keys 1–4 switch views anytime while driving; Photo Mode hides all HUD chrome.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    data-testid="enter-photo-mode-button"
-                    onClick={onEnterPhotoMode}
-                    className="min-h-[40px] rounded-lg bg-[#D4A656] px-3.5 py-1.5 text-xs font-semibold text-[#17130E] hover:bg-[#e1b76a] cursor-pointer"
-                  >
-                    Enter Photo Mode
-                  </button>
+                <div>
+                  <h3 className="text-sm font-semibold text-[#F6F1E7]">Live Camera View &amp; Head-Look</h3>
+                  <p className="text-xs text-[#B7AB98]">
+                    Keys 1–4 switch driving views anytime; use Photo Mode inside Recordings to hide HUD chrome.
+                  </p>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {(
@@ -834,7 +824,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                       key={cam.id}
                       type="button"
                       onClick={() => onCameraChange(cam.id)}
-                      className={`min-h-[40px] rounded-lg border px-3 py-1.5 text-xs font-medium cursor-pointer ${
+                      className={`min-h-[44px] rounded-lg border px-3 py-1.5 text-xs font-medium cursor-pointer ${
                         cameraMode === cam.id
                           ? 'border-[#D4A656] bg-[#D4A656]/25 text-[#F6F1E7]'
                           : 'border-white/12 bg-white/5 text-[#CFC5B4] hover:bg-white/10'
@@ -855,7 +845,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                     type="button"
                     data-testid="camera-mouselook-toggle"
                     onClick={onToggleMouseLook}
-                    className={`shrink-0 rounded-lg px-3 py-1 text-xs font-semibold cursor-pointer ${
+                    className={`min-h-[44px] shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer ${
                       mouseLookLocked
                         ? 'bg-[#D4A656] text-[#17130E]'
                         : 'border border-white/15 bg-white/8 text-[#DFD5C5]'
@@ -864,12 +854,12 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                     {mouseLookLocked ? 'Mouse Look On' : 'Mouse Look Off'}
                   </button>
                 </div>
-                <div className="flex items-center justify-between pt-1">
+                <div className="flex items-center justify-between gap-2 pt-1">
                   <span className="text-xs text-[#CFC5B4]">Mobile Gyro Head-Look</span>
                   <button
                     type="button"
                     onClick={onToggleGyroLook}
-                    className={`rounded-lg px-3 py-1 text-xs font-semibold cursor-pointer ${
+                    className={`min-h-[44px] shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer ${
                       gyroLookEnabled
                         ? 'bg-[#D4A656] text-[#17130E]'
                         : 'border border-white/15 bg-white/8 text-[#DFD5C5]'
@@ -880,10 +870,39 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                 </div>
               </div>
 
+              <div
+                data-testid="driving-key-guide"
+                className="rounded-xl border border-white/10 bg-white/4 p-4 space-y-2.5"
+              >
+                <div className="flex items-center gap-2">
+                  <BookOpen className="h-4 w-4 text-[#E8C073]" />
+                  <h3 className="text-sm font-semibold text-[#F6F1E7]">Key Guide</h3>
+                </div>
+                <div className="grid gap-1.5 sm:grid-cols-2 text-[11px] text-[#DFD5C5]">
+                  <div><strong className="text-[#E8C073]">W / A / S / D · Arrows</strong> — Steer &amp; Drive</div>
+                  <div><strong className="text-[#E8C073]">I · C</strong> — Ignition &amp; Hand-Crank</div>
+                  <div><strong className="text-[#E8C073]">H · P · L · V</strong> — Horn, Passenger, Lamps, Wiper</div>
+                  <div><strong className="text-[#E8C073]">Q / E · Space · X</strong> — Spark, Park Brake, Reverse</div>
+                  <div><strong className="text-[#E8C073]">Shift (Authentic 1914)</strong> — Low Gear Pedal</div>
+                  <div><strong className="text-[#E8C073]">1–4 · RMB or Alt Drag / G · B / Z</strong> — Views &amp; Head-Look (Esc exits G)</div>
+                  <div><strong className="text-[#E8C073]">U · K · M · Esc</strong> — HUD Minimal, Controls Overlay, Map, Pause</div>
+                  <div><strong className="text-[#E8C073]">Hold R (2.5s) · F2</strong> — Reset Car, Postcard</div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'recordings' && (
+            <div className="space-y-4">
+              {/* Shared Record Angle */}
               <div className="rounded-xl border border-white/10 bg-white/4 p-4 space-y-3">
-                <h3 className="text-sm font-semibold text-[#F6F1E7]">1914 Postcard & WebM Capture</h3>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-xs text-[#B7AB98]">Record Angle:</span>
+                <div>
+                  <h3 className="text-sm font-semibold text-[#F6F1E7]">Record Angle</h3>
+                  <p className="text-xs text-[#B7AB98]">
+                    Shared camera angle used for WebM video capture independently of your driving view.
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {(
                     [
                       { id: 'cockpit', label: 'Driver' },
@@ -896,31 +915,61 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                       key={rec.id}
                       type="button"
                       onClick={() => onRecordCameraChange(rec.id)}
-                      className={`rounded-lg border px-2.5 py-1 text-xs font-medium cursor-pointer ${
+                      className={`min-h-[44px] rounded-lg border px-2.5 py-1.5 text-xs font-medium cursor-pointer ${
                         recordCameraMode === rec.id
                           ? 'border-[#D4A656] bg-[#D4A656]/22 text-[#E8C073]'
-                          : 'border-white/12 bg-white/5 text-[#CFC5B4]'
+                          : 'border-white/12 bg-white/5 text-[#CFC5B4] hover:bg-white/10'
                       }`}
                     >
                       {rec.label}
                     </button>
                   ))}
                 </div>
+              </div>
+
+              {/* Photo Capture */}
+              <div className="rounded-xl border border-white/10 bg-white/4 p-4 space-y-3">
+                <div>
+                  <h3 className="text-sm font-semibold text-[#F6F1E7]">Photo</h3>
+                  <p className="text-xs text-[#B7AB98]">
+                    Hide all HUD chrome in Photo Mode or export an archival 1914 postcard snapshot anytime.
+                  </p>
+                </div>
                 <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    data-testid="enter-photo-mode-button"
+                    onClick={onEnterPhotoMode}
+                    className="min-h-[44px] rounded-lg bg-[#D4A656] px-3.5 py-1.5 text-xs font-semibold text-[#17130E] hover:bg-[#e1b76a] cursor-pointer"
+                  >
+                    Enter Photo Mode
+                  </button>
                   <button
                     type="button"
                     data-testid="snapshot-button"
                     onClick={onCaptureSnapshot}
-                    className="flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#D4A656]/55 bg-[#D4A656]/18 px-3.5 py-1.5 text-xs font-semibold text-[#E8C073] hover:bg-[#D4A656]/28 cursor-pointer"
+                    className="flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#D4A656]/55 bg-[#D4A656]/18 px-3.5 py-1.5 text-xs font-semibold text-[#E8C073] hover:bg-[#D4A656]/28 cursor-pointer"
                   >
                     <Camera className="h-3.5 w-3.5" />
                     <span>Save Postcard (F2)</span>
                   </button>
+                </div>
+              </div>
+
+              {/* Video Capture */}
+              <div className="rounded-xl border border-white/10 bg-white/4 p-4 space-y-3">
+                <div>
+                  <h3 className="text-sm font-semibold text-[#F6F1E7]">Video</h3>
+                  <p className="text-xs text-[#B7AB98]">
+                    Capture a WebM clip using the shared Record Angle selected above.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     data-testid="record-webm-button"
                     onClick={onToggleRecording}
-                    className={`flex min-h-[40px] items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${
+                    className={`flex min-h-[44px] items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${
                       recordingStatus.isRecording
                         ? 'bg-[#d9534f] text-white'
                         : 'border border-white/15 bg-white/8 text-[#F4EFE6] hover:bg-white/15'
@@ -943,16 +992,15 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
             </div>
           )}
 
-          {activeTab === 'settings' && (
+          {activeTab === 'world' && (
             <div className="space-y-4">
-              {/* Weather & Time */}
               <div className="rounded-xl border border-white/10 bg-white/4 p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-[#F6F1E7]">Otago Weather & Daylight</h3>
+                  <h3 className="text-sm font-semibold text-[#F6F1E7]">Otago Weather &amp; Daylight</h3>
                   <button
                     type="button"
                     onClick={onAutoWeatherToggle}
-                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold cursor-pointer ${
+                    className={`min-h-[44px] rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer ${
                       env.autoWeather
                         ? 'bg-[#D4A656] text-[#17130E]'
                         : 'border border-white/15 bg-white/8 text-[#CFC5B4]'
@@ -976,7 +1024,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                       key={id}
                       type="button"
                       onClick={() => onWeatherChange(id)}
-                      className={`flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium cursor-pointer ${
+                      className={`flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium cursor-pointer ${
                         env.weather === id
                           ? 'border-[#D4A656] bg-[#D4A656]/25 text-[#E8C073]'
                           : 'border-white/12 bg-white/5 text-[#CFC5B4]'
@@ -1001,7 +1049,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                       key={id}
                       type="button"
                       onClick={() => onTimePresetChange(id)}
-                      className={`flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium cursor-pointer ${
+                      className={`flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium cursor-pointer ${
                         env.timePreset === id
                           ? 'border-[#D4A656] bg-[#D4A656]/25 text-[#E8C073]'
                           : 'border-white/12 bg-white/5 text-[#CFC5B4]'
@@ -1048,7 +1096,11 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                   </label>
                 </div>
               </div>
+            </div>
+          )}
 
+          {activeTab === 'settings' && (
+            <div className="space-y-4">
               {/* Audio, Graphics Quality, HUD, Controls Overlay */}
               <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
                 <button
@@ -1096,34 +1148,32 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                 </button>
               </div>
 
-              {/* About / Full Key Reference */}
-              <div className="rounded-xl border border-white/10 bg-white/4">
-                <button
-                  type="button"
-                  onClick={() => setDevExpanded((p) => !p)}
-                  className="flex w-full items-center justify-between px-4 py-3 text-xs font-semibold text-[#F6F1E7] cursor-pointer"
-                >
-                  <span className="flex items-center gap-2">
-                    <BookOpen className="h-4 w-4 text-[#E8C073]" />
-                    <span>About & Key Reference</span>
-                  </span>
-                  {devExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-                </button>
-                {devExpanded && (
-                  <div className="border-t border-white/10 p-4 space-y-4 text-xs">
-                    <div className="grid gap-1.5 sm:grid-cols-2 text-[11px] text-[#DFD5C5]">
-                      <div><strong className="text-[#E8C073]">W / A / S / D · Arrows</strong> — Steer & Drive</div>
-                      <div><strong className="text-[#E8C073]">I · C</strong> — Ignition & Hand-Crank</div>
-                      <div><strong className="text-[#E8C073]">H · P · L · V</strong> — Horn, Passenger, Lamps, Wiper</div>
-                      <div><strong className="text-[#E8C073]">Q / E · Space · X</strong> — Spark, Park Brake, Reverse</div>
-                      <div><strong className="text-[#E8C073]">Shift (Authentic 1914)</strong> — Low Gear Pedal</div>
-                      <div><strong className="text-[#E8C073]">1–4 · RMB or Alt Drag / G · B / Z</strong> — Views & Head-Look (Esc exits G)</div>
-                      <div><strong className="text-[#E8C073]">U · K · M · Esc</strong> — HUD Minimal, Controls Overlay, Map, Pause</div>
-                      <div><strong className="text-[#E8C073]">Hold R (2.5s) · F2</strong> — Reset Car, Postcard</div>
-                    </div>
-
+              {/* About (version, credits, repository) */}
+              <div
+                data-testid="settings-about"
+                className="rounded-xl border border-white/10 bg-white/4 p-4 space-y-2 text-xs"
+              >
+                <div className="flex items-center gap-2">
+                  <Info className="h-4 w-4 text-[#E8C073]" />
+                  <h3 className="text-sm font-semibold text-[#F6F1E7]">About</h3>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[#CFC5B4]">
+                  <div>
+                    <span className="font-semibold text-[#F6F1E7]">Oamaru, 1914</span>{' '}
+                    <span className="font-mono-tabular text-[#E8C073]">{APP_VERSION}</span>
+                    <span aria-hidden="true"> · </span>
+                    <span>Gilles DEMANEUF &amp; AIStudio</span>
                   </div>
-                )}
+                  <a
+                    href={GITHUB_REPO_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[44px] items-center gap-1 text-xs font-medium text-[#E8C073] hover:text-[#f5d896] underline underline-offset-4"
+                  >
+                    <span>GitHub</span>
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                </div>
               </div>
             </div>
           )}
