@@ -234,7 +234,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Gentleman',
-      text: 'Good grief, man—best pull up beside Constable Finch on Thames North before someone skewers your upholstery!',
+      text: 'Good grief, man—best pull up beside Constable Finch on Thames North before half of Thames Street is riding on your running boards!',
     },
   ],
   kiwiGrudgeRemembered: [

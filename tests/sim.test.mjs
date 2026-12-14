@@ -1021,8 +1021,9 @@ test('C-046: Mechanic Arthur and Captain Pike have distinct voices and engine du
       const mech = log.find((e) => e.who === 'Mechanic');
       assert.ok(cap && mech);
       assert.notEqual(cap.voice, mech.voice, 'Captain and Mechanic must use different voiceName when >1 en-* voice exists');
-      assert.equal(cap.voice, 'Daniel (Enhanced)');
-      assert.equal(mech.voice, 'Oliver');
+      // C-099: Arthur is cast first (most lines), so he takes the best voice and Pike the next.
+      assert.equal(mech.voice, 'Daniel (Enhanced)');
+      assert.equal(cap.voice, 'Oliver');
     } finally {
       audio.dispose();
       mock.restore();
@@ -1435,7 +1436,7 @@ test('C-090: no tour, street or passenger line places drinkers at a hotel (dry O
 test('C-089: the kiwi grudge is shouting and the constable only: no shots, lances or rifles', async () => {
   const { readFileSync } = await import('node:fs');
   // 1. No weapon left in the tour, voice, traffic, car, audio or viewport code for this mechanic.
-  const weapon = /\b(lances?|lanceJustHit|stuckLance\w*|gunshot\w*|rifle\w*|birdshot|warning shots?|playRifleCrack|playLanceImpact)\b/i;
+  const weapon = /\b(lances?|lanceJustHit|stuckLance\w*|skewer\w*|spears?|pitchforks?|gunshot\w*|rifle\w*|birdshot|warning shots?|playRifleCrack|playLanceImpact)\b/i;
   const files = [
     'src/sim/arthurTour.ts',
     'src/sim/streetVoices.ts',
@@ -1501,5 +1502,102 @@ test('C-089: the kiwi grudge is shouting and the constable only: no shots, lance
     traffic.dispose();
     if (prevDocDesc) Object.defineProperty(globalThis, 'document', prevDocDesc);
     else delete globalThis.document;
+  }
+});
+
+test('C-099: on a macOS voice list the engine never speaks Arthur in en-IN or a street line with Wobble', () => {
+  const mockAudio = installMockAudioContext();
+  const mock = installMockSpeech({
+    voices: [
+      { name: 'Daniel', lang: 'en-GB', localService: true },
+      { name: 'Rishi', lang: 'en-IN', localService: true },
+      { name: 'Wobble', lang: 'en-US', localService: true },
+      { name: 'Karen', lang: 'en-AU', localService: true },
+      { name: 'Moira', lang: 'en-IE', localService: true },
+      { name: 'Samantha', lang: 'en-US', localService: true },
+      { name: 'Alex', lang: 'en-US', localService: true },
+      { name: 'Fred', lang: 'en-US', localService: true },
+    ],
+  });
+  const audio = new ModelTAudioEngine();
+  try {
+    audio.init();
+    const lines = [
+      ['Captain', 'Steady as she goes, helmsman.'],
+      ['Mechanic', 'Ease off the spark before cranking.'],
+      ['Constable', 'Keep to the left, sir.'],
+      ['Dockworker', 'Mind the wool bales!'],
+      ['Gentleman', 'Good afternoon.'],
+      ['Lady', 'Do mind the hollows, driver.'],
+      ['Schoolboy', 'Give her the hooter, mister!'],
+      ['Newsboy', 'Oamaru Mail, latest!'],
+    ];
+    let t = 0;
+    for (const [who, text] of lines) {
+      audio.speakStreetLine(text, who, false, 1.0, { priority: 'passenger', subtitleShown: true });
+      t += 10;
+      mock.advanceTo(t);
+    }
+    const log = audio.getQaSpeechLog().filter((e) => e.voice);
+    assert.equal(log.length, lines.length);
+    for (const e of log) {
+      assert.ok(/^en-(GB|AU|IE|NZ)$/.test(e.lang), `${e.who} spoke ${e.voice} ${e.lang}`);
+      assert.notEqual(e.voice, 'Wobble');
+    }
+    const cap = log.find((e) => e.who === 'Captain');
+    const mech = log.find((e) => e.who === 'Mechanic');
+    assert.equal(mech.voice, 'Daniel');
+    // One period male voice only: Arthur and Pike share Daniel, kept apart by pitch and rate (C-046 fallback).
+    assert.ok(mech.voice !== cap.voice || (mech.pitch - cap.pitch >= 0.14 && mech.rate - cap.rate >= 0.07));
+  } finally {
+    audio.dispose();
+    mock.restore();
+    mockAudio.restore();
+  }
+});
+
+test('C-100: repeated off-road warnings finish instead of cutting each other off; an impact still pre-empts', () => {
+  const mockAudio = installMockAudioContext();
+  const mock = installMockSpeech({ voices: [{ name: 'Daniel', lang: 'en-GB', localService: true }] });
+  const audio = new ModelTAudioEngine();
+  try {
+    audio.init();
+    let clock = 1000;
+    audio.setSimClockMs(clock);
+    const verge = 'Keep off the grass verge and footpaths! Back onto the macadam road immediately!';
+    const tussock = 'Wrong way, driver! You are tearing up the tussock and mud siding!';
+    // The game asks every ~0.85 s while the car stays on the verge (14 Dec QA run).
+    assert.ok(audio.isInterruptCategoryReady('offroad'));
+    audio.speakStreetLine(verge, 'Constable', true, 0.95, { category: 'offroad' });
+    for (let i = 1; i <= 4; i++) {
+      clock += 850;
+      audio.setSimClockMs(clock);
+      mock.advanceTo(i * 0.85);
+      assert.equal(audio.isInterruptCategoryReady('offroad'), false, `ready again after ${i * 0.85} s`);
+      audio.speakStreetLine(tussock, 'Dockworker', true, 0.95, { category: 'offroad' });
+    }
+    // Let the first line end (mock: ~5.5 s), then wait out the cooldown.
+    mock.advanceTo(8);
+    clock = 1000 + 6600;
+    audio.setSimClockMs(clock);
+    assert.ok(audio.isInterruptCategoryReady('offroad'));
+    const log = audio.getQaSpeechLog();
+    const first = log.find((e) => e.text.startsWith('Keep off the grass'));
+    assert.equal(first.status, 'ended', `first warning ${first.status} (${first.cancelReason})`);
+    assert.equal(log.filter((e) => e.cancelReason === 'preempted-by-interrupt').length, 0);
+    assert.equal(log.filter((e) => e.cancelReason === 'category-cooldown').length, 4);
+
+    // A different category (impact) still cuts in at once.
+    audio.speakStreetLine(tussock, 'Dockworker', true, 0.95, { category: 'offroad' });
+    mock.advanceTo(9);
+    audio.speakStreetLine('Good heavens, you have struck the lamp post!', 'Gentleman', true, 0.95, { category: 'impact' });
+    const after = audio.getQaSpeechLog();
+    const cut = after.filter((e) => e.text.startsWith('Wrong way')).at(-1);
+    assert.equal(cut.cancelReason, 'preempted-by-interrupt');
+    assert.equal(after.at(-1).category, 'impact');
+  } finally {
+    audio.dispose();
+    mock.restore();
+    mockAudio.restore();
   }
 });
