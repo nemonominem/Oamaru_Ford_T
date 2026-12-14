@@ -168,6 +168,7 @@ Status: V = building and name verified for the period; A = anachronistic name; U
 ## Licence (approved departures from fact)
 
 - **L-001, Oamaru Motor Carnival (approved by Gilles, 6 Dec 2026):** the Race is a fantasy carnival race on closed town streets with comic entrants (horse, sheep, dog, goose, cat, cyclists, touring cars). In 1914 street racing was illegal (H-022) and competition took other forms (H-021). Within Race mode, playful exaggeration is allowed; outside it, the findings apply. Application: APPLICATIONS.md A-001.
+- **L-002, hidden wooden toy bee (approved by Gilles, 15 Dec 2026):** a tiny wooden pull-toy bee with spinning wings, seen only when zoomed in among the ambient bees and flies, as a nod to the NZ wooden toy bee designed by Hec Ramsey in Auckland in the late 1930s and mass-made from 1948. In 1914 it is about 25 years early: a deliberate Easter-egg anachronism. It carries no brand name, logo or exact livery. Issue: ISSUES.md C-104.
 
 ## To check next
 
