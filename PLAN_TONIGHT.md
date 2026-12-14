@@ -23,7 +23,8 @@ Run with this routine's chat OPEN in the Claude desktop app (the pane must be vi
 **Republish unless a real failure shows.** Look-only checks (balcony ends U-025/U-008, U-044, U-035 chase view and full lock) are notes, not gate items.
 1. Load smoke on the dev preview `?qa=1`: page loads, start card shows v1.9.5, all three starts work (Learn with Arthur, Free drive, Race), pause sheet opens and Resume works, 0 console errors.
 2. Quick C-100 check with real keys: `kiwi-grudge-night`, onto the grass near (-105, -160) above 7 mph; at least one verge line is spoken to the end.
-3. **Real failures that stop the republish:** a crash or load error, a broken start card or pause sheet, a C-100 regression heard with real keys, or a Pull conflict. Anything else: note it with a screenshot and republish.
+2b. Quick C-102 check with real keys (PR #19, merged 15 Dec, main e04598c): `__oamaruQa.loadScenario('thames-north-blockade')`, hold W. The car must roll past where the hidden barrier wing stood and stop with its front against the parked dray it can see (car z below -157); `__oamaruQa.staticContactLog()` names `thames-north-end parked dray`. A stop near z -154 with nothing in front is a regression. Note: the north map edge (z -172) is now a solid stop too, labelled `World edge`; no visible boundary there yet.
+3. **Real failures that stop the republish:** a crash or load error, a broken start card or pause sheet, a C-100 regression heard with real keys, a C-102 dead stop short of the dray, or a Pull conflict. Anything else: note it with a screenshot and republish.
 4. Republish. Then on the **published** build: start card version, build about 3 MB (C-091), a ~30 s real-key drive from Free drive, Learn with Arthur's first line spoken by Daniel en-GB. List each item seen on the published build in the run log; the next Claude pass marks them verified in ISSUES.md.
 
 ### Gemini workload (after the republish; Gemini pulls main first)
