@@ -1556,6 +1556,83 @@ test('C-099: on a macOS voice list the engine never speaks Arthur in en-IN or a 
   }
 });
 
+test('C-100 reopened (pm3): a live verge warning is not dropped by a skid line or grudge shouts; an impact still cuts in', () => {
+  const mockAudio = installMockAudioContext();
+  // Mac Chrome starts an utterance a few hundred ms after speak(); the warning is still "queued" then.
+  const mock = installMockSpeech({ voices: [{ name: 'Daniel', lang: 'en-GB', localService: true }], startDelaySec: 0.3 });
+  const audio = new ModelTAudioEngine();
+  try {
+    audio.init();
+    const at = (sec) => {
+      audio.setSimClockMs(1000 + sec * 1000);
+      mock.advanceTo(sec);
+    };
+    at(0);
+    // pm3, kiwi-grudge-night on the grass: Dockworker verge warning, then a Newsboy skid line,
+    // then Gentleman grudge shouts, all while the first warning is queued or speaking.
+    audio.speakStreetLine("Wrong way, driver! You're tearing up the tussock and mud siding!", 'Dockworker', true, 0.95, { category: 'offroad' });
+    at(0.2);
+    assert.equal(audio.canInterruptNow('skid'), false, 'skid may not cut a queued verge warning');
+    audio.speakStreetLine('Mind the fishtailing, motorist! You will have her in the gutter!', 'Newsboy', true, 0.95, { category: 'skid' });
+    at(1.5);
+    assert.equal(audio.canInterruptNow('grudge'), false);
+    audio.speakStreetLine('There goes the kiwi-chaser! Shame on that motor!', 'Gentleman', true, 0.96, { category: 'grudge' });
+    at(3.0);
+    audio.speakStreetLine('We know that motor, driver! The whole street saw the kiwi!', 'Gentleman', true, 0.96, { category: 'grudge' });
+    at(9);
+    const log = audio.getQaSpeechLog();
+    const verge = log.find((e) => e.category === 'offroad');
+    assert.equal(verge.status, 'ended', `verge warning ${verge.status} (${verge.cancelReason})`);
+    assert.ok(verge.startAtMs !== null, 'verge warning started');
+    assert.equal(log.filter((e) => e.cancelReason === 'preempted-by-interrupt').length, 0);
+    assert.equal(log.filter((e) => e.cancelReason === 'warning-protected').length, 3);
+
+    // Grudge shouts do not cut each other off either.
+    audio.speakStreetLine('Kiwi-chaser! Off with you!', 'Gentleman', true, 0.96, { category: 'grudge' });
+    at(9.5);
+    assert.equal(audio.canInterruptNow('grudge'), false);
+    audio.speakStreetLine('Shame, motorist, shame on Thames Street!', 'Dockworker', true, 0.96, { category: 'grudge' });
+    const shouts = audio.getQaSpeechLog().filter((e) => e.category === 'grudge');
+    assert.notEqual(shouts.at(-2).cancelReason, 'preempted-by-interrupt');
+    assert.equal(shouts.at(-1).cancelReason, 'category-cooldown');
+
+    // A higher rank still cuts in: an impact over a verge warning.
+    at(20);
+    audio.speakStreetLine('Keep off the grass verge and footpaths! Back onto the macadam road immediately!', 'Constable', true, 0.95, { category: 'offroad' });
+    at(20.5);
+    assert.equal(audio.canInterruptNow('impact'), true);
+    audio.speakStreetLine('Good heavens, you have struck the lamp post!', 'Gentleman', true, 0.95, { category: 'impact' });
+    const after = audio.getQaSpeechLog();
+    assert.equal(after.filter((e) => e.category === 'offroad').at(-1).cancelReason, 'preempted-by-interrupt');
+    assert.equal(after.at(-1).category, 'impact');
+  } finally {
+    audio.dispose();
+    mock.restore();
+    mockAudio.restore();
+  }
+});
+
+test('C-100: a warning that never starts (stalled > 2.5 s) does not block later warnings', () => {
+  const mockAudio = installMockAudioContext();
+  const mock = installMockSpeech({ voices: [{ name: 'Daniel', lang: 'en-GB', localService: true }], startDelaySec: 30 });
+  const audio = new ModelTAudioEngine();
+  try {
+    audio.init();
+    audio.setSimClockMs(1000);
+    audio.speakStreetLine("Wrong way, driver! You're tearing up the tussock and mud siding!", 'Dockworker', true, 0.95, { category: 'offroad' });
+    audio.setSimClockMs(2000);
+    mock.advanceTo(1);
+    assert.equal(audio.canInterruptNow('skid'), false);
+    audio.setSimClockMs(1000 + 2600);
+    mock.advanceTo(2.6);
+    assert.equal(audio.canInterruptNow('skid'), true, 'stalled warning still blocks');
+  } finally {
+    audio.dispose();
+    mock.restore();
+    mockAudio.restore();
+  }
+});
+
 test('C-100: repeated off-road warnings finish instead of cutting each other off; an impact still pre-empts', () => {
   const mockAudio = installMockAudioContext();
   const mock = installMockSpeech({ voices: [{ name: 'Daniel', lang: 'en-GB', localService: true }] });

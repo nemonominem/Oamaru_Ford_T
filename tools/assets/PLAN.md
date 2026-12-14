@@ -53,6 +53,7 @@ the 13 Dec playtest complaints.
 | 7 | Cat (U-019, U-047), collie, goat, goose | `buildCat`, `buildArticulatedCollie`, `buildGoose` | occasional | boxy | S-M each on `quadruped` | cat GLB built 14 Dec (spike), not mounted |
 | 8 | Props: market barrow (U-026), kerb crate and barrel (U-044), balcony railings (U-008), wheelbarrow (done) | `oamaruTraffic.ts`, `oamaruWorld.ts` | at the kerb | plain boxes | S each | one per pass as filler |
 | 9 | Rival touring cars | `createVintageCar` | race, 5-50 m | boxy | M once the Model T part library exists | |
+| - | N.Z.R. railway overbridge (U-053, Gilles 14 Dec: "an arch cut at both ends") | `oamaruWorld.ts` ~3542 | race and Pre-Race, Thames and Severn Sts | yes | - | not a Blender item: no road overbridge existed in 1914 Oamaru (HISTORY.md H-017), so it is removed under U-053 / C-026 and replaced by the documented level crossing; a Blender crossing keeper's hut and gates may join this table with C-026 part 2 |
 | 10 | Buildings and facades | `oamaruWorld.ts` | always | acceptable | very large | not planned: textured procedural facades stay; trims and ironwork may move later |
 
 ## 3. Next items in detail
