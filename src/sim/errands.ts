@@ -122,3 +122,70 @@ export function saveTrialRecords(records: StoredTrialRecords): void {
     // ignore storage quota errors
   }
 }
+
+const ERRAND_COUNTS_STORAGE_KEY = 'oamaru_1914_errand_counts_v1';
+
+export function startOrAdvanceErrandState(
+  prev: ActiveErrandState,
+  targetIndex?: number
+): ActiveErrandState {
+  const hasExplicitIndex =
+    typeof targetIndex === 'number' &&
+    Number.isInteger(targetIndex) &&
+    targetIndex >= 0 &&
+    targetIndex < OAMARU_ERRANDS.length;
+  const nextIdx = hasExplicitIndex
+    ? targetIndex
+    : prev.phase === 'idle'
+      ? prev.errandIndex
+      : (prev.errandIndex + 1) % OAMARU_ERRANDS.length;
+  return {
+    ...prev,
+    errandIndex: nextIdx,
+    phase: 'to-pickup',
+    statusMessage: null,
+  };
+}
+
+export function cancelErrandState(prev: ActiveErrandState): ActiveErrandState {
+  return {
+    ...prev,
+    phase: 'idle',
+    statusMessage: null,
+  };
+}
+
+export function loadErrandCompletionCounts(): Record<string, number> {
+  try {
+    const raw = window.localStorage.getItem(ERRAND_COUNTS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (!parsed || typeof parsed !== 'object') return {};
+    const out: Record<string, number> = {};
+    for (const errand of OAMARU_ERRANDS) {
+      const val = parsed[errand.id];
+      if (typeof val === 'number' && Number.isFinite(val) && val > 0) {
+        out[errand.id] = Math.floor(val);
+      }
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+export function saveErrandCompletionCounts(counts: Record<string, number>): void {
+  try {
+    window.localStorage.setItem(ERRAND_COUNTS_STORAGE_KEY, JSON.stringify(counts));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export function formatErrandBestTime(seconds: number | null): string | null {
+  if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds <= 0) return null;
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds - mins * 60;
+  return mins > 0 ? `${mins}:${secs.toFixed(1).padStart(4, '0')}` : `${secs.toFixed(1)} s`;
+}
+

@@ -20,7 +20,15 @@ import { PauseButton, WorkshopSheet, WorkshopTab } from './components/WorkshopSh
 import { UnlockedAchievementsMap, loadUnlockedAchievements } from './sim/achievements';
 import { ModelTAudioEngine } from './sim/audio';
 import { computeAmbientTempC, getSeasonClimateInfo, pickLikelyWeather } from './sim/climate';
-import { ActiveErrandState, OAMARU_ERRANDS, loadTrialRecords } from './sim/errands';
+import {
+  ActiveErrandState,
+  OAMARU_ERRANDS,
+  cancelErrandState,
+  loadErrandCompletionCounts,
+  loadTrialRecords,
+  saveErrandCompletionCounts,
+  startOrAdvanceErrandState,
+} from './sim/errands';
 import type { GameState } from './sim/gameState';
 import { createInitialVehicleState, toggleIgnition, triggerHandCrank } from './sim/physics';
 import { PassengerHudState, PassengerSpec } from './sim/passengers';
@@ -223,6 +231,28 @@ export default function App() {
   }));
   const errandStateRef = useRef<ActiveErrandState>(errandState);
   errandStateRef.current = errandState;
+
+  const [errandCompletionCounts, setErrandCompletionCounts] = useState<Record<string, number>>(() =>
+    loadErrandCompletionCounts()
+  );
+  const prevErrandPhaseRef = useRef<ActiveErrandState['phase']>(errandState.phase);
+  useEffect(() => {
+    const prevPhase = prevErrandPhaseRef.current;
+    prevErrandPhaseRef.current = errandState.phase;
+    if (prevPhase !== 'completed' && errandState.phase === 'completed') {
+      const finishedJob = OAMARU_ERRANDS[errandState.errandIndex];
+      if (finishedJob) {
+        setErrandCompletionCounts((prevCounts) => {
+          const nextCounts = {
+            ...prevCounts,
+            [finishedJob.id]: (prevCounts[finishedJob.id] ?? 0) + 1,
+          };
+          saveErrandCompletionCounts(nextCounts);
+          return nextCounts;
+        });
+      }
+    }
+  }, [errandState.phase, errandState.errandIndex]);
 
   const [gyroLookEnabled, setGyroLookEnabled] = useState<boolean>(false);
   const [mouseLookLocked, setMouseLookLocked] = useState<boolean>(false);
@@ -737,26 +767,14 @@ export default function App() {
     }
   }, []);
 
-  const handleStartOrAdvanceErrand = useCallback(() => {
+  const handleStartOrAdvanceErrand = useCallback((targetIndex?: number) => {
     if (trialModeRef.current === 'race') return;
     audioRef.current.init();
-    setErrandState((prev) => {
-      const nextIdx = prev.phase === 'idle' ? prev.errandIndex : (prev.errandIndex + 1) % OAMARU_ERRANDS.length;
-      return {
-        ...prev,
-        errandIndex: nextIdx,
-        phase: 'to-pickup',
-        statusMessage: null,
-      };
-    });
+    setErrandState((prev) => startOrAdvanceErrandState(prev, targetIndex));
   }, []);
 
   const handleCancelErrand = useCallback(() => {
-    setErrandState((prev) => ({
-      ...prev,
-      phase: 'idle',
-      statusMessage: null,
-    }));
+    setErrandState((prev) => cancelErrandState(prev));
   }, []);
 
   const handleCameraChange = useCallback(
@@ -1605,6 +1623,7 @@ export default function App() {
         onTimeHourChange={handleTimeHourChange}
         onTimePresetChange={handleTimePresetChange}
         errandState={errandState}
+        errandCompletionCounts={errandCompletionCounts}
         onStartOrAdvanceErrand={handleStartOrAdvanceErrand}
         onCancelErrand={handleCancelErrand}
         passengerHud={passengerHud}

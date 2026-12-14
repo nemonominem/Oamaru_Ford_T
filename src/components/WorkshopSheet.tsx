@@ -34,7 +34,12 @@ import {
   X,
 } from 'lucide-react';
 import { OAMARU_ACHIEVEMENTS, UnlockedAchievementsMap } from '../sim/achievements';
-import { ActiveErrandState, OAMARU_ERRANDS } from '../sim/errands';
+import {
+  ActiveErrandState,
+  OAMARU_ERRANDS,
+  formatErrandBestTime,
+  loadTrialRecords,
+} from '../sim/errands';
 import { OAMARU_HISTORICAL_BUILDINGS } from '../sim/historicalBuildings';
 import { PASSENGERS, PassengerHudState, PassengerSpec } from '../sim/passengers';
 import {
@@ -107,7 +112,8 @@ interface WorkshopSheetProps {
   onTimeHourChange: (hour: number) => void;
   onTimePresetChange: (preset: TimeOfDayPreset) => void;
   errandState: ActiveErrandState;
-  onStartOrAdvanceErrand: () => void;
+  errandCompletionCounts?: Record<string, number>;
+  onStartOrAdvanceErrand: (targetIndex?: number) => void;
   onCancelErrand: () => void;
   passengerHud: PassengerHudState;
   onPassengerAction: () => void;
@@ -193,6 +199,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
   onTimeHourChange,
   onTimePresetChange,
   errandState,
+  errandCompletionCounts = {},
   onStartOrAdvanceErrand,
   onCancelErrand,
   passengerHud,
@@ -213,6 +220,9 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
   const isParked = telemetry.handbrakePos > 0.7 || telemetry.speedMps < 0.25;
   const effectiveDevice: InputDeviceKind = touchControlsEnabled ? 'touch' : inputDevice;
   const activeErrand = OAMARU_ERRANDS[errandState.errandIndex] ?? OAMARU_ERRANDS[0];
+  const recordedBestTimeText = formatErrandBestTime(
+    telemetry.bestLapSec ?? loadTrialRecords().bestLapSec
+  );
   const unlockedCount = Object.keys(unlockedAchievements).length;
 
   const handleRequestModeSwitch = (target: TrialMode) => {
@@ -332,7 +342,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                   [
                     { id: 'map', label: 'Circuit Map', icon: MapIcon },
                     { id: 'passengers', label: `Passengers (${PASSENGERS.length})`, icon: Users },
-                    { id: 'errands', label: 'Errands', icon: Briefcase },
+                    { id: 'errands', label: `Errands (${OAMARU_ERRANDS.length})`, icon: Briefcase },
                     { id: 'buildings', label: `Buildings (${OAMARU_HISTORICAL_BUILDINGS.length})`, icon: LandmarkIcon },
                     { id: 'milestones', label: `Milestones (${unlockedCount}/${OAMARU_ACHIEVEMENTS.length})`, icon: Award },
                   ] as const
@@ -342,7 +352,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                     type="button"
                     data-testid={`journal-sub-${id}`}
                     onClick={() => setJournalSub(id)}
-                    className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium cursor-pointer transition-colors ${
+                    className={`flex min-h-[44px] items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium cursor-pointer transition-colors ${
                       journalSub === id
                         ? 'border-[#D4A656]/70 bg-[#D4A656]/20 text-[#E8C073]'
                         : 'border-white/12 bg-white/5 text-[#CFC5B4] hover:bg-white/10'
@@ -453,51 +463,151 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
               )}
 
               {journalSub === 'errands' && (
-                <div className="space-y-3 rounded-xl border border-white/10 bg-white/4 p-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="font-display text-base font-semibold text-[#F6F1E7]">
-                        {activeErrand.title}
-                      </h3>
-                      <p className="text-xs text-[#CFC5B4]">
-                        {errandState.phase === 'to-dropoff'
-                          ? activeErrand.dropoff.prompt
-                          : activeErrand.pickup.prompt}
-                      </p>
+                <div className="space-y-3" data-testid="errands-panel">
+                  <div className="space-y-2.5 rounded-xl border border-white/10 bg-white/4 p-3.5 sm:p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="font-display text-base font-semibold text-[#F6F1E7]">
+                            {activeErrand.title}
+                          </h3>
+                          <span className="rounded bg-[#D4A656]/22 px-1.5 py-0.5 text-[10px] font-semibold text-[#E8C073]">
+                            {errandState.phase === 'to-pickup'
+                              ? 'To Pickup'
+                              : errandState.phase === 'to-dropoff'
+                                ? 'To Dropoff'
+                                : errandState.phase === 'completed'
+                                  ? 'Completed'
+                                  : 'Idle'}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-xs text-[#CFC5B4]">
+                          {trialMode === 'race'
+                            ? 'Errands pause during the Race Trial. Switch to Pre-Race to take chauffeur jobs.'
+                            : errandState.statusMessage ??
+                              (errandState.phase === 'to-dropoff'
+                                ? activeErrand.dropoff.prompt
+                                : activeErrand.pickup.prompt)}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-3 font-mono-tabular text-xs text-[#E8C073]">
+                        <span data-testid="errands-completed-count">
+                          Completed: {errandState.completedCount}
+                        </span>
+                        {recordedBestTimeText && (
+                          <span data-testid="errands-best-time" className="text-[#9ee0af]">
+                            Best time: {recordedBestTimeText}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    <span className="font-mono-tabular text-xs text-[#E8C073]">
-                      Completed: {errandState.completedCount}
-                    </span>
+
+                    {trialMode !== 'race' && (
+                      <div className="flex flex-wrap gap-2">
+                        {errandState.phase !== 'idle' && (
+                          <button
+                            type="button"
+                            data-testid="errand-next-button"
+                            onClick={() => {
+                              onStartOrAdvanceErrand();
+                              onClose();
+                            }}
+                            className="flex min-h-[44px] items-center rounded-lg bg-[#D4A656] px-3.5 py-2 text-xs font-semibold text-[#17130E] hover:bg-[#e1b76a] cursor-pointer"
+                          >
+                            Next Errand
+                          </button>
+                        )}
+                        {errandState.phase !== 'idle' && (
+                          <button
+                            type="button"
+                            data-testid="errand-cancel-button"
+                            onClick={onCancelErrand}
+                            className="flex min-h-[44px] items-center rounded-lg border border-white/15 bg-white/8 px-3.5 py-2 text-xs text-[#DFD5C5] hover:bg-white/15 cursor-pointer"
+                          >
+                            Cancel Errand
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
-                  <p className="text-xs text-[#DFD5C5]">
-                    {trialMode === 'race'
-                      ? 'Errands pause during the Race Trial. Switch to Pre-Race to take chauffeur jobs.'
-                      : errandState.statusMessage ??
-                        `Pickup: ${activeErrand.pickup.label} → Dropoff: ${activeErrand.dropoff.label}`}
-                  </p>
-                  {trialMode !== 'race' && (
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onStartOrAdvanceErrand();
-                          onClose();
-                        }}
-                        className="rounded-lg bg-[#D4A656] px-3.5 py-1.5 text-xs font-semibold text-[#17130E] hover:bg-[#e1b76a] cursor-pointer"
-                      >
-                        {errandState.phase === 'idle' ? 'Start Errand' : 'Next Errand'}
-                      </button>
-                      {errandState.phase !== 'idle' && (
-                        <button
-                          type="button"
-                          onClick={onCancelErrand}
-                          className="rounded-lg border border-white/15 bg-white/8 px-3 py-1.5 text-xs text-[#DFD5C5] hover:bg-white/15 cursor-pointer"
+
+                  <div className="space-y-2">
+                    {OAMARU_ERRANDS.map((errand, idx) => {
+                      const isCurrent = idx === errandState.errandIndex;
+                      const isActiveJob =
+                        isCurrent &&
+                        (errandState.phase === 'to-pickup' || errandState.phase === 'to-dropoff');
+                      const doneCount = errandCompletionCounts[errand.id] ?? 0;
+                      const isDone =
+                        doneCount > 0 || (isCurrent && errandState.phase === 'completed');
+                      return (
+                        <div
+                          key={errand.id}
+                          data-testid={`errand-card-${errand.id}`}
+                          aria-current={isCurrent ? 'true' : undefined}
+                          className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 ${
+                            isCurrent
+                              ? 'border-[#D4A656]/70 bg-[#D4A656]/12'
+                              : 'border-white/10 bg-white/3'
+                          }`}
                         >
-                          Cancel Errand
-                        </button>
-                      )}
-                    </div>
-                  )}
+                          <div className="flex min-w-0 items-start gap-2.5">
+                            <span
+                              aria-label={isDone ? 'Completed' : 'Not yet completed'}
+                              className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${
+                                isDone
+                                  ? 'border-[#9ee0af]/70 bg-[#9ee0af]/20 text-[#9ee0af]'
+                                  : 'border-white/15 bg-white/5 text-[#7F7566]'
+                              }`}
+                            >
+                              {isDone ? (
+                                <Check className="h-3.5 w-3.5" />
+                              ) : (
+                                <Briefcase className="h-3.5 w-3.5" />
+                              )}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="text-xs font-semibold text-[#F6F1E7]">
+                                  {errand.title}
+                                </span>
+                                {isCurrent && (
+                                  <span
+                                    data-testid={`errand-current-badge-${errand.id}`}
+                                    className="rounded bg-[#D4A656] px-1.5 py-0.5 text-[10px] font-semibold text-[#17130E]"
+                                  >
+                                    {isActiveJob ? 'Current' : 'Selected'}
+                                  </span>
+                                )}
+                                {doneCount > 0 && (
+                                  <span className="font-mono-tabular text-[10px] text-[#9ee0af]">
+                                    Done ×{doneCount}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="mt-0.5 text-[11px] text-[#CFC5B4]">
+                                {errand.pickup.label} → {errand.dropoff.label}
+                              </p>
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            data-testid={`errand-start-${errand.id}`}
+                            aria-label={`Start ${errand.title}`}
+                            disabled={trialMode === 'race'}
+                            onClick={() => {
+                              onStartOrAdvanceErrand(idx);
+                              onClose();
+                            }}
+                            className="flex min-h-[44px] min-w-[64px] shrink-0 items-center justify-center rounded-lg bg-[#D4A656] px-3.5 py-2 text-xs font-semibold text-[#17130E] hover:bg-[#e1b76a] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                          >
+                            {trialMode === 'race' ? 'Pre-Race Only' : 'Start'}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
 
