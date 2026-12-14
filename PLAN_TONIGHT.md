@@ -40,6 +40,16 @@ Tell Gemini at the start of every pass: "Pull main first. Do not edit the files 
 **Pass 3 (M): U-023 part 1a, setting hints.** Files: new `src/help/` (settings schema and short hints), `src/components/WorkshopSheet.tsx`.
 > U-023 part 1a (read its Details: one source for hints). Create `src/help/settingsSchema.ts`: every control in the pause sheet's Settings, Driving and World tabs declared once with `id`, `label`, a one-sentence `hint` and a `helpAnchor` string. Render each control's hover/long-press tooltip in `WorkshopSheet.tsx` from that schema (title attribute plus an accessible tooltip, 44 px touch targets kept). No Help overlay or F1 key yet (part 1b). Hints in plain period-neutral English, no key names typed by hand.
 
+
+### Research slice: MOOD.md open questions (last, after the republish gate and Gemini's workload; Gilles 15 Dec 09:15 NZ: "You can ask Claude Work to do the research work using Monica in the browser")
+Keep it small (about 20 minutes). Read `MOOD.md` on main (sections 4 and 5) first. Built-in browser only. Papers Past first (Oamaru Mail, North Otago Times, 1913-1914); Monica (skill `monica-research`) only for search help, never as a source. Untested: on 13 Dec Monica could not be reached from the cloud browser, so if it does not open, carry on with Papers Past alone. If Papers Past shows a bot check, stop that source and log it (T-001 is Gilles's). Never invent a name, time or business.
+Questions, most useful first:
+1. Shop hours in 1914 Oamaru: weekday closing time, and which weekday afternoon was the shops' half-holiday (H-028 says it was not Thursday).
+2. Post Office clock: did it chime the quarters in 1914 or only strike the hours (H-052)? Which churches rang bells (St Luke's, St Paul's, St Patrick's), and when?
+3. Stock sales: which saleyards served Oamaru in 1914 and on what day; any street market in town (the game calls every Saturday a market day, unsourced).
+4. Residential streets and countryside: anything dated on house fences and gardens, gorse hedges, shelter belts, harvest months near Oamaru.
+Write each finding to `PENDING.md` as `P-n` rows for HISTORY.md (claim, status, source with the Papers Past ID, such as OAM19140602.2.36.1). The next Claude pass moves them into HISTORY.md and MOOD.md. Log what was tried in the run log even when nothing was found.
+
 Stop at the quota card or banner; a quota-cut pass is restarted first the next night and never pushed half done.
 
 ---
@@ -54,7 +64,7 @@ Same as Tuesday steps 1 to 4. Read last night's `runs/2026-12-15-pm.md`.
 - If Tuesday did not republish: find why in the run log. If it was a real failure that is still there, do not republish and tell Gilles; otherwise run Tuesday's gate.
 
 ### Gemini workload
-1. **Leftovers first:** any of Tuesday's passes 1 to 3 not finished (restart a quota-cut pass from scratch).
+1. **Leftovers first:** any of Tuesday's passes 1 to 3 not finished (restart a quota-cut pass from scratch). The MOOD.md research slice runs again last if Tuesday's did not finish.
 2. **U-023 part 1b (L): Help overlay.** Files: `src/help/` (Markdown topics), `src/App.tsx` (F1 opens it and pauses), `src/components/WorkshopSheet.tsx` (a Help button and the hint deep links), `src/components/StartShieldModal.tsx` (a Help link).
    > U-023 part 1b. Help topics as Markdown under `src/help/` (getting started, driving the Model T, cameras and head-look, recordings and postcards, Race and Free drive), compiled at build time; each section has a stable anchor. F1 opens a Help overlay that pauses the game; Esc closes it. Each setting hint's `helpAnchor` opens the overlay at its section. Key tables are generated from the live key map, not typed by hand; if that map lives in `OamaruViewport.tsx`, leave the key tables out and note it in the row for Claude.
 3. **C-066 part 1 (L), only if budget is left:** streetscape, roadway and verandas. Files: `src/sim/oamaruWorld.ts`, `src/sim/textures.ts`.
