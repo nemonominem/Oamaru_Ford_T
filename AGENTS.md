@@ -63,6 +63,7 @@ Each `.md` file has one clear responsibility. Keep them synchronized whenever fe
    - Keep voices natural and characterful (`en-NZ`, `en-AU`, `en-GB`, `en-SC` neural/natural voices; filter out robotic synths) with dry British/Otago humour.
    - Baa-bara uses synthesized multi-syllable sheep bleats + bottom film subtitles—never mechanical TTS reading `(Translation: ...)`.
    - Spatial bagpipes must cut off cleanly whenever the piper is knocked down (`piperDown`).
+   - **Varied lines** (Gilles, 15 Dec 2026): any line that can recur (bystander reactions, warnings, shouts, passenger remarks, gag punchlines) comes from a pool of differently worded variants on the same idea, never one fixed sentence, and the same variant never plays twice in a row. See `TOUCHES.md` (Varied lines).
 4. **Geometry & Collision Integrity**:
    - Keep articulated limbs, heads, hats, and vehicle axles/springs/wheels properly joined and aligned to terrain/suspension—never leave floating gaps or Z-fighting coplanar faces.
    - Pedestrians, cyclists, animals, and vehicles must remain solid bouncing obstacles with AI lookahead separation.
