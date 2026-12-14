@@ -1704,3 +1704,31 @@ test('C-102: Pre-Race car passes the hidden barrier wing and stops at the visibl
     assert.match(box.label ?? '', /parked dray$/, `Pre-Race blockade collider "${box.label}" has nothing visible behind it`);
   }
 });
+
+// U-056: the world edge is drawn as a farm fence on land, just past the car's bumper at the stop.
+test('U-056: boundary fence runs along the land edges, outside the stop line and never in the water', async () => {
+  const { boundaryFencePosts, BOUNDARY_FENCE_OFFSET, BOUNDARY_FENCE_POST_SPACING } = await import('../src/sim/boundaryFence.ts');
+  const { WORLD_EDGE, getTerrainHeightAndSurface } = await import('../src/sim/terrain.ts');
+  const posts = boundaryFencePosts();
+  assert.ok(posts.length > 300, `only ${posts.length} posts`);
+  for (let i = 0; i < posts.length; i++) {
+    const p = posts[i];
+    assert.notEqual(getTerrainHeightAndSurface(p.x, p.z, true, true).surface, 'water', `post ${i} in the water`);
+    const outside =
+      Math.abs(p.z - (WORLD_EDGE.minZ - BOUNDARY_FENCE_OFFSET)) < 1e-6 ||
+      Math.abs(p.z - (WORLD_EDGE.maxZ + BOUNDARY_FENCE_OFFSET)) < 1e-6 ||
+      Math.abs(p.x - (WORLD_EDGE.minX - BOUNDARY_FENCE_OFFSET)) < 1e-6;
+    assert.ok(outside, `post ${i} at (${p.x.toFixed(1)}, ${p.z.toFixed(1)}) is off the fence line`);
+    if (i > 0) {
+      const gap = Math.hypot(p.x - posts[i - 1].x, p.z - posts[i - 1].z);
+      assert.ok(gap <= BOUNDARY_FENCE_POST_SPACING + 0.1, `gap ${gap.toFixed(2)} m after post ${i - 1}`);
+    }
+  }
+  // The car stopped at the north edge keeps its bumper short of the fence.
+  const s = createInitialVehicleState();
+  s.x = -40; s.z = -165; s.yaw = Math.PI; s.vz = -8; s.speedMps = 8; s.forwardSpeedMps = 8;
+  for (let i = 0; i < 120 * 4; i++) stepVehiclePhysics(s, controls(1), 'standard', ENV, 1 / 120, 'pre-race');
+  assert.equal(s.staticContactLabel, 'World edge');
+  const bumperZ = s.z - (0.84 + 0.86);
+  assert.ok(bumperZ > WORLD_EDGE.minZ - BOUNDARY_FENCE_OFFSET, `bumper at z ${bumperZ.toFixed(2)} is through the fence`);
+});

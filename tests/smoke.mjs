@@ -23,6 +23,18 @@ page.on('console', (m) => {
   if (m.type() === 'error') problems.push(`console error: ${m.text().slice(0, 300)}`);
 });
 
+// SMOKE_LOG_SHOTS=1 also prints the scenario screenshots as small base64 JPEGs in the log, between
+// SHOT-BEGIN/SHOT-END lines, so a reviewer who cannot download the artifact can still look at them.
+async function logShot(name) {
+  if (!process.env.SMOKE_LOG_SHOTS) return;
+  const buf = await page.screenshot({ type: 'jpeg', quality: 50, timeout: 90_000 }).catch(() => null);
+  if (!buf) return;
+  const b64 = buf.toString('base64');
+  console.log(`SHOT-BEGIN ${name}`);
+  for (let i = 0; i < b64.length; i += 4000) console.log(b64.slice(i, i + 4000));
+  console.log(`SHOT-END ${name}`);
+}
+
 const steps = [];
 async function step(name, fn) {
   try {
@@ -92,9 +104,26 @@ try {
     const car = await page.evaluate(() => window.__oamaruQa.captureState().car);
     const log = await page.evaluate(() => window.__oamaruQa.staticContactLog());
     await page.screenshot({ path: `${OUT}/5-c102-thames-north-dray.png`, timeout: 90_000 }).catch(() => {});
+    await logShot('5-c102-thames-north-dray');
     const labels = log.map((e) => e.label);
     if (!labels.includes('thames-north-end parked dray')) throw new Error(`static stops: ${JSON.stringify(log)}`);
     if (!(car.z < -157)) throw new Error(`car stopped at z ${car.z.toFixed(2)}, short of the dray`);
+  });
+
+  // U-056: drive into the north edge of the world; the stop is the farm fence drawn there.
+  await step('U-056 north edge: car stops at the boundary fence', async () => {
+    const res = await page.evaluate(() => window.__oamaruQa.loadScenario('north-edge-fence'));
+    if (res && res.ok === false) throw new Error(`loadScenario: ${res.error}`);
+    await page.evaluate(() => window.__oamaruQa.staticContactLog(true));
+    await page.keyboard.down('KeyW');
+    await page.evaluate(() => window.__oamaruQa.stepSim(480, 1 / 60));
+    await page.keyboard.up('KeyW');
+    const car = await page.evaluate(() => window.__oamaruQa.captureState().car);
+    const log = await page.evaluate(() => window.__oamaruQa.staticContactLog());
+    await page.screenshot({ path: `${OUT}/6-u056-north-edge-fence.png`, timeout: 90_000 }).catch(() => {});
+    await logShot('6-u056-north-edge-fence');
+    if (!log.some((e) => e.label === 'World edge')) throw new Error(`static stops: ${JSON.stringify(log)}`);
+    if (!(car.z < -171.5)) throw new Error(`car stopped at z ${car.z.toFixed(2)}, short of the edge`);
   });
 
   // C-068: on a touch tablet the minimap header buttons need a 44x44 px hit area and must not overlap.

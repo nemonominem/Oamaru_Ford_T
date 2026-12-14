@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mountModel } from './assetModels';
+import { buildBoundaryFence } from './boundaryFence';
 import {
   FOOTPATH_RECTS,
   HARBOUR_PROMENADE_SPEC,
@@ -3906,6 +3907,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   teleArmInst.computeBoundingSphere();
   teleInsulatorInst.computeBoundingSphere();
   group.add(telePoleInst, teleArmInst, teleInsulatorInst);
+
+  // U-056: farm boundary fence along the land edges of the world (the car's WORLD_EDGE stop, physics.ts).
+  group.add(buildBoundaryFence(track));
 
   // Telegraph wires (13 Dec playtest: poles stood with bare insulators). One wire per insulator, strung to
   // the matching insulator of the next pole in the same line (same rotY and same x or z), with a slight sag.
