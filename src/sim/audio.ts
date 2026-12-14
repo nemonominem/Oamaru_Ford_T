@@ -56,6 +56,31 @@ export interface QaSpeechLogEntry {
 /** C-100: a warning of one category waits this long after the last one of the same category started. */
 export const INTERRUPT_CATEGORY_COOLDOWN_MS = 6500;
 
+/**
+ * C-100 (reopened 14 Dec pm3): rank of each warning category. A warning that is queued or speaking
+ * can only be pre-empted by an interrupt line of a strictly higher rank, so a verge warning is not
+ * dropped by a skid line or a grudge shout. Interrupt lines without a category (the piper knocked
+ * down, the kiwi escaping, a cask struck, Constable Finch clearing the grudge, Arthur's lesson
+ * instructions) rank as UNRANKED_INTERRUPT_RANK.
+ */
+export const WARNING_CATEGORY_RANK: Readonly<Record<string, number>> = {
+  impact: 3,
+  livestock: 2,
+  offroad: 1,
+  skid: 1,
+  speeding: 1,
+  hornSpam: 1,
+  grudge: 0,
+};
+export const UNRANKED_INTERRUPT_RANK = 2;
+/** A warning still not started this long after it was queued counts as stalled and loses its protection. */
+export const WARNING_STALL_MS = 2500;
+
+export function warningRank(category: string | null | undefined): number {
+  if (category === null || category === undefined) return UNRANKED_INTERRUPT_RANK;
+  return WARNING_CATEGORY_RANK[category] ?? UNRANKED_INTERRUPT_RANK;
+}
+
 export interface TourSpeechBridgeStatus {
   canSpeak: boolean;
   busy: boolean;
@@ -1051,6 +1076,29 @@ export class ModelTAudioEngine {
     return last === undefined || this.nowMs() - last >= INTERRUPT_CATEGORY_COOLDOWN_MS;
   }
 
+  /** C-100: the active line, if it is a categorised warning that is still live (queued, speaking, paused, not stalled). */
+  private protectedWarning(): QaSpeechLogEntry | null {
+    const active = this.activeSpeechItem;
+    if (!active || active.priority !== 'interrupt' || active.category === null || active.category === undefined) {
+      return null;
+    }
+    if (active.status === 'speaking' || active.status === 'paused') return active;
+    if (active.status === 'queued' && this.nowMs() - active.queuedAtMs < WARNING_STALL_MS) return active;
+    return null;
+  }
+
+  /**
+   * C-100: whether an interrupt line of this category (null for an uncategorised interrupt) may be
+   * spoken now: its own category is past the cooldown, and no live warning of the same or a higher
+   * rank would be cut off. The game checks this before showing the subtitle, so a line that would be
+   * skipped shows no subtitle either.
+   */
+  public canInterruptNow(category: string | null): boolean {
+    if (category !== null && !this.isInterruptCategoryReady(category)) return false;
+    const live = this.protectedWarning();
+    return !live || warningRank(category) > warningRank(live.category);
+  }
+
   public isSpeechBusy(): boolean {
     if (this.pendingSpeechQueue.length > 0 || this.activeSpeechItem !== null) return true;
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
@@ -1429,10 +1477,37 @@ export class ModelTAudioEngine {
         return;
       }
 
+      if (priority === 'interrupt') {
+        const live = this.protectedWarning();
+        if (live && warningRank(category) <= warningRank(live.category)) {
+          this.pushSpeechLog({
+            who: role,
+            text: snippet,
+            voice: null,
+            lang: null,
+            priority,
+            status: 'skipped',
+            queuedAtMs: nowMs,
+            startAtMs: null,
+            endAtMs: null,
+            cancelAtMs: nowMs,
+            cancelReason: 'warning-protected',
+            pitch: null,
+            rate: null,
+            subtitleShown: false,
+            category,
+          });
+          return;
+        }
+      }
+
       let queueInsteadOfImmediate = false;
       if (priority === 'interrupt') {
+        const hadSpeech = synthBusy;
         this.markActiveSpeechCancelled('preempted-by-interrupt');
-        synth.cancel();
+        // Only cancel when something is speaking: a cancel() right before speak() can drop the new
+        // utterance in some Chrome/Safari builds (pm3: an off-road line queued 7.8 s, never started).
+        if (hadSpeech) synth.cancel();
         this.activeDemoUtterances = 0;
         this.demoSpeechProtectedUntilMs = 0;
       } else if (priority === 'demo') {

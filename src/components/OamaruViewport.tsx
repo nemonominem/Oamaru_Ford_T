@@ -4181,7 +4181,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
       if (spatialHints.grudgeShoutJustNow) {
         // C-089: the grudge is people shouting, not weapons; only a spoken line and its subtitle.
-        if (simNowMs - lastScoldAt > 4400) {
+        // C-100: a shout never cuts off a live warning or another shout (category 'grudge', lowest rank).
+        if (simNowMs - lastScoldAt > 4400 && audioRef.current.canInterruptNow('grudge')) {
           lastScoldAt = simNowMs;
           scoldCursor += 1;
           const entry = pickScoldingLine('grudgeShout', scoldCursor);
@@ -4194,7 +4195,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             text: entry.text,
             isScolding: true,
           });
-          audioRef.current.speakStreetLine(entry.text, entry.role, true, 0.96);
+          audioRef.current.speakStreetLine(entry.text, entry.role, true, 0.96, { category: 'grudge' });
         }
       }
 
@@ -4510,7 +4511,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       } else if (
         spatialHints.kiwiGrudgeActive &&
         spatialHints.nearestCrowdDist < 22 &&
-        simNowMs - lastScoldAt > 11000
+        simNowMs - lastScoldAt > 11000 &&
+        audioRef.current.canInterruptNow('grudge')
       ) {
         lastScoldAt = simNowMs;
         scoldCursor += 1;
@@ -4524,16 +4526,16 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           text: entry.text,
           isScolding: true,
         });
-        audioRef.current.speakStreetLine(entry.text, entry.role, true, 0.96);
+        audioRef.current.speakStreetLine(entry.text, entry.role, true, 0.96, { category: 'grudge' });
       } else if (badReason && simNowMs - lastScoldAt > 3800) {
         lastScoldAt = simNowMs;
         const penalty =
           badReason === 'impact' ? 14 : badReason === 'livestock' ? 6 : badReason === 'offroad' || badReason === 'skid' ? 4 : 3;
         state.courtesyScore = Math.max(0, state.courtesyScore - penalty);
 
-        // C-100: the penalty always applies, but a warning of the same kind waits until the last one
-        // has finished (plus a short cooldown) instead of cutting it off mid-sentence.
-        if (audioRef.current.isInterruptCategoryReady(badReason)) {
+        // C-100: the penalty always applies, but a warning is only spoken (and subtitled) when it would
+        // not cut off a live warning of the same or a higher rank, and its own kind is past the cooldown.
+        if (audioRef.current.canInterruptNow(badReason)) {
           scoldCursor += 1;
           const entry = pickScoldingLine(badReason, scoldCursor, activeTrialMode);
           dialogueId += 1;
