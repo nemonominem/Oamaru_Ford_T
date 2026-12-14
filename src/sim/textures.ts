@@ -306,8 +306,8 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
   wiCtx.fillStyle = '#dcd0b8';
   wiCtx.fillRect(0, 0, 256, 384);
 
-  // Inner painted timber box frame
-  wiCtx.fillStyle = '#f0ead9';
+  // Inner painted timber box frame (H-031 heritage dark green)
+  wiCtx.fillStyle = '#1f3a29';
   wiCtx.beginPath();
   wiCtx.arc(128, 96, 108, Math.PI, 0);
   wiCtx.lineTo(236, 368);
@@ -342,8 +342,8 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
   wiCtx.closePath();
   wiCtx.fill();
 
-  // Fanlight spokes in arch + timber sash muntin bars
-  wiCtx.strokeStyle = '#ece4d2';
+  // Fanlight spokes in arch + timber sash muntin bars (H-031 heritage dark red sashes)
+  wiCtx.strokeStyle = '#6e2620';
   wiCtx.lineWidth = 7;
   wiCtx.beginPath();
   wiCtx.moveTo(128, 10);
@@ -372,8 +372,8 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
   owCtx.fillStyle = '#dcd0b8';
   owCtx.fillRect(0, 0, 256, 384);
 
-  // Painted box frame
-  owCtx.fillStyle = '#ede5d2';
+  // Painted box frame (H-031 heritage dark green)
+  owCtx.fillStyle = '#1f3a29';
   owCtx.beginPath();
   owCtx.arc(128, 96, 108, Math.PI, 0);
   owCtx.lineTo(236, 368);
@@ -416,10 +416,10 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
   owCtx.fillStyle = lampGlow;
   owCtx.fillRect(42, 215, 172, 138);
 
-  // Upper fanlight + raised lower sash tucked mid-height (leaving bottom half clearly open!)
+  // Upper fanlight + raised lower sash tucked mid-height (leaving bottom half clearly open!; dark red sashes)
   owCtx.fillStyle = 'rgba(34, 52, 66, 0.72)';
   owCtx.fillRect(36, 118, 184, 104);
-  owCtx.strokeStyle = '#efe7d6';
+  owCtx.strokeStyle = '#6e2620';
   owCtx.lineWidth = 7;
   owCtx.strokeRect(36, 118, 184, 104);
   owCtx.beginPath();
@@ -435,8 +435,8 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
   owCtx.lineTo(220, 172);
   owCtx.stroke();
 
-  // Dark open sill lip at bottom
-  owCtx.fillStyle = '#c5b89e';
+  // Dark green timber sill lip at bottom
+  owCtx.fillStyle = '#1a3122';
   owCtx.fillRect(28, 348, 200, 14);
 
   const openSashWindow = configureTexture(openWinCanvas, 1, 1, maxAnisotropy, true);
@@ -444,17 +444,17 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
   openSashWindow.wrapT = THREE.ClampToEdgeWrapping;
   createdTextures.push(openSashWindow);
 
-  // 4b. Victorian Ground-Floor Shopfront Display Window (timber stallboard + leaded transom)
+  // 4b. Victorian Ground-Floor Shopfront Display Window (dark green & dark red joinery, H-031)
   const shopCanvas = document.createElement('canvas');
   shopCanvas.width = 256;
   shopCanvas.height = 384;
   const shCtx = shopCanvas.getContext('2d')!;
-  shCtx.fillStyle = '#2d231b';
+  shCtx.fillStyle = '#1d3827';
   shCtx.fillRect(0, 0, 256, 384);
-  // Timber stallboard base
-  shCtx.fillStyle = '#3b2b1e';
+  // Timber stallboard base (dark Venetian red with dark green moulded panels)
+  shCtx.fillStyle = '#5e201b';
   shCtx.fillRect(10, 286, 236, 88);
-  shCtx.strokeStyle = '#6e563f';
+  shCtx.strokeStyle = '#254431';
   shCtx.lineWidth = 5;
   shCtx.strokeRect(22, 298, 96, 62);
   shCtx.strokeRect(138, 298, 96, 62);
@@ -468,8 +468,8 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
   // Warm interior display shelf hint
   shCtx.fillStyle = 'rgba(220, 178, 108, 0.16)';
   shCtx.fillRect(28, 178, 200, 92);
-  // Brass/gilt window mullions + leaded transom lights
-  shCtx.strokeStyle = '#c8aa6c';
+  // Dark red timber window mullions + leaded transom lights
+  shCtx.strokeStyle = '#722922';
   shCtx.lineWidth = 5;
   shCtx.strokeRect(16, 18, 224, 260);
   shCtx.beginPath();
@@ -487,14 +487,14 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
   shopfrontWindow.wrapT = THREE.ClampToEdgeWrapping;
   createdTextures.push(shopfrontWindow);
 
-  // 5. Cast-Iron Lacework Verandah Balustrade Alpha Texture
+  // 5. Cast-Iron Lacework Verandah Balustrade Alpha Texture (neutral base tinted dark green / dark red in world)
   const laceCanvas = document.createElement('canvas');
   laceCanvas.width = 512;
   laceCanvas.height = 256;
   const laCtx = laceCanvas.getContext('2d')!;
   laCtx.clearRect(0, 0, 512, 256);
-  laCtx.strokeStyle = '#1b1f22';
-  laCtx.fillStyle = '#1b1f22';
+  laCtx.strokeStyle = '#dde2dd';
+  laCtx.fillStyle = '#dde2dd';
   laCtx.lineWidth = 10;
   laCtx.fillRect(0, 0, 512, 18);
   laCtx.fillRect(0, 238, 512, 18);
@@ -552,7 +552,7 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
   aCtx.fillStyle = '#e6dcc5';
   aCtx.fillRect(0, 0, 256, 256);
   for (let x = 0; x < 256; x += 32) {
-    aCtx.fillStyle = (x / 32) % 2 === 0 ? '#5b634b' : '#e6dcc5';
+    aCtx.fillStyle = (x / 32) % 2 === 0 ? '#24402f' : '#e6dcc5';
     aCtx.fillRect(x, 0, 16, 256);
     aCtx.fillStyle = 'rgba(116, 100, 78, 0.14)';
     aCtx.fillRect(x + 15, 0, 2, 256);
@@ -597,19 +597,19 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
   const footpathStone = configureTexture(fpCanvas, 12, 3, maxAnisotropy, true);
   createdTextures.push(footpathStone);
 
-  // 6. Heavy Timber Warehouse Loading Bay Doors
+  // 6. Heavy Timber Doors (neutral plank base tinted dark red or dark green per building, H-031)
   const doorCanvas = document.createElement('canvas');
   doorCanvas.width = 256;
   doorCanvas.height = 256;
   const dCtx = doorCanvas.getContext('2d')!;
-  dCtx.fillStyle = '#4f3a27';
+  dCtx.fillStyle = '#dcd6ca';
   dCtx.fillRect(0, 0, 256, 256);
   for (let x = 0; x < 256; x += 16) {
-    dCtx.fillStyle = x % 32 === 0 ? '#57412d' : '#493524';
+    dCtx.fillStyle = x % 32 === 0 ? '#e4ded2' : '#d2ccc0';
     dCtx.fillRect(x, 0, 14, 256);
   }
   // Center seam & cross braces + iron strap hinges
-  dCtx.fillStyle = '#241b13';
+  dCtx.fillStyle = '#2b2722';
   dCtx.fillRect(126, 0, 4, 256);
   dCtx.fillStyle = '#202224';
   dCtx.fillRect(0, 48, 86, 12);

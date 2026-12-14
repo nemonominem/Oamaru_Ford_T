@@ -856,6 +856,37 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       metalness: 0.03,
     })
   );
+  // H-031 / A-010: Cream, dark cream, and fawn limewash/render over ashlar mortar & stone grain
+  const creamRenderMat = track(
+    new THREE.MeshStandardMaterial({
+      map: textures.limestone,
+      bumpMap: textures.limestoneBump,
+      bumpScale: 0.035,
+      color: 0xfbf2da,
+      roughness: 0.88,
+      metalness: 0.01,
+    })
+  );
+  const darkCreamRenderMat = track(
+    new THREE.MeshStandardMaterial({
+      map: textures.limestone,
+      bumpMap: textures.limestoneBump,
+      bumpScale: 0.035,
+      color: 0xe6d4af,
+      roughness: 0.9,
+      metalness: 0.01,
+    })
+  );
+  const fawnRenderMat = track(
+    new THREE.MeshStandardMaterial({
+      map: textures.limestoneWeathered,
+      bumpMap: textures.limestoneBump,
+      bumpScale: 0.04,
+      color: 0xd9be95,
+      roughness: 0.92,
+      metalness: 0.01,
+    })
+  );
 
   const seawall = new THREE.Mesh(
     track(
@@ -1424,6 +1455,15 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       metalness: 0.45,
     })
   );
+  const cNormalRedOxideRoof = new THREE.Color(0x7c3a2f);
+  const redOxideRoofMat = track(
+    new THREE.MeshStandardMaterial({
+      map: textures.corrugatedIron,
+      color: cNormalRedOxideRoof.clone(),
+      roughness: 0.68,
+      metalness: 0.35,
+    })
+  );
   const archedWinMat = track(
     new THREE.MeshStandardMaterial({
       map: textures.archedWindow,
@@ -1445,7 +1485,15 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const timberDoorMat = track(
     new THREE.MeshStandardMaterial({
       map: textures.timberDoors,
-      roughness: 0.78,
+      color: 0x6b251f,
+      roughness: 0.76,
+    })
+  );
+  const timberDoorGreenMat = track(
+    new THREE.MeshStandardMaterial({
+      map: textures.timberDoors,
+      color: 0x223e2d,
+      roughness: 0.76,
     })
   );
   const wroughtIronMat = track(
@@ -1455,14 +1503,40 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       metalness: 0.7,
     })
   );
-  const ironLaceMat = track(
+  const joineryDarkGreenMat = track(
+    new THREE.MeshStandardMaterial({
+      color: 0x213c2b,
+      roughness: 0.58,
+      metalness: 0.28,
+    })
+  );
+  const joineryDarkRedMat = track(
+    new THREE.MeshStandardMaterial({
+      color: 0x62231d,
+      roughness: 0.58,
+      metalness: 0.28,
+    })
+  );
+  const ironLaceGreenMat = track(
     new THREE.MeshStandardMaterial({
       map: textures.castIronLace,
+      color: 0x213c2b,
       transparent: true,
       alphaTest: 0.35,
       side: THREE.DoubleSide,
-      roughness: 0.52,
-      metalness: 0.65,
+      roughness: 0.55,
+      metalness: 0.45,
+    })
+  );
+  const ironLaceRedMat = track(
+    new THREE.MeshStandardMaterial({
+      map: textures.castIronLace,
+      color: 0x62231d,
+      transparent: true,
+      alphaTest: 0.35,
+      side: THREE.DoubleSide,
+      roughness: 0.55,
+      metalness: 0.45,
     })
   );
   const balustradeMat = track(
@@ -2195,13 +2269,68 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       spec.title.includes('Connell') ||
       (!isPrestigeCivic && buildingSeedIdx % 2 === 1);
 
+    const renderScheme =
+      !isPrestigeCivic && spec.variant !== 'venetian-gothic'
+        ? spec.title.includes('PRIVATE HOTEL') ||
+          spec.title.includes('COASTAL RESIDENCE') ||
+          spec.title.includes('A. H. Maude') ||
+          spec.title.includes('Oamaru Mail') ||
+          spec.title.includes('J. G. Flett')
+          ? 'cream'
+          : spec.title.includes('Queen’s Hotel') ||
+              spec.title.includes('Dalgety') ||
+              spec.title.includes('Star & Garter')
+            ? 'darkCream'
+            : titleUpper.includes('STABLES') ||
+                titleUpper.includes('FELLMONGERY') ||
+                titleUpper.includes('SAILORS') ||
+                titleUpper.includes('SPORTS PAVILION') ||
+                titleUpper.includes('WOOL & SKIN')
+              ? 'fawn'
+              : null
+        : null;
+
     const upperMat =
       spec.variant === 'venetian-gothic'
         ? polychromeMat
+        : renderScheme === 'cream'
+          ? creamRenderMat
+          : renderScheme === 'darkCream'
+            ? darkCreamRenderMat
+            : renderScheme === 'fawn'
+              ? fawnRenderMat
+              : isWorkingGrade
+                ? weatheredLimestoneMat
+                : limestoneMat;
+    const groundWallMat =
+      renderScheme === 'fawn' || renderScheme === 'darkCream'
+        ? upperMat
         : isWorkingGrade
           ? weatheredLimestoneMat
-          : limestoneMat;
-    const groundWallMat = isWorkingGrade ? weatheredLimestoneMat : rusticatedMat;
+          : rusticatedMat;
+
+    // Edwardian 3-colour schemes (H-031): alternating dark green / dark red joinery & bare / red-oxide roofs
+    const useRedVerandah =
+      titleUpper.includes('PRIVATE HOTEL') ||
+      spec.title.includes('Queen’s') ||
+      titleUpper.includes('FELLMONGERY') ||
+      spec.title.includes('Dalgety') ||
+      spec.title.includes('Oamaru Mail') ||
+      (!isCriterion && !isOperaHouse && buildingSeedIdx % 2 === 1);
+    const verandahJoineryMat = useRedVerandah ? joineryDarkRedMat : joineryDarkGreenMat;
+    const verandahLaceMat = useRedVerandah ? ironLaceRedMat : ironLaceGreenMat;
+    const doorMat =
+      isCriterion || (buildingSeedIdx + (useRedVerandah ? 1 : 0)) % 2 === 0
+        ? timberDoorMat
+        : timberDoorGreenMat;
+    const useRedOxideRoof =
+      isCriterion ||
+      titleUpper.includes('PRIVATE HOTEL') ||
+      spec.title.includes('COASTAL RESIDENCE') ||
+      spec.title.includes('Queen’s') ||
+      titleUpper.includes('SAILORS') ||
+      (!isOperaHouse && buildingSeedIdx % 2 === 1);
+    const roofMat = useRedOxideRoof ? redOxideRoofMat : ironRoofMat;
 
     // Ground & Upper Stone Massing (plinth reaches cleanly below the lowest sampled corner)
     const foundationTopLocal = 0.16;
@@ -2321,7 +2450,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     } else {
       const parapet = new THREE.Mesh(
         track(new THREE.BoxGeometry(spec.w + 0.14, parapetH, spec.d + 0.14)),
-        limestoneMat
+        upperMat === polychromeMat ? limestoneMat : upperMat
       );
       parapet.position.y = facadeTopY + 0.62 + parapetH * 0.5;
       bGroup.add(parapet);
@@ -2409,10 +2538,10 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       });
     }
 
-    // Hipped Corrugated Iron Roof + Twin Chimneys with Terracotta Pots
+    // Hipped Corrugated Iron Roof (bare zinc or red-oxide painted iron, H-031) + Twin Chimneys
     const roofMesh = new THREE.Mesh(
       track(new THREE.ConeGeometry(Math.max(spec.w, spec.d) * 0.61, 2.75, 4)),
-      ironRoofMat
+      roofMat
     );
     roofMesh.rotation.y = Math.PI / 4;
     roofMesh.position.y = facadeTopY + 1.88;
@@ -2442,7 +2571,10 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     for (let c = 0; c <= cols; c++) {
       const px = -spec.w * 0.44 + (c / cols) * (spec.w * 0.88);
       const pz = frontZ + (isRoundCol ? 0.28 : 0.08);
-      const pilaster = new THREE.Mesh(pilasterGeo, isRoundCol ? trimStoneMat : limestoneMat);
+      const pilaster = new THREE.Mesh(
+        pilasterGeo,
+        isRoundCol || renderScheme !== null ? trimStoneMat : limestoneMat
+      );
       pilaster.position.set(px, totalH * 0.5, pz);
       pilaster.castShadow = true;
       bGroup.add(pilaster);
@@ -2499,7 +2631,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
             const leftPivot = new THREE.Group();
             leftPivot.position.set(wx - 1.24, 1.65, frontZ + 0.14);
             leftPivot.rotation.y = -(0.86 + (buildingSeedIdx % 3) * 0.18);
-            const leftLeaf = new THREE.Mesh(doorLeafGeo, timberDoorMat);
+            const leftLeaf = new THREE.Mesh(doorLeafGeo, doorMat);
             leftLeaf.position.set(0.59, 0, 0);
             const handleL = new THREE.Mesh(track(new THREE.SphereGeometry(0.055, 6, 6)), brassHardwareMat);
             handleL.position.set(1.05, -0.08, 0.08);
@@ -2508,7 +2640,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
             const rightPivot = new THREE.Group();
             rightPivot.position.set(wx + 1.24, 1.65, frontZ + 0.14);
             rightPivot.rotation.y = 0.78 + (buildingSeedIdx % 2) * 0.24;
-            const rightLeaf = new THREE.Mesh(doorLeafGeo, timberDoorMat);
+            const rightLeaf = new THREE.Mesh(doorLeafGeo, doorMat);
             rightLeaf.position.set(-0.59, 0, 0);
             const handleR = new THREE.Mesh(track(new THREE.SphereGeometry(0.055, 6, 6)), brassHardwareMat);
             handleR.position.set(-1.05, -0.08, 0.08);
@@ -2516,7 +2648,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
 
             bGroup.add(leftPivot, rightPivot);
           } else {
-            const door = new THREE.Mesh(doorGeo, timberDoorMat);
+            const door = new THREE.Mesh(doorGeo, doorMat);
             door.position.set(wx, 1.65, frontZ + 0.09);
             bGroup.add(door);
           }
@@ -2546,7 +2678,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
 
           // Flower boxes on selected hotel/villa upper sills
           if (f === 1 && (isCriterion || isQueens || spec.title.includes('Villa')) && c % 2 === 1) {
-            const pBox = new THREE.Mesh(windowPlanterGeo, crateWoodMat);
+            const pBox = new THREE.Mesh(windowPlanterGeo, verandahJoineryMat);
             pBox.position.set(wx, fy - 1.15, frontZ + 0.24);
             const leaves = new THREE.Mesh(track(new THREE.BoxGeometry(1.56, 0.22, 0.26)), planterLeafMat);
             leaves.position.set(wx, fy - 0.98, frontZ + 0.24);
@@ -2641,7 +2773,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       const canopy = new THREE.Mesh(track(new THREE.BoxGeometry(spec.w * 0.92, 0.16, 3.1)), ironRoofMat);
       canopy.position.set(0, floorH + 0.05, frontZ + 1.5);
       canopy.rotation.x = 0.12;
-      const valance = new THREE.Mesh(track(new THREE.PlaneGeometry(spec.w * 0.92, 0.65)), ironLaceMat);
+      const valance = new THREE.Mesh(track(new THREE.PlaneGeometry(spec.w * 0.92, 0.65)), ironLaceGreenMat);
       valance.position.set(0, floorH - 0.42, frontZ + 3.0);
       bGroup.add(canopy, valance);
     } else if (spec.variant === 'corinthian-temple' || spec.variant === 'portico-palazzo') {
@@ -2723,12 +2855,12 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     if (spec.variant === 'italianate-verandah') {
       const vDepth = 3.35;
       const vZ = spec.d * 0.5 + vDepth * 0.5;
-      const balconyFloor = new THREE.Mesh(track(new THREE.BoxGeometry(spec.w, 0.16, vDepth)), wroughtIronMat);
+      const balconyFloor = new THREE.Mesh(track(new THREE.BoxGeometry(spec.w, 0.16, vDepth)), verandahJoineryMat);
       balconyFloor.position.set(0, floorH - 0.15, vZ);
       balconyFloor.castShadow = true;
       bGroup.add(balconyFloor);
 
-      const balconyRoof = new THREE.Mesh(track(new THREE.BoxGeometry(spec.w, 0.12, vDepth + 0.22)), ironRoofMat);
+      const balconyRoof = new THREE.Mesh(track(new THREE.BoxGeometry(spec.w, 0.12, vDepth + 0.22)), roofMat);
       balconyRoof.position.set(0, floorH * 2 - 0.25, vZ);
       balconyRoof.rotation.x = 0.14;
       bGroup.add(balconyRoof);
@@ -2742,16 +2874,16 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
         const postH = Math.max(1.5, postTopY - footY);
         const post = new THREE.Mesh(
           track(new THREE.CylinderGeometry(0.056, 0.078, postH, 10)),
-          wroughtIronMat
+          verandahJoineryMat
         );
         post.position.set(px, footY + postH * 0.5, pz);
         post.castShadow = true;
-        const postPlinth = new THREE.Mesh(postPlinthGeo, wroughtIronMat);
+        const postPlinth = new THREE.Mesh(postPlinthGeo, verandahJoineryMat);
         postPlinth.position.set(px, footY + 0.04, pz);
         bGroup.add(post, postPlinth);
 
         // Decorative spandrel brackets inside verandah eaves (from photo 1 & 2)
-        const brk = new THREE.Mesh(spandrelGeo, wroughtIronMat);
+        const brk = new THREE.Mesh(spandrelGeo, verandahJoineryMat);
         brk.position.set(px, floorH - 0.45, spec.d * 0.5 + vDepth - 0.45);
         brk.rotation.x = Math.PI / 4;
         bGroup.add(brk);
@@ -2767,7 +2899,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       const frontRailW = spec.w - railInset * 2;
       const sideRailLen = railFrontZ - returnStartZ;
 
-      const laceBalustrade = new THREE.Mesh(track(new THREE.PlaneGeometry(frontRailW, balH)), ironLaceMat);
+      const laceBalustrade = new THREE.Mesh(track(new THREE.PlaneGeometry(frontRailW, balH)), verandahLaceMat);
       laceBalustrade.position.set(0, balY, railFrontZ);
       bGroup.add(laceBalustrade);
 
@@ -2783,7 +2915,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       };
       const sideLaceGeo = makeSideLaceGeo();
       [-1, 1].forEach((sideSign) => {
-        const sideRail = new THREE.Mesh(sideLaceGeo, ironLaceMat);
+        const sideRail = new THREE.Mesh(sideLaceGeo, verandahLaceMat);
         sideRail.position.set(sideSign * railSideX, balY, returnStartZ + sideRailLen * 0.5);
         sideRail.rotation.y = sideSign * (Math.PI / 2);
         bGroup.add(sideRail);
@@ -2794,27 +2926,27 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       const finialGeo = track(new THREE.SphereGeometry(0.06, 8, 6));
       [railFrontZ, returnStartZ].forEach((nz) => {
         [-railSideX, railSideX].forEach((nx) => {
-          const newel = new THREE.Mesh(newelGeo, wroughtIronMat);
+          const newel = new THREE.Mesh(newelGeo, verandahJoineryMat);
           newel.position.set(nx, balY + 0.02, nz);
-          const finial = new THREE.Mesh(finialGeo, wroughtIronMat);
+          const finial = new THREE.Mesh(finialGeo, verandahJoineryMat);
           finial.position.set(nx, balY + balH * 0.5 + 0.09, nz);
           bGroup.add(newel, finial);
         });
       });
       const frontTopRail = new THREE.Mesh(
         track(new THREE.BoxGeometry(frontRailW + 0.09, 0.06, 0.08)),
-        wroughtIronMat
+        verandahJoineryMat
       );
       frontTopRail.position.set(0, balY + balH * 0.5 + 0.01, railFrontZ);
       const sideTopRailGeo = track(new THREE.BoxGeometry(0.08, 0.06, sideRailLen + 0.09));
       [-railSideX, railSideX].forEach((nx) => {
-        const sideTopRail = new THREE.Mesh(sideTopRailGeo, wroughtIronMat);
+        const sideTopRail = new THREE.Mesh(sideTopRailGeo, verandahJoineryMat);
         sideTopRail.position.set(nx, balY + balH * 0.5 + 0.01, returnStartZ + sideRailLen * 0.5);
         bGroup.add(sideTopRail);
       });
       bGroup.add(frontTopRail);
 
-      const lowerFriezeLace = new THREE.Mesh(track(new THREE.PlaneGeometry(spec.w, 0.54)), ironLaceMat);
+      const lowerFriezeLace = new THREE.Mesh(track(new THREE.PlaneGeometry(spec.w, 0.54)), verandahLaceMat);
       lowerFriezeLace.position.set(0, floorH - 0.48, railFrontZ);
       bGroup.add(lowerFriezeLace);
 
@@ -2849,7 +2981,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       // Single-Storey Corrugated-Iron Footpath Verandah with Slender Cast-Iron Posts & Sun-Blinds (photo 1 & 2)
       const vDepth = 3.3;
       const vZ = spec.d * 0.5 + vDepth * 0.5;
-      const canopy = new THREE.Mesh(track(new THREE.BoxGeometry(spec.w, 0.12, vDepth + 0.18)), ironRoofMat);
+      const canopy = new THREE.Mesh(track(new THREE.BoxGeometry(spec.w, 0.12, vDepth + 0.18)), roofMat);
       canopy.position.set(0, floorH + 0.04, vZ);
       canopy.rotation.x = 0.12;
       canopy.castShadow = true;
@@ -2864,20 +2996,20 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
         const postH = Math.max(1.5, postTopY - footY);
         const post = new THREE.Mesh(
           track(new THREE.CylinderGeometry(0.052, 0.07, postH, 8)),
-          wroughtIronMat
+          verandahJoineryMat
         );
         post.position.set(px, footY + postH * 0.5, pz);
         post.castShadow = true;
-        const postPlinth = new THREE.Mesh(postPlinthGeo, wroughtIronMat);
+        const postPlinth = new THREE.Mesh(postPlinthGeo, verandahJoineryMat);
         postPlinth.position.set(px, footY + 0.04, pz);
         bGroup.add(post, postPlinth);
 
-        const brk = new THREE.Mesh(spandrelGeo, wroughtIronMat);
+        const brk = new THREE.Mesh(spandrelGeo, verandahJoineryMat);
         brk.position.set(px, floorH - 0.42, spec.d * 0.5 + vDepth - 0.42);
         brk.rotation.x = Math.PI / 4;
         bGroup.add(brk);
       }
-      const valance = new THREE.Mesh(track(new THREE.PlaneGeometry(spec.w, 0.56)), ironLaceMat);
+      const valance = new THREE.Mesh(track(new THREE.PlaneGeometry(spec.w, 0.56)), verandahLaceMat);
       valance.position.set(0, floorH - 0.44, spec.d * 0.5 + vDepth - 0.06);
       const blind = new THREE.Mesh(track(new THREE.PlaneGeometry(spec.w * 0.44, 1.3)), awningMat);
       blind.position.set(spec.w * 0.22, floorH - 0.88, spec.d * 0.5 + vDepth + 0.24);
@@ -3003,13 +3135,13 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       const kioskX = spec.w * 0.28;
       const kioskZ = frontZ + 0.78;
       const kioskY = localGroundY(kioskX, kioskZ);
-      const kioskFrame = new THREE.Mesh(track(new THREE.BoxGeometry(2.6, 1.45, 0.16)), crateWoodMat);
+      const kioskFrame = new THREE.Mesh(track(new THREE.BoxGeometry(2.6, 1.45, 0.16)), verandahJoineryMat);
       kioskFrame.position.set(kioskX, kioskY + 1.55, kioskZ);
       const kioskFace = new THREE.Mesh(track(new THREE.PlaneGeometry(2.42, 1.24)), posterBoardMat);
       kioskFace.position.set(kioskX, kioskY + 1.55, kioskZ + 0.13);
       const kPostGeo = track(new THREE.BoxGeometry(0.1, 1.55, 0.1));
       [-1.12, 1.12].forEach((ox) => {
-        const kp = new THREE.Mesh(kPostGeo, crateWoodMat);
+        const kp = new THREE.Mesh(kPostGeo, verandahJoineryMat);
         kp.position.set(kioskX + ox, kioskY + 0.78, kioskZ);
         bGroup.add(kp);
       });
@@ -4041,6 +4173,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       macadamMat.color.copy(cNormalRoad).lerp(cSnowRoad, snowCover * 0.62);
       cobbleMat.color.copy(cNormalRoad).lerp(cSnowRoad, snowCover * 0.45);
       ironRoofMat.color.copy(cNormalRoof).lerp(cSnowRoof, snowCover * 0.85);
+      redOxideRoofMat.color.copy(cNormalRedOxideRoof).lerp(cSnowRoof, snowCover * 0.85);
       cabbageMat.color.setHex(0xffffff).lerp(cSnowTerrain, snowCover * 0.5);
       macrocarpaMat.color.setHex(0xffffff).lerp(cSnowTerrain, snowCover * 0.5);
       saplingCardMat.color.setHex(0xffffff).lerp(cSnowTerrain, snowCover * 0.5);
