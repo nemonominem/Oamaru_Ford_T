@@ -168,7 +168,8 @@ Status: V = building and name verified for the period; A = anachronistic name; U
 ## Licence (approved departures from fact)
 
 - **L-001, Oamaru Motor Carnival (approved by Gilles, 6 Dec 2026):** the Race is a fantasy carnival race on closed town streets with comic entrants (horse, sheep, dog, goose, cat, cyclists, touring cars). In 1914 street racing was illegal (H-022) and competition took other forms (H-021). Within Race mode, playful exaggeration is allowed; outside it, the findings apply. Application: APPLICATIONS.md A-001.
-- **L-002, hidden wooden toy bee (approved by Gilles, 15 Dec 2026):** a tiny wooden pull-toy bee with spinning wings, seen only when zoomed in among the ambient bees and flies, as a nod to the NZ wooden toy bee designed by Hec Ramsey in Auckland in the late 1930s and mass-made from 1948. In 1914 it is about 25 years early: a deliberate Easter-egg anachronism. It carries no brand name, logo or exact livery. Issue: ISSUES.md C-104.
+- **L-002, hidden wooden toy bee (approved by Gilles, 15 Dec 2026):** a tiny wooden pull-toy bee with spinning wings, seen only when zoomed in among the ambient bees and flies, as a nod to the NZ wooden toy bee designed by Hec Ramsey in Auckland in the late 1930s and mass-made from 1948. In 1914 it is about 25 years early: a deliberate Easter-egg anachronism. It carries no brand name, logo or exact livery. Issue: ISSUES.md C-104; application A-034.
+- **L-003, flying piper with a censor mosaic (approved by Gilles, 15 Dec 2026):** a rare hard hit launches Angus with his kilt flying up, covered by a modern TV-style censor mosaic, with one bystander line that breaks the fourth wall. Both the mosaic and the line are deliberate modern tropes, not 1914 practice. A Settings toggle for rude gags turns it off. Issue: ISSUES.md C-105; application A-035.
 
 ## To check next
 
