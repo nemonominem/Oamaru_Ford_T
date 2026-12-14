@@ -80,3 +80,4 @@ Daily target D = 7.1 weekly points; slice target ≈ 2.4. Guards: weekly pace, o
 | 2026-12-11 | 23:33 check-back | n/a | n/a | n/a | n/a | about 6 | C-085 turn quota-cut (5 files saved, no statuses, no lint/build); dev preview 0 errors; republish decision asked of Gilles |
 | 2026-12-12 | 09:16 slice | n/a | n/a | n/a | n/a | about 25 | S0 pass; snapshot blocked (GitHub sign-in); dev re-tests 7 items pass, C-085 partial still drops lines (1 manual edit, 206,931); no prompt, no republish |
 | 2026-12-12 | 14:16 slice | n/a | n/a | n/a | n/a | about 34 | S0 pass; snapshot 9bee3db pushed+pulled; clean-clone lint/build pass, C-086 verified; C-085 partial code found absent; rotation 2 Race partial; 1 manual edit (207,748); no prompt, no republish |
+| 2026-12-14 | 21:16 slice | n/a | n/a | n/a | n/a | about 33 | qa pulled; Step 1 Pull -> 82e583d; no prompt; gate dev checks (voices); 3 findings to PENDING; no republish (pane hidden, en-IN regression) |
