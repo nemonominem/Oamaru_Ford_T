@@ -1,7 +1,38 @@
 [
- {"title":"Race days and 1914 visual reference","date":"2026-12-06","where":"claude.ai project doc claude/race-days-and-1914-visual-reference-2026-12-06.md; qa: RACE_DAYS.md, VISUAL_REF.md, VISUAL_SPRINT.md","summary":"Seven race days with sun and moon times, the photo and film catalogue, the 1914 street rules (unsealed roads, no-licence town, gas lamps, the Boer War memorial)."},
- {"title":"History: racing and street life","date":"2026-12-06","where":"claude.ai project doc claude/history-racing-and-street-life-2026-12-06.md; main: HISTORY.md, APPLICATIONS.md","summary":"How one would race a Model T in 1914 and what Oamaru, Dunedin and Invercargill streets were like; Findings vs Applications."},
- {"title":"Architecture research threads","date":"2026-12-06","where":"qa: ARCH_RESEARCH.md","summary":"Seven threads: town plan, harbour, railway estate, civic and commercial, lighting, industry, materials."},
- {"title":"UX tournament","date":"2026-11-30","where":"claude.ai project doc claude/ux-tournament-2026-11-30.md","summary":"Multi-model review of the controls and interface; fed the UX roadmap."},
- {"title":"Moving the game to a proper engine","date":"2026-12-14","where":"Fable peer review Doc (https://claude.ai/artifact/PtpVMVFtXp8XDTk7rfeDyk); decisions in this dashboard (11-14 Dec); main: tools/assets/PLAN.md 5.1","summary":"Verdict: the workflow was the problem, not the engine. Stay on three.js; Godot 4.7 only if web stops mattering or a trial port takes under ~5 days; Unity and Unreal rejected. Desktop via Tauri, then Steam. Targets 60 fps / 30 fps floor, 24 fps for recordings. GLB models and the DOM-free sim core (C-092) keep a port open."}
+ {
+  "title": "Race days and 1914 visual reference",
+  "date": "2026-12-06",
+  "where": "claude.ai project doc claude/race-days-and-1914-visual-reference-2026-12-06.md; qa: RACE_DAYS.md, VISUAL_REF.md, VISUAL_SPRINT.md",
+  "summary": "Seven race days with sun and moon times, the photo and film catalogue, the 1914 street rules (unsealed roads, no-licence town, gas lamps, the Boer War memorial)."
+ },
+ {
+  "title": "History: racing and street life",
+  "date": "2026-12-06",
+  "where": "claude.ai project doc claude/history-racing-and-street-life-2026-12-06.md; main: HISTORY.md, APPLICATIONS.md",
+  "summary": "How one would race a Model T in 1914 and what Oamaru, Dunedin and Invercargill streets were like; Findings vs Applications."
+ },
+ {
+  "title": "Architecture research threads",
+  "date": "2026-12-06",
+  "where": "qa: ARCH_RESEARCH.md",
+  "summary": "Seven threads: town plan, harbour, railway estate, civic and commercial, lighting, industry, materials."
+ },
+ {
+  "title": "UX tournament",
+  "date": "2026-11-30",
+  "where": "claude.ai project doc claude/ux-tournament-2026-11-30.md",
+  "summary": "Multi-model review of the controls and interface; fed the UX roadmap."
+ },
+ {
+  "title": "Moving the game to a proper engine",
+  "date": "2026-12-14",
+  "where": "Fable peer review Doc (https://claude.ai/artifact/PtpVMVFtXp8XDTk7rfeDyk); decisions in this dashboard (11-14 Dec); main: tools/assets/PLAN.md 5.1",
+  "summary": "Verdict: the workflow was the problem, not the engine. Stay on three.js; Godot 4.7 only if web stops mattering or a trial port takes under ~5 days; Unity and Unreal rejected. Desktop via Tauri, then Steam. Targets 60 fps / 30 fps floor, 24 fps for recordings. GLB models and the DOM-free sim core (C-092) keep a port open."
+ },
+ {
+  "title": "Place bible: mood of 1914 Oamaru and its countryside",
+  "date": "2026-12-15",
+  "where": "main: MOOD.md (PR #25); HISTORY.md H-052..H-058",
+  "summary": "Zones, countryside, day and week rhythm, bells and seasons, every line tagged verified, unverified, licence or design. Nine gaps; top five: hour and day rhythm (nothing reads the weekday), Post Office hour bell (1903 bells, the game plays a random chime), the three churches, countryside hedges and life, chimney smoke. Open questions (shop hours, bells, sale days, houses, countryside) wait on archive access and the old-photo review."
+ }
 ]

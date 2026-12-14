@@ -1,20 +1,132 @@
 [
- {"date":"2026-11-27","decision":"Claude republishes the game after each passed fix round (gated S6b republish).","source":"SKILL.md S6b"},
- {"date":"2026-12-03","decision":"No lighter Gemini models in AI Studio; pace work to Gemini's daily credit instead.","source":"SKILL.md 6d"},
- {"date":"2026-12-06","decision":"History is kept as Findings (HISTORY.md, facts only) and Applications (APPLICATIONS.md, game decisions); the same method applies to architecture and the town fabric.","source":"main: HISTORY.md, APPLICATIONS.md"},
- {"date":"2026-12-06","decision":"Race mode is a fantasy 'carnival' race: approved artistic licence L-001. Top speed (C-055) deferred.","source":"main: APPLICATIONS.md A-001, ISSUES.md C-054, C-055"},
- {"date":"2026-12-06","decision":"Trains keep the historical timetable frequency; a scheduled train occasionally has precedence at the crossing in race mode.","source":"main: APPLICATIONS.md A-023, ISSUES.md C-026"},
- {"date":"2026-12-06","decision":"Race date and time of day are chosen by the player: 7 days (5 seasonal, Carnival = Easter Monday 13 Apr 1914, War Day = Mon 17 Aug 1914 troop train) x sunrise, day, sunset, night.","source":"qa: RACE_DAYS.md"},
- {"date":"2026-12-09","decision":"'Verified' requires real input on the published build with a screenshot; dev-only hooks give at most 'fixed on dev'.","source":"qa: SKILL.md 4"},
- {"date":"2026-12-09","decision":"The game code is pushed to GitHub every day so regressions can be audited.","source":"qa: SKILL.md 2c"},
- {"date":"2026-12-12","decision":"Claude's QA files live on the orphan branch qa (worktree claude-player-qa), never merged into main; scheduled-task ids written as trig_...","source":"qa: SKILL.md 2d"},
- {"date":"2026-12-12","decision":"Two routines: 07:23 NZ cloud coding and QA pass (PRs, PLAN_TONIGHT.md) and 21:16 NZ Mac evening Gemini slice.","source":"qa: SKILL.md 2e"},
- {"date":"2026-12-12","decision":"Main artifacts are registered in ARTIFACTS.json on qa; this dashboard covers tasks, reviews, QA runs, decisions and research notes.","source":"qa: ARTIFACTS.json"},
- {"date":"2026-12-11","decision":"Engine: stay on three.js and TypeScript. Move to Godot 4.7 only if the web version stops mattering or a trial port takes under about 5 days. Unity and Unreal are rejected for this game.","source":"Fable peer review (https://claude.ai/artifact/PtpVMVFtXp8XDTk7rfeDyk); confirmed in the Blender rollout thread 14 Dec"},
- {"date":"2026-12-11","decision":"Desktop version, when wanted: a Tauri app first (same code in its own window, installable, offline), then Steam ($100 fee). Network play would start with a relay costing free to about $5 a month.","source":"Fable peer review (https://claude.ai/artifact/PtpVMVFtXp8XDTk7rfeDyk)"},
- {"date":"2026-12-13","decision":"Keep a later port possible: C-092 (DOM-free sim core) and C-093 (split OamaruViewport) are scheduled partly for this, and all models come from the Blender pipeline as standard GLB files, which Godot, Tauri and other engines load directly.","source":"main: ISSUES.md C-092, C-093, C-095; tools/assets/PLAN.md"},
- {"date":"2026-12-14","decision":"Frame rate: 60 fps target on desktop with a graphics card, 30 fps floor on phones and weak machines; 24 fps for recorded videos only (C-033), never for play. Measured with the ?fps=1 overlay or __oamaruQa.frameStats() on the Mac; software-GL numbers don't count.","source":"Gilles 14 Dec ('Yes to 60/30'); main: tools/assets/PLAN.md 5.1, ISSUES.md C-096 (PR #14)"},
- {"date":"2026-12-14","decision":"Physics: Rapier (WASM) adopted in principle for race-day accidents (rival cars, drays, carts, casks and props colliding, car to wall), with plausible 1914 low-speed crash behaviour; our own Model T handling stays unless the spike shows better. Subject to the C-098 spike after C-092 (size, 60/30 frame cost, determinism); spike PR held for Gilles.","source":"Gilles 14 Dec ('the idea of the race is that accidents happen'); main: ISSUES.md C-098"},
- {"date":"2026-12-14","decision":"Blender MCP (an AI modelling in a live Blender session) rejected: models stay generated from spec files by the headless pipeline, so they are reviewable, rebuildable byte for byte and checked in CI.","source":"main: tools/assets/PLAN.md; project chat 14 Dec"},
- {"date":"2026-12-14","decision":"Sound stays generated in code (Web Audio, no sound files); C-097 upgrades the Model T engine, horn and street sounds, scheduled Mon 21 Dec after the Model T rebuild.","source":"Gilles 14 Dec ('Add the sound row'); main: ISSUES.md C-097"}
+ {
+  "date": "2026-11-27",
+  "decision": "Claude republishes the game after each passed fix round (gated S6b republish).",
+  "source": "SKILL.md S6b"
+ },
+ {
+  "date": "2026-12-03",
+  "decision": "No lighter Gemini models in AI Studio; pace work to Gemini's daily credit instead.",
+  "source": "SKILL.md 6d"
+ },
+ {
+  "date": "2026-12-06",
+  "decision": "History is kept as Findings (HISTORY.md, facts only) and Applications (APPLICATIONS.md, game decisions); the same method applies to architecture and the town fabric.",
+  "source": "main: HISTORY.md, APPLICATIONS.md"
+ },
+ {
+  "date": "2026-12-06",
+  "decision": "Race mode is a fantasy 'carnival' race: approved artistic licence L-001. Top speed (C-055) deferred.",
+  "source": "main: APPLICATIONS.md A-001, ISSUES.md C-054, C-055"
+ },
+ {
+  "date": "2026-12-06",
+  "decision": "Trains keep the historical timetable frequency; a scheduled train occasionally has precedence at the crossing in race mode.",
+  "source": "main: APPLICATIONS.md A-023, ISSUES.md C-026"
+ },
+ {
+  "date": "2026-12-06",
+  "decision": "Race date and time of day are chosen by the player: 7 days (5 seasonal, Carnival = Easter Monday 13 Apr 1914, War Day = Mon 17 Aug 1914 troop train) x sunrise, day, sunset, night.",
+  "source": "qa: RACE_DAYS.md"
+ },
+ {
+  "date": "2026-12-09",
+  "decision": "'Verified' requires real input on the published build with a screenshot; dev-only hooks give at most 'fixed on dev'.",
+  "source": "qa: SKILL.md 4"
+ },
+ {
+  "date": "2026-12-09",
+  "decision": "The game code is pushed to GitHub every day so regressions can be audited.",
+  "source": "qa: SKILL.md 2c"
+ },
+ {
+  "date": "2026-12-12",
+  "decision": "Claude's QA files live on the orphan branch qa (worktree claude-player-qa), never merged into main; scheduled-task ids written as trig_...",
+  "source": "qa: SKILL.md 2d"
+ },
+ {
+  "date": "2026-12-12",
+  "decision": "Two routines: 07:23 NZ cloud coding and QA pass (PRs, PLAN_TONIGHT.md) and 21:16 NZ Mac evening Gemini slice.",
+  "source": "qa: SKILL.md 2e"
+ },
+ {
+  "date": "2026-12-12",
+  "decision": "Main artifacts are registered in ARTIFACTS.json on qa; this dashboard covers tasks, reviews, QA runs, decisions and research notes.",
+  "source": "qa: ARTIFACTS.json"
+ },
+ {
+  "date": "2026-12-11",
+  "decision": "Engine: stay on three.js and TypeScript. Move to Godot 4.7 only if the web version stops mattering or a trial port takes under about 5 days. Unity and Unreal are rejected for this game.",
+  "source": "Fable peer review (https://claude.ai/artifact/PtpVMVFtXp8XDTk7rfeDyk); confirmed in the Blender rollout thread 14 Dec"
+ },
+ {
+  "date": "2026-12-11",
+  "decision": "Desktop version, when wanted: a Tauri app first (same code in its own window, installable, offline), then Steam ($100 fee). Network play would start with a relay costing free to about $5 a month.",
+  "source": "Fable peer review (https://claude.ai/artifact/PtpVMVFtXp8XDTk7rfeDyk)"
+ },
+ {
+  "date": "2026-12-13",
+  "decision": "Keep a later port possible: C-092 (DOM-free sim core) and C-093 (split OamaruViewport) are scheduled partly for this, and all models come from the Blender pipeline as standard GLB files, which Godot, Tauri and other engines load directly.",
+  "source": "main: ISSUES.md C-092, C-093, C-095; tools/assets/PLAN.md"
+ },
+ {
+  "date": "2026-12-14",
+  "decision": "Frame rate: 60 fps target on desktop with a graphics card, 30 fps floor on phones and weak machines; 24 fps for recorded videos only (C-033), never for play. Measured with the ?fps=1 overlay or __oamaruQa.frameStats() on the Mac; software-GL numbers don't count.",
+  "source": "Gilles 14 Dec ('Yes to 60/30'); main: tools/assets/PLAN.md 5.1, ISSUES.md C-096 (PR #14)"
+ },
+ {
+  "date": "2026-12-14",
+  "decision": "Physics: Rapier (WASM) adopted in principle for race-day accidents (rival cars, drays, carts, casks and props colliding, car to wall), with plausible 1914 low-speed crash behaviour; our own Model T handling stays unless the spike shows better. Subject to the C-098 spike after C-092 (size, 60/30 frame cost, determinism); spike PR held for Gilles.",
+  "source": "Gilles 14 Dec ('the idea of the race is that accidents happen'); main: ISSUES.md C-098"
+ },
+ {
+  "date": "2026-12-14",
+  "decision": "Blender MCP (an AI modelling in a live Blender session) rejected: models stay generated from spec files by the headless pipeline, so they are reviewable, rebuildable byte for byte and checked in CI.",
+  "source": "main: tools/assets/PLAN.md; project chat 14 Dec"
+ },
+ {
+  "date": "2026-12-14",
+  "decision": "Sound stays generated in code (Web Audio, no sound files); C-097 upgrades the Model T engine, horn and street sounds, scheduled Mon 21 Dec after the Model T rebuild.",
+  "source": "Gilles 14 Dec ('Add the sound row'); main: ISSUES.md C-097"
+ },
+ {
+  "date": "2026-12-15",
+  "decision": "Rural edges and paddocks get post-and-wire farm fences (timber posts, plain wires), not walls; the north, west and south map edges now have one (U-056, PR #20).",
+  "source": "Gilles 15 Dec 08:45 NZ ('cattle wire fences is 100% NZ culture'); main: ISSUES.md U-056"
+ },
+ {
+  "date": "2026-12-15",
+  "decision": "Varied lines: every line that can recur comes from a pool of differently worded variants, and the same variant never plays twice in a row.",
+  "source": "Gilles 15 Dec 08:53 NZ; main: AGENTS.md section 3, TOUCHES.md (PR #23)"
+ },
+ {
+  "date": "2026-12-15",
+  "decision": "Four ideas logged for after the Model T rebuild: ambient insects with a hidden wooden toy bee (C-104, licence L-002), flying piper with a censor mosaic and a rude-gags setting (C-105, L-003), temperance hall with tipsy passers-by (C-106), churches and clock-tied bells (C-107).",
+  "source": "Gilles 15 Dec 08:48-08:55 NZ; main: ISSUES.md C-104..C-107 (PRs #21-#24)"
+ },
+ {
+  "date": "2026-12-15",
+  "decision": "MOOD.md is the place bible: every world, traffic, audio or voice change checks the zone's section first. Next builds in order: hour and day rhythm table, Post Office hour bell, the three churches, countryside hedges and life, chimney smoke.",
+  "source": "Gilles 15 Dec 08:56 and 08:57 NZ ('Start the draft'); main: MOOD.md, AGENTS.md (PR #25)"
+ },
+ {
+  "date": "2026-12-15",
+  "decision": "Lighting row C-103 (golden hour, distance haze, baked ambient occlusion and bounce) goes after the weekly reset and the Model T rebuild.",
+  "source": "Gilles 15 Dec 07:30 NZ; main: ISSUES.md C-103"
+ },
+ {
+  "date": "2026-12-15",
+  "decision": "Usage: Duet weekly credit used up on 15 Dec. Morning pass kept on Wed and Thu after a free reset; the extra 21:16 Claude coding pass stays off; every Oamaru job (threads, reruns) counts against about $24/day. After the Thu 17 Dec 16:00 reset, a strong Fable pass on collisions and crashes, the Rapier trial, lighting and 60/30 fps.",
+  "source": "Gilles 15 Dec 07:30-07:38 NZ; project chat"
+ },
+ {
+  "date": "2026-12-15",
+  "decision": "Republish tonight: publish unless a real failure shows; Gilles picks up residual issues in his own QA.",
+  "source": "Gilles 15 Dec 07:13 NZ; qa: PLAN_TONIGHT.md"
+ },
+ {
+  "date": "2026-12-15",
+  "decision": "Archive research for MOOD.md goes to the evening Mac run (built-in browser; Papers Past first, then the 1905 Cyclopedia on NZETC and Early New Zealand Books; Monica for search help only). A separate task fixes this cloud session's access to Papers Past, Te Ara and NZETC.",
+  "source": "Gilles 15 Dec 09:15-09:20 NZ; qa: PLAN_TONIGHT.md research slice"
+ }
 ]
