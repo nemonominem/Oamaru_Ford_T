@@ -53,6 +53,7 @@ jobs:
         env:
           BASE_URL: http://localhost:4173
           SMOKE_OUT: smoke-output
+          SMOKE_LOG_SHOTS: '1'
 
       - name: Keep smoke-test screenshots
         if: always()
