@@ -15,6 +15,7 @@ Each `.md` file has one clear responsibility. Keep them synchronized whenever fe
 | `README.md` | Project overview, commands, and quick navigation for humans & GitHub. |
 | `ISSUES.md` | **Shared bug & historical-accuracy ledger** (`U-` owner, `C-` Claude QA/historian, `G-` Gemini agent). Read before planning; mark `fixed-unverified` (naming changed files + verification) after fixes. |
 | `HISTORY.md` | **Historical-accuracy register for 1914 Oamaru** with cited sources and building/shop register. **Outranks `TOUCHES.md`, `GAME_DESIGN.md`, and `IDEAS.md` on questions of fact.** Never depict refuted or unverified claims as fact. |
+| `MOOD.md` | **Place bible**: what each zone of 1914 Oamaru and its countryside looks, sounds and feels like by hour, day and season, every line tagged verified/unverified/licence/design and cited to `HISTORY.md`, plus the gap list. **Read the zone's section before any world, traffic, audio or voice change**, and name in the PR which zone lines it serves. Sits under `HISTORY.md` on fact, above `TOUCHES.md` and `GAME_DESIGN.md` on mood. |
 | `GAME_DESIGN.md` | **Executed** game design, 1914 setting, tone/humour, and **Cinematography & Scene Direction** guardrails. Add executed features here. |
 | `TOUCHES.md` | **Granular script, slapstick, wildlife, mechanical, race-tension & cinematography touches** (e.g., Bagpiper cut-off, Kiwi night grudge, Baa-bara film subtitles, Pre-Race partial blockades, North Otago Brewery export casks). Read before altering gameplay or scene scripts so signature details are never reverted (subject to `HISTORY.md`). |
 | `PERSONALITIES.md` | **Character & voice profiles** for all 5 passengers and key town figures (Arthur, Baa-bara, Mrs. Kensington, Tommy, Capt. Pike, Piper Angus, Constable Finch, North Otago Brewery Driver, Kiwi). |
@@ -54,6 +55,7 @@ Each `.md` file has one clear responsibility. Keep them synchronized whenever fe
 
 1. **Preserve Granular Touches, Personalities & Historical Register (`HISTORY.md`, `TOUCHES.md`, `PERSONALITIES.md`)**:
    - Read `HISTORY.md`, `ISSUES.md`, `TOUCHES.md`, and `PERSONALITIES.md` before modifying traffic, world, dialogue, passenger, or camera scripts. `HISTORY.md` outranks `TOUCHES.md` on historical facts—never introduce unverified proper names or anachronisms (e.g., urban electric trams, municipal electric streetlamps/power mains, or licensed pubs in dry 1914 Oamaru). Never silently delete or simplify verified gags, mode rules, or character voices.
+   - **Mood and place (`MOOD.md`)**: street life follows the game clock and calendar (hour, weekday, Sunday, season); countryside edges are post-and-wire fences with gorse hedges, not walls. Check the zone in `MOOD.md` before changing what a place looks or sounds like.
 2. **Cinematography & Visual Restraint (`GAME_DESIGN.md` §3 & `plans/visuals/PLAN.md`)**:
    - Use restrained outdoor light, height fog, and a car-following shadow box. **Never add town-wide bloom or heavy motion blur.**
    - **No overclean facades**: Keep mortar grain, soot streaks, damp plinths, open doorways/windows, and painted 1914 wall ads.
