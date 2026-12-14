@@ -380,7 +380,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                     <p className="leading-relaxed text-[#CFC5B4]">
                       Follow Harbour Street, Tyne Street, Wansbeck, Humber, Severn, and Thames Street
                       around the Victorian precinct. Side streets to Sumpter Wharf and Cape Wanbrow
-                      open freely in Pre-Race and seal for the 11-entrant Reliability Trial in Race.
+                      open freely in Pre-Race and seal for the 11-entrant Oamaru Motor Carnival, 1914 in Race.
                     </p>
                     <div className="grid grid-cols-2 gap-2 rounded-xl border border-white/10 bg-white/4 p-3 text-[11px]">
                       <div>
@@ -1186,7 +1186,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
               data-testid="confirm-leave-race"
               className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#d96b52]/65 bg-[#2a1612] px-3.5 py-2 text-xs text-[#fbeae6]"
             >
-              <span>Leave active Race? Current lap and grid progress will be reset.</span>
+              <span>Leave the Oamaru Motor Carnival, 1914? Current lap and grid progress will be reset.</span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -1216,7 +1216,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
               data-testid="confirm-enter-race"
               className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D4A656]/55 bg-[#241e15] px-3.5 py-2 text-xs text-[#F6F1E7]"
             >
-              <span>Enter 11-Car Race? Any active Free drive passenger, errand, or tour will be reset.</span>
+              <span>Enter the Oamaru Motor Carnival, 1914? Any active Free drive passenger, errand, or tour will be reset.</span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -1247,7 +1247,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
               data-testid="confirm-reset-car"
               className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D4A656]/55 bg-[#241e15] px-3.5 py-2 text-xs text-[#F6F1E7]"
             >
-              <span>{trialMode === 'race' ? 'Restart the 11-car Race grid?' : 'Return Model T to Harbour St start?'}</span>
+              <span>{trialMode === 'race' ? 'Restart the Oamaru Motor Carnival grid?' : 'Return Model T to Harbour St start?'}</span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -1329,7 +1329,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                 className="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#D4A656]/45 bg-[#D4A656]/15 px-3 py-1.5 text-xs font-semibold text-[#E8C073] hover:bg-[#D4A656]/25 cursor-pointer"
               >
                 <Flag className="h-3.5 w-3.5" />
-                <span>{trialMode === 'race' ? 'Switch to Pre-Race' : 'Enter 11-Car Race'}</span>
+                <span>{trialMode === 'race' ? 'Switch to Pre-Race' : 'Enter Oamaru Motor Carnival'}</span>
               </button>
             </div>
 

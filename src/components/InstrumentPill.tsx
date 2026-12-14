@@ -110,6 +110,8 @@ export const InstrumentPill: React.FC<InstrumentPillProps> = ({
           data-testid="instrument-race"
           className="font-mono-tabular flex items-center gap-1.5 border-l border-white/15 pl-1.5 text-[11px] font-medium text-[#E8C073]"
         >
+          <span className="text-[10px] uppercase tracking-wider text-[#CFC5B4]">Carnival</span>
+          <span className="text-[#9E9280]">·</span>
           <span>
             P{telemetry.racePosition}/{telemetry.raceTotalEntrants}
           </span>

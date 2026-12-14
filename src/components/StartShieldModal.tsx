@@ -260,7 +260,7 @@ export const StartShieldModal: React.FC<StartShieldModalProps> = ({
                   <span>Race</span>
                 </span>
                 <span className="text-[11px] leading-snug text-[#CFC5B4]">
-                  11-entrant Reliability Trial around the sealed Whitestone circuit.
+                  Oamaru Motor Carnival, 1914 — 11 entrants on council-closed streets.
                 </span>
               </button>
             </div>
