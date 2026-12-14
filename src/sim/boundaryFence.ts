@@ -79,10 +79,10 @@ export function buildBoundaryFence(track: <T extends { dispose: () => void }>(it
   group.name = 'boundary-fence';
   const posts = boundaryFencePosts();
   const postMat = track(new THREE.MeshStandardMaterial({ color: 0x6f5d48, roughness: 0.96 }));
-  const wireMat = track(new THREE.MeshStandardMaterial({ color: 0x5f625e, roughness: 0.5, metalness: 0.45 }));
+  const wireMat = track(new THREE.MeshStandardMaterial({ color: 0x8d908a, roughness: 0.45, metalness: 0.4 }));
   const postGeo = track(new THREE.BoxGeometry(0.12, POST_TOP + 0.2, 0.1));
   const strainerGeo = track(new THREE.CylinderGeometry(0.1, 0.12, STRAINER_TOP + 0.25, 7));
-  const wireGeo = track(new THREE.BoxGeometry(1, 0.011, 0.011));
+  const wireGeo = track(new THREE.BoxGeometry(1, 0.018, 0.018));
 
   const plain = posts.filter((p) => !p.strainer);
   const strainers = posts.filter((p) => p.strainer);
