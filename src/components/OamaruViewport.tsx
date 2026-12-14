@@ -2033,6 +2033,10 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       inbound: number;
       tourActive: boolean;
     }> = [];
+    // C-102: ring buffer of static solids the car hit (world boxes, blockade drays, poles, the world edge).
+    // Static hits never appeared in contactLog, so an invisible wall left no trace (read via __oamaruQa.staticContactLog()).
+    const staticContactLog: Array<{ t: number; label: string; x: number; z: number; speedLostMph: number; speedMph: number }> = [];
+    let lastStaticContactSeq = vehicleStateRef.current.staticContactSeq ?? 0;
     let lastArthurTourTrigger = 0;
     let lastArthurTourCancel = 0;
     let prevArthurTourHudKey = '';
@@ -2720,6 +2724,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       contactLog: (clear = false) => {
         const out = contactLog.slice();
         if (clear) contactLog.length = 0;
+        return out;
+      },
+      staticContactLog: (clear = false) => {
+        const out = staticContactLog.slice();
+        if (clear) staticContactLog.length = 0;
         return out;
       },
       tourClearanceAudit: (minRequiredM = 1.5) => {
@@ -3939,6 +3948,19 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           accumulator -= fixedDt;
           steps++;
         }
+      }
+
+      if (state.staticContactSeq !== lastStaticContactSeq) {
+        lastStaticContactSeq = state.staticContactSeq;
+        staticContactLog.push({
+          t: Number(elapsed.toFixed(2)),
+          label: state.staticContactLabel,
+          x: Number(state.x.toFixed(2)),
+          z: Number(state.z.toFixed(2)),
+          speedLostMph: Number((state.staticContactSpeedLostMps * 2.23694).toFixed(2)),
+          speedMph: Number(state.speedMph.toFixed(2)),
+        });
+        if (staticContactLog.length > 200) staticContactLog.shift();
       }
 
       // Physically-correct collision & solid bouncing response across vehicles, props, cyclists, pedestrians & animals

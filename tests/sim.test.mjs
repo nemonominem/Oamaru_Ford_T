@@ -1678,3 +1678,29 @@ test('C-100: repeated off-road warnings finish instead of cutting each other off
     mockAudio.restore();
   }
 });
+
+// C-102: the hidden Pre-Race barrier wings (U-044) must not stay solid, and every static stop is named.
+test('C-102: Pre-Race car passes the hidden barrier wing and stops at the visible dray; world edge is a named stop', async () => {
+  const { getActiveWorldColliders } = await import('../src/sim/terrain.ts');
+  const run = (x, mode) => {
+    const s = createInitialVehicleState();
+    s.x = x; s.z = -140; s.yaw = Math.PI; s.vx = 0; s.vz = -10; s.speedMps = 10; s.forwardSpeedMps = 10;
+    let first = null;
+    for (let i = 0; i < 120 * 6; i++) {
+      stepVehiclePhysics(s, controls(1), 'standard', ENV, 1 / 120, mode);
+      if (s.staticContactSeq > 0 && !first) first = { z: s.z, label: s.staticContactLabel };
+    }
+    return { s, first };
+  };
+  const pre = run(-108.9, 'pre-race');
+  assert.equal(pre.first?.label, 'thames-north-end parked dray');
+  assert.ok(pre.s.z < -157, `Pre-Race car stopped at z ${pre.s.z.toFixed(2)}, short of the visible dray`);
+  const edge = run(-104, 'pre-race');
+  assert.equal(edge.first?.label, 'World edge');
+  assert.ok(edge.s.z >= -172.001);
+  const race = run(-108.9, 'race');
+  assert.equal(race.first?.label, 'Thames North End Barrier');
+  for (const box of getActiveWorldColliders('pre-race').filter((b) => b.isBlockade)) {
+    assert.match(box.label ?? '', /parked dray$/, `Pre-Race blockade collider "${box.label}" has nothing visible behind it`);
+  }
+});

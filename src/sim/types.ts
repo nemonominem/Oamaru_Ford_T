@@ -133,6 +133,12 @@ export interface VehicleState {
   stallWarning: boolean;
   knocking: boolean;
   impactStrength: number;
+  /** C-102: counts hits on static solids (world boxes, props, world edge); the viewport logs each new one. */
+  staticContactSeq: number;
+  /** C-102: label of the last static solid hit, e.g. 'Steam Flour Mill' or 'World edge'. */
+  staticContactLabel: string;
+  /** C-102: speed (m/s) the last static hit removed. */
+  staticContactSpeedLostMps: number;
   mudAccumulation: number; // 0..1 mud/dust on mudguards
   gear: GearSelection;
   clutchEngagement: number;
