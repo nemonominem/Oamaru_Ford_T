@@ -1,6 +1,7 @@
 import { SpatialTrafficAudioHints } from './oamaruTraffic';
 import { createSeededRng } from './seededRng';
 import { EnvironmentState, VehicleState } from './types';
+import { castRoleFor, castVoices, VoiceCast } from './voiceCasting';
 
 export interface QaAudioSourceGains {
   master: number;
@@ -48,7 +49,12 @@ export interface QaSpeechLogEntry {
   pausedAtMs?: number | null;
   resumedAtMs?: number | null;
   wasPaused?: boolean;
+  /** Warning category of an interrupt line (e.g. 'offroad'), for the per-category cooldown (C-100). */
+  category?: string | null;
 }
+
+/** C-100: a warning of one category waits this long after the last one of the same category started. */
+export const INTERRUPT_CATEGORY_COOLDOWN_MS = 6500;
 
 export interface TourSpeechBridgeStatus {
   canSpeak: boolean;
@@ -219,6 +225,8 @@ export class ModelTAudioEngine {
     queuedAtMs: number;
   }> = [];
   private rng = createSeededRng(0xa0d10);
+  /** C-100: when the last interrupt line of each warning category started (engine clock). */
+  private interruptCategoryStartedAtMs = new Map<string, number>();
 
   constructor() {
     sharedSpeechEngine = this;
@@ -939,91 +947,29 @@ export class ModelTAudioEngine {
       .replace(/[—–]/g, ', ');
   }
 
+  private voiceCastCache: { voices: SpeechSynthesisVoice[]; count: number; cast: VoiceCast<SpeechSynthesisVoice> } | null =
+    null;
+
+  /** Cast once per voice list (C-099); the browser hands back the same array until voices change. */
+  private getVoiceCast(voices: SpeechSynthesisVoice[]): VoiceCast<SpeechSynthesisVoice> {
+    const c = this.voiceCastCache;
+    if (c && c.voices === voices && c.count === voices.length) return c.cast;
+    const cast = castVoices(voices);
+    this.voiceCastCache = { voices, count: voices.length, cast };
+    return cast;
+  }
+
   private resolveCharacterSpeechSpec(
     role: string,
     isScolding: boolean,
     voices: SpeechSynthesisVoice[]
   ): { voice: SpeechSynthesisVoice | null; pitch: number; rate: number } {
-    const english = voices.filter((v) => /^en/i.test(v.lang));
-    const rawPool = english.length > 0 ? english : voices;
-
-    // Exclude legacy novelty, Eloquence, and compact robotic synths whenever natural voices exist
-    const roboticRx =
-      /(espeak|festival|albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|fred|good news|hysterical|junior|pipe organ|trinoids|whisper|zarvox|jester|superstar|organ|eddy|reed|rocko|grandpa|grandma|flo|sandy|shelley|ralph|bruce|agnes|princess|kathy|vicki|\bcompact\b)/i;
-    const cleanPool = rawPool.filter((v) => !roboticRx.test(v.name));
-    const pool = cleanPool.length > 0 ? cleanPool : rawPool;
-
-    const femaleHint =
-      /\b(samantha|karen|victoria|kate|serena|tessa|moira|fiona|veena|allison|ava|susan|zira|hazel|libby|sonia|natasha|clara|mia|molly|emma|amy|jenny|aria|joanna|salli|kimberly|female|woman|girl|catherine|stephanie|alice|ellen|melody|nicky)\b/i;
-    const maleHint =
-      /\b(daniel|arthur|oliver|gordon|george|ryan|william|james|david|mark|alex|tom|lee|rishi|guy|christopher|eric|brian|matthew|justin|male|man|rory|thomas|edward|mitchell|andrew|steven)\b/i;
-
-    const voiceQualityScore = (v: SpeechSynthesisVoice): number => {
-      let score = 0;
-      // Regional authenticity for 1914 Otago NZ
-      if (/en[-_]NZ/i.test(v.lang)) score += 62;
-      else if (/en[-_]AU/i.test(v.lang)) score += 50;
-      else if (/en[-_]GB/i.test(v.lang)) score += 44;
-      else if (/en[-_]IE|en[-_]ZA|en[-_]SC/i.test(v.lang)) score += 34;
-      else score += 14;
-
-      // Strongly prefer neural / natural / enhanced / Google voices over flat legacy desktop voices
-      if (/(natural|neural|online)/i.test(v.name)) score += 120;
-      if (/(enhanced|premium|siri|google)/i.test(v.name)) score += 85;
-      if (/\b(libby|sonia|ryan|aria|jenny|natasha|william|molly|mitchell|daniel|samantha|karen|serena|oliver|kate|tessa|moira|fiona|arthur|george)\b/i.test(v.name)) {
-        score += 38;
-      }
-      if (/\b(desktop|legacy)\b/i.test(v.name)) score -= 45;
-      if (!v.localService) score += 18;
-      return score;
-    };
-
-    const sortByNaturalQuality = (arr: SpeechSynthesisVoice[]) =>
-      [...arr].sort((a, b) => voiceQualityScore(b) - voiceQualityScore(a));
-
-    const sortedAll = sortByNaturalQuality(pool);
-    const rawSorted = sortByNaturalQuality(rawPool);
-    const femaleVoices = sortByNaturalQuality(pool.filter((v) => femaleHint.test(v.name)));
-    const maleVoices = sortByNaturalQuality(pool.filter((v) => maleHint.test(v.name) && !femaleHint.test(v.name)));
-    const neutralVoices = sortByNaturalQuality(
-      pool.filter((v) => !femaleHint.test(v.name) && !maleHint.test(v.name))
-    );
-
-    const pickFrom = (preferred: SpeechSynthesisVoice[], slot: number): SpeechSynthesisVoice | null => {
-      if (preferred.length > 0) return preferred[slot % preferred.length];
-      if (sortedAll.length > 0) return sortedAll[slot % sortedAll.length];
-      return null;
-    };
-
-    const pickDistinct = (
-      candidates: SpeechSynthesisVoice[],
-      avoidNames: Array<string | undefined>
-    ): SpeechSynthesisVoice | null => candidates.find((v) => !avoidNames.includes(v.name)) ?? null;
-
-    // Reserve non-overlapping high-quality en-* voices across core passenger roles so
-    // Mechanic Arthur and Captain Pike never collapse onto the same voice when >1 en-* exists.
-    const ladyVoice = femaleVoices[0] ?? sortedAll[0] ?? null;
-    const schoolboyVoice =
-      pickDistinct([...femaleVoices.slice(1), ...neutralVoices, ...sortedAll], [ladyVoice?.name]) ??
-      (femaleVoices.length > 1 ? femaleVoices[1] : sortedAll[0]) ??
-      null;
-    const captainVoice =
-      pickDistinct([...maleVoices, ...neutralVoices, ...sortedAll], [ladyVoice?.name, schoolboyVoice?.name]) ??
-      maleVoices[0] ??
-      sortedAll[0] ??
-      null;
-    const mechanicCandidates = [
-      ...maleVoices,
-      ...neutralVoices,
-      ...sortedAll,
-      ...(rawPool.length > 1 ? rawSorted : []),
-    ];
-    const mechanicVoice =
-      pickDistinct(mechanicCandidates, [captainVoice?.name, ladyVoice?.name, schoolboyVoice?.name]) ??
-      pickDistinct(mechanicCandidates, [captainVoice?.name]) ??
-      maleVoices[0] ??
-      sortedAll[0] ??
-      null;
+    // C-099: casting (novelty filter, period accents, gender, distinct voices) lives in voiceCasting.ts.
+    const cast = this.getVoiceCast(voices);
+    const ladyVoice = cast.lady;
+    const schoolboyVoice = cast.schoolboy;
+    const captainVoice = cast.captain;
+    const mechanicVoice = cast.mechanic;
 
     const jitter = () => (this.rng.next() - 0.5) * 0.03;
     const clampPitch = (p: number) => Math.max(0.82, Math.min(1.12, p));
@@ -1045,9 +991,8 @@ export class ModelTAudioEngine {
       };
     }
     if (norm === 'newsboy') {
-      const youthList = femaleVoices.length > 0 ? femaleVoices : sortedAll;
       return {
-        voice: pickFrom(youthList, 1) ?? sortedAll[0] ?? null,
+        voice: cast.newsboy,
         pitch: clampPitch(1.07 + jitter()),
         rate: clampRate(1.01 + jitter() * 0.4),
       };
@@ -1061,18 +1006,14 @@ export class ModelTAudioEngine {
     }
     if (norm === 'constable') {
       return {
-        voice:
-          pickDistinct([...maleVoices, ...neutralVoices, ...sortedAll], [captainVoice?.name, mechanicVoice?.name]) ??
-          pickFrom(maleVoices, 1),
+        voice: cast.constable,
         pitch: clampPitch(0.94 + jitter()),
         rate: clampRate((isScolding ? 0.99 : 0.95) + jitter() * 0.4),
       };
     }
     if (norm === 'dockworker') {
       return {
-        voice:
-          pickDistinct([...maleVoices, ...neutralVoices, ...sortedAll], [captainVoice?.name, mechanicVoice?.name]) ??
-          pickFrom(maleVoices, 2),
+        voice: cast.dockworker,
         pitch: clampPitch(0.95 + jitter()),
         rate: clampRate((isScolding ? 1.00 : 0.97) + jitter() * 0.4),
       };
@@ -1085,10 +1026,29 @@ export class ModelTAudioEngine {
       };
     }
     return {
-      voice: pickFrom(maleVoices, 4) ?? sortedAll[0] ?? null,
+      voice: cast[castRoleFor(role)],
       pitch: clampPitch((isScolding ? 1.01 : 0.98) + jitter()),
       rate: clampRate((isScolding ? 1.00 : 0.96) + jitter() * 0.4),
     };
+  }
+
+  /**
+   * C-100: whether a warning of this category may be spoken now. False while a line of the same
+   * category is still queued or speaking, and for INTERRUPT_CATEGORY_COOLDOWN_MS after the last one
+   * started, so repeated warnings (verge, tussock) finish instead of cutting each other off.
+   * Warnings of other categories (an impact) still pre-empt as before.
+   */
+  public isInterruptCategoryReady(category: string): boolean {
+    const active = this.activeSpeechItem;
+    if (
+      active &&
+      active.category === category &&
+      (active.status === 'queued' || active.status === 'speaking' || active.status === 'paused')
+    ) {
+      return false;
+    }
+    const last = this.interruptCategoryStartedAtMs.get(category);
+    return last === undefined || this.nowMs() - last >= INTERRUPT_CATEGORY_COOLDOWN_MS;
   }
 
   public isSpeechBusy(): boolean {
@@ -1135,6 +1095,7 @@ export class ModelTAudioEngine {
     if (reason === 'applyState') {
       this.lastSpokenText = '';
       this.lastSpokenAt = 0;
+      this.interruptCategoryStartedAtMs.clear();
     }
     this.markActiveSpeechCancelled(reason);
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
@@ -1365,6 +1326,8 @@ export class ModelTAudioEngine {
       allowRepeat?: boolean;
       subtitleShown?: boolean;
       sheepMood?: 'happy' | 'alarmed' | 'indignant' | 'curious';
+      /** Warning category for interrupt lines (C-100); same-category repeats wait for the cooldown. */
+      category?: string;
     }
   ): void {
     sharedSpeechEngine = this;
@@ -1443,6 +1406,28 @@ export class ModelTAudioEngine {
         synth.pending ||
         this.activeSpeechItem !== null ||
         this.pendingSpeechQueue.length > 0;
+
+      const category = priority === 'interrupt' ? options?.category ?? null : null;
+      if (category !== null && !this.isInterruptCategoryReady(category)) {
+        this.pushSpeechLog({
+          who: role,
+          text: snippet,
+          voice: null,
+          lang: null,
+          priority,
+          status: 'skipped',
+          queuedAtMs: nowMs,
+          startAtMs: null,
+          endAtMs: null,
+          cancelAtMs: nowMs,
+          cancelReason: 'category-cooldown',
+          pitch: null,
+          rate: null,
+          subtitleShown: false,
+          category,
+        });
+        return;
+      }
 
       let queueInsteadOfImmediate = false;
       if (priority === 'interrupt') {
@@ -1529,7 +1514,9 @@ export class ModelTAudioEngine {
         pitch: Number(profile.pitch.toFixed(3)),
         rate: Number(profile.rate.toFixed(3)),
         subtitleShown: priority === 'queue' ? false : subtitleShown,
+        category,
       });
+      if (category !== null) this.interruptCategoryStartedAtMs.set(category, nowMs);
 
       if (queueInsteadOfImmediate && priority !== 'ambient') {
         this.pendingSpeechQueue.push({

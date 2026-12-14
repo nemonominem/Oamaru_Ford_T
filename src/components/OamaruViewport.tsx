@@ -4531,18 +4531,22 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           badReason === 'impact' ? 14 : badReason === 'livestock' ? 6 : badReason === 'offroad' || badReason === 'skid' ? 4 : 3;
         state.courtesyScore = Math.max(0, state.courtesyScore - penalty);
 
-        scoldCursor += 1;
-        const entry = pickScoldingLine(badReason, scoldCursor, activeTrialMode);
-        dialogueId += 1;
-        dialogueExpireAt = simNowMs + 4500;
-        setDialogue({
-          id: dialogueId,
-          speaker: entry.role,
-          location: spatialHints.nearestClusterLabel,
-          text: entry.text,
-          isScolding: true,
-        });
-        audioRef.current.speakStreetLine(entry.text, entry.role, true, 0.95);
+        // C-100: the penalty always applies, but a warning of the same kind waits until the last one
+        // has finished (plus a short cooldown) instead of cutting it off mid-sentence.
+        if (audioRef.current.isInterruptCategoryReady(badReason)) {
+          scoldCursor += 1;
+          const entry = pickScoldingLine(badReason, scoldCursor, activeTrialMode);
+          dialogueId += 1;
+          dialogueExpireAt = simNowMs + 4500;
+          setDialogue({
+            id: dialogueId,
+            speaker: entry.role,
+            location: spatialHints.nearestClusterLabel,
+            text: entry.text,
+            isScolding: true,
+          });
+          audioRef.current.speakStreetLine(entry.text, entry.role, true, 0.95, { category: badReason });
+        }
       } else if (curOnboardId) {
         // Active passenger reacts dynamically to bumps, horn, skids, speeding, bagpiper, late-race barrels, or gives Ford T lessons!
         let rideEvt: PassengerRideEvent | null = null;
