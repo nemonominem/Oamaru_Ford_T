@@ -81,6 +81,22 @@ try {
     }
   });
 
+  // C-102: jump to the Thames Street north barrier in Pre-Race and drive into it with a real held W key.
+  await step('C-102 Pre-Race Thames north barrier: car stops at the visible dray, not the hidden wing', async () => {
+    const res = await page.evaluate(() => window.__oamaruQa.loadScenario('thames-north-blockade'));
+    if (res && res.ok === false) throw new Error(`loadScenario: ${res.error}`);
+    await page.evaluate(() => window.__oamaruQa.staticContactLog(true));
+    await page.keyboard.down('KeyW');
+    await page.evaluate(() => window.__oamaruQa.stepSim(480, 1 / 60));
+    await page.keyboard.up('KeyW');
+    const car = await page.evaluate(() => window.__oamaruQa.captureState().car);
+    const log = await page.evaluate(() => window.__oamaruQa.staticContactLog());
+    await page.screenshot({ path: `${OUT}/5-c102-thames-north-dray.png`, timeout: 90_000 }).catch(() => {});
+    const labels = log.map((e) => e.label);
+    if (!labels.includes('thames-north-end parked dray')) throw new Error(`static stops: ${JSON.stringify(log)}`);
+    if (!(car.z < -157)) throw new Error(`car stopped at z ${car.z.toFixed(2)}, short of the dray`);
+  });
+
   // C-068: on a touch tablet the minimap header buttons need a 44x44 px hit area and must not overlap.
   await step('tablet 820x1180 touch: minimap header buttons are at least 44x44 and do not overlap', async () => {
     const tablet = await browser.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true });

@@ -1104,6 +1104,57 @@ export const QA_SCENARIOS: readonly QaScenarioDefinition[] = [
       },
     ],
   },
+  {
+    id: 'thames-north-blockade',
+    title: 'Thames Street north barrier in Pre-Race (C-102 invisible wall)',
+    purpose:
+      'Model T rolling down Thames Street towards the thames-north-end side-street barrier in Pre-Race at midday, chase view. The Pre-Race barrier wings are hidden (U-044), so the car must pass where they stood and stop only against the parked dray it can see.',
+    reachableInPlay: true,
+    issueIds: ['C-102'],
+    state: {
+      schemaVersion: GAME_STATE_SCHEMA_VERSION,
+      appVersion: GAME_STATE_APP_VERSION,
+      seed: BASE_SEED,
+      mode: {
+        trialMode: 'pre-race',
+        startShieldOpen: false,
+        hasStartedOnce: true,
+        racePhase: 'idle',
+      },
+      car: {
+        x: -108.9,
+        z: -146,
+        yaw: Math.PI,
+        speedMph: 8,
+        gear: 'HIGH',
+        handbrakePos: 0,
+        handThrottle: 0.2,
+        sparkAdvance: 0.65,
+        ignitionOn: true,
+        engineRunning: true,
+        rpm: 800,
+        controls: { throttleInput: 0, handbrakePos: 0, handThrottle: 0.2, sparkAdvance: 0.65 },
+      },
+      date: { dayOfYear: 45 },
+      light: { timePreset: 'day', timeHour: 12.0 },
+      weather: { weather: 'sunny', autoWeather: false },
+      view: {
+        cameraMode: 'chase',
+        headLook: { yaw: 0, pitch: 0, targetYaw: 0, targetPitch: 0 },
+        showHUD: true,
+      },
+    },
+    checks: [
+      {
+        id: 'thames-north-stops-at-dray',
+        title: 'Car stops against the visible parked dray, not 2 m short of it',
+        purpose:
+          'Hold W: __oamaruQa.staticContactLog() names "thames-north-end parked dray" as the stop, with the car front touching the dray in the screenshot and car z below -157; no stop near z -154 where the hidden Race wing stands.',
+        reachableInPlay: true,
+        issueIds: ['C-102'],
+      },
+    ],
+  },
 ];
 
 export function getQaScenarioById(id: string): QaScenarioDefinition | null {

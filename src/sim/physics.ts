@@ -5,6 +5,7 @@ import {
   RADIATOR_STANDPIPE,
   ROAD_OBSTRUCTIONS,
   STATIC_PROP_COLLIDERS,
+  WORLD_EDGE,
   getActiveWorldColliders,
   getTerrainSample,
 } from './terrain';
@@ -196,6 +197,9 @@ export function createInitialVehicleState(): VehicleState {
     stallWarning: false,
     knocking: false,
     impactStrength: 0,
+    staticContactSeq: 0,
+    staticContactLabel: '',
+    staticContactSpeedLostMps: 0,
     mudAccumulation: 0,
     gear: 'N',
     clutchEngagement: 0,
@@ -668,10 +672,42 @@ export function stepVehiclePhysics(
     if (state.vz * Math.sign(state.z) > 0) state.vz = 0;
   }
 
-  state.x = clamp(state.x, -190, 166);
-  state.z = clamp(state.z, -172, 222);
-
   let touchedStaticSolid = false;
+  // C-102: one record per frame of the static solid that cost the most speed, for the QA static contact log.
+  let staticHitLabel = '';
+  let staticHitLost = 0;
+  const noteStaticHit = (label: string, speedBefore: number) => {
+    const lost = Math.max(0, speedBefore - Math.hypot(state.vx, state.vz));
+    if (!staticHitLabel || lost > staticHitLost) {
+      staticHitLabel = label;
+      staticHitLost = lost;
+    }
+  };
+
+  // World edge: the terrain mesh runs on past these limits, so the edge is a solid stop (scrubbed and logged),
+  // not a silent position clamp that left the car pushing at 0 mph with no trace (pm4: z -172 on the grass).
+  const edgeX = clamp(state.x, WORLD_EDGE.minX, WORLD_EDGE.maxX);
+  const edgeZ = clamp(state.z, WORLD_EDGE.minZ, WORLD_EDGE.maxZ);
+  if (edgeX !== state.x || edgeZ !== state.z) {
+    const speedBefore = Math.hypot(state.vx, state.vz);
+    if (edgeX !== state.x) {
+      const nx = edgeX > state.x ? 1 : -1;
+      scrubSolidHit(state, state.vx * nx, nx, 0, {
+        threshold: 0.85, divisor: 3.1, floor: 0.4, bounce: 1.03, keep: 0.5, yawDamp: 0.42,
+      });
+    }
+    if (edgeZ !== state.z) {
+      const nz = edgeZ > state.z ? 1 : -1;
+      scrubSolidHit(state, state.vz * nz, 0, nz, {
+        threshold: 0.85, divisor: 3.1, floor: 0.4, bounce: 1.03, keep: 0.5, yawDamp: 0.42,
+      });
+    }
+    state.x = edgeX;
+    state.z = edgeZ;
+    touchedStaticSolid = true;
+    noteStaticHit('World edge', speedBefore);
+  }
+
   const activeColliders = getActiveWorldColliders(trialMode);
   for (const box of activeColliders) {
     let bestPen = 0;
@@ -718,6 +754,7 @@ export function stepVehiclePhysics(
       state.x += bestNx * clampedPen;
       state.z += bestNz * clampedPen;
       const vn = state.vx * bestNx + state.vz * bestNz;
+      const speedBefore = Math.hypot(state.vx, state.vz);
       scrubSolidHit(state, vn, bestNx, bestNz, {
         threshold: 0.85,
         divisor: 3.1,
@@ -726,10 +763,11 @@ export function stepVehiclePhysics(
         keep: 0.5,
         yawDamp: 0.42,
       });
+      noteStaticHit(box.label ?? 'World collider', speedBefore);
     }
   }
 
-  const resolveCircularProp = (px: number, pz: number, pr: number, bounceVal: number) => {
+  const resolveCircularProp = (px: number, pz: number, pr: number, bounceVal: number, label: string) => {
     let bestPen = 0;
     let bestNx = 0;
     let bestNz = 0;
@@ -757,6 +795,7 @@ export function stepVehiclePhysics(
       state.x += bestNx * clampedPen;
       state.z += bestNz * clampedPen;
       const vn = state.vx * bestNx + state.vz * bestNz;
+      const speedBefore = Math.hypot(state.vx, state.vz);
       scrubSolidHit(state, vn, bestNx, bestNz, {
         threshold: 0.8,
         divisor: 3.3,
@@ -765,19 +804,26 @@ export function stepVehiclePhysics(
         keep: 0.65,
         yawDamp: 0.65,
       });
+      noteStaticHit(label, speedBefore);
     }
   };
 
   // Solid collision against small road obstructions (crates, wool bales, sawhorses, barrows)
   for (let i = 0; i < ROAD_OBSTRUCTIONS.length; i++) {
     const obs = ROAD_OBSTRUCTIONS[i];
-    resolveCircularProp(obs.x, obs.z, obs.radius, 1.04);
+    resolveCircularProp(obs.x, obs.z, obs.radius, 1.04, 'Road obstruction');
   }
 
   // Solid collision against street tree guards & timber telegraph poles (shared with oamaruWorld.ts)
   for (let i = 0; i < STATIC_PROP_COLLIDERS.length; i++) {
     const prop = STATIC_PROP_COLLIDERS[i];
-    resolveCircularProp(prop.x, prop.z, prop.radius, 1.03);
+    resolveCircularProp(prop.x, prop.z, prop.radius, 1.03, 'Tree guard or telegraph pole');
+  }
+
+  if (staticHitLabel && staticHitLost > 0.05) {
+    state.staticContactSeq += 1;
+    state.staticContactLabel = staticHitLabel;
+    state.staticContactSpeedLostMps = staticHitLost;
   }
 
   // Eliminate micro-jitter when parked/wedged against a static wall, kerb prop, or tree guard

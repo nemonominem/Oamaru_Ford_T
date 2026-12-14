@@ -7,6 +7,8 @@ import {
 import {
   ROAD_OBSTRUCTIONS,
   SIDE_STREET_BLOCKADES,
+  blockadeLocalToWorld,
+  blockadeOpenDrayPose,
   SPEED_TRAP_ZONE,
   getActiveWorldColliders,
   getRenderedGroundHeight,
@@ -999,14 +1001,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   const crateGeo = track(new THREE.BoxGeometry(1.05, 0.88, 1.05));
   const citizenStyles: CitizenStyle[] = ['gentleman', 'lady', 'worker', 'constable', 'newsboy'];
 
-  const blockadeLocalToWorld = (blk: { x: number; z: number; yaw: number }, lx: number, lz: number) => {
-    const sinY = Math.sin(blk.yaw);
-    const cosY = Math.cos(blk.yaw);
-    return {
-      x: blk.x + lx * cosY + lz * sinY,
-      z: blk.z - lx * sinY + lz * cosY,
-    };
-  };
 
   const computeDrayGrounding = (x: number, z: number, yaw: number, horseZ = 1.72) => {
     const sinY = Math.sin(yaw);
@@ -1187,9 +1181,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       dray.root.rotation.z = closedPose.rotZ;
       bGroup.add(dray.root);
 
-      const openLocalX = (idx % 2 === 0 ? -1 : 1) * Math.min(4.55, blk.width * 0.5 - 1.45);
-      const openLocalZ = -2.2;
-      const openLocalYaw = idx % 2 === 0 ? 0.12 : -0.12;
+      // Pre-Race pose shared with the Pre-Race collider (terrain.ts, C-102)
+      const { localX: openLocalX, localZ: openLocalZ, localYaw: openLocalYaw } = blockadeOpenDrayPose(blk, idx);
       const openWorld = blockadeLocalToWorld(blk, openLocalX, openLocalZ);
       const openWorldYaw = blk.yaw + openLocalYaw;
       const openPose = computeDrayGrounding(openWorld.x, openWorld.z, openWorldYaw);

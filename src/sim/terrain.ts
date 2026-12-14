@@ -245,6 +245,12 @@ export const STATIC_PROP_COLLIDERS: readonly StaticPropCollider[] = [
   ...WHARF_MOORING_BOLLARDS.map(([x, z]) => ({ x, z, radius: 0.26 })),
 ];
 
+/**
+ * Limits of the drivable world (C-102). The car stops here as at a wall; the terrain mesh runs on past them,
+ * so the north edge at z -172 is open grass with nothing to see (pm4 dead stop). A visible boundary is a separate item.
+ */
+export const WORLD_EDGE = { minX: -190, maxX: 166, minZ: -172, maxZ: 222 } as const;
+
 export const WORLD_COLLIDERS: ColliderBox[] = [
   // Building blocks enclosing the urban circuit cleanly
   { minX: -94, maxX: -36, minZ: -58, maxZ: -11, label: 'North-West Whitestone Block' },
@@ -283,25 +289,72 @@ export const WORLD_COLLIDERS: ColliderBox[] = [
   { minX: -161, maxX: -143, minZ: -166, maxZ: -156, label: 'Severn North End Barrier', isBlockade: true },
 ];
 
-// Precomputed Pre-Race collider list: splits every half-built side-street blockade
-// into two outer shoulder wing boxes (~26% each) so the centre ~7.5m stays drivable.
-const PRE_RACE_WORLD_COLLIDERS: ColliderBox[] = WORLD_COLLIDERS.flatMap((box) => {
-  if (!box.isBlockade) return [box];
-  const spanX = box.maxX - box.minX;
-  const spanZ = box.maxZ - box.minZ;
-  if (spanX >= spanZ) {
-    const wing = Math.min(3.8, spanX * 0.24);
-    return [
-      { minX: box.minX, maxX: box.minX + wing, minZ: box.minZ, maxZ: box.maxZ, label: box.label, isBlockade: true },
-      { minX: box.maxX - wing, maxX: box.maxX, minZ: box.minZ, maxZ: box.maxZ, label: box.label, isBlockade: true },
-    ];
+/** Blockade local frame -> world (local +z faces the circuit; shared with oamaruTraffic.ts). */
+export function blockadeLocalToWorld(
+  blk: { x: number; z: number; yaw: number },
+  lx: number,
+  lz: number
+): { x: number; z: number } {
+  const sinY = Math.sin(blk.yaw);
+  const cosY = Math.cos(blk.yaw);
+  return { x: blk.x + lx * cosY + lz * sinY, z: blk.z - lx * sinY + lz * cosY };
+}
+
+/**
+ * Pre-Race pose of a blockade's parked dray, in the blockade's local frame (C-102).
+ * oamaruTraffic.ts places the visible dray from this and the Pre-Race collider is built from it,
+ * so what the player sees and what the car hits come from one number.
+ */
+export function blockadeOpenDrayPose(
+  blk: SideStreetBlockade,
+  idx: number
+): { localX: number; localZ: number; localYaw: number } {
+  const side = idx % 2 === 0 ? -1 : 1;
+  return {
+    localX: side * Math.min(4.55, blk.width * 0.5 - 1.45),
+    localZ: -2.2,
+    localYaw: idx % 2 === 0 ? 0.12 : -0.12,
+  };
+}
+
+/**
+ * Footprint of a parked dray in its own frame (+z towards the horse): bed 1.56 x 2.45 m centred at z -0.88,
+ * wheels of radius 0.56 just outside the bed. The shafts are left out; the horse has its own round collider.
+ */
+export const PARKED_DRAY_FOOTPRINT = { halfWidth: 1.0, zMin: -2.15, zMax: 0.6 } as const;
+
+function parkedDrayCollider(blk: SideStreetBlockade, idx: number): ColliderBox {
+  const pose = blockadeOpenDrayPose(blk, idx);
+  const yaw = blk.yaw + pose.localYaw;
+  const sinY = Math.sin(yaw);
+  const cosY = Math.cos(yaw);
+  const centre = blockadeLocalToWorld(blk, pose.localX, pose.localZ);
+  const f = PARKED_DRAY_FOOTPRINT;
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (const lx of [-f.halfWidth, f.halfWidth]) {
+    for (const lz of [f.zMin, f.zMax]) {
+      const wx = centre.x + lx * cosY + lz * sinY;
+      const wz = centre.z - lx * sinY + lz * cosY;
+      minX = Math.min(minX, wx);
+      maxX = Math.max(maxX, wx);
+      minZ = Math.min(minZ, wz);
+      maxZ = Math.max(maxZ, wz);
+    }
   }
-  const wing = Math.min(3.8, spanZ * 0.24);
-  return [
-    { minX: box.minX, maxX: box.maxX, minZ: box.minZ, maxZ: box.minZ + wing, label: box.label, isBlockade: true },
-    { minX: box.minX, maxX: box.maxX, minZ: box.maxZ - wing, maxZ: box.maxZ, label: box.label, isBlockade: true },
-  ];
-});
+  return { minX, maxX, minZ, maxZ, label: `${blk.id} parked dray`, isBlockade: true };
+}
+
+// Pre-Race collider list (C-102). Outside Race the sawhorse wings, barrel and crate are hidden (U-044)
+// and the crowd stands on the kerbs as pedestrians, so the only solid part of a half-built blockade
+// is its parked dray (plus the horse, a dynamic obstacle). The old shoulder-wing boxes stayed solid
+// after U-044 hid the wings: invisible walls 2 m in front of the Thames North End barrier.
+const PRE_RACE_WORLD_COLLIDERS: ColliderBox[] = [
+  ...WORLD_COLLIDERS.filter((box) => !box.isBlockade),
+  ...SIDE_STREET_BLOCKADES.flatMap((blk, idx) => (blk.hasCart ? [parkedDrayCollider(blk, idx)] : [])),
+];
 
 export function getActiveWorldColliders(trialMode: TrialMode): readonly ColliderBox[] {
   return trialMode === 'race' ? WORLD_COLLIDERS : PRE_RACE_WORLD_COLLIDERS;
