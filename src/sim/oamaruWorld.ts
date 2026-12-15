@@ -152,6 +152,37 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   terrainGeo.setAttribute('worn', new THREE.BufferAttribute(worn, 1));
   terrainGeo.computeVertexNormals();
 
+  const snowUniform = { value: 0 };
+  const applySnowMixShader = (
+    mat: THREE.MeshStandardMaterial,
+    snowWeight: number,
+    snowHex: number
+  ) => {
+    const snowAlbedo = new THREE.Color(snowHex);
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uSnowCover = snowUniform;
+      shader.uniforms.uSnowWeight = { value: snowWeight };
+      shader.uniforms.uSnowAlbedo = { value: snowAlbedo };
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          '#include <common>\nuniform float uSnowCover;\nuniform float uSnowWeight;\nuniform vec3 uSnowAlbedo;'
+        )
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+  if (uSnowCover > 0.001) {
+    float snowMix = clamp(uSnowCover * uSnowWeight, 0.0, 0.95);
+    float texLuma = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+    vec3 snowSurface = uSnowAlbedo * mix(0.84, 1.03, clamp(sqrt(max(texLuma, 0.0)), 0.0, 1.0));
+    diffuseColor.rgb = mix(diffuseColor.rgb, snowSurface, snowMix);
+  }`
+        );
+    };
+    mat.customProgramCacheKey = () => 'snow-surface';
+  };
+
+  const terrainSnowAlbedo = new THREE.Color(0xeef3f8);
   const terrainMat = track(
     new THREE.MeshStandardMaterial({
       map: textures.grass,
@@ -162,13 +193,15 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   );
   terrainMat.onBeforeCompile = (shader) => {
     shader.uniforms.wornMap = { value: textures.wornEarth };
+    shader.uniforms.uSnowCover = snowUniform;
+    shader.uniforms.uSnowAlbedo = { value: terrainSnowAlbedo };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float worn;\nvarying float vWorn;')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvWorn = worn;');
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nuniform sampler2D wornMap;\nvarying float vWorn;'
+        '#include <common>\nuniform sampler2D wornMap;\nvarying float vWorn;\nuniform float uSnowCover;\nuniform vec3 uSnowAlbedo;'
       )
       .replace(
         '#include <map_fragment>',
@@ -181,9 +214,19 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   #endif
   diffuseColor *= sampledDiffuseColor;
 #endif`
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+  if (uSnowCover > 0.001) {
+    float snowMix = clamp(uSnowCover * 0.9, 0.0, 0.95);
+    float texLuma = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+    vec3 snowSurface = uSnowAlbedo * mix(0.86, 1.03, clamp(sqrt(max(texLuma, 0.0)), 0.0, 1.0));
+    diffuseColor.rgb = mix(diffuseColor.rgb, snowSurface, snowMix);
+  }`
       );
   };
-  terrainMat.customProgramCacheKey = () => 'terrain-worn';
+  terrainMat.customProgramCacheKey = () => 'terrain-worn-snow';
   const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
   terrainMesh.receiveShadow = true;
   terrainMesh.userData.surfaceLabel = 'terrain';
@@ -236,6 +279,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       polygonOffsetUnits: -1,
     })
   );
+  applySnowMixShader(macadamMat, 0.8, 0xe4ebf2);
 
   const cobbleMat = track(
     new THREE.MeshStandardMaterial({
@@ -249,6 +293,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       polygonOffsetUnits: -2,
     })
   );
+  applySnowMixShader(cobbleMat, 0.8, 0xe2e9f0);
 
   const mudMat = track(
     new THREE.MeshStandardMaterial({
@@ -260,6 +305,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       polygonOffsetUnits: -1,
     })
   );
+  applySnowMixShader(mudMat, 0.72, 0xdee5ed);
 
   // Circuit & Precinct Streets (built directly from shared ROAD_RIBBON_SPECS)
   const roadMaterialMap = {
@@ -292,6 +338,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       polygonOffsetUnits: -2,
     })
   );
+  applySnowMixShader(footpathMat, 0.8, 0xe8eff6);
   const kerbMat = track(
     new THREE.MeshStandardMaterial({
       color: 0xb7aa92,
@@ -1177,6 +1224,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       metalness: 0.04,
     })
   );
+  applySnowMixShader(wharfMat, 0.72, 0xe2e9f0);
   const wharfDeck = new THREE.Mesh(
     track(
       new THREE.BoxGeometry(
@@ -1687,6 +1735,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       metalness: 0.45,
     })
   );
+  applySnowMixShader(ironRoofMat, 0.85, 0xe9eff5);
   const cNormalRedOxideRoof = new THREE.Color(0x7c3a2f);
   const redOxideRoofMat = track(
     new THREE.MeshStandardMaterial({
@@ -1696,6 +1745,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       metalness: 0.35,
     })
   );
+  applySnowMixShader(redOxideRoofMat, 0.85, 0xe9eff5);
   const archedWinMat = track(
     new THREE.MeshStandardMaterial({
       map: textures.archedWindow,
@@ -4306,7 +4356,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const cNormalTerrain = new THREE.Color(0xffffff);
   const cSnowTerrain = new THREE.Color(0xeef3f8);
   const cNormalRoad = new THREE.Color(0xffffff);
-  const cSnowRoad = new THREE.Color(0xd6dfe8);
+  const cSnowRoad = new THREE.Color(0xe6edf4);
   const cNormalRoof = new THREE.Color(0xffffff);
   const cSnowRoof = new THREE.Color(0xe9eff5);
 
@@ -4403,15 +4453,18 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       potholePuddleMat.metalness = 0.02;
 
       // Snow / winter frost accumulation across verges, roofs & road shoulders
-      terrainMat.color.copy(cNormalTerrain).lerp(cSnowTerrain, snowCover * 0.78);
-      footpathMat.color.copy(cNormalRoad).lerp(cSnowRoad, snowCover * 0.55);
-      macadamMat.color.copy(cNormalRoad).lerp(cSnowRoad, snowCover * 0.62);
-      cobbleMat.color.copy(cNormalRoad).lerp(cSnowRoad, snowCover * 0.45);
-      ironRoofMat.color.copy(cNormalRoof).lerp(cSnowRoof, snowCover * 0.85);
-      redOxideRoofMat.color.copy(cNormalRedOxideRoof).lerp(cSnowRoof, snowCover * 0.85);
-      cabbageMat.color.setHex(0xffffff).lerp(cSnowTerrain, snowCover * 0.5);
-      macrocarpaMat.color.setHex(0xffffff).lerp(cSnowTerrain, snowCover * 0.5);
-      saplingCardMat.color.setHex(0xffffff).lerp(cSnowTerrain, snowCover * 0.5);
+      const snowClamped = Math.max(0, Math.min(1, snowCover));
+      snowUniform.value = snowClamped;
+      terrainMat.color.copy(cNormalTerrain).lerp(cSnowTerrain, snowClamped * 0.9);
+      footpathMat.color.copy(cNormalRoad).lerp(cSnowRoad, snowClamped * 0.8);
+      macadamMat.color.copy(cNormalRoad).lerp(cSnowRoad, snowClamped * 0.8);
+      cobbleMat.color.copy(cNormalRoad).lerp(cSnowRoad, snowClamped * 0.8);
+      ironRoofMat.color.copy(cNormalRoof).lerp(cSnowRoof, snowClamped * 0.85);
+      redOxideRoofMat.color.copy(cNormalRedOxideRoof).lerp(cSnowRoof, snowClamped * 0.85);
+      tuftMat.color.setHex(0x6b6f3d).lerp(cSnowTerrain, snowClamped * 0.72);
+      cabbageMat.color.setHex(0xffffff).lerp(cSnowTerrain, snowClamped * 0.5);
+      macrocarpaMat.color.setHex(0xffffff).lerp(cSnowTerrain, snowClamped * 0.5);
+      saplingCardMat.color.setHex(0xffffff).lerp(cSnowTerrain, snowClamped * 0.5);
       const tSec = lastElapsedSec;
       const gasFlicker = 0.94 + 0.06 * Math.sin(tSec * 5.7) * Math.cos(tSec * 3.1);
       const gasFactor =

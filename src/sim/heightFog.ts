@@ -29,7 +29,12 @@ const FRAG_FOG = /* glsl */ `#ifdef USE_FOG
   float hfScale = hfAbove < 0.0
     ? mix(1.0, 1.75, clamp(-hfAbove / 2.2, 0.0, 1.0))
     : mix(1.0, 0.30, clamp(hfAbove / 10.0, 0.0, 1.0));
-  float hfDensity = fogDensity * hfScale;
+  // Keep clear/windy/cloudy days (fogDensity <= 0.007) strictly unchanged; in snow/fog
+  // (e.g. fogDensity 0.015 for 85 m visibility), stop thinning elevated air and lift
+  // effective density so distant objects like the wharf steamer vanish into haze.
+  float hfThick = smoothstep(0.007, 0.015, fogDensity);
+  hfScale = mix(hfScale, max(hfScale, 1.0), hfThick);
+  float hfDensity = fogDensity * hfScale * mix(1.0, 1.95, hfThick);
   float fogFactor = 1.0 - exp(-hfDensity * hfDensity * vFogDepth * vFogDepth);
   gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
 #endif`;
