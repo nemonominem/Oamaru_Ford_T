@@ -126,6 +126,49 @@ try {
     if (!(car.z < -171.5)) throw new Error(`car stopped at z ${car.z.toFixed(2)}, short of the edge`);
   });
 
+  // U-054: kiwi grudge with the car parked among the chasers. Real input: the handbrake is on from the
+  // scenario and no key is pressed; the people are only watched, never moved by a hook.
+  await step('U-054 kiwi grudge: chasers stop at the car side, nobody jumps, the parked car stays put', async () => {
+    const res = await page.evaluate(() => window.__oamaruQa.loadScenario('kiwi-grudge-standstill'));
+    if (res && res.ok === false) throw new Error(`loadScenario: ${res.error}`);
+    await page.evaluate(() => window.__oamaruQa.contactLog(true));
+    const car0 = await page.evaluate(() => window.__oamaruQa.captureState().car);
+    let prev = await page.evaluate(() => window.__oamaruQa.peoplePoints());
+    let maxJump = 0;
+    let jumpId = '';
+    let nearest = Infinity;
+    for (let chunk = 0; chunk < 40; chunk++) {
+      await page.evaluate(() => window.__oamaruQa.stepSim(15, 1 / 60));
+      const pts = await page.evaluate(() => window.__oamaruQa.peoplePoints());
+      const car = await page.evaluate(() => window.__oamaruQa.captureState().car);
+      const byId = new Map(prev.map((p) => [p.id, p]));
+      for (const p of pts) {
+        if (p.category !== 'walker') continue;
+        const q = byId.get(p.id);
+        if (q) {
+          const d = Math.hypot(p.x - q.x, p.z - q.z);
+          if (d > maxJump) {
+            maxJump = d;
+            jumpId = p.id;
+          }
+        }
+        nearest = Math.min(nearest, Math.hypot(p.x - car.x, p.z - car.z));
+      }
+      prev = pts;
+    }
+    const car1 = await page.evaluate(() => window.__oamaruQa.captureState().car);
+    const log = await page.evaluate(() => window.__oamaruQa.contactLog());
+    await page.screenshot({ path: `${OUT}/7-u054-grudge-standstill.png`, timeout: 90_000 }).catch(() => {});
+    await logShot('7-u054-grudge-standstill');
+    const carMoved = Math.hypot(car1.x - car0.x, car1.z - car0.z);
+    console.log(
+      `U-054: car moved ${carMoved.toFixed(3)} m; max walker step ${maxJump.toFixed(2)} m per 0.25 s (${jumpId}); nearest walker ${nearest.toFixed(2)} m; ${log.length} contacts`
+    );
+    if (carMoved > 0.05) throw new Error(`parked car moved ${carMoved.toFixed(3)} m (contacts ${JSON.stringify(log.slice(-5))})`);
+    // Running is at most 4.6 m/s (1.15 m per 0.25 s); a knock adds up to about 2 m. The old snap back was up to 28 m.
+    if (maxJump > 3.0) throw new Error(`${jumpId} moved ${maxJump.toFixed(2)} m in 0.25 s`);
+  });
+
   // C-068: on a touch tablet the minimap header buttons need a 44x44 px hit area and must not overlap.
   await step('tablet 820x1180 touch: minimap header buttons are at least 44x44 and do not overlap', async () => {
     const tablet = await browser.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true });
