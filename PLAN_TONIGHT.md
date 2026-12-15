@@ -4,7 +4,9 @@ Written Tue 15 Dec ~07:45 NZ by a light check (runs/2026-12-15-am.md). The 07:23
 
 Main = **66410fa** (PR #17), CI green on GitHub (type check, build, sim tests, smoke). PR #18 (doc-only: C-103 lighting row in ISSUES.md) may be merged on top; it changes no code. Live is still **v1.9.4**; dev is v1.9.5.
 
-Run with this routine's chat OPEN in the Claude desktop app (the pane must be visible). If `browser.show()` returns false, stop at once, log it and tell Gilles.
+Republish decision: see "## Republish decision" (written by the morning pass). From Wed 16 Dec the Mac never runs the driving gate; it republishes only a GO sha it finds in sync, after the voice checks. A hidden pane does not stop the run.
+
+Wed 16 Dec: the morning pass is paused until Thu 17 Dec 16:00 NZ, so there is no GO decision for Wed night: NO-GO (no morning gate); Gemini passes and pushes go ahead.
 
 ## Files Gemini must not edit (both nights)
 `src/components/OamaruViewport.tsx`, `src/sim/physics.ts`, `src/sim/oamaruTraffic.ts`, `src/sim/terrain.ts`, `src/sim/audio.ts`, `src/sim/driverRig.ts`, anything under `tools/assets/` except numbers and colours in `tools/assets/specs/*.json`, `public/models/*.glb`, the Schedule section of `ISSUES.md`. Reason: the regressions C-102, U-054, U-055, U-051 and C-092 live in the first five files, and a half-done C-102 fix is waiting for the next Claude pass.
@@ -65,7 +67,7 @@ Same as Tuesday steps 1 to 4. Read last night's `runs/2026-12-15-pm.md`.
 
 ### Gemini workload
 1. **Leftovers first:** any of Tuesday's passes 1 to 3 not finished (restart a quota-cut pass from scratch). The MOOD.md research slice runs again last if Tuesday's did not finish.
-2. **U-023 part 1b (L): Help overlay.** Files: `src/help/` (Markdown topics), `src/App.tsx` (F1 opens it and pauses), `src/components/WorkshopSheet.tsx` (a Help button and the hint deep links), `src/components/StartShieldModal.tsx` (a Help link).
+2. **U-023 part 1b (L): Help overlay. DONE Tue 15 night (f555508, fixed-unverified); skip.** Files: `src/help/` (Markdown topics), `src/App.tsx` (F1 opens it and pauses), `src/components/WorkshopSheet.tsx` (a Help button and the hint deep links), `src/components/StartShieldModal.tsx` (a Help link).
    > U-023 part 1b. Help topics as Markdown under `src/help/` (getting started, driving the Model T, cameras and head-look, recordings and postcards, Race and Free drive), compiled at build time; each section has a stable anchor. F1 opens a Help overlay that pauses the game; Esc closes it. Each setting hint's `helpAnchor` opens the overlay at its section. Key tables are generated from the live key map, not typed by hand; if that map lives in `OamaruViewport.tsx`, leave the key tables out and note it in the row for Claude.
 3. **C-066 part 1 (L), only if budget is left:** streetscape, roadway and verandas. Files: `src/sim/oamaruWorld.ts`, `src/sim/textures.ts`.
    > C-066 part 1 (see Details). Thames and Tyne Street roadway as pale unsealed shingle with ruts and dust, kerb and channel; continuous verandas with fascia signboards. Sign texts only from the HISTORY.md building and shop-name register or H-039; no bar, beer or pub signs (dry town, H-010). Keep mortar grain, soot and wall bills (AGENTS.md section 3).
