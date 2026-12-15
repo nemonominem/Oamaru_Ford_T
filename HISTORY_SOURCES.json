@@ -1,0 +1,2036 @@
+{
+  "about": "Generated from HISTORY.md by tools/build_history_sources.py. Do not edit by hand: edit HISTORY.md and rerun. One record per finding, sources split and linked, for the source log and the future freeze-and-point history cards (HISTORY_CARDS.json).",
+  "count": 70,
+  "summary": {
+    "by_status": {
+      "partly": 1,
+      "refuted": 4,
+      "unverified": 6,
+      "verified": 59
+    },
+    "sources_needing_a_link": [
+      "H-001: Wikipedia, Trams in New Zealand (Oamaru not listed; 1914 systems: Auckland, Wellington, Christchurch, Dunedin, Invercargill, Napier, Whanganui, Gisborne)",
+      "H-001: Te Ara, Public transport: Electric trams",
+      "H-002: Te Ara, Public transport, page 3",
+      "H-006: Engineering NZ, Oamaru Harbour Breakwater",
+      "H-007: NZR standard",
+      "H-007: Te Ara, railways",
+      "H-009: Culture Waitaki, Oamaru Gasworks c.1908 (first lit with gas 16 May 1876; second gasometer 1878)",
+      "H-009: Oamaru Gasworks Act 1875 (municipal gasworks)",
+      "H-009: Oamaru Borough Council minutes 1879-86 (gas lamps at every cross street on Thames Street)",
+      "H-009: NZETC Cyclopedia of NZ, Otago volume (streets lit by 92 lamps, c.1905)",
+      "H-010: NZHistory, The no-license era 1893-1911 (Oamaru carried no-licence in 1905, 63 per cent)",
+      "H-010: NZHistory (the 1905 poll banned sale from 1906)",
+      "H-010: The Press, 18 Jun 1962 (Queen's Hotel was a private hotel while Oamaru was unlicensed)",
+      "H-010: ODT (prohibition lasted until the 1960s)",
+      "H-011: ODT, Earthworks open door to brewery's past (North Otago Brewery, closed 1915; earlier names Waitaki Brewery, Oamaru Brewery, North Otago Brewing Co)",
+      "H-013: NZHistory, Oamaru bank buildings (side by side since 1883)",
+      "H-014: Waitaki Museum & Archive (Culture Waitaki), \"Railway in North Otago\": southbound train crossing lower Thames Street, 1911, Itchen Street corner (record notes keepers until 10 Nov 1963)",
+      "H-015: Rail Heritage Trust, Oamaru Station",
+      "H-016: Culture Waitaki, Railway bridge over Oamaru Creek near Thames Street (1876 photo)",
+      "H-016: Oamaru Rail bridge over creek c.1910",
+      "H-017: ODT, 17 Dec 1948 (Severn Street railway crossing)",
+      "H-018: Engineering NZ, Oamaru Harbour Breakwater",
+      "H-018: NZETC Cyclopedia, Oamaru Harbour Board",
+      "H-018: Te Ara, Oamaru harbour 2002 (Holmes Wharf 1907)",
+      "H-019: Wikipedia, South Island Limited (express locomotive succession)",
+      "H-019: Te Ara, The steam age (Q 1901 and A 1906 Pacifics; F class)",
+      "H-019: Progress, 1 Sep 1911 (V class on the Dunedin-Christchurch express)",
+      "H-019: Wikipedia, NZR F class",
+      "H-020: Wikipedia, Main South Line and Kurow Branch",
+      "H-021: Te Ara, Motor sport (Earliest motor sports)",
+      "H-022: ODT, The fast and the furious",
+      "H-022: NZ Herald (Whanganui Chronicle), Enough to drive you round the bend",
+      "H-022: Dispatches, Motorists' early brushes with the law",
+      "H-023: Beaded Wheels no. 31 (Sep 1962), Otago Motoring in the Early Days",
+      "H-024: Wikipedia, Ford Model T engine",
+      "H-024: Ford Manual (1919, Gutenberg)",
+      "H-024: Henry Ford Museum via CNN Money gallery",
+      "H-025: The Henry Ford, 1910 Ford Model T race car (Kulick)",
+      "H-026: Te Ara, Street life (Colonial street life 1840-1914)",
+      "H-028: Otago Witness, 19 Feb 1908",
+      "H-029: Te Ara, Street life (Colonial street life 1840-1914)",
+      "H-031: Waitaki District Council, Heritage factsheet: Paint and colour",
+      "H-033: Wikipedia, Oamaru Opera House",
+      "H-034: American Heritage, Secrets of the Model T",
+      "H-034: MTFCA forum (owners, secondary)",
+      "H-035: Wikipedia, Ford Model T engine",
+      "H-036: ODT, Wheels in motion (A. Trapeznik)",
+      "H-036: Te Ara, Streets and lighting (Street construction and surfaces)",
+      "H-038: Culture Waitaki street photographs c.1910-1915",
+      "H-039: Culture Waitaki photographs and captions c.1909-1915",
+      "H-039: Oamaru Mail advertisements Dec 1913-Feb 1914",
+      "H-040: Culture Waitaki photographs c.1906-1915",
+      "H-041: Culture Waitaki photographs 1908-1913 (station taxis 1912)",
+      "H-044: Culture Waitaki, Star and Garter building, Itchen Street (acc. 103456)",
+      "H-045: Culture Waitaki, Oamaru Harbour View from Signal Station, c.1900 (acc. 1930P)",
+      "H-045: Wikipedia, Cape Wanbrow",
+      "H-048: Waitaki architecture brochure 2021",
+      "H-051: Te Ara, Timekeeping (NZ Mean Time adopted 1868)",
+      "H-052: To check: Heritage NZ List entries for each church",
+      "H-052: Papers Past (Oamaru Mail, North Otago Times 1910-1915) for bell-ringing, service times and the Post Office clock",
+      "H-052: Waitaki District Council heritage brochures",
+      "H-052: ODT, Oamaru: For whom the bells toll",
+      "H-055: Wikipedia, St Patrick's Basilica, Oamaru",
+      "H-057: Environmental History NZ, Gorse: a prickly subject (2014)",
+      "H-057: Wikipedia, Gorse in New Zealand",
+      "H-058: Wikipedia, Oamaru",
+      "H-058: Te Ara, Otago places (North Otago)"
+    ]
+  },
+  "findings": [
+    {
+      "id": "H-001",
+      "domain": "3. Railway and tramways",
+      "topic": "Trams",
+      "claim": "Oamaru had an urban passenger tramway in 1914",
+      "status": "refuted",
+      "status_class": "refuted",
+      "detail": "-",
+      "sources": [
+        {
+          "label": "Wikipedia, Trams in New Zealand (Oamaru not listed; 1914 systems: Auckland, Wellington, Christchurch, Dunedin, Invercargill, Napier, Whanganui, Gisborne)",
+          "type": "encyclopedia (secondary)",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Te Ara, Public transport: Electric trams",
+          "type": "reference work",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-002",
+      "domain": "3. Railway and tramways",
+      "topic": "Trams",
+      "claim": "Electric trams elsewhere in NZ by 1914 used overhead trolley wires",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "Context: an electric tram needed public power and overhead wires",
+      "sources": [
+        {
+          "label": "Te Ara, Public transport, page 3",
+          "type": "reference work",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-003",
+      "domain": "5. Lighting and night",
+      "topic": "Electricity",
+      "claim": "Oamaru municipal electricity (street lighting, power lines) operating in 1914",
+      "status": "refuted",
+      "status_class": "refuted",
+      "detail": "Scheme debated in 1914; first pole 1917; scheme set in motion October 1918",
+      "sources": [
+        {
+          "label": "Oamaru Mail, 24 Apr 1914 (letter debating the scheme): paperspast OAM19140424.2.64.1",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19140424.2.64.1"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "North Otago Times, 23 Jul 1917 (first pole): NOT19170723.2.34",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/NOT19170723.2.34"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Evening Star, 1 Oct 1918 (scheme set in motion): ESD19181001.2.49.1",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/ESD19181001.2.49.1"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "NZ Herald, 1 Oct 1918: NZH19181001.2.44",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/NZH19181001.2.44"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-004",
+      "domain": "3. Railway and tramways",
+      "topic": "Railway",
+      "claim": "Railway served the town and harbour; replacement station on Humber Street opened October 1900",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "-",
+      "sources": [
+        {
+          "label": "Heritage New Zealand, List 2295, Oamaru Railway Station (Former)",
+          "type": "heritage register",
+          "links": [
+            "https://www.heritage.org.nz/list-details/2295/"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-005",
+      "domain": "2. Harbour",
+      "topic": "Railway",
+      "claim": "Industrial breakwater tramway completed by June 1872",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "A construction tramway, not a passenger tram; its 1914 status is unverified",
+      "sources": [
+        {
+          "label": "Heritage New Zealand, List 4882, Oamaru Harbour Breakwater and Macandrew Wharf",
+          "type": "heritage register",
+          "links": [
+            "https://www.heritage.org.nz/list-details/4882/"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-006",
+      "domain": "2. Harbour",
+      "topic": "Railway",
+      "claim": "By 1914 the breakwater line was integrated into regular harbour sidings",
+      "status": "partly verified (see H-018)",
+      "status_class": "partly",
+      "detail": "NZR operated the breakwater line for many years after 1884; exact 1914 layout unverified",
+      "sources": [
+        {
+          "label": "Engineering NZ, Oamaru Harbour Breakwater",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-007",
+      "domain": "3. Railway and tramways",
+      "topic": "Railway",
+      "claim": "NZR gauge was 3 ft 6 in (1067 mm)",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "1.067 m between rails",
+      "sources": [
+        {
+          "label": "NZR standard",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Te Ara, railways",
+          "type": "reference work",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-008",
+      "domain": "3. Railway and tramways",
+      "topic": "Railway",
+      "claim": "Lines ran down Humber Street, Harbour Street and along the waterfront to the wharves",
+      "status": "unverified",
+      "status_class": "unverified",
+      "detail": "Needs a dated photograph or track plan",
+      "sources": [
+        {
+          "label": "-",
+          "type": "none yet",
+          "links": [],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-009",
+      "domain": "5. Lighting and night",
+      "topic": "Lighting",
+      "claim": "Oamaru streets were gas-lit in 1914",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "Gasworks first lit 16 May 1876, second gasometer 1878; gas lamps at every cross street on Thames Street; 92 street lamps c.1905. Mantle type in 1914 (flat flame or incandescent mantle) unverified",
+      "sources": [
+        {
+          "label": "Culture Waitaki, Oamaru Gasworks c.1908 (first lit with gas 16 May 1876; second gasometer 1878)",
+          "type": "archive photo or record",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Oamaru Gasworks Act 1875 (municipal gasworks)",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Oamaru Borough Council minutes 1879-86 (gas lamps at every cross street on Thames Street)",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "NZETC Cyclopedia of NZ, Otago volume (streets lit by 92 lamps, c.1905)",
+          "type": "reference work",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-010",
+      "domain": "11. Licensing and humour (dry town)",
+      "topic": "Licensing",
+      "claim": "Oamaru was a no-licence (dry) district in 1914",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "No public bars and no sale of liquor in town from 1906; hotels ran as private or temperance hotels and boarding houses; sly grog in no-licence towns (H-032)",
+      "sources": [
+        {
+          "label": "NZHistory, The no-license era 1893-1911 (Oamaru carried no-licence in 1905, 63 per cent)",
+          "type": "reference work",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "NZHistory (the 1905 poll banned sale from 1906)",
+          "type": "reference work",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Heritage NZ List 4689 (Criterion survived as a temperance hotel after 1906)",
+          "type": "heritage register",
+          "links": [
+            "https://www.heritage.org.nz/list-details/4689/"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "The Press, 18 Jun 1962 (Queen's Hotel was a private hotel while Oamaru was unlicensed)",
+          "type": "newspaper",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "ODT (prohibition lasted until the 1960s)",
+          "type": "newspaper",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-011",
+      "domain": "6. Industry and edges",
+      "topic": "Brewery",
+      "claim": "A brewery operated in Oamaru in 1914",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "North Otago Brewery (block between Ribble and Dee streets, est. 1876), closed 1915; earlier names Waitaki Brewery, Oamaru Brewery, North Otago Brewing Co. Crown Brewery unverified",
+      "sources": [
+        {
+          "label": "ODT, Earthworks open door to brewery's past (North Otago Brewery, closed 1915; earlier names Waitaki Brewery, Oamaru Brewery, North Otago Brewing Co)",
+          "type": "newspaper",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-012",
+      "domain": "4. Civic and commercial buildings",
+      "topic": "Banks",
+      "claim": "The Colonial Bank still traded in Oamaru in 1914",
+      "status": "refuted",
+      "status_class": "refuted",
+      "detail": "The Bank of New Zealand bought the Colonial Bank in 1895 and occupied its building until 1969; the 1914 sign read Bank of New Zealand",
+      "sources": [
+        {
+          "label": "Heritage NZ List 2279, Colonial Bank of New Zealand (Former)",
+          "type": "heritage register",
+          "links": [
+            "https://www.heritage.org.nz/list-details/2279/"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-013",
+      "domain": "4. Civic and commercial buildings",
+      "topic": "Banks",
+      "claim": "The National Bank traded from the former Bank of Otago building on Thames Street",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "National Bank of New Zealand next to the Bank of New South Wales (both R. A. Lawson porticoes), side by side since 1883",
+      "sources": [
+        {
+          "label": "Heritage NZ List 363 (taken over by the National Bank in 1873)",
+          "type": "heritage register",
+          "links": [
+            "https://www.heritage.org.nz/list-details/363/"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "NZHistory, Oamaru bank buildings (side by side since 1883)",
+          "type": "reference work",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-014",
+      "domain": "3. Railway and tramways",
+      "topic": "Railway",
+      "claim": "The Main South Line crossed lower Thames Street on the level, at the Itchen Street corner, in 1911",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "At grade, not a bridge; staffed by crossing keepers until 10 Nov 1963. Gates or signals unverified",
+      "sources": [
+        {
+          "label": "Waitaki Museum & Archive (Culture Waitaki), \"Railway in North Otago\": southbound train crossing lower Thames Street, 1911, Itchen Street corner (record notes keepers until 10 Nov 1963)",
+          "type": "archive photo or record",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-015",
+      "domain": "3. Railway and tramways",
+      "topic": "Railway",
+      "claim": "Station layout in 1914",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "Humber Street through station (George Troup design), first used 29 Oct 1900; before that, trains from the south reversed from the Thames Street crossing into the first station at the foot of Wansbeck Street, which then became the NZR goods office. A station footbridge (pedestrian, not a road bridge) was approved in 1908 and replaced in 1924",
+      "sources": [
+        {
+          "label": "Heritage NZ List 2295, Oamaru Railway Station (Former)",
+          "type": "heritage register",
+          "links": [
+            "https://www.heritage.org.nz/list-details/2295/"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Rail Heritage Trust, Oamaru Station",
+          "type": "heritage register",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-016",
+      "domain": "3. Railway and tramways",
+      "topic": "Railway",
+      "claim": "A railway bridge crossed Oamaru Creek near Thames Street",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "A low rail bridge over the creek beside the Thames Street road bridge (1861, widened 1876)",
+      "sources": [
+        {
+          "label": "Culture Waitaki, Railway bridge over Oamaru Creek near Thames Street (1876 photo)",
+          "type": "archive photo or record",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Oamaru Rail bridge over creek c.1910",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Heritage NZ List 2305, Thames Street Bridge",
+          "type": "heritage register",
+          "links": [
+            "https://www.heritage.org.nz/list-details/2305/"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-017",
+      "domain": "3. Railway and tramways",
+      "topic": "Railway",
+      "claim": "A road overbridge carried a street over the railway in 1914 Oamaru",
+      "status": "unverified (no evidence)",
+      "status_class": "unverified",
+      "detail": "No evidence. The documented 1911 crossing of lower Thames Street is at grade; the only documented bridge over the tracks is the 1908 station footbridge. Severn Street also had a level crossing (documented 1948; 1914 status unverified)",
+      "sources": [
+        {
+          "label": "H-014, H-015",
+          "type": "inference from another finding",
+          "links": [],
+          "findings": [
+            "H-014",
+            "H-015"
+          ],
+          "needs_link": false
+        },
+        {
+          "label": "ODT, 17 Dec 1948 (Severn Street railway crossing)",
+          "type": "newspaper",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-018",
+      "domain": "2. Harbour",
+      "topic": "Railway",
+      "claim": "Breakwater and harbour lines in 1914",
+      "status": "verified (in part)",
+      "status_class": "verified",
+      "detail": "The breakwater line was the first line to operate (1870s) and was run by NZR for many years after 1884; wharves in 1914: Macandrew, Normanby, Sumpter, Cross and Holmes (1907). Exact 1914 siding layout unverified",
+      "sources": [
+        {
+          "label": "Heritage NZ List 2295",
+          "type": "heritage register",
+          "links": [
+            "https://www.heritage.org.nz/list-details/2295/"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Engineering NZ, Oamaru Harbour Breakwater",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "NZETC Cyclopedia, Oamaru Harbour Board",
+          "type": "reference work",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Te Ara, Oamaru harbour 2002 (Holmes Wharf 1907)",
+          "type": "reference work",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-019",
+      "domain": "3. Railway and tramways",
+      "topic": "Locomotives",
+      "claim": "Locomotives on Oamaru's railway in 1914",
+      "status": "verified (classes); unverified (specific engines)",
+      "status_class": "verified",
+      "detail": "Main-line expresses (Christchurch-Dunedin) were worked by tender engines: N class from 1885, then U and UB, then Q (1901, 4-6-2) and A (1906, 4-6-2); a V class was photographed on the express in 1911. F class 0-6-0 tank engines moved to shunting as larger engines arrived (one sold to the Oamaru Harbour Board in 1934). Which engine shunted Oamaru in 1914 is unverified",
+      "sources": [
+        {
+          "label": "Wikipedia, South Island Limited (express locomotive succession)",
+          "type": "newspaper",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Te Ara, The steam age (Q 1901 and A 1906 Pacifics; F class)",
+          "type": "reference work",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Progress, 1 Sep 1911 (V class on the Dunedin-Christchurch express)",
+          "type": "newspaper",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Wikipedia, NZR F class",
+          "type": "encyclopedia (secondary)",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-020",
+      "domain": "3. Railway and tramways",
+      "topic": "Railway",
+      "claim": "Branch lines near Oamaru in 1914",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "Kurow branch from Pukeuri (north of town); Ngapara/Tokarahi branches from Waiareka Junction (south). Both junctions are outside the town map",
+      "sources": [
+        {
+          "label": "Wikipedia, Main South Line and Kurow Branch",
+          "type": "encyclopedia (secondary)",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-021",
+      "domain": "10. Motor competition and law",
+      "topic": "Racing",
+      "claim": "How motor competition was run in NZ around 1914",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "Reliability trials between towns, hill climbs (timed single runs), beach speed events (New Brighton), and gymkhanas on trotting grounds (Addington 1905). Not street circuits",
+      "sources": [
+        {
+          "label": "Te Ara, Motor sport (Earliest motor sports)",
+          "type": "reference work",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "goldenera.fi hill-climb list (Signal Hill, Dunedin, 22 Nov 1913, Vauxhall Prince Henry, 36.0 s)",
+          "type": "other",
+          "links": [
+            "https://goldenera.fi"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-022",
+      "domain": "10. Motor competition and law",
+      "topic": "Law",
+      "claim": "Racing on public streets in 1914",
+      "status": "refuted (illegal)",
+      "status_class": "refuted",
+      "detail": "Motor Cars Regulation Act 1902: \"reasonable\" speed, limits set by local by-laws (for example 8 mph; lower at corners and intersections); offenders charged with \"furious driving\" and fined",
+      "sources": [
+        {
+          "label": "ODT, The fast and the furious",
+          "type": "newspaper",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "NZ Herald (Whanganui Chronicle), Enough to drive you round the bend",
+          "type": "newspaper",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Dispatches, Motorists' early brushes with the law",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-023",
+      "domain": "10. Motor competition and law",
+      "topic": "Racing",
+      "claim": "Motor events in North Otago",
+      "status": "verified (in part)",
+      "status_class": "verified",
+      "detail": "An Oamaru motor hill-climb was run alongside a sports programme (cycling, piping, dancing, wrestling) in 1907; informal Kurow races between a Buick and a doctor's Ford are remembered (undated). Exact 1914 local events unverified",
+      "sources": [
+        {
+          "label": "Otago Witness, 11 Dec 1907 (OW19071211.2.268)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OW19071211.2.268"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Beaded Wheels no. 31 (Sep 1962), Otago Motoring in the Early Days",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-024",
+      "domain": "9. Vehicles and the Ford T",
+      "topic": "Ford T",
+      "claim": "1914 Model T performance and controls",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "About 20 hp; top speed about 40-45 mph; hand throttle and spark-advance levers under the steering wheel; foot brake acts on the transmission",
+      "sources": [
+        {
+          "label": "Wikipedia, Ford Model T engine",
+          "type": "encyclopedia (secondary)",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Ford Manual (1919, Gutenberg)",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Henry Ford Museum via CNN Money gallery",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-025",
+      "domain": "9. Vehicles and the Ford T",
+      "topic": "Ford T",
+      "claim": "Ford factory racing and speed parts in 1914",
+      "status": "verified (factory); unverified (parts)",
+      "status_class": "verified",
+      "detail": "Ford ended its own racing in 1913; local racers stripped cars to lighten them. Overhead-valve speed heads are a later fashion",
+      "sources": [
+        {
+          "label": "The Henry Ford, 1910 Ford Model T race car (Kulick)",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-026",
+      "domain": "8. People and street life",
+      "topic": "Street life",
+      "claim": "Saturday night in Oamaru",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "Shops open until 10 p.m.; the whole town turned out to window-shop and mingle; crowds paraded Thames Street; the North Otago Pipe Band marched up and down Thames Street (New Year's Eve 1910)",
+      "sources": [
+        {
+          "label": "Te Ara, Street life (Colonial street life 1840-1914)",
+          "type": "reference work",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Oamaru Mail, 3 Jan 1911 (OAM19110103.2.22)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19110103.2.22"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-027",
+      "domain": "8. People and street life",
+      "topic": "Street life",
+      "claim": "Bands playing in Thames Street in the evening",
+      "status": "verified (practice); date unverified",
+      "status_class": "verified",
+      "detail": "A band (the \"Navals' Band\") played in Thames Street for an hour from 7.30 p.m. during the holiday season",
+      "sources": [
+        {
+          "label": "Oamaru Mail, holiday-season issue (newspapers.com OCR page 953257817; exact date unverified)",
+          "type": "newspaper",
+          "links": [
+            "https://newspapers.com"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-028",
+      "domain": "8. People and street life",
+      "topic": "Street life",
+      "claim": "Weekly half-holiday",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "Shops: Thursday afternoon was Oamaru's statutory shop half-holiday in 1914 (the Inspector of Shops moved it to Friday 1 Jan 1915 'instead of this afternoon', Thursday 31 Dec); chemists might reopen 7-9 p.m. that day. In a holiday week the half-holiday could be dropped: before Easter 1914 a Thames Street shop stayed open on Thursday until 9 p.m. and shut Good Friday, Easter Saturday and Easter Monday. Polling day, Thu 10 Dec 1914, was a half-holiday from noon with hotels shut noon-7 p.m. (a national notice, 7 Dec, moved every district's half-holiday to that Thursday). Factories: Oamaru chose Thursday in 1908. Streets quiet on Thursday afternoon",
+      "sources": [
+        {
+          "label": "Oamaru Mail, 31 Dec 1914 (OAM19141231.2.22), 7 Apr 1914 (OAM19140407.2.32.4), 23 Nov 1914 (OAM19141123.2.25), 7 Dec 1914 (OAM19141207.2.34.1)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19141231.2.22",
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19140407.2.32.4",
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19141123.2.25",
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19141207.2.34.1"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Otago Witness, 19 Feb 1908",
+          "type": "newspaper",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-029",
+      "domain": "8. People and street life",
+      "topic": "Street life",
+      "claim": "Sounds, smells and surfaces of NZ town streets",
+      "status": "verified (general NZ)",
+      "status_class": "verified",
+      "detail": "Horses as the street's engines: snorting, hooves, manure smell; dust in summer and mud in winter; wandering dogs",
+      "sources": [
+        {
+          "label": "Te Ara, Street life (Colonial street life 1840-1914)",
+          "type": "reference work",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-030",
+      "domain": "8. People and street life",
+      "topic": "Street life",
+      "claim": "Traffic mix in 1914 South Island towns",
+      "status": "verified (Christchurch, Invercargill)",
+      "status_class": "verified",
+      "detail": "Bicycles in large numbers, ridden by both sexes, with trams, motor cars and horse cabs (Christchurch lunch rush, March 1914); horse carts still common beside electric trams in Invercargill. Oamaru had no trams (H-001): bicycles, carts, drays, cabs and a few cars",
+      "sources": [
+        {
+          "label": "Sun (Christchurch), 10 Mar 1914, The Lunch Rush (SUNCH19140310.2.40)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/SUNCH19140310.2.40"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Invercargill post office square photo note (whatsoninvers.nz)",
+          "type": "other",
+          "links": [
+            "https://whatsoninvers.nz"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-031",
+      "domain": "7. Materials, colour and weathering",
+      "topic": "Colour",
+      "claim": "Colours of North Otago buildings up to the Edwardian period",
+      "status": "verified (heritage guidance)",
+      "status_class": "verified",
+      "detail": "Whitestone unpainted or limewashed in pale colours; rendered and weatherboard walls cream, dark cream, fawn, pale green, beige; doors and sashes dark red, frames and sills dark green or brown; corrugated iron unpainted or red oxide; Edwardian schemes in three colours",
+      "sources": [
+        {
+          "label": "Waitaki District Council, Heritage factsheet: Paint and colour",
+          "type": "heritage register",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-032",
+      "domain": "8. People and street life",
+      "topic": "Street life",
+      "claim": "Night-soil carts and sly grog in 1914 no-licence towns",
+      "status": "verified (Invercargill)",
+      "status_class": "verified",
+      "detail": "Night-soil carters collected at night; sly-grog prosecutions were routine news in no-licence Invercargill (same regime as Oamaru, H-010)",
+      "sources": [
+        {
+          "label": "Southland Times, 6 Mar 1914 (ST19140306.2.21)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/ST19140306.2.21"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-033",
+      "domain": "5. Lighting and night",
+      "topic": "Lighting",
+      "claim": "Private electric lighting before the 1918 municipal scheme",
+      "status": "verified (one building)",
+      "status_class": "verified",
+      "detail": "The 1907 Opera House was lit by electricity while the adjoining Town Hall and council chambers were gas-lit. Refines H-003: a few buildings had their own electric light; streets stayed gas",
+      "sources": [
+        {
+          "label": "Wikipedia, Oamaru Opera House",
+          "type": "encyclopedia (secondary)",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-034",
+      "domain": "9. Vehicles and the Ford T",
+      "topic": "Ford T",
+      "claim": "Model T cooling",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "Thermosyphon cooling with no water pump (only the first 2,500 cars of 1909 had one). Not very effective on hot days: water turned to steam and escaped down the overflow pipe. The system is open (not pressurised), blows excess coolant overboard and slowly uses water, so owners topped up the radiator often. Boiling over is common at slow parade speeds",
+      "sources": [
+        {
+          "label": "fordmodelt.net, The Ford Model T cooling system",
+          "type": "other",
+          "links": [
+            "https://fordmodelt.net"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "American Heritage, Secrets of the Model T",
+          "type": "heritage register",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "MTFCA forum (owners, secondary)",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-035",
+      "domain": "9. Vehicles and the Ford T",
+      "topic": "Ford T",
+      "claim": "Gravity-fed fuel",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "No fuel pump: with a low tank a T could not climb a steep hill, so drivers climbed it in reverse",
+      "sources": [
+        {
+          "label": "Wikipedia, Ford Model T engine",
+          "type": "encyclopedia (secondary)",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-036",
+      "domain": "8. People and street life",
+      "topic": "Street life",
+      "claim": "Dust, manure and street cleaning",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "Street dust was largely dried, powdered horse manure (Dunedin); in summer dust was a severe nuisance and water carts damped it; dung was mostly picked up with pans and brooms; horse-drawn street sweepers worked after midnight, raising clouds of dust (Wellington, 1913)",
+      "sources": [
+        {
+          "label": "ODT, Wheels in motion (A. Trapeznik)",
+          "type": "newspaper",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Te Ara, Streets and lighting (Street construction and surfaces)",
+          "type": "reference work",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Dominion, 22 Nov 1913 (DOM19131122.2.29)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/DOM19131122.2.29"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-037",
+      "domain": "3. Railway and tramways",
+      "topic": "Railway",
+      "claim": "Train movements at Oamaru station on a weekday around 1914",
+      "status": "unverified (pattern from 1889-1892 and 1916 tables, medium confidence; exact 1914 table not yet found)",
+      "status_class": "unverified",
+      "detail": "Roughly 12-16 scheduled movements on a weekday and none on Sunday: Main South Line (Christchurch-Dunedin express each way about 2-3 p.m., plus slower Dunedin, Palmerston, Timaru and Studholme trains), the Kurow branch, the Ngapara/Tokarahi branch (some days only), goods trains, harbour-siding shunting, livestock specials on show days",
+      "sources": [
+        {
+          "label": "Oamaru Mail station tables (OAM18890829.2.9, OAM18910608.2.9)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OAM18890829.2.9",
+            "https://paperspast.natlib.govt.nz/newspapers/OAM18910608.2.9"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "North Otago Times, 13 Nov 1916, show-day notice (NOT19161113.2.27.3: Timaru 3.45 pm, Kurow 4.10 pm, evening Ngapara)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/NOT19161113.2.27.3"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "ODT, 28 Nov 1914, Dunedin District alterations (ODT19141128.2.68.6)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/ODT19141128.2.68.6"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-038",
+      "domain": "1. Town plan and streets",
+      "topic": "Monuments",
+      "claim": "South African War (Troopers') Memorial in the middle of Thames Street",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "Unveiled 2 Feb 1905 by the Governor, Lord Plunket; stands in the middle of the Thames St roadway on a tall stepped plinth with a column and a trooper figure on top; carts and cars pass on both sides (photographs c.1910-1915)",
+      "sources": [
+        {
+          "label": "nzhistory.govt.nz, Oamaru South African War memorial",
+          "type": "reference work",
+          "links": [
+            "https://nzhistory.govt.nz"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Culture Waitaki street photographs c.1910-1915",
+          "type": "archive photo or record",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-039",
+      "domain": "7. Materials, colour and weathering",
+      "topic": "Streetscape",
+      "claim": "Thames Street fabric c.1910-1914",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "Roadway unsealed pale shingle/macadam with ruts and dust, kerb and channel at the footpaths; continuous shop verandas with fascia signboards (e.g. SINGER SEWING MACHINE); hotels with two-storey cast-iron verandas (Globe); business names seen 1909-13: Swan, Empire and Globe hotels, Waitaki House, Oamaru House, J R Sewell Chemist and Druggist, NOFCA building (Thames/Coquet), Andrew Fraser, G. Snadden, South British Insurance, Singer",
+      "sources": [
+        {
+          "label": "Culture Waitaki photographs and captions c.1909-1915",
+          "type": "archive photo or record",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Oamaru Mail advertisements Dec 1913-Feb 1914",
+          "type": "newspaper",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-040",
+      "domain": "7. Materials, colour and weathering",
+      "topic": "Streetscape",
+      "claim": "Poles, lamps and trees in 1914",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "Timber telephone/telegraph poles with several crossarms, no power lines before the municipal scheme of 30 Sep 1918; gas lamps on posts at the kerb; young plane trees in white guards stood in Thames Street by June 1914 (H-068; corrected 15 Dec 2026, was 'only c.1915')",
+      "sources": [
+        {
+          "label": "Culture Waitaki photographs c.1906-1915",
+          "type": "archive photo or record",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Evening Star 1 Oct 1918 (ESD19181001.2.49.1)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/ESD19181001.2.49.1"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "H-009",
+          "type": "inference from another finding",
+          "links": [],
+          "findings": [
+            "H-009"
+          ],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-041",
+      "domain": "8. People and street life",
+      "topic": "Traffic",
+      "claim": "Traffic mix in the main streets 1910-1913",
+      "status": "verified (photographic)",
+      "status_class": "verified",
+      "detail": "Main-street traffic sparse and mostly horse-drawn (drays, gigs, cabs, cyclists); motor taxis clustered at the railway station by 1912",
+      "sources": [
+        {
+          "label": "Culture Waitaki photographs 1908-1913 (station taxis 1912)",
+          "type": "archive photo or record",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-042",
+      "domain": "8. People and street life",
+      "topic": "War",
+      "claim": "Declaration of war reaches Oamaru, Wed 5 Aug 1914",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "News came through about 5 p.m. after the evening paper had gone to press; the Mayor (W. H. Frith) called a public meeting by bellman, circulars and North Otago Times extras; 8 p.m. Opera House packed beyond capacity, 10th Regiment Band and North Otago Pipe Band played in Thames St; after midnight a crowd at the North Otago Times office read the bulletin board and war map; full moon",
+      "sources": [
+        {
+          "label": "Oamaru Mail 6 Aug 1914 (OAM19140806.2.35)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19140806.2.35"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "North Otago Times 6 Aug 1914 (NOT19140806.2.36), 8 Aug 1914 (NOT19140808.2.41)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/NOT19140806.2.36",
+            "https://paperspast.natlib.govt.nz/newspapers/NOT19140808.2.41"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "nzhistory.govt.nz, NZ enters WWI",
+          "type": "reference work",
+          "links": [
+            "https://nzhistory.govt.nz"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-043",
+      "domain": "8. People and street life",
+      "topic": "War",
+      "claim": "Troop-train send-off, Mon 17 Aug 1914",
+      "status": "verified (departure time unverified)",
+      "status_class": "verified",
+      "detail": "About 100 Oamaru men entrained for the Dunedin mobilisation camp at Tahuna Park, seen off by an immense crowd; Middle School pupils lined the Severn Street railway crossing to cheer their teacher Lieut Cowan; train departure time not yet found",
+      "sources": [
+        {
+          "label": "NZ Tablet 20 Aug 1914 (NZT19140820.2.47)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/NZT19140820.2.47"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "North Otago Times 19 Aug 1914 (NOT19140819.2.19)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/NOT19140819.2.19"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-044",
+      "domain": "4. Civic and commercial buildings",
+      "topic": "Hotels",
+      "claim": "Star and Garter Hotel, Itchen Street, in 1914",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "Masonic Hall and hotel built 1866-68 to R. A. Lawson's design (hotel opened 14 Jul 1868) at 13-17 Itchen St; its street (north) facade faces Itchen St; J. G. Flett's bookshop building stands beside it at 19A Itchen St. It operated as a hotel until gutted by fire on 14 Feb 1915 (in 1914 without a liquor licence, H-010); the facade was stabilised and left empty until after the war, then the Returned Soldiers' Association and (c.1920) the Lyric Hall used it. Not a Thames St corner building",
+      "sources": [
+        {
+          "label": "Heritage NZ List 3219, Star and Garter Hotel (Former)",
+          "type": "heritage register",
+          "links": [
+            "https://www.heritage.org.nz/list-details/3219/"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Heritage NZ List 4880, Star and Garter Stables (Former)",
+          "type": "heritage register",
+          "links": [
+            "https://www.heritage.org.nz/list-details/4880/"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Culture Waitaki, Star and Garter building, Itchen Street (acc. 103456)",
+          "type": "archive photo or record",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-045",
+      "domain": "2. Harbour",
+      "topic": "Harbour signals",
+      "claim": "Structures on Cape Wanbrow by 1914",
+      "status": "verified (signal hut c.1900); unverified (lookout, shelter, lighthouse)",
+      "status_class": "verified",
+      "detail": "A harbour signal hut stood on Cape Wanbrow c.1900 (a photograph was taken from it looking northwest over the harbour); a small shed stored the signal flags (later used as the Friendly Bay carnival ticket box). No source found for a stone viewing pavilion, shelter or lighthouse on the cape in 1914; the gun emplacement and magazine are Second World War",
+      "sources": [
+        {
+          "label": "Culture Waitaki, Oamaru Harbour View from Signal Station, c.1900 (acc. 1930P)",
+          "type": "archive photo or record",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Wikipedia, Cape Wanbrow",
+          "type": "encyclopedia (secondary)",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-046",
+      "domain": "2. Harbour",
+      "topic": "Shipping",
+      "claim": "A steamer named Oamaru (s.s. Oamaru) traded to Oamaru in 1914",
+      "status": "unverified (no evidence)",
+      "status_class": "unverified",
+      "detail": "Vessels named Oamaru found are sailing ships (registered Dunedin 1864; Glasgow 1874, iron three-masted ship, ON 71682; Auckland 1878); their voyage records end in 1890. The Union Steam Ship Co. sailings advertisement in the Oamaru Mail of 2 Jun 1914 names Wanaka, Kowhai, Taviuni and Flora (one more name illegible) and no Oamaru",
+      "sources": [
+        {
+          "label": "shipindex.org, Oamaru",
+          "type": "other",
+          "links": [
+            "https://shipindex.org"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Oamaru Mail, 2 Jun 1914, p. 4 (OAM19140602.2.36.1)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19140602.2.36.1"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-047",
+      "domain": "1. Town plan and streets",
+      "topic": "Survey",
+      "claim": "Origin of the town plan",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "Laid out in 1858 by the Otago provincial surveyor John Turnbull Thomson, who named the streets after British rivers; first sections sold in 1859, between Tyne and Tees Streets. The land seaward of Tyne Street was the Oamaru Harbour Board's 1874 endowment; Harbour Street was its first subdivision, leased to fund the Board. Whether that land was reclaimed is not stated",
+      "sources": [
+        {
+          "label": "Te Ara, Oamaru (node 32914)",
+          "type": "reference work",
+          "links": [
+            "https://teara.govt.nz/en/node/32914"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Heritage NZ List 7064, Oamaru Historic Area",
+          "type": "heritage register",
+          "links": [
+            "https://www.heritage.org.nz/list-details/7064/"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-048",
+      "domain": "1. Town plan and streets",
+      "topic": "Streets",
+      "claim": "Thames Street Bridge over Oamaru Creek",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "Single stone arch, 7.32 m span, at the south end of Thames Street, linking it to the old Tyne Street centre. Built 1861, 5.5 m wide; widened in 1876 to 40.24 m (two survey chains are 40.23 m), with footpaths on both sides of a wide roadway",
+      "sources": [
+        {
+          "label": "Heritage NZ List 2305, Thames Street Bridge",
+          "type": "heritage register",
+          "links": [
+            "https://www.heritage.org.nz/list-details/2305/"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Waitaki architecture brochure 2021",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-049",
+      "domain": "1. Town plan and streets",
+      "topic": "Streets",
+      "claim": "Building-to-building width of Thames Street in 1914",
+      "status": "unverified (inference from H-048: about 40 m, two chains)",
+      "status_class": "unverified",
+      "detail": "The bridge was widened to carry the street, so two chains is likely, but no survey plan or 1914 measurement has been read yet",
+      "sources": [
+        {
+          "label": "H-048 (inference only)",
+          "type": "inference from another finding",
+          "links": [],
+          "findings": [
+            "H-048"
+          ],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-050",
+      "domain": "1. Town plan and streets",
+      "topic": "Streets",
+      "claim": "Which streets were busy after 1900",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "The Humber Street station (opened 1900) made Thames Street the business centre and left Tees, Tyne, Harbour and Itchen Streets \"marooned\"; new building in the area had largely stopped by 1885",
+      "sources": [
+        {
+          "label": "Heritage NZ List 7064, Oamaru Historic Area",
+          "type": "heritage register",
+          "links": [
+            "https://www.heritage.org.nz/list-details/7064/"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-051",
+      "domain": "5. Lighting and night",
+      "topic": "Time standard",
+      "claim": "1914 New Zealand Mean Time (GMT+11:30) and Oamaru solar noon",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "New Zealand Mean Time (GMT+11:30, 172°30'E) was adopted on 2 Nov 1868 and used in 1914 (daylight saving began in 1927); at Oamaru (~170.97°E) mean solar noon is ~12:06 NZMT (~12.1 h)",
+      "sources": [
+        {
+          "label": "Te Ara, Timekeeping (NZ Mean Time adopted 1868)",
+          "type": "reference work",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-052",
+      "domain": "5. Lighting and night",
+      "topic": "Churches and bells",
+      "claim": "Which churches stood in or near the game area (Harbour, Tyne, Itchen, Thames, Severn Streets) in 1914, where, and with what towers or spires; whether the Chief Post Office clock struck the hours or chimed in 1914; whether any church rang bells for services, and when",
+      "status": "unverified (to research for C-107)",
+      "status_class": "unverified",
+      "detail": "Candidates from memory only, none checked: St Luke's Anglican (Tees and Itchen Streets; date of its spire), St Paul's Presbyterian, Columba Presbyterian, St Patrick's Catholic Basilica (whether its dome existed in 1914). The Post Office clock tower itself is verified for 1914 (building register, Heritage NZ List 2294); whether it struck is not",
+      "sources": [
+        {
+          "label": "To check: Heritage NZ List entries for each church",
+          "type": "heritage register",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Papers Past (Oamaru Mail, North Otago Times 1910-1915) for bell-ringing, service times and the Post Office clock",
+          "type": "newspaper",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Waitaki District Council heritage brochures",
+          "type": "heritage register",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": true
+    },
+    {
+      "id": "H-052",
+      "domain": "4. Civic and commercial buildings",
+      "topic": "Clock",
+      "claim": "Post Office clock and bells",
+      "status": "verified (bells, 1903); unverified (quarter chimes in 1914)",
+      "status_class": "verified",
+      "detail": "Tower added 1894; the clock and chimes, paid from John McLean of Redcastle's bequest, were started in September 1903; four chiming bells and one hour bell; clockwork by W. Littlejohn & Son, Wellington. A modern article says the clock rang every 15 minutes; whether it chimed the quarters in 1914 is not stated",
+      "sources": [
+        {
+          "label": "Heritage NZ List 2294, Oamaru Chief Post Office (Former)",
+          "type": "heritage register",
+          "links": [
+            "https://www.heritage.org.nz/list-details/2294/"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "ODT, Oamaru: For whom the bells toll",
+          "type": "newspaper",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": true
+    },
+    {
+      "id": "H-053",
+      "domain": "4. Civic and commercial buildings",
+      "topic": "Churches",
+      "claim": "St Luke's Anglican Church, Tees and Itchen Streets",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "Nave begun 1865 (consecrated 1866), lengthened 1875-76 with a temporary timber chancel; Itchen Street stone wall 1901; spire (127 ft) and stone chancel completed 1913. Bells not stated",
+      "sources": [
+        {
+          "label": "Heritage NZ List 4365, St Luke's Anglican Church",
+          "type": "heritage register",
+          "links": [
+            "https://www.heritage.org.nz/list-details/4365/"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-054",
+      "domain": "4. Civic and commercial buildings",
+      "topic": "Churches",
+      "claim": "St Paul's Presbyterian Church, Coquet Street",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "Designed by Thomas Forrester, built 1874-76, consecrated 20 Feb 1876; the planned front tower was never built; a tourelle with a tall slated polygonal roof has a gallery \"in which to hang a bell\"; spire rebuilt 1909; renovated 1913",
+      "sources": [
+        {
+          "label": "Heritage NZ List 2300, St Paul's Presbyterian Church",
+          "type": "heritage register",
+          "links": [
+            "https://www.heritage.org.nz/list-details/2300/"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-055",
+      "domain": "4. Civic and commercial buildings",
+      "topic": "Churches",
+      "claim": "St Patrick's Catholic church (now Basilica) in 1914",
+      "status": "verified (secondary)",
+      "status_class": "verified",
+      "detail": "Foundation stone 1893; nave dedicated 18 Nov 1894; portico and front domes 1903; permanent sanctuary, sacristies and main dome 1917-18 (opened 8 Dec 1918). In 1914 it had the nave and portico with two front domes, no main dome. Stands at the head of Usk Street",
+      "sources": [
+        {
+          "label": "Wikipedia, St Patrick's Basilica, Oamaru",
+          "type": "encyclopedia (secondary)",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-056",
+      "domain": "4. Civic and commercial buildings",
+      "topic": "Gardens",
+      "claim": "Oamaru Public Gardens and band rotunda",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "Gardens opened 1876 on a 34-acre reserve from the 1858 survey; octagonal timber band rotunda with shingled roof built 1912-13 (39 Chelmer St); the 10th Regimental Band first used it in January 1913; the rotunda was the centrepiece of the welcome for the Governor's 1914 visit",
+      "sources": [
+        {
+          "label": "Heritage NZ List 7154, Band Rotunda",
+          "type": "heritage register",
+          "links": [
+            "https://www.heritage.org.nz/list-details/7154/"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-057",
+      "domain": "6. Industry and edges",
+      "topic": "Countryside",
+      "claim": "Gorse and hawthorn hedges on farm boundaries",
+      "status": "verified (general NZ and Otago; Oamaru district unverified)",
+      "status_class": "verified",
+      "detail": "A regulation of the early 1850s required Crown land leased to smallholders to be fenced with gorse or hawthorn; in late 19th-century Otago gorse fences gave shelter; gorse hedges and windbreaks on the Canterbury Plains from the 1850s; seed still planted deliberately into the 1900s; the Noxious Weeds Act 1900 turned opinion, but gorse kept an exemption and farmers went on using it",
+      "sources": [
+        {
+          "label": "Environmental History NZ, Gorse: a prickly subject (2014)",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Wikipedia, Gorse in New Zealand",
+          "type": "encyclopedia (secondary)",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-058",
+      "domain": "6. Industry and edges",
+      "topic": "Countryside",
+      "claim": "Whitestone quarries and North Otago exports",
+      "status": "verified (secondary)",
+      "status_class": "verified",
+      "detail": "Oamaru stone quarried especially near Weston; export trade in wool and grain from the 1860s; Totara Estate, 8 km south, processed the carcasses for NZ's first frozen meat shipment (1882)",
+      "sources": [
+        {
+          "label": "Wikipedia, Oamaru",
+          "type": "encyclopedia (secondary)",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Te Ara, Otago places (North Otago)",
+          "type": "reference work",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-059",
+      "domain": "2. Harbour",
+      "topic": "Shipping",
+      "claim": "Port traffic at Oamaru in 1914",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "Harbourmaster's monthly returns: 16 steamers (to late Jan 1914); 19 steamers, 14,675 tons, cargo 2,353 tons in and 2,357 tons out (to end of Mar); 17 steamers, 12,483 tons, plus the Kia Ora (to late May): about four steamer calls a week. Mostly coastal cargo: coal in (Waitomo 1,500 tons; Poherua 400 tons from Westport), timber in (Kowhai), produce out to Wellington, Wanganui, New Plymouth, the West Coast and Auckland (Wanaka took 750 tons of produce, 31 Mar); Corinna, Breeze, Taviuni, Petone regular callers. Ships arrived and sailed at any hour (arrivals 1 a.m., 6 a.m., 8 p.m., 10.10 p.m.; sailings 2 a.m., 4 a.m., 11 a.m.), often loading and leaving within hours. The Oamaru Mail printed ARRIVALS, DEPARTURES and NOTES columns. No sea passengers seen in these columns",
+      "sources": [
+        {
+          "label": "Oamaru Mail, NOTES: 27 Jan 1914 (OAM19140127.2.16.7), 31 Mar 1914 (OAM19140331.2.19.6), 26 May 1914 (OAM19140526.2.22.7)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19140127.2.16.7",
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19140331.2.19.6",
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19140526.2.22.7"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "read 15 Dec 2026 (OCR)",
+          "type": "access note",
+          "links": [],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-060",
+      "domain": "2. Harbour",
+      "topic": "Shipping",
+      "claim": "Overseas frozen-meat steamers from May 1914",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "The Harbour Board was told the Shaw Savill steamers of the Kia Ora class (Kia Ora, Mamari, Matatua) would now include Oamaru among their loading ports, the Kia Ora first, about 18 May 1914; until then 30,000 carcases a season had gone by rail to other ports. The Board's pilot worked from an oil launch (F. Steele's); chairman Joseph Williams; rough stone for harbour works came by rail from Port Chalmers quarries",
+      "sources": [
+        {
+          "label": "Oamaru Mail, 28 Apr 1914, Oamaru Harbor Board (OAM19140428.2.19)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19140428.2.19"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-061",
+      "domain": "2. Harbour",
+      "topic": "Harbour events",
+      "claim": "Oamaru regatta, Easter Saturday 11 Apr 1914",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "Fine morning, spoiled afternoon; gate £11 (£14 in 1913). Races: cruisers' yachts (Marita, Myrtle), first-class yachts over 12 miles (Ripple, Matua, Annis), a local fishermen's race over 6 miles (boats Kate, Nora, Alice, Waikana, Marion), Oamaru Boating Club fours, punt and rowing races for the training-ship Amokura boys. HMS Pyramus (Commander Lord Kelburn) was in port and left for Lyttelton on 13-14 Apr. So: local fishing boats and yachts were kept at Oamaru",
+      "sources": [
+        {
+          "label": "Oamaru Mail, 13 Apr 1914, The Regatta (OAM19140413.2.37)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19140413.2.37"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "14 Apr 1914, Departures (OAM19140414.2.18.4)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19140414.2.18.4"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-062",
+      "domain": "4. Civic and commercial buildings",
+      "topic": "Shops",
+      "claim": "Businesses advertising a Thames Street address in 1914",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "Eber Glass, London House (drapery, boots, slippers, country orders by post); T. Boyd Dunlop, dentist, London House (9 a.m.-5 p.m.); J. M'Diarmid, boot manufacturer, opposite the Post Office; N. M. Hood, tailor; W. and A. Miller, tailors; E. A. Fox, dealer; W. A. Dimick, saddlery and horse covers; Perks', fishmonger (oysters, fish, mutton birds); Thorne's, confectioner; D. Simpson's (furniture, toys, prams); F. G. Marshall, jeweller; G. and T. Young, jewellers; M'Kenzie's (cycles); H. Brown's Leader Cycle Works; R. J. Collis; G. L. Grenfell, undertaker; Dainty Studio (photographer); Opera Hairdressing Saloon (Good, 'tonsorial artist'); W. H. Hill. Named in a Council lamp report: Dewar's Garage, the North Otago Foundry, the Polytechnic Building, J. Bulleid and Co. Elsewhere: Jas. Mair's shop, Coquet Street; Jas. Williams, Humber Street; T. and P. Dairy Co., Severn Street; Jas. Craig and Co. Ltd (trade not shown). Exact positions along the street unverified except M'Diarmid",
+      "sources": [
+        {
+          "label": "Oamaru Mail advertisement columns, 21-31 Mar 1914 (e.g. OAM19140325.2.65.5, OAM19140321.2.38.7, OAM19140330.2.6.2), 7 Apr 1914 (OAM19140407.2.32.4), 4 Apr 1914 (OAM19140404.2.39.4), 11-30 Jun 1914 (e.g. OAM19140626.2.62.7, OAM19140627.2.59.6), Nov-Dec 1914 (OAM19141118.2.34.6, OAM19141226.2.43.7, OAM19141102.2.26)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19140325.2.65.5",
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19140321.2.38.7",
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19140330.2.6.2",
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19140407.2.32.4",
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19140404.2.39.4",
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19140626.2.62.7",
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19140627.2.59.6",
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19141118.2.34.6",
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19141226.2.43.7",
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19141102.2.26"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Council report 13 Jun 1914 (OAM19140613.2.2)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19140613.2.2"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-063",
+      "domain": "4. Civic and commercial buildings",
+      "topic": "People",
+      "claim": "Named public figures in Oamaru in 1914",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "W. H. Frith, Mayor; C. W. Kent, Town Clerk; Joseph Williams, Harbour Board chairman (members included Brown, Lane, Mackay, Livingstone, Milligan, Frith); Senior Sergeant Stagpoole, police; A. E. Waite, Inspector of Shops and Factories; F. W. Ongley, solicitor in the Magistrate's Court; J. Sherwin, secretary of the Citizens' Committee (band)",
+      "sources": [
+        {
+          "label": "Oamaru Mail, 4 Apr 1914 (OAM19140404.2.39.4), 28 Apr 1914 (OAM19140428.2.19), 27 May 1914 (OAM19140527.2.28), 31 Dec 1914 (OAM19141231.2.22), 14 Mar 1914 (OAM19140314.2.59.4)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19140404.2.39.4",
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19140428.2.19",
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19140527.2.28",
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19141231.2.22",
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19140314.2.59.4"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-064",
+      "domain": "4. Civic and commercial buildings",
+      "topic": "Lighting",
+      "claim": "Lamplighter and gas lamps in 1914",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "The Borough advertised for a lamplighter in March 1914, the schedule of duties held by the Manager at the (Borough) Gasworks. In June 1914 the Gasworks Manager asked for extra gas lamps in Thames Street between Ribble Street and the Post Office, at Dewar's Garage, Eden Street, the North Otago Foundry, the Polytechnic Building and J. Bulleid and Co., to stand in the middle of the road between the trees, and two lamps to be lit on the Monument",
+      "sources": [
+        {
+          "label": "Oamaru Mail, 14 and 16 Mar 1914 (OAM19140314.2.59.4, OAM19140316.2.59.6)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19140314.2.59.4",
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19140316.2.59.6"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Oamaru Borough Council, 13 Jun 1914 (OAM19140613.2.2)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19140613.2.2"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-065",
+      "domain": "6. Industry and edges",
+      "topic": "Countryside",
+      "claim": "Stock sale days in North Otago, 1914",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "Weekly: Waiareka Railway Junction, Tuesdays (no sale in Oamaru town on the list). Monthly: Ngapara 1st Thursday, Palmerston 1st Monday, Duntroon 2nd Friday. Same Tuesday at Waiareka in 1921-22. Special stock trains ran to the Dunedin Show (Tue 24 Nov 1914, 1.10 p.m. from Oamaru, passenger car attached)",
+      "sources": [
+        {
+          "label": "Otago Witness, 2 Sep 1914, Stock and Grazing Notes (OW19140902.2.35.6)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OW19140902.2.35.6"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "29 Nov 1921 (OW19211129.2.27)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OW19211129.2.27"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Oamaru Mail, 21 Nov 1914 (OAM19141121.2.42.5)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19141121.2.42.5"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-066",
+      "domain": "6. Industry and edges",
+      "topic": "Countryside",
+      "claim": "Harvest timing, 1914 season",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "Early Feb: grain market quiet awaiting the new crop, first new-season wheat line sold (300-400 sacks, Tuscan and velvet); no new oats yet. Mid-Feb: wet weather had checked the cereals, hot weather now drying the stooks at Oamaru. Early Mar: many farmers fully occupied with the harvest; lambs backward, freezing works not yet full",
+      "sources": [
+        {
+          "label": "Otago Witness, 11 Feb 1914, Oamaru Markets (inside OW19140211.2.58.21)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OW19140211.2.58.21"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Oamaru Mail, 14 Feb 1914 (OAM19140214.2.14), 3 Mar 1914 (OAM19140303.2.29)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19140214.2.14",
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19140303.2.29"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-067",
+      "domain": "6. Industry and edges",
+      "topic": "Industry",
+      "claim": "Pukeuri freezing works, 1914",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "Christchurch Meat Company's new works at Pukeuri, near Oamaru, celebrated with a luncheon for over a thousand guests on 5 Mar 1914",
+      "sources": [
+        {
+          "label": "Sun (Christchurch), 6 Mar 1914 (SUNCH19140306.2.102)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/SUNCH19140306.2.102"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-068",
+      "domain": "8. People and street life",
+      "topic": "Streetscape",
+      "claim": "Plane trees in Thames Street by 1914",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "Young plane trees stood in Thames Street in white guards by June 1914 and were disputed: letters to the editor (Jun 1914) over leaf-spot and whether ratepayers should decide; a correspondent cited the mud Thames Street made 'without trees'. On Sat 18 Jul 1914 a bolting horse and trap from the lower end of the street swerved towards the trees and pulled up 'at the sight of the white guards'",
+      "sources": [
+        {
+          "label": "Oamaru Mail, 19 Jun 1914, Trees in Thames Street (OAM19140619.2.41.1)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19140619.2.41.1"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "24 Jun 1914 (OAM19140624.2.4.1)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19140624.2.4.1"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "22 Jul 1914 (OAM19140722.2.19)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19140722.2.19"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-069",
+      "domain": "8. People and street life",
+      "topic": "Events",
+      "claim": "Entertainments and outings in 1914",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "Picture shows at the Opera House (Universal Pictures, 'Fedora', 28 May; Gaumont war scenes, Sep), 6d and 1s; illustrated town-planning lecture at the Opera House, 16 Mar; Citizens' Committee meeting to appoint a new bandmaster, 19 Mar; North Otago A&P Show opened 19 Nov (52nd; cold wind); Kurow Jockey Club spring meeting Thu 1 Oct with special trains from Oamaru at 8 and 8.40 a.m.; Easter regatta (H-061); Christmas Day school picnics in the district",
+      "sources": [
+        {
+          "label": "Oamaru Mail, 28 May 1914 (OAM19140528.2.60.5), 29 Sep 1914 (OAM19140929.2.38.4), 16 Mar 1914 (OAM19140316.2.59.6), 14 Mar 1914 (OAM19140314.2.59.4), 28 Dec 1914 (OAM19141228.2.30)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19140528.2.60.5",
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19140929.2.38.4",
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19140316.2.59.6",
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19140314.2.59.4",
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19141228.2.30"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Otago Witness, 25 Nov 1914 (OW19141125.2.32.16)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OW19141125.2.32.16"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    }
+  ]
+}

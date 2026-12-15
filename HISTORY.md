@@ -12,6 +12,7 @@ The town must be historically accurate. This register records what is verified, 
 4. When in doubt, leave it out.
 5. Findings only (Gilles, 6 Dec 2026). This file holds facts, their status and sources. What the game does with a finding (Adopt, Adapt, Licence, Reject) is recorded in APPLICATIONS.md as A-NNN entries, with the issue IDs that implement it. Never write a game decision here, and never use an unverified finding in an Adopt application.
 6. The one declared fantasy is the Oamaru Motor Carnival (the Race, L-001 below). Everything outside it follows the findings.
+7. Source log (Gilles, 15 Dec 2026). Every finding keeps its sources in the Source column, with a Papers Past article ID, Heritage NZ list number, archive object number or URL wherever one exists, so each can be opened again. `HISTORY_SOURCES.json` is the source log generated from this file by `python3 tools/build_history_sources.py` (run it after every change; `--check` fails if it is stale). It lists every finding with its sources split out and linked, and the sources still missing a link. It feeds the planned freeze-and-point history cards: the player freezes the game, points at a building, ship, sign or field, and gets a short card on its history with its sources. Cards (future `HISTORY_CARDS.json`, hand-written) name the H IDs they rest on and the game objects they attach to (for example the plaque IDs in `src/sim/historicalBuildings.ts`); only verified findings may back a card.
 
 ## Findings by domain
 
