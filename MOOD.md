@@ -1,6 +1,6 @@
 # MOOD.md - Place bible for Oamaru and its countryside, 1914
 
-Status: first draft, 15 Dec 2026 (Gilles: "You really need to capture the mood and feel of Oamaru streets in 1914 and of the immediately surrounding countryside"; "Start the draft"). Owner: Claude (research and review). Builders: any coding pass, Claude or Gemini.
+Status: first draft, 15 Dec 2026; second pass the same afternoon from 1914 newspapers read in Papers Past (H-059 to H-069; Gilles: "Manage this using MOOD.md as root"). (Gilles: "You really need to capture the mood and feel of Oamaru streets in 1914 and of the immediately surrounding countryside"; "Start the draft"). Owner: Claude (research and review). Builders: any coding pass, Claude or Gemini.
 
 ## 0. What this file is for and how to use it
 
@@ -25,7 +25,7 @@ Rules for passes:
 4. Anything that recurs (a line, a bell, a passer-by) varies (Varied lines rule, `AGENTS.md` §3).
 5. New facts go to `HISTORY.md` first, then get a line here.
 
-Architecture note (for the build after the Thu 17 Dec reset). Today the date is computed once (`climate.ts`, `gameState.ts`: `weekday`, `isMarketDay`, `isSunday`) and nothing reads it. The intended pipeline is one table, `src/sim/townRhythm.ts`, keyed by (day type from `RACE_DAYS.md` or `climate.ts`, hour), giving per-zone density and mix for pedestrians, vehicles and animals, shop state (open, closed, half-day), bells due, smoke level and soundscape layers. `oamaruTraffic.ts`, `oamaruWorld.ts` (window and lamp state), `audio.ts` and `streetVoices.ts` read that table and hard-code nothing. The tables in section 4 are its first contents. Not built yet; tracked as a gap (G-01). `src/sim/raceDays.ts` from `RACE_DAYS.md` does not exist yet either; when it lands, `townRhythm.ts` takes its day type from it.
+Architecture note (for the build after the Thu 17 Dec reset). Today the date is computed once (`climate.ts`, `gameState.ts`: `weekday`, `isMarketDay`, `isSunday`) and nothing reads it. The intended pipeline is one table, `src/sim/townRhythm.ts`, keyed by (day type from `RACE_DAYS.md` or `climate.ts`, hour), giving per-zone density and mix for pedestrians, vehicles and animals, shop state (open, closed, half-day), bells due, smoke level and soundscape layers. `oamaruTraffic.ts`, `oamaruWorld.ts` (window and lamp state), `audio.ts` and `streetVoices.ts` read that table and hard-code nothing. The tables in section 4 are its first contents; a JSON draft of them is `research/town-rhythm-seed-2026-12-15.json` on branch `qa`, derived from this file (this file wins). Not built yet; tracked as a gap (G-01). `src/sim/raceDays.ts` from `RACE_DAYS.md` does not exist yet either; when it lands, `townRhythm.ts` takes its day type from it.
 
 ## 1. The whole town in one paragraph
 
@@ -40,9 +40,12 @@ Each zone lists: who is about, vehicles and animals, signs and fronts, surfaces 
 - **V** The business centre after the Humber Street station opened in 1900 (H-050). Wide street, about two chains between buildings (H-049 is still U, inferred from the bridge width H-048).
 - **V** Pale unsealed shingle or macadam roadway with ruts and dust, kerb and channel at the footpaths; continuous shop verandas with fascia signboards; hotels with two-storey cast-iron verandas (H-039).
 - **V** Civic set pieces: Chief Post Office with its clock tower (tower 1894, clock and chimes started September 1903, H-052); Bank of New South Wales and National Bank porticoes side by side (H-013, register); Oamaru Town Hall and Opera House, 1907, electrically lit inside while the street is gas-lit (H-033); Athenaeum; Courthouse; South African War memorial standing in the middle of the roadway, traffic passing on both sides (H-038).
-- **V** Gas lamps on posts at the kerb at every cross street; timber telephone and telegraph poles with several crossarms; no power lines; no street trees before about 1915 (H-009, H-040).
+- **V** Gas lamps on posts at the kerb at every cross street, more being added in mid-1914 in the middle of the road between the trees, and two lamps on the Troopers' Memorial (H-064); timber telephone and telegraph poles with several crossarms; no power lines (H-009, H-040).
+- **V** Young plane trees in white timber guards along Thames Street by June 1914, new and argued over in the paper; a bolting trap once pulled up at the sight of the white guards (H-068).
+- **V** Shop fronts with names, from 1914 advertisements (H-062): Eber Glass's London House (drapery; T. Boyd Dunlop, dentist, also at London House); J. M'Diarmid, boot manufacturer, opposite the Post Office; tailors N. M. Hood and W. and A. Miller; Perks' fish shop (oysters, mutton birds); Thorne's confectioner; Simpson's furniture; jewellers F. G. Marshall and G. and T. Young; two cycle shops (M'Kenzie's, H. Brown's Leader Cycle Works); W. A. Dimick, saddler; G. L. Grenfell, undertaker; the Dainty Studio, photographer; the Opera Hairdressing Saloon; Dewar's Garage; the North Otago Foundry; the Polytechnic Building; J. Bulleid and Co. Only M'Diarmid's position is known: put the others along the street in any order, never one name twice.
 - **V** Traffic: sparse and mostly horse-drawn (drays, gigs, cabs), many cyclists of both sexes; motor taxis waiting at the railway station by 1912 (H-030, H-041).
 - **V** The railway crosses lower Thames Street on the level at the Itchen Street corner, with a crossing keeper (H-014). The Thames Street bridge over Oamaru Creek at the south end is a stone arch with footpaths (H-048), with a low rail bridge beside it (H-016).
+- **V** People who may be named in lines or signs (H-063): Mayor W. H. Frith, Town Clerk C. W. Kent, Senior Sergeant Stagpoole, Inspector of Shops A. E. Waite, Harbour Board chairman Joseph Williams.
 - **D** Who is about on a weekday: farmers in town on business (felt hats, waistcoats, boots), clerks and bank staff (bowlers, stiff collars), women shopping in long skirts and hats, delivery boys on bicycles, a newsboy near the newspaper offices, the constable. Children only before and after school hours.
 - **D** Sounds: hooves on shingle, iron tyres crunching, harness jingle, bicycle bells, shop doorbells, a dog barking, the Post Office clock on the quarters and hours (section 4.3), gulls carried up from the harbour. No motor hum as a background: the Ford is the loudest machine in the street.
 - **D** Dirt: dried dung dust in summer, mud and puddled ruts in winter (H-029, H-036, V in general NZ). Dust settles on verandas and window ledges; manure is swept into heaps by the kerb.
@@ -60,6 +63,9 @@ Each zone lists: who is about, vehicles and animals, signs and fronts, surfaces 
 
 - **V** Breakwater built 1871-1884 (H-005; Wikipedia, Oamaru); wharves in 1914: Macandrew, Normanby, Sumpter, Cross and Holmes (1907) (H-018).
 - **V** Export trade in wool and grain since the 1860s (H-058). Union Steam Ship Co. coastal steamers called (sailing advertisement, 2 Jun 1914, H-046); no steamer named Oamaru (H-046).
+- **V** Rhythm of the port (H-059): about four coastal steamers a week (16-19 a month), each in for a few hours to a day or so. Coal in from Westport, timber in, grain, flour and produce out to Wellington, Auckland and the West Coast; cargo in and out about equal. Ships come and go at any hour, often 1-6 a.m.: when a ship is in at night the wharf is lit and working. No passengers by sea: travellers use the train.
+- **V** From May 1914 large Shaw Savill frozen-meat steamers (Kia Ora, Mamari, Matatua) load at Oamaru (H-060): an occasional big ship among the coasters. The pilot goes out in an oil launch.
+- **V** Small craft kept in the harbour: local fishing boats (Kate, Nora, Alice, Waikana, Marion raced in the April regatta), yachts, the Boating Club's rowing fours (H-061).
 - **D** Who: wharf labourers, carters, a harbour official, a ship's officer, fishermen. Animals: gulls in numbers, the wharf geese of TOUCHES.md, dogs.
 - **D** Sounds and smells: swell against the piles, hawsers creaking, a steamer's whistle, winch chatter when a ship works, tar, coal smoke, fish, wet wool.
 
@@ -87,7 +93,8 @@ Each zone lists: who is about, vehicles and animals, signs and fronts, surfaces 
 ### 2.7 Edges of town: industry
 
 - **V** North Otago Brewery, Ribble-Dee block, working until 1915 (H-011); the brewery export dray in TOUCHES.md fits.
-- **V** Municipal gasworks, first lit 1876, two gasometers by 1878 (H-009). Location in the game area U.
+- **V** Municipal gasworks, first lit 1876, two gasometers by 1878 (H-009), run by the Borough, whose manager set the lamplighter's duties (H-064). Location in the game area U (lead: gasometer on Humber Street, Culture Waitaki object 176722).
+- **V** Pukeuri freezing works, new in March 1914, north of the town (H-067). Outside the map; passenger talk.
 - **V** Whitestone quarried near Weston, inland of the town (H-058). Stone carts on the inland road are a fit, U for frequency.
 - **V** Totara Estate, 8 km south: the 1882 first frozen meat shipment (H-058). Outside the map; mentionable in passenger talk.
 
@@ -104,7 +111,9 @@ Each zone lists: who is about, vehicles and animals, signs and fronts, surfaces 
 - **U** Shelter belts of macrocarpa or pines around homesteads; the exact species mix and planting dates near Oamaru need a source. The game already uses macrocarpa cards; keep them near buildings rather than as forest.
 - **U** Whether the downs next to the town were in pasture, crop or tussock in 1914. Tussock on Cape Wanbrow and rough slopes is fine; level paddocks should read as grazed pasture or crop stubble, not as uniform green or uniform tussock (`AGENTS.md` §3.2).
 - **D** Life: sheep in mobs with a working dog and a man on horseback or foot; a farm cart or dray on a dirt road with a wheel rut each side and grass down the middle; a homestead with a corrugated-iron roof and a chimney, a shed, a windmill or water tank (windmill U); a few cattle; magpies are not yet an assumption (introduction dates U); larks, harrier hawks overhead (U).
-- **D** Seasons on the land: summer stubble and dust after the grain harvest (harvest months U), autumn brown, winter mud and frost in gateways, spring lambs and gorse flower.
+- **V** Harvest: stooks drying in the paddocks in February, farmers busy with the harvest through February and into March, new wheat sold from early February (H-066).
+- **V** Tuesday is stock-sale day at Waiareka Railway Junction, just inland of the town (H-065): sheep and cattle on the inland roads that morning, drovers and dogs (droving itself D).
+- **D** Seasons on the land: summer stubble and dust after the grain harvest (Feb-Mar, H-066), autumn brown, winter mud and frost in gateways, spring lambs and gorse flower.
 - **D** Sounds: wind first, then sheep, a dog's whistle and bark, a gate chain, distant surf toward the coast, a train across the paddocks.
 
 ## 4. Day and week rhythm
@@ -114,25 +123,27 @@ Each zone lists: who is about, vehicles and animals, signs and fronts, surfaces 
 | Day type | What changes | Status |
 |---|---|---|
 | Ordinary weekday | Shops open; full horse traffic in business hours; trains about 12-16 movements (H-037) | V |
-| Weekly shop half-holiday | One weekday afternoon the shops shut and the streets go quiet; Thursday was the factory half-holiday from 1908; the usual shop afternoon in 1914 is another weekday, which one U (H-028) | V in part |
+| Tuesday | Ordinary weekday plus the Waiareka stock sale: stock on the inland roads in the morning, more farmers in town (H-065) | V (sale); D (effects) |
+| Thursday: shop half-holiday | Shops shut Thursday afternoon and the street goes quiet; chemists may reopen 7-9 p.m.; wharf, railway and factories work as usual. In a holiday week it can move or be dropped (H-028) | V |
 | Saturday | Shops open until 10 p.m.; the whole town turns out in the evening, crowds parade Thames Street; pipe band marching on special nights (H-026) | V |
 | Sunday | No trains (H-037); shops shut; church bells and churchgoers morning and evening (bells U); almost no carts | V in part |
-| Market or sale day | `gameState.ts` labels every Saturday a market day: no source for a Saturday market in Oamaru. Stock sale days and saleyards near Oamaru (Waiareka is a candidate) are U | U |
+| Market or sale day | No town market found for 1914. Stock sales were at Waiareka on Tuesdays (H-065); `gameState.ts` calling Saturday a market day is wrong (G-06) | V |
+| Day before a holiday | Shops open until 9 p.m.; Good Friday, Easter Saturday and Easter Monday shut (H-028) | V |
 | Holidays and events | New Year picnics, Easter Monday carnival and regatta, A&P Show in November, Horse Parade in September, 5 Aug and 17 Aug 1914 war days: see `RACE_DAYS.md` (VR and H sources there) | V per `RACE_DAYS.md` |
 
 ### 4.2 The hours of an ordinary weekday (D unless tagged)
 
 | Time (NZ Mean Time, H-051) | Streets |
 |---|---|
-| Before dawn | Empty; gas lamps lit (H-009); night-soil cart at night (H-032 V for Invercargill, a no-licence town); street sweeper raising dust after midnight (H-036 V for Wellington) |
+| Before dawn | Empty, except at the wharf when a steamer is in: lamps, winches and carts at 2-5 a.m. are normal (H-059); gas lamps lit (H-009); night-soil cart at night (H-032 V for Invercargill, a no-licence town); street sweeper raising dust after midnight (H-036 V for Wellington) |
 | 6-8 a.m. | Milk and baker's carts, men walking to work, first goods train, smoke rising from chimneys |
-| 8-9 a.m. | Shops open, blinds and awnings down, shopkeepers sweeping footpaths, children walking to school |
+| 8-9 a.m. | Shops open (a dentist's hours 9 a.m.-5 p.m., H-062), blinds and awnings down, shopkeepers sweeping footpaths, children walking to school |
 | 9 a.m.-noon | Busiest business traffic: drays to the harbour stores, farmers in town, shoppers |
 | Noon-1 p.m. | Midday lull; Post Office clock strikes noon (bells V H-052, striking U) |
 | 2-3 p.m. | Express trains in each direction (H-037): cabs and taxis at the station, a stir in Thames Street |
 | 3-4 p.m. | School out: children and dogs in the streets |
 | 5-6 p.m. | Shops close (closing time U), men walking home, carts heading out of town |
-| Dusk | Lamplighter's round (lamplighter U), gas lamps lit (H-009), lit windows in houses, chimney smoke |
+| Dusk | Lamplighter's round (the Borough's lamplighter, H-064; the route D), gas lamps lit one by one (H-009), lit windows in houses, chimney smoke |
 | Evening | Quiet except Saturday (H-026); a band in Thames Street on holiday evenings (H-027) |
 
 ### 4.3 Bells and clocks
@@ -146,19 +157,37 @@ Each zone lists: who is about, vehicles and animals, signs and fronts, surfaces 
 - **V** Southern Hemisphere 45° S; seasons, daylight and weather probabilities come from `climate.ts`; NZ Mean Time (H-051).
 - **D** Summer: white dust from wheels, hot verandas, the radiator boiling (H-034). Winter: short days (sunset about 4.30 p.m. on 22 June per `RACE_DAYS.md`), mud, frost, lamps lit by late afternoon, more chimney smoke. The sea wind is the constant: flags, dust and smoke all lean the same way.
 
+### 4.5 The year 1914 (V rows read in the 1914 papers)
+
+| When | What | Status |
+|---|---|---|
+| January | New Year: picnics and sports (Dunedin's Caledonian sports on New Year's Day; Oamaru's own U) | U |
+| February | Stooks in the paddocks; first new wheat sold; harvest starts (H-066) | V |
+| 5 March | Pukeuri freezing works opening, over 1,000 guests (H-067) | V |
+| March | Harvest in full; farmers too busy to draft lambs (H-066) | V |
+| 9-13 April | Easter: shops open till 9 p.m. Thursday 9th, shut Friday, Saturday and Monday; regatta on Saturday 11th with HMS Pyramus in port (H-028, H-061) | V |
+| From 18 May | The big overseas meat ships start calling (H-060) | V |
+| Winter | Picture shows at the Opera House, 6d and 1s (H-069); short days, lamps early | V / D |
+| 5 and 17 August | War news; troop train (H-042, H-043) | V |
+| 1 October | Kurow races: special trains leave at 8 and 8.40 a.m. (H-069) | V |
+| 19-20 November | North Otago A&P Show, cold wind on the first day (H-069) | V |
+| 24 November | Special stock train to the Dunedin Show, 1.10 p.m. (H-065) | V |
+| 10 December | Election polling day: half-holiday from noon, hotels shut noon-7 p.m. (H-028) | V |
+| 25 December | School picnics in the district (H-069) | V |
+| 31 December | Half-holiday moved to Friday 1 January (H-028) | V |
+
 ## 5. Waiting on Gilles's old-photo review (T-002) and archive access (T-001)
 
 Leave these open until the photos or archives are read; then move each to V or drop it:
 
 - Residential street look: fences, gardens, house types near Severn Street and the South Hill (2.5).
-- Shop hours, the 1914 shop half-holiday day and closing times (4.1, 4.2).
+- Ordinary weekday closing hour and Saturday-night hours in 1914 (the half-holiday is now V: Thursday).
 - Which churches had bells, and whether the Post Office chimed the quarters in 1914 (4.3).
-- Stock sale days and saleyards, and whether any street market ran in town (4.1).
-- Countryside: shelter belts, windmills, harvest months, what grew on the downs (3).
-- Gasworks location, quarry carts, lamplighter round.
+- Countryside: shelter belts, windmills, what grew on the downs (harvest months now V) (3).
+- Gasworks location, quarry carts, the lamplighter's route (the lamplighter himself is V).
 - Street-level dress and who is about at each hour: the photos are the best source.
 
-Papers Past and the Culture Waitaki collection both refuse this session's browser (T-001 bot checks), so these need Gilles's review or his browser.
+Papers Past opens in the Mac's built-in browser (15 Dec 2026; RESEARCH_ACCESS.md on `qa`). Next mining targets there: the Oamaru Mail's local column (page 4, untitled) for street incidents and mood; Saturday-evening shop advertisements for closing hours; the Union Company sailings advertisements for the weekly steamer pattern; Wise's directory for shop positions. Culture Waitaki is still needed for photographs.
 
 ## 6. Gap list: the game today against this file (read from `src/` on 15 Dec 2026, main fb7f736)
 
@@ -169,9 +198,15 @@ Papers Past and the Culture Waitaki collection both refuse this session's browse
 | G-03 | Churches | No church in the game: St Luke's (new spire 1913), St Paul's and St Patrick's (no main dome in 1914) are all missing | `oamaruWorld.ts` |
 | G-04 | Countryside | Paddocks are tussock and grass with the new edge fence; no gorse hedges, gates, homestead, farm cart traffic or working dog with a mob outside the race gags | `oamaruWorld.ts`, `boundaryFence.ts`, `oamaruTraffic.ts` |
 | G-05 | Residential | No chimney smoke on houses or shops (smoke only on the train and ships); evening and winter feel flat | `oamaruWorld.ts` |
-| G-06 | Saturday | `gameState.ts` calls every Saturday a market day, with no source. The verified Saturday is the evening crowd until 10 p.m. (H-026) | `gameState.ts` |
+| G-06 | Saturday | `gameState.ts` calls every Saturday a market day, with no source. The verified Saturday is the evening crowd until 10 p.m. (H-026); the sale day is Tuesday at Waiareka (H-065); Thursday afternoon is the shop half-holiday (H-028) | `gameState.ts` |
 | G-07 | Public Gardens | No Public Gardens or band rotunda (1876, rotunda 1912-13, H-056) | not in map |
 | G-08 | Station | Train movements are not tied to a timetable or day type (no trains on Sunday, express about 2-3 p.m.); already planned as C-026 railway part 2 | `oamaruTraffic.ts` |
 | G-09 | Street work | No street sweeper or water cart, no swept manure heaps, no shop blinds going up and down with opening hours | `oamaruTraffic.ts`, `oamaruWorld.ts` |
+
+| G-10 | Wharf | Ships are not on a schedule: about four steamer calls a week, any hour including small hours, each staying hours to a day; occasional big meat ship from May (H-059, H-060) | `oamaruTraffic.ts` |
+| G-11 | Thames St | No lamplighter; lamps switch on together. Should come on one by one along his round at dusk (H-064) | `oamaruWorld.ts` |
+| G-12 | Thames St | No young plane trees in white guards (H-068) | `oamaruWorld.ts` |
+| G-13 | Thames St | Shop signs are invented or generic; 1914 names now exist (H-062). Replace invented names; keep plain trade signs where no name fits | `oamaruWorld.ts` |
+| G-14 | Harbour | No fishing boats or yachts at moorings (H-061) | `oamaruWorld.ts` |
 
 Top five for the next building passes, in order: G-01 (the rhythm table, which everything else reads), G-02 (Post Office hour bell), G-03 (the three churches), G-04 (countryside hedges, gates and life), G-05 (chimney smoke).
