@@ -1206,6 +1206,67 @@ export const QA_SCENARIOS: readonly QaScenarioDefinition[] = [
       },
     ],
   },
+  {
+    id: 'kiwi-grudge-standstill',
+    title: 'Kiwi grudge at night, car stopped among the chasers (U-054)',
+    purpose:
+      'Pre-Race at night with an active kiwi grudge and the Model T parked in Thames Street where the 14 Dec run saw a walker stuck against the car: passers-by run up and stop at the car side, nobody vanishes or jumps back to the footpath, and the parked car is not shoved.',
+    reachableInPlay: true,
+    issueIds: ['U-054'],
+    state: {
+      schemaVersion: GAME_STATE_SCHEMA_VERSION,
+      appVersion: GAME_STATE_APP_VERSION,
+      seed: 0x19140814,
+      mode: {
+        trialMode: 'pre-race',
+        startShieldOpen: false,
+        hasStartedOnce: true,
+        racePhase: 'idle',
+      },
+      car: {
+        x: -104.7,
+        z: -123.5,
+        yaw: Math.PI,
+        speedMps: 0,
+        gear: 'N',
+        handbrakePos: 1.0,
+        ignitionOn: true,
+        engineRunning: true,
+        rpm: 520,
+      },
+      date: { dayOfYear: 228 },
+      light: {
+        timePreset: 'night',
+        timeHour: 21.5,
+        gasStreetLampsLit: true,
+        windowLightsLit: true,
+        carLampsLit: true,
+        cloudCover: 0.2,
+      },
+      weather: { weather: 'sunny', autoWeather: false, wetness: 0, windMps: 2 },
+      world: {
+        kiwiGrudgeActive: true,
+        arthurTourSuppressGrudge: false,
+        actors: 'by-seed',
+        traffic: null,
+      },
+      view: {
+        cameraMode: 'chase',
+        headLook: { yaw: 0, pitch: 0, targetYaw: 0, targetPitch: 0 },
+        showHUD: true,
+      },
+    },
+    checks: [
+      {
+        id: 'grudge-chasers-stop-at-car',
+        title: 'Chasers stop at the car side and the parked car stays put',
+        purpose:
+          'Step 10 s with the handbrake on: the car moves less than 5 cm; no walker moves more than running speed allows between samples (no vanishing, no jump back to the footpath); in the screenshot the chasers stand round the car, outside its body.',
+        reachableInPlay: true,
+        issueIds: ['U-054'],
+      },
+    ],
+  },
 ];
 
 export function getQaScenarioById(id: string): QaScenarioDefinition | null {

@@ -26,6 +26,7 @@ import {
   savePersistedKiwiGrudge,
 } from './arthurTour';
 import { simRng } from './seededRng';
+import { keepOutsideCar, stepChaserTowardCar, stepWalkerToward } from './pedestrianContact';
 import { RaceEntrantCategory, RaceStandingEntry, SurfaceType, TrialMode } from './types';
 
 /**
@@ -249,6 +250,8 @@ interface WalkingPedestrian {
   knockVx: number;
   knockVz: number;
   stumbleTimer: number;
+  /** U-054: 0 = walking the footpath, 1 = chasing the car (grudge), 2 = walking back to the footpath. */
+  chaseMode: 0 | 1 | 2;
 }
 
 interface IdleAnimal {
@@ -1726,6 +1729,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       knockVx: 0,
       knockVz: 0,
       stumbleTimer: 0,
+      chaseMode: 0,
     });
   });
 
@@ -4094,8 +4098,16 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           w.evadeTimer = Math.max(0, w.evadeTimer - dt);
         }
 
+        // U-054: a chaser keeps its own position. It starts from its footpath place, stops at the car's
+        // side instead of running into it, and when the grudge ends (or the car gets away) it walks
+        // back to the footpath instead of jumping there.
         const activeGrudge = kiwiGrudgeActive && !arthurTourSuppressGrudge;
-        const kiwiChaseWalker = activeGrudge && distCar < 28 && distCar > 2.3;
+        const realDist = Math.hypot(pX - w.x, pZ - w.z);
+        if (activeGrudge && w.chaseMode !== 1 && realDist < 28 && distCar > 2.3) {
+          w.chaseMode = 1;
+        } else if (w.chaseMode === 1 && (!activeGrudge || realDist > 34)) {
+          w.chaseMode = 2;
+        }
 
         // Gentle footpath sidestep around stationary crowds, market barrow & opposing walkers
         let desiredLat = 0;
@@ -4127,29 +4139,59 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         }
         w.latOffset = THREE.MathUtils.damp(w.latOffset, THREE.MathUtils.clamp(desiredLat, -0.78, 0.78), 4.5, dt);
 
-        if (kiwiChaseWalker && w.stumbleTimer <= 0) {
-          const toX = pX - w.x;
-          const toZ = pZ - w.z;
-          const toLen = Math.hypot(toX, toZ) || 1;
-          const chaseSpd = Math.min(4.6, 3.0 + toLen * 0.08);
-          const wx = w.x + (toX / toLen) * chaseSpd * dt + w.knockX * 0.25;
-          const wz = w.z + (toZ / toLen) * chaseSpd * dt + w.knockZ * 0.25;
+        if (w.chaseMode !== 0) {
+          let wx = w.x;
+          let wz = w.z;
+          let faceX = pX - wx;
+          let faceZ = pZ - wz;
+          if (w.stumbleTimer > 0) {
+            // Knocked: stagger along the knock, from where they actually are.
+            wx += w.knockVx * dt;
+            wz += w.knockVz * dt;
+          } else if (w.chaseMode === 1) {
+            const chaseSpd = Math.min(4.6, 3.0 + realDist * 0.08);
+            const st = stepChaserTowardCar(wx, wz, pX, pZ, pYaw, chaseSpd, dt);
+            wx = st.x;
+            wz = st.z;
+          } else {
+            const back = stepWalkerToward(wx, wz, curX, curZ, Math.max(1.4, w.speed), dt);
+            faceX = curX - wx;
+            faceZ = curZ - wz;
+            wx = back.x;
+            wz = back.z;
+            if (back.arrived) w.chaseMode = 0;
+          }
+          if (w.chaseMode !== 0) {
+            const kept = keepOutsideCar(wx, wz, pX, pZ, pYaw);
+            wx = kept.x;
+            wz = kept.z;
+          }
+          const movedM = Math.hypot(wx - w.x, wz - w.z);
           w.x = wx;
           w.z = wz;
           const wy = getRenderedGroundHeight(wx, wz);
-          const phase = elapsed * 11 + w.phase;
-          const stride = Math.sin(phase) * 0.62;
-          w.group.position.set(wx, wy + Math.abs(Math.sin(phase)) * 0.015, wz);
-          w.group.rotation.y = Math.atan2(toX, toZ);
-          w.group.rotation.z = 0;
+          const running = movedM > 0.6 * dt;
+          const phase = elapsed * (running ? 11 : 6) + w.phase;
+          const stride = running ? Math.sin(phase) * 0.62 : 0;
+          w.group.position.set(wx, wy + (running ? Math.abs(Math.sin(phase)) * 0.015 : 0), wz);
+          w.group.rotation.y = Math.atan2(faceX, faceZ);
+          w.group.rotation.z = w.stumbleTimer > 0 ? Math.sin(elapsed * 15 + w.phase) * 0.22 : 0;
           w.leftLeg.rotation.x = stride;
           w.rightLeg.rotation.x = -stride;
-          w.leftKnee.rotation.x = Math.max(0, -Math.cos(phase)) * 0.6;
-          w.rightKnee.rotation.x = Math.max(0, Math.cos(phase)) * 0.6;
-          w.leftArm.rotation.x = -2.0 + Math.sin(phase) * 0.45;
-          w.rightArm.rotation.x = -1.6 - Math.sin(phase) * 0.45;
-          w.leftElbow.rotation.x = -0.35;
-          w.rightElbow.rotation.x = -0.35;
+          w.leftKnee.rotation.x = running ? Math.max(0, -Math.cos(phase)) * 0.6 : 0;
+          w.rightKnee.rotation.x = running ? Math.max(0, Math.cos(phase)) * 0.6 : 0;
+          if (w.chaseMode === 2) {
+            w.leftArm.rotation.x = -stride * 0.65;
+            w.rightArm.rotation.x = stride * 0.65;
+            w.leftElbow.rotation.x = -0.25;
+            w.rightElbow.rotation.x = -0.25;
+          } else {
+            // Running at the car, or standing at its side shaking a fist.
+            w.leftArm.rotation.x = -2.0 + Math.sin(phase) * 0.45;
+            w.rightArm.rotation.x = -1.6 - Math.sin(phase) * 0.45;
+            w.leftElbow.rotation.x = -0.35;
+            w.rightElbow.rotation.x = -0.35;
+          }
         } else if (w.evadeTimer > 0 || w.stumbleTimer > 0) {
           const wx = baseX + rightUX * w.latOffset + w.knockX;
           const wz = baseZ + rightUZ * w.latOffset + w.knockZ;
@@ -6221,6 +6263,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           w.knockVx = 0;
           w.knockVz = 0;
           w.stumbleTimer = 0;
+          w.chaseMode = 0;
           w.x = w.x1 + (w.x2 - w.x1) * initProg;
           w.z = w.z1 + (w.z2 - w.z1) * initProg;
           const wy = getRenderedGroundHeight(w.x, w.z);

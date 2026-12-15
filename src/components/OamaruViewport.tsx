@@ -28,6 +28,7 @@ import {
   pickPassengerRideLine,
 } from '../sim/passengers';
 import { MODEL_T_HULL_CIRCLES, stepVehiclePhysics } from '../sim/physics';
+import { softContactCarPush } from '../sim/pedestrianContact';
 import { exitPointerLockSafe, requestPointerLockSafe } from '../sim/pointerLock';
 import { FrameStats, formatFrameStats, isFpsOverlayRequested } from '../sim/frameStats';
 import { installOamaruQa, isQaModeEnabled } from '../qa/qaGate';
@@ -2721,6 +2722,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         };
       },
       groundingAudit: () => traffic.getGroundingAudit(),
+      // U-054: where the people on foot are now (walkers, spectators, constables, the piper).
+      peoplePoints: () => traffic.getPeopleAuditPoints(),
       contactLog: (clear = false) => {
         const out = contactLog.slice();
         if (clear) contactLog.length = 0;
@@ -4054,10 +4057,14 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
               traffic.notifyActorCollision(obs, -nx, -nz, Math.max(2.0, Math.abs(relVn)));
             }
           } else {
-            const carPush = obs.kind === 'cyclist' ? 0.58 : 0.36;
+            // U-054: a person on foot moves the car only while the car drives into them.
+            const carPush = softContactCarPush(obs.kind, relVn, state.speedMps);
             state.x += nx * bestPen * carPush;
             state.z += nz * bestPen * carPush;
-            if (relVn < 0) {
+            if (obs.kind === 'pedestrian' && carPush === 0 && obs.actorType === 'walker') {
+              // They walked into a slow or stopped car: they stagger back, the car stays put.
+              traffic.notifyActorCollision(obs, -nx, -nz, 0);
+            } else if (relVn < 0) {
               const inbound = -relVn;
               const e = obs.restitution ?? 0.9;
               const massBounce = obs.kind === 'cyclist' ? 0.46 : obs.kind === 'animal' ? 0.24 : 0.30;
