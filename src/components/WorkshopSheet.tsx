@@ -14,6 +14,7 @@ import {
   Compass,
   ExternalLink,
   Flag,
+  HelpCircle,
   Home,
   Info,
   Landmark as LandmarkIcon,
@@ -83,9 +84,33 @@ interface SettingHintContextValue {
   showHint: (id: SettingHelpId, el: HTMLElement, source: 'hover' | 'focus' | 'touch') => void;
   hideHint: (id: SettingHelpId, source?: 'hover' | 'focus' | 'touch') => void;
   lastPointerDownAtRef: React.RefObject<number>;
+  onOpenHelp?: (anchor?: string) => void;
 }
 
 const SettingHintContext = createContext<SettingHintContextValue | null>(null);
+
+const SettingHelpLink: React.FC<{ id: SettingHelpId }> = ({ id }) => {
+  const ctx = useContext(SettingHintContext);
+  const entry = getSettingHelp(id);
+  if (!ctx?.onOpenHelp) return null;
+  return (
+    <button
+      type="button"
+      data-testid={`setting-help-${entry.id}`}
+      aria-label={`Help for ${entry.label}`}
+      title={`Open Help: ${entry.label}`}
+      onClick={(e) => {
+        e.stopPropagation();
+        ctx.onOpenHelp?.(entry.helpAnchor);
+      }}
+      className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-lg text-[#CFC5B4] hover:text-[#E8C073] cursor-pointer"
+    >
+      <span className="flex h-6 w-6 items-center justify-center rounded-full border border-white/20 bg-white/8 text-xs font-bold text-[#E8C073]">
+        ?
+      </span>
+    </button>
+  );
+};
 
 const LONG_PRESS_MS = 450;
 
@@ -289,6 +314,7 @@ interface WorkshopSheetProps {
   onJumpToPassenger: (spec: PassengerSpec) => void;
   onJumpToBuilding: (building: HistoricalBuilding) => void;
   unlockedAchievements: UnlockedAchievementsMap;
+  onOpenHelp: (anchor?: string) => void;
 }
 
 export const PauseButton: React.FC<{
@@ -376,6 +402,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
   onJumpToPassenger,
   onJumpToBuilding,
   unlockedAchievements,
+  onOpenHelp,
 }) => {
   const [journalSub, setJournalSub] = useState<JournalSubTab>('map');
   const [confirmLeaveRace, setConfirmLeaveRace] = useState(false);
@@ -489,6 +516,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
         showHint,
         hideHint,
         lastPointerDownAtRef,
+        onOpenHelp,
       }}
     >
       <div
@@ -517,7 +545,17 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
             </h2>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              data-testid="workshop-help-button"
+              onClick={() => onOpenHelp('getting-started')}
+              aria-label="Open Help manual (F1)"
+              className="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/15 bg-white/6 px-3 py-2 text-xs sm:text-sm font-semibold text-[#F4EFE6] hover:bg-white/14 cursor-pointer"
+            >
+              <HelpCircle className="h-4 w-4 text-[#E8C073]" />
+              <span className="hidden sm:inline">Help</span>
+            </button>
             <button
               type="button"
               data-testid="workshop-resume-button"
@@ -929,10 +967,13 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                 className="rounded-xl border border-white/10 bg-white/4 p-4 space-y-3"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h3 className="text-sm font-semibold text-[#F6F1E7]">
-                      {getSettingHelp('driving-control-scheme').label}
-                    </h3>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1">
+                      <h3 className="text-sm font-semibold text-[#F6F1E7]">
+                        {getSettingHelp('driving-control-scheme').label}
+                      </h3>
+                      <SettingHelpLink id="driving-control-scheme" />
+                    </div>
                     <p className="text-xs text-[#B7AB98]">
                       Switch between Simple automatic shifting and Authentic 1914 3-Pedal &amp; Lever driving.
                     </p>
@@ -989,10 +1030,13 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                 id="driving-steering-sensitivity"
                 className="rounded-xl border border-white/10 bg-white/4 p-4 space-y-2"
               >
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[#F6F1E7]">
-                    {getSettingHelp('driving-steering-sensitivity').label}
-                  </span>
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center gap-1">
+                    <span className="font-semibold text-[#F6F1E7]">
+                      {getSettingHelp('driving-steering-sensitivity').label}
+                    </span>
+                    <SettingHelpLink id="driving-steering-sensitivity" />
+                  </div>
                   <span className="font-mono-tabular text-[#E8C073]">{steerSensitivity.toFixed(2)}×</span>
                 </div>
                 <input
@@ -1013,10 +1057,13 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                   id="driving-touch-controls"
                   className="flex flex-wrap items-center justify-between gap-3"
                 >
-                  <div>
-                    <h3 className="text-sm font-semibold text-[#F6F1E7]">
-                      {getSettingHelp('driving-touch-controls').label}
-                    </h3>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1">
+                      <h3 className="text-sm font-semibold text-[#F6F1E7]">
+                        {getSettingHelp('driving-touch-controls').label}
+                      </h3>
+                      <SettingHelpLink id="driving-touch-controls" />
+                    </div>
                     <p className="text-xs text-[#B7AB98]">
                       Live steering &amp; pedals overlay for touch screens (hand controls stay live while driving).
                     </p>
@@ -1039,10 +1086,13 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                   id="driving-touch-steer-style"
                   className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3"
                 >
-                  <div>
-                    <h4 className="text-xs font-semibold text-[#F6F1E7]">
-                      {getSettingHelp('driving-touch-steer-style').label}
-                    </h4>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1">
+                      <h4 className="text-xs font-semibold text-[#F6F1E7]">
+                        {getSettingHelp('driving-touch-steer-style').label}
+                      </h4>
+                      <SettingHelpLink id="driving-touch-steer-style" />
+                    </div>
                     <p className="text-[11px] text-[#B7AB98]">
                       Proportional brass arc returns smoothly to centre; classic Left / Right buttons stay optional.
                     </p>
@@ -1074,11 +1124,14 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
               </div>
 
               <div className="rounded-xl border border-white/10 bg-white/4 p-4 space-y-3">
-                <div>
-                  <h3 className="text-sm font-semibold text-[#F6F1E7]">Live Camera View &amp; Head-Look</h3>
-                  <p className="text-xs text-[#B7AB98]">
-                    Keys 1–4 switch driving views anytime; use Photo Mode inside Recordings to hide HUD chrome.
-                  </p>
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-semibold text-[#F6F1E7]">Live Camera View &amp; Head-Look</h3>
+                    <p className="text-xs text-[#B7AB98]">
+                      Keys 1–4 switch driving views anytime; use Photo Mode inside Recordings to hide HUD chrome.
+                    </p>
+                  </div>
+                  <SettingHelpLink id="driving-camera-view" />
                 </div>
                 <SettingHintGroup
                   id="driving-camera-view"
@@ -1113,10 +1166,13 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                   id="driving-mouse-look"
                   className="flex items-center justify-between gap-2 pt-1"
                 >
-                  <div>
-                    <span className="text-xs text-[#CFC5B4]">
-                      {getSettingHelp('driving-mouse-look').label} (G)
-                    </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1">
+                      <span className="text-xs text-[#CFC5B4]">
+                        {getSettingHelp('driving-mouse-look').label} (G)
+                      </span>
+                      <SettingHelpLink id="driving-mouse-look" />
+                    </div>
                     <p className="text-[11px] text-[#9E9280]">
                       Hold-free pointer-lock look in Driver, Chase, and Bonnet views (Esc releases).
                     </p>
@@ -1139,9 +1195,12 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                   id="driving-gyro-look"
                   className="flex items-center justify-between gap-2 pt-1"
                 >
-                  <span className="text-xs text-[#CFC5B4]">
-                    {getSettingHelp('driving-gyro-look').label}
-                  </span>
+                  <div className="flex items-center gap-1">
+                    <span className="text-xs text-[#CFC5B4]">
+                      {getSettingHelp('driving-gyro-look').label}
+                    </span>
+                    <SettingHelpLink id="driving-gyro-look" />
+                  </div>
                   <button
                     type="button"
                     onClick={onToggleGyroLook}
@@ -1284,7 +1343,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
               <div className="rounded-xl border border-white/10 bg-white/4 p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold text-[#F6F1E7]">Otago Weather &amp; Daylight</h3>
-                  <SettingHintGroup id="world-auto-weather">
+                  <SettingHintGroup id="world-auto-weather" className="flex items-center gap-1">
                     <button
                       type="button"
                       onClick={onAutoWeatherToggle}
@@ -1297,6 +1356,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                     >
                       {env.autoWeather ? 'Auto Weather On' : 'Manual Weather'}
                     </button>
+                    <SettingHelpLink id="world-auto-weather" />
                   </SettingHintGroup>
                 </div>
 
@@ -1304,70 +1364,89 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                   id="world-weather-condition"
                   role="group"
                   ariaLabel={getSettingHelp('world-weather-condition').label}
-                  className="flex flex-wrap gap-1.5"
+                  className="space-y-1.5"
                 >
-                  {(
-                    [
-                      { id: 'sunny', label: 'Sun', icon: Sun },
-                      { id: 'cloudy', label: 'Cloud', icon: Cloud },
-                      { id: 'rainy', label: 'Rain', icon: CloudRain },
-                      { id: 'snowy', label: 'Snow', icon: CloudSnow },
-                      { id: 'windy', label: 'Wind', icon: Wind },
-                    ] as const
-                  ).map(({ id, label, icon: Icon }) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => onWeatherChange(id)}
-                      {...hintTargetProps('world-weather-condition')}
-                      className={`flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium cursor-pointer ${
-                        env.weather === id
-                          ? 'border-[#D4A656] bg-[#D4A656]/25 text-[#E8C073]'
-                          : 'border-white/12 bg-white/5 text-[#CFC5B4]'
-                      }`}
-                    >
-                      <Icon className="h-3.5 w-3.5" />
-                      <span>{label}</span>
-                    </button>
-                  ))}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-[#CFC5B4]">
+                      {getSettingHelp('world-weather-condition').label}
+                    </span>
+                    <SettingHelpLink id="world-weather-condition" />
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(
+                      [
+                        { id: 'sunny', label: 'Sun', icon: Sun },
+                        { id: 'cloudy', label: 'Cloud', icon: Cloud },
+                        { id: 'rainy', label: 'Rain', icon: CloudRain },
+                        { id: 'snowy', label: 'Snow', icon: CloudSnow },
+                        { id: 'windy', label: 'Wind', icon: Wind },
+                      ] as const
+                    ).map(({ id, label, icon: Icon }) => (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => onWeatherChange(id)}
+                        {...hintTargetProps('world-weather-condition')}
+                        className={`flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium cursor-pointer ${
+                          env.weather === id
+                            ? 'border-[#D4A656] bg-[#D4A656]/25 text-[#E8C073]'
+                            : 'border-white/12 bg-white/5 text-[#CFC5B4]'
+                        }`}
+                      >
+                        <Icon className="h-3.5 w-3.5" />
+                        <span>{label}</span>
+                      </button>
+                    ))}
+                  </div>
                 </SettingHintGroup>
 
                 <SettingHintGroup
                   id="world-time-preset"
                   role="group"
                   ariaLabel={getSettingHelp('world-time-preset').label}
-                  className="flex flex-wrap gap-1.5 pt-1"
+                  className="space-y-1.5 pt-1"
                 >
-                  {(
-                    [
-                      { id: 'day', label: 'Day', icon: Sun },
-                      { id: 'dusk', label: 'Dusk', icon: Sunset },
-                      { id: 'night', label: 'Night', icon: Moon },
-                      { id: 'auto', label: 'Cycle', icon: Video },
-                    ] as const
-                  ).map(({ id, label, icon: Icon }) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => onTimePresetChange(id)}
-                      {...hintTargetProps('world-time-preset')}
-                      className={`flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium cursor-pointer ${
-                        env.timePreset === id
-                          ? 'border-[#D4A656] bg-[#D4A656]/25 text-[#E8C073]'
-                          : 'border-white/12 bg-white/5 text-[#CFC5B4]'
-                      }`}
-                    >
-                      <Icon className="h-3.5 w-3.5" />
-                      <span>{label}</span>
-                    </button>
-                  ))}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-[#CFC5B4]">
+                      {getSettingHelp('world-time-preset').label}
+                    </span>
+                    <SettingHelpLink id="world-time-preset" />
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(
+                      [
+                        { id: 'day', label: 'Day', icon: Sun },
+                        { id: 'dusk', label: 'Dusk', icon: Sunset },
+                        { id: 'night', label: 'Night', icon: Moon },
+                        { id: 'auto', label: 'Cycle', icon: Video },
+                      ] as const
+                    ).map(({ id, label, icon: Icon }) => (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => onTimePresetChange(id)}
+                        {...hintTargetProps('world-time-preset')}
+                        className={`flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium cursor-pointer ${
+                          env.timePreset === id
+                            ? 'border-[#D4A656] bg-[#D4A656]/25 text-[#E8C073]'
+                            : 'border-white/12 bg-white/5 text-[#CFC5B4]'
+                        }`}
+                      >
+                        <Icon className="h-3.5 w-3.5" />
+                        <span>{label}</span>
+                      </button>
+                    ))}
+                  </div>
                 </SettingHintGroup>
 
                 <div className="grid gap-3 sm:grid-cols-2 pt-1 text-xs">
                   <SettingHintGroup id="world-time-of-day">
                     <label className="block space-y-1">
-                      <div className="flex justify-between text-[#CFC5B4]">
-                        <span>{getSettingHelp('world-time-of-day').label}</span>
+                      <div className="flex items-center justify-between gap-2 text-[#CFC5B4]">
+                        <div className="flex items-center gap-1">
+                          <span>{getSettingHelp('world-time-of-day').label}</span>
+                          <SettingHelpLink id="world-time-of-day" />
+                        </div>
                         <span className="font-mono-tabular text-[#E8C073]">{clockLabel}</span>
                       </div>
                       <input
@@ -1385,10 +1464,12 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                   </SettingHintGroup>
                   <SettingHintGroup id="world-season-date">
                     <label className="block space-y-1">
-                      <div className="flex justify-between text-[#CFC5B4]">
-                        <span className="flex items-center gap-1">
-                          <Calendar className="h-3 w-3" /> {getSettingHelp('world-season-date').label}
-                        </span>
+                      <div className="flex items-center justify-between gap-2 text-[#CFC5B4]">
+                        <div className="flex items-center gap-1">
+                          <Calendar className="h-3 w-3" />
+                          <span>{getSettingHelp('world-season-date').label}</span>
+                          <SettingHelpLink id="world-season-date" />
+                        </div>
                         <span className="font-mono-tabular text-[#E8C073]">{env.dateLabel}</span>
                       </div>
                       <input
@@ -1412,13 +1493,16 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
           {activeTab === 'settings' && (
             <div className="space-y-4">
               {/* Audio, Graphics Quality, HUD, Controls Overlay */}
-              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-                <SettingHintGroup id="settings-audio">
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                <SettingHintGroup
+                  id="settings-audio"
+                  className="flex items-center gap-1 rounded-xl border border-white/12 bg-white/5 pl-2 pr-1 py-1"
+                >
                   <button
                     type="button"
                     onClick={onToggleMute}
                     {...hintTargetProps('settings-audio')}
-                    className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-white/12 bg-white/5 px-3.5 py-2 text-xs font-medium cursor-pointer hover:bg-white/10"
+                    className="flex min-h-[44px] flex-1 items-center justify-between rounded-lg px-2 py-1.5 text-xs font-medium cursor-pointer hover:bg-white/8"
                   >
                     <span className="flex items-center gap-1.5">
                       {muted ? <VolumeX className="h-4 w-4 text-[#d9534f]" /> : <Volume2 className="h-4 w-4 text-[#E8C073]" />}
@@ -1426,47 +1510,60 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                     </span>
                     <span className="text-[#E8C073]">{muted ? 'Muted' : 'On'}</span>
                   </button>
+                  <SettingHelpLink id="settings-audio" />
                 </SettingHintGroup>
 
-                <SettingHintGroup id="settings-quality">
+                <SettingHintGroup
+                  id="settings-quality"
+                  className="flex items-center gap-1 rounded-xl border border-white/12 bg-white/5 pl-2 pr-1 py-1"
+                >
                   <button
                     type="button"
                     data-testid="settings-quality-toggle"
                     onClick={onQualityChange}
                     {...hintTargetProps('settings-quality')}
-                    className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-white/12 bg-white/5 px-3.5 py-2 text-xs font-medium cursor-pointer hover:bg-white/10"
+                    className="flex min-h-[44px] flex-1 items-center justify-between rounded-lg px-2 py-1.5 text-xs font-medium cursor-pointer hover:bg-white/8"
                   >
                     <span>{getSettingHelp('settings-quality').label}</span>
                     <span className="font-semibold text-[#E8C073] capitalize">{qualityMode}</span>
                   </button>
+                  <SettingHelpLink id="settings-quality" />
                 </SettingHintGroup>
 
-                <SettingHintGroup id="settings-hud">
+                <SettingHintGroup
+                  id="settings-hud"
+                  className="flex items-center gap-1 rounded-xl border border-white/12 bg-white/5 pl-2 pr-1 py-1"
+                >
                   <button
                     type="button"
                     data-testid="settings-hud-toggle"
                     onClick={onToggleHUD}
                     {...hintTargetProps('settings-hud')}
-                    className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-white/12 bg-white/5 px-3.5 py-2 text-xs font-medium cursor-pointer hover:bg-white/10"
+                    className="flex min-h-[44px] flex-1 items-center justify-between rounded-lg px-2 py-1.5 text-xs font-medium cursor-pointer hover:bg-white/8"
                   >
                     <span>{getSettingHelp('settings-hud').label} (U)</span>
                     <span className="font-semibold text-[#E8C073]">{showHUD ? 'Full' : 'Minimal'}</span>
                   </button>
+                  <SettingHelpLink id="settings-hud" />
                 </SettingHintGroup>
 
-                <SettingHintGroup id="settings-controls-overlay">
+                <SettingHintGroup
+                  id="settings-controls-overlay"
+                  className="flex items-center gap-1 rounded-xl border border-white/12 bg-white/5 pl-2 pr-1 py-1"
+                >
                   <button
                     type="button"
                     data-testid="settings-controls-overlay-toggle"
                     onClick={onToggleControlsOverlay}
                     {...hintTargetProps('settings-controls-overlay')}
-                    className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-white/12 bg-white/5 px-3.5 py-2 text-xs font-medium cursor-pointer hover:bg-white/10"
+                    className="flex min-h-[44px] flex-1 items-center justify-between rounded-lg px-2 py-1.5 text-xs font-medium cursor-pointer hover:bg-white/8"
                   >
                     <span>Controls (K)</span>
                     <span className="font-semibold text-[#E8C073]">
                       {controlsOverlayEnabled ? 'On' : 'Off'}
                     </span>
                   </button>
+                  <SettingHelpLink id="settings-controls-overlay" />
                 </SettingHintGroup>
               </div>
 

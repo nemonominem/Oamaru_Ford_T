@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BookOpen, Car, ExternalLink, Flag, Pause, Settings, UserCheck, X } from 'lucide-react';
+import { BookOpen, Car, ExternalLink, Flag, HelpCircle, Pause, Settings, UserCheck, X } from 'lucide-react';
 import { ControlMode, TrialMode } from '../sim/types';
 import { CONTROL_SCHEME_META, formatControlSchemeSummary } from '../sim/controlSchemes';
 import { ControlsGuideCards, InputDeviceKind } from './ControlsHintOverlay';
@@ -9,10 +9,12 @@ export const GITHUB_REPO_URL = 'https://github.com/nemonominem/Oamaru_Ford_T';
 
 interface StartShieldModalProps {
   open: boolean;
+  helpOpen?: boolean;
   hasStartedOnce: boolean;
   trialMode: TrialMode;
   onStart: (mode?: TrialMode, options?: { startArthurTour?: boolean }) => void;
   onOpenSettings: () => void;
+  onOpenHelp: (anchor?: string) => void;
   inputDevice?: InputDeviceKind;
   controlMode?: ControlMode;
   touchControlsEnabled?: boolean;
@@ -22,10 +24,12 @@ interface StartShieldModalProps {
 
 export const StartShieldModal: React.FC<StartShieldModalProps> = ({
   open,
+  helpOpen = false,
   hasStartedOnce,
   trialMode,
   onStart,
   onOpenSettings,
+  onOpenHelp,
   inputDevice = 'keyboard',
   controlMode = 'standard',
   touchControlsEnabled = false,
@@ -48,8 +52,9 @@ export const StartShieldModal: React.FC<StartShieldModalProps> = ({
   }, [open, touchControlsEnabled, inputDevice, controlMode]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || helpOpen) return;
     const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
       if (e.key === 'Escape' && !e.repeat) {
         e.preventDefault();
         if (showHowToDrive) {
@@ -61,7 +66,7 @@ export const StartShieldModal: React.FC<StartShieldModalProps> = ({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, showHowToDrive, onOpenSettings]);
+  }, [open, helpOpen, showHowToDrive, onOpenSettings]);
 
   if (!open) return null;
 
@@ -309,6 +314,16 @@ export const StartShieldModal: React.FC<StartShieldModalProps> = ({
                 >
                   <Settings className="h-4 w-4 text-[#E8C073] shrink-0" />
                   <span>Settings</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="start-help-button"
+                  onClick={() => onOpenHelp('getting-started')}
+                  className="min-h-[44px] flex items-center gap-2 rounded-xl border border-white/18 bg-white/7 px-4 py-2 text-xs sm:text-sm font-semibold text-[#F6F1E7] hover:bg-white/14 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <HelpCircle className="h-4 w-4 text-[#E8C073] shrink-0" />
+                  <span>Help</span>
                 </button>
               </div>
 

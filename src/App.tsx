@@ -17,6 +17,7 @@ import {
 } from './components/OamaruViewport';
 import { StartShieldModal } from './components/StartShieldModal';
 import { PauseButton, WorkshopSheet, WorkshopTab } from './components/WorkshopSheet';
+import { HelpOverlay } from './help/HelpOverlay';
 import { UnlockedAchievementsMap, loadUnlockedAchievements } from './sim/achievements';
 import { ModelTAudioEngine } from './sim/audio';
 import { computeAmbientTempC, getSeasonClimateInfo, pickLikelyWeather } from './sim/climate';
@@ -159,6 +160,11 @@ export default function App() {
   activeSheetRef.current = activeSheet;
   const returnToStartShieldRef = useRef<boolean>(false);
 
+  const [helpOpen, setHelpOpen] = useState<boolean>(false);
+  const helpOpenRef = useRef<boolean>(false);
+  helpOpenRef.current = helpOpen;
+  const [helpAnchor, setHelpAnchor] = useState<string | null>(null);
+
   const [raceFinishModalOpen, setRaceFinishModalOpen] = useState<boolean>(false);
   const raceFinishModalOpenRef = useRef<boolean>(false);
   raceFinishModalOpenRef.current = raceFinishModalOpen;
@@ -291,7 +297,7 @@ export default function App() {
 
   const [touchSteerMode, setTouchSteerMode] = useState<TouchSteerMode>(() => loadTouchSteerMode());
 
-  const gamePaused = startShieldOpen || raceFinishModalOpen || activeSheet !== 'none';
+  const gamePaused = startShieldOpen || raceFinishModalOpen || activeSheet !== 'none' || helpOpen;
   const gamePausedRef = useRef<boolean>(gamePaused);
   gamePausedRef.current = gamePaused;
 
@@ -441,6 +447,29 @@ export default function App() {
     setActiveSheet('settings');
   }, []);
 
+  const openHelpOverlay = useCallback((anchor?: string) => {
+    setHelpAnchor(anchor ?? 'getting-started');
+    helpOpenRef.current = true;
+    gamePausedRef.current = true;
+    setHelpOpen(true);
+    if (document.pointerLockElement) {
+      void exitPointerLockSafe();
+    }
+  }, []);
+
+  const closeHelpOverlay = useCallback(() => {
+    helpOpenRef.current = false;
+    setHelpOpen(false);
+    const stillPaused = Boolean(
+      startShieldOpenRef.current || raceFinishModalOpenRef.current || activeSheetRef.current !== 'none'
+    );
+    gamePausedRef.current = stillPaused;
+    if (!stillPaused) {
+      focusGameCanvas();
+      requestMouseLookPointerLock();
+    }
+  }, [focusGameCanvas, requestMouseLookPointerLock]);
+
   const resumeFromPause = useCallback(() => {
     if (returnToStartShieldRef.current) {
       returnToStartShieldRef.current = false;
@@ -452,7 +481,9 @@ export default function App() {
       return;
     }
     activeSheetRef.current = 'none';
-    gamePausedRef.current = Boolean(startShieldOpenRef.current || raceFinishModalOpenRef.current);
+    gamePausedRef.current = Boolean(
+      startShieldOpenRef.current || raceFinishModalOpenRef.current || helpOpenRef.current
+    );
     setActiveSheet('none');
     focusGameCanvas();
     requestMouseLookPointerLock();
@@ -1143,7 +1174,22 @@ export default function App() {
         (e.target instanceof HTMLInputElement &&
           !['range', 'button', 'checkbox', 'radio'].includes(e.target.type));
 
+      if (e.code === 'F1') {
+        e.preventDefault();
+        if (!e.repeat && !helpOpenRef.current) {
+          openHelpOverlay('getting-started');
+        }
+        return;
+      }
+
       if (e.code === 'Escape') {
+        if (helpOpenRef.current) {
+          if (!e.repeat) {
+            e.preventDefault();
+            closeHelpOverlay();
+          }
+          return;
+        }
         if (startShieldOpenRef.current || raceFinishModalOpenRef.current) return;
         if (!e.repeat) {
           const unlockedJustNow = performance.now() - justUnlockedMouseLookAtRef.current < 220;
@@ -1164,7 +1210,7 @@ export default function App() {
       }
 
       if (e.code === 'F2') {
-        if (startShieldOpenRef.current || raceFinishModalOpenRef.current) return;
+        if (startShieldOpenRef.current || raceFinishModalOpenRef.current || helpOpenRef.current) return;
         if (isTextEntryTarget) return;
         e.preventDefault();
         if (!e.repeat) handleCaptureSnapshot();
@@ -1286,6 +1332,7 @@ export default function App() {
     };
   }, [
     clearHoldResetTimer,
+    closeHelpOverlay,
     focusGameCanvas,
     handleCameraChange,
     handleCaptureSnapshot,
@@ -1296,7 +1343,10 @@ export default function App() {
     handleToggleHeadlights,
     handleToggleIgnition,
     handleToggleWiper,
+    openHelpOverlay,
+    openPauseSheet,
     releaseAllHeldInputs,
+    resumeFromPause,
     setMouseLookLockedSynced,
     syncKeysToControls,
   ]);
@@ -1634,18 +1684,32 @@ export default function App() {
         onJumpToPassenger={handleJumpToPassenger}
         onJumpToBuilding={handleJumpToBuilding}
         unlockedAchievements={unlockedAchievements}
+        onOpenHelp={openHelpOverlay}
       />
 
-      {/* Start Card (3 direct choices + How to drive / Settings buttons) */}
+      {/* Start Card (3 direct choices + How to drive / Settings / Help buttons) */}
       <StartShieldModal
         open={startShieldOpen}
+        helpOpen={helpOpen}
         hasStartedOnce={hasStartedOnce}
         trialMode={trialMode}
         onStart={handleStartFromShield}
         onOpenSettings={openSettingsFromStartShield}
+        onOpenHelp={openHelpOverlay}
         inputDevice={lastInputDevice}
         controlMode={controlMode}
         touchControlsEnabled={touchControlsEnabled}
+        touchSteerMode={touchSteerMode}
+        gyroLookEnabled={gyroLookEnabled}
+      />
+
+      {/* In-Game Help Overlay (F1 or Help / '?' deep links) */}
+      <HelpOverlay
+        open={helpOpen}
+        initialAnchor={helpAnchor}
+        onClose={closeHelpOverlay}
+        inputDevice={lastInputDevice}
+        controlMode={controlMode}
         touchSteerMode={touchSteerMode}
         gyroLookEnabled={gyroLookEnabled}
       />

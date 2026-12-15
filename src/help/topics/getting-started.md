@@ -1,0 +1,25 @@
+# Getting Started {#overview}
+
+Welcome to **Oamaru, 1914**, a driving simulation of a 1914 Ford Model T Touring through Oamaru's Whitestone precinct, harbourside, and Cape Wanbrow headland.
+
+## Choosing How to Begin {#modes}
+
+From the opening title screen you can enter Oamaru in three ways:
+
+- **Learn with Arthur** — Ride in the passenger seat while mechanic Arthur demonstrates starting, steering, and the Model T's planetary gears before handing the wheel to you.
+- **Free drive** — Take control right away on open town streets, pick up passengers, run chauffeur errands, and explore at your own pace.
+- **Race** — Enter the **Oamaru Motor Carnival, 1914**, an eleven-car closed-street race across the town circuit.
+
+## Pausing & the Workshop Sheet {#pausing}
+
+Pause at any time to open the Workshop sheet, where tools are grouped into five tabs:
+
+- **Journal** — Town circuit map, passengers, chauffeur errands, heritage buildings, and milestones.
+- **Driving** — Control scheme, steering sensitivity, touch controls, live cameras, and head-look options.
+- **Recordings** — Shared recording camera angle, Photo Mode, archival postcards, and video capture.
+- **World** — Otago weather conditions, daylight presets, clock hour, and season date.
+- **Settings** — Audio, visual quality, HUD level, controls card visibility, and credits.
+
+## Chauffeur Errands & Passengers {#errands}
+
+In Free drive you can pick up five local passengers from their kerbsides and take them to their destinations, or start timed chauffeur errands from the **Journal** tab. Stopping smoothly alongside a waiting passenger lets them board cleanly and earns courtesy points.
