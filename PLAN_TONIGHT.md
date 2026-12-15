@@ -6,6 +6,8 @@ Main = **66410fa** (PR #17), CI green on GitHub (type check, build, sim tests, s
 
 **Republish rule from 15 Dec 23:21 NZ (Gilles, 15 Dec 2026 23:21 NZ: "Publish at the end of each Gemini pass (till you hit the daily limit). Do not wait for a verification."):** republish after every clean, pushed Gemini pass, and once before pass 1 if main is ahead of the published build. No GO/NO-GO and no gate. The 07:23 pass and Gilles verify the published build afterwards and file issues. SKILL.md §2e.5. The Tuesday gate below is history.
 
+**Turn-taking from 16 Dec (SKILL §2f):** set pipeline/lease.json before the first AI Studio step and clear it at the end; Discard a quota-cut pass (never Save); Duet does not edit the files named in tonight's passes.
+
 ## Files Gemini must not edit (both nights)
 `src/components/OamaruViewport.tsx`, `src/sim/physics.ts`, `src/sim/oamaruTraffic.ts`, `src/sim/terrain.ts`, `src/sim/audio.ts`, `src/sim/driverRig.ts`, anything under `tools/assets/` except numbers and colours in `tools/assets/specs/*.json`, `public/models/*.glb`, the Schedule section of `ISSUES.md`. Reason: the regressions C-102, U-054, U-055, U-051 and C-092 live in the first five files, and a half-done C-102 fix is waiting for the next Claude pass.
 
