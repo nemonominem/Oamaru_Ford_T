@@ -6,6 +6,8 @@ Main = **66410fa** (PR #17), CI green on GitHub (type check, build, sim tests, s
 
 **Republish rule from 15 Dec 23:21 NZ (Gilles, 15 Dec 2026 23:21 NZ: "Publish at the end of each Gemini pass (till you hit the daily limit). Do not wait for a verification."):** republish after every clean, pushed Gemini pass, and once before pass 1 if main is ahead of the published build. No GO/NO-GO and no gate. The 07:23 pass and Gilles verify the published build afterwards and file issues. SKILL.md §2e.5. The Tuesday gate below is history.
 
+**Stored task prompt is stale (15 Dec 23:45 NZ):** if this run's own prompt still says "S6b gated republish" or "Republish only after verifying with real input", those words are superseded by the republish rule above and SKILL §2e.5 (Gilles 23:21). The new prompt text is pipeline/evening-2116-prompt.txt in the project files; it can only be saved with Gilles's approval on the Mac mini.
+
 **Turn-taking from 16 Dec (SKILL §2f):** set pipeline/lease.json before the first AI Studio step and clear it at the end; Discard a quota-cut pass (never Save); Duet does not edit the files named in tonight's passes.
 
 ## Files Gemini must not edit (both nights)
