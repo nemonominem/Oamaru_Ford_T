@@ -2721,6 +2721,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         };
       },
       groundingAudit: () => traffic.getGroundingAudit(),
+      peoplePoints: () => traffic.getPeopleAuditPoints(),
       contactLog: (clear = false) => {
         const out = contactLog.slice();
         if (clear) contactLog.length = 0;
