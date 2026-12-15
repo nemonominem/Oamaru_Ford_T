@@ -8,6 +8,7 @@ import {
   ROAD_OBSTRUCTIONS,
   ROAD_POTHOLES,
   ROAD_RIBBON_SPECS,
+  SIDE_STREET_BLOCKADES,
   TELEGRAPH_POLE_SPECS,
   WHARF_MOORING_BOLLARDS,
   TREE_GUARD_COORDS,
@@ -588,7 +589,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const startBaseH = getRenderedGroundHeight(-56, 0);
   const bannerPostMat = track(new THREE.MeshStandardMaterial({ color: 0x3b2a1c, roughness: 0.85 }));
   const bannerTex = textures.createSignTexture(
-    '1914 Oamaru Reliability Trial',
+    'Oamaru Motor Carnival · 1914',
     'Start / Finish · Victorian Urban Circuit',
     '#221b15',
     '#e8c474'
@@ -621,6 +622,236 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   bannerBoard.position.set(0, 5.4, 0);
   bannerBoard.castShadow = true;
   archGroup.add(bannerBoard);
+
+  // Two strings of faded red/white/blue triangular cloth bunting across Harbour Street near the start arch (> 4.5 m clear)
+  {
+    const buntingStrings = [
+      { worldX: -58.8, zStart: -11.9, zEnd: 8.85, endY: startBaseH + 6.35, sag: 0.85, flagCount: 26 },
+      { worldX: -51.2, zStart: -11.9, zEnd: 8.85, endY: startBaseH + 6.35, sag: 0.85, flagCount: 26 },
+    ];
+    const cordSegsPerString = 18;
+    const cordSegGeo = track(new THREE.BoxGeometry(0.016, 0.016, 1));
+    const cordMat = track(new THREE.MeshStandardMaterial({ color: 0x9b8e75, roughness: 0.92 }));
+    const cordMesh = new THREE.InstancedMesh(cordSegGeo, cordMat, buntingStrings.length * cordSegsPerString);
+    cordMesh.name = 'carnival-bunting-cords';
+
+    const flagGeo = track(new THREE.BufferGeometry());
+    flagGeo.setAttribute(
+      'position',
+      new THREE.BufferAttribute(
+        new Float32Array([
+          0, 0, -0.105,
+          0, 0, 0.105,
+          0.014, -0.34, 0,
+        ]),
+        3
+      )
+    );
+    flagGeo.computeVertexNormals();
+    const flagMat = track(
+      new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.92,
+        metalness: 0.0,
+        side: THREE.DoubleSide,
+      })
+    );
+    const totalFlags = buntingStrings.reduce((sum, s) => sum + s.flagCount, 0);
+    const flagMesh = new THREE.InstancedMesh(flagGeo, flagMat, totalFlags);
+    flagMesh.name = 'carnival-bunting-flags';
+    const flagPalette = [
+      new THREE.Color(0x9c453e), // faded red
+      new THREE.Color(0xdfd6c1), // faded white
+      new THREE.Color(0x3a5478), // faded blue
+    ];
+
+    const evalCordPoint = (s: (typeof buntingStrings)[number], t: number, out: THREE.Vector3) => {
+      const z = s.zStart + (s.zEnd - s.zStart) * t;
+      const y = s.endY - 4 * s.sag * t * (1 - t);
+      return out.set(s.worldX, y, z);
+    };
+
+    const p0 = new THREE.Vector3();
+    const p1 = new THREE.Vector3();
+    const mid = new THREE.Vector3();
+    const dir = new THREE.Vector3();
+    const upAxis = new THREE.Vector3(0, 0, 1);
+    const quat = new THREE.Quaternion();
+    const scale = new THREE.Vector3();
+    const mat4 = new THREE.Matrix4();
+    const flagDummy = new THREE.Object3D();
+
+    let cordIdx = 0;
+    let flagIdx = 0;
+    buntingStrings.forEach((s, sIdx) => {
+      for (let i = 0; i < cordSegsPerString; i++) {
+        evalCordPoint(s, i / cordSegsPerString, p0);
+        evalCordPoint(s, (i + 1) / cordSegsPerString, p1);
+        mid.addVectors(p0, p1).multiplyScalar(0.5);
+        dir.subVectors(p1, p0);
+        const len = dir.length();
+        dir.normalize();
+        quat.setFromUnitVectors(upAxis, dir);
+        scale.set(1, 1, len + 0.01);
+        mat4.compose(mid, quat, scale);
+        cordMesh.setMatrixAt(cordIdx++, mat4);
+      }
+
+      for (let f = 0; f < s.flagCount; f++) {
+        const t = 0.035 + (f / Math.max(1, s.flagCount - 1)) * 0.93;
+        evalCordPoint(s, t, p0);
+        const spanZ = s.zEnd - s.zStart;
+        const slopeDyDz = (-4 * s.sag * (1 - 2 * t)) / spanZ;
+        flagDummy.position.copy(p0);
+        flagDummy.rotation.set(Math.atan(slopeDyDz), 0, Math.sin(f * 1.7 + sIdx * 2.1) * 0.08);
+        flagDummy.scale.set(1, 1, 1);
+        flagDummy.updateMatrix();
+        flagMesh.setMatrixAt(flagIdx, flagDummy.matrix);
+        flagMesh.setColorAt(flagIdx, flagPalette[(f + sIdx) % flagPalette.length]);
+        flagIdx += 1;
+      }
+    });
+    cordMesh.instanceMatrix.needsUpdate = true;
+    cordMesh.computeBoundingSphere();
+    flagMesh.instanceMatrix.needsUpdate = true;
+    if (flagMesh.instanceColor) flagMesh.instanceColor.needsUpdate = true;
+    flagMesh.computeBoundingSphere();
+    group.add(cordMesh, flagMesh);
+  }
+
+  // Printed Borough closure notices on ~1.2 m timber posts beside each side-street blockade (kerb-side, no colliders)
+  {
+    const NOTICE_TEXT =
+      'BOROUGH OF OAMARU · NOTICE · This street is closed to vehicles during the Motor Carnival · By order of the Borough Council';
+    let noticeTex: THREE.Texture;
+    if (typeof document !== 'undefined') {
+      const nCanvas = document.createElement('canvas');
+      nCanvas.width = 256;
+      nCanvas.height = 320;
+      const nCtx = nCanvas.getContext('2d');
+      if (nCtx) {
+        nCtx.fillStyle = '#e8dfc7';
+        nCtx.fillRect(0, 0, 256, 320);
+        nCtx.strokeStyle = '#c8bca0';
+        nCtx.lineWidth = 8;
+        nCtx.strokeRect(4, 4, 248, 312);
+        nCtx.strokeStyle = '#241d16';
+        nCtx.lineWidth = 3;
+        nCtx.strokeRect(14, 14, 228, 292);
+        nCtx.lineWidth = 1;
+        nCtx.strokeRect(20, 20, 216, 280);
+
+        nCtx.fillStyle = '#1d1712';
+        nCtx.textAlign = 'center';
+        nCtx.textBaseline = 'middle';
+        nCtx.font = 'bold 20px Georgia, serif';
+        nCtx.fillText('BOROUGH OF OAMARU', 128, 52, 204);
+
+        nCtx.fillRect(42, 74, 172, 2);
+        nCtx.font = 'bold 26px Georgia, serif';
+        nCtx.fillText('NOTICE', 128, 102, 196);
+        nCtx.fillRect(68, 124, 120, 1.5);
+
+        nCtx.font = '17px Georgia, serif';
+        nCtx.fillText('This street is closed', 128, 156, 200);
+        nCtx.fillText('to vehicles during', 128, 182, 200);
+        nCtx.fillText('the Motor Carnival', 128, 208, 200);
+
+        nCtx.fillRect(52, 234, 152, 1.5);
+        nCtx.font = 'italic 14px Georgia, serif';
+        nCtx.fillText('By order of the', 128, 258, 196);
+        nCtx.font = 'bold 15px Georgia, serif';
+        nCtx.fillText('Borough Council', 128, 279, 196);
+      }
+      const cTex = track(new THREE.CanvasTexture(nCanvas));
+      cTex.colorSpace = THREE.SRGBColorSpace;
+      cTex.name = 'carnival-closure-notice';
+      noticeTex = cTex;
+    } else {
+      noticeTex = textures.posterCollage;
+    }
+
+    const noticeMat = track(
+      new THREE.MeshStandardMaterial({
+        map: noticeTex,
+        roughness: 0.88,
+        metalness: 0.0,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      })
+    );
+
+    const kerbNoticePlacement: Record<string, { x: number; z: number; faceYaw: number }> = {
+      'wharf-gate': { x: 105.5, z: -8.1, faceYaw: -Math.PI / 2 - 0.15 },
+      'quay-north': { x: 87.3, z: -11.5, faceYaw: 0.15 },
+      'tyne-north': { x: -31.8, z: -11.4, faceYaw: 0.15 },
+      'tyne-south': { x: -16.2, z: 11.4, faceYaw: Math.PI + 0.15 },
+      'tyne-wansbeck': { x: -31.7, z: 107.0, faceYaw: 0.15 },
+      'thames-wansbeck': { x: -112.4, z: 107.0, faceYaw: 0.15 },
+      'thames-south': { x: -95.7, z: 11.4, faceYaw: Math.PI - 0.15 },
+      'itchen-east': { x: -91.5, z: -60.3, faceYaw: -Math.PI / 2 + 0.15 },
+      'harbour-west': { x: -112.4, z: -8.1, faceYaw: Math.PI / 2 - 0.15 },
+      'wansbeck-west': { x: -162.0, z: 110.0, faceYaw: Math.PI / 2 - 0.15 },
+      'quay-summit-end': { x: 87.3, z: 206.0, faceYaw: Math.PI + 0.15 },
+      'severn-summit-end': { x: -143.9, z: 206.0, faceYaw: Math.PI - 0.15 },
+      'thames-north-end': { x: -112.4, z: -158.0, faceYaw: 0.15 },
+      'severn-north-end': { x: -160.1, z: -158.0, faceYaw: 0.15 },
+    };
+
+    const noticeCount = SIDE_STREET_BLOCKADES.length;
+    const noticePostGeo = track(new THREE.BoxGeometry(0.095, 1.26, 0.095));
+    const noticeBoardGeo = track(new THREE.BoxGeometry(0.42, 0.5, 0.036));
+    const noticeSheetGeo = track(new THREE.PlaneGeometry(0.36, 0.44));
+
+    const noticePosts = new THREE.InstancedMesh(noticePostGeo, bannerPostMat, noticeCount);
+    noticePosts.name = 'closure-notice-posts';
+    noticePosts.castShadow = true;
+
+    const noticeBoards = new THREE.InstancedMesh(noticeBoardGeo, bannerPostMat, noticeCount);
+    noticeBoards.name = 'closure-notice-boards';
+    noticeBoards.castShadow = true;
+
+    const noticeSheets = new THREE.InstancedMesh(noticeSheetGeo, noticeMat, noticeCount);
+    noticeSheets.name = 'closure-notice-sheets';
+    noticeSheets.userData.noticeText = NOTICE_TEXT;
+
+    const nDummy = new THREE.Object3D();
+    SIDE_STREET_BLOCKADES.forEach((blk, idx) => {
+      const placed = kerbNoticePlacement[blk.id] ?? {
+        x: blk.x - (blk.width * 0.5 + 1.5) * Math.cos(blk.yaw),
+        z: blk.z + (blk.width * 0.5 + 1.5) * Math.sin(blk.yaw),
+        faceYaw: blk.yaw,
+      };
+      const groundY = getRenderedGroundHeight(placed.x, placed.z);
+      const sinF = Math.sin(placed.faceYaw);
+      const cosF = Math.cos(placed.faceYaw);
+
+      // Post bottom sunk 0.06 m into ground/kerb, top stands at groundY + 1.20 m
+      nDummy.position.set(placed.x, groundY + 0.57, placed.z);
+      nDummy.rotation.set(0, placed.faceYaw, 0);
+      nDummy.scale.set(1, 1, 1);
+      nDummy.updateMatrix();
+      noticePosts.setMatrixAt(idx, nDummy.matrix);
+
+      // Backing board & printed notice sheet centered at groundY + 0.94 m
+      nDummy.position.set(placed.x + sinF * 0.065, groundY + 0.94, placed.z + cosF * 0.065);
+      nDummy.updateMatrix();
+      noticeBoards.setMatrixAt(idx, nDummy.matrix);
+
+      nDummy.position.set(placed.x + sinF * 0.088, groundY + 0.94, placed.z + cosF * 0.088);
+      nDummy.updateMatrix();
+      noticeSheets.setMatrixAt(idx, nDummy.matrix);
+    });
+
+    noticePosts.instanceMatrix.needsUpdate = true;
+    noticePosts.computeBoundingSphere();
+    noticeBoards.instanceMatrix.needsUpdate = true;
+    noticeBoards.computeBoundingSphere();
+    noticeSheets.instanceMatrix.needsUpdate = true;
+    noticeSheets.computeBoundingSphere();
+    group.add(noticePosts, noticeBoards, noticeSheets);
+  }
 
   // Painted white chalk start line on macadam road
   const chalkMat = track(
