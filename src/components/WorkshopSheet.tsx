@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Award,
   BookOpen,
@@ -61,6 +62,172 @@ import {
 import { CircuitMapSvg, MinimapSharedData } from './MinimapOverlay';
 import type { RecordingStatusState } from './OamaruViewport';
 import { APP_VERSION, GITHUB_REPO_URL } from './StartShieldModal';
+import { SettingHelpId, getSettingHelp } from '../help/settingsSchema';
+
+interface AnchorRectSnapshot {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+  width: number;
+}
+
+interface ActiveSettingHint {
+  id: SettingHelpId;
+  anchorRect: AnchorRectSnapshot;
+  source: 'hover' | 'focus' | 'touch';
+}
+
+interface SettingHintContextValue {
+  activeHintId: SettingHelpId | null;
+  showHint: (id: SettingHelpId, el: HTMLElement, source: 'hover' | 'focus' | 'touch') => void;
+  hideHint: (id: SettingHelpId, source?: 'hover' | 'focus' | 'touch') => void;
+  lastPointerDownAtRef: React.RefObject<number>;
+}
+
+const SettingHintContext = createContext<SettingHintContextValue | null>(null);
+
+const LONG_PRESS_MS = 450;
+
+const SettingHintGroup: React.FC<{
+  id: SettingHelpId;
+  className?: string;
+  role?: React.AriaRole;
+  ariaLabel?: string;
+  children: React.ReactNode;
+}> = ({ id, className, role, ariaLabel, children }) => {
+  const ctx = useContext(SettingHintContext);
+  const entry = getSettingHelp(id);
+  const groupRef = useRef<HTMLDivElement | null>(null);
+  const longPressTimerRef = useRef<number | null>(null);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const longPressTriggeredRef = useRef(false);
+  const lastTouchAtRef = useRef(0);
+
+  const clearLongPressTimer = useCallback(() => {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => clearLongPressTimer, [clearLongPressTimer]);
+
+  return (
+    <div
+      ref={groupRef}
+      data-setting-control={id}
+      data-help-anchor={entry.helpAnchor}
+      title={entry.hint}
+      role={role}
+      aria-label={ariaLabel}
+      className={className}
+      onMouseEnter={(e) => {
+        if (!ctx) return;
+        if (Date.now() - lastTouchAtRef.current < 650) return;
+        ctx.showHint(id, e.currentTarget, 'hover');
+      }}
+      onMouseLeave={() => {
+        ctx?.hideHint(id, 'hover');
+      }}
+      onFocusCapture={(e) => {
+        if (!ctx) return;
+        const target = e.target as HTMLElement | null;
+        let isFocusVisible = false;
+        try {
+          isFocusVisible = Boolean(target?.matches(':focus-visible'));
+        } catch {
+          isFocusVisible = false;
+        }
+        const pointerWasRecent = Date.now() - ctx.lastPointerDownAtRef.current <= 300;
+        if (isFocusVisible || !pointerWasRecent) {
+          ctx.showHint(id, e.currentTarget, 'focus');
+        }
+      }}
+      onBlurCapture={(e) => {
+        if (!ctx) return;
+        const nextFocused = e.relatedTarget as Node | null;
+        if (!nextFocused || !e.currentTarget.contains(nextFocused)) {
+          ctx.hideHint(id, 'focus');
+        }
+      }}
+      onTouchStart={(e) => {
+        lastTouchAtRef.current = Date.now();
+        longPressTriggeredRef.current = false;
+        clearLongPressTimer();
+        if (!ctx || e.touches.length !== 1) return;
+        const touch = e.touches[0];
+        touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+        const host = e.currentTarget;
+        longPressTimerRef.current = window.setTimeout(() => {
+          longPressTimerRef.current = null;
+          longPressTriggeredRef.current = true;
+          ctx.showHint(id, host, 'touch');
+        }, LONG_PRESS_MS);
+      }}
+      onTouchMove={(e) => {
+        if (!touchStartRef.current || e.touches.length !== 1) {
+          clearLongPressTimer();
+          return;
+        }
+        const touch = e.touches[0];
+        if (
+          Math.hypot(touch.clientX - touchStartRef.current.x, touch.clientY - touchStartRef.current.y) > 10
+        ) {
+          clearLongPressTimer();
+        }
+      }}
+      onTouchEnd={(e) => {
+        lastTouchAtRef.current = Date.now();
+        clearLongPressTimer();
+        if (longPressTriggeredRef.current) {
+          e.preventDefault();
+          longPressTriggeredRef.current = false;
+        }
+      }}
+      onTouchCancel={() => {
+        clearLongPressTimer();
+        longPressTriggeredRef.current = false;
+      }}
+    >
+      {children}
+    </div>
+  );
+};
+
+const SettingTooltipPopover: React.FC<{ activeHint: ActiveSettingHint | null }> = ({ activeHint }) => {
+  if (!activeHint || typeof document === 'undefined') return null;
+  const entry = getSettingHelp(activeHint.id);
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 1024;
+  const maxWidth = Math.min(312, Math.max(200, vw - 24));
+  const halfWidth = maxWidth / 2;
+  const rawCenterX = activeHint.anchorRect.left + activeHint.anchorRect.width / 2;
+  const clampedCenterX = Math.max(12 + halfWidth, Math.min(vw - 12 - halfWidth, rawCenterX));
+  const showAbove = activeHint.anchorRect.top >= 96;
+  const anchorY = showAbove ? activeHint.anchorRect.top - 8 : activeHint.anchorRect.bottom + 8;
+
+  return createPortal(
+    <div
+      role="tooltip"
+      id={`setting-tooltip-${entry.id}`}
+      data-testid={`setting-tooltip-${entry.id}`}
+      style={{
+        left: `${clampedCenterX}px`,
+        top: `${anchorY}px`,
+        width: 'max-content',
+        maxWidth: `${maxWidth}px`,
+        transform: showAbove ? 'translate(-50%, -100%)' : 'translate(-50%, 0)',
+      }}
+      className="pointer-events-none fixed z-[70] rounded-xl border border-[#D4A656]/65 bg-[#14110D]/96 px-3 py-2 text-xs shadow-2xl"
+    >
+      <div className="text-[10px] font-semibold uppercase tracking-wider text-[#E8C073]">
+        {entry.label}
+      </div>
+      <div className="mt-0.5 leading-snug text-[#F6F1E7]">{entry.hint}</div>
+    </div>,
+    document.body
+  );
+};
 
 export type WorkshopTab = 'journal' | 'driving' | 'recordings' | 'world' | 'settings';
 type JournalSubTab = 'map' | 'passengers' | 'errands' | 'buildings' | 'milestones';
@@ -215,6 +382,71 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
   const [confirmEnterRace, setConfirmEnterRace] = useState(false);
   const [confirmResetCar, setConfirmResetCar] = useState(false);
   const [confirmMainMenu, setConfirmMainMenu] = useState(false);
+  const [activeHint, setActiveHint] = useState<ActiveSettingHint | null>(null);
+  const lastPointerDownAtRef = useRef(0);
+
+  const showHint = useCallback(
+    (id: SettingHelpId, el: HTMLElement, source: 'hover' | 'focus' | 'touch') => {
+      const rect = el.getBoundingClientRect();
+      setActiveHint({
+        id,
+        anchorRect: {
+          left: rect.left,
+          top: rect.top,
+          right: rect.right,
+          bottom: rect.bottom,
+          width: rect.width,
+        },
+        source,
+      });
+    },
+    []
+  );
+
+  const hideHint = useCallback((id: SettingHelpId, source?: 'hover' | 'focus' | 'touch') => {
+    setActiveHint((prev) => {
+      if (!prev || prev.id !== id) return prev;
+      if (source && prev.source !== source) return prev;
+      return null;
+    });
+  }, []);
+
+  useEffect(() => {
+    setActiveHint(null);
+  }, [open, activeTab]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: PointerEvent) => {
+      lastPointerDownAtRef.current = Date.now();
+      const target = e.target as HTMLElement | null;
+      if (activeHint?.source === 'touch') {
+        const activeHost = target?.closest?.('[data-setting-control]');
+        if (activeHost?.getAttribute('data-setting-control') !== activeHint.id) {
+          setActiveHint(null);
+        }
+      }
+    };
+    window.addEventListener('pointerdown', onPointerDown, true);
+    return () => window.removeEventListener('pointerdown', onPointerDown, true);
+  }, [open, activeHint]);
+
+  useEffect(() => {
+    if (!activeHint || activeHint.source !== 'touch') return;
+    const timer = window.setTimeout(() => {
+      setActiveHint((prev) => (prev?.id === activeHint.id && prev.source === 'touch' ? null : prev));
+    }, 4500);
+    return () => window.clearTimeout(timer);
+  }, [activeHint]);
+
+  const hintTargetProps = (id: SettingHelpId) => {
+    const entry = getSettingHelp(id);
+    return {
+      title: entry.hint,
+      'data-help-anchor': entry.helpAnchor,
+      'aria-describedby': activeHint?.id === id ? `setting-tooltip-${id}` : undefined,
+    };
+  };
 
   if (!open) return null;
 
@@ -251,13 +483,21 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
   const clockLabel = `${String(hourFloor).padStart(2, '0')}:${String(minFloor).padStart(2, '0')}`;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Oamaru 1914 Workshop & Pause Sheet"
-      data-testid="workshop-sheet"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/62 p-2.5 sm:p-5 backdrop-blur-[3px]"
+    <SettingHintContext.Provider
+      value={{
+        activeHintId: activeHint?.id ?? null,
+        showHint,
+        hideHint,
+        lastPointerDownAtRef,
+      }}
     >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Oamaru 1914 Workshop & Pause Sheet"
+        data-testid="workshop-sheet"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/62 p-2.5 sm:p-5 backdrop-blur-[3px]"
+      >
       <div className="flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#D4A656]/45 bg-[#161411] text-[#F4EFE6] shadow-2xl">
         {/* Top Pause Bar with Resume + Environment Readout */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#1b1814] px-4 py-3">
@@ -338,7 +578,12 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
         </div>
 
         {/* Main Tab Content */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+        <div
+          onScroll={() => {
+            if (activeHint) setActiveHint(null);
+          }}
+          className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4"
+        >
           {activeTab === 'journal' && (
             <div className="space-y-4">
               <div className="flex flex-wrap gap-1.5">
@@ -679,10 +924,15 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
 
           {activeTab === 'driving' && (
             <div className="space-y-4">
-              <div className="rounded-xl border border-white/10 bg-white/4 p-4 space-y-3">
+              <SettingHintGroup
+                id="driving-control-scheme"
+                className="rounded-xl border border-white/10 bg-white/4 p-4 space-y-3"
+              >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-semibold text-[#F6F1E7]">Control Scheme</h3>
+                    <h3 className="text-sm font-semibold text-[#F6F1E7]">
+                      {getSettingHelp('driving-control-scheme').label}
+                    </h3>
                     <p className="text-xs text-[#B7AB98]">
                       Switch between Simple automatic shifting and Authentic 1914 3-Pedal &amp; Lever driving.
                     </p>
@@ -700,6 +950,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                         data-testid={`scheme-${opt.id}`}
                         disabled={!isParked}
                         onClick={() => onControlModeChange(opt.id)}
+                        {...hintTargetProps('driving-control-scheme')}
                         className={`min-h-[44px] rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${
                           controlMode === opt.id
                             ? 'bg-[#D4A656] text-[#17130E]'
@@ -732,11 +983,16 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                       : 'Engage Park brake (Space) or stop completely before changing control scheme.'}
                   </p>
                 )}
-              </div>
+              </SettingHintGroup>
 
-              <div className="rounded-xl border border-white/10 bg-white/4 p-4 space-y-3">
+              <SettingHintGroup
+                id="driving-steering-sensitivity"
+                className="rounded-xl border border-white/10 bg-white/4 p-4 space-y-2"
+              >
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-[#F6F1E7]">Steering Sensitivity</span>
+                  <span className="font-semibold text-[#F6F1E7]">
+                    {getSettingHelp('driving-steering-sensitivity').label}
+                  </span>
                   <span className="font-mono-tabular text-[#E8C073]">{steerSensitivity.toFixed(2)}×</span>
                 </div>
                 <input
@@ -746,15 +1002,21 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                   step={0.05}
                   value={steerSensitivity}
                   onChange={(e) => onSteerSensitivityChange(Number(e.target.value))}
-                  aria-label="Steering sensitivity"
-                  className="w-full accent-[#D4A656] cursor-pointer"
+                  aria-label={getSettingHelp('driving-steering-sensitivity').label}
+                  {...hintTargetProps('driving-steering-sensitivity')}
+                  className="min-h-[44px] w-full accent-[#D4A656] cursor-pointer"
                 />
-              </div>
+              </SettingHintGroup>
 
               <div className="rounded-xl border border-white/10 bg-white/4 p-4 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-3">
+                <SettingHintGroup
+                  id="driving-touch-controls"
+                  className="flex flex-wrap items-center justify-between gap-3"
+                >
                   <div>
-                    <h3 className="text-sm font-semibold text-[#F6F1E7]">On-Screen Touch Controls</h3>
+                    <h3 className="text-sm font-semibold text-[#F6F1E7]">
+                      {getSettingHelp('driving-touch-controls').label}
+                    </h3>
                     <p className="text-xs text-[#B7AB98]">
                       Live steering &amp; pedals overlay for touch screens (hand controls stay live while driving).
                     </p>
@@ -762,6 +1024,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                   <button
                     type="button"
                     onClick={onToggleTouchControls}
+                    {...hintTargetProps('driving-touch-controls')}
                     className={`min-h-[44px] rounded-lg px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${
                       touchControlsEnabled
                         ? 'bg-[#D4A656] text-[#17130E]'
@@ -770,11 +1033,16 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                   >
                     {touchControlsEnabled ? 'Touch On' : 'Touch Off'}
                   </button>
-                </div>
+                </SettingHintGroup>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
+                <SettingHintGroup
+                  id="driving-touch-steer-style"
+                  className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3"
+                >
                   <div>
-                    <h4 className="text-xs font-semibold text-[#F6F1E7]">Touch Steering Style</h4>
+                    <h4 className="text-xs font-semibold text-[#F6F1E7]">
+                      {getSettingHelp('driving-touch-steer-style').label}
+                    </h4>
                     <p className="text-[11px] text-[#B7AB98]">
                       Proportional brass arc returns smoothly to centre; classic Left / Right buttons stay optional.
                     </p>
@@ -791,6 +1059,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                         type="button"
                         data-testid={`touch-steer-mode-${opt.id}`}
                         onClick={() => onTouchSteerModeChange(opt.id)}
+                        {...hintTargetProps('driving-touch-steer-style')}
                         className={`min-h-[44px] rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                           touchSteerMode === opt.id
                             ? 'bg-[#D4A656] text-[#17130E]'
@@ -801,7 +1070,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                       </button>
                     ))}
                   </div>
-                </div>
+                </SettingHintGroup>
               </div>
 
               <div className="rounded-xl border border-white/10 bg-white/4 p-4 space-y-3">
@@ -811,7 +1080,12 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                     Keys 1–4 switch driving views anytime; use Photo Mode inside Recordings to hide HUD chrome.
                   </p>
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <SettingHintGroup
+                  id="driving-camera-view"
+                  role="group"
+                  ariaLabel={getSettingHelp('driving-camera-view').label}
+                  className="grid grid-cols-2 sm:grid-cols-4 gap-2"
+                >
                   {(
                     [
                       { id: 'cockpit', label: 'Driver (1)' },
@@ -824,6 +1098,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                       key={cam.id}
                       type="button"
                       onClick={() => onCameraChange(cam.id)}
+                      {...hintTargetProps('driving-camera-view')}
                       className={`min-h-[44px] rounded-lg border px-3 py-1.5 text-xs font-medium cursor-pointer ${
                         cameraMode === cam.id
                           ? 'border-[#D4A656] bg-[#D4A656]/25 text-[#F6F1E7]'
@@ -833,10 +1108,15 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                       {cam.label}
                     </button>
                   ))}
-                </div>
-                <div className="flex items-center justify-between gap-2 pt-1">
+                </SettingHintGroup>
+                <SettingHintGroup
+                  id="driving-mouse-look"
+                  className="flex items-center justify-between gap-2 pt-1"
+                >
                   <div>
-                    <span className="text-xs text-[#CFC5B4]">Mouse Look (G)</span>
+                    <span className="text-xs text-[#CFC5B4]">
+                      {getSettingHelp('driving-mouse-look').label} (G)
+                    </span>
                     <p className="text-[11px] text-[#9E9280]">
                       Hold-free pointer-lock look in Driver, Chase, and Bonnet views (Esc releases).
                     </p>
@@ -845,6 +1125,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                     type="button"
                     data-testid="camera-mouselook-toggle"
                     onClick={onToggleMouseLook}
+                    {...hintTargetProps('driving-mouse-look')}
                     className={`min-h-[44px] shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer ${
                       mouseLookLocked
                         ? 'bg-[#D4A656] text-[#17130E]'
@@ -853,12 +1134,18 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                   >
                     {mouseLookLocked ? 'Mouse Look On' : 'Mouse Look Off'}
                   </button>
-                </div>
-                <div className="flex items-center justify-between gap-2 pt-1">
-                  <span className="text-xs text-[#CFC5B4]">Mobile Gyro Head-Look</span>
+                </SettingHintGroup>
+                <SettingHintGroup
+                  id="driving-gyro-look"
+                  className="flex items-center justify-between gap-2 pt-1"
+                >
+                  <span className="text-xs text-[#CFC5B4]">
+                    {getSettingHelp('driving-gyro-look').label}
+                  </span>
                   <button
                     type="button"
                     onClick={onToggleGyroLook}
+                    {...hintTargetProps('driving-gyro-look')}
                     className={`min-h-[44px] shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer ${
                       gyroLookEnabled
                         ? 'bg-[#D4A656] text-[#17130E]'
@@ -867,7 +1154,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                   >
                     {gyroLookEnabled ? 'Gyro On' : 'Gyro Off'}
                   </button>
-                </div>
+                </SettingHintGroup>
               </div>
 
               <div
@@ -997,20 +1284,28 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
               <div className="rounded-xl border border-white/10 bg-white/4 p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold text-[#F6F1E7]">Otago Weather &amp; Daylight</h3>
-                  <button
-                    type="button"
-                    onClick={onAutoWeatherToggle}
-                    className={`min-h-[44px] rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer ${
-                      env.autoWeather
-                        ? 'bg-[#D4A656] text-[#17130E]'
-                        : 'border border-white/15 bg-white/8 text-[#CFC5B4]'
-                    }`}
-                  >
-                    {env.autoWeather ? 'Auto Weather On' : 'Manual Weather'}
-                  </button>
+                  <SettingHintGroup id="world-auto-weather">
+                    <button
+                      type="button"
+                      onClick={onAutoWeatherToggle}
+                      {...hintTargetProps('world-auto-weather')}
+                      className={`min-h-[44px] rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                        env.autoWeather
+                          ? 'bg-[#D4A656] text-[#17130E]'
+                          : 'border border-white/15 bg-white/8 text-[#CFC5B4]'
+                      }`}
+                    >
+                      {env.autoWeather ? 'Auto Weather On' : 'Manual Weather'}
+                    </button>
+                  </SettingHintGroup>
                 </div>
 
-                <div className="flex flex-wrap gap-1.5">
+                <SettingHintGroup
+                  id="world-weather-condition"
+                  role="group"
+                  ariaLabel={getSettingHelp('world-weather-condition').label}
+                  className="flex flex-wrap gap-1.5"
+                >
                   {(
                     [
                       { id: 'sunny', label: 'Sun', icon: Sun },
@@ -1024,6 +1319,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                       key={id}
                       type="button"
                       onClick={() => onWeatherChange(id)}
+                      {...hintTargetProps('world-weather-condition')}
                       className={`flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium cursor-pointer ${
                         env.weather === id
                           ? 'border-[#D4A656] bg-[#D4A656]/25 text-[#E8C073]'
@@ -1034,9 +1330,14 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                       <span>{label}</span>
                     </button>
                   ))}
-                </div>
+                </SettingHintGroup>
 
-                <div className="flex flex-wrap gap-1.5 pt-1">
+                <SettingHintGroup
+                  id="world-time-preset"
+                  role="group"
+                  ariaLabel={getSettingHelp('world-time-preset').label}
+                  className="flex flex-wrap gap-1.5 pt-1"
+                >
                   {(
                     [
                       { id: 'day', label: 'Day', icon: Sun },
@@ -1049,6 +1350,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                       key={id}
                       type="button"
                       onClick={() => onTimePresetChange(id)}
+                      {...hintTargetProps('world-time-preset')}
                       className={`flex min-h-[44px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium cursor-pointer ${
                         env.timePreset === id
                           ? 'border-[#D4A656] bg-[#D4A656]/25 text-[#E8C073]'
@@ -1059,41 +1361,49 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                       <span>{label}</span>
                     </button>
                   ))}
-                </div>
+                </SettingHintGroup>
 
                 <div className="grid gap-3 sm:grid-cols-2 pt-1 text-xs">
-                  <label className="space-y-1">
-                    <div className="flex justify-between text-[#CFC5B4]">
-                      <span>Time of Day</span>
-                      <span className="font-mono-tabular text-[#E8C073]">{clockLabel}</span>
-                    </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={23.9}
-                      step={0.25}
-                      value={env.timeHour}
-                      onChange={(e) => onTimeHourChange(Number(e.target.value))}
-                      className="w-full accent-[#D4A656] cursor-pointer"
-                    />
-                  </label>
-                  <label className="space-y-1">
-                    <div className="flex justify-between text-[#CFC5B4]">
-                      <span className="flex items-center gap-1">
-                        <Calendar className="h-3 w-3" /> Season Date
-                      </span>
-                      <span className="font-mono-tabular text-[#E8C073]">{env.dateLabel}</span>
-                    </div>
-                    <input
-                      type="range"
-                      min={1}
-                      max={365}
-                      step={1}
-                      value={env.dayOfYear}
-                      onChange={(e) => onDayOfYearChange(Number(e.target.value))}
-                      className="w-full accent-[#D4A656] cursor-pointer"
-                    />
-                  </label>
+                  <SettingHintGroup id="world-time-of-day">
+                    <label className="block space-y-1">
+                      <div className="flex justify-between text-[#CFC5B4]">
+                        <span>{getSettingHelp('world-time-of-day').label}</span>
+                        <span className="font-mono-tabular text-[#E8C073]">{clockLabel}</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0}
+                        max={23.9}
+                        step={0.25}
+                        value={env.timeHour}
+                        onChange={(e) => onTimeHourChange(Number(e.target.value))}
+                        aria-label={getSettingHelp('world-time-of-day').label}
+                        {...hintTargetProps('world-time-of-day')}
+                        className="min-h-[44px] w-full accent-[#D4A656] cursor-pointer"
+                      />
+                    </label>
+                  </SettingHintGroup>
+                  <SettingHintGroup id="world-season-date">
+                    <label className="block space-y-1">
+                      <div className="flex justify-between text-[#CFC5B4]">
+                        <span className="flex items-center gap-1">
+                          <Calendar className="h-3 w-3" /> {getSettingHelp('world-season-date').label}
+                        </span>
+                        <span className="font-mono-tabular text-[#E8C073]">{env.dateLabel}</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={1}
+                        max={365}
+                        step={1}
+                        value={env.dayOfYear}
+                        onChange={(e) => onDayOfYearChange(Number(e.target.value))}
+                        aria-label={getSettingHelp('world-season-date').label}
+                        {...hintTargetProps('world-season-date')}
+                        className="min-h-[44px] w-full accent-[#D4A656] cursor-pointer"
+                      />
+                    </label>
+                  </SettingHintGroup>
                 </div>
               </div>
             </div>
@@ -1103,49 +1413,61 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
             <div className="space-y-4">
               {/* Audio, Graphics Quality, HUD, Controls Overlay */}
               <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-                <button
-                  type="button"
-                  onClick={onToggleMute}
-                  className="flex min-h-[44px] items-center justify-between rounded-xl border border-white/12 bg-white/5 px-3.5 py-2 text-xs font-medium cursor-pointer hover:bg-white/10"
-                >
-                  <span className="flex items-center gap-1.5">
-                    {muted ? <VolumeX className="h-4 w-4 text-[#d9534f]" /> : <Volume2 className="h-4 w-4 text-[#E8C073]" />}
-                    <span>Audio</span>
-                  </span>
-                  <span className="text-[#E8C073]">{muted ? 'Muted' : 'On'}</span>
-                </button>
+                <SettingHintGroup id="settings-audio">
+                  <button
+                    type="button"
+                    onClick={onToggleMute}
+                    {...hintTargetProps('settings-audio')}
+                    className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-white/12 bg-white/5 px-3.5 py-2 text-xs font-medium cursor-pointer hover:bg-white/10"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      {muted ? <VolumeX className="h-4 w-4 text-[#d9534f]" /> : <Volume2 className="h-4 w-4 text-[#E8C073]" />}
+                      <span>{getSettingHelp('settings-audio').label}</span>
+                    </span>
+                    <span className="text-[#E8C073]">{muted ? 'Muted' : 'On'}</span>
+                  </button>
+                </SettingHintGroup>
 
-                <button
-                  type="button"
-                  data-testid="settings-quality-toggle"
-                  onClick={onQualityChange}
-                  className="flex min-h-[44px] items-center justify-between rounded-xl border border-white/12 bg-white/5 px-3.5 py-2 text-xs font-medium cursor-pointer hover:bg-white/10"
-                >
-                  <span>Quality</span>
-                  <span className="font-semibold text-[#E8C073] capitalize">{qualityMode}</span>
-                </button>
+                <SettingHintGroup id="settings-quality">
+                  <button
+                    type="button"
+                    data-testid="settings-quality-toggle"
+                    onClick={onQualityChange}
+                    {...hintTargetProps('settings-quality')}
+                    className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-white/12 bg-white/5 px-3.5 py-2 text-xs font-medium cursor-pointer hover:bg-white/10"
+                  >
+                    <span>{getSettingHelp('settings-quality').label}</span>
+                    <span className="font-semibold text-[#E8C073] capitalize">{qualityMode}</span>
+                  </button>
+                </SettingHintGroup>
 
-                <button
-                  type="button"
-                  data-testid="settings-hud-toggle"
-                  onClick={onToggleHUD}
-                  className="flex min-h-[44px] items-center justify-between rounded-xl border border-white/12 bg-white/5 px-3.5 py-2 text-xs font-medium cursor-pointer hover:bg-white/10"
-                >
-                  <span>HUD (U)</span>
-                  <span className="font-semibold text-[#E8C073]">{showHUD ? 'Full' : 'Minimal'}</span>
-                </button>
+                <SettingHintGroup id="settings-hud">
+                  <button
+                    type="button"
+                    data-testid="settings-hud-toggle"
+                    onClick={onToggleHUD}
+                    {...hintTargetProps('settings-hud')}
+                    className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-white/12 bg-white/5 px-3.5 py-2 text-xs font-medium cursor-pointer hover:bg-white/10"
+                  >
+                    <span>{getSettingHelp('settings-hud').label} (U)</span>
+                    <span className="font-semibold text-[#E8C073]">{showHUD ? 'Full' : 'Minimal'}</span>
+                  </button>
+                </SettingHintGroup>
 
-                <button
-                  type="button"
-                  data-testid="settings-controls-overlay-toggle"
-                  onClick={onToggleControlsOverlay}
-                  className="flex min-h-[44px] items-center justify-between rounded-xl border border-white/12 bg-white/5 px-3.5 py-2 text-xs font-medium cursor-pointer hover:bg-white/10"
-                >
-                  <span>Controls (K)</span>
-                  <span className="font-semibold text-[#E8C073]">
-                    {controlsOverlayEnabled ? 'On' : 'Off'}
-                  </span>
-                </button>
+                <SettingHintGroup id="settings-controls-overlay">
+                  <button
+                    type="button"
+                    data-testid="settings-controls-overlay-toggle"
+                    onClick={onToggleControlsOverlay}
+                    {...hintTargetProps('settings-controls-overlay')}
+                    className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-white/12 bg-white/5 px-3.5 py-2 text-xs font-medium cursor-pointer hover:bg-white/10"
+                  >
+                    <span>Controls (K)</span>
+                    <span className="font-semibold text-[#E8C073]">
+                      {controlsOverlayEnabled ? 'On' : 'Off'}
+                    </span>
+                  </button>
+                </SettingHintGroup>
               </div>
 
               {/* About (version, credits, repository) */}
@@ -1357,5 +1679,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
         </div>
       </div>
     </div>
+    <SettingTooltipPopover activeHint={activeHint} />
+    </SettingHintContext.Provider>
   );
 };
