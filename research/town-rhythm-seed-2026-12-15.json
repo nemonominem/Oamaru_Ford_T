@@ -1,0 +1,106 @@
+{
+  "about": {
+    "what": "Draft seed for src/sim/townRhythm.ts (MOOD.md architecture note, gap G-01). One table keyed by (dayType, hourBand) giving per-zone activity, plus a month calendar and a port schedule. Readers (oamaruTraffic.ts, oamaruWorld.ts, audio.ts, streetVoices.ts) read this; none hard-codes times.",
+    "written": "2026-12-15, Claude, qa branch. Draft for the build after the Thu 17 Dec reset. Not yet reviewed by Gilles.",
+    "status_tags": {
+      "V": "verified, filed in HISTORY.md (H-NNN)",
+      "R": "read by Claude in a 1914 primary source on 15 Dec 2026 (see research/monica-2026-12-15.md, 'Checked in Papers Past'); candidate for HISTORY.md",
+      "U": "unverified lead",
+      "D": "design direction (mood), not a claim of fact"
+    },
+    "scale": "activity levels 0-5: 0 none, 1 a figure or two, 2 sparse, 3 ordinary, 4 busy, 5 crowded",
+    "rule": "A D value may be tuned freely. An R or V value changes only with a source. Every level is a mean: the reader randomises around it (AGENTS.md varied-lines rule)."
+  },
+
+  "dayTypes": {
+    "weekday": {"status": "V", "src": "H-037; MOOD 4.1", "shops": "open", "trains": true},
+    "tuesday": {"inherits": "weekday", "status": "R", "src": "OW 2 Sep 1914 Stock and Grazing Notes (OW19140902.2.35.6)",
+      "extra": "Weekly stock sale at Waiareka Railway Junction: sheep and cattle droved on the inland roads in the morning, farmers' gigs and drovers' dogs, more farmers in Thames Street in the afternoon (the last part D)."},
+    "thursday": {"inherits": "weekday", "status": "R", "src": "OAM 31 Dec 1914 (OAM19141231.2.22); OAM 7 Apr 1914 (OAM19140407.2.32.4)",
+      "extra": "Statutory shop half-holiday: shops shut from about 1 p.m. (exact hour U); Thames Street quiet in the afternoon; chemists may reopen 7-9 p.m.; factories, wharf, railway and harbour work as usual."},
+    "saturday": {"status": "V", "src": "H-026", "shops": "open late", "extra": "Evening crowd on Thames Street. Closing hour U (H-026 says 10 p.m.; not re-read today)."},
+    "sunday": {"status": "V", "src": "H-037", "shops": "shut", "trains": false, "extra": "Church bells U; almost no carts."},
+    "publicHoliday": {"status": "R", "src": "OAM 7 Apr 1914", "extra": "Good Friday, Easter Saturday and Easter Monday shops shut; the day before a holiday shops stay open to 9 p.m. and the half-holiday is dropped that week."},
+    "pollingDay": {"status": "R", "src": "OAM 23 Nov 1914 (OAM19141123.2.25)", "date": "1914-12-10", "extra": "Half-holiday from noon; hotels shut noon-7 p.m."}
+  },
+
+  "hourBands": ["night 22-5", "early 5-8", "morning 8-12", "midday 12-13", "afternoon 13-17", "evening 17-19", "dusk", "late 19-22"],
+
+  "zones": {
+    "thames":      {"weekday": {"night": 0, "early": 1, "morning": 4, "midday": 3, "afternoon": 3, "evening": 2, "dusk": 1, "late": 1},
+                    "thursday": {"afternoon": 1, "late": 1},
+                    "saturday": {"morning": 4, "afternoon": 4, "evening": 4, "late": 5},
+                    "sunday":   {"morning": 1, "afternoon": 1, "evening": 1},
+                    "status": "D (pattern) on V/R day types"},
+    "warehouses":  {"weekday": {"night": 0, "early": 1, "morning": 3, "midday": 2, "afternoon": 3, "evening": 1, "late": 0},
+                    "shipBoost": "+2 while a steamer is working (port schedule below)", "status": "D; link to port R"},
+    "wharf":       {"base": {"night": 0, "early": 1, "morning": 2, "afternoon": 2, "evening": 1},
+                    "shipWorking": 4, "status": "R for ship timings, D for levels",
+                    "note": "Ships arrive and sail at any hour, including 1-6 a.m.: a lit, working wharf at night is correct when a ship is in."},
+    "station":     {"weekday": {"early": 2, "morning": 2, "afternoon": 3, "evening": 2}, "expressBurst": "14-15 both directions", "sunday": 0, "status": "V (H-037) for pattern, D for levels"},
+    "residential": {"weekday": {"early": 2, "morning": 1, "afternoon": 1, "school_out_15_16": 3, "evening": 2, "late": 0}, "status": "D"},
+    "countryside": {"weekday": {"early": 2, "morning": 2, "afternoon": 2, "evening": 1}, "tuesday": {"early": 3, "morning": 3}, "status": "D; Tuesday droving R"}
+  },
+
+  "lamps": {
+    "status": "R", "src": "OAM 14 Mar 1914 (OAM19140314.2.59.4); OAM 13 Jun 1914 (OAM19140613.2.2)",
+    "facts": [
+      "Borough-employed lamplighter working to a schedule held at the Borough gasworks.",
+      "Gas lamps on Thames Street; extra lamps proposed June 1914 between Ribble Street and the Post Office, in the middle of the road between the trees; two lamps on the Monument."
+    ],
+    "build": "Lamplighter walks his round from dusk, lamps come on one by one along his path, not all at once (round order D). Out at dawn (D)."
+  },
+
+  "port": {
+    "status": "R",
+    "src": "OAM NOTES 27 Jan, 31 Mar, 26 May 1914; OAM Harbour Board 28 Apr 1914",
+    "steamerCallsPerMonth": [16, 19],
+    "cargoTonsPerMonth": {"in": 2353, "out": 2357, "month": "March 1914"},
+    "callTypes": [
+      {"type": "coastal cargo steamer", "share": "most", "loads": "produce (grain, flour, oats) out to Wellington, Wanganui, New Plymouth, West Coast, Auckland", "stay_hours": [3, 10]},
+      {"type": "collier", "loads": "coal in from Westport, 400-1500 tons", "stay_hours": [12, 36]},
+      {"type": "timber steamer", "loads": "timber in", "stay_hours": [12, 36]},
+      {"type": "overseas frozen-meat steamer (Shaw Savill, Kia Ora class)", "from": "1914-05-18", "loads": "frozen carcases out", "stay_hours": [24, 72], "frequency": "U, occasional"}
+    ],
+    "arrivalHours": "any; observed 1, 6, 8 a.m., 8, 10 p.m.",
+    "smallCraft": "Harbour Board pilot's oil launch (R). Fishing boats, ketches, scows: U.",
+    "passengers": "none observed by sea in 1914 notes; travellers use the railway (R by absence, treat as U)"
+  },
+
+  "calendar": [
+    {"when": "Jan 1", "what": "New Year: Caledonian sports (Dunedin's are R, OAM 30 Dec 1913; Oamaru's own U); picnics (MOOD 4.1)", "status": "U/V"},
+    {"when": "Feb", "what": "Wheat and oats in stooks in the paddocks; first new wheat sold early Feb; harvest begins", "status": "R", "src": "OW 11 Feb 1914; OAM 14 Feb 1914"},
+    {"when": "Mar", "what": "Harvest in full: farmers busy, grain carts to the stores and the wharf; lambs to the freezing works late", "status": "R", "src": "OAM 3 Mar 1914"},
+    {"when": "Mar 5", "what": "Pukeuri freezing works opening luncheon, over 1,000 guests, special train", "status": "R", "src": "Sun 6 Mar 1914"},
+    {"when": "Apr 10-13", "what": "Easter: shops shut Fri, Sat, Mon; open to 9 p.m. Thursday 9th", "status": "R", "src": "OAM 7 Apr 1914"},
+    {"when": "from May 18", "what": "Large overseas meat ships begin calling", "status": "R", "src": "OAM 28 Apr 1914"},
+    {"when": "May-Aug", "what": "Winter: short days, lamps early, mud; picture shows at the Opera House (6d and 1s)", "status": "R for the shows (OAM 28 May 1914), D for the rest"},
+    {"when": "Aug 5, Aug 17", "what": "War days", "status": "V", "src": "RACE_DAYS.md"},
+    {"when": "Nov 19-20", "what": "North Otago A&P Show, show grounds; cold wind on the first day", "status": "R", "src": "OW 25 Nov 1914"},
+    {"when": "Nov 24", "what": "Special stock train to the Dunedin Show, 1.10 p.m.", "status": "R", "src": "OAM 21 Nov 1914"},
+    {"when": "Dec 10", "what": "General election polling day", "status": "R", "src": "OAM 23 Nov 1914"},
+    {"when": "Dec 31", "what": "Half-holiday moved to Friday 1 Jan", "status": "R", "src": "OAM 31 Dec 1914"}
+  ],
+
+  "people": {
+    "status": "R",
+    "named": [
+      {"name": "W. H. Frith", "role": "Mayor", "src": "OAM 4 Apr 1914"},
+      {"name": "C. W. Kent", "role": "Town Clerk", "src": "OAM 4 Apr 1914"},
+      {"name": "Joseph Williams", "role": "Harbour Board chairman", "src": "OAM 28 Apr 1914"},
+      {"name": "A. E. Waite", "role": "Inspector of Shops and Factories", "src": "OAM 31 Dec 1914"}
+    ],
+    "rule": "MOOD.md rule 2: no proper name in the game until it is V in HISTORY.md. These are R: file them first."
+  },
+
+  "fronts": {
+    "status": "R",
+    "src": "OAM 13 Jun 1914; OAM 7 Apr 1914; OAM 4 Apr 1914",
+    "thamesStreet": ["Dewar's Garage", "North Otago Foundry", "Polytechnic Building", "J. Bulleid and Co.", "J. M'Diarmid, boot manufacturer (opposite the Post Office)", "Jas. Craig and Co."],
+    "note": "Positions along the street U except M'Diarmid. Same filing rule as people."
+  },
+
+  "conflicts": [
+    "MOOD 2.1 / H-040 say no street trees before about 1915; OAM 13 Jun 1914 places Thames Street lamps 'in the middle of the road between the trees'. H-040 needs re-checking."
+  ]
+}
