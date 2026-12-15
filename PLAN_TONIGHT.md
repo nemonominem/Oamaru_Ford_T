@@ -6,7 +6,7 @@ Main = **66410fa** (PR #17), CI green on GitHub (type check, build, sim tests, s
 
 Republish decision: see "## Republish decision" (written by the morning pass). From Wed 16 Dec the Mac never runs the driving gate; it republishes only a GO sha it finds in sync, after the voice checks. A hidden pane does not stop the run.
 
-Wed 16 Dec: the morning pass is paused until Thu 17 Dec 16:00 NZ, so there is no GO decision for Wed night: NO-GO (no morning gate); Gemini passes and pushes go ahead.
+Wed 16 Dec: the 07:23 morning pass is switched on and runs on Wed 16 (correction 15 Dec 23:18 NZ; it is not paused until Thu). Wed night republishes only if that pass writes a GO here; no decision = no republish. The GO mechanism may change with the pipeline design awaiting Gilles. Gemini passes and pushes go ahead either way.
 
 ## Files Gemini must not edit (both nights)
 `src/components/OamaruViewport.tsx`, `src/sim/physics.ts`, `src/sim/oamaruTraffic.ts`, `src/sim/terrain.ts`, `src/sim/audio.ts`, `src/sim/driverRig.ts`, anything under `tools/assets/` except numbers and colours in `tools/assets/specs/*.json`, `public/models/*.glb`, the Schedule section of `ISSUES.md`. Reason: the regressions C-102, U-054, U-055, U-051 and C-092 live in the first five files, and a half-done C-102 fix is waiting for the next Claude pass.
@@ -56,7 +56,7 @@ Stop at the quota card or banner; a quota-cut pass is restarted first the next n
 
 ---
 
-## Wednesday 16 Dec (no morning pass ran before this)
+## Wednesday 16 Dec
 
 ### Before anything
 Same as Tuesday steps 1 to 4. Read last night's `runs/2026-12-15-pm.md`.
