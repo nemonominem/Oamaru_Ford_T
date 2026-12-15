@@ -4,29 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Artifacts_Contract</title>
-<meta name="claude:search" content="A registry page that lists a project's published artifacts and working documents (reviews, reports, notes, plans) with their status: live, frozen, superseded or retired. Each entry shows where the item is, its purpose, who writes it and when it last changed; buttons filter by kind. The rules sessions follow come last. A plain view of an ARTIFACTS.json file, also called an artifact inventory or index.">
+<meta name="claude:search" content="A registry page that lists a project's main artifacts with their status: live, frozen, superseded or retired. Each entry shows where the item is, its purpose, who writes it and when it last changed; tabs separate live items, historical items, what is covered elsewhere and the rules; boxes filter by type and access and sort by date. Notes then name the main artifact that is the source of truth for each kind of granular item (emails, reviews, decisions). A plain view of an ARTIFACTS.json file, also called an artifact inventory or index.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;800&family=Red+Hat+Text:wght@400;500;700&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* Layout: one column, summary first, live items first, then a historical section (frozen, superseded, retired), then what is covered elsewhere, then the rules. Same tokens as the project's board. */
+/* Layout: four tabs (Live, Historical, Covered elsewhere, Status and rules). Type and For boxes sit above the two lists. Each item folds its technical fields under Details. Same tokens as the project's board. */
 :root{
   --band:#0b1f4b; --bg:#ffffff; --panel:#f6f7fb; --ink:#0e1733; --mute:#56607a; --rule:#dfe3ee; --acc:#e0115f; --on:#ffffff;
   --live:#1d7a4f; --frozen:#2b5fb8; --superseded:#9a6200; --retired:#6b7280;
+  --k-page:#1f5fbf; --k-sheet:#1d7a4f; --k-doc:#7a3fb5; --k-slides:#b3470f; --k-report:#8a5a00; --k-note:#0b6b7d; --k-review:#b0185a; --k-plan:#55606f;
   --display:"Red Hat Display",system-ui,sans-serif; --body:"Red Hat Text",system-ui,sans-serif; --mono:"Red Hat Mono",ui-monospace,Menlo,monospace;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --band:#070f26; --bg:#0d1630; --panel:#131e3d; --ink:#e8ecf7; --mute:#9aa5c4; --rule:#26325a;
-  --live:#4cc38a; --frozen:#7fa8f0; --superseded:#e0a340; --retired:#9aa3b5; color-scheme:dark;
+  --live:#4cc38a; --frozen:#7fa8f0; --superseded:#e0a340; --retired:#9aa3b5; --k-page:#8ab4ff; --k-sheet:#5fd39a; --k-doc:#c9a0ff; --k-slides:#ffa270; --k-report:#f0c050; --k-note:#5fd0e0; --k-review:#ff8fbe; --k-plan:#b5bfd0; color-scheme:dark;
 }}
 :root[data-theme="dark"]{
   --band:#070f26; --bg:#0d1630; --panel:#131e3d; --ink:#e8ecf7; --mute:#9aa5c4; --rule:#26325a;
-  --live:#4cc38a; --frozen:#7fa8f0; --superseded:#e0a340; --retired:#9aa3b5; color-scheme:dark;
+  --live:#4cc38a; --frozen:#7fa8f0; --superseded:#e0a340; --retired:#9aa3b5; --k-page:#8ab4ff; --k-sheet:#5fd39a; --k-doc:#c9a0ff; --k-slides:#ffa270; --k-report:#f0c050; --k-note:#5fd0e0; --k-review:#ff8fbe; --k-plan:#b5bfd0; color-scheme:dark;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--body)}
 header{background:var(--band);color:var(--on);padding:22px 20px}
-header .in,main{max-width:980px;margin:0 auto}
 h1{font:800 26px/1.1 var(--display);letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
 header p{margin:0;opacity:.85;font-size:14px}
 main{padding:20px;display:flex;flex-direction:column;gap:26px}
@@ -46,19 +46,42 @@ h3{font:600 15px/1.2 var(--display);margin:18px 0 8px;color:var(--mute)}
 .top a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .id{font:12px var(--mono);color:var(--mute)}
 .kind{font:700 11px/1.7 var(--body);text-transform:uppercase;letter-spacing:.05em;color:var(--mute);border:1px solid var(--rule);border-radius:4px;padding:0 6px;background:var(--bg)}
-.filters{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
-.filters button{font:500 13px var(--body);color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:999px;padding:3px 12px;cursor:pointer}
-.filters button[aria-pressed="true"]{background:var(--band);color:var(--on);border-color:var(--band)}
-.filters button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.art[hidden]{display:none}
-.purpose{margin:0 0 6px;max-width:68ch}
+.kind[data-kind]{color:var(--kc);border-color:var(--kc);background:color-mix(in srgb,var(--kc) 16%,transparent)}
+.kind[data-kind="page"]{--kc:var(--k-page)}
+.kind[data-kind="sheet"]{--kc:var(--k-sheet)}
+.kind[data-kind="doc"]{--kc:var(--k-doc)}
+.kind[data-kind="slides"]{--kc:var(--k-slides)}
+.kind[data-kind="report"]{--kc:var(--k-report)}
+.kind[data-kind="note"]{--kc:var(--k-note)}
+.kind[data-kind="review"]{--kc:var(--k-review)}
+.kind[data-kind="plan"]{--kc:var(--k-plan)}
+.filters{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}
+.filters label[hidden]{display:none}
+.filters label:not([hidden]){display:flex;align-items:center;gap:8px;font-weight:700}
+.filters select{font:500 15px var(--body);color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:6px 10px;min-width:170px}
+.seg{display:flex;align-items:center;gap:8px;border:0;margin:0;padding:0;font-weight:700}
+.seg>div{display:flex;border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.seg button{font:500 15px var(--body);color:var(--ink);background:var(--panel);border:0;border-left:1px solid var(--rule);padding:7px 14px;cursor:pointer}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);font-weight:700}
+.seg button:focus-visible{outline:2px solid var(--acc);outline-offset:-3px}
+.filters select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.art[hidden],[role=tabpanel][hidden],.filters[hidden]{display:none}
+.tabs{display:flex;flex-wrap:wrap;gap:4px 22px;border-bottom:1px solid var(--rule)}
+.tabs button{font:600 16px var(--display);color:var(--mute);background:none;border:0;border-bottom:3px solid transparent;padding:8px 0;margin-bottom:-1px;cursor:pointer}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--acc)}
+.tabs button:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+[role=tabpanel]{display:flex;flex-direction:column;gap:26px}
+summary{cursor:pointer;color:var(--mute);font-size:13.5px;width:max-content}
+details[open] summary{margin-bottom:8px}
+.purpose{margin:0 0 6px}
 dl{display:grid;grid-template-columns:130px 1fr;gap:4px 14px;margin:0;font-size:13.5px}
 dt{color:var(--mute)}
 dd{margin:0;min-width:0;overflow-wrap:anywhere}
 dd ul{margin:0;padding:0;list-style:none}
 code{font:12.5px var(--mono)}
 .sup{font-weight:700}
-ol.rules{margin:0;padding-left:22px;max-width:72ch;display:flex;flex-direction:column;gap:6px}
+ol.rules{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px}
 table.st{border-collapse:collapse;font-size:13.5px}
 table.st td{padding:4px 12px 4px 0;vertical-align:top}
 .err{border:1.5px solid var(--acc);border-radius:6px;padding:12px 14px}
@@ -78,6 +101,12 @@ function when(iso){
   const nz=new Intl.DateTimeFormat("en-NZ",{timeZone:"Pacific/Auckland",day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}).format(d);
   return nz+" NZ ("+iso.slice(0,16).replace("T"," ")+" UTC)";
 }
+const who=a=>{const p=(String(a.purpose||"").match(/^(Personal|FBRA|FBRA and personal):/)||["",""])[1];return (/personal/i.test(p)?"p":"")+(/FBRA/.test(p)?"f":"")};
+// Access, from visibility: me = only the owner can open it (owner, local, project files); shared = anyone else can (named people, or anyone with the link).
+const ACC={me:"Only me",shared:"Shared"};
+const acc=a=>a.visibility==="public"||a.visibility==="shared"?"shared":"me";
+const day=iso=>{const d=new Date(iso);return !iso||isNaN(d)?"not yet published":new Intl.DateTimeFormat("en-NZ",{timeZone:"Pacific/Auckland",day:"numeric",month:"short",year:"numeric"}).format(d)};
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const web=l=>/^https:\/\//.test(l||"");
 function row(k,v){return v?`<dt>${k}</dt><dd>${v}</dd>`:""}
 function art(a,byId){
@@ -85,11 +114,11 @@ function art(a,byId){
   const title=web(a.location)?`<a href="${esc(a.location)}">${esc(a.title)}</a>`:`<span class="t">${esc(a.title)}</span>`;
   const where=a.location&&!web(a.location)?`<code>${esc(a.location)}</code>`:"";
   const src=(a.sources||[]).length?`<ul>${a.sources.map(s=>`<li><code>${esc(s)}</code></li>`).join("")}</ul>`:"";
-  return `<article class="art s-${esc(a.status)}${a.status==="live"?"":" off"}" style="--st:currentColor" id="${esc(a.id)}" data-kind="${esc(a.kind)}">
-   <div class="top"><span class="pill">${esc(a.status)}</span><span style="color:var(--ink)">${title}</span><span class="kind">${esc(a.kind)}</span><span class="id">${esc(a.id)} · ${esc(a.visibility)}</span></div>
+  return `<article class="art s-${esc(a.status)}${a.status==="live"?"":" off"}" style="--st:currentColor" id="${esc(a.id)}" data-kind="${esc(a.kind)}" data-who="${who(a)}" data-acc="${acc(a)}" data-date="${esc(a.last_updated||"")}">
+   <div class="top"><span class="pill">${esc(a.status)}</span><span style="color:var(--ink)">${title}</span><span class="kind" data-kind="${esc(a.kind)}">${esc(a.kind)}</span><span class="kind">${ACC[acc(a)]}</span><span class="id">Updated ${day(a.last_updated)}</span></div>
    <div style="color:var(--ink);display:flex;flex-direction:column;gap:8px">
    <p class="purpose">${esc(a.purpose)}</p>
-   <dl>${row("Where",where)}${row("Replaced",sup)}${row("Last updated",when(a.last_updated))}${row("Written by",esc(a.written_by))}${row("To update it",esc(a.publish_procedure))}${row("Sources",src)}${row("Notes",esc(a.notes))}</dl>
+   <details><summary>Details</summary><dl>${row("Id",`<code>${esc(a.id)}</code>`)}${row("Access",esc({owner:"Only me",local:"Only me: on this Mac","project-files":"Only me: claude.ai project files",repo:"In the project's repository",public:"Shared: anyone with the link",shared:"Shared with named people"}[a.visibility]||a.visibility))}${row("Where",where)}${row("Replaced",sup)}${row("Last updated",when(a.last_updated))}${row("Written by",esc(a.written_by))}${row("To update it",esc(a.publish_procedure))}${row("Sources",src)}${row("Notes",esc(a.notes))}</dl></details>
    </div></article>`;
 }
 (async()=>{
@@ -104,23 +133,43 @@ function art(a,byId){
   const sorted=[...A].sort((x,y)=>ORDER.indexOf(x.status)-ORDER.indexOf(y.status)||String(y.last_updated||"").localeCompare(String(x.last_updated||"")));
   const C=R.contract||{};
   const kinds=[...new Set(sorted.map(a=>a.kind))];
-  const filters=`<div class="filters" role="group" aria-label="Filter by kind"><button type="button" data-k="" aria-pressed="true">All ${A.length}</button>${kinds.map(k=>`<button type="button" data-k="${esc(k)}" aria-pressed="false">${esc(k)} ${A.filter(a=>a.kind===k).length}</button>`).join("")}</div>`;
+  const opt=(v,t,n)=>`<option value="${esc(v)}">${esc(t)}</option>`;
+  const filters=`<div class="filters"><label>Type <select id="fk">${opt("","All",A.length)}${kinds.map(k=>opt(k,cap(k),A.filter(a=>a.kind===k).length)).join("")}</select></label><label${A.some(who)?"":" hidden"}>For <select id="fw">${opt("","All",A.length)}${opt("p","Personal",A.filter(a=>who(a).includes("p")).length)}${opt("f","FBRA",A.filter(a=>who(a).includes("f")).length)}</select></label><div class="seg" role="group" aria-label="Access">Access <div>${[["","All"],...Object.entries(ACC)].map(([v,t])=>`<button type="button" data-a="${v}" aria-pressed="${!v}">${t}</button>`).join("")}</div></div><label>Sort by <select id="fs"><option value="date">Last updated, newest first</option><option value="type">Type</option>${A.some(who)?`<option value="for">For</option>`:""}</select></label><span id="fn" role="status"></span></div>`;
   const live=sorted.filter(a=>a.status==="live"),hist=sorted.filter(a=>a.status!=="live");
   const S=C.scope||{};
-  m.innerHTML=`<section><div class="counts">${counts}</div></section>
-  <section>${filters}</section>
-  <section><h2>Live: in use, updated in place (${live.length})</h2><p class="purpose">Update these, never publish a second one.</p><div class="list">${live.map(a=>art(a,byId)).join("")||"<p>No live items.</p>"}</div></section>
-  <section><h2>Historical: not live, never written to (${hist.length})</h2><p class="purpose">Frozen, superseded and retired artifacts, kept so that old links can be explained.</p>${ORDER.slice(1).filter(s=>hist.some(a=>a.status===s)).map(s=>`<div class="grp"><h3>Not live / ${s}</h3><div class="list">${hist.filter(a=>a.status===s).map(a=>art(a,byId)).join("")}</div></div>`).join("")||"<p>No historical items.</p>"}</section>
-  <section><h2>What each status means</h2><table class="st">${ORDER.map(s=>`<tr><td><span class="pill s-${s}">${s}</span></td><td>${esc((C.status||{})[s])}</td></tr>`).join("")}</table></section>
-  ${(C.coverage||[]).length?`<section><h2>Covered elsewhere, not repeated here</h2><p class="purpose">These items are tracked inside a main artifact, which is their only source of truth.</p><table class="st">${C.coverage.map(c=>{const n=byId[c.source_of_truth];return `<tr><td><b>${esc(c.kinds_of_item)}</b></td><td>${n&&web(n.location)?`<a href="${esc(n.location)}">${esc(n.title)}</a>`:esc(c.source_of_truth)}: ${esc(c.note)}</td></tr>`}).join("")}</table></section>`:""}
+  const nCov=(C.coverage||[]).length;
+  const T=[["live","Live ("+live.length+")"],["historical","Historical ("+hist.length+")"],["covered","Covered elsewhere ("+nCov+")"],["rules","Status and rules"]];
+  const panel=(k,x)=>`<div role="tabpanel" id="p-${k}" aria-labelledby="t-${k}" hidden>${x}</div>`;
+  m.innerHTML=`<div class="tabs" role="tablist">${T.map(([k,t])=>`<button type="button" role="tab" id="t-${k}" data-t="${k}" aria-controls="p-${k}">${t}</button>`).join("")}</div>
+  ${filters}
+  <p class="none" hidden>No item matches these choices.</p>
+  ${panel("live",`<section><p class="purpose">Update these, never publish a second one.</p><div class="list">${live.map(a=>art(a,byId)).join("")||"<p>No live items.</p>"}</div></section>`)}
+  ${panel("historical",`<section><p class="purpose">Frozen, superseded and retired artifacts, kept so that old links can be explained.</p>${ORDER.slice(1).filter(s=>hist.some(a=>a.status===s)).map(s=>`<div class="grp"><h3>Not live / ${s}</h3><div class="list">${hist.filter(a=>a.status===s).map(a=>art(a,byId)).join("")}</div></div>`).join("")||"<p>No historical items.</p>"}</section>`)}
+  ${panel("covered",`${(C.coverage||[]).length?`<section><p class="purpose">These items are tracked inside a main artifact, which is their only source of truth.</p><table class="st">${C.coverage.map(c=>{const n=byId[c.source_of_truth];return `<tr><td><b>${esc(c.kinds_of_item)}</b></td><td>${n?`<a href="${web(n.location)?esc(n.location):"#"+esc(n.id)}">${esc(n.title)}</a>`:esc(c.source_of_truth)}: ${esc(c.note)}</td></tr>`}).join("")}</table></section>`:""}`)}
+  ${panel("rules",`<section><div class="counts">${counts}</div></section><section><h2>What each status means</h2><table class="st">${ORDER.map(s=>`<tr><td><span class="pill s-${s}">${s}</span></td><td>${esc((C.status||{})[s])}</td></tr>`).join("")}</table></section>
+  ${C.kinds?`<section><h2>What each type means</h2><table class="st">${Object.entries(C.kinds).map(([k,v])=>`<tr><td><span class="kind" data-kind="${esc(k)}">${esc(k)}</span></td><td>${esc(v)}</td></tr>`).join("")}</table></section>`:""}
   ${S.in?`<section><h2>What belongs here</h2><p class="purpose">${esc(S.in)}</p><p class="purpose">Left out: ${esc(S.out)}</p><p class="purpose">${esc(S.sets)}</p></section>`:""}
-  ${C.kinds?`<section><h2>Kinds</h2><table class="st">${Object.entries(C.kinds).map(([k,v])=>`<tr><td><span class="kind">${esc(k)}</span></td><td>${esc(v)}</td></tr>`).join("")}</table></section>`:""}
-  <section><h2>Rules for every session</h2><ol class="rules">${(C.rules||[]).map(r=>`<li>${esc(r)}</li>`).join("")}</ol></section>
-  <footer>This page holds no data of its own. It renders <code>${esc(R.registry_path||"ARTIFACTS.json")}</code>, schema <code>${esc(R.schema)}</code>. To change anything here, edit that file.</footer>`;
-  m.querySelector(".filters").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
-    m.querySelectorAll(".filters button").forEach(x=>x.setAttribute("aria-pressed",x===b));
-    m.querySelectorAll(".art").forEach(x=>x.hidden=!!b.dataset.k&&x.dataset.kind!==b.dataset.k);
-    m.querySelectorAll(".grp").forEach(g=>g.hidden=![...g.querySelectorAll(".art")].some(x=>!x.hidden))});
+  <section><h2>Rules for every session</h2><ol class="rules">${(C.rules||[]).map(r=>`<li>${esc(r)}</li>`).join("")}</ol></section><footer>This page holds no data of its own. It renders <code>${esc(R.registry_path||"ARTIFACTS.json")}</code>, schema <code>${esc(R.schema)}</code>. To change anything here, edit that file.</footer>`)}`;
+  const show=k=>{T.forEach(([x])=>{const on=x===k,t=document.getElementById("t-"+x);t.setAttribute("aria-selected",on);t.tabIndex=on?0:-1;document.getElementById("p-"+x).hidden=!on});
+    apply();if(m.querySelector(".filters").hidden=k!=="live"&&k!=="historical")m.querySelector(".none").hidden=true};
+  // A hash is a tab name or an item id: an item opens its own tab.
+  const route=()=>{const k=decodeURIComponent(location.hash.slice(1));
+    if(T.some(([x])=>x===k))return show(k);
+    const a=byId[k];show(a&&a.status!=="live"?"historical":"live");
+    if(a){const e=document.getElementById(k);e.hidden=false;e.querySelector("details").open=true;e.scrollIntoView()}};
+  const apply=()=>{const k=document.getElementById("fk").value,w=document.getElementById("fw").value;let n=0,tot=0;
+    const ac=m.querySelector('.seg [aria-pressed="true"]').dataset.a,s=document.getElementById("fs").value;
+    const key=x=>s==="type"?x.dataset.kind:s==="for"?String(["p","pf","f"].indexOf(x.dataset.who)):"";
+    m.querySelectorAll(".list").forEach(l=>l.append(...[...l.querySelectorAll(".art")].sort((x,y)=>key(x).localeCompare(key(y))||y.dataset.date.localeCompare(x.dataset.date))));
+    m.querySelectorAll(".art").forEach(x=>{x.hidden=(k&&x.dataset.kind!==k)||(w&&!x.dataset.who.includes(w))||(ac&&x.dataset.acc!==ac);if(!x.closest("[role=tabpanel]").hidden){tot++;if(!x.hidden)n++}});
+    m.querySelectorAll(".grp").forEach(g=>g.hidden=![...g.querySelectorAll(".art")].some(x=>!x.hidden));
+    m.querySelectorAll(".none").forEach(p=>p.hidden=n>0);document.getElementById("fn").textContent="Showing "+n+" of "+tot};
+  m.querySelector(".filters").addEventListener("change",apply);
+  m.querySelector(".seg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;m.querySelectorAll(".seg button").forEach(x=>x.setAttribute("aria-pressed",x===b));apply()});
+  const bar=m.querySelector(".tabs");
+  bar.addEventListener("click",e=>{const b=e.target.closest("button");if(b){history.replaceState(null,"","#"+b.dataset.t);show(b.dataset.t)}});
+  bar.addEventListener("keydown",e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d)return;const n=T[(T.findIndex(([x])=>x===document.activeElement.dataset.t)+d+T.length)%T.length][0];document.getElementById("t-"+n).focus();document.getElementById("t-"+n).click()});
+  addEventListener("hashchange",route);route();
 })();
 </script>
 </body>

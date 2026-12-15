@@ -1,202 +1,202 @@
 {
- "schema": "artifacts-contract/2",
- "project": "Oamaru 1914: Ford Model T driving game (Google AI Studio build, Claude player QA)",
- "registry_path": "ARTIFACTS.json at the root of branch qa of github.com/nemonominem/Oamaru_Ford_T (on Gilles's Mac: the worktree /Users/gillesdemaneuf/Work/AIStudio/Oamaru_Ford_T/claude-player-qa). Not on main: main is Gemini's workspace, mirrored from AI Studio.",
- "updated": "2026-12-14T21:42:40Z",
- "updated_by": "Claude, Oamaru 1914 MOOD.md thread: migrated the registry from schema /1 to artifacts-contract/2 (Gilles, 15 Dec 2026: \"Yes. V2\"): url renamed location, covered_elsewhere moved to contract.coverage, scope and kinds added, validator and renderer updated.",
- "contract": {
-  "scope": {
-   "in": "The project's main artifacts only: dashboards, reports, views, decks, the Artifacts_Contract page itself, and any working document that no main artifact covers.",
-   "out": "The project's own source text, build outputs, scripts and raw source material (documented in AGENTS.md and the build docs on main).",
-   "sets": "A location ending with / is a folder and stands for every file in it. One record per set of files that share a status; a file gets its own record as soon as its status differs from the set's."
+  "schema": "artifacts-contract/2",
+  "project": "Oamaru 1914: Ford Model T driving game (Google AI Studio build, Claude player QA)",
+  "registry_path": "ARTIFACTS.json at the root of branch qa of github.com/nemonominem/Oamaru_Ford_T (on Gilles's Mac: the worktree /Users/gillesdemaneuf/Work/AIStudio/Oamaru_Ford_T/claude-player-qa). Not on main: main is Gemini's workspace, mirrored from AI Studio.",
+  "updated": "2026-12-15T10:44:05Z",
+  "updated_by": "Claude, PC120 home session (15 Dec 2026: common page template rolled out at Gilles's request; no item's status changed)",
+  "contract": {
+    "scope": {
+      "in": "The project's main artifacts only: dashboards, reports, views, decks, the Artifacts_Contract page itself, and any working document that no main artifact covers.",
+      "out": "The project's own source text, build outputs, scripts and raw source material (documented in AGENTS.md and the build docs on main).",
+      "sets": "A location ending with / is a folder and stands for every file in it. One record per set of files that share a status; a file gets its own record as soon as its status differs from the set's."
+    },
+    "rules": [
+      "This file is the only authority on which main artifacts belong to this project and which of them are live. A copy anywhere else (the Artifacts_Contract page, memory, chat) is a rendering of it.",
+      "Only main artifacts are recorded here. Granular items (emails, reviews, proposals and the like) are tracked inside a main artifact; contract.coverage names it as their source of truth. Do not repeat them here.",
+      "Every record has exactly the fields in contract.fields, and its kind is one of contract.kinds. An item with no main artifact to cover it is a gap: report it to Gilles, do not invent a home.",
+      "Before publishing a new artifact or updating an existing one, read this file. If a live record already serves the purpose, update that artifact; do not publish a second one.",
+      "After publishing a new artifact, or after any change to what a record states (status, purpose, location, sources, writer, procedure, visibility), edit this file in the same piece of work: add or update the record, set its last_updated, then set the top-level updated and updated_by. A routine republish of a live artifact's content changes none of those and needs no edit here.",
+      "Never delete a record. An artifact that is no longer used changes status; its record stays so that old links can be explained.",
+      "A record with status frozen, superseded or retired is never written to. To revive one, set it back to live first and say why in notes.",
+      "When a new artifact replaces an old one, set the old record to superseded and its superseded_by to the new record's id, in the same edit that adds the new record.",
+      "Only the project owner decides that an artifact is retired or deleted. A session proposes; until he answers, the record stays as it is and the question goes on the project's to-do list (Gilles's tasks on the project dashboard, repo:dashboard/data/tasks.json).",
+      "After editing this file, run scripts/artifacts_check.py, commit the file on branch qa (the Mac's QA routine pushes qa at the end of each evening run), and republish it to the Artifacts_Contract artifact (file ARTIFACTS.json, nothing else changes). A session that cannot publish skips that step; any later session that can publish compares the page's 'updated' with this file's and republishes if the page is behind."
+    ],
+    "status": {
+      "live": "In use. Sessions update it in place.",
+      "frozen": "Kept as a record of a finished task, still worth opening. Never updated.",
+      "superseded": "Replaced by the artifact named in superseded_by. Never updated.",
+      "retired": "No longer needed and safe to delete. Never updated."
+    },
+    "kinds": {
+      "page": "Published artifact: an interactive or rendered page (also used here for the two external views, the published game and the AI Studio project).",
+      "doc": "Published artifact: a document.",
+      "sheet": "Published artifact: a spreadsheet.",
+      "slides": "Published artifact: a deck.",
+      "review": "A review of the work (peer review, editor review, reading panel).",
+      "report": "The output of a check or audit (QA pass, hygiene audit, change log).",
+      "note": "Research note, side note or reference memo.",
+      "plan": "Plan, proposal or private planning, including to-do lists."
+    },
+    "fields": {
+      "id": "Stable kebab-case key, unique in this file. Never reused.",
+      "title": "The artifact's title as published.",
+      "location": "Where it is: an https link, or a path prefixed repo:, project-files: or device:; a trailing / is a folder. null only on a live record between creation and first publish. Unique in this file.",
+      "slug": "Server slug (UUID) if the host has one, else null.",
+      "kind": "One of contract.kinds: page, doc, sheet, slides, review, report, note, plan.",
+      "purpose": "One or two sentences: the job it does and for whom.",
+      "status": "live | frozen | superseded | retired.",
+      "superseded_by": "id of the replacing record, required when status is superseded, else null.",
+      "sources": "Paths it is built from, each prefixed repo:, project-files: or device:; empty for an item that is its own source or lives outside the repo.",
+      "written_by": "The script, workflow or kind of session that publishes it.",
+      "publish_procedure": "The steps a session must follow to update it, or null if none beyond a plain republish.",
+      "visibility": "owner | shared | public for a published artifact, as last observed; repo | local | project-files for a file.",
+      "last_updated": "UTC time of the last publish known to this registry. Refreshed whenever the record is edited, not on every routine republish, so it is a lower bound.",
+      "notes": "Anything else a cold reader needs. May be empty."
+    },
+    "coverage": [
+      {
+        "kinds_of_item": "Gilles's tasks (to-do list)",
+        "source_of_truth": "project-dashboard",
+        "note": "Needs you section, from repo:dashboard/data/tasks.json. The claude.ai project doc claude/tasks-gilles.md is now a pointer here."
+      },
+      {
+        "kinds_of_item": "Peer reviews and the state of their points",
+        "source_of_truth": "project-dashboard",
+        "note": "Peer reviews section, from repo:dashboard/data/reviews.json; the review texts are the frozen Docs in this registry."
+      },
+      {
+        "kinds_of_item": "QA run reports and state (am and pm runs, STATE.md)",
+        "source_of_truth": "project-dashboard",
+        "note": "Recent QA runs and Latest state sections, from repo:runs/ and repo:STATE.md."
+      },
+      {
+        "kinds_of_item": "Plans (tonight's Gemini plan, schedule, UX roadmap)",
+        "source_of_truth": "project-dashboard",
+        "note": "Tonight's plan section, from repo:PLAN_TONIGHT.md; schedule and roadmap in repo:SCHEDULE.md and repo:UX_ROADMAP.md."
+      },
+      {
+        "kinds_of_item": "Decisions",
+        "source_of_truth": "project-dashboard",
+        "note": "Decisions section, from repo:dashboard/data/decisions.json; historical game decisions in detail in APPLICATIONS.md on main."
+      },
+      {
+        "kinds_of_item": "Bugs, findings and historical applications",
+        "source_of_truth": "project-dashboard",
+        "note": "Bug ledger section (counts and open P0/P1) read from ISSUES.md on main; the ledger itself is ISSUES.md, HISTORY.md and APPLICATIONS.md on main, edited by Claude PRs and Gemini passes (AI Studio syncs both ways with GitHub; main is the source of truth)."
+      },
+      {
+        "kinds_of_item": "Research notes (race days, visual reference, history, architecture, UX tournament, moving to a proper engine, the MOOD.md place bible)",
+        "source_of_truth": "project-dashboard",
+        "note": "Research notes section, from repo:dashboard/data/research.json, pointing to the qa files and claude.ai project docs that hold the text. The place bible itself is MOOD.md on main (repo text, not a registry record); its open research questions go to PLAN_TONIGHT.md on qa."
+      }
+    ]
   },
-  "rules": [
-   "This file is the only authority on which main artifacts belong to this project and which of them are live. A copy anywhere else (the Artifacts_Contract page, memory, chat) is a rendering of it.",
-   "Only main artifacts are recorded here. Granular items (emails, reviews, proposals and the like) are tracked inside a main artifact; contract.coverage names it as their source of truth. Do not repeat them here.",
-   "Every record has exactly the fields in contract.fields, and its kind is one of contract.kinds. An item with no main artifact to cover it is a gap: report it to Gilles, do not invent a home.",
-   "Before publishing a new artifact or updating an existing one, read this file. If a live record already serves the purpose, update that artifact; do not publish a second one.",
-   "After publishing a new artifact, or after any change to what a record states (status, purpose, location, sources, writer, procedure, visibility), edit this file in the same piece of work: add or update the record, set its last_updated, then set the top-level updated and updated_by. A routine republish of a live artifact's content changes none of those and needs no edit here.",
-   "Never delete a record. An artifact that is no longer used changes status; its record stays so that old links can be explained.",
-   "A record with status frozen, superseded or retired is never written to. To revive one, set it back to live first and say why in notes.",
-   "When a new artifact replaces an old one, set the old record to superseded and its superseded_by to the new record's id, in the same edit that adds the new record.",
-   "Only the project owner decides that an artifact is retired or deleted. A session proposes; until he answers, the record stays as it is and the question goes on the project's to-do list (Gilles's tasks on the project dashboard, repo:dashboard/data/tasks.json).",
-   "After editing this file, run scripts/artifacts_check.py, commit the file on branch qa (the Mac's QA routine pushes qa at the end of each evening run), and republish it to the Artifacts_Contract artifact (file ARTIFACTS.json, nothing else changes). A session that cannot publish skips that step; any later session that can publish compares the page's 'updated' with this file's and republishes if the page is behind."
-  ],
-  "status": {
-   "live": "In use. Sessions update it in place.",
-   "frozen": "Kept as a record of a finished task, still worth opening. Never updated.",
-   "superseded": "Replaced by the artifact named in superseded_by. Never updated.",
-   "retired": "No longer needed and safe to delete. Never updated."
-  },
-  "kinds": {
-   "page": "Published artifact: an interactive or rendered page (also used here for the two external views, the published game and the AI Studio project).",
-   "doc": "Published artifact: a document.",
-   "sheet": "Published artifact: a spreadsheet.",
-   "slides": "Published artifact: a deck.",
-   "review": "A review of the work (peer review, editor review, reading panel).",
-   "report": "The output of a check or audit (QA pass, hygiene audit, change log).",
-   "note": "Research note, side note or reference memo.",
-   "plan": "Plan, proposal or private planning, including to-do lists."
-  },
-  "fields": {
-   "id": "Stable kebab-case key, unique in this file. Never reused.",
-   "title": "The artifact's title as published.",
-   "location": "Where it is: an https link, or a path prefixed repo:, project-files: or device:; a trailing / is a folder. null only on a live record between creation and first publish. Unique in this file.",
-   "slug": "Server slug (UUID) if the host has one, else null.",
-   "kind": "One of contract.kinds: page, doc, sheet, slides, review, report, note, plan.",
-   "purpose": "One or two sentences: the job it does and for whom.",
-   "status": "live | frozen | superseded | retired.",
-   "superseded_by": "id of the replacing record, required when status is superseded, else null.",
-   "sources": "Paths it is built from, each prefixed repo:, project-files: or device:; empty for an item that is its own source or lives outside the repo.",
-   "written_by": "The script, workflow or kind of session that publishes it.",
-   "publish_procedure": "The steps a session must follow to update it, or null if none beyond a plain republish.",
-   "visibility": "owner | shared | public for a published artifact, as last observed; repo | local | project-files for a file.",
-   "last_updated": "UTC time of the last publish known to this registry. Refreshed whenever the record is edited, not on every routine republish, so it is a lower bound.",
-   "notes": "Anything else a cold reader needs. May be empty."
-  },
-  "coverage": [
-   {
-    "kinds_of_item": "Gilles's tasks (to-do list)",
-    "source_of_truth": "project-dashboard",
-    "note": "Needs you section, from repo:dashboard/data/tasks.json. The claude.ai project doc claude/tasks-gilles.md is now a pointer here."
-   },
-   {
-    "kinds_of_item": "Peer reviews and the state of their points",
-    "source_of_truth": "project-dashboard",
-    "note": "Peer reviews section, from repo:dashboard/data/reviews.json; the review texts are the frozen Docs in this registry."
-   },
-   {
-    "kinds_of_item": "QA run reports and state (am and pm runs, STATE.md)",
-    "source_of_truth": "project-dashboard",
-    "note": "Recent QA runs and Latest state sections, from repo:runs/ and repo:STATE.md."
-   },
-   {
-    "kinds_of_item": "Plans (tonight's Gemini plan, schedule, UX roadmap)",
-    "source_of_truth": "project-dashboard",
-    "note": "Tonight's plan section, from repo:PLAN_TONIGHT.md; schedule and roadmap in repo:SCHEDULE.md and repo:UX_ROADMAP.md."
-   },
-   {
-    "kinds_of_item": "Decisions",
-    "source_of_truth": "project-dashboard",
-    "note": "Decisions section, from repo:dashboard/data/decisions.json; historical game decisions in detail in APPLICATIONS.md on main."
-   },
-   {
-    "kinds_of_item": "Bugs, findings and historical applications",
-    "source_of_truth": "project-dashboard",
-    "note": "Bug ledger section (counts and open P0/P1) read from ISSUES.md on main; the ledger itself is ISSUES.md, HISTORY.md and APPLICATIONS.md on main, edited by Claude PRs and Gemini passes (AI Studio syncs both ways with GitHub; main is the source of truth)."
-   },
-   {
-    "kinds_of_item": "Research notes (race days, visual reference, history, architecture, UX tournament, moving to a proper engine, the MOOD.md place bible)",
-    "source_of_truth": "project-dashboard",
-    "note": "Research notes section, from repo:dashboard/data/research.json, pointing to the qa files and claude.ai project docs that hold the text. The place bible itself is MOOD.md on main (repo text, not a registry record); its open research questions go to PLAN_TONIGHT.md on qa."
-   }
+  "artifacts": [
+    {
+      "id": "artifacts-contract",
+      "title": "Artifacts_Contract",
+      "location": "https://claude.ai/artifact/3S3q5wM1JGWZZRBjPM1LoL",
+      "slug": "13b19d73-0542-4de4-aa32-20415ae204ab",
+      "kind": "page",
+      "purpose": "Renders this registry so that Gilles can see which Oamaru 1914 main artifacts are live and which are historical.",
+      "status": "live",
+      "superseded_by": null,
+      "sources": [
+        "repo:ARTIFACTS.json",
+        "repo:scripts/artifacts_contract.html"
+      ],
+      "written_by": "Any session that edits ARTIFACTS.json.",
+      "publish_procedure": "After editing ARTIFACTS.json and running python3 scripts/artifacts_check.py, publish ARTIFACTS.json alone to this artifact (patch mode). index.html is the renderer (scripts/artifacts_contract.html, copied from the Roman Roads project) and changes only if the renderer changes.",
+      "visibility": "owner",
+      "last_updated": "2026-12-15T10:44:05Z",
+      "notes": "The page holds no data of its own; it fetches ARTIFACTS.json. Separate from the Artifacts_Contract pages of the WHO, Roman Roads, Kim Ju Ae, Mayor Brown and FBRA/PC120 projects. repo: paths in this file are relative to the root of branch qa. Page template and schema 2 rolled out to all projects on 15 Dec 2026, from the FBRA/PC120 registry."
+    },
+    {
+      "id": "project-dashboard",
+      "title": "Oamaru 1914 dashboard",
+      "location": "https://claude.ai/artifact/HgMntTCRrNhKwQ4Kqnws9v",
+      "slug": "871109e1-64db-400c-b29f-de95dcefec4d",
+      "kind": "page",
+      "purpose": "The single place for Gilles's tasks and the project's state: tonight's Gemini plan, bug-ledger counts and open P0/P1, recent QA runs, latest STATE entries, decisions, peer reviews and research notes, with links to the game and the AI Studio project.",
+      "status": "live",
+      "superseded_by": null,
+      "sources": [
+        "repo:dashboard/data/",
+        "repo:dashboard/dashboard.src.html",
+        "repo:scripts/build_dashboard.py",
+        "repo:runs/",
+        "repo:STATE.md"
+      ],
+      "written_by": "scripts/build_dashboard.py on branch qa (run on the Mac in the qa worktree, so it can read main's ISSUES.md next to it); republished by any session that changes its data, and by the QA routines after their run.",
+      "publish_procedure": "Edit dashboard/data/*.json (or the run log / STATE.md that feeds it), never dashboard/dashboard.html. Run python3 scripts/build_dashboard.py in the qa worktree, then publish dashboard/dashboard.html as index.html to this slug.",
+      "visibility": "owner",
+      "last_updated": "2026-12-14T20:21:33Z",
+      "notes": "Created 12 Dec 2026 at Gilles's request. Also reads PLAN_TONIGHT.md and ../ISSUES.md (main) when present. dashboard/dashboard.html is generated and gitignored."
+    },
+    {
+      "id": "published-game",
+      "title": "Oamaru 1914: Ford Model T Simulation (play)",
+      "location": "https://oamaru-1914-ford-t-simulation.ai.studio",
+      "slug": null,
+      "kind": "page",
+      "purpose": "The playable game as published from AI Studio: the view players and Gilles use.",
+      "status": "live",
+      "superseded_by": null,
+      "sources": [],
+      "written_by": "AI Studio Publish/Republish, done by the evening QA slice after real-input verification (SKILL.md S6b, 2e).",
+      "publish_procedure": "Only through the S6b republish gate in AI Studio; never from the repo.",
+      "visibility": "public",
+      "last_updated": "2026-12-14T21:42:40Z",
+      "notes": "Not a Claude artifact; registered as a view at Gilles's request (12 Dec 2026). last_updated is when this record was added, not the last republish. Kind was 'other' under schema /1; set to page in the /2 migration (14 Dec 2026), a guess since /2 has no kind for an external view."
+    },
+    {
+      "id": "ai-studio-project",
+      "title": "Oamaru 1914 in Google AI Studio (build project)",
+      "location": "https://aistudio.google.com/apps/fea81c08-88c4-4ec1-b83d-4c03fcd706a1",
+      "slug": null,
+      "kind": "page",
+      "purpose": "The AI Studio project where Gemini builds the game; source of truth for main, which AI Studio pushes to GitHub.",
+      "status": "live",
+      "superseded_by": null,
+      "sources": [],
+      "written_by": "Gemini in AI Studio, prompted by the evening QA slice; Gilles.",
+      "publish_procedure": null,
+      "visibility": "owner",
+      "last_updated": "2026-12-14T21:42:40Z",
+      "notes": "Not a Claude artifact; registered as a view at Gilles's request (12 Dec 2026). Opens only for Gilles's Google account. Kind was 'other' under schema /1; set to page in the /2 migration (14 Dec 2026), a guess since /2 has no kind for an external view."
+    },
+    {
+      "id": "ux-plan-2026-11",
+      "title": "Oamaru 1914 — Controls & Interface UX Plan",
+      "location": "https://claude.ai/artifact/CN7YGeBbgTZQQ3S3pEAvTs",
+      "slug": "5c072c9f-cca9-4594-87ef-057bbf7a9322",
+      "kind": "doc",
+      "purpose": "The controls and interface plan of 29 Nov 2026 that followed the UX tournament.",
+      "status": "frozen",
+      "superseded_by": null,
+      "sources": [],
+      "written_by": "An earlier project session, through the Claude Docs connector.",
+      "publish_procedure": null,
+      "visibility": "owner",
+      "last_updated": "2026-11-29T20:00:21Z",
+      "notes": "Frozen: its content moved into qa UX_ROADMAP.md and the U-/C- issues on main. Status proposed by Claude and confirmed by Gilles on 12 Dec 2026."
+    },
+    {
+      "id": "peer-review-fable-2026-12",
+      "title": "Oamaru 1914 peer review (Fable)",
+      "location": "https://claude.ai/artifact/PtpVMVFtXp8XDTk7rfeDyk",
+      "slug": "b9653fb3-7edf-4bf5-8442-c18c6b3f2153",
+      "kind": "doc",
+      "purpose": "Peer review of the project by Claude Fable, 11 Dec 2026.",
+      "status": "frozen",
+      "superseded_by": null,
+      "sources": [],
+      "written_by": "A review session, through the Claude Docs connector.",
+      "publish_procedure": null,
+      "visibility": "owner",
+      "last_updated": "2026-12-11T21:29:46Z",
+      "notes": "Frozen text; its points and their state are tracked on the project dashboard (Peer reviews). Confirmed by Gilles on 12 Dec 2026."
+    }
   ]
- },
- "artifacts": [
-  {
-   "id": "artifacts-contract",
-   "title": "Artifacts_Contract",
-   "location": "https://claude.ai/artifact/3S3q5wM1JGWZZRBjPM1LoL",
-   "slug": "13b19d73-0542-4de4-aa32-20415ae204ab",
-   "kind": "page",
-   "purpose": "Renders this registry so that Gilles can see which Oamaru 1914 main artifacts are live and which are historical.",
-   "status": "live",
-   "superseded_by": null,
-   "sources": [
-    "repo:ARTIFACTS.json",
-    "repo:scripts/artifacts_contract.html"
-   ],
-   "written_by": "Any session that edits ARTIFACTS.json.",
-   "publish_procedure": "After editing ARTIFACTS.json and running python3 scripts/artifacts_check.py, publish ARTIFACTS.json alone to this artifact (patch mode). index.html is the renderer (scripts/artifacts_contract.html, copied from the Roman Roads project) and changes only if the renderer changes.",
-   "visibility": "owner",
-   "last_updated": "2026-12-14T21:42:40Z",
-   "notes": "The page holds no data of its own; it fetches ARTIFACTS.json. Separate from the Artifacts_Contract pages of the WHO, Roman Roads, Kim Ju Ae, Mayor Brown and FBRA/PC120 projects. repo: paths in this file are relative to the root of branch qa."
-  },
-  {
-   "id": "project-dashboard",
-   "title": "Oamaru 1914 dashboard",
-   "location": "https://claude.ai/artifact/HgMntTCRrNhKwQ4Kqnws9v",
-   "slug": "871109e1-64db-400c-b29f-de95dcefec4d",
-   "kind": "page",
-   "purpose": "The single place for Gilles's tasks and the project's state: tonight's Gemini plan, bug-ledger counts and open P0/P1, recent QA runs, latest STATE entries, decisions, peer reviews and research notes, with links to the game and the AI Studio project.",
-   "status": "live",
-   "superseded_by": null,
-   "sources": [
-    "repo:dashboard/data/",
-    "repo:dashboard/dashboard.src.html",
-    "repo:scripts/build_dashboard.py",
-    "repo:runs/",
-    "repo:STATE.md"
-   ],
-   "written_by": "scripts/build_dashboard.py on branch qa (run on the Mac in the qa worktree, so it can read main's ISSUES.md next to it); republished by any session that changes its data, and by the QA routines after their run.",
-   "publish_procedure": "Edit dashboard/data/*.json (or the run log / STATE.md that feeds it), never dashboard/dashboard.html. Run python3 scripts/build_dashboard.py in the qa worktree, then publish dashboard/dashboard.html as index.html to this slug.",
-   "visibility": "owner",
-   "last_updated": "2026-12-14T20:21:33Z",
-   "notes": "Created 12 Dec 2026 at Gilles's request. Also reads PLAN_TONIGHT.md and ../ISSUES.md (main) when present. dashboard/dashboard.html is generated and gitignored."
-  },
-  {
-   "id": "published-game",
-   "title": "Oamaru 1914: Ford Model T Simulation (play)",
-   "location": "https://oamaru-1914-ford-t-simulation.ai.studio",
-   "slug": null,
-   "kind": "page",
-   "purpose": "The playable game as published from AI Studio: the view players and Gilles use.",
-   "status": "live",
-   "superseded_by": null,
-   "sources": [],
-   "written_by": "AI Studio Publish/Republish, done by the evening QA slice after real-input verification (SKILL.md S6b, 2e).",
-   "publish_procedure": "Only through the S6b republish gate in AI Studio; never from the repo.",
-   "visibility": "public",
-   "last_updated": "2026-12-14T21:42:40Z",
-   "notes": "Not a Claude artifact; registered as a view at Gilles's request (12 Dec 2026). last_updated is when this record was added, not the last republish. Kind was 'other' under schema /1; set to page in the /2 migration (14 Dec 2026), a guess since /2 has no kind for an external view."
-  },
-  {
-   "id": "ai-studio-project",
-   "title": "Oamaru 1914 in Google AI Studio (build project)",
-   "location": "https://aistudio.google.com/apps/fea81c08-88c4-4ec1-b83d-4c03fcd706a1",
-   "slug": null,
-   "kind": "page",
-   "purpose": "The AI Studio project where Gemini builds the game; source of truth for main, which AI Studio pushes to GitHub.",
-   "status": "live",
-   "superseded_by": null,
-   "sources": [],
-   "written_by": "Gemini in AI Studio, prompted by the evening QA slice; Gilles.",
-   "publish_procedure": null,
-   "visibility": "owner",
-   "last_updated": "2026-12-14T21:42:40Z",
-   "notes": "Not a Claude artifact; registered as a view at Gilles's request (12 Dec 2026). Opens only for Gilles's Google account. Kind was 'other' under schema /1; set to page in the /2 migration (14 Dec 2026), a guess since /2 has no kind for an external view."
-  },
-  {
-   "id": "ux-plan-2026-11",
-   "title": "Oamaru 1914 — Controls & Interface UX Plan",
-   "location": "https://claude.ai/artifact/CN7YGeBbgTZQQ3S3pEAvTs",
-   "slug": "5c072c9f-cca9-4594-87ef-057bbf7a9322",
-   "kind": "doc",
-   "purpose": "The controls and interface plan of 29 Nov 2026 that followed the UX tournament.",
-   "status": "frozen",
-   "superseded_by": null,
-   "sources": [],
-   "written_by": "An earlier project session, through the Claude Docs connector.",
-   "publish_procedure": null,
-   "visibility": "owner",
-   "last_updated": "2026-11-29T20:00:21Z",
-   "notes": "Frozen: its content moved into qa UX_ROADMAP.md and the U-/C- issues on main. Status proposed by Claude and confirmed by Gilles on 12 Dec 2026."
-  },
-  {
-   "id": "peer-review-fable-2026-12",
-   "title": "Oamaru 1914 peer review (Fable)",
-   "location": "https://claude.ai/artifact/PtpVMVFtXp8XDTk7rfeDyk",
-   "slug": "b9653fb3-7edf-4bf5-8442-c18c6b3f2153",
-   "kind": "doc",
-   "purpose": "Peer review of the project by Claude Fable, 11 Dec 2026.",
-   "status": "frozen",
-   "superseded_by": null,
-   "sources": [],
-   "written_by": "A review session, through the Claude Docs connector.",
-   "publish_procedure": null,
-   "visibility": "owner",
-   "last_updated": "2026-12-11T21:29:46Z",
-   "notes": "Frozen text; its points and their state are tracked on the project dashboard (Peer reviews). Confirmed by Gilles on 12 Dec 2026."
-  }
- ]
 }
