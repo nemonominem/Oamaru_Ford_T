@@ -209,4 +209,6 @@ Papers Past opens in the Mac's built-in browser (15 Dec 2026; RESEARCH_ACCESS.md
 | G-13 | Thames St | Shop signs are invented or generic; 1914 names now exist (H-062). Replace invented names; keep plain trade signs where no name fits | `oamaruWorld.ts` |
 | G-14 | Harbour | No fishing boats or yachts at moorings (H-061) | `oamaruWorld.ts` |
 
+Issues in `ISSUES.md` (15 Dec): G-01 and G-06 = C-057; G-02 and G-03 = C-107; G-04 = C-112; G-05 = C-113; G-07 = C-114; G-08 = C-026; G-09 = C-063; G-10 and G-14 = C-110; G-11 = C-111; G-12 and G-13 = C-066. Order and dates: the Schedule section of `ISSUES.md`.
+
 Top five for the next building passes, in order: G-01 (the rhythm table, which everything else reads), G-02 (Post Office hour bell), G-03 (the three churches), G-04 (countryside hedges, gates and life), G-05 (chimney smoke).
