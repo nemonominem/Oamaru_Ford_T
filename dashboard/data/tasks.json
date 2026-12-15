@@ -4,7 +4,7 @@
   "title": "Clear the bot checks on Papers Past and Culture Waitaki",
   "status": "done",
   "added": "2026-12-10",
-  "detail": "When: in a live chat with Claude, with the Claude desktop app open on the Mac. In the built-in browser, open https://paperspast.natlib.govt.nz/newspapers/OAM19160415.2.4 and https://collection.culturewaitaki.org.nz/objects/101980 and complete any 'confirm you are human' check yourself, then tell Claude. Claude never solves or works around a check itself. Unlocks: 1914 newspaper evidence on street surfaces and shop occupants, and the Tyne Street photo (object 101980). Done 15 Dec 2026: no bot check met. Papers Past opens in the Mac's built-in browser and Culture Waitaki in the cloud browser (RESEARCH_ACCESS.md)."
+  "detail": "When: in a live chat with Claude, with the Claude desktop app open on the Mac. In the built-in browser, open https://paperspast.natlib.govt.nz/newspapers/OAM19160415.2.4 and https://collection.culturewaitaki.org.nz/objects/101980 and complete any 'confirm you are human' check yourself, then tell Claude. Claude never solves or works around a check itself. Unlocks: 1914 newspaper evidence on street surfaces and shop occupants, and the Tyne Street photo (object 101980). Done 15 Dec 2026: no bot check met. Papers Past opens in the Mac's built-in browser and Culture Waitaki in the cloud browser (RESEARCH_ACCESS.md). Done 15 Dec 2026: Gilles opened both pages in his browser and got no check, so nothing was left to clear. Claude's cloud fetch is still turned away by the sites' bot protection (Papers Past: Incapsula), so reading these pages goes through the Mac's built-in browser in a live chat (T-002)."
  },
  {
   "id": "T-002",
