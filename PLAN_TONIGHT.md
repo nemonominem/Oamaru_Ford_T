@@ -1,12 +1,10 @@
 # PLAN_TONIGHT.md - Tue 15 and Wed 16 Dec 2026 evening Mac runs (21:16 NZ)
 
-Written Tue 15 Dec ~07:45 NZ by a light check (runs/2026-12-15-am.md). The 07:23 morning pass is **paused until after the weekly credit reset on Thu 17 Dec 16:00 NZ** (Gilles, 15 Dec: "We pause"), so this file holds the plan for **two** nights. There is no extra evening Claude coding pass: only the Mac run (Gemini slice) runs at 21:16.
+Written Tue 15 Dec ~07:45 NZ by a light check (runs/2026-12-15-am.md). This file holds the plan for **two** nights. (Correction 15 Dec 23:18 NZ: the 07:23 morning pass was switched back on and runs on Wed 16; it was not paused until Thursday.) There is no extra evening Claude coding pass: only the Mac run (Gemini slice) runs at 21:16.
 
 Main = **66410fa** (PR #17), CI green on GitHub (type check, build, sim tests, smoke). PR #18 (doc-only: C-103 lighting row in ISSUES.md) may be merged on top; it changes no code. Live is still **v1.9.4**; dev is v1.9.5.
 
-Republish decision: see "## Republish decision" (written by the morning pass). From Wed 16 Dec the Mac never runs the driving gate; it republishes only a GO sha it finds in sync, after the voice checks. A hidden pane does not stop the run.
-
-Wed 16 Dec: the 07:23 morning pass is switched on and runs on Wed 16 (correction 15 Dec 23:18 NZ; it is not paused until Thu). Wed night republishes only if that pass writes a GO here; no decision = no republish. The GO mechanism may change with the pipeline design awaiting Gilles. Gemini passes and pushes go ahead either way.
+**Republish rule from 15 Dec 23:21 NZ (Gilles, 15 Dec 2026 23:21 NZ: "Publish at the end of each Gemini pass (till you hit the daily limit). Do not wait for a verification."):** republish after every clean, pushed Gemini pass, and once before pass 1 if main is ahead of the published build. No GO/NO-GO and no gate. The 07:23 pass and Gilles verify the published build afterwards and file issues. SKILL.md §2e.5. The Tuesday gate below is history.
 
 ## Files Gemini must not edit (both nights)
 `src/components/OamaruViewport.tsx`, `src/sim/physics.ts`, `src/sim/oamaruTraffic.ts`, `src/sim/terrain.ts`, `src/sim/audio.ts`, `src/sim/driverRig.ts`, anything under `tools/assets/` except numbers and colours in `tools/assets/specs/*.json`, `public/models/*.glb`, the Schedule section of `ISSUES.md`. Reason: the regressions C-102, U-054, U-055, U-051 and C-092 live in the first five files, and a half-done C-102 fix is waiting for the next Claude pass.
@@ -43,7 +41,7 @@ Tell Gemini at the start of every pass: "Pull main first. Do not edit the files 
 > U-023 part 1a (read its Details: one source for hints). Create `src/help/settingsSchema.ts`: every control in the pause sheet's Settings, Driving and World tabs declared once with `id`, `label`, a one-sentence `hint` and a `helpAnchor` string. Render each control's hover/long-press tooltip in `WorkshopSheet.tsx` from that schema (title attribute plus an accessible tooltip, 44 px touch targets kept). No Help overlay or F1 key yet (part 1b). Hints in plain period-neutral English, no key names typed by hand.
 
 
-### Research slice: MOOD.md open questions (last, after the republish gate and Gemini's workload; Gilles 15 Dec 09:15 NZ: "You can ask Claude Work to do the research work using Monica in the browser")
+### Research slice: MOOD.md open questions (last, after Gemini's workload; Gilles 15 Dec 09:15 NZ: "You can ask Claude Work to do the research work using Monica in the browser")
 Keep it small (about 20 minutes). Read `MOOD.md` on main (sections 4 and 5) first. Routes per site are in `RESEARCH_ACCESS.md` (tested 15 Dec 10:45 NZ): Papers Past works through the DigitalNZ API by WebFetch (full text, no key) and in the browser with no bot check; ENZB is restricted by the university, skip it; Monica opens only in this built-in browser. Built-in browser otherwise. Papers Past first (Oamaru Mail, North Otago Times, 1913-1914), then the Cyclopedia of New Zealand, Otago and Southland volume (1905), Oamaru section on NZETC (nzetc.victoria.ac.nz, tei-Cyc04Cycl-t1-body1-d4-d3; it redirects to the National Library web archive), and Papers Past Books (Early New Zealand Books is restricted; Gilles 15 Dec 09:19: old NZ books should give descriptions of Oamaru); Monica (skill `monica-research`) only for search help, never as a source. Monica cannot be opened from the cloud browser, so this run is its only route; if it does not open here, carry on without it. If a bot check shows, stop that source and log it. Never invent a name, time or business.
 Questions, most useful first:
 1. Shop hours in 1914 Oamaru: weekday closing time, and which weekday afternoon was the shops' half-holiday (H-028 says it was not Thursday).
@@ -61,9 +59,8 @@ Stop at the quota card or banner; a quota-cut pass is restarted first the next n
 ### Before anything
 Same as Tuesday steps 1 to 4. Read last night's `runs/2026-12-15-pm.md`.
 
-### Republish gate
-- If Tuesday republished and Gemini pushed passes after that: same gate as Tuesday (load smoke, quick C-100 check, republish unless a real failure). The passes stay fixed-unverified; Gilles QAs the published build.
-- If Tuesday did not republish: find why in the run log. If it was a real failure that is still there, do not republish and tell Gilles; otherwise run Tuesday's gate.
+### Republish
+Tuesday's 4 passes (main f555508) were not published. After Step 1 Pull, republish once before pass 1 (SKILL §2e.5), then republish after each clean pass. Write the published version and sha in the run log.
 
 ### Gemini workload
 1. **Leftovers first:** any of Tuesday's passes 1 to 3 not finished (restart a quota-cut pass from scratch). The MOOD.md research slice runs again last if Tuesday's did not finish.
@@ -73,7 +70,7 @@ Same as Tuesday steps 1 to 4. Read last night's `runs/2026-12-15-pm.md`.
    > C-066 part 1 (see Details). Thames and Tyne Street roadway as pale unsealed shingle with ruts and dust, kerb and channel; continuous verandas with fascia signboards. Sign texts only from the HISTORY.md building and shop-name register or H-039; no bar, beer or pub signs (dry town, H-010). Keep mortar grain, soot and wall bills (AGENTS.md section 3).
 
 ### Thursday 17 Dec
-If no new plan has been written by 21:16 (the morning pass resumes after the 16:00 reset), run the same gate and any leftovers from Wednesday's list; add nothing new.
+If no new plan has been written by 21:16, republish as above and run any leftovers from Wednesday's list; add nothing new.
 
 ## After each run
-Write `runs/<date>-pm.md` (gate result, republish yes/no with reason, published-build checks, Gemini passes with minutes and commit ids), update STATE.md, commit and push `qa`, send Gilles the short summary.
+Write `runs/<date>-pm.md` (each republish with version and sha, published-build checks, Gemini passes with minutes and commit ids), update STATE.md, commit and push `qa`, send Gilles the short summary.

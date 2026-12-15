@@ -3,7 +3,7 @@ name: oamaru-player-qa
 description: Second-level PLAYER QA and daily orchestration of the Google AI Studio build agent for Oamaru 1914. For Claude only, run from the Claude app against the user's Mac. NOT an AI Studio / Gemini skill.
 audience: Claude (cloud session linked to Gilles's Mac, built-in browser)
 not_for: Gemini / Google AI Studio Build agent. Its own skill is .agents/skills/oamaru-1914-dev/SKILL.md and its QA playbook is QA.md.
-version: 0.8 (2026-12-12: §6d.0 quota day shape: Phase A finished main job, Phase B one small item per prompt until the limit, quota-cut item restarted first next day and never published partial; 0.7 2026-12-11: Gemini limit in cost units, not minutes; 0.6 2026-12-08: §6d.7a hung turns do not count as credit spend; 0.5 2026-12-07: §6e auto-approval of technical suggestions; 0.4 2026-12-03: single-writer rule §2a; three copies, sync direction and divergence recovery §2b; PENDING.md; S0 consistency check)
+version: 0.9 (2026-12-15: §2e.5 republish after every clean Gemini pass, no verification gate; verification is after-the-fact QA that files issues; 0.8 2026-12-12: §6d.0 quota day shape: Phase A finished main job, Phase B one small item per prompt until the limit, quota-cut item restarted first next day and never published partial; 0.7 2026-12-11: Gemini limit in cost units, not minutes; 0.6 2026-12-08: §6d.7a hung turns do not count as credit spend; 0.5 2026-12-07: §6e auto-approval of technical suggestions; 0.4 2026-12-03: single-writer rule §2a; three copies, sync direction and divergence recovery §2b; PENDING.md; S0 consistency check)
 ---
 
 # Oamaru 1914: second-level player QA (Claude)
@@ -86,7 +86,7 @@ Why: on 9 Dec Gilles found regressions (U-006 mouse look, U-012 footpath groundi
 
 ## 2e. Two routines; this skill is the EVENING Gemini slice only (Gilles, 12 Dec 2026)
 From 12 Dec 2026 the work is split between two scheduled tasks:
-- **Morning, 07:23 NZ - "Oamaru 1914 daily coding and QA pass"** (cloud routine in Claude Duet, until 8 Jan 2027): pulls `main` and `qa`, verifies Gemini's push with real input, opens at most 3 fix PRs against `main` (branches `fix/<short-name>`, Gilles merges), writes `runs/<date>-am.md`, updates STATE.md and writes **PLAN_TONIGHT.md** on `qa`.
+- **Morning, 07:23 NZ - "Oamaru 1914 daily coding and QA pass"** (cloud routine in Claude Duet, until 8 Jan 2027): pulls `main` and `qa`, QA after the fact: checks the published build and Gemini's pushes with real input and files issues (it does not gate republishing), opens at most 3 fix PRs against `main` (branches `fix/<short-name>`, Gilles merges), writes `runs/<date>-am.md`, updates STATE.md and writes **PLAN_TONIGHT.md** on `qa`.
 - **Evening, 21:16 NZ - "Oamaru 1914 QA (evening Gemini slice)"** (this skill, on Gilles's Mac, built-in browser): drives Gemini in AI Studio. The 09:16 and 14:16 slices are gone; ignore older references to them in this file (morning re-tests now belong to the 07:23 routine).
 
 **Evening run, in order:**
@@ -99,12 +99,13 @@ From 12 Dec 2026 the work is split between two scheduled tasks:
    - **GitHub sync is Claude's job (standing approval from Gilles, 13 Dec 2026 00:51 NZ, after Gemini reported it cannot push from AI Studio):** before each pass, Claude opens AI Studio's GitHub panel and clicks **Step 1: Pull** if offered; after each pass that finished clean and builds, Claude clicks Step 1 Pull again if offered, then **Step 2: Push** with the message `vX.Y.Z <date> pass N: <issue IDs>`. If the pull reports conflicts, or offers to overwrite or discard workspace files, stop, push nothing, and notify Gilles (👉 with the panel's exact text). If auto mode still blocks the click, cite this approval once; if blocked again, notify Gilles with the 👉 steps and go on without pushing (no further small passes that night).
    - Every prompt tells Gemini that Claude has pulled `main` (so merged Claude PRs are in the workspace) and ends with: "When this pass builds cleanly, stop and say so; Claude pushes it to GitHub. Do not try to push yourself." Prompts cite issue IDs and the files named in the plan; nothing outside the plan.
    - Never interrupt a running turn; check-backs as in §6d.
-4a. **Hidden pane (Gilles, 15 Dec 2026 22:33 NZ):** if `browser.show()` is false, do NOT stop the run. Do the GitHub panel Step 1 Pull, the Gemini passes and the per-pass Push; none of them needs the pane on screen.
-5. **Republish = the morning pass's decision, the Mac's click (Gilles, 15 Dec 2026).** The 07:23 cloud pass runs the real-input gate (Playwright Chromium, held keys, real clicks, screenshots) on main's HEAD and writes `## Republish decision` at the top of PLAN_TONIGHT.md: `GO <sha> (vX.Y.Z)` or `NO-GO` with reasons, plus `Voice checks for the Mac`. This run:
-   - after Step 1 Pull and BEFORE any Gemini pass: if the decision is GO and AI Studio's workspace equals that exact sha (Mac `git fetch && git rev-parse origin/main` = GO sha, panel "in sync"), run the voice checks (speechLog / real Mac voices; no rendering needed), then Republish (S6b steps), then on the published URL check only: loads, start card shows vX.Y.Z, 0 console/page errors. Log `republished <sha> vX.Y.Z` in the run log and STATE.md.
-   - if NO-GO, no decision, main moved past the GO sha, or a voice check fails: no republish; log why.
-   - never run a driving/visual gate here and never stop the run because `browser.show()` is false; the pane state only matters to a person watching.
-   - anything Gemini pushes tonight waits for the next morning's gate.
+4a. **Hidden pane (Gilles, 15 Dec 2026 22:33 NZ):** if `browser.show()` is false, do NOT stop the run. Do the GitHub panel Step 1 Pull, the Gemini passes, the per-pass Push and the per-pass Republish; none of them needs the pane on screen.
+5. **Republish after every clean pass, no verification gate (Gilles, 15 Dec 2026 23:21 NZ: "Publish at the end of each Gemini pass (till you hit the daily limit). Do not wait for a verification.").**
+   - After each pass that finished clean (Gemini reported lint and build passing) and was pushed (step 4): **Republish** (S6b steps), wait for `Status: Ready`, then on the published URL check only that it loads and the start card shows the version. Log `republished <sha> vX.Y.Z pass N` in the run log and STATE.md. Then send the next pass.
+   - At the start of the run, after Step 1 Pull: if main is ahead of the published build (merged Duet PRs, or last night's last pass not published), republish once before pass 1.
+   - A quota-cut or failed pass is neither pushed nor published; the last published build stays. A Republish error is logged as a `C-` TOOLING issue and reported to Gilles; the passes go on.
+   - No GO/NO-GO, no driving or visual gate, no voice check before a republish, and a hidden pane changes nothing.
+   - Verification is after the fact: the 07:23 pass (real input in headless Chromium) and Gilles's own play test the published build and file `C-`/`U-` issues in ISSUES.md; this run may add the Mac voice check after a republish and file what it finds. A regression found that way is fixed by the next pass or PR, never by holding a republish.
 6. Write **`runs/<YYYY-MM-DD>-pm.md`** (prompts sent verbatim, pass results, pushes with commit hashes, PRs skipped, verification and publish outcome), update STATE.md.
 7. Rebuild and republish the project dashboard (`python3 scripts/build_dashboard.py`, then publish `dashboard/dashboard.html` as index.html to the dashboard artifact named in ARTIFACTS.json); Gilles's tasks live in `dashboard/data/tasks.json`. Then commit and push `qa` (§2d.2) and send Gilles the short summary.
 
@@ -184,11 +185,7 @@ If rejected, reply with numbered objections only. After 2 rejected rounds, escal
 
 ### S6b Republish (standing instruction from Gilles, 2026-11-27)
 After every completed fix round, republish so the public game keeps improving. App URL: `https://oamaru-1914-ford-t-simulation.ai.studio` (already published).
-**Gate (all must pass, otherwise do not publish and log why):**
-1. The last Gemini turn finished cleanly and reported `npm run lint` and `npm run build` passing.
-2. L2 smoke (§4.2 "every run") passes on the dev preview at desktop and mobile: start shield, then drive, cameras, 0 console errors.
-3. No open P0, and no P1 that was fixed in this round fails re-test (no regression worse than the published build).
-4. Version bumped consistently (`package.json`, `APP_VERSION`, `FIXES_AUDIT.md`).
+**No gate (Gilles, 15 Dec 2026):** republish after every clean Gemini pass, see §2e.5. The only condition is that Gemini reported lint and build passing for that pass and it was pushed. Older gate rules in this file and in run logs no longer apply.
 
 **Steps:** header **Publish** button ("Open publish settings"), then the Publish tab, then **Republish**. Wait for `Status: Ready`, then open the app URL in a new tab and run a 30 s smoke test (loads, start shield shows the new version, drive works). Record the version, time and result in `runs/<date>.md`.
 **Never** touch *Unpublish app*, *Advanced settings*, the API key, Secrets or Integrations. If Republish fails (for example the known icon-upload error), log it as a `C-` TOOLING issue and tell Gilles.
@@ -211,7 +208,7 @@ Then go to S4.
 
 **Verification rule (9 Dec 2026, after Gilles found U-006 and U-012 regressions):**
 - A dev-only check (QA hooks, synthetic events, Gemini's own audits) gives at most **fixed-dev**, never **verified**.
-- **Verified** requires the player path: real input (held keys, real clicks, pointer lock engaged where relevant) in the 07:23 pass's republish gate, on the exact commit that the evening run then published (`republished <sha>` in its run log), plus a screenshot. Voice-dependent items additionally need the Mac voice check that night. Gemini's QA hooks are supporting evidence only (lesson: speechAudit invented voices, U-012 audit read the wrong surface, U-006 was passed with pointer lock refused).
+- **Verified** requires the player path: real input (held keys, real clicks, pointer lock engaged where relevant) on the published build (the 07:23 pass, or Gilles), on a commit the evening run published (`republished <sha>` in its run log), plus a screenshot. Voice-dependent items additionally need a Mac voice check. This is after-the-fact QA: it files issues and never holds a republish. Gemini's QA hooks are supporting evidence only (lesson: speechAudit invented voices, U-012 audit read the wrong surface, U-006 was passed with pointer lock refused).
 - Items verified before 9 Dec in the input, grounding, collision and camera areas are re-tested under this rule over the next S7 slices (list in STATE.md "Re-verify backlog").
 
 Run it in a **separate tab on the standalone preview URL**. The AI Studio iframe is cross-origin, so JavaScript cannot reach inside it.
@@ -334,7 +331,7 @@ const r = new MediaRecorder(s, { mimeType: 'video/webm;codecs=vp9', videoBitsPer
 
 ## 6. Guardrails for Claude
 - **Asks to Gilles (2026-12-06):** start every question, decision request or action for him with an emoji (👉 action, ❓ decision) and give the direct link when asking him to open something.
-- Prompts to Gemini are authorised by Gilles for this workflow. **Republish** is authorised only through the S6b gate. Never click **Restore**, **Unpublish**, **Share**, **Remix**, delete files, or change AI Studio settings.
+- Prompts to Gemini are authorised by Gilles for this workflow. **Republish** is authorised after every clean, pushed Gemini pass (§2e.5). Never click **Restore**, **Unpublish**, **Share**, **Remix**, delete files, or change AI Studio settings.
 - Never interrupt a running Gemini task.
 - One Gemini prompt per state transition; keep prompts short and structured (credits are the scarce resource).
 - Do not run L2 deep slices on a build that failed lint or build.
@@ -397,7 +394,7 @@ Think out of the box. When a run hits friction (a re-test that is slow or imposs
 Gilles gets push notifications from these runs on his phone and will step in. Notify him (PushNotification or SendUserMessage, one short message saying what is blocked and what you need) and park the run in `STATE.md` when:
 - Google sign-in is required, or the built-in browser or Mac is unreachable;
 - a plan is rejected twice (S5b), or Gemini contradicts `HISTORY.md` and insists;
-- the republish gate fails because of a regression, or Republish errors;
+- Republish errors;
 - a historical question needs a design decision (artistic licence) or the sources conflict;
 - anything irreversible or ambiguous comes up (deleting user content, changing settings).
 Do not notify for routine progress; the end-of-run summary covers that.
