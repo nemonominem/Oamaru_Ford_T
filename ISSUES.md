@@ -269,6 +269,7 @@ IDs are never reused. Each reporter numbers their own entries (C-001, C-002, ...
 | C-112 | 2026-12-15 | VIS/FEATURE | P2 | Countryside life: gorse hedges along the roads, wire and five-bar gates, a homestead with tank and shed, a farm cart, sheep with a dog and drover; stooks in February-March; stock droved on the inland road on Tuesday mornings (MOOD 3, gap G-04; H-057, H-065, H-066) | open | L, split: land and hedges (M), life by day and season (M). After the Model T rebuild |
 | C-113 | 2026-12-15 | VIS | P3 | Chimney smoke from houses and shops, heavier in the evening and in winter, leaning with the sea wind (MOOD 2.5 and 4.4, gap G-05) | open | S-M, after C-057 part 1 (smoke level comes from the rhythm table) |
 | C-114 | 2026-12-15 | VIS | P3 | Public Gardens with the 1912-13 band rotunda are missing (MOOD 2.6, gap G-07; H-056) | open | M, map space permitting; after C-107 |
+| C-115 | 2026-12-16 | HISTORY | P3 | Help topic "Oamaru in 1914" (U-023 part 1b) stated two things HISTORY.md does not hold: banks on Harbour Street, and a flagstaff on Cape Wanbrow (H-045 has only the signal hut) | fixed-unverified (16 Dec, Claude PR: reworded to H-047 and H-045) | S. Every other claim in the topic matches H-003, H-009, H-010, H-014, H-033, H-038, H-044, H-047, H-048, H-050 |
 
 ## Details
 
