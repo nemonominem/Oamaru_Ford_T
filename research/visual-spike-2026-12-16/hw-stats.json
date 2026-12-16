@@ -1,0 +1,113 @@
+{
+ "res": {
+  "thames-n-0900": {
+   "info": {
+    "frame": 181,
+    "calls": 3377,
+    "triangles": 374634,
+    "points": 74,
+    "lines": 1248,
+    "geometries": 2575,
+    "textures": 101,
+    "programs": 49,
+    "sceneMeshes": 23550,
+    "lights": 14
+   },
+   "fs": {
+    "frames": 16,
+    "fps": 1.4,
+    "intervalP50Ms": 518.4,
+    "intervalP95Ms": 2494.4,
+    "intervalP99Ms": 2494.4,
+    "workP50Ms": 32.6,
+    "workP95Ms": 52.6,
+    "overTargetShare": 1,
+    "overFloorShare": 1,
+    "verdict": "below-floor"
+   },
+   "load": true
+  },
+  "thames-n-1300": {
+   "info": {
+    "frame": 311,
+    "calls": 3410,
+    "triangles": 377158,
+    "points": 74,
+    "lines": 1248,
+    "geometries": 2575,
+    "textures": 103,
+    "programs": 49,
+    "sceneMeshes": 23550,
+    "lights": 14
+   },
+   "fs": {
+    "frames": 36,
+    "fps": 1.5,
+    "intervalP50Ms": 512.8,
+    "intervalP95Ms": 2208.3,
+    "intervalP99Ms": 2494.4,
+    "workP50Ms": 33.1,
+    "workP95Ms": 52.6,
+    "overTargetShare": 1,
+    "overFloorShare": 1,
+    "verdict": "below-floor"
+   },
+   "load": true
+  },
+  "thames-n-1900": {
+   "info": {
+    "frame": 440,
+    "calls": 3580,
+    "triangles": 384144,
+    "points": 74,
+    "lines": 1248,
+    "geometries": 2579,
+    "textures": 106,
+    "programs": 49,
+    "sceneMeshes": 23550,
+    "lights": 14
+   },
+   "fs": {
+    "frames": 55,
+    "fps": 1.5,
+    "intervalP50Ms": 509.3,
+    "intervalP95Ms": 2074,
+    "intervalP99Ms": 2494.4,
+    "workP50Ms": 32.6,
+    "workP95Ms": 47.7,
+    "overTargetShare": 1,
+    "overFloorShare": 1,
+    "verdict": "below-floor"
+   },
+   "load": true
+  },
+  "harbour-1700": {
+   "info": {
+    "frame": 570,
+    "calls": 1297,
+    "triangles": 281310,
+    "points": 74,
+    "lines": 1258,
+    "geometries": 2831,
+    "textures": 111,
+    "programs": 49,
+    "sceneMeshes": 23550,
+    "lights": 14
+   },
+   "fs": {
+    "frames": 75,
+    "fps": 1.5,
+    "intervalP50Ms": 504.6,
+    "intervalP95Ms": 2074,
+    "intervalP99Ms": 2635.4,
+    "workP50Ms": 31.7,
+    "workP95Ms": 47.7,
+    "overTargetShare": 1,
+    "overFloorShare": 1,
+    "verdict": "below-floor"
+   },
+   "load": true
+  }
+ },
+ "errs": []
+}

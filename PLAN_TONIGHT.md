@@ -12,6 +12,7 @@ No Claude PR is open.
 **Turn-taking (SKILL §2f):** set pipeline/lease.json before the first AI Studio step and clear it at the end; Discard a quota-cut pass (never Save).
 
 ## Files Gemini must not edit tonight
+Added 16 Dec ~21:15 NZ (visual overhaul plan, PR #28, docs only, open): `plans/visuals/OVERHAUL.md`, `plans/visuals/PLAN.md`. Gemini may still set the C-066 and U-023 rows in `ISSUES.md` as planned below; PR #28 touches other rows.
 `src/components/OamaruViewport.tsx`, `src/sim/physics.ts`, `src/sim/oamaruTraffic.ts`, `src/sim/terrain.ts`, `src/sim/audio.ts`, `src/sim/driverRig.ts`, `src/sim/pedestrianContact.ts`, `src/qa/scenarios/index.ts`, `tests/smoke.mjs`, `src/help/topics/oamaru-1914.md`, `package.json`, anything under `tools/assets/` except numbers and colours in `tools/assets/specs/*.json`, `public/models/*.glb`, the Schedule section of `ISSUES.md`. Reason: Claude's engine and physics work (U-054 today, U-055, U-051, C-092 next) lives there.
 
 ## Before anything

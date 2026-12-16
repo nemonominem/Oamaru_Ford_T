@@ -21,6 +21,10 @@ Thursday: before the 16:00 Duet reset, the Duet chat spends what is left of the 
 5. **A pass cut by the quota is Discarded** (never Saved or Restored), not pushed, not published, and re-sent first the next night, smaller.
 6. **Spend is logged.** Every pass writes one line to USAGE.md (minutes, tool calls, estimated US$). Claude cannot read the real credit balance; Gilles's Thursday usage screenshot corrects it.
 
+## Visual overhaul series (16 Dec 2026)
+
+C-116 to C-121 (stone, light, dust, sea), planned in `plans/visuals/OVERHAUL.md` on main. Built by the 09:16 Duet pass, one PR a day; C-116 is a proof of concept on one Thames Street block, held for Gilles's go before the rest. The 15:16 pass applies the scope-drift check (SKILL.md §2g, OVERHAUL.md §6). Gemini stays off the series files (SKILL.md §2g.3).
+
 ## Where things are exchanged
 
 Only through GitHub: `main` for code and shared docs (ISSUES.md, HISTORY.md, MOOD.md), `qa` (this branch) for the plan, logs, lease and usage. Not Google Drive, not the project's cloud folder.
