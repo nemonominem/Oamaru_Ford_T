@@ -277,6 +277,7 @@ IDs are never reused. Each reporter numbers their own entries (C-001, C-002, ...
 | C-119 | 2026-12-16 | VIS | P2 | Visual overhaul part 4: one lighting table drives sun, sky, hemi, fog, haze, exposure and water; golden-hour rows; quality tiers (swgl, mobile, desktop) | planned | M-L, after C-118; absorbs C-103 parts 1-2 |
 | C-120 | 2026-12-16 | VIS | P2 | Visual overhaul part 5: dust plumes from the Model T, drays and gigs on dry shingle and macadam, drifting with the wind, none on wet or winter roads (H-036, MOOD 4.4) | planned | M, after C-119; absorbs the visual half of C-063 |
 | C-121 | 2026-12-16 | VIS | P2 | Visual overhaul part 6: the sea reads as a pale flat haze from the chase camera; grey-green colour by distance, sun glitter from the lighting table, foam at the breakwater and wharf piles | planned | M, after C-120 |
+| C-122 | 2026-12-17 | FEAT | P2 | Thames St veranda shopfronts with fascia signs (C-066 part 1a re-scoped): the game has no commercial shopfronts on Thames St, against H-039 and MOOD §2.1 | open | M-L, Duet, after Gilles's go on C-116 and before C-117; C-066 Details "veranda gap list" (5398e72). Allocated from qa PENDING P-1 (decision delegated by Gilles, dashboard T-006) |
 
 ## Details
 
@@ -285,6 +286,12 @@ IDs are never reused. Each reporter numbers their own entries (C-001, C-002, ...
 - Spike, 16 Dec (Claude, not merged): Thames St north at 09:00, 13:00, 19:00 and the harbour at 17:00, rendered with the full path forced on in SwiftShader. Contact sheets in `research/visual-spike-2026-12-16/` on branch `qa`. Retuning the light rig alone changed little (Neutral tone mapping fixed the red cast at 19:00); the macadam reads as timber decking, the whitestone has two unrelated looks (tan bands, cool grey), shadows stop at the ±28 m box around the car, the sea washes out to a pale plane, and the street costs about 3,400 draw calls.
 - C-116 acceptance: before/after contact sheets of the PoC block at 09:00, 13:00 and 19:00; stone reads as pale cream ashlar with thin light joints (H-031), the road as pale rutted shingle with kerb and channel (H-039), cornice shadows in the reference views, sun from the north; `budget.json` committed and checked in CI; draw calls not raised by more than 5%. The PR is held for Gilles: he looks at the sheets and at the preview on his phone with `?fps=1`, then answers go, adjust or stop. Nothing else in the series starts before that.
 - Every later PR: files only from its row in OVERHAUL.md §4, before/after sheets in the PR body, `budget.json` within §2.5, H- rows and MOOD.md lines named. The 15:16 Work pass applies the drift check in OVERHAUL.md §6 and SKILL.md §2g (branch `qa`).
+
+### C-122 - Thames St veranda shopfronts with fascia signs (FEAT, P2)
+- Build single-storey veranda shopfronts in the collider-safe slots listed under C-066 Details (E1-E4, W1-W4). E1 and W1 are inside the C-116 proof-of-concept block (z -70..-10), so they wait for C-116's gate result; the other slots follow in the same PR.
+- Materials only through the C-116 library tokens (`src/sim/render/palette.ts`, `materialLibrary.ts`), no inline materials, so C-117 batching and C-118 need no rework. Fascia signboards drawn with one shared sign atlas.
+- Names only from HISTORY.md H-062, as the source writes them, one per shop, never reused; J. M'Diarmid (boot manufacturer) goes in E1, opposite the Post Office. Slots with no sourced name get a plain unlettered fascia, never an invented business. No bar or hotel-bar signs (H-010). Register buildings unchanged.
+- No `terrain.ts` collider change; `footprintAudit` and `groundingAudit` stay clean; Thames St draw calls rise by at most 5% (OVERHAUL.md §2.5). Gemini stays off it (`oamaruWorld.ts` and `textures.ts` are series files until C-121). Close C-066 part 1a when this merges.
 
 ### U-001 - Catenary masts touch no overhead wire
 Reported by Gilles. Superseded: the correct fix is removal (C-001), not drawing the wires.
