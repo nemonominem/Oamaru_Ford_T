@@ -86,6 +86,7 @@ Why: on 9 Dec Gilles found regressions (U-006 mouse look, U-012 footpath groundi
 
 ## 2e. Two routines; this skill is the EVENING Gemini slice only (Gilles, 12 Dec 2026)
 **Superseded in part 16 Dec 2026: the day now has three slots (09:16 Duet coding pass, 15:16 Work check and prep, 21:16 Work evening pass); see [PIPELINE.md](PIPELINE.md). Where this section says 07:23 or "morning pass", read the 09:16 Duet pass; PLAN_TONIGHT.md is drafted by it and finalised at 15:16.**
+**15:16 plan check (Gilles, 17 Dec 2026):** before PLAN_TONIGHT.md is final, check each Gemini item's premise, files and the plan's volume against main (PIPELINE.md rule 7).
 From 12 Dec 2026 the work is split between two scheduled tasks:
 - **Morning, 07:23 NZ - "Oamaru 1914 daily coding and QA pass"** (cloud routine in Claude Duet, until 8 Jan 2027): pulls `main` and `qa`, QA after the fact: checks the published build and Gemini's pushes with real input and files issues (it does not gate republishing), opens at most 3 fix PRs against `main` (branches `fix/<short-name>`, Gilles merges), writes `runs/<date>-am.md`, updates STATE.md and writes **PLAN_TONIGHT.md** on `qa`.
 - **Evening, 21:16 NZ - "Oamaru 1914 QA (evening Gemini slice)"** (this skill, on Gilles's Mac, built-in browser): drives Gemini in AI Studio. The 09:16 and 14:16 slices are gone; ignore older references to them in this file (morning re-tests now belong to the 07:23 routine).
