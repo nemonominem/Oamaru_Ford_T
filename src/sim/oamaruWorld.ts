@@ -21,6 +21,8 @@ import {
 import type { FootprintAuditEntry } from './oamaruTraffic';
 import { SignStyle, TextureBundle } from './textures';
 import { HarbourWater, createHarbourWater } from './waterSurface';
+import { OVERHAUL_POC_BLOCK, MaterialToken, isInOverhaulPocBlock } from './render/palette';
+import { applyLibraryMaterials, createMaterialLibrary } from './render/materialLibrary';
 
 // Match OamaruViewport.tsx main & recording camera planes (24-bit depth buffer).
 export const WORLD_CAMERA_NEAR = 0.12;
@@ -49,6 +51,13 @@ export interface OamaruWorldHandle {
     sunColor: THREE.Color,
     overrides?: { gasStreetLampsLit?: boolean | null; windowLightsLit?: boolean | null }
   ) => void;
+  /** C-116 visual overhaul proof of concept: which buildings take library materials, and how many materials the library made. */
+  getOverhaulPocInfo: () => {
+    block: typeof OVERHAUL_POC_BLOCK;
+    buildings: readonly string[];
+    swappedMeshMaterials: number;
+    libraryMaterials: number;
+  };
   dispose: () => void;
 }
 
@@ -3604,9 +3613,31 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       group: bGroup,
     });
 
+    // C-116 (plans/visuals/OVERHAUL.md §4): inside the proof-of-concept block the stone and render
+    // materials come from the material library (one whitestone family, world-scaled courses).
+    if (isInOverhaulPocBlock(spec.x, spec.z)) {
+      pocSwappedMeshMaterials += applyLibraryMaterials(bGroup, pocLegacyRemap, materialLibrary);
+      pocBuildings.push(spec.title);
+    }
+
     buildingSeedIdx += 1;
     group.add(bGroup);
   };
+
+  // C-116: legacy stone and render materials -> library tokens (proof-of-concept block only).
+  const materialLibrary = createMaterialLibrary({ maxAnisotropy: textures.limestone.anisotropy });
+  disposables.push(materialLibrary);
+  const pocLegacyRemap = new Map<THREE.Material, MaterialToken>([
+    [limestoneMat, 'whitestone.ashlar'],
+    [weatheredLimestoneMat, 'whitestone.weathered'],
+    [rusticatedMat, 'whitestone.rusticated'],
+    [trimStoneMat, 'whitestone.dressed'],
+    [creamRenderMat, 'render.cream'],
+    [darkCreamRenderMat, 'render.darkCream'],
+    [fawnRenderMat, 'render.fawn'],
+  ]);
+  const pocBuildings: string[] = [];
+  let pocSwappedMeshMaterials = 0;
 
   buildings.forEach(buildHistoricalFacade);
 
@@ -4676,6 +4707,12 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       harbour.dispose();
       disposables.forEach((d) => d.dispose());
     },
+    getOverhaulPocInfo: () => ({
+      block: OVERHAUL_POC_BLOCK,
+      buildings: pocBuildings,
+      swappedMeshMaterials: pocSwappedMeshMaterials,
+      libraryMaterials: materialLibrary.count(),
+    }),
     getWalkableMeshes: () => walkableMeshes,
     getTussockCoords: () => tuftCoords,
     getTussockGroupCount: () => tussockGroupCount,
