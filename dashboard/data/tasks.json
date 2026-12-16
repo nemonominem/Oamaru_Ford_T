@@ -39,6 +39,6 @@
   "title": "Decide C-066 part 1a: Thames Street has no shopfronts to hang the fascia signs on",
   "status": "open",
   "added": "2026-12-17",
-  "detail": "On 17 Dec Gemini found that the game has no commercial shopfronts on Thames St. Its only verandas are the Opera House canopy and the Queen's Hotel, both register buildings, so pass 1 changed nothing. The C-066 Details in ISSUES.md (pass 4, 5398e72) list 8 collider-safe slots for new veranda shopfronts (E1-E4, W1-W4) and one sourced name for a slot (J. M'Diarmid opposite the Post Office, H-062). Choose: (a) build new veranda shopfronts in those slots with H-062 names only, sequenced after C-116's gate because they touch oamaruWorld.ts; or (b) leave the signs for the C-118 town-wide pass. Run log runs/2026-12-17-pm.md."
+  "detail": "On 17 Dec Gemini found that the game has no commercial shopfronts on Thames St. Its only verandas are the Opera House canopy and the Queen's Hotel, both register buildings, so pass 1 changed nothing. The C-066 Details in ISSUES.md (pass 4, 5398e72) list 8 collider-safe slots for new veranda shopfronts (E1-E4, W1-W4) and one sourced name for a slot (J. M'Diarmid opposite the Post Office, H-062). Choose: (a) build new veranda shopfronts in those slots with H-062 names only, sequenced after C-116's gate because they touch oamaruWorld.ts; or (b) leave the signs for the C-118 town-wide pass. Run log runs/2026-12-16-pm.md."
  }
 ]
