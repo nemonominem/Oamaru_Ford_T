@@ -60,34 +60,42 @@ for (const v of VIEWS) {
   await page.waitForTimeout(6000);
   const path = `${OUT}/${v.name}.png`;
   await page.screenshot({ path, timeout: 120_000 });
+  const jpeg = await page.screenshot({ type: 'jpeg', quality: 70, timeout: 120_000 });
   const info = await page.evaluate(() => window.__oamaruQa.renderInfo?.() ?? null);
   budget.views[v.name] = { label: v.label, loaded, ...(info ?? { error: 'renderInfo missing' }) };
-  shots.push({ ...v, path });
+  shots.push({ ...v, path, jpeg });
   console.log(`${v.name}: ${info ? `${info.drawCalls} calls, ${info.triangles} tris, ${info.programs} programs, ${info.textures} textures` : 'no renderInfo'}`);
 }
 budget.pageErrors = errors;
 writeFileSync(`${OUT}/budget.json`, JSON.stringify(budget, null, 2));
 
-// Contact sheet: a plain HTML grid of the shots with labels, screenshotted.
-const cells = shots
-  .map((s) => {
-    const b64 = readFileSync(s.path).toString('base64');
-    return `<figure><img src="data:image/png;base64,${b64}"><figcaption>${s.label} · ${budget.views[s.name].drawCalls ?? '?'} calls</figcaption></figure>`;
-  })
-  .join('');
-const sheet = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-await sheet.setContent(
-  `<html><body style="margin:0;background:#222;font:14px sans-serif;color:#eee;display:grid;grid-template-columns:1fr 1fr;gap:4px">` +
-    cells.replace(/<figure>/g, '<figure style="margin:0;position:relative">').replace(/<img /g, '<img style="width:100%;display:block" ').replace(/<figcaption>/g, '<figcaption style="position:absolute;left:8px;bottom:6px;background:#000a;padding:2px 6px">') +
-    `</body></html>`
-);
-await sheet.screenshot({ path: `${OUT}/contact-sheet.png`, fullPage: true });
-if (process.env.REFSHOTS_LOG) {
-  const buf = await sheet.screenshot({ type: 'jpeg', quality: 55, fullPage: true });
-  const b64 = buf.toString('base64');
-  console.log('SHOT-BEGIN refshots-contact-sheet');
-  for (let i = 0; i < b64.length; i += 4000) console.log(b64.slice(i, i + 4000));
-  console.log('SHOT-END refshots-contact-sheet');
+// Contact sheet: a plain HTML grid of the shots (JPEG, 2 columns of 720 x 450) at a fixed viewport,
+// screenshotted after the game page is closed. A sheet failure is reported but does not fail the run:
+// the per-view PNGs and budget.json are the evidence.
+await page.close();
+try {
+  const cells = shots
+    .map(
+      (s) =>
+        `<figure style="margin:0;position:relative"><img style="width:720px;height:450px;display:block" src="data:image/jpeg;base64,${s.jpeg.toString('base64')}">` +
+        `<figcaption style="position:absolute;left:8px;bottom:6px;background:#000a;padding:2px 6px">${s.label} · ${budget.views[s.name].drawCalls ?? '?'} calls</figcaption></figure>`
+    )
+    .join('');
+  const rows = Math.ceil(shots.length / 2);
+  const sheet = await browser.newPage({ viewport: { width: 1444, height: rows * 454 } });
+  await sheet.setContent(
+    `<html><body style="margin:0;background:#222;font:14px sans-serif;color:#eee;display:grid;grid-template-columns:720px 720px;gap:4px">${cells}</body></html>`
+  );
+  await sheet.screenshot({ path: `${OUT}/contact-sheet.png`, timeout: 60_000 });
+  if (process.env.REFSHOTS_LOG) {
+    const buf = await sheet.screenshot({ type: 'jpeg', quality: 55, timeout: 60_000 });
+    const b64 = buf.toString('base64');
+    console.log('SHOT-BEGIN refshots-contact-sheet');
+    for (let i = 0; i < b64.length; i += 4000) console.log(b64.slice(i, i + 4000));
+    console.log('SHOT-END refshots-contact-sheet');
+  }
+} catch (e) {
+  console.log(`contact sheet not made (shots and budget.json are kept): ${String(e).split('\n')[0]}`);
 }
 await browser.close();
 
