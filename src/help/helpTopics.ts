@@ -8,6 +8,7 @@ import raceAndFreeDriveMd from './topics/race-and-free-drive.md?raw';
 import oamaru1914Md from './topics/oamaru-1914.md?raw';
 import settingsMd from './topics/settings.md?raw';
 import troubleshootingMd from './topics/troubleshooting.md?raw';
+import { getCameraHintRows, getDrivingBindings } from '../sim/controlSchemes';
 import { CompiledHelpDocument, compileHelpMarkdown } from './markdown';
 import { SETTINGS_HELP_SCHEMA } from './settingsSchema';
 
@@ -157,25 +158,103 @@ export function resolveHelpAnchor(
   };
 }
 
-export function searchHelpTopics(query: string): readonly HelpTopic[] {
+export interface HelpSearchSectionHit {
+  readonly topicId: HelpTopicId;
+  readonly sectionId: string;
+  readonly title: string;
+}
+
+export interface HelpSearchTopicResult {
+  readonly topic: HelpTopic;
+  readonly matchingSections: readonly HelpSearchSectionHit[];
+}
+
+const LIVE_CONTROLS_SEARCH_TEXT = (() => {
+  const parts: string[] = [];
+  for (const device of ['keyboard', 'touch', 'gamepad'] as const) {
+    for (const mode of ['standard', 'authentic'] as const) {
+      for (const b of getDrivingBindings(mode, device)) {
+        parts.push(b.action, b.summaryText, ...b.glyphs);
+      }
+    }
+    for (const row of getCameraHintRows(device, true, false)) {
+      parts.push(row.label, ...row.glyphs);
+    }
+  }
+  return parts.join(' ').toLowerCase();
+})();
+
+export function searchHelpResults(query: string): readonly HelpSearchTopicResult[] {
   const q = query.trim().toLowerCase();
-  if (!q) return HELP_TOPICS;
+  if (!q) {
+    return HELP_TOPICS.map((topic) => ({
+      topic,
+      matchingSections: topic.doc.sections
+        .filter((s) => s.level === 2)
+        .map((s) => ({
+          topicId: topic.id,
+          sectionId: s.id,
+          title: s.title,
+        })),
+    }));
+  }
 
   const settingsMatchesByTopic = new Set<HelpTopicId>();
+  const settingsMatchesBySection = new Set<string>();
+  let anySettingMatched = false;
   for (const entry of SETTINGS_HELP_SCHEMA) {
     if (
       entry.label.toLowerCase().includes(q) ||
-      entry.hint.toLowerCase().includes(q)
+      entry.hint.toLowerCase().includes(q) ||
+      entry.tab.toLowerCase().includes(q)
     ) {
-      settingsMatchesByTopic.add(resolveHelpAnchor(entry.helpAnchor).topicId);
+      anySettingMatched = true;
+      const target = resolveHelpAnchor(entry.helpAnchor);
+      settingsMatchesByTopic.add(target.topicId);
+      if (target.sectionId) {
+        settingsMatchesBySection.add(`${target.topicId}#${target.sectionId}`);
+      }
     }
   }
 
-  return HELP_TOPICS.filter(
-    (topic) =>
+  const liveControlsMatched = LIVE_CONTROLS_SEARCH_TEXT.includes(q);
+  const results: HelpSearchTopicResult[] = [];
+
+  for (const topic of HELP_TOPICS) {
+    const matchingSections: HelpSearchSectionHit[] = [];
+    for (const sec of topic.doc.sections) {
+      if (sec.level !== 2) continue;
+      const secKey = `${topic.id}#${sec.id}`;
+      const matched =
+        sec.title.toLowerCase().includes(q) ||
+        sec.plainText.includes(q) ||
+        settingsMatchesBySection.has(secKey) ||
+        (topic.id === 'controls-reference' && sec.id === 'live-bindings' && liveControlsMatched) ||
+        (topic.id === 'settings' && sec.id === 'settings-directory' && anySettingMatched);
+      if (matched) {
+        matchingSections.push({
+          topicId: topic.id,
+          sectionId: sec.id,
+          title: sec.title,
+        });
+      }
+    }
+
+    const topicMatches =
       topic.navLabel.toLowerCase().includes(q) ||
       topic.summary.toLowerCase().includes(q) ||
       topic.doc.plainText.includes(q) ||
-      settingsMatchesByTopic.has(topic.id)
-  );
+      settingsMatchesByTopic.has(topic.id) ||
+      matchingSections.length > 0;
+
+    if (topicMatches) {
+      results.push({ topic, matchingSections });
+    }
+  }
+
+  return results;
+}
+
+export function searchHelpTopics(query: string): readonly HelpTopic[] {
+  return searchHelpResults(query).map((res) => res.topic);
 }
