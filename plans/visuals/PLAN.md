@@ -1,5 +1,7 @@
 # Visual pass — Oamaru 1914
 
+> 16 Dec 2026: the next round of visual work is planned in [OVERHAUL.md](OVERHAUL.md) (C-116 to C-121). Where the two differ, OVERHAUL.md wins; passes 1-6 below shipped in part in v1.4.0.
+
 Plan for the picture, written before any of it is built. The simulation is ahead of the rendering: weather, a solar arc, wet roads, snow, night windows and a shadow that follows the car are already in the frame loop. They are undercut by the light, the sky, and the surfaces you look at while driving.
 
 Do the passes in order. Stop after a pass if the frame time gets worse on the hardware path. The software-GL path keeps today’s cheaper settings.
