@@ -137,7 +137,7 @@ export const StartShieldModal: React.FC<StartShieldModalProps> = ({
                     key={dev.id}
                     type="button"
                     onClick={() => setHelpDevice(dev.id)}
-                    className={`min-h-[36px] rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    className={`min-h-[44px] rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                       helpDevice === dev.id
                         ? 'bg-[#D4A656] text-[#17130E] font-semibold'
                         : 'text-[#CFC5B4] hover:text-white'
@@ -163,7 +163,7 @@ export const StartShieldModal: React.FC<StartShieldModalProps> = ({
                     key={m.id}
                     type="button"
                     onClick={() => setHelpControlMode(m.id)}
-                    className={`min-h-[36px] rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    className={`min-h-[44px] rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                       helpControlMode === m.id
                         ? 'bg-[#D4A656] text-[#17130E] font-semibold'
                         : 'text-[#CFC5B4] hover:text-white'

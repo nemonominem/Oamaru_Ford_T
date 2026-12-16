@@ -6,16 +6,29 @@ export type HelpInline =
   | { type: 'link'; text: string; href: string };
 
 export type HelpBlock =
-  | { type: 'heading'; level: 1 | 2 | 3; id: string; text: string; inlines: HelpInline[] }
-  | { type: 'paragraph'; inlines: HelpInline[] }
-  | { type: 'list'; ordered: boolean; items: HelpInline[][] }
-  | { type: 'table'; headers: HelpInline[][]; rows: HelpInline[][][] }
-  | { type: 'token'; token: string };
+  | {
+      type: 'heading';
+      level: 1 | 2 | 3;
+      id: string;
+      text: string;
+      inlines: HelpInline[];
+      sectionId: string | null;
+    }
+  | { type: 'paragraph'; inlines: HelpInline[]; sectionId: string | null }
+  | { type: 'list'; ordered: boolean; items: HelpInline[][]; sectionId: string | null }
+  | {
+      type: 'table';
+      headers: HelpInline[][];
+      rows: HelpInline[][][];
+      sectionId: string | null;
+    }
+  | { type: 'token'; token: string; sectionId: string | null };
 
 export interface HelpSectionMeta {
   id: string;
   title: string;
   level: 1 | 2 | 3;
+  plainText: string;
 }
 
 export interface CompiledHelpDocument {
@@ -26,11 +39,17 @@ export interface CompiledHelpDocument {
 }
 
 function slugifyHeading(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, '')
-    .trim()
-    .replace(/\s+/g, '-') || 'section';
+  return (
+    text
+      .toLowerCase()
+      .replace(/[^a-z0-9\s-]/g, '')
+      .trim()
+      .replace(/\s+/g, '-') || 'section'
+  );
+}
+
+export function inlinesToPlainText(inlines: HelpInline[]): string {
+  return inlines.map((part) => part.text).join('');
 }
 
 export function parseInlineMarkdown(input: string): HelpInline[] {
@@ -86,8 +105,24 @@ export function compileHelpMarkdown(raw: string): CompiledHelpDocument {
   const lines = raw.replace(/\r\n/g, '\n').split('\n');
   const blocks: HelpBlock[] = [];
   const sections: HelpSectionMeta[] = [];
+  const sectionTextBuilders: string[][] = [];
   const textParts: string[] = [];
   let title = '';
+  let activeTopSectionId: string | null = null;
+  let activeH2Idx: number | null = null;
+  let activeSectionIdx: number | null = null;
+
+  const pushPlainText = (plain: string) => {
+    const normalized = plain.trim().toLowerCase();
+    if (!normalized) return;
+    textParts.push(normalized);
+    if (activeSectionIdx !== null) {
+      sectionTextBuilders[activeSectionIdx].push(normalized);
+    }
+    if (activeH2Idx !== null && activeH2Idx !== activeSectionIdx) {
+      sectionTextBuilders[activeH2Idx].push(normalized);
+    }
+  };
 
   let i = 0;
   while (i < lines.length) {
@@ -101,7 +136,7 @@ export function compileHelpMarkdown(raw: string): CompiledHelpDocument {
 
     const tokenMatch = /^\{\{([A-Z0-9_]+)\}\}$/.exec(trimmed);
     if (tokenMatch) {
-      blocks.push({ type: 'token', token: tokenMatch[1] });
+      blocks.push({ type: 'token', token: tokenMatch[1], sectionId: activeTopSectionId });
       i += 1;
       continue;
     }
@@ -122,18 +157,38 @@ export function compileHelpMarkdown(raw: string): CompiledHelpDocument {
         title = rawHeading;
       }
       const inlines = parseInlineMarkdown(rawHeading);
-      blocks.push({ type: 'heading', level, id, text: rawHeading, inlines });
-      sections.push({ id, title: rawHeading, level });
-      textParts.push(rawHeading);
+      const plainHeading = inlinesToPlainText(inlines);
+      const newSecIdx = sections.length;
+      sections.push({ id, title: plainHeading, level, plainText: '' });
+      sectionTextBuilders.push([]);
+
+      if (level === 1) {
+        activeTopSectionId = null;
+        activeH2Idx = null;
+        activeSectionIdx = newSecIdx;
+      } else if (level === 2) {
+        activeTopSectionId = id;
+        activeH2Idx = newSecIdx;
+        activeSectionIdx = newSecIdx;
+      } else {
+        if (!activeTopSectionId) activeTopSectionId = id;
+        activeSectionIdx = newSecIdx;
+      }
+
+      blocks.push({
+        type: 'heading',
+        level,
+        id,
+        text: plainHeading,
+        inlines,
+        sectionId: level === 1 ? null : activeTopSectionId,
+      });
+      pushPlainText(plainHeading);
       i += 1;
       continue;
     }
 
-    if (
-      trimmed.startsWith('|') &&
-      i + 1 < lines.length &&
-      isTableSeparator(lines[i + 1])
-    ) {
+    if (trimmed.startsWith('|') && i + 1 < lines.length && isTableSeparator(lines[i + 1])) {
       const headers = parseTableRow(trimmed).map(parseInlineMarkdown);
       i += 2;
       const rows: HelpInline[][][] = [];
@@ -141,7 +196,11 @@ export function compileHelpMarkdown(raw: string): CompiledHelpDocument {
         rows.push(parseTableRow(lines[i]).map(parseInlineMarkdown));
         i += 1;
       }
-      blocks.push({ type: 'table', headers, rows });
+      blocks.push({ type: 'table', headers, rows, sectionId: activeTopSectionId });
+      for (const hCell of headers) pushPlainText(inlinesToPlainText(hCell));
+      for (const row of rows) {
+        for (const cell of row) pushPlainText(inlinesToPlainText(cell));
+      }
       continue;
     }
 
@@ -154,11 +213,12 @@ export function compileHelpMarkdown(raw: string): CompiledHelpDocument {
         const cur = lines[i].trim();
         const itemMatch = ordered ? /^\d+\.\s+(.+)$/.exec(cur) : /^[-*]\s+(.+)$/.exec(cur);
         if (!itemMatch) break;
-        items.push(parseInlineMarkdown(itemMatch[1]));
-        textParts.push(itemMatch[1]);
+        const itemInlines = parseInlineMarkdown(itemMatch[1]);
+        items.push(itemInlines);
+        pushPlainText(inlinesToPlainText(itemInlines));
         i += 1;
       }
-      blocks.push({ type: 'list', ordered, items });
+      blocks.push({ type: 'list', ordered, items, sectionId: activeTopSectionId });
       continue;
     }
 
@@ -178,14 +238,19 @@ export function compileHelpMarkdown(raw: string): CompiledHelpDocument {
       i += 1;
     }
     const paragraph = paraLines.join(' ');
-    blocks.push({ type: 'paragraph', inlines: parseInlineMarkdown(paragraph) });
-    textParts.push(paragraph);
+    const paraInlines = parseInlineMarkdown(paragraph);
+    blocks.push({ type: 'paragraph', inlines: paraInlines, sectionId: activeTopSectionId });
+    pushPlainText(inlinesToPlainText(paraInlines));
+  }
+
+  for (let idx = 0; idx < sections.length; idx++) {
+    sections[idx].plainText = sectionTextBuilders[idx].join('\n');
   }
 
   return {
     title: title || 'Help',
     blocks,
     sections,
-    plainText: textParts.join('\n').toLowerCase(),
+    plainText: textParts.join('\n'),
   };
 }
