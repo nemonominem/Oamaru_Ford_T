@@ -25,6 +25,19 @@ Thursday: before the 16:00 Duet reset, the Duet chat spends what is left of the 
 
 C-116 to C-121 (stone, light, dust, sea), planned in `plans/visuals/OVERHAUL.md` on main. Built by the 09:16 Duet pass, one PR a day; C-116 is a proof of concept on one Thames Street block, held for Gilles's go before the rest. The 15:16 pass applies the scope-drift check (SKILL.md §2g, OVERHAUL.md §6). Gemini stays off the series files (SKILL.md §2g.3).
 
+## Scheduled task registry (checked 17 Dec 2026, 07:40 NZ)
+
+Rule: no local Claude Code scheduled tasks for this project. Every task is an account scheduled task, visible in claude.ai (Your library > Scheduled, or the Duet chat), with an approval mode that never waits for a click.
+
+| Task | Where it lives | Time (NZ) | Approval | Folder |
+|---|---|---|---|---|
+| Oamaru 1914 daily Duet coding pass (09:16) (trig_…) | Cloud, Duet chat "ford-t-oamaru-1914" | 09:16 daily | cloud session (no prompts); push via add_repo | none (clones the repo) |
+| Oamaru 1914 Afternoon research and prep pass (trig_…) | Account task bound to Gilles's Mac | 15:16 daily | auto | /Users/gillesdemaneuf/Work/AIStudio/Oamaru_Ford_T |
+| Oamaru 1914 QA: evening AI Studio slice (21:16) (trig_…) | Account task bound to Gilles's Mac | 21:16 daily | auto | /Users/gillesdemaneuf/Work/AIStudio/Oamaru_Ford_T |
+| Oamaru 1914 Thursday credit sweep reminder (trig_…) | Cloud, Duet chat | 09:41 Thursdays | reminder only | none |
+
+Retired: the old local Claude Code tasks "Oamaru 1914 QA (evening AI Studio slice)" and "Oamaru 1914 Afternoon research and prep pass (Claude Work)" (disabled 17 Dec 07:35 NZ). The evening one fired on 16 Dec at 21:19 in permission mode "default", waited on its first git command and closed unanswered at 22:07: nothing ran. Local tasks do not show in claude.ai lists, which is why they are banned here.
+
 ## Where things are exchanged
 
 Only through GitHub: `main` for code and shared docs (ISSUES.md, HISTORY.md, MOOD.md), `qa` (this branch) for the plan, logs, lease and usage. Not Google Drive, not the project's cloud folder.
@@ -34,4 +47,4 @@ Only through GitHub: `main` for code and shared docs (ISSUES.md, HISTORY.md, MOO
 - The cloud cannot reach AI Studio or the published game; only the Mac can, and only the Mac has Gilles's Google sign-in and real voices.
 - Scheduled Mac runs see the built-in browser pane hidden (about 1-4 fps): fine for clicks and text checks, not for judging driving feel.
 - The Mac's Linux VM has no network; git on the Mac goes through osascript.
-- Scheduled task prompts: the 09:16 task can only be edited from the Duet chat; Mac-bound tasks need Gilles's approval on the Mac.
+- Scheduled task prompts: the 09:16 task can only be edited from the Duet chat; the Mac-bound tasks are edited from claude.ai (Your library > Scheduled).
