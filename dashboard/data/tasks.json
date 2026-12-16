@@ -39,6 +39,13 @@
   "title": "Decide C-066 part 1a: Thames Street has no shopfronts to hang the fascia signs on",
   "status": "done",
   "added": "2026-12-17",
-  "detail": "On 17 Dec Gemini found that the game has no commercial shopfronts on Thames St. Its only verandas are the Opera House canopy and the Queen's Hotel, both register buildings, so pass 1 changed nothing. The C-066 Details in ISSUES.md (pass 4, 5398e72) list 8 collider-safe slots for new veranda shopfronts (E1-E4, W1-W4) and one sourced name for a slot (J. M'Diarmid opposite the Post Office, H-062). Choose: (a) build new veranda shopfronts in those slots with H-062 names only, sequenced after C-116's gate because they touch oamaruWorld.ts; or (b) leave the signs for the C-118 town-wide pass. Run log runs/2026-12-16-pm.md. Decided 17 Dec ~08:30 NZ: Gilles gave the choice to Claude. Claude chose to build new veranda shopfronts in the collider-safe slots, by Duet, after Gilles's go on C-116 and before C-117, with library materials and H-062 names only (unsourced slots keep a blank fascia). Queued as PENDING P-1."
+  "detail": "On 17 Dec Gemini found that the game has no commercial shopfronts on Thames St. Its only verandas are the Opera House canopy and the Queen's Hotel, both register buildings, so pass 1 changed nothing. The C-066 Details in ISSUES.md (pass 4, 5398e72) list 8 collider-safe slots for new veranda shopfronts (E1-E4, W1-W4) and one sourced name for a slot (J. M'Diarmid opposite the Post Office, H-062). Choose: (a) build new veranda shopfronts in those slots with H-062 names only, sequenced after C-116's gate because they touch oamaruWorld.ts; or (b) leave the signs for the C-118 town-wide pass. Run log runs/2026-12-16-pm.md. Decided 17 Dec ~08:30 NZ: Gilles gave the choice to Claude. Claude chose to build new veranda shopfronts in the collider-safe slots, by Duet, after Gilles's go on C-116 and before C-117, with library materials and H-062 names only (unsourced slots keep a blank fascia). Queued as PENDING P-1. Allocated as C-122 on 17 Dec (row and Details in PR #29, lands when #29 merges)."
+ },
+ {
+  "id": "T-007",
+  "title": "Judge the C-116 stone proof of concept (PR #29)",
+  "status": "open",
+  "added": "2026-12-17",
+  "detail": "PR #29 (https://github.com/nemonominem/Oamaru_Ford_T/pull/29) gives the four buildings of one Thames St block (Chief Post Office, Star & Garter, Bank of NSW, Fellmongery & Wool) one whitestone family from a shared material library, with stone courses that line up across facades. Its CI run keeps reference shots (artifact 'visual-refshots': Thames St at 09:00, 13:00, 19:00, rain, harbour at 17:00). Your go or no-go is the C-116 gate in plans/visuals/OVERHAUL.md: go lets Claude merge it and roll the library out (C-117 onwards, then C-122 veranda shopfronts); no-go sends it back with your notes. Claude could not look at it with real input (no WebGL in the cloud), so the shots are software-rendered."
  }
 ]

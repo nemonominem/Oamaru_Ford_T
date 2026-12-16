@@ -128,5 +128,15 @@
   "date": "2026-12-15",
   "decision": "Archive research for MOOD.md goes to the evening Mac run (built-in browser; Papers Past first, then the 1905 Cyclopedia on NZETC and Early New Zealand Books; Monica for search help only). A separate task fixes this cloud session's access to Papers Past, Te Ara and NZETC.",
   "source": "Gilles 15 Dec 09:15-09:20 NZ; qa: PLAN_TONIGHT.md research slice"
+ },
+ {
+  "date": "2026-12-16",
+  "decision": "Visual overhaul C-116 to C-121 (stone, light, dust, sea): test and validate the approach on one Thames St block first; Gilles gates C-116 before the rollout.",
+  "source": "Gilles 16 Dec ~21:15 NZ; main: plans/visuals/OVERHAUL.md (PR #28, merged 17 Dec)"
+ },
+ {
+  "date": "2026-12-17",
+  "decision": "Thames St gets new veranda shopfronts with fascia signs (C-122), built after Gilles's go on C-116 and before C-117, H-062 names only, blank fascia where no source exists. Gilles gave this choice to Claude.",
+  "source": "T-006, 17 Dec ~08:30 NZ; ISSUES.md C-122 (PR #29)"
  }
 ]
