@@ -24,6 +24,8 @@ export interface TextureBundle {
   cobblesBump: THREE.CanvasTexture;
   cobblesNormal: THREE.CanvasTexture;
   macadam: THREE.CanvasTexture;
+  thamesTyneMacadam?: THREE.CanvasTexture;
+  gutterChannel?: THREE.CanvasTexture;
   mud: THREE.CanvasTexture;
   wharfTimber: THREE.CanvasTexture;
   corrugatedIron: THREE.CanvasTexture;
@@ -688,6 +690,148 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
   const macadam = configureTexture(macCanvas, 20, 20, maxAnisotropy, true);
   createdTextures.push(macadam);
 
+  // 8b. Thames & Tyne Streets: Pale Unsealed Limestone Shingle / Macadam with Faint Wheel Ruts & Horse Dung Patches (C-066 / H-039)
+  const ttCanvas = document.createElement('canvas');
+  ttCanvas.width = 1024;
+  ttCanvas.height = 512;
+  const ttCtx = ttCanvas.getContext('2d')!;
+  const randTT = seededNoise(191401);
+
+  // Pale dusty limestone shingle base (warmer & noticeably lighter than general town macadam)
+  const roadGrad = ttCtx.createLinearGradient(0, 0, 1024, 0);
+  roadGrad.addColorStop(0, '#b5a88e');
+  roadGrad.addColorStop(0.12, '#c2b69d');
+  roadGrad.addColorStop(0.5, '#cbc0a8');
+  roadGrad.addColorStop(0.88, '#c2b69d');
+  roadGrad.addColorStop(1, '#b5a88e');
+  ttCtx.fillStyle = roadGrad;
+  ttCtx.fillRect(0, 0, 1024, 512);
+
+  // Helper to draw seamlessly wrapping vertically along road length (y = 0..512)
+  const fillWrappedRect = (x: number, y: number, w: number, h: number) => {
+    ttCtx.fillRect(x, y, w, h);
+    if (y < h) ttCtx.fillRect(x, y + 512, w, h);
+    if (y + h > 512) ttCtx.fillRect(x, y - 512, w, h);
+  };
+
+  // Crushed limestone shingle grit & dust flecking
+  for (let i = 0; i < 18000; i++) {
+    const x = randTT() * 1024;
+    const y = randTT() * 512;
+    const sz = 1.2 + randTT() * 3.4;
+    const tone = 162 + Math.floor(randTT() * 58);
+    const warm = 8 + Math.floor(randTT() * 10);
+    ttCtx.fillStyle = `rgba(${Math.min(242, tone + warm)},${Math.min(234, tone + Math.floor(warm * 0.4))},${Math.max(120, tone - 18)},0.52)`;
+    fillWrappedRect(x, y, sz, sz * (0.8 + randTT() * 0.5));
+  }
+
+  // Windblown pale limestone dust drifts along carriageway shoulders & crown
+  for (let d = 0; d < 28; d++) {
+    const side = d % 2 === 0 ? 45 + randTT() * 120 : 860 + randTT() * 120;
+    const dy = randTT() * 512;
+    const dw = 28 + randTT() * 56;
+    const dh = 40 + randTT() * 90;
+    const dustGrad = ttCtx.createRadialGradient(side, dy, 4, side, dy, Math.max(dw, dh));
+    dustGrad.addColorStop(0, 'rgba(232, 224, 206, 0.22)');
+    dustGrad.addColorStop(1, 'rgba(232, 224, 206, 0)');
+    ttCtx.fillStyle = dustGrad;
+    fillWrappedRect(side - dw, dy - dh, dw * 2, dh * 2);
+  }
+
+  // Faint wheel ruts along direction of travel (vertical Y -> world Z): left & right carriageway tracks
+  const rutCenters = [228, 372, 652, 796];
+  const horseCenters = [300, 724];
+  for (let y = 0; y < 512; y += 2) {
+    const phase = (y / 512) * Math.PI * 2;
+    const wobbleA = Math.sin(phase) * 3.5 + Math.cos(phase * 2) * 1.6;
+    const wobbleB = Math.cos(phase + 0.9) * 3.2 + Math.sin(phase * 2) * 1.4;
+    for (let r = 0; r < rutCenters.length; r++) {
+      const rx = rutCenters[r] + (r % 2 === 0 ? wobbleA : wobbleB);
+      // Darker compacted wheel trough
+      ttCtx.fillStyle = 'rgba(132, 118, 96, 0.14)';
+      ttCtx.fillRect(rx - 14, y, 28, 2);
+      ttCtx.fillStyle = 'rgba(116, 102, 82, 0.11)';
+      ttCtx.fillRect(rx - 6, y, 12, 2);
+      // Pale displaced dust lips flanking the wheel rut
+      ttCtx.fillStyle = 'rgba(230, 222, 204, 0.11)';
+      ttCtx.fillRect(rx - 22, y, 7, 2);
+      ttCtx.fillRect(rx + 15, y, 7, 2);
+    }
+    // Subtle worn horse-trodden track between wheel ruts
+    for (let h = 0; h < horseCenters.length; h++) {
+      const hx = horseCenters[h] + Math.sin(phase + h) * 3;
+      ttCtx.fillStyle = 'rgba(150, 136, 112, 0.08)';
+      ttCtx.fillRect(hx - 16, y, 32, 2);
+    }
+  }
+
+  // Sparse organic horse-dung patches & straw flecks along the horse lanes
+  for (let p = 0; p < 10; p++) {
+    const laneCenter = horseCenters[p % horseCenters.length];
+    const px = laneCenter + (randTT() - 0.5) * 95;
+    const py = randTT() * 512;
+    const clusterCount = 4 + Math.floor(randTT() * 5);
+    for (let c = 0; c < clusterCount; c++) {
+      const cx = px + (randTT() - 0.5) * 16;
+      const cy = py + (randTT() - 0.5) * 18;
+      const cw = 3.5 + randTT() * 5.5;
+      const ch = 3 + randTT() * 5;
+      ttCtx.fillStyle = randTT() > 0.4 ? 'rgba(86, 68, 44, 0.52)' : 'rgba(104, 83, 52, 0.45)';
+      fillWrappedRect(cx, cy, cw, ch);
+      if (randTT() > 0.45) {
+        ttCtx.fillStyle = 'rgba(164, 140, 96, 0.42)';
+        fillWrappedRect(cx + 1, cy + 1, 2.5, 1.2);
+      }
+    }
+  }
+
+  const thamesTyneMacadam = configureTexture(ttCanvas, 1, 1, maxAnisotropy, true);
+  createdTextures.push(thamesTyneMacadam);
+
+  // 8c. Narrow Stone-Paved Kerb Channel (Gutter) for Thames & Tyne Streets
+  const chCanvas = document.createElement('canvas');
+  chCanvas.width = 128;
+  chCanvas.height = 512;
+  const chCtx = chCanvas.getContext('2d')!;
+  const randCh = seededNoise(191402);
+  chCtx.fillStyle = '#5d574f';
+  chCtx.fillRect(0, 0, 128, 512);
+
+  const chCols = 2;
+  const chRows = 12;
+  const chW = 128 / chCols;
+  const chH = 512 / chRows;
+  for (let r = 0; r < chRows; r++) {
+    for (let c = 0; c < chCols; c++) {
+      const sx = c * chW;
+      const sy = r * chH + (c % 2 === 1 ? chH * 0.5 : 0);
+      const v = 104 + Math.floor(randCh() * 24);
+      const drawSett = (yPos: number) => {
+        chCtx.fillStyle = `rgb(${v + 6},${v + 2},${v - 5})`;
+        chCtx.fillRect(sx + 3, yPos + 2.5, chW - 6, chH - 5);
+        for (let g = 0; g < 14; g++) {
+          chCtx.fillStyle = randCh() > 0.5 ? 'rgba(66,60,52,0.22)' : 'rgba(176,166,148,0.22)';
+          chCtx.fillRect(sx + 5 + randCh() * (chW - 10), yPos + 4 + randCh() * (chH - 8), 2.5, 2.5);
+        }
+      };
+      drawSett(sy);
+      if (sy + chH > 512) drawSett(sy - 512);
+    }
+  }
+  // Shallow dished shadow & fine limestone silt near kerb edge (u = 0)
+  const dishGrad = chCtx.createLinearGradient(0, 0, 128, 0);
+  dishGrad.addColorStop(0, 'rgba(68, 60, 50, 0.34)');
+  dishGrad.addColorStop(0.28, 'rgba(182, 170, 146, 0.16)');
+  dishGrad.addColorStop(0.55, 'rgba(72, 66, 58, 0.12)');
+  dishGrad.addColorStop(1, 'rgba(202, 190, 166, 0.18)');
+  chCtx.fillStyle = dishGrad;
+  chCtx.fillRect(0, 0, 128, 512);
+
+  const gutterChannel = configureTexture(chCanvas, 1, 1, maxAnisotropy, true);
+  gutterChannel.wrapS = THREE.ClampToEdgeWrapping;
+  gutterChannel.wrapT = THREE.RepeatWrapping;
+  createdTextures.push(gutterChannel);
+
   // 9. Muddy Rutted Track
   const mudCanvas = document.createElement('canvas');
   mudCanvas.width = 512;
@@ -1329,6 +1473,8 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
     cobblesBump,
     cobblesNormal,
     macadam,
+    thamesTyneMacadam,
+    gutterChannel,
     mud,
     wharfTimber,
     corrugatedIron,

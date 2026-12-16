@@ -245,7 +245,13 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     segsZ: number,
     material: THREE.Material,
     yLift = 0.028,
-    surfaceLabel = 'macadam'
+    surfaceLabel = 'macadam',
+    uvOpts?: {
+      xOrigin?: number;
+      xSpan?: number;
+      zOrigin?: number;
+      zSpan?: number;
+    }
   ) => {
     const w = xMax - xMin;
     const d = zMax - zMin;
@@ -254,12 +260,19 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     const geo = track(new THREE.PlaneGeometry(w, d, segsX, segsZ));
     geo.rotateX(-Math.PI / 2);
     const p = geo.attributes.position;
+    const uv = geo.attributes.uv;
     for (let i = 0; i < p.count; i++) {
       const wx = cx + p.getX(i);
       const wz = cz + p.getZ(i);
       const h = getTerrainHeightAndSurface(wx, wz, true, true).height;
       p.setY(i, h + yLift);
+      if (uvOpts && uv) {
+        const u = uvOpts.xOrigin !== undefined && uvOpts.xSpan ? (wx - uvOpts.xOrigin) / uvOpts.xSpan : uv.getX(i);
+        const v = uvOpts.zOrigin !== undefined && uvOpts.zSpan ? (wz - uvOpts.zOrigin) / uvOpts.zSpan : uv.getY(i);
+        uv.setXY(i, u, v);
+      }
     }
+    if (uvOpts && uv) uv.needsUpdate = true;
     geo.computeVertexNormals();
     const mesh = new THREE.Mesh(geo, material);
     mesh.position.set(cx, 0, cz);
@@ -280,6 +293,30 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     })
   );
   applySnowMixShader(macadamMat, 0.8, 0xe4ebf2);
+
+  const thamesTyneMat = track(
+    new THREE.MeshStandardMaterial({
+      map: textures.thamesTyneMacadam ?? textures.macadam,
+      roughness: 0.94,
+      metalness: 0.02,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    })
+  );
+  applySnowMixShader(thamesTyneMat, 0.8, 0xe4ebf2);
+
+  const gutterChannelMat = track(
+    new THREE.MeshStandardMaterial({
+      map: textures.gutterChannel ?? textures.footpathStone,
+      roughness: 0.84,
+      metalness: 0.02,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    })
+  );
+  applySnowMixShader(gutterChannelMat, 0.78, 0xe2e9f0);
 
   const cobbleMat = track(
     new THREE.MeshStandardMaterial({
@@ -307,13 +344,81 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   );
   applySnowMixShader(mudMat, 0.72, 0xdee5ed);
 
-  // Circuit & Precinct Streets (built directly from shared ROAD_RIBBON_SPECS)
+  // Circuit & Precinct Streets (built directly from shared ROAD_RIBBON_SPECS;
+  // Thames & Tyne split/trimmed cleanly at intersections so differing road materials never Z-fight)
   const roadMaterialMap = {
     macadam: macadamMat,
     cobbles: cobbleMat,
     mud: mudMat,
   } as const;
+  const THAMES_TYNE_TILE_LEN_Z = 14.0;
   ROAD_RIBBON_SPECS.forEach((spec) => {
+    const spanX = spec.xMax - spec.xMin;
+    const spanZ = spec.zMax - spec.zMin;
+    if (spec.id === 'thames') {
+      addRoadRibbon(spec.xMin, spec.xMax, spec.zMin, 110.8, spec.segsX, 64, thamesTyneMat, spec.yLift, spec.materialKind, {
+        xOrigin: spec.xMin,
+        xSpan: spanX,
+        zOrigin: spec.zMin,
+        zSpan: THAMES_TYNE_TILE_LEN_Z,
+      });
+      return;
+    }
+    if (spec.id === 'tyne') {
+      const segs: [number, number, number][] = [
+        [spec.zMin, -7.2, 26],
+        [7.2, 110.8, 30],
+      ];
+      segs.forEach(([zA, zB, sz]) => {
+        addRoadRibbon(spec.xMin, spec.xMax, zA, zB, spec.segsX, sz, thamesTyneMat, spec.yLift, spec.materialKind, {
+          xOrigin: spec.xMin,
+          xSpan: spanX,
+          zOrigin: spec.zMin,
+          zSpan: THAMES_TYNE_TILE_LEN_Z,
+        });
+      });
+      return;
+    }
+    if (spec.id === 'harbour-west') {
+      const segs: [number, number, number][] = [
+        [spec.xMin, -111.5, 1],
+        [-96.5, spec.xMax, 28],
+      ];
+      segs.forEach(([xA, xB, sx]) => {
+        addRoadRibbon(xA, xB, spec.zMin, spec.zMax, sx, spec.segsZ, macadamMat, spec.yLift, spec.materialKind, {
+          xOrigin: spec.xMin,
+          xSpan: spanX,
+          zOrigin: spec.zMin,
+          zSpan: spanZ,
+        });
+      });
+      return;
+    }
+    if (spec.id === 'itchen') {
+      const segs: [number, number, number][] = [
+        [spec.xMin, -111.5, 10],
+        [-96.5, -30.8, 14],
+        [-17.2, spec.xMax, 24],
+      ];
+      segs.forEach(([xA, xB, sx]) => {
+        addRoadRibbon(xA, xB, spec.zMin, spec.zMax, sx, spec.segsZ, macadamMat, spec.yLift, spec.materialKind, {
+          xOrigin: spec.xMin,
+          xSpan: spanX,
+          zOrigin: spec.zMin,
+          zSpan: spanZ,
+        });
+      });
+      return;
+    }
+    if (spec.id === 'north-civic') {
+      addRoadRibbon(spec.xMin, -111.5, spec.zMin, spec.zMax, 12, spec.segsZ, macadamMat, spec.yLift, spec.materialKind, {
+        xOrigin: spec.xMin,
+        xSpan: spanX,
+        zOrigin: spec.zMin,
+        zSpan: spanZ,
+      });
+      return;
+    }
     addRoadRibbon(
       spec.xMin,
       spec.xMax,
@@ -325,6 +430,63 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       spec.yLift,
       spec.materialKind
     );
+  });
+
+  // Narrow stone-paved kerb channels (gutters) along both sides of Thames and Tyne Streets (C-066 / H-039)
+  const addKerbGutterStrip = (
+    xMin: number,
+    xMax: number,
+    zMin: number,
+    zMax: number,
+    yLift: number,
+    mirrorU: boolean
+  ) => {
+    const w = xMax - xMin;
+    const d = zMax - zMin;
+    const cx = (xMin + xMax) * 0.5;
+    const cz = (zMin + zMax) * 0.5;
+    const segsZ = Math.max(2, Math.round(d / 4));
+    const geo = track(new THREE.PlaneGeometry(w, d, 1, segsZ));
+    geo.rotateX(-Math.PI / 2);
+    const p = geo.attributes.position;
+    const uv = geo.attributes.uv;
+    for (let i = 0; i < p.count; i++) {
+      const wx = cx + p.getX(i);
+      const wz = cz + p.getZ(i);
+      const h = getTerrainHeightAndSurface(wx, wz, true, true).height;
+      p.setY(i, h + yLift);
+      if (uv) {
+        const u = mirrorU ? 1 - uv.getX(i) : uv.getX(i);
+        const v = (wz - zMin) / 5.5;
+        uv.setXY(i, u, v);
+      }
+    }
+    if (uv) uv.needsUpdate = true;
+    geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, gutterChannelMat);
+    mesh.position.set(cx, 0, cz);
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  };
+
+  const thamesGutterSpans: readonly [number, number][] = [
+    [-140, -77.6],
+    [-57.8, -10.8],
+    [10.8, 105],
+  ];
+  thamesGutterSpans.forEach(([zA, zB]) => {
+    addKerbGutterStrip(-111.5, -110.92, zA, zB, 0.032, false);
+    addKerbGutterStrip(-97.08, -96.5, zA, zB, 0.032, true);
+  });
+
+  const tyneGutterSpans: readonly [number, number][] = [
+    [-95, -75.2],
+    [-60.8, -11.8],
+    [11.8, 109.5],
+  ];
+  tyneGutterSpans.forEach(([zA, zB]) => {
+    addKerbGutterStrip(-30.8, -30.26, zA, zB, 0.034, false);
+    addKerbGutterStrip(-17.74, -17.2, zA, zB, 0.034, true);
   });
 
   // Raised Oamaru Whitestone Flagstone Footpaths & Dressed Bluestone Kerbs
@@ -4447,6 +4609,10 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       cobbleMat.metalness = 0.02;
       macadamMat.roughness = 0.92 - wetness * 0.5;
       macadamMat.metalness = 0.02;
+      thamesTyneMat.roughness = 0.94 - wetness * 0.48;
+      thamesTyneMat.metalness = 0.02;
+      gutterChannelMat.roughness = 0.84 - wetness * 0.52;
+      gutterChannelMat.metalness = 0.02;
       wharfMat.roughness = 0.84 - wetness * 0.5;
       mudMat.roughness = 0.58 - wetness * 0.4;
       potholePuddleMat.roughness = 0.36 - wetness * 0.22;
@@ -4458,6 +4624,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       terrainMat.color.copy(cNormalTerrain).lerp(cSnowTerrain, snowClamped * 0.9);
       footpathMat.color.copy(cNormalRoad).lerp(cSnowRoad, snowClamped * 0.8);
       macadamMat.color.copy(cNormalRoad).lerp(cSnowRoad, snowClamped * 0.8);
+      thamesTyneMat.color.copy(cNormalRoad).lerp(cSnowRoad, snowClamped * 0.8);
+      gutterChannelMat.color.copy(cNormalRoad).lerp(cSnowRoad, snowClamped * 0.78);
       cobbleMat.color.copy(cNormalRoad).lerp(cSnowRoad, snowClamped * 0.8);
       ironRoofMat.color.copy(cNormalRoof).lerp(cSnowRoof, snowClamped * 0.85);
       redOxideRoofMat.color.copy(cNormalRedOxideRoof).lerp(cSnowRoof, snowClamped * 0.85);
