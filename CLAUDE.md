@@ -1,6 +1,6 @@
 # Oamaru 1914 QA branch (`qa`): project instructions for Claude
 
-This branch holds Claude's player-QA files for the Oamaru 1914 game; the procedure is [SKILL.md](SKILL.md), the current state [STATE.md](STATE.md). The game itself is on branch `main` (Gemini's workspace, mirrored from Google AI Studio).
+This branch holds Claude's player-QA files for the Oamaru 1914 game; the daily pipeline is [PIPELINE.md](PIPELINE.md), the procedure is [SKILL.md](SKILL.md), the current state [STATE.md](STATE.md). The game itself is on branch `main` (Gemini's workspace, mirrored from Google AI Studio).
 
 ## Artifacts: read `ARTIFACTS.json` first
 
