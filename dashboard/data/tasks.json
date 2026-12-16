@@ -33,5 +33,12 @@
   "status": "open",
   "added": "2026-12-14",
   "detail": "Two nights running (13 and 14 Dec) the evening slice could not republish: the built-in browser pane was hidden because the routine's chat was not open in the desktop app, so the game ran at about 1 frame/s and no real-input drive was possible. Before 21:16, open the latest 'Oamaru 1914 QA (evening Gemini slice)' session in the Claude desktop app on the Mac and leave the Browser pane showing. Unlocks: republishing v1.9.5 (eleven fixes waiting since 13 Dec)."
+ },
+ {
+  "id": "T-006",
+  "title": "Decide C-066 part 1a: Thames Street has no shopfronts to hang the fascia signs on",
+  "status": "open",
+  "added": "2026-12-17",
+  "detail": "On 17 Dec Gemini found that the game has no commercial shopfronts on Thames St. Its only verandas are the Opera House canopy and the Queen's Hotel, both register buildings, so pass 1 changed nothing. The C-066 Details in ISSUES.md (pass 4, 5398e72) list 8 collider-safe slots for new veranda shopfronts (E1-E4, W1-W4) and one sourced name for a slot (J. M'Diarmid opposite the Post Office, H-062). Choose: (a) build new veranda shopfronts in those slots with H-062 names only, sequenced after C-116's gate because they touch oamaruWorld.ts; or (b) leave the signs for the C-118 town-wide pass. Run log runs/2026-12-17-pm.md."
  }
 ]
