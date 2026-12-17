@@ -1,0 +1,142 @@
+{
+  "generatedAt": "2026-12-17T03:20:09.165Z",
+  "baseUrl": "http://localhost:4182",
+  "views": {
+    "thames-n-0900": {
+      "label": "Thames St north 09:00",
+      "loaded": true,
+      "drawCalls": 3380,
+      "triangles": 373186,
+      "geometries": 2583,
+      "textures": 106,
+      "programs": 50,
+      "softwareGl": false,
+      "forceFullRender": true,
+      "overhaulPoc": {
+        "block": {
+          "xMin": -132,
+          "xMax": -74,
+          "zMin": -70,
+          "zMax": -10
+        },
+        "buildings": [
+          "Bank of New South Wales",
+          "Chief Post Office",
+          "FELLMONGERY & WOOL",
+          "Star & Garter"
+        ],
+        "swappedMeshMaterials": 740,
+        "libraryMaterials": 5
+      }
+    },
+    "thames-n-1300": {
+      "label": "Thames St north 13:00",
+      "loaded": true,
+      "drawCalls": 3413,
+      "triangles": 375710,
+      "geometries": 2583,
+      "textures": 108,
+      "programs": 50,
+      "softwareGl": false,
+      "forceFullRender": true,
+      "overhaulPoc": {
+        "block": {
+          "xMin": -132,
+          "xMax": -74,
+          "zMin": -70,
+          "zMax": -10
+        },
+        "buildings": [
+          "Bank of New South Wales",
+          "Chief Post Office",
+          "FELLMONGERY & WOOL",
+          "Star & Garter"
+        ],
+        "swappedMeshMaterials": 740,
+        "libraryMaterials": 5
+      }
+    },
+    "thames-n-1900": {
+      "label": "Thames St north 19:00",
+      "loaded": true,
+      "drawCalls": 3583,
+      "triangles": 382696,
+      "geometries": 2587,
+      "textures": 111,
+      "programs": 50,
+      "softwareGl": false,
+      "forceFullRender": true,
+      "overhaulPoc": {
+        "block": {
+          "xMin": -132,
+          "xMax": -74,
+          "zMin": -70,
+          "zMax": -10
+        },
+        "buildings": [
+          "Bank of New South Wales",
+          "Chief Post Office",
+          "FELLMONGERY & WOOL",
+          "Star & Garter"
+        ],
+        "swappedMeshMaterials": 740,
+        "libraryMaterials": 5
+      }
+    },
+    "thames-rain-1500": {
+      "label": "Thames St winter rain 15:00",
+      "loaded": true,
+      "drawCalls": 3582,
+      "triangles": 383014,
+      "geometries": 2588,
+      "textures": 113,
+      "programs": 50,
+      "softwareGl": false,
+      "forceFullRender": true,
+      "overhaulPoc": {
+        "block": {
+          "xMin": -132,
+          "xMax": -74,
+          "zMin": -70,
+          "zMax": -10
+        },
+        "buildings": [
+          "Bank of New South Wales",
+          "Chief Post Office",
+          "FELLMONGERY & WOOL",
+          "Star & Garter"
+        ],
+        "swappedMeshMaterials": 740,
+        "libraryMaterials": 5
+      }
+    },
+    "harbour-1700": {
+      "label": "Harbour St and sea 17:00",
+      "loaded": true,
+      "drawCalls": 1297,
+      "triangles": 280746,
+      "geometries": 2840,
+      "textures": 118,
+      "programs": 50,
+      "softwareGl": false,
+      "forceFullRender": true,
+      "overhaulPoc": {
+        "block": {
+          "xMin": -132,
+          "xMax": -74,
+          "zMin": -70,
+          "zMax": -10
+        },
+        "buildings": [
+          "Bank of New South Wales",
+          "Chief Post Office",
+          "FELLMONGERY & WOOL",
+          "Star & Garter"
+        ],
+        "swappedMeshMaterials": 740,
+        "libraryMaterials": 5
+      }
+    }
+  },
+  "pageErrors": []
+}
