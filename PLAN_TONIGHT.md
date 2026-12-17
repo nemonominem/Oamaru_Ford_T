@@ -1,5 +1,7 @@
 # PLAN_TONIGHT.md - Fri 18 Dec 2026 evening Mac run (21:16 NZ) - DRAFT
 
+**MERGE FIRST (queued 18 Dec 13:00 NZ, Gilles approved on the card): PR #36 C-123 "nothing stands, parks or pokes inside the player's car"** (branch claude/c123-car-keep-out, head c0e37e9, CI green). Main has moved to 1ebfafe since the PR was cut (base 2caee42): update the branch, re-run CI, then merge it before any other PR under AUTO-MERGE (lease free).
+
 DRAFT written Fri 18 Dec ~09:45 NZ by the 09:16 Duet pass (cloud channel thread; the routine has no add_repo; runs/2026-12-18-am.md). The 15:16 Work pass on the Mac checks each Gemini item (premise, files, volume; PIPELINE rule 7) and finalises this file. Replaces the Thu 17 plan.
 
 Main at the time of writing = **1ebfafe** (PR #37 C-116 part 2a merged 09:45 NZ, main 7a03809, then PR #38 C-116 part 2b merged ~10:05 NZ; CI green on both). Live = **2caee42 v1.9.5**, so main is ahead: the 21:16 run republishes once before pass 1, then after each clean, pushed Gemini pass as usual (no gate, Gilles 15 Dec 23:21). Use the main SHA you see after Step 1 Pull in each prompt.
