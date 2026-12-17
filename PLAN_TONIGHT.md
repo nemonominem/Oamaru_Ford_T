@@ -1,4 +1,8 @@
-# PLAN_TONIGHT.md - Thu 17 Dec 2026 evening Mac run (21:16 NZ) - DRAFT
+# PLAN_TONIGHT.md - Thu 17 Dec 2026 evening Mac run (21:16 NZ) - FINAL
+
+**Finalised 15:16 2026-12-17** by the 15:16 Work pass (runs/2026-12-17-1516.md). Main still 7a53f3f, CI green; PR #29 open and held.
+
+**Duet: return to plan on C-116:** PR #29 (a) edits files outside C-116's OVERHAUL.md §4 row: ISSUES.md gains the C-122 row and Details (a separate item; give it its own docs PR or keep it but say so in the PR body), and package.json (test wiring, harmless); (b) has no committed `budget.json` and no before/after sheet pair (§6.5; the am log says the baseline is not committed yet). Also note in the PR body that `lightingTable.ts` and the road token, both in C-116's row, are deferred to part 2. Nothing reverted.
 
 DRAFT written Thu 17 Dec ~10:30 NZ by the 09:16 Duet pass (cloud thread; runs/2026-12-17-am.md). The 15:16 Work pass on the Mac checks each Gemini item (premise, files, volume; PIPELINE rule 7) and finalises this file. Replaces the Wed 16 plan.
 
@@ -12,7 +16,7 @@ Open Claude PR: **#29 C-116 part 1** (whitestone palette + material library on t
 Engine and QA (Claude): `src/components/OamaruViewport.tsx`, `src/sim/physics.ts`, `src/sim/oamaruTraffic.ts`, `src/sim/terrain.ts`, `src/sim/audio.ts`, `src/sim/driverRig.ts`, `src/sim/pedestrianContact.ts`, `src/qa/scenarios/index.ts`, `tests/*`, `package.json`, `.github/workflows/ci.yml`.
 Visual overhaul series until C-121 (SKILL §2g.3): `src/sim/oamaruWorld.ts`, `src/sim/textures.ts`, `src/sim/render/*`, `tools/visual/*`, `plans/visuals/*`.
 Assets: anything under `tools/assets/` except numbers and colours in `tools/assets/specs/*.json`; `public/models/*.glb`.
-Docs: the Schedule section of `ISSUES.md`; `src/help/topics/oamaru-1914.md`.
+Docs: the Schedule section of `ISSUES.md`; the C-116 and C-122 rows and Details in `ISSUES.md` (PR #29); `src/help/topics/oamaru-1914.md`.
 
 ## Before anything
 1. `git pull --rebase origin qa`, read STATE.md and this file.
@@ -27,6 +31,7 @@ Docs: the Schedule section of `ISSUES.md`; `src/help/topics/oamaru-1914.md`.
 2. **Voices (headless CI has none):** `kiwi-grudge-standstill`, drive past people at ~10 mph: grudge shouts spoken and subtitled, varied, never the same line twice running, no weapons (C-089/C-101). On grass, a verge warning is spoken to the end (C-100).
 3. **Possible false skid line (seen in CI smoke, 17 Dec):** `?qa=1&scenario=north-edge-fence`, hold W against the fence for 5 s. In CI the street line "Steady on! You're skidding sideways..." showed at 0 mph. Note whether it is spoken with real keys; screenshot. Claude files it if it reproduces.
 4. Anything wrong: note it with a screenshot in the run log; the next Claude pass files it.
+5. (15:16 note) U-023 1c Help PASSED at 15:16 (F1, search, back/forward, 390 px drawer, all targets >= 44 px, Esc): skip it. Checks 1 (roadway), 2 and 3 were inconclusive at 15:16 because the hidden pane throttles the sim to ~0.1x and speech entries ended without starting (`startAtMs` null): run them only with the pane visible; with a hidden pane, log them as not run. The speech log keeps only the first 80 characters of each line (`audio.ts`), so read the full line from the subtitle.
 
 ## Gemini workload (Gemini pulls main first)
 Tell Gemini at the start of every pass: "Pull main first. Do not edit these files: (paste the list above). Run npm run lint and npm run build at the end. Set the issue row to the status given with a one-line Fix note and add a FIXES_AUDIT line under v1.9.5. When the pass builds cleanly, stop and say so; Claude pushes it to GitHub. Do not try to push yourself." After each clean pass, press **Push** in the AI Studio GitHub panel, then republish.
@@ -43,9 +48,15 @@ Tell Gemini at the start of every pass: "Pull main first. Do not edit these file
 **Pass 4 (read only, S), only if budget is left: list fixed recurring lines.** Files: TOUCHES.md only.
 > Under TOUCHES.md "Varied lines", add a short list "Still fixed (for Claude)": every line that can recur in play but is one fixed sentence, with its file and the constant or function it sits in. Read `src/sim/*.ts` and `src/components/*.tsx`; edit no code.
 
+**Pass 5 (optional, S), last: three-line pools to five.** File: `src/sim/streetVoices.ts` only (+ FIXES_AUDIT.md). Same FIXES_AUDIT line as pass 1.
+
+> In `src/sim/streetVoices.ts`, the SCOLDING_LINES pools impact, speeding, skid, speedTrap, kiwiGrudge and kiwiGrudgeRemembered have 3 entries each: grow each to 5, same rules as pass 1 (same role mix, same length, 1914 vocabulary, no weapons or threats of harm, no new proper names, no business names). Only add entries.
+
 Stop at the quota card or banner; a quota-cut pass is restarted first the next night and never pushed half done.
 
 ## Research slice (last, ~20 min, still open from Tue 15)
+
+15:16 did the PO clock and snow questions by the DigitalNZ API (PENDING P-1, P-2; quarters still unverified, no 1914 town snow found). Left for tonight: shop hours other than the Thursday half-holiday, stock sales, residential fences and countryside; PO clock quarters via the Mac browser (Papers Past search 'Oamaru chimes quarter' 1910-1915, Oamaru Mail).
 Shop hours and the Thursday half-holiday, Post Office clock chimes and church bells, stock sales, residential fences and countryside (RESEARCH_ACCESS.md). Add: snow days per year at Oamaru (sea level), for C-036. Findings to PENDING.md as P-n rows. Never invent a name, time or business.
 
 ## After the run
