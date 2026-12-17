@@ -17,6 +17,7 @@ Open Claude PR: **#29 C-116 part 1** (whitestone palette + material library on t
 **Turn-taking (SKILL §2f):** set pipeline/lease.json before the first AI Studio step and clear it at the end; Discard a quota-cut pass (never Save).
 
 ## Files Gemini must not edit tonight
+Added 17 Dec ~16:35 NZ (visual thread): PR #30 (docs, open: `MOOD.md`, `HISTORY.md`, `HISTORY_SOURCES.json`, `plans/visuals/OVERHAUL.md`): Gemini must not edit these until it merges. Duet: merge #30 in the next window (CI green, lease free).
 Engine and QA (Claude): `src/components/OamaruViewport.tsx`, `src/sim/physics.ts`, `src/sim/oamaruTraffic.ts`, `src/sim/terrain.ts`, `src/sim/audio.ts`, `src/sim/driverRig.ts`, `src/sim/pedestrianContact.ts`, `src/qa/scenarios/index.ts`, `tests/*`, `package.json`, `.github/workflows/ci.yml`.
 Visual overhaul series until C-121 (SKILL §2g.3): `src/sim/oamaruWorld.ts`, `src/sim/textures.ts`, `src/sim/render/*`, `tools/visual/*`, `plans/visuals/*`.
 Assets: anything under `tools/assets/` except numbers and colours in `tools/assets/specs/*.json`; `public/models/*.glb`.
