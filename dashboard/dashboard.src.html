@@ -53,16 +53,24 @@ th{color:var(--mute);font-weight:500}
 ul.plain{margin:0;padding-left:18px}
 ul.plain li{margin:4px 0;overflow-wrap:anywhere}
 </style>
+<style>
+.look{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:16px}
+.look .card img{width:100%;height:auto;border-radius:4px;display:block;margin:8px 0}
+.look ol{margin:6px 0 8px;padding-left:20px}.look li{margin:4px 0}
+details.eng{border-top:1px solid var(--rule);padding:18px 0}details.eng>summary{cursor:pointer;font:700 18px "Red Hat Display",sans-serif;min-height:44px;display:flex;align-items:center}
+</style>
 <main class="w">
-<section id="tasks"><h2>Needs you</h2><div class="cards" id="t"></div></section>
+<section id="tasks"><h2>For your eye</h2><p class="mute">Only things a person has to judge: looks, sounds, old photos. Answer in the project chat in a word or two. Nothing in the game waits on these.</p><div class="look" id="t"></div><div class="cards" id="t2" style="margin-top:12px"></div></section>
+<details class="eng"><summary>Engineering (Claude's view: plans, bug ledger, runs; nothing here needs you)</summary>
 <section id="tonight"><h2>Tonight's plan for Gemini</h2><div id="p"></div></section>
 <section id="issues"><h2>Bug ledger (ISSUES.md on main)</h2><div id="i"></div></section>
-<section id="runs"><h2>Recent QA runs</h2><p class="mute">am = 07:23 cloud coding and QA pass; pm = 21:16 evening Gemini slice; older logs are single-day files.</p><div id="r"></div></section>
+<section id="runs"><h2>Recent runs</h2><div id="r"></div></section>
 <section id="state"><h2>Latest state</h2><ul class="plain" id="s"></ul></section>
 <section id="decisions"><h2>Decisions</h2><div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Decision</th><th>Where</th></tr></thead><tbody id="d"></tbody></table></div></section>
 <section id="reviews"><h2>Peer reviews</h2><div class="cards" id="v"></div></section>
 <section id="research"><h2>Research notes</h2><div class="cards" id="n"></div></section>
-<section><p class="mute">This page holds no data of its own: it is built by scripts/build_dashboard.py on branch qa from dashboard/data/*.json, runs/, STATE.md, PLAN_TONIGHT.md and main's ISSUES.md. Edit those, rebuild, republish.</p></section>
+<section><p class="mute">Built by scripts/build_dashboard.py on branch qa from dashboard/data/*.json, dashboard/thumbs/, runs/, STATE.md, PLAN_TONIGHT.md and main's ISSUES.md.</p></section>
+</details>
 </main>
 
 <script>
@@ -77,9 +85,11 @@ $("built").textContent="Built "+nz(D.built).replace(/<[^>]+>/g,"")+" from branch
 $("links").innerHTML=D.links.map(l=>`<a href="${esc(l.url)}">${esc(l.label)}</a>`).join("");
 const open=D.tasks.filter(t=>t.status!=="done");
 const I=D.issues;
-const k=[[open.length,"tasks need you"],[I?(I.counts.open||0)+(I.counts.reopened||0):"–","open issues"],[I?(I.counts["fixed-unverified"]||0):"–","fixed, not verified"],[I?I.hot.length:"–","open P0/P1"],[D.runs.length?D.runs[0].file.replace(".md",""):"–","latest run log"]];
+const k=[[open.length,"things for your eye"]];
 $("kpis").innerHTML=k.map(([n,l])=>`<div class="kpi"><b>${esc(n)}</b><span>${esc(l)}</span></div>`).join("");
-$("t").innerHTML=open.map(t=>`<div class="card"><h3>${esc(t.id)} ${esc(t.title)}</h3><p class="mute">Added ${esc(t.added)} · ${esc(t.status)}</p><p>${esc(t.detail)}</p></div>`).join("")||"<p>Nothing needs you.</p>";
+const looks=open.filter(t=>t.kind==="look"),other=open.filter(t=>t.kind!=="look");
+$("t").innerHTML=looks.map(t=>`<div class="card"><h3>${esc(t.title)}</h3>${t.img?`<a href="${esc(t.full||"")}"><img src="${t.img}" alt="${esc(t.title)}"></a>`:""}<ol>${(t.questions||[]).map(q=>`<li>${esc(q)}</li>`).join("")}</ol><p class="mute">${esc(t.reference||"")}</p></div>`).join("")||"<p>Nothing for your eye right now.</p>";
+$("t2").innerHTML=other.map(t=>`<div class="card"><h3>${esc(t.title)}</h3><p>${esc(t.detail)}</p></div>`).join("");
 $("p").innerHTML=D.plan?`<p class="mute">PLAN_TONIGHT.md, written ${nz(D.plan.mtime)} by the morning pass.</p><pre>${esc(D.plan.text)}</pre>`:`<p class="mute">No PLAN_TONIGHT.md yet: the evening run falls back to SCHEDULE.md's row for today.</p>`;
 $("i").innerHTML=I?`<p>${Object.entries(I.counts).sort((a,b)=>b[1]-a[1]).map(([s,n])=>`<span class="tag">${esc(n)} ${esc(s)}</span>`).join("")} of ${I.total}</p>${I.hot.length?`<h3 class="hot">Open P0/P1</h3><div class="scroll"><table class="stack"><thead><tr><th>ID</th><th>Sev</th><th>Summary</th><th>Status</th></tr></thead><tbody>${I.hot.map(r=>`<tr><td>${esc(r.id)}</td><td class="hot">${esc(r.sev)}</td><td>${esc(r.summary)}</td><td>${esc(r.status)}</td></tr>`).join("")}</tbody></table></div>`:"<p>No open P0 or P1.</p>"}`:`<p class="mute">ISSUES.md was not found next to the qa worktree when this page was built.</p>`;
 $("r").innerHTML=`<div class="cards">${D.runs.map(r=>`<div class="card"><h3>${link("https://github.com/nemonominem/Oamaru_Ford_T/blob/qa/runs/"+r.file,r.file.replace(".md",""))}</h3><ul class="plain">${r.heads.map(h=>`<li>${md(h)}</li>`).join("")}</ul></div>`).join("")}</div>`;

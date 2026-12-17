@@ -81,11 +81,23 @@ def issues():
     return {"total": len(rows), "counts": counts, "hot": hot}
 
 
+def tasks_with_thumbs():
+    """Look checks carry an `image` (dashboard/thumbs/*.jpg) inlined as a data URL, so the page stays one file."""
+    import base64
+    out = load("tasks.json")
+    for t in out:
+        if t.get("image"):
+            p = D / t["image"]
+            if p.exists():
+                t["img"] = "data:image/jpeg;base64," + base64.b64encode(p.read_bytes()).decode()
+    return out
+
+
 def main():
     data = {
         "built": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
         "links": load("links.json"),
-        "tasks": load("tasks.json"),
+        "tasks": tasks_with_thumbs(),
         "decisions": load("decisions.json"),
         "reviews": load("reviews.json"),
         "research": load("research.json"),
