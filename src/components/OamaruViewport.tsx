@@ -27,11 +27,14 @@ import {
   parseSheepSubtitle,
   pickPassengerRideLine,
 } from '../sim/passengers';
-import { MODEL_T_HULL_CIRCLES, stepVehiclePhysics } from '../sim/physics';
+import { stepVehiclePhysics } from '../sim/physics';
 import { softContactCarPush } from '../sim/pedestrianContact';
 import { exitPointerLockSafe, requestPointerLockSafe } from '../sim/pointerLock';
 import { FrameStats, formatFrameStats, isFpsOverlayRequested } from '../sim/frameStats';
 import { installOamaruQa, isQaModeEnabled } from '../qa/qaGate';
+import { auditCarIntrusions, measureChildFootprints } from '../qa/carIntrusionAudit';
+import { clearDerivedPropColliders, derivePostColliders, getAllPropColliders, registerPropColliders } from '../sim/propColliders';
+import { carPenetration } from '../sim/carFootprint';
 import {
   BadDrivingReason,
   StreetDialogueEvent,
@@ -727,6 +730,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     const textures = createProceduralTextures(maxAniso);
     const world = buildOamaruWorld(textures, isSoftwareGl);
     scene.add(world.group);
+    // C-123: every free-standing post in the built world is solid to the car (propColliders.ts).
+    clearDerivedPropColliders();
+    const derivedPostCount = registerPropColliders(
+      derivePostColliders(world.group, (x, z) => getRenderedGroundHeight(x, z))
+    );
 
     const traffic = buildOamaruTraffic(() => world.getWalkableMeshes());
     scene.add(traffic.group);
@@ -2495,6 +2503,27 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           violations,
         };
       },
+      propColliders: (near?: { x: number; z: number; r: number }) => ({
+        derived: derivedPostCount,
+        total: getAllPropColliders().length,
+        list: near
+          ? getAllPropColliders().filter((c) => Math.hypot(c.x - near.x, c.z - near.z) <= near.r)
+          : [],
+      }),
+      trafficFootprints: (near?: { x: number; z: number; r: number }) => measureChildFootprints(traffic.group, near),
+      // C-123: rendered meshes (people, carts, posts) that reach into the car's rendered body.
+      carIntrusionAudit: (minDepthM = 0.04) =>
+        auditCarIntrusions(
+          modelT.root,
+          [
+            { name: 'traffic', object: traffic.group },
+            { name: 'world', object: world.group },
+            { name: 'passengers', object: passengers.group },
+          ],
+          (x, z) => getRenderedGroundHeight(x, z),
+          () => false,
+          minDepthM
+        ),
       snapshot: () => {
         const s = vehicleStateRef.current;
         const c = controlsRef.current;
@@ -3983,48 +4012,27 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
       // Physically-correct collision & solid bouncing response across vehicles, props, cyclists, pedestrians & animals
       const dynObstacles = traffic.getObstacles();
+      // C-123: every obstacle meets the car's full body (carFootprint.ts): people, animals and posts as
+      // circles, drays, cars and horses as boxes that follow their heading. The old stand-ins (a 0.94 m
+      // circle at the car's centre for people, three spine circles for carts) missed the corners.
+      const carPoseNow = { x: state.x, z: state.z, yaw: state.yaw };
       const carSin = Math.sin(state.yaw);
       const carCos = Math.cos(state.yaw);
       for (let i = 0; i < dynObstacles.length; i++) {
         const obs = dynObstacles[i];
         if (obs.radius <= 0) continue;
-        const isSoftActor = obs.kind === 'pedestrian' || obs.kind === 'cyclist' || obs.kind === 'animal';
-        let bestPen = 0;
-        let nx = 0;
-        let nz = 0;
-        if (isSoftActor) {
-          const dx = state.x - obs.x;
-          const dz = state.z - obs.z;
-          const carRadius = obs.kind === 'cyclist' ? 1.08 : 0.94;
-          const minDist = obs.radius + carRadius;
-          const distSq = dx * dx + dz * dz;
-          if (distSq < minDist * minDist) {
-            const dist = Math.sqrt(distSq) || 0.001;
-            nx = dx / dist;
-            nz = dz / dist;
-            bestPen = minDist - dist;
-          }
-        } else {
-          // Test 3-circle Model T footprint hull so front bumper and rear fenders never merge into vehicles or barrels
-          for (let ci = 0; ci < MODEL_T_HULL_CIRCLES.length; ci++) {
-            const hc = MODEL_T_HULL_CIRCLES[ci];
-            const cx = state.x + carSin * hc.zOffset;
-            const cz = state.z + carCos * hc.zOffset;
-            const dx = cx - obs.x;
-            const dz = cz - obs.z;
-            const minDist = obs.radius + hc.radius;
-            const distSq = dx * dx + dz * dz;
-            if (distSq < minDist * minDist) {
-              const dist = Math.sqrt(distSq) || 0.001;
-              const pen = minDist - dist;
-              if (pen > bestPen) {
-                bestPen = pen;
-                nx = dx / dist;
-                nz = dz / dist;
-              }
-            }
-          }
-        }
+        if (Math.abs(obs.x - state.x) > 6 || Math.abs(obs.z - state.z) > 6) continue;
+        // A standing horse (tethered, or in a blockade dray's shafts) does not give way: it is met as a solid.
+        const isSoftActor =
+          obs.kind === 'pedestrian' || obs.kind === 'cyclist' || (obs.kind === 'animal' && obs.actorType !== 'horse');
+        carPoseNow.x = state.x;
+        carPoseNow.z = state.z;
+        const pen = obs.box
+          ? carPenetration(carPoseNow, { kind: 'box', x: obs.x, z: obs.z, yaw: obs.yaw ?? 0, shape: obs.box })
+          : carPenetration(carPoseNow, { kind: 'circle', x: obs.x, z: obs.z, r: obs.radius });
+        const bestPen = pen.depth;
+        const nx = pen.nx;
+        const nz = pen.nz;
         if (bestPen > 0) {
           const relVx = state.vx - (obs.vx ?? 0);
           const relVz = state.vz - (obs.vz ?? 0);
