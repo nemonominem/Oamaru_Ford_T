@@ -35,6 +35,15 @@ Architecture note (for the build after the Thu 17 Dec reset). Today the date is 
 
 Each zone lists: who is about, vehicles and animals, signs and fronts, surfaces and dirt, sounds. The map names follow `oamaruWorld.ts` and `terrain.ts`.
 
+### 2.0 The stone itself (all zones; Gilles, 17 Dec 2026)
+
+- **V** Whitestone unpainted or limewashed in pale colours (H-031).
+- **D** Colour reference: Gilles's eight modern photographs of the Harbour/Tyne precinct and the Criterion (17 Dec, project files `visual-overhaul/whitestone-reference/`, not in the repo: third-party photos). Warm cream in daylight; creamy pink and apricot at dusk, with warm lamp light on the stone; cool blue-grey only in deep shade. Gilles on the C-116 sheet: "The stone is nice and creamy" (the C-116 whitestone tokens are the accepted base).
+- **D** Grime (Gilles: "the stone can get a bit dirty (was not so bad before petrol engines - would have been dust)"): in 1914 the soiling is dust and horse traffic, not petrol soot. Light, dusty and low: a fawn-grey haze on the lower metre and the plinth, dust on sills, ledges and cornice tops, darker splash and damp at the foot of walls in winter, water staining under sills and cornices. Never black streaks or a sooty top-to-bottom wash; chimney soot only in thin traces near chimney stacks (C-113).
+- **D** Grime range (Gilles, 17 Dec: "Note the grime!", modern photo of the painted Connell and Clowes store beside a bare whitestone warehouse, Harbour/Tyne St): bare whitestone darkens to grey-brown where water runs and dust lodges: heaviest on cornices, string courses, window heads and the bottom metre, lightest on flat wall faces. A painted or limewashed neighbour stays clean and white, so painted and bare stone side by side is a real variation. The photo shows a century and more, petrol era included; in 1914 these buildings were 30 to 45 years old. So the game uses a range per building: **dust-light** (the default, most Thames St buildings and anything built after 1900), **weathered** (1870s-80s warehouses on Harbour and Tyne Streets, the north and seaward faces), and at most **grey-brown at the heavy end of that photo** only on the oldest, most exposed stores, never on civic buildings in good repair. Pattern always follows the architecture (ledges, heads, base), never uniform.
+- **D** Signs in stone (model for C-066 and C-122): painted or raised lettering on the parapet, pediment and frieze band of the building itself, serif capitals, dark on the cream stone, naming the firm and its trade, as on the Connell and Clowes buildings (H-070; one modern photo shows painted CONNELL & CLOWES / AUCTIONEERS lettering of this kind). A sign must name the 1914 occupant from HISTORY.md: Connell and Clowes' 1881 store was the National Mortgage and Agency Company's in 1914 (H-070).
+- **D** Not 1914 in those photos: cars, bunting, café boards, tourist signage and the "Woolstore" lettering; sealed asphalt roads and painted road lines.
+
 ### 2.1 Thames Street (civic and main shopping street)
 
 - **V** The business centre after the Humber Street station opened in 1900 (H-050). Wide street, about two chains between buildings (H-049 is still U, inferred from the bridge width H-048).
@@ -53,7 +62,7 @@ Each zone lists: who is about, vehicles and animals, signs and fronts, surfaces 
 ### 2.2 Harbour Street, Tyne Street and Itchen Street (the stone warehouse quarter)
 
 - **V** The Harbour Board's 1874 endowment land; Harbour Street its first subdivision (H-047). Left "marooned" when trade moved to Thames Street after 1900; new building had largely stopped by 1885 (H-050).
-- **V** Grain stores and merchants' stores in whitestone: NZ Loan and Mercantile (1882), Harbour Board offices (1876), and the documented candidates Connell and Clowes, A. H. Maude, Dalgety Rattray, Neill Brothers (register; 1914 occupants still U).
+- **V** Grain stores and merchants' stores in whitestone: NZ Loan and Mercantile (1882), Harbour Board offices (1876), and the documented candidates Connell and Clowes (their 1881 store was the National Mortgage and Agency Company's from 1893, H-070), A. H. Maude, Dalgety Rattray, Neill Brothers (register; 1914 occupants still U).
 - **V** Criterion as a temperance or private hotel, not a pub; Star and Garter in Itchen Street working without a licence until the fire of 14 Feb 1915 (H-010, H-044).
 - **V** Railway sidings ran to the wharves; the exact 1914 track layout in these streets is U (H-008, H-018).
 - **D** Mood: wider than it is busy. Wool bales and grain sacks on drays, men in shirtsleeves and waistcoats loading at hoists and doors, a horse waiting at a hitching rail, cats on sills, sparrows in spilled grain. More dust and spilled chaff than on Thames Street, fewer women shoppers, more working men. Painted wall bills on blank side walls, older and more torn here (consistent with TOUCHES.md posters).

@@ -60,7 +60,7 @@ render/surfaceTable.ts physics surface label -> { roadMaterialToken, dustEmissio
 - **Ground tokens** from H-039 and H-036: `road.shingleDry` (pale grey-cream, wheel ruts along travel, dung-dust patches), `road.macadamWet`, `road.cobble`, `kerb.stone`, `channel.paved`, `footpath.flag`, `verge.wornEarth`, `tussock`.
 - **Composition rules** (enforced by review and, where possible, by tests):
   1. World builders never construct a `Mesh*Material` and never write a colour literal. They ask the library for a token. A test counts `new THREE.Mesh(Standard|Physical|Lambert|Basic)Material(` in `oamaruWorld.ts`; the count may only go down, and reaches zero at the end of C-118.
-  2. Weathering is declared per building in data (which layers, how strong), not painted ad hoc. Defaults: damp plinth 0-0.6 m, soot under cornices and sills, dust on ledges and veranda roofs in summer. No overclean facades (AGENTS.md §3).
+  2. Weathering is declared per building in data (which layers, how strong), not painted ad hoc. Defaults: damp plinth 0-0.6 m, light water staining under cornices and sills, dust low on the walls and on ledges and veranda roofs in summer (no petrol-era soot; §7). No overclean facades (AGENTS.md §3).
   3. Contact darkening is baked, not computed live: a vertex-colour or lightmap strip where walls, kerbs, posts and steps meet the ground, generated from the footprint data the world already has (`getFootprintEntries`). Bounce light on facades from the same bake (C-103 part 3 moves here; Blender bakes apply only to Blender-built props).
   4. A new texture canvas is allowed only when a token cannot be expressed as a tint and a layer of an existing one. Every canvas names its token.
   5. Historical source first: a token or layer that shows something (dust, ruts, soot, limewash) cites H- rows; if none exists it is tagged "design" and listed in MOOD.md's gap list, never presented as fact.
@@ -139,3 +139,11 @@ Flag the PR (note in `runs/<date>-1516.md`, STATE.md and the next PLAN_TONIGHT.m
 7. It changes physics, traffic behaviour, colliders, audio, UI or HISTORY.md facts.
 
 A flag does not revert anything on its own: the next Duet pass reads it, finishes the item as planned or splits the excess into a new issue, and says which in its run log.
+
+## 7. Look references and decisions (Gilles, 17 Dec 2026)
+
+- **Gate rule:** no PR waits for Gilles (PIPELINE rule 8; SKILL.md §2g on `qa`). He is shown a labelled before/after image sheet, same camera, for every light, stone or sea experiment, with 1-3 concrete look questions. His answers steer later items; they never hold a merge.
+- **Stone:** the C-116 whitestone tokens are accepted ("The stone is nice and creamy"). Later items keep that rendered colour; C-118 rolls it out. Colour reference: MOOD.md §2.0 (warm cream by day, creamy pink at dusk, warm lamp light).
+- **Grime layer:** dust and horse traffic, not petrol soot (MOOD.md §2.0): `dustLow` (fawn-grey, lower 1 m and plinth), `dustLedge` (sills, cornice tops), `dampFoot` (winter), `waterStain` (under sills and cornices). No black streaking layer; `sootUnderCornice` in §2.2 rule 2 is renamed `waterStain`. Strength is a per-building `grime` level from MOOD.md §2.0's range: `dustLight` (default), `weathered`, `heavy` (grey-brown, heaviest on cornices, string courses, window heads and the bottom metre, lightest on flat faces; oldest exposed stores only). Painted or limewashed buildings take no grime layer beyond dust at the foot. The level lives in the building data, not in the shader.
+- **Light:** Gilles likes the 16 Dec `spike` rig (Neutral tone mapping, warmer and stronger sun, cooler and weaker fill); exact values in `research/visual-spike-2026-12-16/README.md` on `qa`. They are the starting values for C-119's day rows. He also finds the dusk and night street good on the C-116 sheet.
+- **Signs in stone:** the parapet, pediment and frieze lettering in MOOD.md §2.0 is the model for C-066 and C-122, always naming the 1914 occupant from HISTORY.md (H-070: the 1881 Connell and Clowes store was NMA's in 1914).
