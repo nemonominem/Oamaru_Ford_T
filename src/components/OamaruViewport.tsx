@@ -56,6 +56,7 @@ import {
   sampleFootprintGround,
 } from '../sim/terrain';
 import { installHeightFog } from '../sim/heightFog';
+import { sampleLighting, solarPosition, sunWorldDirection } from '../sim/render/lightingTable';
 import { createOutdoorSky } from '../sim/outdoorSky';
 import { createProceduralTextures } from '../sim/textures';
 import { createArthurTourController } from '../sim/arthurTour';
@@ -380,9 +381,6 @@ const _cRainSky = new THREE.Color(0x707c85);
 const _cSnowSky = new THREE.Color(0xd5dfe6);
 const _cWindSky = new THREE.Color(0xc8c2b0);
 
-const _cDaySun = new THREE.Color(0xfff1d6);
-const _cDuskSun = new THREE.Color(0xff8e47);
-const _cNightMoon = new THREE.Color(0x7f9bc4);
 
 const _cSkyCurrent = new THREE.Color();
 const _cSunCurrent = new THREE.Color();
@@ -4720,12 +4718,13 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         fog.density = frameDt > 0 ? THREE.MathUtils.damp(fog.density, targetFogDensity, 3.0, frameDt) : targetFogDensity;
       }
 
-      const seasonalCos = Math.cos(((env.dayOfYear - 355) / 365) * Math.PI * 2);
-      const maxSolarElevHeight = 62 + seasonalCos * 26;
-      const sunHeight = Math.max(14, Math.abs(sunSin) * maxSolarElevHeight);
-      const sunDirX = Math.cos(sunAngle) * 65;
+      // C-116 part 2b: the sun's bearing and height come from astronomy on the 1914 NZ Mean Time clock
+      // (render/lightingTable.ts), its colour and strength from the lighting table rows by elevation.
+      const solar = solarPosition(env.dayOfYear, env.timeHour);
+      const sunWorld = sunWorldDirection(solar);
+      const SUN_DIST = 100;
       const shadowLead = 12;
-      sunLight.position.set(state.x + sunDirX, sunHeight, state.z - 32);
+      sunLight.position.set(state.x + sunWorld.x * SUN_DIST, sunWorld.y * SUN_DIST, state.z + sunWorld.z * SUN_DIST);
       sunLight.target.position.set(
         state.x + Math.sin(state.yaw) * shadowLead,
         state.y,
@@ -4737,12 +4736,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       _shadowBiasVec.multiplyScalar(14); // half of d=28, shift frustum forward
       sunLight.position.add(_shadowBiasVec);
       sunLight.target.position.add(_shadowBiasVec);
-      _sunDir.set(sunDirX, sunHeight, -32).normalize();
+      _sunDir.set(sunWorld.x, sunWorld.y, sunWorld.z).normalize();
       sky.sunDir.copy(_sunDir);
 
-      _cSunCurrent.copy(_cDaySun);
-      if (duskFactor > 0.05) _cSunCurrent.lerp(_cDuskSun, duskFactor * 0.85);
-      if (nightFactor > 0.4) _cSunCurrent.lerp(_cNightMoon, (nightFactor - 0.4) / 0.6);
+      const lightRow = sampleLighting(solar.elevationDeg);
+      _cSunCurrent.setRGB(lightRow.sunColor.r, lightRow.sunColor.g, lightRow.sunColor.b, THREE.SRGBColorSpace);
       sunLight.color.copy(_cSunCurrent);
 
       const weatherDim =
@@ -4756,7 +4754,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
                 ? 0.88
                 : 1.0;
       const qFun = qualityModeRef.current === 'fun';
-      sunLight.intensity = THREE.MathUtils.lerp(qFun ? 2.28 : 2.1, 0.42, nightFactor) * weatherDim;
+      sunLight.intensity = (qFun ? 2.28 : 2.1) * lightRow.sunScale * weatherDim;
 
       _cHemiSky.copy(_cSkyCurrent);
       _cHemiGround.setHex(0x6f624c).lerp(_cNightSky, nightFactor * 0.8);

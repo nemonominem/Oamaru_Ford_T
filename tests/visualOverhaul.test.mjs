@@ -86,3 +86,59 @@ test('C-116 part 2: every surface token names a source, a matte finish and the c
   assert.doesNotMatch(world, /thamesTyneMat\.color\.copy\(cNormalRoad\)/, 'shingle tint survives the per-frame weather update');
   assert.doesNotMatch(world, /gutterChannelMat\.color\.copy\(cNormalRoad\)/, 'channel tint survives the per-frame weather update');
 });
+
+// C-116 part 2b: celestial sun and lighting table (src/sim/render/lightingTable.ts).
+import { LIGHTING_ROWS, sampleLighting, solarPosition, sunWorldDirection } from '../src/sim/render/lightingTable.ts';
+
+const noonMax = (day) => {
+  let best = { elevationDeg: -90, azimuthDeg: 0, hour: 0 };
+  for (let m = 600; m <= 840; m++) {
+    const p = solarPosition(day, m / 60);
+    if (p.elevationDeg > best.elevationDeg) best = { ...p, hour: m / 60 };
+  }
+  return best;
+};
+
+test('C-116 part 2b: Oamaru midday sun stands in the north at the right height (45.1°S)', () => {
+  const dec = noonMax(355);
+  assert.ok(Math.abs(dec.elevationDeg - 68.3) < 0.6, `21 Dec noon ${dec.elevationDeg.toFixed(1)}°, expected about 68.3°`);
+  assert.ok(dec.azimuthDeg < 3 || dec.azimuthDeg > 357, 'midday sun due north');
+  assert.ok(dec.hour > 11.9 && dec.hour < 12.3, `solar noon ${dec.hour.toFixed(2)} h on NZ Mean Time (about 12:06)`);
+  const jun = noonMax(172);
+  assert.ok(Math.abs(jun.elevationDeg - 21.4) < 0.6, `21 Jun noon ${jun.elevationDeg.toFixed(1)}°, expected about 21.4°`);
+});
+
+test('C-116 part 2b: the sun rises in the east, sets in the west, and matches climate.ts sunrise', () => {
+  const am = solarPosition(45, 9);
+  const pm = solarPosition(45, 17);
+  assert.ok(am.azimuthDeg > 30 && am.azimuthDeg < 120, `14 Feb 09:00 bearing ${am.azimuthDeg.toFixed(0)}° (east of north)`);
+  assert.ok(pm.azimuthDeg > 240 && pm.azimuthDeg < 330, `14 Feb 17:00 bearing ${pm.azimuthDeg.toFixed(0)}° (west of north)`);
+  // climate.ts: Dec sunrise about 04:24 NZMT, Jun about 07:42.
+  const riseAt = (day) => {
+    for (let m = 180; m < 720; m++) if (solarPosition(day, m / 60).elevationDeg > -0.83) return m / 60;
+    return NaN;
+  };
+  assert.ok(Math.abs(riseAt(355) - 4.4) < 0.35, `Dec sunrise ${riseAt(355).toFixed(2)} h`);
+  assert.ok(Math.abs(riseAt(172) - 7.7) < 0.35, `Jun sunrise ${riseAt(172).toFixed(2)} h`);
+});
+
+test('C-116 part 2b: world direction points north (-z) at noon and stays above the roofs at night', () => {
+  const noon = sunWorldDirection(solarPosition(45, 12.1));
+  assert.ok(noon.z < -0.3 && Math.abs(noon.x) < 0.1 && noon.y > 0.7, 'noon sun high in the north');
+  const night = sunWorldDirection(solarPosition(45, 1));
+  assert.ok(night.y >= Math.sin((8 * Math.PI) / 180) - 1e-9, 'night light never under the horizon');
+  const len = Math.hypot(noon.x, noon.y, noon.z);
+  assert.ok(Math.abs(len - 1) < 1e-9);
+});
+
+test('C-116 part 2b: lighting rows rise with elevation and golden hour is warm', () => {
+  for (let i = 1; i < LIGHTING_ROWS.length; i++) {
+    assert.ok(LIGHTING_ROWS[i].elevationDeg > LIGHTING_ROWS[i - 1].elevationDeg, 'rows sorted by elevation');
+  }
+  assert.ok(sampleLighting(-30).sunScale <= 0.25, 'night is dim');
+  assert.ok(sampleLighting(45).sunScale === 1, 'full day sun');
+  const gold = sampleLighting(6).sunColor;
+  assert.ok(gold.r > gold.b + 0.2, 'golden hour warmer than day');
+  const mid = sampleLighting(7);
+  assert.ok(mid.sunScale > sampleLighting(4).sunScale && mid.sunScale < sampleLighting(10).sunScale, 'interpolated');
+});
