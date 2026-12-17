@@ -144,6 +144,14 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
       role: 'Gentleman',
       text: 'Good heavens, man! Keep both hands on the wheel before you wreck us all!',
     },
+    {
+      role: 'Constable',
+      text: 'Steady on, motorist! Stone kerbs and hitching posts are not built for bumping!',
+    },
+    {
+      role: 'Dockworker',
+      text: 'Watch your brass lamps, mate—that iron lamp-post won’t step out of your way!',
+    },
   ],
   speeding: [
     {
@@ -158,6 +166,14 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
       role: 'Gentleman',
       text: 'This is Harbour Street, not a racetrack! Ease off that hand throttle!',
     },
+    {
+      role: 'Constable',
+      text: 'Ease off, sir! Eighteen miles an hour is quite brisk enough for Oamaru!',
+    },
+    {
+      role: 'Lady',
+      text: 'Goodness me, driver—ladies on the footpath cannot leap like sparrows!',
+    },
   ],
   skid: [
     {
@@ -171,6 +187,14 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     {
       role: 'Newsboy',
       text: 'Whoa! Look at him fishtailing round the bend—someone fetch the constable!',
+    },
+    {
+      role: 'Gentleman',
+      text: 'Hold her straight, sir! That rear wheel is throwing shingle to the eaves!',
+    },
+    {
+      role: 'Lady',
+      text: 'Heavens above! A motorcar ought to advance nose-first, not sideways like a crab!',
     },
   ],
   offroad: [
@@ -258,6 +282,14 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
       role: 'Constable',
       text: 'You’re in my notebook for furious driving, sir—save the throttle for the open Otago Downs!',
     },
+    {
+      role: 'Constable',
+      text: 'Stop right there! That measured furlong had you well past the Oamaru borough speed limit!',
+    },
+    {
+      role: 'Constable',
+      text: 'My pocket-watch never fibs, sir—that pace down Thames North earns a summons by Tuesday!',
+    },
   ],
   kiwiGrudge: [
     {
@@ -272,6 +304,14 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
       role: 'Gentleman',
       text: 'Good grief, man—best pull up beside Constable Finch on Thames North before half of Thames Street is riding on your running boards!',
     },
+    {
+      role: 'Dockworker',
+      text: 'Oi, lads! That black touring car just chased our night kiwi—remember his registration!',
+    },
+    {
+      role: 'Constable',
+      text: 'Halt, sir! Chasing a protected nocturnal kiwi means every ratepayer in Oamaru wants your number!',
+    },
   ],
   kiwiGrudgeRemembered: [
     {
@@ -285,6 +325,14 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     {
       role: 'Constable',
       text: 'There’s the kiwi-chaser back on the street! Pull up beside Constable Finch on Thames North at once!',
+    },
+    {
+      role: 'Gentleman',
+      text: 'I know those brass lamps anywhere! You’re the motorist who startled our kiwi—report to Constable Finch!',
+    },
+    {
+      role: 'Dockworker',
+      text: 'Look sharp, mates—that’s the very Model T that harried our night kiwi! Fetch Constable Finch at once!',
     },
   ],
   grudgeShout: [
