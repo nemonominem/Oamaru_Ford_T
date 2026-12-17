@@ -6,11 +6,11 @@ This file is the overview. The detailed procedure is in [SKILL.md](SKILL.md) §2
 
 | Slot | Actor | Runs on | Credit | Does | Writes |
 |---|---|---|---|---|---|
-| 09:16 | **Duet** coding pass | Cloud, Duet chat "ford-t-oamaru-1914" | Free Duet credit: about half of US$500/week (~US$30-36 a day) | QA of what went live last night (real input, after the fact), then serious coding: regressions, the engine files Gemini is barred from, items Gemini failed, refactors, tests. One PR per item, auto-merged when CI is green and checked. | PRs merged into main; runs/<date>-am.md; PLAN_TONIGHT.md as a **draft**; USAGE.md line |
+| 09:16 | **Duet** coding pass | Cloud, Duet chat "ford-t-oamaru-1914" | Free Duet credit: about two thirds of US$500/week (~US$45-50 a day, Gilles 17 Dec; overrides the prompt's half) | QA of what went live last night (real input, after the fact), then serious coding: regressions, the engine files Gemini is barred from, items Gemini failed, refactors, tests. One PR per item, auto-merged when CI is green and checked. | PRs merged into main; runs/<date>-am.md; PLAN_TONIGHT.md as a **draft**; USAGE.md line |
 | 15:16 | **Work** check and prep | Mac (Claude desktop, built-in browser) | Standard Claude credits, ~20-30 min | Checks Duet's merges and CI; QA of the live game (loads, version, Mac voices); research with Papers Past and Monica; **finalises** PLAN_TONIGHT.md | PENDING.md P- items; runs/<date>-1516.md; PLAN_TONIGHT.md final |
 | 21:16 | **Work** steering **AI Studio** | Mac (built-in browser, signed in to Google) | Standard Claude credits; Gemini's free daily AI Studio credit | Conservative Gemini pass, then small passes until the quota. Before each pass: Pull. After each clean pass: Push, then Republish. | main (AI Studio pushes); the live game; runs/<date>-pm.md |
 
-Thursday: before the 16:00 Duet reset, the Duet chat spends what is left of the week's share (minus US$20) on coding.
+Thursday: before the Duet reset, the Duet chat spends what is left of the week's credit (minus US$20) on coding (Gilles 17 Dec: "the usual clear out (except for $20)").
 
 ## Rules that hold it together
 
