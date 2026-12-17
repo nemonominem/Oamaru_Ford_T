@@ -393,6 +393,9 @@ const _cHorizonApricot = new THREE.Color(0xf0c09a);
 const _cHorizonNight = new THREE.Color(0x2c3548);
 const _cGroundDay = new THREE.Color(0x6d624c);
 const _sunDir = new THREE.Vector3();
+// C-116 part 2b: the sun light sits this far from its target along the celestial direction; the shadow
+// box takes casters up to 70 m toward the sun and 40 m beyond the target (low sun stays within budget).
+const SUN_LIGHT_DIST = 100;
 const _trackTint = new THREE.Color();
 
 function detectSoftwareGl(): boolean {
@@ -708,8 +711,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     sunLight.castShadow = !isSoftwareGl;
     sunLight.shadow.mapSize.width = 2048;
     sunLight.shadow.mapSize.height = 2048;
-    sunLight.shadow.camera.near = 1;
-    sunLight.shadow.camera.far = 160;
+    sunLight.shadow.camera.near = SUN_LIGHT_DIST - 70;
+    sunLight.shadow.camera.far = SUN_LIGHT_DIST + 40;
     const d = 28;
     sunLight.shadow.camera.left = -d;
     sunLight.shadow.camera.right = d;
@@ -4722,9 +4725,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       // (render/lightingTable.ts), its colour and strength from the lighting table rows by elevation.
       const solar = solarPosition(env.dayOfYear, env.timeHour);
       const sunWorld = sunWorldDirection(solar);
-      const SUN_DIST = 100;
       const shadowLead = 12;
-      sunLight.position.set(state.x + sunWorld.x * SUN_DIST, sunWorld.y * SUN_DIST, state.z + sunWorld.z * SUN_DIST);
+      sunLight.position.set(state.x + sunWorld.x * SUN_LIGHT_DIST, sunWorld.y * SUN_LIGHT_DIST, state.z + sunWorld.z * SUN_LIGHT_DIST);
       sunLight.target.position.set(
         state.x + Math.sin(state.yaw) * shadowLead,
         state.y,
