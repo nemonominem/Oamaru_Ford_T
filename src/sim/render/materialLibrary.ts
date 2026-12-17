@@ -5,10 +5,12 @@
 // Stone UVs come from world position (courses stay the same height on every wall, whatever the box size),
 // which removes the stretched horizontal bands the 16 Dec spike found on large facades.
 import * as THREE from 'three';
-import { MATERIAL_TOKENS, MaterialToken, PALETTE } from './palette';
+import { MATERIAL_TOKENS, MaterialToken, PALETTE, SURFACE_PALETTE, SurfaceToken } from './palette';
 
 export interface MaterialLibrary {
   get: (token: MaterialToken) => THREE.MeshStandardMaterial;
+  /** Ground surface token over a canvas the builder supplies (C-116 part 2); one material per token. */
+  getSurface: (token: SurfaceToken, map: THREE.Texture) => THREE.MeshStandardMaterial;
   /** Number of materials created so far (budget check: one per token used). */
   count: () => number;
   dispose: () => void;
@@ -165,12 +167,35 @@ export function createMaterialLibrary(opts: { maxAnisotropy: number }): Material
     return mat;
   };
 
+  const surfaceCache = new Map<SurfaceToken, THREE.MeshStandardMaterial>();
+  const getSurface = (token: SurfaceToken, map: THREE.Texture): THREE.MeshStandardMaterial => {
+    const cached = surfaceCache.get(token);
+    if (cached) return cached;
+    const e = SURFACE_PALETTE[token];
+    if (!e) throw new Error(`Unknown surface token: ${token}`);
+    const mat = new THREE.MeshStandardMaterial({
+      color: e.tint,
+      map,
+      roughness: e.roughness,
+      metalness: 0.02,
+      polygonOffset: true,
+      polygonOffsetFactor: e.layer,
+      polygonOffsetUnits: e.layer,
+    });
+    mat.name = `lib:${token}`;
+    surfaceCache.set(token, mat);
+    owned.push(mat);
+    return mat;
+  };
+
   return {
     get,
-    count: () => cache.size,
+    getSurface,
+    count: () => cache.size + surfaceCache.size,
     dispose: () => {
       owned.forEach((o) => o.dispose());
       cache.clear();
+      surfaceCache.clear();
       stoneMaps = null;
     },
   };
