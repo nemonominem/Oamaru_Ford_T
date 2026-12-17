@@ -1,79 +1,79 @@
 [
-  {
-    "id": "T-001",
-    "title": "Clear the bot checks on Papers Past and Culture Waitaki",
-    "status": "done",
-    "added": "2026-12-10",
-    "detail": "When: in a live chat with Claude, with the Claude desktop app open on the Mac. In the built-in browser, open https://paperspast.natlib.govt.nz/newspapers/OAM19160415.2.4 and https://collection.culturewaitaki.org.nz/objects/101980 and complete any 'confirm you are human' check yourself, then tell Claude. Claude never solves or works around a check itself. Unlocks: 1914 newspaper evidence on street surfaces and shop occupants, and the Tyne Street photo (object 101980). Done 15 Dec 2026: no bot check met. Papers Past opens in the Mac's built-in browser and Culture Waitaki in the cloud browser (RESEARCH_ACCESS.md)."
-  },
-  {
-    "id": "T-002",
-    "title": "Go through old photos of Oamaru with Claude",
-    "status": "open",
-    "added": "2026-12-10",
-    "detail": "After T-001. Questions, in order: (1) How wide is Thames Street, kerb to kerb and building to building (H-049)? Decides A-031. (2) At what angles do Harbour, Tyne, Itchen, Thames and Severn Streets meet? The game draws them all square. (3) Did the Star and Garter have a veranda or balcony in 1914 (H-044)? (4) What did the Cape Wanbrow signal hut look like (H-045)? Start with VR-001 (https://collection.culturewaitaki.org.nz/objects/100651) and VR-004 (https://collection.culturewaitaki.org.nz/objects/100646). Claude records findings in VISUAL_REF.md and HISTORY.md. Added 15 Dec (Gilles offered): (5) street dress by type of person and season (men's hats, women's hats and skirts, aprons outdoors or not, children's boots or bare feet, carters and wharf men). Start with Culture Waitaki 'Thames Street Looking South Oamaru. JMB 13', c. 1915. Notes or images can go in this chat or in claude-player-qa/research/dress/. Claude files them in HISTORY.md and MOOD.md 2.1, 2.5 and 4.2."
-  },
-  {
-    "id": "T-003",
-    "title": "Say where the game-engine discussion is, so it can be filed as a research note",
-    "status": "done",
-    "added": "2026-12-12",
-    "detail": "The discussion on eventually moving the game to a proper engine is not visible from the Oamaru project chat. Point Claude to the chat, channel or file; it will be summarised under Research notes here. Done 14 Dec 2026: the discussion is the Fable peer review (11 Dec) and the Blender rollout thread (14 Dec); filed under Research notes and Decisions."
-  },
-  {
-    "id": "T-004",
-    "title": "Sync AI Studio with GitHub (Step 1 Pull, then Step 2 Push) so tonight's C-085 pass reaches main",
-    "status": "done",
-    "added": "2026-12-12",
-    "detail": "Gemini finished pass 1 (C-085, U-012 bookkeeping) cleanly on 12 Dec 21:27 NZ but cannot push from its sandbox, and Claude's click on Step 1 Pull was blocked by auto mode. In AI Studio (https://aistudio.google.com/apps/fea81c08-88c4-4ec1-b83d-4c03fcd706a1), open the GitHub panel: Step 1 Pull (brings PR #1/#2 into the workspace; Gemini already merged them by hand, check nothing doubles), then Step 2 Push with message 'v1.9.4 2026-12-12 pass 1: C-085 U-012'. Or tell Claude it may click those two buttons in the evening runs. Unblocks: Phase B passes, the GitHub snapshot and the v1.9.4 republish. Done by Gilles 13 Dec 2026 00:51 NZ: pushed as dee4376 on top of PR #1 and #2, nothing lost."
-  },
-  {
-    "id": "T-005",
-    "title": "Keep the evening routine's chat open in the Claude desktop app at 21:16 so the game can render",
-    "status": "open",
-    "added": "2026-12-14",
-    "detail": "Two nights running (13 and 14 Dec) the evening slice could not republish: the built-in browser pane was hidden because the routine's chat was not open in the desktop app, so the game ran at about 1 frame/s and no real-input drive was possible. Before 21:16, open the latest 'Oamaru 1914 QA (evening Gemini slice)' session in the Claude desktop app on the Mac and leave the Browser pane showing. Unlocks: republishing v1.9.5 (eleven fixes waiting since 13 Dec)."
-  },
-  {
-    "id": "T-006",
-    "title": "Decide C-066 part 1a: Thames Street has no shopfronts to hang the fascia signs on",
-    "status": "done",
-    "added": "2026-12-17",
-    "detail": "On 17 Dec Gemini found that the game has no commercial shopfronts on Thames St. Its only verandas are the Opera House canopy and the Queen's Hotel, both register buildings, so pass 1 changed nothing. The C-066 Details in ISSUES.md (pass 4, 5398e72) list 8 collider-safe slots for new veranda shopfronts (E1-E4, W1-W4) and one sourced name for a slot (J. M'Diarmid opposite the Post Office, H-062). Choose: (a) build new veranda shopfronts in those slots with H-062 names only, sequenced after C-116's gate because they touch oamaruWorld.ts; or (b) leave the signs for the C-118 town-wide pass. Run log runs/2026-12-16-pm.md. Decided 17 Dec ~08:30 NZ: Gilles gave the choice to Claude. Claude chose to build new veranda shopfronts in the collider-safe slots, by Duet, after Gilles's go on C-116 and before C-117, with library materials and H-062 names only (unsourced slots keep a blank fascia). Queued as PENDING P-1. Allocated as C-122 on 17 Dec (row and Details in PR #29, lands when #29 merges)."
-  },
-  {
-    "id": "T-007",
-    "title": "Judge the C-116 stone proof of concept (PR #29)",
-    "status": "done",
-    "added": "2026-12-17",
-    "detail": "PR #29 (https://github.com/nemonominem/Oamaru_Ford_T/pull/29) gives the four buildings of one Thames St block (Chief Post Office, Star & Garter, Bank of NSW, Fellmongery & Wool) one whitestone family from a shared material library, with stone courses that line up across facades. Its CI run keeps reference shots (artifact 'visual-refshots': Thames St at 09:00, 13:00, 19:00, rain, harbour at 17:00). Your go or no-go is the C-116 gate in plans/visuals/OVERHAUL.md: go lets Claude merge it and roll the library out (C-117 onwards, then C-122 veranda shopfronts); no-go sends it back with your notes. Claude could not look at it with real input (no WebGL in the cloud), so the shots are software-rendered. Closed 17 Dec ~16:25 NZ: Gilles does not validate PRs (Claude Work's checks decide; PIPELINE rule 8). His look verdict on the before/after sheet: \"The Thames street new tone is in more line with the reality, The stone is nice and creamy\"; dusk and night street good."
-  },
-  {
-    "id": "T-008",
-    "title": "Judge the road look: does the pale Thames St road read as a dusty 1914 street, or too white (like snow)?",
-    "status": "open",
-    "added": "2026-12-17",
-    "detail": "Look at the 1 pm row of the before/after sheet (both sides show the same pale road, from Gemini's C-066 1b pass on 16 Dec): project files visual-overhaul/stone-test-block-before-after.jpg, also on branch qa at research/visual-c116-part1-2026-12-17/stone-test-block-before-after.jpg (https://github.com/nemonominem/Oamaru_Ford_T/blob/qa/research/visual-c116-part1-2026-12-17/stone-test-block-before-after.jpg). Answer in a word: dusty-right, too white, or describe it. Your answer sets the road token in C-116 part 2. Nothing waits on it: until you answer, the 09:16 pass treats it as too white (Claude's reading) and tones it toward pale grey-cream shingle with dust (H-039)."
-  },
-  {
-    "id": "T-009",
-    "title": "Judge the dresses: do the Thames St passers-by look like 1914 Oamaru?",
-    "status": "open",
-    "added": "2026-12-17",
-    "detail": "Sheet: https://github.com/nemonominem/Oamaru_Ford_T/blob/qa/research/look-sheets-2026-12-17/look-dresses.jpg (project files visual-overhaul/look-dresses.jpg). Questions: (1) Do the women's long skirts, blouses and boater hats read as 1914 town shoppers, or too much like fancy dress? (2) Are the men's flat caps and cloth caps right for Thames St, or should more wear bowlers, felt hats or straw boaters and suits? (3) Anything missing that you expect from the photos (white aprons, large hats, children)? Reference: VISUAL_REF VR-005, VR-007, VR-016; Otago Witness 29 Apr 1914 fete. Your answers set the figure specs (Blender rollout); nothing waits on them."
-  },
-  {
-    "id": "T-010",
-    "title": "Judge the countryside: north edge and Cape Wanbrow",
-    "status": "open",
-    "added": "2026-12-17",
-    "detail": "Sheet: https://github.com/nemonominem/Oamaru_Ford_T/blob/qa/research/look-sheets-2026-12-17/look-countryside.jpg. Questions: (1) The grass is a uniform dark green in mid-February: should it be dry, tawny tussock and harvest stubble in summer (Claude's reading of MOOD.md §3, H-066)? (2) Is the post-and-wire fence right, and do you want gorse hedge lengths along it? (3) Should paddocks beyond the fence show anything (sheep, stooks, a farmhouse), or stay empty? Feeds C-112 countryside; nothing waits on it."
-  },
-  {
-    "id": "T-011",
-    "title": "Judge the vegetation: trees in Thames St and towards Wanbrow",
-    "status": "open",
-    "added": "2026-12-17",
-    "detail": "Sheet: https://github.com/nemonominem/Oamaru_Ford_T/blob/qa/research/look-sheets-2026-12-17/look-vegetation.jpg. Questions: (1) Thames St has cabbage trees at both kerbs; the 1914 record has young plane trees in white timber guards (H-068) and no mature avenue: replace the street cabbage trees with young planes in guards, and keep cabbage trees for gardens? (2) Towards Wanbrow: more macrocarpa shelter belts and villa-garden cabbage trees and fan palms (VR-020), or keep it open? Feeds C-066 part 2 / C-118; nothing waits on it."
-  }
+ {
+  "id": "T-001",
+  "title": "Clear the bot checks on Papers Past and Culture Waitaki",
+  "status": "done",
+  "added": "2026-12-10",
+  "detail": "When: in a live chat with Claude, with the Claude desktop app open on the Mac. In the built-in browser, open https://paperspast.natlib.govt.nz/newspapers/OAM19160415.2.4 and https://collection.culturewaitaki.org.nz/objects/101980 and complete any 'confirm you are human' check yourself, then tell Claude. Claude never solves or works around a check itself. Unlocks: 1914 newspaper evidence on street surfaces and shop occupants, and the Tyne Street photo (object 101980). Done 15 Dec 2026: no bot check met. Papers Past opens in the Mac's built-in browser and Culture Waitaki in the cloud browser (RESEARCH_ACCESS.md)."
+ },
+ {
+  "id": "T-002",
+  "title": "Go through old photos of Oamaru with Claude",
+  "status": "open",
+  "added": "2026-12-10",
+  "detail": "After T-001. Questions, in order: (1) How wide is Thames Street, kerb to kerb and building to building (H-049)? Decides A-031. (2) At what angles do Harbour, Tyne, Itchen, Thames and Severn Streets meet? The game draws them all square. (3) Did the Star and Garter have a veranda or balcony in 1914 (H-044)? (4) What did the Cape Wanbrow signal hut look like (H-045)? Start with VR-001 (https://collection.culturewaitaki.org.nz/objects/100651) and VR-004 (https://collection.culturewaitaki.org.nz/objects/100646). Claude records findings in VISUAL_REF.md and HISTORY.md. Added 15 Dec (Gilles offered): (5) street dress by type of person and season (men's hats, women's hats and skirts, aprons outdoors or not, children's boots or bare feet, carters and wharf men). Start with Culture Waitaki 'Thames Street Looking South Oamaru. JMB 13', c. 1915. Notes or images can go in this chat or in claude-player-qa/research/dress/. Claude files them in HISTORY.md and MOOD.md 2.1, 2.5 and 4.2."
+ },
+ {
+  "id": "T-003",
+  "title": "Say where the game-engine discussion is, so it can be filed as a research note",
+  "status": "done",
+  "added": "2026-12-12",
+  "detail": "The discussion on eventually moving the game to a proper engine is not visible from the Oamaru project chat. Point Claude to the chat, channel or file; it will be summarised under Research notes here. Done 14 Dec 2026: the discussion is the Fable peer review (11 Dec) and the Blender rollout thread (14 Dec); filed under Research notes and Decisions."
+ },
+ {
+  "id": "T-004",
+  "title": "Sync AI Studio with GitHub (Step 1 Pull, then Step 2 Push) so tonight's C-085 pass reaches main",
+  "status": "done",
+  "added": "2026-12-12",
+  "detail": "Gemini finished pass 1 (C-085, U-012 bookkeeping) cleanly on 12 Dec 21:27 NZ but cannot push from its sandbox, and Claude's click on Step 1 Pull was blocked by auto mode. In AI Studio (https://aistudio.google.com/apps/fea81c08-88c4-4ec1-b83d-4c03fcd706a1), open the GitHub panel: Step 1 Pull (brings PR #1/#2 into the workspace; Gemini already merged them by hand, check nothing doubles), then Step 2 Push with message 'v1.9.4 2026-12-12 pass 1: C-085 U-012'. Or tell Claude it may click those two buttons in the evening runs. Unblocks: Phase B passes, the GitHub snapshot and the v1.9.4 republish. Done by Gilles 13 Dec 2026 00:51 NZ: pushed as dee4376 on top of PR #1 and #2, nothing lost."
+ },
+ {
+  "id": "T-005",
+  "title": "Keep the evening routine's chat open in the Claude desktop app at 21:16 so the game can render",
+  "status": "open",
+  "added": "2026-12-14",
+  "detail": "Two nights running (13 and 14 Dec) the evening slice could not republish: the built-in browser pane was hidden because the routine's chat was not open in the desktop app, so the game ran at about 1 frame/s and no real-input drive was possible. Before 21:16, open the latest 'Oamaru 1914 QA (evening Gemini slice)' session in the Claude desktop app on the Mac and leave the Browser pane showing. Unlocks: republishing v1.9.5 (eleven fixes waiting since 13 Dec)."
+ },
+ {
+  "id": "T-006",
+  "title": "Decide C-066 part 1a: Thames Street has no shopfronts to hang the fascia signs on",
+  "status": "done",
+  "added": "2026-12-17",
+  "detail": "On 17 Dec Gemini found that the game has no commercial shopfronts on Thames St. Its only verandas are the Opera House canopy and the Queen's Hotel, both register buildings, so pass 1 changed nothing. The C-066 Details in ISSUES.md (pass 4, 5398e72) list 8 collider-safe slots for new veranda shopfronts (E1-E4, W1-W4) and one sourced name for a slot (J. M'Diarmid opposite the Post Office, H-062). Choose: (a) build new veranda shopfronts in those slots with H-062 names only, sequenced after C-116's gate because they touch oamaruWorld.ts; or (b) leave the signs for the C-118 town-wide pass. Run log runs/2026-12-16-pm.md. Decided 17 Dec ~08:30 NZ: Gilles gave the choice to Claude. Claude chose to build new veranda shopfronts in the collider-safe slots, by Duet, after Gilles's go on C-116 and before C-117, with library materials and H-062 names only (unsourced slots keep a blank fascia). Queued as PENDING P-1. Allocated as C-122 on 17 Dec (row and Details in PR #29, lands when #29 merges)."
+ },
+ {
+  "id": "T-007",
+  "title": "Judge the C-116 stone proof of concept (PR #29)",
+  "status": "done",
+  "added": "2026-12-17",
+  "detail": "PR #29 (https://github.com/nemonominem/Oamaru_Ford_T/pull/29) gives the four buildings of one Thames St block (Chief Post Office, Star & Garter, Bank of NSW, Fellmongery & Wool) one whitestone family from a shared material library, with stone courses that line up across facades. Its CI run keeps reference shots (artifact 'visual-refshots': Thames St at 09:00, 13:00, 19:00, rain, harbour at 17:00). Your go or no-go is the C-116 gate in plans/visuals/OVERHAUL.md: go lets Claude merge it and roll the library out (C-117 onwards, then C-122 veranda shopfronts); no-go sends it back with your notes. Claude could not look at it with real input (no WebGL in the cloud), so the shots are software-rendered. Closed 17 Dec ~16:25 NZ: Gilles does not validate PRs (Claude Work's checks decide; PIPELINE rule 8). His look verdict on the before/after sheet: \"The Thames street new tone is in more line with the reality, The stone is nice and creamy\"; dusk and night street good. Done 17 Dec 18:34 NZ: PR #29 merged from your GitHub account (main f58126b)."
+ },
+ {
+  "id": "T-008",
+  "title": "Judge the road look: does the pale Thames St road read as a dusty 1914 street, or too white (like snow)?",
+  "status": "open",
+  "added": "2026-12-17",
+  "detail": "Look at the 1 pm row of the before/after sheet (both sides show the same pale road, from Gemini's C-066 1b pass on 16 Dec): project files visual-overhaul/stone-test-block-before-after.jpg, also on branch qa at research/visual-c116-part1-2026-12-17/stone-test-block-before-after.jpg (https://github.com/nemonominem/Oamaru_Ford_T/blob/qa/research/visual-c116-part1-2026-12-17/stone-test-block-before-after.jpg). Answer in a word: dusty-right, too white, or describe it. Your answer sets the road token in C-116 part 2. Nothing waits on it: until you answer, the 09:16 pass treats it as too white (Claude's reading) and tones it toward pale grey-cream shingle with dust (H-039)."
+ },
+ {
+  "id": "T-009",
+  "title": "Judge the dresses: do the Thames St passers-by look like 1914 Oamaru?",
+  "status": "open",
+  "added": "2026-12-17",
+  "detail": "Sheet: https://github.com/nemonominem/Oamaru_Ford_T/blob/qa/research/look-sheets-2026-12-17/look-dresses.jpg (project files visual-overhaul/look-dresses.jpg). Questions: (1) Do the women's long skirts, blouses and boater hats read as 1914 town shoppers, or too much like fancy dress? (2) Are the men's flat caps and cloth caps right for Thames St, or should more wear bowlers, felt hats or straw boaters and suits? (3) Anything missing that you expect from the photos (white aprons, large hats, children)? Reference: VISUAL_REF VR-005, VR-007, VR-016; Otago Witness 29 Apr 1914 fete. Your answers set the figure specs (Blender rollout); nothing waits on them."
+ },
+ {
+  "id": "T-010",
+  "title": "Judge the countryside: north edge and Cape Wanbrow",
+  "status": "open",
+  "added": "2026-12-17",
+  "detail": "Sheet: https://github.com/nemonominem/Oamaru_Ford_T/blob/qa/research/look-sheets-2026-12-17/look-countryside.jpg. Questions: (1) The grass is a uniform dark green in mid-February: should it be dry, tawny tussock and harvest stubble in summer (Claude's reading of MOOD.md §3, H-066)? (2) Is the post-and-wire fence right, and do you want gorse hedge lengths along it? (3) Should paddocks beyond the fence show anything (sheep, stooks, a farmhouse), or stay empty? Feeds C-112 countryside; nothing waits on it."
+ },
+ {
+  "id": "T-011",
+  "title": "Judge the vegetation: trees in Thames St and towards Wanbrow",
+  "status": "open",
+  "added": "2026-12-17",
+  "detail": "Sheet: https://github.com/nemonominem/Oamaru_Ford_T/blob/qa/research/look-sheets-2026-12-17/look-vegetation.jpg. Questions: (1) Thames St has cabbage trees at both kerbs; the 1914 record has young plane trees in white timber guards (H-068) and no mature avenue: replace the street cabbage trees with young planes in guards, and keep cabbage trees for gardens? (2) Towards Wanbrow: more macrocarpa shelter belts and villa-garden cabbage trees and fan palms (VR-020), or keep it open? Feeds C-066 part 2 / C-118; nothing waits on it."
+ }
 ]
