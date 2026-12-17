@@ -1,0 +1,29 @@
+{
+  "note": "C-116 reference-shot budget baseline: CI run on PR #29 head b4c7ef5 (16 Dec 2026), Thames St PoC block on the material library. thames-rain-1500 left out: that run's view did not load (weather key 'rain' instead of 'rainy'); add it from the next run. Fails above +5% (plans/visuals/OVERHAUL.md section 3.2).",
+  "views": {
+    "thames-n-0900": {
+      "drawCalls": 3380,
+      "triangles": 373186,
+      "programs": 50,
+      "textures": 106
+    },
+    "thames-n-1300": {
+      "drawCalls": 3413,
+      "triangles": 375710,
+      "programs": 50,
+      "textures": 108
+    },
+    "thames-n-1900": {
+      "drawCalls": 3583,
+      "triangles": 382696,
+      "programs": 50,
+      "textures": 111
+    },
+    "harbour-1700": {
+      "drawCalls": 1292,
+      "triangles": 280188,
+      "programs": 50,
+      "textures": 117
+    }
+  }
+}
