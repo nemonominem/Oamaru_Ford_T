@@ -44,6 +44,15 @@ Each zone lists: who is about, vehicles and animals, signs and fronts, surfaces 
 - **D** Signs in stone (model for C-066 and C-122): painted or raised lettering on the parapet, pediment and frieze band of the building itself, serif capitals, dark on the cream stone, naming the firm and its trade, as on the Connell and Clowes buildings (H-070; one modern photo shows painted CONNELL & CLOWES / AUCTIONEERS lettering of this kind). A sign must name the 1914 occupant from HISTORY.md: Connell and Clowes' 1881 store was the National Mortgage and Agency Company's in 1914 (H-070).
 - **D** Not 1914 in those photos: cars, bunting, café boards, tourist signage and the "Woolstore" lettering; sealed asphalt roads and painted road lines.
 
+### 2.0b Mood, generated (look targets, not history; Gilles, 17 Dec 2026)
+
+Gilles made four stills and two short videos in Google Flow from Gemini prompts, to set the tone (project files `visual-overhaul/mood-generated/`: `thames-st-carnival-1.jpg`, `thames-st-start-2.jpg`, `wanbrow-road-1.jpg`, `wanbrow-road-2.jpg`, `wanbrow-road-video-1.mp4`, `wanbrow-road-video-2.mp4`, `contact-sheet.jpg`; not in the repo). Gilles: "save and use these for good references in terms of details colors and atmosphere". **Tier: mood, generated.** They are the main target for detail, colour and atmosphere. They are never a historical source: no line in HISTORY.md may cite them, and where they disagree with a V line here or with HISTORY.md, the V line wins.
+
+- **Look targets (Thames Street):** pale grey-cream unsealed gravel road with soft wheel ruts and a light dust haze, no seal and no lane marks; creamy whitestone facades with light grime low down; continuous iron-post verandas with corrugated roofs over the footpaths; young street trees in white timber picket guards along the kerb (agrees with H-068); bright overcast-to-sunny summer light, soft shadows, no deep blacks.
+- **Look targets (people):** women in white blouses and long dark skirts, wide hats, parasols; men in dark suits with boaters or bowlers; bicycles at the kerb; horse vehicles mixed with a few cars; dense footpath crowds only on an event day.
+- **Look targets (Cape Wanbrow road):** dry tawny tussock and pale summer grass, harvest stubble on the slopes, dark green gorse clumps, wind-bent macrocarpa shelter, post-and-wire fences with timber posts, a gravel road with a stony crown, a pale dust plume behind the car drifting downwind, the signal hut on the skyline, a blue-green sea and a pale far coast.
+- **Invented, do not copy as fact:** every shop name and lettering (e.g. "COOPER & CO"), the cars' makes, the chalked "MOTOR CARNIVAL" and START lines, the exact building layout and the hut's form (H-045 governs the hut).
+
 ### 2.1 Thames Street (civic and main shopping street)
 
 - **V** The business centre after the Humber Street station opened in 1900 (H-050). Wide street, about two chains between buildings (H-049 is still U, inferred from the bridge width H-048).
