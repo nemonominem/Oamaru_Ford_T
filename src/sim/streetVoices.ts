@@ -116,6 +116,18 @@ const RACE_CONSTABLE_LINES: LineEntry[] = [
     role: 'Constable',
     text: 'Course is marshalled through Thames North—carry on safely at full racing pace!',
   },
+  {
+    role: 'Constable',
+    text: 'My pocket-watch stays in my waistcoat for the Carnival—mind the kerbs and crowd!',
+  },
+  {
+    role: 'Constable',
+    text: 'Streets are closed by Council order for the Motor Carnival—hold your line, sir!',
+  },
+  {
+    role: 'Constable',
+    text: 'No furious-driving summonses today, competitor—just mind the horses and kerbs!',
+  },
 ];
 
 const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
