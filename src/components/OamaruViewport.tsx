@@ -629,7 +629,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     const container = mountRef.current;
     if (!container) return;
 
-    const isSoftwareGl = detectSoftwareGl();
+    // C-116: `?render=full` forces the full render path (shadows, antialias) even on a software GL,
+    // so CI's SwiftShader can render the reference views as a GPU would (slowly). Image and draw-call
+    // counts are usable; frame times are not.
+    const forceFullRender = new URLSearchParams(window.location.search).get('render') === 'full';
+    const isSoftwareGl = forceFullRender ? false : detectSoftwareGl();
     isSoftwareGlRef.current = isSoftwareGl;
     const renderer = new THREE.WebGLRenderer({
       antialias: !isSoftwareGl,
@@ -2378,6 +2382,17 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         diffGameStates(a, b === undefined ? captureStateImpl() : b, opts),
       raceHealth: () => traffic.getRaceHealth(),
       frameStats: () => frameStats.summary(),
+      // C-116: draw calls and memory of the last rendered frame, for tools/visual/refshots.mjs budgets.
+      renderInfo: () => ({
+        drawCalls: renderer.info.render.calls,
+        triangles: renderer.info.render.triangles,
+        geometries: renderer.info.memory.geometries,
+        textures: renderer.info.memory.textures,
+        programs: renderer.info.programs?.length ?? 0,
+        softwareGl: isSoftwareGl,
+        forceFullRender,
+        overhaulPoc: world.getOverhaulPocInfo(),
+      }),
       footprintAudit: (thresholdM = 0.05) => {
         const entries = [...world.getFootprintEntries(), ...traffic.getFootprintEntries()];
         const violations: Array<{

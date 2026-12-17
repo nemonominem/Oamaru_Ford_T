@@ -1,0 +1,121 @@
+// C-116 (plans/visuals/OVERHAUL.md §3): reference shots for the visual overhaul.
+// Renders the reference views with `?qa=1&render=full` (full render path forced in SwiftShader:
+// shadows and antialias, slow but deterministic), writes one PNG per view, a contact sheet and
+// budget.json (draw calls, triangles, programs, textures, geometries per view).
+//
+//   npm run build && npx vite preview --port 4173 &
+//   npm install --no-save playwright && npx playwright install --with-deps chromium
+//   BASE_URL=http://localhost:4173 node tools/visual/refshots.mjs
+//
+// REFSHOTS_OUT (default refshots-output/). REFSHOTS_LOG=1 also prints the contact sheet as base64 JPEG
+// between SHOT-BEGIN/SHOT-END lines (as tests/smoke.mjs does), for reviewers without the artifact.
+// REFSHOTS_BASELINE=path compares budget.json with a committed baseline and fails above +5% (§3.2).
+// Frame times from SwiftShader are CPU times and are not recorded.
+import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { chromium } from 'playwright';
+
+const BASE_URL = process.env.BASE_URL ?? 'http://localhost:4173';
+const OUT = process.env.REFSHOTS_OUT ?? 'refshots-output';
+mkdirSync(OUT, { recursive: true });
+
+// World axes: north is -z, east is +x (harbour). 14 Feb = day 45.
+const VIEWS = [
+  { name: 'thames-n-0900', label: 'Thames St north 09:00', x: -105, z: -26, yaw: Math.PI, hour: 9, day: 45, weather: 'sunny' },
+  { name: 'thames-n-1300', label: 'Thames St north 13:00', x: -105, z: -26, yaw: Math.PI, hour: 13, day: 45, weather: 'sunny' },
+  { name: 'thames-n-1900', label: 'Thames St north 19:00', x: -105, z: -26, yaw: Math.PI, hour: 19, day: 45, weather: 'sunny' },
+  { name: 'thames-rain-1500', label: 'Thames St winter rain 15:00', x: -105, z: -26, yaw: Math.PI, hour: 15, day: 173, weather: 'rainy' },
+  { name: 'harbour-1700', label: 'Harbour St and sea 17:00', x: 96, z: 4.5, yaw: 1.48, hour: 17, day: 45, weather: 'sunny' },
+];
+
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH || undefined,
+  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+});
+const page = await browser.newPage({ viewport: { width: 960, height: 600 } });
+const errors = [];
+page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
+
+await page.goto(`${BASE_URL}/?qa=1&render=full`, { waitUntil: 'load' });
+await page.waitForFunction(() => window.__oamaruQa && window.__oamaruQa.loadScenario, null, { timeout: 180_000 });
+
+const budget = { generatedAt: new Date().toISOString(), baseUrl: BASE_URL, views: {} };
+const shots = [];
+for (const v of VIEWS) {
+  const loaded = await page.evaluate(async (view) => {
+    const q = window.__oamaruQa;
+    await q.loadScenario('criterion-wall');
+    const st = JSON.parse(JSON.stringify(q.captureState()));
+    Object.assign(st.car, {
+      x: view.x, z: view.z, yaw: view.yaw, speedMps: 0, gear: 'N', handbrakePos: 1,
+      ignitionOn: true, engineRunning: true, rpm: 520,
+    });
+    Object.assign(st.date, { dayOfYear: view.day });
+    Object.assign(st.light, { timePreset: 'day', timeHour: view.hour });
+    Object.assign(st.weather, { weather: view.weather, autoWeather: false });
+    Object.assign(st.view, { cameraMode: 'chase', showHUD: false });
+    st.mode = { ...st.mode, trialMode: 'pre-race', startShieldOpen: false, hasStartedOnce: true, racePhase: 'idle' };
+    const r = await q.loadScenario(st);
+    return r && (r.ok ?? true);
+  }, v);
+  if (!loaded) errors.push(`${v.name}: loadScenario refused the view state`);
+  await page.waitForTimeout(6000);
+  const path = `${OUT}/${v.name}.png`;
+  await page.screenshot({ path, timeout: 120_000 });
+  const jpeg = await page.screenshot({ type: 'jpeg', quality: 70, timeout: 120_000 });
+  const info = await page.evaluate(() => window.__oamaruQa.renderInfo?.() ?? null);
+  budget.views[v.name] = { label: v.label, loaded, ...(info ?? { error: 'renderInfo missing' }) };
+  shots.push({ ...v, path, jpeg });
+  console.log(`${v.name}: ${info ? `${info.drawCalls} calls, ${info.triangles} tris, ${info.programs} programs, ${info.textures} textures` : 'no renderInfo'}`);
+}
+budget.pageErrors = errors;
+writeFileSync(`${OUT}/budget.json`, JSON.stringify(budget, null, 2));
+
+// Contact sheet: a plain HTML grid of the shots (JPEG, 2 columns of 720 x 450) at a fixed viewport,
+// screenshotted after the game page is closed. A sheet failure is reported but does not fail the run:
+// the per-view PNGs and budget.json are the evidence.
+await page.close();
+try {
+  const cells = shots
+    .map(
+      (s) =>
+        `<figure style="margin:0;position:relative"><img style="width:720px;height:450px;display:block" src="data:image/jpeg;base64,${s.jpeg.toString('base64')}">` +
+        `<figcaption style="position:absolute;left:8px;bottom:6px;background:#000a;padding:2px 6px">${s.label} · ${budget.views[s.name].drawCalls ?? '?'} calls</figcaption></figure>`
+    )
+    .join('');
+  const rows = Math.ceil(shots.length / 2);
+  const sheet = await browser.newPage({ viewport: { width: 1444, height: rows * 454 } });
+  await sheet.setContent(
+    `<html><body style="margin:0;background:#222;font:14px sans-serif;color:#eee;display:grid;grid-template-columns:720px 720px;gap:4px">${cells}</body></html>`
+  );
+  await sheet.screenshot({ path: `${OUT}/contact-sheet.png`, timeout: 60_000 });
+  if (process.env.REFSHOTS_LOG) {
+    const buf = await sheet.screenshot({ type: 'jpeg', quality: 55, timeout: 60_000 });
+    const b64 = buf.toString('base64');
+    console.log('SHOT-BEGIN refshots-contact-sheet');
+    for (let i = 0; i < b64.length; i += 4000) console.log(b64.slice(i, i + 4000));
+    console.log('SHOT-END refshots-contact-sheet');
+  }
+} catch (e) {
+  console.log(`contact sheet not made (shots and budget.json are kept): ${String(e).split('\n')[0]}`);
+}
+await browser.close();
+
+let failed = errors.length > 0;
+if (errors.length) console.log(`page errors: ${errors.join(' | ')}`);
+const baselinePath = process.env.REFSHOTS_BASELINE;
+if (baselinePath && existsSync(baselinePath)) {
+  const base = JSON.parse(readFileSync(baselinePath, 'utf8'));
+  for (const [name, cur] of Object.entries(budget.views)) {
+    const was = base.views?.[name];
+    if (!was) continue;
+    for (const key of ['drawCalls', 'triangles', 'programs', 'textures']) {
+      if (typeof cur[key] === 'number' && typeof was[key] === 'number' && cur[key] > was[key] * 1.05) {
+        console.log(`BUDGET ${name} ${key}: ${cur[key]} > baseline ${was[key]} +5%`);
+        failed = true;
+      }
+    }
+  }
+} else if (baselinePath) {
+  console.log(`no baseline at ${baselinePath}: budgets reported only`);
+}
+process.exit(failed ? 1 : 0);

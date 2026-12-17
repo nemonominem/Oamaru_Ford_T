@@ -17,7 +17,7 @@ jobs:
   check:
     name: Type check, build, sim tests, browser smoke test
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -54,6 +54,28 @@ jobs:
           BASE_URL: http://localhost:4173
           SMOKE_OUT: smoke-output
           SMOKE_LOG_SHOTS: '1'
+
+      # C-116 (plans/visuals/OVERHAUL.md §3): reference views with the full render path forced in
+      # SwiftShader, a contact sheet and budget.json (draw calls per view). Budgets are reported only
+      # until a baseline is committed at tools/visual/budget-baseline.json; then +5% fails.
+      - name: Visual reference shots (tools/visual/refshots.mjs)
+        run: |
+          curl -sf http://localhost:4173/ > /dev/null || (npx vite preview --port 4173 --strictPort & for i in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && break; sleep 1; done)
+          node tools/visual/refshots.mjs
+        env:
+          BASE_URL: http://localhost:4173
+          REFSHOTS_OUT: refshots-output
+          REFSHOTS_LOG: '1'
+          REFSHOTS_BASELINE: tools/visual/budget-baseline.json
+
+      - name: Keep visual reference shots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-refshots
+          path: refshots-output/
+          if-no-files-found: ignore
+          retention-days: 30
 
       - name: Keep smoke-test screenshots
         if: always()
