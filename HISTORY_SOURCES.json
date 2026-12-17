@@ -1,11 +1,11 @@
 {
   "about": "Generated from HISTORY.md by tools/build_history_sources.py. Do not edit by hand: edit HISTORY.md and rerun. One record per finding, sources split and linked, for the source log and the future freeze-and-point history cards (HISTORY_CARDS.json).",
-  "count": 71,
+  "count": 72,
   "summary": {
     "by_status": {
       "partly": 1,
       "refuted": 4,
-      "unverified": 6,
+      "unverified": 7,
       "verified": 60
     },
     "sources_needing_a_link": [
@@ -2057,6 +2057,56 @@
             "https://www.heritage.org.nz/list-details/7064/"
           ],
           "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-071",
+      "domain": "4. Civic and commercial buildings",
+      "topic": "Lighting",
+      "claim": "Whether the Post Office clock dials were lit at night in 1914",
+      "status": "unverified (no source found)",
+      "status_class": "unverified",
+      "detail": "Checked 17 Dec 2026: the Oamaru Mail report of the clock's starting (18 Sep 1903) and Heritage NZ List 2294 say nothing of dial lighting. The streets were gas-lit in 1914 (H-009, H-064) and municipal electricity came only on 30 Sep 1918 (H-040), so a lit dial in 1914 would have needed gas lamps on or behind the dials; no such arrangement is recorded. Lamps lighting a town clock are documented elsewhere in Otago (Port Chalmers, 1921), so it is possible but not shown for Oamaru. Until a source is found: dials dark at night. Papers Past search was cut short by a captcha; to do: Oamaru Mail 1903-1918 for 'clock' with 'light'/'lamp'/'illuminat'",
+      "sources": [
+        {
+          "label": "Oamaru Mail, 18 Sep 1903 (OAM19030918.2.5)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19030918.2.5"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Heritage NZ List 2294",
+          "type": "heritage register",
+          "links": [
+            "https://www.heritage.org.nz/list-details/2294/"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "ODT 31 May 1921 (ODT19210531.2.20, Port Chalmers clock lamps)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/ODT19210531.2.20"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "H-009, H-040, H-064",
+          "type": "inference from another finding",
+          "links": [],
+          "findings": [
+            "H-009",
+            "H-040",
+            "H-064"
+          ],
           "needs_link": false
         }
       ],
