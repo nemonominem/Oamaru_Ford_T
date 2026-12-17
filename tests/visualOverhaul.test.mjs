@@ -82,4 +82,7 @@ test('C-116 part 2: every surface token names a source, a matte finish and the c
   const world = readFileSync(new URL('../src/sim/oamaruWorld.ts', import.meta.url), 'utf8');
   assert.match(world, /getSurface\('road\.shingle'/, 'Thames/Tyne carriageway uses the road.shingle token');
   assert.match(world, /getSurface\('road\.channel'/, 'kerb channels use the road.channel token');
+  // The weather update must not reset the token tint to white every frame (it did on the first try).
+  assert.doesNotMatch(world, /thamesTyneMat\.color\.copy\(cNormalRoad\)/, 'shingle tint survives the per-frame weather update');
+  assert.doesNotMatch(world, /gutterChannelMat\.color\.copy\(cNormalRoad\)/, 'channel tint survives the per-frame weather update');
 });

@@ -21,7 +21,7 @@ import {
 import type { FootprintAuditEntry } from './oamaruTraffic';
 import { SignStyle, TextureBundle } from './textures';
 import { HarbourWater, createHarbourWater } from './waterSurface';
-import { OVERHAUL_POC_BLOCK, MaterialToken, isInOverhaulPocBlock } from './render/palette';
+import { OVERHAUL_POC_BLOCK, MaterialToken, SURFACE_PALETTE, isInOverhaulPocBlock } from './render/palette';
 import { applyLibraryMaterials, createMaterialLibrary } from './render/materialLibrary';
 
 // Match OamaruViewport.tsx main & recording camera planes (24-bit depth buffer).
@@ -314,6 +314,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
 
   const gutterChannelMat = materialLibrary.getSurface('road.channel', textures.gutterChannel ?? textures.footpathStone);
   applySnowMixShader(gutterChannelMat, 0.78, 0xe2e9f0);
+  // The per-frame weather update starts from these token tints (not white), so the tokens hold.
+  const cShingleTint = thamesTyneMat.color.clone();
+  const cChannelTint = gutterChannelMat.color.clone();
 
   const cobbleMat = track(
     new THREE.MeshStandardMaterial({
@@ -4626,9 +4629,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       cobbleMat.metalness = 0.02;
       macadamMat.roughness = 0.92 - wetness * 0.5;
       macadamMat.metalness = 0.02;
-      thamesTyneMat.roughness = 0.94 - wetness * 0.48;
+      thamesTyneMat.roughness = SURFACE_PALETTE['road.shingle'].roughness - wetness * 0.48;
       thamesTyneMat.metalness = 0.02;
-      gutterChannelMat.roughness = 0.84 - wetness * 0.52;
+      gutterChannelMat.roughness = SURFACE_PALETTE['road.channel'].roughness - wetness * 0.52;
       gutterChannelMat.metalness = 0.02;
       wharfMat.roughness = 0.84 - wetness * 0.5;
       mudMat.roughness = 0.58 - wetness * 0.4;
@@ -4641,8 +4644,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       terrainMat.color.copy(cNormalTerrain).lerp(cSnowTerrain, snowClamped * 0.9);
       footpathMat.color.copy(cNormalRoad).lerp(cSnowRoad, snowClamped * 0.8);
       macadamMat.color.copy(cNormalRoad).lerp(cSnowRoad, snowClamped * 0.8);
-      thamesTyneMat.color.copy(cNormalRoad).lerp(cSnowRoad, snowClamped * 0.8);
-      gutterChannelMat.color.copy(cNormalRoad).lerp(cSnowRoad, snowClamped * 0.78);
+      thamesTyneMat.color.copy(cShingleTint).lerp(cSnowRoad, snowClamped * 0.8);
+      gutterChannelMat.color.copy(cChannelTint).lerp(cSnowRoad, snowClamped * 0.78);
       cobbleMat.color.copy(cNormalRoad).lerp(cSnowRoad, snowClamped * 0.8);
       ironRoofMat.color.copy(cNormalRoof).lerp(cSnowRoof, snowClamped * 0.85);
       redOxideRoofMat.color.copy(cNormalRedOxideRoof).lerp(cSnowRoof, snowClamped * 0.85);
