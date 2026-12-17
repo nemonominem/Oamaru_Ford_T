@@ -394,7 +394,8 @@ const _cHorizonNight = new THREE.Color(0x2c3548);
 const _cGroundDay = new THREE.Color(0x6d624c);
 const _sunDir = new THREE.Vector3();
 // C-116 part 2b: the sun light sits this far from its target along the celestial direction; the shadow
-// box takes casters up to 70 m toward the sun and 40 m beyond the target (low sun stays within budget).
+// box takes casters up to 45 m toward the sun and 25 m beyond the target, so a low sun (long shadows)
+// does not pull a whole street of extra casters into the shadow pass (draw-call budget).
 const SUN_LIGHT_DIST = 100;
 const _trackTint = new THREE.Color();
 
@@ -711,8 +712,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     sunLight.castShadow = !isSoftwareGl;
     sunLight.shadow.mapSize.width = 2048;
     sunLight.shadow.mapSize.height = 2048;
-    sunLight.shadow.camera.near = SUN_LIGHT_DIST - 70;
-    sunLight.shadow.camera.far = SUN_LIGHT_DIST + 40;
+    sunLight.shadow.camera.near = SUN_LIGHT_DIST - 45;
+    sunLight.shadow.camera.far = SUN_LIGHT_DIST + 25;
     const d = 28;
     sunLight.shadow.camera.left = -d;
     sunLight.shadow.camera.right = d;
