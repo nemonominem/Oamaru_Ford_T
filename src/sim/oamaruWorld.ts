@@ -162,6 +162,10 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   terrainGeo.computeVertexNormals();
 
   const snowUniform = { value: 0 };
+
+  // C-116: one material library for the whole world (stone tokens, ground surface tokens).
+  const materialLibrary = createMaterialLibrary({ maxAnisotropy: textures.limestone.anisotropy });
+  disposables.push(materialLibrary);
   const applySnowMixShader = (
     mat: THREE.MeshStandardMaterial,
     snowWeight: number,
@@ -303,28 +307,12 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   );
   applySnowMixShader(macadamMat, 0.8, 0xe4ebf2);
 
-  const thamesTyneMat = track(
-    new THREE.MeshStandardMaterial({
-      map: textures.thamesTyneMacadam ?? textures.macadam,
-      roughness: 0.94,
-      metalness: 0.02,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -1,
-    })
-  );
+  // C-116 part 2: Thames and Tyne carriageway and kerb channels take their albedo from the surface
+  // tokens (render/palette.ts); textures.ts keeps the grain, ruts and dung. Was near white in sun.
+  const thamesTyneMat = materialLibrary.getSurface('road.shingle', textures.thamesTyneMacadam ?? textures.macadam);
   applySnowMixShader(thamesTyneMat, 0.8, 0xe4ebf2);
 
-  const gutterChannelMat = track(
-    new THREE.MeshStandardMaterial({
-      map: textures.gutterChannel ?? textures.footpathStone,
-      roughness: 0.84,
-      metalness: 0.02,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-      polygonOffsetUnits: -2,
-    })
-  );
+  const gutterChannelMat = materialLibrary.getSurface('road.channel', textures.gutterChannel ?? textures.footpathStone);
   applySnowMixShader(gutterChannelMat, 0.78, 0xe2e9f0);
 
   const cobbleMat = track(
@@ -3625,8 +3613,6 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   };
 
   // C-116: legacy stone and render materials -> library tokens (proof-of-concept block only).
-  const materialLibrary = createMaterialLibrary({ maxAnisotropy: textures.limestone.anisotropy });
-  disposables.push(materialLibrary);
   const pocLegacyRemap = new Map<THREE.Material, MaterialToken>([
     [limestoneMat, 'whitestone.ashlar'],
     [weatheredLimestoneMat, 'whitestone.weathered'],
