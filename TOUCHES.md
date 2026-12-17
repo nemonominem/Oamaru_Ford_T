@@ -9,6 +9,14 @@ This document records every granular **script gag, cinematography decision, crow
 ### Varied lines (rule, Gilles 15 Dec 2026)
 - Every line that can recur in play (bystander reactions, constable warnings, grudge shouts, passenger remarks, gag punchlines) is drawn from a **pool of differently worded variants on the same idea**, not one fixed sentence, and the **same variant never plays twice in a row**. A new gag ships with at least three variants. One-off scripted lines (Arthur's tour chapters, the tutorial steps) may stay fixed.
 
+#### Still fixed (for Claude)
+- **`src/sim/passengers.ts` — `PASSENGERS`**: for all 5 passengers (`mechanic`, `sheep`, `lady`, `schoolboy`, `captain`), each `greetingLine`, `fullCarLine`, `dropoffSuccessLine`, `earlyUnloadLine`, and `raceDeclineLine` (non-sheep) is one fixed sentence.
+- **`src/sim/passengers.ts` — `pickPassengerRideLine`**: `mechanic` branches `bump`, `skid`, `horn`, and `near_piper` each return one fixed sentence (`mechanicLessons` also uses fixed tips at indices 1–4); the `race_pressure` pools for `lady`, `schoolboy`, and `captain` each have 1 entry (though they only ride in Pre-Race).
+- **`src/sim/passengers.ts` — `getMechanicLiveTipWithFocus`** (via `getMechanicLiveLesson`): every live condition branch (ignition off, kickback, cranking, overheating, knocking, lugging uphill in `HIGH`, recent impact, `speedMph > 24`, stationary start hints, `cobbles`, `mud`/`grass`, low spark at RPM, and cruise tip) returns one fixed sentence (with touch/desktop phrasing only).
+- **`src/sim/errands.ts` — `OAMARU_ERRANDS`**: repeatable errands (`post-wharf`, `harbour-wanbrow`, `grain-courthouse`, `wanbrow-survey-run`) each have one fixed `pickup.prompt`, `dropoff.prompt`, and `rewardNote`.
+- **`src/components/OamaruViewport.tsx` — `boardPassengerWithDialogue` & `stepSimulation`** (`passengerNotice` and errand `statusMessage`): fixed single-sentence templates for Race-only-sheep declines/evictions, slow-down pickup/unload warnings, boarding/dropoff/kerb-unload notices, errand pickup (`Collected from ... Head to ...`), Finch clearing the Kiwi grudge (`Town grudge cleared by Constable Finch...`), and tour-end handover (`You're in the driver's seat!...` / `skipArthurTourRef` line).
+- **`src/components/OamaruViewport.tsx` — `captureSnapshotInternal` (`snapshotToast`), `resolvedCaption`, & countdown banner**: `Saved 1914 postcard: ...`, recurring caption warnings/prompts (`Kickback! Retard spark (Q) before cranking.`, `Kiwi grudge! Stop beside Constable Finch on Thames North to clear.`, `Pack closing in — watch for Brewery oak casks on Thames North!`, ignition/crank/look prompts), and `1914 Trial · Hold for GO!` / `Flag dropped — beat ten rivals!`.
+
 ## 1. Crowd & Scripted Town Gags
 
 ### Highland Bagpiper Pursuit & Knockdown (`oamaruTraffic.ts`, `audio.ts`, `streetVoices.ts`, `OamaruViewport.tsx`)
