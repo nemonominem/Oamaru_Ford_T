@@ -26,7 +26,7 @@ Docs: the Schedule section of `ISSUES.md`; the C-116 and C-122 rows and Details 
 
 ## Checks on the published build (after the fact, never a stop; Mac only, needs real voices and real keys)
 1. **Gemini's Wed 16 items, never checked with real input (fixed-unverified):**
-   - C-066 1b roadway look (e77ed04): `?qa=1&scenario=criterion-wall`, look north along Thames St at 13:00 sunny. Pale dusty macadam with faint ruts along the road, a paved channel strip at each kerb, no stripes or tiling seams. Screenshot.
+   - C-066 1b roadway look (e77ed04): `?qa=1&scenario=criterion-wall`, look north along Thames St at 13:00 sunny. Pale dusty macadam with faint ruts along the road, a paved channel strip at each kerb, no stripes or tiling seams. **The CI reference shots show the road almost white, like snow (PENDING P-1): say whether it looks that way on the Mac too.** Screenshot.
    - U-023 1c Help (a763798): F1 opens Help, the search box filters topics, back and forward work, Esc closes. On a phone width (DevTools 390 px) the topic list is a drawer and every button is at least 44 px. Screenshot.
 2. **Voices (headless CI has none):** `kiwi-grudge-standstill`, drive past people at ~10 mph: grudge shouts spoken and subtitled, varied, never the same line twice running, no weapons (C-089/C-101). On grass, a verge warning is spoken to the end (C-100).
 3. **Possible false skid line (seen in CI smoke, 17 Dec):** `?qa=1&scenario=north-edge-fence`, hold W against the fence for 5 s. In CI the street line "Steady on! You're skidding sideways..." showed at 0 mph. Note whether it is spoken with real keys; screenshot. Claude files it if it reproduces.
