@@ -22,9 +22,11 @@ Thursday: before the 16:00 Duet reset, the Duet chat spends what is left of the 
 6. **Spend is logged.** Every pass writes one line to USAGE.md (minutes, tool calls, estimated US$). Claude cannot read the real credit balance; Gilles's Thursday usage screenshot corrects it.
 7. **Plan check before PLAN_TONIGHT.md is final (Gilles, 17 Dec 2026, after the 16 Dec catch-up run, where C-066 1a assumed Thames St shopfronts that do not exist):** the 15:16 pass checks every Gemini item against main before it finalises the plan. (1) Premise: grep or read the named files and confirm that what the item acts on exists as described (buildings, functions, scenarios, rows); an item whose premise fails is rewritten or dropped, never sent. (2) Files: the item's files are not on the do-not-edit list and not in an open PR. (3) Volume: the plan queues enough small, checked items after the conservative pass to use Gemini's daily credit, ordered so a quota cut loses the least. Record the check per item in runs/<date>-1516.md.
 
+8. **Gilles does not validate PRs** (Gilles, 17 Dec 2026 16:19 NZ: "Don't ask me to validate PR. This is meant to be automated thanks to the Claude Work oversight. So just trust Claude Work. I need to be involved where I am purely needed."). A PR merges when the Duet AUTO-MERGE conditions hold and the 15:16 Work pass's checks (drift check, CI, reference shots) pass; the 15:16 pass records GO or a named fix in PLAN_TONIGHT.md and the next Duet pass acts on it. This includes gates written as "held for Gilles" (C-116). Ask Gilles only for what no rule or source can settle, and as a decision, never as a PR review.
+
 ## Visual overhaul series (16 Dec 2026)
 
-C-116 to C-121 (stone, light, dust, sea), planned in `plans/visuals/OVERHAUL.md` on main. Built by the 09:16 Duet pass, one PR a day; C-116 is a proof of concept on one Thames Street block, held for Gilles's go before the rest. The 15:16 pass applies the scope-drift check (SKILL.md §2g, OVERHAUL.md §6). Gemini stays off the series files (SKILL.md §2g.3).
+C-116 to C-121 (stone, light, dust, sea), planned in `plans/visuals/OVERHAUL.md` on main. Built by the 09:16 Duet pass, one PR a day; C-116 is a proof of concept on one Thames Street block; its gate is decided by Claude Work (the 15:16 drift check and reference shots), not by Gilles (rule 8). The 15:16 pass applies the scope-drift check (SKILL.md §2g, OVERHAUL.md §6). Gemini stays off the series files (SKILL.md §2g.3).
 
 ## Scheduled task registry (checked 17 Dec 2026, 07:40 NZ)
 

@@ -4,11 +4,15 @@
 
 **Duet: return to plan on C-116:** PR #29 (a) edits files outside C-116's OVERHAUL.md §4 row: ISSUES.md gains the C-122 row and Details (a separate item; give it its own docs PR or keep it but say so in the PR body), and package.json (test wiring, harmless); (b) has no committed `budget.json` and no before/after sheet pair (§6.5; the am log says the baseline is not committed yet). Also note in the PR body that `lightingTable.ts` and the road token, both in C-116's row, are deferred to part 2. Nothing reverted.
 
+**Decisions after finalising (Gilles, 17 Dec 2026 16:19 NZ, recorded by the project thread):**
+- **No PR waits for Gilles** (PIPELINE rule 8). PR #29 C-116 part 1 is no longer held for him: the next Duet pass fixes the two drift flags above (own docs PR or PR-body note for C-122; commit budget.json and a before/after sheet pair), then merges under AUTO-MERGE if CI is green. The 15:16 pass judges the gate on the reference shots.
+- **C-066 1a signage moves to another street** (answer to "move to another street?": "Yes. We keep checking the shops and trades in the street we have and do the signage that correctly."). Fascia signs go on a street whose shopfronts already exist in the game. Before any sign: check on main which buildings that street has and match each to a real 1914 occupant and trade from HISTORY.md (H-062 register or a new sourced H- row); no invented names, one business per shop, the right trade for the address. Not tonight: oamaruWorld.ts and textures.ts are barred to Gemini until C-121 (SKILL §2g.3), so the 09:16 Duet pass takes it or schedules it. C-122 (Thames St veranda shopfronts) stays as planned.
+
 DRAFT written Thu 17 Dec ~10:30 NZ by the 09:16 Duet pass (cloud thread; runs/2026-12-17-am.md). The 15:16 Work pass on the Mac checks each Gemini item (premise, files, volume; PIPELINE rule 7) and finalises this file. Replaces the Wed 16 plan.
 
 Main at the time of writing = **7a53f3f** (PR #28 visual overhaul plan, docs only, merged this morning; CI green). Live = **5398e72 v1.9.5** (republished in the Wed 16 slice). Main is ahead of live by docs only, so a republish is optional; the 21:16 run republishes after each clean, pushed Gemini pass as usual (no gate, Gilles 15 Dec 23:21).
 
-Open Claude PR: **#29 C-116 part 1** (whitestone palette + material library on the Thames St block, reference shots in CI). **HELD for Gilles** (C-116 gate). Gemini keeps off every file it touches.
+Open Claude PR: **#29 C-116 part 1** (whitestone palette + material library on the Thames St block, reference shots in CI). Not held for Gilles any more (PIPELINE rule 8); Gemini keeps off every file it touches.
 
 **Turn-taking (SKILL §2f):** set pipeline/lease.json before the first AI Studio step and clear it at the end; Discard a quota-cut pass (never Save).
 
