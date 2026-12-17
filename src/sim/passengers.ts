@@ -536,6 +536,9 @@ export function pickPassengerRideLine(
       const raceSpeedLines = [
         'BAAA! Ears flapping in the slipstream—we’re faster than a border collie!',
         'Maaa! Full brass throttle down the straight—even Barnaby the horse can’t catch our wool!',
+        'Baa-aa! Mind the breeze on my Merino curls—this petrol contraption is almost brisk!',
+        'Baaa! Splendidly steady down the straight—every ewe at the rail will be green with envy!',
+        'Maaa! Twenty horsepower of noisy brass, and still not a patch on a brisk paddock of clover!',
       ];
       return raceSpeedLines[cursor % raceSpeedLines.length];
     }
