@@ -10,6 +10,7 @@ import {
   saveTrialRecords,
 } from '../sim/errands';
 import { ModelTInstrumentKey, buildFordModelT } from '../sim/modelTGeometry';
+import { RIM_RADIUS } from '../sim/steeringWheel';
 import { buildOamaruTraffic } from '../sim/oamaruTraffic';
 import { buildOamaruWorld } from '../sim/oamaruWorld';
 import {
@@ -2433,6 +2434,63 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         forceFullRender,
         overhaulPoc: world.getOverhaulPocInfo(),
       }),
+      // U-058: where the skinned driver's hands and arms are, in the chassis frame, against the rim, the dash and
+      // the cockpit camera. Read by tools/visual/cockpitshots.mjs and tests; numbers only, no side effects.
+      driverHandsReport: () => {
+        const skinned = modelT.driverRig.skinned;
+        if (!skinned) return { skinned: false };
+        modelT.root.updateMatrixWorld(true);
+        const inv = new THREE.Matrix4().copy(modelT.chassisGroup.matrixWorld).invert();
+        const wheelInv = new THREE.Matrix4().copy(modelT.steeringWheel.matrixWorld).invert();
+        const r3 = (v: THREE.Vector3) => [v.x, v.y, v.z].map((n) => Math.round(n * 1000) / 1000);
+        const at = (name: string) => {
+          const b = skinned.figure.getObjectByName(name);
+          return b ? b.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv) : null;
+        };
+        const sides: Record<string, unknown> = {};
+        for (const side of ['L', 'R'] as const) {
+          const grip = skinned.grips[side].getWorldPosition(new THREE.Vector3());
+          const local = grip.clone().applyMatrix4(wheelInv);
+          const radial = Math.hypot(local.x, local.z) - RIM_RADIUS;
+          const rimErr = Math.hypot(radial, local.y);
+          const clock = ((Math.atan2(local.x, local.z) * 180) / Math.PI + 360) % 360;
+          sides[side] = {
+            rimErrorMm: Math.round(rimErr * 1000),
+            clockDegFrom12: Math.round(clock),
+            shoulder: r3(at(`upperarm_${side}`)!),
+            elbow: r3(at(`forearm_${side}`)!),
+            wrist: r3(at(`hand_${side}`)!),
+            grip: r3(grip.applyMatrix4(inv)),
+          };
+        }
+        // Arm-sleeve vertices inside the dash / cowl block (chassis z > 0.15, y < 1.02, |x| < 0.46).
+        let armVerts = 0;
+        let inDash = 0;
+        const v = new THREE.Vector3();
+        skinned.armsGroup.traverse((o) => {
+          const sm = o as THREE.SkinnedMesh;
+          if (!sm.isSkinnedMesh) return;
+          const n = sm.geometry.attributes.position.count;
+          for (let i = 0; i < n; i += 3) {
+            sm.getVertexPosition(i, v).applyMatrix4(sm.matrixWorld).applyMatrix4(inv);
+            armVerts++;
+            if (v.z > 0.15 && v.y < 1.02 && Math.abs(v.x) < 0.46) inDash++;
+          }
+        });
+        const eye = camera.position.clone().applyMatrix4(inv);
+        const wc = modelT.steeringWheel.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);
+        return {
+          skinned: true,
+          wheelRotY: Math.round(modelT.steeringWheel.rotation.y * 1000) / 1000,
+          wheelCentre: r3(wc),
+          eye: r3(eye),
+          eyeToWheelM: Math.round(eye.distanceTo(wc) * 1000) / 1000,
+          fov: Math.round(camera.fov * 10) / 10,
+          sides,
+          armVerticesSampled: armVerts,
+          armVerticesInDash: inDash,
+        };
+      },
       footprintAudit: (thresholdM = 0.05) => {
         const entries = [...world.getFootprintEntries(), ...traffic.getFootprintEntries()];
         const violations: Array<{

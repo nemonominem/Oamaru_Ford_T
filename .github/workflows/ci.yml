@@ -68,6 +68,17 @@ jobs:
           REFSHOTS_LOG: '1'
           REFSHOTS_BASELINE: tools/visual/budget-baseline.json
 
+      # TEMPORARY (U-058 branch only, removed before merge): driver-view hand shots printed to the log.
+      - name: Cockpit hand shots (tools/visual/cockpitshots.mjs)
+        if: always()
+        run: |
+          curl -sf http://localhost:4173/ > /dev/null || (npx vite preview --port 4173 --strictPort & for i in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && break; sleep 1; done)
+          node tools/visual/cockpitshots.mjs
+        env:
+          BASE_URL: http://localhost:4173
+          COCKPIT_OUT: cockpit-output
+          COCKPIT_LOG: '1'
+
       - name: Keep visual reference shots
         if: always()
         uses: actions/upload-artifact@v4
