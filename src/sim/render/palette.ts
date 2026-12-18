@@ -12,7 +12,13 @@ export type MaterialToken =
   | 'whitestone.dressed'
   | 'render.cream'
   | 'render.darkCream'
-  | 'render.fawn';
+  | 'render.fawn'
+  // C-122: shop veranda joinery, iron and the fascia board (painted timber and iron, not stone).
+  | 'joinery.green'
+  | 'joinery.red'
+  | 'iron.galvanised'
+  | 'iron.redOxide'
+  | 'sign.fascia';
 
 export type TokenSource = `H-${string}` | 'design';
 
@@ -98,7 +104,71 @@ export const PALETTE: Record<MaterialToken, PaletteEntry> = {
     sources: ['H-031'],
     note: 'Fawn render for working buildings.',
   },
+  // C-122 painted timber and iron. `courseM` is unused for flat tokens but kept in range for the rule test.
+  'joinery.green': {
+    color: 0x213c2b,
+    roughness: 0.58,
+    canvas: 'none',
+    bumpScale: 0,
+    courseM: ASHLAR_COURSE_M,
+    sources: ['H-031'],
+    note: 'Dark green joinery: shopfront frames, stallboards, veranda posts and fascia boards.',
+  },
+  'joinery.red': {
+    color: 0x62231d,
+    roughness: 0.58,
+    canvas: 'none',
+    bumpScale: 0,
+    courseM: ASHLAR_COURSE_M,
+    sources: ['H-031'],
+    note: 'Dark red joinery, the other half of the Edwardian scheme (doors and sashes dark red).',
+  },
+  'iron.galvanised': {
+    color: 0x8e918f,
+    roughness: 0.7,
+    canvas: 'none',
+    bumpScale: 0,
+    courseM: ASHLAR_COURSE_M,
+    sources: ['H-031'],
+    note: 'Unpainted corrugated iron: veranda and shop roofs.',
+  },
+  'iron.redOxide': {
+    color: 0x7c3a2f,
+    roughness: 0.7,
+    canvas: 'none',
+    bumpScale: 0,
+    courseM: ASHLAR_COURSE_M,
+    sources: ['H-031'],
+    note: 'Red-oxide corrugated iron: the painted alternative for veranda roofs.',
+  },
+  'sign.fascia': {
+    color: 0xffffff,
+    roughness: 0.62,
+    canvas: 'none',
+    bumpScale: 0,
+    courseM: ASHLAR_COURSE_M,
+    sources: ['H-039', 'H-031'],
+    note: 'Painted fascia signboard; white so the shared sign atlas shows its own paint (getWithMap).',
+  },
 };
+
+/**
+ * Signwriting paint for fascia boards (C-122): gilt or cream letters on the joinery colour (H-031, H-039).
+ * The atlas canvas takes its ground colour from the joinery tokens and its letters from here.
+ */
+export const SIGNWRITING = {
+  gilt: 0xd8b766,
+  cream: 0xefe4c8,
+  /** Drop shadow under the gilt (signwriters' shading), drawn at `shadowAlpha`. */
+  shadow: 0x000000,
+  shadowAlpha: 0.45,
+  sources: ['H-039'] as TokenSource[],
+} as const;
+
+/** sRGB hex to a CSS colour string, for canvases drawn from palette values. */
+export function hexToCss(hex: number): string {
+  return '#' + hex.toString(16).padStart(6, '0');
+}
 
 export const MATERIAL_TOKENS = Object.keys(PALETTE) as MaterialToken[];
 
