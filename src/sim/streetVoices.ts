@@ -308,7 +308,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Constable',
-      text: 'Steady down, motorist! That is a measured speed trap past the N.Z.R. Overbridge!',
+      text: 'Steady down, motorist! That is a measured stretch of Thames Street, and I had my watch on you!',
     },
     {
       role: 'Constable',

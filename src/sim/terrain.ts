@@ -13,7 +13,7 @@ export const CIRCUIT_LOOP_POINTS: readonly [number, number][] = [
   [95, 0], // Turn 1 onto Quay Esplanade
   [95, 196], // Turn 2: Cape Wanbrow Coastal Climb Summit
   [-152, 196], // Turn 3: Cape Wanbrow Summit Ridge West
-  [-152, -148], // Turn 4: Severn St North Past Overbridge
+  [-152, -148], // Turn 4: Severn St North
   [-104, -148], // Turn 5: Thames North Civic Loop
 ];
 
@@ -142,9 +142,9 @@ export const OAMARU_LANDMARKS: Landmark[] = [
     radius: 22,
   },
   {
-    id: 'thames-overbridge',
-    name: 'N.Z.R. Railway Overbridge',
-    subtitle: 'Steam Flour Mill & Constable Speed Trap',
+    id: 'thames-north-speed-trap',
+    name: 'Thames North Speed Trap',
+    subtitle: 'Constable Finch · Steam Flour Mill',
     x: -104,
     z: -120,
     radius: 28,
@@ -282,8 +282,6 @@ export const WORLD_COLLIDERS: ColliderBox[] = [
   { minX: -12, maxX: 84, minZ: -102, maxZ: -77, label: 'Itchen North-East Terrace' },
   { minX: -186, maxX: -161, minZ: -58, maxZ: 96, label: 'Severn St West Terrace' },
   { minX: -92, maxX: -62, minZ: -136, maxZ: -112, label: 'Steam Flour Mill' },
-  { minX: -142, maxX: -114, minZ: -132, maxZ: -116, label: 'Thames-Severn Overbridge Pier' },
-  { minX: -168, maxX: -160, minZ: -132, maxZ: -116, label: 'Severn Overbridge West Abutment' },
   { minX: 28, maxX: 56, minZ: 162, maxZ: 186, label: 'Cape Wanbrow Signal Station Compound' },
 
   // Harbour Seawall Edge Colliders (keep Sumpter Wharf |z| <= 7.2 open, guard cliff drop-offs)

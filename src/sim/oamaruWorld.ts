@@ -3673,7 +3673,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   buildings.forEach(buildHistoricalFacade);
 
   // ---------------------------------------------------------------------------
-  // 4b. Cape Wanbrow Signal Station (H-045 / A-028), N.Z.R. Railway Overbridge & Arthur's Standpipe
+  // 4b. Cape Wanbrow Signal Station (H-045 / A-028) & Arthur's Standpipe
   // ---------------------------------------------------------------------------
   // Arthur's Garage Radiator Water Standpipe (Harbour St North kerb near Union Bank)
   {
@@ -4045,73 +4045,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     group.add(noticeGrp);
   }
 
-  // N.Z.R. Railway Overbridge spanning Severn St & Thames St at z = -124
-  {
-    const obGroup = new THREE.Group();
-    const deckY = 8.8;
-    const makeGroundedPier = (id: string, title: string, px: number, pz: number, pw: number, pd: number) => {
-      const pPl = sampleFootprintGround(px, pz, pw, pd, 0, 0.5);
-      const pBot = Math.min(0, pPl.minGroundY - 0.5);
-      const pH = deckY - pBot;
-      const pier = new THREE.Mesh(track(new THREE.BoxGeometry(pw, pH, pd)), rusticatedMat);
-      pier.position.set(px, pBot + pH * 0.5, pz);
-      pier.castShadow = true;
-      pier.receiveShadow = true;
-      obGroup.add(pier);
-      worldFootprintEntries.push({
-        id,
-        title,
-        kind: 'structure',
-        x: px,
-        z: pz,
-        width: pw - 0.2,
-        depth: pd - 0.2,
-        yaw: 0,
-        group: pier,
-      });
-    };
-    makeGroundedPier('overbridge-pier-west', 'N.Z.R. Overbridge West Pier', -164, -124, 7.2, 12);
-    makeGroundedPier('overbridge-pier-center', 'N.Z.R. Overbridge Centre Pier', -128, -124, 24, 12);
-    makeGroundedPier('overbridge-pier-east', 'N.Z.R. Overbridge East Pier', -93.8, -124, 4.2, 12);
-
-    const girderMat = track(new THREE.MeshStandardMaterial({ color: 0x26292d, roughness: 0.58, metalness: 0.65 }));
-    const deckTimber = track(new THREE.MeshStandardMaterial({ color: 0x6c4c2f, roughness: 0.82 }));
-    const deckSlab = new THREE.Mesh(track(new THREE.BoxGeometry(74, 0.55, 7.6)), deckTimber);
-    deckSlab.position.set(-129, deckY, -124);
-    deckSlab.castShadow = true;
-    const girderSouth = new THREE.Mesh(track(new THREE.BoxGeometry(74, 2.1, 0.45)), girderMat);
-    girderSouth.position.set(-129, deckY + 0.85, -120.3);
-    girderSouth.castShadow = true;
-    const girderNorth = new THREE.Mesh(track(new THREE.BoxGeometry(74, 2.1, 0.45)), girderMat);
-    girderNorth.position.set(-129, deckY + 0.85, -127.7);
-    girderNorth.castShadow = true;
-    const railSpan = new THREE.Mesh(track(new THREE.BoxGeometry(74, 0.16, 0.11)), girderMat);
-    const railN = railSpan.clone();
-    railN.position.set(-129, deckY + 0.38, -124 - NZR_HALF_GAUGE);
-    const railS = railSpan.clone();
-    railS.position.set(-129, deckY + 0.38, -124 + NZR_HALF_GAUGE);
-
-    const obSleeperGeo = track(new THREE.BoxGeometry(0.18, 0.08, 1.45));
-    const obSleepers = new THREE.InstancedMesh(obSleeperGeo, tieMat, 45);
-    for (let s = 0; s < 45; s++) {
-      dummy.position.set(-164.2 + s * 1.6, deckY + 0.29, -124);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      obSleepers.setMatrixAt(s, dummy.matrix);
-    }
-    obSleepers.computeBoundingSphere();
-
-    const obSignTex = textures.createSignTexture('N.Z. RAILWAYS', 'CLEARANCE 18 FT · SLOW THROUGH ARCH', '#1b1d20', '#f4ead2', 'goldleaf');
-    const obSignMat = track(new THREE.MeshStandardMaterial({ map: obSignTex, roughness: 0.6 }));
-    const obSign = new THREE.Mesh(track(new THREE.BoxGeometry(10.5, 1.15, 0.14)), obSignMat);
-    obSign.position.set(-104, deckY + 0.8, -120.0);
-    const obSignBack = obSign.clone();
-    obSignBack.rotation.y = Math.PI;
-    obSignBack.position.set(-104, deckY + 0.8, -128.0);
-    obGroup.add(deckSlab, girderSouth, girderNorth, railN, railS, obSleepers, obSign, obSignBack);
-    group.add(obGroup);
-  }
+  // U-053 / H-017: no railway bridge over Thames/Severn Streets in 1914 Oamaru. Lower Thames Street
+  // crossed the railway on the level (H-014); the level crossing comes with C-026 part 2.
 
   // ---------------------------------------------------------------------------
   // 5. 1914 Gas Street Lanterns, Trees & Seasonal Snow/Wetness Materials (H-003, H-009)
