@@ -35,8 +35,8 @@ Capacity: about 60 Gemini minutes per quota day (resets ~21:00 NZ); planned to 4
 | After the Model T rebuild (not before Thu 17 Dec 16:00 NZ) | C-107 churches and bells: H-052 research (S-M), then buildings and clock-tied spatial bells (M) | 35 | - |
 | After the Model T rebuild (not before Thu 17 Dec 16:00 NZ) | Town rhythm from MOOD.md, in this order: C-057 part 1 `townRhythm.ts` table and readers (L, alone at a 21:16 slice), C-110 harbour schedule and boats (M + S), C-111 lamplighter (S-M), C-113 chimney smoke (S-M), C-057 part 2 Saturday band (M) | ~75, two quota days | - |
 | After the town rhythm | C-066 part 1 named fascia signs and plane trees (L), C-112 countryside part 1 (M) then part 2 (M), C-114 Public Gardens (M) | ~65, two quota days | - |
-| Duet 09:16 passes from Thu 17 Dec (one series PR a day, at most one other PR beside it) | Visual overhaul C-116 (L, PR held for Gilles: gate), then after his go C-117 (L), C-118 (L), C-119 (M-L), C-120 (M), C-121 (M); plan in `plans/visuals/OVERHAUL.md` | 0 Gemini; ~US$130-160 Duet | - |
-| Claude passes, no Gemini (any morning) | C-108 source links (S-M); C-109 part a history cards for the 21 plaques (S-M); C-109 part b after the Model T rebuild (L) | 0 Gemini | - |
+| Duet 09:16 passes from Thu 17 Dec (one series PR a day, at most one other PR beside it) | Visual overhaul C-116 (L, PR held for Gilles: gate), C-126 CC0 scan trial on the C-116 block (M, Wed 23 Dec, held for Gilles), then after his go C-117 (L), C-118 (L), C-119 (M-L), C-120 (M), C-121 (M); plan in `plans/visuals/OVERHAUL.md` | 0 Gemini; ~US$130-160 Duet | - |
+| Claude passes, no Gemini (any morning) | C-108 source links (S-M); C-109 part a history cards for the 21 plaques (S-M); C-109 part b after the Model T rebuild (L); C-128 Nocturne render read before C-118 (S) | 0 Gemini | - |
 | Sat 19 Dec onward | C-094 verge wear from road list: done 13 Dec; C-036 snow (once a sourced figure exists), UX_ROADMAP.md round C | - | v1.11.1, Sun 20 |
 | Mon 21 Dec | C-097 generated sound upgrade, part 1: Model T engine and bulb horn (M); part 2 with C-059: hooves, iron tyres by surface, street ambience (M). After the Model T rebuild | 30 | - |
 | Tue 22 Dec | C-098 Rapier spike (L, Claude pass, PR held for Gilles): needs C-092 merged | 40 | - |
@@ -51,8 +51,8 @@ Blender rollout (Claude daily pass, one item per pass; Gilles 14 Dec: "go full s
 | Thu 17 Dec | Model T part 3: dashboard, column, wheel (rim stays the 0.19 m circle) | Claude only (driver and wheel files) |
 | Fri 18 Dec | U-026 market barrow and U-044 kerb crate and barrel as GLBs | small props, one pass |
 | Sat 19 Dec | U-047 Baa-bara legs: sheep on `quadruped` with hock and fleece | |
-| Sun 20 Dec | Passenger outfits on `figure` (lady first) | |
-| Mon 21 Dec onward | cat mounted (U-019), pedestrians with the crowd rules, horses, rival cars | |
+| Sun 20 Dec | Passenger outfits on `figure` (lady first) | C-127 spike beside it: one CMU walk retargeted onto `figure` |
+| Mon 21 Dec onward | cat mounted (U-019), pedestrians with the crowd rules, horses, rival cars | pedestrians use the C-127 walk clips |
 
 Risks: a new P1 jumps into the next quota day; a day lost to the limit shifts everything by one day; "+50%" items are the most likely to run long.
 
@@ -282,6 +282,9 @@ IDs are never reused. Each reporter numbers their own entries (C-001, C-002, ...
 | C-123 | 2026-12-17 | BUG | P1 | People, posts and carts inside the player's car: bystanders and a waiting Hail passenger stand in the tonneau, a dray's cart overlaps the rear, a tree-guard post goes through a mudguard (Gilles's screenshots, 17 Dec) | fixed-unverified | M, Claude thread; one car footprint for every contact, see Details |
 | C-124 | 2026-12-18 | HIST | P3 | Street lines added 17 Dec state unsourced facts: an 18 mph figure and an 'Oamaru borough speed limit', car 'registration'/'your number', and 'mate' (modern register) | fixed-unverified | S, Gemini; HISTORY.md H-022 (limits set by local by-laws, e.g. 8 mph; no Oamaru figure sourced). |
 | C-125 | 2026-12-18 | HIST/VIS | P3 | Gilles screenshot 18 Dec: a 'fallen branch' obstruction lay mid-road on residential Severn St (MOOD 2.5) with no tree in sight, and read as a tipped-over toy shrub. Any unknown obstruction kind was also silently drawn as that branch | fixed-unverified | S. `src/sim/terrain.ts`: `obs-branch-severn` becomes `obs-spill-severn`, kind `dray-spill` (sawn deals and a chaff sack off a carrier's dray, design licence); new `OBSTRUCTION_SURFACES` table: branch only on gravel/mud/grass (country roads). `src/sim/oamaruWorld.ts`: dray-spill model; unknown kind throws (exhaustive `never`). Test `C-125` in tests/sim.test.mjs. Before/after: Severn St chase view, SwiftShader full render. |
+| C-126 | 2026-12-19 | VIS | P2 | Trial of free CC0 photo-scanned stone and road textures (Poly Haven, ambientCG) on the C-116 Thames St block, as a detail layer under our palette tints: the C-116 stone reads a bit cold and white, and the drawn-in-code canvases lack real grain | open | M, Duet 09:16 pass Wed 23 Dec, before C-118; PR held for Gilles (visual gate, new texture source under OVERHAUL rule 4, download size). Tech watch 19 Dec (Nocturne); see Details |
+| C-127 | 2026-12-19 | ANIM | P2 | Walk cycles from the free CMU motion-capture database for Blender-built people: walkers today swing stiff legs and arms on a sine wave in code (`oamaruTraffic.ts`) | open | M, Claude Blender pass: spike Sun 20 Dec beside the passenger outfits (one walk retargeted onto `figure`), then pedestrians Mon 21 Dec onward; see Details |
+| C-128 | 2026-12-19 | VIS | P3 | Read Nocturne's render code (pre-computed light, visibility and shelter maps, fog volume) as a reference for the C-118 contact-darkening and bounce bake; ideas only, no code copied (Patch licence) | open | S, Claude pass, no Gemini, any morning before C-118; output a short note in `plans/visuals/`; see Details |
 
 ## Details
 
@@ -1096,3 +1099,9 @@ Update 11 Dec (`U-038` constable remainder, `v1.9.4`): Lowered Arthur's straight
 
 ### C-101 - "Skewers your upholstery" (CONTENT, P3)
 - Residue of C-089 in `streetVoices.ts` kiwiGrudge. Line reworded without a weapon; the C-089 weapon test now also matches skewer, spears and pitchforks.
+
+### C-126 to C-128 - Ideas from the 19 Dec tech watch (Nocturne)
+- Source: Gilles's tech watch of 19 Dec (eight X posts); only Blendi's Nocturne (patch.gg, a 1930s city game on three.js r187 + Vite) gave usable ideas. Its own code and art are under Patch's licence: read for ideas, never copy. Its licence notes name the free sources below.
+- C-126 scanned textures: CC0 scans (Poly Haven, ambientCG; CC0 1.0, no attribution needed) cropped and tinted through the C-116 palette tokens, used as grain and normal detail, not as flat photos. Pick scans that match H-031 (pale cream Oamaru limestone, thin light lime joints) and H-039 (pale shingle road); none is a photo of Oamaru stone, so the tint stays the palette's. Trial on the C-116 block only. Acceptance: before/after contact sheets at 09:00, 13:00 and 19:00; stone warmer and less white than C-116; added download within the 8 MB budget (compressed, shared across tokens); draw calls unchanged; 60/30 fps rule kept. OVERHAUL.md rule 4 allows a new canvas only when a tint and layer cannot do it, so this PR waits for Gilles's look.
+- C-127 walk cycles: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu; its FAQ allows use and changes, check the terms again before adding). Retarget a plain walk, a stroll and an idle onto the `figure` rig in Blender (`tools/assets/`), bake to GLB clips; no Mixamo (its files may not be redistributed). Gait must suit 1914 dress: no modern swagger, shorter steps in long skirts. Acceptance: one walker on Thames St with no foot sliding at 1.2-1.4 m/s, feet on the footpath, joints joined (AGENTS.md §3.4), fps unchanged.
+- C-128 reference read: Nocturne bakes visibility, light and shelter into small WebP maps and stores a fog volume in a binary file. Note how its maps are made, stored and sampled, and what of that fits the C-118 bake from `getFootprintEntries`. Output: a short note in `plans/visuals/` that C-118 cites. No code or assets copied.
