@@ -11,6 +11,11 @@ export interface MaterialLibrary {
   get: (token: MaterialToken) => THREE.MeshStandardMaterial;
   /** Ground surface token over a canvas the builder supplies (C-116 part 2); one material per token. */
   getSurface: (token: SurfaceToken, map: THREE.Texture) => THREE.MeshStandardMaterial;
+  /**
+   * A flat token with a map the builder supplies (C-122: the shared fascia sign atlas). One material per
+   * token; the first map given wins. With no map (Node tests, no canvas) it is the plain token.
+   */
+  getWithMap: (token: MaterialToken, map: THREE.Texture | null) => THREE.MeshStandardMaterial;
   /** Number of materials created so far (budget check: one per token used). */
   count: () => number;
   dispose: () => void;
@@ -188,14 +193,30 @@ export function createMaterialLibrary(opts: { maxAnisotropy: number }): Material
     return mat;
   };
 
+  const mappedCache = new Map<MaterialToken, THREE.MeshStandardMaterial>();
+  const getWithMap = (token: MaterialToken, map: THREE.Texture | null): THREE.MeshStandardMaterial => {
+    if (!map) return get(token);
+    const cached = mappedCache.get(token);
+    if (cached) return cached;
+    const p = PALETTE[token];
+    if (!p) throw new Error(`Unknown material token: ${token}`);
+    const mat = new THREE.MeshStandardMaterial({ color: p.color, map, roughness: p.roughness, metalness: 0.01 });
+    mat.name = `lib:${token}+map`;
+    mappedCache.set(token, mat);
+    owned.push(mat);
+    return mat;
+  };
+
   return {
     get,
     getSurface,
-    count: () => cache.size + surfaceCache.size,
+    getWithMap,
+    count: () => cache.size + surfaceCache.size + mappedCache.size,
     dispose: () => {
       owned.forEach((o) => o.dispose());
       cache.clear();
       surfaceCache.clear();
+      mappedCache.clear();
       stoneMaps = null;
     },
   };

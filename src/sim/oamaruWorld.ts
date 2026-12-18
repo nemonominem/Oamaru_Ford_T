@@ -24,6 +24,7 @@ import { SignStyle, TextureBundle } from './textures';
 import { HarbourWater, createHarbourWater } from './waterSurface';
 import { OVERHAUL_POC_BLOCK, MaterialToken, SURFACE_PALETTE, isInOverhaulPocBlock } from './render/palette';
 import { applyLibraryMaterials, createMaterialLibrary } from './render/materialLibrary';
+import { buildVerandaShopfronts } from './render/shopfronts';
 
 // Match OamaruViewport.tsx main & recording camera planes (24-bit depth buffer).
 export const WORLD_CAMERA_NEAR = 0.12;
@@ -3673,6 +3674,20 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   let pocSwappedMeshMaterials = 0;
 
   buildings.forEach(buildHistoricalFacade);
+
+  // C-122: single-storey veranda shopfronts in the collider-safe gaps on Thames St (shopfrontPlan.ts).
+  {
+    const shopfronts = buildVerandaShopfronts({
+      library: materialLibrary,
+      glass: shopfrontWinMat,
+      groundAt: getRenderedGroundHeight,
+    });
+    disposables.push(shopfronts);
+    group.add(shopfronts.group);
+    shopfronts.footprints.forEach((f) => {
+      worldFootprintEntries.push({ ...f, kind: 'structure', yaw: 0, group: shopfronts.group });
+    });
+  }
 
   // ---------------------------------------------------------------------------
   // 4b. Cape Wanbrow Signal Station (H-045 / A-028) & Arthur's Standpipe
