@@ -1732,3 +1732,19 @@ test('U-056: boundary fence runs along the land edges, outside the stop line and
   const bumperZ = s.z - (0.84 + 0.86);
   assert.ok(bumperZ > WORLD_EDGE.minZ - BOUNDARY_FENCE_OFFSET, `bumper at z ${bumperZ.toFixed(2)} is through the fence`);
 });
+
+// C-125: road obstructions match their place. A fallen branch lies only on a country road (no trees in town);
+// every kind on the list has an allowed-surface row, so a new kind cannot ship without one.
+test('C-125: each road obstruction lies on a surface its kind allows; no branch in town', async () => {
+  const { ROAD_OBSTRUCTIONS, OBSTRUCTION_SURFACES, getTerrainHeightAndSurface } = await import('../src/sim/terrain.ts');
+  const ids = new Set();
+  for (const obs of ROAD_OBSTRUCTIONS) {
+    assert.ok(!ids.has(obs.id), `duplicate id ${obs.id}`);
+    ids.add(obs.id);
+    const allowed = OBSTRUCTION_SURFACES[obs.kind];
+    assert.ok(allowed, `${obs.id}: kind '${obs.kind}' has no OBSTRUCTION_SURFACES row`);
+    const surface = getTerrainHeightAndSurface(obs.x, obs.z, true).surface;
+    assert.ok(allowed.includes(surface), `${obs.id}: a ${obs.kind} on ${surface} (allowed: ${allowed.join(', ')})`);
+  }
+  assert.deepEqual([...OBSTRUCTION_SURFACES.branch].sort(), ['grass', 'gravel', 'mud']);
+});
