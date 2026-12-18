@@ -60,7 +60,7 @@ Every feature idea below carries an explicit implementation status verified agai
 - *(Optional future polish: splash water particles when driving through puddles.)*
 
 ### 6. Photo Mode with Historical Context — `Status: partial`
-- **Done**: Four camera presets (`Driver`, `Chase`, `Bonnet`, `Cinema Orbit`), named **Photo Mode** (`WorkshopSheet.tsx` → `Camera & Postcard`) hiding HUD chrome, `HUD` Minimal toggle (`KeyU`), dedicated **1914 Postcard Snapshot (`F2` / `F12` / `Save Postcard`)** exporting caption-stamped PNGs with the nearest architectural landmark, independent-angle WebM video recording (`src/components/OamaruViewport.tsx`), and 21 clickable historical building plaques (`src/sim/historicalBuildings.ts`); documented in `GAME_DESIGN.md` §3 & `PLATFORM.md`.
+- **Done**: Four camera presets (`Driver`, `Chase`, `Bonnet`, `Cinema Orbit`), named **Photo Mode** (`WorkshopSheet.tsx` → `Camera & Postcard`) hiding HUD chrome, `HUD` Minimal toggle (`KeyU`), dedicated **1914 Postcard Snapshot (`F2` / `F12` / `Save Postcard`)** exporting caption-stamped PNGs with the nearest architectural landmark, independent-angle WebM video recording (`src/components/OamaruViewport.tsx`), and 20 clickable historical building plaques (`src/sim/historicalBuildings.ts`); documented in `GAME_DESIGN.md` §3 & `PLATFORM.md`.
 - **Not done**: In-app multi-photo gallery and one-click social sharing.
 
 ---
@@ -84,7 +84,7 @@ Every feature idea below carries an explicit implementation status verified agai
 ## Educational & Accessibility Value
 
 ### 10. Integrated Historical Encyclopedia & Guided Tour — `Status: done`
-- **Done**: Heritage Plaques & Town Map drawer detailing 21 Oamaru landmarks (`src/sim/historicalBuildings.ts`), Start Shield quick instructions (`src/components/StartShieldModal.tsx`), Mechanic Arthur's 6-step interactive cockpit tour (`src/sim/passengers.ts`), and Unity C# reference scripts (`src/sim/unityScripts.ts`); documented in `GAME_DESIGN.md` §1 & §2.
+- **Done**: Heritage Plaques & Town Map drawer detailing 20 Oamaru landmarks (`src/sim/historicalBuildings.ts`), Start Shield quick instructions (`src/components/StartShieldModal.tsx`), Mechanic Arthur's 6-step interactive cockpit tour (`src/sim/passengers.ts`), and Unity C# reference scripts (`src/sim/unityScripts.ts`); documented in `GAME_DESIGN.md` §1 & §2.
 
 ### 11. Accessibility & Driving Mode Options — `Status: partial`
 - **Done**: Accessible `WASD` vs Authentic `3-Pedal` driving modes, Mechanic Arthur's step-by-step tutorial, touch-aware control hints (`C-011`), `Fun` vs `Realistic` quality/visual toggle inside Settings, HUD Full/Minimal toggle (`KeyU`), `Hold R (1s)` safe reset, always-visible `InstrumentPill`, live `LiveHandsStrip`, and pausing tabbed `WorkshopSheet.tsx` (`Esc`); documented in `GAME_DESIGN.md` §3 & `PLATFORM.md`.

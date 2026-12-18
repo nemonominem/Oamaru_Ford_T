@@ -19,4 +19,4 @@ The **Race** mode represents the council-permitted **Oamaru Motor Carnival, 1914
 
 ## Journal, Buildings & Milestones {#journal-errands}
 
-Open the **Journal** tab in the Pause sheet to view the live circuit map, jump to waiting passengers or any of the 21 heritage building plaques, start errands, and review unlocked milestones.
+Open the **Journal** tab in the Pause sheet to view the live circuit map, jump to waiting passengers or any of the 20 heritage building plaques, start errands, and review unlocked milestones.

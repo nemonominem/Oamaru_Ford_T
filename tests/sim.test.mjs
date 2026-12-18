@@ -1732,3 +1732,23 @@ test('U-056: boundary fence runs along the land edges, outside the stop line and
   const bumperZ = s.z - (0.84 + 0.86);
   assert.ok(bumperZ > WORLD_EDGE.minZ - BOUNDARY_FENCE_OFFSET, `bumper at z ${bumperZ.toFixed(2)} is through the fence`);
 });
+
+test('U-053: no railway overbridge anywhere (H-017: lower Thames St crossed the railway on the level)', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const { WORLD_COLLIDERS, OAMARU_LANDMARKS } = await import('../src/sim/terrain.ts');
+  const { OAMARU_HISTORICAL_BUILDINGS: HISTORICAL_BUILDINGS } = await import('../src/sim/historicalBuildings.ts');
+  for (const dir of ['src/sim', 'src/components']) {
+    for (const f of readdirSync(new URL(`../${dir}/`, import.meta.url))) {
+      if (!/\.(ts|tsx)$/.test(f)) continue;
+      const text = readFileSync(new URL(`../${dir}/${f}`, import.meta.url), 'utf8');
+      assert.ok(!/overbridge/i.test(text), `${dir}/${f} still mentions the overbridge`);
+    }
+  }
+  assert.ok(!OAMARU_LANDMARKS.some((l) => /overbridge/i.test(`${l.id} ${l.name}`)));
+  assert.ok(!HISTORICAL_BUILDINGS.some((b) => /overbridge/i.test(`${b.id} ${b.name}`)));
+  // Severn St (x -152), the gap between, and Thames St (x -104) are open at z -124.
+  for (const x of [-164, -152, -128, -104]) {
+    const hit = WORLD_COLLIDERS.find((c) => x >= c.minX && x <= c.maxX && -124 >= c.minZ && -124 <= c.maxZ);
+    assert.equal(hit, undefined, `collider ${hit?.label} still blocks x ${x}, z -124`);
+  }
+});
