@@ -51,21 +51,24 @@ def hand_frame(side: str):
     return d, n, g
 
 
-BAR_RADIUS = 0.019       # steering rim section (src/sim/modelTGeometry.ts torus tube 0.018) plus a hair
+BAR_RADIUS = 0.0155      # default; a spec's figure.gripBarRadius overrides it (src/sim/steeringWheel.ts GRIP_BAR_RADIUS)
 GRIP_ALONG = 0.082       # wrist -> bar centre along d
 GRIP_OUT = 0.038         # palm plane -> bar centre along n
 
 
-def grip_centre(J, side):
+def grip_centre(J, side, bar=BAR_RADIUS):
+    """Centre of the bar the closed hand holds. The palm stays where it is; a thinner bar sits closer to it, so the
+    fingers close further round it."""
     d, n, g = hand_frame(side)
-    return Vector(J[f"wrist_{side}"]) + d * GRIP_ALONG + n * GRIP_OUT
+    return Vector(J[f"wrist_{side}"]) + d * GRIP_ALONG + n * (GRIP_OUT - (0.019 - bar))
 
 
-def build_hand(asm: Assembly, J, side: str, material: str, cuff_material: str | None):
+def build_hand(asm: Assembly, J, side: str, material: str, cuff_material: str | None, bar: float,
+               sleeve_r: float):
     d, n, g = hand_frame(side)
     w = Vector(J[f"wrist_{side}"])
     bone = f"hand_{side}"
-    C = grip_centre(J, side)
+    C = grip_centre(J, side, bar)
     # Palm: a flattened lathe from the wrist to the knuckles.
     # The lathe frame is (u = d x g, v = d x u): u is across the palm's thickness, v across its width.
     asm.lathe(w - d * 0.01, d, [(0.0, 0.0), (0.028, 0.004), (0.036, 0.03), (0.042, 0.062), (0.034, 0.08), (0.0, 0.086)],
@@ -74,7 +77,7 @@ def build_hand(asm: Assembly, J, side: str, material: str, cuff_material: str | 
     # side of the bar and back under it towards the palm.
     for k, (off, reach, r) in enumerate(((0.027, 250, 0.0095), (0.009, 262, 0.0102), (-0.009, 252, 0.0098),
                                           (-0.026, 232, 0.0085))):
-        rad = BAR_RADIUS + r + 0.001
+        rad = bar + r + 0.001
         knuckle = w + d * 0.08 + g * off
         rel = knuckle - C
         a0 = math.atan2(rel.dot(n), rel.dot(d))
@@ -87,12 +90,15 @@ def build_hand(asm: Assembly, J, side: str, material: str, cuff_material: str | 
     # Thumb: from the heel of the hand over the bar, lying along it on the far side.
     t0 = w + d * 0.025 + n * 0.022 + g * 0.03
     t1 = C - n * 0.004 + d * 0.004 + g * 0.05
-    t2 = C + d * (BAR_RADIUS + 0.009) + g * 0.052
-    t3 = C + d * (BAR_RADIUS + 0.008) - n * 0.01 + g * 0.03
+    t2 = C + d * (bar + 0.009) + g * 0.052
+    t3 = C + d * (bar + 0.008) - n * 0.01 + g * 0.03
     asm.tube([t0, t1, t2, t3], [0.012, 0.011, 0.0095, 0.008], 7, material, weights=bone)
     if cuff_material:
-        # Gauntlet cuff flaring back over the sleeve end.
-        asm.lathe(w, -d, [(0.034, -0.012), (0.04, 0.03), (0.047, 0.075), (0.045, 0.08)], 12, cuff_material,
+        # Gauntlet cuff flaring back OVER the sleeve end: it starts at the wrist inside the sleeve's radius and
+        # opens out to clear the sleeve by at least 8 mm, so the two never share a surface (no z-fighting) and the
+        # forearm's twist cannot push the sleeve through it.
+        asm.lathe(w + d * 0.012, -d, [(0.03, 0.0), (0.038, 0.016), (sleeve_r + 0.008, 0.04), (sleeve_r + 0.01, 0.068),
+                                      (sleeve_r + 0.008, 0.073)], 14, cuff_material,
                   weights=f"forearm_{side}", ref=g, smooth=True, scale_uv=(0.8, 1.0))
 
 
@@ -105,6 +111,7 @@ def build(spec: dict):
     legs = "trousers" if "trousers" in mats else "overalls"
     skin = "skin"
     gloves = "gloves" if f.get("gloves") else skin
+    bar = f.get("gripBarRadius", BAR_RADIUS)
 
     bones = [
         ("root", None, J["root"], (0, 0, 0.15)),
@@ -119,8 +126,8 @@ def build(spec: dict):
             (f"upperarm_{s}", "chest", J[f"shoulder_{s}"], J[f"elbow_{s}"]),
             (f"forearm_{s}", f"upperarm_{s}", J[f"elbow_{s}"], J[f"wrist_{s}"]),
             (f"hand_{s}", f"forearm_{s}", J[f"wrist_{s}"], tuple(Vector(J[f"wrist_{s}"]) + Vector((0, -0.08, 0)))),
-            (f"grip_{s}", f"hand_{s}", tuple(grip_centre(J, s)),
-             tuple(grip_centre(J, s) + hand_frame(s)[2] * 0.06)),
+            (f"grip_{s}", f"hand_{s}", tuple(grip_centre(J, s, bar)),
+             tuple(grip_centre(J, s, bar) + hand_frame(s)[2] * 0.06)),
             (f"thigh_{s}", "hips", J[f"hip_{s}"], J[f"knee_{s}"]),
             (f"shin_{s}", f"thigh_{s}", J[f"knee_{s}"], J[f"ankle_{s}"]),
             (f"foot_{s}", f"shin_{s}", J[f"ankle_{s}"], J[f"toe_{s}"]),
@@ -233,10 +240,11 @@ def build(spec: dict):
             return w_low(co)
 
         arms.tube(pts, [r * sy for r in radii], 12, coat, weights=wa)
-        # Shirt cuff
-        arms.lathe(wr + Vector((0, 0.012, 0)), (0, -1, 0), [(0.04, 0.0), (0.04, 0.014)], 10, "shirt",
-                   weights=f"forearm_{s}")
-        build_hand(arms, J, s, gloves, "gloves" if f.get("gloves") else None)
+        if not f.get("gloves"):
+            # Shirt cuff showing below the coat sleeve (a gauntlet covers it).
+            arms.lathe(wr + Vector((0, 0.012, 0)), (0, -1, 0), [(0.04, 0.0), (0.04, 0.014)], 10, "shirt",
+                       weights=f"forearm_{s}")
+        build_hand(arms, J, s, gloves, "gloves" if f.get("gloves") else None, bar, radii[-1] * sy)
     arms_obj = arms.to_object()
     arms_obj.name = "arms"
     arms_obj.data.name = "arms"

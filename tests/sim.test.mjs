@@ -1293,10 +1293,10 @@ test('U-035 driver and Arthur hands grip steering rim within 2 cm at 0 and +-90 
 
   const THREE = await import('three');
   const { buildFordModelT } = await import('../src/sim/modelTGeometry.ts');
+  const { RIM_RADIUS } = await import('../src/sim/steeringWheel.ts');
   const modelT = buildFordModelT();
 
   try {
-    const RIM_RADIUS = 0.19;
     const MAX_RIM_ERROR_M = 0.02; // 2 cm tolerance
     const { occupants } = modelT.getSeatAuditRefs();
     const invWheel = new THREE.Matrix4();

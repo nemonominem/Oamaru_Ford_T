@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RIM_RADIUS } from './steeringWheel';
 
 export type HumanPreset =
   | 'farmer'
@@ -993,8 +994,8 @@ export function createCharacterPool(): CharacterAssetPool {
     rig.group.position.set(-0.23, 0.65, -0.315);
     chassisGroup.add(rig.group);
 
-    // Steering wheel rim grip anchors (exact R = 0.19 rim centerline at ~10 and 2 o'clock)
-    const WHEEL_RIM_RADIUS = 0.19;
+    // Steering wheel rim grip anchors on the rim centreline (src/sim/steeringWheel.ts) at ~10 and 2 o'clock
+    const WHEEL_RIM_RADIUS = RIM_RADIUS;
     const BASE_GRIP_ANGLE = (55 * Math.PI) / 180;
     const MAX_GRIP_FOLLOW = 0.68;
     const gripLeftAnchor = new THREE.Object3D();

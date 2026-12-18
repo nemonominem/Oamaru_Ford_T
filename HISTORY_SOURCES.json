@@ -1,12 +1,12 @@
 {
   "about": "Generated from HISTORY.md by tools/build_history_sources.py. Do not edit by hand: edit HISTORY.md and rerun. One record per finding, sources split and linked, for the source log and the future freeze-and-point history cards (HISTORY_CARDS.json).",
-  "count": 72,
+  "count": 73,
   "summary": {
     "by_status": {
       "partly": 1,
       "refuted": 4,
       "unverified": 7,
-      "verified": 60
+      "verified": 61
     },
     "sources_needing_a_link": [
       "H-001: Wikipedia, Trams in New Zealand (Oamaru not listed; 1914 systems: Auckland, Wellington, Christchurch, Dunedin, Invercargill, Napier, Whanganui, Gisborne)",
@@ -2107,6 +2107,47 @@
             "H-040",
             "H-064"
           ],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-072",
+      "domain": "9. Vehicles and the Ford T",
+      "topic": "Ford T",
+      "claim": "1914 Model T steering wheel",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "15 in wooden rim on a four-spoke iron spider, both painted black in 1914; spark and throttle levers brass-plated. The brass spider and varnished rim belong to 1909-1913 cars (a brass-spider photo Gilles offered on 18 Dec 2026 is of that era). Spokes dished down to a hub on the column top; quadrant under the wheel (H-024). Used by src/sim/steeringWheel.ts (U-056)",
+      "sources": [
+        {
+          "label": "fordmodelt.net, 1914 Model T (steering wheel 15 in, wood, painted black; iron spider painted black; brass-plated spark and throttle levers), fordmodelt.net/1914.htm",
+          "type": "other",
+          "links": [
+            "https://fordmodelt.net",
+            "https://fordmodelt.net/1914.htm"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "fordmodelt.net, 1916 Model T, fordmodelt.net/1916.htm",
+          "type": "other",
+          "links": [
+            "https://fordmodelt.net",
+            "https://fordmodelt.net/1916.htm"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "MTFCA forum, 1914 steering wheel paint procedure (K. Townsend: \"in 1914 the entire steering wheel assembly is painted black. No brass spider. No varnished rim.\"), mtfca.com/phpBB3/viewtopic.php?p=186204",
+          "type": "other",
+          "links": [
+            "https://mtfca.com/phpBB3/viewtopic.php?p=186204"
+          ],
+          "findings": [],
           "needs_link": false
         }
       ],

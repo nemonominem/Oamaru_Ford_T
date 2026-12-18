@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { STEERING_MOUNT, STEERING_WHEEL, buildSteeringWheel, columnAxis, wheelCentre } from './steeringWheel';
 import { KiwiDriverRig, createCharacterPool } from './characterModels';
 import { loadModel } from './assetModels';
 import { adoptSkinnedDriver } from './driverRig';
@@ -683,30 +684,32 @@ gl_FragColor.a *= beamShaft;`
   });
 
   // 8. Right-Hand Drive (NZ) Steering Column, Pedals & Handbrake Lever
-  const column = new THREE.Mesh(track(new THREE.CylinderGeometry(0.022, 0.022, 0.74, 10)), polishedBrass);
-  column.position.set(-0.23, 0.944, 0.203);
-  column.rotation.x = -0.77;
+  // 1914: wooden rim and iron spider both painted black, black column tube; only the spark and throttle levers are
+  // brass (HISTORY.md H-072, src/sim/steeringWheel.ts).
+  const blackEnamel = track(new THREE.MeshStandardMaterial({ color: 0x141312, roughness: 0.38, metalness: 0.15 }));
+  const blackRim = track(new THREE.MeshStandardMaterial({ color: 0x0f0e0d, roughness: 0.3, metalness: 0.0 }));
+  // Column from the steering box up to the hub (STEERING_MOUNT); the wheel and quadrant hang off the same axis.
+  const steerAxis = columnAxis();
+  const columnLen = STEERING_MOUNT.wheelAlongColumn - STEERING_WHEEL.dish;
+  const column = new THREE.Mesh(
+    track(new THREE.CylinderGeometry(STEERING_MOUNT.columnRadius, STEERING_MOUNT.columnRadius, columnLen, 10)),
+    blackEnamel
+  );
+  column.position.copy(STEERING_MOUNT.columnFoot).addScaledVector(steerAxis, columnLen / 2);
+  column.rotation.x = -STEERING_MOUNT.tilt;
   chassisGroup.add(column);
 
   const steeringWheel = new THREE.Group();
-  steeringWheel.position.set(-0.23, 1.210, -0.055);
-  steeringWheel.rotation.x = -0.77;
-
-  const wheelRim = new THREE.Mesh(track(new THREE.TorusGeometry(0.19, 0.018, 10, 28)), hickoryWood);
-  wheelRim.rotation.x = Math.PI / 2;
-  steeringWheel.add(wheelRim);
-
-  for (let s = 0; s < 4; s++) {
-    const spoke = new THREE.Mesh(track(new THREE.BoxGeometry(0.018, 0.012, 0.36)), polishedBrass);
-    spoke.rotation.y = (s * Math.PI) / 4;
-    steeringWheel.add(spoke);
-  }
+  steeringWheel.name = 'steering-wheel';
+  steeringWheel.position.copy(wheelCentre());
+  steeringWheel.rotation.x = -STEERING_MOUNT.tilt;
+  buildSteeringWheel(steeringWheel, { rim: blackRim, spider: blackEnamel, nut: blackEnamel }, track);
   chassisGroup.add(steeringWheel);
 
   // Brass Steering Column Quadrant + Spark Advance (Left/+X) & Hand Throttle (Right/-X) Levers
   const quadrantGroup = new THREE.Group();
-  quadrantGroup.position.set(-0.23, 1.178, -0.024);
-  quadrantGroup.rotation.x = -0.77;
+  quadrantGroup.position.copy(wheelCentre()).addScaledVector(steerAxis, -STEERING_MOUNT.quadrantBelowWheel);
+  quadrantGroup.rotation.x = -STEERING_MOUNT.tilt;
   const quadrantArc = new THREE.Mesh(
     track(new THREE.TorusGeometry(0.085, 0.008, 6, 18, Math.PI)),
     instrumentHighlightMats.sparkThrottle

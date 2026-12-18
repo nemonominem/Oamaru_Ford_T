@@ -43,7 +43,8 @@ test('U-035 skinned driver and Arthur keep both hands on the rim from full left 
     const THREE = await import('three');
     const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
     const { buildFordModelT } = await import('../src/sim/modelTGeometry.ts');
-    const { RIM_RADIUS, gripAngle } = await import('../src/sim/driverRig.ts');
+    const { RIM_RADIUS } = await import('../src/sim/driverRig.ts');
+    const { spokeDistance, HAND_HALF_SPAN, BAND_INNER, BAND_OUTER } = await import('../src/sim/gripPlanner.ts');
     const parse = (file) =>
       new Promise((resolve, reject) => {
         const b = readFileSync(join(ROOT, file));
@@ -70,9 +71,11 @@ test('U-035 skinned driver and Arthur keep both hands on the rim from full left 
         const rot = -MAX_LOCK_RAD + (2 * MAX_LOCK_RAD * i) / 14;
         wheel.rotation.y = rot;
         modelT.chassisGroup.updateMatrixWorld(true);
-        modelT.updateOccupants(6, 0, rot / 2.2, 1.0 + i * 0.1, 0, 0, 0);
+        // One second per step: any re-grip has finished, so both hands are closed on the rim.
+        modelT.updateOccupants(6, 0, rot / 2.2, 1.0 + i, 0, 0, 0);
+        modelT.updateOccupants(6, 0, rot / 2.2, 1.5 + i, 0, 0, 0);
         modelT.chassisGroup.updateMatrixWorld(true);
-        // Rim frame: the wheel's own matrix (it spins about its local Y; the rim is the r = 0.19 circle in XZ).
+        // Rim frame: the wheel's own matrix (it spins about its local Y; the rim is the RIM_RADIUS circle in XZ).
         const invWheel = new THREE.Matrix4().copy(wheel.matrixWorld).invert();
         for (const side of ['L', 'R']) {
           const grip = drv.grips[side];
@@ -117,19 +120,20 @@ test('U-035 skinned driver and Arthur keep both hands on the rim from full left 
             }
           }
         });
-        // The hands turn with the wheel: their wheel-local angles do not change.
+        // Each hand holds where GripPlanner says, in a spoke gap and on its own side of the wheel.
         const angle = (side) => {
           const p = drv.grips[side].getWorldPosition(new THREE.Vector3()).applyMatrix4(invWheel);
           return Math.atan2(p.x, p.z);
         };
-        // gripAngle is measured in the non-spinning wheel plane; wheel-local angle = gripAngle - rot.
         for (const side of ['L', 'R']) {
-          const want = gripAngle(side, rot) - rot;
-          assert.ok(Math.abs(angle(side) - want) < 0.02, `${who} ${side} grip at the wrong place on the rim`);
-          if (Math.abs(rot) <= (20 * Math.PI) / 180) {
-            const base = ((side === 'L' ? 55 : -55) * Math.PI) / 180;
-            assert.ok(Math.abs(angle(side) - base) < 0.02, `${who} ${side} grip should not slide within 20 deg of turn`);
-          }
+          const hold = drv.lastHolds[side];
+          assert.equal(hold.moving, false);
+          const local = angle(side);
+          const want = Math.atan2(Math.sin(hold.plane - rot), Math.cos(hold.plane - rot));
+          assert.ok(Math.abs(local - want) < 0.02, `${who} ${side} grip at the wrong place on the rim`);
+          assert.ok(spokeDistance(local) >= HAND_HALF_SPAN - 0.02, `${who} ${side} hand on a spoke: local ${(local * 57.3).toFixed(1)} plane ${(hold.plane * 57.3).toFixed(1)} rot ${(rot * 57.3).toFixed(1)}`);
+          const fromTop = (side === 'L' ? 1 : -1) * hold.plane;
+          assert.ok(fromTop >= BAND_INNER - 1e-6 && fromTop <= BAND_OUTER + 1e-6, `${who} ${side} hand off its side`);
         }
       }
       assert.ok(worst < MAX_RIM_ERROR_M && worstAlign > MIN_AXIS_ALIGN);
@@ -137,4 +141,129 @@ test('U-035 skinned driver and Arthur keep both hands on the rim from full left 
   } finally {
     restore();
   }
+});
+
+// U-057 (Gilles, 18 Dec 2026: "the arms and hands are awful"): the hands sat behind the rim, palms towards the driver,
+// with the forearms passing under the spokes. These checks pin down the grip itself, across the whole lock:
+//   - the wrist is on the driver's side of the rim plane (the hand holds the rim from his side, knuckles on top);
+//   - the knuckles point away from the driver and outward (palm onto the rim, never towards him);
+//   - no vertex of the arms mesh (sleeves, cuffs, hands) is inside a spoke;
+//   - the wrist bends less than 110 degrees between forearm and hand axes (the gauntlet covers the joint);
+//   - the Blender hands are built round the rim's real section (spec gripBarRadius = GRIP_BAR_RADIUS).
+test('U-057 hands hold the rim from the driver side, clear of the spokes, across full lock', async () => {
+  const restore = stubDocument();
+  try {
+    const THREE = await import('three');
+    const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
+    const { buildFordModelT } = await import('../src/sim/modelTGeometry.ts');
+    const { GRIP_TUNING } = await import('../src/sim/driverRig.ts');
+    const { STEERING_WHEEL, GRIP_BAR_RADIUS, spokeCurve } = await import('../src/sim/steeringWheel.ts');
+    const parse = (file) =>
+      new Promise((resolve, reject) => {
+        const b = readFileSync(join(ROOT, file));
+        new GLTFLoader().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '', resolve, reject);
+      });
+    for (const spec of ['driver-farmer-1914', 'driver-mechanic-1914']) {
+      const s = JSON.parse(readFileSync(join(ROOT, `tools/assets/specs/${spec}.json`), 'utf8'));
+      assert.ok(Math.abs(s.figure.gripBarRadius - GRIP_BAR_RADIUS) < 2e-4, `${spec} gripBarRadius != GRIP_BAR_RADIUS`);
+    }
+    // Spoke centrelines, wheel-local, sampled every few millimetres.
+    const spokePts = STEERING_WHEEL.spokeAngles.flatMap((a) => spokeCurve(a).getSpacedPoints(60));
+    const SPOKE_CLEAR = STEERING_WHEEL.spokeWidth / 2 + 0.002;
+    const MAX_LOCK_RAD = 0.56 * 2.2;
+    const modelT = buildFordModelT();
+    const wheel = modelT.steeringWheel;
+    for (const [who, mode, file] of [
+      ['player', 'player-driver', 'public/models/driver-farmer-1914.glb'],
+      ['arthur', 'arthur-driver', 'public/models/driver-mechanic-1914.glb'],
+    ]) {
+      const drv = modelT.adoptDriverModel(who, await parse(file));
+      modelT.setOccupantMode(mode, false);
+      for (let i = 0; i <= 10; i++) {
+        const rot = -MAX_LOCK_RAD + (2 * MAX_LOCK_RAD * i) / 10;
+        wheel.rotation.y = rot;
+        modelT.chassisGroup.updateMatrixWorld(true);
+        // Two updates half a second apart: any re-grip the turn started has finished.
+        modelT.updateOccupants(0, 0, rot / 2.2, 1 + i, 0, 0, 0);
+        modelT.updateOccupants(0, 0, rot / 2.2, 1.5 + i, 0, 0, 0);
+        modelT.chassisGroup.updateMatrixWorld(true);
+        const invWheel = new THREE.Matrix4().copy(wheel.matrixWorld).invert();
+        const at = `${who} at wheel ${((rot * 180) / Math.PI).toFixed(0)} deg`;
+        for (const side of ['L', 'R']) {
+          const pos = (n) => drv.figure.getObjectByName(n).getWorldPosition(new THREE.Vector3());
+          const wrist = pos(`hand_${side}`);
+          const wl = wrist.clone().applyMatrix4(invWheel);
+          assert.ok(wl.y > 0.012, `${at}: ${side} wrist ${(wl.y * 1000).toFixed(0)} mm from the rim plane, not on the driver's side`);
+          assert.equal(drv.lastRoll[side], GRIP_TUNING.handRoll);
+          const fore = wrist.clone().sub(pos(`forearm_${side}`)).normalize();
+          const hand = drv.figure.getObjectByName(`hand_${side}`);
+          const knuckles = new THREE.Vector3(0, 1, 0).transformDirection(hand.matrixWorld); // bone axis, wrist -> knuckles
+          const bend = (Math.acos(THREE.MathUtils.clamp(fore.dot(knuckles), -1, 1)) * 180) / Math.PI;
+          // Knuckles point away from the driver and out towards the rim: the back of the hand is what he sees.
+          const kl = knuckles.clone().transformDirection(invWheel);
+          const out = new THREE.Vector3(wl.x, 0, wl.z).normalize();
+          assert.ok(kl.y < -0.2 && kl.dot(out) > 0.2, `${at}: ${side} hand not over the rim from the driver's side`);
+          assert.ok(bend < 110, `${at}: ${side} wrist bent ${bend.toFixed(0)} deg`);
+        }
+        // Arms mesh (sleeves, cuffs, hands) against the spokes.
+        const v = new THREE.Vector3();
+        const toWheel = new THREE.Matrix4();
+        drv.armsGroup.traverse((o) => {
+          if (!o.isSkinnedMesh) return;
+          toWheel.multiplyMatrices(invWheel, o.matrixWorld);
+          for (let k = 0; k < o.geometry.attributes.position.count; k += 2) {
+            o.getVertexPosition(k, v).applyMatrix4(toWheel);
+            if (Math.hypot(v.x, v.z) > 0.17 || v.y < -0.05 || v.y > 0.03) continue;
+            for (const p of spokePts) {
+              assert.ok(v.distanceToSquared(p) > SPOKE_CLEAR * SPOKE_CLEAR, `${at}: ${o.name} vertex inside a spoke at r ${Math.hypot(v.x, v.z).toFixed(3)} y ${v.y.toFixed(3)} angle ${((Math.atan2(v.x, v.z) * 180) / Math.PI).toFixed(0)} spoke pt ${p.toArray().map((c) => c.toFixed(3))}`);
+            }
+          }
+        });
+      }
+    }
+  } finally {
+    restore();
+  }
+});
+
+test('U-057 GripPlanner: hands turn with the wheel near centre, re-grip in a spoke gap past their band', async () => {
+  const { GripPlanner, HOME, REGRIP_SECONDS, spokeDistance, HAND_HALF_SPAN, BAND_INNER, BAND_OUTER } = await import(
+    '../src/sim/gripPlanner.ts'
+  );
+  const p = new GripPlanner();
+  // Small turns: both hands keep their hold in the wheel's frame (plane angle = home + turn), no re-grip.
+  let t = 0;
+  for (const deg of [0, 10, 20, 0, -20, -10, 0]) {
+    const rot = (deg * Math.PI) / 180;
+    const h = p.update(rot, (t += 0.05));
+    assert.ok(Math.abs(h.L.plane - (HOME + rot)) < 1e-9 && Math.abs(h.R.plane - (-HOME + rot)) < 1e-9, `turn ${deg}`);
+    assert.ok(!h.L.moving && !h.R.moving);
+  }
+  // A slow full turn each way: at every step either a hand is mid re-grip (lifted, moving) or it is closed on the
+  // rim in a gap, on its own side; and each re-grip ends within REGRIP_SECONDS.
+  let regrips = 0;
+  for (const dir of [1, -1, 1]) {
+    for (let i = 0; i <= 60; i++) {
+      const rot = (dir * (i / 60) * 71 * Math.PI) / 180;
+      const h = p.update(rot, (t += 1 / 30));
+      for (const side of ['L', 'R']) {
+        const hold = h[side];
+        if (hold.moving) {
+          assert.ok(hold.lift >= 0 && hold.lift <= 1);
+          if (hold.lift > 0.99) regrips++;
+          continue;
+        }
+        assert.equal(hold.lift, 0);
+        const local = hold.plane - rot;
+        assert.ok(spokeDistance(local) >= HAND_HALF_SPAN - 1e-6, `${side} on a spoke at ${dir * i}`);
+        const fromTop = (side === 'L' ? 1 : -1) * hold.plane;
+        assert.ok(fromTop >= BAND_INNER - 1e-6 && fromTop <= BAND_OUTER + 1e-6, `${side} off its side at ${dir * i}`);
+      }
+    }
+  }
+  assert.ok(regrips > 0, 'a full turn should make the hands re-grip');
+  // A jump back in time settles any re-grip at once.
+  p.update(1.2, (t += REGRIP_SECONDS / 3));
+  const h = p.update(0, 0);
+  assert.ok(!h.L.moving && !h.R.moving);
 });
