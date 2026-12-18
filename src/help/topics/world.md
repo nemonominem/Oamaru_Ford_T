@@ -8,7 +8,7 @@ Allows Otago weather to shift naturally according to the chosen time of year, or
 
 ## Weather Condition {#weather-condition}
 
-Selects **Sun**, **Cloud**, **Rain**, **Snow**, or **Wind**. Rain wets the macadam and cobbles, reducing stopping and cornering traction; snow coats the ground and thickens coastal mist to low visibility; wind sways coastal foliage and gulls.
+Selects **Sun**, **Cloud**, **Rain**, **Snow**, or **Wind**. Rain wets the road surfaces, reducing stopping and cornering traction; snow coats the ground and thickens coastal mist to low visibility; wind sways coastal foliage and gulls.
 
 ## Daylight Preset {#daylight-preset}
 
@@ -16,7 +16,7 @@ Jumps straight to **Day**, **Dusk**, or **Night** lighting, or engages **Cycle**
 
 ## Time of Day {#time-of-day}
 
-Sets the twenty-four-hour clock directly. At dusk and night, borough gas streetlamps glow amber along the kerbs, the Opera House shows its private electric lights, and the Model T's acetylene and side lamps illuminate the road ahead.
+Sets the twenty-four-hour clock directly. At dusk and night, borough gas streetlamps light along the kerbs, the Opera House shows its private electric lights, and the Model T's lamps illuminate the road ahead.
 
 ## Season Date {#season-date}
 
