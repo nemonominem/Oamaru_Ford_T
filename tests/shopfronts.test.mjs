@@ -10,6 +10,7 @@ import {
   layoutShopfronts,
 } from '../src/sim/shopfrontPlan.ts';
 import { STATIC_PROP_COLLIDERS, WORLD_COLLIDERS } from '../src/sim/terrain.ts';
+import { MODEL_T_FOOTPRINT } from '../src/sim/carFootprint.ts';
 
 const history = readFileSync(new URL('../HISTORY.md', import.meta.url), 'utf8');
 const h062 = history.split('\n').find((l) => l.startsWith('| H-062 |'));
@@ -76,6 +77,30 @@ test('C-122: no veranda post stands in a tree guard or telegraph pole', () => {
       for (const c of STATIC_PROP_COLLIDERS) {
         const d = Math.hypot(c.x - p.x, c.z - p.z);
         assert.ok(d >= c.radius + VERANDA.postSizeM * 0.5, `${l.slot.id} post (${p.x}, ${p.z}) inside ${c.label} at (${c.x}, ${c.z})`);
+      }
+    }
+  }
+});
+
+test('C-122: posts stand on the kerb, off the walkers\' lines and outside the car at the C-123 footpath spots', () => {
+  // Car spots from the C-123 smoke step (tests/smoke.mjs): the car pulled up on the east footpath, yaw 0 (facing +z).
+  const carSpots = [
+    { name: 'mrs-kensington-pickup', x: -95.4, z: -18.3 },
+    { name: 'thames-tree-guard', x: -95.3, z: -26.6 },
+  ];
+  const walkerLines = [-95.2, -95.55, -112.8]; // footpath walker x lines in oamaruTraffic.ts
+  const half = VERANDA.postSizeM * 0.5;
+  const fp = MODEL_T_FOOTPRINT;
+  for (const l of layoutShopfronts()) {
+    const kerb = THAMES_CARRIAGEWAY_X[l.slot.side];
+    for (const p of l.posts) {
+      const inFromKerb = (p.x - kerb) * -l.outward;
+      assert.ok(inFromKerb >= half && inFromKerb <= 0.25, `${l.slot.id} post at x ${p.x} is not on the kerb (${inFromKerb.toFixed(2)} m in)`);
+      for (const wx of walkerLines) assert.ok(Math.abs(p.x - wx) >= 0.45, `${l.slot.id} post at x ${p.x} stands in the walkers' line x ${wx}`);
+      for (const c of carSpots) {
+        const inside =
+          Math.abs(p.x - c.x) < fp.halfWidth + half + 0.05 && p.z > c.z - fp.rear - half - 0.05 && p.z < c.z + fp.front + half + 0.05;
+        assert.ok(!inside, `${l.slot.id} post (${p.x}, ${p.z}) is inside the car at ${c.name}`);
       }
     }
   }

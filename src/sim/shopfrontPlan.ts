@@ -47,10 +47,17 @@ export const THAMES_FRONT_X: Record<StreetSide, number> = { east: -92, west: -11
 export const THAMES_CARRIAGEWAY_X: Record<StreetSide, number> = { east: -96.5, west: -111.5 };
 
 export const VERANDA = {
-  /** Wall to the outer face of the fascia. */
-  depthM: 3.2,
-  /** Posts stand this far out from the wall (just inside the fascia). */
-  postOutM: 3.1,
+  /**
+   * The veranda reaches the kerb, as in the Thames St photographs (H-039): the fascia's outer face
+   * stops this far inside the kerb line, so nothing overhangs the carriageway.
+   */
+  edgeInsetFromKerbM: 0.04,
+  /**
+   * Post centres stand on the kerb stone, this far inside the kerb line. That keeps the footpath
+   * clear for walkers (their lines run at x -95.2 and -112.8) and for the car pulled up on the
+   * footpath at a pickup or against a tree guard (C-123 smoke spots).
+   */
+  postInsetFromKerbM: 0.12,
   postSizeM: 0.12,
   maxPostSpacingM: 3.3,
   /** Clearance between a veranda post and any declared street post (tree guard, telegraph pole). */
@@ -113,10 +120,20 @@ export interface ShopLayout {
   fasciaAspect: number;
 }
 
-/** Posts at the veranda edge, at most `maxPostSpacingM` apart, kept clear of declared street posts. */
+/** Posts on the kerb, at most `maxPostSpacingM` apart, kept clear of declared street posts. */
+/** Wall to the fascia's outer face on one side of the street: the footpath width less the inset. */
+export function verandaDepthM(side: StreetSide): number {
+  return Math.abs(THAMES_CARRIAGEWAY_X[side] - THAMES_FRONT_X[side]) - VERANDA.edgeInsetFromKerbM;
+}
+
+/** Wall to the post centres on one side of the street. */
+export function verandaPostOutM(side: StreetSide): number {
+  return Math.abs(THAMES_CARRIAGEWAY_X[side] - THAMES_FRONT_X[side]) - VERANDA.postInsetFromKerbM;
+}
+
 export function placeVerandaPosts(slot: ShopfrontSlot): { x: number; z: number }[] {
   const outward = slot.side === 'west' ? 1 : -1;
-  const x = THAMES_FRONT_X[slot.side] + outward * VERANDA.postOutM;
+  const x = THAMES_FRONT_X[slot.side] + outward * verandaPostOutM(slot.side);
   const inset = 0.18;
   const z0 = slot.zMin + inset;
   const z1 = slot.zMax - inset;
@@ -167,7 +184,7 @@ export function layoutShopfronts(slots: readonly ShopfrontSlot[] = SHOPFRONT_SLO
         zMin: slot.zMin,
         zMax: slot.zMax,
       },
-      verandaEdgeX: frontX + outward * VERANDA.depthM,
+      verandaEdgeX: frontX + outward * verandaDepthM(slot.side),
       posts: placeVerandaPosts(slot),
       fasciaAspect: (slot.zMax - slot.zMin) / (VERANDA.fasciaTopM - VERANDA.fasciaBottomM),
     };

@@ -187,7 +187,7 @@ export function buildVerandaShopfronts(opts: {
 
     // Veranda roof: corrugated iron falling from the wall to the fascia.
     const edgeX = l.verandaEdgeX;
-    const run = VERANDA.depthM - 0.06;
+    const run = Math.abs(edgeX - frontX) - 0.06;
     const drop = VERANDA.roofAtWallM - VERANDA.roofAtEdgeM;
     const roof = new THREE.BoxGeometry(Math.hypot(run, drop), 0.05, width - 0.04);
     roof.rotateZ(outward === -1 ? Math.atan2(drop, run) : -Math.atan2(drop, run));
