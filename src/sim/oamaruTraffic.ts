@@ -1602,7 +1602,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         { dx: 0.6, dz: -0.1, yaw: 0.1, style: 'newsboy', mode: 'cheering' },
       ],
     },
-    // Steam Flour Mill & Overbridge Spectators
+    // Steam Flour Mill Spectators
     {
       cx: -95.2,
       cz: -124,

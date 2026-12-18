@@ -186,8 +186,8 @@ const TOUR_LAP_BEATS: readonly TourLapBeat[] = [
   {
     id: 'lap-severn',
     atDistMeters: 620,
-    chapterTitle: 'Severn Street · N.Z.R. Overbridge & Crossing',
-    line: "Coasting down Severn Street past the N.Z.R. Railway Overbridge. Keep an ear out for the NZR steam locomotive whistle at the crossing, and feather the right brake pedal gently on wet stones.",
+    chapterTitle: 'Severn Street · Wet Stones',
+    line: "Coasting down Severn Street now. Keep an ear out for the NZR shunting engine's whistle down at the harbour siding, and feather the right brake pedal gently on wet stones.",
     controlHint: 'S brakes smoothly without locking the rear wheels',
     highlightKey: 'pedals',
   },
