@@ -1,0 +1,65 @@
+// Driver rig bench (U-057): the Model T and its skinned driver alone, under plain light, with the camera and the
+// steering lock taken from the URL. For close looks at hands, arms and wheel that the game cameras cannot give.
+// Served by the Vite dev server: http://localhost:3000/tools/visual/rigbench/?steer=0.3&cam=driver
+//   steer  front-wheel angle in radians (physics max 0.56; the rim turns 2.2x)
+//   cam    driver | over | side | front | free (free: eye=x,y,z&at=x,y,z in chassis metres)
+//   who    player | arthur
+// window.__rigReady turns true once the driver GLB is on and a frame has been drawn.
+import * as THREE from 'three';
+import { buildFordModelT } from '../../../src/sim/modelTGeometry';
+
+const q = new URLSearchParams(location.search);
+const steer = Number(q.get('steer') ?? 0);
+const who = (q.get('who') ?? 'player') as 'player' | 'arthur';
+const W = Number(q.get('w') ?? 960);
+const H = Number(q.get('h') ?? 600);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(W, H);
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xcfd6da);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8070, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+sun.position.set(2, 5, 3);
+scene.add(sun);
+
+const car = buildFordModelT(false);
+scene.add(car.chassisGroup);
+car.setOccupantMode(who === 'player' ? 'player-driver' : 'arthur-driver', q.get('first') === '1');
+
+// Cameras in chassis metres (+X car's left, +Y up, +Z forward). Driver's eye: the cockpit camera's seat point.
+const CAMS: Record<string, [number[], number[], number]> = {
+  driver: [[-0.23, 1.62, -0.42], [-0.23, 1.15, 0.25], 62],
+  over: [[-0.23, 1.75, -0.25], [-0.23, 1.2, 0.0], 50],
+  side: [[-1.4, 1.35, -0.05], [-0.23, 1.15, -0.1], 40],
+  front: [[-0.23, 1.45, 0.75], [-0.23, 1.15, -0.2], 50],
+};
+let eye: number[], at: number[], fov: number;
+if (q.get('cam') === 'free') {
+  eye = (q.get('eye') ?? '-0.23,1.6,-0.4').split(',').map(Number);
+  at = (q.get('at') ?? '-0.23,1.2,0').split(',').map(Number);
+  fov = Number(q.get('fov') ?? 50);
+} else {
+  [eye, at, fov] = CAMS[q.get('cam') ?? 'driver'] ?? CAMS.driver;
+}
+const camera = new THREE.PerspectiveCamera(fov, W / H, 0.05, 50);
+camera.position.fromArray(eye);
+camera.lookAt(new THREE.Vector3().fromArray(at));
+
+const pose = () => {
+  car.steeringWheel.rotation.y = steer * 2.2;
+  car.chassisGroup.updateMatrixWorld(true);
+  car.updateOccupants(0, 0, steer, performance.now() / 1000, 0, 0, 0);
+  car.chassisGroup.updateMatrixWorld(true);
+};
+let frames = 0;
+const tick = () => {
+  pose();
+  renderer.render(scene, camera);
+  const rig = who === 'player' ? car.driverRig : car.arthurDriverRig;
+  if (rig.skinned && ++frames > 30) (window as unknown as { __rigReady: boolean }).__rigReady = true;
+  requestAnimationFrame(tick);
+};
+tick();

@@ -31,9 +31,9 @@
       "id": "driver-farmer-1914",
       "spec": "tools/assets/specs/driver-farmer-1914.json",
       "output": "public/models/driver-farmer-1914.glb",
-      "triangles": 4452,
-      "bytes": 208488,
-      "sha256": "b18d713e3faee163e73ff60fdfed99e86c28c52021072ba2569ab05d1119ce37",
+      "triangles": 4468,
+      "bytes": 207672,
+      "sha256": "fb50d9f1b75794cfd54898d056484923388da62ffda026426493ba4d6ad6b532",
       "boundsMin": [
         -0.2731,
         0.0,
@@ -58,7 +58,7 @@
       ],
       "nodes": {
         "body": 2484,
-        "arms": 1968
+        "arms": 1984
       },
       "blender": "5.3.1",
       "bones": 20,
@@ -74,7 +74,7 @@
       "output": "public/models/driver-mechanic-1914.glb",
       "triangles": 4140,
       "bytes": 197836,
-      "sha256": "6faa2f5665f9bad23b4d00602da77e96622e5dc5ddcea29b4edba7c97d7ce099",
+      "sha256": "a0c2fab1b3489ed8f212820af2e7d974ac0a9b13e9fc8e3a8c27c8fbfad5d935",
       "boundsMin": [
         -0.2731,
         0.0,
