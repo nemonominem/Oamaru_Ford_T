@@ -1,11 +1,11 @@
 Finalised 15:16 18 Dec 2026 (Work pass, Mac; runs/2026-12-18-1516.md)
 
-**PROPOSED re-dating of overdue items (coordinator proposal 19 Dec 00:45 NZ, NOT Gilles's decision; the 09:16 Duet pass applies it to the ISSUES.md Schedule by docs PR unless it finds a reason not to, and says so in its run log):**
+**PROPOSED re-dating of overdue items (coordinator proposal 19 Dec 00:45 NZ, NOT Gilles's decision; the 15:16 Work pass owns checking and planning (Gilles 19 Dec 00:46 NZ): it reviews this, dates every overdue item in SCHEDULE.md on qa and records it in its run log; the 09:16 Duet pass only builds, and copies SCHEDULE.md into the ISSUES.md Schedule by its next docs PR without re-planning):**
 - U-051 car inside a wall, U-055 sideways slide, C-014 slide speed, C-015 rain/snow grip: folded into the C-098 Rapier vs Jolt bake-off, Tue 22 Dec (Duet pass).
 - C-026 railway part 2 (level crossing): next Duet item after the bake-off.
 - C-043 input replays, C-033 recording frame rate, C-044 reference shots: evening Gemini slice, only where the files are Gemini-safe (not engine, QA or visual-overhaul files); the 15:16 pass checks each before it goes into PLAN_TONIGHT.md.
 - U-019 cats and the Blender Model T parts 1-3: wait for the Touring research.
-- C-092 part 2 and C-093 parts 1-2: not covered by this proposal; the 09:16 pass dates them.
+- C-092 part 2 and C-093 parts 1-2: not covered by this proposal; the 15:16 pass dates them.
 
 # PLAN_TONIGHT.md - Fri 18 Dec 2026 evening Mac run (21:16 NZ) - FINAL
 
