@@ -44,6 +44,7 @@ Every Markdown file in this repository has one dedicated job so humans and codin
 - **[`PERSONALITIES.md`](./PERSONALITIES.md)** — Character profiles, speaking styles, and voice rules for all 5 passengers and key town figures.
 
 ### Technical, Visual & Platform Specs
+- **[`docs/TECHNICAL.md`](./docs/TECHNICAL.md)** — Technical paper: engine decision, layers and single data sources, simulation and collisions, rendering pipelines, verification stages, open proofs of concept and structural debts.
 - **[`plans/visuals/PLAN.md`](./plans/visuals/PLAN.md)** — Ordered Three.js shader/rendering pass architecture and strict visual boundaries (e.g., restrained outdoor light, no town-wide bloom).
 - **[`PLATFORM.md`](./PLATFORM.md)** — Desktop keyboard shortcuts, mobile touch controls, and hardware vs. software-GL compatibility matrix.
 
