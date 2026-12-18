@@ -138,5 +138,10 @@
   "date": "2026-12-17",
   "decision": "Thames St gets new veranda shopfronts with fascia signs (C-122), built after Gilles's go on C-116 and before C-117, H-062 names only, blank fascia where no source exists. Gilles gave this choice to Claude.",
   "source": "T-006, 17 Dec ~08:30 NZ; ISSUES.md C-122 (PR #29)"
+ },
+ {
+  "date": "2026-12-19",
+  "decision": "From the 19 Dec tech watch, adopt three ideas from Nocturne (a three.js 1930s city game): a trial of CC0 scanned stone and road textures on the C-116 block (C-126, held for Gilles), CMU motion-capture walk cycles for Blender people (C-127), and a read of Nocturne's render code before the C-118 bake (C-128, ideas only, no code copied).",
+  "source": "Gilles 19 Dec ~12:40 NZ ('Yes'); main: ISSUES.md C-126 to C-128 (PR #45)"
  }
 ]

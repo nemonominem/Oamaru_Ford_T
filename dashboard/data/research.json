@@ -40,5 +40,11 @@
   "date": "2026-12-15",
   "where": "main: MOOD.md (PR #25); HISTORY.md H-052..H-058",
   "summary": "Zones, countryside, day and week rhythm, bells and seasons, every line tagged verified, unverified, licence or design. Nine gaps; top five: hour and day rhythm (nothing reads the weekday), Post Office hour bell (1903 bells, the game plays a random chime), the three churches, countryside hedges and life, chimney smoke. Open questions (shop hours, bells, sale days, houses, countryside) wait on archive access and the old-photo review."
+ },
+ {
+  "title": "Tech watch: eight X posts (19 Dec)",
+  "date": "2026-12-19",
+  "where": "thread 'Check eight X posts for ideas for the game'; main: ISSUES.md C-126 to C-128",
+  "summary": "Only Nocturne (patch.gg, three.js r187 + Vite) helps: CC0 scans (Poly Haven, ambientCG), CMU mocap, pre-computed light maps. Not useful now: Meta Muse Video 2, Dimillian's WebGPU lighting demo (no code), Coldwave Rust engine (replay already C-043), the GPT-6.3 Astra prompting course (we already run its loop), a Blender .blend world skill, an Athena demo, Anthropic's Rattle (research preview; no help for Tauri)."
  }
 ]
