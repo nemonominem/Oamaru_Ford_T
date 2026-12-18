@@ -165,7 +165,24 @@ export type ObstructionKind =
   | 'wheelbarrow'
   | 'sawhorse'
   | 'milk-churns'
-  | 'branch';
+  | 'branch'
+  | 'dray-spill';
+
+/**
+ * Where each obstruction kind may lie, by road surface (C-125). A fallen branch needs trees overhead, so it
+ * belongs on the gravel country and summit roads only; a town street gets town litter (a carrier's spilt
+ * load, crates, bales). tests/sim.test.mjs checks every ROAD_OBSTRUCTIONS entry against this table, so a
+ * new entry on the wrong surface fails the test instead of reaching the game.
+ */
+export const OBSTRUCTION_SURFACES: Readonly<Record<ObstructionKind, readonly SurfaceType[]>> = {
+  crate: ['macadam', 'cobbles', 'gravel', 'wharf'],
+  'wool-bales': ['macadam', 'cobbles', 'gravel', 'wharf'],
+  wheelbarrow: ['macadam', 'cobbles', 'gravel'],
+  sawhorse: ['macadam', 'cobbles', 'gravel'],
+  'milk-churns': ['macadam', 'cobbles', 'gravel', 'wharf'],
+  branch: ['gravel', 'mud', 'grass'],
+  'dray-spill': ['macadam', 'cobbles', 'gravel'],
+};
 
 export interface RoadObstruction {
   id: string;
@@ -204,7 +221,8 @@ export const ROAD_OBSTRUCTIONS: RoadObstruction[] = [
   { id: 'obs-churns-quay', x: 99.2, z: 48, radius: 0.65, yaw: 0.6, kind: 'milk-churns' },
   { id: 'obs-wool-wanbrow', x: 56, z: 122.4, radius: 0.82, yaw: -0.22, kind: 'wool-bales' },
   { id: 'obs-barrow-wanbrow', x: -46, z: 118.0, radius: 0.72, yaw: 0.48, kind: 'wheelbarrow' },
-  { id: 'obs-branch-severn', x: -156.5, z: 46, radius: 0.88, yaw: 0.32, kind: 'branch' },
+  // C-125: was a fallen branch, with no tree in sight on a residential town street (MOOD 2.5).
+  { id: 'obs-spill-severn', x: -156.5, z: 46, radius: 0.88, yaw: 0.32, kind: 'dray-spill' },
   { id: 'obs-crate-itchen', x: -134, z: -63.8, radius: 0.68, yaw: -0.4, kind: 'crate' },
   { id: 'obs-sawhorse-thames', x: -104.0, z: -16, radius: 0.85, yaw: 0.15, kind: 'sawhorse' },
   { id: 'obs-churns-summit', x: -42, z: 200.4, radius: 0.65, yaw: 0.2, kind: 'milk-churns' },

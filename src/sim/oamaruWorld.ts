@@ -664,7 +664,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     group.add(phGroup);
   }
 
-  // Occasional Small Road Obstructions (crates, wool bales, barrows, sawhorses, milk churns, branches)
+  // Occasional Small Road Obstructions (crates, wool bales, barrows, sawhorses, milk churns, a dray's spilt load in town, branches on country roads only)
   const crateWoodMat = track(new THREE.MeshStandardMaterial({ color: 0x87623a, roughness: 0.86 }));
   const woolBurlapMat = track(new THREE.MeshStandardMaterial({ color: 0xa8926d, roughness: 0.96 }));
   const sawhorsePaintMat = track(new THREE.MeshStandardMaterial({ color: 0x9b2f26, roughness: 0.76 }));
@@ -778,7 +778,45 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
         }
         oGroup.add(body, neck);
       });
-    } else {
+    } else if (obs.kind === 'dray-spill') {
+      // C-125: part of a carrier's load slid off the tail of a dray: sawn deals and a chaff sack, one deal
+      // fallen across the sack so the heap stands up off the road and reads from the driver's seat.
+      // Shares the crate timber and wool-bale burlap materials (C-116 rule 1: no new inline materials).
+      // Deal: 1.8 m x 0.225 m x 0.075 m (6 ft of 9 x 3 in).
+      const DEAL_T = 0.075;
+      const dealGeo = track(new THREE.BoxGeometry(1.8, DEAL_T, 0.225));
+      [
+        [0.02, -0.4, 0.05],
+        [0.1, 0.38, -0.07],
+      ].forEach(([px, pz, pyaw]) => {
+        const deal = new THREE.Mesh(dealGeo, crateWoodMat);
+        deal.position.set(px, DEAL_T * 0.5, pz);
+        deal.rotation.y = pyaw;
+        deal.castShadow = true;
+        deal.receiveShadow = true;
+        oGroup.add(deal);
+      });
+      // Chaff sack on its side between the two deals, slumped (local x is world up after the roll).
+      const SACK_R = 0.24;
+      const SACK_SLUMP = 0.7;
+      const sackTop = SACK_R * SACK_SLUMP * 2;
+      const sack = new THREE.Mesh(track(new THREE.CylinderGeometry(0.22, SACK_R, 0.72, 9)), woolBurlapMat);
+      sack.rotation.z = Math.PI / 2;
+      sack.scale.set(SACK_SLUMP, 1, 1);
+      sack.position.set(0.55, sackTop * 0.5, 0);
+      sack.castShadow = true;
+      const sackNeck = new THREE.Mesh(track(new THREE.CylinderGeometry(0.07, 0.15, 0.14, 8)), woolBurlapMat);
+      sackNeck.rotation.z = Math.PI / 2;
+      sackNeck.position.set(0.12, 0.13, 0);
+      oGroup.add(sack, sackNeck);
+      // Third deal: low end on the road, high end on the sack.
+      const tilt = Math.asin(sackTop / 1.8);
+      const leaning = new THREE.Mesh(dealGeo, crateWoodMat);
+      leaning.rotation.set(0, 0.12, tilt, 'YXZ');
+      leaning.position.set(0.85 - 0.9 * Math.cos(tilt), sackTop * 0.5 + DEAL_T * 0.5, -0.04);
+      leaning.castShadow = true;
+      oGroup.add(leaning);
+    } else if (obs.kind === 'branch') {
       const trunk = new THREE.Mesh(track(new THREE.CylinderGeometry(0.09, 0.15, 1.8, 7)), barkMat);
       trunk.rotation.z = Math.PI / 2 - 0.08;
       trunk.position.set(0, 0.16, 0);
@@ -789,6 +827,10 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       const tuft2 = new THREE.Mesh(track(new THREE.DodecahedronGeometry(0.28, 0)), foliageMat);
       tuft2.position.set(0.25, 0.28, -0.2);
       oGroup.add(trunk, tuft1, tuft2);
+    } else {
+      // C-125: every kind needs its own branch above; an unknown kind must not fall back to some other prop.
+      const unknownKind: never = obs.kind;
+      throw new Error(`Road obstruction ${obs.id}: no model for kind '${String(unknownKind)}'`);
     }
 
     group.add(oGroup);
