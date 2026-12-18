@@ -13,6 +13,7 @@ import {
   WHARF_MOORING_BOLLARDS,
   TREE_GUARD_COORDS,
   WHARF_DECK_SPEC,
+  MOORED_STEAMER_SPEC,
   checkTussockPlacement,
   getRenderedGroundHeight,
   getTerrainHeightAndSurface,
@@ -1470,8 +1471,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const shipGroup = new THREE.Group();
   // 13 Dec playtest: moored alongside the south face of Sumpter Wharf (deck edge z -7.2, hull half-beam 4.48,
   // fenders between) instead of riding 6.8 m off it; mooring lines are added once the hull is built.
-  const SHIP_Z = WHARF_DECK_SPEC.zMin - 4.48 - 0.55;
-  shipGroup.position.set(148, -1.1, SHIP_Z);
+  // Placement and the solid midbody live in MOORED_STEAMER_SPEC (terrain.ts), shared with the car's collider (U-031).
+  const SHIP_Z = MOORED_STEAMER_SPEC.z;
+  shipGroup.position.set(MOORED_STEAMER_SPEC.x, MOORED_STEAMER_SPEC.y, SHIP_Z);
   const hullMat = track(new THREE.MeshStandardMaterial({ color: 0x1d2227, roughness: 0.62, metalness: 0.28 }));
   const redOxide = track(new THREE.MeshStandardMaterial({ color: 0x6f2620, roughness: 0.72 }));
   const whiteDeck = track(new THREE.MeshStandardMaterial({ color: 0xe3ddd0, roughness: 0.75 }));

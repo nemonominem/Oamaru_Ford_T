@@ -1471,6 +1471,7 @@ export default function App() {
           headLookInputRef={headLookInputRef}
           onMouseLookLockChange={setMouseLookLockedSynced}
           onRestartRaceGrid={handleRestartRaceGrid}
+          onReturnToMainMenu={handleOpenTitle}
           recorderControlRef={recorderControlRef}
           gameStateHandleRef={gameStateHandleRef}
           onSyncFromGameState={handleSyncFromGameState}
