@@ -150,7 +150,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Dockworker',
-      text: 'Watch your brass lamps, mate—that iron lamp-post won’t step out of your way!',
+      text: 'Watch your brass lamps, sir—that iron lamp-post won’t step out of your way!',
     },
   ],
   speeding: [
@@ -168,7 +168,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Constable',
-      text: 'Ease off, sir! Eighteen miles an hour is quite brisk enough for Oamaru!',
+      text: 'Ease off, sir! That headlong pace is far too brisk for Oamaru streets!',
     },
     {
       role: 'Lady',
@@ -214,6 +214,14 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
       role: 'Dockworker',
       text: 'Steady on, driver! You’re churning up the turf like a stray plough!',
     },
+    {
+      role: 'Constable',
+      text: 'Keep those rubber tyres on the carriageway, sir—the town turf is no track!',
+    },
+    {
+      role: 'Dockworker',
+      text: 'Get out of the ditch, driver! You’ll bog your back axle in that damp clay!',
+    },
   ],
   hornSpam: [
     {
@@ -231,6 +239,14 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     {
       role: 'Lady',
       text: 'One squeeze is quite sufficient, driver—pray spare the rest of the street!',
+    },
+    {
+      role: 'Gentleman',
+      text: 'Desist with that infernal brass hooter, sir—we have ears of our own!',
+    },
+    {
+      role: 'Lady',
+      text: 'Mercy me, driver—this is a respectable street, not a foggy harbour!',
     },
   ],
   livestock: [
@@ -250,6 +266,14 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
       role: 'Constable',
       text: 'Slow down by the stock, sir! It’ll take three shepherds to gather those sheep!',
     },
+    {
+      role: 'Dockworker',
+      text: 'Hold hard, driver! You’ve scattered those prize sheep clear into the gorse bushes!',
+    },
+    {
+      role: 'Constable',
+      text: 'Have a care for the livestock, sir—the shepherd’s dog can barely keep pace with them!',
+    },
   ],
   piperHit: [
     {
@@ -268,6 +292,14 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
       role: 'Dockworker',
       text: 'Blimey! You got him! Look at that tartan flying and those drones wheezing!',
     },
+    {
+      role: 'Gentleman',
+      text: 'Good gracious! You’ve silenced the bagpipes at last—straight into the gutter!',
+    },
+    {
+      role: 'Lady',
+      text: 'Oh dear me! The poor piper is flat in his tartan and the drones have expired!',
+    },
   ],
   speedTrap: [
     {
@@ -276,7 +308,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Constable',
-      text: 'Steady down, motorist! That is a measured speed trap past the N.Z.R. Overbridge!',
+      text: 'Steady down, motorist! That is a measured stretch of Thames Street, and I had my watch on you!',
     },
     {
       role: 'Constable',
@@ -284,7 +316,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Constable',
-      text: 'Stop right there! That measured furlong had you well past the Oamaru borough speed limit!',
+      text: 'Stop right there! That measured distance had you driving well past a reasonable pace, sir!',
     },
     {
       role: 'Constable',
@@ -306,11 +338,11 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Dockworker',
-      text: 'Oi, lads! That black touring car just chased our night kiwi—remember his registration!',
+      text: 'Oi, lads! Remember that black touring car and driver—we’ll describe him to the constable!',
     },
     {
       role: 'Constable',
-      text: 'Halt, sir! Chasing a protected nocturnal kiwi means every ratepayer in Oamaru wants your number!',
+      text: 'Halt, sir! Chasing a protected nocturnal kiwi means every ratepayer in Oamaru will remember you!',
     },
   ],
   kiwiGrudgeRemembered: [
@@ -332,7 +364,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Dockworker',
-      text: 'Look sharp, mates—that’s the very Model T that harried our night kiwi! Fetch Constable Finch at once!',
+      text: 'Look sharp, lads—that’s the very Model T that harried our night kiwi! Fetch Constable Finch at once!',
     },
   ],
   grudgeShout: [
@@ -350,25 +382,41 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Gentleman',
-      text: 'Disgraceful conduct, sir! Every dog and ratepayer in town knows your number!',
+      text: 'Disgraceful conduct, sir! Every dog and ratepayer in town remembers you and that car!',
+    },
+    {
+      role: 'Dockworker',
+      text: 'Oi! There goes the fellow who chased our kiwi! Fetch the constable at once!',
+    },
+    {
+      role: 'Gentleman',
+      text: 'Outrageous behaviour, sir! Everyone in town knows your motor and what you did!',
     },
   ],
   kiwiCleared: [
     {
       role: 'Constable',
-      text: 'Right then—your number’s in my notebook and the matter’s closed. Leave our nocturnal kiwis well alone in future, sir!',
+      text: 'Right then—I’ve noted the matter in my notebook and it’s closed. Leave our nocturnal kiwis well alone in future, sir!',
     },
     {
       role: 'Constable',
-      text: 'Very good—I have your number noted down and the fuss is settled. Keep your headlamps off our kiwis henceforth, sir!',
+      text: 'Very good—I have your description noted down and the fuss is settled. Keep your headlamps off our kiwis henceforth, sir!',
     },
     {
       role: 'Constable',
-      text: 'That will do—I’ve entered your number in my book and cleared the complaint. Kindly spare our night birds next outing!',
+      text: 'That will do—I’ve entered the particulars in my book and cleared the complaint. Kindly spare our night birds next outing!',
     },
     {
       role: 'Constable',
       text: 'Notebook signed and account squared, motorist. See you steer wide of every nocturnal kiwi from tonight onwards!',
+    },
+    {
+      role: 'Constable',
+      text: 'Quite enough, sir—the complaint is entered as settled in my pocket-book. Keep well clear of our night kiwis hereafter!',
+    },
+    {
+      role: 'Constable',
+      text: 'Very well, driver—we shall call the slate clean in my notebook tonight. Give every nocturnal kiwi a wide berth henceforth!',
     },
   ],
   beerBarrel: [
@@ -387,6 +435,14 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     {
       role: 'Gentleman',
       text: 'Good grief—a runaway oak hogshead in the carriageway! Steer clear of the hoops!',
+    },
+    {
+      role: 'Dockworker',
+      text: 'Hold hard! Another export barrel bound for the wharf just tumbled off that dray!',
+    },
+    {
+      role: 'Gentleman',
+      text: 'Mercy on us—an oak export cask adrift in the street! Keep clear of the staves!',
     },
   ],
 };

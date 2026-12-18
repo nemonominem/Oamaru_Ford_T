@@ -102,6 +102,72 @@ export const PALETTE: Record<MaterialToken, PaletteEntry> = {
 
 export const MATERIAL_TOKENS = Object.keys(PALETTE) as MaterialToken[];
 
+// ---------------------------------------------------------------------------------------------
+// Ground surfaces (C-116 part 2). A surface token is a tint and roughness laid over a ground canvas
+// that the builder supplies (textures.ts draws the grain, ruts and dung); the token decides how
+// light the surface reads, so the albedo lives here and not in the canvas.
+//
+// Albedo rule: a horizontal road takes the full sun, walls take it at a slant. Compacted pale
+// limestone shingle reads light fawn in the 1910-1914 street photographs, never white
+// (H-039, MOOD.md §2.0b road references). Target linear albedo 0.24-0.34 for the shingle.
+
+export type SurfaceToken = 'road.shingle' | 'road.channel';
+
+export interface SurfaceEntry {
+  /** Tint (sRGB hex) multiplied over the builder's canvas. */
+  tint: number;
+  roughness: number;
+  /** Mean colour of the canvas this token is laid over (sRGB hex), measured from the canvas as drawn. */
+  canvasMean: number;
+  /** Where the canvas comes from, so a change there re-measures `canvasMean`. */
+  canvasFrom: string;
+  /** Draw order against the road below it (polygon offset factor and units). */
+  layer: number;
+  sources: TokenSource[];
+  note: string;
+}
+
+export const SURFACE_PALETTE: Record<SurfaceToken, SurfaceEntry> = {
+  'road.shingle': {
+    tint: 0xc6c3bc,
+    roughness: 0.95,
+    // textures.ts §8b gradient #b5a88e..#cbc0a8 plus grit flecks: mean about rgb(197,185,163).
+    canvasMean: 0xc5b9a3,
+    canvasFrom: 'textures.ts 8b thamesTyneMacadam',
+    layer: -1,
+    sources: ['H-039'],
+    note: 'Thames and Tyne carriageway: pale rutted limestone shingle, light fawn in sun, not white.',
+  },
+  'road.channel': {
+    tint: 0xf0ede6,
+    roughness: 0.84,
+    // textures.ts §8c: dark setts #5d574f base, setts about rgb(116,112,105).
+    canvasMean: 0x6e6a63,
+    canvasFrom: 'textures.ts 8c gutterChannel',
+    layer: -2,
+    sources: ['H-039'],
+    note: 'Stone kerb channel beside the footpath: grey setts, darker than the carriageway.',
+  },
+};
+
+export const SURFACE_TOKENS = Object.keys(SURFACE_PALETTE) as SurfaceToken[];
+
+/** sRGB 0-255 channel to linear 0-1 (the same transfer three.js uses for hex colours). */
+export function srgbToLinear(c255: number): number {
+  const c = c255 / 255;
+  return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+}
+
+/** Mean linear albedo of a surface token over its canvas (tint x canvas, luminance-weighted). */
+export function surfaceAlbedo(token: SurfaceToken): number {
+  const e = SURFACE_PALETTE[token];
+  const ch = (hex: number, shift: number) => srgbToLinear((hex >> shift) & 255);
+  const r = ch(e.tint, 16) * ch(e.canvasMean, 16);
+  const g = ch(e.tint, 8) * ch(e.canvasMean, 8);
+  const b = ch(e.tint, 0) * ch(e.canvasMean, 0);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
 /** The C-116 proof-of-concept block: Thames Street north of the Post Office, both sides (Bank of NSW block). */
 export const OVERHAUL_POC_BLOCK = { xMin: -132, xMax: -74, zMin: -70, zMax: -10 } as const;
 

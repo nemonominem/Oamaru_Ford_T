@@ -382,26 +382,6 @@ export const OAMARU_HISTORICAL_BUILDINGS: HistoricalBuilding[] = [
     approachYaw: -Math.PI / 2,
   },
   {
-    id: 'nzr-railway-overbridge',
-    name: 'N.Z.R. Railway Overbridge',
-    yearBuilt: 'N.Z. Railways',
-    architect: 'N.Z.R. Otago District Engineers',
-    style: 'Dressed Bluestone & Riveted Iron Span',
-    streetLocation: 'Thames North & Severn Extensions',
-    uniqueFeatures: [
-      'Twin riveted iron plate-girder viaduct carrying northern 3 ft 6 in tracks',
-      'Dressed Oamaru stone bridge abutments framing the northern civic loop',
-      'Clear 18 ft road arch welcoming motorcars and horse drays alike',
-    ],
-    description:
-      'Carries the New Zealand Railways branch tracks across North Oamaru on 3 ft 6 in (1.067 m) gauge while road traffic passes below.',
-    x: -128,
-    z: -124,
-    approachX: -104,
-    approachZ: -124,
-    approachYaw: Math.PI,
-  },
-  {
     id: 'steam-flour-mill',
     name: 'Steam Flour Mill',
     yearBuilt: 'Victorian Era',

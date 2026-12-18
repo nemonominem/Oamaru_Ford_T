@@ -21,7 +21,7 @@ import {
 import type { FootprintAuditEntry } from './oamaruTraffic';
 import { SignStyle, TextureBundle } from './textures';
 import { HarbourWater, createHarbourWater } from './waterSurface';
-import { OVERHAUL_POC_BLOCK, MaterialToken, isInOverhaulPocBlock } from './render/palette';
+import { OVERHAUL_POC_BLOCK, MaterialToken, SURFACE_PALETTE, isInOverhaulPocBlock } from './render/palette';
 import { applyLibraryMaterials, createMaterialLibrary } from './render/materialLibrary';
 
 // Match OamaruViewport.tsx main & recording camera planes (24-bit depth buffer).
@@ -162,6 +162,10 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   terrainGeo.computeVertexNormals();
 
   const snowUniform = { value: 0 };
+
+  // C-116: one material library for the whole world (stone tokens, ground surface tokens).
+  const materialLibrary = createMaterialLibrary({ maxAnisotropy: textures.limestone.anisotropy });
+  disposables.push(materialLibrary);
   const applySnowMixShader = (
     mat: THREE.MeshStandardMaterial,
     snowWeight: number,
@@ -303,29 +307,16 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   );
   applySnowMixShader(macadamMat, 0.8, 0xe4ebf2);
 
-  const thamesTyneMat = track(
-    new THREE.MeshStandardMaterial({
-      map: textures.thamesTyneMacadam ?? textures.macadam,
-      roughness: 0.94,
-      metalness: 0.02,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -1,
-    })
-  );
+  // C-116 part 2: Thames and Tyne carriageway and kerb channels take their albedo from the surface
+  // tokens (render/palette.ts); textures.ts keeps the grain, ruts and dung. Was near white in sun.
+  const thamesTyneMat = materialLibrary.getSurface('road.shingle', textures.thamesTyneMacadam ?? textures.macadam);
   applySnowMixShader(thamesTyneMat, 0.8, 0xe4ebf2);
 
-  const gutterChannelMat = track(
-    new THREE.MeshStandardMaterial({
-      map: textures.gutterChannel ?? textures.footpathStone,
-      roughness: 0.84,
-      metalness: 0.02,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-      polygonOffsetUnits: -2,
-    })
-  );
+  const gutterChannelMat = materialLibrary.getSurface('road.channel', textures.gutterChannel ?? textures.footpathStone);
   applySnowMixShader(gutterChannelMat, 0.78, 0xe2e9f0);
+  // The per-frame weather update starts from these token tints (not white), so the tokens hold.
+  const cShingleTint = thamesTyneMat.color.clone();
+  const cChannelTint = gutterChannelMat.color.clone();
 
   const cobbleMat = track(
     new THREE.MeshStandardMaterial({
@@ -3625,8 +3616,6 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   };
 
   // C-116: legacy stone and render materials -> library tokens (proof-of-concept block only).
-  const materialLibrary = createMaterialLibrary({ maxAnisotropy: textures.limestone.anisotropy });
-  disposables.push(materialLibrary);
   const pocLegacyRemap = new Map<THREE.Material, MaterialToken>([
     [limestoneMat, 'whitestone.ashlar'],
     [weatheredLimestoneMat, 'whitestone.weathered'],
@@ -3642,7 +3631,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   buildings.forEach(buildHistoricalFacade);
 
   // ---------------------------------------------------------------------------
-  // 4b. Cape Wanbrow Signal Station (H-045 / A-028), N.Z.R. Railway Overbridge & Arthur's Standpipe
+  // 4b. Cape Wanbrow Signal Station (H-045 / A-028) & Arthur's Standpipe
   // ---------------------------------------------------------------------------
   // Arthur's Garage Radiator Water Standpipe (Harbour St North kerb near Union Bank)
   {
@@ -4014,73 +4003,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     group.add(noticeGrp);
   }
 
-  // N.Z.R. Railway Overbridge spanning Severn St & Thames St at z = -124
-  {
-    const obGroup = new THREE.Group();
-    const deckY = 8.8;
-    const makeGroundedPier = (id: string, title: string, px: number, pz: number, pw: number, pd: number) => {
-      const pPl = sampleFootprintGround(px, pz, pw, pd, 0, 0.5);
-      const pBot = Math.min(0, pPl.minGroundY - 0.5);
-      const pH = deckY - pBot;
-      const pier = new THREE.Mesh(track(new THREE.BoxGeometry(pw, pH, pd)), rusticatedMat);
-      pier.position.set(px, pBot + pH * 0.5, pz);
-      pier.castShadow = true;
-      pier.receiveShadow = true;
-      obGroup.add(pier);
-      worldFootprintEntries.push({
-        id,
-        title,
-        kind: 'structure',
-        x: px,
-        z: pz,
-        width: pw - 0.2,
-        depth: pd - 0.2,
-        yaw: 0,
-        group: pier,
-      });
-    };
-    makeGroundedPier('overbridge-pier-west', 'N.Z.R. Overbridge West Pier', -164, -124, 7.2, 12);
-    makeGroundedPier('overbridge-pier-center', 'N.Z.R. Overbridge Centre Pier', -128, -124, 24, 12);
-    makeGroundedPier('overbridge-pier-east', 'N.Z.R. Overbridge East Pier', -93.8, -124, 4.2, 12);
-
-    const girderMat = track(new THREE.MeshStandardMaterial({ color: 0x26292d, roughness: 0.58, metalness: 0.65 }));
-    const deckTimber = track(new THREE.MeshStandardMaterial({ color: 0x6c4c2f, roughness: 0.82 }));
-    const deckSlab = new THREE.Mesh(track(new THREE.BoxGeometry(74, 0.55, 7.6)), deckTimber);
-    deckSlab.position.set(-129, deckY, -124);
-    deckSlab.castShadow = true;
-    const girderSouth = new THREE.Mesh(track(new THREE.BoxGeometry(74, 2.1, 0.45)), girderMat);
-    girderSouth.position.set(-129, deckY + 0.85, -120.3);
-    girderSouth.castShadow = true;
-    const girderNorth = new THREE.Mesh(track(new THREE.BoxGeometry(74, 2.1, 0.45)), girderMat);
-    girderNorth.position.set(-129, deckY + 0.85, -127.7);
-    girderNorth.castShadow = true;
-    const railSpan = new THREE.Mesh(track(new THREE.BoxGeometry(74, 0.16, 0.11)), girderMat);
-    const railN = railSpan.clone();
-    railN.position.set(-129, deckY + 0.38, -124 - NZR_HALF_GAUGE);
-    const railS = railSpan.clone();
-    railS.position.set(-129, deckY + 0.38, -124 + NZR_HALF_GAUGE);
-
-    const obSleeperGeo = track(new THREE.BoxGeometry(0.18, 0.08, 1.45));
-    const obSleepers = new THREE.InstancedMesh(obSleeperGeo, tieMat, 45);
-    for (let s = 0; s < 45; s++) {
-      dummy.position.set(-164.2 + s * 1.6, deckY + 0.29, -124);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      obSleepers.setMatrixAt(s, dummy.matrix);
-    }
-    obSleepers.computeBoundingSphere();
-
-    const obSignTex = textures.createSignTexture('N.Z. RAILWAYS', 'CLEARANCE 18 FT · SLOW THROUGH ARCH', '#1b1d20', '#f4ead2', 'goldleaf');
-    const obSignMat = track(new THREE.MeshStandardMaterial({ map: obSignTex, roughness: 0.6 }));
-    const obSign = new THREE.Mesh(track(new THREE.BoxGeometry(10.5, 1.15, 0.14)), obSignMat);
-    obSign.position.set(-104, deckY + 0.8, -120.0);
-    const obSignBack = obSign.clone();
-    obSignBack.rotation.y = Math.PI;
-    obSignBack.position.set(-104, deckY + 0.8, -128.0);
-    obGroup.add(deckSlab, girderSouth, girderNorth, railN, railS, obSleepers, obSign, obSignBack);
-    group.add(obGroup);
-  }
+  // U-053 / H-017: no railway bridge over Thames/Severn Streets in 1914 Oamaru. Lower Thames Street
+  // crossed the railway on the level (H-014); the level crossing comes with C-026 part 2.
 
   // ---------------------------------------------------------------------------
   // 5. 1914 Gas Street Lanterns, Trees & Seasonal Snow/Wetness Materials (H-003, H-009)
@@ -4640,9 +4564,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       cobbleMat.metalness = 0.02;
       macadamMat.roughness = 0.92 - wetness * 0.5;
       macadamMat.metalness = 0.02;
-      thamesTyneMat.roughness = 0.94 - wetness * 0.48;
+      thamesTyneMat.roughness = SURFACE_PALETTE['road.shingle'].roughness - wetness * 0.48;
       thamesTyneMat.metalness = 0.02;
-      gutterChannelMat.roughness = 0.84 - wetness * 0.52;
+      gutterChannelMat.roughness = SURFACE_PALETTE['road.channel'].roughness - wetness * 0.52;
       gutterChannelMat.metalness = 0.02;
       wharfMat.roughness = 0.84 - wetness * 0.5;
       mudMat.roughness = 0.58 - wetness * 0.4;
@@ -4655,8 +4579,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       terrainMat.color.copy(cNormalTerrain).lerp(cSnowTerrain, snowClamped * 0.9);
       footpathMat.color.copy(cNormalRoad).lerp(cSnowRoad, snowClamped * 0.8);
       macadamMat.color.copy(cNormalRoad).lerp(cSnowRoad, snowClamped * 0.8);
-      thamesTyneMat.color.copy(cNormalRoad).lerp(cSnowRoad, snowClamped * 0.8);
-      gutterChannelMat.color.copy(cNormalRoad).lerp(cSnowRoad, snowClamped * 0.78);
+      thamesTyneMat.color.copy(cShingleTint).lerp(cSnowRoad, snowClamped * 0.8);
+      gutterChannelMat.color.copy(cChannelTint).lerp(cSnowRoad, snowClamped * 0.78);
       cobbleMat.color.copy(cNormalRoad).lerp(cSnowRoad, snowClamped * 0.8);
       ironRoofMat.color.copy(cNormalRoof).lerp(cSnowRoof, snowClamped * 0.85);
       redOxideRoofMat.color.copy(cNormalRedOxideRoof).lerp(cSnowRoof, snowClamped * 0.85);
