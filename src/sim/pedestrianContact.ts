@@ -7,16 +7,18 @@
 //    driving into the person; when the person walks into a slow or stopped car, the person
 //    staggers back and the car stays where it is.
 
-/** Model T body from its centre, in metres (MODEL_T_HULL_CIRCLES spans about ±1.7 m by ±0.88 m). */
-export const CAR_HALF_LENGTH_M = 1.7;
-export const CAR_HALF_WIDTH_M = 0.88;
+import { MODEL_T_FOOTPRINT, keepFigureOutsideCar } from './carFootprint';
+
+/** Model T body from its centre, in metres: the shared C-123 footprint (carFootprint.ts). */
+export const CAR_HALF_LENGTH_M = MODEL_T_FOOTPRINT.front;
+export const CAR_HALF_WIDTH_M = MODEL_T_FOOTPRINT.halfWidth;
 /** Gap a person on foot keeps from the car's body. Wider than the soft-contact radius so no contact fires. */
 export const PEDESTRIAN_STANDOFF_M = 0.55;
 
 /**
  * Moves a point to the outside of the car's body grown by `margin`, along the nearest side.
  * `carYaw` follows the game's convention: forward = (sin yaw, cos yaw).
- * Returns the same point when it is already outside.
+ * Returns the same point when it is already outside. Same rule as every other figure (C-123).
  */
 export function keepOutsideCar(
   px: number,
@@ -26,28 +28,7 @@ export function keepOutsideCar(
   carYaw: number,
   margin = PEDESTRIAN_STANDOFF_M
 ): { x: number; z: number; moved: boolean } {
-  const fx = Math.sin(carYaw);
-  const fz = Math.cos(carYaw);
-  // Right-hand side, matching the rest of the traffic code (right = (fz, -fx)).
-  const rx = fz;
-  const rz = -fx;
-  const dx = px - carX;
-  const dz = pz - carZ;
-  const along = dx * fx + dz * fz;
-  const side = dx * rx + dz * rz;
-  const halfL = CAR_HALF_LENGTH_M + margin;
-  const halfW = CAR_HALF_WIDTH_M + margin;
-  if (Math.abs(along) >= halfL || Math.abs(side) >= halfW) return { x: px, z: pz, moved: false };
-  const outAlong = halfL - Math.abs(along);
-  const outSide = halfW - Math.abs(side);
-  let nAlong = along;
-  let nSide = side;
-  if (outSide <= outAlong) {
-    nSide = side >= 0 ? halfW : -halfW;
-  } else {
-    nAlong = along >= 0 ? halfL : -halfL;
-  }
-  return { x: carX + fx * nAlong + rx * nSide, z: carZ + fz * nAlong + rz * nSide, moved: true };
+  return keepFigureOutsideCar(px, pz, 0, { x: carX, z: carZ, yaw: carYaw }, margin);
 }
 
 /**

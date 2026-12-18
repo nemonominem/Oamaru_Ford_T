@@ -300,12 +300,15 @@ export interface StaticPropCollider {
   x: number;
   z: number;
   radius: number;
+  label?: string;
 }
 
 export const STATIC_PROP_COLLIDERS: readonly StaticPropCollider[] = [
-  ...TREE_GUARD_COORDS.map(([x, z]) => ({ x, z, radius: 0.44 })),
-  ...TELEGRAPH_POLE_SPECS.map(([x, z]) => ({ x, z, radius: 0.22 })),
-  ...WHARF_MOORING_BOLLARDS.map(([x, z]) => ({ x, z, radius: 0.26 })),
+  // Tree guard: 0.74 m square ring on four posts, so 0.53 m to its corners (C-123: was 0.44, corners stuck out).
+  ...TREE_GUARD_COORDS.map(([x, z]) => ({ x, z, radius: 0.53, label: 'Tree guard' })),
+  ...TELEGRAPH_POLE_SPECS.map(([x, z]) => ({ x, z, radius: 0.22, label: 'Telegraph pole' })),
+  ...WHARF_MOORING_BOLLARDS.map(([x, z]) => ({ x, z, radius: 0.26, label: 'Mooring bollard' })),
+  // Further posts (gas lamps, verandah posts, notice posts) are read from the built world: propColliders.ts.
 ];
 
 /**

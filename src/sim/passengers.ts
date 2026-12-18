@@ -3,6 +3,17 @@ import { createCharacterPool } from './characterModels';
 import { ModelTInstrumentKey } from './modelTGeometry';
 import { getRenderedGroundHeight, placeOnNearestFootpath } from './terrain';
 import { ControlMode, TrialMode, VehicleState } from './types';
+import { keepFigureOutsideCar } from './carFootprint';
+import { getStaticPropCollidersNear } from './propColliders';
+
+/** A spot is free when no post or tree guard stands there (C-123). */
+function spotIsFree(x: number, z: number, r: number): boolean {
+  const near = getStaticPropCollidersNear(x, z, r + 0.6);
+  for (let i = 0; i < near.length; i++) {
+    if (Math.hypot(near[i].x - x, near[i].z - z) < near[i].radius + r) return false;
+  }
+  return true;
+}
 
 export type PassengerId = 'mechanic' | 'sheep' | 'lady' | 'schoolboy' | 'captain';
 
@@ -977,6 +988,18 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
         rt.seatedRig.group.visible = isOnboard && !hiddenByTour;
 
         if (showWaiting) {
+          // C-123: a waiting passenger steps aside when the car pulls up onto their spot, instead of
+          // standing inside it, and goes back to the spot once the car has moved off.
+          const stand = keepFigureOutsideCar(
+            rt.spec.pickupX,
+            rt.spec.pickupZ,
+            rt.spec.id === 'sheep' ? 0.45 : 0.34,
+            state,
+            undefined,
+            undefined,
+            spotIsFree
+          );
+          rt.waitingAnchor.position.set(stand.x, getRenderedGroundHeight(stand.x, stand.z), stand.z);
           const dist = Math.hypot(state.x - rt.spec.pickupX, state.z - rt.spec.pickupZ);
           if (dist < 10.5 && dist < nearbyDist) {
             nearbyDist = dist;
