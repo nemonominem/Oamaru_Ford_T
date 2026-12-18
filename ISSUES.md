@@ -278,6 +278,7 @@ IDs are never reused. Each reporter numbers their own entries (C-001, C-002, ...
 | C-120 | 2026-12-16 | VIS | P2 | Visual overhaul part 5: dust plumes from the Model T, drays and gigs on dry shingle and macadam, drifting with the wind, none on wet or winter roads (H-036, MOOD 4.4) | planned | M, after C-119; absorbs the visual half of C-063 |
 | C-121 | 2026-12-16 | VIS | P2 | Visual overhaul part 6: the sea reads as a pale flat haze from the chase camera; grey-green colour by distance, sun glitter from the lighting table, foam at the breakwater and wharf piles | planned | M, after C-120 |
 | C-122 | 2026-12-17 | FEAT | P2 | Thames St veranda shopfronts with fascia signs (C-066 part 1a re-scoped): the game has no commercial shopfronts on Thames St, against H-039 and MOOD §2.1 | open | M-L, Duet, after Gilles's go on C-116 and before C-117; C-066 Details "veranda gap list" (5398e72). Allocated from qa PENDING P-1 (decision delegated by Gilles, dashboard T-006) |
+| C-124 | 2026-12-18 | HIST | P3 | Street lines added 17 Dec state unsourced facts: an 18 mph figure and an 'Oamaru borough speed limit', car 'registration'/'your number', and 'mate' (modern register) | fixed-unverified | S, Gemini; HISTORY.md H-022 (limits set by local by-laws, e.g. 8 mph; no Oamaru figure sourced). |
 
 ## Details
 
