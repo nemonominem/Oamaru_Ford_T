@@ -31,6 +31,10 @@ tests/driverRig.test.mjs          hands within 5 mm of the rim and the figure in
 
 ## Rules
 
+Driver hands (U-057): `figure.gripBarRadius` in the driver specs must equal `GRIP_BAR_RADIUS` in
+`src/sim/steeringWheel.ts` (the rim section plus a glove); `tests/driverRig.test.mjs` checks it. Change the wheel
+there, then the spec, then rebuild.
+
 Skinned assets: bone names use `_L` / `_R` (Three.js strips dots from node names). A builder that writes
 several meshes names each node, so the game can show or hide parts (the driver's body is hidden in the cockpit
 view, his arms stay). Each material is a separate draw call: crowd figures keep to two (PLAN.md section 5).

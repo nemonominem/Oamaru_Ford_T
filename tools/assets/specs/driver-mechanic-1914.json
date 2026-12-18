@@ -20,7 +20,8 @@
     "height": 1.74,
     "outfit": "mechanic",
     "gloves": false,
-    "moustache": false
+    "moustache": false,
+    "gripBarRadius": 0.0155
   },
   "vertexColors": false,
   "seed": 1915,
