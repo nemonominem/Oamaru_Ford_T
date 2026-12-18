@@ -135,6 +135,34 @@ try {
     if (!(car.z < -171.5)) throw new Error(`car stopped at z ${car.z.toFixed(2)}, short of the edge`);
   });
 
+  // U-031: off the end of Sumpter Wharf: no invisible wall; fall, splash, sink, Game over card, Restart here.
+  await step('U-031 wharf edge: car goes into the harbour, Game over, Restart here', async () => {
+    const res = await page.evaluate(() => window.__oamaruQa.loadScenario('wharf-edge'));
+    if (res && res.ok === false) throw new Error(`loadScenario: ${res.error}`);
+    await page.keyboard.down('KeyW');
+    await page.evaluate(() => window.__oamaruQa.stepSim(60, 1 / 60));
+    await page.keyboard.up('KeyW');
+    await page.evaluate(() => window.__oamaruQa.stepSim(420, 1 / 60));
+    const p = await page.evaluate(() => window.__oamaruQa.harbourPlunge());
+    const card = await page.evaluate(() => document.querySelector('[data-qa="harbour-game-over"]')?.textContent ?? '');
+    await page.screenshot({ path: `${OUT}/7-u031-wharf-edge.png`, timeout: 90_000 }).catch(() => {});
+    await logShot('7-u031-wharf-edge');
+    if (!p) throw new Error('the car never left the wharf');
+    if (!p.gameOver) throw new Error(`no game over after 8 s: phase ${p.phase}, ${JSON.stringify(p.car)}`);
+    if (p.splashSeq !== 1) throw new Error(`splashSeq ${p.splashSeq}`);
+    if (!card.includes('Game over') || !card.includes('Restart here')) throw new Error(`card: "${card}"`);
+    const back = await page.evaluate(() => window.__oamaruQa.harbourRestart());
+    await page.evaluate(() => window.__oamaruQa.stepSim(30, 1 / 60));
+    const after = await page.evaluate(() => ({
+      plunge: window.__oamaruQa.harbourPlunge(),
+      car: window.__oamaruQa.captureState().car,
+      card: !!document.querySelector('[data-qa="harbour-game-over"]'),
+    }));
+    if (after.plunge || after.card) throw new Error(`still in the harbour after Restart here: ${JSON.stringify(after.plunge)}`);
+    if (!(after.car.x > 150 && after.car.x < 166 && Math.abs(after.car.z) < 6)) throw new Error(`restart at ${JSON.stringify(back)}`);
+    if (after.car.engineRunning) throw new Error('engine running after Restart here');
+  });
+
   // U-054: kiwi grudge with the car parked among the chasers. Real input: the handbrake is on from the
   // scenario and no key is pressed; the people are only watched, never moved by a hook.
   await step('U-054 kiwi grudge: chasers stop at the car side, nobody jumps, the parked car stays put', async () => {

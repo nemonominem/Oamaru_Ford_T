@@ -28,6 +28,16 @@ import {
   pickPassengerRideLine,
 } from '../sim/passengers';
 import { stepVehiclePhysics } from '../sim/physics';
+import {
+  HarbourPlungeState,
+  HarbourSurfacer,
+  computeHarbourRestartPose,
+  harbourGameOverText,
+  isHarbourGameOver,
+  pickHarbourSurfacingLine,
+} from '../sim/harbourPlunge';
+import { createHarbourSplashFx } from '../sim/render/harbourSplashFx';
+import { HarbourGameOverCard, HarbourGameOverInfo } from './HarbourGameOverCard';
 import { softContactCarPush } from '../sim/pedestrianContact';
 import { exitPointerLockSafe, requestPointerLockSafe } from '../sim/pointerLock';
 import { FrameStats, formatFrameStats, isFpsOverlayRequested } from '../sim/frameStats';
@@ -55,6 +65,8 @@ import {
   WORLD_COLLIDERS,
   checkTussockPlacement,
   getRenderedGroundHeight,
+  HARBOUR_WATER_SURFACE_Y,
+  WHARF_DECK_SPEC,
   getTerrainHeightAndSurface,
   sampleFootprintGround,
 } from '../sim/terrain';
@@ -133,6 +145,8 @@ interface OamaruViewportProps {
   headLookInputRef?: React.MutableRefObject<HeadLookInput>;
   onMouseLookLockChange?: (locked: boolean, fromPointerLockExit?: boolean) => void;
   onRestartRaceGrid?: () => void;
+  /** U-031: the game-over card's Main menu button. */
+  onReturnToMainMenu?: () => void;
   recorderControlRef: React.MutableRefObject<RecorderControlHandle | null>;
   gameStateHandleRef?: React.MutableRefObject<GameStateHandle | null>;
   onSyncFromGameState?: (gs: GameState) => void;
@@ -459,6 +473,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
   onOpenMapSheet,
   onMinimapDataChange,
   onRaceFinishModalOpenChange,
+  onReturnToMainMenu,
   passengerHud,
   onPassengerHudChange,
   onPassengerAction,
@@ -566,6 +581,10 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     lapCompleted: number;
   } | null>(null);
   const [isRecordingUi, setIsRecordingUi] = useState(false);
+  // U-031: game-over card after the car sinks in the harbour; restart is wired inside the render effect.
+  const [harbourGameOver, setHarbourGameOver] = useState<HarbourGameOverInfo | null>(null);
+  const harbourRestartRef = useRef<(() => void) | null>(null);
+  const [inHarbourUi, setInHarbourUi] = useState(false);
   const [startupDismissed, setStartupDismissed] = useState(false);
   const [hasMetArthur, setHasMetArthur] = useState(false);
   const [tourActive, setTourActive] = useState(false);
@@ -868,6 +887,17 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     dustPoints.frustumCulled = false;
     scene.add(dustPoints);
     let dustCursor = 0;
+
+    // U-031: splash, foam ring and bubbles when the car goes into the harbour (reads state.plunge only).
+    const harbourFx = createHarbourSplashFx(scene, softParticleSpriteTex);
+    let harbourWasPlunging = false;
+    let harbourSplashHeard = 0;
+    let harbourCardShown = false;
+    let harbourBubbleDebt = 0;
+    let harbourRestartState: GameState | null = null;
+    let harbourLastLine: string | null = null;
+    const harbourCamAnchor = new THREE.Vector3();
+    const harbourCamTarget = new THREE.Vector3();
 
     let weatherFxRng = createSeededRng(DEFAULT_SIM_SEED);
 
@@ -2775,6 +2805,22 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         if (clear) contactLog.length = 0;
         return out;
       },
+      // U-031: the harbour plunge record (null on land) with the game-over test, and the card's Restart here.
+      harbourPlunge: () => {
+        const st = vehicleStateRef.current;
+        const p = st.plunge;
+        if (!p) return null;
+        return {
+          ...p,
+          gameOver: isHarbourGameOver(p),
+          car: { x: st.x, y: st.y, z: st.z, pitch: st.pitch, roll: st.roll, engineRunning: st.engineRunning },
+        };
+      },
+      harbourRestart: () => {
+        harbourRestartRef.current?.();
+        const st = vehicleStateRef.current;
+        return { x: st.x, y: st.y, z: st.z, yaw: st.yaw, speedMph: st.speedMph, engineRunning: st.engineRunning, plunge: st.plunge };
+      },
       staticContactLog: (clear = false) => {
         const out = staticContactLog.slice();
         if (clear) staticContactLog.length = 0;
@@ -3377,6 +3423,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       s.yaw = norm.car.yaw;
       s.pitch = norm.car.pitch;
       s.roll = norm.car.roll;
+      // U-031: a restored car is never mid-plunge (GameState does not record one); the reactions clear the card and FX.
+      s.plunge = null;
       s.yawRate = norm.car.yawRate;
       s.speedMps = norm.car.speedMps;
       s.speedMph = norm.car.speedMph;
@@ -3634,6 +3682,126 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         applied: outcome.applied,
         defaulted: outcome.defaulted,
       };
+    };
+
+    // ---------------------------------------------------------------------------------------------
+    // U-031 harbour plunge: the viewport only reacts to state.plunge (harbourPlunge.ts owns the motion).
+    // ---------------------------------------------------------------------------------------------
+
+    /** Restart point for the card: the world as it was when the car went over, with the car back on the planks. */
+    const buildHarbourRestartState = (plunge: HarbourPlungeState): GameState => {
+      const gs = captureStateImpl();
+      const pose = computeHarbourRestartPose(plunge);
+      gs.car = {
+        ...gs.car,
+        x: pose.x,
+        z: pose.z,
+        y: getRenderedGroundHeight(pose.x, pose.z) + 0.036,
+        yaw: pose.yaw,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        pitch: 0,
+        roll: 0,
+        yawRate: 0,
+        speedMps: 0,
+        speedMph: 0,
+        forwardSpeedMps: 0,
+        ignitionOn: false,
+        engineRunning: false,
+        crankingProgress: 0,
+        rpm: 0,
+        impactStrength: 0,
+        handbrakePos: 1,
+      };
+      return gs;
+    };
+
+    const harbourSurfacer = (): HarbourSurfacer => {
+      if (arthurTour.isActive()) return 'mechanic';
+      return passengers.getOnboardId() ?? 'alone';
+    };
+
+    const stepHarbourPlungeReactions = (
+      plunge: HarbourPlungeState | null,
+      dt: number,
+      trialMode: TrialMode
+    ) => {
+      if (!plunge) {
+        if (harbourWasPlunging) {
+          harbourWasPlunging = false;
+          harbourCardShown = false;
+          harbourSplashHeard = 0;
+          harbourBubbleDebt = 0;
+          harbourFx.clear();
+          setHarbourGameOver(null);
+          setInHarbourUi(false);
+        }
+        return;
+      }
+      if (!harbourWasPlunging) {
+        harbourWasPlunging = true;
+        harbourCardShown = false;
+        harbourSplashHeard = 0;
+        harbourBubbleDebt = 0;
+        harbourRestartState = buildHarbourRestartState(plunge);
+        setInHarbourUi(true);
+        // Witness camera: on the planks behind the edge, raised, a little to one side, so the car falls away below it.
+        const sideX = -plunge.normalZ;
+        const sideZ = plunge.normalX;
+        harbourCamAnchor.set(
+          plunge.edgeX - plunge.normalX * 3.5 + sideX * 6.5,
+          WHARF_DECK_SPEC.topY + 3.4,
+          plunge.edgeZ - plunge.normalZ * 3.5 + sideZ * 6.5
+        );
+        harbourCamTarget.set(plunge.edgeX + plunge.normalX * 3, HARBOUR_WATER_SURFACE_Y, plunge.edgeZ + plunge.normalZ * 3);
+      }
+      if (plunge.splashSeq !== harbourSplashHeard) {
+        harbourSplashHeard = plunge.splashSeq;
+        audioRef.current.playHarbourSplash(plunge.splashStrength);
+      }
+      harbourBubbleDebt += plunge.bubbleRate * 7 * dt;
+      while (harbourBubbleDebt >= 1) {
+        harbourBubbleDebt -= 1;
+        audioRef.current.playHarbourBubble(plunge.bubbleRate);
+      }
+      if (!harbourCardShown && isHarbourGameOver(plunge)) {
+        harbourCardShown = true;
+        const isRace = trialMode === 'race';
+        if (isRace) racePhase = 'finished';
+        const text = harbourGameOverText(isRace);
+        const line = pickHarbourSurfacingLine(harbourSurfacer(), simRng.next(), harbourLastLine);
+        harbourLastLine = line;
+        setHarbourGameOver({ ...text, line, isRace });
+      }
+    };
+
+    const stepHarbourWitnessCamera = (plunge: HarbourPlungeState, x: number, y: number, z: number, dt: number) => {
+      // Follow the car down to the surface, never below it: the last shot is the empty water and the bubbles.
+      harbourCamTarget.set(
+        THREE.MathUtils.damp(harbourCamTarget.x, x, 3, dt),
+        THREE.MathUtils.damp(harbourCamTarget.y, Math.max(y, HARBOUR_WATER_SURFACE_Y) + 0.2, 3, dt),
+        THREE.MathUtils.damp(harbourCamTarget.z, z, 3, dt)
+      );
+      const lambda = plunge.totalT < 0.05 ? 50 : 2.2;
+      camera.position.x = THREE.MathUtils.damp(camera.position.x, harbourCamAnchor.x, lambda, dt);
+      camera.position.y = THREE.MathUtils.damp(camera.position.y, harbourCamAnchor.y, lambda, dt);
+      camera.position.z = THREE.MathUtils.damp(camera.position.z, harbourCamAnchor.z, lambda, dt);
+      _currentLookAt.copy(harbourCamTarget);
+      camera.lookAt(_currentLookAt);
+      if (Math.abs(camera.fov - 50) > 0.1) {
+        camera.fov = THREE.MathUtils.damp(camera.fov, 50, 3, dt);
+        camera.updateProjectionMatrix();
+      }
+    };
+
+    harbourRestartRef.current = () => {
+      if (!harbourRestartState) return;
+      const res = applyStateImpl(harbourRestartState);
+      if (res.ok) {
+        vehicleStateRef.current.plunge = null;
+        stepHarbourPlungeReactions(null, 0, trialModeRef.current);
+      }
     };
 
     const stepSimulation = (
@@ -3998,6 +4166,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           steps++;
         }
       }
+      stepHarbourPlungeReactions(state.plunge, frameDt, activeTrialMode);
 
       if (state.staticContactSeq !== lastStaticContactSeq) {
         lastStaticContactSeq = state.staticContactSeq;
@@ -5077,6 +5246,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         }
       }
       dustGeo.attributes.position.needsUpdate = true;
+      harbourFx.update(state.plunge, state.x, state.z, frameDt);
 
       // Arthur Lesson Instrument Camera Choreography + Live Contextual Control Focus
       const liveTipInfo =
@@ -5190,7 +5360,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
       lastOccupantModeInLoop = tourRes.occupantMode;
       lastHandoverTInLoop = tourRes.handoverT;
-      const mainFirstPerson = camMode === 'cockpit' || (activeInstrumentStep?.interiorShot ?? false);
+      const mainFirstPerson =
+        !state.plunge && (camMode === 'cockpit' || (activeInstrumentStep?.interiorShot ?? false));
       modelT.setOccupantMode(tourRes.occupantMode, mainFirstPerson);
       modelT.updateOccupants(
         state.speedMps,
@@ -5202,7 +5373,10 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         tourRes.handoverT
       );
 
-      if (activeInstrumentStep) {
+      if (state.plunge) {
+        // U-031: witness camera. Stands back on the wharf above the edge and looks down at the water where the car went in.
+        stepHarbourWitnessCamera(state.plunge, state.x, state.y, state.z, frameDt);
+      } else if (activeInstrumentStep) {
         _carQuat.copy(modelT.root.quaternion);
         _offsetVec
           .set(
@@ -6102,6 +6276,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       steamGeo.dispose();
       steamMat.dispose();
       dustGeo.dispose();
+      harbourFx.dispose();
+      harbourRestartRef.current = null;
       dustMat.dispose();
       rainGeo.dispose();
       rainMat.dispose();
@@ -6473,6 +6649,10 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     if (passengerHud.noticeText) {
       return { tone: 'notice', text: passengerHud.noticeText };
     }
+    if (inHarbourUi) {
+      // U-031: no crank-start prompt while the car is going down.
+      return { tone: 'warn', text: 'Overboard at Sumpter Wharf!' };
+    }
     if (!minimapTelemetry.engineRunning) {
       return {
         tone: 'notice',
@@ -6747,6 +6927,34 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {harbourGameOver && !startShieldOpen && (
+        <HarbourGameOverCard
+          info={harbourGameOver}
+          onRestartHere={() => {
+            harbourRestartRef.current?.();
+            rendererRef.current?.domElement.focus({ preventScroll: true });
+          }}
+          onRestartGrid={
+            onRestartRaceGrid
+              ? () => {
+                  setHarbourGameOver(null);
+                  onRestartRaceGrid();
+                  rendererRef.current?.domElement.focus({ preventScroll: true });
+                }
+              : undefined
+          }
+          onMainMenu={
+            onReturnToMainMenu
+              ? () => {
+                  // Leave the car on the planks, not on the seabed, for whatever the player picks next.
+                  harbourRestartRef.current?.();
+                  onReturnToMainMenu();
+                }
+              : undefined
+          }
+        />
       )}
 
       {!startShieldOpen && !gamePaused && !isInPhotoMode && (

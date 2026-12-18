@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { HARBOUR_WATER_SURFACE_Y } from './terrain';
 
 export interface HarbourWater {
   mesh: THREE.Mesh;
@@ -164,7 +165,7 @@ export function createHarbourWater(): HarbourWater {
     fog: true,
   });
   const mesh = new THREE.Mesh(geo, mat);
-  mesh.position.set(226, -1.3, 24);
+  mesh.position.set(226, HARBOUR_WATER_SURFACE_Y, 24);
   mesh.name = 'oamaru-harbour';
 
   return {

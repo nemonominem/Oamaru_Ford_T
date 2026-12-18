@@ -264,6 +264,7 @@ To make visual, audio, speech, and physics regressions immediately reproducible�
   - `loadScenario(idOrState)` — Applies a named starter scenario or inline `GameState` object cleanly through `applyState()`.
   - `captureState()` / `applyState(state)` — Serializes or restores full environment state (`mode`, `car` pose/levers/engine/reserved fields, `people` & errands, 1914 `date`, `light`, `weather`, `world` seed/actors, `view`); validates `schemaVersion` atomically before mutating state and restarts active speech cleanly at step start.
   - `diffState(a, b?, opts?)` — Compares two `GameState` records (`b` defaults to live `captureState()`) with tolerances `{ pos: 0.01, angle: 0.01, ignore: [] }` and returns `{ same, diffs: [{ path, a, b }], summary }` (handling `schemaVersion` mismatches safely without throwing).
+  - `harbourPlunge()` / `harbourRestart()` (`U-031`) — the harbour plunge record (`phase` falling/floating/sinking/sunk, `splashSeq`, `bubbleRate`, `gameOver`, car pose; `null` on land) and the Game over card's *Restart here* (returns the restored car pose).
   - `stepSim(steps, dt)` — Steps the complete simulation (`physics`, `traffic`, `arthur`, `passengers`, `weather`, atmosphere, captions) and renders frames synchronously without wall-clock `requestAnimationFrame` throttling (works reliably in hidden tabs).
   - `look(dx, dy)` — Feeds a pixel mouse delta through the same `applyMouseLookDelta()` path and yaw/pitch clamps (`±1.83 rad` yaw, `±0.61 rad` / `±35°` pitch) as live mouse-look; `look()` needs the `G` lock (or held RMB) first, otherwise it returns `ok:false`.
   - `frameStats()` — Returns `{ frames, fps, intervalP50Ms, intervalP95Ms, intervalP99Ms, workP50Ms, workP95Ms, overTargetShare, overFloorShare, verdict }` over the last 600 live frames (`C-096`); meaningful only on a real GPU, not under SwiftShader.
@@ -295,5 +296,6 @@ To make visual, audio, speech, and physics regressions immediately reproducible�
 | `crank-start` | `true` | `U-028`, `U-029` | Cold morning harbourside start (`ignitionOn: false`, engine cold & stalled). |
 | `phone-portrait-driving` | `true` | `C-027`, `U-029` | Chase view & HUD driving state configured for phone portrait viewport testing. |
 | `passengers-busy-street` | `true` | `C-045`, `C-046`, `C-048` | Start line with all 5 passengers waiting and a street voice actively speaking. |
+| `wharf-edge` | `true` | `U-031` | Car `5 m` from the seaward end of Sumpter Wharf, facing the water at `5 mph`: over the end, splash, sink nose first, Game over within `8 s`; then *Restart here* puts it back on the planks (smoke step `U-031`). |
 | `piper-knockdown` | `true` | `C-075` | Car `3 m` behind a non-fleeing Highland bagpiper at `15 mph` for knockdown/silence/courtesy checks. |
 

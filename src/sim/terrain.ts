@@ -246,6 +246,51 @@ export const TELEGRAPH_POLE_SPECS: readonly [number, number, number][] = [
   [-120, 110.2, Math.PI / 2], [-64, 110.2, Math.PI / 2], [12, 110.2, Math.PI / 2], [68, 110.2, Math.PI / 2],
 ];
 
+export const WHARF_DECK_SPEC: WalkableBoxDeckSpec = {
+  id: 'sumpter-wharf',
+  label: 'Sumpter Wharf Deck',
+  xMin: 103,
+  xMax: 168,
+  zMin: -7.2,
+  zMax: 7.2,
+  topY: 1.075,
+  thickness: 0.35,
+  surface: 'wharf',
+  bumpAmplitude: 0.012,
+};
+
+/**
+ * Harbour water surface (U-031). The rendered sea plane (waterSurface.ts) sits here, and a car that leaves
+ * the wharf deck falls to it (harbourPlunge.ts). Terrain samples east of the seawall report the seabed datum below it.
+ */
+export const HARBOUR_WATER_SURFACE_Y = -1.3;
+
+/**
+ * The Union Company coastal steamer moored alongside the south face of Sumpter Wharf (13 Dec playtest).
+ * oamaruWorld.ts builds the hull from this spec; its parallel midbody is solid to the car (U-031), so driving
+ * off the south edge beside the ship ends against the hull, which stands about 1.2 m above the deck.
+ */
+export const MOORED_STEAMER_SPEC = {
+  x: 148,
+  /** Hull centreline: deck edge, minus the half-beam, minus the fender gap. */
+  z: WHARF_DECK_SPEC.zMin - 4.48 - 0.55,
+  y: -1.1,
+  halfBeam: 4.48,
+  /** Ship-local x of the counter stern and the flared bow. */
+  sternX: -21.5,
+  bowX: 23.5,
+  /** Ship-local x range where the hull keeps (nearly) its full beam: the solid part for the car. */
+  midbodyX: [-19, 20] as const,
+} as const;
+
+export const MOORED_STEAMER_COLLIDER: ColliderBox = {
+  minX: MOORED_STEAMER_SPEC.x + MOORED_STEAMER_SPEC.midbodyX[0],
+  maxX: MOORED_STEAMER_SPEC.x + MOORED_STEAMER_SPEC.midbodyX[1],
+  minZ: MOORED_STEAMER_SPEC.z - MOORED_STEAMER_SPEC.halfBeam,
+  maxZ: MOORED_STEAMER_SPEC.z + MOORED_STEAMER_SPEC.halfBeam,
+  label: 'Moored coastal steamer',
+};
+
 /** Mooring bollards on the south edge of Sumpter Wharf (x, z), solid to the car (13 Dec playtest, steamer moored alongside). */
 export const WHARF_MOORING_BOLLARDS: readonly [number, number][] = [
   [124.5, -6.75], [139, -6.75], [152, -6.75], [167.2, -6.75],
@@ -269,8 +314,10 @@ export const STATIC_PROP_COLLIDERS: readonly StaticPropCollider[] = [
 /**
  * Limits of the drivable world (C-102). The car stops here as at a wall; the terrain mesh runs on past them,
  * so the north edge at z -172 is open grass with nothing to see (pm4 dead stop). A visible boundary is a separate item.
+ * East is all harbour: maxX lies beyond the wharf end (x 168), so the car leaves the deck and falls in (U-031)
+ * instead of stopping at an invisible line on the planks.
  */
-export const WORLD_EDGE = { minX: -190, maxX: 166, minZ: -172, maxZ: 222 } as const;
+export const WORLD_EDGE = { minX: -190, maxX: 180, minZ: -172, maxZ: 222 } as const;
 
 export const WORLD_COLLIDERS: ColliderBox[] = [
   // Building blocks enclosing the urban circuit cleanly
@@ -290,6 +337,8 @@ export const WORLD_COLLIDERS: ColliderBox[] = [
   // Harbour Seawall Edge Colliders (keep Sumpter Wharf |z| <= 7.2 open, guard cliff drop-offs)
   { minX: 102.5, maxX: 111, minZ: -170, maxZ: -9, label: 'North Harbour Seawall' },
   { minX: 102.5, maxX: 111, minZ: 9, maxZ: 220, label: 'South Harbour Seawall' },
+  // U-031: the moored steamer's hull is solid; every other wharf edge is open water.
+  MOORED_STEAMER_COLLIDER,
 
   // Natural Side-Street Blockade Colliders (carts, barrels, barriers & spectators)
   { minX: 103, maxX: 111, minZ: -9, maxZ: 9, label: 'Sumpter Wharf Barricade', isBlockade: true },
@@ -438,18 +487,6 @@ export const HARBOUR_PROMENADE_SPEC: WalkableBoxDeckSpec = {
   bumpAmplitude: 0.008,
 };
 
-export const WHARF_DECK_SPEC: WalkableBoxDeckSpec = {
-  id: 'sumpter-wharf',
-  label: 'Sumpter Wharf Deck',
-  xMin: 103,
-  xMax: 168,
-  zMin: -7.2,
-  zMax: 7.2,
-  topY: 1.075,
-  thickness: 0.35,
-  surface: 'wharf',
-  bumpAmplitude: 0.012,
-};
 
 export const WALKABLE_BOX_DECKS: readonly WalkableBoxDeckSpec[] = [
   HARBOUR_PROMENADE_SPEC,

@@ -1207,6 +1207,65 @@ export const QA_SCENARIOS: readonly QaScenarioDefinition[] = [
     ],
   },
   {
+    id: 'wharf-edge',
+    title: 'Off the end of Sumpter Wharf into the harbour (U-031)',
+    purpose:
+      'Model T 5 m from the seaward end of Sumpter Wharf, facing the water, rolling at 5 mph, chase view, midday. No invisible wall: the car tips over the end, splashes, floats a moment, sinks nose first, and the Game over card appears.',
+    reachableInPlay: true,
+    issueIds: ['U-031'],
+    state: {
+      schemaVersion: GAME_STATE_SCHEMA_VERSION,
+      appVersion: GAME_STATE_APP_VERSION,
+      seed: BASE_SEED,
+      mode: {
+        trialMode: 'pre-race',
+        startShieldOpen: false,
+        hasStartedOnce: true,
+        racePhase: 'idle',
+      },
+      car: {
+        x: 163,
+        z: 0,
+        yaw: Math.PI / 2,
+        speedMph: 5,
+        gear: 'HIGH',
+        handbrakePos: 0,
+        handThrottle: 0.14,
+        sparkAdvance: 0.6,
+        ignitionOn: true,
+        engineRunning: true,
+        rpm: 700,
+        controls: { throttleInput: 0.2, handbrakePos: 0, handThrottle: 0.14, sparkAdvance: 0.6 },
+      },
+      date: { dayOfYear: 45 },
+      light: { timePreset: 'day', timeHour: 12.0 },
+      weather: { weather: 'sunny', autoWeather: false },
+      view: {
+        cameraMode: 'chase',
+        headLook: { yaw: 0, pitch: 0, targetYaw: 0, targetPitch: 0 },
+        showHUD: true,
+      },
+    },
+    checks: [
+      {
+        id: 'wharf-edge-game-over',
+        title: 'Over the end, splash, sink, Game over within 8 s',
+        purpose:
+          'stepSim(960, 1/120): __oamaruQa.harbourPlunge() goes falling -> floating -> sinking -> sunk with gameOver true by 8 s, splashSeq 1, engine off; the card [data-qa="harbour-game-over"] shows "Game over" and "Restart here". Screenshots at about 0.8 s (spray at the wharf end) and 3 s (car low in the water, nose down).',
+        reachableInPlay: true,
+        issueIds: ['U-031'],
+      },
+      {
+        id: 'wharf-edge-restart',
+        title: 'Restart here puts the car back on the planks',
+        purpose:
+          '__oamaruQa.harbourRestart(): car on the deck about 6 m inside the end, facing inland (yaw about -pi/2), speed 0, engine off, harbourPlunge() null, card gone, 0 console errors.',
+        reachableInPlay: true,
+        issueIds: ['U-031'],
+      },
+    ],
+  },
+  {
     id: 'kiwi-grudge-standstill',
     title: 'Kiwi grudge at night, car stopped among the chasers (U-054)',
     purpose:

@@ -1,3 +1,4 @@
+import type { HarbourPlungeState } from './harbourPlunge';
 export type SurfaceType =
   | 'macadam'
   | 'cobbles'
@@ -167,6 +168,9 @@ export interface VehicleState {
   raceTotalEntrants: number;
 
   wheels: [WheelTelemetry, WheelTelemetry, WheelTelemetry, WheelTelemetry];
+
+  /** U-031: set while the car is going into, or lies in, the harbour (harbourPlunge.ts); null on land. */
+  plunge: HarbourPlungeState | null;
 }
 
 export type RacePhase = 'idle' | 'countdown' | 'racing' | 'finished';

@@ -185,6 +185,7 @@ export class ModelTAudioEngine {
   private nightHumGain: GainNode | null = null;
 
   private noiseBuffer: AudioBuffer | null = null;
+  private harbourBubbleSeq = 0;
 
   // Scottish Highland Bagpipes (3 continuous drones + Mixolydian chanter + stereo pan)
   private bagpipeDroneBass: OscillatorNode | null = null;
@@ -2322,6 +2323,83 @@ export class ModelTAudioEngine {
     g.connect(this.masterGain);
     splashSrc.start(now);
     splashSrc.stop(now + 1.0);
+  }
+
+  /**
+   * U-031: the car hits the harbour. A heavy low thump, a broad white-noise crash that falls in pitch,
+   * and the patter of spray coming back down. Strength 0..1 from the plunge record.
+   */
+  public playHarbourSplash(strength = 0.7): void {
+    this.init();
+    if (!this.ctx || !this.masterGain || this.muted || !this.noiseBuffer) return;
+    const now = this.ctx.currentTime;
+    const k = Math.max(0.3, Math.min(1, strength));
+
+    const thump = this.ctx.createOscillator();
+    thump.type = 'sine';
+    thump.frequency.setValueAtTime(95, now);
+    thump.frequency.exponentialRampToValueAtTime(38, now + 0.35);
+    const tg = this.ctx.createGain();
+    tg.gain.setValueAtTime(0.001, now);
+    tg.gain.linearRampToValueAtTime(0.42 * k, now + 0.02);
+    tg.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+    thump.connect(tg);
+    tg.connect(this.masterGain);
+    thump.start(now);
+    thump.stop(now + 0.5);
+
+    const crash = this.ctx.createBufferSource();
+    crash.buffer = this.noiseBuffer;
+    const cf = this.ctx.createBiquadFilter();
+    cf.type = 'bandpass';
+    cf.frequency.setValueAtTime(2400, now);
+    cf.frequency.exponentialRampToValueAtTime(380, now + 1.3);
+    cf.Q.value = 0.7;
+    const cg = this.ctx.createGain();
+    cg.gain.setValueAtTime(0.001, now);
+    cg.gain.linearRampToValueAtTime(0.34 * k, now + 0.03);
+    cg.gain.exponentialRampToValueAtTime(0.001, now + 1.5);
+    crash.connect(cf);
+    cf.connect(cg);
+    cg.connect(this.masterGain);
+    crash.start(now);
+    crash.stop(now + 1.6);
+
+    const patter = this.ctx.createBufferSource();
+    patter.buffer = this.noiseBuffer;
+    const pf = this.ctx.createBiquadFilter();
+    pf.type = 'highpass';
+    pf.frequency.value = 3200;
+    const pg = this.ctx.createGain();
+    pg.gain.setValueAtTime(0.001, now + 0.35);
+    pg.gain.linearRampToValueAtTime(0.1 * k, now + 0.55);
+    pg.gain.exponentialRampToValueAtTime(0.001, now + 1.9);
+    patter.connect(pf);
+    pf.connect(pg);
+    pg.connect(this.masterGain);
+    patter.start(now + 0.3);
+    patter.stop(now + 2.0);
+  }
+
+  /** U-031: one bubble breaking at the surface: a short rising blip, quiet. */
+  public playHarbourBubble(level = 0.5): void {
+    if (!this.ctx || !this.masterGain || this.muted) return;
+    const now = this.ctx.currentTime;
+    // Golden-ratio walk over the pitch range: varied, but the same sequence every run (QA repeatability).
+    this.harbourBubbleSeq = (this.harbourBubbleSeq + 0.618034) % 1;
+    const f0 = 260 + this.harbourBubbleSeq * 380;
+    const osc = this.ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(f0, now);
+    osc.frequency.exponentialRampToValueAtTime(f0 * 2.2, now + 0.06);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.05 * Math.max(0.2, Math.min(1, level)), now + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.1);
   }
 
   private playSteamerFoghorn(now: number, intensity: number, pan = 0): void {

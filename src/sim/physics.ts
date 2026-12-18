@@ -9,6 +9,7 @@ import {
 } from './terrain';
 import { aabbFootprint, carPenetration } from './carFootprint';
 import { getStaticPropCollidersNear } from './propColliders';
+import { isHarbourWaterAt, startHarbourPlunge, stepHarbourPlunge } from './harbourPlunge';
 import {
   ControlMode,
   EnvironmentState,
@@ -223,6 +224,7 @@ export function createInitialVehicleState(): VehicleState {
     courtesyScore: 100,
     racePosition: 1,
     raceTotalEntrants: 3,
+    plunge: null,
     wheels: [
       { compression: 0.45, slipRatio: 0, grounded: true, surface: 'macadam', steerAngle: 0, spinAngle: 0 },
       { compression: 0.45, slipRatio: 0, grounded: true, surface: 'macadam', steerAngle: 0, spinAngle: 0 },
@@ -241,6 +243,14 @@ export function stepVehiclePhysics(
   trialMode: TrialMode = 'pre-race',
   holdOnGrid = false
 ): void {
+  // U-031: once the car has gone over a wharf edge, the harbour owns it until restart (harbourPlunge.ts).
+  // Any move that puts the car back on land (reset, applyState, race grid, a jump to a building) ends the plunge.
+  if (state.plunge && isHarbourWaterAt(state.x, state.z)) {
+    stepHarbourPlunge(state, dt);
+    return;
+  }
+  state.plunge = null;
+
   const sinYaw = Math.sin(state.yaw);
   const cosYaw = Math.cos(state.yaw);
   const fwdX = sinYaw;
@@ -428,8 +438,12 @@ export function stepVehiclePhysics(
     const wx = state.x + lx * leftX + lz * fwdX;
     const wz = state.z + lx * leftZ + lz * fwdZ;
     const sample = getTerrainSample(wx, wz);
-    const surfCfg = TRACTION_BRAKE_TABLE.surfaces[sample.surface] ?? TRACTION_BRAKE_TABLE.surfaces.macadam;
-    const { gripMult, rollMult } = getWeatherGripMultiplier(sample.surface, env);
+    // U-031: a wheel hanging over the harbour is in the air, not in water: the car's weight rides on the frame over
+    // the lip, so that corner takes the surface under the car, not the water's 0.45 rolling drag, which used to halt a
+    // slow car with its front wheels over the edge (an invisible wall by another name).
+    const contactSurface = centerSample.surface !== 'water' && sample.surface === 'water' ? centerSample.surface : sample.surface;
+    const surfCfg = TRACTION_BRAKE_TABLE.surfaces[contactSurface] ?? TRACTION_BRAKE_TABLE.surfaces.macadam;
+    const { gripMult, rollMult } = getWeatherGripMultiplier(contactSurface, env);
 
     // Prevent a wheel overhanging the harbour cliff or steep drop-off from dragging the chassis underground
     const clampedSampleHeight =
@@ -660,16 +674,13 @@ export function stepVehiclePhysics(
     state.z += state.vz * dt;
   }
 
+  // U-031: no invisible wall at the water. When the car's centre of mass passes a wharf edge it goes over.
+  // Until then the wheel-height clamp above keeps an overhanging wheel from dragging the chassis down.
   const nextSample = getTerrainSample(state.x, state.z);
   if (nextSample.surface === 'water') {
-    state.x = prevX;
-    state.z = prevZ;
-    state.vx *= -0.1;
-    state.vz *= -0.1;
-  } else if (state.x > 105 && Math.abs(state.z) > 6.35) {
-    // Keep Model T wheels safely on Sumpter Wharf timber decking rather than dropping over side edges
-    state.z = Math.sign(state.z) * 6.35;
-    if (state.vz * Math.sign(state.z) > 0) state.vz = 0;
+    startHarbourPlunge(state, prevX, prevZ);
+    stepHarbourPlunge(state, 0);
+    return;
   }
 
   let touchedStaticSolid = false;
