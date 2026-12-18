@@ -24,6 +24,8 @@ Thursday: before the Duet reset, the Duet chat spends what is left of the week's
 
 8. **Gilles does not validate PRs** (Gilles, 17 Dec 2026 16:19 NZ: "Don't ask me to validate PR. This is meant to be automated thanks to the Claude Work oversight. So just trust Claude Work. I need to be involved where I am purely needed."). A PR merges when the Duet AUTO-MERGE conditions hold and the 15:16 Work pass's checks (drift check, CI, reference shots) pass; the 15:16 pass records GO or a named fix in PLAN_TONIGHT.md and the next Duet pass acts on it. This includes gates written as "held for Gilles" (C-116). Ask Gilles only for what no rule or source can settle, and as a decision, never as a PR review.
 
+9. **Every run report lists blocked PRs and overdue items** (Gilles, 18 Dec 2026, SKILL.md §2h): every open PR that is not merging and why, and every planned item past its date and not done. Never leave these out of a run check.
+
 ## Visual overhaul series (16 Dec 2026)
 
 C-116 to C-121 (stone, light, dust, sea), planned in `plans/visuals/OVERHAUL.md` on main. Built by the 09:16 Duet pass, one PR a day; C-116 is a proof of concept on one Thames Street block; its gate is decided by Claude Work (the 15:16 drift check and reference shots), not by Gilles (rule 8). The 15:16 pass applies the scope-drift check (SKILL.md §2g, OVERHAUL.md §6). Gemini stays off the series files (SKILL.md §2g.3).
