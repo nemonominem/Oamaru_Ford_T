@@ -27,6 +27,8 @@ import {
 } from './arthurTour';
 import { simRng } from './seededRng';
 import { keepOutsideCar, stepChaserTowardCar, stepWalkerToward } from './pedestrianContact';
+import { keepFigureOutsideCar, type BoxShape, type CarPose } from './carFootprint';
+import { getStaticPropCollidersNear } from './propColliders';
 import { RaceEntrantCategory, RaceStandingEntry, SurfaceType, TrialMode } from './types';
 
 /**
@@ -96,7 +98,24 @@ export interface DynamicObstacle {
   vz?: number;
   actorType?: ObstacleActorType;
   actorIdx?: number;
+  /**
+   * C-123: plan shape of a long actor (dray, car, horse) as an oriented box around (x, z), heading `yaw`.
+   * When set, the car meets this box instead of the `radius` circle. Measured from the rendered
+   * meshes with __oamaruQa.trafficFootprints().
+   */
+  box?: BoxShape;
+  yaw?: number;
 }
+
+/** C-123: measured plan shapes (metres from the actor's origin), see DynamicObstacle.box. */
+export const ACTOR_BOX_SHAPES = {
+  // Horse and cart: horse's nose 3.0 m ahead of the origin, cart tail 2.11 m behind, 1.86 m across.
+  dray: { halfWidth: 0.95, front: 3.05, rear: 2.15 },
+  // Rival and parked touring cars: 3.18-3.28 m long, 1.72 m across.
+  motorCar: { halfWidth: 0.88, front: 1.68, rear: 1.62 },
+  // Loose horse: 2.42 m nose to tail, 0.68 m across.
+  horse: { halfWidth: 0.36, front: 1.28, rear: 1.18 },
+} as const satisfies Record<string, BoxShape>;
 
 export interface CrowdCluster {
   x: number;
@@ -258,6 +277,8 @@ interface IdleAnimal {
   kind: 'horse';
   x: number;
   z: number;
+  /** Rendered group whose heading the collision box follows (loose horses). */
+  yawGroup?: THREE.Object3D;
   head: THREE.Object3D;
   tail: THREE.Object3D;
   startleTimer: number;
@@ -709,6 +730,23 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   const movingDrays: MovingHorseDray[] = [];
   const movingCyclists: MovingCyclist[] = [];
   const obstacles: DynamicObstacle[] = [];
+  // C-123: obstacles with a box footprint, and the rendered group whose heading the box follows.
+  const boxedObstacles: { obs: DynamicObstacle; group: THREE.Object3D }[] = [];
+  /** Heading of a group in traffic space: its own yaw plus its parents' (they turn about Y only). */
+  const headingOf = (g: THREE.Object3D): number => {
+    let yaw = 0;
+    let o: THREE.Object3D | null = g;
+    while (o && o !== group) {
+      yaw += o.rotation.y;
+      o = o.parent;
+    }
+    return yaw;
+  };
+  const addBox = (obs: DynamicObstacle, shape: BoxShape, headingGroup: THREE.Object3D) => {
+    obs.box = shape;
+    obs.yaw = headingOf(headingGroup);
+    boxedObstacles.push({ obs, group: headingGroup });
+  };
   const streetCats: StreetCat[] = [];
   const streetGeese: StreetGoose[] = [];
   const beatConstables: BeatConstable[] = [];
@@ -729,8 +767,24 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     'gentleman' | 'lady' | 'worker' | 'constable' | 'newsboy' | 'farmer' | 'schoolboy' | 'mechanic' | 'captain'
   >;
 
+  // C-123: every standing figure (people, animals) keeps out of the car's body, see applyCarKeepOut().
+  // `actor` is the sim record whose x/z follow the figure, when it has one.
+  const standingFigures: { group: THREE.Object3D; radius: number; actor?: { x: number; z: number } }[] = [];
+  const figureByGroup = new Map<THREE.Object3D, (typeof standingFigures)[number]>();
+  const registerFigure = (g: THREE.Object3D, radius: number, actor?: { x: number; z: number }) => {
+    const known = figureByGroup.get(g);
+    if (known) {
+      if (actor) known.actor = actor;
+      return;
+    }
+    const entry = { group: g, radius, actor };
+    standingFigures.push(entry);
+    figureByGroup.set(g, entry);
+  };
   const createPedestrian = (style: CitizenStyle, variantIdx: number): ArticulatedHumanRig => {
-    return charPool.buildHuman(style, variantIdx);
+    const rig = charPool.buildHuman(style, variantIdx);
+    registerFigure(rig.group, 0.34);
+    return rig;
   };
 
   // ---------------------------------------------------------------------------
@@ -1216,6 +1270,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         kind: 'horse',
         x: drayClosed.horseWX,
         z: drayClosed.horseWZ,
+        yawGroup: dray.root,
         head: dray.headPivot,
         tail: dray.tailPivot,
         startleTimer: 0,
@@ -1847,6 +1902,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       kind: 'horse',
       x: hx,
       z: hz,
+      yawGroup: horseRig.group,
       head: horseRig.headPivot,
       tail: horseRig.tailPivot,
       startleTimer: 0,
@@ -1906,6 +1962,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       lowSpeedSec: 0,
     });
     obstacles.push({ x: pos.x, z: pos.z, radius: 1.75, kind: 'vehicle', restitution: 0.35, vx: 0, vz: 0 });
+    addBox(obstacles[obstacles.length - 1], ACTOR_BOX_SHAPES.dray, dray.root);
   });
 
   // ---------------------------------------------------------------------------
@@ -1929,6 +1986,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     group.add(cGroup);
     parkedCarMeshes.push({ x: spec.x, z: spec.z, yaw: spec.yaw, group: cGroup });
     obstacles.push({ x: spec.x, z: spec.z, radius: 1.55, kind: 'parked-car', restitution: 0.38 });
+    addBox(obstacles[obstacles.length - 1], ACTOR_BOX_SHAPES.motorCar, cGroup);
   });
   const parkedCarFrenet = parkedCarSpecs.map((spec) => {
     const p = projectToCircuitLoop(spec.x, spec.z);
@@ -2018,6 +2076,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       actorType: 'car',
       actorIdx: carIdx,
     });
+    addBox(obstacles[obstacles.length - 1], ACTOR_BOX_SHAPES.motorCar, cGroup);
   });
 
   // Animated 1914 Edwardian safety bicycles. The frame is +z forward,
@@ -3012,10 +3071,21 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   piperGroup.position.set(piper.x, getRenderedGroundHeight(piper.x, piper.z), piper.z);
   group.add(piperGroup);
 
+  // C-123: tie each figure to its sim record, and add the figures not made by createPedestrian.
+  walkers.forEach((w) => registerFigure(w.group, 0.34, w));
+  spectators.forEach((sp) => registerFigure(sp.group, 0.34, sp));
+  beatConstables.forEach((cop) => registerFigure(cop.group, 0.34, cop));
+  registerFigure(piperGroup, 0.36, piper);
+  dogs.forEach((dg) => registerFigure(dg.group, 0.38, dg));
+  sheepList.forEach((sh) => registerFigure(sh.group, 0.45, sh));
+  streetCats.forEach((cat) => registerFigure(cat.group, 0.22, cat));
+  streetGeese.forEach((goose) => registerFigure(goose.group, 0.24, goose));
+
   // Register dynamic actor obstacle slots synced each frame in update()
   const horseObsOffset = obstacles.length;
   idleAnimals.forEach((an, idx) => {
     obstacles.push({ x: an.x, z: an.z, radius: 0.95, kind: 'animal', restitution: 0.72, actorType: 'horse', actorIdx: idx });
+    if (an.yawGroup) addBox(obstacles[obstacles.length - 1], ACTOR_BOX_SHAPES.horse, an.yawGroup);
   });
   const dogObsOffset = obstacles.length;
   dogs.forEach((dg, idx) => {
@@ -3295,6 +3365,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     vx: 0,
     vz: 0,
   });
+  addBox(obstacles[breweryObsIndex], ACTOR_BOX_SHAPES.dray, drayRoot);
 
   // Pooled 5 rolling wooden export casks occasionally jarred off the North Otago Brewery dray
   const rollBarrelBodyGeo = track(new THREE.CylinderGeometry(0.34, 0.36, 0.72, 14));
@@ -3544,6 +3615,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   const raceMarshalRig = charPool.buildHuman('gentleman', 2);
   const marshalGroup = raceMarshalRig.group;
   marshalGroup.name = 'race-start-marshal';
+  registerFigure(marshalGroup, 0.34);
   const marshalX = -53.2;
   const marshalZ = -6.7;
   marshalGroup.position.set(marshalX, getRenderedGroundHeight(marshalX, marshalZ), marshalZ);
@@ -3834,6 +3906,45 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     let diff = ((to - from + Math.PI) % (Math.PI * 2)) - Math.PI;
     if (diff < -Math.PI) diff += Math.PI * 2;
     return diff;
+  };
+
+  /**
+   * C-123: no figure stands inside the car. Runs after every actor has moved this frame: any person or
+   * animal whose body would overlap the car's body (carFootprint.ts) is placed just outside it, on the
+   * nearest side, and its sim record follows so the collision step agrees with the picture. Figures
+   * parented inside another group (blockade crowds, the bandstand band) sit behind solid colliders and
+   * are left alone.
+   */
+  /** A spot is free when no wall, post or tree guard stands there (terrain.ts, propColliders.ts). */
+  const figureSpotIsFree = (x: number, z: number, r: number): boolean => {
+    const walls = getActiveWorldColliders(currentTrialMode);
+    for (let i = 0; i < walls.length; i++) {
+      const b = walls[i];
+      if (x > b.minX - r && x < b.maxX + r && z > b.minZ - r && z < b.maxZ + r) return false;
+    }
+    const near = getStaticPropCollidersNear(x, z, r + 0.6);
+    for (let i = 0; i < near.length; i++) {
+      const c = near[i];
+      if (Math.hypot(c.x - x, c.z - z) < c.radius + r) return false;
+    }
+    return true;
+  };
+  const applyCarKeepOut = (car: CarPose) => {
+    for (let i = 0; i < standingFigures.length; i++) {
+      const f = standingFigures[i];
+      const g = f.group;
+      if (g.parent !== group || !g.visible) continue;
+      const gx = g.position.x;
+      const gz = g.position.z;
+      if (Math.abs(gx - car.x) > 3 || Math.abs(gz - car.z) > 3) continue;
+      const k = keepFigureOutsideCar(gx, gz, f.radius, car, undefined, undefined, figureSpotIsFree);
+      if (!k.moved) continue;
+      g.position.set(k.x, getRenderedGroundHeight(k.x, k.z) + (g.position.y - getRenderedGroundHeight(gx, gz)), k.z);
+      if (f.actor) {
+        f.actor.x = k.x;
+        f.actor.z = k.z;
+      }
+    }
   };
 
   return {
@@ -5984,7 +6095,15 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       piperGroup.position.set(piper.x, py + runHop, piper.z);
       piperGroup.rotation.y = piper.yaw;
 
+      if (player) applyCarKeepOut({ x: player.x, z: player.z, yaw: player.yaw });
+
       // Sync dynamic actor obstacle positions for the next frame's collision resolution
+      // C-123: idle horses move with their blockade dray (open in Pre-Race, closed in Race); their
+      // obstacles used to stay at the closed pose, an invisible horse in the open street.
+      for (let i = 0; i < idleAnimals.length; i++) {
+        obstacles[horseObsOffset + i].x = idleAnimals[i].x;
+        obstacles[horseObsOffset + i].z = idleAnimals[i].z;
+      }
       for (let i = 0; i < dogs.length; i++) {
         obstacles[dogObsOffset + i].x = dogs[i].x;
         obstacles[dogObsOffset + i].z = dogs[i].z;
@@ -6021,6 +6140,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       obstacles[piperObsIndex].x = piper.x;
       obstacles[piperObsIndex].z = piper.z;
       obstacles[piperObsIndex].radius = piper.state === 'down' ? 0 : 0.45;
+      for (let i = 0; i < boxedObstacles.length; i++) {
+        boxedObstacles[i].obs.yaw = headingOf(boxedObstacles[i].group);
+      }
     },
     getObstacles: () => obstacles,
     notifyActorCollision: (obs, pushDirX, pushDirZ, inboundSpeed) => {

@@ -98,16 +98,24 @@ try {
     const res = await page.evaluate(() => window.__oamaruQa.loadScenario('thames-north-blockade'));
     if (res && res.ok === false) throw new Error(`loadScenario: ${res.error}`);
     await page.evaluate(() => window.__oamaruQa.staticContactLog(true));
+    await page.evaluate(() => window.__oamaruQa.contactLog(true));
     await page.keyboard.down('KeyW');
     await page.evaluate(() => window.__oamaruQa.stepSim(480, 1 / 60));
     await page.keyboard.up('KeyW');
     const car = await page.evaluate(() => window.__oamaruQa.captureState().car);
     const log = await page.evaluate(() => window.__oamaruQa.staticContactLog());
+    const dyn = await page.evaluate(() => window.__oamaruQa.contactLog());
     await page.screenshot({ path: `${OUT}/5-c102-thames-north-dray.png`, timeout: 90_000 }).catch(() => {});
     await logShot('5-c102-thames-north-dray');
     const labels = log.map((e) => e.label);
-    if (!labels.includes('thames-north-end parked dray')) throw new Error(`static stops: ${JSON.stringify(log)}`);
-    if (!(car.z < -157)) throw new Error(`car stopped at z ${car.z.toFixed(2)}, short of the dray`);
+    // The hidden Race wing (front face z -156) must not stop the car.
+    if (labels.includes('Thames North End Barrier')) throw new Error(`stopped by the hidden wing: ${JSON.stringify(log)}`);
+    // C-123: the stop is the visible dray, or its horse standing in the shafts (since C-123 the car meets
+    // the horse with its whole body; before, the car's front corner went into the horse).
+    const atDray = labels.includes('thames-north-end parked dray') || dyn.some((e) => e.actorType === 'horse');
+    if (!atDray) throw new Error(`static stops: ${JSON.stringify(log)}; contacts: ${JSON.stringify(dyn.slice(-3))}`);
+    const bumperZ = car.z - 1.74;
+    if (!(bumperZ < -156.5)) throw new Error(`car bumper stopped at z ${bumperZ.toFixed(2)}, short of the dray`);
   });
 
   // U-056: drive into the north edge of the world; the stop is the farm fence drawn there.
@@ -122,7 +130,8 @@ try {
     const log = await page.evaluate(() => window.__oamaruQa.staticContactLog());
     await page.screenshot({ path: `${OUT}/6-u056-north-edge-fence.png`, timeout: 90_000 }).catch(() => {});
     await logShot('6-u056-north-edge-fence');
-    if (!log.some((e) => e.label === 'World edge')) throw new Error(`static stops: ${JSON.stringify(log)}`);
+    // C-123: fence posts are solid too (propColliders.ts), so the stop may be a post of the fence itself.
+    if (!log.some((e) => e.label === 'World edge' || e.label === 'boundary-fence')) throw new Error(`static stops: ${JSON.stringify(log)}`);
     if (!(car.z < -171.5)) throw new Error(`car stopped at z ${car.z.toFixed(2)}, short of the edge`);
   });
 
@@ -167,6 +176,39 @@ try {
     if (carMoved > 0.05) throw new Error(`parked car moved ${carMoved.toFixed(3)} m (contacts ${JSON.stringify(log.slice(-5))})`);
     // Running is at most 4.6 m/s (1.15 m per 0.25 s); a knock adds up to about 2 m. The old snap back was up to 28 m.
     if (maxJump > 3.0) throw new Error(`${jumpId} moved ${maxJump.toFixed(2)} m in 0.25 s`);
+  });
+
+  // C-123 (Gilles, 17 Dec): park the car where people, posts and carts stand, run 2 s, and check the
+  // rendered meshes: no person, animal, post or cart may reach into the car's rendered body.
+  await step('C-123 nothing stands inside the car: wharf crowd, Mrs Kensington, tree guard, parked car', async () => {
+    const spots = [
+      { name: 'wharf-footpath-crowd', x: 67.8, z: 10.1, yaw: 1.57 },
+      { name: 'mrs-kensington-pickup', x: -95.4, z: -18.3, yaw: 0 },
+      { name: 'thames-tree-guard', x: -95.3, z: -26.6, yaw: 0 },
+      { name: 'harbour-parked-car-rear', x: -18.82, z: -5.2, yaw: Math.PI / 2 },
+    ];
+    const bad = [];
+    for (const spot of spots) {
+      const res = await page.evaluate(async (v) => {
+        const q = window.__oamaruQa;
+        await q.loadScenario('criterion-wall');
+        const st = JSON.parse(JSON.stringify(q.captureState()));
+        Object.assign(st.car, { x: v.x, z: v.z, yaw: v.yaw, vx: 0, vz: 0, speedMps: 0, gear: 'N', handbrakePos: 1 });
+        Object.assign(st.light, { timePreset: 'day', timeHour: 11 });
+        Object.assign(st.view, { cameraMode: 'chase' });
+        st.mode = { ...st.mode, trialMode: 'pre-race', startShieldOpen: false, hasStartedOnce: true, racePhase: 'idle' };
+        const r = await q.loadScenario(st);
+        if (r && r.ok === false) return { error: r.error };
+        q.stepSim(120, 1 / 60);
+        return q.carIntrusionAudit(0.05);
+      }, spot);
+      if (res.error) throw new Error(`${spot.name}: loadScenario ${res.error}`);
+      await page.screenshot({ path: `${OUT}/8-c123-${spot.name}.png`, timeout: 90_000 }).catch(() => {});
+      console.log(`C-123 ${spot.name}: ${res.intrusions.length} intrusions over ${res.meshesChecked} meshes; body ${JSON.stringify(res.carFootprint)}`);
+      for (const it of res.intrusions) bad.push(`${spot.name}: ${it.root}/${it.path} ${it.depthM} m at (${it.localX}, ${it.localZ})`);
+    }
+    await logShot('8-c123-harbour-parked-car-rear');
+    if (bad.length) throw new Error(bad.join('; '));
   });
 
   // C-068: on a touch tablet the minimap header buttons need a 44x44 px hit area and must not overlap.

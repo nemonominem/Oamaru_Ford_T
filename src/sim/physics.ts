@@ -3,12 +3,12 @@ import {
   CIRCUIT_CHECKPOINTS,
   OAMARU_LANDMARKS,
   RADIATOR_STANDPIPE,
-  ROAD_OBSTRUCTIONS,
-  STATIC_PROP_COLLIDERS,
   WORLD_EDGE,
   getActiveWorldColliders,
   getTerrainSample,
 } from './terrain';
+import { aabbFootprint, carPenetration } from './carFootprint';
+import { getStaticPropCollidersNear } from './propColliders';
 import {
   ControlMode,
   EnvironmentState,
@@ -708,54 +708,23 @@ export function stepVehiclePhysics(
     noteStaticHit('World edge', speedBefore);
   }
 
+  // C-123: walls, blockades and posts meet the car's full body (carFootprint.ts), corners included.
+  const carPose = { x: state.x, z: state.z, yaw: state.yaw };
   const activeColliders = getActiveWorldColliders(trialMode);
   for (const box of activeColliders) {
-    let bestPen = 0;
-    let bestNx = 0;
-    let bestNz = 0;
-    for (let ci = 0; ci < MODEL_T_HULL_CIRCLES.length; ci++) {
-      const hc = MODEL_T_HULL_CIRCLES[ci];
-      const cx = state.x + newSin * hc.zOffset;
-      const cz = state.z + newCos * hc.zOffset;
-      const closestX = clamp(cx, box.minX, box.maxX);
-      const closestZ = clamp(cz, box.minZ, box.maxZ);
-      const dx = cx - closestX;
-      const dz = cz - closestZ;
-      const distSq = dx * dx + dz * dz;
-      if (distSq < hc.radius * hc.radius) {
-        const dist = Math.sqrt(distSq);
-        let nx = 0;
-        let nz = 0;
-        let pen = 0;
-        if (dist > 1e-4) {
-          nx = dx / dist;
-          nz = dz / dist;
-          pen = hc.radius - dist;
-        } else {
-          const bx = (box.minX + box.maxX) * 0.5;
-          const bz = (box.minZ + box.maxZ) * 0.5;
-          const odx = cx - bx;
-          const odz = cz - bz;
-          const oLen = Math.hypot(odx, odz) || 1;
-          nx = odx / oLen;
-          nz = odz / oLen;
-          pen = hc.radius * 0.55;
-        }
-        if (pen > bestPen) {
-          bestPen = pen;
-          bestNx = nx;
-          bestNz = nz;
-        }
-      }
-    }
-    if (bestPen > 0) {
+    // Broad phase: the body reaches at most 1.92 m from its centre.
+    if (state.x < box.minX - 2 || state.x > box.maxX + 2 || state.z < box.minZ - 2 || state.z > box.maxZ + 2) continue;
+    carPose.x = state.x;
+    carPose.z = state.z;
+    const pen = carPenetration(carPose, aabbFootprint(box.minX, box.maxX, box.minZ, box.maxZ));
+    if (pen.depth > 0) {
       touchedStaticSolid = true;
-      const clampedPen = Math.min(bestPen, 1.5);
-      state.x += bestNx * clampedPen;
-      state.z += bestNz * clampedPen;
-      const vn = state.vx * bestNx + state.vz * bestNz;
+      const clampedPen = Math.min(pen.depth, 1.5);
+      state.x += pen.nx * clampedPen;
+      state.z += pen.nz * clampedPen;
+      const vn = state.vx * pen.nx + state.vz * pen.nz;
       const speedBefore = Math.hypot(state.vx, state.vz);
-      scrubSolidHit(state, vn, bestNx, bestNz, {
+      scrubSolidHit(state, vn, pen.nx, pen.nz, {
         threshold: 0.85,
         divisor: 3.1,
         floor: 0.4,
@@ -768,35 +737,18 @@ export function stepVehiclePhysics(
   }
 
   const resolveCircularProp = (px: number, pz: number, pr: number, bounceVal: number, label: string) => {
-    let bestPen = 0;
-    let bestNx = 0;
-    let bestNz = 0;
-    for (let ci = 0; ci < MODEL_T_HULL_CIRCLES.length; ci++) {
-      const hc = MODEL_T_HULL_CIRCLES[ci];
-      const cx = state.x + newSin * hc.zOffset;
-      const cz = state.z + newCos * hc.zOffset;
-      const dx = cx - px;
-      const dz = cz - pz;
-      const minDist = pr + hc.radius;
-      const distSq = dx * dx + dz * dz;
-      if (distSq < minDist * minDist) {
-        const dist = Math.sqrt(distSq) || 0.001;
-        const pen = minDist - dist;
-        if (pen > bestPen) {
-          bestPen = pen;
-          bestNx = dx / dist;
-          bestNz = dz / dist;
-        }
-      }
-    }
-    if (bestPen > 0) {
+    carPose.x = state.x;
+    carPose.z = state.z;
+    if (Math.abs(px - state.x) > pr + 2.2 || Math.abs(pz - state.z) > pr + 2.2) return;
+    const pen = carPenetration(carPose, { kind: 'circle', x: px, z: pz, r: pr });
+    if (pen.depth > 0) {
       touchedStaticSolid = true;
-      const clampedPen = Math.min(bestPen, 1.2);
-      state.x += bestNx * clampedPen;
-      state.z += bestNz * clampedPen;
-      const vn = state.vx * bestNx + state.vz * bestNz;
+      const clampedPen = Math.min(pen.depth, 1.2);
+      state.x += pen.nx * clampedPen;
+      state.z += pen.nz * clampedPen;
+      const vn = state.vx * pen.nx + state.vz * pen.nz;
       const speedBefore = Math.hypot(state.vx, state.vz);
-      scrubSolidHit(state, vn, bestNx, bestNz, {
+      scrubSolidHit(state, vn, pen.nx, pen.nz, {
         threshold: 0.8,
         divisor: 3.3,
         floor: 0.34,
@@ -808,16 +760,11 @@ export function stepVehiclePhysics(
     }
   };
 
-  // Solid collision against small road obstructions (crates, wool bales, sawhorses, barrows)
-  for (let i = 0; i < ROAD_OBSTRUCTIONS.length; i++) {
-    const obs = ROAD_OBSTRUCTIONS[i];
-    resolveCircularProp(obs.x, obs.z, obs.radius, 1.04, 'Road obstruction');
-  }
-
-  // Solid collision against street tree guards & timber telegraph poles (shared with oamaruWorld.ts)
-  for (let i = 0; i < STATIC_PROP_COLLIDERS.length; i++) {
-    const prop = STATIC_PROP_COLLIDERS[i];
-    resolveCircularProp(prop.x, prop.z, prop.radius, 1.03, 'Tree guard or telegraph pole');
+  // Solid collision against road obstructions, tree guards, telegraph poles and every post in the built world (propColliders.ts)
+  const props = getStaticPropCollidersNear(state.x, state.z);
+  for (let i = 0; i < props.length; i++) {
+    const prop = props[i];
+    resolveCircularProp(prop.x, prop.z, prop.radius, 1.03, prop.label ?? 'Street post');
   }
 
   if (staticHitLabel && staticHitLost > 0.05) {
