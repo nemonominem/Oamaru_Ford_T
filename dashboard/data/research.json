@@ -44,7 +44,7 @@
  {
   "title": "Tech watch: eight X posts (19 Dec)",
   "date": "2026-12-19",
-  "where": "thread 'Check eight X posts for ideas for the game'; main: ISSUES.md C-126 to C-128",
+  "where": "main: docs/TECHNICAL.md §6.1; ISSUES.md C-126 to C-128",
   "summary": "Only Nocturne (patch.gg, three.js r187 + Vite) helps: CC0 scans (Poly Haven, ambientCG), CMU mocap, pre-computed light maps. Not useful now: Meta Muse Video 2, Dimillian's WebGPU lighting demo (no code), Coldwave Rust engine (replay already C-043), the GPT-6.3 Astra prompting course (we already run its loop), a Blender .blend world skill, an Athena demo, Anthropic's Rattle (research preview; no help for Tauri)."
  }
 ]

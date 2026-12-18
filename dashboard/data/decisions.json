@@ -141,7 +141,7 @@
  },
  {
   "date": "2026-12-19",
-  "decision": "From the 19 Dec tech watch, adopt three ideas from Nocturne (a three.js 1930s city game): a trial of CC0 scanned stone and road textures on the C-116 block (C-126, held for Gilles), CMU motion-capture walk cycles for Blender people (C-127), and a read of Nocturne's render code before the C-118 bake (C-128, ideas only, no code copied).",
-  "source": "Gilles 19 Dec ~12:40 NZ ('Yes'); main: ISSUES.md C-126 to C-128 (PR #45)"
+  "decision": "From the 19 Dec tech watch, three proofs of value from Nocturne (a three.js 1930s city game), each judged on the Thames St Post Office block against pass/fail criteria (same cameras at noon and golden hour, warm limestone, download caps, Mac 60/30 fps), rolled out town-wide only on Gilles's go: CC0 scanned textures (C-126), CMU motion-capture walks (C-127), pre-computed contact light after reading Nocturne's render code (C-128; ideas only, nothing copied).",
+  "source": "Gilles 19 Dec ~12:40-12:43 NZ; main: ISSUES.md C-126 to C-128, docs/TECHNICAL.md §6.1 (PR #45, merged aeb82b8)"
  }
 ]
