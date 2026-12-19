@@ -18,3 +18,8 @@ Which route reaches each research site. Routes: **API** = WebFetch to a JSON API
 - **Te Ara, NZETC, Culture Waitaki**: cloud browser. A bot check there needs `solve_captcha` (Gilles's card answer) in an attended session; unattended runs log it and move on.
 - **Monica**: only the Mac evening routine (built-in browser) until Chrome is connected. Search help only, never a source.
 - **Shell/curl**: refused for every research host (network allow-list). Gilles's Network access setting in Settings did not reach this session on 15 Dec (he changed it at ~09:20 NZ; all hosts still refused). Don't plan around it.
+
+## Bot checks (Gilles, 19 Dec 2026 ~16:00 NZ: "Yes", to asking him on the card in scheduled runs)
+- When Papers Past (or another research source) shows a bot check in any pass, scheduled or live, do not stop: bring the check's tab to the front and call the browser's own check tool (built-in browser: request_page_check), alone, so Gilles answers on the card. With his yes, try that one check with the check's own controls; if it passes, carry on the research. With no answer or a no, log it and move on to the next step; do not work around the check.
+- First pass of this rule: 19 Dec 15:16 pass, Papers Past hCaptcha passed in the built-in browser; findings in PENDING P-11.
+
