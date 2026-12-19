@@ -352,14 +352,15 @@ def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False, gest
         return pose, off
 
     def sit_cheer(ph):
-        # Fists shaken up in turn in front of the chest. The upper arm stays almost still: on a generated coat,
-        # raising it drags the jacket side into a fin (Gilles 19 Dec: "sleeve wrong"), so the pump is in the
-        # elbow. Each fist rises and drops once per cycle, half a cycle apart.
+        # Fists punched up in turn to head height, elbows close in (inside the bench width). Needs a mesh with
+        # the arms clear of the coat (A-pose input): with arms generated against the coat, a raised arm drags
+        # the jacket side into a fin (Gilles 19 Dec: "sleeve wrong"). Each fist rises and drops once per
+        # cycle, half a cycle apart.
         pose, off = sit_lap(ph)
         for side, sgn, shift in (("L", 1, 0.0), ("R", -1, 0.5)):
             up = 0.5 - 0.5 * math.cos(2 * math.pi * (ph + shift))
-            pose[f"upperarm_{side}"] = [(X, D(-12) + D(-12) * up), (Z, sgn * D(-6))]
-            pose[f"forearm_{side}"] = [(X, D(-70) + D(-50) * up)]
+            pose[f"upperarm_{side}"] = [(X, D(-15) + D(-70) * up), (Z, sgn * D(-6))]
+            pose[f"forearm_{side}"] = [(X, D(-70) + D(-30) * up)]
             pose[f"hand_{side}"] = [(X, D(-10))]
         pose["head"] = [(X, D(-6))]
         return pose, off

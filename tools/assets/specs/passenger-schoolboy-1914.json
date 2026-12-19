@@ -10,7 +10,7 @@
       "MOOD.md section 2.1 (look targets, people)"
     ],
     "notes": [
-      "Input image made with Google Flow (Nano Banana 3); no third-party photo used. Generated on the Meshy paid plan (Private licence): no credit needed."
+      "Input image made with Google Flow (Nano Banana 3), A-pose (arms clear of the coat, so the sleeves skin apart from it); no third-party photo used. Generated on the Meshy paid plan (Private licence): no credit needed."
     ]
   },
   "convention": {
@@ -21,7 +21,7 @@
   },
   "source": {
     "path": "tools/assets/sources/passenger-schoolboy-1914/source.glb",
-    "sha256": "d08d8cc966a537d23964eaf6759cf96dc911e9eaa55abee4f66be869f773b1a7"
+    "sha256": "4b781abb4450f661030fde141e1f8511e373205603a590525ec7ef6ecb6aca71"
   },
   "organic": {
     "kind": "human",
@@ -29,7 +29,10 @@
     "targetTriangles": 8500,
     "skirt": false,
     "stride": 1.0,
-    "passenger": true
+    "passenger": true,
+    "gestures": [
+      "sitCheer"
+    ]
   },
   "vertexColors": true,
   "seed": 1914,

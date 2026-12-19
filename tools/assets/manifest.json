@@ -208,17 +208,17 @@
       "spec": "tools/assets/specs/passenger-schoolboy-1914.json",
       "output": "public/models/passenger-schoolboy-1914.glb",
       "triangles": 8500,
-      "bytes": 362440,
-      "sha256": "ff0c31936a1e80209ddc96d070e4242d8ddc12ea326824156f188d5c8262fb20",
+      "bytes": 374308,
+      "sha256": "0876a10991412b4f8570a2607576d2e81ecbe4d6a5830e101a41b70fe0c94c87",
       "boundsMin": [
-        -0.2117,
-        0.0003,
-        -0.1581
+        -0.2045,
+        0.0004,
+        -0.1692
       ],
       "boundsMax": [
-        0.2074,
-        1.4806,
-        0.1336
+        0.2163,
+        1.4802,
+        0.1275
       ],
       "materials": [
         "body"
@@ -231,6 +231,7 @@
       "animations": [
         "idle",
         "sit",
+        "sitCheer",
         "sitHoldHat",
         "sitLap",
         "walk"

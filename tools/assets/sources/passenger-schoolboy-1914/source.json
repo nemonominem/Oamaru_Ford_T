@@ -2,12 +2,12 @@
   "id": "passenger-schoolboy-1914",
   "generator": "Meshy 7.5 Flagship, image to 3D, Standard, texture on",
   "licence": "Private (Meshy paid plan at generation; no attribution required)",
-  "inputImage": "qa:research/organic-pilot-2026-12-19/schoolboy-front.png",
+  "inputImage": "qa:research/organic-pilot-2026-12-19/schoolboy-apose.jpg",
   "raw": {
-    "file": "Meshy_AI_Young_Newsboy_20261219_texture.glb",
-    "bytes": 43255068,
-    "sha256": "6844381933bccffc0e86b85428ad8746e572b8fb7d0863222e57ff91ffd8beaa",
-    "triangles": 1087648,
+    "file": "Meshy_AI_Young_Gentleman_in_Tweed_20261219_texture.glb",
+    "bytes": 41559496,
+    "sha256": "f080795429b16ce6593e13432bcabddaa884843e2137255ee4ab7173af953d7e",
+    "triangles": 1041394,
     "texture": [
       2048,
       2048
@@ -20,8 +20,8 @@
   },
   "source": {
     "file": "source.glb",
-    "bytes": 771684,
-    "sha256": "d08d8cc966a537d23964eaf6759cf96dc911e9eaa55abee4f66be869f773b1a7"
+    "bytes": 754112,
+    "sha256": "4b781abb4450f661030fde141e1f8511e373205603a590525ec7ef6ecb6aca71"
   },
   "note": ""
 }
