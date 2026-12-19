@@ -94,3 +94,4 @@ Daily target D = 7.1 weekly points; slice target ≈ 2.4. Guards: weekly pace, o
 | 2026-12-18 | 15:16 Work pass (Mac) | n/a | n/a | n/a | n/a | about 30 | ~25 min, standard credits; CI check, #37/#38 drift check (no flag), published-build QA (hidden pane), Papers Past speed by-law research (P-3), P-4 filed, PLAN_TONIGHT final |
 | 2026-12-18 | 21:16 Work evening slice (Mac) | n/a | n/a | n/a | n/a | about 45 | ~25 min, standard credits; 5 Gemini passes pushed + 6 republishes (incl. pre-pass) |
 | 2026-12-19 | 09:16 Duet pass (thread) | n/a | n/a | n/a | n/a | about 140 | ~40 min, est. US$35. PR #44 C-122 veranda shopfronts merged (two CI rounds). Duet week from Thu 17 16:00 NZ: about US$80 of ~US$333 (3 of 7 days), on pace |
+| 2026-12-19 | U-058 wharf head (thread) | n/a | n/a | n/a | n/a | about 90 | ~55 min, est. US$12. PR #48 merged (two CI rounds: before/after). Duet week from Thu 17 16:00 NZ: about US$92 of ~US$333 |

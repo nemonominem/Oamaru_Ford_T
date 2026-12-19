@@ -46,5 +46,11 @@
   "date": "2026-12-19",
   "where": "main: docs/TECHNICAL.md §6.1; ISSUES.md C-126 to C-128",
   "summary": "Only Nocturne (patch.gg, three.js r187 + Vite) helps: CC0 scans (Poly Haven, ambientCG), CMU mocap, pre-computed light maps. Not useful now: Meta Muse Video 2, Dimillian's WebGPU lighting demo (no code), Coldwave Rust engine (replay already C-043), the GPT-6.3 Astra prompting course (we already run its loop), a Blender .blend world skill, an Athena demo, Anthropic's Rattle (research preview; no help for Tauri)."
+ },
+ {
+  "title": "East Quay: Sumpter Wharf and the street (19 Dec)",
+  "date": "2026-12-19",
+  "where": "qa research/east-quay-wharf-2026-12-19.md; main: HISTORY.md H-073, ISSUES.md U-058 (PR #48)",
+  "summary": "Drays, horses and a train worked on the wharves (Burton Bros c.1899; Heritage NZ List 7536 lists the harbour railway lines). No source shows a kerb at a wharf head, so the game now runs Harbour St level onto Sumpter Wharf (inferred, unverified). Papers Past still blocked."
  }
 ]
