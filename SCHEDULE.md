@@ -1,3 +1,14 @@
+## Added 19 Dec 23:55 NZ (Gilles, live: "Please get it into the pipeline"; his play-test reports of 19 Dec evening, PENDING P-15 to P-19)
+Dated by the evening session at Gilles's request; the 15:16 pass on Sun 20 confirms or re-dates (SKILL §2h.3). The next 09:16 Duet docs PR allocates real IDs (Gilles's reports = U-, next free after U-061) and copies this block into the ISSUES.md Schedule. None of these is Gemini-safe.
+| New date | Item | Note |
+|---|---|---|
+| Sun 20 Dec, Duet | Model T Touring part 1 WIDENED: P-10 G1-G6 plus P-19 G16 (spark/throttle quadrant: small dark notched sector under the hub, flat levers, no brass half-ring), G19 (wheel shape: spokes straight, dish kept; rim stays black, Gilles 19 Dec) and G21 (1913-16 solid brass low-fin radiator cap on the 2 in riveted neck, spec in P-19) | Gilles's priority: "the shape and the instruments attached to it". Cockpit before/after against the target framing in P-19 |
+| Sun 20 Dec, Duet | P-15 trigger half (U-061): skid on grass or mud reports 'offroad'; scenario step on grass at ~7 mph | S, OamaruViewport.tsx; wording half already live (17b4014) |
+| Mon 21 Dec, Duet | Model T Touring part 2 WIDENED: P-10 G7-G12 plus P-19 G14 (real pedal arms through a slotted floor plate, ribbed pads, C-R-B), G15 (hand lever; side per F-5/F-16), G17 (dash: no ammeter, coil box; speedometer kept per G5), G20 (bonnet without louvres; reads black in sun) | after part 1 |
+| Mon 21 Dec, Duet | P-18 cockpit body: hide only head/hat/collar in driver view; torso, lap, legs and boots visible, feet on the G14 pedals | S-M, driverRig.ts; with or right after part 2. If Mon 21 is over capacity (C-092 rest L, C-097 p1), P-18 moves to Tue 22 morning before the bake-off |
+| Tue 22 Dec, Duet | P-17 piper landing: fall spot and recovery jump clear of props, walls and the car; scenario with a crate in the push direction | S, oamaruTraffic.ts |
+| Thu 24 Dec, Duet (provisional) | P-16 harnessed horses on horse-draught-1914 with 1914 collar harness | M; only after P-14's leg re-key (straight legs, foot slide), which has no date yet: the 15:16 pass dates P-14 first, then confirms P-16 |
+
 ## Re-dating 19 Dec 15:16 NZ (15:16 Work pass owns planning, Gilles 19 Dec 00:46 NZ; replaces the coordinator proposal in PLAN_TONIGHT.md)
 The current table is the ISSUES.md Schedule on main; the 09:16 Duet pass copies this block into it in its next docs PR without re-planning. Duet = 09:16 pass or a Duet thread (~3-4 PRs a day, week from Thu 17 at ~US$114 of ~US$333 by 14:40 NZ Sat 19). Every line below is a dated change.
 | New date | Item (was) | Note |
