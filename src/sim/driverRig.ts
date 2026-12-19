@@ -60,6 +60,27 @@ export const GRIP_TUNING = {
   pole: [0.5, -0.5, -0.75] as [number, number, number],
 };
 
+/**
+ * How the driver sits (U-057 round 3). Upright, his shoulders were 33 cm behind the rim, so the elbows folded down
+ * under the wheel and the forearms rose almost vertically to the hands, and the cockpit eye was under half a metre
+ * from the hub, so the wheel filled the lower view. A Model T driver sits back against the seat: the torso leans
+ * back from the hips by `recline` (radians about the hips' side axis; negative = back; 12 degrees), which puts the
+ * shoulders 36 to 47 cm from their grips across the lock and the eye 58 cm from the hub, with both hands inside
+ * the cockpit view. Chosen from a CI sweep of recline, hand roll and elbow pole on PR #43's rig (19 Dec); round 2
+ * (PR #47) has since set the elbows out and down and eased the hand roll near full lock, which this keeps.
+ *
+ * The cockpit camera follows the figure rather than a number of its own: `eyeInChassis` (SkinnedDriver) is the
+ * upright eye `uprightEye` carried back with the head by the recline, so the camera stays inside the head the body
+ * shows in the chase and orbit views.
+ */
+export const DRIVER_POSTURE = {
+  recline: -0.21,
+  /** The lean the figure had before U-057 round 3 (slightly forward), which `uprightEye` was set against. */
+  uprightLean: 0.05,
+  /** The cockpit eye for that upright figure (the camera before U-057 round 3), chassis frame. */
+  uprightEye: new THREE.Vector3(-0.23, 1.44, -0.32),
+};
+
 // Where the figure's hip joint sits in the chassis frame: on the front cushion (top y 0.70), far enough ahead of
 // the seat back (front face near z -0.45) that the coat's back clears it. The rig root stays where the primitive driver's root is, because the viewport moves
 // root.position.y with the suspension.
@@ -106,6 +127,8 @@ export interface SkinnedDriver {
   lastRoll: Record<Side, number>;
   /** The holds GripPlanner gave on the last update (plane angle, lift, re-gripping or not). */
   lastHolds: Record<Side, import('./gripPlanner').HandHold>;
+  /** Where the driver's eyes are with the posture applied (chassis frame); the cockpit camera uses it. */
+  eyeInChassis: THREE.Vector3;
   updatePose: KiwiDriverRig['updatePose'];
   setFirstPersonMode: (isCockpit: boolean) => void;
 }
@@ -394,6 +417,7 @@ export function attachSkinnedDriver(
     setFigQuat(c.end, _q2.multiply(c.qEnd).clone());
   };
 
+  let recline: number = DRIVER_POSTURE.recline;
   const updatePose: KiwiDriverRig['updatePose'] = (
     wheelObj,
     speedMps,
@@ -414,7 +438,7 @@ export function attachSkinnedDriver(
     const roadVib = Math.max(0, Math.sin(elapsed * 22) * Math.min(0.012, speedMps * 0.0012));
     const leanZ = THREE.MathUtils.clamp(-roll * 0.45 - steerAngle * 0.08, -0.12, 0.03);
     rotateFig(hips, _v2.set(0, 0, 1), leanZ);
-    rotateFig(bone('spine'), _v2.set(1, 0, 0), 0.05 + roadVib * 2);
+    rotateFig(bone('spine'), _v2.set(1, 0, 0), recline + roadVib * 2);
     const yaw =
       THREE.MathUtils.clamp(steerAngle * 0.55, -0.35, 0.35) + THREE.MathUtils.clamp(headYawOffset, -1.2, 1.2);
     const pitch = Math.sin(elapsed * 2.1) * 0.03 - THREE.MathUtils.clamp(headPitchOffset, -0.5, 0.5);
@@ -440,6 +464,22 @@ export function attachSkinnedDriver(
     armsGroup.visible = true;
   };
 
+  // Eye with the posture: pose upright and reclined at rest, and carry the upright eye's offset from the head
+  // joint round with the head.
+  const headInChassis = (rec: number) => {
+    recline = rec;
+    updatePose(steeringWheel, 0, 0, 0, 0, 0, 0);
+    return chassisGroup.worldToLocal(head.getWorldPosition(new THREE.Vector3()));
+  };
+  chassisGroup.updateMatrixWorld(true);
+  const headUpright = headInChassis(DRIVER_POSTURE.uprightLean);
+  const headReclined = headInChassis(DRIVER_POSTURE.recline);
+  const eyeInChassis = DRIVER_POSTURE.uprightEye.clone()
+    .sub(headUpright)
+    .applyAxisAngle(new THREE.Vector3(1, 0, 0), DRIVER_POSTURE.recline - DRIVER_POSTURE.uprightLean)
+    .add(headReclined);
+  planner.reset();
+
   return {
     figure,
     bodyGroup,
@@ -448,6 +488,7 @@ export function attachSkinnedDriver(
     lastTargets,
     lastRoll,
     lastHolds,
+    eyeInChassis,
     updatePose,
     setFirstPersonMode,
   };

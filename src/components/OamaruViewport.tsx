@@ -10,6 +10,7 @@ import {
   saveTrialRecords,
 } from '../sim/errands';
 import { ModelTInstrumentKey, buildFordModelT } from '../sim/modelTGeometry';
+import { RIM_RADIUS } from '../sim/steeringWheel';
 import { buildOamaruTraffic } from '../sim/oamaruTraffic';
 import { buildOamaruWorld } from '../sim/oamaruWorld';
 import {
@@ -1613,9 +1614,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             lz = -0.2;
           } else {
             const p = (handoverT - 0.72) / 0.28;
-            ex = THREE.MathUtils.lerp(-1.38, -0.23, p);
-            ey = THREE.MathUtils.lerp(1.56, 1.44, p);
-            ez = THREE.MathUtils.lerp(0.25, -0.32, p);
+            // Ends on the driver's own eye (DRIVER_POSTURE), so the cut to the seated view does not jump.
+            const seatEye = modelT.driverRig.skinned?.eyeInChassis;
+            ex = THREE.MathUtils.lerp(-1.38, seatEye?.x ?? -0.23, p);
+            ey = THREE.MathUtils.lerp(1.56, seatEye?.y ?? 1.44, p);
+            ez = THREE.MathUtils.lerp(0.25, seatEye?.z ?? -0.32, p);
             lx = THREE.MathUtils.lerp(-0.23, -0.18, p);
             ly = THREE.MathUtils.lerp(1.08, 1.20, p);
             lz = THREE.MathUtils.lerp(0.6, 14.0, p);
@@ -1623,12 +1626,16 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           _offsetVec.set(ex, ey, ez).applyQuaternion(_carQuat);
           _lookOffsetVec.set(lx, ly, lz).applyQuaternion(_carQuat);
         } else {
-          const seatX = occupantMode === 'arthur-driver' ? 0.245 : -0.23;
-          const seatY = occupantMode === 'arthur-driver' ? 1.42 : 1.44;
-          const seatZ = occupantMode === 'arthur-driver' ? -0.28 : -0.32;
-          _offsetVec.set(seatX, seatY, seatZ);
+          // Player driving: the skinned driver's own eye (driverRig.ts DRIVER_POSTURE), so the camera sits in the
+          // head the body shows from outside; the fixed eye only while the Blender figure is still loading.
+          const driverEye = modelT.driverRig.skinned?.eyeInChassis;
+          if (occupantMode === 'arthur-driver') _offsetVec.set(0.245, 1.42, -0.28);
+          else if (driverEye) _offsetVec.copy(driverEye);
+          else _offsetVec.set(-0.23, 1.44, -0.32);
           _headLookEuler.set(-headPitch, headYaw, 0, 'YXZ');
-          _headDirVec.set(0, -0.22, 14.0).applyEuler(_headLookEuler);
+          // Resting gaze 4 degrees down (was 1): the road stays in the upper two thirds and the hands on the rim are
+          // in view (U-057 round 3).
+          _headDirVec.set(0, -1.0, 14.0).applyEuler(_headLookEuler);
           _lookOffsetVec.copy(_offsetVec).add(_headDirVec);
           _offsetVec.applyQuaternion(_carQuat);
           _lookOffsetVec.applyQuaternion(_carQuat);
@@ -2433,6 +2440,63 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         forceFullRender,
         overhaulPoc: world.getOverhaulPocInfo(),
       }),
+      // U-057 round 3: where the skinned driver's hands and arms are, in the chassis frame, against the rim, the dash and
+      // the cockpit camera. Read by tools/visual/cockpitshots.mjs and tests; numbers only, no side effects.
+      driverHandsReport: () => {
+        const skinned = modelT.driverRig.skinned;
+        if (!skinned) return { skinned: false };
+        modelT.root.updateMatrixWorld(true);
+        const inv = new THREE.Matrix4().copy(modelT.chassisGroup.matrixWorld).invert();
+        const wheelInv = new THREE.Matrix4().copy(modelT.steeringWheel.matrixWorld).invert();
+        const r3 = (v: THREE.Vector3) => [v.x, v.y, v.z].map((n) => Math.round(n * 1000) / 1000);
+        const at = (name: string) => {
+          const b = skinned.figure.getObjectByName(name);
+          return b ? b.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv) : null;
+        };
+        const sides: Record<string, unknown> = {};
+        for (const side of ['L', 'R'] as const) {
+          const grip = skinned.grips[side].getWorldPosition(new THREE.Vector3());
+          const local = grip.clone().applyMatrix4(wheelInv);
+          const radial = Math.hypot(local.x, local.z) - RIM_RADIUS;
+          const rimErr = Math.hypot(radial, local.y);
+          const clock = ((Math.atan2(local.x, local.z) * 180) / Math.PI + 360) % 360;
+          sides[side] = {
+            rimErrorMm: Math.round(rimErr * 1000),
+            clockDegFrom12: Math.round(clock),
+            shoulder: r3(at(`upperarm_${side}`)!),
+            elbow: r3(at(`forearm_${side}`)!),
+            wrist: r3(at(`hand_${side}`)!),
+            grip: r3(grip.applyMatrix4(inv)),
+          };
+        }
+        // Arm-sleeve vertices inside the dash / cowl block (chassis z > 0.15, y < 1.02, |x| < 0.46).
+        let armVerts = 0;
+        let inDash = 0;
+        const v = new THREE.Vector3();
+        skinned.armsGroup.traverse((o) => {
+          const sm = o as THREE.SkinnedMesh;
+          if (!sm.isSkinnedMesh) return;
+          const n = sm.geometry.attributes.position.count;
+          for (let i = 0; i < n; i += 3) {
+            sm.getVertexPosition(i, v).applyMatrix4(sm.matrixWorld).applyMatrix4(inv);
+            armVerts++;
+            if (v.z > 0.15 && v.y < 1.02 && Math.abs(v.x) < 0.46) inDash++;
+          }
+        });
+        const eye = camera.position.clone().applyMatrix4(inv);
+        const wc = modelT.steeringWheel.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);
+        return {
+          skinned: true,
+          wheelRotY: Math.round(modelT.steeringWheel.rotation.y * 1000) / 1000,
+          wheelCentre: r3(wc),
+          eye: r3(eye),
+          eyeToWheelM: Math.round(eye.distanceTo(wc) * 1000) / 1000,
+          fov: Math.round(camera.fov * 10) / 10,
+          sides,
+          armVerticesSampled: armVerts,
+          armVerticesInDash: inDash,
+        };
+      },
       footprintAudit: (thresholdM = 0.05) => {
         const entries = [...world.getFootprintEntries(), ...traffic.getFootprintEntries()];
         const violations: Array<{
@@ -2938,7 +3002,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         const matToChassis = new THREE.Matrix4();
         const v = new THREE.Vector3();
         const vBack = new THREE.Vector3();
-        const driverEye = new THREE.Vector3(-0.23, 1.44, -0.32);
+        const driverEye = modelT.driverRig.skinned?.eyeInChassis.clone() ?? new THREE.Vector3(-0.23, 1.44, -0.32);
         const arthurEye = new THREE.Vector3(0.245, 1.42, -0.28);
 
         const prevOnboard = passengers.getOnboardId();

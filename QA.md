@@ -197,7 +197,7 @@ const trace = await page.evaluate(() => window.__oamaruQa.stepTraffic(550, 0.05)
 
 ### 4c. Driver's hands and the steering wheel (`U-057`)
 
-- `tools/visual/cockpitshots.mjs`: the `cockpit-hands` scenario parked at centre, full left and full right lock, in the driver, chase and orbit views, plus a contact sheet (run against `vite preview`, see the file header).
+- `tools/visual/cockpitshots.mjs`: the `cockpit-hands` scenario parked at centre, full left and full right lock, in the driver, chase and orbit views, plus a contact sheet (run against `vite preview`, see the file header). Each shot also logs `HANDS <shot> {...}` from `__oamaruQa.driverHandsReport()` (grip distance from the rim centreline in mm, clock position, shoulder, elbow, wrist and eye in the chassis frame, arm vertices inside the dash); `COCKPIT_LOG=1` prints each shot as base64 JPEG between `SHOT-BEGIN` / `SHOT-END` lines for sessions that can only read CI logs (U-057 round 3).
 - `tools/visual/rigbench/`: the Model T and its skinned driver alone under plain light, camera and lock from the URL (`npm run dev`, then `/tools/visual/rigbench/?cam=side&steer=0.3`; `cam=free&eye=x,y,z&at=x,y,z`, `first=1` hides the body as in the cockpit view). Use it for close looks the game cameras cannot give.
 - `tests/driverRig.test.mjs` holds the rules: hands on the rim, in a spoke gap, wrist on the driver's side, no arm vertex inside a spoke.
 
