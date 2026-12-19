@@ -1,6 +1,6 @@
 # Recordings & Postcards {#overview}
 
-Capture still photographs or full driving clips from the **Recordings** tab inside the Workshop sheet.
+Capture still photographs or full driving clips from the **Camera** tab inside the Workshop sheet.
 
 ## Record Angle {#shared-angle}
 
