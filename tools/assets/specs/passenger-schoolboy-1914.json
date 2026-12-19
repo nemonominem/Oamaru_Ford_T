@@ -29,8 +29,7 @@
     "targetTriangles": 8500,
     "skirt": false,
     "stride": 1.0,
-    "passenger": true,
-    "gestures": ["sitCheer"]
+    "passenger": true
   },
   "vertexColors": true,
   "seed": 1914,

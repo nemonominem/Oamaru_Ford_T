@@ -145,7 +145,7 @@
       "output": "public/models/passenger-lady-1914.glb",
       "triangles": 8500,
       "bytes": 363716,
-      "sha256": "27a7d44f27aa65fac7b1eba943498965eda06f7f50880b0bab27d25058a4d1f5",
+      "sha256": "6368a557614aea79e734c24322f987b811208c52f6c5ad8b3e165a1ca34c155c",
       "boundsMin": [
         -0.25,
         -0.0001,
@@ -208,8 +208,8 @@
       "spec": "tools/assets/specs/passenger-schoolboy-1914.json",
       "output": "public/models/passenger-schoolboy-1914.glb",
       "triangles": 8500,
-      "bytes": 372648,
-      "sha256": "648bbd65f8f650590f60434c260e3bbff141ffbb40a42724a6536ff3be824a7f",
+      "bytes": 362440,
+      "sha256": "ff0c31936a1e80209ddc96d070e4242d8ddc12ea326824156f188d5c8262fb20",
       "boundsMin": [
         -0.2117,
         0.0003,
@@ -231,7 +231,6 @@
       "animations": [
         "idle",
         "sit",
-        "sitCheer",
         "sitHoldHat",
         "sitLap",
         "walk"
