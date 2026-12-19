@@ -83,7 +83,8 @@ bone heat fails on every vertex. The skeleton (spine, two neck bones, head, thre
 is measured from the mesh: hooves from the ground clusters, leg joints by following each leg up at fixed
 shares of the withers height, withers and rump from the top line, neck root at the withers, tail from the
 centre strip behind the hind legs. The stance is squared (both hooves of a pair level) before it becomes the
-rest pose, and the mesh is re-grounded. Clips: `walk` (4-beat), `idle`, `graze`. The game recolours the coat
+rest pose, and the mesh is re-grounded. Clips: `walk` (4-beat), `idle`, `graze`, `lie` (sternal: legs folded
+under, body lowered; Baa-bara rides the bench in it). The game recolours the coat
 per animal (`recolourCoat` in `skinnedFigure.ts`: hue replaced, light markings kept), so one mesh gives a bay,
 a chestnut and a grey.
 

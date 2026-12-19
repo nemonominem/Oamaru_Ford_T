@@ -202,6 +202,38 @@
         "idle",
         "walk"
       ]
+    },
+    "passenger-sheep-1914": {
+      "id": "passenger-sheep-1914",
+      "spec": "tools/assets/specs/passenger-sheep-1914.json",
+      "output": "public/models/passenger-sheep-1914.glb",
+      "triangles": 8000,
+      "bytes": 362764,
+      "sha256": "b648bcf9bb26b7ca06d91330295b6bbf3d30bfc8928a3614c6207e9adab69b64",
+      "boundsMin": [
+        -0.1941,
+        0.0,
+        -0.4445
+      ],
+      "boundsMax": [
+        0.1895,
+        0.8818,
+        0.7349
+      ],
+      "materials": [
+        "body"
+      ],
+      "nodes": {
+        "body": 8000
+      },
+      "blender": "5.3.1",
+      "bones": 25,
+      "animations": [
+        "graze",
+        "idle",
+        "lie",
+        "walk"
+      ]
     }
   }
 }

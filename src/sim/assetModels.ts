@@ -15,7 +15,8 @@ export type ModelId =
   | 'driver-mechanic-1914'
   | 'animal-cat-1914'
   | 'passenger-lady-1914'
-  | 'horse-draught-1914';
+  | 'horse-draught-1914'
+  | 'passenger-sheep-1914';
 
 const MODEL_FILES: Record<ModelId, string> = {
   'wheelbarrow-1914': 'models/wheelbarrow-1914.glb',
@@ -27,6 +28,8 @@ const MODEL_FILES: Record<ModelId, string> = {
   'passenger-lady-1914': 'models/passenger-lady-1914.glb',
   // P-12 organic route, first animal: the loose horses by the livery stables (oamaruTraffic.ts), coat recoloured.
   'horse-draught-1914': 'models/horse-draught-1914.glb',
+  // P-12: Baa-bara the Merino ewe; stands (idle) at her pickup, lies on the bench (lie clip) when aboard.
+  'passenger-sheep-1914': 'models/passenger-sheep-1914.glb',
 };
 
 /** What a loaded model gives its users: the scene to clone and its animation clips. */
