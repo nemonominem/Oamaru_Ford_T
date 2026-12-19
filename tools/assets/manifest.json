@@ -202,6 +202,40 @@
         "idle",
         "walk"
       ]
+    },
+    "passenger-schoolboy-1914": {
+      "id": "passenger-schoolboy-1914",
+      "spec": "tools/assets/specs/passenger-schoolboy-1914.json",
+      "output": "public/models/passenger-schoolboy-1914.glb",
+      "triangles": 8500,
+      "bytes": 372648,
+      "sha256": "648bbd65f8f650590f60434c260e3bbff141ffbb40a42724a6536ff3be824a7f",
+      "boundsMin": [
+        -0.2117,
+        0.0003,
+        -0.1581
+      ],
+      "boundsMax": [
+        0.2074,
+        1.4806,
+        0.1336
+      ],
+      "materials": [
+        "body"
+      ],
+      "nodes": {
+        "body": 8500
+      },
+      "blender": "5.3.1",
+      "bones": 20,
+      "animations": [
+        "idle",
+        "sit",
+        "sitCheer",
+        "sitHoldHat",
+        "sitLap",
+        "walk"
+      ]
     }
   }
 }

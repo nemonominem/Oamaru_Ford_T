@@ -351,5 +351,6 @@ def build(spec: dict):
 
     finish(obj, spec)
 
-    add_clips(arm, sy, stride=o.get("stride", 1.0), passenger=bool(o.get("passenger", False)))
+    add_clips(arm, sy, stride=o.get("stride", 1.0), passenger=bool(o.get("passenger", False)),
+              gestures=tuple(o.get("gestures", ())))
     return [arm, obj]

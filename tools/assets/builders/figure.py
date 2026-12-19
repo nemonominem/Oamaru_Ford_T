@@ -279,12 +279,13 @@ def build(spec: dict):
     return [arm, body_obj, arms_obj]
 
 
-def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False) -> None:
+def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False, gestures: tuple = ()) -> None:
     """The three clips every human figure shares (idle, walk, sit), in the figure skeleton's bone names.
     sy = height / 1.72. stride scales the walk's leg and arm swing (a 1914 ankle-length skirt allows short steps:
     organic specs set it). Used by this builder and by organic.py, so a generated figure moves like the others.
     passenger adds the passenger gestures: sitLap (hands in the lap; sit keeps the driver's hands-forward arms)
-    and sitHoldHat (right hand on the hat brim). The game picks the gesture; legs are fitted to the seat in game."""
+    and sitHoldHat (right hand on the hat brim). gestures adds per-character clips by name (GESTURES below:
+    sitCheer = seated fists pumping in turn). The game picks the gesture; legs are fitted to the seat in game."""
     X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
     D = rig.deg
 
@@ -350,6 +351,23 @@ def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False) -> N
         pose["head"] = [(Z, D(-4))]
         return pose, off
 
+    def sit_cheer(ph):
+        # Fists pumped up in turn above the shoulders, elbows close in (inside the bench width, clear of the
+        # door and the driver); each arm rises and drops once per cycle, half a cycle apart.
+        pose, off = sit_lap(ph)
+        for side, sgn, shift in (("L", 1, 0.0), ("R", -1, 0.5)):
+            up = 0.5 - 0.5 * math.cos(2 * math.pi * (ph + shift))
+            pose[f"upperarm_{side}"] = [(X, D(-10) + D(-35) * up), (Z, sgn * D(-6))]
+            pose[f"forearm_{side}"] = [(X, D(-95) + D(-40) * up)]
+            pose[f"hand_{side}"] = [(X, D(-10))]
+        pose["head"] = [(X, D(-6))]
+        return pose, off
+
+    GESTURES = {"sitCheer": lambda: rig.cycle(8, 18, sit_cheer)}
+    unknown = set(gestures) - set(GESTURES)
+    if unknown:
+        raise ValueError(f"unknown gestures {sorted(unknown)}; known: {sorted(GESTURES)}")
+
     root = "root"
     rig.add_clip(arm, "idle", rig.cycle(8, 72, idle), root)
     rig.add_clip(arm, "walk", rig.cycle(8, 26, walk), root)
@@ -357,3 +375,5 @@ def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False) -> N
     if passenger:
         rig.add_clip(arm, "sitLap", [(0, *sit_lap(0)), (1, *sit_lap(0))], root)
         rig.add_clip(arm, "sitHoldHat", [(0, *sit_hold_hat(0)), (1, *sit_hold_hat(0))], root)
+    for name in gestures:
+        rig.add_clip(arm, name, GESTURES[name](), root)
