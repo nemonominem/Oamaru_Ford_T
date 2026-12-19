@@ -5,8 +5,8 @@
     "by_status": {
       "partly": 1,
       "refuted": 4,
-      "unverified": 7,
-      "verified": 62
+      "unverified": 6,
+      "verified": 63
     },
     "sources_needing_a_link": [
       "H-001: Wikipedia, Trams in New Zealand (Oamaru not listed; 1914 systems: Auckland, Wellington, Christchurch, Dunedin, Invercargill, Napier, Whanganui, Gisborne)",
@@ -15,6 +15,8 @@
       "H-006: Engineering NZ, Oamaru Harbour Breakwater",
       "H-007: NZR standard",
       "H-007: Te Ara, railways",
+      "H-008: Culture Waitaki 100133 (J M Brown, Harbour from Clock Tower, c.1910s), 102941 and 102695 (Burton Bros), 100857 (1910)",
+      "H-008: AJHR 1884 II: 'road and railway approaches' to the wharves",
       "H-009: Culture Waitaki, Oamaru Gasworks c.1908 (first lit with gas 16 May 1876; second gasometer 1878)",
       "H-009: Oamaru Gasworks Act 1875 (municipal gasworks)",
       "H-009: Oamaru Borough Council minutes 1879-86 (gas lamps at every cross street on Thames Street)",
@@ -76,7 +78,9 @@
       "H-057: Wikipedia, Gorse in New Zealand",
       "H-058: Wikipedia, Oamaru",
       "H-058: Te Ara, Otago places (North Otago)",
-      "H-073: Culture Waitaki collection objects 102695 (Burton Bros, c.1899) and 102941 (1884-1907)",
+      "H-073: Culture Waitaki collection objects 102695 (Burton Bros, c.1899), 102941 (1884-1907) and 102382 (Holmes Wharf)",
+      "H-073: Royal Museums Greenwich ALB0295.10 (1883)",
+      "H-073: Waitaki DC Oamaru Harbour development strategy 2020, p. 35",
       "H-073: NZETC Cyclopedia of NZ, Otago and Southland, Oamaru Harbour Board (c.1904: Sumpter wharf 670 ft). Checked 19 Dec 2026",
       "H-073: Papers Past refused the session (bot check)"
     ]
@@ -267,16 +271,23 @@
       "domain": "3. Railway and tramways",
       "topic": "Railway",
       "claim": "Lines ran down Humber Street, Harbour Street and along the waterfront to the wharves",
-      "status": "unverified",
-      "status_class": "unverified",
-      "detail": "Needs a dated photograph or track plan",
+      "status": "verified (in part)",
+      "status_class": "verified",
+      "detail": "Photographed: rails running through Humber Street past Meek's elevator towards the harbour, with wagons, and the main line along the foot of the town (c. late 1910s); tracks along the beach and foreshore (1884-1907, c.1899); rails laid flush in the gravel by a harbour store under Cape Wanbrow (1910). Harbour Street rails unverified. Exact 1914 track plan (number of tracks, turnouts) unverified",
       "sources": [
         {
-          "label": "-",
-          "type": "none yet",
+          "label": "Culture Waitaki 100133 (J M Brown, Harbour from Clock Tower, c.1910s), 102941 and 102695 (Burton Bros), 100857 (1910)",
+          "type": "archive photo or record",
           "links": [],
           "findings": [],
-          "needs_link": false
+          "needs_link": true
+        },
+        {
+          "label": "AJHR 1884 II: 'road and railway approaches' to the wharves",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
         }
       ],
       "duplicate_id": false
@@ -2161,9 +2172,9 @@
       "domain": "2. Harbour",
       "topic": "Wharves",
       "claim": "How Sumpter Wharf met the quay and Harbour Street in 1914",
-      "status": "verified (drays and rail on the wharves); unverified (exact join)",
+      "status": "verified (drays and rail on the wharves, rails on Sumpter and Holmes wharves); unverified (exact join)",
       "status_class": "verified",
-      "detail": "Sumpter Wharf was built as an export pier and in use by late 1884; the harbour railway ran on a strip of vested land and the listed area includes its rail lines and reclaimed land. A Burton Bros print of the late 1890s shows Sumpter, Normanby and Macandrew wharves with horses and carts and a train; another view (1884-1907) has railway tracks in the foreground. No source found that describes or shows a kerb or step at a wharf head; the game's level join (drays and cars drive straight from the street onto the deck) is inferred from carts working on the wharves",
+      "detail": "Sumpter Wharf was built as an export pier and in use by late 1884; the harbour railway ran on a strip of vested land and the listed area includes its rail lines and reclaimed land. A Burton Bros print of c.1899 shows a train of wagons standing on Sumpter Wharf's curved timber approach beside a steamer, tracks along the unpaved foreshore and a horse and cart by them; Holmes Wharf (1907) carried a track along the mole to the town; Macandrew Wharf had a line for frozen meat (1883); rail access to Sumpter and Holmes wharves was improved in 1934-39; another view (1884-1907) has railway tracks in the foreground. No source found that describes or shows a kerb or step at a wharf head; the game's level join (drays and cars drive straight from the street onto the deck) is inferred from carts working on the wharves",
       "sources": [
         {
           "label": "Heritage NZ List 7536, Oamaru Harbour Historic Area",
@@ -2175,8 +2186,22 @@
           "needs_link": false
         },
         {
-          "label": "Culture Waitaki collection objects 102695 (Burton Bros, c.1899) and 102941 (1884-1907)",
+          "label": "Culture Waitaki collection objects 102695 (Burton Bros, c.1899), 102941 (1884-1907) and 102382 (Holmes Wharf)",
           "type": "archive photo or record",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Royal Museums Greenwich ALB0295.10 (1883)",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Waitaki DC Oamaru Harbour development strategy 2020, p. 35",
+          "type": "other",
           "links": [],
           "findings": [],
           "needs_link": true
