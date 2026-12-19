@@ -138,7 +138,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Dockworker',
-      text: 'Oi! Mind what you’re doing—you nearly spooked the bay mare with that crash!',
+      text: 'Oi! Mind what you’re doing—that crash gave half the street a fright!',
     },
     {
       role: 'Gentleman',
@@ -146,11 +146,23 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Constable',
-      text: 'Steady on, motorist! Stone kerbs and hitching posts are not built for bumping!',
+      text: 'Steady on, motorist! The stonework is not built for bumping!',
     },
     {
       role: 'Dockworker',
-      text: 'Watch your brass lamps, sir—that iron lamp-post won’t step out of your way!',
+      text: 'Watch your brass lamps, sir—the street won’t step out of your way!',
+    },
+    {
+      role: 'Lady',
+      text: 'Oh, my word! Steer clear before you knock someone off their feet!',
+    },
+    {
+      role: 'Gentleman',
+      text: 'Blasted nuisance! A motorcar is meant to steer, not shove through the street!',
+    },
+    {
+      role: 'Constable',
+      text: 'Easy there, sir! Mind the town property and keep a proper lookout!',
     },
   ],
   speeding: [
@@ -164,7 +176,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Gentleman',
-      text: 'This is Harbour Street, not a racetrack! Ease off that hand throttle!',
+      text: 'This is a public street, not a racetrack! Ease off that hand throttle!',
     },
     {
       role: 'Constable',
@@ -173,6 +185,18 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     {
       role: 'Lady',
       text: 'Goodness me, driver—ladies on the footpath cannot leap like sparrows!',
+    },
+    {
+      role: 'Dockworker',
+      text: 'Whoa up there, sir! You’re tearing through the town like a southerly gale!',
+    },
+    {
+      role: 'Gentleman',
+      text: 'Have a care, sir! The town is not a cinder track for your amusement!',
+    },
+    {
+      role: 'Constable',
+      text: 'Check that pace at once, driver—the street is shared by everyone!',
     },
   ],
   skid: [
