@@ -570,7 +570,7 @@ export function pickPassengerRideLine(
       ],
       skid: [
         'BAAA! Hooves don’t grip tufted leather when you drift round corners like that!',
-        'Maaaa-aa! Sideways down Harbour Street—I regret skipping breakfast tussock!',
+        'Maaaa-aa! Sideways through the whole town—I regret skipping breakfast tussock!',
       ],
       near_piper: [
         'BAAA! Look out, it’s Angus! Bagpipes sound eerily like my cousin Nigel in trouble!',
@@ -676,7 +676,7 @@ export function pickPassengerRideLine(
       'Aye, give ’em two short blasts—starboard passing signal!',
     ],
     skid: [
-      'Hard a-starboard! She’s broaching to in the gravel swell—bring her head up!',
+      'Hard a-starboard! She’s broaching to in a beam sea—bring her head up!',
       'Whoa there! Drops the stern like a barque rounding Cape Saunders!',
     ],
     near_piper: [
