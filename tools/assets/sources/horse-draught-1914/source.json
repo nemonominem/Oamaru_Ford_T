@@ -1,0 +1,27 @@
+{
+  "id": "horse-draught-1914",
+  "generator": "Meshy (image to 3D, Meshy 7, Standard, paid plan)",
+  "licence": "Private (Meshy paid plan at generation; no attribution required)",
+  "inputImage": "research/organic-pilot-2026-12-19/horse-side.jpg",
+  "raw": {
+    "file": "Meshy_AI_Bay_Draft_Horse_20261219_texture.glb",
+    "bytes": 64742464,
+    "sha256": "830b81b11cbf33a95a416fe482948ebcb814e02f0f9882071d92d6a145336f23",
+    "triangles": 1774130,
+    "texture": [
+      2048,
+      2048
+    ]
+  },
+  "prep": {
+    "forward": "-Y",
+    "triangles": 23987,
+    "blender": "5.3.1"
+  },
+  "source": {
+    "file": "source.glb",
+    "bytes": 1137956,
+    "sha256": "f79b13505b7ea3b66f10667444b73929a1ba04df4bf2085973c35b9fbb74ba3e"
+  },
+  "note": "Clydesdale-type bay draught horse, no harness"
+}

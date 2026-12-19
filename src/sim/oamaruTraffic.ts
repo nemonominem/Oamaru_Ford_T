@@ -28,7 +28,9 @@ import {
 import { simRng } from './seededRng';
 import { keepOutsideCar, stepChaserTowardCar, stepWalkerToward } from './pedestrianContact';
 import { keepFigureOutsideCar, type BoxShape, type CarPose } from './carFootprint';
+import { LOOSE_HORSE_BOX, LOOSE_HORSE_SPOTS } from './looseHorses';
 import { getStaticPropCollidersNear } from './propColliders';
+import { adoptSkinnedFigure, type SkinnedFigure } from './skinnedFigure';
 import { RaceEntrantCategory, RaceStandingEntry, SurfaceType, TrialMode } from './types';
 
 /**
@@ -113,8 +115,8 @@ export const ACTOR_BOX_SHAPES = {
   dray: { halfWidth: 0.95, front: 3.05, rear: 2.15 },
   // Rival and parked touring cars: 3.18-3.28 m long, 1.72 m across.
   motorCar: { halfWidth: 0.88, front: 1.68, rear: 1.62 },
-  // Loose horse: 2.42 m nose to tail, 0.68 m across.
-  horse: { halfWidth: 0.36, front: 1.28, rear: 1.18 },
+  // Loose horse: see looseHorses.ts.
+  horse: LOOSE_HORSE_BOX,
 } as const satisfies Record<string, BoxShape>;
 
 export interface CrowdCluster {
@@ -283,6 +285,8 @@ interface IdleAnimal {
   tail: THREE.Object3D;
   startleTimer: number;
   phase: number;
+  /** P-12 organic route: the generated horse that replaces the primitive once loaded (loose horses only). */
+  skinned?: { figure: SkinnedFigure | null };
 }
 
 interface ReactiveDog {
@@ -1886,11 +1890,10 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     });
   });
 
-  // Grazing Saddle Horses beside Livery Stables & Rail Sidings
-  const looseHorses: [number, number, number, number][] = [
-    [-72, 10, Math.PI * 0.8, dappleGreyHex],
-    [34, -42, -0.6, chestnutHorseHex],
-  ];
+  // Grazing loose horses: spots and rule in looseHorses.ts.
+  const looseHorses = LOOSE_HORSE_SPOTS.map(
+    (h) => [h.x, h.z, h.yaw, h.coat === 'chestnut' ? chestnutHorseHex : dappleGreyHex] as const,
+  );
   const looseHorseMeshes: { x: number; z: number; group: THREE.Group }[] = [];
   looseHorses.forEach(([hx, hz, hyaw, coatHex], idx) => {
     const horseRig = charPool.buildHorse(coatHex, false);
@@ -1907,6 +1910,13 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       tail: horseRig.tailPivot,
       startleTimer: 0,
       phase: idx * 2.4,
+      // Head and tail pivots keep driving the skinned horse (startle toss, swish); grazing is its own clip.
+      skinned: adoptSkinnedFigure(horseRig, 'horse-draught-1914', 'graze', {
+        offset: new THREE.Vector3(),
+        scale: 1,
+        layer: ['head', 'tail'],
+        coatHex,
+      }),
     });
   });
 
@@ -4366,16 +4376,25 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         } else {
           an.startleTimer = Math.max(0, an.startleTimer - dt);
         }
+        const fig = an.skinned?.figure;
         if (an.startleTimer > 0) {
           an.head.rotation.x = -0.32 + Math.sin(elapsed * 11 + an.phase) * 0.22;
           an.tail.rotation.z = Math.sin(elapsed * 12 + an.phase) * 0.45;
           if (hd < 24) {
             peakHorseStartle = Math.max(peakHorseStartle, Math.min(1, an.startleTimer / 1.5) * (1 - hd / 24));
           }
+          fig?.play('idle', 0.25);
+        } else if (fig) {
+          // Skinned horse: grazes, lifting its head to look about for a few seconds in every 20.
+          const lookUp = (elapsed + an.phase * 3) % 20 > 14;
+          fig.play(lookUp ? 'idle' : 'graze', 0.9);
+          an.head.rotation.x = Math.sin(elapsed * 1.3 + an.phase) * 0.06;
+          an.tail.rotation.z = Math.sin(elapsed * 3.8 + an.phase) * 0.24;
         } else {
           an.head.rotation.x = 0.22 + Math.sin(elapsed * 1.3 + an.phase) * 0.14;
           an.tail.rotation.z = Math.sin(elapsed * 3.8 + an.phase) * 0.24;
         }
+        fig?.update(dt);
       }
       latestHorseStartle = peakHorseStartle;
 

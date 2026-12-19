@@ -76,3 +76,15 @@ test('all generated models together stay within the 8 MB total (tools/assets/PLA
   const total = specs.reduce((sum, spec) => sum + readFileSync(join(ROOT, spec.output)).length, 0);
   assert.ok(total <= TOTAL_MAX_BYTES, `public/models total ${total} bytes > ${TOTAL_MAX_BYTES}`);
 });
+
+test('the loose-horse collision box covers the generated horse (C-123 box vs manifest bounds)', async () => {
+  const { LOOSE_HORSE_BOX } = await import('../src/sim/looseHorses.ts');
+  const { halfWidth, front, rear } = LOOSE_HORSE_BOX;
+  const { boundsMin, boundsMax } = manifest.assets['horse-draught-1914'];
+  // Game frame: +Z is the horse's forward, X across.
+  assert.ok(front >= boundsMax[2], `horse box front ${front} < nose ${boundsMax[2]}`);
+  assert.ok(rear >= -boundsMin[2], `horse box rear ${rear} < tail ${-boundsMin[2]}`);
+  assert.ok(halfWidth >= Math.max(boundsMax[0], -boundsMin[0]), `horse box halfWidth ${halfWidth} too narrow`);
+  // A box much larger than the horse makes the car hit air.
+  assert.ok(front - boundsMax[2] < 0.15 && rear + boundsMin[2] < 0.25, 'horse box more than 15-25 cm beyond the mesh');
+});

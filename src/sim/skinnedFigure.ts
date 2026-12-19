@@ -11,6 +11,7 @@
 //        headPivot    -> bone "head"
 //        armPivots[0] -> bone "upperarm_L" (the figure's left)
 //        armPivots[1] -> bone "upperarm_R"
+//        tailPivot    -> bone "tail1" (animals)
 //      A pivot's rotation is read in the rig group's frame (game axes, figure facing +Z) and applied about the
 //      bone's head in that same frame. Arms are layered only for figures without gesture clips: a primitive's arm
 //      numbers assume hanging arms and would double up on a clip's pose;
@@ -36,14 +37,19 @@ const LEG_REACH = 0.86;
 export interface PivotRig {
   group: THREE.Group;
   headPivot: THREE.Object3D;
-  armPivots: THREE.Object3D[];
+  armPivots?: THREE.Object3D[];
+  /** Animals (characterModels.ts ArticulatedAnimalRig). */
+  tailPivot?: THREE.Object3D;
 }
 
-/** Clip names written by tools/assets/builders/figure.py add_clips (sitLap, sitHoldHat: passenger specs only). */
-export type FigureClip = 'idle' | 'walk' | 'sit' | 'sitLap' | 'sitHoldHat';
+/**
+ * Clip names written by the Blender builders: figure.py add_clips (sitLap, sitHoldHat: passenger specs only) and
+ * organic_quadruped.py (graze).
+ */
+export type FigureClip = 'idle' | 'walk' | 'sit' | 'sitLap' | 'sitHoldHat' | 'graze';
 
 /** Which primitive pivots drive bones on top of the clip. */
-export type LayeredPivot = 'head' | 'armL' | 'armR';
+export type LayeredPivot = 'head' | 'armL' | 'armR' | 'tail';
 
 export interface SkinnedFigure {
   root: THREE.Object3D;
@@ -64,12 +70,15 @@ export interface FigurePlacement {
   scale: number;
   /** Floor under the feet, metres in the rig group's frame (unscaled). Omit for a standing figure. */
   floorY?: number;
-  /** Pivots layered on the clip. Default: all three. */
+  /** Pivots layered on the clip. Default: head and arms. */
   layer?: LayeredPivot[];
+  /** Recolour the coat (animals): the generated coat's body colour becomes this one, markings stay. */
+  coatHex?: number;
 }
 
-const PIVOT_BONES: Array<[LayeredPivot, keyof PivotRig | number, string]> = [
+const PIVOT_BONES: Array<[LayeredPivot, 'headPivot' | 'tailPivot' | number, string]> = [
   ['head', 'headPivot', 'head'],
+  ['tail', 'tailPivot', 'tail1'],
   ['armL', 0, 'upperarm_L'],
   ['armR', 1, 'upperarm_R'],
 ];
@@ -90,6 +99,46 @@ export function seatedPlacement(
 ): FigurePlacement {
   const scale = opts.scale ?? 1;
   return { offset: new THREE.Vector3(0, seatHipY - hipY * scale, 0), scale, floorY: opts.floorY, layer: opts.layer };
+}
+
+/**
+ * Recolour a generated animal's coat per instance (the GLB carries one coat, e.g. bay). Vertex colours are
+ * classed by HSL: white markings (pale, unsaturated) stay; every other vertex takes the target's hue, its
+ * saturation scaled by the vertex's share of the coat's median saturation, and its lightness scaled by the
+ * target's over the coat's median, so shading and dark points (mane, legs) follow the new coat.
+ */
+export function recolourCoat(root: THREE.Object3D, coatHex: number): void {
+  const target = new THREE.Color(coatHex).getHSL({ h: 0, s: 0, l: 0 });
+  root.traverse((o) => {
+    const mesh = o as THREE.SkinnedMesh;
+    if (!mesh.isSkinnedMesh) return;
+    const src = mesh.geometry.getAttribute('color') as THREE.BufferAttribute | undefined;
+    if (!src) return;
+    mesh.geometry = mesh.geometry.clone();
+    const col = mesh.geometry.getAttribute('color') as THREE.BufferAttribute;
+    const c = new THREE.Color();
+    const hsl = { h: 0, s: 0, l: 0 };
+    const isMarking = (x: { s: number; l: number }) => x.l > 0.55 && x.s < 0.3;
+    const sats: number[] = [];
+    const lums: number[] = [];
+    for (let i = 0; i < col.count; i++) {
+      c.fromBufferAttribute(col, i).getHSL(hsl);
+      if (isMarking(hsl) || hsl.l < 0.08) continue;
+      sats.push(hsl.s);
+      lums.push(hsl.l);
+    }
+    if (sats.length === 0) return;
+    const median = (a: number[]) => a.sort((x, y) => x - y)[Math.floor(a.length / 2)];
+    const sMed = Math.max(1e-3, median(sats));
+    const lMed = Math.max(1e-3, median(lums));
+    for (let i = 0; i < col.count; i++) {
+      c.fromBufferAttribute(col, i).getHSL(hsl);
+      if (isMarking(hsl)) continue;
+      c.setHSL(target.h, THREE.MathUtils.clamp((target.s * hsl.s) / sMed, 0, 1), THREE.MathUtils.clamp((target.l * hsl.l) / lMed, 0, 1));
+      col.setXYZ(i, c.r, c.g, c.b);
+    }
+    col.needsUpdate = true;
+  });
 }
 
 export function attachSkinnedFigure(
@@ -116,6 +165,7 @@ export function attachSkinnedFigure(
     c.userData.replacedBySkinned = true;
   }
   rig.group.add(root);
+  if (placement.coatHex !== undefined) recolourCoat(root, placement.coatHex);
 
   // Rest frame of each layered bone relative to the figure root, for converting a group-frame rotation into the
   // bone's local frame: local = inv(Rrest) * q * Rrest. Measured before any clip runs, so bones are at rest.
@@ -143,7 +193,7 @@ export function attachSkinnedFigure(
   const layered: Array<{ bone: THREE.Bone; pivot: THREE.Object3D; restRot: THREE.Quaternion }> = [];
   for (const [name, key, boneName] of PIVOT_BONES) {
     if (!layerSet.has(name)) continue;
-    const pivot = typeof key === 'number' ? rig.armPivots[key] : (rig[key] as THREE.Object3D);
+    const pivot = typeof key === 'number' ? rig.armPivots?.[key] : rig[key];
     const bone = root.getObjectByName(boneName) as THREE.Bone | undefined;
     if (!pivot || !bone) continue;
     const restRot = new THREE.Quaternion();
