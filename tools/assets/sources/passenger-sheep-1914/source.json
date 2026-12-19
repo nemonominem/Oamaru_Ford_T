@@ -1,0 +1,27 @@
+{
+  "id": "passenger-sheep-1914",
+  "generator": "Meshy 7.5 Flagship, image to 3D, Standard, texture on",
+  "licence": "Private (Meshy paid plan at generation; no attribution required)",
+  "inputImage": "qa:research/organic-pilot-2026-12-19/sheep-side.jpg",
+  "raw": {
+    "file": "Meshy_AI_Blue_Ribbon_Ewe_20261219_texture.glb",
+    "bytes": 91256116,
+    "sha256": "81403db359b7a0bbb629a10b71faf009b60adb964f8e87e5ab3ed5a9d50e8f25",
+    "triangles": 2688492,
+    "texture": [
+      2048,
+      2048
+    ]
+  },
+  "prep": {
+    "forward": "-Y",
+    "triangles": 20000,
+    "blender": "5.3.1"
+  },
+  "source": {
+    "file": "source.glb",
+    "bytes": 828372,
+    "sha256": "d99b093706742266a75b671749e1f3f56ef3b02dd2f9745cf2b498b417380c3a"
+  },
+  "note": ""
+}

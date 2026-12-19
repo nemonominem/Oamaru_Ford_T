@@ -17,6 +17,7 @@ export type ModelId =
   | 'passenger-lady-1914'
   | 'passenger-schoolboy-1914'
   | 'horse-draught-1914'
+  | 'passenger-sheep-1914'
   | 'loco-nzr-f-1914'
   | 'wagon-nzr-l-wool-1914'
   | 'wagon-nzr-l-grain-1914'
@@ -34,6 +35,8 @@ const MODEL_FILES: Record<ModelId, string> = {
   'passenger-schoolboy-1914': 'models/passenger-schoolboy-1914.glb',
   // P-12 organic route, first animal: the loose horses by the livery stables (oamaruTraffic.ts), coat recoloured.
   'horse-draught-1914': 'models/horse-draught-1914.glb',
+  // P-12: Baa-bara the Merino ewe; stands (idle) at her pickup, lies on the bench (lie clip) when aboard.
+  'passenger-sheep-1914': 'models/passenger-sheep-1914.glb',
   // The harbour train (src/sim/railStock.ts): F class shunting engine and L class wagons; wheels and rods are nodes.
   'loco-nzr-f-1914': 'models/loco-nzr-f-1914.glb',
   'wagon-nzr-l-wool-1914': 'models/wagon-nzr-l-wool-1914.glb',

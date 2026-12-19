@@ -1,0 +1,50 @@
+{
+  "id": "passenger-sheep-1914",
+  "builder": "organic",
+  "output": "public/models/passenger-sheep-1914.glb",
+  "description": "Baa-bara, the prize Merino ewe passenger: polled, dense creamy fleece, white face and legs, blue prize ribbon and rosette. P-12 organic route, quadruped.",
+  "period": {
+    "summary": "1914 NZ prize Merino ewe at an A&P show (polled ewe, show ribbon).",
+    "status": "generic",
+    "references": [
+      "MOOD.md section 2.1 (look targets)"
+    ],
+    "notes": [
+      "Input image made with Google Flow (Nano Banana 3); no third-party photo. Meshy paid plan (Private licence): no credit needed."
+    ]
+  },
+  "convention": {
+    "units": "metres",
+    "up": "+Y (game)",
+    "forward": "+Z (game) is the way the ewe faces; her left side is +X",
+    "origin": "on the ground between the four hooves"
+  },
+  "source": {
+    "path": "tools/assets/sources/passenger-sheep-1914/source.glb",
+    "sha256": "d99b093706742266a75b671749e1f3f56ef3b02dd2f9745cf2b498b417380c3a"
+  },
+  "organic": {
+    "kind": "quadruped",
+    "withersHeight": 0.72,
+    "targetTriangles": 8000,
+    "walkFrames": 28
+  },
+  "vertexColors": true,
+  "seed": 1914,
+  "materials": {
+    "body": {
+      "color": "#ffffff",
+      "roughness": 0.8,
+      "metalness": 0.0,
+      "jitter": 0.0
+    }
+  },
+  "checks": {
+    "groundAtOrigin": true
+  },
+  "budget": {
+    "maxTriangles": 8500,
+    "maxBytes": 450000,
+    "lod": "single level (passenger, within ~3 m of a camera)"
+  }
+}
