@@ -138,6 +138,39 @@
         "sit",
         "walk"
       ]
+    },
+    "passenger-lady-1914": {
+      "id": "passenger-lady-1914",
+      "spec": "tools/assets/specs/passenger-lady-1914.json",
+      "output": "public/models/passenger-lady-1914.glb",
+      "triangles": 8500,
+      "bytes": 363716,
+      "sha256": "27a7d44f27aa65fac7b1eba943498965eda06f7f50880b0bab27d25058a4d1f5",
+      "boundsMin": [
+        -0.25,
+        -0.0001,
+        -0.2097
+      ],
+      "boundsMax": [
+        0.2474,
+        1.6498,
+        0.1562
+      ],
+      "materials": [
+        "body"
+      ],
+      "nodes": {
+        "body": 8500
+      },
+      "blender": "5.3.1",
+      "bones": 20,
+      "animations": [
+        "idle",
+        "sit",
+        "sitHoldHat",
+        "sitLap",
+        "walk"
+      ]
     }
   }
 }

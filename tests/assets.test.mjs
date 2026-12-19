@@ -57,6 +57,20 @@ test('the game model table lists each built asset at its served path', () => {
   }
 });
 
+test('organic sources: committed input matches its hash, and its credit is shown in the game', () => {
+  const credits = readFileSync(join(ROOT, 'src/sim/assetCredits.ts'), 'utf8');
+  for (const spec of specs) {
+    if (!spec.source) continue;
+    const file = join(ROOT, spec.source.path);
+    assert.ok(existsSync(file), `${spec.id}: source ${spec.source.path} missing`);
+    const sha = createHash('sha256').update(readFileSync(file)).digest('hex');
+    assert.equal(sha, spec.source.sha256, `${spec.id}: source.glb differs from spec source.sha256`);
+    if (spec.source.credit) {
+      assert.ok(credits.includes(`'${spec.source.credit}'`), `${spec.id}: credit not in src/sim/assetCredits.ts`);
+    }
+  }
+});
+
 test('all generated models together stay within the 8 MB total (tools/assets/PLAN.md section 5)', () => {
   const TOTAL_MAX_BYTES = 8_000_000;
   const total = specs.reduce((sum, spec) => sum + readFileSync(join(ROOT, spec.output)).length, 0);

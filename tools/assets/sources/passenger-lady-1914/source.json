@@ -1,0 +1,27 @@
+{
+  "id": "passenger-lady-1914",
+  "generator": "Meshy 7.5 Flagship, image to 3D, Ultra 2K, texture on",
+  "licence": "CC BY 4.0 (Meshy free-plan licence at generation; credit Meshy)",
+  "inputImage": "qa:research/organic-pilot-2026-12-19/lady-front.png",
+  "raw": {
+    "file": "Meshy_AI_Edwardian_Woman_in_Straw_Hat_20261219_texture.glb",
+    "bytes": 35693572,
+    "sha256": "4fffad8954fc305b8301bb7edb93560e47733de49035461424e8c18a7b2b3482",
+    "triangles": 948538,
+    "texture": [
+      2048,
+      2048
+    ]
+  },
+  "prep": {
+    "forward": "-Y",
+    "triangles": 20000,
+    "blender": "5.3.1"
+  },
+  "source": {
+    "file": "source.glb",
+    "bytes": 682068,
+    "sha256": "6c9fabe795b29372bfb872fe20bd4641863900baa358c50e7c97f6b02afe361c"
+  },
+  "note": ""
+}

@@ -1,0 +1,307 @@
+"""Organic route (PLAN.md section 1, P-12): a person built from a committed SOURCE mesh made by an image-to-3D
+generator (tools/assets/organic_prep.py), instead of geometry from code. Code-built shapes came out as "toy
+robots" for people and animals (Gilles, 19 Dec 2026); cars, wheels and props stay code-built.
+
+Spec block (tools/assets/specs/<id>.json):
+    "source":  {"path": "tools/assets/sources/<id>/source.glb", "sha256": "..."}
+    "organic": {"kind": "human", "height": 1.65, "targetTriangles": 8500}
+
+Steps, all deterministic from the source file and the spec:
+  1. load the source (faces game +Z, corner colours "Color"), check its sha256;
+  2. scale to organic.height, put the lowest point on y = 0 and the feet centre on x = z = 0;
+  3. decimate (collapse) to organic.targetTriangles;
+  4. measure the arms (the generator returns an A-pose) and build the SAME skeleton as builders/figure.py
+     (bone names, hierarchy, grip bones), with the arms along the measured A-pose;
+  5. skin with bone heat on the welded surface (proximity weights for any vertex it misses); the skirt and coat below the hips get a rule-based blend
+     (hips at the waist, thighs and shins lower down) so a sitting figure folds its skirt over the thighs;
+  6. lower the arms to the figure rest pose (hanging, as figure.py) and make that the rest pose, so the
+     shared clips (figure.add_clips: idle, walk, sit) and the game's rigs read the same numbers;
+  7. one material "body" whose base colour is the corner colour (one draw call).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import math
+from pathlib import Path
+
+import bpy
+from mathutils import Matrix, Vector
+
+from . import rig
+from .figure import add_clips, joints
+
+REPO = Path(__file__).resolve().parents[3]
+
+
+def _b2g(v):
+    """Blender (x, y, z) -> game (x, y_up, z_fwd)"""
+    return Vector((v.x, v.z, -v.y))
+
+
+def _load(spec) -> bpy.types.Object:
+    src = REPO / spec["source"]["path"]
+    sha = hashlib.sha256(src.read_bytes()).hexdigest()
+    if sha != spec["source"]["sha256"]:
+        raise SystemExit(f"{spec['id']}: source sha256 {sha} != spec {spec['source']['sha256']}")
+    bpy.ops.import_scene.gltf(filepath=str(src))
+    obj = next(o for o in bpy.context.scene.objects if o.type == "MESH")
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    obj.parent = None
+    return obj
+
+
+def _normalise(obj, height: float) -> None:
+    ws = [v.co for v in obj.data.vertices]
+    zmin, zmax = min(w.z for w in ws), max(w.z for w in ws)
+    s = height / (zmax - zmin)
+    feet = [w for w in ws if w.z < zmin + 0.03 * (zmax - zmin)]
+    cx = sum(w.x for w in feet) / len(feet)
+    cy = sum(w.y for w in feet) / len(feet)
+    m = Matrix.Scale(s, 4) @ Matrix.Translation((-cx, -cy, -zmin))
+    obj.data.transform(m)
+    obj.data.update()
+
+
+def _decimate(obj, target: int) -> None:
+    tris = sum(len(p.vertices) - 2 for p in obj.data.polygons)
+    if tris <= target:
+        return
+    mod = obj.modifiers.new("dec", "DECIMATE")
+    mod.decimate_type = "COLLAPSE"
+    mod.ratio = target / tris
+    mod.use_collapse_triangulate = True
+    bpy.ops.object.modifier_apply(modifier=mod.name)
+
+
+def _measure_shoulders(obj, J, h: float) -> dict:
+    """Shoulder joints from the mesh: the highest level between 0.70 h and 0.86 h (below any hat brim) where
+    the body is wider than 0.11 h each side is the top of the shoulders; the joint sits 0.02 h below it at
+    0.10 h out. The generic figure proportions (figure.joints, a 1.72 m man) put a woman's shoulders too high.
+    Returns J with the shoulders moved and each rest elbow and wrist moved with its shoulder."""
+    pts = [_b2g(v.co) for v in obj.data.vertices]
+    y_top = None
+    steps = 80
+    for i in range(steps + 1):
+        y = h * (0.86 - 0.16 * i / steps)
+        band = [p for p in pts if abs(p.y - y) < 0.006 * h]
+        if band and min(abs(min(p.x for p in band)), max(p.x for p in band)) > 0.11 * h:
+            y_top = y
+            break
+    if y_top is None:
+        return J
+    J = dict(J)
+    for side, x in (("L", 1), ("R", -1)):
+        old = Vector(J[f"shoulder_{side}"])
+        new = Vector((x * 0.10 * h, y_top - 0.02 * h, old.z))
+        for k in ("shoulder", "elbow", "wrist"):
+            J[f"{k}_{side}"] = tuple(Vector(J[f"{k}_{side}"]) - old + new)
+    return J
+
+
+def _measure_arm(obj, J, side: str, h: float):
+    """The generator returns an A-pose, so the fingertips are the most lateral points of the body between
+    0.30 h and the shoulders. Wrist = 0.10 h back from the fingertip towards the shoulder; elbow a little past
+    half way, slightly behind the straight line. Returns (wrist, elbow) in game coordinates."""
+    x = 1 if side == "L" else -1
+    sh = Vector(J[f"shoulder_{side}"])
+    pts = [_b2g(v.co) for v in obj.data.vertices]
+    arm = [p for p in pts if 0.30 * h < p.y < sh.y]
+    tip = max(arm, key=lambda p: x * p.x)
+    d = (tip - sh).normalized()
+    wrist = tip - d * 0.10 * h
+    elbow = sh + (wrist - sh) * 0.52 + Vector((0, 0, -0.012 * h))
+    return wrist, elbow
+
+
+def _skirt_weights(obj, arm_obj, J, h: float) -> None:
+    """Below the hip joints the generator's figure is a closed skirt or coat round both legs, so bone heat
+    splits it down the middle. Rule: from the waist down blend hips -> thighs; below the knees blend in the
+    shins; left/right by x with a soft seam at the centre."""
+    hip_y = J["hip_L"][1]
+    knee_y = J["knee_L"][1]
+    boot_top = J["ankle_L"][1] + 0.06 * h
+    vg = {g.name: g for g in obj.vertex_groups}
+    for v in obj.data.vertices:
+        p = _b2g(v.co)
+        if not (boot_top < p.y < hip_y + 0.03 * h):
+            continue
+        # Hands and forearms hang in the same height band: leave vertices the skinning gave to an arm.
+        arm_w = sum(g.weight for g in v.groups
+                    if obj.vertex_groups[g.group].name.startswith(("upperarm_", "forearm_", "hand_")))
+        if arm_w > 0.2:
+            continue
+        side_w = min(1.0, max(0.0, 0.5 + p.x / (0.06 * h)))  # 1 = left (+x), 0 = right
+        t = min(1.0, max(0.0, (hip_y + 0.03 * h - p.y) / (0.18 * h)))  # 0 at the waist, 1 a hand below the hips
+        k = min(1.0, max(0.0, (knee_y + 0.04 * h - p.y) / (0.14 * h)))  # shin share below the knee
+        w = {"hips": 1 - t}
+        legs = t
+        for s_, sw in (("L", side_w), ("R", 1 - side_w)):
+            w[f"thigh_{s_}"] = legs * sw * (1 - k)
+            w[f"shin_{s_}"] = legs * sw * k
+        for g in obj.vertex_groups:
+            g.remove([v.index])
+        for name, val in w.items():
+            if val > 1e-4:
+                vg[name].add([v.index], val, "REPLACE")
+
+
+def _segment_distance(p: Vector, a: Vector, b: Vector) -> float:
+    ab = b - a
+    t = max(0.0, min(1.0, (p - a).dot(ab) / max(1e-9, ab.length_squared)))
+    return (p - (a + ab * t)).length
+
+
+def _proximity_weights(obj, arm_obj, h: float, sigma: float = 0.05, keep: int = 3, only=None) -> None:
+    """Each vertex takes its `keep` nearest deform bones (distance to the bone segment, rest pose), weighted by
+    exp(-(d / (sigma * h))^2), normalised. Deterministic and works on open, self-intersecting meshes."""
+    segs = []
+    for b in arm_obj.data.bones:
+        if not b.use_deform or b.name == "root":
+            continue
+        segs.append((b.name, _b2g(b.head_local), _b2g(b.tail_local)))
+    groups = {name: obj.vertex_groups.get(name) or obj.vertex_groups.new(name=name) for name, _, _ in segs}
+    s = sigma * h
+    for v in obj.data.vertices:
+        if only is not None and v.index not in only:
+            continue
+        p = _b2g(v.co)
+        d = sorted((_segment_distance(p, a, b), name) for name, a, b in segs)[:keep]
+        d0 = d[0][0]
+        ws = [(name, math.exp(-((dist - d0) / s) ** 2)) for dist, name in d]
+        tot = sum(w for _, w in ws)
+        for name, w in ws:
+            if w / tot > 1e-3:
+                groups[name].add([v.index], w / tot, "REPLACE")
+
+
+def _corner_to_point_colour(obj) -> None:
+    """Average the per-corner colours onto vertices: corner colours split every vertex in the export (about
+    three times the bytes); at passenger distance the averaged colour reads the same."""
+    me = obj.data
+    src = me.color_attributes["Color"]
+    if src.domain == "POINT":
+        return
+    acc = [[0.0, 0.0, 0.0, 0] for _ in me.vertices]
+    for li, lp in enumerate(me.loops):
+        c = src.data[li].color
+        a = acc[lp.vertex_index]
+        a[0] += c[0]; a[1] += c[1]; a[2] += c[2]; a[3] += 1
+    me.color_attributes.remove(src)
+    dst = me.color_attributes.new("Color", "BYTE_COLOR", "POINT")
+    for i, a in enumerate(acc):
+        n = max(1, a[3])
+        dst.data[i].color = (a[0] / n, a[1] / n, a[2] / n, 1.0)
+    me.color_attributes.active_color = dst
+
+
+def build(spec: dict):
+    o = spec["organic"]
+    h = o["height"]
+    sy = h / 1.72
+    obj = _load(spec)
+    _normalise(obj, h)
+    # The glTF import splits vertices along the generator's UV seams; weld them so the mesh is one surface.
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    bm.to_mesh(obj.data)
+    bm.free()
+    _decimate(obj, o.get("targetTriangles", 8500))
+    # Smooth shading with no custom split normals, so the export shares one vertex per position.
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    if obj.data.has_custom_normals:
+        bpy.ops.mesh.customdata_custom_splitnormals_clear()
+    for poly in obj.data.polygons:
+        poly.use_smooth = True
+    obj.name = obj.data.name = "body"
+
+    # Skeleton: figure.py's bones, arms along the measured A-pose.
+    J = _measure_shoulders(obj, joints(h), h)
+    A = dict(J)
+    for s in ("L", "R"):
+        wr, el = _measure_arm(obj, J, s, h)
+        A[f"wrist_{s}"], A[f"elbow_{s}"] = tuple(wr), tuple(el)
+    bones = [
+        ("root", None, J["root"], (0, 0, 0.15)),
+        ("hips", "root", J["hips"], J["spine"]),
+        ("spine", "hips", J["spine"], J["chest"]),
+        ("chest", "spine", J["chest"], J["neck"]),
+        ("neck", "chest", J["neck"], J["head"]),
+        ("head", "neck", J["head"], J["headTop"]),
+    ]
+    for s in ("L", "R"):
+        sh, el, wr = Vector(A[f"shoulder_{s}"]), Vector(A[f"elbow_{s}"]), Vector(A[f"wrist_{s}"])
+        hand_dir = (wr - el).normalized()
+        hand_tip = wr + hand_dir * 0.08 * sy
+        bones += [
+            (f"upperarm_{s}", "chest", tuple(sh), tuple(el)),
+            (f"forearm_{s}", f"upperarm_{s}", tuple(el), tuple(wr)),
+            (f"hand_{s}", f"forearm_{s}", tuple(wr), tuple(hand_tip)),
+            (f"grip_{s}", f"hand_{s}", tuple(wr + hand_dir * 0.07 * sy), tuple(wr + hand_dir * 0.07 * sy + Vector((0, 0, 0.06)))),
+            (f"thigh_{s}", "hips", J[f"hip_{s}"], J[f"knee_{s}"]),
+            (f"shin_{s}", f"thigh_{s}", J[f"knee_{s}"], J[f"ankle_{s}"]),
+            (f"foot_{s}", f"shin_{s}", J[f"ankle_{s}"], J[f"toe_{s}"]),
+        ]
+    arm = rig.build_armature(spec["id"] + "-rig", bones)
+    for s in ("L", "R"):
+        arm.data.bones[f"grip_{s}"].use_deform = False
+
+    # Bone heat (Blender's automatic weights) on the welded, watertight surface; any vertex it leaves
+    # without weights falls back to deterministic proximity weights.
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    arm.select_set(True)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.parent_set(type="ARMATURE_AUTO")
+    missing = [v.index for v in obj.data.vertices if not v.groups]
+    if missing:
+        print(f"{spec['id']}: {len(missing)} vertices without bone-heat weights, using proximity")
+        _proximity_weights(obj, arm, h, only=set(missing))
+    if o.get("skirt", True):
+        _skirt_weights(obj, arm, J, h)
+
+    # Arms down to the figure rest pose; that pose becomes the rest pose.
+    pose = {}
+    for s in ("L", "R"):
+        a_dir = (Vector(A[f"wrist_{s}"]) - Vector(A[f"shoulder_{s}"])).normalized()
+        r_dir = (Vector(J[f"wrist_{s}"]) - Vector(J[f"shoulder_{s}"])).normalized()
+        axis = a_dir.cross(r_dir)
+        ang = a_dir.angle(r_dir)
+        if axis.length > 1e-6:
+            pose[f"upperarm_{s}"] = [(tuple(axis.normalized()), ang)]
+    rig.set_pose(arm, pose)
+    bpy.context.view_layer.update()
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    mod_name = next(m.name for m in obj.modifiers if m.type == "ARMATURE")
+    bpy.ops.object.modifier_apply(modifier=mod_name)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode="POSE")
+    bpy.ops.pose.armature_apply(selected=False)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    m = obj.modifiers.new("Armature", "ARMATURE")
+    m.object = arm
+
+    _corner_to_point_colour(obj)
+
+    # Material: vertex colour as base colour.
+    obj.data.materials.clear()
+    mat = bpy.data.materials.new("body")
+    mat.use_nodes = True
+    attr = mat.node_tree.nodes.new("ShaderNodeVertexColor")
+    attr.layer_name = "Color"
+    bsdf = mat.node_tree.nodes["Principled BSDF"]
+    mat.node_tree.links.new(attr.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = spec["materials"]["body"].get("roughness", 0.85)
+    obj.data.materials.append(mat)
+
+    add_clips(arm, sy, stride=o.get("stride", 1.0), passenger=bool(o.get("passenger", False)))
+    return [arm, obj]

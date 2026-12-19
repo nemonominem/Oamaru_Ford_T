@@ -86,6 +86,17 @@ Opened 18 Dec 2026 after a review of six posts on X. Two led somewhere: Physika 
 
 When a PoC ends, replace its "pending" with the result and the decision. Move a decision that changes the architecture into §1-§5.
 
+### 6.0 Organic route pilot (P-12), 19 Dec 2026: result
+
+Question: can generated meshes replace the code-built people and animals without giving up the spec-to-GLB
+pipeline? Pilot: the lady passenger. Result: yes. Meshy image-to-3D output (948k triangles, 2048 px texture)
+becomes a committed 20k-triangle source with baked vertex colours (`organic_prep.py`), then an 8.5k-triangle
+skinned GLB on the shared figure skeleton and clips (`builders/organic.py`, 364 KB). In game she passes the seat
+audit seated (hands in lap, and hand on the hat brim above 12 mph) and waves from the footpath. Decision: people
+and animals go this route (`tools/assets/README.md`); gestures are Blender clips the game selects, and seated
+legs are solved to the car's floor in `src/sim/skinnedFigure.ts`. Raw generator files stay out of git; licence
+and credit live in the spec and `src/sim/assetCredits.ts`.
+
 ### 6.1 Tech watch, 19 Dec 2026: proof of value from Nocturne
 
 Gilles sent eight X posts. One led somewhere: Blendi's Nocturne (patch.gg), a 1930s city game on our own stack (three.js r187 + Vite) with cars, trams and pedestrians. Its own code and art are under Patch's licence, so we read it for ideas and never copy it. Its licence notes point to free sources and methods we can use. Gilles asked for these as proofs of value (POV): each is judged on what it adds to the game, against fixed pass/fail criteria on one block, before any wider rollout.
