@@ -166,7 +166,11 @@ def _square_stance(J) -> dict:
     return pose
 
 
-def _clips(arm, walk_frames: int) -> None:
+# Body drop of the lie clip, as a share of the withers height (legs folded under the body).
+LIE_DROP = 0.48
+
+
+def _clips(arm, walk_frames: int, hw: float) -> None:
     X, Y = (1, 0, 0), (0, 1, 0)
     D = rig.deg
 
@@ -212,7 +216,24 @@ def _clips(arm, walk_frames: int) -> None:
             "tail1": [(Y, D(8) * a)], "tail2": [(Y, D(12) * math.sin(2 * math.pi * ph - 0.8))],
         }, (0, 0, 0)
 
+    def lie(_ph, hw=hw):
+        # Sternal lying (how a sheep rests, and how Baa-bara rides on the bench): fore legs folded at the knee
+        # under the chest, hind legs folded under the flank, body lowered onto the folded legs.
+        pose = {}
+        for side in ("L", "R"):
+            pose[f"front_{side}_upper"] = [(X, D(25))]
+            pose[f"front_{side}_lower"] = [(X, D(70))]
+            pose[f"front_{side}_cannon"] = [(X, D(-165))]
+            pose[f"front_{side}_pastern"] = [(X, D(-10))]
+            pose[f"hind_{side}_upper"] = [(X, D(-60))]
+            pose[f"hind_{side}_lower"] = [(X, D(140))]
+            pose[f"hind_{side}_cannon"] = [(X, D(-128))]
+            pose[f"hind_{side}_pastern"] = [(X, D(0))]
+        pose["neck1"] = [(X, D(-6))]
+        return pose, (0, -LIE_DROP * hw, 0)
+
     rig.add_clip(arm, "idle", rig.cycle(8, 120, idle), "root")
+    rig.add_clip(arm, "lie", [(0, *lie(0)), (1, *lie(0))], "root")
     rig.add_clip(arm, "walk", rig.cycle(8, walk_frames, walk), "root")
     rig.add_clip(arm, "graze", rig.cycle(8, 96, graze), "root")
 
@@ -260,5 +281,5 @@ def build_quadruped(spec: dict):
     bpy.ops.object.mode_set(mode="OBJECT")
 
     finish(obj, spec)
-    _clips(arm, o.get("walkFrames", 36))
+    _clips(arm, o.get("walkFrames", 36), hw)
     return [arm, obj]

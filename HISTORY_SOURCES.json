@@ -1,12 +1,12 @@
 {
   "about": "Generated from HISTORY.md by tools/build_history_sources.py. Do not edit by hand: edit HISTORY.md and rerun. One record per finding, sources split and linked, for the source log and the future freeze-and-point history cards (HISTORY_CARDS.json).",
-  "count": 74,
+  "count": 77,
   "summary": {
     "by_status": {
       "partly": 1,
       "refuted": 4,
       "unverified": 6,
-      "verified": 63
+      "verified": 66
     },
     "sources_needing_a_link": [
       "H-001: Wikipedia, Trams in New Zealand (Oamaru not listed; 1914 systems: Auckland, Wellington, Christchurch, Dunedin, Invercargill, Napier, Whanganui, Gisborne)",
@@ -82,7 +82,17 @@
       "H-073: Royal Museums Greenwich ALB0295.10 (1883)",
       "H-073: Waitaki DC Oamaru Harbour development strategy 2020, p. 35",
       "H-073: NZETC Cyclopedia of NZ, Otago and Southland, Oamaru Harbour Board (c.1904: Sumpter wharf 670 ft). Checked 19 Dec 2026",
-      "H-073: Papers Past refused the session (bot check)"
+      "H-073: Papers Past refused the session (bot check)",
+      "H-080: Wikipedia, NZR F class",
+      "H-080: Wikipedia, Oamaru locomotive dump",
+      "H-080: Culture Waitaki 102727 (Oamaru Harbour, c.1936) via DigitalNZ story \"F class locomotives\" (Graham Anderson)",
+      "H-080: Wikipedia, NZR U class (livery). Checked 19 Dec 2026",
+      "H-080: Papers Past refused this session",
+      "H-081: MOTAT objects 9545 (L 3496), 7002 (L 533), 8518 (L6)",
+      "H-081: Wikipedia, List of New Zealand freight wagons",
+      "H-081: The Plains Vintage Railway, Freight wagons (LA 13498: \"Coal and Lime to Timber, Wool Bales\")",
+      "H-082: Te Ara, photograph 18550 \"Loading a railway wagon\" (c.1920, Addington insulated wagons)",
+      "H-082: Culture Waitaki 101477 (Wool industry, Railway in North Otago, early 1900s). Papers Past texts read through the DigitalNZ API, 19 Dec 2026"
     ]
   },
   "findings": [
@@ -2216,6 +2226,149 @@
         {
           "label": "Papers Past refused the session (bot check)",
           "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-080",
+      "domain": "3. Railway and tramways",
+      "topic": "Locomotives",
+      "claim": "The NZR F class 0-6-0 saddle tank as a shunter, and at Oamaru harbour",
+      "status": "verified (class, dimensions, Oamaru from 1930); unverified (Oamaru in 1914, livery in 1914)",
+      "status_class": "verified",
+      "detail": "88 built 1872-1888 (Dubs, Neilson, Vulcan, Avonside, R. Stephenson, Yorkshire Engine, Black Hawthorn); 0-6-0ST, two outside cylinders 10.5 x 18 in, 36 in driving wheels, 10 ft 6 in wheelbase, 23 ft 3.5 in long, about 19.5 t, 350 gal tank; displaced to branch and shunting work as larger engines came, kept for yards and wharves with tight curves. At Oamaru: two F class engines dumped at the Oamaru locomotive dump in 1930; F 156 fell onto the foreshore in a shunting accident in 1937; F 111 (Dubs 1879) withdrawn July 1934 and sold to the Oamaru Harbour Board, which worked it until 1966; a c.1936 Waitaki photograph titled Oamaru Harbour is grouped with F class images. No 1914 source names the engine that shunted Oamaru's harbour or yard. Livery: the U class of 1894 was black edged with chocolate and lined in gold, but no source gives the F class livery in 1914",
+      "sources": [
+        {
+          "label": "Wikipedia, NZR F class",
+          "type": "encyclopedia (secondary)",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "preservedbritishsteamlocomotives.com, Dubs works no 1233, F 111",
+          "type": "other",
+          "links": [
+            "https://preservedbritishsteamlocomotives.com"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Wikipedia, Oamaru locomotive dump",
+          "type": "encyclopedia (secondary)",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Culture Waitaki 102727 (Oamaru Harbour, c.1936) via DigitalNZ story \"F class locomotives\" (Graham Anderson)",
+          "type": "archive photo or record",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Wikipedia, NZR U class (livery). Checked 19 Dec 2026",
+          "type": "encyclopedia (secondary)",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Papers Past refused this session",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-081",
+      "domain": "3. Railway and tramways",
+      "topic": "Railway",
+      "claim": "NZR L class four-wheel high-side wagon",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "The general-purpose open wagon: L-1 type built about 1890-1900 (1153 of the L-1 series, 4 or 5 boards a side); timber body on steel solebars, timber transoms and headstocks, coil springs on some; body 15 ft long and 6 ft 10 in wide, 17 ft 6 in over buffers, 7 ft 2 in over headstocks, 234 cu ft, 8 tons load, tare about 3 tons 18 cwt; wrought-iron L6 variant with small hinged drop doors in the sides; some later fitted with Westinghouse brakes. 9,100+ L built from 1890; LA steel (1902) and LB timber (1907) followed. L and LA wagons carried coal, lime, timber and wool bales",
+      "sources": [
+        {
+          "label": "MOTAT objects 9545 (L 3496), 7002 (L 533), 8518 (L6)",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Wikipedia, List of New Zealand freight wagons",
+          "type": "encyclopedia (secondary)",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "The Plains Vintage Railway, Freight wagons (LA 13498: \"Coal and Lime to Timber, Wool Bales\")",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-082",
+      "domain": "3. Railway and tramways",
+      "topic": "Railway",
+      "claim": "Goods carried by rail at Oamaru around 1914: wool, grain, frozen meat",
+      "status": "verified (in part)",
+      "status_class": "verified",
+      "detail": "Wool went by rail in trucks, about 26 bales to the truck (1900 complaint about rail freight on wool); an evening train from Oamaru in Dec 1918 had 46 trucks, nine of them loaded with wool. Grain and potatoes were sold \"on trucks\" at Oamaru (1910, 1914 market reports). Frozen meat travelled in insulated wagons designed and built at Addington from the mid-1890s; bagged carcasses were unloaded from them at the ports; until May 1914 about 30,000 carcasses a season went by rail from Oamaru to other ports (H-060). Early-1900s photograph of wool bales on railway wagons in North Otago exists (not yet examined: whether sheeted). The form of a 1914 insulated wagon (four-wheel or bogie, colour) is unverified",
+      "sources": [
+        {
+          "label": "Otago Witness, 3 Oct 1900 (OW19001003.2.10.3)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OW19001003.2.10.3"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Wanganui Chronicle, 23 Dec 1918 (WC19181223.2.28)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/WC19181223.2.28"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "ODT, 4 Oct 1910 (ODT19101004.2.24) and 28 Dec 1914 (ODT19141228.2.14)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/ODT19101004.2.24",
+            "https://paperspast.natlib.govt.nz/newspapers/ODT19141228.2.14"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Te Ara, photograph 18550 \"Loading a railway wagon\" (c.1920, Addington insulated wagons)",
+          "type": "archive photo or record",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Culture Waitaki 101477 (Wool industry, Railway in North Otago, early 1900s). Papers Past texts read through the DigitalNZ API, 19 Dec 2026",
+          "type": "archive photo or record",
           "links": [],
           "findings": [],
           "needs_link": true

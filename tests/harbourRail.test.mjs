@@ -8,9 +8,9 @@ const {
   HARBOUR_RAIL_LENGTH,
   HARBOUR_SIDING_Z,
   NZR_HALF_GAUGE,
+  SHUNTER_BOXES,
   SHUNTER_LOCO_BOX,
-  SHUNTER_WAGON_BOX,
-  SHUNTER_WAGON_OFFSET,
+  SHUNTER_OFFSETS,
   WHARF_BUFFER_X,
   WHARF_TRACK_Z,
   harbourRailAt,
@@ -63,8 +63,11 @@ test('U-059: the shunter reaches the wharf outside a Race, keeps to the yard in 
   const raceFront = harbourRailAt(race.sMax + SHUNTER_LOCO_BOX.front);
   assert.ok(raceFront.x <= 84.01, `in a Race the loco front reaches x ${raceFront.x.toFixed(2)} (quay road from 88.2)`);
   for (const r of [pre, race]) {
-    const rearS = r.sMin - SHUNTER_WAGON_OFFSET - SHUNTER_WAGON_BOX.rear;
-    assert.ok(rearS >= -0.01, `wagon rear before the west buffer (s ${rearS.toFixed(2)})`);
+    const last = SHUNTER_OFFSETS.length - 1;
+    const rearS = r.sMin - SHUNTER_OFFSETS[last] - SHUNTER_BOXES[last].rear;
+    assert.ok(rearS >= -0.01, `last wagon's rear before the west buffer (s ${rearS.toFixed(2)})`);
+    const frontS = r.sMax + SHUNTER_LOCO_BOX.front;
+    assert.ok(frontS <= HARBOUR_RAIL_LENGTH + 0.01, `engine front past the wharf buffer (s ${frontS.toFixed(2)})`);
   }
   let maxV = 0;
   for (const raceMode of [false, true]) {

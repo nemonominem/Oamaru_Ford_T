@@ -9,6 +9,8 @@ Pipeline started December 2026 (ISSUES.md C-095). What to build next, budgets an
 | `driver-farmer-1914`, `driver-mechanic-1914` | `figure` (skinned, clips idle/walk/sit) | the driver and Arthur, posed by `src/sim/driverRig.ts` (U-035) |
 | `animal-cat-1914` | `quadruped` (skinned, clips idle/walk/sit) | not yet mounted (spike) |
 | `passenger-lady-1914` | `organic` (generated mesh, skinned, clips idle/walk/sit/sitLap/sitHoldHat) | the lady passenger, seated and waiting, via `src/sim/skinnedFigure.ts` (P-12) |
+| `loco-nzr-f-1914` | `loco_tank` (nodes: body, axle_0..2, rod_L/R, conrod_L/R, crosshead_L/R) | the harbour shunter, wheels and motion driven by `src/sim/railStock.ts` (U-060) |
+| `wagon-nzr-l-{wool,grain,coal}-1914` | `wagon_four_wheel` (nodes: body, axle_0..1) | the three wagons behind it |
 
 ## Data path
 
@@ -39,6 +41,10 @@ tests/driverRig.test.mjs          hands within 5 mm of the rim and the figure in
 Driver hands (U-057): `figure.gripBarRadius` in the driver specs must equal `GRIP_BAR_RADIUS` in
 `src/sim/steeringWheel.ts` (the rim section plus a glove); `tests/driverRig.test.mjs` checks it. Change the wheel
 there, then the spec, then rebuild.
+
+Rail vehicles: the GLB origin is the flange bottom, 0.025 m under the rail top (`RAIL_FLANGE_DEPTH`), so nothing is
+below y = 0; wheelsets are separate nodes with their origin on the axle. `src/sim/railStock.ts` repeats each vehicle's
+half-length and wheel radius, and `tests/railStock.test.mjs` checks them against the spec and the manifest.
 
 Skinned assets: bone names use `_L` / `_R` (Three.js strips dots from node names). A builder that writes
 several meshes names each node, so the game can show or hide parts (the driver's body is hidden in the cockpit
@@ -85,7 +91,8 @@ bone heat fails on every vertex. The skeleton (spine, two neck bones, head, thre
 is measured from the mesh: hooves from the ground clusters, leg joints by following each leg up at fixed
 shares of the withers height, withers and rump from the top line, neck root at the withers, tail from the
 centre strip behind the hind legs. The stance is squared (both hooves of a pair level) before it becomes the
-rest pose, and the mesh is re-grounded. Clips: `walk` (4-beat), `idle`, `graze`. The game recolours the coat
+rest pose, and the mesh is re-grounded. Clips: `walk` (4-beat), `idle`, `graze`, `lie` (sternal: legs folded
+under, body lowered; Baa-bara rides the bench in it). The game recolours the coat
 per animal (`recolourCoat` in `skinnedFigure.ts`: hue replaced, light markings kept), so one mesh gives a bay,
 a chestnut and a grey.
 

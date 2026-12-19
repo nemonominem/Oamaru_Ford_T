@@ -14,6 +14,14 @@ const specs = readdirSync(specDir)
   .filter((f) => f.endsWith('.json'))
   .map((f) => JSON.parse(readFileSync(join(specDir, f), 'utf8')));
 
+/** y of a mesh-local point after its node's rotation (quaternion) and translation. */
+function nodeY(node, [x, y, z]) {
+  const [qx, qy, qz, qw] = node.rotation ?? [0, 0, 0, 1];
+  // y row of the rotation matrix of a unit quaternion.
+  const ry = 2 * (qx * qy + qw * qz) * x + (1 - 2 * (qx * qx + qz * qz)) * y + 2 * (qy * qz - qw * qx) * z;
+  return ry + (node.translation?.[1] ?? 0);
+}
+
 function readGlb(buf) {
   assert.equal(buf.readUInt32LE(0), 0x46546c67, 'GLB magic');
   const jsonLen = buf.readUInt32LE(12);
@@ -33,12 +41,22 @@ test('every asset spec has a built, current GLB within budget', () => {
 
     const gltf = readGlb(buf);
     let tris = 0;
-    let minY = Infinity;
     for (const mesh of gltf.meshes) {
       for (const prim of mesh.primitives) {
         assert.ok(prim.indices !== undefined, `${spec.id}: unindexed primitive`);
         tris += gltf.accessors[prim.indices].count / 3;
-        minY = Math.min(minY, gltf.accessors[prim.attributes.POSITION].min[1]);
+      }
+    }
+    // Lowest point in the asset's frame: each mesh node's box moved by its node's rotation and translation
+    // (multi-node assets such as the train place wheelsets at their axles).
+    let minY = Infinity;
+    for (const node of gltf.nodes ?? []) {
+      if (node.mesh === undefined) continue;
+      for (const prim of gltf.meshes[node.mesh].primitives) {
+        const { min, max } = gltf.accessors[prim.attributes.POSITION];
+        for (const cx of [min[0], max[0]])
+          for (const cy of [min[1], max[1]])
+            for (const cz of [min[2], max[2]]) minY = Math.min(minY, nodeY(node, [cx, cy, cz]));
       }
     }
     assert.equal(tris, entry.triangles, `${spec.id}: triangle count differs from manifest`);
