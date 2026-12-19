@@ -16,11 +16,12 @@ const BASE_URL = process.env.BASE_URL ?? 'http://localhost:4173';
 const OUT = process.env.COCKPIT_OUT ?? 'cockpit-output';
 mkdirSync(OUT, { recursive: true });
 
+// pitch 0 is the game's default head-look (the cockpit-hands scenario starts at 0.12, looking up).
 // steerAngle is the front-wheel angle (physics maxSteer 0.56); the viewport turns the rim by 2.2x.
 const SHOTS = [
-  { name: 'cockpit-centre', label: 'Driver view, wheel centred', camera: 'cockpit', steer: 0, pitch: 0.12 },
-  { name: 'cockpit-left', label: 'Driver view, full left lock', camera: 'cockpit', steer: 0.56, pitch: 0.12 },
-  { name: 'cockpit-right', label: 'Driver view, full right lock', camera: 'cockpit', steer: -0.56, pitch: 0.12 },
+  { name: 'cockpit-centre', label: 'Driver view, wheel centred', camera: 'cockpit', steer: 0, pitch: 0 },
+  { name: 'cockpit-left', label: 'Driver view, full left lock', camera: 'cockpit', steer: 0.56, pitch: 0 },
+  { name: 'cockpit-right', label: 'Driver view, full right lock', camera: 'cockpit', steer: -0.56, pitch: 0 },
   { name: 'cockpit-down', label: 'Driver view, looking down at the wheel', camera: 'cockpit', steer: 0, pitch: -0.45 },
   { name: 'cockpit-down-left', label: 'Looking down, full left lock', camera: 'cockpit', steer: 0.56, pitch: -0.45 },
   { name: 'chase-centre', label: 'Chase view', camera: 'chase', steer: 0, pitch: 0 },
