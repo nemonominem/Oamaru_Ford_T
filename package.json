@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test tests/sim.test.mjs tests/assets.test.mjs tests/driverRig.test.mjs tests/frameStats.test.mjs tests/voiceCasting.test.mjs tests/pedestrianContact.test.mjs tests/carKeepOut.test.mjs tests/visualOverhaul.test.mjs tests/harbourPlunge.test.mjs tests/shopfronts.test.mjs",
+    "test": "tsx --test tests/sim.test.mjs tests/assets.test.mjs tests/driverRig.test.mjs tests/frameStats.test.mjs tests/voiceCasting.test.mjs tests/pedestrianContact.test.mjs tests/carKeepOut.test.mjs tests/visualOverhaul.test.mjs tests/harbourPlunge.test.mjs tests/shopfronts.test.mjs tests/wharfHead.test.mjs",
     "test:smoke": "node tests/smoke.mjs"
   },
   "dependencies": {

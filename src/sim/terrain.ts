@@ -334,9 +334,10 @@ export const WORLD_COLLIDERS: ColliderBox[] = [
   { minX: -92, maxX: -62, minZ: -136, maxZ: -112, label: 'Steam Flour Mill' },
   { minX: 28, maxX: 56, minZ: 162, maxZ: 186, label: 'Cape Wanbrow Signal Station Compound' },
 
-  // Harbour Seawall Edge Colliders (keep Sumpter Wharf |z| <= 7.2 open, guard cliff drop-offs)
-  { minX: 102.5, maxX: 111, minZ: -170, maxZ: -9, label: 'North Harbour Seawall' },
-  { minX: 102.5, maxX: 111, minZ: 9, maxZ: 220, label: 'South Harbour Seawall' },
+  // Harbour Seawall Edge Colliders (keep the Sumpter Wharf mouth |z| <= 7.2 open, guard cliff drop-offs)
+  // U-058: they end at the wharf edges (|z| 7.2), so the seawall ends either side of the wharf mouth are solid.
+  { minX: 102.5, maxX: 111, minZ: -170, maxZ: -7.2, label: 'North Harbour Seawall' },
+  { minX: 102.5, maxX: 111, minZ: 7.2, maxZ: 220, label: 'South Harbour Seawall' },
   // U-031: the moored steamer's hull is solid; every other wharf edge is open water.
   MOORED_STEAMER_COLLIDER,
 
@@ -493,6 +494,32 @@ export const WALKABLE_BOX_DECKS: readonly WalkableBoxDeckSpec[] = [
   WHARF_DECK_SPEC,
 ];
 
+/**
+ * U-058 (19 Dec): the wharf head. Harbour Street runs straight east onto Sumpter Wharf, so the raised seawall
+ * promenade stops either side of the wharf mouth instead of crossing it as a 0.37 m step. Carts, drays and the
+ * Model T drive from the cobbles onto the deck on the level; the two seawall ends are solid stone abutments.
+ * In 1914 the wharves were fed by drays and rail wagons from the quay (Culture Waitaki, Burton Bros c.1899;
+ * Heritage NZ List 7536), and no kerb at a wharf head is recorded (HISTORY.md H-073).
+ */
+export const WHARF_HEAD_OPENING = {
+  zMin: WHARF_DECK_SPEC.zMin,
+  zMax: WHARF_DECK_SPEC.zMax,
+  /** The Harbour St cobbles ease to the deck level over this x span so there is no lip at x = WHARF_DECK_SPEC.xMin. */
+  rampStartX: 100.5,
+} as const;
+
+/** The seawall promenade as drawn and walked: the full spec minus the wharf mouth (U-058). */
+export const HARBOUR_PROMENADE_SEGMENTS: readonly { zMin: number; zMax: number }[] = [
+  { zMin: HARBOUR_PROMENADE_SPEC.zMin, zMax: WHARF_HEAD_OPENING.zMin },
+  { zMin: WHARF_HEAD_OPENING.zMax, zMax: HARBOUR_PROMENADE_SPEC.zMax },
+];
+
+/** True on the raised seawall promenade, false in the wharf mouth where Harbour St meets the deck (U-058). */
+export function isOnHarbourPromenade(x: number, z: number): boolean {
+  if (!isInsideWalkableBox(x, z, HARBOUR_PROMENADE_SPEC)) return false;
+  return z < WHARF_HEAD_OPENING.zMin || z > WHARF_HEAD_OPENING.zMax;
+}
+
 export type RoadMaterialKind = 'macadam' | 'cobbles' | 'mud';
 
 export interface RoadRibbonSpec {
@@ -507,9 +534,13 @@ export interface RoadRibbonSpec {
   yLift: number;
 }
 
+/** Drawn height of the Harbour St cobble ribbon above the sampled ground (U-058 eases the setts to the wharf with it). */
+export const HARBOUR_COBBLES_YLIFT = 0.036;
+
 export const ROAD_RIBBON_SPECS: readonly RoadRibbonSpec[] = [
   { id: 'harbour-west', xMin: -112, xMax: 12, zMin: -7.2, zMax: 7.2, segsX: 32, segsZ: 6, materialKind: 'macadam', yLift: 0.03 },
-  { id: 'harbour-cobbles', xMin: 12, xMax: 104, zMin: -7.2, zMax: 7.2, segsX: 26, segsZ: 6, materialKind: 'cobbles', yLift: 0.036 },
+  // U-058: ends at the wharf deck (x 103); it ran under the seawall to x 104 and would poke through the deck.
+  { id: 'harbour-cobbles', xMin: 12, xMax: 103, zMin: -7.2, zMax: 7.2, segsX: 26, segsZ: 6, materialKind: 'cobbles', yLift: HARBOUR_COBBLES_YLIFT },
   { id: 'tyne', xMin: -30.8, xMax: -17.2, zMin: -95, zMax: 122, segsX: 6, segsZ: 64, materialKind: 'macadam', yLift: 0.028 },
   { id: 'itchen', xMin: -159, xMax: 102, zMin: -74.8, zMax: -61.2, segsX: 48, segsZ: 6, materialKind: 'macadam', yLift: 0.028 },
   { id: 'thames', xMin: -111.5, xMax: -96.5, zMin: -156, zMax: 125, segsX: 6, segsZ: 68, materialKind: 'macadam', yLift: 0.026 },
@@ -683,7 +714,7 @@ export function getTerrainHeightAndSurface(
   const baseHeight = computeBaseDatumHeight(x, z);
 
   // Raised harbour seawall promenade (x = 103..108, topY = 1.45 m) takes precedence wherever above base slope
-  if (!skipDecksAndFootpaths && isInsideWalkableBox(x, z, HARBOUR_PROMENADE_SPEC)) {
+  if (!skipDecksAndFootpaths && isOnHarbourPromenade(x, z)) {
     const underlyingH =
       x > 107 ? -1.35 : Math.max(baseHeight, isInsideWalkableBox(x, z, WHARF_DECK_SPEC) ? WHARF_DECK_SPEC.topY : baseHeight);
     if (HARBOUR_PROMENADE_SPEC.topY >= underlyingH - 0.005) {
@@ -754,8 +785,15 @@ export function getTerrainHeightAndSurface(
     const crown = Math.max(0, 1 - distFromCenter * distFromCenter) * 0.035 * seamBlend;
     const settRipple = skipPotholes ? 0 : Math.sin(x * 7.5) * Math.sin(z * 7.5) * 0.011;
     const hole = skipPotholes ? { dip: 0, bumpBoost: 0, rutBias: 0 } : samplePotholeAt(x, z);
+    let cobbleH = baseHeight + 0.05 + crown + settRipple - hole.dip;
+    // U-058: in the wharf mouth the setts run level onto the deck. The road ribbon is drawn yLift above this,
+    // so ease to the deck top minus that lift: the drawn setts meet the timber flush.
+    if (onHarbourCobbles && x > WHARF_HEAD_OPENING.rampStartX) {
+      const t = smoothstep(WHARF_HEAD_OPENING.rampStartX, WHARF_DECK_SPEC.xMin, x);
+      cobbleH += (WHARF_DECK_SPEC.topY - HARBOUR_COBBLES_YLIFT - cobbleH) * t;
+    }
     return {
-      height: baseHeight + 0.05 + crown + settRipple - hole.dip,
+      height: cobbleH,
       surface: 'cobbles',
       bumpAmplitude: 0.024 + hole.bumpBoost,
       rutPull: hole.rutBias,
@@ -834,7 +872,7 @@ export function getRenderedGroundHeight(x: number, z: number): number {
   const baseSample = getTerrainHeightAndSurface(x, z, true, true);
 
   // Harbour seawall promenade wins wherever its 1.45 m top lies above underlying ground
-  if (isInsideWalkableBox(x, z, HARBOUR_PROMENADE_SPEC) && HARBOUR_PROMENADE_SPEC.topY >= baseSample.height - 0.005) {
+  if (isOnHarbourPromenade(x, z) && HARBOUR_PROMENADE_SPEC.topY >= baseSample.height - 0.005) {
     return HARBOUR_PROMENADE_SPEC.topY;
   }
 
@@ -873,7 +911,7 @@ export interface TussockPlacementCheck {
 }
 
 function isBuiltOrRestrictedPoint(x: number, z: number): string | null {
-  if (isInsideWalkableBox(x, z, HARBOUR_PROMENADE_SPEC)) return 'promenade';
+  if (isOnHarbourPromenade(x, z)) return 'promenade';
   if (isInsideWalkableBox(x, z, WHARF_DECK_SPEC)) return 'wharf';
   if (isOnFootpath(x, z)) return 'footpath';
   for (let i = 0; i < ROAD_RIBBON_SPECS.length; i++) {
