@@ -289,6 +289,7 @@ IDs are never reused. Each reporter numbers their own entries (C-001, C-002, ...
 | C-127 | 2026-12-19 | ANIM | P2 | Proof of value (POV 2): walk cycles from the free CMU motion-capture database for Blender-built people: walkers today swing stiff legs and arms on a sine wave in code (`oamaruTraffic.ts`) | open | M, Claude Blender pass: spike Sun 20 Dec beside the passenger outfits (walkers on the Post Office block only); all pedestrians only on Gilles's go after the comparison; see Details |
 | C-128 | 2026-12-19 | VIS | P2 | Proof of value (POV 3): pre-computed contact darkening and bounce light on the Post Office block, with Nocturne's render code (baked light, visibility and shelter maps, fog volume) read as a reference first; ideas only, no code copied (Patch licence) | open | M, Claude pass, no Gemini, before C-118; C-118 bakes town-wide only on Gilles's go after the comparison; see Details |
 | C-129 | 2026-12-19 | CONTENT | P3 | Impact and speeding lines name things that may not be there: at the north paddock fence a 'Dockworker' spoke of 'the bay mare', a kerbs-and-hitching-posts line fired at the harbour shunter, and a speeding line says 'This is Harbour Street' anywhere in town | fixed-unverified | S, Gemini; PENDING P-4. |
+| U-061 | 2026-12-19 | CONTENT | P3 | Skid line says 'sliding all over the carriageway' while the car is on the grass; skid lines named the road surface | fixed-unverified | S, Gemini (wording); the trigger (skid fires on grass between ~7 and 8 mph) is a separate Duet fix in OamaruViewport.tsx. |
 
 ## Details
 

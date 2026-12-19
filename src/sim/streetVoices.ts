@@ -202,11 +202,11 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
   skid: [
     {
       role: 'Gentleman',
-      text: 'Steady on! You’re skidding sideways and flinging gravel onto our Sunday coats!',
+      text: 'Steady on! You’re skidding sideways and nearly spinning the motorcar right round!',
     },
     {
       role: 'Lady',
-      text: 'Gracious! Control that rear axle—you’re sliding all over the carriageway!',
+      text: 'Gracious! Control that rear axle—the whole tail is sliding about!',
     },
     {
       role: 'Newsboy',
@@ -214,7 +214,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Gentleman',
-      text: 'Hold her straight, sir! That rear wheel is throwing shingle to the eaves!',
+      text: 'Hold her straight, sir! Your back wheels have quite forgotten which way is forward!',
     },
     {
       role: 'Lady',
@@ -222,7 +222,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Newsboy',
-      text: 'Ooh, look at that wobble! That motorcar’s dancing sideways all down the road!',
+      text: 'Ooh, look at that wobble! That motorcar’s tail is slewing sideways every which way!',
     },
     {
       role: 'Gentleman',
