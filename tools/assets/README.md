@@ -66,7 +66,9 @@ input like a photo: it fixes the shape and colours, never the skeleton, clips or
 2. `.venv-assets/bin/python tools/assets/organic_prep.py meshy/<raw>.glb <id> --forward=-Y --generator Meshy
    --licence "<licence>" --image <input image>` writes `tools/assets/sources/<id>/source.glb` and `source.json`.
 3. Spec with `"builder": "organic"`, `source.path`, `source.sha256`, `source.credit` (when the licence needs one)
-   and an `organic` block (`kind`, `height`, `targetTriangles`, `skirt`, `stride`, `passenger`).
+   and an `organic` block (`kind`, `height`, `targetTriangles`, `skirt`, `stride`, `passenger`, `gestures`).
+   `gestures` names per-character clips from the registry in `figure.add_clips` (e.g. `sitCheer` for Tommy);
+   an unknown name fails the build.
 4. `builders/organic.py` scales and grounds the mesh, measures shoulders and arm tips, builds the shared figure
    skeleton, skins it (bone heat, proximity fallback, skirt rule), lowers the arms into the rest pose and adds
    the shared clips from `figure.add_clips`, so a generated figure moves like a built one.
