@@ -1419,7 +1419,7 @@ export const QA_SCENARIOS: readonly QaScenarioDefinition[] = [
     id: 'harbour-rail-shunter',
     title: 'Drive into the shunter on Sumpter Wharf (U-059)',
     purpose:
-      'Model T on the wharf planks on the track (z -3), facing the wharf end, rolling at 5 mph, chase view. With the shunter placed near the buffer stop (placeShunter), holding W meets the coal wagon as a solid: contactLog shows a vehicle contact and the car stops behind the wagon.',
+      'Model T on the wharf planks on the track (z -3), facing the wharf end, rolling at 5 mph, chase view. With the shunter placed near the buffer stop (placeShunter), holding W meets the last wagon (coal) as a solid: contactLog shows a vehicle contact and the car stops behind the wagon.',
     reachableInPlay: true,
     issueIds: ['U-059'],
     state: {
@@ -1433,7 +1433,8 @@ export const QA_SCENARIOS: readonly QaScenarioDefinition[] = [
         racePhase: 'idle',
       },
       car: {
-        x: 138,
+        // U-060: the train is an engine and three wagons; the last wagon's rear stands at about x 140.7.
+        x: 132,
         z: -3,
         yaw: Math.PI / 2,
         speedMph: 5,

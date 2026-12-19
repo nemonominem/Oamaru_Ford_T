@@ -141,6 +141,8 @@ def build_one(spec_path: Path, preview: bool) -> dict:
     # and/or an armature with skinned meshes and actions.
     result = builder.build(spec)
     objs = [result.to_object()] if hasattr(result, "to_object") else list(result)
+    # Builders may place nodes by location (wheelsets at their axles); refresh matrix_world before measuring.
+    bpy.context.view_layer.update()
     meshes = mesh_objects(objs)
     tris = sum(triangle_count(o) for o in meshes)
     lo, hi = game_bounds(objs)

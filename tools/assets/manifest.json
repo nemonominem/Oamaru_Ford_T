@@ -235,6 +235,133 @@
         "sitLap",
         "walk"
       ]
+    },
+    "loco-nzr-f-1914": {
+      "id": "loco-nzr-f-1914",
+      "spec": "tools/assets/specs/loco-nzr-f-1914.json",
+      "output": "public/models/loco-nzr-f-1914.glb",
+      "triangles": 10874,
+      "bytes": 403304,
+      "sha256": "86d84ec4ca13654e13fc28d45cf836cbfa3ee2f40c003545c29cb4992e9be12c",
+      "boundsMin": [
+        -1.15,
+        0.0,
+        -3.56
+      ],
+      "boundsMax": [
+        1.15,
+        3.475,
+        3.56
+      ],
+      "materials": [
+        "paint",
+        "iron",
+        "steel",
+        "brass",
+        "timber",
+        "glass"
+      ],
+      "nodes": {
+        "body": 4046,
+        "axle_0": 2068,
+        "axle_1": 2140,
+        "axle_2": 2068,
+        "rod_L": 144,
+        "rod_R": 144,
+        "conrod_L": 92,
+        "crosshead_L": 40,
+        "conrod_R": 92,
+        "crosshead_R": 40
+      },
+      "blender": "5.3.1"
+    },
+    "wagon-nzr-l-wool-1914": {
+      "id": "wagon-nzr-l-wool-1914",
+      "spec": "tools/assets/specs/wagon-nzr-l-wool-1914.json",
+      "output": "public/models/wagon-nzr-l-wool-1914.glb",
+      "triangles": 6060,
+      "bytes": 362852,
+      "sha256": "ebfc716c8da06c999df2a3646bf03352f6b96f70bb3a4258900671b44ac6f4bc",
+      "boundsMin": [
+        -1.08,
+        0.0,
+        -2.675
+      ],
+      "boundsMax": [
+        1.08,
+        2.8384,
+        2.675
+      ],
+      "materials": [
+        "timber",
+        "iron",
+        "load",
+        "rope"
+      ],
+      "nodes": {
+        "body": 3604,
+        "axle_0": 1228,
+        "axle_1": 1228
+      },
+      "blender": "5.3.1"
+    },
+    "wagon-nzr-l-grain-1914": {
+      "id": "wagon-nzr-l-grain-1914",
+      "spec": "tools/assets/specs/wagon-nzr-l-grain-1914.json",
+      "output": "public/models/wagon-nzr-l-grain-1914.glb",
+      "triangles": 5876,
+      "bytes": 290068,
+      "sha256": "784e32a1528fb81d1f54893a9b31332dbbb1abece66049e9451ee325c69b934c",
+      "boundsMin": [
+        -1.08,
+        0.0,
+        -2.675
+      ],
+      "boundsMax": [
+        1.08,
+        2.245,
+        2.675
+      ],
+      "materials": [
+        "timber",
+        "iron",
+        "load"
+      ],
+      "nodes": {
+        "body": 3420,
+        "axle_0": 1228,
+        "axle_1": 1228
+      },
+      "blender": "5.3.1"
+    },
+    "wagon-nzr-l-coal-1914": {
+      "id": "wagon-nzr-l-coal-1914",
+      "spec": "tools/assets/specs/wagon-nzr-l-coal-1914.json",
+      "output": "public/models/wagon-nzr-l-coal-1914.glb",
+      "triangles": 5116,
+      "bytes": 287880,
+      "sha256": "6bd709d6eb4a1fe888f4354e413c888d6a5cf727efd67e186faadb99b4c417c3",
+      "boundsMin": [
+        -1.08,
+        0.0,
+        -2.675
+      ],
+      "boundsMax": [
+        1.08,
+        1.9376,
+        2.675
+      ],
+      "materials": [
+        "timber",
+        "iron",
+        "load"
+      ],
+      "nodes": {
+        "body": 2660,
+        "axle_0": 1228,
+        "axle_1": 1228
+      },
+      "blender": "5.3.1"
     }
   }
 }
