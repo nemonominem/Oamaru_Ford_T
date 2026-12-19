@@ -31,16 +31,16 @@
       "id": "driver-farmer-1914",
       "spec": "tools/assets/specs/driver-farmer-1914.json",
       "output": "public/models/driver-farmer-1914.glb",
-      "triangles": 4468,
-      "bytes": 207672,
-      "sha256": "fb50d9f1b75794cfd54898d056484923388da62ffda026426493ba4d6ad6b532",
+      "triangles": 5132,
+      "bytes": 226640,
+      "sha256": "1d8153d8a9a157745abbead50a73c8779e7b25b75dce429308e16fafd3894c6a",
       "boundsMin": [
-        -0.2731,
+        -0.2728,
         0.0,
         -0.1214
       ],
       "boundsMax": [
-        0.2731,
+        0.2728,
         1.7748,
         0.2158
       ],
@@ -58,7 +58,7 @@
       ],
       "nodes": {
         "body": 2484,
-        "arms": 1984
+        "arms": 2648
       },
       "blender": "5.3.1",
       "bones": 20,
@@ -72,16 +72,16 @@
       "id": "driver-mechanic-1914",
       "spec": "tools/assets/specs/driver-mechanic-1914.json",
       "output": "public/models/driver-mechanic-1914.glb",
-      "triangles": 4140,
-      "bytes": 197836,
-      "sha256": "a0c2fab1b3489ed8f212820af2e7d974ac0a9b13e9fc8e3a8c27c8fbfad5d935",
+      "triangles": 4804,
+      "bytes": 216796,
+      "sha256": "b6a1fcfe88d98a04a0f2fbe55b9198b4f03e7cc0a1193373448ab83383817fc6",
       "boundsMin": [
-        -0.2731,
+        -0.2721,
         0.0,
         -0.1214
       ],
       "boundsMax": [
-        0.2731,
+        0.2721,
         1.7748,
         0.2158
       ],
@@ -96,7 +96,7 @@
       ],
       "nodes": {
         "body": 2356,
-        "arms": 1784
+        "arms": 2448
       },
       "blender": "5.3.1",
       "bones": 20,
