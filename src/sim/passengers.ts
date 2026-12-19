@@ -720,12 +720,14 @@ const SKINNED_PASSENGERS: Partial<Record<PassengerId, { id: ModelId; hipY: numbe
   schoolboy: { id: 'passenger-schoolboy-1914', hipY: (0.97 * 1.48) / 1.72 },
 };
 /**
- * Baa-bara lying on the bench (lie clip of passenger-sheep-1914). The lie pose reaches 0.046 m below its origin
- * and is 1.17 m nose to tail at scale 1, so she is scaled to fit the bench and footwell; lift puts the folded
- * legs on the cushion (the seated rig's origin is 0.01 m above it); dz moves her rump against the seat back.
+ * Baa-bara lying on the bench (lie clip of passenger-sheep-1914). The lie pose is 1.17 m nose to tail at scale 1,
+ * so she is scaled to fit between seat back and dash; her belly rests at the clip's origin, about the cushion top
+ * (the seated rig's origin is 0.01 m above it) lifted 5 cm so her back clears the door, the folded hooves sunk out
+ * of sight into the cushion; dz moves
+ * her rump against the seat back.
  * Checked with __oamaruQa.seatBoundsAudit().
  */
-const SHEEP_LIE = { scale: 0.75, lift: 0.046 * 0.75 - 0.01, dz: 0.035 };
+const SHEEP_LIE = { scale: 0.75, lift: 0.05, dz: 0.035 };
 /** Hip joint above the bench cushion for a seated skinned passenger (thigh thickness under the joint). */
 const SEATED_HIP_ABOVE_CUSHION = 0.1;
 /**

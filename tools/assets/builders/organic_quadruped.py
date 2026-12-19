@@ -167,7 +167,7 @@ def _square_stance(J) -> dict:
 
 
 # Body drop of the lie clip, as a share of the withers height (legs folded under the body).
-LIE_DROP = 0.40
+LIE_DROP = 0.48
 
 
 def _clips(arm, walk_frames: int, hw: float) -> None:
@@ -225,10 +225,10 @@ def _clips(arm, walk_frames: int, hw: float) -> None:
             pose[f"front_{side}_lower"] = [(X, D(70))]
             pose[f"front_{side}_cannon"] = [(X, D(-165))]
             pose[f"front_{side}_pastern"] = [(X, D(-10))]
-            pose[f"hind_{side}_upper"] = [(X, D(-55))]
-            pose[f"hind_{side}_lower"] = [(X, D(125))]
-            pose[f"hind_{side}_cannon"] = [(X, D(-115))]
-            pose[f"hind_{side}_pastern"] = [(X, D(20))]
+            pose[f"hind_{side}_upper"] = [(X, D(-60))]
+            pose[f"hind_{side}_lower"] = [(X, D(140))]
+            pose[f"hind_{side}_cannon"] = [(X, D(-128))]
+            pose[f"hind_{side}_pastern"] = [(X, D(0))]
         pose["neck1"] = [(X, D(-6))]
         return pose, (0, -LIE_DROP * hw, 0)
 
