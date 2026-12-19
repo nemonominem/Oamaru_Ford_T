@@ -85,3 +85,8 @@ Item template:
   - Test (one Claude session): Tommy seated cheer from a mocap library (Mixamo, or Meshy's rigging/animation library) retargeted in Blender onto the organic `figure` skeleton, beside the hand-keyed sitCheer matched to the Flow target research/organic-pilot-2026-12-19/tommy-cheer-flow-ref.jpg (straight arm, one elbow ~20 deg, fist above cap). One before/after sheet, 1-2 look questions.
   - Licence check before committing any mocap file (repo is PUBLIC): record source, terms, and whether redistribution of the clip inside a GLB is allowed.
   - Animals: little ready mocap; keep measured skeleton + clips matched to reference video for now.
+  - Gilles 19 Dec 22:08 NZ, what reads wrong in game now: people "robotic and sort of shifting more than walking"; horses "particularly bad (very straight legs)"; some animals "move faster than their legs (as if their feet were also sliding)". Fix scope:
+    - Foot slide (all walkers): walk clip playback must follow ground speed. Measure each walk clip's stride length (foot travel per cycle) in Blender, write it to the GLB/manifest, and set the mixer timeScale = groundSpeed / strideLength in skinnedFigure.ts; add a test that a planted foot moves < 2 cm over its stance phase at 3 speeds.
+    - Horse legs: the quadruped walk clip lacks knee/hock and fetlock flexion. Re-key the walk (and add a trot) from horse gait reference (4-beat walk, hock flexes in swing, fetlock drops in stance), checked frame by frame against a reference video side view.
+    - People: mocap walk + idle (same library as the cheer test) replaces the hand-keyed walk; same stride-length rule.
+    - Deliverable: short clips (not stills) before/after, same camera, for his eye.
