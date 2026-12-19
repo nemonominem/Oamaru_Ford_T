@@ -13,7 +13,7 @@ Switch between four viewpoints while driving:
 
 ## Mouse Look {#mouse-look}
 
-Locks pointer movement inside Driver, Chase, and Bonnet cameras so moving the mouse turns your head smoothly without holding a button down. You can also drag with a secondary mouse button to glance around or look back briefly to check overtaking traffic.
+On by default with a mouse or trackpad (set it in **Pause → Camera**; the choice is saved). Moving the mouse turns your head in Driver, Chase, and Bonnet cameras without holding a button down. **Esc** frees the pointer so you can click on-screen buttons; **G** or resuming the drive brings head-turn back. With Mouse Look off you can still drag with a secondary mouse button (or Alt/Ctrl + drag) to glance around or look back briefly.
 
 ## Mobile Gyro Head-Look {#gyro-look}
 

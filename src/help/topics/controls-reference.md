@@ -31,7 +31,7 @@ The interactive tables below are generated directly from the simulation's contro
 
 ## Camera, Mouse & Gamepad Head-Look {#head-look}
 
-- **Camera Views** (`1`–`4`): Press `1` for **Driver**, `2` for **Chase**, `3` for **Bonnet**, or `4` for **Orbit** (also used for **Photo Mode** under **Pause → Recordings**).
+- **Camera Views** (`1`–`4`): Press `1` for **Driver**, `2` for **Chase**, `3` for **Bonnet**, or `4` for **Orbit** (also used for **Photo Mode** under **Pause → Camera**).
 - **Hold-to-Glance Mouse Look (Driver, Chase & Bonnet)**: Hold **Right Mouse** (`RMB`), **Middle Mouse** (`MMB`), or `Alt` / `Ctrl` + **Left-Drag** and move the mouse to glance around (or orbit the car in Chase view). Releasing springs the view smoothly back to centre.
 - **Hold-Free Mouse Look** (`G`): Press `G` (or toggle **Mouse Look** in **Pause → Driving**) to look freely without holding a mouse button; press `Esc` or `G` to release cleanly without affecting driving keys.
 - **Look-Back & Recentre** (`B` / `Z`): Hold `B` for a quick over-the-shoulder look-back (`±105°` toward your last look side); press `Z` anytime to recentre head-look immediately.
