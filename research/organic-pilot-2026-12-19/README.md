@@ -18,3 +18,9 @@ and feet through the floor; fixed by passenger gesture clips and a seated leg so
 front/side/back turnaround, NZ schoolboy about 11 in 1914 (tweed Norfolk jacket with belt, white collar, dark tie,
 grey knickerbockers buckled below the knee, black wool stockings, black boots, dark flat cap), relaxed A-pose, empty
 hands, white background. Generic type, no named person. Meshy: front image, Standard, Texture on, Licence Private.
+
+## Horse (19 Dec, PR #53)
+
+`horse-before-after.jpg`: in-game bonnet-camera shots. Before = main (primitive horse on the Thames St
+footpath). After = generated draught horse, grey and chestnut coats from one mesh, on open grass. The chestnut
+was inside the Harbour St North Arcade before, so it had no before shot.
