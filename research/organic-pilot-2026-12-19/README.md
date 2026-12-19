@@ -24,3 +24,8 @@ hands, white background. Generic type, no named person. Meshy: front image, Stan
 `horse-before-after.jpg`: in-game bonnet-camera shots. Before = main (primitive horse on the Thames St
 footpath). After = generated draught horse, grey and chestnut coats from one mesh, on open grass. The chestnut
 was inside the Harbour St North Arcade before, so it had no before shot.
+
+## Schoolboy (19 Dec, PR #54) and Baa-bara input
+
+`schoolboy-before-after.jpg`: in-game passenger seat (same orbit camera) before/after, plus Blender renders of
+the lap and cheer poses. `sheep-side.jpg`: Flow (Nano Banana 3) input for Baa-bara, the prize Merino ewe.
