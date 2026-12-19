@@ -150,6 +150,36 @@ def _skirt_weights(obj, arm_obj, J, h: float) -> None:
                 vg[name].add([v.index], val, "REPLACE")
 
 
+def _limit_weights(obj, v, keep_out: dict, give_to: str) -> None:
+    """Scale named groups on vertex v by keep_out[name] (0..1) and give what they lose to `give_to`."""
+    moved = 0.0
+    for g in v.groups:
+        name = obj.vertex_groups[g.group].name
+        if name in keep_out:
+            new = g.weight * keep_out[name]
+            moved += g.weight - new
+            g.weight = new
+    if moved > 1e-6:
+        target = obj.vertex_groups.get(give_to) or obj.vertex_groups.new(name=give_to)
+        target.add([v.index], moved, "ADD")
+
+
+def _rigid_head_weights(obj, J, h: float) -> None:
+    """Bone heat leaks the neck into the skull, cap and face (19 Dec: 38% of the schoolboy's head vertices
+    under 0.9 head weight), so a turned head shears and looks deformed. Rule: above the head joint everything
+    follows the head; a band 0.03 h below it blends from the bone heat weights into the head."""
+    head_y = J["head"][1]
+    band = 0.03 * h
+    for v in obj.data.vertices:
+        p = _b2g(v.co)
+        if p.y < head_y - band:
+            continue
+        t = min(1.0, (p.y - (head_y - band)) / band)
+        keep = {obj.vertex_groups[g.group].name: 1.0 - t for g in v.groups
+                if obj.vertex_groups[g.group].name != "head"}
+        _limit_weights(obj, v, keep, "head")
+
+
 def _segment_distance(p: Vector, a: Vector, b: Vector) -> float:
     ab = b - a
     t = max(0.0, min(1.0, (p - a).dot(ab) / max(1e-9, ab.length_squared)))
@@ -323,6 +353,7 @@ def build(spec: dict):
         arm.data.bones[f"grip_{s}"].use_deform = False
 
     bone_heat(obj, arm, h, spec["id"])
+    _rigid_head_weights(obj, J, h)
     if o.get("skirt", True):
         _skirt_weights(obj, arm, J, h)
 
@@ -351,5 +382,6 @@ def build(spec: dict):
 
     finish(obj, spec)
 
-    add_clips(arm, sy, stride=o.get("stride", 1.0), passenger=bool(o.get("passenger", False)))
+    add_clips(arm, sy, stride=o.get("stride", 1.0), passenger=bool(o.get("passenger", False)),
+              gestures=tuple(o.get("gestures", ())))
     return [arm, obj]

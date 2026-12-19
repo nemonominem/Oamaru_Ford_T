@@ -6,6 +6,7 @@ import { ControlMode, TrialMode, VehicleState } from './types';
 import { keepFigureOutsideCar } from './carFootprint';
 import { getStaticPropCollidersNear } from './propColliders';
 import { adoptSkinnedFigure, seatedPlacement, type SkinnedFigure } from './skinnedFigure';
+import type { ModelId } from './assetModels';
 
 /** A spot is free when no post or tree guard stands there (C-123). */
 function spotIsFree(x: number, z: number, r: number): boolean {
@@ -709,8 +710,14 @@ interface BuiltCharacterRig {
  * Passengers with a generated skinned model (tools/assets/specs/passenger-*.json). Hip height of the model's
  * standing rest pose (figure.joints: 0.97 x height / 1.72) seats it on the bench.
  */
-const SKINNED_PASSENGERS: Partial<Record<PassengerId, { id: 'passenger-lady-1914'; hipY: number }>> = {
+/**
+ * Passengers drawn from a generated, skinned GLB (P-12 organic route). hipY = the figure skeleton's hip height,
+ * 0.97 m at the 1.72 m reference figure, scaled by the spec's organic.height. Seated arms are the GLB's clips,
+ * chosen in update(); the primitive rig's arm pivots only drive the fallback when the GLB is missing.
+ */
+const SKINNED_PASSENGERS: Partial<Record<PassengerId, { id: ModelId; hipY: number }>> = {
   lady: { id: 'passenger-lady-1914', hipY: (0.97 * 1.65) / 1.72 },
+  schoolboy: { id: 'passenger-schoolboy-1914', hipY: (0.97 * 1.48) / 1.72 },
 };
 /**
  * Baa-bara lying on the bench (lie clip of passenger-sheep-1914). The lie pose reaches 0.046 m below its origin
@@ -1133,6 +1140,9 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
               rt.seatedRig.armPivots[1].rotation.z = -0.14;
               rt.seatedRig.armPivots[1].rotation.x = -0.82 - hype * Math.abs(Math.cos(elapsed * 8)) * 0.72;
             }
+            // Skinned Tommy: hands in his lap. The fist-pumping clip (sitCheer) waits for a mesh generated with
+            // the arms clear of the coat: this one's arms hang against it, so any raised arm drags the coat.
+            rt.seatedRig.skinned?.figure?.play('sitLap');
           } else if (rt.spec.id === 'lady') {
             // Holds onto her wide floral hat at speed or bumps!
             rt.seatedRig.headPivot.rotation.y = Math.sin(elapsed * 1.6) * 0.14;
