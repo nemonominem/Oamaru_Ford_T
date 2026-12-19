@@ -41,6 +41,38 @@ Capacity: about 60 Gemini minutes per quota day (resets ~21:00 NZ); planned to 4
 | Mon 21 Dec | C-097 generated sound upgrade, part 1: Model T engine and bulb horn (M); part 2 with C-059: hooves, iron tyres by surface, street ambience (M). After the Model T rebuild | 30 | - |
 | Tue 22 Dec | C-098 Rapier spike (L, Claude pass, PR held for Gilles): needs C-092 merged | 40 | - |
 
+Re-dating copied from claude-player-qa/SCHEDULE.md by the 09:16 Duet pass on Sun 20 Dec (no re-planning; the 15:16 Work pass owns dates). These rows replace the dates of the same items in the table above.
+
+Re-dating 19 Dec 15:16 NZ (15:16 Work pass):
+
+| New date | Item (was) | Note |
+|---|---|---|
+| Sun 20 Dec, Duet | Model T Touring part 1: PENDING P-10 gaps G1-G6 in `src/sim/modelTGeometry.ts` (was Blender Model T parts 1-3, Tue 15-Thu 17) | re-scoped by Gilles's reference photo (18 Dec, "That is the model we must have here"); P-10 row allocated in the same PR; before/after sheet; RHD (G13) unchanged until F-5 |
+| Sun 20 Dec, Duet | U-047 Baa-bara legs (was Sat 19) | 09:16 Sat had no renderer; CI refshots or cockpitshots as the renderer, as PR #49 did |
+| Sun 20 Dec, 15:16 Work | P-6 visual critic PoC (was Sat 19 15:16) | not run Sat: the pass spent its time on checks and re-dating; Claude credits only |
+| Mon 21 Dec, Duet | C-092 remaining part (L) (was part 2 Wed 16) | prerequisite of the C-098 bake-off (P-5: "needs C-092 merged"); merges under AUTO-MERGE per Gilles 17 Dec (no PR waits for him), no longer "held for Gilles" |
+| Mon 21 Dec, Duet | Model T Touring part 2: P-10 G7-G12 (lamps, tank, horn, script, running board, top by weather) | then re-check carFootprint.ts (C-123) |
+| Mon 21 Dec, Duet | C-097 part 1 (unchanged) | |
+| Tue 22 Dec, Duet | C-098 contact engine bake-off, Rapier vs Jolt, with U-051 car in a wall (was Tue 15), U-055 sideways slide (was Tue 15), C-014 slide speed (was Thu 17), C-015 rain/snow grip (was Thu 17) as its test cases | if C-092 has not merged by Tue 22, the bake-off and these four move to Wed 23 |
+| Wed 23 Dec, Duet | C-026 railway part 2, level crossing with keeper (was Wed 16) | builds on U-059's harbourRail.ts; C-126 POV 1 also Wed 23 (unchanged) |
+| Wed 23 Dec, Duet | U-019 cats (was Thu 17; Blender row "Mon 21 onward") | Blender `quadruped`, after U-047 |
+| Thu 24 Dec, Duet | C-093 part 1 (was Thu 17) | after C-092 merges |
+| Thu 24 Dec, Duet | C-044 reference shots (was Mon 14) | first check whether tools/visual/refshots.mjs (C-116) already covers it; if so, close as covered by C-116 |
+| Fri 25 Dec, Duet | C-093 part 2 (was Fri 18); C-043 input replays (was Fri 18) | |
+| Sat 26 Dec, Duet | C-033 recording frame rate (was Fri 18) | viewport file, not Gemini |
+Not overdue (done as code, fixed-unverified): U-026 market barrow, U-044 crate and barrel (Blender row Fri 18). Gemini evening slice keeps doing text, docs and voice pools only; none of the items above is Gemini-safe (engine, QA, viewport or visual-series files).
+
+Added 19 Dec 23:55 NZ (Gilles: "Please get it into the pipeline"; P-15 to P-18 now U-061 to U-064; P-10 and P-19 get their C- row with the Model T Touring part 1 PR):
+
+| New date | Item | Note |
+|---|---|---|
+| Sun 20 Dec, Duet | Model T Touring part 1 WIDENED: P-10 G1-G6 plus P-19 G16 (spark/throttle quadrant: small dark notched sector under the hub, flat levers, no brass half-ring), G19 (wheel shape: spokes straight, dish kept; rim stays black, Gilles 19 Dec) and G21 (1913-16 solid brass low-fin radiator cap on the 2 in riveted neck, spec in P-19) | Gilles's priority: "the shape and the instruments attached to it". Cockpit before/after against the target framing in P-19 |
+| Sun 20 Dec, Duet | U-061 trigger half: skid on grass or mud reports 'offroad'; scenario step on grass at ~7 mph | S, OamaruViewport.tsx; wording half already live (17b4014) |
+| Mon 21 Dec, Duet | Model T Touring part 2 WIDENED: P-10 G7-G12 plus P-19 G14 (real pedal arms through a slotted floor plate, ribbed pads, C-R-B), G15 (hand lever; side per F-5/F-16), G17 (dash: no ammeter, coil box; speedometer kept per G5), G20 (bonnet without louvres; reads black in sun) | after part 1 |
+| Mon 21 Dec, Duet | U-064 cockpit body: hide only head/hat/collar in driver view; torso, lap, legs and boots visible, feet on the G14 pedals | S-M, driverRig.ts; with or right after part 2. If Mon 21 is over capacity (C-092 rest L, C-097 p1), U-064 moves to Tue 22 morning before the bake-off |
+| Tue 22 Dec, Duet | U-063 piper landing: fall spot and recovery jump clear of props, walls and the car; scenario with a crate in the push direction | S, oamaruTraffic.ts |
+| Thu 24 Dec, Duet (provisional) | U-062 harnessed horses on horse-draught-1914 with 1914 collar harness | M; only after P-14's leg re-key (straight legs, foot slide), which has no date yet: the 15:16 pass dates P-14 first, then confirms U-062 |
+
 Blender rollout (Claude daily pass, one item per pass; Gilles 14 Dec: "go full speed on using Blender"). Order and rules in `tools/assets/PLAN.md`; Gemini edits only `tools/assets/specs/*.json` numbers and colours, never GLBs, builders or the driver and wheel files.
 
 | Claude pass | Item | Notes |
@@ -289,9 +321,44 @@ IDs are never reused. Each reporter numbers their own entries (C-001, C-002, ...
 | C-127 | 2026-12-19 | ANIM | P2 | Proof of value (POV 2): walk cycles from the free CMU motion-capture database for Blender-built people: walkers today swing stiff legs and arms on a sine wave in code (`oamaruTraffic.ts`) | open | M, Claude Blender pass: spike Sun 20 Dec beside the passenger outfits (walkers on the Post Office block only); all pedestrians only on Gilles's go after the comparison; see Details |
 | C-128 | 2026-12-19 | VIS | P2 | Proof of value (POV 3): pre-computed contact darkening and bounce light on the Post Office block, with Nocturne's render code (baked light, visibility and shelter maps, fog volume) read as a reference first; ideas only, no code copied (Patch licence) | open | M, Claude pass, no Gemini, before C-118; C-118 bakes town-wide only on Gilles's go after the comparison; see Details |
 | C-129 | 2026-12-19 | CONTENT | P3 | Impact and speeding lines name things that may not be there: at the north paddock fence a 'Dockworker' spoke of 'the bay mare', a kerbs-and-hitching-posts line fired at the harbour shunter, and a speeding line says 'This is Harbour Street' anywhere in town | fixed-unverified | S, Gemini; PENDING P-4. |
-| U-061 | 2026-12-19 | CONTENT | P3 | Skid line says 'sliding all over the carriageway' while the car is on the grass; skid lines named the road surface | fixed-unverified | S, Gemini (wording); the trigger (skid fires on grass between ~7 and 8 mph) is a separate Duet fix in OamaruViewport.tsx. |
+| U-061 | 2026-12-19 | CONTENT | P3 | Skid line says 'sliding all over the carriageway' while the car is on the grass; skid lines named the road surface | fixed-unverified | S, Gemini (wording, 17b4014) + S, Claude (trigger, 20 Dec): `src/sim/badDriving.ts` rule table, a slide on grass or mud is 'offroad'; two passenger skid lines no longer name a street or gravel; tests/badDriving.test.mjs. Mac check: grass beside people at 5-15 mph with wheelspin |
+| U-062 | 2026-12-19 | CONTENT | P2 | Harnessed horses (drays, carts) still use the old code-built horse; only the grazing loose horses got the generated horse-draught-1914 (PR #53) | open | M, Duet: oamaruTraffic.ts, characterModels.ts, skinnedFigure.ts |
+| U-063 | 2026-12-19 | BUG | P2 | Knocked-down bagpiper lands inside a crate on the road (body, pipes and tartan merged with the box) | open | S, Duet: src/sim/oamaruTraffic.ts (piper knockdown block ~5946-5966 and recovery ~5928-5936) |
+| U-064 | 2026-12-19 | BUG | P2 | Driver view: arms float with no body; looking down shows sleeves ending in mid-air, no chest, lap or legs | open | S-M, Duet: src/sim/driverRig.ts (+ cockpit camera near plane in OamaruViewport.tsx if needed) |
 
 ## Details
+
+### U-061 - Skid lines on the grass (CONTENT, P3)
+Gilles, 19 Dec ~21:50 NZ, in play on the published build (c7dd908): a Lady said "you're sliding all over the carriageway!" while the car was on the grass. Cause (code on c7dd908, OamaruViewport.tsx bad-driving chain): 'skid' checked only rear slip > 0.40, speed > 3.2 m/s and a bystander within 22 m and ignored the surface, while 'offroad' (checked first) needed speed > 3.5 m/s; so between 3.2 and 3.5 m/s on grass, with wheelspin, the skid pool fired, and its lines named the road surface.
+Fix, two halves: (1) Gemini pass 4, 17b4014: skid lines reworded (no carriageway, gravel, shingle, road). (2) Claude, 20 Dec: the chain moved into one rule table, `src/sim/badDriving.ts` `classifyBadDriving()`, which the viewport calls; on grass or mud a slide earns 'offroad', and 'skid' fires only on hard ground. Passenger skid lines that named Harbour Street (Baa-bara) or a gravel swell (Captain Pike) reworded in the same voices. `tests/badDriving.test.mjs` checks the table at 5-15 mph on grass and mud, the old 3.2-3.5 m/s gap, the rank order, and that no street or passenger skid line names a surface or a street.
+Acceptance: on grass at 5-15 mph with wheelspin, no spoken or subtitled line mentions carriageway, road, gravel or shingle; on macadam the skid lines still fire. Verified only by unit test (no renderer in the cloud): Mac check on the published build.
+
+### U-062 - Harnessed horses still use the old code-built horse (CONTENT, P2)
+Gilles, 19 Dec ~22:18 NZ, postcard at Cape Wanbrow Signal Ridge (published c7dd908): the produce dray's horse is the old blocky white rig. Code on c7dd908: oamaruTraffic.ts:1914 adopts 'horse-draught-1914' only for the loose horses (rig built at :1899, harnessed=false); the harnessed horses at :799 and :3209 (and the rig at :3530) still call charPool.buildHorse() with no generated mesh. PR #53 was scoped to the loose horses as the quadruped pilot.
+
+Fix: adopt horse-draught-1914 for every harnessed horse, with collar, hames, saddle pad, breeching and traces attached to the skinned rig (the shafts must meet the traces), coat per horse as for the loose horses; do it after or with P-14's leg re-key (straight legs, foot slide) so the dray horses do not inherit the stiff walk. Before/after sheet, same camera, draw calls within budget.
+
+Acceptance: every horse in town (dray, cart, loose, mounted if any) uses the generated mesh; harness reads as 1914 collar harness; walk shows hock and fetlock flexion; no hoof slide at dray speed.
+
+(PENDING P-16, allocated by the 09:16 Duet pass 20 Dec.)
+
+### U-063 - Knocked-down bagpiper lands inside a crate (BUG, P2)
+Gilles, 19 Dec ~22:17 NZ, postcard "Private Hotel, East Harbour Street & Quay Corner", 14 Feb 14:00 sunny, car at 3 mph after running the piper over (published c7dd908). Cause (code on c7dd908): on a hit the piper is placed 1.95 m from the car centre along the push direction (`piper.x = pX + sin(pushA) * 1.95`) and laid flat (body pivot rotated to -0.47 pi, y 0.18), with no test against static props, buildings or kerbs; his lying body reaches about 1.7 m along his yaw, so it ends inside whatever stands there (here a road crate). The recovery jump (3.0 m from the car when he gets up) is also unchecked. propColliders.ts already offers getStaticPropCollidersNear(x, z, reach) to test against.
+
+Fix: choose the landing spot and fall direction so the whole lying footprint (about 1.8 x 0.6 m, plus the pipes) is clear of static prop colliders, building footprints and the car's own box: try the push direction, then rotate in steps (+/-30, 60, 90 deg) and shorten or lengthen the throw (1.6-2.6 m); if nothing is clear, fall in place beside the car. Same test for the 3.0 m recovery jump. Add a QA scenario: piper-knockdown with a crate placed at 2 m in the push direction; assert no overlap between the lying piper's box and any prop collider for the whole 6.5 s down time.
+
+Acceptance: run the piper over next to crates, barrels, the sawhorse blockades and a facade at 5-15 mph: he never lies inside a prop or wall; bagpipes still cut and courtesy still drops (C-075).
+
+(PENDING P-17, allocated by the 09:16 Duet pass 20 Dec.)
+
+### U-064 - Driver view: arms float with no body (BUG, P2)
+Gilles, 19 Dec ~22:17 NZ, postcard "NZ Loan & Mercantile Agency, 1 Harbour Street", cockpit view looking down, 5 mph (published c7dd908). Cause (code on c7dd908): driverRig.ts setFirstPersonMode(isCockpit) sets bodyGroup.visible = !isCockpit and armsGroup.visible = true, so in the cockpit the whole body (torso, legs, head) is hidden and only the arm sleeves are drawn; the shoulders end in nothing and the seat and pedal well are empty. Came with U-057 round 3 (PR #49, eye in the head, hands in view), which fixed the arms but kept the whole-body hide meant to stop the head filling the camera.
+
+Fix: in cockpit view hide only what the eye sits inside (head, hat, collar/neck; or a head-only mesh layer the cockpit camera does not render), keep torso, shoulders, lap, legs and boots visible so the arms join a body; check near-plane clipping of the chest when looking down (raise the near plane a little or pull the chest geometry back from the eye). Feet on the pedals (placeFoot already runs) become visible: check they sit on the three pedals.
+
+Acceptance: cockpit view, look straight down (full head pitch) and to each side at rest and at full lock: arms run into shoulders and a coat front, lap and legs visible on the seat, boots on the pedals, no part of the head or hat in view, no torso polygons clipping the camera.
+
+(PENDING P-18, allocated by the 09:16 Duet pass 20 Dec.)
 
 ### C-116 to C-121 - Visual overhaul: stone, light, dust, sea (VIS/PERF, P1-P2)
 - Plan, architecture, budgets, validation protocol and scope-drift check: `plans/visuals/OVERHAUL.md`. Builder: the 09:16 Duet pass, one PR per item, in the order C-116, gate, C-117, C-118, C-119, C-120, C-121. Gemini edits none of these files while the series runs (`src/sim/textures.ts`, `src/sim/render/*`, and each open PR's files go on PLAN_TONIGHT.md's forbidden list).

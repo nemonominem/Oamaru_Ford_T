@@ -53,6 +53,7 @@ import {
   pickCasualStreetLine,
   pickScoldingLine,
 } from '../sim/streetVoices';
+import { classifyBadDriving, isSliding, isSoftSurface, SKID_MIN_SPEED_MPS } from '../sim/badDriving';
 import {
   AchievementId,
   OAMARU_ACHIEVEMENTS,
@@ -4378,9 +4379,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
       const isSpeeding = state.speedMph > 21;
       const isSpeedingForTraffic = activeTrialMode !== 'race' && isSpeeding;
-      const isOffroadBad =
-        (state.currentSurface === 'grass' || state.currentSurface === 'mud') && state.speedMps > 3.2;
-      const isSkidding = Math.max(state.wheels[2].slipRatio, state.wheels[3].slipRatio) > 0.40 && state.speedMps > 3.2;
+      const isOffroadBad = isSoftSurface(state.currentSurface) && state.speedMps > SKID_MIN_SPEED_MPS;
+      const isSkidding = isSliding(Math.max(state.wheels[2].slipRatio, state.wheels[3].slipRatio), state.speedMps);
       const instantBad =
         state.impactStrength > 0.24 || isSpeedingForTraffic || isOffroadBad || isSkidding || hornFired;
 
@@ -4776,28 +4776,19 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         );
       }
 
-      let badReason: BadDrivingReason | null = null;
-      if (state.impactStrength > 0.22) {
-        badReason = 'impact';
-      } else if (activeTrialMode !== 'race' && spatialHints.nearestCrowdDist < 23 && state.speedMph > 21) {
-        badReason = 'speeding';
-      } else if (
-        spatialHints.nearestCrowdDist < 24 &&
-        (state.currentSurface === 'grass' || state.currentSurface === 'mud') &&
-        state.speedMps > 3.5
-      ) {
-        badReason = 'offroad';
-      } else if (
-        spatialHints.nearestCrowdDist < 22 &&
-        Math.max(state.wheels[2].slipRatio, state.wheels[3].slipRatio) > 0.40 &&
-        state.speedMps > 3.2
-      ) {
-        badReason = 'skid';
-      } else if (hornFired && spatialHints.nearestCrowdDist < 21) {
-        badReason = 'hornSpam';
-      } else if (spatialHints.sheepPanicIntensity > 0.42 && badDrivingMomentum > 0.22) {
-        badReason = 'livestock';
-      }
+      // U-061: one rule table (src/sim/badDriving.ts); a slide on grass or mud is 'offroad', never 'skid'.
+      const badReason: BadDrivingReason | null = classifyBadDriving({
+        impactStrength: state.impactStrength,
+        trialMode: activeTrialMode,
+        nearestCrowdDist: spatialHints.nearestCrowdDist,
+        speedMph: state.speedMph,
+        speedMps: state.speedMps,
+        surface: state.currentSurface,
+        rearSlip: Math.max(state.wheels[2].slipRatio, state.wheels[3].slipRatio),
+        hornFired,
+        sheepPanicIntensity: spatialHints.sheepPanicIntensity,
+        badDrivingMomentum,
+      });
 
       const arthurLessonActive = curOnboardId === 'mechanic' && tourActiveRef.current;
       const demoSpeechLocked = arthurLessonActive || audioRef.current.isDemoSpeechActive();
