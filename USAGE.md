@@ -99,3 +99,4 @@ Daily target D = 7.1 weekly points; slice target ≈ 2.4. Guards: weekly pace, o
 | 2026-12-19 | Harbour railway research (thread) | n/a | n/a | n/a | n/a | about 45 | ~35 min, est. US$9. PR #50 docs merged; 6 photos; proposal only. Duet week from Thu 17 16:00 NZ: about US$101 of ~US$333 |
 | 2026-12-19 | U-059 harbour line build (thread) | n/a | n/a | n/a | n/a | about 70 | ~45 min, est. US$13. PR #51 merged (3 CI rounds: before, after, draw-call fix). Duet week from Thu 17 16:00 NZ: about US$114 of ~US$333 |
 | 2026-12-19 | 15:16 Work pass (Mac) | n/a | n/a | n/a | n/a | about 25 | ~28 min, Claude standard credits. Checks, plan finalised, re-dating; no PR. |
+| 2026-12-19 | 21:16 Work evening Gemini slice (Mac) | n/a | n/a | n/a | n/a | about 40 | ~25 min, Claude standard credits. 3 Gemini passes (~3.2 Gemini min), 4 republishes. |
