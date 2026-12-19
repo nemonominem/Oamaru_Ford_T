@@ -72,7 +72,7 @@ Each `.md` file has one clear responsibility. Keep them synchronized whenever fe
    - Keep articulated limbs, heads, hats, and vehicle axles/springs/wheels properly joined and aligned to terrain/suspension—never leave floating gaps or Z-fighting coplanar faces.
    - Pedestrians, cyclists, animals, and vehicles must remain solid bouncing obstacles with AI lookahead separation.
 5. **Cross-Platform & Software-GL Compatibility**:
-   - Preserve `WASD` + `3-Pedal` parity, `MobileTouchControls` (`44px+` targets), `Quality` (`KeyF`), `HUD` (`KeyU`), independent recording camera selection, and `isSoftwareGl` fallbacks.
+   - Preserve `WASD` + `3-Pedal` parity, `MobileTouchControls` (`44px+` targets), the `Quality` setting in the pause sheet Settings tab, `HUD` (`KeyU`), independent recording camera selection, and `isSoftwareGl` fallbacks.
 6. **Version Sync**:
    - Keep version numbers aligned across `package.json`, `StartShieldModal.tsx` (`APP_VERSION`), and `FIXES_AUDIT.md`.
 
