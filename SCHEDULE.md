@@ -1,3 +1,22 @@
+## Re-dating 19 Dec 15:16 NZ (15:16 Work pass owns planning, Gilles 19 Dec 00:46 NZ; replaces the coordinator proposal in PLAN_TONIGHT.md)
+The current table is the ISSUES.md Schedule on main; the 09:16 Duet pass copies this block into it in its next docs PR without re-planning. Duet = 09:16 pass or a Duet thread (~3-4 PRs a day, week from Thu 17 at ~US$114 of ~US$333 by 14:40 NZ Sat 19). Every line below is a dated change.
+| New date | Item (was) | Note |
+|---|---|---|
+| Sun 20 Dec, Duet | Model T Touring part 1: PENDING P-10 gaps G1-G6 in `src/sim/modelTGeometry.ts` (was Blender Model T parts 1-3, Tue 15-Thu 17) | re-scoped by Gilles's reference photo (18 Dec, "That is the model we must have here"); P-10 row allocated in the same PR; before/after sheet; RHD (G13) unchanged until F-5 |
+| Sun 20 Dec, Duet | U-047 Baa-bara legs (was Sat 19) | 09:16 Sat had no renderer; CI refshots or cockpitshots as the renderer, as PR #49 did |
+| Sun 20 Dec, 15:16 Work | P-6 visual critic PoC (was Sat 19 15:16) | not run Sat: the pass spent its time on checks and re-dating; Claude credits only |
+| Mon 21 Dec, Duet | C-092 remaining part (L) (was part 2 Wed 16) | prerequisite of the C-098 bake-off (P-5: "needs C-092 merged"); merges under AUTO-MERGE per Gilles 17 Dec (no PR waits for him), no longer "held for Gilles" |
+| Mon 21 Dec, Duet | Model T Touring part 2: P-10 G7-G12 (lamps, tank, horn, script, running board, top by weather) | then re-check carFootprint.ts (C-123) |
+| Mon 21 Dec, Duet | C-097 part 1 (unchanged) | |
+| Tue 22 Dec, Duet | C-098 contact engine bake-off, Rapier vs Jolt, with U-051 car in a wall (was Tue 15), U-055 sideways slide (was Tue 15), C-014 slide speed (was Thu 17), C-015 rain/snow grip (was Thu 17) as its test cases | if C-092 has not merged by Tue 22, the bake-off and these four move to Wed 23 |
+| Wed 23 Dec, Duet | C-026 railway part 2, level crossing with keeper (was Wed 16) | builds on U-059's harbourRail.ts; C-126 POV 1 also Wed 23 (unchanged) |
+| Wed 23 Dec, Duet | U-019 cats (was Thu 17; Blender row "Mon 21 onward") | Blender `quadruped`, after U-047 |
+| Thu 24 Dec, Duet | C-093 part 1 (was Thu 17) | after C-092 merges |
+| Thu 24 Dec, Duet | C-044 reference shots (was Mon 14) | first check whether tools/visual/refshots.mjs (C-116) already covers it; if so, close as covered by C-116 |
+| Fri 25 Dec, Duet | C-093 part 2 (was Fri 18); C-043 input replays (was Fri 18) | |
+| Sat 26 Dec, Duet | C-033 recording frame rate (was Fri 18) | viewport file, not Gemini |
+Not overdue (done as code, fixed-unverified): U-026 market barrow, U-044 crate and barrel (Blender row Fri 18). Gemini evening slice keeps doing text, docs and voice pools only; none of the items above is Gemini-safe (engine, QA, viewport or visual-series files).
+
 # Estimated schedule (as of Thu 3 Dec 2026, 14:50 NZ; adjusted 22:40 NZ)
 
 Adjustment 5 Dec 21:20: re-estimated in the ISSUES.md Schedule section (current table lives there): Sat 5 = C-023+U-007+C-027 (sent 21:18), U-013 if budget; Sun 6 = U-006, C-021, C-024, C-028..C-030; Mon 7 = C-045, C-048..C-051, C-034; Tue 8 = U-012 reopened, U-033, U-034, U-030; Wed 9 = U-024, U-032, U-031; Thu 10 = U-035, C-042, U-020, U-025.

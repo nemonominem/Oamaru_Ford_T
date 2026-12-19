@@ -98,3 +98,4 @@ Daily target D = 7.1 weekly points; slice target ≈ 2.4. Guards: weekly pace, o
 | 2026-12-19 | U-057 round 3 cockpit hands (thread) | n/a | n/a | n/a | n/a | about 120 | ~70 min, est. US$15-18. PR #49 merged (CI as renderer: 5 CI rounds incl. a 96-setting posture sweep; cockpit shots read from the CI log). Duet week from Thu 17 16:00 NZ: about US$108 of ~US$333 |
 | 2026-12-19 | Harbour railway research (thread) | n/a | n/a | n/a | n/a | about 45 | ~35 min, est. US$9. PR #50 docs merged; 6 photos; proposal only. Duet week from Thu 17 16:00 NZ: about US$101 of ~US$333 |
 | 2026-12-19 | U-059 harbour line build (thread) | n/a | n/a | n/a | n/a | about 70 | ~45 min, est. US$13. PR #51 merged (3 CI rounds: before, after, draw-call fix). Duet week from Thu 17 16:00 NZ: about US$114 of ~US$333 |
+| 2026-12-19 | 15:16 Work pass (Mac) | n/a | n/a | n/a | n/a | about 25 | ~28 min, Claude standard credits. Checks, plan finalised, re-dating; no PR. |
