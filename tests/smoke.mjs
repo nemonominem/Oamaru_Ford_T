@@ -173,6 +173,8 @@ try {
     for (const leg of legs) {
       const res = await page.evaluate((id) => window.__oamaruQa.loadScenario(id), leg.id);
       if (res && res.ok === false) throw new Error(`loadScenario ${leg.id}: ${res.error}`);
+      // U-059: keep the shunter in the yard while the car drives the wharf mouth.
+      await page.evaluate(() => window.__oamaruQa.placeShunter?.(10));
       await page.evaluate(() => window.__oamaruQa.staticContactLog(true));
       await page.evaluate(() => window.__oamaruQa.stepSim(6, 1 / 60));
       // Same pose, both cameras: driver view first, then chase.
@@ -204,6 +206,63 @@ try {
       if (!leg.done(car)) throw new Error(`${leg.id}: car ended at x ${car.x.toFixed(2)}`);
       if (maxJump > 0.15) throw new Error(`${leg.id}: car jumped ${maxJump.toFixed(3)} m in 0.25 s (a step at the wharf head)`);
     }
+  });
+
+  // U-059: the harbour line runs along the quay and onto Sumpter Wharf; the shunter on it is solid.
+  await step('U-059 harbour line: rails along the quay onto the wharf, shunter on the curve, shunter is solid', async () => {
+    const hasShunter = await page.evaluate(() => typeof window.__oamaruQa.placeShunter === 'function');
+    // 1. The quay and the wharf mouth, shunter on the curve.
+    let res = await page.evaluate(() => window.__oamaruQa.loadScenario('harbour-rail-quay'));
+    if (res && res.ok === false) throw new Error(`loadScenario harbour-rail-quay: ${res.error}`);
+    if (hasShunter) await page.evaluate(() => window.__oamaruQa.placeShunter(125));
+    await page.evaluate(() => window.__oamaruQa.stepSim(4, 1 / 60));
+    await page.keyboard.press('Digit2');
+    await page.evaluate(() => window.__oamaruQa.stepSim(2, 1 / 60));
+    await page.screenshot({ path: `${OUT}/10-u059-quay-chase.png`, timeout: 90_000 }).catch(() => {});
+    await logShot('10-u059-quay-chase');
+    await page.keyboard.press('Digit1');
+    await page.evaluate(() => window.__oamaruQa.stepSim(2, 1 / 60));
+    await logShot('10-u059-quay-cockpit');
+    const onCurve = hasShunter ? await page.evaluate(() => window.__oamaruQa.shunter()) : null;
+    // 2. On the wharf, shunter alongside, looking back to town.
+    res = await page.evaluate(() => window.__oamaruQa.loadScenario('wharf-head-out'));
+    if (res && res.ok === false) throw new Error(`loadScenario wharf-head-out: ${res.error}`);
+    if (hasShunter) await page.evaluate(() => window.__oamaruQa.placeShunter(150));
+    await page.evaluate(() => window.__oamaruQa.stepSim(4, 1 / 60));
+    await page.keyboard.press('Digit2');
+    await page.evaluate(() => window.__oamaruQa.stepSim(2, 1 / 60));
+    await logShot('11-u059-wharf-train-chase');
+    if (!hasShunter) throw new Error('no __oamaruQa.placeShunter: the harbour line is not built (before U-059)');
+    console.log(`U-059 shunter on the curve: ${JSON.stringify(onCurve)}`);
+    if (!(onCurve.loco.x > 100 && onCurve.loco.x < 108.5 && onCurve.loco.z > -10.5 && onCurve.loco.z < -2.5)) {
+      throw new Error(`shunter not on the wharf-mouth curve: ${JSON.stringify(onCurve.loco)}`);
+    }
+    // 3. Drive into the wagon on the wharf with a held W.
+    res = await page.evaluate(() => window.__oamaruQa.loadScenario('harbour-rail-shunter'));
+    if (res && res.ok === false) throw new Error(`loadScenario harbour-rail-shunter: ${res.error}`);
+    await page.evaluate(() => window.__oamaruQa.placeShunter(185.6));
+    await page.evaluate(() => window.__oamaruQa.stepSim(2, 1 / 60));
+    await page.evaluate(() => window.__oamaruQa.contactLog(true));
+    await page.evaluate(() => window.__oamaruQa.staticContactLog(true));
+    await page.keyboard.down('KeyW');
+    let car = null;
+    let hit = false;
+    for (let chunk = 0; chunk < 40 && !hit; chunk++) {
+      await page.evaluate(() => window.__oamaruQa.stepSim(15, 1 / 60));
+      const log = await page.evaluate(() => window.__oamaruQa.contactLog());
+      hit = log.some((e) => e.kind === 'vehicle' && e.actorType === null && e.x > 145);
+    }
+    await page.evaluate(() => window.__oamaruQa.stepSim(30, 1 / 60));
+    await page.keyboard.up('KeyW');
+    car = await page.evaluate(() => window.__oamaruQa.captureState().car);
+    const train = await page.evaluate(() => window.__oamaruQa.shunter());
+    await page.keyboard.press('Digit2');
+    await page.evaluate(() => window.__oamaruQa.stepSim(2, 1 / 60));
+    await logShot('12-u059-shunter-solid');
+    const wagonRear = train.wagon.x - 1.6;
+    console.log(`U-059 shunter hit: ${hit}, car x ${car.x.toFixed(2)} z ${car.z.toFixed(2)}, wagon rear x ${wagonRear.toFixed(2)}`);
+    if (!hit) throw new Error(`no contact with the shunter; car ended at x ${car.x.toFixed(2)}, wagon rear ${wagonRear.toFixed(2)}`);
+    if (!(car.x + 1.74 < wagonRear + 0.35)) throw new Error(`car front ${(car.x + 1.74).toFixed(2)} inside the wagon (rear ${wagonRear.toFixed(2)})`);
   });
 
   // U-054: kiwi grudge with the car parked among the chasers. Real input: the handbrake is on from the
