@@ -8,10 +8,15 @@ Pipeline started December 2026 (ISSUES.md C-095). What to build next, budgets an
 | `wheelbarrow-1914` | `wheelbarrow` | Cape Wanbrow, via `mountModel` |
 | `driver-farmer-1914`, `driver-mechanic-1914` | `figure` (skinned, clips idle/walk/sit) | the driver and Arthur, posed by `src/sim/driverRig.ts` (U-035) |
 | `animal-cat-1914` | `quadruped` (skinned, clips idle/walk/sit) | not yet mounted (spike) |
+| `passenger-lady-1914` | `organic` (generated mesh, skinned, clips idle/walk/sit/sitLap/sitHoldHat) | the lady passenger, seated and waiting, via `src/sim/skinnedFigure.ts` (P-12) |
 
 ## Data path
 
 ```
+generator GLB (Meshy, local only)  organic route: raw download, never committed (meshy/ is git-ignored)
+        │  tools/assets/organic_prep.py: weld, decimate to ~20k, bake the texture into vertex colours
+tools/assets/sources/<id>/        source.glb (committed input) + source.json (raw hash, generator, licence)
+        │
 tools/assets/specs/<id>.json      what the model is: dimensions, period notes, materials, budgets
         │
 tools/assets/build.py             reads every spec, runs tools/assets/builders/<builder>.py in Blender (bpy)
@@ -50,6 +55,27 @@ view, his arms stay). Each material is a separate draw call: crowd figures keep 
   source. A generic type is fine; a named maker or a dated detail needs a source.
 - Keep the primitive version in the game code as the fallback until the GLB path has been verified on the
   published game.
+
+## Organic route (people and animals, P-12)
+
+Code-built bodies read as toy robots, so organic figures start from a generated mesh. The generated mesh is an
+input like a photo: it fixes the shape and colours, never the skeleton, clips or game behaviour.
+
+1. Make a front image (Google Flow), generate in Meshy (image to 3D, Texture on, Standard resolution, Licence
+   Private on the paid plan), download the GLB into `meshy/` at the repo root (git-ignored).
+2. `.venv-assets/bin/python tools/assets/organic_prep.py meshy/<raw>.glb <id> --forward=-Y --generator Meshy
+   --licence "<licence>" --image <input image>` writes `tools/assets/sources/<id>/source.glb` and `source.json`.
+3. Spec with `"builder": "organic"`, `source.path`, `source.sha256`, `source.credit` (when the licence needs one)
+   and an `organic` block (`kind`, `height`, `targetTriangles`, `skirt`, `stride`, `passenger`).
+4. `builders/organic.py` scales and grounds the mesh, measures shoulders and arm tips, builds the shared figure
+   skeleton, skins it (bone heat, proximity fallback, skirt rule), lowers the arms into the rest pose and adds
+   the shared clips from `figure.add_clips`, so a generated figure moves like a built one.
+5. A credit goes into `src/sim/assetCredits.ts` (shown in Settings > About); the test checks it.
+
+In the game, `src/sim/skinnedFigure.ts` swaps the GLB in for the primitive rig: the caller keeps animating its
+pivots and picks gesture clips (`play('sitHoldHat')`); seated figures get their legs solved to the car floor,
+because seat and floor heights belong to the car, not the clip. The car's seat audit
+(`__oamaruQa.seatBoundsAudit()`) measures the skinned mesh as posed.
 
 ## Build
 

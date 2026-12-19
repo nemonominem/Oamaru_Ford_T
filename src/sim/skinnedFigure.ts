@@ -1,0 +1,250 @@
+// Skinned figures from the organic route (tools/assets/builders/organic.py, P-12) standing in for the hand-built
+// primitive people of characterModels.ts.
+//
+// Rule (tools/assets/PLAN.md section 1): game code owns behaviour, the GLB owns shape. A caller keeps its primitive
+// rig object (group, headPivot, armPivots) and goes on animating those pivots exactly as before. Once the GLB has
+// loaded, adoptSkinnedFigure() hides the primitive meshes (userData.replacedBySkinned, so audits skip them), adds
+// the skinned figure to the same group, plays one of its clips (figure.add_clips) and, every frame:
+//   1. advances the clip (gestures such as hands in the lap or a hand on the hat are clips, authored in Blender;
+//      the caller picks one with play(): the GLB owns how a gesture looks, the game owns when);
+//   2. layers the chosen pivots' rotations on top of the clip:
+//        headPivot    -> bone "head"
+//        armPivots[0] -> bone "upperarm_L" (the figure's left)
+//        armPivots[1] -> bone "upperarm_R"
+//      A pivot's rotation is read in the rig group's frame (game axes, figure facing +Z) and applied about the
+//      bone's head in that same frame. Arms are layered only for figures without gesture clips: a primitive's arm
+//      numbers assume hanging arms and would double up on a clip's pose;
+//   3. fits the legs to the floor (placement.floorY): if the clip's ankle would sink below the floor, a two-bone
+//      solve in the figure's side plane puts the sole on the floor at LEG_REACH of the leg's length from the hip,
+//      knee bending up (a low bench gives raised knees, as in a real car), and the foot keeps the clip's attitude.
+//      Seat and floor heights belong to the car, so the clip cannot know them.
+// If the GLB fails to load the primitive simply stays.
+import * as THREE from 'three';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { loadModel, type ModelId } from './assetModels';
+
+const _m = new THREE.Matrix4();
+const _p = new THREE.Vector3();
+const _q = new THREE.Quaternion();
+const _s = new THREE.Vector3();
+const _x = new THREE.Vector3(1, 0, 0);
+/** Extra lift for the sole: a foot's toe and heel reach below the ankle's rest height once it is pitched. */
+const SOLE_CLEARANCE = 0.035;
+/** Hip-to-ankle distance of a fitted leg, as a share of thigh + shin: the knee bend of a relaxed seated leg. */
+const LEG_REACH = 0.86;
+
+export interface PivotRig {
+  group: THREE.Group;
+  headPivot: THREE.Object3D;
+  armPivots: THREE.Object3D[];
+}
+
+/** Clip names written by tools/assets/builders/figure.py add_clips (sitLap, sitHoldHat: passenger specs only). */
+export type FigureClip = 'idle' | 'walk' | 'sit' | 'sitLap' | 'sitHoldHat';
+
+/** Which primitive pivots drive bones on top of the clip. */
+export type LayeredPivot = 'head' | 'armL' | 'armR';
+
+export interface SkinnedFigure {
+  root: THREE.Object3D;
+  mixer: THREE.AnimationMixer;
+  /** Advance the clip, layer the pivots, fit the legs. Call once per frame while the figure is visible. */
+  update: (dt: number) => void;
+  /** Cross-fade to another clip (no-op if it is already playing or the GLB lacks it). */
+  play: (clip: FigureClip, fadeSec?: number) => void;
+}
+
+/**
+ * Where the skinned figure's own origin (ground between the feet in the standing rest pose) goes in the rig
+ * group. A seated primitive has its origin on the seat, so a seated skinned figure is lowered by its hip height
+ * less the primitive's hip offset.
+ */
+export interface FigurePlacement {
+  offset: THREE.Vector3;
+  scale: number;
+  /** Floor under the feet, metres in the rig group's frame (unscaled). Omit for a standing figure. */
+  floorY?: number;
+  /** Pivots layered on the clip. Default: all three. */
+  layer?: LayeredPivot[];
+}
+
+const PIVOT_BONES: Array<[LayeredPivot, keyof PivotRig | number, string]> = [
+  ['head', 'headPivot', 'head'],
+  ['armL', 0, 'upperarm_L'],
+  ['armR', 1, 'upperarm_R'],
+];
+
+const LEGS: Array<[string, string, string]> = [
+  ['thigh_L', 'shin_L', 'foot_L'],
+  ['thigh_R', 'shin_R', 'foot_R'],
+];
+
+/**
+ * Seat a skinned figure whose hips are `hipY` above its origin so the hips land `seatHipY` above the seat
+ * (the rig group's origin), with the floor `floorY` (negative: below the seat) under the feet.
+ */
+export function seatedPlacement(
+  hipY: number,
+  seatHipY: number,
+  opts: { scale?: number; floorY?: number; layer?: LayeredPivot[] } = {}
+): FigurePlacement {
+  const scale = opts.scale ?? 1;
+  return { offset: new THREE.Vector3(0, seatHipY - hipY * scale, 0), scale, floorY: opts.floorY, layer: opts.layer };
+}
+
+export function attachSkinnedFigure(
+  rig: PivotRig,
+  gltf: { scene: THREE.Object3D; animations: THREE.AnimationClip[] },
+  clipName: FigureClip,
+  placement: FigurePlacement
+): SkinnedFigure {
+  const root = cloneSkinned(gltf.scene);
+  root.name = 'skinned-figure';
+  root.position.copy(placement.offset);
+  root.scale.setScalar(placement.scale);
+  // The primitive rig may be scaled (seated passengers are 0.88); the skinned figure is in metres already.
+  const groupScale = rig.group.scale.x || 1;
+  root.position.divideScalar(groupScale);
+  root.scale.divideScalar(groupScale);
+
+  const hidden: THREE.Object3D[] = [];
+  for (const c of rig.group.children) {
+    hidden.push(c);
+  }
+  for (const c of hidden) {
+    c.visible = false;
+    c.userData.replacedBySkinned = true;
+  }
+  rig.group.add(root);
+
+  // Rest frame of each layered bone relative to the figure root, for converting a group-frame rotation into the
+  // bone's local frame: local = inv(Rrest) * q * Rrest. Measured before any clip runs, so bones are at rest.
+  root.updateMatrixWorld(true);
+  const rootInv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+  const boneInRoot = (bone: THREE.Object3D, pos?: THREE.Vector3, rot?: THREE.Quaternion) => {
+    _m.multiplyMatrices(rootInv, bone.matrixWorld);
+    _m.decompose(pos ?? _p, rot ?? _q, _s);
+  };
+
+  const mixer = new THREE.AnimationMixer(root);
+  const actions = new Map<string, THREE.AnimationAction>();
+  for (const a of gltf.animations) actions.set(a.name, mixer.clipAction(a));
+  let current: THREE.AnimationAction | null = actions.get(clipName) ?? actions.values().next().value ?? null;
+  current?.play();
+  const play = (name: FigureClip, fadeSec = 0.35) => {
+    const next = actions.get(name);
+    if (!next || next === current) return;
+    next.reset().play();
+    if (current) current.crossFadeTo(next, fadeSec, false);
+    current = next;
+  };
+
+  const layerSet = new Set<LayeredPivot>(placement.layer ?? ['head', 'armL', 'armR']);
+  const layered: Array<{ bone: THREE.Bone; pivot: THREE.Object3D; restRot: THREE.Quaternion }> = [];
+  for (const [name, key, boneName] of PIVOT_BONES) {
+    if (!layerSet.has(name)) continue;
+    const pivot = typeof key === 'number' ? rig.armPivots[key] : (rig[key] as THREE.Object3D);
+    const bone = root.getObjectByName(boneName) as THREE.Bone | undefined;
+    if (!pivot || !bone) continue;
+    const restRot = new THREE.Quaternion();
+    boneInRoot(bone, undefined, restRot);
+    layered.push({ bone, pivot, restRot });
+  }
+
+  // Leg fit: the floor in the root's own frame (root sits in the group with no rotation) and each ankle's rest
+  // height above the sole.
+  const legs: Array<{ thigh: THREE.Bone; shin: THREE.Bone; foot: THREE.Bone; ankleH: number }> = [];
+  let floorRoot = -Infinity;
+  if (placement.floorY !== undefined) {
+    floorRoot = (placement.floorY / groupScale - root.position.y) / root.scale.y;
+    for (const [thighName, shinName, footName] of LEGS) {
+      const thigh = root.getObjectByName(thighName) as THREE.Bone | undefined;
+      const shin = root.getObjectByName(shinName) as THREE.Bone | undefined;
+      const foot = root.getObjectByName(footName) as THREE.Bone | undefined;
+      if (!thigh || !shin || !foot) continue;
+      boneInRoot(foot, _p);
+      legs.push({ thigh, shin, foot, ankleH: _p.y });
+    }
+  }
+
+  const local = new THREE.Quaternion();
+  const inv = new THREE.Quaternion();
+  const hip = new THREE.Vector3();
+  const knee = new THREE.Vector3();
+  const ankle = new THREE.Vector3();
+  const thighRot = new THREE.Quaternion();
+  const shinRot = new THREE.Quaternion();
+  const footRot = new THREE.Quaternion();
+  const swing1 = new THREE.Quaternion();
+  const swing2 = new THREE.Quaternion();
+  const total = new THREE.Quaternion();
+  const conj = (rot: THREE.Quaternion, q: THREE.Quaternion) =>
+    local.copy(inv.copy(rot).invert()).multiply(q).multiply(rot);
+  // Angle of a vector in the side plane, z forward and y up. A rotation by a about +X lowers this angle by a.
+  const sideAngle = (dz: number, dy: number) => Math.atan2(dy, dz);
+
+  const fitLeg = (leg: (typeof legs)[number]) => {
+    boneInRoot(leg.thigh, hip, thighRot);
+    boneInRoot(leg.shin, knee, shinRot);
+    boneInRoot(leg.foot, ankle, footRot);
+    const soleY = floorRoot + leg.ankleH + SOLE_CLEARANCE;
+    if (ankle.y >= soleY) return;
+    const l1 = hip.distanceTo(knee);
+    const l2 = knee.distanceTo(ankle);
+    const drop = hip.y - soleY;
+    const reach = Math.max(LEG_REACH * (l1 + l2), Math.abs(drop) + 1e-3);
+    if (reach >= l1 + l2) return;
+    const tz = hip.z + Math.sqrt(reach * reach - drop * drop);
+    // Two-bone solve towards (tz, soleY), knee above the hip-ankle line.
+    const toTarget = sideAngle(tz - hip.z, soleY - hip.y);
+    const atHip = Math.acos(THREE.MathUtils.clamp((l1 * l1 + reach * reach - l2 * l2) / (2 * l1 * reach), -1, 1));
+    const thighNew = toTarget + atHip;
+    const kz = hip.z + l1 * Math.cos(thighNew);
+    const ky = hip.y + l1 * Math.sin(thighNew);
+    const shinNew = sideAngle(tz - kz, soleY - ky);
+    const d1 = thighNew - sideAngle(knee.z - hip.z, knee.y - hip.y);
+    const d2 = shinNew - (sideAngle(ankle.z - knee.z, ankle.y - knee.y) + d1);
+    swing1.setFromAxisAngle(_x, -d1);
+    leg.thigh.quaternion.multiply(conj(thighRot, swing1));
+    swing2.setFromAxisAngle(_x, -d2);
+    shinRot.premultiply(swing1);
+    leg.shin.quaternion.multiply(conj(shinRot, swing2));
+    // The foot keeps the clip's attitude: undo both swings below the ankle.
+    total.multiplyQuaternions(swing2, swing1).invert();
+    leg.foot.quaternion.multiply(conj(footRot, total));
+  };
+
+  const update = (dt: number) => {
+    mixer.update(dt);
+    for (const { bone, pivot, restRot } of layered) {
+      // q (group frame) -> bone local: inv(restRot) * q * restRot, applied after the clip's own rotation.
+      bone.quaternion.multiply(conj(restRot, pivot.quaternion));
+    }
+    if (legs.length === 0) return;
+    root.updateMatrixWorld(true);
+    rootInv.copy(root.matrixWorld).invert();
+    for (const leg of legs) fitLeg(leg);
+  };
+  update(0);
+  return { root, mixer, update, play };
+}
+
+/**
+ * Load `id` and, when it arrives, swap it in for the primitive rig. Returns a holder whose `figure` is set once
+ * the swap has happened (null until then, and for good if the GLB cannot load).
+ */
+export function adoptSkinnedFigure(
+  rig: PivotRig,
+  id: ModelId,
+  clipName: FigureClip,
+  placement: FigurePlacement
+): { figure: SkinnedFigure | null } {
+  const holder: { figure: SkinnedFigure | null } = { figure: null };
+  loadModel(id).then(
+    (gltf) => {
+      holder.figure = attachSkinnedFigure(rig, gltf, clipName, placement);
+    },
+    () => undefined
+  );
+  return holder;
+}

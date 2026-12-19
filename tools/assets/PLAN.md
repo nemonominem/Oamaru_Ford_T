@@ -75,8 +75,10 @@ input, seat audit ok, before/after shots in `/mnt/project-files/blender-rollout-
 
 ### 3.2 Figures beyond the drivers
 
-`builders/figure.py` takes `figure.outfit`. Add outfits (lady's walking costume with hat, schoolboy in jersey
-and shorts, captain's reefer jacket and cap) as data in the builder's outfit table, not as new builders.
+Superseded for everyone but the drivers by the organic route (README "Organic route", qa PENDING P-12,
+Gilles 19 Dec): a generated base mesh per character, rigged by `builders/organic.py` on the figure skeleton
+and clips. The lady passenger is the pilot (`passenger-lady-1914`); next the schoolboy, the captain and the
+pedestrians. Animals follow with a quadruped variant (horse first). `figure.outfit` stays for the drivers.
 
 ### 3.3 Animals
 

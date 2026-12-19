@@ -5,6 +5,7 @@ import { getRenderedGroundHeight, placeOnNearestFootpath } from './terrain';
 import { ControlMode, TrialMode, VehicleState } from './types';
 import { keepFigureOutsideCar } from './carFootprint';
 import { getStaticPropCollidersNear } from './propColliders';
+import { adoptSkinnedFigure, seatedPlacement, type SkinnedFigure } from './skinnedFigure';
 
 /** A spot is free when no post or tree guard stands there (C-123). */
 function spotIsFree(x: number, z: number, r: number): boolean {
@@ -700,7 +701,24 @@ interface BuiltCharacterRig {
   armPivots: THREE.Object3D[];
   legPivots: THREE.Object3D[];
   propPivot?: THREE.Object3D;
+  /** P-12 organic route: the skinned GLB that replaces the primitive once loaded (pivots still drive it). */
+  skinned?: { figure: SkinnedFigure | null };
 }
+
+/**
+ * Passengers with a generated skinned model (tools/assets/specs/passenger-*.json). Hip height of the model's
+ * standing rest pose (figure.joints: 0.97 x height / 1.72) seats it on the bench.
+ */
+const SKINNED_PASSENGERS: Partial<Record<PassengerId, { id: 'passenger-lady-1914'; hipY: number }>> = {
+  lady: { id: 'passenger-lady-1914', hipY: (0.97 * 1.65) / 1.72 },
+};
+/** Hip joint above the bench cushion for a seated skinned passenger (thigh thickness under the joint). */
+const SEATED_HIP_ABOVE_CUSHION = 0.1;
+/**
+ * Footwell floor relative to the seated rig's origin (rig y 0.65 in the chassis, floor 0.50: the seat-bounds
+ * audit's floor plane). The skinned figure's shins swing forward to rest the soles on it.
+ */
+const SEATED_FLOOR_BELOW_RIG = -0.15;
 
 export interface PassengerSystemSerializedState {
   onboardId: PassengerId | null;
@@ -778,13 +796,29 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
       humanRig.rightElbow.add(hanky);
     }
 
-    return {
+    const built: BuiltCharacterRig = {
       group: humanRig.group,
       headPivot: humanRig.headPivot,
       armPivots: [humanRig.leftArm, humanRig.rightArm],
       legPivots: [humanRig.leftLeg, humanRig.rightLeg],
       propPivot: humanRig.propPivot,
     };
+    const skinnedSpec = SKINNED_PASSENGERS[id];
+    if (skinnedSpec) {
+      built.skinned = adoptSkinnedFigure(
+        built,
+        skinnedSpec.id,
+        seated ? 'sitLap' : 'idle',
+        // Seated: the arms are the clip's (sitLap / sitHoldHat, chosen in update), only the head pivot is layered.
+        seated
+          ? seatedPlacement(skinnedSpec.hipY, SEATED_HIP_ABOVE_CUSHION, {
+              floorY: SEATED_FLOOR_BELOW_RIG,
+              layer: ['head'],
+            })
+          : { offset: new THREE.Vector3(), scale: 1 }
+      );
+    }
+    return built;
   };
 
   const createPlacardSprite = (
@@ -1091,6 +1125,8 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
               rt.seatedRig.armPivots[1].rotation.z = -0.16;
               rt.seatedRig.armPivots[1].rotation.x = state.speedMph > 12 ? -1.95 : -0.68;
             }
+            // The skinned lady's arms are clips, not pivots: hands in her lap, right hand on the hat at speed.
+            rt.seatedRig.skinned?.figure?.play(state.speedMph > 12 ? 'sitHoldHat' : 'sitLap');
           } else {
             // Captain scans horizon with spyglass
             rt.seatedRig.headPivot.rotation.y = Math.sin(elapsed * 1.2) * 0.22;
@@ -1103,6 +1139,12 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
             }
           }
         }
+      }
+
+      // Skinned passengers (P-12): advance their clip, then layer this frame's pivot rotations on top.
+      for (const rt of runtimes) {
+        if (rt.seatedRig.group.visible) rt.seatedRig.skinned?.figure?.update(_dt);
+        if (rt.waitingAnchor.visible) rt.waitingRig.skinned?.figure?.update(_dt);
       }
 
       let atPreferredDropoff = false;

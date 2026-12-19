@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { ASSET_CREDITS } from '../sim/assetCredits';
 import { createPortal } from 'react-dom';
 import {
   Award,
@@ -1596,6 +1597,13 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 </div>
+                {ASSET_CREDITS.length > 0 && (
+                  <ul data-testid="settings-asset-credits" className="text-[11px] text-[#A89F90] space-y-0.5">
+                    {ASSET_CREDITS.map((c) => (
+                      <li key={c}>{c}</li>
+                    ))}
+                  </ul>
+                )}
               </div>
             </div>
           )}

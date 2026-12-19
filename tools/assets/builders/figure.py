@@ -275,7 +275,16 @@ def build(spec: dict):
     arms_obj.data.name = "arms"
     rig.skin(arms_obj, arm)
 
-    # ---------------- clips ----------------
+    add_clips(arm, sy)
+    return [arm, body_obj, arms_obj]
+
+
+def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False) -> None:
+    """The three clips every human figure shares (idle, walk, sit), in the figure skeleton's bone names.
+    sy = height / 1.72. stride scales the walk's leg and arm swing (a 1914 ankle-length skirt allows short steps:
+    organic specs set it). Used by this builder and by organic.py, so a generated figure moves like the others.
+    passenger adds the passenger gestures: sitLap (hands in the lap; sit keeps the driver's hands-forward arms)
+    and sitHoldHat (right hand on the hat brim). The game picks the gesture; legs are fitted to the seat in game."""
     X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
     D = rig.deg
 
@@ -285,9 +294,9 @@ def build(spec: dict):
         knee_l = max(0.0, -math.sin(2 * math.pi * ph - 0.6))
         knee_r = max(0.0, math.sin(2 * math.pi * ph - 0.6))
         pose = {
-            "thigh_L": [(X, D(-24) * a)], "thigh_R": [(X, D(24) * a)],
-            "shin_L": [(X, D(55) * knee_l + D(4))], "shin_R": [(X, D(55) * knee_r + D(4))],
-            "foot_L": [(X, D(-10) * a)], "foot_R": [(X, D(10) * a)],
+            "thigh_L": [(X, D(-24) * a * stride)], "thigh_R": [(X, D(24) * a * stride)],
+            "shin_L": [(X, D(55) * knee_l * stride + D(4))], "shin_R": [(X, D(55) * knee_r * stride + D(4))],
+            "foot_L": [(X, D(-10) * a * stride)], "foot_R": [(X, D(10) * a * stride)],
             "upperarm_L": [(X, D(18) * a), (Z, D(5))], "upperarm_R": [(X, D(-18) * a), (Z, D(-5))],
             "forearm_L": [(X, D(-14) + D(-8) * max(0, -a))], "forearm_R": [(X, D(-14) + D(-8) * max(0, a))],
             "spine": [(Y, D(4) * a)], "chest": [(Y, D(-7) * a), (X, D(3))],
@@ -317,8 +326,34 @@ def build(spec: dict):
         }
         return pose, (0, 0, 0)
 
+    LAP_ARMS = {
+        "upperarm_L": [(X, D(-6)), (Z, D(-4))], "upperarm_R": [(X, D(-6)), (Z, D(4))],
+        "forearm_L": [(X, D(-58)), (Y, D(-14))], "forearm_R": [(X, D(-58)), (Y, D(14))],
+        "hand_L": [(X, D(12))], "hand_R": [(X, D(12))],
+    }
+    HAT_ARM_R = {
+        # Solved against a target (wrist at the right brim, elbow out no further than the bench centre line
+        # allows), then the wrist bent so the palm holds the brim: elbow forward and out, not into the driver.
+        "upperarm_R": [(X, D(-125)), (Z, D(30))],
+        "forearm_R": [(X, D(-130)), (Z, D(-60))],
+        "hand_R": [(X, D(-70))],
+    }
+
+    def sit_lap(_ph):
+        pose, off = sit(_ph)
+        pose.update(LAP_ARMS)
+        return pose, off
+
+    def sit_hold_hat(_ph):
+        pose, off = sit_lap(_ph)
+        pose.update(HAT_ARM_R)
+        pose["head"] = [(Z, D(-4))]
+        return pose, off
+
     root = "root"
     rig.add_clip(arm, "idle", rig.cycle(8, 72, idle), root)
     rig.add_clip(arm, "walk", rig.cycle(8, 26, walk), root)
     rig.add_clip(arm, "sit", [(0, *sit(0)), (1, *sit(0))], root)
-    return [arm, body_obj, arms_obj]
+    if passenger:
+        rig.add_clip(arm, "sitLap", [(0, *sit_lap(0)), (1, *sit_lap(0))], root)
+        rig.add_clip(arm, "sitHoldHat", [(0, *sit_hold_hat(0)), (1, *sit_hold_hat(0))], root)

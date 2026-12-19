@@ -13,4 +13,6 @@ smoke-output/
 # Blender asset pipeline: preview renders and local venv
 tools/assets/previews/
 .venv-assets/
+# Raw generator downloads (Meshy): the committed input is tools/assets/sources/<id>/source.glb
+meshy/
 __pycache__/
