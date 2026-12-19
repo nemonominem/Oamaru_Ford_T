@@ -29,3 +29,7 @@ was inside the Harbour St North Arcade before, so it had no before shot.
 
 `schoolboy-before-after.jpg`: in-game passenger seat (same orbit camera) before/after, plus Blender renders of
 the lap and cheer poses. `sheep-side.jpg`: Flow (Nano Banana 3) input for Baa-bara, the prize Merino ewe.
+
+## Baa-bara (19 Dec, PR #55)
+
+`sheep-before-after.jpg`: in-game bench before/after (same camera) and Blender clips incl. `lie`. `schoolboy-apose.jpg`: A-pose input for the Tommy remake (arms clear of the coat).
