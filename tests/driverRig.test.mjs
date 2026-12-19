@@ -267,3 +267,70 @@ test('U-057 GripPlanner: hands turn with the wheel near centre, re-grip in a spo
   const h = p.update(0, 0);
   assert.ok(!h.L.moving && !h.R.moving);
 });
+
+// U-057 part 2 (Gilles, 19 Dec, cockpit screenshot): the driver sits back against the seat, so his arms reach
+// forward to the rim with the elbows bent, not folded under the wheel; the cockpit eye follows the reclined head.
+//   - each shoulder is 40 to 54 cm from its grip (arm reach about 54 cm): the elbow is bent but not folded;
+//   - each elbow sits below its shoulder and behind its wrist, and no nearer the car's centre than 6 cm inside
+//     the shoulder (they used to meet in front of the chest);
+//   - the eye is at least 55 cm from the hub and behind the shoulders' plane by no more than the head allows;
+//   - with the wheel straight, both hands are inside the cockpit camera's view (vertical half-angle 32 degrees).
+test('U-057 part 2 posture: arms reach the rim, eye follows the reclined head, hands in the cockpit view', async () => {
+  const restore = stubDocument();
+  try {
+    const THREE = await import('three');
+    const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
+    const { buildFordModelT } = await import('../src/sim/modelTGeometry.ts');
+    const b = readFileSync(join(ROOT, 'public/models/driver-farmer-1914.glb'));
+    const gltf = await new Promise((resolve, reject) =>
+      new GLTFLoader().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '', resolve, reject)
+    );
+    const modelT = buildFordModelT();
+    const wheel = modelT.steeringWheel;
+    const drv = modelT.adoptDriverModel('player', gltf);
+    modelT.setOccupantMode('player-driver', true);
+    const inv = () => new THREE.Matrix4().copy(modelT.chassisGroup.matrixWorld).invert();
+    const pos = (n) => drv.figure.getObjectByName(n).getWorldPosition(new THREE.Vector3()).applyMatrix4(inv());
+    const MAX_LOCK_RAD = 0.56 * 2.2;
+    const report = [];
+    for (let i = 0; i <= 8; i++) {
+      const rot = -MAX_LOCK_RAD + (2 * MAX_LOCK_RAD * i) / 8;
+      wheel.rotation.y = rot;
+      modelT.chassisGroup.updateMatrixWorld(true);
+      modelT.updateOccupants(0, 0, rot / 2.2, 1 + i, 0, 0, 0);
+      modelT.updateOccupants(0, 0, rot / 2.2, 1.5 + i, 0, 0, 0);
+      modelT.chassisGroup.updateMatrixWorld(true);
+      for (const side of ['L', 'R']) {
+        const S = pos(`upperarm_${side}`);
+        const E = pos(`forearm_${side}`);
+        const W = pos(`hand_${side}`);
+        const G = drv.grips[side].getWorldPosition(new THREE.Vector3()).applyMatrix4(inv());
+        const reach = S.distanceTo(G);
+        const inward = side === 'L' ? S.x - E.x : E.x - S.x;
+        report.push(`${(rot * 57.3).toFixed(0)} ${side} reach ${reach.toFixed(3)} inward ${inward.toFixed(3)}`);
+        const at = `wheel ${(rot * 57.3).toFixed(0)} deg ${side}`;
+        assert.ok(reach > 0.4 && reach < 0.54, `${at}: shoulder to grip ${reach.toFixed(3)} m`);
+        assert.ok(E.y < S.y && E.z < W.z, `${at}: elbow not below the shoulder and behind the wrist`);
+        assert.ok(inward < 0.06, `${at}: elbow ${inward.toFixed(3)} m inside the shoulder`);
+      }
+    }
+    // Straight wheel: eye distance and the hands in view.
+    wheel.rotation.y = 0;
+    modelT.chassisGroup.updateMatrixWorld(true);
+    modelT.updateOccupants(0, 0, 0, 20, 0, 0, 0);
+    modelT.updateOccupants(0, 0, 0, 20.5, 0, 0, 0);
+    modelT.chassisGroup.updateMatrixWorld(true);
+    const eye = drv.eyeInChassis;
+    const hub = wheel.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv());
+    console.log(`posture: eye ${eye.toArray().map((c) => c.toFixed(3))} hub ${eye.distanceTo(hub).toFixed(3)} m; ${report.join('; ')}`);
+    assert.ok(eye.distanceTo(hub) >= 0.55, `eye ${eye.distanceTo(hub).toFixed(3)} m from the hub`);
+    assert.ok(eye.z > -0.5, `eye z ${eye.z.toFixed(3)}: behind the seat back`);
+    for (const side of ['L', 'R']) {
+      const G = drv.grips[side].getWorldPosition(new THREE.Vector3()).applyMatrix4(inv());
+      const down = Math.atan2(eye.y - G.y, G.z - eye.z) * 57.3;
+      assert.ok(down < 30, `${side} hand ${down.toFixed(1)} deg below the eye line, outside the 32 deg half-view`);
+    }
+  } finally {
+    restore();
+  }
+});

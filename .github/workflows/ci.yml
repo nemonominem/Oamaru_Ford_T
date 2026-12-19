@@ -68,7 +68,7 @@ jobs:
           REFSHOTS_LOG: '1'
           REFSHOTS_BASELINE: tools/visual/budget-baseline.json
 
-      # TEMPORARY (U-058 branch only, removed before merge): driver-view hand shots printed to the log.
+      # TEMPORARY (U-057 part 2 branch only, removed before merge): driver-view hand shots printed to the log.
       - name: Cockpit hand shots (tools/visual/cockpitshots.mjs)
         if: always()
         run: |

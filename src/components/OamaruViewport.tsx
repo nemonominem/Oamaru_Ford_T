@@ -1614,9 +1614,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             lz = -0.2;
           } else {
             const p = (handoverT - 0.72) / 0.28;
-            ex = THREE.MathUtils.lerp(-1.38, -0.23, p);
-            ey = THREE.MathUtils.lerp(1.56, 1.44, p);
-            ez = THREE.MathUtils.lerp(0.25, -0.32, p);
+            // Ends on the driver's own eye (DRIVER_POSTURE), so the cut to the seated view does not jump.
+            const seatEye = modelT.driverRig.skinned?.eyeInChassis;
+            ex = THREE.MathUtils.lerp(-1.38, seatEye?.x ?? -0.23, p);
+            ey = THREE.MathUtils.lerp(1.56, seatEye?.y ?? 1.44, p);
+            ez = THREE.MathUtils.lerp(0.25, seatEye?.z ?? -0.32, p);
             lx = THREE.MathUtils.lerp(-0.23, -0.18, p);
             ly = THREE.MathUtils.lerp(1.08, 1.20, p);
             lz = THREE.MathUtils.lerp(0.6, 14.0, p);
@@ -1624,10 +1626,12 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           _offsetVec.set(ex, ey, ez).applyQuaternion(_carQuat);
           _lookOffsetVec.set(lx, ly, lz).applyQuaternion(_carQuat);
         } else {
-          const seatX = occupantMode === 'arthur-driver' ? 0.245 : -0.23;
-          const seatY = occupantMode === 'arthur-driver' ? 1.42 : 1.44;
-          const seatZ = occupantMode === 'arthur-driver' ? -0.28 : -0.32;
-          _offsetVec.set(seatX, seatY, seatZ);
+          // Player driving: the skinned driver's own eye (driverRig.ts DRIVER_POSTURE), so the camera sits in the
+          // head the body shows from outside; the fixed eye only while the Blender figure is still loading.
+          const driverEye = modelT.driverRig.skinned?.eyeInChassis;
+          if (occupantMode === 'arthur-driver') _offsetVec.set(0.245, 1.42, -0.28);
+          else if (driverEye) _offsetVec.copy(driverEye);
+          else _offsetVec.set(-0.23, 1.44, -0.32);
           _headLookEuler.set(-headPitch, headYaw, 0, 'YXZ');
           _headDirVec.set(0, -0.22, 14.0).applyEuler(_headLookEuler);
           _lookOffsetVec.copy(_offsetVec).add(_headDirVec);
@@ -2434,7 +2438,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         forceFullRender,
         overhaulPoc: world.getOverhaulPocInfo(),
       }),
-      // U-058: where the skinned driver's hands and arms are, in the chassis frame, against the rim, the dash and
+      // U-057 part 2: where the skinned driver's hands and arms are, in the chassis frame, against the rim, the dash and
       // the cockpit camera. Read by tools/visual/cockpitshots.mjs and tests; numbers only, no side effects.
       driverHandsReport: () => {
         const skinned = modelT.driverRig.skinned;
@@ -2996,7 +3000,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         const matToChassis = new THREE.Matrix4();
         const v = new THREE.Vector3();
         const vBack = new THREE.Vector3();
-        const driverEye = new THREE.Vector3(-0.23, 1.44, -0.32);
+        const driverEye = modelT.driverRig.skinned?.eyeInChassis.clone() ?? new THREE.Vector3(-0.23, 1.44, -0.32);
         const arthurEye = new THREE.Vector3(0.245, 1.42, -0.28);
 
         const prevOnboard = passengers.getOnboardId();
