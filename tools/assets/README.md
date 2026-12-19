@@ -77,6 +77,16 @@ pivots and picks gesture clips (`play('sitHoldHat')`); seated figures get their 
 because seat and floor heights belong to the car, not the clip. The car's seat audit
 (`__oamaruQa.seatBoundsAudit()`) measures the skinned mesh as posed.
 
+Four-legged animals use the same route with `"kind": "quadruped"` (`builders/organic_quadruped.py`, first
+user `horse-draught-1914`). `prepare()` drops loose hair islands under 0.5% of the size and fills holes, or
+bone heat fails on every vertex. The skeleton (spine, two neck bones, head, three tail bones, four bones a leg)
+is measured from the mesh: hooves from the ground clusters, leg joints by following each leg up at fixed
+shares of the withers height, withers and rump from the top line, neck root at the withers, tail from the
+centre strip behind the hind legs. The stance is squared (both hooves of a pair level) before it becomes the
+rest pose, and the mesh is re-grounded. Clips: `walk` (4-beat), `idle`, `graze`. The game recolours the coat
+per animal (`recolourCoat` in `skinnedFigure.ts`: hue replaced, light markings kept), so one mesh gives a bay,
+a chestnut and a grey.
+
 ## Build
 
 ```

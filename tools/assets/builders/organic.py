@@ -5,6 +5,7 @@ robots" for people and animals (Gilles, 19 Dec 2026); cars, wheels and props sta
 Spec block (tools/assets/specs/<id>.json):
     "source":  {"path": "tools/assets/sources/<id>/source.glb", "sha256": "..."}
     "organic": {"kind": "human", "height": 1.65, "targetTriangles": 8500}
+    (kind "quadruped": builders/organic_quadruped.py, same steps 1-3 and 7 with a measured four-legged skeleton)
 
 Steps, all deterministic from the source file and the spec:
   1. load the source (faces game +Z, corner colours "Color"), check its sha256;
@@ -198,19 +199,24 @@ def _corner_to_point_colour(obj) -> None:
     me.color_attributes.active_color = dst
 
 
-def build(spec: dict):
+def prepare(spec: dict, height: float) -> bpy.types.Object:
+    """Steps 1-3 for every kind: load and check the source, scale to `height` with the lowest point on the ground
+    and the feet (or hooves) centred, weld, decimate, smooth shading, one object named "body"."""
     o = spec["organic"]
-    h = o["height"]
-    sy = h / 1.72
     obj = _load(spec)
-    _normalise(obj, h)
+    _normalise(obj, height)
     # The glTF import splits vertices along the generator's UV seams; weld them so the mesh is one surface.
     import bmesh
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    # Generators leave loose hair strands and pin-holes (a horse's mane and tail): drop islands under 0.5 % of
+    # the vertices and close the holes, or bone heat finds no solution and the whole skin falls back.
+    _drop_small_islands(bm, 0.005)
+    bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0)
     bm.to_mesh(obj.data)
     bm.free()
+    obj.data.validate()
     _decimate(obj, o.get("targetTriangles", 8500))
     # Smooth shading with no custom split normals, so the export shares one vertex per position.
     bpy.ops.object.select_all(action="DESELECT")
@@ -221,6 +227,69 @@ def build(spec: dict):
     for poly in obj.data.polygons:
         poly.use_smooth = True
     obj.name = obj.data.name = "body"
+    return obj
+
+
+def _drop_small_islands(bm, share: float) -> None:
+    bm.verts.ensure_lookup_table()
+    seen: set[int] = set()
+    small = []
+    for v in bm.verts:
+        if v.index in seen:
+            continue
+        island, stack = [v], [v]
+        seen.add(v.index)
+        while stack:
+            x = stack.pop()
+            for e in x.link_edges:
+                y = e.other_vert(x)
+                if y.index not in seen:
+                    seen.add(y.index)
+                    island.append(y)
+                    stack.append(y)
+        if len(island) < share * len(bm.verts):
+            small.extend(island)
+    if small:
+        import bmesh
+        bmesh.ops.delete(bm, geom=small, context="VERTS")
+
+
+def bone_heat(obj, arm, h: float, spec_id: str) -> None:
+    """Bone heat (Blender's automatic weights) on the welded, watertight surface; any vertex it leaves without
+    weights falls back to deterministic proximity weights."""
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    arm.select_set(True)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.parent_set(type="ARMATURE_AUTO")
+    missing = [v.index for v in obj.data.vertices if not v.groups]
+    if missing:
+        print(f"{spec_id}: {len(missing)} vertices without bone-heat weights, using proximity")
+        _proximity_weights(obj, arm, h, only=set(missing))
+
+
+def finish(obj, spec: dict) -> None:
+    """Step 7: point-domain colours and one vertex-colour material "body" (one draw call)."""
+    _corner_to_point_colour(obj)
+    obj.data.materials.clear()
+    mat = bpy.data.materials.new("body")
+    mat.use_nodes = True
+    attr = mat.node_tree.nodes.new("ShaderNodeVertexColor")
+    attr.layer_name = "Color"
+    bsdf = mat.node_tree.nodes["Principled BSDF"]
+    mat.node_tree.links.new(attr.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = spec["materials"]["body"].get("roughness", 0.85)
+    obj.data.materials.append(mat)
+
+
+def build(spec: dict):
+    o = spec["organic"]
+    if o["kind"] == "quadruped":
+        from .organic_quadruped import build_quadruped
+        return build_quadruped(spec)
+    h = o["height"]
+    sy = h / 1.72
+    obj = prepare(spec, h)
 
     # Skeleton: figure.py's bones, arms along the measured A-pose.
     J = _measure_shoulders(obj, joints(h), h)
@@ -253,17 +322,7 @@ def build(spec: dict):
     for s in ("L", "R"):
         arm.data.bones[f"grip_{s}"].use_deform = False
 
-    # Bone heat (Blender's automatic weights) on the welded, watertight surface; any vertex it leaves
-    # without weights falls back to deterministic proximity weights.
-    bpy.ops.object.select_all(action="DESELECT")
-    obj.select_set(True)
-    arm.select_set(True)
-    bpy.context.view_layer.objects.active = arm
-    bpy.ops.object.parent_set(type="ARMATURE_AUTO")
-    missing = [v.index for v in obj.data.vertices if not v.groups]
-    if missing:
-        print(f"{spec['id']}: {len(missing)} vertices without bone-heat weights, using proximity")
-        _proximity_weights(obj, arm, h, only=set(missing))
+    bone_heat(obj, arm, h, spec["id"])
     if o.get("skirt", True):
         _skirt_weights(obj, arm, J, h)
 
@@ -290,18 +349,7 @@ def build(spec: dict):
     m = obj.modifiers.new("Armature", "ARMATURE")
     m.object = arm
 
-    _corner_to_point_colour(obj)
-
-    # Material: vertex colour as base colour.
-    obj.data.materials.clear()
-    mat = bpy.data.materials.new("body")
-    mat.use_nodes = True
-    attr = mat.node_tree.nodes.new("ShaderNodeVertexColor")
-    attr.layer_name = "Color"
-    bsdf = mat.node_tree.nodes["Principled BSDF"]
-    mat.node_tree.links.new(attr.outputs["Color"], bsdf.inputs["Base Color"])
-    bsdf.inputs["Roughness"].default_value = spec["materials"]["body"].get("roughness", 0.85)
-    obj.data.materials.append(mat)
+    finish(obj, spec)
 
     add_clips(arm, sy, stride=o.get("stride", 1.0), passenger=bool(o.get("passenger", False)))
     return [arm, obj]

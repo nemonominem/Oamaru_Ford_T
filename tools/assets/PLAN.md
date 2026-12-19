@@ -86,6 +86,11 @@ pedestrians. Animals follow with a quadruped variant (horse first). `figure.outf
 block, ears and tail as options. Next: a hock bend for the sheep and goat (two-joint hind legs are already in
 the rig), a fleece shell for Baa-bara, a longer neck and mane for the horse.
 
+19 Dec 2026 (P-12): the horse leaves this builder. `horse-draught-1914` comes from a generated mesh through
+`builders/organic_quadruped.py` (README, Organic route) and replaces the two loose horses; harnessed dray
+horses keep the primitive until a harness is fitted to the new mesh. Cats, geese, sheep and dogs follow the
+same route, one per pass.
+
 ## 4. Shared parts, palette and provenance
 
 - **Shape library (`builders/common.py`):** lathe, tube, sheet, ellipsoid, box, prism, ring, beam. Builders

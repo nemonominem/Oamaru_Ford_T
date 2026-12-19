@@ -1,0 +1,50 @@
+{
+  "id": "horse-draught-1914",
+  "builder": "organic",
+  "output": "public/models/horse-draught-1914.glb",
+  "description": "Draught horse of the Clydesdale type, bay with a white blaze and feathered white lower legs, unharnessed. First animal on the organic route (P-12): generated base mesh, measured four-legged skeleton, idle/walk/graze clips. Coat variants (chestnut, dapple grey) are recoloured in game from these vertex colours.",
+  "period": {
+    "summary": "Clydesdale-type draught horses did most of the carting in North Otago towns c. 1914; a generic type, no named animal.",
+    "status": "generic",
+    "references": [
+      "MOOD.md section 2.1 (look targets, streets: horse drays)"
+    ],
+    "notes": [
+      "Input image made with Google Flow (Nano Banana 3), research/organic-pilot-2026-12-19/horse-side.jpg on qa; no third-party photo used."
+    ]
+  },
+  "convention": {
+    "units": "metres",
+    "up": "+Y (game)",
+    "forward": "+Z (game) is the way the horse faces; its left side is +X",
+    "origin": "on the ground between the four hooves"
+  },
+  "source": {
+    "path": "tools/assets/sources/horse-draught-1914/source.glb",
+    "sha256": "f79b13505b7ea3b66f10667444b73929a1ba04df4bf2085973c35b9fbb74ba3e"
+  },
+  "organic": {
+    "kind": "quadruped",
+    "withersHeight": 1.65,
+    "targetTriangles": 9000,
+    "walkFrames": 36
+  },
+  "vertexColors": true,
+  "seed": 1914,
+  "materials": {
+    "body": {
+      "color": "#ffffff",
+      "roughness": 0.8,
+      "metalness": 0.0,
+      "jitter": 0.0
+    }
+  },
+  "checks": {
+    "groundAtOrigin": true
+  },
+  "budget": {
+    "maxTriangles": 9500,
+    "maxBytes": 480000,
+    "lod": "single level: two loose horses in the town; drays later"
+  }
+}

@@ -97,6 +97,12 @@ and animals go this route (`tools/assets/README.md`); gestures are Blender clips
 legs are solved to the car's floor in `src/sim/skinnedFigure.ts`. Raw generator files stay out of git; licence
 and credit live in the spec and `src/sim/assetCredits.ts`.
 
+Second subject, same day: a draught horse (Meshy, 1.77M triangles raw; 24k source; 9k skinned GLB, 361 KB). The
+quadruped skeleton is measured from the mesh, not authored per animal (`builders/organic_quadruped.py`), and
+one mesh serves several coats through a runtime recolour. The in-game check also found both loose-horse spots
+wrong (one on a footpath, one inside the Harbour St North Arcade); spots now live in `src/sim/looseHorses.ts`
+and a test keeps each horse's collision box on open grass.
+
 ### 6.1 Tech watch, 19 Dec 2026: proof of value from Nocturne
 
 Gilles sent eight X posts. One led somewhere: Blendi's Nocturne (patch.gg), a 1930s city game on our own stack (three.js r187 + Vite) with cars, trams and pedestrians. Its own code and art are under Patch's licence, so we read it for ideas and never copy it. Its licence notes point to free sources and methods we can use. Gilles asked for these as proofs of value (POV): each is judged on what it adds to the game, against fixed pass/fail criteria on one block, before any wider rollout.

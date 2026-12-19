@@ -171,6 +171,37 @@
         "sitLap",
         "walk"
       ]
+    },
+    "horse-draught-1914": {
+      "id": "horse-draught-1914",
+      "spec": "tools/assets/specs/horse-draught-1914.json",
+      "output": "public/models/horse-draught-1914.glb",
+      "triangles": 9000,
+      "bytes": 361436,
+      "sha256": "6b9912563b7114df651cbca223a51e79e08377e34c3e8183c7eea055a71b33f9",
+      "boundsMin": [
+        -0.3457,
+        0.0,
+        -1.0272
+      ],
+      "boundsMax": [
+        0.343,
+        2.0167,
+        1.645
+      ],
+      "materials": [
+        "body"
+      ],
+      "nodes": {
+        "body": 9000
+      },
+      "blender": "5.3.1",
+      "bones": 25,
+      "animations": [
+        "graze",
+        "idle",
+        "walk"
+      ]
     }
   }
 }
