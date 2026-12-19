@@ -4,3 +4,10 @@
 - `lady-front.png`, `lady-side.png`, `lady-back.png`: crops of the sheet. Side view arms hang (not A-pose).
 - Input to Meshy (free plan, CC BY 4.0 output, Gilles's decision 19 Dec). Generated mesh and source.json go to tools/assets/sources/ on main with the pilot PR.
 - `horse-side.jpg`: Google Flow (Nano Banana 3), 19 Dec 2026: left-side orthographic reference of a 1914 NZ draught horse (Clydesdale type, bay, white blaze and feathered legs), no harness. Gilles: "We need to try a horse too". Generate in Meshy with Licence = Private (paid plan).
+
+## Lady pilot in game (19 Dec, PR claude/p12-organic-lady)
+
+`lady-before-after.jpg`: primitive vs organic route, same cameras. Rows: waiting on the footpath (waving),
+aboard slow (hands in lap), aboard above 12 mph (hand on hat brim), and a front view of both seated gestures.
+Seat audit passes for her in both poses. The first in-game check caught a stale GLB and an arm through the door
+and feet through the floor; fixed by passenger gesture clips and a seated leg solve to the car floor.
