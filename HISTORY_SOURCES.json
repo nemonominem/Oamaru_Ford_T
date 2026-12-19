@@ -1,12 +1,12 @@
 {
   "about": "Generated from HISTORY.md by tools/build_history_sources.py. Do not edit by hand: edit HISTORY.md and rerun. One record per finding, sources split and linked, for the source log and the future freeze-and-point history cards (HISTORY_CARDS.json).",
-  "count": 73,
+  "count": 74,
   "summary": {
     "by_status": {
       "partly": 1,
       "refuted": 4,
       "unverified": 7,
-      "verified": 61
+      "verified": 62
     },
     "sources_needing_a_link": [
       "H-001: Wikipedia, Trams in New Zealand (Oamaru not listed; 1914 systems: Auckland, Wellington, Christchurch, Dunedin, Invercargill, Napier, Whanganui, Gisborne)",
@@ -75,7 +75,10 @@
       "H-057: Environmental History NZ, Gorse: a prickly subject (2014)",
       "H-057: Wikipedia, Gorse in New Zealand",
       "H-058: Wikipedia, Oamaru",
-      "H-058: Te Ara, Otago places (North Otago)"
+      "H-058: Te Ara, Otago places (North Otago)",
+      "H-073: Culture Waitaki collection objects 102695 (Burton Bros, c.1899) and 102941 (1884-1907)",
+      "H-073: NZETC Cyclopedia of NZ, Otago and Southland, Oamaru Harbour Board (c.1904: Sumpter wharf 670 ft). Checked 19 Dec 2026",
+      "H-073: Papers Past refused the session (bot check)"
     ]
   },
   "findings": [
@@ -2119,7 +2122,7 @@
       "claim": "1914 Model T steering wheel",
       "status": "verified",
       "status_class": "verified",
-      "detail": "15 in wooden rim on a four-spoke iron spider, both painted black in 1914; spark and throttle levers brass-plated. The brass spider and varnished rim belong to 1909-1913 cars (a brass-spider photo Gilles offered on 18 Dec 2026 is of that era). Spokes dished down to a hub on the column top; quadrant under the wheel (H-024). Used by src/sim/steeringWheel.ts (U-056)",
+      "detail": "15 in wooden rim on a four-spoke iron spider, both painted black in 1914; spark and throttle levers brass-plated. The brass spider and varnished rim belong to 1909-1913 cars (a brass-spider photo Gilles offered on 18 Dec 2026 is of that era). Spokes dished down to a hub on the column top; quadrant under the wheel (H-024). Used by src/sim/steeringWheel.ts (U-057)",
       "sources": [
         {
           "label": "fordmodelt.net, 1914 Model T (steering wheel 15 in, wood, painted black; iron spider painted black; brass-plated spark and throttle levers), fordmodelt.net/1914.htm",
@@ -2149,6 +2152,48 @@
           ],
           "findings": [],
           "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-073",
+      "domain": "2. Harbour",
+      "topic": "Wharves",
+      "claim": "How Sumpter Wharf met the quay and Harbour Street in 1914",
+      "status": "verified (drays and rail on the wharves); unverified (exact join)",
+      "status_class": "verified",
+      "detail": "Sumpter Wharf was built as an export pier and in use by late 1884; the harbour railway ran on a strip of vested land and the listed area includes its rail lines and reclaimed land. A Burton Bros print of the late 1890s shows Sumpter, Normanby and Macandrew wharves with horses and carts and a train; another view (1884-1907) has railway tracks in the foreground. No source found that describes or shows a kerb or step at a wharf head; the game's level join (drays and cars drive straight from the street onto the deck) is inferred from carts working on the wharves",
+      "sources": [
+        {
+          "label": "Heritage NZ List 7536, Oamaru Harbour Historic Area",
+          "type": "heritage register",
+          "links": [
+            "https://www.heritage.org.nz/list-details/7536/"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Culture Waitaki collection objects 102695 (Burton Bros, c.1899) and 102941 (1884-1907)",
+          "type": "archive photo or record",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "NZETC Cyclopedia of NZ, Otago and Southland, Oamaru Harbour Board (c.1904: Sumpter wharf 670 ft). Checked 19 Dec 2026",
+          "type": "reference work",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Papers Past refused the session (bot check)",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
         }
       ],
       "duplicate_id": false
