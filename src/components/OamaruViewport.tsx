@@ -12,6 +12,7 @@ import {
 import { ModelTInstrumentKey, buildFordModelT } from '../sim/modelTGeometry';
 import { RIM_RADIUS } from '../sim/steeringWheel';
 import { buildOamaruTraffic } from '../sim/oamaruTraffic';
+import type { DynamicObstacle } from '../sim/oamaruTraffic';
 import { buildOamaruWorld } from '../sim/oamaruWorld';
 import {
   ARTHUR_LESSON_STEPS,
@@ -2885,6 +2886,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         const st = vehicleStateRef.current;
         return { x: st.x, y: st.y, z: st.z, yaw: st.yaw, speedMph: st.speedMph, engineRunning: st.engineRunning, plunge: st.plunge };
       },
+      // U-059: the harbour shunter (arc length on the line, loco and wagon poses); placeShunter(s) puts it at s.
+      shunter: () => world.getShunterForQa(),
+      placeShunter: (s: number) => world.placeShunterForQa(s),
       staticContactLog: (clear = false) => {
         const out = staticContactLog.slice();
         if (clear) staticContactLog.length = 0;
@@ -3975,6 +3979,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       // Sync Pre-Race (open side streets) vs Race (sealed circuit + 11-entrant Start Grid & 3-2-1-GO)
       const activeTrialMode = trialModeRef.current;
       traffic.setTrialMode(activeTrialMode);
+      world.setTrainRaceMode(activeTrialMode === 'race');
 
       // Handle Mechanic Arthur Pre-Race Guided Tour Start / Cancel triggers
       const curArthurStart = arthurTourTriggerRef?.current ?? 0;
@@ -4246,7 +4251,19 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       }
 
       // Physically-correct collision & solid bouncing response across vehicles, props, cyclists, pedestrians & animals
-      const dynObstacles = traffic.getObstacles();
+      // U-059: the harbour shunter (loco and wagon) is solid too, met as two boxes that follow the curves.
+      const trainObstacles: DynamicObstacle[] = world.getTrainObstacles(frameDt).map((t) => ({
+        x: t.x,
+        z: t.z,
+        radius: 3,
+        kind: 'vehicle',
+        restitution: 0.2,
+        vx: t.vx,
+        vz: t.vz,
+        box: t.box,
+        yaw: t.yaw,
+      }));
+      const dynObstacles = trainObstacles.length ? [...traffic.getObstacles(), ...trainObstacles] : traffic.getObstacles();
       // C-123: every obstacle meets the car's full body (carFootprint.ts): people, animals and posts as
       // circles, drays, cars and horses as boxes that follow their heading. The old stand-ins (a 0.94 m
       // circle at the car's centre for people, three spine circles for carts) missed the corners.

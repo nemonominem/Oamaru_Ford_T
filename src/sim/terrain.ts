@@ -1,4 +1,5 @@
 import { ColliderBox, Landmark, SurfaceType, TerrainSample, TrialMode } from './types';
+import { harbourRailBumpAt } from './harbourRail';
 
 export interface CircuitCheckpoint {
   index: number;
@@ -732,7 +733,7 @@ export function getTerrainHeightAndSurface(
     return {
       height: WHARF_DECK_SPEC.topY,
       surface: WHARF_DECK_SPEC.surface,
-      bumpAmplitude: WHARF_DECK_SPEC.bumpAmplitude,
+      bumpAmplitude: WHARF_DECK_SPEC.bumpAmplitude + harbourRailBumpAt(x, z), // U-059: rails in the planks
       rutPull: 0,
     };
   }
@@ -795,7 +796,7 @@ export function getTerrainHeightAndSurface(
     return {
       height: cobbleH,
       surface: 'cobbles',
-      bumpAmplitude: 0.024 + hole.bumpBoost,
+      bumpAmplitude: 0.024 + hole.bumpBoost + harbourRailBumpAt(x, z), // U-059: rails in the setts
       rutPull: hole.rutBias,
     };
   }
@@ -829,7 +830,7 @@ export function getTerrainHeightAndSurface(
     return {
       height: baseHeight + 0.05 + gravelMicro - hole.dip,
       surface: 'macadam',
-      bumpAmplitude: 0.012 + hole.bumpBoost,
+      bumpAmplitude: 0.012 + hole.bumpBoost + harbourRailBumpAt(x, z), // U-059: rails along the quay
       rutPull: hole.rutBias,
     };
   }
