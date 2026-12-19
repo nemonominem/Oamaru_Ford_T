@@ -1122,9 +1122,8 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
               rt.seatedRig.armPivots[1].rotation.z = -0.14;
               rt.seatedRig.armPivots[1].rotation.x = -0.82 - hype * Math.abs(Math.cos(elapsed * 8)) * 0.72;
             }
-            // Skinned Tommy: hands in his lap. The fist-pumping clip (sitCheer) waits for a mesh generated with
-            // the arms clear of the coat: this one's arms hang against it, so any raised arm drags the coat.
-            rt.seatedRig.skinned?.figure?.play('sitLap');
+            // Skinned Tommy (A-pose mesh, arms clear of the coat): hands in his lap, fists pumping at speed.
+            rt.seatedRig.skinned?.figure?.play(state.speedMph > 14 ? 'sitCheer' : 'sitLap');
           } else if (rt.spec.id === 'lady') {
             // Holds onto her wide floral hat at speed or bumps!
             rt.seatedRig.headPivot.rotation.y = Math.sin(elapsed * 1.6) * 0.14;
