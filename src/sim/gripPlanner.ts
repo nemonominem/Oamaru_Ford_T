@@ -21,7 +21,7 @@ const DEG = Math.PI / 180;
 export const HOME = 82 * DEG;
 /** Band in the wheel plane the hand may be carried through before it re-grips. */
 export const BAND_INNER = 50 * DEG;
-export const BAND_OUTER = 125 * DEG;
+export const BAND_OUTER = 112 * DEG;
 /** Half a closed hand along the rim plus a little air: how close the hand's centre may come to a spoke. */
 export const HAND_HALF_SPAN = 19 * DEG;
 export const REGRIP_SECONDS = 0.28;

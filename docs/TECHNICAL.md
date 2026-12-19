@@ -85,6 +85,27 @@ Opened 18 Dec 2026 after a review of six posts on X. Two led somewhere: Physika 
 
 When a PoC ends, replace its "pending" with the result and the decision. Move a decision that changes the architecture into §1-§5.
 
+### 6.1 Tech watch, 19 Dec 2026: proof of value from Nocturne
+
+Gilles sent eight X posts. One led somewhere: Blendi's Nocturne (patch.gg), a 1930s city game on our own stack (three.js r187 + Vite) with cars, trams and pedestrians. Its own code and art are under Patch's licence, so we read it for ideas and never copy it. Its licence notes point to free sources and methods we can use. Gilles asked for these as proofs of value (POV): each is judged on what it adds to the game, against fixed pass/fail criteria on one block, before any wider rollout.
+
+Common protocol: the Thames St Post Office block (the C-116 block); before/after screenshots from the same saved chase and cockpit cameras at 12:00 and at golden hour, same date and weather; frame rate read on the Mac (60 fps target, 30 floor). Pass needs every criterion; a fail is recorded with its numbers and stops the trial. Rollout to the rest of town only on Gilles's go after he has seen the comparison.
+
+| POV | Question | Slot | Pass criteria (summary) | Result |
+|---|---|---|---|---|
+| 1: scanned textures (C-126) | Do CC0 photo scans (Poly Haven, ambientCG) under our palette tints make the stone and road read as real? | Wed 23 Dec, Duet pass, before C-118 | Stone warm cream Oamaru limestone, not cold white; road pale shingle with grain; <= +5 MB compressed; Mac 60 fps target, >= 30 floor; block draw calls within +5% | pending |
+| 2: motion-capture walks (C-127) | Do CMU motion-capture walks look better than our sine-wave walkers, at little cost? | Sun 20 Dec, Blender pass | Natural 1914 gait side by side with today's walkers; no foot sliding at 1.2-1.4 m/s; <= +1 MB of clips; Mac 60/30 | pending |
+| 3: pre-computed light (C-128) | Does a baked contact-darkening and bounce map (after reading Nocturne's baked light, visibility and shelter maps) ground the block without frame cost? | Before C-118, Claude pass | Soft contact line at wall, kerb and post bases at both times; warm bounce on sunlit facades; <= +1 MB of maps; no per-frame cost, Mac 60/30; OVERHAUL §6 drift check clean | pending |
+
+Not taken up, with the reason:
+- Meta's Muse Video 2 (30-second AI video clips): makes video, not a real-time game; at most trailer material later.
+- Dimillian's WebGPU lighting rewrite by GPT-6.3 Astra (35 to 70 fps, baked and dynamic GI): no code shared; it only confirms that lighting work (C-103, C-119) can pay off.
+- Coldwave, a Rust engine with exact replay: an engine change, ruled out by §1; its replay idea is already C-043; proven only on Apple-silicon Macs.
+- The GPT-6.3 Astra prompting course (0xMovez): its render-look-fix loop, single clock and place-first briefs are what we already run (contact-sheet QA, `stepSim`, MOOD.md); it also pushes Blender MCP, which Gilles rejected.
+- 3DWorldBuilding skill (Blender `.blend` scenes for offline renders): our pipeline builds real-time GLBs from JSON specs (`tools/assets/`).
+- An ancient Athens demo (three.js + Blender in an hour): a demo with nothing to reuse.
+- Anthropic's Rattle language: a research preview, not maintained; no help for the Tauri desktop build.
+
 ## 7. Structural debts (ranked)
 
 | Debt | Effect | Plan |

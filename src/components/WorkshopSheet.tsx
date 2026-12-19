@@ -254,7 +254,7 @@ const SettingTooltipPopover: React.FC<{ activeHint: ActiveSettingHint | null }> 
   );
 };
 
-export type WorkshopTab = 'journal' | 'driving' | 'recordings' | 'world' | 'settings';
+export type WorkshopTab = 'journal' | 'driving' | 'camera' | 'world' | 'settings';
 type JournalSubTab = 'map' | 'passengers' | 'errands' | 'buildings' | 'milestones';
 
 interface WorkshopSheetProps {
@@ -290,7 +290,8 @@ interface WorkshopSheetProps {
   onToggleRecording: () => void;
   gyroLookEnabled: boolean;
   onToggleGyroLook: () => void;
-  mouseLookLocked: boolean;
+  /** Saved "mouse turns head" preference (on by default with a mouse or trackpad). */
+  mouseLookEnabled: boolean;
   onToggleMouseLook: () => void;
   muted: boolean;
   onToggleMute: () => void;
@@ -378,7 +379,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
   onToggleRecording,
   gyroLookEnabled,
   onToggleGyroLook,
-  mouseLookLocked,
+  mouseLookEnabled,
   onToggleMouseLook,
   muted,
   onToggleMute,
@@ -586,7 +587,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
             [
               { id: 'journal', label: 'Journal', icon: Compass },
               { id: 'driving', label: 'Driving', icon: Sliders },
-              { id: 'recordings', label: 'Recordings', icon: Camera },
+              { id: 'camera', label: 'Camera', icon: Camera },
               { id: 'world', label: 'World', icon: Sun },
               { id: 'settings', label: 'Settings', icon: Settings },
             ] as const
@@ -1123,99 +1124,6 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                 </SettingHintGroup>
               </div>
 
-              <div className="rounded-xl border border-white/10 bg-white/4 p-4 space-y-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h3 className="text-sm font-semibold text-[#F6F1E7]">Live Camera View &amp; Head-Look</h3>
-                    <p className="text-xs text-[#B7AB98]">
-                      Keys 1–4 switch driving views anytime; use Photo Mode inside Recordings to hide HUD chrome.
-                    </p>
-                  </div>
-                  <SettingHelpLink id="driving-camera-view" />
-                </div>
-                <SettingHintGroup
-                  id="driving-camera-view"
-                  role="group"
-                  ariaLabel={getSettingHelp('driving-camera-view').label}
-                  className="grid grid-cols-2 sm:grid-cols-4 gap-2"
-                >
-                  {(
-                    [
-                      { id: 'cockpit', label: 'Driver (1)' },
-                      { id: 'chase', label: 'Chase (2)' },
-                      { id: 'bonnet', label: 'Bonnet (3)' },
-                      { id: 'orbit', label: 'Orbit (4)' },
-                    ] as const
-                  ).map((cam) => (
-                    <button
-                      key={cam.id}
-                      type="button"
-                      onClick={() => onCameraChange(cam.id)}
-                      {...hintTargetProps('driving-camera-view')}
-                      className={`min-h-[44px] rounded-lg border px-3 py-1.5 text-xs font-medium cursor-pointer ${
-                        cameraMode === cam.id
-                          ? 'border-[#D4A656] bg-[#D4A656]/25 text-[#F6F1E7]'
-                          : 'border-white/12 bg-white/5 text-[#CFC5B4] hover:bg-white/10'
-                      }`}
-                    >
-                      {cam.label}
-                    </button>
-                  ))}
-                </SettingHintGroup>
-                <SettingHintGroup
-                  id="driving-mouse-look"
-                  className="flex items-center justify-between gap-2 pt-1"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1">
-                      <span className="text-xs text-[#CFC5B4]">
-                        {getSettingHelp('driving-mouse-look').label} (G)
-                      </span>
-                      <SettingHelpLink id="driving-mouse-look" />
-                    </div>
-                    <p className="text-[11px] text-[#9E9280]">
-                      Hold-free pointer-lock look in Driver, Chase, and Bonnet views (Esc releases).
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    data-testid="camera-mouselook-toggle"
-                    onClick={onToggleMouseLook}
-                    {...hintTargetProps('driving-mouse-look')}
-                    className={`min-h-[44px] shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer ${
-                      mouseLookLocked
-                        ? 'bg-[#D4A656] text-[#17130E]'
-                        : 'border border-white/15 bg-white/8 text-[#DFD5C5]'
-                    }`}
-                  >
-                    {mouseLookLocked ? 'Mouse Look On' : 'Mouse Look Off'}
-                  </button>
-                </SettingHintGroup>
-                <SettingHintGroup
-                  id="driving-gyro-look"
-                  className="flex items-center justify-between gap-2 pt-1"
-                >
-                  <div className="flex items-center gap-1">
-                    <span className="text-xs text-[#CFC5B4]">
-                      {getSettingHelp('driving-gyro-look').label}
-                    </span>
-                    <SettingHelpLink id="driving-gyro-look" />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={onToggleGyroLook}
-                    {...hintTargetProps('driving-gyro-look')}
-                    className={`min-h-[44px] shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer ${
-                      gyroLookEnabled
-                        ? 'bg-[#D4A656] text-[#17130E]'
-                        : 'border border-white/15 bg-white/8 text-[#DFD5C5]'
-                    }`}
-                  >
-                    {gyroLookEnabled ? 'Gyro On' : 'Gyro Off'}
-                  </button>
-                </SettingHintGroup>
-              </div>
-
               <div
                 data-testid="driving-key-guide"
                 className="rounded-xl border border-white/10 bg-white/4 p-4 space-y-2.5"
@@ -1238,8 +1146,103 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
             </div>
           )}
 
-          {activeTab === 'recordings' && (
-            <div className="space-y-4">
+          {activeTab === 'camera' && (
+            <div className="space-y-4" data-testid="camera-tab">
+              {/* Driving view & head-look (moved from Driving, 19 Dec 2026) */}
+              <div data-testid="camera-view-section" className="rounded-xl border border-white/10 bg-white/4 p-4 space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-semibold text-[#F6F1E7]">Driving View &amp; Head-Look</h3>
+                    <p className="text-xs text-[#B7AB98]">
+                      Keys 1–4 switch views anytime. Esc frees the mouse; G or resuming the drive brings head-turn back.
+                    </p>
+                  </div>
+                  <SettingHelpLink id="camera-view" />
+                </div>
+                <SettingHintGroup
+                  id="camera-view"
+                  role="group"
+                  ariaLabel={getSettingHelp('camera-view').label}
+                  className="grid grid-cols-2 sm:grid-cols-4 gap-2"
+                >
+                  {(
+                    [
+                      { id: 'cockpit', label: 'Driver (1)' },
+                      { id: 'chase', label: 'Chase (2)' },
+                      { id: 'bonnet', label: 'Bonnet (3)' },
+                      { id: 'orbit', label: 'Orbit (4)' },
+                    ] as const
+                  ).map((cam) => (
+                    <button
+                      key={cam.id}
+                      type="button"
+                      onClick={() => onCameraChange(cam.id)}
+                      {...hintTargetProps('camera-view')}
+                      className={`min-h-[44px] rounded-lg border px-3 py-1.5 text-xs font-medium cursor-pointer ${
+                        cameraMode === cam.id
+                          ? 'border-[#D4A656] bg-[#D4A656]/25 text-[#F6F1E7]'
+                          : 'border-white/12 bg-white/5 text-[#CFC5B4] hover:bg-white/10'
+                      }`}
+                    >
+                      {cam.label}
+                    </button>
+                  ))}
+                </SettingHintGroup>
+                <SettingHintGroup
+                  id="camera-mouse-look"
+                  className="flex items-center justify-between gap-2 pt-1"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1">
+                      <span className="text-xs text-[#CFC5B4]">
+                        {getSettingHelp('camera-mouse-look').label} (G)
+                      </span>
+                      <SettingHelpLink id="camera-mouse-look" />
+                    </div>
+                    <p className="text-[11px] text-[#9E9280]">
+                      Moving the mouse turns your head in Driver, Chase and Bonnet views, no button held. On by default; saved.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    data-testid="camera-mouselook-toggle"
+                    aria-pressed={mouseLookEnabled}
+                    onClick={onToggleMouseLook}
+                    {...hintTargetProps('camera-mouse-look')}
+                    className={`min-h-[44px] shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                      mouseLookEnabled
+                        ? 'bg-[#D4A656] text-[#17130E]'
+                        : 'border border-white/15 bg-white/8 text-[#DFD5C5]'
+                    }`}
+                  >
+                    {mouseLookEnabled ? 'Mouse Look On' : 'Mouse Look Off'}
+                  </button>
+                </SettingHintGroup>
+                <SettingHintGroup
+                  id="camera-gyro-look"
+                  className="flex items-center justify-between gap-2 pt-1"
+                >
+                  <div className="flex items-center gap-1">
+                    <span className="text-xs text-[#CFC5B4]">
+                      {getSettingHelp('camera-gyro-look').label}
+                    </span>
+                    <SettingHelpLink id="camera-gyro-look" />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onToggleGyroLook}
+                    {...hintTargetProps('camera-gyro-look')}
+                    className={`min-h-[44px] shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer ${
+                      gyroLookEnabled
+                        ? 'bg-[#D4A656] text-[#17130E]'
+                        : 'border border-white/15 bg-white/8 text-[#DFD5C5]'
+                    }`}
+                  >
+                    {gyroLookEnabled ? 'Gyro On' : 'Gyro Off'}
+                  </button>
+                </SettingHintGroup>
+              </div>
+
               {/* Shared Record Angle */}
               <div className="rounded-xl border border-white/10 bg-white/4 p-4 space-y-3">
                 <div>
