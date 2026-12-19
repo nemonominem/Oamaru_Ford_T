@@ -4,6 +4,7 @@ import { buildBoundaryFence } from './boundaryFence';
 import {
   FOOTPATH_RECTS,
   HARBOUR_PROMENADE_SPEC,
+  HARBOUR_PROMENADE_SEGMENTS,
   RADIATOR_STANDPIPE,
   ROAD_OBSTRUCTIONS,
   ROAD_POTHOLES,
@@ -1373,25 +1374,29 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     })
   );
 
-  const seawall = new THREE.Mesh(
-    track(
-      new THREE.BoxGeometry(
-        HARBOUR_PROMENADE_SPEC.xMax - HARBOUR_PROMENADE_SPEC.xMin,
-        HARBOUR_PROMENADE_SPEC.thickness,
-        HARBOUR_PROMENADE_SPEC.zMax - HARBOUR_PROMENADE_SPEC.zMin
-      )
-    ),
-    rusticatedMat
-  );
-  seawall.position.set(
-    (HARBOUR_PROMENADE_SPEC.xMin + HARBOUR_PROMENADE_SPEC.xMax) * 0.5,
-    HARBOUR_PROMENADE_SPEC.topY - HARBOUR_PROMENADE_SPEC.thickness * 0.5,
-    (HARBOUR_PROMENADE_SPEC.zMin + HARBOUR_PROMENADE_SPEC.zMax) * 0.5
-  );
-  seawall.receiveShadow = true;
-  seawall.userData.surfaceLabel = 'harbour-promenade';
-  group.add(seawall);
-  walkableMeshes.push(seawall);
+  // U-058: two lengths of seawall, one either side of the Sumpter Wharf mouth, so Harbour St runs onto the deck level.
+  HARBOUR_PROMENADE_SEGMENTS.forEach((seg, segIdx) => {
+    const seawall = new THREE.Mesh(
+      track(
+        new THREE.BoxGeometry(
+          HARBOUR_PROMENADE_SPEC.xMax - HARBOUR_PROMENADE_SPEC.xMin,
+          HARBOUR_PROMENADE_SPEC.thickness,
+          seg.zMax - seg.zMin
+        )
+      ),
+      rusticatedMat
+    );
+    seawall.position.set(
+      (HARBOUR_PROMENADE_SPEC.xMin + HARBOUR_PROMENADE_SPEC.xMax) * 0.5,
+      HARBOUR_PROMENADE_SPEC.topY - HARBOUR_PROMENADE_SPEC.thickness * 0.5,
+      (seg.zMin + seg.zMax) * 0.5
+    );
+    seawall.receiveShadow = true;
+    seawall.name = segIdx === 0 ? 'harbour-seawall-north' : 'harbour-seawall-south';
+    seawall.userData.surfaceLabel = 'harbour-promenade';
+    group.add(seawall);
+    walkableMeshes.push(seawall);
+  });
 
   // Oamaru Breakwater Stone Mole jutting eastward from South Quay to shelter the harbour basin
   const breakwaterGroup = new THREE.Group();

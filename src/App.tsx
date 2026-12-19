@@ -78,6 +78,26 @@ function buildInitialEnv(): EnvironmentState {
 const CONTROLS_OVERLAY_PREF_KEY = 'oamaru_1914_controls_overlay_pref_v1';
 const CONTROLS_OVERLAY_SEEN_KEY = 'oamaru_1914_controls_overlay_seen_v1';
 const TOUCH_STEER_MODE_KEY = 'oamaru_1914_touch_steer_mode_v1';
+const MOUSE_LOOK_PREF_KEY = 'oamaru_1914_mouse_look_pref_v1';
+
+/**
+ * Mouse-look preference (Gilles, 19 Dec 2026: "mouse turn head on by default").
+ * Saved choice wins; otherwise ON for a fine pointer (mouse or trackpad) and OFF for touch-only screens,
+ * where pointer lock means nothing and the 1-finger drag / gyro paths already turn the head.
+ * The preference is separate from the live engaged state (`mouseLookLocked`): Esc frees the pointer for
+ * this stint only, and every return to driving re-engages it while the preference is on.
+ */
+function loadMouseLookPref(): boolean {
+  try {
+    const raw = window.localStorage.getItem(MOUSE_LOOK_PREF_KEY);
+    if (raw === 'on') return true;
+    if (raw === 'off') return false;
+  } catch {
+    // ignore storage access issues
+  }
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return true;
+  return window.matchMedia('(any-pointer: fine)').matches;
+}
 
 function loadTouchSteerMode(): TouchSteerMode {
   try {
@@ -262,6 +282,8 @@ export default function App() {
 
   const [gyroLookEnabled, setGyroLookEnabled] = useState<boolean>(false);
   const [mouseLookLocked, setMouseLookLocked] = useState<boolean>(false);
+  const [mouseLookPref, setMouseLookPref] = useState<boolean>(() => loadMouseLookPref());
+  const mouseLookPrefRef = useRef<boolean>(mouseLookPref);
   const justUnlockedMouseLookAtRef = useRef<number>(-10000);
   const [touchControlsEnabled, setTouchControlsEnabled] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
@@ -405,6 +427,9 @@ export default function App() {
     setHeldResetNonce((n) => n + 1);
   }, [clearHoldResetTimer, clearTouchInputs]);
 
+  // Filled once engageMouseLookIfPreferred exists (it depends on callbacks declared below).
+  const engageMouseLookIfPreferredRef = useRef<() => void>(() => {});
+
   const requestMouseLookPointerLock = useCallback(() => {
     if (
       !headLookInputRef.current.mouseLookLocked ||
@@ -466,9 +491,9 @@ export default function App() {
     gamePausedRef.current = stillPaused;
     if (!stillPaused) {
       focusGameCanvas();
-      requestMouseLookPointerLock();
+      engageMouseLookIfPreferredRef.current();
     }
-  }, [focusGameCanvas, requestMouseLookPointerLock]);
+  }, [focusGameCanvas]);
 
   const resumeFromPause = useCallback(() => {
     if (returnToStartShieldRef.current) {
@@ -486,8 +511,8 @@ export default function App() {
     );
     setActiveSheet('none');
     focusGameCanvas();
-    requestMouseLookPointerLock();
-  }, [focusGameCanvas, requestMouseLookPointerLock]);
+    engageMouseLookIfPreferredRef.current();
+  }, [focusGameCanvas]);
 
   const setMouseLookLockedSynced = useCallback(
     (next: boolean, fromPointerLockExit = false) => {
@@ -508,6 +533,17 @@ export default function App() {
     },
     [requestMouseLookPointerLock]
   );
+
+  /** Re-engage hold-free mouse look on every return to driving while the preference is on. */
+  const engageMouseLookIfPreferred = useCallback(() => {
+    if (!mouseLookPrefRef.current || cameraModeRef.current === 'orbit') return;
+    if (headLookInputRef.current.mouseLookLocked) {
+      requestMouseLookPointerLock();
+      return;
+    }
+    setMouseLookLockedSynced(true);
+  }, [requestMouseLookPointerLock, setMouseLookLockedSynced]);
+  engageMouseLookIfPreferredRef.current = engageMouseLookIfPreferred;
 
   useEffect(() => {
     audioRef.current.setPaused(gamePaused);
@@ -820,6 +856,7 @@ export default function App() {
       }
       if (!gamePausedRef.current) {
         focusGameCanvas();
+        if (mode !== 'orbit') engageMouseLookIfPreferredRef.current();
       }
     },
     [focusGameCanvas, setMouseLookLockedSynced]
@@ -884,6 +921,11 @@ export default function App() {
       setStartShieldOpen(false);
       setActiveSheet('none');
       focusGameCanvas();
+      // The launch click is the user gesture pointer lock needs, so engage mouse look now.
+      startShieldOpenRef.current = false;
+      activeSheetRef.current = 'none';
+      gamePausedRef.current = Boolean(raceFinishModalOpenRef.current || helpOpenRef.current);
+      engageMouseLookIfPreferredRef.current();
     },
     [focusGameCanvas]
   );
@@ -950,6 +992,11 @@ export default function App() {
       setStartShieldOpen(false);
       setActiveSheet('none');
       focusGameCanvas();
+      // The launch click is the user gesture pointer lock needs, so engage mouse look now.
+      startShieldOpenRef.current = false;
+      activeSheetRef.current = 'none';
+      gamePausedRef.current = Boolean(raceFinishModalOpenRef.current || helpOpenRef.current);
+      engageMouseLookIfPreferredRef.current();
     },
     [focusGameCanvas]
   );
@@ -1152,8 +1199,16 @@ export default function App() {
     setGyroLookEnabled(next);
   }, []);
 
+  /** Camera tab toggle: sets the saved preference (G only engages or frees the mouse for this stint). */
   const handleToggleMouseLook = useCallback(() => {
-    const next = !headLookInputRef.current.mouseLookLocked;
+    const next = !mouseLookPrefRef.current;
+    mouseLookPrefRef.current = next;
+    setMouseLookPref(next);
+    try {
+      window.localStorage.setItem(MOUSE_LOOK_PREF_KEY, next ? 'on' : 'off');
+    } catch {
+      // ignore storage access issues
+    }
     if (next && cameraModeRef.current === 'orbit') {
       userPickedCameraRef.current = true;
       cameraModeRef.current = 'chase';
@@ -1661,7 +1716,7 @@ export default function App() {
         onToggleRecording={handleToggleRecording}
         gyroLookEnabled={gyroLookEnabled}
         onToggleGyroLook={handleToggleGyroLook}
-        mouseLookLocked={mouseLookLocked}
+        mouseLookEnabled={mouseLookPref}
         onToggleMouseLook={handleToggleMouseLook}
         muted={muted}
         onToggleMute={handleToggleMute}

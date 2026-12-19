@@ -15,8 +15,8 @@ From the opening title screen you can enter Oamaru in three ways:
 Pause at any time to open the Workshop sheet, where tools are grouped into five tabs:
 
 - **Journal** — Town circuit map, passengers, chauffeur errands, heritage buildings, and milestones.
-- **Driving** — Control scheme, steering sensitivity, touch controls, live cameras, and head-look options.
-- **Recordings** — Shared recording camera angle, Photo Mode, archival postcards, and video capture.
+- **Driving** — Control scheme, steering sensitivity, touch controls, and the key guide.
+- **Camera** — Driving view (Driver, Chase, Bonnet, Orbit), mouse and gyro head-turn, recording angle, Photo Mode, postcards, and video capture.
 - **World** — Otago weather conditions, daylight presets, clock hour, and season date.
 - **Settings** — Audio, visual quality, HUD level, controls card visibility, and credits.
 

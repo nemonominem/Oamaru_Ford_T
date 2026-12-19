@@ -163,6 +163,49 @@ try {
     if (after.car.engineRunning) throw new Error('engine running after Restart here');
   });
 
+  // U-058: Harbour Street runs level onto Sumpter Wharf (no seawall across the wharf mouth), and back off it.
+  // Real held W; the scenario poses are 13 m short of the deck facing the harbour, and on the deck facing inland.
+  await step('U-058 wharf head: drive from Harbour St onto Sumpter Wharf and back, level, no wall', async () => {
+    const legs = [
+      { id: 'wharf-head', shot: '8-u058-wharf-in', done: (c) => c.x > 110 },
+      { id: 'wharf-head-out', shot: '9-u058-wharf-out', done: (c) => c.x < 100 },
+    ];
+    for (const leg of legs) {
+      const res = await page.evaluate((id) => window.__oamaruQa.loadScenario(id), leg.id);
+      if (res && res.ok === false) throw new Error(`loadScenario ${leg.id}: ${res.error}`);
+      await page.evaluate(() => window.__oamaruQa.staticContactLog(true));
+      await page.evaluate(() => window.__oamaruQa.stepSim(6, 1 / 60));
+      // Same pose, both cameras: driver view first, then chase.
+      await page.keyboard.press('Digit1');
+      await page.evaluate(() => window.__oamaruQa.stepSim(2, 1 / 60));
+      await page.screenshot({ path: `${OUT}/${leg.shot}-cockpit.png`, timeout: 90_000 }).catch(() => {});
+      await logShot(`${leg.shot}-cockpit`);
+      await page.keyboard.press('Digit2');
+      await page.evaluate(() => window.__oamaruQa.stepSim(2, 1 / 60));
+      await page.screenshot({ path: `${OUT}/${leg.shot}-chase.png`, timeout: 90_000 }).catch(() => {});
+      await logShot(`${leg.shot}-chase`);
+      let prevY = (await page.evaluate(() => window.__oamaruQa.captureState().car)).y;
+      let maxJump = 0;
+      let car = null;
+      await page.keyboard.down('KeyW');
+      for (let chunk = 0; chunk < 32; chunk++) {
+        await page.evaluate(() => window.__oamaruQa.stepSim(15, 1 / 60));
+        car = await page.evaluate(() => window.__oamaruQa.captureState().car);
+        maxJump = Math.max(maxJump, Math.abs(car.y - prevY));
+        prevY = car.y;
+        if (leg.done(car)) break;
+      }
+      await page.keyboard.up('KeyW');
+      const log = await page.evaluate(() => window.__oamaruQa.staticContactLog());
+      await page.screenshot({ path: `${OUT}/${leg.shot}-driven.png`, timeout: 90_000 }).catch(() => {});
+      await logShot(`${leg.shot}-driven`);
+      console.log(`U-058 ${leg.id}: end x ${car.x.toFixed(2)} z ${car.z.toFixed(2)} y ${car.y.toFixed(3)}, max y jump ${maxJump.toFixed(3)} m, static ${JSON.stringify(log)}`);
+      if (log.length) throw new Error(`${leg.id}: static contact ${JSON.stringify(log)}`);
+      if (!leg.done(car)) throw new Error(`${leg.id}: car ended at x ${car.x.toFixed(2)}`);
+      if (maxJump > 0.15) throw new Error(`${leg.id}: car jumped ${maxJump.toFixed(3)} m in 0.25 s (a step at the wharf head)`);
+    }
+  });
+
   // U-054: kiwi grudge with the car parked among the chasers. Real input: the handbrake is on from the
   // scenario and no key is pressed; the people are only watched, never moved by a hook.
   await step('U-054 kiwi grudge: chasers stop at the car side, nobody jumps, the parked car stays put', async () => {

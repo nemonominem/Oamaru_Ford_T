@@ -8,7 +8,7 @@
 //      between spokes and on its own side, and re-grips (lift, move, close) when the wheel carries it too far;
 //   2. each hand is turned rigidly so its grip bone lies on the rim, along the rim tangent, with the hand rolled
 //      about the rim by GRIP_TUNING.handRoll (knuckles on top, wrist on the driver's side; U-057);
-//   3. a two-bone solve (shoulder -> elbow -> wrist) with a down-back-and-in elbow pole sets the arm;
+//   3. a two-bone solve (shoulder -> elbow -> wrist) with an out-and-down elbow pole sets the arm;
 //   4. the legs are solved the same way onto the pedals (left foot clutch, right foot brake).
 // All bone rotations are set as "rest rotation, then a delta that maps a rest frame onto the wanted frame",
 // computed in the figure's own space, so they do not depend on how Blender oriented the bones.
@@ -44,21 +44,30 @@ export const GRIP_TUNING = {
    */
   handRoll: (50 * Math.PI) / 180,
   /**
-   * Elbow pole in figure space as (inward, up, forward): elbows back, a little down and in, so each forearm rises
-   * from under the body towards its hand and runs on into it (forearm-to-hand angle 45-105 degrees across the lock).
-   * Inward also keeps the right sleeve inside the body side (chassis x -0.46).
+   * Below 3 or 9 o'clock the forearm comes up to the rim from under it, so the hand rolls back towards "fingers
+   * through the plane" to keep the wrist natural: from handRoll at lowRollFrom (angle from 12 o'clock) down to
+   * lowRoll at lowRollTo. Continuous in the grip angle, so a hand never flips.
    */
-  pole: [0.1, -0.3, -0.95] as [number, number, number],
+  lowRollFrom: (75 * Math.PI) / 180,
+  lowRollTo: (112 * Math.PI) / 180,
+  lowRoll: (15 * Math.PI) / 180,
+  /**
+   * Elbow pole in figure space as (outward, up, forward). A seated driver of the period holds his elbows out from
+   * his sides and down, forearms rising to the rim (U-057, Gilles 18 Dec: "the elbows are all wrong, they
+   * shouldn't be in"). The right elbow may come out over the top of the body side (y 0.99), as a driver's does
+   * on a touring car's low side, but not through it (tests/driverRig.test.mjs).
+   */
+  pole: [0.5, -0.5, -0.75] as [number, number, number],
 };
 
 /**
- * How the driver sits (U-057 part 2). Upright, his shoulders were 33 cm behind the rim, so the elbows folded down
+ * How the driver sits (U-057 round 3). Upright, his shoulders were 33 cm behind the rim, so the elbows folded down
  * under the wheel and the forearms rose almost vertically to the hands, and the cockpit eye was under half a metre
  * from the hub, so the wheel filled the lower view. A Model T driver sits back against the seat: the torso leans
  * back from the hips by `recline` (radians about the hips' side axis; negative = back; 12 degrees), which puts the
  * shoulders 36 to 47 cm from their grips across the lock and the eye 58 cm from the hub, with both hands inside
- * the cockpit view. Chosen from a CI sweep of recline, hand roll and elbow pole (19 Dec): an outward elbow pole
- * bent the wrists past the 110 degree limit, so the pole stays as it was.
+ * the cockpit view. Chosen from a CI sweep of recline, hand roll and elbow pole on PR #43's rig (19 Dec); round 2
+ * (PR #47) has since set the elbows out and down and eased the hand roll near full lock, which this keeps.
  *
  * The cockpit camera follows the figure rather than a number of its own: `eyeInChassis` (SkinnedDriver) is the
  * upright eye `uprightEye` carried back with the head by the recline, so the camera stays inside the head the body
@@ -66,9 +75,9 @@ export const GRIP_TUNING = {
  */
 export const DRIVER_POSTURE = {
   recline: -0.21,
-  /** The lean the figure had before U-057 part 2 (slightly forward), which `uprightEye` was set against. */
+  /** The lean the figure had before U-057 round 3 (slightly forward), which `uprightEye` was set against. */
   uprightLean: 0.05,
-  /** The cockpit eye for that upright figure (the camera before U-057 part 2), chassis frame. */
+  /** The cockpit eye for that upright figure (the camera before U-057 round 3), chassis frame. */
   uprightEye: new THREE.Vector3(-0.23, 1.44, -0.32),
 };
 
@@ -76,6 +85,11 @@ export const DRIVER_POSTURE = {
 // the seat back (front face near z -0.45) that the coat's back clears it. The rig root stays where the primitive driver's root is, because the viewport moves
 // root.position.y with the suspension.
 const HIP_IN_CHASSIS = new THREE.Vector3(0.012, 0.79, -0.312);
+// Right body side panel (modelTGeometry.ts rightSide: inner face x -0.46, top y 0.99). The right elbow may come out
+// over it but its sleeve (radius about 5 cm) must stay above the top edge or inside the inner face.
+const SIDE_INNER_X = -0.46;
+const SIDE_TOP_Y = 0.99;
+const ELBOW_SLEEVE_CLEAR = 0.055;
 // Pedal tops (chassis): clutch -0.14, brake -0.32 in x; y 0.56, z 0.06 (modelTGeometry.ts).
 const PEDAL_LEFT = new THREE.Vector3(-0.14, 0.56, 0.06);
 const PEDAL_RIGHT = new THREE.Vector3(-0.32, 0.56, 0.06);
@@ -241,6 +255,7 @@ export function attachSkinnedDriver(
 
   // ---- helpers in figure space ----
   const figInv = new THREE.Matrix4();
+  const figWorld = new THREE.Matrix4();
   const figQuatInv = new THREE.Quaternion();
   const toFigure = (worldPoint: THREE.Vector3, out: THREE.Vector3) => out.copy(worldPoint).applyMatrix4(figInv);
   const dirToFigure = (worldDir: THREE.Vector3, out: THREE.Vector3) =>
@@ -341,13 +356,41 @@ export function attachSkinnedDriver(
     const r = dirToFigure(rW, new THREE.Vector3());
     const n = dirToFigure(nW, new THREE.Vector3());
     // Hand frame from the rim (GRIP_TUNING.handRoll), then the wrist from the hand, then the arm from the wrist.
-    const [pin, py, pz] = GRIP_TUNING.pole;
-    const pole = new THREE.Vector3(-x * pin, py, pz).normalize();
-    const phi = GRIP_TUNING.handRoll;
+    const [pout, py, pz] = GRIP_TUNING.pole;
+    const pole = new THREE.Vector3(x * pout, py, pz).normalize();
+    const fromTop = Math.abs(theta);
+    const lowT = THREE.MathUtils.smoothstep(fromTop, GRIP_TUNING.lowRollFrom, GRIP_TUNING.lowRollTo);
+    const phi = THREE.MathUtils.lerp(GRIP_TUNING.handRoll, GRIP_TUNING.lowRoll, lowT);
     const d = r.clone().multiplyScalar(Math.sin(phi)).addScaledVector(n, -Math.cos(phi));
     d.addScaledVector(g, -d.dot(g)).normalize();
     const R = frameDelta(hr.d0, hr.g0, d, g, new THREE.Quaternion());
     const W = P.clone().sub(hr.gripOffset0.clone().applyQuaternion(R));
+    if (side === 'R') {
+      // Door side: if the preferred elbow (out and down) would put the sleeve into the body side panel, swivel the
+      // elbow about the shoulder-wrist line by the smallest angle, either way, that clears it: over the top edge or
+      // inside the inner face. Smallest swivel = closest to the posture a driver holds.
+      const S = figPos(hr.upper, new THREE.Vector3());
+      const axis = W.clone().sub(S).normalize();
+      const clear = (pl: THREE.Vector3) => {
+        const { E } = elbowFor(hr, W, pl);
+        _v1.copy(E).applyMatrix4(figWorld).applyMatrix4(chassisInv);
+        return !(_v1.x - ELBOW_SLEEVE_CLEAR < SIDE_INNER_X && _v1.y - ELBOW_SLEEVE_CLEAR < SIDE_TOP_Y);
+      };
+      if (!clear(pole)) {
+        const q = new THREE.Quaternion();
+        const tryPole = new THREE.Vector3();
+        search: for (let deg = 5; deg <= 120; deg += 5) {
+          for (const sgn of [1, -1]) {
+            q.setFromAxisAngle(axis, (sgn * deg * Math.PI) / 180);
+            tryPole.copy(pole).applyQuaternion(q);
+            if (clear(tryPole)) {
+              pole.copy(tryPole);
+              break search;
+            }
+          }
+        }
+      }
+    }
     lastRoll[side] = phi;
     const nNow = hr.n0.clone().applyQuaternion(R);
     solveTwoBone(hr, W, pole, elbowHinge0, (f) => {
@@ -387,6 +430,7 @@ export function attachSkinnedDriver(
     for (const [b, q] of restLocal) b.quaternion.copy(q);
     figure.updateMatrixWorld(true);
     figInv.copy(figure.matrixWorld).invert();
+    figWorld.copy(figure.matrixWorld);
     figure.getWorldQuaternion(figQuatInv).invert();
     chassisInv.copy(chassisGroup.matrixWorld).invert();
 

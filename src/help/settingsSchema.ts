@@ -1,13 +1,13 @@
-export type SettingsHelpTab = 'driving' | 'world' | 'settings';
+export type SettingsHelpTab = 'driving' | 'camera' | 'world' | 'settings';
 
 export type SettingHelpId =
   | 'driving-control-scheme'
   | 'driving-steering-sensitivity'
   | 'driving-touch-controls'
   | 'driving-touch-steer-style'
-  | 'driving-camera-view'
-  | 'driving-mouse-look'
-  | 'driving-gyro-look'
+  | 'camera-view'
+  | 'camera-mouse-look'
+  | 'camera-gyro-look'
   | 'world-auto-weather'
   | 'world-weather-condition'
   | 'world-time-preset'
@@ -56,22 +56,22 @@ export const SETTINGS_HELP_SCHEMA: readonly SettingHelpEntry[] = [
     helpAnchor: 'controls-reference#touch-steering-style',
   },
   {
-    id: 'driving-camera-view',
-    tab: 'driving',
-    label: 'Live Camera View',
+    id: 'camera-view',
+    tab: 'camera',
+    label: 'Driving View',
     hint: 'Switch the active driving camera between the driver seat, chase, bonnet, and orbit viewpoints.',
     helpAnchor: 'cameras#live-camera-view',
   },
   {
-    id: 'driving-mouse-look',
-    tab: 'driving',
+    id: 'camera-mouse-look',
+    tab: 'camera',
     label: 'Mouse Look',
-    hint: 'Lock pointer movement so moving the mouse turns your head freely while driving.',
+    hint: 'On by default with a mouse: moving it turns your head while driving. Esc frees the pointer; G brings it back.',
     helpAnchor: 'cameras#mouse-look',
   },
   {
-    id: 'driving-gyro-look',
-    tab: 'driving',
+    id: 'camera-gyro-look',
+    tab: 'camera',
     label: 'Mobile Gyro Head-Look',
     hint: 'Use device motion sensors to turn your head view on supported phones and tablets.',
     helpAnchor: 'cameras#gyro-look',

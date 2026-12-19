@@ -107,6 +107,7 @@ Gilles made four stills and two short videos in Google Flow from Gemini prompts,
 - **V** Rhythm of the port (H-059): about four coastal steamers a week (16-19 a month), each in for a few hours to a day or so. Coal in from Westport, timber in, grain, flour and produce out to Wellington, Auckland and the West Coast; cargo in and out about equal. Ships come and go at any hour, often 1-6 a.m.: when a ship is in at night the wharf is lit and working. No passengers by sea: travellers use the train.
 - **V** From May 1914 large Shaw Savill frozen-meat steamers (Kia Ora, Mamari, Matatua) load at Oamaru (H-060): an occasional big ship among the coasters. The pilot goes out in an oil launch.
 - **V** Small craft kept in the harbour: local fishing boats (Kate, Nora, Alice, Waikana, Marion raced in the April regatta), yachts, the Boating Club's rowing fours (H-061).
+- **V/U** Drays, horses and rail wagons work on the wharves (H-073, Burton Bros c.1899); the wharf head is level with the street, with no kerb or step, so carts and cars drive straight on (U: inferred, no photo of the join found; U-058).
 - **D** Who: wharf labourers, carters, a harbour official, a ship's officer, fishermen. Animals: gulls in numbers, the wharf geese of TOUCHES.md, dogs.
 - **D** Sounds and smells: swell against the piles, hawsers creaking, a steamer's whistle, winch chatter when a ship works, tar, coal smoke, fish, wet wool.
 

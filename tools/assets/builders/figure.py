@@ -102,6 +102,43 @@ def build_hand(asm: Assembly, J, side: str, material: str, cuff_material: str | 
                   weights=f"forearm_{side}", ref=g, smooth=True, scale_uv=(0.8, 1.0))
 
 
+# Coat sleeve sections along each bone, (t, side-to-side radius, front-to-back radius), t in metres from the joint
+# at the top of the piece. A 1910s tweed sack coat: full at the shoulder, tapering to the elbow, a little narrower
+# down the forearm, then a slight flare at the hem. Elliptical, not round, so the arm does not read as a tube.
+UPPER_SLEEVE = [(-0.035, 0.057, 0.066), (0.03, 0.058, 0.064), (0.12, 0.055, 0.059), (0.22, 0.05, 0.053),
+                (0.285, 0.047, 0.05)]
+FORE_SLEEVE = [(-0.03, 0.045, 0.048), (0.04, 0.046, 0.048), (0.15, 0.043, 0.045), (0.235, 0.041, 0.043),
+               (0.262, 0.044, 0.046)]
+
+
+def build_sleeve(asm: Assembly, sh: Vector, el: Vector, wr: Vector, side: str, material: str, sy: float) -> float:
+    """One arm's coat sleeve as two RIGID pieces and an elbow joint (U-057).
+
+    A single tube skinned across the elbow collapses on the inside of the bend and balloons on the outside when
+    the arm bends 90 degrees or more, as a driver's does. Instead: the upper sleeve moves with the upper arm only
+    (blending into the chest at the shoulder seam), the forearm sleeve with the forearm only, and both ends run
+    into an elbow ball rigid to the upper arm, flush with both sleeves, which covers the outside of the
+    bend at any angle the way a jacket's elbow does. Returns the sleeve radius at the hem (for the gauntlet)."""
+    up_len = (el - sh).length
+    lo_len = (wr - el).length
+    du = (el - sh).normalized()
+    dl = (wr - el).normalized()
+    k_up = up_len / UPPER_SLEEVE[-1][0]
+    k_lo = lo_len / FORE_SLEEVE[-1][0]
+    upper_pts = [sh + du * (t * (k_up if t > 0 else 1.0)) for t, _, _ in UPPER_SLEEVE]
+    upper_r = [(ru * sy, rv * sy) for _, ru, rv in UPPER_SLEEVE]
+    seam = rig.blend_along(sh, el, "chest", f"upperarm_{side}", 0.04, 0.08)
+    asm.tube(upper_pts, upper_r, 14, material, weights=seam)
+    fore_pts = [el + dl * (t * (k_lo if t > 0 else 1.0)) for t, _, _ in FORE_SLEEVE]
+    fore_r = [(ru * sy, rv * sy) for _, ru, rv in FORE_SLEEVE]
+    asm.tube(fore_pts, fore_r, 14, material, weights=f"forearm_{side}")
+    # Elbow: covers the joint, flush with the sleeves so it rounds the outside of the bend instead of showing as a
+    # knob; set back a touch, where the point of the elbow is when the forearm bends forward.
+    r_el = max(UPPER_SLEEVE[-1][2], FORE_SLEEVE[0][2]) * sy + 0.0005
+    asm.ellipsoid(el + Vector((0, 0, -0.004)), (r_el * 0.96, r_el, r_el), 14, 9, material, weights=f"upperarm_{side}")
+    return FORE_SLEEVE[-1][2] * sy
+
+
 def build(spec: dict):
     f = spec["figure"]
     J = joints(f["height"])
@@ -227,24 +264,12 @@ def build(spec: dict):
     arms = Assembly("arms", mats, seed=spec.get("seed", 1914) + 1, vertex_colors=vc)
     for s, x in (("L", 1), ("R", -1)):
         sh, el, wr = Vector(J[f"shoulder_{s}"]), Vector(J[f"elbow_{s}"]), Vector(J[f"wrist_{s}"])
-        top = sh + Vector((-x * 0.03, 0.04, 0))
-        pts = [top, sh.lerp(el, 0.15), sh.lerp(el, 0.6), el, el.lerp(wr, 0.4), el.lerp(wr, 0.9),
-               wr + Vector((0, 0.0, 0))]
-        radii = [0.06, 0.06, 0.054, 0.05, 0.047, 0.043, 0.045]
-        w_up = rig.blend_along(sh, el, "chest", f"upperarm_{s}", 0.02, 0.1)
-        w_low = rig.blend_along(sh, wr, f"upperarm_{s}", f"forearm_{s}", 0.53, 0.05)
-
-        def wa(co, w_up=w_up, w_low=w_low, sh=sh, el=el):
-            if (Vector(co) - sh).dot(el - sh) < 0.25 * (el - sh).length_squared:
-                return w_up(co)
-            return w_low(co)
-
-        arms.tube(pts, [r * sy for r in radii], 12, coat, weights=wa)
+        sleeve_end_r = build_sleeve(arms, sh, el, wr, s, coat, sy)
         if not f.get("gloves"):
             # Shirt cuff showing below the coat sleeve (a gauntlet covers it).
             arms.lathe(wr + Vector((0, 0.012, 0)), (0, -1, 0), [(0.04, 0.0), (0.04, 0.014)], 10, "shirt",
                        weights=f"forearm_{s}")
-        build_hand(arms, J, s, gloves, "gloves" if f.get("gloves") else None, bar, radii[-1] * sy)
+        build_hand(arms, J, s, gloves, "gloves" if f.get("gloves") else None, bar, sleeve_end_r)
     arms_obj = arms.to_object()
     arms_obj.name = "arms"
     arms_obj.data.name = "arms"
