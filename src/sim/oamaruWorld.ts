@@ -1178,6 +1178,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       ? getRenderedGroundHeight(x, z) + 0.012
       : getTerrainHeightAndSurface(x, z, false).height + 0.052;
   const railRunGeo = track(new THREE.BoxGeometry(0.068, 0.052, 1));
+  // One instanced mesh for every rail length (one draw call; the reference-view budget counts draw calls).
+  const railRuns: THREE.Matrix4[] = [];
   for (let i = 0; i < railPts.length - 1; i++) {
     const a = railPts[i];
     const b = railPts[i + 1];
@@ -1191,16 +1193,22 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       if (len < 0.05) return;
       const h1 = railTopAt(ax, az);
       const h2 = railTopAt(bx, bz);
-      const rail = new THREE.Mesh(railRunGeo, railMat);
-      rail.scale.z = Math.hypot(len, h2 - h1) + 0.04;
-      rail.position.set((ax + bx) * 0.5, (h1 + h2) * 0.5 - 0.02, (az + bz) * 0.5);
-      rail.rotation.order = 'YXZ';
-      rail.rotation.y = Math.atan2(bx - ax, bz - az);
-      rail.rotation.x = -Math.atan2(h2 - h1, len);
-      rail.receiveShadow = true;
-      group.add(rail);
+      dummy.position.set((ax + bx) * 0.5, (h1 + h2) * 0.5 - 0.02, (az + bz) * 0.5);
+      dummy.rotation.order = 'YXZ';
+      dummy.rotation.set(-Math.atan2(h2 - h1, len), Math.atan2(bx - ax, bz - az), 0);
+      dummy.scale.set(1, 1, Math.hypot(len, h2 - h1) + 0.04);
+      dummy.updateMatrix();
+      railRuns.push(dummy.matrix.clone());
     });
   }
+  const railInst = new THREE.InstancedMesh(railRunGeo, railMat, railRuns.length);
+  railRuns.forEach((m, i) => railInst.setMatrixAt(i, m));
+  railInst.computeBoundingSphere();
+  railInst.receiveShadow = true;
+  railInst.name = 'harbour-rails';
+  group.add(railInst);
+  dummy.rotation.order = 'XYZ';
+  dummy.scale.set(1, 1, 1);
   // Sleepers only where they show (siding and verge), every 1.6 m across the track.
   const sleeperSpots: { x: number; z: number; yaw: number }[] = [];
   for (let sl = 0.8; sl < HARBOUR_RAIL_LENGTH; sl += 1.6) {
