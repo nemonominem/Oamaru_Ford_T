@@ -50,3 +50,17 @@ The 15:16 pass may add passes from the overdue list above where the files are Ge
 
 ## Research slice (Mac, if time; carried)
 Still open: an Oamaru speed by-law text or figure (P-3), shop hours on a 1914 Saturday and the Thursday half-holiday (H-028), Post Office clock quarters and night silence (P-1). New for C-122: any 1914 photo or advertisement placing an H-062 trader on Thames St (only M'Diarmid's is placed); a find moves that shop to its sourced side and block.
+
+## EXTRA (Gilles 19 Dec 19:54 NZ, after the 15:16 finalisation): driver hand model, Flow -> Meshy (U-057 round 4)
+Gilles, 19 Dec 19:53 NZ, in the Duet channel: "The hands look bad. We will have to model that better. Flow -> Meshy -> Belnder". Asked who makes the hand in Flow and Meshy, he answered "Mac session" (19:54 NZ), knowing that Meshy uses his credits. This run does steps 1 and 2; a Duet thread does the Blender step (PENDING P-9).
+
+**When:** after the Gemini passes, before the research slice; at most 25 min. It never delays or replaces a Gemini pass.
+**Sign-in:** Flow (labs.google/flow) and Meshy (meshy.ai) must already be signed in in the built-in browser. If either shows a sign-in page, stop this item and write "EXTRA hand: not signed in to <site>" in the run log. Never sign in, never buy credits, never start or upgrade a plan, never accept new terms.
+**Credits:** one Meshy Image to 3D with texture costs 30 credits (20 without; Meshy docs, Ultra 2K default on paid plans: 35). Budget: one generation, at most one retry (60 credits at most). If the account shows fewer than 30 credits, stop and log it.
+
+1. **Flow (image):** generate with each prompt below, 2 images each, and keep the best 2 (whole hand and cuff in frame, fingers clearly wrapped round the bar, five fingers, no extra objects).
+   - Prompt A: "Studio photograph of a man's right hand in a brown leather 1914 motoring gauntlet with a wide flared cuff, closed firmly around a straight black wooden bar about 3 cm thick, as if gripping a steering wheel rim: fingers wrapped under the bar, thumb lying along the top of the bar, knuckles on top. Side view from the thumb side. Plain light grey background, soft even light, the whole hand and cuff in frame. Photorealistic, sharp, no other objects."
+   - Prompt B: same text, but "Three-quarter view from above and behind, the back of the hand facing the camera."
+2. **Meshy (Image to 3D):** upload the best Flow image (if Meshy offers multi-view, give it both). Texture on, default settings otherwise; target polycount low or "Optimize" if offered. One generation; one retry only if the fingers are fused or missing. Download as **GLB**.
+3. **Save and push** to qa under `staged/hands-2026-12-19/`: `flow-A.png`, `flow-B.png`, `meshy-hand.glb`, and `meshy-notes.md` with: Meshy model version, credits used and left, the account's plan (Free plan outputs are CC BY 4.0, which needs an attribution line; paid plans are private), and one screenshot of the Meshy preview (`meshy-preview.png`). If the GLB is over 40 MB, export at a lower setting or OBJ+texture instead. Commit message "staged: driver hand reference and Meshy model (U-057 round 4)".
+4. Run log line: what was made, credits used, any stop.
