@@ -52,7 +52,7 @@ test('U-061: rank kept: impact over speeding over offroad over horn', () => {
   assert.equal(classifyBadDriving(base({ impactStrength: 0.5, surface: 'grass', rearSlip: 0.7 })), 'impact');
   assert.equal(classifyBadDriving(base({ speedMph: 25, speedMps: 25 * MPH, surface: 'grass' })), 'speeding');
   assert.equal(classifyBadDriving(base({ trialMode: 'race', speedMph: 25, speedMps: 25 * MPH, surface: 'grass' })), 'offroad');
-  assert.equal(classifyBadDriving(base({ surface: 'grass', rearSlip: 0.7, hornFired: true })), 'offroad');
+  assert.equal(classifyBadDriving(base({ surface: 'grass', speedMph: 10, speedMps: 10 * MPH, rearSlip: 0.7, hornFired: true })), 'offroad');
   assert.equal(classifyBadDriving(base({ hornFired: true })), 'hornSpam');
   assert.equal(classifyBadDriving(base({ nearestCrowdDist: 40, surface: 'grass', rearSlip: 0.7 })), null);
 });
