@@ -49,19 +49,16 @@ export const GRIP_TUNING = {
    * Inward also keeps the right sleeve inside the body side (chassis x -0.46).
    */
   pole: [0.1, -0.3, -0.95] as [number, number, number],
-  /**
-   * Per-side inward part of the pole (U-057 part 2), replacing pole[0]: the left elbow falls down and a little out,
-   * as a driver's does; the right one straight down, because it already sits beside the door (chassis x -0.46).
-   */
-  poleInward: { L: -0.18, R: 0 } as Record<'L' | 'R', number>,
 };
 
 /**
  * How the driver sits (U-057 part 2). Upright, his shoulders were 33 cm behind the rim, so the elbows folded down
  * under the wheel and the forearms rose almost vertically to the hands, and the cockpit eye was under half a metre
  * from the hub, so the wheel filled the lower view. A Model T driver sits back against the seat: the torso leans
- * back from the hips by `recline` (radians about the hips' side axis; negative = back), which puts the shoulders
- * about 45 cm behind the rim with the elbows bent at a comfortable angle.
+ * back from the hips by `recline` (radians about the hips' side axis; negative = back; 12 degrees), which puts the
+ * shoulders 36 to 47 cm from their grips across the lock and the eye 58 cm from the hub, with both hands inside
+ * the cockpit view. Chosen from a CI sweep of recline, hand roll and elbow pole (19 Dec): an outward elbow pole
+ * bent the wrists past the 110 degree limit, so the pole stays as it was.
  *
  * The cockpit camera follows the figure rather than a number of its own: `eyeInChassis` (SkinnedDriver) is the
  * upright eye `uprightEye` carried back with the head by the recline, so the camera stays inside the head the body
@@ -344,8 +341,8 @@ export function attachSkinnedDriver(
     const r = dirToFigure(rW, new THREE.Vector3());
     const n = dirToFigure(nW, new THREE.Vector3());
     // Hand frame from the rim (GRIP_TUNING.handRoll), then the wrist from the hand, then the arm from the wrist.
-    const [, py, pz] = GRIP_TUNING.pole;
-    const pole = new THREE.Vector3(-x * GRIP_TUNING.poleInward[side], py, pz).normalize();
+    const [pin, py, pz] = GRIP_TUNING.pole;
+    const pole = new THREE.Vector3(-x * pin, py, pz).normalize();
     const phi = GRIP_TUNING.handRoll;
     const d = r.clone().multiplyScalar(Math.sin(phi)).addScaledVector(n, -Math.cos(phi));
     d.addScaledVector(g, -d.dot(g)).normalize();

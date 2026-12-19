@@ -1633,7 +1633,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           else if (driverEye) _offsetVec.copy(driverEye);
           else _offsetVec.set(-0.23, 1.44, -0.32);
           _headLookEuler.set(-headPitch, headYaw, 0, 'YXZ');
-          _headDirVec.set(0, -0.22, 14.0).applyEuler(_headLookEuler);
+          // Resting gaze 4 degrees down (was 1): the road stays in the upper two thirds and the hands on the rim are
+          // in view (U-057 part 2).
+          _headDirVec.set(0, -1.0, 14.0).applyEuler(_headLookEuler);
           _lookOffsetVec.copy(_offsetVec).add(_headDirVec);
           _offsetVec.applyQuaternion(_carQuat);
           _lookOffsetVec.applyQuaternion(_carQuat);

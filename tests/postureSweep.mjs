@@ -15,7 +15,7 @@ const MAX = 0.56 * 2.2;
 const rows = [];
 for (const recline of [0.05, -0.08, -0.14, -0.21]) {
   for (const roll of [40, 50, 60, 70]) {
-    for (const poleL of [0.1, -0.1, -0.2]) {
+    for (const poleL of [0.1]) {
       for (const pz of [-0.95, -0.6]) {
         DRIVER_POSTURE.recline = recline;
         GRIP_TUNING.handRoll = (roll * Math.PI) / 180;
