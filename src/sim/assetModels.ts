@@ -17,7 +17,11 @@ export type ModelId =
   | 'passenger-lady-1914'
   | 'passenger-schoolboy-1914'
   | 'horse-draught-1914'
-  | 'passenger-sheep-1914';
+  | 'passenger-sheep-1914'
+  | 'loco-nzr-f-1914'
+  | 'wagon-nzr-l-wool-1914'
+  | 'wagon-nzr-l-grain-1914'
+  | 'wagon-nzr-l-coal-1914';
 
 const MODEL_FILES: Record<ModelId, string> = {
   'wheelbarrow-1914': 'models/wheelbarrow-1914.glb',
@@ -33,6 +37,11 @@ const MODEL_FILES: Record<ModelId, string> = {
   'horse-draught-1914': 'models/horse-draught-1914.glb',
   // P-12: Baa-bara the Merino ewe; stands (idle) at her pickup, lies on the bench (lie clip) when aboard.
   'passenger-sheep-1914': 'models/passenger-sheep-1914.glb',
+  // The harbour train (src/sim/railStock.ts): F class shunting engine and L class wagons; wheels and rods are nodes.
+  'loco-nzr-f-1914': 'models/loco-nzr-f-1914.glb',
+  'wagon-nzr-l-wool-1914': 'models/wagon-nzr-l-wool-1914.glb',
+  'wagon-nzr-l-grain-1914': 'models/wagon-nzr-l-grain-1914.glb',
+  'wagon-nzr-l-coal-1914': 'models/wagon-nzr-l-coal-1914.glb',
 };
 
 /** What a loaded model gives its users: the scene to clone and its animation clips. */
@@ -89,8 +98,14 @@ export function loadModel(id: ModelId): Promise<LoadedModel> {
 /**
  * Show `fallback` in `target` now; swap it for the generated model `id` once that has loaded.
  * The model is placed at the target's origin, so the target's position, ground height and yaw apply to it.
+ * onMounted (optional) gets the mounted copy, e.g. to find named nodes to animate.
  */
-export function mountModel(target: THREE.Group, id: ModelId, fallback: THREE.Object3D[]): void {
+export function mountModel(
+  target: THREE.Group,
+  id: ModelId,
+  fallback: THREE.Object3D[],
+  onMounted?: (model: THREE.Object3D) => void
+): void {
   target.add(...fallback);
   loadModel(id).then(
     (template) => {
@@ -98,6 +113,7 @@ export function mountModel(target: THREE.Group, id: ModelId, fallback: THREE.Obj
       const copy = template.scene.clone(true);
       copy.name = `model:${id}`;
       target.add(copy);
+      onMounted?.(copy);
     },
     () => {
       /* keep the fallback */

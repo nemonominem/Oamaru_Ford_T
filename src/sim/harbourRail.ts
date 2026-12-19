@@ -13,6 +13,8 @@
  * World axes: east is +x (harbour), north is -z. Pure data and maths: no three.js, no terrain import.
  */
 
+import { SHUNTER_BOXES, SHUNTER_OFFSETS, SHUNTER_REAR_REACH } from './railStock';
+
 export const NZR_HALF_GAUGE = 0.5335;
 
 type LineSeg = { kind: 'line'; x0: number; z0: number; x1: number; z1: number };
@@ -133,12 +135,14 @@ export function harbourRailBumpAt(x: number, z: number): number {
   return fromRail < 0.09 ? 0.02 : 0;
 }
 
-/** The shunter's travel range in arc length. Race: the yard only (the quay and wharf mouth are the circuit). */
+/** The shunter's travel range in arc length (of the engine's centre). Race: the yard only (the quay and wharf
+ * mouth are the circuit). The train is SHUNTER_CONSIST (src/sim/railStock.ts): engine first, wagons behind. */
 export function shunterRange(race: boolean): { sMin: number; sMax: number } {
-  // The loco's origin sits 2.25 m ahead of its rear buffer and the wagon trails 4.6 m behind it.
-  const sMin = 6.2;
-  // Race: the loco's front buffer stops where the siding meets the curve (x 84), short of the quay road.
-  const sMax = race ? HARBOUR_RAIL_S_CURVE - SHUNTER_LOCO_BOX.front : HARBOUR_RAIL_LENGTH - 3.2;
+  // The last wagon's rear buffer stays 0.6 m clear of the west buffer stop.
+  const sMin = SHUNTER_REAR_REACH + 0.6;
+  // Race: the engine's front buffer stops where the siding meets the curve (x 84), short of the quay road.
+  // Otherwise it eases to a stop 0.25 m short of the wharf buffer stop.
+  const sMax = race ? HARBOUR_RAIL_S_CURVE - SHUNTER_LOCO_BOX.front : HARBOUR_RAIL_LENGTH - SHUNTER_LOCO_BOX.front - 0.25;
   return { sMin, sMax };
 }
 
@@ -151,11 +155,9 @@ export function shunterArcLength(elapsed: number, race: boolean): number {
   return mid + amp * Math.sin(elapsed * w - Math.PI / 2);
 }
 
-/** Distance from the loco's origin back to the coal wagon's centre, along the track. */
-export const SHUNTER_WAGON_OFFSET = 4.6;
-/** Plan boxes (car footprint convention: front/rear along the heading). */
-export const SHUNTER_LOCO_BOX = { halfWidth: 0.8, front: 2.95, rear: 2.3 } as const;
-export const SHUNTER_WAGON_BOX = { halfWidth: 0.78, front: 1.6, rear: 1.6 } as const;
+/** Plan box of the engine (car footprint convention: front/rear along the heading). */
+export const SHUNTER_LOCO_BOX = SHUNTER_BOXES[0];
+export { SHUNTER_BOXES, SHUNTER_OFFSETS };
 
 /** QA: the clock time (rising half) at which shunterArcLength gives s, to place the train for a check. */
 export function shunterTimeFor(s: number, race: boolean): number {

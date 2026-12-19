@@ -250,7 +250,7 @@ try {
     for (let chunk = 0; chunk < 40 && !hit; chunk++) {
       await page.evaluate(() => window.__oamaruQa.stepSim(15, 1 / 60));
       const log = await page.evaluate(() => window.__oamaruQa.contactLog());
-      hit = log.some((e) => e.kind === 'vehicle' && e.actorType === null && e.x > 145);
+      hit = log.some((e) => e.kind === 'vehicle' && e.actorType === null && e.x > 130);
     }
     await page.evaluate(() => window.__oamaruQa.stepSim(30, 1 / 60));
     await page.keyboard.up('KeyW');
@@ -259,7 +259,8 @@ try {
     await page.keyboard.press('Digit2');
     await page.evaluate(() => window.__oamaruQa.stepSim(2, 1 / 60));
     await logShot('12-u059-shunter-solid');
-    const wagonRear = train.wagon.x - 1.6;
+    // Last wagon: an L class, 2.665 m from its centre to its buffer face (src/sim/railStock.ts, U-060).
+    const wagonRear = train.wagon.x - 2.665;
     console.log(`U-059 shunter hit: ${hit}, car x ${car.x.toFixed(2)} z ${car.z.toFixed(2)}, wagon rear x ${wagonRear.toFixed(2)}`);
     if (!hit) throw new Error(`no contact with the shunter; car ended at x ${car.x.toFixed(2)}, wagon rear ${wagonRear.toFixed(2)}`);
     if (!(car.x + 1.74 < wagonRear + 0.35)) throw new Error(`car front ${(car.x + 1.74).toFixed(2)} inside the wagon (rear ${wagonRear.toFixed(2)})`);

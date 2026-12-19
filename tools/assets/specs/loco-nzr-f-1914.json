@@ -1,0 +1,62 @@
+{
+  "$schema": "../spec.schema.json",
+  "id": "loco-nzr-f-1914",
+  "builder": "loco_tank",
+  "output": "public/models/loco-nzr-f-1914.glb",
+  "description": "NZR F class 0-6-0 saddle-tank shunting engine on the harbour line (src/sim/harbourRail.ts, oamaruWorld.ts). Separate nodes: three wheelsets (axle_0..2, origin at the axle), coupling rods (rod_L, rod_R), connecting rods (conrod_L, conrod_R, origin at the crank pin) and crossheads (crosshead_L, crosshead_R); the game turns the wheels and moves the motion from the distance travelled.",
+  "period": {
+    "summary": "F class 0-6-0ST, 88 built 1872-1888 by Dubs, Neilson and others, outside cylinders, saddle tank over the boiler; by the 1910s the class had moved to shunting and branch work as larger engines arrived. HISTORY.md H-019, H-080.",
+    "status": "class verified as NZR's standard shunter and documented at Oamaru harbour from 1930 (dump) and 1934 (F 111 sold to the Oamaru Harbour Board); which engine shunted Oamaru in 1914 is unverified. Main dimensions verified (Wikipedia NZR F class); heights, cab and tank outline are proportioned from them, not measured from a drawing. Livery unverified: plain black, no lining, no number.",
+    "notes": [
+      "Verified: 0-6-0 saddle tank, two outside cylinders 10.5 x 18 in, 36 in driving wheels, 10 ft 6 in wheelbase, 23 ft 3.5 in long, 3 ft 6 in gauge.",
+      "Not modelled, because no source fixes them for 1914: an engine number, lining, polished brass, a cowcatcher, an extra coal bunker.",
+      "Central buffer-coupler at each end (NZR practice; the coupler type is generic)."
+    ]
+  },
+  "convention": {
+    "units": "metres",
+    "up": "+Y (game)",
+    "forward": "+Z (game) points to the smokebox",
+    "origin": "0.025 m below the rail top (the flange bottoms), midway between the buffer faces, on the track centre line; the game sets the group on the rail top minus 0.025"
+  },
+  "dimensions": {
+    "gauge": 1.067,
+    "lengthOverBuffers": 7.1,
+    "bufferBeamZ": 3.3,
+    "wheelRadius": 0.457,
+    "wheelbase": 3.2,
+    "wheelbaseCentreZ": -0.45,
+    "wheelTread": 0.12,
+    "spokes": 12,
+    "crankRadius": 0.229,
+    "frameHalfSpacing": 0.42,
+    "runningPlateY": 1.05,
+    "runningPlateWidth": 2.3,
+    "boilerCentreY": 1.62,
+    "boilerRadius": 0.47,
+    "smokebox": { "z0": 2.1, "z1": 2.85, "radius": 0.52 },
+    "chimney": { "z": 2.5, "topY": 3.45, "baseRadius": 0.2, "topRadius": 0.17, "capRadius": 0.25 },
+    "saddleTank": { "z0": -0.4, "z1": 2.1, "halfWidth": 0.98, "bottomY": 1.4, "shoulderY": 1.98, "topY": 2.45 },
+    "dome": { "z": 0.75, "radius": 0.3, "topY": 2.92 },
+    "firebox": { "z0": -1.05, "z1": -0.4, "halfWidth": 0.55, "topY": 2.18 },
+    "safetyValves": { "z": -0.72, "topY": 2.62 },
+    "cab": { "z0": -2.85, "z1": -1.05, "halfWidth": 1.1, "eaveY": 3.12, "roofY": 3.35, "openingY": 1.95 },
+    "cylinder": { "z0": 2.25, "z1": 3.0, "radius": 0.19, "centreX": 0.86 },
+    "crossheadRestZ": 1.85,
+    "conrodX": 0.86,
+    "couplingRodX": 0.74
+  },
+  "materials": {
+    "paint": { "color": "#1d1d1f", "roughness": 0.62, "metalness": 0.15, "jitter": 0.04 },
+    "iron": { "color": "#2c2a28", "roughness": 0.7, "metalness": 0.45, "jitter": 0.05 },
+    "steel": { "color": "#8a8780", "roughness": 0.38, "metalness": 0.85, "jitter": 0.04 },
+    "brass": { "color": "#9a7a3c", "roughness": 0.4, "metalness": 0.8, "jitter": 0.05 },
+    "timber": { "color": "#5b4b3a", "roughness": 0.85, "metalness": 0.0, "jitter": 0.08 },
+    "glass": { "color": "#2a3236", "roughness": 0.1, "metalness": 0.2, "jitter": 0.0 }
+  },
+  "budget": {
+    "maxTriangles": 14000,
+    "maxBytes": 900000,
+    "lod": "single level; seen from the quay road and the wharf at 5-80 m"
+  }
+}
