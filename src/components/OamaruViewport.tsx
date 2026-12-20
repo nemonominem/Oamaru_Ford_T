@@ -1071,6 +1071,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     let disposed = false;
     let lastTime = performance.now();
     let accumulator = 0;
+    // C-092: the lap count last persisted, and the state object it belongs to (a reset swaps the object).
+    let lapSaveState: VehicleState | null = null;
+    let lapSaveCount = 0;
     // C-096: frame-time readout (?fps=1 overlay, __oamaruQa.frameStats()).
     const frameStats = new FrameStats(600);
     let lastFpsOverlayPush = 0;
@@ -4235,6 +4238,19 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           accumulator -= fixedDt;
           steps++;
         }
+      }
+      // C-092: physics no longer writes localStorage; a finished lap is saved here, when lapCount rises.
+      if (lapSaveState !== state || state.lapCount < lapSaveCount) {
+        lapSaveState = state;
+        lapSaveCount = state.lapCount;
+      } else if (state.lapCount > lapSaveCount) {
+        lapSaveCount = state.lapCount;
+        const prevRec = loadTrialRecords();
+        saveTrialRecords({
+          bestLapSec: state.bestLapSec,
+          bestCourtesy: Math.max(prevRec.bestCourtesy, Math.round(state.courtesyScore)),
+          errandsCompleted: prevRec.errandsCompleted,
+        });
       }
       stepHarbourPlungeReactions(state.plunge, frameDt, activeTrialMode);
 

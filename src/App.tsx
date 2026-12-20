@@ -128,7 +128,7 @@ function loadControlsOverlaySeen(): boolean {
 }
 
 export default function App() {
-  const vehicleStateRef = useRef<VehicleState>(createInitialVehicleState());
+  const vehicleStateRef = useRef<VehicleState>(createInitialVehicleState(loadTrialRecords()));
   const controlsRef = useRef<VehicleControls>({
     steer: 0,
     horn: false,
@@ -588,7 +588,7 @@ export default function App() {
   }, [releaseAllHeldInputs, setMouseLookLockedSynced]);
 
   const handleResetVehicle = useCallback(() => {
-    const fresh = createInitialVehicleState();
+    const fresh = createInitialVehicleState(loadTrialRecords());
     vehicleStateRef.current = fresh;
     controlsRef.current.handThrottle = fresh.handThrottle;
     controlsRef.current.sparkAdvance = fresh.sparkAdvance;
