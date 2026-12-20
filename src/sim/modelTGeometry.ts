@@ -246,7 +246,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   diffMesh.position.set(0, 0.38, -1.27);
   root.add(diffMesh);
 
-  // 2. Brass Radiator & Louvered Engine Hood (True Hollow Bezel Frame -> Zero Z-Fighting)
+  // 2. Brass Radiator & Engine Hood (True Hollow Bezel Frame -> Zero Z-Fighting). 1914: plain bonnet, no louvres (F-7).
   const radShellShape = new THREE.Shape();
   radShellShape.moveTo(-0.33, 0);
   radShellShape.lineTo(0.33, 0);
@@ -311,9 +311,55 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   }
   chassisGroup.add(coolingFan);
 
-  // Brass Radiator Cap
-  const radCap = new THREE.Mesh(track(new THREE.CylinderGeometry(0.036, 0.04, 0.05, 14)), polishedBrass);
-  radCap.position.set(0, 1.21, 1.32);
+  // Radiator filler neck and cap (C-131 G21). 1913-16 stock cap: solid brass, low fin (parts catalogue T-3926-B,
+  // secondary source; HISTORY row unverified until a dated 1914 photo). All period caps screw onto a 2 in (50.8 mm)
+  // thread, so the neck is 50.8 mm across and about 2-1/2 in tall with three rivets at its base (Oct 1911). The cap
+  // shows a narrow lip, a low dome and four short horns leaning in towards the crown, one pair across the car.
+  // Sizes derived from the thread and photos, not measured (qa PENDING P-19).
+  const radNeck = new THREE.Mesh(track(new THREE.CylinderGeometry(0.0254, 0.0262, 0.05, 18)), polishedBrass);
+  radNeck.position.set(0, 1.205, 1.32);
+  chassisGroup.add(radNeck);
+  const neckRivetGeo = track(new THREE.SphereGeometry(0.0035, 6, 4));
+  for (let r = 0; r < 3; r++) {
+    const a = (r * Math.PI * 2) / 3 + Math.PI / 6;
+    const rivet = new THREE.Mesh(neckRivetGeo, polishedBrass);
+    rivet.position.set(Math.sin(a) * 0.0266, 1.186, 1.32 + Math.cos(a) * 0.0266);
+    chassisGroup.add(rivet);
+  }
+  const radCap = new THREE.Group();
+  radCap.name = 'radiator-cap-low-fin';
+  radCap.position.set(0, 1.23, 1.32);
+  const capProfile = [
+    [0.0272, 0],
+    [0.0278, 0.003],
+    [0.0274, 0.006],
+    [0.0262, 0.009],
+    [0.0232, 0.014],
+    [0.0185, 0.0185],
+    [0.0118, 0.0218],
+    [0.0045, 0.0234],
+    [0.0, 0.0236],
+  ].map(([r, y]) => new THREE.Vector2(r, y));
+  const capDome = new THREE.Mesh(track(new THREE.LatheGeometry(capProfile, 20)), polishedBrass);
+  radCap.add(capDome);
+  const finShape = new THREE.Shape();
+  finShape.moveTo(0, 0);
+  finShape.lineTo(0.0085, 0);
+  finShape.quadraticCurveTo(0.0095, 0.009, 0.0045, 0.0165);
+  finShape.lineTo(0.0, 0.0125);
+  finShape.closePath();
+  const finGeo = track(new THREE.ExtrudeGeometry(finShape, { depth: 0.0032, bevelEnabled: false }));
+  finGeo.translate(0, 0, -0.0016);
+  for (let f = 0; f < 4; f++) {
+    const fin = new THREE.Group();
+    fin.rotation.y = (f * Math.PI) / 2;
+    const finMesh = new THREE.Mesh(finGeo, polishedBrass);
+    // Fin root on the dome shoulder, its horn leaning in towards the crown.
+    finMesh.position.set(0.0155, 0.007, 0);
+    finMesh.rotation.z = 0.12;
+    fin.add(finMesh);
+    radCap.add(fin);
+  }
   chassisGroup.add(radCap);
 
   // Hand Crank & Bearing Bracket under front radiator
@@ -338,7 +384,8 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   handCrank.add(crankShaft, crankArm, crankHandle);
   chassisGroup.add(handCrank);
 
-  // Tapered Hood (4-panel Ford Model T bonnet)
+  // Tapered Hood (4-panel Ford Model T bonnet). C-131 G2: it runs back to the wooden dash (front face z 0.19);
+  // there is no metal cowl on a 1914 Touring (the scuttle came with the 1915 body).
   const hoodShape = new THREE.Shape();
   hoodShape.moveTo(-0.34, 0);
   hoodShape.lineTo(0.34, 0);
@@ -348,7 +395,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
 
   const hoodGeo = track(
     new THREE.ExtrudeGeometry(hoodShape, {
-      depth: 0.76,
+      depth: 1.07,
       bevelEnabled: true,
       bevelSize: 0.01,
       bevelThickness: 0.01,
@@ -356,22 +403,27 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
     })
   );
   const hoodMesh = new THREE.Mesh(hoodGeo, blackPaint);
-  hoodMesh.position.set(0, 0.56, 0.50);
+  hoodMesh.position.set(0, 0.56, 0.19);
   hoodMesh.castShadow = true;
   hoodMesh.receiveShadow = true;
   chassisGroup.add(hoodMesh);
 
-  // Cowl / Firewall behind hood
-  const cowlGeo = track(new THREE.BoxGeometry(0.92, 0.56, 0.34));
-  const cowlMesh = new THREE.Mesh(cowlGeo, blackPaint);
-  cowlMesh.position.set(0, 0.80, 0.34);
-  cowlMesh.castShadow = true;
-  chassisGroup.add(cowlMesh);
-
-  // Wooden Dashboard + Brass Trim + Ignition Coil Box + Speedometer & Ammeter (visible in Cockpit View)
-  const dashBoard = new THREE.Mesh(track(new THREE.BoxGeometry(0.86, 0.44, 0.04)), hickoryWood);
+  // Wooden Dashboard (the firewall) + Brass Edge + Ignition Coil Box + Speedometer (visible in Cockpit View).
+  // C-131 G2: the black cowl box is gone. The flat wooden dash is the full width of the body and reaches the hood
+  // crown, so from outside it shows between the hood and the body sides with a brass edge (F-7, Gilles's photo).
+  const dashBoard = new THREE.Mesh(track(new THREE.BoxGeometry(1.04, 0.6, 0.04)), hickoryWood);
   dashBoard.position.set(0, 0.80, 0.17);
+  dashBoard.castShadow = true;
   chassisGroup.add(dashBoard);
+  const dashEdgeTop = new THREE.Mesh(track(new THREE.BoxGeometry(1.06, 0.012, 0.046)), polishedBrass);
+  dashEdgeTop.position.set(0, 1.106, 0.17);
+  chassisGroup.add(dashEdgeTop);
+  const dashEdgeSideGeo = track(new THREE.BoxGeometry(0.012, 0.6, 0.046));
+  [-0.526, 0.526].forEach((ex) => {
+    const edge = new THREE.Mesh(dashEdgeSideGeo, polishedBrass);
+    edge.position.set(ex, 0.80, 0.17);
+    chassisGroup.add(edge);
+  });
 
   const coilBox = new THREE.Mesh(track(new THREE.BoxGeometry(0.24, 0.18, 0.10)), hickoryWood);
   coilBox.position.set(0.14, 0.85, 0.13);
@@ -444,28 +496,9 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   speedometerNeedle.add(needleBlade);
   chassisGroup.add(speedoBezel, speedoFace, speedometerNeedle);
 
-  // Brass Magneto Ammeter Gauge beside Speedometer
-  const ammBezel = new THREE.Mesh(
-    track(new THREE.CylinderGeometry(0.038, 0.04, 0.028, 16)),
-    instrumentHighlightMats.gauges
-  );
-  ammBezel.rotation.x = Math.PI / 2;
-  ammBezel.position.set(-0.24, 0.87, 0.144);
-  const ammFace = new THREE.Mesh(
-    track(new THREE.CircleGeometry(0.032, 16)),
-    track(new THREE.MeshBasicMaterial({ color: 0xf0e7d4 }))
-  );
-  ammFace.rotation.y = Math.PI;
-  ammFace.position.set(-0.24, 0.87, 0.128);
+  // C-131 G5: no ammeter on a 1914 Touring (magneto ignition, no battery; F-11). The rig keeps a detached needle
+  // group so callers need no change; it is never added to the car.
   const ammeterNeedle = new THREE.Group();
-  ammeterNeedle.position.set(-0.24, 0.87, 0.125);
-  const ammBlade = new THREE.Mesh(
-    track(new THREE.BoxGeometry(0.004, 0.025, 0.003)),
-    track(new THREE.MeshBasicMaterial({ color: 0x1b1917 }))
-  );
-  ammBlade.position.set(0, 0.01, 0);
-  ammeterNeedle.add(ammBlade);
-  chassisGroup.add(ammBezel, ammFace, ammeterNeedle);
 
   // 3. Open Touring Body Tub (Front & Rear seating compartment)
   const floorPan = new THREE.Mesh(track(new THREE.BoxGeometry(0.96, 0.06, 1.65)), chassisSteel);
@@ -473,21 +506,67 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   floorPan.castShadow = true;
   chassisGroup.add(floorPan);
 
-  const sidePanelGeo = track(new THREE.BoxGeometry(0.06, 0.50, 1.62));
+  // C-131 G1: the sides run from the dash's rear face (z 0.15) to the rounded rear quarters (z -1.30). Same x and
+  // y as before, so the seat-audit envelope (x +-0.46 to 0.52, floor 0.50) is unchanged.
+  const sidePanelGeo = track(new THREE.BoxGeometry(0.06, 0.50, 1.45));
   const leftSide = new THREE.Mesh(sidePanelGeo, blackPaint);
-  leftSide.position.set(0.49, 0.74, -0.52);
+  leftSide.position.set(0.49, 0.74, -0.575);
   leftSide.castShadow = true;
   chassisGroup.add(leftSide);
 
   const rightSide = new THREE.Mesh(sidePanelGeo, blackPaint);
-  rightSide.position.set(-0.49, 0.74, -0.52);
+  rightSide.position.set(-0.49, 0.74, -0.575);
   rightSide.castShadow = true;
   chassisGroup.add(rightSide);
 
-  const rearPanel = new THREE.Mesh(track(new THREE.BoxGeometry(1.04, 0.56, 0.08)), blackPaint);
+  const rearPanel = new THREE.Mesh(track(new THREE.BoxGeometry(0.88, 0.56, 0.08)), blackPaint);
   rearPanel.position.set(0, 0.77, -1.34);
   rearPanel.castShadow = true;
   chassisGroup.add(rearPanel);
+
+  // Shaped rear quarters: a quarter round at each back corner joins the side to the back panel.
+  ([
+    [0.44, Math.PI / 2],
+    [-0.44, Math.PI],
+  ] as const).forEach(([qx, theta]) => {
+    const quarter = new THREE.Mesh(
+      track(new THREE.CylinderGeometry(0.08, 0.08, 0.5, 8, 1, false, theta, Math.PI / 2)),
+      blackPaint
+    );
+    quarter.position.set(qx, 0.74, -1.30);
+    quarter.castShadow = true;
+    chassisGroup.add(quarter);
+  });
+
+  // Inset doors (front and rear, both sides): a dark seam with rounded bottom corners, open at the top where the
+  // door meets the body's top rail, and a small brass handle. Doors read by their seams, as on the real body.
+  const doorSeamMat = track(new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.9, metalness: 0.0 }));
+  const doorHandleGeo = track(new THREE.BoxGeometry(0.012, 0.012, 0.05));
+  const doorSeam = (zFront: number, zBack: number, yTop: number, yBottom: number, corner: number) => {
+    const path = new THREE.CurvePath<THREE.Vector3>();
+    const p = (z: number, y: number) => new THREE.Vector3(0, y, z);
+    path.add(new THREE.LineCurve3(p(zFront, yTop), p(zFront, yBottom + corner)));
+    path.add(new THREE.QuadraticBezierCurve3(p(zFront, yBottom + corner), p(zFront, yBottom), p(zFront - corner, yBottom)));
+    path.add(new THREE.LineCurve3(p(zFront - corner, yBottom), p(zBack + corner, yBottom)));
+    path.add(new THREE.QuadraticBezierCurve3(p(zBack + corner, yBottom), p(zBack, yBottom), p(zBack, yBottom + corner)));
+    path.add(new THREE.LineCurve3(p(zBack, yBottom + corner), p(zBack, yTop)));
+    return track(new THREE.TubeGeometry(path, 48, 0.0035, 5, false));
+  };
+  const doorSpecs: [number, number][] = [
+    [0.08, -0.4],
+    [-0.66, -1.12],
+  ];
+  doorSpecs.forEach(([zFront, zBack]) => {
+    const seamGeo = doorSeam(zFront, zBack, 0.975, 0.53, 0.07);
+    [0.521, -0.521].forEach((sx) => {
+      const seam = new THREE.Mesh(seamGeo, doorSeamMat);
+      seam.position.x = sx;
+      chassisGroup.add(seam);
+      const handle = new THREE.Mesh(doorHandleGeo, polishedBrass);
+      handle.position.set(sx + Math.sign(sx) * 0.006, 0.92, zBack + 0.06);
+      chassisGroup.add(handle);
+    });
+  });
 
   // Tufted Leather Front & Rear Bench Seats
   const frontSeatCushion = new THREE.Mesh(track(new THREE.BoxGeometry(0.88, 0.16, 0.44)), tuftedLeather);
@@ -508,32 +587,26 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   rearSeatBack.rotation.x = -0.15;
   chassisGroup.add(rearSeatBack);
 
-  // 4. Windshield with Brass Frame
+  // 4. Windshield with Brass Frame. C-131 G2: it stands on the dash (z 0.21), its bottom just above the hood crown.
+  // Frame colour and the raked lower pane are G7 (part 2).
   const wsFrameLeft = new THREE.Mesh(track(new THREE.CylinderGeometry(0.015, 0.015, 0.56, 8)), polishedBrass);
-  wsFrameLeft.position.set(0.44, 1.32, 0.25);
+  wsFrameLeft.position.set(0.44, 1.36, 0.21);
   const wsFrameRight = new THREE.Mesh(track(new THREE.CylinderGeometry(0.015, 0.015, 0.56, 8)), polishedBrass);
-  wsFrameRight.position.set(-0.44, 1.32, 0.25);
+  wsFrameRight.position.set(-0.44, 1.36, 0.21);
   const wsFrameTop = new THREE.Mesh(track(new THREE.CylinderGeometry(0.015, 0.015, 0.90, 8)), polishedBrass);
   wsFrameTop.rotation.z = Math.PI / 2;
-  wsFrameTop.position.set(0, 1.60, 0.25);
+  wsFrameTop.position.set(0, 1.64, 0.21);
   const wsFrameMid = new THREE.Mesh(track(new THREE.CylinderGeometry(0.012, 0.012, 0.90, 8)), polishedBrass);
   wsFrameMid.rotation.z = Math.PI / 2;
-  wsFrameMid.position.set(0, 1.33, 0.25);
+  wsFrameMid.position.set(0, 1.37, 0.21);
 
   const wsGlass = new THREE.Mesh(track(new THREE.PlaneGeometry(0.86, 0.52)), glassMat);
-  wsGlass.position.set(0, 1.33, 0.25);
+  wsGlass.position.set(0, 1.37, 0.21);
   wsGlass.renderOrder = 2;
   chassisGroup.add(wsFrameLeft, wsFrameRight, wsFrameTop, wsFrameMid, wsGlass);
 
-  // Manual Brass Windscreen Wiper mounted above Driver (-X)
+  // C-131 G6: no wiper (not standard equipment in 1914, F-9). Detached group kept for the rig; never added.
   const wiperPivot = new THREE.Group();
-  wiperPivot.position.set(-0.20, 1.58, 0.232);
-  const wiperArm = new THREE.Mesh(track(new THREE.CylinderGeometry(0.006, 0.006, 0.24, 6)), polishedBrass);
-  wiperArm.position.set(0, -0.12, 0);
-  const wiperRubber = new THREE.Mesh(track(new THREE.BoxGeometry(0.014, 0.20, 0.012)), darkRubber);
-  wiperRubber.position.set(0, -0.14, 0.012);
-  wiperPivot.add(wiperArm, wiperRubber);
-  chassisGroup.add(wiperPivot);
 
   // 5. Upright Touring Canvas Top & Steel Bows (leaves clean sightline for cockpit)
   const canopyRoof = new THREE.Mesh(track(new THREE.BoxGeometry(1.02, 0.05, 1.66)), canvasTopMat);
@@ -676,10 +749,10 @@ gl_FragColor.a *= beamShaft;`
     chassisGroup.add(spot, spot.target);
   });
 
-  // Brass kerosene cowl side lamps
-  [-0.47, 0.47].forEach((lx) => {
+  // Brass kerosene side lamps, on the dash sides now that there is no cowl (their 1914 style is G8, part 2)
+  [-0.58, 0.58].forEach((lx) => {
     const lamp = new THREE.Mesh(track(new THREE.CylinderGeometry(0.045, 0.045, 0.12, 10)), polishedBrass);
-    lamp.position.set(lx, 1.04, 0.36);
+    lamp.position.set(lx, 0.98, 0.24);
     chassisGroup.add(lamp);
   });
 
@@ -706,36 +779,53 @@ gl_FragColor.a *= beamShaft;`
   buildSteeringWheel(steeringWheel, { rim: blackRim, spider: blackEnamel, nut: blackEnamel }, track);
   chassisGroup.add(steeringWheel);
 
-  // Brass Steering Column Quadrant + Spark Advance (Left/+X) & Hand Throttle (Right/-X) Levers
+  // Steering Column Quadrant + Spark Advance (Left/+X) & Hand Throttle (Right/-X) Levers. C-131 G16 (Gilles's
+  // reference, qa PENDING P-19): a small dark notched sector tucked under the hub, and two flat black levers with
+  // ball ends lying just under the rim plane; no brass half-ring. Pivots and control motion are unchanged.
   const quadrantGroup = new THREE.Group();
   quadrantGroup.position.copy(wheelCentre()).addScaledVector(steerAxis, -STEERING_MOUNT.quadrantBelowWheel);
   quadrantGroup.rotation.x = -STEERING_MOUNT.tilt;
-  const quadrantArc = new THREE.Mesh(
-    track(new THREE.TorusGeometry(0.085, 0.008, 6, 18, Math.PI)),
+  instrumentHighlightMats.sparkThrottle.color.setHex(0x141312);
+  instrumentHighlightMats.sparkThrottle.metalness = 0.15;
+  instrumentHighlightMats.sparkThrottle.roughness = 0.38;
+  const sectorShape = new THREE.Shape();
+  const SECTOR_R = 0.062;
+  const NOTCHES = 15;
+  sectorShape.moveTo(SECTOR_R, 0);
+  for (let n = 0; n <= NOTCHES * 2; n++) {
+    const a = (n / (NOTCHES * 2)) * Math.PI;
+    const r = n % 2 === 0 ? SECTOR_R : SECTOR_R - 0.004;
+    sectorShape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  sectorShape.lineTo(-0.018, 0);
+  sectorShape.absarc(0, 0, 0.018, Math.PI, 2 * Math.PI, false);
+  sectorShape.closePath();
+  const quadrantSector = new THREE.Mesh(
+    track(new THREE.ExtrudeGeometry(sectorShape, { depth: 0.005, bevelEnabled: false, curveSegments: 6 })),
     instrumentHighlightMats.sparkThrottle
   );
-  quadrantArc.rotation.x = Math.PI / 2;
-  quadrantGroup.add(quadrantArc);
+  // Shape +Y -> wheel 12 o'clock (+Z); the plate lies just below the levers.
+  quadrantSector.rotation.x = Math.PI / 2;
+  quadrantSector.position.y = -0.016;
+  quadrantGroup.add(quadrantSector);
 
-  const leverRodGeo = track(new THREE.CylinderGeometry(0.0055, 0.0065, 0.135, 8));
-  const leverKnobGeo = track(new THREE.SphereGeometry(0.014, 8, 6));
+  const leverBarGeo = track(new THREE.BoxGeometry(0.128, 0.005, 0.011));
+  const leverKnobGeo = track(new THREE.SphereGeometry(0.0105, 10, 8));
 
   const sparkLeverPivot = new THREE.Group();
-  sparkLeverPivot.position.set(0.014, -0.012, 0);
-  const sparkRod = new THREE.Mesh(leverRodGeo, instrumentHighlightMats.sparkThrottle);
-  sparkRod.rotation.z = -Math.PI / 2;
-  sparkRod.position.set(0.068, 0, 0);
-  const sparkKnob = new THREE.Mesh(leverKnobGeo, darkRubber);
-  sparkKnob.position.set(0.138, 0, 0);
+  sparkLeverPivot.position.set(0.014, -0.01, 0);
+  const sparkRod = new THREE.Mesh(leverBarGeo, instrumentHighlightMats.sparkThrottle);
+  sparkRod.position.set(0.066, 0, 0);
+  const sparkKnob = new THREE.Mesh(leverKnobGeo, instrumentHighlightMats.sparkThrottle);
+  sparkKnob.position.set(0.134, 0, 0);
   sparkLeverPivot.add(sparkRod, sparkKnob);
 
   const throttleLeverPivot = new THREE.Group();
-  throttleLeverPivot.position.set(-0.014, -0.012, 0);
-  const throttleRod = new THREE.Mesh(leverRodGeo, instrumentHighlightMats.sparkThrottle);
-  throttleRod.rotation.z = Math.PI / 2;
-  throttleRod.position.set(-0.068, 0, 0);
-  const throttleKnob = new THREE.Mesh(leverKnobGeo, darkRubber);
-  throttleKnob.position.set(-0.138, 0, 0);
+  throttleLeverPivot.position.set(-0.014, -0.01, 0);
+  const throttleRod = new THREE.Mesh(leverBarGeo, instrumentHighlightMats.sparkThrottle);
+  throttleRod.position.set(-0.066, 0, 0);
+  const throttleKnob = new THREE.Mesh(leverKnobGeo, instrumentHighlightMats.sparkThrottle);
+  throttleKnob.position.set(-0.134, 0, 0);
   throttleLeverPivot.add(throttleRod, throttleKnob);
 
   quadrantGroup.add(sparkLeverPivot, throttleLeverPivot);
@@ -815,9 +905,9 @@ gl_FragColor.a *= beamShaft;`
     const rim = new THREE.Mesh(rimGeo, blackPaint);
     spinGroup.add(rim);
 
-    // 12 Hickory spokes
+    // 12 hickory spokes, painted black in 1914 (C-131 G3, F-11); brass Ford hub cap below
     for (let s = 0; s < 6; s++) {
-      const sp = new THREE.Mesh(spokeGeo, hickoryWood);
+      const sp = new THREE.Mesh(spokeGeo, blackPaint);
       sp.rotation.x = (s * Math.PI) / 6;
       spinGroup.add(sp);
     }

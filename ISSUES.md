@@ -73,6 +73,27 @@ Added 19 Dec 23:55 NZ (Gilles: "Please get it into the pipeline"; P-15 to P-18 n
 | Tue 22 Dec, Duet | U-063 piper landing: fall spot and recovery jump clear of props, walls and the car; scenario with a crate in the push direction | S, oamaruTraffic.ts |
 | Thu 24 Dec, Duet (provisional) | U-062 harnessed horses on horse-draught-1914 with 1914 collar harness | M; only after P-14's leg re-key (straight legs, foot slide), which has no date yet: the 15:16 pass dates P-14 first, then confirms U-062 |
 
+Re-dating 20 Dec 15:16 NZ (copied from qa SCHEDULE.md by the 21 Dec Duet pass, no re-planning; P-10/P-19 = C-131, P-17 = U-063, P-18 = U-064; supersedes the dates of the same items above):
+
+| New date | Item (was) | Note |
+|---|---|---|
+| Mon 21 Dec, Duet | C-131 Model T Touring part 1 WIDENED: G1-G6 + G16, G19, G21 (was Sun 20) | done 21 Dec (this PR), fixed-unverified |
+| Mon 21 Dec, Duet | C-092 remaining part (L) (unchanged) | prerequisite of the C-098 bake-off |
+| Mon 21 Dec, 15:16 Work | P-6 visual critic PoC, cut to the injected-defect half: 10 defect pairs, one critic model, rubric file, critic.json; pass if >= 9/10 found (was Sun 20 and Sat 19 15:16) | slipped twice; the rest needs its own session |
+| Tue 22 Dec, Duet | C-131 Model T Touring part 2 WIDENED: G7-G12 + G14, G15, G17, G20 (was Mon 21) | after part 1; then re-check carFootprint.ts (C-123) |
+| Tue 22 Dec, Duet | U-064 cockpit body (was Mon 21, fallback Tue 22) | with part 2 (feet on the G14 pedals) |
+| Tue 22 Dec, Duet | U-063 piper landing (unchanged) | S |
+| Wed 23 Dec, Duet | C-098 contact engine bake-off with U-051, U-055, C-014, C-015 as test cases (was Tue 22) | needs C-092 merged; if not merged, Thu 24 |
+| Wed 23 Dec, Duet | C-097 part 1 engine and bulb horn (was Mon 21) | after the Model T rebuild |
+| Thu 24 Dec, Duet (Thursday sweep) | C-026 railway part 2 (was Wed 23); C-126 POV 1 (was Wed 23); U-047 Baa-bara legs (was Sun 20, Sat 19) | sweep credit after the 16:00 reset |
+| Thu 24 Dec, Duet thread | P-14 mocap A/B + foot-slide rule, with C-127 POV 2 CMU walks beside it | one Claude session; licence check first (repo is public) |
+| Fri 25 Dec, Duet | U-019 cats (was Wed 23); C-044 check-or-close as covered by refshots (was Thu 24) | U-019 after U-047 |
+| Sat 26 Dec, Duet | C-093 part 1 (was Thu 24); U-062 harnessed horses (was Thu 24 provisional) | U-062 only after P-14's leg re-key and foot-slide rule |
+| Sat 26 Dec, Blender | passenger outfits on `figure`, lady first (was Blender row Sun 20) | |
+| Sun 27 Dec, Duet | C-093 part 2 (was Fri 25); C-043 input replays (was Fri 25) | |
+| Mon 28 Dec, Duet | C-033 recording frame rate (was Sat 26) | |
+| Gemini, any evening | C-132 ride lines that name absent things (S) | string literals only |
+
 Blender rollout (Claude daily pass, one item per pass; Gilles 14 Dec: "go full speed on using Blender"). Order and rules in `tools/assets/PLAN.md`; Gemini edits only `tools/assets/specs/*.json` numbers and colours, never GLBs, builders or the driver and wheel files.
 
 | Claude pass | Item | Notes |
@@ -326,6 +347,8 @@ IDs are never reused. Each reporter numbers their own entries (C-001, C-002, ...
 | U-063 | 2026-12-19 | BUG | P2 | Knocked-down bagpiper lands inside a crate on the road (body, pipes and tartan merged with the box) | open | S, Duet: src/sim/oamaruTraffic.ts (piper knockdown block ~5946-5966 and recovery ~5928-5936) |
 | U-064 | 2026-12-19 | BUG | P2 | Driver view: arms float with no body; looking down shows sleeves ending in mid-air, no chest, lap or legs | open | S-M, Duet: src/sim/driverRig.ts (+ cockpit camera near plane in OamaruViewport.tsx if needed) |
 | C-130 | 2026-12-20 | CONTENT | P3 | Passenger ride lines named streets or buildings anywhere in town and used modern slang (drift, donut, tarmac) | fixed-unverified | S, Gemini |
+| C-131 | 2026-12-21 | VISUAL | P2 | Player car does not match a 1914 Model T Touring (qa PENDING P-10 G1-G12 and P-19 G14-G21, Gilles 18-19 Dec: "That is the model we must have here"; "the shape and the instruments attached to it") | part 1 fixed-unverified | Part 1 (Claude, 21 Dec): G1 inset doors and rounded rear quarters, G2 no cowl (hood to a wooden dash with a brass edge, windscreen on the dash), G3 black spokes, G5 no ammeter, G6 no wiper, G16 small dark notched quadrant with flat black levers, G19 straight wheel spokes, G21 low-fin brass radiator cap on a riveted neck: `src/sim/modelTGeometry.ts`, `src/sim/steeringWheel.ts`. Part 2 (Tue 22): G7-G12, G14, G15, G17, G20 |
+| C-132 | 2026-12-21 | CONTENT | P3 | Passenger ride lines still name things that may not be near the car (C-129 rule): Mrs Kensington 'Whitestone carving about the town' and Tommy 'every chimney in town', 'half the parish' play in the countryside; Captain Pike 'under this canvas' with the hood down | open | S, Gemini: string literals in `pickPassengerRideLine` only |
 
 ## Details
 
@@ -333,6 +356,23 @@ IDs are never reused. Each reporter numbers their own entries (C-001, C-002, ...
 Gilles, 19 Dec ~21:50 NZ, in play on the published build (c7dd908): a Lady said "you're sliding all over the carriageway!" while the car was on the grass. Cause (code on c7dd908, OamaruViewport.tsx bad-driving chain): 'skid' checked only rear slip > 0.40, speed > 3.2 m/s and a bystander within 22 m and ignored the surface, while 'offroad' (checked first) needed speed > 3.5 m/s; so between 3.2 and 3.5 m/s on grass, with wheelspin, the skid pool fired, and its lines named the road surface.
 Fix, two halves: (1) Gemini pass 4, 17b4014: skid lines reworded (no carriageway, gravel, shingle, road). (2) Claude, 20 Dec: the chain moved into one rule table, `src/sim/badDriving.ts` `classifyBadDriving()`, which the viewport calls; on grass or mud a slide earns 'offroad', and 'skid' fires only on hard ground. Passenger skid lines that named Harbour Street (Baa-bara) or a gravel swell (Captain Pike) reworded in the same voices. `tests/badDriving.test.mjs` checks the table at 5-15 mph on grass and mud, the old 3.2-3.5 m/s gap, the rank order, and that no street or passenger skid line names a surface or a street.
 Acceptance: on grass at 5-15 mph with wheelspin, no spoken or subtitled line mentions carriageway, road, gravel or shingle; on macadam the skid lines still fire. Verified only by unit test (no renderer in the cloud): Mac check on the published build.
+
+### C-131 - The player's Model T is not a 1914 Touring (VISUAL, P2)
+Gilles, 18 Dec (reference photo of a brass-era Touring: "That is the model we must have here") and 19 Dec ~22:25 NZ (Car and Driver photo pair and TFLclassics video: "The steering wheel and instruments look wrong. No pedal, no leg no feet"; ~22:35: "More concerned about the shape and the instruments attached to it"). Gap list G1-G13 in qa research/model-t-1914-2026-12-18/findings.md, G14-G21 in qa PENDING P-19.
+
+Part 1 (Claude, 21 Dec, `src/sim/modelTGeometry.ts` and `src/sim/steeringWheel.ts`; `ModelTRig` unchanged):
+- G1: body sides run from the dash to quarter-round rear corners; front and rear doors on both sides read by a dark seam with rounded bottom corners and a small brass handle. Side panels keep x and y, so the seat-audit envelope is unchanged.
+- G2: the black cowl box is gone. The hood runs back to the wooden dash (the firewall), now the full body width and as high as the hood crown, with a brass edge; the windscreen stands on the dash just above the hood crown; the brass side lamps move to the dash sides.
+- G3: wheel spokes black (hub black, brass hub cap kept).
+- G5 and G6: no ammeter, no wiper (`ammeterNeedle` and `wiperPivot` stay in the rig as detached groups so callers need no change).
+- G16: the brass half-ring is replaced by a small dark notched sector under the hub; the spark and throttle levers are flat black bars with ball ends, same pivots and motion.
+- G19: `STEERING_WHEEL.spokeBow` 0.012 -> 0: straight spokes, dish kept; rim, hub and `RIM_RADIUS` unchanged, so the grip planner and hands are untouched.
+- G21: 1913-16 solid brass low-fin cap (lathed lip and dome, four horns leaning in, one pair across the car) on a 2 in neck with three rivets. Sizes derived from the 2 in thread and catalogue photos, not measured.
+Not in part 1: G7 windscreen frame and raked pane, G8 lamps and gas tank, G9 bulb horn, G10 script, G11 running boards, G12 top by weather, G14 pedals, G15 hand lever, G17 dash instruments, G20 bonnet sheen (Tue 22); G13 RHD stays.
+Acceptance (part 1): from outside, no black box between hood and body, doors visible on both sides, black spokes; from the driver's seat, no ammeter, no wiper, no brass half-ring, straight spokes; seat audit and driverRig tests pass. Verified only in CI (lint, build, tests, smoke, refshots); a look on the published build is the Mac's.
+
+### C-132 - Ride lines that name absent things (CONTENT, P3)
+Found by the 21 Dec Duet pass reading Gemini's 20 Dec passes (2a83165, C-130): the cruising and horn pools still claim surroundings that are not always there: Mrs Kensington 'Look at the fine Whitestone carving about the town' (plays on Cape Wanbrow and the paddocks), Tommy 'Make that brass trumpet echo off every chimney in town' and 'Bet half the parish just jumped out of their boots', Captain Pike 'She's logging a fair gale under this canvas' (the hood is down in fine weather, C-131 G12). Fix: reword those lines in the same voices so they name nothing outside the car, or only what is always near it (the road, the motor, the weather). String literals in `pickPassengerRideLine` only.
 
 ### U-062 - Harnessed horses still use the old code-built horse (CONTENT, P2)
 Gilles, 19 Dec ~22:18 NZ, postcard at Cape Wanbrow Signal Ridge (published c7dd908): the produce dray's horse is the old blocky white rig. Code on c7dd908: oamaruTraffic.ts:1914 adopts 'horse-draught-1914' only for the loose horses (rig built at :1899, harnessed=false); the harnessed horses at :799 and :3209 (and the rig at :3530) still call charPool.buildHorse() with no generated mesh. PR #53 was scoped to the loose horses as the quadruped pilot.

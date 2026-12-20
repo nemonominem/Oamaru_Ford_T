@@ -17,7 +17,6 @@ The interactive tables below are generated directly from the simulation's contro
 | `H` | Brass bulb horn | Sounds the horn and alerts nearby traffic or pedestrians |
 | `P` | Passenger | Boards a waiting passenger or unloads an onboard passenger |
 | `L` | Headlamps | Toggles headlamps manually (auto-lights at dusk, night, rain, or snow) |
-| `V` | Windscreen wiper | Turns the windscreen wiper on or off |
 | `Hold R` (`2.5 s`) | Reset car | Resets the Model T to Harbour Street start; brief taps are ignored |
 | `M` | Map & Journal | Opens or closes the pausing **Journal** tab |
 | `U` | HUD level | Cycles **Full** and **Minimal** HUD (keeps the speedometer pill visible) |
