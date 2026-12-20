@@ -3,7 +3,7 @@
 // Period (HISTORY.md H-024, H-072): a 15-inch wheel with a wooden rim on a four-spoke iron spider, both painted
 // black in 1914 (fordmodelt.net 1914 and 1916 pages, MTFCA); the brass spider and varnished rim are 1909-1913.
 // Gilles's second reference photo (brass spider) is an earlier car. The spokes are dished: the hub sits below the rim plane on the column
-// top, and each spoke bows a little sideways as it runs out to the rim. The spark and throttle quadrant sits under
+// top, and each spoke runs straight out to the rim (C-131 G19, Gilles's reference 19 Dec: no S-curve). The spark and throttle quadrant sits under
 // the wheel on the column (modelTGeometry.ts).
 //
 // Everything that touches the wheel reads these numbers: the rim mesh, the skinned driver's IK
@@ -28,8 +28,9 @@ export const STEERING_WHEEL = {
   spokeThickness: 0.009,
   /** The hub sits this far below the rim plane (towards the column), giving the dished spider. */
   dish: 0.034,
-  /** Sideways bow of each spoke at mid-length, in the wheel plane. */
-  spokeBow: 0.012,
+  /** Sideways bow of each spoke at mid-length, in the wheel plane. 0 since C-131 G19: straight spokes, dish kept
+   *  (was 0.012, which read as swooping S-curves from the cockpit camera). */
+  spokeBow: 0,
   hubRadius: 0.031,
   hubHeight: 0.03,
 } as const;
