@@ -325,6 +325,7 @@ IDs are never reused. Each reporter numbers their own entries (C-001, C-002, ...
 | U-062 | 2026-12-19 | CONTENT | P2 | Harnessed horses (drays, carts) still use the old code-built horse; only the grazing loose horses got the generated horse-draught-1914 (PR #53) | open | M, Duet: oamaruTraffic.ts, characterModels.ts, skinnedFigure.ts |
 | U-063 | 2026-12-19 | BUG | P2 | Knocked-down bagpiper lands inside a crate on the road (body, pipes and tartan merged with the box) | open | S, Duet: src/sim/oamaruTraffic.ts (piper knockdown block ~5946-5966 and recovery ~5928-5936) |
 | U-064 | 2026-12-19 | BUG | P2 | Driver view: arms float with no body; looking down shows sleeves ending in mid-air, no chest, lap or legs | open | S-M, Duet: src/sim/driverRig.ts (+ cockpit camera near plane in OamaruViewport.tsx if needed) |
+| C-130 | 2026-12-20 | CONTENT | P3 | Passenger ride lines named streets or buildings anywhere in town and used modern slang (drift, donut, tarmac) | fixed-unverified | S, Gemini |
 
 ## Details
 

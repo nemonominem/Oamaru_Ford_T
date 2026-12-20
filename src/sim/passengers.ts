@@ -565,7 +565,7 @@ export function pickPassengerRideLine(
         'Baa-aa-aaa! Slow down before Constable Finch shears my wool licence!',
       ],
       horn: [
-        'Baa! Honk back at old Toby the collie—show him who rides up front now!',
+        'Baa! Honk away—show every farm dog who rides up front now!',
         'Maaa! That brass horn harmonizes splendidly with my baritone bleat!',
       ],
       skid: [
@@ -598,7 +598,7 @@ export function pickPassengerRideLine(
         'Goodness gracious! Kindly steer around the craters—my sponge cake is trembling!',
       ],
       speeding: [
-        'Mercy me! Twenty miles an hour?! My poor pearls are flying backwards!',
+        'Mercy me! Such headlong haste! My poor pearls are flying backwards!',
         'Slow down at once, driver! Ladies do not travel at hurricane velocity!',
       ],
       horn: [
@@ -615,8 +615,8 @@ export function pickPassengerRideLine(
       ],
       slow_cruise: [
         'How utterly civilized. Nearly as smooth as a railway parlour car.',
-        'Look at the fine Whitestone carving along Thames Street—lovely afternoon for a drive.',
-        'Do keep an eye out for my friend Evelyn near the Opera House steps.',
+        'Look at the fine Whitestone carving about the town—quite the finest stonework!',
+        'Do keep a genteel pace, driver—one never knows which acquaintance might be promenading.',
       ],
       race_pressure: [
         'Good heavens! Loose oak casks rolling across a public thoroughfare—most unseemly!',
@@ -630,19 +630,19 @@ export function pickPassengerRideLine(
     const pools: Record<PassengerRideEvent, string[]> = {
       bump: [
         'WOOHOO!! Did you feel the front springs bottom out?! Hit another pothole!',
-        'AWESOME! My Latin textbook just flew out onto the running board—good riddance!',
+        'RIPPING! My Latin textbook just flew out onto the running board—good riddance!',
       ],
       speeding: [
-        'GO FASTER, MISTER! Give her full hand throttle—let’s beat that red touring car!',
-        'CRIKEY, THIS IS BRILLIANT! Thirty miles an hour feels like an aeroplane!',
+        'GO FASTER, MISTER! Give her full hand throttle—let’s beat the fastest motor in town!',
+        'CRIKEY, THIS IS BRILLIANT! At this pace we feel just like an aeroplane!',
       ],
       horn: [
-        'HONK IT AGAIN!! HAHA! Look at that gentleman drop his bowler hat!',
+        'HONK IT AGAIN!! HAHA! Bet half the parish just jumped out of their boots!',
         'TOOT TOOT! Best brass horn in all of North Otago!',
       ],
       skid: [
         'WHOA!! BROADSIDE SLIDE! Wait till I tell the fifth-form boys on Monday!',
-        'EPIC DRIFT! Do a donut outside the Oamaru Courthouse!',
+        'WHOA, WHAT A SLIDE! Spin her right round again, mister!',
       ],
       near_piper: [
         'HAHAHA! Look at the bagpiper sprint! Squeeze his pipes with a horn toot!',
@@ -650,8 +650,8 @@ export function pickPassengerRideLine(
       ],
       slow_cruise: [
         'Aw, why are we creeping along? Pull the throttle lever right down!',
-        'Look out, is that the Headmaster near the Post Office? Duck down!',
-        'When I grow up, I’m gonna buy a black Model T and drive it through the playground!',
+        'Look out, I hope the Headmaster isn’t watching from the corner! Duck down!',
+        'When I grow up, I’m going to buy a black Model T and drive it through the playground!',
       ],
       race_pressure: [
         'WHOA!! Flying oak casks off Jock’s brewery dray—dodge ’em, mister!',
@@ -664,11 +664,11 @@ export function pickPassengerRideLine(
   // Captain Pike
   const pools: Record<PassengerRideEvent, string[]> = {
     bump: [
-      'Belay! Heavy chop off the port bow—steer clear of them macadam reefs!',
+      'Belay! Heavy chop off the port bow—steer clear of them hidden reefs!',
       'By Neptune’s beard! That pothole felt like crossing the Oamaru breakwater in a gale!',
     ],
     speeding: [
-      'Full steam ahead, Mr. Mate! She’s making twenty-five knots on a dry road!',
+      'Full steam ahead, helmsman! She’s logging a fair gale under this canvas!',
       'Steady the helm! Reef the canvas top before we take flight over Wanbrow!',
     ],
     horn: [
@@ -684,7 +684,7 @@ export function pickPassengerRideLine(
       'Ha! That Scotsman tacks faster than a harbour pilot cutter!',
     ],
     slow_cruise: [
-      'Smooth sailing, lad. Fair winds and calm tarmac down Harbour Street.',
+      'Smooth sailing, lad. Fair winds and a calm fairway ahead.',
       'Aye, Mr. Ford’s engine beats shoveling Westport coal into a donkey boiler!',
       'Keep her steady on course—I can smell the Pacific brine from here.',
     ],
