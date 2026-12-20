@@ -9,6 +9,8 @@ This document records every granular **script gag, cinematography decision, crow
 ### Varied lines (rule, Gilles 15 Dec 2026)
 - Every line that can recur in play (bystander reactions, constable warnings, grudge shouts, passenger remarks, gag punchlines) is drawn from a **pool of differently worded variants on the same idea**, not one fixed sentence, and the **same variant never plays twice in a row**. A new gag ships with at least three variants. One-off scripted lines (Arthur's tour chapters, the tutorial steps) may stay fixed.
 
+Street and passenger lines never name a place, surface, animal, or object that may not be near the car (`C-129`, `U-061`), speaking instead of the motorcar, its wheels, its tail, the town, or the street as appropriate. A slide on grass or mud is scolded as off-road, not as a skid (rule table `src/sim/badDriving.ts`, where `classifyBadDriving` ranks soft-surface slides above `skid` so the verge never triggers road-skid remarks).
+
 #### Still fixed (for Claude)
 - **`src/sim/passengers.ts` — `PASSENGERS`**: for all 5 passengers (`mechanic`, `sheep`, `lady`, `schoolboy`, `captain`), each `greetingLine`, `fullCarLine`, `dropoffSuccessLine`, `earlyUnloadLine`, and `raceDeclineLine` (non-sheep) is one fixed sentence.
 - **`src/sim/passengers.ts` — `pickPassengerRideLine`**: `mechanic` branches `bump`, `skid`, `horn`, and `near_piper` each return one fixed sentence (`mechanicLessons` also uses fixed tips at indices 1–4); the `race_pressure` pools for `lady`, `schoolboy`, and `captain` each have 1 entry (though they only ride in Pre-Race).
