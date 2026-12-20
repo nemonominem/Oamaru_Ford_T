@@ -1,4 +1,6 @@
-import { loadTrialRecords, saveTrialRecords } from './errands';
+// C-092: no storage here. The caller passes the saved records in and persists lap results itself (the viewport
+// saves when lapCount rises), so physics runs the same in Node, on a server or in a replay.
+import type { StoredTrialRecords } from './errands';
 import {
   CIRCUIT_CHECKPOINTS,
   OAMARU_LANDMARKS,
@@ -167,11 +169,12 @@ function engineTorqueNm(rpm: number, throttle: number, sparkAdvance: number): {
   };
 }
 
-export function createInitialVehicleState(): VehicleState {
+export function createInitialVehicleState(
+  records: Pick<StoredTrialRecords, 'bestLapSec'> = { bestLapSec: null }
+): VehicleState {
   const startX = -56;
   const startZ = 0;
   const startTerrain = getTerrainSample(startX, startZ);
-  const records = loadTrialRecords();
 
   return {
     x: startX,
@@ -886,12 +889,7 @@ export function stepVehiclePhysics(
       state.lastLapSec = state.currentLapSec;
       state.bestLapSec =
         state.bestLapSec === null ? state.currentLapSec : Math.min(state.bestLapSec, state.currentLapSec);
-      const prevRec = loadTrialRecords();
-      saveTrialRecords({
-        bestLapSec: state.bestLapSec,
-        bestCourtesy: Math.max(prevRec.bestCourtesy, Math.round(state.courtesyScore)),
-        errandsCompleted: prevRec.errandsCompleted,
-      });
+      // The best lap is saved by the caller when it sees lapCount rise (C-092).
       state.lapCount += 1;
       state.currentLapSec = 0;
       state.nextSector = 1;
