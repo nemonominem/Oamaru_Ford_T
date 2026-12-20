@@ -68,6 +68,26 @@ jobs:
           REFSHOTS_LOG: '1'
           REFSHOTS_BASELINE: tools/visual/budget-baseline.json
 
+      # Driver view and outside views of the player's car (U-057, C-131): before/after evidence for car and cockpit
+      # changes. COCKPIT_LOG=1 prints each shot as base64 JPEG in the log for reviewers without the artifact.
+      - name: Car and cockpit shots (tools/visual/cockpitshots.mjs)
+        run: |
+          curl -sf http://localhost:4173/ > /dev/null || (npx vite preview --port 4173 --strictPort & for i in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && break; sleep 1; done)
+          node tools/visual/cockpitshots.mjs
+        env:
+          BASE_URL: http://localhost:4173
+          COCKPIT_OUT: cockpit-output
+          COCKPIT_LOG: '1'
+
+      - name: Keep car and cockpit shots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: car-cockpit-shots
+          path: cockpit-output/
+          if-no-files-found: ignore
+          retention-days: 30
+
       - name: Keep visual reference shots
         if: always()
         uses: actions/upload-artifact@v4
