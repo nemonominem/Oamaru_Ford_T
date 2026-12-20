@@ -1302,8 +1302,8 @@ export default function App() {
           triggerHandCrank(vehicleStateRef.current, controlModeRef.current, controlsRef.current.sparkAdvance);
         } else if (e.code === 'KeyL') {
           handleToggleHeadlights();
-        } else if (e.code === 'KeyV') {
-          handleToggleWiper();
+          // KeyV (windscreen wiper) was removed with the wiper itself: not 1914 equipment (C-131 G6). The saved
+          // view.wiperOn flag stays readable so old saves still load.
         } else if (e.code === 'KeyU') {
           handleToggleHUD();
         } else if (e.code === 'KeyK') {

@@ -29,7 +29,7 @@
 
 ### Dynamic Climate, Seasons & Time of Day (`src/sim/climate.ts`)
 - **Southern Hemisphere Astronomy (45.1°S)**: Day-of-year (`1–365`) controls accurate Oamaru daylight duration (summer ~15.4h vs winter ~8.8h) and diurnal ambient temperature.
-- **Five Weather Modes + Auto**: `Sunny`, `Overcast`, `Coastal Rain` (wet road reflections, reduced grip, active windscreen wiper), `Winter Snow` (snow-covered roofs/ground, breath/cold cranking), and `Nor'wester Wind`, plus seasonal `Auto` selection.
+- **Five Weather Modes + Auto**: `Sunny`, `Overcast`, `Coastal Rain` (wet road reflections, reduced grip; no wiper, which a 1914 Touring did not have), `Winter Snow` (snow-covered roofs/ground, breath/cold cranking), and `Nor'wester Wind`, plus seasonal `Auto` selection.
 - **Time Presets**: Dawn, Noon, Dusk, and Night with flickering 1914 cast-iron **municipal gas streetlamps** (`H-009`), telegraph/telephone poles with glass insulators (no municipal electricity mains in 1914, `H-003`), magneto-lit brass headlamps, and glowing shopfront windows.
 
 ### Traffic, Wildlife & Street Interactions (`src/sim/oamaruTraffic.ts`)
