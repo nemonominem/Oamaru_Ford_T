@@ -1,3 +1,24 @@
+## Re-dating 20 Dec 15:16 NZ (15:16 Work pass; SKILL §2h.3). Supersedes the dates of the same items in the two blocks below
+Sun 20 was a lean Duet day (QA + PR #58 only), so every Sun 20 build item slipped; Mon 21 returns to 3-4 PRs (USAGE: week on pace). Capacity used: ~3 Duet build items a day, an L counting as two. The 09:16 Duet pass copies this block into the ISSUES.md Schedule in its next docs PR without re-planning.
+| New date | Item (was) | Note |
+|---|---|---|
+| Mon 21 Dec, Duet | Model T Touring part 1 WIDENED: P-10 G1-G6 + P-19 G16, G19, G21 (was Sun 20) | first item; P-10/P-19 get their C- row (next free C-130 unless Gemini pass 2 takes it tonight: then C-131) |
+| Mon 21 Dec, Duet | C-092 remaining part (L) (unchanged) | prerequisite of the C-098 bake-off |
+| Mon 21 Dec, 15:16 Work | P-6 visual critic PoC, CUT to the injected-defect half: 10 defect pairs, one critic model, rubric file, critic.json; pass if >= 9/10 found (was Sun 20 and Sat 19 15:16) | slipped twice: the full PoC (calibration pairs, two models, 3 reruns, cost) does not fit a 20-30 min pass; the rest needs its own session (question to Gilles) |
+| Tue 22 Dec, Duet | Model T Touring part 2 WIDENED: P-10 G7-G12 + P-19 G14, G15, G17, G20 (was Mon 21) | after part 1; then re-check carFootprint.ts (C-123) |
+| Tue 22 Dec, Duet | U-064 cockpit body (was Mon 21, fallback Tue 22) | with part 2 (feet on the G14 pedals) |
+| Tue 22 Dec, Duet | U-063 piper landing (unchanged) | S |
+| Wed 23 Dec, Duet | C-098 contact engine bake-off with U-051, U-055, C-014, C-015 as test cases (was Tue 22) | Tue 22 is full; needs C-092 merged (Mon 21); if not merged, Thu 24 |
+| Wed 23 Dec, Duet | C-097 part 1 engine and bulb horn (was Mon 21) | after the Model T rebuild, as its row says |
+| Thu 24 Dec, Duet (Thursday sweep) | C-026 railway part 2 (was Wed 23); C-126 POV 1 (was Wed 23); U-047 Baa-bara legs (was Sun 20, Sat 19) | sweep credit after the 16:00 reset |
+| Thu 24 Dec, Duet thread | P-14 mocap A/B + foot-slide rule, with C-127 POV 2 CMU walks beside it (P-14 undated; C-127 was Blender row Sun 20) | one Claude session; licence check first (repo is public) |
+| Fri 25 Dec, Duet | U-019 cats (was Wed 23); C-044 check-or-close as covered by refshots (was Thu 24) | U-019 after U-047 |
+| Sat 26 Dec, Duet | C-093 part 1 (was Thu 24); U-062 harnessed horses (was Thu 24 provisional) | U-062 only after P-14's leg re-key and foot-slide rule |
+| Sat 26 Dec, Blender | passenger outfits on `figure`, lady first (was Blender row Sun 20) | |
+| Sun 27 Dec, Duet | C-093 part 2 (was Fri 25); C-043 input replays (was Fri 25) | |
+| Mon 28 Dec, Duet | C-033 recording frame rate (was Sat 26) | |
+Gemini evening slices: text, docs and voice pools only (tonight: TOUCHES rule, passenger ride lines, pools to four). None of the rows above is Gemini-safe.
+
 ## Added 19 Dec 23:55 NZ (Gilles, live: "Please get it into the pipeline"; his play-test reports of 19 Dec evening, PENDING P-15 to P-19)
 Dated by the evening session at Gilles's request; the 15:16 pass on Sun 20 confirms or re-dates (SKILL §2h.3). The next 09:16 Duet docs PR allocates real IDs (Gilles's reports = U-, next free after U-061) and copies this block into the ISSUES.md Schedule. None of these is Gemini-safe.
 | New date | Item | Note |

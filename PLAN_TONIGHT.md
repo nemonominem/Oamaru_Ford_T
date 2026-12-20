@@ -1,10 +1,15 @@
-# PLAN_TONIGHT.md - Sun 20 Dec 2026 evening Mac run (21:16 NZ) - DRAFT
+Finalised 15:16 20 Dec 2026
+
+# PLAN_TONIGHT.md - Sun 20 Dec 2026 evening Mac run (21:16 NZ) - FINAL
+
+**15:16 check (Work pass, runs/2026-12-20-1516.md):** PR #58 MERGED, main = **44d13cc**, CI green (Type check, build, sim tests, browser smoke, 20:38Z 19 Dec). 0 open PRs on main (PRs #36, #39, #41 merged 18 Dec), so the forbidden list needs no addition; the ~55 old claude/*, fix/*, docs/* branches on GitHub have no open PR and were not diffed. Live = 17b4014 v1.9.5 (loads, 0 console errors, 0 page errors at 15:20): main is ahead, so **republish 44d13cc once before pass 1**. Premises checked on 44d13cc: `src/sim/badDriving.ts` exists (62 lines; pass 1 reads it); `TOUCHES.md` has "### Varied lines (rule, Gilles 15 Dec 2026)"; `pickPassengerRideLine` at passengers.ts:508 still holds Tommy 'EPIC DRIFT! Do a donut outside the Oamaru Courthouse!' (l.645) and Pike '...calm tarmac down Harbour Street.' (l.687), so pass 2 is ON; ride pools hold 1-3 lines, so pass 3's premise holds. Volume: 3 S passes, well inside Gemini's day. Pass 2's new row takes **C-130** (C-129 is the last C- row; U-064 the last U- row). No Gemini pass added from today's research: the findings (P-20 speed by-law 1912, P-21 Post Office quarters) are in PENDING, not yet in HISTORY.md, and Gemini lines must cite HISTORY.md. Mac voice checks were NOT run at 15:16 (pane hidden; a raw test utterance fired onend without onstart): they stay tonight's check 2, pane visible only. Model T Touring part 1 is re-dated Mon 21 (SCHEDULE.md, 20 Dec 15:16 block).
+
 
 DRAFT written Sun 20 Dec ~09:45 NZ by the 09:16 Duet pass (cloud channel thread; runs/2026-12-20-am.md). The 15:16 Work pass checks each item (premise, files, volume; PIPELINE rule 7) and finalises this file. Replaces the Sat 19 plan.
 
 Main at the time of writing = **17b4014** (Gemini pass 4 last night, live). This pass opened **PR #58** (U-061 part 2 + U-062..U-064 rows + schedule copy): https://github.com/nemonominem/Oamaru_Ford_T/pull/58 . Status at the end of runs/2026-12-20-am.md. If it has merged, main is its merge commit: use the main SHA you see after Step 1 Pull in each prompt, and republish once before pass 1 (it changes code). Live = **17b4014 v1.9.5**.
 
-Open items carried (not for Gemini): drays on the quay road pass through the harbour shunter (U-059 note; give-way not built); the 1914 harbour track plan is unconfirmed (H-018/H-073: layout inferred). Model T Touring part 1 (P-10 + P-19 G16/G21) did not run today (lean day: QA + 1 PR); the 15:16 pass re-dates it (Mon 21 with part 2, or Mon 21 part 1 and Tue 22 part 2).
+Open items carried (not for Gemini): drays on the quay road pass through the harbour shunter (U-059 note; give-way not built); the 1914 harbour track plan is unconfirmed (H-018/H-073: layout inferred). Model T Touring part 1 (P-10 + P-19 G16/G21) did not run today (lean day: QA + 1 PR); re-dated by the 15:16 pass: part 1 Mon 21, part 2 Tue 22.
 
 **Turn-taking (SKILL §2f):** set pipeline/lease.json before the first AI Studio step and clear it at the end; Discard a quota-cut pass (never Save).
 
@@ -35,4 +40,4 @@ Every prompt opens: "Pull main first; the workspace must be at main <sha>. Do no
 The 15:16 pass may add Gemini-safe text items (Help topics, TOUCHES, voice pools outside the forbidden list). If the quota is left after the last pass, stop: nothing outside this plan (SKILL §2e.4).
 
 ## Research slice (Mac, if time; carried)
-Still open: an Oamaru speed by-law text or figure (P-3), Saturday shop hours and the Thursday half-holiday (H-028), Post Office clock quarters and night silence (P-1), any 1914 photo placing an H-062 trader on Thames St, a dated 1913-15 photo of the Model T radiator cap (P-19 G21), and the 1914 harbour track plan (H-018/H-073).
+Found at 15:16: PENDING P-20 (Feb 1912 the Borough Council REJECTED a motor speed by-law; a corner by-law existed) and P-21 (1903 design: quarters chimed on four bells, hour bell, gas-lit dials). Still open: the Oamaru corner by-law text (P-3/P-20), any 1914 speed by-law, Saturday shop hours and the Thursday half-holiday (H-028), Post Office clock quarters in 1914 and night silence (P-1/P-21), any 1914 photo placing an H-062 trader on Thames St, a dated 1913-15 photo of the Model T radiator cap (P-19 G21), and the 1914 harbour track plan (H-018/H-073).
