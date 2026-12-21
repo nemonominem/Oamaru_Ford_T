@@ -519,16 +519,40 @@ export function pickPassengerRideLine(
 
   if (id === 'mechanic') {
     if (safeEvt === 'bump') {
-      return "Crikey, what a crater! Good thing Henry built these axles out of vanadium steel—watch those potholes!";
+      const pool = [
+        "Crikey, what a crater! Good thing Henry built these axles out of vanadium steel—watch those potholes!",
+        "Easy over those bumps, driver—them transverse leaf springs do honest work, not miracles!",
+        "Steady on! Keep a light grip on the rim or a knock like that will rattle your fillings loose!",
+        "Mind the chassis! Henry’s planetary bands and frame are tough as boot leather, no need to test ’em all at once!",
+      ];
+      return pool[cursor % pool.length];
     }
     if (safeEvt === 'skid') {
-      return "Whoa! Counter-steer gently and lift off the hand throttle—never stamp the brake mid-skid!";
+      const pool = [
+        "Whoa! Counter-steer gently and lift off the hand throttle—never stamp the brake mid-skid!",
+        "Easy there! Back off the throttle lever under the wheel and let the rear tyres settle!",
+        "Gentle hands, driver! Stamping the brake pedal locks the rear hubs and spins the tail right round!",
+        "Steady on! Ease off that spark and throttle a touch, and point the nose where you want her to go!",
+      ];
+      return pool[cursor % pool.length];
     }
     if (safeEvt === 'horn') {
-      return "Lovely brass bulb horn! Gives the horses fair warning before we chug past!";
+      const pool = [
+        "Lovely brass bulb horn! Gives the horses fair warning before we chug past!",
+        "Good firm honk! A simple brass reed and rubber bulb—never runs flat like some fancy contraption!",
+        "Right clear note on that horn! Keep a hand ready on the bulb whenever you’re coming up blind!",
+        "That’s the ticket! One sharp squeeze tells folks Henry’s finest is coming through!",
+      ];
+      return pool[cursor % pool.length];
     }
     if (safeEvt === 'near_piper') {
-      return "Hear old Angus on the pipes? Keep wide of him—his knees move faster than a Model T in Low!";
+      const pool = [
+        "Hear old Angus on the pipes? Keep wide of him—his knees move faster than a Model T in Low!",
+        "Mind the bagpiper! He’s louder than a dry planetary band, and twice as stubborn about giving way!",
+        "Give Angus plenty of elbow room! Even with the hand throttle wide open, I wouldn’t wager on beating those heels!",
+        "Easy past the tartan fellow! We’ve got thermosyphon cooling, but I reckon his drones run hotter than our radiator!",
+      ];
+      return pool[cursor % pool.length];
     }
     const mechanicLessons = [
       getMechanicLiveLesson(state, controlMode, 99, touchActive),

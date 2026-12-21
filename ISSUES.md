@@ -349,6 +349,7 @@ IDs are never reused. Each reporter numbers their own entries (C-001, C-002, ...
 | C-130 | 2026-12-20 | CONTENT | P3 | Passenger ride lines named streets or buildings anywhere in town and used modern slang (drift, donut, tarmac) | fixed-unverified | S, Gemini |
 | C-131 | 2026-12-21 | VISUAL | P2 | Player car does not match a 1914 Model T Touring (qa PENDING P-10 G1-G12 and P-19 G14-G21, Gilles 18-19 Dec: "That is the model we must have here"; "the shape and the instruments attached to it") | part 1 fixed-unverified | Part 1 (Claude, 21 Dec): G1 inset doors and rounded rear quarters, G2 no cowl (hood to a wooden dash with a brass edge, windscreen on the dash), G3 black spokes, G5 no ammeter, G6 no wiper, G16 small dark notched quadrant with flat black levers, G19 straight wheel spokes, G21 low-fin brass radiator cap on a riveted neck: `src/sim/modelTGeometry.ts`, `src/sim/steeringWheel.ts`. Part 2 (Tue 22): G7-G12, G14, G15, G17, G20 |
 | C-132 | 2026-12-21 | CONTENT | P3 | Passenger ride lines still name things that may not be near the car (C-129 rule): Mrs Kensington 'Whitestone carving about the town' and Tommy 'every chimney in town', 'half the parish' play in the countryside; Captain Pike 'under this canvas' with the hood down | fixed-unverified | S, Gemini: string literals in `pickPassengerRideLine` only, Gemini 2026-12-21 |
+| C-133 | 2026-12-21 | CONTENT | P3 | Arthur's bump, skid, horn and piper ride lines were one fixed sentence each (Varied lines rule, Gilles 15 Dec) | fixed-unverified | S, Gemini |
 
 ## Details
 
