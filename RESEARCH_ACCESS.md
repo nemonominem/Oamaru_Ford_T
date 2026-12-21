@@ -22,4 +22,4 @@ Which route reaches each research site. Routes: **API** = WebFetch to a JSON API
 ## Bot checks (Gilles, 19 Dec 2026 ~16:00 NZ: "Yes", to asking him on the card in scheduled runs)
 - When Papers Past (or another research source) shows a bot check in any pass, scheduled or live, do not stop: bring the check's tab to the front and call the browser's own check tool (built-in browser: request_page_check), alone, so Gilles answers on the card. With his yes, try that one check with the check's own controls; if it passes, carry on the research. With no answer or a no, log it and move on to the next step; do not work around the check.
 - First pass of this rule: 19 Dec 15:16 pass, Papers Past hCaptcha passed in the built-in browser; findings in PENDING P-11.
-
+- The 15:16 pass opens these sites only after its plan is pushed (Gilles, 21 Dec 2026; PIPELINE rule 10): the card can wait hours for an answer.

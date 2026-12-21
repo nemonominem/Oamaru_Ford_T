@@ -15,7 +15,7 @@ Why: Mon 21 did C-131 part 1 and one slice of C-092; the rest of C-092 part 1 (L
 | Sun 27 Dec, Duet | C-093 part 1 (L); U-062 harnessed horses (both were Sat 26) | |
 | Mon 28 Dec, Duet | C-093 part 2 (L); C-043 input replays (both were Sun 27) | |
 | Tue 29 Dec, Duet | C-033 recording frame rate (was Mon 28); U-021 recording starts in the pause sheet (was Sat 12); C-107 clock half: Post Office quarters and hours on the game clock (was undated) | C-107 clock half unblocked by P-21 + P-22; churches half stays research first |
-| own session, waits on Gilles | P-6 visual critic, second half (first half DONE today: 10/10, 0 false alarms) | real pairs, two models, 3 reruns, cost |
+| own session, approved by Gilles 21 Dec 22:00 NZ, no date yet | P-6 visual critic, second half (first half DONE today: 10/10, 0 false alarms) | brief: research/visual-critic-poc-2026-12-21/BRIEF-second-half.md; auto mode refused to schedule it, Gilles starts or allows it |
 
 **Old dated rows that no earlier re-dating picked up** (still open on the ledger; the 19 and 20 Dec reports missed them). Provisional dates, P1 first; the 09:16 Duet routine ends 8 Jan 2027:
 | New date | Item (old date) | Note |

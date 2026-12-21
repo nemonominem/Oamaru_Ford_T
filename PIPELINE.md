@@ -26,6 +26,8 @@ Thursday: before the Duet reset, the Duet chat spends what is left of the week's
 
 9. **Every run report lists blocked PRs and overdue items** (Gilles, 18 Dec 2026, SKILL.md §2h): every open PR that is not merging and why, and every planned item past its date and not done. Never leave these out of a run check.
 
+10. **The 15:16 pass does research last** (Gilles, 21 Dec 2026: "yes"): checks, plan and run log are committed and pushed first; only then may it open a site that can show a bot check. On 21 Dec an unanswered check card held the whole pass for four hours. Findings go in a second commit; they change PLAN_TONIGHT.md only before 20:45 NZ with the lease free.
+
 ## Visual overhaul series (16 Dec 2026)
 
 C-116 to C-121 (stone, light, dust, sea), planned in `plans/visuals/OVERHAUL.md` on main. Built by the 09:16 Duet pass, one PR a day; C-116 is a proof of concept on one Thames Street block; its gate is decided by Claude Work (the 15:16 drift check and reference shots), not by Gilles (rule 8). The 15:16 pass applies the scope-drift check (SKILL.md §2g, OVERHAUL.md §6). Gemini stays off the series files (SKILL.md §2g.3).
