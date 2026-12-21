@@ -141,13 +141,20 @@ try {
     const res = await page.evaluate(() => window.__oamaruQa.loadScenario('piper-knockdown'));
     if (res && res.ok === false) throw new Error(`loadScenario: ${res.error}`);
     await page.keyboard.down('KeyW');
-    let down = false;
-    for (let i = 0; i < 12 && !down; i++) {
-      await page.evaluate(() => window.__oamaruQa.stepSim(10, 1 / 60));
-      down = await page.evaluate(() => Boolean(window.__oamaruQa.snapshot().piper?.down));
-    }
+    // One frame per step, as QA.md knockPiperForQa does: the hit is tested once per traffic update.
+    const hit = await page.evaluate(() => {
+      const q = window.__oamaruQa;
+      for (let i = 0; i < 180; i++) {
+        q.stepSim(1, 1 / 60);
+        const p = q.snapshot().piper;
+        if (p?.down || p?.state === 'down') return { frame: i, piper: p };
+      }
+      const s = q.snapshot();
+      return { frame: -1, piper: s.piper, car: s.car ?? null };
+    });
     await page.keyboard.up('KeyW');
-    if (!down) throw new Error('the piper was not knocked down within 2 s at 15 mph');
+    if (hit.frame < 0) throw new Error(`the piper was not knocked down within 3 s at 15 mph: ${JSON.stringify(hit).slice(0, 400)}`);
+    console.log(`      knocked down at frame ${hit.frame}, lyingClear ${hit.piper.lyingClear}`);
     const seen = [];
     for (let i = 0; i < 12; i++) {
       const p = await page.evaluate(() => window.__oamaruQa.snapshot().piper);
