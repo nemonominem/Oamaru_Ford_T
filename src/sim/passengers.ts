@@ -564,19 +564,19 @@ export function pickPassengerRideLine(
       ],
       speeding: [
         'BAAA! Ears flapping in the slipstream—we’re faster than a border collie!',
-        'Baa-aa-aaa! Slow down before Constable Finch shears my wool licence!',
+        'Baaa! Slow down before this breeze shears my curls right off!',
         'Baaa-aa! My fringe is swept quite back over my ears!',
         'Maaa! This brisk pace is positively ruffling my finest fleece!',
       ],
       horn: [
-        'Baa! Honk away—show every farm dog who rides up front now!',
+        'Baa! Honk away—show everyone who rides up front now!',
         'Maaa! That brass horn harmonizes splendidly with my baritone bleat!',
         'Baa! A lovely brass note—though my own bleat carries further!',
         'Maaa! Spare my ears—that bulb honks loud enough to wake a paddock!',
       ],
       skid: [
         'BAAA! Hooves don’t grip tufted leather when you drift round corners like that!',
-        'Maaaa-aa! Sideways through the whole town—I regret skipping breakfast tussock!',
+        'Maaaa-aa! Sideways all over the place—I regret skipping breakfast tussock!',
         'Baaa! Sideways again—I am clinging to this seat with every hoof!',
         'Maaa! Kindly point the radiator forward—I regret leaving the gate unlocked!',
       ],
@@ -606,7 +606,7 @@ export function pickPassengerRideLine(
   if (id === 'lady') {
     const pools: Record<PassengerRideEvent, string[]> = {
       bump: [
-        'Oh heavens above! My floral hat just struck the canvas canopy!',
+        'Oh heavens above! My floral hat just flew clean off my pins!',
         'Goodness gracious! Kindly steer around the craters—my sponge cake is trembling!',
         'Oh dear me! Do try to cushion those jolts—my hatpin is quite askew!',
         'My word! A gentlewoman’s parasol is not meant to rattle like crockery!',
@@ -619,7 +619,7 @@ export function pickPassengerRideLine(
       ],
       horn: [
         'Oh! Must you blast that brass trumpet so near my ear, young man?',
-        'Well—at least the merchants know someone of distinction is approaching!',
+        'Well—at least no one can claim they did not hear us approaching!',
         'Dear me, that brass honk is frightfully loud—scarcely proper drawing-room conduct!',
         'Really, driver, one crisp toot is quite sufficient to announce our arrival!',
       ],
@@ -637,7 +637,7 @@ export function pickPassengerRideLine(
       ],
       slow_cruise: [
         'How utterly civilized. Nearly as smooth as a railway parlour car.',
-        'Look at the fine Whitestone carving about the town—quite the finest stonework!',
+        'How pleasant to ride at a civilised pace—one can scarcely feel the breeze against one’s hat!',
         'Do keep a genteel pace, driver—one never knows which acquaintance might be promenading.',
         'Quite delightful—a calm breeze and not a single drop of tea spilled.',
       ],
@@ -661,15 +661,15 @@ export function pickPassengerRideLine(
         'BLIMEY! Felt like leaping off a haycart—find another big bump, mister!',
       ],
       speeding: [
-        'GO FASTER, MISTER! Give her full hand throttle—let’s beat the fastest motor in town!',
+        'GO FASTER, MISTER! Give her full hand throttle—let’s make this motor really fly!',
         'CRIKEY, THIS IS BRILLIANT! At this pace we feel just like an aeroplane!',
         'HURRAH! We’re tearing along faster than the downhill express!',
         'STEADY ON—NO, ACTUALLY GO FASTER! My hair’s standing straight on end!',
       ],
       horn: [
-        'HONK IT AGAIN!! HAHA! Bet half the parish just jumped out of their boots!',
+        'HONK IT AGAIN!! HAHA! That brass hooter nearly rattled my teeth out!',
         'TOOT TOOT! Best brass horn in all of North Otago!',
-        'HONK IT! Make that brass trumpet echo off every chimney in town!',
+        'HONK IT! Give that rubber bulb a proper squeeze—let’s hear the brass roar!',
         'Give that hooter another squeeze! Better than banging a tin drum at playtime!',
       ],
       skid: [
@@ -686,7 +686,7 @@ export function pickPassengerRideLine(
       ],
       slow_cruise: [
         'Aw, why are we creeping along? Pull the throttle lever right down!',
-        'Look out, I hope the Headmaster isn’t watching from the corner! Duck down!',
+        'Look out, I hope the Headmaster isn’t spying us from afar! Duck down!',
         'When I grow up, I’m going to buy a black Model T and drive it through the playground!',
         'Aw, we’re crawling slower than my arithmetic lesson—open that throttle lever!',
       ],
@@ -710,8 +710,8 @@ export function pickPassengerRideLine(
       'Steady as she goes! That knock rattled every bolt in the rigging!',
     ],
     speeding: [
-      'Full steam ahead, helmsman! She’s logging a fair gale under this canvas!',
-      'Steady the helm! Reef the canvas top before we take flight over Wanbrow!',
+      'Full steam ahead, helmsman! She’s making brisk headway through this breeze!',
+      'Steady the helm! Ease the throttle before this iron craft takes flight into the clouds!',
       'Ease her back a touch, helmsman—we’re carrying more sail than she likes!',
       'Blimey, she’s boiling along like a coaster running before a southerly!',
     ],
