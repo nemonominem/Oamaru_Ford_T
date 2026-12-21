@@ -45,6 +45,8 @@ export interface ModelTRig {
   headlightCones: [THREE.Mesh, THREE.Mesh];
   coolingFan: THREE.Group;
   setHighlightedInstrument: (key: ModelTInstrumentKey | null, elapsed: number) => void;
+  /** C-131 G12: the canvas top is up (rain, snow) or folded behind the rear seat (fine weather). */
+  setTopUp: (up: boolean) => void;
   setOccupantMode: (mode: 'player-driver' | 'arthur-driver' | 'handover', isFirstPerson: boolean) => void;
   updateOccupants: (
     speedMps: number,
@@ -100,6 +102,10 @@ export function buildFordModelT(
       clearcoatRoughness: 0.16,
     })
   );
+
+  // C-131 G20 (P-19 driver's view over the bonnet): the bonnet should read black in sun; the sky reflection made it
+  // mid blue-grey. Same enamel, weaker environment reflection.
+  blackPaint.envMapIntensity = 0.55;
 
   const fenderPaint = track(
     new THREE.MeshPhysicalMaterial({
@@ -587,23 +593,43 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   rearSeatBack.rotation.x = -0.15;
   chassisGroup.add(rearSeatBack);
 
-  // 4. Windshield with Brass Frame. C-131 G2: it stands on the dash (z 0.21), its bottom just above the hood crown.
-  // Frame colour and the raked lower pane are G7 (part 2).
-  const wsFrameLeft = new THREE.Mesh(track(new THREE.CylinderGeometry(0.015, 0.015, 0.56, 8)), polishedBrass);
+  // 4. Windshield. C-131 G2: it stands on the dash (z 0.21), its bottom just above the hood crown.
+  // C-131 G7 (qa research/model-t-1914-2026-12-18 F-9; Gilles chose the accurate 1914 screen, 18 Dec): black frame,
+  // upper pane upright, lower pane raked forward from the middle bar (its foot 0.07 m ahead of the posts).
+  const wsFrameMat = track(new THREE.MeshStandardMaterial({ color: 0x141312, roughness: 0.4, metalness: 0.2 }));
+  const wsFrameLeft = new THREE.Mesh(track(new THREE.CylinderGeometry(0.015, 0.015, 0.56, 8)), wsFrameMat);
   wsFrameLeft.position.set(0.44, 1.36, 0.21);
-  const wsFrameRight = new THREE.Mesh(track(new THREE.CylinderGeometry(0.015, 0.015, 0.56, 8)), polishedBrass);
+  const wsFrameRight = new THREE.Mesh(track(new THREE.CylinderGeometry(0.015, 0.015, 0.56, 8)), wsFrameMat);
   wsFrameRight.position.set(-0.44, 1.36, 0.21);
-  const wsFrameTop = new THREE.Mesh(track(new THREE.CylinderGeometry(0.015, 0.015, 0.90, 8)), polishedBrass);
+  const wsFrameTop = new THREE.Mesh(track(new THREE.CylinderGeometry(0.015, 0.015, 0.90, 8)), wsFrameMat);
   wsFrameTop.rotation.z = Math.PI / 2;
   wsFrameTop.position.set(0, 1.64, 0.21);
-  const wsFrameMid = new THREE.Mesh(track(new THREE.CylinderGeometry(0.012, 0.012, 0.90, 8)), polishedBrass);
+  const wsFrameMid = new THREE.Mesh(track(new THREE.CylinderGeometry(0.012, 0.012, 0.90, 8)), wsFrameMat);
   wsFrameMid.rotation.z = Math.PI / 2;
   wsFrameMid.position.set(0, 1.37, 0.21);
 
-  const wsGlass = new THREE.Mesh(track(new THREE.PlaneGeometry(0.86, 0.52)), glassMat);
-  wsGlass.position.set(0, 1.37, 0.21);
+  // Upper pane, upright (kept as `wsGlass` for the seat audit).
+  const wsGlass = new THREE.Mesh(track(new THREE.PlaneGeometry(0.86, 0.26)), glassMat);
+  wsGlass.position.set(0, 1.505, 0.21);
   wsGlass.renderOrder = 2;
-  chassisGroup.add(wsFrameLeft, wsFrameRight, wsFrameTop, wsFrameMid, wsGlass);
+  // Lower pane in its own black frame, hinged at the middle bar and raked forward.
+  const WS_RAKE = -0.26;
+  const WS_LOWER_H = 0.26;
+  const wsLower = new THREE.Group();
+  wsLower.position.set(0, 1.37, 0.21);
+  wsLower.rotation.x = WS_RAKE;
+  const wsLowerGlass = new THREE.Mesh(track(new THREE.PlaneGeometry(0.86, WS_LOWER_H)), glassMat);
+  wsLowerGlass.position.y = -WS_LOWER_H / 2;
+  wsLowerGlass.renderOrder = 2;
+  const wsLowerSideGeo = track(new THREE.BoxGeometry(0.022, WS_LOWER_H, 0.018));
+  const wsLowerL = new THREE.Mesh(wsLowerSideGeo, wsFrameMat);
+  wsLowerL.position.set(0.43, -WS_LOWER_H / 2, 0);
+  const wsLowerR = new THREE.Mesh(wsLowerSideGeo, wsFrameMat);
+  wsLowerR.position.set(-0.43, -WS_LOWER_H / 2, 0);
+  const wsLowerBottom = new THREE.Mesh(track(new THREE.BoxGeometry(0.88, 0.022, 0.018)), wsFrameMat);
+  wsLowerBottom.position.set(0, -WS_LOWER_H, 0);
+  wsLower.add(wsLowerGlass, wsLowerL, wsLowerR, wsLowerBottom);
+  chassisGroup.add(wsFrameLeft, wsFrameRight, wsFrameTop, wsFrameMid, wsGlass, wsLower);
 
   // C-131 G6: no wiper (not standard equipment in 1914, F-9). Detached group kept for the rig; never added.
   const wiperPivot = new THREE.Group();
@@ -626,11 +652,46 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
     [0.48, 1.35, -1.32],
     [-0.48, 1.35, -1.32],
   ];
+  const topUpParts: THREE.Object3D[] = [canopyRoof, rearCurtain];
   bowCoords.forEach(([bx, by, bz]) => {
     const bow = new THREE.Mesh(supportBowGeo, chassisSteel);
     bow.position.set(bx, by, bz);
     chassisGroup.add(bow);
+    topUpParts.push(bow);
   });
+
+  // C-131 G12 (findings F-8, A-f; Gilles's reference photo shows it folded): in fine weather the black top is
+  // folded down behind the rear seat, bows and canvas in one strapped bundle; up in rain and snow.
+  const foldedTop = new THREE.Group();
+  foldedTop.name = 'folded-top';
+  foldedTop.position.set(0, 1.12, -1.42);
+  const foldedCanvas = new THREE.Mesh(track(new THREE.CylinderGeometry(0.085, 0.095, 1.0, 12)), canvasTopMat);
+  foldedCanvas.rotation.z = Math.PI / 2;
+  foldedCanvas.scale.set(1, 1, 0.72);
+  foldedCanvas.castShadow = true;
+  const foldStrapGeo = track(new THREE.TorusGeometry(0.093, 0.008, 6, 16));
+  foldStrapGeo.rotateY(Math.PI / 2);
+  foldedTop.add(foldedCanvas);
+  [0.3, -0.3].forEach((sx) => {
+    const strap = new THREE.Mesh(foldStrapGeo, chassisSteel);
+    strap.position.x = sx;
+    strap.scale.set(1, 1, 0.74);
+    foldedTop.add(strap);
+  });
+  // The folded bows rest on two short irons at the body's rear corners.
+  const foldIronGeo = track(new THREE.CylinderGeometry(0.012, 0.012, 0.2, 6));
+  [0.48, -0.48].forEach((sx) => {
+    const iron = new THREE.Mesh(foldIronGeo, chassisSteel);
+    iron.position.set(sx, -0.08, 0.02);
+    iron.rotation.x = 0.5;
+    foldedTop.add(iron);
+  });
+  chassisGroup.add(foldedTop);
+  const setTopUp = (up: boolean) => {
+    for (let i = 0; i < topUpParts.length; i++) topUpParts[i].visible = up;
+    foldedTop.visible = !up;
+  };
+  setTopUp(false);
 
   // 6. Flared Mudguards (Fenders) & Running Boards (mud-tintable)
   const rbGeo = track(new THREE.BoxGeometry(0.24, 0.035, 1.24));
@@ -756,6 +817,28 @@ gl_FragColor.a *= beamShaft;`
     chassisGroup.add(lamp);
   });
 
+  // C-131 G9 (findings F-10, Gilles's reference photo): brass bulb horn on the driver's (right, -X) side, its tube
+  // running forward along the hood below the side lamp to a flared bell, the black rubber bulb by the driver's hand.
+  const hornGroup = new THREE.Group();
+  hornGroup.name = 'bulb-horn';
+  hornGroup.position.set(-0.565, 0.86, 0);
+  const hornTube = new THREE.Mesh(track(new THREE.CylinderGeometry(0.011, 0.011, 0.56, 8)), polishedBrass);
+  hornTube.rotation.x = Math.PI / 2;
+  hornTube.position.z = 0.36;
+  const hornBell = new THREE.Mesh(track(new THREE.CylinderGeometry(0.052, 0.012, 0.13, 14, 1, true)), polishedBrass);
+  hornBell.rotation.x = Math.PI / 2;
+  hornBell.position.z = 0.7;
+  const hornBulb = new THREE.Mesh(
+    track(new THREE.SphereGeometry(0.036, 12, 10)),
+    track(new THREE.MeshStandardMaterial({ color: 0x151110, roughness: 0.85, metalness: 0 }))
+  );
+  hornBulb.scale.set(1, 1, 1.35);
+  hornBulb.position.set(-0.012, 0.02, 0.03);
+  const hornBracket = new THREE.Mesh(track(new THREE.BoxGeometry(0.03, 0.05, 0.012)), polishedBrass);
+  hornBracket.position.set(0.02, 0.02, 0.17);
+  hornGroup.add(hornTube, hornBell, hornBulb, hornBracket);
+  chassisGroup.add(hornGroup);
+
   // 8. Right-Hand Drive (NZ) Steering Column, Pedals & Handbrake Lever
   // 1914: wooden rim and iron spider both painted black, black column tube; only the spark and throttle levers are
   // brass (HISTORY.md H-072, src/sim/steeringWheel.ts).
@@ -843,6 +926,31 @@ gl_FragColor.a *= beamShaft;`
   pedalBrake.position.set(-0.32, 0.56, 0.06);
   pedalBrake.rotation.x = -0.35;
   chassisGroup.add(pedalLow, pedalReverse, pedalBrake);
+  // C-131 G14 (qa PENDING P-19, Gilles's TFLclassics floor frame): each pad sits on an arm that rises through a slot
+  // in a black floor plate; three cross ribs on the pad face. Arms and ribs are children, so they move with the pad
+  // and the feet (driverRig placeFoot) keep the same targets.
+  const pedalArmGeo = track(new THREE.BoxGeometry(0.022, 0.15, 0.014));
+  const pedalRibGeo = track(new THREE.BoxGeometry(0.062, 0.007, 0.006));
+  [pedalLow, pedalReverse, pedalBrake].forEach((pad) => {
+    const arm = new THREE.Mesh(pedalArmGeo, chassisSteel);
+    arm.position.set(0, -0.135, 0.004);
+    pad.add(arm);
+    for (let r = -1; r <= 1; r++) {
+      const rib = new THREE.Mesh(pedalRibGeo, chassisSteel);
+      rib.position.set(0, r * 0.04, -0.0155);
+      pad.add(rib);
+    }
+  });
+  const pedalPlate = new THREE.Mesh(track(new THREE.BoxGeometry(0.29, 0.008, 0.2)), chassisSteel);
+  pedalPlate.position.set(-0.23, 0.504, 0.1);
+  chassisGroup.add(pedalPlate);
+  const pedalSlotGeo = track(new THREE.BoxGeometry(0.03, 0.002, 0.15));
+  const pedalSlotMat = track(new THREE.MeshBasicMaterial({ color: 0x050505 }));
+  [-0.14, -0.23, -0.32].forEach((sx) => {
+    const slot = new THREE.Mesh(pedalSlotGeo, pedalSlotMat);
+    slot.position.set(sx, 0.509, 0.1);
+    chassisGroup.add(slot);
+  });
 
   // Outer Handbrake & Clutch Lever
   const handbrakeLever = new THREE.Group();
@@ -852,11 +960,12 @@ gl_FragColor.a *= beamShaft;`
     chassisSteel
   );
   hbShaft.position.set(0, 0.22, 0);
-  const hbGrip = new THREE.Mesh(
-    track(new THREE.CylinderGeometry(0.022, 0.022, 0.08, 10)),
-    instrumentHighlightMats.handbrake
-  );
-  hbGrip.position.set(0, 0.45, 0);
+  // C-131 G15 (P-19 floor frame): a tall black lever outboard of the pedals with a flat grip, no brass.
+  instrumentHighlightMats.handbrake.color.setHex(0x141312);
+  instrumentHighlightMats.handbrake.metalness = 0.2;
+  instrumentHighlightMats.handbrake.roughness = 0.45;
+  const hbGrip = new THREE.Mesh(track(new THREE.BoxGeometry(0.02, 0.085, 0.05)), instrumentHighlightMats.handbrake);
+  hbGrip.position.set(0, 0.47, 0);
   handbrakeLever.add(hbShaft, hbGrip);
   chassisGroup.add(handbrakeLever);
 
@@ -1106,6 +1215,7 @@ gl_FragColor.a *= beamShaft;`
     headlightCones: headlightCones as [THREE.Mesh, THREE.Mesh],
     coolingFan,
     setHighlightedInstrument,
+    setTopUp,
     setOccupantMode,
     updateOccupants,
     getSeatAuditRefs: () => ({
