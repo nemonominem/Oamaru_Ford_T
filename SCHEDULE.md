@@ -1,3 +1,38 @@
+## Re-dating 21 Dec 15:16 NZ (15:16 Work pass; SKILL §2h.3). Supersedes the dates of the same items in every block below
+Why: Mon 21 did C-131 part 1 and one slice of C-092; the rest of C-092 part 1 (L) is not started and blocks C-098. Capacity: ~3 Duet build items a day, an L counting as two; Duet week about on pace. The 09:16 pass copies this block into the ISSUES.md Schedule in its next docs PR without re-planning.
+| New date | Item (was) | Note |
+|---|---|---|
+| Tue 22 Dec, Duet | U-063 piper landing, first (unchanged) | S; oamaruTraffic.ts, so it merges before C-092 splits that file |
+| Tue 22 Dec, Duet | C-131 Model T Touring part 2 (G7-G12, G14, G15, G17, G20) + U-064 cockpit body (unchanged) | then re-check carFootprint.ts (C-123) |
+| Tue 22 Dec, Duet, in the docs of the first PR | HISTORY rows from PENDING P-20 to P-23; U-031 ledger row to fixed-unverified (P-7: done in PR #42, the row still says open); C-132 / G12 wording (P-24) | docs only |
+| Wed 23 Dec, Duet | C-092 rest of part 1: traffic in the fixed loop, traffic state split from meshes (L) (was Mon 21) | nothing else in oamaruTraffic.ts or OamaruViewport.tsx that day |
+| Wed 23 Dec, Duet | C-097 part 1 engine and bulb horn (unchanged) | audio.ts, no overlap with C-092 |
+| Thu 24 Dec, Duet | C-098 contact engine bake-off with U-051, U-055, C-014, C-015 as test cases (was Wed 23) | the fallback date already set; needs C-092 merged Wed 23, else Fri 25 |
+| Thu 24 Dec, Duet thread (sweep credit) | P-14 mocap A/B + foot-slide rule, with C-127 (unchanged) | |
+| Fri 25 Dec, Duet | C-026 railway part 2 (L) and U-047 Baa-bara legs (both were Thu 24) | Thu 24 now holds C-098 |
+| Sat 26 Dec, Duet | C-126 POV 1 (was Thu 24); U-019 cats, C-044 check-or-close (were Fri 25) | U-019 after U-047 |
+| Sat 26 Dec, Blender | passenger outfits on `figure`, lady first (unchanged) | |
+| Sun 27 Dec, Duet | C-093 part 1 (L); U-062 harnessed horses (both were Sat 26) | |
+| Mon 28 Dec, Duet | C-093 part 2 (L); C-043 input replays (both were Sun 27) | |
+| Tue 29 Dec, Duet | C-033 recording frame rate (was Mon 28); U-021 recording starts in the pause sheet (was Sat 12); C-107 clock half: Post Office quarters and hours on the game clock (was undated) | C-107 clock half unblocked by P-21 + P-22; churches half stays research first |
+| own session, waits on Gilles | P-6 visual critic, second half (first half DONE today: 10/10, 0 false alarms) | real pairs, two models, 3 reruns, cost |
+
+**Old dated rows that no earlier re-dating picked up** (still open on the ledger; the 19 and 20 Dec reports missed them). Provisional dates, P1 first; the 09:16 Duet routine ends 8 Jan 2027:
+| New date | Item (old date) | Note |
+|---|---|---|
+| Wed 30 Dec, Duet | U-020 voices in recordings (P1, L; Sat 5, then 'next free day') | |
+| Thu 31 Dec, Duet | C-034 output-based QA checks (P1, M; Mon 7); U-024 invisible walls + U-032 bollards, check-or-close (P1/P2; Sun 6, undated) | propColliders.ts and C-125 may already cover U-024/U-032 |
+| Fri 1 Jan, Duet | U-027 recognisable HUD (P1; Tue 8, estimated L) | needs a design sheet before code |
+| Sat 2 Jan, Duet | U-030 player saves (M; Mon 7); C-042 report-a-bug key (S-M; Mon 7); C-047 orbit camera in the cab, repro or close (S; Sat 12) | |
+| Sun 3 Jan, Duet | C-057 part 1 `townRhythm.ts` (L; Tue 15) | opens C-110, C-111, C-113 |
+| Mon 4 Jan, Duet | C-058 traffic mix (M; Tue 15); C-061 radiator water, C-062 gravity fuel (2 x M; Mon 14) | |
+| Tue 5 Jan, Duet | U-036a race day and time selector (L; Fri 18) | |
+| Wed 6 Jan, Duet | U-036b, c, d (Sat 19 / Fri 18); C-065 Troopers' Memorial (M; Wed 16) | over capacity: b may slip |
+| Thu 7 Jan, Duet | C-056 timed hill climb (L; Wed 16); C-066 part 1a fascia signs, check-or-close against C-122 (Thu 17) | |
+| Fri 8 Jan, Duet | C-059 soundscape with C-097 part 2 (M; Tue 15); C-063 manure and behaviour (M; Mon 14); C-054 race constables (S; Mon 14) | |
+Items whose row gives a condition, not a date, are not overdue: C-103 to C-106, C-108 to C-114, C-128, U-041. C-036 waits for a sourced snow figure (P-2).
+Gemini evening slices: text, docs and voice pools only. None of the rows above is Gemini-safe.
+
 ## Re-dating 20 Dec 15:16 NZ (15:16 Work pass; SKILL §2h.3). Supersedes the dates of the same items in the two blocks below
 Sun 20 was a lean Duet day (QA + PR #58 only), so every Sun 20 build item slipped; Mon 21 returns to 3-4 PRs (USAGE: week on pace). Capacity used: ~3 Duet build items a day, an L counting as two. The 09:16 Duet pass copies this block into the ISSUES.md Schedule in its next docs PR without re-planning.
 | New date | Item (was) | Note |

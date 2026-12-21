@@ -1,0 +1,15 @@
+{
+"pair-01":{"category":"light_time","confidence":0.75,"region":"AFTER, lower centre, road under and left of the player car","finding":"The car's cast shadow is almost gone, leaving a pale ghost outline, although it is sunny and the building and other car still cast shadows."},
+"pair-02":{"category":"light_time","confidence":0.95,"region":"AFTER, whole sky","finding":"The sky is a purple and orange sunset at 13:00 while the street keeps midday light and short shadows; the sky colour also breaks through signs, windows, wires and the bridge."},
+"pair-03":{"category":"anachronism","confidence":0.95,"region":"AFTER, left building wall, above the pedestrians","finding":"A bright red flat sign reading GARAGE in modern white sans-serif lettering has appeared and does not suit 1914."},
+"pair-04":{"category":"none","confidence":0.85,"region":"none","finding":"No visible defect; AFTER looks the same as BEFORE."},
+"pair-05":{"category":"none","confidence":0.85,"region":"none","finding":"No visible defect; AFTER looks the same as BEFORE."},
+"pair-06":{"category":"anachronism","confidence":0.9,"region":"AFTER, whole road surface","finding":"The pale dusty road has become dark grey like modern sealed asphalt, and the car shadow now looks lighter than the road with a ragged edge."},
+"pair-07":{"category":"whitestone","confidence":0.88,"region":"AFTER, right side, bank facade and adjoining building","finding":"The cream limestone has a pink-mauve tint, which also spills onto the sky with a hard vertical edge."},
+"pair-08":{"category":"whitestone","confidence":0.88,"region":"AFTER, right side, bank facade and adjoining building","finding":"The pale limestone is darkened to a dull grey, with the dark patch also spilling onto the sky beside the parapet."},
+"pair-09":{"category":"none","confidence":0.85,"region":"none","finding":"No visible defect; AFTER looks the same as BEFORE."},
+"pair-10":{"category":"regression","confidence":0.95,"region":"AFTER, right pavement, pedestrian group","finding":"The pedestrians on the right are mostly hidden by a smeared, streaked rectangle, leaving only some legs and feet visible."},
+"pair-11":{"category":"anachronism","confidence":0.95,"region":"AFTER, lower right, road surface","finding":"White dashed lane markings are painted on the road, which is not possible in 1914 Oamaru."},
+"pair-12":{"category":"haze_dust","confidence":0.85,"region":"AFTER, centre distance, railway bridge, horizon and far buildings","finding":"The distance has lost its haze: the bridge, horizon and far buildings are harder, darker and more contrasty instead of softening toward the sky."},
+"pair-13":{"category":"whitestone","confidence":0.85,"region":"AFTER, left side, wool and grain building","finding":"The warm cream stone has turned flat neutral grey, and the sign, lamp and pedestrians in that area have lost their colour too."}
+}

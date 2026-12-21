@@ -1,0 +1,54 @@
+{
+ "pair-01": {
+  "defect": "car-shadow-gone",
+  "category": "light_time"
+ },
+ "pair-02": {
+  "defect": "sky-wrong-for-hour",
+  "category": "light_time"
+ },
+ "pair-03": {
+  "defect": "anachronistic-sign",
+  "category": "anachronism"
+ },
+ "pair-04": {
+  "defect": "clean-identical",
+  "category": "none"
+ },
+ "pair-05": {
+  "defect": "clean-recompressed",
+  "category": "none"
+ },
+ "pair-06": {
+  "defect": "asphalt-black-road",
+  "category": "anachronism"
+ },
+ "pair-07": {
+  "defect": "pink-cast-on-stone",
+  "category": "whitestone"
+ },
+ "pair-08": {
+  "defect": "darkened-facade",
+  "category": "whitestone"
+ },
+ "pair-09": {
+  "defect": "clean-exposure+3pct",
+  "category": "none"
+ },
+ "pair-10": {
+  "defect": "people-erased",
+  "category": "regression"
+ },
+ "pair-11": {
+  "defect": "painted-lane-marks",
+  "category": "anachronism"
+ },
+ "pair-12": {
+  "defect": "lost-haze-far-contrast",
+  "category": "haze_dust"
+ },
+ "pair-13": {
+  "defect": "grey-plastic-stone",
+  "category": "whitestone"
+ }
+}
