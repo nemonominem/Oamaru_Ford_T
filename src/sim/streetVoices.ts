@@ -32,7 +32,7 @@ interface LineEntry {
 const CASUAL_DISCUSSIONS: LineEntry[] = [
   {
     role: 'Gentleman',
-    text: 'Did you see the price of Otago wool at the Loan & Mercantile this morning?',
+    text: 'Did you see the price of Otago wool at the Loan & Mercantile?',
   },
   {
     role: 'Lady',
@@ -48,7 +48,7 @@ const CASUAL_DISCUSSIONS: LineEntry[] = [
   },
   {
     role: 'Lady',
-    text: 'Lovely day for a motoring spin past the Opera House and Courthouse.',
+    text: 'Splendid outing for a motoring spin past the Opera House and Courthouse.',
   },
   {
     role: 'Gentleman',
@@ -56,7 +56,7 @@ const CASUAL_DISCUSSIONS: LineEntry[] = [
   },
   {
     role: 'Constable',
-    text: 'Good day, driver. Keep a sensible pace past the pedestrians, if you please.',
+    text: 'Easy there, driver. Keep a sensible pace past folks on foot, if you please.',
   },
   {
     role: 'Dockworker',
@@ -64,7 +64,7 @@ const CASUAL_DISCUSSIONS: LineEntry[] = [
   },
   {
     role: 'Lady',
-    text: 'The Whitestone carving on the Bank of New South Wales portico looks grand in this light.',
+    text: 'The Whitestone carving on the Bank of New South Wales portico is a credit to the town.',
   },
   {
     role: 'Gentleman',
@@ -76,7 +76,7 @@ const CASUAL_DISCUSSIONS: LineEntry[] = [
   },
   {
     role: 'Constable',
-    text: 'Evening, sir. Just sniffing these brown-paper carpetbags for contraband sly grog.',
+    text: 'Carry on, sir. Keeping an eye out for brown-paper carpetbags and contraband sly grog.',
   },
 ];
 
@@ -87,11 +87,11 @@ const RACE_SPECTATOR_CHEERS: LineEntry[] = [
   },
   {
     role: 'Gentleman',
-    text: 'Capital cornering! Keep that planetary clutch pinned in High along Quay Esplanade!',
+    text: 'Capital cornering! Keep that planetary clutch pinned in High down the straight!',
   },
   {
     role: 'Lady',
-    text: 'Splendid driving! Hold your line and watch for loose timber near Sumpter Wharf!',
+    text: 'Splendid driving! Hold your line and watch for loose cargo ahead on the course!',
   },
   {
     role: 'Dockworker',
@@ -99,11 +99,11 @@ const RACE_SPECTATOR_CHEERS: LineEntry[] = [
   },
   {
     role: 'Constable',
-    text: 'Clear course ahead through Thames Street! Keep her between the kerbs, competitor!',
+    text: 'Clear course ahead on the circuit! Hold your line, competitor!',
   },
   {
     role: 'Gentleman',
-    text: 'Well driven! Oamaru’s Whitestone echoes nicely to twenty horsepower at full song!',
+    text: 'Well driven! That little motorcar sounds splendid at full song!',
   },
 ];
 
@@ -114,11 +114,11 @@ const RACE_CONSTABLE_LINES: LineEntry[] = [
   },
   {
     role: 'Constable',
-    text: 'Course is marshalled through Thames North—carry on safely at full racing pace!',
+    text: 'Course is marshalled right round the circuit—carry on safely at full racing pace!',
   },
   {
     role: 'Constable',
-    text: 'My pocket-watch stays in my waistcoat for the Carnival—mind the kerbs and crowd!',
+    text: 'My pocket-watch stays in my waistcoat for the Carnival—mind the crowd and course!',
   },
   {
     role: 'Constable',
@@ -134,7 +134,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
   impact: [
     {
       role: 'Constable',
-      text: 'Halt there! Watch where you’re steering—you’ll smash the carts and stonework!',
+      text: 'Halt there! Watch where you’re steering—mind the people and stonework!',
     },
     {
       role: 'Dockworker',
@@ -184,7 +184,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Lady',
-      text: 'Goodness me, driver—ladies on the footpath cannot leap like sparrows!',
+      text: 'Goodness me, driver—pedestrians cannot leap out of your way like sparrows!',
     },
     {
       role: 'Dockworker',
@@ -232,15 +232,15 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
   offroad: [
     {
       role: 'Constable',
-      text: 'Keep off the grass verge and footpaths! Back onto the macadam road immediately!',
+      text: 'Keep off the grass verge! Return to the formed road immediately!',
     },
     {
       role: 'Dockworker',
-      text: 'Wrong way, driver! You’re tearing up the tussock and mud siding!',
+      text: 'Wrong way, driver! Keep those wheels back on the road!',
     },
     {
       role: 'Constable',
-      text: 'The footpath is for boot leather, sir, not motor wheels! Back onto the road!',
+      text: 'This verge is not a carriageway, sir! Get those motor wheels back onto the road!',
     },
     {
       role: 'Dockworker',
@@ -252,7 +252,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Dockworker',
-      text: 'Get out of the ditch, driver! You’ll bog your back axle in that damp clay!',
+      text: 'Steady on, driver! You’ll bog your back axle off the road!',
     },
     {
       role: 'Constable',
@@ -292,7 +292,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
   livestock: [
     {
       role: 'Dockworker',
-      text: 'Steady on! You’ve got the whole Merino flock bolted and bleating across Wanbrow!',
+      text: 'Steady on! You’ve got the whole Merino flock bolted and bleating across the paddock!',
     },
     {
       role: 'Constable',
@@ -300,7 +300,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Dockworker',
-      text: 'Mind those ewes, driver! You’ve got half the flock scattering over the hillside!',
+      text: 'Mind those ewes, driver! You’ve got half the flock scattering in all directions!',
     },
     {
       role: 'Constable',
@@ -308,7 +308,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Dockworker',
-      text: 'Hold hard, driver! You’ve scattered those prize sheep clear into the gorse bushes!',
+      text: 'Hold hard, driver! You’ve scattered those prize sheep clean off the track!',
     },
     {
       role: 'Constable',
@@ -338,7 +338,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Gentleman',
-      text: 'Good gracious! You’ve silenced the bagpipes at last—straight into the gutter!',
+      text: 'Good gracious! You’ve silenced the bagpipes at last—straight onto his back!',
     },
     {
       role: 'Lady',
@@ -352,7 +352,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
   speedTrap: [
     {
       role: 'Constable',
-      text: 'Hold on there! My pocket-watch clocked you well past 22 miles per hour on Thames North!',
+      text: 'Hold on there! My pocket-watch clocked you at a furious pace on Thames North!',
     },
     {
       role: 'Constable',
@@ -506,7 +506,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Gentleman',
-      text: 'Good heavens—an oak cask rolling across the cobbles! Mind your front axle!',
+      text: 'Good heavens—an oak cask rolling across the road! Mind your front axle!',
     },
     {
       role: 'Dockworker',
