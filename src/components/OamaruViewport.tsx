@@ -5165,6 +5165,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       modelT.pedals.low.position.z = controls.lowPedal || state.gear === 'LOW' ? 0.13 : 0.06;
       modelT.pedals.reverse.position.z = controls.reversePedal || state.gear === 'REV' ? 0.13 : 0.06;
       modelT.pedals.brake.position.z = controls.brakePedal || controls.brakeInput > 0.1 ? 0.13 : 0.06;
+      // C-131 G12: canvas top up in rain and snow, folded in fine weather.
+      modelT.setTopUp(envRef.current.weather === 'rainy' || envRef.current.weather === 'snowy');
 
       // Cockpit working speedometer, magneto ammeter, windscreen wiper & muddy fender tint
       const targetSpeedoAngle = -Math.PI * 0.75 + Math.min(1, state.speedMph / 45) * Math.PI * 1.5;
