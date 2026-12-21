@@ -577,8 +577,42 @@
       "claim": "Breakwater and harbour lines in 1914",
       "status": "verified (in part)",
       "status_class": "verified",
-      "detail": "The breakwater line was the first line to operate (1870s) and was run by NZR for many years after 1884; wharves in 1914: Macandrew, Normanby, Sumpter, Cross and Holmes (1907). Exact 1914 siding layout unverified",
+      "detail": "The breakwater line was the first line to operate (1870s) and was run by NZR for many years after 1884; wharves in 1914: Macandrew, Normanby, Sumpter, Cross and Holmes (1907). Exact 1914 siding layout unverified. 1914: the Harbour Board's yearly report (April 1914) says the piles closing the gap between the east end of Holmes Wharf and the mole dolphin were finished during the year, to be completed later to give more room to work trucks, and the Railways wanted the ward lessees' siding rights put under new agreements, so trucks were worked on Holmes Wharf beside ocean vessels; in mid-1915 the Railways were still altering the Holmes Wharf sidings (the wharf end built but partly undecked, one truck at a time). A 1915 plan would not show the 1914 layout; no track plan or count found. No 1913-15 report found on Sumpter Wharf rails",
       "sources": [
+        {
+          "label": "North Otago Times 1 Apr 1914 (Papers Past NOT19140401.2.20)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/NOT19140401.2.20"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Oamaru Mail 29 Jun 1915 (OAM19150629.2.42)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19150629.2.42"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "North Otago Times 30 Jun 1915 (NOT19150630.2.6)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/NOT19150630.2.6"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "read 21 Dec 2026 (qa PENDING P-23)",
+          "type": "access note",
+          "links": [],
+          "findings": [],
+          "needs_link": false
+        },
         {
           "label": "Heritage NZ List 2295",
           "type": "heritage register",
@@ -706,8 +740,17 @@
       "claim": "Racing on public streets in 1914",
       "status": "refuted (illegal)",
       "status_class": "refuted",
-      "detail": "Motor Cars Regulation Act 1902: \"reasonable\" speed, limits set by local by-laws (for example 8 mph; lower at corners and intersections); offenders charged with \"furious driving\" and fined",
+      "detail": "Motor Cars Regulation Act 1902: \"reasonable\" speed, limits set by local by-laws (for example 8 mph; lower at corners and intersections); offenders charged with \"furious driving\" and fined. Oamaru: in February 1912 the Borough Council rejected a proposal to draft a motor speed by-law; members argued the Act was better because it left the Magistrate to judge danger in the circumstances and that a figure such as ten miles an hour would be too high in some places and hard to prove; for corners \"the present by-law was sufficient if enforced\"; all agreed the run down Severn Street to the bridge was dangerous. So no Oamaru mph figure is known for 1912 (positively unlikely) or 1914 (unverified); a corner by-law existed (its text not found). Game use: lines may scold speed round corners and down the Severn Street hill and may say the Magistrate decides what is too fast; no line quotes an Oamaru mph limit; councillors' names stay out of the game",
       "sources": [
+        {
+          "label": "North Otago Times 26 Feb 1912 (Papers Past NOT19120226.2.17), read 20 Dec 2026 (qa PENDING P-20)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/NOT19120226.2.17"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
         {
           "label": "ODT, The fast and the furious",
           "type": "newspaper",
@@ -1525,10 +1568,10 @@
       "id": "H-052",
       "domain": "5. Lighting and night",
       "topic": "Churches and bells",
-      "claim": "Which churches stood in or near the game area (Harbour, Tyne, Itchen, Thames, Severn Streets) in 1914, where, and with what towers or spires; whether the Chief Post Office clock struck the hours or chimed in 1914; whether any church rang bells for services, and when",
+      "claim": "Which churches stood in or near the game area (Harbour, Tyne, Itchen, Thames, Severn Streets) in 1914, where, and with what towers or spires; whether any church rang bells for services, and when",
       "status": "unverified (to research for C-107)",
       "status_class": "unverified",
-      "detail": "Candidates from memory only, none checked: St Luke's Anglican (Tees and Itchen Streets; date of its spire), St Paul's Presbyterian, Columba Presbyterian, St Patrick's Catholic Basilica (whether its dome existed in 1914). The Post Office clock tower itself is verified for 1914 (building register, Heritage NZ List 2294); whether it struck is not",
+      "detail": "Candidates from memory only, none checked: St Luke's Anglican (Tees and Itchen Streets; date of its spire), St Paul's Presbyterian, Columba Presbyterian, St Patrick's Catholic Basilica (whether its dome existed in 1914). The Post Office clock tower itself is verified for 1914 (building register, Heritage NZ List 2294); its chimes and hour bell are now the clock row H-052 above",
       "sources": [
         {
           "label": "To check: Heritage NZ List entries for each church",
@@ -1559,9 +1602,9 @@
       "domain": "4. Civic and commercial buildings",
       "topic": "Clock",
       "claim": "Post Office clock and bells",
-      "status": "verified (bells, 1903); unverified (quarter chimes in 1914)",
+      "status": "verified (1903 design: quarters chimed on four bells, hour struck on a large bell, dials gas-lit at night; quarters still chimed through the night in Feb 1915); inferred (the same in 1914, between the two dates); unverified (after 1.30 a.m., tune of the quarters)",
       "status_class": "verified",
-      "detail": "Tower added 1894; the clock and chimes, paid from John McLean of Redcastle's bequest, were started in September 1903; four chiming bells and one hour bell; clockwork by W. Littlejohn & Son, Wellington. A modern article says the clock rang every 15 minutes; whether it chimed the quarters in 1914 is not stated",
+      "detail": "Tower added 1894; the clock and chimes, paid from John McLean of Redcastle's bequest, were started in September 1903; clockwork by W. Littlejohn & Son, Wellington, gravity-driven, 'fitted with a peal of four bells, which chime the quarters of the hour, and a large bell which strikes the hour', dials 'illuminated at night, with gas' (1903). Chiming bells E, D, C, G; the hour bell struck by a 75 lb hammer (1903). In February 1915 a witness lying awake in town heard the Post Office clock chime every quarter-hour until half past one in the morning, so the bells were not silenced at night at least until then. The order of notes in the quarter chimes is not stated. Game use: quarters and hours on the game clock, day and night, from the Post Office (C-107 clock half); keep the 1915 case, its place and its people out of the game",
       "sources": [
         {
           "label": "Heritage NZ List 2294, Oamaru Chief Post Office (Former)",
@@ -1578,6 +1621,43 @@
           "links": [],
           "findings": [],
           "needs_link": true
+        },
+        {
+          "label": "New Zealand Mail 19 Aug 1903 (Papers Past NZMAIL19030819.2.90)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/NZMAIL19030819.2.90"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "ODT 18 Sep 1903 (ODT19030918.2.6)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/ODT19030918.2.6"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "North Otago Times 19 Mar 1915 (NOT19150319.2.11) and 25 Mar 1915 (NOT19150325.2.3)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/NOT19150319.2.11",
+            "https://paperspast.natlib.govt.nz/newspapers/NOT19150325.2.3"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Oamaru Mail 24 Mar 1915 (OAM19150324.2.9). Read 20-21 Dec 2026 (qa PENDING P-21, P-22)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OAM19150324.2.9"
+          ],
+          "findings": [],
+          "needs_link": false
         }
       ],
       "duplicate_id": true
