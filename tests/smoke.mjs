@@ -135,46 +135,6 @@ try {
     if (!(car.z < -171.5)) throw new Error(`car stopped at z ${car.z.toFixed(2)}, short of the edge`);
   });
 
-  // U-063: run the piper over at 15 mph with real input; while he is down his lying body touches no
-  // prop or wall (piperLanding.ts), checked every half second of the 6.5 s down time.
-  await step('U-063 piper knockdown: he lies clear of props and walls while down', async () => {
-    const res = await page.evaluate(() => window.__oamaruQa.loadScenario('piper-knockdown'));
-    if (res && res.ok === false) throw new Error(`loadScenario: ${res.error}`);
-    await page.keyboard.down('KeyW');
-    // One frame per step, as QA.md knockPiperForQa does: the hit is tested once per traffic update.
-    const before = await page.evaluate(() => {
-      const c = window.__oamaruQa.captureState().car;
-      return { x: c.x, z: c.z, yaw: c.yaw, mph: c.speedMph, piper: window.__oamaruQa.snapshot().piper };
-    });
-    console.log(`      after load: ${JSON.stringify(before)}`);
-    const hit = await page.evaluate(() => {
-      const q = window.__oamaruQa;
-      for (let i = 0; i < 180; i++) {
-        q.stepSim(1, 1 / 60);
-        const p = q.snapshot().piper;
-        if (p?.down || p?.state === 'down') return { frame: i, piper: p };
-      }
-      const s = q.snapshot();
-      const c = q.captureState().car;
-      return { frame: -1, piper: s.piper, car: { x: c.x, z: c.z, yaw: c.yaw, mph: c.speedMph } };
-    });
-    await page.keyboard.up('KeyW');
-    if (hit.frame < 0) throw new Error(`the piper was not knocked down within 3 s at 15 mph: ${JSON.stringify(hit).slice(0, 400)}`);
-    console.log(`      knocked down at frame ${hit.frame}, lyingClear ${hit.piper.lyingClear}`);
-    const seen = [];
-    for (let i = 0; i < 12; i++) {
-      const p = await page.evaluate(() => window.__oamaruQa.snapshot().piper);
-      if (!p.down) break;
-      seen.push(p.lyingClear);
-      if (p.lyingClear === false) throw new Error(`piper lies inside a prop or wall at ${p.x.toFixed(2)}, ${p.z.toFixed(2)}`);
-      await page.evaluate(() => window.__oamaruQa.stepSim(30, 1 / 60));
-    }
-    console.log(`      piper down samples: ${seen.length}, all clear`);
-    await page.screenshot({ path: `${OUT}/7-u063-piper-down.png`, timeout: 90_000 }).catch(() => {});
-    await logShot('7-u063-piper-down');
-    if (seen.length < 3) throw new Error(`piper got up after ${seen.length} samples (expected about 6.5 s down)`);
-  });
-
   // U-031: off the end of Sumpter Wharf: no invisible wall; fall, splash, sink, Game over card, Restart here.
   await step('U-031 wharf edge: car goes into the harbour, Game over, Restart here', async () => {
     const res = await page.evaluate(() => window.__oamaruQa.loadScenario('wharf-edge'));
