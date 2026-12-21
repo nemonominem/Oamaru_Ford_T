@@ -135,6 +135,33 @@ try {
     if (!(car.z < -171.5)) throw new Error(`car stopped at z ${car.z.toFixed(2)}, short of the edge`);
   });
 
+  // U-063: run the piper over at 15 mph with real input; while he is down his lying body touches no
+  // prop or wall (piperLanding.ts), checked every half second of the 6.5 s down time.
+  await step('U-063 piper knockdown: he lies clear of props and walls while down', async () => {
+    const res = await page.evaluate(() => window.__oamaruQa.loadScenario('piper-knockdown'));
+    if (res && res.ok === false) throw new Error(`loadScenario: ${res.error}`);
+    await page.keyboard.down('KeyW');
+    let down = false;
+    for (let i = 0; i < 12 && !down; i++) {
+      await page.evaluate(() => window.__oamaruQa.stepSim(10, 1 / 60));
+      down = await page.evaluate(() => Boolean(window.__oamaruQa.snapshot().piper?.down));
+    }
+    await page.keyboard.up('KeyW');
+    if (!down) throw new Error('the piper was not knocked down within 2 s at 15 mph');
+    const seen = [];
+    for (let i = 0; i < 12; i++) {
+      const p = await page.evaluate(() => window.__oamaruQa.snapshot().piper);
+      if (!p.down) break;
+      seen.push(p.lyingClear);
+      if (p.lyingClear === false) throw new Error(`piper lies inside a prop or wall at ${p.x.toFixed(2)}, ${p.z.toFixed(2)}`);
+      await page.evaluate(() => window.__oamaruQa.stepSim(30, 1 / 60));
+    }
+    console.log(`      piper down samples: ${seen.length}, all clear`);
+    await page.screenshot({ path: `${OUT}/7-u063-piper-down.png`, timeout: 90_000 }).catch(() => {});
+    await logShot('7-u063-piper-down');
+    if (seen.length < 3) throw new Error(`piper got up after ${seen.length} samples (expected about 6.5 s down)`);
+  });
+
   // U-031: off the end of Sumpter Wharf: no invisible wall; fall, splash, sink, Game over card, Restart here.
   await step('U-031 wharf edge: car goes into the harbour, Game over, Restart here', async () => {
     const res = await page.evaluate(() => window.__oamaruQa.loadScenario('wharf-edge'));

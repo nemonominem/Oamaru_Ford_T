@@ -30,6 +30,7 @@ import { keepOutsideCar, stepChaserTowardCar, stepWalkerToward } from './pedestr
 import { keepFigureOutsideCar, type BoxShape, type CarPose } from './carFootprint';
 import { LOOSE_HORSE_BOX, LOOSE_HORSE_SPOTS } from './looseHorses';
 import { getStaticPropCollidersNear } from './propColliders';
+import { chooseFallSpot, chooseRecoverySpot, lyingClearOfProps, type FallSpot } from './piperLanding';
 import { adoptSkinnedFigure, type SkinnedFigure } from './skinnedFigure';
 import { RaceEntrantCategory, RaceStandingEntry, SurfaceType, TrialMode } from './types';
 
@@ -600,7 +601,8 @@ export interface OamaruTrafficHandle {
     laneOffset: number;
     progress: number;
   }[];
-  getPiperMapPoint: () => { x: number; z: number; down: boolean };
+  /** Piper position; when down, `lyingClear` says his lying body touches no prop or wall (U-063). */
+  getPiperMapPoint: () => { x: number; z: number; down: boolean; lyingClear?: boolean; fellInPlace?: boolean };
   getPeopleAuditPoints: () => Array<{
     id: string;
     category: 'walker' | 'spectator' | 'constable' | 'piper';
@@ -3939,6 +3941,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     }
     return true;
   };
+  /** U-063: the last landing spot chosen for the knocked-down piper (QA telemetry). */
+  let lastPiperFall: FallSpot | null = null;
   const applyCarKeepOut = (car: CarPose) => {
     for (let i = 0; i < standingFigures.length; i++) {
       const f = standingFigures[i];
@@ -5932,9 +5936,10 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           piper.panicTimer = 2.4;
           piper.dodgeSeed = -piper.dodgeSeed;
           if (distPiperCar < 2.8) {
-            const awayA = Math.atan2(piper.x - pX, piper.z - pZ);
-            piper.x = pX + Math.sin(awayA) * 3.0;
-            piper.z = pZ + Math.cos(awayA) * 3.0;
+            // U-063: stand up 3 m from the car on a spot no prop or wall occupies.
+            const up = chooseRecoverySpot({ x: pX, z: pZ, yaw: pYaw }, piper.x, piper.z, figureSpotIsFree);
+            piper.x = up.x;
+            piper.z = up.z;
           }
         }
       } else {
@@ -5959,10 +5964,13 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           piper.justHit = true;
           piper.noFlee = false;
 
-          const pushA = Math.atan2(piper.x - pX, piper.z - pZ);
-          piper.x = pX + Math.sin(pushA) * 1.95;
-          piper.z = pZ + Math.cos(pushA) * 1.95;
-          piper.yaw = pushA;
+          // U-063: thrown away from the car onto his back, on a spot where his whole lying body is
+          // clear of crates, posts, walls and the car (piperLanding.ts).
+          const fall = chooseFallSpot({ x: pX, z: pZ, yaw: pYaw }, piper.x, piper.z, figureSpotIsFree);
+          piper.x = fall.x;
+          piper.z = fall.z;
+          piper.yaw = fall.yaw;
+          lastPiperFall = fall;
         } else {
           // Determine whether the Model T is trying to run him over or rushing near him
           const toPiperX = (piper.x - pX) / (distPiperCar || 1);
@@ -6663,6 +6671,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         piper.justHit = false;
         piper.noFlee = false;
         piperHitQueued = false;
+        lastPiperFall = null;
         piperBodyPivot.rotation.set(0, 0, 0);
         piperBodyPivot.position.y = 0;
         piperGroup.position.set(piper.x, getRenderedGroundHeight(piper.x, piper.z), piper.z);
@@ -6691,7 +6700,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         piper.downTimer = saved.piper.downTimer;
         piper.noFlee = Boolean(saved.piper.noFlee);
         piper.justHit = false;
-        piperBodyPivot.rotation.set(piper.state === 'down' ? Math.PI * 0.48 : 0, 0, 0);
+        piperBodyPivot.rotation.set(piper.state === 'down' ? -Math.PI * 0.47 : 0, 0, piper.state === 'down' ? 0.24 : 0);
         piperBodyPivot.position.y = piper.state === 'down' ? 0.16 : 0;
         piperGroup.position.set(piper.x, getRenderedGroundHeight(piper.x, piper.z), piper.z);
         piperGroup.rotation.y = piper.yaw;
@@ -6946,7 +6955,15 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       }
       return out;
     },
-    getPiperMapPoint: () => ({ x: piper.x, z: piper.z, down: piper.state === 'down', state: piper.state }),
+    getPiperMapPoint: () => ({
+      x: piper.x,
+      z: piper.z,
+      down: piper.state === 'down',
+      state: piper.state,
+      lyingClear:
+        piper.state === 'down' ? lyingClearOfProps(piper.x, piper.z, piper.yaw - Math.PI, figureSpotIsFree) : undefined,
+      fellInPlace: piper.state === 'down' ? Boolean(lastPiperFall?.inPlace) : undefined,
+    }),
     getPeopleAuditPoints: () => {
       const out: Array<{
         id: string;
