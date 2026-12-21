@@ -821,7 +821,7 @@ gl_FragColor.a *= beamShaft;`
   // running forward along the hood below the side lamp to a flared bell, the black rubber bulb by the driver's hand.
   const hornGroup = new THREE.Group();
   hornGroup.name = 'bulb-horn';
-  hornGroup.position.set(-0.565, 0.86, 0);
+  hornGroup.position.set(-0.59, 0.86, 0);
   const hornTube = new THREE.Mesh(track(new THREE.CylinderGeometry(0.011, 0.011, 0.56, 8)), polishedBrass);
   hornTube.rotation.x = Math.PI / 2;
   hornTube.position.z = 0.36;
