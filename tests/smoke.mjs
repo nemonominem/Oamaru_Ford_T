@@ -142,6 +142,11 @@ try {
     if (res && res.ok === false) throw new Error(`loadScenario: ${res.error}`);
     await page.keyboard.down('KeyW');
     // One frame per step, as QA.md knockPiperForQa does: the hit is tested once per traffic update.
+    const before = await page.evaluate(() => {
+      const c = window.__oamaruQa.captureState().car;
+      return { x: c.x, z: c.z, yaw: c.yaw, mph: c.speedMph, piper: window.__oamaruQa.snapshot().piper };
+    });
+    console.log(`      after load: ${JSON.stringify(before)}`);
     const hit = await page.evaluate(() => {
       const q = window.__oamaruQa;
       for (let i = 0; i < 180; i++) {
@@ -150,7 +155,8 @@ try {
         if (p?.down || p?.state === 'down') return { frame: i, piper: p };
       }
       const s = q.snapshot();
-      return { frame: -1, piper: s.piper, car: s.car ?? null };
+      const c = q.captureState().car;
+      return { frame: -1, piper: s.piper, car: { x: c.x, z: c.z, yaw: c.yaw, mph: c.speedMph } };
     });
     await page.keyboard.up('KeyW');
     if (hit.frame < 0) throw new Error(`the piper was not knocked down within 3 s at 15 mph: ${JSON.stringify(hit).slice(0, 400)}`);
