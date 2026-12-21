@@ -105,6 +105,10 @@ const RACE_SPECTATOR_CHEERS: LineEntry[] = [
     role: 'Gentleman',
     text: 'Well driven! That little motorcar sounds splendid at full song!',
   },
+  {
+    role: 'Lady',
+    text: 'Bravo, driver! That brass radiator looks grand—give her a brisk run to the finish!',
+  },
 ];
 
 const RACE_CONSTABLE_LINES: LineEntry[] = [
@@ -127,6 +131,14 @@ const RACE_CONSTABLE_LINES: LineEntry[] = [
   {
     role: 'Constable',
     text: 'No furious-driving summonses today, competitor—just mind the horses and kerbs!',
+  },
+  {
+    role: 'Constable',
+    text: 'Way is clear ahead for the Carnival, sir—keep a steady wheel and enjoy the run!',
+  },
+  {
+    role: 'Constable',
+    text: 'On you go, competitor! The course is clear for the Motor Carnival—mind the spectators and hold your line!',
   },
 ];
 
