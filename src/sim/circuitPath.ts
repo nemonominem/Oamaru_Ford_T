@@ -266,3 +266,21 @@ export function projectToCircuitLoop(px: number, pz: number): CircuitProjection 
     nz: bestNz,
   };
 }
+
+/**
+ * The nearest place on the circuit, going backwards from `distAlong`, whose centre is at least `clearM` from every
+ * point in `keepClear`. Used when the traffic is put back on its starting marks around a car that is already standing
+ * somewhere (a QA scenario jump, C-135): the start marks do not know where the car is.
+ */
+export function clearCircuitDistance(
+  distAlong: number,
+  laneOffset: number,
+  keepClear: readonly { x: number; z: number }[],
+  clearM: number
+): number {
+  for (let back = 0; back < TOTAL_CIRCUIT_LEN; back += 1) {
+    const p = sampleCircuitLoop(distAlong - back, laneOffset);
+    if (keepClear.every((k) => Math.hypot(p.x - k.x, p.z - k.z) >= clearM)) return distAlong - back;
+  }
+  return distAlong;
+}
