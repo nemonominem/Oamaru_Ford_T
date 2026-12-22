@@ -396,6 +396,9 @@ test('U-064 cockpit view: the driver sees his own chest, lap, legs and boots, an
     for (const n of ['chest', 'hips', 'thigh_L', 'thigh_R', 'shin_L', 'shin_R', 'foot_L', 'foot_R', 'upperarm_L'])
       assert.ok(seen.has(n), `${n} hidden in the cockpit view`);
     for (const n of ['head', 'neck']) assert.ok(!seen.has(n), `${n} drawn in the cockpit view`);
+    drv.bodyGroup.traverse((o) => {
+      if (o.isSkinnedMesh && ['shirt', 'tie'].includes(o.material.name)) assert.fail('shirt front drawn in the cockpit view');
+    });
 
     // A level (or raised) gaze keeps the tuned driving eye; the full downward look moves
     // it 5 to 12 cm forward, past the edge of the chest (what is in view then: tools/visual/cockpitshots.mjs).
