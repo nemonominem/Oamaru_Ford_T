@@ -3,6 +3,7 @@ import { PIVOT_GAITS, pivotGaitPhase } from './gait';
 import {
   TOTAL_CIRCUIT_LEN,
   projectToCircuitLoop,
+  clearCircuitDistance,
   sampleCircuitLoop,
 } from './circuitPath';
 import {
@@ -110,6 +111,9 @@ export interface DynamicObstacle {
   box?: BoxShape;
   yaw?: number;
 }
+
+/** Centre to centre, a dray's horse (3.05 m ahead) and the car's tail (1.74 m) with 2 m to spare (C-135). */
+const SPAWN_CLEAR_M = 7;
 
 /** C-123: measured plan shapes (metres from the actor's origin), see DynamicObstacle.box. */
 export const ACTOR_BOX_SHAPES = {
@@ -588,7 +592,11 @@ export interface OamaruTrafficHandle {
   setArthurTourSuppressGrudge: (suppress: boolean) => void;
   clearKiwiGrudge: () => void;
   captureState: () => TrafficSerializedState;
-  applyState: (saved: TrafficSerializedState, options?: { resetActors?: boolean }) => void;
+  /** `keepClear`: spots (the player's car) that drays and cars put back on their starting marks must not stand on. */
+  applyState: (
+    saved: TrafficSerializedState,
+    options?: { resetActors?: boolean; keepClear?: readonly { x: number; z: number }[] }
+  ) => void;
   getRaceHealth: () => RaceEntrantHealthEntry[];
   getRivalMapPoints: () => { x: number; z: number; category: RaceEntrantCategory }[];
   getRivalCarStates: () => { x: number; z: number; yaw: number }[];
@@ -6397,8 +6405,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         ...(raceAnimalsState ? { raceAnimals: raceAnimalsState } : {}),
       };
     },
-    applyState: (saved: TrafficSerializedState, options?: { resetActors?: boolean }) => {
+    applyState: (saved, options) => {
       const shouldReset = options?.resetActors ?? true;
+      const keepClear = options?.keepClear ?? [];
       const mode = saved.trialMode;
       applyTrialModeToBlockades(mode);
 
@@ -6536,7 +6545,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         for (let i = 0; i < movingDrays.length; i++) {
           const md = movingDrays[i];
           const spec = movingDraySpecs[i];
-          md.progress = spec.progress;
+          md.progress = clearCircuitDistance(spec.progress, spec.laneOffset, keepClear, SPAWN_CLEAR_M);
           md.curSpeedMps = spec.speedMps;
           md.curLaneOffset = spec.laneOffset;
           const pos = sampleCircuitLoop(md.progress, md.curLaneOffset);
@@ -6557,7 +6566,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         for (let i = 0; i < movingCars.length; i++) {
           const mc = movingCars[i];
           const spec = movingCarSpecs[i];
-          mc.progress = spec.startProgress;
+          mc.progress = clearCircuitDistance(spec.startProgress, spec.laneOffset, keepClear, SPAWN_CLEAR_M);
           mc.totalDist = spec.startProgress;
           mc.curSpeedMps = spec.speedMps;
           mc.curLaneOffset = spec.laneOffset;

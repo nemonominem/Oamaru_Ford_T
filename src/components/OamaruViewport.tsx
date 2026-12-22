@@ -3609,7 +3609,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           challengerSurgeBias: 0,
           ...(explicitTraffic ? norm.world.traffic : {}),
         },
-        { resetActors: !hasFullTrafficArrays }
+        { resetActors: !hasFullTrafficArrays, keepClear: [{ x: norm.car.x, z: norm.car.z }] }
       );
       if (!explicitTraffic && norm.mode.trialMode === 'race' && (racePhase === 'countdown' || racePhase === 'racing')) {
         traffic.stageRaceGrid();
