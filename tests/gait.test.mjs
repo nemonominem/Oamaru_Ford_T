@@ -51,6 +51,8 @@ for (const spec of quadrupeds) {
     assert.ok(gait.walk.plantedErrM <= 0.01 * hw + 0.005, `planted foot error ${gait.walk.plantedErrM} m`);
     // The walk's rise and fall stays a walk's: under 4% of the withers height.
     assert.ok(gait.walk.bodyDropM < 0.04 * hw, `body drop ${gait.walk.bodyDropM} m`);
+    // The barrel between elbows and stifles moves as one piece (22 Dec: legs dragged the belly like jelly).
+    assert.ok(gait.walk.barrelWobbleM <= 0.02 * hw, `barrel wobble ${gait.walk.barrelWobbleM} m`);
   });
 }
 

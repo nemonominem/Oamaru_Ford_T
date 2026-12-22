@@ -103,7 +103,10 @@ little when a leg reaches far forward or back. The build re-poses the rig and fa
 its ground path by more than 1% of the withers height. The stride (`organic.walkStride` x withers height,
 default 0.72) and the measured error are written into the rig node's glTF extras (`gait`); the game advances
 the walk by distance travelled / stride (`src/sim/gait.ts`, `SkinnedFigure.walk`), so feet stay planted at any
-speed. `tests/gait.test.mjs` checks the extras. The game recolours the coat
+speed. Skin weights: a leg bone keeps weight only within reach of its own axis (`TRUNK_REACH`: the top bone a
+little further, for shoulder and thigh); the rest goes to chest or hips, or the legs drag the belly like jelly.
+The build measures the barrel between elbows and stifles over the walk and fails above 2% of the withers height
+(horse 13 mm). `tests/gait.test.mjs` checks the extras. The game recolours the coat
 per animal (`recolourCoat` in `skinnedFigure.ts`: hue replaced, light markings kept), so one mesh gives a bay,
 a chestnut and a grey.
 

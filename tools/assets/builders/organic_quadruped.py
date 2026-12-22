@@ -31,13 +31,15 @@ import bpy
 from mathutils import Matrix, Vector
 
 from . import rig
-from .organic import _b2g, bone_heat, finish, prepare
+from .organic import _b2g, _limit_weights, bone_heat, finish, prepare
 
 # Joint heights as shares of the withers height (draught horse, side view).
 FRONT_JOINTS = (("elbow", 0.55), ("knee", 0.31), ("fetlock", 0.12))
 HIND_JOINTS = (("stifle", 0.64), ("hock", 0.37), ("fetlock", 0.12))
 LEG_BONES = ("upper", "lower", "cannon", "pastern")
 HIND_STIFLE_FORWARD = 0.08  # x withers height, ahead of the leg's centre line
+# Leg bone reach (x withers height from the bone axis): full weight inside the first, none beyond the second.
+TRUNK_REACH = ((0.08, 0.13), (0.06, 0.10))  # top bone (shoulder / thigh muscle), lower bones
 HIND_HIP_HEIGHT = 0.74  # hip joint (not the top of the croup), x withers height
 FRONT_SHOULDER_HEIGHT = 0.68  # point of shoulder, ahead of and above the elbow, x withers height
 
@@ -146,6 +148,40 @@ def _bones(J) -> list:
                 bones.append((name, parent, tuple(chain[k]), tuple(chain[k + 1])))
                 parent = name
     return bones
+
+
+def _rigid_trunk_weights(obj, J, hw: float) -> None:
+    """Bone heat lets leg bones pull on the barrel: the belly between the fore legs held 40-60% leg weight, so
+    the body moved like jelly at every stride (Gilles 22 Dec). Rule: a leg bone keeps weight only on skin near
+    its own segment (distance from the bone axis; the top bone reaches further, for the shoulder and thigh
+    muscles); what it loses goes to the spine (chest ahead of the middle, hips behind)."""
+    from mathutils import Vector
+    zmid = (J["front_L_ground"].z + J["hind_L_ground"].z) / 2
+    segs = {}
+    for end in ("front", "hind"):
+        names = [n for n, _ in (FRONT_JOINTS if end == "front" else HIND_JOINTS)]
+        for side in ("L", "R"):
+            chain = [J[f"{end}_{side}_top"]] + [J[f"{end}_{side}_{n}"] for n in names] + [J[f"{end}_{side}_ground"]]
+            for k, bn in enumerate(LEG_BONES):
+                segs[f"{end}_{side}_{bn}"] = (chain[k], chain[k + 1], TRUNK_REACH[0 if bn == "upper" else 1])
+
+    def dist(p, a, b):
+        ab = b - a
+        t = max(0.0, min(1.0, (p - a).dot(ab) / max(1e-9, ab.length_squared)))
+        return (p - (a + ab * t)).length
+
+    for v in obj.data.vertices:
+        p = _b2g(v.co)
+        keep = {}
+        for g in v.groups:
+            name = obj.vertex_groups[g.group].name
+            if name not in segs:
+                continue
+            a, b, (r_in, r_out) = segs[name]
+            d = dist(p, a, b)
+            keep[name] = max(0.0, min(1.0, (r_out * hw - d) / ((r_out - r_in) * hw)))
+        if keep:
+            _limit_weights(obj, v, keep, "chest" if p.z > zmid else "hips")
 
 
 def _square_stance(J) -> dict:
@@ -354,7 +390,7 @@ def _check_planted(arm, walk, centre, hw, stride=WALK_STRIDE):
     return worst
 
 
-def _clips(arm, walk_frames: int, hw: float, stride: float = WALK_STRIDE) -> None:
+def _clips(arm, walk_frames: int, hw: float, stride: float = WALK_STRIDE):
     X, Y = (1, 0, 0), (0, 1, 0)
     D = rig.deg
 
@@ -403,6 +439,42 @@ def _clips(arm, walk_frames: int, hw: float, stride: float = WALK_STRIDE) -> Non
     arm["gait"] = {"walk": {"strideM": round(stride * hw, 4), "duty": WALK_DUTY,
                             "plantedErrM": round(planted, 4), "bodyDropM": round(max(walk.drops), 4)}}
     rig.add_clip(arm, "graze", rig.cycle(8, 96, graze), "root")
+    return walk
+
+
+def _check_barrel(arm, obj, walk, hw) -> float:
+    """The barrel between the legs moves as one piece while walking: no skin pulled along by the legs (the
+    jelly belly Gilles saw 22 Dec). Measured on the skinned mesh at every walk key, after taking out the body's
+    rise and fall; fails the build above 2% of the withers height."""
+    from mathutils import Vector
+    ad = arm.animation_data
+    use_nla, ad.use_nla = ad.use_nla, False
+    rig.set_pose(arm, {}, (0, 0, 0), "root")
+    dg = bpy.context.evaluated_depsgraph_get()
+    dg.update()
+    base = [_b2g(obj.matrix_world @ v.co) for v in obj.evaluated_get(dg).data.vertices]
+    # Between the elbows and the stifles, clear of the shoulder and thigh muscles (TRUNK_REACH).
+    zf = min(_b2g(arm.data.bones[f"front_{s}_lower"].head_local).z for s in "LR")
+    zh = max(_b2g(arm.data.bones[f"hind_{s}_lower"].head_local).z for s in "LR")
+    lo, hi = zh + TRUNK_REACH[0][1] * hw, zf - TRUNK_REACH[0][1] * hw
+    idx = [i for i, p in enumerate(base) if lo < p.z < hi and p.y > 0.45 * hw]
+    worst, where = 0.0, None
+    for i in range(WALK_KEYS):
+        pose, off = walk(i / WALK_KEYS)
+        rig.set_pose(arm, pose, off, "root")
+        dg.update()
+        V = [_b2g(obj.matrix_world @ v.co) for v in obj.evaluated_get(dg).data.vertices]
+        dy = sum(V[k].y - base[k].y for k in idx) / len(idx)
+        for k in idx:
+            d = ((V[k] - base[k]) - Vector((0, dy, 0))).length
+            if d > worst:
+                worst, where = d, (base[k], [(obj.vertex_groups[g.group].name, round(g.weight, 2)) for g in obj.data.vertices[k].groups])
+    rig.set_pose(arm, {}, (0, 0, 0), "root")
+    ad.use_nla = use_nla
+    if worst > 0.02 * hw:
+        raise RuntimeError(f"walk: barrel skin moves {worst * 1000:.0f} mm against the body (legs pull on it): {where}")
+    print(f"walk: barrel within {worst * 1000:.1f} mm of rigid ({len(idx)} vertices)")
+    return worst
 
 
 def build_quadruped(spec: dict):
@@ -422,6 +494,7 @@ def build_quadruped(spec: dict):
     J = _measure(P, hw)
     arm = rig.build_armature(spec["id"] + "-rig", _bones(J))
     bone_heat(obj, arm, hw, spec["id"])
+    _rigid_trunk_weights(obj, J, hw)
 
     # Square stance becomes the rest pose.
     rig.set_pose(arm, _square_stance(J))
@@ -448,5 +521,6 @@ def build_quadruped(spec: dict):
     bpy.ops.object.mode_set(mode="OBJECT")
 
     finish(obj, spec)
-    _clips(arm, o.get("walkFrames", 36), hw, o.get("walkStride", WALK_STRIDE))
+    walk = _clips(arm, o.get("walkFrames", 36), hw, o.get("walkStride", WALK_STRIDE))
+    arm["gait"]["walk"]["barrelWobbleM"] = round(_check_barrel(arm, obj, walk, hw), 4)
     return [arm, obj]
