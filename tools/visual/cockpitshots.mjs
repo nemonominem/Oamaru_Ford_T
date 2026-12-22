@@ -24,6 +24,8 @@ const SHOTS = [
   { name: 'cockpit-right', label: 'Driver view, full right lock', camera: 'cockpit', steer: -0.56, pitch: 0 },
   { name: 'cockpit-down', label: 'Driver view, looking down at the wheel', camera: 'cockpit', steer: 0, pitch: -0.45 },
   { name: 'cockpit-down-left', label: 'Looking down, full left lock', camera: 'cockpit', steer: 0.56, pitch: -0.45 },
+  { name: 'cockpit-lap', label: 'Full downward look: chest, lap, legs, pedals (U-064)', camera: 'cockpit', steer: 0, pitch: -0.61 },
+  { name: 'cockpit-lap-side', label: 'Full downward look to the left, full right lock', camera: 'cockpit', steer: -0.56, pitch: -0.61, yaw: 0.8 },
   { name: 'chase-centre', label: 'Chase view', camera: 'chase', steer: 0, pitch: 0 },
   { name: 'orbit-side', label: 'Orbit view (side)', camera: 'orbit', steer: 0.3, pitch: 0 },
 ];
@@ -49,7 +51,7 @@ for (const s of SHOTS) {
     Object.assign(st.view, {
       cameraMode: shot.camera,
       showHUD: false,
-      headLook: { yaw: 0, pitch: shot.pitch, targetYaw: 0, targetPitch: shot.pitch },
+      headLook: { yaw: shot.yaw ?? 0, pitch: shot.pitch, targetYaw: shot.yaw ?? 0, targetPitch: shot.pitch },
     });
     await q.loadScenario(st);
   }, s);
@@ -58,7 +60,7 @@ for (const s of SHOTS) {
   await page.evaluate((shot) => {
     const q = window.__oamaruQa;
     const st = JSON.parse(JSON.stringify(q.captureState()));
-    st.view.headLook = { yaw: 0, pitch: shot.pitch, targetYaw: 0, targetPitch: shot.pitch };
+    st.view.headLook = { yaw: shot.yaw ?? 0, pitch: shot.pitch, targetYaw: shot.yaw ?? 0, targetPitch: shot.pitch };
     q.applyState(st);
   }, s);
   await page.waitForTimeout(300);

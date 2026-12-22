@@ -2,7 +2,8 @@
 // hands closed on the steering rim (U-035).
 //
 // The GLB carries one armature and two skinned meshes: "body" (torso, legs, head) and "arms" (sleeves and
-// hands). Each hand is modelled closed round a bar of the rim's section; its non-deforming child bone
+// hands). At attach the body is split by bone weight into what the cockpit eye sits inside (head, neck, hat, collar)
+// and the rest, so the driver sees his own chest, lap, legs and boots (U-064). Each hand is modelled closed round a bar of the rim's section; its non-deforming child bone
 // grip_L / grip_R sits at the centre of that bar with its +Y axis along the bar. Each frame:
 //   1. GripPlanner (gripPlanner.ts) says where on the rim each hand holds: it turns with the wheel, stays in a gap
 //      between spokes and on its own side, and re-grips (lift, move, close) when the wheel carries it too far;
@@ -81,6 +82,21 @@ export const DRIVER_POSTURE = {
   uprightEye: new THREE.Vector3(-0.23, 1.44, -0.32),
 };
 
+/**
+ * Looking down in the cockpit view (U-064). The resting eye (`eyeInChassis`) is set for the road and the wheel, and
+ * sits about 12 cm behind the figure's own eyes, so looking down from there shows only the top of the chest. A head
+ * that looks down nods about the base of the neck and carries the eyes forward: `share` is how much of the way from
+ * the resting eye to the figure's own nodding eyes the camera goes, reached at `fullAt` radians of downward look.
+ * 0 at a level gaze, so the driving view is unchanged. At 0.35 (8 cm) the coat front, lap, legs and pedals are all in
+ * view at full downward look; at 0.6 the chest is gone again and the view hangs over the wheel.
+ */
+export const GLANCE_DOWN = { share: 0.35, fullAt: 0.45 };
+
+/** Bones whose triangles the cockpit camera sits inside; everything else of the body stays visible to the driver. */
+const HEAD_BONES = ['head', 'neck'];
+/** Hides the head from the cockpit camera while it still casts its shadow. */
+const headShadowOnly = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+
 // Where the figure's hip joint sits in the chassis frame: on the front cushion (top y 0.70), far enough ahead of
 // the seat back (front face near z -0.45) that the coat's back clears it. The rig root stays where the primitive driver's root is, because the viewport moves
 // root.position.y with the suspension.
@@ -120,6 +136,8 @@ export interface SkinnedDriver {
   figure: THREE.Object3D;
   bodyGroup: THREE.Group;
   armsGroup: THREE.Group;
+  /** The parts of the body the cockpit camera sits inside (head, hat, neck, collar), split off by bone weight. */
+  headParts: THREE.SkinnedMesh[];
   grips: Record<Side, THREE.Bone>;
   /** Rim point and tangent (chassis frame) each hand was last put on; for tests and QA. */
   lastTargets: Record<Side, { point: THREE.Vector3; tangent: THREE.Vector3 }>;
@@ -127,8 +145,10 @@ export interface SkinnedDriver {
   lastRoll: Record<Side, number>;
   /** The holds GripPlanner gave on the last update (plane angle, lift, re-gripping or not). */
   lastHolds: Record<Side, import('./gripPlanner').HandHold>;
-  /** Where the driver's eyes are with the posture applied (chassis frame); the cockpit camera uses it. */
+  /** Where the driver's eyes are with the posture applied and a level gaze (chassis frame). */
   eyeInChassis: THREE.Vector3;
+  /** The cockpit camera's eye for a head pitch (radians, negative = looking down): GLANCE_DOWN. Chassis frame. */
+  eyeAt: (headPitch: number, out: THREE.Vector3) => THREE.Vector3;
   updatePose: KiwiDriverRig['updatePose'];
   setFirstPersonMode: (isCockpit: boolean) => void;
 }
@@ -154,6 +174,42 @@ function frameDelta(a0: THREE.Vector3, b0: THREE.Vector3, a: THREE.Vector3, b: T
   _m1.transpose();
   _m2.multiply(_m1);
   return out.setFromRotationMatrix(_m2);
+}
+
+/**
+ * Split a skinned mesh into the triangles that hang on the given bones and the rest. The attributes are shared; only
+ * the index differs. Returns the head part (the mesh itself when all of it hangs on those bones), or null.
+ */
+function splitOffBones(sm: THREE.SkinnedMesh, bones: string[]): THREE.SkinnedMesh | null {
+  const slots = new Set(sm.skeleton.bones.flatMap((b, i) => (bones.includes(b.name) ? [i] : [])));
+  const { skinIndex, skinWeight, position } = sm.geometry.attributes;
+  const onBones = (v: number) => {
+    let w = 0;
+    for (let c = 0; c < 4; c++) if (slots.has(skinIndex.getComponent(v, c))) w += skinWeight.getComponent(v, c);
+    return w > 0.5;
+  };
+  const index = sm.geometry.index;
+  const count = index ? index.count : position.count;
+  const head: number[] = [];
+  const rest: number[] = [];
+  for (let i = 0; i < count; i += 3) {
+    const tri = [i, i + 1, i + 2].map((k) => (index ? index.getX(k) : k));
+    (tri.some(onBones) ? head : rest).push(...tri);
+  }
+  if (head.length === 0) return null;
+  if (rest.length === 0) return sm;
+  const part = (idx: number[]) => {
+    const g = new THREE.BufferGeometry();
+    for (const [name, attr] of Object.entries(sm.geometry.attributes)) g.setAttribute(name, attr);
+    g.setIndex(idx);
+    return g;
+  };
+  const headMesh = sm.clone();
+  headMesh.name = `${sm.name}_head`;
+  headMesh.geometry = part(head);
+  sm.geometry = part(rest);
+  sm.parent!.add(headMesh);
+  return headMesh;
 }
 
 export function attachSkinnedDriver(
@@ -182,6 +238,11 @@ export function attachSkinnedDriver(
     sm.receiveShadow = true;
     sm.frustumCulled = false; // bind-pose bounds do not follow the IK
   }
+  const headParts = skinned
+    .filter((sm) => sm.parent === bodyGroup)
+    .map((sm) => splitOffBones(sm, HEAD_BONES))
+    .filter((sm): sm is THREE.SkinnedMesh => sm !== null);
+  const headMaterials = headParts.map((sm) => sm.material);
 
   const bone = (name: string) => {
     const b = figure.getObjectByName(name) as THREE.Bone | undefined;
@@ -460,8 +521,7 @@ export function attachSkinnedDriver(
   };
 
   const setFirstPersonMode = (isCockpit: boolean) => {
-    bodyGroup.visible = !isCockpit;
-    armsGroup.visible = true;
+    headParts.forEach((sm, i) => (sm.material = isCockpit ? headShadowOnly : headMaterials[i]));
   };
 
   // Eye with the posture: pose upright and reclined at rest, and carry the upright eye's offset from the head
@@ -478,17 +538,36 @@ export function attachSkinnedDriver(
     .sub(headUpright)
     .applyAxisAngle(new THREE.Vector3(1, 0, 0), DRIVER_POSTURE.recline - DRIVER_POSTURE.uprightLean)
     .add(headReclined);
+
+  // The figure's own eyes and the base of the neck he nods about, in the reclined pose (headInChassis left it there).
+  const neckBase = chassisGroup.worldToLocal(neck.getWorldPosition(new THREE.Vector3()));
+  const ownEyes = headReclined.clone().add(_v1.set(0, 0.138, 0.055)); // for a figure without modelled eyes
+  const eyeMesh = headParts.find((sm) => (sm.material as THREE.Material).name === 'eyes');
+  if (eyeMesh) {
+    const n = eyeMesh.geometry.attributes.position.count;
+    ownEyes.set(0, 0, 0);
+    for (let i = 0; i < n; i++) ownEyes.add(eyeMesh.localToWorld(eyeMesh.getVertexPosition(i, _v1)));
+    chassisGroup.worldToLocal(ownEyes.divideScalar(n));
+  }
+  const nodArm = ownEyes.sub(neckBase).setX(0);
+  const eyeAt = (headPitch: number, out: THREE.Vector3) => {
+    const down = Math.max(0, -headPitch);
+    out.copy(nodArm).applyAxisAngle(_v1.set(1, 0, 0), down).add(neckBase).setX(eyeInChassis.x);
+    return out.lerp(eyeInChassis, 1 - GLANCE_DOWN.share * THREE.MathUtils.smoothstep(down, 0, GLANCE_DOWN.fullAt));
+  };
   planner.reset();
 
   return {
     figure,
     bodyGroup,
     armsGroup,
+    headParts,
     grips: { L: hands.L.grip, R: hands.R.grip },
     lastTargets,
     lastRoll,
     lastHolds,
     eyeInChassis,
+    eyeAt,
     updatePose,
     setFirstPersonMode,
   };

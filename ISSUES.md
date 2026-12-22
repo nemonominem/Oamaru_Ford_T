@@ -123,6 +123,17 @@ Re-dating 21 Dec 15:16 NZ (copied from qa SCHEDULE.md by the 22 Dec Duet pass, n
 | Fri 8 Jan, Duet | C-059 soundscape with C-097 part 2; C-063 manure and behaviour; C-054 race constables | provisional |
 | Gemini, any evening | C-134 voice lines that still name absent things (S) | string literals only |
 
+Re-dating 22 Dec 15:16 NZ (copied from qa SCHEDULE.md by the 23 Dec Duet pass, no re-planning; supersedes the dates of the same items above):
+
+| New date | Item (was) | Note |
+|---|---|---|
+| Tue 22 Dec, Gemini 21:16 | C-134 four lines naming absent things (new) | PLAN_TONIGHT pass 1 |
+| Wed 23 Dec, Duet | C-092 rest of part 1 (L) and C-097 part 1 (M) (unchanged) | |
+| Thu 24 Dec, Duet | C-135 `piper-knockdown` scenario hits again + U-063 smoke step (S-M; new), first; then C-098 bake-off (unchanged) | C-135 restores the scenario C-098 and the U-063/C-075 checks need; C-098 falls to Fri 25 if C-092 is not merged Wed 23 |
+| Sat 26 Dec, Duet | C-131 part 2b: G8 gas head lamps, generator cylinder, side and tail lamps; G10 script; G11 running boards (was Tue 22) | modelTGeometry.ts; then re-check carFootprint.ts (C-123); takes the C-044 slot |
+| Wed 30 Dec, Duet | C-044 reference shots, check-or-close against C-116's refshots (was Sat 26) | with U-020 (L) |
+| Wed 23 Dec, Duet, before C-097 | U-064 cockpit body (was Tue 22) | done 23 Dec (this PR), fixed-unverified |
+
 Blender rollout (Claude daily pass, one item per pass; Gilles 14 Dec: "go full speed on using Blender"). Order and rules in `tools/assets/PLAN.md`; Gemini edits only `tools/assets/specs/*.json` numbers and colours, never GLBs, builders or the driver and wheel files.
 
 | Claude pass | Item | Notes |
@@ -374,7 +385,7 @@ IDs are never reused. Each reporter numbers their own entries (C-001, C-002, ...
 | U-061 | 2026-12-19 | CONTENT | P3 | Skid line says 'sliding all over the carriageway' while the car is on the grass; skid lines named the road surface | fixed-unverified | S, Gemini (wording, 17b4014) + S, Claude (trigger, 20 Dec): `src/sim/badDriving.ts` rule table, a slide on grass or mud is 'offroad'; two passenger skid lines no longer name a street or gravel; tests/badDriving.test.mjs. Mac check: grass beside people at 5-15 mph with wheelspin |
 | U-062 | 2026-12-19 | CONTENT | P2 | Harnessed horses (drays, carts) still use the old code-built horse; only the grazing loose horses got the generated horse-draught-1914 (PR #53) | open | M, Duet: oamaruTraffic.ts, characterModels.ts, skinnedFigure.ts |
 | U-063 | 2026-12-19 | BUG | P2 | Knocked-down bagpiper lands inside a crate on the road (body, pipes and tartan merged with the box) | fixed-unverified | S, Duet: src/sim/oamaruTraffic.ts (piper knockdown block ~5946-5966 and recovery ~5928-5936) |
-| U-064 | 2026-12-19 | BUG | P2 | Driver view: arms float with no body; looking down shows sleeves ending in mid-air, no chest, lap or legs | open | S-M, Duet: src/sim/driverRig.ts (+ cockpit camera near plane in OamaruViewport.tsx if needed) |
+| U-064 | 2026-12-19 | BUG | P2 | Driver view: arms float with no body; looking down shows sleeves ending in mid-air, no chest, lap or legs | fixed-unverified | S-M, Duet 23 Dec: `src/sim/driverRig.ts` (`splitOffBones`, `eyeAt`, `GLANCE_DOWN`), `src/components/OamaruViewport.tsx` (cockpit eye), `tests/driverRig.test.mjs`, `tools/visual/cockpitshots.mjs` (two lap shots) |
 | C-130 | 2026-12-20 | CONTENT | P3 | Passenger ride lines named streets or buildings anywhere in town and used modern slang (drift, donut, tarmac) | fixed-unverified | S, Gemini |
 | C-131 | 2026-12-21 | VISUAL | P2 | Player car does not match a 1914 Model T Touring (qa PENDING P-10 G1-G12 and P-19 G14-G21, Gilles 18-19 Dec: "That is the model we must have here"; "the shape and the instruments attached to it") | parts 1 and 2a fixed-unverified | Part 1 (Claude, 21 Dec): G1 inset doors and rounded rear quarters, G2 no cowl (hood to a wooden dash with a brass edge, windscreen on the dash), G3 black spokes, G5 no ammeter, G6 no wiper, G16 small dark notched quadrant with flat black levers, G19 straight wheel spokes, G21 low-fin brass radiator cap on a riveted neck: `src/sim/modelTGeometry.ts`, `src/sim/steeringWheel.ts`. Part 2a (Claude, 22 Dec): G7 black raked windscreen, G9 bulb horn, G12 top folded in fine weather, G14 pedal arms and floor plate, G15 black hand lever, G20 bonnet reflection, G17 checked (nothing to change). Left: G8 lamps and gas tank, G10 script, G11 running boards |
 | C-132 | 2026-12-21 | CONTENT | P3 | Passenger ride lines still name things that may not be near the car (C-129 rule): Mrs Kensington 'Whitestone carving about the town' and Tommy 'every chimney in town', 'half the parish' play in the countryside; Captain Pike 'under this canvas' with the hood down | fixed-unverified | S, Gemini: string literals in `pickPassengerRideLine` only, Gemini 2026-12-21 |
@@ -409,7 +420,7 @@ Part 2a (Claude, 22 Dec, `src/sim/modelTGeometry.ts`, one line in `OamaruViewpor
 - G15: hand lever black with a flat grip, no brass.
 - G17: checked against P-19: the dash keeps the wooden coil box with its switch and the speedometer (G5 keeps it as a dealer accessory); no ammeter (part 1). Nothing to change.
 - G20: no louvres (already plain); the body enamel's environment reflection lowered (envMapIntensity 0.55). The CI car shots after the merge still show the bonnet blue-grey from the driver's seat, so the rest of G20 is lighting (C-119 hemisphere and sky columns), not paint. Pedal arms were not in view in the CI cockpit shots (the 'down' view does not reach the floor): a Mac look.
-Left for a later part: G8 gas head lamps with the running-board cylinder, black-and-brass side lamps and the tail lamp; G10 Ford script on the radiator shell; G11 running-board diamond pattern and script. U-064 (cockpit body) is not in this part: it is `driverRig.ts`, which stays untouched while Gilles reworks the cockpit hands in Cowork.
+Left for a later part: G8 gas head lamps with the running-board cylinder, black-and-brass side lamps and the tail lamp; G10 Ford script on the radiator shell; G11 running-board diamond pattern and script. U-064 (cockpit body) was not in this part; it was done on 23 Dec (the note that `driverRig.ts` was held for Gilles was a misreading: he was not changing it).
 Acceptance (part 2a): from outside in sun, the top folded behind the rear seat, black windscreen frame with a raked lower pane, brass bulb horn on the right; in rain the top up; from the driver's seat, pedal arms through the floor plate and a black hand lever. Test `tests/modelTouring.test.mjs`; seat audit and driverRig tests unchanged.
 Acceptance (part 1): from outside, no black box between hood and body, doors visible on both sides, black spokes; from the driver's seat, no ammeter, no wiper, no brass half-ring, straight spokes; seat audit and driverRig tests pass. Verified only in CI (lint, build, tests, smoke, refshots); a look on the published build is the Mac's.
 
@@ -447,6 +458,8 @@ Fix: in cockpit view hide only what the eye sits inside (head, hat, collar/neck;
 Acceptance: cockpit view, look straight down (full head pitch) and to each side at rest and at full lock: arms run into shoulders and a coat front, lap and legs visible on the seat, boots on the pedals, no part of the head or hat in view, no torso polygons clipping the camera.
 
 (PENDING P-18, allocated by the 09:16 Duet pass 20 Dec.)
+
+**Built 23 Dec (Claude daily pass), fixed-unverified.** At load the body is split by bone weight: triangles on the head and neck bones (face, hat, hair, collar) become `headParts`, which the cockpit view draws as shadow only; chest, lap, legs and boots are always drawn. The cockpit eye is unchanged for a level gaze. It sits about 12 cm behind the figure's own eyes, though, so looking down from it showed only the top of the chest; looking down now nods the eye about the base of the neck (`eyeAt`, 8 cm forward at full downward look), which brings the lap, legs and pedals into view. Check on the published build: cockpit view, head pitch fully down, straight and to each side, at rest and at full lock.
 
 ### C-116 to C-121 - Visual overhaul: stone, light, dust, sea (VIS/PERF, P1-P2)
 - Plan, architecture, budgets, validation protocol and scope-drift check: `plans/visuals/OVERHAUL.md`. Builder: the 09:16 Duet pass, one PR per item, in the order C-116, gate, C-117, C-118, C-119, C-120, C-121. Gemini edits none of these files while the series runs (`src/sim/textures.ts`, `src/sim/render/*`, and each open PR's files go on PLAN_TONIGHT.md's forbidden list).
