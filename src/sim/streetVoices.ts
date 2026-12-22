@@ -210,6 +210,14 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
       role: 'Constable',
       text: 'Check that pace at once, driver—the street is shared by everyone!',
     },
+    {
+      role: 'Constable',
+      text: 'Steady down, sir! We need no fixed number—it is the Magistrate who decides whether that pace is furious!',
+    },
+    {
+      role: 'Constable',
+      text: 'Ease off that throttle, driver! Never mind a number—the Magistrate shall judge whether you were driving furiously in these circumstances!',
+    },
   ],
   skid: [
     {
