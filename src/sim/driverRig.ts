@@ -87,13 +87,18 @@ export const DRIVER_POSTURE = {
  * sits about 12 cm behind the figure's own eyes, so looking down from there shows only the top of the chest. A head
  * that looks down nods about the base of the neck and carries the eyes forward: `share` is how much of the way from
  * the resting eye to the figure's own nodding eyes the camera goes, reached at `fullAt` radians of downward look.
- * 0 at a level gaze, so the driving view is unchanged. At 0.35 (8 cm) the coat front, lap, legs and pedals are all in
+ * 0 at a level gaze, so the driving view is unchanged. At 0.35 (8 cm) the coat front, lap and legs are all in
  * view at full downward look; at 0.6 the chest is gone again and the view hangs over the wheel.
  */
 export const GLANCE_DOWN = { share: 0.35, fullAt: 0.45 };
 
 /** Bones whose triangles the cockpit camera sits inside; everything else of the body stays visible to the driver. */
 const HEAD_BONES = ['head', 'neck'];
+/**
+ * The shirt front and tie go with the collar: they are flat pieces set on the coat to be seen from in front, and from
+ * the driver's own eyes their top edge reads as a white block on his chest.
+ */
+const COLLAR_MATERIALS = ['shirt', 'tie'];
 /** Hides the head from the cockpit camera while it still casts its shadow. */
 const headShadowOnly = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 
@@ -136,7 +141,7 @@ export interface SkinnedDriver {
   figure: THREE.Object3D;
   bodyGroup: THREE.Group;
   armsGroup: THREE.Group;
-  /** The parts of the body the cockpit camera sits inside (head, hat, neck, collar), split off by bone weight. */
+  /** What the driver does not see of himself: head, hat and neck (split off by bone weight), collar, shirt front, tie. */
   headParts: THREE.SkinnedMesh[];
   grips: Record<Side, THREE.Bone>;
   /** Rim point and tangent (chassis frame) each hand was last put on; for tests and QA. */
@@ -240,7 +245,7 @@ export function attachSkinnedDriver(
   }
   const headParts = skinned
     .filter((sm) => sm.parent === bodyGroup)
-    .map((sm) => splitOffBones(sm, HEAD_BONES))
+    .map((sm) => (COLLAR_MATERIALS.includes((sm.material as THREE.Material).name) ? sm : splitOffBones(sm, HEAD_BONES)))
     .filter((sm): sm is THREE.SkinnedMesh => sm !== null);
   const headMaterials = headParts.map((sm) => sm.material);
 
