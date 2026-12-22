@@ -177,8 +177,8 @@
       "spec": "tools/assets/specs/horse-draught-1914.json",
       "output": "public/models/horse-draught-1914.glb",
       "triangles": 9000,
-      "bytes": 361436,
-      "sha256": "6b9912563b7114df651cbca223a51e79e08377e34c3e8183c7eea055a71b33f9",
+      "bytes": 380788,
+      "sha256": "1b68625c17fd94b8289c5a614c08d46f962bbd2a8cf22ea0c781002df9241e1f",
       "boundsMin": [
         -0.3457,
         0.0,
@@ -186,7 +186,7 @@
       ],
       "boundsMax": [
         0.343,
-        2.0167,
+        2.0282,
         1.645
       ],
       "materials": [
@@ -200,6 +200,7 @@
       "animations": [
         "graze",
         "idle",
+        "lie",
         "walk"
       ]
     },
@@ -369,8 +370,8 @@
       "spec": "tools/assets/specs/passenger-sheep-1914.json",
       "output": "public/models/passenger-sheep-1914.glb",
       "triangles": 8000,
-      "bytes": 362764,
-      "sha256": "3996fc546e37f09ad2d086835bed72d36141e0f9f8a9a4c1e3fae901d6aac787",
+      "bytes": 365124,
+      "sha256": "c9be7cbbfbe59f2d2b742955ee0c35f96d4d7ec841abe2ff23d230408a8af49e",
       "boundsMin": [
         -0.1941,
         0.0,
@@ -378,7 +379,7 @@
       ],
       "boundsMax": [
         0.1895,
-        0.8818,
+        0.8828,
         0.7349
       ],
       "materials": [

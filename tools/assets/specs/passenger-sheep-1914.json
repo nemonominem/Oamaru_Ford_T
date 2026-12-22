@@ -27,7 +27,8 @@
     "kind": "quadruped",
     "withersHeight": 0.72,
     "targetTriangles": 8000,
-    "walkFrames": 28
+    "walkFrames": 28,
+    "walkStride": 0.66
   },
   "vertexColors": true,
   "seed": 1914,

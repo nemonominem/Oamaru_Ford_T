@@ -805,7 +805,7 @@ const SKINNED_PASSENGERS: Partial<Record<PassengerId, { id: ModelId; hipY: numbe
  * her rump against the seat back.
  * Checked with __oamaruQa.seatBoundsAudit().
  */
-const SHEEP_LIE = { scale: 0.75, lift: 0.05, dz: 0.035 };
+const SHEEP_LIE = { scale: 0.70, lift: 0.05, dz: 0.035 };
 /** Hip joint above the bench cushion for a seated skinned passenger (thigh thickness under the joint). */
 const SEATED_HIP_ABOVE_CUSHION = 0.1;
 /**
