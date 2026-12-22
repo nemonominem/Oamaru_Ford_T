@@ -1,0 +1,102 @@
+{
+  "checked_at": "2026-12-22T21:28:51Z",
+  "artifacts": {
+    "artifacts-contract": {
+      "record": {
+        "status": "live",
+        "location": "https://claude.ai/artifact/3S3q5wM1JGWZZRBjPM1LoL",
+        "slug": "13b19d73-0542-4de4-aa32-20415ae204ab"
+      },
+      "sources": {
+        "HEAD:ARTIFACTS.json": "9d733e67abfaed282d43a4eef0e6a549a3d18614",
+        "HEAD:scripts/artifacts_contract.html": "79b1f0cad214a7f2ac2d3c94cca94e69cd6d5fcd"
+      },
+      "artifact": {
+        "version": "1797974913-3e36",
+        "updated_at": "2026-12-22T21:28:33Z"
+      },
+      "open": false
+    },
+    "project-dashboard": {
+      "record": {
+        "status": "live",
+        "location": "https://claude.ai/artifact/HgMntTCRrNhKwQ4Kqnws9v",
+        "slug": "871109e1-64db-400c-b29f-de95dcefec4d"
+      },
+      "sources": {
+        "HEAD:dashboard/data/": "bf1e52cd7147fe964848ecbf6454842f2b02c6b3",
+        "HEAD:dashboard/dashboard.src.html": "ee6483ffc764bb60baf77b78f8ea7cf841b39bbe",
+        "HEAD:scripts/build_dashboard.py": "1050e7cbe2d25272f0da1a9a7f1624bff2edc385",
+        "HEAD:runs/": "ebc23e4e699afcdb64097c73acf5a053bf266d94",
+        "HEAD:STATE.md": "2e34add1bcfa65fedc694e7aeeaf212ec84cd904",
+        "HEAD:PLAN_TONIGHT.md": "1529321f2fa49931524be69e11a8cb2936354162",
+        "origin/main:ISSUES.md": "21062a42b767d691ec0b86c13e6b5c8c2450dbda"
+      },
+      "artifact": {
+        "version": "1797974920-0ac3",
+        "updated_at": "2026-12-22T21:28:40Z"
+      },
+      "open": false
+    },
+    "published-game": {
+      "record": {
+        "status": "live",
+        "location": "https://oamaru-1914-ford-t-simulation.ai.studio",
+        "slug": null
+      },
+      "sources": {},
+      "artifact": null,
+      "open": false
+    },
+    "ai-studio-project": {
+      "record": {
+        "status": "live",
+        "location": "https://aistudio.google.com/apps/fea81c08-88c4-4ec1-b83d-4c03fcd706a1",
+        "slug": null
+      },
+      "sources": {},
+      "artifact": null,
+      "open": false
+    },
+    "ux-plan-2026-11": {
+      "record": {
+        "status": "frozen",
+        "location": "https://claude.ai/artifact/CN7YGeBbgTZQQ3S3pEAvTs",
+        "slug": "5c072c9f-cca9-4594-87ef-057bbf7a9322"
+      },
+      "sources": {},
+      "artifact": {
+        "version": "1797312486-1a7e",
+        "updated_at": "2026-11-29T20:00:21Z"
+      },
+      "open": false
+    },
+    "peer-review-fable-2026-12": {
+      "record": {
+        "status": "frozen",
+        "location": "https://claude.ai/artifact/PtpVMVFtXp8XDTk7rfeDyk",
+        "slug": "b9653fb3-7edf-4bf5-8442-c18c6b3f2153"
+      },
+      "sources": {},
+      "artifact": {
+        "version": "1797312483-9d46",
+        "updated_at": "2026-12-11T21:29:46Z"
+      },
+      "open": false
+    },
+    "pipeline-design-2026-12": {
+      "record": {
+        "status": "frozen",
+        "location": "https://claude.ai/artifact/RwaUXrRF5pVimSU1RnQrGU",
+        "slug": "c9fa1ef5-3c16-4e81-8df1-1dfa2243b44d"
+      },
+      "sources": {},
+      "artifact": {
+        "version": "1797329473-74a0",
+        "updated_at": "2026-12-15T10:11:13Z"
+      },
+      "open": false
+    }
+  },
+  "unregistered": []
+}
