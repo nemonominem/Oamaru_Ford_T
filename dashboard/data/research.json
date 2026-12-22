@@ -1,68 +1,92 @@
 [
- {
-  "title": "1914 Oamaru from the newspapers: port, shops, people, week and year",
-  "date": "2026-12-15",
-  "where": "main: MOOD.md (root), HISTORY.md H-059 to H-069, HISTORY_SOURCES.json; qa: research/monica-2026-12-15.md, research/town-rhythm-seed-2026-12-15.json",
-  "summary": "Monica leads checked in Papers Past, then the 1914 Oamaru Mail mined: about four steamers a week at any hour, meat ships from May, fishing boats; 25 Thames Street businesses; Thursday half-holiday, Tuesday Waiareka sale, harvest Feb-Mar; lamplighter; plane trees in white guards. Source log generated from HISTORY.md for future history cards."
- },
- {
-  "title": "Race days and 1914 visual reference",
-  "date": "2026-12-06",
-  "where": "claude.ai project doc claude/race-days-and-1914-visual-reference-2026-12-06.md; qa: RACE_DAYS.md, VISUAL_REF.md, VISUAL_SPRINT.md",
-  "summary": "Seven race days with sun and moon times, the photo and film catalogue, the 1914 street rules (unsealed roads, no-licence town, gas lamps, the Boer War memorial)."
- },
- {
-  "title": "History: racing and street life",
-  "date": "2026-12-06",
-  "where": "claude.ai project doc claude/history-racing-and-street-life-2026-12-06.md; main: HISTORY.md, APPLICATIONS.md",
-  "summary": "How one would race a Model T in 1914 and what Oamaru, Dunedin and Invercargill streets were like; Findings vs Applications."
- },
- {
-  "title": "Architecture research threads",
-  "date": "2026-12-06",
-  "where": "qa: ARCH_RESEARCH.md",
-  "summary": "Seven threads: town plan, harbour, railway estate, civic and commercial, lighting, industry, materials."
- },
- {
-  "title": "UX tournament",
-  "date": "2026-11-30",
-  "where": "claude.ai project doc claude/ux-tournament-2026-11-30.md",
-  "summary": "Multi-model review of the controls and interface; fed the UX roadmap."
- },
- {
-  "title": "Moving the game to a proper engine",
-  "date": "2026-12-14",
-  "where": "Fable peer review Doc (https://claude.ai/artifact/PtpVMVFtXp8XDTk7rfeDyk); decisions in this dashboard (11-14 Dec); main: tools/assets/PLAN.md 5.1",
-  "summary": "Verdict: the workflow was the problem, not the engine. Stay on three.js; Godot 4.7 only if web stops mattering or a trial port takes under ~5 days; Unity and Unreal rejected. Desktop via Tauri, then Steam. Targets 60 fps / 30 fps floor, 24 fps for recordings. GLB models and the DOM-free sim core (C-092) keep a port open."
- },
- {
-  "title": "Place bible: mood of 1914 Oamaru and its countryside",
-  "date": "2026-12-15",
-  "where": "main: MOOD.md (PR #25); HISTORY.md H-052..H-058",
-  "summary": "Zones, countryside, day and week rhythm, bells and seasons, every line tagged verified, unverified, licence or design. Nine gaps; top five: hour and day rhythm (nothing reads the weekday), Post Office hour bell (1903 bells, the game plays a random chime), the three churches, countryside hedges and life, chimney smoke. Open questions (shop hours, bells, sale days, houses, countryside) wait on archive access and the old-photo review."
- },
- {
-  "title": "Tech watch: eight X posts (19 Dec)",
-  "date": "2026-12-19",
-  "where": "main: docs/TECHNICAL.md §6.1; ISSUES.md C-126 to C-128",
-  "summary": "Only Nocturne (patch.gg, three.js r187 + Vite) helps: CC0 scans (Poly Haven, ambientCG), CMU mocap, pre-computed light maps. Not useful now: Meta Muse Video 2, Dimillian's WebGPU lighting demo (no code), Coldwave Rust engine (replay already C-043), the GPT-6.3 Astra prompting course (we already run its loop), a Blender .blend world skill, an Athena demo, Anthropic's Rattle (research preview; no help for Tauri)."
- },
- {
-  "title": "East Quay: Sumpter Wharf and the street (19 Dec)",
-  "date": "2026-12-19",
-  "where": "qa research/east-quay-wharf-2026-12-19.md; main: HISTORY.md H-073, ISSUES.md U-058 (PR #48)",
-  "summary": "Drays, horses and a train worked on the wharves (Burton Bros c.1899; Heritage NZ List 7536 lists the harbour railway lines). No source shows a kerb at a wharf head, so the game now runs Harbour St level onto Sumpter Wharf (inferred, unverified). Papers Past still blocked."
- },
- {
-  "title": "Harbour railway: rails ran onto the wharves (19 Dec)",
-  "date": "2026-12-19",
-  "where": "qa research/east-quay-harbour-refs-2026-12-19.md; main: HISTORY.md H-008, H-073, MOOD.md 2.3 (PR #50); map /mnt/project-files/east-quay-wharf-2026-12-19/rail/",
-  "summary": "Period photos (Culture Waitaki, no known copyright restrictions): wagons on Sumpter Wharf c.1899, a track along Holmes Wharf, rails in Humber St c.1910s, rails flush in gravel by the harbour store 1910. The game's harbour siding stops short of the quay, linked to nothing. Gilles chose Build it: PR #51 (U-059) runs the line from the yard along the quay onto Sumpter Wharf, shunter solid at walking pace."
- },
- {
-  "title": "Post Office chimes, Oamaru speed by-law, Holmes Wharf trucks: into HISTORY.md (22 Dec)",
-  "date": "2026-12-22",
-  "where": "main: HISTORY.md H-052, H-022, H-018 (PR #61); qa PENDING P-20 to P-23",
-  "summary": "Post Office clock: quarters on four bells and the hour on a large bell (1903), still chiming every quarter through the night in Feb 1915, so 1914 inferred; unblocks the C-107 clock half. Oamaru Borough Council rejected a numeric motor speed by-law in Feb 1912 (the Magistrate judges; corner by-law existed): no mph in any line. Holmes Wharf worked trucks beside ships in 1914; the siding plan stays unverified."
- }
+  {
+    "title": "UX tournament",
+    "date": "2026-11-30",
+    "where": "claude.ai project doc claude/ux-tournament-2026-11-30.md",
+    "summary": "Multi-model review of the controls and interface; fed the UX roadmap."
+  },
+  {
+    "title": "Race days and 1914 visual reference",
+    "date": "2026-12-06",
+    "where": "claude.ai project doc claude/race-days-and-1914-visual-reference-2026-12-06.md; qa: RACE_DAYS.md, VISUAL_REF.md, VISUAL_SPRINT.md",
+    "summary": "Seven race days with sun and moon times, the photo and film catalogue, the 1914 street rules (unsealed roads, no-licence town, gas lamps, the Boer War memorial)."
+  },
+  {
+    "title": "History: racing and street life",
+    "date": "2026-12-06",
+    "where": "claude.ai project doc claude/history-racing-and-street-life-2026-12-06.md; main: HISTORY.md, APPLICATIONS.md",
+    "summary": "How one would race a Model T in 1914 and what Oamaru, Dunedin and Invercargill streets were like; Findings vs Applications."
+  },
+  {
+    "title": "Architecture research threads",
+    "date": "2026-12-06",
+    "where": "qa: ARCH_RESEARCH.md",
+    "summary": "Seven threads: town plan, harbour, railway estate, civic and commercial, lighting, industry, materials."
+  },
+  {
+    "title": "Moving the game to a proper engine",
+    "date": "2026-12-14",
+    "where": "Fable peer review Doc (https://claude.ai/artifact/PtpVMVFtXp8XDTk7rfeDyk); decisions in this dashboard (11-14 Dec); main: tools/assets/PLAN.md 5.1",
+    "summary": "Verdict: the workflow was the problem, not the engine. Stay on three.js; Godot 4.7 only if web stops mattering or a trial port takes under ~5 days; Unity and Unreal rejected. Desktop via Tauri, then Steam. Targets 60 fps / 30 fps floor, 24 fps for recordings. GLB models and the DOM-free sim core (C-092) keep a port open."
+  },
+  {
+    "title": "1914 Oamaru from the newspapers: port, shops, people, week and year",
+    "date": "2026-12-15",
+    "where": "main: MOOD.md (root), HISTORY.md H-059 to H-069, HISTORY_SOURCES.json; qa: research/monica-2026-12-15.md, research/town-rhythm-seed-2026-12-15.json",
+    "summary": "Monica leads checked in Papers Past, then the 1914 Oamaru Mail mined: about four steamers a week at any hour, meat ships from May, fishing boats; 25 Thames Street businesses; Thursday half-holiday, Tuesday Waiareka sale, harvest Feb-Mar; lamplighter; plane trees in white guards. Source log generated from HISTORY.md for future history cards."
+  },
+  {
+    "title": "Place bible: mood of 1914 Oamaru and its countryside",
+    "date": "2026-12-15",
+    "where": "main: MOOD.md (PR #25); HISTORY.md H-052..H-058",
+    "summary": "Zones, countryside, day and week rhythm, bells and seasons, every line tagged verified, unverified, licence or design. Nine gaps; top five: hour and day rhythm (nothing reads the weekday), Post Office hour bell (1903 bells, the game plays a random chime), the three churches, countryside hedges and life, chimney smoke. Open questions (shop hours, bells, sale days, houses, countryside) wait on archive access and the old-photo review."
+  },
+  {
+    "title": "Which Model T fits Oamaru in 1914",
+    "date": "2026-12-18",
+    "where": "qa: research/model-t-1914-2026-12-18/, PENDING.md P-9 to P-11 and P-19; main: ISSUES.md C-131",
+    "summary": "A Canadian-built five-seat Touring, right-hand drive, imported by the Colonial Motor Co. and sold in Oamaru by F. R. Dennison and Co., Tyne Street (Oamaru Mail, Jan-Feb 1914). The gap list between the game's car and the real one drives C-131."
+  },
+  {
+    "title": "Tech watch: eight X posts (19 Dec)",
+    "date": "2026-12-19",
+    "where": "main: docs/TECHNICAL.md §6.1; ISSUES.md C-126 to C-128",
+    "summary": "Only Nocturne (patch.gg, three.js r187 + Vite) helps: CC0 scans (Poly Haven, ambientCG), CMU mocap, pre-computed light maps. Not useful now: Meta Muse Video 2, Dimillian's WebGPU lighting demo (no code), Coldwave Rust engine (replay already C-043), the GPT-6.3 Astra prompting course (we already run its loop), a Blender .blend world skill, an Athena demo, Anthropic's Rattle (research preview; no help for Tauri)."
+  },
+  {
+    "title": "East Quay: Sumpter Wharf and the street (19 Dec)",
+    "date": "2026-12-19",
+    "where": "qa research/east-quay-wharf-2026-12-19.md; main: HISTORY.md H-073, ISSUES.md U-058 (PR #48)",
+    "summary": "Drays, horses and a train worked on the wharves (Burton Bros c.1899; Heritage NZ List 7536 lists the harbour railway lines). No source shows a kerb at a wharf head, so the game now runs Harbour St level onto Sumpter Wharf (inferred, unverified). Papers Past still blocked."
+  },
+  {
+    "title": "Harbour railway: rails ran onto the wharves (19 Dec)",
+    "date": "2026-12-19",
+    "where": "qa research/east-quay-harbour-refs-2026-12-19.md; main: HISTORY.md H-008, H-073, MOOD.md 2.3 (PR #50); map /mnt/project-files/east-quay-wharf-2026-12-19/rail/",
+    "summary": "Period photos (Culture Waitaki, no known copyright restrictions): wagons on Sumpter Wharf c.1899, a track along Holmes Wharf, rails in Humber St c.1910s, rails flush in gravel by the harbour store 1910. The game's harbour siding stops short of the quay, linked to nothing. Gilles chose Build it: PR #51 (U-059) runs the line from the yard along the quay onto Sumpter Wharf, shunter solid at walking pace."
+  },
+  {
+    "title": "Harbour shunter and wagons",
+    "date": "2026-12-19",
+    "where": "main: HISTORY.md H-080 to H-082, APPLICATIONS.md A-020 (PR #56)",
+    "summary": "NZR F class 0-6-0 saddle tank and L class high-side wagons. The F class is documented at Oamaru harbour only from 1930; the 1914 engine and its paint are unverified, so it is plain black with no number."
+  },
+  {
+    "title": "Generated meshes for people and animals",
+    "date": "2026-12-19",
+    "where": "qa: research/organic-pilot-2026-12-19/, PENDING.md P-12 to P-14 (PRs #52-#55, #57)",
+    "summary": "Lady, horse, schoolboy and sheep are in the game from generated meshes rigged by Blender scripts. Next: walks tied to ground speed so that feet stop sliding, and a better horse walk (P-14)."
+  },
+  {
+    "title": "Independent visual critic, first half",
+    "date": "2026-12-21",
+    "where": "qa: research/visual-critic-poc-2026-12-21/",
+    "summary": "10 of 10 injected defects found and 0 of 3 false alarms, on easy defects. The second half is still to run."
+  },
+  {
+    "title": "Post Office chimes, Oamaru speed by-law, Holmes Wharf trucks: into HISTORY.md (22 Dec)",
+    "date": "2026-12-22",
+    "where": "main: HISTORY.md H-052, H-022, H-018 (PR #61); qa PENDING P-20 to P-23",
+    "summary": "Post Office clock: quarters on four bells and the hour on a large bell (1903), still chiming every quarter through the night in Feb 1915, so 1914 inferred; unblocks the C-107 clock half. Oamaru Borough Council rejected a numeric motor speed by-law in Feb 1912 (the Magistrate judges; corner by-law existed): no mph in any line. Holmes Wharf worked trucks beside ships in 1914; the siding plan stays unverified."
+  }
 ]

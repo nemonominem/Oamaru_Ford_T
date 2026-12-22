@@ -108,5 +108,28 @@
       "Towards Wanbrow: more macrocarpa shelter belts and garden cabbage trees and palms, or keep it open?"
     ],
     "reference": "Young plane trees in white guards on Thames St by June 1914 (H-068); cabbage trees and fan palms in hillside gardens."
+  },
+  {
+    "id": "T-012",
+    "title": "Harbour train: does the new engine look right?",
+    "status": "open",
+    "added": "2026-12-22",
+    "detail": "Asked in the train thread on 19 Dec and still unanswered; it had never been put on this page. Before/after sheet of PR #56 (U-060): F class 0-6-0 saddle tank and three L class wagons. Sources: HISTORY.md H-080 to H-082. Nothing waits on it.",
+    "kind": "look",
+    "image": "thumbs/T-012.jpg",
+    "full": "https://github.com/nemonominem/Oamaru_Ford_T/blob/qa/research/locomotive-wagons-2026-12-19/train-before-after.jpg",
+    "questions": [
+      "Does the engine read as a small 1880s NZR saddle-tank shunter? Compare Culture Waitaki 102727 (an F class at Oamaru Harbour, c.1936).",
+      "Plain black, no lining, no polished brass: right restraint, or too dead?",
+      "The wool bales are roped but not sheeted. Does that match the early-1900s North Otago photo, Culture Waitaki 101477?"
+    ],
+    "reference": "No source found names Oamaru's 1914 shunter or its paint. Photos: collection.culturewaitaki.org.nz/objects/102727 and /101477."
+  },
+  {
+    "id": "T-013",
+    "title": "Run four Flow pictures through Meshy, and give the page links of four community models",
+    "status": "open",
+    "added": "2026-12-22",
+    "detail": "Asked 22 Dec in the thread 'Replace toy-robot people and animals'. (1) In Meshy, Image to 3D with Texture on, Licence Private, standard resolution, for haybale-1, woolbale-2, flowerbox-2 and flowers-2 (download them full size from Flow); save the GLBs in the meshy folder. (2) Paste the Meshy page links of the goose (Gans), the tabby cat, the dog and the kiwi already in that folder: they are needed for the credits. Waiting on it: those props and animals. The walking fix (P-14) does not wait."
   }
 ]

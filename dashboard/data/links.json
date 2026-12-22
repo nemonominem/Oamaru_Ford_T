@@ -18,5 +18,9 @@
   {
     "label": "Artifacts registry",
     "url": "https://claude.ai/artifact/3S3q5wM1JGWZZRBjPM1LoL"
+  },
+  {
+    "label": "Pipeline overview",
+    "url": "https://github.com/nemonominem/Oamaru_Ford_T/blob/qa/PIPELINE.md"
   }
 ]

@@ -7,7 +7,7 @@ Sources (edit these, never dashboard/dashboard.html):
   dashboard/data/reviews.json    peer reviews and the state of their points
   dashboard/data/research.json   research notes (pointers + one-line summaries)
   dashboard/data/links.json      the views: game, AI Studio project, repo, registry
-  runs/*.md                      QA run logs (am = 07:23 cloud pass, pm = 21:16 evening slice)
+  runs/*.md                      QA run logs (am = 09:16 Duet pass, 1516 = afternoon Work pass, pm = 21:16 evening slice)
   STATE.md                       latest state entries (top bullets)
   PLAN_TONIGHT.md                tonight's Gemini plan, if present
   ../ISSUES.md                   bug ledger on main (read-only; present when qa is a worktree inside the main checkout)
@@ -15,7 +15,7 @@ Sources (edit these, never dashboard/dashboard.html):
 Output: dashboard/dashboard.html (one self-contained page; publish it as index.html to the dashboard artifact).
 Standard library only:  python3 scripts/build_dashboard.py
 """
-import json, pathlib, re, datetime
+import json, pathlib, re, datetime, subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 D = ROOT / "dashboard"
@@ -57,7 +57,10 @@ def plan():
     p = ROOT / "PLAN_TONIGHT.md"
     if not p.exists():
         return None
-    return {"text": p.read_text()[:6000], "mtime": datetime.datetime.utcfromtimestamp(p.stat().st_mtime).strftime("%Y-%m-%dT%H:%M:%SZ")}
+    # Commit time, not file time: a fresh clone gives every file the time of the clone.
+    r = subprocess.run(["git", "log", "-1", "--format=%ct", "--", p.name], cwd=ROOT, capture_output=True, text=True)
+    ts = int(r.stdout) if r.returncode == 0 and r.stdout.strip() else p.stat().st_mtime
+    return {"text": p.read_text()[:6000], "mtime": datetime.datetime.utcfromtimestamp(ts).strftime("%Y-%m-%dT%H:%M:%SZ")}
 
 
 ROW = re.compile(r"^\|\s*([UCG]-\d+)\s*\|\s*([^|]*)\|\s*([^|]*)\|\s*([^|]*)\|\s*([^|]*)\|\s*([^|]*)\|")

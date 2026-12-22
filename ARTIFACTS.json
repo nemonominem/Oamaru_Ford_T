@@ -73,7 +73,7 @@
       {
         "kinds_of_item": "Plans (tonight's Gemini plan, schedule, UX roadmap)",
         "source_of_truth": "project-dashboard",
-        "note": "Tonight's plan section, from repo:PLAN_TONIGHT.md; schedule and roadmap in repo:SCHEDULE.md and repo:UX_ROADMAP.md."
+        "note": "Tonight's plan section, from repo:PLAN_TONIGHT.md; schedule and roadmap in repo:SCHEDULE.md and repo:UX_ROADMAP.md; the pipeline rules in repo:PIPELINE.md."
       },
       {
         "kinds_of_item": "Decisions",
@@ -128,11 +128,11 @@
         "repo:runs/",
         "repo:STATE.md"
       ],
-      "written_by": "scripts/build_dashboard.py on branch qa (run on the Mac in the qa worktree, so it can read main's ISSUES.md next to it); republished by any session that changes its data, and by the QA routines after their run.",
-      "publish_procedure": "Edit dashboard/data/*.json (or the run log / STATE.md that feeds it), never dashboard/dashboard.html. Run python3 scripts/build_dashboard.py in the qa worktree, then publish dashboard/dashboard.html as index.html to this slug.",
+      "written_by": "scripts/build_dashboard.py on branch qa; republished by the 09:16 pass (which also does the daily check of every record here), by the 21:16 pass after its run, and by any session that changes its data.",
+      "publish_procedure": "Edit dashboard/data/*.json (or the run log / STATE.md that feeds it), never dashboard/dashboard.html. Put main's ISSUES.md in the folder above the qa worktree (on the Mac it is already there). Run python3 scripts/build_dashboard.py, publish dashboard/dashboard.html as index.html to this slug, and commit the data on qa.",
       "visibility": "owner",
-      "last_updated": "2026-12-14T20:21:33Z",
-      "notes": "Created 12 Dec 2026 at Gilles's request. Also reads PLAN_TONIGHT.md and ../ISSUES.md (main) when present. dashboard/dashboard.html is generated and gitignored."
+      "last_updated": "2026-12-21T20:53:57Z",
+      "notes": "Created 12 Dec 2026 at Gilles's request. Also reads PLAN_TONIGHT.md and ../ISSUES.md (main) when present. dashboard/dashboard.html is generated and gitignored. Open look checks and to-dos for Gilles belong in dashboard/data/tasks.json, not only in a chat thread."
     },
     {
       "id": "published-game",
@@ -144,8 +144,8 @@
       "status": "live",
       "superseded_by": null,
       "sources": [],
-      "written_by": "AI Studio Publish/Republish, done by the evening QA slice after real-input verification (SKILL.md S6b, 2e).",
-      "publish_procedure": "Only through the S6b republish gate in AI Studio; never from the repo.",
+      "written_by": "AI Studio Republish, done by the 21:16 pass on the Mac after every clean, pushed Gemini pass, and once before its first pass if main is ahead (SKILL.md 2e.5).",
+      "publish_procedure": "Only through Republish in AI Studio, never from the repo. No verification gate (Gilles, 15 Dec 2026): checks run afterwards and end in issues.",
       "visibility": "public",
       "last_updated": "2026-12-14T21:42:40Z",
       "notes": "Not a Claude artifact; registered as a view at Gilles's request (12 Dec 2026). last_updated is when this record was added, not the last republish. Kind was 'other' under schema /1; set to page in the /2 migration (14 Dec 2026), a guess since /2 has no kind for an external view."
@@ -156,11 +156,11 @@
       "location": "https://aistudio.google.com/apps/fea81c08-88c4-4ec1-b83d-4c03fcd706a1",
       "slug": null,
       "kind": "page",
-      "purpose": "The AI Studio project where Gemini builds the game; source of truth for main, which AI Studio pushes to GitHub.",
+      "purpose": "The AI Studio project where Gemini codes its share of the game. A working copy: it pulls GitHub main before each pass and pushes after each clean one. GitHub main is the source of truth.",
       "status": "live",
       "superseded_by": null,
       "sources": [],
-      "written_by": "Gemini in AI Studio, prompted by the evening QA slice; Gilles.",
+      "written_by": "Gemini in AI Studio, prompted by the 21:16 pass from PLAN_TONIGHT.md; Gilles.",
       "publish_procedure": null,
       "visibility": "owner",
       "last_updated": "2026-12-14T21:42:40Z",
@@ -195,8 +195,24 @@
       "written_by": "A review session, through the Claude Docs connector.",
       "publish_procedure": null,
       "visibility": "owner",
-      "last_updated": "2026-12-11T21:29:46Z",
-      "notes": "Frozen text; its points and their state are tracked on the project dashboard (Peer reviews). Confirmed by Gilles on 12 Dec 2026."
+      "last_updated": "2026-12-18T00:00:00Z",
+      "notes": "Frozen text; its points and their state are tracked on the project dashboard (Peer reviews). Confirmed by Gilles on 12 Dec 2026. An addendum dated 18 Dec 2026 (two proofs of concept: C-098 contact engine, P-6 visual critic) was written into it although it was frozen; found 22 Dec. last_updated gives the addendum's date, the time is not known."
+    },
+    {
+      "id": "pipeline-design-2026-12",
+      "title": "Oamaru 1914 pipeline design: Duet, Work and AI Studio",
+      "location": "https://claude.ai/artifact/RwaUXrRF5pVimSU1RnQrGU",
+      "slug": "c9fa1ef5-3c16-4e81-8df1-1dfa2243b44d",
+      "kind": "doc",
+      "purpose": "The design of 15 Dec 2026 for how Duet, Work and AI Studio share the work: constraints, reasoning and failure modes.",
+      "status": "frozen",
+      "superseded_by": null,
+      "sources": [],
+      "written_by": "The pipeline design thread, through the Claude Docs connector.",
+      "publish_procedure": null,
+      "visibility": "owner",
+      "last_updated": "2026-12-15T10:11:13Z",
+      "notes": "Registered 22 Dec 2026; it had no record. Frozen (Claude's proposal) because the rules in force are in repo:PIPELINE.md and repo:SKILL.md, and the doc still gives the old 07:23 slot and the old budget. superseded_by stays null because PIPELINE.md is a repo file, not a record."
     }
   ]
 }

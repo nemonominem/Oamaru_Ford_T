@@ -1,4 +1,68 @@
 [
- {"date":"2026-12-11","title":"Oamaru 1914 peer review (Fable)","url":"https://claude.ai/artifact/PtpVMVFtXp8XDTk7rfeDyk","verdict":"not yet summarised here","state":"Points not yet imported into this list: the next session that reads the review adds its points and their state below.","points":[]},
- {"date":"2026-11-30","title":"UX tournament (multi-model review of controls and interface)","url":null,"where":"claude.ai project doc claude/ux-tournament-2026-11-30.md; plan in qa: UX_ROADMAP.md","verdict":"actioned into the UX roadmap and U-/C- issues","state":"done","points":[]}
+  {
+    "date": "2026-12-11",
+    "title": "Oamaru 1914 peer review (Fable)",
+    "url": "https://claude.ai/artifact/PtpVMVFtXp8XDTk7rfeDyk",
+    "verdict": "Stay on three.js: the stack is right, the structure and the pipeline were wrong. Fix the checks first, then split the simulation from the browser.",
+    "state": "Points imported 22 Dec 2026 from the review's ranked list; states read from ISSUES.md and the code on main 537acf2.",
+    "points": [
+      {
+        "point": "1. GitHub as the only truth; CI with sim tests and a real-input smoke test",
+        "state": "done (CI runs lint, build, sim tests and smoke on every PR)"
+      },
+      {
+        "point": "2. Headless coder working by PR; retire the Mac loop",
+        "state": "partly: Duet codes by PR; the Mac loop with Gemini stays by Gilles's choice (free credit)"
+      },
+      {
+        "point": "3. QA scenarios, golden screenshots, content lint",
+        "state": "partly: scenarios and reference shots are in the repo; no content lint"
+      },
+      {
+        "point": "4. DOM-free simulation core on one fixed tick",
+        "state": "open: C-092, storage part merged 21 Dec, the rest planned Wed 23 Dec"
+      },
+      {
+        "point": "5. Split OamaruViewport and traffic behind a render adapter",
+        "state": "open: C-093, planned Sun 27 and Mon 28 Dec (the file has grown to 7,079 lines)"
+      },
+      {
+        "point": "6. Data-first town from the 1914 plan",
+        "state": "not started; no ledger row found"
+      },
+      {
+        "point": "7. Content risks: lance line, Criterion line, shipped screenshots, Unity strings",
+        "state": "fixed, not yet verified: C-089, C-090, C-091; no Unity strings file found in src"
+      },
+      {
+        "point": "8. Recorded voices instead of Web Speech",
+        "state": "not started; Gilles chose generated sound for effects (C-097), voices not decided"
+      },
+      {
+        "point": "9. Tauri desktop build, then itch.io and Steam",
+        "state": "agreed for later, not scheduled"
+      },
+      {
+        "point": "10. Relay multiplayer",
+        "state": "later, not scheduled"
+      },
+      {
+        "point": "Addendum A, 18 Dec: contact engine, Rapier or Jolt",
+        "state": "open: C-098, planned Thu 24 Dec, after C-092"
+      },
+      {
+        "point": "Addendum B, 18 Dec: independent visual critic",
+        "state": "first half run 21 Dec: 10 of 10 injected defects found, 0 of 3 false alarms (P-6)"
+      }
+    ]
+  },
+  {
+    "date": "2026-11-30",
+    "title": "UX tournament (multi-model review of controls and interface)",
+    "url": null,
+    "where": "claude.ai project doc claude/ux-tournament-2026-11-30.md; plan in qa: UX_ROADMAP.md",
+    "verdict": "actioned into the UX roadmap and U-/C- issues",
+    "state": "done",
+    "points": []
+  }
 ]
