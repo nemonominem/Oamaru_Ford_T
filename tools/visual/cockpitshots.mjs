@@ -56,19 +56,21 @@ for (const s of SHOTS) {
     await q.loadScenario(st);
   }, s);
   await page.waitForTimeout(9000);
-  // Head-look recentres while the view settles; set it again just before the shot.
-  await page.evaluate((shot) => {
-    const q = window.__oamaruQa;
-    const st = JSON.parse(JSON.stringify(q.captureState()));
-    st.view.headLook = { yaw: shot.yaw ?? 0, pitch: shot.pitch, targetYaw: shot.yaw ?? 0, targetPitch: shot.pitch };
-    q.applyState(st);
-  }, s);
-  await page.waitForTimeout(300);
+  // Look with a held right-button drag, as a player does: a head-look written into the state recentres at once.
+  const looking = s.pitch !== 0 || (s.yaw ?? 0) !== 0;
+  if (looking) {
+    await page.mouse.move(480, 300);
+    await page.mouse.down({ button: 'right' });
+    // applyMouseLookDelta in OamaruViewport.tsx: 0.0046 rad of yaw and 0.0040 rad of pitch per pixel.
+    await page.mouse.move(480 - (s.yaw ?? 0) / 0.0046, 300 - s.pitch / 0.004, { steps: 12 });
+    await page.waitForTimeout(3000);
+  }
   const file = `${OUT}/${s.name}.png`;
   await page.screenshot({ path: file });
   const report = await page.evaluate(() => window.__oamaruQa.driverHandsReport?.() ?? null);
   console.log(`HANDS ${s.name} ${JSON.stringify(report)}`);
   const jpeg = process.env.COCKPIT_LOG ? await page.screenshot({ type: 'jpeg', quality: 72 }) : null;
+  if (looking) await page.mouse.up({ button: 'right' });
   shots.push({ ...s, file, report, jpeg });
 }
 
