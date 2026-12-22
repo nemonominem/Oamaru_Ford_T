@@ -7,6 +7,7 @@
 // CHROMIUM_PATH can point at another Chromium binary. Screenshots go to SMOKE_OUT (default smoke-output/).
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright';
+import { MASTER_LEVEL, measureVoice } from './voiceAnalysis.mjs';
 
 const BASE_URL = process.env.BASE_URL ?? 'http://localhost:4173';
 const OUT = process.env.SMOKE_OUT ?? 'smoke-output';
@@ -91,6 +92,32 @@ try {
     for (const k of ['fps', 'intervalP95Ms', 'workP95Ms']) {
       if (!Number.isFinite(fs[k]) || fs[k] <= 0) throw new Error(`frameStats.${k} = ${fs[k]}`);
     }
+  });
+
+  // C-097: the engine and horn graphs rendered off line in the browser and measured (targets: MOOD.md section 2.0).
+  await step('C-097 engine and bulb horn: heard, clear of clipping, cruise note near 120 Hz', async () => {
+    const report = [];
+    for (const [name, what] of [
+      ['idle', { rpm: 520, throttle: 0.1, gear: 'N' }],
+      ['cruise', { rpm: 950, throttle: 0.35, gear: 'HIGH' }],
+      ['low', { rpm: 1100, throttle: 0.5, gear: 'LOW' }],
+      ['full', { rpm: 1800, throttle: 1, gear: 'HIGH' }],
+      ['horn', { horn: 0 }],
+    ]) {
+      const samples = await page.evaluate((w) => window.__oamaruQa.renderVoice(w, 2), what);
+      const m = measureVoice(samples.map((v) => v * MASTER_LEVEL * (name === 'horn' ? 0.5 : 1)), 24000);
+      const bands = [[20, 80], [80, 200], [200, 500], [500, 2000], [2000, 6000]].map(([a, b]) => Math.round(100 * m.share(a, b)));
+      report.push({ name, ...m, bands });
+      steps.push(`      ${name}: ${m.rmsDb.toFixed(1)} dBFS, peak ${m.peak.toFixed(2)}, tone ${m.toneHz.toFixed(0)} Hz, bands ${bands.join('/')}%`);
+    }
+    const by = Object.fromEntries(report.map((r) => [r.name, r]));
+    for (const r of report) {
+      if (!(r.rmsDb > -42)) throw new Error(`${r.name} is silent (${r.rmsDb.toFixed(1)} dBFS)`);
+      if (!(r.peak < 0.7)) throw new Error(`${r.name} peaks at ${r.peak.toFixed(2)}`);
+    }
+    if (by.cruise.toneHz < 105 || by.cruise.toneHz > 140) throw new Error(`cruise tone ${by.cruise.toneHz.toFixed(0)} Hz`);
+    if (by.cruise.bands[3] < 25 || by.cruise.bands[3] > 55) throw new Error(`cruise 500-2000 Hz ${by.cruise.bands[3]}%`);
+    if (!(by.full.rmsDb > by.idle.rmsDb + 4)) throw new Error('full throttle is not louder than idle');
   });
 
   // C-102: jump to the Thames Street north barrier in Pre-Race and drive into it with a real held W key.
