@@ -53,3 +53,28 @@ for (const spec of quadrupeds) {
     assert.ok(gait.walk.bodyDropM < 0.04 * hw, `body drop ${gait.walk.bodyDropM} m`);
   });
 }
+
+test('code-built walkers: legs advance by distance, stop when the walker stops, cadence capped', async () => {
+  const { pivotGaitPhase, pivotStrideM, PIVOT_GAITS } = await import('../src/sim/gait.ts');
+  const g = PIVOT_GAITS.human;
+  const stride = pivotStrideM(g);
+  assert.ok(stride > 1.3 && stride < 1.8, `human stride ${stride}`); // two steps of an adult walk
+  const w = {};
+  const p0 = pivotGaitPhase(w, 0, 1 / 60, g, 1, 0.5);
+  assert.equal(p0, 0.5, 'standing still: no leg motion');
+  // One stride walked in 1 s, in 60 frames: exactly one cycle, whatever the frame split.
+  let p = p0;
+  for (let k = 0; k < 60; k++) p = pivotGaitPhase(w, stride / 60, 1 / 60, g);
+  assert.ok(Math.abs(p - p0 - 2 * Math.PI) < 1e-9, 'one stride = one cycle');
+  // Half the speed, same distance: same leg travel (the old clock-driven gait skated here).
+  const v = {};
+  let q = pivotGaitPhase(v, 0, 0, g, 1, 0);
+  for (let k = 0; k < 120; k++) q = pivotGaitPhase(v, stride / 120, 1 / 60, g);
+  assert.ok(Math.abs(q - 2 * Math.PI) < 1e-9);
+  // A 10 m/s dash is capped at maxHz.
+  const r = {};
+  const r1 = pivotGaitPhase(r, 10 / 60, 1 / 60, g, 1, 0);
+  assert.ok(Math.abs(r1 - (2 * Math.PI * g.maxHz) / 60) < 1e-9);
+  // A half-size walker takes twice the cycles for the same ground.
+  assert.ok(Math.abs(pivotStrideM(g, 0.5) - stride / 2) < 1e-12);
+});

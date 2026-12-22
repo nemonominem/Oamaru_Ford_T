@@ -107,8 +107,10 @@ P-14 (22 Dec 2026), motion: Gilles found walkers "shifting more than walking", h
 feet sliding. Causes: every street walker is a code pivot rig animated from the clock, so foot travel and ground
 travel never match; and the measured horse skeleton stacked its hind joints in a straight line. Decision: walks
 are driven by distance, never time (`src/sim/gait.ts`); a generated quadruped's walk is built from planted hoof
-paths with a build-time check (hooves within 3 mm of their path) and carries its stride in the GLB. Next: the
-code-built walkers and the dray horses move to the same rule.
+paths with a build-time check (hooves within 3 mm of their path) and carries its stride in the GLB. The
+code-built walkers (pedestrians, chasers, dray horses, dogs, sheep, cats) use the same rule: each pivot rig's
+stride is 4 x leg length x sin(swing amplitude), phase advanced by distance with a cadence cap
+(`PIVOT_GAITS`, `pivotGaitPhase`).
 
 ### 6.1 Tech watch, 19 Dec 2026: proof of value from Nocturne
 
