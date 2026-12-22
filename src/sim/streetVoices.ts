@@ -48,7 +48,7 @@ const CASUAL_DISCUSSIONS: LineEntry[] = [
   },
   {
     role: 'Lady',
-    text: 'Splendid outing for a motoring spin past the Opera House and Courthouse.',
+    text: 'One ought to take a motoring spin up past the Opera House and Courthouse sometime.',
   },
   {
     role: 'Gentleman',
@@ -146,7 +146,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
   impact: [
     {
       role: 'Constable',
-      text: 'Halt there! Watch where you’re steering—mind the people and stonework!',
+      text: 'Halt there! Watch where you’re steering—a motorcar is not a battering ram!',
     },
     {
       role: 'Dockworker',
@@ -304,7 +304,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
   livestock: [
     {
       role: 'Dockworker',
-      text: 'Steady on! You’ve got the whole Merino flock bolted and bleating across the paddock!',
+      text: 'Steady on! You’ve got the whole Merino flock bolted and bleating right and left!',
     },
     {
       role: 'Constable',

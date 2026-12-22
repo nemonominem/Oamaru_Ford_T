@@ -538,7 +538,7 @@ export function pickPassengerRideLine(
     }
     if (safeEvt === 'horn') {
       const pool = [
-        "Lovely brass bulb horn! Gives the horses fair warning before we chug past!",
+        "Lovely brass bulb horn! Gives fair warning before we chug past!",
         "Good firm honk! A simple brass reed and rubber bulb—never runs flat like some fancy contraption!",
         "Right clear note on that horn! Keep a hand ready on the bulb whenever you’re coming up blind!",
         "That’s the ticket! One sharp squeeze tells folks Henry’s finest is coming through!",
