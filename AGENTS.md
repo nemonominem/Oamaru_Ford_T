@@ -49,7 +49,8 @@ Each `.md` file has one clear responsibility. Keep them synchronized whenever fe
   - `oamaruTraffic.ts` & `characterModels.ts`: Horse drays (including `North Otago Brewery` out-of-town export dray), rival touring cars, crossing steam train, cyclists, articulated pedestrians, dogs, sheep, goats, cats, Highland bagpiper, mode-retractable blockades, nocturnal Kiwi & grudge chase/shouts (no weapons, `C-089`), Race export cask sabotage, late-race pack pressure, painted flowers, AI lookahead/separation, and solid bouncing collision impulses.
   - `errands.ts`, `achievements.ts`, `passengers.ts`, `historicalBuildings.ts`: 4 Pre-Race chauffeur errands + `localStorage` records, 6 heritage milestone badges, 5 interactive passengers (`allowedInRace` sheep exclusivity enforced across all boarding paths) + Mechanic Arthur's 6-step lesson, and 20 clickable heritage plaques.
   - `climate.ts`: Southern Hemisphere (`45.1°S`) daylight, temperature, and seasonal weather probabilities.
-  - `audio.ts` & `streetVoices.ts`: Procedural 4-cylinder engine, crank, horn, hooves, gulls, harbour wash, expressive multi-syllable sheep bleat synthesis, kiwi call, barrel thumps, spatial bagpipes (silenced immediately when `piperDown`), master-bus `AnalyserNode` + `speechLog` QA telemetry, and mode-aware local-accent street speech.
+  - `engineVoice.ts` (C-097): the Model T's engine, gear whine and bulb horn as loops computed from numbers (`ENGINE_LAYERS`, `BULB_HORN_SQUEEZES`), measured by `tests/engineVoice.test.mjs` and the smoke test.
+  - `audio.ts` & `streetVoices.ts`: Procedural crank, hooves, gulls, harbour wash, expressive multi-syllable sheep bleat synthesis, kiwi call, barrel thumps, spatial bagpipes (silenced immediately when `piperDown`), master-bus `AnalyserNode` + `speechLog` QA telemetry, and mode-aware local-accent street speech.
 
 ---
 

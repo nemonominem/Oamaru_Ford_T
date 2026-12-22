@@ -2,6 +2,7 @@ import { SpatialTrafficAudioHints } from './oamaruTraffic';
 import { createSeededRng } from './seededRng';
 import { EnvironmentState, VehicleState } from './types';
 import { castRoleFor, castVoices, VoiceCast } from './voiceCasting';
+import { BULB_HORN_SQUEEZES, EngineVoice, renderBulbHorn, VOICE_SAMPLE_RATE } from './engineVoice';
 
 export interface QaAudioSourceGains {
   master: number;
@@ -90,6 +91,9 @@ export interface TourSpeechBridgeStatus {
   activeQueuedAtMs: number | null;
 }
 
+/** Bulb horn level on the effects bus: above the running engine at full throttle. */
+const HORN_LEVEL = 0.5;
+
 let sharedSpeechEngine: ModelTAudioEngine | null = null;
 
 export function getTourSpeechBridgeStatus(): TourSpeechBridgeStatus {
@@ -122,12 +126,10 @@ export class ModelTAudioEngine {
   private recordDest: MediaStreamAudioDestinationNode | null = null;
 
   // Vehicle & Surface
-  private engineOsc: OscillatorNode | null = null;
-  private engineSubOsc: OscillatorNode | null = null;
-  private engineGain: GainNode | null = null;
-  private engineFilter: BiquadFilterNode | null = null;
-  private gearWhineOsc: OscillatorNode | null = null;
-  private gearWhineGain: GainNode | null = null;
+  /** Engine and planetary gear whine (engineVoice.ts, C-097). */
+  private engineVoice: EngineVoice | null = null;
+  private hornBuffers: AudioBuffer[] = [];
+  private lastHornSqueeze = -1;
   private coilBuzzOsc: OscillatorNode | null = null;
   private coilBuzzGain: GainNode | null = null;
   private steamHissSource: AudioBufferSourceNode | null = null;
@@ -209,8 +211,6 @@ export class ModelTAudioEngine {
   private nextCrankChugAt = 0;
   private nextFoghornAt = 18.0;
 
-  private wasEngineRunning = false;
-  private engineShutoffUntil = 0;
   private wasCoilActive = false;
   private wasPiperDown = false;
 
@@ -383,46 +383,14 @@ export class ModelTAudioEngine {
     effectsBus.connect(master);
     this.effectsGain = effectsBus;
 
-    // 4-cylinder Model T chug
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = 180;
-    filter.Q.value = 3.2;
-
-    const engineGain = ctx.createGain();
-    engineGain.gain.value = 0.0;
-
-    const osc = ctx.createOscillator();
-    osc.type = 'sawtooth';
-    osc.frequency.value = 18;
-
-    const sub = ctx.createOscillator();
-    sub.type = 'triangle';
-    sub.frequency.value = 36;
-
-    osc.connect(filter);
-    sub.connect(filter);
-    filter.connect(engineGain);
-    engineGain.connect(master);
-    osc.start();
-    sub.start();
-
-    this.engineOsc = osc;
-    this.engineSubOsc = sub;
-    this.engineFilter = filter;
-    this.engineGain = engineGain;
-
-    // Planetary gear band whine
-    const whineOsc = ctx.createOscillator();
-    whineOsc.type = 'sine';
-    whineOsc.frequency.value = 210;
-    const whineGain = ctx.createGain();
-    whineGain.gain.value = 0;
-    whineOsc.connect(whineGain);
-    whineGain.connect(master);
-    whineOsc.start();
-    this.gearWhineOsc = whineOsc;
-    this.gearWhineGain = whineGain;
+    // Four-cylinder engine with its gear whine, and the bulb horn's squeezes
+    this.engineVoice = new EngineVoice(ctx, master);
+    this.hornBuffers = BULB_HORN_SQUEEZES.map((squeeze) => {
+      const samples = renderBulbHorn(squeeze);
+      const buffer = ctx.createBuffer(1, samples.length, VOICE_SAMPLE_RATE);
+      buffer.getChannelData(0).set(samples);
+      return buffer;
+    });
 
     // Ignition coil-box trembler buzz (heard when ignition switch is ON before cranking)
     const coilOsc = ctx.createOscillator();
@@ -2471,71 +2439,15 @@ export class ModelTAudioEngine {
     const ambDuckMul = speechDuckActive ? 0.65 : 1.0;
     const ambDuckTau = speechDuckActive ? 0.06 : 0.14;
 
-    // Player Model T Engine Audio: hard-anchored ramp to exact zero when engineRunning is false
-    if (!state.engineRunning) {
-      if (this.wasEngineRunning) {
-        this.wasEngineRunning = false;
-        this.engineShutoffUntil = now + 0.12;
-        if (this.engineGain) {
-          const g = this.engineGain.gain;
-          if (typeof g.cancelAndHoldAtTime === 'function') {
-            g.cancelAndHoldAtTime(now);
-          } else {
-            g.cancelScheduledValues(now);
-            g.setValueAtTime(Math.min(0.45, Math.max(0, g.value)), now);
-          }
-          g.linearRampToValueAtTime(0, this.engineShutoffUntil);
-          g.setValueAtTime(0, this.engineShutoffUntil + 0.01);
-        }
-        if (this.engineOsc) {
-          const f = this.engineOsc.frequency;
-          if (typeof f.cancelAndHoldAtTime === 'function') f.cancelAndHoldAtTime(now);
-          else {
-            f.cancelScheduledValues(now);
-            f.setValueAtTime(f.value, now);
-          }
-          f.linearRampToValueAtTime(4, this.engineShutoffUntil);
-        }
-        if (this.engineSubOsc) {
-          const f2 = this.engineSubOsc.frequency;
-          if (typeof f2.cancelAndHoldAtTime === 'function') f2.cancelAndHoldAtTime(now);
-          else {
-            f2.cancelScheduledValues(now);
-            f2.setValueAtTime(f2.value, now);
-          }
-          f2.linearRampToValueAtTime(8, this.engineShutoffUntil);
-        }
-        if (this.gearWhineGain) {
-          const wg = this.gearWhineGain.gain;
-          wg.cancelScheduledValues(now);
-          wg.setValueAtTime(0, now);
-        }
-      } else if (now >= this.engineShutoffUntil) {
-        this.engineGain?.gain.cancelScheduledValues(now);
-        this.engineGain?.gain.setValueAtTime(0, now);
-        this.gearWhineGain?.gain.cancelScheduledValues(now);
-        this.gearWhineGain?.gain.setValueAtTime(0, now);
-      }
+    // Player's engine: follows rpm, throttle and gear; exact silence when it stops
+    if (state.engineRunning) {
+      this.engineVoice?.update(
+        { rpm: state.rpm, throttle: state.handThrottle, gear: state.gear },
+        engineDuckMul,
+        engineDuckTau
+      );
     } else {
-      this.wasEngineRunning = true;
-      const firingHz = Math.max(12, (state.rpm / 60) * 2);
-      this.engineOsc?.frequency.setTargetAtTime(firingHz, now, 0.04);
-      this.engineSubOsc?.frequency.setTargetAtTime(firingHz * 2, now, 0.04);
-
-      const loadFilter = 140 + (state.rpm / 2000) * 320 + state.handThrottle * 160;
-      this.engineFilter?.frequency.setTargetAtTime(loadFilter, now, 0.05);
-
-      const engVol = (0.22 + state.handThrottle * 0.2) * engineDuckMul;
-      this.engineGain?.gain.setTargetAtTime(engVol, now, engineDuckTau);
-
-      if (state.gear === 'LOW' || state.gear === 'REV') {
-        const whineFreq = 160 + state.speedMph * 22;
-        const whineVol = Math.min(0.08, 0.015 + state.speedMph * 0.005) * engineDuckMul;
-        this.gearWhineOsc?.frequency.setTargetAtTime(whineFreq, now, 0.05);
-        this.gearWhineGain?.gain.setTargetAtTime(whineVol, now, engineDuckTau);
-      } else {
-        this.gearWhineGain?.gain.setTargetAtTime(0, now, 0.06);
-      }
+      this.engineVoice?.stop();
     }
 
     // Tire/surface roll noise: higher crisp gravel/timber frequency so coasting never mimics an exhaust rumble
@@ -2794,41 +2706,22 @@ export class ModelTAudioEngine {
     }
   }
 
+  /** One squeeze of the bulb horn, never the same one twice in a row. */
   public playHorn(): void {
     this.init();
-    if (!this.ctx || !this.masterGain || this.muted) return;
+    if (!this.ctx || !this.masterGain || this.muted || this.hornBuffers.length === 0) return;
     const now = this.ctx.currentTime;
-    this.hornActiveUntilSec = now + 0.36;
-
-    const osc1 = this.ctx.createOscillator();
-    const osc2 = this.ctx.createOscillator();
+    const n = this.hornBuffers.length;
+    this.lastHornSqueeze =
+      this.lastHornSqueeze < 0 ? 0 : (this.lastHornSqueeze + 1 + Math.floor(this.rng.next() * (n - 1))) % n;
+    const source = this.ctx.createBufferSource();
+    source.buffer = this.hornBuffers[this.lastHornSqueeze];
     const gain = this.ctx.createGain();
-    const filter = this.ctx.createBiquadFilter();
-
-    osc1.type = 'sawtooth';
-    osc2.type = 'sawtooth';
-    osc1.frequency.setValueAtTime(375, now);
-    osc1.frequency.exponentialRampToValueAtTime(340, now + 0.28);
-    osc2.frequency.setValueAtTime(465, now);
-    osc2.frequency.exponentialRampToValueAtTime(420, now + 0.28);
-
-    filter.type = 'bandpass';
-    filter.frequency.value = 780;
-    filter.Q.value = 2.4;
-
-    gain.gain.setValueAtTime(0.01, now);
-    gain.gain.linearRampToValueAtTime(0.35, now + 0.03);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
-
-    osc1.connect(filter);
-    osc2.connect(filter);
-    filter.connect(gain);
+    gain.gain.value = HORN_LEVEL;
+    source.connect(gain);
     gain.connect(this.effectsGain ?? this.masterGain);
-
-    osc1.start(now);
-    osc2.start(now);
-    osc1.stop(now + 0.36);
-    osc2.stop(now + 0.36);
+    source.start(now);
+    this.hornActiveUntilSec = now + source.buffer.length / VOICE_SAMPLE_RATE;
   }
 
   public playRaceCountdownTick(count: 3 | 2 | 1): void {
@@ -2972,7 +2865,7 @@ export class ModelTAudioEngine {
       }
     }
     const nowSec = this.ctx?.currentTime ?? 0;
-    const hornGain = this.ctx && nowSec < this.hornActiveUntilSec && !this.muted ? 0.35 : 0;
+    const hornGain = this.ctx && nowSec < this.hornActiveUntilSec && !this.muted ? HORN_LEVEL : 0;
     const gullGain = this.ctx && nowSec < this.gullActiveUntilSec && !this.muted ? this.gullLastVol : 0;
     const hoovesGain = this.ctx && nowSec < this.hoofActiveUntilSec && !this.muted ? this.hoofLastVol : 0;
 
@@ -2987,8 +2880,8 @@ export class ModelTAudioEngine {
       peakClipCount: this.peakClipCount,
       gains: {
         master: Number((this.masterGain?.gain.value ?? 0).toFixed(4)),
-        engine: Number((this.engineGain?.gain.value ?? 0).toFixed(4)),
-        gearWhine: Number((this.gearWhineGain?.gain.value ?? 0).toFixed(4)),
+        engine: Number((this.engineVoice?.engineGain.gain.value ?? 0).toFixed(4)),
+        gearWhine: Number((this.engineVoice?.whineGain.gain.value ?? 0).toFixed(4)),
         horn: Number(hornGain.toFixed(4)),
         bagpipes: Number((this.bagpipeGain?.gain.value ?? 0).toFixed(4)),
         gull: Number(gullGain.toFixed(4)),
@@ -3023,9 +2916,7 @@ export class ModelTAudioEngine {
       this.analyser = null;
       this.analyserTimeDomain = null;
       this.effectsGain = null;
-      this.engineOsc?.stop();
-      this.engineSubOsc?.stop();
-      this.gearWhineOsc?.stop();
+      this.engineVoice?.dispose();
       this.coilBuzzOsc?.stop();
       this.steamHissSource?.stop();
       this.roadNoiseSource?.stop();

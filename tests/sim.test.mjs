@@ -945,6 +945,9 @@ function installMockAudioContext() {
     createStereoPanner() {
       return { ...nodeBase(), pan: makeParam(0) };
     }
+    createChannelSplitter() {
+      return nodeBase();
+    }
     createAnalyser() {
       return {
         ...nodeBase(),
