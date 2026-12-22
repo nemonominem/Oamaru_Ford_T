@@ -86,7 +86,7 @@
   },
   {
     "date": "2026-12-14",
-    "decision": "Sound stays generated in code (Web Audio, no sound files); C-097 upgrades the Model T engine, horn and street sounds, scheduled Mon 21 Dec after the Model T rebuild.",
+    "decision": "Sound stays generated in code (Web Audio, no sound files); C-097 upgrades the Model T engine, horn and street sounds. Part 1 (engine and horn) built 23 Dec; part 2 (street sounds) comes with C-059.",
     "source": "Gilles 14 Dec ('Add the sound row'); main: ISSUES.md C-097"
   },
   {

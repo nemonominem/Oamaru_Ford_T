@@ -20,7 +20,7 @@
       },
       {
         "point": "4. DOM-free simulation core on one fixed tick",
-        "state": "open: C-092, storage part merged 21 Dec, the rest planned Wed 23 Dec"
+        "state": "open: C-092, storage part merged 21 Dec, the rest not started 23 Dec, to be re-dated"
       },
       {
         "point": "5. Split OamaruViewport and traffic behind a render adapter",
@@ -36,7 +36,7 @@
       },
       {
         "point": "8. Recorded voices instead of Web Speech",
-        "state": "not started; Gilles chose generated sound for effects (C-097), voices not decided"
+        "state": "part 1 done 23 Dec: generated engine and bulb horn (C-097); street sounds are part 2; voices not decided"
       },
       {
         "point": "9. Tauri desktop build, then itch.io and Steam",
@@ -48,7 +48,7 @@
       },
       {
         "point": "Addendum A, 18 Dec: contact engine, Rapier or Jolt",
-        "state": "open: C-098, planned Thu 24 Dec, after C-092"
+        "state": "open: C-098, waits on the rest of C-092, so Fri 25 Dec at the earliest"
       },
       {
         "point": "Addendum B, 18 Dec: independent visual critic",

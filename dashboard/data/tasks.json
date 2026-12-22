@@ -138,5 +138,19 @@
     "status": "open",
     "added": "2026-12-22",
     "detail": "The 22 Dec evening run could not make the driver's hand: meshy.ai was not signed in, so nothing was generated and no credits were used. Open https://www.meshy.ai/workspace in the Claude desktop app's built-in browser on the Mac and sign in (and to Google Flow, if asked). Waiting on it: the better driver's hands (U-057 round 4). Source: runs/2026-12-22-pm.md."
+  },
+  {
+    "id": "T-015",
+    "title": "Listen to the new engine and bulb horn (in the game from Wed 23 Dec evening)",
+    "status": "open",
+    "added": "2026-12-23",
+    "detail": "Live after the evening run of Wed 23 Dec republishes. It was built to match your Ford T reference video by measurement only; no one has heard it. Start the car, idle, pull away in Low, change to High, open the throttle, squeeze the horn a few times. Nothing waits on it: your answer tunes numbers in src/sim/engineVoice.ts.",
+    "kind": "look",
+    "questions": [
+      "Does it sound like a Model T, or still like a machine hum?",
+      "Is the clatter on top right, too much or too little?",
+      "Is the idle uneven enough, and does the loop give itself away?"
+    ],
+    "reference": "MOOD.md section 2.0, sound target from wanbrow-road-video-1 and -2."
   }
 ]
