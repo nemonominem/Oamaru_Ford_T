@@ -340,3 +340,76 @@ test('U-057 round 3 posture: arms reach the rim, eye follows the reclined head, 
     restore();
   }
 });
+
+// U-064 (Gilles, 19 Dec): in the cockpit view the driver has a body. Only what the eye sits inside (head, hat, neck,
+// collar) is hidden; the chest, lap, legs and boots stay, never close enough to the eye to be cut by the near plane;
+// and looking down nods the eye forward, past the edge of the chest.
+test('U-064 cockpit view: the driver sees his own chest, lap, legs and boots, and never the inside of his head', async () => {
+  const restore = stubDocument();
+  try {
+    const THREE = await import('three');
+    const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
+    const { buildFordModelT } = await import('../src/sim/modelTGeometry.ts');
+    const b = readFileSync(join(ROOT, 'public/models/driver-farmer-1914.glb'));
+    const gltf = await new Promise((resolve, reject) =>
+      new GLTFLoader().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '', resolve, reject)
+    );
+    const triangles = (root) => {
+      let n = 0;
+      root.traverse((o) => o.isSkinnedMesh && (n += o.geometry.index.count / 3));
+      return n;
+    };
+    const before = triangles(gltf.scene);
+    const modelT = buildFordModelT();
+    const drv = modelT.adoptDriverModel('player', gltf);
+    assert.equal(triangles(drv.figure), before, 'splitting off the head must keep every triangle once');
+
+    const drawn = (o) => {
+      for (let a = o; a; a = a.parent) if (!a.visible) return false;
+      return o.material.colorWrite;
+    };
+    const NEAR_CORNER = 0.135; // the camera's near plane is 0.12 m ahead of the eye
+    modelT.setOccupantMode('player-driver', true);
+    modelT.chassisGroup.updateMatrixWorld(true);
+    modelT.updateOccupants(0, 0, 0, 1, 0, 0, 0);
+    modelT.updateOccupants(0, 0, 0, 2, 0, 0, 0);
+    modelT.chassisGroup.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(modelT.chassisGroup.matrixWorld).invert();
+    const eyes = [0.61, 0, -0.1, -0.2, -0.3, -0.45, -0.61].map((p) => [p, drv.eyeAt(p, new THREE.Vector3())]);
+    const seen = new Set();
+    const v = new THREE.Vector3();
+    drv.figure.traverse((o) => {
+      if (!o.isSkinnedMesh) return;
+      const bones = o.skeleton.bones;
+      const { skinIndex, skinWeight } = o.geometry.attributes;
+      for (const k of new Set(o.geometry.index.array)) {
+        let best = 0;
+        for (let c = 1; c < 4; c++) if (skinWeight.getComponent(k, c) > skinWeight.getComponent(k, best)) best = c;
+        const name = bones[skinIndex.getComponent(k, best)].name;
+        if (!drawn(o)) continue;
+        seen.add(name);
+        o.getVertexPosition(k, v).applyMatrix4(o.matrixWorld).applyMatrix4(inv);
+        for (const [p, eye] of eyes)
+          assert.ok(v.distanceTo(eye) > NEAR_CORNER, `${o.name} (${name}) ${v.distanceTo(eye).toFixed(3)} m from the eye at pitch ${p}`);
+      }
+    });
+    for (const n of ['chest', 'hips', 'thigh_L', 'thigh_R', 'shin_L', 'shin_R', 'foot_L', 'foot_R', 'upperarm_L'])
+      assert.ok(seen.has(n), `${n} hidden in the cockpit view`);
+    for (const n of ['head', 'neck']) assert.ok(!seen.has(n), `${n} drawn in the cockpit view`);
+    drv.bodyGroup.traverse((o) => {
+      if (o.isSkinnedMesh && ['shirt', 'tie'].includes(o.material.name)) assert.fail('shirt front drawn in the cockpit view');
+    });
+
+    // A level (or raised) gaze keeps the tuned driving eye; the full downward look moves
+    // it 5 to 12 cm forward, past the edge of the chest (what is in view then: tools/visual/cockpitshots.mjs).
+    assert.ok(drv.eyeAt(0, v).distanceTo(drv.eyeInChassis) < 1e-9 && drv.eyeAt(0.4, v).distanceTo(drv.eyeInChassis) < 1e-9);
+    const down = drv.eyeAt(-0.61, new THREE.Vector3());
+    assert.ok(down.z - drv.eyeInChassis.z > 0.05 && down.z - drv.eyeInChassis.z < 0.12, `nod ${(down.z - drv.eyeInChassis.z).toFixed(3)} m`);
+
+    // Every other view shows the whole man again.
+    modelT.setOccupantMode('player-driver', false);
+    drv.figure.traverse((o) => o.isSkinnedMesh && assert.ok(drawn(o), `${o.name} still hidden outside the cockpit`));
+  } finally {
+    restore();
+  }
+});

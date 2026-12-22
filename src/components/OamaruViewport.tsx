@@ -1633,9 +1633,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         } else {
           // Player driving: the skinned driver's own eye (driverRig.ts DRIVER_POSTURE), so the camera sits in the
           // head the body shows from outside; the fixed eye only while the Blender figure is still loading.
-          const driverEye = modelT.driverRig.skinned?.eyeInChassis;
+          const driver = modelT.driverRig.skinned;
           if (occupantMode === 'arthur-driver') _offsetVec.set(0.245, 1.42, -0.28);
-          else if (driverEye) _offsetVec.copy(driverEye);
+          else if (driver) driver.eyeAt(headPitch, _offsetVec); // nods forward when he looks down (U-064)
           else _offsetVec.set(-0.23, 1.44, -0.32);
           _headLookEuler.set(-headPitch, headYaw, 0, 'YXZ');
           // Resting gaze 4 degrees down (was 1): the road stays in the upper two thirds and the hands on the rim are
