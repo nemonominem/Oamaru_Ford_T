@@ -77,7 +77,7 @@ def export_glb(objs, out: Path, vertex_colors: bool, animations: bool):
         export_rest_position_armature=True,
         export_cameras=False,
         export_lights=False,
-        export_extras=False,
+        export_extras=True,
         export_draco_mesh_compression_enable=False,
     )
 

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { PIVOT_GAITS, pivotGaitPhase } from './gait';
 import {
   TOTAL_CIRCUIT_LEN,
   projectToCircuitLoop,
@@ -4296,8 +4297,10 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           w.z = wz;
           const wy = getRenderedGroundHeight(wx, wz);
           const running = movedM > 0.6 * dt;
-          const phase = elapsed * (running ? 11 : 6) + w.phase;
-          const stride = running ? Math.sin(phase) * 0.62 : 0;
+          const phase = running
+            ? pivotGaitPhase(w, movedM, dt, PIVOT_GAITS.humanRun, w.group.scale.x, w.phase)
+            : elapsed * 6 + w.phase;
+          const stride = running ? Math.sin(phase) * PIVOT_GAITS.humanRun.amp : 0;
           w.group.position.set(wx, wy + (running ? Math.abs(Math.sin(phase)) * 0.015 : 0), wz);
           w.group.rotation.y = Math.atan2(faceX, faceZ);
           w.group.rotation.z = w.stumbleTimer > 0 ? Math.sin(elapsed * 15 + w.phase) * 0.22 : 0;
@@ -4349,6 +4352,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           }
           const wx = w.x1 + segX * w.progress + rightUX * w.latOffset + w.knockX;
           const wz = w.z1 + segZ * w.progress + rightUZ * w.latOffset + w.knockZ;
+          const walkedM = paused ? 0 : w.speed * dt;
           w.x = wx;
           w.z = wz;
           const wy = getRenderedGroundHeight(wx, wz);
@@ -4357,8 +4361,10 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           w.group.rotation.y = Math.atan2(segX * w.dir, segZ * w.dir);
           w.group.rotation.z = sway * 0.16;
 
-          const phase = elapsed * w.speed * (unsteady ? 3.1 : 4.5) + w.phase;
-          const stride = Math.sin(phase) * (unsteady ? 0.26 : 0.48);
+          // P-14: legs advance by distance walked (gait.ts), so the planted foot keeps pace with the ground.
+          const gait = unsteady ? PIVOT_GAITS.humanUnsteady : PIVOT_GAITS.human;
+          const phase = pivotGaitPhase(w, walkedM, dt, gait, w.group.scale.x, w.phase);
+          const stride = Math.sin(phase) * gait.amp;
           w.leftLeg.rotation.x = stride;
           w.rightLeg.rotation.x = -stride;
           w.leftKnee.rotation.x = Math.max(0, -Math.cos(phase)) * (unsteady ? 0.3 : 0.48);
@@ -4531,7 +4537,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
 
         // Stride / gallop animation with knee flexion
         if (dg.speed > 0.4) {
-          const gallop = Math.sin(elapsed * 14 + dg.phase) * 0.68;
+          const gallop = Math.sin(pivotGaitPhase(dg, dg.speed * dt, dt, PIVOT_GAITS.dog, dg.group.scale.x, dg.phase)) * PIVOT_GAITS.dog.amp;
           dg.legs[0].rotation.x = gallop;
           dg.legs[1].rotation.x = gallop * 0.85;
           dg.legs[2].rotation.x = -gallop;
@@ -4652,7 +4658,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         sh.group.rotation.y = sh.yaw;
 
         if (speedMag > 0.35) {
-          const boundStride = Math.sin(elapsed * (7 + speedMag * 1.6) + sh.phase) * 0.62;
+          const boundStride =
+            Math.sin(pivotGaitPhase(sh, speedMag * dt, dt, PIVOT_GAITS.sheep, sh.group.scale.x, sh.phase)) * PIVOT_GAITS.sheep.amp;
           sh.legs[0].rotation.x = boundStride;
           sh.legs[1].rotation.x = boundStride * 0.9;
           sh.legs[2].rotation.x = -boundStride;
@@ -5012,8 +5019,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         md.group.rotation.y = md.yaw;
         md.group.rotation.x = dPose.rotX;
         md.group.rotation.z = dPose.rotZ;
-        const paceScale = md.curSpeedMps / Math.max(0.5, md.speedMps);
-        const trot = Math.sin(elapsed * 6.5 * Math.max(0.25, paceScale) + i) * 0.42 * Math.min(1, paceScale * 1.1);
+        // P-14: the horse's legs advance by distance (gait.ts); they come to rest only as it stops.
+        const trotPhase = pivotGaitPhase(md, md.curSpeedMps * dt, dt, PIVOT_GAITS.draughtHorse, 1, i);
+        const trot = Math.sin(trotPhase) * PIVOT_GAITS.draughtHorse.amp * Math.min(1, md.curSpeedMps / 0.35);
         md.horseLegs[0].rotation.x = trot;
         md.horseLegs[1].rotation.x = -trot;
         md.horseLegs[2].rotation.x = -trot;
@@ -5284,8 +5292,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         breweryDray.yaw = dPos.yaw;
 
         const bPose = computeDrayGrounding(breweryDray.x, breweryDray.z, breweryDray.yaw, 1.82);
-        const trotPhase = elapsed * breweryDray.curSpeedMps * 2.1 + 1.3;
-        const trot = Math.sin(trotPhase) * 0.42;
+        const trotPhase = pivotGaitPhase(breweryDray, breweryDray.curSpeedMps * dt, dt, PIVOT_GAITS.draughtHorse, 1, 1.3);
+        const trot = Math.sin(trotPhase) * PIVOT_GAITS.draughtHorse.amp * Math.min(1, breweryDray.curSpeedMps / 0.35);
         breweryDray.group.rotation.order = 'YXZ';
         breweryDray.group.position.set(breweryDray.x, bPose.y, breweryDray.z);
         breweryDray.group.rotation.y = breweryDray.yaw;
@@ -5725,8 +5733,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           cat.yaw += shortestAngleDiff(cat.yaw, face) * Math.min(1, dt * 8);
         }
         // Diagonal-pair walk/trot gait: stride rate follows ground speed, legs at rest when still.
-        const gaitAmp = moved > 0.05 ? Math.min(0.55, 0.28 + moved * 0.08) : 0;
-        const gaitPhase = elapsed * (4 + moved * 4.2) + cat.phase;
+        const gaitAmp = moved > 0.05 ? PIVOT_GAITS.cat.amp : 0;
+        const gaitPhase = pivotGaitPhase(cat, moved * dt, dt, PIVOT_GAITS.cat, cat.group.scale.x, cat.phase);
         const swingA = Math.sin(gaitPhase) * gaitAmp;
         cat.legs[0].rotation.x = swingA;
         cat.legs[3].rotation.x = swingA;

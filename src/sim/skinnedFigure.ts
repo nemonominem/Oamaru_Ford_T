@@ -23,6 +23,7 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { loadModel, type ModelId } from './assetModels';
+import { readGait, walkClipAdvance, type Gait } from './gait';
 
 const _m = new THREE.Matrix4();
 const _p = new THREE.Vector3();
@@ -44,7 +45,7 @@ export interface PivotRig {
 
 /**
  * Clip names written by the Blender builders: figure.py add_clips (sitLap, sitHoldHat: passenger specs only) and
- * organic_quadruped.py (graze, lie).
+ * organic_quadruped.py (graze, lie; its walk is driven by distance, see walk()).
  */
 export type FigureClip = 'idle' | 'walk' | 'sit' | 'sitLap' | 'sitHoldHat' | 'sitCheer' | 'graze' | 'lie';
 
@@ -58,6 +59,13 @@ export interface SkinnedFigure {
   update: (dt: number) => void;
   /** Cross-fade to another clip (no-op if it is already playing or the GLB lacks it). */
   play: (clip: FigureClip, fadeSec?: number) => void;
+  /** The model's stored gait (src/sim/gait.ts), or null if its GLB has none. */
+  gait: Gait | null;
+  /**
+   * Walk `distanceM` (metres along the ground since the last call): plays 'walk' and advances it by distance, so
+   * planted feet stay put at any speed. Use instead of play('walk'); no-op without a stored gait.
+   */
+  walk: (distanceM: number) => void;
 }
 
 /**
@@ -185,8 +193,19 @@ export function attachSkinnedFigure(
     const next = actions.get(name);
     if (!next || next === current) return;
     next.reset().play();
+    // A walk is advanced by distance (walk()), not by the mixer's clock.
+    next.timeScale = name === 'walk' ? 0 : 1;
     if (current) current.crossFadeTo(next, fadeSec, false);
     current = next;
+  };
+  const gait = readGait(gltf.scene);
+  const walkAction = actions.get('walk');
+  const walk = (distanceM: number) => {
+    if (!gait || !walkAction) return;
+    play('walk');
+    const clipSec = walkAction.getClip().duration;
+    const t = walkAction.time + walkClipAdvance(distanceM, gait.walk.strideM, clipSec, placement.scale);
+    walkAction.time = ((t % clipSec) + clipSec) % clipSec;
   };
 
   const layerSet = new Set<LayeredPivot>(placement.layer ?? ['head', 'armL', 'armR']);
@@ -276,7 +295,7 @@ export function attachSkinnedFigure(
     for (const leg of legs) fitLeg(leg);
   };
   update(0);
-  return { root, mixer, update, play };
+  return { root, mixer, update, play, gait, walk };
 }
 
 /**

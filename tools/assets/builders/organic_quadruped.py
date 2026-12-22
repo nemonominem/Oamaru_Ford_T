@@ -34,9 +34,12 @@ from . import rig
 from .organic import _b2g, bone_heat, finish, prepare
 
 # Joint heights as shares of the withers height (draught horse, side view).
-FRONT_JOINTS = (("elbow", 0.60), ("knee", 0.31), ("fetlock", 0.12))
+FRONT_JOINTS = (("elbow", 0.55), ("knee", 0.31), ("fetlock", 0.12))
 HIND_JOINTS = (("stifle", 0.64), ("hock", 0.37), ("fetlock", 0.12))
 LEG_BONES = ("upper", "lower", "cannon", "pastern")
+HIND_STIFLE_FORWARD = 0.08  # x withers height, ahead of the leg's centre line
+HIND_HIP_HEIGHT = 0.74  # hip joint (not the top of the croup), x withers height
+FRONT_SHOULDER_HEIGHT = 0.68  # point of shoulder, ahead of and above the elbow, x withers height
 
 
 def _centre(pts):
@@ -70,11 +73,23 @@ def _measure(P, hw: float) -> dict:
                 j.y = y
                 J[f"{end}_{side}_{name}"] = j
                 prev = j
-            # Top joint inside the body: the shoulder sits forward of the elbow, the hip above the stifle.
+            # Top joint inside the body: the shoulder sits forward of the elbow. Hind leg (P-14): the stifle is at
+            # the front of the thigh and the hip joint behind and above it, so femur and tibia zig-zag. A straight
+            # stack of joint centres (the mesh's leg middle) gives a leg with no slack: stiff to look at, and its
+            # hoof cannot reach forward at a walk.
             top = prev.copy()
-            top.y = (0.80 if end == "front" else 0.84) * hw
-            top.z += (0.06 if end == "front" else -0.04) * hw
+            if end == "front":
+                top.y, top.z = FRONT_SHOULDER_HEIGHT * hw, top.z + 0.12 * hw
+            else:
+                prev.z += HIND_STIFLE_FORWARD * hw
+                top.y, top.z = HIND_HIP_HEIGHT * hw, top.z - 0.10 * hw
             J[f"{end}_{side}_top"] = top
+    # Shoulders and hips are level across the body: the generator's staggered stance moves the legs, not the
+    # trunk, so each pair's top joints share one z (the gait's reach is then the same on both sides).
+    for end in ("front", "hind"):
+        zt = (J[f"{end}_L_top"].z + J[f"{end}_R_top"].z) / 2
+        for side in ("L", "R"):
+            J[f"{end}_{side}_top"].z = zt
     zf = (J["front_L_ground"].z + J["front_R_ground"].z) / 2
     zh = (J["hind_L_ground"].z + J["hind_R_ground"].z) / 2
     # Withers just behind the fore hooves, croup just ahead of the hind hooves; spine below the top line.
@@ -170,32 +185,180 @@ def _square_stance(J) -> dict:
 LIE_DROP = 0.48
 
 
-def _clips(arm, walk_frames: int, hw: float) -> None:
-    X, Y = (1, 0, 0), (0, 1, 0)
-    D = rig.deg
+# Walk (P-14): a four-beat walk built from hoof paths, not from swinging joints. Each hoof is planted for
+# WALK_DUTY of the cycle and slides back under the body by exactly the distance the body moves, then swings
+# forward in an arc; the leg joints are solved to reach the hoof every key. The stride (body travel per cycle)
+# is written to the GLB so the game can drive the clip from distance travelled: no foot slide by construction.
+LIE_HIND = (-45.0, 120.0, -115.0)  # hind upper, lower, cannon in the lie (tuned on the P-14 skeleton)
+WALK_STRIDE = 0.72  # body travel per cycle, x withers height (longer, and the body must sink too far for the hooves to keep their path)
+WALK_DUTY = 0.62  # share of the cycle each hoof is on the ground (walk: over 0.5, so 2-3 hooves always down)
+WALK_KEYS = 24
+WALK_CENTRE_PULL = 1.0
+WALK_LIFT = {"front": 0.11, "hind": 0.08}  # hoof clearance at mid swing, x withers height
+# Distal joint flex in swing (degrees): the front knee (carpus) folds the cannon back, the hock folds it forward.
+WALK_FLEX = {"front": -80.0, "hind": 35.0}
+WALK_PASTERN = {"front": -45.0, "hind": -30.0}  # pastern trails in swing
+FETLOCK_DROP = 8.0  # degrees the pastern lies flatter at mid stance (fetlock sinks under load)
+WALK_ORDER = (("hind_L", 0.0), ("front_L", 0.25), ("hind_R", 0.5), ("front_R", 0.75))
+
+
+def _side_angle(v) -> float:
+    """Angle in the side plane, z forward and y up (game frame). +X rotation of a bone lowers it."""
+    return math.atan2(v.y, v.z)
+
+
+def _leg_rest(arm, key):
+    from mathutils import Vector
+    pts = []
+    for bn in LEG_BONES:
+        b = arm.data.bones[f"{key}_{bn}"]
+        pts.append(_b2g(b.head_local))
+    pts.append(_b2g(arm.data.bones[f"{key}_pastern"].tail_local))
+    return [Vector((0.0, p.y, p.z)) for p in pts]
+
+
+def _planted_walk(arm, hw, D, stride=WALK_STRIDE):
+    from mathutils import Vector
+    legs = {}
+    for key, _ in WALK_ORDER:
+        P = _leg_rest(arm, key)
+        segs = [P[i + 1] - P[i] for i in range(4)]
+        legs[key] = (P, segs, [_side_angle(v) for v in segs])
+    # Each pair's hoof paths share one centre (the gait must be symmetric), set between the rest hooves and the
+    # point under the top joints where the leg has equal reach forward and back (WALK_CENTRE_PULL of the way).
+    centre = {}
+    for end in ("front", "hind"):
+        keys = [k for k, _ in WALK_ORDER if k.startswith(end)]
+        rest_z = sum(legs[k][0][4].z for k in keys) / 2
+        reach_z = sum(legs[k][0][0].z + legs[k][0][4].z - legs[k][0][3].z for k in keys) / 2
+        for k in keys:
+            centre[k] = rest_z + WALK_CENTRE_PULL * (reach_z - rest_z)
+    st = stride * hw * WALK_DUTY  # hoof travel under the body during stance
+
+    def pose_leg(key, p, drop=0.0, need_only=False):
+        P, segs, rest = legs[key]
+        end = key.split("_")[0]
+        top, z0 = P[0] - Vector((0.0, drop, 0.0)), centre[key]
+        smooth = lambda u: u * u * (3 - 2 * u)
+        if p < WALK_DUTY:
+            u = p / WALK_DUTY
+            hz, hy = z0 + st / 2 - u * st, 0.0
+            flex, past = 0.0, -FETLOCK_DROP * math.sin(math.pi * u)
+        else:
+            u = (p - WALK_DUTY) / (1 - WALK_DUTY)
+            hz, hy = z0 - st / 2 + smooth(u) * st, WALK_LIFT[end] * hw * math.sin(math.pi * u)
+            bump = math.sin(math.pi * min(1.0, u * 1.25))
+            flex, past = WALK_FLEX[end] * bump, WALK_PASTERN[end] * bump
+        hoof = Vector((0.0, hy, hz))
+        # Pastern: rest direction, trailing in swing / sinking in stance (angles in radians, side plane).
+        a_p = rest[3] + math.radians(past)
+        L = [v.length for v in segs]
+        fet = hoof - Vector((0.0, math.sin(a_p), math.cos(a_p))) * L[3]
+        # Lower + cannon as one rigid piece with the distal joint flexed by `flex`. Where the hoof path is out of
+        # reach (start and end of stance), the distal joint opens a little first, as a horse's does at hoof strike.
+        def piece_of(fx):
+            rel_ = rest[2] - rest[1] + math.radians(fx)
+            # In the lower bone's own frame (lower along +z): the cannon sits at the relative angle rel_.
+            pc = Vector((0.0, 0.0, L[1])) + Vector((0.0, math.sin(rel_), math.cos(rel_))) * L[2]
+            return rel_, pc
+        need = (fet - top).length
+        open_dir = -1.0 if WALK_FLEX[end] > 0 else 1.0
+        if need_only:
+            longest = max((piece_of(flex + open_dir * k)[1].length for k in range(31)))
+            return need - (L[0] + longest) * 0.995
+        rel, piece = piece_of(flex)
+        if L[0] + piece.length < need * 1.002:
+            # Open the joint towards straight, at most 30 degrees, keeping the longest reach.
+            cands = [piece_of(flex + open_dir * k) for k in range(31)]
+            rel, piece = next((c for c in cands if L[0] + c[1].length >= need * 1.002),
+                              max(cands, key=lambda c: c[1].length))
+        L2, phi = piece.length, math.atan2(piece.y, piece.z)
+        d = fet - top
+        dist = min(d.length, (L[0] + L2) * 0.999)
+        base = math.atan2(d.y, d.z)
+        cos_a = (L[0] ** 2 + dist ** 2 - L2 ** 2) / (2 * L[0] * dist)
+        a = math.acos(max(-1.0, min(1.0, cos_a)))
+        best = None
+        for sgn in (1, -1):
+            up = base + sgn * a
+            knee = top + Vector((0.0, math.sin(up), math.cos(up))) * L[0]
+            lo = math.atan2((fet - knee).y, (fet - knee).z) - phi
+            err = abs(math.remainder(up - rest[0], 2 * math.pi)) + abs(math.remainder(lo - rest[1], 2 * math.pi))
+            if best is None or err < best[0]:
+                best = (err, up, lo)
+        _, a_u, a_l = best
+        a_c = a_l + rel
+        abs_d = [math.remainder(x - r, 2 * math.pi) for x, r in zip((a_u, a_l, a_c, a_p), rest)]
+        X = (1, 0, 0)
+        out, prev = {}, 0.0
+        for bn, dlt in zip(LEG_BONES, abs_d):
+            out[f"{key}_{bn}"] = [(X, -(dlt - prev))]
+            prev = dlt
+        return out
+
+    def body_drop(ph):
+        """The body sinks a little while a leg reaches far forward or back (the walk's rise and fall): just enough
+        for every planted hoof to stay on its path."""
+        drop = 0.0
+        for _ in range(4):
+            excess = max(pose_leg(k, (ph + o) % 1.0, drop, need_only=True) for k, o in WALK_ORDER)
+            if excess <= 0:
+                break
+            drop += excess * 1.2
+        return drop
 
     def walk(ph):
         pose = {}
-        for key, phase in (("hind_L", 0.0), ("front_L", 0.25), ("hind_R", 0.5), ("front_R", 0.75)):
-            s = math.sin(2 * math.pi * (ph + phase))
-            lift = max(0.0, math.sin(2 * math.pi * (ph + phase) - 0.9))
-            front = key.startswith("front")
-            pose[f"{key}_upper"] = [(X, D(16 if front else 14) * s)]
-            if front:
-                # Fore leg: the knee folds the cannon back, the pastern folds with it.
-                pose[f"{key}_cannon"] = [(X, D(55) * lift)]
-                pose[f"{key}_pastern"] = [(X, D(25) * lift)]
-            else:
-                # Hind leg: stifle and hock flex together, the hoof lifts and comes forward.
-                pose[f"{key}_lower"] = [(X, D(-22) * lift)]
-                pose[f"{key}_cannon"] = [(X, D(40) * lift)]
-                pose[f"{key}_pastern"] = [(X, D(20) * lift)]
+        drop = body_drop(ph)
+        for key, off in WALK_ORDER:
+            pose.update(pose_leg(key, (ph + off) % 1.0, drop))
         a = math.sin(4 * math.pi * ph)
-        pose["chest"] = [(Y, D(1.5) * math.sin(2 * math.pi * ph))]
-        pose["neck1"] = [(X, D(3) * a)]
-        pose["head"] = [(X, D(-2) * a)]
-        pose["tail1"] = [(Y, D(4) * math.sin(2 * math.pi * ph))]
-        return pose, (0, 0.012 * abs(a), 0)
+        pose["chest"] = [((0, 1, 0), D(1.5) * math.sin(2 * math.pi * ph))]
+        pose["neck1"] = [((1, 0, 0), D(3) * a)]
+        pose["head"] = [((1, 0, 0), D(-2) * a)]
+        pose["tail1"] = [((0, 1, 0), D(4) * math.sin(2 * math.pi * ph))]
+        return pose, (0, -drop, 0)
+
+    walk.drops = [body_drop(i / WALK_KEYS) for i in range(WALK_KEYS)]
+
+    return walk, centre
+
+
+def _check_planted(arm, walk, centre, hw, stride=WALK_STRIDE):
+    """Every hoof's ground contact moves back at exactly the stride speed during stance (body frame): with the body
+    carried forward at strideM per cycle the hoof is then still on the ground. Fails the build otherwise."""
+    st = stride * hw * WALK_DUTY
+    worst, where = 0.0, ""
+    # The clips are on NLA tracks now: switch them off, or the depsgraph replaces the pose set here with theirs.
+    ad = arm.animation_data
+    use_nla, ad.use_nla = ad.use_nla, False
+    for i in range(WALK_KEYS):
+        ph = i / WALK_KEYS
+        pose, off = walk(ph)
+        rig.set_pose(arm, pose, off, "root")
+        bpy.context.view_layer.update()
+        for key, o in WALK_ORDER:
+            p = (ph + o) % 1.0
+            if p >= WALK_DUTY:
+                continue
+            tip = _b2g(arm.matrix_world @ arm.pose.bones[f"{key}_pastern"].tail)
+            want_z = centre[key] + st / 2 - (p / WALK_DUTY) * st
+            err = max(abs(tip.z - want_z), abs(tip.y))
+            if err > worst:
+                worst, where = err, f"{key} at stance {p / WALK_DUTY:.2f} (dz {tip.z - want_z:+.3f}, dy {tip.y:+.3f})"
+    rig.set_pose(arm, {}, (0, 0, 0), "root")
+    ad.use_nla = use_nla
+    if worst > 0.01 * hw + 0.005:
+        raise RuntimeError(f"walk: planted hoof misses its ground path by {worst:.3f} m: {where}")
+    print(f"walk: planted hooves within {worst * 1000:.1f} mm of the ground path; body drop up to {max(walk.drops) * 1000:.0f} mm")
+    return worst
+
+
+def _clips(arm, walk_frames: int, hw: float, stride: float = WALK_STRIDE) -> None:
+    X, Y = (1, 0, 0), (0, 1, 0)
+    D = rig.deg
+
+    walk, centre = _planted_walk(arm, hw, D, stride)
 
     def idle(ph):
         a = math.sin(2 * math.pi * ph)
@@ -225,16 +388,20 @@ def _clips(arm, walk_frames: int, hw: float) -> None:
             pose[f"front_{side}_lower"] = [(X, D(70))]
             pose[f"front_{side}_cannon"] = [(X, D(-165))]
             pose[f"front_{side}_pastern"] = [(X, D(-10))]
-            pose[f"hind_{side}_upper"] = [(X, D(-60))]
-            pose[f"hind_{side}_lower"] = [(X, D(140))]
-            pose[f"hind_{side}_cannon"] = [(X, D(-128))]
+            pose[f"hind_{side}_upper"] = [(X, D(LIE_HIND[0]))]
+            pose[f"hind_{side}_lower"] = [(X, D(LIE_HIND[1]))]
+            pose[f"hind_{side}_cannon"] = [(X, D(LIE_HIND[2]))]
             pose[f"hind_{side}_pastern"] = [(X, D(0))]
         pose["neck1"] = [(X, D(-6))]
         return pose, (0, -LIE_DROP * hw, 0)
 
     rig.add_clip(arm, "idle", rig.cycle(8, 120, idle), "root")
     rig.add_clip(arm, "lie", [(0, *lie(0)), (1, *lie(0))], "root")
-    rig.add_clip(arm, "walk", rig.cycle(8, walk_frames, walk), "root")
+    rig.add_clip(arm, "walk", rig.cycle(WALK_KEYS, walk_frames, walk), "root")
+    planted = _check_planted(arm, walk, centre, hw, stride)
+    # Read by the game (src/sim/gait.ts) to drive the walk by distance; tests/gait.test.mjs checks it.
+    arm["gait"] = {"walk": {"strideM": round(stride * hw, 4), "duty": WALK_DUTY,
+                            "plantedErrM": round(planted, 4), "bodyDropM": round(max(walk.drops), 4)}}
     rig.add_clip(arm, "graze", rig.cycle(8, 96, graze), "root")
 
 
@@ -281,5 +448,5 @@ def build_quadruped(spec: dict):
     bpy.ops.object.mode_set(mode="OBJECT")
 
     finish(obj, spec)
-    _clips(arm, o.get("walkFrames", 36), hw)
+    _clips(arm, o.get("walkFrames", 36), hw, o.get("walkStride", WALK_STRIDE))
     return [arm, obj]
