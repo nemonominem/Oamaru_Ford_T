@@ -1,5 +1,5 @@
 ## Re-dating 22 Dec 15:16 NZ (15:16 Work pass; SKILL §2h.3). Supersedes the dates of the same items in every block below
-Why: the 09:16 Duet pass on Tue 22 did U-063 (#61), C-131 part 2a (#62: G7, G9, G12, G14, G15, G20 partial, G17 checked) and the P-20..P-24 docs; it left U-064 (held: driverRig.ts, Gilles is reworking the cockpit hands in Cowork) and C-131 part 2b (G8 lamps and gas tank, G10 script, G11 running boards), and filed C-134 (Gemini tonight) and C-135 (Duet). Wed 23 is full (C-092 rest L + C-097 p1 M). Capacity unchanged: ~3 Duet build items a day, an L counting as two.
+Why: the 09:16 Duet pass on Tue 22 did U-063 (#61), C-131 part 2a (#62: G7, G9, G12, G14, G15, G20 partial, G17 checked) and the P-20..P-24 docs; it left U-064 (then held, wrongly: see its row below) and C-131 part 2b (G8 lamps and gas tank, G10 script, G11 running boards), and filed C-134 (Gemini tonight) and C-135 (Duet). Wed 23 is full (C-092 rest L + C-097 p1 M). Capacity unchanged: ~3 Duet build items a day, an L counting as two.
 | New date | Item (was) | Note |
 |---|---|---|
 | Tue 22 Dec, Gemini 21:16 | C-134 four lines naming absent things (new) | PLAN_TONIGHT pass 1 |
@@ -7,7 +7,7 @@ Why: the 09:16 Duet pass on Tue 22 did U-063 (#61), C-131 part 2a (#62: G7, G9, 
 | Thu 24 Dec, Duet | C-135 `piper-knockdown` scenario hits again + U-063 smoke step (S-M; new), first; then C-098 bake-off (unchanged) | C-135 restores the scenario C-098 and the U-063/C-075 checks need; C-098 falls to Fri 25 if C-092 is not merged Wed 23 |
 | Sat 26 Dec, Duet | C-131 part 2b: G8 gas head lamps, generator cylinder, side and tail lamps; G10 script; G11 running boards (was Tue 22) | modelTGeometry.ts; then re-check carFootprint.ts (C-123); takes the C-044 slot |
 | Wed 30 Dec, Duet | C-044 reference shots, check-or-close against C-116's refshots (was Sat 26) | with U-020 (L) |
-| no date: waits on Gilles | U-064 cockpit body (was Tue 22) | driverRig.ts is held while Gilles reworks the cockpit hands in Cowork; dated the day he says that work has landed |
+| Wed 23 Dec, Duet, before C-097 | U-064 cockpit body (was Tue 22) | HOLD LIFTED 22 Dec ~16:00 NZ: the hold was a misreading, Gilles 22 Dec 15:20 NZ: "I am not personally changing a file. Must be another job." No change to driverRig.ts since PR #49 on any pushed branch. The Meshy hand (P-9) is separate and comes later |
 Everything else in the 21 Dec 15:16 block stands. Gemini-safe rows: C-134 only.
 
 ## Re-dating 21 Dec 15:16 NZ (15:16 Work pass; SKILL §2h.3). Supersedes the dates of the same items in every block below
