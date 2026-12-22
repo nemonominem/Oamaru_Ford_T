@@ -1,4 +1,10 @@
-DRAFT 22 Dec 2026 09:16 Duet pass (cloud channel thread). The 15:16 Work pass checks the merges, adds research and finalises it for 21:16.
+**Finalised 15:16 22 Dec 2026 (15:16 Work pass, Mac).** Checked against main **537acf2** (PR #62 eba789b then PR #61; 0 open PRs; GitHub CI on 537acf2: "check, build, sim tests, browser smoke test" = success). Live = e994718 v1.9.5 (bundle index-CpFekKPM.js, 0 console/page errors at 15:20): main is ahead, so **republish 537acf2 once before pass 1** (brings #61 U-063 and #62 C-131 part 2a live). Every Gemini prompt's "<sha>" = 537acf2.
+- Premises hold on 537acf2: the four C-134 lines are there as quoted (passengers.ts 541; streetVoices.ts 51, 149, 307); HISTORY.md H-022 has the Oamaru 1912 paragraph ("leave the Magistrate to judge"); `speeding` pool present; `setTopUp` in modelTGeometry.ts; piperLanding.ts present; TOUCHES.md has the bagpiper section. Passes 2 and 3 are ON (their condition, #61/#62 on main, is met).
+- No open Duet branch, so no file added to the forbidden list (it already holds piperLanding.ts, modelTGeometry.ts and today's tests).
+- No research-based pass added: the research on file that a Gemini-safe file can use (H-022, Magistrate) is pass 2; the Post Office chimes (P-21/P-22) need audio.ts (C-107 clock half, Duet Tue 29).
+- Volume unchanged: three S passes (~3 Gemini min).
+
+Draft: 22 Dec 2026 09:16 Duet pass (cloud channel thread). The 15:16 Work pass checks the merges, adds research and finalises it for 21:16.
 
 # PLAN_TONIGHT.md - Tue 22 Dec 2026 evening Mac run (21:16 NZ)
 
