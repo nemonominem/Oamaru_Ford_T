@@ -177,8 +177,8 @@
       "spec": "tools/assets/specs/horse-draught-1914.json",
       "output": "public/models/horse-draught-1914.glb",
       "triangles": 9000,
-      "bytes": 380788,
-      "sha256": "1b68625c17fd94b8289c5a614c08d46f962bbd2a8cf22ea0c781002df9241e1f",
+      "bytes": 380808,
+      "sha256": "c7864ba7864aa841632591e96fe41b87bfec4e519cd081e1db6df63ff696c031",
       "boundsMin": [
         -0.3457,
         0.0,
@@ -370,8 +370,8 @@
       "spec": "tools/assets/specs/passenger-sheep-1914.json",
       "output": "public/models/passenger-sheep-1914.glb",
       "triangles": 8000,
-      "bytes": 365124,
-      "sha256": "c9be7cbbfbe59f2d2b742955ee0c35f96d4d7ec841abe2ff23d230408a8af49e",
+      "bytes": 365144,
+      "sha256": "89f7dd8c4901e0a06b2f908a1d789de9abf8aa5f673216a2507c9f203a1e1457",
       "boundsMin": [
         -0.1941,
         0.0,
