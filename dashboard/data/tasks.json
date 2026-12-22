@@ -130,6 +130,13 @@
     "title": "Run four Flow pictures through Meshy, and give the page links of four community models",
     "status": "open",
     "added": "2026-12-22",
-    "detail": "Asked 22 Dec in the thread 'Replace toy-robot people and animals'. (1) In Meshy, Image to 3D with Texture on, Licence Private, standard resolution, for haybale-1, woolbale-2, flowerbox-2 and flowers-2 (download them full size from Flow); save the GLBs in the meshy folder. (2) Paste the Meshy page links of the goose (Gans), the tabby cat, the dog and the kiwi already in that folder: they are needed for the credits. Waiting on it: those props and animals. The walking fix (P-14) does not wait."
+    "detail": "Asked 22 Dec in the thread 'Replace toy-robot people and animals'. (1) In Meshy, Image to 3D with Texture on, Licence Private, standard resolution, for haybale-1, woolbale-2, flowerbox-2 and flowers-2 (download them full size from Flow); save the GLBs in the meshy folder. (2) Paste the Meshy page links of the goose (Gans), the tabby cat, the dog and the kiwi already in that folder: they are needed for the credits. Waiting on it: those props and animals."
+  },
+  {
+    "id": "T-014",
+    "title": "Sign in to Meshy once in the Mac's built-in browser",
+    "status": "open",
+    "added": "2026-12-22",
+    "detail": "The 22 Dec evening run could not make the driver's hand: meshy.ai was not signed in, so nothing was generated and no credits were used. Open https://www.meshy.ai/workspace in the Claude desktop app's built-in browser on the Mac and sign in (and to Google Flow, if asked). Waiting on it: the better driver's hands (U-057 round 4). Source: runs/2026-12-22-pm.md."
   }
 ]

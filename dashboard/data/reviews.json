@@ -4,7 +4,7 @@
     "title": "Oamaru 1914 peer review (Fable)",
     "url": "https://claude.ai/artifact/PtpVMVFtXp8XDTk7rfeDyk",
     "verdict": "Stay on three.js: the stack is right, the structure and the pipeline were wrong. Fix the checks first, then split the simulation from the browser.",
-    "state": "Points imported 22 Dec 2026 from the review's ranked list; states read from ISSUES.md and the code on main 537acf2.",
+    "state": "Points imported 22 Dec 2026 from the review's ranked list; states read from ISSUES.md and the code on main 3f1d313.",
     "points": [
       {
         "point": "1. GitHub as the only truth; CI with sim tests and a real-input smoke test",
