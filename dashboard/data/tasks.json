@@ -156,13 +156,11 @@
   {
     "id": "T-016",
     "title": "Decide on Rapier for the crashes (PR #74)",
-    "status": "open",
+    "status": "done",
     "added": "2026-12-24",
-    "detail": "The trial is done and held: https://github.com/nemonominem/Oamaru_Ford_T/pull/74. Rapier turns the car on an off-centre blow, pushes rivals, drays and parked cars, and throws crates and churns aside; today the car stops dead and nothing moves. Recommended: merge it with the switch off (nothing changes for players), then play it on the Mac with ?contacts=rapier before it replaces today's rules. Frame rate and feel on the Mac are not measured. Numbers: docs/TECHNICAL.md 6.3 on the PR branch.",
+    "detail": "Decided by Gilles, 24 Dec: \"Merge it, switched on\". Merged as main 6092e67: https://github.com/nemonominem/Oamaru_Ford_T/pull/74. The old crash rules stay behind ?contacts=builtin until tonight's Mac run has played it (frame rate, a crate, a parked car, a rival, a race start), then go (C-137). Numbers: docs/TECHNICAL.md 6.3.",
     "kind": "decision",
-    "questions": [
-      "Should it be merged with the switch off, so that it can be played on the Mac?"
-    ],
+    "questions": [],
     "reference": "ISSUES.md C-098"
   }
 ]

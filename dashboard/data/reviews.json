@@ -48,7 +48,7 @@
       },
       {
         "point": "Addendum A, 18 Dec: contact engine, Rapier or Jolt",
-        "state": "Rapier half done 24 Dec: passes all 58 scenes, PR #74 held for Gilles (T-016); Jolt not run"
+        "state": "Rapier half done 24 Dec: passes all 58 scenes; Gilles, 24 Dec: merged switched on (PR #74); Jolt not run"
       },
       {
         "point": "Addendum B, 18 Dec: independent visual critic",
