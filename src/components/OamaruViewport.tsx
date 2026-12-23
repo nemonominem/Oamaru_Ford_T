@@ -32,7 +32,9 @@ import {
 } from '../sim/passengers';
 import { stepVehiclePhysics } from '../sim/physics';
 import { createFixedTicker } from '../sim/fixedTicker';
-import { resolveTrafficContacts } from '../sim/trafficContacts';
+import { tickCarAndContacts, type ContactWorld } from '../sim/contacts/contactWorld';
+import { contactEngineFromUrl, loadContactWorld } from '../sim/contacts/loadContactWorld';
+import { createLoosePropMeshes, type LoosePropMeshes } from '../sim/render/loosePropMeshes';
 import {
   HarbourPlungeState,
   HarbourSurfacer,
@@ -1075,6 +1077,17 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     const simTicker = createFixedTicker();
     let badDrivingForTraffic = 0;
     let hornForTraffic = false;
+    // C-098: null means today's own crash rules, the default. ?contacts=rapier swaps the trial engine in once it has loaded.
+    let contactWorld: ContactWorld | null = null;
+    let loosePropMeshes: LoosePropMeshes | null = null;
+    const contactWorldReady = loadContactWorld(contactEngineFromUrl(window.location.search)).then((loaded) => {
+      if (!loaded) return;
+      if (disposed) return loaded.dispose();
+      contactWorld = loaded;
+      loosePropMeshes = createLoosePropMeshes(world.getRoadObstructionGroups());
+      traffic.setShovable(true);
+    });
+    contactWorldReady.catch((err) => console.error('Contact engine did not load; keeping the built-in one.', err));
     // C-092: the lap count last persisted, and the state object it belongs to (a reset swaps the object).
     let lapSaveState: VehicleState | null = null;
     let lapSaveCount = 0;
@@ -2408,6 +2421,14 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
     const cleanupOamaruQa = installOamaruQa(() => ({
       captureState: () => captureStateImpl(),
+      /** C-098: which contact engine is running, once it has loaded; its own state for replays; the props it has moved. */
+      contactEngine: async () => {
+        await contactWorldReady;
+        return contactWorld?.id ?? 'builtin';
+      },
+      contactCapture: () => contactWorld?.capture() ?? null,
+      contactRestore: (saved: unknown) => contactWorld?.restore(saved),
+      looseProps: () => contactWorld?.loosePropPoses().filter((p) => p.moved).map((p) => ({ ...p })) ?? [],
       applyState: (state: unknown) => applyStateImpl(state),
       stepSim: (steps: number, stepDt = 1 / 60) => stepSimImpl(steps, stepDt),
       look: (dx: number, dy: number) => {
@@ -3601,6 +3622,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       // 6. Traffic & World characters
       const explicitTraffic = norm.world.actors === 'explicit' && norm.world.traffic;
       const hasFullTrafficArrays = Boolean(explicitTraffic && norm.world.traffic?.cars);
+      contactWorld?.reset();
+      traffic.clearShoves();
       traffic.applyState(
         {
           trialMode: norm.mode.trialMode,
@@ -4280,8 +4303,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         }));
         const dynObstacles = trainObstacles.length ? [...traffic.getObstacles(), ...trainObstacles] : traffic.getObstacles();
         simTicker.advance(frameDt, elapsed, (dt, tickTime) => {
-          stepVehiclePhysics(state, controls, physicsMode, env, dt, activeTrialMode, holdOnGrid);
-          resolveTrafficContacts(state, dynObstacles, {
+          tickCarAndContacts(contactWorld, state, dynObstacles, {
             onTouch: (obs, obsIndex, inbound) => {
               contactLog.push({
                 t: Number(tickTime.toFixed(2)),
@@ -4303,7 +4325,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
               actorPenaltyCooldownAt = tickTime * 1000;
               state.courtesyScore = Math.max(0, state.courtesyScore - (obs.kind === 'animal' ? 7 : 9));
             },
-          });
+          }, (mover) => stepVehiclePhysics(state, controls, physicsMode, env, dt, activeTrialMode, holdOnGrid, mover));
           tickTraffic(dt, tickTime);
         });
       } else {
@@ -4376,6 +4398,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       badDrivingForTraffic = badDrivingMomentum;
       if (hornFired) hornForTraffic = true;
 
+      if (contactWorld) loosePropMeshes?.update(contactWorld.loosePropPoses());
       world.update(elapsed, env.timeHour, camera.position);
       const trainPos = world.getTrainPos();
       const raceStandings = traffic.getRaceStandings(state.x, state.z, state.lapCount);
@@ -6290,6 +6313,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       canvas.removeEventListener('pointerup', handleTouchLookUp);
       canvas.removeEventListener('pointercancel', handleTouchLookUp);
       window.removeEventListener('deviceorientation', handleDeviceOrientation);
+      contactWorld?.dispose();
+      contactWorld = null;
       releaseMouseLook();
       canvas.removeEventListener('pointerdown', focusCanvasOnPointer);
       canvas.removeEventListener('webglcontextlost', handleContextLost);

@@ -73,17 +73,23 @@ function insideStatics(car, mode, loose) {
 
 /**
  * Drive one scene. Returns what happened, plus the trace of the car every tick for the replay check.
- * `at`: {x, z, yaw, mph}; `obstacles`: () => obstacle[]; `each`: called after every tick.
+ * `at`: {x, z, yaw, mph}; `obstacles`: () => obstacle[]; `each`: called after every tick with the car, obstacles, tick and lines.
+ * `resume`: carry on from a saved moment instead of `at` ({ car, obs, lines, contacts }, plain JSON as a replay would hold it).
  */
-export function drive(world, { at, obstacles = () => [], controls = CONTROLS, env = ENV, secs = 3, mode = 'pre-race', each }) {
+export function drive(world, { at, obstacles = () => [], controls = CONTROLS, env = ENV, secs = 3, mode = 'pre-race', each, resume }) {
   const car = createInitialVehicleState({ bestLapSec: null });
   const v = at.mph / MPH;
   const dir = at.travel ?? at.yaw;
   Object.assign(car, {
     x: at.x, z: at.z, yaw: at.yaw, vx: Math.sin(dir) * v, vz: Math.cos(dir) * v, speedMps: v, speedMph: at.mph, engineRunning: true,
   });
-  const obs = obstacles();
-  const lines = obs.map((o) => ({ x: o.x, z: o.z, yaw: o.yaw ?? 0, vx: o.vx ?? 0, vz: o.vz ?? 0 }));
+  const obs = resume ? resume.obs : obstacles();
+  if (resume) {
+    Object.assign(car, resume.car);
+    world?.beginTick(obs, {});
+    world?.restore(resume.contacts);
+  }
+  const lines = resume ? resume.lines : obs.map((o) => ({ x: o.x, z: o.z, yaw: o.yaw ?? 0, vx: o.vx ?? 0, vz: o.vz ?? 0 }));
   const seen = {
     inside: 0, insideWhat: '', insideVehicle: 0, impact: 0, touches: 0, struck: 0, living: 0, maxSideways: 0, maxYawRate: 0,
     unexplainedDropMph: 0, energyGainPct: 0, contactMs: 0, ticks: 0, firstTouchS: null, speedAtTouchMph: null, speedAfterMph: null,
@@ -98,7 +104,7 @@ export function drive(world, { at, obstacles = () => [], controls = CONTROLS, en
       seen.struck += 1;
       // What the traffic does today with a struck car: it slows, and holds its line.
       const line = lines[obs.indexOf(o)];
-      if (!world && o.actorType === 'car') { line.vx *= 0.35; line.vz *= 0.35; }
+      if (o.actorType === 'car') { line.vx *= 0.35; line.vz *= 0.35; }
       if (o.kind === 'pedestrian') { line.vx = 0; line.vz = 0; o.radius = 0; }
     },
     onLivingHit: () => { seen.living += 1; },
@@ -137,7 +143,7 @@ export function drive(world, { at, obstacles = () => [], controls = CONTROLS, en
     seen.maxYawRate = Math.max(seen.maxYawRate, Math.abs(car.yawRate));
     seen.maxSideways = Math.max(seen.maxSideways, Math.abs(car.vx * Math.cos(car.yaw) - car.vz * Math.sin(car.yaw)));
     trace.push(car.x, car.z, car.yaw, car.vx, car.vz, car.yawRate);
-    each?.(car, obs, i);
+    each?.(car, obs, i, lines);
   }
   for (const k of Object.keys(seen)) if (typeof seen[k] === 'number') seen[k] = round(seen[k], 4);
   return {

@@ -39,7 +39,7 @@ import { simRng } from './seededRng';
 import { updatesAt60Hz } from './fixedTicker';
 import { keepOutsideCar, stepChaserTowardCar, stepWalkerToward } from './pedestrianContact';
 import { keepFigureOutsideCar, type BoxShape, type CarPose } from './carFootprint';
-import type { Shove } from './contacts/contactWorld';
+import { noShove, type Shove } from './contacts/contactWorld';
 import { LOOSE_HORSE_BOX, LOOSE_HORSE_SPOTS } from './looseHorses';
 import { getStaticPropCollidersNear } from './propColliders';
 import { chooseFallSpot, chooseRecoverySpot, lyingClearOfProps, type FallSpot } from './piperLanding';
@@ -598,6 +598,10 @@ export interface OamaruTrafficHandle {
     player?: PlayerTrafficContext
   ) => void;
   getObstacles: () => DynamicObstacle[];
+  /** C-098: let a contact world push drays and motor cars off their line (off by default: they stand like walls). */
+  setShovable: (on: boolean) => void;
+  /** Put every shoved vehicle back on its line at once (a scene was loaded, the race grid was staged). */
+  clearShoves: () => void;
   notifyActorCollision: (
     obs: DynamicObstacle,
     pushDirX: number,
@@ -764,7 +768,14 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   const movingCyclists: MovingCyclist[] = [];
   const obstacles: DynamicObstacle[] = [];
   // C-123: obstacles with a box footprint, and the rendered group whose heading the box follows.
-  const boxedObstacles: { obs: DynamicObstacle; group: THREE.Object3D }[] = [];
+  const boxedObstacles: {
+    obs: DynamicObstacle;
+    group: THREE.Object3D;
+    /** C-098: the drawn root, where the traffic last put it (its line), and where a shove last left it. */
+    root: THREE.Object3D;
+    line: { x: number; y: number; z: number; yaw: number };
+    shown: { x: number; z: number };
+  }[] = [];
   /** Heading of a group in traffic space: its own yaw plus its parents' (they turn about Y only). */
   const headingOf = (g: THREE.Object3D): number => {
     let yaw = 0;
@@ -778,7 +789,31 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   const addBox = (obs: DynamicObstacle, shape: BoxShape, headingGroup: THREE.Object3D) => {
     obs.box = shape;
     obs.yaw = headingOf(headingGroup);
-    boxedObstacles.push({ obs, group: headingGroup });
+    let root = headingGroup;
+    while (root.parent && root.parent !== group) root = root.parent;
+    boxedObstacles.push({
+      obs,
+      group: headingGroup,
+      root,
+      line: { x: root.position.x, y: root.position.y, z: root.position.z, yaw: root.rotation.y },
+      shown: { x: NaN, z: NaN },
+    });
+  };
+  /**
+   * C-098: draw a struck vehicle where the crash has pushed it. The traffic goes on steering its line and knows nothing of
+   * this; the shove fades as the driver recovers (contacts/rapierWorld.ts). Runs last in update(), after every pose is set.
+   */
+  const applyShove = (b: (typeof boxedObstacles)[number], s: Shove): void => {
+    const at = b.root.position;
+    // Moved since we last drew it: the traffic has put it back on its line. A parked car is never moved, so its line stays.
+    if (at.x !== b.shown.x || at.z !== b.shown.z) Object.assign(b.line, { x: at.x, y: at.y, z: at.z, yaw: b.root.rotation.y });
+    const x = b.line.x + s.x;
+    const z = b.line.z + s.z;
+    const lift = s.x || s.z ? getRenderedGroundHeight(x, z) - getRenderedGroundHeight(b.line.x, b.line.z) : 0;
+    at.set(x, b.line.y + lift, z);
+    b.root.rotation.y = b.line.yaw + s.yaw;
+    b.shown.x = b.obs.x = x;
+    b.shown.z = b.obs.z = z;
   };
   const streetCats: StreetCat[] = [];
   const streetGeese: StreetGoose[] = [];
@@ -6039,8 +6074,16 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       obstacles[piperObsIndex].z = piper.z;
       obstacles[piperObsIndex].radius = piper.state === 'down' ? 0 : 0.45;
       for (let i = 0; i < boxedObstacles.length; i++) {
-        boxedObstacles[i].obs.yaw = headingOf(boxedObstacles[i].group);
+        const b = boxedObstacles[i];
+        if (b.obs.shove) applyShove(b, b.obs.shove);
+        b.obs.yaw = headingOf(b.group);
       }
+    },
+    setShovable: (on) => {
+      for (const b of boxedObstacles) if (b.obs.kind !== 'animal') b.obs.shove = on ? noShove() : undefined;
+    },
+    clearShoves: () => {
+      for (const b of boxedObstacles) if (b.obs.shove) Object.assign(b.obs.shove, noShove());
     },
     getObstacles: () => obstacles,
     notifyActorCollision: (obs, pushDirX, pushDirZ, inboundSpeed) => {
@@ -6150,6 +6193,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       }
     },
     stageRaceGrid: () => {
+      for (const b of boxedObstacles) if (b.obs.shove) Object.assign(b.obs.shove, noShove());
       applyTrialModeToBlockades('race');
       kiwiGrudgeActive = false;
       kiwiState.active = false;

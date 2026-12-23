@@ -40,6 +40,8 @@ export const noShove = (): Shove => ({ x: 0, z: 0, yaw: 0, vx: 0, vz: 0, yawRate
 export interface LoosePropPose {
   id: string;
   part: number;
+  /** False until something has knocked it: the mesh then stays exactly as the world drew it. */
+  moved: boolean;
   x: number;
   y: number;
   z: number;
@@ -66,6 +68,8 @@ export interface ContactWorld extends CarMover {
   loosePropPoses(): readonly LoosePropPose[];
   /** Everything a replay needs, as plain JSON. */
   capture(): unknown;
+  /** Props back where the town put them (a scene was loaded). Shoves belong to the traffic: see clearShoves(). */
+  reset(): void;
   restore(saved: unknown): void;
   dispose(): void;
 }

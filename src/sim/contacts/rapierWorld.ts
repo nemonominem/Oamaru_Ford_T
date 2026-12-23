@@ -78,6 +78,9 @@ const yawQuat = (yaw: number) => ({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.co
 const wrapPi = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 const toward0 = (v: number, step: number): number => (Math.abs(v) <= step ? 0 : v - Math.sign(v) * step);
 
+const sameShape = (a: BoxShape | null, b: BoxShape | null): boolean =>
+  a === b || (!!a && !!b && a.halfWidth === b.halfWidth && a.front === b.front && a.rear === b.rear);
+
 type Met =
   | { kind: 'fixed'; label: string }
   | { kind: 'prop'; label: string }
@@ -95,7 +98,7 @@ interface LooseBody {
   id: string;
   part: number;
   body: RigidBody;
-  home: { x: number; z: number };
+  home: { x: number; y: number; z: number };
 }
 
 /** Plain numbers of everything Rapier remembers, plus the shoves it has handed out. */
@@ -199,7 +202,7 @@ export function createRapierWorld(): RapierContactWorld {
       for (let row = 0; row <= cells; row++)
         heights[col * (cells + 1) + row] = getRenderedGroundHeight(ox - CRASH.groundPatchM + col, oz - CRASH.groundPatchM + row);
     world.createCollider(
-      lib.ColliderDesc.heightfield(cells, cells, heights, { x: cells, y: 1, z: cells })
+      lib.ColliderDesc.heightfield(cells, cells, heights, { x: cells, y: 1, z: cells }, lib.HeightFieldFlags.FIX_INTERNAL_EDGES)
         .setTranslation(ox, 0, oz)
         .setFriction(CRASH.propFriction)
         .setCollisionGroups(GROUPS.ground)
@@ -210,7 +213,7 @@ export function createRapierWorld(): RapierContactWorld {
     buildGround(o.x, o.z);
     LOOSE_PROP_PARTS[o.kind].forEach((part, index) => {
       const body = world.createRigidBody(
-        lib.RigidBodyDesc.dynamic().setTranslation(at.x, at.y + 0.005, at.z).setRotation(yawQuat(at.yaw))
+        lib.RigidBodyDesc.dynamic().setTranslation(at.x, at.y, at.z).setRotation(yawQuat(at.yaw))
           .setLinearDamping(0.15).setAngularDamping(0.8).setCcdEnabled(true)
       );
       const total = part.shapes.reduce((sum, s) => sum + volume(s), 0);
@@ -223,8 +226,8 @@ export function createRapierWorld(): RapierContactWorld {
         met.set(c.handle, { kind: 'prop', label: `Road obstruction (${o.kind})` });
       }
       body.sleep(); // stands as drawn until something touches it
-      loose.push({ id: o.id, part: index, body, home: { x: at.x, z: at.z } });
-      poses.push({ id: o.id, part: index, x: at.x, y: at.y, z: at.z, qx: 0, qy: 0, qz: 0, qw: 1 });
+      loose.push({ id: o.id, part: index, body, home: { x: at.x, y: at.y, z: at.z } });
+      poses.push({ id: o.id, part: index, moved: false, x: at.x, y: at.y, z: at.z, qx: 0, qy: 0, qz: 0, qw: 1 });
     });
   }
 
@@ -280,6 +283,8 @@ export function createRapierWorld(): RapierContactWorld {
     car.setLinvel({ x: vx0, y: 0, z: vz0 }, true);
     car.setAngvel({ x: 0, y: state.yawRate, z: 0 }, true);
 
+    // The harbour train comes and goes at the end of the list.
+    for (const [i, v] of vehicles) if (i >= obstacles.length) dropVehicle(i, v);
     const home = new Map<number, { vx: number; vz: number; yawRate: number }>();
     for (let i = 0; i < obstacles.length; i++) {
       const o = obstacles[i];
@@ -291,7 +296,10 @@ export function createRapierWorld(): RapierContactWorld {
         if (o.shove) coast(o, o.shove, dt);
         continue;
       }
-      if (v && v.shape !== (o.box ?? null)) { dropVehicle(i, v); v = undefined; }
+      if (v && !sameShape(v.shape, o.box ?? null)) {
+        dropVehicle(i, v);
+        v = undefined;
+      }
       v ??= makeVehicle(i, o);
       const s = o.shove;
       const h = s ? homing(o, s) : { vx: 0, vz: 0, yawRate: 0 };
@@ -399,6 +407,23 @@ export function createRapierWorld(): RapierContactWorld {
     return hit;
   };
 
+  const readProps = (): number[][] =>
+    loose.map(({ body }) => {
+      const [p, r, v, w] = [body.translation(), body.rotation(), body.linvel(), body.angvel()];
+      return [p.x, p.y, p.z, r.x, r.y, r.z, r.w, v.x, v.y, v.z, w.x, w.y, w.z, body.isSleeping() ? 1 : 0];
+    });
+  const putProps = (saved: number[][]): void =>
+    saved.forEach((n, i) => {
+      const { body } = loose[i];
+      if (body.isFixed()) body.setBodyType(lib.RigidBodyType.Dynamic, true);
+      body.setTranslation({ x: n[0], y: n[1], z: n[2] }, true);
+      body.setRotation({ x: n[3], y: n[4], z: n[5], w: n[6] }, true);
+      body.setLinvel({ x: n[7], y: n[8], z: n[9] }, true);
+      body.setAngvel({ x: n[10], y: n[11], z: n[12] }, true);
+      if (n[13]) body.sleep();
+    });
+  const atStart = readProps();
+
   return {
     id: 'rapier',
     beginTick: (obs, h) => {
@@ -410,7 +435,8 @@ export function createRapierWorld(): RapierContactWorld {
       loose.forEach((l, i) => {
         const at = l.body.translation();
         const r = l.body.rotation();
-        Object.assign(poses[i], { x: at.x, y: at.y, z: at.z, qx: r.x, qy: r.y, qz: r.z, qw: r.w });
+        const moved = Math.hypot(at.x - l.home.x, at.y - l.home.y, at.z - l.home.z) > 0.005;
+        Object.assign(poses[i], { moved, x: at.x, y: at.y, z: at.z, qx: r.x, qy: r.y, qz: r.z, qw: r.w });
       });
       return poses;
     },
@@ -421,23 +447,14 @@ export function createRapierWorld(): RapierContactWorld {
       return l.body.isSleeping() || l.body.isFixed() || Math.hypot(v.x, v.y, v.z) < 0.05;
     },
     snapshotBytes: () => world.takeSnapshot().length,
+    reset: () => putProps(atStart),
     capture: (): RapierCapture => ({
-      props: loose.map(({ body }) => {
-        const [p, r, v, w] = [body.translation(), body.rotation(), body.linvel(), body.angvel()];
-        return [p.x, p.y, p.z, r.x, r.y, r.z, r.w, v.x, v.y, v.z, w.x, w.y, w.z, body.isSleeping() ? 1 : 0];
-      }),
+      props: readProps(),
       shoves: obstacles.map((o) => (o.shove ? { ...o.shove } : null)),
     }),
     restore: (saved) => {
       const c = saved as RapierCapture;
-      c.props.forEach((n, i) => {
-        const { body } = loose[i];
-        body.setTranslation({ x: n[0], y: n[1], z: n[2] }, true);
-        body.setRotation({ x: n[3], y: n[4], z: n[5], w: n[6] }, true);
-        body.setLinvel({ x: n[7], y: n[8], z: n[9] }, true);
-        body.setAngvel({ x: n[10], y: n[11], z: n[12] }, true);
-        if (n[13]) body.sleep();
-      });
+      putProps(c.props);
       c.shoves.forEach((s, i) => {
         const o = obstacles[i];
         if (s && o?.shove) Object.assign(o.shove, s);

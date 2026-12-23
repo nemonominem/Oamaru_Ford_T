@@ -82,6 +82,8 @@ export interface OamaruWorldHandle {
   };
   /** U-059: the engine and each wagon as solid boxes for the car (car-footprint convention), with velocity. */
   getTrainObstacles: (frameDt: number) => TrainObstacle[];
+  /** C-098: the drawn group of each street prop, by ROAD_OBSTRUCTIONS id, for a contact world that knocks them about. */
+  getRoadObstructionGroups: () => ReadonlyMap<string, THREE.Group>;
   getFootprintEntries: () => readonly FootprintAuditEntry[];
   getWalkableMeshes: () => readonly THREE.Object3D[];
   getTussockCoords: () => readonly [number, number][];
@@ -725,6 +727,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     })
   );
 
+  const roadObstructionGroups = new Map<string, THREE.Group>();
   for (let i = 0; i < ROAD_OBSTRUCTIONS.length; i++) {
     const obs = ROAD_OBSTRUCTIONS[i];
     const obsPlacement = sampleFootprintGround(obs.x, obs.z, obs.radius * 1.4, obs.radius * 1.4, obs.yaw, 0.08);
@@ -878,6 +881,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     }
 
     group.add(oGroup);
+    roadObstructionGroups.set(obs.id, oGroup);
   }
 
   // Start / Finish 1914 Trial Timber Banner Arch spanning Harbour Street at x = -56
@@ -4746,6 +4750,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
         vz: pose.tz * sp,
       }));
     },
+    getRoadObstructionGroups: () => roadObstructionGroups,
     getFootprintEntries: (): readonly FootprintAuditEntry[] => worldFootprintEntries,
     setAtmosphereVisuals: (
       wetness: number,

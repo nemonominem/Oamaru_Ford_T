@@ -77,10 +77,15 @@ export const LOOSE_PROP_PARTS: Readonly<Record<RoadObstruction['kind'], readonly
   }],
 };
 
-/** Where oamaruWorld.ts stands a prop: the same ground sampling, so the body starts exactly on its mesh. */
+/**
+ * Where a prop's body waits. oamaruWorld.ts sinks a prop to the lowest ground under it so that no edge floats on a slope; a
+ * body sunk like that is jammed in the ground, so it waits on the highest ground instead, a few centimetres up on a hill.
+ * The mesh stays as drawn until the prop is first moved (render/loosePropMeshes.ts).
+ */
 export function loosePropStart(o: RoadObstruction): { x: number; y: number; z: number; yaw: number } {
-  const g = sampleFootprintGround(o.x, o.z, o.radius * 1.4, o.radius * 1.4, o.yaw, 0.08);
-  return { x: o.x, y: o.kind === 'sawhorse' ? g.floorY : g.minGroundY, z: o.z, yaw: o.yaw };
+  const across = o.radius * 2.2;
+  const g = sampleFootprintGround(o.x, o.z, across, across, o.yaw, 0.08);
+  return { x: o.x, y: g.floorY + 0.005, z: o.z, yaw: o.yaw };
 }
 
 export { ROAD_OBSTRUCTIONS as LOOSE_PROPS };
