@@ -57,7 +57,7 @@ jobs:
         with:
           name: dist
           path: dist
-      - run: npm install --no-save --no-audit --no-fund playwright@1 vite@8 && npx playwright install --with-deps chromium
+      - run: npm install --no-audit --no-fund && npm install --no-save --no-audit --no-fund playwright@1 && npx playwright install --with-deps chromium
       - run: |
           npx vite preview --port 4173 --strictPort &
           for i in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && break; sleep 1; done
