@@ -9,7 +9,7 @@
 //
 // COCKPIT_OUT (default cockpit-output/).
 //
-// C-131 part 2b adds two sets with the same cameras every run: night views on an unlit stretch of Cape Wanbrow (idling and
+// C-131 part 2b adds two sets with the same cameras every run: night views with the street lamps out (idling and
 // revving in neutral, so a change of beam shows on the road; the mean brightness of the road ahead is printed as
 // ROAD), and close views of the car alone from tools/visual/rigbench, served by a Vite dev server started here.
 import { spawn } from 'node:child_process';
@@ -54,11 +54,11 @@ page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
 await page.goto(`${BASE_URL}/?qa=1`, { waitUntil: 'load' });
 await page.waitForFunction(() => window.__oamaruQa && window.__oamaruQa.loadScenario, null, { timeout: 180_000 });
 
-// Mean brightness (0-255, Rec. 709 on the encoded picture) of the road ahead as the player sees it: a band above
-// the bonnet for the near road and one below the horizon for the far road.
+// Mean brightness (0-255, Rec. 709 on the encoded picture) of bare road as the player sees it: a patch beside the
+// bonnet for the near road and a strip below the horizon for the far road.
 const ROAD_BANDS = {
-  cockpit: { near: [300, 270, 320, 60], far: [300, 215, 320, 45] },
-  chase: { near: [300, 250, 320, 60], far: [300, 205, 320, 40] },
+  cockpit: { near: [535, 310, 60, 50], far: [330, 272, 240, 16] },
+  chase: { near: [560, 262, 90, 60], far: [420, 246, 180, 20] },
 };
 async function roadBrightness(camera) {
   const out = {};
@@ -87,13 +87,13 @@ for (const s of SHOTS) {
     Object.assign(st.car, { speedMps: 0, gear: 'N', handbrakePos: 1, steerAngle: shot.steer });
     st.car.controls = { ...(st.car.controls ?? {}), steer: shot.steer / 0.56 };
     if (shot.night) {
-      // The road over Cape Wanbrow (scenario wanbrow-lookout), where no street lamp reaches.
-      Object.assign(st.car, { x: 92.5, z: 154, yaw: -1.16, engineRunning: true, ignitionOn: true });
+      // Standing on the same level street with the gas street lamps and windows out: the car's own lamps alone.
+      Object.assign(st.car, { vx: 0, vz: 0, engineRunning: true, ignitionOn: true });
       if (shot.throttle) {
         st.car.handThrottle = shot.throttle;
         st.car.controls.handThrottle = shot.throttle;
       }
-      Object.assign(st.light, { timePreset: 'night', timeHour: 23 });
+      Object.assign(st.light, { timePreset: 'night', timeHour: 23, gasStreetLampsLit: false, windowLightsLit: false, carLampsLit: true });
     }
     Object.assign(st.view, {
       cameraMode: shot.camera,
