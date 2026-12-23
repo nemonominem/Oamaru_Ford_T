@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const { createFixedTicker, SIM_TICK_SEC } = await import('../src/sim/fixedTicker.ts');
+const { resolveTrafficContacts } = await import('../src/sim/trafficContacts.ts');
 const { createInitialVehicleState, stepVehiclePhysics } = await import('../src/sim/physics.ts');
 const { simRng } = await import('../src/sim/seededRng.ts');
 
@@ -120,5 +121,50 @@ test('C-092: an event is told once, to the frame it happened in', async () => {
     assert.equal(heard(), true);
     traffic.beginFrame();
     assert.equal(heard(), false);
+  });
+});
+
+test('C-092: a stall drops time instead of owing it', () => {
+  const ticker = createFixedTicker();
+  assert.equal(ticker.advance(0.25, 0.25, () => {}), 12);
+  assert.equal(ticker.advance(1 / 60, 0.25 + 1 / 60, () => {}), 2);
+});
+
+test('C-123 and C-092: people step aside from a crawling car and are hit by a moving one, at any frame rate', async () => {
+  // Found in review: with the keep-out run every tick, the car slid people aside up to 10 mph and never hit them.
+  await withTraffic((traffic) => {
+    traffic.setTrialMode('pre-race');
+    const start = traffic.captureState();
+    const driveAtWalker = (mph, hz) => {
+      simRng.setSeed(5);
+      traffic.applyState(start, { resetActors: true });
+      const walker = traffic.getObstacles().find((o) => o.actorType === 'walker');
+      const v = mph / 2.23694;
+      const car = createInitialVehicleState({ bestLapSec: null });
+      Object.assign(car, { x: walker.x, z: walker.z + 2.8 + v * 0.15, yaw: Math.PI });
+      const ticker = createFixedTicker();
+      let hits = 0;
+      for (let f = 1; f <= hz * 1.2; f++) {
+        traffic.beginFrame();
+        ticker.advance(1 / hz, f / hz, (dt, t) => {
+          if (hits === 0) Object.assign(car, { vx: 0, vz: -v, speedMps: v });
+          car.x += car.vx * dt;
+          car.z += car.vz * dt;
+          resolveTrafficContacts(car, traffic.getObstacles(), {
+            strikeActor: traffic.notifyActorCollision,
+            onLivingHit: () => (hits += 1),
+          });
+          traffic.update(dt, t, 2, false, {
+            x: car.x, z: car.z, yaw: car.yaw, speedMps: Math.hypot(car.vx, car.vz), badDrivingIntensity: 0,
+            hornJustFired: false, surface: 'macadam', trialMode: 'pre-race', nightFactor: 0, lapCount: 1,
+          });
+        });
+      }
+      return hits;
+    };
+    for (const hz of [30, 60, 144]) {
+      assert.equal(driveAtWalker(3, hz), 0, `3 mph at ${hz} frames a second`);
+      for (const mph of [7, 10, 16]) assert.ok(driveAtWalker(mph, hz) > 0, `${mph} mph at ${hz} frames a second`);
+    }
   });
 });

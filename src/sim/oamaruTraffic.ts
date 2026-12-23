@@ -3958,6 +3958,13 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   };
   /** U-063: the last landing spot chosen for the knocked-down piper (QA telemetry). */
   let lastPiperFall: FallSpot | null = null;
+  /**
+   * Keep-out leaves a figure a few centimetres outside the contact radius (a walker 0.46 m against 0.42 m), so
+   * how far the car comes between two looks at it decides whether it brushes someone aside or hits them. It
+   * looks every 1/60 s, not every tick: a person is hit from about 5 mph, as it has always played.
+   */
+  const keepOutCar: CarPose = { x: 0, z: 0, yaw: 0 };
+  let sinceKeepOut60 = 1;
   const applyCarKeepOut = (car: CarPose) => {
     for (let i = 0; i < standingFigures.length; i++) {
       const f = standingFigures[i];
@@ -6144,7 +6151,16 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       piperGroup.position.set(piper.x, py + runHop, piper.z);
       piperGroup.rotation.y = piper.yaw;
 
-      if (player) applyCarKeepOut({ x: player.x, z: player.z, yaw: player.yaw });
+      sinceKeepOut60 += per60;
+      if (player) {
+        if (dt === 0 || sinceKeepOut60 > 0.99) {
+          sinceKeepOut60 = 0;
+          keepOutCar.x = player.x;
+          keepOutCar.z = player.z;
+          keepOutCar.yaw = player.yaw;
+        }
+        applyCarKeepOut(keepOutCar);
+      }
 
       // Sync dynamic actor obstacle positions for the next frame's collision resolution
       // C-123: idle horses move with their blockade dray (open in Pre-Race, closed in Race); their
@@ -6417,6 +6433,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       applyTrialModeToBlockades(mode);
 
       if (shouldReset) {
+        sinceKeepOut60 = 1; // look at the car afresh on the next tick
         latestDogBarkIntensity = 0;
         latestChasingDogCount = 0;
         latestSheepPanicIntensity = 0;

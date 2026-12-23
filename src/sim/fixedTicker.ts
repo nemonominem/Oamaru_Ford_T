@@ -8,6 +8,9 @@ export const SIM_TICK_SEC = 1 / 120;
 /** Constants written as "per update" were tuned at 60 updates a second; multiply by this to keep them at any tick. */
 export const updatesAt60Hz = (dt: number): number => dt * 60;
 
+/** Longest stretch one frame may simulate (0.1 s). A longer frame is a stall: the rest is dropped, never owed. */
+export const MAX_TICKS_PER_FRAME = 12;
+
 export interface FixedTicker {
   /**
    * Run the ticks this frame owes. `simTime` is the clock at the end of the frame; each tick gets its own time.
@@ -23,8 +26,12 @@ export function createFixedTicker(): FixedTicker {
     advance: (frameDt, simTime, tick) => {
       if (!(frameDt > 0)) return 0;
       owed += frameDt;
-      // The caller caps frameDt (0.08 s live). The small slack stops rounding from pushing a due tick to the next frame.
-      const n = Math.floor(owed / SIM_TICK_SEC + 1e-6);
+      // The small slack stops rounding from pushing a due tick to the next frame.
+      let n = Math.floor(owed / SIM_TICK_SEC + 1e-6);
+      if (n > MAX_TICKS_PER_FRAME) {
+        owed = MAX_TICKS_PER_FRAME * SIM_TICK_SEC;
+        n = MAX_TICKS_PER_FRAME;
+      }
       for (let i = 0; i < n; i++) {
         owed -= SIM_TICK_SEC;
         tick(SIM_TICK_SEC, simTime - Math.max(0, owed));
