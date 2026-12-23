@@ -43,8 +43,8 @@ export const FITTINGS = {
  */
 export const LAMP_LIGHT = {
   gas: {
-    color: 0xffd9a0, glowColor: 0xffb84e, coneColor: 0xffd596,
-    intensity: 40, glow: 2.1, range: 36, angle: Math.PI / 5, penumbra: 0.55, decay: 1.6, coneOpacity: 0.42,
+    color: 0xffd9a0, glowColor: 0xffdfb0, coneColor: 0xffd596,
+    intensity: 40, glow: 1, range: 36, angle: Math.PI / 5, penumbra: 0.55, decay: 1.6, coneOpacity: 0.42,
   },
   /** Kerosene flames glow behind their glass and throw no light on the road. */
   kerosene: { flameGlow: 1.5, redGlow: 1.3 },
