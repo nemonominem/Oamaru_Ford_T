@@ -2,8 +2,8 @@
   "schema": "artifacts-contract/2",
   "project": "Oamaru 1914: Ford Model T driving game (Google AI Studio build, Claude player QA)",
   "registry_path": "ARTIFACTS.json at the root of branch qa of github.com/nemonominem/Oamaru_Ford_T (on Gilles's Mac: the worktree /Users/gillesdemaneuf/Work/AIStudio/Oamaru_Ford_T/claude-player-qa). Not on main: main is Gemini's workspace, mirrored from AI Studio.",
-  "updated": "2026-12-22T21:28:19Z",
-  "updated_by": "Claude, project thread 'Run Wednesday's Oamaru coding and QA pass' (23 Dec 2026 NZ: first staleness check, every record; published-game date brought up to the last republish)",
+  "updated": "2026-12-23T21:18:00Z",
+  "updated_by": "Claude, 09:16 daily pass (24 Dec 2026 NZ: staleness check; published-game date brought up to the last republish)",
   "contract": {
     "scope": {
       "in": "The project's main artifacts only: dashboards, reports, views, decks, the Artifacts_Contract page itself, and any working document that no main artifact covers.",
@@ -109,7 +109,7 @@
       "written_by": "Any session that edits ARTIFACTS.json.",
       "publish_procedure": "After editing ARTIFACTS.json and running python3 scripts/artifacts_check.py, publish ARTIFACTS.json alone to this artifact (patch mode). index.html is the renderer (scripts/artifacts_contract.html, copied from the Roman Roads project) and changes only if the renderer changes.",
       "visibility": "owner",
-      "last_updated": "2026-12-23T02:19:33Z",
+      "last_updated": "2026-12-23T21:18:00Z",
       "notes": "The page holds no data of its own; it fetches ARTIFACTS.json. Separate from the Artifacts_Contract pages of the WHO, Roman Roads, Kim Ju Ae, Mayor Brown and FBRA/PC120 projects. repo: paths in this file are relative to the root of branch qa. Page template and schema 2 rolled out to all projects on 15 Dec 2026, from the FBRA/PC120 registry."
     },
     {
@@ -131,7 +131,7 @@
       "written_by": "scripts/build_dashboard.py on branch qa; republished by the 09:16 pass (which also does the daily check of every record here), by the 21:16 pass after its run, and by any session that changes its data.",
       "publish_procedure": "Edit dashboard/data/*.json (or the run log / STATE.md that feeds it), never dashboard/dashboard.html. Put main's ISSUES.md in the folder above the qa worktree (on the Mac it is already there). Run python3 scripts/build_dashboard.py, publish dashboard/dashboard.html as index.html to this slug, and commit the data on qa.",
       "visibility": "owner",
-      "last_updated": "2026-12-23T02:19:33Z",
+      "last_updated": "2026-12-23T21:15:13Z",
       "notes": "Created 12 Dec 2026 at Gilles's request. Also reads PLAN_TONIGHT.md and ../ISSUES.md (main) when present. dashboard/dashboard.html is generated and gitignored. Open look checks and to-dos for Gilles belong in dashboard/data/tasks.json, not only in a chat thread."
     },
     {
@@ -147,8 +147,8 @@
       "written_by": "AI Studio Republish, done by the 21:16 pass on the Mac after every clean, pushed Gemini pass, and once before its first pass if main is ahead (SKILL.md 2e.5).",
       "publish_procedure": "Only through Republish in AI Studio, never from the repo. No verification gate (Gilles, 15 Dec 2026): checks run afterwards and end in issues.",
       "visibility": "public",
-      "last_updated": "2026-12-22T08:35:00Z",
-      "notes": "Not a Claude artifact; registered as a view at Gilles's request (12 Dec 2026). last_updated is the evening republish of 22 Dec 2026 (main d29cccf, v1.9.5; time to within a few minutes); it is not refreshed nightly, qa STATE.md names the build that is live. Kind was 'other' under schema /1; set to page in the /2 migration (14 Dec 2026), a guess since /2 has no kind for an external view."
+      "last_updated": "2026-12-23T08:40:00Z",
+      "notes": "Not a Claude artifact; registered as a view at Gilles's request (12 Dec 2026). last_updated is the last evening republish of 23 Dec 2026 (main 3256a7d, v1.9.5; time to within a few minutes); it is not refreshed nightly, qa STATE.md names the build that is live. Kind was 'other' under schema /1; set to page in the /2 migration (14 Dec 2026), a guess since /2 has no kind for an external view."
     },
     {
       "id": "ai-studio-project",
