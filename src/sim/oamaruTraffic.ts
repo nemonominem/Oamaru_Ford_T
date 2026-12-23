@@ -5526,8 +5526,11 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         z: number;
         r: number;
         mobile: boolean;
+        /** C-098: just struck, so the contact world has it in hand; shifted here as well, it would be put back into the car. */
+        held?: boolean;
         applyShift?: (dx: number, dz: number) => { x: number; z: number };
       }[] = [];
+      const struck = (slot: number): boolean => (obstacles[slot].shove?.shakenSec ?? 0) > 0;
       for (let i = 0; i < movingDrays.length; i++) {
         const md = movingDrays[i];
         roadBodies.push({
@@ -5535,6 +5538,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           z: md.z,
           r: 1.75,
           mobile: true,
+          held: struck(i),
           applyShift: (dx, dz) => {
             shiftCircuitActor(md, i, dx, dz, 'dray');
             return { x: md.x, z: md.z };
@@ -5548,6 +5552,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           z: mc.z,
           r: 1.55,
           mobile: true,
+          held: struck(obsOffset + i),
           applyShift: (dx, dz) => {
             shiftCircuitActor(mc, obsOffset + i, dx, dz, 'car');
             return { x: mc.x, z: mc.z };
@@ -5594,8 +5599,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
             const nx = dx / d;
             const nz = dz / d;
             if (bB.mobile) {
-              const resA = bA.applyShift?.(nx * pen * 0.5, nz * pen * 0.5);
-              const resB = bB.applyShift?.(-nx * pen * 0.5, -nz * pen * 0.5);
+              const resA = bA.held ? null : bA.applyShift?.(nx * pen * 0.5, nz * pen * 0.5);
+              const resB = bB.held ? null : bB.applyShift?.(-nx * pen * 0.5, -nz * pen * 0.5);
               if (resA) {
                 bA.x = resA.x;
                 bA.z = resA.z;
@@ -5604,7 +5609,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
                 bB.x = resB.x;
                 bB.z = resB.z;
               }
-            } else {
+            } else if (!bA.held) {
               const resA = bA.applyShift?.(nx * pen, nz * pen);
               if (resA) {
                 bA.x = resA.x;
