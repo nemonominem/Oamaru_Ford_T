@@ -13,7 +13,7 @@ Switch between four viewpoints while driving:
 
 ## Mouse Look {#mouse-look}
 
-On by default with a mouse or trackpad (set it in **Pause → Camera**; the choice is saved). Moving the mouse turns your head in Driver, Chase, and Bonnet cameras without holding a button down. **Esc** frees the pointer so you can click on-screen buttons; **G** or resuming the drive brings head-turn back. With Mouse Look off you can still drag with a secondary mouse button (or Alt/Ctrl + drag) to glance around or look back briefly.
+On by default with a mouse or trackpad (set it in **Pause → Camera**; the choice is saved). Moving the mouse turns your head in Driver, Chase, and Bonnet cameras without holding a button down. **Esc** frees the pointer so you can click on-screen buttons; **G** or resuming the drive brings head-turn back. With Mouse Look off you can still drag with a secondary mouse button (or Alt/Ctrl + drag) to glance around or look back briefly. In Driver view, look down to see your lap, the pedals and your hands on the wheel.
 
 ## Mobile Gyro Head-Look {#gyro-look}
 
