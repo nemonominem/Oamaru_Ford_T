@@ -109,7 +109,7 @@
       "written_by": "Any session that edits ARTIFACTS.json.",
       "publish_procedure": "After editing ARTIFACTS.json and running python3 scripts/artifacts_check.py, publish ARTIFACTS.json alone to this artifact (patch mode). index.html is the renderer (scripts/artifacts_contract.html, copied from the Roman Roads project) and changes only if the renderer changes.",
       "visibility": "owner",
-      "last_updated": "2026-12-22T21:28:19Z",
+      "last_updated": "2026-12-23T02:19:33Z",
       "notes": "The page holds no data of its own; it fetches ARTIFACTS.json. Separate from the Artifacts_Contract pages of the WHO, Roman Roads, Kim Ju Ae, Mayor Brown and FBRA/PC120 projects. repo: paths in this file are relative to the root of branch qa. Page template and schema 2 rolled out to all projects on 15 Dec 2026, from the FBRA/PC120 registry."
     },
     {
@@ -131,7 +131,7 @@
       "written_by": "scripts/build_dashboard.py on branch qa; republished by the 09:16 pass (which also does the daily check of every record here), by the 21:16 pass after its run, and by any session that changes its data.",
       "publish_procedure": "Edit dashboard/data/*.json (or the run log / STATE.md that feeds it), never dashboard/dashboard.html. Put main's ISSUES.md in the folder above the qa worktree (on the Mac it is already there). Run python3 scripts/build_dashboard.py, publish dashboard/dashboard.html as index.html to this slug, and commit the data on qa.",
       "visibility": "owner",
-      "last_updated": "2026-12-22T21:28:19Z",
+      "last_updated": "2026-12-23T02:19:33Z",
       "notes": "Created 12 Dec 2026 at Gilles's request. Also reads PLAN_TONIGHT.md and ../ISSUES.md (main) when present. dashboard/dashboard.html is generated and gitignored. Open look checks and to-dos for Gilles belong in dashboard/data/tasks.json, not only in a chat thread."
     },
     {

@@ -1,6 +1,10 @@
 # PLAN_TONIGHT.md - Wed 23 Dec 2026 evening Mac run (21:16 NZ)
 
-**DRAFT, 23 Dec 09:16 Duet pass (cloud channel thread).** The 15:16 Work pass checks the merges, adds research and finalises it for 21:16.
+**Finalised 15:16 23 Dec 2026** (15:16 Work pass, Mac). Drafted by the 23 Dec 09:16 Duet pass (cloud channel thread).
+
+15:16 checks: main HEAD = **39cd186**, GitHub CI on it green ("Type check, build, sim tests, browser smoke test"); 0 open PRs; no unmerged Duet branch with new work (every `claude/*`, `fix/*`, `feat/*` branch ahead of main is an already-merged older copy), so the forbidden list below needs no addition; lease free. Live = d29cccf v1.9.5 (index-OppFbRd0.js, 0 console/page errors at 15:20). Premises checked on 39cd186: `pickPassengerRideLine` (passengers.ts l.508) has the `lady` (l.630), `schoolboy` (l.679) and `// Captain Pike` (l.728) blocks with bump, speeding, horn, skid, near_piper, slow_cruise at four lines each, and the `mechanic` block (l.520) with bump, skid, horn, near_piper at four lines each (separate `const pool` arrays, not a Record). Passes 1-5 ON as written. No research-based pass added: nothing on file is Gemini-safe (Dennison's Tyne Street sign would need oamaruWorld.ts, barred until C-121; P-25 church bells needs audio.ts).
+
+Duet on Thu 24 (SCHEDULE.md 23 Dec 15:16 block): C-092 rest of part 1 (L). Gemini never touches its files anyway (oamaruTraffic.ts, OamaruViewport.tsx).
 
 Main when written = **39cd186**. This morning's three PRs are all MERGED: **PR #65** (U-064 cockpit body) https://github.com/nemonominem/Oamaru_Ford_T/pull/65 , **PR #66** (C-097 part 1 engine and bulb horn) https://github.com/nemonominem/Oamaru_Ford_T/pull/66 , **PR #67** (C-135: a scene jump no longer drops a dray on the car) https://github.com/nemonominem/Oamaru_Ford_T/pull/67 . Live = d29cccf v1.9.5, so main is ahead: PRs #63 and #64 (horse and sheep walk, P-14) are not live yet either.
 

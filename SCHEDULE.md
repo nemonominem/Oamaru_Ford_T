@@ -1,3 +1,18 @@
+## Re-dating 23 Dec 15:16 NZ (15:16 Work pass; SKILL §2h.3). Supersedes the dates of the same items in every block below
+
+Why: the 09:16 Duet pass on Wed 23 did U-064 (#65), C-097 part 1 (#66) and C-135 (#67, a day early); C-092 rest of part 1 (L) was not started, so C-098 cannot start Thu 24. Capacity unchanged: ~3 Duet build items a day, an L counting as two. Thu 24 had C-135 (done) + C-098 (L): it takes C-092 rest (L) + U-047 (S). Fri 25 had C-026 part 2 (L) + U-047: it takes C-098 (L) and C-026 part 2 (L), one slot over capacity.
+
+| New date | Item (was) | Note |
+|---|---|---|
+| Wed 23 Dec, Gemini 21:16 | Ride pools to six lines: Mrs Kensington, Tommy, Captain Pike, Arthur's four event pools; TOUCHES/camera help for U-064, C-097 (new, PLAN_TONIGHT passes 1-5) | passengers.ts literals only |
+| Thu 24 Dec, Duet | C-092 rest of part 1: traffic in the fixed loop, traffic state split from meshes (L) (was Wed 23), first | nothing else in oamaruTraffic.ts or OamaruViewport.tsx that day |
+| Thu 24 Dec, Duet | U-047 Baa-bara legs (was Fri 25) | check first whether PRs #63/#64 (P-14) already closed it; then check-or-close |
+| Thu 24 Dec, Duet thread (sweep credit) | P-14 mocap A/B + foot-slide rule, with C-127 (unchanged) | must not edit oamaruTraffic.ts until C-092 rest has merged |
+| Fri 25 Dec, Duet | C-098 contact engine bake-off, Rapier vs Jolt, with U-051, U-055, C-014, C-015 (was Thu 24) | needs C-092 rest merged Thu 24, else Sat 26 and the 24 Dec 15:16 pass re-dates |
+| Fri 25 Dec, Duet, second | C-026 railway part 2 (L) (unchanged date) | over capacity with C-098: if the pass runs out, the 24/25 Dec 15:16 pass places it; no later row moves today |
+
+Not overdue but carried: C-131 part 2b stays Sat 26 (was Tue 22). Everything else in the 22 and 21 Dec blocks stands. Gemini-safe rows: tonight's ride pools only.
+
 ## Re-dating 22 Dec 15:16 NZ (15:16 Work pass; SKILL §2h.3). Supersedes the dates of the same items in every block below
 Why: the 09:16 Duet pass on Tue 22 did U-063 (#61), C-131 part 2a (#62: G7, G9, G12, G14, G15, G20 partial, G17 checked) and the P-20..P-24 docs; it left U-064 (then held, wrongly: see its row below) and C-131 part 2b (G8 lamps and gas tank, G10 script, G11 running boards), and filed C-134 (Gemini tonight) and C-135 (Duet). Wed 23 is full (C-092 rest L + C-097 p1 M). Capacity unchanged: ~3 Duet build items a day, an L counting as two.
 | New date | Item (was) | Note |
