@@ -1,12 +1,12 @@
 {
   "about": "Generated from HISTORY.md by tools/build_history_sources.py. Do not edit by hand: edit HISTORY.md and rerun. One record per finding, sources split and linked, for the source log and the future freeze-and-point history cards (HISTORY_CARDS.json).",
-  "count": 77,
+  "count": 78,
   "summary": {
     "by_status": {
       "partly": 1,
       "refuted": 4,
       "unverified": 6,
-      "verified": 66
+      "verified": 67
     },
     "sources_needing_a_link": [
       "H-001: Wikipedia, Trams in New Zealand (Oamaru not listed; 1914 systems: Auckland, Wellington, Christchurch, Dunedin, Invercargill, Napier, Whanganui, Gisborne)",
@@ -2452,6 +2452,54 @@
           "links": [],
           "findings": [],
           "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-083",
+      "domain": "9. Vehicles and the Ford T",
+      "topic": "Ford T",
+      "claim": "1914 Model T lamps, script and running boards",
+      "status": "verified (US spec); inferred (tail lamp side on a right-hand-drive car)",
+      "status_class": "verified",
+      "detail": "Head lamps burn acetylene gas made by a carbide generator on the running board and led to them by tube; electric head lamps came with the 1915 models. Head lamps, side lamps and tail lamp are black with brass trim; side and tail lamps burn kerosene, and the tail lamp has a red lens astern and a clear one inboard for the number plate. The Ford script is stamped on the brass radiator. Running boards are pressed steel with a raised diamond pattern and the Ford script (larger than on later boards); which way it reads is not recorded. The rear lamp bracket drawn in December 1914 could be reversed for left- or right-hand drive, so the lamp is taken to sit on the driver's side. Not found: wording on Canadian boards and radiators, so none is shown. Used by src/sim/modelTFittings.ts",
+      "sources": [
+        {
+          "label": "fordmodelt.net/1914.htm",
+          "type": "other",
+          "links": [
+            "https://fordmodelt.net/1914.htm"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "fordmodelt.net/1915.htm",
+          "type": "other",
+          "links": [
+            "https://fordmodelt.net/1915.htm"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "modeltcentral.com/Model-T-Ford-Lighting-Systems.html (undated)",
+          "type": "other",
+          "links": [
+            "https://modeltcentral.com/Model-T-Ford-Lighting-Systems.html"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "mtfca.com forum topics on 1914 side lights and 1913-25 running boards (owners, weak)",
+          "type": "other",
+          "links": [
+            "https://mtfca.com"
+          ],
+          "findings": [],
+          "needs_link": false
         }
       ],
       "duplicate_id": false
