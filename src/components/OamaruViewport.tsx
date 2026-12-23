@@ -41,12 +41,13 @@ import {
   isHarbourGameOver,
   pickHarbourSurfacingLine,
 } from '../sim/harbourPlunge';
+import { createDistanceTiers } from '../sim/render/drawBudget';
 import { createHarbourSplashFx } from '../sim/render/harbourSplashFx';
 import { HarbourGameOverCard, HarbourGameOverInfo } from './HarbourGameOverCard';
 import { exitPointerLockSafe, requestPointerLockSafe } from '../sim/pointerLock';
 import { FrameStats, formatFrameStats, isFpsOverlayRequested } from '../sim/frameStats';
 import { installOamaruQa, isQaModeEnabled } from '../qa/qaGate';
-import { measureRender } from '../qa/renderBreakdown';
+import { comparePictures, measureRender } from '../qa/renderBreakdown';
 import { auditCarIntrusions, measureChildFootprints } from '../qa/carIntrusionAudit';
 import { clearDerivedPropColliders, derivePostColliders, getAllPropColliders, registerPropColliders } from '../sim/propColliders';
 import {
@@ -766,6 +767,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
     const traffic = buildOamaruTraffic(() => world.getWalkableMeshes());
     scene.add(traffic.group);
+    const distanceTiers = createDistanceTiers(); // C-137: figures and carts far off drop parts too small to see.
+    distanceTiers.addActors(traffic.group);
 
     const modelT = buildFordModelT(isSoftwareGl, textures.radiatorHoneycomb);
     modelT.driverRig.setFirstPersonMode(cameraModeRef.current === 'cockpit');
@@ -2468,7 +2471,14 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         overhaulPoc: world.getOverhaulPocInfo(),
       }),
       // C-137: the same frame charged draw by draw to kinds of object (tools/visual/refshots.mjs).
-      renderBreakdown: () => measureRender(renderer, scene, camera),
+      renderBreakdown: () => ({ ...measureRender(renderer, scene, camera), actorsPerTier: distanceTiers.counts() }),
+      compareDistanceTiers: () => {
+        const draw = (full: boolean) => () => {
+          distanceTiers.update(camera, full);
+          renderer.render(scene, camera);
+        };
+        return comparePictures(renderer, draw(true), draw(false));
+      },
       // U-057 round 3: where the skinned driver's hands and arms are, in the chassis frame, against the rim, the dash and
       // the cockpit camera. Read by tools/visual/cockpitshots.mjs and tests; numbers only, no side effects.
       driverHandsReport: () => {
@@ -5544,6 +5554,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       }
 
       if (renderFrame) {
+        distanceTiers.update(camera);
         // Independent Multi-Angle Recording Pass (captures selected angle even if viewing another camera)
         if (isRecordingActive && recCtx) {
           syncRecCanvasSize();
@@ -6266,6 +6277,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           if (vignetteRef.current) {
             vignetteRef.current.style.opacity = pCam === 'cockpit' ? '1' : '0';
           }
+          distanceTiers.update(camera);
           sky.dome.position.copy(camera.position);
           renderer.render(scene, camera);
         }
@@ -6381,6 +6393,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       pmremGenerator.dispose();
       sky.dispose();
       passengers.dispose();
+      distanceTiers.dispose();
       traffic.dispose();
       modelT.dispose();
       world.dispose();

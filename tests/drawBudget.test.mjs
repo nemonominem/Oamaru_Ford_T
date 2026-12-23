@@ -1,0 +1,147 @@
+// C-137: the draw rules (src/sim/render/drawBudget.ts, docs/TECHNICAL.md §4.1) leave the picture alone and save what they say.
+import './setup-node.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+
+const { DRAW_RULES, coarserRound, createDistanceTiers, tileGround, tileInstances } = await import('../src/sim/render/drawBudget.ts');
+
+const trianglesOf = (geo) => geo.index.count / 3;
+/** Triangles as strings that keep the winding but not the starting corner or the order. */
+const triangleSet = (geo) => {
+  const out = [];
+  for (let i = 0; i < geo.index.count; i += 3) {
+    const t = [geo.index.getX(i), geo.index.getX(i + 1), geo.index.getX(i + 2)];
+    const k = t.indexOf(Math.min(...t));
+    out.push([t[k], t[(k + 1) % 3], t[(k + 2) % 3]].join(','));
+  }
+  return out.sort();
+};
+
+const ROUND = {
+  sphere: new THREE.SphereGeometry(0.108, 14, 12),
+  'cap (part of a sphere)': new THREE.SphereGeometry(0.128, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.56),
+  cylinder: new THREE.CylinderGeometry(0.172, 0.142, 0.46, 12),
+  'tall cylinder': new THREE.CylinderGeometry(0.2, 0.2, 2, 16, 4),
+  'open mudguard': new THREE.CylinderGeometry(0.42, 0.42, 0.26, 12, 1, true, -Math.PI * 0.45, Math.PI * 0.9),
+  cone: new THREE.ConeGeometry(0.082, 0.18, 10),
+  torus: new THREE.TorusGeometry(0.56, 0.05, 8, 22),
+  'half torus': new THREE.TorusGeometry(0.096, 0.011, 6, 14, Math.PI),
+};
+
+test('C-137: the vertex layouts match three.js (no error allowed gives its own triangles back)', () => {
+  for (const [name, geo] of Object.entries(ROUND)) {
+    assert.deepEqual(triangleSet(coarserRound(geo, 0)), triangleSet(geo), name);
+  }
+  assert.equal(coarserRound(new THREE.BoxGeometry(1, 1, 1), 0.1), null);
+});
+
+test('C-137: a coarser round part keeps its outline within the limit and shares its vertices', () => {
+  const v = new THREE.Vector3();
+  for (const [name, geo] of Object.entries(ROUND)) {
+    for (const limit of [0.015, 0.033]) {
+      const coarse = coarserRound(geo, limit);
+      if (!coarse) continue;
+      assert.equal(coarse.attributes.position, geo.attributes.position, `${name}: same vertices`);
+      assert.ok(trianglesOf(coarse) < trianglesOf(geo), `${name}: fewer triangles`);
+      assert.ok(trianglesOf(coarse) >= 4, `${name}: still a shape`);
+      // Every vertex of the full shape lies within the limit of the coarse surface (two axes, so twice the limit).
+      const pos = geo.attributes.position;
+      const tris = [];
+      for (let i = 0; i < coarse.index.count; i += 3) {
+        tris.push(new THREE.Triangle(...[0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(pos, coarse.index.getX(i + k)))));
+      }
+      const near = new THREE.Vector3();
+      let worst = 0;
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i);
+        worst = Math.max(worst, Math.min(...tris.map((t) => t.closestPointToPoint(v, near).distanceTo(v))));
+      }
+      assert.ok(worst <= limit * 2, `${name} at ${limit}: ${worst.toFixed(4)} m off`);
+    }
+  }
+  assert.ok(trianglesOf(coarserRound(ROUND.sphere, 0.015)) < 120, 'a head at 45 m');
+});
+
+test('C-137: ground tiles hold every triangle once, and a level tile becomes two', () => {
+  const geo = new THREE.PlaneGeometry(48, 32, 24, 16).rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) pos.setY(i, pos.getX(i) < 8 ? Math.sin(pos.getX(i)) + pos.getZ(i) * 0.1 : -1.8);
+  geo.computeVertexNormals();
+  const tiles = tileGround(geo, 24, 16, 8);
+  assert.equal(tiles.length, 6);
+  const whole = new Set(triangleSet(geo));
+  const flat = tiles.filter((t) => trianglesOf(t) === 2);
+  assert.equal(flat.length, 1, 'one tile lies wholly on level ground with level neighbours' );
+  const cut = tiles.filter((t) => trianglesOf(t) !== 2).flatMap(triangleSet);
+  assert.equal(new Set(cut).size, cut.length, 'no triangle twice');
+  assert.ok(cut.every((t) => whole.has(t)), 'only triangles of the whole piece');
+  assert.equal(cut.length + flat.length * 128, whole.size, 'none missing');
+  for (const t of tiles) {
+    const v = new THREE.Vector3();
+    for (let i = 0; i < t.index.count; i++) {
+      v.fromBufferAttribute(pos, t.index.getX(i));
+      assert.ok(t.boundingSphere.distanceToPoint(v) <= 1e-6, 'the culling sphere holds the tile');
+    }
+  }
+});
+
+test('C-137: a map-wide set of repeated things is cut into tiles in place; small and moving sets stay whole', () => {
+  const root = new THREE.Group();
+  const box = new THREE.BoxGeometry(0.1, 1, 0.1);
+  const mat = new THREE.MeshBasicMaterial();
+  const make = (count, name) => {
+    const inst = new THREE.InstancedMesh(box, mat, count);
+    for (let i = 0; i < count; i++) inst.setMatrixAt(i, new THREE.Matrix4().makeTranslation(i * 3 - 200, 0, 7));
+    inst.name = name;
+    inst.castShadow = true;
+    root.add(inst);
+    return inst;
+  };
+  make(150, 'fence').userData.kind = 'fences';
+  const few = make(20, 'few');
+  const moving = make(150, 'moving');
+  moving.frustumCulled = false;
+  tileInstances(root);
+  const [holder] = root.children;
+  assert.equal(holder.name, 'fence');
+  assert.equal(holder.userData.kind, 'fences');
+  assert.ok(holder.children.length >= 5);
+  assert.equal(holder.children.reduce((n, t) => n + t.count, 0), 150);
+  assert.ok(holder.children.every((t) => t.castShadow && t.boundingSphere.radius < DRAW_RULES.instanceTileM));
+  assert.deepEqual(root.children.slice(1), [few, moving]);
+});
+
+test('C-137: a far figure loses its small parts and its extra corners, and gets them back', () => {
+  const group = new THREE.Group();
+  const figure = new THREE.Group();
+  const mat = new THREE.MeshBasicMaterial();
+  const head = new THREE.Mesh(ROUND.sphere, mat);
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.017, 8, 6), mat);
+  figure.add(head, eye);
+  group.add(figure);
+  const tiers = createDistanceTiers();
+  tiers.addActors(group);
+  const camera = new THREE.PerspectiveCamera(50, 1.6, 0.1, 500);
+  const at = (metres) => {
+    camera.position.set(0, 0, metres);
+    camera.updateMatrixWorld();
+    tiers.update(camera);
+    return [trianglesOf(head.geometry), eye.layers.mask !== 0];
+  };
+  const full = trianglesOf(ROUND.sphere);
+  assert.deepEqual(at(20), [full, true]);
+  assert.deepEqual(at(46), [full, true], 'the line has a margin');
+  const far = at(60);
+  assert.ok(far[0] < full / 2 && !far[1]);
+  assert.deepEqual(at(44), far, 'and back inside it');
+  assert.ok(at(130)[0] < far[0]);
+  assert.deepEqual(at(20), [full, true]);
+  at(130);
+  tiers.update(camera, true);
+  assert.equal(trianglesOf(head.geometry), full, 'full detail on request');
+  at(130);
+  tiers.dispose();
+  assert.equal(head.geometry, ROUND.sphere);
+  assert.notEqual(eye.layers.mask, 0);
+});

@@ -96,3 +96,40 @@ export function measureRender(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
     partsByCalls: [...parts.values()].sort((a, b) => b.calls + b.shadowCalls - a.calls - a.shadowCalls).slice(0, 50),
   };
 }
+
+/**
+ * Draws the same frame twice and compares the two pictures pixel by pixel. `changed` counts pixels where any channel
+ * moved by more than `threshold` of 255. The proof that a saving in drawBudget.ts does not show (docs/TECHNICAL.md §4.1).
+ */
+export function comparePictures(renderer: THREE.WebGLRenderer, drawA: () => void, drawB: () => void, threshold = 24) {
+  const gl = renderer.getContext();
+  const width = gl.drawingBufferWidth;
+  const height = gl.drawingBufferHeight;
+  const grab = (draw: () => void) => {
+    draw();
+    const triangles = renderer.info.render.triangles;
+    const calls = renderer.info.render.calls;
+    const px = new Uint8Array(width * height * 4);
+    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    return { px, triangles, calls, picture: renderer.domElement.toDataURL('image/png') };
+  };
+  const a = grab(drawA);
+  const b = grab(drawB);
+  let changed = 0;
+  let largest = 0;
+  for (let i = 0; i < a.px.length; i += 4) {
+    const d = Math.max(Math.abs(a.px[i] - b.px[i]), Math.abs(a.px[i + 1] - b.px[i + 1]), Math.abs(a.px[i + 2] - b.px[i + 2]));
+    if (d > threshold) changed++;
+    if (d > largest) largest = d;
+  }
+  return {
+    width,
+    height,
+    changed,
+    share: changed / (width * height),
+    largest,
+    full: { triangles: a.triangles, calls: a.calls },
+    tiered: { triangles: b.triangles, calls: b.calls },
+    pictures: [a.picture, b.picture],
+  };
+}

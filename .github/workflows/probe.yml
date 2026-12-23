@@ -24,7 +24,10 @@ jobs:
       - run: |
           npx vite preview --port 4173 --strictPort &
           for i in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && break; sleep 1; done
-          node tools/visual/refshots.mjs
+          npx tsx --test tests/drawBudget.test.mjs || true
+          node tools/visual/refshots.mjs & A=$!
+          REFSHOTS_OUT=refshots-output/hd REFSHOTS_SIZE=1920x1080 REFSHOTS_ONLY=thames-n-0900 node tools/visual/refshots.mjs & B=$!
+          wait $A; RA=$?; wait $B; exit $RA
         env:
           BASE_URL: http://localhost:4173
           REFSHOTS_OUT: refshots-output

@@ -56,6 +56,7 @@ import { HarbourWater, createHarbourWater } from './waterSurface';
 import { OVERHAUL_POC_BLOCK, MaterialToken, SURFACE_PALETTE, isInOverhaulPocBlock } from './render/palette';
 import { applyLibraryMaterials, createMaterialLibrary } from './render/materialLibrary';
 import { buildVerandaShopfronts } from './render/shopfronts';
+import { DRAW_RULES, tileGround, tileInstances } from './render/drawBudget';
 
 // Match OamaruViewport.tsx main & recording camera planes (24-bit depth buffer).
 export const WORLD_CAMERA_NEAR = 0.12;
@@ -291,11 +292,17 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       );
   };
   terrainMat.customProgramCacheKey = () => 'terrain-worn-snow';
-  const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
-  terrainMesh.receiveShadow = true;
-  terrainMesh.userData.surfaceLabel = 'terrain';
-  group.add(terrainMesh);
-  walkableMeshes.push(terrainMesh);
+  // C-137: one mesh per 40 m tile over the same vertices, so the ground behind the camera is not drawn.
+  const terrain = new THREE.Group();
+  terrain.name = 'terrain';
+  tileGround(terrainGeo, segX, segZ, DRAW_RULES.groundTileM / (terrainW / segX)).forEach((tileGeo) => {
+    const tile = new THREE.Mesh(track(tileGeo), terrainMat);
+    tile.receiveShadow = true;
+    tile.userData.surfaceLabel = 'terrain';
+    terrain.add(tile);
+    walkableMeshes.push(tile);
+  });
+  group.add(terrain);
 
   tagKind(group, 'terrain');
 
@@ -4785,6 +4792,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   }
 
   tagKind(group, 'grass');
+  tileInstances(group); // C-137: last, so every fence, lamp, pole and grass set above is cut into tiles.
 
   const cNormalTerrain = new THREE.Color(0xffffff);
   const cSnowTerrain = new THREE.Color(0xeef3f8);

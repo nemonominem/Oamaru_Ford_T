@@ -9,6 +9,7 @@
 //
 // REFSHOTS_OUT (default refshots-output/). REFSHOTS_LOG=1 also prints the contact sheet as base64 JPEG
 // between SHOT-BEGIN/SHOT-END lines (as tests/smoke.mjs does), for reviewers without the artifact.
+// REFSHOTS_SIZE=1920x1080 and REFSHOTS_ONLY=thames-n-0900,harbour-1700 change the picture size and the views.
 // REFSHOTS_BASELINE=path compares budget.json with a committed baseline and fails above +5% (§3.2).
 // Frame times from SwiftShader are CPU times and are not recorded.
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -31,7 +32,8 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 });
-const page = await browser.newPage({ viewport: { width: 960, height: 600 } });
+const [width, height] = (process.env.REFSHOTS_SIZE ?? '960x600').split('x').map(Number);
+const page = await browser.newPage({ viewport: { width, height } });
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
 
@@ -41,7 +43,8 @@ await page.waitForFunction(() => window.__oamaruQa && window.__oamaruQa.loadScen
 const budget = { generatedAt: new Date().toISOString(), baseUrl: BASE_URL, views: {} };
 const shots = [];
 const breakdown = {};
-for (const v of VIEWS) {
+const only = process.env.REFSHOTS_ONLY?.split(',');
+for (const v of VIEWS.filter((view) => !only || only.includes(view.name))) {
   const loaded = await page.evaluate(async (view) => {
     const q = window.__oamaruQa;
     await q.loadScenario('criterion-wall');
@@ -65,6 +68,14 @@ for (const v of VIEWS) {
   const jpeg = await page.screenshot({ type: 'jpeg', quality: 70, timeout: 120_000 });
   const info = await page.evaluate(() => window.__oamaruQa.renderInfo?.() ?? null);
   breakdown[v.name] = await page.evaluate(() => window.__oamaruQa.renderBreakdown?.() ?? null);
+  // C-137: the same frame with every part drawn and with the distance tiers, compared pixel by pixel.
+  const tiers = await page.evaluate(() => window.__oamaruQa.compareDistanceTiers?.() ?? null);
+  if (tiers) {
+    tiers.pictures.forEach((url, i) => writeFileSync(`${OUT}/${v.name}-${i ? 'tiered' : 'full'}.png`, Buffer.from(url.split(',')[1], 'base64')));
+    delete tiers.pictures;
+    breakdown[v.name].tiers = tiers;
+    console.log(`${v.name}: distance tiers ${JSON.stringify(tiers)}`);
+  }
   budget.views[v.name] = { label: v.label, loaded, ...(info ?? { error: 'renderInfo missing' }) };
   shots.push({ ...v, path, jpeg });
   console.log(`${v.name}: ${info ? `${info.drawCalls} calls, ${info.triangles} tris, ${info.programs} programs, ${info.textures} textures` : 'no renderInfo'}`);
