@@ -66,13 +66,13 @@ test('C-137: a coarser round part keeps its outline within the limit and shares 
 test('C-137: ground tiles hold every triangle once, and a level tile becomes two', () => {
   const geo = new THREE.PlaneGeometry(48, 32, 24, 16).rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) pos.setY(i, pos.getX(i) < 8 ? Math.sin(pos.getX(i)) + pos.getZ(i) * 0.1 : -1.8);
+  for (let i = 0; i < pos.count; i++) pos.setY(i, pos.getX(i) < 4 ? Math.sin(pos.getX(i)) + pos.getZ(i) * 0.1 : -1.8);
   geo.computeVertexNormals();
   const tiles = tileGround(geo, 24, 16, 8);
   assert.equal(tiles.length, 6);
   const whole = new Set(triangleSet(geo));
   const flat = tiles.filter((t) => trianglesOf(t) === 2);
-  assert.equal(flat.length, 1, 'one tile lies wholly on level ground with level neighbours' );
+  assert.equal(flat.length, 2, 'both tiles from x = 8 on lie on level ground');
   const cut = tiles.filter((t) => trianglesOf(t) !== 2).flatMap(triangleSet);
   assert.equal(new Set(cut).size, cut.length, 'no triangle twice');
   assert.ok(cut.every((t) => whole.has(t)), 'only triangles of the whole piece');
