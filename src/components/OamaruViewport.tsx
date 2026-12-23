@@ -52,6 +52,7 @@ import {
   BadDrivingReason,
   StreetDialogueEvent,
   pickCasualStreetLine,
+  pickCrossingKeeperLine,
   pickScoldingLine,
 } from '../sim/streetVoices';
 import { classifyBadDriving, isSliding, isSoftSurface, SKID_MIN_SPEED_MPS } from '../sim/badDriving';
@@ -81,6 +82,7 @@ import { createProceduralTextures } from '../sim/textures';
 import { createArthurTourController } from '../sim/arthurTour';
 import { TOTAL_CIRCUIT_LEN, sampleCircuitLoop } from '../sim/circuitPath';
 import { computeCelestialLight, get1914CalendarInfo } from '../sim/climate';
+import { CROSSING_STOP_M, createRailway, crossingHoldSpeed, roadDirZ } from '../sim/railway';
 import {
   ApplyStateResult,
   GAME_STATE_APP_VERSION,
@@ -1073,6 +1075,19 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     let lastTime = performance.now();
     // C-092: the car and the traffic move only in whole fixed ticks, whatever the frame rate.
     const simTicker = createFixedTicker();
+    // C-026: main line, timetable and level crossings, stepped on the same ticks.
+    const railway = createRailway();
+    /** Arthur sees a closed crossing as a barrier across the road, so his lap waits for the train too. */
+    const withClosedCrossing = (obstacles: DynamicObstacle[], car: VehicleState): DynamicObstacle[] => {
+      const dirZ = roadDirZ(Math.cos(car.yaw));
+      const shut = railway.crossings.find(
+        (c) => c.closed && crossingHoldSpeed([c], car.x, car.z, dirZ, car.speedMps, 2) !== null
+      );
+      return shut ? [...obstacles, { x: shut.x, z: shut.z, radius: 4, kind: 'vehicle', restitution: 0 }] : obstacles;
+    };
+    /** What the crossing keeper has said during this closure, so he says each thing once. */
+    let keeperSaid: 'none' | 'hold' | 'ran' = 'none';
+    let keeperCursor = 0;
     let badDrivingForTraffic = 0;
     let hornForTraffic = false;
     // C-092: the lap count last persisted, and the state object it belongs to (a reset swaps the object).
@@ -2724,6 +2739,10 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           nearestLandmark: s.nearestLandmark ? s.nearestLandmark.name : null,
           actors: traffic.getDynamicDebugStates(),
           piper: traffic.getPiperMapPoint(),
+          trains: [
+            { id: 'harbour-shunter', ...world.getTrainPos(), speedMps: Math.hypot(...world.getTrainObstacles(1 / 60).slice(0, 1).flatMap((o) => [o.vx, o.vz])) },
+            ...railway.vehicles().slice(0, 1).map((v) => ({ id: railway.train()?.movement.id ?? '', x: v.x, z: v.z, speedMps: Math.hypot(v.vx, v.vz) })),
+          ],
         };
       },
       stepTraffic: (steps: number, stepDt = 0.05) => {
@@ -2895,6 +2914,18 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         const st = vehicleStateRef.current;
         return { x: st.x, y: st.y, z: st.z, yaw: st.yaw, speedMph: st.speedMph, engineRunning: st.engineRunning, plunge: st.plunge };
       },
+      // C-026: the main line. railway(): crossings, clock, train and its vehicles; runTrain(id, m) puts a timetable
+      // train on the line with its engine m metres before the Thames Street crossing.
+      railway: () => {
+        const t = railway.train();
+        return {
+          clock: railway.clock(),
+          crossings: railway.crossings.map((c) => ({ ...c })),
+          train: t && { id: t.movement.id, dir: t.dir, s: t.s, speedMps: t.speed, whistled: t.whistled },
+          vehicles: railway.vehicles(),
+        };
+      },
+      runTrain: (id: string, metres: number) => railway.runForQa(id, metres),
       // U-059: the harbour shunter (arc length on the line, loco and wagon poses); placeShunter(s) puts it at s.
       shunter: () => world.getShunterForQa(),
       placeShunter: (s: number) => world.placeShunterForQa(s),
@@ -3414,6 +3445,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       simRng.setState(norm.rngState);
       elapsed = norm.elapsed;
       simTicker.reset();
+      railway.reset();
       if (activeMockSpeechAdvance) {
         audioRef.current.setSimClockMs(elapsed * 1000);
       }
@@ -4129,7 +4161,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         state,
         controls,
         touchControlsEnabledRef.current,
-        traffic.getObstacles()
+        withClosedCrossing(traffic.getObstacles(), state)
       );
       if (tourRes.spokenLine && !startShieldOpenRef.current) {
         audioRef.current.speakStreetLine(tourRes.spokenLine.text, tourRes.spokenLine.speaker, false, 0.98, {
@@ -4246,6 +4278,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             env.timeHour > env.sunsetHour ||
             env.weather === 'rainy' ||
             env.weather === 'snowy';
+      const weekday = get1914CalendarInfo(env.dayOfYear).weekday;
       const tickTraffic = (dt: number, tickTime: number) => {
         traffic.update(dt, tickTime, env.windMps, lightsOnPreview, {
           x: state.x,
@@ -4258,6 +4291,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           trialMode: activeTrialMode,
           nightFactor: earlyNightFactor,
           lapCount: state.lapCount,
+          crossings: railway.crossings,
         });
         hornForTraffic = false;
       };
@@ -4267,7 +4301,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       const physicsMode: ControlMode = tourRes.active ? 'standard' : mode;
       if (frameDt > 0) {
         // U-059: the harbour shunter (loco and wagon) is solid too, met as two boxes that follow the curves.
-        const trainObstacles: DynamicObstacle[] = world.getTrainObstacles(frameDt).map((t) => ({
+        const asObstacle = (t: ReturnType<typeof world.getTrainObstacles>[number]): DynamicObstacle => ({
           x: t.x,
           z: t.z,
           radius: 3,
@@ -4277,10 +4311,15 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           vz: t.vz,
           box: t.box,
           yaw: t.yaw,
-        }));
+        });
+        // C-026: so is the train on the main line, which moves with every tick.
+        const mainLine = railway.vehicles().map(asObstacle);
+        const trainObstacles = [...world.getTrainObstacles(frameDt).map(asObstacle), ...mainLine];
         const dynObstacles = trainObstacles.length ? [...traffic.getObstacles(), ...trainObstacles] : traffic.getObstacles();
         simTicker.advance(frameDt, elapsed, (dt, tickTime) => {
           stepVehiclePhysics(state, controls, physicsMode, env, dt, activeTrialMode, holdOnGrid);
+          railway.step(dt, { hour: env.timeHour, weekday, car: state });
+          railway.vehicles().forEach((v, i) => mainLine[i] && Object.assign(mainLine[i], asObstacle(v)));
           resolveTrafficContacts(state, dynObstacles, {
             onTouch: (obs, obsIndex, inbound) => {
               contactLog.push({
@@ -4376,8 +4415,17 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       badDrivingForTraffic = badDrivingMomentum;
       if (hornFired) hornForTraffic = true;
 
+      const runningTrain = railway.train();
+      const mainVehicles = railway.vehicles();
+      world.setMainLineTrain(mainVehicles, runningTrain?.dir ?? 1);
       world.update(elapsed, env.timeHour, camera.position);
-      const trainPos = world.getTrainPos();
+      // The nearer engine is the one heard and drawn on the map.
+      const distTo = (p: { x: number; z: number }) => Math.hypot(p.x - state.x, p.z - state.z);
+      const shunterPos = world.getTrainPos();
+      const trainPos =
+        mainVehicles.length && distTo(mainVehicles[0]) < distTo(shunterPos)
+          ? { x: mainVehicles[0].x, z: mainVehicles[0].z }
+          : shunterPos;
       const raceStandings = traffic.getRaceStandings(state.x, state.z, state.lapCount);
       state.racePosition = raceStandings.find((s) => s.isPlayer)?.rank ?? 1;
       state.raceTotalEntrants = raceStandings.length;
@@ -4397,6 +4445,30 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       const spatialHints = traffic.getSpatialAudioHints(state.x, state.z, state.yaw, trainPos);
       audioRef.current.update(state, env, spatialHints);
       audioRef.current.stepSpeechQueue();
+
+      // C-026: the engine whistles for the crossing; the keeper calls out to a car that comes up to his flag.
+      if (runningTrain && !runningTrain.whistled && railway.crossings.some((c) => c.closed)) {
+        runningTrain.whistled = true;
+        audioRef.current.playCrossingWhistle(Math.max(0.15, 1 - distTo(mainVehicles[0]) / 220), spatialHints.trainPan);
+      }
+      const thamesCrossing = railway.crossings[0];
+      if (!thamesCrossing.closed) {
+        keeperSaid = 'none';
+      } else if (keeperSaid !== 'ran' && !tourRes.active && Math.abs(state.x - thamesCrossing.x) < 9) {
+        const dz = thamesCrossing.z - state.z;
+        const towards = dz * Math.cos(state.yaw) > 0;
+        const passedFlag = Math.abs(dz) < CROSSING_STOP_M - 1 && state.speedMps > 0.8 && towards;
+        const say = passedFlag ? 'ran' : Math.abs(dz) < 42 && towards && keeperSaid === 'none' ? 'hold' : null;
+        if (say && audioRef.current.canInterruptNow('crossing')) {
+          keeperSaid = say;
+          keeperCursor += 1;
+          const text = pickCrossingKeeperLine(say, keeperCursor);
+          dialogueId += 1;
+          dialogueExpireAt = simNowMs + 4600;
+          setDialogue({ id: dialogueId, speaker: 'Crossing keeper', location: 'Thames Street crossing', text, isScolding: say === 'ran' });
+          audioRef.current.speakStreetLine(text, 'Dockworker', say === 'ran', 1.0, { category: 'crossing' });
+        }
+      }
 
       if (spatialHints.piperJustHit) {
         audioRef.current.playBagpipeDeflateCrash(spatialHints.piperPan);
