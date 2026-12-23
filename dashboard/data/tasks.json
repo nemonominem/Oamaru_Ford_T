@@ -152,5 +152,17 @@
       "Is the idle uneven enough, and does the loop give itself away?"
     ],
     "reference": "MOOD.md section 2.0, sound target from wanbrow-road-video-1 and -2."
+  },
+  {
+    "id": "T-016",
+    "title": "Decide on Rapier for the crashes (PR #74)",
+    "status": "open",
+    "added": "2026-12-24",
+    "detail": "The trial is done and held: https://github.com/nemonominem/Oamaru_Ford_T/pull/74. Rapier turns the car on an off-centre blow, pushes rivals, drays and parked cars, and throws crates and churns aside; today the car stops dead and nothing moves. Recommended: merge it with the switch off (nothing changes for players), then play it on the Mac with ?contacts=rapier before it replaces today's rules. Frame rate and feel on the Mac are not measured. Numbers: docs/TECHNICAL.md 6.3 on the PR branch.",
+    "kind": "decision",
+    "questions": [
+      "Should it be merged with the switch off, so that it can be played on the Mac?"
+    ],
+    "reference": "ISSUES.md C-098"
   }
 ]

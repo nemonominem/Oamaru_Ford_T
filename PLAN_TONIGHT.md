@@ -14,6 +14,8 @@ Visual overhaul series until C-121 (SKILL §2g.3): `src/sim/oamaruWorld.ts`, `sr
 Assets: anything under `tools/assets/` except numbers and colours in `tools/assets/specs/*.json`; `public/models/*.glb`.
 Docs: `MOOD.md`, `HISTORY.md`, `HISTORY_SOURCES.json`, `APPLICATIONS.md`, `docs/TECHNICAL.md`, the Schedule section of `ISSUES.md`, the C-092, C-097, C-098, C-116, C-122, C-123, C-126 to C-136, U-031, U-047 and U-057 to U-064 rows and Details in `ISSUES.md`, `src/help/topics/oamaru-1914.md`. In `ISSUES.md` and `FIXES_AUDIT.md` only new lines appended by the pass.
 
+**C-098 (24 Dec, thread A):** PR #74 (Rapier behind `?contacts=rapier`) is HELD for Gilles: never merge it. Until he decides, Gemini must not edit `src/sim/contacts/*`, `src/sim/trafficContacts.ts`, `src/sim/physics.ts`, `src/sim/gameState.ts`, `tools/contactTrial/*`, `package.json` or the lock files. Nothing of it is on main, so there is nothing to check on the published build; if he has said yes and it is merged, play it once with `?contacts=rapier&fps=1`: crate on Harbour St, churns on the quay road, a parked car, a rival, and note the frame rate with and without.
+
 ## Before anything
 1. `git pull --rebase origin qa`, read STATE.md and this file.
 2. AI Studio GitHub panel **Step 1 Pull**. On a conflict or any offer to overwrite workspace files: stop and tell Gilles.

@@ -48,7 +48,7 @@
       },
       {
         "point": "Addendum A, 18 Dec: contact engine, Rapier or Jolt",
-        "state": "open: C-098, its prerequisite is in since 24 Dec (PR #70), so the trial can start Fri 25 Dec"
+        "state": "Rapier half done 24 Dec: passes all 58 scenes, PR #74 held for Gilles (T-016); Jolt not run"
       },
       {
         "point": "Addendum B, 18 Dec: independent visual critic",
