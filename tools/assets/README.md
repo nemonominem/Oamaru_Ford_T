@@ -120,6 +120,8 @@ python3 -m venv .venv-assets && .venv-assets/bin/pip install -r tools/assets/req
 
 `bpy` 5.3.1 needs Python 3.13. The build is deterministic (same spec gives the same GLB hash) and takes about
 3 s per asset; `--preview` adds two Cycles CPU renders in `tools/assets/previews/` (not committed).
+Cycles is used for these previews only; whether it should also bake shading into models is trial C-136
+(`docs/TECHNICAL.md` §6.2).
 Gemini in AI Studio cannot run Blender: it can edit a spec, and the cloud pass rebuilds and commits the GLB.
 
 ## Adding an asset
