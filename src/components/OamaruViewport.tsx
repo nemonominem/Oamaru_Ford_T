@@ -32,6 +32,7 @@ import {
 } from '../sim/passengers';
 import { stepVehiclePhysics } from '../sim/physics';
 import { createFixedTicker } from '../sim/fixedTicker';
+import { resolveTrafficContacts } from '../sim/trafficContacts';
 import {
   HarbourPlungeState,
   HarbourSurfacer,
@@ -42,13 +43,11 @@ import {
 } from '../sim/harbourPlunge';
 import { createHarbourSplashFx } from '../sim/render/harbourSplashFx';
 import { HarbourGameOverCard, HarbourGameOverInfo } from './HarbourGameOverCard';
-import { softContactCarPush } from '../sim/pedestrianContact';
 import { exitPointerLockSafe, requestPointerLockSafe } from '../sim/pointerLock';
 import { FrameStats, formatFrameStats, isFpsOverlayRequested } from '../sim/frameStats';
 import { installOamaruQa, isQaModeEnabled } from '../qa/qaGate';
 import { auditCarIntrusions, measureChildFootprints } from '../qa/carIntrusionAudit';
 import { clearDerivedPropColliders, derivePostColliders, getAllPropColliders, registerPropColliders } from '../sim/propColliders';
-import { carPenetration } from '../sim/carFootprint';
 import {
   BadDrivingReason,
   StreetDialogueEvent,
@@ -4264,11 +4263,47 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       };
       traffic.beginFrame();
 
-      // Fixed 120 Hz ticks: the car, then the traffic around it (during Arthur's tour use standard gear logic so Low/High shifts cleanly in any control mode)
+      // Fixed 120 Hz ticks: the car, what it runs into, then the traffic around it (during Arthur's tour use standard gear logic so Low/High shifts cleanly in any control mode)
       const physicsMode: ControlMode = tourRes.active ? 'standard' : mode;
       if (frameDt > 0) {
+        // U-059: the harbour shunter (loco and wagon) is solid too, met as two boxes that follow the curves.
+        const trainObstacles: DynamicObstacle[] = world.getTrainObstacles(frameDt).map((t) => ({
+          x: t.x,
+          z: t.z,
+          radius: 3,
+          kind: 'vehicle',
+          restitution: 0.2,
+          vx: t.vx,
+          vz: t.vz,
+          box: t.box,
+          yaw: t.yaw,
+        }));
+        const dynObstacles = trainObstacles.length ? [...traffic.getObstacles(), ...trainObstacles] : traffic.getObstacles();
         simTicker.advance(frameDt, elapsed, (dt, tickTime) => {
           stepVehiclePhysics(state, controls, physicsMode, env, dt, activeTrialMode, holdOnGrid);
+          resolveTrafficContacts(state, dynObstacles, {
+            onTouch: (obs, obsIndex, inbound) => {
+              contactLog.push({
+                t: Number(tickTime.toFixed(2)),
+                obsIndex,
+                kind: obs.kind,
+                actorType: obs.actorType ?? null,
+                actorIdx: obs.actorIdx ?? null,
+                x: Number(state.x.toFixed(2)),
+                z: Number(state.z.toFixed(2)),
+                speedMph: Number(state.speedMph.toFixed(2)),
+                inbound: Number(inbound.toFixed(3)),
+                tourActive: tourRes.active,
+              });
+              if (contactLog.length > 400) contactLog.shift();
+            },
+            strikeActor: traffic.notifyActorCollision,
+            onLivingHit: (obs) => {
+              if (tickTime * 1000 - actorPenaltyCooldownAt <= 2400) return;
+              actorPenaltyCooldownAt = tickTime * 1000;
+              state.courtesyScore = Math.max(0, state.courtesyScore - (obs.kind === 'animal' ? 7 : 9));
+            },
+          });
           tickTraffic(dt, tickTime);
         });
       } else {
@@ -4301,119 +4336,6 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           speedMph: Number(state.speedMph.toFixed(2)),
         });
         if (staticContactLog.length > 200) staticContactLog.shift();
-      }
-
-      // Physically-correct collision & solid bouncing response across vehicles, props, cyclists, pedestrians & animals
-      // U-059: the harbour shunter (loco and wagon) is solid too, met as two boxes that follow the curves.
-      const trainObstacles: DynamicObstacle[] = world.getTrainObstacles(frameDt).map((t) => ({
-        x: t.x,
-        z: t.z,
-        radius: 3,
-        kind: 'vehicle',
-        restitution: 0.2,
-        vx: t.vx,
-        vz: t.vz,
-        box: t.box,
-        yaw: t.yaw,
-      }));
-      const dynObstacles = trainObstacles.length ? [...traffic.getObstacles(), ...trainObstacles] : traffic.getObstacles();
-      // C-123: every obstacle meets the car's full body (carFootprint.ts): people, animals and posts as
-      // circles, drays, cars and horses as boxes that follow their heading. The old stand-ins (a 0.94 m
-      // circle at the car's centre for people, three spine circles for carts) missed the corners.
-      const carPoseNow = { x: state.x, z: state.z, yaw: state.yaw };
-      const carSin = Math.sin(state.yaw);
-      const carCos = Math.cos(state.yaw);
-      for (let i = 0; i < dynObstacles.length; i++) {
-        const obs = dynObstacles[i];
-        if (obs.radius <= 0) continue;
-        if (Math.abs(obs.x - state.x) > 6 || Math.abs(obs.z - state.z) > 6) continue;
-        // A standing horse (tethered, or in a blockade dray's shafts) does not give way: it is met as a solid.
-        const isSoftActor =
-          obs.kind === 'pedestrian' || obs.kind === 'cyclist' || (obs.kind === 'animal' && obs.actorType !== 'horse');
-        carPoseNow.x = state.x;
-        carPoseNow.z = state.z;
-        const pen = obs.box
-          ? carPenetration(carPoseNow, { kind: 'box', x: obs.x, z: obs.z, yaw: obs.yaw ?? 0, shape: obs.box })
-          : carPenetration(carPoseNow, { kind: 'circle', x: obs.x, z: obs.z, r: obs.radius });
-        const bestPen = pen.depth;
-        const nx = pen.nx;
-        const nz = pen.nz;
-        if (bestPen > 0) {
-          const relVx = state.vx - (obs.vx ?? 0);
-          const relVz = state.vz - (obs.vz ?? 0);
-          const relVn = relVx * nx + relVz * nz;
-          contactLog.push({
-            t: Number(elapsed.toFixed(2)),
-            obsIndex: i,
-            kind: obs.kind,
-            actorType: obs.actorType ?? null,
-            actorIdx: obs.actorIdx ?? null,
-            x: Number(state.x.toFixed(2)),
-            z: Number(state.z.toFixed(2)),
-            speedMph: Number(state.speedMph.toFixed(2)),
-            inbound: Number(Math.max(0, -relVn).toFixed(3)),
-            tourActive: tourRes.active,
-          });
-          if (contactLog.length > 200) contactLog.shift();
-
-          if (!isSoftActor) {
-            const clampedPen = Math.min(bestPen, 1.35);
-            state.x += nx * clampedPen;
-            state.z += nz * clampedPen;
-            if (relVn < 0) {
-              const inbound = -relVn;
-              if (inbound > (obs.kind === 'vehicle' ? 0.35 : 0.85)) {
-                state.impactStrength = Math.max(state.impactStrength, Math.min(1, Math.max(0.38, inbound / 3.1)));
-              }
-              const e = inbound < 0.45 ? 0.0 : (obs.restitution ?? 0.42);
-              state.vx -= (1 + e) * relVn * nx;
-              state.vz -= (1 + e) * relVn * nz;
-              if (obs.actorType === 'barrel') {
-                // Heavy oak casks actively scrub Model T momentum & jolt steering!
-                state.vx *= 0.42;
-                state.vz *= 0.42;
-                state.yawRate += (nx * carCos - nz * carSin) * 0.55;
-                state.impactStrength = Math.max(state.impactStrength, 0.72);
-              } else if (inbound > 1.65) {
-                const keep = inbound > 4.2 ? 0.46 : 0.62;
-                state.vx *= keep;
-                state.vz *= keep;
-                state.yawRate *= 0.55;
-              }
-            }
-            if (obs.actorType) {
-              traffic.notifyActorCollision(obs, -nx, -nz, Math.max(2.0, Math.abs(relVn)));
-            }
-          } else {
-            // U-054: a person on foot moves the car only while the car drives into them.
-            const carPush = softContactCarPush(obs.kind, relVn, state.speedMps);
-            state.x += nx * bestPen * carPush;
-            state.z += nz * bestPen * carPush;
-            if (obs.kind === 'pedestrian' && carPush === 0 && obs.actorType === 'walker') {
-              // They walked into a slow or stopped car: they stagger back, the car stays put.
-              traffic.notifyActorCollision(obs, -nx, -nz, 0);
-            } else if (relVn < 0) {
-              const inbound = -relVn;
-              const e = obs.restitution ?? 0.9;
-              const massBounce = obs.kind === 'cyclist' ? 0.46 : obs.kind === 'animal' ? 0.24 : 0.30;
-              state.vx -= (1 + e) * massBounce * relVn * nx;
-              state.vz -= (1 + e) * massBounce * relVn * nz;
-              if (inbound > 1.2) {
-                state.vx *= 0.88;
-                state.vz *= 0.88;
-                state.yawRate *= 0.78;
-              }
-              if (inbound > 0.75) {
-                state.impactStrength = Math.max(state.impactStrength, Math.min(1, Math.max(0.32, inbound / 4.2)));
-              }
-              traffic.notifyActorCollision(obs, -nx, -nz, Math.max(inbound, state.speedMps));
-              if (obs.actorType !== 'piper' && inbound > 0.65 && simNowMs - actorPenaltyCooldownAt > 2400) {
-                actorPenaltyCooldownAt = simNowMs;
-                state.courtesyScore = Math.max(0, state.courtesyScore - (obs.kind === 'animal' ? 7 : 9));
-              }
-            }
-          }
-        }
       }
 
       if (state.backfireTrigger !== lastBackfireCount) {
