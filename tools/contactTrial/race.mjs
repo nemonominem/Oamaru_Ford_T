@@ -2,7 +2,10 @@
  * C-098: the start of a race with the whole field, on the real traffic (three rival cars, two cyclists, five animals, the
  * brewery dray and its casks), for either contact engine. Plain Node, no browser.
  *
- * Written, with its limits, before the first run on 24 Dec 2026.
+ * Written, with its limits, before the first run on 24 Dec 2026. Two measures were put right after it, no limit was moved:
+ * a struck vehicle is looked at where the engine's answer puts it, not where it stood before the tick (its share of the
+ * answer reaches it through the traffic); and a rival waiting behind a player who never starts is compared with the built-in
+ * rules, where it waits as long.
  */
 import { withTraffic } from '../../tests/trafficHarness.mjs';
 import { ENV, LIMITS, insideStatics, shovedInside } from './scenes.mjs';
@@ -49,12 +52,18 @@ export async function raceStart(makeWorld, player, seed, secs = 45) {
     const held = 3.15;
     let stuckS = 0;
     let backS = 0;
-    const inVehicle = () => {
-      let worst = 0;
-      for (const o of traffic.getObstacles())
-        if (o.box && o.radius > 0 && o.kind !== 'animal' && Math.abs(o.x - car.x) < 7 && Math.abs(o.z - car.z) < 7)
-          worst = Math.max(worst, carPenetration(car, { kind: 'box', x: o.x, z: o.z, yaw: o.yaw, shape: o.box }).depth);
-      return worst;
+    /** `answer`: before the traffic has moved, at the pose the engine has given each vehicle. */
+    const inVehicle = (key, t, before) => {
+      traffic.getObstacles().forEach((o, k) => {
+        if (!o.box || !(o.radius > 0) || o.kind === 'animal' || Math.abs(o.x - car.x) > 7 || Math.abs(o.z - car.z) > 7) return;
+        const [s, b] = [o.shove, before?.[k]];
+        const at = s && b ? { x: o.x + s.x - b.x + (o.vx ?? 0) * DT, z: o.z + s.z - b.z + (o.vz ?? 0) * DT, yaw: o.yaw + s.yaw - b.yaw } : o;
+        const d = carPenetration(car, { kind: 'box', x: at.x, z: at.z, yaw: at.yaw, shape: o.box }).depth;
+        if (d > 0.02) seen[`${key}Ticks`] = (seen[`${key}Ticks`] ?? 0) + 1;
+        if (d <= seen[key]) return;
+        seen[key] = d;
+        seen[`${key}What`] = `${o.actorType ?? o.kind} ${o.actorIdx ?? ''} at ${t.toFixed(2)} s, car ${car.speedMps.toFixed(1)} m/s yaw ${car.yaw.toFixed(2)} yawRate ${car.yawRate.toFixed(2)}, it ${Math.hypot(o.vx ?? 0, o.vz ?? 0).toFixed(1)} m/s yaw ${o.yaw.toFixed(2)}${s ? `, shove ${JSON.stringify(s, (_, v) => (typeof v === 'number' ? Number(v.toFixed(3)) : v))}` : ''}`;
+      });
     };
     const n = Math.round((held + secs) / DT);
     for (let i = 0; i < n; i++) {
@@ -83,6 +92,7 @@ export async function raceStart(makeWorld, player, seed, secs = 45) {
       if (player === 'stalled') Object.assign(c, { throttleInput: 0, handThrottle: 0, brakeInput: 1, reverseInput: false, handbrakePos: 1 });
 
       const obs = traffic.getObstacles();
+      const before = obs.map((o) => (o.shove ? { x: o.shove.x, z: o.shove.z, yaw: o.shove.yaw } : null));
       const t0 = performance.now();
       tickCarAndContacts(world, car, obs, {
         onTouch: (o) => {
@@ -93,12 +103,12 @@ export async function raceStart(makeWorld, player, seed, secs = 45) {
         onLivingHit: () => (seen.livingHits += 1),
       }, (mover) => stepVehiclePhysics(car, c, 'standard', ENV, DT, 'race', holding, mover));
       tickMs.push(performance.now() - t0);
-      seen.insideVehicle = Math.max(seen.insideVehicle, inVehicle());
+      inVehicle('insideVehicle', t, before);
       traffic.update(DT, t, 0, false, {
         x: car.x, z: car.z, yaw: car.yaw, speedMps: car.speedMps, badDrivingIntensity: 0, hornJustFired: false,
         surface: car.currentSurface, trialMode: 'race', nightFactor: 0, lapCount: car.lapCount,
       });
-      seen.insideVehicleAfterTraffic = Math.max(seen.insideVehicleAfterTraffic, inVehicle());
+      inVehicle('insideVehicleAfterTraffic', t);
 
       const s = insideStatics(car, 'race', !!world);
       if (s.depth > seen.insideStatic) [seen.insideStatic, seen.insideStaticWhat] = [s.depth, `${s.what} at ${t.toFixed(1)} s`];
