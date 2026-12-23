@@ -72,7 +72,7 @@ const WALL_HALF_H = 60;
  * What loose props meet: the car's plan with its corners taken off and its face raked back, from 0.2 m up. A square upright
  * box would push a churn down the street like a plough; axle, wheels and mudguards take its feet away and throw it aside.
  */
-const NOSE = { low: 0.2, high: 1.3, corner: 0.42, tip: 0.12, rake: 0.4 };
+const NOSE = { low: 0.2, high: 1.3, corner: 0.3, tip: 0.12, rake: 0.25 };
 
 const CAR = 1, FIXED = 2, VEHICLE = 4, PROP = 8, GROUND = 16, STRUCK = 32;
 const groups = (is: number, meets: number): number => ((is << 16) | meets) >>> 0;
@@ -216,7 +216,13 @@ export function createRapierWorld(): RapierContactWorld {
 
   // --- Loose props, and the ground under them ---
   const shapeDesc = (s: PropShape): ColliderDesc => {
-    if (s.kind === 'upright') return lib.ColliderDesc.cylinder(s.halfHeight, s.radius).setTranslation(...s.at);
+    if (s.kind === 'upright') {
+      // Eight-sided, so that one lying on a hill comes to rest: a churn's rim and handles stop it rolling for ever.
+      const rim: number[] = [];
+      for (let k = 0; k < 8; k++)
+        for (const y of [-s.halfHeight, s.halfHeight]) rim.push(Math.cos((k * Math.PI) / 4) * s.radius, y, Math.sin((k * Math.PI) / 4) * s.radius);
+      return lib.ColliderDesc.convexHull(new Float32Array(rim))!.setTranslation(...s.at);
+    }
     if (s.kind === 'lying')
       return lib.ColliderDesc.cylinder(s.halfLength, s.radius).setTranslation(...s.at).setRotation({ x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 });
     const [cy, sy] = [Math.cos((s.yaw ?? 0) / 2), Math.sin((s.yaw ?? 0) / 2)];

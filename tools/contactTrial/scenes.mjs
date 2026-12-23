@@ -326,6 +326,7 @@ export function wallSweep(makeWorld, count = 240) {
     const off = 1.4 + rnd() * 1.2;
     const parked = withCar ? [vehicle(x - Math.sin(yaw) * off, z - Math.cos(yaw) * off, yaw + E + (rnd() - 0.5) * 0.6)] : [];
     if (parked.length && carPenetration(free, { kind: 'box', x: parked[0].x, z: parked[0].z, yaw: parked[0].yaw, shape: TOURER }).depth > 0) continue;
+    if (parked.length && shovedInside(parked[0], 0, parked, 'pre-race').depth > 0) continue; // nobody parks in a tree guard
     const world = makeWorld();
     const r = drive(world, { at, obstacles: () => parked, secs: 2.5 });
     world?.dispose();
