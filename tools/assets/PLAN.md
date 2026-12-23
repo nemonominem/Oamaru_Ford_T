@@ -33,6 +33,8 @@ Composition rules:
   primitive (`userData.replacedBySkinned` for figures) rather than deleting it, and audits skip hidden parts.
 - **Never edit a GLB by hand, in AI Studio or in Blender's UI.** Change the spec or the builder, rebuild,
   commit spec + GLB + manifest in one commit.
+- **No baked shading in a GLB yet.** The trial (POV 4, C-136: harbour wagons, ray-cast against Cycles) is planned in
+  `docs/TECHNICAL.md` §6.2, with its data path and rules. Do not add a bake to a spec outside it before Gilles's go.
 - **Deterministic:** builders draw randomness only from `Assembly.rng` seeded by `spec.seed`. Rebuilding
   without changes gives a byte-identical GLB (checked 14 Dec: cat and farmer driver, same sha256).
 

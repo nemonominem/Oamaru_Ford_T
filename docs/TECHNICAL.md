@@ -133,6 +133,93 @@ Not taken up, with the reason:
 - An ancient Athens demo (three.js + Blender in an hour): a demo with nothing to reuse.
 - Anthropic's Rattle language: a research preview, not maintained; no help for the Tauri desktop build.
 
+### 6.2 Blender Cycles: proof of value for baked shading (POV 4, C-136), planned 23 Dec 2026
+
+Gilles, 23 Dec: "Is it worth using Blender with Cycles?", then "plan a POV and add that to our technical writeup". Players never see a Cycles render: three.js draws every frame. Cycles can only add value by computing, once and offline, light the game cannot afford per frame. This POV did not come from the tech watch; it keeps the 6.1 rule (every criterion must pass, a fail is recorded with its numbers and stops the trial, rollout only on Gilles's go) but not the 6.1 place, because the buildings of the Post Office block are not Blender models.
+
+| POV | Question | Slot | Pass criteria (summary) | Result |
+|---|---|---|---|---|
+| 4: baked ambient shading (C-136) | 1. Does baked shading make the three harbour wagons look better at driving distance? 2. If so, does Cycles beat a plain ray-cast in our own builder? | Proposed Thu 31 Dec, Duet pass; before C-118; the 15:16 pass confirms | Gilles prefers the baked shots; sunlit open faces unchanged within 2%; <= +200 KB a wagon; same triangles and draw calls; Mac 60/30; switching it off gives back today's file byte for byte | pending |
+
+**Test subject.** `wagon-nzr-l-{wool,grain,coal}-1914`: rigid, Blender-built, seen from the quay road at 5-25 m, with deep shade between boards, frame and load, and with both dark (timber, iron, coal) and pale (wool, sacks) surfaces.
+
+**What was measured first (23 Dec, on the committed GLBs).** A standalone ray-caster, not Blender (this session could not reach PyPI to install `bpy`), computed the "ambient share" of the wagons' surfaces: the light a point gets from sky and ground with the wagon there, divided by what it would get on open ground. 0 is black, 1 is unshaded. Scripts and output: `research/cycles-pov-2026-12-23/` on branch `qa`.
+
+| Finding | Wool | Grain | Coal | Consequence |
+|---|---|---|---|---|
+| Average ambient share of the exposed surface (game today: 1 everywhere) | 0.51 | 0.43 | 0.56 | there is a real effect to add |
+| Error (RMS) if the shading is stored at today's vertices / spread of the shading itself | 0.33 / 0.38 | 0.33 / 0.32 | 0.39 / 0.38 | vertex colours on today's mesh are no better than one flat grey: a side board is one box with corners only at its ends (longest edge 5.02 m) |
+| Triangles if every edge is cut to 0.25 m (error 0.10-0.11); today's budget is 7,000 | 58,224 | 42,580 | 45,746 | vertex colours would cost 7-10 times the triangles |
+| Error (RMS, upper bound) with a texture at 3 cm / 4 cm a texel | 0.07 / 0.08 | 0.06 / 0.08 | 0.07 / 0.09 | a 512 x 512 map holds every wagon at 3-4 cm |
+| Change from light bouncing between surfaces: timber and iron / load | +0.01 / +0.06 | +0.01 to +0.03 / +0.08 | +0.01 / +0.01 | this is all Cycles can add over a one-bounce ray-cast, and it shows only on pale loads |
+
+Estimated effect on screen for the wool and coal wagons at 12 m, using only the hemisphere light as ambient: about 32-37% of the wagon's pixels get more than 10% darker at noon, and 13-15% when the low sun is on the side facing the camera. This is a prediction for criterion 1, not a result.
+
+**Design decisions**
+
+1. **Texture, not vertex colours**, for the reason in the table. This replaces the vertex-colour idea first suggested for the trial. `COLOR_0` keeps its one job, the per-piece colour jitter; the bake never touches it.
+2. **Ambient light only.** The map is the glTF `occlusionTexture`, which three.js loads as `aoMap` and applies to indirect light (hemisphere light and environment map), never to the sun or lamps. Multiplying the same values into `COLOR_0` would also darken faces in full sun: on the estimate above, by 4-13% on average instead of 2-5% on the wool wagon's sunlit pixels. The sun's own shadows stay with the shadow map, so nothing is counted twice.
+3. **No sun in the bake.** The sun moves with the clock and the day of the year. The bake is lit by a uniform white dome, so one map is valid at every hour and in every season.
+4. **The ground is a light source, not only a blocker.** The hemisphere light already gives light from below. The bake scene therefore has an infinite flat ground of reflectance 0.16 (the ratio of the game's two hemisphere colours, `0x6f624c` / `0xd9e8f2`), and the stored value is `E / (0.5 (1 + n_y) + 0.16 x 0.5 (1 - n_y))`: light received, over light an open face with the same tilt receives. Without this division every vertical board would lose about half its ambient light for no reason.
+5. **A part is shaded only by what is rigid relative to it.** The body is baked with its load, the ground and, in place of the turning wheels, two plain discs (spokes would print a fixed pattern). Each `axle_N` node is baked alone, without body or ground, so its shading stays true while it turns. Neighbouring wagons and the engine are left out: the gap changes on curves and the train's make-up may change.
+6. **One owner per surface (boundary with C-118 and C-128).** The pipeline that owns a mesh is the only one that darkens it. Town bakes darken streets, kerbs and walls from `getFootprintEntries`; this bake darkens only the prop's own faces, and its result never enters the footprint bake. Moving vehicles are never in the town bake. The setts under the wagon therefore stay as they are; if the train still seems to float, the remedy is a moving contact patch like the player car's, a separate row.
+
+**Data path**
+
+```
+specs/<id>.json                 new optional block "bake": { "occlusion": { "engine": "cycles" | "raycast", "size": 512,
+  |                               "groundReflectance": 0.16, "samples": 256 } }      absent = exactly today's build
+  v
+build.py --uv                   geometry as today, plus one non-overlapping UV layout per file; geometryHash (positions + UVs)
+  v
+bake.py (new; the only slow step)
+  |  raycast: mathutils BVH, one bounce          same UVs, size, ground and normalisation;
+  |  cycles:  CPU, fixed seed, no sun, all bounces   only the engine differs
+  v
+sources/<id>/occlusion.png      committed input, 8-bit grey, like the organic route's source.glb
+sources/<id>/bake.json          geometryHash, engine, settings, Blender version, seconds, sha256 of the PNG
+  v
+build.py                        packs the PNG as occlusionTexture; no baking here, so the GLB hash stays reproducible
+  v
+public/models/<id>.glb  -> GLTFLoader -> material.aoMap; strength 0 or 1 from a QA switch, for the comparison
+```
+
+- **Reproducible build.** Cycles is not assumed to give identical bytes on two different processors, so its output is a committed, hashed input and `build.py` only packs it. `tests/assets.test.mjs` gains two checks, without Blender: the PNG matches its hash, and `bake.json`'s `geometryHash` matches the manifest. Changing a board's size then fails the test until the wagon is baked again; a stale bake cannot ship.
+- **Removable.** Deleting the `bake` block and rebuilding gives today's GLB, with today's sha256 in the manifest.
+- **Composition with other shaders.** `aoMap` is a stock three.js feature, so there is no shader patch to order against `heightFog.ts`. It adds one shader program and one texture a wagon.
+
+**Method**
+
+1. Calibrate: an isolated cube baked in the same scene must read 1.00 +/- 0.02 on all faces, with both engines.
+2. Wool wagon only, both engines. It has the palest load, so it is where Cycles has most to show. If criterion 1a fails here, stop.
+3. Grain and coal, then the comparison. Three versions from one build and one camera: A today (strength 0), B ray-cast, C Cycles.
+4. Shots with `tools/visual/trainshots.mjs` (`?qa=1&render=full`, train held by `placeShunter`, all `__oamaruModels` loaded), 14 Feb, sunny, chase and cockpit: the quay road at 12 m and 25 m at 12:00 (side in shade) and one hour before sunset (side in sun), and Sumpter Wharf from the car lane at 12:00.
+5. The sheets go to Gilles labelled X, Y, Z; the key is kept on `qa` until he has answered.
+
+**Pass criteria** (numbers are Claude's proposals; Gilles can change them before the run)
+
+| # | Criterion | Fails when |
+|---|---|---|
+| 1a | Measurable: at 12 m, noon, quay view, at least 25% of the wagon's pixels are more than 10% darker than A | the effect is too small to be worth a file |
+| 1b | Visible: without knowing which is which, Gilles prefers a baked version to A in at least 2 of the 3 places and times at 12 m | he prefers A, or sees no difference |
+| 2 | Clean: open faces in full sun within 2% of A; no seams, bleeding or black blots; after a quarter turn of the wheels no shading has stayed behind or turned wrongly | any of these shows |
+| 3 | Size: at most +200 KB a wagon and `public/models` under its 8 MB limit (3.46 MB on 23 Dec); triangles and draw calls unchanged; at most +1 program and +3 textures | any limit is passed |
+| 4 | Speed: Mac verdict with `?fps=1` unchanged at the quay (60 fps target, 30 floor), p95 frame interval at most +0.3 ms | the Mac run shows more. Headless frame times do not count |
+| 5 | Upkeep: two builds give the same hash; a changed dimension fails the test; removing the block restores today's hash; a bake takes at most 5 minutes a wagon | any check fails |
+
+**What the result decides**
+
+| Outcome | Decision |
+|---|---|
+| A criterion fails for both B and C | Baked shading is not worth it for props. Nothing merges except this table's result; C-103 part 3 closes for Blender props |
+| B and C both pass, and Gilles cannot tell them apart, or their mean difference is under 2 of 255 levels on the wagon's pixels | Baking is worth it, Cycles is not: keep the ray-cast, remove the Cycles branch from `bake.py`. Cycles stays for model previews only |
+| C passes and Gilles prefers it to B | Cycles is worth it: keep it, remove the ray-cast |
+| Either pass | On Gilles's go only: engine body, wheelbarrow, then new rigid props. People and animals stay out (their shading changes as they move). Buildings stay with C-118 |
+
+From the measurements, the expected outcome is the second row: on timber, iron and coal the two engines should differ by 0.01-0.03, on wool and grain by 0.06-0.08. Only one engine is kept in the end, never both.
+
+**Before it starts:** a session that can install `bpy` 5.3.1 (it installed in the cloud on 13 Dec; PyPI was blocked in the planning session on 23 Dec). To confirm on day one, as neither could be run while planning: the exporter writes `occlusionTexture` from Blender's "glTF Material Output" node, and `aoMap` in our three.js version leaves direct light alone. Effort M, about US$15-20 of Duet credit by the OVERHAUL §5 rate for an M item.
+
 ## 7. Structural debts (ranked)
 
 | Debt | Effect | Plan |
