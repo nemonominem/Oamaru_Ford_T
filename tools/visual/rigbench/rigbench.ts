@@ -42,7 +42,7 @@ if (studio) {
 const car = buildFordModelT(false);
 // The whole car when it stands on the ground (wheels hang off the root); the chassis alone for the hand views.
 scene.add(studio ? car.root : car.chassisGroup);
-if (night) car.setLamps({ lit: true, night: 1, level: 0.9 });
+if (night) car.setLamps({ lit: true, night: 1 });
 car.setOccupantMode(who === 'player' ? 'player-driver' : 'arthur-driver', q.get('first') === '1');
 
 // Cameras in chassis metres (+X car's left, +Y up, +Z forward). Driver's eye: the cockpit camera's seat point.
