@@ -25,7 +25,7 @@ Why: the 09:16 Duet pass on Wed 23 did U-064 (#65), C-097 part 1 (#66) and C-135
 | Fri 25 Dec, Duet | C-098 contact engine bake-off, Rapier vs Jolt, with U-051, U-055, C-014, C-015 (was Thu 24) | needs C-092 rest merged Thu 24, else Sat 26 and the 24 Dec 15:16 pass re-dates |
 | Fri 25 Dec, Duet, second | C-026 railway part 2 (L) (unchanged date) | over capacity with C-098: if the pass runs out, the 24/25 Dec 15:16 pass places it; no later row moves today |
 
-Not overdue but carried: C-131 part 2b stays Sat 26 (was Tue 22). Everything else in the 22 and 21 Dec blocks stands. Gemini-safe rows: tonight's ride pools only.
+Not overdue but carried: C-131 part 2b was Sat 26, done Thu 24 (PR #72). Everything else in the 22 and 21 Dec blocks stands. Gemini-safe rows: tonight's ride pools only.
 
 ## Re-dating 22 Dec 15:16 NZ (15:16 Work pass; SKILL §2h.3). Supersedes the dates of the same items in every block below
 Why: the 09:16 Duet pass on Tue 22 did U-063 (#61), C-131 part 2a (#62: G7, G9, G12, G14, G15, G20 partial, G17 checked) and the P-20..P-24 docs; it left U-064 (then held, wrongly: see its row below) and C-131 part 2b (G8 lamps and gas tank, G10 script, G11 running boards), and filed C-134 (Gemini tonight) and C-135 (Duet). Wed 23 is full (C-092 rest L + C-097 p1 M). Capacity unchanged: ~3 Duet build items a day, an L counting as two.
@@ -34,7 +34,7 @@ Why: the 09:16 Duet pass on Tue 22 did U-063 (#61), C-131 part 2a (#62: G7, G9, 
 | Tue 22 Dec, Gemini 21:16 | C-134 four lines naming absent things (new) | done eb1d928; wording checked on main 23 Dec, fixed-unverified (voices are the Mac's check) |
 | Wed 23 Dec, Duet | C-092 rest of part 1 (L) and C-097 part 1 (M) (unchanged) | C-097 part 1: done 23 Dec, PR #66 merged, fixed-unverified. C-092 rest NOT started 23 Dec (U-064 and C-097 came first): the 15:16 pass re-dates it, and C-098 with it |
 | Thu 24 Dec, Duet | C-135 `piper-knockdown` scenario hits again + U-063 smoke step (S-M; new), first; then C-098 bake-off (unchanged) | C-135 done a day early, 23 Dec, PR #67. C-092 did not merge Wed 23, so by this row C-098 falls to Fri 25 and Thu 24 is free for the rest of C-092 (15:16 decides) |
-| Sat 26 Dec, Duet | C-131 part 2b: G8 gas head lamps, generator cylinder, side and tail lamps; G10 script; G11 running boards (was Tue 22) | modelTGeometry.ts; then re-check carFootprint.ts (C-123); takes the C-044 slot |
+| Sat 26 Dec, Duet | C-131 part 2b: G8 gas head lamps, generator cylinder, side and tail lamps; G10 script; G11 running boards (was Tue 22) | DONE Thu 24 Dec, thread B, PR #72; carFootprint.ts re-checked, no change; the Sat 26 slot is free |
 | Wed 30 Dec, Duet | C-044 reference shots, check-or-close against C-116's refshots (was Sat 26) | with U-020 (L) |
 | Wed 23 Dec, Duet, before C-097 | U-064 cockpit body (was Tue 22) | done 23 Dec, PR #65, fixed-unverified (it was never waiting on Gilles; the earlier hold was a misreading). The Meshy hand (P-9) is separate: no model yet, waits on the Meshy sign-in (T-014) |
 Everything else in the 21 Dec 15:16 block stands. Gemini-safe rows: C-134 only.
