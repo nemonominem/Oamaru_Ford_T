@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: contact-trial
+  group: contact-trial-${{ github.sha }}
   cancel-in-progress: true
 jobs:
   scenes:
