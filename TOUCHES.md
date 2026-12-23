@@ -134,4 +134,4 @@ Street and passenger lines never name a place, surface, animal, or object that m
 ### Level crossing keeper (C-026, 24 Dec 2026)
 - **The flag comes out before the train** (`src/sim/crossingKeeper.ts`): the keeper walks from his hut to the kerb, shakes the red flag out over the road, looks up and down the line while he holds it, and rolls it up again as he walks back. After dark he carries a lamp that shows red.
 - **He calls out once as you come up, and once more if you drive past him** (`pickCrossingKeeperLine`, `src/sim/streetVoices.ts`): two pools of varied lines, no courtesy penalty. The engine whistles as the road closes.
-- **The train never stops for good**: with the Ford on the rails the driver brakes to walking pace and pushes on, so a parked car cannot block the railway or the Race.
+- **The train never stops for good**: with the Ford on the rails the driver brakes to walking pace and pushes on, so a parked car cannot block the railway or the Race. Only when the Ford is jammed against a building or the town's edge does he stop, wait 12 seconds for it to get out, and then back his train off the line.

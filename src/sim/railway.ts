@@ -213,9 +213,10 @@ export const TRAIN_SPEED_MPS = 6;
 const TRAIN_CREEP_MPS = 1.5;
 /**
  * ... unless the car is jammed between his engine and something that will not give (the terrace, the edge of the town):
- * engine and car overlapping this deep for this many ticks. He sets back clear of it and waits until it has gone.
+ * engine and car overlapping this deep for this many ticks. He sets back clear of it and waits; if the car has not gone
+ * after `waitSec` he backs his train off the line, so that not even a jammed car blocks the road or the Race.
  */
-const JAM = { depthM: 0.02, ticks: 3, goneM: 0.5 } as const;
+const JAM = { depthM: 0.02, ticks: 3, goneM: 0.5, waitSec: 12, backMps: 4 } as const;
 const TRAIN_FRONT = SHUNTER_BOXES[0].front;
 const S_START = SHUNTER_REAR_REACH + 0.5;
 const S_END = MAIN_LINE.length - S_START;
@@ -260,6 +261,7 @@ export function createRailway(): Railway {
   let clock = 0;
   let jamTicks = 0;
   let jammed = false;
+  let jammedSec = 0;
 
   const railHour = (hour: number, sec: number): number =>
     hour - TIMETABLE_WINDOW.before + ((TIMETABLE_WINDOW.before + sec * TIMETABLE_HOURS_PER_SEC) % WINDOW_H);
@@ -319,15 +321,19 @@ export function createRailway(): Railway {
           }).depth;
         const deep = inEngine(0);
         jamTicks = deep > JAM.depthM ? jamTicks + 1 : 0;
-        if (jamTicks >= JAM.ticks) {
+        const givenUp = jammedSec > JAM.waitSec;
+        if (jamTicks >= JAM.ticks && !givenUp) {
           jammed = true;
           t.s -= t.dir * deep;
-        } else if (jammed && inEngine(JAM.goneM) === 0) jammed = false;
-        t.speed = jammed ? 0 : t.speed + Math.max(-1.6 * dt, Math.min(0.6 * dt, want - t.speed));
+        } else if (jammed && !givenUp && inEngine(JAM.goneM) === 0) jammed = false;
+        jammedSec = jammed ? jammedSec + dt : 0;
+        if (givenUp) t.speed = Math.max(-JAM.backMps, t.speed - 0.6 * dt);
+        else t.speed = jammed ? 0 : t.speed + Math.max(-1.6 * dt, Math.min(0.6 * dt, want - t.speed));
         t.s += t.dir * t.speed * dt;
         if (t.s < S_START || t.s > S_END) {
           train = null;
           jammed = false;
+          jammedSec = 0;
         }
       }
       updateCrossings();
@@ -346,6 +352,7 @@ export function createRailway(): Railway {
     reset: () => {
       train = null;
       jammed = false;
+      jammedSec = 0;
       jamTicks = 0;
       playSec = 0;
       lastHour = null;
@@ -357,6 +364,7 @@ export function createRailway(): Railway {
       train = start(m);
       train.s = crossings[0].s - train.dir * (metres + TRAIN_FRONT);
       jammed = false;
+      jammedSec = 0;
       updateCrossings();
       return true;
     },
