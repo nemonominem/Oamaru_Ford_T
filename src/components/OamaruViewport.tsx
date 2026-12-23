@@ -5135,13 +5135,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
       modelT.fenderMud.value = state.mudAccumulation;
 
-      // Magneto-driven headlamp output scales with engine RPM
-      const magnetoFactor = state.engineRunning
-        ? Math.min(1.18, 0.42 + (state.rpm / 1500) * 0.74)
-        : state.ignitionOn
-          ? 0.14
-          : 0.08;
-      modelT.setLamps({ lit: lightsOn, night: nightFactor, level: magnetoFactor });
+      // Gas and kerosene flames: no magneto, so the same at any engine speed (H-083, C-131 G8)
+      modelT.setLamps({ lit: lightsOn, night: nightFactor });
 
       // Stamp tire track decals on mud, grass, gravel & skidding roads
       const stampDist = Math.hypot(state.x - lastTrackStampX, state.z - lastTrackStampZ);

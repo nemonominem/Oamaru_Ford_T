@@ -36,9 +36,16 @@ export const FITTINGS = {
   radiatorScript: { y: 1.121, z: 1.385, length: 0.19, relief: 0.004 },
 } as const;
 
-/** How the lamps burn. Intensities are the renderer's, chosen by eye against the night reference shots. */
+/**
+ * How the lamps burn. Intensities are the renderer's, checked against the night reference shots. A gas flame does not
+ * know the engine's speed (H-083): the lamps burn the same at a standstill, in Low or with the engine stopped. The road
+ * is never darker than under the white beam this replaced, which reached 33 at full revs: 40 of this warmer light.
+ */
 export const LAMP_LIGHT = {
-  gas: { color: 0xfff1c4, intensity: 28, range: 36, angle: Math.PI / 5, penumbra: 0.55, decay: 1.6, coneOpacity: 0.55 },
+  gas: {
+    color: 0xffd9a0, glowColor: 0xffb84e, coneColor: 0xffd596,
+    intensity: 40, glow: 2.1, range: 36, angle: Math.PI / 5, penumbra: 0.55, decay: 1.6, coneOpacity: 0.42,
+  },
   /** Kerosene flames glow behind their glass and throw no light on the road. */
   kerosene: { flameGlow: 1.5, redGlow: 1.3 },
 } as const;
@@ -47,8 +54,6 @@ export interface LampState {
   lit: boolean;
   /** 0 in daylight to 1 at night: how far the beams show in the air. */
   night: number;
-  /** Strength of the head lamps, 1 at a fast idle. */
-  level: number;
 }
 
 export interface FittingMaterials {
@@ -206,7 +211,7 @@ export function buildTouringFittings(mats: FittingMaterials, track: Track): Tour
   const std = (params: THREE.MeshStandardMaterialParameters) => track(new THREE.MeshStandardMaterial(params));
   /** Silvered bowl of the gas lamps: the glow of the lit burner is its emissive term. */
   const reflector = std({
-    color: 0xc9ccc8, emissive: 0xffc663, emissiveIntensity: 0, roughness: 0.22, metalness: 0.55, side: THREE.DoubleSide,
+    color: 0xc9ccc8, emissive: LAMP_LIGHT.gas.glowColor, emissiveIntensity: 0, roughness: 0.22, metalness: 0.55, side: THREE.DoubleSide,
   });
   const flameGlass = std({ color: 0xb9b39c, emissive: 0xff9c38, emissiveIntensity: 0, roughness: 0.18, metalness: 0.1 });
   const redGlass = std({ color: 0x8e1410, emissive: 0xff2412, emissiveIntensity: 0, roughness: 0.16, metalness: 0.1 });
@@ -362,11 +367,10 @@ export function buildTouringFittings(mats: FittingMaterials, track: Track): Tour
 
   group.add(...bin.meshes(track));
 
-  const setLamps = ({ lit, night, level }: LampState) => {
-    const strength = lit ? level : 0;
-    headlights[0].intensity = headlights[1].intensity = gas.intensity * strength;
-    reflector.emissiveIntensity = lit ? 0.4 + 2.2 * level : 0;
-    const beam = night > 0.2 ? (night - 0.2) * gas.coneOpacity * strength : 0;
+  const setLamps = ({ lit, night }: LampState) => {
+    headlights[0].intensity = headlights[1].intensity = lit ? gas.intensity : 0;
+    reflector.emissiveIntensity = lit ? gas.glow : 0;
+    const beam = lit && night > 0.2 ? (night - 0.2) * gas.coneOpacity : 0;
     coneMat.opacity = beam;
     headlightCones[0].visible = headlightCones[1].visible = beam > 0.03;
     flameGlass.emissiveIntensity = lit ? LAMP_LIGHT.kerosene.flameGlow : 0;
@@ -386,7 +390,7 @@ export function buildTouringFittings(mats: FittingMaterials, track: Track): Tour
 /** The beam in the air: brightest at the lamp and along its axis, gone at the rim of the cone. */
 function beamMaterial(): THREE.MeshBasicMaterial {
   const mat = new THREE.MeshBasicMaterial({
-    color: 0xffe7b0,
+    color: LAMP_LIGHT.gas.coneColor,
     transparent: true,
     opacity: 0,
     blending: THREE.AdditiveBlending,

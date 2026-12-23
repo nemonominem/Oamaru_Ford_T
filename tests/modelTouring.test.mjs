@@ -137,12 +137,18 @@ test('C-131 part 2b: lamps, generator, Ford script and running boards', async ()
       });
       return out;
     };
-    modelT.setLamps({ lit: false, night: 1, level: 1 });
+    modelT.setLamps({ lit: false, night: 1 });
     assert.ok(glows().length >= 4 && glows().every((g) => g === 0), 'no glow unlit');
     assert.ok(modelT.headlights.every((l) => l.intensity === 0) && modelT.headlightCones.every((c) => !c.visible));
-    modelT.setLamps({ lit: true, night: 1, level: 1 });
+    modelT.setLamps({ lit: true, night: 1 });
     assert.ok(glows().every((g) => g > 0.5), 'every lamp glows lit');
     assert.ok(modelT.headlights.every((l) => l.intensity > 0) && modelT.headlightCones.every((c) => c.visible));
+    // A gas flame: warmer than the old white beam (blue well under red), and nothing about the engine in its state.
+    assert.ok(modelT.headlights.every((l) => l.color.b < l.color.r * 0.5), 'warm flame colour');
+    // The road stays as easy to see as under the old beam (white 0xfff1c4, 28 x 1.18 at full revs).
+    const luminance = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+    const old = 28 * 1.18 * luminance(new THREE.Color(0xfff1c4));
+    assert.ok(modelT.headlights.every((l) => l.intensity * luminance(l.color) >= old), 'no darker than the old beam');
     let lights = 0;
     modelT.root.traverse((o) => { if (o.isLight) lights++; });
     assert.equal(lights, 2, 'no extra light sources');
