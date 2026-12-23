@@ -5213,17 +5213,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         : state.ignitionOn
           ? 0.14
           : 0.08;
-      modelT.headlights[0].intensity = lightsOn ? 28 * magnetoFactor : 0;
-      modelT.headlights[1].intensity = lightsOn ? 28 * magnetoFactor : 0;
-      const beam =
-        lightsOn && nightFactor > 0.2 ? (nightFactor - 0.2) * 0.55 * magnetoFactor : 0;
-      for (let hi = 0; hi < modelT.headlightCones.length; hi++) {
-        const cone = modelT.headlightCones[hi];
-        (cone.material as THREE.MeshBasicMaterial).opacity = beam;
-        cone.visible = beam > 0.03;
-      }
-      const bulbMat = modelT.headlightBulbs[0].material as THREE.MeshStandardMaterial;
-      bulbMat.emissiveIntensity = lightsOn ? 0.4 + 2.2 * magnetoFactor : 0.25;
+      modelT.setLamps({ lit: lightsOn, night: nightFactor, level: magnetoFactor });
 
       // Stamp tire track decals on mud, grass, gravel & skidding roads
       const stampDist = Math.hypot(state.x - lastTrackStampX, state.z - lastTrackStampZ);

@@ -37,7 +37,7 @@ import {
   type RoadUserAhead,
 } from './circuitDriving';
 import { createCrossingKeeper } from './crossingKeeper';
-import { crossingHoldSpeed, roadDirZ, type LevelCrossing } from './railway';
+import { crossingHoldSpeed, roadDirZ, roadQueueSpeed, type LevelCrossing } from './railway';
 import { simRng } from './seededRng';
 import { updatesAt60Hz } from './fixedTicker';
 import { keepOutsideCar, stepChaserTowardCar, stepWalkerToward } from './pedestrianContact';
@@ -3404,6 +3404,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     dropCooldown: 2.8,
   };
   const breweryObsIndex = obstacles.length;
+  /** The player's car as the brewery dray sees it in the queue at a closed crossing (C-026). */
+  const playerAsQueue = [{ x: -9999, z: -9999, radius: 1.7 }];
   obstacles.push({
     x: breweryDray.x,
     z: breweryDray.z,
@@ -5171,10 +5173,18 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         const prevVZ = breweryDray.z;
         const aheadInPath = Math.hypot(pX - breweryDray.x, pZ - breweryDray.z);
         const yieldForPlayer = aheadInPath < 8.5 && Math.sin(breweryDray.yaw) * (pX - breweryDray.x) + Math.cos(breweryDray.yaw) * (pZ - breweryDray.z) > 1.2;
-        const crossingHold = crossingHoldSpeed(
-          crossings, breweryDray.x, breweryDray.z, roadDirZ(Math.cos(breweryDray.yaw)), breweryDray.curSpeedMps, 3.4
-        );
-        const desiredDraySpd = Math.min(yieldForPlayer ? 1.15 : breweryDray.speedMps, crossingHold ?? Infinity);
+        const drayDirZ = roadDirZ(Math.cos(breweryDray.yaw));
+        const crossingHold = crossingHoldSpeed(crossings, breweryDray.x, breweryDray.z, drayDirZ, breweryDray.curSpeedMps, 3.4);
+        let desiredDraySpd = yieldForPlayer ? 1.15 : breweryDray.speedMps;
+        // Held at the crossing, the dray joins the queue: behind the others and behind the player's car.
+        if (crossingHold !== null) {
+          playerAsQueue[0].x = pX;
+          playerAsQueue[0].z = pZ;
+          const me = obstacles[breweryObsIndex];
+          const behind = (list: Parameters<typeof roadQueueSpeed>[0]) =>
+            roadQueueSpeed(list, me, breweryDray.x, breweryDray.z, drayDirZ, 3.4, 1.4);
+          desiredDraySpd = Math.min(desiredDraySpd, crossingHold, behind(obstacles), behind(playerAsQueue));
+        }
         breweryDray.curSpeedMps = THREE.MathUtils.damp(breweryDray.curSpeedMps, desiredDraySpd, 4.5, dt);
         breweryDray.shuttleDist = (breweryDray.shuttleDist + breweryDray.curSpeedMps * dt) % shuttle.totalLen;
         const dPos = shuttle.sample(breweryDray.shuttleDist);

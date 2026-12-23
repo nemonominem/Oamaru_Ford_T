@@ -112,6 +112,29 @@ export function crossingHoldSpeed(
   return null;
 }
 
+/**
+ * Highest speed at which a road user that keeps its line (the brewery dray) still stops behind whoever stands or
+ * moves ahead of it in its own strip of a north-south road, so a queue at a closed crossing is not driven into.
+ */
+export function roadQueueSpeed(
+  others: readonly { x: number; z: number; radius: number; vz?: number; yaw?: number; box?: { front: number; rear: number } }[],
+  self: object,
+  x: number,
+  z: number,
+  dirZ: number,
+  nose: number,
+  halfWidth: number
+): number {
+  let cap = Infinity;
+  for (const o of others) {
+    const ahead = (o.z - z) * dirZ;
+    if (o === self || o.radius <= 0 || ahead <= 0 || ahead > 30 || Math.abs(o.x - x) > halfWidth + Math.min(o.radius, 1)) continue;
+    const tail = !o.box ? o.radius : Math.cos(o.yaw ?? 0) * dirZ >= 0 ? o.box.rear : o.box.front;
+    cap = Math.min(cap, Math.max(0, (o.vz ?? 0) * dirZ) + Math.sqrt(3.2 * Math.max(0, ahead - nose - tail - 0.8)));
+  }
+  return cap;
+}
+
 /** Direction for crossingHoldSpeed from a heading's z part: north-south travel only. */
 export const roadDirZ = (fz: number): number => (Math.abs(fz) > 0.85 ? Math.sign(fz) : 0);
 
@@ -272,10 +295,12 @@ export function createRailway(): Railway {
       }
       if (train) {
         const t = train;
-        const blocked = [4, 9, 14, 20].some((ahead) => {
+        // The whole track from the engine's front to 22 m ahead: a car being pushed stands right at the front.
+        let blocked = false;
+        for (let ahead = 0; ahead <= 22 && !blocked; ahead += 2) {
           const p = MAIN_LINE.at(t.s + t.dir * (TRAIN_FRONT + ahead));
-          return Math.hypot(p.x - car.x, p.z - car.z) < 3.2;
-        });
+          blocked = Math.hypot(p.x - car.x, p.z - car.z) < 3.2;
+        }
         const want = blocked ? TRAIN_CREEP_MPS : TRAIN_SPEED_MPS;
         t.speed += Math.max(-1.6 * dt, Math.min(0.6 * dt, want - t.speed));
         t.s += t.dir * t.speed * dt;

@@ -147,3 +147,54 @@ test('C-026: the train slows for a car on the rails but never stops for good', (
   assert.ok(slowest < 2.2 && slowest > 1.4, `slowest ${slowest}`);
   assert.equal(railway.train(), null, `train still on the line: ${ids}`);
 });
+
+test('C-026: the train keeps creeping while it pushes a car, wherever the car stands on the track', () => {
+  for (const off of [0, 0.6, 1.2, 2]) {
+    const railway = R.createRailway();
+    railway.runForQa('goods-pm', 40);
+    const car = { x: -104, z: R.MAIN_LINE_Z + off };
+    let fastest = 0;
+    let pushedSec = 0;
+    for (let i = 0; i < 40 * 120 && railway.train(); i++) {
+      railway.step(1 / 120, { hour: 12, weekday: 'Tuesday', car });
+      const engine = railway.vehicles()[0];
+      if (!engine) break;
+      // A car stopped broadside is carried along just ahead of the engine's front.
+      const dirX = Math.sign(engine.vx);
+      const front = engine.x + dirX * (engine.box.front + 0.85);
+      if ((front - car.x) * dirX > 0) {
+        car.x = front;
+        pushedSec += 1 / 120;
+        fastest = Math.max(fastest, Math.abs(engine.vx));
+      }
+    }
+    assert.ok(pushedSec > 5, `the train never met the car at ${off} m off the line`);
+    assert.ok(fastest < 2.2, `pushing at ${fastest.toFixed(1)} m/s, ${off} m off the line`);
+  }
+});
+
+test('C-026: the brewery dray stops behind whoever waits at the crossing, or behind the player', () => {
+  const crossings = [{ id: 'thames', x: -104, z: R.MAIN_LINE_Z, halfWidth: 12, s: 0, closed: true }];
+  const drive = (others, startZ, dirZ) => {
+    const me = { x: -101, z: startZ, radius: 1.75 };
+    const list = [me, ...others];
+    let speed = 3.1;
+    for (let i = 0; i < 40 * 120; i++) {
+      const hold = R.crossingHoldSpeed(crossings, me.x, me.z, dirZ, speed, 3.4);
+      assert.notEqual(hold, null, 'no longer held');
+      const want = Math.min(3.1, hold, R.roadQueueSpeed(list, me, me.x, me.z, dirZ, 3.4, 1.4));
+      speed += (want - speed) * (1 - Math.exp(-4.5 / 120));
+      me.z += dirZ * speed * (1 / 120);
+    }
+    return me.z;
+  };
+  const alone = drive([], -140, 1);
+  assert.ok(Math.abs(alone - (R.MAIN_LINE_Z - 6 - 3.4)) < 0.6, `alone at ${alone}`);
+  const grainDray = { x: -101.1, z: -113.2, radius: 1.75, yaw: 0, box: { front: 3.05, rear: 2.15 } };
+  const behindDray = drive([grainDray], -140, 1);
+  assert.ok(behindDray + 3.05 < grainDray.z - 2.15, `nose at ${behindDray + 3.05}`);
+  const player = { x: -101, z: -110, radius: 1.7 };
+  assert.ok(drive([player], -140, 1) + 3.05 < player.z - 1.6);
+  // Someone in the other half of the road does not hold it.
+  assert.ok(Math.abs(drive([{ x: -106.1, z: -113, radius: 1.75 }], -140, 1) - alone) < 0.01);
+});
