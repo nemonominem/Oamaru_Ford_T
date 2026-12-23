@@ -1,3 +1,11 @@
+## 09:16 Duet notes for the 15:16 pass, Thu 24 Dec (proposals; the 15:16 pass confirms or re-dates, SKILL §2h.3)
+| Item | State | For the 15:16 pass |
+|---|---|---|
+| C-092 rest of part 1 | Traffic and contacts now run on the car's fixed tick (PR #70), circuit driving is out of the mesh file (PR #71) | NOT finished: vehicles' state and separation, people, animals, piper and kiwi, race grid and casks still share a file with their meshes. About five slices of 300-600 changed lines, each a pure move with byte-identical traces; proposed one a day from Sat 26, never the same day as other work in `oamaruTraffic.ts` |
+| C-098 contact engine trial | Its prerequisite is in: contacts are one function on the fixed tick, `resolveTrafficContacts()` in `src/sim/trafficContacts.ts`, that runs in plain Node | can start Fri 25 as planned; does not need the rest of C-092. `@dimforge/rapier3d-compat` must be installable: this session has no npm registry, so check that first in the session that does it |
+| U-047 Baa-bara legs | Closed by the generated ewe (PRs #55, #63, #64); row now fixed-unverified | paddock sheep on the old rig = PENDING P-27 |
+| P-9 driver hand, Blender fit | Input ready, no `bpy` in this session | proposed Sat 26, with the outfits; route in PENDING P-9 |
+
 ## Added 23 Dec 20:10 NZ (Gilles, live: "plan a POV and add that to our technical writeup")
 Date proposed by the planning thread; the 15:16 pass confirms or re-dates it (SKILL §2h.3). Already in the ISSUES.md Schedule (PR #68). Not Gemini-safe.
 | New date | Item | Note |

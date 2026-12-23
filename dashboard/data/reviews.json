@@ -20,7 +20,7 @@
       },
       {
         "point": "4. DOM-free simulation core on one fixed tick",
-        "state": "open: C-092, storage part merged 21 Dec, the rest not started 23 Dec, to be re-dated"
+        "state": "partly: C-092, the traffic and every crash run on the car's fixed tick since 24 Dec (PR #70), contacts and circuit driving run without a renderer (PRs #70, #71); the rest of the traffic's state still shares a file with its meshes"
       },
       {
         "point": "5. Split OamaruViewport and traffic behind a render adapter",
@@ -48,7 +48,7 @@
       },
       {
         "point": "Addendum A, 18 Dec: contact engine, Rapier or Jolt",
-        "state": "open: C-098, waits on the rest of C-092, so Fri 25 Dec at the earliest"
+        "state": "open: C-098, its prerequisite is in since 24 Dec (PR #70), so the trial can start Fri 25 Dec"
       },
       {
         "point": "Addendum B, 18 Dec: independent visual critic",
