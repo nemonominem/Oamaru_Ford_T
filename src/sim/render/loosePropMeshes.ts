@@ -5,6 +5,8 @@ import { LOOSE_PROP_PARTS, LOOSE_PROPS } from '../contacts/looseProps';
 
 export interface LoosePropMeshes {
   update: (poses: readonly LoosePropPose[]) => void;
+  /** Every prop back as the world drew it. */
+  putBack: () => void;
 }
 
 export function createLoosePropMeshes(groups: ReadonlyMap<string, THREE.Group>): LoosePropMeshes {
@@ -28,6 +30,12 @@ export function createLoosePropMeshes(groups: ReadonlyMap<string, THREE.Group>):
     });
   }
   return {
+    putBack: () => {
+      for (const part of parts.values()) {
+        part.node.position.copy(part.position);
+        part.node.quaternion.copy(part.quaternion);
+      }
+    },
     update: (poses) => {
       for (const p of poses) {
         const part = parts.get(`${p.id}/${p.part}`);

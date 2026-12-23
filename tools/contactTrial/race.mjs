@@ -1,0 +1,140 @@
+/**
+ * C-098: the start of a race with the whole field, on the real traffic (three rival cars, two cyclists, five animals, the
+ * brewery dray and its casks), for either contact engine. Plain Node, no browser.
+ *
+ * Written, with its limits, before the first run on 24 Dec 2026.
+ */
+import { withTraffic } from '../../tests/trafficHarness.mjs';
+import { ENV, LIMITS, insideStatics, shovedInside } from './scenes.mjs';
+
+const { createInitialVehicleState, stepVehiclePhysics } = await import('../../src/sim/physics.ts');
+const { carPenetration } = await import('../../src/sim/carFootprint.ts');
+const { tickCarAndContacts } = await import('../../src/sim/contacts/contactWorld.ts');
+const { projectToCircuitLoop, sampleCircuitLoop, wrapCircuitAngle } = await import('../../src/sim/circuitPath.ts');
+
+const DT = 1 / 120;
+export const RACE_LIMITS = {
+  /** The car, or a rival it has struck, inside a wall or post at the end of any tick; and the car inside a vehicle when the engine answers. */
+  maxInsideM: LIMITS.maxInsideM,
+  /** Longest a rival car may stand still once the flag has dropped, unless the player is parked across it. */
+  maxRivalStoppedS: 8,
+  /** Each rival car covers at least this share of what it covers in the same seconds on the built-in rules. */
+  minRivalShare: 0.5,
+};
+
+/** Players: one who races, one who goes for the nearest rival for 25 s and then races, one whose engine never starts. */
+export const PLAYERS = ['racer', 'rammer', 'stalled'];
+
+const CONTROLS = {
+  steer: 0, horn: false, throttleInput: 1, brakeInput: 0, reverseInput: false, handThrottle: 0.6, sparkAdvance: 0.6,
+  lowPedal: false, reversePedal: false, brakePedal: false, handbrakePos: 0,
+};
+
+export async function raceStart(makeWorld, player, seed, secs = 45) {
+  return withTraffic((traffic) => {
+    const world = makeWorld();
+    traffic.setTrialMode('race');
+    if (world) traffic.setShovable(true);
+    traffic.stageRaceGrid();
+    const car = createInitialVehicleState({ bestLapSec: null, bestCourtesy: 0, errandsCompleted: 0 });
+    Object.assign(car, { x: -59.4, z: -1.35, yaw: Math.PI / 2, engineRunning: true, lapCount: 1, nextSector: 1 });
+    const seen = {
+      insideStatic: 0, insideStaticWhat: '', insideVehicle: 0, insideVehicleAfterTraffic: 0, shovedInside: 0, shovedInsideWhat: '',
+      rivalTouches: 0, vehicleTouches: 0, livingHits: 0, maxNear: 0, finite: true,
+    };
+    const cars = () => traffic.getDynamicDebugStates().filter((d) => d.kind === 'car');
+    const rivals = cars().map((c) => ({ id: c.id, x: c.x, z: c.z, wentM: 0, stoppedS: 0, longestStopS: 0 }));
+    const tickMs = [];
+    const trace = [];
+    const held = 3.15;
+    let stuckS = 0;
+    let backS = 0;
+    const inVehicle = () => {
+      let worst = 0;
+      for (const o of traffic.getObstacles())
+        if (o.box && o.radius > 0 && o.kind !== 'animal' && Math.abs(o.x - car.x) < 7 && Math.abs(o.z - car.z) < 7)
+          worst = Math.max(worst, carPenetration(car, { kind: 'box', x: o.x, z: o.z, yaw: o.yaw, shape: o.box }).depth);
+      return worst;
+    };
+    const n = Math.round((held + secs) / DT);
+    for (let i = 0; i < n; i++) {
+      const t = i * DT;
+      const holding = t < held;
+      traffic.setRaceCountdownHold(holding, holding ? 0 : 1);
+      traffic.beginFrame();
+
+      // The driver: steer for a point ahead; back out for two seconds when stuck, as a player would.
+      const at = projectToCircuitLoop(car.x, car.z);
+      let aim = sampleCircuitLoop(at.dist + 7 + car.speedMps * 0.7, 1);
+      if (player === 'rammer' && t - held < 25) {
+        const near = cars().map((c) => ({ c, d: Math.hypot(c.x - car.x, c.z - car.z) })).sort((a, b) => a.d - b.d)[0];
+        if (near.d < 25) aim = near.c;
+      }
+      const off = wrapCircuitAngle(car.yaw - Math.atan2(aim.x - car.x, aim.z - car.z));
+      stuckS = !holding && car.speedMps < 0.4 ? stuckS + DT : 0;
+      if (stuckS > 1.5) [backS, stuckS] = [2, 0];
+      backS = Math.max(0, backS - DT);
+      const backing = backS > 0;
+      const slow = Math.abs(off) > 0.5 && car.speedMps > 5;
+      const c = {
+        ...CONTROLS, steer: Math.max(-1, Math.min(1, off * 2.2)) * (backing ? -1 : 1),
+        throttleInput: backing || slow ? 0 : 1, brakeInput: slow ? 0.6 : 0, reverseInput: backing,
+      };
+      if (player === 'stalled') Object.assign(c, { throttleInput: 0, handThrottle: 0, brakeInput: 1, reverseInput: false, handbrakePos: 1 });
+
+      const obs = traffic.getObstacles();
+      const t0 = performance.now();
+      tickCarAndContacts(world, car, obs, {
+        onTouch: (o) => {
+          if (o.kind === 'vehicle') seen.vehicleTouches += 1;
+          if (o.actorType === 'car') seen.rivalTouches += 1;
+        },
+        strikeActor: traffic.notifyActorCollision,
+        onLivingHit: () => (seen.livingHits += 1),
+      }, (mover) => stepVehiclePhysics(car, c, 'standard', ENV, DT, 'race', holding, mover));
+      tickMs.push(performance.now() - t0);
+      seen.insideVehicle = Math.max(seen.insideVehicle, inVehicle());
+      traffic.update(DT, t, 0, false, {
+        x: car.x, z: car.z, yaw: car.yaw, speedMps: car.speedMps, badDrivingIntensity: 0, hornJustFired: false,
+        surface: car.currentSurface, trialMode: 'race', nightFactor: 0, lapCount: car.lapCount,
+      });
+      seen.insideVehicleAfterTraffic = Math.max(seen.insideVehicleAfterTraffic, inVehicle());
+
+      const s = insideStatics(car, 'race', !!world);
+      if (s.depth > seen.insideStatic) [seen.insideStatic, seen.insideStaticWhat] = [s.depth, `${s.what} at ${t.toFixed(1)} s`];
+      if (i % 4 === 0)
+        obs.forEach((o, k) => {
+          if (!o.shove?.shakenSec) return;
+          const d = shovedInside(o, k, [], 'race');
+          if (d.depth > seen.shovedInside) [seen.shovedInside, seen.shovedInsideWhat] = [d.depth, `${o.actorType ?? o.kind} in ${d.what} at ${t.toFixed(1)} s`];
+        });
+      if (!holding) {
+        let near = 0;
+        cars().forEach((now, k) => {
+          const r = rivals[k];
+          const step = Math.hypot(now.x - r.x, now.z - r.z);
+          r.wentM += step;
+          [r.x, r.z] = [now.x, now.z];
+          r.stoppedS = step / DT < 0.3 ? r.stoppedS + DT : 0;
+          r.longestStopS = Math.max(r.longestStopS, r.stoppedS);
+        });
+        for (const o of obs) if (o.radius > 0 && Math.hypot(o.x - car.x, o.z - car.z) < 14) near += 1;
+        seen.maxNear = Math.max(seen.maxNear, near);
+      }
+      if (![car.x, car.z, car.yaw, car.vx, car.vz].every(Number.isFinite) || !obs.every((o) => Number.isFinite(o.x + o.z))) {
+        seen.finite = false;
+        break;
+      }
+      if (i % 12 === 0) trace.push(car.x, car.z, car.yaw, ...rivals.flatMap((r) => [r.x, r.z]));
+    }
+    world?.dispose();
+    const sorted = [...tickMs].sort((a, b) => a - b);
+    return {
+      player, seed, ...seen, field: traffic.getRaceStandings(car.x, car.z, car.lapCount).length,
+      carWentTo: Math.round(projectToCircuitLoop(car.x, car.z).dist), speed: car.speedMps,
+      rivals: rivals.map(({ id, wentM, longestStopS }) => ({ id, wentM: Math.round(wentM), longestStopS: Number(longestStopS.toFixed(1)) })),
+      tick: { median: sorted[sorted.length >> 1], p99: sorted[Math.floor(sorted.length * 0.99)], max: sorted.at(-1) },
+      trace,
+    };
+  }, seed);
+}

@@ -1077,17 +1077,25 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     const simTicker = createFixedTicker();
     let badDrivingForTraffic = 0;
     let hornForTraffic = false;
-    // C-098: null means today's own crash rules, the default. ?contacts=rapier swaps the trial engine in once it has loaded.
+    // C-098: Rapier works out the crashes. Null means the built-in rules: until Rapier has loaded (the car can drive at once,
+    // and it takes over between two ticks), if it fails, or with ?contacts=builtin.
     let contactWorld: ContactWorld | null = null;
     let loosePropMeshes: LoosePropMeshes | null = null;
-    const contactWorldReady = loadContactWorld(contactEngineFromUrl(window.location.search)).then((loaded) => {
-      if (!loaded) return;
-      if (disposed) return loaded.dispose();
-      contactWorld = loaded;
-      loosePropMeshes = createLoosePropMeshes(world.getRoadObstructionGroups());
-      traffic.setShovable(true);
-    });
-    contactWorldReady.catch((err) => console.error('Contact engine did not load; keeping the built-in one.', err));
+    const contactWorldReady = loadContactWorld(contactEngineFromUrl(window.location.search))
+      .then((loaded) => {
+        if (!loaded) return;
+        if (disposed) return loaded.dispose();
+        contactWorld = loaded;
+        loosePropMeshes = createLoosePropMeshes(world.getRoadObstructionGroups());
+        traffic.setShovable(true);
+      })
+      .catch((err) => console.warn('Contact engine did not load; the built-in rules stay.', err));
+    const dropContactWorld = (err: unknown) => {
+      console.warn('Contact engine failed; the built-in rules take over.', err);
+      contactWorld = null;
+      traffic.setShovable(false);
+      loosePropMeshes?.putBack();
+    };
     // C-092: the lap count last persisted, and the state object it belongs to (a reset swaps the object).
     let lapSaveState: VehicleState | null = null;
     let lapSaveCount = 0;
@@ -2421,11 +2429,12 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
     const cleanupOamaruQa = installOamaruQa(() => ({
       captureState: () => captureStateImpl(),
-      /** C-098: which contact engine is running, once it has loaded; its own state for replays; the props it has moved. */
+      /** C-098: which contact engine is running, once it has loaded, and right now; its own state for replays; the props it has moved. */
       contactEngine: async () => {
         await contactWorldReady;
         return contactWorld?.id ?? 'builtin';
       },
+      contactEngineNow: () => contactWorld?.id ?? 'builtin',
       contactCapture: () => contactWorld?.capture() ?? null,
       contactRestore: (saved: unknown) => contactWorld?.restore(saved),
       looseProps: () => contactWorld?.loosePropPoses().filter((p) => p.moved).map((p) => ({ ...p })) ?? [],
@@ -4331,7 +4340,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
               actorPenaltyCooldownAt = tickTime * 1000;
               state.courtesyScore = Math.max(0, state.courtesyScore - (obs.kind === 'animal' ? 7 : 9));
             },
-          }, (mover) => stepVehiclePhysics(state, controls, physicsMode, env, dt, activeTrialMode, holdOnGrid, mover));
+          }, (mover) => stepVehiclePhysics(state, controls, physicsMode, env, dt, activeTrialMode, holdOnGrid, mover), dropContactWorld);
           tickTraffic(dt, tickTime);
         });
       } else {

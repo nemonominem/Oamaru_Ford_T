@@ -1,5 +1,5 @@
 /**
- * C-098 trial: Rapier (@dimforge/rapier3d-compat, WASM) as the contact world.
+ * C-098: Rapier (@dimforge/rapier3d-compat, WASM) as the contact world, the game's default since 24 Dec 2026.
  *
  * What Rapier owns: which solids touch, and the impulses between them, all in one solve per 1/120 s tick. The car, the
  * vehicles round it, walls, posts and loose props push on each other together, so one push cannot put the car into the next
@@ -13,7 +13,7 @@
  * Every tick the vehicles are placed from our own numbers (their line plus their shove), and the answer is read back into
  * those numbers. Rapier therefore holds nothing about them between ticks; only the loose props live inside it.
  *
- * Loaded only when the trial is switched on (loadRapier() is a dynamic import), so the normal game downloads none of it.
+ * Its own chunk (loadRapier() is a dynamic import), fetched while the start screen shows; loadContactWorld.ts decides.
  */
 import type { Collider, ColliderDesc, RigidBody, World } from '@dimforge/rapier3d-compat';
 import { MODEL_T_FOOTPRINT, type BoxShape } from '../carFootprint';
@@ -38,7 +38,7 @@ export async function loadRapier(): Promise<void> {
   R = lib;
 }
 
-/** Every number the trial is tuned by. Weights are estimates; the car's own come from TRACTION_BRAKE_TABLE. */
+/** Every number the crashes are tuned by. Weights are estimates; the car's own come from TRACTION_BRAKE_TABLE. */
 export const CRASH = {
   /** Mudguards, spokes and timber bend rather than bounce. */
   restitution: 0.08,
@@ -416,6 +416,8 @@ export function createRapierWorld(): RapierContactWorld {
     const p = car.translation();
     const v1 = car.linvel();
     const q = car.rotation();
+    // Nothing of the caller's has been written yet, so it can carry on without this world (tickCarAndContacts).
+    if (![p.x, p.z, v1.x, v1.z, q.y, q.w].every(Number.isFinite)) throw new Error('Rapier lost the car');
     state.x = p.x;
     state.z = p.z;
     state.yaw = startYaw + wrapPi(2 * Math.atan2(q.y, q.w) - startYaw);

@@ -23,6 +23,8 @@ jobs:
       - run: npx tsx tools/contactTrial/run.mjs builtin out/builtin.json
       - run: npx tsx tools/contactTrial/run.mjs rapier out/rapier.json
       - run: npx tsx --test tests/contactWorld.test.mjs
+      - run: npx tsx --test tests/raceContacts.test.mjs tests/trafficFixedTick.test.mjs
+        if: always()
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -47,7 +49,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [smoke, crate, churns, parked, wall, rival]
+        what: ['', '&contacts=builtin']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -61,9 +63,8 @@ jobs:
       - run: |
           npx vite preview --port 4173 --strictPort &
           for i in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && break; sleep 1; done
-          if [ "${{ matrix.what }}" = smoke ]; then node tests/smoke.mjs; else node tools/contactTrial/shots.mjs "${{ matrix.what }}"; fi
+          node tests/smoke.mjs
         env:
           BASE_URL: http://localhost:4173
           SMOKE_OUT: smoke-output
-          SMOKE_QUERY: '&contacts=rapier'
-          SMOKE_LOG_SHOTS: '1'
+          SMOKE_QUERY: ${{ matrix.what }}

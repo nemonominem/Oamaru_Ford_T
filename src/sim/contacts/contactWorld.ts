@@ -2,8 +2,10 @@
  * C-098: the one door between the game and whatever works out its crashes.
  *
  * Two answers exist today:
- *   none (the default)   today's hand-written rules: walls and posts inside physics.ts, everything else in trafficContacts.ts
- *   'rapier'             the trial: rapierWorld.ts solves walls, posts, vehicles and loose props together
+ *   'rapier' (the default)   rapierWorld.ts solves walls, posts, vehicles and loose props together
+ *   none (the fallback)      the hand-written rules: walls and posts inside physics.ts, everything else in trafficContacts.ts;
+ *                            used until Rapier has loaded, if it fails, and with ?contacts=builtin
+ * The game may change from none to a world, or back, between any two ticks: a world holds nothing about the car.
  *
  * Our own Model T stays in charge of the driving in both: engine, gears, brakes and tyres set the car's speed for the
  * tick, and the contact world only says where that speed leads when something solid is in the way. People and animals
@@ -100,20 +102,30 @@ export interface ContactWorld extends CarMover {
 /**
  * One tick of the car and all it touches. `stepCar` runs the driving model, handing it the contact world when there is one.
  * The only place that knows both ways, used by the game, the tests and the trial's scenes alike.
+ *
+ * `onWorldFailed`: a world that breaks down mid-drive must not take the game with it. The caller drops it and the next tick
+ * runs on the built-in rules; without a handler the error goes through.
  */
 export function tickCarAndContacts(
   world: ContactWorld | null,
   state: VehicleState,
   obstacles: readonly DynamicObstacle[],
   hooks: TrafficContactHooks,
-  stepCar: (mover?: CarMover) => void
+  stepCar: (mover?: CarMover) => void,
+  onWorldFailed?: (err: unknown) => void
 ): void {
   if (!world) {
     stepCar();
     resolveTrafficContacts(state, obstacles, hooks);
     return;
   }
-  world.beginTick(obstacles, hooks);
-  stepCar(world);
+  try {
+    world.beginTick(obstacles, hooks);
+    stepCar(world);
+  } catch (err) {
+    if (!onWorldFailed) throw err;
+    onWorldFailed(err);
+    return;
+  }
   resolveTrafficContacts(state, obstacles, hooks, 'living');
 }

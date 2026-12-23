@@ -59,7 +59,7 @@ const person = (x, z, vx = 0, vz = 0) => ({
 const round = (v, d = 3) => Number(v.toFixed(d));
 
 /** How far the car stands inside the worst wall or post, by the same measure for both engines. */
-function insideStatics(car, mode, loose) {
+export function insideStatics(car, mode, loose) {
   let worst = 0;
   let what = '';
   for (const b of getActiveWorldColliders(mode)) {
@@ -77,7 +77,7 @@ function insideStatics(car, mode, loose) {
 }
 
 /** How far a struck vehicle stands inside a wall, a post or another vehicle: only an engine that shoves can put it there. */
-function shovedInside(o, index, obs, mode) {
+export function shovedInside(o, index, obs, mode) {
   let worst = 0;
   let what = '';
   const look = (fp, name) => {
@@ -96,9 +96,10 @@ function shovedInside(o, index, obs, mode) {
  * Drive one scene. Returns what happened, plus the trace of the car every tick for the replay check.
  * `at`: {x, z, yaw, mph}; `obstacles`: () => obstacle[]; `each`: called after every tick with the car, obstacles, tick and lines.
  * `brakeAfterTouchS`: the driver brakes this long after the first touch.
+ * `swap`: { atTick, make }: another contact world takes over at that tick, as it does in the game once Rapier has loaded.
  * `resume`: carry on from a saved moment instead of `at` ({ car, obs, lines, contacts }, plain JSON as a replay would hold it).
  */
-export function drive(world, { at, obstacles = () => [], controls = CONTROLS, env = ENV, secs = 3, mode = 'pre-race', each, resume, brakeAfterTouchS }) {
+export function drive(world, { at, obstacles = () => [], controls = CONTROLS, env = ENV, secs = 3, mode = 'pre-race', each, resume, brakeAfterTouchS, swap }) {
   const car = createInitialVehicleState({ bestLapSec: null });
   const v = at.mph / MPH;
   const dir = at.travel ?? at.yaw;
@@ -138,6 +139,7 @@ export function drive(world, { at, obstacles = () => [], controls = CONTROLS, en
   const n = Math.round(secs / DT);
   for (let i = 0; i < n; i++) {
     const before = Math.hypot(car.vx, car.vz);
+    if (swap?.atTick === i) world = swap.make();
     const t0 = performance.now();
     const braking = brakeAfterTouchS !== undefined && seen.firstTouchS !== null && i * DT > seen.firstTouchS + brakeAfterTouchS;
     tickCarAndContacts(world, car, obs, hooks, (mover) =>

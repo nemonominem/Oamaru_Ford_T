@@ -1,10 +1,12 @@
-// C-098: the trial contact engine, in plain Node, against the limits set before it was written (tools/contactTrial/scenes.mjs).
+// C-098: the Rapier contact world, in plain Node, against the limits set before it was written (tools/contactTrial/scenes.mjs).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-const { CASES, LIMITS, drive, propRest, wallSweep } = await import('../tools/contactTrial/scenes.mjs');
+const { CASES, COAST, ENV, LIMITS, drive, insideStatics, propRest, wallSweep } = await import('../tools/contactTrial/scenes.mjs');
 const { loadRapier, createRapierWorld } = await import('../src/sim/contacts/rapierWorld.ts');
 const { contactEngineFromUrl } = await import('../src/sim/contacts/loadContactWorld.ts');
+const { tickCarAndContacts } = await import('../src/sim/contacts/contactWorld.ts');
+const { createInitialVehicleState, stepVehiclePhysics } = await import('../src/sim/physics.ts');
 await loadRapier();
 
 const run = (scene) => {
@@ -17,10 +19,53 @@ const run = (scene) => {
   }
 };
 
-test('C-098: today\'s crash rules stay the default', () => {
-  assert.equal(contactEngineFromUrl(''), 'builtin');
-  assert.equal(contactEngineFromUrl('?qa=1'), 'builtin');
-  assert.equal(contactEngineFromUrl('?contacts=rapier'), 'rapier');
+test('C-098: Rapier is the default, the built-in rules are the way back', () => {
+  assert.equal(contactEngineFromUrl(''), 'rapier');
+  assert.equal(contactEngineFromUrl('?qa=1'), 'rapier');
+  assert.equal(contactEngineFromUrl('?contacts=builtin'), 'builtin');
+});
+
+test('C-098: Rapier may take over at any moment of a crash: no jump, nobody left inside anything', () => {
+  // The car drives on the built-in rules until Rapier has loaded, so the change can fall before, during or after a hit.
+  for (const id of ['facade-15mph-30deg', 'pinned-parked-car-25mph', 'rival-side-offset-20mph', 'dray-tail-15mph', 'prop-crate-harbour-20mph']) {
+    const scene = CASES.find((c) => c.id === id).scene;
+    const hit = Math.round(drive(null, scene).firstTouchS * 120);
+    for (const atTick of [0, hit - 5, hit, hit + 1, hit + 20, hit + 90]) {
+      const world = createRapierWorld();
+      let last = null;
+      let jump = 0;
+      let left = 0;
+      const { inside } = drive(null, {
+        ...scene,
+        swap: { atTick, make: () => world },
+        each: (car, obs, i) => {
+          const speed = Math.max(Math.hypot(car.vx, car.vz), last?.speed ?? 0);
+          if (last && i >= atTick) jump = Math.max(jump, Math.hypot(car.x - last.x, car.z - last.z) - speed / 120);
+          if (i > atTick + 30) left = Math.max(left, insideStatics(car, 'pre-race', true).depth);
+          last = { x: car.x, z: car.z, speed };
+        },
+      });
+      world.dispose();
+      assert.ok(jump < 0.04, `${id}, change at tick ${atTick} (hit ${hit}): the car jumped ${jump.toFixed(3)} m`);
+      assert.ok(left <= LIMITS.maxInsideM, `${id}, change at tick ${atTick}: ${left.toFixed(3)} m inside a wall afterwards (worst ${inside})`);
+    }
+  }
+});
+
+test('C-098: a contact world that breaks down hands the car back unharmed', () => {
+  const broken = { beginTick: () => {}, moveCar: () => { throw new Error('gone'); } };
+  let world = broken;
+  let failed = 0;
+  const car = createInitialVehicleState({ bestLapSec: null });
+  Object.assign(car, { x: -60, z: 2, yaw: Math.PI / 2, vx: 5, speedMps: 5, engineRunning: true });
+  for (let i = 0; i < 120; i++)
+    tickCarAndContacts(world, car, [], {}, (mover) => stepVehiclePhysics(car, { ...COAST }, 'standard', ENV, 1 / 120, 'pre-race', false, mover), () => {
+      failed += 1;
+      world = null;
+    });
+  assert.equal(failed, 1);
+  assert.ok(car.x > -57 && Number.isFinite(car.z), `drives on: x ${car.x}`);
+  assert.throws(() => tickCarAndContacts(broken, car, [], {}, (m) => m.moveCar()), /gone/);
 });
 
 test('C-098: every crash scene stays inside its limits', () => {
