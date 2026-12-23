@@ -11,6 +11,7 @@
  * World axes: east is +x (harbour), north is -z. Pure data and maths: no three.js, no DOM, no terrain import.
  */
 import { NZR_HALF_GAUGE, QUAY_TRACK_X, makeRailPath, type HarbourRailSegment, type RailPoint } from './harbourRail';
+import { carPenetration } from './carFootprint';
 import { SHUNTER_BOXES, SHUNTER_OFFSETS, SHUNTER_REAR_REACH } from './railStock';
 
 // ---------------------------------------------------------------- track
@@ -208,8 +209,13 @@ const WINDOW_H = TIMETABLE_WINDOW.before + TIMETABLE_WINDOW.after;
 // ---------------------------------------------------------------- the train
 
 export const TRAIN_SPEED_MPS = 6;
-/** The driver brakes to this when the player's car stands on the rails ahead (never a full stop: no blockades). */
+/** The driver brakes to this when the player's car stands on the rails ahead: he shoves it along, he does not stop ... */
 const TRAIN_CREEP_MPS = 1.5;
+/**
+ * ... unless the car is jammed between his engine and something that will not give (the terrace, the edge of the town):
+ * engine and car overlapping this deep for this many ticks. He sets back clear of it and waits until it has gone.
+ */
+const JAM = { depthM: 0.02, ticks: 3, goneM: 0.5 } as const;
 const TRAIN_FRONT = SHUNTER_BOXES[0].front;
 const S_START = SHUNTER_REAR_REACH + 0.5;
 const S_END = MAIN_LINE.length - S_START;
@@ -228,8 +234,8 @@ export interface RunningTrain {
 export interface RailwayInput {
   hour: number;
   weekday: string;
-  /** The player's car. */
-  car: { x: number; z: number };
+  /** The player's car (without a yaw it is only seen on the rails, never felt). */
+  car: { x: number; z: number; yaw?: number };
 }
 
 export interface Railway {
@@ -252,6 +258,8 @@ export function createRailway(): Railway {
   let playSec = 0;
   let lastHour: number | null = null;
   let clock = 0;
+  let jamTicks = 0;
+  let jammed = false;
 
   const railHour = (hour: number, sec: number): number =>
     hour - TIMETABLE_WINDOW.before + ((TIMETABLE_WINDOW.before + sec * TIMETABLE_HOURS_PER_SEC) % WINDOW_H);
@@ -302,9 +310,25 @@ export function createRailway(): Railway {
           blocked = Math.hypot(p.x - car.x, p.z - car.z) < 3.2;
         }
         const want = blocked ? TRAIN_CREEP_MPS : TRAIN_SPEED_MPS;
-        t.speed += Math.max(-1.6 * dt, Math.min(0.6 * dt, want - t.speed));
+        const front = MAIN_LINE.at(t.s);
+        /** How deep the car stands in the engine, or in a box `ahead` m longer. */
+        const inEngine = (ahead: number): number =>
+          car.yaw === undefined ? 0 : carPenetration({ x: car.x, z: car.z, yaw: car.yaw }, {
+            kind: 'box', x: front.x, z: front.z, yaw: Math.atan2(front.tx * t.dir, front.tz * t.dir),
+            shape: { ...SHUNTER_BOXES[0], front: TRAIN_FRONT + ahead },
+          }).depth;
+        const deep = inEngine(0);
+        jamTicks = deep > JAM.depthM ? jamTicks + 1 : 0;
+        if (jamTicks >= JAM.ticks) {
+          jammed = true;
+          t.s -= t.dir * deep;
+        } else if (jammed && inEngine(JAM.goneM) === 0) jammed = false;
+        t.speed = jammed ? 0 : t.speed + Math.max(-1.6 * dt, Math.min(0.6 * dt, want - t.speed));
         t.s += t.dir * t.speed * dt;
-        if (t.s < S_START || t.s > S_END) train = null;
+        if (t.s < S_START || t.s > S_END) {
+          train = null;
+          jammed = false;
+        }
       }
       updateCrossings();
     },
@@ -321,6 +345,8 @@ export function createRailway(): Railway {
     },
     reset: () => {
       train = null;
+      jammed = false;
+      jamTicks = 0;
       playSec = 0;
       lastHour = null;
       updateCrossings();
@@ -330,6 +356,7 @@ export function createRailway(): Railway {
       if (!m) return false;
       train = start(m);
       train.s = crossings[0].s - train.dir * (metres + TRAIN_FRONT);
+      jammed = false;
       updateCrossings();
       return true;
     },
