@@ -558,6 +558,32 @@ export function pickCasualStreetLine(cursor: number, trialMode: TrialMode = 'pre
   return CASUAL_DISCUSSIONS[cursor % CASUAL_DISCUSSIONS.length];
 }
 
+/** C-026: the crossing keeper. 'hold' as a car comes up to his flag, 'ran' when it drives past him. */
+const CROSSING_KEEPER_LINES: Record<'hold' | 'ran', readonly string[]> = {
+  hold: [
+    'Hold there, driver! Train coming through.',
+    'Stand clear of the line, if you please. She won’t stop for a Ford.',
+    'Whoa, whoa! Wait for the train, there’s a good chap.',
+    'That’ll do, motorist. Pull up till the last wagon’s over.',
+    'Road’s closed for the railway. You’ll be on your way in a minute.',
+    'Keep back, all of you! Engine on the line.',
+    'Hold your horses, sir. And the ones under that bonnet.',
+  ],
+  ran: [
+    'Oi! Are you blind, man? That’s a red flag!',
+    'Come back here! There’s a train on that line!',
+    'Get off the rails, you lunatic!',
+    'That’s an engine and a train of wagons, and you want to race it?',
+    'I’ll have your number for that, motorist!',
+    'Off the crossing! Off it, I say!',
+  ],
+};
+
+export function pickCrossingKeeperLine(kind: 'hold' | 'ran', cursor: number): string {
+  const pool = CROSSING_KEEPER_LINES[kind];
+  return pool[cursor % pool.length];
+}
+
 export function pickScoldingLine(
   reason: BadDrivingReason,
   cursor: number,

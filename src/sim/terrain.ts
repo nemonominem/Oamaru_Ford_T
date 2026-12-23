@@ -1,5 +1,6 @@
 import { ColliderBox, Landmark, SurfaceType, TerrainSample, TrialMode } from './types';
 import { harbourRailBumpAt } from './harbourRail';
+import { KEEPER_HUT, isNearRailway, railwayBumpAt } from './railway';
 
 export interface CircuitCheckpoint {
   index: number;
@@ -35,9 +36,10 @@ export const RADIATOR_STANDPIPE = {
 
 export const SPEED_TRAP_ZONE = {
   x: -104,
-  z: -106,
+  // C-026: 11 m up the street from its old place, which is now the railway crossing.
+  z: -117,
   constableX: -96.2,
-  constableZ: -106,
+  constableZ: -117,
   radius: 15,
   limitMph: 22,
 };
@@ -357,6 +359,14 @@ export const WORLD_COLLIDERS: ColliderBox[] = [
   { minX: -161, maxX: -143, minZ: 204, maxZ: 213, label: 'Severn Summit End Barrier', isBlockade: true },
   { minX: -112, maxX: -96, minZ: -166, maxZ: -156, label: 'Thames North End Barrier', isBlockade: true },
   { minX: -161, maxX: -143, minZ: -166, maxZ: -156, label: 'Severn North End Barrier', isBlockade: true },
+  // C-026: the crossing keeper's hut beside the line in Thames Street.
+  {
+    minX: KEEPER_HUT.x - KEEPER_HUT.half,
+    maxX: KEEPER_HUT.x + KEEPER_HUT.half,
+    minZ: KEEPER_HUT.z - KEEPER_HUT.half,
+    maxZ: KEEPER_HUT.z + KEEPER_HUT.half,
+    label: "Crossing keeper's hut",
+  },
 ];
 
 /** Blockade local frame -> world (local +z faces the circuit; shared with oamaruTraffic.ts). */
@@ -554,6 +564,12 @@ export const ROAD_RIBBON_SPECS: readonly RoadRibbonSpec[] = [
   { id: 'rail-mud-siding', xMin: 12, xMax: 86, zMin: -61.5, zMax: -45, segsX: 22, segsZ: 8, materialKind: 'mud', yLift: 0.025 },
 ];
 
+/** z spans of the kerbed walks on Thames Street north of Itchen Street, either side of the railway (z -104). */
+export const THAMES_NORTH_WALK_SPANS: readonly [number, number][] = [
+  [-140, -105.7],
+  [-102.3, -77.6],
+];
+
 export const FOOTPATH_RECTS: FootpathRect[] = [
   // Harbour St North & South Flagstone Pavements (spanning kerb to building plinth line)
   { xMin: -94, xMax: -31.5, zMin: -12.2, zMax: -7.25, kerbEdge: 'north' },
@@ -570,8 +586,11 @@ export const FOOTPATH_RECTS: FootpathRect[] = [
   { xMin: -96.5, xMax: -31.5, zMin: -61.2, zMax: -57.8, kerbEdge: 'south' },
   { xMin: -144.8, xMax: -141.6, zMin: -58, zMax: 104, kerbEdge: 'west' },
   { xMin: -161.6, xMax: -159.2, zMin: -58, zMax: 96, kerbEdge: 'east' },
-  { xMin: -115.2, xMax: -111.5, zMin: -140, zMax: -77.6, kerbEdge: 'east' },
-  { xMin: -96.5, xMax: -93.6, zMin: -140, zMax: -77.6, kerbEdge: 'west' },
+  // C-026: open at the level crossing, so the rails lie flush across the walk (THAMES_NORTH_WALK_SPANS).
+  ...THAMES_NORTH_WALK_SPANS.flatMap(([zMin, zMax]): FootpathRect[] => [
+    { xMin: -115.2, xMax: -111.5, zMin, zMax, kerbEdge: 'east' },
+    { xMin: -96.5, xMax: -93.6, zMin, zMax, kerbEdge: 'west' },
+  ]),
   { xMin: -115.2, xMax: -111.5, zMin: -57.8, zMax: -10.8, kerbEdge: 'east' },
   { xMin: -96.5, xMax: -93.6, zMin: -57.8, zMax: -10.8, kerbEdge: 'west' },
   { xMin: -16, xMax: 84, zMin: 185.8, zMax: 188.8, kerbEdge: 'south' },
@@ -830,7 +849,7 @@ export function getTerrainHeightAndSurface(
     return {
       height: baseHeight + 0.05 + gravelMicro - hole.dip,
       surface: 'macadam',
-      bumpAmplitude: 0.012 + hole.bumpBoost + harbourRailBumpAt(x, z), // U-059: rails along the quay
+      bumpAmplitude: 0.012 + hole.bumpBoost + harbourRailBumpAt(x, z) + railwayBumpAt(x, z), // U-059, C-026: rails
       rutPull: hole.rutBias,
     };
   }
@@ -923,6 +942,7 @@ function isBuiltOrRestrictedPoint(x: number, z: number): string | null {
     const c = WORLD_COLLIDERS[i];
     if (x >= c.minX && x <= c.maxX && z >= c.minZ && z <= c.maxZ) return `collider:${c.label || i}`;
   }
+  if (isNearRailway(x, z)) return 'railway';
   const s = getTerrainHeightAndSurface(x, z, true);
   if (s.surface !== 'grass') return `surface:${s.surface}`;
   return null;

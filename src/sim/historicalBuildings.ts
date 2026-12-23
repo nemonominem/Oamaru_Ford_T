@@ -401,4 +401,24 @@ export const OAMARU_HISTORICAL_BUILDINGS: HistoricalBuilding[] = [
     approachZ: -124,
     approachYaw: Math.PI,
   },
+  {
+    id: 'thames-level-crossing',
+    name: 'Thames Street Level Crossing',
+    yearBuilt: 'Photographed in use, 1911',
+    architect: 'New Zealand Railways',
+    style: 'Main South Line, 3 ft 6 in gauge, on the level',
+    streetLocation: 'Lower Thames Street, by the Itchen Street corner',
+    uniqueFeatures: [
+      'Rails laid flush in the road: no bridge over the street',
+      'Crossing keepers worked it until 1963',
+      'Trains from the south once backed from here into the first station, by 1914 the goods office',
+    ],
+    description:
+      'The railway between Christchurch and Dunedin crossed lower Thames Street here on the level, with a keeper to hold the road traffic. The keeper’s hut and the exact line of the track are our reconstruction.',
+    x: -92.6,
+    z: -108.7,
+    approachX: -102,
+    approachZ: -116,
+    approachYaw: 0,
+  },
 ];

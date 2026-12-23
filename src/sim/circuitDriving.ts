@@ -192,6 +192,26 @@ export function chooseLaneAndSpeed(
   return { targetLane: bestLane, targetSpeed };
 }
 
+/**
+ * C-026: a driver held at a closed level crossing. `holdSpeed` brings him to the stop line; anyone who waits (or
+ * moves) ahead in his lane brings him to a stop behind them instead, and he keeps his lane while he stands.
+ */
+export function holdBehindQueue(
+  me: CircuitDriver,
+  users: readonly RoadUserAhead[],
+  plan: { targetLane: number; targetSpeed: number },
+  holdSpeed: number,
+  nose: number
+): { targetLane: number; targetSpeed: number } {
+  let cap = Math.min(holdSpeed, plan.targetSpeed);
+  for (const o of users) {
+    if (o.isStatic || o.fwdArc <= 0 || Math.abs(o.lane - me.curLane) > o.r + me.radius) continue;
+    const tail = o.r > 1 ? 2.6 : o.r;
+    cap = Math.min(cap, o.speed + Math.sqrt(3.2 * Math.max(0, o.fwdArc - nose - tail - 0.8)));
+  }
+  return { targetLane: cap < 0.6 ? me.curLane : plan.targetLane, targetSpeed: cap };
+}
+
 /** Move one driver on by `dtStep`, easing towards `targetLane`, and turn it the way it goes. */
 export function advanceAlongCircuit(
   curProgress: number,
