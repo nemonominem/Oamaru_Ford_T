@@ -92,7 +92,8 @@
       "H-081: Wikipedia, List of New Zealand freight wagons",
       "H-081: The Plains Vintage Railway, Freight wagons (LA 13498: \"Coal and Lime to Timber, Wool Bales\")",
       "H-082: Te Ara, photograph 18550 \"Loading a railway wagon\" (c.1920, Addington insulated wagons)",
-      "H-082: Culture Waitaki 101477 (Wool industry, Railway in North Otago, early 1900s). Papers Past texts read through the DigitalNZ API, 19 Dec 2026"
+      "H-082: Culture Waitaki 101477 (Wool industry, Railway in North Otago, early 1900s). Papers Past texts read through the DigitalNZ API, 19 Dec 2026",
+      "H-083: makers' listings of crosswise (1913-25) and lengthwise (1911-13) reproduction boards"
     ]
   },
   "findings": [
@@ -2461,15 +2462,24 @@
       "domain": "9. Vehicles and the Ford T",
       "topic": "Ford T",
       "claim": "1914 Model T lamps, script and running boards",
-      "status": "verified (US spec); inferred (tail lamp side on a right-hand-drive car)",
+      "status": "verified (US spec); inferred (tail lamp on the driver's side); unverified (a Canadian car's lettering)",
       "status_class": "verified",
-      "detail": "Head lamps burn acetylene gas made by a carbide generator on the running board and led to them by tube; electric head lamps came with the 1915 models. Head lamps, side lamps and tail lamp are black with brass trim; side and tail lamps burn kerosene, and the tail lamp has a red lens astern and a clear one inboard for the number plate. The Ford script is stamped on the brass radiator. Running boards are pressed steel with a raised diamond pattern and the Ford script (larger than on later boards); which way it reads is not recorded. The rear lamp bracket drawn in December 1914 could be reversed for left- or right-hand drive, so the lamp is taken to sit on the driver's side. Not found: wording on Canadian boards and radiators, so none is shown. Used by src/sim/modelTFittings.ts",
+      "detail": "Lamps are black with brass trim, made by E&J, Brown, Corcoran or Victor. Head lamps burn acetylene from a carbide generator on the running board, led to them by rubber tube; electric head lamps came with the 1915 models. Side and tail lamps burn kerosene; the tail lamp has a red lens. Owners describe a round Brown tail lamp with a clear lens inboard for the number plate, on the left of US (left-hand-drive) cars. A lamp and plate bracket drawn in December 1914 for 1915 models could be built for left- or right-hand drive, so a right-hand-drive car is taken to carry the lamp on its own driver's side. The Ford script is on the brass radiator. Running boards are pressed steel with a raised diamond pattern and the script across the board from 1913 (lengthwise before); which way up it faced is not recorded. US radiators and boards also said Made in USA; the Canadian wording is not found, so the game shows none. Used by src/sim/modelTFittings.ts",
       "sources": [
         {
           "label": "fordmodelt.net/1914.htm",
           "type": "other",
           "links": [
             "https://fordmodelt.net/1914.htm"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "fordmodelt.net/1913.htm",
+          "type": "other",
+          "links": [
+            "https://fordmodelt.net/1913.htm"
           ],
           "findings": [],
           "needs_link": false
@@ -2493,13 +2503,20 @@
           "needs_link": false
         },
         {
-          "label": "mtfca.com forum topics on 1914 side lights and 1913-25 running boards (owners, weak)",
+          "label": "mtfca.com forum topic on 1914 side lights (owners, weak)",
           "type": "other",
           "links": [
             "https://mtfca.com"
           ],
           "findings": [],
           "needs_link": false
+        },
+        {
+          "label": "makers' listings of crosswise (1913-25) and lengthwise (1911-13) reproduction boards",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
         }
       ],
       "duplicate_id": false

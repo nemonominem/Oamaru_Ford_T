@@ -120,6 +120,15 @@ test('C-131 part 2b: lamps, generator, Ford script and running boards', async ()
     assert.ok(b['side-lamp'].max.x > 0.6 && b['side-lamp'].min.x < -0.6, 'side lamps on both ends of the dash');
     assert.ok(b['tail-lamp'].max.z < -1.36 && b['tail-lamp'].max.x < -0.2, 'tail lamp at the back, driver side');
 
+    // Nothing floats: pins join fork (inner radius 0.114) and drum (0.1), brackets join dash (z 0.19) and side lamps,
+    // and the hose lies on the board, not in it.
+    const { FITTINGS } = await import('../src/sim/modelTFittings.ts');
+    const pin = b['head-lamp-pin'].max.x - FITTINGS.headLamp.x;
+    assert.ok(pin > 0.114 && pin - 0.03 < 0.1, 'head lamp pins reach from fork to drum');
+    assert.ok(b['side-lamp-bracket'].min.z < 0.19, 'side lamp bracket meets the dash');
+    assert.ok(b['side-lamp-bracket'].max.z > FITTINGS.sideLamp.z - FITTINGS.sideLamp.depth / 2, 'and the lamp');
+    assert.ok(b['gas-hose'].min.y > FITTINGS.runningBoard.top - 0.0015, `hose on the board: ${b['gas-hose'].min.y}`);
+
     // Lamps are dark until lit, then the gas and kerosene ones burn together; only the two gas lamps throw light.
     const glows = () => {
       const out = [];
@@ -143,9 +152,11 @@ test('C-131 part 2b: lamps, generator, Ford script and running boards', async ()
     assert.ok(script.min.y > 1.06 && script.max.y < 1.17, `script in the top tank band: ${script.min.y} to ${script.max.y}`);
     assert.ok(Math.abs(script.min.z - 1.385) < 1e-3 && script.max.z - script.min.z > 0.003, 'raised on the shell face');
 
-    // G11: boards from mudguard to mudguard, raised tread, script reading from outside on both sides.
+    // G11: boards from mudguard to mudguard, raised tread, the script across them (1913 on; lengthwise before).
     assert.ok(b['running-board'].max.z > 0.7 && b['running-board'].min.z < -0.75, 'boards meet the mudguards');
     assert.ok(b['running-board-tread'].max.y - b['running-board'].max.y > 0.003, 'raised diamonds');
+    const word = b['running-board-script'];
+    assert.ok(word.max.z - word.min.z < 0.1 && word.max.x < 0.76, 'script runs across the board and fits it');
     assert.ok(b['running-board-script'].max.y > b['running-board-tread'].max.y, 'script stands above the tread');
 
     // Merged by layer and kept low-sided: the views' draw call and triangle budgets have little room.

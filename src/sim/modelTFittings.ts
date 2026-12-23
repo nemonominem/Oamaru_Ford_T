@@ -25,11 +25,12 @@ export const FITTINGS = {
   tailLamp: { x: -0.4, y: 0.79, z: -1.43, radius: 0.043, redLens: 0.038 },
   /** Acetylene generator on the left running board, between the doors. */
   generator: { x: 0.665, z: -0.53, lowerRadius: 0.055, lowerHeight: 0.16, upperRadius: 0.042, upperHeight: 0.1 },
-  /** Pressed-steel boards from mudguard to mudguard, with raised diamonds around a plain panel for the script. */
+  /** Pressed-steel boards from mudguard to mudguard, with raised diamonds either side of a plain band for the script. */
   runningBoard: {
     x: 0.64, top: 0.4075, width: 0.24, thickness: 0.035, zFront: 0.72, zRear: -0.76,
     diamond: { across: 0.056, along: 0.078, ridgeWidth: 0.008, ridgeHeight: 0.0035, border: 0.012 },
-    script: { z: -0.02, length: 0.3, panelMargin: 0.025, relief: 0.0045 },
+    /** Across the board, as on boards from 1913 (lengthwise before); which way up it faced is not recorded. */
+    script: { z: -0.02, length: 0.18, panelMargin: 0.022, relief: 0.0045 },
   },
   /** Script stamped on the radiator's top tank, in the band between the honeycomb and the shell's crown. */
   radiatorScript: { y: 1.121, z: 1.385, length: 0.19, relief: 0.004 },
@@ -160,7 +161,7 @@ function scriptGeometry(length: number, relief: number, per: number): THREE.Buff
   return facets(out);
 }
 
-/** Raised diamond tread for a board `width` across (X) and `length` along (Z), lying on y 0, clear of the panel. */
+/** Raised diamond tread for a board `width` across (X) and `length` along (Z), lying on y 0, clear of the script's band. */
 function diamondTread(width: number, length: number, panel: { z: number; halfX: number; halfZ: number }): THREE.BufferGeometry {
   const { across, along, ridgeWidth, ridgeHeight, border } = FITTINGS.runningBoard.diamond;
   const maxX = width / 2 - border;
@@ -217,7 +218,7 @@ export function buildTouringFittings(mats: FittingMaterials, track: Track): Tour
   const red: Layer = { name: 'red-glass', material: redGlass };
   // Darker than the shell, as the stamping's shadowed edges read, or the word is lost in the polish.
   const stamped: Layer = { name: 'radiator-script', material: std({ color: 0x7a5420, roughness: 0.42, metalness: 0.8 }) };
-  // Only the plain slabs cast a shadow: everything else falls inside the car's own and would be drawn twice for nothing.
+  // Only the slabs cast a shadow. The lamps' would be drawn a second time and the triangle budget has no room for it.
   const slab: Layer = { name: 'running-boards', material: mats.boards, castShadow: true };
   const relief: Layer = { name: 'running-board-relief', material: mats.boards };
 
@@ -231,7 +232,7 @@ export function buildTouringFittings(mats: FittingMaterials, track: Track): Tour
   // The cone's point is +Y; turned so it sits at the lamp (local z -3.1) and the beam opens towards +Z.
   coneGeo.rotateX(-Math.PI / 2);
   const coneMat = track(beamMaterial());
-  const bowlGeo = track(lathe([[0.002, -0.055], [0.045, -0.047], [0.08, -0.018], [0.097, 0.036]]));
+  const bowlGeo = track(lathe([[0.002, -0.055], [0.045, -0.047], [0.08, -0.018], [0.097, 0.036], [0.0965, 0.056]]));
   bowlGeo.rotateX(Math.PI / 2);
   for (const side of [-1, 1]) {
     const hx = side * headLamp.x;
@@ -240,14 +241,17 @@ export function buildTouringFittings(mats: FittingMaterials, track: Track): Tour
     bin.add(name, black, lathe([[0.001, -0.087], [0.05, -0.08], [0.088, -0.04], [0.1, 0], [0.1, 0.048]]), [hx, hy, hz], FORWARD);
     bin.add(name, brass, lathe([[0.1, 0.04], [0.114, 0.044], [0.113, 0.063], [0.101, 0.068], [0.094, 0.056]]), [hx, hy, hz], FORWARD);
     bin.add(name, brass, new THREE.CylinderGeometry(0.104, 0.104, 0.05, 8, 1, true, Math.PI * 0.68, Math.PI * 0.64), [hx, hy, hz - 0.004], FORWARD);
-    bin.add(name, brass, cylinder(0.036, 0.042, 0.03, 10, true), [hx, hy + 0.114, hz - 0.004]);
+    bin.add(name, brass, cylinder(0.036, 0.044, 0.054, 10, true), [hx, hy + 0.102, hz - 0.004]);
     bin.add(name, black, cylinder(0.031, 0.031, 0.012, 10, true), [hx, hy + 0.134, hz - 0.004]);
     bin.add(name, brass, lathe([[0.031, -0.001], [0.045, 0.002], [0.032, 0.013], [0.001, 0.019]], 10), [hx, hy + 0.139, hz - 0.004]);
     // Burner: stem from the bottom of the bowl, forked to two jets.
     bin.add(name, brass, cylinder(0.004, 0.005, 0.07, 4, true), [hx, hy - 0.05, hz + 0.008]);
     bin.add(name, brass, new THREE.TorusGeometry(0.012, 0.003, 3, 6, Math.PI), [hx, hy - 0.003, hz + 0.008], [0, 0, Math.PI]);
     bin.add(name, glass, new THREE.CircleGeometry(0.096, 18), [hx, hy, hz + 0.056]);
-    // Fork: half ring under the lamp on a stalk down to the frame.
+    // Fork: half ring under the lamp on a stalk down to the frame, holding the drum by a pin on each side.
+    for (const end of [-1, 1]) {
+      bin.add('head-lamp-pin', black, cylinder(0.006, 0.006, 0.03, 6, true), [hx + end * 0.11, hy, hz], [0, 0, Math.PI / 2]);
+    }
     bin.add('head-lamp-fork', black, new THREE.TorusGeometry(0.121, 0.007, 4, 8, Math.PI), [hx, hy, hz], [0, 0, Math.PI]);
     bin.add('head-lamp-fork', black, tube([[hx, hy - 0.121, hz], [hx, hy - 0.2, hz - 0.01], [hx - side * 0.04, hy - 0.36, hz - 0.03], [side * 0.35, 0.45, hz - 0.05]], 0.009, 6));
 
@@ -284,8 +288,8 @@ export function buildTouringFittings(mats: FittingMaterials, track: Track): Tour
   bin.add('gas-generator', brass, new THREE.BoxGeometry(0.034, 0.006, 0.01), [gen.x, crown + 0.05, gen.z]);
   bin.add('gas-generator', brass, cylinder(0.006, 0.006, 0.04, 4, true), [gen.x, waist + 0.03, gen.z + gen.upperRadius + 0.014], FORWARD);
   bin.add('gas-hose', black, tube([
-    [gen.x, waist + 0.03, gen.z + 0.075], [gen.x - 0.05, waist - 0.05, gen.z + 0.13], [0.545, boardTop + 0.012, gen.z + 0.26],
-    [0.54, boardTop + 0.012, 0.1], [0.54, boardTop + 0.012, 0.6], [0.4, 0.5, 0.92], [0.4, 0.64, 1.18], [headLamp.x, headLamp.y - 0.1, headLamp.z - 0.03],
+    [gen.x, waist + 0.03, gen.z + 0.075], [gen.x - 0.05, waist - 0.05, gen.z + 0.13], [0.545, boardTop + 0.02, gen.z + 0.26],
+    [0.54, boardTop + 0.012, gen.z + 0.4], [0.54, boardTop + 0.012, 0.25], [0.54, boardTop + 0.014, 0.6], [0.4, 0.5, 0.92], [0.4, 0.64, 1.18], [headLamp.x, headLamp.y - 0.1, headLamp.z - 0.03],
   ], 0.007, 22));
   bin.add('gas-hose', brass, tube([
     [headLamp.x, headLamp.y - 0.1, headLamp.z - 0.01], [0.45, 0.62, 1.37], [0.34, 0.482, 1.405], [0, 0.478, 1.408],
@@ -319,8 +323,8 @@ export function buildTouringFittings(mats: FittingMaterials, track: Track): Tour
     bin.add(name, brass, cylinder(0.034, 0.034, 0.005), [lx, head + 0.024, lz]);
     bin.add(name, black, cylinder(0.023, 0.023, 0.018, 10, true), [lx, head + 0.035, lz]);
     bin.add(name, brass, lathe([[0.022, -0.001], [0.03, 0.003], [0.001, 0.015]], 10), [lx, head + 0.044, lz]);
-    // Bracket to the dash end (its front face is z 0.19, its edge x 0.532).
-    bin.add('side-lamp-bracket', black, new THREE.BoxGeometry(0.05, 0.03, 0.012), [side * 0.535, ly - 0.01, lz - sl.depth / 2 + 0.002]);
+    // Bracket from the dash end (its front face is z 0.19, its edge x 0.532) to the back of the lamp.
+    bin.add('side-lamp-bracket', black, new THREE.BoxGeometry(0.05, 0.03, 0.024), [side * 0.535, ly - 0.01, 0.196]);
   }
 
   // Kerosene tail lamp: round black body on the back panel, red lens astern, a clear one inboard for the plate.
@@ -341,20 +345,19 @@ export function buildTouringFittings(mats: FittingMaterials, track: Track): Tour
   const rs = FITTINGS.radiatorScript;
   bin.add('radiator-script', stamped, scriptGeometry(rs.length, rs.relief, 3), [0, rs.y, rs.z]);
 
-  // Running boards. The script reads from outside the car on both sides (its direction on the real boards is not
-  // recorded in H-083). Baked in the chassis frame because the mud tint reads the vertex height.
+  // Running boards, with the script across a plain band, read from behind the car. Baked in the chassis frame because
+  // the mud tint reads the vertex height.
   const rb = FITTINGS.runningBoard;
   const length = rb.zFront - rb.zRear;
   const midZ = (rb.zFront + rb.zRear) / 2;
   const scriptHeight = (rb.script.length * (FORD_SCRIPT_BOUNDS.maxY - FORD_SCRIPT_BOUNDS.minY)) / (FORD_SCRIPT_BOUNDS.maxX - FORD_SCRIPT_BOUNDS.minX);
-  const panel = { z: rb.script.z - midZ, halfX: scriptHeight / 2 + rb.script.panelMargin * 0.6, halfZ: rb.script.length / 2 + rb.script.panelMargin };
-  for (const side of [-1, 1]) {
-    const x = side * rb.x;
+  const band = { z: rb.script.z - midZ, halfX: rb.width / 2 - rb.diamond.border, halfZ: scriptHeight / 2 + rb.script.panelMargin };
+  for (const x of [-rb.x, rb.x]) {
     bin.add('running-board', slab, new THREE.BoxGeometry(rb.width, rb.thickness, length), [x, rb.top - rb.thickness / 2, midZ]);
-    bin.add('running-board-tread', relief, diamondTread(rb.width, length, panel), [x, rb.top, midZ]);
-    // Laid flat (its face up), then turned so its foot is towards the outside edge.
+    bin.add('running-board-tread', relief, diamondTread(rb.width, length, band), [x, rb.top, midZ]);
+    // Laid flat with its face up, then turned so its foot is towards the back of the car.
     const word = scriptGeometry(rb.script.length, rb.script.relief, 2).rotateX(-Math.PI / 2);
-    bin.add('running-board-script', relief, word, [x, rb.top, rb.script.z], [0, (side * Math.PI) / 2, 0]);
+    bin.add('running-board-script', relief, word, [x, rb.top, rb.script.z], [0, Math.PI, 0]);
   }
 
   group.add(...bin.meshes(track));

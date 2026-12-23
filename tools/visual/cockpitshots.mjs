@@ -34,8 +34,8 @@ const SHOTS = [
   { name: 'chase-centre', label: 'Chase view', camera: 'chase', steer: 0, pitch: 0 },
   { name: 'orbit-side', label: 'Orbit view (side)', camera: 'orbit', steer: 0.3, pitch: 0 },
   { name: 'night-cockpit-idle', label: 'Driver view at night, idling', camera: 'cockpit', steer: 0, pitch: 0, night: true },
-  { name: 'night-cockpit-revs', label: 'Driver view at night, revving in neutral', camera: 'cockpit', steer: 0, pitch: 0, night: true, throttle: 0.7 },
-  { name: 'night-chase', label: 'Chase view at night, revving in neutral', camera: 'chase', steer: 0, pitch: 0, night: true, throttle: 0.7 },
+  { name: 'night-cockpit-revs', label: 'Driver view at night, revving in neutral', camera: 'cockpit', steer: 0, pitch: 0, night: true, throttle: 0.55 },
+  { name: 'night-chase', label: 'Chase view at night, revving in neutral', camera: 'chase', steer: 0, pitch: 0, night: true, throttle: 0.55 },
 ];
 
 // The car alone (tools/visual/rigbench): camera name, day or night.
@@ -90,8 +90,10 @@ for (const s of SHOTS) {
       // Standing on the same level street with the gas street lamps and windows out: the car's own lamps alone.
       Object.assign(st.car, { vx: 0, vz: 0, engineRunning: true, ignitionOn: true });
       if (shot.throttle) {
-        st.car.handThrottle = shot.throttle;
-        st.car.controls.handThrottle = shot.throttle;
+        // The hand throttle opens the engine in neutral only on the 1914 controls: 0.55 is about 1200 rpm, 30 mph in High.
+        st.view.controlMode = 'authentic';
+        Object.assign(st.car, { handThrottle: shot.throttle });
+        Object.assign(st.car.controls, { handThrottle: shot.throttle, handbrakePos: 1 });
       }
       Object.assign(st.light, { timePreset: 'night', timeHour: 23, gasStreetLampsLit: false, windowLightsLit: false, carLampsLit: true });
     }
