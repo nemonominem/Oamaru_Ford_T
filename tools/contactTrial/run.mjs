@@ -7,7 +7,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname } from 'node:path';
 
-const { CASES, LIMITS, drive, wallSweep, tyreProbes, vehicle } = await import('./scenes.mjs');
+const { CASES, LIMITS, drive, wallSweep, tyreProbes, propRest, vehicle } = await import('./scenes.mjs');
 const engine = process.argv[2] ?? 'builtin';
 const out = process.argv[3] ?? `contact-trial-${engine}.json`;
 
@@ -25,6 +25,7 @@ for (const c of CASES) {
   const world = makeWorld();
   const r = drive(world, c.scene);
   const row = { id: c.id, row: c.row, pass: c.pass(r), ...r };
+  if (c.scene.prop && world) row.rest = propRest(world, r.car, c.scene.prop);
   delete row.trace;
   delete row.car;
   delete row.obs;
@@ -101,5 +102,5 @@ writeFileSync(out, JSON.stringify(result, null, 1));
 const passed = result.cases.filter((c) => c.pass).length;
 console.log(`${engine}: ${passed} of ${result.cases.length} scenes pass; replay identical: ${result.replay.identical}; wall sweep ${result.sweep.over} of ${result.sweep.runs} over ${LIMITS.maxInsideM} m, worst ${result.sweep.worst} m`);
 for (const c of result.cases)
-  console.log(`${c.pass ? 'ok  ' : 'FAIL'} ${c.id.padEnd(30)} in ${String(c.inside).padEnd(7)} veh ${String(c.insideVehicle).padEnd(7)} touch@${c.speedAtTouchMph} -> ${c.speedAfterMph} mph  yaw ${c.end.yawDeg}  yawRate ${c.maxYawRate}  side ${c.maxSideways} ${c.obstacles.map((o) => `[moved ${o.movedM} m, ${o.turnedDeg} deg]`).join('')}${c.prop?.parts ? ' ' + c.prop.parts.map((p) => `(${p.movedM} m tip ${p.tippedDeg}${p.atRest ? '' : ' MOVING'})`).join('') : ''}`);
+  console.log(`${c.pass ? 'ok  ' : 'FAIL'} ${c.id.padEnd(30)} in ${String(c.inside).padEnd(7)} veh ${String(c.insideVehicle).padEnd(7)} touch@${c.speedAtTouchMph} -> ${c.speedAfterMph} mph  yaw ${c.end.yawDeg}  yawRate ${c.maxYawRate}  side ${c.maxSideways} ${c.obstacles.map((o) => `[moved ${o.movedM} m, ${o.turnedDeg} deg]`).join('')}${c.prop?.parts ? ' ' + c.prop.parts.map((p) => `(${p.movedM} m tip ${p.tippedDeg}${p.atRest ? '' : ' MOVING'})`).join('') : ''}${c.rest ? ` rest ${c.rest.atRest} gap ${c.rest.nearestToCarM} aside ${c.rest.asideM} road ${c.rest.partsOnRoad}/${c.rest.parts}` : ''}`);
 console.log(JSON.stringify({ sweep: result.sweep, tyres: result.tyres, replay: result.replay, cost: result.cost }));

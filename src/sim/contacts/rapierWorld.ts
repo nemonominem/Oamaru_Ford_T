@@ -49,8 +49,8 @@ export const CRASH = {
   propRestitution: 0.25,
   noseFriction: 0.12,
   massKg: { car: TRACTION_BRAKE_TABLE.massKg, dray: 1500, cask: 200 },
-  /** How a shoved vehicle comes to rest: tyres scrub sideways, roll and brake along, and stop the spin. */
-  shove: { sideMps2: 6, alongMps2: 2.5, yawRps2: 7 },
+  /** How a shoved vehicle comes to rest: tyres scrub sideways, roll and brake along (a parked car has its brake on), and stop the spin. */
+  shove: { sideMps2: 6, alongMps2: 2.5, parkedAlongMps2: 4.5, yawRps2: 7 },
   /** How its driver brings it back to the line. */
   recover: { mps: 0.7, radps: 0.5, minSpeedMps: 0.4 },
   /** Vehicles further than this from the car are left out of the solve. */
@@ -69,10 +69,10 @@ const BODY_LOW = 0.15;
 const BODY_HALF_H = 0.6;
 const WALL_HALF_H = 60;
 /**
- * What loose props meet: the car's plan with its corners taken off, from 0.2 m up. A square-fronted box would push a crate
- * down the street like a plough; radiator, wheels and mudguards throw it over and to one side.
+ * What loose props meet: the car's plan with its corners taken off and its face raked back, from 0.2 m up. A square upright
+ * box would push a churn down the street like a plough; axle, wheels and mudguards take its feet away and throw it aside.
  */
-const NOSE = { low: 0.2, high: 1.3, corner: 0.42, tip: 0.35 };
+const NOSE = { low: 0.2, high: 1.3, corner: 0.42, tip: 0.12, rake: 0.4 };
 
 const CAR = 1, FIXED = 2, VEHICLE = 4, PROP = 8, GROUND = 16;
 const groups = (is: number, meets: number): number => ((is << 16) | meets) >>> 0;
@@ -161,13 +161,14 @@ export function createRapierWorld(): RapierContactWorld {
   );
 
   const nosePoints: number[] = [];
-  for (const y of [NOSE.low, NOSE.high])
-    for (const [end, back] of [[MODEL_T_FOOTPRINT.front, NOSE.corner], [-MODEL_T_FOOTPRINT.rear, -NOSE.corner]])
-      for (const side of [-1, 1])
-        nosePoints.push(
-          side * MODEL_T_FOOTPRINT.halfWidth * NOSE.tip, y - BODY_LOW - BODY_HALF_H, end,
-          side * MODEL_T_FOOTPRINT.halfWidth, y - BODY_LOW - BODY_HALF_H, end - back
-        );
+  for (const [height, rake] of [[NOSE.low, 0], [NOSE.high, NOSE.rake]])
+    for (const end of [1, -1])
+      for (const side of [1, -1]) {
+        const y = height - BODY_LOW - BODY_HALF_H;
+        const reach = (end > 0 ? MODEL_T_FOOTPRINT.front : MODEL_T_FOOTPRINT.rear) - rake;
+        const wide = side * MODEL_T_FOOTPRINT.halfWidth;
+        nosePoints.push(wide * NOSE.tip, y, end * reach, wide, y, end * (reach - NOSE.corner));
+      }
   const carNose = world.createCollider(
     solid(lib.ColliderDesc.convexHull(new Float32Array(nosePoints))!, CRASH.noseFriction, GROUPS.carNose)
       .setFrictionCombineRule(lib.CoefficientCombineRule.Min),
@@ -508,7 +509,7 @@ export function createRapierWorld(): RapierContactWorld {
 function scrub(o: DynamicObstacle, s: Shove, dt: number): void {
   const yaw = o.yaw ?? 0;
   const [fx, fz] = [Math.sin(yaw), Math.cos(yaw)];
-  const along = toward0(s.vx * fx + s.vz * fz, CRASH.shove.alongMps2 * dt);
+  const along = toward0(s.vx * fx + s.vz * fz, (o.kind === 'parked-car' ? CRASH.shove.parkedAlongMps2 : CRASH.shove.alongMps2) * dt);
   const side = toward0(s.vx * fz - s.vz * fx, CRASH.shove.sideMps2 * dt);
   s.vx = along * fx + side * fz;
   s.vz = along * fz - side * fx;

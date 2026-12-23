@@ -74,9 +74,10 @@ function insideStatics(car, mode, loose) {
 /**
  * Drive one scene. Returns what happened, plus the trace of the car every tick for the replay check.
  * `at`: {x, z, yaw, mph}; `obstacles`: () => obstacle[]; `each`: called after every tick with the car, obstacles, tick and lines.
+ * `brakeAfterTouchS`: the driver brakes this long after the first touch.
  * `resume`: carry on from a saved moment instead of `at` ({ car, obs, lines, contacts }, plain JSON as a replay would hold it).
  */
-export function drive(world, { at, obstacles = () => [], controls = CONTROLS, env = ENV, secs = 3, mode = 'pre-race', each, resume }) {
+export function drive(world, { at, obstacles = () => [], controls = CONTROLS, env = ENV, secs = 3, mode = 'pre-race', each, resume, brakeAfterTouchS }) {
   const car = createInitialVehicleState({ bestLapSec: null });
   const v = at.mph / MPH;
   const dir = at.travel ?? at.yaw;
@@ -113,8 +114,9 @@ export function drive(world, { at, obstacles = () => [], controls = CONTROLS, en
   for (let i = 0; i < n; i++) {
     const before = Math.hypot(car.vx, car.vz);
     const t0 = performance.now();
+    const braking = brakeAfterTouchS !== undefined && seen.firstTouchS !== null && i * DT > seen.firstTouchS + brakeAfterTouchS;
     tickCarAndContacts(world, car, obs, hooks, (mover) =>
-      stepVehiclePhysics(car, { ...controls }, 'standard', env, DT, mode, false, mover)
+      stepVehiclePhysics(car, { ...controls, brakePedal: braking }, 'standard', env, DT, mode, false, mover)
     );
     seen.contactMs += performance.now() - t0;
     seen.ticks += 1;
@@ -210,8 +212,28 @@ for (const o of ROAD_OBSTRUCTIONS)
     const road = roadHalf(o.x, o.z)[0];
     const alongX = !road || road.xMax - road.xMin > road.zMax - road.zMin;
     const at = alongX ? { x: o.x - 7, z: o.z + 0.25, yaw: E, mph } : { x: o.x + 0.25, z: o.z - 7, yaw: 0, mph };
-    add(`prop-${o.id.slice(4)}-${mph}mph`, 'C-098', { at, secs: 6, controls: COAST, prop: o.id, propKind: o.kind }, outside);
+    add(`prop-${o.id.slice(4)}-${mph}mph`, 'C-098', { at, secs: 10, controls: COAST, brakeAfterTouchS: 0.6, prop: o.id, propKind: o.kind }, outside);
   }
+
+/**
+ * Where a struck prop lies once the driver has braked: whether every part is at rest, how far the nearest is from the car, and
+ * how many parts lie on a road at all (the row asks for none on the road ribbon; every prop here starts on one).
+ */
+export function propRest(world, car, id) {
+  const parts = world.loosePropPoses().filter((p) => p.id === id);
+  return {
+    atRest: parts.every((p) => world.looseAtRest(id, p.part)),
+    nearestToCarM: round(Math.min(...parts.map((p) => Math.hypot(p.x - car.x, p.z - car.z))), 2),
+    partsOnRoad: parts.filter((p) => roadHalf(p.x, p.z).length > 0).length,
+    parts: parts.length,
+    lowestY: round(Math.min(...parts.map((p) => p.y)), 2),
+    asideM: parts.map((p) => {
+      const start = ROAD_OBSTRUCTIONS.find((o) => o.id === id);
+      const f = [Math.sin(car.yaw), Math.cos(car.yaw)];
+      return round(Math.abs((p.x - start.x) * f[1] - (p.z - start.z) * f[0]), 2);
+    }),
+  };
+}
 
 /** U-051 at large: seeded approaches to every building front, some with a parked car in the way. */
 export function wallSweep(makeWorld, count = 240) {

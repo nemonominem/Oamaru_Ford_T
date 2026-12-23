@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-const { CASES, drive, wallSweep } = await import('../tools/contactTrial/scenes.mjs');
+const { CASES, drive, propRest, wallSweep } = await import('../tools/contactTrial/scenes.mjs');
 const { loadRapier, createRapierWorld } = await import('../src/sim/contacts/rapierWorld.ts');
 const { contactEngineFromUrl } = await import('../src/sim/contacts/loadContactWorld.ts');
 await loadRapier();
@@ -44,14 +44,14 @@ test('C-098: a struck rival, a parked car and the car itself all give way, and t
 
 test('C-098: a crate no longer stops the car dead, and no prop is jammed in the ground', () => {
   for (const c of CASES.filter((k) => k.scene.prop && k.id.endsWith('20mph'))) {
-    const r = run(c.scene);
-    const moved = r.props.filter((p) => p.id === c.scene.prop && p.moved);
-    assert.ok(moved.length > 0, `${c.id}: moved`);
+    const world = createRapierWorld();
+    const r = drive(world, c.scene);
+    const rest = propRest(world, r.car, c.scene.prop);
+    const moved = world.loosePropPoses().some((p) => p.id === c.scene.prop && p.moved);
+    world.dispose();
+    assert.ok(moved, `${c.id}: moved`);
     assert.ok(r.speedAfterMph > 2, `${c.id}: ${r.speedAtTouchMph} to ${r.speedAfterMph} mph`);
-    for (const p of moved) {
-      assert.ok(p.y > -2, `${c.id}: fell through the ground`);
-      const o = r.props.find((q) => q.id === p.id && q.part === p.part);
-      assert.ok(Math.hypot(o.x - r.end.x, o.z - r.end.z) > 2.2, `${c.id}: still pushed along by the car`);
-    }
+    assert.ok(rest.atRest, `${c.id}: comes to rest ${JSON.stringify(rest)}`);
+    assert.ok(rest.lowestY > -2, `${c.id}: fell through the ground`);
   }
 });

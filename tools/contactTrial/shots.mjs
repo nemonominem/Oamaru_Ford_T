@@ -17,7 +17,7 @@ const SCENES = {
   crate: { x: -41, z: 5.1, yaw: E, mph: 20, frames: 24, every: 6 },
   churns: { x: 99.35, z: 37, yaw: 0, mph: 18, frames: 24, every: 6 },
   parked: { x: 42, z: 4.0, yaw: E, mph: 20, frames: 24, every: 6 },
-  wall: { x: -64, z: -5.2, yaw: Math.PI - 0.7, mph: 18, frames: 24, every: 6 },
+  wall: { x: -150.5, z: 27, yaw: -E - 0.65, mph: 18, frames: 24, every: 6 },
   rival: { behind: 'car-roadster', gap: 9, mph: 25, frames: 24, every: 6 },
 };
 const name = process.argv[2];
@@ -30,7 +30,7 @@ const browser = await chromium.launch({
 });
 const summary = {};
 for (const engine of ['builtin', 'rapier']) {
-  const page = await browser.newPage({ viewport: { width: 640, height: 400 } });
+  const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
   await page.goto(`${BASE_URL}/?qa=1&contacts=${engine}`, { waitUntil: 'load' });
@@ -48,6 +48,7 @@ for (const engine of ['builtin', 'rapier']) {
     const st = JSON.parse(JSON.stringify(q.captureState()));
     Object.assign(st.car, { x: at.x, z: at.z, yaw: at.yaw, speedMph: s.mph, speedMps: s.mph / 2.23694, vx: undefined, vz: undefined, gear: 'HIGH', yawRate: 0, steerAngle: 0 });
     st.view.showHUD = false;
+    st.view.cameraMode = 'orbit';
     const res = await q.loadScenario(st);
     if (res && res.ok === false) throw new Error(res.error);
     q.contactLog(true);
@@ -63,7 +64,7 @@ for (const engine of ['builtin', 'rapier']) {
       return { x: c.x, z: c.z, yaw: c.yaw, mph: c.speedMph };
     }, scene.every);
     track.push(car);
-    const jpeg = await page.screenshot({ type: 'jpeg', quality: 60, timeout: 90_000 });
+    const jpeg = await page.screenshot({ type: 'jpeg', quality: 55, timeout: 90_000 });
     writeFileSync(`${OUT}/${name}-${engine}-${String(f).padStart(2, '0')}.jpg`, jpeg);
     const b64 = jpeg.toString('base64');
     console.log(`SHOT-BEGIN ${name}-${engine}-${String(f).padStart(2, '0')}`);
