@@ -3,6 +3,7 @@ import { STEERING_MOUNT, STEERING_WHEEL, buildSteeringWheel, columnAxis, wheelCe
 import { KiwiDriverRig, createCharacterPool } from './characterModels';
 import { loadModel } from './assetModels';
 import { adoptSkinnedDriver } from './driverRig';
+import { buildTouringFittings, type LampState } from './modelTFittings';
 
 export type ModelTInstrumentKey =
   | 'ignition'
@@ -47,6 +48,10 @@ export interface ModelTRig {
   setHighlightedInstrument: (key: ModelTInstrumentKey | null, elapsed: number) => void;
   /** C-131 G12: the canvas top is up (rain, snow) or folded behind the rear seat (fine weather). */
   setTopUp: (up: boolean) => void;
+  /** C-131 G8: gas head lamps, kerosene side and tail lamps, all lit together. */
+  setLamps: (state: LampState) => void;
+  /** Bounds of each named fitting (lamps, generator, script, boards) in the chassis frame. */
+  fittingBounds: Record<string, THREE.Box3>;
   setOccupantMode: (mode: 'player-driver' | 'arthur-driver' | 'handover', isFirstPerson: boolean) => void;
   updateOccupants: (
     speedMps: number,
@@ -346,7 +351,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
     [0.0045, 0.0234],
     [0.0, 0.0236],
   ].map(([r, y]) => new THREE.Vector2(r, y));
-  const capDome = new THREE.Mesh(track(new THREE.LatheGeometry(capProfile, 20)), polishedBrass);
+  const capDome = new THREE.Mesh(track(new THREE.LatheGeometry(capProfile, 14)), polishedBrass);
   radCap.add(capDome);
   const finShape = new THREE.Shape();
   finShape.moveTo(0, 0);
@@ -556,7 +561,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
     path.add(new THREE.LineCurve3(p(zFront - corner, yBottom), p(zBack + corner, yBottom)));
     path.add(new THREE.QuadraticBezierCurve3(p(zBack + corner, yBottom), p(zBack, yBottom), p(zBack, yBottom + corner)));
     path.add(new THREE.LineCurve3(p(zBack, yBottom + corner), p(zBack, yTop)));
-    return track(new THREE.TubeGeometry(path, 48, 0.0035, 5, false));
+    return track(new THREE.TubeGeometry(path, 28, 0.0035, 4, false));
   };
   const doorSpecs: [number, number][] = [
     [0.08, -0.4],
@@ -693,16 +698,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   };
   setTopUp(false);
 
-  // 6. Flared Mudguards (Fenders) & Running Boards (mud-tintable)
-  const rbGeo = track(new THREE.BoxGeometry(0.24, 0.035, 1.24));
-  const leftRB = new THREE.Mesh(rbGeo, fenderPaint);
-  leftRB.position.set(0.64, 0.39, -0.10);
-  leftRB.castShadow = true;
-  const rightRB = new THREE.Mesh(rbGeo, fenderPaint);
-  rightRB.position.set(-0.64, 0.39, -0.10);
-  rightRB.castShadow = true;
-  chassisGroup.add(leftRB, rightRB);
-
+  // 6. Flared mudguards (mud-tintable; the running boards are among the fittings below)
   const buildFender = (xPos: number, zCenter: number, isFront: boolean) => {
     const pts: THREE.Vector2[] = [];
     if (isFront) {
@@ -739,83 +735,10 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   buildFender(0.68, -1.27, false);
   buildFender(-0.68, -1.27, false);
 
-  // 7. Brass Headlamps & Kerosene Cowl Lamps
-  const headlights: [THREE.SpotLight, THREE.SpotLight] = [
-    new THREE.SpotLight(0xfff1c4, 0, 36, Math.PI / 5, 0.55, 1.6),
-    new THREE.SpotLight(0xfff1c4, 0, 36, Math.PI / 5, 0.55, 1.6),
-  ];
-  const bulbMat = track(
-    new THREE.MeshStandardMaterial({
-      color: 0xffe8a3,
-      emissive: 0xffc663,
-      emissiveIntensity: 0.4,
-      roughness: 0.2,
-    })
-  );
-  const headlightBulbs: THREE.Mesh[] = [];
-  const headlightCones: THREE.Mesh[] = [];
-  // ConeGeometry apex is +Y. rotateX(-π/2) sends +Y to −Z, so the lamp
-  // end is local z = −3.1 and the beam opens toward +Z (the bonnet).
-  const coneGeo = track(new THREE.ConeGeometry(0.55, 6.2, 14, 1, true));
-  coneGeo.rotateX(-Math.PI / 2);
-  const coneMat = track(
-    new THREE.MeshBasicMaterial({
-      color: 0xffe7b0,
-      transparent: true,
-      opacity: 0,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    })
-  );
-  coneMat.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vBeamLocal;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBeamLocal = position;');
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vBeamLocal;')
-      .replace(
-        '#include <opaque_fragment>',
-        `#include <opaque_fragment>
-float beamAlong = clamp((vBeamLocal.z + 3.1) / 6.2, 0.0, 1.0);
-float beamRadial = clamp(length(vBeamLocal.xy) / max(0.05, mix(0.06, 0.55, beamAlong)), 0.0, 1.0);
-float beamShaft = exp(-beamAlong * 1.15) * pow(1.0 - beamRadial, 1.45);
-gl_FragColor.a *= beamShaft;`
-      );
-  };
-  coneMat.customProgramCacheKey = () => 'headlight-beam';
-
-  [-0.36, 0.36].forEach((hx, idx) => {
-    const bucket = new THREE.Mesh(track(new THREE.CylinderGeometry(0.11, 0.08, 0.14, 16)), polishedBrass);
-    bucket.rotation.x = Math.PI / 2;
-    bucket.position.set(hx, 0.88, 1.38);
-    bucket.castShadow = true;
-    chassisGroup.add(bucket);
-
-    const lens = new THREE.Mesh(track(new THREE.CircleGeometry(0.095, 16)), bulbMat);
-    lens.position.set(hx, 0.88, 1.452);
-    chassisGroup.add(lens);
-    headlightBulbs.push(lens);
-
-    const cone = new THREE.Mesh(coneGeo, coneMat);
-    cone.position.set(hx, 0.78, 1.46 + 3.1);
-    cone.rotation.x = 0.1;
-    cone.visible = false;
-    chassisGroup.add(cone);
-    headlightCones.push(cone);
-
-    const spot = headlights[idx];
-    spot.position.set(hx, 0.88, 1.46);
-    spot.target.position.set(hx, 0.5, 12);
-    chassisGroup.add(spot, spot.target);
-  });
-
-  // Brass kerosene side lamps, on the dash sides now that there is no cowl (their 1914 style is G8, part 2)
-  [-0.58, 0.58].forEach((lx) => {
-    const lamp = new THREE.Mesh(track(new THREE.CylinderGeometry(0.045, 0.045, 0.12, 10)), polishedBrass);
-    lamp.position.set(lx, 0.98, 0.24);
-    chassisGroup.add(lamp);
-  });
+  // 7. Gas and kerosene lamps, generator, Ford script and running boards (C-131 G8, G10, G11)
+  const fittings = buildTouringFittings({ brass: polishedBrass, glass: glassMat, boards: fenderPaint }, track);
+  chassisGroup.add(fittings.group);
+  const { headlights, headlightBulbs, headlightCones } = fittings;
 
   // C-131 G9 (findings F-10, Gilles's reference photo): brass bulb horn on the driver's (right, -X) side, its tube
   // running forward along the hood below the side lamp to a flared bell, the black rubber bulb by the driver's hand.
@@ -970,9 +893,9 @@ gl_FragColor.a *= beamShaft;`
   chassisGroup.add(handbrakeLever);
 
   // 9. Four 30x3.5" Wooden Artillery Spoked Wheels
-  const tireGeo = track(new THREE.TorusGeometry(0.325, 0.055, 14, 32));
+  const tireGeo = track(new THREE.TorusGeometry(0.325, 0.055, 10, 32));
   tireGeo.rotateY(Math.PI / 2);
-  const rimGeo = track(new THREE.TorusGeometry(0.275, 0.022, 10, 28));
+  const rimGeo = track(new THREE.TorusGeometry(0.275, 0.022, 6, 28));
   rimGeo.rotateY(Math.PI / 2);
   const spokeGeo = track(new THREE.CylinderGeometry(0.011, 0.015, 0.52, 8));
   const hubGeo = track(new THREE.CylinderGeometry(0.052, 0.058, 0.14, 14));
@@ -1211,11 +1134,13 @@ gl_FragColor.a *= beamShaft;`
       brake: pedalBrake,
     },
     headlights,
-    headlightBulbs: headlightBulbs as [THREE.Mesh, THREE.Mesh],
-    headlightCones: headlightCones as [THREE.Mesh, THREE.Mesh],
+    headlightBulbs,
+    headlightCones,
     coolingFan,
     setHighlightedInstrument,
     setTopUp,
+    setLamps: fittings.setLamps,
+    fittingBounds: fittings.partBounds,
     setOccupantMode,
     updateOccupants,
     getSeatAuditRefs: () => ({

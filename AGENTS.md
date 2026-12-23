@@ -45,7 +45,8 @@ Each `.md` file has one clear responsibility. Keep them synchronized whenever fe
   - `fixedTicker.ts` (C-092): turns frames into whole 1/120 s ticks; one tick steps the car, its contacts, then the traffic.
   - `circuitDriving.ts` (C-092): lane and speed choice around other road users and movement along the circuit, plain numbers.
   - `trafficContacts.ts` (C-092): the car against vehicles, props, people and animals; the contact engine trial (C-098) replaces its inside.
-  - `modelTGeometry.ts`: Model T chassis, radiator honeycomb, hand-crank, suspension axles/differential, lamps, gauges.
+  - `modelTGeometry.ts`: Model T chassis, radiator honeycomb, hand-crank, suspension axles/differential, gauges.
+  - `modelTFittings.ts` & `fordScript.ts` (C-131 part 2b): lamps, gas generator, Ford script and running boards from one table (`FITTINGS`, `LAMP_LIGHT`), merged into one mesh per layer.
   - `oamaruWorld.ts` & `terrain.ts`: Oamaru Whitestone buildings (reflecting dry no-licence 1914 Oamaru), open shopfronts, raised-sash windows, period wall bills, Harbour/Thames/Itchen/Severn/Sumpter Wharf/Cape Wanbrow terrain (with `gravel` surface on Wanbrow climb/ridge), `1.067 m` (3 ft 6 in) NZR harbour siding rails (no road overbridge: H-017, U-053), grounded footpaths (`FOOTPATH_RECTS` + vertical kerb aprons), mode-filtered blockades (`getActiveColliderBounds`), potholes, flickering 1914 gas streetlamps, and telegraph/telephone poles with glass insulators (no urban tramway or municipal electric power lines).
   - `textures.ts`: Procedural weathered limestone, brick, macadam, cobbles, mud ruts, dry verge (`wornEarth`), tussock grass, period posters, and `cabbageTree` / `macrocarpa` foliage cards.
   - `outdoorSky.ts`, `heightFog.ts`, `waterSurface.ts`: Procedural sky-dome + outdoor PMREM, height-layered harbour mist, and animated South Pacific water shader.
