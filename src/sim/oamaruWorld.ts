@@ -4,6 +4,7 @@ import { RAIL_FLANGE_DEPTH, SHUNTER_CONSIST, findRailRig, poseRailRig, type Rail
 import { buildBoundaryFence } from './boundaryFence';
 import {
   FOOTPATH_RECTS,
+  THAMES_NORTH_WALK_SPANS,
   HARBOUR_PROMENADE_SPEC,
   HARBOUR_PROMENADE_SEGMENTS,
   RADIATOR_STANDPIPE,
@@ -23,7 +24,6 @@ import {
 } from './terrain';
 import type { FootprintAuditEntry } from './oamaruTraffic';
 import {
-  HARBOUR_RAIL_LENGTH,
   HARBOUR_SIDING_Z,
   NZR_HALF_GAUGE,
   SHUNTER_BOXES,
@@ -32,10 +32,14 @@ import {
   WHARF_BUFFER_X,
   WHARF_TRACK_Z,
   harbourRailAt,
-  harbourRailPoints,
   shunterArcLength,
   shunterTimeFor,
+  makeRailPath,
+  HARBOUR_RAIL_SEGMENTS,
+  type RailPath,
 } from './harbourRail';
+import { HARBOUR_LINK, KEEPER_HUT, LEVEL_CROSSING_ROADS, MAIN_LINE, MAIN_LINE_Z, type Railway } from './railway';
+import { buildKeeperHut } from './keeperHut';
 
 /** U-059: one part of the shunting train as the car meets it. */
 export interface TrainObstacle {
@@ -84,6 +88,8 @@ export interface OamaruWorldHandle {
   getTrainObstacles: (frameDt: number) => TrainObstacle[];
   /** C-098: the drawn group of each street prop, by ROAD_OBSTRUCTIONS id, for a contact world that knocks them about. */
   getRoadObstructionGroups: () => ReadonlyMap<string, THREE.Group>;
+  /** C-026: the train on the main line, as the railway has it (empty list: the line is clear). */
+  setMainLineTrain: (vehicles: ReturnType<Railway['vehicles']>, dir: number) => void;
   getFootprintEntries: () => readonly FootprintAuditEntry[];
   getWalkableMeshes: () => readonly THREE.Object3D[];
   getTussockCoords: () => readonly [number, number][];
@@ -516,7 +522,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   };
 
   const thamesGutterSpans: readonly [number, number][] = [
-    [-140, -77.6],
+    ...THAMES_NORTH_WALK_SPANS,
     [-57.8, -10.8],
     [10.8, 105],
   ];
@@ -1168,7 +1174,17 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   group.add(archGroup);
 
   // Harbour railway: NZR 3 ft 6 in (1.067 m) gauge (H-007), the siding and the line onto Sumpter Wharf (U-059)
-  const railMat = track(new THREE.MeshStandardMaterial({ color: 0x3f3a34, roughness: 0.42, metalness: 0.84 }));
+  // Drawn over the road surfaces, whose own depth offsets hid the flush rails from more than a few metres away.
+  const railMat = track(
+    new THREE.MeshStandardMaterial({
+      color: 0x3f3a34,
+      roughness: 0.42,
+      metalness: 0.84,
+      polygonOffset: true,
+      polygonOffsetFactor: -4,
+      polygonOffsetUnits: -4,
+    })
+  );
   const tieMat = track(new THREE.MeshStandardMaterial({ color: 0x3d2f22, roughness: 0.9 }));
   const bufferRedMat = track(new THREE.MeshStandardMaterial({ color: 0x7b2c25, roughness: 0.78 }));
   const dummy = new THREE.Object3D();
@@ -1176,7 +1192,6 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   // U-059: one harbour line (src/sim/harbourRail.ts): the old siding, a curve onto the quay, street running in the
   // setts, a tight curve through the Sumpter Wharf mouth and along the wharf to a buffer stop (H-008, H-073).
   // Rails stand on sleepers and ballast on the mud siding and the verge; in the setts and the planks they lie flush.
-  const railPts = harbourRailPoints(1.0);
   const isFlushRailGround = (x: number, z: number): boolean => {
     const surf = getTerrainHeightAndSurface(x, z, true).surface;
     return surf === 'cobbles' || surf === 'macadam' || surf === 'wharf' || surf === 'gravel';
@@ -1185,56 +1200,148 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     isFlushRailGround(x, z)
       ? getRenderedGroundHeight(x, z) + 0.012
       : getTerrainHeightAndSurface(x, z, false).height + 0.052;
-  const railRunGeo = track(new THREE.BoxGeometry(0.068, 0.052, 1));
-  // One instanced mesh for every rail length (one draw call; the reference-view budget counts draw calls).
-  const railRuns: THREE.Matrix4[] = [];
-  for (let i = 0; i < railPts.length - 1; i++) {
-    const a = railPts[i];
-    const b = railPts[i + 1];
+  // Only the faces that show: BoxGeometry's groups are +x, -x, +y, -y, +z, -z; the underside and the ends are left out.
+  const openBox = (w: number, h: number, d: number, keep: readonly number[]) => {
+    const geo = track(new THREE.BoxGeometry(w, h, d));
+    const idx = Array.from(geo.index!.array);
+    geo.setIndex(keep.flatMap((g) => idx.slice(g * 6, g * 6 + 6)));
+    geo.clearGroups();
+    return geo;
+  };
+  const railRunGeo = openBox(0.068, 0.052, 1, [0, 1, 2]);
+  const sleeperGeo = openBox(1.45, 0.04, 0.16, [2, 4, 5]);
+  /** Track is drawn in stretches of about this length, so what is out of view costs nothing. */
+  const TRACK_CHUNK_M = 90;
+  /** Rails and sleepers along one path (harbour line, main line, the link between them). */
+  const layTrack = (path: RailPath, name: string) => {
+    const addInstances = (geo: THREE.BufferGeometry, mat: THREE.Material, label: string, list: { s: number; m: THREE.Matrix4 }[]) => {
+      const chunks = new Map<number, THREE.Matrix4[]>();
+      for (const { s, m } of list) {
+        const k = Math.floor(s / TRACK_CHUNK_M);
+        chunks.set(k, [...(chunks.get(k) ?? []), m]);
+      }
+      for (const matrices of chunks.values()) {
+        const inst = new THREE.InstancedMesh(geo, mat, matrices.length);
+        matrices.forEach((m, i) => inst.setMatrixAt(i, m));
+        inst.computeBoundingSphere();
+        inst.receiveShadow = true;
+        inst.name = label;
+        group.add(inst);
+      }
+    };
+    const railPts = path.points(1.0);
+    const stepM = path.length / (railPts.length - 1);
+    const railRuns: { s: number; m: THREE.Matrix4 }[] = [];
     [-NZR_HALF_GAUGE, NZR_HALF_GAUGE].forEach((offset) => {
       // Each rail is offset along its own normal so the two stay 1.067 m apart through the curves.
-      const ax = a.x - a.tz * offset;
-      const az = a.z + a.tx * offset;
-      const bx = b.x - b.tz * offset;
-      const bz = b.z + b.tx * offset;
-      const len = Math.hypot(bx - ax, bz - az);
-      if (len < 0.05) return;
-      const h1 = railTopAt(ax, az);
-      const h2 = railTopAt(bx, bz);
-      dummy.position.set((ax + bx) * 0.5, (h1 + h2) * 0.5 - 0.02, (az + bz) * 0.5);
-      dummy.rotation.order = 'YXZ';
-      dummy.rotation.set(-Math.atan2(h2 - h1, len), Math.atan2(bx - ax, bz - az), 0);
-      dummy.scale.set(1, 1, Math.hypot(len, h2 - h1) + 0.04);
-      dummy.updateMatrix();
-      railRuns.push(dummy.matrix.clone());
+      const nodes = railPts.map((p) => {
+        const x = p.x - p.tz * offset;
+        const z = p.z + p.tx * offset;
+        return new THREE.Vector3(x, railTopAt(x, z), z);
+      });
+      for (let i = 0; i < nodes.length - 1; ) {
+        // One piece runs as far as it stays within 5 mm of every point of the track (8 m at most).
+        const a = nodes[i];
+        let j = i + 1;
+        for (let k = i + 2; k < nodes.length && k <= i + 8; k++) {
+          const line = new THREE.Line3(a, nodes[k]);
+          const near = new THREE.Vector3();
+          const fits = nodes.slice(i + 1, k).every((n) => line.closestPointToPoint(n, true, near).distanceTo(n) < 0.005);
+          if (!fits) break;
+          j = k;
+        }
+        const b = nodes[j];
+        const flat = Math.hypot(b.x - a.x, b.z - a.z);
+        if (flat > 0.05) {
+          dummy.position.set((a.x + b.x) * 0.5, (a.y + b.y) * 0.5 - 0.02, (a.z + b.z) * 0.5);
+          dummy.rotation.order = 'YXZ';
+          dummy.rotation.set(-Math.atan2(b.y - a.y, flat), Math.atan2(b.x - a.x, b.z - a.z), 0);
+          dummy.scale.set(1, 1, a.distanceTo(b) + 0.04);
+          dummy.updateMatrix();
+          railRuns.push({ s: i * stepM, m: dummy.matrix.clone() });
+        }
+        i = j;
+      }
     });
-  }
-  const railInst = new THREE.InstancedMesh(railRunGeo, railMat, railRuns.length);
-  railRuns.forEach((m, i) => railInst.setMatrixAt(i, m));
-  railInst.computeBoundingSphere();
-  railInst.receiveShadow = true;
-  railInst.name = 'harbour-rails';
-  group.add(railInst);
-  dummy.rotation.order = 'XYZ';
-  dummy.scale.set(1, 1, 1);
-  // Sleepers only where they show (siding and verge), every 1.6 m across the track.
-  const sleeperSpots: { x: number; z: number; yaw: number }[] = [];
-  for (let sl = 0.8; sl < HARBOUR_RAIL_LENGTH; sl += 1.6) {
-    const p = harbourRailAt(sl);
-    if (isFlushRailGround(p.x, p.z)) continue;
-    sleeperSpots.push({ x: p.x, z: p.z, yaw: Math.atan2(p.tx, p.tz) });
-  }
-  const sleeperGeo = track(new THREE.BoxGeometry(1.45, 0.04, 0.16));
-  const sleeperInst = new THREE.InstancedMesh(sleeperGeo, tieMat, sleeperSpots.length);
-  sleeperSpots.forEach((sp, i) => {
-    dummy.position.set(sp.x, getTerrainHeightAndSurface(sp.x, sp.z, false).height + 0.025, sp.z);
-    dummy.rotation.set(0, sp.yaw, 0);
+    dummy.rotation.order = 'XYZ';
     dummy.scale.set(1, 1, 1);
-    dummy.updateMatrix();
-    sleeperInst.setMatrixAt(i, dummy.matrix);
+    addInstances(railRunGeo, railMat, name, railRuns);
+    // Sleepers only where they show (siding and verge), every 1.6 m across the track.
+    const sleepers: { s: number; m: THREE.Matrix4 }[] = [];
+    for (let sl = 0.8; sl < path.length; sl += 1.6) {
+      const p = path.at(sl);
+      if (isFlushRailGround(p.x, p.z)) continue;
+      dummy.position.set(p.x, getTerrainHeightAndSurface(p.x, p.z, false).height + 0.025, p.z);
+      dummy.rotation.set(0, Math.atan2(p.tx, p.tz), 0);
+      dummy.updateMatrix();
+      sleepers.push({ s: sl, m: dummy.matrix.clone() });
+    }
+    addInstances(sleeperGeo, tieMat, `${name}-sleepers`, sleepers);
+  };
+  layTrack(makeRailPath(HARBOUR_RAIL_SEGMENTS), 'harbour-rails');
+  // C-026: the main line through the town and the harbour line's junction with it (src/sim/railway.ts).
+  layTrack(MAIN_LINE, 'main-line-rails');
+  layTrack(HARBOUR_LINK, 'harbour-link-rails');
+  // C-026: worn planks between and beside the rails across each carriageway. A flush rail is thinner than a pixel from
+  // a driver's seat 15 m off, so the planks are what shows a level crossing (their form is assumed, not sourced).
+  const PLANK_LEN = 2.5;
+  const PLANK_ROWS = [-0.94, -0.72, -0.34, -0.115, 0.115, 0.34, 0.72, 0.94];
+  const plankMat = track(
+    new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.95,
+      polygonOffset: true,
+      polygonOffsetFactor: -3,
+      polygonOffsetUnits: -3,
+    })
+  );
+  const planks: THREE.Matrix4[] = [];
+  LEVEL_CROSSING_ROADS.forEach(({ x: roadX, carriagewayHalf }) => {
+    const count = Math.round((carriagewayHalf * 2) / PLANK_LEN);
+    const len = (carriagewayHalf * 2) / count;
+    PLANK_ROWS.forEach((row) => {
+      for (let i = 0; i < count; i++) {
+        const x = roadX - carriagewayHalf + (i + 0.5) * len;
+        const z = MAIN_LINE_Z + row;
+        const yA = getRenderedGroundHeight(x - len * 0.49, z);
+        const yB = getRenderedGroundHeight(x + len * 0.49, z);
+        dummy.position.set(x, (yA + yB) * 0.5 + 0.008 - 0.02, z);
+        dummy.rotation.set(0, 0, Math.atan2(yB - yA, len * 0.98));
+        dummy.scale.set(len - 0.015, 1, 1);
+        dummy.updateMatrix();
+        planks.push(dummy.matrix.clone());
+      }
+    });
   });
-  sleeperInst.computeBoundingSphere();
-  group.add(sleeperInst);
+  dummy.rotation.set(0, 0, 0);
+  dummy.scale.set(1, 1, 1);
+  const deck = new THREE.InstancedMesh(openBox(1, 0.04, 0.2, [2]), plankMat, planks.length);
+  const plankTone = new THREE.Color();
+  planks.forEach((m, i) => {
+    deck.setMatrixAt(i, m);
+    // Each plank a little lighter or darker than the next, the same on every run.
+    deck.setColorAt(i, plankTone.setHex(0x64523d).multiplyScalar(0.8 + ((i * 37) % 11) * 0.04));
+  });
+  deck.computeBoundingSphere();
+  deck.receiveShadow = true;
+  deck.name = 'level-crossing-planks';
+  group.add(deck);
+
+  const hutPl = sampleFootprintGround(KEEPER_HUT.x, KEEPER_HUT.z, 1.9, 1.9, 0, 0.2);
+  const keeperHut = buildKeeperHut(track);
+  keeperHut.position.set(KEEPER_HUT.x, hutPl.floorY, KEEPER_HUT.z);
+  group.add(keeperHut);
+  worldFootprintEntries.push({
+    id: 'crossing-keeper-hut',
+    title: "Crossing keeper's hut",
+    kind: 'structure',
+    x: KEEPER_HUT.x,
+    z: KEEPER_HUT.z,
+    width: 1.9,
+    depth: 1.9,
+    yaw: 0,
+    group: keeperHut,
+  });
 
   // Heavy bolted timber buffer stops at both ends of the line (no dead-end rails): the siding's west end and
   // near the seaward end of Sumpter Wharf.
@@ -1354,7 +1461,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     return g;
   };
 
-  const trainVehicles = SHUNTER_CONSIST.map((spec, i) => {
+  const buildTrain = () => SHUNTER_CONSIST.map((spec, i) => {
     const vGroup = new THREE.Group();
     vGroup.name = `rail:${spec.id}`;
     const vehicle = {
@@ -1371,6 +1478,10 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     group.add(vGroup);
     return vehicle;
   });
+  const trainVehicles = buildTrain();
+  // C-026: goods trains and yard trips on the main line use the same engine class and wagons.
+  const mainTrain = buildTrain();
+  mainTrain.forEach((v) => (v.group.visible = false));
   const trainGroup = trainVehicles[0].group;
   const trainPose = trainVehicles[0].pose;
 
@@ -1378,10 +1489,12 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const steamPuffs: THREE.Mesh[] = [];
   const puffGeo = track(new THREE.SphereGeometry(0.24, 8, 6));
   for (let p = 0; p < 7; p++) {
-    const puff = new THREE.Mesh(puffGeo, steamPuffMat);
-    puff.position.set(0, 3.6 + p * 0.55, 2.5);
-    trainGroup.add(puff);
-    steamPuffs.push(puff);
+    for (const engine of [trainGroup, mainTrain[0].group]) {
+      const puff = new THREE.Mesh(puffGeo, steamPuffMat);
+      puff.position.set(0, 3.6 + p * 0.55, 2.5);
+      engine.add(puff);
+      steamPuffs.push(puff);
+    }
   }
   let trainRace = false;
   /** QA only (placeShunter): shifts the shunter's clock; 0 in play. */
@@ -4180,7 +4293,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   }
 
   // U-053 / H-017: no railway bridge over Thames/Severn Streets in 1914 Oamaru. Lower Thames Street
-  // crossed the railway on the level (H-014); the level crossing comes with C-026 part 2.
+  // crossed the railway on the level (H-014): src/sim/railway.ts.
 
   // ---------------------------------------------------------------------------
   // 5. 1914 Gas Street Lanterns, Trees & Seasonal Snow/Wetness Materials (H-003, H-009)
@@ -4320,8 +4433,15 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const treeCoords: [number, number][] = [
     [-190, -45], [-192, -10], [-190, 30], [-192, 72], [-174, 110],
     [76, 134], [42, 136], [-12, 138], [-65, 136], [-125, 136],
-    [112, 108], [115, 78], [58, -108], [18, -108], [-55, -108],
-    [-88, -108], [78, -104], [-188, -80], [-172, 145], [108, 135],
+    // C-026: four of these stood on or over the railway (z -104) and moved a few metres north.
+    [112, 108], [115, 78], [58, -110], [18, -114], [-55, -110],
+    [-48, -118], [78, -116], [-172, -84], [-172, 145], [108, 135],
+  ];
+  // C-026: macrocarpa shelter belts past the boundary fence, where the main line leaves the map at both ends.
+  // They are what a train goes behind. Our placement: no source for shelter belts at these spots (MOOD.md 3, U).
+  const shelterBelt: [number, number][] = [
+    ...[-98, -90, -82, -74, -66, -58, -50, -42, -34, -26, -18].map((z): [number, number] => [-196.5, z]),
+    ...[86, 78, 70, 62, 54, 46, 38, 30, 22].map((x): [number, number] => [x, -184]),
   ];
   const trunkMat = track(new THREE.MeshStandardMaterial({ color: 0x4e3e2d, roughness: 0.92 }));
   const cardMat = (map: THREE.Texture) =>
@@ -4351,7 +4471,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const cabbageGeo = uprightCard(3.6, 7.2);
   const macroGeo = uprightCard(10.4, 5.2);
   const cabbageCoords = treeCoords.filter((_, i) => i % 2 === 0);
-  const macroCoords = treeCoords.filter((_, i) => i % 2 === 1);
+  const macroCoords = [...treeCoords.filter((_, i) => i % 2 === 1), ...shelterBelt];
   const cabbageInst = new THREE.InstancedMesh(cabbageGeo, cabbageMat, cabbageCoords.length);
   const macroInst = new THREE.InstancedMesh(macroGeo, macrocarpaMat, macroCoords.length);
   cabbageInst.name = 'cabbage-cards';
@@ -4712,7 +4832,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       trainSpeed = Math.abs(trainVel) < 2 ? trainVel : 0;
       placeTrain();
       for (let i = 0; i < steamPuffs.length; i++) {
-        const phase = (elapsedTime * 0.85 + i / steamPuffs.length) % 1;
+        // Two engines, seven puffs each.
+        const phase = (elapsedTime * 0.85 + ((i >> 1) * 2) / steamPuffs.length) % 1;
         const puff = steamPuffs[i];
         puff.position.set(
           Math.sin(elapsedTime * 2.1 + i) * 0.25 * phase,
@@ -4751,6 +4872,16 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       }));
     },
     getRoadObstructionGroups: () => roadObstructionGroups,
+    setMainLineTrain: (vehicles, dir) => {
+      mainTrain.forEach((v, i) => {
+        const at = vehicles[i];
+        v.group.visible = Boolean(at);
+        if (!at) return;
+        v.group.position.set(at.x, railTopAt(at.x, at.z) + 0.006 - RAIL_FLANGE_DEPTH, at.z);
+        v.group.rotation.set(0, at.yaw, 0);
+        if (v.rig) poseRailRig(v.rig, (dir * at.s) / v.spec.wheelRadius);
+      });
+    },
     getFootprintEntries: (): readonly FootprintAuditEntry[] => worldFootprintEntries,
     setAtmosphereVisuals: (
       wetness: number,

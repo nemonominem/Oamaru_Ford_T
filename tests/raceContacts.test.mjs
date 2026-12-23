@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-const { PLAYERS, RACE_LIMITS, raceStart } = await import('../tools/contactTrial/race.mjs');
+const { PLAYERS, RACE_LIMITS, onTheRails, raceStart } = await import('../tools/contactTrial/race.mjs');
 const { loadRapier, createRapierWorld } = await import('../src/sim/contacts/rapierWorld.ts');
 await loadRapier();
 
@@ -42,3 +42,40 @@ test('C-098: the same race start replays the same', async () => {
   const b = await raceStart(createRapierWorld, 'rammer', 1914, 15);
   assert.deepEqual(a.trace, b.trace);
 });
+
+test('C-026 and C-098: a car on the rails is shoved along by the train, never into it, a wall or a post', () => {
+  const E = Math.PI / 2;
+  const failed = [];
+  for (const dir of [1, -1])
+    for (const [yaw, off, controls] of [[0, 0], [0, 1.5], [E, 0], [-E, 0.6], [0.7, 0], [E, 0, { throttleInput: 1, handbrakePos: 0 }], [-E, 0, { throttleInput: 1, handbrakePos: 0 }]]) {
+      const [today, r] = [() => null, createRapierWorld].map((make) => onTheRails(make, { yaw, off, dir, controls }));
+      for (const [name, q] of [['builtin', today], ['rapier', r]])
+        console.log(`${name.padEnd(7)} rails dir ${dir} yaw ${yaw.toFixed(1)} off ${off}${controls ? ' driving' : ''}: met ${q.met}, in train ${q.insideTrain.toFixed(4)} (${q.insideTrainAt ?? ''}; ${q.overTicks} ticks over), in wall ${q.insideStatic.toFixed(4)} ${q.insideWhat}, train ${q.fastestTrainMps.toFixed(1)} m/s, car up to ${q.fastestCarMps.toFixed(1)} m/s, end x ${q.end?.x.toFixed(1)} z ${q.end?.z.toFixed(1)}, train gone ${q.trainLeft}`);
+      if (!r.finite || r.insideTrain > RACE_LIMITS.maxInsideM || r.insideStatic > RACE_LIMITS.maxInsideM || r.jumpM > 0.2) failed.push({ dir, yaw, off, ...r });
+    }
+  assert.deepEqual(failed, []);
+});
+
+for (const player of ['racer', 'rammer'])
+  test(`C-026 and C-098: a race through the level crossings with trains running, player ${player}`, async () => {
+    const runs = [];
+    for (const seed of [1914, 7]) {
+      const today = await raceStart(() => null, player, seed, 200, true);
+      const r = await raceStart(createRapierWorld, player, seed, 200, true);
+      for (const [name, q] of [['builtin', today], ['rapier', r]])
+        console.log(`${line(name, q)}; train: touches ${q.trainTouches}, car in it ${q.insideTrain.toFixed(4)}, queue hits ${q.queueHits}, a vehicle in it ${q.rivalInTrain.toFixed(3)} for ${q.ranOver.toFixed(1)} s (${q.rivalInTrainWhat})`);
+      runs.push([today, r]);
+    }
+    for (const [today, r] of runs) {
+      assert.ok(r.finite);
+      assert.ok(r.insideStatic <= RACE_LIMITS.maxInsideM, `car ${r.insideStatic} m inside ${r.insideStaticWhat}`);
+      assert.ok(r.shovedInside <= RACE_LIMITS.maxInsideM, `${r.shovedInside} m, ${r.shovedInsideWhat}`);
+      assert.ok(r.insideTrain <= RACE_LIMITS.maxInsideM, `car ${r.insideTrain} m inside the train`);
+      assert.ok(r.insideVehicle < 0.03, `car ${r.insideVehicle} m inside a vehicle: ${r.insideVehicleWhat}`);
+      assert.ok(r.ranOver <= today.ranOver + 0.1, `a vehicle stood in the train for ${r.ranOver} s: ${r.rivalInTrainWhat}`);
+      r.rivals.forEach((v, i) => {
+        assert.ok(v.longestStopS <= Math.max(45, today.rivals[i].longestStopS + 1), `${v.id} stood ${v.longestStopS} s`);
+        assert.ok(v.wentM >= today.rivals[i].wentM * RACE_LIMITS.minRivalShare, `${v.id} went ${v.wentM} m, ${today.rivals[i].wentM} m on the built-in rules`);
+      });
+    }
+  });

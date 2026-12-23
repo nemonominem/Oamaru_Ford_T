@@ -30,11 +30,14 @@ import {
 import {
   advanceAlongCircuit,
   chooseLaneAndSpeed,
+  holdBehindQueue,
   noteRoadUser,
   shortestAngleDiff,
   type CircuitDriver,
   type RoadUserAhead,
 } from './circuitDriving';
+import { createCrossingKeeper } from './crossingKeeper';
+import { crossingHoldSpeed, roadDirZ, roadQueueSpeed, type LevelCrossing } from './railway';
 import { simRng } from './seededRng';
 import { updatesAt60Hz } from './fixedTicker';
 import { keepOutsideCar, stepChaserTowardCar, stepWalkerToward } from './pedestrianContact';
@@ -203,6 +206,8 @@ export interface PlayerTrafficContext {
   trialMode?: TrialMode;
   nightFactor?: number;
   lapCount?: number;
+  /** C-026: the level crossings, open or closed (railway.ts). Everyone on the road waits at a closed one. */
+  crossings?: readonly LevelCrossing[];
 }
 
 export interface SpatialTrafficAudioHints {
@@ -2377,6 +2382,14 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     });
   }
 
+  // C-026: the crossing keeper by his hut in Thames Street (H-014).
+  const keeperRig = createPedestrian('worker', 3);
+  addFootDisc(keeperRig.group);
+  group.add(keeperRig.group);
+  const keeper = createCrossingKeeper(keeperRig, track);
+  const keeperObsIndex = obstacles.length;
+  obstacles.push({ x: keeper.x, z: keeper.z, radius: 0.44, kind: 'pedestrian', restitution: 0.92 });
+
   // ---------------------------------------------------------------------------
   // 5. Higher-Definition Coastal Seagulls Wheeling Over Harbour & Sumpter Wharf
   // ---------------------------------------------------------------------------
@@ -3454,6 +3467,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     dropCooldown: 2.8,
   };
   const breweryObsIndex = obstacles.length;
+  /** The player's car as the brewery dray sees it in the queue at a closed crossing (C-026). */
+  const playerAsQueue = [{ x: -9999, z: -9999, radius: 1.7 }];
   obstacles.push({
     x: breweryDray.x,
     z: breweryDray.z,
@@ -4064,6 +4079,17 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       player?: PlayerTrafficContext
     ) => {
       const per60 = updatesAt60Hz(dt);
+      const crossings = player?.crossings ?? [];
+      const anyCrossingClosed = crossings.some((c) => c.closed);
+      keeper.update(
+        dt,
+        elapsed,
+        crossings.some((c) => c.id === 'thames' && c.closed),
+        player?.nightFactor ?? 0,
+        getRenderedGroundHeight
+      );
+      obstacles[keeperObsIndex].x = keeper.x;
+      obstacles[keeperObsIndex].z = keeper.z;
       // Animate cheering, conversing & watching citizens (plus solid collision recoil recovery)
       for (let i = 0; i < spectators.length; i++) {
         const sp = spectators[i];
@@ -4427,7 +4453,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           w.rightElbow.rotation.x = -0.45;
         } else {
           const unsteady = w.gait === 'unsteady';
-          const paused = unsteady && Math.sin(elapsed * 0.55 + w.phase) > 0.62;
+          const trainHold = crossingHoldSpeed(crossings, w.x, w.z, roadDirZ(fwdUZ), w.speed, 0.3);
+          const paused =
+            (unsteady && Math.sin(elapsed * 0.55 + w.phase) > 0.62) || (trainHold !== null && trainHold < 0.5);
           if (!paused) {
             w.progress += (w.speed / segLen) * dt * w.dir;
           }
@@ -4898,7 +4926,14 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           considerFrenetObstacle(piperProj.dist, piperProj.laneOffset, 0.55, 0.6);
         }
 
-        return chooseLaneAndSpeed(me, users);
+        const plan = chooseLaneAndSpeed(me, users);
+        if (!anyCrossingClosed) return plan;
+        // C-026: wait at the closed level crossing, behind whoever is already waiting in this lane.
+        const here = sampleCircuitLoop(myProgress, curLane);
+        const nose = selfType === 'dray' ? 3.4 : selfType === 'car' ? 2.0 : 1.1;
+        const speedNow = (selfType === 'dray' ? movingDrays : selfType === 'car' ? movingCars : selfType === 'cyclist' ? movingCyclists : raceAnimals)[selfIdx].curSpeedMps;
+        const hold = crossingHoldSpeed(crossings, here.x, here.z, roadDirZ(here.fz), speedNow, nose);
+        return hold === null ? plan : holdBehindQueue(me, users, plan, hold, nose);
       };
 
       // Animate moving horse-drawn grain dray with lookahead collision avoidance
@@ -5205,7 +5240,18 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         const prevVZ = breweryDray.z;
         const aheadInPath = Math.hypot(pX - breweryDray.x, pZ - breweryDray.z);
         const yieldForPlayer = aheadInPath < 8.5 && Math.sin(breweryDray.yaw) * (pX - breweryDray.x) + Math.cos(breweryDray.yaw) * (pZ - breweryDray.z) > 1.2;
-        const desiredDraySpd = yieldForPlayer ? 1.15 : breweryDray.speedMps;
+        const drayDirZ = roadDirZ(Math.cos(breweryDray.yaw));
+        const crossingHold = crossingHoldSpeed(crossings, breweryDray.x, breweryDray.z, drayDirZ, breweryDray.curSpeedMps, 3.4);
+        let desiredDraySpd = yieldForPlayer ? 1.15 : breweryDray.speedMps;
+        // Held at the crossing, the dray joins the queue: behind the others and behind the player's car.
+        if (crossingHold !== null) {
+          playerAsQueue[0].x = pX;
+          playerAsQueue[0].z = pZ;
+          const me = obstacles[breweryObsIndex];
+          const behind = (list: Parameters<typeof roadQueueSpeed>[0]) =>
+            roadQueueSpeed(list, me, breweryDray.x, breweryDray.z, drayDirZ, 3.4, 1.4);
+          desiredDraySpd = Math.min(desiredDraySpd, crossingHold, behind(obstacles), behind(playerAsQueue));
+        }
         breweryDray.curSpeedMps = THREE.MathUtils.damp(breweryDray.curSpeedMps, desiredDraySpd, 4.5, dt);
         breweryDray.shuttleDist = (breweryDray.shuttleDist + breweryDray.curSpeedMps * dt) % shuttle.totalLen;
         const dPos = shuttle.sample(breweryDray.shuttleDist);

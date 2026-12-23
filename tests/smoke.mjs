@@ -340,6 +340,113 @@ try {
     if (!(car.x + 1.74 < wagonRear + 0.35)) throw new Error(`car front ${(car.x + 1.74).toFixed(2)} inside the wagon (rear ${wagonRear.toFixed(2)})`);
   });
 
+  // C-026: the Thames Street level crossing. The train is put on the line with runTrain; the car is driven by keys.
+  await step('C-026 level crossing: open, held by the keeper, train passes, the road opens again', async () => {
+    const q = (fn, arg) => page.evaluate(fn, arg);
+    const res = await q(() => window.__oamaruQa.loadScenario('level-crossing'));
+    if (res && res.ok === false) throw new Error(`loadScenario level-crossing: ${res.error}`);
+    const both = async (name) => {
+      for (const [key, view] of [['Digit1', 'cockpit'], ['Digit2', 'chase']]) {
+        await page.keyboard.press(key);
+        await q(() => window.__oamaruQa.stepSim(2, 1 / 60));
+        await page.screenshot({ path: `${OUT}/${name}-${view}.png`, timeout: 90_000 }).catch(() => {});
+        await logShot(`${name}-${view}`);
+      }
+    };
+    await q(() => window.__oamaruQa.stepSim(6, 1 / 60));
+    await both('13-c026-open');
+    const parkedZ = await q(() => window.__oamaruQa.captureState().car.z);
+    if (!(await q(() => window.__oamaruQa.runTrain('yard-in-pm', 92)))) throw new Error('runTrain refused yard-in-pm');
+    await q(() => window.__oamaruQa.stepSim(330, 1 / 60));
+    let r = await q(() => window.__oamaruQa.railway());
+    if (!r.crossings[0].closed || !r.train.whistled) throw new Error(`not held: ${JSON.stringify(r.crossings[0])}`);
+    await both('14-c026-held');
+    for (let k = 0; k < 90; k++) {
+      await q(() => window.__oamaruQa.stepSim(15, 1 / 60));
+      r = await q(() => window.__oamaruQa.railway());
+      if (!r.vehicles.length || Math.abs(r.vehicles[1].x + 104) < 3) break;
+    }
+    if (!r.vehicles.length) throw new Error('the train never reached the road');
+    await both('15-c026-train');
+    let opened = -1;
+    for (let k = 0; k < 60 && opened < 0; k++) {
+      await q(() => window.__oamaruQa.stepSim(30, 1 / 60));
+      if (!(await q(() => window.__oamaruQa.railway())).crossings[0].closed) opened = k / 2;
+    }
+    if (opened < 0) throw new Error('the road never opened again');
+    const moved = Math.abs((await q(() => window.__oamaruQa.captureState().car.z)) - parkedZ);
+    if (moved > 0.5) throw new Error(`the parked car was shoved ${moved.toFixed(1)} m`);
+  });
+
+  await step('C-026 the train is solid to a car driven past the flag, and a car that stops for the flag gets across', async () => {
+    const q = (fn, arg) => page.evaluate(fn, arg);
+    const start = async () => {
+      const res = await q(() => window.__oamaruQa.loadScenario('level-crossing-drive'));
+      if (res && res.ok === false) throw new Error(`loadScenario level-crossing-drive: ${res.error}`);
+      await q(() => window.__oamaruQa.contactLog(true));
+      await q(() => window.__oamaruQa.runTrain('goods-up', 12));
+    };
+    const look = () =>
+      q(() => ({
+        car: window.__oamaruQa.captureState().car,
+        rail: window.__oamaruQa.railway(),
+        hits: window.__oamaruQa.contactLog().filter((e) => e.kind === 'vehicle' && e.actorType === null && Math.abs(e.z + 104) < 8),
+      }));
+    // 1. W held past the flag: the wagons are crossing when the car gets there, and it meets their side.
+    await start();
+    await page.keyboard.down('KeyW');
+    let s = null;
+    for (let k = 0; k < 60; k++) {
+      await q(() => window.__oamaruQa.stepSim(6, 1 / 60));
+      s = await look();
+      if (s.hits.length) break;
+    }
+    await logShot('16-c026-train-solid');
+    await page.keyboard.up('KeyW');
+    if (!s.hits.length) throw new Error(`no contact with the train; car at z ${s.car.z.toFixed(1)}, train ${JSON.stringify(s.rail.vehicles[0])}`);
+    // Its nose is about 1.7 m ahead of its centre and a wagon's side 1.1 m from the middle of the track.
+    console.log(`C-026 car met the train at x ${s.car.x.toFixed(2)}, z ${s.car.z.toFixed(2)}`);
+    if (s.car.z > -104 - 1.1 - 1.2) throw new Error(`car inside the train: z ${s.car.z.toFixed(2)}`);
+    // 2. S held from the start: the car stops short; when the road opens W takes it over the rails untouched.
+    await start();
+    await page.keyboard.down('KeyS');
+    for (let k = 0; k < 20; k++) {
+      await q(() => window.__oamaruQa.stepSim(6, 1 / 60));
+      s = await look();
+      if (s.car.speedMps < 0.3) break;
+    }
+    await page.keyboard.up('KeyS');
+    const stoppedAt = s.car.z;
+    if (stoppedAt > -110) throw new Error(`stopped at z ${stoppedAt.toFixed(1)}, past the flag`);
+    for (let k = 0; k < 80 && s.rail.crossings[0].closed; k++) {
+      await q(() => window.__oamaruQa.stepSim(30, 1 / 60));
+      s = await look();
+    }
+    await page.keyboard.down('KeyW');
+    for (let k = 0; k < 60 && s.car.z < -98; k++) {
+      await q(() => window.__oamaruQa.stepSim(15, 1 / 60));
+      s = await look();
+    }
+    await page.keyboard.up('KeyW');
+    console.log(`C-026 stopped at z ${stoppedAt.toFixed(1)}, then drove to z ${s.car.z.toFixed(1)}, contacts ${s.hits.length}`);
+    if (s.car.z < -98) throw new Error(`did not get across: z ${s.car.z.toFixed(1)}`);
+  });
+
+  await step('C-026 the keeper holds the racers', async () => {
+    const q = (fn, arg) => page.evaluate(fn, arg);
+    const res = await q(() => window.__oamaruQa.loadScenario('level-crossing-race'));
+    if (res && res.ok === false) throw new Error(`loadScenario level-crossing-race: ${res.error}`);
+    await q(() => window.__oamaruQa.runTrain('goods-up', 80));
+    await page.keyboard.down('KeyS');
+    await q(() => window.__oamaruQa.stepSim(420, 1 / 60));
+    await page.keyboard.up('KeyS');
+    const r = await q(() => window.__oamaruQa.railway());
+    if (!r.crossings[0].closed) throw new Error('the crossing is open in the Race');
+    await page.keyboard.press('Digit2');
+    await q(() => window.__oamaruQa.stepSim(2, 1 / 60));
+    await logShot('17-c026-race-held');
+  });
+
   // U-054: kiwi grudge with the car parked among the chasers. Real input: the handbrake is on from the
   // scenario and no key is pressed; the people are only watched, never moved by a hook.
   await step('U-054 kiwi grudge: chasers stop at the car side, nobody jumps, the parked car stays put', async () => {

@@ -1,6 +1,9 @@
 // U-059: the harbour line runs from the old siding along the quay and onto Sumpter Wharf (HISTORY.md H-008, H-073).
 // Pure checks under Node: harbourRail.ts + terrain.ts.
 import './setup-node.mjs';
+// The main line and its crossings run with this file, so package.json's test list stays as it is (C-026).
+import './railway.test.mjs';
+import './crossingTraffic.test.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
