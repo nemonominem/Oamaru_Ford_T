@@ -148,10 +148,17 @@ test('C-131 part 2b: lamps, generator, Ford script and running boards', async ()
     assert.ok(b['running-board-tread'].max.y - b['running-board'].max.y > 0.003, 'raised diamonds');
     assert.ok(b['running-board-script'].max.y > b['running-board-tread'].max.y, 'script stands above the tread');
 
-    // Merged by material: the fittings cost no more meshes than the parts list below.
+    // Merged by layer and kept low-sided: the views' draw call and triangle budgets have little room.
     let meshes = 0;
-    modelT.chassisGroup.getObjectByName('touring-fittings').traverse((o) => { if (o.isMesh) meshes++; });
-    assert.ok(meshes <= 11, `fittings use ${meshes} meshes`);
+    let triangles = 0;
+    modelT.chassisGroup.getObjectByName('touring-fittings').traverse((o) => {
+      if (!o.isMesh || modelT.headlightCones.includes(o)) return;
+      meshes++;
+      triangles += (o.geometry.index ?? o.geometry.attributes.position).count / 3;
+    });
+    console.log(`fittings: ${meshes} meshes, ${triangles} triangles`);
+    assert.ok(meshes <= 10, `fittings use ${meshes} meshes`);
+    assert.ok(triangles <= 4800, `fittings use ${triangles} triangles (tools/visual/budget-baseline.json)`);
     modelT.dispose();
   } finally {
     restore();

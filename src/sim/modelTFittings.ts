@@ -2,11 +2,12 @@
 // tail lamps, the Ford script and the running boards. HISTORY.md H-083; gaps G8, G10 and G11 of the qa branch's
 // research/model-t-1914-2026-12-18/findings.md.
 //
-//   FITTINGS (numbers)  ->  part builders  ->  PartBin (one merged mesh per material)  ->  chassis group
+//   FITTINGS (numbers)  ->  part builders  ->  PartBin (one merged mesh per layer)  ->  chassis group
 //
 // To move or resize something, change FITTINGS; to change how the lamps burn, change LAMP_LIGHT. Every part is baked
-// in the chassis frame (+X the car's left, +Y up, +Z forward) and merged with the others of its material, so all the
-// fittings cost about as many draw calls as the plain cylinders they replaced. PartBin records each part's bounds
+// in the chassis frame (+X the car's left, +Y up, +Z forward) and merged with the others of its layer, so all the
+// fittings cost about as many draw calls as the plain cylinders they replaced. Triangles are budgeted
+// (tools/visual/budget-baseline.json), so round parts use as few sides as they can. PartBin records each part's bounds
 // under a name, and tests/modelTouring.test.mjs checks those against the body and the C-123 car footprint.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -27,7 +28,7 @@ export const FITTINGS = {
   /** Pressed-steel boards from mudguard to mudguard, with raised diamonds around a plain panel for the script. */
   runningBoard: {
     x: 0.64, top: 0.4075, width: 0.24, thickness: 0.035, zFront: 0.72, zRear: -0.76,
-    diamond: { across: 0.048, along: 0.066, ridgeWidth: 0.008, ridgeHeight: 0.0035, border: 0.012 },
+    diamond: { across: 0.056, along: 0.078, ridgeWidth: 0.008, ridgeHeight: 0.0035, border: 0.012 },
     script: { z: -0.02, length: 0.3, panelMargin: 0.025, relief: 0.0045 },
   },
   /** Script stamped on the radiator's top tank, in the band between the honeycomb and the shell's crown. */
@@ -68,12 +69,20 @@ export interface TouringFittings {
 type Track = <T extends { dispose: () => void }>(item: T) => T;
 type Vec3 = readonly [number, number, number];
 
-/** Collects geometry by material and merges each collection into one mesh, remembering every part's bounds. */
+/** One merged mesh of the fittings: what it is made of and how it is drawn. */
+interface Layer {
+  name: string;
+  material: THREE.Material;
+  castShadow?: boolean;
+  renderOrder?: number;
+}
+
+/** Collects geometry by layer and merges each layer into one mesh, remembering every part's bounds. */
 class PartBin {
   readonly bounds: Record<string, THREE.Box3> = {};
-  private readonly byMaterial = new Map<THREE.Material, THREE.BufferGeometry[]>();
+  private readonly layers = new Map<Layer, THREE.BufferGeometry[]>();
 
-  add(part: string, material: THREE.Material, geometry: THREE.BufferGeometry, at: Vec3 = [0, 0, 0], rot: Vec3 = [0, 0, 0]) {
+  add(part: string, layer: Layer, geometry: THREE.BufferGeometry, at: Vec3 = [0, 0, 0], rot: Vec3 = [0, 0, 0]) {
     const flat = geometry.index ? geometry.toNonIndexed() : geometry;
     if (flat !== geometry) geometry.dispose();
     flat.applyMatrix4(
@@ -85,29 +94,30 @@ class PartBin {
     );
     flat.computeBoundingBox();
     (this.bounds[part] ??= new THREE.Box3()).union(flat.boundingBox!);
-    const list = this.byMaterial.get(material);
+    const list = this.layers.get(layer);
     if (list) list.push(flat);
-    else this.byMaterial.set(material, [flat]);
+    else this.layers.set(layer, [flat]);
   }
 
-  /** One mesh for everything collected under `material`. */
-  mesh(material: THREE.Material, name: string, track: Track, castShadow = false): THREE.Mesh {
-    const list = this.byMaterial.get(material) ?? [];
-    const mesh = new THREE.Mesh(track(mergeGeometries(list)), material);
-    list.forEach((g) => g.dispose());
-    mesh.name = name;
-    mesh.castShadow = castShadow;
-    return mesh;
+  meshes(track: Track): THREE.Mesh[] {
+    return [...this.layers].map(([layer, list]) => {
+      const mesh = new THREE.Mesh(track(mergeGeometries(list)), layer.material);
+      list.forEach((g) => g.dispose());
+      mesh.name = layer.name;
+      mesh.castShadow = layer.castShadow ?? false;
+      mesh.renderOrder = layer.renderOrder ?? 0;
+      return mesh;
+    });
   }
 }
 
 const FORWARD: Vec3 = [Math.PI / 2, 0, 0]; // a lathe or cylinder's +Y axis turned to +Z
-const lathe = (profile: readonly (readonly [number, number])[], segments = 24) =>
+const lathe = (profile: readonly (readonly [number, number])[], segments = 18) =>
   new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), segments);
-const cylinder = (top: number, bottom: number, height: number, segments = 14) =>
-  new THREE.CylinderGeometry(top, bottom, height, segments);
+const cylinder = (top: number, bottom: number, height: number, segments = 10, open = false) =>
+  new THREE.CylinderGeometry(top, bottom, height, segments, 1, open);
 const tube = (points: readonly Vec3[], radius: number, segments: number) =>
-  new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))), segments, radius, 6, false);
+  new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))), segments, radius, 4, false);
 
 /** Triangles with flat normals from a list of corner positions (three per triangle). */
 function facets(corners: number[]): THREE.BufferGeometry {
@@ -118,32 +128,30 @@ function facets(corners: number[]): THREE.BufferGeometry {
   return g;
 }
 
-/** The Ford script as raised metal in the XY plane, facing +Z, centred, `length` metres long. */
-function scriptGeometry(length: number, relief: number): THREE.BufferGeometry {
+/** The Ford script as raised metal in the XY plane, facing +Z, centred, `length` metres long, `per` facets a span. */
+function scriptGeometry(length: number, relief: number, per: number): THREE.BufferGeometry {
   const b = FORD_SCRIPT_BOUNDS;
   const k = length / (b.maxX - b.minX);
   const cx = (b.minX + b.maxX) / 2;
   const cy = (b.minY + b.maxY) / 2;
   const out: number[] = [];
   for (const stroke of FORD_SCRIPT_STROKES) {
-    const pts = sampleStroke(stroke).map(([x, y, w]) => [(x - cx) * k, (y - cy) * k, (w * k) / 2] as const);
-    // At each point: outer foot, inner crown, on both sides of the pen's path.
+    const pts = sampleStroke(stroke, per).map(([x, y, w]) => [(x - cx) * k, (y - cy) * k, (w * k) / 2] as const);
+    // At each point: the foot on either side of the pen's path and the crown along it.
     const rows = pts.map(([x, y, half], i) => {
       const a = pts[Math.max(0, i - 1)];
       const c = pts[Math.min(pts.length - 1, i + 1)];
       const len = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1;
       const nx = -(c[1] - a[1]) / len;
       const ny = (c[0] - a[0]) / len;
-      const crown = half * 0.62;
       return [
         [x + nx * half, y + ny * half, 0],
-        [x + nx * crown, y + ny * crown, relief],
-        [x - nx * crown, y - ny * crown, relief],
+        [x, y, relief],
         [x - nx * half, y - ny * half, 0],
       ];
     });
     for (let i = 0; i < rows.length - 1; i++) {
-      for (let e = 0; e < 3; e++) {
+      for (let e = 0; e < 2; e++) {
         const [p, q, r, s] = [rows[i][e], rows[i][e + 1], rows[i + 1][e + 1], rows[i + 1][e]];
         out.push(...p, ...q, ...r, ...p, ...r, ...s);
       }
@@ -158,10 +166,9 @@ function diamondTread(width: number, length: number, panel: { z: number; halfX: 
   const maxX = width / 2 - border;
   const maxZ = length / 2 - border;
   const out: number[] = [];
-  const allowed = (x: number, z: number) =>
-    Math.abs(x) <= maxX + 1e-6 && Math.abs(z) <= maxZ + 1e-6 && !(Math.abs(x) < panel.halfX && Math.abs(z - panel.z) < panel.halfZ);
   const ridge = (x0: number, z0: number, x1: number, z1: number) => {
     const len = Math.hypot(x1 - x0, z1 - z0);
+    if (len < ridgeWidth) return;
     const nx = (-(z1 - z0) / len) * (ridgeWidth / 2);
     const nz = ((x1 - x0) / len) * (ridgeWidth / 2);
     const [a, b] = [[x0, ridgeHeight, z0], [x1, ridgeHeight, z1]];
@@ -171,16 +178,20 @@ function diamondTread(width: number, length: number, panel: { z: number; halfX: 
       else out.push(...a, ...d, ...c, ...a, ...b, ...d);
     }
   };
-  // Lattice nodes on alternate half-steps; each edge runs to the next row, half a diamond to either side.
-  const rows = Math.floor((maxZ * 2) / (along / 2));
-  const cols = Math.ceil(width / across) + 1;
-  for (let j = 0; j < rows; j++) {
-    const z0 = -maxZ + (j * along) / 2;
-    for (let i = -cols; i <= cols; i++) {
-      const x0 = (i + (j % 2) / 2) * across;
-      for (const dx of [across / 2, -across / 2]) {
-        if (allowed(x0, z0) && allowed(x0 + dx, z0 + along / 2)) ridge(x0, z0, x0 + dx, z0 + along / 2);
-      }
+  // Two families of parallel ridges, z = z0 +- slope x, each cut to the board and around the panel.
+  const slope = along / across;
+  const reach = maxZ + slope * maxX;
+  for (const lean of [slope, -slope]) {
+    for (let z0 = -Math.floor(reach / along) * along; z0 <= reach; z0 += along) {
+      const span = (halfX: number, zMin: number, zMax: number): [number, number] => {
+        const xs = [(zMin - z0) / lean, (zMax - z0) / lean].sort((p, q) => p - q);
+        return [Math.max(-halfX, xs[0]), Math.min(halfX, xs[1])];
+      };
+      const [from, to] = span(maxX, -maxZ, maxZ);
+      if (to <= from) continue;
+      const [cutFrom, cutTo] = span(panel.halfX, panel.z - panel.halfZ, panel.z + panel.halfZ);
+      const pieces: [number, number][] = cutTo > cutFrom ? [[from, cutFrom], [cutTo, to]] : [[from, to]];
+      for (const [p, q] of pieces) if (q > p) ridge(p, z0 + lean * p, q, z0 + lean * q);
     }
   }
   return facets(out);
@@ -190,23 +201,25 @@ export function buildTouringFittings(mats: FittingMaterials, track: Track): Tour
   const group = new THREE.Group();
   group.name = 'touring-fittings';
   const bin = new PartBin();
-  const { brass, glass, boards } = mats;
 
-  const lampBlack = track(new THREE.MeshStandardMaterial({ color: 0x101011, roughness: 0.34, metalness: 0.2 }));
+  const std = (params: THREE.MeshStandardMaterialParameters) => track(new THREE.MeshStandardMaterial(params));
+  /** Silvered bowl of the gas lamps: the glow of the lit burner is its emissive term. */
+  const reflector = std({
+    color: 0xc9ccc8, emissive: 0xffc663, emissiveIntensity: 0, roughness: 0.22, metalness: 0.55, side: THREE.DoubleSide,
+  });
+  const flameGlass = std({ color: 0xb9b39c, emissive: 0xff9c38, emissiveIntensity: 0, roughness: 0.18, metalness: 0.1 });
+  const redGlass = std({ color: 0x8e1410, emissive: 0xff2412, emissiveIntensity: 0, roughness: 0.16, metalness: 0.1 });
+
+  const brass: Layer = { name: 'fittings-brass', material: mats.brass };
+  const black: Layer = { name: 'fittings-black', material: std({ color: 0x101011, roughness: 0.34, metalness: 0.2 }) };
+  const glass: Layer = { name: 'head-lamp-glass', material: mats.glass, renderOrder: 2 };
+  const flame: Layer = { name: 'kerosene-glass', material: flameGlass };
+  const red: Layer = { name: 'red-glass', material: redGlass };
   // Darker than the shell, as the stamping's shadowed edges read, or the word is lost in the polish.
-  const stampedBrass = track(new THREE.MeshStandardMaterial({ color: 0x7a5420, roughness: 0.42, metalness: 0.8 }));
-  /** Silvered reflector of the gas lamps: the glow of the lit burner is its emissive term. */
-  const reflector = track(
-    new THREE.MeshStandardMaterial({
-      color: 0xc9ccc8, emissive: 0xffc663, emissiveIntensity: 0, roughness: 0.22, metalness: 0.55, side: THREE.DoubleSide,
-    })
-  );
-  const flameGlass = track(
-    new THREE.MeshStandardMaterial({ color: 0xb9b39c, emissive: 0xff9c38, emissiveIntensity: 0, roughness: 0.18, metalness: 0.1 })
-  );
-  const redGlass = track(
-    new THREE.MeshStandardMaterial({ color: 0x8e1410, emissive: 0xff2412, emissiveIntensity: 0, roughness: 0.16, metalness: 0.1 })
-  );
+  const stamped: Layer = { name: 'radiator-script', material: std({ color: 0x7a5420, roughness: 0.42, metalness: 0.8 }) };
+  // Only the plain slabs cast a shadow: everything else falls inside the car's own and would be drawn twice for nothing.
+  const slab: Layer = { name: 'running-boards', material: mats.boards, castShadow: true };
+  const relief: Layer = { name: 'running-board-relief', material: mats.boards };
 
   // Gas head lamps: black drum, brass rim, chimney band and cap, silvered bowl with its burner behind clear glass.
   const { headLamp } = FITTINGS;
@@ -218,25 +231,25 @@ export function buildTouringFittings(mats: FittingMaterials, track: Track): Tour
   // The cone's point is +Y; turned so it sits at the lamp (local z -3.1) and the beam opens towards +Z.
   coneGeo.rotateX(-Math.PI / 2);
   const coneMat = track(beamMaterial());
-  const bowlGeo = track(lathe([[0.002, -0.055], [0.035, -0.05], [0.065, -0.034], [0.086, -0.006], [0.097, 0.036]]));
+  const bowlGeo = track(lathe([[0.002, -0.055], [0.045, -0.047], [0.08, -0.018], [0.097, 0.036]]));
   bowlGeo.rotateX(Math.PI / 2);
   for (const side of [-1, 1]) {
     const hx = side * headLamp.x;
     const { y: hy, z: hz } = headLamp;
     const name = 'head-lamp';
-    bin.add(name, lampBlack, lathe([[0.001, -0.087], [0.035, -0.084], [0.07, -0.066], [0.093, -0.03], [0.1, 0], [0.1, 0.048]]), [hx, hy, hz], FORWARD);
-    bin.add(name, brass, lathe([[0.1, 0.04], [0.112, 0.042], [0.115, 0.052], [0.112, 0.064], [0.102, 0.068], [0.095, 0.063], [0.095, 0.048]]), [hx, hy, hz], FORWARD);
-    bin.add(name, brass, new THREE.CylinderGeometry(0.104, 0.104, 0.05, 16, 1, true, Math.PI * 0.68, Math.PI * 0.64), [hx, hy, hz - 0.004], FORWARD);
-    bin.add(name, brass, cylinder(0.036, 0.042, 0.03), [hx, hy + 0.114, hz - 0.004]);
-    bin.add(name, lampBlack, cylinder(0.031, 0.031, 0.012), [hx, hy + 0.134, hz - 0.004]);
-    bin.add(name, brass, lathe([[0.044, 0], [0.045, 0.004], [0.034, 0.013], [0.012, 0.018], [0.001, 0.019]]), [hx, hy + 0.139, hz - 0.004]);
+    bin.add(name, black, lathe([[0.001, -0.087], [0.05, -0.08], [0.088, -0.04], [0.1, 0], [0.1, 0.048]]), [hx, hy, hz], FORWARD);
+    bin.add(name, brass, lathe([[0.1, 0.04], [0.114, 0.044], [0.113, 0.063], [0.101, 0.068], [0.094, 0.056]]), [hx, hy, hz], FORWARD);
+    bin.add(name, brass, new THREE.CylinderGeometry(0.104, 0.104, 0.05, 8, 1, true, Math.PI * 0.68, Math.PI * 0.64), [hx, hy, hz - 0.004], FORWARD);
+    bin.add(name, brass, cylinder(0.036, 0.042, 0.03, 10, true), [hx, hy + 0.114, hz - 0.004]);
+    bin.add(name, black, cylinder(0.031, 0.031, 0.012, 10, true), [hx, hy + 0.134, hz - 0.004]);
+    bin.add(name, brass, lathe([[0.031, -0.001], [0.045, 0.002], [0.032, 0.013], [0.001, 0.019]], 10), [hx, hy + 0.139, hz - 0.004]);
     // Burner: stem from the bottom of the bowl, forked to two jets.
-    bin.add(name, brass, cylinder(0.004, 0.005, 0.07, 6), [hx, hy - 0.05, hz + 0.008]);
-    bin.add(name, brass, new THREE.TorusGeometry(0.012, 0.003, 5, 8, Math.PI), [hx, hy - 0.003, hz + 0.008], [0, 0, Math.PI]);
-    bin.add(name, glass, new THREE.CircleGeometry(0.096, 24), [hx, hy, hz + 0.056]);
+    bin.add(name, brass, cylinder(0.004, 0.005, 0.07, 4, true), [hx, hy - 0.05, hz + 0.008]);
+    bin.add(name, brass, new THREE.TorusGeometry(0.012, 0.003, 3, 6, Math.PI), [hx, hy - 0.003, hz + 0.008], [0, 0, Math.PI]);
+    bin.add(name, glass, new THREE.CircleGeometry(0.096, 18), [hx, hy, hz + 0.056]);
     // Fork: half ring under the lamp on a stalk down to the frame.
-    bin.add('head-lamp-fork', lampBlack, new THREE.TorusGeometry(0.121, 0.007, 6, 16, Math.PI), [hx, hy, hz], [0, 0, Math.PI]);
-    bin.add('head-lamp-fork', lampBlack, tube([[hx, hy - 0.121, hz], [hx, hy - 0.2, hz - 0.01], [hx - side * 0.04, hy - 0.36, hz - 0.03], [side * 0.35, 0.45, hz - 0.05]], 0.009, 12));
+    bin.add('head-lamp-fork', black, new THREE.TorusGeometry(0.121, 0.007, 4, 8, Math.PI), [hx, hy, hz], [0, 0, Math.PI]);
+    bin.add('head-lamp-fork', black, tube([[hx, hy - 0.121, hz], [hx, hy - 0.2, hz - 0.01], [hx - side * 0.04, hy - 0.36, hz - 0.03], [side * 0.35, 0.45, hz - 0.05]], 0.009, 6));
 
     const bowl = new THREE.Mesh(bowlGeo, reflector);
     bowl.name = 'head-lamp-reflector';
@@ -263,32 +276,32 @@ export function buildTouringFittings(mats: FittingMaterials, track: Track): Tour
   const boardTop = FITTINGS.runningBoard.top;
   const waist = boardTop + gen.lowerHeight;
   const crown = waist + gen.upperHeight;
-  bin.add('gas-generator', lampBlack, cylinder(gen.lowerRadius, gen.lowerRadius, gen.lowerHeight, 18), [gen.x, boardTop + gen.lowerHeight / 2, gen.z]);
-  bin.add('gas-generator', brass, cylinder(gen.lowerRadius + 0.003, gen.lowerRadius + 0.003, 0.012, 18), [gen.x, waist - 0.004, gen.z]);
-  bin.add('gas-generator', lampBlack, cylinder(gen.upperRadius, gen.upperRadius, gen.upperHeight, 18), [gen.x, waist + gen.upperHeight / 2, gen.z]);
-  bin.add('gas-generator', brass, lathe([[gen.upperRadius + 0.002, 0], [gen.upperRadius + 0.002, 0.006], [0.02, 0.016], [0.02, 0.024], [0.001, 0.026]], 18), [gen.x, crown, gen.z]);
-  bin.add('gas-generator', brass, cylinder(0.004, 0.004, 0.026, 6), [gen.x, crown + 0.038, gen.z]);
+  bin.add('gas-generator', black, cylinder(gen.lowerRadius, gen.lowerRadius, gen.lowerHeight, 14, true), [gen.x, boardTop + gen.lowerHeight / 2, gen.z]);
+  bin.add('gas-generator', brass, cylinder(gen.lowerRadius + 0.003, gen.lowerRadius + 0.003, 0.012, 14), [gen.x, waist - 0.004, gen.z]);
+  bin.add('gas-generator', black, cylinder(gen.upperRadius, gen.upperRadius, gen.upperHeight, 14, true), [gen.x, waist + gen.upperHeight / 2, gen.z]);
+  bin.add('gas-generator', brass, lathe([[gen.upperRadius + 0.002, 0], [gen.upperRadius + 0.002, 0.006], [0.02, 0.018], [0.001, 0.026]], 14), [gen.x, crown, gen.z]);
+  bin.add('gas-generator', brass, cylinder(0.004, 0.004, 0.026, 4, true), [gen.x, crown + 0.038, gen.z]);
   bin.add('gas-generator', brass, new THREE.BoxGeometry(0.034, 0.006, 0.01), [gen.x, crown + 0.05, gen.z]);
-  bin.add('gas-generator', brass, cylinder(0.006, 0.006, 0.04, 6), [gen.x, waist + 0.03, gen.z + gen.upperRadius + 0.014], FORWARD);
-  bin.add('gas-hose', lampBlack, tube([
+  bin.add('gas-generator', brass, cylinder(0.006, 0.006, 0.04, 4, true), [gen.x, waist + 0.03, gen.z + gen.upperRadius + 0.014], FORWARD);
+  bin.add('gas-hose', black, tube([
     [gen.x, waist + 0.03, gen.z + 0.075], [gen.x - 0.05, waist - 0.05, gen.z + 0.13], [0.545, boardTop + 0.012, gen.z + 0.26],
     [0.54, boardTop + 0.012, 0.1], [0.54, boardTop + 0.012, 0.6], [0.4, 0.5, 0.92], [0.4, 0.64, 1.18], [headLamp.x, headLamp.y - 0.1, headLamp.z - 0.03],
-  ], 0.007, 40));
+  ], 0.007, 22));
   bin.add('gas-hose', brass, tube([
     [headLamp.x, headLamp.y - 0.1, headLamp.z - 0.01], [0.45, 0.62, 1.37], [0.34, 0.482, 1.405], [0, 0.478, 1.408],
     [-0.34, 0.482, 1.405], [-0.45, 0.62, 1.37], [-headLamp.x, headLamp.y - 0.1, headLamp.z - 0.01],
-  ], 0.005, 36));
+  ], 0.005, 22));
 
   // Kerosene side lamps: square black lanterns with brass-framed glass in front and outboard, a red jewel behind.
   const sl = FITTINGS.sideLamp;
   for (const side of [-1, 1]) {
     const [lx, ly, lz] = [side * sl.x, sl.y, sl.z];
     const name = 'side-lamp';
-    bin.add(name, lampBlack, new THREE.BoxGeometry(sl.width, sl.height, sl.depth), [lx, ly, lz]);
+    bin.add(name, black, new THREE.BoxGeometry(sl.width, sl.height, sl.depth), [lx, ly, lz]);
     const [paneW, paneH, frame] = [0.054, 0.066, 0.008];
     const outer = side * (sl.width / 2);
-    bin.add(name, flameGlass, new THREE.PlaneGeometry(paneW, paneH), [lx, ly, lz + sl.depth / 2 + 0.0015]);
-    bin.add(name, flameGlass, new THREE.PlaneGeometry(paneW, paneH), [lx + outer + side * 0.0015, ly, lz], [0, (side * Math.PI) / 2, 0]);
+    bin.add(name, flame, new THREE.PlaneGeometry(paneW, paneH), [lx, ly, lz + sl.depth / 2 + 0.0015]);
+    bin.add(name, flame, new THREE.PlaneGeometry(paneW, paneH), [lx + outer + side * 0.0015, ly, lz], [0, (side * Math.PI) / 2, 0]);
     for (const e of [-1, 1]) {
       const dy = (e * (paneH + frame)) / 2;
       const dw = (e * (paneW + frame)) / 2;
@@ -297,36 +310,36 @@ export function buildTouringFittings(mats: FittingMaterials, track: Track): Tour
       bin.add(name, brass, new THREE.BoxGeometry(0.008, frame, paneW + frame * 2), [lx + outer + side * 0.002, ly + dy, lz]);
       bin.add(name, brass, new THREE.BoxGeometry(0.008, paneH, frame), [lx + outer + side * 0.002, ly, lz + dw]);
     }
-    bin.add(name, redGlass, new THREE.SphereGeometry(0.01, 8, 6), [lx, ly, lz - sl.depth / 2]);
+    bin.add(name, red, new THREE.SphereGeometry(0.01, 6, 4), [lx, ly, lz - sl.depth / 2]);
     // Font below, two-tier chimney above.
     const [foot, head] = [ly - sl.height / 2, ly + sl.height / 2];
     bin.add(name, brass, cylinder(0.034, 0.034, 0.007), [lx, foot - 0.003, lz]);
-    bin.add(name, lampBlack, cylinder(0.031, 0.026, 0.03), [lx, foot - 0.021, lz]);
-    bin.add(name, lampBlack, cylinder(0.028, 0.036, 0.022), [lx, head + 0.011, lz]);
+    bin.add(name, black, cylinder(0.031, 0.026, 0.03, 10, true), [lx, foot - 0.021, lz]);
+    bin.add(name, black, cylinder(0.028, 0.036, 0.022, 10, true), [lx, head + 0.011, lz]);
     bin.add(name, brass, cylinder(0.034, 0.034, 0.005), [lx, head + 0.024, lz]);
-    bin.add(name, lampBlack, cylinder(0.023, 0.023, 0.018), [lx, head + 0.035, lz]);
-    bin.add(name, brass, lathe([[0.029, 0], [0.03, 0.004], [0.02, 0.012], [0.001, 0.015]], 14), [lx, head + 0.044, lz]);
+    bin.add(name, black, cylinder(0.023, 0.023, 0.018, 10, true), [lx, head + 0.035, lz]);
+    bin.add(name, brass, lathe([[0.022, -0.001], [0.03, 0.003], [0.001, 0.015]], 10), [lx, head + 0.044, lz]);
     // Bracket to the dash end (its front face is z 0.19, its edge x 0.532).
-    bin.add('side-lamp-bracket', lampBlack, new THREE.BoxGeometry(0.05, 0.03, 0.012), [side * 0.535, ly - 0.01, lz - sl.depth / 2 + 0.002]);
+    bin.add('side-lamp-bracket', black, new THREE.BoxGeometry(0.05, 0.03, 0.012), [side * 0.535, ly - 0.01, lz - sl.depth / 2 + 0.002]);
   }
 
   // Kerosene tail lamp: round black body on the back panel, red lens astern, a clear one inboard for the plate.
   const tl = FITTINGS.tailLamp;
   const back = tl.z - 0.038;
-  bin.add('tail-lamp', lampBlack, cylinder(tl.radius, tl.radius, 0.072, 18), [tl.x, tl.y, tl.z], FORWARD);
-  bin.add('tail-lamp', lampBlack, new THREE.BoxGeometry(0.03, 0.03, 0.03), [tl.x, tl.y - 0.005, tl.z + 0.044]);
-  bin.add('tail-lamp', brass, new THREE.TorusGeometry(tl.redLens + 0.003, 0.005, 6, 20), [tl.x, tl.y, back]);
-  bin.add('tail-lamp', redGlass, new THREE.SphereGeometry(tl.redLens, 16, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.25, 1), [tl.x, tl.y, back], [-Math.PI / 2, 0, 0]);
+  bin.add('tail-lamp', black, cylinder(tl.radius, tl.radius, 0.072, 14), [tl.x, tl.y, tl.z], FORWARD);
+  bin.add('tail-lamp', black, new THREE.BoxGeometry(0.03, 0.03, 0.03), [tl.x, tl.y - 0.005, tl.z + 0.044]);
+  bin.add('tail-lamp', brass, new THREE.TorusGeometry(tl.redLens + 0.003, 0.005, 4, 14), [tl.x, tl.y, back]);
+  bin.add('tail-lamp', red, new THREE.SphereGeometry(tl.redLens, 14, 2, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.25, 1), [tl.x, tl.y, back], [-Math.PI / 2, 0, 0]);
   const inboard = -Math.sign(tl.x);
-  bin.add('tail-lamp', flameGlass, cylinder(0.016, 0.016, 0.006, 12), [tl.x + inboard * (tl.radius + 0.001), tl.y, tl.z], [0, 0, Math.PI / 2]);
+  bin.add('tail-lamp', flame, cylinder(0.016, 0.016, 0.006, 8), [tl.x + inboard * (tl.radius + 0.001), tl.y, tl.z], [0, 0, Math.PI / 2]);
   bin.add('tail-lamp', brass, cylinder(0.024, 0.024, 0.005), [tl.x, tl.y + tl.radius + 0.001, tl.z]);
-  bin.add('tail-lamp', lampBlack, cylinder(0.018, 0.022, 0.024), [tl.x, tl.y + tl.radius + 0.014, tl.z]);
-  bin.add('tail-lamp', brass, lathe([[0.024, 0], [0.024, 0.003], [0.001, 0.011]], 14), [tl.x, tl.y + tl.radius + 0.026, tl.z]);
-  bin.add('tail-lamp', lampBlack, cylinder(0.024, 0.02, 0.024), [tl.x, tl.y - tl.radius - 0.01, tl.z]);
+  bin.add('tail-lamp', black, cylinder(0.018, 0.022, 0.024, 8, true), [tl.x, tl.y + tl.radius + 0.014, tl.z]);
+  bin.add('tail-lamp', brass, lathe([[0.017, -0.001], [0.024, 0.002], [0.001, 0.011]], 8), [tl.x, tl.y + tl.radius + 0.026, tl.z]);
+  bin.add('tail-lamp', black, cylinder(0.024, 0.02, 0.024), [tl.x, tl.y - tl.radius - 0.01, tl.z]);
 
   // Ford script on the radiator's top tank.
   const rs = FITTINGS.radiatorScript;
-  bin.add('radiator-script', stampedBrass, scriptGeometry(rs.length, rs.relief), [0, rs.y, rs.z]);
+  bin.add('radiator-script', stamped, scriptGeometry(rs.length, rs.relief, 3), [0, rs.y, rs.z]);
 
   // Running boards. The script reads from outside the car on both sides (its direction on the real boards is not
   // recorded in H-083). Baked in the chassis frame because the mud tint reads the vertex height.
@@ -337,24 +350,14 @@ export function buildTouringFittings(mats: FittingMaterials, track: Track): Tour
   const panel = { z: rb.script.z - midZ, halfX: scriptHeight / 2 + rb.script.panelMargin * 0.6, halfZ: rb.script.length / 2 + rb.script.panelMargin };
   for (const side of [-1, 1]) {
     const x = side * rb.x;
-    bin.add('running-board', boards, new THREE.BoxGeometry(rb.width, rb.thickness, length), [x, rb.top - rb.thickness / 2, midZ]);
-    bin.add('running-board-tread', boards, diamondTread(rb.width, length, panel), [x, rb.top, midZ]);
+    bin.add('running-board', slab, new THREE.BoxGeometry(rb.width, rb.thickness, length), [x, rb.top - rb.thickness / 2, midZ]);
+    bin.add('running-board-tread', relief, diamondTread(rb.width, length, panel), [x, rb.top, midZ]);
     // Laid flat (its face up), then turned so its foot is towards the outside edge.
-    const word = scriptGeometry(rb.script.length, rb.script.relief).rotateX(-Math.PI / 2);
-    bin.add('running-board-script', boards, word, [x, rb.top, rb.script.z], [0, (side * Math.PI) / 2, 0]);
+    const word = scriptGeometry(rb.script.length, rb.script.relief, 2).rotateX(-Math.PI / 2);
+    bin.add('running-board-script', relief, word, [x, rb.top, rb.script.z], [0, (side * Math.PI) / 2, 0]);
   }
 
-  const lensMesh = bin.mesh(glass, 'head-lamp-glass', track);
-  lensMesh.renderOrder = 2;
-  group.add(
-    bin.mesh(lampBlack, 'fittings-black', track, true),
-    bin.mesh(brass, 'fittings-brass', track, true),
-    bin.mesh(boards, 'running-boards', track, true),
-    bin.mesh(stampedBrass, 'radiator-script', track),
-    bin.mesh(flameGlass, 'kerosene-glass', track),
-    bin.mesh(redGlass, 'red-glass', track),
-    lensMesh
-  );
+  group.add(...bin.meshes(track));
 
   const setLamps = ({ lit, night, level }: LampState) => {
     const strength = lit ? level : 0;

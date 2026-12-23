@@ -351,7 +351,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
     [0.0045, 0.0234],
     [0.0, 0.0236],
   ].map(([r, y]) => new THREE.Vector2(r, y));
-  const capDome = new THREE.Mesh(track(new THREE.LatheGeometry(capProfile, 20)), polishedBrass);
+  const capDome = new THREE.Mesh(track(new THREE.LatheGeometry(capProfile, 14)), polishedBrass);
   radCap.add(capDome);
   const finShape = new THREE.Shape();
   finShape.moveTo(0, 0);
@@ -561,7 +561,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
     path.add(new THREE.LineCurve3(p(zFront - corner, yBottom), p(zBack + corner, yBottom)));
     path.add(new THREE.QuadraticBezierCurve3(p(zBack + corner, yBottom), p(zBack, yBottom), p(zBack, yBottom + corner)));
     path.add(new THREE.LineCurve3(p(zBack, yBottom + corner), p(zBack, yTop)));
-    return track(new THREE.TubeGeometry(path, 48, 0.0035, 5, false));
+    return track(new THREE.TubeGeometry(path, 28, 0.0035, 4, false));
   };
   const doorSpecs: [number, number][] = [
     [0.08, -0.4],
@@ -893,9 +893,9 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   chassisGroup.add(handbrakeLever);
 
   // 9. Four 30x3.5" Wooden Artillery Spoked Wheels
-  const tireGeo = track(new THREE.TorusGeometry(0.325, 0.055, 14, 32));
+  const tireGeo = track(new THREE.TorusGeometry(0.325, 0.055, 10, 32));
   tireGeo.rotateY(Math.PI / 2);
-  const rimGeo = track(new THREE.TorusGeometry(0.275, 0.022, 10, 28));
+  const rimGeo = track(new THREE.TorusGeometry(0.275, 0.022, 6, 28));
   rimGeo.rotateY(Math.PI / 2);
   const spokeGeo = track(new THREE.CylinderGeometry(0.011, 0.015, 0.52, 8));
   const hubGeo = track(new THREE.CylinderGeometry(0.052, 0.058, 0.14, 14));
