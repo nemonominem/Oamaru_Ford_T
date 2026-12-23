@@ -23,7 +23,7 @@ import { TRACTION_BRAKE_TABLE } from '../physics';
 import { getActiveWorldColliders, getRenderedGroundHeight, WORLD_EDGE } from '../terrain';
 import { isLivingActor, type TrafficContactHooks } from '../trafficContacts';
 import type { TrialMode, VehicleState } from '../types';
-import type { ContactWorld, LoosePropPose, Shove, StaticHit } from './contactWorld';
+import { SHAKEN_SEC, type ContactWorld, type LoosePropPose, type Shove, type StaticHit } from './contactWorld';
 import { LOOSE_PROP_PARTS, LOOSE_PROPS, loosePropStart, type PropShape } from './looseProps';
 
 type Rapier = typeof import('@dimforge/rapier3d-compat');
@@ -74,13 +74,16 @@ const WALL_HALF_H = 60;
  */
 const NOSE = { low: 0.2, high: 1.3, corner: 0.42, tip: 0.12, rake: 0.4 };
 
-const CAR = 1, FIXED = 2, VEHICLE = 4, PROP = 8, GROUND = 16;
+const CAR = 1, FIXED = 2, VEHICLE = 4, PROP = 8, GROUND = 16, STRUCK = 32;
 const groups = (is: number, meets: number): number => ((is << 16) | meets) >>> 0;
 const GROUPS = {
   car: groups(CAR, FIXED | VEHICLE),
   carNose: groups(CAR, PROP),
-  fixed: groups(FIXED, CAR | VEHICLE | PROP),
-  vehicle: groups(VEHICLE, CAR | FIXED | VEHICLE | PROP),
+  fixed: groups(FIXED, CAR | STRUCK | PROP),
+  // Left alone, vehicles keep clear of each other and of the walls by the traffic's own rules, which let boxes brush in a
+  // queue. Only one that has been struck meets them as solids, or a quiet queue would push itself apart.
+  vehicle: groups(VEHICLE, CAR | STRUCK | PROP),
+  struck: groups(VEHICLE | STRUCK, CAR | FIXED | VEHICLE | STRUCK | PROP),
   prop: groups(PROP, CAR | FIXED | VEHICLE | PROP | GROUND),
   ground: groups(GROUND, PROP),
 };
@@ -103,6 +106,12 @@ interface VehicleBody {
   shape: BoxShape | null;
   movable: boolean;
   touching: boolean;
+  /** Its heading when the last solve ended: what has changed since is its driver turning. */
+  yawAfter: number | null;
+  /** This tick's velocities that are the driver's own doing, not the crash's. */
+  own: { vx: number; vz: number; yawRate: number };
+  /** How fast the traffic is turning it along its line. */
+  turning: number;
 }
 
 interface LooseBody {
@@ -291,7 +300,7 @@ export function createRapierWorld(): RapierContactWorld {
       : lib.ColliderDesc.cylinder(BODY_HALF_H, o.radius);
     const collider = world.createCollider(solid(desc, CRASH.bodyFriction, GROUPS.vehicle), body);
     met.set(collider.handle, { kind: 'vehicle', index: i });
-    const made = { body, collider, shape: s, movable, touching: false };
+    const made: VehicleBody = { body, collider, shape: s, movable, touching: false, yawAfter: null, own: { vx: 0, vz: 0, yawRate: 0 }, turning: 0 };
     vehicles.set(i, made);
     return made;
   };
@@ -343,7 +352,6 @@ export function createRapierWorld(): RapierContactWorld {
 
     // The harbour train comes and goes at the end of the list.
     for (const [i, v] of vehicles) if (i >= obstacles.length) dropVehicle(i, v);
-    const home = new Map<number, { vx: number; vz: number; yawRate: number }>();
     for (let i = 0; i < obstacles.length; i++) {
       const o = obstacles[i];
       const near = o.radius > 0 && !isLivingActor(o) && Math.abs(o.x - state.x) < CRASH.reachM && Math.abs(o.z - state.z) < CRASH.reachM;
@@ -360,12 +368,17 @@ export function createRapierWorld(): RapierContactWorld {
       }
       v ??= makeVehicle(i, o);
       const s = o.shove;
-      const h = s ? homing(o, s) : { vx: 0, vz: 0, yawRate: 0 };
-      home.set(i, h);
+      const back = s ? homing(o, s) : { vx: 0, vz: 0, yawRate: 0 };
+      const turned = v.yawAfter === null ? 0 : wrapPi((o.yaw ?? 0) - v.yawAfter) / dt;
+      v.turning = Math.abs(turned) < 4 ? turned : 0; // more than that is a jump, not a turn
+      v.own.vx = (o.vx ?? 0) + back.vx;
+      v.own.vz = (o.vz ?? 0) + back.vz;
+      v.own.yawRate = back.yawRate + v.turning;
+      v.collider.setCollisionGroups(s && s.shakenSec > 0 ? GROUPS.struck : GROUPS.vehicle);
       v.body.setTranslation({ x: o.x, y: planY, z: o.z }, true);
       v.body.setRotation(yawQuat(o.yaw ?? 0), true);
-      v.body.setLinvel({ x: (o.vx ?? 0) + (s?.vx ?? 0) + h.vx, y: 0, z: (o.vz ?? 0) + (s?.vz ?? 0) + h.vz }, true);
-      v.body.setAngvel({ x: 0, y: (s?.yawRate ?? 0) + h.yawRate, z: 0 }, true);
+      v.body.setLinvel({ x: v.own.vx + (s?.vx ?? 0), y: 0, z: v.own.vz + (s?.vz ?? 0) }, true);
+      v.body.setAngvel({ x: 0, y: v.own.yawRate + (s?.yawRate ?? 0), z: 0 }, true);
     }
 
     world.step();
@@ -408,9 +421,8 @@ export function createRapierWorld(): RapierContactWorld {
         const body = vehicles.get(what.index)!;
         const relVn = (vx0 - (o.vx ?? 0)) * nx + (vz0 - (o.vz ?? 0)) * nz;
         hooks?.onTouch?.(o, what.index, Math.max(0, -relVn));
-        // Told once per blow. A car knocked forwards keeps its pace; one stopped short must slow, or it drives straight back in.
-        const backwards = (o.vx ?? 0) * nx + (o.vz ?? 0) * nz > 0.2;
-        if (o.actorType && !body.touching && (o.actorType !== 'car' || backwards)) hooks?.strikeActor(o, -nx, -nz, Math.max(2, Math.abs(relVn)));
+        if (o.shove) o.shove.shakenSec = SHAKEN_SEC; // its lost speed goes to its driver (takeLostSpeed)
+        else if (o.actorType && !body.touching) hooks?.strikeActor(o, -nx, -nz, Math.max(2, Math.abs(relVn)));
       } else {
         if (what.kind === 'fixed') hit.touched = true;
         if (push > hardest) {
@@ -428,18 +440,21 @@ export function createRapierWorld(): RapierContactWorld {
     for (const [i, v] of vehicles) {
       v.touching = touched.has(i);
       const o = obstacles[i];
+      const r = v.body.rotation();
+      const turned = wrapPi(2 * Math.atan2(r.y, r.w) - (o.yaw ?? 0));
       const s = o.shove;
+      // The driver's own turn is not in o.yaw yet: the traffic adds it when it moves, after this.
+      v.yawAfter = (o.yaw ?? 0) + (s ? turned - v.turning * dt : 0);
       if (!s) continue;
       const at = v.body.translation();
       const now = v.body.linvel();
-      const h = home.get(i)!;
-      const r = v.body.rotation();
       s.x += at.x - o.x - (o.vx ?? 0) * dt;
       s.z += at.z - o.z - (o.vz ?? 0) * dt;
-      s.yaw += wrapPi(2 * Math.atan2(r.y, r.w) - (o.yaw ?? 0));
-      s.vx = now.x - (o.vx ?? 0) - h.vx;
-      s.vz = now.z - (o.vz ?? 0) - h.vz;
-      s.yawRate = v.body.angvel().y - h.yawRate;
+      s.vx = now.x - v.own.vx;
+      s.vz = now.z - v.own.vz;
+      s.yawRate = v.body.angvel().y - v.own.yawRate;
+      s.yaw += turned - v.turning * dt;
+      s.shakenSec = Math.max(0, s.shakenSec - dt);
       scrub(o, s, dt);
     }
 
@@ -518,6 +533,7 @@ function scrub(o: DynamicObstacle, s: Shove, dt: number): void {
 
 /** A shoved vehicle too far from the car to be in the solve: rolls on, then back to its line. */
 function coast(o: DynamicObstacle, s: Shove, dt: number): void {
+  s.shakenSec = Math.max(0, s.shakenSec - dt);
   s.x += s.vx * dt;
   s.z += s.vz * dt;
   s.yaw += s.yawRate * dt;

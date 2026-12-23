@@ -3389,6 +3389,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           arthurTourSuppressGrudge: trafficSnap.arthurTourSuppressGrudge,
           actors: 'explicit',
           traffic: trafficSnap,
+          ...(contactWorld ? { contacts: contactWorld.capture() } : {}),
         },
         view: {
           cameraMode: cameraModeRef.current,
@@ -3639,6 +3640,10 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         },
         { resetActors: !hasFullTrafficArrays, keepClear: [{ x: norm.car.x, z: norm.car.z }] }
       );
+      if (contactWorld && norm.world.contacts) {
+        contactWorld.beginTick(traffic.getObstacles(), { strikeActor: () => {} });
+        contactWorld.restore(norm.world.contacts);
+      }
       if (!explicitTraffic && norm.mode.trialMode === 'race' && (racePhase === 'countdown' || racePhase === 'racing')) {
         traffic.stageRaceGrid();
         traffic.setRaceCountdownHold(racePhase === 'countdown', racePhase === 'racing' ? 1 : 0);
@@ -4103,6 +4108,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           state.currentLapSec = 0;
           prevRaceLapCount = 1;
 
+          contactWorld?.reset();
           traffic.stageRaceGrid();
           racePhase = 'countdown';
           countdownSec = 3.15;

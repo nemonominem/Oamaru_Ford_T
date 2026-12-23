@@ -151,6 +151,8 @@ export interface GameStateWorld {
   arthurTourSuppressGrudge: boolean;
   actors: 'by-seed' | 'explicit';
   traffic: Partial<TrafficSerializedState> | null;
+  /** C-098: what the contact world must remember (knocked props, shoved vehicles); absent with today's crash rules. */
+  contacts?: unknown;
 }
 
 export interface GameStateView {
@@ -1247,6 +1249,7 @@ export function validateAndNormalizeGameState(raw: unknown): ValidationOutcome {
       }
       out.world.actors = raw.world.actors;
     }
+    if (raw.world.contacts !== undefined) out.world.contacts = raw.world.contacts;
     if (raw.world.traffic !== undefined) {
       if (raw.world.traffic !== null && !isPlainObject(raw.world.traffic)) {
         return fail('Invalid world.traffic.');

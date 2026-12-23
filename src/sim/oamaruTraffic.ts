@@ -39,7 +39,7 @@ import { simRng } from './seededRng';
 import { updatesAt60Hz } from './fixedTicker';
 import { keepOutsideCar, stepChaserTowardCar, stepWalkerToward } from './pedestrianContact';
 import { keepFigureOutsideCar, type BoxShape, type CarPose } from './carFootprint';
-import { noShove, type Shove } from './contacts/contactWorld';
+import { noShove, SHAKEN_ACCEL_MPS2, takeLostSpeed, type Shove } from './contacts/contactWorld';
 import { LOOSE_HORSE_BOX, LOOSE_HORSE_SPOTS } from './looseHorses';
 import { getStaticPropCollidersNear } from './propColliders';
 import { chooseFallSpot, chooseRecoverySpot, lyingClearOfProps, type FallSpot } from './piperLanding';
@@ -803,6 +803,31 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
    * C-098: draw a struck vehicle where the crash has pushed it. The traffic goes on steering its line and knows nothing of
    * this; the shove fades as the driver recovers (contacts/rapierWorld.ts). Runs last in update(), after every pose is set.
    */
+  /**
+   * C-098: before the traffic moves, a shoved dray or car takes the push into its own line: along the circuit as progress,
+   * across it as lane. So a rival that is held up stays where it is, its lane-keeping brings it back, and the race order
+   * follows the car you see. Only what the lane cannot hold (it ends at the kerb) is left as an offset.
+   */
+  const settleShove = (
+    actor: { progress: number; curLaneOffset: number; curSpeedMps: number; totalDist?: number; x: number; z: number; yaw: number },
+    s: Shove
+  ): void => {
+    actor.curSpeedMps = takeLostSpeed(s, actor.yaw, actor.curSpeedMps);
+    if (!s.x && !s.z) return;
+    const frame = sampleCircuitLoop(actor.progress, actor.curLaneOffset);
+    const along = s.x * frame.fx + s.z * frame.fz;
+    actor.progress = (actor.progress + along + TOTAL_CIRCUIT_LEN) % TOTAL_CIRCUIT_LEN;
+    actor.curLaneOffset = THREE.MathUtils.clamp(actor.curLaneOffset + s.x * frame.nx + s.z * frame.nz, -5.6, 5.6);
+    if (actor.totalDist !== undefined) actor.totalDist += along;
+    const now = sampleCircuitLoop(actor.progress, actor.curLaneOffset);
+    s.x += frame.x - now.x;
+    s.z += frame.z - now.z;
+    actor.x = now.x;
+    actor.z = now.z;
+  };
+  /** A shaken driver gathers speed as a 1914 car can, not at once. */
+  const afterBlow = (s: Shove | undefined, before: number, wanted: number, dt: number): number =>
+    s && s.shakenSec > 0 ? Math.min(wanted, before + SHAKEN_ACCEL_MPS2 * dt) : wanted;
   const applyShove = (b: (typeof boxedObstacles)[number], s: Shove): void => {
     const at = b.root.position;
     // Moved since we last drew it: the traffic has put it back on its line. A parked car is never moved, so its line stays.
@@ -4879,6 +4904,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       // Animate moving horse-drawn grain dray with lookahead collision avoidance
       for (let i = 0; i < movingDrays.length; i++) {
         const md = movingDrays[i];
+        const shove = obstacles[i].shove;
+        if (shove) settleShove(md, shove);
         const avoid = computeAiAvoidance(
           md.progress,
           md.curLaneOffset,
@@ -4891,7 +4918,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           i,
           md.lowSpeedSec
         );
-        md.curSpeedMps = THREE.MathUtils.damp(md.curSpeedMps, avoid.targetSpeed, 4.5, dt);
+        md.curSpeedMps = afterBlow(shove, md.curSpeedMps, THREE.MathUtils.damp(md.curSpeedMps, avoid.targetSpeed, 4.5, dt), dt);
         md.isYielding = md.curSpeedMps < Math.max(0.6, md.speedMps * 0.28);
         md.lowSpeedSec = md.curSpeedMps < 0.55 ? md.lowSpeedSec + dt : 0;
         const prevX = md.x;
@@ -4963,6 +4990,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           obstacles[obsOffset + i].vz = 0;
           continue;
         }
+        const shove = obstacles[obsOffset + i].shove;
+        if (shove) settleShove(mc, shove);
         let desiredCruise = mc.speedMps;
         if (currentTrialMode === 'race') {
           const rivalCum = mc.totalDist - 48;
@@ -5005,7 +5034,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           i,
           mc.lowSpeedSec
         );
-        mc.curSpeedMps = THREE.MathUtils.damp(mc.curSpeedMps, avoid.targetSpeed, 5.2, dt);
+        mc.curSpeedMps = afterBlow(shove, mc.curSpeedMps, THREE.MathUtils.damp(mc.curSpeedMps, avoid.targetSpeed, 5.2, dt), dt);
         mc.isYielding = mc.curSpeedMps < Math.max(0.6, desiredCruise * 0.25);
         mc.lowSpeedSec = mc.curSpeedMps < 0.55 ? mc.lowSpeedSec + dt : 0;
         if (currentTrialMode === 'race') {

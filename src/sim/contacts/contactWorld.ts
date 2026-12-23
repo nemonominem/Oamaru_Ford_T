@@ -24,7 +24,11 @@ export interface StaticHit {
   speedLostMps: number;
 }
 
-/** How far a struck vehicle has been pushed off the line its driver was following, and how fast it is still going. */
+/**
+ * How far a struck vehicle has been pushed off the line its driver was following, and how fast it is still going. A vehicle on
+ * the circuit hands the distance and any lost speed over to its driver every tick (settleShove), so its line is always where
+ * its body is; what stays here is the spin, the sideways slide and whatever the line cannot take.
+ */
 export interface Shove {
   x: number;
   z: number;
@@ -32,9 +36,28 @@ export interface Shove {
   vx: number;
   vz: number;
   yawRate: number;
+  /** Seconds since the last blow in which the driver is still gathering himself. */
+  shakenSec: number;
 }
 
-export const noShove = (): Shove => ({ x: 0, z: 0, yaw: 0, vx: 0, vz: 0, yawRate: 0 });
+export const noShove = (): Shove => ({ x: 0, z: 0, yaw: 0, vx: 0, vz: 0, yawRate: 0, shakenSec: 0 });
+
+/** After a blow a driver is shaken this long, and picks up speed no faster than a 1914 car can. */
+export const SHAKEN_SEC = 3;
+export const SHAKEN_ACCEL_MPS2 = 1.5;
+
+/**
+ * Speed a blow has taken from a vehicle along its own heading belongs to its driver, who must build it up again; left in the
+ * shove it would be won back at once by an engine that pushes without limit. Returns the driver's new speed.
+ */
+export function takeLostSpeed(s: Shove, yaw: number, speedMps: number): number {
+  const fx = Math.sin(yaw);
+  const fz = Math.cos(yaw);
+  const lost = Math.min(speedMps, Math.max(0, -(s.vx * fx + s.vz * fz)));
+  s.vx += lost * fx;
+  s.vz += lost * fz;
+  return speedMps - lost;
+}
 
 /** Where one part of a loose prop is now: centre of the part and its rotation, for the renderer. */
 export interface LoosePropPose {

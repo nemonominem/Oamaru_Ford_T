@@ -84,16 +84,8 @@ if (engine === 'rapier') {
   result.cost = { buildMs: Number((performance.now() - t0).toFixed(1)), snapshotBytes: w.snapshotBytes() };
   w.dispose();
 }
-{
-  // Tick cost with everything near: the busy scene, timed over the slowest and the middle tick.
-  const w = makeWorld();
-  const ms = [];
-  let last = 0;
-  drive(w, { ...busy, each: (car, obs, i) => { const now = performance.now(); if (i > 120) ms.push(now - last); last = performance.now(); } });
-  w?.dispose();
-  ms.sort((a, b) => a - b);
-  result.cost = { ...result.cost, tickMedianMs: ms[ms.length >> 1], tickP99Ms: ms[Math.floor(ms.length * 0.99)] };
-}
+// Cost of the car's whole tick (driving and contacts) with three vehicles near: the busy scene, the harness's own checks left out.
+result.cost = { ...result.cost, tickMedianMs: Number(runs[1].tickMedianMs.toFixed(4)), withinLimit: runs[1].tickMedianMs <= LIMITS.maxTickMs };
 result.sweep = wallSweep(makeWorld);
 result.tyres = tyreProbes(makeWorld);
 
@@ -102,5 +94,5 @@ writeFileSync(out, JSON.stringify(result, null, 1));
 const passed = result.cases.filter((c) => c.pass).length;
 console.log(`${engine}: ${passed} of ${result.cases.length} scenes pass; replay identical: ${result.replay.identical}; wall sweep ${result.sweep.over} of ${result.sweep.runs} over ${LIMITS.maxInsideM} m, worst ${result.sweep.worst} m`);
 for (const c of result.cases)
-  console.log(`${c.pass ? 'ok  ' : 'FAIL'} ${c.id.padEnd(30)} in ${String(c.inside).padEnd(7)} veh ${String(c.insideVehicle).padEnd(7)} touch@${c.speedAtTouchMph} -> ${c.speedAfterMph} mph  yaw ${c.end.yawDeg}  yawRate ${c.maxYawRate}  side ${c.maxSideways} ${c.obstacles.map((o) => `[moved ${o.movedM} m, ${o.turnedDeg} deg]`).join('')}${c.prop?.parts ? ' ' + c.prop.parts.map((p) => `(${p.movedM} m tip ${p.tippedDeg}${p.atRest ? '' : ' MOVING'})`).join('') : ''}${c.rest ? ` rest ${c.rest.atRest} gap ${c.rest.nearestToCarM} aside ${c.rest.asideM} road ${c.rest.partsOnRoad}/${c.rest.parts}` : ''}`);
+  console.log(`${c.pass ? 'ok  ' : 'FAIL'} ${c.id.padEnd(30)} in ${String(c.inside).padEnd(7)} veh ${String(c.insideVehicle).padEnd(7)} shoved ${String(c.shovedInside).padEnd(7)} touch@${c.speedAtTouchMph} -> ${c.speedAfterMph} mph  yaw ${c.end.yawDeg}  yawRate ${c.maxYawRate}  side ${c.maxSideways} ${c.obstacles.map((o) => `[aside ${o.movedM} m, along ${o.alongM} m, ${o.turnedDeg} deg]`).join('')}${c.prop?.parts ? ' ' + c.prop.parts.map((p) => `(${p.movedM} m tip ${p.tippedDeg}${p.atRest ? '' : ' MOVING'})`).join('') : ''}${c.rest ? ` rest ${c.rest.atRest} gap ${c.rest.nearestToCarM} aside ${c.rest.asideM} road ${c.rest.partsOnRoad}/${c.rest.parts}` : ''}`);
 console.log(JSON.stringify({ sweep: result.sweep, tyres: result.tyres, replay: result.replay, cost: result.cost }));
