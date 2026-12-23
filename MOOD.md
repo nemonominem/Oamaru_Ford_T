@@ -243,7 +243,7 @@ Papers Past opens in the Mac's built-in browser (15 Dec 2026; RESEARCH_ACCESS.md
 | G-05 | Residential | No chimney smoke on houses or shops (smoke only on the train and ships); evening and winter feel flat | `oamaruWorld.ts` |
 | G-06 | Saturday | `gameState.ts` calls every Saturday a market day, with no source. The verified Saturday is the evening crowd until 10 p.m. (H-026); the sale day is Tuesday at Waiareka (H-065); Thursday afternoon is the shop half-holiday (H-028) | `gameState.ts` |
 | G-07 | Public Gardens | No Public Gardens or band rotunda (1876, rotunda 1912-13, H-056) | not in map |
-| G-08 | Station | Train movements are not tied to a timetable or day type (no trains on Sunday, express about 2-3 p.m.); already planned as C-026 railway part 2 | `oamaruTraffic.ts` |
+| G-08 | Station | Partly done 24 Dec (C-026): goods and yard trains cross Thames Street from one timetable, none on Sunday. Still missing: the expresses at about 2-3 p.m. and the other passenger trains (no rolling stock yet) | `railway.ts` |
 | G-09 | Street work | No street sweeper or water cart, no swept manure heaps, no shop blinds going up and down with opening hours | `oamaruTraffic.ts`, `oamaruWorld.ts` |
 
 | G-10 | Wharf | Ships are not on a schedule: about four steamer calls a week, any hour including small hours, each staying hours to a day; occasional big meat ship from May (H-059, H-060) | `oamaruTraffic.ts` |
