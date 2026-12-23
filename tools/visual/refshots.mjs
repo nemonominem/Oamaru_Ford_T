@@ -40,6 +40,7 @@ await page.waitForFunction(() => window.__oamaruQa && window.__oamaruQa.loadScen
 
 const budget = { generatedAt: new Date().toISOString(), baseUrl: BASE_URL, views: {} };
 const shots = [];
+const breakdown = {};
 for (const v of VIEWS) {
   const loaded = await page.evaluate(async (view) => {
     const q = window.__oamaruQa;
@@ -63,12 +64,14 @@ for (const v of VIEWS) {
   await page.screenshot({ path, timeout: 120_000 });
   const jpeg = await page.screenshot({ type: 'jpeg', quality: 70, timeout: 120_000 });
   const info = await page.evaluate(() => window.__oamaruQa.renderInfo?.() ?? null);
+  breakdown[v.name] = await page.evaluate(() => window.__oamaruQa.renderBreakdown?.() ?? null);
   budget.views[v.name] = { label: v.label, loaded, ...(info ?? { error: 'renderInfo missing' }) };
   shots.push({ ...v, path, jpeg });
   console.log(`${v.name}: ${info ? `${info.drawCalls} calls, ${info.triangles} tris, ${info.programs} programs, ${info.textures} textures` : 'no renderInfo'}`);
 }
 budget.pageErrors = errors;
 writeFileSync(`${OUT}/budget.json`, JSON.stringify(budget, null, 2));
+writeFileSync(`${OUT}/breakdown.json`, JSON.stringify(breakdown));
 
 // Contact sheet: a plain HTML grid of the shots (JPEG, 2 columns of 720 x 450) at a fixed viewport,
 // screenshotted after the game page is closed. A sheet failure is reported but does not fail the run:

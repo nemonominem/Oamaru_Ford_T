@@ -46,6 +46,7 @@ import { HarbourGameOverCard, HarbourGameOverInfo } from './HarbourGameOverCard'
 import { exitPointerLockSafe, requestPointerLockSafe } from '../sim/pointerLock';
 import { FrameStats, formatFrameStats, isFpsOverlayRequested } from '../sim/frameStats';
 import { installOamaruQa, isQaModeEnabled } from '../qa/qaGate';
+import { measureRender } from '../qa/renderBreakdown';
 import { auditCarIntrusions, measureChildFootprints } from '../qa/carIntrusionAudit';
 import { clearDerivedPropColliders, derivePostColliders, getAllPropColliders, registerPropColliders } from '../sim/propColliders';
 import {
@@ -768,9 +769,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
     const modelT = buildFordModelT(isSoftwareGl, textures.radiatorHoneycomb);
     modelT.driverRig.setFirstPersonMode(cameraModeRef.current === 'cockpit');
+    modelT.root.userData.kind = "player's car";
     scene.add(modelT.root);
 
     const passengers = buildPassengerSystem(modelT.chassisGroup);
+    passengers.group.userData.kind = 'waiting passengers';
     scene.add(passengers.group);
 
     // Contact shadow beneath car
@@ -2464,6 +2467,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         forceFullRender,
         overhaulPoc: world.getOverhaulPocInfo(),
       }),
+      // C-137: the same frame charged draw by draw to kinds of object (tools/visual/refshots.mjs).
+      renderBreakdown: () => measureRender(renderer, scene, camera),
       // U-057 round 3: where the skinned driver's hands and arms are, in the chassis frame, against the rim, the dash and
       // the cockpit camera. Read by tools/visual/cockpitshots.mjs and tests; numbers only, no side effects.
       driverHandsReport: () => {

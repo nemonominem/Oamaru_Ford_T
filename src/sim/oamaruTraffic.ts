@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { PIVOT_GAITS, pivotGaitPhase } from './gait';
+import { tagKind } from '../qa/renderBreakdown';
 import {
   TOTAL_CIRCUIT_LEN,
   projectToCircuitLoop,
@@ -1443,6 +1444,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   };
   applyTrialModeToBlockades('pre-race');
 
+  tagKind(group, 'side-street blockades');
+
   // ---------------------------------------------------------------------------
   // 2. Bustling Sidewalk Spectator & Conversation Clusters Around the Circuit
   // ---------------------------------------------------------------------------
@@ -1823,6 +1826,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     });
   });
 
+  tagKind(group, 'people');
+
   // ---------------------------------------------------------------------------
   // 3. Articulated Animals: Farm Collies (Bark & Chase), Merino Sheep & Horses
   // ---------------------------------------------------------------------------
@@ -1951,6 +1956,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     });
   });
 
+  tagKind(group, 'animals');
+
   // Moving horse drays: grain, the morning milk, and the bakery round.
   const movingDraySpecs: {
     coat: number;
@@ -2005,6 +2012,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     obstacles.push({ x: pos.x, z: pos.z, radius: 1.75, kind: 'vehicle', restitution: 0.35, vx: 0, vz: 0 });
     addBox(obstacles[obstacles.length - 1], ACTOR_BOX_SHAPES.dray, dray.root);
   });
+
+  tagKind(group, 'horse drays');
 
   // ---------------------------------------------------------------------------
   // 4. Period Automobiles: Parked Kerbside & Cruising Circuit Rivals
@@ -2119,6 +2128,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     });
     addBox(obstacles[obstacles.length - 1], ACTOR_BOX_SHAPES.motorCar, cGroup);
   });
+
+  tagKind(group, 'motor cars');
 
   // Animated 1914 Edwardian safety bicycles. The frame is +z forward,
   // the same yaw sampleCircuitLoop gives the cars (atan2(dx, dz)).
@@ -2299,6 +2310,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     });
   });
 
+  tagKind(group, 'cyclists');
+
   // Constable Finch manning the Thames North Speed Trap
   const constableFinch = createPedestrian('constable', 1);
   constellationSetup: {
@@ -2326,6 +2339,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   const keeper = createCrossingKeeper(keeperRig, track);
   const keeperObsIndex = obstacles.length;
   obstacles.push({ x: keeper.x, z: keeper.z, radius: 0.44, kind: 'pedestrian', restitution: 0.92 });
+
+  tagKind(group, 'people');
 
   // ---------------------------------------------------------------------------
   // 5. Higher-Definition Coastal Seagulls Wheeling Over Harbour & Sumpter Wharf
@@ -2563,6 +2578,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       phase: idx * 1.3,
     });
   });
+
+  tagKind(group, 'animals');
 
   // Market-garden barrow on the north kerb. The seller uses the farmer rig.
   // 13 Dec playtest: moved off the gas lamp at x 30 (the lamp post ran through the bed), produce now
@@ -2983,6 +3000,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     });
   }
 
+  tagKind(group, 'barrow, bandstand and flowers');
+
   // Harbour Street beat. He walks the north kerb until the driving gets reckless.
   {
     const cop = createPedestrian('constable', 4);
@@ -3168,6 +3187,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   });
   const piperObsIndex = obstacles.length;
   obstacles.push({ x: piper.x, z: piper.z, radius: 0.45, kind: 'pedestrian', restitution: 0.90, actorType: 'piper', actorIdx: 0 });
+
+  tagKind(group, 'people');
 
   // ---------------------------------------------------------------------------
   // 7. Nocturnal Brown Kiwi & the town's grudge (Pre-Race night; shouting and the constable only, C-089)
@@ -3478,6 +3499,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     });
   }
 
+  tagKind(group, 'horse drays');
+
   // ---------------------------------------------------------------------------
   // 9. Race-Mode Official Start Grid: 5 Articulated Racing Animals + Race Marshal
   // ---------------------------------------------------------------------------
@@ -3702,6 +3725,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   raceMarshalRig.rightElbow.add(marshalFlagPivot);
   marshalGroup.visible = false;
   group.add(marshalGroup);
+
+  tagKind(group, 'race start');
 
   // Race Start Grid, Countdown Hold & Per-Race ~50% Front-Runner Catch-Up State
   let raceHeldOnGrid = false;
