@@ -83,3 +83,95 @@ test('C-131 part 2: windscreen, horn, top by weather, pedals and hand lever', as
     restore();
   }
 });
+
+test('C-131 part 2b: lamps, generator, Ford script and running boards', async () => {
+  const restore = stubDocument();
+  try {
+    const THREE = await import('three');
+    const { buildFordModelT } = await import('../src/sim/modelTGeometry.ts');
+    const { MODEL_T_FOOTPRINT: fp } = await import('../src/sim/carFootprint.ts');
+    const modelT = buildFordModelT();
+    const b = modelT.fittingBounds;
+    assert.ok(b, 'fittings are built');
+
+    // C-123: every fitting stays inside the one car footprint, so no contact rule needs to change.
+    for (const [name, box] of Object.entries(b)) {
+      assert.ok(box.min.x > -fp.halfWidth && box.max.x < fp.halfWidth, `${name} inside the footprint width`);
+      assert.ok(box.min.z > -fp.rear && box.max.z < fp.front, `${name} inside the footprint length`);
+      assert.ok(box.min.y > 0.3, `${name} clear of the road`);
+    }
+    // And so does the whole car, measured afresh (the check behind carFootprint.ts).
+    modelT.root.updateMatrixWorld(true);
+    const whole = new THREE.Box3();
+    modelT.root.traverse((o) => {
+      if (!o.isMesh || modelT.headlightCones.includes(o)) return;
+      for (let p = o; p; p = p.parent) if (!p.visible) return;
+      whole.expandByObject(o, true);
+    });
+    assert.ok(whole.min.x > -fp.halfWidth && whole.max.x < fp.halfWidth && whole.min.z > -fp.rear && whole.max.z < fp.front,
+      `car ${JSON.stringify(whole)} inside the footprint`);
+
+    // G8: head lamps beside the radiator shell (x 0.345) with the generator standing on the left board.
+    assert.ok(b['head-lamp'].max.x > 0.5 && b['head-lamp'].min.x < -0.5, 'a head lamp on each side');
+    assert.ok(modelT.headlights.every((l) => Math.abs(l.position.x) - 0.115 > 0.345), 'head lamps clear of the radiator');
+    assert.ok(Math.abs(b['gas-generator'].min.y - b['running-board'].max.y) < 0.002, 'generator stands on the board');
+    assert.ok(b['gas-generator'].min.x > 0.52, 'generator on the left board, outside the body');
+    // Side lamps on the ends of the dash; the tail lamp behind the back panel on the driver's side.
+    assert.ok(b['side-lamp'].max.x > 0.6 && b['side-lamp'].min.x < -0.6, 'side lamps on both ends of the dash');
+    assert.ok(b['tail-lamp'].max.z < -1.36 && b['tail-lamp'].max.x < -0.2, 'tail lamp at the back, driver side');
+
+    // Nothing floats: pins join fork (inner radius 0.114) and drum (0.1), brackets join dash (z 0.19) and side lamps,
+    // and the hose lies on the board, not in it.
+    const { FITTINGS } = await import('../src/sim/modelTFittings.ts');
+    const pin = b['head-lamp-pin'].max.x - FITTINGS.headLamp.x;
+    assert.ok(pin > 0.114 && pin - 0.03 < 0.1, 'head lamp pins reach from fork to drum');
+    assert.ok(b['side-lamp-bracket'].min.z < 0.19, 'side lamp bracket meets the dash');
+    assert.ok(b['side-lamp-bracket'].max.z > FITTINGS.sideLamp.z - FITTINGS.sideLamp.depth / 2, 'and the lamp');
+    assert.ok(b['gas-hose'].min.y > FITTINGS.runningBoard.top - 0.0015, `hose on the board: ${b['gas-hose'].min.y}`);
+
+    // Lamps are dark until lit, then the gas and kerosene ones burn together; only the two gas lamps throw light.
+    const glows = () => {
+      const out = [];
+      modelT.chassisGroup.getObjectByName('touring-fittings').traverse((o) => {
+        if (o.isMesh && o.material.emissive?.getHex()) out.push(o.material.emissiveIntensity);
+      });
+      return out;
+    };
+    modelT.setLamps({ lit: false, night: 1, level: 1 });
+    assert.ok(glows().length >= 4 && glows().every((g) => g === 0), 'no glow unlit');
+    assert.ok(modelT.headlights.every((l) => l.intensity === 0) && modelT.headlightCones.every((c) => !c.visible));
+    modelT.setLamps({ lit: true, night: 1, level: 1 });
+    assert.ok(glows().every((g) => g > 0.5), 'every lamp glows lit');
+    assert.ok(modelT.headlights.every((l) => l.intensity > 0) && modelT.headlightCones.every((c) => c.visible));
+    let lights = 0;
+    modelT.root.traverse((o) => { if (o.isLight) lights++; });
+    assert.equal(lights, 2, 'no extra light sources');
+
+    // G10: the script fits the brass band above the honeycomb (y 1.063 to 1.166 at its ends) and stands proud of it.
+    const script = b['radiator-script'];
+    assert.ok(script.min.y > 1.06 && script.max.y < 1.17, `script in the top tank band: ${script.min.y} to ${script.max.y}`);
+    assert.ok(Math.abs(script.min.z - 1.385) < 1e-3 && script.max.z - script.min.z > 0.003, 'raised on the shell face');
+
+    // G11: boards from mudguard to mudguard, raised tread, the script across them (1913 on; lengthwise before).
+    assert.ok(b['running-board'].max.z > 0.7 && b['running-board'].min.z < -0.75, 'boards meet the mudguards');
+    assert.ok(b['running-board-tread'].max.y - b['running-board'].max.y > 0.003, 'raised diamonds');
+    const word = b['running-board-script'];
+    assert.ok(word.max.z - word.min.z < 0.1 && word.max.x < 0.76, 'script runs across the board and fits it');
+    assert.ok(b['running-board-script'].max.y > b['running-board-tread'].max.y, 'script stands above the tread');
+
+    // Merged by layer and kept low-sided: the views' draw call and triangle budgets have little room.
+    let meshes = 0;
+    let triangles = 0;
+    modelT.chassisGroup.getObjectByName('touring-fittings').traverse((o) => {
+      if (!o.isMesh || modelT.headlightCones.includes(o)) return;
+      meshes++;
+      triangles += (o.geometry.index ?? o.geometry.attributes.position).count / 3;
+    });
+    console.log(`fittings: ${meshes} meshes, ${triangles} triangles`);
+    assert.ok(meshes <= 10, `fittings use ${meshes} meshes`);
+    assert.ok(triangles <= 4800, `fittings use ${triangles} triangles (tools/visual/budget-baseline.json)`);
+    modelT.dispose();
+  } finally {
+    restore();
+  }
+});
