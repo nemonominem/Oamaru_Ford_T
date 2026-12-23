@@ -16,7 +16,7 @@ import '../../tests/setup-node.mjs';
 
 const { createInitialVehicleState, stepVehiclePhysics } = await import('../../src/sim/physics.ts');
 const { carPenetration, aabbFootprint, MODEL_T_FOOTPRINT } = await import('../../src/sim/carFootprint.ts');
-const { getActiveWorldColliders, ROAD_OBSTRUCTIONS, ROAD_RIBBON_SPECS, WHARF_MOORING_BOLLARDS, WORLD_COLLIDERS } =
+const { getActiveWorldColliders, ROAD_OBSTRUCTIONS, ROAD_RIBBON_SPECS, WHARF_MOORING_BOLLARDS, WORLD_COLLIDERS, WORLD_EDGE } =
   await import('../../src/sim/terrain.ts');
 const { getAllPropColliders } = await import('../../src/sim/propColliders.ts');
 const { tickCarAndContacts, noShove, takeLostSpeed, SHAKEN_ACCEL_MPS2 } = await import('../../src/sim/contacts/contactWorld.ts');
@@ -273,6 +273,8 @@ add('race-barrier-23mph', 'C-102', { at: { x: -104, z: -138, yaw: S, mph: 23 }, 
 add('grass-three-people', 'U-055', { at: { x: -118, z: -160, yaw: E, mph: 3 }, obstacles: () => [person(-114, -161.6, 0, 1.2), person(-113, -158.4, 0, -1.2), person(-112.5, -160, -1.2, 0)], secs: 3 },
   (r) => r.maxSideways <= LIMITS.maxSidewaysMps);
 
+add('town-edge-20mph', 'U-056', { at: { x: -104, z: -165, yaw: S + 0.4, mph: 20 }, secs: 3 }, (r) => outside(r) && r.end.z >= WORLD_EDGE.minZ - LIMITS.maxInsideM);
+
 const roadHalf = (x, z) => ROAD_RIBBON_SPECS.filter((r) => r.materialKind !== 'mud' && x >= r.xMin && x <= r.xMax && z >= r.zMin && z <= r.zMax);
 for (const o of ROAD_OBSTRUCTIONS)
   for (const mph of [10, 20]) {
@@ -322,6 +324,7 @@ export function wallSweep(makeWorld, count = 240) {
     const free = createInitialVehicleState({ bestLapSec: null });
     Object.assign(free, at);
     if (insideStatics(free, 'pre-race', false).depth > 0) continue;
+    if (at.x < WORLD_EDGE.minX || at.x > WORLD_EDGE.maxX || at.z < WORLD_EDGE.minZ || at.z > WORLD_EDGE.maxZ) continue; // no start outside the town
     // The parked car stands along the wall, one car's width off it, where the approach meets the wall.
     const off = 1.4 + rnd() * 1.2;
     const parked = withCar ? [vehicle(x - Math.sin(yaw) * off, z - Math.cos(yaw) * off, yaw + E + (rnd() - 0.5) * 0.6)] : [];

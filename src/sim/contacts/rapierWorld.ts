@@ -64,6 +64,8 @@ export const CRASH = {
   tidyBeyondM: 60,
 } as const;
 
+/** The town's edge stops the car's centre, not its nose, as it always has (physics.ts): a hub this big meets it. */
+const HUB_R = 0.25;
 /** Heights in the plan solve: bodies stand 0.15 m clear of the ground, so low timber passes under the car. */
 const BODY_LOW = 0.15;
 const BODY_HALF_H = 0.6;
@@ -74,11 +76,13 @@ const WALL_HALF_H = 60;
  */
 const NOSE = { low: 0.2, high: 1.3, corner: 0.3, tip: 0.12, rake: 0.25 };
 
-const CAR = 1, FIXED = 2, VEHICLE = 4, PROP = 8, GROUND = 16, STRUCK = 32;
+const CAR = 1, FIXED = 2, VEHICLE = 4, PROP = 8, GROUND = 16, STRUCK = 32, EDGE = 64;
 const groups = (is: number, meets: number): number => ((is << 16) | meets) >>> 0;
 const GROUPS = {
   car: groups(CAR, FIXED | VEHICLE),
   carNose: groups(CAR, PROP),
+  carHub: groups(CAR, EDGE),
+  edge: groups(EDGE, CAR),
   fixed: groups(FIXED, CAR | STRUCK | PROP),
   // Left alone, vehicles keep clear of each other and of the walls by the traffic's own rules, which let boxes brush in a
   // queue. Only one that has been struck meets them as solids, or a quiet queue would push itself apart.
@@ -183,6 +187,20 @@ export function createRapierWorld(): RapierContactWorld {
       .setFrictionCombineRule(lib.CoefficientCombineRule.Min),
     car
   );
+
+  const carHub = world.createCollider(solid(lib.ColliderDesc.cylinder(BODY_HALF_H, HUB_R), CRASH.wallFriction, GROUPS.carHub), car);
+  const midX = (WORLD_EDGE.minX + WORLD_EDGE.maxX) / 2;
+  const midZ = (WORLD_EDGE.minZ + WORLD_EDGE.maxZ) / 2;
+  const thick = 5;
+  for (const [x, z, hx, hz] of [
+    [WORLD_EDGE.minX - HUB_R - thick, midZ, thick, 300],
+    [WORLD_EDGE.maxX + HUB_R + thick, midZ, thick, 300],
+    [midX, WORLD_EDGE.minZ - HUB_R - thick, 300, thick],
+    [midX, WORLD_EDGE.maxZ + HUB_R + thick, 300, thick],
+  ]) {
+    const c = world.createCollider(solid(lib.ColliderDesc.cuboid(hx, WALL_HALF_H, hz).setTranslation(x, 0, z), CRASH.wallFriction, GROUPS.edge));
+    met.set(c.handle, { kind: 'fixed', label: 'World edge' });
+  }
 
   // --- Walls and posts, rebuilt when the mode changes or the built world has added its own posts ---
   let fixed: Collider[] = [];
@@ -440,6 +458,7 @@ export function createRapierWorld(): RapierContactWorld {
     };
     world.contactPairsWith(carCollider, meet(carCollider));
     world.contactPairsWith(carNose, meet(carNose));
+    world.contactPairsWith(carHub, meet(carHub));
     if (blow > 0.35) state.impactStrength = Math.max(state.impactStrength, Math.min(1, Math.max(0.38, blow / 3.1)));
 
     // --- Read the vehicles back into their shoves ---
@@ -462,21 +481,6 @@ export function createRapierWorld(): RapierContactWorld {
       s.yaw += turned - v.turning * dt;
       s.shakenSec = Math.max(0, s.shakenSec - dt);
       scrub(o, s, dt);
-    }
-
-    // The town's edge stops the car's centre, as it always has (physics.ts).
-    const ex = Math.max(WORLD_EDGE.minX, Math.min(WORLD_EDGE.maxX, state.x));
-    const ez = Math.max(WORLD_EDGE.minZ, Math.min(WORLD_EDGE.maxZ, state.z));
-    if (ex !== state.x || ez !== state.z) {
-      const speed = Math.hypot(state.vx, state.vz);
-      if (ex !== state.x) state.vx = 0;
-      if (ez !== state.z) state.vz = 0;
-      state.x = ex;
-      state.z = ez;
-      hit.touched = true;
-      hit.label = 'World edge';
-      hit.speedLostMps = speed - Math.hypot(state.vx, state.vz);
-      if (hit.speedLostMps > 0.85) state.impactStrength = Math.max(state.impactStrength, Math.min(1, Math.max(0.4, hit.speedLostMps / 3.1)));
     }
 
     loose.forEach((l, i) => {
