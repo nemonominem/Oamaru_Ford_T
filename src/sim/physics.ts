@@ -10,6 +10,7 @@ import {
   getTerrainSample,
 } from './terrain';
 import { aabbFootprint, carPenetration } from './carFootprint';
+import type { CarMover, StaticHit } from './contacts/contactWorld';
 import { getStaticPropCollidersNear } from './propColliders';
 import { isHarbourWaterAt, startHarbourPlunge, stepHarbourPlunge } from './harbourPlunge';
 import {
@@ -244,7 +245,9 @@ export function stepVehiclePhysics(
   env: EnvironmentState,
   dt: number,
   trialMode: TrialMode = 'pre-race',
-  holdOnGrid = false
+  holdOnGrid = false,
+  /** C-098: moves the car and answers walls and posts in place of this file's own code (contacts/contactWorld.ts). */
+  mover?: CarMover
 ): void {
   // U-031: once the car has gone over a wharf edge, the harbour owns it until restart (harbourPlunge.ts).
   // Any move that puts the car back on land (reset, applyState, race grid, a jump to a building) ends the plunge.
@@ -261,6 +264,7 @@ export function stepVehiclePhysics(
   const leftX = cosYaw;
   const leftZ = -sinYaw;
 
+  const startYaw = state.yaw;
   const forwardVel = state.vx * fwdX + state.vz * fwdZ;
   const lateralVel = state.vx * leftX + state.vz * leftZ;
   state.forwardSpeedMps = forwardVel;
@@ -672,9 +676,14 @@ export function stepVehiclePhysics(
   // 8. Integrate Position & Colliders
   const prevX = state.x;
   const prevZ = state.z;
+  let moverHit: StaticHit | null = null;
   if (!holdOnGrid) {
-    state.x += state.vx * dt;
-    state.z += state.vz * dt;
+    if (mover) {
+      moverHit = mover.moveCar(state, startYaw, dt, trialMode);
+    } else {
+      state.x += state.vx * dt;
+      state.z += state.vz * dt;
+    }
   }
 
   // U-031: no invisible wall at the water. When the car's centre of mass passes a wharf edge it goes over.
@@ -698,87 +707,96 @@ export function stepVehiclePhysics(
     }
   };
 
-  // World edge: the terrain mesh runs on past these limits, so the edge is a solid stop (scrubbed and logged),
-  // not a silent position clamp that left the car pushing at 0 mph with no trace (pm4: z -172 on the grass).
-  const edgeX = clamp(state.x, WORLD_EDGE.minX, WORLD_EDGE.maxX);
-  const edgeZ = clamp(state.z, WORLD_EDGE.minZ, WORLD_EDGE.maxZ);
-  if (edgeX !== state.x || edgeZ !== state.z) {
-    const speedBefore = Math.hypot(state.vx, state.vz);
-    if (edgeX !== state.x) {
-      const nx = edgeX > state.x ? 1 : -1;
-      scrubSolidHit(state, state.vx * nx, nx, 0, {
-        threshold: 0.85, divisor: 3.1, floor: 0.4, bounce: 1.03, keep: 0.5, yawDamp: 0.42,
-      });
-    }
-    if (edgeZ !== state.z) {
-      const nz = edgeZ > state.z ? 1 : -1;
-      scrubSolidHit(state, state.vz * nz, 0, nz, {
-        threshold: 0.85, divisor: 3.1, floor: 0.4, bounce: 1.03, keep: 0.5, yawDamp: 0.42,
-      });
-    }
-    state.x = edgeX;
-    state.z = edgeZ;
-    touchedStaticSolid = true;
-    noteStaticHit('World edge', speedBefore);
-  }
-
-  // C-123: walls, blockades and posts meet the car's full body (carFootprint.ts), corners included.
-  const carPose = { x: state.x, z: state.z, yaw: state.yaw };
-  const activeColliders = getActiveWorldColliders(trialMode);
-  for (const box of activeColliders) {
-    // Broad phase: the body reaches at most 1.92 m from its centre.
-    if (state.x < box.minX - 2 || state.x > box.maxX + 2 || state.z < box.minZ - 2 || state.z > box.maxZ + 2) continue;
-    carPose.x = state.x;
-    carPose.z = state.z;
-    const pen = carPenetration(carPose, aabbFootprint(box.minX, box.maxX, box.minZ, box.maxZ));
-    if (pen.depth > 0) {
-      touchedStaticSolid = true;
-      const clampedPen = Math.min(pen.depth, 1.5);
-      state.x += pen.nx * clampedPen;
-      state.z += pen.nz * clampedPen;
-      const vn = state.vx * pen.nx + state.vz * pen.nz;
+  const meetStaticSolids = (): void => {
+    // World edge: the terrain mesh runs on past these limits, so the edge is a solid stop (scrubbed and logged),
+    // not a silent position clamp that left the car pushing at 0 mph with no trace (pm4: z -172 on the grass).
+    const edgeX = clamp(state.x, WORLD_EDGE.minX, WORLD_EDGE.maxX);
+    const edgeZ = clamp(state.z, WORLD_EDGE.minZ, WORLD_EDGE.maxZ);
+    if (edgeX !== state.x || edgeZ !== state.z) {
       const speedBefore = Math.hypot(state.vx, state.vz);
-      scrubSolidHit(state, vn, pen.nx, pen.nz, {
-        threshold: 0.85,
-        divisor: 3.1,
-        floor: 0.4,
-        bounce: 1.03,
-        keep: 0.5,
-        yawDamp: 0.42,
-      });
-      noteStaticHit(box.label ?? 'World collider', speedBefore);
-    }
-  }
-
-  const resolveCircularProp = (px: number, pz: number, pr: number, bounceVal: number, label: string) => {
-    carPose.x = state.x;
-    carPose.z = state.z;
-    if (Math.abs(px - state.x) > pr + 2.2 || Math.abs(pz - state.z) > pr + 2.2) return;
-    const pen = carPenetration(carPose, { kind: 'circle', x: px, z: pz, r: pr });
-    if (pen.depth > 0) {
+      if (edgeX !== state.x) {
+        const nx = edgeX > state.x ? 1 : -1;
+        scrubSolidHit(state, state.vx * nx, nx, 0, {
+          threshold: 0.85, divisor: 3.1, floor: 0.4, bounce: 1.03, keep: 0.5, yawDamp: 0.42,
+        });
+      }
+      if (edgeZ !== state.z) {
+        const nz = edgeZ > state.z ? 1 : -1;
+        scrubSolidHit(state, state.vz * nz, 0, nz, {
+          threshold: 0.85, divisor: 3.1, floor: 0.4, bounce: 1.03, keep: 0.5, yawDamp: 0.42,
+        });
+      }
+      state.x = edgeX;
+      state.z = edgeZ;
       touchedStaticSolid = true;
-      const clampedPen = Math.min(pen.depth, 1.2);
-      state.x += pen.nx * clampedPen;
-      state.z += pen.nz * clampedPen;
-      const vn = state.vx * pen.nx + state.vz * pen.nz;
-      const speedBefore = Math.hypot(state.vx, state.vz);
-      scrubSolidHit(state, vn, pen.nx, pen.nz, {
-        threshold: 0.8,
-        divisor: 3.3,
-        floor: 0.34,
-        bounce: bounceVal,
-        keep: 0.65,
-        yawDamp: 0.65,
-      });
-      noteStaticHit(label, speedBefore);
+      noteStaticHit('World edge', speedBefore);
+    }
+
+    // C-123: walls, blockades and posts meet the car's full body (carFootprint.ts), corners included.
+    const carPose = { x: state.x, z: state.z, yaw: state.yaw };
+    const activeColliders = getActiveWorldColliders(trialMode);
+    for (const box of activeColliders) {
+      // Broad phase: the body reaches at most 1.92 m from its centre.
+      if (state.x < box.minX - 2 || state.x > box.maxX + 2 || state.z < box.minZ - 2 || state.z > box.maxZ + 2) continue;
+      carPose.x = state.x;
+      carPose.z = state.z;
+      const pen = carPenetration(carPose, aabbFootprint(box.minX, box.maxX, box.minZ, box.maxZ));
+      if (pen.depth > 0) {
+        touchedStaticSolid = true;
+        const clampedPen = Math.min(pen.depth, 1.5);
+        state.x += pen.nx * clampedPen;
+        state.z += pen.nz * clampedPen;
+        const vn = state.vx * pen.nx + state.vz * pen.nz;
+        const speedBefore = Math.hypot(state.vx, state.vz);
+        scrubSolidHit(state, vn, pen.nx, pen.nz, {
+          threshold: 0.85,
+          divisor: 3.1,
+          floor: 0.4,
+          bounce: 1.03,
+          keep: 0.5,
+          yawDamp: 0.42,
+        });
+        noteStaticHit(box.label ?? 'World collider', speedBefore);
+      }
+    }
+
+    const resolveCircularProp = (px: number, pz: number, pr: number, bounceVal: number, label: string) => {
+      carPose.x = state.x;
+      carPose.z = state.z;
+      if (Math.abs(px - state.x) > pr + 2.2 || Math.abs(pz - state.z) > pr + 2.2) return;
+      const pen = carPenetration(carPose, { kind: 'circle', x: px, z: pz, r: pr });
+      if (pen.depth > 0) {
+        touchedStaticSolid = true;
+        const clampedPen = Math.min(pen.depth, 1.2);
+        state.x += pen.nx * clampedPen;
+        state.z += pen.nz * clampedPen;
+        const vn = state.vx * pen.nx + state.vz * pen.nz;
+        const speedBefore = Math.hypot(state.vx, state.vz);
+        scrubSolidHit(state, vn, pen.nx, pen.nz, {
+          threshold: 0.8,
+          divisor: 3.3,
+          floor: 0.34,
+          bounce: bounceVal,
+          keep: 0.65,
+          yawDamp: 0.65,
+        });
+        noteStaticHit(label, speedBefore);
+      }
+    };
+
+    // Solid collision against road obstructions, tree guards, telegraph poles and every post in the built world (propColliders.ts)
+    const props = getStaticPropCollidersNear(state.x, state.z);
+    for (let i = 0; i < props.length; i++) {
+      const prop = props[i];
+      resolveCircularProp(prop.x, prop.z, prop.radius, 1.03, prop.label ?? 'Street post');
     }
   };
-
-  // Solid collision against road obstructions, tree guards, telegraph poles and every post in the built world (propColliders.ts)
-  const props = getStaticPropCollidersNear(state.x, state.z);
-  for (let i = 0; i < props.length; i++) {
-    const prop = props[i];
-    resolveCircularProp(prop.x, prop.z, prop.radius, 1.03, prop.label ?? 'Street post');
+  if (moverHit) {
+    touchedStaticSolid = moverHit.touched;
+    staticHitLabel = moverHit.label;
+    staticHitLost = moverHit.speedLostMps;
+  } else {
+    meetStaticSolids();
   }
 
   if (staticHitLabel && staticHitLost > 0.05) {

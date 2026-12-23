@@ -22,14 +22,20 @@ export interface TrafficContactHooks {
   onLivingHit?: (obs: DynamicObstacle) => void;
 }
 
+/** People, cyclists and animals give way; a standing horse (tethered, or in a dray's shafts) is met as a solid. */
+export const isLivingActor = (obs: Pick<DynamicObstacle, 'kind' | 'actorType'>): boolean =>
+  obs.kind === 'pedestrian' || obs.kind === 'cyclist' || (obs.kind === 'animal' && obs.actorType !== 'horse');
+
 /**
  * C-123: every obstacle meets the car's full body (carFootprint.ts): people, animals and posts as circles,
- * drays, cars and horses as boxes that follow their heading.
+ * drays, cars and horses as boxes that follow their heading. With `only: 'living'` the solid ones are left to the
+ * contact world (contacts/contactWorld.ts).
  */
 export function resolveTrafficContacts(
   state: ContactCarState,
   obstacles: readonly DynamicObstacle[],
-  hooks: TrafficContactHooks
+  hooks: TrafficContactHooks,
+  only: 'all' | 'living' = 'all'
 ): void {
   const pose = { x: state.x, z: state.z, yaw: state.yaw };
   const carSin = Math.sin(state.yaw);
@@ -38,9 +44,8 @@ export function resolveTrafficContacts(
     const obs = obstacles[i];
     if (obs.radius <= 0) continue;
     if (Math.abs(obs.x - state.x) > 6 || Math.abs(obs.z - state.z) > 6) continue;
-    // A standing horse (tethered, or in a blockade dray's shafts) does not give way: it is met as a solid.
-    const isSoftActor =
-      obs.kind === 'pedestrian' || obs.kind === 'cyclist' || (obs.kind === 'animal' && obs.actorType !== 'horse');
+    const isSoftActor = isLivingActor(obs);
+    if (only === 'living' && !isSoftActor) continue;
     pose.x = state.x;
     pose.z = state.z;
     const pen = obs.box
