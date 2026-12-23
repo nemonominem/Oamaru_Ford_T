@@ -1,0 +1,92 @@
+/**
+ * C-098: the one door between the game and whatever works out its crashes.
+ *
+ * Two answers exist today:
+ *   none (the default)   today's hand-written rules: walls and posts inside physics.ts, everything else in trafficContacts.ts
+ *   'rapier'             the trial: rapierWorld.ts solves walls, posts, vehicles and loose props together
+ *
+ * Our own Model T stays in charge of the driving in both: engine, gears, brakes and tyres set the car's speed for the
+ * tick, and the contact world only says where that speed leads when something solid is in the way. People and animals
+ * keep today's rules in both (trafficContacts.ts), so nobody becomes a rag doll.
+ *
+ * No DOM, no three.js.
+ */
+import { resolveTrafficContacts, type TrafficContactHooks } from '../trafficContacts';
+import type { DynamicObstacle } from '../oamaruTraffic';
+import type { TrialMode, VehicleState } from '../types';
+
+export type ContactEngineId = 'builtin' | 'rapier';
+
+/** What a tick's hardest wall, post or world-edge hit was (same record physics.ts keeps for its own hits, C-102). */
+export interface StaticHit {
+  touched: boolean;
+  label: string;
+  speedLostMps: number;
+}
+
+/** How far a struck vehicle has been pushed off the line its driver was following, and how fast it is still going. */
+export interface Shove {
+  x: number;
+  z: number;
+  yaw: number;
+  vx: number;
+  vz: number;
+  yawRate: number;
+}
+
+export const noShove = (): Shove => ({ x: 0, z: 0, yaw: 0, vx: 0, vz: 0, yawRate: 0 });
+
+/** Where one part of a loose prop is now: centre of the part and its rotation, for the renderer. */
+export interface LoosePropPose {
+  id: string;
+  part: number;
+  x: number;
+  y: number;
+  z: number;
+  qx: number;
+  qy: number;
+  qz: number;
+  qw: number;
+}
+
+/** Called by physics.ts in place of its own wall and post code. */
+export interface CarMover {
+  /**
+   * Move the car for one tick from (state.x, state.z, startYaw) with the velocities the driving model has just set, and
+   * write back where it ends up and how fast it is going.
+   */
+  moveCar(state: VehicleState, startYaw: number, dt: number, trialMode: TrialMode): StaticHit;
+}
+
+export interface ContactWorld extends CarMover {
+  readonly id: ContactEngineId;
+  /** Before the car's tick: the vehicles and casks around it. */
+  beginTick(obstacles: readonly DynamicObstacle[], hooks: TrafficContactHooks): void;
+  /** Every loose prop part, moved or not. The array is reused. */
+  loosePropPoses(): readonly LoosePropPose[];
+  /** Everything a replay needs, as plain JSON. */
+  capture(): unknown;
+  restore(saved: unknown): void;
+  dispose(): void;
+}
+
+/**
+ * One tick of the car and all it touches. `stepCar` runs the driving model, handing it the contact world when there is one.
+ * The only place that knows both ways, used by the game, the tests and the trial's scenes alike.
+ */
+export function tickCarAndContacts(
+  world: ContactWorld | null,
+  state: VehicleState,
+  obstacles: readonly DynamicObstacle[],
+  hooks: TrafficContactHooks,
+  stepCar: (mover?: CarMover) => void
+): void {
+  if (!world) {
+    stepCar();
+    resolveTrafficContacts(state, obstacles, hooks);
+    return;
+  }
+  world.beginTick(obstacles, hooks);
+  stepCar(world);
+  resolveTrafficContacts(state, obstacles, hooks, 'living');
+}
