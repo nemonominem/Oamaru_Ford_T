@@ -1539,7 +1539,7 @@ export const QA_SCENARIOS: readonly QaScenarioDefinition[] = [
         racePhase: 'idle',
       },
       car: {
-        x: -103,
+        x: -104.1,
         z: -136,
         yaw: 0,
         speedMph: 12,
@@ -1589,7 +1589,7 @@ export const QA_SCENARIOS: readonly QaScenarioDefinition[] = [
         racePhase: 'racing',
       },
       car: {
-        x: -103,
+        x: -104.1,
         z: -136,
         yaw: 0,
         speedMph: 12,

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { KEEPER_HUT } from './railway';
 
 /**
@@ -96,6 +97,24 @@ export function buildKeeperHut(track: <T extends { dispose: () => void }>(item: 
     box(0.7, 0.06, 0.07, trim, 0.1, 1.07, s * (h + 0.03));
     box(0.7, 0.06, 0.06, trim, 0.1, 1.73, s * (h + 0.03));
     for (const x of [-0.24, 0.1, 0.44]) box(0.035, 0.62, 0.05, trim, x, 1.4, s * (h + 0.03));
+  }
+  // One mesh per material: four draw calls instead of thirty-odd.
+  hut.updateMatrixWorld(true);
+  const parts = new Map<THREE.Material, THREE.BufferGeometry[]>();
+  for (const child of hut.children as THREE.Mesh[]) {
+    const geo = child.geometry.index ? child.geometry.toNonIndexed() : child.geometry.clone();
+    geo.deleteAttribute('uv');
+    geo.applyMatrix4(child.matrixWorld);
+    const mat = child.material as THREE.Material;
+    parts.set(mat, [...(parts.get(mat) ?? []), geo]);
+  }
+  hut.clear();
+  for (const [mat, geos] of parts) {
+    const mesh = new THREE.Mesh(track(mergeGeometries(geos)), mat);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    hut.add(mesh);
+    geos.forEach((g) => g.dispose());
   }
   return hut;
 }
