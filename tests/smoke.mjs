@@ -349,6 +349,7 @@ try {
     };
     await q(() => window.__oamaruQa.stepSim(6, 1 / 60));
     await both('13-c026-open');
+    const parkedZ = await q(() => window.__oamaruQa.captureState().car.z);
     if (!(await q(() => window.__oamaruQa.runTrain('yard-in-pm', 92)))) throw new Error('runTrain refused yard-in-pm');
     await q(() => window.__oamaruQa.stepSim(330, 1 / 60));
     let r = await q(() => window.__oamaruQa.railway());
@@ -367,6 +368,8 @@ try {
       if (!(await q(() => window.__oamaruQa.railway())).crossings[0].closed) opened = k / 2;
     }
     if (opened < 0) throw new Error('the road never opened again');
+    const moved = Math.abs((await q(() => window.__oamaruQa.captureState().car.z)) - parkedZ);
+    if (moved > 0.5) throw new Error(`the parked car was shoved ${moved.toFixed(1)} m`);
   });
 
   await step('C-026 the train is solid to a car driven past the flag, and a car that stops for the flag gets across', async () => {
@@ -375,15 +378,15 @@ try {
       const res = await q(() => window.__oamaruQa.loadScenario('level-crossing-drive'));
       if (res && res.ok === false) throw new Error(`loadScenario level-crossing-drive: ${res.error}`);
       await q(() => window.__oamaruQa.contactLog(true));
-      await q(() => window.__oamaruQa.runTrain('goods-up', 22));
+      await q(() => window.__oamaruQa.runTrain('goods-up', 12));
     };
     const look = () =>
       q(() => ({
         car: window.__oamaruQa.captureState().car,
         rail: window.__oamaruQa.railway(),
-        hits: window.__oamaruQa.contactLog().filter((e) => e.kind === 'vehicle' && e.actorType === null && Math.abs(e.z + 107) < 3),
+        hits: window.__oamaruQa.contactLog().filter((e) => e.kind === 'vehicle' && e.actorType === null && Math.abs(e.z + 104) < 8),
       }));
-    // 1. W held past the flag: the car meets the side of the train.
+    // 1. W held past the flag: the wagons are crossing when the car gets there, and it meets their side.
     await start();
     await page.keyboard.down('KeyW');
     let s = null;
@@ -395,7 +398,9 @@ try {
     await logShot('16-c026-train-solid');
     await page.keyboard.up('KeyW');
     if (!s.hits.length) throw new Error(`no contact with the train; car at z ${s.car.z.toFixed(1)}, train ${JSON.stringify(s.rail.vehicles[0])}`);
-    if (s.car.z > -104 - 1.0) throw new Error(`car inside the train: z ${s.car.z.toFixed(2)}`);
+    // Its nose is about 1.7 m ahead of its centre and a wagon's side 1.1 m from the middle of the track.
+    console.log(`C-026 car met the train at x ${s.car.x.toFixed(2)}, z ${s.car.z.toFixed(2)}`);
+    if (s.car.z > -104 - 1.1 - 1.2) throw new Error(`car inside the train: z ${s.car.z.toFixed(2)}`);
     // 2. S held from the start: the car stops short; when the road opens W takes it over the rails untouched.
     await start();
     await page.keyboard.down('KeyS');

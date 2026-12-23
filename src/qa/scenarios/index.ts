@@ -1484,8 +1484,9 @@ export const QA_SCENARIOS: readonly QaScenarioDefinition[] = [
         racePhase: 'idle',
       },
       car: {
-        x: -102.4,
-        z: -115.5,
+        // Between the brewery dray's two tracks (x -101 south, x -107 north), so it passes without touching.
+        x: -104.1,
+        z: -116.5,
         yaw: 0,
         speedMps: 0,
         gear: 'N',
