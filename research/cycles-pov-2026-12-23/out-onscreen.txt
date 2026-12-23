@@ -1,0 +1,8 @@
+wool 12 m 12:00 sun el 58 az 9 cam W: px 11096, sunlit 5%; ambient-only drop mean 17% (sunlit 3%, shade 18%), px with drop>10% 37%; as-colour drop on sunlit 7%; vertex-map vs true rms 0.454
+wool 12 m 12:00 sun el 58 az 9 cam E: px 11181, sunlit 58%; ambient-only drop mean 16% (sunlit 2%, shade 35%), px with drop>10% 32%; as-colour drop on sunlit 4%; vertex-map vs true rms 0.369
+wool 12 m 18:00 sun el 13 az 264 cam W: px 11096, sunlit 93%; ambient-only drop mean 8% (sunlit 4%, shade 73%), px with drop>10% 13%; as-colour drop on sunlit 13%; vertex-map vs true rms 0.153
+wool 12 m 18:00 sun el 13 az 264 cam E: px 11181, sunlit 10%; ambient-only drop mean 17% (sunlit 5%, shade 18%), px with drop>10% 36%; as-colour drop on sunlit 9%; vertex-map vs true rms 0.430
+coal 12 m 12:00 sun el 58 az 9 cam W: px 7373, sunlit 10%; ambient-only drop mean 18% (sunlit 0%, shade 20%), px with drop>10% 36%; as-colour drop on sunlit 1%; vertex-map vs true rms 0.553
+coal 12 m 12:00 sun el 58 az 9 cam E: px 7445, sunlit 56%; ambient-only drop mean 17% (sunlit 1%, shade 37%), px with drop>10% 33%; as-colour drop on sunlit 2%; vertex-map vs true rms 0.448
+coal 12 m 18:00 sun el 13 az 264 cam W: px 7373, sunlit 91%; ambient-only drop mean 9% (sunlit 3%, shade 74%), px with drop>10% 15%; as-colour drop on sunlit 13%; vertex-map vs true rms 0.184
+coal 12 m 18:00 sun el 13 az 264 cam E: px 7445, sunlit 14%; ambient-only drop mean 17% (sunlit 4%, shade 19%), px with drop>10% 35%; as-colour drop on sunlit 7%; vertex-map vs true rms 0.525

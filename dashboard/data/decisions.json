@@ -203,5 +203,10 @@
     "date": "2026-12-22",
     "decision": "Every morning, the 09:16 pass checks every artifact in the registry and updates what is behind.",
     "source": "Gilles 22 Dec; prompt of the 09:16 task, qa: ARTIFACTS.json"
+  },
+  {
+    "date": "2026-12-23",
+    "decision": "Blender Cycles gets a proof of value (POV 4, C-136): shading baked into the three harbour wagons, a plain ray-cast in our own builder against Cycles, judged on five pass/fail criteria. Only one method is kept, and it goes further only on Gilles's go. Proposed for Thu 31 Dec, before C-118.",
+    "source": "Gilles 23 Dec 19:45-19:52 NZ (\"plan a POV and add that to our technical writeup\"); main: docs/TECHNICAL.md §6.2, ISSUES.md C-136 (PR #68)"
   }
 ]

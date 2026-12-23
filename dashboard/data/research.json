@@ -88,5 +88,11 @@
     "date": "2026-12-22",
     "where": "main: HISTORY.md H-052, H-022, H-018 (PR #61); qa PENDING P-20 to P-23",
     "summary": "Post Office clock: quarters on four bells and the hour on a large bell (1903), still chiming every quarter through the night in Feb 1915, so 1914 inferred; unblocks the C-107 clock half. Oamaru Borough Council rejected a numeric motor speed by-law in Feb 1912 (the Magistrate judges; corner by-law existed): no mph in any line. Holmes Wharf worked trucks beside ships in 1914; the siding plan stays unverified."
+  },
+  {
+    "title": "Baked shading on the harbour wagons: measurements before the trial",
+    "date": "2026-12-23",
+    "where": "qa: research/cycles-pov-2026-12-23/; main: docs/TECHNICAL.md §6.2",
+    "summary": "Exposed wagon surfaces should get about 43-56% of open-air ambient light; the game gives them all of it. Today's meshes are too coarse to hold that in vertex colours, a 512 x 512 texture can. Cycles adds only 0.01-0.03 over a plain ray-cast on timber and iron, 0.06-0.08 on wool and grain. Blender itself was not run."
   }
 ]

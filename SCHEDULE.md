@@ -1,3 +1,9 @@
+## Added 23 Dec 20:10 NZ (Gilles, live: "plan a POV and add that to our technical writeup")
+Date proposed by the planning thread; the 15:16 pass confirms or re-dates it (SKILL §2h.3). Already in the ISSUES.md Schedule (PR #68). Not Gemini-safe.
+| New date | Item | Note |
+|---|---|---|
+| Thu 31 Dec, Duet (proposed) | C-136 POV 4: baked shading on the harbour wagons, ray-cast against Cycles (M) | plan in `docs/TECHNICAL.md` §6.2 on main; before C-118; beside C-034 (M). Check first that the session can install `bpy` 5.3.1: PyPI was blocked in this thread on 23 Dec. Wool wagon first, stops there if criterion 1a fails |
+
 ## Re-dating 23 Dec 15:16 NZ (15:16 Work pass; SKILL §2h.3). Supersedes the dates of the same items in every block below
 
 Why: the 09:16 Duet pass on Wed 23 did U-064 (#65), C-097 part 1 (#66) and C-135 (#67, a day early); C-092 rest of part 1 (L) was not started, so C-098 cannot start Thu 24. Capacity unchanged: ~3 Duet build items a day, an L counting as two. Thu 24 had C-135 (done) + C-098 (L): it takes C-092 rest (L) + U-047 (S). Fri 25 had C-026 part 2 (L) + U-047: it takes C-098 (L) and C-026 part 2 (L), one slot over capacity.

@@ -17,7 +17,7 @@ Engine and QA (Claude): `src/components/OamaruViewport.tsx`, `src/sim/physics.ts
 `src/sim/passengers.ts`: forbidden EXCEPT new string literals appended to the pools named in passes 1 to 4 (inside `pickPassengerRideLine`).
 Visual overhaul series until C-121 (SKILL §2g.3): `src/sim/oamaruWorld.ts`, `src/sim/textures.ts`, `src/sim/render/*`, `tools/visual/*`, `plans/visuals/*`.
 Assets: anything under `tools/assets/` except numbers and colours in `tools/assets/specs/*.json`; `public/models/*.glb`.
-Docs: `MOOD.md`, `HISTORY.md`, `HISTORY_SOURCES.json`, `APPLICATIONS.md`, `docs/TECHNICAL.md`, the Schedule section of `ISSUES.md`, the C-092, C-097, C-116, C-122, C-123, C-126 to C-135, U-031 and U-057 to U-064 rows and Details in `ISSUES.md`, `src/help/topics/oamaru-1914.md`. In `ISSUES.md` and `FIXES_AUDIT.md` only new lines appended by the pass.
+Docs: `MOOD.md`, `HISTORY.md`, `HISTORY_SOURCES.json`, `APPLICATIONS.md`, `docs/TECHNICAL.md`, the Schedule section of `ISSUES.md`, the C-092, C-097, C-116, C-122, C-123, C-126 to C-136, U-031 and U-057 to U-064 rows and Details in `ISSUES.md`, `src/help/topics/oamaru-1914.md`. In `ISSUES.md` and `FIXES_AUDIT.md` only new lines appended by the pass.
 
 
 ## Before anything

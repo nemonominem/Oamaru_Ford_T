@@ -1,0 +1,28 @@
+wool tris 6060 never visible 1244 (21%)
+  pass 0: tris 4816 rms 0.355
+  pass 1: tris 7066 rms 0.313
+  pass 2: tris 9704 rms 0.251
+  pass 3: tris 12489 rms 0.215
+  pass 4: tris 15841 rms 0.171
+grain tris 5876 never visible 741 (13%)
+  pass 0: tris 5135 rms 0.348
+  pass 1: tris 7359 rms 0.304
+  pass 2: tris 9830 rms 0.254
+  pass 3: tris 12425 rms 0.217
+coal tris 5116 never visible 1039 (20%)
+  pass 0: tris 4077 rms 0.404
+  pass 1: tris 5999 rms 0.341
+  pass 2: tris 8156 rms 0.280
+  pass 3: tris 10377 rms 0.240
+  pass 4: tris 12993 rms 0.196
+  texel 3 cm: rms <= 0.070; texels 130k all surface, 88k without buried
+  texel 4 cm: rms <= 0.094; texels 73k all surface, 50k without buried
+  sampling noise rms 0.000
+wool tris 6060 never visible 1244 (21%)
+  texel 3 cm: rms <= 0.070; texels 175k all surface, 129k without buried
+  texel 4 cm: rms <= 0.076; texels 98k all surface, 73k without buried
+  sampling noise rms 0.000
+grain tris 5876 never visible 741 (13%)
+  texel 3 cm: rms <= 0.064; texels 106k all surface, 98k without buried
+  texel 4 cm: rms <= 0.081; texels 59k all surface, 55k without buried
+  sampling noise rms 0.000

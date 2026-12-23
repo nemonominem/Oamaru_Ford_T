@@ -1,0 +1,25 @@
+== wool: tris 6060 verts 9118; exposed area 70.9 m2 of 157.5; area on triangles with an edge >0.25 m: 94%, longest edge 5.02 m
+  true sky visibility on exposed surface: mean 0.51, p10 0.04 p50 0.46 p90 1.00
+   edge<=as built: tris 6060 verts 9118 ray-cast 4.32s; error vs true rms inset 0.333 raw 0.333; |err|>0.15 on 48%; flat-mean baseline rms 0.379
+   edge<=0.25: tris 58224 verts 40876 ray-cast 18.46s; error vs true rms inset 0.114 raw 0.114; |err|>0.15 on 10%; flat-mean baseline rms 0.381
+   noise at 600 rays 0.001
+   iron: albedo 0.025; one-bounce ratio 0.362 -> all bounces 0.370; rms difference 0.027
+   load: albedo 0.410; one-bounce ratio 0.595 -> all bounces 0.653; rms difference 0.108
+   rope: albedo 0.209; one-bounce ratio 0.593 -> all bounces 0.908; rms difference 0.456
+   timber: albedo 0.118; one-bounce ratio 0.507 -> all bounces 0.521; rms difference 0.038
+== grain: tris 5876 verts 7150; exposed area 72.2 m2 of 95.1; area on triangles with an edge >0.25 m: 87%, longest edge 5.02 m
+  true sky visibility on exposed surface: mean 0.43, p10 0.05 p50 0.35 p90 0.97
+   edge<=as built: tris 5876 verts 7150 ray-cast 3.30s; error vs true rms inset 0.334 raw 0.334; |err|>0.15 on 45%; flat-mean baseline rms 0.322
+   edge<=0.25: tris 42580 verts 28890 ray-cast 10.77s; error vs true rms inset 0.096 raw 0.096; |err|>0.15 on 8%; flat-mean baseline rms 0.321
+   noise at 600 rays 0.001
+   iron: albedo 0.025; one-bounce ratio 0.350 -> all bounces 0.356; rms difference 0.026
+   load: albedo 0.307; one-bounce ratio 0.415 -> all bounces 0.499; rms difference 0.135
+   timber: albedo 0.119; one-bounce ratio 0.462 -> all bounces 0.488; rms difference 0.048
+== coal: tris 5116 verts 7216; exposed area 50.2 m2 of 116.8; area on triangles with an edge >0.25 m: 92%, longest edge 5.02 m
+  true sky visibility on exposed surface: mean 0.56, p10 0.05 p50 0.52 p90 1.00
+   edge<=as built: tris 5116 verts 7216 ray-cast 1.24s; error vs true rms inset 0.394 raw 0.394; |err|>0.15 on 52%; flat-mean baseline rms 0.375
+   edge<=0.25: tris 45746 verts 31585 ray-cast 4.72s; error vs true rms inset 0.113 raw 0.113; |err|>0.15 on 10%; flat-mean baseline rms 0.372
+   noise at 600 rays 0.001
+   iron: albedo 0.025; one-bounce ratio 0.350 -> all bounces 0.356; rms difference 0.025
+   load: albedo 0.009; one-bounce ratio 0.875 -> all bounces 0.880; rms difference 0.011
+   timber: albedo 0.116; one-bounce ratio 0.566 -> all bounces 0.573; rms difference 0.023
