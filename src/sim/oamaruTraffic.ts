@@ -27,6 +27,14 @@ import {
   loadPersistedKiwiGrudge,
   savePersistedKiwiGrudge,
 } from './arthurTour';
+import {
+  advanceAlongCircuit,
+  chooseLaneAndSpeed,
+  noteRoadUser,
+  shortestAngleDiff,
+  type CircuitDriver,
+  type RoadUserAhead,
+} from './circuitDriving';
 import { simRng } from './seededRng';
 import { updatesAt60Hz } from './fixedTicker';
 import { keepOutsideCar, stepChaserTowardCar, stepWalkerToward } from './pedestrianContact';
@@ -3929,12 +3937,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     marshalGroup.visible = true;
   };
 
-  const shortestAngleDiff = (from: number, to: number): number => {
-    let diff = ((to - from + Math.PI) % (Math.PI * 2)) - Math.PI;
-    if (diff < -Math.PI) diff += Math.PI * 2;
-    return diff;
-  };
-
   /**
    * C-123: no figure stands inside the car. Runs after every actor has moved this frame: any person or
    * animal whose body would overlap the car's body (carFootprint.ts) is placed just outside it, on the
@@ -4748,46 +4750,27 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         selfIdx: number,
         selfLowSpeedSec = 0
       ): { targetLane: number; targetSpeed: number } => {
-        interface FrenetObs {
-          fwdArc: number;
-          lane: number;
-          r: number;
-          speed: number;
-          clearLat: number;
-          isPlayer: boolean;
-          isYielding: boolean;
-          isStatic: boolean;
-        }
-        const obsList: FrenetObs[] = [];
-
+        const me: CircuitDriver = {
+          progress: myProgress,
+          curLane,
+          baseLane,
+          baseSpeed,
+          radius: myRadius,
+          lookAhead,
+          maxLaneHalf,
+          idx: selfIdx,
+          lowSpeedSec: selfLowSpeedSec,
+        };
+        const users: RoadUserAhead[] = [];
         const considerFrenetObstacle = (
-          obsDist: number,
-          obsLane: number,
-          obsR: number,
-          obsSpeed: number,
+          dist: number,
+          lane: number,
+          r: number,
+          speed: number,
           isPlayer = false,
           isYielding = false,
           isStatic = false
-        ) => {
-          let fwdArc = obsDist - myProgress;
-          if (fwdArc > TOTAL_CIRCUIT_LEN * 0.5) fwdArc -= TOTAL_CIRCUIT_LEN;
-          if (fwdArc < -TOTAL_CIRCUIT_LEN * 0.5) fwdArc += TOTAL_CIRCUIT_LEN;
-          const tailKeepClear = isPlayer
-            ? myRadius + obsR + 2.4
-            : Math.min(0.65, (myRadius + obsR) * 0.35);
-          if (fwdArc <= -tailKeepClear || fwdArc >= lookAhead) return;
-          const clearLat = myRadius + obsR + (isPlayer ? 1.05 : 0.65);
-          obsList.push({
-            fwdArc,
-            lane: obsLane,
-            r: obsR,
-            speed: obsSpeed,
-            clearLat,
-            isPlayer,
-            isYielding,
-            isStatic,
-          });
-        };
+        ) => noteRoadUser(users, me, dist, lane, r, speed, isPlayer, isYielding, isStatic);
 
         for (let k = 0; k < parkedCarFrenet.length; k++) {
           considerFrenetObstacle(parkedCarFrenet[k].dist, parkedCarFrenet[k].lane, parkedCarFrenet[k].radius, 0, false, false, true);
@@ -4852,152 +4835,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           considerFrenetObstacle(piperProj.dist, piperProj.laneOffset, 0.55, 0.6);
         }
 
-        if (obsList.length === 0) {
-          return { targetLane: baseLane, targetSpeed: baseSpeed };
-        }
-
-        const candidateSet = new Set<number>();
-        const addCand = (v: number) => {
-          candidateSet.add(Number(THREE.MathUtils.clamp(v, -maxLaneHalf, maxLaneHalf).toFixed(3)));
-        };
-        addCand(baseLane);
-        addCand(curLane);
-        addCand(0);
-        addCand(-maxLaneHalf);
-        addCand(maxLaneHalf);
-        addCand(-maxLaneHalf * 0.72);
-        addCand(maxLaneHalf * 0.72);
-        for (let k = 0; k < obsList.length; k++) {
-          const o = obsList[k];
-          addCand(o.lane - o.clearLat);
-          addCand(o.lane + o.clearLat);
-        }
-
-        let bestLane = THREE.MathUtils.clamp(baseLane, -maxLaneHalf, maxLaneHalf);
-        let bestCost = Infinity;
-        for (const cand of candidateSet) {
-          let cost = Math.abs(cand - baseLane) * 0.45 + Math.abs(cand - curLane) * 0.85;
-          for (let k = 0; k < obsList.length; k++) {
-            const o = obsList[k];
-            const rearScale = o.fwdArc < 0 && !o.isPlayer ? 0.35 : 1.0;
-            const timeWeight = ((o.isPlayer ? 4.8 : 2.2) * rearScale) / Math.max(0.6, Math.max(0, o.fwdArc) + 1.2);
-            const latGapCand = Math.abs(cand - o.lane);
-            if (latGapCand < o.clearLat) {
-              const deficit = o.clearLat - latGapCand;
-              cost += deficit * deficit * 14.0 * timeWeight;
-            }
-            if (
-              o.fwdArc > -0.6 &&
-              o.fwdArc < 10.5 &&
-              Math.abs(curLane - o.lane) > 0.25 &&
-              (curLane - o.lane) * (cand - o.lane) < 0
-            ) {
-              cost += (o.isPlayer ? 60.0 : 28.0) * timeWeight;
-            }
-          }
-          if (cost < bestCost) {
-            bestCost = cost;
-            bestLane = cand;
-          }
-        }
-
-        let targetSpeed = baseSpeed;
-        let blockedByPlayer = false;
-        let closestBlockingLane: number | null = null;
-        let closestBlockingGap = Infinity;
-        for (let k = 0; k < obsList.length; k++) {
-          const o = obsList[k];
-          if (o.fwdArc <= 0) continue;
-          if (Math.abs(curLane - o.lane) < o.clearLat * 0.94) {
-            const gap = o.fwdArc - (myRadius + o.r);
-            if (gap < closestBlockingGap) {
-              closestBlockingGap = gap;
-              closestBlockingLane = o.lane;
-            }
-            if (o.speed <= 0.25) {
-              if (o.isPlayer) {
-                if (gap < 2.2) {
-                  targetSpeed = 0;
-                  blockedByPlayer = true;
-                } else if (gap < 6.4) {
-                  const t = (gap - 2.2) / 4.2;
-                  targetSpeed = Math.min(targetSpeed, baseSpeed * t);
-                }
-              } else if (o.isYielding) {
-                const passCreep = Math.max(1.8, baseSpeed * 0.42);
-                if (gap < 1.8) {
-                  targetSpeed = Math.min(targetSpeed, passCreep);
-                } else if (gap < 5.6) {
-                  const t = (gap - 1.8) / 3.8;
-                  targetSpeed = Math.min(targetSpeed, passCreep + (baseSpeed - passCreep) * t);
-                }
-              } else if (o.isStatic) {
-                const steerFloor = Math.max(2.0, baseSpeed * 0.45);
-                if (gap < 2.0) {
-                  targetSpeed = Math.min(targetSpeed, steerFloor);
-                } else if (gap < 5.6) {
-                  const t = (gap - 2.0) / 3.6;
-                  targetSpeed = Math.min(targetSpeed, steerFloor + (baseSpeed - steerFloor) * t);
-                }
-              } else {
-                const floor = Math.max(1.6, baseSpeed * 0.35);
-                if (gap < 1.8) {
-                  targetSpeed = Math.min(targetSpeed, floor);
-                } else if (gap < 5.4) {
-                  const t = (gap - 1.8) / 3.6;
-                  targetSpeed = Math.min(targetSpeed, floor + (baseSpeed - floor) * t);
-                }
-              }
-            } else {
-              const minPassSpeed = Math.max(1.4, o.speed * 0.88);
-              if (gap < 2.4) {
-                targetSpeed = Math.min(targetSpeed, minPassSpeed);
-              } else if (gap < 6.2) {
-                const t = (gap - 2.4) / 3.8;
-                targetSpeed = Math.min(targetSpeed, minPassSpeed + (baseSpeed - minPassSpeed) * t);
-              }
-            }
-          }
-        }
-
-        // Deterministic deadlock breaker: if slowed for >1.6 s (and not yielding nose-to-tail behind stationary player),
-        // nudge lane open and engage steady overtake creep so no AI pair ever stalls out.
-        if (!blockedByPlayer && selfLowSpeedSec > 1.6) {
-          targetSpeed = Math.max(targetSpeed, Math.max(2.4, baseSpeed * 0.52));
-          if (closestBlockingLane !== null && Math.abs(bestLane - closestBlockingLane) < myRadius + 1.8) {
-            const tieDir = closestBlockingLane > 0.15 ? -1 : closestBlockingLane < -0.15 ? 1 : selfIdx % 2 === 0 ? -1 : 1;
-            bestLane = THREE.MathUtils.clamp(tieDir * maxLaneHalf * 0.88, -maxLaneHalf, maxLaneHalf);
-          }
-        }
-
-        return { targetLane: bestLane, targetSpeed };
-      };
-
-      const advanceAlongCircuit = (
-        curProgress: number,
-        curLane: number,
-        targetLane: number,
-        curYaw: number,
-        _prevX: number,
-        _prevZ: number,
-        speedMps: number,
-        maxLatSpeed: number,
-        laneDamp: number,
-        dtStep: number
-      ) => {
-        const dampedLane = THREE.MathUtils.damp(curLane, targetLane, laneDamp, dtStep);
-        const maxDelta = maxLatSpeed * dtStep;
-        const nextLane = curLane + THREE.MathUtils.clamp(dampedLane - curLane, -maxDelta, maxDelta);
-        const nextProgress = (curProgress + speedMps * dtStep) % TOTAL_CIRCUIT_LEN;
-        const pos = sampleCircuitLoop(nextProgress, nextLane);
-        const vFwd = Math.max(1.2, speedMps);
-        const rawVLat = (nextLane - curLane) / Math.max(0.005, dtStep);
-        const vLat = THREE.MathUtils.clamp(rawVLat, -maxLatSpeed * 0.65, maxLatSpeed * 0.65);
-        const desiredYaw = Math.atan2(pos.fx * vFwd + pos.nx * vLat, pos.fz * vFwd + pos.nz * vLat);
-        const yawDiff = shortestAngleDiff(curYaw, desiredYaw);
-        const maxYawStep = 3.2 * Math.max(0.001, dtStep);
-        const nextYaw = curYaw + THREE.MathUtils.clamp(yawDiff, -maxYawStep, maxYawStep);
-        return { nextProgress, nextLane, x: pos.x, z: pos.z, yaw: nextYaw };
+        return chooseLaneAndSpeed(me, users);
       };
 
       // Animate moving horse-drawn grain dray with lookahead collision avoidance
@@ -5025,8 +4863,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           md.curLaneOffset,
           avoid.targetLane,
           md.yaw,
-          prevX,
-          prevZ,
           md.curSpeedMps,
           1.35,
           3.0,
@@ -5149,8 +4985,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           mc.curLaneOffset,
           avoid.targetLane,
           mc.yaw,
-          prevX,
-          prevZ,
           mc.curSpeedMps,
           1.7,
           2.6,
@@ -5253,8 +5087,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           cyc.curLaneOffset,
           avoid.targetLane,
           cyc.yaw,
-          prevX,
-          prevZ,
           cyc.curSpeedMps,
           1.7,
           3.2,
@@ -5470,8 +5302,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
               ra.curLaneOffset,
               raAvoid.targetLane,
               ra.yaw,
-              prevAX,
-              prevAZ,
               ra.curSpeedMps,
               1.6,
               2.4,
