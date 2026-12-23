@@ -4,8 +4,11 @@
 //   steer  front-wheel angle in radians (physics max 0.56; the rim turns 2.2x)
 //   cam    driver | over | side | front | free (free: eye=x,y,z&at=x,y,z in chassis metres)
 //   who    player | arthur
+//   env=1  studio reflections and a ground plane (C-131 part 2b: brass and enamel need something to reflect)
+//   night=1  dark, with the car lamps lit as at a fast idle
 // window.__rigReady turns true once the driver GLB is on and a frame has been drawn.
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildFordModelT } from '../../../src/sim/modelTGeometry';
 
 const q = new URLSearchParams(location.search);
@@ -19,14 +22,35 @@ renderer.setSize(W, H);
 renderer.shadowMap.enabled = true;
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xcfd6da);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8070, 1.6));
-const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+const night = q.get('night') === '1';
+const studio = q.get('env') === '1';
+scene.background = new THREE.Color(night ? 0x0b0e14 : 0xcfd6da);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8070, night ? 0.06 : studio ? 0.7 : 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, night ? 0.12 : 2.2);
 sun.position.set(2, 5, 3);
 scene.add(sun);
+if (studio) {
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = night ? 0.03 : 0.6;
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2),
+    new THREE.MeshStandardMaterial({ color: 0x8d8678, roughness: 0.95 })
+  );
+  scene.add(ground);
+}
 
 const car = buildFordModelT(false);
-scene.add(car.chassisGroup);
+// The whole car when it stands on the ground (wheels hang off the root); the chassis alone for the hand views.
+scene.add(studio ? car.root : car.chassisGroup);
+if (night) {
+  const BENCH_NIGHT = 0.9;
+  car.headlights.forEach((l) => (l.intensity = 28 * BENCH_NIGHT));
+  car.headlightCones.forEach((c) => {
+    (c.material as THREE.MeshBasicMaterial).opacity = 0.44 * BENCH_NIGHT;
+    c.visible = true;
+  });
+  (car.headlightBulbs[0].material as THREE.MeshStandardMaterial).emissiveIntensity = 0.4 + 2.2 * BENCH_NIGHT;
+}
 car.setOccupantMode(who === 'player' ? 'player-driver' : 'arthur-driver', q.get('first') === '1');
 
 // Cameras in chassis metres (+X car's left, +Y up, +Z forward). Driver's eye: the cockpit camera's seat point.
@@ -35,6 +59,13 @@ const CAMS: Record<string, [number[], number[], number]> = {
   over: [[-0.23, 1.75, -0.25], [-0.23, 1.2, 0.0], 50],
   side: [[-1.4, 1.35, -0.05], [-0.23, 1.15, -0.1], 40],
   front: [[-0.23, 1.45, 0.75], [-0.23, 1.15, -0.2], 50],
+  // C-131 part 2b: the whole car, for its lamps, script and running boards.
+  'car-front': [[2.1, 1.35, 3.3], [0.1, 0.78, 0.55], 36],
+  'car-radiator': [[0.3, 1.25, 2.9], [0, 0.95, 1.3], 27],
+  'car-side': [[3.6, 1.0, -0.05], [0, 0.72, -0.05], 48],
+  'car-board': [[1.55, 1.15, 0.05], [0.64, 0.42, -0.1], 48],
+  'car-rear': [[1.5, 1.3, -3.4], [0.05, 0.75, -0.8], 38],
+  'car-driver-side': [[-2.2, 1.45, 2.6], [-0.2, 0.8, 0.3], 38],
 };
 let eye: number[], at: number[], fov: number;
 if (q.get('cam') === 'free') {
