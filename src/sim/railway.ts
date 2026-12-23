@@ -69,6 +69,12 @@ const crossing = (id: LevelCrossing['id'], x: number, halfWidth: number): LevelC
   id, x, z: MAIN_LINE_Z, halfWidth, s: MAIN_LINE.starts[4] + (70 - x), closed: false,
 });
 
+/** The two roads the main line crosses on the level: middle of the road, half carriageway, half width with footpaths. */
+export const LEVEL_CROSSING_ROADS = [
+  { id: 'thames', x: -104, carriagewayHalf: 7.5, halfWidth: 12 },
+  { id: 'severn', x: -152, carriagewayHalf: 7.2, halfWidth: 9.5 },
+] as const;
+
 /** The keeper's hut, on the east side of Thames Street just north of the track (form unverified, H-014). */
 export const KEEPER_HUT = { x: -92.6, z: -108.7, half: 1.0 } as const;
 /** Where the keeper waits, and where he stands with the flag (or the lamp after dark) to hold the road. */
@@ -218,7 +224,7 @@ export interface Railway {
 }
 
 export function createRailway(): Railway {
-  const crossings = [crossing('thames', -104, 12), crossing('severn', -152, 9.5)];
+  const crossings = LEVEL_CROSSING_ROADS.map((r) => crossing(r.id, r.x, r.halfWidth));
   let train: RunningTrain | null = null;
   let playSec = 0;
   let lastHour: number | null = null;

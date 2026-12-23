@@ -38,7 +38,7 @@ import {
   HARBOUR_RAIL_SEGMENTS,
   type RailPath,
 } from './harbourRail';
-import { HARBOUR_LINK, KEEPER_HUT, MAIN_LINE, type Railway } from './railway';
+import { HARBOUR_LINK, KEEPER_HUT, LEVEL_CROSSING_ROADS, MAIN_LINE, MAIN_LINE_Z, type Railway } from './railway';
 import { buildKeeperHut } from './keeperHut';
 
 /** U-059: one part of the shunting train as the car meets it. */
@@ -1278,6 +1278,50 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   // C-026: the main line through the town and the harbour line's junction with it (src/sim/railway.ts).
   layTrack(MAIN_LINE, 'main-line-rails');
   layTrack(HARBOUR_LINK, 'harbour-link-rails');
+  // C-026: worn planks between and beside the rails across each carriageway. A flush rail is thinner than a pixel from
+  // a driver's seat 15 m off, so the planks are what shows a level crossing (their form is assumed, not sourced).
+  const PLANK_LEN = 2.5;
+  const PLANK_ROWS = [-0.94, -0.72, -0.34, -0.115, 0.115, 0.34, 0.72, 0.94];
+  const plankMat = track(
+    new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.95,
+      polygonOffset: true,
+      polygonOffsetFactor: -3,
+      polygonOffsetUnits: -3,
+    })
+  );
+  const planks: THREE.Matrix4[] = [];
+  LEVEL_CROSSING_ROADS.forEach(({ x: roadX, carriagewayHalf }) => {
+    const count = Math.round((carriagewayHalf * 2) / PLANK_LEN);
+    const len = (carriagewayHalf * 2) / count;
+    PLANK_ROWS.forEach((row) => {
+      for (let i = 0; i < count; i++) {
+        const x = roadX - carriagewayHalf + (i + 0.5) * len;
+        const z = MAIN_LINE_Z + row;
+        const yA = getRenderedGroundHeight(x - len * 0.49, z);
+        const yB = getRenderedGroundHeight(x + len * 0.49, z);
+        dummy.position.set(x, (yA + yB) * 0.5 + 0.008 - 0.02, z);
+        dummy.rotation.set(0, 0, Math.atan2(yB - yA, len * 0.98));
+        dummy.scale.set(len - 0.015, 1, 1);
+        dummy.updateMatrix();
+        planks.push(dummy.matrix.clone());
+      }
+    });
+  });
+  dummy.rotation.set(0, 0, 0);
+  dummy.scale.set(1, 1, 1);
+  const deck = new THREE.InstancedMesh(openBox(1, 0.04, 0.2, [2]), plankMat, planks.length);
+  const plankTone = new THREE.Color();
+  planks.forEach((m, i) => {
+    deck.setMatrixAt(i, m);
+    // Each plank a little lighter or darker than the next, the same on every run.
+    deck.setColorAt(i, plankTone.setHex(0x64523d).multiplyScalar(0.8 + ((i * 37) % 11) * 0.04));
+  });
+  deck.computeBoundingSphere();
+  deck.receiveShadow = true;
+  deck.name = 'level-crossing-planks';
+  group.add(deck);
 
   const hutPl = sampleFootprintGround(KEEPER_HUT.x, KEEPER_HUT.z, 1.9, 1.9, 0, 0.2);
   const keeperHut = buildKeeperHut(track);
