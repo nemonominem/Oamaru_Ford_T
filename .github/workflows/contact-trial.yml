@@ -18,6 +18,7 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-audit --no-fund
+      - run: grep -n "frequency\|damping" node_modules/@dimforge/rapier3d-compat/dynamics/integration_parameters.d.ts
       - run: npm run lint
         continue-on-error: true
       - run: npx tsx tools/contactTrial/run.mjs builtin out/builtin.json
