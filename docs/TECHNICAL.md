@@ -212,11 +212,11 @@ public/models/<id>.glb  -> GLTFLoader -> material.aoMap; strength 0 or 1 from a 
 | Outcome | Decision |
 |---|---|
 | A criterion fails for both B and C | Baked shading is not worth it for props. Nothing merges except this table's result; C-103 part 3 closes for Blender props |
-| B and C both pass, and Gilles cannot tell them apart, or their mean difference is under 2 of 255 levels on the wagon's pixels | Baking is worth it, Cycles is not: keep the ray-cast, remove the Cycles branch from `bake.py`. Cycles stays for model previews only |
-| C passes and Gilles prefers it to B | Cycles is worth it: keep it, remove the ray-cast |
+| Only B passes; or both pass and Gilles prefers B or cannot tell them apart (a mean difference under 2 of 255 levels on the wagon's pixels counts as the same, without asking) | Baking is worth it, Cycles is not: keep the ray-cast, remove the Cycles branch from `bake.py`. Cycles stays for model previews only |
+| Only C passes; or both pass and Gilles prefers C | Cycles is worth it: keep it, remove the ray-cast |
 | Either pass | On Gilles's go only: engine body, wheelbarrow, then new rigid props. People and animals stay out (their shading changes as they move). Buildings stay with C-118 |
 
-From the measurements, the expected outcome is the second row: on timber, iron and coal the two engines should differ by 0.01-0.03, on wool and grain by 0.06-0.08. Only one engine is kept in the end, never both.
+The measurements leave Cycles little room on timber, iron and coal (0.01-0.03 of the ambient share); its case rests on the wool and grain loads (0.06-0.08). Only one engine is kept in the end, never both.
 
 **Before it starts:** a session that can install `bpy` 5.3.1 (it installed in the cloud on 13 Dec; PyPI was blocked in the planning session on 23 Dec). To confirm on day one, as neither could be run while planning: the exporter writes `occlusionTexture` from Blender's "glTF Material Output" node, and `aoMap` in our three.js version leaves direct light alone. Effort M, about US$15-20 of Duet credit by the OVERHAUL §5 rate for an M item.
 
