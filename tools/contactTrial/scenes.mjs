@@ -310,7 +310,7 @@ export function wallSweep(makeWorld, count = 240) {
   let seed = 1914;
   const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
   const blocks = WORLD_COLLIDERS.slice(0, 9);
-  const out = { runs: 0, over: 0, worst: 0, worstCase: null };
+  const out = { runs: 0, over: 0, worst: 0, worstCase: null, worstCarInWall: 0 };
   while (out.runs < count) {
     const b = blocks[Math.floor(rnd() * blocks.length)];
     const side = Math.floor(rnd() * 4);
@@ -334,6 +334,7 @@ export function wallSweep(makeWorld, count = 240) {
     const r = drive(world, { at, obstacles: () => parked, secs: 2.5 });
     world?.dispose();
     out.runs += 1;
+    out.worstCarInWall = Math.max(out.worstCarInWall, r.inside);
     const deep = Math.max(r.inside, r.insideVehicle, r.shovedInside);
     if (deep > LIMITS.maxInsideM) out.over += 1;
     if (deep > out.worst) { out.worst = deep; out.worstCase = { at, mph: round(mph, 1), deg: round(deg), withCar, car: r.inside, vehicle: r.insideVehicle, shoved: r.shovedInside, what: r.shovedInside === deep ? r.shovedInsideWhat : r.insideWhat }; }
