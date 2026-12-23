@@ -45,11 +45,11 @@ Composition rules:
 ## 3. Simulation and collisions
 
 - **Car:** `physics.ts` owns the Model T: planetary transmission, spark and throttle, cooling, and the per-axle friction-circle tyre model in `TRACTION_BRAKE_TABLE` (mass 580 kg, rear-only brakes, per-surface grip). This model stays ours whatever contact engine is chosen.
-- **Contacts today:** hand-written impulses against box and circle colliders. That approach is the cause of the recurring bug family: the car sinks into facades (U-051), wheels pass through bollards (U-032), the car stops dead with no contact record (C-102), and person contacts push the car sideways (U-054, U-055).
+- **Contacts before C-098:** hand-written impulses against box and circle colliders. That approach is the cause of the recurring bug family: the car sinks into facades (U-051), wheels pass through bollards (U-032), the car stops dead with no contact record (C-102), and person contacts push the car sideways (U-054, U-055).
 - **Water edges (U-031, PR #42):** water is a surface, not a wall. `terrain.ts` says where water is and where its surface lies (`HARBOUR_WATER_SURFACE_Y`); when the car's centre crosses onto water, `physics.ts` hands every later step to `harbourPlunge.ts` (pure, deterministic: fall with a pivot over the lip, splash, float, sink, game-over test, restart pose). Invariant: a plunging car's centre is always over water; a car found on land has been moved there and leaves the plunge. The viewport only reacts to the plunge record (sound, `render/harbourSplashFx.ts`, camera, card). Solid things at the water's edge (the moored steamer's hull, `MOORED_STEAMER_COLLIDER`) are colliders shared with the meshes, never a stop line. A contact engine (below) must keep this hand-over: it owns contacts on land, not the plunge.
 - **Harbour railway (U-059):** `harbourRail.ts` is the one source for the harbour line: segments and arc-length sampling for the rails `oamaruWorld.ts` draws, the shunter's path and timing, its two solid boxes (fed to the car's contact loop through `world.getTrainObstacles()`, like a dray) and the wheel bump on the rails (`terrain.ts`). Moving rail traffic does not yet avoid drays on the quay road; drays pass through the shunter.
-- **Contact trial (C-098, 24 Dec, PR held for Gilles):** one door, `src/sim/contacts/contactWorld.ts` (`tickCarAndContacts()`), with today's rules as the default and Rapier behind `?contacts=rapier`. Result and limits: §6.3.
-- **Contacts next:** a physics library that owns broadphase, contacts and impulses only, behind one `ContactWorld` interface in `src/sim/`. Rapier and Jolt are compared in PoC A (§6). Gilles, 14 Dec: accidents are part of the race, so the library must also make real crashes. The engine that loses the comparison is deleted, not kept as an option.
+- **Contacts (C-098, 24 Dec):** one door, `src/sim/contacts/contactWorld.ts` (`tickCarAndContacts()`). Rapier (`rapierWorld.ts`) solves walls, posts, vehicles and loose props together and is the default. The hand-written impulses remain as the fallback: until Rapier has loaded, if it fails, and with `?contacts=builtin`; they go once Rapier has been tried on the Mac (C-137). The game may change from one to the other between any two ticks, because a contact world holds nothing about the car. Result and limits: §6.3.
+- **Why a library:** a physics library that owns broadphase, contacts and impulses only, behind one `ContactWorld` interface in `src/sim/`. Rapier and Jolt are compared in PoC A (§6). Gilles, 14 Dec: accidents are part of the race, so the library must also make real crashes. The engine that loses the comparison is deleted, not kept as an option.
 
 ## 4. Rendering
 
@@ -82,7 +82,7 @@ Opened 18 Dec 2026 after a review of six posts on X. Two led somewhere: Physika 
 
 | PoC | Question | Slot | Pass criteria (summary) | Result |
 |---|---|---|---|---|
-| A: contact engine bake-off (widens C-098) | Rapier (`@dimforge/rapier3d-compat`) or Jolt (`jolt-physics`, WASM)? | Tue 22 Dec, Duet pass, after C-092 | U-051 facade at 5/15/25 mph and 0/30/60 deg: penetration <= 0.02 m; U-032 bollard: no point inside; C-102 replay: no drop > 5 mph/s without a contact record; person contact: no sideways car speed > 0.3 m/s; two crash scenarios with no tunnelling; byte-identical replays; <= 0.5 ms per step. A failed row knocks an engine out; on a tie, the lower worst-case penetration wins, then the smaller bundle | Rapier half run 24 Dec: §6.3. Jolt not run. Decision waits for Gilles |
+| A: contact engine bake-off (widens C-098) | Rapier (`@dimforge/rapier3d-compat`) or Jolt (`jolt-physics`, WASM)? | Tue 22 Dec, Duet pass, after C-092 | U-051 facade at 5/15/25 mph and 0/30/60 deg: penetration <= 0.02 m; U-032 bollard: no point inside; C-102 replay: no drop > 5 mph/s without a contact record; person contact: no sideways car speed > 0.3 m/s; two crash scenarios with no tunnelling; byte-identical replays; <= 0.5 ms per step. A failed row knocks an engine out; on a tie, the lower worst-case penetration wins, then the smaller bundle | Rapier half run 24 Dec: §6.3. Jolt not run. Gilles, 24 Dec: Rapier, switched on |
 | B: independent visual critic | Can a second model catch visual defects and write the "For your eye" questions? | Sat 19 Dec, 15:16 Work pass | On ~10 real and 10 injected-defect before/after pairs: finds >= 9/10 defects, matches every recorded Gilles call, same verdict in 3 reruns, <= US$0.50 per PR. Advisory only; Gilles still judges the look | pending |
 
 When a PoC ends, replace its "pending" with the result and the decision. Move a decision that changes the architecture into §1-§5.
@@ -225,9 +225,9 @@ The measurements leave Cycles little room on timber, iron and coal (0.01-0.03 of
 
 **Question:** can Rapier own the crashes while our Model T keeps its engine, gears, brakes and tyres?
 
-**How it is built.** `src/sim/contacts/contactWorld.ts` is the one door: `tickCarAndContacts()` runs the car and all it touches for one 1/120 s tick, on today's rules (default) or on a `ContactWorld`. `rapierWorld.ts` is the trial (`@dimforge/rapier3d-compat` 0.19.3, `?contacts=rapier`, its own chunk, loaded only when asked for). `physics.ts` hands its position step to the contact world (`CarMover`) and is otherwise untouched. Data flows one way each tick: our speeds in, one solve for walls, posts, vehicles, props and the town's edge together, positions and speeds out. A struck dray or rival hands the push back to its driver: distance into progress and lane, lost speed into his own (`settleShove()`, `takeLostSpeed()`), so its line is always where its body is. Prop shapes and weights are in `looseProps.ts`, every tuning number in `CRASH`. People and animals keep today's rules.
+**How it is built.** `src/sim/contacts/contactWorld.ts` is the one door: `tickCarAndContacts()` runs the car and all it touches for one 1/120 s tick, on a `ContactWorld` or, without one, on the built-in rules. `rapierWorld.ts` is the contact world (`@dimforge/rapier3d-compat` 0.19.3, its own chunk, fetched behind the start screen). `physics.ts` hands its position step to the contact world (`CarMover`) and is otherwise untouched. Data flows one way each tick: our speeds in, one solve for walls, posts, vehicles, props and the town's edge together, positions and speeds out. A struck dray or rival hands the push back to its driver: distance into progress and lane, lost speed into his own (`settleShove()`, `takeLostSpeed()`), so its line is always where its body is. Prop shapes and weights are in `looseProps.ts`, every tuning number in `CRASH`. People and animals keep today's rules.
 
-**Measured** (`tools/contactTrial/`: the same scenes and limits for both, committed before the Rapier side; GitHub's runner, Node; browser pictures of five crashes in the built game):
+**Measured** ("today" is the built-in rules; `tools/contactTrial/`: the same scenes and limits for both, committed before the Rapier side; GitHub's runner, Node; browser pictures of five crashes in the built game):
 
 | | Today | Rapier |
 |---|---|---|
@@ -239,20 +239,24 @@ The measurements leave Cycles little room on timber, iron and coal (0.01-0.03 of
 | Car's tick, three vehicles near | 0.006 ms | 0.04 to 0.07 ms (limit 0.5) |
 | Same crash twice | identical | identical |
 | Picked up from a saved state | identical | within 0.1 mm |
-| Extra download | none | 834 KB compressed (2.24 MB), only when switched on |
+| Extra download | none | 834 KB compressed (2.24 MB), beside the game's first load, never in its way |
 
 **What the trial does not settle**
 - U-051 does not reproduce on today's engine against its colliders, apart from the pinned case. If a wall is drawn where no collider stands, neither engine helps.
 - C-014 (speed gained in a full-lock slide) and C-015 (grip ignored in corners) are faults of the tyre model: same numbers in both. They need their own fix in `physics.ts`.
 - "Stay out of the road ribbon" is not met: a knocked prop comes to rest, but on the road, where every one of them starts. It is put back when the car is 60 m off.
 - Two of today's three failures (22 and 31 mm in a moving dray) are one tick of the dray's own movement after the solve, not a bad crash.
-- Not measured: Jolt; frame rate and feel on the Mac; kerbs as solids; the real U-051 frontages in the built world; the race with ten rivals.
+- Not measured: Jolt; frame rate and feel on the Mac; kerbs as solids; the real U-051 frontages in the built world.
 
-**Known limits of the trial:** traffic still steers round the place a prop or parked car stood before it was hit; the contact world pauses during the race countdown and once the car is in the harbour; full throttle pushes a parked car along the street at about 9 mph; prop weights are estimates.
+**Known limits:** traffic still steers round the place a prop or parked car stood before it was hit; the contact world pauses during the race countdown and once the car is in the harbour; full throttle pushes a parked car along the street at about 9 mph; prop weights are estimates.
 
 **After a fresh review (24 Dec)** the scenes changed for both engines: slow rows coast so that they touch near their named speed, prop scenes brake after the hit, shoved vehicles are measured too, eight scenes were added. No limit was changed.
 
-**If Gilles says yes:** the trial becomes the default, today's vehicle, wall and prop rules are deleted (§3: the loser does not stay as an option), and `contact-trial.yml` goes.
+**Switched on (Gilles, 24 Dec: "Merge it, switched on").** Added for it, on GitHub's runner:
+- **A race start with all eleven entrants** (`tools/contactTrial/race.mjs`, `tests/raceContacts.test.mjs`: the real traffic, 45 s after the flag, a player who races, one who rams rivals for 25 s, one who never starts; limits written before the first run). It found one fault, now fixed: the traffic's own spacing, which keeps vehicles 3 m apart, pushed a struck rival back into the player's car, up to 22 cm; a struck vehicle is now left to Rapier until its driver has recovered. After the fix: car in a wall 1 mm at worst; car in a rival 20.2 mm for one tick, 0.2 mm over the limit and held there by the test; as drawn, 31 to 46 mm for at most 15 ticks (0.13 s) (built-in rules in the same races: 38 to 52 mm). No rival is stopped by a ramming, and each covers over 80% of its distance on the built-in rules. The car's tick is 0.06 to 0.13 ms (median), under 0.5 at the 99th percentile. The same race replays the same.
+- **Before Rapier has loaded** the car drives on the built-in rules and Rapier takes over between two ticks. Tested at six moments round five crashes (no jump over 4 cm, no car left in a wall) and in the browser with the download held back until the race was under way.
+- **If it cannot load, or breaks down while driving,** the built-in rules carry on, with a console warning.
+- **Next:** try it on the Mac, then delete the built-in rules and the switch (C-137).
 
 ## 7. Structural debts (ranked)
 
