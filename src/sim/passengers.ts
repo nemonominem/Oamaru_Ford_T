@@ -524,6 +524,8 @@ export function pickPassengerRideLine(
         "Easy over those bumps, driver—them transverse leaf springs do honest work, not miracles!",
         "Steady on! Keep a light grip on the rim or a knock like that will rattle your fillings loose!",
         "Mind the chassis! Henry’s planetary bands and frame are tough as boot leather, no need to test ’em all at once!",
+        "Whoa! Hits like that knock the wooden trembler coils and my toolbox clean askew!",
+        "Steady over those ruts—just transverse leaf springs under us, so spare the wooden spokes!",
       ];
       return pool[cursor % pool.length];
     }
@@ -533,6 +535,8 @@ export function pickPassengerRideLine(
         "Easy there! Back off the throttle lever under the wheel and let the rear tyres settle!",
         "Gentle hands, driver! Stamping the brake pedal locks the rear hubs and spins the tail right round!",
         "Steady on! Ease off that spark and throttle a touch, and point the nose where you want her to go!",
+        "Easy on that right pedal! Our brake band only grips the rear, so she’ll swing her tail!",
+        "Lift the hand throttle and steer smooth—no fancy gears here, just calm hands on the rim!",
       ];
       return pool[cursor % pool.length];
     }
@@ -542,6 +546,8 @@ export function pickPassengerRideLine(
         "Good firm honk! A simple brass reed and rubber bulb—never runs flat like some fancy contraption!",
         "Right clear note on that horn! Keep a hand ready on the bulb whenever you’re coming up blind!",
         "That’s the ticket! One sharp squeeze tells folks Henry’s finest is coming through!",
+        "Good squeeze! No electric battery to run flat—just air through brass when you need it!",
+        "Fine loud squawk! Hand-powered brass beats any fiddly magneto buzzer for clear warning!",
       ];
       return pool[cursor % pool.length];
     }
@@ -551,6 +557,8 @@ export function pickPassengerRideLine(
         "Mind the bagpiper! He’s louder than a dry planetary band, and twice as stubborn about giving way!",
         "Give Angus plenty of elbow room! Even with the hand throttle wide open, I wouldn’t wager on beating those heels!",
         "Easy past the tartan fellow! We’ve got thermosyphon cooling, but I reckon his drones run hotter than our radiator!",
+        "Keep wide of Angus! Our magneto coils buzz sweet, but those pipes can curdle brass!",
+        "Give the piper plenty of room! Even our Low pedal couldn’t out-stubborn old Angus!",
       ];
       return pool[cursor % pool.length];
     }
