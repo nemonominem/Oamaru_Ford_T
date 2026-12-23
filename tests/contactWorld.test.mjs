@@ -48,6 +48,10 @@ test('C-098: a crate no longer stops the car dead, and no prop is jammed in the 
     const moved = r.props.filter((p) => p.id === c.scene.prop && p.moved);
     assert.ok(moved.length > 0, `${c.id}: moved`);
     assert.ok(r.speedAfterMph > 2, `${c.id}: ${r.speedAtTouchMph} to ${r.speedAfterMph} mph`);
-    for (const p of moved) assert.ok(p.y > -2, `${c.id}: fell through the ground`);
+    for (const p of moved) {
+      assert.ok(p.y > -2, `${c.id}: fell through the ground`);
+      const o = r.props.find((q) => q.id === p.id && q.part === p.part);
+      assert.ok(Math.hypot(o.x - r.end.x, o.z - r.end.z) > 2.2, `${c.id}: still pushed along by the car`);
+    }
   }
 });

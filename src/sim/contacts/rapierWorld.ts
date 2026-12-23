@@ -45,6 +45,9 @@ export const CRASH = {
   bodyFriction: 0.35,
   wallFriction: 0.3,
   propFriction: 0.6,
+  /** What the car knocks away bounces a little and slides off the mudguards. */
+  propRestitution: 0.25,
+  noseFriction: 0.12,
   massKg: { car: TRACTION_BRAKE_TABLE.massKg, dray: 1500, cask: 200 },
   /** How a shoved vehicle comes to rest: tyres scrub sideways, roll and brake along, and stop the spin. */
   shove: { sideMps2: 6, alongMps2: 2.5, yawRps2: 7 },
@@ -55,19 +58,27 @@ export const CRASH = {
   /** Look this far ahead for a solid, so a fast car is slowed at the wall and not after it. */
   lookAheadM: 0.4,
   solverIterations: 8,
-  /** Ground under each prop, in metres each way from where it stands. */
-  groundPatchM: 20,
+  /** Ground for the props, laid in square tiles as they reach them. */
+  groundTileM: 20,
+  /** Once the car is this far off, somebody has put a knocked prop back where it stood. */
+  tidyBeyondM: 60,
 } as const;
 
 /** Heights in the plan solve: bodies stand 0.15 m clear of the ground, so low timber passes under the car. */
 const BODY_LOW = 0.15;
 const BODY_HALF_H = 0.6;
 const WALL_HALF_H = 60;
+/**
+ * What loose props meet: the car's plan with its corners taken off, from 0.2 m up. A square-fronted box would push a crate
+ * down the street like a plough; radiator, wheels and mudguards throw it over and to one side.
+ */
+const NOSE = { low: 0.2, high: 1.3, corner: 0.42, tip: 0.35 };
 
 const CAR = 1, FIXED = 2, VEHICLE = 4, PROP = 8, GROUND = 16;
 const groups = (is: number, meets: number): number => ((is << 16) | meets) >>> 0;
 const GROUPS = {
-  car: groups(CAR, FIXED | VEHICLE | PROP),
+  car: groups(CAR, FIXED | VEHICLE),
+  carNose: groups(CAR, PROP),
   fixed: groups(FIXED, CAR | VEHICLE | PROP),
   vehicle: groups(VEHICLE, CAR | FIXED | VEHICLE | PROP),
   prop: groups(PROP, CAR | FIXED | VEHICLE | PROP | GROUND),
@@ -149,6 +160,20 @@ export function createRapierWorld(): RapierContactWorld {
     car
   );
 
+  const nosePoints: number[] = [];
+  for (const y of [NOSE.low, NOSE.high])
+    for (const [end, back] of [[MODEL_T_FOOTPRINT.front, NOSE.corner], [-MODEL_T_FOOTPRINT.rear, -NOSE.corner]])
+      for (const side of [-1, 1])
+        nosePoints.push(
+          side * MODEL_T_FOOTPRINT.halfWidth * NOSE.tip, y - BODY_LOW - BODY_HALF_H, end,
+          side * MODEL_T_FOOTPRINT.halfWidth, y - BODY_LOW - BODY_HALF_H, end - back
+        );
+  const carNose = world.createCollider(
+    solid(lib.ColliderDesc.convexHull(new Float32Array(nosePoints))!, CRASH.noseFriction, GROUPS.carNose)
+      .setFrictionCombineRule(lib.CoefficientCombineRule.Min),
+    car
+  );
+
   // --- Walls and posts, rebuilt when the mode changes or the built world has added its own posts ---
   let fixed: Collider[] = [];
   let fixedMode: TrialMode | null = null;
@@ -179,7 +204,7 @@ export function createRapierWorld(): RapierContactWorld {
     fixedPosts = posts.length;
   };
 
-  // --- Loose props, each on its own patch of ground ---
+  // --- Loose props, and the ground under them ---
   const shapeDesc = (s: PropShape): ColliderDesc => {
     if (s.kind === 'upright') return lib.ColliderDesc.cylinder(s.halfHeight, s.radius).setTranslation(...s.at);
     if (s.kind === 'lying')
@@ -192,25 +217,35 @@ export function createRapierWorld(): RapierContactWorld {
     s.kind === 'box' ? 8 * s.half[0] * s.half[1] * s.half[2]
       : Math.PI * s.radius ** 2 * 2 * (s.kind === 'upright' ? s.halfHeight : s.halfLength);
 
-  const buildGround = (cx: number, cz: number): void => {
-    const cells = CRASH.groundPatchM * 2;
-    const ox = Math.round(cx);
-    const oz = Math.round(cz);
+  const tiles = new Set<string>();
+  const layTile = (tx: number, tz: number): void => {
+    const cells = CRASH.groundTileM;
     const heights = new Float32Array((cells + 1) * (cells + 1));
     // Column-major: rows run along z, columns along x.
     for (let col = 0; col <= cells; col++)
       for (let row = 0; row <= cells; row++)
-        heights[col * (cells + 1) + row] = getRenderedGroundHeight(ox - CRASH.groundPatchM + col, oz - CRASH.groundPatchM + row);
+        heights[col * (cells + 1) + row] = getRenderedGroundHeight(tx * cells + col, tz * cells + row);
     world.createCollider(
       lib.ColliderDesc.heightfield(cells, cells, heights, { x: cells, y: 1, z: cells }, lib.HeightFieldFlags.FIX_INTERNAL_EDGES)
-        .setTranslation(ox, 0, oz)
+        .setTranslation((tx + 0.5) * cells, 0, (tz + 0.5) * cells)
         .setFriction(CRASH.propFriction)
         .setCollisionGroups(GROUPS.ground)
     );
   };
+  /** Ground within 3 m of a prop. Depends only on where it is, so a replay lays the same tiles. */
+  const layGroundUnder = (x: number, z: number): void => {
+    const m = CRASH.groundTileM;
+    for (let tx = Math.floor((x - 3) / m); tx <= Math.floor((x + 3) / m); tx++)
+      for (let tz = Math.floor((z - 3) / m); tz <= Math.floor((z + 3) / m); tz++) {
+        const key = `${tx},${tz}`;
+        if (tiles.has(key)) continue;
+        tiles.add(key);
+        layTile(tx, tz);
+      }
+  };
   for (const o of LOOSE_PROPS) {
     const at = loosePropStart(o);
-    buildGround(o.x, o.z);
+    layGroundUnder(o.x, o.z);
     LOOSE_PROP_PARTS[o.kind].forEach((part, index) => {
       const body = world.createRigidBody(
         lib.RigidBodyDesc.dynamic().setTranslation(at.x, at.y, at.z).setRotation(yawQuat(at.yaw))
@@ -220,7 +255,8 @@ export function createRapierWorld(): RapierContactWorld {
       for (const s of part.shapes) {
         const c = world.createCollider(
           shapeDesc(s).setMass((part.massKg * volume(s)) / total).setFriction(CRASH.propFriction)
-            .setRestitution(CRASH.restitution).setCollisionGroups(GROUPS.prop),
+            .setRestitution(CRASH.propRestitution).setRestitutionCombineRule(lib.CoefficientCombineRule.Max)
+            .setCollisionGroups(GROUPS.prop),
           body
         );
         met.set(c.handle, { kind: 'prop', label: `Road obstruction (${o.kind})` });
@@ -268,6 +304,27 @@ export function createRapierWorld(): RapierContactWorld {
     const k = off < 1e-4 ? 0 : -Math.min(CRASH.recover.mps, off * 2) / off;
     return { vx: s.x * k, vz: s.z * k, yawRate: -Math.sign(s.yaw) * Math.min(CRASH.recover.radps, Math.abs(s.yaw) * 2) };
   };
+
+  // --- Props as plain numbers ---
+  const isMoved = (l: LooseBody): boolean => {
+    const at = l.body.translation();
+    return Math.hypot(at.x - l.home.x, at.y - l.home.y, at.z - l.home.z) > 0.005;
+  };
+  const readProps = (): number[][] =>
+    loose.map(({ body }) => {
+      const [p, r, v, w] = [body.translation(), body.rotation(), body.linvel(), body.angvel()];
+      return [p.x, p.y, p.z, r.x, r.y, r.z, r.w, v.x, v.y, v.z, w.x, w.y, w.z, body.isSleeping() ? 1 : 0];
+    });
+  const putProp = (i: number, n: number[]): void => {
+    const { body } = loose[i];
+    layGroundUnder(n[0], n[2]);
+    body.setTranslation({ x: n[0], y: n[1], z: n[2] }, true);
+    body.setRotation({ x: n[3], y: n[4], z: n[5], w: n[6] }, true);
+    body.setLinvel({ x: n[7], y: n[8], z: n[9] }, true);
+    body.setAngvel({ x: n[10], y: n[11], z: n[12] }, true);
+    if (n[13]) body.sleep();
+  };
+  const atStart = readProps();
 
   const hit: StaticHit = { touched: false, label: '', speedLostMps: 0 };
 
@@ -330,13 +387,13 @@ export function createRapierWorld(): RapierContactWorld {
     hit.speedLostMps = 0;
     let hardest = 0;
     const touched = new Set<number>();
-    world.contactPairsWith(carCollider, (other) => {
+    const meet = (mine: Collider) => (other: Collider) => {
       const what = met.get(other.handle);
       if (!what) return;
       let push = 0;
       let nx = 0;
       let nz = 0;
-      world.contactPair(carCollider, other, (m, flipped) => {
+      world.contactPair(mine, other, (m, flipped) => {
         const n = m.normal();
         const sign = flipped ? 1 : -1; // from the thing met towards the car
         for (let c = 0; c < m.numContacts(); c++) push += m.contactImpulse(c);
@@ -361,7 +418,9 @@ export function createRapierWorld(): RapierContactWorld {
           hit.speedLostMps = Math.max(0, Math.hypot(vx0, vz0) - Math.hypot(v1.x, v1.z));
         }
       }
-    });
+    };
+    world.contactPairsWith(carCollider, meet(carCollider));
+    world.contactPairsWith(carNose, meet(carNose));
     if (blow > 0.35) state.impactStrength = Math.max(state.impactStrength, Math.min(1, Math.max(0.38, blow / 3.1)));
 
     // --- Read the vehicles back into their shoves ---
@@ -398,31 +457,13 @@ export function createRapierWorld(): RapierContactWorld {
       if (hit.speedLostMps > 0.85) state.impactStrength = Math.max(state.impactStrength, Math.min(1, Math.max(0.4, hit.speedLostMps / 3.1)));
     }
 
-    // A prop that has left its ground patch stops where it is rather than falling through the world.
-    for (const l of loose) {
-      if (l.body.isSleeping() || l.body.isFixed()) continue;
+    loose.forEach((l, i) => {
       const at = l.body.translation();
-      if (Math.max(Math.abs(at.x - l.home.x), Math.abs(at.z - l.home.z)) > CRASH.groundPatchM - 1.5) l.body.setBodyType(lib.RigidBodyType.Fixed, false);
-    }
+      if (!l.body.isSleeping()) layGroundUnder(at.x, at.z);
+      else if (isMoved(l) && Math.hypot(at.x - state.x, at.z - state.z) > CRASH.tidyBeyondM) putProp(i, atStart[i]);
+    });
     return hit;
   };
-
-  const readProps = (): number[][] =>
-    loose.map(({ body }) => {
-      const [p, r, v, w] = [body.translation(), body.rotation(), body.linvel(), body.angvel()];
-      return [p.x, p.y, p.z, r.x, r.y, r.z, r.w, v.x, v.y, v.z, w.x, w.y, w.z, body.isSleeping() ? 1 : 0];
-    });
-  const putProps = (saved: number[][]): void =>
-    saved.forEach((n, i) => {
-      const { body } = loose[i];
-      if (body.isFixed()) body.setBodyType(lib.RigidBodyType.Dynamic, true);
-      body.setTranslation({ x: n[0], y: n[1], z: n[2] }, true);
-      body.setRotation({ x: n[3], y: n[4], z: n[5], w: n[6] }, true);
-      body.setLinvel({ x: n[7], y: n[8], z: n[9] }, true);
-      body.setAngvel({ x: n[10], y: n[11], z: n[12] }, true);
-      if (n[13]) body.sleep();
-    });
-  const atStart = readProps();
 
   return {
     id: 'rapier',
@@ -435,8 +476,7 @@ export function createRapierWorld(): RapierContactWorld {
       loose.forEach((l, i) => {
         const at = l.body.translation();
         const r = l.body.rotation();
-        const moved = Math.hypot(at.x - l.home.x, at.y - l.home.y, at.z - l.home.z) > 0.005;
-        Object.assign(poses[i], { moved, x: at.x, y: at.y, z: at.z, qx: r.x, qy: r.y, qz: r.z, qw: r.w });
+        Object.assign(poses[i], { moved: isMoved(l), x: at.x, y: at.y, z: at.z, qx: r.x, qy: r.y, qz: r.z, qw: r.w });
       });
       return poses;
     },
@@ -444,17 +484,17 @@ export function createRapierWorld(): RapierContactWorld {
     looseAtRest: (id, part) => {
       const l = loose.find((b) => b.id === id && b.part === part)!;
       const v = l.body.linvel();
-      return l.body.isSleeping() || l.body.isFixed() || Math.hypot(v.x, v.y, v.z) < 0.05;
+      return l.body.isSleeping() || Math.hypot(v.x, v.y, v.z) < 0.05;
     },
     snapshotBytes: () => world.takeSnapshot().length,
-    reset: () => putProps(atStart),
+    reset: () => atStart.forEach((n, i) => putProp(i, n)),
     capture: (): RapierCapture => ({
       props: readProps(),
       shoves: obstacles.map((o) => (o.shove ? { ...o.shove } : null)),
     }),
     restore: (saved) => {
       const c = saved as RapierCapture;
-      putProps(c.props);
+      c.props.forEach((n, i) => putProp(i, n));
       c.shoves.forEach((s, i) => {
         const o = obstacles[i];
         if (s && o?.shove) Object.assign(o.shove, s);
