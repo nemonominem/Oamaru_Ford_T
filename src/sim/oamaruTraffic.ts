@@ -119,6 +119,8 @@ export interface DynamicObstacle {
    */
   box?: BoxShape;
   yaw?: number;
+  /** C-098: how far a crash has pushed this vehicle off its line. Set only while a contact world that shoves is in use. */
+  shove?: Shove;
 }
 
 /** Centre to centre, a dray's horse (3.05 m ahead) and the car's tail (1.74 m) with 2 m to spare (C-135). */

@@ -1,0 +1,473 @@
+/**
+ * C-098 trial: Rapier (@dimforge/rapier3d-compat, WASM) as the contact world.
+ *
+ * What Rapier owns: which solids touch, and the impulses between them, all in one solve per 1/120 s tick. The car, the
+ * vehicles round it, walls, posts and loose props push on each other together, so one push cannot put the car into the next
+ * solid (the order-of-answers fault behind U-051).
+ * What stays ours: the car's engine, gears, brakes and tyres (physics.ts), its ride height and lean, where the traffic
+ * wants to go (oamaruTraffic.ts), and people and animals.
+ *
+ * The car and the vehicles move in plan only (no lift, no roll): a 1914 car at 25 mph bends its mudguards, it does not
+ * somersault. Loose props are full 3D bodies: they slide, tip and roll.
+ *
+ * Every tick the vehicles are placed from our own numbers (their line plus their shove), and the answer is read back into
+ * those numbers. Rapier therefore holds nothing about them between ticks; only the loose props live inside it.
+ *
+ * Loaded only when the trial is switched on (loadRapier() is a dynamic import), so the normal game downloads none of it.
+ */
+import type { Collider, ColliderDesc, RigidBody, World } from '@dimforge/rapier3d-compat';
+import { MODEL_T_FOOTPRINT, type BoxShape } from '../carFootprint';
+import type { DynamicObstacle } from '../oamaruTraffic';
+import { getAllPropColliders } from '../propColliders';
+import { TRACTION_BRAKE_TABLE } from '../physics';
+import { getActiveWorldColliders, getRenderedGroundHeight, WORLD_EDGE } from '../terrain';
+import { isLivingActor, type TrafficContactHooks } from '../trafficContacts';
+import type { TrialMode, VehicleState } from '../types';
+import type { ContactWorld, LoosePropPose, Shove, StaticHit } from './contactWorld';
+import { LOOSE_PROP_PARTS, LOOSE_PROPS, loosePropStart, type PropShape } from './looseProps';
+
+type Rapier = typeof import('@dimforge/rapier3d-compat');
+let R: Rapier | null = null;
+
+export async function loadRapier(): Promise<void> {
+  if (R) return;
+  const mod = await import('@dimforge/rapier3d-compat');
+  // Node may hand over the CommonJS build with everything under `default`.
+  const lib = ('init' in mod ? mod : (mod as unknown as { default: Rapier }).default) as Rapier;
+  await lib.init();
+  R = lib;
+}
+
+/** Every number the trial is tuned by. Weights are estimates; the car's own come from TRACTION_BRAKE_TABLE. */
+export const CRASH = {
+  /** Mudguards, spokes and timber bend rather than bounce. */
+  restitution: 0.08,
+  bodyFriction: 0.35,
+  wallFriction: 0.3,
+  propFriction: 0.6,
+  massKg: { car: TRACTION_BRAKE_TABLE.massKg, dray: 1500, cask: 200 },
+  /** How a shoved vehicle comes to rest: tyres scrub sideways, roll and brake along, and stop the spin. */
+  shove: { sideMps2: 6, alongMps2: 2.5, yawRps2: 7 },
+  /** How its driver brings it back to the line. */
+  recover: { mps: 0.7, radps: 0.5, minSpeedMps: 0.4 },
+  /** Vehicles further than this from the car are left out of the solve. */
+  reachM: 14,
+  /** Look this far ahead for a solid, so a fast car is slowed at the wall and not after it. */
+  lookAheadM: 0.4,
+  solverIterations: 8,
+  /** Ground under each prop, in metres each way from where it stands. */
+  groundPatchM: 20,
+} as const;
+
+/** Heights in the plan solve: bodies stand 0.15 m clear of the ground, so low timber passes under the car. */
+const BODY_LOW = 0.15;
+const BODY_HALF_H = 0.6;
+const WALL_HALF_H = 60;
+
+const CAR = 1, FIXED = 2, VEHICLE = 4, PROP = 8, GROUND = 16;
+const groups = (is: number, meets: number): number => ((is << 16) | meets) >>> 0;
+const GROUPS = {
+  car: groups(CAR, FIXED | VEHICLE | PROP),
+  fixed: groups(FIXED, CAR | VEHICLE | PROP),
+  vehicle: groups(VEHICLE, CAR | FIXED | VEHICLE | PROP),
+  prop: groups(PROP, CAR | FIXED | VEHICLE | PROP | GROUND),
+  ground: groups(GROUND, PROP),
+};
+
+const yawQuat = (yaw: number) => ({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) });
+const wrapPi = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
+const toward0 = (v: number, step: number): number => (Math.abs(v) <= step ? 0 : v - Math.sign(v) * step);
+
+type Met =
+  | { kind: 'fixed'; label: string }
+  | { kind: 'prop'; label: string }
+  | { kind: 'vehicle'; index: number };
+
+interface VehicleBody {
+  body: RigidBody;
+  collider: Collider;
+  shape: BoxShape | null;
+  movable: boolean;
+  touching: boolean;
+}
+
+interface LooseBody {
+  id: string;
+  part: number;
+  body: RigidBody;
+  home: { x: number; z: number };
+}
+
+/** Plain numbers of everything Rapier remembers, plus the shoves it has handed out. */
+interface RapierCapture {
+  props: number[][];
+  shoves: (Shove | null)[];
+}
+
+export interface RapierContactWorld extends ContactWorld {
+  readonly id: 'rapier';
+  loosePropStart(id: string): { x: number; y: number; z: number }[];
+  looseAtRest(id: string, part: number): boolean;
+  /** Size of Rapier's own full snapshot, for the trial's report. */
+  snapshotBytes(): number;
+}
+
+export function createRapierWorld(): RapierContactWorld {
+  if (!R) throw new Error('loadRapier() first');
+  const lib = R;
+  const world: World = new lib.World({ x: 0, y: -9.81, z: 0 });
+  world.numSolverIterations = CRASH.solverIterations;
+
+  const met = new Map<number, Met>();
+  const vehicles = new Map<number, VehicleBody>();
+  const loose: LooseBody[] = [];
+  const poses: LoosePropPose[] = [];
+
+  // --- The car ---
+  const carHalfLen = (MODEL_T_FOOTPRINT.front + MODEL_T_FOOTPRINT.rear) / 2;
+  const planBody = (massKg: number, yawInertia: number) =>
+    lib.RigidBodyDesc.dynamic()
+      .setGravityScale(0)
+      .enabledTranslations(true, false, true)
+      .enabledRotations(false, true, false)
+      .setCanSleep(false)
+      .setCcdEnabled(true)
+      .setSoftCcdPrediction(CRASH.lookAheadM)
+      .setAdditionalMassProperties(massKg, { x: 0, y: 0, z: 0 }, { x: yawInertia, y: yawInertia, z: yawInertia }, { x: 0, y: 0, z: 0, w: 1 });
+  const solid = (desc: ColliderDesc, friction: number, group: number) =>
+    desc.setDensity(0).setFriction(friction).setRestitution(CRASH.restitution).setCollisionGroups(group);
+
+  const t = TRACTION_BRAKE_TABLE;
+  const carYawInertia = t.massKg * (t.wheelbase / 2) ** 2 * t.yawInertiaFactor;
+  const car = world.createRigidBody(planBody(CRASH.massKg.car, carYawInertia));
+  const carCollider = world.createCollider(
+    solid(lib.ColliderDesc.cuboid(MODEL_T_FOOTPRINT.halfWidth, BODY_HALF_H, carHalfLen), CRASH.bodyFriction, GROUPS.car)
+      .setTranslation(0, 0, (MODEL_T_FOOTPRINT.front - MODEL_T_FOOTPRINT.rear) / 2),
+    car
+  );
+
+  // --- Walls and posts, rebuilt when the mode changes or the built world has added its own posts ---
+  let fixed: Collider[] = [];
+  let fixedMode: TrialMode | null = null;
+  let fixedPosts = -1;
+  const buildFixed = (mode: TrialMode): void => {
+    for (const c of fixed) {
+      met.delete(c.handle);
+      world.removeCollider(c, false);
+    }
+    fixed = [];
+    const put = (desc: ColliderDesc, label: string) => {
+      const c = world.createCollider(solid(desc, CRASH.wallFriction, GROUPS.fixed));
+      met.set(c.handle, { kind: 'fixed', label });
+      fixed.push(c);
+    };
+    for (const b of getActiveWorldColliders(mode))
+      put(
+        lib.ColliderDesc.cuboid((b.maxX - b.minX) / 2, WALL_HALF_H, (b.maxZ - b.minZ) / 2)
+          .setTranslation((b.minX + b.maxX) / 2, 0, (b.minZ + b.maxZ) / 2),
+        b.label ?? 'World collider'
+      );
+    const posts = getAllPropColliders();
+    for (const p of posts) {
+      if (LOOSE_PROPS.some((o) => o.x === p.x && o.z === p.z)) continue; // a loose body stands there instead
+      put(lib.ColliderDesc.cylinder(WALL_HALF_H, p.radius).setTranslation(p.x, 0, p.z), p.label ?? 'Street post');
+    }
+    fixedMode = mode;
+    fixedPosts = posts.length;
+  };
+
+  // --- Loose props, each on its own patch of ground ---
+  const shapeDesc = (s: PropShape): ColliderDesc => {
+    if (s.kind === 'upright') return lib.ColliderDesc.cylinder(s.halfHeight, s.radius).setTranslation(...s.at);
+    if (s.kind === 'lying')
+      return lib.ColliderDesc.cylinder(s.halfLength, s.radius).setTranslation(...s.at).setRotation({ x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 });
+    const [cy, sy] = [Math.cos((s.yaw ?? 0) / 2), Math.sin((s.yaw ?? 0) / 2)];
+    const [cz, sz] = [Math.cos((s.tiltZ ?? 0) / 2), Math.sin((s.tiltZ ?? 0) / 2)];
+    return lib.ColliderDesc.cuboid(...s.half).setTranslation(...s.at).setRotation({ x: sy * sz, y: sy * cz, z: cy * sz, w: cy * cz });
+  };
+  const volume = (s: PropShape): number =>
+    s.kind === 'box' ? 8 * s.half[0] * s.half[1] * s.half[2]
+      : Math.PI * s.radius ** 2 * 2 * (s.kind === 'upright' ? s.halfHeight : s.halfLength);
+
+  const buildGround = (cx: number, cz: number): void => {
+    const cells = CRASH.groundPatchM * 2;
+    const ox = Math.round(cx);
+    const oz = Math.round(cz);
+    const heights = new Float32Array((cells + 1) * (cells + 1));
+    // Column-major: rows run along z, columns along x.
+    for (let col = 0; col <= cells; col++)
+      for (let row = 0; row <= cells; row++)
+        heights[col * (cells + 1) + row] = getRenderedGroundHeight(ox - CRASH.groundPatchM + col, oz - CRASH.groundPatchM + row);
+    world.createCollider(
+      lib.ColliderDesc.heightfield(cells, cells, heights, { x: cells, y: 1, z: cells })
+        .setTranslation(ox, 0, oz)
+        .setFriction(CRASH.propFriction)
+        .setCollisionGroups(GROUPS.ground)
+    );
+  };
+  for (const o of LOOSE_PROPS) {
+    const at = loosePropStart(o);
+    buildGround(o.x, o.z);
+    LOOSE_PROP_PARTS[o.kind].forEach((part, index) => {
+      const body = world.createRigidBody(
+        lib.RigidBodyDesc.dynamic().setTranslation(at.x, at.y + 0.005, at.z).setRotation(yawQuat(at.yaw))
+          .setLinearDamping(0.15).setAngularDamping(0.8).setCcdEnabled(true)
+      );
+      const total = part.shapes.reduce((sum, s) => sum + volume(s), 0);
+      for (const s of part.shapes) {
+        const c = world.createCollider(
+          shapeDesc(s).setMass((part.massKg * volume(s)) / total).setFriction(CRASH.propFriction)
+            .setRestitution(CRASH.restitution).setCollisionGroups(GROUPS.prop),
+          body
+        );
+        met.set(c.handle, { kind: 'prop', label: `Road obstruction (${o.kind})` });
+      }
+      body.sleep(); // stands as drawn until something touches it
+      loose.push({ id: o.id, part: index, body, home: { x: at.x, z: at.z } });
+      poses.push({ id: o.id, part: index, x: at.x, y: at.y, z: at.z, qx: 0, qy: 0, qz: 0, qw: 1 });
+    });
+  }
+
+  // --- Vehicles near the car ---
+  let obstacles: readonly DynamicObstacle[] = [];
+  let hooks: TrafficContactHooks | null = null;
+
+  const dropVehicle = (i: number, v: VehicleBody): void => {
+    met.delete(v.collider.handle);
+    world.removeRigidBody(v.body);
+    vehicles.delete(i);
+  };
+  const makeVehicle = (i: number, o: DynamicObstacle): VehicleBody => {
+    const movable = !!o.shove || o.actorType === 'barrel';
+    const s = o.box ?? null;
+    const half = s ? (s.front + s.rear) / 2 : o.radius;
+    const width = s ? s.halfWidth : o.radius;
+    const mass = o.actorType === 'barrel' ? CRASH.massKg.cask : half > 2 ? CRASH.massKg.dray : CRASH.massKg.car;
+    const body = world.createRigidBody(
+      movable ? planBody(mass, (mass * (half ** 2 + width ** 2)) / 3) : lib.RigidBodyDesc.kinematicVelocityBased()
+    );
+    const desc = s
+      ? lib.ColliderDesc.cuboid(width, BODY_HALF_H, half).setTranslation(0, 0, (s.front - s.rear) / 2)
+      : lib.ColliderDesc.cylinder(BODY_HALF_H, o.radius);
+    const collider = world.createCollider(solid(desc, CRASH.bodyFriction, GROUPS.vehicle), body);
+    met.set(collider.handle, { kind: 'vehicle', index: i });
+    const made = { body, collider, shape: s, movable, touching: false };
+    vehicles.set(i, made);
+    return made;
+  };
+
+  /** Speed at which a shoved vehicle's driver steers it back to its line this tick. */
+  const homing = (o: DynamicObstacle, s: Shove): { vx: number; vz: number; yawRate: number } => {
+    const still = Math.hypot(s.vx, s.vz) > 0.05 || Math.abs(s.yawRate) > 0.05;
+    const underWay = Math.hypot(o.vx ?? 0, o.vz ?? 0) > CRASH.recover.minSpeedMps;
+    if (still || !underWay) return { vx: 0, vz: 0, yawRate: 0 };
+    const off = Math.hypot(s.x, s.z);
+    const k = off < 1e-4 ? 0 : -Math.min(CRASH.recover.mps, off * 2) / off;
+    return { vx: s.x * k, vz: s.z * k, yawRate: -Math.sign(s.yaw) * Math.min(CRASH.recover.radps, Math.abs(s.yaw) * 2) };
+  };
+
+  const hit: StaticHit = { touched: false, label: '', speedLostMps: 0 };
+
+  const moveCar = (state: VehicleState, startYaw: number, dt: number, mode: TrialMode): StaticHit => {
+    if (fixedMode !== mode || fixedPosts !== getAllPropColliders().length) buildFixed(mode);
+    world.timestep = dt;
+    const planY = getRenderedGroundHeight(state.x, state.z) + BODY_LOW + BODY_HALF_H;
+
+    const vx0 = state.vx;
+    const vz0 = state.vz;
+    car.setTranslation({ x: state.x, y: planY, z: state.z }, true);
+    car.setRotation(yawQuat(startYaw), true);
+    car.setLinvel({ x: vx0, y: 0, z: vz0 }, true);
+    car.setAngvel({ x: 0, y: state.yawRate, z: 0 }, true);
+
+    const home = new Map<number, { vx: number; vz: number; yawRate: number }>();
+    for (let i = 0; i < obstacles.length; i++) {
+      const o = obstacles[i];
+      const near = o.radius > 0 && !isLivingActor(o) && Math.abs(o.x - state.x) < CRASH.reachM && Math.abs(o.z - state.z) < CRASH.reachM;
+      let v = vehicles.get(i);
+      if (!near) {
+        if (v) dropVehicle(i, v);
+        // Out of reach of the solve, a shoved vehicle still comes to rest and finds its line again.
+        if (o.shove) coast(o, o.shove, dt);
+        continue;
+      }
+      if (v && v.shape !== (o.box ?? null)) { dropVehicle(i, v); v = undefined; }
+      v ??= makeVehicle(i, o);
+      const s = o.shove;
+      const h = s ? homing(o, s) : { vx: 0, vz: 0, yawRate: 0 };
+      home.set(i, h);
+      v.body.setTranslation({ x: o.x, y: planY, z: o.z }, true);
+      v.body.setRotation(yawQuat(o.yaw ?? 0), true);
+      v.body.setLinvel({ x: (o.vx ?? 0) + (s?.vx ?? 0) + h.vx, y: 0, z: (o.vz ?? 0) + (s?.vz ?? 0) + h.vz }, true);
+      v.body.setAngvel({ x: 0, y: (s?.yawRate ?? 0) + h.yawRate, z: 0 }, true);
+    }
+
+    world.step();
+
+    // --- Read the car back ---
+    const p = car.translation();
+    const v1 = car.linvel();
+    const q = car.rotation();
+    state.x = p.x;
+    state.z = p.z;
+    state.yaw = startYaw + wrapPi(2 * Math.atan2(q.y, q.w) - startYaw);
+    state.vx = v1.x;
+    state.vz = v1.z;
+    state.yawRate = car.angvel().y;
+    const blow = Math.hypot(v1.x - vx0, v1.z - vz0);
+
+    // --- What it met ---
+    hit.touched = false;
+    hit.label = '';
+    hit.speedLostMps = 0;
+    let hardest = 0;
+    const touched = new Set<number>();
+    world.contactPairsWith(carCollider, (other) => {
+      const what = met.get(other.handle);
+      if (!what) return;
+      let push = 0;
+      let nx = 0;
+      let nz = 0;
+      world.contactPair(carCollider, other, (m, flipped) => {
+        const n = m.normal();
+        const sign = flipped ? 1 : -1; // from the thing met towards the car
+        for (let c = 0; c < m.numContacts(); c++) push += m.contactImpulse(c);
+        nx = n.x * sign;
+        nz = n.z * sign;
+      });
+      if (push <= 0) return;
+      if (what.kind === 'vehicle') {
+        touched.add(what.index);
+        const o = obstacles[what.index];
+        const body = vehicles.get(what.index)!;
+        const relVn = (vx0 - (o.vx ?? 0)) * nx + (vz0 - (o.vz ?? 0)) * nz;
+        hooks?.onTouch?.(o, what.index, Math.max(0, -relVn));
+        // Told once per blow. A car knocked forwards keeps its pace; one stopped short must slow, or it drives straight back in.
+        const backwards = (o.vx ?? 0) * nx + (o.vz ?? 0) * nz > 0.2;
+        if (o.actorType && !body.touching && (o.actorType !== 'car' || backwards)) hooks?.strikeActor(o, -nx, -nz, Math.max(2, Math.abs(relVn)));
+      } else {
+        if (what.kind === 'fixed') hit.touched = true;
+        if (push > hardest) {
+          hardest = push;
+          hit.label = what.label;
+          hit.speedLostMps = Math.max(0, Math.hypot(vx0, vz0) - Math.hypot(v1.x, v1.z));
+        }
+      }
+    });
+    if (blow > 0.35) state.impactStrength = Math.max(state.impactStrength, Math.min(1, Math.max(0.38, blow / 3.1)));
+
+    // --- Read the vehicles back into their shoves ---
+    for (const [i, v] of vehicles) {
+      v.touching = touched.has(i);
+      const o = obstacles[i];
+      const s = o.shove;
+      if (!s) continue;
+      const at = v.body.translation();
+      const now = v.body.linvel();
+      const h = home.get(i)!;
+      const r = v.body.rotation();
+      s.x += at.x - o.x - (o.vx ?? 0) * dt;
+      s.z += at.z - o.z - (o.vz ?? 0) * dt;
+      s.yaw += wrapPi(2 * Math.atan2(r.y, r.w) - (o.yaw ?? 0));
+      s.vx = now.x - (o.vx ?? 0) - h.vx;
+      s.vz = now.z - (o.vz ?? 0) - h.vz;
+      s.yawRate = v.body.angvel().y - h.yawRate;
+      scrub(o, s, dt);
+    }
+
+    // The town's edge stops the car's centre, as it always has (physics.ts).
+    const ex = Math.max(WORLD_EDGE.minX, Math.min(WORLD_EDGE.maxX, state.x));
+    const ez = Math.max(WORLD_EDGE.minZ, Math.min(WORLD_EDGE.maxZ, state.z));
+    if (ex !== state.x || ez !== state.z) {
+      const speed = Math.hypot(state.vx, state.vz);
+      if (ex !== state.x) state.vx = 0;
+      if (ez !== state.z) state.vz = 0;
+      state.x = ex;
+      state.z = ez;
+      hit.touched = true;
+      hit.label = 'World edge';
+      hit.speedLostMps = speed - Math.hypot(state.vx, state.vz);
+      if (hit.speedLostMps > 0.85) state.impactStrength = Math.max(state.impactStrength, Math.min(1, Math.max(0.4, hit.speedLostMps / 3.1)));
+    }
+
+    // A prop that has left its ground patch stops where it is rather than falling through the world.
+    for (const l of loose) {
+      if (l.body.isSleeping() || l.body.isFixed()) continue;
+      const at = l.body.translation();
+      if (Math.max(Math.abs(at.x - l.home.x), Math.abs(at.z - l.home.z)) > CRASH.groundPatchM - 1.5) l.body.setBodyType(lib.RigidBodyType.Fixed, false);
+    }
+    return hit;
+  };
+
+  return {
+    id: 'rapier',
+    beginTick: (obs, h) => {
+      obstacles = obs;
+      hooks = h;
+    },
+    moveCar,
+    loosePropPoses: () => {
+      loose.forEach((l, i) => {
+        const at = l.body.translation();
+        const r = l.body.rotation();
+        Object.assign(poses[i], { x: at.x, y: at.y, z: at.z, qx: r.x, qy: r.y, qz: r.z, qw: r.w });
+      });
+      return poses;
+    },
+    loosePropStart: (id) => LOOSE_PROPS.filter((o) => o.id === id).flatMap((o) => LOOSE_PROP_PARTS[o.kind].map(() => loosePropStart(o))),
+    looseAtRest: (id, part) => {
+      const l = loose.find((b) => b.id === id && b.part === part)!;
+      const v = l.body.linvel();
+      return l.body.isSleeping() || l.body.isFixed() || Math.hypot(v.x, v.y, v.z) < 0.05;
+    },
+    snapshotBytes: () => world.takeSnapshot().length,
+    capture: (): RapierCapture => ({
+      props: loose.map(({ body }) => {
+        const [p, r, v, w] = [body.translation(), body.rotation(), body.linvel(), body.angvel()];
+        return [p.x, p.y, p.z, r.x, r.y, r.z, r.w, v.x, v.y, v.z, w.x, w.y, w.z, body.isSleeping() ? 1 : 0];
+      }),
+      shoves: obstacles.map((o) => (o.shove ? { ...o.shove } : null)),
+    }),
+    restore: (saved) => {
+      const c = saved as RapierCapture;
+      c.props.forEach((n, i) => {
+        const { body } = loose[i];
+        body.setTranslation({ x: n[0], y: n[1], z: n[2] }, true);
+        body.setRotation({ x: n[3], y: n[4], z: n[5], w: n[6] }, true);
+        body.setLinvel({ x: n[7], y: n[8], z: n[9] }, true);
+        body.setAngvel({ x: n[10], y: n[11], z: n[12] }, true);
+        if (n[13]) body.sleep();
+      });
+      c.shoves.forEach((s, i) => {
+        const o = obstacles[i];
+        if (s && o?.shove) Object.assign(o.shove, s);
+      });
+    },
+    dispose: () => world.free(),
+  };
+}
+
+/** Tyres and brakes take a shove out of a vehicle. */
+function scrub(o: DynamicObstacle, s: Shove, dt: number): void {
+  const yaw = o.yaw ?? 0;
+  const [fx, fz] = [Math.sin(yaw), Math.cos(yaw)];
+  const along = toward0(s.vx * fx + s.vz * fz, CRASH.shove.alongMps2 * dt);
+  const side = toward0(s.vx * fz - s.vz * fx, CRASH.shove.sideMps2 * dt);
+  s.vx = along * fx + side * fz;
+  s.vz = along * fz - side * fx;
+  s.yawRate = toward0(s.yawRate, CRASH.shove.yawRps2 * dt);
+}
+
+/** A shoved vehicle too far from the car to be in the solve: rolls on, then back to its line. */
+function coast(o: DynamicObstacle, s: Shove, dt: number): void {
+  s.x += s.vx * dt;
+  s.z += s.vz * dt;
+  s.yaw += s.yawRate * dt;
+  scrub(o, s, dt);
+  if (Math.hypot(s.vx, s.vz) > 0.05 || Math.abs(s.yawRate) > 0.05 || Math.hypot(o.vx ?? 0, o.vz ?? 0) < CRASH.recover.minSpeedMps) return;
+  const off = Math.hypot(s.x, s.z);
+  const k = off < 1e-4 ? 1 : (Math.min(CRASH.recover.mps, off * 2) * dt) / off;
+  s.x -= s.x * k;
+  s.z -= s.z * k;
+  s.yaw = toward0(s.yaw, Math.min(CRASH.recover.radps, Math.abs(s.yaw) * 2) * dt);
+}
