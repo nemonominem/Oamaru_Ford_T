@@ -1,29 +1,35 @@
 {
-  "note": "C-116 reference-shot budget baseline: CI run on PR #29 head b4c7ef5 (16 Dec 2026), Thames St PoC block on the material library. thames-rain-1500 left out: that run's view did not load (weather key 'rain' instead of 'rainy'); add it from the next run. Fails above +5% (plans/visuals/OVERHAUL.md section 3.2).",
+  "note": "Reference-shot budget. Taken 24 Dec 2026 with C-139 in (tiles and distance tiers, docs/TECHNICAL.md §4.1), which cut the 16 Dec baseline (PR #29) by half; thames-rain-1500 added. CI fails above +5%. Do not raise a number to make room: measure with __oamaruQa.renderBreakdown() and find what to leave out, or write here why the cost is wanted.",
   "views": {
     "thames-n-0900": {
-      "drawCalls": 3380,
-      "triangles": 373186,
-      "programs": 50,
+      "drawCalls": 3020,
+      "triangles": 182556,
+      "programs": 52,
       "textures": 106
     },
     "thames-n-1300": {
-      "drawCalls": 3413,
-      "triangles": 375710,
-      "programs": 50,
+      "drawCalls": 3027,
+      "triangles": 183640,
+      "programs": 52,
       "textures": 108
     },
     "thames-n-1900": {
-      "drawCalls": 3583,
-      "triangles": 382696,
-      "programs": 50,
+      "drawCalls": 2990,
+      "triangles": 182272,
+      "programs": 52,
       "textures": 111
     },
+    "thames-rain-1500": {
+      "drawCalls": 2999,
+      "triangles": 190672,
+      "programs": 52,
+      "textures": 114
+    },
     "harbour-1700": {
-      "drawCalls": 1292,
-      "triangles": 280188,
-      "programs": 50,
-      "textures": 117
+      "drawCalls": 1344,
+      "triangles": 111544,
+      "programs": 52,
+      "textures": 119
     }
   }
 }
