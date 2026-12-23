@@ -7,6 +7,7 @@ const { createFixedTicker, SIM_TICK_SEC } = await import('../src/sim/fixedTicker
 const { resolveTrafficContacts } = await import('../src/sim/trafficContacts.ts');
 const { createInitialVehicleState, stepVehiclePhysics } = await import('../src/sim/physics.ts');
 const { simRng } = await import('../src/sim/seededRng.ts');
+const { withTraffic } = await import('./trafficHarness.mjs');
 
 const CONTROLS = {
   steer: 0, horn: false, throttleInput: 0.5, brakeInput: 0, reverseInput: false, handThrottle: 0.4, sparkAdvance: 0.6,
@@ -17,40 +18,6 @@ const ENV = {
   sunriseHour: 6, sunsetHour: 20, timePreset: 'noon', timeHour: 12, windMps: 2, wetness: 0, snowCover: 0,
   visibilityMeters: 1000,
 };
-
-// The traffic still draws its canvases while it builds (its state is not split from its meshes yet).
-const ctx = new Proxy(
-  {},
-  {
-    get: (t, k) => {
-      if (k in t) return t[k];
-      if (k === 'getImageData' || k === 'createImageData')
-        return (a, b, w = a, h = b) => ({ data: new Uint8ClampedArray(w * h * 4) });
-      if (k === 'measureText') return () => ({ width: 10 });
-      return () => ({ addColorStop() {} });
-    },
-    set: (t, k, v) => ((t[k] = v), true),
-  }
-);
-
-async function withTraffic(run) {
-  const prev = Object.getOwnPropertyDescriptor(globalThis, 'document');
-  Object.defineProperty(globalThis, 'document', {
-    configurable: true,
-    writable: true,
-    value: { createElement: (tag) => (tag === 'canvas' ? { width: 64, height: 64, getContext: () => ctx } : {}) },
-  });
-  simRng.setSeed(1914);
-  const { buildOamaruTraffic } = await import('../src/sim/oamaruTraffic.ts');
-  const traffic = buildOamaruTraffic();
-  try {
-    return run(traffic);
-  } finally {
-    traffic.dispose();
-    if (prev) Object.defineProperty(globalThis, 'document', prev);
-    else delete globalThis.document;
-  }
-}
 
 test('C-092: the ticker owes the same ticks at any frame rate', () => {
   for (const hz of [12.5, 30, 60, 144, 240]) {

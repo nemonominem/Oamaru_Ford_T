@@ -51,7 +51,7 @@ async function step(name, fn) {
 let failed = false;
 try {
   await step('start screen renders with the 3D canvas', async () => {
-    await page.goto(`${BASE_URL}/?qa=1`, { waitUntil: 'load' });
+    await page.goto(`${BASE_URL}/?qa=1${process.env.SMOKE_QUERY ?? ''}`, { waitUntil: 'load' });
     await page.getByTestId('start-shield-modal').waitFor({ timeout: 60_000 });
     await page.locator('canvas').first().waitFor({ state: 'attached', timeout: 30_000 });
     await page.screenshot({ path: `${OUT}/1-start.png` });
@@ -82,6 +82,12 @@ try {
     }
     const moved = Math.hypot(after.x - before.x, after.z - before.z);
     if (moved < 1) throw new Error(`car moved only ${moved.toFixed(2)} m with W held`);
+  });
+
+  await step('C-098 Rapier works out the crashes', async () => {
+    const want = /contacts=builtin/.test(process.env.SMOKE_QUERY ?? '') ? 'builtin' : 'rapier';
+    const got = await page.evaluate(() => window.__oamaruQa.contactEngine());
+    if (got !== want) throw new Error(`contact engine ${got}, expected ${want}`);
   });
 
   // C-096: the frame-time readout fills from live frames (the number itself means nothing under SwiftShader).
@@ -526,7 +532,7 @@ try {
       if (m.type() === 'error') problems.push(`tablet console error: ${m.text().slice(0, 300)}`);
     });
     try {
-      await tp.goto(`${BASE_URL}/?qa=1`, { waitUntil: 'load' });
+      await tp.goto(`${BASE_URL}/?qa=1${process.env.SMOKE_QUERY ?? ''}`, { waitUntil: 'load' });
       await tp.getByTestId('start-shield-modal').waitFor({ timeout: 60_000 });
       await tp.getByRole('button', { name: /Free drive/ }).tap();
       await tp.getByTestId('start-shield-modal').waitFor({ state: 'detached', timeout: 30_000 });
@@ -557,6 +563,86 @@ try {
       await panel.screenshot({ path: `${OUT}/4-tablet-minimap.png`, timeout: 90_000 }).catch(() => {});
     } finally {
       await tablet.close();
+    }
+  });
+
+  // C-098: Rapier is a download of its own. The race starts at once on the built-in rules; Rapier takes over in mid-race.
+  await step('C-098 race started before Rapier has loaded: the car drives, Rapier takes over without a jump', async () => {
+    const rp = await browser.newPage({ viewport: { width: 1024, height: 640 } });
+    rp.on('pageerror', (e) => problems.push(`race page error: ${String(e).slice(0, 300)}`));
+    rp.on('console', (m) => {
+      if (m.type() === 'error') problems.push(`race console error: ${m.text().slice(0, 300)}`);
+    });
+    let release;
+    const held = new Promise((r) => (release = r));
+    await rp.route('**/assets/rapier*', async (route) => {
+      await held;
+      await route.continue();
+    });
+    try {
+      await rp.goto(`${BASE_URL}/?qa=1`, { waitUntil: 'load' });
+      await rp.getByTestId('start-race').click({ timeout: 60_000 });
+      await rp.getByTestId('start-shield-modal').waitFor({ state: 'detached', timeout: 30_000 });
+      await rp.waitForFunction(() => Boolean(window.__oamaruQa), null, { timeout: 30_000 });
+      const look = () => rp.evaluate(() => {
+        const s = window.__oamaruQa.captureState();
+        return { engine: window.__oamaruQa.contactEngineNow(), phase: s.mode.racePhase, x: s.car.x, z: s.car.z, mps: s.car.speedMps, rivals: s.world.traffic.cars.map((c) => [c.x, c.z]) };
+      });
+      const grid = await look();
+      await rp.keyboard.down('KeyW');
+      await rp.evaluate(() => window.__oamaruQa.stepSim(60 * 7, 1 / 60));
+      const before = await look();
+      if (before.engine !== 'builtin') throw new Error(`the held download is running: ${before.engine}`);
+      if (before.phase !== 'racing') throw new Error(`race phase ${before.phase}`);
+      if (Math.hypot(before.x - grid.x, before.z - grid.z) < 5) throw new Error('the car did not leave the grid before Rapier had loaded');
+      release();
+      const t0 = Date.now();
+      await rp.evaluate(() => window.__oamaruQa.contactEngine());
+      const after = await look();
+      if (after.engine !== 'rapier') throw new Error(`after the download: ${after.engine}`);
+      // Live frames ran while it loaded, so the car may have driven on: no faster than the wall clock allows at its own speed.
+      const gone = Math.hypot(after.x - before.x, after.z - before.z);
+      if (gone > ((Date.now() - t0) / 1000 + 0.5) * 14) throw new Error(`the car jumped ${gone.toFixed(1)} m at the change`);
+      let last = after;
+      let worst = 0;
+      for (let k = 0; k < 40; k++) {
+        await rp.evaluate(() => window.__oamaruQa.stepSim(15, 1 / 60));
+        const now = await look();
+        worst = Math.max(worst, Math.hypot(now.x - last.x, now.z - last.z));
+        if (![now.x, now.z, ...now.rivals.flat()].every(Number.isFinite)) throw new Error('a position is not a number');
+        last = now;
+      }
+      await rp.keyboard.up('KeyW');
+      if (last.engine !== 'rapier') throw new Error('Rapier dropped out during the race');
+      const rivalsWent = last.rivals.map((r, i) => Math.hypot(r[0] - grid.rivals[i][0], r[1] - grid.rivals[i][1]));
+      console.log(`C-098 race: left the grid on built-in at ${before.mps.toFixed(1)} m/s, change moved it ${gone.toFixed(2)} m, then at most ${worst.toFixed(2)} m per 0.25 s; rivals now ${rivalsWent.map((d) => d.toFixed(0)).join(', ')} m from the grid`);
+      if (worst > 4) throw new Error(`the car moved ${worst.toFixed(1)} m in 0.25 s`);
+      if (rivalsWent.some((d) => d < 10)) throw new Error(`a rival is still at the grid: ${rivalsWent}`);
+      await rp.screenshot({ path: `${OUT}/13-c098-race.png`, timeout: 90_000 }).catch(() => {});
+    } finally {
+      release();
+      await rp.close();
+    }
+  });
+
+  await step('C-098 Rapier cannot be fetched: the game runs on the built-in rules', async () => {
+    const fp = await browser.newPage({ viewport: { width: 1024, height: 640 } });
+    fp.on('pageerror', (e) => problems.push(`no-Rapier page error: ${String(e).slice(0, 300)}`));
+    await fp.route('**/assets/rapier*', (route) => route.abort());
+    try {
+      await fp.goto(`${BASE_URL}/?qa=1`, { waitUntil: 'load' });
+      await fp.getByRole('button', { name: /Free drive/ }).click({ timeout: 60_000 });
+      await fp.waitForFunction(() => Boolean(window.__oamaruQa), null, { timeout: 30_000 });
+      const got = await fp.evaluate(() => window.__oamaruQa.contactEngine());
+      if (got !== 'builtin') throw new Error(`contact engine ${got}`);
+      const before = await fp.evaluate(() => window.__oamaruQa.captureState().car);
+      await fp.keyboard.down('KeyW');
+      await fp.evaluate(() => window.__oamaruQa.stepSim(180, 1 / 60));
+      await fp.keyboard.up('KeyW');
+      const after = await fp.evaluate(() => window.__oamaruQa.captureState().car);
+      if (Math.hypot(after.x - before.x, after.z - before.z) < 1) throw new Error('the car did not drive');
+    } finally {
+      await fp.close();
     }
   });
 
