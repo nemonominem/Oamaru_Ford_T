@@ -31,6 +31,7 @@ import {
   pickPassengerRideLine,
 } from '../sim/passengers';
 import { stepVehiclePhysics } from '../sim/physics';
+import { createFixedTicker } from '../sim/fixedTicker';
 import {
   HarbourPlungeState,
   HarbourSurfacer,
@@ -1071,7 +1072,10 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     let frameId = 0;
     let disposed = false;
     let lastTime = performance.now();
-    let accumulator = 0;
+    // C-092: the car and the traffic move only in whole fixed ticks, whatever the frame rate.
+    const simTicker = createFixedTicker();
+    let badDrivingForTraffic = 0;
+    let hornForTraffic = false;
     // C-092: the lap count last persisted, and the state object it belongs to (a reset swaps the object).
     let lapSaveState: VehicleState | null = null;
     let lapSaveCount = 0;
@@ -2731,6 +2735,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         traffic.setTrialMode(mode);
         for (let i = 0; i < steps; i++) {
           elapsed += stepDt;
+          traffic.beginFrame();
           traffic.update(stepDt, elapsed, env.windMps, false, {
             x: s.x,
             z: s.z,
@@ -3409,7 +3414,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       activeSeed = norm.seed;
       simRng.setState(norm.rngState);
       elapsed = norm.elapsed;
-      accumulator = 0;
+      simTicker.reset();
       if (activeMockSpeechAdvance) {
         audioRef.current.setSimClockMs(elapsed * 1000);
       }
@@ -3441,6 +3446,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       lastReportedHoldRPct = 0;
       lastHoldRSessionNonce = holdRSessionNonceRef?.current ?? lastHoldRSessionNonce;
       lastHornCount = hornTriggerRef?.current ?? lastHornCount;
+      hornForTraffic = false;
       lastPassengerActionCount = passengerActionTriggerRef?.current ?? lastPassengerActionCount;
 
       if (racePhase === 'countdown' && countdownSec > 0) {
@@ -4230,17 +4236,44 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
       const holdOnGrid = activeTrialMode === 'race' && racePhase === 'countdown';
 
-      // Fixed 120Hz physics substeps (during Arthur's tour use standard gear logic so Low/High shifts cleanly in any control mode)
+      // Night factor and lamps for the traffic: the Kiwi and the street lighting follow the same sun.
+      const earlyDaySpan = Math.max(6, env.sunsetHour - env.sunriseHour);
+      const earlySunSin = Math.sin(((env.timeHour - env.sunriseHour) / earlyDaySpan) * Math.PI);
+      const earlyNightFactor = THREE.MathUtils.clamp((-earlySunSin + 0.12) * 1.9, 0, 1);
+      const lightsOnPreview =
+        headlightsManualRef.current !== null
+          ? headlightsManualRef.current
+          : env.timeHour < env.sunriseHour ||
+            env.timeHour > env.sunsetHour ||
+            env.weather === 'rainy' ||
+            env.weather === 'snowy';
+      const tickTraffic = (dt: number, tickTime: number) => {
+        traffic.update(dt, tickTime, env.windMps, lightsOnPreview, {
+          x: state.x,
+          z: state.z,
+          yaw: state.yaw,
+          speedMps: state.speedMps,
+          badDrivingIntensity: badDrivingForTraffic,
+          hornJustFired: hornForTraffic,
+          surface: state.currentSurface,
+          trialMode: activeTrialMode,
+          nightFactor: earlyNightFactor,
+          lapCount: state.lapCount,
+        });
+        hornForTraffic = false;
+      };
+      traffic.beginFrame();
+
+      // Fixed 120 Hz ticks: the car, then the traffic around it (during Arthur's tour use standard gear logic so Low/High shifts cleanly in any control mode)
       const physicsMode: ControlMode = tourRes.active ? 'standard' : mode;
-      const fixedDt = 1 / 120;
       if (frameDt > 0) {
-        accumulator += frameDt;
-        let steps = 0;
-        while (accumulator >= fixedDt && steps < 8) {
-          stepVehiclePhysics(state, controls, physicsMode, env, fixedDt, activeTrialMode, holdOnGrid);
-          accumulator -= fixedDt;
-          steps++;
-        }
+        simTicker.advance(frameDt, elapsed, (dt, tickTime) => {
+          stepVehiclePhysics(state, controls, physicsMode, env, dt, activeTrialMode, holdOnGrid);
+          tickTraffic(dt, tickTime);
+        });
+      } else {
+        // A still frame (a scene was just loaded): put the figures where the state says, move nothing.
+        tickTraffic(0, elapsed);
       }
       // C-092: physics no longer writes localStorage; a finished lap is saved here, when lapCount rises.
       if (lapSaveState !== state || state.lapCount < lapSaveCount) {
@@ -4417,31 +4450,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         badDrivingMomentum = Math.max(0, badDrivingMomentum - frameDt * 0.42);
       }
 
-      // Compute solar elevation early so nocturnal Kiwi & street lighting stay in sync
-      const earlyDaySpan = Math.max(6, env.sunsetHour - env.sunriseHour);
-      const earlySunSin = Math.sin(((env.timeHour - env.sunriseHour) / earlyDaySpan) * Math.PI);
-      const earlyNightFactor = THREE.MathUtils.clamp((-earlySunSin + 0.12) * 1.9, 0, 1);
-
-      // Update period citizens, horse carts, vintage cars, reactive dogs, fleeing sheep, kiwi & brewery van
-      const lightsOnPreview =
-        headlightsManualRef.current !== null
-          ? headlightsManualRef.current
-          : env.timeHour < env.sunriseHour ||
-            env.timeHour > env.sunsetHour ||
-            env.weather === 'rainy' ||
-            env.weather === 'snowy';
-      traffic.update(frameDt, elapsed, env.windMps, lightsOnPreview, {
-        x: state.x,
-        z: state.z,
-        yaw: state.yaw,
-        speedMps: state.speedMps,
-        badDrivingIntensity: badDrivingMomentum,
-        hornJustFired: hornFired,
-        surface: state.currentSurface,
-        trialMode: activeTrialMode,
-        nightFactor: earlyNightFactor,
-        lapCount: state.lapCount,
-      });
+      // The traffic hears about this frame's driving on its next tick.
+      badDrivingForTraffic = badDrivingMomentum;
+      if (hornFired) hornForTraffic = true;
 
       world.update(elapsed, env.timeHour, camera.position);
       const trainPos = world.getTrainPos();
@@ -6217,7 +6228,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
       if (gamePausedRef.current) {
         lastTime = now;
-        accumulator = 0;
+        simTicker.reset();
         frameStats.reset();
         prevFrameAt = now;
         audioRef.current.setPaused(true);

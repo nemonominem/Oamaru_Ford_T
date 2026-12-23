@@ -1493,6 +1493,7 @@ test('C-089: the kiwi grudge is shouting and the constable only: no shots, lance
     const dt = 1 / 30;
     for (let f = 0; f < 30 * 20; f++) {
       x += 6 * dt;
+      traffic.beginFrame();
       traffic.update(dt, f * dt, 2, true, {
         x, z: 2.5, yaw: Math.PI / 2, speedMps: 6, badDrivingIntensity: 0, hornJustFired: false,
         surface: 'macadam', trialMode: 'pre-race', nightFactor: 0.9, lapCount: 0,

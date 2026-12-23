@@ -28,6 +28,7 @@ import {
   savePersistedKiwiGrudge,
 } from './arthurTour';
 import { simRng } from './seededRng';
+import { updatesAt60Hz } from './fixedTicker';
 import { keepOutsideCar, stepChaserTowardCar, stepWalkerToward } from './pedestrianContact';
 import { keepFigureOutsideCar, type BoxShape, type CarPose } from './carFootprint';
 import { LOOSE_HORSE_BOX, LOOSE_HORSE_SPOTS } from './looseHorses';
@@ -572,6 +573,12 @@ export interface TrafficSerializedState {
 
 export interface OamaruTrafficHandle {
   group: THREE.Group;
+  /**
+   * Once per rendered frame, before its ticks: clears the "just happened" flags of getSpatialAudioHints(). A flag
+   * raised by any tick, or by notifyActorCollision(), stays up until the next frame, so each event is heard once.
+   */
+  beginFrame: () => void;
+  /** One simulation tick (C-092). Called on the fixed tick, never on frame time; dt 0 only re-poses the figures. */
   update: (
     dt: number,
     elapsed: number,
@@ -3088,7 +3095,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     justHit: false,
     noFlee: false,
   };
-  let piperHitQueued = false;
   piperGroup.position.set(piper.x, getRenderedGroundHeight(piper.x, piper.z), piper.z);
   group.add(piperGroup);
 
@@ -3972,6 +3978,12 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
 
   return {
     group,
+    beginFrame: () => {
+      kiwiState.justEscaped = false;
+      grudgeShoutFrame = false;
+      barrelHitFrame = false;
+      piper.justHit = false;
+    },
     update: (
       dt: number,
       elapsed: number,
@@ -3979,6 +3991,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       lightsOn: boolean,
       player?: PlayerTrafficContext
     ) => {
+      const per60 = updatesAt60Hz(dt);
       // Animate cheering, conversing & watching citizens (plus solid collision recoil recovery)
       for (let i = 0; i < spectators.length; i++) {
         const sp = spectators[i];
@@ -4092,11 +4105,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         raceMarshalRig.headPivot.rotation.y = Math.sin(elapsed * 1.6) * 0.18;
         marshalFlagPivot.rotation.z = wave * 1.4;
       }
-
-      // Reset one-frame audio/VFX pulses
-      kiwiState.justEscaped = false;
-      grudgeShoutFrame = false;
-      barrelHitFrame = false;
 
       // Nocturnal Kiwi (Pre-Race night only, paused during Arthur's guided tour): spawns ahead & always dodges
       if (currentTrialMode === 'pre-race' && !arthurTourSuppressGrudge && nightFactor > 0.35 && player) {
@@ -4516,7 +4524,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           }
 
           const moveYaw = Math.atan2(nextX - dg.x, nextZ - dg.z);
-          if (Math.hypot(nextX - dg.x, nextZ - dg.z) > 0.005) {
+          if (Math.hypot(nextX - dg.x, nextZ - dg.z) > 0.005 * per60) {
             dg.yaw += shortestAngleDiff(dg.yaw, moveYaw) * Math.min(1, dt * 11);
           }
           dg.x = nextX;
@@ -5059,7 +5067,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           mc.isYielding = false;
           mc.lowSpeedSec = 0;
           if (currentTrialMode === 'race') {
-            mc.stalledFrames += 1;
+            mc.stalledFrames += per60;
             if (mc.stalledFrames > mc.maxStalledFrames) mc.maxStalledFrames = mc.stalledFrames;
           }
           const cPose = computeCarGrounding(mc.x, mc.z, mc.yaw);
@@ -5121,7 +5129,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         mc.lowSpeedSec = mc.curSpeedMps < 0.55 ? mc.lowSpeedSec + dt : 0;
         if (currentTrialMode === 'race') {
           if (mc.curSpeedMps * 2.23694 < 0.5) {
-            mc.stalledFrames += 1;
+            mc.stalledFrames += per60;
             if (mc.stalledFrames > mc.maxStalledFrames) mc.maxStalledFrames = mc.stalledFrames;
           } else {
             mc.stalledFrames = 0;
@@ -5178,7 +5186,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           cyc.isYielding = false;
           cyc.lowSpeedSec = 0;
           if (currentTrialMode === 'race') {
-            cyc.stalledFrames += 1;
+            cyc.stalledFrames += per60;
             if (cyc.stalledFrames > cyc.maxStalledFrames) cyc.maxStalledFrames = cyc.stalledFrames;
           }
           const cy = getRenderedGroundHeight(cyc.x, cyc.z);
@@ -5225,7 +5233,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         cyc.lowSpeedSec = cyc.curSpeedMps < 0.55 ? cyc.lowSpeedSec + dt : 0;
         if (currentTrialMode === 'race') {
           if (cyc.curSpeedMps * 2.23694 < 0.5) {
-            cyc.stalledFrames += 1;
+            cyc.stalledFrames += per60;
             if (cyc.stalledFrames > cyc.maxStalledFrames) cyc.maxStalledFrames = cyc.stalledFrames;
           } else {
             cyc.stalledFrames = 0;
@@ -5371,7 +5379,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
               ra.curSpeedMps = 0;
               ra.isYielding = false;
               ra.lowSpeedSec = 0;
-              ra.stalledFrames += 1;
+              ra.stalledFrames += per60;
               if (ra.stalledFrames > ra.maxStalledFrames) ra.maxStalledFrames = ra.stalledFrames;
               const ry = getRenderedGroundHeight(ra.x, ra.z);
               const idleBob = ra.species === 'goose' ? Math.abs(Math.sin(elapsed * 5.2 + ra.phase)) * 0.015 : 0;
@@ -5443,7 +5451,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
             ra.isYielding = ra.curSpeedMps < Math.max(0.6, targetSpeed * 0.25);
             ra.lowSpeedSec = ra.curSpeedMps < 0.55 ? ra.lowSpeedSec + dt : 0;
             if (ra.curSpeedMps * 2.23694 < 0.5) {
-              ra.stalledFrames += 1;
+              ra.stalledFrames += per60;
               if (ra.stalledFrames > ra.maxStalledFrames) ra.maxStalledFrames = ra.stalledFrames;
             } else {
               ra.stalledFrames = 0;
@@ -5584,11 +5592,11 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         groundKind: 'dray' | 'car' | 'cyclist'
       ) => {
         const frame = sampleCircuitLoop(actor.progress, actor.curLaneOffset);
-        const dLong = THREE.MathUtils.clamp(dx * frame.fx + dz * frame.fz, -0.18, 0.18);
-        const dLat = THREE.MathUtils.clamp(dx * frame.nx + dz * frame.nz, -0.1, 0.1);
+        const dLong = THREE.MathUtils.clamp(dx * frame.fx + dz * frame.fz, -0.18 * per60, 0.18 * per60);
+        const dLat = THREE.MathUtils.clamp(dx * frame.nx + dz * frame.nz, -0.1 * per60, 0.1 * per60);
         actor.progress = (actor.progress + dLong + TOTAL_CIRCUIT_LEN) % TOTAL_CIRCUIT_LEN;
         actor.curLaneOffset = THREE.MathUtils.clamp(actor.curLaneOffset + dLat, -5.6, 5.6);
-        actor.curSpeedMps = Math.max(1.4, actor.curSpeedMps * 0.92);
+        actor.curSpeedMps = Math.max(1.4, actor.curSpeedMps * Math.pow(0.92, per60));
         const shifted = sampleCircuitLoop(actor.progress, actor.curLaneOffset);
         actor.x = shifted.x;
         actor.z = shifted.z;
@@ -5867,7 +5875,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
             }
           }
           const moveYaw = Math.atan2(nextX - cop.x, nextZ - cop.z);
-          if (Math.hypot(nextX - cop.x, nextZ - cop.z) > 0.004) {
+          if (Math.hypot(nextX - cop.x, nextZ - cop.z) > 0.004 * per60) {
             cop.yaw += shortestAngleDiff(cop.yaw, moveYaw) * Math.min(1, dt * 9);
           }
           cop.x = nextX;
@@ -5936,8 +5944,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       }
 
       // Animate Scottish Bagpiper ("Angus MacLeod"): plays pipes, bolts fast on approach, still hittable
-      piper.justHit = piperHitQueued;
-      piperHitQueued = false;
       const distPiperCar = Math.hypot(pX - piper.x, pZ - piper.z);
 
       if (piper.state === 'down') {
@@ -6064,16 +6070,16 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
               const m = Math.min(dxMin, dxMax, dzMin, dzMax);
               if (m === dxMin) {
                 nextPx = box.minX - 0.65;
-                piper.vz += (piper.z >= (box.minZ + box.maxZ) * 0.5 ? 1 : -1) * 1.8;
+                piper.vz += (piper.z >= (box.minZ + box.maxZ) * 0.5 ? 1 : -1) * 1.8 * per60;
               } else if (m === dxMax) {
                 nextPx = box.maxX + 0.65;
-                piper.vz += (piper.z >= (box.minZ + box.maxZ) * 0.5 ? 1 : -1) * 1.8;
+                piper.vz += (piper.z >= (box.minZ + box.maxZ) * 0.5 ? 1 : -1) * 1.8 * per60;
               } else if (m === dzMin) {
                 nextPz = box.minZ - 0.65;
-                piper.vx += (piper.x >= (box.minX + box.maxX) * 0.5 ? 1 : -1) * 1.8;
+                piper.vx += (piper.x >= (box.minX + box.maxX) * 0.5 ? 1 : -1) * 1.8 * per60;
               } else {
                 nextPz = box.maxZ + 0.65;
-                piper.vx += (piper.x >= (box.minX + box.maxX) * 0.5 ? 1 : -1) * 1.8;
+                piper.vx += (piper.x >= (box.minX + box.maxX) * 0.5 ? 1 : -1) * 1.8 * per60;
               }
             }
           }
@@ -6091,7 +6097,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           }
 
           const moveMag = Math.hypot(nextPx - piper.x, nextPz - piper.z);
-          if (moveMag > 0.004) {
+          if (moveMag > 0.004 * per60) {
             const moveYaw = Math.atan2(nextPx - piper.x, nextPz - piper.z);
             piper.yaw += shortestAngleDiff(piper.yaw, moveYaw) * Math.min(1, dt * 12);
           }
@@ -6201,7 +6207,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           piper.vz = 0;
           piper.justHit = true;
           piper.noFlee = false;
-          piperHitQueued = true;
           piper.x += pushDirX * 1.45;
           piper.z += pushDirZ * 1.45;
           obstacles[piperObsIndex].radius = 0;
@@ -6687,7 +6692,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         piper.dodgeSeed = 1;
         piper.justHit = false;
         piper.noFlee = false;
-        piperHitQueued = false;
         lastPiperFall = null;
         piperBodyPivot.rotation.set(0, 0, 0);
         piperBodyPivot.position.y = 0;
@@ -6850,8 +6854,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           id: mc.id,
           progress: Number(mc.totalDist.toFixed(3)),
           speed: Number((mc.curSpeedMps * 2.23694).toFixed(3)),
-          stalledFrames: mc.stalledFrames,
-          maxStalledFrames: mc.maxStalledFrames,
+          stalledFrames: Math.round(mc.stalledFrames),
+          maxStalledFrames: Math.round(mc.maxStalledFrames),
         });
       }
       for (let i = 0; i < movingCyclists.length; i++) {
@@ -6860,8 +6864,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           id: cyc.id,
           progress: Number(cyc.totalDist.toFixed(3)),
           speed: Number((cyc.curSpeedMps * 2.23694).toFixed(3)),
-          stalledFrames: cyc.stalledFrames,
-          maxStalledFrames: cyc.maxStalledFrames,
+          stalledFrames: Math.round(cyc.stalledFrames),
+          maxStalledFrames: Math.round(cyc.maxStalledFrames),
         });
       }
       if (currentTrialMode === 'race') {
@@ -6871,8 +6875,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
             id: ra.id,
             progress: Number(ra.totalDist.toFixed(3)),
             speed: Number((ra.curSpeedMps * 2.23694).toFixed(3)),
-            stalledFrames: ra.stalledFrames,
-            maxStalledFrames: ra.maxStalledFrames,
+            stalledFrames: Math.round(ra.stalledFrames),
+            maxStalledFrames: Math.round(ra.maxStalledFrames),
           });
         }
       }

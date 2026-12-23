@@ -38,7 +38,7 @@ Composition rules:
 1. **One source per kind of data.** Roads, footprints and props are defined once in the world tables. Meshes, colliders, the minimap and the dust emitters all read them. A second definition is a bug (known case: road geometry in both `oamaruWorld.ts` `roadBands` and `terrain.ts` `ROAD_RIBBON_SPECS`).
 2. **Colliders are derived, never hand-typed.** Static colliders come from the same data that places the meshes (U-024). The player car has one footprint, measured from its rendered meshes (C-123: `carFootprint.ts`, `propColliders.ts`, PR #36).
 3. **The simulation is deterministic.** Fixed 1/120 s step with an accumulator, seeded RNG, no `Math.random` in `src/sim/`. Two identical replays must end in byte-identical state; this is tested.
-4. **The simulation does not touch the DOM or three.js.** `physics.ts` already holds to this. Known debts: `oamaruTraffic.ts` imports three.js, and its live-loop `traffic.update(frameDt, …)` runs on frame time, outside the fixed step (`OamaruViewport.tsx` ~4156; the stepped QA path uses `stepDt`).
+4. **The simulation does not touch the DOM or three.js.** `physics.ts` already holds to this. Known debt: `oamaruTraffic.ts` imports three.js. Since 24 Dec (C-092) the traffic steps on the same 1/120 s tick as the car (`src/sim/fixedTicker.ts`): one tick is the car, then the traffic; frames only decide how many ticks run.
 5. **Presentation reads, never decides.** No world builder, shader or viewport block picks a colour or a light value on its own (OVERHAUL §2).
 6. **Historical claims carry an H- id; adopted mechanics carry an A- id** (`HISTORY.md`, `APPLICATIONS.md`).
 
@@ -225,7 +225,7 @@ The measurements leave Cycles little room on timber, iron and coal (0.01-0.03 of
 | Debt | Effect | Plan |
 |---|---|---|
 | `OamaruViewport.tsx` (6,773 lines) holds render, input, sim stepping and UI in one effect | Every change risks regressions far from its target | Split behind a render adapter (review rec. 5) |
-| `oamaruTraffic.ts` (7,262 lines) imports three.js and steps on frame time | Not testable in Node; not deterministic in the live loop | Move into the fixed step; render through the adapter (rec. 4) |
+| `oamaruTraffic.ts` (7,441 lines) imports three.js; movement and meshes share one closure | Needs a canvas stub to run in Node; cannot run on a server | On the fixed tick since 24 Dec; next, movement and state into modules without three.js (C-092) |
 | Hand-written contact impulses | U-051, U-032, C-102, U-054, U-055 | PoC A |
 | Road geometry defined twice | Mismatched roads, colliders and minimap | One road table (rec. 6, data-first town) |
 | `package.json` name "react-example" and unused deps (`@google/genai`, `express`, `dotenv`) | Noise; larger installs | Clean in a tooling PR |
