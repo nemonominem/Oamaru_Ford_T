@@ -1,5 +1,5 @@
 name: Contact trial (C-098)
-# The trial's own quick loop: type check, both engines on the crash scenes. Goes away with the trial.
+# The trial's own quick loop: type check, crash scenes on both engines, the built game with the trial engine on. Goes away with the trial.
 on:
   push:
     branches: [claude/project-thread-zepvii]
@@ -18,19 +18,52 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-audit --no-fund
-      - name: Which Rapier, and its lock lines
-        run: |
-          npm ls @dimforge/rapier3d-compat
-          git diff package-lock.json | head -40
-          ls -l node_modules/@dimforge/rapier3d-compat | head -40
-      - name: Type check
-        run: npm run lint
+      - run: npm run lint
         continue-on-error: true
       - run: npx tsx tools/contactTrial/run.mjs builtin out/builtin.json
       - run: npx tsx tools/contactTrial/run.mjs rapier out/rapier.json
-        if: always()
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - run: npx tsx --test tests/contactWorld.test.mjs
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          name: contact-trial
-          path: out/
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - name: Download size, as sent
+        run: for f in dist/assets/*; do echo "SIZE $(stat -c %s "$f") $(gzip -9c "$f" | wc -c) $f"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          retention-days: 3
+  game:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [smoke, crate, churns, parked, wall, rival]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - run: npm install --no-save --no-audit --no-fund playwright@1 vite@8 && npx playwright install --with-deps chromium
+      - run: |
+          npx vite preview --port 4173 --strictPort &
+          for i in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && break; sleep 1; done
+          if [ "${{ matrix.what }}" = smoke ]; then node tests/smoke.mjs; else node tools/contactTrial/shots.mjs "${{ matrix.what }}"; fi
+        env:
+          BASE_URL: http://localhost:4173
+          SMOKE_OUT: smoke-output
+          SMOKE_QUERY: '&contacts=rapier'
+          SMOKE_LOG_SHOTS: '1'

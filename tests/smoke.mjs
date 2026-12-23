@@ -51,7 +51,7 @@ async function step(name, fn) {
 let failed = false;
 try {
   await step('start screen renders with the 3D canvas', async () => {
-    await page.goto(`${BASE_URL}/?qa=1`, { waitUntil: 'load' });
+    await page.goto(`${BASE_URL}/?qa=1${process.env.SMOKE_QUERY ?? ''}`, { waitUntil: 'load' });
     await page.getByTestId('start-shield-modal').waitFor({ timeout: 60_000 });
     await page.locator('canvas').first().waitFor({ state: 'attached', timeout: 30_000 });
     await page.screenshot({ path: `${OUT}/1-start.png` });
@@ -419,7 +419,7 @@ try {
       if (m.type() === 'error') problems.push(`tablet console error: ${m.text().slice(0, 300)}`);
     });
     try {
-      await tp.goto(`${BASE_URL}/?qa=1`, { waitUntil: 'load' });
+      await tp.goto(`${BASE_URL}/?qa=1${process.env.SMOKE_QUERY ?? ''}`, { waitUntil: 'load' });
       await tp.getByTestId('start-shield-modal').waitFor({ timeout: 60_000 });
       await tp.getByRole('button', { name: /Free drive/ }).tap();
       await tp.getByTestId('start-shield-modal').waitFor({ state: 'detached', timeout: 30_000 });
