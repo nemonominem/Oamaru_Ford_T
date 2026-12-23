@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 /**
- * C-137: the one place that decides what is not drawn. The rules, the measurements behind them and how to add an
+ * C-139: the one place that decides what is not drawn. The rules, the measurements behind them and how to add an
  * object are in docs/TECHNICAL.md §4.1. Presentation only: nothing here is read by the simulation.
  *
  *  1. Map-wide pieces are cut into tiles, so three.js skips the tiles out of view. Same triangles, no visible change.

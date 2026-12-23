@@ -1,4 +1,4 @@
-// C-137: the draw rules (src/sim/render/drawBudget.ts, docs/TECHNICAL.md §4.1) leave the picture alone and save what they say.
+// C-139: the draw rules (src/sim/render/drawBudget.ts, docs/TECHNICAL.md §4.1) leave the picture alone and save what they say.
 import './setup-node.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -29,14 +29,14 @@ const ROUND = {
   'half torus': new THREE.TorusGeometry(0.096, 0.011, 6, 14, Math.PI),
 };
 
-test('C-137: the vertex layouts match three.js (no error allowed gives its own triangles back)', () => {
+test('C-139: the vertex layouts match three.js (no error allowed gives its own triangles back)', () => {
   for (const [name, geo] of Object.entries(ROUND)) {
     assert.deepEqual(triangleSet(coarserRound(geo, 0)), triangleSet(geo), name);
   }
   assert.equal(coarserRound(new THREE.BoxGeometry(1, 1, 1), 0.1), null);
 });
 
-test('C-137: a coarser round part keeps its outline within the limit and shares its vertices', () => {
+test('C-139: a coarser round part keeps its outline within the limit and shares its vertices', () => {
   const v = new THREE.Vector3();
   for (const [name, geo] of Object.entries(ROUND)) {
     for (const limit of [0.015, 0.033]) {
@@ -63,7 +63,7 @@ test('C-137: a coarser round part keeps its outline within the limit and shares 
   assert.ok(trianglesOf(coarserRound(ROUND.sphere, 0.015)) < 120, 'a head at 45 m');
 });
 
-test('C-137: ground tiles hold every triangle once, and a level tile becomes two', () => {
+test('C-139: ground tiles hold every triangle once, and a level tile becomes two', () => {
   const geo = new THREE.PlaneGeometry(48, 32, 24, 16).rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) pos.setY(i, pos.getX(i) < 4 ? Math.sin(pos.getX(i)) + pos.getZ(i) * 0.1 : -1.8);
@@ -86,7 +86,7 @@ test('C-137: ground tiles hold every triangle once, and a level tile becomes two
   }
 });
 
-test('C-137: a map-wide set of repeated things is cut into tiles in place; small and moving sets stay whole', () => {
+test('C-139: a map-wide set of repeated things is cut into tiles in place; small and moving sets stay whole', () => {
   const root = new THREE.Group();
   const box = new THREE.BoxGeometry(0.1, 1, 0.1);
   const mat = new THREE.MeshBasicMaterial();
@@ -112,7 +112,7 @@ test('C-137: a map-wide set of repeated things is cut into tiles in place; small
   assert.deepEqual(root.children.slice(1), [few, moving]);
 });
 
-test('C-137: a far figure loses its small parts and its extra corners, and gets them back', () => {
+test('C-139: a far figure loses its small parts and its extra corners, and gets them back', () => {
   const group = new THREE.Group();
   const figure = new THREE.Group();
   const mat = new THREE.MeshBasicMaterial();

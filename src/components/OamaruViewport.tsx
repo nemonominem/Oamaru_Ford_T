@@ -767,7 +767,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
     const traffic = buildOamaruTraffic(() => world.getWalkableMeshes());
     scene.add(traffic.group);
-    const distanceTiers = createDistanceTiers(); // C-137: figures and carts far off drop parts too small to see.
+    const distanceTiers = createDistanceTiers(); // C-139: figures and carts far off drop parts too small to see.
     distanceTiers.addActors(traffic.group);
 
     const modelT = buildFordModelT(isSoftwareGl, textures.radiatorHoneycomb);
@@ -2470,14 +2470,17 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         forceFullRender,
         overhaulPoc: world.getOverhaulPocInfo(),
       }),
-      // C-137: the same frame charged draw by draw to kinds of object (tools/visual/refshots.mjs).
+      // C-139: the same frame charged draw by draw to kinds of object (tools/visual/refshots.mjs).
       renderBreakdown: () => ({ ...measureRender(renderer, scene, camera), actorsPerTier: distanceTiers.counts() }),
+      // The frame as the game draws it, then with every part of every figure: what the distance tiers change.
       compareDistanceTiers: () => {
-        const draw = (full: boolean) => () => {
-          distanceTiers.update(camera, full);
-          renderer.render(scene, camera);
-        };
-        return comparePictures(renderer, draw(true), draw(false));
+        const draw = () => renderer.render(scene, camera);
+        const result = comparePictures(renderer, draw, () => {
+          distanceTiers.update(camera, true);
+          draw();
+        });
+        distanceTiers.update(camera);
+        return result;
       },
       // U-057 round 3: where the skinned driver's hands and arms are, in the chassis frame, against the rim, the dash and
       // the cockpit camera. Read by tools/visual/cockpitshots.mjs and tests; numbers only, no side effects.

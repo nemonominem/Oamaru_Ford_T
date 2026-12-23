@@ -292,7 +292,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       );
   };
   terrainMat.customProgramCacheKey = () => 'terrain-worn-snow';
-  // C-137: one mesh per 40 m tile over the same vertices, so the ground behind the camera is not drawn.
+  // C-139: one mesh per 40 m tile over the same vertices, so the ground behind the camera is not drawn.
   const terrain = new THREE.Group();
   terrain.name = 'terrain';
   tileGround(terrainGeo, segX, segZ, DRAW_RULES.groundTileM / (terrainW / segX)).forEach((tileGeo) => {
@@ -4792,7 +4792,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   }
 
   tagKind(group, 'grass');
-  tileInstances(group); // C-137: last, so every fence, lamp, pole and grass set above is cut into tiles.
+  tileInstances(group); // C-139: last, so every fence, lamp, pole and grass set above is cut into tiles.
 
   const cNormalTerrain = new THREE.Color(0xffffff);
   const cSnowTerrain = new THREE.Color(0xeef3f8);

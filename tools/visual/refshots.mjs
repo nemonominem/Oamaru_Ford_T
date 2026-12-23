@@ -28,6 +28,9 @@ const VIEWS = [
   { name: 'harbour-1700', label: 'Harbour St and sea 17:00', x: 96, z: 4.5, yaw: 1.48, hour: 17, day: 45, weather: 'sunny' },
 ];
 
+// C-139: the distance tiers may change at most this share of a picture (measured: 0.006% at most).
+const MAX_CHANGED_SHARE = 0.0002;
+
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
@@ -68,11 +71,12 @@ for (const v of VIEWS.filter((view) => !only || only.includes(view.name))) {
   const jpeg = await page.screenshot({ type: 'jpeg', quality: 70, timeout: 120_000 });
   const info = await page.evaluate(() => window.__oamaruQa.renderInfo?.() ?? null);
   breakdown[v.name] = await page.evaluate(() => window.__oamaruQa.renderBreakdown?.() ?? null);
-  // C-137: the same frame with every part drawn and with the distance tiers, compared pixel by pixel.
+  // C-139: the same frame with every part drawn and with the distance tiers, compared pixel by pixel.
   const tiers = await page.evaluate(() => window.__oamaruQa.compareDistanceTiers?.() ?? null);
   if (tiers) {
-    tiers.pictures.forEach((url, i) => writeFileSync(`${OUT}/${v.name}-${i ? 'tiered' : 'full'}.png`, Buffer.from(url.split(',')[1], 'base64')));
+    tiers.pictures.forEach((url, i) => writeFileSync(`${OUT}/${v.name}-${i ? 'full' : 'tiered'}.png`, Buffer.from(url.split(',')[1], 'base64')));
     delete tiers.pictures;
+    if (tiers.share > MAX_CHANGED_SHARE) errors.push(`${v.name}: the distance tiers change ${tiers.changed} pixels, more than ${MAX_CHANGED_SHARE * 100}%`);
     breakdown[v.name].tiers = tiers;
     console.log(`${v.name}: distance tiers ${JSON.stringify(tiers)}`);
   }

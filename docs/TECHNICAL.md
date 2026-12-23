@@ -61,6 +61,35 @@ The rendering architecture is in [`plans/visuals/OVERHAUL.md`](../plans/visuals/
 
 Quality tiers (`swgl`, `mobile`, `desktop`) are decided once at start. Budgets per reference view are in `tools/visual/budget-baseline.json` and enforced in CI. Visual restraint rules (no town-wide bloom, no overclean facades) are in `AGENTS.md` §3.
 
+### 4.1 What is not drawn (C-139, 24 Dec 2026)
+
+One module decides what is left out of a picture: `src/sim/render/drawBudget.ts`. All its numbers are in `DRAW_RULES`. It is presentation only: the simulation never reads it, and collisions, colliders and positions do not depend on it.
+
+**Measured first.** `__oamaruQa.renderBreakdown()` (`src/qa/renderBreakdown.ts`) renders the current frame and charges each draw call, shadow pass included, to a kind of object, a distance band and a part. Its total equals the renderer's own count. Builders label what they add with `tagKind(group, 'kind')` at the end of each section; anything unlabelled is reported as `untagged`.
+
+@@TABLE@@
+
+**The rules.**
+
+| Rule | Applies to | What is left out | Why it does not show |
+|---|---|---|---|
+| Ground tiles, 40 m | The heightfield ground (`tileGround()`) | Tiles outside the camera's view, by three.js's own culling | Every tile uses the vertices of the one whole piece, so seams and shading are identical. A tile that is level and alike in colour, wear and normals (the harbour bed) is two triangles: the same surface |
+| Repeated things, 80 m tiles | Every `InstancedMesh` in the world group of 1,000 triangles or more that is culled normally (`tileInstances()`): boundary fence, lamps, telegraph poles, grass | Tiles outside the view, in the main and the shadow pass | Same instances, same matrices |
+| Far actors, from 45 m | Everything under `traffic.group`: people, animals, carts, cars, stands (`createDistanceTiers()`) | Parts that fit in a sphere of 3 cm radius (eyes, ears, buttons); corners of round parts, as long as the outline moves by at most 1.5 cm | Under about 0.8 and 0.4 of a pixel at 45 m, in a window 1,080 pixels high |
+| Far actors, from 100 m | The same | Parts within 6.7 cm; outlines within 3.3 cm | The same angles at 100 m |
+
+Distances are measured at the 50 degree driving view and stretched when a camera zooms in. A tier changes 5% past its line and changes back 5% before it. Coarser round parts use the original vertices with fewer triangles, so baked scaling and shared materials stay as they are; box parts are never changed. Hidden parts are taken off their render layer, not made invisible, because other code uses `visible`.
+
+**Adding something new.**
+
+1. Map-wide repeated things: one `InstancedMesh` added to the world group before the `tileInstances(group)` call at the end of `buildOamaruWorld()`. Nothing else to do. If its matrices change every frame, set `frustumCulled = false`; it then stays whole.
+2. A figure, animal, cart or stand: add it to the traffic group while the traffic is built. It gets the tiers by itself. Build round parts from three.js spheres, cylinders, cones and tori, which have a coarser version; other shapes only lose small parts.
+3. Label it with `tagKind()` and read its cost in the reference-shot log.
+
+**What guards it.** `tests/drawBudget.test.mjs` checks the shapes, tiles and distances. `tools/visual/refshots.mjs` draws each reference view twice, with every part and with the tiers, and fails if more than @@LIMIT@@ of the pixels change visibly. The baseline in `tools/visual/budget-baseline.json` was lowered to the new figures, so losing the saving fails CI. Do not raise the baseline to make room: measure with `renderBreakdown()` and find what to leave out.
+
+**Not done, in order of size.** @@NEXT@@
+
 ## 5. Verification and review
 
 | Stage | What runs | Where |

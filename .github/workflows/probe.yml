@@ -35,6 +35,8 @@ jobs:
       - if: always()
         run: |
           echo BREAKDOWN-BEGIN; gzip -c refshots-output/breakdown.json | base64 -w 3000; echo BREAKDOWN-END
+      - if: always()
+        run: node tools/visual/probe-sheet.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

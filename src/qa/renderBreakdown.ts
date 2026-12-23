@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 /**
- * C-137: what one rendered frame is made of. Builders label what they add with `tagKind()`; `measureRender()`
+ * C-139: what one rendered frame is made of. Builders label what they add with `tagKind()`; `measureRender()`
  * renders the frame once more and charges every draw call, shadow pass included, to its kind and subject.
  * Read by tools/visual/refshots.mjs through `__oamaruQa.renderBreakdown()`. No effect on the picture.
  */
@@ -128,8 +128,8 @@ export function comparePictures(renderer: THREE.WebGLRenderer, drawA: () => void
     changed,
     share: changed / (width * height),
     largest,
-    full: { triangles: a.triangles, calls: a.calls },
-    tiered: { triangles: b.triangles, calls: b.calls },
+    triangles: [a.triangles, b.triangles],
+    calls: [a.calls, b.calls],
     pictures: [a.picture, b.picture],
   };
 }
