@@ -55,9 +55,11 @@ export const CRASH = {
   recover: { mps: 0.7, radps: 0.5, minSpeedMps: 0.4 },
   /** Vehicles further than this from the car are left out of the solve. */
   reachM: 14,
+  /** A vehicle this close (centre to centre) can be hit within the tick. */
+  braceM: 6,
   /** Look this far ahead for a solid, so a fast car is slowed at the wall and not after it. */
   lookAheadM: 0.4,
-  solverIterations: 16,
+  solverIterations: 8,
   /** Ground for the props, laid in square tiles as they reach them. */
   groundTileM: 20,
   /** Once the car is this far off, somebody has put a knocked prop back where it stood. */
@@ -76,17 +78,19 @@ const WALL_HALF_H = 60;
  */
 const NOSE = { low: 0.2, high: 1.3, corner: 0.3, tip: 0.12, rake: 0.25 };
 
-const CAR = 1, FIXED = 2, VEHICLE = 4, PROP = 8, GROUND = 16, STRUCK = 32, EDGE = 64;
+const CAR = 1, FIXED = 2, VEHICLE = 4, PROP = 8, GROUND = 16, STRUCK = 32, EDGE = 64, BRACED = 128;
 const groups = (is: number, meets: number): number => ((is << 16) | meets) >>> 0;
 const GROUPS = {
   car: groups(CAR, FIXED | VEHICLE),
   carNose: groups(CAR, PROP),
   carHub: groups(CAR, EDGE),
   edge: groups(EDGE, CAR),
-  fixed: groups(FIXED, CAR | STRUCK | PROP),
+  fixed: groups(FIXED, CAR | STRUCK | BRACED | PROP),
   // Left alone, vehicles keep clear of each other and of the walls by the traffic's own rules, which let boxes brush in a
   // queue. Only one that has been struck meets them as solids, or a quiet queue would push itself apart.
   vehicle: groups(VEHICLE, CAR | STRUCK | PROP),
+  // Close enough to be hit this tick: it must already feel the wall behind it, or the first blow puts it a few cm inside.
+  braced: groups(VEHICLE | BRACED, CAR | FIXED | STRUCK | PROP),
   struck: groups(VEHICLE | STRUCK, CAR | FIXED | VEHICLE | STRUCK | PROP),
   prop: groups(PROP, CAR | FIXED | VEHICLE | PROP | GROUND),
   ground: groups(GROUND, PROP),
@@ -398,7 +402,8 @@ export function createRapierWorld(): RapierContactWorld {
       v.own.vx = (o.vx ?? 0) + back.vx;
       v.own.vz = (o.vz ?? 0) + back.vz;
       v.own.yawRate = back.yawRate + v.turning;
-      v.collider.setCollisionGroups(s && s.shakenSec > 0 ? GROUPS.struck : GROUPS.vehicle);
+      const close = Math.hypot(o.x - state.x, o.z - state.z) < CRASH.braceM;
+      v.collider.setCollisionGroups(s && s.shakenSec > 0 ? GROUPS.struck : s && close ? GROUPS.braced : GROUPS.vehicle);
       v.body.setTranslation({ x: o.x, y: planY, z: o.z }, true);
       v.body.setRotation(yawQuat(o.yaw ?? 0), true);
       v.body.setLinvel({ x: v.own.vx + (s?.vx ?? 0), y: 0, z: v.own.vz + (s?.vz ?? 0) }, true);
