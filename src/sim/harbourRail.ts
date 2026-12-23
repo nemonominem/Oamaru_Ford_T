@@ -48,20 +48,58 @@ export const HARBOUR_RAIL_SEGMENTS: readonly HarbourRailSegment[] = [
   { kind: 'line', x0: QUAY_TRACK_X + R2, z0: WHARF_TRACK_Z, x1: WHARF_BUFFER_X - 0.6, z1: WHARF_TRACK_Z },
 ];
 
-function segLength(s: HarbourRailSegment): number {
-  return s.kind === 'line' ? Math.hypot(s.x1 - s.x0, s.z1 - s.z0) : Math.abs(s.a1 - s.a0) * s.r;
+/** A track made of straights and arcs laid end to end, measured by arc length (harbour line and main line). */
+export interface RailPath {
+  length: number;
+  /** Arc length at which each segment starts. */
+  starts: readonly number[];
+  /** Point and tangent at arc length s (clamped to the track). */
+  at: (s: number) => RailPoint;
+  /** Centreline points about every `step` metres, both ends included. */
+  points: (step?: number) => RailPoint[];
 }
 
-const SEG_LENGTHS = HARBOUR_RAIL_SEGMENTS.map(segLength);
-const SEG_STARTS: number[] = [];
-{
-  let acc = 0;
-  for (const l of SEG_LENGTHS) {
-    SEG_STARTS.push(acc);
-    acc += l;
+export function makeRailPath(segments: readonly HarbourRailSegment[]): RailPath {
+  const lengths = segments.map((s) =>
+    s.kind === 'line' ? Math.hypot(s.x1 - s.x0, s.z1 - s.z0) : Math.abs(s.a1 - s.a0) * s.r
+  );
+  const starts: number[] = [];
+  let length = 0;
+  for (const l of lengths) {
+    starts.push(length);
+    length += l;
   }
+  const at = (s: number): RailPoint => {
+    const sc = Math.max(0, Math.min(length, s));
+    let i = starts.length - 1;
+    while (i > 0 && starts[i] > sc) i--;
+    const seg = segments[i];
+    const u = lengths[i] > 0 ? (sc - starts[i]) / lengths[i] : 0;
+    if (seg.kind === 'line') {
+      const dx = seg.x1 - seg.x0;
+      const dz = seg.z1 - seg.z0;
+      const len = Math.hypot(dx, dz) || 1;
+      return { x: seg.x0 + dx * u, z: seg.z0 + dz * u, tx: dx / len, tz: dz / len };
+    }
+    const a = seg.a0 + (seg.a1 - seg.a0) * u;
+    const dir = Math.sign(seg.a1 - seg.a0);
+    return {
+      x: seg.cx + seg.r * Math.cos(a),
+      z: seg.cz + seg.r * Math.sin(a),
+      tx: -Math.sin(a) * dir,
+      tz: Math.cos(a) * dir,
+    };
+  };
+  const points = (step = 1): RailPoint[] => {
+    const n = Math.max(1, Math.ceil(length / step));
+    return Array.from({ length: n + 1 }, (_, i) => at((length * i) / n));
+  };
+  return { length, starts, at, points };
 }
-export const HARBOUR_RAIL_LENGTH = SEG_LENGTHS.reduce((a, b) => a + b, 0);
+
+const HARBOUR_PATH = makeRailPath(HARBOUR_RAIL_SEGMENTS);
+const SEG_STARTS = HARBOUR_PATH.starts;
+export const HARBOUR_RAIL_LENGTH = HARBOUR_PATH.length;
 
 /** Arc length where the old siding ends and the curve onto the quay begins (x 84). */
 export const HARBOUR_RAIL_S_CURVE = SEG_STARTS[1];
@@ -79,35 +117,10 @@ export interface RailPoint {
 }
 
 /** Point and tangent at arc length s (clamped to the line). */
-export function harbourRailAt(s: number): RailPoint {
-  const sc = Math.max(0, Math.min(HARBOUR_RAIL_LENGTH, s));
-  let i = SEG_STARTS.length - 1;
-  while (i > 0 && SEG_STARTS[i] > sc) i--;
-  const seg = HARBOUR_RAIL_SEGMENTS[i];
-  const u = SEG_LENGTHS[i] > 0 ? (sc - SEG_STARTS[i]) / SEG_LENGTHS[i] : 0;
-  if (seg.kind === 'line') {
-    const dx = seg.x1 - seg.x0;
-    const dz = seg.z1 - seg.z0;
-    const len = Math.hypot(dx, dz) || 1;
-    return { x: seg.x0 + dx * u, z: seg.z0 + dz * u, tx: dx / len, tz: dz / len };
-  }
-  const a = seg.a0 + (seg.a1 - seg.a0) * u;
-  const dir = Math.sign(seg.a1 - seg.a0);
-  return {
-    x: seg.cx + seg.r * Math.cos(a),
-    z: seg.cz + seg.r * Math.sin(a),
-    tx: -Math.sin(a) * dir,
-    tz: Math.cos(a) * dir,
-  };
-}
+export const harbourRailAt = HARBOUR_PATH.at;
 
 /** Centreline points every `step` metres, both ends included. */
-export function harbourRailPoints(step = 1): RailPoint[] {
-  const n = Math.max(1, Math.ceil(HARBOUR_RAIL_LENGTH / step));
-  const out: RailPoint[] = [];
-  for (let i = 0; i <= n; i++) out.push(harbourRailAt((HARBOUR_RAIL_LENGTH * i) / n));
-  return out;
-}
+export const harbourRailPoints = HARBOUR_PATH.points;
 
 const BUMP_BOX = { xMin: 82, xMax: WHARF_BUFFER_X + 1, zMin: HARBOUR_SIDING_Z - 1, zMax: WHARF_TRACK_Z + 1.5 };
 const BUMP_POINTS = harbourRailPoints(0.5).filter((p) => p.x >= 84);

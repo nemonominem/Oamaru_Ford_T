@@ -130,3 +130,8 @@ Street and passenger lines never name a place, surface, animal, or object that m
 - **Lived-In Surfaces (No Overclean Facades)**: Preserve mortar texture, soot streaks, damp plinths, open shopfront doors, raised-sash windows, and generic 1914 period wall bills (`WOOL SALE`, `AUCTION`, `PUBLIC NOTICE`, `TO LET`, `LOST DOG`).
 - **Living Sea, Grass, Trees & Painted Flowers**: Keep animated South Pacific harbour swells/Fresnel (`waterSurface.ts`), blended tussock/gravel/mud ground (`textures.ts`), *Cordyline* cabbage palms & macrocarpa cards, and hand-painted folk-style flowers.
 - **Natural Accented Voices (Nothing Mechanical)**: Prioritize natural/neural `en-NZ`, `en-AU`, `en-GB`, `en-SC` voices, filter out mechanical/novelty voices, and never feed literal stage directions like `(Translation: ...)` to speech synthesis.
+
+### Level crossing keeper (C-026, 24 Dec 2026)
+- **The flag comes out before the train** (`src/sim/crossingKeeper.ts`): the keeper walks from his hut to the kerb, shakes the red flag out over the road, looks up and down the line while he holds it, and rolls it up again as he walks back. After dark he carries a lamp that shows red.
+- **He calls out once as you come up, and once more if you drive past him** (`pickCrossingKeeperLine`, `src/sim/streetVoices.ts`): two pools of varied lines, no courtesy penalty. The engine whistles as the road closes.
+- **The train never stops for good**: with the Ford on the rails the driver brakes to walking pace and pushes on, so a parked car cannot block the railway or the Race.

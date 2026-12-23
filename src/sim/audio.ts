@@ -1753,6 +1753,14 @@ export class ModelTAudioEngine {
     nSrc.start(now, this.rng.next() * 1.2, 0.32);
   }
 
+  /** C-026: the engine whistles for the level crossing, whatever the time since its last whistle. */
+  public playCrossingWhistle(proximity: number, pan: number): void {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    this.nextTrainWhistleAt = now + 24;
+    this.playTrainWhistle(now, proximity, pan);
+  }
+
   private playTrainWhistle(now: number, proximity: number, pan: number): void {
     if (!this.ctx || !this.masterGain || this.muted || proximity < 0.12) return;
     const vol = Math.min(0.14, 0.03 + proximity * 0.11);
