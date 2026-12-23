@@ -57,7 +57,7 @@ export const CRASH = {
   reachM: 14,
   /** Look this far ahead for a solid, so a fast car is slowed at the wall and not after it. */
   lookAheadM: 0.4,
-  solverIterations: 8,
+  solverIterations: 16,
   /** Ground for the props, laid in square tiles as they reach them. */
   groundTileM: 20,
   /** Once the car is this far off, somebody has put a knocked prop back where it stood. */
