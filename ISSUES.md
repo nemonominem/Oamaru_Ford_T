@@ -1309,7 +1309,7 @@ Update 11 Dec (`U-038` constable remainder, `v1.9.4`): Lowered Arthur's straight
 ### C-139 - Room in the drawing budget (PERF, P2)
 - Measured first, in the game (`__oamaruQa.renderBreakdown()`): the table by kind of object is in `docs/TECHNICAL.md` §4.1.
 - Nothing was removed from the game and the CI budget was lowered, not raised. The limits in `tools/visual/budget-baseline.json` are now the new figures, so a change that loses the saving fails.
-- Pictures: each reference view is drawn twice in CI, with every part and with the distance tiers. At most 32 of 576,000 pixels changed (0.006%) by more than 24 of 255; at 1920 x 1080, 104 of 2,073,600. The tiles change nothing: same vertices, same shading.
+- Pictures: each reference view is drawn twice in CI, as the game draws it and with nothing left out. At most 32 of 576,000 pixels changed (0.006%) by more than 24 of 255; at 1920 x 1080, 104 of 2,073,600. The tiles change nothing: same vertices, same shading.
 - To verify on the Mac (real input, published build): (1) frame rate on Thames St against the last reading; (2) drive towards a side-street barrier from 120 m and watch the crowd: no visible jump at about 100 m and 45 m; (3) the harbour view from Cape Wanbrow: no gaps in the ground.
 - Left: draw calls are now the tighter limit (building parts and far figures are drawn piece by piece); see the end of §4.1.
 

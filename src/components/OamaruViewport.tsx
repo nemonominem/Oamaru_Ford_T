@@ -2472,12 +2472,18 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       }),
       // C-139: the same frame charged draw by draw to kinds of object (tools/visual/refshots.mjs).
       renderBreakdown: () => ({ ...measureRender(renderer, scene, camera), actorsPerTier: distanceTiers.counts() }),
-      // The frame as the game draws it, then with every part of every figure: what the distance tiers change.
-      compareDistanceTiers: () => {
+      // The frame as the game draws it, then with every part of every figure and no piece of the town skipped.
+      compareDrawBudget: () => {
         const draw = () => renderer.render(scene, camera);
         const result = comparePictures(renderer, draw, () => {
           distanceTiers.update(camera, true);
+          const skippable: THREE.Object3D[] = [];
+          world.group.traverse((o) => {
+            if (o.frustumCulled) skippable.push(o);
+          });
+          skippable.forEach((o) => (o.frustumCulled = false));
           draw();
+          skippable.forEach((o) => (o.frustumCulled = true));
         });
         distanceTiers.update(camera);
         return result;
@@ -5599,10 +5605,12 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             }
             modelT.setOccupantMode(tourRes.occupantMode, recMode === 'cockpit');
             sky.dome.position.copy(recCamera.position);
+            distanceTiers.update(recCamera);
             renderer.render(scene, recCamera);
             recCtx.drawImage(canvas, 0, 0, recCanvas.width, recCanvas.height);
 
             modelT.setOccupantMode(tourRes.occupantMode, mainFirstPerson);
+            distanceTiers.update(camera);
             sky.dome.position.copy(camera.position);
             renderer.render(scene, camera);
           }

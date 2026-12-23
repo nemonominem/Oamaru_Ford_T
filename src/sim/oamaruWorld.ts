@@ -3901,7 +3901,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     }
 
     buildingSeedIdx += 1;
-    bGroup.name = spec.title;
+    bGroup.userData.subject = spec.title;
     group.add(bGroup);
   };
 

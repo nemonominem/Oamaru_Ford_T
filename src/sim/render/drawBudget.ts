@@ -378,9 +378,12 @@ export function createDistanceTiers(): DistanceTiers {
       }
     },
     update: (camera, full = false) => {
+      camera.updateWorldMatrix(true, false);
       const e = camera.matrixWorld.elements;
       const zoom = Math.tan((camera.fov * Math.PI) / 360) / DRIVING_VIEW_TAN;
       for (const actor of actors) {
+        // three.js refreshes matrixWorld only while it renders; an actor may just have been moved across the town.
+        actor.root.updateWorldMatrix(true, false);
         const w = actor.root.matrixWorld.elements;
         const d = Math.hypot(w[12] - e[12], w[13] - e[13], w[14] - e[14]) * zoom;
         let tier = 0;

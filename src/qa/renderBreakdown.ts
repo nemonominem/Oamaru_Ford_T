@@ -23,12 +23,13 @@ const NEAR_BANDS_M = [20, 50, 100, 200, Infinity];
 
 function describe(object: THREE.Object3D): { kind: string; subject: string } {
   let subject = object;
+  const nameOf = (o: THREE.Object3D) => (o.userData.subject as string | undefined) || o.name || o.type;
   for (let o: THREE.Object3D | null = object; o; o = o.parent) {
     subject = o;
-    if (o.userData.kind) return { kind: o.userData.kind as string, subject: subject.name || subject.type };
+    if (o.userData.kind) return { kind: o.userData.kind as string, subject: nameOf(subject) };
     if (!o.parent || (o.parent as THREE.Scene).isScene) break;
   }
-  return { kind: 'untagged', subject: subject.name || subject.type };
+  return { kind: 'untagged', subject: nameOf(subject) };
 }
 
 function partLabel(object: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material): string {
@@ -70,7 +71,8 @@ export function measureRender(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
     const shadow = cam !== camera;
     const { kind, subject } = describe(object);
     if (!geometry.boundingSphere) geometry.computeBoundingSphere();
-    centre.copy(geometry.boundingSphere!.center).applyMatrix4(object.matrixWorld);
+    const instances = (object as THREE.InstancedMesh).isInstancedMesh ? (object as THREE.InstancedMesh).boundingSphere : null;
+    centre.copy((instances ?? geometry.boundingSphere!).center).applyMatrix4(object.matrixWorld);
     const d = centre.distanceTo(eye);
     const band = NEAR_BANDS_M.find((b) => d < b)!;
     add(kinds, kind, dCalls, dTris, shadow);
@@ -99,7 +101,8 @@ export function measureRender(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
 
 /**
  * Draws the same frame twice and compares the two pictures pixel by pixel. `changed` counts pixels where any channel
- * moved by more than `threshold` of 255. The proof that a saving in drawBudget.ts does not show (docs/TECHNICAL.md §4.1).
+ * moved by more than `threshold` of 255; `worstBlock` is the most of them in any 16 x 16 pixels, because a missing
+ * figure is a clump and lost sub-pixel parts are scattered. The proof that a saving in drawBudget.ts does not show.
  */
 export function comparePictures(renderer: THREE.WebGLRenderer, drawA: () => void, drawB: () => void, threshold = 24) {
   const gl = renderer.getContext();
@@ -116,10 +119,15 @@ export function comparePictures(renderer: THREE.WebGLRenderer, drawA: () => void
   const a = grab(drawA);
   const b = grab(drawB);
   let changed = 0;
+  const blocks = new Uint16Array(Math.ceil(width / 16) * Math.ceil(height / 16));
   let largest = 0;
   for (let i = 0; i < a.px.length; i += 4) {
     const d = Math.max(Math.abs(a.px[i] - b.px[i]), Math.abs(a.px[i + 1] - b.px[i + 1]), Math.abs(a.px[i + 2] - b.px[i + 2]));
-    if (d > threshold) changed++;
+    if (d > threshold) {
+      changed++;
+      const p = i / 4;
+      blocks[Math.floor((p % width) / 16) + Math.floor(Math.floor(p / width) / 16) * Math.ceil(width / 16)]++;
+    }
     if (d > largest) largest = d;
   }
   return {
@@ -128,6 +136,7 @@ export function comparePictures(renderer: THREE.WebGLRenderer, drawA: () => void
     changed,
     share: changed / (width * height),
     largest,
+    worstBlock: blocks.reduce((m, n) => Math.max(m, n), 0),
     triangles: [a.triangles, b.triangles],
     calls: [a.calls, b.calls],
     pictures: [a.picture, b.picture],

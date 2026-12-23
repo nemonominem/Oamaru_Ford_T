@@ -28,8 +28,10 @@ const VIEWS = [
   { name: 'harbour-1700', label: 'Harbour St and sea 17:00', x: 96, z: 4.5, yaw: 1.48, hour: 17, day: 45, weather: 'sunny' },
 ];
 
-// C-139: the distance tiers may change at most this share of a picture (measured: 0.006% at most).
+// C-139: what tiles and distance tiers may change in a picture. A person 100 m away covers about 30 pixels in one or
+// two 16 x 16 blocks, so one missing figure breaks the second limit even where the first still holds.
 const MAX_CHANGED_SHARE = 0.0002;
+const MAX_CHANGED_IN_BLOCK = 12;
 
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,
@@ -47,6 +49,7 @@ const budget = { generatedAt: new Date().toISOString(), baseUrl: BASE_URL, views
 const shots = [];
 const breakdown = {};
 const only = process.env.REFSHOTS_ONLY?.split(',');
+for (const name of only ?? []) if (!VIEWS.some((v) => v.name === name)) errors.push(`REFSHOTS_ONLY: no view ${name}`);
 for (const v of VIEWS.filter((view) => !only || only.includes(view.name))) {
   const loaded = await page.evaluate(async (view) => {
     const q = window.__oamaruQa;
@@ -71,14 +74,16 @@ for (const v of VIEWS.filter((view) => !only || only.includes(view.name))) {
   const jpeg = await page.screenshot({ type: 'jpeg', quality: 70, timeout: 120_000 });
   const info = await page.evaluate(() => window.__oamaruQa.renderInfo?.() ?? null);
   breakdown[v.name] = await page.evaluate(() => window.__oamaruQa.renderBreakdown?.() ?? null);
-  // C-139: the same frame with every part drawn and with the distance tiers, compared pixel by pixel.
-  const tiers = await page.evaluate(() => window.__oamaruQa.compareDistanceTiers?.() ?? null);
-  if (tiers) {
-    tiers.pictures.forEach((url, i) => writeFileSync(`${OUT}/${v.name}-${i ? 'full' : 'tiered'}.png`, Buffer.from(url.split(',')[1], 'base64')));
-    delete tiers.pictures;
-    if (tiers.share > MAX_CHANGED_SHARE) errors.push(`${v.name}: the distance tiers change ${tiers.changed} pixels, more than ${MAX_CHANGED_SHARE * 100}%`);
-    breakdown[v.name].tiers = tiers;
-    console.log(`${v.name}: distance tiers ${JSON.stringify(tiers)}`);
+  // C-139: the same frame as drawn and with nothing left out, compared pixel by pixel.
+  const saved = await page.evaluate(() => window.__oamaruQa.compareDrawBudget?.() ?? null);
+  if (!saved || !breakdown[v.name]) errors.push(`${v.name}: renderBreakdown or compareDrawBudget missing`);
+  else {
+    saved.pictures.forEach((url, i) => writeFileSync(`${OUT}/${v.name}-${i ? 'full' : 'drawn'}.png`, Buffer.from(url.split(',')[1], 'base64')));
+    delete saved.pictures;
+    breakdown[v.name].saved = saved;
+    console.log(`${v.name}: drawn against full ${JSON.stringify({ ...saved, actorsPerTier: breakdown[v.name].actorsPerTier })}`);
+    if (saved.share > MAX_CHANGED_SHARE || saved.worstBlock > MAX_CHANGED_IN_BLOCK) errors.push(`${v.name}: the draw budget changes the picture (${saved.changed} pixels, ${saved.worstBlock} in one block)`);
+    if (!breakdown[v.name].actorsPerTier.slice(1).every((n) => n > 0)) errors.push(`${v.name}: a distance tier is empty`);
   }
   budget.views[v.name] = { label: v.label, loaded, ...(info ?? { error: 'renderInfo missing' }) };
   shots.push({ ...v, path, jpeg });
@@ -119,7 +124,7 @@ try {
 await browser.close();
 
 let failed = errors.length > 0;
-if (errors.length) console.log(`page errors: ${errors.join(' | ')}`);
+if (errors.length) console.log(`errors: ${errors.join(' | ')}`);
 const baselinePath = process.env.REFSHOTS_BASELINE;
 if (baselinePath && existsSync(baselinePath)) {
   const base = JSON.parse(readFileSync(baselinePath, 'utf8'));
