@@ -10,7 +10,7 @@
 // REFSHOTS_OUT (default refshots-output/). REFSHOTS_LOG=1 also prints the contact sheet as base64 JPEG
 // between SHOT-BEGIN/SHOT-END lines (as tests/smoke.mjs does), for reviewers without the artifact.
 // REFSHOTS_SIZE=1920x1080 and REFSHOTS_ONLY=thames-n-0900,harbour-1700 change the picture size and the views.
-// REFSHOTS_BASELINE=path compares budget.json with a committed baseline and fails above +5% (§3.2).
+// REFSHOTS_BASELINE=path compares budget.json with a committed baseline and fails above its `limits` (triangles, draw calls) or +5% (programs, textures).
 // Frame times from SwiftShader are CPU times and are not recorded.
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { chromium } from 'playwright';
@@ -22,7 +22,7 @@ mkdirSync(OUT, { recursive: true });
 // World axes: north is -z, east is +x (harbour). 14 Feb = day 45.
 const VIEWS = [
   { name: 'thames-n-0900', label: 'Thames St north 09:00', x: -105, z: -26, yaw: Math.PI, hour: 9, day: 45, weather: 'sunny' },
-  { name: 'thames-n-1300', label: 'Thames St north 13:00', x: -105, z: -26, yaw: Math.PI, hour: 13, day: 45, weather: 'sunny' },
+  { name: 'thames-n-1300', label: 'Thames St north 13:00', x: -105, z: -26, yaw: Math.PI, hour: 13, day: 45, weather: 'sunny', runInM: 150 },
   { name: 'thames-n-1900', label: 'Thames St north 19:00', x: -105, z: -26, yaw: Math.PI, hour: 19, day: 45, weather: 'sunny' },
   { name: 'thames-rain-1500', label: 'Thames St winter rain 15:00', x: -105, z: -26, yaw: Math.PI, hour: 15, day: 173, weather: 'rainy' },
   { name: 'harbour-1700', label: 'Harbour St and sea 17:00', x: 96, z: 4.5, yaw: 1.48, hour: 17, day: 45, weather: 'sunny' },
@@ -85,6 +85,23 @@ for (const v of VIEWS.filter((view) => !only || only.includes(view.name))) {
     if (saved.share > MAX_CHANGED_SHARE || saved.worstBlock > MAX_CHANGED_IN_BLOCK) errors.push(`${v.name}: the draw budget changes the picture (${saved.changed} pixels, ${saved.worstBlock} in one block)`);
     if (!breakdown[v.name].actorsPerTier.slice(1).every((n) => n > 0)) errors.push(`${v.name}: a distance tier is empty`);
   }
+  // Driving in: the camera runs forward from this view, 3 m a step. Each step is compared with nothing left out, so a figure
+  // that changes tier between two steps shows here as a jump if it can be seen at all.
+  if (v.runInM) {
+    const run = await page.evaluate((m) => {
+      const steps = [];
+      for (let d = 0; d <= m; d += 3) steps.push({ d, ...window.__oamaruQa.compareDrawBudget({ forwardM: d, pictures: false }) });
+      return steps;
+    }, v.runInM);
+    let switches = 0;
+    run.forEach((s, i) => (switches += i ? s.actorsPerTier.reduce((n, c, t) => n + Math.abs(c - run[i - 1].actorsPerTier[t]), 0) / 2 : 0));
+    const worst = run.reduce((a, b) => (b.worstBlock > a.worstBlock ? b : a));
+    const most = run.reduce((a, b) => (b.changed > a.changed ? b : a));
+    console.log(`${v.name}: driving in ${v.runInM} m, ${run.length} steps, about ${switches} tier changes; most pixels changed ${most.changed} (at ${most.d} m), most in one block ${worst.worstBlock} (at ${worst.d} m)`);
+    console.log(`${v.name}: per step ${run.map((s) => `${s.d}:${s.changed}/${s.worstBlock}`).join(' ')}`);
+    if (most.share > MAX_CHANGED_SHARE || worst.worstBlock > MAX_CHANGED_IN_BLOCK) errors.push(`${v.name}: figures change visibly while driving in`);
+    if (!switches) errors.push(`${v.name}: driving in crossed no tier line`);
+  }
   budget.views[v.name] = { label: v.label, loaded, ...(info ?? { error: 'renderInfo missing' }) };
   shots.push({ ...v, path, jpeg });
   console.log(`${v.name}: ${info ? `${info.drawCalls} calls, ${info.triangles} tris, ${info.programs} programs, ${info.textures} textures` : 'no renderInfo'}`);
@@ -132,8 +149,9 @@ if (baselinePath && existsSync(baselinePath)) {
     const was = base.views?.[name];
     if (!was) continue;
     for (const key of ['drawCalls', 'triangles', 'programs', 'textures']) {
-      if (typeof cur[key] === 'number' && typeof was[key] === 'number' && cur[key] > was[key] * 1.05) {
-        console.log(`BUDGET ${name} ${key}: ${cur[key]} > baseline ${was[key]} +5%`);
+      const limit = base.limits?.[name]?.[key] ?? was[key] * 1.05;
+      if (typeof cur[key] === 'number' && cur[key] > limit) {
+        console.log(`BUDGET ${name} ${key}: ${cur[key]} > limit ${Math.round(limit)} (measured before: ${was[key]})`);
         failed = true;
       }
     }

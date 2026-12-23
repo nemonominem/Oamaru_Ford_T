@@ -2502,11 +2502,18 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       }),
       // C-139: the same frame charged draw by draw to kinds of object (tools/visual/refshots.mjs).
       renderBreakdown: () => ({ ...measureRender(renderer, scene, camera), actorsPerTier: distanceTiers.counts() }),
-      // The frame as the game draws it, then with every part of every figure and no piece of the town skipped.
-      compareDrawBudget: () => {
-        const draw = () => renderer.render(scene, camera);
+      // The frame as the game draws it, then with every part of every figure and no piece of the town skipped. `forwardM`
+      // moves a copy of the camera along its heading, to follow the tiers as if driving in.
+      compareDrawBudget: ({ forwardM = 0, pictures = true } = {}) => {
+        const eye = camera.clone();
+        const ahead = eye.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
+        eye.position.addScaledVector(ahead, forwardM);
+        eye.updateMatrixWorld(true);
+        const draw = () => renderer.render(scene, eye);
+        distanceTiers.update(eye);
+        const actorsPerTier = distanceTiers.counts();
         const result = comparePictures(renderer, draw, () => {
-          distanceTiers.update(camera, true);
+          distanceTiers.update(eye, true);
           const skippable: THREE.Object3D[] = [];
           world.group.traverse((o) => {
             if (o.frustumCulled) skippable.push(o);
@@ -2514,9 +2521,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           skippable.forEach((o) => (o.frustumCulled = false));
           draw();
           skippable.forEach((o) => (o.frustumCulled = true));
-        });
-        distanceTiers.update(camera);
-        return result;
+        }, pictures);
+        distanceTiers.update(eye);
+        return { ...result, actorsPerTier };
       },
       // U-057 round 3: where the skinned driver's hands and arms are, in the chassis frame, against the rim, the dash and
       // the cockpit camera. Read by tools/visual/cockpitshots.mjs and tests; numbers only, no side effects.

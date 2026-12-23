@@ -104,7 +104,7 @@ export function measureRender(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
  * moved by more than `threshold` of 255; `worstBlock` is the most of them in any 16 x 16 pixels, because a missing
  * figure is a clump and lost sub-pixel parts are scattered. The proof that a saving in drawBudget.ts does not show.
  */
-export function comparePictures(renderer: THREE.WebGLRenderer, drawA: () => void, drawB: () => void, threshold = 24) {
+export function comparePictures(renderer: THREE.WebGLRenderer, drawA: () => void, drawB: () => void, pictures = true, threshold = 24) {
   const gl = renderer.getContext();
   const width = gl.drawingBufferWidth;
   const height = gl.drawingBufferHeight;
@@ -114,7 +114,7 @@ export function comparePictures(renderer: THREE.WebGLRenderer, drawA: () => void
     const calls = renderer.info.render.calls;
     const px = new Uint8Array(width * height * 4);
     gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, px);
-    return { px, triangles, calls, picture: renderer.domElement.toDataURL('image/png') };
+    return { px, triangles, calls, picture: pictures ? renderer.domElement.toDataURL('image/png') : '' };
   };
   const a = grab(drawA);
   const b = grab(drawB);
