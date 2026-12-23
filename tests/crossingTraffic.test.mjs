@@ -59,6 +59,12 @@ async function runTraffic(mode, sec, tellTraffic) {
         ...people.map((p) => ({ ...p, speed: 1, nose: 0.25 })),
       ];
       for (const m of movers) {
+        // Moving again once its own crossing is open, however far it has driven since: no longer waiting.
+        const waiting = waitingSince.get(m.id);
+        if (waiting) {
+          if (!waiting.crossing.closed && m.speed > 1) waitingSince.delete(m.id);
+          else Object.assign(waiting, { x: m.x, z: m.z, speed: m.speed });
+        }
         const c = railway.crossings.find((k) => Math.abs(k.x - m.x) < k.halfWidth);
         const off = Math.abs(m.z - MAIN_LINE_Z);
         if (!c || off > 40) continue;
@@ -67,15 +73,16 @@ async function runTraffic(mode, sec, tellTraffic) {
         }
         if (c.closed && m.speed < 0.3 && off < 16) {
           out.waited.add(m.id);
-          waitingSince.set(m.id, t);
+          waitingSince.set(m.id, { t, crossing: c, x: m.x, z: m.z, speed: m.speed });
         }
-        if (!railway.crossings.some((k) => k.closed) && waitingSince.has(m.id) && m.speed > 1) waitingSince.delete(m.id);
       }
       const keeper = traffic.getObstacles().find((o) => o.kind === 'pedestrian' && Math.abs(o.z + 107.4) < 0.01);
       if (keeper && railway.crossings[0].closed && keeper.x < -96.8) out.keeperOut++;
       if (keeper && !railway.crossings[0].closed && keeper.x > -95) out.keeperIn++;
     }
-    for (const [id, since] of waitingSince) if (sec - since > 12) out.stuck.add(id);
+    for (const [id, w] of waitingSince) {
+      if (sec - w.t > 12) out.stuck.add(`${id} at ${w.x.toFixed(1)}, ${w.z.toFixed(1)}, ${w.speed.toFixed(2)} m/s, ${w.crossing.id}, since ${w.t.toFixed(0)} s`);
+    }
     return out;
   } finally {
     traffic.dispose();
