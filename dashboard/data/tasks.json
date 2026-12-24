@@ -162,5 +162,19 @@
     "kind": "decision",
     "questions": [],
     "reference": "ISSUES.md C-098"
+  },
+  {
+    "id": "T-017",
+    "title": "Listen to the street (in the game from Thu 24 Dec evening)",
+    "status": "open",
+    "added": "2026-12-24",
+    "detail": "Hooves, iron tyres, bicycle bells, dogs and a quiet town behind them, built and measured by computer only; no one has heard it. Park on Harbour Street, switch the ignition off and let a dray go by; then try it at 3 a.m. and on a Sunday. Nothing waits on it: your answer tunes numbers in src/sim/streetSounds.ts.",
+    "kind": "look",
+    "questions": [
+      "Do the hooves and iron tyres sound like a horse and cart?",
+      "Is the town behind them too loud, too soft or about right?",
+      "Does any sound come too often?"
+    ],
+    "reference": "MOOD.md sections 2.1 to 2.8 and 4.2; ISSUES.md C-097, C-059."
   }
 ]
