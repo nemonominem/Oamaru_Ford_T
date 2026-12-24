@@ -38,7 +38,7 @@ export type P3 = [number, number, number];
 export type GroundFn = (x: number, z: number) => number;
 
 export const PAINT = {
-  // H-031: rendered and weatherboard walls cream, dark cream, fawn, pale green or beige; [D] adds grey.
+  // H-031: rendered and weatherboard walls cream, dark cream, fawn, pale green or beige. The grey is ours.
   cream: 0xd6ccab,
   darkCream: 0xc4b68f,
   fawn: 0xb39d79,
@@ -89,7 +89,7 @@ export interface HouseKind {
 }
 
 export const HOUSE_KINDS: Record<HouseKindId, HouseKind> = {
-  // [A], [B]: gabled timber cottage, verandah across the front, cat-slide lean-to behind, chimney on a gable end.
+  // [A]: gabled timber cottage, verandah across the front, cat-slide lean-to behind, chimney on a gable end.
   cottage: { w: 8.4, d: 4.6, stud: 2.6, roof: 'gable', pitchDeg: 40, eave: 0.3, verandah: 1.5, leanTo: 2.4, leanToWidth: 1, bayW: 0, bayOut: 0, chimneys: 'gableEnd', front: 'house', outbuildings: true },
   // [C] (bay option "none"): hip roof, verandah across the whole front, lean-to behind.
   squareVilla: { w: 9.6, d: 8, stud: 3.2, roof: 'hip', pitchDeg: 35, eave: 0.4, verandah: 1.8, leanTo: 2.6, leanToWidth: 0.7, bayW: 0, bayOut: 0, chimneys: 'inside', front: 'house', outbuildings: true },
