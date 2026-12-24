@@ -9,7 +9,8 @@
 //
 // REFSHOTS_OUT (default refshots-output/). REFSHOTS_LOG=1 also prints the contact sheet as base64 JPEG
 // between SHOT-BEGIN/SHOT-END lines (as tests/smoke.mjs does), for reviewers without the artifact.
-// REFSHOTS_BASELINE=path compares budget.json with a committed baseline and fails above +5% (§3.2).
+// REFSHOTS_SIZE=1920x1080 and REFSHOTS_ONLY=thames-n-0900,harbour-1700 change the picture size and the views.
+// REFSHOTS_BASELINE=path compares budget.json with a committed baseline and fails above its `limits` (triangles, draw calls) or +5% (programs, textures).
 // Frame times from SwiftShader are CPU times and are not recorded.
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { chromium } from 'playwright';
@@ -21,17 +22,24 @@ mkdirSync(OUT, { recursive: true });
 // World axes: north is -z, east is +x (harbour). 14 Feb = day 45.
 const VIEWS = [
   { name: 'thames-n-0900', label: 'Thames St north 09:00', x: -105, z: -26, yaw: Math.PI, hour: 9, day: 45, weather: 'sunny' },
-  { name: 'thames-n-1300', label: 'Thames St north 13:00', x: -105, z: -26, yaw: Math.PI, hour: 13, day: 45, weather: 'sunny' },
-  { name: 'thames-n-1900', label: 'Thames St north 19:00', x: -105, z: -26, yaw: Math.PI, hour: 19, day: 45, weather: 'sunny' },
+  { name: 'thames-n-1300', label: 'Thames St north 13:00', x: -105, z: -26, yaw: Math.PI, hour: 13, day: 45, weather: 'sunny', compare: true, runInM: 150 },
+  { name: 'thames-n-1900', label: 'Thames St north 19:00', x: -105, z: -26, yaw: Math.PI, hour: 19, day: 45, weather: 'sunny', compare: true },
   { name: 'thames-rain-1500', label: 'Thames St winter rain 15:00', x: -105, z: -26, yaw: Math.PI, hour: 15, day: 173, weather: 'rainy' },
-  { name: 'harbour-1700', label: 'Harbour St and sea 17:00', x: 96, z: 4.5, yaw: 1.48, hour: 17, day: 45, weather: 'sunny' },
+  { name: 'harbour-1700', label: 'Harbour St and sea 17:00', x: 96, z: 4.5, yaw: 1.48, hour: 17, day: 45, weather: 'sunny', compare: true },
 ];
+
+// C-139: what tiles and distance tiers may change in a picture. Measured: 50 pixels of 576,000 and 12 in a block at most.
+// A person 80 m away covers about 50 pixels in one or two 16 x 16 blocks, so a missing figure breaks the second limit
+// even where the first still holds.
+const MAX_CHANGED_SHARE = 0.0002;
+const MAX_CHANGED_IN_BLOCK = 20;
 
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 });
-const page = await browser.newPage({ viewport: { width: 960, height: 600 } });
+const [width, height] = (process.env.REFSHOTS_SIZE ?? '960x600').split('x').map(Number);
+const page = await browser.newPage({ viewport: { width, height } });
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
 
@@ -40,7 +48,12 @@ await page.waitForFunction(() => window.__oamaruQa && window.__oamaruQa.loadScen
 
 const budget = { generatedAt: new Date().toISOString(), baseUrl: BASE_URL, views: {} };
 const shots = [];
-for (const v of VIEWS) {
+const breakdown = {};
+const only = process.env.REFSHOTS_ONLY?.split(',');
+for (const name of only ?? []) if (!VIEWS.some((v) => v.name === name)) errors.push(`REFSHOTS_ONLY: no view ${name}`);
+const views = VIEWS.filter((view) => !only || only.includes(view.name));
+
+async function loadView(v) {
   const loaded = await page.evaluate(async (view) => {
     const q = window.__oamaruQa;
     await q.loadScenario('criterion-wall');
@@ -59,21 +72,81 @@ for (const v of VIEWS) {
   }, v);
   if (!loaded) errors.push(`${v.name}: loadScenario refused the view state`);
   await page.waitForTimeout(6000);
+  return loaded;
+}
+
+for (const v of views) {
+  const loaded = await loadView(v);
   const path = `${OUT}/${v.name}.png`;
   await page.screenshot({ path, timeout: 120_000 });
   const jpeg = await page.screenshot({ type: 'jpeg', quality: 70, timeout: 120_000 });
   const info = await page.evaluate(() => window.__oamaruQa.renderInfo?.() ?? null);
+  breakdown[v.name] = await page.evaluate(() => window.__oamaruQa.renderBreakdown?.() ?? null);
+  if (breakdown[v.name]) {
+    const { kinds, actorsPerTier } = breakdown[v.name];
+    console.log(`${v.name}: triangles/calls by kind, shadows in: ${kinds.map((k) => `${k.key} ${k.triangles + k.shadowTriangles}/${k.calls + k.shadowCalls}`).join(', ')}; actors per tier ${actorsPerTier.join('/')}`);
+  } else errors.push(`${v.name}: renderBreakdown missing`);
   budget.views[v.name] = { label: v.label, loaded, ...(info ?? { error: 'renderInfo missing' }) };
   shots.push({ ...v, path, jpeg });
   console.log(`${v.name}: ${info ? `${info.drawCalls} calls, ${info.triangles} tris, ${info.programs} programs, ${info.textures} textures` : 'no renderInfo'}`);
 }
+
+// C-139: the same frame as the game draws it and with nothing left out, compared pixel by pixel. After all the budgets are
+// read, because drawing the whole town loads textures that the views themselves never use.
+const save = (name, pictures) =>
+  pictures.forEach((url, i) => writeFileSync(`${OUT}/${name}-${i ? 'full' : 'drawn'}.png`, Buffer.from(url.split(',')[1], 'base64')));
+const crops = [];
+for (const v of views.filter((view) => view.compare)) {
+  await loadView(v);
+  const compare = (opts) => page.evaluate((o) => window.__oamaruQa.compareDrawBudget?.(o) ?? null, opts);
+  const { pictures, ...still } = (await compare({})) ?? {};
+  if (!pictures) {
+    errors.push(`${v.name}: compareDrawBudget missing`);
+    continue;
+  }
+  save(v.name, pictures);
+  console.log(`${v.name}: drawn against full ${JSON.stringify(still)}`);
+  const steps = [{ d: 0, ...still }];
+  // Driving in: the camera runs forward from this view, 3 m a step, so a figure that changes tier between two steps is
+  // judged where it changes.
+  for (let d = 3; d <= (v.runInM ?? 0); d += 3) steps.push({ d, ...(await compare({ forwardM: d, pictures: false })) });
+  const worst = steps.reduce((a, b) => (b.worstBlock > a.worstBlock ? b : a));
+  const most = steps.reduce((a, b) => (b.changed > a.changed ? b : a));
+  if (v.runInM) {
+    let switches = 0;
+    steps.forEach((s, i) => (switches += i ? s.actorsPerTier.reduce((n, c, t) => n + Math.abs(c - steps[i - 1].actorsPerTier[t]), 0) / 2 : 0));
+    console.log(`${v.name}: driving in ${v.runInM} m, ${steps.length} steps, about ${switches} tier changes; most pixels changed ${most.changed} (at ${most.d} m), most in one block ${worst.worstBlock} (at ${worst.d} m)`);
+    console.log(`${v.name}: metres:changed/worst block ${steps.map((s) => `${s.d}:${s.changed}/${s.worstBlock}`).join(' ')}`);
+    if (!switches) errors.push(`${v.name}: driving in crossed no tier line`);
+    const shown = await compare({ forwardM: worst.d });
+    save(`${v.name}-run-in-worst`, shown.pictures);
+    crops.push({ name: `${v.name} run-in at ${worst.d} m`, at: shown.worstAt, pictures: shown.pictures });
+  }
+  if (most.share > MAX_CHANGED_SHARE || worst.worstBlock > MAX_CHANGED_IN_BLOCK) errors.push(`${v.name}: the draw budget changes the picture (${most.changed} pixels, ${worst.worstBlock} in one block)`);
+}
 budget.pageErrors = errors;
 writeFileSync(`${OUT}/budget.json`, JSON.stringify(budget, null, 2));
+writeFileSync(`${OUT}/breakdown.json`, JSON.stringify(breakdown));
 
 // Contact sheet: a plain HTML grid of the shots (JPEG, 2 columns of 720 x 450) at a fixed viewport,
 // screenshotted after the game page is closed. A sheet failure is reported but does not fail the run:
 // the per-view PNGs and budget.json are the evidence.
 await page.close();
+if (crops.length) {
+  // The worst place of the run-in, 160 x 100 pixels enlarged four times: as drawn, then with nothing left out.
+  const sheet = await browser.newPage({ viewport: { width: 1284, height: 400 * crops.length } });
+  const cell = (url, [x, y]) => `<div style="width:640px;height:400px;overflow:hidden;position:relative"><img src="${url}" style="position:absolute;image-rendering:pixelated;width:${width * 4}px;left:${320 - x * 4}px;top:${200 - y * 4}px"></div>`;
+  await sheet.setContent(`<body style="margin:0;background:#f0f;display:grid;grid-template-columns:640px 640px;column-gap:4px">${crops.map((c) => c.pictures.map((u) => cell(u, c.at)).join('')).join('')}</body>`);
+  await sheet.waitForTimeout(500);
+  const jpeg = await sheet.screenshot({ path: `${OUT}/run-in-worst.jpg`, type: 'jpeg', quality: 80 });
+  if (process.env.REFSHOTS_LOG) {
+    console.log('SHOT-BEGIN run-in-worst');
+    const b64 = jpeg.toString('base64');
+    for (let i = 0; i < b64.length; i += 4000) console.log(b64.slice(i, i + 4000));
+    console.log('SHOT-END run-in-worst');
+  }
+  await sheet.close();
+}
 try {
   const cells = shots
     .map(
@@ -101,7 +174,7 @@ try {
 await browser.close();
 
 let failed = errors.length > 0;
-if (errors.length) console.log(`page errors: ${errors.join(' | ')}`);
+if (errors.length) console.log(`errors: ${errors.join(' | ')}`);
 const baselinePath = process.env.REFSHOTS_BASELINE;
 if (baselinePath && existsSync(baselinePath)) {
   const base = JSON.parse(readFileSync(baselinePath, 'utf8'));
@@ -109,8 +182,9 @@ if (baselinePath && existsSync(baselinePath)) {
     const was = base.views?.[name];
     if (!was) continue;
     for (const key of ['drawCalls', 'triangles', 'programs', 'textures']) {
-      if (typeof cur[key] === 'number' && typeof was[key] === 'number' && cur[key] > was[key] * 1.05) {
-        console.log(`BUDGET ${name} ${key}: ${cur[key]} > baseline ${was[key]} +5%`);
+      const limit = base.limits?.[name]?.[key] ?? was[key] * 1.05;
+      if (typeof cur[key] === 'number' && cur[key] > limit) {
+        console.log(`BUDGET ${name} ${key}: ${cur[key]} > limit ${Math.round(limit)} (measured before: ${was[key]})`);
         failed = true;
       }
     }
