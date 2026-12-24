@@ -43,3 +43,31 @@
 T1 to T5 and T7 run again on main after each later merge (short form: walls, crossing, race, one lap).
 
 **Cannot be tested here:** real frame rate, real sound, trackpad feel, the published build (this session cannot reach it). These go to tonight's Mac checks.
+
+## 2. Results on main b385a51 (14:20 to 14:45 NZ)
+Limits above were not moved. No page or console error in any run. "Miss" means over a limit.
+
+| # | Result | What was seen |
+|---|---|---|
+| T1 | pass | Road brightness ahead 7.98 without, 14.1 with lamps; idle against full throttle within 5%; L works; driver's view clear |
+| T2a | pass | 0.02 m step at 12 and 25 mph, both ways |
+| T2b | pass, one miss | Day and night: nobody in the train, everybody left after it. `dray-2` jumps 1.54 m in 0.25 s at (-98.4, -137.1), day and night (C-148) |
+| T2c | pass | Deepest overlap with the train 0.011 m; the car gets away each time |
+| T2d | pass | Nobody stands after the train |
+| T3a | pass for walls, misses for open things | 24 of the 60 planned approaches read: stops at every wall, never gains speed, always leaves. The nose goes 0.15 to 0.41 m into open door leaves and sandwich boards, which are not solid (C-147) |
+| T3b | pass, one miss | Of about 260 hits on loose props, 9 left faster than 1.15 times the car's speed and one (milk churns, Quay) at 1.46. Knocked props are solid again after being put back: 12 of 12 over three laps, 9 of 9 after R in a race. The grid's own Restart button was not tried |
+| T3c | 2 misses in 12 runs | **Seed 2: 1.25 to 1.77 m inside the Steam Flour Mill's wall at (-75.2, -137.2). This is U-051.** Seed 10: held in the far south-west corner (-190, 222) (C-148) |
+| T3d | pass | |
+| T4 | pass | Six routes, day and night, two cameras: worst block 20 changed pixels (limit in CI 20), most under 15 |
+| T5a | pass | Day, night, rain, snow: 166 to 171 s, lap counted; the car touches the wool bale at x 76 |
+| T5b | pass fair, one miss rough | Fair, 24 mph: card at 146.5 s, all ten racing. Rough, 32 mph: the car stood against a street post at (86, -8.6) after one crash and got off on the second attempt |
+| T5c | pass, one miss | Nobody stands, nothing overlaps; geometry count grew 7 to 9% in ten minutes (limit 5%), textures flat. Not explained |
+| T6a before PR 77 | miss, as expected | Speed rose up to 2.8 m/s off the throttle; wet and snow turned like dry |
+| T7 | pass, one miss | Pause, R, cameras, phone size. A state saved at the moment of a crash and restored charges its 14 courtesy points twice (saved states only) |
+| E6 | pass | Median 1 to 2.5 ms, p99 under 6 ms, longest 14.5 ms |
+
+**How E3 is to be read:** it measures a rectangle round the car, so something at its corner counts with up to 0.39 m although the picture shows it only touching. Such readings are in the logs, not counted above.
+
+**One fault was in the playtest's own way of working:** a prop put back by a restored state could be driven through until something touched it. It cannot happen in ordinary play, but it can in any scenario, so it is fixed too (C-098).
+
+**New finding, not a limit:** the reference views CI measures are light ones. See C-146: Harbour St looking west cost 13,699 draw calls, four and a half times the Thames St view.
