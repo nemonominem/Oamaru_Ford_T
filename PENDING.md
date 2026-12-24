@@ -179,6 +179,6 @@ Item template:
   - Use for C-107: a single church bell from St Luke's spire on a Sunday morning is plausible; do not give it a peal, a ring of several bells or a set time until a source says so.
   - Searches with no Oamaru hit (Oamaru Mail 1895-1920): "peal of bells" Oamaru (only Arras town hall, OAM19141014.2.24), "church bell" Oamaru (foreign items), "Basilica" bell, "St Paul's" "the bell", "Columba" "the bell". Papers Past showed an hCaptcha first: Gilles said yes on the card, the box passed.
 
-- P-27 | ISSUES.md ledger (new row) | C Claude | 2026-12-24
+- P-27 | SETTLED 24 Dec as C-145 (PR #83, in train B; settled once the train is on main)
   - Ledger: VISUAL | P3 | The 11 sheep in the Wanbrow paddocks and the race sheep still use the old rig of spheres and cylinders (`buildSheep`), next to Baa-bara's generated ewe (P-12, U-047 closed for her) | open | S-M, Duet; mount `passenger-sheep-1914` with `adoptSkinnedFigure` and `figure.walk(distance)` as the loose horses do (`looseHorses.ts`); check draw calls and skinning cost for 11 on the budget; no Blender needed unless a ribbon-free ewe is wanted (hers carries a blue rosette).
 - P-28 | SETTLED 24 Dec by C-139 (PR #76, main b385a51): savings found first, no new baseline taken for the old cost. Thames St 09:00 182,556 triangles, limit 235,000; Harbour St 111,544, limit 160,000. No ledger row needed; keep the number used.
