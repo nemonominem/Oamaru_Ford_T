@@ -2504,7 +2504,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       renderBreakdown: () => ({ ...measureRender(renderer, scene, camera), actorsPerTier: distanceTiers.counts() }),
       // The frame as the game draws it, then with every part of every figure and no piece of the town skipped. `forwardM`
       // moves a copy of the camera along its heading, to follow the tiers as if driving in.
-      compareDrawBudget: ({ forwardM = 0, pictures = true } = {}) => {
+      // `tiles: false` leaves the skipping of tiles alone and judges only the figures, at a third of the cost.
+      compareDrawBudget: ({ forwardM = 0, pictures = true, tiles = true } = {}) => {
         const eye = camera.clone();
         const ahead = eye.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
         eye.position.addScaledVector(ahead, forwardM);
@@ -2516,7 +2517,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           distanceTiers.update(eye, true);
           const skippable: THREE.Object3D[] = [];
           world.group.traverse((o) => {
-            if (o.frustumCulled) skippable.push(o);
+            if (tiles && o.frustumCulled) skippable.push(o);
           });
           skippable.forEach((o) => (o.frustumCulled = false));
           draw();
