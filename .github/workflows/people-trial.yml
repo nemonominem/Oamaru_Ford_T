@@ -8,28 +8,39 @@ concurrency:
 permissions:
   contents: read
 jobs:
-  shots:
+  part:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [tests-a, tests-b, pictures, budget-a, budget-b, budget-c]
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm install --no-audit --no-fund && npm install --no-save --no-audit --no-fund playwright@1
-      - run: npm run lint
-      - run: npx tsx --test tests/people.test.mjs tests/drawBudget.test.mjs tests/gait.test.mjs tests/trafficFixedTick.test.mjs tests/crossingTraffic.test.mjs tests/pedestrianContact.test.mjs tests/carKeepOut.test.mjs tests/visualOverhaul.test.mjs tests/piperLanding.test.mjs 2>&1 | grep -v "^    at" | tail -120
+      - if: startsWith(matrix.part, 'tests')
         shell: bash
-        if: always()
-      - name: Pictures
-        if: always()
+        run: |
+          set -o pipefail
+          if [ ${{ matrix.part }} = tests-a ]; then npm run lint; f="people drawBudget gait trafficFixedTick crossingTraffic pedestrianContact carKeepOut"; else f="visualOverhaul piperLanding raceContacts contactWorld trafficContacts scenarioSpawn looseHorses sim"; fi
+          npx tsx --test $(for t in $f; do echo tests/$t.test.mjs; done) 2>&1 | grep -v "^    at" | grep "^not ok\|^    not ok\|error:\|^# \|expected\|actual"
+      - if: startsWith(matrix.part, 'tests') == false
         run: |
           npx playwright install --with-deps chromium > /dev/null
           npm run build > /dev/null
-          git worktree add /tmp/old origin/main && ln -s "$PWD/node_modules" /tmp/old/node_modules && (cd /tmp/old && npx vite build > /dev/null)
-          npx vite --port 3000 > /tmp/dev.log 2>&1 &
-          npx vite preview --port 4173 --strictPort > /dev/null 2>&1 &
-          (cd /tmp/old && npx vite preview --port 4174 --strictPort > /dev/null 2>&1) &
-          sleep 6
-          BENCH_URL=http://localhost:3000 GAME_URL=http://localhost:4173 GAME_OLD_URL=http://localhost:4174 PEOPLE_LOG=1 node tools/visual/peopleshots.mjs &
-          BASE_URL=http://localhost:4173 REFSHOTS_LOG=1 REFSHOTS_BASELINE=tools/visual/budget-baseline.json node tools/visual/refshots.mjs; wait
+          (npx vite preview --port 4173 --strictPort > /dev/null 2>&1 &)
+          sleep 4
+          case ${{ matrix.part }} in
+            pictures)
+              git worktree add /tmp/old origin/main && ln -s "$PWD/node_modules" /tmp/old/node_modules && (cd /tmp/old && npx vite build > /dev/null)
+              (npx vite --port 3000 > /tmp/dev.log 2>&1 &)
+              (cd /tmp/old && npx vite preview --port 4174 --strictPort > /dev/null 2>&1 &)
+              sleep 5
+              BENCH_URL=http://localhost:3000 GAME_URL=http://localhost:4173 GAME_OLD_URL=http://localhost:4174 PEOPLE_LOG=1 node tools/visual/peopleshots.mjs;;
+            budget-a) REFSHOTS_ONLY=thames-n-1300 BASE_URL=http://localhost:4173 REFSHOTS_LOG=1 REFSHOTS_BASELINE=tools/visual/budget-baseline.json node tools/visual/refshots.mjs;;
+            budget-b) REFSHOTS_ONLY=thames-n-0900,thames-n-1900 BASE_URL=http://localhost:4173 REFSHOTS_BASELINE=tools/visual/budget-baseline.json node tools/visual/refshots.mjs;;
+            budget-c) REFSHOTS_ONLY=thames-rain-1500,harbour-1700 BASE_URL=http://localhost:4173 REFSHOTS_BASELINE=tools/visual/budget-baseline.json node tools/visual/refshots.mjs;;
+          esac
