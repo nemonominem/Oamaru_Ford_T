@@ -243,3 +243,7 @@ Item template:
 - P-41 | `staged/memorial-lion-2026-12-24/` -> tools/assets + public/models/memorial-lion-1914.glb (C-065): fit the lion of the Troopers' Memorial | U Gilles | 2026-12-24
   - Done: brief and 1914 reference picture staged; the model itself is made in the 24 Dec 21:16 Mac run (PLAN_TONIGHT EXTRA, 60 Meshy credits at most, that evening only).
   - Exact next step: if `meshy-lion.glb` is in the folder, fit it as `brief.md` says, in a session that has Blender (same session as P-9, the hand). If it is not, read the run log for the reason and ask Gilles before any new credit is spent.
+
+- P-42 | ISSUES.md new C- row (technical, small): browser-tab icon for the published game | C Claude | 2026-12-24
+  - Gilles, 24 Dec ~22:25 NZ: "The icon looks bad. We will need a good one." He chose option A (brass radiator front on teal) of three drafts. Done the same night: AI Studio's app icon replaced (Publish panel, Change app icon, Apply this logo; stored as a new upload, kept after a reload). Source and 1024 px PNG: staged/app-icon-2026-12-24/.
+  - Still missing: the published site sets no favicon (index.html has no link rel=icon and no manifest), so the browser tab shows a default icon. Fix: copy the PNG to public/ as favicon-512.png plus a 32 px and 180 px (apple-touch) version, add the link tags in index.html. Game files, so Gemini (S, docs-free) or Duet; not on tonight's forbidden list only if index.html and public/ are free of open PRs.
