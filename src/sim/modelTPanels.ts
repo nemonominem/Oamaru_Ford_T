@@ -249,7 +249,7 @@ export function bonnetSkin(): THREE.BufferGeometry {
   for (let r = 0; r < lengths; r++) {
     for (let i = 0; i + 1 < rings[r].length; i++) {
       const [a, b, c, d] = [rings[r][i], rings[r][i + 1], rings[r + 1][i], rings[r + 1][i + 1]];
-      for (const v of [a, d, b, a, c, d]) {
+      for (const v of [a, b, d, a, d, c]) {
         positions.push(v.p.x, v.p.y, v.p.z);
         normals.push(v.n.x, v.n.y, v.n.z);
       }
