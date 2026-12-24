@@ -52,7 +52,7 @@ import { HarbourGameOverCard, HarbourGameOverInfo } from './HarbourGameOverCard'
 import { exitPointerLockSafe, requestPointerLockSafe } from '../sim/pointerLock';
 import { FrameStats, formatFrameStats, isFpsOverlayRequested } from '../sim/frameStats';
 import { installOamaruQa, isQaModeEnabled } from '../qa/qaGate';
-import { comparePictures, measureRender } from '../qa/renderBreakdown';
+import { comparePictures, figureLayer, measureRender } from '../qa/renderBreakdown';
 import { aimEye, type EyeSpec } from '../qa/pictureFrom';
 import { auditCarIntrusions, measureChildFootprints } from '../qa/carIntrusionAudit';
 import { clearDerivedPropColliders, derivePostColliders, getAllPropColliders, registerPropColliders } from '../sim/propColliders';
@@ -2490,13 +2490,15 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       // The frame as the game draws it, then with every part of every figure and no piece of the town skipped. `forwardM`
       // moves a copy of the camera along its heading, to follow the tiers as if driving in.
       // `tiles: false` leaves the skipping of tiles alone and judges only the figures, at a third of the cost.
-      compareDrawBudget: ({ forwardM = 0, pictures = true, tiles = true } = {}) => {
+      // `whole: ['horse', 'cart']` keeps those layers (figureLayer()) at full detail in the first picture too: what is then left
+      // of the difference belongs to the others.
+      compareDrawBudget: ({ forwardM = 0, pictures = true, tiles = true, whole = [] as string[] } = {}) => {
         const eye = camera.clone();
         const ahead = eye.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
         eye.position.addScaledVector(ahead, forwardM);
         eye.updateMatrixWorld(true);
         const draw = () => renderer.render(scene, eye);
-        distanceTiers.update(eye);
+        distanceTiers.update(eye, whole.length ? (mesh) => whole.includes(figureLayer(mesh)) : false);
         const actorsPerTier = distanceTiers.counts();
         const result = comparePictures(renderer, draw, () => {
           distanceTiers.update(eye, true);

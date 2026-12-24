@@ -1,0 +1,32 @@
+name: Trial
+on:
+  push:
+    branches: [claude/daily-pass-2026-12-25-kvpysu]
+jobs:
+  t:
+    name: ${{ matrix.n }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { n: kinds-a, kinds: '1', steps: '27,30,33,36', sed: '' }
+          - { n: kinds-b, kinds: '1', steps: '45,48,51,54', sed: '' }
+          - { n: kinds-c, kinds: '1', steps: '57,60,75,78', sed: '' }
+          - { n: base, kinds: '0', steps: all, sed: '' }
+          - { n: horse8, kinds: '0', steps: all, sed: 's/fromM: 100, outlineErrorM: 0.016/fromM: 100, outlineErrorM: 0.008/' }
+          - { n: people15, kinds: '0', steps: all, sed: 's/const COARSEST = { outlineErrorM: 0.028/const COARSEST = { outlineErrorM: 0.015/' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - run: |
+          [ -z "${{ matrix.sed }}" ] || sed -i '${{ matrix.sed }}' src/sim/render/drawBudget.ts src/sim/people/streetPerson.ts
+          git diff --stat; npm run lint; npm run build
+      - run: npm install --no-save --no-audit --no-fund playwright@1 && npx playwright install --with-deps chromium
+      - run: |
+          npx vite preview --port 4173 --strictPort & sleep 4
+          S='${{ matrix.steps }}'; [ "$S" = all ] && S=$(seq -s, 0 3 102)
+          STEPS=$S KINDS=${{ matrix.kinds }} node tools/trial/kinds.mjs

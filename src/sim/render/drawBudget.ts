@@ -375,8 +375,11 @@ export type DrawFollower = (camera: THREE.PerspectiveCamera, zoom: number, full:
 export interface DistanceTiers {
   /** Registers each actor under `group`; a group spread wide (a barrier with its crowd) is split into its children. */
   addActors: (group: THREE.Object3D) => void;
-  /** Chooses each actor's tier for this camera. Call it before rendering. `full` draws every part, for comparisons. */
-  update: (camera: THREE.PerspectiveCamera, full?: boolean) => void;
+  /**
+   * Chooses each actor's tier for this camera. Call it before rendering. For comparisons only: `full` draws every part, or, given a
+   * test, the parts it picks, so that a changed picture can be traced to one kind of figure.
+   */
+  update: (camera: THREE.PerspectiveCamera, full?: boolean | ((mesh: THREE.Mesh) => boolean)) => void;
   /** Calls `follower` in every update(), after the camera's matrices are fresh. */
   follow: (follower: DrawFollower) => void;
   counts: () => number[];
@@ -386,7 +389,7 @@ export interface DistanceTiers {
 /** `skins` is read at every update, so a model that loads later can add itself. */
 export function createDistanceTiers(skins: readonly TieredSkin[] = []): DistanceTiers {
   const tiers = DRAW_RULES.tiers;
-  const actors: { root: THREE.Object3D; tier: number; parts: TieredPart[] }[] = [];
+  const actors: { root: THREE.Object3D; tier: number; mixed: boolean; parts: TieredPart[] }[] = [];
   const made: THREE.BufferGeometry[] = [];
   const followers: DrawFollower[] = [];
   const cache = new Map<string, THREE.BufferGeometry | null>();
@@ -425,7 +428,7 @@ export function createDistanceTiers(skins: readonly TieredSkin[] = []): Distance
       tiers.forEach((t, i) => shapes.push(radius <= t.hiddenRadiusM ? null : shapeFor(geo, i, size)));
       if (shapes.some((s) => s !== geo)) parts.push({ mesh, shapes, layers: mesh.layers.mask });
     });
-    if (parts.length) actors.push({ root, tier: 0, parts });
+    if (parts.length) actors.push({ root, tier: 0, mixed: false, parts });
   };
 
   return {
@@ -437,7 +440,9 @@ export function createDistanceTiers(skins: readonly TieredSkin[] = []): Distance
         else addActor(child);
       }
     },
-    update: (camera, full = false) => {
+    update: (camera, wanted = false) => {
+      const picked = typeof wanted === 'function' ? wanted : null;
+      const full = wanted === true;
       camera.updateWorldMatrix(true, false);
       const e = camera.matrixWorld.elements;
       const zoom = Math.tan((camera.fov * Math.PI) / 360) / DRIVING_VIEW_TAN;
@@ -450,7 +455,7 @@ export function createDistanceTiers(skins: readonly TieredSkin[] = []): Distance
         DRAW_RULES.skinTiers.forEach((t, i) => {
           if (!full && d >= t.fromM * (now > i ? 1 - DRAW_RULES.hysteresis : 1 + DRAW_RULES.hysteresis)) tier = i + 1;
         });
-        mesh.geometry = shapes[tier];
+        mesh.geometry = shapes[picked?.(mesh) ? 0 : tier];
       }
       for (const actor of actors) {
         // three.js refreshes matrixWorld only while it renders; an actor may just have been moved across the town.
@@ -462,10 +467,11 @@ export function createDistanceTiers(skins: readonly TieredSkin[] = []): Distance
           const line = tiers[i].fromM * (actor.tier > i ? 1 - DRAW_RULES.hysteresis : 1 + DRAW_RULES.hysteresis);
           if (d >= line) tier = i + 1;
         }
-        if (tier === actor.tier) continue;
+        if (tier === actor.tier && !actor.mixed && !picked) continue;
         actor.tier = tier;
+        actor.mixed = picked !== null;
         for (const part of actor.parts) {
-          const shape = part.shapes[tier];
+          const shape = part.shapes[picked?.(part.mesh) ? 0 : tier];
           // Layers, not `visible`: other code shows and hides figures through `visible`.
           part.mesh.layers.mask = shape ? part.layers : 0;
           if (shape) part.mesh.geometry = shape;
