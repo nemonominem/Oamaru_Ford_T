@@ -223,5 +223,15 @@
     "date": "2026-12-24",
     "decision": "The GitHub test run is split into four parts at the same time (tests, smoke test, reference pictures, car pictures) with one final check that is green only when all four are. A run takes as long as its longest part, so it no longer hits the 30-minute limit. No check was dropped.",
     "source": "ISSUES.md C-150, PR #87; main: docs/TECHNICAL.md section 5; Gilles 24 Dec 14:34 NZ (\"Fix all this\")"
+  },
+  {
+    "date": "2026-12-25",
+    "decision": "The new carts, cart horses, street people and the houses beyond the fence went in without raising a drawing limit. Figures keep more of their shape far off, and the room came from things nobody sees: finer shadows, sea behind the town, one fence wire per post.",
+    "source": "PRs #100 and #101; main: docs/TECHNICAL.md section 4.1"
+  },
+  {
+    "date": "2026-12-25",
+    "decision": "Goods in the street are nailed cases, tins, sacks, stuffed wool bales and a hand truck, from one table with sources; no cardboard boxes, which are wrong for 1914. That some lie in the road is the game's licence, against the research note's advice.",
+    "source": "PR #102; main: HISTORY.md H-086; Gilles 24 Dec 18:11 NZ (\"We have what looks like to big cardboard boxes\")"
   }
 ]

@@ -135,3 +135,4 @@ Daily target D = 7.1 weekly points; slice target ≈ 2.4. Guards: weekly pace, o
 | 2026-12-24 | C-065 memorial lamps (thread G, after 16:00: new week's Duet credit) | n/a | n/a | n/a | n/a | not counted | 18:56 to ~19:30 NZ, three picture runs and the PR's CI. PR #98 merged |
 | 2026-12-24 | C-065 memorial corrections and lion brief (thread G) | n/a | n/a | n/a | n/a | not counted | 19:32 to ~19:52 NZ, one picture run and the PR's CI. PR #99 merged |
 | 2026-12-24 | 21:16 evening Gemini slice (Mac, Work) | n/a | n/a | n/a | n/a | about 75 | 21:17 to ~21:45 NZ; Gemini: 1 pass, 6m 56s (mostly a hung npm test); push blocked by auto mode; Meshy 35 credits (lion). Usage meter not readable |
+| 2026-12-25 | 09:16 Duet pass (cloud thread, Opus) | n/a | n/a | n/a | n/a | not counted, well over 200 | 09:20 to ~11:00 NZ, over the 60 to 75 minutes planned; meter not readable from here; PRs #100 to #103 merged, one fresh reviewer |
