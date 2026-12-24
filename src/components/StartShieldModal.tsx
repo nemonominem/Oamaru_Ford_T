@@ -3,6 +3,8 @@ import { BookOpen, Car, ExternalLink, Flag, HelpCircle, Pause, Settings, UserChe
 import { ControlMode, TrialMode } from '../sim/types';
 import { CONTROL_SCHEME_META, formatControlSchemeSummary } from '../sim/controlSchemes';
 import { ControlsGuideCards, InputDeviceKind } from './ControlsHintOverlay';
+import { CONTROL_MODE_TABS, INPUT_DEVICE_TABS } from './controlTabs';
+import { FolderTabs } from './FolderTabs';
 
 export const APP_VERSION = 'v1.9.5';
 export const GITHUB_REPO_URL = 'https://github.com/nemonominem/Oamaru_Ford_T';
@@ -120,59 +122,23 @@ export const StartShieldModal: React.FC<StartShieldModalProps> = ({
             data-testid="start-how-to-drive-panel"
             className="overflow-y-auto px-4 py-4 sm:px-6 sm:py-5 space-y-4"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div
-                role="group"
-                aria-label="Input device"
-                className="flex items-center gap-1 rounded-lg bg-white/6 p-1"
-              >
-                {(
-                  [
-                    { id: 'keyboard', label: 'Keyboard' },
-                    { id: 'touch', label: 'Touch' },
-                    { id: 'gamepad', label: 'Gamepad' },
-                  ] as const
-                ).map((dev) => (
-                  <button
-                    key={dev.id}
-                    type="button"
-                    onClick={() => setHelpDevice(dev.id)}
-                    className={`min-h-[44px] rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                      helpDevice === dev.id
-                        ? 'bg-[#D4A656] text-[#17130E] font-semibold'
-                        : 'text-[#CFC5B4] hover:text-white'
-                    }`}
-                  >
-                    {dev.label}
-                  </button>
-                ))}
-              </div>
-
-              <div
-                role="group"
-                aria-label="Driving mode"
-                className="flex items-center gap-1 rounded-lg bg-white/6 p-1"
-              >
-                {(
-                  [
-                    { id: 'standard', label: CONTROL_SCHEME_META.standard.label },
-                    { id: 'authentic', label: CONTROL_SCHEME_META.authentic.label },
-                  ] as const
-                ).map((m) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => setHelpControlMode(m.id)}
-                    className={`min-h-[44px] rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                      helpControlMode === m.id
-                        ? 'bg-[#D4A656] text-[#17130E] font-semibold'
-                        : 'text-[#CFC5B4] hover:text-white'
-                    }`}
-                  >
-                    {m.label}
-                  </button>
-                ))}
-              </div>
+            <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+              <FolderTabs
+                layout="hug"
+                ariaLabel="Input device"
+                testId="how-to-drive-device-tabs"
+                active={helpDevice}
+                onChange={setHelpDevice}
+                tabs={INPUT_DEVICE_TABS}
+              />
+              <FolderTabs
+                layout="hug"
+                ariaLabel="Driving mode"
+                testId="how-to-drive-mode-tabs"
+                active={helpControlMode}
+                onChange={setHelpControlMode}
+                tabs={CONTROL_MODE_TABS}
+              />
             </div>
 
             <p data-testid="start-scheme-summary" className="text-xs text-[#CFC5B4]">
@@ -227,7 +193,7 @@ export const StartShieldModal: React.FC<StartShieldModalProps> = ({
                   <span>Learn with Arthur</span>
                 </span>
                 <span className="text-[11px] leading-snug text-[#2e2416]">
-                  Ride shotgun for a Model T startup &amp; gossip lap before handover.
+                  Ride beside the mechanic: he starts the Model T, drives a gossip lap, then hands you the wheel.
                 </span>
               </button>
 

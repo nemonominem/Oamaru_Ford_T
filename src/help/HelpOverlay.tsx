@@ -17,6 +17,8 @@ import {
   getDrivingBindings,
 } from '../sim/controlSchemes';
 import type { ControlMode } from '../sim/types';
+import { CONTROL_MODE_TABS, INPUT_DEVICE_TABS } from '../components/controlTabs';
+import { FolderTabs } from '../components/FolderTabs';
 import {
   HELP_TOPICS,
   HELP_TOPICS_BY_ID,
@@ -69,40 +71,25 @@ const LiveControlsTables: React.FC<{
       data-testid="help-live-controls-tables"
       className="my-3 rounded-xl border border-[#D4A656]/30 bg-white/4 p-3.5 space-y-3"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div role="group" aria-label="Binding device" className="flex flex-wrap gap-1.5">
-          {(['keyboard', 'touch', 'gamepad'] as const).map((dev) => (
-            <button
-              key={dev}
-              type="button"
-              onClick={() => setDevice(dev)}
-              className={`min-h-[44px] rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                device === dev
-                  ? 'bg-[#D4A656] text-[#17130E]'
-                  : 'border border-white/15 bg-white/6 text-[#DFD5C5] hover:bg-white/12'
-              }`}
-            >
-              {getDeviceDisplayName(dev)}
-            </button>
-          ))}
-        </div>
-
-        <div role="group" aria-label="Driving scheme" className="flex flex-wrap gap-1.5">
-          {(['standard', 'authentic'] as const).map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              onClick={() => setScheme(mode)}
-              className={`min-h-[44px] rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                scheme === mode
-                  ? 'bg-[#D4A656] text-[#17130E]'
-                  : 'border border-white/15 bg-white/6 text-[#DFD5C5] hover:bg-white/12'
-              }`}
-            >
-              {CONTROL_SCHEME_META[mode].label}
-            </button>
-          ))}
-        </div>
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+        <FolderTabs
+          layout="hug"
+          ariaLabel="Binding device"
+          testId="help-device-tabs"
+          surface="#1F1D1A"
+          active={device}
+          onChange={setDevice}
+          tabs={INPUT_DEVICE_TABS}
+        />
+        <FolderTabs
+          layout="hug"
+          ariaLabel="Driving scheme"
+          testId="help-mode-tabs"
+          surface="#1F1D1A"
+          active={scheme}
+          onChange={setScheme}
+          tabs={CONTROL_MODE_TABS}
+        />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -112,7 +99,7 @@ const LiveControlsTables: React.FC<{
           </div>
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-white/10 text-[10.5px] uppercase tracking-wide text-[#9E9280]">
+              <tr className="border-b border-white/10 text-[11px] uppercase tracking-wide text-[#9E9280]">
                 <th className="py-1 pr-2 font-medium">Action</th>
                 <th className="py-1 pr-2 font-medium">Input</th>
                 <th className="py-1 font-medium">Effect</th>
@@ -129,7 +116,7 @@ const LiveControlsTables: React.FC<{
                       {b.glyphs.map((g, idx) => (
                         <kbd
                           key={`${b.action}-${idx}`}
-                          className="rounded border border-white/20 bg-white/10 px-1.5 py-0.5 font-mono-tabular text-[10.5px] text-[#E8C073]"
+                          className="rounded border border-white/20 bg-white/10 px-1.5 py-0.5 font-mono-tabular text-[11px] text-[#E8C073]"
                         >
                           {g}
                         </kbd>
@@ -149,7 +136,7 @@ const LiveControlsTables: React.FC<{
           </div>
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-white/10 text-[10.5px] uppercase tracking-wide text-[#9E9280]">
+              <tr className="border-b border-white/10 text-[11px] uppercase tracking-wide text-[#9E9280]">
                 <th className="py-1 pr-2 font-medium">Control</th>
                 <th className="py-1 font-medium">Input</th>
               </tr>
@@ -163,7 +150,7 @@ const LiveControlsTables: React.FC<{
                       {row.glyphs.map((g, idx) => (
                         <kbd
                           key={`${row.label}-${idx}`}
-                          className="rounded border border-white/20 bg-white/10 px-1.5 py-0.5 font-mono-tabular text-[10.5px] text-[#E8C073]"
+                          className="rounded border border-white/20 bg-white/10 px-1.5 py-0.5 font-mono-tabular text-[11px] text-[#E8C073]"
                         >
                           {g}
                         </kbd>
@@ -189,7 +176,7 @@ const SettingsDirectoryTable: React.FC<{ onNavigateAnchor: (anchor: string) => v
   >
     <table className="w-full text-left text-xs">
       <thead>
-        <tr className="border-b border-white/10 bg-white/4 text-[10.5px] uppercase tracking-wider text-[#E8C073]">
+        <tr className="border-b border-white/10 bg-white/4 text-[11px] uppercase tracking-wider text-[#E8C073]">
           <th className="px-3 py-2 font-semibold">Tab</th>
           <th className="px-3 py-2 font-semibold">Setting</th>
           <th className="px-3 py-2 font-semibold">What it does</th>
@@ -513,7 +500,7 @@ export const HelpOverlay: React.FC<HelpOverlayProps> = ({
           <div className="flex items-center gap-2 min-w-0">
             <BookOpen className="h-4 w-4 text-[#E8C073] shrink-0" />
             <div className="min-w-0">
-              <div className="font-mono-tabular text-[10px] uppercase tracking-wider text-[#E8C073]">
+              <div className="font-mono-tabular text-[11px] uppercase tracking-wider text-[#E8C073]">
                 Help Manual · Paused
               </div>
               <h2 className="font-display text-sm sm:text-base font-semibold text-[#F6F1E7] truncate">
@@ -624,7 +611,7 @@ export const HelpOverlay: React.FC<HelpOverlayProps> = ({
             } md:static md:block md:z-auto md:w-64 md:shrink-0 md:border-r md:border-white/10 md:shadow-none bg-[#13110e] overflow-y-auto p-2.5 space-y-1`}
           >
             <div className="md:hidden flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-white/10">
-              <span className="px-1 font-mono-tabular text-[10.5px] font-semibold uppercase tracking-wider text-[#E8C073]">
+              <span className="px-1 font-mono-tabular text-[11px] font-semibold uppercase tracking-wider text-[#E8C073]">
                 Help Topics
               </span>
               <button
@@ -666,7 +653,7 @@ export const HelpOverlay: React.FC<HelpOverlayProps> = ({
                       <span className="text-xs font-semibold leading-tight">{topic.navLabel}</span>
                       {isSearching && (
                         <span
-                          className={`mt-0.5 text-[10.5px] leading-snug line-clamp-2 ${
+                          className={`mt-0.5 text-[11px] leading-snug line-clamp-2 ${
                             isActive ? 'text-[#2e2416]' : 'text-[#9E9280]'
                           }`}
                         >

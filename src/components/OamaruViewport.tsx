@@ -6890,7 +6890,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
               ? isPortrait
                 ? 'bottom-2.5 w-max max-w-[min(440px,calc(100%-24px))]'
                 : 'bottom-[136px] w-max max-w-[min(420px,calc(100%-24px))] min-[780px]:bottom-[max(10px,env(safe-area-inset-bottom))] min-[780px]:max-w-[min(268px,calc(100%-560px))]'
-              : 'bottom-[max(16px,env(safe-area-inset-bottom))] w-max max-w-[min(560px,calc(100%-24px))] md:max-w-[min(620px,calc(100%-420px))] md:text-[17px] md:px-5'
+              : 'bottom-[max(16px,env(safe-area-inset-bottom))] w-max max-w-[min(560px,calc(100%-24px))] md:max-w-[min(620px,calc(100%-440px))] md:text-[17px] md:px-5'
           } ${
             resolvedCaption.tone === 'warn'
               ? 'border-[#d96b52]/70 bg-[#261613]/94 text-[#fbeae6]'
@@ -6921,7 +6921,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
               : 'py-2 bottom-[max(80px,calc(env(safe-area-inset-bottom)+64px))] right-[max(16px,env(safe-area-inset-right))] w-[min(280px,calc(100vw-24px))]'
           }`}
         >
-          <p className="font-mono-tabular text-[10px] uppercase tracking-wider text-[#E8C073]">
+          <p className="font-mono-tabular text-[11px] uppercase tracking-wider text-[#E8C073]">
             Milestone Unlocked
           </p>
           <p className="mt-0.5 font-display text-sm font-semibold leading-tight text-[#F6F1E7]">
@@ -6973,7 +6973,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           <div className="w-full max-w-md max-h-[86vh] flex flex-col rounded-2xl border border-[#D4A656]/60 bg-[#171410]/96 text-[#F4EFE6] shadow-2xl overflow-hidden">
             <div className="border-b border-white/10 px-4 py-3 flex items-center justify-between gap-2">
               <div>
-                <p className="font-mono-tabular text-[10px] uppercase tracking-[0.18em] text-[#E8C073]">
+                <p className="font-mono-tabular text-[11px] uppercase tracking-[0.18em] text-[#E8C073]">
                   Oamaru 1914 · Official Lap {raceFinishModal.lapCompleted} Classification
                 </p>
                 <h2 className="font-display text-lg font-semibold text-[#F6F1E7]">
@@ -7013,7 +7013,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
                     <span className="truncate">{row.name}</span>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-[10px] uppercase tracking-wide text-[#9E9280]">
+                    <span className="text-[11px] uppercase tracking-wide text-[#9E9280]">
                       {row.category === 'player'
                         ? 'Model T'
                         : row.category === 'van'

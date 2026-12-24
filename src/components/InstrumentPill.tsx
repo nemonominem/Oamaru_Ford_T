@@ -17,6 +17,14 @@ function formatCompactGear(gear: VehicleState['gear']): 'L' | 'H' | 'R' | 'N' {
   return 'N';
 }
 
+/** 1 -> "1st", 2 -> "2nd", 11 -> "11th": the place in the race in words a spectator would use. */
+export function formatPlace(n: number): string {
+  const v = Math.max(1, Math.round(n));
+  const tens = v % 100;
+  const suffix = tens >= 11 && tens <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][v % 10] ?? 'th';
+  return `${v}${suffix}`;
+}
+
 function formatLapClock(sec: number): string {
   const safe = Math.max(0, sec);
   const mins = Math.floor(safe / 60);
@@ -46,7 +54,10 @@ export const InstrumentPill: React.FC<InstrumentPillProps> = ({
       : isAuthentic
         ? 'bottom-[calc(max(10px,env(safe-area-inset-bottom))+168px)] left-[max(12px,env(safe-area-inset-left))] max-w-[calc(100vw-240px)]'
         : 'bottom-[calc(max(10px,env(safe-area-inset-bottom))+126px)] left-[max(12px,env(safe-area-inset-left))] max-w-[calc(100vw-240px)]'
-    : 'bottom-[max(16px,env(safe-area-inset-bottom))] left-[max(16px,env(safe-area-inset-left))] max-w-[calc(100vw-140px)]';
+    : // Desktop: the caption line keeps 220 px free on each side of the window (OamaruViewport.tsx, caption-line,
+      // `100% - 440px`), so the pill (16 px in, 204 px at most) stays inside that margin and grows upward in rows
+      // instead of running under the caption.
+      'bottom-[max(16px,env(safe-area-inset-bottom))] left-[max(16px,env(safe-area-inset-left))] max-w-[204px]';
 
   return (
     <div
@@ -59,7 +70,7 @@ export const InstrumentPill: React.FC<InstrumentPillProps> = ({
         <span className="font-mono-tabular text-base sm:text-lg font-bold leading-none text-[#F6F1E7]">
           {Math.round(telemetry.speedMph)}
         </span>
-        <span className="text-[10px] font-medium uppercase tracking-wider text-[#9E9280]">mph</span>
+        <span className="text-[11px] font-medium uppercase tracking-wider text-[#9E9280]">mph</span>
       </div>
 
       <span className="h-3.5 w-px bg-white/15" aria-hidden="true" />
@@ -80,7 +91,7 @@ export const InstrumentPill: React.FC<InstrumentPillProps> = ({
       {isParked && (
         <span
           data-testid="instrument-park"
-          className="font-mono-tabular rounded bg-[#D4A656]/22 border border-[#D4A656]/55 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider leading-none text-[#E8C073]"
+          className="font-mono-tabular rounded bg-[#D4A656]/22 border border-[#D4A656]/55 px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wider leading-none text-[#E8C073]"
         >
           PARK
         </span>
@@ -89,7 +100,7 @@ export const InstrumentPill: React.FC<InstrumentPillProps> = ({
       {showHot && (
         <span
           data-testid="instrument-hot"
-          className="font-mono-tabular rounded bg-[#d9534f]/30 border border-[#ff867c]/70 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider leading-none text-[#ffb3ad]"
+          className="font-mono-tabular rounded bg-[#d9534f]/30 border border-[#ff867c]/70 px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wider leading-none text-[#ffb3ad]"
         >
           HOT
         </span>
@@ -98,26 +109,20 @@ export const InstrumentPill: React.FC<InstrumentPillProps> = ({
       {isAuthentic && (
         <span
           data-testid="instrument-levers"
-          className="font-mono-tabular flex items-center gap-1.5 border-l border-white/15 pl-1.5 text-[10px] text-[#CFC5B4]"
+          className="font-mono-tabular flex items-center gap-1.5 border-l border-white/15 pl-1.5 text-[11px] text-[#CFC5B4]"
         >
-          <span>Thr {Math.round(telemetry.handThrottle * 100)}%</span>
-          <span>Spk {Math.round(telemetry.sparkAdvance * 100)}%</span>
+          <span>Throttle {Math.round(telemetry.handThrottle * 100)}%</span>
+          <span>Spark {Math.round(telemetry.sparkAdvance * 100)}%</span>
         </span>
       )}
 
       {isRace && (
         <span
           data-testid="instrument-race"
-          className="font-mono-tabular flex items-center gap-1.5 border-l border-white/15 pl-1.5 text-[11px] font-medium text-[#E8C073]"
+          className="font-mono-tabular whitespace-nowrap border-l border-white/15 pl-1.5 text-[11px] font-medium text-[#E8C073]"
         >
-          <span className="text-[10px] uppercase tracking-wider text-[#CFC5B4]">Carnival</span>
-          <span className="text-[#9E9280]">·</span>
-          <span>
-            P{telemetry.racePosition}/{telemetry.raceTotalEntrants}
-          </span>
-          <span className="text-[#9E9280]">·</span>
-          <span>L{telemetry.lapCount}</span>
-          <span className="text-[#9E9280]">·</span>
+          {/* One piece of text that never breaks: it moves to a row of its own when the first row is full. */}
+          {formatPlace(telemetry.racePosition)} of {telemetry.raceTotalEntrants} · Lap {telemetry.lapCount} ·{' '}
           <span className="text-[#DFD5C5]">{formatLapClock(telemetry.currentLapSec)}</span>
         </span>
       )}
