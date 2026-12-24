@@ -10,3 +10,5 @@
 - Not done: loose horses and Barnaby keep their old legs. The hoof weights are corrected at load; the proper place is the Blender builder.
 - Harness pattern: general British and colonial practice, not traced from an Oamaru photograph.
 - Not checked: the Mac (check 4f in the plan).
+- Drawing cost with the new carts and horses in (commit daad2b9): Thames Street 09:00 198,130 triangles and 2,748 calls (182,556 and 3,020 before), harbour 140,764 and 1,247 (111,544 and 1,344 before); textures unchanged, 54 shader programs (52 before). Picture check: 97 changed pixels at most (limit 115), 20 in one block (limit 20, so no margin left).
+- Handed in for train B as 28dfee1, with the carts branch at aa4d3f0 inside.
