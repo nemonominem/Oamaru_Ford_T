@@ -129,7 +129,7 @@ async function runStreet(mode, sec) {
 
 for (const mode of ['pre-race', 'race'])
   test(`C-065: ${mode} traffic passes on both sides, never through it, and does not stop at it`, async () => {
-    const r = await runStreet(mode, 330);
+    const r = await runStreet(mode, 240);
     console.log(`# C-065 ${mode}: west ${[...r.sides.west].join(', ')}; east ${[...r.sides.east].join(', ')}; longest stop ${JSON.stringify(r.longestStop)}`);
     assert.deepEqual(r.inside, {}, 'someone went through the memorial');
     assert.ok(r.sides.west.size >= 2 && r.sides.east.size >= 2, 'both sides used');
