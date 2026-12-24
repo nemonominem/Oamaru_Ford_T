@@ -12,6 +12,7 @@ import {
 import { aabbFootprint, carPenetration } from './carFootprint';
 import type { CarMover, StaticHit } from './contacts/contactWorld';
 import { getStaticPropCollidersNear } from './propColliders';
+import { solveTyres } from './tyres';
 import { isHarbourWaterAt, startHarbourPlunge, stepHarbourPlunge } from './harbourPlunge';
 import {
   ControlMode,
@@ -43,9 +44,10 @@ export const TRACTION_BRAKE_TABLE = {
   slipOnsetDemandRatio: 0.88,
   lowSpeedKinematicBlendMps: 2.0,
   corneringStiffnessBase: 5.4,
+  skidYawDamping: 3.4,
+  // No longer read: they steered the separate skid model that tyres.ts replaced (C-014, C-015).
   skidFrontLateralShare: 0.68,
   lockupSteerKickRate: 0.35,
-  skidYawDamping: 3.4,
   skidMaxYawRate: 0.92,
   surfaces: {
     macadam: { muDry: 0.84, wetDrop: 0.19, snowDrop: 0.38, rollRes: 0.020, wetRollAdd: 0.14, snowRollAdd: 0.25 },
@@ -67,6 +69,20 @@ const WHEEL_RADIUS = TRACTION_BRAKE_TABLE.wheelRadius;
 const WHEELBASE = TRACTION_BRAKE_TABLE.wheelbase;
 const HALF_TRACK = TRACTION_BRAKE_TABLE.halfTrack;
 const DIFF_RATIO = TRACTION_BRAKE_TABLE.diffRatio;
+
+const MAX_STEER_RAD = 0.56;
+/** Sideways speed of a tyre over the road (m/s) from which a slide is seen and heard, and over what range it grows to full. */
+const SLIDE_SHOWN = { fromMps: 0.35, rangeMps: 1.2 };
+
+/** The car as its tyres feel it (tyres.ts). */
+const AXLES = {
+  massKg: MASS_KG,
+  yawInertia: MASS_KG * (WHEELBASE * 0.5) * (WHEELBASE * 0.5) * TRACTION_BRAKE_TABLE.yawInertiaFactor,
+  frontArm: WHEELBASE * TRACTION_BRAKE_TABLE.rearWeightShare,
+  rearArm: WHEELBASE * TRACTION_BRAKE_TABLE.frontWeightShare,
+  maxCurvature: Math.tan(MAX_STEER_RAD) / WHEELBASE,
+  spinDamping: TRACTION_BRAKE_TABLE.skidYawDamping,
+};
 
 const WHEEL_OFFSETS: readonly [number, number][] = [
   [HALF_TRACK, 1.27],
@@ -492,9 +508,8 @@ export function stepVehiclePhysics(
   state.slopePercent = Math.round(-slopeCos * 100);
 
   // 5. Steering Dynamics
-  const maxSteerRad = 0.56;
-  const targetSteer = -controls.steer * maxSteerRad + avgRutPull * clamp(state.speedMps / 6, 0, 0.45);
-  state.steerAngle = approach(state.steerAngle, clamp(targetSteer, -maxSteerRad, maxSteerRad), 2.8, dt);
+  const targetSteer = -controls.steer * MAX_STEER_RAD + avgRutPull * clamp(state.speedMps / 6, 0, 0.45);
+  state.steerAngle = approach(state.steerAngle, clamp(targetSteer, -MAX_STEER_RAD, MAX_STEER_RAD), 2.8, dt);
 
   state.wheels[0].steerAngle = state.steerAngle;
   state.wheels[1].steerAngle = state.steerAngle * 0.94;
@@ -547,43 +562,11 @@ export function stepVehiclePhysics(
     newForwardVel = 0;
   }
 
-  // 7. Per-Axle Friction Circle Lateral & Yaw Dynamics (preserves crisp kinematic dry-macadam feel below grip limit)
-  const frontArm = WHEELBASE * TRACTION_BRAKE_TABLE.rearWeightShare;
-  const rearArm = WHEELBASE * TRACTION_BRAKE_TABLE.frontWeightShare;
-  const yawInertia = MASS_KG * (WHEELBASE * 0.5) * (WHEELBASE * 0.5) * TRACTION_BRAKE_TABLE.yawInertiaFactor;
+  // 7. Steering and tyres (tyres.ts, C-014/C-015): the car goes where its wheels point as far as grip x load allows, on any road
   const corneringStiffness = TRACTION_BRAKE_TABLE.corneringStiffnessBase * avgGrip;
-
   const speedSteerScale = clamp(1 - Math.abs(newForwardVel) * 0.014, 0.48, 1.0);
-  const desiredYawRate =
-    !holdOnGrid && Math.abs(newForwardVel) > 0.15
-      ? (newForwardVel / WHEELBASE) * Math.tan(state.steerAngle) * speedSteerScale
-      : 0;
-
-  const vRef = Math.max(1.8, Math.abs(newForwardVel));
-  const vLatFront = lateralVel + frontArm * state.yawRate;
-  const vLatRear = lateralVel - rearArm * state.yawRate;
-  const forwardSign = Math.abs(newForwardVel) > 0.2 ? Math.sign(newForwardVel) : 1;
-  const alphaFront = Math.atan2(vLatFront, vRef) - forwardSign * state.steerAngle;
-  const alphaRear = Math.atan2(vLatRear, vRef);
-
-  const cornerStiffForce = MASS_KG * 11.5;
-  const fyFrontDemand = -cornerStiffForce * alphaFront;
-  const fyRearDemand = -cornerStiffForce * alphaRear;
-
-  const fyFrontMax = muFront * fzFront;
-  const fyRearMax = rearLocked
-    ? rearPeakForce * TRACTION_BRAKE_TABLE.lockedLateralBudgetRatio
-    : Math.sqrt(Math.max(0, rearPeakForce * rearPeakForce - fxRear * fxRear));
-
-  const frontDemandRatio = Math.abs(fyFrontDemand) / Math.max(1, fyFrontMax);
-  const rearDemandRatio = Math.hypot(fxRear, fyRearDemand) / Math.max(1, rearPeakForce);
-  const activeSpeedMps = Math.hypot(newForwardVel, lateralVel);
-  const slipOnset = TRACTION_BRAKE_TABLE.slipOnsetDemandRatio;
-
-  const pastGripLimit =
-    !holdOnGrid &&
-    activeSpeedMps > TRACTION_BRAKE_TABLE.lowSpeedKinematicBlendMps &&
-    (rearLocked || frontDemandRatio > slipOnset || rearDemandRatio > slipOnset || Math.abs(lateralVel) > 1.35);
+  const steerCurvature = (Math.tan(state.steerAngle) * speedSteerScale) / WHEELBASE;
+  const desiredYawRate = newForwardVel * steerCurvature;
 
   let newLateralVel = 0;
   let frontSlip = 0;
@@ -591,59 +574,54 @@ export function stepVehiclePhysics(
 
   if (holdOnGrid) {
     state.yawRate = 0;
-    newLateralVel = 0;
-  } else if (!pastGripLimit) {
-    // Normal below-limit driving: preserve exact dry-macadam response & zero slip
-    state.yawRate = approach(state.yawRate, desiredYawRate, 8.5, dt);
-    state.yaw += state.yawRate * dt;
-    const lateralForce = -lateralVel * MASS_KG * corneringStiffness + windLat;
-    const clampedLat = clamp(lateralForce, -totalWeight * avgGrip, totalWeight * avgGrip);
-    newLateralVel = lateralVel + (clampedLat / MASS_KG) * dt;
   } else {
-    // Saturated friction-circle skid regime: front understeer / rear tail-out, controllable at ~20 mph
-    const fyFront = clamp(fyFrontDemand, -fyFrontMax, fyFrontMax);
-    const fyRear = clamp(fyRearDemand, -fyRearMax, fyRearMax);
+    const tyres = solveTyres(
+      AXLES,
+      {
+        u: newForwardVel,
+        v: lateralVel,
+        yawRate: state.yawRate,
+        wantedV: lateralVel + (-lateralVel * corneringStiffness + windLat / MASS_KG) * dt,
+        wantedYawRate: approach(state.yawRate, desiredYawRate, 8.5, dt),
+        steerCurvature,
+        sideForce: windLat,
+        frontMax: muFront * fzFront,
+        rearMax: rearPeakForce,
+        rearLong: fxRear,
+        lockedRear: rearLocked
+          ? {
+              drag: rearPeakForce * TRACTION_BRAKE_TABLE.lockedSlideMuScale,
+              sideHold: rearPeakForce * TRACTION_BRAKE_TABLE.lockedLateralBudgetRatio,
+            }
+          : null,
+      },
+      dt
+    );
+    newForwardVel = tyres.u;
+    newLateralVel = tyres.v;
+    state.yawRate = tyres.yawRate;
+    state.yaw += state.yawRate * dt;
+
+    // What the wheels show and sound like: how fast the tyres slide across the road, not how hard they are working, so a
+    // quick turn of the wheel within the grip stays silent. Nothing at walking pace.
     const speedBlend = clamp(
-      (activeSpeedMps - TRACTION_BRAKE_TABLE.lowSpeedKinematicBlendMps) / 2.2,
+      (Math.hypot(newForwardVel, newLateralVel) - TRACTION_BRAKE_TABLE.lowSpeedKinematicBlendMps) / 2.2,
       0,
       1
     );
-
-    const dynamicYawAccel =
-      (frontArm * fyFront * TRACTION_BRAKE_TABLE.skidFrontLateralShare - rearArm * fyRear) / yawInertia;
-    const lockupSteerKick =
-      rearLocked && Math.abs(state.steerAngle) > 0.04
-        ? Math.sign(state.steerAngle) *
-          forwardSign *
-          TRACTION_BRAKE_TABLE.lockupSteerKickRate *
-          clamp(Math.abs(newForwardVel) / 9, 0.25, 1)
-        : 0;
-    const restoringTargetYaw = desiredYawRate * 0.72;
-    const yawStabilize = (restoringTargetYaw - state.yawRate) * TRACTION_BRAKE_TABLE.skidYawDamping;
-    const targetDynamicYawRate = clamp(
-      state.yawRate + (dynamicYawAccel + yawStabilize + lockupSteerKick) * dt,
-      -TRACTION_BRAKE_TABLE.skidMaxYawRate,
-      TRACTION_BRAKE_TABLE.skidMaxYawRate
-    );
-    const kinematicYawRate = approach(state.yawRate, desiredYawRate, 8.5, dt);
-    state.yawRate = kinematicYawRate * (1 - speedBlend) + targetDynamicYawRate * speedBlend;
-    state.yaw += state.yawRate * dt;
-
-    const totalLatAccel = (fyFront + fyRear + windLat) / MASS_KG - newForwardVel * state.yawRate;
-    const dynamicLatVel = lateralVel + totalLatAccel * dt;
-    const calmLatVel = lateralVel + (-lateralVel * corneringStiffness + windLat / MASS_KG) * dt;
-    newLateralVel = clamp(calmLatVel * (1 - speedBlend) + dynamicLatVel * speedBlend, -8.5, 8.5);
-
-    frontSlip = clamp((frontDemandRatio - slipOnset) / 0.65, 0, 1) * speedBlend;
+    const shown = (slideMps: number) => Math.max(0, slideMps - SLIDE_SHOWN.fromMps) / SLIDE_SHOWN.rangeMps;
+    const longDemand = Math.abs(fxRear) / Math.max(1, rearPeakForce);
     const throttleWheelspin =
-      !rearLocked && Math.abs(driveForce) > rearPeakForce * 0.95 ? clamp((Math.abs(driveForce) - rearPeakForce * 0.95) / 800, 0.2, 0.65) : 0;
-    rearSlip = rearLocked
-      ? clamp(0.68 + Math.min(0.32, Math.abs(newForwardVel) / 14), 0.65, 1.0) * speedBlend
-      : clamp(
-          Math.max(0, (rearDemandRatio - slipOnset) / 0.58) + Math.max(0, Math.abs(newLateralVel) - 0.85) * 0.2 + throttleWheelspin,
-          0,
-          1
-        ) * speedBlend;
+      Math.abs(driveForce) > rearPeakForce * 0.95 ? clamp((Math.abs(driveForce) - rearPeakForce * 0.95) / 800, 0.2, 0.65) : 0;
+    frontSlip = clamp(shown(tyres.frontSlide), 0, 1) * speedBlend;
+    rearSlip =
+      (rearLocked
+        ? clamp(0.68 + Math.min(0.32, Math.abs(newForwardVel) / 14), 0.65, 1.0)
+        : clamp(
+            shown(tyres.rearSlide) + Math.max(0, (longDemand - TRACTION_BRAKE_TABLE.slipOnsetDemandRatio) / 0.58) + throttleWheelspin,
+            0,
+            1
+          )) * speedBlend;
   }
 
   const newSin = Math.sin(state.yaw);

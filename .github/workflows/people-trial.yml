@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [tests-a, tests-b, budget-a, budget-b, budget-c]
+        part: [tests-a, tests-b, budget-a, budget-b, budget-c, pictures]
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
@@ -25,7 +25,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          if [ ${{ matrix.part }} = tests-a ]; then npm run lint; f="people drawBudget gait trafficFixedTick crossingTraffic pedestrianContact carKeepOut"; else f="visualOverhaul piperLanding raceContacts contactWorld trafficContacts scenarioSpawn looseHorses sim"; fi
+          if [ ${{ matrix.part }} = tests-a ]; then npm run lint; f="people drawBudget gait trafficFixedTick crossingTraffic pedestrianContact carKeepOut"; else f="visualOverhaul piperLanding raceContacts contactWorld trafficContacts scenarioSpawn looseHorses sim tyreGrip"; fi
           npx tsx --test $(for t in $f; do echo tests/$t.test.mjs; done) 2>&1 | grep -v "^    at" | grep "^not ok\|^    not ok\|error:\|^# \|expected\|actual"
       - if: startsWith(matrix.part, 'tests') == false
         run: |
