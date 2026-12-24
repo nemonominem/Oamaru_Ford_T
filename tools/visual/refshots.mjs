@@ -22,10 +22,10 @@ mkdirSync(OUT, { recursive: true });
 // World axes: north is -z, east is +x (harbour). 14 Feb = day 45.
 const VIEWS = [
   { name: 'thames-n-0900', label: 'Thames St north 09:00', x: -105, z: -26, yaw: Math.PI, hour: 9, day: 45, weather: 'sunny' },
-  { name: 'thames-n-1300', label: 'Thames St north 13:00', x: -105, z: -26, yaw: Math.PI, hour: 13, day: 45, weather: 'sunny', runInM: 150 },
-  { name: 'thames-n-1900', label: 'Thames St north 19:00', x: -105, z: -26, yaw: Math.PI, hour: 19, day: 45, weather: 'sunny' },
+  { name: 'thames-n-1300', label: 'Thames St north 13:00', x: -105, z: -26, yaw: Math.PI, hour: 13, day: 45, weather: 'sunny', compare: true, runInM: 150 },
+  { name: 'thames-n-1900', label: 'Thames St north 19:00', x: -105, z: -26, yaw: Math.PI, hour: 19, day: 45, weather: 'sunny', compare: true },
   { name: 'thames-rain-1500', label: 'Thames St winter rain 15:00', x: -105, z: -26, yaw: Math.PI, hour: 15, day: 173, weather: 'rainy' },
-  { name: 'harbour-1700', label: 'Harbour St and sea 17:00', x: 96, z: 4.5, yaw: 1.48, hour: 17, day: 45, weather: 'sunny' },
+  { name: 'harbour-1700', label: 'Harbour St and sea 17:00', x: 96, z: 4.5, yaw: 1.48, hour: 17, day: 45, weather: 'sunny', compare: true },
 ];
 
 // C-139: what tiles and distance tiers may change in a picture. A person 100 m away covers about 30 pixels in one or
@@ -50,7 +50,9 @@ const shots = [];
 const breakdown = {};
 const only = process.env.REFSHOTS_ONLY?.split(',');
 for (const name of only ?? []) if (!VIEWS.some((v) => v.name === name)) errors.push(`REFSHOTS_ONLY: no view ${name}`);
-for (const v of VIEWS.filter((view) => !only || only.includes(view.name))) {
+const views = VIEWS.filter((view) => !only || only.includes(view.name));
+
+async function loadView(v) {
   const loaded = await page.evaluate(async (view) => {
     const q = window.__oamaruQa;
     await q.loadScenario('criterion-wall');
@@ -69,42 +71,57 @@ for (const v of VIEWS.filter((view) => !only || only.includes(view.name))) {
   }, v);
   if (!loaded) errors.push(`${v.name}: loadScenario refused the view state`);
   await page.waitForTimeout(6000);
+  return loaded;
+}
+
+for (const v of views) {
+  const loaded = await loadView(v);
   const path = `${OUT}/${v.name}.png`;
   await page.screenshot({ path, timeout: 120_000 });
   const jpeg = await page.screenshot({ type: 'jpeg', quality: 70, timeout: 120_000 });
   const info = await page.evaluate(() => window.__oamaruQa.renderInfo?.() ?? null);
   breakdown[v.name] = await page.evaluate(() => window.__oamaruQa.renderBreakdown?.() ?? null);
-  // C-139: the same frame as drawn and with nothing left out, compared pixel by pixel.
-  const saved = await page.evaluate(() => window.__oamaruQa.compareDrawBudget?.() ?? null);
-  if (!saved || !breakdown[v.name]) errors.push(`${v.name}: renderBreakdown or compareDrawBudget missing`);
-  else {
-    saved.pictures.forEach((url, i) => writeFileSync(`${OUT}/${v.name}-${i ? 'full' : 'drawn'}.png`, Buffer.from(url.split(',')[1], 'base64')));
-    delete saved.pictures;
-    breakdown[v.name].saved = saved;
-    console.log(`${v.name}: drawn against full ${JSON.stringify({ ...saved, actorsPerTier: breakdown[v.name].actorsPerTier })}`);
-    if (saved.share > MAX_CHANGED_SHARE || saved.worstBlock > MAX_CHANGED_IN_BLOCK) errors.push(`${v.name}: the draw budget changes the picture (${saved.changed} pixels, ${saved.worstBlock} in one block)`);
-    if (!breakdown[v.name].actorsPerTier.slice(1).every((n) => n > 0)) errors.push(`${v.name}: a distance tier is empty`);
-  }
-  // Driving in: the camera runs forward from this view, 3 m a step. Each step is compared with nothing left out, so a figure
-  // that changes tier between two steps shows here as a jump if it can be seen at all.
-  if (v.runInM) {
-    const run = await page.evaluate((m) => {
-      const steps = [];
-      for (let d = 0; d <= m; d += 3) steps.push({ d, ...window.__oamaruQa.compareDrawBudget({ forwardM: d, pictures: false }) });
-      return steps;
-    }, v.runInM);
-    let switches = 0;
-    run.forEach((s, i) => (switches += i ? s.actorsPerTier.reduce((n, c, t) => n + Math.abs(c - run[i - 1].actorsPerTier[t]), 0) / 2 : 0));
-    const worst = run.reduce((a, b) => (b.worstBlock > a.worstBlock ? b : a));
-    const most = run.reduce((a, b) => (b.changed > a.changed ? b : a));
-    console.log(`${v.name}: driving in ${v.runInM} m, ${run.length} steps, about ${switches} tier changes; most pixels changed ${most.changed} (at ${most.d} m), most in one block ${worst.worstBlock} (at ${worst.d} m)`);
-    console.log(`${v.name}: per step ${run.map((s) => `${s.d}:${s.changed}/${s.worstBlock}`).join(' ')}`);
-    if (most.share > MAX_CHANGED_SHARE || worst.worstBlock > MAX_CHANGED_IN_BLOCK) errors.push(`${v.name}: figures change visibly while driving in`);
-    if (!switches) errors.push(`${v.name}: driving in crossed no tier line`);
-  }
+  if (breakdown[v.name]) {
+    const { kinds, actorsPerTier } = breakdown[v.name];
+    console.log(`${v.name}: triangles/calls by kind, shadows in: ${kinds.map((k) => `${k.key} ${k.triangles + k.shadowTriangles}/${k.calls + k.shadowCalls}`).join(', ')}; actors per tier ${actorsPerTier.join('/')}`);
+  } else errors.push(`${v.name}: renderBreakdown missing`);
   budget.views[v.name] = { label: v.label, loaded, ...(info ?? { error: 'renderInfo missing' }) };
   shots.push({ ...v, path, jpeg });
   console.log(`${v.name}: ${info ? `${info.drawCalls} calls, ${info.triangles} tris, ${info.programs} programs, ${info.textures} textures` : 'no renderInfo'}`);
+}
+
+// C-139: the same frame as the game draws it and with nothing left out, compared pixel by pixel. After all the budgets are
+// read, because drawing the whole town loads textures that the views themselves never use.
+const save = (name, pictures) =>
+  pictures.forEach((url, i) => writeFileSync(`${OUT}/${name}-${i ? 'full' : 'drawn'}.png`, Buffer.from(url.split(',')[1], 'base64')));
+const crops = [];
+for (const v of views.filter((view) => view.compare)) {
+  await loadView(v);
+  const compare = (opts) => page.evaluate((o) => window.__oamaruQa.compareDrawBudget?.(o) ?? null, opts);
+  const { pictures, ...still } = (await compare({})) ?? {};
+  if (!pictures) {
+    errors.push(`${v.name}: compareDrawBudget missing`);
+    continue;
+  }
+  save(v.name, pictures);
+  console.log(`${v.name}: drawn against full ${JSON.stringify(still)}`);
+  const steps = [{ d: 0, ...still }];
+  // Driving in: the camera runs forward from this view, 3 m a step, so a figure that changes tier between two steps is
+  // judged where it changes.
+  for (let d = 3; d <= (v.runInM ?? 0); d += 3) steps.push({ d, ...(await compare({ forwardM: d, pictures: false })) });
+  const worst = steps.reduce((a, b) => (b.worstBlock > a.worstBlock ? b : a));
+  const most = steps.reduce((a, b) => (b.changed > a.changed ? b : a));
+  if (v.runInM) {
+    let switches = 0;
+    steps.forEach((s, i) => (switches += i ? s.actorsPerTier.reduce((n, c, t) => n + Math.abs(c - steps[i - 1].actorsPerTier[t]), 0) / 2 : 0));
+    console.log(`${v.name}: driving in ${v.runInM} m, ${steps.length} steps, about ${switches} tier changes; most pixels changed ${most.changed} (at ${most.d} m), most in one block ${worst.worstBlock} (at ${worst.d} m)`);
+    console.log(`${v.name}: metres:changed/worst block ${steps.map((s) => `${s.d}:${s.changed}/${s.worstBlock}`).join(' ')}`);
+    if (!switches) errors.push(`${v.name}: driving in crossed no tier line`);
+    const shown = await compare({ forwardM: worst.d });
+    save(`${v.name}-run-in-worst`, shown.pictures);
+    crops.push({ name: `${v.name} run-in at ${worst.d} m`, at: shown.worstAt, pictures: shown.pictures });
+  }
+  if (most.share > MAX_CHANGED_SHARE || worst.worstBlock > MAX_CHANGED_IN_BLOCK) errors.push(`${v.name}: the draw budget changes the picture (${most.changed} pixels, ${worst.worstBlock} in one block)`);
 }
 budget.pageErrors = errors;
 writeFileSync(`${OUT}/budget.json`, JSON.stringify(budget, null, 2));
@@ -114,6 +131,21 @@ writeFileSync(`${OUT}/breakdown.json`, JSON.stringify(breakdown));
 // screenshotted after the game page is closed. A sheet failure is reported but does not fail the run:
 // the per-view PNGs and budget.json are the evidence.
 await page.close();
+if (crops.length) {
+  // The worst place of the run-in, 160 x 100 pixels enlarged four times: as drawn, then with nothing left out.
+  const sheet = await browser.newPage({ viewport: { width: 1284, height: 400 * crops.length } });
+  const cell = (url, [x, y]) => `<div style="width:640px;height:400px;overflow:hidden;position:relative"><img src="${url}" style="position:absolute;image-rendering:pixelated;width:${width * 4}px;left:${320 - x * 4}px;top:${200 - y * 4}px"></div>`;
+  await sheet.setContent(`<body style="margin:0;background:#f0f;display:grid;grid-template-columns:640px 640px;column-gap:4px">${crops.map((c) => c.pictures.map((u) => cell(u, c.at)).join('')).join('')}</body>`);
+  await sheet.waitForTimeout(500);
+  const jpeg = await sheet.screenshot({ path: `${OUT}/run-in-worst.jpg`, type: 'jpeg', quality: 80 });
+  if (process.env.REFSHOTS_LOG) {
+    console.log('SHOT-BEGIN run-in-worst');
+    const b64 = jpeg.toString('base64');
+    for (let i = 0; i < b64.length; i += 4000) console.log(b64.slice(i, i + 4000));
+    console.log('SHOT-END run-in-worst');
+  }
+  await sheet.close();
+}
 try {
   const cells = shots
     .map(

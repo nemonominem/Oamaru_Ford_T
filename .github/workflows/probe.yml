@@ -1,0 +1,32 @@
+name: Probe (temporary, never merged)
+on:
+  push:
+    branches: [claude/project-thread-b9jbs5]
+concurrency:
+  group: probe
+  cancel-in-progress: true
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run build
+      - run: npm install --no-save --no-audit --no-fund playwright@1 && npx playwright install --with-deps chromium
+      - run: |
+          npx vite preview --port 4173 --strictPort &
+          for i in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && break; sleep 1; done
+          node tools/visual/refshots.mjs
+        env:
+          BASE_URL: http://localhost:4173
+          REFSHOTS_LOG: '1'
+          REFSHOTS_OUT: refshots-output
+          REFSHOTS_BASELINE: tools/visual/budget-baseline.json

@@ -130,13 +130,18 @@ export function comparePictures(renderer: THREE.WebGLRenderer, drawA: () => void
     }
     if (d > largest) largest = d;
   }
+  const worstBlock = blocks.reduce((m, n) => Math.max(m, n), 0);
+  const across = Math.ceil(width / 16);
+  const at = blocks.indexOf(worstBlock);
   return {
     width,
     height,
     changed,
     share: changed / (width * height),
     largest,
-    worstBlock: blocks.reduce((m, n) => Math.max(m, n), 0),
+    worstBlock,
+    /** Middle of that block, in pixels from the top left. */
+    worstAt: [(at % across) * 16 + 8, height - Math.floor(at / across) * 16 - 8],
     triangles: [a.triangles, b.triangles],
     calls: [a.calls, b.calls],
     pictures: [a.picture, b.picture],
