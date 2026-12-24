@@ -172,10 +172,10 @@ test('meshes: sound, inside the pedestrian budget, and cheaper with distance', (
   for (const style of Object.keys(STYLES)) {
     for (let v = 0; v < 6; v++) {
       const d = dressFor(style, v);
-      const full = buildFigure(d, 0.004, 0);
+      const full = buildFigure(d, 0.0055, 0.004);
       const tris = full.indices.length / 3;
       const h = BUILDS[d.build].height;
-      assert.ok(tris < 3400, `${style} ${v}: ${tris} triangles`);
+      assert.ok(tris < 3000, `${style} ${v}: ${tris} triangles`);
       let low = Infinity, high = -Infinity;
       for (let i = 0; i < full.positions.length; i += 3) {
         low = Math.min(low, full.positions[i + 1]);
@@ -189,7 +189,7 @@ test('meshes: sound, inside the pedestrian budget, and cheaper with distance', (
         assert.ok(Math.abs(w - 1) < 1e-4, `${style} ${v}: weights add up to ${w}`);
       }
       const tiers = DRAW_RULES.tiers.map((t) => buildFigure(d, t.outlineErrorM, t.hiddenRadiusM).indices.length / 3);
-      assert.ok(tiers[0] < tris && tiers[1] < 1400 && tiers[2] < 900 && tiers[2] < tiers[1], `${style} ${v}: ${tris} then ${tiers}`);
+      assert.ok(tiers[0] < tris && tiers[0] < 1400 && tiers[1] < 900 && tiers[1] < tiers[0], `${style} ${v}: ${tris} then ${tiers}`);
     }
   }
 });

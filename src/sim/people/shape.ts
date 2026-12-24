@@ -148,6 +148,11 @@ export class ShapeBuilder {
     return Math.round(clamp(Math.PI / Math.acos(c), this.coarse ? 4 : min, 26));
   }
 
+  /** Corners sit a little outside the true curve and sides a little inside, so a shape with few sides keeps its width. */
+  private swell(n: number): number {
+    return Math.sqrt((2 * Math.PI) / (n * Math.sin((2 * Math.PI) / n)));
+  }
+
   private vertex(p: readonly [number, number, number], color: Rgb, w: Weights): number {
     this.pos.push(p[0], p[1], p[2]);
     this.col.push(color[0], color[1], color[2]);
@@ -214,6 +219,7 @@ export class ShapeBuilder {
     const axisZ = opts.axis === 'z';
     const folds = opts.folds && opts.folds.depth > this.errorM ? opts.folds : null;
     const n = Math.max(this.segments(biggest, opts.minSegments ?? 5), folds ? folds.count * 3 : 0);
+    const wide = axisZ ? 1 : this.swell(n);
     const v0 = this.pos.length / 3;
     const t0 = this.tri.length;
     const up = all[all.length - 1].at > all[0].at;
@@ -226,7 +232,7 @@ export class ShapeBuilder {
       const grow = folds ? folds.depth * clamp((r.at - all[0].at) / span, 0, 1) : 0;
       for (let i = 0; i < n; i++) {
         const a = (i / n) * Math.PI * 2;
-        const scale = grow ? 1 + (grow * Math.cos(a * folds!.count)) / Math.max(r.rx, 0.01) : 1;
+        const scale = wide * (grow ? 1 + (grow * Math.cos(a * folds!.count)) / Math.max(r.rx, 0.01) : 1);
         const [x, o] = ringPoint(r, a, scale);
         const w = weightsAt(r, x, o);
         this.vertex(axisZ ? [x, o, r.at] : [x, r.at, o], r.color, w);
@@ -272,7 +278,9 @@ export class ShapeBuilder {
     const size = Math.hypot((widest * mid.rf) / 2, (p.to - p.from) / 2);
     const thin = Math.min((widest * mid.rf) / 2, (p.to - p.from) / 2);
     if (size <= this.hiddenM || (p.small && thin < this.hiddenM * 0.6)) return;
-    const lift = (p.lift ?? 0.004) + this.errorM * 0.6;
+    // Clear of the corners of the surface it lies on.
+    const biggest = on.reduce((m, r) => Math.max(m, r.rx, r.rf, r.rb), 0);
+    const lift = (p.lift ?? 0.004) + biggest * (this.swell(this.segments(biggest, 9)) - 1) + 0.001;
     const cols = Math.max(1, Math.ceil(widest / (Math.PI / 9)));
     // A row at every ring it crosses, so the patch turns where the surface under it turns.
     const heights = [p.from, p.to];
