@@ -263,6 +263,43 @@ test('C-145: a sheep far off when the model arrives gets the light shape at once
   figures.dispose();
 });
 
+test('C-145: a rebuilt scene uses the prepared model again, and sheep added late are dressed', async () => {
+  const shared = await load();
+  const first = createSheepFigures(standIn, async () => shared);
+  const early = first.add(SHEEP_SPOTS[0].look, 0);
+  first.dispose(); // Gone before the model is ready.
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal(early.group.getObjectByName('skinned-figure'), undefined, 'nothing is dressed after dispose');
+  const second = createSheepFigures(standIn, async () => shared);
+  const a = second.add(SHEEP_SPOTS[1].look, 1);
+  await modelled(second);
+  const third = createSheepFigures(standIn, async () => shared);
+  const b = third.add(SHEEP_SPOTS[2].look, 2);
+  await modelled(third);
+  assert.equal(skinOf(a.group).geometry, skinOf(b.group).geometry, 'one prepared model for both');
+  assert.notEqual(skinOf(a.group).material, skinOf(b.group).material, 'each its own fleece');
+  second.dispose();
+  const late = third.add(SHEEP_SPOTS[3].look, 3);
+  assert.ok(skinOf(late.group), 'a sheep added late has the model at once');
+  third.present(cameraAt(8), 1, false);
+  third.dispose();
+  assert.ok(blue(skinOf(shared.scene).geometry) > 60, 'the shared model is as it was');
+});
+
+test('C-145: a frightened sheep held by its fence watches, it does not graze', async () => {
+  const figures = createSheepFigures(standIn, load);
+  const sheep = figures.add(SHEEP_SPOTS[0].look, 0);
+  await modelled(figures);
+  const poses = new Set();
+  for (let i = 0; i < 60 * 40; i++) {
+    sheep.move(0, 1 / 60, true);
+    figures.present(cameraAt(8), 1, false);
+    poses.add(figures.report()[0].pose);
+  }
+  assert.deepEqual([...poses], ['idle']);
+  figures.dispose();
+});
+
 test('C-145: a model that cannot be prepared leaves the stand-ins and says so', async () => {
   const said = [];
   const { error } = console;

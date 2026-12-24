@@ -27,7 +27,7 @@ await page.waitForFunction(() => window.__oamaruQa && window.__oamaruQa.loadScen
 
 // The model arrives and is prepared between frames, which are slow here.
 const t0 = Date.now();
-await page.waitForFunction(() => (window.__oamaruQa.sheep?.() ?? []).every((s) => s.model), null, { timeout: 180_000 });
+await page.waitForFunction(() => window.__oamaruQa.sheep().length === 12 && window.__oamaruQa.sheep().every((s) => s.model), null, { timeout: 180_000 });
 console.log(`models in place ${((Date.now() - t0) / 1000).toFixed(1)} s after the game was ready`);
 
 const save = (name, url) => {
