@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { MEMORIAL_SCALE } from './troopersMemorial';
+import { MEMORIAL_LAMPS, MEMORIAL_SCALE } from './troopersMemorial';
 
 /**
  * C-065: the South African War (Troopers') Memorial as one mesh (one draw call). The outline, the lion and its basin, the
  * trooper's stance, hat, bandolier and rifle, the red corner columns and the black name tablet follow the photographs of
  * 1986 and 2008 on nzhistory.govt.nz (H-038); sizes are measured off them against the 12 m height, so they are estimates.
- * The lines on the tablet are marks, not names: the inscription has not been read. Lamps, kerb and flower bed in the later
- * photographs are left out: none is documented for 1914.
+ * The lines on the tablet are marks, not names: the inscription has not been read. The corner lamps and the side rails
+ * follow two postcards sent on 24 August 1914; the kerb and flower bed of the later photographs are left out.
  *
  * Written in real metres, origin on the road, front (lion and tablet) at +z, which is south in the game.
  */
@@ -20,9 +20,27 @@ const STONE = {
   letters: 0x9d9a90,
   marble: 0xe2ded3,
   marbleShade: 0xc9c4b8,
+  pierGranite: 0x80756c,
+  iron: 0x1c1f1e,
+  /** Glass of a lamp that is not lit. */
+  glass: 0xaeb8b2,
 } as const;
 
 type V3 = readonly [number, number, number];
+
+/** Glass of a corner lantern: six panes, wider at the top. Real metres, on the lamp's own axis. */
+const lanternGlass = () => new THREE.CylinderGeometry(0.235, 0.105, 0.5, 6, 1, true).translate(0, MEMORIAL_LAMPS.flameM, 0);
+
+/** The glass of the lamps that burn, for the street lamps' own glow material, so they light and flicker with them. */
+export function buildMemorialLitGlass(track: <T extends { dispose: () => void }>(item: T) => T, glow: THREE.Material): THREE.Mesh {
+  const panes = MEMORIAL_LAMPS.lit.map(([x, z]) => lanternGlass().translate(x * MEMORIAL_LAMPS.at, 0, z * MEMORIAL_LAMPS.at));
+  const merged = track(mergeGeometries(panes));
+  panes.forEach((g) => g.dispose());
+  merged.scale(MEMORIAL_SCALE, MEMORIAL_SCALE, MEMORIAL_SCALE);
+  const mesh = new THREE.Mesh(merged, glow);
+  mesh.name = 'troopers-memorial-lamps';
+  return mesh;
+}
 
 export function buildTroopersMemorial(track: <T extends { dispose: () => void }>(item: T) => T): THREE.Mesh {
   const parts: THREE.BufferGeometry[] = [];
@@ -222,6 +240,39 @@ export function buildTroopersMemorial(track: <T extends { dispose: () => void }>
   );
   add(hat.rotateZ(0.07).translate(0.01, Y + 1.97, 0.02), STONE.marble, 0.97);
   lump([0.05, 0.13, 0.08], [-0.12, Y + 2.14, 0.04], [0, 0, 0.35], 0.9, 6, 5);
+
+  // ---------------------------------------------------------------- the four corner lamps on their piers, and the side rails
+  /** Bar without ends, for thin iron. */
+  const bar = (a: V3, b: V3, r: number) => {
+    const from = new THREE.Vector3(...a);
+    const dir = new THREE.Vector3(...b).sub(from);
+    const g = new THREE.CylinderGeometry(r, r, dir.length(), 3, 1, true);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, dir.clone().normalize()));
+    add(g.translate(from.x + dir.x / 2, from.y + dir.y / 2, from.z + dir.z / 2), STONE.iron);
+  };
+  const { at: P, flameM: F, lit } = MEMORIAL_LAMPS;
+  for (const x of [-P, P])
+    for (const z of [-P, P]) {
+      const pier = new THREE.CylinderGeometry(0.235 * Math.SQRT2, 0.28 * Math.SQRT2, 1.4, 4, 1, true).toNonIndexed();
+      pier.computeVertexNormals();
+      add(pier.rotateY(Math.PI / 4).translate(x, 1.0, z), STONE.pierGranite);
+      box(0.5, 0.09, 0.5, STONE.pierGranite, [x, 1.74, z], [0, 0, 0], 1.12);
+      // Flared foot, slender post with one collar, the bar for the lamplighter's ladder.
+      turned([[0.19, 1.78], [0.18, 1.88], [0.1, 1.98], [0.055, 2.2], [0.048, 2.88], [0.085, 2.93], [0.035, 3.0], [0.032, 3.22], [0.11, 3.28]], STONE.iron, [x, 0, z], 6);
+      bar([x - 0.3, 3.08, z], [x + 0.3, 3.08, z], 0.018);
+      // Lantern: bars on the edges of the glass, a crown of small spikes, a pointed top.
+      if (!lit.some(([lx, lz]) => lx * P === x && lz * P === z)) add(lanternGlass().translate(x, 0, z), STONE.glass);
+      for (let i = 0; i < 6; i++) {
+        const [s, c] = [Math.sin((i * Math.PI) / 3), Math.cos((i * Math.PI) / 3)];
+        bar([x + s * 0.112, F - 0.26, z + c * 0.112], [x + s * 0.243, F + 0.25, z + c * 0.243], 0.013);
+        add(new THREE.ConeGeometry(0.032, 0.15, 3, 1, true).translate(x + s * 0.265, F + 0.34, z + c * 0.265), STONE.iron);
+      }
+      turned([[0.285, F + 0.25], [0.27, F + 0.29], [0.1, F + 0.45], [0.075, F + 0.55], [0.02, F + 0.62], [0, F + 0.74]], STONE.iron, [x, 0, z], 6);
+    }
+  for (const x of [-P, P]) {
+    for (const z of [-0.9, 0.9]) turned([[0.04, 0.3], [0.03, 0.98], [0.06, 1.03], [0, 1.16]], STONE.iron, [x, 0, z], 5);
+    for (const y of [0.62, 0.92]) bar([x, y, -P + 0.24], [x, y, P - 0.24], 0.02);
+  }
 
   const merged = track(mergeGeometries(parts));
   parts.forEach((g) => g.dispose());

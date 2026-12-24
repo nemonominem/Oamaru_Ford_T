@@ -41,8 +41,8 @@ import {
 } from './harbourRail';
 import { HARBOUR_LINK, KEEPER_HUT, LEVEL_CROSSING_ROADS, MAIN_LINE, MAIN_LINE_Z, type Railway } from './railway';
 import { buildKeeperHut } from './keeperHut';
-import { TROOPERS_MEMORIAL } from './troopersMemorial';
-import { buildTroopersMemorial } from './troopersMemorialModel';
+import { MEMORIAL_LAMPS, MEMORIAL_SCALE, TROOPERS_MEMORIAL } from './troopersMemorial';
+import { buildMemorialLitGlass, buildTroopersMemorial } from './troopersMemorialModel';
 
 /** U-059: one part of the shunting train as the car meets it. */
 export interface TrainObstacle {
@@ -4450,6 +4450,20 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     group.add(halo);
     lampHalos.push(halo);
   });
+  // C-065: the two corner lamps of the memorial that burn go with the street's.
+  memorial.add(buildMemorialLitGlass(track, lampGlowMat));
+  for (const [sx, sz] of MEMORIAL_LAMPS.lit) {
+    const halo = new THREE.Sprite(haloMat);
+    halo.position.set(
+      TROOPERS_MEMORIAL.x + sx * MEMORIAL_LAMPS.at * MEMORIAL_SCALE,
+      memorialPl.floorY + MEMORIAL_LAMPS.flameM * MEMORIAL_SCALE,
+      TROOPERS_MEMORIAL.z + sz * MEMORIAL_LAMPS.at * MEMORIAL_SCALE
+    );
+    halo.scale.set(2.4, 2.4, 1);
+    halo.visible = false;
+    group.add(halo);
+    lampHalos.push(halo);
+  }
   postInst.castShadow = true;
   baseInst.computeBoundingSphere();
   postInst.computeBoundingSphere();
@@ -4470,7 +4484,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     [-104, -30],
     [-152, 35],
     [42, 196],
-    [-104, -124],
+    [-104, -129.5], // the light of the memorial's two lamps, in front of the lion
   ];
   lightPositions.forEach(([px, pz]) => {
     const py = getRenderedGroundHeight(px, pz);

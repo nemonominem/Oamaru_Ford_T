@@ -16,6 +16,9 @@ const VIEWS = [
   { name: 'close-bonnet', x: -103.6, z: -125, yaw: NORTH, cam: 'bonnet', hour: 14 },
   { name: 'beside-chase', x: -108.1, z: -129, yaw: NORTH, cam: 'chase', hour: 14 },
   { name: 'from-corner', x: -106.5, z: -146.5, yaw: 0.35, cam: 'cockpit', hour: 10 },
+  { name: 'lamps-close', x: -104, z: -124.5, yaw: NORTH, cam: 'bonnet', hour: 11 },
+  { name: 'night-cockpit', x: -106.2, z: -112, yaw: NORTH + 0.04, cam: 'cockpit', hour: 22 },
+  { name: 'night-chase', x: -104.6, z: -117, yaw: NORTH, cam: 'chase', hour: 22 },
   { name: 'dusk-chase', x: -105, z: -116, yaw: NORTH, cam: 'chase', hour: 19 },
 ];
 
