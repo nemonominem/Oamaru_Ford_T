@@ -217,14 +217,9 @@ const ARBOR_DAY =
 /** Fenced ground, solid at its fence. */
 export const PLANTED_PLOTS: readonly PlantedPlot[] = [
   {
-    id: 'cape-west', label: 'Arbor Day plantation, west plot', minX: -139, maxX: -97, minZ: 136, maxZ: 184,
+    id: 'cape-plot', label: 'Arbor Day plantation', minX: -138, maxX: -92, minZ: 136, maxZ: 184,
     fence: 'post-and-wire', spacingM: 5.6, mix: ARBOR_DAY_MIX, edge: ARBOR_DAY_EDGE, sourced: ARBOR_DAY,
-    assumed: 'Which part of the Cape; that the kinds named in 1895 were planted there; how many trees were left by 1914 (thinned to one in about 30 square metres).',
-  },
-  {
-    id: 'cape-middle', label: 'Arbor Day plantation, middle plot', minX: -93, maxX: -52, minZ: 136, maxZ: 184,
-    fence: 'post-and-wire', spacingM: 5.6, mix: ARBOR_DAY_MIX, edge: ARBOR_DAY_EDGE, sourced: ARBOR_DAY,
-    assumed: 'As the west plot. The third plot has no room beside the sheep and the signal station.',
+    assumed: 'Which part of the Cape; that the kinds named in 1895 were planted there; how many trees were left by 1914 (thinned to one in about 30 square metres). The other two plots have no room beside the villas (hillStreet.ts), the sheep and the signal station.',
   },
   {
     id: 'itchen-bank', label: 'Native shrubbery, Itchen Street', minX: -140, maxX: -118, minZ: -98, maxZ: -80,

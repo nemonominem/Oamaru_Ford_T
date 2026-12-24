@@ -240,6 +240,7 @@ function isBuildingCollider(label?: string): boolean {
     !label.includes('Carts') &&
     !label.includes('Barricade') &&
     !label.includes('Seawall') &&
+    !label.includes('Garden fence') &&
     !label.startsWith(PLANTED_PLOT_LABEL)
   );
 }
@@ -5152,6 +5153,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       world.setAtmosphereVisuals(env.wetness, env.snowCover, nightFactor, sky.horizon, _sunDir, _cSunCurrent, {
         gasStreetLampsLit: lightEnvOverrides.gasStreetLampsLit,
         windowLightsLit: lightEnvOverrides.windowLightsLit,
+        dayOfYear: env.dayOfYear,
       });
 
       const autoLamps = nightFactor > 0.32 || env.weather === 'rainy' || env.weather === 'snowy';

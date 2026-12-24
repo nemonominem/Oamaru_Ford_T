@@ -46,6 +46,7 @@ import {
   type RailPath,
 } from './harbourRail';
 import { HARBOUR_LINK, KEEPER_HUT, LEVEL_CROSSING_ROADS, MAIN_LINE, MAIN_LINE_Z, type Railway } from './railway';
+import { buildHillStreet } from './hillStreetModel';
 import { buildKeeperHut } from './keeperHut';
 import { MEMORIAL_LAMPS, MEMORIAL_SCALE, TROOPERS_MEMORIAL } from './troopersMemorial';
 import { buildMemorialLitGlass, buildTroopersMemorial, MEMORIAL_GLASS } from './troopersMemorialModel';
@@ -120,7 +121,7 @@ export interface OamaruWorldHandle {
     skyColor: THREE.Color,
     sunDir: THREE.Vector3,
     sunColor: THREE.Color,
-    overrides?: { gasStreetLampsLit?: boolean | null; windowLightsLit?: boolean | null }
+    overrides?: { gasStreetLampsLit?: boolean | null; windowLightsLit?: boolean | null; dayOfYear?: number }
   ) => void;
   /** C-116 visual overhaul proof of concept: which buildings take library materials, and how many materials the library made. */
   getOverhaulPocInfo: () => {
@@ -4645,6 +4646,12 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   group.add(countryside.group);
   tagKind(group, 'countryside');
 
+  // U-071: the row of villas on the brow above Thames Street, with its fences and gardens.
+  const hillStreet = buildHillStreet(track);
+  group.add(hillStreet.group);
+  chimneys.push(...hillStreet.chimneys);
+  tagKind(group, 'hill street');
+
   // Natural Crossed-Blade Otago Tussock Grass Clumps (open paddocks, Cape Wanbrow & verges; seeded 2-5 clump groups, >= 0.55 m from any built surface)
   let tuftSeed = 0x1914033;
   const nextTuftRand = () => {
@@ -4871,7 +4878,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       skyColor: THREE.Color,
       sunDir: THREE.Vector3,
       sunColor: THREE.Color,
-      overrides?: { gasStreetLampsLit?: boolean | null; windowLightsLit?: boolean | null }
+      overrides?: { gasStreetLampsLit?: boolean | null; windowLightsLit?: boolean | null; dayOfYear?: number }
     ) => {
       harbour.setLight(skyColor, sunColor, sunDir);
       cobbleMat.roughness = 0.82 - wetness * 0.58;
@@ -4926,6 +4933,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       for (let i = 0; i < cornerLanternGlowMats.length; i++) {
         cornerLanternGlowMats[i].emissiveIntensity = (0.32 + gasFactor * 2.0) * gasFlicker;
       }
+      hillStreet.setAtmosphere(snowClamped, winFactor, overrides?.dayOfYear ?? 1);
       archedWinMat.emissiveIntensity = winFactor * 0.78;
       shopfrontWinMat.emissiveIntensity = winFactor * 0.85;
       openWinMat.emissiveIntensity = 0.08 + winFactor * 0.85;

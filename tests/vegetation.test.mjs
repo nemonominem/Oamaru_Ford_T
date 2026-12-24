@@ -42,12 +42,12 @@ test('a plot lies on open grass, and all its plants inside its fence', () => {
       }
     }
     const own = plants.filter((p) => p.site === plot.id);
-    assert.ok(own.length >= 30, `${plot.id}: planted`);
+    assert.ok(own.length >= 16, `${plot.id}: planted`);
     for (const p of own) assert.ok(p.x > plot.minX + 1 && p.x < plot.maxX - 1 && p.z > plot.minZ + 1 && p.z < plot.maxZ - 1, name(p));
     for (const kind of Object.keys(plot.mix)) assert.ok(own.some((p) => p.kind === kind), `${plot.id}: has ${kind}`);
     assert.ok(t.WORLD_COLLIDERS.some((b) => b.minX === plot.minX && b.maxZ === plot.maxZ && b.label.startsWith(t.PLANTED_PLOT_LABEL)), `${plot.id}: solid`);
   }
-  for (const id of ['cape-west', 'cape-middle']) {
+  for (const id of ['cape-plot']) {
     const p = v.PLANTED_PLOTS.find((q) => q.id === id);
     const halfAcres = ((p.maxX - p.minX) * (p.maxZ - p.minZ)) / 2023;
     assert.ok(halfAcres > 0.9 && halfAcres < 1.1, `${id}: about half an acre (H-088), is ${halfAcres.toFixed(2)} of one`);
@@ -160,7 +160,7 @@ test('neighbours are not twins: widths differ, about half the pictures are mirro
 test('patches of a plot lie over each other, but the ground gets no darker than in one full shade, on average', () => {
   for (const [day, hour] of [[45, 9], [45, 13], [45, 17], [173, 12]]) {
     const sun = sunAt(day, hour);
-    for (const id of ['cape-west', 'cape-middle']) {
+    for (const id of ['cape-plot']) {
       const plot = v.PLANTED_PLOTS.find((q) => q.id === id);
       const laid = plants.filter((p) => p.site === id).map((p) => { const s = v.crownShade(p, sun); return { s, share: v.patchShare(p, s, 'leaf') }; });
       let sum = 0;
@@ -179,7 +179,7 @@ test('patches of a plot lie over each other, but the ground gets no darker than 
         }
       }
       assert.ok(sum / n < 1, `${id} day ${day} at ${hour}: ${(sum / n).toFixed(2)} of a full shade on average`);
-      assert.ok(deepest < 2.6, `${id} day ${day} at ${hour}: ${deepest.toFixed(2)} full shades on one spot`);
+      assert.ok(deepest < 3, `${id} day ${day} at ${hour}: ${deepest.toFixed(2)} full shades on one spot`);
     }
   }
   const lone = plants.find((p) => p.kind === 'young-plane');

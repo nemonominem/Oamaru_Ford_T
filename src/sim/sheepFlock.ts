@@ -34,8 +34,8 @@ export interface SheepSpot {
 const RIDGE = { minX: -8, maxX: 34, minZ: 74, maxZ: 106 };
 /** Open coastal headland pasture south of Wanbrow Ridge road. */
 const HEADLAND = { minX: -46, maxX: 55, minZ: 126.8, maxZ: 150 };
-/** Cape Wanbrow summit pasture (west of the compound). */
-const SUMMIT = { minX: -48, maxX: 20, minZ: 162, maxZ: 184 };
+/** Cape Wanbrow summit pasture (west of the compound, up to the villas' garden fence: hillStreet.ts). */
+const SUMMIT = { minX: -26, maxX: 20, minZ: 162, maxZ: 184 };
 
 const look = (scale: number, girth: number, mirrored: boolean, ram: boolean, fleece: SheepLook['fleece']): SheepLook => ({
   scale, girth, mirrored, ram, fleece,

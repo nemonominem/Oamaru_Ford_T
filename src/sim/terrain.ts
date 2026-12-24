@@ -1,5 +1,6 @@
 import { ColliderBox, Landmark, SurfaceType, TerrainSample, TrialMode } from './types';
 import { harbourRailBumpAt } from './harbourRail';
+import { hillStreetColliders, hillTerraceDrop } from './hillStreet';
 import { KEEPER_HUT, isNearAnyTrack, isNearRailway, railwayBumpAt } from './railway';
 import { TROOPERS_MEMORIAL } from './troopersMemorial';
 import { PLANTED_PLOTS, STREET_TREES, TREE_GUARD } from './vegetation';
@@ -416,6 +417,8 @@ export const WORLD_COLLIDERS: ColliderBox[] = [
   },
   // Planted ground is solid at its fence (vegetation.ts); PLANTED_PLOT_LABEL keeps the camera from taking it for a building.
   ...PLANTED_PLOTS.map(({ minX, maxX, minZ, maxZ, label }): ColliderBox => ({ minX, maxX, minZ, maxZ, label: `${PLANTED_PLOT_LABEL}: ${label}` })),
+  // U-071: the villas on the Cape Wanbrow road and the fence round their gardens.
+  ...hillStreetColliders(),
 ];
 
 /** Blockade local frame -> world (local +z faces the circuit; shared with oamaruTraffic.ts). */
@@ -747,7 +750,8 @@ function computeBaseDatumHeight(x: number, z: number): number {
     baseHeight += smoothstep(-160, -230, z) * 5.2;
   }
 
-  return baseHeight;
+  // U-071: the bank under the villas, one storey lower on the garden side.
+  return baseHeight - hillTerraceDrop(x, z);
 }
 
 function isInUrbanBuildingLot(x: number, z: number): boolean {

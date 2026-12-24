@@ -180,7 +180,10 @@ test('C-113: chimneys smoke most at dusk and in winter, and works only while the
 
 test('C-113: the building kinds name real buildings, and smoke starts only from pots the world lists', () => {
   const world = readFileSync(new URL('../src/sim/oamaruWorld.ts', import.meta.url), 'utf8');
-  for (const title of Object.keys(HEARTH_BY_TITLE)) assert.ok(world.includes(`title: '${title}'`) || world.includes(`title: "${title}"`), title);
+  // U-071: the hill street's villas carry their title in their own module.
+  const villas = readFileSync(new URL('../src/sim/hillStreetModel.ts', import.meta.url), 'utf8');
+  assert.ok(villas.includes("building: 'HILL VILLA'") && world.includes('chimneys.push(...hillStreet.chimneys)'));
+  for (const title of Object.keys(HEARTH_BY_TITLE).filter((t) => t !== 'HILL VILLA')) assert.ok(world.includes(`title: '${title}'`) || world.includes(`title: "${title}"`), title);
   const pool = createPuffPool(PUFF_BUDGET.desktop);
   const pots = Array.from({ length: 60 }, (_, i) => ({ building: 'STONE RESIDENCE', flue: i % 2, x: i * 12 - 360, y: 11, z: 20 }));
   const smoke = createChimneySmoke(pool, pots);

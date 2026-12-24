@@ -559,14 +559,14 @@ const FIELD_BLEND_M = 60;
 /** Gravel is a shade darker than the town's macadam. */
 const ROAD_COLOURS: Record<RoadKind, number> = { gravel: 0x9c8f76, earth: 0x6b5a44 };
 /** How white full snow makes a thing lying open to the sky, the town's own figures (setAtmosphereVisuals). Walls, posts and gates stay as they are. */
-const SNOW = { colour: 0xe9eff5, roof: 0.85, road: 0.8, hedge: 0.5 } as const;
+export const SNOW = { colour: 0xe9eff5, roof: 0.85, road: 0.8, hedge: 0.5 } as const;
 const GORSE_COLOUR = 0x47522e;
 const GATE_COLOUR = 0x8b7c66;
 /** Paints that are big enough to throw a shadow worth drawing. */
 const SHADOW_PAINTS: readonly PaintKey[] = ['cream', 'darkCream', 'fawn', 'paleGreen', 'shedWall', 'redOxide', 'iron'];
 
 /** Colours that snow changes: `paint()` a material here and `set()` moves it between its own colour and white. */
-class SnowPaint {
+export class SnowPaint {
   private readonly mats: { mat: THREE.MeshStandardMaterial; own: THREE.Color; weight: number }[] = [];
   private readonly white = new THREE.Color(SNOW.colour);
   paint(mesh: THREE.Mesh, weight: number): void {
