@@ -10,11 +10,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [quick, smoke, refs, shots]
+        part: [quick, smoke, refs, shots, before]
     env:
       BASE_URL: http://localhost:4173
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - if: matrix.part == 'before'
+        run: cp tools/visual/horseshots.mjs /tmp/h.mjs && git checkout -q b385a51 && cp /tmp/h.mjs tools/visual/horseshots.mjs
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -33,5 +37,5 @@ jobs:
           case ${{ matrix.part }} in
             smoke) SMOKE_LOG_SHOTS=1 npm run test:smoke ;;
             refs) REFSHOTS_LOG=1 REFSHOTS_BASELINE=tools/visual/budget-baseline.json node tools/visual/refshots.mjs ;;
-            shots) HORSESHOTS_LOG=1 node tools/visual/horseshots.mjs ;;
+            shots|before) HORSESHOTS_LOG=1 node tools/visual/horseshots.mjs ;;
           esac
