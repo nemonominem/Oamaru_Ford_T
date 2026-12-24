@@ -212,3 +212,5 @@ Item template:
   - One more reference, saved on qa: research/locomotive-wagons-2026-12-19/ref-nzr-f223-godber-c1908.jpg (NZR 223, c.1908, Godber Collection, Alexander Turnbull Library ATLIB 276452, public domain), a straight side view. Use it for length: the tank runs from the smokebox to the cab front, while ours stops at z -0.4 and leaves a bare firebox (z -1.05 to -0.4) in view. It does not show the tank's cross-section.
 
 - Pointer | extra/2026-12-24/street-life/ (design only, no code: how street people behave by hour, day, race phase and rain; a bank of 946 spoken lines; 28 checks) | C Claude | 2026-12-24: start at its README.md; build slices in behaviour.md section 9, the first three sit on PR #94.
+
+- Research pointer (24 Dec, 1914 facts thread): sourced notes on race-day weather, the 17 Aug 1914 troop train, lamps, Easter and shop hours, railway, town edge, milk cart, houses, Public Baths and street objects are in `extra/2026-12-24/research/index.md`; its section "What the findings change" lists proposed edits to RACE_DAYS.md and HISTORY.md, not yet applied.

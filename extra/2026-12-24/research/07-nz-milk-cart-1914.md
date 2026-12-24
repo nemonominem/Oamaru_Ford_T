@@ -1,6 +1,8 @@
 # What did a New Zealand town milk cart of about 1914 look like, and how was milk delivered in a town like Oamaru?
 Status: PARTLY FOUND   (researched 24 Dec 2026; second round the same day added four Oamaru newspaper items: the original horse-and-bread item, a named Oamaru milk supplier with his "milk cart", a 1913 sale list with milk cart and cans, town cows on a borough reserve. Oamaru price, round hours and the cart's build are still open.)
 
+Fresh review (file 12-fresh-review.md, questions 21 and 22): agrees on the dairyman's horse and the baker's cart (OAM19140219.2.17) and on Gilchrist's milk cart in Ribble Street (OAM19130226.2.15). One name in that court report reads "E. P. Lee" on the page image where the machine text has "K. P. Lee". [sourced]
+
 Read this first: how milk was delivered is well sourced for New Zealand towns in general. What the cart looked like is NOT settled: seven New Zealand photographs of town milk carts of 1910 to 1920 were located, but this session could only read their catalogue lines, not look at the pictures (the tools used here do not show images, and three of the image sites refused the fetch). Someone has to open the five links in the build sheet and look. For Oamaru itself only one 1914 item was found.
 
 ## Answer in short

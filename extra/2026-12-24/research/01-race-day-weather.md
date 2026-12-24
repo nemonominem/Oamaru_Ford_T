@@ -1,6 +1,8 @@
 # What was the weather at Oamaru on each of the game's seven race days?
 Status: MOSTLY FOUND   (researched 24 Dec 2026; second round the same day read the Oamaru Mail and North Otago Times on Papers Past in the browser. First round said PARTLY FOUND.)
 
+Fresh review (file 12-fresh-review.md, questions 3, 4 and 10): the Oamaru Mail noon readings agree on the page images: 17 Aug 1914, 44 F at 9 a.m., 52 F at noon, barometer 30.00 rising, wind light northerly; 22 Jun 1914, 40 F at 9 a.m., 48 F at noon (the noon figure the second round found unreadable), barometer 30.02 steady, wind north-east light; 12 Mar 1914, 61 F at 9 a.m., 68 F at noon, wind light northerly (barometer's last digit not settled). The 20 Nov 1913 show report agrees: opening day, "bright sunshine with a tempering wind", ground too damp for dust. [sourced]
+
 ## Answer in short
 - Mon 13 Apr 1914 (Easter Monday): fine. Bright sun most of the day, a few passing clouds, after two days of bad weather. [sourced: ODT19140414.2.6, written at Oamaru that day] Second round: the town's own paper says the day "proved a glorious one" after "last week's persistent rain"; 6000 to 7000 people at the Gardens. [sourced: NOT19140414.2.14]
 - Thu 20 Nov 1913 (A&P Show): OPENING day of the show (the show ran Thu 20 and Fri 21 Nov). "Bright sunshine with a tempering wind"; the ground still damp, so no dust. [sourced: OAM19131120.2.19] The 9 a.m. figure of about 59 F (15 C), light north-east wind, barometer 29.75 in still rests on table position. [inference: EP19131120.2.49] (first round said: dry, dusty; that is overturned, the paper says no dust.)

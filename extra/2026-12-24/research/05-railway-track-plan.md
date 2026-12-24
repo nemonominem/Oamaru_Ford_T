@@ -1,6 +1,8 @@
 # The railway track plan at Oamaru about 1914 (station, yards, sheds, crossings, creek bridge, harbour line)
 Status: PARTLY FOUND   (researched 24 Dec 2026; second round the same day added the Oamaru Mail and North Otago Times: the two level crossings in 1909, 1914 and 1915, the footbridge's real place, and the ordinary train times of 1913-14. Still open: a drawn plan, the north express time, shunting complaints, the goods shed.)
 
+Fresh review (file 12-fresh-review.md, questions 5 and 14 to 16): the ordinary train times at Oamaru were read again on the page images and agree: for Timaru 7.5 a.m. and 3.50 p.m.; for Dunedin 7.40 a.m., 12.47 p.m. (Down express), 2.35 p.m., 5.38 p.m. (Down mail), goods 9.20 p.m.; for Palmerston 4.45 p.m.; Kurow branch 4.10 p.m.; Ngapara and Tokarahi branches 4.15 p.m. Where the machine text gives 6.50 p.m. for the held Palmerston train on Easter Monday, the image shows 5.50 p.m. The Minister's words on the crossings (1909: keeper and electric bell at Thames Street, nothing at Severn Street) agree, read in the text only. Two cautions: the "crossing-keeper's box" at Thames Street comes from a letter to the editor of September 1915, and the January 1909 item on the foot over-bridge names Holmes Wharf but no street (Wansbeck Street is named only in the May 1908 item). [sourced]
+
 No drawn plan was opened. What was found is a written, track-by-track description of the yard dated 29 Dec 1916 and another dated 13 Sep 1918, from New Zealand Railways files, plus dated file entries for 1900 to 1915 and three newspaper reports (1902, 1903, 1914).
 
 ## Answer in short
