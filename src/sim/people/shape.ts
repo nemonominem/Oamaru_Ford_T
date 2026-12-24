@@ -298,7 +298,11 @@ export class ShapeBuilder {
       const ring = ringAt(on, at);
       const grown = { ...ring, rx: ring.rx + lift, rf: ring.rf + lift, rb: ring.rb + lift };
       for (let c = 0; c <= cols; c++) {
-        const [x, z] = ringPoint(grown, lerp(p.left(t), p.right(t), c / cols));
+        const a = lerp(p.left(t), p.right(t), c / cols);
+        const [gx, z] = ringPoint(grown, a);
+        // Lifted off the front or back, not made wider: its edges stay where the near figure has them.
+        const flat = Math.cos(a) ** 2;
+        const x = lerp(gx, ringPoint(ring, a)[0], flat);
         this.vertex([x, at, z], p.color, weightsAt(ring, x, z));
       }
     }
