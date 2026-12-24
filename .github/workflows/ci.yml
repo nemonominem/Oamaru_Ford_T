@@ -13,11 +13,15 @@ concurrency:
 permissions:
   contents: read
 
+# C-150: the parts run side by side, one machine each, because one after another they passed 30 minutes.
+# Install and build take about 10 s (the browser usually 15 to 30 s more), so every part does its own instead of waiting for a shared one.
+# The last job, `all`, is the one to read: green only when every part is green.
 jobs:
   check:
-    name: Type check, build, sim tests, browser smoke test
+    name: Type check, build, simulation tests
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # GitHub machines vary by a factor of two; the same tests took 17 and 30+ minutes on 24 Dec 2026.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -38,6 +42,51 @@ jobs:
       - name: Simulation tests (npm test)
         run: npm test
 
+  # Everything that needs the built game in a browser. A new browser check is one more row here.
+  browser:
+    name: ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      # One red part does not stop the others: each says for itself what is wrong.
+      fail-fast: false
+      matrix:
+        include:
+          - part: Browser smoke test
+            run: npm run test:smoke
+            artifact: smoke-screenshots
+            path: smoke-output/
+            days: 14
+
+          # C-116 (plans/visuals/OVERHAUL.md §3): reference views with the full render path forced in
+          # SwiftShader, a contact sheet and budget.json, checked against tools/visual/budget-baseline.json:
+          # above its `limits` (triangles, draw calls) or +5% (programs, textures) fails.
+          - part: Visual reference shots
+            run: node tools/visual/refshots.mjs
+            artifact: visual-refshots
+            path: refshots-output/
+            days: 30
+
+          # Driver view and outside views of the player's car (U-057, C-131): before/after evidence for car
+          # and cockpit changes.
+          - part: Car and cockpit shots
+            run: node tools/visual/cockpitshots.mjs
+            artifact: car-cockpit-shots
+            path: cockpit-output/
+            days: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build (npm run build)
+        run: npm run build
+
       # Playwright is installed only on the CI machine (--no-save), so package.json and
       # bun.lock stay as AI Studio keeps them.
       - name: Install Playwright and Chromium
@@ -45,63 +94,42 @@ jobs:
           npm install --no-save --no-audit --no-fund playwright@1
           npx playwright install --with-deps chromium
 
-      - name: Browser smoke test (npm run test:smoke)
+      # The *_LOG settings print each picture in the log as base64 JPEG, for reviewers without the artifact.
+      - name: ${{ matrix.part }} (${{ matrix.run }})
         run: |
           npx vite preview --port 4173 --strictPort &
           for i in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && break; sleep 1; done
-          npm run test:smoke
+          ${{ matrix.run }}
         env:
           BASE_URL: http://localhost:4173
           SMOKE_OUT: smoke-output
           SMOKE_LOG_SHOTS: '1'
-
-      # C-116 (plans/visuals/OVERHAUL.md §3): reference views with the full render path forced in
-      # SwiftShader, a contact sheet and budget.json (draw calls per view). Budgets are reported only
-      # until a baseline is committed at tools/visual/budget-baseline.json; then +5% fails.
-      - name: Visual reference shots (tools/visual/refshots.mjs)
-        run: |
-          curl -sf http://localhost:4173/ > /dev/null || (npx vite preview --port 4173 --strictPort & for i in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && break; sleep 1; done)
-          node tools/visual/refshots.mjs
-        env:
-          BASE_URL: http://localhost:4173
           REFSHOTS_OUT: refshots-output
           REFSHOTS_LOG: '1'
           REFSHOTS_BASELINE: tools/visual/budget-baseline.json
-
-      # Driver view and outside views of the player's car (U-057, C-131): before/after evidence for car and cockpit
-      # changes. COCKPIT_LOG=1 prints each shot as base64 JPEG in the log for reviewers without the artifact.
-      - name: Car and cockpit shots (tools/visual/cockpitshots.mjs)
-        run: |
-          curl -sf http://localhost:4173/ > /dev/null || (npx vite preview --port 4173 --strictPort & for i in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && break; sleep 1; done)
-          node tools/visual/cockpitshots.mjs
-        env:
-          BASE_URL: http://localhost:4173
           COCKPIT_OUT: cockpit-output
           COCKPIT_LOG: '1'
 
-      - name: Keep car and cockpit shots
+      - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: car-cockpit-shots
-          path: cockpit-output/
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.path }}
           if-no-files-found: ignore
-          retention-days: 30
+          retention-days: ${{ matrix.days }}
 
-      - name: Keep visual reference shots
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: visual-refshots
-          path: refshots-output/
-          if-no-files-found: ignore
-          retention-days: 30
-
-      - name: Keep smoke-test screenshots
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: smoke-screenshots
-          path: smoke-output/
-          if-no-files-found: ignore
-          retention-days: 14
+  # Keeps the name the single job had, so "CI is green" and the run notes on qa mean what they always meant.
+  # always(): a failed, cancelled or timed-out part must turn this red, not leave it skipped.
+  all:
+    name: Type check, build, sim tests, browser smoke test
+    if: always()
+    needs: [check, browser]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every part passed
+        run: |
+          echo "type check, build, simulation tests: ${{ needs.check.result }}"
+          echo "browser parts: ${{ needs.browser.result }}"
+          [ "${{ needs.check.result }}" = success ] && [ "${{ needs.browser.result }}" = success ]
