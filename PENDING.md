@@ -211,3 +211,4 @@ Item template:
   - So: flat top, hollow sloping sides, lower edge up to about y 1.6, boiler lagging bands so the cylinder reads. Still compare with 102727. Same session as P-9 (Sat 26) if it has bpy. Set the U-060 row back to open in that PR.
   - One more reference, saved on qa: research/locomotive-wagons-2026-12-19/ref-nzr-f223-godber-c1908.jpg (NZR 223, c.1908, Godber Collection, Alexander Turnbull Library ATLIB 276452, public domain), a straight side view. Use it for length: the tank runs from the smokebox to the cab front, while ours stops at z -0.4 and leaves a bare firebox (z -1.05 to -0.4) in view. It does not show the tank's cross-section.
 
+- Pointer | extra/2026-12-24/street-life/ (design only, no code: how street people behave by hour, day, race phase and rain; a bank of 946 spoken lines; 28 checks) | C Claude | 2026-12-24: start at its README.md; build slices in behaviour.md section 9, the first three sit on PR #94.

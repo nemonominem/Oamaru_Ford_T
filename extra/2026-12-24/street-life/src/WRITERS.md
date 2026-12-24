@@ -19,7 +19,9 @@ These rules bind anyone, person or model, who adds lines. `build.py` enforces th
 - Do not use: mate, okay, OK, guys, kid, kids, cool, awesome, no worries, movie, gas (for benzine), sidewalk, truck, automobile, downtown, weekend, Kiwi (for a person), yeah, wow.
 - No stage directions, no brackets, no sound words in capitals, no dashes: use commas and full stops. No exclamation mark on more than one line in three. Never write "St." for Street or "d" for pence.
 - Variants of one situation differ in idea or in wording from the first word on. Two lines of one situation never open with the same three words.
-- Most race lines are remarks, not cheers. Only `race.pass.cheer` and `race.start` call out, and even there nobody chants.
+- Most race lines are remarks, not cheers. Only `race.pass.cheer`, `race.start` and `race.finish` are called out with a raised voice, and even there nobody chants or says a thing twice. A quiet word to the driver in passing (`{driver}`) is not a cheer.
+- Slots: `{Greeting}` opens a line or stands as a last sentence of its own. `{oh}` opens a statement, a question or an order of plain surprise; never use it in the first second of a crash. A line with `{weather_now}`, `{daypart}` or `{weekday}` is read aloud with every value before it goes in.
+- In a crash line nobody knows what was hit or who is hurt; the driver stays in his seat; no joke in the first two seconds.
 
 ## Facts (HISTORY.md outranks everything)
 
@@ -27,9 +29,10 @@ These rules bind anyone, person or model, who adds lines. `build.py` enforces th
 - Street lamps are gas (H-009). No electric street light, no trams (H-001), no wireless, no aeroplanes overhead.
 - No speed limit figure, no registration or number plates, no licence to drive (C-124, H-022).
 - No real person's name: not Henry Ford, not the Mayor, not a shopkeeper. Shops are named by trade only. No character of the game is named either (Arthur, Tommy, Mrs Kensington, Captain Pike, Finch, Jock, Angus, Alfie, Shep, Barnaby).
-- Only places that stand in the game, and only through the slots `{street}`, `{place_here}`, `{place_far}` and `{trade}`, or these words written out: the harbour, the wharf, the breakwater, the Esplanade, the crossing, the Post Office clock, the cape, town, the hill. Outside the map, only: Dunedin, Christchurch, Timaru, Waiareka (the Tuesday stock sale, H-065), Weston (the stone quarries, H-058), Kurow.
-- The race is "the Motor Carnival", "the carnival" or "the trial". The cars are the Ford and `{rival}`. No make is named but Ford.
-- Do not state a fact that needs a date unless the line is gated: harvest and stooks (summer and autumn only, H-066), the pictures at the Opera House at sixpence and a shilling (winter, H-069), the war (`war.news` only).
+- Only places that stand in the game, and only through the slots `{street}`, `{place_here}`, `{place_far}` and `{trade}`, or these words written out: the harbour, the wharf, the breakwater, the Esplanade, the crossing, the Post Office clock, the cape, town, the hill, the station (as gossip: it moved in 1900, H-050), the Mail (the evening paper, H-042). Outside the map, only: Dunedin, Christchurch, Timaru, Waiareka (the Tuesday stock sale, H-065), Weston (the stone quarries, H-058), Kurow.
+- The race is "the Motor Carnival", "the carnival" or "the trial". It is one lap with eleven entrants: the Ford, three touring cars (`{rival}`), two cyclists and five animals (`{entrant}`: horse, sheep, dog, goose, cat; HISTORY.md L-001). So nobody sees a car "again", nobody counts "four", and a marshal does not order every horse and dog off the street. No make is named but Ford.
+- Do not state a fact that needs a date unless the line is gated: harvest and stooks by date, February and March (`date_from`, `date_to`; H-066), the pictures at the Opera House at sixpence and a shilling (winter, H-069), the war (`war.news` only).
+- Talk of work, school, deliveries or washing carries a day condition (not Sunday) and, where it matters, a part of the day. Talk of a shop being open is gated on `shops`, of the street lamps being lit on `lamps`, never on the hour alone.
 - Sunday: shops shut, no trains (H-037). Thursday: shops shut in the afternoon (H-028). Saturday: shops open late, the town out in Thames Street (H-026). There is no Saturday market (MOOD.md G-06).
 - A line never names a thing that may not be beside the speaker unless its situation or its own `when` makes sure it is there (C-129): dust needs a dry road, a puddle needs rain, a horse needs the horse.
-- Nothing rude outside the two `rude.*` situations, and there only music-hall level. No slurs anywhere, nothing cruel, nothing about a person's race, faith or body.
+- Nothing rude outside the two `rude.*` situations, and there only music-hall level. No slurs anywhere, nothing cruel, nothing about a person's race, faith or body. One line breaks the 1914 frame on purpose: "For God's sake, there are children playing this game!" is Gilles's own, the one fourth-wall break of the game (ISSUES.md C-105, HISTORY.md L-003).
