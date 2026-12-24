@@ -19,6 +19,8 @@ interface Ctx {
   col: (id: ClothId, shade?: number) => Rgb;
   cloth: Rgb;
   lower: Rgb;
+  /** Made to sit down: what hangs before the legs lies on them. */
+  sits: boolean;
 }
 
 const SIDES = [0, 1] as const;
@@ -114,6 +116,7 @@ function sleeves(c: Ctx, color: Rgb, o: { ease: number; to?: number; full?: numb
 
 function hand(c: Ctx, side: 0 | 1): void {
   const { b, j, k, s, d } = c;
+  if (d.prop === 'reins') return fist(c, side);
   const gloved = d.style === 'lady' && d.prop !== 'basket' && d.top !== 'blouse';
   const color = gloved ? c.col(d.cloth === 'skirtTan' ? 'glove' : 'gloveDark') : c.skin;
   const r = k * (0.55 + 0.45 * b.limb);
@@ -129,6 +132,18 @@ function hand(c: Ctx, side: 0 | 1): void {
   );
   const t = (dy: number, o: number, rad: number, dx: number): Ring => ({ at: y - dy * r, x: x - sideOf(side) * dx * r, o: o * r, rx: rad * r, rf: rad * r, rb: rad * r, color, weights: w });
   s.loft([t(0.03, 0.026, 0.012, 0.006), t(0.065, 0.045, 0.0125, 0.014), t(0.1, 0.052, 0.0095, 0.016)], { capStart: 'round', capEnd: 'round' });
+}
+
+/** A hand closed on a rein: the forearm's line runs on through it, the thumb lies on top. */
+function fist(c: Ctx, side: 0 | 1): void {
+  const { b, j, k, s } = c;
+  const r = k * (0.55 + 0.45 * b.limb);
+  const out = sideOf(side);
+  const x = out * j.shoulderX;
+  const w: Weights = [[BONE.hand[side], 1]];
+  const ring = (dy: number, rx: number, rf: number, rb: number, o = 0, dx = 0): Ring => ({ at: j.wristY - dy * r, x: x - out * dx * r, o: o * r, rx: rx * r, rf: rf * r, rb: rb * r, square: 0.78, color: c.skin, weights: w, keep: true });
+  s.loft([ring(-0.02, 0.021, 0.024, 0.024), ring(0.022, 0.02, 0.031, 0.029), ring(0.05, 0.026, 0.041, 0.04, 0, 0.005), ring(0.088, 0.029, 0.043, 0.044, 0, 0.009), ring(0.108, 0.023, 0.036, 0.038, 0, 0.011)], { capEnd: 'round', minSegments: 7 });
+  s.loft([ring(0.028, 0.012, 0.012, 0.012, 0.03, 0.008), ring(0.066, 0.0125, 0.0125, 0.0125, 0.045, 0.014), ring(0.098, 0.01, 0.01, 0.01, 0.042, 0.012)], { capStart: 'round', capEnd: 'round' });
 }
 
 function boots(c: Ctx, color: Rgb, high = 0.12): void {
@@ -266,12 +281,25 @@ function coatSkirt(c: Ctx, color: Rgb, ease: number, hemY: number, flare: number
 }
 
 function apron(c: Ctx, on: Ring[], skirt: Ring[] | null): void {
-  const { b, j, k, s } = c;
-  const white = c.col('apron');
+  const { b, j, k, s, d } = c;
+  const white = c.col(d.apron ?? 'apron');
   s.patch(on, { from: j.hipY - 0.025 * k, to: j.waistY + 0.012 * k, left: () => -1.15, right: () => 1.15, color: white, lift: 0.012 });
   if (skirt) {
     const hem = skirt[skirt.length - 1].at;
     s.patch(skirt, { from: lerp(hem, j.hipY, 0.22), to: j.hipY - 0.02 * k, left: () => -0.85, right: () => 0.85, color: white, lift: 0.014 });
+  } else if (c.sits) {
+    // Over a seated man's lap: it lies on both thighs, tight between them, and hangs a hand's breadth over the knees.
+    const lap = (y: number): ((x: number) => Weights) => (x) => {
+      const right = smooth(-j.hipX, j.hipX, x);
+      const held = smooth(j.hipY + 0.05 * k, j.hipY - 0.07 * k, y);
+      const over = smooth(j.kneeY + 0.03 * k, j.kneeY - 0.07 * k, y);
+      return ([[BONE.pelvis, 1 - held], [BONE.leg[0], held * (1 - over) * (1 - right)], [BONE.leg[1], held * (1 - over) * right], [BONE.knee[0], held * over * (1 - right)], [BONE.knee[1], held * over * right]] as Weights).filter(([, v]) => v > 1e-3).slice(0, 4);
+    };
+    const r = k * b.limb;
+    const fall = (y: number, rf: number): Ring => ({ at: y, rx: j.hipX + 0.09 * r, rf: rf * r, rb: 0.05 * k, square: 0.6, color: white, weights: lap(y), keep: true });
+    const hem = j.kneeY - 0.17 * k;
+    const cloth = [fall(j.hipY + 0.02 * k, 0.1), fall(j.hipY - 0.06 * k, 0.108), fall(lerp(j.hipY, j.kneeY, 0.5), 0.098), fall(j.kneeY + 0.06 * k, 0.094), fall(j.kneeY, 0.1), fall(j.kneeY - 0.06 * k, 0.086), fall(hem, 0.076)];
+    s.patch(cloth, { from: hem, to: j.hipY + 0.02 * k, left: () => -1.25, right: () => 1.25, color: white, lift: 0.004 });
   } else {
     // Over trousers the apron hangs free: a flat fall in front of both legs.
     const w = hung(j, 0.86, j.kneeY);
@@ -644,14 +672,22 @@ function prop(c: Ctx): void {
     case 'spanner':
       rod([[grip + 0.07 * k, 0.018], [grip + 0.045 * k, 0.009], [grip - 0.07 * k, 0.009], [grip - 0.1 * k, 0.018]], c.col('steel'));
       break;
+    case 'reins': {
+      // What is left of the reins hangs in a bight under the left fist (streetPerson.ts holds the rest: they run to the horse).
+      const lx = sideOf(1) * j.shoulderX - 0.006 * k;
+      const lw: Weights = [[BONE.hand[1], 1]];
+      const strap = (z: number, y: number): Ring => ({ at: z * k, x: lx, o: j.wristY - y * k, rx: 0.004 * k, rf: 0.012 * k, rb: 0.012 * k, color: c.col('leather', 0.7), weights: lw, keep: true });
+      s.loft([strap(0.05, 0.072), strap(-0.05, 0.072), strap(-0.13, 0.055), strap(-0.2, 0.03)], { axis: 'z', capStart: 'flat', capEnd: 'flat' });
+      break;
+    }
     case 'spyglass':
       rod([[grip + 0.09 * k, 0.014], [grip - 0.02 * k, 0.016], [grip - 0.13 * k, 0.021]], c.col('brass'));
       break;
   }
 }
 
-/** The whole person at one level of detail. */
-export function buildFigure(d: Dress, errorM: number, hiddenM: number): FigureMesh {
+/** The whole person at one level of detail, cut for standing and walking or, with `sits`, for a seat. */
+export function buildFigure(d: Dress, errorM: number, hiddenM: number, sits = false): FigureMesh {
   const b = BUILDS[d.build];
   const col = (id: ClothId, shade = 1) => {
     const key = `${id}|${shade}`;
@@ -661,7 +697,7 @@ export function buildFigure(d: Dress, errorM: number, hiddenM: number): FigureMe
   };
   const c: Ctx = {
     s: new ShapeBuilder(errorM, hiddenM), b, j: jointsOf(b), d, k: b.height / 1.73,
-    skin: rgb(d.skin), hair: rgb(d.hair), col, cloth: col(d.cloth), lower: col(d.lower),
+    skin: rgb(d.skin), hair: rgb(d.hair), col, cloth: col(d.cloth), lower: col(d.lower), sits,
   };
   dress(c);
   head(c);

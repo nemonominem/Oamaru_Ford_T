@@ -3,6 +3,9 @@ import type { ArticulatedHumanRig } from '../characterModels';
 import { DRAW_RULES, setFarShapes } from '../render/drawBudget';
 import { markSeen, throwSimpleShadow } from '../render/shadowShape';
 import { BONE, BONE_COUNT, BONE_NAMES, BONE_PARENT } from './builds';
+import type { CartKind, CartKindId } from '../cartKinds';
+import { CARTERS, placeOn } from './carters';
+import type { Reinsman } from './driving';
 import { buildFigure } from './figure';
 import { PersonMotion, POSE, type Holds, type MannerId, type MotionInput } from './motion';
 import { dressFor, type Dress, type StreetStyle } from './outfits';
@@ -11,8 +14,8 @@ import type { FigureMesh } from './shape';
 /**
  * Street people (C-141): the one place that turns numbers into something three.js draws. A person is one skinned mesh on 16
  * bones, so a figure costs one draw call (it was about 25). Layers: builds.ts (body) + outfits.ts (dress) -> figure.ts (mesh);
- * motion.ts (walks, stances, reactions) -> bones here. Seated drivers, cyclists, passengers and the piper are still built by
- * characterModels.ts.
+ * motion.ts (walks, stances, reactions) and driving.ts (the men on the carts) -> bones here. Motorists, cyclists, passengers and
+ * the piper are still built by characterModels.ts.
  */
 export interface StreetPerson extends ArticulatedHumanRig {
   dress: Dress;
@@ -28,6 +31,8 @@ export interface StreetPerson extends ArticulatedHumanRig {
 
 export interface StreetPeople {
   create: (style: StreetStyle, variant: number) => StreetPerson;
+  /** The man who drives this kind of cart (carters.ts), in his place on it: give him the action 'drive'. */
+  carter: (id: CartKindId, cart: Pick<CartKind, 'driver'>) => { person: StreetPerson; reins: Reinsman };
 }
 
 const MANNER: Record<StreetStyle, MannerId> = {
@@ -88,15 +93,15 @@ export function createStreetPeople(track: <T extends { dispose: () => void }>(it
   const cloth = track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, side: THREE.DoubleSide, shadowSide: THREE.BackSide }));
   cloth.name = 'street-people';
   const shapes = new Map<string, THREE.BufferGeometry>();
-  const shapeOf = (d: Dress): THREE.BufferGeometry => {
-    const key = JSON.stringify(d);
+  const shapeOf = (d: Dress, sits: boolean): THREE.BufferGeometry => {
+    const key = `${JSON.stringify(d)}${sits ? ' sits' : ''}`;
     let full = shapes.get(key);
     if (!full) {
-      const shadow = buildFigure(d, SHADOW.outlineErrorM, SHADOW.hiddenRadiusM);
-      full = track(toGeometry(buildFigure(d, NEAR.outlineErrorM, NEAR.hiddenRadiusM), shadow));
+      const shadow = buildFigure(d, SHADOW.outlineErrorM, SHADOW.hiddenRadiusM, sits);
+      full = track(toGeometry(buildFigure(d, NEAR.outlineErrorM, NEAR.hiddenRadiusM, sits), shadow));
       // The distance tiers take these as they are (render/drawBudget.ts).
       setFarShapes(full, DRAW_RULES.tiers.map((t, i) =>
-        track(toGeometry(buildFigure(d, Math.min(t.outlineErrorM, FAR[i].outlineErrorM), Math.min(t.hiddenRadiusM, FAR[i].hiddenRadiusM)), shadow))
+        track(toGeometry(buildFigure(d, Math.min(t.outlineErrorM, FAR[i].outlineErrorM), Math.min(t.hiddenRadiusM, FAR[i].hiddenRadiusM), sits), shadow))
       ));
       shapes.set(key, full);
     }
@@ -104,12 +109,10 @@ export function createStreetPeople(track: <T extends { dispose: () => void }>(it
   };
   let made = 0;
 
-  const create = (style: StreetStyle, variant: number): StreetPerson => {
-    const dress = dressFor(style, variant);
-    const motion = new PersonMotion(dress.build, MANNER[style], holdsOf(dress), 1 + made++);
+  const embody = (dress: Dress, motion: PersonMotion, name: string, first: MotionInput, sits = false): StreetPerson => {
     const rest = motion.joints.rest;
     const group = new THREE.Group();
-    group.name = `street-${style}`;
+    group.name = name;
     const bones: THREE.Bone[] = [];
     for (let i = 0; i < BONE_COUNT; i++) {
       const bone = new THREE.Bone();
@@ -122,15 +125,15 @@ export function createStreetPeople(track: <T extends { dispose: () => void }>(it
       (p >= 0 ? bones[p] : group).add(bone);
       bones.push(bone);
     }
-    const mesh = new THREE.SkinnedMesh(shapeOf(dress), cloth);
+    const mesh = new THREE.SkinnedMesh(shapeOf(dress, sits), cloth);
     mesh.name = 'body';
     throwSimpleShadow(mesh);
     group.add(mesh);
     group.updateMatrixWorld(true);
     mesh.bind(new THREE.Skeleton(bones));
     track(mesh.skeleton);
-    // Room for raised arms and a stagger; the default sphere only fits the pose it was measured in.
-    mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.45);
+    // Room for raised arms and a stagger; the default sphere only fits the pose it was measured in. A seated man's origin is his seat.
+    mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, sits ? 0.2 : 0.95, 0), 1.45);
 
     const pose = motion.pose;
     const bodyRest = bones[BONE.body].position.clone();
@@ -146,7 +149,7 @@ export function createStreetPeople(track: <T extends { dispose: () => void }>(it
         bones[BONE.elbow[side]].rotation.x = pose[a + 3];
         bones[BONE.hand[side]].rotation.x = pose[a + 4];
         const l = POSE.leg[side];
-        bones[BONE.leg[side]].rotation.set(pose[l], 0, pose[l + 1]);
+        bones[BONE.leg[side]].rotation.set(pose[l], pose[l + 5], pose[l + 1]);
         bones[BONE.knee[side]].rotation.x = pose[l + 2];
         bones[BONE.ankle[side]].rotation.set(pose[l + 3], pose[l + 4], 0);
       }
@@ -177,8 +180,22 @@ export function createStreetPeople(track: <T extends { dispose: () => void }>(it
         }
       },
     };
-    person.act({ action: 'stand', dt: 0, elapsed: 0 });
+    person.act(first);
     return person;
   };
-  return { create };
+
+  const create = (style: StreetStyle, variant: number): StreetPerson => {
+    const dress = dressFor(style, variant);
+    const motion = new PersonMotion(dress.build, MANNER[style], holdsOf(dress), 1 + made++);
+    return embody(dress, motion, `street-${style}`, { action: 'stand', dt: 0, elapsed: 0 });
+  };
+
+  const carter = (id: CartKindId, cart: Pick<CartKind, 'driver'>) => {
+    const { dress, manner, hold, seed } = CARTERS[id];
+    const motion = new PersonMotion(dress.build, manner, 'nothing', seed);
+    const place = placeOn(cart);
+    const reins = motion.takeReins(place, hold);
+    return { person: embody(dress, motion, `carter-${id}`, { action: 'drive', dt: 0, elapsed: 0 }, place.sits), reins };
+  };
+  return { create, carter };
 }

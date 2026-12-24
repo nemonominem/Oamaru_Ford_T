@@ -40,6 +40,7 @@ import {
   type RoadUserAhead,
 } from './circuitDriving';
 import { createCartWorkshop, rollCart, type BuiltCart } from './cartBodies';
+import { putDriverOn, type CartDriver } from './cartDriver';
 import { CART_JOINT, CART_KINDS, type CartKind, type CartKindId } from './cartKinds';
 import { createCrossingKeeper } from './crossingKeeper';
 import { crossingHoldSpeed, roadDirZ, roadQueueSpeed, type LevelCrossing } from './railway';
@@ -387,6 +388,7 @@ interface MovingHorseDray {
   group: THREE.Group;
   horse: HarnessedHorse;
   cart: BuiltCart;
+  driver: CartDriver;
   progress: number;
   speedMps: number;
   curSpeedMps: number;
@@ -908,14 +910,24 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     root.add(horse.group, cart.group);
     return { root, cart, horse };
   };
-  /** Puts a carter in his place and the reins in his hands, wherever the cart has put them. */
-  const seatCarter = ({ root, cart, horse }: ReturnType<typeof createParkedDray>, preset: HumanPreset, variantIdx: number) => {
-    const carter = charPool.buildHuman(preset, variantIdx, { seated: cart.kind.driver.pose === 'sits', legRoom: true });
-    cart.seat(carter);
-    root.updateMatrixWorld(true);
-    const hand = (elbow: THREE.Object3D) => horse.group.worldToLocal(elbow.localToWorld(new THREE.Vector3(0, -0.25, 0.02)));
-    const [l, r] = [hand(carter.leftElbow), hand(carter.rightElbow)].sort((p, q) => q.x - p.x);
-    horse.setReins([l.x, l.y, l.z], [r.x, r.y, r.z]);
+  const createDrivenDray = (coatHex: number, cartId: CartKindId) => {
+    const dray = createParkedDray(coatHex, cartId);
+    return { ...dray, driver: putDriverOn(dray.cart, dray.horse, streetPeople) };
+  };
+  /** The man on the cart, once the cart has moved: he watches the player's car go by, near enough to matter. */
+  const DRIVER_LOOKS_WITHIN_M = 18;
+  const driveOn = (
+    d: { driver: CartDriver; x: number; z: number; yaw: number; curSpeedMps: number },
+    s: Shove | undefined,
+    dt: number,
+    elapsed: number,
+    car: { x: number; z: number; speedMps: number }
+  ) => {
+    const [dx, dz] = [car.x - d.x, car.z - d.z];
+    const m = Math.hypot(dx, dz);
+    if ((s?.shakenSec ?? 0) > 0) d.driver.alarm(0.6);
+    const lookYaw = m < DRIVER_LOOKS_WITHIN_M && car.speedMps > 1 ? bearing(d.yaw, dx, dz) : undefined;
+    d.driver.drive({ dt, elapsed, movedM: d.curSpeedMps * dt, speedMps: d.curSpeedMps, lookYaw }, m);
   };
 
   // ---------------------------------------------------------------------------
@@ -1934,16 +1946,13 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     progress: number;
     speedMps: number;
     laneOffset: number;
-    driver: HumanPreset;
-    driverVariant: number;
   }[] = [
-    { coat: bayHorseHex, cart: 'grain', progress: 680, speedMps: 3.1, laneOffset: -2.9, driver: 'worker', driverVariant: 8 },
-    { coat: chestnutHorseHex, cart: 'milk', progress: 90, speedMps: 2.45, laneOffset: 4.2, driver: 'worker', driverVariant: 4 },
-    { coat: dappleGreyHex, cart: 'bread', progress: 128, speedMps: 2.7, laneOffset: -4.2, driver: 'farmer', driverVariant: 2 },
+    { coat: bayHorseHex, cart: 'grain', progress: 680, speedMps: 3.1, laneOffset: -2.9 },
+    { coat: chestnutHorseHex, cart: 'milk', progress: 90, speedMps: 2.45, laneOffset: 4.2 },
+    { coat: dappleGreyHex, cart: 'bread', progress: 128, speedMps: 2.7, laneOffset: -4.2 },
   ];
   movingDraySpecs.forEach((spec) => {
-    const dray = createParkedDray(spec.coat, spec.cart);
-    seatCarter(dray, spec.driver, spec.driverVariant);
+    const dray = createDrivenDray(spec.coat, spec.cart);
     const pos = sampleCircuitLoop(spec.progress, spec.laneOffset);
     const dPose = computeDrayGrounding(pos.x, pos.z, pos.yaw, dray.cart.kind);
     dray.root.rotation.order = 'YXZ';
@@ -1956,6 +1965,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       group: dray.root,
       horse: dray.horse,
       cart: dray.cart,
+      driver: dray.driver,
       progress: spec.progress,
       speedMps: spec.speedMps,
       curSpeedMps: spec.speedMps,
@@ -3193,10 +3203,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   // 8. 1914 North Otago Brewery Horse-Drawn Dray & Pooled Oak Casks (H-010/H-011)
   //    Hauls casks between Thames North & Station Yards—never local hotels.
   // ---------------------------------------------------------------------------
-  const breweryTeam = createParkedDray(bayHorseHex, 'brewery');
+  const breweryTeam = createDrivenDray(bayHorseHex, 'brewery');
   const { root: drayRoot, cart: breweryCart } = breweryTeam;
   drayRoot.name = 'north-otago-brewery-dray';
-  seatCarter(breweryTeam, 'worker', 6);
   const barrelOakMat = texturedCaskMat;
 
   // Smooth C1 closed shuttle paths (no sharp reversals):
@@ -3294,6 +3303,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     group: drayRoot,
     horse: breweryTeam.horse,
     cart: breweryCart,
+    driver: breweryTeam.driver,
     shuttleDist: BREWERY_START_M,
     speedMps: 3.1,
     curSpeedMps: 3.1,
@@ -3960,6 +3970,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       const pX = player?.x ?? -9999;
       const pZ = player?.z ?? -9999;
       const pSpeed = player?.speedMps ?? 0;
+      const playerCar = { x: pX, z: pZ, speedMps: pSpeed };
       const underWay = currentTrialMode === 'race' && !raceHeldOnGrid;
       movers.clear();
       movers.add(pX, pZ, pSpeed, underWay);
@@ -4351,7 +4362,11 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         fig?.update(dt);
       }
       if (badDrive > 0.35 || hornFired) {
-        for (const d of [...movingDrays, breweryDray]) if (Math.hypot(pX - d.x, pZ - d.z) < 17) d.horse.startle(2.2);
+        for (const d of [...movingDrays, breweryDray]) {
+          if (Math.hypot(pX - d.x, pZ - d.z) >= 17) continue;
+          d.horse.startle(2.2);
+          d.driver.alarm(2.2);
+        }
       }
       latestHorseStartle = peakHorseStartle;
 
@@ -4806,6 +4821,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         md.group.rotation.z = dPose.rotZ;
         md.horse.move(dt, md.curSpeedMps);
         rollCart(md.cart, md.curSpeedMps * dt);
+        driveOn(md, shove, dt, elapsed, playerCar);
         obstacles[i].x = md.x;
         obstacles[i].z = md.z;
         obstacles[i].vx = (md.x - prevX) / Math.max(0.001, dt);
@@ -5082,6 +5098,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         breweryDray.group.rotation.z = bPose.rotZ;
         breweryDray.horse.move(dt, breweryDray.curSpeedMps);
         rollCart(breweryDray.cart, breweryDray.curSpeedMps * dt);
+        driveOn(breweryDray, obstacles[breweryObsIndex].shove, dt, elapsed, playerCar);
         obstacles[breweryObsIndex].x = breweryDray.x;
         obstacles[breweryObsIndex].z = breweryDray.z;
         obstacles[breweryObsIndex].vx = (breweryDray.x - prevVX) / Math.max(0.001, dt);
