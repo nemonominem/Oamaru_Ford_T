@@ -131,6 +131,10 @@ Street and passenger lines never name a place, surface, animal, or object that m
 - **Living Sea, Grass, Trees & Painted Flowers**: Keep animated South Pacific harbour swells/Fresnel (`waterSurface.ts`), blended tussock/gravel/mud ground (`textures.ts`), *Cordyline* cabbage palms & macrocarpa cards, and hand-painted folk-style flowers.
 - **Natural Accented Voices (Nothing Mechanical)**: Prioritize natural/neural `en-NZ`, `en-AU`, `en-GB`, `en-SC` voices, filter out mechanical/novelty voices, and never feed literal stage directions like `(Translation: ...)` to speech synthesis.
 
+### Road dust and chimney smoke (C-120, C-113, 24 Dec 2026)
+- **Dust**: on a dry road in the warm months the Model T, the rival cars and the drays trail pale dust that hangs, spreads and drifts inland with the sea wind; most on the Cape Wanbrow gravel, less in town, little on the cobbles, none on the wharf timber. A wet road gives spray, snow a white plume, and from June to August dry roads raise nothing. Following a car never hides more than about a third of the road ahead.
+- **Smoke**: only from chimneys the buildings have. Kitchen flues first thing, at noon and at tea time; every grate on a winter evening; the flour mill and the foundry while they work; almost none in the small hours. It leans the same way as the dust, the rain and the steamer's smoke.
+
 ### Level crossing keeper (C-026, 24 Dec 2026)
 - **The flag comes out before the train** (`src/sim/crossingKeeper.ts`): the keeper walks from his hut to the kerb, shakes the red flag out over the road, looks up and down the line while he holds it, and rolls it up again as he walks back. After dark he carries a lamp that shows red.
 - **He calls out once as you come up, and once more if you drive past him** (`pickCrossingKeeperLine`, `src/sim/streetVoices.ts`): two pools of varied lines, no courtesy penalty. The engine whistles as the road closes.
