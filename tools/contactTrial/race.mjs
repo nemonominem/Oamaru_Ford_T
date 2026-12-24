@@ -16,6 +16,7 @@ const { tickCarAndContacts } = await import('../../src/sim/contacts/contactWorld
 const { projectToCircuitLoop, sampleCircuitLoop, wrapCircuitAngle } = await import('../../src/sim/circuitPath.ts');
 
 const { createRailway, MAIN_LINE_Z } = await import('../../src/sim/railway.ts');
+const { laneKeepOut, openLane } = await import('../../src/sim/roadIslands.ts');
 
 const DT = 1 / 120;
 export const RACE_LIMITS = {
@@ -118,7 +119,9 @@ export async function raceStart(makeWorld, player, seed, secs = 45, trains = fal
 
       // The driver: steer for a point ahead; back out for two seconds when stuck, as a player would.
       const at = projectToCircuitLoop(car.x, car.z);
-      let aim = sampleCircuitLoop(at.dist + 7 + car.speedMps * 0.7, 1);
+      const ahead = at.dist + 7 + car.speedMps * 0.7;
+      const island = laneKeepOut(at.dist, 1.55); // C-065: round the memorial, on the side he is on
+      let aim = sampleCircuitLoop(ahead, island ? openLane(at.laneOffset, island) : 1);
       if (player === 'rammer' && (trains || t - held < 25)) {
         const near = cars().map((c) => ({ c, d: Math.hypot(c.x - car.x, c.z - car.z) })).sort((a, b) => a.d - b.d)[0];
         if (near.d < 25) aim = near.c;
