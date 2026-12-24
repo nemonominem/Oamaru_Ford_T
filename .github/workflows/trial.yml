@@ -1,0 +1,44 @@
+name: Trial
+on:
+  push:
+    branches: [claude/vegetation-v1-jcgxzi]
+concurrency: { group: trial-veg, cancel-in-progress: true }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run build
+      - run: npm test
+  t:
+    name: ${{ matrix.n }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { n: trees-after, ref: '', run: 'node tools/visual/treeshots.mjs' }
+          - { n: trees-before, ref: 'main', run: 'node tools/visual/treeshots.mjs' }
+          - { n: refs, ref: '', run: 'node tools/visual/refshots.mjs' }
+    steps:
+      - uses: actions/checkout@v4
+      - if: matrix.ref != ''
+        run: |
+          cp tools/visual/treeshots.mjs /tmp/ts.mjs
+          git fetch --depth 1 origin main && git checkout -f FETCH_HEAD && cp /tmp/ts.mjs tools/visual/treeshots.mjs
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - run: npm install --no-save --no-audit --no-fund playwright@1 && npx playwright install --with-deps chromium
+      - run: |
+          npx vite preview --port 4173 --strictPort &
+          for i in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && break; sleep 1; done
+          ${{ matrix.run }}
+        env: { BASE_URL: 'http://localhost:4173', TREE_LOG: '1', REFSHOTS_OUT: refshots-output, REFSHOTS_LOG: '1', REFSHOTS_BASELINE: tools/visual/budget-baseline.json }

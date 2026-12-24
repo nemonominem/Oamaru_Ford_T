@@ -2,6 +2,7 @@ import { ColliderBox, Landmark, SurfaceType, TerrainSample, TrialMode } from './
 import { harbourRailBumpAt } from './harbourRail';
 import { KEEPER_HUT, isNearAnyTrack, isNearRailway, railwayBumpAt } from './railway';
 import { TROOPERS_MEMORIAL } from './troopersMemorial';
+import { PLANTED_PLOTS, STREET_TREES, TREE_GUARD } from './vegetation';
 
 export interface CircuitCheckpoint {
   index: number;
@@ -261,14 +262,8 @@ export const ROAD_OBSTRUCTIONS: RoadObstruction[] = [
   { id: 'obs-sacks-northloop', x: -130, z: -143.2, radius: 0.86, yaw: 0.5, kind: 'grain-sacks' },
 ];
 
-export const TREE_GUARD_COORDS: readonly [number, number][] = [
-  [-112.1, -56], [-112.1, -42], [-112.1, -28], [-112.1, -14],
-  [-112.1, 16], [-112.1, 30], [-112.1, 44], [-112.1, 58], [-112.1, 72], [-112.1, 86],
-  [-95.9, -56], [-95.9, -42], [-95.9, -28], [-95.9, -14],
-  [-95.9, 16], [-95.9, 30], [-95.9, 44], [-95.9, 58], [-95.9, 72], [-95.9, 86],
-  [-82, -7.9], [-68, -7.9], [-40, -7.9], [-10, -7.9], [6, -7.9], [36, -7.9], [62, -7.9],
-  [-82, 7.9], [-68, 7.9], [-40, 7.9], [-10, 7.9], [6, 7.9], [36, 7.9], [62, 7.9],
-];
+/** The guarded street trees, from the planting table (vegetation.ts), which says where each stands and why. */
+export const TREE_GUARD_COORDS: readonly [number, number][] = STREET_TREES.map((t) => [t.x, t.z]);
 
 export const TELEGRAPH_POLE_SPECS: readonly [number, number, number][] = [
   [-113.5, -50, 0], [-113.5, -20, 0], [-113.5, 18, 0], [-113.5, 50, 0], [-113.5, 82, 0],
@@ -335,8 +330,8 @@ export interface StaticPropCollider {
 }
 
 export const STATIC_PROP_COLLIDERS: readonly StaticPropCollider[] = [
-  // Tree guard: 0.74 m square ring on four posts, so 0.53 m to its corners (C-123: was 0.44, corners stuck out).
-  ...TREE_GUARD_COORDS.map(([x, z]) => ({ x, z, radius: 0.53, label: 'Tree guard' })),
+  // Tree guard: four battens on a 0.74 m square, so 0.53 m to its corners (C-123: was 0.44, corners stuck out).
+  ...TREE_GUARD_COORDS.map(([x, z]) => ({ x, z, radius: TREE_GUARD.radius, label: 'Tree guard' })),
   ...TELEGRAPH_POLE_SPECS.map(([x, z]) => ({ x, z, radius: 0.22, label: 'Telegraph pole' })),
   ...WHARF_MOORING_BOLLARDS.map(([x, z]) => ({ x, z, radius: 0.26, label: 'Mooring bollard' })),
   // Further posts (gas lamps, verandah posts, notice posts) are read from the built world: propColliders.ts.
@@ -356,6 +351,9 @@ export const WORLD_EDGE = { minX: -190, maxX: 180, minZ: -172, maxZ: 222 } as co
  * (`width` along the west front, `depth` back from it.)
  */
 export const FLOUR_MILL = { x: -77, z: -124, width: 26, depth: 22 } as const;
+
+/** Marks the box of a fenced plot of trees or shrubs: solid to the car, open to the eye and the camera. */
+export const PLANTED_PLOT_LABEL = 'Planted plot';
 
 export const WORLD_COLLIDERS: ColliderBox[] = [
   // Building blocks enclosing the urban circuit cleanly
@@ -416,6 +414,8 @@ export const WORLD_COLLIDERS: ColliderBox[] = [
     maxZ: TROOPERS_MEMORIAL.z + TROOPERS_MEMORIAL.half,
     label: "Troopers' Memorial",
   },
+  // Planted ground is solid at its fence (vegetation.ts); PLANTED_PLOT_LABEL keeps the camera from taking it for a building.
+  ...PLANTED_PLOTS.map(({ minX, maxX, minZ, maxZ, label }): ColliderBox => ({ minX, maxX, minZ, maxZ, label: `${PLANTED_PLOT_LABEL}: ${label}` })),
 ];
 
 /** Blockade local frame -> world (local +z faces the circuit; shared with oamaruTraffic.ts). */
