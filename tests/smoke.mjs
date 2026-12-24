@@ -434,6 +434,38 @@ try {
     if (!(car.x + 1.74 < wagonRear + 0.35)) throw new Error(`car front ${(car.x + 1.74).toFixed(2)} inside the wagon (rear ${wagonRear.toFixed(2)})`);
   });
 
+  // C-145: the paddock sheep, from grazing to a bolt, with the car driven past them by the keys.
+  await step('C-145 paddock sheep: the generated ewe, grazing; the car drives by and they gallop off inside their paddocks', async () => {
+    const q = (fn, arg) => page.evaluate(fn, arg);
+    const res = await q(() => window.__oamaruQa.loadScenario('wanbrow-paddock'));
+    if (res && res.ok === false) throw new Error(`loadScenario wanbrow-paddock: ${res.error}`);
+    await page.waitForFunction(() => window.__oamaruQa.sheep().every((s) => s.model), null, { timeout: 120_000 });
+    await q(() => window.__oamaruQa.stepSim(30, 1 / 60));
+    const calm = (await q(() => window.__oamaruQa.sheep())).slice(0, 11);
+    if (calm.some((s) => s.panicSec > 0)) throw new Error(`frightened by a parked car: ${JSON.stringify(calm)}`);
+    if (!calm.some((s) => s.seen)) throw new Error('no sheep in view');
+    if (calm.some((s) => s.seen && !['graze', 'idle'].includes(s.pose))) throw new Error('a calm sheep is walking');
+    await page.screenshot({ path: `${OUT}/16-c145-sheep-calm.png`, timeout: 90_000 }).catch(() => {});
+    await logShot('16-c145-sheep-calm');
+    await page.keyboard.down('KeyW');
+    let gallop = null;
+    for (let k = 0; k < 40 && !gallop; k++) {
+      await q(() => window.__oamaruQa.stepSim(15, 1 / 60));
+      const now = (await q(() => window.__oamaruQa.sheep())).slice(0, 11);
+      if (now.filter((s) => s.seen && s.pose === 'gallop').length >= 2) gallop = now;
+    }
+    await page.screenshot({ path: `${OUT}/17-c145-sheep-bolt.png`, timeout: 90_000 }).catch(() => {});
+    await logShot('17-c145-sheep-bolt');
+    await page.keyboard.up('KeyW');
+    if (!gallop) throw new Error(`nobody galloped: ${JSON.stringify(await q(() => window.__oamaruQa.sheep()))}`);
+    // They have only just set off: give them a second and a half to get somewhere.
+    await q(() => window.__oamaruQa.stepSim(90, 1 / 60));
+    gallop = (await q(() => window.__oamaruQa.sheep())).slice(0, 11);
+    const moved = gallop.filter((s, i) => Math.hypot(s.x - calm[i].x, s.z - calm[i].z) > 1).length;
+    if (moved < 2) throw new Error(`only ${moved} sheep moved`);
+    if (gallop.some((s, i) => (i < 4 ? s.z > 106.01 : i < 7 ? s.z < 126.79 || s.z > 150.01 : s.z < 161.99))) throw new Error('a sheep left its paddock');
+  });
+
   // C-026: the Thames Street level crossing. The train is put on the line with runTrain; the car is driven by keys.
   await step('C-026 level crossing: open, held by the keeper, train passes, the road opens again', async () => {
     const q = (fn, arg) => page.evaluate(fn, arg);

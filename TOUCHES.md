@@ -67,6 +67,7 @@ Street and passenger lines never name a place, surface, animal, or object that m
 
 ### Merino Flock Contagion (`oamaruTraffic.ts`)
 - Approaching sheep fast, driving on paddock grass, or honking spooks nearby ewes (`panicTimer`), which **propagates by flock contagion** across sheep within `12m` so the whole mob bounds uphill together.
+- **The mob on screen (`sheepFlock.ts`, `sheepFigure.ts`, `C-145`)**: all eleven, and the Race's *Waitaki Prize Ewe*, are drawn from Baa-bara's model; only Baa-bara wears the blue rosette, and the Prize Ewe wears her red race cloth. No two are alike in size, girth, fleece or the side they hold their head; four are rams with curled horns. Left alone they graze and look up in their own time; frightened they gallop, hind legs landing together and then the fore legs, and stand watching for a few seconds before they graze again.
 
 ### Draught Horses, Street Cats & Wharf Geese (`oamaruTraffic.ts`)
 - Heavy dray horses toss their heads and swish tails when startled by horns or crashes (`horseStartleIntensity`).

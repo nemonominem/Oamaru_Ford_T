@@ -53,6 +53,7 @@ import { exitPointerLockSafe, requestPointerLockSafe } from '../sim/pointerLock'
 import { FrameStats, formatFrameStats, isFpsOverlayRequested } from '../sim/frameStats';
 import { installOamaruQa, isQaModeEnabled } from '../qa/qaGate';
 import { comparePictures, measureRender } from '../qa/renderBreakdown';
+import { aimEye, type EyeSpec } from '../qa/pictureFrom';
 import { auditCarIntrusions, measureChildFootprints } from '../qa/carIntrusionAudit';
 import { clearDerivedPropColliders, derivePostColliders, getAllPropColliders, registerPropColliders } from '../sim/propColliders';
 import {
@@ -774,6 +775,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     scene.add(traffic.group);
     const distanceTiers = createDistanceTiers(); // C-139: figures and carts far off drop parts too small to see.
     distanceTiers.addActors(traffic.group);
+    distanceTiers.follow(traffic.presentSheep);
 
     const modelT = buildFordModelT(isSoftwareGl, textures.radiatorHoneycomb);
     modelT.driverRig.setFirstPersonMode(cameraModeRef.current === 'cockpit');
@@ -2506,6 +2508,20 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         distanceTiers.update(eye);
         return { ...result, actorsPerTier };
       },
+      // One JPEG of the current frame from anywhere: `height` metres above the ground at x, z (tools/visual/sheepshots.mjs).
+      pictureFrom: (spec: EyeSpec) => {
+        const eye = aimEye(camera, spec, getRenderedGroundHeight(spec.x, spec.z));
+        sky.dome.position.copy(eye.position);
+        distanceTiers.update(eye);
+        renderer.render(scene, eye);
+        const picture = renderer.domElement.toDataURL('image/jpeg', 0.88);
+        const { triangles, calls } = renderer.info.render;
+        sky.dome.position.copy(camera.position);
+        distanceTiers.update(camera);
+        return { picture, triangles, calls };
+      },
+      // C-145: the paddock sheep and the Race's ewe, for tools/visual/sheepshots.mjs and tests/smoke.mjs.
+      sheep: () => traffic.getSheepReport(),
       // U-057 round 3: where the skinned driver's hands and arms are, in the chassis frame, against the rim, the dash and
       // the cockpit camera. Read by tools/visual/cockpitshots.mjs and tests; numbers only, no side effects.
       driverHandsReport: () => {
@@ -3524,6 +3540,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       lastHoldRSessionNonce = holdRSessionNonceRef?.current ?? lastHoldRSessionNonce;
       lastHornCount = hornTriggerRef?.current ?? lastHornCount;
       hornForTraffic = false;
+      // Nor does a crash in the last scene frighten the animals of this one.
+      badDrivingMomentum = 0;
+      badDrivingForTraffic = 0;
       lastPassengerActionCount = passengerActionTriggerRef?.current ?? lastPassengerActionCount;
 
       if (racePhase === 'countdown' && countdownSec > 0) {
