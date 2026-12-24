@@ -81,7 +81,7 @@ Docs: `MOOD.md`, `HISTORY.md`, `HISTORY_SOURCES.json`, `APPLICATIONS.md`, `docs/
 5. With a hidden pane, log 1-4 as not run.
 
 ## Gemini workload (first pass conservative, then small passes, each pushable alone)
-Every prompt opens: "Pull main first; the workspace must be at main <sha>. Do not edit these files: <the list above, verbatim>." and ends: "Run npm run lint and npm run build at the end. When this pass builds cleanly, stop and say so; Claude pushes it to GitHub. Do not try to push yourself."
+Every prompt opens: "Pull main first; the workspace must be at main <sha>. Do not edit these files: <the list above, verbatim>." and ends: "Do not run the full npm test suite. Run npm run lint and npm run build at the end. When this pass builds cleanly, stop and say so; Claude pushes it to GitHub. Do not try to push yourself."
 
 Gilles, 15 Dec: vary repeated lines. Baa-bara is the only passenger allowed in the Race and now has the shortest pools (four lines each); tonight brings her to six and repairs three wrong words.
 
