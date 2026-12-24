@@ -181,5 +181,4 @@ Item template:
 
 - P-27 | ISSUES.md ledger (new row) | C Claude | 2026-12-24
   - Ledger: VISUAL | P3 | The 11 sheep in the Wanbrow paddocks and the race sheep still use the old rig of spheres and cylinders (`buildSheep`), next to Baa-bara's generated ewe (P-12, U-047 closed for her) | open | S-M, Duet; mount `passenger-sheep-1914` with `adoptSkinnedFigure` and `figure.walk(distance)` as the loose horses do (`looseHorses.ts`); check draw calls and skinning cost for 11 on the budget; no Blender needed unless a ribbon-free ewe is wanted (hers carries a blue rosette).
-- P-28 | ISSUES.md ledger (new row) | C Claude | 2026-12-24
-  - Ledger: QA | P3 | The visual triangle budget (tools/visual/budget-baseline.json, 16 Dec + 5%) is nearly spent: with PRs #72, #73 and #75 in, Thames St 09:00 stands at 391,142 of 391,845 and Harbour St at 289,852 of 294,197, though every step since was wanted. Decide per view: take a new baseline with the reason written beside it, or find savings first (hidden sides, shadow copies of small parts). Until then a new model in the Thames St view fails CI | open | S, Claude; not Gemini
+- P-28 | SETTLED 24 Dec by C-139 (PR #76, main b385a51): savings found first, no new baseline taken for the old cost. Thames St 09:00 182,556 triangles, limit 235,000; Harbour St 111,544, limit 160,000. No ledger row needed; keep the number used.
