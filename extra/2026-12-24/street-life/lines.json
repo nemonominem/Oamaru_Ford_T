@@ -7,11 +7,11 @@
   "date": "2026-12-24"
  },
  "counts": {
-  "lines": 957,
-  "situations": 54,
-  "sentences_after_filling_slots": 5229,
-  "lines_with_a_slot": 524,
-  "rude_lines_behind_the_toggle": 27
+  "lines": 946,
+  "situations": 55,
+  "sentences_after_filling_slots": 5061,
+  "lines_with_a_slot": 504,
+  "rude_lines_behind_the_toggle": 26
  },
  "repeat": {
   "line_s": 600,
@@ -107,19 +107,14 @@
    ]
   },
   "place_far": {
-   "source": "a verified landmark more than 60 m from the speaker (gossip about a place elsewhere is allowed, ISSUES.md C-134)",
+   "source": "a verified landmark where people meet and talk, more than 60 m from the speaker (gossip about a place elsewhere is allowed, ISSUES.md C-134)",
    "values": [
     "the Post Office",
-    "the Town Hall",
-    "the Opera House",
-    "the Courthouse",
     "the Criterion",
-    "Sumpter Wharf",
-    "the breakwater",
-    "the Harbour Board office",
+    "the Courthouse",
     "the Loan and Mercantile",
-    "Cape Wanbrow",
-    "the railway crossing"
+    "the Harbour Board office",
+    "the Town Hall"
    ]
   },
   "trade": {
@@ -142,7 +137,7 @@
    ]
   },
   "car": {
-   "source": "free choice",
+   "source": "the car the line is about. When that car is not the Ford (a race situation and a rival is passing or has crashed), the two values with 'Ford' are left out",
    "values": [
     "the motor",
     "that motor",
@@ -155,7 +150,7 @@
    ]
   },
   "rival": {
-   "source": "colour of the rival that is passing or passed last (oamaruTraffic.ts rival table)",
+   "source": "colour of the rival touring car that is passing or passed the speaker last (oamaruTraffic.ts rival table); before the start, any of the three",
    "values": [
     "the burgundy car",
     "the navy car",
@@ -163,11 +158,18 @@
    ]
   },
   "position": {
-   "source": "the player's place in the race standing",
+   "source": "the player's place among the eleven entrants of the carnival (HISTORY.md L-001), from computeRaceStandings(); 'last' takes the place of 'eleventh'",
    "values": [
     "first",
     "second",
     "third",
+    "fourth",
+    "fifth",
+    "sixth",
+    "seventh",
+    "eighth",
+    "ninth",
+    "tenth",
     "last"
    ]
   },
@@ -176,8 +178,7 @@
    "by_speaker": {
     "gentleman": [
      "sir",
-     "driver",
-     "my good man"
+     "driver"
     ],
     "lady": [
      "sir",
@@ -222,7 +223,7 @@
    }
   },
   "oh": {
-   "source": "opening exclamation, by speaker kind",
+   "source": "opening exclamation of plain surprise, by speaker kind; each value fits before a statement, a question or an order",
    "by_speaker": {
     "gentleman": [
      "I say,",
@@ -233,26 +234,26 @@
     "lady": [
      "My word,",
      "Goodness,",
-     "Well I never,",
-     "Dear me,"
+     "Gracious,",
+     "Oh,"
     ],
     "farmer": [
      "By crikey,",
      "Well now,",
      "My word,",
-     "I'll be blowed,"
+     "By gum,"
     ],
     "working_man": [
      "Crikey,",
      "Strike me,",
      "By gum,",
-     "Well,"
+     "My word,"
     ],
     "old_woman": [
      "Mercy,",
      "Dear me,",
      "Gracious,",
-     "Well I never,"
+     "Goodness me,"
     ],
     "boy": [
      "Crikey,",
@@ -264,7 +265,7 @@
      "Golly,",
      "My word,",
      "Oh,",
-     "Look,"
+     "Goodness,"
     ],
     "newsboy": [
      "Crikey,",
@@ -277,7 +278,7 @@
     ],
     "marshal": [
      "Now then,",
-     "Steady,"
+     "Well now,"
     ]
    }
   },
@@ -310,8 +311,7 @@
     ],
     "night": [
      "Evening",
-     "Good evening",
-     "Good night to you"
+     "Good evening"
     ]
    }
   },
@@ -352,31 +352,31 @@
    ]
   },
   "weather_now": {
-   "source": "WeatherType of the game (types.ts), a noun phrase that fits after 'in', 'for' or as a subject",
+   "source": "WeatherType of the game (types.ts); every value is true by day and by night and fits after 'in', 'for', 'of' or as a subject",
    "by_weather": {
     "sunny": [
-     "this sunshine",
-     "such a fine day",
-     "this grand weather"
+     "this fine weather",
+     "this clear sky",
+     "this settled spell"
     ],
     "cloudy": [
      "this grey sky",
-     "such a dull day",
+     "this dull weather",
      "this heavy sky"
     ],
     "rainy": [
      "this rain",
      "all this wet",
-     "such a soaking"
+     "this downpour"
     ],
     "windy": [
      "this wind",
-     "such a blow",
+     "this blow",
      "this wind off the sea"
     ],
     "snowy": [
      "this snow",
-     "such bitter cold",
+     "this bitter cold",
      "this hard weather"
     ]
    }
@@ -407,6 +407,16 @@
     "Fly",
     "Rex",
     "Laddie"
+   ]
+  },
+  "entrant": {
+   "source": "the animal entrant of the carnival that is passing (HISTORY.md L-001; oamaruTraffic.ts species)",
+   "values": [
+    "the horse",
+    "the sheep",
+    "the dog",
+    "the goose",
+    "the cat"
    ]
   }
  },
@@ -474,11 +484,46 @@
    "first",
    "second",
    "third",
+   "fourth",
+   "fifth",
+   "sixth",
+   "seventh",
+   "eighth",
+   "ninth",
+   "tenth",
    "last"
   ],
   "date_from": "ISO date in 1914, for facts that start on a day",
-  "date_to": "ISO date in 1914"
+  "date_to": "ISO date in 1914",
+  "shops": [
+   "open",
+   "shut"
+  ],
+  "lamps": [
+   "lit",
+   "unlit"
+  ],
+  "_notes": {
+   "shops": "one answer for the whole town from the day and the hour: shut on Sunday, on Thursday afternoon (H-028), on holidays and at night; open late on Saturday (H-026)",
+   "lamps": "the state of the gas street lamps of the game (lit from dusk to dawn, H-009), not the hour: in December dusk is after 9 p.m.",
+   "day": "'holiday' covers the carnival day and the public holidays of RACE_DAYS.md"
+  }
  },
+ "dayparts": {
+  "early": "05-08",
+  "morning": "08-12",
+  "midday": "12-13",
+  "afternoon": "13-17",
+  "evening": "17-22",
+  "night": "22-05"
+ },
+ "picker_rules": [
+  "A line that carries {driver}, {greeting} or {car} speaks to or about the Ford: it is offered only while the Ford is within 15 m of the speaker and below 12 mph or standing, or has passed within the last 4 s; in a race situation the passing car takes the Ford's place.",
+  "A line with {street}, {place_here}, {trade}, {rival}, {entrant} or {position} is offered only when the game can fill the slot truthfully at that moment; otherwise it is left out of the draw.",
+  "A slot value is not used twice running by the same slot.",
+  "In a situation with parts, the opener is drawn first; the reply is drawn from the lines whose own conditions hold too, and is spoken by the other member of the pair 0.6 to 1.4 s after the opener ends.",
+  "The speaker is chosen before the line: a body that is near, on screen, in an activity that fits the situation, of a kind the situation lists, and that has not spoken for speaker_s. The line then comes from that kind's lines only."
+ ],
  "situations": {
   "day.greet_driver": {
    "title": "Greeting the driver",
@@ -809,11 +854,8 @@
     "zone": [
      "thames"
     ],
-    "day": [
-     "weekday",
-     "tuesday",
-     "thursday",
-     "saturday"
+    "shops": [
+     "open"
     ]
    },
    "gap_s": 120,
@@ -895,10 +937,9 @@
   },
   "newsboy.cry": {
    "title": "The newsboy's cry",
-   "trigger": "the newsboy at his stand, afternoon and evening; no headline is quoted",
+   "trigger": "the newsboy at his stand once the evening paper is out (the Mail went to press about 5 p.m., H-042); no headline is quoted",
    "gate": {
     "daypart": [
-     "afternoon",
      "evening"
     ],
     "day": [
@@ -918,21 +959,13 @@
   },
   "shop.doorway": {
    "title": "A shopkeeper at the door",
-   "trigger": "a shopkeeper sweeping or standing at the door in opening hours",
+   "trigger": "a shopkeeper standing at the door while the shop is open",
    "gate": {
     "zone": [
      "thames"
     ],
-    "day": [
-     "weekday",
-     "tuesday",
-     "thursday",
-     "saturday"
-    ],
-    "daypart": [
-     "morning",
-     "midday",
-     "afternoon"
+    "shops": [
+     "open"
     ]
    },
    "gap_s": 90,
@@ -977,7 +1010,7 @@
   },
   "race.before.marshal": {
    "title": "The marshal and the constable keep the road clear",
-   "trigger": "race day before the flag, at a roped point",
+   "trigger": "race day before the flag, at one of the roped points (RACE_DAYS.md section 4: the Criterion, the Post Office corner, the Troopers' Memorial); the rope lines need the rope drawn",
    "gate": {
     "mode": [
      "race"
@@ -1019,7 +1052,7 @@
   },
   "race.start": {
    "title": "The flag falls",
-   "trigger": "within sight of the grid, from the flag to 10 s after",
+   "trigger": "within sight of the grid, from the moment the first car moves off to 10 s after",
    "gate": {
     "mode": [
      "race"
@@ -1118,7 +1151,7 @@
    ]
   },
   "race.pass.player_place": {
-   "title": "The player's place in the race",
+   "title": "The player's place among the eleven entrants",
    "trigger": "race under way; the player passes; the line names the place",
    "gate": {
     "mode": [
@@ -1166,6 +1199,32 @@
     "oh"
    ]
   },
+  "race.pass.entrant": {
+   "title": "One of the animals of the carnival goes by",
+   "trigger": "race under way; the horse, the sheep, the dog, the goose or the cat passes the speaker (HISTORY.md L-001)",
+   "gate": {
+    "mode": [
+     "race"
+    ],
+    "race_phase": [
+     "running"
+    ]
+   },
+   "gap_s": 20,
+   "speakers": [
+    "gentleman",
+    "lady",
+    "farmer",
+    "working_man",
+    "old_woman",
+    "boy",
+    "girl"
+   ],
+   "slots": [
+    "entrant",
+    "oh"
+   ]
+  },
   "race.between": {
    "title": "Between cars",
    "trigger": "race under way; no racer within reach; people talk among themselves",
@@ -1196,7 +1255,7 @@
   },
   "race.crash.gasp": {
    "title": "A crash nearby: the first second",
-   "trigger": "an impact above the crash threshold within 40 m; 0 to 2 s after",
+   "trigger": "an impact above the crash threshold within 40 m; 0 to 2 s after; the car may be the Ford or a rival, and nobody knows yet what was hit",
    "gate": {},
    "gap_s": 3,
    "speakers": [
@@ -1208,13 +1267,11 @@
     "boy",
     "girl"
    ],
-   "slots": [
-    "oh"
-   ]
+   "slots": []
   },
   "race.crash.concern": {
    "title": "A crash nearby: is anyone hurt",
-   "trigger": "2 to 15 s after a crash within 40 m",
+   "trigger": "2 to 15 s after a crash within 40 m; the car may be the Ford or a rival, and nobody knows yet what was hit",
    "gate": {},
    "gap_s": 6,
    "speakers": [
@@ -1232,7 +1289,7 @@
   },
   "race.crash.after": {
    "title": "A crash nearby: talking it over",
-   "trigger": "15 to 60 s after a crash within 40 m, once nobody is in danger",
+   "trigger": "15 to 60 s after a crash within 40 m, once nobody is in danger; the car may be the Ford or a rival, and nobody knows yet what was hit",
    "gate": {},
    "gap_s": 20,
    "speakers": [
@@ -1250,7 +1307,7 @@
   },
   "race.finish": {
    "title": "The finish",
-   "trigger": "a car crosses the finish line within sight",
+   "trigger": "a car crosses the finish line within sight; other entrants may still be on the road",
    "gate": {
     "mode": [
      "race"
@@ -1303,10 +1360,14 @@
   },
   "race.child": {
    "title": "A child who cannot see",
-   "trigger": "race day; an adult with a child in a crowd",
+   "trigger": "race day; an adult with a child in a crowd. The lines about lifting need the lifting pose (behaviour.md section 9)",
    "gate": {
     "mode": [
      "race"
+    ],
+    "race_phase": [
+     "before",
+     "running"
     ]
    },
    "gap_s": 45,
@@ -1419,6 +1480,9 @@
    "title": "Dusk, the gas lamps lit",
    "trigger": "dusk and evening in town; the street lamps are lit (H-009)",
    "gate": {
+    "lamps": [
+     "lit"
+    ],
     "daypart": [
      "evening",
      "night"
@@ -1496,6 +1560,12 @@
    "gate": {
     "daypart": [
      "early"
+    ],
+    "day": [
+     "weekday",
+     "tuesday",
+     "thursday",
+     "saturday"
     ]
    },
    "gap_s": 90,
@@ -1536,6 +1606,12 @@
    "gate": {
     "zone": [
      "wharf"
+    ],
+    "day": [
+     "weekday",
+     "tuesday",
+     "thursday",
+     "saturday"
     ]
    },
    "gap_s": 60,
@@ -1775,10 +1851,10 @@
    }
   },
   {
-   "id": "day.greet_driver/boy/4e63a1",
+   "id": "day.greet_driver/boy/68cf03",
    "situation": "day.greet_driver",
    "speaker": "boy",
-   "text": "{Oh} it's a real motor. Give us a wave, {driver}!"
+   "text": "{Oh} it's the Ford. Give us a wave, {driver}!"
   },
   {
    "id": "day.greet_driver/boy/341f36",
@@ -1883,12 +1959,6 @@
    "text": "Whatever next along {street}, I ask you."
   },
   {
-   "id": "day.car_remark/boy/9a6b35",
-   "situation": "day.car_remark",
-   "speaker": "boy",
-   "text": "{Oh} that's it! I told you it was real."
-  },
-  {
    "id": "day.car_remark/boy/ce9ded",
    "situation": "day.car_remark",
    "speaker": "boy",
@@ -1967,10 +2037,10 @@
    "text": "{Oh} she stands quieter than any beast I own."
   },
   {
-   "id": "day.car_stopped/farmer/39dd20",
+   "id": "day.car_stopped/farmer/8e8966",
    "situation": "day.car_stopped",
    "speaker": "farmer",
-   "text": "What does {car} set a man back, {driver}?"
+   "text": "What does {car} cost a man, {driver}?"
   },
   {
    "id": "day.car_stopped/gentleman/b903c3",
@@ -2027,10 +2097,10 @@
    "text": "I had thought the road wide enough for us both."
   },
   {
-   "id": "day.too_close/lady/ab95de",
+   "id": "day.too_close/lady/a4eaa0",
    "situation": "day.too_close",
    "speaker": "lady",
-   "text": "You might leave the footpath to those on foot."
+   "text": "You might leave the kerb to those on foot."
   },
   {
    "id": "day.too_close/gentleman/da33c8",
@@ -2111,10 +2181,10 @@
    "text": "Come back a step, dear. Here comes {car}."
   },
   {
-   "id": "day.step_back/lady/e9cc1e",
+   "id": "day.step_back/lady/8bd2a4",
    "situation": "day.step_back",
    "speaker": "lady",
-   "text": "{Oh} stand in, it is coming this way."
+   "text": "{Oh} it is coming this way. Stand close to me."
   },
   {
    "id": "day.step_back/lady/b29d2a",
@@ -2159,10 +2229,10 @@
    "text": "Discretion, I think. Let the thing go by."
   },
   {
-   "id": "day.step_back/working_man/7444fb",
+   "id": "day.step_back/working_man/717c8e",
    "situation": "day.step_back",
    "speaker": "working_man",
-   "text": "Stand in, here's {car} coming."
+   "text": "Stand back, here's {car} coming."
   },
   {
    "id": "day.step_back/working_man/8e3ed7",
@@ -2248,10 +2318,10 @@
    "text": "Ease up, {driver}. We've to breathe this."
   },
   {
-   "id": "day.dust/working_man/032274",
+   "id": "day.dust/working_man/d4659c",
    "situation": "day.dust",
    "speaker": "working_man",
-   "text": "Time they watered this road, if {car} is here to stay."
+   "text": "Time they watered this road, if {car} has come to stay."
   },
   {
    "id": "day.splash/lady/09bfac",
@@ -2545,10 +2615,10 @@
    "text": "Hold my skirt and do not let go."
   },
   {
-   "id": "day.child_minder/old_woman/7b2f41",
+   "id": "day.child_minder/old_woman/cfc933",
    "situation": "day.child_minder",
    "speaker": "old_woman",
-   "text": "{Child}! That is {car}, not a toy."
+   "text": "{Child}! It is a motor car, not a toy."
   },
   {
    "id": "day.child_minder/old_woman/fd980b",
@@ -2839,10 +2909,10 @@
    "text": "Pass by all means. I was in no hurry to be in front."
   },
   {
-   "id": "cyclist.pass/gentleman/08cb69",
+   "id": "cyclist.pass/gentleman/9fd4ac",
    "situation": "cyclist.pass",
    "speaker": "gentleman",
-   "text": "Two wheels were here before four, {driver}."
+   "text": "The bicycle was here before the motor, {driver}."
   },
   {
    "id": "cyclist.pass/lady/f5a63d",
@@ -2949,10 +3019,10 @@
    }
   },
   {
-   "id": "talk.weather/gentleman/d347ec",
+   "id": "talk.weather/gentleman/b757a2",
    "situation": "talk.weather",
    "speaker": "gentleman",
-   "text": "A good fire and a pot of tea will mend it.",
+   "text": "I shall be glad of a good fire and a pot of tea tonight.",
    "part": "reply",
    "when": {
     "weather": [
@@ -2982,10 +3052,10 @@
    }
   },
   {
-   "id": "talk.weather/lady/27a40d",
+   "id": "talk.weather/lady/a9aebc",
    "situation": "talk.weather",
    "speaker": "lady",
-   "text": "That is twice I have chased my hat this {weekday}.",
+   "text": "That is twice I have chased my hat since breakfast.",
    "part": "open",
    "when": {
     "weather": [
@@ -3011,29 +3081,25 @@
    "situation": "talk.weather",
    "speaker": "lady",
    "text": "{Weekday} always did bring us {weather_now}.",
-   "part": "reply"
-  },
-  {
-   "id": "talk.weather/lady/e01703",
-   "situation": "talk.weather",
-   "speaker": "lady",
-   "text": "I brought my umbrella, so it will stay dry now.",
    "part": "reply",
    "when": {
     "weather": [
-     "cloudy"
+     "sunny",
+     "cloudy",
+     "rainy",
+     "windy"
     ]
    }
   },
   {
-   "id": "talk.weather/lady/0be769",
+   "id": "talk.weather/lady/982d44",
    "situation": "talk.weather",
    "speaker": "lady",
-   "text": "Keep a good fire in and it may snow all it likes.",
+   "text": "I left my umbrella at home, so it will pour now.",
    "part": "reply",
    "when": {
     "weather": [
-     "snowy"
+     "cloudy"
     ]
    }
   },
@@ -3057,10 +3123,10 @@
    }
   },
   {
-   "id": "talk.weather/farmer/4a0975",
+   "id": "talk.weather/farmer/3d6c64",
    "situation": "talk.weather",
    "speaker": "farmer",
-   "text": "The paddocks wanted it, I will not complain.",
+   "text": "The paddocks wanted it, I won't complain.",
    "part": "open",
    "when": {
     "weather": [
@@ -3081,17 +3147,17 @@
    }
   },
   {
-   "id": "talk.weather/farmer/47b90d",
+   "id": "talk.weather/farmer/2493a6",
    "situation": "talk.weather",
    "speaker": "farmer",
-   "text": "Aye. I have seen worse than {weather_now}, and better.",
+   "text": "Aye. I've seen worse than {weather_now}, and better.",
    "part": "reply"
   },
   {
-   "id": "talk.weather/farmer/155177",
+   "id": "talk.weather/farmer/47d07d",
    "situation": "talk.weather",
    "speaker": "farmer",
-   "text": "By {weekday} night it will come to nothing or pour. One of the two.",
+   "text": "By this time tomorrow it will come to nothing or pour. One of the two.",
    "part": "reply",
    "when": {
     "weather": [
@@ -3143,10 +3209,10 @@
    }
   },
   {
-   "id": "talk.weather/working_man/3377b6",
+   "id": "talk.weather/working_man/3f4c65",
    "situation": "talk.weather",
    "speaker": "working_man",
-   "text": "Well, {weather_now} pays the same wage as any other.",
+   "text": "Well, they pay the same wage for {weather_now}.",
    "part": "reply"
   },
   {
@@ -3236,10 +3302,10 @@
    }
   },
   {
-   "id": "talk.weather/old_woman/daf440",
+   "id": "talk.weather/old_woman/0d5664",
    "situation": "talk.weather",
    "speaker": "old_woman",
-   "text": "The tanks will fill, at any rate.",
+   "text": "The gardens will be glad of it, at any rate.",
    "part": "reply",
    "when": {
     "weather": [
@@ -3248,10 +3314,10 @@
    }
   },
   {
-   "id": "talk.weather/old_woman/344a67",
+   "id": "talk.weather/old_woman/240a92",
    "situation": "talk.weather",
    "speaker": "old_woman",
-   "text": "Mild enough, I grant you. I shall keep my shawl on all the same.",
+   "text": "I shall keep my shawl on all the same, dear.",
    "part": "reply",
    "when": {
     "weather": [
@@ -3275,16 +3341,14 @@
    "part": "open"
   },
   {
-   "id": "talk.trade/farmer/fedaaa",
+   "id": "talk.trade/farmer/ffbb33",
    "situation": "talk.trade",
    "speaker": "farmer",
-   "text": "The oats are in stook and standing well, touch wood.",
+   "text": "A fair crop of oats this year, if you ask me.",
    "part": "open",
    "when": {
-    "season": [
-     "summer",
-     "autumn"
-    ]
+    "date_from": "1914-02-01",
+    "date_to": "1914-04-30"
    }
   },
   {
@@ -3295,14 +3359,19 @@
    "part": "open"
   },
   {
-   "id": "talk.trade/farmer/f3c391",
+   "id": "talk.trade/farmer/50ecfa",
    "situation": "talk.trade",
    "speaker": "farmer",
-   "text": "Sale day at Waiareka today. Half the district will be there.",
+   "text": "Sale day at Waiareka today, and prices will be down, you mark me.",
    "part": "open",
    "when": {
     "day": [
      "tuesday"
+    ],
+    "daypart": [
+     "early",
+     "morning",
+     "midday"
     ]
    }
   },
@@ -3321,31 +3390,18 @@
    "part": "reply"
   },
   {
-   "id": "talk.trade/farmer/74706f",
+   "id": "talk.trade/farmer/a432ce",
    "situation": "talk.trade",
    "speaker": "farmer",
-   "text": "Aye, well. The bank will have its say first.",
+   "text": "Aye, well. The bank gets its share whatever happens.",
    "part": "reply"
   },
   {
-   "id": "talk.trade/farmer/a6e81b",
+   "id": "talk.trade/farmer/cdbf91",
    "situation": "talk.trade",
    "speaker": "farmer",
-   "text": "Maybe so. I have been wrong about trade before.",
+   "text": "Maybe so. I've been wrong about trade before.",
    "part": "reply"
-  },
-  {
-   "id": "talk.trade/farmer/0b762c",
-   "situation": "talk.trade",
-   "speaker": "farmer",
-   "text": "Harvest will settle it one way or the other.",
-   "part": "reply",
-   "when": {
-    "season": [
-     "summer",
-     "autumn"
-    ]
-   }
   },
   {
    "id": "talk.trade/working_man/4b3d0f",
@@ -3359,7 +3415,21 @@
    "situation": "talk.trade",
    "speaker": "working_man",
    "text": "They want the wool bales shifted by {weekday}. They always do.",
-   "part": "open"
+   "part": "open",
+   "when": {
+    "day": [
+     "weekday",
+     "tuesday",
+     "thursday",
+     "saturday"
+    ],
+    "daypart": [
+     "early",
+     "morning",
+     "midday",
+     "afternoon"
+    ]
+   }
   },
   {
    "id": "talk.trade/working_man/e78258",
@@ -3390,17 +3460,17 @@
    "part": "reply"
   },
   {
-   "id": "talk.trade/working_man/c051a2",
+   "id": "talk.trade/working_man/cb426d",
    "situation": "talk.trade",
    "speaker": "working_man",
-   "text": "We shall none of us starve on it, nor grow fat.",
+   "text": "We'll none of us starve on it, nor grow fat.",
    "part": "reply"
   },
   {
-   "id": "talk.trade/working_man/8db0f0",
+   "id": "talk.trade/working_man/9ba74b",
    "situation": "talk.trade",
    "speaker": "working_man",
-   "text": "That is above my wages. I only shift the stuff.",
+   "text": "That's for wiser heads than mine. I only shift the stuff.",
    "part": "reply"
   },
   {
@@ -3436,7 +3506,13 @@
    "situation": "talk.trade",
    "speaker": "gentleman",
    "text": "Grain is slow to move. The stores are full to the rafters.",
-   "part": "open"
+   "part": "open",
+   "when": {
+    "season": [
+     "autumn",
+     "winter"
+    ]
+   }
   },
   {
    "id": "talk.trade/gentleman/a1df15",
@@ -3445,10 +3521,8 @@
    "text": "A good harvest, by all accounts, if the weather holds for the stooks.",
    "part": "open",
    "when": {
-    "season": [
-     "summer",
-     "autumn"
-    ]
+    "date_from": "1914-02-01",
+    "date_to": "1914-03-31"
    }
   },
   {
@@ -3459,10 +3533,10 @@
    "part": "reply"
   },
   {
-   "id": "talk.trade/gentleman/ac1fda",
+   "id": "talk.trade/gentleman/4de2a6",
    "situation": "talk.trade",
    "speaker": "gentleman",
-   "text": "One man at {place_far} says so, and the next says the opposite.",
+   "text": "Ask at {place_far} and you will get two answers and an argument.",
    "part": "reply"
   },
   {
@@ -3505,7 +3579,12 @@
    "situation": "talk.shopping",
    "speaker": "lady",
    "text": "Come along, or we shall be here till the lamps are lit.",
-   "part": "reply"
+   "part": "reply",
+   "when": {
+    "lamps": [
+     "unlit"
+    ]
+   }
   },
   {
    "id": "talk.shopping/lady/3a77f4",
@@ -3543,38 +3622,38 @@
    "part": "reply"
   },
   {
-   "id": "talk.shopping/old_woman/952cc0",
+   "id": "talk.shopping/old_woman/f041e7",
    "situation": "talk.shopping",
    "speaker": "old_woman",
-   "text": "Sleep on it, dear. That is my advice and it is free.",
+   "text": "Walk on, dear. That is my advice and it is free.",
    "part": "reply"
   },
   {
-   "id": "talk.shopping/girl/e532db",
+   "id": "talk.shopping/girl/d60fb1",
    "situation": "talk.shopping",
    "speaker": "girl",
-   "text": "Oh, do let us stop at {trade}. Only to look.",
+   "text": "Oh, do let's stop here. Only to look.",
    "part": "open"
   },
   {
-   "id": "talk.shopping/girl/a497a6",
+   "id": "talk.shopping/girl/af07a6",
    "situation": "talk.shopping",
    "speaker": "girl",
-   "text": "I have sixpence saved, and I know just where it is going.",
+   "text": "I have sixpence saved, and I know just where it's going.",
    "part": "open"
   },
   {
-   "id": "talk.shopping/girl/8ad23a",
+   "id": "talk.shopping/girl/590dbb",
    "situation": "talk.shopping",
    "speaker": "girl",
-   "text": "There is something new in the window at {trade}. I saw it first.",
+   "text": "There's something new in the window at {trade}. I saw it first.",
    "part": "open"
   },
   {
-   "id": "talk.shopping/girl/5d4073",
+   "id": "talk.shopping/girl/fd748f",
    "situation": "talk.shopping",
    "speaker": "girl",
-   "text": "Just one more minute. I have not seen the far corner yet.",
+   "text": "Just one more minute. I haven't seen the far corner yet.",
    "part": "reply"
   },
   {
@@ -3646,10 +3725,10 @@
    "part": "open"
   },
   {
-   "id": "talk.town/gentleman/db8950",
+   "id": "talk.town/gentleman/61830e",
    "situation": "talk.town",
    "speaker": "gentleman",
-   "text": "Three motors along {street} in one day. Where will it end?",
+   "text": "More motors along {street} every month. Where will it end?",
    "part": "open"
   },
   {
@@ -3664,13 +3743,6 @@
    "situation": "talk.town",
    "speaker": "gentleman",
    "text": "Quite so. It is a town that does things in its own time.",
-   "part": "reply"
-  },
-  {
-   "id": "talk.town/gentleman/ed215e",
-   "situation": "talk.town",
-   "speaker": "gentleman",
-   "text": "So they were saying at {place_far}, and at some length.",
    "part": "reply"
   },
   {
@@ -3750,10 +3822,10 @@
    }
   },
   {
-   "id": "talk.town/lady/4975c8",
+   "id": "talk.town/lady/4465ca",
    "situation": "talk.town",
    "speaker": "lady",
-   "text": "Now you put me in mind of it, so it is.",
+   "text": "Now you put me in mind of it, I daresay you are right.",
    "part": "reply"
   },
   {
@@ -3832,30 +3904,11 @@
    "part": "reply"
   },
   {
-   "id": "talk.town/farmer/6521f5",
+   "id": "talk.town/farmer/4676a7",
    "situation": "talk.town",
    "speaker": "farmer",
-   "text": "It will do me. I am only in for the day.",
+   "text": "It will do me. I'm only in for the day.",
    "part": "reply"
-  },
-  {
-   "id": "talk.town/farmer/d26dfd",
-   "situation": "talk.town",
-   "speaker": "farmer",
-   "text": "You should hear them on it by {place_far} of a morning.",
-   "part": "reply"
-  },
-  {
-   "id": "talk.town/farmer/6bcac2",
-   "situation": "talk.town",
-   "speaker": "farmer",
-   "text": "Look at those young trees, though. Somebody has hopes for us.",
-   "part": "reply",
-   "when": {
-    "zone": [
-     "thames"
-    ]
-   }
   },
   {
    "id": "talk.motor/farmer/7e59c1",
@@ -3865,38 +3918,38 @@
    "part": "open"
   },
   {
-   "id": "talk.motor/farmer/2b44ad",
+   "id": "talk.motor/farmer/eeb85f",
    "situation": "talk.motor",
    "speaker": "farmer",
-   "text": "Benzine at that price, and you cannot even breed from it.",
+   "text": "Benzine at that price, and you can't even breed from it.",
    "part": "open"
   },
   {
-   "id": "talk.motor/farmer/10ff64",
+   "id": "talk.motor/farmer/7b986f",
    "situation": "talk.motor",
    "speaker": "farmer",
-   "text": "You will not catch {car} finding its own way home from town.",
+   "text": "You won't catch {car} finding its own way home from town.",
    "part": "open"
   },
   {
-   "id": "talk.motor/farmer/91dbc5",
+   "id": "talk.motor/farmer/279a15",
    "situation": "talk.motor",
    "speaker": "farmer",
-   "text": "Aye, well. I shall keep the mare a while yet.",
+   "text": "Aye, well. I'll keep the mare a while yet.",
    "part": "reply"
   },
   {
-   "id": "talk.motor/farmer/5bd847",
+   "id": "talk.motor/farmer/ee6bac",
    "situation": "talk.motor",
    "speaker": "farmer",
-   "text": "A horse never wanted a new tyre, I will say that.",
+   "text": "A horse never wanted a new tyre, I'll say that.",
    "part": "reply"
   },
   {
-   "id": "talk.motor/farmer/7b983a",
+   "id": "talk.motor/farmer/d443c3",
    "situation": "talk.motor",
    "speaker": "farmer",
-   "text": "{Car} will not eat while it stands idle, mind. I grant it that.",
+   "text": "{Car} won't eat while it stands idle, mind. I grant it that.",
    "part": "reply"
   },
   {
@@ -3956,10 +4009,10 @@
    "part": "open"
   },
   {
-   "id": "talk.motor/working_man/315db3",
+   "id": "talk.motor/working_man/f151e6",
    "situation": "talk.motor",
    "speaker": "working_man",
-   "text": "My old mare never liked {car}, and she is a fair judge.",
+   "text": "My old mare never liked {car}, and she's a fair judge.",
    "part": "open"
   },
   {
@@ -3977,10 +4030,10 @@
    "part": "reply"
   },
   {
-   "id": "talk.motor/working_man/c80329",
+   "id": "talk.motor/working_man/68efcb",
    "situation": "talk.motor",
    "speaker": "working_man",
-   "text": "Either way there is carting to be done, and I shall do it.",
+   "text": "Either way there's carting to be done, and I'll do it.",
    "part": "reply"
   },
   {
@@ -4033,7 +4086,21 @@
    "id": "talk.farewell/gentleman/5f4e1e",
    "situation": "talk.farewell",
    "speaker": "gentleman",
-   "text": "Duty calls, or at any rate the office does."
+   "text": "Duty calls, or at any rate the office does.",
+   "when": {
+    "day": [
+     "weekday",
+     "tuesday",
+     "thursday",
+     "saturday"
+    ],
+    "daypart": [
+     "early",
+     "morning",
+     "midday",
+     "afternoon"
+    ]
+   }
   },
   {
    "id": "talk.farewell/lady/44cdb9",
@@ -4060,40 +4127,54 @@
    "text": "Well, {weekday} is getting on and so must I."
   },
   {
-   "id": "talk.farewell/farmer/2eb310",
+   "id": "talk.farewell/farmer/a3c798",
    "situation": "talk.farewell",
    "speaker": "farmer",
-   "text": "I had best be away, the cows will not milk themselves."
+   "text": "I had best be away, the cows won't milk themselves."
   },
   {
-   "id": "talk.farewell/farmer/dea66d",
+   "id": "talk.farewell/farmer/b3c3fe",
    "situation": "talk.farewell",
    "speaker": "farmer",
-   "text": "That is my {weekday} in town done. Home for me."
+   "text": "That's my {weekday} in town done. Home for me."
   },
   {
-   "id": "talk.farewell/farmer/31cb1e",
+   "id": "talk.farewell/farmer/540eae",
    "situation": "talk.farewell",
    "speaker": "farmer",
-   "text": "Mind how you go. I shall see you at the Waiareka sale."
+   "text": "Mind how you go. I'll see you at the Waiareka sale."
   },
   {
-   "id": "talk.farewell/working_man/dd9bc8",
+   "id": "talk.farewell/working_man/5793f0",
    "situation": "talk.farewell",
    "speaker": "working_man",
-   "text": "Well, this will not buy the baby a new bonnet. So long."
+   "text": "Well, this won't buy the baby a new bonnet. So long."
   },
   {
    "id": "talk.farewell/working_man/a19524",
    "situation": "talk.farewell",
    "speaker": "working_man",
-   "text": "Back to it. The boss has a watch and he looks at it."
+   "text": "Back to it. The boss has a watch and he looks at it.",
+   "when": {
+    "day": [
+     "weekday",
+     "tuesday",
+     "thursday",
+     "saturday"
+    ],
+    "daypart": [
+     "early",
+     "morning",
+     "midday",
+     "afternoon"
+    ]
+   }
   },
   {
-   "id": "talk.farewell/working_man/a5bd0c",
+   "id": "talk.farewell/working_man/1ba059",
    "situation": "talk.farewell",
    "speaker": "working_man",
-   "text": "No rest for me {daypart}. Be seeing you.",
+   "text": "No rest for me {daypart}. I'm away.",
    "when": {
     "daypart": [
      "morning",
@@ -4105,10 +4186,10 @@
    }
   },
   {
-   "id": "talk.farewell/old_woman/d9ed4b",
+   "id": "talk.farewell/old_woman/633678",
    "situation": "talk.farewell",
    "speaker": "old_woman",
-   "text": "Off you go, dear. I have talked your ear off {daypart}."
+   "text": "Off you go, dear. I could talk the hind leg off a donkey."
   },
   {
    "id": "talk.farewell/old_woman/64e5ba",
@@ -4147,10 +4228,10 @@
    "text": "All the news of the day in the Mail, {driver}."
   },
   {
-   "id": "newsboy.cry/newsboy/2d3e83",
+   "id": "newsboy.cry/newsboy/2bbbc6",
    "situation": "newsboy.cry",
    "speaker": "newsboy",
-   "text": "Mail here! The evening paper! Who has not had one?"
+   "text": "Mail here! The evening paper! Who's not had one?"
   },
   {
    "id": "newsboy.cry/newsboy/91d59a",
@@ -4165,16 +4246,16 @@
    "text": "Shipping, markets and the town news, all in the paper."
   },
   {
-   "id": "newsboy.cry/newsboy/09b42e",
+   "id": "newsboy.cry/newsboy/f92f2a",
    "situation": "newsboy.cry",
    "speaker": "newsboy",
-   "text": "Last few, {driver}. I cannot go home till they are sold."
+   "text": "Last few, {driver}. I can't go home till they're sold."
   },
   {
-   "id": "newsboy.cry/newsboy/9f9da9",
+   "id": "newsboy.cry/newsboy/d3af81",
    "situation": "newsboy.cry",
    "speaker": "newsboy",
-   "text": "Paper, {driver}? Slow down and I will throw it in."
+   "text": "Paper, {driver}? Slow down and I'll throw it in."
   },
   {
    "id": "newsboy.cry/newsboy/c65326",
@@ -4189,10 +4270,10 @@
    "text": "Get your paper here. The Mail, still warm."
   },
   {
-   "id": "newsboy.cry/newsboy/7c31d0",
+   "id": "newsboy.cry/newsboy/48fc62",
    "situation": "newsboy.cry",
    "speaker": "newsboy",
-   "text": "Do not go home without the Mail, {driver}. They will ask for it."
+   "text": "Don't go home without the Mail, {driver}. They'll ask for it."
   },
   {
    "id": "newsboy.cry/newsboy/51333d",
@@ -4201,10 +4282,10 @@
    "text": "The paper, the paper. Tide times, sale notices, births and all the rest."
   },
   {
-   "id": "newsboy.cry/newsboy/16b893",
+   "id": "newsboy.cry/newsboy/f46809",
    "situation": "newsboy.cry",
    "speaker": "newsboy",
-   "text": "Buy the Mail, {driver}, and I am one nearer my tea."
+   "text": "Buy the Mail, {driver}, and I'm one nearer my tea."
   },
   {
    "id": "shop.doorway/gentleman/7f67a8",
@@ -4244,16 +4325,10 @@
    "text": "No hurry, {driver}. The shop will be here when you come back."
   },
   {
-   "id": "shop.doorway/gentleman/133fc8",
+   "id": "shop.doorway/gentleman/830fb5",
    "situation": "shop.doorway",
    "speaker": "gentleman",
-   "text": "Honest goods and civil service, same as my father gave."
-  },
-  {
-   "id": "shop.doorway/gentleman/cc2494",
-   "situation": "shop.doorway",
-   "speaker": "gentleman",
-   "text": "Mind the step as you pass, it is newly swept."
+   "text": "Honest goods and a civil word, same as my father gave."
   },
   {
    "id": "shop.doorway/lady/069e5a",
@@ -4274,22 +4349,10 @@
    "text": "A doorway suits {weather_now}. You see the whole town pass."
   },
   {
-   "id": "shop.doorway/lady/726f12",
-   "situation": "shop.doorway",
-   "speaker": "lady",
-   "text": "Sweeping again. The street comes in faster than I can put it out."
-  },
-  {
    "id": "shop.doorway/lady/d582ee",
    "situation": "shop.doorway",
    "speaker": "lady",
    "text": "Fresh in this week, {driver}, and not yet picked over."
-  },
-  {
-   "id": "shop.doorway/lady/d37ff1",
-   "situation": "shop.doorway",
-   "speaker": "lady",
-   "text": "Do not mind the broom, {driver}. It is the step I am after."
   },
   {
    "id": "shop.doorway/lady/57256e",
@@ -4333,10 +4396,10 @@
    }
   },
   {
-   "id": "race.before.waiting/lady/a80ba8",
+   "id": "race.before.waiting/lady/390a75",
    "situation": "race.before.waiting",
    "speaker": "lady",
-   "text": "Mind the rope, dear, and we shall see everything."
+   "text": "Stand close, dear, and we shall see everything."
   },
   {
    "id": "race.before.waiting/lady/a588ed",
@@ -4351,10 +4414,10 @@
    "text": "Which do you like? I think {rival} much the smartest."
   },
   {
-   "id": "race.before.waiting/lady/8e913d",
+   "id": "race.before.waiting/lady/3534e2",
    "situation": "race.before.waiting",
    "speaker": "lady",
-   "text": "Have the horses all been taken off {street}? I should hope so."
+   "text": "Have the carts all been taken off {street}? I should hope so."
   },
   {
    "id": "race.before.waiting/lady/d29c98",
@@ -4395,10 +4458,10 @@
    }
   },
   {
-   "id": "race.before.waiting/working_man/31c352",
+   "id": "race.before.waiting/working_man/741c9a",
    "situation": "race.before.waiting",
    "speaker": "working_man",
-   "text": "Room for one more along here, if you mind the rope."
+   "text": "Room for one more along here, if you squeeze up."
   },
   {
    "id": "race.before.waiting/working_man/bd9de2",
@@ -4432,16 +4495,16 @@
    }
   },
   {
-   "id": "race.before.waiting/old_woman/5c464b",
+   "id": "race.before.waiting/old_woman/6da8ea",
    "situation": "race.before.waiting",
    "speaker": "old_woman",
-   "text": "I only came for a look. Now I am roped in till it is over."
+   "text": "I only came for a look. Now I am wedged in till it is over."
   },
   {
-   "id": "race.before.waiting/old_woman/b37264",
+   "id": "race.before.waiting/old_woman/ea8b8a",
    "situation": "race.before.waiting",
    "speaker": "old_woman",
-   "text": "My feet ache already and nothing has so much as moved."
+   "text": "All this waiting and nothing has so much as moved."
   },
   {
    "id": "race.before.waiting/old_woman/a51ef8",
@@ -4462,12 +4525,6 @@
    "text": "I say {rival} wins. It looks the fiercest."
   },
   {
-   "id": "race.before.waiting/boy/c2ed8a",
-   "situation": "race.before.waiting",
-   "speaker": "boy",
-   "text": "{oh} I am going to drive one when I am big."
-  },
-  {
    "id": "race.before.waiting/boy/19b40b",
    "situation": "race.before.waiting",
    "speaker": "boy",
@@ -4480,10 +4537,10 @@
    "text": "I like {rival} best. It is the prettiest colour."
   },
   {
-   "id": "race.before.waiting/girl/cbd9fc",
+   "id": "race.before.waiting/girl/791d28",
    "situation": "race.before.waiting",
    "speaker": "girl",
-   "text": "{oh} they have roped {street} off for the motors."
+   "text": "{oh} they have closed {street} for the motors."
   },
   {
    "id": "race.before.waiting/girl/48ebc3",
@@ -4504,16 +4561,10 @@
    "text": "Hold the children by the hand, please, till the last car is through."
   },
   {
-   "id": "race.before.marshal/marshal/5e97c4",
+   "id": "race.before.marshal/marshal/19f28a",
    "situation": "race.before.marshal",
    "speaker": "marshal",
-   "text": "Dogs on a lead or in your arms. No dog runs loose today."
-  },
-  {
-   "id": "race.before.marshal/marshal/3521ef",
-   "situation": "race.before.marshal",
-   "speaker": "marshal",
-   "text": "No horses along {street} until the carnival is over."
+   "text": "Dogs on a lead or in your arms, unless your dog is entered."
   },
   {
    "id": "race.before.marshal/marshal/c77652",
@@ -4570,10 +4621,10 @@
    "text": "Mind the little ones, mothers. Keep a hand on them."
   },
   {
-   "id": "race.before.marshal/constable/d29e2f",
+   "id": "race.before.marshal/constable/f2df9b",
    "situation": "race.before.marshal",
    "speaker": "constable",
-   "text": "Carts and horses keep out of {street} till the last motor is home."
+   "text": "Carts and gigs keep out of {street} till the last entrant is home."
   },
   {
    "id": "race.before.marshal/constable/e23254",
@@ -4592,12 +4643,6 @@
    "situation": "race.before.marshal",
    "speaker": "constable",
    "text": "Stand anywhere you like along {street}, only not the middle of it."
-  },
-  {
-   "id": "race.before.marshal/constable/03c248",
-   "situation": "race.before.marshal",
-   "speaker": "constable",
-   "text": "Riders and drivers, your horses stay off {street} for the present."
   },
   {
    "id": "race.before.sceptic/old_woman/836fd8",
@@ -4636,10 +4681,10 @@
    "text": "A good horse never needed a street closed for it."
   },
   {
-   "id": "race.before.sceptic/farmer/4edf97",
+   "id": "race.before.sceptic/farmer/e3e2a5",
    "situation": "race.before.sceptic",
    "speaker": "farmer",
-   "text": "I came in on business and find {street} roped off for toys."
+   "text": "I came in on business and find {street} shut for toys."
   },
   {
    "id": "race.before.sceptic/farmer/45766d",
@@ -4652,12 +4697,6 @@
    "situation": "race.before.sceptic",
    "speaker": "farmer",
    "text": "Give me a steady mare. She starts first time and wants no benzine."
-  },
-  {
-   "id": "race.before.sceptic/farmer/5d9377",
-   "situation": "race.before.sceptic",
-   "speaker": "farmer",
-   "text": "It will never take the place of the horse. Too many things to go wrong."
   },
   {
    "id": "race.before.sceptic/gentleman/d6ac60",
@@ -4732,12 +4771,6 @@
    "text": "{oh} they're off."
   },
   {
-   "id": "race.start/farmer/c4fc2a",
-   "situation": "race.start",
-   "speaker": "farmer",
-   "text": "{oh} quicker away than a horse."
-  },
-  {
    "id": "race.start/working_man/fd60bb",
    "situation": "race.start",
    "speaker": "working_man",
@@ -4792,12 +4825,6 @@
    "text": "Goodbye, motor cars!"
   },
   {
-   "id": "race.start/marshal/5c10d2",
-   "situation": "race.start",
-   "speaker": "marshal",
-   "text": "{oh} keep behind the rope."
-  },
-  {
    "id": "race.start/marshal/28e643",
    "situation": "race.start",
    "speaker": "marshal",
@@ -4810,10 +4837,10 @@
    "text": "Nobody on the road now, please."
   },
   {
-   "id": "race.pass.watch/gentleman/018112",
+   "id": "race.pass.watch/gentleman/56621c",
    "situation": "race.pass.watch",
    "speaker": "gentleman",
-   "text": "{oh} he took that turn very neatly."
+   "text": "{oh} he handles that machine very neatly."
   },
   {
    "id": "race.pass.watch/gentleman/52622f",
@@ -4870,12 +4897,6 @@
    }
   },
   {
-   "id": "race.pass.watch/lady/0cef1d",
-   "situation": "race.pass.watch",
-   "speaker": "lady",
-   "text": "Was that {rival} just now? They go by so quickly."
-  },
-  {
    "id": "race.pass.watch/farmer/0d813a",
    "situation": "race.pass.watch",
    "speaker": "farmer",
@@ -4918,18 +4939,6 @@
    "text": "Hear that engine? Running as sweet as a nut."
   },
   {
-   "id": "race.pass.watch/working_man/f1a638",
-   "situation": "race.pass.watch",
-   "speaker": "working_man",
-   "text": "He left that turn late. Came round all the same."
-  },
-  {
-   "id": "race.pass.watch/working_man/687bad",
-   "situation": "race.pass.watch",
-   "speaker": "working_man",
-   "text": "I'd not care to stand in front of {rival} at that pace."
-  },
-  {
    "id": "race.pass.watch/old_woman/3bb889",
    "situation": "race.pass.watch",
    "speaker": "old_woman",
@@ -4948,10 +4957,10 @@
    "text": "I would not sit in {car} at that pace for a pension."
   },
   {
-   "id": "race.pass.watch/boy/f5b521",
+   "id": "race.pass.watch/boy/c647c2",
    "situation": "race.pass.watch",
    "speaker": "boy",
-   "text": "{oh} did you see him go round?"
+   "text": "{oh} did you see him go by?"
   },
   {
    "id": "race.pass.watch/boy/ec0a0d",
@@ -4984,22 +4993,16 @@
    "text": "I liked {rival} best going by. It hardly bounced."
   },
   {
-   "id": "race.pass.clap/gentleman/312200",
+   "id": "race.pass.clap/gentleman/5a1e78",
    "situation": "race.pass.clap",
    "speaker": "gentleman",
-   "text": "Nicely taken, {driver}."
+   "text": "Nicely driven, {driver}."
   },
   {
    "id": "race.pass.clap/gentleman/596bcd",
    "situation": "race.pass.clap",
    "speaker": "gentleman",
    "text": "{oh} that was handsomely done."
-  },
-  {
-   "id": "race.pass.clap/gentleman/19759b",
-   "situation": "race.pass.clap",
-   "speaker": "gentleman",
-   "text": "Well driven. Very well driven indeed."
   },
   {
    "id": "race.pass.clap/gentleman/4c58c9",
@@ -5086,16 +5089,16 @@
    "text": "Go on, {driver}!"
   },
   {
-   "id": "race.pass.cheer/boy/893403",
+   "id": "race.pass.cheer/boy/06086a",
    "situation": "race.pass.cheer",
    "speaker": "boy",
-   "text": "More benzine, more benzine!"
+   "text": "More benzine, {driver}!"
   },
   {
-   "id": "race.pass.cheer/boy/d317e5",
+   "id": "race.pass.cheer/boy/97be6e",
    "situation": "race.pass.cheer",
    "speaker": "boy",
-   "text": "Round again, and faster."
+   "text": "Don't slow down, {driver}."
   },
   {
    "id": "race.pass.cheer/girl/bff6ac",
@@ -5200,10 +5203,10 @@
    "text": "{Position}, the Ford. I have kept the tally."
   },
   {
-   "id": "race.pass.player_place/gentleman/e796ea",
+   "id": "race.pass.player_place/gentleman/040df5",
    "situation": "race.pass.player_place",
    "speaker": "gentleman",
-   "text": "{Position}, and nobody near him. Well, well.",
+   "text": "{Position}, and the whole field behind him. Well, well.",
    "when": {
     "position": [
      "first"
@@ -5240,16 +5243,16 @@
    "text": "That's the Ford, running {position}."
   },
   {
-   "id": "race.pass.player_place/farmer/44778b",
+   "id": "race.pass.player_place/farmer/048a72",
    "situation": "race.pass.player_place",
    "speaker": "farmer",
-   "text": "{Position} of the four, if I can still count."
+   "text": "If I can still count, that puts the Ford {position}."
   },
   {
-   "id": "race.pass.player_place/farmer/33c539",
+   "id": "race.pass.player_place/farmer/62321a",
    "situation": "race.pass.player_place",
    "speaker": "farmer",
-   "text": "Out in front, the Ford. {Position}, I'll be bound.",
+   "text": "Out in front, the Ford, and the rest left to follow.",
    "when": {
     "position": [
      "first"
@@ -5307,7 +5310,12 @@
    "id": "race.pass.player_place/boy/ab1cd9",
    "situation": "race.pass.player_place",
    "speaker": "boy",
-   "text": "It's {position}! The Ford is {position}!"
+   "text": "It's {position}! The Ford is {position}!",
+   "when": {
+    "position": [
+     "first"
+    ]
+   }
   },
   {
    "id": "race.pass.player_place/boy/4e5b6a",
@@ -5344,10 +5352,10 @@
    "text": "Is that the Ford? {Position}, then, by my reckoning."
   },
   {
-   "id": "race.pass.player_place/lady/9eb195",
+   "id": "race.pass.player_place/lady/962d74",
    "situation": "race.pass.player_place",
    "speaker": "lady",
-   "text": "Here's the Ford again. {Position}, somebody said."
+   "text": "Here's the Ford. {Position}, somebody said."
   },
   {
    "id": "race.pass.player_place/lady/67c436",
@@ -5444,6 +5452,12 @@
    "text": "{oh} {rival} is fairly flying."
   },
   {
+   "id": "race.pass.rival/working_man/687bad",
+   "situation": "race.pass.rival",
+   "speaker": "working_man",
+   "text": "I'd not care to stand in front of {rival} at that pace."
+  },
+  {
    "id": "race.pass.rival/boy/18091d",
    "situation": "race.pass.rival",
    "speaker": "boy",
@@ -5480,12 +5494,6 @@
    "text": "I waved at {rival}, but he did not see."
   },
   {
-   "id": "race.between/gentleman/445486",
-   "situation": "race.between",
-   "speaker": "gentleman",
-   "text": "{Rival} was a good minute behind, I'd say."
-  },
-  {
    "id": "race.between/gentleman/ca43e4",
    "situation": "race.between",
    "speaker": "gentleman",
@@ -5495,7 +5503,15 @@
    "id": "race.between/gentleman/69b3a0",
    "situation": "race.between",
    "speaker": "gentleman",
-   "text": "The office will be at sixes and sevens when I get back."
+   "text": "The office will be at sixes and sevens when I get back.",
+   "when": {
+    "day": [
+     "weekday",
+     "tuesday",
+     "thursday",
+     "holiday"
+    ]
+   }
   },
   {
    "id": "race.between/gentleman/d599a0",
@@ -5569,12 +5585,6 @@
    "text": "How long till the next one? The cows won't wait for a carnival."
   },
   {
-   "id": "race.between/working_man/969b03",
-   "situation": "race.between",
-   "speaker": "working_man",
-   "text": "My feet were sore before the first motor came by."
-  },
-  {
    "id": "race.between/working_man/a5ab88",
    "situation": "race.between",
    "speaker": "working_man",
@@ -5590,7 +5600,15 @@
    "id": "race.between/working_man/4bd1f1",
    "situation": "race.between",
    "speaker": "working_man",
-   "text": "They'll want me on the wharf first thing, carnival or no carnival."
+   "text": "They'll want me on the wharf first thing, carnival or no carnival.",
+   "when": {
+    "day": [
+     "weekday",
+     "tuesday",
+     "thursday",
+     "holiday"
+    ]
+   }
   },
   {
    "id": "race.between/old_woman/9c8e96",
@@ -5636,12 +5654,6 @@
    "text": "I'm going to drive a motor when I'm grown. Faster than any of them."
   },
   {
-   "id": "race.between/boy/fd9769",
-   "situation": "race.between",
-   "speaker": "boy",
-   "text": "I say {rival} is the fastest. I counted."
-  },
-  {
    "id": "race.between/boy/be786d",
    "situation": "race.between",
    "speaker": "boy",
@@ -5654,10 +5666,10 @@
    "text": "My feet hurt. Can we go and sit by {place_here}?"
   },
   {
-   "id": "race.between/girl/a62e81",
+   "id": "race.between/girl/01905e",
    "situation": "race.between",
    "speaker": "girl",
-   "text": "I liked {rival} best. It's the prettiest colour."
+   "text": "I should like one ride in {rival}, only a slow one."
   },
   {
    "id": "race.between/girl/667ea7",
@@ -5675,10 +5687,10 @@
    }
   },
   {
-   "id": "race.crash.gasp/gentleman/8e23ee",
+   "id": "race.crash.gasp/gentleman/ffe62d",
    "situation": "race.crash.gasp",
    "speaker": "gentleman",
-   "text": "{Oh} a smash."
+   "text": "Good heavens, a smash."
   },
   {
    "id": "race.crash.gasp/gentleman/eba7fe",
@@ -5687,16 +5699,16 @@
    "text": "Good Lord, look out!"
   },
   {
-   "id": "race.crash.gasp/gentleman/504a81",
+   "id": "race.crash.gasp/gentleman/984a60",
    "situation": "race.crash.gasp",
    "speaker": "gentleman",
-   "text": "Great Scott, he's hit."
+   "text": "Great Scott, what was that?"
   },
   {
-   "id": "race.crash.gasp/lady/82ba99",
+   "id": "race.crash.gasp/lady/36613c",
    "situation": "race.crash.gasp",
    "speaker": "lady",
-   "text": "{Oh} look there."
+   "text": "Goodness, look there."
   },
   {
    "id": "race.crash.gasp/lady/f645a0",
@@ -5711,10 +5723,10 @@
    "text": "Oh, did you see?"
   },
   {
-   "id": "race.crash.gasp/farmer/40ba6c",
+   "id": "race.crash.gasp/farmer/eb9fa1",
    "situation": "race.crash.gasp",
    "speaker": "farmer",
-   "text": "{Oh} whoa there!"
+   "text": "Whoa, whoa there!"
   },
   {
    "id": "race.crash.gasp/farmer/4179ff",
@@ -5729,28 +5741,16 @@
    "text": "Hold hard, man!"
   },
   {
-   "id": "race.crash.gasp/working_man/eb33e7",
+   "id": "race.crash.gasp/working_man/e2bfa9",
    "situation": "race.crash.gasp",
    "speaker": "working_man",
-   "text": "{Oh} there she goes."
-  },
-  {
-   "id": "race.crash.gasp/working_man/ffe42f",
-   "situation": "race.crash.gasp",
-   "speaker": "working_man",
-   "text": "{Oh} that's torn it."
+   "text": "Crikey, there she goes."
   },
   {
    "id": "race.crash.gasp/working_man/748553",
    "situation": "race.crash.gasp",
    "speaker": "working_man",
    "text": "Mind yourselves!"
-  },
-  {
-   "id": "race.crash.gasp/working_man/8d7ca9",
-   "situation": "race.crash.gasp",
-   "speaker": "working_man",
-   "text": "He's come a cropper."
   },
   {
    "id": "race.crash.gasp/old_woman/402ad0",
@@ -5771,16 +5771,16 @@
    "text": "Oh, the noise of it."
   },
   {
-   "id": "race.crash.gasp/boy/925174",
+   "id": "race.crash.gasp/boy/341ad3",
    "situation": "race.crash.gasp",
    "speaker": "boy",
-   "text": "{Oh} what a bang!"
+   "text": "Crikey, what a bang!"
   },
   {
-   "id": "race.crash.gasp/boy/543c93",
+   "id": "race.crash.gasp/boy/42848e",
    "situation": "race.crash.gasp",
    "speaker": "boy",
-   "text": "{Oh} he's hit something!"
+   "text": "Crikey, he's hit something!"
   },
   {
    "id": "race.crash.gasp/boy/2c70f0",
@@ -5789,16 +5789,16 @@
    "text": "Look at that."
   },
   {
-   "id": "race.crash.gasp/girl/93396f",
+   "id": "race.crash.gasp/girl/6bf045",
    "situation": "race.crash.gasp",
    "speaker": "girl",
-   "text": "{Oh} it went bang."
+   "text": "Oh, it went bang."
   },
   {
-   "id": "race.crash.gasp/girl/2cded2",
+   "id": "race.crash.gasp/girl/c1a532",
    "situation": "race.crash.gasp",
    "speaker": "girl",
-   "text": "{Oh} is he hurt?"
+   "text": "Oh, is he hurt?"
   },
   {
    "id": "race.crash.gasp/girl/280f54",
@@ -5837,10 +5837,10 @@
    "text": "Keep hold of the children, whatever you do."
   },
   {
-   "id": "race.crash.concern/lady/3ddf8e",
+   "id": "race.crash.concern/lady/bc71a8",
    "situation": "race.crash.concern",
    "speaker": "lady",
-   "text": "Take your time, {driver}. There's no hurry to get up."
+   "text": "Take your time, {driver}. There's no hurry to start again."
   },
   {
    "id": "race.crash.concern/farmer/333fef",
@@ -5855,10 +5855,10 @@
    "text": "Let him be a minute. A man wants air after a knock like that."
   },
   {
-   "id": "race.crash.concern/farmer/99d8b6",
+   "id": "race.crash.concern/farmer/5a7eaf",
    "situation": "race.crash.concern",
    "speaker": "farmer",
-   "text": "Can you stand, {driver}? Here, take my arm."
+   "text": "Stay in your seat, {driver}, till you're sure of yourself."
   },
   {
    "id": "race.crash.concern/working_man/7033ba",
@@ -5879,10 +5879,10 @@
    "text": "Hold on, {driver}, I'm coming over."
   },
   {
-   "id": "race.crash.concern/old_woman/007c23",
+   "id": "race.crash.concern/old_woman/50947f",
    "situation": "race.crash.concern",
    "speaker": "old_woman",
-   "text": "Is he moving? Somebody tell me he's moving."
+   "text": "Is he all right? Somebody tell me he's all right."
   },
   {
    "id": "race.crash.concern/old_woman/71fc7a",
@@ -6025,6 +6025,12 @@
    "text": "That'll be the talk of the wharf by morning."
   },
   {
+   "id": "race.crash.after/working_man/8d7ca9",
+   "situation": "race.crash.after",
+   "speaker": "working_man",
+   "text": "He's come a cropper."
+  },
+  {
    "id": "race.crash.after/old_woman/290866",
    "situation": "race.crash.after",
    "speaker": "old_woman",
@@ -6037,16 +6043,16 @@
    "text": "All that noise and nobody hurt. I call that a mercy."
   },
   {
-   "id": "race.crash.after/old_woman/bc03dc",
+   "id": "race.crash.after/old_woman/368cff",
    "situation": "race.crash.after",
    "speaker": "old_woman",
-   "text": "You'll not get me up in {car}, not for a pension."
+   "text": "You'll not get me up in one of those, not at my age."
   },
   {
-   "id": "race.crash.after/boy/9b22e9",
+   "id": "race.crash.after/boy/075a69",
    "situation": "race.crash.after",
    "speaker": "boy",
-   "text": "{Oh} best bit of the whole day, that was."
+   "text": "{Oh} I never saw anything like that before."
   },
   {
    "id": "race.crash.after/boy/50dea6",
@@ -6169,10 +6175,10 @@
    "text": "Is that the end? I was just beginning to like it."
   },
   {
-   "id": "race.finish/marshal/02397c",
+   "id": "race.finish/marshal/02fc5e",
    "situation": "race.finish",
    "speaker": "marshal",
-   "text": "That is the finish, ladies and gentlemen. Thank you kindly."
+   "text": "That is one home, ladies and gentlemen. Keep back for the rest."
   },
   {
    "id": "race.finish/marshal/057fb4",
@@ -6181,16 +6187,16 @@
    "text": "Over the line, {driver}. Bring her in gently now."
   },
   {
-   "id": "race.finish/marshal/43c80a",
+   "id": "race.finish/marshal/d59eb6",
    "situation": "race.finish",
    "speaker": "marshal",
-   "text": "The trial is over. Stay off the road till I give the word."
+   "text": "Stay off the road till I give the word. There may be more to come."
   },
   {
-   "id": "race.finish/marshal/241b52",
+   "id": "race.finish/marshal/625d68",
    "situation": "race.finish",
    "speaker": "marshal",
-   "text": "{Oh} that will do. The Motor Carnival is run."
+   "text": "{Oh} that will do nicely. Clear the line, {driver}."
   },
   {
    "id": "race.after/gentleman/050a4b",
@@ -6305,7 +6311,15 @@
    "id": "race.after/working_man/267ee1",
    "situation": "race.after",
    "speaker": "working_man",
-   "text": "That's that, then. Back to honest work in the morning."
+   "text": "That's that, then. Back to honest work in the morning.",
+   "when": {
+    "day": [
+     "weekday",
+     "tuesday",
+     "thursday",
+     "holiday"
+    ]
+   }
   },
   {
    "id": "race.after/working_man/27a999",
@@ -6455,10 +6469,10 @@
    "text": "Was that all of it? {Street} looks so ordinary now."
   },
   {
-   "id": "race.child/boy/56f9c5",
+   "id": "race.child/boy/3b8385",
    "situation": "race.child",
    "speaker": "boy",
-   "text": "Father, lift me up. All I can see is coats."
+   "text": "Please lift me up. All I can see is coats."
   },
   {
    "id": "race.child/boy/bdc504",
@@ -6479,16 +6493,16 @@
    "text": "Let me through to the front. I'm only small."
   },
   {
-   "id": "race.child/girl/2b3249",
+   "id": "race.child/girl/5e9a07",
    "situation": "race.child",
    "speaker": "girl",
-   "text": "Mother, I can't see anything but backs."
+   "text": "I can't see anything but backs."
   },
   {
-   "id": "race.child/girl/b8e725",
+   "id": "race.child/girl/372015",
    "situation": "race.child",
    "speaker": "girl",
-   "text": "Mum, can I go to the front? I'll stand ever so still."
+   "text": "Can I go to the front? I'll stand ever so still."
   },
   {
    "id": "race.child/girl/30d7d6",
@@ -6564,6 +6578,96 @@
    "text": "Keep hold of my skirt, {child}, and you'll not get lost."
   },
   {
+   "id": "race.pass.entrant/gentleman/207f88",
+   "situation": "race.pass.entrant",
+   "speaker": "gentleman",
+   "text": "{Oh} {entrant} is entered too. The Council has a sense of humour."
+  },
+  {
+   "id": "race.pass.entrant/gentleman/c4e54f",
+   "situation": "race.pass.entrant",
+   "speaker": "gentleman",
+   "text": "My money would be on {entrant}, if I were a betting man."
+  },
+  {
+   "id": "race.pass.entrant/lady/20bc2c",
+   "situation": "race.pass.entrant",
+   "speaker": "lady",
+   "text": "Do look, here comes {entrant}. Bless its heart."
+  },
+  {
+   "id": "race.pass.entrant/lady/280207",
+   "situation": "race.pass.entrant",
+   "speaker": "lady",
+   "text": "I shall clap for {entrant}. It asked for none of this."
+  },
+  {
+   "id": "race.pass.entrant/farmer/4d50b0",
+   "situation": "race.pass.entrant",
+   "speaker": "farmer",
+   "text": "{Entrant} has more sense than the lot of them."
+  },
+  {
+   "id": "race.pass.entrant/farmer/1577d8",
+   "situation": "race.pass.entrant",
+   "speaker": "farmer",
+   "text": "Now there is an entrant I understand. Go on, {entrant}."
+  },
+  {
+   "id": "race.pass.entrant/working_man/ed4bbb",
+   "situation": "race.pass.entrant",
+   "speaker": "working_man",
+   "text": "Here's {entrant}. No benzine in that one."
+  },
+  {
+   "id": "race.pass.entrant/working_man/0a3bfb",
+   "situation": "race.pass.entrant",
+   "speaker": "working_man",
+   "text": "Put {entrant} down for a place. Stranger things have happened."
+  },
+  {
+   "id": "race.pass.entrant/old_woman/67d82f",
+   "situation": "race.pass.entrant",
+   "speaker": "old_woman",
+   "text": "{Entrant}, in a motor trial. I have lived too long."
+  },
+  {
+   "id": "race.pass.entrant/old_woman/ae42a2",
+   "situation": "race.pass.entrant",
+   "speaker": "old_woman",
+   "text": "At least {entrant} does not smell of benzine."
+  },
+  {
+   "id": "race.pass.entrant/boy/3659d4",
+   "situation": "race.pass.entrant",
+   "speaker": "boy",
+   "text": "{Oh} it's {entrant}! Go on, you beauty!"
+  },
+  {
+   "id": "race.pass.entrant/boy/a0b790",
+   "situation": "race.pass.entrant",
+   "speaker": "boy",
+   "text": "I want {entrant} to win. Can it win?"
+  },
+  {
+   "id": "race.pass.entrant/girl/5250b7",
+   "situation": "race.pass.entrant",
+   "speaker": "girl",
+   "text": "{Oh} look, {entrant}. It thinks it's a motor car."
+  },
+  {
+   "id": "race.pass.entrant/girl/84aa82",
+   "situation": "race.pass.entrant",
+   "speaker": "girl",
+   "text": "Can we take {entrant} home after?"
+  },
+  {
+   "id": "race.start/farmer/e099be",
+   "situation": "race.start",
+   "speaker": "farmer",
+   "text": "Well, that's set them going."
+  },
+  {
    "id": "sunday.morning/gentleman/3947ca",
    "situation": "sunday.morning",
    "speaker": "gentleman",
@@ -6576,10 +6680,10 @@
    "text": "Not a shop open and not a train running. You can hear the sea."
   },
   {
-   "id": "sunday.morning/gentleman/32cc77",
+   "id": "sunday.morning/gentleman/cc55aa",
    "situation": "sunday.morning",
    "speaker": "gentleman",
-   "text": "I did not expect {weather_now} on a Sunday."
+   "text": "The walk home is the best of a Sunday. Nobody is in a hurry."
   },
   {
    "id": "sunday.morning/gentleman/98b7cd",
@@ -6762,16 +6866,16 @@
    "text": "A horse gets his day of rest. Seems {car} gets none."
   },
   {
-   "id": "sunday.car/farmer/d922d2",
+   "id": "sunday.car/farmer/94777b",
    "situation": "sunday.car",
    "speaker": "farmer",
-   "text": "Well, it frightens nothing today. Every horse in town is in his paddock."
+   "text": "He'll frighten fewer horses today, at least. Most are in the paddock."
   },
   {
-   "id": "sunday.car/farmer/10b334",
+   "id": "sunday.car/farmer/c56683",
    "situation": "sunday.car",
    "speaker": "farmer",
-   "text": "{Oh} he'll have the road to himself, I'll give him that."
+   "text": "He'll have the road to himself today, I'll give him that."
   },
   {
    "id": "rain.shelter/gentleman/3e9dc1",
@@ -6792,10 +6896,10 @@
    "text": "Room for one more under here, if we all breathe in."
   },
   {
-   "id": "rain.shelter/gentleman/461717",
+   "id": "rain.shelter/gentleman/c8a96d",
    "situation": "rain.shelter",
    "speaker": "gentleman",
-   "text": "I had business across the street {daypart}. It can wait."
+   "text": "I had business across the street. It can wait till this stops."
   },
   {
    "id": "rain.shelter/lady/1e055f",
@@ -6843,7 +6947,15 @@
    "id": "rain.shelter/old_woman/e5b3d8",
    "situation": "rain.shelter",
    "speaker": "old_woman",
-   "text": "My washing is on the line. It was nearly dry, too."
+   "text": "My washing is on the line. It was nearly dry, too.",
+   "when": {
+    "day": [
+     "weekday",
+     "tuesday",
+     "thursday",
+     "saturday"
+    ]
+   }
   },
   {
    "id": "rain.shelter/old_woman/af4cb2",
@@ -6930,12 +7042,6 @@
    "text": "I've worked in worse. Not much worse, mind."
   },
   {
-   "id": "rain.walk/working_man/61494b",
-   "situation": "rain.walk",
-   "speaker": "working_man",
-   "text": "Wet through by now, so there's no call to hurry."
-  },
-  {
    "id": "rain.walk/boy/8eb3ef",
    "situation": "rain.walk",
    "speaker": "boy",
@@ -6948,16 +7054,10 @@
    "text": "I can't get any wetter, so I'm going through the middle."
   },
   {
-   "id": "rain.walk/boy/cad26d",
-   "situation": "rain.walk",
-   "speaker": "boy",
-   "text": "{Oh} race you to the corner. Last one's a wet hen."
-  },
-  {
-   "id": "rain.walk/girl/ece9ff",
+   "id": "rain.walk/girl/bd5c23",
    "situation": "rain.walk",
    "speaker": "girl",
-   "text": "{Oh} the rain's gone down my neck."
+   "text": "The rain's gone right down my neck."
   },
   {
    "id": "rain.walk/girl/adc72b",
@@ -6966,10 +7066,10 @@
    "text": "Mother said it would rain and I said it wouldn't."
   },
   {
-   "id": "rain.walk/girl/5d76c5",
+   "id": "rain.walk/girl/952b07",
    "situation": "rain.walk",
    "speaker": "girl",
-   "text": "{Oh} my boots are squelching. Listen."
+   "text": "My boots are squelching. Listen."
   },
   {
    "id": "evening.dusk/gentleman/280872",
@@ -6981,7 +7081,18 @@
    "id": "evening.dusk/gentleman/da188a",
    "situation": "evening.dusk",
    "speaker": "gentleman",
-   "text": "The lamps are lit and the ledgers shut. Home to tea."
+   "text": "The lamps are lit and the ledgers shut. Home to tea.",
+   "when": {
+    "day": [
+     "weekday",
+     "tuesday",
+     "thursday",
+     "saturday"
+    ],
+    "daypart": [
+     "evening"
+    ]
+   }
   },
   {
    "id": "evening.dusk/gentleman/f368ec",
@@ -6996,16 +7107,27 @@
    "text": "Mind the dark between the lamps, {driver}. People step out of it."
   },
   {
-   "id": "evening.dusk/lady/053ede",
+   "id": "evening.dusk/lady/2e42fb",
    "situation": "evening.dusk",
    "speaker": "lady",
-   "text": "{Greeting}. Doesn't the street look kind by lamplight?"
+   "text": "Doesn't the street look kind by lamplight? {Greeting}."
   },
   {
    "id": "evening.dusk/lady/6752bc",
    "situation": "evening.dusk",
    "speaker": "lady",
-   "text": "I must get home. Tea won't lay itself."
+   "text": "I must get home. Tea won't lay itself.",
+   "when": {
+    "day": [
+     "weekday",
+     "tuesday",
+     "thursday",
+     "saturday"
+    ],
+    "daypart": [
+     "evening"
+    ]
+   }
   },
   {
    "id": "evening.dusk/lady/501599",
@@ -7059,7 +7181,18 @@
    "id": "evening.dusk/working_man/91f90a",
    "situation": "evening.dusk",
    "speaker": "working_man",
-   "text": "That's me finished, {driver}, and not a minute early."
+   "text": "That's me finished, {driver}, and not a minute early.",
+   "when": {
+    "day": [
+     "weekday",
+     "tuesday",
+     "thursday",
+     "saturday"
+    ],
+    "daypart": [
+     "evening"
+    ]
+   }
   },
   {
    "id": "evening.dusk/working_man/95af02",
@@ -7071,7 +7204,18 @@
    "id": "evening.dusk/working_man/32c714",
    "situation": "evening.dusk",
    "speaker": "working_man",
-   "text": "Knock off, wash, tea, bed. Then the whole thing again."
+   "text": "Knock off, wash, tea, bed. Then the whole thing again.",
+   "when": {
+    "day": [
+     "weekday",
+     "tuesday",
+     "thursday",
+     "saturday"
+    ],
+    "daypart": [
+     "evening"
+    ]
+   }
   },
   {
    "id": "evening.dusk/working_man/8f9c50",
@@ -7095,13 +7239,18 @@
    "id": "saturday.evening/gentleman/1118fc",
    "situation": "saturday.evening",
    "speaker": "gentleman",
-   "text": "They've kept {trade} lit till all hours. Somebody means to sell something."
+   "text": "They've kept {trade} lit till all hours. Somebody means to sell something.",
+   "when": {
+    "lamps": [
+     "lit"
+    ]
+   }
   },
   {
-   "id": "saturday.evening/lady/9fe02d",
+   "id": "saturday.evening/lady/dd57ac",
    "situation": "saturday.evening",
    "speaker": "lady",
-   "text": "I've spent the housekeeping and I've not been near {trade} yet."
+   "text": "I've spent the housekeeping and the list is only half crossed off."
   },
   {
    "id": "saturday.evening/lady/798b1b",
@@ -7138,12 +7287,6 @@
    "situation": "saturday.evening",
    "speaker": "boy",
    "text": "I've a penny to spend and all of {street} to spend it in."
-  },
-  {
-   "id": "saturday.evening/boy/1df6ab",
-   "situation": "saturday.evening",
-   "speaker": "boy",
-   "text": "We've walked up one side and down the other four times now."
   },
   {
    "id": "saturday.evening/boy/a8c2b8",
@@ -7309,16 +7452,16 @@
    "text": "I've been up since four, {driver}. This is the middle of my day."
   },
   {
-   "id": "early.morning/farmer/ab11a6",
+   "id": "early.morning/farmer/471647",
    "situation": "early.morning",
    "speaker": "farmer",
-   "text": "Milk's about, I see. Somebody else has been up as long as I have."
+   "text": "Milk's about by now, I'd say. Somebody else has been up as long as I have."
   },
   {
-   "id": "early.morning/farmer/148854",
+   "id": "early.morning/farmer/3c5cf5",
    "situation": "early.morning",
    "speaker": "farmer",
-   "text": "You will know by noon what {weather_now} means to do, {driver}."
+   "text": "By noon we'll know if {weather_now} means to stay, {driver}."
   },
   {
    "id": "early.morning/lady/d24980",
@@ -7357,10 +7500,10 @@
    "text": "It's too early for talking, {driver}. Even the dogs think so."
   },
   {
-   "id": "early.morning/boy/fcbcc1",
+   "id": "early.morning/boy/ce0b13",
    "situation": "early.morning",
    "speaker": "boy",
-   "text": "You're up before my father, {driver}, and he bakes the bread."
+   "text": "You're up nearly as early as my father, {driver}, and he bakes the bread."
   },
   {
    "id": "night.late/constable/ee2f0e",
@@ -7417,10 +7560,10 @@
    "text": "Missed my tea and near enough missed my supper. Long day."
   },
   {
-   "id": "night.late/gentleman/d2d96c",
+   "id": "night.late/gentleman/db434d",
    "situation": "night.late",
    "speaker": "gentleman",
-   "text": "I stayed too long over the accounts. Not a soul about."
+   "text": "I stayed too long over the accounts. The figures will keep till morning."
   },
   {
    "id": "night.late/gentleman/0a3299",
@@ -7453,10 +7596,10 @@
    "text": "{Oh} a motor on the wharf. We'll be loading those next."
   },
   {
-   "id": "wharf.work/working_man/bf7544",
+   "id": "wharf.work/working_man/757f44",
    "situation": "wharf.work",
    "speaker": "working_man",
-   "text": "Two hundred sacks before smoko and my back knows every one."
+   "text": "Two hundred sacks before smoke-oh and my back knows every one."
   },
   {
    "id": "wharf.work/working_man/e9f00f",
@@ -7483,10 +7626,10 @@
    "text": "When the steamer's in there's no such thing as knocking off."
   },
   {
-   "id": "wharf.work/working_man/716ec4",
+   "id": "wharf.work/working_man/504193",
    "situation": "wharf.work",
    "speaker": "working_man",
-   "text": "{Oh} mind your wheels, {driver}. These planks were laid for boots."
+   "text": "Mind your wheels, {driver}. These planks are used to drays, not motors."
   },
   {
    "id": "wharf.work/working_man/2981fb",
@@ -7495,10 +7638,10 @@
    "text": "No smoking near the grain, {driver}, and no motoring near me."
   },
   {
-   "id": "wharf.work/working_man/f394b7",
+   "id": "wharf.work/working_man/a6eaa5",
    "situation": "wharf.work",
    "speaker": "working_man",
-   "text": "Coal dust in my tea, coal dust in my bed. It's a living."
+   "text": "Coal dust in my tea, coal dust in my bed. It's a wage."
   },
   {
    "id": "wharf.work/working_man/daac45",
@@ -7558,7 +7701,12 @@
    "id": "warehouse.work/working_man/2f8a3d",
    "situation": "warehouse.work",
    "speaker": "working_man",
-   "text": "A dray to load before dinner. There's always a dray to load before dinner."
+   "text": "A dray to load before dinner. There's always a dray to load before dinner.",
+   "when": {
+    "daypart": [
+     "morning"
+    ]
+   }
   },
   {
    "id": "warehouse.work/working_man/dfc8c3",
@@ -7621,10 +7769,15 @@
    "text": "Somebody has counted these sacks twice and got two answers."
   },
   {
-   "id": "country.road/farmer/dbc288",
+   "id": "country.road/farmer/d89374",
    "situation": "country.road",
    "speaker": "farmer",
-   "text": "{Greeting}, {driver}. You're a long way from a blacksmith."
+   "text": "You're a long way from a blacksmith, {driver}. {Greeting}.",
+   "when": {
+    "zone": [
+     "country"
+    ]
+   }
   },
   {
    "id": "country.road/farmer/df05e7",
@@ -7654,7 +7807,13 @@
    "id": "country.road/farmer/ceff1f",
    "situation": "country.road",
    "speaker": "farmer",
-   "text": "{Weather_now} won't hurt the paddocks, whatever it does to you."
+   "text": "{Weather_now} won't hurt the paddocks, whatever it does to you.",
+   "when": {
+    "weather": [
+     "rainy",
+     "windy"
+    ]
+   }
   },
   {
    "id": "country.road/farmer/b8547c",
@@ -7673,10 +7832,8 @@
    "speaker": "farmer",
    "text": "We start cutting the oats next week, if the weather holds.",
    "when": {
-    "season": [
-     "summer",
-     "autumn"
-    ]
+    "date_from": "1914-01-20",
+    "date_to": "1914-02-28"
    }
   },
   {
@@ -7728,16 +7885,19 @@
    "text": "Father's been as far as Timaru. He says it's much the same."
   },
   {
-   "id": "war.news/gentleman/fd5e14",
+   "id": "war.news/gentleman/29dc37",
    "situation": "war.news",
    "speaker": "gentleman",
-   "text": "They posted the bulletin and the whole street went quiet."
+   "text": "I stood an hour at the bulletin board and came away no wiser."
   },
   {
    "id": "war.news/gentleman/cfb10f",
    "situation": "war.news",
    "speaker": "gentleman",
-   "text": "It is war, then. We shall all know someone who goes."
+   "text": "It is war, then. We shall all know someone who goes.",
+   "when": {
+    "date_to": "1914-08-12"
+   }
   },
   {
    "id": "war.news/gentleman/ad8bba",
@@ -7848,16 +8008,16 @@
    "text": "He'll want a strong cup of tea and a long sit down."
   },
   {
-   "id": "tipsy.passer/old_woman/42bbf7",
+   "id": "tipsy.passer/old_woman/16f34a",
    "situation": "tipsy.passer",
    "speaker": "old_woman",
-   "text": "That was never lemonade. {Oh} and him so polite with it."
+   "text": "{Oh} that was not lemonade. And him so polite with it."
   },
   {
-   "id": "tipsy.passer/gentleman/733780",
+   "id": "tipsy.passer/gentleman/199853",
    "situation": "tipsy.passer",
    "speaker": "gentleman",
-   "text": "{Oh} the south train brought more than the mail tonight."
+   "text": "{Oh} the south train brought more than the mail this week."
   },
   {
    "id": "tipsy.passer/gentleman/887356",
@@ -7978,10 +8138,10 @@
    "rude": true
   },
   {
-   "id": "rude.granny/old_woman/9f4133",
+   "id": "rude.granny/old_woman/f94053",
    "situation": "rude.granny",
    "speaker": "old_woman",
-   "text": "Eyes on the sky, everybody, and keep them there.",
+   "text": "Eyes on your boots, everybody, and keep them there.",
    "rude": true
   },
   {
@@ -8027,10 +8187,10 @@
    "rude": true
   },
   {
-   "id": "rude.earthy/working_man/eacb2c",
+   "id": "rude.earthy/working_man/23725b",
    "situation": "rude.earthy",
    "speaker": "working_man",
-   "text": "My long underwear's been on the line so long the neighbours salute it.",
+   "text": "My flannels have been on the line so long the neighbours salute them.",
    "rude": true
   },
   {
@@ -8062,17 +8222,10 @@
    "rude": true
   },
   {
-   "id": "rude.earthy/boy/a26a14",
+   "id": "rude.earthy/boy/a1e973",
    "situation": "rude.earthy",
    "speaker": "boy",
-   "text": "{Oh} {car} smells worse than a horse and grows no roses.",
-   "rude": true
-  },
-  {
-   "id": "rude.earthy/boy/bdbbf6",
-   "situation": "rude.earthy",
-   "speaker": "boy",
-   "text": "The wind took Father's long underwear over the fence. I had to ask for it back.",
+   "text": "The wind took Father's drawers over the fence. I had to ask for them back.",
    "rude": true
   },
   {
@@ -8090,10 +8243,10 @@
    "rude": true
   },
   {
-   "id": "rude.earthy/farmer/f8c1c1",
+   "id": "rude.earthy/farmer/c2823b",
    "situation": "rude.earthy",
    "speaker": "farmer",
-   "text": "{Oh} watch where you tread on a sale day. I'll say no more.",
+   "text": "Watch where you tread on a sale day. I'll say no more.",
    "rude": true
   }
  ]

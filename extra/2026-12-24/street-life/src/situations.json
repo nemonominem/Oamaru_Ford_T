@@ -1,199 +1,1852 @@
 {
-  "about": "Source table for the line bank. One row per situation: when it may be spoken, by whom, and which slots a line may carry. build.py reads this file plus src/parts/*.json and writes lines.json and lines.md. Tags: V verified in HISTORY.md, D design.",
-  "repeat": {
-    "line_s": 600,
-    "speaker_s": 45,
-    "slot_value_twice_running": false,
-    "ambient_gap_s": 9.5,
-    "note": "Seconds of play. line_s: one line id is not spoken again inside this time. speaker_s: one person does not speak again inside this time. Each situation adds its own gap (gap_s). ambient_gap_s is today's gap in OamaruViewport.tsx and stays."
+ "about": "Source table for the line bank. One row per situation: when it may be spoken, by whom, and which slots a line may carry. build.py reads this file plus src/parts/*.json and writes lines.json and lines.md. Tags: V verified in HISTORY.md, D design.",
+ "repeat": {
+  "line_s": 600,
+  "speaker_s": 45,
+  "slot_value_twice_running": false,
+  "ambient_gap_s": 9.5,
+  "note": "Seconds of play. line_s: one line id is not spoken again inside this time. speaker_s: one person does not speak again inside this time. Each situation adds its own gap (gap_s). ambient_gap_s is today's gap in OamaruViewport.tsx and stays."
+ },
+ "speakers": {
+  "gentleman": {
+   "who": "clerk, bank man, shopkeeper, professional man in a suit",
+   "voice_today": "gentleman",
+   "voice_proposed": "gentleman"
   },
-  "speakers": {
-    "gentleman": { "who": "clerk, bank man, shopkeeper, professional man in a suit", "voice_today": "gentleman", "voice_proposed": "gentleman" },
-    "lady": { "who": "woman shopping or walking, long skirt and hat", "voice_today": "lady", "voice_proposed": "lady" },
-    "farmer": { "who": "farmer in town or at his gate, felt hat and boots", "voice_today": "dockworker", "voice_proposed": "farmer (new role: NZ accent first, slower)" },
-    "working_man": { "who": "carter, storeman, wharf hand, labourer", "voice_today": "dockworker", "voice_proposed": "dockworker" },
-    "old_woman": { "who": "elderly woman, the 'granny' of C-105", "voice_today": "lady", "voice_proposed": "granny (new role: lower pitch, slower)" },
-    "boy": { "who": "schoolboy or delivery boy", "voice_today": "schoolboy", "voice_proposed": "schoolboy" },
-    "girl": { "who": "schoolgirl", "voice_today": "schoolboy", "voice_proposed": "schoolgirl (new role)" },
-    "newsboy": { "who": "boy selling the evening paper", "voice_today": "newsboy", "voice_proposed": "newsboy" },
-    "constable": { "who": "the beat constable; not Constable Finch's scripted lines", "voice_today": "constable", "voice_proposed": "constable" },
-    "marshal": { "who": "the race marshal or a flagman at a corner", "voice_today": "constable", "voice_proposed": "gentleman, raised voice" }
+  "lady": {
+   "who": "woman shopping or walking, long skirt and hat",
+   "voice_today": "lady",
+   "voice_proposed": "lady"
   },
-  "slots": {
-    "street": {
-      "source": "the named street the speaker stands in (terrain.ts street under the speaker's feet); a line with this slot is not offered when the speaker is on no named street",
-      "values": ["Thames Street", "Harbour Street", "Tyne Street", "Itchen Street", "Severn Street", "the Esplanade"]
-    },
-    "place_here": {
-      "source": "spoken name of the nearest landmark within 40 m of the speaker (map from oamaruTraffic.ts cluster labels and oamaruWorld.ts buildings); not offered when none is near",
-      "values": ["the Criterion", "the Post Office", "the Town Hall", "the Opera House", "the Courthouse", "the Athenaeum", "the Loan and Mercantile", "the Harbour Board office", "the Bank of New South Wales", "the National Bank", "the Union Bank", "the Star and Garter", "Sumpter Wharf", "the flour mill", "the signal station", "the Troopers' Memorial", "the railway crossing"]
-    },
-    "place_far": {
-      "source": "a verified landmark more than 60 m from the speaker (gossip about a place elsewhere is allowed, ISSUES.md C-134)",
-      "values": ["the Post Office", "the Town Hall", "the Opera House", "the Courthouse", "the Criterion", "Sumpter Wharf", "the breakwater", "the Harbour Board office", "the Loan and Mercantile", "Cape Wanbrow", "the railway crossing"]
-    },
-    "trade": {
-      "source": "trade of the nearest shopfront within 15 m (shopfrontPlan.ts and the hanging signs in oamaruWorld.ts); trade words only, never a firm's name",
-      "values": ["the draper's", "the bootmaker's", "the saddler's", "the chemist's", "the tailor's", "the jeweller's", "the fishmonger's", "the confectioner's", "the tea rooms", "the cycle shop", "the tobacconist's", "the watchmaker's", "the furniture shop", "the hairdresser's"]
-    },
-    "car": {
-      "source": "free choice",
-      "values": ["the motor", "that motor", "the motor car", "that motor car", "the Ford", "that Ford", "the machine", "that contraption"]
-    },
-    "rival": {
-      "source": "colour of the rival that is passing or passed last (oamaruTraffic.ts rival table)",
-      "values": ["the burgundy car", "the navy car", "the green car"]
-    },
-    "position": {
-      "source": "the player's place in the race standing",
-      "values": ["first", "second", "third", "last"]
-    },
-    "driver": {
-      "source": "form of address, by speaker kind",
-      "by_speaker": {
-        "gentleman": ["sir", "driver", "my good man"],
-        "lady": ["sir", "driver", "young man"],
-        "farmer": ["driver", "mister", "friend"],
-        "working_man": ["driver", "mister", "boss"],
-        "old_woman": ["young man", "sir", "driver"],
-        "boy": ["mister", "sir"],
-        "girl": ["mister", "sir"],
-        "newsboy": ["mister", "sir"],
-        "constable": ["sir", "driver"],
-        "marshal": ["driver", "sir"]
-      }
-    },
-    "oh": {
-      "source": "opening exclamation, by speaker kind",
-      "by_speaker": {
-        "gentleman": ["I say,", "By Jove,", "Well now,", "Upon my word,"],
-        "lady": ["My word,", "Goodness,", "Well I never,", "Dear me,"],
-        "farmer": ["By crikey,", "Well now,", "My word,", "I'll be blowed,"],
-        "working_man": ["Crikey,", "Strike me,", "By gum,", "Well,"],
-        "old_woman": ["Mercy,", "Dear me,", "Gracious,", "Well I never,"],
-        "boy": ["Crikey,", "Golly,", "I say,", "Cripes,"],
-        "girl": ["Golly,", "My word,", "Oh,", "Look,"],
-        "newsboy": ["Crikey,", "Cripes,", "I say,"],
-        "constable": ["Now then,", "Well now,"],
-        "marshal": ["Now then,", "Steady,"]
-      }
-    },
-    "greeting": {
-      "source": "hour of the game clock",
-      "by_daypart": {
-        "early": ["Morning", "Good morning", "You're about early"],
-        "morning": ["Morning", "Good morning", "Good day"],
-        "midday": ["Good day", "Afternoon", "Good afternoon"],
-        "afternoon": ["Afternoon", "Good afternoon", "Good day"],
-        "evening": ["Evening", "Good evening"],
-        "night": ["Evening", "Good evening", "Good night to you"]
-      }
-    },
-    "daypart": {
-      "source": "hour of the game clock",
-      "by_daypart": {
-        "early": ["this morning", "so early"],
-        "morning": ["this morning"],
-        "midday": ["today"],
-        "afternoon": ["this afternoon"],
-        "evening": ["this evening"],
-        "night": ["tonight"]
-      }
-    },
-    "weekday": {
-      "source": "climate.ts get1914CalendarInfo(dayOfYear).weekday",
-      "values": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
-    },
-    "weather_now": {
-      "source": "WeatherType of the game (types.ts), a noun phrase that fits after 'in', 'for' or as a subject",
-      "by_weather": {
-        "sunny": ["this sunshine", "such a fine day", "this grand weather"],
-        "cloudy": ["this grey sky", "such a dull day", "this heavy sky"],
-        "rainy": ["this rain", "all this wet", "such a soaking"],
-        "windy": ["this wind", "such a blow", "this wind off the sea"],
-        "snowy": ["this snow", "such bitter cold", "this hard weather"]
-      }
-    },
-    "child": {
-      "source": "free choice; common 1914 first names that belong to no character of the game",
-      "values": ["Jack", "Elsie", "Bert", "Nellie", "Rose", "Fred", "May", "Harry", "Doris", "Ernie"]
-    },
-    "dog": {
-      "source": "free choice; not Shep, who is a character",
-      "values": ["Rover", "Tip", "Jess", "Glen", "Mac", "Fly", "Rex", "Laddie"]
-    }
+  "farmer": {
+   "who": "farmer in town or at his gate, felt hat and boots",
+   "voice_today": "dockworker",
+   "voice_proposed": "farmer (new role: NZ accent first, slower)"
   },
-  "gate_values": {
-    "mode": ["pre-race", "race"],
-    "race_phase": ["before", "start", "running", "finished"],
-    "day": ["weekday", "tuesday", "thursday", "saturday", "sunday", "holiday"],
-    "daypart": ["early", "morning", "midday", "afternoon", "evening", "night"],
-    "weather": ["sunny", "cloudy", "rainy", "windy", "snowy"],
-    "road": ["dust", "dry", "wet", "mud", "frost"],
-    "season": ["summer", "autumn", "winter", "spring"],
-    "zone": ["thames", "warehouse", "wharf", "residential", "wanbrow", "country"],
-    "feature": ["temperance_hall", "rude_gags", "piper_launched"],
-    "position": ["first", "second", "third", "last"],
-    "date_from": "ISO date in 1914, for facts that start on a day",
-    "date_to": "ISO date in 1914"
+  "working_man": {
+   "who": "carter, storeman, wharf hand, labourer",
+   "voice_today": "dockworker",
+   "voice_proposed": "dockworker"
   },
-  "situations": {
-    "day.greet_driver": { "group": "A", "title": "Greeting the driver", "trigger": "ordinary day; the car passes within 8 m at walking pace or stands with the engine running; the speaker has turned to it", "gate": { "mode": ["pre-race"] }, "gap_s": 40, "speakers": ["gentleman", "lady", "farmer", "working_man", "old_woman", "boy"], "slots": ["greeting", "driver", "weather_now", "car", "oh"], "min": 12 },
-    "day.car_remark": { "group": "A", "title": "A remark about the motor car, to a companion", "trigger": "ordinary day; the car passes within 20 m; the speaker is in a pair or group and has watched it", "gate": { "mode": ["pre-race"] }, "gap_s": 30, "speakers": ["gentleman", "lady", "farmer", "working_man", "old_woman", "boy", "girl"], "slots": ["car", "oh", "street"], "min": 14 },
-    "day.car_stopped": { "group": "A", "title": "Curiosity about the standing car", "trigger": "ordinary day; the car has stood still for 6 s within 6 m of the speaker", "gate": { "mode": ["pre-race"] }, "gap_s": 35, "speakers": ["boy", "girl", "farmer", "gentleman", "working_man"], "slots": ["driver", "car", "oh"], "min": 10 },
-    "day.too_close": { "group": "A", "title": "Passed too close, mild", "trigger": "ordinary day; the car passes within 1.5 m of the kerb where the speaker stands, below the scolding thresholds of badDriving.ts", "gate": { "mode": ["pre-race"] }, "gap_s": 25, "speakers": ["lady", "gentleman", "old_woman", "working_man"], "slots": ["driver", "oh"], "min": 10 },
-    "day.step_back": { "group": "A", "title": "Stepping back from the kerb", "trigger": "the speaker steps back because the car is coming close; said to a companion", "gate": {}, "gap_s": 30, "speakers": ["lady", "old_woman", "gentleman", "working_man"], "slots": ["car", "oh"], "min": 8 },
-    "day.dust": { "group": "A", "title": "The dust the car raises", "trigger": "the car passes within 10 m above 10 mph on a dry or dusty road", "gate": { "road": ["dust", "dry"], "weather": ["sunny", "cloudy", "windy"] }, "gap_s": 60, "speakers": ["lady", "old_woman", "gentleman", "working_man"], "slots": ["car", "oh", "driver"], "min": 8 },
-    "day.splash": { "group": "A", "title": "Mud and puddle water from the wheels", "trigger": "the car passes within 4 m above 8 mph on a wet or muddy road", "gate": { "road": ["wet", "mud"] }, "gap_s": 45, "speakers": ["lady", "gentleman", "old_woman", "boy"], "slots": ["driver", "oh", "car"], "min": 8 },
-    "day.horn_once": { "group": "A", "title": "One squeeze of the horn", "trigger": "one horn squeeze within 15 m, below the hornSpam threshold", "gate": {}, "gap_s": 30, "speakers": ["gentleman", "lady", "boy", "working_man", "old_woman"], "slots": ["driver", "oh"], "min": 10 },
-    "day.horse_minder": { "group": "A", "title": "A carter steadying his horse", "trigger": "the car passes within 8 m of a horse cart whose driver is aboard or at the horse's head", "gate": {}, "gap_s": 40, "speakers": ["working_man", "farmer"], "slots": ["driver", "car"], "min": 8 },
-    "day.child_minder": { "group": "A", "title": "An adult minding a child as the car comes", "trigger": "an adult with a child at hand; the car within 15 m and closing", "gate": {}, "gap_s": 40, "speakers": ["lady", "old_woman", "gentleman"], "slots": ["child", "car"], "min": 9 },
-    "day.dog_minder": { "group": "A", "title": "An owner calling a dog in", "trigger": "a person with a dog; the car within 15 m and closing", "gate": {}, "gap_s": 40, "speakers": ["boy", "farmer", "lady", "working_man"], "slots": ["dog", "car"], "min": 8 },
-    "day.child_excited": { "group": "A", "title": "A child sees the car", "trigger": "ordinary day; a child within 25 m of the moving car", "gate": { "mode": ["pre-race"] }, "gap_s": 30, "speakers": ["boy", "girl"], "slots": ["car", "oh", "driver"], "min": 10 },
-    "constable.beat": { "group": "A", "title": "The beat constable, civil", "trigger": "ordinary day; the car passes the beat constable within 8 m, driven properly", "gate": { "mode": ["pre-race"] }, "gap_s": 60, "speakers": ["constable"], "slots": ["greeting", "driver", "street"], "min": 8 },
-    "cyclist.pass": { "group": "A", "title": "A cyclist as the car overtakes", "trigger": "the car overtakes a cyclist within 3 m", "gate": {}, "gap_s": 40, "speakers": ["gentleman", "lady", "boy", "working_man"], "slots": ["driver", "oh"], "min": 8 },
-
-    "talk.weather": { "group": "B", "title": "Two people on the weather", "trigger": "a talking pair; overheard when the car is within 12 m below 12 mph or standing", "parts": ["open", "reply"], "gate": {}, "gap_s": 120, "speakers": ["gentleman", "lady", "farmer", "working_man", "old_woman"], "slots": ["weather_now", "daypart", "weekday"], "min": 16 },
-    "talk.trade": { "group": "B", "title": "Wool, grain, the harvest, the steamer", "trigger": "a talking pair; overheard as above", "parts": ["open", "reply"], "gate": { "zone": ["thames", "warehouse", "wharf"] }, "gap_s": 120, "speakers": ["farmer", "working_man", "gentleman"], "slots": ["place_far", "weekday"], "min": 16 },
-    "talk.shopping": { "group": "B", "title": "At a shop window", "trigger": "a person or pair at a shop window", "parts": ["open", "reply"], "gate": { "zone": ["thames"], "day": ["weekday", "tuesday", "thursday", "saturday"] }, "gap_s": 120, "speakers": ["lady", "old_woman", "girl", "gentleman"], "slots": ["trade"], "min": 14 },
-    "talk.town": { "group": "B", "title": "Town talk", "trigger": "a talking pair", "parts": ["open", "reply"], "gate": { "zone": ["thames", "warehouse", "residential"] }, "gap_s": 120, "speakers": ["gentleman", "lady", "old_woman", "farmer"], "slots": ["place_far", "street"], "min": 16 },
-    "talk.motor": { "group": "B", "title": "Motor cars against horses", "trigger": "a talking pair, 10 to 40 s after the car has passed them", "parts": ["open", "reply"], "gate": { "mode": ["pre-race"] }, "gap_s": 150, "speakers": ["farmer", "gentleman", "working_man", "old_woman"], "slots": ["car"], "min": 14 },
-    "talk.farewell": { "group": "B", "title": "Parting, when a talk ends", "trigger": "a talking pair breaks up at the end of its spell", "gate": {}, "gap_s": 60, "speakers": ["gentleman", "lady", "farmer", "working_man", "old_woman"], "slots": ["daypart", "weekday"], "min": 12 },
-    "newsboy.cry": { "group": "B", "title": "The newsboy's cry", "trigger": "the newsboy at his stand, afternoon and evening; no headline is quoted", "gate": { "daypart": ["afternoon", "evening"], "day": ["weekday", "tuesday", "thursday", "saturday"] }, "gap_s": 50, "speakers": ["newsboy"], "slots": ["driver"], "min": 8 },
-    "shop.doorway": { "group": "B", "title": "A shopkeeper at the door", "trigger": "a shopkeeper sweeping or standing at the door in opening hours", "gate": { "zone": ["thames"], "day": ["weekday", "tuesday", "thursday", "saturday"], "daypart": ["morning", "midday", "afternoon"] }, "gap_s": 90, "speakers": ["gentleman", "lady"], "slots": ["greeting", "driver", "weather_now"], "min": 8 },
-
-    "race.before.waiting": { "group": "C", "title": "Waiting for the start", "trigger": "race day before the flag; people stand and talk; nobody cheers", "gate": { "mode": ["race"], "race_phase": ["before"] }, "gap_s": 25, "speakers": ["gentleman", "lady", "farmer", "working_man", "old_woman", "boy", "girl"], "slots": ["street", "place_here", "weather_now", "rival", "oh"], "min": 18 },
-    "race.before.marshal": { "group": "C", "title": "The marshal and the constable keep the road clear", "trigger": "race day before the flag, at a roped point", "gate": { "mode": ["race"], "race_phase": ["before"] }, "gap_s": 45, "speakers": ["marshal", "constable"], "slots": ["street"], "min": 10 },
-    "race.before.sceptic": { "group": "C", "title": "The ones who do not hold with it", "trigger": "race day before the flag; said to a companion", "gate": { "mode": ["race"], "race_phase": ["before"] }, "gap_s": 60, "speakers": ["old_woman", "farmer", "gentleman"], "slots": ["street", "oh"], "min": 9 },
-    "race.start": { "group": "C", "title": "The flag falls", "trigger": "within sight of the grid, from the flag to 10 s after", "gate": { "mode": ["race"], "race_phase": ["start"] }, "gap_s": 4, "speakers": ["gentleman", "lady", "farmer", "working_man", "boy", "girl", "marshal"], "slots": ["oh"], "min": 12 },
-    "race.pass.watch": { "group": "C", "title": "A car goes by: the watchers", "trigger": "race under way; a racer passes; the speaker is watching, not cheering", "gate": { "mode": ["race"], "race_phase": ["running"] }, "gap_s": 12, "speakers": ["gentleman", "lady", "farmer", "working_man", "old_woman", "boy", "girl"], "slots": ["oh", "car", "rival"], "min": 18 },
-    "race.pass.clap": { "group": "C", "title": "A car goes by: the ones who clap", "trigger": "race under way; a racer passes; the speaker is clapping", "gate": { "mode": ["race"], "race_phase": ["running"] }, "gap_s": 15, "speakers": ["gentleman", "lady", "farmer", "old_woman"], "slots": ["oh", "driver"], "min": 10 },
-    "race.pass.cheer": { "group": "C", "title": "A car goes by: the one in ten who calls out", "trigger": "race under way; a racer passes; the speaker is waving or calling", "gate": { "mode": ["race"], "race_phase": ["running"] }, "gap_s": 15, "speakers": ["boy", "girl", "working_man", "farmer", "gentleman", "lady"], "slots": ["driver", "oh"], "min": 12 },
-    "race.pass.player_place": { "group": "C", "title": "The player's place in the race", "trigger": "race under way; the player passes; the line names the place", "gate": { "mode": ["race"], "race_phase": ["running"] }, "gap_s": 30, "speakers": ["gentleman", "farmer", "working_man", "boy", "lady"], "slots": ["position", "oh"], "min": 10 },
-    "race.pass.rival": { "group": "C", "title": "A rival goes by", "trigger": "race under way; a rival passes the speaker", "gate": { "mode": ["race"], "race_phase": ["running"] }, "gap_s": 20, "speakers": ["gentleman", "lady", "farmer", "working_man", "boy", "girl"], "slots": ["rival", "oh"], "min": 10 },
-    "race.between": { "group": "C", "title": "Between cars", "trigger": "race under way; no racer within reach; people talk among themselves", "gate": { "mode": ["race"], "race_phase": ["running"] }, "gap_s": 20, "speakers": ["gentleman", "lady", "farmer", "working_man", "old_woman", "boy", "girl"], "slots": ["weather_now", "street", "rival", "place_here"], "min": 16 },
-    "race.crash.gasp": { "group": "C", "title": "A crash nearby: the first second", "trigger": "an impact above the crash threshold within 40 m; 0 to 2 s after", "gate": {}, "gap_s": 3, "speakers": ["gentleman", "lady", "farmer", "working_man", "old_woman", "boy", "girl"], "slots": ["oh"], "min": 14 },
-    "race.crash.concern": { "group": "C", "title": "A crash nearby: is anyone hurt", "trigger": "2 to 15 s after a crash within 40 m", "gate": {}, "gap_s": 6, "speakers": ["gentleman", "lady", "farmer", "working_man", "old_woman", "marshal", "constable"], "slots": ["driver"], "min": 14 },
-    "race.crash.after": { "group": "C", "title": "A crash nearby: talking it over", "trigger": "15 to 60 s after a crash within 40 m, once nobody is in danger", "gate": {}, "gap_s": 20, "speakers": ["gentleman", "lady", "farmer", "working_man", "old_woman", "boy"], "slots": ["car", "oh"], "min": 12 },
-    "race.finish": { "group": "C", "title": "The finish", "trigger": "a car crosses the finish line within sight", "gate": { "mode": ["race"], "race_phase": ["finished"] }, "gap_s": 6, "speakers": ["gentleman", "lady", "farmer", "working_man", "boy", "girl", "marshal"], "slots": ["oh", "driver"], "min": 12 },
-    "race.after": { "group": "C", "title": "Going home", "trigger": "after the finish; people drift away", "gate": { "mode": ["race"], "race_phase": ["finished"] }, "gap_s": 30, "speakers": ["gentleman", "lady", "farmer", "working_man", "old_woman", "boy", "girl"], "slots": ["daypart", "weather_now", "street"], "min": 14 },
-    "race.child": { "group": "C", "title": "A child who cannot see", "trigger": "race day; an adult with a child in a crowd", "gate": { "mode": ["race"] }, "gap_s": 45, "speakers": ["boy", "girl", "lady", "gentleman", "old_woman"], "slots": ["child"], "min": 10 },
-
-    "sunday.morning": { "group": "D", "title": "Sunday, walking to or from the service", "trigger": "Sunday; churchgoers on foot. No church is named: none is built yet (MOOD.md G-03)", "gate": { "day": ["sunday"], "daypart": ["morning", "midday", "evening"] }, "gap_s": 90, "speakers": ["gentleman", "lady", "old_woman", "farmer", "girl"], "slots": ["weather_now", "greeting"], "min": 12 },
-    "sunday.car": { "group": "D", "title": "A motor car on a Sunday", "trigger": "Sunday; the car passes within 15 m", "gate": { "day": ["sunday"], "mode": ["pre-race"] }, "gap_s": 60, "speakers": ["old_woman", "gentleman", "lady", "boy", "farmer"], "slots": ["car", "oh"], "min": 10 },
-    "rain.shelter": { "group": "D", "title": "Waiting under a veranda", "trigger": "rain; people stand under a shop veranda", "gate": { "weather": ["rainy"], "zone": ["thames"] }, "gap_s": 60, "speakers": ["gentleman", "lady", "farmer", "old_woman", "boy"], "slots": ["weekday", "daypart"], "min": 12 },
-    "rain.walk": { "group": "D", "title": "Hurrying through the rain", "trigger": "rain; a walker in the open", "gate": { "weather": ["rainy"] }, "gap_s": 60, "speakers": ["gentleman", "lady", "working_man", "boy", "girl"], "slots": ["oh"], "min": 10 },
-    "evening.dusk": { "group": "D", "title": "Dusk, the gas lamps lit", "trigger": "dusk and evening in town; the street lamps are lit (H-009)", "gate": { "daypart": ["evening", "night"], "zone": ["thames", "warehouse", "residential"] }, "gap_s": 90, "speakers": ["gentleman", "lady", "old_woman", "working_man"], "slots": ["greeting", "driver"], "min": 10 },
-    "saturday.evening": { "group": "D", "title": "Saturday night in Thames Street", "trigger": "Saturday evening; shops open late and the town is out (H-026)", "gate": { "day": ["saturday"], "daypart": ["evening", "night"], "zone": ["thames"] }, "gap_s": 60, "speakers": ["gentleman", "lady", "farmer", "boy", "girl", "old_woman"], "slots": ["trade", "street"], "min": 12 },
-    "thursday.half": { "group": "D", "title": "The Thursday half-holiday", "trigger": "Thursday afternoon; shops are shut (H-028)", "gate": { "day": ["thursday"], "daypart": ["afternoon"] }, "gap_s": 90, "speakers": ["gentleman", "lady", "working_man", "boy"], "slots": [], "min": 8 },
-    "early.morning": { "group": "D", "title": "Early morning", "trigger": "6 to 8 a.m.; men walking to work, the milk and bread carts about", "gate": { "daypart": ["early"] }, "gap_s": 90, "speakers": ["working_man", "farmer", "boy", "lady"], "slots": ["greeting", "driver", "weather_now"], "min": 10 },
-    "night.late": { "group": "D", "title": "Late at night", "trigger": "after 10 p.m.; hardly anyone about", "gate": { "daypart": ["night"] }, "gap_s": 120, "speakers": ["constable", "working_man", "gentleman"], "slots": ["driver", "street"], "min": 8 },
-    "wharf.work": { "group": "D", "title": "Men at work on the wharf", "trigger": "wharf zone in working hours, or at any hour when a steamer is in (H-059)", "gate": { "zone": ["wharf"] }, "gap_s": 60, "speakers": ["working_man"], "slots": ["driver", "oh"], "min": 10 },
-    "warehouse.work": { "group": "D", "title": "Storemen and carters in the stone warehouse streets", "trigger": "Harbour, Tyne and Itchen Streets in working hours", "gate": { "zone": ["warehouse"], "day": ["weekday", "tuesday", "thursday", "saturday"], "daypart": ["morning", "midday", "afternoon"] }, "gap_s": 60, "speakers": ["working_man", "gentleman"], "slots": ["driver", "street"], "min": 10 },
-    "country.road": { "group": "D", "title": "On the country road", "trigger": "outside the town; a farmer at a gate or on the road", "gate": { "zone": ["country", "wanbrow"] }, "gap_s": 90, "speakers": ["farmer", "boy"], "slots": ["greeting", "driver", "dog", "weather_now", "car"], "min": 10 },
-    "war.news": { "group": "D", "title": "After the war news", "trigger": "from the evening of 5 Aug 1914 (H-042); sober, no jokes", "gate": { "date_from": "1914-08-05" }, "gap_s": 180, "speakers": ["gentleman", "lady", "old_woman", "farmer", "working_man"], "slots": [], "min": 8 },
-    "tipsy.passer": { "group": "D", "title": "Tipsy passers-by near the temperance hall (C-106)", "trigger": "only once the temperance hall is built; the drink is home brew or came by the train from the south, never a hotel or a sale; the onlookers are deadpan", "gate": { "feature": ["temperance_hall"], "daypart": ["evening", "night"] }, "gap_s": 120, "speakers": ["working_man", "old_woman", "gentleman", "lady", "constable"], "slots": ["oh"], "min": 12 },
-    "rude.granny": { "group": "D", "title": "Granny and the piper's kilt (C-105)", "trigger": "only with the rude-gags toggle on and only after the rare launch of the piper", "gate": { "feature": ["rude_gags", "piper_launched"] }, "rude": true, "gap_s": 10, "speakers": ["old_woman"], "slots": [], "min": 8 },
-    "rude.earthy": { "group": "D", "title": "Earthy remarks", "trigger": "only with the rude-gags toggle on; horse dung, long underwear on a washing line, a split seam: music-hall level, nothing sexual, no slurs", "gate": { "feature": ["rude_gags"] }, "rude": true, "gap_s": 180, "speakers": ["working_man", "old_woman", "boy", "farmer"], "slots": ["car", "oh"], "min": 8 }
+  "old_woman": {
+   "who": "elderly woman, the 'granny' of C-105",
+   "voice_today": "lady",
+   "voice_proposed": "granny (new role: lower pitch, slower)"
+  },
+  "boy": {
+   "who": "schoolboy or delivery boy",
+   "voice_today": "schoolboy",
+   "voice_proposed": "schoolboy"
+  },
+  "girl": {
+   "who": "schoolgirl",
+   "voice_today": "schoolboy",
+   "voice_proposed": "schoolgirl (new role)"
+  },
+  "newsboy": {
+   "who": "boy selling the evening paper",
+   "voice_today": "newsboy",
+   "voice_proposed": "newsboy"
+  },
+  "constable": {
+   "who": "the beat constable; not Constable Finch's scripted lines",
+   "voice_today": "constable",
+   "voice_proposed": "constable"
+  },
+  "marshal": {
+   "who": "the race marshal or a flagman at a corner",
+   "voice_today": "constable",
+   "voice_proposed": "gentleman, raised voice"
   }
+ },
+ "slots": {
+  "street": {
+   "source": "the named street the speaker stands in (terrain.ts street under the speaker's feet); a line with this slot is not offered when the speaker is on no named street",
+   "values": [
+    "Thames Street",
+    "Harbour Street",
+    "Tyne Street",
+    "Itchen Street",
+    "Severn Street",
+    "the Esplanade"
+   ]
+  },
+  "place_here": {
+   "source": "spoken name of the nearest landmark within 40 m of the speaker (map from oamaruTraffic.ts cluster labels and oamaruWorld.ts buildings); not offered when none is near",
+   "values": [
+    "the Criterion",
+    "the Post Office",
+    "the Town Hall",
+    "the Opera House",
+    "the Courthouse",
+    "the Athenaeum",
+    "the Loan and Mercantile",
+    "the Harbour Board office",
+    "the Bank of New South Wales",
+    "the National Bank",
+    "the Union Bank",
+    "the Star and Garter",
+    "Sumpter Wharf",
+    "the flour mill",
+    "the signal station",
+    "the Troopers' Memorial",
+    "the railway crossing"
+   ]
+  },
+  "place_far": {
+   "source": "a verified landmark where people meet and talk, more than 60 m from the speaker (gossip about a place elsewhere is allowed, ISSUES.md C-134)",
+   "values": [
+    "the Post Office",
+    "the Criterion",
+    "the Courthouse",
+    "the Loan and Mercantile",
+    "the Harbour Board office",
+    "the Town Hall"
+   ]
+  },
+  "trade": {
+   "source": "trade of the nearest shopfront within 15 m (shopfrontPlan.ts and the hanging signs in oamaruWorld.ts); trade words only, never a firm's name",
+   "values": [
+    "the draper's",
+    "the bootmaker's",
+    "the saddler's",
+    "the chemist's",
+    "the tailor's",
+    "the jeweller's",
+    "the fishmonger's",
+    "the confectioner's",
+    "the tea rooms",
+    "the cycle shop",
+    "the tobacconist's",
+    "the watchmaker's",
+    "the furniture shop",
+    "the hairdresser's"
+   ]
+  },
+  "car": {
+   "source": "the car the line is about. When that car is not the Ford (a race situation and a rival is passing or has crashed), the two values with 'Ford' are left out",
+   "values": [
+    "the motor",
+    "that motor",
+    "the motor car",
+    "that motor car",
+    "the Ford",
+    "that Ford",
+    "the machine",
+    "that contraption"
+   ]
+  },
+  "rival": {
+   "source": "colour of the rival touring car that is passing or passed the speaker last (oamaruTraffic.ts rival table); before the start, any of the three",
+   "values": [
+    "the burgundy car",
+    "the navy car",
+    "the green car"
+   ]
+  },
+  "position": {
+   "source": "the player's place among the eleven entrants of the carnival (HISTORY.md L-001), from computeRaceStandings(); 'last' takes the place of 'eleventh'",
+   "values": [
+    "first",
+    "second",
+    "third",
+    "fourth",
+    "fifth",
+    "sixth",
+    "seventh",
+    "eighth",
+    "ninth",
+    "tenth",
+    "last"
+   ]
+  },
+  "driver": {
+   "source": "form of address, by speaker kind",
+   "by_speaker": {
+    "gentleman": [
+     "sir",
+     "driver"
+    ],
+    "lady": [
+     "sir",
+     "driver",
+     "young man"
+    ],
+    "farmer": [
+     "driver",
+     "mister",
+     "friend"
+    ],
+    "working_man": [
+     "driver",
+     "mister",
+     "boss"
+    ],
+    "old_woman": [
+     "young man",
+     "sir",
+     "driver"
+    ],
+    "boy": [
+     "mister",
+     "sir"
+    ],
+    "girl": [
+     "mister",
+     "sir"
+    ],
+    "newsboy": [
+     "mister",
+     "sir"
+    ],
+    "constable": [
+     "sir",
+     "driver"
+    ],
+    "marshal": [
+     "driver",
+     "sir"
+    ]
+   }
+  },
+  "oh": {
+   "source": "opening exclamation of plain surprise, by speaker kind; each value fits before a statement, a question or an order",
+   "by_speaker": {
+    "gentleman": [
+     "I say,",
+     "By Jove,",
+     "Well now,",
+     "Upon my word,"
+    ],
+    "lady": [
+     "My word,",
+     "Goodness,",
+     "Gracious,",
+     "Oh,"
+    ],
+    "farmer": [
+     "By crikey,",
+     "Well now,",
+     "My word,",
+     "By gum,"
+    ],
+    "working_man": [
+     "Crikey,",
+     "Strike me,",
+     "By gum,",
+     "My word,"
+    ],
+    "old_woman": [
+     "Mercy,",
+     "Dear me,",
+     "Gracious,",
+     "Goodness me,"
+    ],
+    "boy": [
+     "Crikey,",
+     "Golly,",
+     "I say,",
+     "Cripes,"
+    ],
+    "girl": [
+     "Golly,",
+     "My word,",
+     "Oh,",
+     "Goodness,"
+    ],
+    "newsboy": [
+     "Crikey,",
+     "Cripes,",
+     "I say,"
+    ],
+    "constable": [
+     "Now then,",
+     "Well now,"
+    ],
+    "marshal": [
+     "Now then,",
+     "Well now,"
+    ]
+   }
+  },
+  "greeting": {
+   "source": "hour of the game clock",
+   "by_daypart": {
+    "early": [
+     "Morning",
+     "Good morning",
+     "You're about early"
+    ],
+    "morning": [
+     "Morning",
+     "Good morning",
+     "Good day"
+    ],
+    "midday": [
+     "Good day",
+     "Afternoon",
+     "Good afternoon"
+    ],
+    "afternoon": [
+     "Afternoon",
+     "Good afternoon",
+     "Good day"
+    ],
+    "evening": [
+     "Evening",
+     "Good evening"
+    ],
+    "night": [
+     "Evening",
+     "Good evening"
+    ]
+   }
+  },
+  "daypart": {
+   "source": "hour of the game clock",
+   "by_daypart": {
+    "early": [
+     "this morning",
+     "so early"
+    ],
+    "morning": [
+     "this morning"
+    ],
+    "midday": [
+     "today"
+    ],
+    "afternoon": [
+     "this afternoon"
+    ],
+    "evening": [
+     "this evening"
+    ],
+    "night": [
+     "tonight"
+    ]
+   }
+  },
+  "weekday": {
+   "source": "climate.ts get1914CalendarInfo(dayOfYear).weekday",
+   "values": [
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday"
+   ]
+  },
+  "weather_now": {
+   "source": "WeatherType of the game (types.ts); every value is true by day and by night and fits after 'in', 'for', 'of' or as a subject",
+   "by_weather": {
+    "sunny": [
+     "this fine weather",
+     "this clear sky",
+     "this settled spell"
+    ],
+    "cloudy": [
+     "this grey sky",
+     "this dull weather",
+     "this heavy sky"
+    ],
+    "rainy": [
+     "this rain",
+     "all this wet",
+     "this downpour"
+    ],
+    "windy": [
+     "this wind",
+     "this blow",
+     "this wind off the sea"
+    ],
+    "snowy": [
+     "this snow",
+     "this bitter cold",
+     "this hard weather"
+    ]
+   }
+  },
+  "child": {
+   "source": "free choice; common 1914 first names that belong to no character of the game",
+   "values": [
+    "Jack",
+    "Elsie",
+    "Bert",
+    "Nellie",
+    "Rose",
+    "Fred",
+    "May",
+    "Harry",
+    "Doris",
+    "Ernie"
+   ]
+  },
+  "dog": {
+   "source": "free choice; not Shep, who is a character",
+   "values": [
+    "Rover",
+    "Tip",
+    "Jess",
+    "Glen",
+    "Mac",
+    "Fly",
+    "Rex",
+    "Laddie"
+   ]
+  },
+  "entrant": {
+   "source": "the animal entrant of the carnival that is passing (HISTORY.md L-001; oamaruTraffic.ts species)",
+   "values": [
+    "the horse",
+    "the sheep",
+    "the dog",
+    "the goose",
+    "the cat"
+   ]
+  }
+ },
+ "gate_values": {
+  "mode": [
+   "pre-race",
+   "race"
+  ],
+  "race_phase": [
+   "before",
+   "start",
+   "running",
+   "finished"
+  ],
+  "day": [
+   "weekday",
+   "tuesday",
+   "thursday",
+   "saturday",
+   "sunday",
+   "holiday"
+  ],
+  "daypart": [
+   "early",
+   "morning",
+   "midday",
+   "afternoon",
+   "evening",
+   "night"
+  ],
+  "weather": [
+   "sunny",
+   "cloudy",
+   "rainy",
+   "windy",
+   "snowy"
+  ],
+  "road": [
+   "dust",
+   "dry",
+   "wet",
+   "mud",
+   "frost"
+  ],
+  "season": [
+   "summer",
+   "autumn",
+   "winter",
+   "spring"
+  ],
+  "zone": [
+   "thames",
+   "warehouse",
+   "wharf",
+   "residential",
+   "wanbrow",
+   "country"
+  ],
+  "feature": [
+   "temperance_hall",
+   "rude_gags",
+   "piper_launched"
+  ],
+  "position": [
+   "first",
+   "second",
+   "third",
+   "fourth",
+   "fifth",
+   "sixth",
+   "seventh",
+   "eighth",
+   "ninth",
+   "tenth",
+   "last"
+  ],
+  "date_from": "ISO date in 1914, for facts that start on a day",
+  "date_to": "ISO date in 1914",
+  "shops": [
+   "open",
+   "shut"
+  ],
+  "lamps": [
+   "lit",
+   "unlit"
+  ],
+  "_notes": {
+   "shops": "one answer for the whole town from the day and the hour: shut on Sunday, on Thursday afternoon (H-028), on holidays and at night; open late on Saturday (H-026)",
+   "lamps": "the state of the gas street lamps of the game (lit from dusk to dawn, H-009), not the hour: in December dusk is after 9 p.m.",
+   "day": "'holiday' covers the carnival day and the public holidays of RACE_DAYS.md"
+  }
+ },
+ "situations": {
+  "day.greet_driver": {
+   "group": "A",
+   "title": "Greeting the driver",
+   "trigger": "ordinary day; the car passes within 8 m at walking pace or stands with the engine running; the speaker has turned to it",
+   "gate": {
+    "mode": [
+     "pre-race"
+    ]
+   },
+   "gap_s": 40,
+   "speakers": [
+    "gentleman",
+    "lady",
+    "farmer",
+    "working_man",
+    "old_woman",
+    "boy"
+   ],
+   "slots": [
+    "greeting",
+    "driver",
+    "weather_now",
+    "car",
+    "oh"
+   ],
+   "min": 12
+  },
+  "day.car_remark": {
+   "group": "A",
+   "title": "A remark about the motor car, to a companion",
+   "trigger": "ordinary day; the car passes within 20 m; the speaker is in a pair or group and has watched it",
+   "gate": {
+    "mode": [
+     "pre-race"
+    ]
+   },
+   "gap_s": 30,
+   "speakers": [
+    "gentleman",
+    "lady",
+    "farmer",
+    "working_man",
+    "old_woman",
+    "boy",
+    "girl"
+   ],
+   "slots": [
+    "car",
+    "oh",
+    "street"
+   ],
+   "min": 14
+  },
+  "day.car_stopped": {
+   "group": "A",
+   "title": "Curiosity about the standing car",
+   "trigger": "ordinary day; the car has stood still for 6 s within 6 m of the speaker",
+   "gate": {
+    "mode": [
+     "pre-race"
+    ]
+   },
+   "gap_s": 35,
+   "speakers": [
+    "boy",
+    "girl",
+    "farmer",
+    "gentleman",
+    "working_man"
+   ],
+   "slots": [
+    "driver",
+    "car",
+    "oh"
+   ],
+   "min": 10
+  },
+  "day.too_close": {
+   "group": "A",
+   "title": "Passed too close, mild",
+   "trigger": "ordinary day; the car passes within 1.5 m of the kerb where the speaker stands, below the scolding thresholds of badDriving.ts",
+   "gate": {
+    "mode": [
+     "pre-race"
+    ]
+   },
+   "gap_s": 25,
+   "speakers": [
+    "lady",
+    "gentleman",
+    "old_woman",
+    "working_man"
+   ],
+   "slots": [
+    "driver",
+    "oh"
+   ],
+   "min": 10
+  },
+  "day.step_back": {
+   "group": "A",
+   "title": "Stepping back from the kerb",
+   "trigger": "the speaker steps back because the car is coming close; said to a companion",
+   "gate": {},
+   "gap_s": 30,
+   "speakers": [
+    "lady",
+    "old_woman",
+    "gentleman",
+    "working_man"
+   ],
+   "slots": [
+    "car",
+    "oh"
+   ],
+   "min": 8
+  },
+  "day.dust": {
+   "group": "A",
+   "title": "The dust the car raises",
+   "trigger": "the car passes within 10 m above 10 mph on a dry or dusty road",
+   "gate": {
+    "road": [
+     "dust",
+     "dry"
+    ],
+    "weather": [
+     "sunny",
+     "cloudy",
+     "windy"
+    ]
+   },
+   "gap_s": 60,
+   "speakers": [
+    "lady",
+    "old_woman",
+    "gentleman",
+    "working_man"
+   ],
+   "slots": [
+    "car",
+    "oh",
+    "driver"
+   ],
+   "min": 8
+  },
+  "day.splash": {
+   "group": "A",
+   "title": "Mud and puddle water from the wheels",
+   "trigger": "the car passes within 4 m above 8 mph on a wet or muddy road",
+   "gate": {
+    "road": [
+     "wet",
+     "mud"
+    ]
+   },
+   "gap_s": 45,
+   "speakers": [
+    "lady",
+    "gentleman",
+    "old_woman",
+    "boy"
+   ],
+   "slots": [
+    "driver",
+    "oh",
+    "car"
+   ],
+   "min": 8
+  },
+  "day.horn_once": {
+   "group": "A",
+   "title": "One squeeze of the horn",
+   "trigger": "one horn squeeze within 15 m, below the hornSpam threshold",
+   "gate": {},
+   "gap_s": 30,
+   "speakers": [
+    "gentleman",
+    "lady",
+    "boy",
+    "working_man",
+    "old_woman"
+   ],
+   "slots": [
+    "driver",
+    "oh"
+   ],
+   "min": 10
+  },
+  "day.horse_minder": {
+   "group": "A",
+   "title": "A carter steadying his horse",
+   "trigger": "the car passes within 8 m of a horse cart whose driver is aboard or at the horse's head",
+   "gate": {},
+   "gap_s": 40,
+   "speakers": [
+    "working_man",
+    "farmer"
+   ],
+   "slots": [
+    "driver",
+    "car"
+   ],
+   "min": 8
+  },
+  "day.child_minder": {
+   "group": "A",
+   "title": "An adult minding a child as the car comes",
+   "trigger": "an adult with a child at hand; the car within 15 m and closing",
+   "gate": {},
+   "gap_s": 40,
+   "speakers": [
+    "lady",
+    "old_woman",
+    "gentleman"
+   ],
+   "slots": [
+    "child",
+    "car"
+   ],
+   "min": 9
+  },
+  "day.dog_minder": {
+   "group": "A",
+   "title": "An owner calling a dog in",
+   "trigger": "a person with a dog; the car within 15 m and closing",
+   "gate": {},
+   "gap_s": 40,
+   "speakers": [
+    "boy",
+    "farmer",
+    "lady",
+    "working_man"
+   ],
+   "slots": [
+    "dog",
+    "car"
+   ],
+   "min": 8
+  },
+  "day.child_excited": {
+   "group": "A",
+   "title": "A child sees the car",
+   "trigger": "ordinary day; a child within 25 m of the moving car",
+   "gate": {
+    "mode": [
+     "pre-race"
+    ]
+   },
+   "gap_s": 30,
+   "speakers": [
+    "boy",
+    "girl"
+   ],
+   "slots": [
+    "car",
+    "oh",
+    "driver"
+   ],
+   "min": 10
+  },
+  "constable.beat": {
+   "group": "A",
+   "title": "The beat constable, civil",
+   "trigger": "ordinary day; the car passes the beat constable within 8 m, driven properly",
+   "gate": {
+    "mode": [
+     "pre-race"
+    ]
+   },
+   "gap_s": 60,
+   "speakers": [
+    "constable"
+   ],
+   "slots": [
+    "greeting",
+    "driver",
+    "street"
+   ],
+   "min": 8
+  },
+  "cyclist.pass": {
+   "group": "A",
+   "title": "A cyclist as the car overtakes",
+   "trigger": "the car overtakes a cyclist within 3 m",
+   "gate": {},
+   "gap_s": 40,
+   "speakers": [
+    "gentleman",
+    "lady",
+    "boy",
+    "working_man"
+   ],
+   "slots": [
+    "driver",
+    "oh"
+   ],
+   "min": 8
+  },
+  "talk.weather": {
+   "group": "B",
+   "title": "Two people on the weather",
+   "trigger": "a talking pair; overheard when the car is within 12 m below 12 mph or standing",
+   "parts": [
+    "open",
+    "reply"
+   ],
+   "gate": {},
+   "gap_s": 120,
+   "speakers": [
+    "gentleman",
+    "lady",
+    "farmer",
+    "working_man",
+    "old_woman"
+   ],
+   "slots": [
+    "weather_now",
+    "daypart",
+    "weekday"
+   ],
+   "min": 16
+  },
+  "talk.trade": {
+   "group": "B",
+   "title": "Wool, grain, the harvest, the steamer",
+   "trigger": "a talking pair; overheard as above",
+   "parts": [
+    "open",
+    "reply"
+   ],
+   "gate": {
+    "zone": [
+     "thames",
+     "warehouse",
+     "wharf"
+    ]
+   },
+   "gap_s": 120,
+   "speakers": [
+    "farmer",
+    "working_man",
+    "gentleman"
+   ],
+   "slots": [
+    "place_far",
+    "weekday"
+   ],
+   "min": 16
+  },
+  "talk.shopping": {
+   "group": "B",
+   "title": "At a shop window",
+   "trigger": "a person or pair at a shop window",
+   "parts": [
+    "open",
+    "reply"
+   ],
+   "gate": {
+    "zone": [
+     "thames"
+    ],
+    "shops": [
+     "open"
+    ]
+   },
+   "gap_s": 120,
+   "speakers": [
+    "lady",
+    "old_woman",
+    "girl",
+    "gentleman"
+   ],
+   "slots": [
+    "trade"
+   ],
+   "min": 14
+  },
+  "talk.town": {
+   "group": "B",
+   "title": "Town talk",
+   "trigger": "a talking pair",
+   "parts": [
+    "open",
+    "reply"
+   ],
+   "gate": {
+    "zone": [
+     "thames",
+     "warehouse",
+     "residential"
+    ]
+   },
+   "gap_s": 120,
+   "speakers": [
+    "gentleman",
+    "lady",
+    "old_woman",
+    "farmer"
+   ],
+   "slots": [
+    "place_far",
+    "street"
+   ],
+   "min": 16
+  },
+  "talk.motor": {
+   "group": "B",
+   "title": "Motor cars against horses",
+   "trigger": "a talking pair, 10 to 40 s after the car has passed them",
+   "parts": [
+    "open",
+    "reply"
+   ],
+   "gate": {
+    "mode": [
+     "pre-race"
+    ]
+   },
+   "gap_s": 150,
+   "speakers": [
+    "farmer",
+    "gentleman",
+    "working_man",
+    "old_woman"
+   ],
+   "slots": [
+    "car"
+   ],
+   "min": 14
+  },
+  "talk.farewell": {
+   "group": "B",
+   "title": "Parting, when a talk ends",
+   "trigger": "a talking pair breaks up at the end of its spell",
+   "gate": {},
+   "gap_s": 60,
+   "speakers": [
+    "gentleman",
+    "lady",
+    "farmer",
+    "working_man",
+    "old_woman"
+   ],
+   "slots": [
+    "daypart",
+    "weekday"
+   ],
+   "min": 12
+  },
+  "newsboy.cry": {
+   "group": "B",
+   "title": "The newsboy's cry",
+   "trigger": "the newsboy at his stand once the evening paper is out (the Mail went to press about 5 p.m., H-042); no headline is quoted",
+   "gate": {
+    "daypart": [
+     "evening"
+    ],
+    "day": [
+     "weekday",
+     "tuesday",
+     "thursday",
+     "saturday"
+    ]
+   },
+   "gap_s": 50,
+   "speakers": [
+    "newsboy"
+   ],
+   "slots": [
+    "driver"
+   ],
+   "min": 8
+  },
+  "shop.doorway": {
+   "group": "B",
+   "title": "A shopkeeper at the door",
+   "trigger": "a shopkeeper standing at the door while the shop is open",
+   "gate": {
+    "zone": [
+     "thames"
+    ],
+    "shops": [
+     "open"
+    ]
+   },
+   "gap_s": 90,
+   "speakers": [
+    "gentleman",
+    "lady"
+   ],
+   "slots": [
+    "greeting",
+    "driver",
+    "weather_now"
+   ],
+   "min": 8
+  },
+  "race.before.waiting": {
+   "group": "C",
+   "title": "Waiting for the start",
+   "trigger": "race day before the flag; people stand and talk; nobody cheers",
+   "gate": {
+    "mode": [
+     "race"
+    ],
+    "race_phase": [
+     "before"
+    ]
+   },
+   "gap_s": 25,
+   "speakers": [
+    "gentleman",
+    "lady",
+    "farmer",
+    "working_man",
+    "old_woman",
+    "boy",
+    "girl"
+   ],
+   "slots": [
+    "street",
+    "place_here",
+    "weather_now",
+    "rival",
+    "oh"
+   ],
+   "min": 18
+  },
+  "race.before.marshal": {
+   "group": "C",
+   "title": "The marshal and the constable keep the road clear",
+   "trigger": "race day before the flag, at one of the roped points (RACE_DAYS.md section 4: the Criterion, the Post Office corner, the Troopers' Memorial); the rope lines need the rope drawn",
+   "gate": {
+    "mode": [
+     "race"
+    ],
+    "race_phase": [
+     "before"
+    ]
+   },
+   "gap_s": 45,
+   "speakers": [
+    "marshal",
+    "constable"
+   ],
+   "slots": [
+    "street"
+   ],
+   "min": 10
+  },
+  "race.before.sceptic": {
+   "group": "C",
+   "title": "The ones who do not hold with it",
+   "trigger": "race day before the flag; said to a companion",
+   "gate": {
+    "mode": [
+     "race"
+    ],
+    "race_phase": [
+     "before"
+    ]
+   },
+   "gap_s": 60,
+   "speakers": [
+    "old_woman",
+    "farmer",
+    "gentleman"
+   ],
+   "slots": [
+    "street",
+    "oh"
+   ],
+   "min": 9
+  },
+  "race.start": {
+   "group": "C",
+   "title": "The flag falls",
+   "trigger": "within sight of the grid, from the moment the first car moves off to 10 s after",
+   "gate": {
+    "mode": [
+     "race"
+    ],
+    "race_phase": [
+     "start"
+    ]
+   },
+   "gap_s": 4,
+   "speakers": [
+    "gentleman",
+    "lady",
+    "farmer",
+    "working_man",
+    "boy",
+    "girl",
+    "marshal"
+   ],
+   "slots": [
+    "oh"
+   ],
+   "min": 12
+  },
+  "race.pass.watch": {
+   "group": "C",
+   "title": "A car goes by: the watchers",
+   "trigger": "race under way; a racer passes; the speaker is watching, not cheering",
+   "gate": {
+    "mode": [
+     "race"
+    ],
+    "race_phase": [
+     "running"
+    ]
+   },
+   "gap_s": 12,
+   "speakers": [
+    "gentleman",
+    "lady",
+    "farmer",
+    "working_man",
+    "old_woman",
+    "boy",
+    "girl"
+   ],
+   "slots": [
+    "oh",
+    "car",
+    "rival"
+   ],
+   "min": 18
+  },
+  "race.pass.clap": {
+   "group": "C",
+   "title": "A car goes by: the ones who clap",
+   "trigger": "race under way; a racer passes; the speaker is clapping",
+   "gate": {
+    "mode": [
+     "race"
+    ],
+    "race_phase": [
+     "running"
+    ]
+   },
+   "gap_s": 15,
+   "speakers": [
+    "gentleman",
+    "lady",
+    "farmer",
+    "old_woman"
+   ],
+   "slots": [
+    "oh",
+    "driver"
+   ],
+   "min": 10
+  },
+  "race.pass.cheer": {
+   "group": "C",
+   "title": "A car goes by: the one in ten who calls out",
+   "trigger": "race under way; a racer passes; the speaker is waving or calling",
+   "gate": {
+    "mode": [
+     "race"
+    ],
+    "race_phase": [
+     "running"
+    ]
+   },
+   "gap_s": 15,
+   "speakers": [
+    "boy",
+    "girl",
+    "working_man",
+    "farmer",
+    "gentleman",
+    "lady"
+   ],
+   "slots": [
+    "driver",
+    "oh"
+   ],
+   "min": 12
+  },
+  "race.pass.player_place": {
+   "group": "C",
+   "title": "The player's place among the eleven entrants",
+   "trigger": "race under way; the player passes; the line names the place",
+   "gate": {
+    "mode": [
+     "race"
+    ],
+    "race_phase": [
+     "running"
+    ]
+   },
+   "gap_s": 30,
+   "speakers": [
+    "gentleman",
+    "farmer",
+    "working_man",
+    "boy",
+    "lady"
+   ],
+   "slots": [
+    "position",
+    "oh"
+   ],
+   "min": 10
+  },
+  "race.pass.rival": {
+   "group": "C",
+   "title": "A rival goes by",
+   "trigger": "race under way; a rival passes the speaker",
+   "gate": {
+    "mode": [
+     "race"
+    ],
+    "race_phase": [
+     "running"
+    ]
+   },
+   "gap_s": 20,
+   "speakers": [
+    "gentleman",
+    "lady",
+    "farmer",
+    "working_man",
+    "boy",
+    "girl"
+   ],
+   "slots": [
+    "rival",
+    "oh"
+   ],
+   "min": 10
+  },
+  "race.pass.entrant": {
+   "group": "C",
+   "title": "One of the animals of the carnival goes by",
+   "trigger": "race under way; the horse, the sheep, the dog, the goose or the cat passes the speaker (HISTORY.md L-001)",
+   "gate": {
+    "mode": [
+     "race"
+    ],
+    "race_phase": [
+     "running"
+    ]
+   },
+   "gap_s": 20,
+   "speakers": [
+    "gentleman",
+    "lady",
+    "farmer",
+    "working_man",
+    "old_woman",
+    "boy",
+    "girl"
+   ],
+   "slots": [
+    "entrant",
+    "oh"
+   ],
+   "min": 10
+  },
+  "race.between": {
+   "group": "C",
+   "title": "Between cars",
+   "trigger": "race under way; no racer within reach; people talk among themselves",
+   "gate": {
+    "mode": [
+     "race"
+    ],
+    "race_phase": [
+     "running"
+    ]
+   },
+   "gap_s": 20,
+   "speakers": [
+    "gentleman",
+    "lady",
+    "farmer",
+    "working_man",
+    "old_woman",
+    "boy",
+    "girl"
+   ],
+   "slots": [
+    "weather_now",
+    "street",
+    "rival",
+    "place_here"
+   ],
+   "min": 16
+  },
+  "race.crash.gasp": {
+   "group": "C",
+   "title": "A crash nearby: the first second",
+   "trigger": "an impact above the crash threshold within 40 m; 0 to 2 s after; the car may be the Ford or a rival, and nobody knows yet what was hit",
+   "gate": {},
+   "gap_s": 3,
+   "speakers": [
+    "gentleman",
+    "lady",
+    "farmer",
+    "working_man",
+    "old_woman",
+    "boy",
+    "girl"
+   ],
+   "slots": [],
+   "min": 14
+  },
+  "race.crash.concern": {
+   "group": "C",
+   "title": "A crash nearby: is anyone hurt",
+   "trigger": "2 to 15 s after a crash within 40 m; the car may be the Ford or a rival, and nobody knows yet what was hit",
+   "gate": {},
+   "gap_s": 6,
+   "speakers": [
+    "gentleman",
+    "lady",
+    "farmer",
+    "working_man",
+    "old_woman",
+    "marshal",
+    "constable"
+   ],
+   "slots": [
+    "driver"
+   ],
+   "min": 14
+  },
+  "race.crash.after": {
+   "group": "C",
+   "title": "A crash nearby: talking it over",
+   "trigger": "15 to 60 s after a crash within 40 m, once nobody is in danger; the car may be the Ford or a rival, and nobody knows yet what was hit",
+   "gate": {},
+   "gap_s": 20,
+   "speakers": [
+    "gentleman",
+    "lady",
+    "farmer",
+    "working_man",
+    "old_woman",
+    "boy"
+   ],
+   "slots": [
+    "car",
+    "oh"
+   ],
+   "min": 12
+  },
+  "race.finish": {
+   "group": "C",
+   "title": "The finish",
+   "trigger": "a car crosses the finish line within sight; other entrants may still be on the road",
+   "gate": {
+    "mode": [
+     "race"
+    ],
+    "race_phase": [
+     "finished"
+    ]
+   },
+   "gap_s": 6,
+   "speakers": [
+    "gentleman",
+    "lady",
+    "farmer",
+    "working_man",
+    "boy",
+    "girl",
+    "marshal"
+   ],
+   "slots": [
+    "oh",
+    "driver"
+   ],
+   "min": 12
+  },
+  "race.after": {
+   "group": "C",
+   "title": "Going home",
+   "trigger": "after the finish; people drift away",
+   "gate": {
+    "mode": [
+     "race"
+    ],
+    "race_phase": [
+     "finished"
+    ]
+   },
+   "gap_s": 30,
+   "speakers": [
+    "gentleman",
+    "lady",
+    "farmer",
+    "working_man",
+    "old_woman",
+    "boy",
+    "girl"
+   ],
+   "slots": [
+    "daypart",
+    "weather_now",
+    "street"
+   ],
+   "min": 14
+  },
+  "race.child": {
+   "group": "C",
+   "title": "A child who cannot see",
+   "trigger": "race day; an adult with a child in a crowd. The lines about lifting need the lifting pose (behaviour.md section 9)",
+   "gate": {
+    "mode": [
+     "race"
+    ],
+    "race_phase": [
+     "before",
+     "running"
+    ]
+   },
+   "gap_s": 45,
+   "speakers": [
+    "boy",
+    "girl",
+    "lady",
+    "gentleman",
+    "old_woman"
+   ],
+   "slots": [
+    "child"
+   ],
+   "min": 10
+  },
+  "sunday.morning": {
+   "group": "D",
+   "title": "Sunday, walking to or from the service",
+   "trigger": "Sunday; churchgoers on foot. No church is named: none is built yet (MOOD.md G-03)",
+   "gate": {
+    "day": [
+     "sunday"
+    ],
+    "daypart": [
+     "morning",
+     "midday",
+     "evening"
+    ]
+   },
+   "gap_s": 90,
+   "speakers": [
+    "gentleman",
+    "lady",
+    "old_woman",
+    "farmer",
+    "girl"
+   ],
+   "slots": [
+    "weather_now",
+    "greeting"
+   ],
+   "min": 12
+  },
+  "sunday.car": {
+   "group": "D",
+   "title": "A motor car on a Sunday",
+   "trigger": "Sunday; the car passes within 15 m",
+   "gate": {
+    "day": [
+     "sunday"
+    ],
+    "mode": [
+     "pre-race"
+    ]
+   },
+   "gap_s": 60,
+   "speakers": [
+    "old_woman",
+    "gentleman",
+    "lady",
+    "boy",
+    "farmer"
+   ],
+   "slots": [
+    "car",
+    "oh"
+   ],
+   "min": 10
+  },
+  "rain.shelter": {
+   "group": "D",
+   "title": "Waiting under a veranda",
+   "trigger": "rain; people stand under a shop veranda",
+   "gate": {
+    "weather": [
+     "rainy"
+    ],
+    "zone": [
+     "thames"
+    ]
+   },
+   "gap_s": 60,
+   "speakers": [
+    "gentleman",
+    "lady",
+    "farmer",
+    "old_woman",
+    "boy"
+   ],
+   "slots": [
+    "weekday",
+    "daypart"
+   ],
+   "min": 12
+  },
+  "rain.walk": {
+   "group": "D",
+   "title": "Hurrying through the rain",
+   "trigger": "rain; a walker in the open",
+   "gate": {
+    "weather": [
+     "rainy"
+    ]
+   },
+   "gap_s": 60,
+   "speakers": [
+    "gentleman",
+    "lady",
+    "working_man",
+    "boy",
+    "girl"
+   ],
+   "slots": [
+    "oh"
+   ],
+   "min": 10
+  },
+  "evening.dusk": {
+   "group": "D",
+   "title": "Dusk, the gas lamps lit",
+   "trigger": "dusk and evening in town; the street lamps are lit (H-009)",
+   "gate": {
+    "lamps": [
+     "lit"
+    ],
+    "daypart": [
+     "evening",
+     "night"
+    ],
+    "zone": [
+     "thames",
+     "warehouse",
+     "residential"
+    ]
+   },
+   "gap_s": 90,
+   "speakers": [
+    "gentleman",
+    "lady",
+    "old_woman",
+    "working_man"
+   ],
+   "slots": [
+    "greeting",
+    "driver"
+   ],
+   "min": 10
+  },
+  "saturday.evening": {
+   "group": "D",
+   "title": "Saturday night in Thames Street",
+   "trigger": "Saturday evening; shops open late and the town is out (H-026)",
+   "gate": {
+    "day": [
+     "saturday"
+    ],
+    "daypart": [
+     "evening",
+     "night"
+    ],
+    "zone": [
+     "thames"
+    ]
+   },
+   "gap_s": 60,
+   "speakers": [
+    "gentleman",
+    "lady",
+    "farmer",
+    "boy",
+    "girl",
+    "old_woman"
+   ],
+   "slots": [
+    "trade",
+    "street"
+   ],
+   "min": 12
+  },
+  "thursday.half": {
+   "group": "D",
+   "title": "The Thursday half-holiday",
+   "trigger": "Thursday afternoon; shops are shut (H-028)",
+   "gate": {
+    "day": [
+     "thursday"
+    ],
+    "daypart": [
+     "afternoon"
+    ]
+   },
+   "gap_s": 90,
+   "speakers": [
+    "gentleman",
+    "lady",
+    "working_man",
+    "boy"
+   ],
+   "slots": [],
+   "min": 8
+  },
+  "early.morning": {
+   "group": "D",
+   "title": "Early morning",
+   "trigger": "6 to 8 a.m.; men walking to work, the milk and bread carts about",
+   "gate": {
+    "daypart": [
+     "early"
+    ],
+    "day": [
+     "weekday",
+     "tuesday",
+     "thursday",
+     "saturday"
+    ]
+   },
+   "gap_s": 90,
+   "speakers": [
+    "working_man",
+    "farmer",
+    "boy",
+    "lady"
+   ],
+   "slots": [
+    "greeting",
+    "driver",
+    "weather_now"
+   ],
+   "min": 10
+  },
+  "night.late": {
+   "group": "D",
+   "title": "Late at night",
+   "trigger": "after 10 p.m.; hardly anyone about",
+   "gate": {
+    "daypart": [
+     "night"
+    ]
+   },
+   "gap_s": 120,
+   "speakers": [
+    "constable",
+    "working_man",
+    "gentleman"
+   ],
+   "slots": [
+    "driver",
+    "street"
+   ],
+   "min": 8
+  },
+  "wharf.work": {
+   "group": "D",
+   "title": "Men at work on the wharf",
+   "trigger": "wharf zone in working hours, or at any hour when a steamer is in (H-059)",
+   "gate": {
+    "zone": [
+     "wharf"
+    ],
+    "day": [
+     "weekday",
+     "tuesday",
+     "thursday",
+     "saturday"
+    ]
+   },
+   "gap_s": 60,
+   "speakers": [
+    "working_man"
+   ],
+   "slots": [
+    "driver",
+    "oh"
+   ],
+   "min": 10
+  },
+  "warehouse.work": {
+   "group": "D",
+   "title": "Storemen and carters in the stone warehouse streets",
+   "trigger": "Harbour, Tyne and Itchen Streets in working hours",
+   "gate": {
+    "zone": [
+     "warehouse"
+    ],
+    "day": [
+     "weekday",
+     "tuesday",
+     "thursday",
+     "saturday"
+    ],
+    "daypart": [
+     "morning",
+     "midday",
+     "afternoon"
+    ]
+   },
+   "gap_s": 60,
+   "speakers": [
+    "working_man",
+    "gentleman"
+   ],
+   "slots": [
+    "driver",
+    "street"
+   ],
+   "min": 10
+  },
+  "country.road": {
+   "group": "D",
+   "title": "On the country road",
+   "trigger": "outside the town; a farmer at a gate or on the road",
+   "gate": {
+    "zone": [
+     "country",
+     "wanbrow"
+    ]
+   },
+   "gap_s": 90,
+   "speakers": [
+    "farmer",
+    "boy"
+   ],
+   "slots": [
+    "greeting",
+    "driver",
+    "dog",
+    "weather_now",
+    "car"
+   ],
+   "min": 10
+  },
+  "war.news": {
+   "group": "D",
+   "title": "After the war news",
+   "trigger": "from the evening of 5 Aug 1914 (H-042); sober, no jokes",
+   "gate": {
+    "date_from": "1914-08-05"
+   },
+   "gap_s": 180,
+   "speakers": [
+    "gentleman",
+    "lady",
+    "old_woman",
+    "farmer",
+    "working_man"
+   ],
+   "slots": [],
+   "min": 8
+  },
+  "tipsy.passer": {
+   "group": "D",
+   "title": "Tipsy passers-by near the temperance hall (C-106)",
+   "trigger": "only once the temperance hall is built; the drink is home brew or came by the train from the south, never a hotel or a sale; the onlookers are deadpan",
+   "gate": {
+    "feature": [
+     "temperance_hall"
+    ],
+    "daypart": [
+     "evening",
+     "night"
+    ]
+   },
+   "gap_s": 120,
+   "speakers": [
+    "working_man",
+    "old_woman",
+    "gentleman",
+    "lady",
+    "constable"
+   ],
+   "slots": [
+    "oh"
+   ],
+   "min": 12
+  },
+  "rude.granny": {
+   "group": "D",
+   "title": "Granny and the piper's kilt (C-105)",
+   "trigger": "only with the rude-gags toggle on and only after the rare launch of the piper",
+   "gate": {
+    "feature": [
+     "rude_gags",
+     "piper_launched"
+    ]
+   },
+   "rude": true,
+   "gap_s": 10,
+   "speakers": [
+    "old_woman"
+   ],
+   "slots": [],
+   "min": 8
+  },
+  "rude.earthy": {
+   "group": "D",
+   "title": "Earthy remarks",
+   "trigger": "only with the rude-gags toggle on; horse dung, long underwear on a washing line, a split seam: music-hall level, nothing sexual, no slurs",
+   "gate": {
+    "feature": [
+     "rude_gags"
+    ]
+   },
+   "rude": true,
+   "gap_s": 180,
+   "speakers": [
+    "working_man",
+    "old_woman",
+    "boy",
+    "farmer"
+   ],
+   "slots": [
+    "car",
+    "oh"
+   ],
+   "min": 8
+  }
+ },
+ "dayparts": {
+  "early": "05-08",
+  "morning": "08-12",
+  "midday": "12-13",
+  "afternoon": "13-17",
+  "evening": "17-22",
+  "night": "22-05"
+ },
+ "picker_rules": [
+  "A line that carries {driver}, {greeting} or {car} speaks to or about the Ford: it is offered only while the Ford is within 15 m of the speaker and below 12 mph or standing, or has passed within the last 4 s; in a race situation the passing car takes the Ford's place.",
+  "A line with {street}, {place_here}, {trade}, {rival}, {entrant} or {position} is offered only when the game can fill the slot truthfully at that moment; otherwise it is left out of the draw.",
+  "A slot value is not used twice running by the same slot.",
+  "In a situation with parts, the opener is drawn first; the reply is drawn from the lines whose own conditions hold too, and is spoken by the other member of the pair 0.6 to 1.4 s after the opener ends.",
+  "The speaker is chosen before the line: a body that is near, on screen, in an activity that fits the situation, of a kind the situation lists, and that has not spoken for speaker_s. The line then comes from that kind's lines only."
+ ]
 }

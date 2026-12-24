@@ -111,7 +111,10 @@ def main():
                     if part_name and part_name not in sit.get("parts", []):
                         problems.append(f"{where}: unknown part {part_name}")
                     for g, vals in when.items():
-                        if g not in gates or not isinstance(vals, list):
+                        if g in ("date_from", "date_to"):
+                            if not re.fullmatch(r"191[34]-\d\d-\d\d", str(vals)):
+                                problems.append(f"{where}: {g} is not a date")
+                        elif g not in gates or not isinstance(vals, list):
                             problems.append(f"{where}: unknown gate {g}")
                         elif isinstance(gates[g], list) and any(v not in gates[g] for v in vals):
                             problems.append(f"{where}: gate {g} has a value outside {gates[g]}")
@@ -198,7 +201,7 @@ def main():
         "counts": {"lines": len(lines), "situations": len(by_sit), "sentences_after_filling_slots": total_sentences,
                    "lines_with_a_slot": sum(1 for ln in lines if "{" in ln["text"]),
                    "rude_lines_behind_the_toggle": sum(1 for ln in lines if ln.get("rude"))},
-        "repeat": sit_doc["repeat"], "speakers": speakers, "slots": slots, "gate_values": gates,
+        "repeat": sit_doc["repeat"], "speakers": speakers, "slots": slots, "gate_values": gates, "dayparts": sit_doc["dayparts"], "picker_rules": sit_doc["picker_rules"],
         "situations": {k: {kk: vv for kk, vv in v.items() if kk not in ("group", "min")} for k, v in situations.items()},
         "lines": [{k: v for k, v in ln.items() if k != "sentences"} for ln in lines],
     }
@@ -223,7 +226,7 @@ def main():
                    "| Who | Line | Only when |", "|---|---|---|"]
             order = {s: i for i, s in enumerate(sit["speakers"])}
             for ln in sorted(got, key=lambda l: (l.get("part", ""), order[l["speaker"]])):
-                when = "; ".join(f"{k}: {', '.join(v)}" for k, v in ln.get("when", {}).items())
+                when = "; ".join(f"{k}: {', '.join(v) if isinstance(v, list) else v}" for k, v in ln.get("when", {}).items())
                 who = ln["speaker"].replace("_", " ") + (f", {ln['part']}" if ln.get("part") else "")
                 md.append(f"| {who} | {ln['text']} | {when} |")
             md.append("")

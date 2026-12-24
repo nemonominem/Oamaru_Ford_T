@@ -1,342 +1,378 @@
 {
-  "group": "A",
-  "lines": {
-    "day.greet_driver": {
-      "gentleman": [
-        "{Greeting}, {driver}. A fine machine you have there.",
-        "{Oh} a handsome motor. My compliments, {driver}.",
-        "The coming thing, they tell me, {driver}. I reserve judgement."
-      ],
-      "lady": [
-        "You do make an entrance, {driver}. {Greeting}.",
-        "How does {car} take to {weather_now}?",
-        "Is it very hard to manage, {driver}? It looks it."
-      ],
-      "farmer": [
-        "What does she eat, {driver}? Not oats, I'll be bound.",
-        "What do you make of {weather_now}, {driver}?",
-        "{Oh} so that's the Ford. Smaller than I pictured."
-      ],
-      "working_man": [
-        "She sounds in good heart, {driver}. {Greeting}.",
-        "Room for one more up there, {driver}? Only asking.",
-        "{Oh} there's a turnout. Somebody likes polishing brass."
-      ],
-      "old_woman": [
-        "Mind how you go in that thing, {driver}. {Greeting}.",
-        "{Oh} one of those motors. Go gently past me, {driver}.",
-        { "t": "You will catch your death in {weather_now}, {driver}.", "when": { "weather": ["rainy", "windy", "snowy"] } }
-      ],
-      "boy": [
-        "{Oh} it's a real motor. Give us a wave, {driver}!",
-        "Can I have a ride one day, {driver}?",
-        "Is she the fastest in town, {driver}?"
+ "group": "A",
+ "lines": {
+  "day.greet_driver": {
+   "gentleman": [
+    "{Greeting}, {driver}. A fine machine you have there.",
+    "{Oh} a handsome motor. My compliments, {driver}.",
+    "The coming thing, they tell me, {driver}. I reserve judgement."
+   ],
+   "lady": [
+    "You do make an entrance, {driver}. {Greeting}.",
+    "How does {car} take to {weather_now}?",
+    "Is it very hard to manage, {driver}? It looks it."
+   ],
+   "farmer": [
+    "What does she eat, {driver}? Not oats, I'll be bound.",
+    "What do you make of {weather_now}, {driver}?",
+    "{Oh} so that's the Ford. Smaller than I pictured."
+   ],
+   "working_man": [
+    "She sounds in good heart, {driver}. {Greeting}.",
+    "Room for one more up there, {driver}? Only asking.",
+    "{Oh} there's a turnout. Somebody likes polishing brass."
+   ],
+   "old_woman": [
+    "Mind how you go in that thing, {driver}. {Greeting}.",
+    "{Oh} one of those motors. Go gently past me, {driver}.",
+    {
+     "t": "You will catch your death in {weather_now}, {driver}.",
+     "when": {
+      "weather": [
+       "rainy",
+       "windy",
+       "snowy"
       ]
-    },
-    "day.car_remark": {
-      "gentleman": [
-        "{Oh} there goes {car}. The town is coming on.",
-        "I am told the price would make a banker blush.",
-        "{Street} was built for drays, not for that."
-      ],
-      "lady": [
-        "It does get along, I will say that for it.",
-        "The noise of {car}. And yet I rather like it.",
-        "Imagine going all the way to Dunedin in one of those."
-      ],
-      "farmer": [
-        "You'd not get {car} through my bottom paddock.",
-        "No good to me. It can't find its own way home.",
-        "{Oh} look at it go along {street}. Nothing pulling it."
-      ],
-      "working_man": [
-        "There goes a year's wages on four wheels.",
-        "{Oh} I'd take a turn at that wheel if he asked.",
-        "Quieter than I thought, {car}. Still, you hear it coming."
-      ],
-      "old_woman": [
-        "We walked everywhere, and were glad to.",
-        "{Oh} what a smell it leaves behind it.",
-        "Whatever next along {street}, I ask you."
-      ],
-      "boy": [
-        "{Oh} that's it! I told you it was real.",
-        "I'm going to drive one when I'm grown.",
-        "Did you see the brass on {car}?"
-      ],
-      "girl": [
-        "{Oh} it hasn't any reins at all.",
-        "It sounds like a sewing machine in a hurry.",
-        "I should like one ride in {car}. Only one."
-      ]
-    },
-    "day.car_stopped": {
-      "boy": [
-        "Can I squeeze the horn, {driver}? Just the once.",
-        "{Oh} she's stopped. Is she broken, {driver}?",
-        "How fast does she go, {driver}, at her very best?"
-      ],
-      "girl": [
-        "Does it bite, {driver}?",
-        "{Oh} you can see your face in the brass.",
-        "Is {car} yours, {driver}, or only borrowed?"
-      ],
-      "farmer": [
-        "What does it take in benzine to reach Kurow, {driver}?",
-        "{Oh} she stands quieter than any beast I own.",
-        "What does {car} set a man back, {driver}?"
-      ],
-      "gentleman": [
-        "Some trouble with {car}, {driver}? Or merely a pause?",
-        "{Oh} a close look at last. May I, {driver}?",
-        "Is it true they start with a handle at the front?"
-      ],
-      "working_man": [
-        "Want a push, {driver}? I'm cheaper than a blacksmith.",
-        "What's under the bonnet, {driver}? Go on, show us.",
-        "{Oh} she's a tidy bit of work up close."
-      ]
-    },
-    "day.too_close": {
-      "lady": [
-        "{Oh} that was near enough, {driver}.",
-        "A little room, {driver}, if you please.",
-        "I had thought the road wide enough for us both.",
-        "You might leave the footpath to those on foot."
-      ],
-      "gentleman": [
-        "Steady on, {driver}. I am rather attached to my toes.",
-        "{Oh} you cut that fine.",
-        "A yard more would cost you nothing, {driver}.",
-        "I felt the wind of that on my trouser leg."
-      ],
-      "old_woman": [
-        "You gave me quite a turn, {driver}.",
-        "Not so near, {driver}. I am not as quick as I was.",
-        "Keep to the middle, {driver}, there's a dear.",
-        "I have been courted from further off than that."
-      ],
-      "working_man": [
-        "Easy there, {driver}. I've a wife who'd miss me. Probably.",
-        "{Oh} any closer and you'd owe me a fare.",
-        "Mind the kerb, {driver}. It was here before you.",
-        "Close shave, that. And I had one this morning."
-      ]
-    },
-    "day.step_back": {
-      "lady": [
-        "Come back a step, dear. Here comes {car}.",
-        "{Oh} stand in, it is coming this way.",
-        "It is nearer than it sounds. Do come back."
-      ],
-      "old_woman": [
-        "Give me your arm. I'll not argue with {car}.",
-        "Back from the kerb, now. Those things take a while to stop.",
-        "Stand well back, now. {Oh} here it comes."
-      ],
-      "gentleman": [
-        "{Oh} step back a pace. He needs the room.",
-        "Back a little, I think. {Car} has the weight of us.",
-        "Discretion, I think. Let the thing go by."
-      ],
-      "working_man": [
-        "Stand in, here's {car} coming.",
-        "{Oh} mind your feet. He's cutting it close.",
-        "Back up a bit. I'd sooner lose a minute than a leg."
-      ]
-    },
-    "day.dust": {
-      "lady": [
-        "{Oh} the dust. I only brushed this skirt today.",
-        "Slower past people, {driver}, and spare us the dust.",
-        "There goes {car}, and here comes the road after it."
-      ],
-      "old_woman": [
-        "All that dust for one man in a hurry.",
-        "Dust in my eyes and my teeth. So much for {car}.",
-        { "t": "Is the wind not enough, {driver}, without your help?", "when": { "weather": ["windy"] } }
-      ],
-      "gentleman": [
-        "{Oh} I cannot see the far side of the road.",
-        "You raise more dust than a mob of sheep, {driver}.",
-        "One could plant potatoes on my shoulders after that."
-      ],
-      "working_man": [
-        "{Oh} I'll be spitting grit for a week.",
-        "Ease up, {driver}. We've to breathe this.",
-        "Time they watered this road, if {car} is here to stay."
-      ]
-    },
-    "day.splash": {
-      "lady": [
-        "{Oh} my skirts are soaked. Slower, {driver}, please.",
-        { "t": "That is mud to the knee, {driver}. I hope you are proud.", "when": { "road": ["mud"] } },
-        "I was dry a moment ago, thank you."
-      ],
-      "gentleman": [
-        "You might have slowed for the wet, {driver}.",
-        "{Oh} these were clean trousers.",
-        { "t": "Every puddle in town, and {car} finds this one.", "when": { "road": ["wet"] } }
-      ],
-      "old_woman": [
-        "Wet to the stockings. I shall know {car} again.",
-        "Is that how they drive in Dunedin, {driver}?",
-        "A wash I did not ask for, and no soap."
-      ],
-      "boy": [
-        "{Oh} do it again, {driver}!",
-        { "t": "Mud right up my legs. Mother will have words.", "when": { "road": ["mud"] } },
-        "Got me fair and square. Good shot, {driver}!"
-      ]
-    },
-    "day.horn_once": {
-      "gentleman": [
-        "{Oh} a horn. And here I was enjoying the quiet.",
-        "A civil sort of noise, as these things go.",
-        "One toot is manners, {driver}. Thank you for stopping at one."
-      ],
-      "lady": [
-        "{Oh} what a rude little noise.",
-        "Yes, yes, we see you, {driver}.",
-        "It sounds like a goose with a cold."
-      ],
-      "boy": [
-        "Do the horn again, {driver}!",
-        "{Oh} that's a proper horn. Louder than the school bell.",
-        "Toot toot yourself, {driver}."
-      ],
-      "working_man": [
-        "All right, {driver}, I'm shifting.",
-        "{Oh} that woke me up.",
-        "Heard you the first time. Mind, there was only the one."
-      ],
-      "old_woman": [
-        "No need to shout, {driver}. I am old, not deaf.",
-        "Call that a horn? {Oh} the cheek of it.",
-        "In my day a man said good morning. Now he squeezes a bulb."
-      ]
-    },
-    "day.horse_minder": {
-      "working_man": [
-        "Whoa, steady now. It's only {car}.",
-        "Slow past the horse, {driver}, there's a good fellow.",
-        "Easy, old girl. It smells worse than it bites.",
-        "This one's not used to motors, {driver}. Nor am I.",
-        "Stand, will you. He'll be past before you've made up your mind.",
-        "Give us a wide berth, {driver}, and we'll stay friends."
-      ],
-      "farmer": [
-        "Whoa there, whoa. Ears forward, that's it. Let it by.",
-        "Hold up a moment, {driver}, till I have the horse's head.",
-        "Walk on, now. Nothing there to fret you.",
-        "She stood for the traction engine. She'll stand for {car}.",
-        "Steady, lass, steady. Eyes on the road, not on him.",
-        "No horn, {driver}, if you'd be so good."
-      ]
-    },
-    "day.child_minder": {
-      "lady": [
-        "{Child}, take my hand. Now, please.",
-        "Stay by me, {child}, till {car} has gone by.",
-        "Not one step further, do you hear me?",
-        "Look with your eyes, {child}, not with your feet.",
-        "Wait. Let the motor pass, then we go on."
-      ],
-      "old_woman": [
-        "Come here to me, {child}. Quick, now.",
-        "Hold my skirt and do not let go.",
-        "{Child}! That is {car}, not a toy.",
-        "Stand still, pet. It will not wait for small feet.",
-        "You may look, {child}, but you look from here."
-      ],
-      "gentleman": [
-        "Hand, {child}. There is a motor coming.",
-        "Steady, {child}. We let {car} go first.",
-        "Watch how it steers, {child}. From back here, mind.",
-        "Not so near the road, if you please.",
-        "Eyes open, {child}. That is the future, and it does not stop."
-      ]
-    },
-    "day.dog_minder": {
-      "boy": [
-        "{Dog}! Here, {dog}! Leave the motor be.",
-        "Don't chase it, {dog}. What would you do with it?",
-        "Come on, come here. It's bigger than you are."
-      ],
-      "farmer": [
-        "Get in behind, {dog}. Behind, I said.",
-        "That'll do, {dog}. It's not for rounding up.",
-        "Sit. Stay sat. {Car} can look after itself."
-      ],
-      "lady": [
-        "{Dog}, come away from the road this instant.",
-        "Heel, {dog}. We do not bark at {car}.",
-        "Here to me, quickly. That is no friend of yours."
-      ],
-      "working_man": [
-        "Here, {dog}. You've four legs and I want you to keep them.",
-        "Leave it, you daft animal. Come here.",
-        "Hold hard, {dog}. Let {car} get by."
-      ]
-    },
-    "day.child_excited": {
-      "boy": [
-        "{Oh} a motor! A real one!",
-        "Look at the wheels go round on {car}.",
-        "Hi, {driver}, how fast is that?",
-        "I can run as fast as that. Nearly.",
-        "When I'm big I'll have two of them.",
-        "It's {car}. Father says they'll never catch on.",
-        "Race you, {driver}! Give me a start."
-      ],
-      "girl": [
-        "{Oh} here it comes. Can you hear it?",
-        "It goes all by itself. However does it know the way?",
-        "Wave, {driver}! Please wave!",
-        "I counted four wheels and no legs at all.",
-        "{Car} is coming! Mind, I was the one who saw it.",
-        "The man driving looks very pleased with himself.",
-        "Mother says they frighten the hens. I think it's lovely."
-      ]
-    },
-    "constable.beat": {
-      "constable": [
-        "{Greeting}, {driver}. All in order, I see.",
-        "Carry on, {driver}. Nicely driven.",
-        "Go steady along {street}, as you are. {Greeting}.",
-        "That is the pace for town, {driver}. Thank you.",
-        "No complaints from me, {driver}. Keep it so.",
-        "If they all drove like you, {driver}, I could sit down.",
-        "A motor going quietly. There is hope for us yet.",
-        "{Street} has seen worse driving than yours, {driver}.",
-        "Keep to your side along {street} and we shall get on.",
-        "On your way, {driver}, and mind how you go.",
-        "I have my eye on you, {driver}. So far it is pleased.",
-        "Thank you for the courtesy, {driver}. {Greeting}.",
-        "Fine machine, {driver}. Keep her on the road and out of my notebook."
-      ]
-    },
-    "cyclist.pass": {
-      "gentleman": [
-        "{Oh} room for a bicycle too, if you please.",
-        "Pass by all means. I was in no hurry to be in front.",
-        "Two wheels were here before four, {driver}."
-      ],
-      "lady": [
-        "{Oh} you made me wobble.",
-        "A little wider next time, {driver}.",
-        "I keep to my side, {driver}. Kindly keep to yours."
-      ],
-      "boy": [
-        "I was winning till you came along, {driver}.",
-        "{Oh} it nearly took my elbow.",
-        "Give us a tow, {driver}!"
-      ],
-      "working_man": [
-        "Go on, then. My legs cost nothing to run.",
-        "{Oh} mind my back wheel, {driver}.",
-        "I'd swap you this bicycle for that, {driver}. No? Thought not."
-      ]
+     }
     }
+   ],
+   "boy": [
+    "{Oh} it's the Ford. Give us a wave, {driver}!",
+    "Can I have a ride one day, {driver}?",
+    "Is she the fastest in town, {driver}?"
+   ]
+  },
+  "day.car_remark": {
+   "gentleman": [
+    "{Oh} there goes {car}. The town is coming on.",
+    "I am told the price would make a banker blush.",
+    "{Street} was built for drays, not for that."
+   ],
+   "lady": [
+    "It does get along, I will say that for it.",
+    "The noise of {car}. And yet I rather like it.",
+    "Imagine going all the way to Dunedin in one of those."
+   ],
+   "farmer": [
+    "You'd not get {car} through my bottom paddock.",
+    "No good to me. It can't find its own way home.",
+    "{Oh} look at it go along {street}. Nothing pulling it."
+   ],
+   "working_man": [
+    "There goes a year's wages on four wheels.",
+    "{Oh} I'd take a turn at that wheel if he asked.",
+    "Quieter than I thought, {car}. Still, you hear it coming."
+   ],
+   "old_woman": [
+    "We walked everywhere, and were glad to.",
+    "{Oh} what a smell it leaves behind it.",
+    "Whatever next along {street}, I ask you."
+   ],
+   "boy": [
+    "I'm going to drive one when I'm grown.",
+    "Did you see the brass on {car}?"
+   ],
+   "girl": [
+    "{Oh} it hasn't any reins at all.",
+    "It sounds like a sewing machine in a hurry.",
+    "I should like one ride in {car}. Only one."
+   ]
+  },
+  "day.car_stopped": {
+   "boy": [
+    "Can I squeeze the horn, {driver}? Just the once.",
+    "{Oh} she's stopped. Is she broken, {driver}?",
+    "How fast does she go, {driver}, at her very best?"
+   ],
+   "girl": [
+    "Does it bite, {driver}?",
+    "{Oh} you can see your face in the brass.",
+    "Is {car} yours, {driver}, or only borrowed?"
+   ],
+   "farmer": [
+    "What does it take in benzine to reach Kurow, {driver}?",
+    "{Oh} she stands quieter than any beast I own.",
+    "What does {car} cost a man, {driver}?"
+   ],
+   "gentleman": [
+    "Some trouble with {car}, {driver}? Or merely a pause?",
+    "{Oh} a close look at last. May I, {driver}?",
+    "Is it true they start with a handle at the front?"
+   ],
+   "working_man": [
+    "Want a push, {driver}? I'm cheaper than a blacksmith.",
+    "What's under the bonnet, {driver}? Go on, show us.",
+    "{Oh} she's a tidy bit of work up close."
+   ]
+  },
+  "day.too_close": {
+   "lady": [
+    "{Oh} that was near enough, {driver}.",
+    "A little room, {driver}, if you please.",
+    "I had thought the road wide enough for us both.",
+    "You might leave the kerb to those on foot."
+   ],
+   "gentleman": [
+    "Steady on, {driver}. I am rather attached to my toes.",
+    "{Oh} you cut that fine.",
+    "A yard more would cost you nothing, {driver}.",
+    "I felt the wind of that on my trouser leg."
+   ],
+   "old_woman": [
+    "You gave me quite a turn, {driver}.",
+    "Not so near, {driver}. I am not as quick as I was.",
+    "Keep to the middle, {driver}, there's a dear.",
+    "I have been courted from further off than that."
+   ],
+   "working_man": [
+    "Easy there, {driver}. I've a wife who'd miss me. Probably.",
+    "{Oh} any closer and you'd owe me a fare.",
+    "Mind the kerb, {driver}. It was here before you.",
+    "Close shave, that. And I had one this morning."
+   ]
+  },
+  "day.step_back": {
+   "lady": [
+    "Come back a step, dear. Here comes {car}.",
+    "{Oh} it is coming this way. Stand close to me.",
+    "It is nearer than it sounds. Do come back."
+   ],
+   "old_woman": [
+    "Give me your arm. I'll not argue with {car}.",
+    "Back from the kerb, now. Those things take a while to stop.",
+    "Stand well back, now. {Oh} here it comes."
+   ],
+   "gentleman": [
+    "{Oh} step back a pace. He needs the room.",
+    "Back a little, I think. {Car} has the weight of us.",
+    "Discretion, I think. Let the thing go by."
+   ],
+   "working_man": [
+    "Stand back, here's {car} coming.",
+    "{Oh} mind your feet. He's cutting it close.",
+    "Back up a bit. I'd sooner lose a minute than a leg."
+   ]
+  },
+  "day.dust": {
+   "lady": [
+    "{Oh} the dust. I only brushed this skirt today.",
+    "Slower past people, {driver}, and spare us the dust.",
+    "There goes {car}, and here comes the road after it."
+   ],
+   "old_woman": [
+    "All that dust for one man in a hurry.",
+    "Dust in my eyes and my teeth. So much for {car}.",
+    {
+     "t": "Is the wind not enough, {driver}, without your help?",
+     "when": {
+      "weather": [
+       "windy"
+      ]
+     }
+    }
+   ],
+   "gentleman": [
+    "{Oh} I cannot see the far side of the road.",
+    "You raise more dust than a mob of sheep, {driver}.",
+    "One could plant potatoes on my shoulders after that."
+   ],
+   "working_man": [
+    "{Oh} I'll be spitting grit for a week.",
+    "Ease up, {driver}. We've to breathe this.",
+    "Time they watered this road, if {car} has come to stay."
+   ]
+  },
+  "day.splash": {
+   "lady": [
+    "{Oh} my skirts are soaked. Slower, {driver}, please.",
+    {
+     "t": "That is mud to the knee, {driver}. I hope you are proud.",
+     "when": {
+      "road": [
+       "mud"
+      ]
+     }
+    },
+    "I was dry a moment ago, thank you."
+   ],
+   "gentleman": [
+    "You might have slowed for the wet, {driver}.",
+    "{Oh} these were clean trousers.",
+    {
+     "t": "Every puddle in town, and {car} finds this one.",
+     "when": {
+      "road": [
+       "wet"
+      ]
+     }
+    }
+   ],
+   "old_woman": [
+    "Wet to the stockings. I shall know {car} again.",
+    "Is that how they drive in Dunedin, {driver}?",
+    "A wash I did not ask for, and no soap."
+   ],
+   "boy": [
+    "{Oh} do it again, {driver}!",
+    {
+     "t": "Mud right up my legs. Mother will have words.",
+     "when": {
+      "road": [
+       "mud"
+      ]
+     }
+    },
+    "Got me fair and square. Good shot, {driver}!"
+   ]
+  },
+  "day.horn_once": {
+   "gentleman": [
+    "{Oh} a horn. And here I was enjoying the quiet.",
+    "A civil sort of noise, as these things go.",
+    "One toot is manners, {driver}. Thank you for stopping at one."
+   ],
+   "lady": [
+    "{Oh} what a rude little noise.",
+    "Yes, yes, we see you, {driver}.",
+    "It sounds like a goose with a cold."
+   ],
+   "boy": [
+    "Do the horn again, {driver}!",
+    "{Oh} that's a proper horn. Louder than the school bell.",
+    "Toot toot yourself, {driver}."
+   ],
+   "working_man": [
+    "All right, {driver}, I'm shifting.",
+    "{Oh} that woke me up.",
+    "Heard you the first time. Mind, there was only the one."
+   ],
+   "old_woman": [
+    "No need to shout, {driver}. I am old, not deaf.",
+    "Call that a horn? {Oh} the cheek of it.",
+    "In my day a man said good morning. Now he squeezes a bulb."
+   ]
+  },
+  "day.horse_minder": {
+   "working_man": [
+    "Whoa, steady now. It's only {car}.",
+    "Slow past the horse, {driver}, there's a good fellow.",
+    "Easy, old girl. It smells worse than it bites.",
+    "This one's not used to motors, {driver}. Nor am I.",
+    "Stand, will you. He'll be past before you've made up your mind.",
+    "Give us a wide berth, {driver}, and we'll stay friends."
+   ],
+   "farmer": [
+    "Whoa there, whoa. Ears forward, that's it. Let it by.",
+    "Hold up a moment, {driver}, till I have the horse's head.",
+    "Walk on, now. Nothing there to fret you.",
+    "She stood for the traction engine. She'll stand for {car}.",
+    "Steady, lass, steady. Eyes on the road, not on him.",
+    "No horn, {driver}, if you'd be so good."
+   ]
+  },
+  "day.child_minder": {
+   "lady": [
+    "{Child}, take my hand. Now, please.",
+    "Stay by me, {child}, till {car} has gone by.",
+    "Not one step further, do you hear me?",
+    "Look with your eyes, {child}, not with your feet.",
+    "Wait. Let the motor pass, then we go on."
+   ],
+   "old_woman": [
+    "Come here to me, {child}. Quick, now.",
+    "Hold my skirt and do not let go.",
+    "{Child}! It is a motor car, not a toy.",
+    "Stand still, pet. It will not wait for small feet.",
+    "You may look, {child}, but you look from here."
+   ],
+   "gentleman": [
+    "Hand, {child}. There is a motor coming.",
+    "Steady, {child}. We let {car} go first.",
+    "Watch how it steers, {child}. From back here, mind.",
+    "Not so near the road, if you please.",
+    "Eyes open, {child}. That is the future, and it does not stop."
+   ]
+  },
+  "day.dog_minder": {
+   "boy": [
+    "{Dog}! Here, {dog}! Leave the motor be.",
+    "Don't chase it, {dog}. What would you do with it?",
+    "Come on, come here. It's bigger than you are."
+   ],
+   "farmer": [
+    "Get in behind, {dog}. Behind, I said.",
+    "That'll do, {dog}. It's not for rounding up.",
+    "Sit. Stay sat. {Car} can look after itself."
+   ],
+   "lady": [
+    "{Dog}, come away from the road this instant.",
+    "Heel, {dog}. We do not bark at {car}.",
+    "Here to me, quickly. That is no friend of yours."
+   ],
+   "working_man": [
+    "Here, {dog}. You've four legs and I want you to keep them.",
+    "Leave it, you daft animal. Come here.",
+    "Hold hard, {dog}. Let {car} get by."
+   ]
+  },
+  "day.child_excited": {
+   "boy": [
+    "{Oh} a motor! A real one!",
+    "Look at the wheels go round on {car}.",
+    "Hi, {driver}, how fast is that?",
+    "I can run as fast as that. Nearly.",
+    "When I'm big I'll have two of them.",
+    "It's {car}. Father says they'll never catch on.",
+    "Race you, {driver}! Give me a start."
+   ],
+   "girl": [
+    "{Oh} here it comes. Can you hear it?",
+    "It goes all by itself. However does it know the way?",
+    "Wave, {driver}! Please wave!",
+    "I counted four wheels and no legs at all.",
+    "{Car} is coming! Mind, I was the one who saw it.",
+    "The man driving looks very pleased with himself.",
+    "Mother says they frighten the hens. I think it's lovely."
+   ]
+  },
+  "constable.beat": {
+   "constable": [
+    "{Greeting}, {driver}. All in order, I see.",
+    "Carry on, {driver}. Nicely driven.",
+    "Go steady along {street}, as you are. {Greeting}.",
+    "That is the pace for town, {driver}. Thank you.",
+    "No complaints from me, {driver}. Keep it so.",
+    "If they all drove like you, {driver}, I could sit down.",
+    "A motor going quietly. There is hope for us yet.",
+    "{Street} has seen worse driving than yours, {driver}.",
+    "Keep to your side along {street} and we shall get on.",
+    "On your way, {driver}, and mind how you go.",
+    "I have my eye on you, {driver}. So far it is pleased.",
+    "Thank you for the courtesy, {driver}. {Greeting}.",
+    "Fine machine, {driver}. Keep her on the road and out of my notebook."
+   ]
+  },
+  "cyclist.pass": {
+   "gentleman": [
+    "{Oh} room for a bicycle too, if you please.",
+    "Pass by all means. I was in no hurry to be in front.",
+    "The bicycle was here before the motor, {driver}."
+   ],
+   "lady": [
+    "{Oh} you made me wobble.",
+    "A little wider next time, {driver}.",
+    "I keep to my side, {driver}. Kindly keep to yours."
+   ],
+   "boy": [
+    "I was winning till you came along, {driver}.",
+    "{Oh} it nearly took my elbow.",
+    "Give us a tow, {driver}!"
+   ],
+   "working_man": [
+    "Go on, then. My legs cost nothing to run.",
+    "{Oh} mind my back wheel, {driver}.",
+    "I'd swap you this bicycle for that, {driver}. No? Thought not."
+   ]
   }
+ }
 }

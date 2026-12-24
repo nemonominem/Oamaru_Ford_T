@@ -1,0 +1,40 @@
+{
+ "group": "C",
+ "lines": {
+  "race.pass.entrant": {
+   "gentleman": [
+    "{Oh} {entrant} is entered too. The Council has a sense of humour.",
+    "My money would be on {entrant}, if I were a betting man."
+   ],
+   "lady": [
+    "Do look, here comes {entrant}. Bless its heart.",
+    "I shall clap for {entrant}. It asked for none of this."
+   ],
+   "farmer": [
+    "{Entrant} has more sense than the lot of them.",
+    "Now there is an entrant I understand. Go on, {entrant}."
+   ],
+   "working_man": [
+    "Here's {entrant}. No benzine in that one.",
+    "Put {entrant} down for a place. Stranger things have happened."
+   ],
+   "old_woman": [
+    "{Entrant}, in a motor trial. I have lived too long.",
+    "At least {entrant} does not smell of benzine."
+   ],
+   "boy": [
+    "{Oh} it's {entrant}! Go on, you beauty!",
+    "I want {entrant} to win. Can it win?"
+   ],
+   "girl": [
+    "{Oh} look, {entrant}. It thinks it's a motor car.",
+    "Can we take {entrant} home after?"
+   ]
+  },
+  "race.start": {
+   "farmer": [
+    "Well, that's set them going."
+   ]
+  }
+ }
+}

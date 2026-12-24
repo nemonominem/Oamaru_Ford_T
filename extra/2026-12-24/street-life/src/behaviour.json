@@ -1,0 +1,171 @@
+{
+  "about": "Source tables for the street-people design. behaviour.md explains them; src/behaviour_tables.py checks them (every share row adds up to 100, nobody claps, waves or calls outside the race rows) and writes behaviour-tables.md. Every number here is a design value (tag D in MOOD.md terms) unless a row cites a HISTORY.md finding; a design value may be tuned, a cited fact changes only with its source.",
+  "looked_at": { "main": "300474e", "bystanders_pull_request_94": "6a81fc0", "date": "2026-12-24" },
+
+  "activities": {
+    "errand":    { "kind": "base", "title": "Walk on an errand", "body": "walks a route from one door to another at a personal pace; may carry a parcel or basket", "spell_s": [20, 90], "arms": "swing", "cyclic": false, "needs": "route", "today": "walk (people/motion.ts)" },
+    "stroll":    { "kind": "base", "title": "Stroll", "body": "slow walk with no hurry, alone or beside a companion; stops now and then", "spell_s": [30, 120], "arms": "swing", "cyclic": false, "needs": "route", "today": "walk, slower" },
+    "talk":      { "kind": "base", "title": "Stand and talk, in twos or threes", "body": "faces the others; takes turns of 2 to 6 s; the speaker may use one hand, the listeners nod or look at the speaker", "spell_s": [20, 75], "arms": "one, now and then", "cyclic": false, "needs": "partner", "today": "talk (unpaired today)" },
+    "window":    { "kind": "base", "title": "Look in a shop window", "body": "stands a pace from the glass, head moving along the display, may point something out", "spell_s": [8, 30], "arms": "none", "cyclic": false, "needs": "window", "today": "missing" },
+    "wait":      { "kind": "base", "title": "Wait or idle alone", "body": "leans on a veranda post, hands in pockets, reads the paper, fills a pipe, looks at a watch, shifts weight", "spell_s": [10, 40], "arms": "fidget", "cyclic": false, "needs": null, "today": "stand (12 stances and fidgets)" },
+    "watch":     { "kind": "base", "title": "Watch the street", "body": "stands square to the road and looks along it; head follows what moves", "spell_s": [8, 30], "arms": "none", "cyclic": false, "needs": null, "today": "attend" },
+    "work":      { "kind": "base", "title": "Work", "body": "sweeps the footpath, carries a sack or parcel, loads a dray, wheels a barrow, serves at a door", "spell_s": [15, 60], "arms": "task", "cyclic": false, "needs": "work role", "today": "missing, except the barrow seller" },
+    "mind":      { "kind": "base", "title": "Mind a child or a dog", "body": "holds a hand, bends to it, calls it back, keeps between it and the road", "spell_s": [6, 20], "arms": "one", "cyclic": false, "needs": "child or dog", "today": "missing" },
+    "hail":      { "kind": "base", "title": "Hail someone they know", "body": "one hand lifted to hat-brim height once, a nod; over in 1 to 1.6 s; not a cheer", "spell_s": [1, 1.6], "arms": "one, once", "cyclic": false, "needs": null, "today": "missing" },
+    "clap":      { "kind": "expressive", "title": "Clap", "body": "claps at chest height for a short burst, at a personal rate, then stops and watches", "spell_s": [2.4, 4.8], "arms": "both", "cyclic": true, "hz": [2.2, 3.4], "needs": null, "today": "applaud" },
+    "wave_one":  { "kind": "expressive", "title": "Wave one arm", "body": "one arm up, hand or hat, two to four beats that die away; never a steady pump", "spell_s": [1.5, 3.2], "arms": "one", "cyclic": true, "hz": [1.2, 2.2], "needs": null, "today": "cheer (8 kinds)" },
+    "wave_both": { "kind": "expressive", "title": "Wave both arms", "body": "both arms up for one or two beats, then down; the rarest thing in the street", "spell_s": [1.2, 2.5], "arms": "both", "cyclic": true, "hz": [1.0, 1.8], "needs": null, "today": "cheer (8 kinds)" },
+    "call":      { "kind": "expressive", "title": "Call out", "body": "hand cupped at the mouth or chin lifted, one call; this is the body that speaks a called line", "spell_s": [1, 2.5], "arms": "one", "cyclic": false, "needs": null, "today": "missing as a pose; lines come from the viewport" }
+  },
+
+  "responses": {
+    "glance":        "head turns to it for 0.8 to 2 s and back; the body and the hands carry on",
+    "track":         "head, then chest, follow it while it is in reach; feet turn if it stays more than 80 degrees off for over 1.2 s",
+    "stop_and_watch": "a walker stops, turns and watches it pass, then walks on",
+    "point":         "points it out to a companion with one short gesture",
+    "step_back":     "0.4 to 1.2 m back from the kerb in 0.6 to 1.1 s, holds 2 to 5 s, comes back",
+    "startle":       "flinch and half step, hands up for under a second (the 'startled' action of pull request 94)",
+    "crane":         "a step forward or up on the toes to see over the others",
+    "hand_to_mouth": "hand to the mouth or the chest, still",
+    "shield":        "pulls a child behind or picks it up; shortens a dog's lead",
+    "go_help":       "walks fast toward it and stops 3 m short; at most three people, men",
+    "carry_on":      "does not look up"
+  },
+
+  "phases": {
+    "wd_night":      { "title": "Weekday, night", "hours": "22-05", "src": "MOOD 4.2 (D); gas lamps H-009", "density": { "thames": 2, "warehouse": 1, "wharf": 0, "residential": 1, "country": 0 }, "shares": { "errand": 70, "wait": 10, "watch": 10, "talk": 10 } },
+    "wd_early":      { "title": "Weekday, early", "hours": "05-08", "src": "MOOD 4.2 (D): milk and baker's carts, men walking to work", "density": { "thames": 15, "warehouse": 15, "wharf": 25, "residential": 20, "country": 5 }, "shares": { "errand": 62, "work": 22, "talk": 6, "wait": 6, "watch": 2, "mind": 2 } },
+    "wd_opening":    { "title": "Weekday, shops opening", "hours": "08-09", "src": "MOOD 4.2 (D); a dentist's hours 9 to 5, H-062", "density": { "thames": 40, "warehouse": 35, "wharf": 40, "residential": 35, "country": 8 }, "shares": { "errand": 50, "work": 18, "talk": 10, "mind": 8, "wait": 6, "window": 4, "watch": 4 } },
+    "wd_business":   { "title": "Weekday, business hours", "hours": "09-12", "src": "MOOD 4.2 (D): the busiest business traffic", "density": { "thames": 65, "warehouse": 55, "wharf": 50, "residential": 20, "country": 10 }, "shares": { "errand": 42, "talk": 18, "window": 12, "work": 12, "wait": 8, "watch": 4, "mind": 4 } },
+    "wd_midday":     { "title": "Weekday, midday lull", "hours": "12-13", "src": "MOOD 4.2 (D)", "density": { "thames": 40, "warehouse": 30, "wharf": 30, "residential": 15, "country": 8 }, "shares": { "errand": 30, "talk": 26, "wait": 20, "window": 8, "watch": 8, "work": 6, "mind": 2 } },
+    "wd_afternoon":  { "title": "Weekday, afternoon", "hours": "13-15", "src": "MOOD 4.2 (D); the expresses about 2 to 3 p.m. bring a stir, H-037 (table U)", "density": { "thames": 55, "warehouse": 50, "wharf": 45, "residential": 20, "country": 10 }, "shares": { "errand": 40, "talk": 20, "window": 12, "work": 12, "wait": 8, "watch": 4, "mind": 4 } },
+    "wd_school_out": { "title": "Weekday, school out", "hours": "15-17", "src": "MOOD 4.2 (D): children and dogs in the streets", "density": { "thames": 60, "warehouse": 40, "wharf": 40, "residential": 45, "country": 10 }, "shares": { "errand": 36, "talk": 18, "mind": 16, "window": 10, "work": 8, "wait": 6, "watch": 6 } },
+    "wd_closing":    { "title": "Weekday, shops closing", "hours": "17-18", "src": "MOOD 4.2 (D); the closing hour is U", "density": { "thames": 45, "warehouse": 30, "wharf": 25, "residential": 40, "country": 8 }, "shares": { "errand": 55, "talk": 16, "work": 10, "wait": 6, "watch": 5, "window": 4, "mind": 4 } },
+    "wd_evening":    { "title": "Weekday, dusk and evening", "hours": "18-22", "src": "MOOD 4.2 (D): quiet except Saturday", "density": { "thames": 12, "warehouse": 5, "wharf": 5, "residential": 15, "country": 2 }, "shares": { "errand": 50, "talk": 20, "stroll": 15, "wait": 8, "watch": 5, "mind": 2 } },
+
+    "thu_half":      { "title": "Thursday afternoon, the half-holiday", "hours": "13-18 on Thursday", "src": "H-028 (V): shops shut Thursday afternoon; wharf, railway and factories work as usual", "density": { "thames": 20, "warehouse": 50, "wharf": 45, "residential": 40, "country": 10 }, "shares": { "stroll": 30, "errand": 25, "talk": 25, "wait": 8, "watch": 6, "mind": 6 } },
+    "sat_evening":   { "title": "Saturday evening", "hours": "18-22 on Saturday", "src": "H-026 (V): shops open until 10 p.m., the whole town out in Thames Street", "density": { "thames": 100, "warehouse": 10, "wharf": 5, "residential": 20, "country": 2 }, "shares": { "stroll": 38, "talk": 26, "window": 16, "errand": 6, "wait": 5, "mind": 5, "watch": 4 } },
+    "sun_service":   { "title": "Sunday, going to and from the service", "hours": "09:30-11 and 12-12:30, 18-19:30 at two thirds of the density", "src": "MOOD 4.1: shops shut, no trains (H-037), churchgoers morning and evening; the hours of service are U", "density": { "thames": 22, "warehouse": 3, "wharf": 3, "residential": 25, "country": 3 }, "shares": { "stroll": 62, "talk": 22, "mind": 10, "wait": 3, "watch": 3 } },
+    "sun_quiet":     { "title": "Sunday, the rest of the day", "hours": "the other hours of Sunday", "src": "MOOD 4.1 (D)", "density": { "thames": 6, "warehouse": 2, "wharf": 4, "residential": 10, "country": 2 }, "shares": { "stroll": 60, "talk": 20, "watch": 12, "mind": 6, "wait": 2 } },
+
+    "race_before":   { "title": "Race day, before the start", "hours": "from the crowd being in place to 5 s before the flag", "src": "Gilles, 24 Dec 2026: before the race people largely go about their business. RACE_DAYS.md section 4: spectators roped at set points", "density": { "thames": 100, "warehouse": 100, "wharf": 60, "residential": 60, "country": 20 }, "shares": { "talk": 40, "watch": 20, "wait": 12, "mind": 8, "errand": 8, "window": 4, "stroll": 4, "hail": 2, "work": 2 } },
+    "race_start":    { "title": "Race day, the start", "hours": "5 s before the flag to 10 s after, only for people who can see the grid (within 90 m with a clear line); everyone else stays in 'before'", "src": "D", "density": { "thames": 100, "warehouse": 100, "wharf": 60, "residential": 60, "country": 20 }, "shares": { "watch": 52, "clap": 18, "talk": 8, "wave_one": 6, "call": 6, "mind": 6, "wave_both": 2, "wait": 2 } },
+    "race_between":  { "title": "Race day, race on, no car near", "hours": "race under way, no racer inside the person's own reach", "src": "Gilles, 24 Dec 2026: just being normal, looking at the scene, talking to each other", "density": { "thames": 100, "warehouse": 100, "wharf": 60, "residential": 60, "country": 20 }, "shares": { "talk": 44, "watch": 26, "wait": 10, "mind": 7, "stroll": 5, "window": 3, "errand": 3, "hail": 2 } },
+    "race_finish":   { "title": "Race day, a car crosses the line", "hours": "5 to 12 s for each finisher, only for people who can see the line", "src": "D", "density": { "thames": 100, "warehouse": 100, "wharf": 60, "residential": 60, "country": 20 }, "shares": { "clap": 34, "watch": 34, "talk": 10, "wave_one": 8, "call": 6, "mind": 5, "wave_both": 3 } },
+    "race_after_1":  { "title": "Race day, the first two minutes after", "hours": "finish + 15 s to + 2 min", "src": "D", "density": { "thames": 100, "warehouse": 90, "wharf": 50, "residential": 60, "country": 15 }, "shares": { "talk": 40, "errand": 28, "watch": 10, "wait": 8, "mind": 8, "stroll": 6 } },
+    "race_after_2":  { "title": "Race day, going home", "hours": "finish + 2 min to + 8 min; the density then falls in a straight line to the density of the hour", "src": "D", "density": { "thames": 70, "warehouse": 50, "wharf": 30, "residential": 60, "country": 10 }, "shares": { "errand": 62, "talk": 20, "stroll": 8, "mind": 6, "wait": 4 } }
+  },
+
+  "overlays": {
+    "hit":         { "priority": 1, "title": "Bumped by the car", "trigger": "contact (notifyActorCollision)", "radius_m": 0, "latency_s": [0, 0], "hold_s": [1.1, 1.6], "responses": { "startle": 100 }, "note": "as today: knocked, staggers, drifts back; only the piper falls" },
+    "danger":      { "priority": 2, "title": "A car heading at me", "trigger": "a car whose path passes within 1.2 m of the person, time to arrival under 1.2 s", "radius_m": 12, "latency_s": [0.1, 0.5], "hold_s": [2, 5], "responses": { "step_back": 70, "startle": 20, "shield": 10 }, "note": "an adult with a child always shields; the share row is for the others" },
+    "crash":       { "priority": 3, "title": "A crash nearby, first 15 s", "trigger": "an impact above 0.24 (the bad-driving crash threshold) within 40 m", "radius_m": 40, "latency_s": [0.15, 0.9], "hold_s": [8, 20], "responses": { "track": 40, "step_back": 15, "crane": 15, "hand_to_mouth": 10, "call": 8, "shield": 6, "go_help": 4, "carry_on": 2 }, "note": "step_back only within 8 m; everyone looks first, each after their own latency, so heads turn as a wave outward from the crash, not together; afterwards the talk share doubles for 60 s" },
+    "horn":        { "priority": 4, "title": "The horn", "trigger": "a horn squeeze within 25 m", "radius_m": 25, "latency_s": [0.15, 0.8], "hold_s": [1, 3], "responses": { "glance": 60, "track": 20, "startle": 12, "carry_on": 8 }, "note": "startle only within 6 m" },
+    "racer_pass":  { "priority": 5, "title": "A racer goes by", "trigger": "race under way and a moving racer inside the person's own reach (reach is a time to arrival, see variation.notice_s)", "radius_m": 60, "latency_s": [0.15, 0.9], "hold_s": [1.5, 4], "responses": { "track": 50, "clap": 16, "carry_on": 12, "wave_one": 7, "shield": 5, "call": 4, "wave_both": 3, "step_back": 3 }, "note": "track = watches it pass; carry_on = keeps talking with at most a glance. So 62 in 100 watch or talk, 16 clap, 10 wave, 4 call out" },
+    "car_pass":    { "priority": 6, "title": "The Ford goes by on an ordinary day", "trigger": "not a race; the Ford moving within the person's reach", "radius_m": 60, "latency_s": [0.2, 1.2], "hold_s": [1, 4], "responses": { "glance": 38, "track": 28, "carry_on": 16, "stop_and_watch": 8, "point": 6, "hail": 3, "step_back": 1 }, "note": "whether a person turns at all is drawn first from their curiosity (roles table); the Ford is the loudest machine in the street and still a novelty (MOOD 1), so more heads turn than for a cart. Nobody claps or waves a cheer" },
+    "train":       { "priority": 7, "title": "A train at the crossing", "trigger": "a train within 60 m of a level crossing the person can see", "radius_m": 60, "latency_s": [0.3, 1.5], "hold_s": [4, 12], "responses": { "track": 45, "glance": 30, "carry_on": 15, "shield": 10 }, "note": "walkers stop at a closed crossing as today (railway.ts crossingHoldSpeed)" }
+  },
+
+  "zone_factors": {
+    "thames":      { "note": "the reference: the share rows are written for Thames Street" },
+    "warehouse":   { "window": 0, "talk": 0.7, "stroll": 0.5, "mind": 0.5, "floor": { "work": 40 }, "floor_when": "working days 07-17, Thursday afternoon included (H-028)" },
+    "wharf":       { "window": 0, "talk": 0.6, "stroll": 0.5, "mind": 0.3, "floor": { "work": 55 }, "floor_when": "working days 07-17; at any hour when a steamer is in (H-059; ships are not on a schedule yet, MOOD G-10)" },
+    "residential": { "window": 0, "work": 0.6, "mind": 2.0, "talk": 1.2 },
+    "country":     { "window": 0, "talk": 0.5, "stroll": 0.3, "floor": { "work": 50 }, "floor_when": "daylight" }
+  },
+
+  "weather_factors": {
+    "rainy": { "density_open": 0.45, "density_under_veranda": 0.8, "errand": 1.3, "stroll": 0.2, "talk": 0.7, "window": 1.3, "wait": 1.6, "watch": 0.6, "work": 0.8, "clap": 0.6, "wave_one": 0.5, "wave_both": 0.3, "call": 0.8, "walk_speed": 1.15, "kerb_step_back": "people within 3 m of the kerb step back from any car above 4 m/s that will arrive in under 2.5 s (the splash)", "note": "standing people move under the nearest veranda (Thames Street has continuous verandas, H-039) or leave; talk happens only under cover; walkers lean their heads down about 10 degrees" },
+    "snowy": { "density_open": 0.4, "density_under_veranda": 0.7, "errand": 1.2, "stroll": 0.2, "talk": 0.6, "wait": 1.4, "watch": 0.6, "walk_speed": 1.05, "note": "waiting people stamp and tuck their hands under their arms" },
+    "windy": { "density_open": 0.85, "density_under_veranda": 1.0, "stroll": 0.7, "talk": 0.9, "note": "one hand goes to the hat about one fifth of the time in the open; everything that leans, leans the same way (MOOD 4.4)" },
+    "cloudy": { "density_open": 1.0, "density_under_veranda": 1.0 },
+    "sunny": { "density_open": 1.0, "density_under_veranda": 1.0, "note": "in summer at midday standing people prefer the shaded side and the verandas" }
+  },
+
+  "roles": {
+    "gentleman":    { "speaker": "gentleman",   "curiosity": 0.55, "latency_s": [0.2, 0.9], "may_work": false },
+    "lady":         { "speaker": "lady",        "curiosity": 0.60, "latency_s": [0.2, 0.9], "may_work": false },
+    "farmer":       { "speaker": "farmer",      "curiosity": 0.70, "latency_s": [0.2, 0.9], "may_work": false },
+    "working_man":  { "speaker": "working_man", "curiosity": 0.50, "latency_s": [0.2, 0.8], "may_work": true },
+    "shopkeeper":   { "speaker": "gentleman",   "curiosity": 0.60, "latency_s": [0.2, 0.9], "may_work": true },
+    "old_woman":    { "speaker": "old_woman",   "curiosity": 0.75, "latency_s": [0.4, 1.2], "may_work": false },
+    "old_man":      { "speaker": "farmer",      "curiosity": 0.75, "latency_s": [0.4, 1.2], "may_work": false },
+    "boy":          { "speaker": "boy",         "curiosity": 0.95, "latency_s": [0.1, 0.4], "may_work": false },
+    "girl":         { "speaker": "girl",        "curiosity": 0.90, "latency_s": [0.1, 0.4], "may_work": false },
+    "delivery_boy": { "speaker": "boy",         "curiosity": 0.85, "latency_s": [0.1, 0.5], "may_work": true }
+  },
+
+  "cast": {
+    "note": "Percent of the people present. Children are in the street only out of school hours on school days (MOOD 2.1): outside those hours their share goes to 'lady' and 'working_man' in equal parts. Singles who are placed, not drawn: the beat constable, Constable Finch, the crossing keeper, the newsboy (afternoon and evening), the race marshal, the piper.",
+    "thames_weekday":   { "lady": 26, "gentleman": 18, "farmer": 14, "working_man": 10, "shopkeeper": 8, "old_woman": 6, "old_man": 4, "delivery_boy": 4, "boy": 5, "girl": 5 },
+    "thames_sat_evening": { "lady": 28, "gentleman": 20, "farmer": 12, "working_man": 12, "old_woman": 5, "old_man": 3, "boy": 10, "girl": 10 },
+    "warehouse":        { "working_man": 55, "gentleman": 15, "farmer": 15, "delivery_boy": 5, "lady": 5, "old_man": 5 },
+    "wharf":            { "working_man": 75, "gentleman": 10, "farmer": 5, "boy": 5, "old_man": 5 },
+    "residential":      { "lady": 35, "old_woman": 12, "old_man": 8, "working_man": 10, "gentleman": 5, "delivery_boy": 5, "boy": 13, "girl": 12 },
+    "sunday":           { "lady": 30, "gentleman": 22, "farmer": 10, "old_woman": 10, "old_man": 6, "working_man": 6, "boy": 8, "girl": 8 },
+    "race_day":         { "lady": 24, "gentleman": 18, "farmer": 14, "working_man": 14, "old_woman": 6, "old_man": 4, "boy": 10, "girl": 10 }
+  },
+
+  "tempers": {
+    "note": "What a person is like, fixed for life from the seed. The three names are those of people/crowd.ts in pull request 94; the split is the one its crowd has today (68 lively, 74 sociable, 47 watchful of 189). A temper multiplies the share of an activity before the shares are brought back to 100.",
+    "split": { "lively": 36, "sociable": 39, "watchful": 25 },
+    "pr94_name": { "lively": "cheering", "sociable": "discussing", "watchful": "watching" },
+    "factors": {
+      "lively":   { "clap": 1.6, "wave_one": 2.2, "wave_both": 2.2, "call": 2.0, "hail": 1.5, "talk": 1.0, "watch": 0.8, "track": 0.8, "carry_on": 0.5 },
+      "sociable": { "clap": 0.6, "wave_one": 0.3, "wave_both": 0.3, "call": 0.5, "hail": 1.2, "talk": 1.8, "watch": 0.6, "track": 0.7, "carry_on": 2.0 },
+      "watchful": { "clap": 0.9, "wave_one": 0.4, "wave_both": 0.2, "call": 0.3, "hail": 0.5, "talk": 0.6, "watch": 1.5, "track": 1.5, "carry_on": 0.5 }
+    }
+  },
+
+  "variation": {
+    "note": "Drawn once per person from the seed, each from its own hash stream, so two people never share all of them.",
+    "tempo":        { "range": [0.85, 1.18], "what": "multiplies the rate of every cyclic motion of this person" },
+    "burst_tempo":  { "range": [0.94, 1.06], "what": "drawn again for each burst, on top of tempo" },
+    "amplitude":    { "range": [0.7, 1.25], "what": "how big the gestures are" },
+    "spell_factor": { "range": [0.7, 1.4], "what": "multiplies every spell length" },
+    "notice_s":     { "range": [2.0, 5.0], "what": "the car is noticed when it will arrive in this many seconds, never further than 60 m; a fast car is noticed from further off" },
+    "follow_s":     { "range": [1.5, 4.0], "what": "how long the head stays on the car after it has passed" },
+    "gaze_lag_s":   { "range": [0.25, 0.6], "what": "time constant of the head following a target" },
+    "right_handed": { "share": 88, "what": "which arm waves, which hand holds the hat" },
+    "kerb_nerve_m": { "range": [0.4, 1.2], "what": "how far this person steps back" },
+    "stance_set":   { "of": 12, "what": "the standing poses this person uses (pull request 94 has 12)" }
+  },
+
+  "gaze": {
+    "head_yaw_max_deg": 70,
+    "chest_yaw_max_deg": 25,
+    "feet_turn_after_s": 1.2,
+    "feet_turn_takes_s": [0.6, 1.0],
+    "order": "eyes and head first, chest about 0.2 s later, feet last; back in the reverse order",
+    "targets_by_priority": ["a crash", "a car heading at me", "the horn", "a racer or the Ford in reach", "a train", "the person speaking to me", "what I am doing (window, child, work)", "along the road"],
+    "release_m": [25, 40]
+  },
+
+  "neighbours": {
+    "radius_m": 2.5,
+    "tempo_gap_min": 0.08,
+    "first_beat_gap_s": 0.18,
+    "max_expressive_in_5": 3,
+    "start_spread_s": 0.3,
+    "rules": [
+      "A person about to start a cyclic gesture looks at the people within radius_m who are in one. If one of them does the same gesture in the same variant, the person takes the next variant in their own order.",
+      "If their tempo is within tempo_gap_min of that neighbour's, it is moved 10 percent away, up or down by the seed.",
+      "The first beat is put at least first_beat_gap_s away from that neighbour's nearest beat.",
+      "If max_expressive_in_5 of the five nearest people are already clapping, waving or calling, the person watches instead.",
+      "No two neighbours begin a gesture inside the same start_spread_s; the later one waits."
+    ]
+  },
+
+  "drawing": {
+    "note": "Proposals to measure with __oamaruQa.renderBreakdown() and frameStats before they are fixed (docs/TECHNICAL.md section 4.1: measure by kind first, never raise the limit). Distances are from the camera, not from the car.",
+    "tiers": [
+      { "name": "near",   "to_m": 45,  "pose": "every drawn frame, never more than once a frame", "parts": "full pose", "cap": 24 },
+      { "name": "mid",    "to_m": 110, "pose": "30 a second at most", "parts": "full pose, no fingers, no fidgets", "cap": 60 },
+      { "name": "far",    "to_m": 200, "pose": "10 a second at most", "parts": "arms and head only, on the far shape", "cap": null },
+      { "name": "beyond", "to_m": null, "pose": "none", "parts": "one still stance", "cap": null }
+    ],
+    "off_screen": "no pose at all; the state still advances, because it costs only a few numbers per person and changes a few times a minute",
+    "shadow": "a person beyond 45 m casts the shadow of the far shape and its pose is not computed for the shadow pass",
+    "triangles_today": "pull request 94 gives 2,390, 1,140 and 750 triangles for the three shapes of a person; this design adds none"
+  }
+}
