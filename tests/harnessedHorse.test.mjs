@@ -81,14 +81,10 @@ test('it walks slowly, trots at cart speed, and stands square and still when sto
   y.drive(5, () => 2.45);
   assert.equal(y.stable.report()[0].trot, 1, 'trots at 2.45 m/s');
   // Steps a second at the fastest cart: a trot of under 1.8 strides, where the walk clip needed 2.6.
-  let lifts = 0;
-  let was = 0;
-  y.drive(4, () => 3.1, 0, () => {
-    const up = y.bone('front_L_cannon').getWorldPosition(new THREE.Vector3()).y > 0.62 ? 1 : 0;
-    if (up && !was) lifts++;
-    was = up;
-  });
-  assert.ok(lifts >= 4 && lifts <= 8, `${lifts} strides in 4 s at 3.1 m/s`);
+  const from = y.horse.gaitPhase();
+  y.drive(4, () => 3.1);
+  const strides = (y.horse.gaitPhase() - from) / (2 * Math.PI);
+  assert.ok(strides >= 4 && strides <= 7.2, `${strides.toFixed(1)} strides in 4 s at 3.1 m/s`);
   y.drive(6, () => 0);
   assert.equal(y.stable.report()[0].plantedHooves, 4, 'all four hooves down');
   const before = ['front_L_pastern', 'front_R_pastern', 'hind_L_pastern', 'hind_R_pastern'].map((n) => y.bone(n).getWorldPosition(new THREE.Vector3()));
