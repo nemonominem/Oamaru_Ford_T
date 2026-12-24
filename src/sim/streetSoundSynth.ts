@@ -76,7 +76,7 @@ const GROUND_SOUND: Record<Ground, GroundSound> = {
     grit: 0.02,
     tyre: [[95, 3, 0.9], [210, 3, 1], [430, 3, 0.6], [950, 2, 0.08]],
     joint: 0.22,
-    crush: 20,
+    crush: 120,
   },
   // Mud and grass: a thud and a little suck.
   soft: {
