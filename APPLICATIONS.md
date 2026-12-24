@@ -82,6 +82,7 @@ No applications yet.
 | A-006 | H-035 | Adopt | Gravity fuel: with a low tank the engine starves on steep climbs; Arthur's tip: turn round and climb in reverse | C-062 |
 | A-024 | H-025 | Adopt | No overhead-valve speed heads or later speed parts on the 1914 car; a stripped, lightened car is period-correct for carnival entrants | existing (keep) |
 | A-036 | H-084, H-011 | Adapt | Four carts on the street, one row each in `src/sim/cartKinds.ts`: milk float (low floor, cranked axle, two tapped churns, driver standing), baker's cart (shut box, basket on the railed roof, driver on top), grain dray (blue with red wheels, shallow sides) and the North Otago Brewery's dray (casks on end behind iron rails). Inferred, not documented for Oamaru: every colour, the low float rather than a high spring cart, tinned churns, the brewery's painted name board. Signs name a trade only (NEW MILK, BAKER, BREAD), except the brewery, which is H-011 | C-140 |
+| A-037 | H-087, H-084 | Adapt | Four carters, one row each in `src/sim/people/carters.ts`: milkman on his feet in a white apron, baker's man in bowler and white apron, old grain carrier in a felt hat with his forearms on his knees, stout brewery drayman in a leather apron with both reins in his left hand. Their dress by trade is inferred, not documented for Oamaru; nobody is given a name | U-068 |
 
 ## 10. Motor competition and law
 

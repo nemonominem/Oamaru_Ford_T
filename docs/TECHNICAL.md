@@ -142,7 +142,7 @@ Three modules with one job each; the first two are plain numbers and run in Node
 | `src/sim/horseHarness.ts` | `HARNESS`, one table of the parts, and `HARNESS_JOINTS`, where they meet the cart | A part is described by where it lies on the body and is laid on the skin by casting rays. It takes the bone weights of the skin under it, so it moves with the horse and needs no animation of its own |
 | `src/sim/harnessedHorse.ts` | The model's bones, head, neck and tail, coats, the code-built horse until the model has loaded | `move()` on the simulation tick notes speed and time; `drawFrame()` poses the horses near the camera from where their carts are drawn. The simulation never reads a pose. All horses share one skeleton object, so the stable costs one bone texture, not one a horse |
 
-**The joint with a cart** is `CART_JOINT` in `cartKinds.ts` (C-140), read by both sides: the horse's origin is on the ground between its hooves, 1.72 m ahead of the cart's, and the shafts run beside it at x +-0.39, y 0.96. The chains end on two hooks and a prop on each shaft (`HARNESS_JOINTS`); the reins end wherever `setReins()` puts them, for a carter in his hands (`seatCarter()` in `oamaruTraffic.ts`). These ends hang on three extra bones that stand still in the cart, so horse and cart stay joined in any pose. A new kind of cart needs nothing from the horse.
+**The joint with a cart** is `CART_JOINT` in `cartKinds.ts` (C-140), read by both sides: the horse's origin is on the ground between its hooves, 1.72 m ahead of the cart's, and the shafts run beside it at x +-0.39, y 0.96. The chains end on two hooks and a prop on each shaft (`HARNESS_JOINTS`); the reins end wherever `setReins()` puts them, for a carter in his fists, every tick (`cartDriver.ts`, §4.4). These ends hang on three extra bones that stand still in the cart, so horse and cart stay joined in any pose. A new kind of cart needs nothing from the horse.
 
 **Gait.** The drays travel at 2.45 to 3.1 m/s. At a walk that takes 2.6 strides a second, so a cart horse walks below 1.6 m/s and trots above 1.9 m/s, with strides of 1.2 and 1.9 m. Changing pace changes stride, timing and order together over 0.8 s. A horse that stops finishes its step and squares up. A parked horse pushed a metre aside stands square again after about a second and a half.
 
@@ -158,7 +158,7 @@ Everyone on foot in the street is made in `src/sim/people/`. Body, dress and mov
 builds.ts   BUILDS (10 rows: height, widths, stoop) -> jointsOf(): every joint worked out from the height
 outfits.ts  STYLES (what a style may wear) -> dressFor(style, number): one person's clothes, neighbours never alike
       \-> figure.ts: one function per garment, hat, face -> shape.ts: lofts and patches -> positions, colours, bone weights
-motion.ts   GAITS, STANCES, ARMS, MANNERS -> PersonMotion.step({ action, dt, elapsed, movedM, speedMps }) -> a pose (33 numbers)
+motion.ts   GAITS, STANCES, ARMS, MANNERS -> PersonMotion.step({ action, dt, elapsed, movedM, speedMps }) -> a pose (35 numbers)
       \-> streetPerson.ts: one SkinnedMesh on 16 bones per person, one shared material, coarser versions for the distance tiers
 ```
 
@@ -177,6 +177,27 @@ motion.ts   GAITS, STANCES, ARMS, MANNERS -> PersonMotion.step({ action, dt, ela
 **Cost.** One draw call a person (was about 25), plus one for its shadow. On average 2,390 triangles near, 2,100 from 45 m, 980 from 100 m and 700 from 160 m, made to the limits of §4.1 (`DRAW_RULES.tiers`), the far ones held closer (outline 0.8, 1.8 and 3 cm, hidden parts 1.2, 3.5 and 5.5 cm) because a white apron on a dark skirt shows a move that a plain shape hides. Every version keeps its width when it loses sides (`swell()`), so nobody gets thinner at 45 m. The shadow is always thrown by a simpler figure (about 550 triangles) that sits behind the visible one in the same index: `onBeforeShadow` moves the draw range to it and `onAfterShadow` moves it back. The coarser versions are handed over with `setFarShapes()`, as the carts' are. People further than 45 m from the car are posed 30 times a second, beyond 110 m 10 times. Each skeleton keeps its bones in a small 1 KB texture, so the texture count rises by the number of people seen so far (155 on Thames Street, 0.2 MB); that is why `budget-baseline.json` has new texture numbers.
 
 **Looking at them.** `tools/visual/peoplebench/` shows line-ups, the walk cycle and reactions, with `old=1` for the figures of before; `tools/visual/peopleshots.mjs` makes the before/after set. `tests/people.test.mjs` runs the real joints: foot slide, soles on the ground, hands outside the body, neighbours unlike, triangle counts.
+
+### 4.4 The men on the carts (U-068, 25 Dec 2026)
+
+They are street people (§4.3) who drive. Two tables and one joint; nothing is written for one cart.
+
+```
+cartKinds.ts      CART_KINDS[id].driver: seat (or floor) and footboard, drawn from the same numbers  \
+people/carters.ts CARTERS[id]: build, dress, how he holds the reins, his own seed                      -> streetPeople.carter(id, cart)
+people/driving.ts HOLDS (fists, elbows, knees), RIDE (what road and reins do) -> Reinsman              /
+people/limbs.ts   reach(): a two-bone limb put where it has to be (arms to the reins, legs to the board)
+cartDriver.ts     putDriverOn(cart, horse, people): stands the man in his place and leads the reins to his fists each tick
+```
+
+**Rules.**
+
+1. What must meet is solved, not posed: soles to the footboard, fists to their place in the cart. The trunk between them may do what it likes, and the reins follow the fists because both read `reinEnds`.
+2. The ride is a function of the metres this cart has rolled and the man's own seed; the clock moves only breath and glances. So nobody moves in step, and a standing cart has a quiet man on it.
+3. A seated figure is cut as one (`buildFigure(…, sits)`): the apron lies on the thighs. Any build can sit on any seat (tested).
+4. A new cart: a row in `CART_KINDS` with its seat and footboard 40 to 46 cm lower and 35 to 45 cm further forward, and a row in `CARTERS`.
+
+**Presentation only.** Nothing here draws from `simRng` or moves a cart. Far men are posed less often, as in §4.3. **Pictures:** `tools/visual/cartershots.mjs`, four views of each man and six moments of the ride.
 
 ## 5. Verification and review
 
