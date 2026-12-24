@@ -140,6 +140,7 @@ Gilles: "We should always try to merge branches and worktree back. There is noth
 4. **Squash merges count as merged.** Before deleting an unmerged-looking branch, check it with `scripts/branch_hygiene.py` (merge into main changes nothing, or every commit's subject is on main). Anything with real work not on main is listed for a decision, never deleted silently.
 5. **Worktrees:** only the main checkout and `claude-player-qa` (branch qa) on the Mac. A session that adds a worktree removes it (`git worktree remove`) before it ends; the repo's own worktrees in cloud sessions die with the session but their branches follow rules 1-4.
 6. **Checked every day:** `scripts/staleness_check.py check` now runs `scripts/branch_hygiene.py` and prints its report. The 09:16 pass acts on it (deletes DELETE rows, merges or closes OLD/STALE ones it owns); the 15:16 pass writes the remaining rows into PLAN_TONIGHT.md's top and the run log; every run report ends with the list next to §2h's two lists. Deleting a branch with real work not on main needs Gilles.
+6a. **GitHub deletes head branches on merge** (repository setting "Automatically delete head branches", turned on by Gilles 25 Dec 2026; checked: `delete_branch_on_merge` = true). Rule 2 still covers trial and probe branches, which never merge.
 7. **Ask once, then it is standing:** deleting branches that rules 2 and 4 cover needs no further question to Gilles (his "Clean up now", 25 Dec 2026).
 
 ## 2g. Visual overhaul series C-116 to C-121: drift check (Gilles, 16 Dec 2026)

@@ -250,4 +250,4 @@ Item template:
 
 - P-43 | main: CLAUDE.md and AGENTS.md, a "Branches and worktrees" section (docs PR, Duet) | C Claude | 2026-12-25
   - Gilles, 25 Dec 2026: tidy branches and worktrees, and rules to prevent the pile-up (88 of 105 branches deleted that morning, SKILL.md §2i). Duet sessions read main's CLAUDE.md, not qa's, so the rule must be there too. Text to add (CLAUDE.md, and AGENTS.md for any agent): "Branches and worktrees: one branch per PR, cut from main; delete the head branch when the PR merges (merge or squash); delete trial, probe and baseline branches before the session ends; no unmerged branch without an open PR outlives 48 hours; no stacked branches past 24 hours; run qa's scripts/branch_hygiene.py before ending a session that pushed a branch. Worktrees: remove any you add." Gemini does not create branches (AI Studio pushes main only), so AGENTS.md carries it for completeness.
-  - Also for Gilles (repository setting, his): Settings -> General -> "Automatically delete head branches".
+  - Repository setting "Automatically delete head branches": ON (Gilles, 25 Dec 2026; checked by API).
