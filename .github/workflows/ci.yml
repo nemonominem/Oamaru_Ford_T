@@ -17,7 +17,8 @@ jobs:
   check:
     name: Type check, build, sim tests, browser smoke test
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # GitHub machines vary by a factor of two; the same tests took 17 and 30+ minutes on 24 Dec 2026.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
