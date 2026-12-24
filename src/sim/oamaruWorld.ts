@@ -6,6 +6,7 @@ import { buildBoundaryFence } from './boundaryFence';
 import { GRASS_VERTEX_COLOUR, GROUND_MESH, GROUND_MESH_STEP_M, buildCountryside, gateTrackWear, isCountrysideBuilt } from './countryside';
 import { tagKind } from '../qa/renderBreakdown';
 import {
+  FLOUR_MILL,
   FOOTPATH_RECTS,
   THAMES_NORTH_WALK_SPANS,
   HARBOUR_PROMENADE_SPEC,
@@ -2159,7 +2160,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const ropeMat = track(new THREE.MeshStandardMaterial({ color: 0x8b7752, roughness: 0.95 }));
   const ropeSegGeo = track(new THREE.CylinderGeometry(ROPE_R, ROPE_R, 1, 6, 1, true));
   const ropeMesh = new THREE.InstancedMesh(ropeSegGeo, ropeMat, mooringLines.length * (MOOR_SEGS + 1));
-  ropeMesh.frustumCulled = false;
+  // The ropes move with the ship by a metre at most: one fixed sphere round all four.
+  ropeMesh.boundingSphere = new THREE.Sphere(shipGroup.position.clone(), 40);
   ropeMesh.castShadow = true;
   group.add(ropeMesh);
   // The eye of each rope dropped over its bollard.
@@ -2952,10 +2954,10 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       subtitle: 'Severn Street',
     },
     {
-      x: -77,
-      z: -124,
-      w: 26,
-      d: 22,
+      x: FLOUR_MILL.x,
+      z: FLOUR_MILL.z,
+      w: FLOUR_MILL.width,
+      d: FLOUR_MILL.depth,
       floors: 3,
       facing: 'west',
       variant: 'grain-hoist',
@@ -4661,7 +4663,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const poleSpecs = TELEGRAPH_POLE_SPECS;
   const telePoleGeo = track(new THREE.CylinderGeometry(0.11, 0.16, 8.2, 7));
   const teleArmGeo = track(new THREE.BoxGeometry(1.75, 0.11, 0.11));
-  const teleInsulatorGeo = track(new THREE.CylinderGeometry(0.032, 0.044, 0.095, 7));
+  const teleInsulatorGeo = track(new THREE.CylinderGeometry(0.032, 0.044, 0.095, 6, 1, true));
   const teleInsulatorMat = track(new THREE.MeshStandardMaterial({ color: 0x7cb8b0, roughness: 0.22, metalness: 0.06 }));
   const telePoleInst = new THREE.InstancedMesh(telePoleGeo, trunkMat, poleSpecs.length);
   const teleArmInst = new THREE.InstancedMesh(teleArmGeo, whitePaintMat, poleSpecs.length * 2);

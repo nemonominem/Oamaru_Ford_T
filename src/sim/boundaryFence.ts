@@ -119,6 +119,52 @@ export function boundaryFencePosts(): BoundaryFencePost[] {
   return posts;
 }
 
+/** A wire stays one straight piece past posts that it would miss by no more than this: its own thickness. */
+const WIRE_MISS_M = 0.02;
+/** Longest straight piece: short enough to be left out with its tile when out of view (DRAW_RULES.instanceTileM). */
+const WIRE_PIECE_M = 40;
+
+/**
+ * The straight pieces that the wires of a row of posts are made of, as pairs of post numbers. On level ground one piece passes many
+ * posts: the same line on screen for a fraction of the triangles. `carries(i)` says whether wires run from post i to the next.
+ */
+export function wirePieces(posts: readonly { x: number; y: number; z: number }[], carries: (i: number) => boolean): [number, number][] {
+  const pieces: [number, number][] = [];
+  const straight = (from: number, to: number): boolean => {
+    const [a, b] = [posts[from], posts[to]];
+    const [dx, dz] = [b.x - a.x, b.z - a.z];
+    const len = Math.hypot(dx, dz);
+    if (len > WIRE_PIECE_M) return false;
+    for (let k = from + 1; k < to; k++) {
+      const p = posts[k];
+      const t = ((p.x - a.x) * dx + (p.z - a.z) * dz) / (len * len);
+      if (!(t > 0 && t < 1)) return false;
+      if (Math.hypot(a.x + dx * t - p.x, a.z + dz * t - p.z) > WIRE_MISS_M || Math.abs(a.y + (b.y - a.y) * t - p.y) > WIRE_MISS_M) return false;
+    }
+    return true;
+  };
+  for (let i = 0; i < posts.length - 1; ) {
+    if (!carries(i)) {
+      i++;
+      continue;
+    }
+    let end = i + 1;
+    while (end < posts.length - 1 && carries(end) && straight(i, end + 1)) end++;
+    pieces.push([i, end]);
+    i = end;
+  }
+  return pieces;
+}
+
+/** A fence post's box without the face in the ground. */
+export function postGeometry(): THREE.BoxGeometry {
+  const geo = new THREE.BoxGeometry(FENCE_LOOK.postWidthM, POST_TOP + FENCE_LOOK.postBuriedM, FENCE_LOOK.postDepthM);
+  // BoxGeometry's faces are +x, -x, +y, -y, +z, -z, six corners each.
+  geo.setIndex(Array.from(geo.index!.array).filter((_, i) => i < 18 || i >= 24));
+  geo.clearGroups();
+  return geo;
+}
+
 /** Builds the fence meshes (three instanced meshes). `track` registers geometry and materials for disposal. */
 export function buildBoundaryFence(track: <T extends { dispose: () => void }>(item: T) => T): THREE.Group {
   const group = new THREE.Group();
@@ -126,16 +172,18 @@ export function buildBoundaryFence(track: <T extends { dispose: () => void }>(it
   const posts = boundaryFencePosts();
   const postMat = track(new THREE.MeshStandardMaterial({ color: FENCE_LOOK.postColour, roughness: FENCE_LOOK.postRoughness }));
   const wireMat = track(new THREE.MeshStandardMaterial({ color: FENCE_LOOK.wireColour, roughness: FENCE_LOOK.wireRoughness, metalness: FENCE_LOOK.wireMetalness }));
-  const postGeo = track(new THREE.BoxGeometry(FENCE_LOOK.postWidthM, POST_TOP + FENCE_LOOK.postBuriedM, FENCE_LOOK.postDepthM));
+  const postGeo = track(postGeometry());
   const strainerGeo = track(new THREE.CylinderGeometry(0.1, 0.12, STRAINER_TOP + 0.25, 7));
-  const wireGeo = track(new THREE.BoxGeometry(1, 0.018, 0.018));
+  // Three-sided and open at the ends: a wire is a pixel wide at 10 m, and there are six to a span all round the town.
+  const wireGeo = track(new THREE.CylinderGeometry(0.0105, 0.0105, 1, 3, 1, true));
+  wireGeo.rotateZ(Math.PI / 2);
 
   const plain = posts.filter((p) => !p.strainer);
   const strainers = posts.filter((p) => p.strainer);
   const postInst = new THREE.InstancedMesh(postGeo, postMat, plain.length);
   const strainerInst = new THREE.InstancedMesh(strainerGeo, postMat, strainers.length);
-  const spans = posts.length - 1;
-  const wireInst = new THREE.InstancedMesh(wireGeo, wireMat, spans * BOUNDARY_FENCE_WIRE_HEIGHTS.length);
+  const pieces = wirePieces(posts, (i) => !posts[i].gateAfter); // C-157: no wire across a road's mouth
+  const wireInst = new THREE.InstancedMesh(wireGeo, wireMat, pieces.length * BOUNDARY_FENCE_WIRE_HEIGHTS.length);
   const dummy = new THREE.Object3D();
 
   plain.forEach((p, i) => {
@@ -153,10 +201,9 @@ export function buildBoundaryFence(track: <T extends { dispose: () => void }>(it
     strainerInst.setMatrixAt(i, dummy.matrix);
   });
   let w = 0;
-  for (let i = 0; i < spans; i++) {
-    const a = posts[i];
-    const b = posts[i + 1];
-    if (a.gateAfter) continue; // C-157: a road's mouth
+  for (const [from, to] of pieces) {
+    const a = posts[from];
+    const b = posts[to];
     const dx = b.x - a.x;
     const dz = b.z - a.z;
     const flat = Math.hypot(dx, dz);
@@ -172,7 +219,6 @@ export function buildBoundaryFence(track: <T extends { dispose: () => void }>(it
       wireInst.setMatrixAt(w++, dummy.matrix);
     }
   }
-  wireInst.count = w;
   postInst.castShadow = true;
   strainerInst.castShadow = true;
   wireInst.castShadow = false;

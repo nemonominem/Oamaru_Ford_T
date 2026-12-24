@@ -40,6 +40,21 @@ export const FRAG_FOG = /* glsl */ `#ifdef USE_FOG
   gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);
 #endif`;
 
+type Compile = THREE.Material['onBeforeCompile'];
+
+const addHeightFog: Compile = (shader) => {
+  shader.vertexShader = shader.vertexShader.replace('#include <common>', VERT_COMMON).replace('#include <project_vertex>', VERT_WORLD);
+  shader.fragmentShader = shader.fragmentShader.replace('#include <common>', FRAG_COMMON).replace('#include <fog_fragment>', FRAG_FOG);
+};
+
+/**
+ * The default for every standard and basic mesh material, whenever it is made: models that arrive after the start (train,
+ * horses, driver, sheep) and their recoloured copies stand in the same mist as the street, and they all share one shader.
+ */
+const COVERED = [THREE.MeshStandardMaterial, THREE.MeshBasicMaterial];
+for (const kind of COVERED) kind.prototype.onBeforeCompile = addHeightFog;
+
+/** The same for the materials of `root` that rewrite their own shader (snow, rusticated stone, fenders) or are of another kind. */
 export function installHeightFog(root: THREE.Object3D): void {
   const seen = new Set<THREE.Material>();
   root.traverse((obj) => {
@@ -51,17 +66,13 @@ export function installHeightFog(root: THREE.Object3D): void {
       seen.add(material);
       if ((material as THREE.ShaderMaterial).isShaderMaterial) continue;
       if ('fog' in material && material.fog === false) continue;
+      if (material.onBeforeCompile === addHeightFog) continue;
 
       const previous = material.onBeforeCompile;
       const previousKey = material.customProgramCacheKey.bind(material);
       material.onBeforeCompile = (shader, renderer) => {
         previous.call(material, shader, renderer);
-        shader.vertexShader = shader.vertexShader
-          .replace('#include <common>', VERT_COMMON)
-          .replace('#include <project_vertex>', VERT_WORLD);
-        shader.fragmentShader = shader.fragmentShader
-          .replace('#include <common>', FRAG_COMMON)
-          .replace('#include <fog_fragment>', FRAG_FOG);
+        addHeightFog.call(material, shader, renderer);
       };
       material.customProgramCacheKey = () => `${previousKey()}|height-fog`;
       material.needsUpdate = true;

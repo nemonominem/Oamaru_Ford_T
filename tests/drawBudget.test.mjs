@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 
-const { DRAW_RULES, coarserRound, createDistanceTiers, tileGround, tileInstances } = await import('../src/sim/render/drawBudget.ts');
+const { DRAW_RULES, coarserRound, createDistanceTiers, setFarShapes, tileGround, tileInstances } = await import('../src/sim/render/drawBudget.ts');
 
 const trianglesOf = (geo) => geo.index.count / 3;
 /** Triangles as strings that keep the winding but not the starting corner or the order. */
@@ -144,4 +144,50 @@ test('C-139: a far figure loses its small parts and its extra corners, and gets 
   tiers.dispose();
   assert.equal(head.geometry, ROUND.sphere);
   assert.notEqual(eye.layers.mask, 0);
+});
+
+test('C-140: a merged shape brings its own far versions, and gets the near one back', () => {
+  const near = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3));
+  const far = DRAW_RULES.tiers.map(() => near.clone());
+  assert.throws(() => setFarShapes(near, []));
+  setFarShapes(near, far);
+  const group = new THREE.Group();
+  const mesh = new THREE.Mesh(near, new THREE.MeshBasicMaterial());
+  group.add(new THREE.Group().add(mesh));
+  const tiers = createDistanceTiers();
+  tiers.addActors(group);
+  const camera = new THREE.PerspectiveCamera(50, 1.6, 0.1, 2000);
+  for (const [z, shape] of [[10, near], ...DRAW_RULES.tiers.map((t, i) => [t.fromM * 1.2, far[i]]), [10, near]]) {
+    camera.position.set(0, 0, z);
+    tiers.update(camera);
+    assert.equal(mesh.geometry, shape, `${z} m`);
+  }
+});
+
+test('a simple shadow shape: the eye still gets every corner, the shadow map fewer, and shared shapes are done once', async () => {
+  const { simplifyShadows } = await import('../src/sim/render/shadowShape.ts');
+  const root = new THREE.Group();
+  const geo = new THREE.TorusGeometry(0.38, 0.045, 10, 32);
+  const full = geo.index.count;
+  const wheels = [new THREE.Mesh(geo), new THREE.Mesh(geo)];
+  const rivet = new THREE.Mesh(new THREE.SphereGeometry(0.004));
+  const box = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));
+  const glass = new THREE.Mesh(new THREE.SphereGeometry(0.3));
+  root.add(...wheels, rivet, box, glass);
+  for (const m of [...wheels, rivet, box]) m.castShadow = true;
+  simplifyShadows(root, 0.01);
+  assert.equal(rivet.castShadow, false, 'a rivet throws no shadow');
+  assert.equal(glass.castShadow, false, 'what threw none still throws none');
+  assert.equal(box.geometry.index.count, 36, 'a box stays as it is');
+  assert.equal(geo.drawRange.count, full);
+  assert.equal(geo.index.count - full < full * 0.6, true, `${(geo.index.count - full) / 3} of ${full / 3} triangles in the shadow`);
+  wheels[1].onBeforeShadow(null, null, null, null, geo);
+  assert.equal(geo.drawRange.start, full);
+  wheels[1].onAfterShadow(null, null, null, null, geo);
+  assert.deepEqual([geo.drawRange.start, geo.drawRange.count], [0, full]);
+  // The simple wheel is as big as the full one, to a centimetre.
+  const p = geo.attributes.position;
+  let reach = 0;
+  for (let i = full; i < geo.index.count; i++) reach = Math.max(reach, Math.hypot(p.getX(geo.index.getX(i)), p.getY(geo.index.getX(i))));
+  assert.ok(reach > 0.415);
 });

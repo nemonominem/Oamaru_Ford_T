@@ -60,7 +60,8 @@ export interface CharacterAssetPool {
   buildHuman: (
     preset: HumanPreset,
     variantIdx?: number,
-    options?: { seated?: boolean; splitFirstPersonArms?: boolean; driverGrip?: boolean }
+    /** `legRoom`: seated in the open with legs of full length (a carter), not tucked into the Model T's cabin. */
+    options?: { seated?: boolean; legRoom?: boolean; splitFirstPersonArms?: boolean; driverGrip?: boolean }
   ) => ArticulatedHumanRig;
   buildKiwiFarmerDriver: (
     chassisGroup: THREE.Group,
@@ -328,9 +329,10 @@ export function createCharacterPool(): CharacterAssetPool {
   const buildArticulatedHuman = (
     preset: HumanPreset,
     variantIdx = 0,
-    options?: { seated?: boolean; splitFirstPersonArms?: boolean; driverGrip?: boolean }
+    options?: { seated?: boolean; legRoom?: boolean; splitFirstPersonArms?: boolean; driverGrip?: boolean }
   ): ArticulatedHumanRig => {
     const seated = options?.seated ?? false;
+    const legRoom = seated && (options?.legRoom ?? false);
     const driverGrip = options?.driverGrip ?? preset === 'farmer';
     const g = new THREE.Group();
     const bodyAndHeadGroup = new THREE.Group();
@@ -731,8 +733,8 @@ export function createCharacterPool(): CharacterAssetPool {
     // Articulated Multi-Joint Legs (Hip -> Thigh -> Knee -> Shin/Gaiter -> Boot)
     const legPivots: THREE.Group[] = [];
     const kneePivots: THREE.Group[] = [];
-    const thighScale = seated ? 0.68 : 1.0;
-    const shinScale = seated ? 0.54 : 1.0;
+    const thighScale = legRoom ? 0.76 : seated ? 0.68 : 1.0;
+    const shinScale = legRoom ? 0.9 : seated ? 0.54 : 1.0;
     [-0.095, 0.095].forEach((lx) => {
       const hipPivot = new THREE.Group();
       hipPivot.position.set(lx * (seated ? 0.90 : 1.0), seated ? hipY + 0.045 : hipY, seated ? 0.04 : 0);
@@ -781,7 +783,7 @@ export function createCharacterPool(): CharacterAssetPool {
       if (seated) {
         // Seated inside the Model T cabin: thighs rest on cushion, shins angled cleanly to floorboards above y = 0.50
         hipPivot.rotation.x = -1.62;
-        kneePivot.rotation.x = 1.38;
+        kneePivot.rotation.x = legRoom ? 1.5 : 1.38;
       }
       if (preset !== 'lady' || seated) {
         bodyAndHeadGroup.add(hipPivot);
