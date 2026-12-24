@@ -69,11 +69,11 @@ for (const v of VIEWS) {
 if (!process.env.NO_CRASH) {
   for (const engine of ['rapier', 'builtin']) {
     await open(engine === 'builtin' ? '&contacts=builtin' : '');
-    await put({ x: -104, z: -121, yaw: NORTH, mph: 20, cam: 'chase' });
+    await put({ x: -104, z: -113, yaw: NORTH, mph: 20, cam: 'chase' });
     await page.keyboard.down('KeyW');
     let top = 0;
     let deepest = Infinity;
-    for (let i = 0; i < 50; i++) {
+    for (let i = 0; i < 60; i++) {
       await page.evaluate(() => window.__oamaruQa.stepSim(3, 1 / 60));
       const c = await page.evaluate(() => window.__oamaruQa.captureState().car);
       top = Math.max(top, c.speedMps ?? c.speedMph * 0.44704);

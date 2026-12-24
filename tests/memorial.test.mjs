@@ -1,0 +1,149 @@
+// C-065: the Troopers' Memorial in the middle of Thames Street: solid, and everyone goes round it, on both sides,
+// without stopping. The real traffic on the fixed tick, in Pre-Race and in the Race, with trains on the crossing south of it.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { withTraffic } from './trafficHarness.mjs';
+
+const { TROOPERS_MEMORIAL: M } = await import('../src/sim/troopersMemorial.ts');
+const { CROSSING_STOP_M, MAIN_LINE_Z, createRailway } = await import('../src/sim/railway.ts');
+const { getActiveWorldColliders, SIDE_STREET_BLOCKADES, ROAD_POTHOLES, STATIC_PROP_COLLIDERS } = await import('../src/sim/terrain.ts');
+const { carPenetration } = await import('../src/sim/carFootprint.ts');
+const { TOTAL_CIRCUIT_LEN, projectToCircuitLoop, sampleCircuitLoop } = await import('../src/sim/circuitPath.ts');
+const { advanceAlongCircuit, chooseLaneAndSpeed, noteRoadUser } = await import('../src/sim/circuitDriving.ts');
+const { insideIsland, islandsOnCircuit, laneKeepOut } = await import('../src/sim/roadIslands.ts');
+const { TOUR_BASE_LANE_OFFSET, planTourTraffic } = await import('../src/sim/arthurTour.ts');
+
+const DT = 1 / 120;
+const FOOT = { kind: 'box', x: M.x, z: M.z, yaw: 0, shape: { halfWidth: M.half, front: M.half, rear: M.half } };
+const AT = islandsOnCircuit()[0].dist;
+
+test('C-065: it stands in the middle of the carriageway with road on both sides, clear of the corner and the crossing', () => {
+  assert.equal(M.x, -104);
+  assert.ok(7.5 - M.half >= 5, `only ${7.5 - M.half} m of road beside it`);
+  assert.ok(M.z - M.half > -140, 'on the straight, not in the corner');
+  assert.ok(MAIN_LINE_Z - CROSSING_STOP_M - (M.z + M.half) > 15, 'room for a queue at the crossing');
+  for (const mode of ['pre-race', 'race']) {
+    const boxes = getActiveWorldColliders(mode);
+    assert.equal(boxes.filter((b) => b.minX === M.x - M.half && b.maxZ === M.z + M.half).length, 1, `solid in ${mode}`);
+    for (const b of boxes)
+      assert.ok(/Memorial/.test(b.label) || b.minX > M.x + M.half + 5 || b.maxX < M.x - M.half - 5 || b.minZ > M.z + M.half + 5 || b.maxZ < M.z - M.half - 5, `${b.label} is too near`);
+  }
+  for (const p of [...ROAD_POTHOLES, ...STATIC_PROP_COLLIDERS]) assert.ok(Math.hypot(p.x - M.x, p.z - M.z) > M.half * 1.42 + p.radius, 'a hole or a post in its foot');
+  assert.ok(SIDE_STREET_BLOCKADES.every((b) => Math.hypot(b.x - M.x, b.z - M.z) > 15));
+});
+
+test('C-065: the drawn memorial fills the solid block, is 9 m high and stays one cheap mesh', async () => {
+  const THREE = await import('three');
+  const { buildTroopersMemorial } = await import('../src/sim/troopersMemorialModel.ts');
+  const mesh = buildTroopersMemorial((t) => t);
+  const box = new THREE.Box3().setFromObject(mesh);
+  const tris = mesh.geometry.attributes.position.count / 3;
+  console.log(`# C-065 model: ${tris} triangles, ${(box.max.y).toFixed(2)} m high`);
+  assert.ok(mesh.isMesh && !Array.isArray(mesh.material), 'one draw call');
+  assert.ok(tris < 6000, `${tris} triangles`);
+  assert.ok(Math.abs(box.max.y - M.heightM * 0.75) < 0.1, `${box.max.y} m high`);
+  assert.ok(box.min.y < -0.2, 'goes down into the road');
+  for (const v of [box.max.x, -box.min.x, box.max.z, -box.min.z]) assert.ok(Math.abs(v - M.half) < 0.01, `foot at ${v}, solid at ${M.half}`);
+  assert.ok(mesh.geometry.attributes.normal && [...mesh.geometry.attributes.position.array].every(Number.isFinite));
+});
+
+/** One driver alone, from 60 m before it to 15 m past it, in its own lane. */
+function drivePast(baseLane, speed, { radius, maxLaneHalf, lookAhead, lat, damp, users = () => [] }) {
+  let me = { progress: AT - 60, curLane: baseLane, baseLane, baseSpeed: speed, radius, lookAhead, maxLaneHalf, idx: 0, lowSpeedSec: 0 };
+  let yaw = sampleCircuitLoop(me.progress, baseLane).yaw;
+  const out = { slowest: Infinity, side: 0, inside: false, sec: 0 };
+  for (let t = 0; t < 90 * 120 && me.progress < AT + 15; t++) {
+    const seen = [];
+    for (const u of users(t * DT)) noteRoadUser(seen, me, ...u);
+    const aim = chooseLaneAndSpeed(me, seen);
+    out.slowest = Math.min(out.slowest, aim.targetSpeed);
+    const s = advanceAlongCircuit(me.progress, me.curLane, aim.targetLane, yaw, aim.targetSpeed, lat, damp, DT);
+    me = { ...me, progress: s.nextProgress, curLane: s.nextLane };
+    yaw = s.yaw;
+    if (insideIsland(me.progress, me.curLane, Math.min(radius, 0.95), 2.2)) out.inside = true;
+    if (Math.abs(me.progress - AT) < 0.5) out.side = Math.sign(me.curLane);
+    out.sec += DT;
+  }
+  return { ...out, past: me.progress >= AT + 15 };
+}
+const CAR = { radius: 1.55, maxLaneHalf: 4.6, lookAhead: 16.5, lat: 1.7, damp: 2.6 };
+const DRAY = { radius: 1.75, maxLaneHalf: 4.3, lookAhead: 14.5, lat: 1.35, damp: 3 };
+const BIKE = { radius: 0.68, maxLaneHalf: 5.2, lookAhead: 10.5, lat: 1.7, damp: 3.2 };
+
+test('C-065: a car, a dray and a cyclist pass on the side their lane is on and hardly slow down', () => {
+  for (const [who, kind, speed, lanes] of [['car', CAR, 7.9, [2.3, -2.3, 0.4, -0.4, 4]], ['fast car', CAR, 13, [2.1, -2.1]], ['dray', DRAY, 3.1, [-2.9, 4.2, -4.2]], ['cyclist', BIKE, 5, [1.4, -3, 0]]])
+    for (const lane of lanes) {
+      const r = drivePast(lane, speed, kind);
+      assert.ok(r.past && !r.inside, `${who} in lane ${lane}: ${JSON.stringify(r)}`);
+      if (lane) assert.equal(r.side, Math.sign(lane), `${who} in lane ${lane} changed sides`);
+      assert.ok(r.slowest > speed * 0.4, `${who} in lane ${lane} slowed to ${r.slowest.toFixed(1)} of ${speed} m/s`);
+    }
+});
+
+test('C-065: with the player standing beside it, the others take the other side', () => {
+  const parked = () => [[AT, 4.3, 1.55, 0, true]];
+  const r = drivePast(2.3, 7.9, { ...CAR, lookAhead: 30, users: parked });
+  assert.ok(r.past && !r.inside && r.side === -1, JSON.stringify(r));
+});
+
+async function runStreet(mode, sec) {
+  return withTraffic((traffic) => {
+    const railway = createRailway();
+    traffic.setTrialMode(mode);
+    if (mode === 'race') {
+      traffic.stageRaceGrid();
+      traffic.setRaceCountdownHold(false, 1);
+    }
+    const out = { inside: {}, sides: { west: new Set(), east: new Set() }, longestStop: {} };
+    const stopped = {};
+    for (let i = 0; i < sec * 120; i++) {
+      if (i % (90 * 120) === 40 * 120) railway.runForQa('goods-pm', 110);
+      railway.step(DT, { hour: 12, weekday: 'Sunday', car: { x: 0, z: 60 } });
+      if (i % 12 === 0) traffic.beginFrame();
+      traffic.update(DT, i * DT, 2, false, {
+        x: 0, z: 60, yaw: 0, speedMps: 0, badDrivingIntensity: 0, hornJustFired: false, surface: 'macadam',
+        trialMode: mode, nightFactor: 0, lapCount: 0, crossings: railway.crossings,
+      });
+      if (i % 6) continue;
+      const note = (id, depth) => depth > 0.02 && (out.inside[id] = Math.max(out.inside[id] ?? 0, Number(depth.toFixed(2))));
+      traffic.getObstacles().forEach((o, k) => {
+        if (!(o.radius > 0) || Math.abs(o.x - M.x) > 9 || Math.abs(o.z - M.z) > 9) return;
+        const dx = Math.max(0, Math.abs(o.x - M.x) - M.half);
+        const dz = Math.max(0, Math.abs(o.z - M.z) - M.half);
+        const small = o.radius < 0.7 ? Math.min(o.radius, 0.3) : 0.4;
+        note(`${o.actorType ?? o.kind} ${k}`, o.box ? carPenetration(o, FOOT, o.box).depth : small - Math.hypot(dx, dz));
+      });
+      for (const p of traffic.getPeopleAuditPoints())
+        if (Math.abs(p.x - M.x) < M.half && Math.abs(p.z - M.z) < M.half) note(p.id, 1);
+      for (const m of traffic.getDynamicDebugStates()) {
+        if (Math.abs(m.x - M.x) > 8) continue;
+        if (Math.abs(m.z - M.z) < 1) out.sides[m.x < M.x ? 'west' : 'east'].add(m.id);
+        const waits = railway.crossings[0].closed || Math.abs(m.z - M.z) > 9;
+        stopped[m.id] = m.speed < 0.3 && !waits ? (stopped[m.id] ?? 0) + DT * 6 : 0;
+        out.longestStop[m.id] = Math.max(out.longestStop[m.id] ?? 0, stopped[m.id]);
+      }
+    }
+    return out;
+  });
+}
+
+for (const mode of ['pre-race', 'race'])
+  test(`C-065: ${mode} traffic passes on both sides, never through it, and does not stop at it`, async () => {
+    const r = await runStreet(mode, 330);
+    console.log(`# C-065 ${mode}: west ${[...r.sides.west].join(', ')}; east ${[...r.sides.east].join(', ')}; longest stop ${JSON.stringify(r.longestStop)}`);
+    assert.deepEqual(r.inside, {}, 'someone went through the memorial');
+    assert.ok(r.sides.west.size >= 2 && r.sides.east.size >= 2, 'both sides used');
+    assert.ok(new Set([...r.sides.west, ...r.sides.east]).size >= 6, 'too few came past');
+    for (const [id, s] of Object.entries(r.longestStop)) assert.ok(s < 3, `${id} stood ${s.toFixed(1)} s beside it`);
+  });
+
+test("C-065: Arthur's demo lap takes the left of it and comes back to his lane", () => {
+  const plan = (z, lane = TOUR_BASE_LANE_OFFSET) => planTourTraffic(projectToCircuitLoop(-104 - lane, z).dist, lane, [], 8);
+  assert.ok(planTourTraffic(AT - 20, TOUR_BASE_LANE_OFFSET, [], 8).targetLane <= -(M.half + 0.95 + 0.4), 'moves over in time');
+  assert.equal(plan(M.z + 12).targetLane, TOUR_BASE_LANE_OFFSET);
+  assert.equal(laneKeepOut((AT + TOTAL_CIRCUIT_LEN / 2) % TOTAL_CIRCUIT_LEN, 1.55), null);
+  // He does not pull out into it round a dray ahead of him, he waits behind it.
+  const dray = sampleCircuitLoop(AT, -4.2);
+  const behind = planTourTraffic(AT - 12, -3.95, [{ x: dray.x, z: dray.z, radius: 1.75, kind: 'vehicle' }], 5);
+  assert.ok(behind.targetLane <= -3.9 && behind.speedCapMps < 5, JSON.stringify(behind));
+});
