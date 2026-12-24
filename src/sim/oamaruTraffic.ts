@@ -907,7 +907,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   };
   /** Puts a carter in his place and the reins in his hands, wherever the cart has put them. */
   const seatCarter = ({ root, cart, horse }: ReturnType<typeof createParkedDray>, preset: HumanPreset, variantIdx: number) => {
-    const carter = charPool.buildHuman(preset, variantIdx, { seated: cart.kind.driver.pose === 'sits' });
+    const carter = charPool.buildHuman(preset, variantIdx, { seated: cart.kind.driver.pose === 'sits', legRoom: true });
     cart.seat(carter);
     root.updateMatrixWorld(true);
     const hand = (elbow: THREE.Object3D) => horse.group.worldToLocal(elbow.localToWorld(new THREE.Vector3(0, -0.25, 0.02)));
@@ -1936,7 +1936,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     driver: HumanPreset;
     driverVariant: number;
   }[] = [
-    { coat: bayHorseHex, cart: 'grain', progress: 680, speedMps: 3.1, laneOffset: -2.9, driver: 'worker', driverVariant: 9 },
+    { coat: bayHorseHex, cart: 'grain', progress: 680, speedMps: 3.1, laneOffset: -2.9, driver: 'worker', driverVariant: 8 },
     { coat: chestnutHorseHex, cart: 'milk', progress: 90, speedMps: 2.45, laneOffset: 4.2, driver: 'worker', driverVariant: 4 },
     { coat: dappleGreyHex, cart: 'bread', progress: 128, speedMps: 2.7, laneOffset: -4.2, driver: 'farmer', driverVariant: 2 },
   ];
