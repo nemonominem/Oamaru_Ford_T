@@ -156,6 +156,7 @@ try {
       must(s.most <= 16, `${name}: ${s.most} voices`);
     }
     must(by['empty 10 a.m.'].db < -40, 'the background is not quiet');
+    must(!by['empty 3 a.m.'].heard.includes('farCarts'), 'carts about before dawn');
     must(by['dray on setts'].db > by['empty 10 a.m.'].db + 6, 'a dray alongside does not stand out');
     must(by['dray on setts'].r.rmsDb > by['dray on setts'].l.rmsDb + 6, 'the dray on the right is not heard on the right');
     must(by['dray on setts'].db > by['dray 30 m off'].db + 10, 'distance does not quieten');

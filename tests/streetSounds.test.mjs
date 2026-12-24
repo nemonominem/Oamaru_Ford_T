@@ -166,7 +166,7 @@ test('C-059 the driver leaves: carts fall silent, nothing keeps playing', () => 
 
 test('C-059 the hour and the place: MOOD.md 4.1 and 4.2', () => {
   const r = S.streetRhythm;
-  assert.ok(r(10, 'Monday').carts > 0.95 && r(3, 'Monday').carts < 0.1 && r(3, 'Monday').night === 1);
+  assert.ok(r(10, 'Monday').carts > 0.95 && r(3, 'Monday').carts === 0 && r(3, 'Monday').night === 1);
   assert.ok(r(12.6, 'Monday').work < 0.2 && r(12.6, 'Monday').carts < r(10, 'Monday').carts, 'midday lull');
   assert.ok(r(11, 'Sunday').shops === 0 && r(11, 'Sunday').work === 0 && r(11, 'Sunday').carts <= 0.1);
   assert.ok(r(11, 'Thursday').shops === 1 && r(15, 'Thursday').shops === 0 && r(15, 'Thursday').work === 1, 'half-holiday: shops only');
