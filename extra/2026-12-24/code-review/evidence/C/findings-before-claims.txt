@@ -1,0 +1,15 @@
+Findings list, written before reading any claims (ISSUES/FIXES/commit bodies):
+C1 Cycle clock (timePreset auto, 0.45 h/s): railway follows shown hour but train needs 82 s = 37 shown hours; only goods-early ever runs, crosses Thames at ~23:40 shown. (run)
+C2 Train on the main line has no pitch; line climbs 4.8-5.3% through Severn St crossing: ends 0.16 m off the rail at Severn, 0.24 worst. (run)
+C3 Heritage plaque names "William Grave ... cycling round North Otago": not in HISTORY.md.
+C4 Train solid only to player's car; AI on rails is passed through; rule freezes one with nose on rails at trainHere; Rapier: only struck vehicles collide with train; reversing (jam give-up) train has no look-behind.
+C5 Railway state not in captureState/applyState: reset on load; keeperSaid/keeperCursor not reset. Race start does not reset/re-phase railway.
+C6 Level-crossing plaque approach point (-102,-116) lies on brewery dray's southbound track x -101 (dray only slows to 1.15 m/s). inferred.
+C7 railway.test.mjs + crossingTraffic.test.mjs run twice per npm test (imported by harbourRail.test.mjs and listed in package.json).
+C8 Severn crossing: no keeper, no voice warning, one whistle per train; whistle pan from nearer engine (may be shunter); map shows only nearer engine.
+C9 Test gaps: timetable wrap/cycle, running clock path, keeper lines, bump, plaque, holdBehindQueue direct, laneBesideIsland direct, smoke race step asserts only closed; jam logic never run in railway.test (car has no yaw).
+C10 Duplicated numbers: railwayBumpAt literals vs LEVEL_CROSSING_ROADS; brewery shuttle literals vs TROOPERS_MEMORIAL; tests literals; Arthur barrier radius 4 in viewport and test.
+C11 Footpath gap at crossing is 'grass' surface: rails on sleepers +5 cm, not flush; 14 cm step for walkers.
+C12 keeper: cloth normals recomputed every 120 Hz tick; keeper obstacle has no actorType; walks to post regardless of player's car.
+C13 No QA scenario for the memorial; memorialshots not in CI.
+C14 advanceAlongCircuit freeze keeps totalDist growing (race standings) - minor.

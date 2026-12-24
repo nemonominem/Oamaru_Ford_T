@@ -1,0 +1,16 @@
+Findings list, written before reading any claims (ISSUES/FIXES_AUDIT/commit bodies/TECHNICAL 5-6):
+D1 bad-driving 'skid' + track stamps read rear slip only; new model slides the front in the common overdriven corner -> skid warning no longer fires (badDriving.ts:44, OamaruViewport 4467/4883/5287)
+D2 tyres can add energy in the within-limits branch (tyres.ts 77-80, 98): 37 J/tick at 40 mph, 150 J over 18 ticks; header claim not by construction; test passes only because drag hides it
+D3 energy assertions measure whole car incl. air/rolling drag and slope (slides.mjs 52-55, 79-80), so bound is drag loss (9-65 J/tick), not 1e-6
+D4 spin damping: cap, and whole 'spinning' rear mode, not pinned (mutants e2,e3,o pass); solver test uses spinDamping 0 and its own literal car
+D5 front skid shown/heard not pinned (h2); load transfer not pinned (k2); four-wheel-strength brakes pass (l); no absolute stop distance; other surfaces' grip + cobbles wet + frost not pinned (t10,t11,t12); real grip can be 10% under reported (t1)
+D6 rivals do not use grip/weather at all; player's limit fell from ~1.5-1.9 g to mu today -> race balance
+D7 parked car drifts sideways in wind 3.7-6.2 m/min (pre-existing, carried into new model via wantedV / within clamp at tyres.ts:72 + physics.ts:584)
+D8 brake held on slope >11%: creeps 1.7-2.3 m in 30 s (pre-existing physics.ts 533/546/558)
+D9 load transfer from demanded not delivered brake force (physics.ts 531-538): 0.25 g locked vs 0.30 g self-consistent; keyboard S always locks -> 0.275 g mean vs 0.334 g best pedal (pre-existing)
+D10 duplicates: terrain.ts grip literals (dead), yaw inertia formula x3, test literals (car, 0.82/0.24, 4.5, 8.5), dead table rows left in TRACTION_BRAKE_TABLE
+D11 no airborne/zero load: grounded flag unused; unknown surface -> macadam silently, but createInitialVehicleState line 232 throws
+D12 QA probe/stepArthur call physics without mover and with subDt that is not always 1/120
+D13 wetness damped with frame dt (OamaruViewport 4076) -> grip in sim depends on frame timing during weather change
+D14 locked-rear force within circle only because 0.82^2+0.24^2<1 (not by construction)
+D15 non-determinism: none in tyres.ts/physics.ts (no clock, no random)

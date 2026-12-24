@@ -1,0 +1,15 @@
+Area F findings written before reading any claims (PR bodies, commit bodies, ISSUES/FIXES_AUDIT rows), 24 Dec.
+F1 PR79 merged 01:54:48Z while its head run (7c59597) was running; run failed 02:02Z in smoke "C-098 race ... car moved 5.3 m in 0.25 s"; main push run for bb1ce71 cancelled by PR87 merge. main unprotected.
+F2 smoke race check worst>4 m depends on wall clock (live frames between stepSim calls): 2.83 / 3.12 / 5.30 on same game code.
+F3 4 of 11 merge commits had no finished main run (1de8922, b385a51 timeout 30 min in refshots, 8133ae8, bb1ce71); concurrency cancel-in-progress on main.
+F4 playwright install --with-deps: 21 min apt on 300474e smoke (36 of 45 min); unpinned playwright@1.
+F5 cockpitshots.mjs never exits non-zero on errors; no assertion (lamps beam in game unheld).
+F6 Rapier dropping out mid-smoke is console.warn only; main page never re-checks engine.
+F7 harbourRail.test.mjs imports railway + crossingTraffic tests, also in package.json: run twice (~104 s CPU), comment false.
+F8 budget: relative headroom 5% -> 12..43% (limits), refshots passes silently when renderInfo missing / view not in baseline.
+F9 raceContacts thresholds looser than the committed LIMITS; rival progress only relative to builtin; maxTickMs not enforced.
+F10 lock files: both; ci.yml comment false; bun.lock esbuild ^0.25 vs package.json ^0.28; vite 8.3.8 vs 8.4.2.
+F11 smoke: step failure hides later steps; train-reached-road check hole; 'untouched' not asserted; keeper holds racers only reads closed flag.
+F12 duplicated constants in tests (TOURER, CAR/DRAY/BIKE, crossing literal, keeper z -107.4, tyre car table).
+F13 qa hook reachable with ?qa=1 in production; sim imports src/qa; tests/README says 'About 2 s'.
+F14 no browser check for memorial, tyres wet grip, street-people models; frame loop wiring only in smoke.

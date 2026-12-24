@@ -1,0 +1,196 @@
+const shortestAngleDiff = (from: number, to: number): number => {
+let diff = ((to - from + Math.PI) % (Math.PI * 2)) - Math.PI;
+if (diff < -Math.PI) diff += Math.PI * 2;
+return diff;
+};
+
+interface FrenetObs {
+fwdArc: number;
+lane: number;
+r: number;
+speed: number;
+clearLat: number;
+isPlayer: boolean;
+isYielding: boolean;
+isStatic: boolean;
+}
+const users: FrenetObs[] = [];
+
+dist: number,
+lane: number,
+r: number,
+speed: number,
+) => {
+let fwdArc = dist - myProgress;
+if (fwdArc > TOTAL_CIRCUIT_LEN * 0.5) fwdArc -= TOTAL_CIRCUIT_LEN;
+if (fwdArc < -TOTAL_CIRCUIT_LEN * 0.5) fwdArc += TOTAL_CIRCUIT_LEN;
+const tailKeepClear = isPlayer
+? myRadius + r + 2.4
+: Math.min(0.65, (myRadius + r) * 0.35);
+if (fwdArc <= -tailKeepClear || fwdArc >= lookAhead) return;
+const clearLat = myRadius + r + (isPlayer ? 1.05 : 0.65);
+users.push({
+fwdArc,
+lane: lane,
+r: r,
+speed: speed,
+clearLat,
+isPlayer,
+isYielding,
+isStatic,
+});
+};
+if (users.length === 0) {
+return { targetLane: baseLane, targetSpeed: baseSpeed };
+}
+
+const candidateSet = new Set<number>();
+const addCand = (v: number) => {
+candidateSet.add(Number(clamp(v, -maxLaneHalf, maxLaneHalf).toFixed(3)));
+};
+addCand(baseLane);
+addCand(curLane);
+addCand(0);
+addCand(-maxLaneHalf);
+addCand(maxLaneHalf);
+addCand(-maxLaneHalf * 0.72);
+addCand(maxLaneHalf * 0.72);
+for (let k = 0; k < users.length; k++) {
+const o = users[k];
+addCand(o.lane - o.clearLat);
+addCand(o.lane + o.clearLat);
+}
+
+let bestLane = clamp(baseLane, -maxLaneHalf, maxLaneHalf);
+let bestCost = Infinity;
+for (const cand of candidateSet) {
+let cost = Math.abs(cand - baseLane) * 0.45 + Math.abs(cand - curLane) * 0.85;
+for (let k = 0; k < users.length; k++) {
+const o = users[k];
+const rearScale = o.fwdArc < 0 && !o.isPlayer ? 0.35 : 1.0;
+const timeWeight = ((o.isPlayer ? 4.8 : 2.2) * rearScale) / Math.max(0.6, Math.max(0, o.fwdArc) + 1.2);
+const latGapCand = Math.abs(cand - o.lane);
+if (latGapCand < o.clearLat) {
+const deficit = o.clearLat - latGapCand;
+cost += deficit * deficit * 14.0 * timeWeight;
+}
+if (
+o.fwdArc > -0.6 &&
+o.fwdArc < 10.5 &&
+Math.abs(curLane - o.lane) > 0.25 &&
+(curLane - o.lane) * (cand - o.lane) < 0
+) {
+cost += (o.isPlayer ? 60.0 : 28.0) * timeWeight;
+}
+}
+if (cost < bestCost) {
+bestCost = cost;
+bestLane = cand;
+}
+}
+
+let targetSpeed = baseSpeed;
+let blockedByPlayer = false;
+let closestBlockingLane: number | null = null;
+let closestBlockingGap = Infinity;
+for (let k = 0; k < users.length; k++) {
+const o = users[k];
+if (o.fwdArc <= 0) continue;
+if (Math.abs(curLane - o.lane) < o.clearLat * 0.94) {
+const gap = o.fwdArc - (myRadius + o.r);
+if (gap < closestBlockingGap) {
+closestBlockingGap = gap;
+closestBlockingLane = o.lane;
+}
+if (o.speed <= 0.25) {
+if (o.isPlayer) {
+if (gap < 2.2) {
+targetSpeed = 0;
+blockedByPlayer = true;
+} else if (gap < 6.4) {
+const t = (gap - 2.2) / 4.2;
+targetSpeed = Math.min(targetSpeed, baseSpeed * t);
+}
+} else if (o.isYielding) {
+const passCreep = Math.max(1.8, baseSpeed * 0.42);
+if (gap < 1.8) {
+targetSpeed = Math.min(targetSpeed, passCreep);
+} else if (gap < 5.6) {
+const t = (gap - 1.8) / 3.8;
+targetSpeed = Math.min(targetSpeed, passCreep + (baseSpeed - passCreep) * t);
+}
+} else if (o.isStatic) {
+const steerFloor = Math.max(2.0, baseSpeed * 0.45);
+if (gap < 2.0) {
+targetSpeed = Math.min(targetSpeed, steerFloor);
+} else if (gap < 5.6) {
+const t = (gap - 2.0) / 3.6;
+targetSpeed = Math.min(targetSpeed, steerFloor + (baseSpeed - steerFloor) * t);
+}
+} else {
+const floor = Math.max(1.6, baseSpeed * 0.35);
+if (gap < 1.8) {
+targetSpeed = Math.min(targetSpeed, floor);
+} else if (gap < 5.4) {
+const t = (gap - 1.8) / 3.6;
+targetSpeed = Math.min(targetSpeed, floor + (baseSpeed - floor) * t);
+}
+}
+} else {
+const minPassSpeed = Math.max(1.4, o.speed * 0.88);
+if (gap < 2.4) {
+targetSpeed = Math.min(targetSpeed, minPassSpeed);
+} else if (gap < 6.2) {
+const t = (gap - 2.4) / 3.8;
+targetSpeed = Math.min(targetSpeed, minPassSpeed + (baseSpeed - minPassSpeed) * t);
+}
+}
+}
+}
+
+// Deterministic deadlock breaker: if slowed for >1.6 s (and not yielding nose-to-tail behind stationary player),
+// nudge lane open and engage steady overtake creep so no AI pair ever stalls out.
+if (!blockedByPlayer && selfLowSpeedSec > 1.6) {
+targetSpeed = Math.max(targetSpeed, Math.max(2.4, baseSpeed * 0.52));
+if (closestBlockingLane !== null && Math.abs(bestLane - closestBlockingLane) < myRadius + 1.8) {
+const tieDir = closestBlockingLane > 0.15 ? -1 : closestBlockingLane < -0.15 ? 1 : selfIdx % 2 === 0 ? -1 : 1;
+bestLane = clamp(tieDir * maxLaneHalf * 0.88, -maxLaneHalf, maxLaneHalf);
+}
+}
+
+return { targetLane: bestLane, targetSpeed };
+};
+
+const advanceAlongCircuit = (
+curProgress: number,
+curLane: number,
+targetLane: number,
+curYaw: number,
+_prevX: number,
+_prevZ: number,
+speedMps: number,
+maxLatSpeed: number,
+laneDamp: number,
+dtStep: number
+) => {
+const dampedLane = damp(curLane, targetLane, laneDamp, dtStep);
+const maxDelta = maxLatSpeed * dtStep;
+const nextLane = curLane + clamp(dampedLane - curLane, -maxDelta, maxDelta);
+const nextProgress = (curProgress + speedMps * dtStep) % TOTAL_CIRCUIT_LEN;
+const pos = sampleCircuitLoop(nextProgress, nextLane);
+const vFwd = Math.max(1.2, speedMps);
+const rawVLat = (nextLane - curLane) / Math.max(0.005, dtStep);
+const vLat = clamp(rawVLat, -maxLatSpeed * 0.65, maxLatSpeed * 0.65);
+const desiredYaw = Math.atan2(pos.fx * vFwd + pos.nx * vLat, pos.fz * vFwd + pos.nz * vLat);
+const yawDiff = shortestAngleDiff(curYaw, desiredYaw);
+const maxYawStep = 3.2 * Math.max(0.001, dtStep);
+const nextYaw = curYaw + clamp(yawDiff, -maxYawStep, maxYawStep);
+return { nextProgress, nextLane, x: pos.x, z: pos.z, yaw: nextYaw };
+prevX,
+prevZ,
+prevX,
+prevZ,
+prevX,
+prevZ,
+prevAX,
+prevAZ,

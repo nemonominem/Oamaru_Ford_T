@@ -1,0 +1,168 @@
+spots {"grass":{"x":-82,"z":-108,"yaw":1.5707963267948966,"unlevel":0.02396577561631682},"gravel":{"x":90,"z":200,"yaw":1.5707963267948966,"unlevel":0.022107137353862112},"macadam":{"x":-124,"z":-152,"yaw":1.5707963267948966,"unlevel":0},"cobbles":{"x":18,"z":0,"yaw":1.5707963267948966,"unlevel":0.002700617283950546},"wharf":{"x":106,"z":-4,"yaw":1.5707963267948966,"unlevel":0}}
+top speed dry 46.41 mph grip 0.840
+top speed rain 45.44 mph grip 0.680
+macadam  dry   20 full pedal:  14.9 m 3.27 s avg g 0.273 locked? true | brakeInput .5: 118.8 m g 0.034 | .62: 132.9 m g 0.031  grip 0.840
+macadam  dry   30 full pedal:  32.8 m 4.87 s avg g 0.280 locked? true | brakeInput .5: 122.6 m g 0.075 | .62: 135.4 m g 0.068  grip 0.840
+macadam  dry   41 full pedal:  59.0 m 6.52 s avg g 0.290 locked? true | brakeInput .5: 133.2 m g 0.129 | .62: 145.2 m g 0.118  grip 0.840
+macadam  rain  20 full pedal:  17.8 m 3.90 s avg g 0.229 locked? true | brakeInput .5: 114.9 m g 0.035 | .62: 127.7 m g 0.032  grip 0.680
+macadam  rain  30 full pedal:  38.8 m 5.79 s avg g 0.236 locked? true | brakeInput .5: 120.1 m g 0.076 | .62: 131.3 m g 0.070  grip 0.680
+macadam  rain  41 full pedal:  69.2 m 7.71 s avg g 0.247 locked? true | brakeInput .5: 133.6 m g 0.128 | .62: 143.5 m g 0.119  grip 0.680
+macadam  snow  20 full pedal:  25.1 m 5.53 s avg g 0.162 locked? true | brakeInput .5: 107.9 m g 0.038 | .62: 117.2 m g 0.035  grip 0.444
+macadam  snow  30 full pedal:  53.8 m 8.10 s avg g 0.170 locked? true | brakeInput .5: 116.2 m g 0.079 | .62: 123.6 m g 0.074  grip 0.444
+macadam  snow  41 full pedal:  93.9 m 10.63 s avg g 0.182 locked? true | brakeInput .5: 135.3 m g 0.127 | .62: 141.6 m g 0.121  grip 0.444
+cobbles  dry   20 full pedal:  16.4 m 3.60 s avg g 0.248 locked? true | brakeInput .5: 114.3 m g 0.036 | .62: 127.7 m g 0.032  grip 0.740
+cobbles  dry   30 full pedal:  36.0 m 5.35 s avg g 0.255 locked? true | brakeInput .5: 119.4 m g 0.077 | .62: 131.2 m g 0.070  grip 0.740
+cobbles  dry   41 full pedal:  64.4 m 7.15 s avg g 0.266 locked? true | brakeInput .5: 132.1 m g 0.130 | .62: 142.8 m g 0.120  grip 0.740
+cobbles  rain  20 full pedal:  23.9 m 5.24 s avg g 0.171 locked? true | brakeInput .5: 107.7 m g 0.038 | .62: 117.3 m g 0.035  grip 0.466
+cobbles  rain  30 full pedal:  51.4 m 7.72 s avg g 0.178 locked? true | brakeInput .5: 115.8 m g 0.079 | .62: 123.7 m g 0.074  grip 0.466
+cobbles  rain  41 full pedal:  90.0 m 10.16 s avg g 0.190 locked? true | brakeInput .5: 134.4 m g 0.127 | .62: 141.2 m g 0.121  grip 0.466
+cobbles  snow  20 full pedal:  30.2 m 6.67 s avg g 0.135 locked? true | brakeInput .5: 100.1 m g 0.041 | .62: 104.2 m g 0.039  grip 0.331
+cobbles  snow  30 full pedal:  64.1 m 9.72 s avg g 0.143 locked? true | brakeInput .5: 111.3 m g 0.082 | .62: 114.0 m g 0.080  grip 0.331
+cobbles  snow  41 full pedal:  110.3 m 12.64 s avg g 0.155 locked? true | brakeInput .5: 135.0 m g 0.127 | .62: 136.9 m g 0.125  grip 0.331
+gravel   dry   20 full pedal:  18.3 m 4.00 s avg g 0.223 locked? true | brakeInput .5: 111.4 m g 0.037 | .62: 123.0 m g 0.033  grip 0.600
+gravel   dry   30 full pedal:  39.8 m 5.93 s avg g 0.230 locked? true | brakeInput .5: 117.6 m g 0.078 | .62: 127.7 m g 0.072  grip 0.600
+gravel   dry   41 full pedal:  70.8 m 7.89 s avg g 0.242 locked? true | brakeInput .5: 132.2 m g 0.130 | .62: 141.1 m g 0.121  grip 0.600
+gravel   rain  20 full pedal:  20.9 m 4.58 s avg g 0.195 locked? true | brakeInput .5: 105.6 m g 0.039 | .62: 115.3 m g 0.035  grip 0.480
+gravel   rain  30 full pedal:  45.2 m 6.77 s avg g 0.203 locked? true | brakeInput .5: 113.6 m g 0.081 | .62: 122.0 m g 0.075  grip 0.480
+gravel   rain  41 full pedal:  79.7 m 8.95 s avg g 0.215 locked? true | brakeInput .5: 130.9 m g 0.131 | .62: 138.3 m g 0.124  grip 0.480
+gravel   snow  20 full pedal:  26.2 m 5.78 s avg g 0.155 locked? true | brakeInput .5: 98.3 m g 0.041 | .62: 102.6 m g 0.040  grip 0.327
+gravel   snow  30 full pedal:  56.0 m 8.46 s avg g 0.164 locked? true | brakeInput .5: 108.9 m g 0.084 | .62: 112.0 m g 0.082  grip 0.327
+gravel   snow  41 full pedal:  97.2 m 11.07 s avg g 0.176 locked? true | brakeInput .5: 130.7 m g 0.131 | .62: 133.0 m g 0.129  grip 0.327
+grass    dry   20 full pedal:  20.4 m 4.47 s avg g 0.200 locked? true | brakeInput .5: 95.2 m g 0.043 | .62: 105.2 m g 0.039  grip 0.500
+grass    dry   30 full pedal:  44.2 m 6.61 s avg g 0.207 locked? true | brakeInput .5: 104.8 m g 0.087 | .62: 113.7 m g 0.081  grip 0.500
+grass    dry   41 full pedal:  78.2 m 8.76 s avg g 0.219 locked? true | brakeInput .5: 123.5 m g 0.139 | .62: 131.5 m g 0.130  grip 0.500
+grass    rain  20 full pedal:  23.6 m 5.18 s avg g 0.173 locked? true | brakeInput .5: 87.5 m g 0.047 | .62: 92.6 m g 0.044  grip 0.360
+grass    rain  30 full pedal:  50.7 m 7.63 s avg g 0.181 locked? true | brakeInput .5: 99.4 m g 0.092 | .62: 103.7 m g 0.088  grip 0.360
+grass    rain  41 full pedal:  88.8 m 10.03 s avg g 0.193 locked? true | brakeInput .5: 121.4 m g 0.141 | .62: 125.3 m g 0.137  grip 0.360
+grass    snow  20 full pedal:  26.2 m 5.78 s avg g 0.156 locked? true | brakeInput .5: 73.8 m g 0.055 | .62: 71.8 m g 0.057  grip 0.273
+grass    snow  30 full pedal:  55.9 m 8.44 s avg g 0.164 locked? true | brakeInput .5: 87.6 m g 0.105 | .62: 85.4 m g 0.107  grip 0.273
+grass    snow  41 full pedal:  97.0 m 11.05 s avg g 0.177 locked? true | brakeInput .5: 112.9 m g 0.152 | .62: 111.9 m g 0.153  grip 0.273
+wharf    dry   20 full pedal:  16.4 m 3.60 s avg g 0.248 locked? true | brakeInput .5: 119.2 m g 0.034 | .62: 133.1 m g 0.031  grip 0.760
+wharf    dry   30 full pedal:  36.0 m 5.35 s avg g 0.255 locked? true | brakeInput .5: 123.3 m g 0.074 | .62: 135.6 m g 0.068  grip 0.760
+wharf    dry   41 full pedal:  64.5 m 7.15 s avg g 0.266 locked? true | brakeInput .5: 135.1 m g 0.127 | .62: 146.1 m g 0.117  grip 0.760
+wharf    rain  20 full pedal:  21.3 m 4.67 s avg g 0.192 locked? true | brakeInput .5: 114.6 m g 0.036 | .62: 125.9 m g 0.032  grip 0.562
+wharf    rain  30 full pedal:  46.1 m 6.89 s avg g 0.199 locked? true | brakeInput .5: 120.6 m g 0.076 | .62: 130.0 m g 0.071  grip 0.562
+wharf    rain  41 full pedal:  81.3 m 9.12 s avg g 0.211 locked? true | brakeInput .5: 136.1 m g 0.126 | .62: 144.2 m g 0.119  grip 0.562
+wharf    snow  20 full pedal:  28.7 m 6.33 s avg g 0.142 locked? true | brakeInput .5: 106.6 m g 0.038 | .62: 113.7 m g 0.036  grip 0.385
+wharf    snow  30 full pedal:  61.1 m 9.24 s avg g 0.150 locked? true | brakeInput .5: 115.7 m g 0.079 | .62: 121.0 m g 0.076  grip 0.385
+wharf    snow  41 full pedal:  105.6 m 12.05 s avg g 0.162 locked? true | brakeInput .5: 137.0 m g 0.125 | .62: 141.3 m g 0.121  grip 0.385
+corner macadam  dry    10 0.3 grip 0.84 maxG 0.13 nose -30 path -30 maxSide 0.00 endMph 9.0 gainJ 3.14 skidEnd 0.00 0.00 maxYaw 0.28
+corner macadam  dry    10 1 grip 0.84 maxG 0.46 nose -107 path -107 maxSide 0.00 endMph 9.0 gainJ 37.78 skidEnd 0.00 0.00 maxYaw 1.02
+corner macadam  dry    15 0.3 grip 0.84 maxG 0.28 nose -44 path -44 maxSide 0.00 endMph 13.8 gainJ 8.22 skidEnd 0.00 0.00 maxYaw 0.40
+corner macadam  dry    15 1 grip 0.84 maxG 1.01 nose -157 path -157 maxSide 0.00 endMph 13.8 gainJ 75.46 skidEnd 0.00 0.00 maxYaw 1.49
+corner macadam  dry    20 0.3 grip 0.84 maxG 0.47 nose -57 path -57 maxSide 0.00 endMph 18.5 gainJ 12.39 skidEnd 0.00 0.00 maxYaw 0.52
+corner macadam  dry    20 1 grip 0.84 maxG 1.41 nose -104 path -94 maxSide 1.58 endMph 18.9 gainJ 74.47 skidEnd 1.00 0.15 maxYaw 1.56
+corner macadam  dry    25 0.3 grip 0.84 maxG 0.71 nose -69 path -69 maxSide 0.00 endMph 23.2 gainJ 8.71 skidEnd 0.00 0.00 maxYaw 0.63
+corner macadam  dry    25 1 grip 0.84 maxG 1.60 nose -104 path -82 maxSide 4.22 endMph 25.1 gainJ 58.44 skidEnd 1.00 1.00 maxYaw 1.42
+corner macadam  dry    34 0.3 grip 0.84 maxG 1.23 nose -87 path -87 maxSide 0.00 endMph 31.5 gainJ 0.00 skidEnd 0.00 0.00 maxYaw 0.80
+corner macadam  dry    34 1 grip 0.84 maxG 1.86 nose -103 path -72 maxSide 8.50 endMph 36.8 gainJ 162.90 skidEnd 1.00 1.00 maxYaw 1.20
+corner macadam  rain   10 0.3 grip 0.68 maxG 0.13 nose -30 path -30 maxSide 0.00 endMph 8.9 gainJ 2.52 skidEnd 0.00 0.00 maxYaw 0.28
+corner macadam  rain   10 1 grip 0.68 maxG 0.60 nose -103 path -104 maxSide 0.34 endMph 8.9 gainJ 47.61 skidEnd 0.00 0.00 maxYaw 1.01
+corner macadam  rain   15 0.3 grip 0.68 maxG 0.28 nose -44 path -44 maxSide 0.00 endMph 13.7 gainJ 7.26 skidEnd 0.00 0.00 maxYaw 0.40
+corner macadam  rain   15 1 grip 0.68 maxG 0.81 nose -102 path -100 maxSide 0.34 endMph 13.7 gainJ 55.66 skidEnd 0.84 0.00 maxYaw 1.20
+corner macadam  rain   20 0.3 grip 0.68 maxG 0.47 nose -57 path -57 maxSide 0.00 endMph 18.4 gainJ 11.06 skidEnd 0.00 0.00 maxYaw 0.52
+corner macadam  rain   20 1 grip 0.68 maxG 1.15 nose -103 path -85 maxSide 2.78 endMph 19.4 gainJ 56.60 skidEnd 1.00 1.00 maxYaw 1.27
+corner macadam  rain   25 0.3 grip 0.68 maxG 0.71 nose -69 path -69 maxSide 0.00 endMph 23.1 gainJ 6.93 skidEnd 0.00 0.00 maxYaw 0.63
+corner macadam  rain   25 1 grip 0.68 maxG 1.28 nose -103 path -71 maxSide 6.44 endMph 27.2 gainJ 66.75 skidEnd 1.00 1.00 maxYaw 1.13
+corner macadam  rain   34 0.3 grip 0.68 maxG 1.23 nose -87 path -87 maxSide 0.00 endMph 31.3 gainJ 0.00 skidEnd 0.00 0.00 maxYaw 0.80
+corner macadam  rain   34 1 grip 0.68 maxG 1.54 nose -103 path -72 maxSide 8.50 endMph 36.6 gainJ 227.75 skidEnd 1.00 1.00 maxYaw 0.99
+corner macadam  snow   10 0.3 grip 0.44 maxG 0.13 nose -30 path -30 maxSide 0.00 endMph 8.7 gainJ 1.94 skidEnd 0.00 0.00 maxYaw 0.28
+corner macadam  snow   10 1 grip 0.44 maxG 0.36 nose -83 path -90 maxSide 0.53 endMph 8.8 gainJ 9.06 skidEnd 0.01 0.00 maxYaw 0.86
+corner macadam  snow   15 0.3 grip 0.44 maxG 0.28 nose -44 path -44 maxSide 0.00 endMph 13.5 gainJ 6.34 skidEnd 0.00 0.00 maxYaw 0.40
+corner macadam  snow   15 1 grip 0.44 maxG 0.47 nose -94 path -75 maxSide 1.99 endMph 14.3 gainJ 21.41 skidEnd 1.00 1.00 maxYaw 0.87
+corner macadam  snow   20 0.3 grip 0.44 maxG 0.47 nose -57 path -57 maxSide 0.00 endMph 18.3 gainJ 9.77 skidEnd 0.00 0.00 maxYaw 0.52
+corner macadam  snow   20 1 grip 0.44 maxG 0.71 nose -102 path -63 maxSide 6.63 endMph 23.5 gainJ 86.37 skidEnd 1.00 1.00 maxYaw 0.92
+corner macadam  snow   25 0.3 grip 0.44 maxG 0.71 nose -68 path -68 maxSide 0.00 endMph 22.9 gainJ 5.20 skidEnd 0.00 0.00 maxYaw 0.63
+corner macadam  snow   25 1 grip 0.44 maxG 1.23 nose -102 path -62 maxSide 8.50 endMph 29.8 gainJ 190.96 skidEnd 1.00 1.00 maxYaw 0.92
+corner macadam  snow   34 0.3 grip 0.44 maxG 1.23 nose -87 path -87 maxSide 0.00 endMph 31.1 gainJ 0.00 skidEnd 0.00 0.00 maxYaw 0.80
+corner macadam  snow   34 1 grip 0.44 maxG 1.55 nose -102 path -71 maxSide 8.50 endMph 36.5 gainJ 321.01 skidEnd 1.00 1.00 maxYaw 0.92
+corner cobbles  dry    10 0.3 grip 0.74 maxG 0.13 nose -30 path -30 maxSide 0.00 endMph 8.8 gainJ 2.08 skidEnd 0.00 0.00 maxYaw 0.28
+corner cobbles  dry    10 1 grip 0.74 maxG 0.63 nose -105 path -105 maxSide 0.17 endMph 8.8 gainJ 50.04 skidEnd 0.00 0.00 maxYaw 1.02
+corner cobbles  dry    15 0.3 grip 0.74 maxG 0.28 nose -44 path -44 maxSide 0.00 endMph 13.6 gainJ 6.62 skidEnd 0.00 0.00 maxYaw 0.40
+corner cobbles  dry    15 1 grip 0.74 maxG 0.91 nose -103 path -102 maxSide 0.20 endMph 13.6 gainJ 65.55 skidEnd 0.51 0.00 maxYaw 1.34
+corner cobbles  dry    20 0.3 grip 0.74 maxG 0.47 nose -57 path -57 maxSide 0.00 endMph 18.3 gainJ 10.29 skidEnd 0.00 0.00 maxYaw 0.52
+corner cobbles  dry    20 1 grip 0.74 maxG 1.28 nose -104 path -90 maxSide 2.00 endMph 18.9 gainJ 64.12 skidEnd 1.00 0.66 maxYaw 1.42
+corner cobbles  dry    25 0.3 grip 0.74 maxG 0.71 nose -69 path -69 maxSide 0.00 endMph 23.0 gainJ 6.08 skidEnd 0.00 0.00 maxYaw 0.63
+corner cobbles  dry    25 1 grip 0.74 maxG 1.36 nose -103 path -75 maxSide 5.49 endMph 26.1 gainJ 43.40 skidEnd 1.00 1.00 maxYaw 1.20
+corner cobbles  dry    34 0.3 grip 0.74 maxG 1.23 nose -87 path -87 maxSide 0.00 endMph 31.2 gainJ 0.00 skidEnd 0.00 0.00 maxYaw 0.80
+corner cobbles  dry    34 1 grip 0.74 maxG 1.64 nose -103 path -72 maxSide 8.50 endMph 36.6 gainJ 200.84 skidEnd 1.00 1.00 maxYaw 1.06
+corner cobbles  rain   10 0.3 grip 0.47 maxG 0.13 nose -30 path -30 maxSide 0.00 endMph 8.6 gainJ 1.42 skidEnd 0.00 0.00 maxYaw 0.28
+corner cobbles  rain   10 1 grip 0.47 maxG 0.40 nose -86 path -92 maxSide 0.54 endMph 8.7 gainJ 42.15 skidEnd 0.03 0.00 maxYaw 0.93
+corner cobbles  rain   15 0.3 grip 0.47 maxG 0.28 nose -44 path -44 maxSide 0.00 endMph 13.4 gainJ 5.60 skidEnd 0.00 0.00 maxYaw 0.40
+corner cobbles  rain   15 1 grip 0.47 maxG 0.51 nose -94 path -79 maxSide 1.57 endMph 13.9 gainJ 24.04 skidEnd 1.00 1.00 maxYaw 0.87
+corner cobbles  rain   20 0.3 grip 0.47 maxG 0.47 nose -57 path -57 maxSide 0.00 endMph 18.2 gainJ 8.87 skidEnd 0.00 0.00 maxYaw 0.52
+corner cobbles  rain   20 1 grip 0.47 maxG 0.77 nose -102 path -65 maxSide 6.23 endMph 22.9 gainJ 71.91 skidEnd 1.00 1.00 maxYaw 0.92
+corner cobbles  rain   25 0.3 grip 0.47 maxG 0.71 nose -68 path -68 maxSide 0.00 endMph 22.9 gainJ 4.20 skidEnd 0.00 0.00 maxYaw 0.63
+corner cobbles  rain   25 1 grip 0.47 maxG 1.23 nose -102 path -62 maxSide 8.50 endMph 29.7 gainJ 179.43 skidEnd 1.00 1.00 maxYaw 0.92
+corner cobbles  rain   34 0.3 grip 0.47 maxG 1.23 nose -87 path -87 maxSide 0.00 endMph 31.1 gainJ 0.00 skidEnd 0.00 0.00 maxYaw 0.80
+corner cobbles  rain   34 1 grip 0.47 maxG 1.54 nose -102 path -71 maxSide 8.50 endMph 36.4 gainJ 312.43 skidEnd 1.00 1.00 maxYaw 0.92
+corner cobbles  snow   10 0.3 grip 0.33 maxG 0.13 nose -29 path -29 maxSide 0.00 endMph 8.5 gainJ 0.65 skidEnd 0.00 0.00 maxYaw 0.28
+corner cobbles  snow   10 1 grip 0.33 maxG 0.33 nose -75 path -81 maxSide 0.39 endMph 8.5 gainJ 3.35 skidEnd 0.62 0.47 maxYaw 0.85
+corner cobbles  snow   15 0.3 grip 0.33 maxG 0.28 nose -43 path -43 maxSide 0.00 endMph 13.3 gainJ 4.41 skidEnd 0.00 0.00 maxYaw 0.40
+corner cobbles  snow   15 1 grip 0.33 maxG 0.44 nose -93 path -60 maxSide 3.90 endMph 15.9 gainJ 24.11 skidEnd 1.00 1.00 maxYaw 0.90
+corner cobbles  snow   20 0.3 grip 0.33 maxG 0.47 nose -56 path -56 maxSide 0.00 endMph 18.0 gainJ 7.23 skidEnd 0.00 0.00 maxYaw 0.52
+corner cobbles  snow   20 1 grip 0.33 maxG 0.76 nose -100 path -54 maxSide 8.39 endMph 26.0 gainJ 151.94 skidEnd 1.00 1.00 maxYaw 0.92
+corner cobbles  snow   25 0.3 grip 0.33 maxG 0.71 nose -68 path -68 maxSide 0.00 endMph 22.7 gainJ 2.03 skidEnd 0.00 0.00 maxYaw 0.63
+corner cobbles  snow   25 1 grip 0.33 maxG 1.23 nose -100 path -60 maxSide 8.50 endMph 29.6 gainJ 234.57 skidEnd 1.00 1.00 maxYaw 0.92
+corner cobbles  snow   34 0.3 grip 0.33 maxG 0.66 nose -53 path -26 maxSide 7.02 endMph 34.7 gainJ 47.15 skidEnd 1.00 1.00 maxYaw 0.54
+corner cobbles  snow   34 1 grip 0.33 maxG 1.54 nose -101 path -69 maxSide 8.50 endMph 36.3 gainJ 364.89 skidEnd 1.00 1.00 maxYaw 0.92
+corner gravel   dry    10 0.3 grip 0.60 maxG 0.13 nose -28 path -28 maxSide 0.00 endMph 8.0 gainJ 0.00 skidEnd 0.00 0.00 maxYaw 0.28
+corner gravel   dry    10 1 grip 0.60 maxG 0.52 nose -96 path -99 maxSide 0.45 endMph 8.1 gainJ 42.68 skidEnd 0.00 0.00 maxYaw 0.98
+corner gravel   dry    15 0.3 grip 0.60 maxG 0.27 nose -43 path -43 maxSide 0.00 endMph 12.8 gainJ 0.72 skidEnd 0.00 0.00 maxYaw 0.40
+corner gravel   dry    15 1 grip 0.60 maxG 0.67 nose -99 path -97 maxSide 0.41 endMph 12.9 gainJ 34.32 skidEnd 1.00 0.00 maxYaw 0.99
+corner gravel   dry    20 0.3 grip 0.60 maxG 0.47 nose -56 path -56 maxSide 0.00 endMph 17.6 gainJ 2.50 skidEnd 0.00 0.00 maxYaw 0.52
+corner gravel   dry    20 1 grip 0.60 maxG 1.02 nose -103 path -78 maxSide 3.66 endMph 19.5 gainJ 39.85 skidEnd 1.00 1.00 maxYaw 1.13
+corner gravel   dry    25 0.3 grip 0.60 maxG 0.71 nose -67 path -67 maxSide 0.00 endMph 22.3 gainJ 0.00 skidEnd 0.00 0.00 maxYaw 0.62
+corner gravel   dry    25 1 grip 0.60 maxG 1.12 nose -103 path -66 maxSide 7.45 endMph 27.9 gainJ 94.27 skidEnd 1.00 1.00 maxYaw 0.99
+corner gravel   dry    34 0.3 grip 0.60 maxG 1.22 nose -86 path -86 maxSide 0.00 endMph 30.6 gainJ 0.00 skidEnd 0.00 0.00 maxYaw 0.79
+corner gravel   dry    34 1 grip 0.60 maxG 1.52 nose -103 path -71 maxSide 8.50 endMph 36.0 gainJ 244.81 skidEnd 1.00 1.00 maxYaw 0.92
+corner gravel   rain   10 0.3 grip 0.48 maxG 0.12 nose -28 path -28 maxSide 0.00 endMph 7.7 gainJ 0.00 skidEnd 0.00 0.00 maxYaw 0.28
+corner gravel   rain   10 1 grip 0.48 maxG 0.41 nose -88 path -94 maxSide 0.52 endMph 7.8 gainJ 36.77 skidEnd 0.00 0.02 maxYaw 0.93
+corner gravel   rain   15 0.3 grip 0.48 maxG 0.27 nose -42 path -42 maxSide 0.00 endMph 12.5 gainJ 0.00 skidEnd 0.00 0.00 maxYaw 0.40
+corner gravel   rain   15 1 grip 0.48 maxG 0.50 nose -92 path -84 maxSide 0.84 endMph 12.7 gainJ 16.61 skidEnd 1.00 0.91 maxYaw 0.86
+corner gravel   rain   20 0.3 grip 0.48 maxG 0.47 nose -55 path -55 maxSide 0.00 endMph 17.3 gainJ 0.00 skidEnd 0.00 0.00 maxYaw 0.52
+corner gravel   rain   20 1 grip 0.48 maxG 0.83 nose -103 path -67 maxSide 5.61 endMph 21.4 gainJ 46.49 skidEnd 1.00 1.00 maxYaw 0.92
+corner gravel   rain   25 0.3 grip 0.48 maxG 0.71 nose -67 path -67 maxSide 0.00 endMph 22.0 gainJ 0.00 skidEnd 0.00 0.00 maxYaw 0.62
+corner gravel   rain   25 1 grip 0.48 maxG 1.19 nose -102 path -62 maxSide 8.50 endMph 29.1 gainJ 153.60 skidEnd 1.00 1.00 maxYaw 0.92
+corner gravel   rain   34 0.3 grip 0.48 maxG 1.22 nose -85 path -85 maxSide 0.00 endMph 30.2 gainJ 0.00 skidEnd 0.00 0.00 maxYaw 0.79
+corner gravel   rain   34 1 grip 0.48 maxG 1.51 nose -102 path -70 maxSide 8.50 endMph 35.7 gainJ 286.30 skidEnd 1.00 1.00 maxYaw 0.92
+corner gravel   snow   10 0.3 grip 0.33 maxG 0.12 nose -28 path -28 maxSide 0.00 endMph 7.5 gainJ 0.00 skidEnd 0.00 0.00 maxYaw 0.28
+corner gravel   snow   10 1 grip 0.33 maxG 0.32 nose -79 path -85 maxSide 0.39 endMph 7.6 gainJ 0.00 skidEnd 0.29 0.32 maxYaw 0.84
+corner gravel   snow   15 0.3 grip 0.33 maxG 0.27 nose -42 path -42 maxSide 0.00 endMph 12.3 gainJ 0.00 skidEnd 0.00 0.00 maxYaw 0.40
+corner gravel   snow   15 1 grip 0.33 maxG 0.40 nose -91 path -60 maxSide 3.37 endMph 14.5 gainJ 7.02 skidEnd 1.00 1.00 maxYaw 0.88
+corner gravel   snow   20 0.3 grip 0.33 maxG 0.47 nose -55 path -55 maxSide 0.00 endMph 17.1 gainJ 0.00 skidEnd 0.00 0.00 maxYaw 0.52
+corner gravel   snow   20 1 grip 0.33 maxG 0.73 nose -100 path -54 maxSide 8.07 endMph 24.9 gainJ 129.13 skidEnd 1.00 1.00 maxYaw 0.92
+corner gravel   snow   25 0.3 grip 0.33 maxG 0.71 nose -67 path -67 maxSide 0.00 endMph 21.8 gainJ 0.00 skidEnd 0.00 0.00 maxYaw 0.62
+corner gravel   snow   25 1 grip 0.33 maxG 1.20 nose -100 path -59 maxSide 8.50 endMph 29.0 gainJ 217.01 skidEnd 1.00 1.00 maxYaw 0.92
+corner gravel   snow   34 0.3 grip 0.33 maxG 0.66 nose -53 path -26 maxSide 6.84 endMph 33.6 gainJ 27.12 skidEnd 1.00 1.00 maxYaw 0.53
+corner gravel   snow   34 1 grip 0.33 maxG 1.52 nose -101 path -68 maxSide 8.50 endMph 35.6 gainJ 342.90 skidEnd 1.00 1.00 maxYaw 0.92
+corner grass    dry    10 0.3 grip 0.50 maxG 0.13 nose -29 path -29 maxSide 0.00 endMph 7.7 gainJ 0.00 skidEnd 0.00 0.00 maxYaw 0.28
+corner grass    dry    10 1 grip 0.50 maxG 0.43 nose -89 path -94 maxSide 0.53 endMph 7.7 gainJ 35.81 skidEnd 0.00 0.02 maxYaw 0.94
+corner grass    dry    15 0.3 grip 0.50 maxG 0.28 nose -43 path -43 maxSide 0.00 endMph 12.5 gainJ 0.00 skidEnd 0.00 0.00 maxYaw 0.41
+corner grass    dry    15 1 grip 0.50 maxG 0.54 nose -92 path -88 maxSide 0.69 endMph 12.6 gainJ 20.50 skidEnd 1.00 0.46 maxYaw 0.88
+corner grass    dry    20 0.3 grip 0.50 maxG 0.48 nose -56 path -56 maxSide 0.00 endMph 17.3 gainJ 0.00 skidEnd 0.00 0.00 maxYaw 0.53
+corner grass    dry    20 1 grip 0.50 maxG 0.83 nose -103 path -69 maxSide 5.26 endMph 20.9 gainJ 32.34 skidEnd 1.00 1.00 maxYaw 0.92
+corner grass    dry    25 0.3 grip 0.50 maxG 0.72 nose -68 path -68 maxSide 0.00 endMph 22.0 gainJ 0.00 skidEnd 0.00 0.00 maxYaw 0.64
+corner grass    dry    25 1 grip 0.50 maxG 1.18 nose -102 path -61 maxSide 8.50 endMph 29.0 gainJ 139.44 skidEnd 1.00 1.00 maxYaw 0.92
+corner grass    dry    34 0.3 grip 0.50 maxG 1.25 nose -87 path -87 maxSide 0.00 endMph 30.2 gainJ 0.00 skidEnd 0.00 0.00 maxYaw 0.81
+corner grass    dry    34 1 grip 0.50 maxG 1.51 nose -102 path -70 maxSide 8.50 endMph 35.7 gainJ 277.38 skidEnd 1.00 1.00 maxYaw 0.92
+corner grass    rain   10 0.3 grip 0.36 maxG 0.13 nose -28 path -28 maxSide 0.00 endMph 7.1 gainJ 0.00 skidEnd 0.00 0.00 maxYaw 0.28
+corner grass    rain   10 1 grip 0.36 maxG 0.35 nose -80 path -89 maxSide 0.49 endMph 7.2 gainJ 0.00 skidEnd 0.00 0.03 maxYaw 0.84
+corner grass    rain   15 0.3 grip 0.36 maxG 0.28 nose -42 path -42 maxSide 0.00 endMph 11.9 gainJ 0.00 skidEnd 0.00 0.00 maxYaw 0.41
+corner grass    rain   15 1 grip 0.36 maxG 0.38 nose -90 path -65 maxSide 2.56 endMph 13.2 gainJ 2.87 skidEnd 1.00 1.00 maxYaw 0.87
+corner grass    rain   20 0.3 grip 0.36 maxG 0.48 nose -56 path -56 maxSide 0.00 endMph 16.7 gainJ 0.00 skidEnd 0.00 0.00 maxYaw 0.53
+corner grass    rain   20 1 grip 0.36 maxG 0.69 nose -101 path -56 maxSide 7.37 endMph 23.4 gainJ 90.96 skidEnd 1.00 1.00 maxYaw 0.92
+corner grass    rain   25 0.3 grip 0.36 maxG 0.73 nose -68 path -68 maxSide 0.00 endMph 21.4 gainJ 0.00 skidEnd 0.00 0.00 maxYaw 0.64
+corner grass    rain   25 1 grip 0.36 maxG 1.17 nose -101 path -59 maxSide 8.50 endMph 28.6 gainJ 191.10 skidEnd 1.00 1.00 maxYaw 0.92
+corner grass    rain   34 0.3 grip 0.36 maxG 1.25 nose -86 path -86 maxSide 0.00 endMph 29.6 gainJ 0.00 skidEnd 0.00 0.00 maxYaw 0.81
+corner grass    rain   34 1 grip 0.36 maxG 1.50 nose -101 path -68 maxSide 8.50 endMph 35.2 gainJ 322.18 skidEnd 1.00 1.00 maxYaw 0.92
+corner grass    snow   10 0.3 grip 0.27 maxG 0.13 nose -27 path -27 maxSide 0.00 endMph 6.8 gainJ 0.00 skidEnd 0.00 0.00 maxYaw 0.28
+corner grass    snow   10 1 grip 0.27 maxG 0.28 nose -77 path -79 maxSide 0.26 endMph 6.8 gainJ 0.00 skidEnd 0.47 0.47 maxYaw 0.84
+corner grass    snow   15 0.3 grip 0.27 maxG 0.28 nose -42 path -42 maxSide 0.00 endMph 11.6 gainJ 0.00 skidEnd 0.00 0.00 maxYaw 0.41
+corner grass    snow   15 1 grip 0.27 maxG 0.36 nose -89 path -52 maxSide 3.90 endMph 14.5 gainJ 9.24 skidEnd 1.00 1.00 maxYaw 0.88
+corner grass    snow   20 0.3 grip 0.27 maxG 0.48 nose -55 path -55 maxSide 0.00 endMph 16.4 gainJ 0.00 skidEnd 0.00 0.00 maxYaw 0.53
+corner grass    snow   20 1 grip 0.27 maxG 0.99 nose -99 path -50 maxSide 8.50 endMph 25.1 gainJ 137.02 skidEnd 1.00 1.00 maxYaw 0.92
+corner grass    snow   25 0.3 grip 0.27 maxG 0.48 nose -42 path -28 maxSide 2.37 endMph 21.7 gainJ 0.00 skidEnd 1.00 1.00 maxYaw 0.46
+corner grass    snow   25 1 grip 0.27 maxG 1.17 nose -100 path -58 maxSide 8.50 endMph 28.3 gainJ 221.25 skidEnd 1.00 1.00 maxYaw 0.92
+corner grass    snow   34 0.3 grip 0.27 maxG 0.55 nose -54 path -22 maxSide 7.98 endMph 34.3 gainJ 58.21 skidEnd 1.00 1.00 maxYaw 0.50
+corner grass    snow   34 1 grip 0.27 maxG 1.50 nose -100 path -67 maxSide 8.50 endMph 34.9 gainJ 348.52 skidEnd 1.00 1.00 maxYaw 0.92

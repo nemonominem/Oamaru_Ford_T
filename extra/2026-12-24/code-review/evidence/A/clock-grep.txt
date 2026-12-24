@@ -1,0 +1,27 @@
+src/sim/skinnedFigure.ts:196:    // A walk is advanced by distance (walk()), not by the mixer's clock.
+src/sim/driverRig.ts:44:   * than taken from the forearm: a forearm-driven roll flips when a hand slides past 3 or 9 o'clock.
+src/sim/gait.ts:2: * Gait timing (P-14): a walk is driven by distance travelled, never by the clock. A walk clip built from planted
+src/sim/audio.ts:267:    return this.simClockMs ?? performance.now();
+src/sim/fixedTicker.ts:2: * C-092: the simulation clock. Frames come at whatever rate the browser gives; the car and the traffic only
+src/sim/gripPlanner.ts:26: * o'clock. It cannot go higher than about 63: the nearest free spot to HOME can be 19 degrees from it (HOME on a
+src/components/OamaruViewport.tsx:635:    const nextMap: UnlockedAchievementsMap = { ...unlockedMapRef.current, [id]: Date.now() };
+src/components/OamaruViewport.tsx:1083:    let lastTime = performance.now();
+src/components/OamaruViewport.tsx:1126:    let prevFrameAt = performance.now();
+src/components/OamaruViewport.tsx:1129:      prevFrameAt = performance.now();
+src/components/OamaruViewport.tsx:1929:        recordingStartedAtMs = performance.now();
+src/components/OamaruViewport.tsx:2101:      const startedAt = performance.now();
+src/components/OamaruViewport.tsx:2108:        if (status === gl.UNSIGNALED && performance.now() - startedAt < 2500) {
+src/components/OamaruViewport.tsx:2356:      lastTapDownAt = performance.now();
+src/components/OamaruViewport.tsx:2389:      const nowMs = performance.now();
+src/components/OamaruViewport.tsx:3854:      stepSimulation(0, 0, true, true, performance.now());
+src/components/OamaruViewport.tsx:3992:      wallNowMs = performance.now()
+src/components/OamaruViewport.tsx:5784:        stepSimulation(0, 0, true, true, performance.now());
+src/components/OamaruViewport.tsx:5788:          stepSimulation(dt, dt, isFinal, isFinal, performance.now());
+src/components/OamaruViewport.tsx:6048:        stepSimulation(1 / 60, 1 / 60, false, true, performance.now());
+src/components/OamaruViewport.tsx:6082:              stepSimulation(1 / 60, 1 / 60, false, false, performance.now());
+src/components/OamaruViewport.tsx:6104:              stepSimulation(0.25, 0.25, false, false, performance.now());
+src/components/OamaruViewport.tsx:6152:            stepSimulation(1 / 60, 1 / 60, false, true, performance.now());
+src/components/OamaruViewport.tsx:6226:        stepSimulation(0, 0, true, true, performance.now());
+src/components/OamaruViewport.tsx:6247:        lastTime = performance.now();
+src/components/OamaruViewport.tsx:6275:      const now = performance.now();
+src/components/OamaruViewport.tsx:6375:      if (intervalMs <= 5000) frameStats.push(intervalMs, performance.now() - now);

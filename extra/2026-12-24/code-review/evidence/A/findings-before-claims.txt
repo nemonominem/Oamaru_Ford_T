@@ -1,0 +1,17 @@
+Area A findings, written before reading any claim text (commit bodies, ISSUES/FIXES_AUDIT rows).
+
+A1 no interpolation + accumulator on the knife edge at 60/120/30 Hz displays: ~45% of frames run 1 or 3 ticks instead of 2 (e3.mjs). New today for all traffic (yesterday traffic moved by frameDt). OamaruViewport 6275/6365-6366 (performance.now, not rAF stamp), fixedTicker 30, 5204 (no blend).
+A2 all visual posing + AI allocation lives in traffic.update, now run per tick: x2 at 60 fps, x4 at 30, x9-10 on software GL/12 fps (cap 0.08 s). No ms-per-tick or ticks-per-frame telemetry (advance() return discarded, 4388).
+A3 state-changing work still outside the tick (inventory): env.timeHour/weather/wetness/snow/wind (4045-4087), countdown on wall dt (4203), Arthur (4227), shunter (4386/4493), bad-driving momentum (4480-4486), horn latch, courtesy penalties per frame (4548, 4566, 4630, 4925; bonuses 4760, 4817), passengers (4711, 4810), hold-R (4010). The 30/60/144 test does not go through this loop.
+A4 tick time = frame clock minus owed: not bit-equal between frame rates (6.6e-13 at 20 s); the "same place" test tolerance 0.01 m hides it; exact replay only at identical frame pacing. fixedTicker 37.
+A5 badDrivingMomentum / badDrivingForTraffic not reset by applyState (scenario jump); still frame with dt 0 still sets panic/chase timers. 1099, 1158, 3542 (only horn reset), 4357.
+A6 tests: frame-rate tests are harness loops, would pass if OamaruViewport went back to per-frame traffic; keep-out 5 mph threshold only bracketed 3..7 mph; circuitDriving pass test accepts 0.6 m overlap of the two circles; nothing asserts living contacts under Rapier (contactWorld.ts:130).
+A7 QA helpers bypass the tick: stepTraffic (2809-2834, dt 0.05), stepArthur (2837-, own substeps, no contacts); stepSim does not reset the accumulator (5777); speechAudit 0.25 s steps hit the cap (6104) and tick time jumps.
+A8 three caps that must agree: 0.08 (6366), MAX_TICKS 12 = 0.1 s (fixedTicker 12), stepSim clamp 0.1 (5780). Ticker cap unreachable live.
+A9 contact world failure path: tick's car step and railway step skipped (contactWorld.ts 122-129); no living contacts that tick.
+A10 per-contact multipliers in notifyActorCollision (6277, 6303, 6306) are per-update constants not converted; stand-in run shows no difference in the walker case (e2.mjs).
+A11 keep-out parity hack (4096, 6172-6181): threshold defined by tick parity; sinceKeepOut60 not in saved state (forced by dt 0).
+A12 PR71 move: no behaviour change found (mechanical diff clean; damp and clamp formulas equal three's).
+A13 trafficContacts switch: same predicate both sides (rapierWorld 385, trafficContacts 26-27): no double or skipped impulse found.
+A14 shunter obstacle speed = last frame's displacement / this frame's dt (oamaruWorld 4886, 4918): wrong when frame times differ. Pre-existing.
+A15 dt 0 still frame: shiftCircuitActor sets curSpeedMps >= 1.4 for overlapping actors (5619) even with dt 0. Pre-existing floor.

@@ -1,0 +1,17 @@
+Area E findings list, written BEFORE reading PR bodies / ISSUES / FIXES_AUDIT / commit messages.
+E1 tier distances ignore the picture's pixel height (drawBudget.ts:383-388; viewport 681-683 DPR up to 2); CI proof at 960x600
+E2 CI limits leave room to lose tileInstances() entirely (216,8xx < 235,000; 158,596 < 160,000); harbour view blind to tiers
+E3 baseline LOOSENED in b385a51: harbour drawCalls limit 1356 -> 1550; programs 52 -> 54 all views; harbour textures 122 -> 124; headroom 5% -> 29-43%
+E4 second tile rule: TRACK_CHUNK_M = 90 (oamaruWorld.ts:1230), and rails get cut twice
+E5 refshots baseline compare: view missing from baseline.views skipped; missing file = report only; renderInfo missing passes
+E6 budget does not cover skinned/GLB (horses 9000 x2, trains 27,926 x2, passengers 8-8.5k), street models' "20 m" LOD not in DRAW_RULES; room = 17 near models
+E7 flower beds: 144 blooms each own actor/draw call, all hidden together at 100 m (cluster colour loss)
+E8 zoom factor and wiring calls (rec camera, paused) not held by any test; hiddenRadiusM/outlineErrorM not pinned; test allows 2x outline error vs doc 1.5 cm
+E9 gas beam cone apex 0.21 m above lamp centre (inherited placement kept by PR72/75); additive cone takes fog colour
+E10 fittings: 10 meshes not 8 (2 bowls unmerged), test cap exactly 10; triangles ~4690 vs cap 4800; +4.4k on the car outside any tier; unverified red jewel / generator side untagged
+E11 street models shipped unused: 738,320 bytes in public/models; maxBytes within 0.4%; test does not hold skeleton/clip equality
+E12 collider order from derivePostColliders follows the draw tiling (order only)
+E13 tileGround: non-integer cells unchecked; T-junctions at flat/non-flat tile edges not judged by picture test
+E14 keeper's red night lamp 7.75 cm vs 6.7 cm hide limit: emissive parts hidden by size only
+E15 tier update per frame: updateWorldMatrix per actor (parents recomputed N times), x3 when recording; no allocation
+E16 untagged groups from loose props; sim imports qa module (tagKind)

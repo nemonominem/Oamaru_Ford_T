@@ -1,0 +1,18 @@
+AREA B findings, written before reading any claim (ISSUES/FIXES_AUDIT/commit bodies/TECHNICAL 6.3)
+B1 traffic/people/passenger code still uses original spots of props + parked cars (oamaruTraffic 2111-2118, 4929-4933, 5697-5701, 6111; passengers.ts:13; propColliders 51) while Rapier moves them; only bodies within reachM 14 of the car know new spots
+B2 reset()/restore reuse one Rapier world: vehicles map (yawAfter,touching) + Rapier internals survive; replay tests only fresh-vs-fresh; capture/restore resume only reported by tools/run.mjs, not asserted; reset() untested
+B3 engine coverage split: default Rapier lacks Node tests for memorial, plunge, steamer, derived posts; builtin has no browser run in CI (no SMOKE_QUERY), builtin fails 3 trial scenes (ran with bun) and nothing asserts; smoke never re-checks engine at end
+B4 "known miss" asserts above stated limits: 0.03 vs 0.02 (contactWorld.test:80, raceContacts:30), 0.06, 0.08 (79), 0.13/0.08/18 ticks (58), rival stop max(45,..) vs 8 (83)
+B5 tickCarAndContacts catch-all: physics/railway/hook exceptions -> engine dropped silently; dropped world never freed; setShovable(false) leaves displaced parked cars; console.warn only
+B6 impact threshold: Rapier blow>0.35 -> >=0.38 for anything (rapierWorld 469) vs builtin 0.85 walls/0.8 posts; no assertion on impactStrength in any test
+B7 CRASH not the only table: NOSE,HUB_R,BODY_*,WALL_HALF_H, damping .15/.8, gravity, 4 rad/s, 0.05, 0.35/0.38/3.1 dup, max(2,..) dup, SHAKEN_SEC/ACCEL (contactWorld), JAM (railway), 5.6 lane clamp dup, micro-jitter 0.14 physics 787, obs.restitution ignored
+B8 LOOSE_PROP_PARTS hand-typed dup of oamaruWorld meshes (rule 1,2 of TECHNICAL §2); churn mesh indices; wheelbarrow GLB vs primitive shapes; loosePropMeshes.ts has no test
+B9 tidyBeyondM 60 m teleport visible; no floor/out-of-world guard for props; ground tiles only grow
+B10 cask: test only struck>0; outcome differs a lot (builtin x0.42 + reflect e=.88 + yaw jolt; Rapier 200 kg inelastic)
+B11 shoves frozen while moveCar is not called (plunge, countdown hold)
+B12 world.contacts unvalidated into Rapier (gameState 1252)
+B13 QA stepArthur + probes run built-in walls on the live car (Viewport 2849)
+B14 harbour shunter obstacles per frame (frame-rate dependent), Rapier teleports kinematic body each tick
+B15 chain-shoved vehicle (not shaken) 6-14 m from car meets no wall; harness shovedInside only checks shaken ones
+B16 f32 round trip of car pose each tick under Rapier (inferred)
+B17 smoke jump tolerance 4 m / 0.25 s and (dt+0.5)*14
