@@ -4,6 +4,7 @@
  * three.js, so it runs and is tested in Node (tests/circuitDriving.test.mjs).
  */
 import { TOTAL_CIRCUIT_LEN, sampleCircuitLoop } from './circuitPath';
+import { insideIsland, islandSpeedCap, laneKeepOut, openLane } from './roadIslands';
 
 const clamp = (v: number, min: number, max: number): number => Math.max(min, Math.min(max, v));
 /** Same formula as three's MathUtils.damp, kept here so this file does not import it. */
@@ -66,18 +67,28 @@ export function noteRoadUser(
   out.push({ fwdArc, lane, r, speed, clearLat, isPlayer, isYielding, isStatic });
 }
 
-/** Lane and speed to aim for around `users`. */
+/** Lane and speed to aim for around `users`, and round an island in the road (C-065). */
 export function chooseLaneAndSpeed(
   me: CircuitDriver,
   users: readonly RoadUserAhead[]
 ): { targetLane: number; targetSpeed: number } {
   const { curLane, baseLane, baseSpeed, radius: myRadius, maxLaneHalf, idx: selfIdx, lowSpeedSec: selfLowSpeedSec } = me;
+  const keepOut = laneKeepOut(me.progress, myRadius);
+  /** Which side of the island may still be taken: -1, 1, or 0 for either. */
+  const side = keepOut?.settled ? Math.sign(curLane - (keepOut.lo + keepOut.hi) / 2) || 1 : 0;
+  const open = (v: number): number => {
+    if (!keepOut) return v;
+    if (side) return side < 0 ? Math.min(v, keepOut.lo) : Math.max(v, keepOut.hi);
+    return openLane(v, keepOut);
+  };
+  const roundIsland = (lane: number, speed: number) =>
+    keepOut ? { targetLane: lane, targetSpeed: Math.min(speed, islandSpeedCap(curLane, lane, keepOut)) } : { targetLane: lane, targetSpeed: speed };
   if (users.length === 0) {
-    return { targetLane: baseLane, targetSpeed: baseSpeed };
+    return roundIsland(open(baseLane), baseSpeed);
   }
   const candidateSet = new Set<number>();
   const addCand = (v: number) => {
-    candidateSet.add(Number(clamp(v, -maxLaneHalf, maxLaneHalf).toFixed(3)));
+    candidateSet.add(Number(open(clamp(v, -maxLaneHalf, maxLaneHalf)).toFixed(3)));
   };
   addCand(baseLane);
   addCand(curLane);
@@ -92,7 +103,7 @@ export function chooseLaneAndSpeed(
     addCand(o.lane + o.clearLat);
   }
 
-  let bestLane = clamp(baseLane, -maxLaneHalf, maxLaneHalf);
+  let bestLane = open(clamp(baseLane, -maxLaneHalf, maxLaneHalf));
   let bestCost = Infinity;
   for (const cand of candidateSet) {
     let cost = Math.abs(cand - baseLane) * 0.45 + Math.abs(cand - curLane) * 0.85;
@@ -185,11 +196,11 @@ export function chooseLaneAndSpeed(
     targetSpeed = Math.max(targetSpeed, Math.max(2.4, baseSpeed * 0.52));
     if (closestBlockingLane !== null && Math.abs(bestLane - closestBlockingLane) < myRadius + 1.8) {
       const tieDir = closestBlockingLane > 0.15 ? -1 : closestBlockingLane < -0.15 ? 1 : selfIdx % 2 === 0 ? -1 : 1;
-      bestLane = clamp(tieDir * maxLaneHalf * 0.88, -maxLaneHalf, maxLaneHalf);
+      bestLane = open(clamp(tieDir * maxLaneHalf * 0.88, -maxLaneHalf, maxLaneHalf));
     }
   }
 
-  return { targetLane: bestLane, targetSpeed };
+  return roundIsland(bestLane, targetSpeed);
 }
 
 /**
@@ -226,7 +237,9 @@ export function advanceAlongCircuit(
   const dampedLane = damp(curLane, targetLane, laneDamp, dtStep);
   const maxDelta = maxLatSpeed * dtStep;
   const nextLane = curLane + clamp(dampedLane - curLane, -maxDelta, maxDelta);
-  const nextProgress = (curProgress + speedMps * dtStep) % TOTAL_CIRCUIT_LEN;
+  let nextProgress = (curProgress + speedMps * dtStep) % TOTAL_CIRCUIT_LEN;
+  // C-065: whoever is not clear of an island yet moves over before it goes on (a cyclist is 0.7 m wide, a dray 1.9 m).
+  if (insideIsland(nextProgress, nextLane, 0.35) && !insideIsland(curProgress, curLane, 0.35)) nextProgress = curProgress;
   const pos = sampleCircuitLoop(nextProgress, nextLane);
   const vFwd = Math.max(1.2, speedMps);
   const rawVLat = (nextLane - curLane) / Math.max(0.005, dtStep);

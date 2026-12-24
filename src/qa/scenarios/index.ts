@@ -1525,7 +1525,7 @@ export const QA_SCENARIOS: readonly QaScenarioDefinition[] = [
     id: 'level-crossing-drive',
     title: 'Drive at the train on the crossing (C-026)',
     purpose:
-      'Model T rolling south at 12 mph 32 m north of the crossing. With a train on the way (runTrain), a held W past the flag meets the train as a solid; braking at the flag leaves it to pass.',
+      'Model T rolling south at 12 mph 21 m north of the crossing. With a train on the way (runTrain), a held W past the flag meets the train as a solid; braking at the flag leaves it to pass.',
     reachableInPlay: true,
     issueIds: ['C-026'],
     state: {
@@ -1539,8 +1539,9 @@ export const QA_SCENARIOS: readonly QaScenarioDefinition[] = [
         racePhase: 'idle',
       },
       car: {
+        // C-065: south of the Troopers' Memorial (z -134), which now stands where this used to start.
         x: -104.1,
-        z: -136,
+        z: -125.5,
         yaw: 0,
         speedMph: 12,
         gear: 'HIGH',
@@ -1589,8 +1590,9 @@ export const QA_SCENARIOS: readonly QaScenarioDefinition[] = [
         racePhase: 'racing',
       },
       car: {
+        // C-065: south of the Troopers' Memorial (z -134), which now stands where this used to start.
         x: -104.1,
-        z: -136,
+        z: -125.5,
         yaw: 0,
         speedMph: 12,
         gear: 'HIGH',

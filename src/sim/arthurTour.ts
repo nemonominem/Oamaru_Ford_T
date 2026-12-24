@@ -6,6 +6,7 @@ import {
   wrapCircuitAngle,
 } from './circuitPath';
 import { getTourSpeechBridgeStatus } from './audio';
+import { laneKeepOut } from './roadIslands';
 import { ModelTInstrumentKey } from './modelTGeometry';
 import { MODEL_T_HULL_CIRCLES } from './physics';
 import { ArthurTourHudState, ArthurTourPhase, VehicleControls, VehicleState } from './types';
@@ -365,14 +366,19 @@ export function planTourTraffic(
   obstacles: ReadonlyArray<TourTrafficObstacle> | undefined,
   carSpeedMps = 0
 ): TourTrafficPlan {
+  // C-065: beside an island in the road his lane is the open strip on the left of it, and nobody is passed there.
+  const island = laneKeepOut(carDist, 1.55);
+  const baseLane = island ? Math.min(TOUR_BASE_LANE_OFFSET, island.lo) : TOUR_BASE_LANE_OFFSET;
+  const passMax = island ? baseLane : TOUR_PASS_MAX_LANE;
+  const kerbMin = Math.min(TOUR_KERB_MIN_LANE, baseLane - 0.6);
   const plan: TourTrafficPlan = {
-    targetLane: TOUR_BASE_LANE_OFFSET,
+    targetLane: baseLane,
     speedCapMps: Infinity,
     leadIndex: -1,
     leadGapM: Infinity,
   };
   if (!obstacles) return plan;
-  let passFloor = TOUR_BASE_LANE_OFFSET;
+  let passFloor = baseLane;
   let keepCeiling = Infinity;
   // Cheap straight-line pre-filter so only nearby obstacles are projected onto the circuit
   const carPos = sampleCircuitLoop(carDist, curLane);
@@ -401,13 +407,13 @@ export function planTourTraffic(
 
     // Anything that crowds the base lane: pass it on the crown side if it sits towards the
     // kerb, or tuck in towards the kerb if it sits (or is drifting) towards the crown
-    if (laneGapTo(TOUR_BASE_LANE_OFFSET) < clearNeeded) {
-      if (proj.laneOffset <= TOUR_BASE_LANE_OFFSET) {
+    if (laneGapTo(baseLane) < clearNeeded) {
+      if (proj.laneOffset <= baseLane) {
         const passLane = laneHi + clearNeeded;
-        if (passLane <= TOUR_PASS_MAX_LANE) passFloor = Math.max(passFloor, passLane);
+        if (passLane <= passMax) passFloor = Math.max(passFloor, passLane);
       } else {
         const keepLane = laneLo - clearNeeded;
-        if (keepLane >= TOUR_KERB_MIN_LANE) keepCeiling = Math.min(keepCeiling, keepLane);
+        if (keepLane >= kerbMin) keepCeiling = Math.min(keepCeiling, keepLane);
       }
     }
 
@@ -441,7 +447,7 @@ export function planTourTraffic(
   // When both sides are crowded the gap is too narrow to use: hold the base lane and let
   // the follow cap above slow him behind whichever is in the way.
   if (passFloor <= keepCeiling) {
-    plan.targetLane = keepCeiling < TOUR_BASE_LANE_OFFSET ? keepCeiling : passFloor;
+    plan.targetLane = keepCeiling < baseLane ? keepCeiling : passFloor;
   }
   return plan;
 }

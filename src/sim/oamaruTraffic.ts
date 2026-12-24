@@ -38,6 +38,7 @@ import {
 } from './circuitDriving';
 import { createCrossingKeeper } from './crossingKeeper';
 import { crossingHoldSpeed, roadDirZ, roadQueueSpeed, type LevelCrossing } from './railway';
+import { laneBesideIsland } from './roadIslands';
 import { simRng } from './seededRng';
 import { updatesAt60Hz } from './fixedTicker';
 import { keepOutsideCar, stepChaserTowardCar, stepWalkerToward } from './pedestrianContact';
@@ -822,7 +823,12 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     const frame = sampleCircuitLoop(actor.progress, actor.curLaneOffset);
     const along = s.x * frame.fx + s.z * frame.fz;
     actor.progress = (actor.progress + along + TOTAL_CIRCUIT_LEN) % TOTAL_CIRCUIT_LEN;
-    actor.curLaneOffset = THREE.MathUtils.clamp(actor.curLaneOffset + s.x * frame.nx + s.z * frame.nz, -5.6, 5.6);
+    // C-065: not into the memorial either; what the lane cannot hold stays an offset.
+    actor.curLaneOffset = laneBesideIsland(
+      actor.progress,
+      THREE.MathUtils.clamp(actor.curLaneOffset + s.x * frame.nx + s.z * frame.nz, -5.6, 5.6),
+      1
+    );
     if (actor.totalDist !== undefined) actor.totalDist += along;
     const now = sampleCircuitLoop(actor.progress, actor.curLaneOffset);
     s.x += frame.x - now.x;
@@ -3382,6 +3388,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   // - Race: Severn North (x=-146, z=-148) <-> Thames North (x=-104, z=-78), clear of Itchen East barricade
   type ShuttlePiece =
     | { kind: 'straight'; x1: number; z1: number; x2: number; z2: number; len: number; yaw: number }
+    /** Along z, easing sideways from x1 to x2. */
+    | { kind: 'ease'; x1: number; z1: number; x2: number; z2: number; len: number }
     | { kind: 'arc'; cx: number; cz: number; r: number; ang0: number; dAng: number; turnDir: 1 | -1; len: number };
 
   const buildShuttle = (pieces: ShuttlePiece[]) => {
@@ -3401,6 +3409,11 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
                 yaw: p.yaw,
               };
             }
+            if (p.kind === 'ease') {
+              const dz = p.z2 - p.z1;
+              const slope = ((p.x2 - p.x1) * 6 * u * (1 - u)) / Math.abs(dz);
+              return { x: p.x1 + (p.x2 - p.x1) * u * u * (3 - 2 * u), z: p.z1 + dz * u, yaw: Math.atan2(slope, Math.sign(dz)) };
+            }
             const ang = p.ang0 + p.dAng * u;
             const x = p.cx + Math.cos(ang) * p.r;
             const z = p.cz + Math.sin(ang) * p.r;
@@ -3410,33 +3423,43 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           }
           d -= p.len;
         }
-        return { x: -101, z: -138, yaw: 0 };
+        return { x: -99.8, z: -138, yaw: 0 };
       },
     };
   };
 
+  // C-065: both routes keep 4.2 m from the middle of the street beside the Troopers' Memorial (z -134) and ease back to
+  // 3 m before the level crossing. The Pre-Race route turns round behind it.
   // Pre-Race L-shuttle: (-104,-138) -> (-104,-68) -> (70,-68), left-lane offset 3.0m
   const preRaceBreweryShuttle = buildShuttle([
-    { kind: 'straight', x1: -101, z1: -138, x2: -101, z2: -76, len: 62, yaw: 0 },
+    { kind: 'straight', x1: -99.8, z1: -138, x2: -99.8, z2: -128, len: 10, yaw: 0 },
+    { kind: 'ease', x1: -99.8, z1: -128, x2: -101, z2: -115, len: 13 },
+    { kind: 'straight', x1: -101, z1: -115, x2: -101, z2: -76, len: 39, yaw: 0 },
     { kind: 'arc', cx: -96, cz: -76, r: 5.0, ang0: Math.PI, dAng: -Math.PI / 2, turnDir: -1, len: 5.0 * (Math.PI / 2) },
     { kind: 'straight', x1: -96, z1: -71, x2: 70, z2: -71, len: 166, yaw: Math.PI / 2 },
     { kind: 'arc', cx: 70, cz: -68, r: 3.0, ang0: -Math.PI / 2, dAng: Math.PI, turnDir: 1, len: 3.0 * Math.PI },
     { kind: 'straight', x1: 70, z1: -65, x2: -96, z2: -65, len: 166, yaw: -Math.PI / 2 },
     { kind: 'arc', cx: -96, cz: -76, r: 11.0, ang0: Math.PI / 2, dAng: Math.PI / 2, turnDir: 1, len: 11.0 * (Math.PI / 2) },
-    { kind: 'straight', x1: -107, z1: -76, x2: -107, z2: -138, len: 62, yaw: Math.PI },
-    { kind: 'arc', cx: -104, cz: -138, r: 3.0, ang0: Math.PI, dAng: Math.PI, turnDir: 1, len: 3.0 * Math.PI },
+    { kind: 'straight', x1: -107, z1: -76, x2: -107, z2: -115, len: 39, yaw: Math.PI },
+    { kind: 'ease', x1: -107, z1: -115, x2: -108.2, z2: -128, len: 13 },
+    { kind: 'straight', x1: -108.2, z1: -128, x2: -108.2, z2: -138, len: 10, yaw: Math.PI },
+    { kind: 'arc', cx: -104, cz: -138, r: 4.2, ang0: Math.PI, dAng: Math.PI, turnDir: 1, len: 4.2 * Math.PI },
   ]);
 
   // Race L-shuttle: (-146,-148) -> (-104,-148) -> (-104,-78), left-lane offset 3.0m (stays clear of Itchen East barricade)
   const raceBreweryShuttle = buildShuttle([
-    { kind: 'straight', x1: -146, z1: -151, x2: -112, z2: -151, len: 34, yaw: Math.PI / 2 },
-    { kind: 'arc', cx: -112, cz: -140, r: 11.0, ang0: -Math.PI / 2, dAng: Math.PI / 2, turnDir: 1, len: 11.0 * (Math.PI / 2) },
-    { kind: 'straight', x1: -101, z1: -140, x2: -101, z2: -78, len: 62, yaw: 0 },
+    { kind: 'straight', x1: -146, z1: -152.2, x2: -112, z2: -152.2, len: 34, yaw: Math.PI / 2 },
+    { kind: 'arc', cx: -112, cz: -140, r: 12.2, ang0: -Math.PI / 2, dAng: Math.PI / 2, turnDir: 1, len: 12.2 * (Math.PI / 2) },
+    { kind: 'straight', x1: -99.8, z1: -140, x2: -99.8, z2: -128, len: 12, yaw: 0 },
+    { kind: 'ease', x1: -99.8, z1: -128, x2: -101, z2: -115, len: 13 },
+    { kind: 'straight', x1: -101, z1: -115, x2: -101, z2: -78, len: 37, yaw: 0 },
     { kind: 'arc', cx: -104, cz: -78, r: 3.0, ang0: 0, dAng: Math.PI, turnDir: 1, len: 3.0 * Math.PI },
-    { kind: 'straight', x1: -107, z1: -78, x2: -107, z2: -140, len: 62, yaw: Math.PI },
-    { kind: 'arc', cx: -112, cz: -140, r: 5.0, ang0: 0, dAng: -Math.PI / 2, turnDir: -1, len: 5.0 * (Math.PI / 2) },
-    { kind: 'straight', x1: -112, z1: -145, x2: -146, z2: -145, len: 34, yaw: -Math.PI / 2 },
-    { kind: 'arc', cx: -146, cz: -148, r: 3.0, ang0: Math.PI / 2, dAng: Math.PI, turnDir: 1, len: 3.0 * Math.PI },
+    { kind: 'straight', x1: -107, z1: -78, x2: -107, z2: -115, len: 37, yaw: Math.PI },
+    { kind: 'ease', x1: -107, z1: -115, x2: -108.2, z2: -128, len: 13 },
+    { kind: 'straight', x1: -108.2, z1: -128, x2: -108.2, z2: -140, len: 12, yaw: Math.PI },
+    { kind: 'arc', cx: -112, cz: -140, r: 3.8, ang0: 0, dAng: -Math.PI / 2, turnDir: -1, len: 3.8 * (Math.PI / 2) },
+    { kind: 'straight', x1: -112, z1: -143.8, x2: -146, z2: -143.8, len: 34, yaw: -Math.PI / 2 },
+    { kind: 'arc', cx: -146, cz: -148, r: 4.2, ang0: Math.PI / 2, dAng: Math.PI, turnDir: 1, len: 4.2 * Math.PI },
   ]);
 
   const activeBreweryShuttle = () => (currentTrialMode === 'race' ? raceBreweryShuttle : preRaceBreweryShuttle);
@@ -5545,7 +5568,11 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         const dLong = THREE.MathUtils.clamp(dx * frame.fx + dz * frame.fz, -0.18 * per60, 0.18 * per60);
         const dLat = THREE.MathUtils.clamp(dx * frame.nx + dz * frame.nz, -0.1 * per60, 0.1 * per60);
         actor.progress = (actor.progress + dLong + TOTAL_CIRCUIT_LEN) % TOTAL_CIRCUIT_LEN;
-        actor.curLaneOffset = THREE.MathUtils.clamp(actor.curLaneOffset + dLat, -5.6, 5.6);
+        actor.curLaneOffset = laneBesideIsland(
+          actor.progress,
+          THREE.MathUtils.clamp(actor.curLaneOffset + dLat, -5.6, 5.6),
+          groundKind === 'cyclist' ? 0.4 : 1
+        );
         actor.curSpeedMps = Math.max(1.4, actor.curSpeedMps * Math.pow(0.92, per60));
         const shifted = sampleCircuitLoop(actor.progress, actor.curLaneOffset);
         actor.x = shifted.x;
