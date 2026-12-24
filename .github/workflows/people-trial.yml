@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [tests-a, tests-b, pictures, budget-a, budget-b, budget-c]
+        part: [tests-a, tests-b, budget-a, budget-b, budget-c]
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }

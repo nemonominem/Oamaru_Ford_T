@@ -201,7 +201,7 @@ export class ShapeBuilder {
           Math.max(Math.abs(g.rf - r.rf), Math.abs(g.rb - r.rb)) + Math.abs((g.o ?? 0) - (r.o ?? 0))
         );
         // A joint keeps its ring: without it the limb would bend somewhere else.
-        if (off > this.errorM * 0.8 || (this.coarse && bends(r, g) > 0.3)) fits = false;
+        if (off > this.errorM * (this.coarse ? 0.45 : 0.8) || (this.coarse && bends(r, g) > 0.14)) fits = false;
       }
       if (fits) continue;
       out.push(rings[i]);
@@ -280,7 +280,7 @@ export class ShapeBuilder {
     if (size <= this.hiddenM || (p.small && thin < this.hiddenM * 0.6)) return;
     // Clear of the corners of the surface it lies on.
     const biggest = on.reduce((m, r) => Math.max(m, r.rx, r.rf, r.rb), 0);
-    const lift = (p.lift ?? 0.004) + biggest * (this.swell(this.segments(biggest, 9)) - 1) + 0.001;
+    const lift = (p.lift ?? 0.004) + biggest * (this.swell(this.segments(biggest, 9)) - 1) + (this.coarse ? this.errorM * 0.45 : 0.001);
     const cols = Math.max(1, Math.ceil(widest / (Math.PI / 9)));
     // A row at every ring it crosses, so the patch turns where the surface under it turns.
     const heights = [p.from, p.to];
