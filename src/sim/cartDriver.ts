@@ -14,6 +14,8 @@ export interface CartDriver {
   drive: (now: { dt: number; elapsed: number; movedM: number; speedMps: number; lookYaw?: number }, watcherM: number) => void;
   /** His horse has taken fright or his cart was struck: for so many seconds he holds it in. */
   alarm: (sec: number) => void;
+  /** The cart has been put somewhere else (a new race, a restored scene): he starts afresh. */
+  reset: () => void;
 }
 
 export function putDriverOn(cart: BuiltCart, horse: HarnessedHorse, people: StreetPeople): CartDriver {
@@ -35,6 +37,10 @@ export function putDriverOn(cart: BuiltCart, horse: HarnessedHorse, people: Stre
     },
     alarm: (sec) => {
       alarmedS = Math.max(alarmedS, sec);
+    },
+    reset: () => {
+      alarmedS = 0;
+      reins.reset();
     },
   };
 }

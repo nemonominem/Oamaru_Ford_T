@@ -109,6 +109,13 @@ for (const [name, cart] of pick(CARTS, process.env.CARTERSHOTS_ONLY)) {
     await page.evaluate(() => window.__oamaruQa.stepSim(30, 1 / 60));
     await shoot(`${name}-ride-${i}`, cart, 'side');
   }
+  // The horn, by its key, from the car behind: he holds in a horse that shies.
+  await stage(cart);
+  await page.keyboard.down('KeyH');
+  await page.waitForTimeout(400);
+  await page.keyboard.up('KeyH');
+  await page.evaluate(() => window.__oamaruQa.stepSim(30, 1 / 60));
+  await shoot(`${name}-horn`, cart, 'side');
 }
 await browser.close();
 console.log(errors.length ? `errors: ${errors.join(' | ')}` : 'no errors');

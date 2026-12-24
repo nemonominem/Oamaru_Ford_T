@@ -33,34 +33,36 @@ interface HoldRow {
   fists: readonly [right: V3, left: V3];
   /** Which fist each rein runs to. */
   reins: readonly [right: 0 | 1, left: 0 | 1];
+  /** One hand is held above and ahead of the other by this much; the man's own number says which. */
+  uneven: readonly [up: number, ahead: number];
+  /** How far the hands sink when the cart stands. */
+  sink: number;
   /** Where the elbows point: out, up, ahead. */
-  elbows: V3;
+  elbows: readonly [right: V3, left: V3];
   /** Feet apart and knees apart, m from the middle. */
   feet: number;
   knees: number;
 }
 export const HOLDS = {
   /** A rein in each hand, forearms level, elbows near the sides. */
-  bothHands: { lean: 4, fists: [[0.085, 0.2, 0.33], [0.085, 0.2, 0.33]], reins: [0, 1], elbows: [0.4, -1, -0.45], feet: 0.1, knees: 0.14 },
-  /** Both reins in the left hand before the body; the right rests on the thigh. */
-  leftHand: { lean: 1, fists: [[0.145, 0.118, 0.27], [0.02, 0.2, 0.33]], reins: [1, 1], elbows: [0.7, -1, -0.5], feet: 0.13, knees: 0.2 },
+  bothHands: { lean: 4, fists: [[0.085, 0.2, 0.33], [0.085, 0.2, 0.33]], reins: [0, 1], uneven: [0.03, 0.035], sink: 0.03, elbows: [[0.4, -1, -0.45], [0.4, -1, -0.45]], feet: 0.1, knees: 0.14 },
+  /** Both reins in the left hand before the body; the right lies open on the thigh, elbow out. */
+  leftHand: { lean: 1, fists: [[0.145, 0.115, 0.27], [0.02, 0.2, 0.33]], reins: [1, 1], uneven: [0, 0], sink: 0.03, elbows: [[1, -0.1, -0.3], [0.7, -1, -0.5]], feet: 0.13, knees: 0.2 },
   /** The long road: leaning forward, forearms on the thighs, reins slack between the knees. */
-  onKnees: { lean: 27, fists: [[0.055, 0.135, 0.46], [0.055, 0.15, 0.44]], reins: [0, 1], elbows: [0.9, -1, 0], feet: 0.11, knees: 0.17 },
+  onKnees: { lean: 38, fists: [[0.055, 0.045, 0.52], [0.055, 0.045, 0.52]], reins: [0, 1], uneven: [0.006, 0.04], sink: 0, elbows: [[0.3, -1, -0.2], [0.3, -1, -0.2]], feet: 0.11, knees: 0.17 },
   /** On his feet in a float, hands over the front rail. */
-  standing: { lean: 4, fists: [[0.1, 0.2, 0.34], [0.1, 0.2, 0.34]], reins: [0, 1], elbows: [0.4, -1, -0.45], feet: 0.12, knees: 0.14 },
+  standing: { lean: 4, fists: [[0.1, 0.2, 0.34], [0.1, 0.2, 0.34]], reins: [0, 1], uneven: [0.035, 0.03], sink: 0.03, elbows: [[0.4, -1, -0.45], [0.4, -1, -0.45]], feet: 0.12, knees: 0.14 },
 } satisfies Record<string, HoldRow>;
 export type HoldId = keyof typeof HOLDS;
 
 /** How much rides on the road and the reins, metres and degrees, at cart speed. */
 const RIDE = {
   /** Jolts for each metre of road, and what one does: trunk forward and sideways, head against it, a standing man's knees. */
-  joltsPerM: 0.85, pitch: 2.1, roll: 2.6, kneeM: 0.016,
-  /** The horse's head draws the reins out and lets them back once a stride. */
+  joltsPerM: 0.85, pitch: 3, roll: 3.6, kneeM: 0.016,
+  /** The horse's nod draws the reins out and lets them back about once a stride, by the road covered. */
   strideM: 1.9, giveM: 0.014,
   /** Pulling up: hands back and up, trunk back. */
   pullBackM: 0.085, pullUpM: 0.05, pullLean: 9,
-  /** Standing still: the hands sink. */
-  restM: 0.03,
   /** Slowing by this much, m/s2, is pulled with all he has. */
   hardMps2: 1.6,
 } as const;
@@ -111,6 +113,13 @@ export class Reinsman {
     this.k = b.height / 1.73;
     this.metres = 400 * hash(seed);
     this.rideHeight = place.sits ? SEAT_UNDER_HIPS * this.k * b.limb - j.hipY : -0.022 * this.k;
+  }
+
+  /** He has been set down elsewhere: what he was doing there is over. */
+  reset(): void {
+    this.lastSpeed = null;
+    this.metres = 400 * hash(this.seed);
+    this.pull = this.rest = this.rolling = 0;
   }
 
   /** Trunk and legs. `clock` is the man's own. */
@@ -191,17 +200,19 @@ export class Reinsman {
       const s = side === 0 ? -1 : 1;
       const holds = hold.reins[0] === side || hold.reins[1] === side;
       const [x, y, z] = hold.fists[side];
-      // One hand is always a little ahead of and above the other, and shifts now and then.
+      // One hand is always a little ahead of and above the other, and both shift now and then.
       const own = 0.012 * wander(clock * 0.21, seed + 20 + side);
+      const over = side === (hash(seed + 11) < 0.5 ? 0 : 1) ? 0.5 : -0.5;
       const fist = holds
         ? plus(hips, [
             s * x * k,
-            (y + own + 0.5 * give + RIDE.pullUpM * pull - RIDE.restM * rest) * k,
-            (z + 1.3 * own + give * (side === 0 ? 1 : 0.8) - RIDE.pullBackM * pull - 0.4 * RIDE.restM * rest) * k,
+            (y + own + over * hold.uneven[0] + 0.5 * give + RIDE.pullUpM * pull - hold.sink * rest) * k,
+            (z + 1.3 * own + over * hold.uneven[1] + give * (side === 0 ? 1 : 0.8) - RIDE.pullBackM * pull - 0.4 * hold.sink * rest) * k,
           ])
         : plus(hips, [s * x * k, y * k, (z + own) * k]);
       const shoulder = plus(waist, outOf(chest, step(BONE.chest, BONE.arm[side])));
-      const elbow: V3 = [s * hold.elbows[0], hold.elbows[1], hold.elbows[2]];
+      const [away, up, ahead] = hold.elbows[side];
+      const elbow: V3 = [s * away, up, ahead];
       const lower = j.forearm + FIST_M * k;
       const r = reach(into(chest, plus(fist, shoulder, -1)), j.upperArm, lower, into(chest, elbow), 1);
       const o = POSE.arm[side];

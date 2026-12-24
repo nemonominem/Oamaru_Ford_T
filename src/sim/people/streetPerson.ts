@@ -4,7 +4,7 @@ import { DRAW_RULES, setFarShapes } from '../render/drawBudget';
 import { markSeen, throwSimpleShadow } from '../render/shadowShape';
 import { BONE, BONE_COUNT, BONE_NAMES, BONE_PARENT } from './builds';
 import type { CartKind, CartKindId } from '../cartKinds';
-import { CARTERS, placeOn } from './carters';
+import { CARTERS, dressOf, placeOn } from './carters';
 import type { Reinsman } from './driving';
 import { buildFigure } from './figure';
 import { PersonMotion, POSE, type Holds, type MannerId, type MotionInput } from './motion';
@@ -191,7 +191,8 @@ export function createStreetPeople(track: <T extends { dispose: () => void }>(it
   };
 
   const carter = (id: CartKindId, cart: Pick<CartKind, 'driver'>) => {
-    const { dress, manner, hold, seed } = CARTERS[id];
+    const { manner, hold, seed } = CARTERS[id];
+    const dress = dressOf(CARTERS[id]);
     const motion = new PersonMotion(dress.build, manner, 'nothing', seed);
     const place = placeOn(cart);
     const reins = motion.takeReins(place, hold);

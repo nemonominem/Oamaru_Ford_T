@@ -193,11 +193,11 @@ cartDriver.ts     putDriverOn(cart, horse, people): stands the man in his place 
 **Rules.**
 
 1. What must meet is solved, not posed: soles to the footboard, fists to their place in the cart. The trunk between them may do what it likes, and the reins follow the fists because both read `reinEnds`.
-2. The ride is a function of the metres this cart has rolled and the man's own seed; the clock moves only breath and glances. So nobody moves in step, and a standing cart has a quiet man on it.
-3. A seated figure is cut as one (`buildFigure(…, sits)`): the apron lies on the thighs. Any build can sit on any seat (tested).
+2. The ride is a function of the metres this cart has rolled and the man's own seed; the clock moves only breath, glances and a small shift of the hands. So nobody moves in step, and a standing cart has a quiet man on it.
+3. A seated figure is cut as one (`buildFigure(…, sits)`): the apron lies on the thighs, the loose rein end is short. Whether a hand is made as a fist follows from `HOLDS.reins` (`dressOf()`), not from the dress. Any build can sit on any seat (tested).
 4. A new cart: a row in `CART_KINDS` with its seat and footboard 40 to 46 cm lower and 35 to 45 cm further forward, and a row in `CARTERS`.
 
-**Presentation only.** Nothing here draws from `simRng` or moves a cart. Far men are posed less often, as in §4.3. **Pictures:** `tools/visual/cartershots.mjs`, four views of each man and six moments of the ride.
+**Presentation only.** Nothing here draws from `simRng` or moves a cart. Far men are posed less often, as in §4.3. **Pictures:** `tools/visual/cartershots.mjs`, four views of each man six moments of the ride and one after the horn.
 
 ## 5. Verification and review
 

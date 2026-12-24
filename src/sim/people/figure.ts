@@ -116,7 +116,7 @@ function sleeves(c: Ctx, color: Rgb, o: { ease: number; to?: number; full?: numb
 
 function hand(c: Ctx, side: 0 | 1): void {
   const { b, j, k, s, d } = c;
-  if (d.prop === 'reins') return fist(c, side);
+  if (d.prop === 'reins' || (d.prop === 'reinsInLeft' && side === 1)) return fist(c, side);
   const gloved = d.style === 'lady' && d.prop !== 'basket' && d.top !== 'blouse';
   const color = gloved ? c.col(d.cloth === 'skirtTan' ? 'glove' : 'gloveDark') : c.skin;
   const r = k * (0.55 + 0.45 * b.limb);
@@ -283,7 +283,8 @@ function coatSkirt(c: Ctx, color: Rgb, ease: number, hemY: number, flare: number
 function apron(c: Ctx, on: Ring[], skirt: Ring[] | null): void {
   const { b, j, k, s, d } = c;
   const white = c.col(d.apron ?? 'apron');
-  s.patch(on, { from: j.hipY - 0.025 * k, to: j.waistY + 0.012 * k, left: () => -1.15, right: () => 1.15, color: white, lift: 0.012 });
+  const top = j.waistY + 0.012 * k;
+  if (skirt || c.sits) s.patch(on, { from: j.hipY - 0.025 * k, to: top, left: () => -1.15, right: () => 1.15, color: white, lift: 0.012 });
   if (skirt) {
     const hem = skirt[skirt.length - 1].at;
     s.patch(skirt, { from: lerp(hem, j.hipY, 0.22), to: j.hipY - 0.02 * k, left: () => -0.85, right: () => 0.85, color: white, lift: 0.014 });
@@ -301,10 +302,14 @@ function apron(c: Ctx, on: Ring[], skirt: Ring[] | null): void {
     const cloth = [fall(j.hipY + 0.02 * k, 0.1), fall(j.hipY - 0.06 * k, 0.108), fall(lerp(j.hipY, j.kneeY, 0.5), 0.098), fall(j.kneeY + 0.06 * k, 0.094), fall(j.kneeY, 0.1), fall(j.kneeY - 0.06 * k, 0.086), fall(hem, 0.076)];
     s.patch(cloth, { from: hem, to: j.hipY + 0.02 * k, left: () => -1.25, right: () => 1.25, color: white, lift: 0.004 });
   } else {
-    // Over trousers the apron hangs free: a flat fall in front of both legs.
+    // Over trousers it is one cloth from the band down: round the body to the hips, then free in front of both legs.
     const w = hung(j, 0.86, j.kneeY);
-    const fall = (y: number, rf: number): Ring => ({ at: y, rx: 0.165 * k, rf: (rf + b.belly) * k, rb: 0.05 * k, square: 0.75, color: white, weights: w(y), keep: true });
-    s.patch([fall(j.hipY, 0.13), fall(lerp(j.hipY, j.kneeY, 0.5), 0.152), fall(j.kneeY + 0.03 * k, 0.16)], { from: j.kneeY + 0.03 * k, to: j.hipY - 0.005 * k, left: () => -1.1, right: () => 1.1, color: white, lift: 0.004 });
+    const waist = ringAt(on, top);
+    const hips = ringAt(on, j.hipY);
+    const lift = 0.012;
+    const fall = (y: number, wide: number, out: number): Ring => ({ at: y, rx: hips.rx + lift + wide * k, rf: hips.rf + lift + out * k, rb: hips.rb, square: 0.75, color: white, weights: w(y), keep: true });
+    const cloth = [{ ...waist, rx: waist.rx + lift, rf: waist.rf + lift }, fall(j.hipY, 0, 0), fall(lerp(j.hipY, j.kneeY, 0.5), 0, 0.018), fall(j.kneeY + 0.03 * k, 0, 0.026)];
+    s.patch(cloth, { from: j.kneeY + 0.03 * k, to: top, left: () => -1.1, right: () => 1.1, color: white, lift: 0.004 });
   }
 }
 
@@ -672,12 +677,14 @@ function prop(c: Ctx): void {
     case 'spanner':
       rod([[grip + 0.07 * k, 0.018], [grip + 0.045 * k, 0.009], [grip - 0.07 * k, 0.009], [grip - 0.1 * k, 0.018]], c.col('steel'));
       break;
-    case 'reins': {
-      // What is left of the reins hangs in a bight under the left fist (streetPerson.ts holds the rest: they run to the horse).
+    case 'reins':
+    case 'reinsInLeft': {
+      // The loose ends come out under the left fist (the rest runs to the horse: cartDriver.ts), shorter over a seated man's lap.
       const lx = sideOf(1) * j.shoulderX - 0.006 * k;
       const lw: Weights = [[BONE.hand[1], 1]];
       const strap = (z: number, y: number): Ring => ({ at: z * k, x: lx, o: j.wristY - y * k, rx: 0.004 * k, rf: 0.012 * k, rb: 0.012 * k, color: c.col('leather', 0.7), weights: lw, keep: true });
-      s.loft([strap(0.05, 0.072), strap(-0.05, 0.072), strap(-0.13, 0.055), strap(-0.2, 0.03)], { axis: 'z', capStart: 'flat', capEnd: 'flat' });
+      const loose = c.sits ? [strap(-0.085, 0.068)] : [strap(-0.13, 0.055), strap(-0.2, 0.03)];
+      s.loft([strap(0.05, 0.072), strap(-0.05, 0.072), ...loose], { axis: 'z', capStart: 'flat', capEnd: 'flat' });
       break;
     }
     case 'spyglass':

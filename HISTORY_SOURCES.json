@@ -3,10 +3,10 @@
   "count": 82,
   "summary": {
     "by_status": {
-      "partly": 1,
+      "partly": 2,
       "refuted": 4,
       "unverified": 6,
-      "verified": 71
+      "verified": 70
     },
     "sources_needing_a_link": [
       "H-001: Wikipedia, Trams in New Zealand (Oamaru not listed; 1914 systems: Auckland, Wellington, Christchurch, Dunedin, Invercargill, Napier, Whanganui, Gisborne)",
@@ -2787,9 +2787,9 @@
       "domain": "9. Vehicles and the Ford T",
       "topic": "Street life",
       "claim": "How carters dressed, sat and held the reins about 1914",
-      "status": "verified (a float's high front carried the reins and its low back let the man step off; how reins are held; what working men wore); inferred (each trade's own dress, from general working dress); unverified (any Oamaru carter: no photograph with a legible driver was seen)",
-      "status_class": "verified",
-      "detail": "Float: the front was high, \"where the reins of the horse rested\", and the back about a foot from the ground so that the milkman could step off to serve; a peaked cap was usual with the larger English dairies. Reins: the driving manual of the time wants the man upright, elbows close to the sides, forearms level, both reins gripped by the three lower fingers of the left hand a few inches before the middle of the body, and the right hand free to help; to pull up in a hurry the hands go up and back. It is written for gentlemen: a hired carter was surely looser. Working men wore pullover shirts with a soft collar or a neck scarf, high-buttoned waistcoats, loose trousers on braces, laced boots and caps more than bowlers; shop trades wore white aprons, and men who carried heavy loads leather ones (a coalman's, 110 by 75 cm, survives in London). Assumed in the game: white aprons on the milkman and the baker's man, a leather apron on the brewery's drayman, an old felt hat and no apron on the grain carrier, their ages and builds, a carter leaning on his knees on a long road, and seat and footboard on both drays",
+      "status": "partly verified (a float's high front carried the reins and its low back let the man step off; how reins are held; what working men wore); inferred (each trade's own dress, from general working dress); unverified (any Oamaru carter: no photograph with a legible driver was seen)",
+      "status_class": "partly",
+      "detail": "Float: the front was high, \"where the reins of the horse rested\", and the back about a foot from the ground so that the milkman could step off to serve; a peaked cap was usual with the larger English dairies. Reins: the driving manual of the time wants the man upright, elbows close to the sides, forearms level, both reins gripped by the three lower fingers of the left hand a few inches before the middle of the body, and the right hand free to help; to pull up in a hurry the hands go up and back. It is written for gentlemen: a hired carter was surely looser. Working men wore pullover shirts with a soft collar or a neck scarf, high-buttoned waistcoats, loose trousers on braces, laced boots and caps more than bowlers; shop trades wore white aprons, and men who carried heavy loads leather ones (a coalman's, 110 by 75 cm, survives in London). Assumed in the game: white aprons on the milkman and the baker's man, the baker's man in a bowler where a cap was more usual, a leather apron on the brewery's drayman, an old felt hat and no apron on the grain carrier, their ages and builds, a carter leaning forward with his forearms on his thighs on a long road, and seat and footboard on both drays",
       "sources": [
         {
           "label": "1900s.org.uk, The milkman, https://www.1900s.org.uk/1900s-milkman.htm",

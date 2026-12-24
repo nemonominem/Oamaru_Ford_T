@@ -3735,6 +3735,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       const md = movingDrays[i];
       if (md.progress < 90 || md.progress > TOTAL_CIRCUIT_LEN - 25) {
         md.progress = 185 + i * 95;
+        md.driver.reset();
       }
     }
 
@@ -3773,6 +3774,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
 
     // Reset North Otago Brewery Dray onto its northern freight shuttle (clear of start grid)
     breweryDray.shuttleDist = 28;
+    breweryDray.driver.reset();
     breweryDray.curSpeedMps = breweryDray.speedMps;
     breweryDray.dropCooldown = 3.2;
     {
@@ -6039,6 +6041,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         applyTrialModeToBlockades(mode);
         const shuttle = mode === 'race' ? raceBreweryShuttle : preRaceBreweryShuttle;
         breweryDray.shuttleDist = BREWERY_START_M;
+        breweryDray.driver.reset();
         const dPos = shuttle.sample(breweryDray.shuttleDist);
         breweryDray.x = dPos.x;
         breweryDray.z = dPos.z;
@@ -6316,6 +6319,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           const spec = movingDraySpecs[i];
           md.progress = clearCircuitDistance(spec.progress, spec.laneOffset, keepClear, SPAWN_CLEAR_M);
           md.curSpeedMps = spec.speedMps;
+          md.driver.reset();
           md.curLaneOffset = spec.laneOffset;
           const pos = sampleCircuitLoop(md.progress, md.curLaneOffset);
           md.x = pos.x;
@@ -6407,6 +6411,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
 
         const bShuttle = mode === 'race' ? raceBreweryShuttle : preRaceBreweryShuttle;
         breweryDray.shuttleDist = BREWERY_START_M;
+        breweryDray.driver.reset();
         breweryDray.curSpeedMps = breweryDray.speedMps;
         breweryDray.dropCooldown = 2.8;
         const bPos = bShuttle.sample(breweryDray.shuttleDist);

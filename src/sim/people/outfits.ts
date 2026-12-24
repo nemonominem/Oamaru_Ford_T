@@ -16,7 +16,7 @@ export type HatId =
   | 'bowler' | 'boater' | 'flatCap' | 'slouch' | 'homburg' | 'helmet' | 'peakedCap' | 'schoolCap'
   | 'wideStraw' | 'wideFelt' | 'toque' | 'girlStraw' | 'none';
 export type FaceId = 'shaven' | 'moustache' | 'walrus' | 'beard' | 'woman' | 'child';
-export type PropId = 'none' | 'cane' | 'handbag' | 'basket' | 'papers' | 'spanner' | 'spyglass' | 'satchel' | 'reins';
+export type PropId = 'none' | 'cane' | 'handbag' | 'basket' | 'papers' | 'spanner' | 'spyglass' | 'satchel' | 'reins' | 'reinsInLeft';
 
 /** Cloth and other colours as sRGB, muted by dust and washing: no pure black or white anywhere. */
 export const CLOTH = {

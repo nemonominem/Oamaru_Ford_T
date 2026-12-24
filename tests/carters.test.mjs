@@ -4,7 +4,7 @@ import { withTraffic } from './trafficHarness.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BONE, BONE_COUNT, BONE_PARENT, BUILDS } from '../src/sim/people/builds.ts';
-import { CARTERS, placeOn } from '../src/sim/people/carters.ts';
+import { CARTERS, dressOf, placeOn } from '../src/sim/people/carters.ts';
 import { FIST_M, HOLDS } from '../src/sim/people/driving.ts';
 import { buildFigure } from '../src/sim/people/figure.ts';
 import { reach, turned } from '../src/sim/people/limbs.ts';
@@ -59,7 +59,7 @@ function drive(id, sec, at, each) {
 }
 /** The skin in the cart's frame: points with the bone that holds each most. */
 function skin(id, m, sits) {
-  const f = buildFigure(CARTERS[id].dress, 0.0055, 0.004, sits);
+  const f = buildFigure(dressOf(CARTERS[id]), 0.0055, 0.004, sits);
   const W = bones(m.joints, m.pose);
   const at = CART_KINDS[id].driver.at;
   const out = [];
@@ -74,9 +74,21 @@ function skin(id, m, sits) {
     }
     out.push({ p, bone: f.skinIndices[i * 4 + most] });
   }
-  return { points: out, triangles: f.indices.length / 3 };
+  // The middles of the triangles too: a cloth has few corners.
+  const middles = [];
+  for (let i = 0; i < f.indices.length; i += 3) {
+    const [a, b, c] = [0, 1, 2].map((q) => out[f.indices[i + q]]);
+    middles.push({ p: [0, 1, 2].map((q) => (a.p[q] + b.p[q] + c.p[q]) / 3), bone: a.bone });
+  }
+  return { points: out, middles, triangles: f.indices.length / 3 };
 }
 const IDS = Object.keys(CART_KINDS);
+/** Every corner drawn for a cart. */
+const corners = (shape) => {
+  const out = [];
+  for (const l of [shape.painted, shape.metal]) for (let i = 0; i < l.position.length; i += 3) out.push(Array.from(l.position.slice(i, i + 3)));
+  return out;
+};
 const road = (t) => ({ speed: t < 6 ? 2.7 : t < 7.5 ? 2.7 * (1 - (t - 6) / 1.5) : t < 11 ? 0 : 2.7, alarmed: t > 14 && t < 16, lookYaw: t > 3 && t < 5 ? -1.9 : undefined });
 
 test('U-068 limbs: a limb of two bones ends where it is told to, bends the right way, and stretches towards what is too far', () => {
@@ -115,6 +127,11 @@ for (const id of IDS) {
     const [x, y, z] = kind.driver.at;
     const [boardY, boardZ] = sits ? kind.driver.soles : [y, z];
     const slope = placeOn(kind).slope;
+    if (sits) {
+      // The board that is drawn is the board he was told of.
+      const drawn = corners(cartShape(kind)).filter(([px, py, pz]) => Math.abs(px - x) > 0.25 && Math.abs(px - x) < 0.6 && Math.abs(pz - boardZ) < 0.2 && Math.abs(py - boardY - Math.sin(slope) * (pz - boardZ)) < 0.012);
+      assert.ok(drawn.some((p) => p[2] < boardZ) && drawn.some((p) => p[2] > boardZ), 'no footboard is drawn under his soles');
+    }
     let slid = 0;
     let first = null;
     drive(id, 18, road, (m, _, t) => {
@@ -133,7 +150,7 @@ for (const id of IDS) {
     assert.ok(slid < 0.012, `feet slide ${(slid * 100).toFixed(1)} cm`);
   });
 
-  test(`U-068 ${id}: he ${sits ? 'sits on his seat, not over it or in it' : 'stands clear of the front board'}, clear of load and horse`, () => {
+  test(`U-068 ${id}: he ${sits ? 'sits on his seat, not over it or in it' : 'stands clear of the float\'s front'}, clear of load and horse`, () => {
     const { m } = drive(id, 4, () => ({}));
     const { points, triangles } = skin(id, m, sits);
     assert.ok(triangles < 3100, `${triangles} triangles`);
@@ -144,17 +161,55 @@ for (const id of IDS) {
       const foot = Math.max(...points.map(({ p }) => p[2]));
       assert.ok(foot < 0.72, `a toe reaches z ${foot.toFixed(2)}, the horse's tail hangs at 0.71`);
     }
-    const back = Math.min(...points.map(({ p }) => p[2]));
+    const back = Math.min(...points.filter(({ bone }) => bone === BONE.pelvis || bone === BONE.chest).map(({ p }) => p[2]));
     // What stands behind him at the height of his back.
     const shape = cartShape(kind);
-    const load = [];
-    for (const l of [shape.painted, shape.metal]) for (let i = 0; i < l.position.length; i += 3) load.push(l.position.slice(i, i + 3));
+    const load = corners(shape);
     const behind = load.filter(([lx, ly, lz]) => Math.abs(lx - x) < 0.17 && ly > y + 0.08 && ly < y + 0.6 && lz < z);
     const nearest = behind.length ? Math.max(...behind.map((p) => p[2])) : -9;
-    assert.ok(back > nearest - 0.05, `his back at ${back.toFixed(2)} is in the load at ${nearest.toFixed(2)}`);
+    assert.ok(back > nearest - 0.02, `his back at ${back.toFixed(2)} is in the load at ${nearest.toFixed(2)}`);
+    if (!sits) {
+      // Legs, apron and boots stay behind the front panel, hands above it.
+      const front = load.filter(([lx, , lz]) => Math.abs(lx - x) < 0.3 && lz > z + 0.2);
+      const panel = Math.min(...front.map((p) => p[2]));
+      const rail = Math.max(...front.map((p) => p[1]));
+      const knees = Math.max(...points.filter(({ p }) => p[1] < rail).map(({ p }) => p[2]));
+      assert.ok(front.length > 0 && knees < panel, `legs reach z ${knees.toFixed(2)}, the front stands at ${panel.toFixed(2)}`);
+    }
     // The fists are over the front of the cart, short of the horse.
     const W = bones(m.joints, m.pose);
     for (const s of [0, 1]) assert.ok(point(W[BONE.hand[s]], [0, -FIST_M, 0])[2] + z < CART_JOINT.bodyFrontZ + 0.1);
+  });
+
+  test(`U-068 ${id}: hands, forearms and the loose rein end lie over his lap, not in it`, () => {
+    const at = [];
+    drive(id, 18, road, (m, _, t) => {
+      if (t < 1 || Math.round(t * 60) % 90) return;
+      const { points, middles } = skin(id, m, sits);
+      const legs = [...points, ...middles].filter(({ bone }) => BONE.leg.includes(bone) || BONE.knee.includes(bone));
+      const over = (bones) => points.filter(({ bone }) => bones.includes(bone)).reduce((least, { p }) => {
+        const under = legs.filter((l) => Math.hypot(l.p[0] - p[0], l.p[2] - p[2]) < 0.045);
+        return under.length ? Math.min(least, p[1] - Math.max(...under.map((l) => l.p[1]))) : least;
+      }, 9);
+      at.push({ t, hands: over(BONE.hand), arms: over(BONE.elbow) });
+    });
+    for (const { t, hands, arms } of at) assert.ok(hands > -0.015 && arms > -0.015, `at ${t.toFixed(1)} s: hand or rein end ${(hands * 100).toFixed(1)} cm, forearm ${(arms * 100).toFixed(1)} cm over the lap`);
+    const { hold } = CARTERS[id];
+    const rolling = at.filter(({ t }) => t < 5);
+    if (hold === 'onKnees') for (const { t, arms } of rolling) assert.ok(arms < 0.045, `at ${t} s his forearms hang ${(arms * 100).toFixed(1)} cm over his thighs`);
+    if (hold === 'leftHand') for (const { t, hands } of rolling) assert.ok(hands < 0.03, `at ${t} s his free hand hangs ${(hands * 100).toFixed(1)} cm over his thigh`);
+  });
+
+  test(`U-068 ${id}: his arms are not each other's mirror image`, () => {
+    const gap = [];
+    drive(id, 12, () => ({}), (m, _, t) => {
+      if (t < 1) return;
+      const W = bones(m.joints, m.pose);
+      const [r, l] = [0, 1].map((s) => point(W[BONE.hand[s]], [0, -FIST_M, 0]));
+      gap.push(Math.hypot(r[1] - l[1], r[2] - l[2]));
+    });
+    const mean = gap.reduce((n, v) => n + v, 0) / gap.length;
+    assert.ok(mean > 0.028, `one hand is ${(mean * 100).toFixed(1)} cm above and ahead of the other`);
   });
 
   test(`U-068 ${id}: rides the road, holds in a shying horse, and is quiet when the cart stands`, () => {
@@ -162,7 +217,7 @@ for (const id of IDS) {
     drive(id, 18, road, (m, reins, t) => track.push({ t, chest: m.pose[POSE.chestPitch], roll: m.pose[POSE.chestRoll], rein: reins.reinEnds[1][2] }));
     const over = (a, b, key) => { const v = track.filter((q) => q.t > a && q.t < b).map((q) => q[key]); return { low: Math.min(...v), high: Math.max(...v), mean: v.reduce((n, q) => n + q, 0) / v.length }; };
     const rolling = over(1, 6, 'roll');
-    assert.ok(rolling.high - rolling.low > 0.015 && rolling.high - rolling.low < 0.12, `trunk rolls ${rolling.high - rolling.low} rad on the road`);
+    assert.ok(rolling.high - rolling.low > 0.03 && rolling.high - rolling.low < 0.12, `trunk rolls ${rolling.high - rolling.low} rad on the road`);
     const still = over(9, 11, 'roll');
     assert.ok(still.high - still.low < 0.01, `trunk rolls ${still.high - still.low} rad on a standing cart`);
     assert.ok(over(15, 16, 'rein').mean < over(12.5, 14, 'rein').mean - 0.05, 'hands come back when the horse shies');
@@ -194,10 +249,58 @@ test('U-068: every build can sit on every seat', () => {
     for (let i = 0; i < 60; i++) m.step({ action: 'drive', dt: 1 / 60, elapsed: i / 60, movedM: 0.04, speedMps: 2.4 });
     assert.equal(m.pose.length, POSE_LENGTH);
     assert.ok(m.pose.every(Number.isFinite), `${build} on ${id}`);
+    const { soles, slope } = placeOn(CART_KINDS[id]);
+    const W = bones(m.joints, m.pose);
+    for (const s of [0, 1]) for (const along of [-m.joints.heel, m.joints.ball]) {
+      const p = point(W[BONE.ankle[s]], [0, -m.joints.ankleY, along]);
+      assert.ok(Math.abs(p[1] - soles[0] - Math.sin(slope) * (p[2] - soles[1])) < 0.015, `${build} on ${id}, ${hold}: a foot is off the board`);
+    }
   }
 });
 
-test('U-068: in the traffic, each driven cart has its own man and the horse is led by his fists', async () => {
+test('U-068: a man set down elsewhere has forgotten his fright', () => {
+  const handsNow = ({ m, reins }) => {
+    m.step({ action: 'drive', dt: 1 / 60, elapsed: 16, movedM: 0.04, speedMps: 2.6 });
+    return reins.reinEnds[1][2];
+  };
+  const calm = handsNow(drive('brewery', 3, () => ({})));
+  assert.ok(handsNow(drive('brewery', 15.5, road)) < calm - 0.05, 'frightened, his hands are back');
+  const moved = drive('brewery', 15.5, road);
+  moved.reins.reset();
+  const now = handsNow(moved);
+  assert.ok(Math.abs(now - calm) < 0.04, `after the reset his hands are ${((now - calm) * 100).toFixed(1)} cm from a calm man's`);
+});
+
+test('U-068: the horse is led by the fist on its own side, wherever cart and horse stand', async () => {
+  const THREE = await import('three');
+  const { createCartWorkshop } = await import('../src/sim/cartBodies.ts');
+  const { createStreetPeople } = await import('../src/sim/people/streetPerson.ts');
+  const { putDriverOn } = await import('../src/sim/cartDriver.ts');
+  await withTraffic(() => {
+    const workshop = createCartWorkshop((x) => x);
+    const people = createStreetPeople((x) => x);
+    for (const id of IDS) {
+      const root = new THREE.Group();
+      const cart = workshop.build(id);
+      const horse = { group: new THREE.Group(), setReins: (left, right) => (horse.reins = [right, left]) };
+      horse.group.position.z = CART_JOINT.horseZ;
+      root.add(cart.group, horse.group);
+      root.position.set(40, 3, -7);
+      root.rotation.y = 0.8;
+      const driver = putDriverOn(cart, horse, people);
+      for (let i = 0; i < 90; i++) driver.drive({ dt: 1 / 60, elapsed: i / 60, movedM: 0.04, speedMps: 2.4 }, 5);
+      root.updateMatrixWorld(true);
+      const k = BUILDS[CARTERS[id].dress.build].height / 1.73;
+      const fist = [0, 1].map((s) => root.getObjectByName(`hand-${s}`).localToWorld(new THREE.Vector3(0, -FIST_M * k, 0)));
+      HOLDS[CARTERS[id].hold].reins.forEach((hand, rein) => {
+        const end = horse.group.localToWorld(new THREE.Vector3(...horse.reins[rein]));
+        assert.ok(end.distanceTo(fist[hand]) < 0.02, `${id}: rein ${rein} ends ${(end.distanceTo(fist[hand]) * 100).toFixed(1)} cm from his fist`);
+      });
+    }
+  });
+});
+
+test('U-068: in the traffic, each driven cart has its own man, drawn in one call', async () => {
   await withTraffic((traffic) => {
     for (let i = 1; i <= 300; i++) traffic.update(1 / 60, i / 60, 0, false);
     for (const id of IDS) {
