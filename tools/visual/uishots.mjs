@@ -178,7 +178,12 @@ for (const size of SIZES) {
     }
     await measureTabs(page, size, 'pause sheet', '[data-testid="workshop-tabs"]');
     await tap(page.getByTestId('workshop-tab-journal'));
-    await measureTabs(page, size, 'pause sheet: journal pages', '[data-testid="journal-tabs"]');
+    // Each page open in turn: the open tab is the one most likely to cut its own name.
+    for (const sub of ['passengers', 'errands', 'buildings', 'milestones', 'map']) {
+      await tap(page.getByTestId(`journal-sub-${sub}`));
+      await measureTabs(page, size, `pause sheet: journal pages, ${sub} open`, '[data-testid="journal-tabs"]');
+    }
+    await shot('04b-pause-journal-map', 'Pause sheet, Journal with its pages');
   });
 
   await part('help', async () => {

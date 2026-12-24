@@ -1349,8 +1349,10 @@ Update 11 Dec (`U-038` constable remainder, `v1.9.4`): Lowered Arthur's straight
 - Rule for tabs, in one place: `src/components/FolderTabs.tsx` (`FOLDER_TAB_STYLE`). A new tab strip uses it; buttons that choose a value (weather, quality, camera) are not tabs. `tests/interfaceRules.test.mjs` fails if another file builds its own tabs.
 - Checked from pictures of every screen at 1024x640 and 390x844 (`tools/visual/uishots.mjs`, main and branch under the same script). Not tried on the Mac or on the published game.
 - Found and left, in order of weight:
-  1. Phone, pause sheet, Journal map: the building names are drawn at about 6.6 px and cannot be read. The map needs larger names with fewer of them at that width (`CircuitMapSvg` in `MinimapOverlay.tsx`).
+  1. Pause sheet, Journal map: the building names are small (6.6 units in a 196-unit drawing, so about 8 px on the 240 px desktop map and about 11 px on a phone). The desktop map needs larger names (`CircuitMapSvg` in `MinimapOverlay.tsx`).
   2. Desktop: with mouse look on, the first Esc only frees the mouse and the second opens Pause, while the start screen says "Press Esc at any time for Pause". Either one Esc does both or the hint says so.
   3. U-027 stands: the driving display is still a set of separate chips, not a recognisable period dashboard. It needs the design sheet first.
-  4. Text under 11 px remains in the controls hint overlay (9 to 9.5 px, 11 places), the touch buttons (5) and the minimap (2); the test lists the counts so they can only go down.
-  5. Wording that is not of 1914 on player-facing screens: "HUD", "Photo Mode", "WebM" in the Camera and Settings tabs. Proposed: "On-screen display", "Camera stand", "Film (WebM)".
+  4. Text under 11 px remains in the controls hint overlay (9 to 10.5 px, 14 places), the touch buttons (5) and the minimap (2); the test lists the counts so they can only go down.
+  5. Abbreviations still on the hint cards, How to drive and the touch lever stepper (`controlSchemes.ts`, `MobileTouchControls.tsx`): `Thr`, `Spk -/+`, `Brk`, `Eng`, `Ign`, `RMB Drag`; the speed pill shows the gear as one letter (L, H, R, N). `PLATFORM.md` lines on the touch steppers still say `Thr`/`Spk` because the steppers do.
+  6. On a phone the Journal tabs no longer show their counts (5 passengers, 4 errands, 21 buildings, milestones 1/6): there is no room beside the name at 390 px. The counts show from 640 px up. The milestone progress should go in the head of its page.
+  7. Wording that is not of 1914 on player-facing screens: "HUD", "Photo Mode", "WebM" in the Camera and Settings tabs. Proposed: "On-screen display", "Camera stand", "Film (WebM)".

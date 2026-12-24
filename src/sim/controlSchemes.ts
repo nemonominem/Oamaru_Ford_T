@@ -250,7 +250,7 @@ export function getCameraHintRows(
           { label: 'Map / Hide', glyphs: ['Map', 'Pause'] },
         ]
       : [
-          { label: 'Head-Look', glyphs: [gyroLookEnabled ? 'Gyro / Drag' : 'Drag View'] },
+          { label: 'Look', glyphs: [gyroLookEnabled ? 'Gyro / Drag' : 'Drag View'] },
           { label: 'Views & Photo', glyphs: ['Pause → Camera'] },
           { label: 'Map & Sheet', glyphs: ['Map', 'Pause'] },
         ];
@@ -259,12 +259,12 @@ export function getCameraHintRows(
   if (inputDevice === 'gamepad') {
     return compact
       ? [
-          { label: 'Head-Look', glyphs: ['R-Stick'] },
+          { label: 'Look', glyphs: ['R-Stick'] },
           { label: 'Centre / Back', glyphs: ['R3', 'RB'] },
           { label: 'Views / Pause', glyphs: ['D-Pad 1–4', 'Menu'] },
         ]
       : [
-          { label: 'Head-Look', glyphs: ['R-Stick'] },
+          { label: 'Look', glyphs: ['R-Stick'] },
           { label: 'Recentre / Back', glyphs: ['R3', 'RB'] },
           { label: 'Views 1–4', glyphs: ['D-Pad'] },
           { label: 'Postcard / Pause', glyphs: ['Share', 'Menu'] },

@@ -113,7 +113,8 @@ export function FolderTabs<T extends string>({
               layout === 'fill'
                 ? 'min-w-0 flex-col gap-0.5 px-0.5 py-1.5 text-[11px] tracking-tight sm:flex-row sm:gap-1.5 sm:px-2.5 sm:text-xs sm:tracking-normal'
                 : 'min-w-[44px] gap-1.5 px-3 py-1.5 text-xs'
-            } ${open ? 'font-bold' : 'font-medium hover:brightness-125'}`}
+            } font-semibold ${open ? '' : 'hover:brightness-125'}`}
+            // One weight for open and closed: a bold open tab would be wider and cut its own name on a phone.
             style={{
               // The open tab stands 4 px taller, and every tab reaches 2 px below the strip: the open tab's
               // page-coloured foot covers the baseline there, a closed tab's foot is the baseline itself.

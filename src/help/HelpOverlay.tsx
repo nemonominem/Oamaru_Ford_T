@@ -99,7 +99,7 @@ const LiveControlsTables: React.FC<{
           </div>
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-white/10 text-[10.5px] uppercase tracking-wide text-[#9E9280]">
+              <tr className="border-b border-white/10 text-[11px] uppercase tracking-wide text-[#9E9280]">
                 <th className="py-1 pr-2 font-medium">Action</th>
                 <th className="py-1 pr-2 font-medium">Input</th>
                 <th className="py-1 font-medium">Effect</th>
@@ -116,7 +116,7 @@ const LiveControlsTables: React.FC<{
                       {b.glyphs.map((g, idx) => (
                         <kbd
                           key={`${b.action}-${idx}`}
-                          className="rounded border border-white/20 bg-white/10 px-1.5 py-0.5 font-mono-tabular text-[10.5px] text-[#E8C073]"
+                          className="rounded border border-white/20 bg-white/10 px-1.5 py-0.5 font-mono-tabular text-[11px] text-[#E8C073]"
                         >
                           {g}
                         </kbd>
@@ -136,7 +136,7 @@ const LiveControlsTables: React.FC<{
           </div>
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-white/10 text-[10.5px] uppercase tracking-wide text-[#9E9280]">
+              <tr className="border-b border-white/10 text-[11px] uppercase tracking-wide text-[#9E9280]">
                 <th className="py-1 pr-2 font-medium">Control</th>
                 <th className="py-1 font-medium">Input</th>
               </tr>
@@ -150,7 +150,7 @@ const LiveControlsTables: React.FC<{
                       {row.glyphs.map((g, idx) => (
                         <kbd
                           key={`${row.label}-${idx}`}
-                          className="rounded border border-white/20 bg-white/10 px-1.5 py-0.5 font-mono-tabular text-[10.5px] text-[#E8C073]"
+                          className="rounded border border-white/20 bg-white/10 px-1.5 py-0.5 font-mono-tabular text-[11px] text-[#E8C073]"
                         >
                           {g}
                         </kbd>
@@ -176,7 +176,7 @@ const SettingsDirectoryTable: React.FC<{ onNavigateAnchor: (anchor: string) => v
   >
     <table className="w-full text-left text-xs">
       <thead>
-        <tr className="border-b border-white/10 bg-white/4 text-[10.5px] uppercase tracking-wider text-[#E8C073]">
+        <tr className="border-b border-white/10 bg-white/4 text-[11px] uppercase tracking-wider text-[#E8C073]">
           <th className="px-3 py-2 font-semibold">Tab</th>
           <th className="px-3 py-2 font-semibold">Setting</th>
           <th className="px-3 py-2 font-semibold">What it does</th>
@@ -611,7 +611,7 @@ export const HelpOverlay: React.FC<HelpOverlayProps> = ({
             } md:static md:block md:z-auto md:w-64 md:shrink-0 md:border-r md:border-white/10 md:shadow-none bg-[#13110e] overflow-y-auto p-2.5 space-y-1`}
           >
             <div className="md:hidden flex items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-white/10">
-              <span className="px-1 font-mono-tabular text-[10.5px] font-semibold uppercase tracking-wider text-[#E8C073]">
+              <span className="px-1 font-mono-tabular text-[11px] font-semibold uppercase tracking-wider text-[#E8C073]">
                 Help Topics
               </span>
               <button
@@ -653,7 +653,7 @@ export const HelpOverlay: React.FC<HelpOverlayProps> = ({
                       <span className="text-xs font-semibold leading-tight">{topic.navLabel}</span>
                       {isSearching && (
                         <span
-                          className={`mt-0.5 text-[10.5px] leading-snug line-clamp-2 ${
+                          className={`mt-0.5 text-[11px] leading-snug line-clamp-2 ${
                             isActive ? 'text-[#2e2416]' : 'text-[#9E9280]'
                           }`}
                         >
