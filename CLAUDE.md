@@ -9,3 +9,7 @@ This branch holds Claude's player-QA files for the Oamaru 1914 game; the daily p
 - **Before** publishing or updating an artifact: read `ARTIFACTS.json`. Update the live record's artifact instead of publishing a duplicate, following its `publish_procedure`; never write to a frozen, superseded or retired one.
 - **After** publishing a new artifact, or changing what a record states (status, purpose, sources, writer, procedure, link, visibility): update the record (or add one), run `python3 scripts/artifacts_check.py`, commit on branch `qa`, and republish the file to the `Artifacts_Contract` artifact (its link is in the file). A routine republish needs no registry edit. `scripts/artifacts_contract.html` is that page's renderer; it holds no data.
 - Only Gilles retires or deletes an artifact. Propose it as a task on the project dashboard (`dashboard/data/tasks.json`).
+
+## Branches and worktrees
+
+Every branch exists to reach main by one PR and is deleted when it merges; trial and probe branches are deleted by the session that made them; no unmerged branch without an open PR outlives 48 hours; no branch is cut from another unmerged branch for more than a day; worktrees only main and qa. Check with `python3 scripts/branch_hygiene.py` before ending a session that pushed a branch. Rules: SKILL.md §2i (Gilles, 25 Dec 2026).

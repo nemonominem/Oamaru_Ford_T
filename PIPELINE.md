@@ -28,6 +28,8 @@ Thursday: before the Duet reset, the Duet chat spends what is left of the week's
 
 10. **The 15:16 pass does research last** (Gilles, 21 Dec 2026: "yes"): checks, plan and run log are committed and pushed first; only then may it open a site that can show a bot check. On 21 Dec an unanswered check card held the whole pass for four hours. Findings go in a second commit; they change PLAN_TONIGHT.md only before 20:45 NZ with the lease free.
 
+11. **Branches reach main or disappear** (Gilles, 25 Dec 2026: "There is nothing worse than branches all over the place with nobody knowing what's there."). One branch per PR, cut from main; the merging pass deletes the head branch; trials and probes are deleted by the pass that made them; no unmerged branch without an open PR lives past 48 h, no stack past 24 h; worktrees only main and qa. `scripts/staleness_check.py check` prints `scripts/branch_hygiene.py`'s report every day; every run report lists what it flags. Detail: SKILL.md §2i.
+
 ## Visual overhaul series (16 Dec 2026)
 
 C-116 to C-121 (stone, light, dust, sea), planned in `plans/visuals/OVERHAUL.md` on main. Built by the 09:16 Duet pass, one PR a day; C-116 is a proof of concept on one Thames Street block; its gate is decided by Claude Work (the 15:16 drift check and reference shots), not by Gilles (rule 8). The 15:16 pass applies the scope-drift check (SKILL.md §2g, OVERHAUL.md §6). Gemini stays off the series files (SKILL.md §2g.3).

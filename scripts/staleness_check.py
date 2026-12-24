@@ -7,6 +7,7 @@ Run in the qa worktree, after `git fetch origin main` and after committing the p
 
 LIST.json: [{"slug","title","version","updated_at"}], every artifact of the project (from list_artifacts).
 State: staleness.json (committed on qa).
+Also runs scripts/branch_hygiene.py and prints its report (branches and worktrees to delete, merge or explain).
 Rules: repo sources are compared by git content id, never by date, so a commit made on the Mac before the
 last check but pushed after it is still seen. Artifacts are compared by version id, else by modification
 time converted to UTC. All stored times are UTC (Z).
@@ -82,6 +83,11 @@ def main():
             json.dump(now, f)
         print(f"last check: {old['checked_at']}")
         print("\n".join(lines) or "NOTHING CHANGED")
+        # Branch and worktree hygiene (Gilles, 25 Dec 2026; PIPELINE.md rule 11): reported with every check.
+        print("--- branches and worktrees (scripts/branch_hygiene.py) ---")
+        hyg = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "branch_hygiene.py")],
+                             capture_output=True, text=True)
+        print(hyg.stdout.strip() or hyg.stderr.strip())
     elif mode == "record":
         opened = [args[i + 1] for i, x in enumerate(args) if x == "--open"]
         seen = load(PENDING) or sys.exit("run check first")
