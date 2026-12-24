@@ -4,7 +4,7 @@
  * One rule. Each axle asks for the sideways force that would take out its own slip by the end of the tick, and gets at most
  * grip x load, shared with whatever driving or braking it is doing (the friction circle). While both axles get what they ask
  * for, the car follows its front wheels exactly, on any road. When the front falls short the car runs wide; when the rear does,
- * its tail comes round. There is no separate skid model.
+ * its tail comes round. There is no separate skid model; one help for the driver, marked below, slows a spin.
  *
  * Energy. A tyre's force stands square to the way its wheel rolls, and always against its slip, so tyres can only take energy
  * out of the car. The backward part of that force is what slows a car pushed through a corner on full lock. Only the engine, a
@@ -43,7 +43,7 @@ export interface TyreInput {
   /** Grip x load of each axle, N. */
   frontMax: number;
   rearMax: number;
-  /** What the rear axle is asked for along the car (drive or brake), at most rearMax. */
+  /** What the rear axle is asked for along the car (drive or brake), at most rearMax. While locked, `lockedRear.drag` replaces it. */
   rearLong: number;
   /** Set while the rear wheels are locked: the drag of the sliding tyres, and the little side hold they keep, N. */
   lockedRear: { drag: number; sideHold: number } | null;
@@ -53,6 +53,9 @@ export interface TyreResult {
   u: number;
   v: number;
   yawRate: number;
+  /** Force of each axle, sideways and drive or brake together, as a share of its grip x load: never above 1. */
+  frontUse: number;
+  rearUse: number;
   /** How fast each axle's tyres are sliding across the road, m/s. */
   frontSlide: number;
   rearSlide: number;
@@ -76,19 +79,23 @@ export function solveTyres(car: AxleCar, t: TyreInput, dt: number): TyreResult {
   let front = (b * sideNeed + yawNeed) / (a + b);
   let rear = (a * sideNeed - yawNeed) / (a + b);
 
-  // The rear axle's friction circle: asked for too much, a rolling wheel loses drive and side hold alike.
-  const rearShare = (side: number) => Math.min(1, t.rearMax / Math.max(1e-6, Math.hypot(t.rearLong, side)));
   const tail = v - b * t.yawRate;
   const tailSpeed = Math.max(0.5, Math.hypot(u, tail));
   const lockedMax = lockedRear ? Math.max(lockedRear.sideHold, (lockedRear.drag * Math.abs(tail)) / tailSpeed) : 0;
-  const holdRear = (side: number) => (lockedRear ? limit(side, lockedMax) : side * rearShare(side));
 
   // The circle the rear wheels roll round, as yaw rate / speed.
   const rearCurvature = lockedRear ? 0 : limit(t.yawRate / (Math.abs(u) > 1e-3 ? u : 1e-3), car.maxCurvature);
   const spinning = !lockedRear && Math.abs(t.yawRate) > Math.abs(u) * car.maxCurvature + 1e-3;
 
+  // Each axle's friction circle, counting the part of its sideways force that points along the car.
+  const frontMax = t.frontMax / Math.hypot(1, a * t.steerCurvature);
+  // Asked for too much, a rolling rear wheel loses drive and side hold alike: the share of both that it gives.
+  const rearShare = (side: number) =>
+    Math.min(1, t.rearMax / Math.max(1e-6, Math.hypot(t.rearLong + side * b * rearCurvature, side)));
+  let share = lockedRear ? 1 : rearShare(rear);
+
   let sliding = false;
-  if (lockedRear || spinning || Math.abs(front) > t.frontMax || rearShare(rear) < 1) {
+  if (lockedRear || spinning || Math.abs(front) > frontMax || share < 1) {
     // An axle is past its limit: each now looks after its own slip with what it has, knowing what the other gives.
     // ask(): the force that brings (v - arm x yaw rate) to `target` this tick, for an axle `arm` behind the middle whose wheels
     // roll true at `rolling`.
@@ -102,34 +109,41 @@ export function solveTyres(car: AxleCar, t: TyreInput, dt: number): TyreResult {
     const rearRolling = spinning ? -b * rearCurvature * u : 0;
     const rearTarget = lockedRear ? 0 : wantedV + rearRolling;
     for (let sweep = 0; sweep < 4; sweep++) {
-      front = limit(ask(-a, a, a * t.steerCurvature * u, frontTarget, rear, -b), t.frontMax);
-      rear = holdRear(ask(rearArm, -b, rearRolling, rearTarget, front, a));
+      front = limit(ask(-a, a, a * t.steerCurvature * u, frontTarget, rear, -b), frontMax);
+      const wanted = ask(rearArm, -b, rearRolling, rearTarget, front, a);
+      share = lockedRear ? 1 : rearShare(wanted);
+      rear = lockedRear ? limit(wanted, lockedMax) : wanted * share;
     }
     sliding = true;
   }
 
   // Along the car: drive or brake left over from the solve, and the backward part of each axle's sideways force.
   const asked = t.rearLong;
-  const given = lockedRear ? (-lockedRear.drag * u) / tailSpeed : asked * rearShare(rear);
+  const given = lockedRear ? (-lockedRear.drag * u) / tailSpeed : asked * share;
   const along = given - asked - front * a * t.steerCurvature + rear * b * rearCurvature;
 
   let yawRate = t.yawRate + (dt * (a * front - b * rear)) / I;
   if (sliding) {
-    // Turning faster than the front wheels point: that part of the spin dies away, so a tail that comes round can be caught.
+    // The one thing here that is not a tyre force: a spin faster than the front wheels point dies away, so that a tail that comes
+    // round can be caught. It takes no more out of the spin than the two axles could at full grip, and it never adds any.
     const pointed = u * t.steerCurvature;
     const caught = Math.max(Math.min(0, pointed), Math.min(Math.max(0, pointed), yawRate));
-    yawRate = caught + (yawRate - caught) * Math.exp(-car.spinDamping * dt);
+    const excess = yawRate - caught;
+    yawRate -= limit(excess * (1 - Math.exp(-car.spinDamping * dt)), (dt * (a * frontMax + b * t.rearMax)) / I);
   }
   const half = (dt * (front + rear + t.sideForce)) / (2 * m);
   const cos = Math.cos(yawRate * dt);
   const sin = Math.sin(yawRate * dt);
-  const uAfter = (u + (along * dt) / m) * cos + (v + half) * sin;
-  const vAfter = (v + half) * cos - u * sin + half;
+  const uPushed = u + (along * dt) / m;
+  const uAfter = uPushed * cos + (v + half) * sin;
+  const vAfter = (v + half) * cos - uPushed * sin + half;
   const rearTurn = lockedRear || spinning ? yawRate - rearCurvature * uAfter : 0;
   return {
     u: uAfter,
     v: vAfter,
     yawRate,
+    frontUse: Math.abs(front) / Math.max(1, frontMax),
+    rearUse: Math.hypot(given + rear * b * rearCurvature, rear) / Math.max(1, t.rearMax),
     frontSlide: Math.abs(vAfter + a * (yawRate - t.steerCurvature * uAfter)),
     rearSlide: Math.abs(vAfter - b * rearTurn),
   };

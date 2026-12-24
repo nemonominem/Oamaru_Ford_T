@@ -4,11 +4,12 @@ import assert from 'node:assert/strict';
 import { slide, flatSpots, MPH } from '../tools/tyreGrip/slides.mjs';
 
 const physics = await import('../src/sim/physics.ts');
+const { solveTyres } = await import('../src/sim/tyres.ts');
 const spots = flatSpots(await import('../src/sim/terrain.ts'), await import('../src/sim/propColliders.ts'));
 const run = (o) => slide(physics, { spot: spots.macadam, ...o });
 const WEATHERS = ['dry', 'rain', 'snow'];
-/** Rounding when a car all but stands still, J in one tick. The fault itself added up to 414 J a tick. */
-const NO_GAIN_J = 0.5;
+/** Rounding only, J in one tick. The fault added up to 414 J a tick. */
+const NO_GAIN_J = 1e-6;
 
 test('the slides are measured on flat ground of each surface', () => {
   for (const s of ['macadam', 'cobbles', 'gravel', 'grass', 'wharf']) assert.ok(spots[s], `no flat spot of ${s}`);
@@ -101,4 +102,43 @@ test('grip decides how short the car stops', () => {
   };
   const [dry, rain, snow] = WEATHERS.map(stop);
   assert.ok(rain > dry * 1.1 && snow > rain * 1.2, `stops in ${dry.toFixed(1)}, ${rain.toFixed(1)}, ${snow.toFixed(1)} m`);
+});
+
+test('no axle ever gives more than its grip x load, sideways and along the car together', () => {
+  // solveTyres alone, 20,000 random moments: any speed, slip, spin, steering, drive, brake, locked or not, tick 1/240 to 1/30.
+  const car = { massKg: 580, yawInertia: 823, frontArm: 1.32, rearArm: 1.22, maxCurvature: 0.247, spinDamping: 0 };
+  let seed = 1914;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const about = (x) => (rnd() * 2 - 1) * x;
+  let atLimit = 0;
+  for (let k = 0; k < 20000; k++) {
+    const dt = 1 / (30 + rnd() * 210);
+    const [frontMax, rearMax] = [300 + rnd() * 3000, 300 + rnd() * 3000];
+    const t = { u: about(17), v: about(rnd() < 0.5 ? 0.2 : 7), yawRate: about(rnd() < 0.5 ? 0.8 : 3), steerCurvature: about(0.247), sideForce: 0, frontMax, rearMax,
+      rearLong: about(rearMax), lockedRear: rnd() < 0.3 ? { drag: 0.82 * rearMax, sideHold: 0.24 * rearMax } : null };
+    t.wantedV = t.v * (1 - 4.5 * dt);
+    t.wantedYawRate = t.yawRate + Math.max(-8.5 * dt, Math.min(8.5 * dt, t.u * t.steerCurvature - t.yawRate));
+    const r = solveTyres(car, t, dt);
+    const name = JSON.stringify({ dt, ...t });
+    assert.ok(r.frontUse <= 1 + 1e-9 && r.rearUse <= 1 + 1e-9, `front ${r.frontUse.toFixed(3)}, rear ${r.rearUse.toFixed(3)}: ${name}`);
+    if (r.frontUse > 0.999 && r.rearUse > 0.999) atLimit += 1;
+    // The same limit read from the motion, not from the solver's own books: the push on the whole car. Drive or brake the caller
+    // has already put into u is taken back out first. The allowance is the half turn between a tick's sideways and forward push.
+    const cos = Math.cos(r.yawRate * dt);
+    const sin = Math.sin(r.yawRate * dt);
+    const du = r.u * cos - r.v * sin - (t.u - (t.rearLong * dt) / car.massKg);
+    const dv = r.v * cos + r.u * sin - t.v;
+    const push = (Math.hypot(du, dv) * car.massKg) / dt;
+    assert.ok(push <= (frontMax + rearMax) * (1 + Math.abs(r.yawRate * dt) / 2 + 1e-9), `pushed with ${push.toFixed(0)} N on ${(frontMax + rearMax).toFixed(0)} N of grip: ${name}`);
+  }
+  assert.ok(atLimit > 500, `only ${atLimit} moments had both axles at the limit`);
+});
+
+test('a coasting car comes to rest with the wheel held over, both ways', () => {
+  for (const surface of ['macadam', 'cobbles'])
+    for (const weather of WEATHERS)
+      for (const [mph, steer] of [[0.5, 1], [1, 0.9], [4, 0.8], [4, 1], [-1, -0.9], [-3, 0.6]]) {
+        const r = run({ spot: spots[surface], weather, mph, secs: 14, controls: { steer } });
+        assert.ok(Math.abs(r.endMph) < 0.01, `${surface} ${weather} from ${mph} mph, steer ${steer}: still creeping at ${r.endMph.toFixed(2)} mph`);
+      }
 });

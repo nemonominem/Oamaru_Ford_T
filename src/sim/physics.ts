@@ -566,7 +566,7 @@ export function stepVehiclePhysics(
   const corneringStiffness = TRACTION_BRAKE_TABLE.corneringStiffnessBase * avgGrip;
   const speedSteerScale = clamp(1 - Math.abs(newForwardVel) * 0.014, 0.48, 1.0);
   const steerCurvature = (Math.tan(state.steerAngle) * speedSteerScale) / WHEELBASE;
-  const desiredYawRate = Math.abs(newForwardVel) > 0.15 ? newForwardVel * steerCurvature : 0;
+  const desiredYawRate = newForwardVel * steerCurvature;
 
   let newLateralVel = 0;
   let frontSlip = 0;
