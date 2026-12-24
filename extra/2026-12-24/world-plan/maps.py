@@ -252,7 +252,7 @@ def legend(sh, rows, x, z, size=8.5):
 
 
 # ---- the target ------------------------------------------------------------------------------------------
-SLICE_COL = {1: '#6d8f3a', 2: '#d97b0f', 3: '#b03a8c', 4: '#111111', 5: '#111111', 6: '#2a7f9e', 7: '#1f4e8c', 8: '#6d8f3a', 9: '#8a5a2b', 10: '#555555'}
+SLICE_COL = {1: '#6d8f3a', 2: '#d97b0f', 3: '#b03a8c', 4: '#0e6b5c', 5: '#111111', 6: '#2a7f9e', 7: '#1f4e8c', 8: '#111111', 9: '#111111', 10: '#6d8f3a', 11: '#8a5a2b', 12: '#555555', 13: '#555555'}
 
 
 def draw_target():
@@ -266,11 +266,24 @@ def draw_target():
     g = NOW['extent']['groundMesh']['bounds']
     sh.rect(g['minX'], g['minZ'], 107, 222.5, fill='#e2e2d2')
     sh.poly(n, stroke='#1f4e8c', width=1.6); sh.poly(s, stroke='#1f4e8c', width=1.6)
+    for pd in T['paddocks']:
+        xa, za, xb, zb = pd['rect']
+        fill = '#d9cf9a' if 'stubble' in pd['use'] else '#cfdcae' if 'pasture' in pd['use'] else '#d4d2b0'
+        sh.rect(xa, za, xb, zb, fill=fill, stroke='#6b7a4a', width=0.7, dash='4,2')
+        sh.text((xa + xb) / 2, (za + zb) / 2, pd['use'].split(';')[0].split(',')[0], 7.5, '#4b5a2f', anchor='middle')
+    for bl in T['belts']:
+        sh.poly(bl['pts'], stroke='#2f5d2f', width=3.5, opacity=0.85)
+    for pl in T.get('plots', []):
+        if 'rect' in pl:
+            xa, za, xb, zb = pl['rect']
+            fill = {'horse paddock': '#c9b98a', 'grazing reserve': '#c9b98a', 'orchard': '#9dbb7d', 'market garden': '#b8a070', 'plantation': '#7fae6a'}.get(pl['kind'], '#cccccc')
+            sh.rect(xa, za, xb, zb, fill=fill, stroke='#6b4a2a', width=0.9)
+            sh.text((xa + xb) / 2, (za + zb) / 2, {'horse paddock': 'H', 'grazing reserve': 'cows', 'orchard': 'O', 'market garden': 'veg', 'plantation': 'P'}.get(pl['kind'], ''), 7.5, '#3d2a12', bold=True, anchor='middle', dy=3)
+        else:
+            sh.circle(pl['at'][0], pl['at'][1], max(pl['r'], 6), fill='#6fa8d6', stroke='#1f4e8c', width=1)
     for a in T['areas']:
         xa, za, xb, zb = a['rect']
         col = SLICE_COL[a['slice']]
-        if a['id'] == 'paddocks':
-            continue
         sh.rect(xa, za, xb, zb, fill=col, stroke=col, width=0.8, opacity=0.13)
     base(sh, fine=False, faded=True, target=True)
     # creek
@@ -301,25 +314,23 @@ def draw_target():
         sh.circle(x, z, 6.5, fill=col, stroke='#fff', width=1)
         sh.text(x, z, str(i), 7.5, '#fff', bold=True, anchor='middle', dy=2.8)
     # road names
-    names = [(-104, -246, 'Thames St', 'end', -9), (-118, -560, 'North Road', 'start', 8), (-60, -214, 'Eden St', 'middle', 0), (-10, -280, 'Ribble St', 'middle', 0),
-             (-10, -346, 'Dee St', 'middle', 0), (-170, -412, 'Usk St', 'middle', 0), (48, -360, 'Humber St', 'end', -6), (-350, -250, 'back road', 'end', -8),
-             (-400, 128, 'inland road (Weston)', 'middle', 0), (-250, 300, 'south road', 'middle', 0), (-25, -148, 'Coquet St', 'middle', 0)]
+    names = [(-104, -246, 'Thames St', 'end', -9), (-112, -500, 'North Road', 'start', 10), (-150, -214, 'Eden St', 'middle', 0), (-10, -280, 'Ribble St', 'middle', 0),
+             (-10, -346, 'Dee St', 'middle', 0), (-170, -412, 'Usk St', 'middle', 0), (48, -380, 'Humber St', 'end', -9), (-350, -250, 'back road', 'end', -8),
+             (-420, 128, 'inland road (Weston)', 'middle', 0), (-250, 300, 'main south road', 'middle', 0), (10, -148, 'Coquet St', 'middle', 0)]
     for x, z, t, a, dx in names:
         sh.text(x, z, t, 8.5, '#222', anchor=a, dx=dx, dy=-4)
     for a in T['areas']:
         xa, za, xb, zb = a['rect']
-        if a['id'] == 'paddocks':
-            sh.text(-600, -300, 'paddocks, wire fences, gorse,', 9, '#4b6b2f', bold=True); sh.text(-600, -300, 'homesteads behind shelter belts', 9, '#4b6b2f', bold=True, dy=12)
-            continue
         sh.text((xa + xb) / 2, zb, a['name'].split(':')[0], 8.5, SLICE_COL[a['slice']], bold=True, anchor='middle', dy=-4)
     sh.text(-430, -8, 'Oamaru Creek', 8, '#3b8fc4', dy=-5)
-    sh.text(150, -640, 'main line north', 8, '#111', dx=10); sh.text(-470, 44, 'main line south', 8, '#2a7f9e', dy=14)
+    sh.text(150, -640, 'main line north', 8, '#111', dx=10); sh.text(-470, 44, 'main line south', 8, '#111', dy=14)
     sh.text(60, 345, 'sea south of the cape', 9, '#1f4e8c', bold=True, anchor='middle')
-    sh.text(-690, 540, 'Behind everything: a far band of ranges on the horizon (slice 1), drawn with the sky.', 9, '#444')
-    rows = [(SLICE_COL[1], 'slice 1: the land beyond the fence (finishes pull request 92)'), (SLICE_COL[2], 'slice 2: roads you can drive out on, and back'),
-            (SLICE_COL[3], 'slice 3: North End streets, houses, two churches, the brewery'), (SLICE_COL[4], 'slices 4 and 5: station, yard, passenger and troop trains'),
-            (SLICE_COL[6], 'slice 6: Gardens, creek, St Luke\u2019s, the line up the valley'), (SLICE_COL[7], 'slice 7: a coast that bends, the mole, boats'),
-            (SLICE_COL[9], 'slice 9: South Hill'), ('#c0392b', 'race circuit (frozen)'), ('#1f4e8c', 'last-guard stop line, dotted')]
+    sh.text(-690, 540, 'Behind everything: a far band of ranges on the horizon (slice 1), drawn with the sky. Dashed boxes: paddocks. H: horse paddock; veg: market garden; O: orchard; P: plantation; blue dots: ponds.', 9, '#444')
+    rows = [(SLICE_COL[2], 'slice 2: roads out and back, paddocks, two farms (slice 1 is the far land and horizon)'),
+            (SLICE_COL[3], 'slice 3: North End streets, cottages and villas, two churches, brewery'),
+            (SLICE_COL[4], 'slice 4: the north shore becomes land; old woollen factory'), (SLICE_COL[5], 'slices 5, 8, 9: station, yard, both ends of the line, trains'),
+            (SLICE_COL[6], 'slice 6: Gardens, creek, St Luke\u2019s, the Public Baths'), (SLICE_COL[7], 'slice 7: sea south of the cape, the mole, boats'),
+            (SLICE_COL[11], 'slice 11: the south road and Newborough'), ('#c0392b', 'race circuit (frozen)'), ('#1f4e8c', 'last-guard stop line, dotted')]
     legend(sh, rows, 150, 400, 8.5)
     # key to the numbers, on the sea
     px, pz = sh.px(300, -770)
@@ -343,19 +354,38 @@ def tables():
     for a in T['areas']:
         xa, za, xb, zb = a['rect']
         out.append('| %s | x %g to %g, z %g to %g | %d x %d m | %s | %s | %d |' % (a['name'], xa, xb, za, zb, xb - xa, zb - za, src(a['exists']), src(a['place']), a['slice']))
+    out += ['', '| Paddock | Rectangle (x, z) | Use | Slice |', '|---|---|---|---|']
+    for pd in T['paddocks']:
+        xa, za, xb, zb = pd['rect']
+        out.append('| `%s` | x %g to %g, z %g to %g | %s | %d |' % (pd['id'], xa, xb, za, zb, pd['use'], pd['slice']))
+    out += ['', 'Shelter belts and tree rows: ' + '; '.join('`%s` from %g, %g to %g, %g' % (b['id'], b['pts'][0][0], b['pts'][0][1], b['pts'][-1][0], b['pts'][-1][1]) for b in T['belts']) + '.',
+            '', T['paddockNote']]
+    out += ['', '| Horse paddock, garden or pond | Where (x, z) | Size | That it existed | Its place in the game | Slice |', '|---|---|---|---|---|---|']
+    for pl in T.get('plots', []):
+        if 'rect' in pl:
+            xa, za, xb, zb = pl['rect']
+            where = 'x %g to %g, z %g to %g' % (xa, xb, za, zb); size = '%d x %d m' % (xb - xa, zb - za)
+        else:
+            where = '%g, %g' % tuple(pl['at']); size = 'about %d m across' % (2 * pl['r'])
+        out.append('| %s (`%s`) | %s | %s | %s | %s | %d |' % (pl['name'], pl['id'], where, size, src(pl['exists']), src(pl['place']), pl['slice']))
+    out += ['', T.get('plotNote', '')]
     total = sum(sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(r['pts'], r['pts'][1:])) for r in T['roads'])
     out += ['', 'New road in all: %d m (today: about 2,220 m of streets, 1,161 m of them the circuit).' % round(total)]
     open(os.path.join(HERE, 'target-tables.md'), 'w').write('\n'.join(out) + '\n')
 
 
 def src(s):
-    if s.startswith('R '):
-        return 'repo: ' + s[2:]
-    if s.startswith('T '):
-        return "today's research: file " + s[2:]
-    if s.startswith('A'):
-        return 'assumed' + s[1:]
-    return s
+    parts = []
+    for part in s.split('; '):
+        if part.startswith('R '):
+            parts.append('repo: ' + part[2:])
+        elif part.startswith('T '):
+            parts.append('today: file ' + part[2:])
+        elif part.startswith('A'):
+            parts.append('assumed' + part[1:])
+        else:
+            parts.append(part)
+    return '; '.join(parts)
 
 
 def plan():

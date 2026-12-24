@@ -1,74 +1,1390 @@
 {
-  "note": "Target geometry for the bigger town, countryside and railway of Oamaru 1914. Planning data, not game code. Written 24 Dec 2026 against main 300474e. Axes as in the game: +x east (sea), -z north, +z south, metres. 'exists' says where the fact that the thing existed in 1914 comes from: R = a source in the repo (ID given), T = today's research (/mnt/project-files/extra-2026-12-24/research/, file number given), A = assumed. 'place' says where its position in the game comes from: nearly always A, because the game's street grid is a staged, compressed plan and no survey plan has been read. Every coordinate is a proposal for the builder of that slice to refine; the sources and the slice are the binding part.",
-  "frozen": {
-    "circuit": [[-104, 0], [95, 0], [95, 196], [-152, 196], [-152, -148], [-104, -148]],
-    "worldEdgeNow": {"minX": -190, "maxX": 180, "minZ": -172, "maxZ": 222},
-    "groundMeshNow": {"minX": -255, "maxX": 225, "minZ": -256, "maxZ": 304}
+ "note": "Target geometry for the bigger town, countryside and railway of Oamaru 1914. Planning data, not game code. Second version, 24 Dec 2026, after a fresh review and the second round of today's research. Axes as in the game: +x east (sea), -z north, +z south, metres. 'exists' says where the fact that the thing existed in 1914 comes from: R = a source in the repo (ID given), T = today's research (/mnt/project-files/extra-2026-12-24/research/, file number given; '1914 inferred' where the source is for another year), A = assumed. 'place' says where its position in the game comes from: nearly always A, because the game's street grid is a staged plan and no survey plan has been read. Road points are corners: the builder rounds each with an arc of 20 m or more (the path maker takes lines and arcs and rejects a kink). Every coordinate is a proposal for the builder of that slice to refine; the sources, the slice and the reservations are the binding part.",
+ "frozen": {
+  "circuit": [
+   [
+    -104,
+    0
+   ],
+   [
+    95,
+    0
+   ],
+   [
+    95,
+    196
+   ],
+   [
+    -152,
+    196
+   ],
+   [
+    -152,
+    -148
+   ],
+   [
+    -104,
+    -148
+   ]
+  ],
+  "worldEdgeNow": {
+   "minX": -190,
+   "maxX": 180,
+   "minZ": -172,
+   "maxZ": 222
   },
-  "worldEdgeTarget": {"minX": -560, "maxX": 180, "minZ": -640, "maxZ": 400, "note": "Last guard only. The edges a driver meets are fences, gates, cliffs, the sea and stock on the road."},
-  "roads": [
-    {"id": "coquet-east", "name": "Coquet Street", "exists": "R H-038, H-054", "place": "A", "slice": 3, "width": 12, "surface": "macadam", "pts": [[-96.5, -148], [48, -148]], "note": "Carries on the existing North Civic Loop, which stands where Coquet Street meets Thames Street at the memorial (H-038)."},
-    {"id": "coquet-west", "name": "Coquet Street", "exists": "R H-054", "place": "A", "slice": 3, "width": 12, "surface": "gravel", "pts": [[-160, -148], [-262, -148]]},
-    {"id": "thames-north", "name": "Thames Street", "exists": "R H-050, H-064", "place": "A", "slice": 2, "width": 15, "surface": "macadam to Ribble Street, gravel beyond", "pts": [[-104, -156], [-104, -430]], "note": "Same line as pull request 92's north road. Straight: the town is a surveyed grid (H-047)."},
-    {"id": "north-road", "name": "North Road", "exists": "T 06 (address 'North road, Oamaru', 1917)", "place": "A", "slice": 2, "width": 7, "surface": "gravel", "pts": [[-104, -430], [-108, -480], [-124, -540], [-150, -600], [-168, -640]]},
-    {"id": "eden", "name": "Eden Street", "exists": "R H-064", "place": "A (order of the cross streets from general knowledge, to check on the 1940 borough map)", "slice": 3, "width": 12, "surface": "gravel", "pts": [[-230, -214], [48, -214]]},
-    {"id": "ribble", "name": "Ribble Street", "exists": "R H-011, H-064", "place": "A", "slice": 3, "width": 12, "surface": "gravel", "pts": [[-230, -280], [48, -280]]},
-    {"id": "dee", "name": "Dee Street", "exists": "R H-011", "place": "A", "slice": 3, "width": 12, "surface": "gravel", "pts": [[-230, -346], [48, -346]]},
-    {"id": "usk", "name": "Usk Street", "exists": "R H-055", "place": "A", "slice": 3, "width": 12, "surface": "gravel", "pts": [[-250, -412], [48, -412]]},
-    {"id": "humber", "name": "Humber Street", "exists": "R H-004, H-015", "place": "A", "slice": 4, "width": 14, "surface": "gravel", "pts": [[48, -148], [48, -420]]},
-    {"id": "hill-road", "name": "(back road, no name)", "exists": "A", "place": "A", "slice": 2, "width": 6, "surface": "earth and gravel, grass down the middle (MOOD 3)", "pts": [[-250, -412], [-292, -380], [-332, -300], [-350, -200], [-346, -100], [-338, -45], [-330, 0], [-302, 78], [-270, 118]], "note": "The loop that lets the player leave by one street and come back by another. Climbs the hill face behind the town; the view back over the roofs and the harbour is the point of it."},
-    {"id": "coquet-lane", "name": "(lane, no name)", "exists": "A", "place": "A", "slice": 6, "width": 5, "surface": "earth", "pts": [[-262, -148], [-304, -160], [-348, -152]]},
-    {"id": "inland-road", "name": "(inland road to Weston)", "exists": "R H-058 (quarries inland at Weston), MOOD 2.7; T 06 (Weston 5 km)", "place": "A", "slice": 2, "width": 7, "surface": "gravel", "pts": [[-160, 118], [-270, 118], [-360, 134], [-450, 118], [-530, 92], [-560, 80]], "note": "Same line as pull request 92's inland road as far as x -247."},
-    {"id": "itchen-west", "name": "Itchen Street", "exists": "R H-050, H-053", "place": "A", "slice": 6, "width": 12, "surface": "gravel", "pts": [[-159, -68], [-200, -68]]},
-    {"id": "south-road", "name": "(south road)", "exists": "T 06 (a small suburb at the south; South Town Belt on the way to the cemetery)", "place": "A", "slice": 9, "width": 7, "surface": "gravel", "pts": [[-152, 204], [-170, 240], [-215, 280], [-290, 312], [-360, 338], [-400, 356]]},
-    {"id": "station-yard-road", "name": "(station forecourt)", "exists": "R H-041 (taxis at the station); T 05 (road approach to the station, 1915)", "place": "A", "slice": 4, "width": 17, "surface": "gravel", "pts": [[63.5, -330], [63.5, -210]]}
-  ],
-  "gates": [
-    {"id": "north-drove", "at": [-150, -600], "kind": "stock on the road, over a crest", "exists": "R MOOD 3 (droving, D), H-065", "slice": 2},
-    {"id": "inland-drove", "at": [-530, 92], "kind": "stock on the road on Tuesday morning, a closed gate on other days", "exists": "R H-065 (Waiareka sale, Tuesday), MOOD 3", "slice": 2},
-    {"id": "south-crest", "at": [-360, 338], "kind": "five-bar gate over a crest", "exists": "A", "slice": 9},
-    {"id": "cliff-top", "at": [20, 290], "kind": "post-and-wire fence along the cliff top, sea beyond", "exists": "R MOOD 2.8 (D), MOOD 3", "slice": 7}
-  ],
-  "areas": [
-    {"id": "north-end", "name": "North End: houses on half-filled blocks", "rect": [-230, -445, 34, -160], "exists": "T 06 (the populous north end, many big residences; a town no bigger than in 1881); R MOOD 2.5 (generic unnamed houses, H-031 colours)", "place": "A", "slice": 3},
-    {"id": "north-belt", "name": "North Town Belt", "rect": [-260, -475, 34, -445], "exists": "T 06 (named place with houses, 1881-1894; 'Town Belt, Oamaru' 1915-16)", "place": "A (its line was not found)", "slice": 3},
-    {"id": "station-yard", "name": "Station yard", "rect": [70, -420, 122, -150], "exists": "R H-004, H-015; T 05 (yard description of 29 Dec 1916)", "place": "A", "slice": 4},
-    {"id": "gardens", "name": "Public Gardens", "rect": [-310, -50, -200, 70], "exists": "R H-056", "place": "A", "slice": 6},
-    {"id": "south-hill", "name": "South Hill: a few houses", "rect": [-300, 236, -165, 330], "exists": "T 06 (only a small suburb at the south); R MOOD 2.5", "place": "A", "slice": 9},
-    {"id": "paddocks", "name": "Paddocks: pasture, stubble, rough grazing, wire fences, gorse", "rect": [-560, -640, -260, 400], "exists": "R H-057, H-058, H-066, MOOD 3", "place": "A", "slice": 1}
-  ],
-  "landmarks": [
-    {"id": "st-pauls", "name": "St Paul's Presbyterian Church", "at": [-205, -170], "h": 16, "exists": "R H-054 (Coquet Street; no tower, tourelle with slated spire)", "place": "A", "slice": 3, "seenFrom": "Turn 4, the Severn Street leg"},
-    {"id": "brewery", "name": "North Otago Brewery", "at": [-68, -313], "h": 18, "exists": "R H-011 (block between Ribble and Dee Streets, working until 1915)", "place": "A (which side of Thames Street is not in the source)", "slice": 3, "seenFrom": "Thames Street looking north"},
-    {"id": "st-patricks", "name": "St Patrick's (no main dome in 1914)", "at": [-262, -412], "h": 17, "exists": "R H-055 (head of Usk Street; portico and two front domes 1903)", "place": "A", "slice": 3, "seenFrom": "Usk Street, the back road"},
-    {"id": "st-lukes", "name": "St Luke's Anglican Church (spire of 1913, 127 ft)", "at": [-181, -84], "h": 38.7, "exists": "R H-053 (Tees and Itchen Streets); T 02 (the men of 17 Aug 1914 marched past it)", "place": "A (the game's Severn Street stands where Tees Street does, one street west of Thames)", "slice": 6, "seenFrom": "the whole west leg, Thames Street north, the summit road"},
-    {"id": "rotunda", "name": "Band rotunda (octagonal, 1912-13)", "at": [-255, 5], "h": 7, "exists": "R H-056", "place": "A", "slice": 6, "seenFrom": "the Gardens gates"},
-    {"id": "thames-bridge", "name": "Thames Street Bridge parapets (stone arch, 40 m wide)", "at": [-104, -97], "h": 1.2, "exists": "R H-048", "place": "A", "slice": 6, "seenFrom": "the Itchen corner and the level crossing"},
-    {"id": "severn-bridge", "name": "Severn Street bridge parapets", "at": [-152, -97], "h": 1.2, "exists": "R H-022 ('the run down Severn Street to the bridge', 1912)", "place": "A", "slice": 6, "seenFrom": "the Severn Street leg"},
-    {"id": "station", "name": "Railway station (1900) and platform", "at": [78, -270], "h": 7, "exists": "R H-004, H-015; T 05 (long gabled verandah on turned posts)", "place": "A", "slice": 4, "seenFrom": "Humber Street, the quay looking north"},
-    {"id": "footbridge", "name": "Station footbridge (1908)", "at": [98, -215], "h": 6.5, "exists": "R H-015, H-017; T 05 (built 1908; five tracks pass under it, 1916)", "place": "A", "slice": 4, "seenFrom": "Humber Street"},
-    {"id": "signal-cabin", "name": "Signal cabin, south end of the loop", "at": [90, -195], "h": 6, "exists": "T 05 (interlocking Dec 1907; cabin in the 1916 description)", "place": "A", "slice": 4, "seenFrom": "the quay looking north"},
-    {"id": "goods-shed", "name": "Goods shed", "at": [84, -168], "h": 6, "exists": "T 05 (goods shed across the line of Coquet Street, 1916)", "place": "A", "slice": 4, "seenFrom": "Coquet Street east"},
-    {"id": "gasworks", "name": "Gasworks: two gasometers, retort house", "at": [66, -186], "h": 12, "exists": "R H-009 (two gasometers by 1878); T 05 (sidings to the gas works, 1916)", "place": "A (site unverified, MOOD 2.7)", "slice": 4, "seenFrom": "Thames Street north, the quay"},
-    {"id": "engine-shed", "name": "Engine shed (four roads), turntable, coal, water tank", "at": [108, -385], "h": 7, "exists": "T 05 (1916 description of the north end)", "place": "A", "slice": 4, "seenFrom": "Humber Street north"},
-    {"id": "woollen-factory", "name": "Old woollen factory (1884) on the cliff", "at": [128, -520], "h": 14, "exists": "T 06 (just north of the town boundary, between the railway and the coast; the Spey Street mill is 1918-20 and must not be built)", "place": "A", "slice": 7, "seenFrom": "the North Road, the station"},
-    {"id": "north-mole", "name": "North mole and Holmes Wharf (1907), with a track", "at": [185, -138], "h": 3, "exists": "R H-018, H-073", "place": "A", "slice": 7, "seenFrom": "the quay, Sumpter Wharf"},
-    {"id": "moorings", "name": "Fishing boats and yachts at moorings", "at": [150, -70], "h": 6, "exists": "R H-061", "place": "A", "slice": 7, "seenFrom": "the quay, Sumpter Wharf"},
-    {"id": "goods-office", "name": "NZR goods office (the first station)", "at": [70, 140], "h": 6, "exists": "R H-015 (foot of Wansbeck Street); T 05 (second yard at the old station, 1916)", "place": "A", "slice": 10, "seenFrom": "the quay climb"},
-    {"id": "homestead-n", "name": "Homestead with shelter belt (generic)", "at": [-300, -520], "h": 8, "exists": "R MOOD 3 (D)", "place": "A", "slice": 2, "seenFrom": "the North Road"},
-    {"id": "homestead-w", "name": "Homestead with shelter belt (generic)", "at": [-455, -90], "h": 8, "exists": "R MOOD 3 (D)", "place": "A", "slice": 2, "seenFrom": "the back road"}
-  ],
-  "rail": {
-    "keep": "Segments 2 to 4 of MAIN_LINE_SEGMENTS as they are: x 95 from z -178 to -129, the R25 curve, and z -104 from x 70 to -196 with both level crossings. The harbour link and the harbour line as they are.",
-    "north": {"slice": 4, "pts": [[95, -129], [95, -440], [103, -520], [128, -600], [170, -680], [205, -730]], "exists": "R H-015; T 05, T 06 (the line runs north between the road and the coast)", "place": "A", "note": "Replaces segments 0 and 1 (the stub that turns west to (30, -198)). Straight through the station, then a wide curve round the cliff point, out of sight behind the old woollen factory."},
-    "loops": {"slice": 4, "tracks": [{"x": 99.2, "z1": -345, "z2": -195, "what": "crossing loop"}, {"x": 103.4, "z1": -335, "z2": -205, "what": "loop"}, {"x": 107.6, "z1": -325, "z2": -215, "what": "loop"}], "exists": "T 05 (crossing loop and four more loops opposite the station, 1916)", "note": "Three of the five are drawn; only the crossing loop carries a train."},
-    "southWest": {"slice": 6, "pts": [[-196, -104], [-250, -96], [-300, -70], [-420, 10], [-500, 44], [-560, 60]], "exists": "R H-020 (the line south, Waiareka Junction inland)", "place": "A", "note": "Replaces segments 5 and 6. Climbs the creek valley in a shallow cutting and leaves behind the south spur; a farm crossing on the back road at about (-338, -45) and a low bridge over the creek at about (-340, -42)."}
-  },
-  "creek": {"slice": 6, "pts": [[-560, 20], [-430, -8], [-330, -44], [-300, -20], [-250, -6], [-212, -40], [-207, -86], [-198, -97], [-152, -97], [-104, -97], [-97, -97]], "exists": "R H-048, H-016, H-022", "place": "A", "note": "Shown west of Thames Street only. East of it the game's blocks leave no room; the bridge is 40 m wide in the source, so from the street only the parapets show. The rail bridge of H-016 cannot be shown in this layout."},
-  "coast": {
-    "now": [[107, -256], [107, 304]],
-    "north": {"slice": 7, "pts": [[107, -172.5], [112, -186], [124, -230], [126, -400], [136, -450], [158, -540], [200, -640], [250, -740]], "exists": "T 06 (low eroding cliff north of the harbour, railway behind it); T 05 (a siding moved landwards as the sea ate the shore, 1903)", "place": "A"},
-    "south": {"slice": 7, "pts": [[107, 222.5], [106, 250], [92, 285], [50, 310], [-40, 330], [-150, 372], [-280, 430], [-400, 520]], "exists": "R MOOD 2.8 (the cape, the bay below)", "place": "A"},
-    "mole": {"slice": 7, "pts": [[112, -178], [175, -150], [238, -96]], "exists": "R H-018, H-073", "place": "A"}
+  "groundMeshNow": {
+   "minX": -255,
+   "maxX": 225,
+   "minZ": -256,
+   "maxZ": 304
   }
+ },
+ "worldEdgeTarget": {
+  "minX": -560,
+  "maxX": 180,
+  "minZ": -640,
+  "maxZ": 400,
+  "note": "Last guard only, and only the bounding box of the real stop: a hull made of solid fences, cliffs, the sea and the ways out. No fence is drawn on it."
+ },
+ "roads": [
+  {
+   "id": "coquet-east",
+   "name": "Coquet Street",
+   "exists": "R H-038 (meets Thames Street at the memorial); T 05 (its line runs on to the railway, 1916)",
+   "place": "A",
+   "slice": 3,
+   "width": 12,
+   "surface": "macadam",
+   "pts": [
+    [
+     -96.5,
+     -148
+    ],
+    [
+     48,
+     -148
+    ]
+   ],
+   "note": "Carries on the existing North Loop east. Leaves the circuit at Turn 5: one new Race barricade."
+  },
+  {
+   "id": "west-street",
+   "name": "(street, no name)",
+   "exists": "A (H-038 has Severn Street itself as the western arm of the memorial junction; nothing names a street here)",
+   "place": "A",
+   "slice": 3,
+   "width": 12,
+   "surface": "gravel",
+   "pts": [
+    [
+     -160,
+     -148
+    ],
+    [
+     -230,
+     -148
+    ]
+   ],
+   "note": "Leaves the circuit at Turn 4: one new Race barricade."
+  },
+  {
+   "id": "upper-street",
+   "name": "(street, no name)",
+   "exists": "A (lead: 'Reed St' in a catalogue caption, qa VISUAL_REF VR-014, not filed)",
+   "place": "A",
+   "slice": 3,
+   "width": 12,
+   "surface": "gravel",
+   "pts": [
+    [
+     -230,
+     -148
+    ],
+    [
+     -230,
+     -412
+    ]
+   ],
+   "note": "Joins the west ends of Eden, Ribble and Dee Streets so none is a dead end."
+  },
+  {
+   "id": "west-lane",
+   "name": "(lane, no name)",
+   "exists": "A",
+   "place": "A",
+   "slice": 3,
+   "width": 5,
+   "surface": "earth",
+   "pts": [
+    [
+     -230,
+     -148
+    ],
+    [
+     -304,
+     -160
+    ],
+    [
+     -348,
+     -152
+    ]
+   ],
+   "note": "From the west street up to the back road."
+  },
+  {
+   "id": "thames-north",
+   "name": "Thames Street",
+   "exists": "R H-050; T 10 (untarred, metalled, from the Monument to the bridge until at least Nov 1914)",
+   "place": "A",
+   "slice": 2,
+   "width": 15,
+   "surface": "metalled, untarred",
+   "pts": [
+    [
+     -104,
+     -156
+    ],
+    [
+     -104,
+     -430
+    ]
+   ],
+   "note": "Same centre line as pull request 92's north road, which is 7 m wide: its fences at x -109 and -99 stand inside this street and move out in slice 1a."
+  },
+  {
+   "id": "north-road",
+   "name": "North Road",
+   "exists": "T 06 ('North Road' and 'Main North Road', Oct 1913; a county road of coarse unbound metal, red-brown stone, no tar; six-room houses to let on it)",
+   "place": "A",
+   "slice": 2,
+   "width": 7,
+   "surface": "coarse loose metal",
+   "pts": [
+    [
+     -104,
+     -430
+    ],
+    [
+     -108,
+     -480
+    ],
+    [
+     -124,
+     -540
+    ],
+    [
+     -150,
+     -600
+    ],
+    [
+     -168,
+     -640
+    ]
+   ]
+  },
+  {
+   "id": "usk-west",
+   "name": "Usk Street",
+   "exists": "R H-055",
+   "place": "A (order of the cross streets: Ribble and Dee are neighbours by H-011; the rest from general knowledge, to check on the 1940 borough map)",
+   "slice": 2,
+   "width": 12,
+   "surface": "gravel",
+   "pts": [
+    [
+     -250,
+     -412
+    ],
+    [
+     -104,
+     -412
+    ]
+   ]
+  },
+  {
+   "id": "usk-east",
+   "name": "Usk Street",
+   "exists": "R H-055",
+   "place": "A",
+   "slice": 3,
+   "width": 12,
+   "surface": "gravel",
+   "pts": [
+    [
+     -104,
+     -412
+    ],
+    [
+     48,
+     -412
+    ]
+   ]
+  },
+  {
+   "id": "eden",
+   "name": "Eden Street",
+   "exists": "R H-064; T 09 (large residences of 1889 to 1910 in Eden Street)",
+   "place": "A",
+   "slice": 3,
+   "width": 12,
+   "surface": "gravel",
+   "pts": [
+    [
+     -230,
+     -214
+    ],
+    [
+     48,
+     -214
+    ]
+   ]
+  },
+  {
+   "id": "ribble",
+   "name": "Ribble Street",
+   "exists": "R H-011, H-064; T 02 (the men of 17 Aug 1914 went 'round the Ribble Street corner to the station')",
+   "place": "A",
+   "slice": 3,
+   "width": 12,
+   "surface": "gravel",
+   "pts": [
+    [
+     -230,
+     -280
+    ],
+    [
+     48,
+     -280
+    ]
+   ]
+  },
+  {
+   "id": "dee",
+   "name": "Dee Street",
+   "exists": "R H-011",
+   "place": "A",
+   "slice": 3,
+   "width": 12,
+   "surface": "gravel",
+   "pts": [
+    [
+     -230,
+     -346
+    ],
+    [
+     48,
+     -346
+    ]
+   ]
+  },
+  {
+   "id": "humber",
+   "name": "Humber Street",
+   "exists": "R H-004, H-015; T 02 ('a dense sea of heads in Humber street', 17 Aug 1914)",
+   "place": "A",
+   "slice": 3,
+   "width": 14,
+   "surface": "gravel",
+   "pts": [
+    [
+     48,
+     -148
+    ],
+    [
+     48,
+     -420
+    ]
+   ],
+   "note": "The street is laid in slice 3 so the east ends of the cross streets meet something; the station comes in slice 5."
+  },
+  {
+   "id": "hill-road",
+   "name": "(back road, no name)",
+   "exists": "T 06 (a 'West Town Belt' with a house on it and a county road beyond, Aug 1914)",
+   "place": "A (the belt's line was not found)",
+   "slice": 2,
+   "width": 6,
+   "surface": "gravel, the water channel down the middle in places (T 06)",
+   "pts": [
+    [
+     -250,
+     -412
+    ],
+    [
+     -292,
+     -380
+    ],
+    [
+     -332,
+     -300
+    ],
+    [
+     -350,
+     -200
+    ],
+    [
+     -346,
+     -100
+    ],
+    [
+     -338,
+     -45
+    ],
+    [
+     -330,
+     0
+    ],
+    [
+     -320,
+     78
+    ],
+    [
+     -282,
+     118
+    ]
+   ],
+   "note": "The loop that lets the player leave by one street and come back by another. Crosses the valley floor at (-338, -45): the south-west line (slice 5) and the creek (slice 6) cross it there, with a farm crossing and a plank bridge."
+  },
+  {
+   "id": "inland-road",
+   "name": "(inland road to Weston)",
+   "exists": "R MOOD 2.7 and 3 (the inland road); H-058 (quarries near Weston); T 06 (Weston 5 km; inland county roads of gravel)",
+   "place": "A",
+   "slice": 2,
+   "width": 7,
+   "surface": "gravel",
+   "pts": [
+    [
+     -160,
+     118
+    ],
+    [
+     -282,
+     118
+    ],
+    [
+     -360,
+     134
+    ],
+    [
+     -450,
+     118
+    ],
+    [
+     -530,
+     92
+    ],
+    [
+     -560,
+     80
+    ]
+   ],
+   "note": "Same line as pull request 92's inland road as far as x -247."
+  },
+  {
+   "id": "itchen-west",
+   "name": "Itchen Street",
+   "exists": "R H-050, H-053",
+   "place": "A",
+   "slice": 6,
+   "width": 12,
+   "surface": "gravel",
+   "pts": [
+    [
+     -159,
+     -68
+    ],
+    [
+     -200,
+     -68
+    ]
+   ],
+   "note": "Ends at the Gardens gates. Leaves the circuit's west leg: one new Race barricade."
+  },
+  {
+   "id": "south-road",
+   "name": "(main south road)",
+   "exists": "T 06 (Newborough, a private township against the borough line, touched 'the main south road', 1911)",
+   "place": "A",
+   "slice": 11,
+   "width": 7,
+   "surface": "gravel, an open ditch beside it (T 06)",
+   "pts": [
+    [
+     -152,
+     204
+    ],
+    [
+     -170,
+     240
+    ],
+    [
+     -215,
+     280
+    ],
+    [
+     -290,
+     312
+    ],
+    [
+     -360,
+     338
+    ],
+    [
+     -400,
+     356
+    ]
+   ]
+  },
+  {
+   "id": "station-yard-road",
+   "name": "(station forecourt)",
+   "exists": "R H-041 (taxis at the station); T 05 (road approach to the station, 1915)",
+   "place": "A",
+   "slice": 5,
+   "width": 17,
+   "surface": "gravel",
+   "pts": [
+    [
+     63.5,
+     -330
+    ],
+    [
+     63.5,
+     -210
+    ]
+   ]
+  }
+ ],
+ "gates": [
+  {
+   "id": "north-drove",
+   "at": [
+    -152,
+    -605
+   ],
+   "kind": "stock on the road, over a crest",
+   "exists": "R MOOD 3 (droving, D), H-065",
+   "slice": 2
+  },
+  {
+   "id": "inland-drove",
+   "at": [
+    -530,
+    92
+   ],
+   "kind": "stock on the road on Tuesday morning, a closed gate on other days",
+   "exists": "R H-065 (Waiareka sale, Tuesday), MOOD 3",
+   "slice": 2
+  },
+  {
+   "id": "south-crest",
+   "at": [
+    -366,
+    341
+   ],
+   "kind": "five-bar gate over a crest",
+   "exists": "A",
+   "slice": 11
+  },
+  {
+   "id": "cliff-top",
+   "at": [
+    20,
+    290
+   ],
+   "kind": "post-and-wire fence along the cliff top, sea beyond",
+   "exists": "A (MOOD 2.8, D, has the bay below the cape)",
+   "slice": 7
+  }
+ ],
+ "areas": [
+  {
+   "id": "north-end",
+   "name": "North End: cottages and villas on half-filled blocks",
+   "rect": [
+    -230,
+    -445,
+    34,
+    -160
+   ],
+   "exists": "T 06 (the populous north end, 'many big residences'); T 09 (house kinds); R MOOD 2.5, H-031 (colours)",
+   "place": "A",
+   "slice": 3
+  },
+  {
+   "id": "north-belt",
+   "name": "North Town Belt",
+   "rect": [
+    -260,
+    -475,
+    34,
+    -445
+   ],
+   "exists": "T 06 (a named place with houses, 1881 to 1894; 'Town Belt, Oamaru' 1915-16)",
+   "place": "A (its line was not found)",
+   "slice": 3
+  },
+  {
+   "id": "north-road-houses",
+   "name": "Beyond the belt: houses along the North Road",
+   "rect": [
+    -150,
+    -570,
+    -62,
+    -478
+   ],
+   "exists": "T 06 (the built-up town ran past the borough line on the north; six-room houses to let on the North Road, 1913)",
+   "place": "A",
+   "slice": 3
+  },
+  {
+   "id": "station-yard",
+   "name": "Station yard, on the foreshore",
+   "rect": [
+    70,
+    -420,
+    124,
+    -176
+   ],
+   "exists": "R H-004, H-015; T 05 (yard described 29 Dec 1916; 1914 inferred)",
+   "place": "A",
+   "slice": 5
+  },
+  {
+   "id": "gardens",
+   "name": "Public Gardens",
+   "rect": [
+    -310,
+    -60,
+    -200,
+    70
+   ],
+   "exists": "R H-056",
+   "place": "A",
+   "slice": 6
+  },
+  {
+   "id": "newborough",
+   "name": "South side: Newborough, a few houses",
+   "rect": [
+    -300,
+    236,
+    -165,
+    330
+   ],
+   "exists": "T 06 (a private township against the borough line on the main south road; borough water and gas, an open drain, Aug 1914)",
+   "place": "A (the compass side is the research's own inference)",
+   "slice": 11
+  }
+ ],
+ "paddocks": [
+  {
+   "id": "p-north-west",
+   "rect": [
+    -260,
+    -640,
+    -180,
+    -480
+   ],
+   "use": "pasture",
+   "slice": 2
+  },
+  {
+   "id": "p-north-east",
+   "rect": [
+    -55,
+    -640,
+    60,
+    -480
+   ],
+   "use": "stubble in February and March, crop before",
+   "slice": 2
+  },
+  {
+   "id": "p-far-north",
+   "rect": [
+    -560,
+    -640,
+    -270,
+    -440
+   ],
+   "use": "rough grazing; homestead",
+   "slice": 2
+  },
+  {
+   "id": "p-hill-north",
+   "rect": [
+    -560,
+    -430,
+    -362,
+    -220
+   ],
+   "use": "pasture, sheep",
+   "slice": 2
+  },
+  {
+   "id": "p-hill-mid",
+   "rect": [
+    -560,
+    -210,
+    -362,
+    -70
+   ],
+   "use": "stubble and stooks in February; homestead",
+   "slice": 2
+  },
+  {
+   "id": "p-inland",
+   "rect": [
+    -560,
+    142,
+    -292,
+    300
+   ],
+   "use": "pasture, a few cattle",
+   "slice": 2
+  },
+  {
+   "id": "p-south-slope",
+   "rect": [
+    -282,
+    128,
+    -170,
+    228
+   ],
+   "use": "tussock and rough grazing",
+   "slice": 2
+  }
+ ],
+ "belts": [
+  {
+   "id": "belt-homestead-n",
+   "pts": [
+    [
+     -325,
+     -500
+    ],
+    [
+     -325,
+     -542
+    ],
+    [
+     -278,
+     -542
+    ]
+   ],
+   "slice": 2
+  },
+  {
+   "id": "belt-homestead-w",
+   "pts": [
+    [
+     -478,
+     -70
+    ],
+    [
+     -478,
+     -112
+    ],
+    [
+     -432,
+     -112
+    ]
+   ],
+   "slice": 2
+  },
+  {
+   "id": "belt-town-north",
+   "pts": [
+    [
+     -250,
+     -460
+    ],
+    [
+     30,
+     -460
+    ]
+   ],
+   "slice": 3
+  }
+ ],
+ "paddockNote": "exists: R MOOD 3 (wire fences and gates, D; what grew on the downs is U), H-057 (gorse, verified for New Zealand and Otago in general), H-066 (stooks and harvest), H-065. place: A. A fence runs along every paddock edge with a gate where it meets a road; gorse along the road sides. Shelter belts only at homesteads (MOOD 3, U: generic allowed) and one tree row on the town belt.",
+ "landmarks": [
+  {
+   "id": "st-pauls",
+   "name": "St Paul's Presbyterian Church",
+   "at": [
+    -40,
+    -174
+   ],
+   "h": 16,
+   "exists": "R H-054 (Coquet Street; no tower, tourelle with slated spire)",
+   "place": "A (which side of Thames Street is not in the source)",
+   "slice": 3,
+   "seenFrom": "Coquet Street, Thames Street north of the memorial"
+  },
+  {
+   "id": "brewery",
+   "name": "North Otago Brewery",
+   "at": [
+    -68,
+    -313
+   ],
+   "h": 18,
+   "exists": "R H-011 (block between Ribble and Dee Streets, working until 1915)",
+   "place": "A (which side of Thames Street is not in the source)",
+   "slice": 3,
+   "seenFrom": "Thames Street looking north"
+  },
+  {
+   "id": "st-patricks",
+   "name": "St Patrick's (no main dome in 1914)",
+   "at": [
+    -290,
+    -420
+   ],
+   "h": 17,
+   "exists": "R H-055 (head of Usk Street; portico and two front domes 1903)",
+   "place": "A",
+   "slice": 3,
+   "seenFrom": "Usk Street, the back road"
+  },
+  {
+   "id": "big-house",
+   "name": "Large stone house in grounds (after Casa Nova, 1861)",
+   "at": [
+    -205,
+    -520
+   ],
+   "h": 9,
+   "exists": "T 09 (Casa Nova, two storeys of stone, then a rural property just north of the town boundary; Heritage NZ 9261)",
+   "place": "A",
+   "slice": 3,
+   "seenFrom": "the North Road"
+  },
+  {
+   "id": "baths",
+   "name": "Public Baths (opened 30 Jan 1908)",
+   "at": [
+    -179,
+    -126
+   ],
+   "h": 4,
+   "exists": "T 10 (Severn Street, on Takaro Park; basin 75 x 40 ft, open to the sky, a high close fence, an office at the entrance; shut in winter)",
+   "place": "A (which side of Severn Street and the cross streets are not in the source)",
+   "slice": 6,
+   "seenFrom": "Turn 4 and the Severn Street leg"
+  },
+  {
+   "id": "st-lukes",
+   "name": "St Luke's Anglican Church (spire of 1913, 127 ft)",
+   "at": [
+    -181,
+    -84
+   ],
+   "h": 38.7,
+   "exists": "R H-053 (Tees and Itchen Streets); T 02 (the men of 17 Aug 1914 marched past it)",
+   "place": "A (the game's Severn Street stands where Tees Street does, one street west of Thames; the site is a strip 20 m deep)",
+   "slice": 6,
+   "seenFrom": "the whole west leg, Thames Street, the summit road"
+  },
+  {
+   "id": "rotunda",
+   "name": "Band rotunda (octagonal, 1912-13)",
+   "at": [
+    -255,
+    5
+   ],
+   "h": 7,
+   "exists": "R H-056",
+   "place": "A",
+   "slice": 6,
+   "seenFrom": "the Gardens gates"
+  },
+  {
+   "id": "creek-parapet",
+   "name": "Creek culvert parapet, west side of Severn Street",
+   "at": [
+    -164,
+    -97
+   ],
+   "h": 1.2,
+   "exists": "A (inferred from one phrase of 1912 in H-022, 'the run down Severn Street to the bridge', and T 10: a creek near the baths)",
+   "place": "A",
+   "slice": 6,
+   "seenFrom": "the Severn Street leg"
+  },
+  {
+   "id": "station",
+   "name": "Railway station (1900), platform, a dock platform at each end",
+   "at": [
+    78,
+    -270
+   ],
+   "h": 7,
+   "exists": "R H-004, H-015; T 05 (long gabled verandah on turned posts; dock platforms 1916, 1914 inferred)",
+   "place": "A",
+   "slice": 5,
+   "seenFrom": "Humber Street"
+  },
+  {
+   "id": "signal-cabin",
+   "name": "Signal cabin, south end of the loop",
+   "at": [
+    90,
+    -195
+   ],
+   "h": 6,
+   "exists": "T 05 (interlocked 1907 to 1910; cabin in the 1916 description, 1914 inferred)",
+   "place": "A",
+   "slice": 5,
+   "seenFrom": "Humber Street, Coquet Street east"
+  },
+  {
+   "id": "goods-shed",
+   "name": "Goods shed, on a dead-end track off the third loop",
+   "at": [
+    109,
+    -205
+   ],
+   "h": 6,
+   "exists": "T 05 (1916, 1914 inferred; a fire in the goods shed 16 Jul 1914)",
+   "place": "A",
+   "slice": 5,
+   "seenFrom": "Coquet Street east, across the line"
+  },
+  {
+   "id": "gasworks",
+   "name": "Gasworks: two gasometers, retort house",
+   "at": [
+    113,
+    -190
+   ],
+   "h": 12,
+   "exists": "R H-009 (two gasometers by 1878); T 05 (reached only across railway land, at the foot of Coquet Street, 1909); T 02 ('the gasworks bridge', 17 Aug 1914)",
+   "place": "A (site unverified, MOOD 2.7)",
+   "slice": 5,
+   "seenFrom": "Thames Street north, Coquet Street east"
+  },
+  {
+   "id": "engine-shed",
+   "name": "Engine shed (four roads), turntable, coal, a track to the beach",
+   "at": [
+    108,
+    -385
+   ],
+   "h": 7,
+   "exists": "T 05 (1916 and 1918; in use Jan 1912; 1914 layout inferred)",
+   "place": "A",
+   "slice": 5,
+   "seenFrom": "Humber Street north"
+  },
+  {
+   "id": "woollen-factory",
+   "name": "Old woollen factory (1884) on the cliff",
+   "at": [
+    128,
+    -520
+   ],
+   "h": 14,
+   "exists": "T 06 (just north of the town boundary, between the railway and the coast; the Spey Street mill is 1918-20 and must not be built)",
+   "place": "A",
+   "slice": 4,
+   "seenFrom": "the North Road, the station"
+  },
+  {
+   "id": "north-mole",
+   "name": "North mole and Holmes Wharf (1907), with a track",
+   "at": [
+    155,
+    -165
+   ],
+   "h": 3,
+   "exists": "R H-018, H-073",
+   "place": "A",
+   "slice": 7,
+   "seenFrom": "the quay, Sumpter Wharf"
+  },
+  {
+   "id": "moorings",
+   "name": "Fishing boats and yachts at moorings",
+   "at": [
+    150,
+    -70
+   ],
+   "h": 6,
+   "exists": "R H-061",
+   "place": "A",
+   "slice": 7,
+   "seenFrom": "the quay, Sumpter Wharf"
+  },
+  {
+   "id": "goods-office",
+   "name": "NZR goods office (the first station) and the old yard",
+   "at": [
+    70,
+    140
+   ],
+   "h": 6,
+   "exists": "R H-015 (foot of Wansbeck Street); T 05 (second yard at the old station, 1916)",
+   "place": "A",
+   "slice": 12,
+   "seenFrom": "the quay climb"
+  },
+  {
+   "id": "homestead-n",
+   "name": "Farm house with its yard (generic)",
+   "at": [
+    -300,
+    -520
+   ],
+   "h": 8,
+   "exists": "R MOOD 3 (D); T 09 (4 to 6 rooms; stable, byre, shed, woolshed)",
+   "place": "A",
+   "slice": 2,
+   "seenFrom": "the North Road"
+  },
+  {
+   "id": "homestead-w",
+   "name": "Farm house with its yard (generic)",
+   "at": [
+    -455,
+    -90
+   ],
+   "h": 8,
+   "exists": "R MOOD 3 (D); T 09",
+   "place": "A",
+   "slice": 2,
+   "seenFrom": "the back road"
+  }
+ ],
+ "rail": {
+  "keep": "Segments 2 to 4 of MAIN_LINE_SEGMENTS as they are: x 95 from z -178 to -129, the R25 curve, and z -104 from x 70 to -196 with both level crossings. The harbour link and the harbour line as they are.",
+  "north": {
+   "slice": 5,
+   "pts": [
+    [
+     95,
+     -129
+    ],
+    [
+     95,
+     -440
+    ],
+    [
+     103,
+     -520
+    ],
+    [
+     128,
+     -600
+    ],
+    [
+     170,
+     -680
+    ],
+    [
+     205,
+     -730
+    ]
+   ],
+   "exists": "R H-015; T 05, T 06 (the line runs north between the road and the coast)",
+   "place": "A",
+   "note": "Replaces segments 0 and 1 (the stub that turns west to (30, -198)). Straight through the station, then a wide curve round the cliff point, out of sight behind the old woollen factory. Needs the land of slice 4 under it: today everything east of x 107 and north of z -256 is sea or nothing."
+  },
+  "loops": {
+   "slice": 5,
+   "tracks": [
+    {
+     "x": 99.2,
+     "z1": -345,
+     "z2": -195,
+     "what": "crossing loop"
+    },
+    {
+     "x": 103.4,
+     "z1": -335,
+     "z2": -205,
+     "what": "loop"
+    },
+    {
+     "x": 107.6,
+     "z1": -325,
+     "z2": -215,
+     "what": "loop, with the dead-end track south to the goods shed and gasworks"
+    }
+   ],
+   "exists": "T 05 (crossing loop and four more loops opposite the station, 1916; 1914 inferred)",
+   "note": "Three of the five are drawn; the crossing loop carries a standing train."
+  },
+  "southWest": {
+   "slice": 5,
+   "pts": [
+    [
+     -196,
+     -104
+    ],
+    [
+     -250,
+     -96
+    ],
+    [
+     -300,
+     -70
+    ],
+    [
+     -420,
+     10
+    ],
+    [
+     -500,
+     44
+    ],
+    [
+     -560,
+     60
+    ]
+   ],
+   "exists": "A (H-020 only says the Ngapara branch leaves at Waiareka Junction, south and outside the map)",
+   "place": "A",
+   "note": "Replaces segments 5 and 6. Climbs the valley in a shallow cutting and leaves behind the south spur; a farm crossing on the back road at about (-338, -45) and a low bridge over the creek at about (-350, -37)."
+  }
+ },
+ "creek": {
+  "slice": 6,
+  "pts": [
+   [
+    -560,
+    20
+   ],
+   [
+    -430,
+    -8
+   ],
+   [
+    -330,
+    -44
+   ],
+   [
+    -300,
+    -20
+   ],
+   [
+    -250,
+    -6
+   ],
+   [
+    -214,
+    -44
+   ],
+   [
+    -209,
+    -86
+   ],
+   [
+    -200,
+    -97
+   ],
+   [
+    -164,
+    -97
+   ]
+  ],
+  "exists": "R H-048, H-016 (Oamaru Creek at Thames Street); T 10 (a creek near the Severn Street baths); T 05 (the line follows the north side of the lagoon)",
+  "place": "A",
+  "note": "Shown from the valley through the Gardens to the west side of Severn Street, where it goes under the street. It is not shown between Severn Street and Thames Street or east of it: that ground is inside the circuit and its frozen 9 m strip, and east of Thames Street the stone blocks leave no room."
+ },
+ "coast": {
+  "now": [
+   [
+    107,
+    -256
+   ],
+   [
+    107,
+    304
+   ]
+  ],
+  "north": {
+   "slice": 4,
+   "pts": [
+    [
+     107,
+     -172.5
+    ],
+    [
+     126,
+     -178
+    ],
+    [
+     128,
+     -230
+    ],
+    [
+     126,
+     -400
+    ],
+    [
+     136,
+     -450
+    ],
+    [
+     158,
+     -540
+    ],
+    [
+     200,
+     -640
+    ],
+    [
+     250,
+     -740
+    ]
+   ],
+   "exists": "T 06 (low eroding cliff north of the harbour, railway behind it); T 05 (a siding moved landwards as the sea ate the shore, 1903; a track down to the beach)",
+   "place": "A"
+  },
+  "south": {
+   "slice": 7,
+   "pts": [
+    [
+     107,
+     222.5
+    ],
+    [
+     106,
+     250
+    ],
+    [
+     92,
+     285
+    ],
+    [
+     50,
+     310
+    ],
+    [
+     -40,
+     330
+    ],
+    [
+     -150,
+     372
+    ],
+    [
+     -280,
+     430
+    ],
+    [
+     -400,
+     520
+    ]
+   ],
+   "exists": "A (the real cape is a headland; MOOD 2.8, D, has the bay and the breakwater below it)",
+   "place": "A"
+  },
+  "mole": {
+   "slice": 7,
+   "pts": [
+    [
+     126,
+     -180
+    ],
+    [
+     155,
+     -165
+    ],
+    [
+     178,
+     -142
+    ]
+   ],
+   "exists": "R H-018, H-073",
+   "place": "A"
+  }
+ },
+ "reservations": "Slice 1a checks pull request 92's fences, hedges and houses against every road (its width plus 4 m each side), area, landmark and rail line above, so that nothing merged now stands where a later slice builds.",
+ "plots": [
+  {
+   "id": "reserve-e",
+   "kind": "grazing reserve",
+   "name": "Town grazing reserve with a water trough: house cows",
+   "rect": [
+    -20,
+    -272,
+    38,
+    -222
+   ],
+   "exists": "T 07 (Oamaru Mail, 4 Apr 1914: cows on 'the reserve on the east side of Eden street', a trough in 'Reserve E', ground worn by 'the continuous treading of the cattle')",
+   "place": "A (the game's Eden Street runs east to west; the reserve is put at its east end)",
+   "slice": 3
+  },
+  {
+   "id": "gardens-horse-paddock",
+   "kind": "horse paddock",
+   "name": "'The horse paddock' in the Gardens: in 1914 a cleared corner with new swings",
+   "rect": [
+    -308,
+    28,
+    -284,
+    60
+   ],
+   "exists": "T PG (Oamaru Mail, 15 Nov 1913: 'the site known as the horse paddock for swings, etc.')",
+   "place": "A",
+   "slice": 6
+  },
+  {
+   "id": "hp-dee-west",
+   "kind": "horse paddock",
+   "name": "Horse paddock on an empty section",
+   "rect": [
+    -222,
+    -338,
+    -170,
+    -288
+   ],
+   "exists": "T 06 (half-filled outer blocks with horse paddocks between: the research's inference); T 10 (1907: 'the Corporation paddock behind Mr Waddell's shop', 'the paddock near Dr Wait's': paddocks inside the town)",
+   "place": "A",
+   "slice": 3
+  },
+  {
+   "id": "hp-usk-east",
+   "kind": "horse paddock",
+   "name": "Horse paddock on an empty section",
+   "rect": [
+    -10,
+    -404,
+    38,
+    -354
+   ],
+   "exists": "T 06; T 10 (as the row above)",
+   "place": "A",
+   "slice": 3
+  },
+  {
+   "id": "hp-farm-n",
+   "kind": "horse paddock",
+   "name": "Farm horse paddock, beside the yard",
+   "rect": [
+    -322,
+    -495,
+    -272,
+    -455
+   ],
+   "exists": "T 09 (farms advertised with a stable, 1913 to 1915: working horses kept)",
+   "place": "A",
+   "slice": 2
+  },
+  {
+   "id": "hp-farm-w",
+   "kind": "horse paddock",
+   "name": "Farm horse paddock, beside the yard",
+   "rect": [
+    -428,
+    -112,
+    -385,
+    -68
+   ],
+   "exists": "T 09 (as above)",
+   "place": "A",
+   "slice": 2
+  },
+  {
+   "id": "orchard-big-house",
+   "kind": "orchard",
+   "name": "Orchard of the large stone house",
+   "rect": [
+    -252,
+    -548,
+    -218,
+    -512
+   ],
+   "exists": "T 09 (a ten-room stone house on 2 acres with a 1-acre orchard 'in full bearing', Oamaru, Oct 1913); T PG (pear trees in bloom in gardens near Oamaru, Sep 1912)",
+   "place": "A",
+   "slice": 3
+  },
+  {
+   "id": "market-garden",
+   "kind": "market garden",
+   "name": "Market garden on the valley flat (generic, no name)",
+   "rect": [
+    -420,
+    30,
+    -342,
+    100
+   ],
+   "exists": "A (market gardens at Oamaru were looked for tonight and not found)",
+   "place": "A",
+   "slice": 6
+  },
+  {
+   "id": "pond-farm-n",
+   "kind": "pond",
+   "name": "Farm pond (a dammed hollow)",
+   "at": [
+    -345,
+    -505
+   ],
+   "r": 9,
+   "exists": "A",
+   "place": "A",
+   "slice": 2
+  },
+  {
+   "id": "pond-farm-w",
+   "kind": "pond",
+   "name": "Farm pond (a dammed gully)",
+   "at": [
+    -440,
+    -50
+   ],
+   "r": 8,
+   "exists": "A",
+   "place": "A",
+   "slice": 2
+  },
+  {
+   "id": "pond-gardens",
+   "kind": "pond",
+   "name": "Pond in the Public Gardens: two white swans, a weeping willow",
+   "at": [
+    -270,
+    40
+   ],
+   "r": 10,
+   "exists": "T PG (Oamaru Mail, 6 Sep 1912: 'the pond on which the two white swans disport themselves')",
+   "place": "A",
+   "slice": 6
+  },
+  {
+   "id": "creek-watering",
+   "kind": "pond",
+   "name": "Watering place where the back road crosses the creek",
+   "at": [
+    -336,
+    -40
+   ],
+   "r": 5,
+   "exists": "A",
+   "place": "A",
+   "slice": 6
+  },
+  {
+   "id": "plantation-reclamation",
+   "kind": "plantation",
+   "name": "Beautifying Society's plantation on the reclamation",
+   "rect": [
+    106,
+    -470,
+    126,
+    -428
+   ],
+   "exists": "T PG (Oamaru Mail, 15 Nov 1913: 'the Society's plantation on the reclamation')",
+   "place": "A (on the new north foreshore of slice 4)",
+   "slice": 4
+  }
+ ],
+ "plotNote": "Horse paddocks, gardens and ponds (Gilles, 24 Dec 18:38). Fenced with post and wire like every paddock, with a gate on the road side. Vegetable plots, fruit trees, fowl runs and sheds on house lots are not rows here: the yard rule of section 2.5 places them on every lot. 'today: file PG' is `evidence/paddocks-gardens-ponds.md`."
 }

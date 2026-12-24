@@ -2,51 +2,85 @@
 
 | # | Landmark | Game position (x, z) | Height | That it existed in 1914 | Its place in the game | Slice | Closes the view from |
 |---|---|---|---|---|---|---|---|
-| 1 | St Paul's Presbyterian Church | -205, -170 | 16 m | repo: H-054 (Coquet Street; no tower, tourelle with slated spire) | assumed | 3 | Turn 4, the Severn Street leg |
+| 1 | St Paul's Presbyterian Church | -40, -174 | 16 m | repo: H-054 (Coquet Street; no tower, tourelle with slated spire) | assumed (which side of Thames Street is not in the source) | 3 | Coquet Street, Thames Street north of the memorial |
 | 2 | North Otago Brewery | -68, -313 | 18 m | repo: H-011 (block between Ribble and Dee Streets, working until 1915) | assumed (which side of Thames Street is not in the source) | 3 | Thames Street looking north |
-| 3 | St Patrick's (no main dome in 1914) | -262, -412 | 17 m | repo: H-055 (head of Usk Street; portico and two front domes 1903) | assumed | 3 | Usk Street, the back road |
-| 4 | St Luke's Anglican Church (spire of 1913, 127 ft) | -181, -84 | 38.7 m | repo: H-053 (Tees and Itchen Streets); T 02 (the men of 17 Aug 1914 marched past it) | assumed (the game's Severn Street stands where Tees Street does, one street west of Thames) | 6 | the whole west leg, Thames Street north, the summit road |
-| 5 | Band rotunda (octagonal, 1912-13) | -255, 5 | 7 m | repo: H-056 | assumed | 6 | the Gardens gates |
-| 6 | Thames Street Bridge parapets (stone arch, 40 m wide) | -104, -97 | 1.2 m | repo: H-048 | assumed | 6 | the Itchen corner and the level crossing |
-| 7 | Severn Street bridge parapets | -152, -97 | 1.2 m | repo: H-022 ('the run down Severn Street to the bridge', 1912) | assumed | 6 | the Severn Street leg |
-| 8 | Railway station (1900) and platform | 78, -270 | 7 m | repo: H-004, H-015; T 05 (long gabled verandah on turned posts) | assumed | 4 | Humber Street, the quay looking north |
-| 9 | Station footbridge (1908) | 98, -215 | 6.5 m | repo: H-015, H-017; T 05 (built 1908; five tracks pass under it, 1916) | assumed | 4 | Humber Street |
-| 10 | Signal cabin, south end of the loop | 90, -195 | 6 m | today's research: file 05 (interlocking Dec 1907; cabin in the 1916 description) | assumed | 4 | the quay looking north |
-| 11 | Goods shed | 84, -168 | 6 m | today's research: file 05 (goods shed across the line of Coquet Street, 1916) | assumed | 4 | Coquet Street east |
-| 12 | Gasworks: two gasometers, retort house | 66, -186 | 12 m | repo: H-009 (two gasometers by 1878); T 05 (sidings to the gas works, 1916) | assumed (site unverified, MOOD 2.7) | 4 | Thames Street north, the quay |
-| 13 | Engine shed (four roads), turntable, coal, water tank | 108, -385 | 7 m | today's research: file 05 (1916 description of the north end) | assumed | 4 | Humber Street north |
-| 14 | Old woollen factory (1884) on the cliff | 128, -520 | 14 m | today's research: file 06 (just north of the town boundary, between the railway and the coast; the Spey Street mill is 1918-20 and must not be built) | assumed | 7 | the North Road, the station |
-| 15 | North mole and Holmes Wharf (1907), with a track | 185, -138 | 3 m | repo: H-018, H-073 | assumed | 7 | the quay, Sumpter Wharf |
+| 3 | St Patrick's (no main dome in 1914) | -290, -420 | 17 m | repo: H-055 (head of Usk Street; portico and two front domes 1903) | assumed | 3 | Usk Street, the back road |
+| 4 | Large stone house in grounds (after Casa Nova, 1861) | -205, -520 | 9 m | today: file 09 (Casa Nova, two storeys of stone, then a rural property just north of the town boundary; Heritage NZ 9261) | assumed | 3 | the North Road |
+| 5 | Public Baths (opened 30 Jan 1908) | -179, -126 | 4 m | today: file 10 (Severn Street, on Takaro Park; basin 75 x 40 ft, open to the sky, a high close fence, an office at the entrance; shut in winter) | assumed (which side of Severn Street and the cross streets are not in the source) | 6 | Turn 4 and the Severn Street leg |
+| 6 | St Luke's Anglican Church (spire of 1913, 127 ft) | -181, -84 | 38.7 m | repo: H-053 (Tees and Itchen Streets); today: file 02 (the men of 17 Aug 1914 marched past it) | assumed (the game's Severn Street stands where Tees Street does, one street west of Thames; the site is a strip 20 m deep) | 6 | the whole west leg, Thames Street, the summit road |
+| 7 | Band rotunda (octagonal, 1912-13) | -255, 5 | 7 m | repo: H-056 | assumed | 6 | the Gardens gates |
+| 8 | Creek culvert parapet, west side of Severn Street | -164, -97 | 1.2 m | assumed (inferred from one phrase of 1912 in H-022, 'the run down Severn Street to the bridge', and T 10: a creek near the baths) | assumed | 6 | the Severn Street leg |
+| 9 | Railway station (1900), platform, a dock platform at each end | 78, -270 | 7 m | repo: H-004, H-015; today: file 05 (long gabled verandah on turned posts; dock platforms 1916, 1914 inferred) | assumed | 5 | Humber Street |
+| 10 | Signal cabin, south end of the loop | 90, -195 | 6 m | today: file 05 (interlocked 1907 to 1910; cabin in the 1916 description, 1914 inferred) | assumed | 5 | Humber Street, Coquet Street east |
+| 11 | Goods shed, on a dead-end track off the third loop | 109, -205 | 6 m | today: file 05 (1916, 1914 inferred; a fire in the goods shed 16 Jul 1914) | assumed | 5 | Coquet Street east, across the line |
+| 12 | Gasworks: two gasometers, retort house | 113, -190 | 12 m | repo: H-009 (two gasometers by 1878); today: file 05 (reached only across railway land, at the foot of Coquet Street, 1909); today: file 02 ('the gasworks bridge', 17 Aug 1914) | assumed (site unverified, MOOD 2.7) | 5 | Thames Street north, Coquet Street east |
+| 13 | Engine shed (four roads), turntable, coal, a track to the beach | 108, -385 | 7 m | today: file 05 (1916 and 1918; in use Jan 1912; 1914 layout inferred) | assumed | 5 | Humber Street north |
+| 14 | Old woollen factory (1884) on the cliff | 128, -520 | 14 m | today: file 06 (just north of the town boundary, between the railway and the coast; the Spey Street mill is 1918-20 and must not be built) | assumed | 4 | the North Road, the station |
+| 15 | North mole and Holmes Wharf (1907), with a track | 155, -165 | 3 m | repo: H-018, H-073 | assumed | 7 | the quay, Sumpter Wharf |
 | 16 | Fishing boats and yachts at moorings | 150, -70 | 6 m | repo: H-061 | assumed | 7 | the quay, Sumpter Wharf |
-| 17 | NZR goods office (the first station) | 70, 140 | 6 m | repo: H-015 (foot of Wansbeck Street); T 05 (second yard at the old station, 1916) | assumed | 10 | the quay climb |
-| 18 | Homestead with shelter belt (generic) | -300, -520 | 8 m | repo: MOOD 3 (D) | assumed | 2 | the North Road |
-| 19 | Homestead with shelter belt (generic) | -455, -90 | 8 m | repo: MOOD 3 (D) | assumed | 2 | the back road |
+| 17 | NZR goods office (the first station) and the old yard | 70, 140 | 6 m | repo: H-015 (foot of Wansbeck Street); today: file 05 (second yard at the old station, 1916) | assumed | 12 | the quay climb |
+| 18 | Farm house with its yard (generic) | -300, -520 | 8 m | repo: MOOD 3 (D); today: file 09 (4 to 6 rooms; stable, byre, shed, woolshed) | assumed | 2 | the North Road |
+| 19 | Farm house with its yard (generic) | -455, -90 | 8 m | repo: MOOD 3 (D); today: file 09 | assumed | 2 | the back road |
 
 | Road | Name on a sign | From, to (x, z) | Length | Width, surface | That it existed | Its line in the game | Slice |
 |---|---|---|---|---|---|---|---|
-| `coquet-east` | Coquet Street | -96.5, -148 to 48, -148 (2 points) | 144 m | 12 m, macadam | repo: H-038, H-054 | assumed | 3 |
-| `coquet-west` | Coquet Street | -160, -148 to -262, -148 (2 points) | 102 m | 12 m, gravel | repo: H-054 | assumed | 3 |
-| `thames-north` | Thames Street | -104, -156 to -104, -430 (2 points) | 274 m | 15 m, macadam to Ribble Street, gravel beyond | repo: H-050, H-064 | assumed | 2 |
-| `north-road` | North Road | -104, -430 to -168, -640 (5 points) | 222 m | 7 m, gravel | today's research: file 06 (address 'North road, Oamaru', 1917) | assumed | 2 |
-| `eden` | Eden Street | -230, -214 to 48, -214 (2 points) | 278 m | 12 m, gravel | repo: H-064 | assumed (order of the cross streets from general knowledge, to check on the 1940 borough map) | 3 |
-| `ribble` | Ribble Street | -230, -280 to 48, -280 (2 points) | 278 m | 12 m, gravel | repo: H-011, H-064 | assumed | 3 |
+| `coquet-east` | Coquet Street | -96.5, -148 to 48, -148 (2 points) | 144 m | 12 m, macadam | repo: H-038 (meets Thames Street at the memorial); today: file 05 (its line runs on to the railway, 1916) | assumed | 3 |
+| `west-street` | (street, no name) | -160, -148 to -230, -148 (2 points) | 70 m | 12 m, gravel | assumed (H-038 has Severn Street itself as the western arm of the memorial junction; nothing names a street here) | assumed | 3 |
+| `upper-street` | (street, no name) | -230, -148 to -230, -412 (2 points) | 264 m | 12 m, gravel | assumed (lead: 'Reed St' in a catalogue caption, qa VISUAL_REF VR-014, not filed) | assumed | 3 |
+| `west-lane` | (lane, no name) | -230, -148 to -348, -152 (3 points) | 120 m | 5 m, earth | assumed | assumed | 3 |
+| `thames-north` | Thames Street | -104, -156 to -104, -430 (2 points) | 274 m | 15 m, metalled, untarred | repo: H-050; today: file 10 (untarred, metalled, from the Monument to the bridge until at least Nov 1914) | assumed | 2 |
+| `north-road` | North Road | -104, -430 to -168, -640 (5 points) | 222 m | 7 m, coarse loose metal | today: file 06 ('North Road' and 'Main North Road', Oct 1913; a county road of coarse unbound metal, red-brown stone, no tar; six-room houses to let on it) | assumed | 2 |
+| `usk-west` | Usk Street | -250, -412 to -104, -412 (2 points) | 146 m | 12 m, gravel | repo: H-055 | assumed (order of the cross streets: Ribble and Dee are neighbours by H-011; the rest from general knowledge, to check on the 1940 borough map) | 2 |
+| `usk-east` | Usk Street | -104, -412 to 48, -412 (2 points) | 152 m | 12 m, gravel | repo: H-055 | assumed | 3 |
+| `eden` | Eden Street | -230, -214 to 48, -214 (2 points) | 278 m | 12 m, gravel | repo: H-064; today: file 09 (large residences of 1889 to 1910 in Eden Street) | assumed | 3 |
+| `ribble` | Ribble Street | -230, -280 to 48, -280 (2 points) | 278 m | 12 m, gravel | repo: H-011, H-064; today: file 02 (the men of 17 Aug 1914 went 'round the Ribble Street corner to the station') | assumed | 3 |
 | `dee` | Dee Street | -230, -346 to 48, -346 (2 points) | 278 m | 12 m, gravel | repo: H-011 | assumed | 3 |
-| `usk` | Usk Street | -250, -412 to 48, -412 (2 points) | 298 m | 12 m, gravel | repo: H-055 | assumed | 3 |
-| `humber` | Humber Street | 48, -148 to 48, -420 (2 points) | 272 m | 14 m, gravel | repo: H-004, H-015 | assumed | 4 |
-| `hill-road` | (back road, no name) | -250, -412 to -270, 118 (9 points) | 579 m | 6 m, earth and gravel, grass down the middle (MOOD 3) | assumed | assumed | 2 |
-| `coquet-lane` | (lane, no name) | -262, -148 to -348, -152 (3 points) | 88 m | 5 m, earth | assumed | assumed | 6 |
-| `inland-road` | (inland road to Weston) | -160, 118 to -560, 80 (6 points) | 409 m | 7 m, gravel | repo: H-058 (quarries inland at Weston), MOOD 2.7; T 06 (Weston 5 km) | assumed | 2 |
+| `humber` | Humber Street | 48, -148 to 48, -420 (2 points) | 272 m | 14 m, gravel | repo: H-004, H-015; today: file 02 ('a dense sea of heads in Humber street', 17 Aug 1914) | assumed | 3 |
+| `hill-road` | (back road, no name) | -250, -412 to -282, 118 (9 points) | 579 m | 6 m, gravel, the water channel down the middle in places (T 06) | today: file 06 (a 'West Town Belt' with a house on it and a county road beyond, Aug 1914) | assumed (the belt's line was not found) | 2 |
+| `inland-road` | (inland road to Weston) | -160, 118 to -560, 80 (6 points) | 409 m | 7 m, gravel | repo: MOOD 2.7 and 3 (the inland road); H-058 (quarries near Weston); today: file 06 (Weston 5 km; inland county roads of gravel) | assumed | 2 |
 | `itchen-west` | Itchen Street | -159, -68 to -200, -68 (2 points) | 41 m | 12 m, gravel | repo: H-050, H-053 | assumed | 6 |
-| `south-road` | (south road) | -152, 204 to -400, 356 (6 points) | 301 m | 7 m, gravel | today's research: file 06 (a small suburb at the south; South Town Belt on the way to the cemetery) | assumed | 9 |
-| `station-yard-road` | (station forecourt) | 63.5, -330 to 63.5, -210 (2 points) | 120 m | 17 m, gravel | repo: H-041 (taxis at the station); T 05 (road approach to the station, 1915) | assumed | 4 |
+| `south-road` | (main south road) | -152, 204 to -400, 356 (6 points) | 301 m | 7 m, gravel, an open ditch beside it (T 06) | today: file 06 (Newborough, a private township against the borough line, touched 'the main south road', 1911) | assumed | 11 |
+| `station-yard-road` | (station forecourt) | 63.5, -330 to 63.5, -210 (2 points) | 120 m | 17 m, gravel | repo: H-041 (taxis at the station); today: file 05 (road approach to the station, 1915) | assumed | 5 |
 
 | Area | Rectangle (x, z) | Size | That it existed | Its place in the game | Slice |
 |---|---|---|---|---|---|
-| North End: houses on half-filled blocks | x -230 to 34, z -445 to -160 | 264 x 285 m | today's research: file 06 (the populous north end, many big residences; a town no bigger than in 1881); R MOOD 2.5 (generic unnamed houses, H-031 colours) | assumed | 3 |
-| North Town Belt | x -260 to 34, z -475 to -445 | 294 x 30 m | today's research: file 06 (named place with houses, 1881-1894; 'Town Belt, Oamaru' 1915-16) | assumed (its line was not found) | 3 |
-| Station yard | x 70 to 122, z -420 to -150 | 52 x 270 m | repo: H-004, H-015; T 05 (yard description of 29 Dec 1916) | assumed | 4 |
-| Public Gardens | x -310 to -200, z -50 to 70 | 110 x 120 m | repo: H-056 | assumed | 6 |
-| South Hill: a few houses | x -300 to -165, z 236 to 330 | 135 x 94 m | today's research: file 06 (only a small suburb at the south); R MOOD 2.5 | assumed | 9 |
-| Paddocks: pasture, stubble, rough grazing, wire fences, gorse | x -560 to -260, z -640 to 400 | 300 x 1040 m | repo: H-057, H-058, H-066, MOOD 3 | assumed | 1 |
+| North End: cottages and villas on half-filled blocks | x -230 to 34, z -445 to -160 | 264 x 285 m | today: file 06 (the populous north end, 'many big residences'); today: file 09 (house kinds); repo: MOOD 2.5, H-031 (colours) | assumed | 3 |
+| North Town Belt | x -260 to 34, z -475 to -445 | 294 x 30 m | today: file 06 (a named place with houses, 1881 to 1894; 'Town Belt, Oamaru' 1915-16) | assumed (its line was not found) | 3 |
+| Beyond the belt: houses along the North Road | x -150 to -62, z -570 to -478 | 88 x 92 m | today: file 06 (the built-up town ran past the borough line on the north; six-room houses to let on the North Road, 1913) | assumed | 3 |
+| Station yard, on the foreshore | x 70 to 124, z -420 to -176 | 54 x 244 m | repo: H-004, H-015; today: file 05 (yard described 29 Dec 1916; 1914 inferred) | assumed | 5 |
+| Public Gardens | x -310 to -200, z -60 to 70 | 110 x 130 m | repo: H-056 | assumed | 6 |
+| South side: Newborough, a few houses | x -300 to -165, z 236 to 330 | 135 x 94 m | today: file 06 (a private township against the borough line on the main south road; borough water and gas, an open drain, Aug 1914) | assumed (the compass side is the research's own inference) | 11 |
 
-New road in all: 3685 m (today: about 2,220 m of streets, 1,161 m of them the circuit).
+| Paddock | Rectangle (x, z) | Use | Slice |
+|---|---|---|---|
+| `p-north-west` | x -260 to -180, z -640 to -480 | pasture | 2 |
+| `p-north-east` | x -55 to 60, z -640 to -480 | stubble in February and March, crop before | 2 |
+| `p-far-north` | x -560 to -270, z -640 to -440 | rough grazing; homestead | 2 |
+| `p-hill-north` | x -560 to -362, z -430 to -220 | pasture, sheep | 2 |
+| `p-hill-mid` | x -560 to -362, z -210 to -70 | stubble and stooks in February; homestead | 2 |
+| `p-inland` | x -560 to -292, z 142 to 300 | pasture, a few cattle | 2 |
+| `p-south-slope` | x -282 to -170, z 128 to 228 | tussock and rough grazing | 2 |
+
+Shelter belts and tree rows: `belt-homestead-n` from -325, -500 to -278, -542; `belt-homestead-w` from -478, -70 to -432, -112; `belt-town-north` from -250, -460 to 30, -460.
+
+exists: R MOOD 3 (wire fences and gates, D; what grew on the downs is U), H-057 (gorse, verified for New Zealand and Otago in general), H-066 (stooks and harvest), H-065. place: A. A fence runs along every paddock edge with a gate where it meets a road; gorse along the road sides. Shelter belts only at homesteads (MOOD 3, U: generic allowed) and one tree row on the town belt.
+
+| Horse paddock, garden or pond | Where (x, z) | Size | That it existed | Its place in the game | Slice |
+|---|---|---|---|---|---|
+| Town grazing reserve with a water trough: house cows (`reserve-e`) | x -20 to 38, z -272 to -222 | 58 x 50 m | today: file 07 (Oamaru Mail, 4 Apr 1914: cows on 'the reserve on the east side of Eden street', a trough in 'Reserve E', ground worn by 'the continuous treading of the cattle') | assumed (the game's Eden Street runs east to west; the reserve is put at its east end) | 3 |
+| 'The horse paddock' in the Gardens: in 1914 a cleared corner with new swings (`gardens-horse-paddock`) | x -308 to -284, z 28 to 60 | 24 x 32 m | today: file PG (Oamaru Mail, 15 Nov 1913: 'the site known as the horse paddock for swings, etc.') | assumed | 6 |
+| Horse paddock on an empty section (`hp-dee-west`) | x -222 to -170, z -338 to -288 | 52 x 50 m | today: file 06 (half-filled outer blocks with horse paddocks between: the research's inference); today: file 10 (1907: 'the Corporation paddock behind Mr Waddell's shop', 'the paddock near Dr Wait's': paddocks inside the town) | assumed | 3 |
+| Horse paddock on an empty section (`hp-usk-east`) | x -10 to 38, z -404 to -354 | 48 x 50 m | today: file 06; today: file 10 (as the row above) | assumed | 3 |
+| Farm horse paddock, beside the yard (`hp-farm-n`) | x -322 to -272, z -495 to -455 | 50 x 40 m | today: file 09 (farms advertised with a stable, 1913 to 1915: working horses kept) | assumed | 2 |
+| Farm horse paddock, beside the yard (`hp-farm-w`) | x -428 to -385, z -112 to -68 | 43 x 44 m | today: file 09 (as above) | assumed | 2 |
+| Orchard of the large stone house (`orchard-big-house`) | x -252 to -218, z -548 to -512 | 34 x 36 m | today: file 09 (a ten-room stone house on 2 acres with a 1-acre orchard 'in full bearing', Oamaru, Oct 1913); today: file PG (pear trees in bloom in gardens near Oamaru, Sep 1912) | assumed | 3 |
+| Market garden on the valley flat (generic, no name) (`market-garden`) | x -420 to -342, z 30 to 100 | 78 x 70 m | assumed (market gardens at Oamaru were looked for tonight and not found) | assumed | 6 |
+| Farm pond (a dammed hollow) (`pond-farm-n`) | -345, -505 | about 18 m across | assumed | assumed | 2 |
+| Farm pond (a dammed gully) (`pond-farm-w`) | -440, -50 | about 16 m across | assumed | assumed | 2 |
+| Pond in the Public Gardens: two white swans, a weeping willow (`pond-gardens`) | -270, 40 | about 20 m across | today: file PG (Oamaru Mail, 6 Sep 1912: 'the pond on which the two white swans disport themselves') | assumed | 6 |
+| Watering place where the back road crosses the creek (`creek-watering`) | -336, -40 | about 10 m across | assumed | assumed | 6 |
+| Beautifying Society's plantation on the reclamation (`plantation-reclamation`) | x 106 to 126, z -470 to -428 | 20 x 42 m | today: file PG (Oamaru Mail, 15 Nov 1913: 'the Society's plantation on the reclamation') | assumed (on the new north foreshore of slice 4) | 4 |
+
+Horse paddocks, gardens and ponds (Gilles, 24 Dec 18:38). Fenced with post and wire like every paddock, with a gate on the road side. Vegetable plots, fruit trees, fowl runs and sheds on house lots are not rows here: the yard rule of section 2.5 places them on every lot. 'today: file PG' is `evidence/paddocks-gardens-ponds.md`.
+
+New road in all: 3948 m (today: about 2,220 m of streets, 1,161 m of them the circuit).
