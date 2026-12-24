@@ -74,15 +74,17 @@ export function cardGeometry(kind: PlantKindId, state: LeafState): THREE.BufferG
   return geo;
 }
 
-const CROWN_SIDES = 6;
-/** What throws the shadow of a kind one metre tall: a three-sided trunk and a six-sided crown, closed. Bare trees keep the trunk. */
+/** Reach of the crown on its way round, as shares of its half width: uneven, so its shadow is that of leaves and not of a nut. */
+const CROWN_LOBES = [1, 0.84, 1.05, 0.9, 1.02, 0.8, 1.04, 0.88];
+const CROWN_SIDES = CROWN_LOBES.length;
+/** What throws the shadow of a kind one metre tall: a three-sided trunk and a crown, both closed. Bare trees keep the trunk. */
 export function shadowGeometry(kind: PlantKindId, state: LeafState): THREE.BufferGeometry {
   const { crown, trunkM, heightM } = PLANT_KINDS[kind];
   const pos: number[] = [];
   const index: number[] = [];
-  const ring = (sides: number, r: number, y: number) => {
+  const ring = (sides: number, r: number, y: number, lobe: (i: number) => number = () => 1) => {
     const first = pos.length / 3;
-    for (let i = 0; i < sides; i++) pos.push(Math.cos((i / sides) * 2 * Math.PI) * r, y, Math.sin((i / sides) * 2 * Math.PI) * r);
+    for (let i = 0; i < sides; i++) pos.push(Math.cos((i / sides) * 2 * Math.PI) * r * lobe(i), y, Math.sin((i / sides) * 2 * Math.PI) * r * lobe(i));
     return first;
   };
   const point = (y: number) => pos.push(0, y, 0) / 3 - 1;
@@ -100,8 +102,8 @@ export function shadowGeometry(kind: PlantKindId, state: LeafState): THREE.Buffe
   }
   if (!bareTop) {
     const h = crown.to - crown.from;
-    const low = ring(CROWN_SIDES, crown.halfWidth, crown.from + h * 0.3);
-    const high = ring(CROWN_SIDES, crown.halfWidth * 0.82, crown.from + h * 0.72);
+    const low = ring(CROWN_SIDES, crown.halfWidth, crown.from + h * 0.3, (i) => CROWN_LOBES[i]);
+    const high = ring(CROWN_SIDES, crown.halfWidth * 0.82, crown.from + h * 0.72, (i) => CROWN_LOBES[(i + 3) % CROWN_SIDES]);
     const foot = point(crown.from);
     const tip = point(crown.to);
     join(CROWN_SIDES, low, high);
