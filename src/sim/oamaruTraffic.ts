@@ -37,6 +37,8 @@ import {
   type CircuitDriver,
   type RoadUserAhead,
 } from './circuitDriving';
+import { createCartWorkshop, rollCart, type BuiltCart } from './cartBodies';
+import { CART_JOINT, CART_KINDS, type CartKind, type CartKindId } from './cartKinds';
 import { createCrossingKeeper } from './crossingKeeper';
 import { crossingHoldSpeed, roadDirZ, roadQueueSpeed, type LevelCrossing } from './railway';
 import { simRng } from './seededRng';
@@ -133,8 +135,7 @@ const SPAWN_CLEAR_M = 7;
 
 /** C-123: measured plan shapes (metres from the actor's origin), see DynamicObstacle.box. */
 export const ACTOR_BOX_SHAPES = {
-  // Horse and cart: horse's nose 3.0 m ahead of the origin, cart tail 2.11 m behind, 1.86 m across.
-  dray: { halfWidth: 0.95, front: 3.05, rear: 2.15 },
+  // Horse and cart: `box` of its row in cartKinds.ts.
   // Rival and parked touring cars: 3.18-3.28 m long, 1.72 m across.
   motorCar: { halfWidth: 0.88, front: 1.68, rear: 1.62 },
   // Loose horse: see looseHorses.ts.
@@ -386,7 +387,7 @@ interface MovingHorseDray {
   group: THREE.Group;
   horseLegs: THREE.Object3D[];
   horseKnees: THREE.Object3D[];
-  cartWheels: THREE.Object3D[];
+  cart: BuiltCart;
   head: THREE.Object3D;
   tail: THREE.Object3D;
   progress: number;
@@ -889,94 +890,25 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   // ---------------------------------------------------------------------------
   // Articulated Parked / Moving Dray
   // ---------------------------------------------------------------------------
-  const createParkedDray = (coatHex: number, cargo: 'grain' | 'milk' | 'bread' = 'grain') => {
+  // The one place that puts horse and cart together: the cart from its row in cartKinds.ts, the horse at CART_JOINT.
+  const cartWorkshop = createCartWorkshop(track);
+  const createParkedDray = (coatHex: number, cartId: CartKindId = 'grain') => {
     const root = new THREE.Group();
     const horseRig = charPool.buildHorse(coatHex, true);
-    horseRig.group.position.set(0, 0, 1.72);
-    root.add(horseRig.group);
-
-    const shaftGeo = track(new THREE.BoxGeometry(0.06, 0.06, 2.0));
-    [-0.39, 0.39].forEach((sx) => {
-      const shaft = new THREE.Mesh(shaftGeo, timberCartMat);
-      shaft.position.set(sx, 0.96, 1.1);
-      root.add(shaft);
-    });
-
-    const bed = new THREE.Mesh(track(new THREE.BoxGeometry(1.56, 0.48, 2.45)), timberCartMat);
-    bed.position.set(0, 0.94, -0.88);
-    bed.castShadow = true;
-    const driverBench = new THREE.Mesh(track(new THREE.BoxGeometry(1.36, 0.14, 0.38)), timberCartMat);
-    driverBench.position.set(0, 1.24, 0.12);
-    driverBench.castShadow = true;
-    const footboard = new THREE.Mesh(track(new THREE.BoxGeometry(1.16, 0.06, 0.28)), timberCartMat);
-    footboard.position.set(0, 0.92, 0.48);
-    root.add(bed, driverBench, footboard);
-
-    if (cargo === 'milk') {
-      const churnMat = track(new THREE.MeshStandardMaterial({ color: 0xc5ccd1, roughness: 0.32, metalness: 0.62 }));
-      const churnGeo = track(new THREE.CylinderGeometry(0.2, 0.22, 0.58, 10));
-      const lidGeo = track(new THREE.CylinderGeometry(0.1, 0.16, 0.1, 8));
-      const spots: [number, number][] = [[-0.38, -0.4], [0.38, -0.4], [-0.38, -1.25], [0.38, -1.25], [0, -0.82]];
-      spots.forEach(([sx, sz]) => {
-        const churn = new THREE.Mesh(churnGeo, churnMat);
-        churn.position.set(sx, 1.48, sz);
-        churn.castShadow = true;
-        const lid = new THREE.Mesh(lidGeo, churnMat);
-        lid.position.set(sx, 1.82, sz);
-        root.add(churn, lid);
-      });
-    } else if (cargo === 'bread') {
-      const crateMat = track(new THREE.MeshStandardMaterial({ color: 0x8a6840, roughness: 0.86 }));
-      const loafMat = track(new THREE.MeshStandardMaterial({ color: 0xc4a36a, roughness: 0.9 }));
-      for (let s = 0; s < 4; s++) {
-        const crate = new THREE.Mesh(track(new THREE.BoxGeometry(0.62, 0.28, 0.48)), crateMat);
-        crate.position.set(s % 2 === 0 ? -0.34 : 0.34, 1.32, s < 2 ? -0.5 : -1.25);
-        crate.castShadow = true;
-        root.add(crate);
-        for (let loaf = 0; loaf < 2; loaf++) {
-          const roll = new THREE.Mesh(track(new THREE.SphereGeometry(0.09, 8, 6)), loafMat);
-          roll.scale.set(1.3, 0.7, 0.9);
-          roll.position.set((s % 2 === 0 ? -0.34 : 0.34) + (loaf === 0 ? -0.12 : 0.12), 1.52, s < 2 ? -0.5 : -1.25);
-          root.add(roll);
-        }
-      }
-    } else {
-      for (let s = 0; s < 5; s++) {
-        const sack = new THREE.Mesh(track(new THREE.BoxGeometry(0.62, 0.36, 0.85)), burlapMat);
-        sack.position.set(s % 2 === 0 ? -0.34 : 0.34, s === 4 ? 1.62 : 1.32, s < 2 ? -0.45 : s < 4 ? -1.32 : -0.9);
-        sack.rotation.y = (s - 1.5) * 0.09;
-        sack.castShadow = true;
-        root.add(sack);
-      }
-    }
-
-    const rimGeo = track(new THREE.TorusGeometry(0.56, 0.05, 8, 22));
-    rimGeo.rotateY(Math.PI / 2);
-    const spokeGeo = track(new THREE.CylinderGeometry(0.022, 0.022, 1.08, 6));
-    const cartWheels: THREE.Group[] = [];
-
-    [-0.88, 0.88].forEach((wx) => {
-      const wGroup = new THREE.Group();
-      wGroup.position.set(wx, 0.61, -0.88);
-      wGroup.add(new THREE.Mesh(rimGeo, ironWheelMat));
-      for (let sp = 0; sp < 6; sp++) {
-        const spoke = new THREE.Mesh(spokeGeo, timberCartMat);
-        spoke.rotation.x = (sp * Math.PI) / 6;
-        wGroup.add(spoke);
-      }
-      root.add(wGroup);
-      cartWheels.push(wGroup);
-    });
-
+    horseRig.group.position.set(0, 0, CART_JOINT.horseZ);
+    const cart = cartWorkshop.build(cartId);
+    root.add(horseRig.group, cart.group);
     return {
       root,
+      cart,
       headPivot: horseRig.headPivot,
       tailPivot: horseRig.tailPivot,
       legPivots: horseRig.legPivots,
       kneePivots: horseRig.kneePivots,
-      cartWheels,
     };
   };
+  const seatCarter = (cart: BuiltCart, preset: HumanPreset, variantIdx: number) =>
+    cart.seat(charPool.buildHuman(preset, variantIdx, { seated: cart.kind.driver.pose === 'sits' }));
 
   // ---------------------------------------------------------------------------
   // High-Definition 1910s Vintage Automobile Builder (Moving & Parked)
@@ -1158,23 +1090,27 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   const citizenStyles: CitizenStyle[] = ['gentleman', 'lady', 'worker', 'constable', 'newsboy'];
 
 
-  const computeDrayGrounding = (x: number, z: number, yaw: number, horseZ = 1.72) => {
+  const computeDrayGrounding = (x: number, z: number, yaw: number, kind: CartKind = CART_KINDS.grain) => {
+    const horseZ = CART_JOINT.horseZ;
+    // The wheels stand on the ground where this kind of cart has them.
+    const wheelX = kind.wheel.x;
+    const axleZ = kind.axle.z;
     const sinY = Math.sin(yaw);
     const cosY = Math.cos(yaw);
     const hC = getRenderedGroundHeight(x, z);
     const hFront = getRenderedGroundHeight(x + horseZ * sinY, z + horseZ * cosY);
-    const rearLX = -0.88 * cosY - 0.88 * sinY;
-    const rearLZ = 0.88 * sinY - 0.88 * cosY;
-    const rearRX = 0.88 * cosY - 0.88 * sinY;
-    const rearRZ = -0.88 * sinY - 0.88 * cosY;
+    const rearLX = -wheelX * cosY + axleZ * sinY;
+    const rearLZ = wheelX * sinY + axleZ * cosY;
+    const rearRX = wheelX * cosY + axleZ * sinY;
+    const rearRZ = -wheelX * sinY + axleZ * cosY;
     const hRearL = getRenderedGroundHeight(x + rearLX, z + rearLZ);
     const hRearR = getRenderedGroundHeight(x + rearRX, z + rearRZ);
     const rearAvg = (hRearL + hRearR) * 0.5;
-    const rotX = THREE.MathUtils.clamp(-Math.atan2(hFront - rearAvg, horseZ + 0.88), -0.18, 0.18);
+    const rotX = THREE.MathUtils.clamp(-Math.atan2(hFront - rearAvg, horseZ - axleZ), -0.18, 0.18);
     const cosPitch = Math.cos(rotX);
     const sinPitch = Math.sin(rotX);
     const rotZ = THREE.MathUtils.clamp(
-      Math.atan2((hRearR - hRearL) / Math.max(0.5, cosPitch), 1.76),
+      Math.atan2((hRearR - hRearL) / Math.max(0.5, cosPitch), wheelX * 2),
       -0.14,
       0.14
     );
@@ -1182,8 +1118,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     const contactOffsetY = (lx: number, lz: number) => lx * sinRoll * cosPitch - lz * sinPitch;
     const y = (
       (hFront - contactOffsetY(0, horseZ)) +
-      (hRearL - contactOffsetY(-0.88, -0.88)) +
-      (hRearR - contactOffsetY(0.88, -0.88))
+      (hRearL - contactOffsetY(-wheelX, axleZ)) +
+      (hRearR - contactOffsetY(wheelX, axleZ))
     ) / 3;
     return { y, rotX, rotZ, hC, hFront, hRearL, hRearR };
   };
@@ -1351,8 +1287,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         yaw: localYaw,
         rotX: closedPose.rotX,
         rotZ: closedPose.rotZ,
-        horseWX: closedWorld.x + Math.sin(closedWorldYaw) * 1.72,
-        horseWZ: closedWorld.z + Math.cos(closedWorldYaw) * 1.72,
+        horseWX: closedWorld.x + Math.sin(closedWorldYaw) * CART_JOINT.horseZ,
+        horseWZ: closedWorld.z + Math.cos(closedWorldYaw) * CART_JOINT.horseZ,
       };
       drayOpen = {
         x: openLocalX,
@@ -1361,8 +1297,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         yaw: openLocalYaw,
         rotX: openPose.rotX,
         rotZ: openPose.rotZ,
-        horseWX: openWorld.x + Math.sin(openWorldYaw) * 1.72,
-        horseWZ: openWorld.z + Math.cos(openWorldYaw) * 1.72,
+        horseWX: openWorld.x + Math.sin(openWorldYaw) * CART_JOINT.horseZ,
+        horseWZ: openWorld.z + Math.cos(openWorldYaw) * CART_JOINT.horseZ,
       };
 
       horseEntry = {
@@ -2024,29 +1960,22 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   // Moving horse drays: grain, the morning milk, and the bakery round.
   const movingDraySpecs: {
     coat: number;
-    cargo: 'grain' | 'milk' | 'bread';
+    cart: CartKindId;
     progress: number;
     speedMps: number;
     laneOffset: number;
     driver: HumanPreset;
     driverVariant: number;
   }[] = [
-    { coat: bayHorseHex, cargo: 'grain', progress: 680, speedMps: 3.1, laneOffset: -2.9, driver: 'worker', driverVariant: 9 },
-    { coat: chestnutHorseHex, cargo: 'milk', progress: 90, speedMps: 2.45, laneOffset: 4.2, driver: 'worker', driverVariant: 4 },
-    { coat: dappleGreyHex, cargo: 'bread', progress: 128, speedMps: 2.7, laneOffset: -4.2, driver: 'farmer', driverVariant: 2 },
+    { coat: bayHorseHex, cart: 'grain', progress: 680, speedMps: 3.1, laneOffset: -2.9, driver: 'worker', driverVariant: 9 },
+    { coat: chestnutHorseHex, cart: 'milk', progress: 90, speedMps: 2.45, laneOffset: 4.2, driver: 'worker', driverVariant: 4 },
+    { coat: dappleGreyHex, cart: 'bread', progress: 128, speedMps: 2.7, laneOffset: -4.2, driver: 'farmer', driverVariant: 2 },
   ];
   movingDraySpecs.forEach((spec) => {
-    const dray = createParkedDray(spec.coat, spec.cargo);
-    const drayDriver = charPool.buildHuman(spec.driver, spec.driverVariant, { seated: true });
-    drayDriver.group.scale.setScalar(0.86);
-    drayDriver.group.position.set(0, 1.27, 0.12);
-    drayDriver.leftArm.rotation.x = -0.52;
-    drayDriver.rightArm.rotation.x = -0.52;
-    drayDriver.leftElbow.rotation.x = -0.68;
-    drayDriver.rightElbow.rotation.x = -0.68;
-    dray.root.add(drayDriver.group);
+    const dray = createParkedDray(spec.coat, spec.cart);
+    seatCarter(dray.cart, spec.driver, spec.driverVariant);
     const pos = sampleCircuitLoop(spec.progress, spec.laneOffset);
-    const dPose = computeDrayGrounding(pos.x, pos.z, pos.yaw);
+    const dPose = computeDrayGrounding(pos.x, pos.z, pos.yaw, dray.cart.kind);
     dray.root.rotation.order = 'YXZ';
     dray.root.position.set(pos.x, dPose.y, pos.z);
     dray.root.rotation.y = pos.yaw;
@@ -2057,7 +1986,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       group: dray.root,
       horseLegs: dray.legPivots,
       horseKnees: dray.kneePivots,
-      cartWheels: dray.cartWheels,
+      cart: dray.cart,
       head: dray.headPivot,
       tail: dray.tailPivot,
       progress: spec.progress,
@@ -2073,7 +2002,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       lowSpeedSec: 0,
     });
     obstacles.push({ x: pos.x, z: pos.z, radius: 1.75, kind: 'vehicle', restitution: 0.35, vx: 0, vz: 0 });
-    addBox(obstacles[obstacles.length - 1], ACTOR_BOX_SHAPES.dray, dray.root);
+    addBox(obstacles[obstacles.length - 1], dray.cart.kind.box, dray.root);
   });
 
   tagKind(group, 'horse drays');
@@ -3309,94 +3238,10 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   // 8. 1914 North Otago Brewery Horse-Drawn Dray & Pooled Oak Casks (H-010/H-011)
   //    Hauls casks between Thames North & Station Yards—never local hotels.
   // ---------------------------------------------------------------------------
-  const brewerySignCanvas = document.createElement('canvas');
-  brewerySignCanvas.width = 512;
-  brewerySignCanvas.height = 128;
-  const bCtx = brewerySignCanvas.getContext('2d')!;
-  bCtx.fillStyle = '#243b2a';
-  bCtx.fillRect(0, 0, 512, 128);
-  bCtx.strokeStyle = '#d4a656';
-  bCtx.lineWidth = 6;
-  bCtx.strokeRect(8, 8, 496, 112);
-  bCtx.fillStyle = '#f3e7cb';
-  bCtx.font = 'bold 34px Georgia, serif';
-  bCtx.textAlign = 'center';
-  bCtx.textBaseline = 'middle';
-  bCtx.fillText('NORTH OTAGO BREWERY', 256, 64);
-  const brewerySignTex = track(new THREE.CanvasTexture(brewerySignCanvas));
-  brewerySignTex.colorSpace = THREE.SRGBColorSpace;
-
-  const drayRoot = new THREE.Group();
+  const { root: drayRoot, cart: breweryCart, ...drayHorse } = createParkedDray(bayHorseHex, 'brewery');
   drayRoot.name = 'north-otago-brewery-dray';
-  const drayHorse = charPool.buildHorse(bayHorseHex, true);
-  drayHorse.group.position.set(0, 0, 1.82);
-  drayRoot.add(drayHorse.group);
-
-  const drayShaftGeo = track(new THREE.BoxGeometry(0.06, 0.06, 2.05));
-  [-0.39, 0.39].forEach((sx) => {
-    const shaft = new THREE.Mesh(drayShaftGeo, timberCartMat);
-    shaft.position.set(sx, 0.96, 1.16);
-    drayRoot.add(shaft);
-  });
-
-  const draySignMat = track(new THREE.MeshStandardMaterial({ map: brewerySignTex, roughness: 0.65 }));
+  seatCarter(breweryCart, 'worker', 6);
   const barrelOakMat = texturedCaskMat;
-  const drayBed = new THREE.Mesh(track(new THREE.BoxGeometry(1.56, 0.22, 2.48)), timberCartMat);
-  drayBed.position.set(0, 0.84, -0.88);
-  drayBed.castShadow = true;
-  const drayBench = new THREE.Mesh(track(new THREE.BoxGeometry(1.36, 0.14, 0.38)), timberCartMat);
-  drayBench.position.set(0, 1.24, 0.12);
-  drayBench.castShadow = true;
-  const drayFootboard = new THREE.Mesh(track(new THREE.BoxGeometry(1.16, 0.06, 0.28)), timberCartMat);
-  drayFootboard.position.set(0, 0.92, 0.48);
-  const draySideGeo = track(new THREE.BoxGeometry(0.06, 0.56, 2.38));
-  [-0.76, 0.76].forEach((sx) => {
-    const side = new THREE.Mesh(draySideGeo, draySignMat);
-    side.position.set(sx, 1.18, -0.88);
-    side.castShadow = true;
-    drayRoot.add(side);
-  });
-
-  // Stacked oak casks lashed on timber flatbed
-  const cargoCaskGeo = track(new THREE.CylinderGeometry(0.30, 0.32, 0.78, 12));
-  [
-    [-0.36, 1.24, -0.45],
-    [0.36, 1.24, -0.45],
-    [-0.36, 1.24, -1.32],
-    [0.36, 1.24, -1.32],
-  ].forEach(([cx, cy, cz]) => {
-    const cask = new THREE.Mesh(cargoCaskGeo, barrelOakMat);
-    cask.rotation.x = Math.PI / 2;
-    cask.position.set(cx, cy, cz);
-    drayRoot.add(cask);
-  });
-
-  // Large spoked iron-tyred dray wheels
-  const drayRimGeo = track(new THREE.TorusGeometry(0.56, 0.05, 8, 22));
-  drayRimGeo.rotateY(Math.PI / 2);
-  const draySpokeGeo = track(new THREE.CylinderGeometry(0.022, 0.022, 1.08, 6));
-  const breweryDrayWheels: THREE.Group[] = [];
-  [-0.88, 0.88].forEach((wx) => {
-    const wg = new THREE.Group();
-    wg.position.set(wx, 0.61, -0.88);
-    wg.add(new THREE.Mesh(drayRimGeo, ironWheelMat));
-    for (let sp = 0; sp < 6; sp++) {
-      const spoke = new THREE.Mesh(draySpokeGeo, timberCartMat);
-      spoke.rotation.x = (sp * Math.PI) / 6;
-      wg.add(spoke);
-    }
-    drayRoot.add(wg);
-    breweryDrayWheels.push(wg);
-  });
-
-  const breweryDriver = charPool.buildHuman('worker', 6, { seated: true });
-  breweryDriver.group.scale.setScalar(0.86);
-  breweryDriver.group.position.set(0, 1.27, 0.12);
-  breweryDriver.leftArm.rotation.x = -0.52;
-  breweryDriver.rightArm.rotation.x = -0.52;
-  breweryDriver.leftElbow.rotation.x = -0.68;
-  breweryDriver.rightElbow.rotation.x = -0.68;
-  drayRoot.add(drayBed, drayBench, drayFootboard, breweryDriver.group);
 
   // Smooth C1 closed shuttle paths (no sharp reversals):
   // - Pre-Race: Thames North (x=-104, z=-138) <-> Itchen St Railway Yards (x=70, z=-68)
@@ -3462,7 +3307,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
 
   const activeBreweryShuttle = () => (currentTrialMode === 'race' ? raceBreweryShuttle : preRaceBreweryShuttle);
   const drayStartPos = activeBreweryShuttle().sample(18);
-  const bStartPose = computeDrayGrounding(drayStartPos.x, drayStartPos.z, drayStartPos.yaw, 1.82);
+  const bStartPose = computeDrayGrounding(drayStartPos.x, drayStartPos.z, drayStartPos.yaw, breweryCart.kind);
   drayRoot.rotation.order = 'YXZ';
   drayRoot.position.set(drayStartPos.x, bStartPose.y, drayStartPos.z);
   drayRoot.rotation.y = drayStartPos.yaw;
@@ -3476,7 +3321,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     group: drayRoot,
     horseLegs: drayHorse.legPivots,
     horseKnees: drayHorse.kneePivots,
-    cartWheels: breweryDrayWheels,
+    cart: breweryCart,
     head: drayHorse.headPivot,
     tail: drayHorse.tailPivot,
     shuttleDist: 18,
@@ -3499,7 +3344,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     vx: 0,
     vz: 0,
   });
-  addBox(obstacles[breweryObsIndex], ACTOR_BOX_SHAPES.dray, drayRoot);
+  addBox(obstacles[breweryObsIndex], breweryCart.kind.box, drayRoot);
 
   // Pooled 5 rolling wooden export casks occasionally jarred off the North Otago Brewery dray
   const rollBarrelBodyGeo = track(new THREE.CylinderGeometry(0.34, 0.36, 0.72, 14));
@@ -3976,7 +3821,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       breweryDray.x = vPos.x;
       breweryDray.z = vPos.z;
       breweryDray.yaw = vPos.yaw;
-      const bPose = computeDrayGrounding(vPos.x, vPos.z, vPos.yaw, 1.82);
+      const bPose = computeDrayGrounding(vPos.x, vPos.z, vPos.yaw, breweryCart.kind);
       breweryDray.group.rotation.order = 'YXZ';
       breweryDray.group.position.set(vPos.x, bPose.y, vPos.z);
       breweryDray.group.rotation.set(bPose.rotX, vPos.yaw, bPose.rotZ);
@@ -4998,7 +4843,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         md.x = step.x;
         md.z = step.z;
         md.yaw = step.yaw;
-        const dPose = computeDrayGrounding(md.x, md.z, md.yaw);
+        const dPose = computeDrayGrounding(md.x, md.z, md.yaw, md.cart.kind);
         md.group.position.set(md.x, dPose.y, md.z);
         md.group.rotation.y = md.yaw;
         md.group.rotation.x = dPose.rotX;
@@ -5016,9 +4861,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         md.horseKnees[3].rotation.x = Math.max(0, -trot) * 0.42;
         md.head.rotation.x = 0.1 + Math.sin(elapsed * 3.2) * 0.12;
         md.tail.rotation.z = Math.sin(elapsed * 4.5) * 0.22;
-        for (let w = 0; w < md.cartWheels.length; w++) {
-          md.cartWheels[w].rotation.x += (md.curSpeedMps / 0.56) * dt;
-        }
+        rollCart(md.cart, md.curSpeedMps * dt);
         obstacles[i].x = md.x;
         obstacles[i].z = md.z;
         obstacles[i].vx = (md.x - prevX) / Math.max(0.001, dt);
@@ -5284,7 +5127,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         breweryDray.z = dPos.z;
         breweryDray.yaw = dPos.yaw;
 
-        const bPose = computeDrayGrounding(breweryDray.x, breweryDray.z, breweryDray.yaw, 1.82);
+        const bPose = computeDrayGrounding(breweryDray.x, breweryDray.z, breweryDray.yaw, breweryCart.kind);
         const trotPhase = pivotGaitPhase(breweryDray, breweryDray.curSpeedMps * dt, dt, PIVOT_GAITS.draughtHorse, 1, 1.3);
         const trot = Math.sin(trotPhase) * PIVOT_GAITS.draughtHorse.amp * Math.min(1, breweryDray.curSpeedMps / 0.35);
         breweryDray.group.rotation.order = 'YXZ';
@@ -5302,9 +5145,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         breweryDray.horseKnees[3].rotation.x = Math.max(0, -trot) * 0.42;
         breweryDray.head.rotation.x = 0.1 + Math.sin(elapsed * 3.1) * 0.11;
         breweryDray.tail.rotation.z = Math.sin(elapsed * 4.4) * 0.2;
-        for (let w = 0; w < breweryDray.cartWheels.length; w++) {
-          breweryDray.cartWheels[w].rotation.x += (breweryDray.curSpeedMps / 0.56) * dt;
-        }
+        rollCart(breweryDray.cart, breweryDray.curSpeedMps * dt);
         obstacles[breweryObsIndex].x = breweryDray.x;
         obstacles[breweryObsIndex].z = breweryDray.z;
         obstacles[breweryObsIndex].vx = (breweryDray.x - prevVX) / Math.max(0.001, dt);
@@ -5560,6 +5401,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           z: number;
           yaw: number;
           group: THREE.Group;
+          cart?: BuiltCart;
         },
         obsSlotIdx: number,
         dx: number,
@@ -5576,7 +5418,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         actor.x = shifted.x;
         actor.z = shifted.z;
         if (groundKind === 'dray') {
-          const gPose = computeDrayGrounding(actor.x, actor.z, actor.yaw);
+          const gPose = computeDrayGrounding(actor.x, actor.z, actor.yaw, actor.cart?.kind);
           actor.group.position.set(actor.x, gPose.y, actor.z);
           actor.group.rotation.x = gPose.rotX;
           actor.group.rotation.z = gPose.rotZ;
@@ -6278,7 +6120,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         breweryDray.x = dPos.x;
         breweryDray.z = dPos.z;
         breweryDray.yaw = dPos.yaw;
-        const bPose = computeDrayGrounding(dPos.x, dPos.z, dPos.yaw, 1.82);
+        const bPose = computeDrayGrounding(dPos.x, dPos.z, dPos.yaw, breweryCart.kind);
         breweryDray.group.rotation.order = 'YXZ';
         breweryDray.group.position.set(dPos.x, bPose.y, dPos.z);
         breweryDray.group.rotation.y = dPos.yaw;
@@ -6556,7 +6398,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           md.x = pos.x;
           md.z = pos.z;
           md.yaw = pos.yaw;
-          const dPose = computeDrayGrounding(md.x, md.z, md.yaw);
+          const dPose = computeDrayGrounding(md.x, md.z, md.yaw, md.cart.kind);
           md.group.rotation.order = 'YXZ';
           md.group.position.set(md.x, dPose.y, md.z);
           md.group.rotation.set(dPose.rotX, md.yaw, dPose.rotZ);
@@ -6648,7 +6490,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         breweryDray.x = bPos.x;
         breweryDray.z = bPos.z;
         breweryDray.yaw = bPos.yaw;
-        const bPose = computeDrayGrounding(bPos.x, bPos.z, bPos.yaw, 1.82);
+        const bPose = computeDrayGrounding(bPos.x, bPos.z, bPos.yaw, breweryCart.kind);
         breweryDray.group.rotation.order = 'YXZ';
         breweryDray.group.position.set(bPos.x, bPose.y, bPos.z);
         breweryDray.group.rotation.set(bPose.rotX, bPos.yaw, bPose.rotZ);
@@ -6736,7 +6578,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         breweryDray.yaw = saved.breweryDray.yaw;
         breweryDray.curSpeedMps = saved.breweryDray.curSpeedMps;
         breweryDray.dropCooldown = saved.breweryDray.dropCooldown;
-        const bPose = computeDrayGrounding(breweryDray.x, breweryDray.z, breweryDray.yaw, 1.82);
+        const bPose = computeDrayGrounding(breweryDray.x, breweryDray.z, breweryDray.yaw, breweryCart.kind);
         breweryDray.group.rotation.order = 'YXZ';
         breweryDray.group.position.set(breweryDray.x, bPose.y, breweryDray.z);
         breweryDray.group.rotation.set(bPose.rotX, breweryDray.yaw, bPose.rotZ);
@@ -6786,7 +6628,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           md.x = ov.x ?? sampled.x;
           md.z = ov.z ?? sampled.z;
           md.yaw = ov.yaw ?? sampled.yaw;
-          const dPose = computeDrayGrounding(md.x, md.z, md.yaw);
+          const dPose = computeDrayGrounding(md.x, md.z, md.yaw, md.cart.kind);
           md.group.rotation.order = 'YXZ';
           md.group.position.set(md.x, dPose.y, md.z);
           md.group.rotation.set(dPose.rotX, md.yaw, dPose.rotZ);
@@ -7208,12 +7050,12 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         yaw: number,
         rotX: number,
         rotZ: number,
-        horseZ: number
+        cart: CartKind
       ) => {
         const contacts: [string, number, number][] = [
-          ['hoof', 0, horseZ],
-          ['wheel-l', -0.88, -0.88],
-          ['wheel-r', 0.88, -0.88],
+          ['hoof', 0, CART_JOINT.horseZ],
+          ['wheel-l', -cart.wheel.x, cart.axle.z],
+          ['wheel-r', cart.wheel.x, cart.axle.z],
         ];
         const sinY = Math.sin(yaw);
         const cosY = Math.cos(yaw);
@@ -7279,7 +7121,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
             bc.blk.yaw + bc.drayRoot.rotation.y,
             bc.drayRoot.rotation.x,
             bc.drayRoot.rotation.z,
-            1.72
+            CART_KINDS.grain
           );
         }
         for (let s = 0; s < bc.specOffsets.length; s++) {
@@ -7367,7 +7209,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           md.yaw,
           md.group.rotation.x,
           md.group.rotation.z,
-          1.72
+          md.cart.kind
         );
       }
       checkDrayContacts(
@@ -7379,7 +7221,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         breweryDray.yaw,
         breweryDray.group.rotation.x,
         breweryDray.group.rotation.z,
-        1.82
+        breweryCart.kind
       );
       for (let i = 0; i < movingCyclists.length; i++) {
         const cyc = movingCyclists[i];

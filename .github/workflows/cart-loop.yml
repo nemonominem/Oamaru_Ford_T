@@ -1,0 +1,46 @@
+# Temporary quick loop for C-140 pictures; removed before the merge.
+name: cart loop
+on:
+  push:
+    branches: [claude/cart-bodies-96fxcw]
+permissions:
+  contents: read
+concurrency:
+  group: cart-loop-1
+  cancel-in-progress: true
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - run: npm run lint
+      - run: npx tsx --test tests/cartKinds.test.mjs tests/drawBudget.test.mjs
+  shots:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        src: [before, after]
+        cart: [milk, bread, grain, brewery]
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - if: matrix.src == 'before'
+        run: git checkout b385a51 -- src
+      - run: npm run build
+      - run: |
+          npm install --no-save --no-audit --no-fund playwright@1
+          npx playwright install --with-deps chromium
+      - run: |
+          npx vite preview --port 4173 --strictPort &
+          for i in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && break; sleep 1; done
+          node tools/visual/cartshots.mjs
+        env:
+          CARTSHOTS_LOG: '1'
+          CARTSHOTS_ONLY: ${{ matrix.cart }}
