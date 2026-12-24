@@ -1,104 +1,182 @@
 [
-  {
-    "title": "UX tournament",
-    "date": "2026-11-30",
-    "where": "claude.ai project doc claude/ux-tournament-2026-11-30.md",
-    "summary": "Multi-model review of the controls and interface; fed the UX roadmap."
-  },
-  {
-    "title": "Race days and 1914 visual reference",
-    "date": "2026-12-06",
-    "where": "claude.ai project doc claude/race-days-and-1914-visual-reference-2026-12-06.md; qa: RACE_DAYS.md, VISUAL_REF.md, VISUAL_SPRINT.md",
-    "summary": "Seven race days with sun and moon times, the photo and film catalogue, the 1914 street rules (unsealed roads, no-licence town, gas lamps, the Boer War memorial)."
-  },
-  {
-    "title": "History: racing and street life",
-    "date": "2026-12-06",
-    "where": "claude.ai project doc claude/history-racing-and-street-life-2026-12-06.md; main: HISTORY.md, APPLICATIONS.md",
-    "summary": "How one would race a Model T in 1914 and what Oamaru, Dunedin and Invercargill streets were like; Findings vs Applications."
-  },
-  {
-    "title": "Architecture research threads",
-    "date": "2026-12-06",
-    "where": "qa: ARCH_RESEARCH.md",
-    "summary": "Seven threads: town plan, harbour, railway estate, civic and commercial, lighting, industry, materials."
-  },
-  {
-    "title": "Moving the game to a proper engine",
-    "date": "2026-12-14",
-    "where": "Fable peer review Doc (https://claude.ai/artifact/PtpVMVFtXp8XDTk7rfeDyk); decisions in this dashboard (11-14 Dec); main: tools/assets/PLAN.md 5.1",
-    "summary": "Verdict: the workflow was the problem, not the engine. Stay on three.js; Godot 4.7 only if web stops mattering or a trial port takes under ~5 days; Unity and Unreal rejected. Desktop via Tauri, then Steam. Targets 60 fps / 30 fps floor, 24 fps for recordings. GLB models and the DOM-free sim core (C-092) keep a port open."
-  },
-  {
-    "title": "1914 Oamaru from the newspapers: port, shops, people, week and year",
-    "date": "2026-12-15",
-    "where": "main: MOOD.md (root), HISTORY.md H-059 to H-069, HISTORY_SOURCES.json; qa: research/monica-2026-12-15.md, research/town-rhythm-seed-2026-12-15.json",
-    "summary": "Monica leads checked in Papers Past, then the 1914 Oamaru Mail mined: about four steamers a week at any hour, meat ships from May, fishing boats; 25 Thames Street businesses; Thursday half-holiday, Tuesday Waiareka sale, harvest Feb-Mar; lamplighter; plane trees in white guards. Source log generated from HISTORY.md for future history cards."
-  },
-  {
-    "title": "Place bible: mood of 1914 Oamaru and its countryside",
-    "date": "2026-12-15",
-    "where": "main: MOOD.md (PR #25); HISTORY.md H-052..H-058",
-    "summary": "Zones, countryside, day and week rhythm, bells and seasons, every line tagged verified, unverified, licence or design. Nine gaps; top five: hour and day rhythm (nothing reads the weekday), Post Office hour bell (1903 bells, the game plays a random chime), the three churches, countryside hedges and life, chimney smoke. Open questions (shop hours, bells, sale days, houses, countryside) wait on archive access and the old-photo review."
-  },
-  {
-    "title": "Which Model T fits Oamaru in 1914",
-    "date": "2026-12-18",
-    "where": "qa: research/model-t-1914-2026-12-18/, PENDING.md P-9 to P-11 and P-19; main: ISSUES.md C-131",
-    "summary": "A Canadian-built five-seat Touring, right-hand drive, imported by the Colonial Motor Co. and sold in Oamaru by F. R. Dennison and Co., Tyne Street (Oamaru Mail, Jan-Feb 1914). The gap list between the game's car and the real one drove C-131, all built since 24 Dec 2026 (lamps, script and running boards last)."
-  },
-  {
-    "title": "Tech watch: eight X posts (19 Dec)",
-    "date": "2026-12-19",
-    "where": "main: docs/TECHNICAL.md §6.1; ISSUES.md C-126 to C-128",
-    "summary": "Only Nocturne (patch.gg, three.js r187 + Vite) helps: CC0 scans (Poly Haven, ambientCG), CMU mocap, pre-computed light maps. Not useful now: Meta Muse Video 2, Dimillian's WebGPU lighting demo (no code), Coldwave Rust engine (replay already C-043), the GPT-6.3 Astra prompting course (we already run its loop), a Blender .blend world skill, an Athena demo, Anthropic's Rattle (research preview; no help for Tauri)."
-  },
-  {
-    "title": "East Quay: Sumpter Wharf and the street (19 Dec)",
-    "date": "2026-12-19",
-    "where": "qa research/east-quay-wharf-2026-12-19.md; main: HISTORY.md H-073, ISSUES.md U-058 (PR #48)",
-    "summary": "Drays, horses and a train worked on the wharves (Burton Bros c.1899; Heritage NZ List 7536 lists the harbour railway lines). No source shows a kerb at a wharf head, so the game now runs Harbour St level onto Sumpter Wharf (inferred, unverified). Papers Past still blocked."
-  },
-  {
-    "title": "Harbour railway: rails ran onto the wharves (19 Dec)",
-    "date": "2026-12-19",
-    "where": "qa research/east-quay-harbour-refs-2026-12-19.md; main: HISTORY.md H-008, H-073, MOOD.md 2.3 (PR #50); map /mnt/project-files/east-quay-wharf-2026-12-19/rail/",
-    "summary": "Period photos (Culture Waitaki, no known copyright restrictions): wagons on Sumpter Wharf c.1899, a track along Holmes Wharf, rails in Humber St c.1910s, rails flush in gravel by the harbour store 1910. The game's harbour siding stops short of the quay, linked to nothing. Gilles chose Build it: PR #51 (U-059) runs the line from the yard along the quay onto Sumpter Wharf, shunter solid at walking pace."
-  },
-  {
-    "title": "Harbour shunter and wagons",
-    "date": "2026-12-19",
-    "where": "main: HISTORY.md H-080 to H-082, APPLICATIONS.md A-020 (PR #56)",
-    "summary": "NZR F class 0-6-0 saddle tank and L class high-side wagons. The F class is documented at Oamaru harbour only from 1930; the 1914 engine and its paint are unverified, so it is plain black with no number."
-  },
-  {
-    "title": "Generated meshes for people and animals",
-    "date": "2026-12-19",
-    "where": "qa: research/organic-pilot-2026-12-19/, PENDING.md P-12 to P-14 (PRs #52-#55, #57, #63, #64)",
-    "summary": "Lady, horse, schoolboy and sheep are in the game from generated meshes rigged by Blender scripts. Since 22 Dec walks follow the distance covered, so feet no longer slide, and the generated horse has a planted-hoof walk. On 24 Dec the cart horses got the same horse with a working 1914 harness (U-062, PR #82, in the day's joint merge). Next: a mocap test for people."
-  },
-  {
-    "title": "Independent visual critic, first half",
-    "date": "2026-12-21",
-    "where": "qa: research/visual-critic-poc-2026-12-21/",
-    "summary": "10 of 10 injected defects found and 0 of 3 false alarms, on easy defects. The second half is still to run."
-  },
-  {
-    "title": "Post Office chimes, Oamaru speed by-law, Holmes Wharf trucks: into HISTORY.md (22 Dec)",
-    "date": "2026-12-22",
-    "where": "main: HISTORY.md H-052, H-022, H-018 (PR #61); qa PENDING P-20 to P-23",
-    "summary": "Post Office clock: quarters on four bells and the hour on a large bell (1903), still chiming every quarter through the night in Feb 1915, so 1914 inferred; unblocks the C-107 clock half. Oamaru Borough Council rejected a numeric motor speed by-law in Feb 1912 (the Magistrate judges; corner by-law existed): no mph in any line. Holmes Wharf worked trucks beside ships in 1914; the siding plan stays unverified."
-  },
-  {
-    "title": "Baked shading on the harbour wagons: measurements before the trial",
-    "date": "2026-12-23",
-    "where": "qa: research/cycles-pov-2026-12-23/; main: docs/TECHNICAL.md §6.2",
-    "summary": "Exposed wagon surfaces should get about 43-56% of open-air ambient light; the game gives them all of it. Today's meshes are too coarse to hold that in vertex colours, a 512 x 512 texture can. Cycles adds only 0.01-0.03 over a plain ray-cast on timber and iron, 0.06-0.08 on wool and grain. Blender itself was not run."
-  },
-  {
-    "title": "Where the Troopers' Memorial stood, and how high",
-    "date": "2026-12-24",
-    "where": "main: HISTORY.md H-038; qa: runs/2026-12-24-g-memorial.md",
-    "summary": "Until 2008 it stood where Thames, Severn and Coquet Streets met, at the north end of the business street, facing south; 12 m high. The width of its foot is measured off photographs (about 6.4 m). Any railing or lamps in 1914, and the inscription, are still open: the 1905 newspaper report behind the Papers Past check should settle them."
-  }
+ {
+  "title": "UX tournament",
+  "date": "2026-11-30",
+  "where": "claude.ai project doc claude/ux-tournament-2026-11-30.md",
+  "summary": "Multi-model review of the controls and interface; fed the UX roadmap."
+ },
+ {
+  "title": "Race days and 1914 visual reference",
+  "date": "2026-12-06",
+  "where": "claude.ai project doc claude/race-days-and-1914-visual-reference-2026-12-06.md; qa: RACE_DAYS.md, VISUAL_REF.md, VISUAL_SPRINT.md",
+  "summary": "Seven race days with sun and moon times, the photo and film catalogue, the 1914 street rules (unsealed roads, no-licence town, gas lamps, the Boer War memorial)."
+ },
+ {
+  "title": "History: racing and street life",
+  "date": "2026-12-06",
+  "where": "claude.ai project doc claude/history-racing-and-street-life-2026-12-06.md; main: HISTORY.md, APPLICATIONS.md",
+  "summary": "How one would race a Model T in 1914 and what Oamaru, Dunedin and Invercargill streets were like; Findings vs Applications."
+ },
+ {
+  "title": "Architecture research threads",
+  "date": "2026-12-06",
+  "where": "qa: ARCH_RESEARCH.md",
+  "summary": "Seven threads: town plan, harbour, railway estate, civic and commercial, lighting, industry, materials."
+ },
+ {
+  "title": "Moving the game to a proper engine",
+  "date": "2026-12-14",
+  "where": "Fable peer review Doc (https://claude.ai/artifact/PtpVMVFtXp8XDTk7rfeDyk); decisions in this dashboard (11-14 Dec); main: tools/assets/PLAN.md 5.1",
+  "summary": "Verdict: the workflow was the problem, not the engine. Stay on three.js; Godot 4.7 only if web stops mattering or a trial port takes under ~5 days; Unity and Unreal rejected. Desktop via Tauri, then Steam. Targets 60 fps / 30 fps floor, 24 fps for recordings. GLB models and the DOM-free sim core (C-092) keep a port open."
+ },
+ {
+  "title": "1914 Oamaru from the newspapers: port, shops, people, week and year",
+  "date": "2026-12-15",
+  "where": "main: MOOD.md (root), HISTORY.md H-059 to H-069, HISTORY_SOURCES.json; qa: research/monica-2026-12-15.md, research/town-rhythm-seed-2026-12-15.json",
+  "summary": "Monica leads checked in Papers Past, then the 1914 Oamaru Mail mined: about four steamers a week at any hour, meat ships from May, fishing boats; 25 Thames Street businesses; Thursday half-holiday, Tuesday Waiareka sale, harvest Feb-Mar; lamplighter; plane trees in white guards. Source log generated from HISTORY.md for future history cards."
+ },
+ {
+  "title": "Place bible: mood of 1914 Oamaru and its countryside",
+  "date": "2026-12-15",
+  "where": "main: MOOD.md (PR #25); HISTORY.md H-052..H-058",
+  "summary": "Zones, countryside, day and week rhythm, bells and seasons, every line tagged verified, unverified, licence or design. Nine gaps; top five: hour and day rhythm (nothing reads the weekday), Post Office hour bell (1903 bells, the game plays a random chime), the three churches, countryside hedges and life, chimney smoke. Open questions (shop hours, bells, sale days, houses, countryside) wait on archive access and the old-photo review."
+ },
+ {
+  "title": "Which Model T fits Oamaru in 1914",
+  "date": "2026-12-18",
+  "where": "qa: research/model-t-1914-2026-12-18/, PENDING.md P-9 to P-11 and P-19; main: ISSUES.md C-131",
+  "summary": "A Canadian-built five-seat Touring, right-hand drive, imported by the Colonial Motor Co. and sold in Oamaru by F. R. Dennison and Co., Tyne Street (Oamaru Mail, Jan-Feb 1914). The gap list between the game's car and the real one drove C-131, all built since 24 Dec 2026 (lamps, script and running boards last)."
+ },
+ {
+  "title": "Tech watch: eight X posts (19 Dec)",
+  "date": "2026-12-19",
+  "where": "main: docs/TECHNICAL.md §6.1; ISSUES.md C-126 to C-128",
+  "summary": "Only Nocturne (patch.gg, three.js r187 + Vite) helps: CC0 scans (Poly Haven, ambientCG), CMU mocap, pre-computed light maps. Not useful now: Meta Muse Video 2, Dimillian's WebGPU lighting demo (no code), Coldwave Rust engine (replay already C-043), the GPT-6.3 Astra prompting course (we already run its loop), a Blender .blend world skill, an Athena demo, Anthropic's Rattle (research preview; no help for Tauri)."
+ },
+ {
+  "title": "East Quay: Sumpter Wharf and the street (19 Dec)",
+  "date": "2026-12-19",
+  "where": "qa research/east-quay-wharf-2026-12-19.md; main: HISTORY.md H-073, ISSUES.md U-058 (PR #48)",
+  "summary": "Drays, horses and a train worked on the wharves (Burton Bros c.1899; Heritage NZ List 7536 lists the harbour railway lines). No source shows a kerb at a wharf head, so the game now runs Harbour St level onto Sumpter Wharf (inferred, unverified). Papers Past still blocked."
+ },
+ {
+  "title": "Harbour railway: rails ran onto the wharves (19 Dec)",
+  "date": "2026-12-19",
+  "where": "qa research/east-quay-harbour-refs-2026-12-19.md; main: HISTORY.md H-008, H-073, MOOD.md 2.3 (PR #50); map /mnt/project-files/east-quay-wharf-2026-12-19/rail/",
+  "summary": "Period photos (Culture Waitaki, no known copyright restrictions): wagons on Sumpter Wharf c.1899, a track along Holmes Wharf, rails in Humber St c.1910s, rails flush in gravel by the harbour store 1910. The game's harbour siding stops short of the quay, linked to nothing. Gilles chose Build it: PR #51 (U-059) runs the line from the yard along the quay onto Sumpter Wharf, shunter solid at walking pace."
+ },
+ {
+  "title": "Harbour shunter and wagons",
+  "date": "2026-12-19",
+  "where": "main: HISTORY.md H-080 to H-082, APPLICATIONS.md A-020 (PR #56)",
+  "summary": "NZR F class 0-6-0 saddle tank and L class high-side wagons. The F class is documented at Oamaru harbour only from 1930; the 1914 engine and its paint are unverified, so it is plain black with no number."
+ },
+ {
+  "title": "Generated meshes for people and animals",
+  "date": "2026-12-19",
+  "where": "qa: research/organic-pilot-2026-12-19/, PENDING.md P-12 to P-14 (PRs #52-#55, #57, #63, #64)",
+  "summary": "Lady, horse, schoolboy and sheep are in the game from generated meshes rigged by Blender scripts. Since 22 Dec walks follow the distance covered, so feet no longer slide, and the generated horse has a planted-hoof walk. On 24 Dec the cart horses got the same horse with a working 1914 harness (U-062, PR #82, in the day's joint merge). Next: a mocap test for people."
+ },
+ {
+  "title": "Independent visual critic, first half",
+  "date": "2026-12-21",
+  "where": "qa: research/visual-critic-poc-2026-12-21/",
+  "summary": "10 of 10 injected defects found and 0 of 3 false alarms, on easy defects. The second half is still to run."
+ },
+ {
+  "title": "Post Office chimes, Oamaru speed by-law, Holmes Wharf trucks: into HISTORY.md (22 Dec)",
+  "date": "2026-12-22",
+  "where": "main: HISTORY.md H-052, H-022, H-018 (PR #61); qa PENDING P-20 to P-23",
+  "summary": "Post Office clock: quarters on four bells and the hour on a large bell (1903), still chiming every quarter through the night in Feb 1915, so 1914 inferred; unblocks the C-107 clock half. Oamaru Borough Council rejected a numeric motor speed by-law in Feb 1912 (the Magistrate judges; corner by-law existed): no mph in any line. Holmes Wharf worked trucks beside ships in 1914; the siding plan stays unverified."
+ },
+ {
+  "title": "Baked shading on the harbour wagons: measurements before the trial",
+  "date": "2026-12-23",
+  "where": "qa: research/cycles-pov-2026-12-23/; main: docs/TECHNICAL.md §6.2",
+  "summary": "Exposed wagon surfaces should get about 43-56% of open-air ambient light; the game gives them all of it. Today's meshes are too coarse to hold that in vertex colours, a 512 x 512 texture can. Cycles adds only 0.01-0.03 over a plain ray-cast on timber and iron, 0.06-0.08 on wool and grain. Blender itself was not run."
+ },
+ {
+  "title": "Where the Troopers' Memorial stood, and how high",
+  "date": "2026-12-24",
+  "where": "main: HISTORY.md H-038; qa: runs/2026-12-24-g-memorial.md",
+  "summary": "Until 2008 it stood where Thames, Severn and Coquet Streets met, at the north end of the business street, facing south; 12 m high. The width of its foot is measured off photographs (about 6.4 m). Any railing or lamps in 1914, and the inscription, are still open: the 1905 newspaper report behind the Papers Past check should settle them."
+ },
+ {
+  "title": "1914 facts research of 24 Dec: index of twelve files",
+  "date": "2026-12-24",
+  "where": "qa: extra/2026-12-24/research/index.md",
+  "summary": "Eleven questions on 1914 Oamaru researched from the Oamaru Mail, North Otago Times and other sources, each fact marked sourced or inferred, key times re-read by a fresh reviewer. The index lists the proposed changes to RACE_DAYS.md and HISTORY.md; none is applied yet. Museum photographs behind a human check (Culture Waitaki) were not seen."
+ },
+ {
+  "title": "Weather on the seven race days",
+  "date": "2026-12-24",
+  "where": "qa: extra/2026-12-24/research/01-race-day-weather.md",
+  "summary": "Mostly found. Oamaru Mail noon readings: 12 Mar 1914 61 then 68 F, 22 Jun 1914 40 then 48 F, 17 Aug 1914 44 then 52 F, light northerly or north-east winds. Easter Monday 13 Apr 1914 fine after a wet week; show day 20 Nov 1913 sunny, ground damp, no dust. 27 Sep 1913 forecast only; 1 Jan 1914 no Oamaru line."
+ },
+ {
+  "title": "The troop train of 17 August 1914",
+  "date": "2026-12-24",
+  "where": "qa: extra/2026-12-24/research/02-troop-train-17-aug-1914.md",
+  "summary": "Mostly found. The men left by the ordinary 2.30 p.m. express, which did not leave till after 3 p.m.; 8 officers, 18 non-coms and 72 men; from the Drill Hall along Thames Street and round the Ribble Street corner; 10th Regiment Band of about 30; Mayor W. H. Frith spoke; schools at the Wear Street crossing, the gasworks bridge and the Severn Street crossing. Hour of falling in not found."
+ },
+ {
+  "title": "New Zealand Mean Time, sun times and the gas lamps",
+  "date": "2026-12-24",
+  "where": "qa: extra/2026-12-24/research/03-nz-mean-time-sun-lamps.md",
+  "summary": "Time and sun found, lamps partly. GMT+11:30 confirmed by two more sources; the seven sunrise and sunset times in RACE_DAYS agree within one minute; moon ages are 1 to 2 days low. One lamplighter on a yearly tender of 170 pounds (March 1914); lamps not lit all night; Thames Street put out last. Clock hours and any moonlight rule for 1914 not found."
+ },
+ {
+  "title": "Easter Monday 1914 and shop hours",
+  "date": "2026-12-24",
+  "where": "qa: extra/2026-12-24/research/04-easter-monday-shop-hours.md",
+  "summary": "Mostly found. Easter Monday 13 Apr 1914: shops shut, post office open 9 to 10 a.m., Garden Fete in the Gardens with 6000 to 7000 people. The regatta was on Easter Saturday, not Monday. Half-holiday was Thursday from 1 p.m., so Thu 12 Mar 1914 is a half-holiday. Saturday closing hour of general shops not found."
+ },
+ {
+  "title": "Railway at Oamaru: yard, crossings and train times",
+  "date": "2026-12-24",
+  "where": "qa: extra/2026-12-24/research/05-railway-track-plan.md",
+  "summary": "Partly found. No drawn plan. Railways file descriptions of 1916 and 1918 give the yard track by track, with wagon turntables in Harbour Street. Thames Street crossing had a keeper and an electric bell, Severn Street nothing; no gates found 1904 to 1915. Ordinary 1913-14 departures from Oamaru are sourced from two official advertisements."
+ },
+ {
+  "title": "How far the town reached in 1914",
+  "date": "2026-12-24",
+  "where": "qa: extra/2026-12-24/research/06-town-extent-1914.md",
+  "summary": "Partly found. Borough 5,152 people in 1911; houses beyond the borough line mostly at the north end; North, South and West Town Belts; Newborough, Eveline and Floraville were townships outside the borough by the main south road; the North Road beyond the boundary was coarse loose metal in 1913. No map or street-by-street edge found."
+ },
+ {
+  "title": "The New Zealand milk cart about 1914",
+  "date": "2026-12-24",
+  "where": "qa: extra/2026-12-24/research/07-nz-milk-cart-1914.md",
+  "summary": "Partly found. Oamaru said milk cart: one horse, cans, milk measured at the door, no bottles; one supplier named (Gilchrist, 1912). Milk floats existed in New Zealand towns by 1911 to 1914, so the English float is unproven, not wrong. No photograph of a town milk cart could be opened."
+ },
+ {
+  "title": "Pictures looked at for the 1914 research",
+  "date": "2026-12-24",
+  "where": "qa: extra/2026-12-24/research/08-pictures-looked-at.md",
+  "summary": "Partly. Museum sites showed a human check and were left alone, so the departure photographs, the yard plan and the milk-cart photographs are unseen. Seen in newspaper pictures: Thames Street in July 1914 (very wide unsealed street, young trees in white guards, tall lamp standard), a 1913 weatherboard villa, creamery carts, the 10th Regiment Band."
+ },
+ {
+  "title": "Houses on the edges of Oamaru in 1914",
+  "date": "2026-12-24",
+  "where": "qa: extra/2026-12-24/research/09-houses-on-the-town-edges-1914.md",
+  "summary": "Partly found. Timber, single storey, verandah, sash windows, brick chimney: 1860s gabled cottages with a lean-to, then villas with hipped corrugated-iron roofs and a bay. Stone houses were few and large. Victorian and Edwardian is the accurate wording; bungalows are later. The file holds a five-type build sheet. Share of timber against stone not found."
+ },
+ {
+  "title": "The Oamaru Public Baths, Severn Street",
+  "date": "2026-12-24",
+  "where": "qa: extra/2026-12-24/research/10-oamaru-public-baths.md",
+  "summary": "Found. Opened Thursday 30 Jan 1908 by the Mayor; fresh water from the main; 314 pounds of subscriptions plus 250 pounds from the Borough Council, which took control; open-air basin 75 by 40 ft on Takaro Park, between the Phoenix Green and Severn Street. Which side of the street and the fence are not found."
+ },
+ {
+  "title": "What stood in an Oamaru street in 1914",
+  "date": "2026-12-24",
+  "where": "qa: extra/2026-12-24/research/11-what-stood-in-the-street-1914.md",
+  "summary": "Partly found. No loose boxes, sacks or barrels lie in the roadway in any street picture seen; goods stood on footpaths, at doors and on vehicles. Period packing: wooden cases (benzine and kerosene, two four-gallon tins to a case), jute sacks, wool bales, casks, hand trucks. Corrugated cartons first appear in New Zealand papers in 1915. Nothing from Oamaru itself."
+ },
+ {
+  "title": "Fresh review of the 1914 research",
+  "date": "2026-12-24",
+  "where": "qa: extra/2026-12-24/research/12-fresh-review.md",
+  "summary": "Done. A reviewer who had not seen the answers re-read 33 articles against 22 questions fixed in advance, checking times and figures on the page images. The two readings agree except four figures where the image differs from the machine text; those are corrected in the files. About a third of the figures were read in the text only and are listed."
+ }
 ]
