@@ -41,6 +41,8 @@ import {
 } from './harbourRail';
 import { HARBOUR_LINK, KEEPER_HUT, LEVEL_CROSSING_ROADS, MAIN_LINE, MAIN_LINE_Z, type Railway } from './railway';
 import { buildKeeperHut } from './keeperHut';
+import { TROOPERS_MEMORIAL } from './troopersMemorial';
+import { buildTroopersMemorial } from './troopersMemorialModel';
 
 /** U-059: one part of the shunting train as the car meets it. */
 export interface TrainObstacle {
@@ -1355,6 +1357,26 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     depth: 1.9,
     yaw: 0,
     group: keeperHut,
+  });
+
+  // C-065: the Troopers' Memorial in the middle of Thames Street.
+  const memorial = new THREE.Group();
+  memorial.name = TROOPERS_MEMORIAL.id;
+  memorial.userData.kind = 'street furniture';
+  memorial.add(buildTroopersMemorial(track));
+  const memorialPl = sampleFootprintGround(TROOPERS_MEMORIAL.x, TROOPERS_MEMORIAL.z, TROOPERS_MEMORIAL.half * 2, TROOPERS_MEMORIAL.half * 2, 0, 0.2);
+  memorial.position.set(TROOPERS_MEMORIAL.x, memorialPl.floorY, TROOPERS_MEMORIAL.z);
+  group.add(memorial);
+  worldFootprintEntries.push({
+    id: TROOPERS_MEMORIAL.id,
+    title: "Troopers' Memorial",
+    kind: 'structure',
+    x: TROOPERS_MEMORIAL.x,
+    z: TROOPERS_MEMORIAL.z,
+    width: TROOPERS_MEMORIAL.half * 2,
+    depth: TROOPERS_MEMORIAL.half * 2,
+    yaw: 0,
+    group: memorial,
   });
 
   // Heavy bolted timber buffer stops at both ends of the line (no dead-end rails): the siding's west end and

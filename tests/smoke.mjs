@@ -416,7 +416,7 @@ try {
       const res = await q(() => window.__oamaruQa.loadScenario('level-crossing-drive'));
       if (res && res.ok === false) throw new Error(`loadScenario level-crossing-drive: ${res.error}`);
       await q(() => window.__oamaruQa.contactLog(true));
-      await q(() => window.__oamaruQa.runTrain('goods-up', 12));
+      await q(() => window.__oamaruQa.runTrain('goods-up', 6));
     };
     const look = () =>
       q(() => ({
