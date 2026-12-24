@@ -156,7 +156,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   // ---------------------------------------------------------------------------
   // 1. Extended Continuous Heightfield Terrain Mesh (covering Severn to Harbour & Wanbrow Summit)
   // ---------------------------------------------------------------------------
-  // C-156: the limits live in countryside.ts, which carries the land on past them.
+  // C-157: the limits live in countryside.ts, which carries the land on past them.
   const terrainW = GROUND_MESH.maxX - GROUND_MESH.minX;
   const terrainD = GROUND_MESH.maxZ - GROUND_MESH.minZ;
   const centerX = (GROUND_MESH.minX + GROUND_MESH.maxX) / 2;
@@ -4712,7 +4712,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
 
   tagKind(group, 'poles, wires and fences');
 
-  // C-156: the land beyond the boundary fence: far paddocks, country roads, paddock fences, gorse, the last houses.
+  // C-157: the land beyond the boundary fence: far paddocks, country roads, paddock fences, gorse, the last houses.
   group.add(buildCountryside(track));
   tagKind(group, 'countryside');
 
@@ -4768,7 +4768,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   scatterTussockRegion(-46, 80, -142, -80, 16);
   // Western Severn Street hills & outer paddocks
   scatterTussockRegion(-216, -166, -148, 198, 22);
-  // C-156: no clumps on the country roads or under the houses beyond the fence (taken out afterwards, so the
+  // C-157: no clumps on the country roads or under the houses beyond the fence (taken out afterwards, so the
   // seeded scatter everywhere else stays exactly as it was).
   for (let k = tuftCoords.length - 1; k >= 0; k--) {
     if (isCountrysideBuilt(tuftCoords[k][0], tuftCoords[k][1])) tuftCoords.splice(k, 1);

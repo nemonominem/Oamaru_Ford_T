@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { WORLD_EDGE, getTerrainHeightAndSurface } from './terrain';
 
-// C-156 (Gilles, 24 Dec 2026: "The city is rather small and boxed in right now"): what lies beyond the boundary
+// C-157 (Gilles, 24 Dec 2026: "The city is rather small and boxed in right now"): what lies beyond the boundary
 // fence. Before this, the ground stopped 63 to 82 m past the fence and nothing stood on it.
 //
 // One table per kind of thing, one builder that reads them:

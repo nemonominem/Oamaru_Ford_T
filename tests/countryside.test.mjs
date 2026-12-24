@@ -1,4 +1,4 @@
-// C-156: the land beyond the boundary fence. It is drawing only: the car cannot reach any of it, nothing of it
+// C-157: the land beyond the boundary fence. It is drawing only: the car cannot reach any of it, nothing of it
 // stands in the railway's way, and it stays cheap.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -7,7 +7,7 @@ const C = await import('../src/sim/countryside.ts');
 const { WORLD_EDGE, getTerrainHeightAndSurface } = await import('../src/sim/terrain.ts');
 const { MAIN_LINE } = await import('../src/sim/railway.ts');
 
-test('C-156: the detailed ground is the same 480 x 560 m about (-15, 24) as before', () => {
+test('C-157: the detailed ground is the same 480 x 560 m about (-15, 24) as before', () => {
   const g = C.GROUND_MESH;
   assert.equal(g.maxX - g.minX, 480);
   assert.equal(g.maxZ - g.minZ, 560);
@@ -15,7 +15,7 @@ test('C-156: the detailed ground is the same 480 x 560 m about (-15, 24) as befo
   assert.equal((g.minZ + g.maxZ) / 2, 24);
 });
 
-test('C-156: everything new is outside the boundary fence, where the car cannot go', () => {
+test('C-157: everything new is outside the boundary fence, where the car cannot go', () => {
   const far = (x, z, what) => assert.ok(C.distanceFromDrivable(x, z) >= 1.79, `${what} at ${x.toFixed(1)}, ${z.toFixed(1)} is inside the fence`);
   for (const p of C.countryFencePosts()) far(p.x, p.z, 'a post');
   for (const b of C.countryHedgeBushes()) far(b.x, b.z, 'a gorse bush');
@@ -32,7 +32,7 @@ test('C-156: everything new is outside the boundary fence, where the car cannot 
   }
 });
 
-test('C-156: the railway corridor is left alone', () => {
+test('C-157: the railway corridor is left alone', () => {
   const track = MAIN_LINE.points(2);
   const nearest = (x, z) => Math.min(...track.map((p) => Math.hypot(p.x - x, p.z - z)));
   for (const p of C.countryFencePosts()) assert.ok(nearest(p.x, p.z) > 4, `a post ${nearest(p.x, p.z).toFixed(1)} m from the main line at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
@@ -41,7 +41,7 @@ test('C-156: the railway corridor is left alone', () => {
   for (const r of C.COUNTRY_ROADS) for (let t = 0; t <= 1; t += 0.05) assert.ok(nearest(r.ax + (r.bx - r.ax) * t, r.az + (r.bz - r.az) * t) > 8, `${r.id} crosses the line`);
 });
 
-test('C-156: the far ground lies under the detailed ground where the two overlap, and joins the far roads to the near ones', () => {
+test('C-157: the far ground lies under the detailed ground where the two overlap, and joins the far roads to the near ones', () => {
   const g = C.GROUND_MESH;
   for (let z = g.minZ + 1; z < g.maxZ; z += 3) {
     for (const x of [g.minX + 0.5, g.minX + 4, g.minX + 7.5]) {
@@ -63,7 +63,7 @@ test('C-156: the far ground lies under the detailed ground where the two overlap
   for (const k of ['pasture', 'stubble', 'rough', 'road']) assert.ok(kinds.has(k), `no ${k} in the far ground`);
 });
 
-test('C-156: fences are post and wire, wired only where a wire can be seen, and nothing stands on a road', () => {
+test('C-157: fences are post and wire, wired only where a wire can be seen, and nothing stands on a road', () => {
   const posts = C.countryFencePosts();
   assert.ok(posts.length > 600 && posts.length < 1400, `${posts.length} posts`);
   for (const p of posts) {
@@ -83,7 +83,7 @@ test('C-156: fences are post and wire, wired only where a wire can be seen, and 
   }
 });
 
-test('C-156: the whole countryside is under 40,000 triangles and 16 draw calls before tiling', async () => {
+test('C-157: the whole countryside is under 40,000 triangles and 16 draw calls before tiling', async () => {
   const { buildCountryside, countrysideTriangles } = C;
   const group = buildCountryside((t) => t);
   let meshes = 0;

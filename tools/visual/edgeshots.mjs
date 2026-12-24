@@ -1,4 +1,4 @@
-// C-156: the town's edges and the country beyond them, from the driver's seat, from behind the car and from the
+// C-157: the town's edges and the country beyond them, from the driver's seat, from behind the car and from the
 // orbit camera. Same set-up as memorialshots.mjs. BASE_URL, EDGE_OUT; EDGE_LOG=1 prints each picture as base64 JPEG.
 // Works on any build, so the same cameras give the "before" and the "after" pictures.
 import { mkdirSync } from 'node:fs';
