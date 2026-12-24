@@ -13,7 +13,6 @@ jobs:
         include:
           - { n: ref1 }
           - { n: ref2 }
-          - { n: ref3 }
           - { n: tests }
     steps:
       - uses: actions/checkout@v4

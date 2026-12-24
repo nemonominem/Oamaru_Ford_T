@@ -41,7 +41,11 @@ const NEAR = { outlineErrorM: 0.0055, hiddenRadiusM: 0.004 };
 /** What throws the shadow, at every distance: a shadow map cell is several centimetres wide. */
 const SHADOW = { outlineErrorM: 0.033, hiddenRadiusM: 0.05 };
 /** The far figures, one per tier, are held closer than DRAW_RULES asks: a white apron on a dark skirt shows a move that a plain shape hides. */
-const FAR = [{ outlineErrorM: 0.01, hiddenRadiusM: 0.02 }, { outlineErrorM: 0.018, hiddenRadiusM: 0.035 }];
+const FAR = [
+  { outlineErrorM: 0.008, hiddenRadiusM: 0.012 },
+  { outlineErrorM: 0.018, hiddenRadiusM: 0.035 },
+  { outlineErrorM: 0.03, hiddenRadiusM: 0.055 },
+];
 /** Seconds between poses by distance from the player: a figure further off than this moves less than a pixel in between. */
 const poseEvery = (d: number) => (d < 45 ? 0 : d < 110 ? 1 / 30 : 1 / 10);
 

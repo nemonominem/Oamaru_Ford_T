@@ -24,6 +24,7 @@ export const DRAW_RULES = {
   tiers: [
     { fromM: 45, hiddenRadiusM: 0.03, outlineErrorM: 0.015 },
     { fromM: 100, hiddenRadiusM: 0.067, outlineErrorM: 0.033 },
+    { fromM: 160, hiddenRadiusM: 0.107, outlineErrorM: 0.053 },
   ],
   /**
    * Skinned models made of one mesh (the paddock sheep, sheepFigure.ts) are swapped whole for lighter versions
@@ -46,6 +47,7 @@ export const DRAW_RULES = {
     { fromM: 24, outlineErrorM: 0.004 },
     { fromM: 45, outlineErrorM: 0.005 },
     { fromM: 100, outlineErrorM: 0.008 },
+    { fromM: 160, outlineErrorM: 0.013 },
   ],
   /** The shape that throws a TieredSkin's shadow at every distance: half a cell of the shadow map (render/shadowShape.ts). */
   skinShadowErrorM: 0.016,
