@@ -219,7 +219,7 @@ export const PLANTED_PLOTS: readonly PlantedPlot[] = [
   {
     id: 'cape-west', label: 'Arbor Day plantation, west plot', minX: -139, maxX: -97, minZ: 136, maxZ: 184,
     fence: 'post-and-wire', spacingM: 5.6, mix: ARBOR_DAY_MIX, edge: ARBOR_DAY_EDGE, sourced: ARBOR_DAY,
-    assumed: 'Which part of the Cape; how many trees were left by 1914 (thinned to one in about 30 square metres).',
+    assumed: 'Which part of the Cape; that the kinds named in 1895 were planted there; how many trees were left by 1914 (thinned to one in about 30 square metres).',
   },
   {
     id: 'cape-middle', label: 'Arbor Day plantation, middle plot', minX: -93, maxX: -52, minZ: 136, maxZ: 184,

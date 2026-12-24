@@ -29,7 +29,7 @@
   - Tapping `R` ignores accidental bumps; holding **`R` for `1s`** resets the Model T to Harbour Street start.
   - **`HUD` (`KeyU`) & Optional Controls Overlay (`KeyK`)**: `KeyU` cycles **Full** and **Minimal** HUD while keeping `InstrumentPill` visible; `KeyK` (or **Settings → Controls (`K`)**) toggles the left/right device-aware `ControlsHintOverlay` (`keyboard`, `gamepad`, or `touch` glyphs), which also auto-shows on the first drive and fades out cleanly after ~8 s of driving (`oamaru_1914_controls_overlay_pref_v1` / `_seen_v1`).
 - **Visual Polish & Cinematography** (aligned with `GAME_DESIGN.md` §3 & `plans/visuals/PLAN.md`):
-  - Procedural outdoor sky-dome, height-layered harbour fog, animated harbour water shader, weathered limestone facades, open shopfronts, detailed cabbage-tree/macrocarpa cards, and painted flower beds—explicitly avoiding town-wide bloom.
+  - Procedural outdoor sky-dome, height-layered harbour fog, animated harbour water shader, weathered limestone facades, open shopfronts, trees and shrubs from one picture atlas with their shade, and painted flower beds—explicitly avoiding town-wide bloom.
   - Natural local-accent voices (`en-NZ`, `en-AU`, `en-GB`, `en-SC`) prioritizing neural/natural speech over robotic synths.
 
 - **Frame-time readout (`C-096`)**: `?fps=1` shows fps, p95 frame interval, p95 work time and a verdict against the 60 fps target / 30 fps floor (`tools/assets/PLAN.md` §5.1); `__oamaruQa.frameStats()` returns the same in QA mode.

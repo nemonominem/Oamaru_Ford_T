@@ -70,7 +70,7 @@ Done when: cobbles read from the chase camera, rain darkens and reflects, and a 
 2. Give each lamp a short arm. Add one additive halo quad, visible only when `nightFactor` is up (the same threshold that raises the existing point lights). Do not add more point lights.
 3. Pedestrians stay as they are. Put a small dark contact disc under each standing figure, the same idea as the car’s contact shadow, so wool separates from the pale footpath.
 
-Done when: a glance down Harbour Street shows cabbage-tree outlines and, after dusk, lamp halos, and people no longer melt into the stone.
+Done when: a glance down Thames Street shows young planes in their guards (Harbour Street had no trees: H-091) and, after dusk, lamp halos, and people no longer melt into the stone.
 
 ## Pass 5 — The car in that light
 

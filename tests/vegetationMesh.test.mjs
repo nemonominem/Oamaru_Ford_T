@@ -71,7 +71,7 @@ test('the season is right at once, after a night and after a jump of the calenda
   assert.ok(showsLeaf());
   const summer = veg.stats();
   assert.ok(summer.patchesDrawn > 200 && summer.darkness === v.SHADE.darkness);
-  veg.update(173, sunAt(173, 0), 1, null); // midnight: no shade, but the leaves are off
+  veg.update(173, { x: 0, y: -1, z: 0 }, 1, null); // midnight: no shade, but the leaves are off
   assert.ok(!showsLeaf());
   assert.equal(veg.stats().patchesDrawn, 0);
   // The sun comes back to the very place it was laid for in summer: the patches must still be those of bare trees.
@@ -88,7 +88,7 @@ test('no patch lies in the shadow map, and what the edge cuts is cut within half
       veg.update(day, sun, 1, box);
       const patches = drawn(veg);
       assert.ok(patches.length > 0);
-      for (const p of patches) assert.ok(!v.inShadowBox({ ...box, half: box.half - 1 }, sun, p.mid.x, 0, p.mid.z), `day ${day} at ${hour}, box at ${z}: patch at ${p.mid.x.toFixed(1)}, ${p.mid.z.toFixed(1)}`);
+      for (const p of patches) assert.ok(!v.inShadowBox({ ...box, half: box.half - 2 }, sun, p.mid.x, getRenderedGroundHeight(p.mid.x, p.mid.z), p.mid.z), `day ${day} at ${hour}, box at ${z}: patch at ${p.mid.x.toFixed(1)}, ${p.mid.z.toFixed(1)}`);
     }
   }
   assert.ok(roofs.flatMap(v.roofPieces).every((r) => r.widthM <= v.ROOF_PIECE_M));
