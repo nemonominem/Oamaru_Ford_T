@@ -45,7 +45,7 @@ import {
 import { HARBOUR_LINK, KEEPER_HUT, LEVEL_CROSSING_ROADS, MAIN_LINE, MAIN_LINE_Z, type Railway } from './railway';
 import { buildKeeperHut } from './keeperHut';
 import { MEMORIAL_LAMPS, MEMORIAL_SCALE, TROOPERS_MEMORIAL } from './troopersMemorial';
-import { buildMemorialLitGlass, buildTroopersMemorial } from './troopersMemorialModel';
+import { buildMemorialLitGlass, buildTroopersMemorial, MEMORIAL_GLASS } from './troopersMemorialModel';
 
 /** U-059: one part of the shunting train as the car meets it. */
 export interface TrainObstacle {
@@ -1392,7 +1392,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const memorial = new THREE.Group();
   memorial.name = TROOPERS_MEMORIAL.id;
   memorial.userData.kind = 'street furniture';
-  memorial.add(buildTroopersMemorial(track));
+  const memorialParts = buildTroopersMemorial(track);
+  memorial.add(memorialParts.stone, memorialParts.lion);
   const memorialPl = sampleFootprintGround(TROOPERS_MEMORIAL.x, TROOPERS_MEMORIAL.z, TROOPERS_MEMORIAL.half * 2, TROOPERS_MEMORIAL.half * 2, 0, 0.2);
   memorial.position.set(TROOPERS_MEMORIAL.x, memorialPl.floorY, TROOPERS_MEMORIAL.z);
   group.add(memorial);
@@ -4477,7 +4478,10 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     lampHalos.push(halo);
   });
   // C-065: the two corner lamps of the memorial that burn go with the street's.
-  memorial.add(buildMemorialLitGlass(track, lampGlowMat));
+  const memorialGlowMat = track(
+    new THREE.MeshStandardMaterial({ color: MEMORIAL_GLASS, emissive: lampGlowMat.emissive, emissiveIntensity: 0, roughness: 0.82 })
+  );
+  memorial.add(buildMemorialLitGlass(track, memorialGlowMat));
   for (const [sx, sz] of MEMORIAL_LAMPS.lit) {
     const halo = new THREE.Sprite(haloMat);
     halo.position.set(
@@ -5041,6 +5045,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       for (let i = 0; i < lampHalos.length; i++) lampHalos[i].visible = haloOn;
 
       lampGlowMat.emissiveIntensity = (0.32 + gasFactor * 2.1) * gasFlicker;
+      memorialGlowMat.emissiveIntensity = gasFactor * 2.42 * gasFlicker; // plain glass by day, like the two that do not burn
       moleBeaconMat.emissiveIntensity = 0.35 + gasFactor * 2.4;
 
       for (let i = 0; i < cornerLanternGlowMats.length; i++) {
