@@ -4288,12 +4288,11 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         } else {
           const unsteady = w.gait === 'unsteady';
           const trainHold = crossingHoldSpeed(crossings, w.x, w.z, roadDirZ(fwdUZ), w.speed, 0.3);
-          // Nobody walks a beat like a sentry: they slow down, stop at a window, stroll on. By the clock alone, so a replay repeats it.
-          const dawdle = unsteady ? 0 : THREE.MathUtils.smoothstep(Math.sin(elapsed * (0.17 + 0.05 * Math.sin(w.phase * 5.3)) + w.phase * 3.7), 0.8, 0.96);
           const paused =
-            (unsteady && Math.sin(elapsed * 0.55 + w.phase) > 0.62) || (trainHold !== null && trainHold < 0.5) || dawdle > 0.85;
-          const pace = paused ? 0 : w.speed * (1 - dawdle);
-          w.progress += (pace / segLen) * dt * w.dir;
+            (unsteady && Math.sin(elapsed * 0.55 + w.phase) > 0.62) || (trainHold !== null && trainHold < 0.5);
+          if (!paused) {
+            w.progress += (w.speed / segLen) * dt * w.dir;
+          }
           if (w.progress >= 1) {
             w.progress = 1;
             w.dir = -1;
@@ -4303,7 +4302,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           }
           const wx = w.x1 + segX * w.progress + rightUX * w.latOffset + w.knockX;
           const wz = w.z1 + segZ * w.progress + rightUZ * w.latOffset + w.knockZ;
-          const walkedM = pace * dt;
+          const walkedM = paused ? 0 : w.speed * dt;
           w.x = wx;
           w.z = wz;
           const wy = getRenderedGroundHeight(wx, wz);
@@ -4316,7 +4315,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           // P-14: the walk advances by distance (people/motion.ts), so the planted foot keeps its place on the ground.
           // Every other one turns to look at the car as it comes by.
           const lookYaw = i % 2 === 0 && distCar < 18 && pSpeed > 1.5 ? bearing(w.group.rotation.y, pX - wx, pZ - wz) : undefined;
-          w.person.act({ action: paused ? 'stand' : 'walk', dt, elapsed, movedM: walkedM, speedMps: pace, lookYaw }, distCar);
+          w.person.act({ action: paused ? 'stand' : 'walk', dt, elapsed, movedM: walkedM, speedMps: w.speed, lookYaw }, distCar);
         }
       }
 
