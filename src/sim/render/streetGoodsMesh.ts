@@ -197,8 +197,8 @@ function sackGeometry(kind: GoodsKindId, rand: () => number): THREE.BufferGeomet
 function baleGeometry(kind: GoodsKindId, rand: () => number): THREE.BufferGeometry {
   const spec = GOODS[kind];
   const [l, h, w] = spec.size;
-  const ROUND = 0.13;
-  const BELLY = 0.075;
+  const ROUND = 0.1;
+  const BELLY = 0.055;
   const CAP_AT = 0.8;
   // The half size before the faces belly out, so that the fullest point is the size in the table.
   const half = [l, h, w].map((v) => v / 2 / (1 + BELLY));
