@@ -59,6 +59,7 @@
       "H-035: Wikipedia, Ford Model T engine",
       "H-036: ODT, Wheels in motion (A. Trapeznik)",
       "H-036: Te Ara, Streets and lighting (Street construction and surfaces)",
+      "H-038: Otago Daily Times, 'Boer War memorial shifts with the times' (2008: junction, facing, height, designers, builder)",
       "H-038: Culture Waitaki street photographs c.1910-1915",
       "H-039: Culture Waitaki photographs and captions c.1909-1915",
       "H-039: Oamaru Mail advertisements Dec 1913-Feb 1914",
@@ -1180,16 +1181,23 @@
       "claim": "South African War (Troopers') Memorial in the middle of Thames Street",
       "status": "verified",
       "status_class": "verified",
-      "detail": "Unveiled 2 Feb 1905 by the Governor, Lord Plunket; stands in the middle of the Thames St roadway on a tall stepped plinth with a column and a trooper figure on top; carts and cars pass on both sides (photographs c.1910-1915)",
+      "detail": "Unveiled 2 Feb 1905 by the Governor, Lord Plunket. Until 2008 it stood where Thames, Severn and Coquet Streets met, at the north end of the business street, the trooper and the lion facing south; then moved about 40 m south and turned to face north. 12 m high. Concrete foundation, Port Chalmers bluestone base, granite and marble above; recumbent marble lion with a fountain basin at the foot; trooper with rifle on top, after David Mickle Jack, carved by Carlo Bergamini; design Bergamini and Reid, changes by J. M. Forrester, builder J. Crombie. Carts and cars pass on both sides (photographs c.1910-1915). **Unverified:** the size of its foot (about 6.4 m, measured off photographs of 1986 and 2008), any railing, lamps or kerb round it in 1914 (the lamp standards and flower bed of 1986 are undated), the wording on the tablets",
       "sources": [
         {
-          "label": "nzhistory.govt.nz, Oamaru South African War memorial",
-          "type": "reference work",
+          "label": "nzhistory.govt.nz, Oamaru South African War memorial (text; photographs by Jock Phillips c.1986 and Gavin McLean Nov 2008)",
+          "type": "archive photo or record",
           "links": [
             "https://nzhistory.govt.nz"
           ],
           "findings": [],
           "needs_link": false
+        },
+        {
+          "label": "Otago Daily Times, 'Boer War memorial shifts with the times' (2008: junction, facing, height, designers, builder)",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
         },
         {
           "label": "Culture Waitaki street photographs c.1910-1915",
