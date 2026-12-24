@@ -75,7 +75,7 @@
     "title": "Generated meshes for people and animals",
     "date": "2026-12-19",
     "where": "qa: research/organic-pilot-2026-12-19/, PENDING.md P-12 to P-14 (PRs #52-#55, #57, #63, #64)",
-    "summary": "Lady, horse, schoolboy and sheep are in the game from generated meshes rigged by Blender scripts. Since 22 Dec walks follow the distance covered, so feet no longer slide, and the generated horse has a planted-hoof walk. Next: a mocap test for people, and a harness so that dray horses can use the new horse (U-062)."
+    "summary": "Lady, horse, schoolboy and sheep are in the game from generated meshes rigged by Blender scripts. Since 22 Dec walks follow the distance covered, so feet no longer slide, and the generated horse has a planted-hoof walk. On 24 Dec the cart horses got the same horse with a working 1914 harness (U-062, PR #82, in the day's joint merge). Next: a mocap test for people."
   },
   {
     "title": "Independent visual critic, first half",
