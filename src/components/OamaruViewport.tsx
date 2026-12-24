@@ -6922,7 +6922,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
               ? isPortrait
                 ? 'bottom-2.5 w-max max-w-[min(440px,calc(100%-24px))]'
                 : 'bottom-[136px] w-max max-w-[min(420px,calc(100%-24px))] min-[780px]:bottom-[max(10px,env(safe-area-inset-bottom))] min-[780px]:max-w-[min(268px,calc(100%-560px))]'
-              : 'bottom-[max(16px,env(safe-area-inset-bottom))] w-max max-w-[min(560px,calc(100%-24px))] md:max-w-[min(620px,calc(100%-420px))] md:text-[17px] md:px-5'
+              : 'bottom-[max(16px,env(safe-area-inset-bottom))] w-max max-w-[min(560px,calc(100%-24px))] md:max-w-[min(620px,calc(100%-440px))] md:text-[17px] md:px-5'
           } ${
             resolvedCaption.tone === 'warn'
               ? 'border-[#d96b52]/70 bg-[#261613]/94 text-[#fbeae6]'

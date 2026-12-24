@@ -622,7 +622,8 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
               />
 
               {journalSub === 'map' && (
-                <div className="grid gap-4 sm:grid-cols-[240px,1fr] items-start">
+                {/* 350 px column, 332 px drawing: the map's names are 6.6 units in a 196-unit drawing, so 11 px here. */}
+                <div className="grid gap-4 sm:grid-cols-[minmax(0,350px)_minmax(0,1fr)] items-start">
                   <div className="overflow-hidden rounded-xl border border-white/12 bg-[#23211d] p-2">
                     <CircuitMapSvg {...minimapData} viewRadius={175} />
                   </div>

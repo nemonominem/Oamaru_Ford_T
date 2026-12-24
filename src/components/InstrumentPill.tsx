@@ -54,7 +54,10 @@ export const InstrumentPill: React.FC<InstrumentPillProps> = ({
       : isAuthentic
         ? 'bottom-[calc(max(10px,env(safe-area-inset-bottom))+168px)] left-[max(12px,env(safe-area-inset-left))] max-w-[calc(100vw-240px)]'
         : 'bottom-[calc(max(10px,env(safe-area-inset-bottom))+126px)] left-[max(12px,env(safe-area-inset-left))] max-w-[calc(100vw-240px)]'
-    : 'bottom-[max(16px,env(safe-area-inset-bottom))] left-[max(16px,env(safe-area-inset-left))] max-w-[calc(100vw-140px)]';
+    : // Desktop: the caption line keeps 220 px free on each side of the window (OamaruViewport.tsx, caption-line,
+      // `100% - 440px`), so the pill (16 px in, 204 px at most) stays inside that margin and grows upward in rows
+      // instead of running under the caption.
+      'bottom-[max(16px,env(safe-area-inset-bottom))] left-[max(16px,env(safe-area-inset-left))] max-w-[204px]';
 
   return (
     <div
@@ -116,21 +119,10 @@ export const InstrumentPill: React.FC<InstrumentPillProps> = ({
       {isRace && (
         <span
           data-testid="instrument-race"
-          className="font-mono-tabular flex items-center gap-1.5 whitespace-nowrap border-l border-white/15 pl-1.5 text-[11px] font-medium text-[#E8C073]"
+          className="font-mono-tabular whitespace-nowrap border-l border-white/15 pl-1.5 text-[11px] font-medium text-[#E8C073]"
         >
-          {/* On a phone held upright the pill is about 226 px wide: the place, lap and clock take it all. */}
-          {!(touchControlsEnabled && isPortrait) && (
-            <>
-              <span className="text-[11px] uppercase tracking-wider text-[#CFC5B4]">Carnival</span>
-              <span className="text-[#9E9280]">·</span>
-            </>
-          )}
-          <span>
-            {formatPlace(telemetry.racePosition)} of {telemetry.raceTotalEntrants}
-          </span>
-          <span className="text-[#9E9280]">·</span>
-          <span>Lap {telemetry.lapCount}</span>
-          <span className="text-[#9E9280]">·</span>
+          {/* One piece of text that never breaks: it moves to a row of its own when the first row is full. */}
+          {formatPlace(telemetry.racePosition)} of {telemetry.raceTotalEntrants} · Lap {telemetry.lapCount} ·{' '}
           <span className="text-[#DFD5C5]">{formatLapClock(telemetry.currentLapSec)}</span>
         </span>
       )}

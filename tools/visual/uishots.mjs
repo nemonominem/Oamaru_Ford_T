@@ -194,6 +194,17 @@ for (const size of SIZES) {
       await measureScreen(page, size, `pause sheet, ${tab}`, '[data-testid="workshop-sheet"]');
     }
     await measureTabs(page, size, 'pause sheet', '[data-testid="workshop-tabs"]');
+    // The Journal opens on its map: at desktop width the map and its text sit side by side inside the window.
+    if (!size.touch) {
+      await tap(page.getByTestId('workshop-tab-journal'));
+      await tap(page.getByTestId('journal-sub-map'));
+      const map = await page.locator('[data-testid="workshop-sheet"] svg[viewBox="0 0 196 196"]').first().boundingBox();
+      report.measures.push({
+        size: size.id,
+        where: 'pause sheet: journal map',
+        checks: { mapFitsBesideItsText: Boolean(map) && map.width <= 360 && map.width >= 300 },
+      });
+    }
     await tap(page.getByTestId('workshop-tab-journal'));
     // Each page open in turn: the open tab is the one most likely to cut its own name.
     for (const sub of ['passengers', 'errands', 'buildings', 'milestones', 'map']) {
@@ -237,6 +248,7 @@ for (const size of SIZES) {
     // The race readout is one line: a wrapped readout cannot be read at a glance.
     const race = await page.getByTestId('instrument-race').boundingBox();
     const pill = await page.getByTestId('instrument-pill').boundingBox();
+    const caption = await page.getByTestId('caption-line').boundingBox({ timeout: 2000 }).catch(() => null);
     report.measures.push({
       size: size.id,
       where: 'race readout',
@@ -244,6 +256,8 @@ for (const size of SIZES) {
         oneLine: Boolean(race) && race.height <= 22,
         insidePill: Boolean(race && pill) && race.x + race.width <= pill.x + pill.width + 1,
         insideWindow: Boolean(pill) && pill.x >= 0 && pill.x + pill.width <= size.viewport.width,
+        // The caption line and the pill share the bottom edge on a desktop: neither may cover the other.
+        clearOfCaption: size.touch || !caption || !pill || pill.x + pill.width <= caption.x || pill.y + pill.height <= caption.y,
       },
     });
   });

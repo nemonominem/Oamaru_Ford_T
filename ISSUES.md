@@ -1351,11 +1351,12 @@ Update 11 Dec (`U-038` constable remainder, `v1.9.4`): Lowered Arthur's straight
 - Acceptance: every criterion of §6.2 has a measured result, the decision row that applies is recorded in §6.2, and the engine that was not chosen is removed from the branch.
 
 ### C-149 - Interface pass of 24 Dec (UX, P2)
+- Also fixed from the pictures: the Journal map filled the whole sheet on a desktop (its two-column rule was written in a form Tailwind 4 ignores) and now sits 350 px wide beside its text, with names at 11 px; the speed pill ran under the caption line in a race and now stays in the 220 px the caption leaves free on each side, in rows.
 - Rule for tabs, in one place: `src/components/FolderTabs.tsx` (`FOLDER_TAB_STYLE`). A new tab strip uses it; buttons that choose a value (weather, quality, camera) are not tabs. `tests/interfaceRules.test.mjs` fails if another file builds its own tabs.
 - Checked from pictures of every screen at 1024x640 and 390x844 (`tools/visual/uishots.mjs`, main and branch under the same script). Not tried on the Mac or on the published game.
 - `tools/visual/uishots.mjs` is the "Interface shots" row of CI: it reaches every screen through the game's own buttons and keys and fails when a tab strip loses its outline, a name is cut, a tab is under 44 px on a phone, the race readout wraps, text falls under 11 px, or a screen cannot be reached.
 - Found and left, in order of weight:
-  1. Pause sheet, Journal map: the building names are small (6.6 units in a 196-unit drawing, so about 8 px on the 240 px desktop map and about 11 px on a phone). The desktop map needs larger names (`CircuitMapSvg` in `MinimapOverlay.tsx`).
+  1. Desktop race start: the countdown chip ("2 · 1914 Trial · Hold for GO!") sits on the top edge of the caption line when a passenger speaks during the countdown (`OamaruViewport.tsx`). The floating minimap's head still says `P8/11·L1` at 10 px (`MinimapOverlay.tsx`).
   2. Desktop: with mouse look on, the first Esc only frees the mouse and the second opens Pause, while the start screen says "Press Esc at any time for Pause". Either one Esc does both or the hint says so.
   3. U-027 stands: the driving display is still a set of separate chips, not a recognisable period dashboard. It needs the design sheet first.
   4. Text under 11 px remains in the controls hint overlay (9 to 10.5 px, 14 places), the touch buttons (5) and the minimap (2); the test lists the counts so they can only go down.
