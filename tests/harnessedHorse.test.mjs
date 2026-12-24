@@ -1,0 +1,237 @@
+// U-062: the cart horses on the shipped model. The gait, the bones and the harness are measured, not looked at.
+import './setup-node.mjs';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+
+const { createHorseStable, legWeights } = await import('../src/sim/harnessedHorse.ts');
+const { HARNESS_JOINTS } = await import('../src/sim/horseHarness.ts');
+const { DRAW_RULES } = await import('../src/sim/render/drawBudget.ts');
+
+const file = readFileSync(new URL('../public/models/horse-draught-1914.glb', import.meta.url));
+const load = async () => {
+  const gltf = await new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength), '');
+  return { scene: gltf.scene, animations: gltf.animations };
+};
+const pool = {
+  buildHorse: () => {
+    const p = () => new THREE.Group();
+    return { group: p(), headPivot: p(), tailPivot: p(), legPivots: [p(), p(), p(), p()], kneePivots: [p(), p(), p(), p()] };
+  },
+};
+const COAT = 0x804728;
+
+/** One horse in a cart, its camera beside it. */
+async function yard() {
+  const stable = createHorseStable(pool, { load });
+  const horse = stable.add(COAT, 1);
+  const cart = new THREE.Group();
+  horse.group.position.z = 1.72;
+  cart.add(horse.group);
+  for (let i = 0; i < 200 && !stable.report()[0].skinned; i++) await new Promise((r) => setTimeout(r, 10));
+  assert.ok(stable.report()[0].skinned, 'the model is on');
+  const camera = new THREE.PerspectiveCamera();
+  /** Drive for `secs`; `speed(t)` m/s, `turn` radians a metre. `each` sees every frame. */
+  const drive = (secs, speed, turn = 0, each = () => {}, dt = 1 / 60) => {
+    for (let t = 0; t < secs; t += dt) {
+      const v = speed(t);
+      cart.rotation.y += turn * v * dt;
+      cart.position.x += Math.sin(cart.rotation.y) * v * dt;
+      cart.position.z += Math.cos(cart.rotation.y) * v * dt;
+      horse.move(dt, v);
+      camera.position.copy(cart.position);
+      stable.drawFrame(camera);
+      each(t);
+    }
+  };
+  const bone = (n) => horse.group.getObjectByName(n);
+  return { stable, horse, cart, drive, bone };
+}
+const mesh = (y, name) => {
+  let found;
+  y.horse.group.traverse((o) => {
+    if (o.isSkinnedMesh && (o.name === 'cart-harness') === (name === 'harness')) found = o;
+  });
+  return found;
+};
+const posed = (m, i) => m.localToWorld(m.applyBoneTransform(i, new THREE.Vector3().fromBufferAttribute(m.geometry.attributes.position, i)));
+
+test('a planted hoof stays where it landed: cart speeds, turns, changes of pace, slow frames', async () => {
+  const y = await yard();
+  const runs = [
+    ['walk', () => 1.15], ['milk cart', () => 2.45], ['baker', () => 2.7], ['grain dray', () => 3.1],
+    ['turning', () => 2.7, 0.2],
+    ['stop and go', (t) => Math.max(0, 1.6 + 1.6 * Math.sin(t * 0.9)), 0.05],
+    ['8 frames a second', () => 2.7, 0, 1 / 8],
+  ];
+  for (const [name, speed, turn, dt] of runs) {
+    y.stable.report();
+    y.drive(12, speed, turn, undefined, dt);
+    const r = y.stable.report()[0];
+    assert.ok(r.slipM < 0.004, `${name}: a planted hoof moved ${(r.slipM * 1000).toFixed(1)} mm`);
+  }
+});
+
+test('it walks slowly, trots at cart speed, and stands square and still when stopped', async () => {
+  const y = await yard();
+  y.drive(5, () => 1.2);
+  assert.equal(y.stable.report()[0].trot, 0, 'walks at 1.2 m/s');
+  y.drive(5, () => 2.45);
+  assert.equal(y.stable.report()[0].trot, 1, 'trots at 2.45 m/s');
+  // Steps a second at the fastest cart: a trot of under 1.8 strides, where the walk clip needed 2.6.
+  let lifts = 0;
+  let was = 0;
+  y.drive(4, () => 3.1, 0, () => {
+    const up = y.bone('front_L_cannon').getWorldPosition(new THREE.Vector3()).y > 0.62 ? 1 : 0;
+    if (up && !was) lifts++;
+    was = up;
+  });
+  assert.ok(lifts >= 4 && lifts <= 8, `${lifts} strides in 4 s at 3.1 m/s`);
+  y.drive(6, () => 0);
+  assert.equal(y.stable.report()[0].plantedHooves, 4, 'all four hooves down');
+  const before = ['front_L_pastern', 'front_R_pastern', 'hind_L_pastern', 'hind_R_pastern'].map((n) => y.bone(n).getWorldPosition(new THREE.Vector3()));
+  y.drive(3, () => 0);
+  ['front_L_pastern', 'front_R_pastern', 'hind_L_pastern', 'hind_R_pastern'].forEach((n, i) => {
+    assert.ok(y.bone(n).getWorldPosition(new THREE.Vector3()).distanceTo(before[i]) < 0.02, `${n} stays`);
+  });
+  const gap = Math.abs(before[0].z - before[1].z) + Math.abs(before[2].z - before[3].z);
+  assert.ok(gap < 0.15, `square: ${gap.toFixed(2)} m between the hooves of the pairs`);
+});
+
+test('knees, hocks and fetlocks bend; no joint jumps; the body does not bounce', async () => {
+  const y = await yard();
+  y.drive(4, () => 2.7);
+  const joints = ['front_L_cannon', 'hind_L_cannon', 'front_L_pastern', 'hind_L_pastern', 'hind_L_lower', 'front_L_lower'];
+  const last = {};
+  const range = {};
+  const first = {};
+  let lo = Infinity;
+  let hi = -Infinity;
+  y.drive(4, () => 2.7, 0, () => {
+    for (const n of joints) {
+      const q = y.bone(n).quaternion.clone();
+      first[n] ??= q;
+      range[n] = Math.max(range[n] ?? 0, first[n].angleTo(q));
+      if (last[n]) assert.ok(last[n].angleTo(q) < 0.35, `${n} turns ${((last[n].angleTo(q) * 180) / Math.PI).toFixed(0)} degrees in one frame`);
+      last[n] = q;
+    }
+    const back = y.bone('chest').getWorldPosition(new THREE.Vector3()).y;
+    lo = Math.min(lo, back);
+    hi = Math.max(hi, back);
+  });
+  const deg = (n) => (range[n] * 180) / Math.PI;
+  assert.ok(deg('front_L_cannon') > 40, `knee ${deg('front_L_cannon').toFixed(0)}`);
+  assert.ok(deg('hind_L_cannon') > 25, `hock ${deg('hind_L_cannon').toFixed(0)}`);
+  assert.ok(deg('front_L_pastern') > 25 && deg('hind_L_pastern') > 20, `fetlocks ${deg('front_L_pastern').toFixed(0)}, ${deg('hind_L_pastern').toFixed(0)}`);
+  assert.ok(hi - lo < 0.07, `back rises and falls ${((hi - lo) * 1000).toFixed(0)} mm`);
+});
+
+test('chains end on the shafts and reins in the hands, whatever the horse does', async () => {
+  const y = await yard();
+  y.horse.setReins([0.15, 1.6, -1.2], [-0.15, 1.6, -1.2]);
+  const harness = mesh(y, 'harness');
+  const names = harness.skeleton.bones.map((b) => b.name);
+  const { skinIndex, skinWeight, position } = harness.geometry.attributes;
+  const ends = { cart: [], hand_L: [], hand_R: [] };
+  for (let i = 0; i < position.count; i++) {
+    const n = names[skinIndex.getX(i)];
+    if (n in ends && skinWeight.getX(i) > 0.999) ends[n].push(i);
+  }
+  assert.ok(ends.cart.length >= 6 * 4, `${ends.cart.length} chain ends on the shafts`);
+  y.horse.startle(3);
+  for (const [secs, v] of [[1, 0], [2.3, 2.7]]) {
+    y.drive(secs, () => v);
+    y.cart.updateMatrixWorld(true);
+    for (const i of ends.cart) {
+      const p = y.horse.group.worldToLocal(posed(harness, i));
+      // On a 6 cm shaft at x 0.39, y 0.96, z -1.62 to 0.38.
+      assert.ok(Math.abs(Math.abs(p.x) - 0.39) < 0.06 && Math.abs(p.y - 0.96) < 0.055 && p.z > -1.6 && p.z < 0.38, `chain end at ${p.toArray().map((c) => c.toFixed(3))}`);
+    }
+    for (const [n, x] of [['hand_L', 0.15], ['hand_R', -0.15]]) {
+      assert.ok(ends[n].length > 0);
+      for (const i of ends[n]) assert.ok(y.horse.group.worldToLocal(posed(harness, i)).distanceTo(new THREE.Vector3(x, 1.6, -1.2)) < 0.02);
+    }
+  }
+  for (const j of Object.values(HARNESS_JOINTS)) if (j.bone === 'cart') assert.ok(j.at[0] > 0.39 && j.at[0] < 0.44);
+});
+
+test('harness lies on the horse: outside its skin and close to it, standing and trotting', async () => {
+  const y = await yard();
+  const [skin, harness] = [mesh(y, 'skin'), mesh(y, 'harness')];
+  const names = harness.skeleton.bones.map((b) => b.name);
+  const { skinIndex, position, color } = harness.geometry.attributes;
+  const check = (label) => {
+    y.cart.updateMatrixWorld(true);
+    const pts = Array.from({ length: skin.geometry.attributes.position.count }, (_, i) => posed(skin, i));
+    let far = 0;
+    let n = 0;
+    for (let i = 0; i < position.count; i += 7) {
+      if (['cart', 'hand_L', 'hand_R'].includes(names[skinIndex.getX(i)])) continue;
+      const p = posed(harness, i);
+      let near = Infinity;
+      for (const q of pts) near = Math.min(near, q.distanceToSquared(p));
+      n++;
+      // The mesh's corners are up to 15 cm apart on the flank; chains, reins and the hames' horns stand clear.
+      if (Math.sqrt(near) > 0.2) far++;
+    }
+    assert.ok(n > 100);
+    assert.ok(far / n < 0.12, `${label}: ${far} of ${n} harness points are far from the horse`);
+  };
+  check('standing');
+  y.drive(2.3, () => 2.7);
+  check('trotting');
+  assert.ok(color.count === position.count);
+});
+
+test('only the leg moves the hoof, and every weight still adds up', async () => {
+  const { scene } = await load();
+  let m;
+  scene.traverse((o) => o.isSkinnedMesh && (m = o));
+  const names = m.skeleton.bones.map((b) => b.name);
+  const w = legWeights(m.geometry, names);
+  const { position, skinIndex } = m.geometry.attributes;
+  let hoof = 0;
+  for (let i = 0; i < position.count; i++) {
+    let sum = 0;
+    let trunk = 0;
+    for (let k = 0; k < 4; k++) {
+      sum += w.getComponent(i, k);
+      if (['chest', 'hips'].includes(names[skinIndex.getComponent(i, k)])) trunk += w.getComponent(i, k);
+    }
+    assert.ok(Math.abs(sum - 1) < 1e-3, `vertex ${i}: ${sum}`);
+    if (position.getY(i) < 0.3) {
+      hoof++;
+      assert.ok(trunk < 1e-6, `vertex ${i} at ${position.getY(i)} m follows the trunk by ${trunk}`);
+    }
+  }
+  assert.ok(hoof > 100);
+});
+
+test('drawing cost: two draw calls, shapes for the distance, coats share one set of triangles', async () => {
+  const y = await yard();
+  y.stable.add(0x9b9a95, 2);
+  const { skins } = y.stable;
+  assert.equal(skins.length, 4, 'skin and harness of two horses');
+  const tris = skins.slice(0, 2).map((s) => s.shapes.map((g) => g.index.count / 3));
+  console.log(`# horse ${tris[0].join(' / ')} triangles, harness ${tris[1].join(' / ')}, from 0 / ${DRAW_RULES.skinTiers.map((t) => t.fromM).join(' / ')} m`);
+  for (const t of tris) for (let i = 1; i < t.length; i++) assert.ok(t[i] < t[i - 1], `cheaper with distance: ${t}`);
+  const sum = tris[0].map((n, i) => n + tris[1][i]);
+  assert.ok(sum[0] < 13000 && sum[2] < 5500 && sum[3] < 2000 && sum[4] < 800, `horse and harness: ${sum.join(' / ')}`);
+  assert.equal(skins[0].shapes[0].index, skins[2].shapes[0].index);
+  assert.notEqual(skins[0].shapes[0].attributes.color, skins[2].shapes[0].attributes.color);
+  assert.equal(skins[1].shapes[0], skins[3].shapes[0]);
+  y.stable.dispose();
+});
+
+test('without the model the code-built horse stays and its legs still go by distance', () => {
+  const built = pool.buildHorse();
+  const stable = createHorseStable({ buildHorse: () => built }, { load: () => Promise.reject(new Error('no network')) });
+  const horse = stable.add(COAT);
+  horse.move(1 / 60, 0);
+  assert.ok(Math.abs(built.legPivots[0].rotation.x) < 1e-9, 'stands still');
+  for (let i = 0; i < 20; i++) horse.move(1 / 60, 2.7);
+  assert.ok(Math.abs(built.legPivots[0].rotation.x) > 0.05, 'walks');
+  stable.dispose();
+});

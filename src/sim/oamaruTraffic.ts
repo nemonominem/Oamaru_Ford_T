@@ -45,6 +45,8 @@ import { keepOutsideCar, stepChaserTowardCar, stepWalkerToward } from './pedestr
 import { keepFigureOutsideCar, type BoxShape, type CarPose } from './carFootprint';
 import { noShove, SHAKEN_ACCEL_MPS2, takeLostSpeed, type Shove } from './contacts/contactWorld';
 import { LOOSE_HORSE_BOX, LOOSE_HORSE_SPOTS } from './looseHorses';
+import { createHorseStable, type HarnessedHorse, type HorseReport } from './harnessedHorse';
+import type { TieredSkin } from './render/drawBudget';
 import { getStaticPropCollidersNear } from './propColliders';
 import { chooseFallSpot, chooseRecoverySpot, lyingClearOfProps, type FallSpot } from './piperLanding';
 import { adoptSkinnedFigure, type SkinnedFigure } from './skinnedFigure';
@@ -311,6 +313,8 @@ interface IdleAnimal {
   phase: number;
   /** P-12 organic route: the generated horse that replaces the primitive once loaded (loose horses only). */
   skinned?: { figure: SkinnedFigure | null };
+  /** A horse standing in a cart poses its own body (harnessedHorse.ts); head and tail above are the code-built horse's. */
+  harnessed?: HarnessedHorse;
 }
 
 interface ReactiveDog {
@@ -384,11 +388,8 @@ interface MovingVintageCar {
 
 interface MovingHorseDray {
   group: THREE.Group;
-  horseLegs: THREE.Object3D[];
-  horseKnees: THREE.Object3D[];
+  horse: HarnessedHorse;
   cartWheels: THREE.Object3D[];
-  head: THREE.Object3D;
-  tail: THREE.Object3D;
   progress: number;
   speedMps: number;
   curSpeedMps: number;
@@ -590,6 +591,12 @@ export interface TrafficSerializedState {
 
 export interface OamaruTrafficHandle {
   group: THREE.Group;
+  /** Skinned figures with a shape for each distance; more join as their models load (render/drawBudget.ts). */
+  tieredSkins: readonly TieredSkin[];
+  /** Once before each picture: poses the cart horses near this camera (harnessedHorse.ts). */
+  drawFrame: (camera: THREE.Camera) => void;
+  /** QA: every cart horse, its gait and how far a planted hoof was drawn from where it landed. */
+  getCartHorseReport: () => HorseReport[];
   /**
    * Once per rendered frame, before its ticks: clears the "just happened" flags of getSpatialAudioHints(). A flag
    * raised by any tick, or by notifyActorCollision(), stays up until the next frame, so each event is heard once.
@@ -668,6 +675,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
 
   const group = new THREE.Group();
   const charPool = track(createCharacterPool());
+  /** U-062: every horse that pulls a cart. */
+  const cartHorses = track(createHorseStable(charPool, { groundY: getRenderedGroundHeight }));
 
   const footCanvas = document.createElement('canvas');
   footCanvas.width = 64;
@@ -891,9 +900,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   // ---------------------------------------------------------------------------
   const createParkedDray = (coatHex: number, cargo: 'grain' | 'milk' | 'bread' = 'grain') => {
     const root = new THREE.Group();
-    const horseRig = charPool.buildHorse(coatHex, true);
-    horseRig.group.position.set(0, 0, 1.72);
-    root.add(horseRig.group);
+    const horse = cartHorses.add(coatHex);
+    horse.group.position.set(0, 0, 1.72);
+    root.add(horse.group);
 
     const shaftGeo = track(new THREE.BoxGeometry(0.06, 0.06, 2.0));
     [-0.39, 0.39].forEach((sx) => {
@@ -968,14 +977,15 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       cartWheels.push(wGroup);
     });
 
-    return {
-      root,
-      headPivot: horseRig.headPivot,
-      tailPivot: horseRig.tailPivot,
-      legPivots: horseRig.legPivots,
-      kneePivots: horseRig.kneePivots,
-      cartWheels,
-    };
+    return { root, horse, cartWheels };
+  };
+
+  /** A seated driver holds the reins: from his hands, wherever the cart has put him, to the horse. */
+  const giveReins = (horse: HarnessedHorse, driver: ArticulatedHumanRig, cart: THREE.Group) => {
+    cart.updateMatrixWorld(true);
+    const hand = (elbow: THREE.Object3D) => horse.group.worldToLocal(elbow.localToWorld(new THREE.Vector3(0, -0.25, 0.02)));
+    const [a, b] = [hand(driver.leftElbow), hand(driver.rightElbow)].sort((p, q) => q.x - p.x);
+    horse.setReins([a.x, a.y, a.z], [b.x, b.y, b.z]);
   };
 
   // ---------------------------------------------------------------------------
@@ -1370,8 +1380,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         x: drayClosed.horseWX,
         z: drayClosed.horseWZ,
         yawGroup: dray.root,
-        head: dray.headPivot,
-        tail: dray.tailPivot,
+        head: dray.horse.headPivot,
+        tail: dray.horse.tailPivot,
+        harnessed: dray.horse,
         startleTimer: 0,
         phase: idx * 1.4,
       };
@@ -2045,6 +2056,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     drayDriver.leftElbow.rotation.x = -0.68;
     drayDriver.rightElbow.rotation.x = -0.68;
     dray.root.add(drayDriver.group);
+    giveReins(dray.horse, drayDriver, dray.root);
     const pos = sampleCircuitLoop(spec.progress, spec.laneOffset);
     const dPose = computeDrayGrounding(pos.x, pos.z, pos.yaw);
     dray.root.rotation.order = 'YXZ';
@@ -2055,11 +2067,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     group.add(dray.root);
     movingDrays.push({
       group: dray.root,
-      horseLegs: dray.legPivots,
-      horseKnees: dray.kneePivots,
+      horse: dray.horse,
       cartWheels: dray.cartWheels,
-      head: dray.headPivot,
-      tail: dray.tailPivot,
       progress: spec.progress,
       speedMps: spec.speedMps,
       curSpeedMps: spec.speedMps,
@@ -3328,7 +3337,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
 
   const drayRoot = new THREE.Group();
   drayRoot.name = 'north-otago-brewery-dray';
-  const drayHorse = charPool.buildHorse(bayHorseHex, true);
+  const drayHorse = cartHorses.add(bayHorseHex);
   drayHorse.group.position.set(0, 0, 1.82);
   drayRoot.add(drayHorse.group);
 
@@ -3397,6 +3406,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   breweryDriver.leftElbow.rotation.x = -0.68;
   breweryDriver.rightElbow.rotation.x = -0.68;
   drayRoot.add(drayBed, drayBench, drayFootboard, breweryDriver.group);
+  giveReins(drayHorse, breweryDriver, drayRoot);
 
   // Smooth C1 closed shuttle paths (no sharp reversals):
   // - Pre-Race: Thames North (x=-104, z=-138) <-> Itchen St Railway Yards (x=70, z=-68)
@@ -3474,11 +3484,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     id: 'dray-brewery',
     name: 'North Otago Brewery Dray',
     group: drayRoot,
-    horseLegs: drayHorse.legPivots,
-    horseKnees: drayHorse.kneePivots,
+    horse: drayHorse,
     cartWheels: breweryDrayWheels,
-    head: drayHorse.headPivot,
-    tail: drayHorse.tailPivot,
     shuttleDist: 18,
     speedMps: 3.1,
     curSpeedMps: 3.1,
@@ -4090,6 +4097,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
 
   return {
     group,
+    tieredSkins: cartHorses.skins,
+    drawFrame: cartHorses.drawFrame,
+    getCartHorseReport: cartHorses.report,
     beginFrame: () => {
       kiwiState.justEscaped = false;
       grudgeShoutFrame = false;
@@ -4527,6 +4537,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         } else {
           an.startleTimer = Math.max(0, an.startleTimer - dt);
         }
+        an.harnessed?.move(dt, 0);
+        an.harnessed?.startle(an.startleTimer);
         const fig = an.skinned?.figure;
         if (an.startleTimer > 0) {
           an.head.rotation.x = -0.32 + Math.sin(elapsed * 11 + an.phase) * 0.22;
@@ -4546,6 +4558,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           an.tail.rotation.z = Math.sin(elapsed * 3.8 + an.phase) * 0.24;
         }
         fig?.update(dt);
+      }
+      if (badDrive > 0.35 || hornFired) {
+        for (const d of [...movingDrays, breweryDray]) if (Math.hypot(pX - d.x, pZ - d.z) < 17) d.horse.startle(2.2);
       }
       latestHorseStartle = peakHorseStartle;
 
@@ -5003,19 +5018,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         md.group.rotation.y = md.yaw;
         md.group.rotation.x = dPose.rotX;
         md.group.rotation.z = dPose.rotZ;
-        // P-14: the horse's legs advance by distance (gait.ts); they come to rest only as it stops.
-        const trotPhase = pivotGaitPhase(md, md.curSpeedMps * dt, dt, PIVOT_GAITS.draughtHorse, 1, i);
-        const trot = Math.sin(trotPhase) * PIVOT_GAITS.draughtHorse.amp * Math.min(1, md.curSpeedMps / 0.35);
-        md.horseLegs[0].rotation.x = trot;
-        md.horseLegs[1].rotation.x = -trot;
-        md.horseLegs[2].rotation.x = -trot;
-        md.horseLegs[3].rotation.x = trot;
-        md.horseKnees[0].rotation.x = Math.max(0, -trot) * 0.42;
-        md.horseKnees[1].rotation.x = Math.max(0, trot) * 0.42;
-        md.horseKnees[2].rotation.x = Math.max(0, trot) * 0.42;
-        md.horseKnees[3].rotation.x = Math.max(0, -trot) * 0.42;
-        md.head.rotation.x = 0.1 + Math.sin(elapsed * 3.2) * 0.12;
-        md.tail.rotation.z = Math.sin(elapsed * 4.5) * 0.22;
+        md.horse.move(dt, md.curSpeedMps);
         for (let w = 0; w < md.cartWheels.length; w++) {
           md.cartWheels[w].rotation.x += (md.curSpeedMps / 0.56) * dt;
         }
@@ -5285,23 +5288,12 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         breweryDray.yaw = dPos.yaw;
 
         const bPose = computeDrayGrounding(breweryDray.x, breweryDray.z, breweryDray.yaw, 1.82);
-        const trotPhase = pivotGaitPhase(breweryDray, breweryDray.curSpeedMps * dt, dt, PIVOT_GAITS.draughtHorse, 1, 1.3);
-        const trot = Math.sin(trotPhase) * PIVOT_GAITS.draughtHorse.amp * Math.min(1, breweryDray.curSpeedMps / 0.35);
         breweryDray.group.rotation.order = 'YXZ';
         breweryDray.group.position.set(breweryDray.x, bPose.y, breweryDray.z);
         breweryDray.group.rotation.y = breweryDray.yaw;
         breweryDray.group.rotation.x = bPose.rotX;
         breweryDray.group.rotation.z = bPose.rotZ;
-        breweryDray.horseLegs[0].rotation.x = trot;
-        breweryDray.horseLegs[1].rotation.x = -trot;
-        breweryDray.horseLegs[2].rotation.x = -trot;
-        breweryDray.horseLegs[3].rotation.x = trot;
-        breweryDray.horseKnees[0].rotation.x = Math.max(0, -trot) * 0.42;
-        breweryDray.horseKnees[1].rotation.x = Math.max(0, trot) * 0.42;
-        breweryDray.horseKnees[2].rotation.x = Math.max(0, trot) * 0.42;
-        breweryDray.horseKnees[3].rotation.x = Math.max(0, -trot) * 0.42;
-        breweryDray.head.rotation.x = 0.1 + Math.sin(elapsed * 3.1) * 0.11;
-        breweryDray.tail.rotation.z = Math.sin(elapsed * 4.4) * 0.2;
+        breweryDray.horse.move(dt, breweryDray.curSpeedMps);
         for (let w = 0; w < breweryDray.cartWheels.length; w++) {
           breweryDray.cartWheels[w].rotation.x += (breweryDray.curSpeedMps / 0.56) * dt;
         }

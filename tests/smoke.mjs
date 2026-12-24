@@ -127,6 +127,34 @@ try {
   });
 
   // C-102: jump to the Thames Street north barrier in Pre-Race and drive into it with a real held W key.
+  await step('U-062 cart horses: the generated horse in harness on every cart, at a trot, no planted hoof slides', async () => {
+    await page.waitForFunction(() => window.__oamaruQa.cartHorses().every((h) => h.skinned), null, { timeout: 60_000 });
+    await page.evaluate(async () => {
+      const q = window.__oamaruQa;
+      await q.loadScenario('criterion-wall');
+      const st = JSON.parse(JSON.stringify(q.captureState()));
+      const d = st.traffic.drays.find((o) => o.id === 'dray-1');
+      // Parked well behind the milk cart, in sight of its horse.
+      Object.assign(st.car, { x: d.x - Math.sin(d.yaw) * 12, z: d.z - Math.cos(d.yaw) * 12, yaw: d.yaw, speedMps: 0, gear: 'N', handbrakePos: 1 });
+      await q.loadScenario(st);
+      q.stepSim(60, 1 / 60);
+      q.cartHorses();
+    });
+    let trotting = 0;
+    let worst = 0;
+    for (let i = 0; i < 12; i++) {
+      const horses = await page.evaluate(() => (window.__oamaruQa.stepSim(5, 1 / 60), window.__oamaruQa.cartHorses()));
+      for (const h of horses) {
+        worst = Math.max(worst, h.slipM);
+        if (h.speedMps > 2.2 && h.trot > 0.9) trotting++;
+      }
+    }
+    console.log(`U-062: worst slide of a planted hoof ${(worst * 1000).toFixed(1)} mm, ${trotting} sightings of a trotting cart horse`);
+    if (worst > 0.01) throw new Error(`a planted hoof moved ${(worst * 1000).toFixed(1)} mm`);
+    if (!trotting) throw new Error('no cart horse trots at cart speed');
+    await logShot('u062-cart-horse');
+  });
+
   await step('C-102 Pre-Race Thames north barrier: car stops at the visible dray, not the hidden wing', async () => {
     const res = await page.evaluate(() => window.__oamaruQa.loadScenario('thames-north-blockade'));
     if (res && res.ok === false) throw new Error(`loadScenario: ${res.error}`);
