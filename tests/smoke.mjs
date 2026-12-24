@@ -606,10 +606,16 @@ try {
       let last = after;
       let worst = 0;
       for (let k = 0; k < 40; k++) {
-        await rp.evaluate(() => window.__oamaruQa.stepSim(15, 1 / 60));
+        // Measured inside one page call: live frames that run between two calls drive the car on as well (5.3 m on 24 Dec).
+        worst = Math.max(worst, await rp.evaluate(() => {
+          const at = () => window.__oamaruQa.captureState().car;
+          const from = at();
+          window.__oamaruQa.stepSim(15, 1 / 60);
+          const to = at();
+          return Math.hypot(to.x - from.x, to.z - from.z);
+        }));
         const now = await look();
-        worst = Math.max(worst, Math.hypot(now.x - last.x, now.z - last.z));
-        if (![now.x, now.z, ...now.rivals.flat()].every(Number.isFinite)) throw new Error('a position is not a number');
+        if (![worst, now.x, now.z, ...now.rivals.flat()].every(Number.isFinite)) throw new Error('a position is not a number');
         last = now;
       }
       await rp.keyboard.up('KeyW');
