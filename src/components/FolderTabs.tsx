@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 
 /**
- * The one tab strip of the game's interface (C-147). Every place where the player switches between pages of the
+ * The one tab strip of the game's interface (C-149). Every place where the player switches between pages of the
  * same panel uses this component, so the look and the keys are decided here and nowhere else.
  *
  * Rule (Gilles's standing rule for tabs): folder tabs. Each tab is a bordered box standing on a baseline; the open

@@ -131,8 +131,8 @@ for (const size of SIZES) {
   }
   const tap = (locator) => (size.touch ? locator.tap({ timeout: 20_000 }) : locator.click({ timeout: 20_000 }));
   const openPause = async () => {
-    if (size.touch) await tap(page.getByTestId('pause-button'));
-    else await page.keyboard.press('Escape');
+    // The Pause button, not Esc: with mouse look on, the first Esc only frees the mouse.
+    await tap(page.getByTestId('pause-button'));
     await page.getByTestId('workshop-sheet').waitFor({ timeout: 20_000 });
   };
 

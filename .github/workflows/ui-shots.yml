@@ -1,4 +1,5 @@
-# Trial run for the interface pass of 24 Dec 2026: pictures of every screen. Not for main.
+# Trial run for the interface pass of 24 Dec 2026: pictures of every screen, main's and this branch's,
+# taken by the same script. Not for main.
 name: Interface shots (trial)
 on:
   push:
@@ -11,8 +12,17 @@ jobs:
   shots:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        tree: [before, after]
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Main's interface under this branch's camera
+        if: matrix.tree == 'before'
+        run: git checkout origin/main -- src
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -30,9 +40,10 @@ jobs:
         env:
           BASE_URL: http://localhost:4173
           UISHOTS_OUT: uishots-output
+          UISHOTS_LOG: '1'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ui-shots
+          name: ui-shots-${{ matrix.tree }}
           path: uishots-output/
           retention-days: 14
