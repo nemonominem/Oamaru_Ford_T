@@ -514,9 +514,11 @@ export function attachSkinnedDriver(
     const leanZ = THREE.MathUtils.clamp(-roll * 0.45 - steerAngle * 0.08, -0.12, 0.03);
     rotateFig(hips, _v2.set(0, 0, 1), leanZ);
     rotateFig(bone('spine'), _v2.set(1, 0, 0), recline + roadVib * 2);
-    const yaw =
-      THREE.MathUtils.clamp(steerAngle * 0.55, -0.35, 0.35) +
-      THREE.MathUtils.clamp(headYawOffset, -HEAD_CARRIAGE.mostRad, HEAD_CARRIAGE.mostRad);
+    const yaw = THREE.MathUtils.clamp(
+      THREE.MathUtils.clamp(steerAngle * 0.55, -0.35, 0.35) + headYawOffset,
+      -HEAD_CARRIAGE.mostRad,
+      HEAD_CARRIAGE.mostRad
+    );
     const pitch = Math.sin(elapsed * 2.1) * 0.03 - THREE.MathUtils.clamp(headPitchOffset, -0.5, 0.5);
     // The hands are put on the wheel afterwards, so the turned shoulders do not move them. From inside, where the head is not
     // seen, the shoulders stay still and the view of arms and chest is as it was.

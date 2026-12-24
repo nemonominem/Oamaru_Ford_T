@@ -262,6 +262,33 @@ export function bonnetSkin(): THREE.BufferGeometry {
 }
 
 /**
+ * Closes the bonnet below and at both ends. Never seen, but without it the bonnet hardly throws a shadow: into the shadow map three.js
+ * draws the faces turned away from the sun, and an open skin has almost none.
+ */
+export function bonnetClosing(): THREE.BufferGeometry {
+  const { front, rear } = PANELS.bonnet;
+  const [back, fore] = [bonnetSection(rear), bonnetSection(front)];
+  const positions: number[] = [];
+  const face = (out: THREE.Vector3, a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3) => {
+    const turned = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a)).dot(out) < 0;
+    for (const v of turned ? [a, c, b] : [a, b, c]) positions.push(v.x, v.y, v.z);
+  };
+  for (const [ring, z] of [[back, -1], [fore, 1]] as const) {
+    // Every third corner will do for a face nobody sees; the shoulders are kept.
+    const few = ring.filter((_, i) => i < 2 || i > ring.length - 3 || i % 3 === 1);
+    for (let i = 1; i + 1 < few.length; i++) face(new THREE.Vector3(0, 0, z), few[0], few[i], few[i + 1]);
+  }
+  const down = new THREE.Vector3(0, -1, 0);
+  const last = back.length - 1;
+  face(down, back[0], back[last], fore[last]);
+  face(down, back[0], fore[last], fore[0]);
+  const closing = new THREE.BufferGeometry();
+  closing.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  closing.computeVertexNormals();
+  return closing;
+}
+
+/**
  * The radiator shell's outline with its honeycomb opening, for extrusion: x across, y up from the shell's foot
  * (PANELS.radiatorShell.baseY).
  */
@@ -299,7 +326,7 @@ function rodBetween(a: THREE.Vector3, b: THREE.Vector3, radius: number, sides: n
 
 function buildBonnet(): THREE.BufferGeometry {
   const { front, rear, hinge, catches, yBase } = PANELS.bonnet;
-  const parts: THREE.BufferGeometry[] = [bonnetSkin()];
+  const parts: THREE.BufferGeometry[] = [bonnetSkin(), bonnetClosing()];
   // Hinge rods, half sunk in the skin: along the crown and along each shoulder.
   const lift = hinge.radius * 0.35;
   parts.push(

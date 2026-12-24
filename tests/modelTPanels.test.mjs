@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 
-const { PANELS, PANEL_PAINT, bonnetSection, bonnetSkin, buildTouringPanels, loft, mudguardSection, radiatorShellShape } = await import('../src/sim/modelTPanels.ts');
+const { PANELS, PANEL_PAINT, bonnetClosing, bonnetSection, bonnetSkin, buildTouringPanels, loft, mudguardSection, radiatorShellShape } = await import('../src/sim/modelTPanels.ts');
 const { MODEL_T_FOOTPRINT: fp } = await import('../src/sim/carFootprint.ts');
 
 const track = (x) => x;
@@ -98,6 +98,20 @@ test('C-154: the bonnet is one curved skin from the radiator shell to the dash',
   assert.ok(all > tris.length && all <= 360, `bonnet triangles: ${all}`);
   skin.dispose();
   bonnet.geometry.dispose();
+});
+
+test('U-065: the bonnet throws a whole shadow: skin and closing faces have an inside from every side', () => {
+  // Into the shadow map go the faces turned away from the sun. Of a closed shape those cover the same ground as the ones turned to it.
+  const all = [...triangles(bonnetSkin()), ...triangles(bonnetClosing())];
+  for (const sun of [[1, 2.5, 0], [1, 1, 0], [0, 1, 1], [0, 1, -1], [-0.6, 1, 0.7]].map((d) => new THREE.Vector3(...d).normalize())) {
+    let [lit, away] = [0, 0];
+    for (const t of all) {
+      const area = new THREE.Vector3().subVectors(t.p[1], t.p[0]).cross(new THREE.Vector3().subVectors(t.p[2], t.p[0])).dot(sun) / 2;
+      if (area > 0) lit += area;
+      else away -= area;
+    }
+    assert.ok(away > lit * 0.95 && away < lit * 1.05, `sun ${sun.toArray().map((v) => v.toFixed(2))}: ${away.toFixed(2)} m2 in shadow of ${lit.toFixed(2)}`);
+  }
 });
 
 test('C-154: the radiator shell is the bonnet front section, a little proud, with room for the script', () => {

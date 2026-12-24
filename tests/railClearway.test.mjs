@@ -89,7 +89,8 @@ test('C-156: isNearAnyTrack knows all three lines and nothing else', () => {
 
 test('no street cat prowls through a parked dray, its horse, a building or a thing in the road (Gilles, 24 Dec: "It also merged with the wheels")', async () => {
   const { STREET_CAT_SPOTS } = await import('../src/sim/oamaruTraffic.ts');
-  const solid = T.getActiveWorldColliders('pre-race');
+  const round = ({ id, label, x, z, radius: r }) => ({ label: label ?? id, minX: x - r, maxX: x + r, minZ: z - r, maxZ: z + r });
+  const solid = [...T.getActiveWorldColliders('pre-race'), ...T.STATIC_PROP_COLLIDERS.map(round), ...T.ROAD_OBSTRUCTIONS.map(round)];
   for (const c of STREET_CAT_SPOTS) {
     assert.ok(c.x >= c.minX && c.x <= c.maxX && c.z >= c.minZ && c.z <= c.maxZ, `the cat at ${c.x}, ${c.z} starts outside its strip`);
     for (const o of solid) {

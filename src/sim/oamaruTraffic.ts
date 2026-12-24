@@ -68,7 +68,7 @@ export const STREET_CAT_SPOTS: { x: number; z: number; sit: boolean; minX: numbe
   { x: -52, z: 10.15, sit: true, minX: -60, maxX: -44, minZ: 9.55, maxZ: 10.55 },
   { x: 26, z: -10.05, sit: false, minX: 16, maxX: 42, minZ: -10.45, maxZ: -9.35 },
   { x: 86.45, z: 34, sit: true, minX: 85.8, maxX: 87.3, minZ: 26, maxZ: 46 },
-  { x: -110.6, z: -10, sit: false, minX: -111.6, maxX: -109.4, minZ: -14, maxZ: -7.2 },
+  { x: -110.6, z: -10, sit: false, minX: -111.5, maxX: -109.4, minZ: -14, maxZ: -7.2 },
 ];
 
 /**
