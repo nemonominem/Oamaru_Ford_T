@@ -163,3 +163,31 @@ test('C-140: a merged shape brings its own far versions, and gets the near one b
     assert.equal(mesh.geometry, shape, `${z} m`);
   }
 });
+
+test('a simple shadow shape: the eye still gets every corner, the shadow map fewer, and shared shapes are done once', async () => {
+  const { simplifyShadows } = await import('../src/sim/render/shadowShape.ts');
+  const root = new THREE.Group();
+  const geo = new THREE.TorusGeometry(0.38, 0.045, 10, 32);
+  const full = geo.index.count;
+  const wheels = [new THREE.Mesh(geo), new THREE.Mesh(geo)];
+  const rivet = new THREE.Mesh(new THREE.SphereGeometry(0.004));
+  const box = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));
+  const glass = new THREE.Mesh(new THREE.SphereGeometry(0.3));
+  root.add(...wheels, rivet, box, glass);
+  for (const m of [...wheels, rivet, box]) m.castShadow = true;
+  simplifyShadows(root, 0.01);
+  assert.equal(rivet.castShadow, false, 'a rivet throws no shadow');
+  assert.equal(glass.castShadow, false, 'what threw none still throws none');
+  assert.equal(box.geometry.index.count, 36, 'a box stays as it is');
+  assert.equal(geo.drawRange.count, full);
+  assert.equal(geo.index.count - full < full * 0.6, true, `${(geo.index.count - full) / 3} of ${full / 3} triangles in the shadow`);
+  wheels[1].onBeforeShadow(null, null, null, null, geo);
+  assert.equal(geo.drawRange.start, full);
+  wheels[1].onAfterShadow(null, null, null, null, geo);
+  assert.deepEqual([geo.drawRange.start, geo.drawRange.count], [0, full]);
+  // The simple wheel is as big as the full one, to a centimetre.
+  const p = geo.attributes.position;
+  let reach = 0;
+  for (let i = full; i < geo.index.count; i++) reach = Math.max(reach, Math.hypot(p.getX(geo.index.getX(i)), p.getY(geo.index.getX(i))));
+  assert.ok(reach > 0.415);
+});

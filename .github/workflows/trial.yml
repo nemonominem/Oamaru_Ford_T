@@ -11,23 +11,21 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { n: a1, kinds: '0', steps: all, sed: '' }
-          - { n: a2, kinds: '0', steps: all, sed: '' }
-          - { n: b-oldpeople, kinds: '0', steps: all, sed: 's/const FAR = .*/const FAR = [{ outlineErrorM: 0.015, hiddenRadiusM: 0.03 }, { outlineErrorM: 0.028, hiddenRadiusM: 0.05 }];/' }
-          - { n: c-finer, kinds: '0', steps: all, sed: 's/fromM: 45, outlineErrorM: 0.005/fromM: 45, outlineErrorM: 0.0041/;s/fromM: 100, outlineErrorM: 0.008/fromM: 100, outlineErrorM: 0.006/;s/const FAR = .*/const FAR = [{ outlineErrorM: 0.008, hiddenRadiusM: 0.015 }, { outlineErrorM: 0.012, hiddenRadiusM: 0.025 }];/' }
-          - { n: kinds-b, kinds: '1', steps: '30,33,48,51,75', sed: '' }
+          - { n: ref1 }
+          - { n: ref2 }
+          - { n: ref3 }
+          - { n: tests }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm install --no-audit --no-fund
-      - run: |
-          [ -z "${{ matrix.sed }}" ] || sed -i '${{ matrix.sed }}' src/sim/render/drawBudget.ts src/sim/people/streetPerson.ts
-          git diff --stat; npm run lint; npm run build
-      - run: npm install --no-save --no-audit --no-fund playwright@1 && npx playwright install --with-deps chromium
-      - run: |
+      - run: npm run lint; npm run build
+      - if: matrix.n == 'tests'
+        run: npx tsx --test tests/harnessedHorse.test.mjs tests/people.test.mjs tests/drawBudget.test.mjs tests/cartKinds.test.mjs tests/modelTouring.test.mjs tests/driverRig.test.mjs 2>&1 | grep -aE '^not ok|error:|expected|actual|^# '
+      - if: matrix.n != 'tests'
+        run: npm install --no-save --no-audit --no-fund playwright@1 && npx playwright install --with-deps chromium
+      - if: matrix.n != 'tests'
+        run: |
           npx vite preview --port 4173 --strictPort & sleep 4
-          S='${{ matrix.steps }}'; [ "$S" = all ] && S=$(seq -s, 0 3 102)
-          STEPS=$S KINDS=${{ matrix.kinds }} node tools/trial/kinds.mjs
-      - if: matrix.n == 'a1'
-        run: npx tsx --test tests/harnessedHorse.test.mjs tests/people.test.mjs tests/drawBudget.test.mjs tests/sheepFlock.test.mjs
+          REFSHOTS_LOG=1 REFSHOTS_BASELINE=tools/visual/budget-baseline.json BASE_URL=http://localhost:4173 node tools/visual/refshots.mjs

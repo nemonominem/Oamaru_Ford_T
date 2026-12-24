@@ -91,12 +91,9 @@ export function createCartWorkshop(track: Track): CartWorkshop {
     if (geo === undefined) {
       const list = make(NEAR_FINENESS);
       geo = list.position.length ? track(geometryOf(list)) : null;
-      // One tier later than the limits allow. From 45 m the coarser cart would save 700 triangles of 2,300 and change up to 57 pixels
-      // of a passing cart; so it is drawn whole up to 100 m, and from there as the 45 m limits have it.
-      if (geo) {
-        const near = geo;
-        setFarShapes(near, DRAW_RULES.tiers.map((_, i) => (i === 0 ? near : track(geometryOf(make(DRAW_RULES.tiers[i - 1]))))));
-      }
+      // Whole at every distance. A coarser cart would save 700 triangles of 2,300 and change up to 57 pixels of a passing cart, and at
+      // 100 m, with its horse in front of it, it was what broke the picture check (25 Dec 2026, tools/visual/refshots.mjs).
+      if (geo) setFarShapes(geo, DRAW_RULES.tiers.map(() => geo!));
       made.set(key, geo);
     }
     return geo;

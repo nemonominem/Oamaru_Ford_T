@@ -49,6 +49,8 @@ export const DRAW_RULES = {
   ],
   /** The shape that throws a TieredSkin's shadow at every distance: half a cell of the shadow map (render/shadowShape.ts). */
   skinShadowErrorM: 0.016,
+  /** The same for the player's car and its driver, seen from close by. */
+  carShadowErrorM: 0.01,
   /** A tier changes this far past its distance, and back this far before it, so nothing flickers on the line. */
   hysteresis: 0.05,
   /** An actor group whose children stand further than this from its middle is split into its children. */

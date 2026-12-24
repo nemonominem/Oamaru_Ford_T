@@ -82,7 +82,9 @@ export function buildBoundaryFence(track: <T extends { dispose: () => void }>(it
   const wireMat = track(new THREE.MeshStandardMaterial({ color: 0x8d908a, roughness: 0.45, metalness: 0.4 }));
   const postGeo = track(new THREE.BoxGeometry(0.12, POST_TOP + 0.2, 0.1));
   const strainerGeo = track(new THREE.CylinderGeometry(0.1, 0.12, STRAINER_TOP + 0.25, 7));
-  const wireGeo = track(new THREE.BoxGeometry(1, 0.018, 0.018));
+  // Three-sided and open at the ends: a wire is a pixel wide at 10 m, and there are six to a span all round the town.
+  const wireGeo = track(new THREE.CylinderGeometry(0.0105, 0.0105, 1, 3, 1, true));
+  wireGeo.rotateZ(Math.PI / 2);
 
   const plain = posts.filter((p) => !p.strainer);
   const strainers = posts.filter((p) => p.strainer);
