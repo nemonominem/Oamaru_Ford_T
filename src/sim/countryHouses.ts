@@ -407,8 +407,11 @@ export function houseParts(house: CountryHouse, baseDepth: number): HousePart[] 
     add(house.wall, extrude([[bayX - k.bayW / 2, stud], [bayX + k.bayW / 2, stud], [bayX, stud + bayRise]], 'z', 0, bayFront));
     for (const s of [-1, 1]) {
       const eaveX = bayX + s * (k.bayW / 2 + k.eave);
-      // The sheet on the house's end side starts outside the main eave; the other one runs back into the main roof.
-      add(house.roof, sheet([bayX, stud + bayRise + SHEET_M], [eaveX, eaveY + SHEET_M], 'z', s === m ? front + k.eave : 0, bayFront + 0.3));
+      // Both sheets run back into the main roof. On the house's end side the overhang starts outside the main eave: behind it the
+      // sheet stops at the wall line, or it would hang below that eave.
+      const top: [number, number] = [bayX, stud + bayRise + SHEET_M];
+      if (s === m) add(house.roof, sheet(top, [bayX + (s * k.bayW) / 2, stud + SHEET_M], 'z', 0, front + k.eave));
+      add(house.roof, sheet(top, [eaveX, eaveY + SHEET_M], 'z', s === m ? front + k.eave : 0, bayFront + 0.3));
       // Bargeboards on the gable and a finial at its top (ours).
       add('trim', sheet([bayX, stud + bayRise + 0.05], [eaveX, eaveY + 0.05], 'z', bayFront + 0.3, bayFront + 0.35, 0.2));
     }
@@ -447,9 +450,13 @@ export function houseParts(house: CountryHouse, baseDepth: number): HousePart[] 
     for (const px of postXs) add('trim', box(px, postTop / 2, postZ, 0.1, postTop, 0.1));
     // The fretwork frieze between the posts, as one pale band (ours).
     add('trim', box(vx, postTop - 0.1, postZ, vw - 0.2, 0.2, 0.04));
-    // Steps from the verandah down to the path, as deep as the base boards.
+    // Steps from the verandah down to the path: each one is solid down to the foot of the base boards, so none hangs in the air.
     const steps = Math.min(9, Math.ceil(baseDepth / 0.18));
-    for (let i = 1; i <= steps; i++) add('deck', box(0, -0.12 - i * 0.18 + 0.09, front + v + i * 0.28 - 0.14, 1.5, 0.18, 0.28));
+    for (let i = 1; i <= steps; i++) {
+      const tread = -0.12 - (i - 1) * 0.18;
+      if (tread <= -baseDepth) break;
+      add('deck', box(0, (tread - baseDepth) / 2, front + v + i * 0.28 - 0.14, 1.5, tread + baseDepth, 0.28));
+    }
   }
 
   if (k.front === 'house') {

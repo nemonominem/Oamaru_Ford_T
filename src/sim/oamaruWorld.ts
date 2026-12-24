@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { mountModel } from './assetModels';
 import { RAIL_FLANGE_DEPTH, SHUNTER_CONSIST, findRailRig, poseRailRig, type RailVehicleRig } from './railStock';
 import { buildBoundaryFence } from './boundaryFence';
-import { GROUND_MESH, GROUND_MESH_STEP_M, buildCountryside, isCountrysideBuilt } from './countryside';
+import { GRASS_VERTEX_COLOUR, GROUND_MESH, GROUND_MESH_STEP_M, buildCountryside, gateTrackWear, isCountrysideBuilt } from './countryside';
 import { tagKind } from '../qa/renderBreakdown';
 import {
   FOOTPATH_RECTS,
@@ -189,7 +189,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const posAttr = terrainGeo.attributes.position;
   const colors = new Float32Array(posAttr.count * 3);
   const worn = new Float32Array(posAttr.count);
-  const cGrass = new THREE.Color(0x697449);
+  const cGrass = new THREE.Color(GRASS_VERTEX_COLOUR);
   const cMacadam = new THREE.Color(0xb2a389);
   const cGravel = new THREE.Color(0x9a8b70);
   const cCobble = new THREE.Color(0x524f4b);
@@ -217,7 +217,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     colors[i * 3] = tmpColor.r;
     colors[i * 3 + 1] = tmpColor.g;
     colors[i * 3 + 2] = tmpColor.b;
-    if (surface === 'grass') worn[i] = vergeWear(vx, vz);
+    if (surface === 'grass') worn[i] = Math.max(vergeWear(vx, vz), gateTrackWear(vx, vz));
     else if (surface !== 'water') worn[i] = 1;
     if (vx > 102 && vx < 108) worn[i] = Math.max(worn[i], 0.7);
   }
@@ -4763,7 +4763,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   tagKind(group, 'poles, wires and fences');
 
   // C-157: the land beyond the boundary fence: far paddocks, country roads, paddock fences, gorse, the last houses.
-  group.add(buildCountryside(track));
+  const countryside = buildCountryside(track, terrainMat);
+  group.add(countryside.group);
   tagKind(group, 'countryside');
 
   // Natural Crossed-Blade Otago Tussock Grass Clumps (open paddocks, Cape Wanbrow & verges; seeded 2-5 clump groups, >= 0.55 m from any built surface)
@@ -5025,6 +5026,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       // Snow / winter frost accumulation across verges, roofs & road shoulders
       const snowClamped = Math.max(0, Math.min(1, snowCover));
       snowUniform.value = snowClamped;
+      countryside.setSnow(snowClamped);
       terrainMat.color.copy(cNormalTerrain).lerp(cSnowTerrain, snowClamped * 0.9);
       footpathMat.color.copy(cNormalRoad).lerp(cSnowRoad, snowClamped * 0.8);
       macadamMat.color.copy(cNormalRoad).lerp(cSnowRoad, snowClamped * 0.8);

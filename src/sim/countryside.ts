@@ -69,6 +69,11 @@ const smooth = (t: number) => {
 const terrainHeight = (x: number, z: number) => getTerrainHeightAndSurface(x, z, true, true).height;
 const onDetailedGround = (x: number, z: number) => x > G.minX && x < G.maxX && z > G.minZ && z < G.maxZ;
 
+/** Distance from a point to the detailed ground (0 on it). */
+export function distanceFromDetailedGround(x: number, z: number): number {
+  return Math.hypot(Math.max(G.minX - x, 0, x - G.maxX), Math.max(G.minZ - z, 0, z - G.maxZ));
+}
+
 /** Distance from a point to the ground the car can reach (0 inside WORLD_EDGE). */
 export function distanceFromDrivable(x: number, z: number): number {
   const dx = Math.max(WORLD_EDGE.minX - x, 0, x - WORLD_EDGE.maxX);
@@ -297,6 +302,23 @@ export function isCountrysideBuilt(x: number, z: number): boolean {
   return false;
 }
 
+/** The streets end up to this far short of the fence. */
+const GATE_TRACK_M = 34;
+/**
+ * How worn the grass is between a street's end and the gate where the road carries on, 0 to 1: carts have made a track of it.
+ * oamaruWorld.ts puts it in the ground's `worn` attribute. Drawing only: the surface under the wheels is still grass.
+ */
+export function gateTrackWear(x: number, z: number): number {
+  let wear = 0;
+  for (const road of COUNTRY_ROADS) {
+    const inside = road.side === 'north' ? z - FENCE_N : x - FENCE_W;
+    if (inside < -1 || inside > GATE_TRACK_M) continue;
+    const aside = Math.abs((road.side === 'north' ? x : z) - road.centre) - road.width / 2;
+    wear = Math.max(wear, clamp(1 - (aside + 0.8) / 2, 0, 1));
+  }
+  return wear;
+}
+
 export interface FenceRun {
   id: string;
   ax: number;
@@ -519,17 +541,40 @@ export function countryGateBars(): GateBar[] {
 // Meshes
 // ---------------------------------------------------------------------------------------------------------
 
-const FIELD_COLOURS: Record<FieldKind, number> = {
-  pasture: 0x6c7748, // grazed grass, close to the detailed ground's own green
-  stubble: 0x9c8f5e, // cut crop and dry summer grass (H-066: harvest in February and March)
-  rough: 0x7d7a52, // tussock and rough grazing
-  road: 0x9c8f76, // gravel, a shade darker than the town's macadam
+/** The detailed ground's own grass (vertex colour, multiplied by the grass texture): oamaruWorld.ts reads it from here. */
+export const GRASS_VERTEX_COLOUR = 0x697449;
+/**
+ * The paddocks, as so many times that grass in red, green and blue. The far ground is drawn with the town ground's own material
+ * (texture, snow and all) and starts in its colour at the seam, so the eye finds no line where one ends and the other begins.
+ */
+const FIELD_TINTS: Record<Exclude<FieldKind, 'road'>, P3> = {
+  pasture: [1.1, 1.08, 1],
+  stubble: [2.1, 1.6, 1.25], // cut crop and dry summer grass (H-066: harvest in February and March)
+  rough: [1.45, 1.22, 1.05], // tussock and rough grazing
 };
-const ROAD_COLOURS: Record<RoadKind, number> = { gravel: FIELD_COLOURS.road, earth: 0x6b5a44 };
+/** A paddock has its own colour this far from the detailed ground, and the town's grass at its edge. */
+const FIELD_BLEND_M = 60;
+/** Gravel is a shade darker than the town's macadam. */
+const ROAD_COLOURS: Record<RoadKind, number> = { gravel: 0x9c8f76, earth: 0x6b5a44 };
+/** How white full snow makes a thing lying open to the sky, the town's own figures (setAtmosphereVisuals). Walls, posts and gates stay as they are. */
+const SNOW = { colour: 0xe9eff5, roof: 0.85, road: 0.8, hedge: 0.5 } as const;
 const GORSE_COLOUR = 0x47522e;
 const GATE_COLOUR = 0x8b7c66;
 /** Paints that are big enough to throw a shadow worth drawing. */
 const SHADOW_PAINTS: readonly PaintKey[] = ['cream', 'darkCream', 'fawn', 'paleGreen', 'shedWall', 'redOxide', 'iron'];
+
+/** Colours that snow changes: `paint()` a material here and `set()` moves it between its own colour and white. */
+class SnowPaint {
+  private readonly mats: { mat: THREE.MeshStandardMaterial; own: THREE.Color; weight: number }[] = [];
+  private readonly white = new THREE.Color(SNOW.colour);
+  paint(mesh: THREE.Mesh, weight: number): void {
+    const mat = mesh.material as THREE.MeshStandardMaterial;
+    this.mats.push({ mat, own: mat.color.clone(), weight });
+  }
+  set(cover: number): void {
+    for (const { mat, own, weight } of this.mats) mat.color.copy(own).lerp(this.white, cover * weight);
+  }
+}
 
 function meshOf(track: Track, positions: number[], colour: number, name: string, normals?: number[]): THREE.Mesh {
   const geo = track(new THREE.BufferGeometry());
@@ -541,27 +586,49 @@ function meshOf(track: Track, positions: number[], colour: number, name: string,
   return mesh;
 }
 
-/** The far ground: one mesh per colour. Normals come from the ground's own slope over 60 m, so the downs shade as downs. */
-function buildFarGround(track: Track): THREE.Group {
+/**
+ * The far ground: the paddocks in one mesh on the town ground's material (its attributes: uv, colour, `worn`), the through roads in
+ * another. Normals come from the ground's own slope over 60 m, so the downs shade as downs.
+ */
+function buildFarGround(track: Track, snow: SnowPaint, groundMaterial?: THREE.Material): THREE.Group {
   const group = new THREE.Group();
   group.name = 'far-country-ground';
   const { cells } = farGround();
   const eps = 30;
-  (Object.keys(FIELD_COLOURS) as FieldKind[]).forEach((kind) => {
+  const grass = new THREE.Color(GRASS_VERTEX_COLOUR);
+  for (const part of ['paddocks', 'road'] as const) {
     const positions: number[] = [];
     const normals: number[] = [];
+    const colours: number[] = [];
+    const uvs: number[] = [];
     for (const cell of cells) {
-      if (cell.kind !== kind) continue;
+      if ((cell.kind === 'road') !== (part === 'road')) continue;
+      const tint = cell.kind === 'road' ? null : FIELD_TINTS[cell.kind];
       for (const p of cell.tris) {
         positions.push(p[0], p[1], p[2]);
+        if (tint) {
+          const own = smooth(distanceFromDetailedGround(p[0], p[2]) / FIELD_BLEND_M);
+          colours.push(grass.r * (1 + (tint[0] - 1) * own), grass.g * (1 + (tint[1] - 1) * own), grass.b * (1 + (tint[2] - 1) * own));
+          // The detailed ground's own mapping, carried on past its edge.
+          uvs.push((p[0] - G.minX) / (G.maxX - G.minX), 1 - (p[2] - G.minZ) / (G.maxZ - G.minZ));
+        }
         const nx = countryGroundHeight(p[0] - eps, p[2]) - countryGroundHeight(p[0] + eps, p[2]);
         const nz = countryGroundHeight(p[0], p[2] - eps) - countryGroundHeight(p[0], p[2] + eps);
         const len = Math.hypot(nx, 2 * eps, nz);
         normals.push(nx / len, (2 * eps) / len, nz / len);
       }
     }
-    if (positions.length) group.add(meshOf(track, positions, FIELD_COLOURS[kind], `far-country-${kind}`, normals));
-  });
+    const mesh = meshOf(track, positions, part === 'road' ? ROAD_COLOURS.gravel : 0xffffff, `far-country-${part}`, normals);
+    if (part === 'road') snow.paint(mesh, SNOW.road);
+    else {
+      mesh.geometry.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
+      mesh.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      mesh.geometry.setAttribute('worn', new THREE.Float32BufferAttribute(new Float32Array(positions.length / 3), 1));
+      if (groundMaterial) mesh.material = groundMaterial;
+      else (mesh.material as THREE.MeshStandardMaterial).vertexColors = true;
+    }
+    group.add(mesh);
+  }
   return group;
 }
 
@@ -585,7 +652,7 @@ export function nearRoadTriangles(road: CountryRoad): number[] {
   return positions;
 }
 
-function buildNearRoads(track: Track): THREE.Group {
+function buildNearRoads(track: Track, snow: SnowPaint): THREE.Group {
   const group = new THREE.Group();
   group.name = 'country-roads';
   (Object.keys(ROAD_COLOURS) as RoadKind[]).forEach((kind) => {
@@ -593,6 +660,7 @@ function buildNearRoads(track: Track): THREE.Group {
     if (!positions.length) return;
     const mesh = meshOf(track, positions, ROAD_COLOURS[kind], `country-road-${kind}`);
     mesh.receiveShadow = true;
+    snow.paint(mesh, SNOW.road);
     group.add(mesh);
   });
   return group;
@@ -649,12 +717,15 @@ function buildFences(track: Track): THREE.Group {
   return group;
 }
 
-function buildHedges(track: Track): THREE.InstancedMesh {
+function buildHedges(track: Track, snow: SnowPaint): THREE.InstancedMesh {
   const bushes = countryHedgeBushes();
+  // Shaded as a round thing: with a normal per face a bush of 20 triangles looks like a cut stone.
   const geo = track(new THREE.IcosahedronGeometry(1, 0));
+  geo.setAttribute('normal', geo.attributes.position.clone());
   const mat = track(new THREE.MeshStandardMaterial({ color: GORSE_COLOUR, roughness: 1 }));
   const inst = new THREE.InstancedMesh(geo, mat, bushes.length);
   inst.name = 'gorse-hedges';
+  snow.paint(inst, SNOW.hedge);
   const dummy = new THREE.Object3D();
   bushes.forEach((b, i) => {
     dummy.position.set(b.x, b.y, b.z);
@@ -689,7 +760,7 @@ function buildGates(track: Track): THREE.InstancedMesh {
 }
 
 /** Houses: one mesh per cluster and paint, so a cluster out of view is not drawn and no shader program is new. */
-function buildHouses(track: Track): THREE.Group {
+function buildHouses(track: Track, snow: SnowPaint): THREE.Group {
   const group = new THREE.Group();
   group.name = 'country-houses';
   for (const cluster of houseClusters()) {
@@ -707,18 +778,29 @@ function buildHouses(track: Track): THREE.Group {
       const mesh = meshOf(track, positions, PAINT[paint], `country-houses-${cluster}-${paint}`);
       mesh.castShadow = SHADOW_PAINTS.includes(paint);
       mesh.receiveShadow = true;
+      if (paint === 'redOxide' || paint === 'iron') snow.paint(mesh, SNOW.roof);
       group.add(mesh);
     }
   }
   return group;
 }
 
-/** Everything beyond the boundary fence. `track` registers geometry and materials for disposal. */
-export function buildCountryside(track: Track): THREE.Group {
+export interface Countryside {
+  group: THREE.Group;
+  /** 0 to 1: how much snow lies on roofs, roads and hedges. The paddocks take theirs from the town ground's material. */
+  setSnow: (cover: number) => void;
+}
+
+/**
+ * Everything beyond the boundary fence. `track` registers geometry and materials for disposal; `groundMaterial` is the detailed
+ * ground's, which the paddocks share.
+ */
+export function buildCountryside(track: Track, groundMaterial?: THREE.Material): Countryside {
+  const snow = new SnowPaint();
   const group = new THREE.Group();
   group.name = 'countryside';
-  group.add(buildFarGround(track), buildNearRoads(track), buildFences(track), buildHedges(track), buildGates(track), buildHouses(track));
-  return group;
+  group.add(buildFarGround(track, snow, groundMaterial), buildNearRoads(track, snow), buildFences(track), buildHedges(track, snow), buildGates(track), buildHouses(track, snow));
+  return { group, setSnow: (cover) => snow.set(cover) };
 }
 
 /** Triangles of the whole countryside, for the test that keeps it cheap. */

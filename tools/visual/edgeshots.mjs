@@ -31,6 +31,7 @@ const VIEWS = [
   { name: 'inland-road-mouth-driver', x: -186, z: 118, yaw: WEST, cam: 'cockpit' },
   { name: 'inland-houses-chase', x: -183, z: 121, yaw: WEST + 0.2, cam: 'chase' },
   { name: 'homestead-track-driver', x: -152, z: -168, yaw: NORTH, cam: 'cockpit' },
+  { name: 'north-road-mouth-snow-chase', x: -104, z: -150, yaw: NORTH + 0.2, cam: 'chase', weather: 'snowy', day: 200 },
   { name: 'north-road-mouth-dusk-driver', x: -104, z: -167.5, yaw: NORTH + 0.25, cam: 'cockpit', hour: 19 },
 ];
 
@@ -55,9 +56,9 @@ const put = (view) =>
     await q.loadScenario('criterion-wall');
     const st = JSON.parse(JSON.stringify(q.captureState()));
     Object.assign(st.car, { x: v.x, z: v.z, yaw: v.yaw, speedMph: 0, speedMps: 0, gear: 'N', handbrakePos: 1, ignitionOn: true, engineRunning: true, rpm: 520 });
-    Object.assign(st.date, { dayOfYear: 45 });
+    Object.assign(st.date, { dayOfYear: v.day ?? 45 });
     Object.assign(st.light, { timePreset: 'day', timeHour: v.hour ?? 14 });
-    Object.assign(st.weather, { weather: 'sunny', autoWeather: false });
+    Object.assign(st.weather, { weather: v.weather ?? 'sunny', autoWeather: false });
     Object.assign(st.view, { cameraMode: v.cam ?? 'chase', showHUD: false });
     st.mode = { ...st.mode, trialMode: 'pre-race', startShieldOpen: false, hasStartedOnce: true, racePhase: 'idle' };
     const r = await q.loadScenario(st);

@@ -3,6 +3,7 @@
 // stays cheap.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as THREE from 'three';
 
 const C = await import('../src/sim/countryside.ts');
 const H = await import('../src/sim/countryHouses.ts');
@@ -243,6 +244,10 @@ test('C-157: every house stands on the ground, faces its road, clears its neighb
     for (let i = 1; i < base.length; i += 3) baseBottom = Math.min(baseBottom, base[i]);
     assert.ok(baseBottom <= lowest - 0.2, `${h.id}: a gap of ${(baseBottom - lowest).toFixed(2)} m under the base boards`);
     assert.ok(Math.abs(floor - g.max - H.FLOOR_ABOVE_GROUND_M) < 1e-9);
+    // No step hangs in the air: each reaches as far down as the base boards.
+    const depth = floor - g.min + H.BASE_BELOW_GROUND_M;
+    for (const step of H.houseParts(h, depth).filter((p) => p.paint === 'deck' && Math.max(...p.tris.map((v) => v[1])) < -0.11 && Math.max(...p.tris.map((v) => v[0])) < 0.76))
+      assert.ok(Math.abs(Math.min(...step.tris.map((v) => v[1])) + depth) < 1e-9, `${h.id}: a step with nothing under it`);
     // Colours from H-031 and the sources named in countryHouses.ts.
     assert.ok(h.wall in H.PAINT && h.roof in H.PAINT);
     if (k.front === 'house') for (const paint of ['frame', 'glass', 'sash', 'door', 'brick', 'trim', h.wall, h.roof]) assert.ok(tris.has(paint), `${h.id} has no ${paint}`);
@@ -320,8 +325,8 @@ test('C-157: every house stands on the ground, faces its road, clears its neighb
   for (const b of boxes) for (const p of posts) assert.ok(!(p.x > b.x0 - 0.5 && p.x < b.x1 + 0.5 && p.z > b.z0 - 0.5 && p.z < b.z1 + 0.5), `a fence post in ${b.id}`);
 });
 
-test('C-157: repeated things are instanced and culled so the world tiles them; nothing has a texture; the whole is under 45,000 triangles', async () => {
-  const group = C.buildCountryside((t) => t);
+test('C-157: repeated things are instanced and culled so the world tiles them; nothing brings a texture of its own; the whole is under 45,000 triangles', async () => {
+  const { group } = C.buildCountryside((t) => t);
   let meshes = 0;
   const instanced = new Set();
   group.traverse((o) => {
@@ -338,4 +343,34 @@ test('C-157: repeated things are instanced and culled so the world tiles them; n
   assert.ok(tris < 45000, `${tris} triangles`);
   assert.ok(meshes <= 60, `${meshes} meshes`);
   console.log(`countryside: ${tris} triangles in ${meshes} meshes`);
+});
+
+test('C-157: the far paddocks start in the town ground\'s own colour, and snow reaches roofs, roads and hedges', () => {
+  const ground = { shared: true };
+  const { group, setSnow } = C.buildCountryside((t) => t, ground);
+  const named = (n) => group.getObjectByName(n);
+  const paddocks = named('far-country-paddocks');
+  assert.equal(paddocks.material, ground, 'the paddocks are not drawn with the town ground\'s material');
+  const pos = paddocks.geometry.getAttribute('position');
+  const col = paddocks.geometry.getAttribute('color');
+  const grass = new THREE.Color(C.GRASS_VERTEX_COLOUR);
+  let seam = 0;
+  let far = 0;
+  for (let i = 0; i < pos.count; i++) {
+    const d = C.distanceFromDetailedGround(pos.getX(i), pos.getZ(i));
+    const off = Math.max(Math.abs(col.getX(i) - grass.r), Math.abs(col.getY(i) - grass.g), Math.abs(col.getZ(i) - grass.b));
+    if (d < 1e-6) {
+      seam++;
+      assert.ok(off < 1e-6, `a colour step of ${off} at the seam`);
+    } else if (off > 0.05) far++;
+  }
+  assert.ok(seam > 200 && far > 200, `${seam} points on the seam, ${far} in another colour`);
+  const open = [named('far-country-road'), named('gorse-hedges')];
+  group.traverse((o) => { if (/^country-road-|-(redOxide|iron)$/.test(o.name)) open.push(o); });
+  assert.ok(open.length >= 6);
+  const before = open.map((o) => o.material.color.getHex());
+  setSnow(1);
+  open.forEach((o, i) => assert.notEqual(o.material.color.getHex(), before[i], `${o.name} stays as it was under snow`));
+  setSnow(0);
+  open.forEach((o, i) => assert.equal(o.material.color.getHex(), before[i], `${o.name} keeps its snow`));
 });

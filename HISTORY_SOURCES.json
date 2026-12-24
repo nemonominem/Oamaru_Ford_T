@@ -98,8 +98,7 @@
       "H-083: makers' listings of crosswise (1913-25) and lengthwise (1911-13) reproduction boards",
       "H-085: Heritage New Zealand Pouhere Taonga, List 9701 (Dalgety, Rattray and Company Manager's Cottage (Former)) and List 4888 (Cumbria)",
       "H-085: BRANZ Renovate, Villa: building form",
-      "H-085: Ben Schrader, 'Housing', Te Ara, the Encyclopedia of New Zealand",
-      "H-085: all read 24 Dec 2026"
+      "H-085: Ben Schrader, 'Housing', Te Ara, the Encyclopedia of New Zealand"
     ]
   },
   "findings": [
@@ -2562,7 +2561,7 @@
     },
     {
       "id": "H-085",
-      "domain": "11. Licensing and humour (dry town)",
+      "domain": "7. Materials, colour and weathering",
       "topic": "Residential",
       "claim": "Forms of timber cottages and villas in Oamaru and New Zealand, 1860s to 1914",
       "status": "verified for the forms (heritage listings and building guidance); unverified for which kinds stood on which street of 1914 Oamaru",
@@ -2586,13 +2585,6 @@
         {
           "label": "Ben Schrader, 'Housing', Te Ara, the Encyclopedia of New Zealand",
           "type": "reference work",
-          "links": [],
-          "findings": [],
-          "needs_link": true
-        },
-        {
-          "label": "all read 24 Dec 2026",
-          "type": "other",
           "links": [],
           "findings": [],
           "needs_link": true
