@@ -86,3 +86,23 @@ test('C-156: isNearAnyTrack knows all three lines and nothing else', () => {
   assert.ok(!R.isNearAnyTrack(90.45, -13.7), 'the west side of the quay road');
   assert.ok(!R.isNearAnyTrack(24, 0), 'Harbour Street');
 });
+
+test('no street cat prowls through a parked dray, its horse, a building or a thing in the road (Gilles, 24 Dec: "It also merged with the wheels")', async () => {
+  const { STREET_CAT_SPOTS } = await import('../src/sim/oamaruTraffic.ts');
+  const round = ({ id, label, x, z, radius: r }) => ({ label: label ?? id, minX: x - r, maxX: x + r, minZ: z - r, maxZ: z + r });
+  const solid = [...T.getActiveWorldColliders('pre-race'), ...T.STATIC_PROP_COLLIDERS.map(round), ...T.ROAD_OBSTRUCTIONS.map(round)];
+  for (const c of STREET_CAT_SPOTS) {
+    assert.ok(c.x >= c.minX && c.x <= c.maxX && c.z >= c.minZ && c.z <= c.maxZ, `the cat at ${c.x}, ${c.z} starts outside its strip`);
+    for (const o of solid) {
+      const across = Math.min(c.maxX, o.maxX) - Math.max(c.minX, o.minX);
+      const along = Math.min(c.maxZ, o.maxZ) - Math.max(c.minZ, o.minZ);
+      assert.ok(across <= 0 || along <= 0, `the cat's strip at ${c.x}, ${c.z} runs ${across.toFixed(2)} x ${along.toFixed(2)} m into ${o.label}`);
+    }
+    T.SIDE_STREET_BLOCKADES.forEach((blk, idx) => {
+      if (!blk.hasCart) return;
+      const h = T.blockadeOpenHorsePlace(blk, idx);
+      const gap = Math.hypot(Math.max(c.minX - h.x, 0, h.x - c.maxX), Math.max(c.minZ - h.z, 0, h.z - c.maxZ));
+      assert.ok(gap > 1, `the cat's strip at ${c.x}, ${c.z} comes within ${gap.toFixed(2)} m of the horse at ${blk.id}`);
+    });
+  }
+});

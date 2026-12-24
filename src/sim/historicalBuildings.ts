@@ -418,7 +418,8 @@ export const OAMARU_HISTORICAL_BUILDINGS: HistoricalBuilding[] = [
       'The railway between Christchurch and Dunedin crossed lower Thames Street here on the level, with a keeper to hold the road traffic. The keeper’s hut and the exact line of the track are our reconstruction.',
     x: -92.6,
     z: -108.7,
-    approachX: -102,
+    // Between the brewery dray's two tracks, so the visitor does not stand in its way.
+    approachX: -104.1,
     approachZ: -116,
     approachYaw: 0,
   },

@@ -1,6 +1,6 @@
 // The sheet-metal panels of the player's Model T (C-154): the bonnet and the four mudguards.
 //
-//   PANELS (numbers)  ->  sections  ->  loft() (rings joined, creased normals)  ->  two meshes on the chassis group
+//   PANELS (numbers)  ->  sections  ->  bonnetSkin() (normals from the curve), loft() (mudguards: creased normals)  ->  two meshes
 //
 // Both used to be extruded outlines with one flat face per step, so the enamel showed the sky in stripes: blue bands
 // across the bonnet from the driver's seat and white slabs on the mudguards from behind. Here each panel is a set of
@@ -21,8 +21,9 @@ export const PANELS = {
     yBase: 0.56,
     front: { z: 1.262, halfWidthBase: 0.326, halfWidthShoulder: 0.316, shoulderY: 1.0, crownY: 1.1 },
     rear: { z: 0.188, halfWidthBase: 0.345, halfWidthShoulder: 0.336, shoulderY: 1.0, crownY: 1.1 },
-    /** Steps over each half of the arch. */
-    archSteps: 10,
+    /** Steps over each half of the arch, and along the bonnet's length. */
+    archSteps: 16,
+    lengths: 3,
     /** Hinge rods: one along the crown, one along each shoulder. */
     hinge: { radius: 0.0055, sides: 6 },
     /** Hold-down catches at the foot of each side panel, as fractions of the bonnet's length from the dash. */
@@ -161,21 +162,130 @@ export function loft(rings: THREE.Vector3[][], creaseDegrees: number): THREE.Buf
 
 type BonnetEnd = (typeof PANELS.bonnet)['front' | 'rear'];
 
+/**
+ * Where the arch's strips meet, 0 at the shoulder and 1 on the crown. Every strip takes the same share of the curve's length and turn
+ * together, so none is wide at the crown, in the middle of the driver's view, and none jumps at the shoulder, where the curve is tight.
+ */
+function archSteps(end: BonnetEnd, steps: number): number[] {
+  const rise = (end.crownY - end.shoulderY) * ARCH_FULLNESS;
+  const last = end.crownY - end.shoulderY - rise;
+  const FINE = 400;
+  const share = [0];
+  let [length, turn] = [0, 0];
+  const lengths = [0];
+  const turns = [0];
+  for (let i = 0; i < FINE; i++) {
+    const t = (i + 0.5) / FINE;
+    length += Math.hypot(t * end.halfWidthShoulder, (1 - t) * rise + t * last);
+    turn = Math.atan2(((i + 1) / FINE) * end.halfWidthShoulder, (1 - (i + 1) / FINE) * rise + ((i + 1) / FINE) * last);
+    lengths.push(length);
+    turns.push(turn);
+  }
+  for (let i = 1; i <= FINE; i++) share.push((lengths[i] / length + turns[i] / turn) / 2);
+  return Array.from({ length: steps + 1 }, (_, k) => (k === steps ? 1 : share.findIndex((v) => v >= k / steps - 1e-12) / FINE));
+}
+
+/** The right half of a section, foot to crown: each point with the direction the metal faces there (across, up), from the curve itself. */
+function bonnetHalf(end: BonnetEnd): { x: number; y: number; nx: number; ny: number }[] {
+  const { yBase, archSteps: steps } = PANELS.bonnet;
+  const at = archSteps(end, steps);
+  const w = end.halfWidthShoulder;
+  const ctrlY = end.shoulderY + (end.crownY - end.shoulderY) * ARCH_FULLNESS;
+  const slant = Math.atan2(end.halfWidthBase - w, end.shoulderY - yBase);
+  const half: { x: number; y: number; nx: number; ny: number }[] = [
+    { x: end.halfWidthBase, y: yBase, nx: Math.cos(slant), ny: Math.sin(slant) },
+    { x: w, y: end.shoulderY, nx: 1, ny: 0 },
+  ];
+  for (let i = 1; i <= steps; i++) {
+    const t = at[i];
+    const across = t * w;
+    const up = (1 - t) * (ctrlY - end.shoulderY) + t * (end.crownY - ctrlY);
+    const len = Math.hypot(across, up);
+    half.push({
+      x: (1 - t) * (1 - t) * w + 2 * (1 - t) * t * w,
+      y: (1 - t) * (1 - t) * end.shoulderY + 2 * (1 - t) * t * ctrlY + t * t * end.crownY,
+      // Straight up on the crown, where the two halves meet.
+      nx: i === steps ? 0 : up / len,
+      ny: i === steps ? 1 : across / len,
+    });
+  }
+  return half;
+}
+
 /** One end of the bonnet as a ring: foot, shoulder, arch to the crown, and the same down the other side. */
 export function bonnetSection(end: BonnetEnd): THREE.Vector3[] {
-  const { yBase, archSteps } = PANELS.bonnet;
-  const half: [number, number][] = [[end.halfWidthBase, yBase], [end.halfWidthShoulder, end.shoulderY]];
-  const ctrlY = end.shoulderY + (end.crownY - end.shoulderY) * ARCH_FULLNESS;
-  for (let i = 1; i <= archSteps; i++) {
-    // Closer steps near the shoulder, where the curve is tightest.
-    const t = Math.pow(i / archSteps, 1.6);
-    const x = (1 - t) * (1 - t) * end.halfWidthShoulder + 2 * (1 - t) * t * end.halfWidthShoulder;
-    const y = (1 - t) * (1 - t) * end.shoulderY + 2 * (1 - t) * t * ctrlY + t * t * end.crownY;
-    half.push([x, y]);
+  const half = bonnetHalf(end).map(({ x, y }) => new THREE.Vector3(x, y, end.z));
+  return [...half, ...half.slice(0, -1).reverse().map((p) => new THREE.Vector3(-p.x, p.y, p.z))];
+}
+
+/**
+ * The bonnet's skin, dash to radiator, open at the ends and below, where the dash, the shell and the frame close it. Its normals come
+ * from the curve, not from the triangles: normals averaged over long thin triangles lean one way at the dash and another at the
+ * radiator, and polished enamel shows that as the staves of a barrel (Gilles, 24 Dec 2026).
+ */
+export function bonnetSkin(): THREE.BufferGeometry {
+  const { front, rear, lengths } = PANELS.bonnet;
+  const ends = [bonnetHalf(rear), bonnetHalf(front)];
+  const span = front.z - rear.z;
+  const n = ends[0].length;
+  const ring = (f: number) => {
+    const right = ends[0].map((a, i) => {
+      const b = ends[1][i];
+      const nx = THREE.MathUtils.lerp(a.nx, b.nx, f);
+      const ny = THREE.MathUtils.lerp(a.ny, b.ny, f);
+      // The bonnet narrows towards the radiator, so its sides face a little forward.
+      const nz = -(nx * (b.x - a.x) + ny * (b.y - a.y)) / span;
+      return {
+        p: new THREE.Vector3(THREE.MathUtils.lerp(a.x, b.x, f), THREE.MathUtils.lerp(a.y, b.y, f), rear.z + span * f),
+        n: new THREE.Vector3(nx, ny, nz).normalize(),
+      };
+    });
+    const mirrored = right.slice(0, n - 1).reverse().map(({ p, n: m }) => ({ p: new THREE.Vector3(-p.x, p.y, p.z), n: new THREE.Vector3(-m.x, m.y, m.z) }));
+    return [...right, ...mirrored];
+  };
+  const rings = Array.from({ length: lengths + 1 }, (_, i) => ring(i / lengths));
+  const positions: number[] = [];
+  const normals: number[] = [];
+  for (let r = 0; r < lengths; r++) {
+    for (let i = 0; i + 1 < rings[r].length; i++) {
+      const [a, b, c, d] = [rings[r][i], rings[r][i + 1], rings[r + 1][i], rings[r + 1][i + 1]];
+      for (const v of [a, b, d, a, d, c]) {
+        positions.push(v.p.x, v.p.y, v.p.z);
+        normals.push(v.n.x, v.n.y, v.n.z);
+      }
+    }
   }
-  const ring = half.map(([x, y]) => new THREE.Vector3(x, y, end.z));
-  for (let i = half.length - 2; i >= 0; i--) ring.push(new THREE.Vector3(-half[i][0], half[i][1], end.z));
-  return ring;
+  const skin = new THREE.BufferGeometry();
+  skin.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  skin.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  return skin;
+}
+
+/**
+ * Closes the bonnet below and at both ends. Never seen, but without it the bonnet hardly throws a shadow: into the shadow map three.js
+ * draws the faces turned away from the sun, and an open skin has almost none.
+ */
+export function bonnetClosing(): THREE.BufferGeometry {
+  const { front, rear } = PANELS.bonnet;
+  const [back, fore] = [bonnetSection(rear), bonnetSection(front)];
+  const positions: number[] = [];
+  const face = (out: THREE.Vector3, a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3) => {
+    const turned = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a)).dot(out) < 0;
+    for (const v of turned ? [a, c, b] : [a, b, c]) positions.push(v.x, v.y, v.z);
+  };
+  for (const [ring, z] of [[back, -1], [fore, 1]] as const) {
+    // Every third corner will do for a face nobody sees; the shoulders are kept.
+    const few = ring.filter((_, i) => i < 2 || i > ring.length - 3 || i % 3 === 1);
+    for (let i = 1; i + 1 < few.length; i++) face(new THREE.Vector3(0, 0, z), few[0], few[i], few[i + 1]);
+  }
+  const down = new THREE.Vector3(0, -1, 0);
+  const last = back.length - 1;
+  face(down, back[0], back[last], fore[last]);
+  face(down, back[0], fore[last], fore[0]);
+  const closing = new THREE.BufferGeometry();
+  closing.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  closing.computeVertexNormals();
+  return closing;
 }
 
 /**
@@ -216,7 +326,7 @@ function rodBetween(a: THREE.Vector3, b: THREE.Vector3, radius: number, sides: n
 
 function buildBonnet(): THREE.BufferGeometry {
   const { front, rear, hinge, catches, yBase } = PANELS.bonnet;
-  const parts: THREE.BufferGeometry[] = [loft([bonnetSection(rear), bonnetSection(front)], PANELS.creaseDegrees)];
+  const parts: THREE.BufferGeometry[] = [bonnetSkin(), bonnetClosing()];
   // Hinge rods, half sunk in the skin: along the crown and along each shoulder.
   const lift = hinge.radius * 0.35;
   parts.push(
