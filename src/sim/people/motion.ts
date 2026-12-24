@@ -156,7 +156,19 @@ function hipHeight(j: Joints, g: GaitRow, stride: number, u0: number): number {
   return lerp(at(g.duty - 1e-4), at(0), t) + g.bounce * 4 * t * (1 - t);
 }
 
-export function walkPose(b: Build, j: Joints, g: GaitRow, phase: number, stride: number, out: Pose): Pose {
+/** What is a person's own in a walk. Left out: the plain gait of the table. */
+export interface WalkHabit {
+  /** How far each arm swings against the table: nobody swings both the same. */
+  arms: readonly [number, number];
+  /** Share of a cycle the arms trail the legs, and the forearm the upper arm. */
+  lag: number;
+  /** Runs on for ever from -1 to 1 without repeating: makes one step a little different from the next. */
+  drift: number;
+}
+
+const PLAIN_WALK: WalkHabit = { arms: [1, 1], lag: 0.04, drift: 0 };
+
+export function walkPose(b: Build, j: Joints, g: GaitRow, phase: number, stride: number, out: Pose, own: WalkHabit = PLAIN_WALK): Pose {
   out.fill(0);
   const u0 = phase - Math.floor(phase);
   const u1 = (u0 + 0.5) % 1;
@@ -169,32 +181,41 @@ export function walkPose(b: Build, j: Joints, g: GaitRow, phase: number, stride:
   const bx = -g.sway * over;
   out[POSE.bodyX] = bx;
   out[POSE.bodyY] = by;
-  const twist = g.twist * DEG * effort * c0;
+  const twist = g.twist * DEG * effort * (1 + 0.2 * own.drift) * c0;
+  // The trunk gives a little as each heel lands and straightens over the leg; the head stays level through all of it.
+  const give = 1.3 * DEG * effort * Math.cos(2 * TAU * (u0 - 0.06));
   out[POSE.pelvisYaw] = twist;
   out[POSE.pelvisRoll] = -2.6 * DEG * over;
   out[POSE.chestYaw] = -1.75 * twist;
   out[POSE.chestRoll] = 2.2 * DEG * over;
-  out[POSE.chestPitch] = b.stoop + g.lean * DEG;
+  out[POSE.chestPitch] = b.stoop + g.lean * DEG + give;
   out[POSE.headYaw] = 0.75 * twist;
-  out[POSE.headPitch] = -0.8 * (b.stoop + g.lean * DEG);
+  out[POSE.headRoll] = 0.4 * DEG * over;
+  out[POSE.headPitch] = -0.8 * (b.stoop + g.lean * DEG) - give;
   const track = j.hipX * g.track;
   solveLeg(j, 0, bx, by, 0, -track, footA.y, footA.z, footA.pitch, 0, out);
   solveLeg(j, 1, bx, by, 0, track, footB.y, footB.z, footB.pitch, 0, out);
   for (const side of [0, 1] as const) {
     const o = POSE.arm[side];
-    const back = (side === 0 ? 1 : -1) * Math.cos(TAU * (u0 - 0.03));
-    const amp = g.arm * DEG * effort;
-    // The forearm trails: it bends as the arm comes forward and opens as it goes back.
+    const way = side === 0 ? 1 : -1;
+    const back = way * Math.cos(TAU * (u0 - own.lag));
+    // Shoulder, elbow, wrist: each a little later than the one above it, like a chain and not like a lever.
+    const follows = way * Math.cos(TAU * (u0 - own.lag - 0.075));
+    const hand = way * Math.cos(TAU * (u0 - own.lag - 0.16));
+    const amp = g.arm * DEG * effort * own.arms[side] * (1 + 0.22 * own.drift * way);
     out[o] = amp * back * (back > 0 ? 1.1 : 0.85) + 2 * DEG;
-    out[o + 1] = (side === 0 ? 1 : -1) * 12 * DEG;
-    out[o + 2] = (side === 0 ? -1 : 1) * (6 + 60 * b.belly) * DEG;
-    out[o + 3] = -(g.elbow * (1 - 0.45 * Math.max(0, back)) + 10 * effort * Math.max(0, -back)) * DEG;
-    out[o + 4] = -9 * DEG;
+    out[o + 1] = way * (12 + 5 * follows) * DEG;
+    out[o + 2] = -way * (6 + 60 * b.belly - 1.5 * follows) * DEG;
+    out[o + 3] = -(g.elbow * (1 - 0.45 * Math.max(0, follows)) + 13 * effort * own.arms[side] * Math.max(0, -follows)) * DEG;
+    out[o + 4] = (-7 + 7 * hand) * DEG;
   }
   return out;
 }
 
-/** Arm shapes in degrees: forward, out, turned in, elbow bent, wrist. The hand positions are checked in tests/people.test.mjs. */
+/**
+ * Arm shapes in degrees: forward, out, turned in, elbow bent, wrist. The hand positions are checked in tests/people.test.mjs.
+ * A raised arm is always bent, the hand above the elbow: never a straight arm stretched up or out (Gilles, 24 Dec 2026).
+ */
 type ArmRow = readonly [forward: number, out: number, inward: number, elbow: number, wrist: number];
 export const ARMS = {
   hang: [2, 8, 14, 13, 4],
@@ -208,9 +229,8 @@ export const ARMS = {
   carry: [-3, 9, 0, 24, 0],
   cane: [13, 5, 0, 22, 0],
   shade: [42, 126, -72, 128, 0],
-  point: [82, 14, 0, 8, 0],
+  point: [55, 27, -4, 33, 0],
   explain: [5, 14, 7, 98, -10],
-  wave: [162, 32, 0, 24, 0],
   startled: [35, 36, -9, 99, -25],
   guard: [96, 18, 40, 74, 0],
   halt: [76, 14, 0, 14, 66],
@@ -218,6 +238,16 @@ export const ARMS = {
   horn: [62, 52, -1, 114, 0],
   drum: [-5, 16, 33, 97, 0],
   fist: [67, 54, -41, 100, 12],
+  waveHigh: [23, 115, -94, 57, 0],
+  up: [28, 148, -122, 48, 0],
+  cocked: [38, 67, -67, 104, 0],
+  clap: [40, 6, 43, 82, 0],
+  call: [58, 30, 34, 128, 0],
+  brim: [48, 85, -58, 124, 0],
+  hanky: [49, 48, -52, 86, 0],
+  chin: [42, 10, 44, 128, 0],
+  sweepOut: [24, 52, -56, 42, 0],
+  sweepIn: [39, 37, 23, 93, 0],
 } satisfies Record<string, ArmRow>;
 export type ArmId = keyof typeof ARMS;
 
@@ -270,6 +300,68 @@ export const MANNERS = {
 } satisfies Record<string, StanceId[]>;
 export type MannerId = keyof typeof MANNERS;
 
+/** Small things people do while they stand about: the arm goes there, stays a moment with a little life in it, and comes back. */
+interface GestureRow {
+  arm: ArmId;
+  lastsS: number;
+  /** Size (degrees) and speed (rad/s) of what the hand does there. */
+  stir: number;
+  rate: number;
+  /** Where the eyes go, degrees: plus = down. */
+  head: number;
+}
+export const GESTURES = {
+  watch: { arm: 'watch', lastsS: 3.4, stir: 2, rate: 1.3, head: 19 },
+  brim: { arm: 'brim', lastsS: 1.7, stir: 4, rate: 6, head: 5 },
+  chin: { arm: 'chin', lastsS: 3.8, stir: 3, rate: 3.1, head: 6 },
+  point: { arm: 'point', lastsS: 2.1, stir: 3, rate: 2.3, head: -2 },
+} satisfies Record<string, GestureRow>;
+type GestureId = keyof typeof GESTURES;
+const GESTURES_OF: Record<MannerId, readonly GestureId[]> = {
+  gentleman: ['watch', 'brim', 'chin'], worker: ['brim', 'chin', 'point'], farmer: ['chin', 'brim', 'watch'], officer: ['watch', 'brim'],
+  lady: ['brim', 'point', 'chin'], child: ['point', 'chin'], girl: ['point', 'chin'],
+};
+
+/**
+ * Ways to cheer (Gilles, 24 Dec 2026: no arms going up and down like tin toys). A cheer is a short burst of one kind; then the
+ * person watches for a while, and the next burst is of another kind.
+ */
+interface CheerRow {
+  /** `sway`: the arm swings about its place. `thrust`: it goes from `arm` to `to`, stays up and sinks back. */
+  kind: 'sway' | 'thrust';
+  arm: ArmId;
+  to?: ArmId;
+  both: boolean;
+  /** Beats a second, for a middling person. */
+  rate: number;
+  /** Degrees each way: forward, out, elbow. */
+  swing: readonly [number, number, number];
+  /** Up on the toes, m; chest and head, degrees (plus = forward and down). */
+  rise: number;
+  chest: number;
+  head: number;
+}
+export const CHEERS = {
+  wave: { kind: 'sway', arm: 'waveHigh', both: false, rate: 1.25, swing: [4, 17, 13], rise: 0, chest: -3, head: -4 },
+  hurrah: { kind: 'thrust', arm: 'cocked', to: 'up', both: false, rate: 0.8, swing: [0, 0, 0], rise: 0.03, chest: -5, head: -9 },
+  bothUp: { kind: 'thrust', arm: 'cocked', to: 'up', both: true, rate: 0.62, swing: [0, 0, 0], rise: 0.035, chest: -6, head: -10 },
+  clap: { kind: 'sway', arm: 'clap', both: true, rate: 2.5, swing: [2, 11, 5], rise: 0, chest: 2, head: -2 },
+  call: { kind: 'sway', arm: 'call', both: false, rate: 0.7, swing: [3, 2, 4], rise: 0.012, chest: 5, head: -7 },
+  hanky: { kind: 'sway', arm: 'hanky', both: false, rate: 1.7, swing: [5, 7, 15], rise: 0.01, chest: -1, head: -3 },
+  tipHat: { kind: 'thrust', arm: 'hangLoose', to: 'brim', both: false, rate: 0.5, swing: [0, 0, 0], rise: 0, chest: 4, head: 9 },
+  point: { kind: 'sway', arm: 'point', both: false, rate: 0.6, swing: [4, 5, 4], rise: 0, chest: 1, head: -2 },
+} satisfies Record<string, CheerRow>;
+export type CheerId = keyof typeof CHEERS;
+export const CHEERS_OF: Record<MannerId, readonly CheerId[]> = {
+  gentleman: ['tipHat', 'wave', 'point', 'hurrah'],
+  worker: ['hurrah', 'call', 'wave', 'bothUp'],
+  farmer: ['wave', 'call', 'point', 'hurrah'],
+  officer: ['tipHat', 'wave'],
+  lady: ['hanky', 'point', 'wave'],
+  child: ['bothUp', 'wave', 'point', 'hurrah'],
+  girl: ['wave', 'bothUp', 'point'],
+};
+
 export type Holds = 'nothing' | 'cane' | 'bag';
 
 /** `side` is the leg the weight rests on. `sinceS` runs on slowly for breathing and small shifts. */
@@ -299,10 +391,13 @@ export function stancePose(b: Build, j: Joints, id: StanceId, side: 0 | 1, clock
   return out;
 }
 
-export type ActionId = 'walk' | 'stand' | 'attend' | 'talk' | 'cheer' | 'startled' | 'stagger' | 'chase' | 'threaten' | 'halt' | 'timing' | 'horn' | 'drum';
+export type ActionId = 'walk' | 'stand' | 'attend' | 'talk' | 'applaud' | 'cheer' | 'startled' | 'stagger' | 'chase' | 'threaten' | 'halt' | 'usher' | 'timing' | 'horn' | 'drum';
 
 /** Seconds to go from one action to the next: people jump faster than they settle. */
-const BLEND_S: Record<ActionId, number> = { walk: 0.3, stand: 0.7, attend: 0.4, talk: 0.45, cheer: 0.3, startled: 0.12, stagger: 0.1, chase: 0.2, threaten: 0.2, halt: 0.18, timing: 0.4, horn: 0.5, drum: 0.5 };
+const BLEND_S: Record<ActionId, number> = { walk: 0.3, stand: 1.1, attend: 0.6, talk: 0.9, applaud: 0.7, cheer: 0.6, startled: 0.12, stagger: 0.1, chase: 0.2, threaten: 0.2, halt: 0.18, usher: 0.45, timing: 0.4, horn: 0.5, drum: 0.5 };
+
+/** What leaves the eyes free to follow something. */
+const WATCHES: ReadonlySet<ActionId> = new Set<ActionId>(['walk', 'stand', 'attend', 'talk', 'applaud', 'cheer']);
 
 export const ACTION_IDS = Object.keys(BLEND_S) as ActionId[];
 
@@ -310,6 +405,20 @@ const hash = (n: number) => {
   const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return v - Math.floor(v);
 };
+
+/** Wanders between -1 and 1, one new value for each whole `x`, so nothing repeats in step with anything else. */
+const wander = (x: number, seed: number) => {
+  const n = Math.floor(x);
+  return 2 * lerp(hash(n * 1.7 + seed * 31.3), hash((n + 1) * 1.7 + seed * 31.3), smooth(0, 1, x - n)) - 1;
+};
+
+/** Eyes and head go first, then the weight, the trunk and last the arms: a body that starts all at once looks wound up. */
+const STARTS = new Float32Array(POSE_LENGTH);
+STARTS.fill(0.06, 0, POSE.headPitch);
+STARTS.fill(0.14, POSE.chestPitch, POSE.chestPitch + 3);
+STARTS.fill(0.2, POSE.arm[0], POSE.arm[0] + 5);
+STARTS.fill(0.28, POSE.arm[1], POSE.arm[1] + 5);
+STARTS.fill(0, POSE.headPitch, POSE.headPitch + 3);
 
 export interface MotionInput {
   action: ActionId;
@@ -319,6 +428,8 @@ export interface MotionInput {
   /** Ground covered since the last call and the speed it was covered at. */
   movedM?: number;
   speedMps?: number;
+  /** Something worth looking at: its bearing from straight ahead, radians, plus = towards +x. */
+  lookYaw?: number;
 }
 
 export class PersonMotion {
@@ -337,6 +448,10 @@ export class PersonMotion {
   private waitM = 0;
   private started = false;
   private running = false;
+  private gaze = 0;
+  private gazeOn = 0;
+  /** What the arms do on a walk when the hands are empty. */
+  private readonly strolls: 'swing' | 'pocket' | 'behind';
 
   constructor(
     buildId: BuildId,
@@ -346,8 +461,14 @@ export class PersonMotion {
   ) {
     this.build = BUILDS[buildId];
     this.joints = jointsOf(this.build);
-    this.gait = GAITS[GAIT_OF[buildId]];
     this.phase = hash(seed);
+    // Nobody walks exactly as the table says: a longer or shorter step, quieter or livelier hips and arms.
+    const own = (n: number, by: number) => 1 + by * (2 * hash(seed + n) - 1);
+    const g = GAITS[GAIT_OF[buildId]];
+    this.gait = { ...g, step: g.step * own(20, 0.07), sway: g.sway * own(21, 0.35), twist: g.twist * own(22, 0.4), arm: g.arm * own(23, 0.3), elbow: g.elbow * own(24, 0.45), lean: g.lean + 1.8 * (2 * hash(seed + 25) - 1), lift: g.lift * own(26, 0.25) };
+    const grown = manner === 'gentleman' || manner === 'worker' || manner === 'farmer' || manner === 'officer';
+    const taste = hash(seed + 27);
+    this.strolls = !grown || holds !== 'nothing' ? 'swing' : taste < (manner === 'officer' ? 0.55 : 0.14) ? 'behind' : manner !== 'officer' && taste < 0.42 ? 'pocket' : 'swing';
   }
 
   /**
@@ -364,6 +485,7 @@ export class PersonMotion {
     this.waitM = 0;
     const clock = input.elapsed + this.seed * 7.3;
     const key = this.fill(input, moved, clock);
+    this.watch(input, dt);
     if (key !== this.key) {
       this.from.set(this.pose);
       this.blendOf = this.started ? BLEND_S[input.action] : 0;
@@ -373,8 +495,11 @@ export class PersonMotion {
     this.started = true;
     this.blendLeft = Math.max(0, this.blendLeft - dt);
     const t = this.blendOf > 0 ? 1 - this.blendLeft / this.blendOf : 1;
-    const e = t * t * (3 - 2 * t);
-    for (let i = 0; i < POSE_LENGTH; i++) this.pose[i] = lerp(this.from[i], this.to[i], e);
+    const together = this.blendOf < 0.35;
+    for (let i = 0; i < POSE_LENGTH; i++) {
+      const e = smooth(0, 1, together ? t : (t - STARTS[i]) / 0.72);
+      this.pose[i] = lerp(this.from[i], this.to[i], e);
+    }
     return true;
   }
 
@@ -397,17 +522,30 @@ export class PersonMotion {
       const g = this.running ? GAITS.run : this.gait;
       const stride = strideM(b, g, speed);
       this.phase += moved / stride;
-      walkPose(b, j, g, this.phase, stride, to);
+      const s = this.seed;
+      walkPose(b, j, g, this.phase, stride, to, {
+        arms: [0.84 + 0.32 * hash(s + 30), 0.84 + 0.32 * hash(s + 31)], lag: 0.035 + 0.035 * hash(s + 32), drift: this.running ? 0 : wander(this.phase * 1.6, s),
+      });
       if (a === 'chase') {
         setArm(to, 1, 'fist', { forward: 14 * Math.sin(clock * 9) });
         to[POSE.headPitch] -= 0.06;
-      } else if (this.holds !== 'nothing') this.carry(to, g);
+        return `${a}|${this.running}`;
+      }
+      if (!this.running) {
+        if (this.strolls === 'pocket') setArm(to, s % 2 === 0 ? 0 : 1, 'pocket', { forward: -0.12 * to[POSE.arm[s % 2 === 0 ? 0 : 1]] / DEG });
+        if (this.strolls === 'behind') for (const side of [0, 1] as const) setArm(to, side, 'behind', { elbow: 1.5 * wander(this.phase * 2, s + side) });
+        // Eyes on the way ahead, with a glance at a window or a face now and then.
+        this.look(clock, 0.45);
+        to[POSE.headPitch] += 0.05 * wander(clock * 0.31, s + 3);
+      }
+      if (this.holds !== 'nothing') this.carry(to, g);
       return `${a}|${this.running}`;
     }
     const [id, side, turnNo] = this.stance(clock);
     if (a === 'stand') {
       stancePose(b, j, id, side, clock, to);
       this.look(clock, 1);
+      this.fidget(clock, side);
       if (this.holds !== 'nothing') this.carry(to, null);
       return `stand|${id}|${side}|${turnNo}`;
     }
@@ -422,6 +560,21 @@ export class PersonMotion {
       stancePose(b, j, 'even', side, clock, to);
       setArm(to, 1, 'halt', { forward: 9 * Math.sin(clock * 8) });
       return 'halt';
+    }
+    if (a === 'usher') {
+      // Come on, come through: the arm sweeps across in his own time, with a pause now and then.
+      stancePose(b, j, 'even', side, clock, to);
+      const beats = 0.62 * clock + 0.12 * Math.sin(clock * 1.7);
+      const f = beats - Math.floor(beats);
+      const busy = hash(Math.floor(beats) + this.seed * 5) < 0.75 ? 1 : 0;
+      const across = smooth(0.1, 0.5, f) * (1 - smooth(0.6, 1, f)) * busy;
+      setArm(to, 1, 'sweepOut');
+      const o = POSE.arm[1];
+      const out = to.slice(o, o + 5);
+      setArm(to, 1, 'sweepIn');
+      for (let q = 0; q < 5; q++) to[o + q] = lerp(out[q], to[o + q], across);
+      to[POSE.chestYaw] -= 0.1 * across;
+      return 'usher';
     }
     if (a === 'timing') {
       // Watch in one hand, eyes going from it to the road and back.
@@ -460,18 +613,12 @@ export class PersonMotion {
       if (this.holds !== 'nothing') this.carry(to, null);
       return `talk|${id}|${side}|${turnNo}`;
     }
-    if (a === 'cheer') {
+    if (a === 'cheer' || a === 'applaud') {
       stancePose(b, j, 'even', side, clock, to);
-      const lift = Math.sin(clock * 6.2);
-      const arm = hash(this.seed + 2) < 0.5 || this.holds === 'cane' ? 0 : 1;
-      setArm(to, arm, 'wave', { forward: 14 * lift, elbow: 16 * Math.cos(clock * 6.2), out: 9 * Math.sin(clock * 3.1) });
-      if (this.manner === 'child' || hash(this.seed + 4) < 0.3) setArm(to, arm === 0 ? 1 : 0, 'wave', { forward: -14 * lift, elbow: 16 });
-      else setArm(to, arm === 0 ? 1 : 0, 'hangLoose', { forward: 6 * lift, elbow: 8 });
-      to[POSE.headPitch] -= 0.1;
-      // Up on the toes with the wave.
-      this.risen(0.028 * Math.max(0, lift), side);
+      this.look(clock, 0.5);
+      this.cheer(clock, side, a === 'applaud');
       if (this.holds !== 'nothing') this.carry(to, null);
-      return 'cheer';
+      return a;
     }
     if (a === 'startled') {
       // Weight thrown back on the rear foot, hands up, face to the car.
@@ -515,6 +662,91 @@ export class PersonMotion {
     return 'stagger';
   }
 
+  /** One short burst, then a longer while of watching, then a burst of another kind. Clapping goes on a little longer. */
+  private cheer(clock: number, side: 0 | 1, claps: boolean): void {
+    const { to, seed } = this;
+    // Nobody claps with a basket or a stick in one hand.
+    if (claps && this.holds !== 'nothing') return this.risen(0, side);
+    const list: readonly CheerId[] = claps ? ['clap'] : CHEERS_OF[this.manner];
+    const span = 6 + 4 * hash(seed + 6);
+    const n = Math.floor(clock / span);
+    const at = clock - n * span;
+    const start = 1.6 * hash(n + seed * 7);
+    const end = start + (claps ? 2.4 + 2.4 * hash(n + seed * 11) : 1.5 + 1.7 * hash(n + seed * 11));
+    const on = smooth(start, start + 0.38, at) * (1 - smooth(end - 0.55, end, at));
+    const row: CheerRow = CHEERS[list[(n + Math.floor(hash(seed + 8) * list.length)) % list.length]];
+    const pace = row.rate * (0.85 + 0.35 * hash(seed + 9));
+    // The beat hurries and drags a little, and no two beats are as big as each other.
+    const beats = pace * (at - start) + 0.13 * Math.sin(2.1 * at + seed);
+    const beat = Math.floor(beats);
+    const f = beats - beat;
+    const size = lerp(0.62 + 0.38 * hash(beat + seed * 19), 0.62 + 0.38 * hash(beat + 1 + seed * 19), smooth(0, 1, f));
+    const free = this.holds === 'cane' ? 0 : this.holds === 'bag' ? 1 : hash(seed + 2) < 0.35 ? 0 : 1;
+    const up = row.kind === 'thrust' ? smooth(0, 0.22, f) * (1 - smooth(0.58, 0.98, f)) * (0.55 + 0.45 * size) : 0.5 + 0.5 * Math.sin(TAU * beats);
+    for (const s of [0, 1] as const) {
+      const leads = s === free;
+      if (!leads && !row.both) continue;
+      const o = POSE.arm[s];
+      const rest = to.slice(o, o + 5);
+      if (row.kind === 'thrust') {
+        setArm(to, s, row.arm);
+        const low = to.slice(o, o + 5);
+        setArm(to, s, row.to!);
+        // The second arm is a shade later and lower than the first.
+        const h = leads ? up : Math.max(0, up * 0.9 - 0.04);
+        // The elbow opens after the shoulder has started up.
+        for (let q = 0; q < 5; q++) to[o + q] = lerp(low[q], to[o + q], q === 3 ? h * h : h);
+      } else {
+        const swing = Math.sin(TAU * beats - (leads ? 0 : 0.35)) * size;
+        const late = Math.sin(TAU * beats - 0.9) * size;
+        setArm(to, s, row.arm, { forward: row.swing[0] * swing, out: row.swing[1] * swing, elbow: row.swing[2] * late });
+      }
+      for (let q = 0; q < 5; q++) to[o + q] = lerp(rest[q], to[o + q], on);
+    }
+    const lean = 0.012 * wander(clock * 0.8, seed + 1);
+    to[POSE.bodyX] += lean;
+    to[POSE.chestRoll] -= 1.6 * lean;
+    to[POSE.chestPitch] += row.chest * DEG * on * (0.6 + 0.4 * up);
+    to[POSE.headPitch] += row.head * DEG * on * (0.6 + 0.4 * up);
+    this.risen(row.rise * on * up * size, side);
+  }
+
+  /** A hand to the hat, a look at the watch: about one spell of standing in two. */
+  private fidget(clock: number, side: 0 | 1): void {
+    const { to, seed } = this;
+    const span = 7 + 6 * hash(seed + 12);
+    const n = Math.floor(clock / span);
+    if (hash(n + seed * 23) > 0.5) return;
+    const list: readonly GestureId[] = GESTURES_OF[this.manner];
+    const row: GestureRow = GESTURES[list[Math.floor(hash(n + seed * 29) * list.length)]];
+    const at = clock - n * span - 0.8;
+    const on = smooth(0, 0.6, at) * (1 - smooth(0.6 + row.lastsS, 1.4 + row.lastsS, at));
+    if (on <= 0) return;
+    const hand = this.holds === 'cane' ? 0 : this.holds === 'bag' ? 1 : side === 0 ? 1 : 0;
+    const o = POSE.arm[hand];
+    const rest = to.slice(o, o + 5);
+    setArm(to, hand, row.arm, { forward: row.stir * Math.sin(clock * row.rate), elbow: row.stir * Math.cos(clock * row.rate * 0.8) });
+    for (let q = 0; q < 5; q++) to[o + q] = lerp(rest[q], to[o + q], on);
+    to[POSE.headPitch] += row.head * DEG * on;
+  }
+
+  /** Turns the head, and a little of the chest, after something that goes by. */
+  private watch(input: MotionInput, dt: number): void {
+    const { to } = this;
+    // In company they look at each other as much as at the road.
+    const minds = input.action !== 'talk' || hash(Math.floor((input.elapsed + this.seed * 7.3) / 3.4) + this.seed * 13) < 0.45;
+    const sees = minds && input.lookYaw !== undefined && Math.abs(input.lookYaw) < 2 && WATCHES.has(input.action) && !this.running;
+    const want = sees ? clamp(input.lookYaw!, -1.25, 1.25) : this.gaze;
+    // The head swings round over about a third of a second, however far apart the calls are.
+    const near = 1 - Math.exp(-6 * dt);
+    this.gaze += (want - this.gaze) * (this.gazeOn < 0.05 ? 1 : near);
+    this.gazeOn += ((sees ? 1 : 0) - this.gazeOn) * (1 - Math.exp(-4 * dt));
+    if (this.gazeOn < 0.01) return;
+    const chest = input.action === 'walk' ? 0 : 0.25;
+    to[POSE.headYaw] = lerp(to[POSE.headYaw], this.gaze * (1 - chest) - to[POSE.pelvisYaw], this.gazeOn);
+    to[POSE.chestYaw] += this.gaze * chest * this.gazeOn;
+  }
+
   /** Raises the body on the balls of the feet. */
   private risen(up: number, side: 0 | 1): void {
     const { joints: j, to } = this;
@@ -534,8 +766,8 @@ export class PersonMotion {
     const n = Math.floor(beat);
     const go = smooth(0, 0.22, beat - n);
     const yaw = lerp(hash(n + this.seed * 5) - 0.5, hash(n + 1 + this.seed * 5) - 0.5, go) * 1.15 * amount;
-    to[POSE.headYaw] = yaw * 0.75;
-    to[POSE.chestYaw] = yaw * 0.25;
+    to[POSE.headYaw] += yaw * 0.75;
+    to[POSE.chestYaw] += yaw * 0.25;
     to[POSE.headPitch] += 0.08 * (hash(n + this.seed * 9) - 0.5);
   }
 

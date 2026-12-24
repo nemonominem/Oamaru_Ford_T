@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BONE, BONE_COUNT, BONE_PARENT, BUILDS, jointsOf } from '../src/sim/people/builds.ts';
 import { ACTION_IDS, GAITS, GAIT_OF, MANNERS, PersonMotion, POSE, POSE_LENGTH, STANCES, footAt, stancePose, strideM, walkPose } from '../src/sim/people/motion.ts';
+import { bearing, DAILY_MIX, Movers, pastime, RACE_MIX } from '../src/sim/people/crowd.ts';
 import { STYLES, dressFor } from '../src/sim/people/outfits.ts';
 import { buildFigure } from '../src/sim/people/figure.ts';
 import { DRAW_RULES } from '../src/sim/render/drawBudget.ts';
@@ -192,4 +193,88 @@ test('meshes: sound, inside the pedestrian budget, and cheaper with distance', (
       assert.ok(tiers[0] < tris && tiers[0] < 1500 && tiers[1] < 950 && tiers[1] < tiers[0], `${style} ${v}: ${tris} then ${tiers}`);
     }
   }
+});
+
+test('crowd: nobody cheers outside a race under way; in it most watch or talk, some clap, a few cheer, never together', () => {
+  const tempers = Object.keys(RACE_MIX);
+  for (const mix of [RACE_MIX, DAILY_MIX]) for (const t of tempers) assert.equal(Object.values(mix[t]).reduce((a, b) => a + b, 0), 100, t);
+  const people = Array.from({ length: 150 }, (_, i) => ({ temper: tempers[i % 3], seed: i * 2.37 + 1 }));
+  const share = (racerM) => {
+    const n = { stand: 0, talk: 0, applaud: 0, cheer: 0 };
+    let most = 0;
+    for (let t = 0; t < 240; t += 0.5) {
+      const now = people.map((p) => pastime(p.temper, p.seed, t, racerM));
+      now.forEach((a) => n[a]++);
+      most = Math.max(most, now.filter((a) => a === 'cheer').length / people.length);
+    }
+    const all = Object.values(n).reduce((a, b) => a + b, 0);
+    return { ...Object.fromEntries(Object.entries(n).map(([k, v]) => [k, v / all])), most };
+  };
+  const daily = share(Infinity);
+  assert.equal(daily.cheer + daily.applaud, 0);
+  const race = share(5);
+  assert.ok(race.stand + race.talk > 0.62, `watching or talking: ${race.stand + race.talk}`);
+  assert.ok(race.applaud > 0.08 && race.applaud < 0.25 && race.cheer > 0.04 && race.cheer < 0.16, JSON.stringify(race));
+  assert.ok(race.most < 0.22, `at one moment ${race.most} of the crowd cheer`);
+  // The street wakes up person by person as a racer comes near.
+  const wakes = [28, 24, 20, 16, 12].map((m) => people.filter((p) => ['cheer', 'applaud'].includes(pastime(p.temper, p.seed, 7, m))).length);
+  assert.ok(wakes[0] < wakes[2] && wakes[2] < wakes[4], `${wakes}`);
+});
+
+test('crowd: only what moves turns heads, and only racers are worth a cheer', () => {
+  const m = new Movers();
+  assert.equal(m.near(0, 0).m, Infinity);
+  m.add(3, 0, 0.2, true);
+  m.add(0, 10, 5, false);
+  m.add(0, -20, 5, true);
+  const seen = m.near(0, 0);
+  assert.deepEqual([seen.m, seen.z, seen.racerM], [10, 10, 20]);
+  assert.ok(Math.abs(bearing(0, 1, 0) - Math.PI / 2) < 1e-9 && Math.abs(bearing(3, Math.sin(3.2), Math.cos(3.2)) - 0.2) < 1e-9);
+});
+
+test('cheering: in bursts, each person in their own time, and no straight arm held up', () => {
+  const b = BUILDS.man, j = jointsOf(b);
+  const crowd = Array.from({ length: 24 }, (_, i) => new PersonMotion('man', ['worker', 'gentleman', 'farmer', 'lady', 'child', 'officer'][i % 6], 'nothing', i + 1));
+  let most = 0, raisedSteps = 0;
+  const perPerson = crowd.map(() => 0);
+  const N = 1200;
+  for (let i = 0; i < N; i++) {
+    let up = 0;
+    crowd.forEach((m, k) => {
+      m.step({ action: 'cheer', dt: 1 / 30, elapsed: i / 30 });
+      const W = bones(j, m.pose);
+      let raised = false;
+      for (const s of [0, 1]) {
+        const [sh, el, hand] = [BONE.arm[s], BONE.elbow[s], BONE.hand[s]].map((q) => [W[q][3], W[q][7], W[q][11]]);
+        if (hand[1] < sh[1] + 0.02) continue;
+        raised = true;
+        const u = el.map((v, q) => v - sh[q]), f = hand.map((v, q) => v - el[q]);
+        const cos = u.reduce((a, v, q) => a + v * f[q], 0) / Math.hypot(...u) / Math.hypot(...f);
+        assert.ok(cos < Math.cos(0.45), `arm stretched to ${((Math.acos(cos) * 180) / Math.PI).toFixed(0)} degrees of straight`);
+      }
+      if (raised) { up++; perPerson[k]++; }
+    });
+    most = Math.max(most, up);
+    raisedSteps += up;
+  }
+  assert.ok(raisedSteps / N / crowd.length < 0.3, `arms are up ${(raisedSteps / N / crowd.length).toFixed(2)} of the time`);
+  assert.ok(most <= 14, `${most} of 24 have an arm up at once`);
+  assert.ok(perPerson.every((n) => n < 0.5 * N));
+});
+
+test('walks: neighbours swing their arms differently and one step is not the copy of the last', () => {
+  const swing = (seed) => {
+    const m = new PersonMotion('woman', 'lady', 'nothing', seed);
+    const peaks = [];
+    for (let i = 0; i < 900; i++) {
+      m.step({ action: 'walk', dt: 1 / 60, elapsed: i / 60, movedM: 1.3 / 60, speedMps: 1.3 });
+      const cycle = Math.floor(m.phase);
+      peaks[cycle] = Math.min(peaks[cycle] ?? 9, m.pose[POSE.arm[0]]);
+    }
+    return Object.values(peaks).slice(2, -1);
+  };
+  const all = [1, 2, 3, 4, 5, 6, 7, 8].map(swing);
+  const own = all.map((peaks) => peaks.reduce((x, y) => x + y, 0) / peaks.length);
+  assert.ok(all.filter((peaks) => Math.max(...peaks) - Math.min(...peaks) > 0.02).length >= 6, 'every step the same');
+  assert.ok(new Set(own.map((v) => v.toFixed(2))).size >= 6, `people swing alike: ${own.map((v) => v.toFixed(2))}`);
 });
