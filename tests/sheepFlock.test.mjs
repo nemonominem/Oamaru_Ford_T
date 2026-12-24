@@ -356,3 +356,28 @@ test('C-145: the flock behaves as before: a fright spreads to flockmates within 
     traffic.stageRaceGrid();
   });
 });
+
+test('C-145: preparation in slices ends in few frames even where a frame takes long', async () => {
+  const { finishInSlices } = await import('../src/sim/render/slices.ts');
+  const work = function* () {
+    for (let i = 0; i < 200; i++) {
+      const until = performance.now() + 1;
+      while (performance.now() < until);
+      yield;
+    }
+    return 'done';
+  };
+  // A game that draws for 100 ms each time it gets the thread.
+  let frames = 0;
+  const drawing = setInterval(() => {
+    frames++;
+    const until = performance.now() + 100;
+    while (performance.now() < until);
+  }, 0);
+  try {
+    assert.equal(await finishInSlices(work()), 'done');
+  } finally {
+    clearInterval(drawing);
+  }
+  assert.ok(frames >= 2 && frames < 20, `${frames} frames`);
+});

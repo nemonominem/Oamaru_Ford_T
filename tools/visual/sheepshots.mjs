@@ -21,8 +21,14 @@ const browser = await chromium.launch({
 const page = await browser.newPage({ viewport: { width: 960, height: 600 } });
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
+page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 300)));
 await page.goto(`${BASE_URL}/?qa=1&render=full`, { waitUntil: 'load' });
 await page.waitForFunction(() => window.__oamaruQa && window.__oamaruQa.loadScenario, null, { timeout: 180_000 });
+
+// The model arrives and is prepared between frames, which are slow here.
+const t0 = Date.now();
+await page.waitForFunction(() => (window.__oamaruQa.sheep?.() ?? []).every((s) => s.model), null, { timeout: 180_000 });
+console.log(`models in place ${((Date.now() - t0) / 1000).toFixed(1)} s after the game was ready`);
 
 const save = (name, url) => {
   const b64 = url.split(',')[1];

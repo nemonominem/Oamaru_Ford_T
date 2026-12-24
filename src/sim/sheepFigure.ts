@@ -535,6 +535,13 @@ export function createSheepFigures(
     e.pose = 'graze';
   };
 
+  function* dressAll(m: SheepModel): Steps<void> {
+    for (const e of [...entries]) {
+      if (!disposed && !e.figure) dress(e, m);
+      yield;
+    }
+  }
+
   load().then(
     async (loaded) => {
       try {
@@ -543,10 +550,7 @@ export function createSheepFigures(
         // Freed from the graphics card with the scene; the prepared model itself is kept.
         owned.push(m.horns, m.hornMaterial, m.full, m.race.cloth, m.race.plate, ...m.shapes);
         model = m;
-        for (const e of entries.slice()) {
-          if (!disposed && !e.figure) dress(e, m);
-          await new Promise((resolve) => setTimeout(resolve, 0));
-        }
+        await finishInSlices(dressAll(m));
       } catch (error) {
         console.error('The paddock sheep keep their stand-ins: the model could not be prepared.', error);
       }

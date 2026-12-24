@@ -345,7 +345,7 @@ try {
     const q = (fn, arg) => page.evaluate(fn, arg);
     const res = await q(() => window.__oamaruQa.loadScenario('wanbrow-paddock'));
     if (res && res.ok === false) throw new Error(`loadScenario wanbrow-paddock: ${res.error}`);
-    await page.waitForFunction(() => window.__oamaruQa.sheep().every((s) => s.model), null, { timeout: 60_000 });
+    await page.waitForFunction(() => window.__oamaruQa.sheep().every((s) => s.model), null, { timeout: 120_000 });
     await q(() => window.__oamaruQa.stepSim(30, 1 / 60));
     const calm = (await q(() => window.__oamaruQa.sheep())).slice(0, 11);
     if (calm.some((s) => s.panicSec > 0)) throw new Error(`frightened by a parked car: ${JSON.stringify(calm)}`);
