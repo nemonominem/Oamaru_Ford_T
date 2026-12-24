@@ -4,6 +4,7 @@ import { EnvironmentState, VehicleState } from './types';
 import { castRoleFor, castVoices, VoiceCast } from './voiceCasting';
 import { BULB_HORN_SQUEEZES, EngineVoice, renderBulbHorn, VOICE_SAMPLE_RATE } from './engineVoice';
 import { StreetSound, VOICE_LIMIT } from './streetSounds';
+import { OpenAir } from './openAirSounds';
 import { get1914CalendarInfo } from './climate';
 import { getTerrainSample } from './terrain';
 
@@ -32,6 +33,8 @@ export interface QaAudioSnapshot {
   gains: QaAudioSourceGains;
   /** C-059: the street sounds playing now, loudest first, and the most there can be. */
   street: { limit: number; playing: { sound: string; loud: number }[] };
+  /** C-153: what sounds now from beyond the street (sea, gulls, far dogs), by the name of its call. */
+  openAir: { call: string; loud: number }[];
   speechBusy: boolean;
   demoSpeechActive: boolean;
 }
@@ -124,14 +127,13 @@ export class ModelTAudioEngine {
   private analyserTimeDomain: Float32Array<ArrayBuffer> | null = null;
   private peakClipCount = 0;
   private hornActiveUntilSec = 0;
-  private gullActiveUntilSec = 0;
-  private gullLastVol = 0;
   private recordDest: MediaStreamAudioDestinationNode | null = null;
 
   // Vehicle & Surface
   /** Engine and planetary gear whine (engineVoice.ts, C-097). */
   private engineVoice: EngineVoice | null = null;
   private street: StreetSound | null = null;
+  private openAir: OpenAir | null = null;
   private hornBuffers: AudioBuffer[] = [];
   private lastHornSqueeze = -1;
   private coilBuzzOsc: OscillatorNode | null = null;
@@ -162,10 +164,6 @@ export class ModelTAudioEngine {
   private chatterLfo: OscillatorNode | null = null;
   private chatterLfoGain: GainNode | null = null;
 
-  private surfSource: AudioBufferSourceNode | null = null;
-  private surfFilter: BiquadFilterNode | null = null;
-  private surfGain: GainNode | null = null;
-  private surfPanner: StereoPannerNode | null = null;
 
   private trainChuffSource: AudioBufferSourceNode | null = null;
   private trainChuffGain: GainNode | null = null;
@@ -194,7 +192,6 @@ export class ModelTAudioEngine {
   private nextPiperNoteAt = 0;
   private piperNoteIdx = 0;
 
-  private nextGullAt = 3.5;
   private nextCricketAt = 0.8;
   private nextChimeAt = 14.0;
   private nextSheepBleatAt = 0;
@@ -385,6 +382,8 @@ export class ModelTAudioEngine {
 
     // Hooves, iron tyres, bells, dogs and the town behind them (C-097 part 2, C-059)
     this.street = new StreetSound(ctx, effectsBus);
+    // The sea, the gulls and dogs out of sight (C-153)
+    this.openAir = new OpenAir(ctx, effectsBus);
 
     // Ignition coil-box trembler buzz (heard when ignition switch is ON before cranking)
     const coilOsc = ctx.createOscillator();
@@ -570,30 +569,6 @@ export class ModelTAudioEngine {
     this.crowdGain = crowdGain;
     this.chatterLfo = chatterLfo;
     this.chatterLfoGain = chatterLfoGain;
-
-    // Pacific Harbour Surf near East Quay + stereo panner
-    const surfSrc = ctx.createBufferSource();
-    surfSrc.buffer = noiseBuffer;
-    surfSrc.loop = true;
-    const surfFilter = ctx.createBiquadFilter();
-    surfFilter.type = 'lowpass';
-    surfFilter.frequency.value = 380;
-    const surfGain = ctx.createGain();
-    surfGain.gain.value = 0;
-    surfSrc.connect(surfFilter);
-    surfFilter.connect(surfGain);
-    if (typeof ctx.createStereoPanner === 'function') {
-      const sPan = ctx.createStereoPanner();
-      surfGain.connect(sPan);
-      sPan.connect(master);
-      this.surfPanner = sPan;
-    } else {
-      surfGain.connect(master);
-    }
-    surfSrc.start();
-    this.surfSource = surfSrc;
-    this.surfFilter = surfFilter;
-    this.surfGain = surfGain;
 
     // 1914 NZR Harbour Shunting Locomotive Chuff
     const trainSrc = ctx.createBufferSource();
@@ -1536,27 +1511,6 @@ export class ModelTAudioEngine {
     }
   }
 
-  private playSeagullCall(now: number, volume: number, pan: number): void {
-    if (!this.ctx || !this.masterGain || this.muted || volume < 0.01) return;
-    this.gullActiveUntilSec = Math.max(this.gullActiveUntilSec, now + 0.44);
-    this.gullLastVol = volume;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    osc.type = 'triangle';
-    const startFreq = 1650 + this.rng.next() * 380;
-    osc.frequency.setValueAtTime(startFreq, now);
-    osc.frequency.exponentialRampToValueAtTime(startFreq * 0.62, now + 0.38);
-
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(volume, now + 0.06);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
-
-    osc.connect(gain);
-    this.connectWithOptionalPan(gain, pan);
-    osc.start(now);
-    osc.stop(now + 0.44);
-  }
-
   private playCricketChirp(now: number, intensity: number, pan: number): void {
     if (!this.ctx || !this.masterGain || this.muted || intensity < 0.05) return;
     const pulses = this.rng.next() < 0.65 ? 4 : 3;
@@ -2330,12 +2284,6 @@ export class ModelTAudioEngine {
         : crowdProx * 0.055 * dayFactor * (0.45 + 0.55 * marketPeakFactor);
     this.marketBustleGain?.gain.setTargetAtTime(targetMarketVol * ambDuckMul, now, speechDuckActive ? 0.08 : 0.15);
     const harbourProx = spatial?.harbourProximity ?? 0;
-    this.surfGain?.gain.setTargetAtTime(
-      (harbourProx < 0.06 ? 0 : harbourProx * 0.08) * ambDuckMul,
-      now,
-      speechDuckActive ? 0.08 : 0.18
-    );
-    this.surfPanner?.pan.setTargetAtTime(spatial?.harbourPan ?? 0, now, 0.2);
     if (harbourProx > 0.35 && now >= this.nextFoghornAt) {
       this.nextFoghornAt = now + 28 + this.rng.next() * 14;
       this.playSteamerFoghorn(now, harbourProx, spatial?.harbourPan ?? 0);
@@ -2354,14 +2302,7 @@ export class ModelTAudioEngine {
     this.rivalCarOsc?.frequency.setTargetAtTime(72 + carProx * 22, now, 0.1);
     this.rivalCarPanner?.pan.setTargetAtTime(spatial?.otherCarPan ?? 0, now, 0.1);
 
-    // Daytime Seabirds & Nighttime Crickets
-    if (now >= this.nextGullAt) {
-      this.nextGullAt = now + 4.5 + this.rng.next() * 6.5;
-      if (dayFactor > 0.25 && (harbourProx > 0.12 || env.weather !== 'rainy')) {
-        this.playSeagullCall(now, (0.016 + harbourProx * 0.042) * dayFactor, spatial?.harbourPan ?? 0);
-      }
-    }
-
+    // Nighttime crickets (the gulls are in openAirSounds.ts)
     if (now >= this.nextCricketAt) {
       this.nextCricketAt = now + (nightFactor > 0.5 ? 0.45 + this.rng.next() * 0.85 : 1.4);
       const cricketWeatherOk = env.weather !== 'snowy' && env.temperatureC > 2;
@@ -2385,6 +2326,20 @@ export class ModelTAudioEngine {
           surfaceAt: (x, z) => getTerrainSample(x, z).surface,
           dog: { strength: spatial.dogBarkIntensity, pan: spatial.dogPan },
           snort: { strength: spatial.horseStartleIntensity, pan: spatial.horsePan },
+        },
+        speechDuckActive ? 0.5 : 1,
+        ambDuckTau
+      );
+      // Beyond the street: everything about it is in openAirSounds.ts.
+      this.openAir?.update(
+        {
+          listener: state,
+          hour: env.timeHour,
+          weekday: get1914CalendarInfo(env.dayOfYear).weekday,
+          windMps: env.windMps,
+          raining: env.weather === 'rainy',
+          surfaceAt: (x, z) => getTerrainSample(x, z).surface,
+          dog: { strength: spatial.dogBarkIntensity, pan: spatial.dogPan },
         },
         speechDuckActive ? 0.5 : 1,
         ambDuckTau
@@ -2636,7 +2591,9 @@ export class ModelTAudioEngine {
     }
     const nowSec = this.ctx?.currentTime ?? 0;
     const hornGain = this.ctx && nowSec < this.hornActiveUntilSec && !this.muted ? HORN_LEVEL : 0;
-    const gullGain = this.ctx && nowSec < this.gullActiveUntilSec && !this.muted ? this.gullLastVol : 0;
+    const openAir = this.muted ? [] : this.openAir?.playing() ?? [];
+    const gullGain = Math.max(0, ...openAir.filter((v) => v.id === 'gull').map((v) => v.loud));
+    const oceanGain = openAir.find((v) => v.id === 'surfBed')?.loud ?? 0;
     const playing = (this.muted ? [] : this.street?.playing() ?? []).sort((a, b) => b.loud - a.loud);
     const hoovesGain = playing.find((v) => v.id === 'hoof')?.loud ?? 0;
 
@@ -2656,12 +2613,13 @@ export class ModelTAudioEngine {
         horn: Number(hornGain.toFixed(4)),
         bagpipes: Number((this.bagpipeGain?.gain.value ?? 0).toFixed(4)),
         gull: Number(gullGain.toFixed(4)),
-        ocean: Number((this.surfGain?.gain.value ?? 0).toFixed(4)),
+        ocean: Number(oceanGain.toFixed(4)),
         hoovesFootsteps: Number(hoovesGain.toFixed(4)),
         tyreScrub: Number((this.tyreScrubGain?.gain.value ?? 0).toFixed(4)),
         effects: Number((this.effectsGain?.gain.value ?? 0).toFixed(4)),
       },
       street: { limit: VOICE_LIMIT, playing: playing.map((v) => ({ sound: v.id, loud: Number(v.loud.toFixed(4)) })) },
+      openAir: openAir.map((v) => ({ call: v.call, loud: Number(v.loud.toFixed(4)) })),
       speechBusy: this.isSpeechBusy(),
       demoSpeechActive: this.isDemoSpeechActive(),
     };
@@ -2690,6 +2648,7 @@ export class ModelTAudioEngine {
       this.effectsGain = null;
       this.engineVoice?.dispose();
       this.street?.dispose();
+      this.openAir?.dispose();
       this.coilBuzzOsc?.stop();
       this.steamHissSource?.stop();
       this.roadNoiseSource?.stop();
@@ -2698,7 +2657,6 @@ export class ModelTAudioEngine {
       this.windSource?.stop();
       this.crowdVoiceSource?.stop();
       this.chatterLfo?.stop();
-      this.surfSource?.stop();
       this.trainChuffSource?.stop();
       this.trainLfo?.stop();
       this.rivalCarOsc?.stop();
