@@ -4,6 +4,7 @@ import { KiwiDriverRig, createCharacterPool } from './characterModels';
 import { loadModel } from './assetModels';
 import { adoptSkinnedDriver } from './driverRig';
 import { buildTouringFittings, type LampState } from './modelTFittings';
+import { PANEL_PAINT, buildTouringPanels } from './modelTPanels';
 
 export type ModelTInstrumentKey =
   | 'ignition'
@@ -52,6 +53,8 @@ export interface ModelTRig {
   setLamps: (state: LampState) => void;
   /** Bounds of each named fitting (lamps, generator, script, boards) in the chassis frame. */
   fittingBounds: Record<string, THREE.Box3>;
+  /** Bounds of the bonnet and each mudguard in the chassis frame (C-147). */
+  panelBounds: Record<string, THREE.Box3>;
   setOccupantMode: (mode: 'player-driver' | 'arthur-driver' | 'handover', isFirstPerson: boolean) => void;
   updateOccupants: (
     speedMps: number,
@@ -395,29 +398,13 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   handCrank.add(crankShaft, crankArm, crankHandle);
   chassisGroup.add(handCrank);
 
-  // Tapered Hood (4-panel Ford Model T bonnet). C-131 G2: it runs back to the wooden dash (front face z 0.19);
-  // there is no metal cowl on a 1914 Touring (the scuttle came with the 1915 body).
-  const hoodShape = new THREE.Shape();
-  hoodShape.moveTo(-0.34, 0);
-  hoodShape.lineTo(0.34, 0);
-  hoodShape.lineTo(0.31, 0.46);
-  hoodShape.quadraticCurveTo(0, 0.62, -0.31, 0.46);
-  hoodShape.closePath();
-
-  const hoodGeo = track(
-    new THREE.ExtrudeGeometry(hoodShape, {
-      depth: 1.07,
-      bevelEnabled: true,
-      bevelSize: 0.01,
-      bevelThickness: 0.01,
-      bevelSegments: 2,
-    })
-  );
-  const hoodMesh = new THREE.Mesh(hoodGeo, blackPaint);
-  hoodMesh.position.set(0, 0.56, 0.19);
-  hoodMesh.castShadow = true;
-  hoodMesh.receiveShadow = true;
-  chassisGroup.add(hoodMesh);
+  // Bonnet and mudguards (C-147): src/sim/modelTPanels.ts. The bonnet runs from the radiator shell back to the wooden
+  // dash (C-131 G2: no metal cowl on a 1914 Touring; the scuttle came with the 1915 body). Plain, no louvres (F-7).
+  const bonnetPaint = track(blackPaint.clone());
+  Object.assign(bonnetPaint, PANEL_PAINT.bonnet);
+  Object.assign(fenderPaint, PANEL_PAINT.mudguards);
+  const panels = buildTouringPanels({ bonnet: bonnetPaint, mudguards: fenderPaint }, track);
+  chassisGroup.add(panels.bonnet, panels.mudguards);
 
   // Wooden Dashboard (the firewall) + Brass Edge + Ignition Coil Box + Speedometer (visible in Cockpit View).
   // C-131 G2: the black cowl box is gone. The flat wooden dash is the full width of the body and reaches the hood
@@ -698,42 +685,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   };
   setTopUp(false);
 
-  // 6. Flared mudguards (mud-tintable; the running boards are among the fittings below)
-  const buildFender = (xPos: number, zCenter: number, isFront: boolean) => {
-    const pts: THREE.Vector2[] = [];
-    if (isFront) {
-      pts.push(new THREE.Vector2(zCenter - 0.56, 0.40));
-      pts.push(new THREE.Vector2(zCenter - 0.34, 0.68));
-      pts.push(new THREE.Vector2(zCenter, 0.82));
-      pts.push(new THREE.Vector2(zCenter + 0.32, 0.76));
-      pts.push(new THREE.Vector2(zCenter + 0.46, 0.62));
-    } else {
-      pts.push(new THREE.Vector2(zCenter + 0.52, 0.40));
-      pts.push(new THREE.Vector2(zCenter + 0.30, 0.74));
-      pts.push(new THREE.Vector2(zCenter, 0.84));
-      pts.push(new THREE.Vector2(zCenter - 0.34, 0.76));
-      pts.push(new THREE.Vector2(zCenter - 0.46, 0.58));
-    }
-    const curve = new THREE.SplineCurve(pts);
-    const sampled = curve.getPoints(16);
-    const shape = new THREE.Shape();
-    shape.moveTo(sampled[0].x, sampled[0].y);
-    for (let i = 1; i < sampled.length; i++) shape.lineTo(sampled[i].x, sampled[i].y);
-    for (let i = sampled.length - 1; i >= 0; i--) shape.lineTo(sampled[i].x, sampled[i].y - 0.028);
-    shape.closePath();
-
-    const fGeo = track(new THREE.ExtrudeGeometry(shape, { depth: 0.25, bevelEnabled: false }));
-    fGeo.rotateY(Math.PI / 2);
-    const mesh = new THREE.Mesh(fGeo, fenderPaint);
-    mesh.position.set(xPos - 0.125, 0, 0);
-    mesh.castShadow = true;
-    chassisGroup.add(mesh);
-  };
-
-  buildFender(0.68, 1.27, true);
-  buildFender(-0.68, 1.27, true);
-  buildFender(0.68, -1.27, false);
-  buildFender(-0.68, -1.27, false);
+  // 6. The mudguards are built with the bonnet above (mud-tintable; the running boards are among the fittings below).
 
   // 7. Gas and kerosene lamps, generator, Ford script and running boards (C-131 G8, G10, G11)
   const fittings = buildTouringFittings({ brass: polishedBrass, glass: glassMat, boards: fenderPaint }, track);
@@ -1141,6 +1093,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
     setTopUp,
     setLamps: fittings.setLamps,
     fittingBounds: fittings.partBounds,
+    panelBounds: panels.partBounds,
     setOccupantMode,
     updateOccupants,
     getSeatAuditRefs: () => ({
