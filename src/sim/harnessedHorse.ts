@@ -6,6 +6,7 @@ import { PIVOT_GAITS, pivotGaitPhase, pivotPhaseOf } from './gait';
 import { createHorseMover, LEG_BONES, LEG_KEYS, legRest, pairLegs, type HorseMover, type LegKey, type LegRest, type Vec3 } from './horseGait';
 import { fitHarness, HARNESS_BONES, HEAD_FRAME } from './horseHarness';
 import { skinShapes, type TieredSkin } from './render/drawBudget';
+import { setShadowShape, shareIndex, throwSimpleShadow } from './render/shadowShape';
 import { recolourCoat } from './skinnedFigure';
 
 /**
@@ -184,6 +185,11 @@ function makePattern(model: LoadedModel): Pattern {
 
   const plain = skinShapes(base);
   const harnessShapes = skinShapes(harness);
+  // The coarsest shape throws the shadow at every distance.
+  for (const shapes of [plain, harnessShapes]) {
+    const shadow = Array.from(shapes[shapes.length - 1].index!.array);
+    for (const g of shapes) setShadowShape(g, shadow);
+  }
   const geometries = [...plain, ...harnessShapes];
   const coats = new Map<number, THREE.BufferGeometry[]>();
   return {
@@ -211,7 +217,7 @@ function makePattern(model: LoadedModel): Pattern {
           const own = new THREE.BufferGeometry();
           for (const n of Object.keys(g.attributes)) own.setAttribute(n, g.attributes[n]);
           own.setAttribute('color', dyed.geometry.getAttribute('color'));
-          own.setIndex(g.index);
+          shareIndex(g, own);
           return own;
         });
         coats.set(hex, shapes);
@@ -231,7 +237,7 @@ function onBones(shapes: readonly THREE.BufferGeometry[], firstBone: number): TH
   return shapes.map((g) => {
     const own = new THREE.BufferGeometry();
     for (const n of Object.keys(g.attributes)) own.setAttribute(n, n === 'skinIndex' ? skinIndex : g.attributes[n]);
-    own.setIndex(g.index);
+    shareIndex(g, own);
     return own;
   });
 }
@@ -316,7 +322,7 @@ export function createHorseStable(
       p.geometries.push(...coat, ...gear);
       mesh.geometry = coat[0];
       for (const m of [mesh, harness]) {
-        m.castShadow = true;
+        throwSimpleShadow(m);
         m.receiveShadow = true;
         // Room for a trot, a tossed head and the reins; computing it from the posed skin costs more than the culling saves.
         m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.05, 0.15), 1.9);

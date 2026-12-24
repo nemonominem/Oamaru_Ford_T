@@ -43,8 +43,8 @@ export const DRAW_RULES = {
   skinTiers: [
     { fromM: 12, outlineErrorM: 0.002 },
     { fromM: 24, outlineErrorM: 0.004 },
-    { fromM: 45, outlineErrorM: 0.008 },
-    { fromM: 100, outlineErrorM: 0.016 },
+    { fromM: 45, outlineErrorM: 0.005 },
+    { fromM: 100, outlineErrorM: 0.008 },
   ],
   /** A tier changes this far past its distance, and back this far before it, so nothing flickers on the line. */
   hysteresis: 0.05,

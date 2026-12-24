@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { ArticulatedHumanRig } from '../characterModels';
 import { DRAW_RULES, setFarShapes } from '../render/drawBudget';
+import { markSeen, throwSimpleShadow } from '../render/shadowShape';
 import { BONE, BONE_COUNT, BONE_NAMES, BONE_PARENT } from './builds';
 import { buildFigure } from './figure';
 import { PersonMotion, POSE, type Holds, type MannerId, type MotionInput } from './motion';
@@ -39,8 +40,8 @@ const holdsOf = (d: Dress): Holds => (d.prop === 'cane' ? 'cane' : d.prop === 'h
 const NEAR = { outlineErrorM: 0.0055, hiddenRadiusM: 0.004 };
 /** What throws the shadow, at every distance: a shadow map cell is several centimetres wide. */
 const SHADOW = { outlineErrorM: 0.033, hiddenRadiusM: 0.05 };
-/** The far figure is held a little closer than DRAW_RULES asks: a white apron on a dark skirt shows a move that a plain shape hides. */
-const COARSEST = { outlineErrorM: 0.028, hiddenRadiusM: 0.05 };
+/** The far figures, one per tier, are held closer than DRAW_RULES asks: a white apron on a dark skirt shows a move that a plain shape hides. */
+const FAR = [{ outlineErrorM: 0.01, hiddenRadiusM: 0.02 }, { outlineErrorM: 0.018, hiddenRadiusM: 0.035 }];
 /** Seconds between poses by distance from the player: a figure further off than this moves less than a pixel in between. */
 const poseEvery = (d: number) => (d < 45 ? 0 : d < 110 ? 1 / 30 : 1 / 10);
 
@@ -72,18 +73,11 @@ function toGeometry(figure: FigureMesh, shadow: FigureMesh): THREE.BufferGeometr
   g.setAttribute('skinIndex', new THREE.BufferAttribute(m.skinIndices, 4));
   g.setAttribute('skinWeight', new THREE.BufferAttribute(m.skinWeights, 4));
   g.setIndex(new THREE.BufferAttribute(m.indices, 1));
-  g.setDrawRange(0, figure.indices.length);
-  g.userData.figureIndices = figure.indices.length;
+  markSeen(g, figure.indices.length);
   g.computeBoundingBox();
   g.computeBoundingSphere();
   return g;
 }
-
-/** three.js calls these round each draw into the shadow map: there, only the simpler figure is drawn. */
-const beforeShadow = (_r: unknown, _o: unknown, _c: unknown, _s: unknown, geometry: THREE.BufferGeometry) =>
-  geometry.setDrawRange(geometry.userData.figureIndices, Infinity);
-const afterShadow = (_r: unknown, _o: unknown, _c: unknown, _s: unknown, geometry: THREE.BufferGeometry) =>
-  geometry.setDrawRange(0, geometry.userData.figureIndices);
 
 export function createStreetPeople(track: <T extends { dispose: () => void }>(item: T) => T): StreetPeople {
   // Two-sided only to share the horse harness's compiled shader (every kind of shader counts against the budget); shadows as before.
@@ -97,8 +91,8 @@ export function createStreetPeople(track: <T extends { dispose: () => void }>(it
       const shadow = buildFigure(d, SHADOW.outlineErrorM, SHADOW.hiddenRadiusM);
       full = track(toGeometry(buildFigure(d, NEAR.outlineErrorM, NEAR.hiddenRadiusM), shadow));
       // The distance tiers take these as they are (render/drawBudget.ts).
-      setFarShapes(full, DRAW_RULES.tiers.map((t) =>
-        track(toGeometry(buildFigure(d, Math.min(t.outlineErrorM, COARSEST.outlineErrorM), Math.min(t.hiddenRadiusM, COARSEST.hiddenRadiusM)), shadow))
+      setFarShapes(full, DRAW_RULES.tiers.map((t, i) =>
+        track(toGeometry(buildFigure(d, Math.min(t.outlineErrorM, FAR[i].outlineErrorM), Math.min(t.hiddenRadiusM, FAR[i].hiddenRadiusM)), shadow))
       ));
       shapes.set(key, full);
     }
@@ -126,9 +120,7 @@ export function createStreetPeople(track: <T extends { dispose: () => void }>(it
     }
     const mesh = new THREE.SkinnedMesh(shapeOf(dress), cloth);
     mesh.name = 'body';
-    mesh.castShadow = true;
-    mesh.onBeforeShadow = beforeShadow;
-    mesh.onAfterShadow = afterShadow;
+    throwSimpleShadow(mesh);
     group.add(mesh);
     group.updateMatrixWorld(true);
     mesh.bind(new THREE.Skeleton(bones));

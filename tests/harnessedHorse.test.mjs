@@ -184,7 +184,7 @@ test('harness lies on the horse: close to its skin and not buried in it, standin
   const [skin, harness] = [mesh(y, 'skin'), mesh(y, 'harness')];
   const names = harness.skeleton.bones.map((b) => b.name);
   const { skinIndex, position, color } = harness.geometry.attributes;
-  const index = skin.geometry.index.array;
+  const index = skin.geometry.index.array.subarray(0, skin.geometry.drawRange.count); // behind it lies the shape of the shadow
   const ray = new THREE.Ray(new THREE.Vector3(), new THREE.Vector3(0.31, 0.52, 0.795).normalize());
   const hit = new THREE.Vector3();
   const check = (label) => {
@@ -246,7 +246,8 @@ test('drawing cost: two draw calls, shapes for the distance, coats share one set
   y.stable.add(0x9b9a95, 2);
   const { skins } = y.stable;
   assert.equal(skins.length, 4, 'skin and harness of two horses');
-  const tris = skins.slice(0, 2).map((s) => s.shapes.map((g) => g.index.count / 3));
+  const tris = skins.slice(0, 2).map((s) => s.shapes.map((g) => g.drawRange.count / 3));
+  const shadows = skins.slice(0, 2).map((s) => s.shapes.map((g) => (g.index.count - g.drawRange.count) / 3));
   console.log(`# horse ${tris[0].join(' / ')} triangles, harness ${tris[1].join(' / ')}, from 0 / ${DRAW_RULES.skinTiers.map((t) => t.fromM).join(' / ')} m`);
   for (const t of tris) for (let i = 1; i < t.length; i++) assert.ok(t[i] < t[i - 1], `cheaper with distance: ${t}`);
   const sum = tris[0].map((n, i) => n + tris[1][i]);
