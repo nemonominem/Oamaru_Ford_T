@@ -364,6 +364,9 @@ try {
     await logShot('17-c145-sheep-bolt');
     await page.keyboard.up('KeyW');
     if (!gallop) throw new Error(`nobody galloped: ${JSON.stringify(await q(() => window.__oamaruQa.sheep()))}`);
+    // They have only just set off: give them a second and a half to get somewhere.
+    await q(() => window.__oamaruQa.stepSim(90, 1 / 60));
+    gallop = (await q(() => window.__oamaruQa.sheep())).slice(0, 11);
     const moved = gallop.filter((s, i) => Math.hypot(s.x - calm[i].x, s.z - calm[i].z) > 1).length;
     if (moved < 2) throw new Error(`only ${moved} sheep moved`);
     if (gallop.some((s, i) => (i < 4 ? s.z > 106.01 : i < 7 ? s.z < 126.79 || s.z > 150.01 : s.z < 161.99))) throw new Error('a sheep left its paddock');
