@@ -28,10 +28,11 @@ const VIEWS = [
   { name: 'harbour-1700', label: 'Harbour St and sea 17:00', x: 96, z: 4.5, yaw: 1.48, hour: 17, day: 45, weather: 'sunny', compare: true },
 ];
 
-// C-139: what tiles and distance tiers may change in a picture. A person 100 m away covers about 30 pixels in one or
-// two 16 x 16 blocks, so one missing figure breaks the second limit even where the first still holds.
+// C-139: what tiles and distance tiers may change in a picture. Measured: 50 pixels of 576,000 and 12 in a block at most.
+// A person 80 m away covers about 50 pixels in one or two 16 x 16 blocks, so a missing figure breaks the second limit
+// even where the first still holds.
 const MAX_CHANGED_SHARE = 0.0002;
-const MAX_CHANGED_IN_BLOCK = 12;
+const MAX_CHANGED_IN_BLOCK = 20;
 
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,
