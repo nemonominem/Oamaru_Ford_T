@@ -53,9 +53,9 @@ test('C-098: Rapier may take over at any moment of a crash: no jump, nobody left
 });
 
 test('C-098: a prop put back by restore() is solid again', () => {
-  const scene = CASES.find((c) => c.id === 'prop-crate-harbour-20mph').scene;
+  const scene = CASES.find((c) => c.id === 'prop-sacktruck-harbour-20mph').scene;
   const world = createRapierWorld();
-  const crate = () => ({ ...world.loosePropPoses().find((p) => p.id === 'obs-crate-harbour') });
+  const crate = () => ({ ...world.loosePropPoses().find((p) => p.id === 'obs-sacktruck-harbour') });
   drive(world, CASES.find((c) => c.id === 'facade-15mph-30deg').scene); // long enough for the untouched props to fall asleep
   const before = world.capture();
   for (const go of ['first', 'second', 'third']) {
