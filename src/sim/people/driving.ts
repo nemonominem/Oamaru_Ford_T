@@ -43,7 +43,7 @@ export const HOLDS = {
   /** A rein in each hand, forearms level, elbows near the sides. */
   bothHands: { lean: 4, fists: [[0.085, 0.2, 0.33], [0.085, 0.2, 0.33]], reins: [0, 1], elbows: [0.4, -1, -0.45], feet: 0.1, knees: 0.14 },
   /** Both reins in the left hand before the body; the right rests on the thigh. */
-  leftHand: { lean: 1, fists: [[0.15, 0.125, 0.22], [0.02, 0.2, 0.29]], reins: [1, 1], elbows: [0.7, -1, -0.5], feet: 0.13, knees: 0.2 },
+  leftHand: { lean: 1, fists: [[0.145, 0.118, 0.27], [0.02, 0.2, 0.33]], reins: [1, 1], elbows: [0.7, -1, -0.5], feet: 0.13, knees: 0.2 },
   /** The long road: leaning forward, forearms on the thighs, reins slack between the knees. */
   onKnees: { lean: 27, fists: [[0.055, 0.135, 0.46], [0.055, 0.15, 0.44]], reins: [0, 1], elbows: [0.9, -1, 0], feet: 0.11, knees: 0.17 },
   /** On his feet in a float, hands over the front rail. */
