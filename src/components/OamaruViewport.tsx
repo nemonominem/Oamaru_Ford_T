@@ -3508,9 +3508,6 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       elapsed = norm.elapsed;
       simTicker.reset();
       railway.reset();
-      // Bad driving before the restart is forgotten too, or sheep and dogs bolt from a car that stands still.
-      badDrivingMomentum = 0;
-      badDrivingForTraffic = 0;
       if (activeMockSpeechAdvance) {
         audioRef.current.setSimClockMs(elapsed * 1000);
       }
@@ -3543,6 +3540,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       lastHoldRSessionNonce = holdRSessionNonceRef?.current ?? lastHoldRSessionNonce;
       lastHornCount = hornTriggerRef?.current ?? lastHornCount;
       hornForTraffic = false;
+      // Nor does a crash in the last scene frighten the animals of this one.
+      badDrivingMomentum = 0;
+      badDrivingForTraffic = 0;
       lastPassengerActionCount = passengerActionTriggerRef?.current ?? lastPassengerActionCount;
 
       if (racePhase === 'countdown' && countdownSec > 0) {
