@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mountModel } from './assetModels';
 import { RAIL_FLANGE_DEPTH, SHUNTER_CONSIST, findRailRig, poseRailRig, type RailVehicleRig } from './railStock';
 import { buildBoundaryFence } from './boundaryFence';
+import { GROUND_MESH, buildCountryside, isCountrysideBuilt } from './countryside';
 import { tagKind } from '../qa/renderBreakdown';
 import {
   FOOTPATH_RECTS,
@@ -155,10 +156,11 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   // ---------------------------------------------------------------------------
   // 1. Extended Continuous Heightfield Terrain Mesh (covering Severn to Harbour & Wanbrow Summit)
   // ---------------------------------------------------------------------------
-  const terrainW = 480;
-  const terrainD = 560;
-  const centerX = -15;
-  const centerZ = 24;
+  // C-156: the limits live in countryside.ts, which carries the land on past them.
+  const terrainW = GROUND_MESH.maxX - GROUND_MESH.minX;
+  const terrainD = GROUND_MESH.maxZ - GROUND_MESH.minZ;
+  const centerX = (GROUND_MESH.minX + GROUND_MESH.maxX) / 2;
+  const centerZ = (GROUND_MESH.minZ + GROUND_MESH.maxZ) / 2;
   const segX = 240;
   const segZ = 280;
   const terrainGeo = track(new THREE.PlaneGeometry(terrainW, terrainD, segX, segZ));
@@ -4710,6 +4712,10 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
 
   tagKind(group, 'poles, wires and fences');
 
+  // C-156: the land beyond the boundary fence: far paddocks, country roads, paddock fences, gorse, the last houses.
+  group.add(buildCountryside(track));
+  tagKind(group, 'countryside');
+
   // Natural Crossed-Blade Otago Tussock Grass Clumps (open paddocks, Cape Wanbrow & verges; seeded 2-5 clump groups, >= 0.55 m from any built surface)
   let tuftSeed = 0x1914033;
   const nextTuftRand = () => {
@@ -4762,6 +4768,11 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   scatterTussockRegion(-46, 80, -142, -80, 16);
   // Western Severn Street hills & outer paddocks
   scatterTussockRegion(-216, -166, -148, 198, 22);
+  // C-156: no clumps on the country roads or under the houses beyond the fence (taken out afterwards, so the
+  // seeded scatter everywhere else stays exactly as it was).
+  for (let k = tuftCoords.length - 1; k >= 0; k--) {
+    if (isCountrysideBuilt(tuftCoords[k][0], tuftCoords[k][1])) tuftCoords.splice(k, 1);
+  }
 
   // Build a multi-blade fanned tussock grass clump (5 slender curved blades — no pyramids!)
   const bladePositions: number[] = [];
