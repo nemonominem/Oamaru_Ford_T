@@ -46,6 +46,7 @@ Each `.md` file has one clear responsibility. Keep them synchronized whenever fe
   - `fixedTicker.ts` (C-092): turns frames into whole 1/120 s ticks; one tick steps the car, its contacts, then the traffic.
   - `circuitDriving.ts` (C-092): lane and speed choice around other road users and movement along the circuit, plain numbers.
   - `railway.ts` (C-026): main line, timetable table, running train and level crossings; `crossingHoldSpeed()` is the one rule that stops road users. `crossingKeeper.ts` and `keeperHut.ts` draw the keeper and hut.
+  - `roadIslands.ts` & `troopersMemorial.ts` (C-065): what stands in the middle of the road and the rule that takes everyone on the circuit round it; `troopersMemorialModel.ts` draws the memorial.
   - `trafficContacts.ts` (C-092): the car against vehicles, props, people and animals; people and animals always, the rest only as the fallback for Rapier.
   - `contacts/` (C-098): one door (`contactWorld.ts`, `tickCarAndContacts()`) to what works out the car's crashes. Rapier (`rapierWorld.ts`, all tuning in `CRASH`; prop shapes and weights in `looseProps.ts`) is the default; `?contacts=builtin` runs the old rules (C-137).
   - `modelTGeometry.ts`: Model T chassis, radiator honeycomb, hand-crank, suspension axles/differential, gauges.
