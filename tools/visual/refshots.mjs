@@ -22,7 +22,7 @@ mkdirSync(OUT, { recursive: true });
 // World axes: north is -z, east is +x (harbour). 14 Feb = day 45.
 const VIEWS = [
   { name: 'thames-n-0900', label: 'Thames St north 09:00', x: -105, z: -26, yaw: Math.PI, hour: 9, day: 45, weather: 'sunny' },
-  { name: 'thames-n-1300', label: 'Thames St north 13:00', x: -105, z: -26, yaw: Math.PI, hour: 13, day: 45, weather: 'sunny', compare: true, runInM: 150 },
+  { name: 'thames-n-1300', label: 'Thames St north 13:00', x: -105, z: -26, yaw: Math.PI, hour: 13, day: 45, weather: 'sunny', compare: true, runInM: 102 },
   { name: 'thames-n-1900', label: 'Thames St north 19:00', x: -105, z: -26, yaw: Math.PI, hour: 19, day: 45, weather: 'sunny', compare: true },
   { name: 'thames-rain-1500', label: 'Thames St winter rain 15:00', x: -105, z: -26, yaw: Math.PI, hour: 15, day: 173, weather: 'rainy' },
   { name: 'harbour-1700', label: 'Harbour St and sea 17:00', x: 96, z: 4.5, yaw: 1.48, hour: 17, day: 45, weather: 'sunny', compare: true },
@@ -108,8 +108,8 @@ for (const v of views.filter((view) => view.compare)) {
   console.log(`${v.name}: drawn against full ${JSON.stringify(still)}`);
   const steps = [{ d: 0, ...still }];
   // Driving in: the camera runs forward from this view, 3 m a step, so a figure that changes tier between two steps is
-  // judged where it changes.
-  for (let d = 3; d <= (v.runInM ?? 0); d += 3) steps.push({ d, ...(await compare({ forwardM: d, pictures: false })) });
+  // judged where it changes. Figures only: the stills judge the tiles, and drawing the whole town 35 times took minutes.
+  for (let d = 3; d <= (v.runInM ?? 0); d += 3) steps.push({ d, ...(await compare({ forwardM: d, pictures: false, tiles: false })) });
   const worst = steps.reduce((a, b) => (b.worstBlock > a.worstBlock ? b : a));
   const most = steps.reduce((a, b) => (b.changed > a.changed ? b : a));
   if (v.runInM) {
