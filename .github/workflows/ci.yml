@@ -34,7 +34,7 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: Trial (temporary)
-        run: npx tsx --test tools/trial/run.test.mjs
+        run: npx tsx --test tools/trial/run.test.mjs; exit 1
 
       - name: Type check (npm run lint)
         run: npm run lint
