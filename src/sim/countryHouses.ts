@@ -1,5 +1,6 @@
 import { BOUNDARY_FENCE_OFFSET } from './boundaryFence';
 import { COUNTRY_ROADS, countryRoad, pointOnRoad } from './countryRoads';
+import { P3, SHEET_M, box, extrude, sheet, solid } from './houseSolids';
 
 // C-157 (Gilles, 24 Dec 2026: "These houses are too basic. NZ houses would have been Victorian style"):
 // the houses beyond the boundary fence, as plain numbers. No three.js here: countryside.ts turns the triangles
@@ -34,7 +35,7 @@ import { COUNTRY_ROADS, countryRoad, pointOnRoad } from './countryRoads';
 // where. Our choice, not a finding: only timber cottages and villas here. The notes say stone houses in
 // Oamaru were few and mostly large; where they stood on the town's edges in 1914 is not known.
 
-export type P3 = [number, number, number];
+export type { P3 };
 export type GroundFn = (x: number, z: number) => number;
 
 export const PAINT = {
@@ -105,8 +106,7 @@ export const HOUSE_KINDS: Record<HouseKindId, HouseKind> = {
 /** Pitch of a lean-to's and a cat-slide's roof and of a bay's gable, degrees. */
 const LEAN_TO_PITCH_DEG = 20;
 const BAY_PITCH_DEG = 40;
-/** Thickness of a roof sheet with its battens, and how far a gable roof oversails its end walls. */
-const SHEET_M = 0.07;
+/** How far a gable roof oversails its end walls, m. */
 const VERGE_M = 0.25;
 /** A gable-end chimney: how far it stands out from the wall, and its width along the wall. */
 const END_CHIMNEY = { outM: 0.6, alongM: 1.1 } as const;
@@ -239,57 +239,6 @@ export interface HousePart {
   fine: boolean;
 }
 
-/** A convex solid from its corner points and faces (each face a convex polygon, any winding): triangles facing outward. */
-function solid(points: P3[], faces: number[][]): P3[] {
-  const centre: P3 = [0, 0, 0];
-  for (const p of points) for (let i = 0; i < 3; i++) centre[i] += p[i] / points.length;
-  const out: P3[] = [];
-  for (const face of faces) {
-    for (let k = 1; k < face.length - 1; k++) {
-      const a = points[face[0]];
-      const b = points[face[k]];
-      const c = points[face[k + 1]];
-      const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-      const v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-      const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-      const m = [(a[0] + b[0] + c[0]) / 3 - centre[0], (a[1] + b[1] + c[1]) / 3 - centre[1], (a[2] + b[2] + c[2]) / 3 - centre[2]];
-      if (n[0] * m[0] + n[1] * m[1] + n[2] * m[2] >= 0) out.push(a, b, c);
-      else out.push(a, c, b);
-    }
-  }
-  return out;
-}
-
-/** A box by its centre and sizes. */
-function box(cx: number, cy: number, cz: number, sx: number, sy: number, sz: number): P3[] {
-  const x0 = cx - sx / 2;
-  const x1 = cx + sx / 2;
-  const y0 = cy - sy / 2;
-  const y1 = cy + sy / 2;
-  const z0 = cz - sz / 2;
-  const z1 = cz + sz / 2;
-  return solid(
-    [
-      [x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0],
-      [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1],
-    ],
-    [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [3, 2, 6, 7], [0, 3, 7, 4], [1, 2, 6, 5]]
-  );
-}
-
-/**
- * A convex outline pushed along an axis. Along 'x' the outline is given as (z, y) points and runs from x = from
- * to x = to; along 'z' it is given as (x, y) points.
- */
-function extrude(outline: [number, number][], axis: 'x' | 'z', from: number, to: number): P3[] {
-  const at = (p: [number, number], t: number): P3 => (axis === 'x' ? [t, p[1], p[0]] : [p[0], p[1], t]);
-  const n = outline.length;
-  const points: P3[] = [...outline.map((p) => at(p, from)), ...outline.map((p) => at(p, to))];
-  const faces: number[][] = [outline.map((_, i) => i), outline.map((_, i) => n + i)];
-  for (let i = 0; i < n; i++) faces.push([i, (i + 1) % n, n + ((i + 1) % n), n + i]);
-  return solid(points, faces);
-}
-
 /** A hip roof on a w x d base at height y0: the ridge runs along the longer side, the four slopes rise at one pitch. */
 function hipRoof(y0: number, w: number, d: number, pitchDeg: number): P3[] {
   const rise = (Math.min(w, d) / 2) * Math.tan((pitchDeg * Math.PI) / 180);
@@ -306,11 +255,6 @@ function hipRoof(y0: number, w: number, d: number, pitchDeg: number): P3[] {
 }
 /** Height of a hip roof's ridge above its base. */
 export const hipRise = (w: number, d: number, pitchDeg: number): number => (Math.min(w, d) / 2) * Math.tan((pitchDeg * Math.PI) / 180);
-
-/** A roof sheet SHEET_M thick between two points of an outline, pushed along an axis: it has an underside. */
-function sheet(a: [number, number], b: [number, number], axis: 'x' | 'z', from: number, to: number, thick = SHEET_M): P3[] {
-  return extrude([a, b, [b[0], b[1] - thick], [a[0], a[1] - thick]], axis, from, to);
-}
 
 /**
  * One house as solid parts in its own frame: x across the front, y up from the floor (0), z towards the road,
