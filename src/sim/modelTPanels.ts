@@ -1,4 +1,4 @@
-// The sheet-metal panels of the player's Model T (C-147): the bonnet and the four mudguards.
+// The sheet-metal panels of the player's Model T (C-154): the bonnet and the four mudguards.
 //
 //   PANELS (numbers)  ->  sections  ->  loft() (rings joined, creased normals)  ->  two meshes on the chassis group
 //
@@ -14,8 +14,8 @@ import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/Buff
 export const PANELS = {
   /**
    * Bonnet: four panels on three hinge rods, narrower at the radiator than at the dash. Each end is a section:
-   * near-upright sides from the frame to the shoulder, then one arch over the top, the radiator shell's own curve.
-   * The crown stays level with the dash top; the shell stands above it (see ISSUES.md C-147, what is left).
+   * near-upright sides from the frame to the shoulder, then one arch over the top (ARCH_FULLNESS), the radiator
+   * shell's own curve. The crown is level with the dash top; the shell stands 15 mm proud of it.
    */
   bonnet: {
     yBase: 0.56,
@@ -27,6 +27,15 @@ export const PANELS = {
     hinge: { radius: 0.0055, sides: 6 },
     /** Hold-down catches at the foot of each side panel, as fractions of the bonnet's length from the dash. */
     catches: { at: [0.22, 0.78], width: 0.05, height: 0.045, proud: 0.008 },
+  },
+  /**
+   * Brass radiator shell: the bonnet's front section a little proud all round, standing on the frame, level-topped
+   * with rounded shoulders as on the reference car (it was an arch 8 cm higher than the bonnet). `opening` is the
+   * honeycomb window; the band above it carries the Ford script. Heights are in the chassis frame.
+   */
+  radiatorShell: {
+    baseY: 0.44, halfWidth: 0.33, shoulderY: 1.0, crownY: 1.115, z: 1.26, depth: 0.11, bevel: 0.015,
+    opening: { halfWidth: 0.255, sillY: 0.495, shoulderY: 0.94, crownY: 1.015 },
   },
   /**
    * Mudguards: a strip of pressed steel that follows `path` over its wheel, lightly crowned, with its edges turned
@@ -47,6 +56,12 @@ export const PANELS = {
   /** Faces that meet at more than this are a fold in the metal; at less, one curved surface. */
   creaseDegrees: 38,
 } as const;
+
+/**
+ * Shape of every arch here (bonnet ends, radiator shell and its opening): a quadratic curve that leaves the shoulder
+ * upright and whose control point sits this far up the rise, so the top is nearly level and the shoulders round.
+ */
+export const ARCH_FULLNESS = 0.89;
 
 /**
  * How the black enamel shows its surroundings. The body's own paint is in modelTGeometry.ts; these two only say how
@@ -148,9 +163,7 @@ type BonnetEnd = (typeof PANELS.bonnet)['front' | 'rear'];
 export function bonnetSection(end: BonnetEnd): THREE.Vector3[] {
   const { yBase, archSteps } = PANELS.bonnet;
   const half: [number, number][] = [[end.halfWidthBase, yBase], [end.halfWidthShoulder, end.shoulderY]];
-  // The radiator shell's curve: leaves the shoulder upright and arrives at the crown nearly level.
-  const rise = end.crownY - end.shoulderY;
-  const ctrlY = end.shoulderY + rise * 0.89;
+  const ctrlY = end.shoulderY + (end.crownY - end.shoulderY) * ARCH_FULLNESS;
   for (let i = 1; i <= archSteps; i++) {
     // Closer steps near the shoulder, where the curve is tightest.
     const t = Math.pow(i / archSteps, 1.6);
@@ -161,6 +174,29 @@ export function bonnetSection(end: BonnetEnd): THREE.Vector3[] {
   const ring = half.map(([x, y]) => new THREE.Vector3(x, y, end.z));
   for (let i = half.length - 2; i >= 0; i--) ring.push(new THREE.Vector3(-half[i][0], half[i][1], end.z));
   return ring;
+}
+
+/**
+ * The radiator shell's outline with its honeycomb opening, for extrusion: x across, y up from the shell's foot
+ * (PANELS.radiatorShell.baseY).
+ */
+export function radiatorShellShape(): THREE.Shape {
+  const r = PANELS.radiatorShell;
+  const outline = (path: THREE.Path, halfWidth: number, footY: number, shoulderY: number, crownY: number) => {
+    const ctrlY = shoulderY + (crownY - shoulderY) * ARCH_FULLNESS;
+    path.moveTo(-halfWidth, footY - r.baseY);
+    path.lineTo(halfWidth, footY - r.baseY);
+    path.lineTo(halfWidth, shoulderY - r.baseY);
+    path.quadraticCurveTo(halfWidth, ctrlY - r.baseY, 0, crownY - r.baseY);
+    path.quadraticCurveTo(-halfWidth, ctrlY - r.baseY, -halfWidth, shoulderY - r.baseY);
+    path.closePath();
+  };
+  const shape = new THREE.Shape();
+  outline(shape, r.halfWidth, r.baseY, r.shoulderY, r.crownY);
+  const hole = new THREE.Path();
+  outline(hole, r.opening.halfWidth, r.opening.sillY, r.opening.shoulderY, r.opening.crownY);
+  shape.holes.push(hole);
+  return shape;
 }
 
 function rodBetween(a: THREE.Vector3, b: THREE.Vector3, radius: number, sides: number): THREE.BufferGeometry {

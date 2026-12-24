@@ -4,7 +4,7 @@ import { KiwiDriverRig, createCharacterPool } from './characterModels';
 import { loadModel } from './assetModels';
 import { adoptSkinnedDriver } from './driverRig';
 import { buildTouringFittings, type LampState } from './modelTFittings';
-import { PANEL_PAINT, buildTouringPanels } from './modelTPanels';
+import { PANELS, PANEL_PAINT, buildTouringPanels, radiatorShellShape } from './modelTPanels';
 
 export type ModelTInstrumentKey =
   | 'ignition'
@@ -53,7 +53,7 @@ export interface ModelTRig {
   setLamps: (state: LampState) => void;
   /** Bounds of each named fitting (lamps, generator, script, boards) in the chassis frame. */
   fittingBounds: Record<string, THREE.Box3>;
-  /** Bounds of the bonnet and each mudguard in the chassis frame (C-147). */
+  /** Bounds of the bonnet and each mudguard in the chassis frame (C-154). */
   panelBounds: Record<string, THREE.Box3>;
   setOccupantMode: (mode: 'player-driver' | 'arthur-driver' | 'handover', isFirstPerson: boolean) => void;
   updateOccupants: (
@@ -261,40 +261,26 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   root.add(diffMesh);
 
   // 2. Brass Radiator & Engine Hood (True Hollow Bezel Frame -> Zero Z-Fighting). 1914: plain bonnet, no louvres (F-7).
-  const radShellShape = new THREE.Shape();
-  radShellShape.moveTo(-0.33, 0);
-  radShellShape.lineTo(0.33, 0);
-  radShellShape.lineTo(0.33, 0.56);
-  radShellShape.quadraticCurveTo(0.33, 0.72, 0, 0.74);
-  radShellShape.quadraticCurveTo(-0.33, 0.72, -0.33, 0.56);
-  radShellShape.closePath();
-
-  const radHole = new THREE.Path();
-  radHole.moveTo(-0.255, 0.055);
-  radHole.lineTo(-0.255, 0.53);
-  radHole.quadraticCurveTo(-0.255, 0.625, 0, 0.635);
-  radHole.quadraticCurveTo(0.255, 0.625, 0.255, 0.53);
-  radHole.lineTo(0.255, 0.055);
-  radHole.closePath();
-  radShellShape.holes.push(radHole);
-
+  // C-154: the shell's outline is the bonnet's front section, level-topped (PANELS.radiatorShell).
+  const shellSpec = PANELS.radiatorShell;
   const radGeo = track(
-    new THREE.ExtrudeGeometry(radShellShape, {
-      depth: 0.11,
+    new THREE.ExtrudeGeometry(radiatorShellShape(), {
+      depth: shellSpec.depth,
       bevelEnabled: true,
-      bevelSize: 0.015,
-      bevelThickness: 0.015,
+      bevelSize: shellSpec.bevel,
+      bevelThickness: shellSpec.bevel,
       bevelSegments: 2,
+      curveSegments: 16,
     })
   );
   const radiatorShell = new THREE.Mesh(radGeo, polishedBrass);
-  radiatorShell.position.set(0, 0.44, 1.26);
+  radiatorShell.position.set(0, shellSpec.baseY, shellSpec.z);
   radiatorShell.castShadow = true;
   chassisGroup.add(radiatorShell);
 
   // Radiator dark honeycomb core cleanly recessed inside the hollow brass bezel
   const coreMesh = new THREE.Mesh(
-    track(new THREE.BoxGeometry(0.55, 0.59, 0.05)),
+    track(new THREE.BoxGeometry(0.55, 0.54, 0.05)),
     track(
       new THREE.MeshStandardMaterial({
         color: radiatorHoneycombTex ? 0xffffff : 0x1c1814,
@@ -304,7 +290,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
       })
     )
   );
-  coreMesh.position.set(0, 0.785, 1.325);
+  coreMesh.position.set(0, 0.76, 1.325);
   chassisGroup.add(coreMesh);
 
   // 4-blade brass cooling fan visible behind the front honeycomb grille aperture
@@ -331,18 +317,20 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   // shows a narrow lip, a low dome and four short horns leaning in towards the crown, one pair across the car.
   // Sizes derived from the thread and photos, not measured (qa PENDING P-19).
   const radNeck = new THREE.Mesh(track(new THREE.CylinderGeometry(0.0254, 0.0262, 0.05, 18)), polishedBrass);
-  radNeck.position.set(0, 1.205, 1.32);
+  // The neck stands on the shell's crown (bevel included): 25 mm above PANELS.radiatorShell.crownY.
+  const neckY = shellSpec.crownY + shellSpec.bevel + 0.01;
+  radNeck.position.set(0, neckY, 1.32);
   chassisGroup.add(radNeck);
   const neckRivetGeo = track(new THREE.SphereGeometry(0.0035, 6, 4));
   for (let r = 0; r < 3; r++) {
     const a = (r * Math.PI * 2) / 3 + Math.PI / 6;
     const rivet = new THREE.Mesh(neckRivetGeo, polishedBrass);
-    rivet.position.set(Math.sin(a) * 0.0266, 1.186, 1.32 + Math.cos(a) * 0.0266);
+    rivet.position.set(Math.sin(a) * 0.0266, neckY - 0.019, 1.32 + Math.cos(a) * 0.0266);
     chassisGroup.add(rivet);
   }
   const radCap = new THREE.Group();
   radCap.name = 'radiator-cap-low-fin';
-  radCap.position.set(0, 1.23, 1.32);
+  radCap.position.set(0, neckY + 0.025, 1.32);
   const capProfile = [
     [0.0272, 0],
     [0.0278, 0.003],
@@ -398,7 +386,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   handCrank.add(crankShaft, crankArm, crankHandle);
   chassisGroup.add(handCrank);
 
-  // Bonnet and mudguards (C-147): src/sim/modelTPanels.ts. The bonnet runs from the radiator shell back to the wooden
+  // Bonnet and mudguards (C-154): src/sim/modelTPanels.ts. The bonnet runs from the radiator shell back to the wooden
   // dash (C-131 G2: no metal cowl on a 1914 Touring; the scuttle came with the 1915 body). Plain, no louvres (F-7).
   const bonnetPaint = track(blackPaint.clone());
   Object.assign(bonnetPaint, PANEL_PAINT.bonnet);

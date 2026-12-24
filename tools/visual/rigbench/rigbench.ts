@@ -58,7 +58,7 @@ const CAMS: Record<string, [number[], number[], number]> = {
   'car-board': [[1.55, 1.15, 0.05], [0.64, 0.42, -0.1], 48],
   'car-rear': [[1.5, 1.3, -3.4], [0.05, 0.75, -0.8], 38],
   'car-driver-side': [[-2.2, 1.45, 2.6], [-0.2, 0.8, 0.3], 38],
-  // C-147: the sheet-metal panels. Over the bonnet from the driver's eye, a front mudguard close, and the car from
+  // C-154: the sheet-metal panels. Over the bonnet from the driver's eye, a front mudguard close, and the car from
   // behind and above at the distance the chase camera keeps.
   'car-bonnet': [[-0.23, 1.5, -0.35], [0, 1.0, 1.2], 55],
   'car-mudguard': [[1.9, 1.05, 2.3], [0.66, 0.68, 1.15], 30],

@@ -33,7 +33,7 @@ export const FITTINGS = {
     script: { z: -0.02, length: 0.18, panelMargin: 0.022, relief: 0.0045 },
   },
   /** Script stamped on the radiator's top tank, in the band between the honeycomb and the shell's crown. */
-  radiatorScript: { y: 1.121, z: 1.385, length: 0.19, relief: 0.004 },
+  radiatorScript: { y: 1.059, z: 1.385, length: 0.19, relief: 0.004 },
 } as const;
 
 /**

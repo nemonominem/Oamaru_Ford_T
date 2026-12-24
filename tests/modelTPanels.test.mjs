@@ -1,4 +1,4 @@
-// C-147: the bonnet and mudguards of the player's Model T are curved skins, not stepped slabs: their normals turn
+// C-154: the bonnet and mudguards of the player's Model T are curved skins, not stepped slabs: their normals turn
 // with the curve, they face outwards, they keep to the car footprint used by every contact (C-123) and to the wheels,
 // and they stay cheap to draw.
 import './setup-node.mjs';
@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 
-const { PANELS, PANEL_PAINT, bonnetSection, buildTouringPanels, loft, mudguardSection } = await import('../src/sim/modelTPanels.ts');
+const { PANELS, PANEL_PAINT, bonnetSection, buildTouringPanels, loft, mudguardSection, radiatorShellShape } = await import('../src/sim/modelTPanels.ts');
 const { MODEL_T_FOOTPRINT: fp } = await import('../src/sim/carFootprint.ts');
 
 const track = (x) => x;
@@ -28,7 +28,7 @@ function triangles(geo) {
 const faceNormal = (t) => new THREE.Vector3().subVectors(t.p[1], t.p[0]).cross(new THREE.Vector3().subVectors(t.p[2], t.p[0])).normalize();
 const isFlat = (t) => t.n[0].distanceTo(t.n[1]) < 1e-4 && t.n[0].distanceTo(t.n[2]) < 1e-4;
 
-test('C-147: loft() faces outwards whichever way its rings are wound, and creases only real folds', () => {
+test('C-154: loft() faces outwards whichever way its rings are wound, and creases only real folds', () => {
   const ring = (z, flip) => {
     const pts = [];
     for (let i = 0; i < 24; i++) {
@@ -54,7 +54,7 @@ test('C-147: loft() faces outwards whichever way its rings are wound, and crease
   }
 });
 
-test('C-147: the bonnet is one curved skin from the radiator shell to the dash', () => {
+test('C-154: the bonnet is one curved skin from the radiator shell to the dash', () => {
   const { bonnet, partBounds } = build();
   const { front, rear, yBase } = PANELS.bonnet;
   // The skin alone (the mesh also carries the hinge rods and catches).
@@ -91,7 +91,30 @@ test('C-147: the bonnet is one curved skin from the radiator shell to the dash',
   bonnet.geometry.dispose();
 });
 
-test('C-147: four crowned mudguards with turned-down edges, in one mesh', () => {
+test('C-154: the radiator shell is the bonnet front section, a little proud, with room for the script', () => {
+  const r = PANELS.radiatorShell;
+  const f = PANELS.bonnet.front;
+  // Level with the bonnet, not an arch above it: 10 to 25 mm proud at the crown and at the sides, same shoulder height.
+  assert.ok(r.crownY - f.crownY >= 0.01 && r.crownY - f.crownY <= 0.025, `shell crown ${r.crownY} over bonnet ${f.crownY}`);
+  assert.ok(r.halfWidth - f.halfWidthShoulder >= 0.01 && r.halfWidth - f.halfWidthShoulder <= 0.025);
+  assert.equal(r.shoulderY, f.shoulderY);
+  // The dash (top edge 1.112) and its brass strip stay the highest thing between radiator and windscreen.
+  assert.ok(r.crownY + r.bevel < 1.14, 'shell top below the windscreen foot');
+  // A band of brass at least 9 cm deep between the honeycomb and the crown for the script, and a frame all round.
+  assert.ok(r.crownY - r.opening.crownY >= 0.09);
+  assert.ok(r.halfWidth - r.opening.halfWidth >= 0.06 && r.opening.sillY - r.baseY >= 0.05);
+  const shape = radiatorShellShape();
+  assert.equal(shape.holes.length, 1);
+  const pts = shape.getPoints(16);
+  const top = Math.max(...pts.map((p) => p.y));
+  assert.ok(Math.abs(top - (r.crownY - r.baseY)) < 1e-9, 'outline reaches the crown');
+  assert.ok(Math.max(...pts.map((p) => Math.abs(p.x))) <= r.halfWidth + 1e-9);
+  // Nearly level across the middle half: at a quarter of the width out, the top is within 2 cm of the crown.
+  const middle = pts.filter((p) => Math.abs(p.x) < r.halfWidth / 2 && p.y > r.shoulderY - r.baseY);
+  assert.ok(middle.length >= 8 && middle.every((p) => r.crownY - r.baseY - p.y < 0.02), 'level-topped');
+});
+
+test('C-154: four crowned mudguards with turned-down edges, in one mesh', () => {
   const { mudguards, partBounds } = build();
   const tris = triangles(mudguards.geometry);
   const m = PANELS.mudguard;
@@ -146,7 +169,7 @@ test('C-147: four crowned mudguards with turned-down edges, in one mesh', () => 
   mudguards.geometry.dispose();
 });
 
-test('C-147: the car carries the panels, and its enamel is calmer than a mirror', async () => {
+test('C-154: the car carries the panels, and its enamel is calmer than a mirror', async () => {
   const ctx = new Proxy({}, {
     get: (_t, k) => {
       if (k === 'measureText') return (s) => ({ width: String(s).length * 8 });
