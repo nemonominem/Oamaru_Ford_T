@@ -276,5 +276,5 @@ test('walks: neighbours swing their arms differently and one step is not the cop
   const all = [1, 2, 3, 4, 5, 6, 7, 8].map(swing);
   const own = all.map((peaks) => peaks.reduce((x, y) => x + y, 0) / peaks.length);
   assert.ok(all.filter((peaks) => Math.max(...peaks) - Math.min(...peaks) > 0.02).length >= 6, 'every step the same');
-  assert.ok(new Set(own.map((v) => v.toFixed(2))).size >= 6, `people swing alike: ${own.map((v) => v.toFixed(2))}`);
+  assert.ok(Math.max(...own) - Math.min(...own) > 0.06, `people swing alike: ${own.map((v) => v.toFixed(2))}`);
 });

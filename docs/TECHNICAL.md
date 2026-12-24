@@ -166,6 +166,7 @@ motion.ts   GAITS, STANCES, ARMS, MANNERS -> PersonMotion.step({ action, dt, ela
 3. A walk goes from the ground up. `footAt()` says where a foot is at each moment of the cycle (heel down, flat, rolling over the toe, swinging through); hip height, hips, knees and ankles follow from it (`solveLeg()`). The phase moves only with distance (§6.0, P-14). Speed changes both step length and pace.
 4. The traffic says what a person is doing (`act({ action: 'walk' | 'stand' | 'talk' | 'cheer' | 'startled' | … })`) and never turns a joint. Three callers put the right arm somewhere of their own (`rightArm`): the keeper's flag, the marshal's flag and the running constable's signal; the keeper also turns his head up the line.
 5. Nothing here draws from `simRng` or changes a position, so replays stay byte-identical.
+   What an onlooker does (watch, talk, clap, cheer) is picked by `pastime()` from the shares in `crowd.ts`, by seed and clock; `Movers` tells them what to look at. Change the mood of a crowd in those tables, never in the traffic.
 6. Colours are linear vertex colours from `CLOTH`; there are no textures.
 
 **Cost, measured in CI (shadow pass included).** Thames St 09:00: 3,020 -> 1,749 draw calls, 182,556 -> 194,207 triangles; people 808 -> 50 calls, 39,768 -> 42,547 triangles. Harbour St 17:00: 1,344 -> 703 calls, 111,544 -> 111,127 triangles.
