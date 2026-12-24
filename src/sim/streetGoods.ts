@@ -42,8 +42,8 @@ export const GOODS_PAINT = {
   /** Dark seen between boards. */
   gap: 0x2b2219,
   jute: 0xb39a6c,
-  /** A wool pack: jute, paler and cleaner than a grain sack. */
-  woolPack: 0xbcaa82,
+  /** A wool pack: jute, greyer than a grain sack. */
+  woolPack: 0x9a8762,
   /** Flour bag. */
   calico: 0xd6cfbb,
   tin: 0xaab0b2,
@@ -186,7 +186,7 @@ export const GOODS_GROUPS = {
       { kind: 'kerosene-case', at: [0.44, 0.28], yaw: -0.07 },
       { kind: 'benzine-case', at: [0.12, 0.27], y: 0.36, yaw: 0.24 },
       { kind: 'benzine-tin', at: [0.92, 0.22], yaw: 0.35 },
-      { kind: 'benzine-tin', at: [1.16, 0.4], yaw: -0.2 },
+      { kind: 'benzine-tin', at: [1.18, 0.42], yaw: -0.2 },
     ],
   },
   'shop-sacks': {

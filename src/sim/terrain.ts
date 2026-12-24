@@ -258,7 +258,7 @@ export const ROAD_OBSTRUCTIONS: RoadObstruction[] = [
   { id: 'obs-sawhorse-thames', x: -104.0, z: -16, radius: 0.85, yaw: 0.15, kind: 'sawhorse' },
   { id: 'obs-churns-summit', x: -42, z: 200.4, radius: 0.65, yaw: 0.2, kind: 'milk-churns' },
   { id: 'obs-branch-summit', x: 64, z: 192.2, radius: 0.88, yaw: -0.3, kind: 'branch' },
-  { id: 'obs-sacks-northloop', x: -130, z: -143.65, radius: 0.8, yaw: 0.5, kind: 'grain-sacks' },
+  { id: 'obs-sacks-northloop', x: -130, z: -143.35, radius: 0.8, yaw: 0.5, kind: 'grain-sacks' },
 ];
 
 export const TREE_GUARD_COORDS: readonly [number, number][] = [

@@ -4,7 +4,7 @@
  * come from that table; this file only knows how each form is put together.
  *
  * No textures: boards, battens, stencil marks and worn jute are geometry and vertex colours, drawn by one material.
- * A case is about 110 to 250 triangles, a sack 140, a bale 150, a hand truck 200.
+ * A case is about 110 to 250 triangles, a sack 140, a bale 430, a hand truck 200.
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -189,47 +189,113 @@ function sackGeometry(kind: GoodsKindId, rand: () => number): THREE.BufferGeomet
   return p.done();
 }
 
-/** A pressed bale in its pack: a block with bulged faces and drawn-in corners, darker caps, the owner's brand in blocks. */
+/**
+ * A wool bale in its jute pack: stuffed, so its faces belly out and its edges are round; both end caps sewn on, a seam along the
+ * top where the flaps meet, corners pulled out in tufts, the brand on every upright side. Flat faces and sharp edges read as a
+ * cardboard box (Gilles, 24 Dec 2026).
+ */
 function baleGeometry(kind: GoodsKindId, rand: () => number): THREE.BufferGeometry {
   const spec = GOODS[kind];
-  const size = spec.size;
-  const [l, h, w] = size;
-  const bulge = (x: number, y: number, z: number): [number, number, number] => {
-    const [u, v, s] = [x / (l / 2), y / (h / 2), z / (w / 2)];
-    const corner = (Math.abs(u) > 0.99 ? 1 : 0) + (Math.abs(v) > 0.99 ? 1 : 0) + (Math.abs(s) > 0.99 ? 1 : 0) >= 2 ? 0.975 : 1;
-    return [
-      x * (1 + 0.035 * (1 - v * v) * (1 - s * s)) * corner,
-      y * (1 + 0.04 * (1 - u * u) * (1 - s * s)) * corner + h / 2,
-      z * (1 + 0.04 * (1 - u * u) * (1 - v * v)) * corner,
-    ];
+  const [l, h, w] = spec.size;
+  const ROUND = 0.13;
+  const BELLY = 0.075;
+  const CAP_AT = 0.8;
+  // The half size before the faces belly out, so that the fullest point is the size in the table.
+  const half = [l, h, w].map((v) => v / 2 / (1 + BELLY));
+  /** A point of the pack from its place on a cube of -1 to 1, `out` metres proud of the skin. */
+  const skin = (u: number, v: number, s: number, out = 0): THREE.Vector3 => {
+    const at = new THREE.Vector3(u * half[0], v * half[1], s * half[2]);
+    const core = new THREE.Vector3(
+      THREE.MathUtils.clamp(at.x, ROUND - half[0], half[0] - ROUND),
+      THREE.MathUtils.clamp(at.y, ROUND - half[1], half[1] - ROUND),
+      THREE.MathUtils.clamp(at.z, ROUND - half[2], half[2] - ROUND)
+    );
+    const off = at.sub(core);
+    const p = off.length() > 1e-6 ? core.add(off.setLength(ROUND + out)) : core;
+    p.x *= 1 + BELLY * (1 - v * v) * (1 - s * s);
+    // The side it lies on is pressed flat.
+    p.y = v <= -0.99 ? -half[1] - out : p.y * (1 + BELLY * (1 - u * u) * (1 - s * s));
+    p.z *= 1 + BELLY * (1 - u * u) * (1 - v * v);
+    p.y += half[1];
+    return p;
   };
-  const block = new THREE.BoxGeometry(l, h, w, 4, 3, 3);
+  const across = (u: number): number => Math.sign(u) * (Math.abs(u) > 0.99 ? 1 : Math.abs(u) > 0.5 ? CAP_AT : 0.28);
+  const block = new THREE.BoxGeometry(2, 2, 2, 5, 4, 4);
   const pos = block.attributes.position;
-  const nor = block.attributes.normal;
   const colour = new Float32Array(pos.count * 3);
   for (let i = 0; i < pos.count; i++) {
-    const cap = Math.abs(nor.getX(i)) > 0.5;
-    const c = paint(spec.paint, (cap ? 0.86 : 0.95) + 0.1 * rand());
+    const [u, v, s] = [across(pos.getX(i)), pos.getY(i), pos.getZ(i)];
+    const q = skin(u, v, s);
+    pos.setXYZ(i, q.x, q.y, q.z);
+    const edge = [u, v, s].filter((c) => Math.abs(c) > 0.99).length >= 2;
+    // Worn at the edges, dirty where it lay, uneven like coarse jute everywhere.
+    const c = paint(spec.paint, (0.86 + 0.24 * rand()) * (edge ? 0.84 : 1) * (v < -0.6 ? 0.76 : 1));
     colour.set([c.r, c.g, c.b], i * 3);
-    pos.setXYZ(i, ...bulge(pos.getX(i), pos.getY(i), pos.getZ(i)));
   }
   block.setAttribute('color', new THREE.BufferAttribute(colour, 3));
   block.computeVertexNormals();
+  // One normal and one colour at a corner shared by several faces: a round edge, not a fold.
+  const shared = new Map<string, number[]>();
+  for (let i = 0; i < pos.count; i++) {
+    const key = [pos.getX(i), pos.getY(i), pos.getZ(i)].map((c) => Math.round(c * 1e4)).join();
+    const list = shared.get(key);
+    if (list) list.push(i);
+    else shared.set(key, [i]);
+  }
+  const nor = block.attributes.normal;
+  const n = new THREE.Vector3();
+  for (const list of shared.values()) {
+    n.set(0, 0, 0);
+    for (const i of list) n.add(new THREE.Vector3(nor.getX(i), nor.getY(i), nor.getZ(i)));
+    n.normalize();
+    for (const i of list) {
+      nor.setXYZ(i, n.x, n.y, n.z);
+      colour.copyWithin(i * 3, list[0] * 3, list[0] * 3 + 3);
+    }
+  }
   const p = new Pieces();
   const flat = block.toNonIndexed();
   const kept = flat.attributes.color.clone();
   p.add(flat, paint(spec.paint));
   flat.setAttribute('color', kept);
-  // Brand and number: letters three inches (76 mm) high at least, on the head and on one face (H-086).
-  const LETTER = 0.085;
-  const head = bulge(l / 2, 0, 0)[0] - l / 2;
-  const face = bulge(0, 0, w / 2)[2] - w / 2;
-  const grown: [number, number, number] = [l + 2 * head, h, w];
-  markRow(p, grown, '+x', 0, h * 0.62, w * 0.5, LETTER, rand);
-  markRow(p, grown, '+x', 0, h * 0.4, w * 0.3, LETTER, rand);
-  const wide: [number, number, number] = [l, h, w + 2 * face];
-  markRow(p, wide, '+z', 0, h * 0.6, l * 0.3, LETTER, rand);
-  markRow(p, wide, '+z', 0, h * 0.4, l * 0.2, LETTER, rand);
+
+  /** A sewn seam: a dark band along points of the cube, `side` its half width on the cube. */
+  const seam = (along: readonly (readonly [number, number, number])[], side: readonly [number, number, number]): void => {
+    const tris: number[] = [];
+    const at = ([u, v, s]: readonly [number, number, number], k: number) => skin(u + side[0] * k, v + side[1] * k, s + side[2] * k, 0.007);
+    for (let i = 0; i + 1 < along.length; i++) {
+      const [a, b, c, d] = [at(along[i], -1), at(along[i], 1), at(along[i + 1], 1), at(along[i + 1], -1)];
+      for (const q of [a, b, c, a, c, d]) tris.push(q.x, q.y, q.z);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(tris, 3));
+    g.computeVertexNormals();
+    p.add(g, paint(spec.paint, 0.5));
+  };
+  const steps = [-1, -0.5, 0, 0.5, 1];
+  for (const end of [-1, 1]) {
+    const u = end * CAP_AT;
+    // Up one side, over the top and down the other, wound so that it faces out.
+    const ring = [...steps.map((v) => [u, v, -1] as const), ...steps.slice(1).map((s) => [u, 1, s] as const), ...steps.slice(0, -1).reverse().map((v) => [u, v, 1] as const)];
+    seam(ring, [-0.018, 0, 0]);
+  }
+  seam([-CAP_AT, -0.28, 0.28, CAP_AT].map((u) => [u, 1, 0] as const), [0, 0, 0.03]);
+
+  // The four corners of each cap are gathered and tied off.
+  for (const u of [-1, 1]) for (const v of [-1, 1]) for (const s of [-1, 1]) {
+    const tuft = new THREE.ConeGeometry(0.035, 0.1, 4, 1, true);
+    const at = skin(u, v < 0 ? -0.8 : 1, s, -0.01);
+    const m = new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(u, v < 0 ? 0 : 0.7, s).normalize()));
+    p.add(tuft, paint(spec.paint, 0.74 + 0.12 * rand()), m.setPosition(at));
+  }
+
+  // Brand and number: letters three inches (76 mm) high at least, on both heads and both sides (H-086).
+  const LETTER = 0.095;
+  for (const face of ['+x', '-x', '+z', '-z'] as const) {
+    const room = face[1] === 'x' ? w * 0.5 : l * 0.34;
+    markRow(p, spec.size, face, 0, h * 0.62, room, LETTER, rand);
+    markRow(p, spec.size, face, 0, h * 0.42, room * 0.6, LETTER, rand);
+  }
   return p.done();
 }
 
