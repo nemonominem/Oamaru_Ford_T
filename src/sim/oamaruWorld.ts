@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { mountModel } from './assetModels';
 import { RAIL_FLANGE_DEPTH, SHUNTER_CONSIST, findRailRig, poseRailRig, type RailVehicleRig } from './railStock';
 import { buildBoundaryFence } from './boundaryFence';
+import { GOODS_GROUPS, SHOP_GOODS, type GoodsGroupId } from './streetGoods';
+import { createGoodsBuilder } from './render/streetGoodsMesh';
 import { tagKind } from '../qa/renderBreakdown';
 import {
   FOOTPATH_RECTS,
@@ -733,7 +735,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
 
   tagKind(group, 'roads and footpaths');
 
-  // Occasional Small Road Obstructions (crates, wool bales, barrows, sawhorses, milk churns, a dray's spilt load in town, branches on country roads only)
+  // Occasional Small Road Obstructions (goods from streetGoods.ts, barrows, sawhorses, milk churns, a dray's spilt load in town, branches on country roads only)
+  const goods = track(createGoodsBuilder());
   const crateWoodMat = track(new THREE.MeshStandardMaterial({ color: 0x87623a, roughness: 0.86 }));
   const woolBurlapMat = track(new THREE.MeshStandardMaterial({ color: 0xa8926d, roughness: 0.96 }));
   const sawhorsePaintMat = track(new THREE.MeshStandardMaterial({ color: 0x9b2f26, roughness: 0.76 }));
@@ -758,24 +761,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     oGroup.position.set(obs.x, obs.kind === 'sawhorse' ? obsPlacement.floorY : obsPlacement.minGroundY, obs.z);
     oGroup.rotation.y = obs.yaw;
 
-    if (obs.kind === 'crate') {
-      const box1 = new THREE.Mesh(track(new THREE.BoxGeometry(0.76, 0.58, 0.76)), crateWoodMat);
-      box1.position.set(-0.08, 0.29, 0);
-      box1.castShadow = true;
-      const box2 = new THREE.Mesh(track(new THREE.BoxGeometry(0.46, 0.38, 0.46)), crateWoodMat);
-      box2.position.set(0.18, 0.19, 0.42);
-      box2.rotation.y = 0.42;
-      box2.castShadow = true;
-      oGroup.add(box1, box2);
-    } else if (obs.kind === 'wool-bales') {
-      const bale1 = new THREE.Mesh(track(new THREE.BoxGeometry(0.86, 0.62, 0.64)), woolBurlapMat);
-      bale1.position.set(0, 0.31, -0.1);
-      bale1.castShadow = true;
-      const bale2 = new THREE.Mesh(track(new THREE.BoxGeometry(0.78, 0.54, 0.58)), woolBurlapMat);
-      bale2.position.set(0.14, 0.27, 0.46);
-      bale2.rotation.y = 0.28;
-      bale2.castShadow = true;
-      oGroup.add(bale1, bale2);
+    if (obs.kind in GOODS_GROUPS) {
+      // C-157: goods are drawn from the table in streetGoods.ts, one mesh per thing so each can be knocked loose.
+      oGroup.add(...goods.looseGroup(obs.kind as GoodsGroupId));
     } else if (obs.kind === 'wheelbarrow') {
       // Generated model (tools/assets/specs/wheelbarrow-1914.json, built with Blender) replaces the primitive
       // barrow below once its GLB has loaded; the primitive one stays as the fallback.
@@ -2373,7 +2361,6 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       roughness: 0.95,
     })
   );
-  const sackBurlapMat = track(new THREE.MeshStandardMaterial({ color: 0x9b8662, roughness: 0.94 }));
   const planterLeafMat = track(new THREE.MeshStandardMaterial({ color: 0x3b5c34, roughness: 0.88 }));
   const flowerRedMat = track(new THREE.MeshStandardMaterial({ color: 0xb63f38, roughness: 0.8 }));
   const brassHardwareMat = track(
@@ -2480,8 +2467,6 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const doorLeafGeo = track(new THREE.BoxGeometry(1.18, 3.18, 0.1));
   const doorInteriorGeo = track(new THREE.PlaneGeometry(2.48, 3.22));
   const windowPlanterGeo = track(new THREE.BoxGeometry(1.72, 0.24, 0.32));
-  const crateSmallGeo = track(new THREE.BoxGeometry(0.68, 0.56, 0.54));
-  const sackGeo = track(new THREE.CylinderGeometry(0.24, 0.27, 0.72, 8));
   const bladePanelGeo = track(new THREE.BoxGeometry(0.08, 0.58, 1.08));
   const bladeArmGeo = track(new THREE.BoxGeometry(0.06, 0.06, 1.25));
   const aboardFaceGeo = track(new THREE.BoxGeometry(0.76, 1.06, 0.05));
@@ -3855,26 +3840,18 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       abGroup.add(legF, legB);
       bGroup.add(abGroup);
 
-      // Market display crates & flour/grain sacks hugging building plinth at local ground level
-      const crateX = -spec.w * 0.34;
-      const crateZ = frontZ + 0.55;
-      const crateGroundY = Math.min(
-        localGroundY(crateX, crateZ),
-        localGroundY(crateX + 0.35, crateZ + 0.28),
-        localGroundY(crateX - 0.35, crateZ - 0.28)
+      // C-157: goods against the shop front, from the table in streetGoods.ts: cases, tins, sacks, a hand truck; bales at
+      // the stores. Each building takes the next group in turn and every other one is mirrored, so no two neighbours match.
+      const goodsList = SHOP_GOODS[isIndustrial ? 'store' : 'shop'];
+      const goodsX = -spec.w * 0.34;
+      const goodsZ = frontZ + 0.12;
+      const shopGoods = goods.standingGroup(goodsList[buildingSeedIdx % goodsList.length], buildingSeedIdx % 2 === 1);
+      shopGoods.position.set(
+        goodsX,
+        Math.min(localGroundY(goodsX - 0.4, goodsZ + 0.3), localGroundY(goodsX + 0.5, goodsZ + 0.3), localGroundY(goodsX + 0.2, goodsZ + 0.9)),
+        goodsZ
       );
-      const crateL = new THREE.Mesh(crateSmallGeo, crateWoodMat);
-      crateL.position.set(crateX, crateGroundY + 0.28, crateZ);
-      crateL.rotation.y = 0.18;
-      crateL.castShadow = true;
-      const sackGroundY = Math.min(
-        localGroundY(crateX + 0.65, frontZ + 0.52),
-        localGroundY(crateX + 0.9, frontZ + 0.72)
-      );
-      const sack = new THREE.Mesh(sackGeo, sackBurlapMat);
-      sack.position.set(crateX + 0.65, sackGroundY + 0.36, frontZ + 0.52);
-      sack.rotation.z = 0.14;
-      bGroup.add(crateL, sack);
+      bGroup.add(shopGoods);
 
       // Barber pole outside Queen's Hotel / Criterion arcade
       if (isQueens && buildingSeedIdx % 2 === 1) {

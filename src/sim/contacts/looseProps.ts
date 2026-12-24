@@ -1,11 +1,13 @@
 /**
  * C-098: the street props the car can knock about, as bodies: which meshes move together, their solid shapes and weight.
  *
- * Shapes are the drawn ones from oamaruWorld.ts (sizes and places in the prop group's own frame), so what is hit is what
- * is seen. Weights are estimates for the trial, not sourced facts: they set how a prop flies, nothing on screen states them.
+ * Shapes are the drawn ones (sizes and places in the prop group's own frame), so what is hit is what is seen: goods from
+ * streetGoods.ts, the rest from oamaruWorld.ts. Weights of the rest are estimates, not sourced facts: they set how a prop
+ * flies, nothing on screen states them.
  *
  * No DOM, no three.js.
  */
+import { GOODS, GOODS_GROUPS, goodsBox, type GoodsGroupId } from '../streetGoods';
 import { ROAD_OBSTRUCTIONS, sampleFootprintGround, type RoadObstruction } from '../terrain';
 
 export type PropShape =
@@ -26,21 +28,22 @@ const churn = (x: number, z: number, first: number): PropPart => ({
   shapes: [{ kind: 'upright', at: [x, 0.37, z], halfHeight: 0.37, radius: 0.17 }],
 });
 
+/**
+ * C-157: goods come from streetGoods.ts. Each thing of a group is a body of its own, the box it is drawn in, at the
+ * weight the table gives, so a stack comes apart when it is hit. Mesh i of the drawn group is item i of the table.
+ */
+const goods = (group: GoodsGroupId): PropPart[] =>
+  GOODS_GROUPS[group].items.map((item, i) => {
+    const box = goodsBox(item);
+    return { meshes: [i], massKg: GOODS[item.kind].massKg, shapes: [{ kind: 'box', at: box.at, half: box.half, yaw: box.yaw }] };
+  });
+
 export const LOOSE_PROP_PARTS: Readonly<Record<RoadObstruction['kind'], readonly PropPart[]>> = {
-  crate: [{
-    meshes: 'all', massKg: 45,
-    shapes: [
-      { kind: 'box', at: [-0.08, 0.29, 0], half: [0.38, 0.29, 0.38] },
-      { kind: 'box', at: [0.18, 0.19, 0.42], half: [0.23, 0.19, 0.23], yaw: 0.42 },
-    ],
-  }],
-  'wool-bales': [{
-    meshes: 'all', massKg: 310,
-    shapes: [
-      { kind: 'box', at: [0, 0.31, -0.1], half: [0.43, 0.31, 0.32] },
-      { kind: 'box', at: [0.14, 0.27, 0.46], half: [0.39, 0.27, 0.29], yaw: 0.28 },
-    ],
-  }],
+  'grain-sacks': goods('grain-sacks'),
+  'sack-truck': goods('sack-truck'),
+  'packing-cases': goods('packing-cases'),
+  'wool-bales': goods('wool-bales'),
+  'wool-bale': goods('wool-bale'),
   wheelbarrow: [{
     meshes: 'all', massKg: 32,
     shapes: [
