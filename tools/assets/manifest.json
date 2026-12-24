@@ -458,6 +458,68 @@
         "sit",
         "walk"
       ]
+    },
+    "street-townswoman-1914-lod1": {
+      "id": "street-townswoman-1914-lod1",
+      "spec": "tools/assets/specs/street-townswoman-1914-lod1.json",
+      "output": "public/models/street-townswoman-1914-lod1.glb",
+      "triangles": 850,
+      "bytes": 86128,
+      "sha256": "4827573e35cfaf08cce9e0fdf7fb6d3f1e273234323b4abffa141c8255adab72",
+      "boundsMin": [
+        -0.2837,
+        0.0,
+        -0.2361
+      ],
+      "boundsMax": [
+        0.2743,
+        1.6808,
+        0.1374
+      ],
+      "materials": [
+        "body"
+      ],
+      "nodes": {
+        "body": 850
+      },
+      "blender": "5.3.1",
+      "bones": 20,
+      "animations": [
+        "idle",
+        "sit",
+        "walk"
+      ]
+    },
+    "street-townswoman-1914": {
+      "id": "street-townswoman-1914",
+      "spec": "tools/assets/specs/street-townswoman-1914.json",
+      "output": "public/models/street-townswoman-1914.glb",
+      "triangles": 2950,
+      "bytes": 157672,
+      "sha256": "7b1466aa4ff233764a25255f71060b1247a9e46f6c83491ced7ee29981b4780a",
+      "boundsMin": [
+        -0.283,
+        -0.0,
+        -0.2341
+      ],
+      "boundsMax": [
+        0.2719,
+        1.6801,
+        0.1323
+      ],
+      "materials": [
+        "body"
+      ],
+      "nodes": {
+        "body": 2950
+      },
+      "blender": "5.3.1",
+      "bones": 20,
+      "animations": [
+        "idle",
+        "sit",
+        "walk"
+      ]
     }
   }
 }

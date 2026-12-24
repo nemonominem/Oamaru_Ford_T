@@ -1,0 +1,27 @@
+{
+  "id": "street-townswoman-1914",
+  "generator": "Meshy 7.5 Flagship, image to 3D, Ultra 2K, texture on",
+  "licence": "Private (Meshy paid plan at generation; no attribution required)",
+  "inputImage": "tools/assets/sources/street-townswoman-1914/input.jpg (Google Flow, Nano Banana 3)",
+  "raw": {
+    "file": "Meshy_AI_Edwardian_Poise_20261224_texture.glb",
+    "bytes": 32537908,
+    "sha256": "173895e7ad0b508fcf9f460958a10fd96982199cba84fb27521dcf01822a7763",
+    "triangles": 790558,
+    "texture": [
+      2048,
+      2048
+    ]
+  },
+  "prep": {
+    "forward": "-Y",
+    "triangles": 20000,
+    "blender": "5.3.1"
+  },
+  "source": {
+    "file": "source.glb",
+    "bytes": 709252,
+    "sha256": "6acec2b3e072656f4a2ab6ddbde41923030a2d8fb38ab3c850f8ddc43f7e16d0"
+  },
+  "note": ""
+}
