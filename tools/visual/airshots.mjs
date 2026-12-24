@@ -21,7 +21,6 @@ const VIEWS = [
   { name: 'dust-wanbrow-chase', ...WANBROW, day: 45, hour: 15, camera: 'chase' },
   { name: 'dust-wanbrow-orbit', ...WANBROW, day: 45, hour: 15, camera: 'orbit' },
   { name: 'dust-wanbrow-driver', ...WANBROW, day: 45, hour: 15, camera: 'cockpit' },
-  { name: 'dust-behind-rival', ...WANBROW, z: 128, day: 45, hour: 15, camera: 'cockpit' },
   { name: 'dust-thames-chase', ...THAMES, day: 45, hour: 13, camera: 'chase' },
   { name: 'dust-thames-orbit', ...THAMES, day: 45, hour: 13, camera: 'orbit' },
   { name: 'dust-thames-windy', ...THAMES, day: 45, hour: 13, camera: 'chase', weather: 'windy' },
