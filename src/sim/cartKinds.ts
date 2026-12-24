@@ -46,7 +46,6 @@ export const CART_PAINTS = {
   loaf: 0xb9803f,
   tin: 0xb4b8b6,
   brass: 0xb98e3e,
-  white: 0xffffff,
 } as const;
 export type CartPaint = keyof typeof CART_PAINTS;
 
@@ -58,7 +57,7 @@ export const CART_SIGNS = {
   pureNewMilk: { text: 'PURE NEW MILK', ground: '#5d1f22', letters: '#dcb866', size: [0.82, 0.15] },
   milkSide: { text: 'NEW MILK', ground: '#5d1f22', letters: '#dcb866', size: [0.52, 0.12] },
   baker: { text: 'BAKER', ground: '#4b2b1f', letters: '#dfc27c', size: [1.0, 0.25] },
-  bread: { text: 'BREAD', ground: '#4b2b1f', letters: '#dfc27c', size: [0.62, 0.11] },
+  bread: { text: 'BREAD', ground: '#4b2b1f', letters: '#dfc27c', size: [0.92, 0.23] },
   brewery: { text: 'NORTH OTAGO BREWERY', ground: '#243b2a', letters: '#f3e7cb', size: [2.1, 0.2] },
 } as const satisfies Record<string, { text: string; ground: string; letters: string; size: readonly [number, number] }>;
 export type CartSign = keyof typeof CART_SIGNS;
@@ -101,7 +100,7 @@ export interface CartKind {
   /** Where the shafts leave the body, before they reach the joint's line. */
   shaft: { from: V3; paint: CartPaint };
   pieces: readonly CartPiece[];
-  /** The driver's feet (standing) or seat (sitting). */
+  /** Where the driver's soles stand, or the top of the seat he sits on. */
   driver: { pose: 'stands' | 'sits'; at: V3 };
   /** Plan box for crashes: horse, cart and wheels (DynamicObstacle.box). */
   box: BoxShape;
@@ -166,12 +165,22 @@ const drayDeck = (paint: CartPaint): CartPiece[] => {
     { k: 'bar', from: [0.46, 0.8, 0.1], to: [0.46, 0.72, -0.62], r: 0.02, paint: 'timber', both: true, sides: 4 },
   ];
 };
-/** The carter's bench across the front, with his footboard on two irons. */
+/** From a seated carter's seat to the middle of his soles; footboards are drawn there. */
+export const SEAT_TO_SOLES = { down: 0.265, ahead: 0.35 } as const;
+/** A footboard for a driver sitting at `y`, `z`, held out on two irons from the body behind it. */
+const footboard = (y: number, z: number, width: number, from: readonly [y: number, z: number]): CartPiece[] => {
+  const [top, mid] = [y - SEAT_TO_SOLES.down, z + SEAT_TO_SOLES.ahead];
+  const x = width / 2 - 0.08;
+  return [
+    { k: 'box', at: [0, top - 0.015, mid], size: [width, 0.03, 0.14], paint: 'deck', turnX: -0.12 },
+    { k: 'bar', from: [x, top - 0.03, mid + 0.04], to: [x, ...from], r: 0.012, paint: 'iron', both: true },
+  ];
+};
+/** The carter's bench across the front of a dray. */
 const drayBench = (paint: CartPaint, y: number, z: number): CartPiece[] => [
   { k: 'box', at: [0, y - 0.025, z], size: [1.24, 0.05, 0.32], paint },
   { k: 'box', at: [0.56, (y - 0.05 + DRAY.deckTop) / 2, z], size: [0.05, y - 0.05 - DRAY.deckTop, 0.26], paint, both: true },
-  { k: 'box', at: [0, y - 0.3, 0.42], size: [1.0, 0.03, 0.17], paint: 'deck', turnX: 0.18 },
-  { k: 'bar', from: [0.42, y - 0.31, 0.44], to: [0.42, DRAY.deckTop - 0.05, 0.2], r: 0.012, paint: 'iron', both: true },
+  ...footboard(y, z, 1.0, [DRAY.deckTop - 0.05, 0.2]),
 ];
 
 // The float's body from the side: the rail rises to a hump over the axle, and a shaped board stands on it.
@@ -216,8 +225,8 @@ export const CART_KINDS = {
       ...roundChurn(0.27, 0.57, -0.86),
       ...roundChurn(-0.27, 0.57, -0.86),
       ...handCan(0.38, 0.57, -0.36),
-      measure(0.5, 0.86, -1.13, 0.05, 0.12),
-      measure(0.38, 0.88, -1.13, 0.038, 0.09),
+      measure(0.5, 0.9, -1.13, 0.05, 0.12),
+      measure(0.38, 0.93, -1.13, 0.038, 0.09),
       { k: 'bar', from: [0.6, 1.02, -1.12], to: [0.33, 1.02, -1.12], r: 0.008, paint: 'iron' },
     ],
     driver: { pose: 'stands', at: [-0.04, 0.575, -0.16] },
@@ -243,13 +252,13 @@ export const CART_KINDS = {
       { k: 'box', at: [0.606, 1.075, -0.69], size: [0.025, 0.03, 1.46], paint: 'bakerTrim', both: true },
       { k: 'box', at: [0.64, 1.4, -0.69], size: [0.025, 0.03, 1.46], paint: 'bakerTrim', both: true },
       { k: 'sign', sign: 'baker', face: 'sides', at: [0.632, 1.235, -0.69] },
-      // Doors behind: two leaves, a slatted vent over the crack, strap hinges.
+      // Doors behind: two leaves, the trade painted across them, a slatted vent above, strap hinges.
       { k: 'box', at: [0.26, 1.21, -1.44], size: [0.46, 0.44, 0.02], paint: 'bakerBrown', both: true },
       { k: 'box', at: [0, 1.21, -1.452], size: [0.03, 0.44, 0.02], paint: 'bakerTrim' },
       ...[1.0, 1.42].map((y): CartPiece => ({ k: 'box', at: [0, y, -1.45], size: [1.02, 0.025, 0.02], paint: 'bakerTrim' })),
-      ...[1.27, 1.31, 1.35].map((y): CartPiece => ({ k: 'box', at: [0, y, -1.462], size: [0.4, 0.018, 0.03], paint: 'bakerTrim', turnX: 0.6 })),
+      ...[1.48, 1.52, 1.56].map((y): CartPiece => ({ k: 'box', at: [0, y, -1.447], size: [0.7, 0.018, 0.03], paint: 'bakerTrim', turnX: 0.6 })),
       { k: 'box', at: [0.42, 1.1, -1.456], size: [0.16, 0.022, 0.012], paint: 'iron', both: true },
-      { k: 'sign', sign: 'bread', face: 'back', at: [0, 1.52, -1.445] },
+      { k: 'sign', sign: 'bread', face: 'back', at: [0, 1.28, -1.468] },
       // Roof: three slopes for the camber, a moulding under it, rails all round.
       { k: 'box', at: [0, 1.625, -0.69], size: [1.36, 0.035, 1.56], paint: 'bakerTrim' },
       { k: 'box', at: [0, 1.66, -0.69], size: [1.24, 0.045, 1.52], paint: 'canvas' },
@@ -259,25 +268,26 @@ export const CART_KINDS = {
       ...[-1.4, -0.8, -0.18].map((z): CartPiece => ({ k: 'bar', from: [0.6, 1.66, z], to: [0.6, 1.83, z], r: 0.009, paint: 'iron', both: true })),
       // Seat pad for the driver, and the delivery basket behind.
       { k: 'box', at: [0, 1.725, -0.1], size: [0.7, 0.05, 0.36], paint: 'black' },
-      { k: 'box', at: [0, 1.72, -0.82], size: [0.62, 0.03, 0.42], paint: 'wicker' },
-      { k: 'box', at: [0.34, 1.83, -0.82], size: [0.025, 0.25, 0.46], paint: 'wicker', both: true },
-      { k: 'box', at: [0, 1.83, -0.605], size: [0.68, 0.25, 0.025], paint: 'wicker' },
-      { k: 'box', at: [0, 1.83, -1.035], size: [0.68, 0.25, 0.025], paint: 'wicker' },
-      { k: 'box', at: [0, 1.955, -0.6], size: [0.72, 0.03, 0.04], paint: 'timber' },
-      { k: 'box', at: [0, 1.955, -1.04], size: [0.72, 0.03, 0.04], paint: 'timber' },
-      { k: 'box', at: [0.35, 1.955, -0.82], size: [0.04, 0.03, 0.46], paint: 'timber', both: true },
-      { k: 'bar', from: [0.34, 1.95, -0.82], to: [0.2, 2.14, -0.82], r: 0.014, paint: 'wicker', both: true },
-      { k: 'bar', from: [-0.2, 2.14, -0.82], to: [0.2, 2.14, -0.82], r: 0.014, paint: 'wicker' },
-      { k: 'sack', at: [-0.2, 1.9, -0.82], size: [0.17, 0.15, 0.34], paint: 'loaf' },
-      { k: 'sack', at: [0.01, 1.92, -0.84], size: [0.17, 0.16, 0.34], paint: 'loaf', turnY: 0.2 },
-      { k: 'sack', at: [0.21, 1.9, -0.8], size: [0.17, 0.15, 0.34], paint: 'loaf', turnY: -0.15 },
+      ...footboard(1.75, -0.12, 0.9, [1.3, 0.055]),
+      {
+        k: 'turned', at: [0, 1.7, -0.82],
+        profile: [
+          [0.23, 0, 'wicker'], [0.25, 0.07, 'wicker'], [0.262, 0.08, 'timber'], [0.27, 0.12, 'timber'], [0.262, 0.13, 'wicker'],
+          [0.285, 0.21, 'wicker'], [0.305, 0.215, 'timber'], [0.305, 0.25, 'timber'], [0.275, 0.25, 'timber'], [0.25, 0.13, 'timber'], [0, 0.13, 'timber'],
+        ],
+      },
+      { k: 'bar', from: [0.29, 1.93, -0.82], to: [0.17, 2.18, -0.82], r: 0.014, paint: 'wicker', both: true },
+      { k: 'bar', from: [-0.17, 2.18, -0.82], to: [0.17, 2.18, -0.82], r: 0.014, paint: 'wicker' },
+      { k: 'sack', at: [-0.14, 1.96, -0.8], size: [0.16, 0.16, 0.36], paint: 'loaf' },
+      { k: 'sack', at: [0.02, 1.99, -0.84], size: [0.16, 0.17, 0.38], paint: 'loaf', turnY: 0.2 },
+      { k: 'sack', at: [0.17, 1.96, -0.82], size: [0.15, 0.16, 0.32], paint: 'loaf', turnY: -0.15 },
       // Long springs under the sills.
       { k: 'box', at: [0.6, 0.83, -0.62], size: [0.05, 0.03, 1.05], paint: 'iron', both: true },
       { k: 'box', at: [0.6, 0.8, -0.62], size: [0.05, 0.03, 0.6], paint: 'iron', both: true },
       { k: 'bar', from: [0.3, 0.86, -1.44], to: [0.3, 0.56, -1.47], r: 0.012, paint: 'iron', both: true },
       { k: 'box', at: [0, 0.55, -1.47], size: [0.7, 0.03, 0.14], paint: 'timber' },
     ],
-    driver: { pose: 'sits', at: [0, 1.73, -0.12] },
+    driver: { pose: 'sits', at: [0, 1.75, -0.12] },
     box: { halfWidth: 0.95, front: 3.05, rear: 1.6 },
   },
 
@@ -307,7 +317,7 @@ export const CART_KINDS = {
   /** North Otago Brewery's export dray: the same deck without sides, six casks on end behind iron rails. */
   brewery: {
     label: 'brewery dray',
-    wheel: { radius: 0.7, width: 0.085, spokes: 12, x: 0.8, dish: 0.02, paint: 'stone' },
+    wheel: { radius: 0.7, width: 0.085, spokes: 12, x: 0.8, dish: 0.02, paint: 'breweryGreen' },
     axle: { z: -0.88, drop: 0 },
     shaft: { from: [0.46, 0.9, 0.1], paint: 'stone' },
     pieces: [
@@ -317,13 +327,13 @@ export const CART_KINDS = {
       { k: 'bar', from: [0.68, 1.42, 0.02], to: [0.68, 1.42, -2.08], r: 0.013, paint: 'iron', both: true },
       ...row(4, -2.08, 0.02).map((z): CartPiece => ({ k: 'bar', from: [0.68, 1.0, z], to: [0.68, 1.42, z], r: 0.012, paint: 'iron', both: true })),
       { k: 'bar', from: [-0.68, 1.42, -2.08], to: [0.68, 1.42, -2.08], r: 0.013, paint: 'iron' },
-      ...drayBench('breweryGreen', 1.34, 0.17),
-      ...[-0.36, -1.03, -1.7].flatMap((z, i): CartPiece[] => [
+      ...drayBench('breweryGreen', 1.34, 0.1),
+      ...[-0.4, -1.06, -1.73].flatMap((z, i): CartPiece[] => [
         { k: 'turned', at: [0.332, 1.02, z], profile: caskProfile(0.325, 0.275, 0.8) },
         { k: 'turned', at: [-0.332, 1.02, z + (i === 1 ? 0.01 : 0)], profile: caskProfile(0.325, 0.275, 0.8) },
       ]),
     ],
-    driver: { pose: 'sits', at: [0, 1.34, 0.17] },
+    driver: { pose: 'sits', at: [0, 1.34, 0.1] },
     box: { halfWidth: 0.95, front: 3.05, rear: 2.15 },
   },
 } as const satisfies Record<string, CartKind>;
