@@ -4,8 +4,9 @@
  *
  * Rule: a hoof on the ground is a point of the street, not of the horse. It stays where it landed while the body moves
  * over it, whatever the speed does, and the leg is solved to reach it. A gait only decides when each hoof lifts and
- * where it comes down again. So a hoof cannot slide when the cart speeds up, turns, is pushed or stops, and a horse that stops
- * finishes its step and then squares up.
+ * where it comes down again, so a hoof does not slide when the cart speeds up, turns or stops, and a horse that stops
+ * finishes its step and then squares up. When a crash shoves the horse further than its legs reach, the hooves left behind
+ * lift at once and step after it: the body never sinks more than `deepestSinkM`.
  *
  * Frame: metres, +Y up, +Z the way the horse faces, +X its left side; angles in radians. "Side angle" is a segment's
  * direction in the Y-Z plane, atan2(y, z); a turn by +a about X lowers it by a.
@@ -66,6 +67,8 @@ export const HORSE_PACE = {
   /** A planted hoof this far past the end of its path is lifted early, and so is one this far to the side: a tight turn or a shove. */
   overstretchM: 0.01,
   asideM: 0.16,
+  /** The body never sinks further than this for a hoof; a hoof that would need more lifts instead, as when a crash shoves the horse. */
+  deepestSinkM: 0.09,
   /** Further than this the horse was put somewhere else: all four hooves go to their places. */
   relocatedM: 1.6,
 } as const;
@@ -205,6 +208,8 @@ interface Hoof {
   swing: number;
   /** A step on the spot goes by the clock, a stride by distance. */
   onTheSpot: boolean;
+  /** How long a step on the spot takes. */
+  stepSec: number;
   /** Where the swing is heading (horse frame, along Z) and how much it lags the body at each end; eased when the pace changes. */
   aim: number;
   back: number;
@@ -238,7 +243,7 @@ export interface HorseMover {
 
 export function createHorseMover(legsIn: LegRest[], seed = 0): HorseMover {
   const legs = LEG_KEYS.map((k) => legsIn.find((l) => l.key === k)!);
-  const hooves: Hoof[] = legs.map(() => ({ x: 0, y: 0, z: 0, swing: -1, onTheSpot: false, aim: 0, back: 0 }));
+  const hooves: Hoof[] = legs.map(() => ({ x: 0, y: 0, z: 0, swing: -1, onTheSpot: false, stepSec: HORSE_PACE.stepSec, aim: 0, back: 0 }));
   let started = false;
   let phase = frac(seed);
   let trot = 0;
@@ -346,13 +351,14 @@ export function createHorseMover(legsIn: LegRest[], seed = 0): HorseMover {
         const dz = at[2] - leg.centreZ;
         const stretched = !standing && (dz < -reach - HORSE_PACE.overstretchM || Math.hypot(at[0] - homeX(leg), Math.max(0, dz - reach)) > HORSE_PACE.asideM);
         if (inSwing) Object.assign(h, { swing: 0, onTheSpot: false });
-        else if (i === furthest || stretched) Object.assign(h, { swing: 0, onTheSpot: true });
+        else if (reachShortfall(leg, at, 0, HORSE_PACE.deepestSinkM) > 0) Object.assign(h, { swing: 0, onTheSpot: true, stepSec: HORSE_PACE.quickestSwingSec });
+        else if (i === furthest || stretched) Object.assign(h, { swing: 0, onTheSpot: true, stepSec: HORSE_PACE.stepSec });
       }
       const lifted = wasDown && h.swing >= 0;
       if (h.swing >= 0) {
         if (standing) h.onTheSpot = true;
         const fastest = dt / HORSE_PACE.quickestSwingSec;
-        if (h.onTheSpot) h.swing += dt / HORSE_PACE.stepSec;
+        if (h.onTheSpot) h.swing += dt / h.stepSec;
         // By distance: the rest of the swing is spread over the rest of its share, so it lands on the beat.
         else if (inSwing) h.swing += Math.min(fastest, (1 - h.swing) * (cycles / (1 - p + cycles)));
         else h.swing += fastest;
@@ -390,7 +396,7 @@ export function createHorseMover(legsIn: LegRest[], seed = 0): HorseMover {
           if (short <= 0) break;
           need += short * 1.25;
         }
-        sinkWanted = Math.max(sinkWanted, need * ask);
+        sinkWanted = Math.max(sinkWanted, Math.min(need, HORSE_PACE.deepestSinkM) * ask);
       }
     });
 

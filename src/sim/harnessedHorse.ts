@@ -388,8 +388,10 @@ export function createHorseStable(
           fallback.kneePivots[i].rotation.x = Math.max(0, -swing * side) * 0.42;
         });
         clock += dt;
-        fallback.headPivot.rotation.x = 0.1 + Math.sin(clock * 3.2) * 0.12;
-        fallback.tailPivot.rotation.z = Math.sin(clock * 4.5) * 0.22;
+        fright = Math.max(0, fright - dt);
+        const scared = Math.min(1, fright / 0.5);
+        fallback.headPivot.rotation.x = 0.1 - 0.35 * scared + Math.sin(clock * (scared > 0 ? 11 : 3.2)) * 0.12;
+        fallback.tailPivot.rotation.z = Math.sin(clock * (scared > 0 ? 9 : 4.5)) * (0.22 + 0.2 * scared);
       },
       startle: (sec) => {
         fright = sec;

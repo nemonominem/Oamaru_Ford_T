@@ -171,11 +171,11 @@ export const HARNESS: readonly Part[] = [
   { kind: 'strap', frame: 'head', along: [[-0.1, 0.12], [-0.075, 0.24], [-0.07, 0.36], [-0.07, 0.46], [-0.075, 0.545]], width: 0.026, thick: 0.008, lift: 0.004, colour: BLACK, on: 'head' },
   { kind: 'ring', frame: 'head', centre: [-0.07, 0.115], zero: [1, 0], arc: [-92, 92], width: 0.028, thick: 0.008, lift: 0.004, colour: BLACK, on: 'head' },
   { kind: 'ring', frame: 'head', centre: [-0.03, 0.42], zero: [1, 0], width: 0.03, thick: 0.008, lift: 0.004, colour: BLACK, on: 'head' },
-  { kind: 'plate', frame: 'head', at: [-0.012, 0.21], size: [0.125, 0.115], stand: [0.004, 0.034], colour: BLACK, on: 'head' },
+  { kind: 'plate', frame: 'head', at: [-0.012, 0.21], size: [0.12, 0.12], stand: [0.002, 0.018], colour: BLACK, on: 'head' },
   { kind: 'ringlet', frame: 'head', at: [-0.08, 0.555], radius: 0.034, thick: 0.007, lift: 0.014, colour: BRASS, on: 'head' },
   // Reins: bit, ring on the hames, over the saddle, to the driver.
   {
-    kind: 'line', radius: 0.0085, colour: REIN, sag: [0.05, 0.02, 0.09],
+    kind: 'line', radius: 0.012, colour: REIN, sag: [0.05, 0.02, 0.09],
     through: [{ head: [-0.095, 0.57], lift: 0.02 }, { hames: 52 }, { top: 0.17, out: 0.13, lift: 0.075, on: 'chest' }, { joint: 'reins' }],
   },
 ];
@@ -207,7 +207,6 @@ interface Spot {
 
 const add = (a: Vec3, b: Vec3, k = 1): Vec3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const sub = (a: Vec3, b: Vec3): Vec3 => add(a, b, -1);
-const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const unit = (a: Vec3): Vec3 => {
   const l = Math.hypot(a[0], a[1], a[2]) || 1;
@@ -249,7 +248,16 @@ export function fitHarness(body: BodyMesh): HarnessMesh {
     const [a, b, c] = [body.index[t], body.index[t + 1], body.index[t + 2]];
     if (kept(a) && kept(b) && kept(c)) tris.push(a, b, c);
   }
-  const vert = (v: number): Vec3 => [body.position[v * 3], body.position[v * 3 + 1], body.position[v * 3 + 2]];
+  // Per triangle: first corner and the two edges from it. The harness casts some thousand rays at these.
+  const faces = new Float64Array(tris.length * 3);
+  for (let t = 0; t < tris.length; t += 3) {
+    for (let k = 0; k < 3; k++) {
+      const a = body.position[tris[t] * 3 + k];
+      faces[t * 3 + k] = a;
+      faces[t * 3 + 3 + k] = body.position[tris[t + 1] * 3 + k] - a;
+      faces[t * 3 + 6 + k] = body.position[tris[t + 2] * 3 + k] - a;
+    }
+  }
   const vertWeights = (v: number): Weights => [0, 1, 2, 3].map((k) => [body.joints[v * 4 + k], body.weights[v * 4 + k]]);
 
   /** Where a ray from inside the body leaves its skin for the last time within `reach`. */
@@ -257,23 +265,29 @@ export function fitHarness(body: BodyMesh): HarnessMesh {
     let best = -1;
     let at: [number, number, number] | null = null;
     let where: [number, number, number] | null = null;
-    for (let t = 0; t < tris.length; t += 3) {
-      const a = vert(tris[t]);
-      const e1 = sub(vert(tris[t + 1]), a);
-      const e2 = sub(vert(tris[t + 2]), a);
-      const h = cross(dir, e2);
-      const det = dot(e1, h);
+    const [dx, dy, dz] = dir;
+    for (let f = 0; f < faces.length; f += 9) {
+      const [ax, ay, az] = [faces[f + 3], faces[f + 4], faces[f + 5]];
+      const [bx, by, bz] = [faces[f + 6], faces[f + 7], faces[f + 8]];
+      const hx = dy * bz - dz * by;
+      const hy = dz * bx - dx * bz;
+      const hz = dx * by - dy * bx;
+      const det = ax * hx + ay * hy + az * hz;
       if (Math.abs(det) < 1e-9) continue;
-      const s = sub(from, a);
-      const u = dot(s, h) / det;
+      const sx = from[0] - faces[f];
+      const sy = from[1] - faces[f + 1];
+      const sz = from[2] - faces[f + 2];
+      const u = (sx * hx + sy * hy + sz * hz) / det;
       if (u < -1e-6 || u > 1 + 1e-6) continue;
-      const q = cross(s, e1);
-      const v = dot(dir, q) / det;
+      const qx = sy * az - sz * ay;
+      const qy = sz * ax - sx * az;
+      const qz = sx * ay - sy * ax;
+      const v = (dx * qx + dy * qy + dz * qz) / det;
       if (v < -1e-6 || u + v > 1 + 1e-6) continue;
-      const d = dot(e2, q) / det;
+      const d = (bx * qx + by * qy + bz * qz) / det;
       if (d <= best || d > reach || d < 0) continue;
       best = d;
-      at = [tris[t], tris[t + 1], tris[t + 2]];
+      at = [tris[f / 3], tris[f / 3 + 1], tris[f / 3 + 2]];
       where = [1 - u - v, u, v];
     }
     if (!at || !where) return null;
@@ -518,7 +532,7 @@ export function fitHarness(body: BodyMesh): HarnessMesh {
           const skin = Math.max(...[-0.5, 0, 0.5].map((k) => skinAt(at2(part.frame, [part.at[0], part.at[1] + k * part.size[1]]), dir)?.t ?? 0.09));
           const w: Weights = [[bone(part.on), 1]];
           // A rounded leather plate, a little cupped, standing off further in front of the eye than behind it.
-          const outline: P2[] = [[-1, -0.7], [-0.7, -1], [0.55, -1], [1, -0.55], [1, 0.55], [0.55, 1], [-0.7, 1], [-1, 0.7]];
+          const outline: P2[] = [[-1, -0.88], [-0.88, -1], [0.7, -1], [1, -0.7], [1, 0.7], [0.7, 1], [-0.88, 1], [-1, 0.88]];
           const face = (off: number) =>
             outline.map(([a, b]): Spot => {
               const stand = part.stand[0] + (part.stand[1] - part.stand[0]) * ((a + 1) / 2) - 0.008 * b * b;

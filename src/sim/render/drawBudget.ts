@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { coarserIndex } from './coarserSkin';
+import { coarserIndices } from './coarserSkin';
 
 /**
  * C-139: the one place that decides what is not drawn. The rules, the measurements behind them and how to add an
@@ -336,7 +336,7 @@ export function skinShapes(geo: THREE.BufferGeometry): THREE.BufferGeometry[] {
   const colour = geo.getAttribute('color') as THREE.BufferAttribute | undefined;
   return [
     geo,
-    ...DRAW_RULES.skinTiers.map((t) => indexed(geo, coarserIndex(geo.getAttribute('position').array, geo.index!.array, t.outlineErrorM, colour?.array))),
+    ...coarserIndices(geo.getAttribute('position').array, geo.index!.array, DRAW_RULES.skinTiers.map((t) => t.outlineErrorM), colour?.array).map((index) => indexed(geo, index)),
   ];
 }
 
