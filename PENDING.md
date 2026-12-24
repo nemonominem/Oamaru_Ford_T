@@ -202,3 +202,9 @@ Item template:
   - Branch `claude/project-thread-5na05k`, head 8d7b4b6, draft, marked WIP by its thread. Full run green on d6d195b; it was in the train's first build (green) and taken out when its fresh review came in.
   - Missing, from the review (project folder `town-edges-2026-12-24/review-findings.md` and the C-157 row on the branch): (1) three houses float 0.3 m on their downhill side, (2) the far ground lies 2.5 to 8 m below the detailed ground at the north edge, so the far road is hidden, (3) the new roads start 18 to 32 m past the street ends under an unbroken fence, (4) roofs are open underneath.
   - Next step (09:16 pass, 25 Dec): fix 1 to 4, run `tools/visual/edgeshots.mjs` for the same twelve cameras, bring main in (clashes: ISSUES.md, package.json test list, MOOD.md G-04 and G-05: take G-04 from the branch and G-05 from main), full run, merge.
+
+- P-35 | ISSUES.md new U- row + tools/assets/specs/loco-nzr-f-1914.json | U Gilles | 2026-12-24
+  - Gilles, 24 Dec 18:25 NZ, dashboard comment on T-012 (train before/after sheet, PR #56): "The boiler was a proper cylinder before. Itis notafter."
+  - Cause (spec on main): saddleTank halfWidth 0.98 m (1.96 m wide), flat sides from y 1.40 to 1.98, top 2.45, over a boiler of radius 0.47 m: the tank is about twice the boiler's width and box-like, so the barrel no longer reads as round. Not a later change: the loco files are unchanged since PR #56.
+  - Fix: narrow the tank so it hugs the boiler (inverted-U section, rounded top, short flat sides), proportions measured from Culture Waitaki 102727 (F class at Oamaru Harbour, c.1936); keep the smokebox and firebox round. Rebuild the GLB (needs bpy: not the cloud sessions here), same-camera before/after with the PR #56 sheet. Gemini may not do it (GLB rebuild).
+
