@@ -232,3 +232,8 @@ Item template:
 - Pointer | extra/2026-12-24/street-life/ (design only, no code: how street people behave by hour, day, race phase and rain; a bank of 946 spoken lines; 28 checks) | C Claude | 2026-12-24: start at its README.md; build slices in behaviour.md section 9, the first three sit on PR #94.
 
 - Research pointer (24 Dec, 1914 facts thread): sourced notes on race-day weather, the 17 Aug 1914 troop train, lamps, Easter and shop hours, railway, town edge, milk cart, houses, Public Baths and street objects are in `extra/2026-12-24/research/index.md`; its section "What the findings change" lists proposed edits to RACE_DAYS.md and HISTORY.md, not yet applied.
+
+- P-40 | PR #97 (draft), branch claude/project-thread-yv7z0i, head 3d523b7: street goods from one table (C-157), replaces the plain boxes Gilles pointed at | U Gilles | 2026-12-24
+  - Done: src/sim/streetGoods.ts (table of goods and groups, sourced/assumed per row), src/sim/render/streetGoodsMesh.ts (one builder, no texture), terrain.ts kinds, contacts/looseProps.ts bodies from the table, oamaruWorld.ts road and shopfront goods, oamaruTraffic.ts barricade case and roadside scrap.
+  - NOT done: never type-checked, built or run (the session could not reach the package registry and was stopped: Fable must not run on the plan). No test, no pictures, no docs.
+  - Exact next step: on the branch run `npm install` then `npm run lint` and fix what it reports; then follow the list in the pull request body in order (tests/streetGoods.test.mjs into `npm test`, before and after pictures at the north loop and Harbour Street, drive into the bales at Harbour Street x 76, budgets, ISSUES C-157, HISTORY H-084, AGENTS map). Check C-157 and H-084 are still free numbers first.
