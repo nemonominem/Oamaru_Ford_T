@@ -44,11 +44,13 @@ import {
   pickHarbourSurfacingLine,
 } from '../sim/harbourPlunge';
 import { createAirborne } from '../sim/render/airborne';
+import { createDistanceTiers } from '../sim/render/drawBudget';
 import { createHarbourSplashFx } from '../sim/render/harbourSplashFx';
 import { HarbourGameOverCard, HarbourGameOverInfo } from './HarbourGameOverCard';
 import { exitPointerLockSafe, requestPointerLockSafe } from '../sim/pointerLock';
 import { FrameStats, formatFrameStats, isFpsOverlayRequested } from '../sim/frameStats';
 import { installOamaruQa, isQaModeEnabled } from '../qa/qaGate';
+import { comparePictures, measureRender } from '../qa/renderBreakdown';
 import { auditCarIntrusions, measureChildFootprints } from '../qa/carIntrusionAudit';
 import { clearDerivedPropColliders, derivePostColliders, getAllPropColliders, registerPropColliders } from '../sim/propColliders';
 import {
@@ -768,12 +770,16 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
     const traffic = buildOamaruTraffic(() => world.getWalkableMeshes());
     scene.add(traffic.group);
+    const distanceTiers = createDistanceTiers(); // C-139: figures and carts far off drop parts too small to see.
+    distanceTiers.addActors(traffic.group);
 
     const modelT = buildFordModelT(isSoftwareGl, textures.radiatorHoneycomb);
     modelT.driverRig.setFirstPersonMode(cameraModeRef.current === 'cockpit');
+    modelT.root.userData.kind = "player's car";
     scene.add(modelT.root);
 
     const passengers = buildPassengerSystem(modelT.chassisGroup);
+    passengers.group.userData.kind = 'waiting passengers';
     scene.add(passengers.group);
 
     // Contact shadow beneath car
@@ -2473,6 +2479,31 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         overhaulPoc: world.getOverhaulPocInfo(),
         airborne: airborne.counts(),
       }),
+      // C-139: the same frame charged draw by draw to kinds of object (tools/visual/refshots.mjs).
+      renderBreakdown: () => ({ ...measureRender(renderer, scene, camera), actorsPerTier: distanceTiers.counts() }),
+      // The frame as the game draws it, then with every part of every figure and no piece of the town skipped. `forwardM`
+      // moves a copy of the camera along its heading, to follow the tiers as if driving in.
+      compareDrawBudget: ({ forwardM = 0, pictures = true } = {}) => {
+        const eye = camera.clone();
+        const ahead = eye.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
+        eye.position.addScaledVector(ahead, forwardM);
+        eye.updateMatrixWorld(true);
+        const draw = () => renderer.render(scene, eye);
+        distanceTiers.update(eye);
+        const actorsPerTier = distanceTiers.counts();
+        const result = comparePictures(renderer, draw, () => {
+          distanceTiers.update(eye, true);
+          const skippable: THREE.Object3D[] = [];
+          world.group.traverse((o) => {
+            if (o.frustumCulled) skippable.push(o);
+          });
+          skippable.forEach((o) => (o.frustumCulled = false));
+          draw();
+          skippable.forEach((o) => (o.frustumCulled = true));
+        }, pictures);
+        distanceTiers.update(eye);
+        return { ...result, actorsPerTier };
+      },
       // U-057 round 3: where the skinned driver's hands and arms are, in the chassis frame, against the rim, the dash and
       // the cockpit camera. Read by tools/visual/cockpitshots.mjs and tests; numbers only, no side effects.
       driverHandsReport: () => {
@@ -5525,6 +5556,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       });
 
       if (renderFrame) {
+        distanceTiers.update(camera);
         // Independent Multi-Angle Recording Pass (captures selected angle even if viewing another camera)
         if (isRecordingActive && recCtx) {
           syncRecCanvasSize();
@@ -5566,10 +5598,12 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             }
             modelT.setOccupantMode(tourRes.occupantMode, recMode === 'cockpit');
             sky.dome.position.copy(recCamera.position);
+            distanceTiers.update(recCamera);
             renderer.render(scene, recCamera);
             recCtx.drawImage(canvas, 0, 0, recCanvas.width, recCanvas.height);
 
             modelT.setOccupantMode(tourRes.occupantMode, mainFirstPerson);
+            distanceTiers.update(camera);
             sky.dome.position.copy(camera.position);
             renderer.render(scene, camera);
           }
@@ -6247,6 +6281,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           if (vignetteRef.current) {
             vignetteRef.current.style.opacity = pCam === 'cockpit' ? '1' : '0';
           }
+          distanceTiers.update(camera);
           sky.dome.position.copy(camera.position);
           renderer.render(scene, camera);
         }
@@ -6363,6 +6398,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       pmremGenerator.dispose();
       sky.dispose();
       passengers.dispose();
+      distanceTiers.dispose();
       traffic.dispose();
       modelT.dispose();
       world.dispose();

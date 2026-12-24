@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mountModel } from './assetModels';
 import { RAIL_FLANGE_DEPTH, SHUNTER_CONSIST, findRailRig, poseRailRig, type RailVehicleRig } from './railStock';
 import { buildBoundaryFence } from './boundaryFence';
+import { tagKind } from '../qa/renderBreakdown';
 import {
   FOOTPATH_RECTS,
   THAMES_NORTH_WALK_SPANS,
@@ -56,6 +57,7 @@ import { OVERHAUL_POC_BLOCK, MaterialToken, SURFACE_PALETTE, isInOverhaulPocBloc
 import { applyLibraryMaterials, createMaterialLibrary } from './render/materialLibrary';
 import { buildVerandaShopfronts } from './render/shopfronts';
 import type { Chimney } from './render/chimneySmoke';
+import { DRAW_RULES, tileGround, tileInstances } from './render/drawBudget';
 
 // Match OamaruViewport.tsx main & recording camera planes (24-bit depth buffer).
 export const WORLD_CAMERA_NEAR = 0.12;
@@ -295,11 +297,19 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       );
   };
   terrainMat.customProgramCacheKey = () => 'terrain-worn-snow';
-  const terrainMesh = new THREE.Mesh(terrainGeo, terrainMat);
-  terrainMesh.receiveShadow = true;
-  terrainMesh.userData.surfaceLabel = 'terrain';
-  group.add(terrainMesh);
-  walkableMeshes.push(terrainMesh);
+  // C-139: one mesh per 40 m tile over the same vertices, so the ground behind the camera is not drawn.
+  const terrain = new THREE.Group();
+  terrain.name = 'terrain';
+  tileGround(terrainGeo, segX, segZ, DRAW_RULES.groundTileM / (terrainW / segX)).forEach((tileGeo) => {
+    const tile = new THREE.Mesh(track(tileGeo), terrainMat);
+    tile.receiveShadow = true;
+    tile.userData.surfaceLabel = 'terrain';
+    terrain.add(tile);
+    walkableMeshes.push(tile);
+  });
+  group.add(terrain);
+
+  tagKind(group, 'terrain');
 
   // ---------------------------------------------------------------------------
   // 2. Extended Urban Circuit Road Ribbons
@@ -718,6 +728,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     phGroup.add(rimMesh, pitMesh, puddleMesh);
     group.add(phGroup);
   }
+
+  tagKind(group, 'roads and footpaths');
 
   // Occasional Small Road Obstructions (crates, wool bales, barrows, sawhorses, milk churns, a dray's spilt load in town, branches on country roads only)
   const crateWoodMat = track(new THREE.MeshStandardMaterial({ color: 0x87623a, roughness: 0.86 }));
@@ -1176,6 +1188,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   archGroup.add(startLine);
   group.add(archGroup);
 
+  tagKind(group, 'street furniture');
+
   // Harbour railway: NZR 3 ft 6 in (1.067 m) gauge (H-007), the siding and the line onto Sumpter Wharf (U-059)
   // Drawn over the road surfaces, whose own depth offsets hid the flush rails from more than a few metres away.
   const railMat = track(
@@ -1523,6 +1537,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     }
   };
   placeTrain();
+
+  tagKind(group, 'railway');
 
   // ---------------------------------------------------------------------------
   // 3. Harbour Seawall, Sumpter Wharf & Union Company Coastal Steamer
@@ -2164,6 +2180,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
 
   const harbour: HarbourWater = createHarbourWater();
   group.add(harbour.mesh);
+
+  tagKind(group, 'harbour');
 
   // ---------------------------------------------------------------------------
   // 4. Historical Whitestone Victorian Buildings (Extended Precinct + Thames & Severn)
@@ -3893,6 +3911,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     }
 
     buildingSeedIdx += 1;
+    bGroup.userData.subject = spec.title;
     group.add(bGroup);
   };
 
@@ -3924,6 +3943,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       worldFootprintEntries.push({ ...f, kind: 'structure', yaw: 0, group: shopfronts.group });
     });
   }
+
+  tagKind(group, 'buildings');
 
   // ---------------------------------------------------------------------------
   // 4b. Cape Wanbrow Signal Station (H-045 / A-028) & Arthur's Standpipe
@@ -4301,6 +4322,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   // U-053 / H-017: no railway bridge over Thames/Severn Streets in 1914 Oamaru. Lower Thames Street
   // crossed the railway on the level (H-014): src/sim/railway.ts.
 
+  tagKind(group, 'street furniture');
+
   // ---------------------------------------------------------------------------
   // 5. 1914 Gas Street Lanterns, Trees & Seasonal Snow/Wetness Materials (H-003, H-009)
   // ---------------------------------------------------------------------------
@@ -4435,6 +4458,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     streetPointLights.push(pl);
   });
 
+  tagKind(group, 'street lamps');
+
   // Otago Cabbage Trees & Norfolk Pines along verges & hillsides
   const treeCoords: [number, number][] = [
     [-190, -45], [-192, -10], [-190, 30], [-192, 72], [-174, 110],
@@ -4562,6 +4587,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   saplingCrownInst.computeBoundingSphere();
   group.add(guardPostsInst, guardTopInst, saplingTrunkInst, saplingCrownInst);
 
+  tagKind(group, 'trees');
+
   // 1914 Timber Telegraph & Telephone Poles with Crossarms & Glass Insulators (H-003: no electric power lines)
   const poleSpecs = TELEGRAPH_POLE_SPECS;
   const telePoleGeo = track(new THREE.CylinderGeometry(0.11, 0.16, 8.2, 7));
@@ -4664,6 +4691,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     wires.name = 'telegraph-wires';
     group.add(wires);
   }
+
+  tagKind(group, 'poles, wires and fences');
 
   // Natural Crossed-Blade Otago Tussock Grass Clumps (open paddocks, Cape Wanbrow & verges; seeded 2-5 clump groups, >= 0.55 m from any built surface)
   let tuftSeed = 0x1914033;
@@ -4771,6 +4800,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     tuftInst.computeBoundingSphere();
     group.add(tuftInst);
   }
+
+  tagKind(group, 'grass');
+  tileInstances(group); // C-139: last, so every fence, lamp, pole and grass set above is cut into tiles.
 
   const cNormalTerrain = new THREE.Color(0xffffff);
   const cSnowTerrain = new THREE.Color(0xeef3f8);
