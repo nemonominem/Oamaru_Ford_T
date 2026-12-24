@@ -506,7 +506,7 @@ export type PassengerRideEvent =
   | 'near_piper'
   | 'race_pressure';
 
-/** A passenger's remark on the ride: the pool's line at `cursor`, never the one that pool gave last (linePools.ts). */
+/** A passenger's remark on the ride: the pool's line at `cursor`, never the line that passenger said last (linePools.ts). */
 export function pickPassengerRideLine(
   id: PassengerId,
   event: PassengerRideEvent,
@@ -516,7 +516,7 @@ export function pickPassengerRideLine(
   trialMode: TrialMode = 'pre-race',
   touchActive = false
 ): string {
-  return variedLine(`ride:${id}:${event}`, (c) => rideLineAt(id, event, c, state, controlMode, trialMode, touchActive), cursor);
+  return variedLine(`ride:${id}`, (c) => rideLineAt(id, event, c, state, controlMode, trialMode, touchActive), cursor);
 }
 
 function rideLineAt(

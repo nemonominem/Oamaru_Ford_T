@@ -189,6 +189,9 @@ test('C-153 the table: the sea by distance and wind, gulls by daylight and rain,
     assert.ok(c.cutoffHz(airAt(QUAY)) > 2 * c.cutoffHz(airAt(THAMES)), `${c.name} is duller from far`);
   }
   assert.ok(lap.level(airAt(WHARF)) > 0.05 && lap.level(airAt({ x: 55, z: 0 })) === 0, 'laps only by the water');
+  assert.ok(lap.level(airAt(QUAY)) > 0.05 && lap.level(airAt(HILL)) === 0, 'laps on the quay, none on the hill road: no piles there');
+  assert.ok(wave.level(airAt(HILL)) > 0.1, 'the hill road hears the breakers from below');
+  assert.equal(gull.chance(airAt(WHARF, { hour: 17.5, sun: 0 })), 0, 'no gulls after a winter sunset, whatever the clock says');
   assert.equal(gull.chance(airAt(WHARF, { hour: 1 })), 0);
   assert.ok(gull.chance(airAt(WHARF)) > 0.8 && gull.chance(airAt(WHARF, { raining: true })) < 0.4);
   assert.ok(gull.chance(airAt(THAMES)) > 0.1 && gull.chance(airAt(THAMES)) < 0.4, 'a few gulls are carried up to Thames Street');
@@ -293,6 +296,7 @@ test('varied lines: a pool never gives the line it gave last, whatever its curso
   // A cursor shared with other pools comes back a multiple of the pool's length later: the same line without the rule.
   for (let cursor = 0; cursor < 300; cursor += 3) said.push(variedLine('test', (c) => pool[c % pool.length], cursor));
   assert.ok(said.every((line, i) => i === 0 || line !== said[i - 1]), said.slice(0, 8).join(' '));
+  assert.equal(new Set(said).size, pool.length, 'and it walks through the whole pool, not back and forth between two lines');
   assert.equal(variedLine('other speaker', (c) => pool[c % pool.length], 0), 'a', 'each pool has its own memory');
   assert.equal(variedLine('one line', () => 'only', 0) + variedLine('one line', () => 'only', 1), 'onlyonly', 'a pool of one still speaks');
 });

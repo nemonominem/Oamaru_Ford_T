@@ -3,20 +3,31 @@
 // when several pools share one cursor, that alone lets a pool land on the line it gave last. This is the one rule that
 // stops it, whatever the cursor does.
 
-const lastSaid = new Map<string, string>();
+interface Said {
+  line: string;
+  /** How far this pool has stepped past its caller's cursor to keep clear of its last line. */
+  ahead: number;
+}
+const said = new Map<string, Said>();
 
 /**
- * The line at `cursor`, or the next one if that is what this speaker said last. `key` names who is speaking about
- * what (one key for each pool); `at` gives the pool's line for a cursor.
+ * The line at `cursor`, or the next one on if that is what this speaker said last. `key` names who is speaking (one
+ * memory for each speaker or pool); `at` gives the line for a cursor. Each step aside is kept, so a cursor that keeps
+ * coming back to the same place walks through the whole pool instead of trading two lines.
  */
 export function variedLine(key: string, at: (cursor: number) => string, cursor: number): string {
-  let line = at(cursor);
-  if (line === lastSaid.get(key)) line = at(cursor + 1);
-  lastSaid.set(key, line);
+  const memory = said.get(key) ?? { line: '', ahead: 0 };
+  let line = at(cursor + memory.ahead);
+  if (line === memory.line) {
+    memory.ahead += 1;
+    line = at(cursor + memory.ahead);
+  }
+  memory.line = line;
+  said.set(key, memory);
   return line;
 }
 
 /** For tests: forget what was said. */
 export function forgetLines(): void {
-  lastSaid.clear();
+  said.clear();
 }

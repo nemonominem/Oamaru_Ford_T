@@ -42,6 +42,18 @@ export const OPEN_AIR_SOUNDS: Readonly<Record<OpenAirSoundId, OpenAirSoundSpec>>
   whistle: { source: "a shepherd's whistle to his dog", variants: 3, loop: false, render: renderWhistle },
 };
 
+const rendered = new Map<string, Float32Array>();
+/** The samples of one variant: computed once, however many audio graphs ask (the game's, and each offline check). */
+function samplesOf(id: OpenAirSoundId, variant: number): Float32Array {
+  const name = `${id}/${variant}`;
+  let samples = rendered.get(name);
+  if (!samples) {
+    samples = OPEN_AIR_SOUNDS[id].render(variant);
+    rendered.set(name, samples);
+  }
+  return samples;
+}
+
 /** Everything a call may depend on, worked out once a frame. */
 export interface Air {
   sea: {
@@ -55,6 +67,8 @@ export interface Air {
   /** How rough the sea is: 0.45 in a flat calm, 1 in a fresh breeze, 1.3 in a gale. */
   seaState: number;
   rain: boolean;
+  /** Daylight, 0 to 1: the sun of the day and season where the weather gives it, the clock's otherwise. */
+  light: number;
   rhythm: StreetRhythm;
   here: Record<Place, number>;
   /** The dog barking at the car, as the traffic reports it. */
@@ -123,7 +137,8 @@ export const OPEN_AIR: readonly CallSpec[] = [
     sound: 'lap',
     every: [2.2, 4.8],
     chance: () => 0.9,
-    level: (a) => 0.12 * (0.6 + 0.4 * Math.min(1, a.seaState)) * near(a.sea.distM, LAP_REACH_M),
+    // Only where there are piles and a quay wall to lap against: the hill road hears the sea from below, as breakers.
+    level: (a) => 0.12 * (0.6 + 0.4 * Math.min(1, a.seaState)) * near(a.sea.distM, LAP_REACH_M) * a.here.harbour,
     cutoffHz: () => 6500,
     pan: (a, side) => (a.sea.around > 0.6 ? 0.8 * side : a.sea.pan + 0.3 * side),
     rate: [0.9, 1.12],
@@ -133,7 +148,7 @@ export const OPEN_AIR: readonly CallSpec[] = [
     name: 'a gull',
     sound: 'gull',
     every: [4, 13],
-    chance: (a) => a.rhythm.daylight * (a.rain ? 0.35 : 1) * (0.2 + 0.8 * near(a.sea.distM, 260)),
+    chance: (a) => a.light * (a.rain ? 0.35 : 1) * (0.2 + 0.8 * near(a.sea.distM, 260)),
     level: (a) => 0.02 + 0.07 * near(a.sea.distM, 140),
     cutoffHz: (a) => 2200 + 6000 * near(a.sea.distM, 140),
     pan: (a, side) => 0.5 * a.sea.pan + 0.7 * side,
@@ -169,7 +184,7 @@ export const OPEN_AIR: readonly CallSpec[] = [
     name: "a shepherd's whistle",
     sound: 'whistle',
     every: [35, 95],
-    chance: (a) => a.here.hill * Math.max(a.rhythm.work, 0.25 * a.rhythm.daylight),
+    chance: (a) => a.here.hill * Math.min(a.light, Math.max(a.rhythm.work, 0.25)),
     level: () => 0.03,
     cutoffHz: () => 4200,
     pan: (_, side) => 0.8 * side,
@@ -245,6 +260,8 @@ export interface OpenAirInput {
   weekday: string;
   windMps: number;
   raining: boolean;
+  /** Daylight from the sun of this day and season, 0 to 1; left out, the clock's daylight is used. */
+  sun?: number;
   surfaceAt: (x: number, z: number) => SurfaceType;
   /** The dog barking at the car, as the traffic reports it: how strongly (distance included), and from which side. */
   dog?: { strength: number; pan: number };
@@ -255,11 +272,13 @@ export function airFor(input: Omit<OpenAirInput, 'surfaceAt'>, water: Water): Ai
   const { x, z, yaw } = input.listener;
   // The driver's right, as streetSounds.ts has it.
   const side = water.dirX * -Math.cos(yaw) + water.dirZ * Math.sin(yaw);
+  const rhythm = streetRhythm(input.hour, input.weekday);
   return {
     sea: { distM: water.distM, pan: side * (1 - Math.max(0, 2 * water.around - 1)), around: water.around },
     seaState: seaStateFor(input.windMps),
     rain: input.raining,
-    rhythm: streetRhythm(input.hour, input.weekday),
+    light: input.sun ?? rhythm.daylight,
+    rhythm,
     here: placeWeights(x, z),
     dog: input.dog ?? { strength: 0, pan: 0 },
   };
@@ -308,7 +327,7 @@ export class OpenAir {
       this.buffers.set(
         id,
         Array.from({ length: spec.variants }, (_, v) => {
-          const samples = spec.render(v);
+          const samples = samplesOf(id, v);
           const buffer = ctx.createBuffer(1, samples.length, VOICE_SAMPLE_RATE);
           buffer.getChannelData(0).set(samples);
           return buffer;

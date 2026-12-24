@@ -2338,6 +2338,7 @@ export class ModelTAudioEngine {
           weekday: get1914CalendarInfo(env.dayOfYear).weekday,
           windMps: env.windMps,
           raining: env.weather === 'rainy',
+          sun: dayFactor,
           surfaceAt: (x, z) => getTerrainSample(x, z).surface,
           dog: { strength: spatial.dogBarkIntensity, pan: spatial.dogPan },
         },
