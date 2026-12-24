@@ -220,6 +220,16 @@ test('C-145: a figure is posed only on screen, gets lighter with distance and ga
   figures.present(near, 1, false); // A second camera in the same frame.
   assert.deepEqual(bone(ram, 'front_L_upper').quaternion.toArray().map((x) => x.toFixed(5)), pose.map((x) => x.toFixed(5)), 'two cameras, one step');
 
+  // Out of view its skeleton keeps no texture on the graphics card.
+  mesh.skeleton.computeBoneTexture();
+  figures.present(near, 1, false);
+  assert.ok(mesh.skeleton.boneTexture);
+  const away = cameraAt(8);
+  away.rotation.y += Math.PI;
+  away.updateMatrixWorld(true);
+  figures.present(away, 1, false);
+  assert.ok(!figures.report()[0].seen);
+  assert.equal(mesh.skeleton.boneTexture, null);
   const triangles = [8, 20, 50, 100].map((z) => (figures.present(cameraAt(z), 1, false), figures.report()[0]));
   assert.deepEqual(triangles.map((t) => t.tier), [0, 1, 2, 3]);
   assert.ok(triangles.every((t, i) => !i || t.triangles < triangles[i - 1].triangles));

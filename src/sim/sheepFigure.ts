@@ -616,14 +616,19 @@ export function createSheepFigures(
   const m = new THREE.Matrix4();
   const at = new THREE.Vector3();
   const sphere = new THREE.Sphere();
+  const inView = (e: Entry) => {
+    e.group.updateWorldMatrix(true, false);
+    return frustum.intersectsSphere(sphere.copy(REACH).applyMatrix4(e.group.matrixWorld));
+  };
   const present: DrawFollower = (camera, zoom, full) => {
     frustum.setFromProjectionMatrix(m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     for (const e of entries) {
-      e.seen = false;
-      if (!e.group.visible) continue; // The Race's ewe before the Race.
-      e.group.updateWorldMatrix(true, false);
-      sphere.copy(REACH).applyMatrix4(e.group.matrixWorld);
-      e.seen = frustum.intersectsSphere(sphere);
+      const wasSeen = e.seen;
+      // Not the Race's ewe before the Race.
+      e.seen = e.group.visible && inView(e);
+      // Each skeleton has a small texture on the graphics card; three.js makes it again when the sheep is next drawn.
+      if (wasSeen && !e.seen) e.mesh?.skeleton.dispose();
+      if (!e.group.visible) continue;
       const distance = at.setFromMatrixPosition(e.group.matrixWorld).distanceTo(camera.getWorldPosition(sphere.center)) * zoom;
       const tiers = DRAW_RULES.skinnedTiers;
       let tier = 0;
