@@ -54,7 +54,7 @@ Limits above were not moved. No page or console error in any run. "Miss" means o
 | T2b | pass, one miss | Day and night: nobody in the train, everybody left after it. `dray-2` jumps 1.54 m in 0.25 s at (-98.4, -137.1), day and night (C-148) |
 | T2c | pass | Deepest overlap with the train 0.011 m; the car gets away each time |
 | T2d | pass | Nobody stands after the train |
-| T3a | pass for walls, misses for open things | 24 of the 60 planned approaches read: stops at every wall, never gains speed, always leaves. The nose goes 0.15 to 0.41 m into open door leaves and sandwich boards, which are not solid (C-147) |
+| T3a | pass for walls, misses for open things | 136 approaches: stops at every wall, never gains speed, always leaves. The nose goes 0.15 to 0.41 m into open door leaves and sandwich boards, which are not solid (C-147) |
 | T3b | pass, one miss | Of about 260 hits on loose props, 9 left faster than 1.15 times the car's speed and one (milk churns, Quay) at 1.46. Knocked props are solid again after being put back: 12 of 12 over three laps, 9 of 9 after R in a race. The grid's own Restart button was not tried |
 | T3c | 2 misses in 12 runs | **Seed 2: 1.25 to 1.77 m inside the Steam Flour Mill's wall at (-75.2, -137.2). This is U-051.** Seed 10: held in the far south-west corner (-190, 222) (C-148) |
 | T3d | pass | |

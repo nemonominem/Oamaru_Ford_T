@@ -1,0 +1,62 @@
+# Temporary: the 24 Dec playtest (qa branch, runs/2026-12-24-m-playtest.md). Removed before any merge.
+name: playtest
+on:
+  push:
+    branches: [claude/playtest-fixes-yb4u3r]
+permissions:
+  contents: read
+concurrency:
+  group: playtest-${{ github.sha }}
+  cancel-in-progress: true
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: { shard: [0, 1, 2, 3, 4, 5] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - if: ${{ matrix.shard == 0 }}
+        run: npm run lint
+      - run: |
+          F=$(node -p "const f=require('./package.json').scripts.test.split(' ').filter((x)=>x.startsWith('tests/')); f.filter((_, i) => i % 6 === ${{ matrix.shard }}).join(' ')")
+          echo "PT FILES $F"
+          npx tsx --test --test-reporter=spec $F 2>&1 | tail -260
+        shell: bash -o pipefail {0}
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      m: ${{ steps.p.outputs.m }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: echo "m=$(jq -c . tools/playtest/plan.json)" >> "$GITHUB_OUTPUT"
+  play:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      max-parallel: 14
+      matrix:
+        t: ${{ fromJson(needs.plan.outputs.m).tests }}
+    name: ${{ matrix.t.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - if: ${{ matrix.t.ref != '' }}
+        run: git fetch -q origin ${{ matrix.t.ref }} && git checkout FETCH_HEAD -- src public && git log -1 --format='PT REF %h %s' FETCH_HEAD
+      - run: node tools/playtest/expose.mjs && npm run build
+      - run: |
+          npm install --no-save --no-audit --no-fund playwright@1
+          npx playwright install --with-deps chromium
+      - run: |
+          npx vite preview --port 4173 --strictPort &
+          for i in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && break; sleep 1; done
+          timeout 660 npx tsx tools/playtest/run.mjs
+        env: ${{ matrix.t.env }}
