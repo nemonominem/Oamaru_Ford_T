@@ -17,4 +17,13 @@ if which=='jam':
 if which=='last':
     t('calls'); t('people',CASE='figures',WHAT='people'); t('carts',CASE='figures',WHAT='carts'); t('sheep',CASE='figures',WHAT='sheep'); t('tiles-thames',CASE='tiles',ROUTE='thames'); t('tiles-harbour',CASE='tiles',ROUTE='harbour')
     t('race-fair',CASE='race',STYLE='fair',MPH=24); t('quiet-crossing',CASE='quiet',SPOT='crossing'); t('crossing-watch',CASE='crossing',PART='watch'); t('lap-night',CASE='lap',VAR='night'); t('lap-snow',CASE='lap',VAR='snow'); t('house')
+if which=='fin':
+    t('quiet-crossing',CASE='quiet',SPOT='crossing'); t('crossing-watch',CASE='crossing',PART='watch'); t('lap-day',CASE='lap',VAR='day'); t('lap-night',CASE='lap',VAR='night'); t('race-fair',CASE='race',STYLE='fair',MPH=24); t('race-rough',CASE='race',STYLE='rough')
+    t('calls'); t('tiles-thames',CASE='tiles',ROUTE='thames'); t('tiles-harbour',CASE='tiles',ROUTE='harbour'); t('carts',CASE='figures',WHAT='carts')
+if which=='jam2':
+    t('quiet-crossing',CASE='quiet',SPOT='crossing'); t('crossing-watch',CASE='crossing',PART='watch'); t('lap-day',CASE='lap',VAR='day'); t('race-fair',CASE='race',STYLE='fair',MPH=24); t('race-rough',CASE='race',STYLE='rough'); t('quiet-harbour',CASE='quiet',SPOT='harbour'); t('wild-2',CASE='wild',SEED=2)
+if which=='prog':
+    t('programs',CASE='programs'); t('people',CASE='figures',WHAT='people')
+if which=='end':
+    t('lap-day',CASE='lap',VAR='day'); t('lap-rain',CASE='lap',VAR='rain'); t('race-fair',CASE='race',STYLE='fair',MPH=24); t('people',CASE='figures',WHAT='people'); t('programs',CASE='programs')
 json.dump({"tests":T},open('/tmp/pt/plan.json','w'),indent=1)

@@ -56,6 +56,7 @@ async function lap(g, test, opts, laps = 1, maxS = 420) {
     const info = await pilot(g.last, 0.1);
     const s = await g.step(6, Math.round(t * 10) % 5 === 0);
     w.see(g, s, { t });
+    if (s.z < -126 && s.x > -114 && Math.round(t * 10) % 4 === 0) log('NEAR', { t, x: s.x, z: s.z, yaw: s.yaw, v: s.v, lane: info.lane, err: info.err, keys: [...g.held].join('+') });
     const d = projectToCircuitLoop(s.x, s.z).dist;
     let dd = d - d0; if (dd > 600) dd -= TOTAL_CIRCUIT_LEN; if (dd < -600) dd += TOTAL_CIRCUIT_LEN;
     gone += dd; d0 = d;
@@ -403,6 +404,10 @@ const cases = {
     await g.keys([]); const h1 = await g.ev(() => window.__oamaruQa.raceHealth()); const rows = h1.map((e) => [e.id, e.progress - (h0.find((b) => b.id === e.id)?.progress ?? 0), e.speed]);
     log('T5b', { test, card, t, rows, longStops: [...long].filter(([, v]) => v.s > 15), pile, longest, ...w.sum() }); for (const [id, v] of long) if (v.s > 45) miss(test, 'rival stands over 45 s', { id, ...v }); if (pile.s > 30) miss(test, 'pile-up over 30 s', pile); if (card === null) miss(test, 'no finish card', { t, x: g.last.x, z: g.last.z });
     await g.end(test);
+  },
+  async programs() {
+    const g = await boot(); await g.place({ x: -105, z: -26, yaw: Math.PI, hour: 9 }); await g.pic('programs');
+    const p = await g.ev(() => window.__pt.renderer.info.programs.map((q) => [q.name, q.usedTimes, q.cacheKey.split(',').filter((t) => t.length < 40).join(',')])); for (const q of p) console.log('PT PROG ' + JSON.stringify(q)); await g.end('programs');
   },
   /** T5c */
   async quiet() {

@@ -26,6 +26,31 @@ jobs:
           echo "PT FILES $F"
           npx tsx --test --test-reporter=spec $F 2>&1 | tail -260
         shell: bash -o pipefail {0}
+  budget:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix: { only: ['thames-n-1300', 'thames-n-0900,thames-n-1900', 'thames-rain-1500,harbour-1700'] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund && npm install --no-save --no-audit --no-fund playwright@1 && npx playwright install --with-deps chromium > /dev/null
+      - run: |
+          npm run build > /dev/null; (npx vite preview --port 4173 --strictPort > /dev/null 2>&1 &); sleep 4
+          REFSHOTS_ONLY=${{ matrix.only }} BASE_URL=http://localhost:4173 REFSHOTS_LOG=1 REFSHOTS_BASELINE=tools/visual/budget-baseline.json node tools/visual/refshots.mjs 2>&1 | cut -c1-900
+        shell: bash -o pipefail {0}
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund && npm install --no-save --no-audit --no-fund playwright@1 && npx playwright install --with-deps chromium > /dev/null
+      - run: npm run build > /dev/null; (npx vite preview --port 4173 --strictPort > /dev/null 2>&1 &); sleep 4; BASE_URL=http://localhost:4173 npm run test:smoke 2>&1 | cut -c1-600 | tail -150
+        shell: bash -o pipefail {0}
   plan:
     runs-on: ubuntu-latest
     outputs:

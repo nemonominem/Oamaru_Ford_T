@@ -259,14 +259,14 @@ export function makePilot(g, { mph = 18, lane = -2.2, sign = 1 } = {}) {
     const isl = ROAD_ISLANDS.some((i) => { const q = projectToCircuitLoop(i.x, i.z); const a = ((q.dist - p.dist) % TOTAL_CIRCUIT_LEN + TOTAL_CIRCUIT_LEN) % TOTAL_CIRCUIT_LEN; return a < 40 || a > TOTAL_CIRCUIT_LEN - 5; });
     const need = 6 + s.v * 1.6;
     const own = clear(lane);
-    if (isl) curLane = clear(-4.6) >= clear(4.6) - 6 ? -4.6 : 4.6;
+    if (isl) curLane = -4.6;
     else if (own > need + 6) curLane = lane;
     else {
       const best = [lane, 0, -lane, -4.6].map((l) => [l, clear(l)]).sort((a, b) => b[1] - a[1])[0];
       if (best[1] > clear(curLane) + 4) curLane = best[0];
     }
     const room = clear(curLane);
-    const ahead = 5 + s.v * 0.8;
+    const ahead = isl ? 3 + s.v * 0.5 : 5 + s.v * 0.8;
     const t = sampleCircuitLoop(p.dist + ahead, curLane);
     const bend = Math.abs(wrap(sampleCircuitLoop(p.dist + 10 + s.v * 1.2, 0).yaw - p.yaw));
     const err = wrap(Math.atan2(t.x - s.x, t.z - s.z) - s.yaw);

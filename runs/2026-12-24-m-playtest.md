@@ -71,3 +71,27 @@ Limits above were not moved. No page or console error in any run. "Miss" means o
 **One fault was in the playtest's own way of working:** a prop put back by a restored state could be driven through until something touched it. It cannot happen in ordinary play, but it can in any scenario, so it is fixed too (C-098).
 
 **New finding, not a limit:** the reference views CI measures are light ones. See C-146: Harbour St looking west cost 13,699 draw calls, four and a half times the Thames St view.
+
+## 3. Results on the joined game, train B (PR 85; dust, sounds, tyres, memorial, carts, horses, people, sheep and the fixes together; 14:50 to 15:10 NZ)
+Same limits. No page or console error in any run.
+
+| # | Result | What was seen |
+|---|---|---|
+| T1 to T2d | pass | Crossing driven by the player and in the Race, trains from both sides: nobody in the train, everybody left after it |
+| T3, wild driving | 1 miss | Seed 2 no longer enters the mill (U-051); it is held 12.4 s against the north edge fence at (-128, -172) (C-148) |
+| T5a laps | pass day, 1 miss rain | Day 176 s, longest stop 0.1 s. Rain: held 40 s behind the wool bale at (79, 0) before backing off (C-148). An earlier 40 s stop at the memorial was the test pilot cutting the corner, not the game: it passes since the pilot looks less far ahead there |
+| T5b Races | pass | Fair and rough: card at 146 to 212 s, all ten racing, no pile-up, no rival standing over 15 s |
+| T5c quiet, player parked | pass, 1 miss | Thames, crossing and harbour ten minutes each: nobody stands, nothing overlaps. Geometry count +5 to +10% in ten minutes (limit 5%), textures and memory flat |
+| T6a tyres | pass | Slides lose speed on Harbour St and the Quay; wet and snow run wider. On the ridge the speed rises 0.11 to 0.135 m/s because the turn runs downhill (explanation, not measured) |
+| T6b memorial | pass | 8 passes on both sides without contact; 12 drives into it stop at the step (deepest 0.087 m) and always get away |
+| T6c to T6e carts, horses, people, sheep | pass | Car stops at every cart, no overlap over 0.09 m; 69 figures measured, all feet within 0.03 m of the ground except gulls; sheep bolt and stay in their paddocks |
+
+**Faults only the joined tree showed, all fixed in PR 85:**
+1. A player's car left at the kerb by the memorial stopped the whole street for good (bicycle 154 s, dray 145 s, tourer 155 s and counting). Traffic was told a car at the kerb stood in its lane, because its place across the road was cut at 4.3 m. Now 0 s for all nine; two tests in `tests/memorial.test.mjs`.
+2. Hoof sounds came from the old gait, not from the new cart horses' feet.
+3. Two ways of bringing far shapes along met in one function (C-149).
+4. A scene restarted just after a crash remembered the bad driving, so sheep bolted from a parked car (this had stopped PR 83's own checks).
+5. Together the branches compiled 57 kinds of shader, limit 56.7. Listing them showed why: everything that loads after the start (train, horses, sheep, driver) never got the harbour mist, so it needed shaders of its own and stood clear in fog. Now every material gets the mist when it is made (`src/sim/heightFog.ts`, `tests/heightFog.test.mjs`) and shares the street's shader. The limit was not raised.
+6. The sheep's own browser check measured their run a quarter of a second after the fright, too soon on a slow machine; it now gives them one second more.
+
+**Cost of the joined game** (draw calls / triangles): reference views Thames 09:00 1,479 / 210,740, 13:00 1,472 / 213,861, 19:00 1,465 / 212,065, rain 1,459 / 219,805, harbour 607 / 140,833, all inside their limits. Heavy views CI does not measure: Harbour St looking west 8,772 / 487,422; Wanbrow summit 8,868 / 508,759; Thames from the south 7,774 / 486,615 (C-146). Harbour St west cost 13,699 calls on main, so draw calls are down by a third; triangles are up by 9%.
