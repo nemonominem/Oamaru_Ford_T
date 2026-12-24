@@ -1,5 +1,7 @@
 # PENDING: queue for the shared docs (SKILL.md §2a)
 
+**READ FIRST, 25 Dec 09:16 pass (coordinator, 24 Dec 19:45): never push to the branches of PR 92 and PR 97.** Test results on those PRs wake old Fable sessions on Gilles's plan, which he ruled out on 24 Dec. Start new branches from their last commits (PR 92: bb07765, PR 97: 3d523b7), open new PRs, and close 92 and 97 last with a pointer to the new ones. PR 92's handover is line Q in /mnt/project-files/daily-pass/train-c-handins.md. Also read main's test run on 7f4f173 (after PR 96, railway rails); if red, revert by PR. (Read 24 Dec 19:47 by thread G: green, run 51522802266.)
+
 Use this only when AI Studio cannot be reached. Do NOT give items real C-/U-/H- IDs here: use P-1, P-2, ... The next run that reaches AI Studio assigns real IDs from the AI Studio files, writes everything in one save, replaces P- IDs in SCHEDULE.md, logs the mapping in its run log, and empties the queue below (keeping this header).
 
 Item template:

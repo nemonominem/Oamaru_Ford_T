@@ -18,3 +18,11 @@
 - Plaque: Grave was a master at Waitaki Boys' High School when he raised the money (Culture Waitaki 100658, Heritage NZ List 2273).
 - Crash again at 25 mph on both engines: nose at the step, z -131.60.
 - Picture: /mnt/project-files/troopers-memorial-2026-12-24/lamps.jpg.
+
+## Evening: corrections and the lion (PR #99, main 423341e, ~19:52 NZ)
+
+- Gilles, 19:32 and 19:33 NZ: "Something is off", "The lion looks odd.", "Made need flow+meshy".
+- Faults found beside the postcard: the front lamps' glass was yellow by day (it borrowed the street lamps' material); piers 0.5 m wide, about 0.4 m on the card; no sloping stone under the dark block; the lion's face long like a dog's. The first three are corrected, the lion only in part.
+- 5,666 triangles, two draw calls (stone, lion).
+- The lion: brief and reference in staged/memorial-lion-2026-12-24/, made in the 21:16 run, fitted later (P-41).
+- Picture: /mnt/project-files/troopers-memorial-2026-12-24/postcard-and-game-evening.jpg.
