@@ -7,7 +7,9 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # A newer push replaces a pull request's run. A merge on main has a group of its own, because GitHub drops all but the newest
+  # waiting run of a group, and every merge must keep its verdict.
+  group: ci-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: true
 
 permissions:

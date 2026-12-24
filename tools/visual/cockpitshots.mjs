@@ -178,3 +178,4 @@ if (process.env.COCKPIT_LOG) {
 }
 await browser.close();
 console.log(JSON.stringify({ shots: shots.map((s) => s.file), errors }, null, 1));
+process.exit(errors.length ? 1 : 0);
