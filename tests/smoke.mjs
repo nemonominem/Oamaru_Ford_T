@@ -392,6 +392,13 @@ try {
     await page.evaluate(() => window.__oamaruQa.stepSim(2, 1 / 60));
     await logShot('10-u059-quay-cockpit');
     const onCurve = hasShunter ? await page.evaluate(() => window.__oamaruQa.shunter()) : null;
+    // C-158: the same view with the train back in the yard: the rails must read in the dark setts, all the way round.
+    if (hasShunter) await page.evaluate(() => window.__oamaruQa.placeShunter(30));
+    await page.evaluate(() => window.__oamaruQa.stepSim(4, 1 / 60));
+    await logShot('10-c158-quay-rails-cockpit');
+    await page.keyboard.press('Digit2');
+    await page.evaluate(() => window.__oamaruQa.stepSim(2, 1 / 60));
+    await logShot('10-c158-quay-rails-chase');
     // 2. On the wharf, shunter alongside, looking back to town.
     res = await page.evaluate(() => window.__oamaruQa.loadScenario('wharf-head-out'));
     if (res && res.ok === false) throw new Error(`loadScenario wharf-head-out: ${res.error}`);
