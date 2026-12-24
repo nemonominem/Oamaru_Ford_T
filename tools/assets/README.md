@@ -11,6 +11,7 @@ Pipeline started December 2026 (ISSUES.md C-095). What to build next, budgets an
 | `passenger-lady-1914` | `organic` (generated mesh, skinned, clips idle/walk/sit/sitLap/sitHoldHat) | the lady passenger, seated and waiting, via `src/sim/skinnedFigure.ts` (P-12) |
 | `loco-nzr-f-1914` | `loco_tank` (nodes: body, axle_0..2, rod_L/R, conrod_L/R, crosshead_L/R) | the harbour shunter, wheels and motion driven by `src/sim/railStock.ts` (U-060) |
 | `wagon-nzr-l-{wool,grain,coal}-1914` | `wagon_four_wheel` (nodes: body, axle_0..1) | the three wagons behind it |
+| `street-worker-1914`, `street-worker-1914-lod1` | `organic` (generated mesh, skinned, clips idle/walk/sit; one skeleton for both) | not yet mounted: street bystander, working man |
 
 ## Data path
 

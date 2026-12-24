@@ -1,0 +1,27 @@
+{
+  "id": "street-worker-1914",
+  "generator": "Meshy 7.5 Flagship, image to 3D, Ultra 2K, texture on",
+  "licence": "Private (Meshy paid plan at generation; no attribution required)",
+  "inputImage": "tools/assets/sources/street-worker-1914/input.jpg (Google Flow, Nano Banana 3)",
+  "raw": {
+    "file": "Meshy_AI_The_Working_Gentleman_20261224_texture.glb",
+    "bytes": 29557972,
+    "sha256": "1b70d28638bdb1f24bba4e04315eac6bacec5dfd819d09f9b45697f0c135a325",
+    "triangles": 674250,
+    "texture": [
+      2048,
+      2048
+    ]
+  },
+  "prep": {
+    "forward": "-Y",
+    "triangles": 20000,
+    "blender": "5.3.1"
+  },
+  "source": {
+    "file": "source.glb",
+    "bytes": 690812,
+    "sha256": "1ff03c82dfcb1d4e9fac132102575a53fad06e57e49eddee2b91cdbf3bca8f0c"
+  },
+  "note": ""
+}

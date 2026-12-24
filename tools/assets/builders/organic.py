@@ -229,8 +229,39 @@ def _corner_to_point_colour(obj) -> None:
     me.color_attributes.active_color = dst
 
 
-def prepare(spec: dict, height: float) -> bpy.types.Object:
-    """Steps 1-3 for every kind: load and check the source, scale to `height` with the lowest point on the ground
+def _reground(obj) -> None:
+    """Put the lowest vertex back on the ground: a second decimation can lift a sole by a few millimetres."""
+    zmin = min(v.co.z for v in obj.data.vertices)
+    obj.data.transform(Matrix.Translation((0, 0, -zmin)))
+    obj.data.update()
+
+
+def _vertex_colours(obj) -> list:
+    """(position, colour) of every vertex, its face corners averaged."""
+    acc = {}
+    src = obj.data.color_attributes["Color"].data
+    for li, lp in enumerate(obj.data.loops):
+        c, a = src[li].color, acc.setdefault(lp.vertex_index, [0.0, 0.0, 0.0, 0])
+        a[0] += c[0]; a[1] += c[1]; a[2] += c[2]; a[3] += 1
+    return [(obj.data.vertices[i].co.copy(), (a[0] / a[3], a[1] / a[3], a[2] / a[3], 1.0)) for i, a in sorted(acc.items())]
+
+
+def _colours_from(obj, fine: list) -> None:
+    """Give each vertex the colour of the nearest vertex of the finer mesh. A hard decimation blends the colours
+    of the faces it merges, which smears a white shirt over a dark waistcoat."""
+    from mathutils.kdtree import KDTree
+    kd = KDTree(len(fine))
+    for i, (co, _) in enumerate(fine):
+        kd.insert(co, i)
+    kd.balance()
+    col = [fine[kd.find(v.co)[1]][1] for v in obj.data.vertices]
+    dst = obj.data.color_attributes["Color"].data
+    for li, lp in enumerate(obj.data.loops):
+        dst[li].color = col[lp.vertex_index]
+
+
+def prepare(spec: dict, height: float, triangles: int | None = None) -> bpy.types.Object:
+    """Steps 1-3 for every kind (`triangles` overrides organic.targetTriangles): load and check the source, scale to `height` with the lowest point on the ground
     and the feet (or hooves) centred, weld, decimate, smooth shading, one object named "body"."""
     o = spec["organic"]
     obj = _load(spec)
@@ -247,7 +278,7 @@ def prepare(spec: dict, height: float) -> bpy.types.Object:
     bm.to_mesh(obj.data)
     bm.free()
     obj.data.validate()
-    _decimate(obj, o.get("targetTriangles", 8500))
+    _decimate(obj, triangles or o.get("targetTriangles", 8500))
     # Smooth shading with no custom split normals, so the export shares one vertex per position.
     bpy.ops.object.select_all(action="DESELECT")
     obj.select_set(True)
@@ -319,7 +350,11 @@ def build(spec: dict):
         return build_quadruped(spec)
     h = o["height"]
     sy = h / 1.72
-    obj = prepare(spec, h)
+    # Street people come in two sizes (near and distance) from one source. organic.rigTriangles measures the
+    # skeleton on the same mid-size mesh for both, then decimates to targetTriangles, so their bones are identical
+    # and one animation state can drive either. Without it the skeleton is measured on the final mesh, as before.
+    rig_tris = o.get("rigTriangles")
+    obj = prepare(spec, h, rig_tris)
 
     # Skeleton: figure.py's bones, arms along the measured A-pose.
     J = _measure_shoulders(obj, joints(h), h)
@@ -327,6 +362,12 @@ def build(spec: dict):
     for s in ("L", "R"):
         wr, el = _measure_arm(obj, J, s, h)
         A[f"wrist_{s}"], A[f"elbow_{s}"] = tuple(wr), tuple(el)
+    if rig_tris:
+        fine = _vertex_colours(obj)
+        _decimate(obj, o.get("targetTriangles", 8500))
+        _reground(obj)
+        if o.get("nearestColours"):
+            _colours_from(obj, fine)
     bones = [
         ("root", None, J["root"], (0, 0, 0.15)),
         ("hips", "root", J["hips"], J["spine"]),

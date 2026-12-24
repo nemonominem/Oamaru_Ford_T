@@ -396,6 +396,68 @@
         "lie",
         "walk"
       ]
+    },
+    "street-worker-1914-lod1": {
+      "id": "street-worker-1914-lod1",
+      "spec": "tools/assets/specs/street-worker-1914-lod1.json",
+      "output": "public/models/street-worker-1914-lod1.glb",
+      "triangles": 850,
+      "bytes": 87852,
+      "sha256": "7474a2d2ae9263e99e2012e67c299cc794ac984c1473ff82bfcf5f31b9115d45",
+      "boundsMin": [
+        -0.2433,
+        -0.0,
+        -0.1759
+      ],
+      "boundsMax": [
+        0.2447,
+        1.7373,
+        0.1547
+      ],
+      "materials": [
+        "body"
+      ],
+      "nodes": {
+        "body": 850
+      },
+      "blender": "5.3.1",
+      "bones": 20,
+      "animations": [
+        "idle",
+        "sit",
+        "walk"
+      ]
+    },
+    "street-worker-1914": {
+      "id": "street-worker-1914",
+      "spec": "tools/assets/specs/street-worker-1914.json",
+      "output": "public/models/street-worker-1914.glb",
+      "triangles": 2950,
+      "bytes": 159400,
+      "sha256": "90dc757645ea3d0ddce26b8d466851bb4513d93fab61bed9b8b38c6034024c46",
+      "boundsMin": [
+        -0.244,
+        0.0,
+        -0.1749
+      ],
+      "boundsMax": [
+        0.2444,
+        1.7401,
+        0.1518
+      ],
+      "materials": [
+        "body"
+      ],
+      "nodes": {
+        "body": 2950
+      },
+      "blender": "5.3.1",
+      "bones": 20,
+      "animations": [
+        "idle",
+        "sit",
+        "walk"
+      ]
     }
   }
 }
