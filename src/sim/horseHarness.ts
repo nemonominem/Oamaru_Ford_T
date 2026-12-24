@@ -17,6 +17,7 @@
  *
  * Frames (metres, horse standing at rest): 'body' is up, forward; 'head' is out of the face, down the face. Side is +X, the horse's left.
  */
+import { CART_JOINT } from './cartKinds';
 import type { Vec3 } from './horseGait';
 
 type P2 = readonly [number, number];
@@ -119,14 +120,15 @@ interface OverLine {
 type Part = Ring | Strap | Collar | Plate | Disc | Line | OverLine;
 
 /**
- * Where horse and cart meet, on the horse's left, in the horse's frame (right side mirrored). The shafts lie at x 0.39, y 0.96, from
- * z -1.62 to 0.38; the hooks are on their outer faces. `reins` is where a driver on the bench holds them; an empty cart ties
- * them to its front board.
+ * Where horse and cart meet, on the horse's left, in the horse's frame (right side mirrored). The shafts come from CART_JOINT
+ * (cartKinds.ts); the hooks are on their outer faces. `reins` is where the carter holds them, or where an empty cart ties them:
+ * the hand bones are put there.
  */
+const HOOK = { x: CART_JOINT.shaftX + 0.033, y: CART_JOINT.shaftY + 0.015 };
 export const HARNESS_JOINTS = {
-  draught: { bone: 'cart', at: [0.425, 0.975, 0.02] },
-  shaftProp: { bone: 'cart', at: [0.405, 0.99, 0.17] },
-  breeching: { bone: 'cart', at: [0.42, 0.975, -0.14] },
+  draught: { bone: 'cart', at: [HOOK.x, HOOK.y, 0.02] },
+  shaftProp: { bone: 'cart', at: [CART_JOINT.shaftX + 0.015, CART_JOINT.shaftY + 0.03, 0.17] },
+  breeching: { bone: 'cart', at: [HOOK.x, HOOK.y, -0.14] },
   reins: { bone: 'hand', at: [0, 0, 0] },
 } as const satisfies Record<string, { bone: 'cart' | 'hand'; at: Vec3 }>;
 

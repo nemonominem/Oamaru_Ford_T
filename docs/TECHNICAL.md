@@ -108,7 +108,7 @@ Distances are measured at the 50 degree driving view and stretched when a camera
 **Adding something new.**
 
 1. Map-wide repeated things: one `InstancedMesh` added to the world group before the `tileInstances(group)` call at the end of `buildOamaruWorld()`. Nothing else to do. If its matrices change every frame, set `frustumCulled = false`; it then stays whole.
-2. A figure, animal, cart or stand: add it to the traffic group while the traffic is built. It gets the tiers by itself. Build round parts from three.js spheres, cylinders, cones and tori, which have a coarser version; other shapes only lose small parts.
+2. A figure, animal, cart or stand: add it to the traffic group while the traffic is built. It gets the tiers by itself. Build round parts from three.js spheres, cylinders, cones and tori, which have a coarser version; other shapes only lose small parts. A shape merged from many pieces into one mesh brings its own far versions through `setFarShapes()`, built to the tier's two limits (the carts do: `cartGeometry.ts`, C-140).
 3. A skinned figure with thousands of triangles: make its shapes once with `skinShapes()` and add `{ mesh, shapes }` to the list the traffic hands over as `tieredSkins`. It may join late, when its model has loaded.
 4. Label it with `tagKind()` and read its cost in the reference-shot log.
 
@@ -128,7 +128,7 @@ Three modules with one job each; the first two are plain numbers and run in Node
 | `src/sim/horseHarness.ts` | `HARNESS`, one table of the parts, and `HARNESS_JOINTS`, where they meet the cart | A part is described by where it lies on the body and is laid on the skin by casting rays. It takes the bone weights of the skin under it, so it moves with the horse and needs no animation of its own |
 | `src/sim/harnessedHorse.ts` | The model's bones, head, neck and tail, coats, the code-built horse until the model has loaded | `move()` on the simulation tick notes speed and time; `drawFrame()` poses the horses near the camera from where their carts are drawn. The simulation never reads a pose |
 
-**The joint with a cart.** The horse's origin is on the ground between its hooves, 1.72 m ahead of the cart's (brewery dray 1.82). In the horse's frame the shafts lie at x +-0.39, y 0.96, from z -1.62 to 0.38. The chains end on two hooks and a prop on each shaft; the reins end wherever `setReins()` puts them. These ends hang on three extra bones that stand still in the cart, so horse and cart stay joined in any pose. A new cart keeps to the shaft figures and calls `setReins()`.
+**The joint with a cart** is `CART_JOINT` in `cartKinds.ts` (C-140), read by both sides: the horse's origin is on the ground between its hooves, 1.72 m ahead of the cart's, and the shafts run beside it at x +-0.39, y 0.96. The chains end on two hooks and a prop on each shaft (`HARNESS_JOINTS`); the reins end wherever `setReins()` puts them, for a carter in his hands (`seatCarter()` in `oamaruTraffic.ts`). These ends hang on three extra bones that stand still in the cart, so horse and cart stay joined in any pose. A new kind of cart needs nothing from the horse.
 
 **Gait.** The drays travel at 2.45 to 3.1 m/s. At a walk that takes 2.6 strides a second, so a cart horse walks below 1.6 m/s and trots above 1.9 m/s, with strides of 1.2 and 1.9 m. Changing pace changes stride, timing and order together over 0.8 s. A horse that stops finishes its step and squares up.
 

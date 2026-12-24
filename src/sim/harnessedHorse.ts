@@ -20,8 +20,7 @@ import { recolourCoat } from './skinnedFigure';
  * and poses the horses near that camera, from where their carts are drawn. So nothing here can change the simulation, a cart
  * shoved by a crash takes its horse's planted hooves out from under it as it should, and far horses cost nothing.
  *
- * The joint with a cart: the horse's origin is on the ground between its hooves; the cart's shafts lie at x +-0.39, y 0.96 and reach
- * from z -1.62 to 0.38 in this frame (HARNESS_JOINTS).
+ * The joint with a cart is CART_JOINT (cartKinds.ts), read by both sides; HARNESS_JOINTS says where the chains hook on.
  */
 export interface HarnessedHorse {
   /** Put this in the cart, on the ground, facing +Z. */
