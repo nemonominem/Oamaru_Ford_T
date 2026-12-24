@@ -1,0 +1,856 @@
+{
+  "group": "B",
+  "lines": {
+    "talk.weather": {
+      "gentleman": [
+        {
+          "t": "I did not look for {weather_now} {daypart}, I confess.",
+          "part": "open"
+        },
+        {
+          "t": "Not a cloud from here to the cape {daypart}.",
+          "part": "open",
+          "when": {
+            "weather": [
+              "sunny"
+            ]
+          }
+        },
+        {
+          "t": "It has set in for the whole of {weekday}, I fear.",
+          "part": "open",
+          "when": {
+            "weather": [
+              "rainy"
+            ]
+          }
+        },
+        {
+          "t": "Quite so. We must take {weather_now} as it comes.",
+          "part": "reply"
+        },
+        {
+          "t": "Hold on to your hat and say nothing, that is my rule.",
+          "part": "reply",
+          "when": {
+            "weather": [
+              "windy"
+            ]
+          }
+        },
+        {
+          "t": "A good fire and a pot of tea will mend it.",
+          "part": "reply",
+          "when": {
+            "weather": [
+              "rainy",
+              "snowy"
+            ]
+          }
+        }
+      ],
+      "lady": [
+        {
+          "t": "{Weather_now}, and on a {weekday} too.",
+          "part": "open"
+        },
+        {
+          "t": "Good drying weather, I will say that for it.",
+          "part": "open",
+          "when": {
+            "weather": [
+              "sunny",
+              "windy"
+            ]
+          }
+        },
+        {
+          "t": "That is twice I have chased my hat this {weekday}.",
+          "part": "open",
+          "when": {
+            "weather": [
+              "windy"
+            ]
+          }
+        },
+        {
+          "t": "My boots will never be the same again.",
+          "part": "open",
+          "when": {
+            "weather": [
+              "rainy",
+              "snowy"
+            ]
+          }
+        },
+        {
+          "t": "{Weekday} always did bring us {weather_now}.",
+          "part": "reply"
+        },
+        {
+          "t": "I brought my umbrella, so it will stay dry now.",
+          "part": "reply",
+          "when": {
+            "weather": [
+              "cloudy"
+            ]
+          }
+        },
+        {
+          "t": "Keep a good fire in and it may snow all it likes.",
+          "part": "reply",
+          "when": {
+            "weather": [
+              "snowy"
+            ]
+          }
+        }
+      ],
+      "farmer": [
+        {
+          "t": "Either {weather_now} suits the paddocks or it does not.",
+          "part": "open"
+        },
+        {
+          "t": "Fine enough, but the ground wants a drop of rain.",
+          "part": "open",
+          "when": {
+            "weather": [
+              "sunny"
+            ]
+          }
+        },
+        {
+          "t": "The paddocks wanted it, I will not complain.",
+          "part": "open",
+          "when": {
+            "weather": [
+              "rainy"
+            ]
+          }
+        },
+        {
+          "t": "Hard on the stock up country, a fall like this.",
+          "part": "open",
+          "when": {
+            "weather": [
+              "snowy"
+            ]
+          }
+        },
+        {
+          "t": "Aye. I have seen worse than {weather_now}, and better.",
+          "part": "reply"
+        },
+        {
+          "t": "By {weekday} night it will come to nothing or pour. One of the two.",
+          "part": "reply",
+          "when": {
+            "weather": [
+              "cloudy"
+            ]
+          }
+        },
+        {
+          "t": "Blows the cobwebs out, and the hat off after them.",
+          "part": "reply",
+          "when": {
+            "weather": [
+              "windy"
+            ]
+          }
+        }
+      ],
+      "working_man": [
+        {
+          "t": "No stopping work for {weather_now}, more is the pity.",
+          "part": "open"
+        },
+        {
+          "t": "Grey as a slate roof {daypart}, and no rain in it yet.",
+          "part": "open",
+          "when": {
+            "weather": [
+              "cloudy"
+            ]
+          }
+        },
+        {
+          "t": "It comes round every corner looking for you.",
+          "part": "open",
+          "when": {
+            "weather": [
+              "windy"
+            ]
+          }
+        },
+        {
+          "t": "Well, {weather_now} pays the same wage as any other.",
+          "part": "reply"
+        },
+        {
+          "t": "Aye, and us with a day's work to spoil it.",
+          "part": "reply",
+          "when": {
+            "weather": [
+              "sunny"
+            ]
+          }
+        },
+        {
+          "t": "I was wet through before I reached the corner.",
+          "part": "reply",
+          "when": {
+            "weather": [
+              "rainy"
+            ]
+          }
+        },
+        {
+          "t": "It will be slush by tomorrow, you mark me.",
+          "part": "reply",
+          "when": {
+            "weather": [
+              "snowy"
+            ]
+          }
+        }
+      ],
+      "old_woman": [
+        {
+          "t": "My bones told me of {weather_now} two days back.",
+          "part": "open"
+        },
+        {
+          "t": "It cannot make up its mind, that sky.",
+          "part": "open",
+          "when": {
+            "weather": [
+              "cloudy"
+            ]
+          }
+        },
+        {
+          "t": "Snow in town on a {weekday}. I have not seen the like in years.",
+          "part": "open",
+          "when": {
+            "weather": [
+              "snowy"
+            ]
+          }
+        },
+        {
+          "t": "At my age, dear, {weather_now} is no surprise.",
+          "part": "reply"
+        },
+        {
+          "t": "It will not last past {weekday}, dear. It never does.",
+          "part": "reply",
+          "when": {
+            "weather": [
+              "sunny"
+            ]
+          }
+        },
+        {
+          "t": "The tanks will fill, at any rate.",
+          "part": "reply",
+          "when": {
+            "weather": [
+              "rainy"
+            ]
+          }
+        },
+        {
+          "t": "Mild enough, I grant you. I shall keep my shawl on all the same.",
+          "part": "reply",
+          "when": {
+            "weather": [
+              "sunny",
+              "cloudy"
+            ]
+          }
+        }
+      ]
+    },
+    "talk.trade": {
+      "farmer": [
+        {
+          "t": "No {weekday} goes by but somebody tells me wool is finished.",
+          "part": "open"
+        },
+        {
+          "t": "Wool is holding up, they tell me at {place_far}, and long may it.",
+          "part": "open"
+        },
+        {
+          "t": "The oats are in stook and standing well, touch wood.",
+          "part": "open",
+          "when": {
+            "season": [
+              "summer",
+              "autumn"
+            ]
+          }
+        },
+        {
+          "t": "The Tuesday sale at Waiareka will tell us what a wether is worth.",
+          "part": "open"
+        },
+        {
+          "t": "Sale day at Waiareka today. Half the district will be there.",
+          "part": "open",
+          "when": {
+            "day": [
+              "tuesday"
+            ]
+          }
+        },
+        {
+          "t": "They were saying as much down by {place_far}.",
+          "part": "reply"
+        },
+        {
+          "t": "It will be a different story by {weekday} week, you watch.",
+          "part": "reply"
+        },
+        {
+          "t": "Aye, well. The bank will have its say first.",
+          "part": "reply"
+        },
+        {
+          "t": "Maybe so. I have been wrong about trade before.",
+          "part": "reply"
+        },
+        {
+          "t": "Harvest will settle it one way or the other.",
+          "part": "reply",
+          "when": {
+            "season": [
+              "summer",
+              "autumn"
+            ]
+          }
+        }
+      ],
+      "working_man": [
+        {
+          "t": "A man by {place_far} told me the next steamer is full of timber.",
+          "part": "open"
+        },
+        {
+          "t": "They want the wool bales shifted by {weekday}. They always do.",
+          "part": "open"
+        },
+        {
+          "t": "Every dray in town is wanted when a steamer comes in.",
+          "part": "open"
+        },
+        {
+          "t": "You said the very same last {weekday}.",
+          "part": "reply"
+        },
+        {
+          "t": "Trust you to bring me that on a {weekday}.",
+          "part": "reply"
+        },
+        {
+          "t": "So long as somebody is paid for it.",
+          "part": "reply"
+        },
+        {
+          "t": "We shall none of us starve on it, nor grow fat.",
+          "part": "reply"
+        },
+        {
+          "t": "That is above my wages. I only shift the stuff.",
+          "part": "reply"
+        }
+      ],
+      "gentleman": [
+        {
+          "t": "There is talk round {place_far} of nothing but wool and freight.",
+          "part": "open"
+        },
+        {
+          "t": "By {weekday} week there will be coal on the wharf, or so they promise.",
+          "part": "open"
+        },
+        {
+          "t": "Frozen mutton is the trade now. Home will take all we can send.",
+          "part": "open"
+        },
+        {
+          "t": "Near on four steamers a week, and still the merchants grumble.",
+          "part": "open"
+        },
+        {
+          "t": "Grain is slow to move. The stores are full to the rafters.",
+          "part": "open"
+        },
+        {
+          "t": "A good harvest, by all accounts, if the weather holds for the stooks.",
+          "part": "open",
+          "when": {
+            "season": [
+              "summer",
+              "autumn"
+            ]
+          }
+        },
+        {
+          "t": "So I heard at {place_far}, though nobody there could say why.",
+          "part": "reply"
+        },
+        {
+          "t": "One man at {place_far} says so, and the next says the opposite.",
+          "part": "reply"
+        },
+        {
+          "t": "It keeps the town going, I suppose.",
+          "part": "reply"
+        },
+        {
+          "t": "Just so. And the carters will have the last word, as usual.",
+          "part": "reply"
+        }
+      ]
+    },
+    "talk.shopping": {
+      "lady": [
+        {
+          "t": "I only came to {trade} for one thing, and look at me.",
+          "part": "open"
+        },
+        {
+          "t": "They have done the window nicely at {trade}, I must say.",
+          "part": "open"
+        },
+        {
+          "t": "Now that would do very nicely for Sunday.",
+          "part": "open"
+        },
+        {
+          "t": "Come along, or we shall be here till the lamps are lit.",
+          "part": "reply"
+        },
+        {
+          "t": "They have had enough of my money at {trade} this month.",
+          "part": "reply"
+        },
+        {
+          "t": "We shall see what the week leaves in my purse.",
+          "part": "reply"
+        }
+      ],
+      "old_woman": [
+        {
+          "t": "Prices at {trade} were never like this in my day.",
+          "part": "open"
+        },
+        {
+          "t": "Look at that in the window. Who buys such things?",
+          "part": "open"
+        },
+        {
+          "t": "A window is for looking, dear, and a purse is for keeping shut.",
+          "part": "reply"
+        },
+        {
+          "t": "Sleep on it, dear. That is my advice and it is free.",
+          "part": "reply"
+        }
+      ],
+      "girl": [
+        {
+          "t": "Oh, do let us stop at {trade}. Only to look.",
+          "part": "open"
+        },
+        {
+          "t": "I have sixpence saved, and I know just where it is going.",
+          "part": "open"
+        },
+        {
+          "t": "There is something new in the window at {trade}. I saw it first.",
+          "part": "open"
+        },
+        {
+          "t": "Just one more minute. I have not seen the far corner yet.",
+          "part": "reply"
+        },
+        {
+          "t": "Could we not go in, only for a moment?",
+          "part": "reply"
+        }
+      ],
+      "gentleman": [
+        {
+          "t": "I was told to call at {trade} and I have forgotten what for.",
+          "part": "open"
+        },
+        {
+          "t": "I never pass {trade} without it costing me something.",
+          "part": "open"
+        },
+        {
+          "t": "I daresay {trade} can manage without us for one day.",
+          "part": "reply"
+        },
+        {
+          "t": "Looking costs nothing, that is the beauty of it.",
+          "part": "reply"
+        },
+        {
+          "t": "You say that at every window we pass.",
+          "part": "reply"
+        },
+        {
+          "t": "Well, {trade} will still be here tomorrow.",
+          "part": "reply"
+        }
+      ]
+    },
+    "talk.town": {
+      "gentleman": [
+        {
+          "t": "Those young trees in their white guards may yet make a show.",
+          "part": "open",
+          "when": {
+            "zone": [
+              "thames"
+            ]
+          }
+        },
+        {
+          "t": "The Post Office clock has kept time all week. I set my watch by it.",
+          "part": "open"
+        },
+        {
+          "t": "Three motors along {street} in one day. Where will it end?",
+          "part": "open"
+        },
+        {
+          "t": "You hear more news by {place_far} than you read in the paper.",
+          "part": "open"
+        },
+        {
+          "t": "Quite so. It is a town that does things in its own time.",
+          "part": "reply"
+        },
+        {
+          "t": "So they were saying at {place_far}, and at some length.",
+          "part": "reply"
+        },
+        {
+          "t": "And the dust will have the last word, as it always does.",
+          "part": "reply",
+          "when": {
+            "road": [
+              "dust"
+            ]
+          }
+        }
+      ],
+      "lady": [
+        {
+          "t": "The band gets better, or my ear gets kinder.",
+          "part": "open"
+        },
+        {
+          "t": "The dust along {street} is past a joke. It is in everything.",
+          "part": "open",
+          "when": {
+            "road": [
+              "dust"
+            ]
+          }
+        },
+        {
+          "t": "It is all mud from here to {place_far}. Stout boots or stay home.",
+          "part": "open",
+          "when": {
+            "road": [
+              "mud"
+            ]
+          }
+        },
+        {
+          "t": "They talk of nothing at {place_far} but the motors, I am told.",
+          "part": "open"
+        },
+        {
+          "t": "I was saying so myself, coming along {street}.",
+          "part": "reply"
+        },
+        {
+          "t": "Well, it gives {street} something to talk of besides the weather.",
+          "part": "reply"
+        },
+        {
+          "t": "Mind the mud as you go, that is all I ask.",
+          "part": "reply",
+          "when": {
+            "road": [
+              "mud"
+            ]
+          }
+        },
+        {
+          "t": "Now you put me in mind of it, so it is.",
+          "part": "reply"
+        }
+      ],
+      "old_woman": [
+        {
+          "t": "A cup of tea is the strongest thing in this town, and quite right.",
+          "part": "open"
+        },
+        {
+          "t": "The harbour end is that quiet since the station moved.",
+          "part": "open"
+        },
+        {
+          "t": "I mind when there was not a tree along here, guards or no guards.",
+          "part": "open",
+          "when": {
+            "zone": [
+              "thames"
+            ]
+          }
+        },
+        {
+          "t": "It was not so when I was a girl. Better or worse, I cannot say.",
+          "part": "reply"
+        },
+        {
+          "t": "Mention it down {street} and you will be kept an hour.",
+          "part": "reply"
+        },
+        {
+          "t": "I have heard nothing else the length of {street}.",
+          "part": "reply"
+        }
+      ],
+      "farmer": [
+        {
+          "t": "Stone, every wall of it. You would think the town meant to stay.",
+          "part": "open"
+        },
+        {
+          "t": "Gas lamps the length of the street. We make do with a lantern at home.",
+          "part": "open"
+        },
+        {
+          "t": "No licence these eight years, and the town still standing.",
+          "part": "open"
+        },
+        {
+          "t": "Aye. A man notices it, coming in along {street}.",
+          "part": "reply"
+        },
+        {
+          "t": "It will do me. I am only in for the day.",
+          "part": "reply"
+        },
+        {
+          "t": "You should hear them on it by {place_far} of a morning.",
+          "part": "reply"
+        },
+        {
+          "t": "Look at those young trees, though. Somebody has hopes for us.",
+          "part": "reply",
+          "when": {
+            "zone": [
+              "thames"
+            ]
+          }
+        }
+      ]
+    },
+    "talk.motor": {
+      "farmer": [
+        {
+          "t": "A horse runs on oats I grow myself. {Car} runs on money.",
+          "part": "open"
+        },
+        {
+          "t": "Benzine at that price, and you cannot even breed from it.",
+          "part": "open"
+        },
+        {
+          "t": "You will not catch {car} finding its own way home from town.",
+          "part": "open"
+        },
+        {
+          "t": "Aye, well. I shall keep the mare a while yet.",
+          "part": "reply"
+        },
+        {
+          "t": "A horse never wanted a new tyre, I will say that.",
+          "part": "reply"
+        },
+        {
+          "t": "{Car} will not eat while it stands idle, mind. I grant it that.",
+          "part": "reply"
+        }
+      ],
+      "gentleman": [
+        {
+          "t": "They say {car} does the work of four horses. And the noise of forty.",
+          "part": "open"
+        },
+        {
+          "t": "I give {car} ten years. The horse has had six thousand.",
+          "part": "open"
+        },
+        {
+          "t": "Mark my words, we shall all be driving one before long.",
+          "part": "open"
+        },
+        {
+          "t": "It will last, I think. The noise alone has staying power.",
+          "part": "reply"
+        },
+        {
+          "t": "There is something to be said for both, and you have said it.",
+          "part": "reply"
+        },
+        {
+          "t": "I shall think better of {car} when it can jump a ditch.",
+          "part": "reply"
+        }
+      ],
+      "working_man": [
+        {
+          "t": "No feeding, no grooming, no harness. I could get used to {car}.",
+          "part": "open"
+        },
+        {
+          "t": "Faster than a trotting horse when it likes, and twice as loud.",
+          "part": "open"
+        },
+        {
+          "t": "My old mare never liked {car}, and she is a fair judge.",
+          "part": "open"
+        },
+        {
+          "t": "Say what you like, {car} never bit a man.",
+          "part": "reply"
+        },
+        {
+          "t": "The horse will be glad of the rest, if you ask him.",
+          "part": "reply"
+        },
+        {
+          "t": "Either way there is carting to be done, and I shall do it.",
+          "part": "reply"
+        }
+      ],
+      "old_woman": [
+        {
+          "t": "It is the smell I cannot abide. A horse smells honest.",
+          "part": "open"
+        },
+        {
+          "t": "A horse takes fright at {car}, and I do not blame it.",
+          "part": "open"
+        },
+        {
+          "t": "We managed with horses in my day and were never late.",
+          "part": "reply"
+        },
+        {
+          "t": "I shall wait and see, dear. I am good at waiting.",
+          "part": "reply"
+        }
+      ]
+    },
+    "talk.farewell": {
+      "gentleman": [
+        "Well, I must get on. Good to see you about {daypart}.",
+        "My respects at home. We shall speak again {weekday} week.",
+        "I have kept you long enough. My regards to all at home.",
+        "Duty calls, or at any rate the office does."
+      ],
+      "lady": [
+        "I must fly, the tea will not make itself.",
+        "Goodbye, dear. Do call in on a {weekday}, I am always home.",
+        "Goodness, is that the time? I only came out for a minute.",
+        "Well, {weekday} is getting on and so must I."
+      ],
+      "farmer": [
+        "I had best be away, the cows will not milk themselves.",
+        "That is my {weekday} in town done. Home for me.",
+        "Mind how you go. I shall see you at the Waiareka sale."
+      ],
+      "working_man": [
+        "Well, this will not buy the baby a new bonnet. So long.",
+        "Back to it. The boss has a watch and he looks at it.",
+        {
+          "t": "No rest for me {daypart}. Be seeing you.",
+          "when": {
+            "daypart": [
+              "morning",
+              "midday",
+              "afternoon",
+              "evening",
+              "night"
+            ]
+          }
+        }
+      ],
+      "old_woman": [
+        "Off you go, dear. I have talked your ear off {daypart}.",
+        "Goodbye, and mind yourself. Remember me to your mother.",
+        "I shall let you go. At my age the legs give out before the talk.",
+        "Come {weekday} week I shall want all the news, mind."
+      ]
+    },
+    "newsboy.cry": {
+      "newsboy": [
+        "Paper! Evening paper! Get the Mail here!",
+        "The Mail, {driver}? Fresh off the press and hardly dry.",
+        "All the news of the day in the Mail, {driver}.",
+        "Mail here! The evening paper! Who has not had one?",
+        "Read it in the paper before your neighbour tells you wrong.",
+        "Shipping, markets and the town news, all in the paper.",
+        "Last few, {driver}. I cannot go home till they are sold.",
+        "Paper, {driver}? Slow down and I will throw it in.",
+        "Evening paper! Everything that happened and some that did not.",
+        "Get your paper here. The Mail, still warm.",
+        "Do not go home without the Mail, {driver}. They will ask for it.",
+        "The paper, the paper. Tide times, sale notices, births and all the rest.",
+        "Buy the Mail, {driver}, and I am one nearer my tea."
+      ]
+    },
+    "shop.doorway": {
+      "gentleman": [
+        "{Greeting}, {driver}. Fine goods within, and no charge for looking.",
+        "{Weather_now} keeps the customers away. It always does.",
+        {
+          "t": "Step in out of {weather_now}, {driver}. The kettle is on.",
+          "when": {
+            "weather": [
+              "rainy",
+              "windy",
+              "snowy"
+            ]
+          }
+        },
+        "Trade is steady, {driver}. Nobody ever got rich saying more.",
+        "No hurry, {driver}. The shop will be here when you come back.",
+        "Honest goods and civil service, same as my father gave.",
+        "Mind the step as you pass, it is newly swept."
+      ],
+      "lady": [
+        "We are open, {driver}, and the kettle is not far off.",
+        "You will not find better this side of Dunedin, {driver}.",
+        "A doorway suits {weather_now}. You see the whole town pass.",
+        "Sweeping again. The street comes in faster than I can put it out.",
+        "Fresh in this week, {driver}, and not yet picked over.",
+        "Do not mind the broom, {driver}. It is the step I am after.",
+        "We shut Thursday afternoons, mind, so do not leave it late."
+      ]
+    }
+  }
+}

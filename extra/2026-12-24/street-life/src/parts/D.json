@@ -1,0 +1,402 @@
+{
+  "group": "D",
+  "lines": {
+    "sunday.morning": {
+      "gentleman": [
+        "{Greeting}. A sound sermon, I thought, if a long one.",
+        "Not a shop open and not a train running. You can hear the sea.",
+        "I did not expect {weather_now} on a Sunday.",
+        "The second hymn went very slowly. I blame the organ, not the choir."
+      ],
+      "lady": [
+        "{Greeting}. Wasn't the singing lovely?",
+        { "t": "The roast went in before we left. I only hope the fire has held.", "when": { "daypart": ["morning", "midday"] } },
+        "Fancy {weather_now} on a Sunday, and us in our best.",
+        "Such a quiet street. Sunday suits this town."
+      ],
+      "old_woman": [
+        "My best boots have pinched me every Sunday for thirty years.",
+        "{Greeting}. I saw you nodding at the sermon, don't think I didn't.",
+        "A good plain sermon. I could follow it, and so could the back row.",
+        "{Weather_now} is no excuse for an empty pew, I always say."
+      ],
+      "farmer": [
+        "Five miles in the trap for a sermon on patience. Well chosen.",
+        "The ewes don't know it's Sunday, so I'll not stop. {Greeting}.",
+        "A day of rest, they call it. Somebody still milks the cow."
+      ],
+      "girl": [
+        "I knew every hymn today and sang them all out loud.",
+        { "t": "Mother says I mustn't run on a Sunday. Not even home to the roast.", "when": { "daypart": ["morning", "midday"] } },
+        "{Greeting}. My new boots squeaked all through the prayers."
+      ]
+    },
+    "sunday.car": {
+      "old_woman": [
+        "{Oh} a motor car on the Sabbath. Whatever next.",
+        "Six days he has for {car}, and still he wants the seventh.",
+        "In my day we walked on a Sunday and were the better for it."
+      ],
+      "gentleman": [
+        "{Oh} I had hoped for one day's peace from {car}.",
+        "I shan't say a word. It is his conscience and his benzine.",
+        "A Sunday drive. I suppose there is no law against it, more's the pity."
+      ],
+      "lady": [
+        "The street was so quiet. {Oh} and now it's {car}.",
+        "I do think he might have left it at home today.",
+        "It does look pleasant, mind, if one were allowed to say so."
+      ],
+      "boy": [
+        "{Oh} {car} is out, and on a Sunday too.",
+        "Can we go the long way home and watch it come back?",
+        "May I look? Looking isn't work, so it can't be wrong."
+      ],
+      "farmer": [
+        "A horse gets his day of rest. Seems {car} gets none.",
+        "Well, it frightens nothing today. Every horse in town is in his paddock.",
+        "{Oh} he'll have the road to himself, I'll give him that."
+      ]
+    },
+    "rain.shelter": {
+      "gentleman": [
+        "It will ease directly. It always does, about when one gives up waiting.",
+        "A wet {weekday}. The glass was falling at breakfast and I paid no heed.",
+        "Room for one more under here, if we all breathe in.",
+        "I had business across the street {daypart}. It can wait."
+      ],
+      "lady": [
+        "Of all the days to wear my good shoes, I chose {weekday}.",
+        "We might as well look in the window while we wait.",
+        "I never thought to see rain like this {daypart}.",
+        "Listen to it on the iron. We'd not hear a motor coming."
+      ],
+      "farmer": [
+        "Rain on a {weekday}. The paddocks will take all they can get.",
+        "Good growing rain, this. Poor standing about rain, I grant you.",
+        "It has set in for the rest of {weekday}. I know that sky."
+      ],
+      "old_woman": [
+        "My washing is on the line. It was nearly dry, too.",
+        "I've stood under this veranda in worse, and so did my mother.",
+        "{Weekday} rain is the wettest, I've always found.",
+        "Stand in, stand in. Nobody ever dried off by hurrying."
+      ],
+      "boy": [
+        "I've counted to four hundred and it's not stopped yet.",
+        "Can I run for it? I'm wet already on one side.",
+        "It always rains on a {weekday}. I've noticed."
+      ]
+    },
+    "rain.walk": {
+      "gentleman": [
+        "{Oh} it came on between one corner and the next.",
+        "No use running. One only meets the same rain sooner.",
+        "I shall arrive, but I shall not arrive dry."
+      ],
+      "lady": [
+        "{Oh} these skirts will be wet to the knee.",
+        "Home, a towel and the kettle, in that order.",
+        "Excuse me, I'm in a hurry and so is the rain."
+      ],
+      "working_man": [
+        "{Oh} it's coming down like sacks off a dray.",
+        "I've worked in worse. Not much worse, mind.",
+        "Wet through by now, so there's no call to hurry."
+      ],
+      "boy": [
+        "{Oh} I'm soaked right down to my socks.",
+        "I can't get any wetter, so I'm going through the middle.",
+        "{Oh} race you to the corner. Last one's a wet hen."
+      ],
+      "girl": [
+        "{Oh} the rain's gone down my neck.",
+        "Mother said it would rain and I said it wouldn't.",
+        "{Oh} my boots are squelching. Listen."
+      ]
+    },
+    "evening.dusk": {
+      "gentleman": [
+        "Have you lit your lamps, {driver}? It is that hour.",
+        "The lamps are lit and the ledgers shut. Home to tea.",
+        "A long day, and a short walk home. {Greeting}.",
+        "Mind the dark between the lamps, {driver}. People step out of it."
+      ],
+      "lady": [
+        "{Greeting}. Doesn't the street look kind by lamplight?",
+        "I must get home. Tea won't lay itself.",
+        "Is that all the light you carry, {driver}? Go gently.",
+        { "t": "The shops are putting up their shutters. I've left it too late again.", "when": { "zone": ["thames"], "day": ["weekday", "tuesday"], "daypart": ["evening"] } }
+      ],
+      "old_woman": [
+        "I like this hour. The lamplighter's been and the day's work is done.",
+        "Go slowly, {driver}, there are folk walking home. {Greeting}.",
+        { "t": "Dark by tea time. I'll not get used to it.", "when": { "season": ["autumn", "winter"] } }
+      ],
+      "working_man": [
+        "That's me finished, {driver}, and not a minute early.",
+        "Lamps lit already. Where did the day go?",
+        "Knock off, wash, tea, bed. Then the whole thing again.",
+        "You'll want both lamps going on the way home, {driver}."
+      ]
+    },
+    "saturday.evening": {
+      "gentleman": [
+        "The whole town is walking up and down {street} tonight.",
+        "A shilling changes hands and forty people look on. That's Saturday.",
+        "They've kept {trade} lit till all hours. Somebody means to sell something."
+      ],
+      "lady": [
+        "I've spent the housekeeping and I've not been near {trade} yet.",
+        "Everyone I know is out tonight. I've nodded to half the town.",
+        "Bread, boots and a reel of thread. I'll forget one of them."
+      ],
+      "farmer": [
+        "We came in for boots and stayed for the walking about.",
+        "A week on the farm, then {street} on a Saturday. It's like a fair.",
+        "The wife has the list and the money. I just carry."
+      ],
+      "boy": [
+        "I've a penny to spend and all of {street} to spend it in.",
+        "We've walked up one side and down the other four times now.",
+        "They don't shut till late on Saturday. Can we stay till they do?"
+      ],
+      "girl": [
+        "My sister keeps stopping outside {trade}. I know who she's waiting for.",
+        "Everybody's wearing their best. Even the boys have washed.",
+        "May we walk to the end of {street} once more? Please?"
+      ],
+      "old_woman": [
+        "They walk up and down and buy nothing. It was the same in my day.",
+        "The young ones eye each other and think nobody sees. Everybody sees.",
+        "I'll stand by {trade} a while and watch the town go by."
+      ]
+    },
+    "thursday.half": {
+      "gentleman": [
+        "Shutters up at dinner time, and not a ledger till morning.",
+        "Half a day off. I hardly know what to do with my hands.",
+        "I mean to dig the garden. I have meant to since last Thursday.",
+        "The half-holiday. The one afternoon a week nobody asks me the price of anything."
+      ],
+      "lady": [
+        "Every shop shut, and I remembered the thread five minutes too late.",
+        "The street's so quiet on a Thursday you'd think it was Sunday.",
+        "A walk to the breakwater, I think, while the afternoon lasts."
+      ],
+      "working_man": [
+        "The shop men have their half-holiday. Some of us have a dray to load.",
+        "Quiet, isn't it. You could hear a pin drop on the footpath.",
+        "Thursday afternoon. The draper's lad will be off fishing."
+      ],
+      "boy": [
+        "No deliveries this afternoon. I'm going down to the harbour to fish.",
+        "Shop's shut, so the errands are shut too.",
+        "Half a holiday is better than none. A whole one would be better still."
+      ]
+    },
+    "early.morning": {
+      "working_man": [
+        "Seven o'clock start, {driver}, and I'm not there yet.",
+        "The bread's about. You can smell it from here to the wharf.",
+        "A full day's work ahead, and {weather_now} to do it in.",
+        "My hands won't wake till the first sack's lifted.",
+        { "t": "Cold enough to see your breath. It'll warm when the work starts.", "when": { "season": ["autumn", "winter", "spring"] } }
+      ],
+      "farmer": [
+        "I've been up since four, {driver}. This is the middle of my day.",
+        "Milk's about, I see. Somebody else has been up as long as I have.",
+        "You will know by noon what {weather_now} means to do, {driver}."
+      ],
+      "lady": [
+        "The milk is late or I am early. I'll not say which.",
+        "{Greeting}. I like the town best before it has woken.",
+        "{Weather_now}, and the step still to scrub.",
+        "I'm listening for the bread. It should be about by now."
+      ],
+      "boy": [
+        "I do the bread round before school. Then I fall asleep in sums.",
+        "It's too early for talking, {driver}. Even the dogs think so.",
+        "You're up before my father, {driver}, and he bakes the bread."
+      ]
+    },
+    "night.late": {
+      "constable": [
+        "Late to be out, {driver}.",
+        "All quiet along {street}. I mean to keep it so.",
+        "Drive quietly, {driver}. The town's asleep and has earned it.",
+        "I've tried every door from here to the corner. All fast.",
+        "Nothing stirring but yourself and the cats, {driver}."
+      ],
+      "working_man": [
+        "I'm for the night shift. The town sleeps and I get paid, just.",
+        "I'm away to my bed, {driver}. I'd advise the same.",
+        "{Street} at this hour. You could hear a cat cross the road.",
+        "Missed my tea and near enough missed my supper. Long day."
+      ],
+      "gentleman": [
+        "I stayed too long over the accounts. Not a soul about.",
+        "A late walk clears the head. One meets nobody, which helps.",
+        "Not a soul the whole length of {street}. Only you, {driver}.",
+        "Good night to you, {driver}. I thought I had the town to myself."
+      ]
+    },
+    "wharf.work": {
+      "working_man": [
+        "Keep her well back from the edge, {driver}. It's a cold drop.",
+        "{Oh} a motor on the wharf. We'll be loading those next.",
+        "Two hundred sacks before smoko and my back knows every one.",
+        "Look lively. The tide won't wait and neither will the foreman.",
+        "If the swell gets up, there'll be no berthing at the breakwater.",
+        "Timber's the worst. Coal's dirty and grain's heavy, but timber bites.",
+        "When the steamer's in there's no such thing as knocking off.",
+        "{Oh} mind your wheels, {driver}. These planks were laid for boots.",
+        "No smoking near the grain, {driver}, and no motoring near me.",
+        "Coal dust in my tea, coal dust in my bed. It's a living.",
+        "You can turn at the end, {driver}, but there's no going further without a boat.",
+        "{Oh} is that for shipping, {driver}? I'll fetch a sling.",
+        "Grain out and coal in. That's all this harbour asks of a man.",
+        "They say there's a steamer due on the next tide. More sacks.",
+        "{Oh} she's a tidy machine, {driver}. Wouldn't carry forty sacks, though."
+      ]
+    },
+    "warehouse.work": {
+      "working_man": [
+        "We'll have a dray out of this door presently, {driver}. Go steady.",
+        "Wool to the top floor, grain to the bottom, and me in between.",
+        "Sixty bales since breakfast, and the hoist only jammed the once.",
+        "Every sack along {street} has been on my shoulder at one time.",
+        "A dray to load before dinner. There's always a dray to load before dinner.",
+        "Don't stand her under a hoist door, {driver}. Bales come down heavy.",
+        "These stone stores keep the grain dry and the storeman cold.",
+        "Go wide of the doors along {street}, {driver}. Things come out of them."
+      ],
+      "gentleman": [
+        "Wheat is up a penny a bushel, and I'm told to look pleased.",
+        "The carters own {street} till five, {driver}. The rest of us go round.",
+        "I tally what goes in and what goes out. The mice tally the rest.",
+        "A motor along {street}. The dray horses will have something to say.",
+        "Stacked to the rafters, and they tell me there's more coming by rail.",
+        "Sound stone, these stores, {driver}. They'll see out the lot of us.",
+        "Somebody has counted these sacks twice and got two answers."
+      ]
+    },
+    "country.road": {
+      "farmer": [
+        "{Greeting}, {driver}. You're a long way from a blacksmith.",
+        "If you go through a gate, {driver}, shut it. A sheep needs no second asking.",
+        "Gorse and seven wires. That's what keeps a ewe where she's put.",
+        "This road was made for drays, {driver}. Take it slowly.",
+        "I've a dog, {dog}, that thinks no better of {car} than I do.",
+        "{Weather_now} won't hurt the paddocks, whatever it does to you.",
+        { "t": "The lambs are dropping this week. Go by quietly, if that thing can.", "when": { "season": ["spring"] } },
+        { "t": "We start cutting the oats next week, if the weather holds.", "when": { "season": ["summer", "autumn"] } },
+        "Keep {car} out of my ditch and we'll stay friends.",
+        "Old {dog} can turn two hundred sheep. A motor would only puzzle them.",
+        "Wool's all a man can count on out here, {driver}, and not always that."
+      ],
+      "boy": [
+        "If {dog} runs after you, {driver}, just keep going. It's only for show.",
+        "Is {car} faster than a horse? Father says not uphill.",
+        "I walk three miles to school and you could do it in ten minutes.",
+        "I shut every gate I go through, {driver}. Father checks.",
+        "Father's been as far as Timaru. He says it's much the same."
+      ]
+    },
+    "war.news": {
+      "gentleman": [
+        "They posted the bulletin and the whole street went quiet.",
+        "It is war, then. We shall all know someone who goes.",
+        "One reads the bulletins and goes back to work. What else is there to do."
+      ],
+      "lady": [
+        "My brother means to put his name down. Mother has not spoken since.",
+        "I read the paper twice and still cannot take it in.",
+        "We must just wait for the paper each evening, and keep busy."
+      ],
+      "old_woman": [
+        "I saw the lads off to the last war. I had hoped never to again.",
+        "Two grandsons of an age to go. I'll not sleep tonight."
+      ],
+      "farmer": [
+        "My eldest talks of going. I can't tell him he's wrong.",
+        "They'll want horses as well as men. That's all I know for certain."
+      ],
+      "working_man": [
+        "Half the lads at the wharf say they'll volunteer.",
+        "The band played and we all stood. Nobody knew what to say."
+      ]
+    },
+    "tipsy.passer": {
+      "working_man": [
+        "{Oh} a grand night. The footpath keeps coming up to meet me.",
+        "My brother's home brew, that was. He calls it ginger beer.",
+        "A parcel came by the south train, and it was not all socks.",
+        "{Oh} I've only had the one. It was a big one, mind.",
+        "Good evening to the both of you. All three of you.",
+        "{Oh} I'm walking straight enough. It's the street that bends."
+      ],
+      "old_woman": [
+        "Somebody's home brew came out stronger than the recipe.",
+        "He'll want a strong cup of tea and a long sit down.",
+        "That was never lemonade. {Oh} and him so polite with it."
+      ],
+      "gentleman": [
+        "{Oh} the south train brought more than the mail tonight.",
+        "A dry town, they tell me. He appears not to have heard.",
+        "I believe that fellow is steering by the stars."
+      ],
+      "lady": [
+        "{Oh} he wished me good evening twice. Once would have done.",
+        "Someone's ginger beer has been too long in the bottle.",
+        "Very cheerful, isn't he. I shall walk on the other side."
+      ],
+      "constable": [
+        "{Oh} home to bed with you, and keep to the wall side.",
+        "Home brew, is it? Then home is the place for it.",
+        "{Oh} walk on quietly and I'll have seen nothing."
+      ]
+    },
+    "rude.granny": {
+      "old_woman": [
+        "For God's sake, there are children playing this game!",
+        "Cover him up, there are children watching!",
+        "Not in front of the young ones!",
+        "I looked away at once, and I'd thank you all to do the same.",
+        "Somebody put the man's kilt back where it belongs.",
+        "That is what comes of a kilt in a seaside town.",
+        "A kilt wants weights in the hem. I've said so for years.",
+        "The pipes were quite enough without the rest of it.",
+        "Fifty years in this town and I never saw the like. Nor wished to.",
+        "Pins, that's what the piper needs. Good strong pins and a longer kilt.",
+        "Eyes on the sky, everybody, and keep them there.",
+        "A decent pair of drawers never hurt a piper yet.",
+        "I shall need a strong cup of tea after that.",
+        "Well, that settles the old question, and nobody asked."
+      ]
+    },
+    "rude.earthy": {
+      "working_man": [
+        "Say what you like about a horse, {car} leaves nothing for the roses.",
+        "Forty horses in this town and one man with a shovel. I'm that man.",
+        "{Oh} I've split my trousers at the back. Nobody walk behind me.",
+        "My long underwear's been on the line so long the neighbours salute it."
+      ],
+      "old_woman": [
+        "Whoever hangs long drawers on a front line wants a talking to.",
+        "Never sit downwind of a man who's had cabbage for his tea.",
+        "{Oh} I heard a seam go. Somebody had better not bend again."
+      ],
+      "boy": [
+        "I get a penny a bucket for what the horses leave. Roses love it.",
+        "{Oh} {car} smells worse than a horse and grows no roses.",
+        "The wind took Father's long underwear over the fence. I had to ask for it back."
+      ],
+      "farmer": [
+        "Follow a plough horse all day and you learn where not to step.",
+        "A horse lifts his tail to warn you. {Car} just smokes.",
+        "{Oh} watch where you tread on a sale day. I'll say no more."
+      ]
+    }
+  }
+}

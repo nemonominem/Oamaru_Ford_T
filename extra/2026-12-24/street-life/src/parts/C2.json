@@ -1,0 +1,267 @@
+{
+  "group": "C",
+  "lines": {
+    "race.between": {
+      "gentleman": [
+        "{Rival} was a good minute behind, I'd say.",
+        "Fancy {weather_now} for a Motor Carnival.",
+        "The office will be at sixes and sevens when I get back.",
+        "I've not seen {street} so full since I was a boy."
+      ],
+      "lady": [
+        "I never looked for {weather_now}, did you?",
+        "Butter is up again, and eggs with it. I don't know where it ends.",
+        { "t": "And me with the washing out in {weather_now}.", "when": { "weather": ["rainy", "windy", "snowy"] } },
+        "Was that {rival} just now, or have I lost count?"
+      ],
+      "farmer": [
+        { "t": "{Weather_now} is all very well, but the paddocks want rain.", "when": { "weather": ["sunny"] } },
+        { "t": "{Weather_now} will do the paddocks no harm, mind.", "when": { "weather": ["rainy"] } },
+        "I left the dog in charge at home. He'll have the hens in the kitchen.",
+        "How long till the next one? The cows won't wait for a carnival."
+      ],
+      "working_man": [
+        "My feet were sore before the first motor came by.",
+        "The next one's a while off. Time to boil a billy, near enough.",
+        "That last one sounded rough to me. Something loose underneath.",
+        "They'll want me on the wharf first thing, carnival or no carnival."
+      ],
+      "old_woman": [
+        { "t": "My knees don't care for {weather_now}, I can tell you.", "when": { "weather": ["rainy", "windy", "snowy"] } },
+        "I've a scone at home going stale while I stand here.",
+        "Have they all gone by? Nobody tells me anything.",
+        "When I was a girl we watched the ploughing, and thought that grand."
+      ],
+      "boy": [
+        "When's the next one coming? I can't hear anything yet.",
+        "I'm going to drive a motor when I'm grown. Faster than any of them.",
+        "I say {rival} is the fastest. I counted.",
+        "Can we stay till the very end? I've done all my jobs."
+      ],
+      "girl": [
+        "My feet hurt. Can we go and sit by {place_here}?",
+        "I liked {rival} best. It's the prettiest colour.",
+        { "t": "Mother says it's cold mutton for tea again.", "when": { "daypart": ["early", "morning", "midday", "afternoon", "evening"] } }
+      ]
+    },
+    "race.crash.gasp": {
+      "gentleman": [
+        "{Oh} a smash.",
+        "Good Lord, look out!",
+        "Great Scott, he's hit."
+      ],
+      "lady": [
+        "{Oh} look there.",
+        "Heavens, the poor man.",
+        "Oh, did you see?"
+      ],
+      "farmer": [
+        "{Oh} whoa there!",
+        "That's done it.",
+        "Hold hard, man!"
+      ],
+      "working_man": [
+        "{Oh} there she goes.",
+        "{Oh} that's torn it.",
+        "Mind yourselves!",
+        "He's come a cropper."
+      ],
+      "old_woman": [
+        "Heavens above.",
+        "Mercy on us.",
+        "Oh, the noise of it."
+      ],
+      "boy": [
+        "{Oh} what a bang!",
+        "{Oh} he's hit something!",
+        "Look at that."
+      ],
+      "girl": [
+        "{Oh} it went bang.",
+        "{Oh} is he hurt?",
+        "I can't look."
+      ]
+    },
+    "race.crash.concern": {
+      "gentleman": [
+        "Are you hurt, {driver}? Sit still a moment.",
+        "Stand back, please, and give the fellow some air.",
+        "Is there a doctor about? Somebody had better look at him."
+      ],
+      "lady": [
+        "Is anybody hurt? {Driver}, can you hear me?",
+        "Keep hold of the children, whatever you do.",
+        "Take your time, {driver}. There's no hurry to get up."
+      ],
+      "farmer": [
+        "Easy now, {driver}. Anything broken?",
+        "Let him be a minute. A man wants air after a knock like that.",
+        "Can you stand, {driver}? Here, take my arm."
+      ],
+      "working_man": [
+        "You all right in there, {driver}?",
+        "Stand clear, the lot of you. Let the man breathe.",
+        "Hold on, {driver}, I'm coming over."
+      ],
+      "old_woman": [
+        "Is he moving? Somebody tell me he's moving.",
+        "Sit quiet, {driver}, and get your breath back.",
+        "Run for the doctor, one of you with young legs."
+      ],
+      "marshal": [
+        "Keep off the road, all of you. Stand well back.",
+        "{Driver}, are you fit to go on?",
+        "Nobody goes near till I say so.",
+        { "t": "Keep the road clear, there are more motors coming.", "when": { "mode": ["race"], "race_phase": ["running"] } }
+      ],
+      "constable": [
+        "Move back there, please. Give the man room.",
+        "Now, {driver}, are you hurt at all?",
+        "Mind the children there, and no crowding.",
+        "Nobody touches the motor till I've had a look."
+      ]
+    },
+    "race.crash.after": {
+      "gentleman": [
+        "Well, nobody the worse for it, and that is the main thing.",
+        "{Car} will want a blacksmith before it wants benzine.",
+        "{Oh} that was nearer than I care for."
+      ],
+      "lady": [
+        "My heart is still going like a sewing machine.",
+        "{Oh} I shan't want any more excitement this year.",
+        "I could do with a strong cup of tea after that."
+      ],
+      "farmer": [
+        "I'd not have thought {car} would stand a knock like that.",
+        "A horse would have had the sense to stop, that's all I'll say.",
+        "{Oh} he'll be telling that one for years."
+      ],
+      "working_man": [
+        "Nothing a hammer and a bit of wire won't put right.",
+        "{Oh} I thought {car} was matchwood, and look at it.",
+        "That'll be the talk of the wharf by morning."
+      ],
+      "old_woman": [
+        "I've not had such a turn since the chimney fire.",
+        "All that noise and nobody hurt. I call that a mercy.",
+        "You'll not get me up in {car}, not for a pension."
+      ],
+      "boy": [
+        "{Oh} best bit of the whole day, that was.",
+        "Did you see {car} jump? All four wheels, I swear.",
+        "I wasn't frightened. I only shut my eyes for the noise."
+      ]
+    },
+    "race.finish": {
+      "gentleman": [
+        "Well driven, {driver}. Very well driven indeed.",
+        "{Oh} that is how a thing should be finished.",
+        "A very creditable piece of motoring, I must say."
+      ],
+      "lady": [
+        "{Oh} all the way round and in one piece.",
+        "I do like a thing that ends properly.",
+        "Nicely done, {driver}. Your mother would be proud."
+      ],
+      "farmer": [
+        "Good on you, {driver}. That was worth the drive in.",
+        "{Oh} home, and not a wheel off.",
+        "Faster than I'd care to go, I'll grant it that much."
+      ],
+      "working_man": [
+        "That's him home. Give the man a clap.",
+        "{Oh} she held together to the line.",
+        "Fair play to you, {driver}. That took some doing."
+      ],
+      "boy": [
+        "{Oh} he's done it! Did you see him come in?",
+        "Well done, {driver}! Can I sit in it now?",
+        "That's the line, he's over it!"
+      ],
+      "girl": [
+        "{Oh} I clapped so hard my hands sting.",
+        "That was lovely, {driver}. Thank you.",
+        "Is that the end? I was just beginning to like it."
+      ],
+      "marshal": [
+        "That is the finish, ladies and gentlemen. Thank you kindly.",
+        "Over the line, {driver}. Bring her in gently now.",
+        "The trial is over. Stay off the road till I give the word.",
+        "{Oh} that will do. The Motor Carnival is run."
+      ]
+    },
+    "race.after": {
+      "gentleman": [
+        "Well, that is the Motor Carnival over. Back to the ledgers.",
+        "{Street} will seem very quiet after that.",
+        "A fine thing to have seen {daypart}. I'm glad I came.",
+        { "t": "I shall be brushing dust off this coat for a week.", "when": { "road": ["dust", "dry"], "weather": ["sunny", "cloudy", "windy"] } }
+      ],
+      "lady": [
+        "My feet have had quite enough of {street}.",
+        { "t": "Look at my hem. Half the road is coming home with me.", "when": { "road": ["mud"] } },
+        "Home, and the kettle on, before I say another word.",
+        { "t": "We were lucky to have {weather_now} for it.", "when": { "weather": ["sunny"] } }
+      ],
+      "farmer": [
+        { "t": "It's a long drive home in {weather_now}.", "when": { "weather": ["rainy", "windy", "snowy"] } },
+        "Seen it now, I have. The cows will want to hear all about it.",
+        "The horses can have their road back, and welcome.",
+        { "t": "I've done no work {daypart}, and I don't regret it.", "when": { "daypart": ["morning", "midday", "afternoon", "evening", "night"] } }
+      ],
+      "working_man": [
+        "That's that, then. Back to honest work in the morning.",
+        "They'll be letting the carts back along {street} directly.",
+        { "t": "I've swallowed half the dust in town, and paid nothing for it.", "when": { "road": ["dust", "dry"], "weather": ["sunny", "cloudy", "windy"] } },
+        { "t": "A fair crowd, considering {weather_now}.", "when": { "weather": ["cloudy", "rainy", "windy", "snowy"] } },
+        { "t": "Lamps are lit already. That's a day gone.", "when": { "daypart": ["evening", "night"], "zone": ["thames", "warehouse", "residential"] } }
+      ],
+      "old_woman": [
+        "I'll say this for it, it got me out of the house.",
+        { "t": "I'll be glad to get in out of {weather_now}.", "when": { "weather": ["rainy", "windy", "snowy"] } },
+        "All that hurry, and they finish where they began.",
+        { "t": "Enough noise {daypart} to last me the year.", "when": { "daypart": ["morning", "midday", "afternoon", "evening", "night"] } }
+      ],
+      "boy": [
+        "Nothing so good ever happened along {street} before.",
+        "Can we come again next time? Please say we can.",
+        "I'm going to tell everybody I saw it from the front."
+      ],
+      "girl": [
+        "My legs are tired, but it was worth it.",
+        { "t": "Look, they've lit the lamps. We've been out for ages.", "when": { "daypart": ["evening", "night"], "zone": ["thames", "warehouse", "residential"] } },
+        "I shall tell Grandmother every bit of it when we get home.",
+        "Was that all of it? {Street} looks so ordinary now."
+      ]
+    },
+    "race.child": {
+      "boy": [
+        "Father, lift me up. All I can see is coats.",
+        { "t": "I can hear them but I can't see them.", "when": { "race_phase": ["start", "running"] } },
+        "Let me through to the front. I'm only small."
+      ],
+      "girl": [
+        "Mother, I can't see anything but backs.",
+        "Mum, can I go to the front? I'll stand ever so still.",
+        "Lift me higher, please. I can nearly see the road."
+      ],
+      "lady": [
+        "Up you come, {child}. My, you weigh more than a sack of flour.",
+        "Hold my hand, {child}, and stay where I can see you.",
+        "{Child}, come out from under that gentleman's feet.",
+        "You'll see well enough from here, {child}. Stop pulling."
+      ],
+      "gentleman": [
+        "On my shoulders, {child}, and mind where you put your feet.",
+        "There, {child}, can you see the road now?",
+        { "t": "Patience, {child}. You'll see every motor that comes, I promise.", "when": { "race_phase": ["before", "start", "running"] } }
+      ],
+      "old_woman": [
+        "Stand in front of me, {child}. Nobody minds a small one in front.",
+        "Let the wee one through, please. There's room at the front.",
+        "Keep hold of my skirt, {child}, and you'll not get lost."
+      ]
+    }
+  }
+}

@@ -1,0 +1,298 @@
+{
+  "group": "C",
+  "lines": {
+    "race.before.waiting": {
+      "gentleman": [
+        "We shall see well enough from here, near {place_here}.",
+        "I rather fancy {rival}, if I am any judge of a motor.",
+        "They start when the Post Office clock strikes, or so I was told.",
+        "{oh} a motor trial along {street}. Who would have thought it.",
+        { "t": "{Weather_now} for the carnival. We are fortunate.", "when": { "weather": ["sunny"] } }
+      ],
+      "lady": [
+        "Mind the rope, dear, and we shall see everything.",
+        "I left a stew on the stove. It must take its chance.",
+        "Which do you like? I think {rival} much the smartest.",
+        "Have the horses all been taken off {street}? I should hope so.",
+        "Motor cars and {weather_now}. What a day to write home about."
+      ],
+      "farmer": [
+        "I stabled the mare well back. She has no opinion of motors.",
+        "Four motors at once. I came in to see that for myself.",
+        "These boots were made for paddocks, not for standing on a footpath.",
+        { "t": "{Weather_now} for it. Well, they'll run all the same, I'm told.", "when": { "weather": ["cloudy", "rainy", "windy", "snowy"] } }
+      ],
+      "working_man": [
+        "Room for one more along here, if you mind the rope.",
+        "{Rival} for me. She looks the quickest standing still.",
+        "They say every dray is off {street} till it is over.",
+        "When do they start? My feet have been asking this half hour.",
+        { "t": "Will they run in {weather_now}, do you reckon?", "when": { "weather": ["rainy", "windy", "snowy"] } }
+      ],
+      "old_woman": [
+        "I only came for a look. Now I am roped in till it is over.",
+        "My feet ache already and nothing has so much as moved.",
+        "Somebody will have left a dog loose. Somebody always does.",
+        "{oh} four motors in one town, and all to go at once."
+      ],
+      "boy": [
+        "I say {rival} wins. It looks the fiercest.",
+        "{oh} I am going to drive one when I am big.",
+        "Can we go nearer {place_here}? You can see more from there."
+      ],
+      "girl": [
+        "I like {rival} best. It is the prettiest colour.",
+        "{oh} they have roped {street} off for the motors.",
+        "Will it be loud? I shall put my fingers in my ears."
+      ]
+    },
+    "race.before.marshal": {
+      "marshal": [
+        "Behind the rope, ladies and gentlemen, if you please.",
+        "Hold the children by the hand, please, till the last car is through.",
+        "Dogs on a lead or in your arms. No dog runs loose today.",
+        "No horses along {street} until the carnival is over.",
+        "{Street} is closed to all traffic. Kindly keep to the side.",
+        "Nobody crosses {street} now without my leave.",
+        "Stand well back. The motors will want the whole road.",
+        "A little further back there. Thank you, that will do nicely.",
+        "Gigs and carts go round by the back streets till we are done.",
+        "Once the flag is down, {street} belongs to the motors."
+      ],
+      "constable": [
+        "Now then, keep behind the rope, there's good people.",
+        "Any dog not held goes home. I shall not say it twice.",
+        "Mind the little ones, mothers. Keep a hand on them.",
+        "Carts and horses keep out of {street} till the last motor is home.",
+        "Keep {street} clear, please. The Council has given it to the motors today.",
+        "No leaning over the rope, lads. You will see just as well upright.",
+        "Stand anywhere you like along {street}, only not the middle of it.",
+        "Riders and drivers, your horses stay off {street} for the present."
+      ]
+    },
+    "race.before.sceptic": {
+      "old_woman": [
+        "{oh} motor cars tearing along {street}. In my day we walked.",
+        "I do not hold with it. But I shall watch, since it is here.",
+        "A lot of noise and benzine, and nobody the better for it.",
+        "{oh} the Council will let anything along {street} now.",
+        "They will all come home on foot, pushing. You see if they don't."
+      ],
+      "farmer": [
+        "A good horse never needed a street closed for it.",
+        "I came in on business and find {street} roped off for toys.",
+        "{oh} they will frighten every horse from here to Kurow.",
+        "Give me a steady mare. She starts first time and wants no benzine.",
+        "It will never take the place of the horse. Too many things to go wrong."
+      ],
+      "gentleman": [
+        "{oh} I suppose this is progress. It will certainly be loud.",
+        "The Council gave its leave. The Council does not live along {street}.",
+        "I am told it is the coming thing. So was the bicycle craze.",
+        "Mark my words, the ratepayers will mend {street} afterwards.",
+        "I only stopped to see how long before one of them breaks down."
+      ]
+    },
+    "race.start": {
+      "gentleman": [
+        "{oh} they are away.",
+        "{oh} what a start.",
+        "Away you go, gentlemen!"
+      ],
+      "lady": [
+        "{oh} there they go.",
+        "What a noise they make.",
+        "Good luck to all of them."
+      ],
+      "farmer": [
+        "{oh} they're off.",
+        "{oh} quicker away than a horse."
+      ],
+      "working_man": [
+        "{oh} that woke the town.",
+        "Off you go, lads!",
+        "That's the last quiet we'll get."
+      ],
+      "boy": [
+        "{oh} look at them go!",
+        "The flag's down. Now we'll see.",
+        "Come on, the Ford!"
+      ],
+      "girl": [
+        "{oh} it has truly begun.",
+        "I felt that in my shoes.",
+        "Goodbye, motor cars!"
+      ],
+      "marshal": [
+        "{oh} keep behind the rope.",
+        "Stand back, please. Give them room.",
+        "Nobody on the road now, please."
+      ]
+    },
+    "race.pass.watch": {
+      "gentleman": [
+        "{oh} he took that turn very neatly.",
+        "Faster than the mail train, I should say, and a good deal louder.",
+        "That fellow has nerve. I should have slowed long before.",
+        "I fancy {rival} is running the sweeter engine.",
+        { "t": "You may follow him by his dust for half a mile.", "when": { "road": ["dust", "dry"] } }
+      ],
+      "lady": [
+        "{oh} what a noise for one motor car.",
+        "He sits it as calmly as if he were in church.",
+        { "t": "{oh} the dust. We shall all want a brush down.", "when": { "road": ["dust", "dry"] } },
+        "Was that {rival} just now? They go by so quickly."
+      ],
+      "farmer": [
+        "{oh} no horse of mine ever covered ground like that.",
+        "He holds her straight, I'll give him that.",
+        "You'd hear {car} coming from the far side of the hill.",
+        { "t": "She throws the mud about like a wet dog.", "when": { "road": ["wet", "mud"] } }
+      ],
+      "working_man": [
+        "{oh} that's shifting.",
+        "Hear that engine? Running as sweet as a nut.",
+        "He left that turn late. Came round all the same.",
+        "I'd not care to stand in front of {rival} at that pace."
+      ],
+      "old_woman": [
+        "{oh} it was gone before I had my eyes on it.",
+        "Too fast for my eyes. I shall watch the next one harder.",
+        "I would not sit in {car} at that pace for a pension."
+      ],
+      "boy": [
+        "{oh} did you see him go round?",
+        "That's faster than the express, I bet.",
+        "Could {car} climb the hill at that pace, do you think?"
+      ],
+      "girl": [
+        "{oh} he never even slowed down.",
+        "It sounds like a whole swarm of bees, only crosser.",
+        "I liked {rival} best going by. It hardly bounced."
+      ]
+    },
+    "race.pass.clap": {
+      "gentleman": [
+        "Nicely taken, {driver}.",
+        "{oh} that was handsomely done.",
+        "Well driven. Very well driven indeed.",
+        "A tidy piece of work, that."
+      ],
+      "lady": [
+        "{oh} how neatly he manages it.",
+        "Bravo, {driver}. Very nicely done.",
+        "He deserves a clap for the steering alone.",
+        "Good for him. And for the machine, I suppose."
+      ],
+      "farmer": [
+        "Good going, {driver}.",
+        "{oh} that fellow can handle her.",
+        "Fair play to him. That was properly done.",
+        "I'd clap a good ploughman the same. Straight and steady."
+      ],
+      "old_woman": [
+        "That's the way, {driver}. Mind how you go.",
+        "{oh} he does it very nicely.",
+        "A clap for him. He has been no trouble to anyone.",
+        "Very creditable. His mother would be pleased."
+      ]
+    },
+    "race.pass.cheer": {
+      "boy": [
+        "Go on, {driver}!",
+        "More benzine, more benzine!",
+        "Round again, and faster."
+      ],
+      "girl": [
+        "Good luck, {driver}!",
+        "Wave to us, {driver}.",
+        "We are clapping for you."
+      ],
+      "working_man": [
+        "Let her out, {driver}!",
+        "{oh} that's the style.",
+        "Keep her going, you're doing grand."
+      ],
+      "farmer": [
+        "Good on you, {driver}.",
+        "Steady through the turns, now.",
+        "Give her her head!"
+      ],
+      "gentleman": [
+        "Well played, {driver}.",
+        "{oh} capital. Keep it up.",
+        "Stick to it, there."
+      ],
+      "lady": [
+        "Oh, well done, {driver}.",
+        "Do take care, and do win.",
+        "{oh} that was splendid."
+      ]
+    },
+    "race.pass.player_place": {
+      "gentleman": [
+        "The Ford lies {position}, by my count.",
+        "{Position}, the Ford. I have kept the tally.",
+        { "t": "{Position}, and nobody near him. Well, well.", "when": { "position": ["first"] } },
+        { "t": "{Position} at present. The Ford is saving itself, no doubt.", "when": { "position": ["last"] } },
+        { "t": "{Position}, and within reach of the leader, I fancy.", "when": { "position": ["second", "third"] } }
+      ],
+      "farmer": [
+        "That's the Ford, running {position}.",
+        "{Position} of the four, if I can still count.",
+        { "t": "Out in front, the Ford. {Position}, I'll be bound.", "when": { "position": ["first"] } },
+        { "t": "Running {position}, the Ford. Somebody has to shut the gate.", "when": { "position": ["last"] } }
+      ],
+      "working_man": [
+        "Mark it down, the Ford's {position}.",
+        "{oh} {position}, is he? That's the Ford for you.",
+        { "t": "Still going, the Ford. {Position}, mind, but still going.", "when": { "position": ["last"] } },
+        { "t": "There's time yet. {Position} is no disgrace.", "when": { "position": ["second", "third", "last"] } }
+      ],
+      "boy": [
+        "It's {position}! The Ford is {position}!",
+        "I make the Ford {position}. I've counted every one.",
+        { "t": "{oh} the Ford is {position}. He's winning!", "when": { "position": ["first"] } },
+        { "t": "He's {position}. I still like the Ford best.", "when": { "position": ["last"] } }
+      ],
+      "lady": [
+        "Is that the Ford? {Position}, then, by my reckoning.",
+        "Here's the Ford again. {Position}, somebody said.",
+        { "t": "{Position} place for the Ford. I picked it, you'll remember.", "when": { "position": ["first"] } },
+        { "t": "{Position}, but he looks happy.", "when": { "position": ["last"] } }
+      ]
+    },
+    "race.pass.rival": {
+      "gentleman": [
+        "Very well handled, {rival}, I must say.",
+        "I doubt {rival} will last at that pace.",
+        "{oh} {rival} means business."
+      ],
+      "lady": [
+        "{Rival} is my favourite. It goes so smoothly.",
+        "Is the driver of {rival} quite safe, do you think?",
+        "{oh} that was {rival}. What a rush of air."
+      ],
+      "farmer": [
+        "{Rival} sounds rough. Like a chaff cutter with a stone in it.",
+        "I'd take {rival} if they were giving them away.",
+        "{oh} {rival} corners like a dray with a loose wheel."
+      ],
+      "working_man": [
+        "Keep an eye on {rival}, you mark me.",
+        "Somebody has tuned {rival} properly. Listen to her.",
+        "{oh} {rival} is fairly flying."
+      ],
+      "boy": [
+        "I think {rival} is the fastest. No, wait, the Ford is.",
+        "{oh} did you see {rival}? It nearly left the ground.",
+        "When I am rich I shall have {rival}. And the Ford."
+      ],
+      "girl": [
+        "Of all of them {rival} is handsomest, but the Ford is nicest.",
+        "{oh} there goes {rival}. I do like that colour.",
+        "I waved at {rival}, but he did not see."
+      ]
+    }
+  }
+}
