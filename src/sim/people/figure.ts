@@ -66,7 +66,7 @@ function trunk(c: Ctx, color: Rgb, ease: number, o: { corset?: boolean; boxy?: n
 }
 
 /** Only the part of a trunk above the waist: a shirt or bodice tucked into trousers or a skirt. */
-const tucked = (rings: Ring[]): Ring[] => [{ ...rings[1], rx: rings[1].rx * 0.94, rf: rings[1].rf * 0.9, rb: rings[1].rb * 0.9 }, ...rings.slice(2)];
+const tucked = (rings: Ring[]): Ring[] => [{ ...rings[1], rx: rings[1].rx * 0.88, rf: rings[1].rf * 0.86, rb: rings[1].rb * 0.86 }, ...rings.slice(2)];
 
 function sleeves(c: Ctx, color: Rgb, o: { ease: number; to?: number; full?: number; cuff?: Rgb; bare?: Rgb }): void {
   const { b, j, k, s } = c;
@@ -158,7 +158,7 @@ function boots(c: Ctx, color: Rgb, high = 0.12): void {
   }
 }
 
-function trousers(c: Ctx, color: Rgb, o: { knickers?: boolean; stocking?: Rgb } = {}): void {
+function trousers(c: Ctx, color: Rgb, o: { knickers?: boolean; stocking?: Rgb; covered?: boolean } = {}): void {
   const { b, j, k, s } = c;
   const r = k * b.limb;
   for (const side of SIDES) {
@@ -189,7 +189,9 @@ function trousers(c: Ctx, color: Rgb, o: { knickers?: boolean; stocking?: Rgb } 
   const [hips, belly, waist] = trunk(c, color, 0.011 * k);
   const pelvis: Weights = [[BONE.pelvis, 1]];
   const under = (y: number, f: number): Ring => ({ ...hips, at: y, rx: hips.rx * f, rf: hips.rf * f, rb: hips.rb * f, weights: pelvis, keep: true });
-  s.loft([under(j.hipY - 0.07 * k, 0.4), under(j.hipY - 0.035 * k, 0.78), { ...under(j.hipY + 0.01 * k, 0.97) }, { ...belly, keep: true }, waist], { capStart: 'round', minSegments: 8 });
+  const low = [under(j.hipY - 0.07 * k, 0.4), under(j.hipY - 0.035 * k, 0.78), under(j.hipY + 0.01 * k, 0.93)];
+  // Under a coat only the seat is needed.
+  s.loft(o.covered ? low : [...low, { ...belly, keep: true }, waist], { capStart: 'round', minSegments: 8 });
 }
 
 /** Shirt front, collar and tie in the opening of a coat. `open`: half angle of the V at the top; `to`: where it closes. */
@@ -288,12 +290,13 @@ function dress(c: Ctx): void {
   const chestAt = (t: number) => lerp(j.waistY, j.shoulderY, t);
   let skirt: Ring[] | null = null;
 
+  const covered = d.top === 'sackCoat' || d.top === 'longCoat' || d.top === 'tunic' || d.top === 'jersey';
   if (d.legs === 'trousers') {
-    trousers(c, c.lower);
+    trousers(c, c.lower, { covered });
     boots(c, bootCol, 0.06);
   } else if (d.legs === 'knickers') {
     const stocking = c.col('soot');
-    trousers(c, c.lower, { knickers: true, stocking });
+    trousers(c, c.lower, { knickers: true, stocking, covered });
     boots(c, bootCol, 0.075);
   } else {
     const long = d.legs === 'skirt';

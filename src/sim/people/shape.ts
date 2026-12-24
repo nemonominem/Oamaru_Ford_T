@@ -260,7 +260,8 @@ export class ShapeBuilder {
 
   /**
    * A thin piece lying on a loft along y (upright, going either way): between heights `from` (low) and `to` (high), from
-   * angle `left(t)` to `right(t)`, t running 0 to 1 upwards. Lifted off the surface by a few millimetres.
+   * angle `left(t)` to `right(t)`, t running 0 to 1 upwards. Lifted off the surface by a few millimetres. `small`: goes once
+   * its narrow side is too small to see, not only when all of it is.
    */
   patch(
     on: readonly Ring[],
@@ -269,7 +270,8 @@ export class ShapeBuilder {
     const mid = ringAt(on, (p.from + p.to) / 2);
     const widest = Math.max(Math.abs(p.right(0) - p.left(0)), Math.abs(p.right(1) - p.left(1)), Math.abs(p.right(0.5) - p.left(0.5)));
     const size = Math.hypot((widest * mid.rf) / 2, (p.to - p.from) / 2);
-    if (size <= this.hiddenM || (p.small && this.hiddenM > 0)) return;
+    const thin = Math.min((widest * mid.rf) / 2, (p.to - p.from) / 2);
+    if (size <= this.hiddenM || (p.small && thin < this.hiddenM * 0.6)) return;
     const lift = (p.lift ?? 0.004) + this.errorM * 0.6;
     const cols = Math.max(1, Math.ceil(widest / (Math.PI / 9)));
     // A row at every ring it crosses, so the patch turns where the surface under it turns.
