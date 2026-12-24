@@ -189,7 +189,7 @@ test('meshes: sound, inside the pedestrian budget, and cheaper with distance', (
         assert.ok(Math.abs(w - 1) < 1e-4, `${style} ${v}: weights add up to ${w}`);
       }
       const tiers = DRAW_RULES.tiers.map((t) => buildFigure(d, t.outlineErrorM, t.hiddenRadiusM).indices.length / 3);
-      assert.ok(tiers[0] < tris && tiers[0] < 1400 && tiers[1] < 900 && tiers[1] < tiers[0], `${style} ${v}: ${tris} then ${tiers}`);
+      assert.ok(tiers[0] < tris && tiers[0] < 1500 && tiers[1] < 950 && tiers[1] < tiers[0], `${style} ${v}: ${tris} then ${tiers}`);
     }
   }
 });

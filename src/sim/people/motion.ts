@@ -47,7 +47,7 @@ export interface GaitRow {
 }
 export type GaitId = 'man' | 'stout' | 'old' | 'lady' | 'child' | 'run';
 export const GAITS: Record<GaitId, GaitRow> = {
-  man: { step: 0.4, duty: 0.61, lead: 0.43, heelUp: 42, toeUp: 16, lift: 0.03, sway: 0.016, twist: 6, arm: 19, elbow: 14, lean: 2, track: 0.6, bounce: 0 },
+  man: { step: 0.4, duty: 0.61, lead: 0.43, heelUp: 42, toeUp: 16, lift: 0.03, sway: 0.016, twist: 6, arm: 21, elbow: 14, lean: 2, track: 0.6, bounce: 0 },
   stout: { step: 0.36, duty: 0.64, lead: 0.44, heelUp: 33, toeUp: 13, lift: 0.022, sway: 0.027, twist: 7, arm: 18, elbow: 20, lean: -1, track: 0.85, bounce: 0 },
   old: { step: 0.31, duty: 0.67, lead: 0.45, heelUp: 28, toeUp: 9, lift: 0.018, sway: 0.02, twist: 4, arm: 12, elbow: 24, lean: 5, track: 0.8, bounce: 0 },
   // Long skirts: shorter, quicker steps, quiet arms, a little more turn at the hips.
@@ -185,10 +185,10 @@ export function walkPose(b: Build, j: Joints, g: GaitRow, phase: number, stride:
     const back = (side === 0 ? 1 : -1) * Math.cos(TAU * (u0 - 0.03));
     const amp = g.arm * DEG * effort;
     // The forearm trails: it bends as the arm comes forward and opens as it goes back.
-    out[o] = amp * back * (back > 0 ? 0.85 : 1) - 3 * DEG;
+    out[o] = amp * back * (back > 0 ? 1.1 : 0.85) + 2 * DEG;
     out[o + 1] = (side === 0 ? 1 : -1) * 12 * DEG;
     out[o + 2] = (side === 0 ? -1 : 1) * (6 + 60 * b.belly) * DEG;
-    out[o + 3] = -(g.elbow + 13 * effort * Math.max(0, -back)) * DEG;
+    out[o + 3] = -(g.elbow * (1 - 0.45 * Math.max(0, back)) + 10 * effort * Math.max(0, -back)) * DEG;
     out[o + 4] = -9 * DEG;
   }
   return out;
@@ -210,7 +210,7 @@ export const ARMS = {
   shade: [42, 126, -72, 128, 0],
   point: [82, 14, 0, 8, 0],
   explain: [5, 14, 7, 98, -10],
-  wave: [158, 18, 0, 24, 0],
+  wave: [162, 32, 0, 24, 0],
   startled: [35, 36, -9, 99, -25],
   guard: [96, 18, 40, 74, 0],
   halt: [76, 14, 0, 14, 66],
@@ -260,8 +260,8 @@ export type StanceId = keyof typeof STANCES;
 
 /** Who stands how. A list per manner; each person works through it, changing every so often. */
 export const MANNERS = {
-  gentleman: ['easy', 'onePocket', 'behind', 'lapels', 'pockets'],
-  worker: ['folded', 'pockets', 'akimbo', 'easy', 'oneHip', 'looking'],
+  gentleman: ['easy', 'onePocket', 'behind', 'even', 'pockets'],
+  worker: ['folded', 'pockets', 'easy', 'oneHip', 'onePocket', 'akimbo', 'even', 'looking'],
   farmer: ['lapels', 'pockets', 'folded', 'oneHip', 'looking'],
   officer: ['behind', 'even', 'behind', 'easy'],
   lady: ['clasped', 'easy', 'clasped', 'oneHip', 'even'],

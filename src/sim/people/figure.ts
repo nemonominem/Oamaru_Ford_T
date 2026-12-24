@@ -188,8 +188,8 @@ function trousers(c: Ctx, color: Rgb, o: { knickers?: boolean; stocking?: Rgb; c
   // Seat: joins the legs and comes up to the waist over the shirt.
   const [hips, belly, waist] = trunk(c, color, 0.011 * k);
   const pelvis: Weights = [[BONE.pelvis, 1]];
-  const under = (y: number, f: number): Ring => ({ ...hips, at: y, rx: hips.rx * f, rf: hips.rf * f, rb: hips.rb * f, weights: pelvis, keep: true });
-  const low = [under(j.hipY - 0.07 * k, 0.4), under(j.hipY - 0.035 * k, 0.78), under(j.hipY + 0.01 * k, 0.93)];
+  const under = (y: number, f: number): Ring => ({ ...hips, at: y, rx: hips.rx * f, rf: hips.rf * f * 0.86, rb: hips.rb * f, weights: pelvis, keep: true });
+  const low = [under(j.hipY - 0.06 * k, 0.4), under(j.hipY - 0.03 * k, 0.76), under(j.hipY + 0.015 * k, 0.94)];
   // Under a coat only the seat is needed.
   s.loft(o.covered ? low : [...low, { ...belly, keep: true }, waist], { capStart: 'round', minSegments: 8 });
 }
@@ -322,7 +322,7 @@ function dress(c: Ctx): void {
       const hem = coatSkirt(c, c.cloth, ease + 0.002, long ? lerp(j.hipY, j.kneeY, skirted ? 1.25 : 0.95) : j.hipY - 0.1 * k, long ? 0.26 : 0.07);
       const closes = chestAt(long ? 0.45 : 0.32);
       const edge = c.col(d.cloth, 1.5);
-      const dark = c.col(d.cloth, 0.45);
+      const dark = c.col(d.cloth, 0.6);
       if (skirted) shirtFront(c, body, { closes, open: 0.55, shirt: c.col('blouseWhite') });
       else shirtFront(c, body, { closes, open: 0.62, shirt: white, tie: trimCol, vest: long ? undefined : d.lower === d.cloth ? c.cloth : c.lower });
       lapels(c, body, edge, closes, skirted ? 0.55 : 0.62);
@@ -348,7 +348,7 @@ function dress(c: Ctx): void {
         s.patch(body, { from: j.hipY + 0.03 * k, to: top, left: side < 0 ? outer : inner, right: side < 0 ? inner : outer, color: front, lift: 0.009 });
       }
       s.patch(body, { from: j.hipY + 0.04 * k, to: top, left: (t) => 1.7 + 0.5 * smooth(0.5, 1, t), right: (t) => Math.PI * 2 - 1.7 - 0.5 * smooth(0.5, 1, t), color: c.col(d.cloth, 0.6), lift: 0.009 });
-      buttons(c, body, [0, 1, 2, 3].map((i) => closes - i * 0.052 * k), c.col('boot'), 0.03, 0.0072);
+      buttons(c, body, (d.apron ? [0, 1] : [0, 1, 2, 3]).map((i) => closes - i * 0.052 * k), c.col('boot'), 0.03, 0.0072);
       s.patch(body, { from: j.waistY + 0.012 * k, to: j.waistY + 0.019 * k, left: () => -0.62, right: () => -0.04, color: c.col('brass'), lift: 0.011, rows: 1, small: true });
       collar(c, shirt);
       sleeves(c, shirt, { ease: 0.01 * k, to: 0.62, bare: c.skin });
