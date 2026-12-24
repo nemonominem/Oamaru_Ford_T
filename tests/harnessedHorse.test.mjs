@@ -84,11 +84,11 @@ test('it walks slowly, trots at cart speed, and stands square and still when sto
   let lifts = 0;
   let was = 0;
   y.drive(4, () => 3.1, 0, () => {
-    const up = y.bone('front_L_cannon').getWorldPosition(new THREE.Vector3()).y > 0.62 ? 1 : 0;
+    const up = y.bone('front_L_pastern').getWorldPosition(new THREE.Vector3()).y > 0.33 ? 1 : 0;
     if (up && !was) lifts++;
     was = up;
   });
-  assert.ok(lifts >= 4 && lifts <= 8, `${lifts} strides in 4 s at 3.1 m/s`);
+  assert.ok(lifts >= 5 && lifts <= 8, `${lifts} strides in 4 s at 3.1 m/s`);
   y.drive(6, () => 0);
   assert.equal(y.stable.report()[0].plantedHooves, 4, 'all four hooves down');
   const before = ['front_L_pastern', 'front_R_pastern', 'hind_L_pastern', 'hind_R_pastern'].map((n) => y.bone(n).getWorldPosition(new THREE.Vector3()));
