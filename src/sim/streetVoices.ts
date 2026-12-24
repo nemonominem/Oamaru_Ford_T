@@ -1,3 +1,4 @@
+import { variedLine } from './linePools';
 import { TrialMode } from './types';
 
 export type BadDrivingReason =
@@ -551,11 +552,17 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
   ],
 };
 
+/** The pool's entry at `cursor`, never the one this pool gave last (linePools.ts). */
+function varied(key: string, pool: readonly LineEntry[], cursor: number): LineEntry {
+  const text = variedLine(key, (c) => pool[c % pool.length].text, cursor);
+  return pool.find((entry) => entry.text === text) ?? pool[cursor % pool.length];
+}
+
 export function pickCasualStreetLine(cursor: number, trialMode: TrialMode = 'pre-race'): LineEntry {
   if (trialMode === 'race') {
-    return RACE_SPECTATOR_CHEERS[cursor % RACE_SPECTATOR_CHEERS.length];
+    return varied('cheer', RACE_SPECTATOR_CHEERS, cursor);
   }
-  return CASUAL_DISCUSSIONS[cursor % CASUAL_DISCUSSIONS.length];
+  return varied('casual', CASUAL_DISCUSSIONS, cursor);
 }
 
 /** C-026: the crossing keeper. 'hold' as a car comes up to his flag, 'ran' when it drives past him. */
@@ -581,7 +588,7 @@ const CROSSING_KEEPER_LINES: Record<'hold' | 'ran', readonly string[]> = {
 
 export function pickCrossingKeeperLine(kind: 'hold' | 'ran', cursor: number): string {
   const pool = CROSSING_KEEPER_LINES[kind];
-  return pool[cursor % pool.length];
+  return variedLine(`keeper:${kind}`, (c) => pool[c % pool.length], cursor);
 }
 
 export function pickScoldingLine(
@@ -590,8 +597,7 @@ export function pickScoldingLine(
   trialMode: TrialMode = 'pre-race'
 ): LineEntry {
   if (trialMode === 'race' && (reason === 'speeding' || reason === 'speedTrap')) {
-    return RACE_CONSTABLE_LINES[cursor % RACE_CONSTABLE_LINES.length];
+    return varied('raceConstable', RACE_CONSTABLE_LINES, cursor);
   }
-  const pool = SCOLDING_LINES[reason];
-  return pool[cursor % pool.length];
+  return varied(`scold:${reason}`, SCOLDING_LINES[reason], cursor);
 }

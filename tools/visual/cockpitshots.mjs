@@ -42,6 +42,7 @@ const SHOTS = [
 const BENCH = [
   ['car-front', 0], ['car-radiator', 0], ['car-side', 0], ['car-board', 0], ['car-rear', 0], ['car-driver-side', 0],
   ['car-front', 1], ['car-rear', 1],
+  ['car-bonnet', 0], ['car-mudguard', 0], ['car-mudguard-rear', 0], ['car-chase', 0],
 ];
 
 const browser = await chromium.launch({

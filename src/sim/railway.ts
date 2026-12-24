@@ -10,7 +10,7 @@
  *
  * World axes: east is +x (harbour), north is -z. Pure data and maths: no three.js, no DOM, no terrain import.
  */
-import { NZR_HALF_GAUGE, QUAY_TRACK_X, makeRailPath, type HarbourRailSegment, type RailPoint } from './harbourRail';
+import { NZR_HALF_GAUGE, QUAY_TRACK_X, harbourRailPoints, makeRailPath, type HarbourRailSegment, type RailPoint } from './harbourRail';
 import { carPenetration } from './carFootprint';
 import { SHUNTER_BOXES, SHUNTER_OFFSETS, SHUNTER_REAR_REACH } from './railStock';
 
@@ -49,6 +49,17 @@ const TRACK_POINTS: readonly RailPoint[] = [...MAIN_LINE.points(1), ...HARBOUR_L
 export function isNearRailway(x: number, z: number, margin = 1.7): boolean {
   if (z > -20 + margin || (x > -190 && x < 60 && Math.abs(z - MAIN_LINE_Z) > margin && z > -190)) return false;
   return TRACK_POINTS.some((p) => (p.x - x) * (p.x - x) + (p.z - z) * (p.z - z) < margin * margin + 0.25);
+}
+
+const HARBOUR_POINTS: readonly RailPoint[] = harbourRailPoints(0.5);
+/** Half the widest rail vehicle (the engine's running plate, railStock.ts). */
+export const TRAIN_HALF_WIDTH = 1.15;
+/**
+ * C-156: true within `margin` metres of the centre of any track a train runs on (main line, link, harbour line).
+ * The one question for whatever is put down near the rails: a parked cart, its horse, a bystander.
+ */
+export function isNearAnyTrack(x: number, z: number, margin = TRAIN_HALF_WIDTH + 0.85): boolean {
+  return isNearRailway(x, z, margin) || HARBOUR_POINTS.some((p) => (p.x - x) * (p.x - x) + (p.z - z) * (p.z - z) < margin * margin);
 }
 
 // ---------------------------------------------------------------- level crossings

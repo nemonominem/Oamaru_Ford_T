@@ -126,6 +126,100 @@ try {
     if (!(by.full.rmsDb > by.idle.rmsDb + 4)) throw new Error('full throttle is not louder than idle');
   });
 
+  // C-097 part 2, C-059: street scenes through the real graph, off line, measured at the master bus.
+  await step('C-059 street: carts heard by surface and side, quiet at night, 16 voices at most, clear of clipping', async () => {
+    const cart = (dx, dz = 0, speedMps = 2.8) => ({ kind: 'cart', dx, dz, speedMps });
+    const thames = { listener: { x: -104, z: -40, yaw: 0 }, hour: 10, weekday: 'Monday', wetness: 0, snowCover: 0, surface: 'macadam' };
+    const busy = [cart(-4), cart(5, 4), cart(-6, 9, 3.1), cart(8, -12, 2.4), cart(3, 16), { kind: 'horse', dx: 4, dz: -5, speedMps: 7 }, { kind: 'bicycle', dx: 3, dz: 6, speedMps: 4 }];
+    const scenes = {
+      'empty 10 a.m.': { ...thames, street: [] },
+      'empty 3 a.m.': { ...thames, hour: 3, street: [] },
+      'dray on shingle': { ...thames, street: [cart(-4)] },
+      'dray on setts': { ...thames, surface: 'cobbles', street: [cart(-4)] },
+      'dray on planks': { ...thames, surface: 'wharf', street: [cart(-4)] },
+      'dray 30 m off': { ...thames, surface: 'cobbles', street: [cart(-30)] },
+      'dray, speech on': { ...thames, surface: 'cobbles', street: [cart(-4)], duck: 0.5 },
+      'busy, dog, snort': { ...thames, surface: 'cobbles', street: busy, dog: { strength: 1, pan: 0.4 }, snort: { strength: 1, pan: -0.4 } },
+    };
+    const by = {};
+    for (const [name, scene] of Object.entries(scenes)) {
+      const r = await page.evaluate((s) => window.__oamaruQa.renderStreet(s, 4), scene);
+      const side = (samples) => measureVoice(samples.slice(24000).map((v) => v * MASTER_LEVEL), 24000);
+      const [left, right] = [side(r.left), side(r.right)];
+      by[name] = { ...r, l: left, r: right, db: 10 * Math.log10((10 ** (left.rmsDb / 10) + 10 ** (right.rmsDb / 10)) / 2) };
+      const bands = [[20, 200], [200, 700], [700, 2000], [2000, 8000]].map(([a, b]) => Math.round(100 * right.share(a, b)));
+      steps.push(`      ${name}: ${by[name].db.toFixed(1)} dBFS (left ${left.rmsDb.toFixed(1)}, right ${right.rmsDb.toFixed(1)}), peak ${Math.max(left.peak, right.peak).toFixed(2)}, bands ${bands.join('/')}%, ${r.most} voices: ${r.heard.join(', ')}`);
+    }
+    const must = (ok, what) => { if (!ok) throw new Error(what); };
+    for (const [name, s] of Object.entries(by)) {
+      must(s.db > -75, `${name} is silent (${s.db.toFixed(1)} dBFS)`);
+      must(s.most <= 16, `${name}: ${s.most} voices`);
+    }
+    must(by['empty 10 a.m.'].db < -40, 'the background is not quiet');
+    must(!by['empty 3 a.m.'].heard.includes('farCarts'), 'carts about before dawn');
+    must(by['dray on setts'].db > by['empty 10 a.m.'].db + 6, 'a dray alongside does not stand out');
+    must(by['dray on setts'].r.rmsDb > by['dray on setts'].l.rmsDb + 6, 'the dray on the right is not heard on the right');
+    must(by['dray on setts'].db > by['dray 30 m off'].db + 10, 'distance does not quieten');
+    must(by['dray on planks'].r.share(20, 700) > by['dray on shingle'].r.share(20, 700) + 0.2, 'planks sound like shingle');
+    must(Math.abs(by['dray on setts'].db - by['dray, speech on'].db - 6) < 2, 'the street does not step back under speech');
+    // That street with the engine flat out and the horn, added sample by sample (not the pipes, rain or crowd).
+    const loudest = await page.evaluate(async ([engine]) => [await window.__oamaruQa.renderVoice(engine, 3), await window.__oamaruQa.renderVoice({ horn: 0 })], [{ rpm: 1800, throttle: 1, gear: 'HIGH' }]);
+    let peak = 0;
+    by['busy, dog, snort'].right.slice(24000).forEach((v, i) => {
+      peak = Math.max(peak, MASTER_LEVEL * Math.abs(v + (loudest[0][i] ?? 0) + 0.5 * (loudest[1][i % 24000] ?? 0)));
+    });
+    steps.push(`      busy street, engine flat out and horn: peak ${peak.toFixed(2)}`);
+    must(peak < 0.98, `clips at ${peak.toFixed(2)}`);
+    const live = await page.evaluate(() => window.__oamaruQa.audio());
+    must(live.street.limit === 16 && live.street.playing.length <= 16, `live street ${JSON.stringify(live.street)}`);
+    steps.push(`      live: context ${live.contextState}, playing ${live.street.playing.map((v) => v.sound).join(', ') || 'nothing'}`);
+  });
+
+  // C-153: the sea, gulls and far dogs at places on the real map, through the real graph, off line.
+  await step('C-153 open air: the sea loud on the quay and faint in Thames Street, on its own side, no gulls at night', async () => {
+    const place = (x, z, more = {}) => ({ listener: { x, z, yaw: 0 }, hour: 12, weekday: 'Wednesday', windMps: 5, raining: false, ...more });
+    const scenes = {
+      'quay, noon': place(95, 30),
+      'quay, turned round': place(95, 30, { listener: { x: 95, z: 30, yaw: Math.PI } }),
+      'quay, a gale': place(95, 30, { windMps: 14 }),
+      'quay, speech on': place(95, 30, { duck: 0.5 }),
+      'wharf head, noon': place(150, 0),
+      'Thames Street, noon': place(-104, -40),
+      'Thames Street, a dog at the car': place(-104, -40, { dog: { strength: 0.8, pan: 0.6 } }),
+      'hill road, 1 a.m.': place(95, 150, { hour: 1 }),
+    };
+    const by = {};
+    for (const [name, scene] of Object.entries(scenes)) {
+      const r = await page.evaluate((s) => window.__oamaruQa.renderOpenAir(s, 30), scene);
+      const master = 20 * Math.log10(MASTER_LEVEL);
+      by[name] = { ...r, l: r.leftDb + master, r: r.rightDb + master, db: 10 * Math.log10((10 ** (r.leftDb / 10) + 10 ** (r.rightDb / 10)) / 2) + master };
+      steps.push(`      ${name}: ${by[name].db.toFixed(1)} dBFS (left ${by[name].l.toFixed(1)}, right ${by[name].r.toFixed(1)}), peak ${(r.peak * MASTER_LEVEL).toFixed(3)}, ${r.most} at once: ${r.heard.join(', ') || 'nothing'}`);
+    }
+    const must = (ok, what) => { if (!ok) throw new Error(what); };
+    const quay = by['quay, noon'];
+    must(quay.db > -70, `the sea is silent on the quay (${quay.db.toFixed(1)} dBFS)`);
+    must(quay.heard.includes('the sea, far') && quay.heard.includes('a wave breaking') && quay.heard.includes('water on the piles'), `on the quay: ${quay.heard.join(', ')}`);
+    must(by['wharf head, noon'].heard.includes('water on the piles'), 'no water on the piles at the wharf head');
+    must(by['wharf head, noon'].heard.includes('hawsers creaking') && !quay.heard.includes('hawsers creaking'), 'the hawsers are not heard beside the ship, or are heard from the quay road');
+    must(quay.db > by['Thames Street, noon'].db + 10, 'the sea is as loud in Thames Street as on the quay');
+    must(!by['Thames Street, noon'].heard.includes('water on the piles'), 'water laps in Thames Street');
+    // Facing yaw 0 there the sea is on one side; turned round, on the other.
+    must(Math.abs(quay.l - quay.r) > 3, 'the sea is on no side');
+    must(Math.sign(quay.l - quay.r) === -Math.sign(by['quay, turned round'].l - by['quay, turned round'].r), 'the sea does not change sides when the driver turns round');
+    must(by['quay, a gale'].db > quay.db + 2, 'a gale does not raise the sea');
+    must(Math.abs(quay.db - by['quay, speech on'].db - 6) < 2.5, 'the sea does not step back under speech');
+    must(by['Thames Street, a dog at the car'].heard.includes('a dog answering'), 'no dog answers');
+    must(!by['Thames Street, noon'].heard.includes('a dog answering'), 'a dog answers nothing');
+    must(!by['hill road, 1 a.m.'].heard.includes('a gull'), 'gulls at 1 a.m.');
+    for (const [name, s] of Object.entries(by)) {
+      must(s.most <= 9, `${name}: ${s.most} at once`);
+      must(s.peak * MASTER_LEVEL < 0.25, `${name} peaks at ${(s.peak * MASTER_LEVEL).toFixed(2)}`);
+    }
+    const live = await page.evaluate(() => window.__oamaruQa.audio());
+    must(Array.isArray(live.openAir), `live open air ${JSON.stringify(live.openAir)}`);
+    steps.push(`      live: ${live.openAir.map((v) => v.call).join(', ') || 'nothing'}`);
+  });
+
   // C-102: jump to the Thames Street north barrier in Pre-Race and drive into it with a real held W key.
   await step('C-102 Pre-Race Thames north barrier: car stops at the visible dray, not the hidden wing', async () => {
     const res = await page.evaluate(() => window.__oamaruQa.loadScenario('thames-north-blockade'));
@@ -340,6 +434,38 @@ try {
     if (!(car.x + 1.74 < wagonRear + 0.35)) throw new Error(`car front ${(car.x + 1.74).toFixed(2)} inside the wagon (rear ${wagonRear.toFixed(2)})`);
   });
 
+  // C-145: the paddock sheep, from grazing to a bolt, with the car driven past them by the keys.
+  await step('C-145 paddock sheep: the generated ewe, grazing; the car drives by and they gallop off inside their paddocks', async () => {
+    const q = (fn, arg) => page.evaluate(fn, arg);
+    const res = await q(() => window.__oamaruQa.loadScenario('wanbrow-paddock'));
+    if (res && res.ok === false) throw new Error(`loadScenario wanbrow-paddock: ${res.error}`);
+    await page.waitForFunction(() => window.__oamaruQa.sheep().every((s) => s.model), null, { timeout: 120_000 });
+    await q(() => window.__oamaruQa.stepSim(30, 1 / 60));
+    const calm = (await q(() => window.__oamaruQa.sheep())).slice(0, 11);
+    if (calm.some((s) => s.panicSec > 0)) throw new Error(`frightened by a parked car: ${JSON.stringify(calm)}`);
+    if (!calm.some((s) => s.seen)) throw new Error('no sheep in view');
+    if (calm.some((s) => s.seen && !['graze', 'idle'].includes(s.pose))) throw new Error('a calm sheep is walking');
+    await page.screenshot({ path: `${OUT}/16-c145-sheep-calm.png`, timeout: 90_000 }).catch(() => {});
+    await logShot('16-c145-sheep-calm');
+    await page.keyboard.down('KeyW');
+    let gallop = null;
+    for (let k = 0; k < 40 && !gallop; k++) {
+      await q(() => window.__oamaruQa.stepSim(15, 1 / 60));
+      const now = (await q(() => window.__oamaruQa.sheep())).slice(0, 11);
+      if (now.filter((s) => s.seen && s.pose === 'gallop').length >= 2) gallop = now;
+    }
+    await page.screenshot({ path: `${OUT}/17-c145-sheep-bolt.png`, timeout: 90_000 }).catch(() => {});
+    await logShot('17-c145-sheep-bolt');
+    await page.keyboard.up('KeyW');
+    if (!gallop) throw new Error(`nobody galloped: ${JSON.stringify(await q(() => window.__oamaruQa.sheep()))}`);
+    // They have only just set off: give them a second and a half to get somewhere.
+    await q(() => window.__oamaruQa.stepSim(90, 1 / 60));
+    gallop = (await q(() => window.__oamaruQa.sheep())).slice(0, 11);
+    const moved = gallop.filter((s, i) => Math.hypot(s.x - calm[i].x, s.z - calm[i].z) > 1).length;
+    if (moved < 2) throw new Error(`only ${moved} sheep moved`);
+    if (gallop.some((s, i) => (i < 4 ? s.z > 106.01 : i < 7 ? s.z < 126.79 || s.z > 150.01 : s.z < 161.99))) throw new Error('a sheep left its paddock');
+  });
+
   // C-026: the Thames Street level crossing. The train is put on the line with runTrain; the car is driven by keys.
   await step('C-026 level crossing: open, held by the keeper, train passes, the road opens again', async () => {
     const q = (fn, arg) => page.evaluate(fn, arg);
@@ -523,6 +649,40 @@ try {
     if (bad.length) throw new Error(bad.join('; '));
   });
 
+  // C-120, C-113: the same drive with a held W key on a dry summer road, in rain, and in winter with the fires lit.
+  await step('C-120 dust on a dry summer road, none on a winter one; C-113 chimneys smoke on a winter evening', async () => {
+    const seen = {};
+    for (const [name, day, hour, weather] of [['summer', 45, 15, 'sunny'], ['rain', 45, 15, 'rainy'], ['winter', 172, 18, 'sunny']]) {
+      await page.evaluate(async (v) => {
+        const q = window.__oamaruQa;
+        await q.loadScenario('criterion-wall');
+        const st = JSON.parse(JSON.stringify(q.captureState()));
+        Object.assign(st.car, { x: -106, z: 60, yaw: Math.PI, speedMps: 8, gear: 'HIGH', handbrakePos: 0, rpm: 1000, ignitionOn: true, engineRunning: true });
+        Object.assign(st.car.controls ?? {}, { handbrakePos: 0 });
+        Object.assign(st.date, { dayOfYear: v.day });
+        Object.assign(st.light, { timePreset: 'day', timeHour: v.hour });
+        Object.assign(st.weather, { weather: v.weather, autoWeather: false });
+        Object.assign(st.view, { cameraMode: 'chase' });
+        st.mode = { ...st.mode, trialMode: 'pre-race', startShieldOpen: false, hasStartedOnce: true, racePhase: 'idle' };
+        await q.loadScenario(st);
+      }, { day, hour, weather });
+      await page.keyboard.down('KeyW');
+      seen[name] = await page.evaluate(() => {
+        const q = window.__oamaruQa;
+        const at = q.stepSim(150, 1 / 60);
+        return { mph: at.speedMph, ...q.renderInfo().airborne };
+      });
+      await page.keyboard.up('KeyW');
+      await page.screenshot({ path: `${OUT}/9-c120-${name}.png`, timeout: 90_000 }).catch(() => {});
+    }
+    console.log(`C-120 ${JSON.stringify(seen)}`);
+    if (Object.values(seen).some((s) => s.mph < 8)) throw new Error('the car did not drive');
+    if (seen.summer.dust < 15) throw new Error(`summer: ${seen.summer.dust} puffs`);
+    if (seen.rain.dust < 3) throw new Error(`rain: no spray (${seen.rain.dust})`);
+    if (seen.winter.dust !== 0) throw new Error(`winter: ${seen.winter.dust} puffs of dust`);
+    if (seen.winter.smoke < 30 || seen.winter.flues.lit <= seen.summer.flues.lit) throw new Error(`chimneys: winter evening ${JSON.stringify(seen.winter)}, summer afternoon ${JSON.stringify(seen.summer)}`);
+  });
+
   // C-068: on a touch tablet the minimap header buttons need a 44x44 px hit area and must not overlap.
   await step('tablet 820x1180 touch: minimap header buttons are at least 44x44 and do not overlap', async () => {
     const tablet = await browser.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true });
@@ -606,10 +766,16 @@ try {
       let last = after;
       let worst = 0;
       for (let k = 0; k < 40; k++) {
-        await rp.evaluate(() => window.__oamaruQa.stepSim(15, 1 / 60));
+        // Measured inside one page call: live frames that run between two calls drive the car on as well (5.3 m on 24 Dec).
+        worst = Math.max(worst, await rp.evaluate(() => {
+          const at = () => window.__oamaruQa.captureState().car;
+          const from = at();
+          window.__oamaruQa.stepSim(15, 1 / 60);
+          const to = at();
+          return Math.hypot(to.x - from.x, to.z - from.z);
+        }));
         const now = await look();
-        worst = Math.max(worst, Math.hypot(now.x - last.x, now.z - last.z));
-        if (![now.x, now.z, ...now.rivals.flat()].every(Number.isFinite)) throw new Error('a position is not a number');
+        if (![worst, now.x, now.z, ...now.rivals.flat()].every(Number.isFinite)) throw new Error('a position is not a number');
         last = now;
       }
       await rp.keyboard.up('KeyW');

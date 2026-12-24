@@ -74,7 +74,7 @@ surfaceTable[surface].dustEmission x speed x (1 - wetness) x season (summer high
   emitters: Model T rear wheels, drays and gigs (wheels and hooves), sweeper at night (H-036)
 ```
 
-Replaces the 48-point `dustPoints` pool in the viewport. Water spray, snow plume and skid smoke become rows of the same table, not separate pools.
+Replaced the 48-point `dustPoints` pool in the viewport (24 Dec, ahead of C-119: `puffLight()` in `render/puffMesh.ts` is where the lighting table plugs in). Water spray, the snow plume and thrown grit are rows of the same table, not separate pools. As built: `docs/TECHNICAL.md` §4.
 
 ### 2.4 Quality tiers
 

@@ -236,11 +236,11 @@ Papers Past opens in the Mac's built-in browser (15 Dec 2026; RESEARCH_ACCESS.md
 
 | ID | Zone | Gap | Where |
 |---|---|---|---|
-| G-01 | All | The date is computed (`weekday`, `isMarketDay`, `isSunday`) but nothing reads it. Traffic, crowds, shops and sound are the same at every hour and on every day; only the kiwi grudge reads night | `gameState.ts`, `climate.ts`, `oamaruTraffic.ts` |
+| G-01 | All | The date is computed (`weekday`, `isMarketDay`, `isSunday`) but nothing reads it. Traffic, crowds and shops are the same at every hour and on every day; only the kiwi grudge reads night. Sound reads the hour, weekday and place since 24 Dec (C-059, `streetRhythm()` in `streetSounds.ts`) | `gameState.ts`, `climate.ts`, `oamaruTraffic.ts` |
 | G-02 | Thames St | The civic chime is a random two-note bell every 22-36 s, tied to no clock. The Post Office had an hour bell and chimes from 1903 (H-052) | `audio.ts` `playCivicBellChime` |
 | G-03 | Churches | No church in the game: St Luke's (new spire 1913), St Paul's and St Patrick's (no main dome in 1914) are all missing | `oamaruWorld.ts` |
 | G-04 | Countryside | Paddocks are tussock and grass with the new edge fence; no gorse hedges, gates, homestead, farm cart traffic or working dog with a mob outside the race gags | `oamaruWorld.ts`, `boundaryFence.ts`, `oamaruTraffic.ts` |
-| G-05 | Residential | No chimney smoke on houses or shops (smoke only on the train and ships); evening and winter feel flat | `oamaruWorld.ts` |
+| G-05 | Residential | Done 24 Dec (C-113): chimneys smoke by hour, season and kind of building. Left: the day of the week (cold offices on Sunday), with C-057 | `render/chimneySmoke.ts` |
 | G-06 | Saturday | `gameState.ts` calls every Saturday a market day, with no source. The verified Saturday is the evening crowd until 10 p.m. (H-026); the sale day is Tuesday at Waiareka (H-065); Thursday afternoon is the shop half-holiday (H-028) | `gameState.ts` |
 | G-07 | Public Gardens | No Public Gardens or band rotunda (1876, rotunda 1912-13, H-056) | not in map |
 | G-08 | Station | Partly done 24 Dec (C-026): goods and yard trains cross Thames Street from one timetable, none on Sunday. Still missing: the expresses at about 2-3 p.m. and the other passenger trains (no rolling stock yet) | `railway.ts` |

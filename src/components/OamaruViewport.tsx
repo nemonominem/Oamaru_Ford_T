@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ModelTAudioEngine } from '../sim/audio';
 import { renderVoiceOffline } from '../sim/engineVoice';
+import { renderStreetOffline } from '../sim/streetSounds';
+import { renderOpenAirOffline, type OpenAirScene } from '../sim/openAirSounds';
 import { computeAmbientTempC, getSeasonClimateInfo, pickLikelyWeather } from '../sim/climate';
 import {
   ActiveErrandState,
@@ -43,6 +45,7 @@ import {
   isHarbourGameOver,
   pickHarbourSurfacingLine,
 } from '../sim/harbourPlunge';
+import { createAirborne } from '../sim/render/airborne';
 import { createDistanceTiers } from '../sim/render/drawBudget';
 import { createHarbourSplashFx } from '../sim/render/harbourSplashFx';
 import { HarbourGameOverCard, HarbourGameOverInfo } from './HarbourGameOverCard';
@@ -50,6 +53,7 @@ import { exitPointerLockSafe, requestPointerLockSafe } from '../sim/pointerLock'
 import { FrameStats, formatFrameStats, isFpsOverlayRequested } from '../sim/frameStats';
 import { installOamaruQa, isQaModeEnabled } from '../qa/qaGate';
 import { comparePictures, measureRender } from '../qa/renderBreakdown';
+import { aimEye, type EyeSpec } from '../qa/pictureFrom';
 import { auditCarIntrusions, measureChildFootprints } from '../qa/carIntrusionAudit';
 import { clearDerivedPropColliders, derivePostColliders, getAllPropColliders, registerPropColliders } from '../sim/propColliders';
 import {
@@ -771,6 +775,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     scene.add(traffic.group);
     const distanceTiers = createDistanceTiers(); // C-139: figures and carts far off drop parts too small to see.
     distanceTiers.addActors(traffic.group);
+    distanceTiers.follow(traffic.presentSheep);
 
     const modelT = buildFordModelT(isSoftwareGl, textures.radiatorHoneycomb);
     modelT.driverRig.setFirstPersonMode(cameraModeRef.current === 'cockpit');
@@ -880,27 +885,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     scene.add(steamPoints);
     let steamCursor = 0;
 
-    // Tire Dust / Water Spray / Snow Plume Particle Pool
-    const dustCount = 48;
-    const dustPositions = new Float32Array(dustCount * 3);
-    const dustVel: [number, number, number][] = Array.from({ length: dustCount }, () => [0, 0, 0]);
-    const dustLife = new Float32Array(dustCount);
-    for (let i = 0; i < dustCount; i++) dustPositions[i * 3 + 1] = -50;
-    const dustGeo = new THREE.BufferGeometry();
-    dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
-    const dustMat = new THREE.PointsMaterial({
-      color: 0xc2b296,
-      size: 0.34,
-      map: softParticleSpriteTex,
-      alphaTest: 0.02,
-      transparent: true,
-      opacity: 0.42,
-      depthWrite: false,
-    });
-    const dustPoints = new THREE.Points(dustGeo, dustMat);
-    dustPoints.frustumCulled = false;
-    scene.add(dustPoints);
-    let dustCursor = 0;
+    // C-120, C-113: dust, spray and snow off the wheels, and smoke from the chimneys (src/sim/render/airborne.ts).
+    const coarsePointer = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+    const airborne = createAirborne(scene, world.getChimneys(), isSoftwareGl ? 'softwareGl' : coarsePointer ? 'mobile' : 'desktop');
 
     // U-031: splash, foam ring and bubbles when the car goes into the harbour (reads state.plunge only).
     const harbourFx = createHarbourSplashFx(scene, softParticleSpriteTex);
@@ -1021,12 +1008,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         steamPositions[i * 3 + 1] = -50;
       }
       steamGeo.attributes.position.needsUpdate = true;
-      dustCursor = 0;
-      for (let i = 0; i < dustCount; i++) {
-        dustLife[i] = 0;
-        dustPositions[i * 3 + 1] = -50;
-      }
-      dustGeo.attributes.position.needsUpdate = true;
+      airborne.clear(seedVal);
     };
 
     // Initialize camera directly in the active initial mode (Driver Cockpit by default)
@@ -2499,12 +2481,14 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         softwareGl: isSoftwareGl,
         forceFullRender,
         overhaulPoc: world.getOverhaulPocInfo(),
+        airborne: airborne.counts(),
       }),
       // C-139: the same frame charged draw by draw to kinds of object (tools/visual/refshots.mjs).
       renderBreakdown: () => ({ ...measureRender(renderer, scene, camera), actorsPerTier: distanceTiers.counts() }),
       // The frame as the game draws it, then with every part of every figure and no piece of the town skipped. `forwardM`
       // moves a copy of the camera along its heading, to follow the tiers as if driving in.
-      compareDrawBudget: ({ forwardM = 0, pictures = true } = {}) => {
+      // `tiles: false` leaves the skipping of tiles alone and judges only the figures, at a third of the cost.
+      compareDrawBudget: ({ forwardM = 0, pictures = true, tiles = true } = {}) => {
         const eye = camera.clone();
         const ahead = eye.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
         eye.position.addScaledVector(ahead, forwardM);
@@ -2516,7 +2500,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           distanceTiers.update(eye, true);
           const skippable: THREE.Object3D[] = [];
           world.group.traverse((o) => {
-            if (o.frustumCulled) skippable.push(o);
+            if (tiles && o.frustumCulled) skippable.push(o);
           });
           skippable.forEach((o) => (o.frustumCulled = false));
           draw();
@@ -2525,6 +2509,20 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         distanceTiers.update(eye);
         return { ...result, actorsPerTier };
       },
+      // One JPEG of the current frame from anywhere: `height` metres above the ground at x, z (tools/visual/sheepshots.mjs).
+      pictureFrom: (spec: EyeSpec) => {
+        const eye = aimEye(camera, spec, getRenderedGroundHeight(spec.x, spec.z));
+        sky.dome.position.copy(eye.position);
+        distanceTiers.update(eye);
+        renderer.render(scene, eye);
+        const picture = renderer.domElement.toDataURL('image/jpeg', 0.88);
+        const { triangles, calls } = renderer.info.render;
+        sky.dome.position.copy(camera.position);
+        distanceTiers.update(camera);
+        return { picture, triangles, calls };
+      },
+      // C-145: the paddock sheep and the Race's ewe, for tools/visual/sheepshots.mjs and tests/smoke.mjs.
+      sheep: () => traffic.getSheepReport(),
       // U-057 round 3: where the skinned driver's hands and arms are, in the chassis frame, against the rim, the dash and
       // the cockpit camera. Read by tools/visual/cockpitshots.mjs and tests; numbers only, no side effects.
       driverHandsReport: () => {
@@ -3260,6 +3258,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       audio: () => audioRef.current.getQaAudioSnapshot(),
       // C-097: the engine or horn graph rendered offline to samples; tests/smoke.mjs measures them.
       renderVoice: renderVoiceOffline,
+      renderStreet: renderStreetOffline, // C-059: a whole street scene, the same way
+      // C-153: the sea, gulls and far dogs at a place on the real map, rendered and measured
+      renderOpenAir: (scene: OpenAirScene, seconds?: number) => renderOpenAirOffline(scene, (x, z) => getTerrainHeightAndSurface(x, z).surface, seconds),
       speechLog: () => audioRef.current.getQaSpeechLog(),
       clearSpeechLog: () => audioRef.current.clearQaSpeechLog(),
       assertRacePassengerExclusivity: () => {
@@ -3540,6 +3541,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       lastHoldRSessionNonce = holdRSessionNonceRef?.current ?? lastHoldRSessionNonce;
       lastHornCount = hornTriggerRef?.current ?? lastHornCount;
       hornForTraffic = false;
+      // Nor does a crash in the last scene frighten the animals of this one.
+      badDrivingMomentum = 0;
+      badDrivingForTraffic = 0;
       lastPassengerActionCount = passengerActionTriggerRef?.current ?? lastPassengerActionCount;
 
       if (racePhase === 'countdown' && countdownSec > 0) {
@@ -5353,54 +5357,6 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       }
       steamGeo.attributes.position.needsUpdate = true;
 
-      // Tire dust / water spray / gravel & skid plume particles
-      dustMat.color.setHex(
-        env.weather === 'snowy'
-          ? 0xedf2f7
-          : env.weather === 'rainy'
-            ? 0xcbd5df
-            : state.currentSurface === 'mud'
-              ? 0x4f3d2a
-              : state.currentSurface === 'gravel'
-                ? 0xa89d86
-                : 0xc2b296
-      );
-      const skidSpray = state.skidIntensity > 0.32 && state.speedMps > 2.2;
-      if (
-        state.speedMps > 2.2 &&
-        (skidSpray ||
-          env.weather === 'rainy' ||
-          env.weather === 'snowy' ||
-          state.currentSurface === 'macadam' ||
-          state.currentSurface === 'gravel' ||
-          state.currentSurface === 'mud' ||
-          state.currentSurface === 'grass')
-      ) {
-        const spread = skidSpray ? 0.95 : 0.4;
-        for (let w = 2; w <= 3; w++) {
-          const lx = w === 2 ? 0.71 : -0.71;
-          _rearWheelPos.set(lx, 0.12, -1.35).applyQuaternion(modelT.root.quaternion);
-          const idx = dustCursor % dustCount;
-          dustPositions[idx * 3] = state.x + _rearWheelPos.x + (weatherFxRng.next() - 0.5) * 0.25;
-          dustPositions[idx * 3 + 1] = state.y + 0.12;
-          dustPositions[idx * 3 + 2] = state.z + _rearWheelPos.z + (weatherFxRng.next() - 0.5) * 0.25;
-          dustVel[idx][0] = -state.vx * 0.18 + (weatherFxRng.next() - 0.5) * spread;
-          dustVel[idx][1] = (skidSpray ? 0.85 : 0.55) + weatherFxRng.next() * 0.5;
-          dustVel[idx][2] = -state.vz * 0.18 + (weatherFxRng.next() - 0.5) * spread;
-          dustLife[idx] = 1.0;
-          dustCursor++;
-        }
-      }
-      for (let i = 0; i < dustCount; i++) {
-        if (dustLife[i] > 0) {
-          dustLife[i] -= frameDt * 1.4;
-          dustPositions[i * 3] += dustVel[i][0] * frameDt;
-          dustPositions[i * 3 + 1] += dustVel[i][1] * frameDt;
-          dustPositions[i * 3 + 2] += dustVel[i][2] * frameDt;
-          if (dustLife[i] <= 0) dustPositions[i * 3 + 1] = -50;
-        }
-      }
-      dustGeo.attributes.position.needsUpdate = true;
       harbourFx.update(state.plunge, state.x, state.z, frameDt);
 
       // Arthur Lesson Instrument Camera Choreography + Live Contextual Control Focus
@@ -5609,6 +5565,20 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           headLookPitch
         );
       }
+
+      airborne.update({
+        dt: frameDt,
+        env,
+        player: state.plunge
+          ? null
+          : { x: state.x, z: state.z, yaw: state.yaw, vx: state.vx, vz: state.vz, sliding: state.skidIntensity > 0.32 },
+        traffic: traffic.getObstacles(),
+        camera,
+        drivingView: camMode !== 'orbit',
+        sun: sunLight,
+        fill: hemiLight,
+        horizon: sky.horizon,
+      });
 
       if (renderFrame) {
         distanceTiers.update(camera);
@@ -6436,10 +6406,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       trackMat.dispose();
       steamGeo.dispose();
       steamMat.dispose();
-      dustGeo.dispose();
       harbourFx.dispose();
       harbourRestartRef.current = null;
-      dustMat.dispose();
+      airborne.dispose();
       rainGeo.dispose();
       rainMat.dispose();
       snowGeo.dispose();
@@ -6922,7 +6891,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
               ? isPortrait
                 ? 'bottom-2.5 w-max max-w-[min(440px,calc(100%-24px))]'
                 : 'bottom-[136px] w-max max-w-[min(420px,calc(100%-24px))] min-[780px]:bottom-[max(10px,env(safe-area-inset-bottom))] min-[780px]:max-w-[min(268px,calc(100%-560px))]'
-              : 'bottom-[max(16px,env(safe-area-inset-bottom))] w-max max-w-[min(560px,calc(100%-24px))] md:max-w-[min(620px,calc(100%-420px))] md:text-[17px] md:px-5'
+              : 'bottom-[max(16px,env(safe-area-inset-bottom))] w-max max-w-[min(560px,calc(100%-24px))] md:max-w-[min(620px,calc(100%-440px))] md:text-[17px] md:px-5'
           } ${
             resolvedCaption.tone === 'warn'
               ? 'border-[#d96b52]/70 bg-[#261613]/94 text-[#fbeae6]'
@@ -6953,7 +6922,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
               : 'py-2 bottom-[max(80px,calc(env(safe-area-inset-bottom)+64px))] right-[max(16px,env(safe-area-inset-right))] w-[min(280px,calc(100vw-24px))]'
           }`}
         >
-          <p className="font-mono-tabular text-[10px] uppercase tracking-wider text-[#E8C073]">
+          <p className="font-mono-tabular text-[11px] uppercase tracking-wider text-[#E8C073]">
             Milestone Unlocked
           </p>
           <p className="mt-0.5 font-display text-sm font-semibold leading-tight text-[#F6F1E7]">
@@ -7005,7 +6974,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           <div className="w-full max-w-md max-h-[86vh] flex flex-col rounded-2xl border border-[#D4A656]/60 bg-[#171410]/96 text-[#F4EFE6] shadow-2xl overflow-hidden">
             <div className="border-b border-white/10 px-4 py-3 flex items-center justify-between gap-2">
               <div>
-                <p className="font-mono-tabular text-[10px] uppercase tracking-[0.18em] text-[#E8C073]">
+                <p className="font-mono-tabular text-[11px] uppercase tracking-[0.18em] text-[#E8C073]">
                   Oamaru 1914 · Official Lap {raceFinishModal.lapCompleted} Classification
                 </p>
                 <h2 className="font-display text-lg font-semibold text-[#F6F1E7]">
@@ -7045,7 +7014,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
                     <span className="truncate">{row.name}</span>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-[10px] uppercase tracking-wide text-[#9E9280]">
+                    <span className="text-[11px] uppercase tracking-wide text-[#9E9280]">
                       {row.category === 'player'
                         ? 'Model T'
                         : row.category === 'van'

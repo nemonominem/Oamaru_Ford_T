@@ -7,6 +7,14 @@ This paper records the architecture: what each layer owns, where each kind of da
 
 ---
 
+## Working tips
+
+Read these first. A new lesson that holds beyond one feature goes here, in a few lines, with its evidence and a link to the full rules.
+
+- **A view is slow, or its drawing budget is full.** Measure before cutting: `__oamaruQa.renderBreakdown()` lists the cost by kind of object. Look first for things drawn that nobody can see: out of view, or smaller than a pixel at that distance. Fix them with one shared rule, not by trimming models one by one. Prove it with pictures from the same cameras. Never raise the limit. Evidence (24 Dec 2026, C-139): Thames Street went from 391,142 to 182,556 triangles with the same picture. Rules: [§4.1](#41-what-is-not-drawn-c-139-24-dec-2026).
+
+---
+
 ## 1. Engine and stack
 
 **Decision: stay on three.js in the browser.** React 19, TypeScript (strict), Vite 8, Tailwind 4, three.js 0.187. The stack is right for a browser-first game written by agents: plain-text code, testable in Node, a large training corpus. The weaknesses found by the 11 Dec review are structural (one giant viewport effect, a simulation tied to the DOM, duplicated world data). They are fixed by restructuring, not by changing engine.
@@ -59,7 +67,7 @@ The rendering architecture is in [`plans/visuals/OVERHAUL.md`](../plans/visuals/
 
 - **Light:** `climate.computeCelestialLight()` -> `render/lightingTable.ts` (rows by solar elevation and weather) -> sun, hemisphere light, sky, PMREM, fog, haze, water and lamps. Neutral tone mapping, with exposure from the table.
 - **Materials:** `render/palette.ts` tokens cited to H- rows -> `render/materialLibrary.ts` shared cached materials with declared weathering layers. World builders never construct a material or write a colour literal; a test counts the remaining ones.
-- **Dust:** one emitter table by surface, speed, wetness and season -> one instanced billboard pool.
+- **Dust and smoke (C-120, C-113):** rules in tables -> emitters -> one kind of puff pool -> one draw call per pool. `render/surfaceTable.ts` says what each surface throws up by month, wetness and snow, and what each road user stirs; `render/dustSystem.ts` reads the car and the traffic's obstacle list against it. `render/chimneySmoke.ts` has the fires by hour, month and kind of building, and smokes only from the pots `oamaruWorld.ts` lists (`getChimneys()`). Both add puffs to a `render/puffPool.ts` pool (plain numbers, tested in Node), drift on `render/wind.ts` and are drawn by `render/puffMesh.ts`. A new source is a row, not code. The pool also holds the rule that puffs hide at most 35% of the road ahead and 50% to either side of it (`keepViewClear()`). `render/airborne.ts` is all the viewport sees. Two tables will be replaced where they plug in: `puffLight()` by C-119's lighting table, `fireLevel()` by C-057's town rhythm.
 
 Quality tiers (`swgl`, `mobile`, `desktop`) are decided once at start. Budgets per reference view are in `tools/visual/budget-baseline.json` and enforced in CI. Visual restraint rules (no town-wide bloom, no overclean facades) are in `AGENTS.md` §3.
 
@@ -102,6 +110,7 @@ What C-139 changed, from the game itself in CI at 960 x 600 (shadow pass include
 | Repeated things, 80 m tiles | Every `InstancedMesh` in the world group of 1,000 triangles or more that is culled normally (`tileInstances()`): boundary fence, lamps, telegraph poles, grass | Tiles outside the view, in the main and the shadow pass | Same instances, same matrices |
 | Far actors, from 45 m | Everything under `traffic.group`: people, animals, carts, cars, stands (`createDistanceTiers()`) | Parts that fit in a sphere of 3 cm radius (eyes, ears, buttons); corners of round parts, as long as the outline moves by at most 1.5 cm | Under about 0.8 and 0.4 of a pixel at 45 m, in a window 1,080 pixels high |
 | Far actors, from 100 m | The same | Parts within 6.7 cm; outlines within 3.3 cm | The same angles at 100 m |
+| Skinned models of one mesh (C-145: the sheep), always, then from 14, 35 and 80 m (`skinnedTiers`) | Figures that register with `createDistanceTiers().follow()` | Triangles: `simplifySteps()` (`render/meshSimplify.ts`) joins the model's own vertices by fewer of them (sheep: 8,000 to 3,360, 1,628, 920 and 580). Poses: none off screen, 30 a second from 35 m, 12 from 80 m | 98% of the surface moves by 1.3 pixels at most at 6 m and 0.8 or less further off, in a window 1,080 pixels high (`tests/sheepFlock.test.mjs`) |
 
 Distances are measured at the 50 degree driving view and stretched when a camera zooms in. A tier changes 5% past its line and changes back 5% before it. Coarser round parts use the original vertices with fewer triangles, so baked scaling and shared materials stay as they are; box parts are never changed. Hidden parts are taken off their render layer, not made invisible, because other code uses `visible`.
 
@@ -109,9 +118,10 @@ Distances are measured at the 50 degree driving view and stretched when a camera
 
 1. Map-wide repeated things: one `InstancedMesh` added to the world group before the `tileInstances(group)` call at the end of `buildOamaruWorld()`. Nothing else to do. If its matrices change every frame, set `frustumCulled = false`; it then stays whole.
 2. A figure, animal, cart or stand: add it to the traffic group while the traffic is built. It gets the tiers by itself. Build round parts from three.js spheres, cylinders, cones and tori, which have a coarser version; other shapes only lose small parts.
-3. Label it with `tagKind()` and read its cost in the reference-shot log.
+3. A generated animal or person (one skinned mesh): `simplifySteps()` over its geometry once, when the GLB arrives, in slices between frames (`render/slices.ts`), share the shapes between all copies, and choose the shape and the pose in a `follow()` callback, as `sheepFigure.ts` does. Without it one 8,000-triangle figure costs as much as a street of houses.
+4. Label it with `tagKind()` and read its cost in the reference-shot log.
 
-**What guards it.** `tests/drawBudget.test.mjs` checks the shapes, tiles and distances. `tools/visual/refshots.mjs` draws three of the reference views twice, as the game does and with nothing left out, and fails if more than 0.02% of the pixels change visibly, or more than 20 in any block of 16 x 16 (a person missing within about 80 m). Measured: 50 of 576,000 and 12 in a block at most. On the 13:00 view it also runs the camera 150 m forward in 3 m steps, so figures crossing a tier line are judged at the moment they change. `limits` in `tools/visual/budget-baseline.json` leave about 50,000 triangles of room in each view for new features (370 draw calls on Thames Street, 200 at the harbour) and are below what the views cost without the tiles or the tiers, so losing either fails CI. When the room is used up, measure with `renderBreakdown()` and find what to leave out; do not raise a limit.
+**What guards it.** `tests/drawBudget.test.mjs` checks the shapes, tiles and distances. `tools/visual/refshots.mjs` draws three of the reference views twice, as the game does and with nothing left out, and fails if more than 0.02% of the pixels change visibly, or more than 20 in any block of 16 x 16 (a person missing within about 80 m). Measured: 56 of 576,000 and 13 in a block at most. On the 13:00 view it also runs the camera 102 m forward in 3 m steps (past that the barriers are behind it), so figures crossing a tier line are judged at the moment they change. `limits` in `tools/visual/budget-baseline.json` leave about 50,000 triangles of room in each view for new features (370 draw calls on Thames Street, 200 at the harbour) and are below what the views cost without the tiles or the tiers, so losing either fails CI. When the room is used up, measure with `renderBreakdown()` and find what to leave out; do not raise a limit.
 
 **Heights are not touched.** The car, Rapier, the traffic and the figures all take the ground from `getRenderedGroundHeight()` in `terrain.ts`, never from the drawn mesh. Only a QA audit casts rays at the drawn ground, and every tile is in its list.
 

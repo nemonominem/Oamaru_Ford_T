@@ -3,6 +3,7 @@ import { createCharacterPool } from './characterModels';
 import { ModelTInstrumentKey } from './modelTGeometry';
 import { getRenderedGroundHeight, placeOnNearestFootpath } from './terrain';
 import { ControlMode, TrialMode, VehicleState } from './types';
+import { variedLine } from './linePools';
 import { keepFigureOutsideCar } from './carFootprint';
 import { getStaticPropCollidersNear } from './propColliders';
 import { adoptSkinnedFigure, seatedPlacement, type SkinnedFigure } from './skinnedFigure';
@@ -505,6 +506,7 @@ export type PassengerRideEvent =
   | 'near_piper'
   | 'race_pressure';
 
+/** A passenger's remark on the ride: the pool's line at `cursor`, never the line that passenger said last (linePools.ts). */
 export function pickPassengerRideLine(
   id: PassengerId,
   event: PassengerRideEvent,
@@ -513,6 +515,18 @@ export function pickPassengerRideLine(
   controlMode: ControlMode,
   trialMode: TrialMode = 'pre-race',
   touchActive = false
+): string {
+  return variedLine(`ride:${id}`, (c) => rideLineAt(id, event, c, state, controlMode, trialMode, touchActive), cursor);
+}
+
+function rideLineAt(
+  id: PassengerId,
+  event: PassengerRideEvent,
+  cursor: number,
+  state: VehicleState,
+  controlMode: ControlMode,
+  trialMode: TrialMode,
+  touchActive: boolean
 ): string {
   const safeEvt: Exclude<PassengerRideEvent, 'race_pressure'> =
     event === 'race_pressure' ? 'speeding' : event;
