@@ -1,0 +1,21 @@
+AREA G findings, written BEFORE reading any commit body / ISSUES / FIXES_AUDIT / PR text (24 Dec 2026)
+Ran (scratch copy /home/user/review-scratch/G/copy, bun 1.4.5): bun test tests/openAir.test.mjs (11 pass), tests/streetSounds.test.mjs (9 pass, 1 needs three),
+ mutate.mjs with m1.json (24 street mutations) and m2.json (23 open air/line mutations), perf.ts, expA.ts, expB.mjs, pools.ts.
+
+G1 TEST-GAP medium: street node tests do not hold loudness, distance, side, variant rotation, harness, snow, wetness, dog bark, snort, the whole background, load, bell distance/rest.
+   Survivors: S2 S3 S4 S5b S6 S7 S8 S9 S10 S11 S12 S13 S14 S15 S17 S18 S19 S20 S22 S23 S24. Smoke (not runnable here) holds S4 S6 S17 S15 by reading.
+G2 TEST-GAP medium: the "ground is heard" spectral thresholds do not tell setts from shingle (shingle hoof 0.31 passes the setts >0.25 line; white noise 0.45 passes).
+G3 FAULT low: StreetSound's hidden-tab rule fires on the first update (lastNow = -1): 5 of 7 background sounds pushed later (bells 15.9 -> 37.6 s, doorbell 6.0 -> 29.6 s). OpenAir guards lastNow >= 0.
+G4 FRAGILE low: over the 16-voice limit tyre loops restart every frame or so (224 loop sources in 10 s with 32 carts; 7 with 6 carts). Game has 4 carts, so rare.
+G5 FRAGILE/perf medium-low: all buffers synthesised synchronously in ModelTAudioEngine.init(): street ~200-370 ms + open air ~570-750 ms here (bun/JSC, cloud box). Street buffers not cached (re-rendered for each StreetSound, i.e. each renderStreetOffline call); renderFarCarts re-renders tyres+hooves.
+G6 FAULT low: season does not reach the street background: HOURS.daylight / night are fixed clock curves (5-7, 18-20.5; 18.5-21.5); audio.ts has sunrise/sunset (dayFactor) and passes it only to openAir.sun. Howl uses rhythm.night. Second source for day/night.
+G7 FRAGILE low: PLACES centre lines hand-copied from terrain.ts streets; DOG threshold 0.08 twice; pan formula three times; hoof reach used as the cut for every emitter kind; tests' coast() copies terrain (x>107) and is 1 m off the real quay (promenade to 108).
+G8 FAULT low: one-shots already scheduled keep their old level/pan after loadScenario / reset / mode switch (breaker 6.5 s, steam whistle up to ~4 s, bark runs up to ~5 s ahead); neither class has a reset.
+G9 TEST-GAP low: open air survivors O3b (bed x2), O4 (howl anywhere), O5 (whistle at night), O7 (limit 8), O8 (duck), O13, O14, O16, O17 (probe never refreshed), L2 (passenger lines bypass variedLine).
+G10 TASTE/low: dead hints harbourProximity/harbourPan still computed in traffic (hand-drawn zone) though nothing reads them.
+G11 low: weather thins only gulls; rain/snow do not thin cyclists' bells, shepherd, dogs; wharf silent before dawn although MOOD 4.2 has the wharf working when a steamer is in (D).
+G12 low: comments cite MOOD 2.6/2.7 for lines that are in 2.8 and 3.
+G13 info: surfaceAt in game = getTerrainSample (5 terrain evaluations per probe point), QA renderOpenAir = getTerrainHeightAndSurface: different function in test and game; 0.14-0.39 ms per water probe here, every 4 m: no hitch.
+G14 info: walk (<1.9 m/s) sounds four even beats, the pivot rig plants feet twice a stride; sync test only asserts at a trot.
+G15 info: QA telemetry gains.ocean now the wanted level (not ducked, not ramped); street/openAir playing lists follow the audio clock, differ run to run; no feedback into simulation.
+linePools: holds for n>=2 by construction, memory is module-wide and never cleared in play (not by loadScenario), choice not random; all streetVoices pools >= 6 lines, no duplicates; fixed single sentences remain in passengers (greeting/fullCar/dropoff/earlyUnload/raceDecline), listed in TOUCHES.md "Still fixed".

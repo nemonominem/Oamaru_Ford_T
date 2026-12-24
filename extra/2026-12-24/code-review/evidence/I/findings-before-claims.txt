@@ -1,0 +1,31 @@
+AREA I findings, written BEFORE reading any claim (ISSUES.md / FIXES_AUDIT.md / commit bodies). 24 Dec 2026.
+Checkout /home/user/review-evening @ 101605c, base 300474e.
+
+What the change is (from the code):
+- sheepFlock.ts (82 lines): table of 11 sheep spots + looks, 3 paddock rectangles (moved here from oamaruTraffic.ts, same numbers), RACE_EWE_LOOK, pure sheepPose().
+- sheepFigure.ts (670): drawing only. Takes passenger-sheep-1914.glb (8,000 tris, 4,000 verts, 25 bones, clips graze/idle/lie/walk), at load time in TS: removes the rosette by smoothing, blurs skin weights, makes 4 lighter index lists (quadric simplify), builds a gallop clip, ram horns (832 tris a ram) and a race cloth. One SkinnedMesh + own skeleton + own material per sheep; not instanced, not merged. Tier and pose chosen in a follower of createDistanceTiers().
+- Flock BEHAVIOUR (panic, contagion, flee, clamp) is the old code in oamaruTraffic.ts, unchanged except: hop removed, legs/head/tail animation removed, figure.move(distance really covered, dt, frightened) added.
+- C-156 rails: terrain.ts draySide flag (hand-set on quay-north), blockadeOpenSpectatorPlace() (derived: isNearAnyTrack), blockadeOpenHorsePlace() (used by the test only), railway.ts isNearAnyTrack / TRAIN_HALF_WIDTH. tests/railClearway.test.mjs.
+- Only one scenario added: wanbrow-paddock. None for rails.
+- circuitDriving.ts, harbourRail.ts, roadIslands.ts, trafficContacts.ts, contacts/*, looseHorses/gait(test)/pedestrianContact tests: not touched. gait.ts +pivotPhaseOf (street sound).
+
+Findings (my own, before claims):
+F1 TEST-GAP/FRAGILE rails: rule + test cover only blockade drays, their horses, blockade bystanders (pre-race) and blockade colliders (race). RUN: a wool-bale obstacle and a world collider put on the quay rails at (100.5,-20..-25) in a scratch copy: tests/railClearway.test.mjs 4 pass. Not derived for the dray (hand flag draySide).
+F2 FAULT (pre-existing, not covered by C-156): walker route oamaruTraffic.ts:1845 (x 86.2, z -62..-14) crosses the harbour line curve at about z -51.9; traffic has no knowledge of the shunter except for sound (7057, 7132), so nothing waits for it.
+F3 FRAGILE single source: test checks T.blockadeOpenHorsePlace (terrain.ts:443) which the game never calls; game computes the horse at oamaruTraffic.ts:1381-1382 with its own 1.72. Bystander formula (count +3, -4.3 + ... 8.6) typed in test 39-42/62-64 and traffic 1412-1416.
+F4 FAULT low: moved quay-north bystanders are not re-checked: land on grass strip x 86.25-87.55 (footpath ends x 86), 0.57 m and 0.89 m from the closure notice post (oamaruWorld.ts:1109, 87.3,-11.5); comment says "onto the footpath".
+F5 FAULT (pre-existing, made visible today): a sheep fleeing straight at its rectangle edge stands on the line with vx/vz at 5.3 m/s (the 0.9 push is undone by the normalise when the other component is ~0). Obstacle velocity = wanted velocity (6186-6187), so trafficContacts relVn sees a sheep running away: a car below 5.3 m/s driving into the standing sheep makes no hit, no courtesy cost. getSheepReport.speedMps is also the wanted speed. Shown on a hand copy (flee.mjs case D): real 0.0 m/s, wanted 5.3 for as long as the car stays.
+F6 TEST-GAP: flock test (sheepFlock.test.mjs:377-405) never brings a sheep to an edge; on a hand copy the three assertions pass with the clamp removed (and with the edge push removed; fail only with both removed). Smoke 466 checks z only, with literals copied from sheepFlock.ts, and sheep flee away from those edges.
+F7 Draw rule: no paddock in any budget view (refshots VIEWS: Thames x4, harbour x1), budget-baseline.json unchanged: CI budget does not see the sheep. Lightest shape <=700 tris is drawn at any distance within the 520 m far plane (3 px sheep at 300 m), and such sheep count as seen and are posed 12 times a second. Horns 832 tris a ram untiered up to 80 m (as many as the body at 35-80 m).
+F8 FRAGILE: stand-ins registered with distanceTiers.addActors at build; after the model arrives the stand-in is detached but its actor stays: 12 phantom actors in counts() and in update().
+F9 FAULT low: two cameras in one frame (recording at another angle): present() called 3 times a frame; a sheep in one view only loses and regains its bone texture every frame (630); near sheep posed 3 times.
+F10 near sheep (tier 0/1, poseEverySec 0) are posed on every present() even when no sim time passed (pause).
+F11 LOOSENED: tools/visual/refshots.mjs runInM 150 -> 102 and drive-in compares with tiles:false (commit 015bb5c on the sheep branch).
+F12 TEST-GAP sheepPose: mutations pass copied assertions: WATCHFUL 5 -> 1.01 or 59; STILL_BELOW 0.12 -> 1.0; GALLOP_UNTIL 1.3 -> 0.2; same period for all; no own offset (the test supplies t + i*7 itself).
+F13 TEST-GAP: "gallops by distance" (188) asserts pose name only, not that the stride advances with distance or stops at 0; 1.53 literal at 166 duplicates GALLOP.strideM; wall-clock thresholds 261 (<5 ms) and 347 (<60 ms); shape error asserts p98 only (worst only logged), judged at >=6 m.
+F14 FRAGILE: shape/clip of the paddock sheep live in TS literals measured on one build of the GLB (ROSETTE_BOX 49, HEAD 145, HORN 147, CLOTH 198, GALLOP 301). Horn position on the head is not asserted anywhere. tools/assets rule: everything derives from the spec.
+F15 scenario jump: figure state (speed, stillSec, pose, mixer time) not reset; picture after loadScenario depends on history; a flock reset while bolting shows ~0.3 s of gallop/walk on the spot then 5 s heads up.
+F16 no fence is drawn at the three rectangles (only boundaryFence.ts at the world edge; MOOD.md gap G-04 says so): sheep stop at an invisible line, headland north edge 1.6 m from the Wansbeck road. Ridge paddock lies wholly inside car collider "Harbour St South Block" (-12..84, 11..106): the car can never enter it.
+F17 pre-existing behaviour answers: no sheep-sheep separation, no props/trees avoided, yaw rate up to 8*diff rad/s (23 rad/s seen on the copy), level body on slopes up to 0.12 (about +-7 cm at the feet), badDrivingMomentum decays on frame dt (viewport 4486).
+F18 walk stride 0.4752 m: home walk at 1.1 m/s = 2.3 cycles a second; Race ewe above 6.5 m/s slides (cap 4.2 Hz).
+F19 dead field sh.phase; streetEmitters() allocates an array per call.

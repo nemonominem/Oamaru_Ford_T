@@ -1,10 +1,10 @@
 # Oamaru 1914: fresh review of what was merged on 24 December 2026
 
-Version 1, written 18:35 NZ on 24 Dec 2026. Part 1 covers main at **300474e** (pull requests 70 to 77, 79, 86, 87; base 3256a7d). Part 2 (the evening merge, pull request 93, main at 101605c) is added below when its read is done. Every Part 1 finding marked "still there" was re-checked by grep at 101605c.
+Version 2, written 19:00 NZ on 24 Dec 2026. Part 1 covers main at **300474e** (pull requests 70 to 77, 79, 86, 87; base 3256a7d). Part 2 covers the evening merge (pull request 93, main at **101605c**). Between them: Gilles's three pictures of 18:30, traced to their code. Every Part 1 finding marked "still there" was re-checked by grep at 101605c; two were fixed by the evening merge and say so.
 
 ## How this was done, and what it cannot claim
 
-- Six independent readers, one per area, none of whom built the code. Each wrote down its findings from the code and the tests before reading any commit message, ISSUES.md row, FIXES_AUDIT.md row or pull request text; those were compared last ("Claims check" in each section). The lists as they stood before the claims step are in `evidence/<area>/findings-before-claims.txt`.
+- Ten independent readers (six for Part 1, four for Part 2), one per area, none of whom built the code. Each wrote down its findings from the code and the tests before reading any commit message, ISSUES.md row, FIXES_AUDIT.md row or pull request text; those were compared last ("Claims check" in each section). The lists as they stood before the claims step are in `evidence/<area>/findings-before-claims.txt`.
 - I then re-read the lines behind the findings ranked 1 to 20 myself and checked the CI records on GitHub (run list for main, the run for pull request 79's head, branch protection).
 - **The game's packages could not be installed in this session**: the session's network settings refuse registry.npmjs.org. So `npm test`, the build and the browser tests were not run here, and nothing that needs real three.js or Rapier was run. What was run, without any install: the pure-number modules (`tyres.ts`, `physics.ts`, `railway.ts`, `roadIslands.ts`, `circuitDriving.ts`, `fixedTicker.ts`, `trafficContacts.ts`, `terrain.ts`) under bun or plain Node from scratch copies, including removal checks on the tyre tests and the 58 crash scenes on the built-in rules. Scripts are in `evidence/`.
 - Each finding says **run** (shown by running the real code), **read** (confirmed by reading the lines), or **inferred** (follows from the code, not run). Everything about a number Rapier would produce is inferred.
@@ -37,7 +37,8 @@ No high-severity fault was found inside the game code. The two highest-ranked it
     return w; });
   ```
   If this still exceeds 4 m, the jump is real and is a game fault.
-- **Smallest fix:** that snippet. Longer term, a QA switch that holds the live loop while a test drives `stepSim`. The same cause moves other smoke numbers between runs (wharf end x 99.14 against 98.05) and the reference-shot counts (finding 13).
+- **Fixed at 101605c:** the evening merge moved this measurement inside one page call (`tests/smoke.mjs:769-785`), with the 5.3 m noted in its comment. The limit of 4 m is unchanged. A jump that happens in a live frame between two calls is no longer seen by this check, so check 1 of the Mac list still stands.
+- **Still open:** a QA switch that holds the live loop while a test drives `stepSim`. The same cause moves other smoke numbers between runs (wharf end x 99.14 against 98.05) and the reference-shot counts (finding 13).
 
 ### 3. The skid warning and the dense skid marks read the rear wheels only; the new tyre rule slides the front
 - **Kind:** FAULT (regression from the tyre merge, pull request 77, in a neighbouring feature). **Size:** in a corner taken too fast the townsfolk's skid line and the dense marks no longer happen; only the sound does. Seconds classified as `'skid'` in 3 s at full lock on macadam: dry 25 mph 2.06 s before, 0.00 s now; rain 20 mph 2.11 s before, 0.00 now; snow 20 mph 2.68 s before, 0.00 now. In the same runs front slip is above 0.4 for 1.4 to 2.9 s and rear slip is 0.
@@ -144,7 +145,8 @@ No high-severity fault was found inside the game code. The two highest-ranked it
   - The railway is not in the captured state (`OamaruViewport.tsx:3457-3464`) and is not reset at a race start (`:4155-4190`): a capture with a train on the crossing restores to an open road; at the default Saturday 14:00 Thames Street closes at 173 s and 360 s of every 450 s for 19.3 s, so whether a train closes the circuit during a race depends on seconds since load.
   - `applyStateImpl` (`:3542`) resets the horn latch but not `badDrivingMomentum` / `badDrivingForTraffic`; its closing still frame acts on the old level (sheep bolt, dog chases, a 'livestock' penalty can follow).
 - **How to show it:** `loadScenario('thames-north-blockade')`, hold W, `stepSim(600)`, note `captureState().car`; knock the Harbour Street crate; load the same scenario and repeat; compare x, z, yaw to the last digit. For the railway: `level-crossing`, `runTrain('goods-pm', 30)`, `stepSim(120)`, capture, reload the capture: `railway().train` is null.
-- **Smallest fix:** in Rapier's `reset()` drop every vehicle body; capture and apply `{ id, s, dir, speed, playSec, lastHour }` for the railway; add `badDrivingMomentum = 0; badDrivingForTraffic = 0;` beside line 3542.
+- **Smallest fix:** in Rapier's `reset()` drop every vehicle body; capture and apply `{ id, s, dir, speed, playSec, lastHour }` for the railway.
+- **Fixed at 101605c:** the bad-driving level is now cleared on a scene jump (`OamaruViewport.tsx:3545-3546`). The other two parts stand.
 
 ### 13. Drawing budget: the guards round it are weaker than its notes say
 - **Kind:** TEST-GAP and LOOSENED. On the critical question the code is sound: hiding never touches collisions or the simulation, and each render (main, recording camera, paused frame) updates the tiers for the camera it uses (read).
@@ -413,12 +415,140 @@ Features whose deletion or breakage fails **no** assertion (read; the tyre rows 
 
 ---
 
+## Gilles's three pictures of 18:30 to 18:37 NZ and his remark of 18:48 (played on the Mac, sent to this review)
+
+Pictures are in `pictures/` beside this file. Each has a row in PENDING.md on the qa branch for the 25 Dec 09:16 pass (P-37 to P-39). Nothing was fixed here.
+
+### P-A. The bonnet reads as flat lengthwise faces, "like a barrel" (picture 2, driver's view, East Quay, 14:00, sunshine)
+- **What he saw:** from the driver's seat the bonnet is a set of flat staves running from the dash to the radiator, each a different tone, with long thin wedges on the left.
+- **Where it comes from:** `src/sim/modelTPanels.ts` (C-154, the car look-over, merged today at 18:05 in pull request 93; the level-topped brass shell in the picture is the new one).
+- **Brought today or older:** the shape is today's. The fault in another form is older: before today the bonnet was an extrusion with one flat-shaded step per arch step, and C-154's stated aim was that it "no longer shows the sky in bands".
+- **Cause, by reading (not rendered on a real graphics card here):** three things together.
+  1. The skin has only two rings, the dash end and the radiator end (`modelTPanels.ts:219`), so each strip is one quad 1.07 m long cut into two thin triangles; the ends differ in width, so the quads are twisted and the diagonal shows.
+  2. The arch has 10 steps a side (`archSteps: 10`, `:25`) spaced by `Math.pow(i / archSteps, 1.6)` (`:171`), which puts the steps close together at the shoulders and leaves the widest strips at the crown: by my arithmetic the two strips each side of the centre line are 9 cm and 7 cm wide, in the middle of the driver's view. The normals are smoothed (the test holds that no arch triangle is flat-shaded, `tests/modelTPanels.test.mjs:66`), but they are averaged per corner without weighting, so along one seam they lean one way at the dash and the other way at the radiator.
+  3. On a real graphics card the paint has a clear coat of 0.85 (`src/sim/modelTGeometry.ts:109`) that mirrors the sky, which shows every change of normal as a band. In CI's software drawing the clear coat is 0, so every CI picture of the bonnet reads dark and even. The one CI view with clear coat on is the bench camera `car-bonnet`, which sits inside the driver's head, and that part of CI cannot fail (Part 2, finding 3).
+- **So the acceptance line of C-154 ("driver's view at noon, the bonnet is one dark surface") was shown for software drawing only**; his picture is the first hardware view of it.
+- **Smallest fix to try (shape, then paint):** even steps over the arch, or closer at the crown (exponent below 1); 6 to 8 rings along the length; normals taken from the curve itself instead of averaged; then judge on the Mac whether the clear coat on the bonnet should come down. Add a hardware-drawn check: the Mac run's own picture, or a CI view with clear coat forced on and a limit on the change of brightness across the crown.
+
+### P-B. A cat built of boxes stands in the cart's wheels in front of the Opera House (picture 1, driver's view, Thames Street, 14:00)
+- **What he saw:** a white animal that reads as neither cat nor dog, standing through the wheel of the parked cart.
+- **Where it comes from:** `src/sim/oamaruTraffic.ts:2539`, the fourth street cat: home (-111.2, -6), walking strip x -111.6 to -109.4, z -12 to 2. The cart is the parked dray of the half-built `harbour-west` blockade, whose box outside the Race is x -112.52 to -109.55, z -5.80 to -3.49 (`src/sim/terrain.ts:73`, `:408-471`).
+- **Cause, shown by running the real tables (`evidence/where3.ts`):** the cat's strip overlaps the dray's box by 2.05 × 2.31 m, its home is 0.2 m from the box, and its wander aims round the middle of the strip, which is inside the dray. A street cat steers by its rectangle and the player's car only (`oamaruTraffic.ts:5730-5775`); it knows no cart, prop or wall.
+- **Why it looks odd:** street cats are still the figure built of boxes (`buildCat`, `oamaruTraffic.ts:2486`). The generated cat model `public/models/animal-cat-1914.glb` is in the model table (`src/sim/assetModels.ts:37`) and is mounted nowhere in `src/`. The dog beside it is also a box figure; there is no generated dog model.
+- **Brought today or older:** older than today on both counts; none of today's merges touched the cat, its strip or this dray. The same picture also shows the cart's old flat body and the bystanders with an arm raised before the race; both are already in open pull requests 85 and 94.
+- **Smallest fix:** move or shorten that cat's strip so it ends north of z -3 or south of z -6.5 (one line), and add a test that no animal's home or strip overlaps a parked dray or prop outside the Race. Mount the generated cat in a later pass.
+
+### P-C. The driver seen from outside: head half off the neck and small, elbow odd (picture 3, outside view, East Quay)
+- **Where it comes from:** the generated driver `public/models/driver-farmer-1914.glb`, posed by `src/sim/driverRig.ts`.
+- **Brought today or older:** older. Neither file changed today; the last changes were U-057 round 3 on 19 Dec (sits back, hands on the wheel) and U-064 on 22 Dec (what the driver sees of himself).
+- **Head, measured from the model file (`evidence/glbhead.mjs`):** with the cap the head is 0.237 m tall and 0.20 m wide on a figure 1.775 m tall and 0.55 m across the coat, so about 7.5 heads tall with the cap on and nearer 8.4 without it; the neck is 0.12 m wide and 0.10 m long. Against the bulky coat that reads small.
+- **Head half off, by reading:** the head and neck are split off from the body as their own piece (`driverRig.ts:186-217`), and the head turns on those two bones alone: up to 0.35 rad with the steering plus up to 1.2 rad with the player's head-look, 40% on the neck and 60% on the head, plus a nod (`driverRig.ts:508-513`). The spine is also reclined. With the view turned, the chin swings out over the collar, which stays with the body. In the picture the head is turned and tipped; I could not render it here to measure the gap.
+- **Elbow, by reading:** the arms are a separate piece solved as two straight bones with the elbow pushed out and down (`driverRig.ts:56-60`, `:343-361`), and the right elbow is allowed out over the body side. The sleeve has no extra loops at the joint, so a sharp bend folds into a notch. This was tuned for the driver's own view; nothing checks it from outside.
+- **Smallest fix:** spread the head turn over chest, neck and head (for example 20/30/50) and cap the outside-view turn at about 45 degrees; in the model spec raise the head scale a little and thicken the neck, and add edge loops at the elbow; add two outside pictures (side and three-quarter rear, head-look left and right) to the car and cockpit shots.
+
+### P-D. "The city feels a bit dead. No trees, no shade" (Gilles, 18:48; picture 1 shows it best, picture 3 for the quay)
+- **A general finding, not from today's merges.** The coordinator has made it a task of its own ("Add trees, shade and vegetation to the town"), to start once the bigger-town plan says where trees, hedges and gardens stood in 1914. Nothing was built here.
+- **What the town has today (read; counted by running the real table):** 34 white tree guards (`src/sim/terrain.ts:252`): 20 along Thames Street, 14 along Harbour Street, each holding one flat picture of a tree that turns to face the camera (`src/sim/oamaruWorld.ts:4558-4574`). Away from the guards the trees are the same kind of flat card, half cabbage trees and half macrocarpa (`:4512-4531`), plus the shelter belts past the boundary fence. Picture 1 has one such tree in view on the whole Post Office block; picture 3 has none on the quay.
+- **One fault against the history register in what is there:** the guards hold the cabbage-tree picture (`oamaruWorld.ts:4560`, `saplingCardMat = cardMat(textures.cabbageTree)`), where HISTORY.md H-040 and H-068 (both verified) and MOOD.md 2.1 say young plane trees in white guards stood in Thames Street by June 1914. Whether Harbour Street had guards at all is not in the register that I found.
+- **On shade:** by the register the Thames Street planes were young in 1914, so the period shade in that street is under the shop verandahs (MOOD.md 2.1 look target) more than under trees. Not checked here: how many shop fronts carry a verandah in the game, and whether the flat tree cards cast a shadow.
+- **For the new task:** a plane-tree sapling for the guards (one line to switch the picture once it exists), then the plan's list of 1914 trees, hedges and gardens, each with its H- row.
+
+---
+
+## Part 2: the evening merge (pull request 93, main at 101605c)
+
+Four more independent readers, same method (sounds; dust and smoke; sheep, rails and traffic; interface, car panels, CI and the merge itself). No high-severity fault found. Run means bun on scratch copies; nothing needing three.js, Rapier or a browser was run.
+
+**The merge as a merge (read, CI records):** its tree is exactly its head 562f8f3, which had a finished green run (all six jobs) before the merge; main's own run on 101605c is green. Conflicts were only in ISSUES.md, FIXES_AUDIT.md and package.json and every resolution kept both sides; no added line of any branch is missing in the auto-merged files; no issue id is used twice; 38 test files listed and 38 on disk. Two Part 1 findings were fixed by it: the smoke check of finding 2 now measures inside one page call (`tests/smoke.mjs:769-785`), and a scene jump now clears the bad-driving level (`OamaruViewport.tsx:3545-3546`).
+
+### 2-1. The rail-clearway test passes with a prop standing on the rails
+- **Kind:** TEST-GAP / FRAGILE. **Size:** the next object put on a track gets through CI unseen.
+- **Where:** `tests/railClearway.test.mjs:28`, `:34-55`, `:75` (blockade drays, horses and bystanders only); `src/sim/terrain.ts:439` is the only caller of `isNearAnyTrack`; the quay-north dray's side is a hand-set flag (`terrain.ts:66`).
+- **Evidence (run):** with a wool bale added at (100.5, -20) and a collider box on the quay rails, 4 tests pass, 0 fail. Control changes (flag removed, bystander rule off, harbour line dropped) fail as they should. A scan of the placed tables found nothing on a track today.
+- **Smallest fix:** loop the test over every table of placed things and assert the gap to a train's side, naming the two existing close colliders as exceptions.
+
+### 2-2. The drive-in picture check for the drawing budget was cut down
+- **Kind:** LOOSENED. **Where:** `tools/visual/refshots.mjs:25`, `:112`, commit 015bb5c. **Before:** `runInM: 150` and `compare({ forwardM: d, pictures: false })`. **After:** `runInM: 102` and `compare({ forwardM: d, pictures: false, tiles: false })`.
+- **Size:** tiles (ground, fence, lamps, poles, grass) were compared at 50 camera positions down Thames Street and are now compared at none of them; only the three stills (two camera places) judge tiles; 16 of 50 steps are gone. A tile wrongly left out along the street no longer fails CI. The commit says "same lines as PRs 77 and 80"; main before the merge had 150 and no `tiles` argument. docs/TECHNICAL.md §4.1 gives the 102 m but not that tiles are no longer judged while driving in.
+- **Smallest fix:** keep `tiles: false` for speed on most steps and run every fifth step with tiles on.
+
+### 2-3. The car panels have no gate on a real graphics card; "car and cockpit shots" still cannot fail
+- **Kind:** TEST-GAP, with a player-visible result (picture 2 above). **Where:** `tools/visual/cockpitshots.mjs:54`, `:139`, `:150-151`, `:180` (errors printed, exit 0); bench camera `car-bonnet` at `:45` sits inside the driver's head.
+- **Smallest fix:** `if (errors.length) process.exit(1)`; move the bench camera; see P-A.
+
+### 2-4. A sheep held at its paddock edge tells the crash code it is running at 5.3 m/s
+- **Kind:** FAULT (older data path, made visible today). **Where:** `src/sim/oamaruTraffic.ts:6186-6187`, `:4794-4800`, `:4820-4821`, `:7460`; read by `src/sim/trafficContacts.ts:58`.
+- **Evidence (run on a hand copy of the sheep step; consequence inferred):** a sheep fleeing straight at its edge stands still with a wanted speed of 5.3 m/s for as long as the car stays. A car below about 12 mph driving into it counts as not closing: no strike, no courtesy cost; expect it to jitter and gallop on the spot against the car's nose. No test brings a sheep to its edge: the flock assertions pass with the clamp removed (`tests/sheepFlock.test.mjs:391-397`); with the car parked at (2, 141) a sheep ends on the Wansbeck road without it.
+- **How to show it:** `loadScenario('wanbrow-paddock')`, drive into the headland pasture, creep at 5 mph at a sheep on the road-side edge (z 126.8); read `__oamaruQa.sheep()[4..6]`.
+- **Smallest fix:** after the clamp, set the sheep's velocity from the move it really made; add the parked-car case to the test.
+
+### 2-5. A walker's route crosses the harbour line and nothing waits for the shunter
+- **Kind:** FAULT (older; outside what the rails fix covered). **Where:** `oamaruTraffic.ts:1845` (route x 86.2, z -62 to -14) meets the siding curve at (86.20, -51.85) (run on the real rail maths); the traffic knows the shunter for sound only.
+- **Size (rough):** about ten walk-throughs an hour of Free drive.
+- **How to show it:** `loadScenario('harbour-rail-quay')`, `__oamaruQa.placeShunter(72)` when the worker is on the rails.
+- **Smallest fix:** end that route at z -47, or make walkers hold for the shunter as at the level crossings.
+
+### 2-6. Carts and horses sound at full level at any hour; the night scaling was dropped in the move
+- **Kind:** FAULT against the time rule (MOOD 4.1, 4.2). **Where:** `src/sim/streetSounds.ts:375-439` reads no hour or weekday; the removed `audio.ts` code scaled dray clatter by `0.45 + 0.55 × daylight` and silenced horses at night. The test fixture is 3 a.m. on a Sunday and asserts hooves are heard.
+- **How to show it:** `loadScenario('night-rain-thames')`, wait for a dray, read `__oamaruQa.audio().street.playing`.
+- **Smallest fix:** scale emitter sounds by daylight as before, until the traffic itself follows the day; correct the TOUCHES line "only the far sea at night".
+
+### 2-7. Every sound buffer is computed on the main thread at the first click
+- **Kind:** FRAGILE. **Size (run in bun on a cloud machine; Chrome on the Mac not measured):** street 0.2 to 0.4 s, open air 0.6 to 0.75 s, together about 0.8 to 1.1 s of stall. **Where:** `src/sim/audio.ts:383-385`; `streetSounds.ts:334-344` (not cached; several sounds computed twice); `openAirSounds.ts:358-368` (78 s of audio, held twice, about 7.5 MB each).
+- **Smallest fix:** one shared cache; render the long ones in slices after start or on first need.
+
+### 2-8. Smoke and traffic dust have their own "what is not drawn" rules, and they show
+- **Kind:** FAULT against §4.1. **Where:** `src/sim/render/chimneySmoke.ts:101` (220 m), `:106`, `:110`; `src/sim/render/dustSystem.ts:16` (110 m); none in `DRAW_RULES`, none switched off for the picture comparison.
+- **Size:** a chimney entering range gets its whole 12-puff trail in one frame and loses it in one frame; at 220 m a puff is about 34 px at 1080. In the harbour reference view all 228 puffs belong to chimneys outside the picture (run, eye position approximated). Cost is small: 2 draw calls, at most 1,024 triangles.
+- **Smallest fix:** move the numbers into `DRAW_RULES` and fade a chimney's strength over its last 30 m of range.
+
+### 2-9. Journal tab names are cut on phones narrower than about 388 px, and the gate measures 390 px only
+- **Kind:** FRAGILE. **Where:** `src/components/FolderTabs.tsx:96`, `:114`, `:135`; `tools/visual/uishots.mjs:19-23`. Measured on the CI picture at 390 px: "Passengers" fits to the pixel (57 px of ink in 59). By arithmetic it shows as "Passenge…" at 375 and 360 px; inferred, not run.
+- **Smallest fix:** add 360, 320 and landscape sizes to uishots; let the strip scroll or wrap under about 400 px.
+
+### 2-10. Test gaps in the evening merge
+- **Tabs:** nothing checks that a pressed or keyed tab opens (`tests/interfaceRules.test.mjs:28-36` reads static markup; uishots asks only that some tab is selected). Left/Right/Home/End and the focus ring have no assertion.
+- **Street sounds (run):** 21 of 24 single changes pass the Node test; 17 pass everything, among them hooves and tyres twice as loud, a dog at the car never barking, the background ignoring the place, and always the same variant. The "not silent" floor is -75 dBFS against -42 for the engine. Setts and shingle are not told apart (a shingle hoof and white noise both pass the setts check).
+- **Open air (run):** 9 of 23 changes pass, among them the limit of 8 sounds, the far sea twice as loud, and passenger lines bypassing the varied-line rule.
+- **Dust and smoke (run):** 27 single changes left the 8 runnable tests green, among them puffs that never fade, `Math.random` in place of the seeded generator, the smoke range check, and a `clear()` that does nothing.
+- **Sheep (run on copies):** watchful time 5 s changed to 1 s or 59 s, the still-speed and gallop thresholds, one rhythm for all sheep; "gallops by distance" asserts the pose name only.
+- **Interface shots gate:** "clear of the caption" passes when no caption is up; text size is judged on the start screen and pause sheet only; a missing screen root is skipped silently; no wait for web fonts.
+- **Smoke test:** the sheep step still uses the two-call pattern with W held across screenshots; the dust lines pass on `undefined` if the readout is gone (only the winter line fails).
+
+### 2-11. Smaller faults
+- **Paused frames never update the air** (`OamaruViewport.tsx:6254-6331`): change season or weather in the World tab and the paused picture has the new light with the old air.
+- **`clear(seed)` does not give the same plume** (`dustSystem.ts:52`, `:68`, `:97`; run): `turn` is never reset.
+- **Season does not reach the street background** (`streetSounds.ts:122-123`): a second, fixed-clock day and night; in June sheep bleat at the day rate until 18:00 to 20:30.
+- **Wharf sounds carry on after a scene jump** (`openAirSounds.ts:450-497`; run: a breaker still at gain 0.145 for 6.3 s after a jump to Thames Street).
+- **The first background sounds are pushed later** by the hidden-tab rule on the first update (`streetSounds.ts:364`; run): add `this.lastNow >= 0 &&` as the open-air class has.
+- **Moved quay-north bystanders stand on grass round the closure notice**, one in front of the sheet (`terrain.ts:439`; run): the footpath ends at x 86.
+- **The rails test checks a horse place the game does not use** (`terrain.ts:443-448` is called only by the test; the game uses its own 1.72 at `oamaruTraffic.ts:1381`).
+- **Sheep and the drawing budget:** no reference view shows a paddock; from 80 m a sheep is still up to 700 triangles at any distance and is posed 12 times a second when in the frustum, even behind the town; horns are 832 triangles a ram up to 80 m.
+- **Recording from another angle near sheep** remakes their bone textures every frame (`sheepFigure.ts:626-630`; inferred).
+- **Authentic 1914 on a desktop under about 1156 px:** the hands strip, now about 252 px wide, runs under long captions by up to about 48 px (inferred).
+- **Panel shapes have no HISTORY.md row** (`modelTPanels.ts:1-60` cites the reference car only); numbers the script and honeycomb depend on are written in two places (`modelTFittings.ts:36` against `modelTPanels.ts:39-40`).
+- **Docs:** AGENTS.md, README.md and QA.md still say v1.9.4 (package.json, the start screen and FIXES_AUDIT say 1.9.5); `tests/README.md` says `npm test` takes about 2 s (577 s on main, 255 tests); FIXES_AUDIT has no row for C-156.
+
+### Claims the evening merge's notes make, against the code
+- Contradicted: "One question for anything put down near rails" (2-1); "same lines as PRs 77 and 80" (2-2); "the three bystanders stand on the west footpath" (grass); "Every picker of recurring lines goes through it" (the harbour surfacing line and the fixed passenger sentences do not); "only the far sea at night" (2-6; background dogs and hill sheep at 15%, the steamer's whistle at 35%); "sounds computed once" (street buffers are recomputed); "names always shown" (2-9); C-154 "the bonnet reads black" and "no longer shows the sky in bands" (software drawing only; picture 2); "throws back a third of the sky the body sides do" (0.34 against 0.55, about 62%).
+- Confirmed: the flock's paths unchanged by the move; hooves on the legs' phase; no burst after a hidden tab; laps only by quay and wharf; lines walk the whole pool; two draw calls and at most 1,024 triangles for the air; June to August nothing off a dry road; script, neck and cap on the new shell; nothing removed from the pause sheet, start screen or Help.
+
+---
+
 ## The five checks tonight's Mac run should do first
 
-1. **Race start, twice, W held for 30 s** (findings 1, 2, 9). Watch for any visible jump of the car or a rival in the first seconds. Then read `__oamaruQa.contactEngineNow()` (expect `'rapier'`) and look in the console for "Contact engine failed" or "did not load". This settles whether the red run was the test or the game.
-2. **Skid in a front slide** (finding 3). `loadScenario('snow-traction')`, full lock through the corner; then `night-rain-thames` at 20 to 25 mph. Expect scrub sound, wheel slip about `[1, 1, 0, 0]`, and no skid line or dense marks.
+1. **Race start, twice, W held for 30 s** (Part 1 findings 1, 2, 9). Watch for any visible jump of the car or a rival in the first seconds. Then read `__oamaruQa.contactEngineNow()` (expect `'rapier'`) and look in the console for "Contact engine failed" or "did not load". This settles whether the morning's red run was the test or the game.
+2. **Skid in a front slide** (finding 3). `loadScenario('snow-traction')`, full lock through the corner; then `night-rain-thames` at 20 to 25 mph. Expect scrub sound, wheel slip about `[1, 1, 0, 0]`, and no skid line or dense marks. On `night-rain-thames` also listen: do the drays' hooves and tyres sound at full daytime level (2-6)?
 3. **Level crossing** (findings 4, 8, 14). `loadScenario('level-crossing')`, time preset Cycle, five minutes: note the train id and shown hour at each closure. Then `level-crossing-race` with `runTrain('goods-up', 80)`: do the rivals stop behind the keeper and drive on after? Then a train on the Severn Street crossing (`runTrain('goods-pm', 60)` from about (-150, -116)): wheels against rails.
 4. **Pushed parked car, and the same scene twice** (findings 5, 12). Harbour Street: push the parked car at (-16, -5.2) into the lane, back off 20 m, watch the next rival and dray. Then `thames-north-blockade`, W held, `stepSim(600)`, note the car; knock a crate elsewhere; load the same scenario again, repeat, compare x, z, yaw.
-5. **Smoothness and cost on the real display** (findings 15, 20). Race after GO at steady speed with the console sampler from the area A section (more than one displacement value means uneven ticks per frame); `stepTraffic(1200, 1/120)` timed for milliseconds per tick; then `thames-north-blockade` approached from 120 m in chase view and in the cockpit, with `devicePixelRatio` and canvas height noted: do faces and buttons switch at the tier line?
+5. **The car and the driver on the real graphics card** (pictures 2 and 3; 2-3). `loadScenario('cockpit-hands')`, driver's view, at 07:00, noon and 19:00, facing towards and away from the sun: count the bands across the bonnet. Then the outside view from the side and three-quarter rear with the head-look turned fully left and right: the gap at the collar and the bend of each elbow. Keep these pictures: they are the "before" for tomorrow's fix.
 
-Files: this review is `/mnt/project-files/extra-2026-12-24/code-review/review.md` and `extra/2026-12-24/code-review/review.md` on the qa branch; scripts and the readers' first lists are in `evidence/` beside it.
+Next five, if time allows:
+
+6. **Smoothness and cost on the real display** (findings 15, 20). Race after GO at steady speed with the console sampler from the area A section (more than one displacement value means uneven ticks per frame); `stepTraffic(1200, 1/120)` timed for milliseconds per tick; then `thames-north-blockade` approached from 120 m in chase view and in the cockpit, with `devicePixelRatio` and canvas height noted: do faces and buttons switch at the tier line?
+7. **First click** (2-7): Performance panel recording across the first launch choice; note the length of the task under `ModelTAudioEngine.init`.
+8. **Sheep at the edge** (2-4): `loadScenario('wanbrow-paddock')`, into the headland pasture, creep at 5 mph at a sheep on the road-side edge; read `__oamaruQa.sheep()`.
+9. **The quay** (2-5, 2-11): `loadScenario('harbour-rail-quay')`: the three bystanders round the closure notice at (87.3, -11.5); then wait at about (88, -45) with `placeShunter(72)` for the worker crossing the siding.
+10. **Narrow windows and keys** (2-9, 2-10): pause, Journal, at 375, 360 and 320 px wide: read the five tab names. Then click "Driving" and press Right, Right, End, Home, Left: the open tab and the focus ring should move together.
+
+Files: this review is `/mnt/project-files/extra-2026-12-24/code-review/review.md` and `extra/2026-12-24/code-review/review.md` on the qa branch; scripts and the readers' first lists are in `evidence/` beside it (A to F for Part 1, G to J for Part 2), and the three pictures in `pictures/`.

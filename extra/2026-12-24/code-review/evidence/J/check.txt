@@ -1,0 +1,1809 @@
+﻿2026-12-24T05:05:13.2065379Z Current runner version: '2.338.2'
+##[group]Runner Image Provisioner
+Hosted Compute Agent
+Version: 20261207.648
+Commit: 28fb6ac5947595b6550f32bd231881ac121b6eb5
+Build Date: 2026-12-07T12:11:09Z
+Worker ID: {1f9641ef-bfb1-4f7f-a8a9-a0fa3cabe4a7}
+Region: eastus
+Cloud: Azure
+##[endgroup]
+##[group]Operating System
+Ubuntu
+26.04.1
+LTS
+##[endgroup]
+##[group]Runner Image
+Image: ubuntu-26.04
+Version: 20261214.36.1
+Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261214.36/images/ubuntu/Ubuntu2604-Readme.md
+Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261214.36
+##[endgroup]
+##[group]GITHUB_TOKEN Permissions
+Contents: read
+Metadata: read
+##[endgroup]
+Secret source: Actions
+Cache mode: write
+Prepare workflow directory
+Prepare all required actions
+Getting action download info
+Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+Complete job name: Type check, build, simulation tests
+##[group]Run actions/checkout@v4
+with:
+  repository: nemonominem/Oamaru_Ford_T
+  token: ***
+  ssh-strict: true
+  ssh-user: git
+  persist-credentials: true
+  clean: true
+  sparse-checkout-cone-mode: true
+  fetch-depth: 1
+  fetch-tags: false
+  show-progress: true
+  lfs: false
+  submodules: false
+  set-safe-directory: true
+  allow-unsafe-pr-checkout: false
+##[endgroup]
+Syncing repository: nemonominem/Oamaru_Ford_T
+##[group]Getting Git version info
+Working directory is '/home/runner/work/Oamaru_Ford_T/Oamaru_Ford_T'
+[command]/usr/bin/git version
+git version 2.56.1
+##[endgroup]
+Temporarily overriding HOME='/home/runner/work/_temp/d37f6874-4517-4181-b87a-afdcdad0b7fe' before making global git config changes
+Adding repository directory to the temporary git global config as a safe directory
+[command]/usr/bin/git config --global --add safe.directory /home/runner/work/Oamaru_Ford_T/Oamaru_Ford_T
+Deleting the contents of '/home/runner/work/Oamaru_Ford_T/Oamaru_Ford_T'
+##[group]Initializing the repository
+[command]/usr/bin/git init /home/runner/work/Oamaru_Ford_T/Oamaru_Ford_T
+hint: Using 'master' as the name for the initial branch. This default branch name
+hint: will change to "main" in Git 3.0. To configure the initial branch name
+hint: to use in all of your new repositories, which will suppress this warning,
+hint: call:
+hint:
+hint: 	git config --global init.defaultBranch <name>
+hint:
+hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+hint: 'development'. The just-created branch can be renamed via this command:
+hint:
+hint: 	git branch -m <name>
+hint:
+hint: Disable this message with "git config set advice.defaultBranchName false"
+Initialized empty Git repository in /home/runner/work/Oamaru_Ford_T/Oamaru_Ford_T/.git/
+[command]/usr/bin/git remote add origin https://github.com/nemonominem/Oamaru_Ford_T
+##[endgroup]
+##[group]Disabling automatic garbage collection
+[command]/usr/bin/git config --local gc.auto 0
+##[endgroup]
+##[group]Setting up auth
+[command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+[command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+[command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+[command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+[command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+[command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+[command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+##[endgroup]
+##[group]Fetching the repository
+[command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +101605cf80dc61c90f529fc46fb51440eab0496f:refs/remotes/origin/main
+From https://github.com/nemonominem/Oamaru_Ford_T
+ * [new ref]         101605cf80dc61c90f529fc46fb51440eab0496f -> origin/main
+##[endgroup]
+##[group]Determining the checkout info
+##[endgroup]
+[command]/usr/bin/git sparse-checkout disable
+[command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+##[group]Checking out the ref
+[command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+Switched to a new branch 'main'
+branch 'main' set up to track 'origin/main'.
+##[endgroup]
+[command]/usr/bin/git log -1 --format=%H
+101605cf80dc61c90f529fc46fb51440eab0496f
+##[group]Run actions/setup-node@v4
+with:
+  node-version: 22
+  always-auth: false
+  check-latest: false
+  token: ***
+##[endgroup]
+Found in cache @ /opt/hostedtoolcache/node/22.24.0/x64
+(node:2348) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+##[group]Environment details
+node: v22.24.0
+npm: 10.9.9
+yarn: 1.22.22
+##[endgroup]
+##[group]Run npm install --no-audit --no-fund
+[36;1mnpm install --no-audit --no-fund[0m
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
+
+added 191 packages in 6s
+##[group]Run npm run lint
+[36;1mnpm run lint[0m
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+
+> react-example@1.9.5 lint
+> tsc --noEmit
+
+##[group]Run npm run build
+[36;1mnpm run build[0m
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+
+> react-example@1.9.5 build
+> vite build
+
+[33m(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - `__dirname` (vite.config.ts:22:40). Use `import.meta.dirname` instead
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.[39m
+[36mvite v8.4.2 [32mbuilding client environment for production...[36m[39m
+transforming...
+✓ 1788 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                            1.55 kB │ gzip:   0.75 kB
+[33m[plugin builtin:vite-reporter] 
+dist/assets/cabbage-tree-ivPX92Fq.png    374.09 kB
+dist/assets/macrocarpa-BURrMXo2.png      476.05 kB
+dist/assets/index-YiVlLixw.css            51.53 kB │ gzip:  10.02 kB
+dist/assets/rapierWorld-B8c1UizK.js       10.67 kB │ gzip:   4.64 kB
+dist/assets/scenarios-Dx4ldON8.js         37.40 kB │ gzip:   8.94 kB
+dist/assets/GLTFLoader-D0R3Q1rm.js        45.01 kB │ gzip:  13.18 kB
+dist/assets/index-D8Tr-BvQ.js          1,842.01 kB │ gzip: 550.05 kB
+dist/assets/rapier-COnC1igV.js         2,236.65 kB │ gzip: 842.25 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[32m✓ built in 898ms[39m
+##[group]Run npm test
+[36;1mnpm test[0m
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+
+> react-example@1.9.5 test
+> tsx --test tests/sim.test.mjs tests/assets.test.mjs tests/driverRig.test.mjs tests/frameStats.test.mjs tests/voiceCasting.test.mjs tests/pedestrianContact.test.mjs tests/carKeepOut.test.mjs tests/visualOverhaul.test.mjs tests/harbourPlunge.test.mjs tests/shopfronts.test.mjs tests/wharfHead.test.mjs tests/harbourRail.test.mjs tests/railStock.test.mjs tests/looseHorses.test.mjs tests/badDriving.test.mjs tests/physicsNoStorage.test.mjs tests/piperLanding.test.mjs tests/modelTouring.test.mjs tests/gait.test.mjs tests/engineVoice.test.mjs tests/streetSounds.test.mjs tests/scenarioSpawn.test.mjs tests/trafficFixedTick.test.mjs tests/trafficContacts.test.mjs tests/circuitDriving.test.mjs tests/railway.test.mjs tests/crossingTraffic.test.mjs tests/contactWorld.test.mjs tests/raceContacts.test.mjs tests/drawBudget.test.mjs tests/memorial.test.mjs tests/tyreGrip.test.mjs tests/airborne.test.mjs tests/openAir.test.mjs tests/sheepFlock.test.mjs tests/railClearway.test.mjs tests/interfaceRules.test.mjs tests/modelTPanels.test.mjs
+
+TAP version 13
+# Subtest: C-120: dry summer roads raise dust, wet, snowy and winter roads none
+ok 1 - C-120: dry summer roads raise dust, wet, snowy and winter roads none
+  ---
+  duration_ms: 6.295151
+  type: 'test'
+  ...
+# Subtest: C-120: faster, looser and heavier raise more; a crawl raises nothing
+ok 2 - C-120: faster, looser and heavier raise more; a crawl raises nothing
+  ---
+  duration_ms: 2.80594
+  type: 'test'
+  ...
+# Subtest: C-120: the plume trails behind the car, hangs, and drifts the way the wind blows
+ok 3 - C-120: the plume trails behind the car, hangs, and drifts the way the wind blows
+  ---
+  duration_ms: 26.829392
+  type: 'test'
+  ...
+# Subtest: C-120: the puffs stay inside the pool, at any speed and with a full street, and nobody starves the player
+ok 4 - C-120: the puffs stay inside the pool, at any speed and with a full street, and nobody starves the player
+  ---
+  duration_ms: 169.54739
+  type: 'test'
+  ...
+# Subtest: C-120: the traffic takes its row from the obstacle list; standing, parked and walking things raise none
+ok 5 - C-120: the traffic takes its row from the obstacle list; standing, parked and walking things raise none
+  ---
+  duration_ms: 3.797094
+  type: 'test'
+  ...
+# Subtest: C-120: dust never hides more than its share of the driver's view, ahead or in the next lane
+ok 6 - C-120: dust never hides more than its share of the driver's view, ahead or in the next lane
+  ---
+  duration_ms: 5493.753707
+  type: 'test'
+  ...
+# Subtest: C-113: chimneys smoke most at dusk and in winter, and works only while they work
+ok 7 - C-113: chimneys smoke most at dusk and in winter, and works only while they work
+  ---
+  duration_ms: 6.265209
+  type: 'test'
+  ...
+# Subtest: C-113: the building kinds name real buildings, and smoke starts only from pots the world lists
+ok 8 - C-113: the building kinds name real buildings, and smoke starts only from pots the world lists
+  ---
+  duration_ms: 90.560199
+  type: 'test'
+  ...
+# Subtest: C-120: in the real traffic every moving motor car and dray gets its row, and drives it
+ok 9 - C-120: in the real traffic every moving motor car and dray gets its row, and drives it
+  ---
+  duration_ms: 1563.207136
+  type: 'test'
+  ...
+# Subtest: every asset spec has a built, current GLB within budget
+ok 10 - every asset spec has a built, current GLB within budget
+  ---
+  duration_ms: 15.882097
+  type: 'test'
+  ...
+# Subtest: the game model table lists each built asset at its served path
+ok 11 - the game model table lists each built asset at its served path
+  ---
+  duration_ms: 0.302783
+  type: 'test'
+  ...
+# Subtest: organic sources: committed input matches its hash, and its credit is shown in the game
+ok 12 - organic sources: committed input matches its hash, and its credit is shown in the game
+  ---
+  duration_ms: 12.137641
+  type: 'test'
+  ...
+# Subtest: all generated models together stay within the 8 MB total (tools/assets/PLAN.md section 5)
+ok 13 - all generated models together stay within the 8 MB total (tools/assets/PLAN.md section 5)
+  ---
+  duration_ms: 3.453365
+  type: 'test'
+  ...
+# Subtest: the loose-horse collision box covers the generated horse (C-123 box vs manifest bounds)
+ok 14 - the loose-horse collision box covers the generated horse (C-123 box vs manifest bounds)
+  ---
+  duration_ms: 85.893974
+  type: 'test'
+  ...
+# Subtest: U-061: wheelspin on grass or mud at 5-15 mph is offroad, never skid
+ok 15 - U-061: wheelspin on grass or mud at 5-15 mph is offroad, never skid
+  ---
+  duration_ms: 1.715712
+  type: 'test'
+  ...
+# Subtest: U-061: the old gap (3.2-3.5 m/s on grass with slip) now speaks offroad
+ok 16 - U-061: the old gap (3.2-3.5 m/s on grass with slip) now speaks offroad
+  ---
+  duration_ms: 0.218406
+  type: 'test'
+  ...
+# Subtest: U-061: on hard ground a slide still earns the skid pool
+ok 17 - U-061: on hard ground a slide still earns the skid pool
+  ---
+  duration_ms: 0.234666
+  type: 'test'
+  ...
+# Subtest: U-061: rank kept: impact over speeding over offroad over horn
+ok 18 - U-061: rank kept: impact over speeding over offroad over horn
+  ---
+  duration_ms: 0.289249
+  type: 'test'
+  ...
+# Subtest: U-061: no skid line, street or passenger, names a road surface or street
+ok 19 - U-061: no skid line, street or passenger, names a road surface or street
+  ---
+  duration_ms: 1.576243
+  type: 'test'
+  ...
+# Subtest: U-061: the viewport takes its warning from classifyBadDriving
+ok 20 - U-061: the viewport takes its warning from classifyBadDriving
+  ---
+  duration_ms: 1.657544
+  type: 'test'
+  ...
+# Subtest: the footprint matches the rendered body measured in the browser (+-0.805 m by +-1.73 m)
+ok 21 - the footprint matches the rendered body measured in the browser (+-0.805 m by +-1.73 m)
+  ---
+  duration_ms: 1.638859
+  type: 'test'
+  ...
+# Subtest: a post by the front mudguard touches the car (the old three-circle hull missed it)
+ok 22 - a post by the front mudguard touches the car (the old three-circle hull missed it)
+  ---
+  duration_ms: 0.81707
+  type: 'test'
+  ...
+# Subtest: a dray drawn up behind the car meets the car with its full length, not a circle round its middle
+ok 23 - a dray drawn up behind the car meets the car with its full length, not a circle round its middle
+  ---
+  duration_ms: 0.680306
+  type: 'test'
+  ...
+# Subtest: every figure the car pulls up against ends outside the body, on the nearest side
+ok 24 - every figure the car pulls up against ends outside the body, on the nearest side
+  ---
+  duration_ms: 3.048301
+  type: 'test'
+  ...
+# Subtest: walls are met by the full body: a building corner cannot sit inside a front corner
+ok 25 - walls are met by the full body: a building corner cannot sit inside a front corner
+  ---
+  duration_ms: 0.494821
+  type: 'test'
+  ...
+# Subtest: the car driven at a lone post stops at it: physics uses the registered post collider
+ok 26 - the car driven at a lone post stops at it: physics uses the registered post collider
+  ---
+  duration_ms: 71.938944
+  type: 'test'
+  ...
+# Subtest: an empty road: keep the own lane and cruising speed
+ok 27 - an empty road: keep the own lane and cruising speed
+  ---
+  duration_ms: 2.428308
+  type: 'test'
+  ...
+# Subtest: who counts: ahead within sight, also across the start line, not behind or beyond
+ok 28 - who counts: ahead within sight, also across the start line, not behind or beyond
+  ---
+  duration_ms: 0.419701
+  type: 'test'
+  ...
+# Subtest: a parked cart in the lane is passed with room to spare
+ok 29 - a parked cart in the lane is passed with room to spare
+  ---
+  duration_ms: 15.497912
+  type: 'test'
+  ...
+# Subtest: behind the stopped player it stops, and does not push past
+ok 30 - behind the stopped player it stops, and does not push past
+  ---
+  duration_ms: 0.306841
+  type: 'test'
+  ...
+# Subtest: angles turn the short way round
+ok 31 - angles turn the short way round
+  ---
+  duration_ms: 0.192177
+  type: 'test'
+  ...
+# using deprecated parameters for the initialization function; pass a single object instead
+# Subtest: C-098: Rapier is the default, the built-in rules are the way back
+ok 32 - C-098: Rapier is the default, the built-in rules are the way back
+  ---
+  duration_ms: 1.370529
+  type: 'test'
+  ...
+# Subtest: C-098: Rapier may take over at any moment of a crash: no jump, nobody left inside anything
+ok 33 - C-098: Rapier may take over at any moment of a crash: no jump, nobody left inside anything
+  ---
+  duration_ms: 2723.678126
+  type: 'test'
+  ...
+# Subtest: C-098: a contact world that breaks down hands the car back unharmed
+ok 34 - C-098: a contact world that breaks down hands the car back unharmed
+  ---
+  duration_ms: 2.790909
+  type: 'test'
+  ...
+# Subtest: C-098: every crash scene stays inside its limits
+ok 35 - C-098: every crash scene stays inside its limits
+  ---
+  duration_ms: 5977.543184
+  type: 'test'
+  ...
+# Subtest: U-051: no seeded approach to a building front leaves the car in the wall
+ok 36 - U-051: no seeded approach to a building front leaves the car in the wall
+  ---
+  duration_ms: 5534.044495
+  type: 'test'
+  ...
+# Subtest: C-098: a struck rival, a parked car and the car itself all give way, and the same crash replays the same
+ok 37 - C-098: a struck rival, a parked car and the car itself all give way, and the same crash replays the same
+  ---
+  duration_ms: 120.727702
+  type: 'test'
+  ...
+# Subtest: C-098: a crate no longer stops the car dead, and no prop is jammed in the ground
+ok 38 - C-098: a crate no longer stops the car dead, and no prop is jammed in the ground
+  ---
+  duration_ms: 1784.674937
+  type: 'test'
+  ...
+# \# C-026 pre-race: waited car-tourer, car-navy-tourer, dray-0, dray-brewery
+# \# C-026 race: waited dray-brewery, dray-0, race-horse, bike-finlayson, car-navy-tourer, car-tourer, car-roadster, race-goose
+# Subtest: C-026: pre-race traffic waits for the train and drives on
+ok 39 - C-026: pre-race traffic waits for the train and drives on
+  ---
+  duration_ms: 44851.462136
+  type: 'test'
+  ...
+# Subtest: C-026: race traffic waits for the train and drives on
+ok 40 - C-026: race traffic waits for the train and drives on
+  ---
+  duration_ms: 39245.389425
+  type: 'test'
+  ...
+# Subtest: C-026: without the crossing the same traffic drives into the train
+ok 41 - C-026: without the crossing the same traffic drives into the train
+  ---
+  duration_ms: 39279.019823
+  type: 'test'
+  ...
+# Subtest: C-026: Arthur stops his lap short of a closed crossing and does not try to pass round it
+ok 42 - C-026: Arthur stops his lap short of a closed crossing and does not try to pass round it
+  ---
+  duration_ms: 2.014916
+  type: 'test'
+  ...
+# Subtest: C-139: the vertex layouts match three.js (no error allowed gives its own triangles back)
+ok 43 - C-139: the vertex layouts match three.js (no error allowed gives its own triangles back)
+  ---
+  duration_ms: 16.564941
+  type: 'test'
+  ...
+# Subtest: C-139: a coarser round part keeps its outline within the limit and shares its vertices
+ok 44 - C-139: a coarser round part keeps its outline within the limit and shares its vertices
+  ---
+  duration_ms: 52.286923
+  type: 'test'
+  ...
+# Subtest: C-139: ground tiles hold every triangle once, and a level tile becomes two
+ok 45 - C-139: ground tiles hold every triangle once, and a level tile becomes two
+  ---
+  duration_ms: 15.790361
+  type: 'test'
+  ...
+# Subtest: C-139: a map-wide set of repeated things is cut into tiles in place; small and moving sets stay whole
+ok 46 - C-139: a map-wide set of repeated things is cut into tiles in place; small and moving sets stay whole
+  ---
+  duration_ms: 8.237768
+  type: 'test'
+  ...
+# Subtest: C-139: a far figure loses its small parts and its extra corners, and gets them back
+ok 47 - C-139: a far figure loses its small parts and its extra corners, and gets them back
+  ---
+  duration_ms: 4.156509
+  type: 'test'
+  ...
+# posture: eye -0.230,1.419,-0.467 hub 0.579 m; -71 L reach 0.430 inward -0.103; -71 R reach 0.430 inward -0.101; -53 L reach 0.397 inward -0.133; -53 R reach 0.466 inward -0.079; -35 L reach 0.435 inward -0.096; -35 R reach 0.397 inward -0.155; -18 L reach 0.401 inward -0.124; -18 R reach 0.432 inward -0.106; 0 L reach 0.432 inward -0.091; 0 R reach 0.468 inward -0.088; 18 L reach 0.397 inward -0.119; 18 R reach 0.433 inward -0.113; 35 L reach 0.397 inward -0.115; 35 R reach 0.468 inward -0.095; 53 L reach 0.437 inward -0.075; 53 R reach 0.471 inward -0.096; 71 L reach 0.401 inward -0.104; 71 R reach 0.432 inward -0.125
+# Subtest: U-035 skinned driver and Arthur keep both hands on the rim from full left to full right lock
+ok 48 - U-035 skinned driver and Arthur keep both hands on the rim from full left to full right lock
+  ---
+  duration_ms: 1091.006109
+  type: 'test'
+  ...
+# Subtest: U-057 hands hold the rim from the driver side, clear of the spokes, across full lock
+ok 49 - U-057 hands hold the rim from the driver side, clear of the spokes, across full lock
+  ---
+  duration_ms: 1220.722135
+  type: 'test'
+  ...
+# Subtest: U-057 GripPlanner: hands turn with the wheel near centre, re-grip in a spoke gap past their band
+ok 50 - U-057 GripPlanner: hands turn with the wheel near centre, re-grip in a spoke gap past their band
+  ---
+  duration_ms: 2.247399
+  type: 'test'
+  ...
+# Subtest: U-057 round 3 posture: arms reach the rim, eye follows the reclined head, hands in the cockpit view
+ok 51 - U-057 round 3 posture: arms reach the rim, eye follows the reclined head, hands in the cockpit view
+  ---
+  duration_ms: 111.493203
+  type: 'test'
+  ...
+# Subtest: U-064 cockpit view: the driver sees his own chest, lap, legs and boots, and never the inside of his head
+ok 52 - U-064 cockpit view: the driver sees his own chest, lap, legs and boots, and never the inside of his head
+  ---
+  duration_ms: 124.923093
+  type: 'test'
+  ...
+# Subtest: C-097 engine loops: exhaust note near 120 Hz, mechanism in 500-2000 Hz, no seam, same every time
+ok 53 - C-097 engine loops: exhaust note near 120 Hz, mechanism in 500-2000 Hz, no seam, same every time
+  ---
+  duration_ms: 544.84552
+  type: 'test'
+  ...
+# Subtest: C-097 idle lopes, flat out runs even
+ok 54 - C-097 idle lopes, flat out runs even
+  ---
+  duration_ms: 59.95995
+  type: 'test'
+  ...
+# Subtest: C-097 targets: loops stay in step with the crank, load opens the exhaust, only a held drum whines
+ok 55 - C-097 targets: loops stay in step with the crank, load opens the exhaust, only a held drum whines
+  ---
+  duration_ms: 4.314112
+  type: 'test'
+  ...
+# Subtest: C-097 bulb horn: three different squeezes of a reed near 310 Hz, ending in silence
+ok 56 - C-097 bulb horn: three different squeezes of a reed near 310 Hz, ending in silence
+  ---
+  duration_ms: 35.579523
+  type: 'test'
+  ...
+# Subtest: steady 60 Hz frames meet the 60 fps target
+ok 57 - steady 60 Hz frames meet the 60 fps target
+  ---
+  duration_ms: 2.057386
+  type: 'test'
+  ...
+# Subtest: 30 Hz frames meet the floor, and 5% stutter at 50 ms falls below it
+ok 58 - 30 Hz frames meet the floor, and 5% stutter at 50 ms falls below it
+  ---
+  duration_ms: 0.554781
+  type: 'test'
+  ...
+# Subtest: reset drops the window, bad samples are ignored, overlay switch and label
+ok 59 - reset drops the window, bad samples are ignored, overlay switch and label
+  ---
+  duration_ms: 0.6074
+  type: 'test'
+  ...
+# Subtest: walk clip advances one cycle per stride, scaled, both ways
+ok 60 - walk clip advances one cycle per stride, scaled, both ways
+  ---
+  duration_ms: 1.40935
+  type: 'test'
+  ...
+# Subtest: readGait finds the gait on any node and ignores bad data
+ok 61 - readGait finds the gait on any node and ignores bad data
+  ---
+  duration_ms: 0.901065
+  type: 'test'
+  ...
+# Subtest: horse-draught-1914: walk clip carries its stride and planted feet stay put
+ok 62 - horse-draught-1914: walk clip carries its stride and planted feet stay put
+  ---
+  duration_ms: 1.998366
+  type: 'test'
+  ...
+# Subtest: passenger-sheep-1914: walk clip carries its stride and planted feet stay put
+ok 63 - passenger-sheep-1914: walk clip carries its stride and planted feet stay put
+  ---
+  duration_ms: 2.942001
+  type: 'test'
+  ...
+# Subtest: code-built walkers: legs advance by distance, stop when the walker stops, cadence capped
+ok 64 - code-built walkers: legs advance by distance, stop when the walker stops, cadence capped
+  ---
+  duration_ms: 1.101949
+  type: 'test'
+  ...
+# Subtest: U-031: driving off the wharf end at 5 mph falls, splashes, sinks and ends the drive within 8 s
+ok 65 - U-031: driving off the wharf end at 5 mph falls, splashes, sinks and ends the drive within 8 s
+  ---
+  duration_ms: 36.692041
+  type: 'test'
+  ...
+# Subtest: U-031: a car crawling off the end tips over the lip, not through the planks
+ok 66 - U-031: a car crawling off the end tips over the lip, not through the planks
+  ---
+  duration_ms: 29.558376
+  type: 'test'
+  ...
+# Subtest: U-031: driving off the north side of the wharf goes in too
+ok 67 - U-031: driving off the north side of the wharf goes in too
+  ---
+  duration_ms: 19.169157
+  type: 'test'
+  ...
+# Subtest: U-031: the moored steamer is solid; driving at its hull does not put the car in the water
+ok 68 - U-031: the moored steamer is solid; driving at its hull does not put the car in the water
+  ---
+  duration_ms: 104.806757
+  type: 'test'
+  ...
+# Subtest: U-031: no world-edge stop on the wharf planks
+ok 69 - U-031: no world-edge stop on the wharf planks
+  ---
+  duration_ms: 0.406176
+  type: 'test'
+  ...
+# Subtest: U-031: a car moved back onto land is no longer in the harbour
+ok 70 - U-031: a car moved back onto land is no longer in the harbour
+  ---
+  duration_ms: 5.576049
+  type: 'test'
+  ...
+# Subtest: U-031: Restart here stands on the planks, back from the edge, facing inland
+ok 71 - U-031: Restart here stands on the planks, back from the edge, facing inland
+  ---
+  duration_ms: 0.509457
+  type: 'test'
+  ...
+# Subtest: U-031: surfacing lines vary and never repeat back to back
+ok 72 - U-031: surfacing lines vary and never repeat back to back
+  ---
+  duration_ms: 0.771295
+  type: 'test'
+  ...
+# Subtest: U-031: the same entry gives the same fall (deterministic)
+ok 73 - U-031: the same entry gives the same fall (deterministic)
+  ---
+  duration_ms: 14.826401
+  type: 'test'
+  ...
+# \# C-026 pre-race: waited car-tourer, car-navy-tourer, dray-0, dray-brewery
+# \# C-026 race: waited dray-brewery, dray-0, race-horse, bike-finlayson, car-navy-tourer, car-tourer, car-roadster, race-goose
+# Subtest: C-026: the main line and the harbour link are continuous, and the link joins both lines
+ok 74 - C-026: the main line and the harbour link are continuous, and the link joins both lines
+  ---
+  duration_ms: 11.11012
+  type: 'test'
+  ...
+# Subtest: C-026: the track clears every building, crosses Thames and Severn on the level, and both ends leave the map
+ok 75 - C-026: the track clears every building, crosses Thames and Severn on the level, and both ends leave the map
+  ---
+  duration_ms: 23.755044
+  type: 'test'
+  ...
+# Subtest: C-026: 12 to 16 weekday movements, lighter Saturday, busier afternoon, no Sunday trains (H-037)
+ok 76 - C-026: 12 to 16 weekday movements, lighter Saturday, busier afternoon, no Sunday trains (H-037)
+  ---
+  duration_ms: 33.276829
+  type: 'test'
+  ...
+# Subtest: C-026: trains follow the timetable: same trains every run, never more often than the table allows
+ok 77 - C-026: trains follow the timetable: same trains every run, never more often than the table allows
+  ---
+  duration_ms: 277.2514
+  type: 'test'
+  ...
+# Subtest: C-026: the road closes before the train and opens after the last wagon, in both directions
+ok 78 - C-026: the road closes before the train and opens after the last wagon, in both directions
+  ---
+  duration_ms: 92.419431
+  type: 'test'
+  ...
+# Subtest: C-026: a road user stops short of the closed crossing; one too close clears the rails instead
+ok 79 - C-026: a road user stops short of the closed crossing; one too close clears the rails instead
+  ---
+  duration_ms: 9.683187
+  type: 'test'
+  ...
+# Subtest: C-026: the train slows for a car on the rails but never stops for good
+ok 80 - C-026: the train slows for a car on the rails but never stops for good
+  ---
+  duration_ms: 41.765136
+  type: 'test'
+  ...
+# Subtest: C-026: the train keeps creeping while it pushes a car, wherever the car stands on the track
+ok 81 - C-026: the train keeps creeping while it pushes a car, wherever the car stands on the track
+  ---
+  duration_ms: 67.754254
+  type: 'test'
+  ...
+# Subtest: C-026: the brewery dray stops behind whoever waits at the crossing, or behind the player
+ok 82 - C-026: the brewery dray stops behind whoever waits at the crossing, or behind the player
+  ---
+  duration_ms: 23.716903
+  type: 'test'
+  ...
+# Subtest: C-026: pre-race traffic waits for the train and drives on
+ok 83 - C-026: pre-race traffic waits for the train and drives on
+  ---
+  duration_ms: 50031.291239
+  type: 'test'
+  ...
+# Subtest: C-026: race traffic waits for the train and drives on
+ok 84 - C-026: race traffic waits for the train and drives on
+  ---
+  duration_ms: 49125.412431
+  type: 'test'
+  ...
+# Subtest: C-026: without the crossing the same traffic drives into the train
+ok 85 - C-026: without the crossing the same traffic drives into the train
+  ---
+  duration_ms: 47075.799958
+  type: 'test'
+  ...
+# Subtest: C-026: Arthur stops his lap short of a closed crossing and does not try to pass round it
+ok 86 - C-026: Arthur stops his lap short of a closed crossing and does not try to pass round it
+  ---
+  duration_ms: 0.927804
+  type: 'test'
+  ...
+# Subtest: U-059: the line is continuous and smooth from the siding to the wharf buffer
+ok 87 - U-059: the line is continuous and smooth from the siding to the wharf buffer
+  ---
+  duration_ms: 4.454761
+  type: 'test'
+  ...
+# Subtest: U-059: street running stays in the quay road, the curve goes through the wharf mouth, the track stays on the deck
+ok 88 - U-059: street running stays in the quay road, the curve goes through the wharf mouth, the track stays on the deck
+  ---
+  duration_ms: 1.2211
+  type: 'test'
+  ...
+# Subtest: U-059: the shunter reaches the wharf outside a Race, keeps to the yard in a Race, at walking pace
+ok 89 - U-059: the shunter reaches the wharf outside a Race, keeps to the yard in a Race, at walking pace
+  ---
+  duration_ms: 10.816419
+  type: 'test'
+  ...
+# Subtest: U-059: wheels feel the rails only on the rails, in the setts and planks
+ok 90 - U-059: wheels feel the rails only on the rails, in the setts and planks
+  ---
+  duration_ms: 0.262508
+  type: 'test'
+  ...
+# Subtest: folder tabs: every tab is a bordered box on a baseline, the open tab has the stronger outline
+ok 91 - folder tabs: every tab is a bordered box on a baseline, the open tab has the stronger outline
+  ---
+  duration_ms: 15.994156
+  type: 'test'
+  ...
+# Subtest: there is one tab strip: no other file builds its own tabs
+ok 92 - there is one tab strip: no other file builds its own tabs
+  ---
+  duration_ms: 3.193497
+  type: 'test'
+  ...
+# Subtest: no interface text under 11 px outside the listed files
+ok 93 - no interface text under 11 px outside the listed files
+  ---
+  duration_ms: 3.337946
+  type: 'test'
+  ...
+# Subtest: race place is written as a spectator says it
+ok 94 - race place is written as a spectator says it
+  ---
+  duration_ms: 1.168452
+  type: 'test'
+  ...
+# Subtest: every loose horse box, plus clearance, lies on open grass
+ok 95 - every loose horse box, plus clearance, lies on open grass
+  ---
+  duration_ms: 30.277253
+  type: 'test'
+  ...
+# \# C-065 model: 4510 triangles, 8.99 m high
+# \# C-065 pre-race: west car-tourer, car-navy-tourer, bike-finlayson; east bike-alfie, dray-0, car-roadster; longest stop {"dray-brewery":0,"car-tourer":0,"car-navy-tourer":0,"bike-alfie":0,"bike-finlayson":0,"car-roadster":0,"dray-0":0,"dray-2":0,"dray-1":0}
+# \# C-065 pre-race touching: {}
+# \# C-065 race: west dray-brewery, car-roadster, car-navy-tourer, bike-finlayson, race-dog, race-sheep; east dray-brewery, dray-0, race-horse, car-tourer, race-cat, race-goose; longest stop {"dray-brewery":0,"car-roadster":0,"bike-finlayson":0,"race-horse":0,"car-navy-tourer":0,"race-cat":0,"race-sheep":0,"car-tourer":0,"race-dog":0,"dray-0":0,"race-goose":0,"bike-alfie":0,"dray-2":0,"dray-1":0}
+# \# C-065 race touching: {}
+# \# C-065 demo lap: 0.56 m clear of the step, back in lane at x -102.11
+# Subtest: C-065: it stands in the middle of the carriageway with road on both sides, clear of the corner and the crossing
+ok 96 - C-065: it stands in the middle of the carriageway with road on both sides, clear of the corner and the crossing
+  ---
+  duration_ms: 4.586332
+  type: 'test'
+  ...
+# Subtest: C-065: the drawn memorial fills the solid block, is 9 m high and stays one cheap mesh
+ok 97 - C-065: the drawn memorial fills the solid block, is 9 m high and stays one cheap mesh
+  ---
+  duration_ms: 95.501323
+  type: 'test'
+  ...
+# Subtest: C-065: a car, a dray and a cyclist pass on the side their lane is on and hardly slow down
+ok 98 - C-065: a car, a dray and a cyclist pass on the side their lane is on and hardly slow down
+  ---
+  duration_ms: 104.231839
+  type: 'test'
+  ...
+# Subtest: C-065: with the player standing beside it, the others take the other side
+ok 99 - C-065: with the player standing beside it, the others take the other side
+  ---
+  duration_ms: 12.940609
+  type: 'test'
+  ...
+# Subtest: C-065: a car that comes up behind a dray there never swings into it, whatever the gap
+ok 100 - C-065: a car that comes up behind a dray there never swings into it, whatever the gap
+  ---
+  duration_ms: 6298.606149
+  type: 'test'
+  ...
+# Subtest: C-065: someone else in view on the far side stops nobody, on either side
+ok 101 - C-065: someone else in view on the far side stops nobody, on either side
+  ---
+  duration_ms: 279.018749
+  type: 'test'
+  ...
+# Subtest: C-065: pre-race traffic passes on both sides, never through it, and does not stop at it
+ok 102 - C-065: pre-race traffic passes on both sides, never through it, and does not stop at it
+  ---
+  duration_ms: 46933.253224
+  type: 'test'
+  ...
+# Subtest: C-065: race traffic passes on both sides, never through it, and does not stop at it
+ok 103 - C-065: race traffic passes on both sides, never through it, and does not stop at it
+  ---
+  duration_ms: 55657.665115
+  type: 'test'
+  ...
+# Subtest: C-065: Arthur drives the real car round it on his demo lap without touching it
+ok 104 - C-065: Arthur drives the real car round it on his demo lap without touching it
+  ---
+  duration_ms: 208.906057
+  type: 'test'
+  ...
+# Subtest: C-065: Arthur's demo lap takes the left of it and comes back to his lane
+ok 105 - C-065: Arthur's demo lap takes the left of it and comes back to his lane
+  ---
+  duration_ms: 0.966417
+  type: 'test'
+  ...
+# Subtest: C-154: loft() faces outwards whichever way its rings are wound, and creases only real folds
+ok 106 - C-154: loft() faces outwards whichever way its rings are wound, and creases only real folds
+  ---
+  duration_ms: 15.079482
+  type: 'test'
+  ...
+# Subtest: C-154: the bonnet is one curved skin from the radiator shell to the dash
+ok 107 - C-154: the bonnet is one curved skin from the radiator shell to the dash
+  ---
+  duration_ms: 39.435678
+  type: 'test'
+  ...
+# Subtest: C-154: the radiator shell is the bonnet front section, a little proud, with room for the script
+ok 108 - C-154: the radiator shell is the bonnet front section, a little proud, with room for the script
+  ---
+  duration_ms: 1.47346
+  type: 'test'
+  ...
+# Subtest: C-154: four crowned mudguards with turned-down edges, in one mesh
+ok 109 - C-154: four crowned mudguards with turned-down edges, in one mesh
+  ---
+  duration_ms: 26.027664
+  type: 'test'
+  ...
+# Subtest: C-154: the car carries the panels, and its enamel is calmer than a mirror
+ok 110 - C-154: the car carries the panels, and its enamel is calmer than a mirror
+  ---
+  duration_ms: 120.406889
+  type: 'test'
+  ...
+# fittings: 10 meshes, 4690 triangles
+# Subtest: C-131 part 2: windscreen, horn, top by weather, pedals and hand lever
+ok 111 - C-131 part 2: windscreen, horn, top by weather, pedals and hand lever
+  ---
+  duration_ms: 351.980212
+  type: 'test'
+  ...
+# Subtest: C-131 part 2b: lamps, generator, Ford script and running boards
+ok 112 - C-131 part 2b: lamps, generator, Ford script and running boards
+  ---
+  duration_ms: 83.654108
+  type: 'test'
+  ...
+# Subtest: C-153 every sound is generated clean, and no two variants are alike
+ok 113 - C-153 every sound is generated clean, and no two variants are alike
+  ---
+  duration_ms: 1988.54025
+  type: 'test'
+  ...
+# Subtest: C-153 a wave gathers low, breaks, then runs up the shingle; water on the piles is short
+ok 114 - C-153 a wave gathers low, breaks, then runs up the shingle; water on the piles is short
+  ---
+  duration_ms: 227.641101
+  type: 'test'
+  ...
+# Subtest: C-153 gulls call in runs of notes, mew or cry alarm; the howl is long and low, the whistle short and pure
+ok 115 - C-153 gulls call in runs of notes, mew or cry alarm; the howl is long and low, the whistle short and pure
+  ---
+  duration_ms: 1382.032168
+  type: 'test'
+  ...
+# Subtest: C-153 the sea is found where the water is
+ok 116 - C-153 the sea is found where the water is
+  ---
+  duration_ms: 2.246786
+  type: 'test'
+  ...
+# Subtest: C-153 the table: the sea by distance and wind, gulls by daylight and rain, dogs by hour and place
+ok 117 - C-153 the table: the sea by distance and wind, gulls by daylight and rain, dogs by hour and place
+  ---
+  duration_ms: 6.416267
+  type: 'test'
+  ...
+# Subtest: C-153 ten minutes on the quay: waves every several seconds, laps between, gulls, never the same twice running
+ok 118 - C-153 ten minutes on the quay: waves every several seconds, laps between, gulls, never the same twice running
+  ---
+  duration_ms: 1391.679213
+  type: 'test'
+  ...
+# Subtest: C-153 places and hours: no laps in Thames Street, no gulls at night, a howl on the hill, a whistle and its dog by day
+ok 119 - C-153 places and hours: no laps in Thames Street, no gulls at night, a howl on the hill, a whistle and its dog by day
+  ---
+  duration_ms: 421.842388
+  type: 'test'
+  ...
+# Subtest: C-153 a dog barking at the car is answered from the other side, after a moment, and not every time
+ok 120 - C-153 a dog barking at the car is answered from the other side, after a moment, and not every time
+  ---
+  duration_ms: 114.963113
+  type: 'test'
+  ...
+# Subtest: C-153 a stopped clock sounds nothing, and nothing bursts out after a hidden tab
+ok 121 - C-153 a stopped clock sounds nothing, and nothing bursts out after a hidden tab
+  ---
+  duration_ms: 7.120936
+  type: 'test'
+  ...
+# Subtest: varied lines: a pool never gives the line it gave last, whatever its cursor does
+ok 122 - varied lines: a pool never gives the line it gave last, whatever its cursor does
+  ---
+  duration_ms: 0.729947
+  type: 'test'
+  ...
+# Subtest: varied lines: scolding, the keeper and the street never repeat back to back on a shared cursor
+ok 123 - varied lines: scolding, the keeper and the street never repeat back to back on a shared cursor
+  ---
+  duration_ms: 10.660285
+  type: 'test'
+  ...
+# Subtest: a chaser running at a stopped car stops at its side and never reaches soft contact
+ok 124 - a chaser running at a stopped car stops at its side and never reaches soft contact
+  ---
+  duration_ms: 13.411382
+  type: 'test'
+  ...
+# Subtest: keepOutsideCar leaves outside points alone and pushes inside points to the nearest side
+ok 125 - keepOutsideCar leaves outside points alone and pushes inside points to the nearest side
+  ---
+  duration_ms: 0.280802
+  type: 'test'
+  ...
+# Subtest: a chaser leaving walks back at walking speed instead of jumping to the footpath
+ok 126 - a chaser leaving walks back at walking speed instead of jumping to the footpath
+  ---
+  duration_ms: 1.600555
+  type: 'test'
+  ...
+# Subtest: people on foot move the car only while the car moves into them
+ok 127 - people on foot move the car only while the car moves into them
+  ---
+  duration_ms: 0.220901
+  type: 'test'
+  ...
+# Subtest: C-092: physics.ts has no storage calls
+ok 128 - C-092: physics.ts has no storage calls
+  ---
+  duration_ms: 1.127306
+  type: 'test'
+  ...
+# Subtest: C-092: the saved best lap comes in through createInitialVehicleState
+ok 129 - C-092: the saved best lap comes in through createInitialVehicleState
+  ---
+  duration_ms: 1.094655
+  type: 'test'
+  ...
+# Subtest: C-092: finishing a lap counts it and writes no storage
+ok 130 - C-092: finishing a lap counts it and writes no storage
+  ---
+  duration_ms: 3.003994
+  type: 'test'
+  ...
+# Subtest: the lying footprint covers the body from the feet along the head direction
+ok 131 - the lying footprint covers the body from the feet along the head direction
+  ---
+  duration_ms: 0.980924
+  type: 'test'
+  ...
+# Subtest: a crate 2 m out in the push direction: he lands clear of it, not inside it (Gilles 19 Dec)
+ok 132 - a crate 2 m out in the push direction: he lands clear of it, not inside it (Gilles 19 Dec)
+  ---
+  duration_ms: 0.711544
+  type: 'test'
+  ...
+# Subtest: the yaw lays the body along headA (pivot rotated about x by a negative angle lies along local -z)
+ok 133 - the yaw lays the body along headA (pivot rotated about x by a negative angle lies along local -z)
+  ---
+  duration_ms: 0.255786
+  type: 'test'
+  ...
+# Subtest: boxed in on every side: he falls where he stood instead of into a prop
+ok 134 - boxed in on every side: he falls where he stood instead of into a prop
+  ---
+  duration_ms: 0.341294
+  type: 'test'
+  ...
+# Subtest: every road crate, sawhorse, churn and barrow: hit from any side at 5-15 mph he lies clear of props and walls
+ok 135 - every road crate, sawhorse, churn and barrow: hit from any side at 5-15 mph he lies clear of props and walls
+  ---
+  duration_ms: 9.414932
+  type: 'test'
+  ...
+# Subtest: the recovery jump lands on a free spot 3 m from the car, turning away from a crate
+ok 136 - the recovery jump lands on a free spot 3 m from the car, turning away from a crate
+  ---
+  duration_ms: 1.288656
+  type: 'test'
+  ...
+# using deprecated parameters for the initialization function; pass a single object instead
+# builtin racer   seed 1914: in wall 0.0000 (), in vehicle 0.0000 (; 0 ticks over) / after traffic 0.0000 (; 0 ticks over), shoved 0.0000 (); touches 0 rival, 0 vehicle, 4 living; near 31; field 11; car at 556 m, 19.2 m/s; car-roadster 364 m stop 0 s, car-navy-tourer 261 m stop 0 s, car-tourer 268 m stop 0 s; tick 0.057 / p99 0.177 / max 4.21 ms
+# rapier  racer   seed 1914: in wall 0.0000 (), in vehicle 0.0000 (; 0 ticks over) / after traffic 0.0000 (; 0 ticks over), shoved 0.0000 (); touches 0 rival, 0 vehicle, 4 living; near 31; field 11; car at 565 m, 19.4 m/s; car-roadster 371 m stop 0 s, car-navy-tourer 323 m stop 0 s, car-tourer 355 m stop 0 s; tick 0.162 / p99 0.839 / max 26.69 ms
+# builtin racer   seed 7: in wall 0.0000 (Road obstruction (wool-bales) at 20.5 s), in vehicle 0.0000 (vehicle  at 13.58 s, car 13.4 m/s yaw 1.57 yawRate 0.00, it 2.2 m/s yaw 2.04; 0 ticks over) / after traffic 0.0000 (; 0 ticks over), shoved 0.0000 (); touches 0 rival, 1 vehicle, 7 living; near 31; field 11; car at 502 m, 17.5 m/s; car-roadster 340 m stop 0 s, car-navy-tourer 236 m stop 0 s, car-tourer 226 m stop 0 s; tick 0.031 / p99 0.146 / max 6.90 ms
+# rapier  racer   seed 7: in wall 0.0000 (), in vehicle 0.0019 (vehicle  at 13.58 s, car 13.4 m/s yaw 1.58 yawRate 1.41, it 2.2 m/s yaw 2.04, shove {"x":0.007,"z":0.007,"yaw":-0.004,"vx":0.878,"vz":0.842,"yawRate":-0.481,"shakenSec":2.992}; 0 ticks over) / after traffic 0.0000 (; 0 ticks over), shoved 0.0000 (); touches 0 rival, 3 vehicle, 5 living; near 31; field 11; car at 553 m, 19.1 m/s; car-roadster 345 m stop 0 s, car-navy-tourer 240 m stop 0 s, car-tourer 326 m stop 0 s; tick 0.113 / p99 0.260 / max 1.77 ms
+# builtin rammer  seed 1914: in wall 0.0000 (Road obstruction (wool-bales) at 29.8 s), in vehicle 0.0000 (car 2 at 36.69 s, car 1.7 m/s yaw -0.01 yawRate 0.01, it 1.9 m/s yaw 0.42; 0 ticks over) / after traffic 0.0303 (car 2 at 5.05 s, car 5.0 m/s yaw 0.02 yawRate -0.64, it 1.7 m/s yaw 1.43; 4 ticks over), shoved 0.0000 (); touches 29 rival, 42 vehicle, 2 living; near 31; field 11; car at 356 m, 14.5 m/s; car-roadster 250 m stop 0 s, car-navy-tourer 274 m stop 0 s, car-tourer 267 m stop 0 s; tick 0.027 / p99 0.070 / max 0.73 ms
+# rapier  rammer  seed 1914: in wall 0.0030 (Criterion & South-West Block at 9.5 s), in vehicle 0.0136 (car 1 at 20.98 s, car 7.2 m/s yaw -4.04 yawRate -0.12, it 2.9 m/s yaw 2.04, shove {"x":0.045,"z":-0.025,"yaw":0.073,"vx":5.269,"vz":-2.877,"yawRate":0.992,"shakenSec":2.992}; 0 ticks over) / after traffic 0.0314 (car 1 at 20.98 s, car 7.1 m/s yaw -4.03 yawRate 0.10, it 2.9 m/s yaw 2.04, shove {"x":0,"z":0,"yaw":0.064,"vx":3.924,"vz":-2.148,"yawRate":0,"shakenSec":2.992}; 4 ticks over), shoved 0.0000 (); touches 236 rival, 285 vehicle, 6 living; near 31; field 11; car at 293 m, 12.3 m/s; car-roadster 274 m stop 0 s, car-navy-tourer 287 m stop 0 s, car-tourer 226 m stop 0.6 s; tick 0.123 / p99 0.250 / max 1.50 ms
+# builtin rammer  seed 7: in wall 0.0000 (Criterion & South-West Block at 7.0 s), in vehicle 0.0000 (car 2 at 28.99 s, car 14.3 m/s yaw 1.25 yawRate -0.24, it 4.0 m/s yaw 1.27; 0 ticks over) / after traffic 0.0470 (vehicle  at 26.47 s, car 10.6 m/s yaw 1.77 yawRate -0.11, it 2.8 m/s yaw 1.43; 17 ticks over), shoved 0.0000 (); touches 53 rival, 64 vehicle, 9 living; near 31; field 11; car at 318 m, 7.5 m/s; car-roadster 256 m stop 0 s, car-navy-tourer 291 m stop 0 s, car-tourer 271 m stop 0 s; tick 0.022 / p99 0.044 / max 0.83 ms
+# rapier  rammer  seed 7: in wall 0.0030 (Criterion & South-West Block at 9.5 s), in vehicle 0.0096 (car 1 at 27.60 s, car 4.8 m/s yaw -4.55 yawRate -0.56, it 2.9 m/s yaw 0.68, shove {"x":0.021,"z":0.003,"yaw":-0.268,"vx":2.091,"vz":0.311,"yawRate":-0.445,"shakenSec":2.992}; 0 ticks over) / after traffic 0.0340 (car 1 at 25.56 s, car 6.3 m/s yaw -5.15 yawRate -0.14, it 3.9 m/s yaw 1.18, shove {"x":0,"z":0,"yaw":-0.109,"vx":2.358,"vz":1.036,"yawRate":0,"shakenSec":2.992}; 12 ticks over), shoved 0.0000 (); touches 814 rival, 814 vehicle, 4 living; near 31; field 11; car at 401 m, 6.5 m/s; car-roadster 331 m stop 0 s, car-navy-tourer 296 m stop 0 s, car-tourer 287 m stop 0 s; tick 0.113 / p99 0.200 / max 1.12 ms
+# builtin rammer  seed 42: in wall 0.0000 (Road obstruction (wool-bales) at 29.9 s), in vehicle 0.0000 (vehicle  at 26.31 s, car 7.0 m/s yaw 1.58 yawRate 0.03, it 2.8 m/s yaw 1.92; 0 ticks over) / after traffic 0.0303 (car 2 at 5.05 s, car 5.0 m/s yaw 0.02 yawRate -0.64, it 1.7 m/s yaw 1.43; 4 ticks over), shoved 0.0000 (); touches 15 rival, 26 vehicle, 2 living; near 31; field 11; car at 343 m, 14.2 m/s; car-roadster 233 m stop 0 s, car-navy-tourer 281 m stop 0 s, car-tourer 272 m stop 0 s; tick 0.022 / p99 0.047 / max 9.94 ms
+# rapier  rammer  seed 42: in wall 0.0030 (Criterion & South-West Block at 9.5 s), in vehicle 0.0124 (car 1 at 28.37 s, car 3.0 m/s yaw -4.03 yawRate 0.48, it 2.2 m/s yaw 2.13, shove {"x":0.021,"z":-0.014,"yaw":-0.088,"vx":2.353,"vz":-1.481,"yawRate":1.122,"shakenSec":2.992}; 0 ticks over) / after traffic 0.0338 (car 1 at 28.36 s, car 3.0 m/s yaw -4.03 yawRate -0.01, it 2.2 m/s yaw 2.13, shove {"x":0,"z":0,"yaw":-0.098,"vx":1.034,"vz":-0.689,"yawRate":0,"shakenSec":2.992}; 13 ticks over), shoved 0.0000 (); touches 1078 rival, 1078 vehicle, 11 living; near 31; field 11; car at 324 m, 13.3 m/s; car-roadster 303 m stop 0 s, car-navy-tourer 220 m stop 0 s, car-tourer 300 m stop 0 s; tick 0.118 / p99 0.235 / max 13.35 ms
+# builtin rammer  seed 99: in wall 0.0000 (Road obstruction (wool-bales) at 31.7 s), in vehicle 0.0000 (car 1 at 42.84 s, car 14.4 m/s yaw -0.01 yawRate -0.01, it 7.7 m/s yaw 0.15; 0 ticks over) / after traffic 0.0303 (car 2 at 5.05 s, car 5.0 m/s yaw 0.02 yawRate -0.64, it 1.7 m/s yaw 1.43; 4 ticks over), shoved 0.0000 (); touches 19 rival, 21 vehicle, 4 living; near 31; field 11; car at 325 m, 9.1 m/s; car-roadster 253 m stop 0 s, car-navy-tourer 297 m stop 0 s, car-tourer 279 m stop 0 s; tick 0.022 / p99 0.044 / max 1.19 ms
+# rapier  rammer  seed 99: in wall 0.0030 (Criterion & South-West Block at 9.5 s), in vehicle 0.0134 (car 1 at 27.99 s, car 4.7 m/s yaw -4.38 yawRate 0.26, it 2.7 m/s yaw 1.77, shove {"x":0.027,"z":-0.005,"yaw":-0.242,"vx":3.065,"vz":-0.61,"yawRate":1.215,"shakenSec":2.992}; 0 ticks over) / after traffic 0.0347 (car 1 at 27.98 s, car 4.7 m/s yaw -4.38 yawRate 0.06, it 2.7 m/s yaw 1.77, shove {"x":0,"z":0,"yaw":-0.253,"vx":1.584,"vz":-0.359,"yawRate":0,"shakenSec":2.992}; 8 ticks over), shoved 0.0000 (); touches 579 rival, 579 vehicle, 10 living; near 31; field 11; car at 353 m, 12.4 m/s; car-roadster 216 m stop 0 s, car-navy-tourer 293 m stop 0 s, car-tourer 224 m stop 0 s; tick 0.117 / p99 0.224 / max 1.47 ms
+# builtin stalled seed 1914: in wall 0.0000 (), in vehicle 0.0000 (; 0 ticks over) / after traffic 0.0000 (; 0 ticks over), shoved 0.0000 (); touches 0 rival, 0 vehicle, 0 living; near 29; field 11; car at 45 m, 0.0 m/s; car-roadster 1 m stop 43.8 s, car-navy-tourer 220 m stop 0.1 s, car-tourer 255 m stop 0 s; tick 0.022 / p99 0.055 / max 0.66 ms
+# rapier  stalled seed 1914: in wall 0.0000 (), in vehicle 0.0000 (; 0 ticks over) / after traffic 0.0000 (; 0 ticks over), shoved 0.0000 (); touches 0 rival, 0 vehicle, 0 living; near 29; field 11; car at 45 m, 0.0 m/s; car-roadster 1 m stop 43.8 s, car-navy-tourer 220 m stop 0.1 s, car-tourer 255 m stop 0 s; tick 0.091 / p99 0.146 / max 1.84 ms
+# builtin stalled seed 7: in wall 0.0000 (), in vehicle 0.0000 (; 0 ticks over) / after traffic 0.0000 (; 0 ticks over), shoved 0.0000 (); touches 0 rival, 0 vehicle, 0 living; near 29; field 11; car at 45 m, 0.0 m/s; car-roadster 1 m stop 43.8 s, car-navy-tourer 220 m stop 0.1 s, car-tourer 255 m stop 0 s; tick 0.019 / p99 0.037 / max 0.59 ms
+# rapier  stalled seed 7: in wall 0.0000 (), in vehicle 0.0000 (; 0 ticks over) / after traffic 0.0000 (; 0 ticks over), shoved 0.0000 (); touches 0 rival, 0 vehicle, 0 living; near 29; field 11; car at 45 m, 0.0 m/s; car-roadster 1 m stop 43.8 s, car-navy-tourer 220 m stop 0.1 s, car-tourer 255 m stop 0 s; tick 0.094 / p99 0.139 / max 0.96 ms
+# builtin rails dir 1 yaw 0.0 off 0: met true, in train 0.0000 (30.5 s, x -128.0 z -104.0; 0 ticks over), in wall 0.0000 , train 1.5 m/s, car up to 1.8 m/s, end x -190.0 z -104.0, train gone false
+# rapier  rails dir 1 yaw 0.0 off 0: met true, in train 0.0405 (71.9 s, x -190.1 z -104.0; 8 ticks over), in wall 0.0000 , train 1.5 m/s, car up to 1.6 m/s, end x -190.0 z -104.0, train gone false
+# builtin rails dir 1 yaw 0.0 off 1.5: met true, in train 0.0000 (74.5 s, x -190.0 z -101.7; 0 ticks over), in wall 0.0000 , train 1.5 m/s, car up to 1.8 m/s, end x -190.0 z -101.7, train gone false
+# rapier  rails dir 1 yaw 0.0 off 1.5: met true, in train 0.0119 (14.3 s, x -104.0 z -102.5; 0 ticks over), in wall 0.0000 , train 3.4 m/s, car up to 1.5 m/s, end x -113.7 z -100.8, train gone true
+# builtin rails dir 1 yaw 1.6 off 0: met true, in train 0.0000 (41.4 s, x -145.3 z -102.8; 0 ticks over), in wall 0.0000 , train 3.2 m/s, car up to 1.8 m/s, end x -169.0 z -102.0, train gone true
+# rapier  rails dir 1 yaw 1.6 off 0: met true, in train 0.0419 (71.3 s, x -190.1 z -104.0; 11 ticks over), in wall 0.0000 , train 1.5 m/s, car up to 1.7 m/s, end x -190.0 z -104.0, train gone false
+# builtin rails dir 1 yaw -1.6 off 0.6: met true, in train 0.0000 (59.7 s, x -172.9 z -103.5; 0 ticks over), in wall 0.0000 , train 1.5 m/s, car up to 1.8 m/s, end x -190.0 z -102.9, train gone false
+# rapier  rails dir 1 yaw -1.6 off 0.6: met true, in train 0.0375 (71.3 s, x -190.1 z -103.5; 9 ticks over), in wall 0.0000 , train 1.5 m/s, car up to 1.7 m/s, end x -190.0 z -103.5, train gone false
+# builtin rails dir 1 yaw 0.7 off 0: met true, in train 0.0000 (18.7 s, x -111.0 z -106.1; 0 ticks over), in wall 0.0000 , train 3.3 m/s, car up to 1.8 m/s, end x -111.2 z -107.0, train gone true
+# rapier  rails dir 1 yaw 0.7 off 0: met true, in train 0.0400 (71.9 s, x -190.1 z -104.4; 8 ticks over), in wall 0.0000 , train 1.5 m/s, car up to 1.5 m/s, end x -190.0 z -104.4, train gone false
+# builtin rails dir 1 yaw 1.6 off 0 driving: met true, in train 0.0000 (95.0 s, x -167.2 z -103.1; 0 ticks over), in wall 0.0000 , train 2.9 m/s, car up to 11.9 m/s, end x -95.4 z -109.3, train gone false
+# rapier  rails dir 1 yaw 1.6 off 0 driving: met true, in train 0.0417 (74.0 s, x -190.1 z -103.4; 11 ticks over), in wall 0.0001 Itchen North-West Terrace, train 2.9 m/s, car up to 9.3 m/s, end x -67.4 z -103.3, train gone false
+# builtin rails dir 1 yaw -1.6 off 0 driving: met true, in train 0.0000 (28.2 s, x -190.0 z -104.5; 0 ticks over), in wall 0.0000 , train 1.5 m/s, car up to 14.5 m/s, end x -190.0 z -104.5, train gone false
+# rapier  rails dir 1 yaw -1.6 off 0 driving: met true, in train 0.0456 (28.2 s, x -190.0 z -104.5; 3 ticks over), in wall 0.0000 , train 1.5 m/s, car up to 14.5 m/s, end x -190.0 z -104.5, train gone false
+# builtin rails dir -1 yaw 0.0 off 0: met true, in train 0.0000 (79.1 s, x -7.2 z -104.0; 0 ticks over), in wall 0.0000 , train 1.5 m/s, car up to 1.8 m/s, end x 54.2 z -104.0, train gone false
+# rapier  rails dir -1 yaw 0.0 off 0: met true, in train 0.0119 (14.5 s, x -104.0 z -104.0; 0 ticks over), in wall 0.0000 , train 1.5 m/s, car up to 1.6 m/s, end x 54.2 z -104.0, train gone false
+# builtin rails dir -1 yaw 0.0 off 1.5: met true, in train 0.0000 (19.4 s, x -96.3 z -102.5; 0 ticks over), in wall 0.0470 Itchen North-West Terrace, train 1.5 m/s, car up to 1.8 m/s, end x -94.8 z -102.6, train gone true
+# rapier  rails dir -1 yaw 0.0 off 1.5: met true, in train 0.0374 (20.6 s, x -95.1 z -101.2; 8 ticks over), in wall 0.0633 Itchen North-West Terrace, train 1.5 m/s, car up to 1.5 m/s, end x -95.2 z -101.2, train gone true
+# builtin rails dir -1 yaw 1.6 off 0: met true, in train 0.0000 (22.6 s, x -91.0 z -104.0; 0 ticks over), in wall 0.0000 , train 1.5 m/s, car up to 1.8 m/s, end x 55.2 z -103.5, train gone false
+# rapier  rails dir -1 yaw 1.6 off 0: met true, in train 0.0119 (13.9 s, x -104.0 z -104.0; 0 ticks over), in wall 0.0000 , train 1.5 m/s, car up to 1.7 m/s, end x 55.1 z -104.0, train gone false
+# builtin rails dir -1 yaw -1.6 off 0.6: met true, in train 0.0000 (19.5 s, x -95.6 z -103.4; 0 ticks over), in wall 0.0000 , train 3.2 m/s, car up to 1.8 m/s, end x 29.4 z -106.0, train gone false
+# rapier  rails dir -1 yaw -1.6 off 0.6: met true, in train 0.0119 (13.8 s, x -104.0 z -103.4; 0 ticks over), in wall 0.0000 , train 1.5 m/s, car up to 1.7 m/s, end x 55.2 z -103.5, train gone false
+# builtin rails dir -1 yaw 0.7 off 0: met true, in train 0.0000 (19.5 s, x -95.7 z -101.9; 0 ticks over), in wall 0.0012 Itchen North-West Terrace, train 3.5 m/s, car up to 1.8 m/s, end x -95.7 z -100.7, train gone true
+# rapier  rails dir -1 yaw 0.7 off 0: met true, in train 0.0037 (13.9 s, x -104.0 z -104.0; 0 ticks over), in wall 0.0003 Itchen North-West Terrace, train 1.5 m/s, car up to 1.5 m/s, end x 54.2 z -103.7, train gone false
+# builtin rails dir -1 yaw 1.6 off 0 driving: met false, in train 0.0000 (; 0 ticks over), in wall 0.0000 Itchen North-East Terrace, train 0.0 m/s, car up to 17.7 m/s, end x 100.7 z -101.1, train gone true
+# rapier  rails dir -1 yaw 1.6 off 0 driving: met false, in train 0.0000 (; 0 ticks over), in wall 0.0015 North Harbour Seawall, train 0.0 m/s, car up to 17.7 m/s, end x 100.7 z -101.0, train gone true
+# builtin rails dir -1 yaw -1.6 off 0 driving: met true, in train 0.0000 (4.0 s, x -122.8 z -104.2; 0 ticks over), in wall 0.0000 , train 2.9 m/s, car up to 9.4 m/s, end x 51.1 z -104.2, train gone false
+# rapier  rails dir -1 yaw -1.6 off 0 driving: met true, in train 0.0046 (3.5 s, x -124.1 z -104.3; 0 ticks over), in wall 0.0011 Thames–Severn Civic Block, train 3.4 m/s, car up to 12.7 m/s, end x -128.1 z -59.7, train gone true
+# builtin racer   seed 1914: in wall 0.0000 (Troopers' Memorial at 86.7 s), in vehicle 0.0000 (vehicle  at 105.84 s, car 1.1 m/s yaw -6.12 yawRate -0.00, it 1.1 m/s yaw 0.15; 0 ticks over) / after traffic 0.0037 (vehicle  at 188.59 s, car 8.5 m/s yaw -7.84 yawRate -0.02, it 2.8 m/s yaw -1.23; 0 ticks over), shoved 0.0000 (); touches 2 rival, 317 vehicle, 4 living; near 31; field 11; car at 703 m, 16.5 m/s; car-roadster 1817 m stop 0 s, car-navy-tourer 1666 m stop 0.2 s, car-tourer 1668 m stop 0 s; tick 0.029 / p99 0.098 / max 0.77 ms; train: touches 177, car in it 0.0000, queue hits 1, a vehicle in it 0.000 for 0.0 s ()
+# rapier  racer   seed 1914: in wall 0.0014 (Tree guard at 115.0 s), in vehicle 0.0175 (car 0 at 132.95 s, car 11.3 m/s yaw -5.42 yawRate -2.01, it 10.1 m/s yaw -6.03, shove {"x":0.019,"z":-0.001,"yaw":-0.075,"vx":2.11,"vz":-0.245,"yawRate":-0.683,"shakenSec":2.992}; 0 ticks over) / after traffic 0.0117 (car 0 at 133.10 s, car 9.7 m/s yaw -5.76 yawRate -2.30, it 12.0 m/s yaw -6.31, shove {"x":0,"z":0,"yaw":-0.121,"vx":2.422,"vz":0.071,"yawRate":0,"shakenSec":2.992}; 0 ticks over), shoved 0.0000 (); touches 77 rival, 97 vehicle, 4 living; near 31; field 11; car at 1024 m, 3.4 m/s; car-roadster 2154 m stop 0 s, car-navy-tourer 1716 m stop 4.3 s, car-tourer 1767 m stop 6.1 s; tick 0.115 / p99 0.219 / max 1.35 ms; train: touches 0, car in it 0.0000, queue hits 0, a vehicle in it 0.000 for 0.0 s ()
+# builtin racer   seed 7: in wall 0.0000 (Road obstruction (sawhorse) at 142.0 s), in vehicle 0.0000 (vehicle  at 104.49 s, car 3.2 m/s yaw -6.14 yawRate 0.03, it 1.2 m/s yaw 0.35; 0 ticks over) / after traffic 0.0037 (vehicle  at 188.27 s, car 8.6 m/s yaw -7.84 yawRate -0.01, it 2.8 m/s yaw -1.23; 0 ticks over), shoved 0.0000 (); touches 2 rival, 228 vehicle, 11 living; near 31; field 11; car at 711 m, 16.9 m/s; car-roadster 1816 m stop 0 s, car-navy-tourer 1452 m stop 0.5 s, car-tourer 1598 m stop 13.9 s; tick 0.028 / p99 0.100 / max 1.17 ms; train: touches 0, car in it 0.0000, queue hits 0, a vehicle in it 0.000 for 0.0 s ()
+# rapier  racer   seed 7: in wall 0.0018 (Tree guard at 111.9 s), in vehicle 0.0035 (car 0 at 148.13 s, car 11.8 m/s yaw -7.71 yawRate 0.18, it 8.3 m/s yaw -7.70, shove {"x":0,"z":0,"yaw":0.018,"vx":0,"vz":0,"yawRate":0,"shakenSec":2.992}; 0 ticks over) / after traffic 0.0088 (car 0 at 148.44 s, car 11.5 m/s yaw -7.57 yawRate 0.59, it 4.1 m/s yaw -7.60, shove {"x":0,"z":0,"yaw":-0.005,"vx":-0.039,"vz":-0.132,"yawRate":-0.14,"shakenSec":2.992}; 0 ticks over), shoved 0.0000 (); touches 103 rival, 106 vehicle, 5 living; near 31; field 11; car at 1024 m, 3.3 m/s; car-roadster 2166 m stop 3 s, car-navy-tourer 1705 m stop 0 s, car-tourer 1417 m stop 4.3 s; tick 0.112 / p99 0.210 / max 1.22 ms; train: touches 0, car in it 0.0000, queue hits 0, a vehicle in it 0.000 for 0.0 s ()
+# builtin rammer  seed 1914: in wall 0.0000 (Road obstruction (wool-bales) at 29.8 s), in vehicle 0.0000 (car 1 at 156.52 s, car 1.0 m/s yaw -5.24 yawRate 0.02, it 1.8 m/s yaw -4.75; 0 ticks over) / after traffic 0.0303 (car 2 at 5.05 s, car 5.0 m/s yaw 0.02 yawRate -0.64, it 1.7 m/s yaw 1.43; 7 ticks over), shoved 0.0000 (); touches 1376 rival, 1389 vehicle, 3 living; near 31; field 11; car at 78 m, 6.0 m/s; car-roadster 1230 m stop 9.6 s, car-navy-tourer 1228 m stop 0 s, car-tourer 1243 m stop 16.3 s; tick 0.028 / p99 0.051 / max 1.06 ms; train: touches 0, car in it 0.0000, queue hits 568, a vehicle in it 0.000 for 0.0 s ()
+# rapier  rammer  seed 1914: in wall 0.0030 (Criterion & South-West Block at 9.5 s), in vehicle 0.0288 (car 2 at 154.32 s, car 5.2 m/s yaw -4.74 yawRate -0.83, it 3.7 m/s yaw -5.77, shove {"x":0.003,"z":0.006,"yaw":0.039,"vx":0.473,"vz":0.836,"yawRate":0,"shakenSec":2.975}; 28 ticks over) / after traffic 0.0466 (car 2 at 47.32 s, car 2.0 m/s yaw 0.52 yawRate -0.05, it 1.9 m/s yaw 1.68, shove {"x":0,"z":0,"yaw":0.965,"vx":-0.963,"vz":0.887,"yawRate":0.089,"shakenSec":2.992}; 138 ticks over), shoved 0.0000 (); touches 6392 rival, 6392 vehicle, 4 living; near 31; field 11; car at 102 m, 5.0 m/s; car-roadster 1259 m stop 16.2 s, car-navy-tourer 1216 m stop 15.2 s, car-tourer 1287 m stop 5.4 s; tick 0.121 / p99 0.181 / max 1.74 ms; train: touches 0, car in it 0.0000, queue hits 587, a vehicle in it 0.000 for 0.0 s ()
+# builtin rammer  seed 7: in wall 0.0000 (Criterion & South-West Block at 7.0 s), in vehicle 0.0000 (car 0 at 103.37 s, car 1.3 m/s yaw -3.01 yawRate 0.09, it 1.9 m/s yaw -2.78; 0 ticks over) / after traffic 0.0470 (vehicle  at 26.47 s, car 10.6 m/s yaw 1.77 yawRate -0.11, it 2.8 m/s yaw 1.43; 49 ticks over), shoved 0.0000 (); touches 1426 rival, 1727 vehicle, 10 living; near 31; field 11; car at 86 m, 9.6 m/s; car-roadster 1238 m stop 3.1 s, car-navy-tourer 1224 m stop 12.4 s, car-tourer 1247 m stop 15.6 s; tick 0.029 / p99 0.053 / max 0.57 ms; train: touches 0, car in it 0.0000, queue hits 781, a vehicle in it 0.000 for 0.0 s ()
+# rapier  rammer  seed 7: in wall 0.0030 (Criterion & South-West Block at 9.5 s), in vehicle 0.0124 (car 1 at 124.50 s, car 5.4 m/s yaw -8.95 yawRate 0.08, it 3.6 m/s yaw -3.19, shove {"x":-0.001,"z":-0.024,"yaw":-0.359,"vx":-0.01,"vz":-2.778,"yawRate":0.313,"shakenSec":2.992}; 0 ticks over) / after traffic 0.0345 (car 1 at 176.47 s, car 6.7 m/s yaw -10.71 yawRate 0.26, it 4.7 m/s yaw -4.46, shove {"x":0,"z":0,"yaw":0.027,"vx":2,"vz":-0.566,"yawRate":0,"shakenSec":2.992}; 147 ticks over), shoved 0.0000 (); touches 6220 rival, 6220 vehicle, 4 living; near 31; field 11; car at 305 m, 6.8 m/s; car-roadster 1485 m stop 0.6 s, car-navy-tourer 1521 m stop 0 s, car-tourer 1453 m stop 6 s; tick 0.119 / p99 0.190 / max 1.22 ms; train: touches 0, car in it 0.0000, queue hits 746, a vehicle in it 0.000 for 0.0 s ()
+# Subtest: C-098: race start with eleven entrants, player racer
+ok 137 - C-098: race start with eleven entrants, player racer
+  ---
+  duration_ms: 46847.259487
+  type: 'test'
+  ...
+# Subtest: C-098: race start with eleven entrants, player rammer
+ok 138 - C-098: race start with eleven entrants, player rammer
+  ---
+  duration_ms: 64567.801184
+  type: 'test'
+  ...
+# Subtest: C-098: race start with eleven entrants, player stalled
+ok 139 - C-098: race start with eleven entrants, player stalled
+  ---
+  duration_ms: 30890.304997
+  type: 'test'
+  ...
+# Subtest: C-098: the same race start replays the same
+ok 140 - C-098: the same race start replays the same
+  ---
+  duration_ms: 6154.087466
+  type: 'test'
+  ...
+# Subtest: C-026 and C-098: a car on the rails is shoved along by the train, never into it, a wall or a post
+ok 141 - C-026 and C-098: a car on the rails is shoved along by the train, never into it, a wall or a post
+  ---
+  duration_ms: 31586.866075
+  type: 'test'
+  ...
+# Subtest: C-026 and C-098: a race through the level crossings with trains running, player racer
+ok 142 - C-026 and C-098: a race through the level crossings with trains running, player racer
+  ---
+  duration_ms: 133603.321552
+  type: 'test'
+  ...
+# Subtest: C-026 and C-098: a race through the level crossings with trains running, player rammer
+ok 143 - C-026 and C-098: a race through the level crossings with trains running, player rammer
+  ---
+  duration_ms: 132908.277231
+  type: 'test'
+  ...
+# Subtest: C-156: outside the Race no blockade dray, horse or bystander stands in the way of a train
+ok 144 - C-156: outside the Race no blockade dray, horse or bystander stands in the way of a train
+  ---
+  duration_ms: 56.932397
+  type: 'test'
+  ...
+# Subtest: C-156: only the bystanders who stood on the rails have moved; every other blockade is as it was
+ok 145 - C-156: only the bystanders who stood on the rails have moved; every other blockade is as it was
+  ---
+  duration_ms: 1.279569
+  type: 'test'
+  ...
+# Subtest: C-156: in a Race the built blockades are clear of the trains that still run
+ok 146 - C-156: in a Race the built blockades are clear of the trains that still run
+  ---
+  duration_ms: 6.927928
+  type: 'test'
+  ...
+# Subtest: C-156: isNearAnyTrack knows all three lines and nothing else
+ok 147 - C-156: isNearAnyTrack knows all three lines and nothing else
+  ---
+  duration_ms: 0.566644
+  type: 'test'
+  ...
+# Subtest: each train vehicle matches its spec and its built model (length, width, wheels)
+ok 148 - each train vehicle matches its spec and its built model (length, width, wheels)
+  ---
+  duration_ms: 2.130951
+  type: 'test'
+  ...
+# Subtest: vehicles are coupled buffer to buffer, engine first
+ok 149 - vehicles are coupled buffer to buffer, engine first
+  ---
+  duration_ms: 0.268389
+  type: 'test'
+  ...
+# Subtest: engine motion: connecting rod keeps its length, crosshead stays between the slide bar ends
+ok 150 - engine motion: connecting rod keeps its length, crosshead stays between the slide bar ends
+  ---
+  duration_ms: 1.450275
+  type: 'test'
+  ...
+# Subtest: C-026: the main line and the harbour link are continuous, and the link joins both lines
+ok 151 - C-026: the main line and the harbour link are continuous, and the link joins both lines
+  ---
+  duration_ms: 14.592575
+  type: 'test'
+  ...
+# Subtest: C-026: the track clears every building, crosses Thames and Severn on the level, and both ends leave the map
+ok 152 - C-026: the track clears every building, crosses Thames and Severn on the level, and both ends leave the map
+  ---
+  duration_ms: 21.093979
+  type: 'test'
+  ...
+# Subtest: C-026: 12 to 16 weekday movements, lighter Saturday, busier afternoon, no Sunday trains (H-037)
+ok 153 - C-026: 12 to 16 weekday movements, lighter Saturday, busier afternoon, no Sunday trains (H-037)
+  ---
+  duration_ms: 25.401737
+  type: 'test'
+  ...
+# Subtest: C-026: trains follow the timetable: same trains every run, never more often than the table allows
+ok 154 - C-026: trains follow the timetable: same trains every run, never more often than the table allows
+  ---
+  duration_ms: 216.83917
+  type: 'test'
+  ...
+# Subtest: C-026: the road closes before the train and opens after the last wagon, in both directions
+ok 155 - C-026: the road closes before the train and opens after the last wagon, in both directions
+  ---
+  duration_ms: 76.020644
+  type: 'test'
+  ...
+# Subtest: C-026: a road user stops short of the closed crossing; one too close clears the rails instead
+ok 156 - C-026: a road user stops short of the closed crossing; one too close clears the rails instead
+  ---
+  duration_ms: 8.775843
+  type: 'test'
+  ...
+# Subtest: C-026: the train slows for a car on the rails but never stops for good
+ok 157 - C-026: the train slows for a car on the rails but never stops for good
+  ---
+  duration_ms: 36.370859
+  type: 'test'
+  ...
+# Subtest: C-026: the train keeps creeping while it pushes a car, wherever the car stands on the track
+ok 158 - C-026: the train keeps creeping while it pushes a car, wherever the car stands on the track
+  ---
+  duration_ms: 67.879945
+  type: 'test'
+  ...
+# Subtest: C-026: the brewery dray stops behind whoever waits at the crossing, or behind the player
+ok 159 - C-026: the brewery dray stops behind whoever waits at the crossing, or behind the player
+  ---
+  duration_ms: 17.671075
+  type: 'test'
+  ...
+# Subtest: C-135: a vehicle whose start mark is under the car starts further back in its lane
+ok 160 - C-135: a vehicle whose start mark is under the car starts further back in its lane
+  ---
+  duration_ms: 1.506831
+  type: 'test'
+  ...
+# Subtest: C-135: marks that are already clear do not move
+ok 161 - C-135: marks that are already clear do not move
+  ---
+  duration_ms: 0.278627
+  type: 'test'
+  ...
+# \# sheep triangles: full 8000, by distance 3360 / 1628 / 920 / 580
+# \# tier 0: 98% within 6.6 mm, 1.27 px at 6 m; worst 11 mm
+# \# tier 1: 98% within 9.9 mm, 0.82 px at 14 m; worst 15 mm
+# \# tier 2: 98% within 12.8 mm, 0.42 px at 35 m; worst 21 mm
+# \# tier 3: 98% within 20.6 mm, 0.30 px at 80 m; worst 38 mm
+# \# gallop: bearing hooves move back 1.53 m a stride (36 samples)
+# Subtest: C-145: eleven sheep in their paddocks, no two alike
+ok 162 - C-145: eleven sheep in their paddocks, no two alike
+  ---
+  duration_ms: 2.0119
+  type: 'test'
+  ...
+# Subtest: C-145: pose follows speed, then a rhythm of its own
+ok 163 - C-145: pose follows speed, then a rhythm of its own
+  ---
+  duration_ms: 1.553428
+  type: 'test'
+  ...
+# Subtest: C-145: the rosette goes, the ewe under it stays, Baa-bara keeps hers
+ok 164 - C-145: the rosette goes, the ewe under it stays, Baa-bara keeps hers
+  ---
+  duration_ms: 116.800159
+  type: 'test'
+  ...
+# Subtest: C-145: each lighter shape is whole, much cheaper, and off by less than a pixel or two where it is used
+ok 165 - C-145: each lighter shape is whole, much cheaper, and off by less than a pixel or two where it is used
+  ---
+  duration_ms: 906.394501
+  type: 'test'
+  ...
+# Subtest: C-145: the gallop puts hooves on the ground and holds them there
+ok 166 - C-145: the gallop puts hooves on the ground and holds them there
+  ---
+  duration_ms: 30.543513
+  type: 'test'
+  ...
+# Subtest: C-145: a figure is posed only on screen, gets lighter with distance and gallops by distance
+ok 167 - C-145: a figure is posed only on screen, gets lighter with distance and gallops by distance
+  ---
+  duration_ms: 563.819106
+  type: 'test'
+  ...
+# \# posing 11 sheep: 0.25 ms a frame
+# Subtest: C-145: posing the whole flock at once, all near and galloping, is cheap
+ok 168 - C-145: posing the whole flock at once, all near and galloping, is cheap
+  ---
+  duration_ms: 638.043473
+  type: 'test'
+  ...
+# Subtest: C-145: a sheep far off when the model arrives gets the light shape at once
+ok 169 - C-145: a sheep far off when the model arrives gets the light shape at once
+  ---
+  duration_ms: 432.153838
+  type: 'test'
+  ...
+# Subtest: C-145: a rebuilt scene uses the prepared model again, and sheep added late are dressed
+ok 170 - C-145: a rebuilt scene uses the prepared model again, and sheep added late are dressed
+  ---
+  duration_ms: 396.569844
+  type: 'test'
+  ...
+# Subtest: C-145: a frightened sheep held by its fence watches, it does not graze
+ok 171 - C-145: a frightened sheep held by its fence watches, it does not graze
+  ---
+  duration_ms: 466.801842
+  type: 'test'
+  ...
+# \# preparing the model: 338 ms in all, longest step 27 ms
+# Subtest: C-145: a model that cannot be prepared leaves the stand-ins and says so
+ok 172 - C-145: a model that cannot be prepared leaves the stand-ins and says so
+  ---
+  duration_ms: 377.75412
+  type: 'test'
+  ...
+# Subtest: C-145: preparing the model never holds the game up for long
+ok 173 - C-145: preparing the model never holds the game up for long
+  ---
+  duration_ms: 346.698113
+  type: 'test'
+  ...
+# Subtest: C-145: the race cloth sits on the back between its two lines
+ok 174 - C-145: the race cloth sits on the back between its two lines
+  ---
+  duration_ms: 374.074859
+  type: 'test'
+  ...
+# Subtest: C-145: the flock behaves as before: a fright spreads to flockmates within 12 m, they flee and stay in
+ok 175 - C-145: the flock behaves as before: a fright spreads to flockmates within 12 m, they flee and stay in
+  ---
+  duration_ms: 949.250957
+  type: 'test'
+  ...
+# Subtest: C-145: preparation in slices ends in few frames even where a frame takes long
+ok 176 - C-145: preparation in slices ends in few frames even where a frame takes long
+  ---
+  duration_ms: 1009.842913
+  type: 'test'
+  ...
+# Subtest: C-122: every shop name is written as HISTORY.md H-062 writes it, once, with no hotel or bar
+ok 177 - C-122: every shop name is written as HISTORY.md H-062 writes it, once, with no hotel or bar
+  ---
+  duration_ms: 1.657922
+  type: 'test'
+  ...
+# Subtest: C-122: J. M'Diarmid stands opposite the Post Office (H-062), the only placed name
+ok 178 - C-122: J. M'Diarmid stands opposite the Post Office (H-062), the only placed name
+  ---
+  duration_ms: 2.805835
+  type: 'test'
+  ...
+# Subtest: C-122: verandas stay on the footpath and the shop bodies inside the solid blocks
+ok 179 - C-122: verandas stay on the footpath and the shop bodies inside the solid blocks
+  ---
+  duration_ms: 1.058879
+  type: 'test'
+  ...
+# Subtest: C-122: slots on one side never overlap, and every veranda has posts at a sane spacing
+ok 180 - C-122: slots on one side never overlap, and every veranda has posts at a sane spacing
+  ---
+  duration_ms: 1.021389
+  type: 'test'
+  ...
+# Subtest: C-122: no veranda post stands in a tree guard or telegraph pole
+ok 181 - C-122: no veranda post stands in a tree guard or telegraph pole
+  ---
+  duration_ms: 3.023049
+  type: 'test'
+  ...
+# Subtest: C-122: posts stand on the kerb, off the walkers' lines and outside the car at the C-123 footpath spots
+ok 182 - C-122: posts stand on the kerb, off the walkers' lines and outside the car at the C-123 footpath spots
+  ---
+  duration_ms: 1.050973
+  type: 'test'
+  ...
+# Subtest: physics is deterministic: two identical 30 s runs end in identical states
+ok 183 - physics is deterministic: two identical 30 s runs end in identical states
+  ---
+  duration_ms: 210.864605
+  type: 'test'
+  ...
+# Subtest: full throttle from the start line gets the car moving at a Model T pace
+ok 184 - full throttle from the start line gets the car moving at a Model T pace
+  ---
+  duration_ms: 22.408233
+  type: 'test'
+  ...
+# Subtest: braking from speed brings the car to a stop
+ok 185 - braking from speed brings the car to a stop
+  ---
+  duration_ms: 43.683438
+  type: 'test'
+  ...
+# Subtest: 60 s of weaving keeps every numeric state field finite
+ok 186 - 60 s of weaving keeps every numeric state field finite
+  ---
+  duration_ms: 241.079416
+  type: 'test'
+  ...
+# Subtest: circuit sampling and projection agree (lane offsets within the road)
+ok 187 - circuit sampling and projection agree (lane offsets within the road)
+  ---
+  duration_ms: 2.027007
+  type: 'test'
+  ...
+# Subtest: the default game state passes its own validator
+ok 188 - the default game state passes its own validator
+  ---
+  duration_ms: 3.936718
+  type: 'test'
+  ...
+# Subtest: C-085: Arthur tour completes all 16 lines on speech end with 0 drops, 0 overlaps, and startAtMs subtitle sync
+ok 189 - C-085: Arthur tour completes all 16 lines on speech end with 0 drops, 0 overlaps, and startAtMs subtitle sync
+  ---
+  duration_ms: 911.399517
+  type: 'test'
+  ...
+# Subtest: C-085: tour/demo lines never expire as queue-expired while ambient lines expire after 12 s
+ok 190 - C-085: tour/demo lines never expire as queue-expired while ambient lines expire after 12 s
+  ---
+  duration_ms: 1.492924
+  type: 'test'
+  ...
+# Subtest: C-085: silent/muted Arthur tour paces intro and lap on realistic reading durations on stepSim clock
+ok 191 - C-085: silent/muted Arthur tour paces intro and lap on realistic reading durations on stepSim clock
+  ---
+  duration_ms: 528.830778
+  type: 'test'
+  ...
+# Subtest: U-025 & U-008: facade geometry clears columns, exceeds 250 m depth step, and closes balcony side ends
+ok 192 - U-025 & U-008: facade geometry clears columns, exceeds 250 m depth step, and closes balcony side ends
+  ---
+  duration_ms: 1080.69895
+  type: 'test'
+  ...
+# Subtest: C-046: Mechanic Arthur and Captain Pike have distinct voices and engine ducks under speech
+ok 193 - C-046: Mechanic Arthur and Captain Pike have distinct voices and engine ducks under speech
+  ---
+  duration_ms: 2364.771805
+  type: 'test'
+  ...
+# Subtest: C-035: Oamaru 1914 NZMT (GMT+11:30) solar noon is ~12.1 h across the year
+ok 194 - C-035: Oamaru 1914 NZMT (GMT+11:30) solar noon is ~12.1 h across the year
+  ---
+  duration_ms: 0.47865
+  type: 'test'
+  ...
+# Subtest: U-044: no untextured crate or barrel is visible outside Race mode
+ok 195 - U-044: no untextured crate or barrel is visible outside Race mode
+  ---
+  duration_ms: 551.320312
+  type: 'test'
+  ...
+# Subtest: U-035 driver and Arthur hands grip steering rim within 2 cm at 0 and +-90 deg without clipping
+ok 196 - U-035 driver and Arthur hands grip steering rim within 2 cm at 0 and +-90 deg without clipping
+  ---
+  duration_ms: 130.738049
+  type: 'test'
+  ...
+# Subtest: C-091: no owner screenshots or recordings ship under public/
+ok 197 - C-091: no owner screenshots or recordings ship under public/
+  ---
+  duration_ms: 1.955104
+  type: 'test'
+  ...
+# Subtest: C-090: no tour, street or passenger line places drinkers at a hotel (dry Oamaru, H-010)
+ok 198 - C-090: no tour, street or passenger line places drinkers at a hotel (dry Oamaru, H-010)
+  ---
+  duration_ms: 2.393749
+  type: 'test'
+  ...
+# Subtest: C-089: the kiwi grudge is shouting and the constable only: no shots, lances or rifles
+ok 199 - C-089: the kiwi grudge is shouting and the constable only: no shots, lances or rifles
+  ---
+  duration_ms: 1403.033633
+  type: 'test'
+  ...
+# Subtest: C-099: on a macOS voice list the engine never speaks Arthur in en-IN or a street line with Wobble
+ok 200 - C-099: on a macOS voice list the engine never speaks Arthur in en-IN or a street line with Wobble
+  ---
+  duration_ms: 218.813551
+  type: 'test'
+  ...
+# Subtest: C-100 reopened (pm3): a live verge warning is not dropped by a skid line or grudge shouts; an impact still cuts in
+ok 201 - C-100 reopened (pm3): a live verge warning is not dropped by a skid line or grudge shouts; an impact still cuts in
+  ---
+  duration_ms: 327.77893
+  type: 'test'
+  ...
+# Subtest: C-100: a warning that never starts (stalled > 2.5 s) does not block later warnings
+ok 202 - C-100: a warning that never starts (stalled > 2.5 s) does not block later warnings
+  ---
+  duration_ms: 224.891719
+  type: 'test'
+  ...
+# Subtest: C-100: repeated off-road warnings finish instead of cutting each other off; an impact still pre-empts
+ok 203 - C-100: repeated off-road warnings finish instead of cutting each other off; an impact still pre-empts
+  ---
+  duration_ms: 310.357829
+  type: 'test'
+  ...
+# Subtest: C-102: Pre-Race car passes the hidden barrier wing and stops at the visible dray; world edge is a named stop
+ok 204 - C-102: Pre-Race car passes the hidden barrier wing and stops at the visible dray; world edge is a named stop
+  ---
+  duration_ms: 210.000922
+  type: 'test'
+  ...
+# Subtest: U-056: boundary fence runs along the land edges, outside the stop line and never in the water
+ok 205 - U-056: boundary fence runs along the land edges, outside the stop line and never in the water
+  ---
+  duration_ms: 64.742505
+  type: 'test'
+  ...
+# Subtest: C-125: each road obstruction lies on a surface its kind allows; no branch in town
+ok 206 - C-125: each road obstruction lies on a surface its kind allows; no branch in town
+  ---
+  duration_ms: 0.840803
+  type: 'test'
+  ...
+# Subtest: U-053: no railway overbridge anywhere (H-017: lower Thames St crossed the railway on the level)
+ok 207 - U-053: no railway overbridge anywhere (H-017: lower Thames St crossed the railway on the level)
+  ---
+  duration_ms: 20.236813
+  type: 'test'
+  ...
+# Subtest: C-059 every sound is generated clean: heard, no jump at the seam or the end, the same every time
+ok 208 - C-059 every sound is generated clean: heard, no jump at the seam or the end, the same every time
+  ---
+  duration_ms: 962.753154
+  type: 'test'
+  ...
+# Subtest: C-097 the ground is heard: iron rings on setts, knocks on planks, crunches on shingle, thuds in mud
+ok 209 - C-097 the ground is heard: iron rings on setts, knocks on planks, crunches on shingle, thuds in mud
+  ---
+  duration_ms: 239.248283
+  type: 'test'
+  ...
+# Subtest: C-097 footfalls: four beats at a walk, paired beats at a trot, three at a canter, none standing or after a jump
+ok 210 - C-097 footfalls: four beats at a walk, paired beats at a trot, three at a canter, none standing or after a jump
+  ---
+  duration_ms: 1.157532
+  type: 'test'
+  ...
+# Subtest: C-097 the hooves keep time with the legs: a dray horse is heard as often as gait.ts plants its feet
+ok 211 - C-097 the hooves keep time with the legs: a dray horse is heard as often as gait.ts plants its feet
+  ---
+  duration_ms: 697.60199
+  type: 'test'
+  ...
+# Subtest: C-059 the limit holds in a packed street, and the loudest win
+ok 212 - C-059 the limit holds in a packed street, and the loudest win
+  ---
+  duration_ms: 307.184098
+  type: 'test'
+  ...
+# Subtest: C-059 a cyclist rings once on coming up to the car, not when the car catches them up
+ok 213 - C-059 a cyclist rings once on coming up to the car, not when the car catches them up
+  ---
+  duration_ms: 301.056694
+  type: 'test'
+  ...
+# Subtest: C-059 back from a hidden tab: no burst of everything that fell due meanwhile
+ok 214 - C-059 back from a hidden tab: no burst of everything that fell due meanwhile
+  ---
+  duration_ms: 138.913304
+  type: 'test'
+  ...
+# Subtest: C-059 the driver leaves: carts fall silent, nothing keeps playing
+ok 215 - C-059 the driver leaves: carts fall silent, nothing keeps playing
+  ---
+  duration_ms: 142.423377
+  type: 'test'
+  ...
+# Subtest: C-059 the hour and the place: MOOD.md 4.1 and 4.2
+ok 216 - C-059 the hour and the place: MOOD.md 4.1 and 4.2
+  ---
+  duration_ms: 0.840553
+  type: 'test'
+  ...
+# Subtest: C-097 the traffic gives the sound its real carts, horses and bicycles, with the phase that moves their legs
+ok 217 - C-097 the traffic gives the sound its real carts, horses and bicycles, with the phase that moves their legs
+  ---
+  duration_ms: 1184.541384
+  type: 'test'
+  ...
+# Subtest: C-092: a crash into a parked car ends the same at 30, 60 and 144 frames a second
+ok 218 - C-092: a crash into a parked car ends the same at 30, 60 and 144 frames a second
+  ---
+  duration_ms: 179.200354
+  type: 'test'
+  ...
+# Subtest: C-092: the car does not end a tick inside a parked car, nor pass through it
+ok 219 - C-092: the car does not end a tick inside a parked car, nor pass through it
+  ---
+  duration_ms: 34.66228
+  type: 'test'
+  ...
+# Subtest: U-054: a walker who steps into a standing car staggers back and the car stays put
+ok 220 - U-054: a walker who steps into a standing car staggers back and the car stays put
+  ---
+  duration_ms: 3.022047
+  type: 'test'
+  ...
+# Subtest: C-092: the ticker owes the same ticks at any frame rate
+ok 221 - C-092: the ticker owes the same ticks at any frame rate
+  ---
+  duration_ms: 6.463194
+  type: 'test'
+  ...
+# Subtest: C-092: car and traffic end in the same place at 30, 60 and 144 frames a second
+ok 222 - C-092: car and traffic end in the same place at 30, 60 and 144 frames a second
+  ---
+  duration_ms: 9865.612126
+  type: 'test'
+  ...
+# Subtest: C-092: an event is told once, to the frame it happened in
+ok 223 - C-092: an event is told once, to the frame it happened in
+  ---
+  duration_ms: 224.610598
+  type: 'test'
+  ...
+# Subtest: C-092: a stall drops time instead of owing it
+ok 224 - C-092: a stall drops time instead of owing it
+  ---
+  duration_ms: 0.279189
+  type: 'test'
+  ...
+# Subtest: C-123 and C-092: people step aside from a crawling car and are hit by a moving one, at any frame rate
+ok 225 - C-123 and C-092: people step aside from a crawling car and are hit by a moving one, at any frame rate
+  ---
+  duration_ms: 2455.064345
+  type: 'test'
+  ...
+# Subtest: the slides are measured on flat ground of each surface
+ok 226 - the slides are measured on flat ground of each surface
+  ---
+  duration_ms: 1.50145
+  type: 'test'
+  ...
+# Subtest: C-014: coasting at full lock only ever loses energy, and ends slower than coasting straight
+ok 227 - C-014: coasting at full lock only ever loses energy, and ends slower than coasting straight
+  ---
+  duration_ms: 514.13423
+  type: 'test'
+  ...
+# Subtest: C-015: no corner is harder than the grip, and less grip turns the car less
+ok 228 - C-015: no corner is harder than the grip, and less grip turns the car less
+  ---
+  duration_ms: 76.349509
+  type: 'test'
+  ...
+# Subtest: C-015: more steering never turns the car less
+ok 229 - C-015: more steering never turns the car less
+  ---
+  duration_ms: 135.641678
+  type: 'test'
+  ...
+# Subtest: C-014, C-015: neither fault from 600 random starts, spinning, sideways, backwards or braking
+ok 230 - C-014, C-015: neither fault from 600 random starts, spinning, sideways, backwards or braking
+  ---
+  duration_ms: 4444.691996
+  type: 'test'
+  ...
+# Subtest: dry driving within the grip is as it was before the fix (main 6092e67), and silent
+ok 231 - dry driving within the grip is as it was before the fix (main 6092e67), and silent
+  ---
+  duration_ms: 45.292189
+  type: 'test'
+  ...
+# Subtest: braking hard in a bend still brings the tail round, and the car stops
+ok 232 - braking hard in a bend still brings the tail round, and the car stops
+  ---
+  duration_ms: 26.373513
+  type: 'test'
+  ...
+# Subtest: grip decides how short the car stops
+ok 233 - grip decides how short the car stops
+  ---
+  duration_ms: 68.437021
+  type: 'test'
+  ...
+# Subtest: no axle ever gives more than its grip x load, sideways and along the car together
+ok 234 - no axle ever gives more than its grip x load, sideways and along the car together
+  ---
+  duration_ms: 144.4424
+  type: 'test'
+  ...
+# Subtest: a coasting car comes to rest with the wheel held over, both ways
+ok 235 - a coasting car comes to rest with the wheel held over, both ways
+  ---
+  duration_ms: 510.376457
+  type: 'test'
+  ...
+# Subtest: C-116: oamaruWorld.ts builds no more inline materials than before (rule 1, count only goes down)
+ok 236 - C-116: oamaruWorld.ts builds no more inline materials than before (rule 1, count only goes down)
+  ---
+  duration_ms: 2.032106
+  type: 'test'
+  ...
+# Subtest: C-116: render modules hold no inline colour outside the palette
+ok 237 - C-116: render modules hold no inline colour outside the palette
+  ---
+  duration_ms: 0.350301
+  type: 'test'
+  ...
+# Subtest: C-116: every palette token names a source (H- row or "design") and a sane surface
+ok 238 - C-116: every palette token names a source (H- row or "design") and a sane surface
+  ---
+  duration_ms: 0.354809
+  type: 'test'
+  ...
+# Subtest: C-116: the whitestone family stays pale and close in tone (no unrelated looks side by side)
+ok 239 - C-116: the whitestone family stays pale and close in tone (no unrelated looks side by side)
+  ---
+  duration_ms: 0.210281
+  type: 'test'
+  ...
+# Subtest: C-116: the proof-of-concept block covers the Thames St north reference view (car at -105, -26)
+ok 240 - C-116: the proof-of-concept block covers the Thames St north reference view (car at -105, -26)
+  ---
+  duration_ms: 0.168803
+  type: 'test'
+  ...
+# Subtest: C-116 part 2: the Thames/Tyne road reads light fawn, not white (albedo from the surface token)
+ok 241 - C-116 part 2: the Thames/Tyne road reads light fawn, not white (albedo from the surface token)
+  ---
+  duration_ms: 0.253541
+  type: 'test'
+  ...
+# Subtest: C-116 part 2: every surface token names a source, a matte finish and the canvas it was measured on
+ok 242 - C-116 part 2: every surface token names a source, a matte finish and the canvas it was measured on
+  ---
+  duration_ms: 1.32874
+  type: 'test'
+  ...
+# Subtest: C-116 part 2b: Oamaru midday sun stands in the north at the right height (45.1°S)
+ok 243 - C-116 part 2b: Oamaru midday sun stands in the north at the right height (45.1°S)
+  ---
+  duration_ms: 2.010937
+  type: 'test'
+  ...
+# Subtest: C-116 part 2b: the sun rises in the east, sets in the west, and matches climate.ts sunrise
+ok 244 - C-116 part 2b: the sun rises in the east, sets in the west, and matches climate.ts sunrise
+  ---
+  duration_ms: 3.71293
+  type: 'test'
+  ...
+# Subtest: C-116 part 2b: world direction points north (-z) at noon and stays above the roofs at night
+ok 245 - C-116 part 2b: world direction points north (-z) at noon and stays above the roofs at night
+  ---
+  duration_ms: 0.674894
+  type: 'test'
+  ...
+# Subtest: C-116 part 2b: lighting rows rise with elevation and golden hour is warm
+ok 246 - C-116 part 2b: lighting rows rise with elevation and golden hour is warm
+  ---
+  duration_ms: 0.460466
+  type: 'test'
+  ...
+# Subtest: C-099: novelty, Eloquence and out-of-period voices are classified
+ok 247 - C-099: novelty, Eloquence and out-of-period voices are classified
+  ---
+  duration_ms: 3.625297
+  type: 'test'
+  ...
+# Subtest: C-099: default macOS list: no role gets en-IN, en-US or a novelty voice; Arthur is not Rishi
+ok 248 - C-099: default macOS list: no role gets en-IN, en-US or a novelty voice; Arthur is not Rishi
+  ---
+  duration_ms: 2.927681
+  type: 'test'
+  ...
+# Subtest: C-099: Mac Chrome list: Arthur and Pike get distinct male period voices
+ok 249 - C-099: Mac Chrome list: Arthur and Pike get distinct male period voices
+  ---
+  duration_ms: 0.631293
+  type: 'test'
+  ...
+# Subtest: C-099: Edge on Windows: Arthur takes the NZ voice, Pike the British one
+ok 250 - C-099: Edge on Windows: Arthur takes the NZ voice, Pike the British one
+  ---
+  duration_ms: 0.714918
+  type: 'test'
+  ...
+# Subtest: C-099: with no period voice at all, casting falls back to clean English voices, never novelty
+ok 251 - C-099: with no period voice at all, casting falls back to clean English voices, never novelty
+  ---
+  duration_ms: 2.390723
+  type: 'test'
+  ...
+# Subtest: U-058: no promenade in the wharf mouth, promenade either side of it
+ok 252 - U-058: no promenade in the wharf mouth, promenade either side of it
+  ---
+  duration_ms: 1.516699
+  type: 'test'
+  ...
+# Subtest: U-058: Harbour St cobbles meet the wharf deck without a step (driven and drawn)
+ok 253 - U-058: Harbour St cobbles meet the wharf deck without a step (driven and drawn)
+  ---
+  duration_ms: 18.909226
+  type: 'test'
+  ...
+# Subtest: U-058: no static collider stands in the wharf mouth outside Race; the seawall ends are solid
+ok 254 - U-058: no static collider stands in the wharf mouth outside Race; the seawall ends are solid
+  ---
+  duration_ms: 1.176366
+  type: 'test'
+  ...
+# Subtest: U-058: the Model T drives from Harbour St onto the wharf without a jolt
+ok 255 - U-058: the Model T drives from Harbour St onto the wharf without a jolt
+  ---
+  duration_ms: 67.006147
+  type: 'test'
+  ...
+1..255
+# tests 255
+# suites 0
+# pass 255
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 577442.295253
+Post job cleanup.
+(node:3315) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+Post job cleanup.
+[command]/usr/bin/git version
+git version 2.56.1
+Temporarily overriding HOME='/home/runner/work/_temp/831ddd41-e31b-4e8e-8f15-27d087011639' before making global git config changes
+Adding repository directory to the temporary git global config as a safe directory
+[command]/usr/bin/git config --global --add safe.directory /home/runner/work/Oamaru_Ford_T/Oamaru_Ford_T
+[command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+[command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+[command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+http.https://github.com/.extraheader
+[command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+[command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+[command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+[command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+Cleaning up orphan processes
+##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

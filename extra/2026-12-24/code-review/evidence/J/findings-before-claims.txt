@@ -1,0 +1,36 @@
+Area J findings, written BEFORE reading ISSUES/FIXES_AUDIT rows, commit bodies, PR text, TECHNICAL narrative.
+(101605c vs 300474e; read-only checkout; nothing run from the repo: no node_modules. Evidence = reading + arithmetic + CI logs/pictures via gh api.)
+
+INTERFACE
+J-a  Journal tab names cut with an ellipsis on phones narrower than ~388 px (Passengers) / ~377 px (Milestones); uishots only measures 390 px.
+     FolderTabs.tsx:96 (5 equal columns), :114 (11 px, padding 1px+pad), :135 (truncate). CI phone picture: "Passengers" tab box 65 px, ink 57 px, content box 59 px.
+     At 375: content 56 px; 360: 53.6; 320: 45.6. Also landscape phones 640-~730 px wide (sm layout: icon+name+badge in ~96 px).
+J-b  Nothing checks that a tab does anything: interfaceRules renders FolderTabs once with onChange: () => {} (static markup); uishots taps tabs but never asserts the tapped tab became selected or that a panel changed (only desktop "map" svg found after Journal tap). Keyboard (arrows/Home/End), focus ring, roving tabindex, Esc: no test.
+J-c  tablist/tab without tabpanel / aria-controls / id (FolderTabs.tsx:103-111; WorkshopSheet.tsx:602-607 content div has no role). Start-screen and Help device/mode strips changed from role=group to role=tablist, panels unlabelled. No focus trap in the sheet (pre-existing). Low.
+J-d  Counts in Journal tab names hidden under 640 px (badge "hidden sm:inline", FolderTabs.tsx:137): on a phone "Milestones (2/6)", "Passengers (5)" became "Milestones", "Passengers". Label "Circuit Map" -> "Map". Low/taste. Nothing else removed from the sheet (diff read whole: tab strip, journal strip, map grid columns, 10->11 px).
+J-e  Authentic 1914 HUD not pictured or measured by uishots (only Simple, free drive + race grid). Pill "Throttle 100% Spark 100%" and LiveHandsStrip labels Thr/Spk -> Throttle/Spark (+~39 px wide): strip ~252 px at right-4 vs 220 px the caption leaves -> overlap with a full-width caption up to ~48 px on desktop windows under ~1156 px (was ~9 px). Inferred.
+J-f  Race readout nowrap ~165-185 px: outside the pill on a 320 px phone (pill max-w 100vw-164 = 156). Low. Only 390 measured; grid only (shortest text "8th of 11 · Lap 1 · 0:00").
+J-g  Minimap header still "P8/11·L1" at 10 px beside pill "8th of 11 · Lap 1" (MinimapOverlay.tsx:1100-1101). Taste/low.
+J-h  uishots: clearOfCaption passes when no caption is on screen (uishots.mjs:251,260); fixed sleeps 18 s per size; fonts are Google web fonts with display=swap, no document.fonts.ready; one viewport per kind; text-size check only on start screen + pause sheet; measureScreen silently returns when root missing (:113); "NOT REACHED" label also used for pageerror. Exits 1 only with UISHOTS_STRICT.
+J-i  cockpitshots.mjs never exits non-zero for bench or page errors (errors collected :54,:139,:151, printed :180, no process.exit). The 4 new panel bench cameras are evidence only. car-bonnet bench camera sits inside the driver's head (half the picture is the head); the bonnet reads white/silver in that picture.
+J-j  interfaceRules small-text rule only sees Tailwind text-[Npx] classes: not SVG fontSize (MinimapOverlay 6.2/6.6/7.8 units), not inline style, not rem. Allow-list 14/2/5.
+J-k  formatPlace: 0 -> "1st", NaN -> "NaNth". Low.
+
+CAR PANELS
+J-l  +~2,000 triangles on the player's car, non-indexed (mudguards 4 x 584 = 2,336, bonnet ~208, shell curveSegments 12->16) vs ~716 before; draw calls 5 -> 2; one more material (bonnetPaint clone). All cast shadows. Small.
+J-m  Object.assign(fenderPaint, PANEL_PAINT.mudguards) also changes the running boards (same material, modelTGeometry.ts:393 and :679). Probably intended; not stated.
+J-n  Numbers duplicated: FITTINGS.radiatorScript.y 1.059 / z 1.385 and headLamp comment "shell (x 0.345)" (modelTFittings.ts:17,36) must agree with PANELS.radiatorShell (modelTPanels.ts:39-40); tests/modelTouring.test.mjs:159 band literals 1.012/1.107; modelTPanels.test.mjs dash edge 1.112, windscreen 1.14, wheel 0.38/0.395, tyre 0.655-0.765, mud band 0.42-0.70 as literals. Core box 0.55x0.54 at y 0.76 (modelTGeometry.ts:283,293) must cover opening: not derived, not tested.
+J-o  No HISTORY.md H- row for bonnet / mudguard / shell shapes; modelTPanels.ts cites only C-/F-/G ids and "the reference car". Crowned mudguards (crown 0.011) and rear mudguards following the wheel: from my recollection of Model T year changes (not checked against a source here) crowned fenders are 1917 and curved rear fenders 1915. Needs a history check.
+J-p  PANEL_PAINT only sets envMapIntensity/roughness; clearcoat 0.85 direct-sun highlight untouched; CI game shots run software GL (clearcoat 0), so the hardware look is only in the bench, where the bonnet is white from the driver's eye. For the Mac check.
+J-q  toCreasedNormals merges points per 1 cm cell (acknowledged in comment): first arch point 4.4 mm above the shoulder shares its cell. Harmless here; fragile for future small panels.
+J-r  Checked and found consistent: script on new band (1.010-1.109 at its ends by my arithmetic), neck/cap derived from PANELS, steam origin (0,1.15,1.38) ok, bonnet camera 1.38 over crown 1.10, cockpit view over shell top improves (1.195 -> 1.13), footprint 0.808 < 0.815, crash shape NOSE/BODY not tied to visuals, no other old heights found. Neck rivets 9 mm under the shell top before and after (pre-existing).
+
+SMOKE / CI
+J-s  smoke additions: C-059 street (offline render), C-153 open air (offline, 8 x 30 s), C-145 sheep (uses stepSim in one call and reads in another; W stays held across two screenshots; thresholds are lower bounds/fences so extra live time mostly harmless; paddock fence z literals 106.01/126.79/150.01/161.99 copied), C-120 dust/smoke (step+read in one call; "the car did not drive" < 8 mph cannot fail from a lost key since it starts at 17.9 mph; summer/rain checks pass on undefined, winter line catches it), C-098 race per-step measure moved inside one evaluate (same 4 m limit; live-frame jumps between calls no longer seen).
+     C-059 clip check right channel only.
+     No smoke step for the interface or the panels.
+J-t  CI: 4 browser parts + check + all. Interface shots 1m50-2m08 script, job ~2m20-2m45. cancel-in-progress true for every ref incl. main (unchanged): 3 main runs cancelled earlier today. Timeouts unchanged (60/45/5).
+     PR 93: head 562f8f3 run 51512758653 attempt 1 success 04:52:36-05:04:00Z, merged 05:05:02Z, base 300474e unchanged; main run 51514522801 success 05:05-05:15Z. Earlier heads 2442a14, c1af86a also green; no cancelled or retried run on the PR.
+J-u  package.json list = 38 = tests/*.test.mjs, no dup, no tip's entry lost. tests/harbourRail.test.mjs:5-6 imports railway.test.mjs and crossingTraffic.test.mjs, both also listed -> run twice (pre-existing).
+J-v  Versions: package.json 1.9.5 = APP_VERSION v1.9.5 = FIXES_AUDIT top v1.9.5 (same at 300474e). AGENTS.md (edited in this merge) still says v1.9.4 three times; README, QA.md v1.9.4; PLATFORM/GAME_DESIGN v1.9.0.
+J-w  Merge: conflicts only in ISSUES.md, FIXES_AUDIT.md, package.json (remerge-diff); source files auto-merged. ISSUES/FIXES resolutions still to read in the claims step.

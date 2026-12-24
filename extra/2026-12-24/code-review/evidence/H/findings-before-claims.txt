@@ -1,0 +1,40 @@
+Area H findings, written before reading any claims (commit bodies, ISSUES.md, FIXES_AUDIT.md). 24 Dec 2026.
+
+Ran (scratch copy /home/user/review-scratch/H/copy, bun 1.4.5): tests/airborne.test.mjs (8 of 9 pass; the 9th needs three.js),
+28 mutations (tools/mut.sh), det.mjs (determinism / frame rate / velocity spike / zero-dt), cost.mjs (CPU and cover), simp.mjs (simplifier
+on synthetic meshes), chimneys.mjs (70 chimneys from the 36 building specs, lit flues per reference view).
+
+H1 LOOSENED refshots drive-in no longer judges tiles (tiles:false) and stops at 102 m (was 150): refshots.mjs:25,112; viewport 2491-2503.
+   Tiles now judged only at 3 stills = 2 camera places; the worst-step re-run with tiles (line 121) is not judged.
+H2 FAULT(§4.1) second and third "what is not drawn" rules outside drawBudget.ts: SMOKE_RANGE_M 220 / IN_VIEW_COS / maxFlues
+   (chimneySmoke.ts:101-110), DUST_RANGE_M 110 (dustSystem.ts:16). Not in DRAW_RULES, not switched off by compareDrawBudget "full",
+   and they show: whole 12-puff trail appears/vanishes at 220 m; at most 21/13/5 flues smoke (56 lit in winter afternoon).
+H3 FAULT paused frames never update the air: World-tab time/season/weather changes re-render the paused frame with stale smoke/dust;
+   smoke is not re-chosen for a Photo Mode camera (viewport paused branch 6254-6330 has no airborne call; choose() needs dt>0).
+H4 FAULT clear(seed) does not reset dustSystem `turn` (dustSystem.ts:52,68,97): same seed, different plume (mirrored wheels) after an
+   odd number of earlier puffs. Confirmed by run. Plus refshots/airshots wait on the wall clock (6000 ms / 1500 ms) with the live loop
+   running, so pictures and puff counts are not the same run to run.
+H5 TEST-GAP airborne.test: survives never-fading puffs (puffFade=1), share ignored in add(), spacing rule removed, per-step cap removed,
+   Math.random, dust on grass=1 / cobbles up, winter months dusty (May, Sept), sliding ignored, smoke range ignored, in-view preference
+   removed, prewarm removed, rechoose 5 s, pool.clear no-op, view rule counts() removed. `alive <= size` assertions are true by construction.
+   Nothing tests airborne.ts, puffMesh.ts, clear(), dispose(), keepViewClear from a pitched/chase camera.
+H6 FRAGILE unsorted transparent puffs + swap-remove changes draw order at every death; vUp shading gives up to 1.56 vs 0.44 brightness in
+   overlapping puffs -> shimmer in dense plumes (inferred). Dust mesh always drawn before smoke mesh. Puffs (renderOrder 4) draw over
+   rain/snow/steam points and the windscreen glass tint that are nearer.
+H7 FRAGILE fill cost unmeasured: about 9 screens of blended quads in a chase view behind 9 cars on dry gravel (estimate); budget file
+   counts only triangles and calls (2 calls, <= 1,024 triangles). Quality setting does not change it; tier decided once (coarse pointer only).
+H8 FRAGILE a one-tick velocity spike in the obstacle list ((x - prevX)/dt) leaves `since` at up to speed*dt metres and the next frame puts
+   4 puffs that far behind the vehicle (dustSystem.ts:65-77). Confirmed with a synthetic spike (puffs 118-122 m behind); not shown reachable
+   in the real traffic.
+H9 TASTE/low grit from rear wheels when only the fronts slide (skidIntensity = max(front, rear)); wheel positions 0.71/-1.35 duplicated
+   from physics halfTrack / model.
+H10 low per-frame allocations: windVelocity object per puff per step (puffPool.ts:168), two closures per puff in keepViewClear, arrays in
+   add/copy, strings and objects in dust.update. Measured 0.17 ms per frame in bun at full pools.
+H11 meshSimplify: sound on closed meshes (no holes, no winding clashes, 8,000 triangles in ~105 ms in bun); sides of a duplicated-vertex
+   seam simplify independently (T-junctions); only tested through the sheep GLB; worst error logged not asserted; test allows 1.8 px where
+   the doc says 1.3. slices.ts test is wall-clock based.
+H12 drawBudget.ts change (skinnedTiers, follow()): tests/drawBudget.test.mjs unchanged, holds neither; follow() held only through the
+   browser smoke step for sheep. pictureFrom/aimEye untested; pictureFrom does not re-choose smoke for its eye.
+H13 Plan vs built: OVERHAUL §2.3 "one pool (<= 256 puffs, one draw call)"; built two pools of that size (512 puffs, 2 calls).
+Not faults: no Math.random/clock in the area (slices.ts only, load time); nothing airborne feeds the simulation; budget-baseline.json and
+tests/drawBudget.test.mjs untouched; dispose is complete; frame-rate independence good (60/30/uneven agree to 0.02 m); zero-dt safe.
