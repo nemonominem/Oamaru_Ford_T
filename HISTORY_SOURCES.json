@@ -59,6 +59,7 @@
       "H-035: Wikipedia, Ford Model T engine",
       "H-036: ODT, Wheels in motion (A. Trapeznik)",
       "H-036: Te Ara, Streets and lighting (Street construction and surfaces)",
+      "H-038: Culture Waitaki 100658 (Grave a master at the school)",
       "H-038: Otago Daily Times, 'Boer War memorial shifts with the times' (2008: junction, facing, height, designers, builder)",
       "H-038: Culture Waitaki street photographs c.1910-1915",
       "H-039: Culture Waitaki photographs and captions c.1909-1915",
@@ -1185,13 +1186,39 @@
       "claim": "South African War (Troopers') Memorial in the middle of Thames Street",
       "status": "verified",
       "status_class": "verified",
-      "detail": "Unveiled 2 Feb 1905 by the Governor, Lord Plunket. Until 2008 it stood where Thames, Severn and Coquet Streets met, at the north end of the business street, the trooper and the lion facing south; then moved about 40 m south and turned to face north. 12 m high. Concrete foundation, Port Chalmers bluestone base, granite and marble above; recumbent marble lion with a fountain basin at the foot; trooper with rifle on top, after David Mickle Jack, carved by Carlo Bergamini; design Bergamini and Reid, changes by J. M. Forrester, builder J. Crombie. Carts and cars pass on both sides (photographs c.1910-1915). **Unverified:** the size of its foot (about 6.4 m, measured off photographs of 1986 and 2008), any railing, lamps or kerb round it in 1914 (the lamp standards and flower bed of 1986 are undated), the wording on the tablets",
+      "detail": "Unveiled 2 Feb 1905 by the Governor, Lord Plunket. Until 2008 it stood where Thames, Severn and Coquet Streets met, at the north end of the business street, the trooper and the lion facing south; then moved about 40 m south and turned to face north. 12 m high. Concrete foundation, Port Chalmers bluestone base, granite and marble above; recumbent marble lion with a fountain basin at the foot; trooper with rifle on top, after David Mickle Jack, carved by Carlo Bergamini; design Bergamini and Reid, changes by J. M. Forrester, builder J. Crombie. Carts and cars pass on both sides (photographs c.1910-1915). Most of the £1,700 was raised by W. G. Grave, then a master at Waitaki Boys' High School and later a solicitor, cycling round North Otago. **Lamps:** a lamp standard on a square, tapering granite pier stands at each of the four corners of the lowest step, about 4 m high, six-sided lantern with a crowned top and a ladder bar, and low iron rails between the piers on the two sides: two postcards that a sender named Gordon posted from Oamaru on 24 August 1914 (found by Gilles, 24 Dec 2026). In June 1914 the Gasworks Manager asked for two lamps to be lit on the Monument (H-064). **Unverified:** which two and from what day, the form of the rails and whether the back had one, the size of its foot (about 6.4 m) and of the lamps (measured off photographs), the kerb and flower bed of 1986, the wording on the tablets",
       "sources": [
         {
           "label": "nzhistory.govt.nz, Oamaru South African War memorial (text; photographs by Jock Phillips c.1986 and Gavin McLean Nov 2008)",
           "type": "archive photo or record",
           "links": [
             "https://nzhistory.govt.nz"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Heritage New Zealand, List 2273 (https://www.heritage.org.nz/list-details/2273/Fallen%20Troopers'%20Memorial: 'Lamps stand at the corners of the memorial'; Grave)",
+          "type": "heritage register",
+          "links": [
+            "https://www.heritage.org.nz/list-details/2273/",
+            "https://www.heritage.org.nz/list-details/2273/Fallen%20Troopers'%20Memorial:"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Culture Waitaki 100658 (Grave a master at the school)",
+          "type": "archive photo or record",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Past Impressions blog, 'The place for girls', 8 Jan 2019 (https://pastimpressionsblog.wordpress.com/2019/01/08/the-place-for-girls/: both postcards and the message of 24 Aug 1914)",
+          "type": "newspaper",
+          "links": [
+            "https://pastimpressionsblog.wordpress.com/2019/01/08/the-place-for-girls/:"
           ],
           "findings": [],
           "needs_link": false
