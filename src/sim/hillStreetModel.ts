@@ -31,30 +31,27 @@ const COMMON: Record<'glass' | 'brick' | 'pot' | 'stone' | 'deck' | 'curtain', n
   curtain: 0xc9c6b8,
 };
 
-/** A one-line picture made of numbers (no canvas, so the tests can build it): `shade(t)` for t from 0 to 1 across the repeat. */
-function lineTexture(track: Track, along: 'u' | 'v', shade: (t: number) => number): THREE.DataTexture {
-  const n = 32;
-  const data = new Uint8Array(n * 4);
-  for (let i = 0; i < n; i++) {
-    const g = Math.round(255 * shade((i + 0.5) / n));
-    data.set([g, g, g, 255], i * 4);
-  }
-  const tex = track(new THREE.DataTexture(data, along === 'u' ? n : 1, along === 'u' ? 1 : n, THREE.RGBAFormat));
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.magFilter = THREE.LinearFilter;
-  tex.minFilter = THREE.LinearMipmapLinearFilter;
-  tex.generateMipmaps = true;
-  // No anisotropy: a one-pixel-wide picture has no short side to go by, and the lines would shimmer from far away.
-  tex.needsUpdate = true;
-  return tex;
-}
+/** Light and dark down one weatherboard (its shadow line at the bottom), and across one corrugation of the iron. */
+const boardTone = (t: number): number => (t < 0.09 ? 0.5 : t < 0.16 ? 0.8 : 0.93 + 0.07 * t);
+const ironTone = (t: number): number => 0.86 + 0.14 * Math.cos(t * Math.PI * 2);
 
-/** A sprig of leaves with holes between them, drawn from numbers. */
-function leafTexture(track: Track): THREE.DataTexture {
+/**
+ * The street's one picture, made of numbers (no canvas, so the tests can build it). Three uses share it, because the number of
+ * pictures a view may hold is budgeted (tools/visual/budget-baseline.json):
+ *   up and down   one weatherboard: walls read it at u 0, where the iron's tone is 1
+ *   across        one corrugation: roofs read it at v IRON_V, on the plain part of the board
+ *   see-through   a sprig of leaves with holes between them: only the leaf cards look at it, walls and roofs are solid
+ */
+const IRON_V = 0.7;
+function streetTexture(track: Track): THREE.DataTexture {
   const n = 64;
   const data = new Uint8Array(n * n * 4);
-  for (let i = 0; i < n * n; i++) data.set([120, 120, 120, 0], i * 4);
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const g = Math.round(255 * boardTone((y + 0.5) / n) * ironTone(x / n));
+      data.set([g, g, g, 0], (y * n + x) * 4);
+    }
+  }
   const rand = scatter(5501);
   for (let leaf = 0; leaf < 34; leaf++) {
     const a = rand() * Math.PI * 2;
@@ -62,23 +59,22 @@ function leafTexture(track: Track): THREE.DataTexture {
     const [cx, cy] = [n / 2 + Math.cos(a) * reach, n / 2 + Math.sin(a) * reach];
     const turn = a + (rand() - 0.5) * 1.4;
     const [long, wide] = [7 + rand() * 4, 2.4 + rand() * 1.4];
-    const tone = 150 + rand() * 100;
     for (let y = 0; y < n; y++) {
       for (let x = 0; x < n; x++) {
         const [dx, dy] = [x - cx, y - cy];
         const p = (dx * Math.cos(turn) + dy * Math.sin(turn)) / long;
         const q = (-dx * Math.sin(turn) + dy * Math.cos(turn)) / (wide * (1 - 0.5 * Math.max(0, p)));
-        if (p * p + q * q > 1) continue;
-        const g = Math.round(tone * (Math.abs(q) < 0.16 ? 0.86 : q > 0 ? 1 : 0.92));
-        data.set([g, g, g, 255], (y * n + x) * 4);
+        if (p * p + q * q <= 1) data[(y * n + x) * 4 + 3] = 255;
       }
     }
   }
   const tex = track(new THREE.DataTexture(data, n, n, THREE.RGBAFormat));
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.magFilter = THREE.LinearFilter;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.generateMipmaps = true;
+  // No anisotropy: far away the lines should melt into their mean, not shimmer.
   tex.needsUpdate = true;
   return tex;
 }
@@ -107,7 +103,7 @@ class Batch {
         if (colour !== undefined) this.colours.push(this.c.r, this.c.g, this.c.b);
         if (lines === 'boards') this.uvs.push(0, p[1] / BOARD_M);
         // Corrugations are counted along the level line of the slope.
-        else if (lines === 'iron') this.uvs.push((p[0] * n[2] - p[2] * n[0]) / flat / CORRUGATION_M, 0);
+        else if (lines === 'iron') this.uvs.push((p[0] * n[2] - p[2] * n[0]) / flat / CORRUGATION_M, IRON_V);
       }
     }
   }
@@ -216,8 +212,7 @@ export function buildHillStreet(track: Track): HillStreet {
   const group = new THREE.Group();
   group.name = 'hill-street';
   const snow = new SnowPaint();
-  const boards = lineTexture(track, 'v', (t) => (t < 0.09 ? 0.5 : t < 0.16 ? 0.8 : 0.93 + 0.07 * t));
-  const iron = lineTexture(track, 'u', (t) => 0.86 + 0.14 * Math.cos(t * Math.PI * 2));
+  const sheet = streetTexture(track);
   const paintMat = track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }));
   const glassMat = track(new THREE.MeshStandardMaterial({ color: COMMON.glass, roughness: 0.18, metalness: 0.1 }));
   // Lace in the lower sashes: a kerosene lamp or gaslight behind it after dark.
@@ -238,8 +233,8 @@ export function buildHillStreet(track: Track): HillStreet {
     }
     const villa = new THREE.Group();
     villa.name = `hill-villa-${v.id}`;
-    const wallMesh = wall.mesh(track, track(new THREE.MeshStandardMaterial({ color: v.paint.wall, map: boards, roughness: 0.88 })), `hill-villa-${v.id}-boards`);
-    const roofMesh = roof.mesh(track, track(new THREE.MeshStandardMaterial({ color: v.paint.roof, map: iron, roughness: 0.85 })), `hill-villa-${v.id}-iron`);
+    const wallMesh = wall.mesh(track, track(new THREE.MeshStandardMaterial({ color: v.paint.wall, map: sheet, roughness: 0.88 })), `hill-villa-${v.id}-boards`);
+    const roofMesh = roof.mesh(track, track(new THREE.MeshStandardMaterial({ color: v.paint.roof, map: sheet, roughness: 0.85 })), `hill-villa-${v.id}-iron`);
     const solidMesh = solid.mesh(track, paintMat, `hill-villa-${v.id}-timber`);
     for (const m of [wallMesh, roofMesh, solidMesh]) m.castShadow = true;
     snow.paint(roofMesh, SNOW.roof);
@@ -258,7 +253,7 @@ export function buildHillStreet(track: Track): HillStreet {
   const bloom = layers.bloom.mesh(track, paintMat, 'hill-street-blooms');
   const lawn = layers.lawn.mesh(track, paintMat, 'hill-street-lawns');
   group.add(lawn);
-  const leafMat = track(new THREE.MeshStandardMaterial({ map: leafTexture(track), transparent: true, alphaTest: 0.4, roughness: 0.92, metalness: 0, side: THREE.DoubleSide }));
+  const leafMat = track(new THREE.MeshStandardMaterial({ map: sheet, transparent: true, alphaTest: 0.4, roughness: 0.92, metalness: 0, side: THREE.DoubleSide }));
   // A dark heart in every clump: it throws the clump's shadow and closes the gaps, and the cards need no shadow pass of their own.
   const hearts = new Batch();
   for (const k of plan.clumps) hearts.add(clumpHeart(k), 0, 0, 0, new THREE.Color(k.colour).multiplyScalar(0.42).getHex());
