@@ -2160,7 +2160,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const ropeMat = track(new THREE.MeshStandardMaterial({ color: 0x8b7752, roughness: 0.95 }));
   const ropeSegGeo = track(new THREE.CylinderGeometry(ROPE_R, ROPE_R, 1, 6, 1, true));
   const ropeMesh = new THREE.InstancedMesh(ropeSegGeo, ropeMat, mooringLines.length * (MOOR_SEGS + 1));
-  ropeMesh.frustumCulled = false;
+  // The ropes move with the ship by a metre at most: one fixed sphere round all four.
+  ropeMesh.boundingSphere = new THREE.Sphere(shipGroup.position.clone(), 40);
   ropeMesh.castShadow = true;
   group.add(ropeMesh);
   // The eye of each rope dropped over its bollard.

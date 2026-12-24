@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import { tileGround } from './render/drawBudget';
 import { HARBOUR_WATER_SURFACE_Y } from './terrain';
 
 export interface HarbourWater {
-  mesh: THREE.Mesh;
+  mesh: THREE.Object3D;
   setTime: (seconds: number) => void;
   setLight: (sky: THREE.Color, sun: THREE.Color, sunDir: THREE.Vector3) => void;
   dispose: () => void;
@@ -156,7 +157,8 @@ export function createHarbourWater(): HarbourWater {
     fogNear: { value: 1 },
     fogFar: { value: 2000 },
   };
-  const geo = new THREE.PlaneGeometry(260, 560, 40, 80);
+  const [segX, segZ] = [40, 80];
+  const geo = new THREE.PlaneGeometry(260, 560, segX, segZ);
   geo.rotateX(-Math.PI / 2);
   const mat = new THREE.ShaderMaterial({
     uniforms,
@@ -164,7 +166,14 @@ export function createHarbourWater(): HarbourWater {
     fragmentShader: FRAG,
     fog: true,
   });
-  const mesh = new THREE.Mesh(geo, mat);
+  // C-139: in tiles, so the sea behind the town is not drawn. The swell lifts the water by less than SWELL_M.
+  const SWELL_M = 1;
+  const mesh = new THREE.Group();
+  const tiles = tileGround(geo, segX, segZ, 10, false);
+  for (const tile of tiles) {
+    tile.boundingSphere!.radius += SWELL_M;
+    mesh.add(new THREE.Mesh(tile, mat));
+  }
   mesh.position.set(226, HARBOUR_WATER_SURFACE_Y, 24);
   mesh.name = 'oamaru-harbour';
 
@@ -179,6 +188,7 @@ export function createHarbourWater(): HarbourWater {
       sunDir.copy(nextDir);
     },
     dispose: () => {
+      tiles.forEach((t) => t.dispose());
       geo.dispose();
       mat.dispose();
       normal.dispose();

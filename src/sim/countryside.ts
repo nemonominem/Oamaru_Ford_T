@@ -5,6 +5,8 @@ import {
   BOUNDARY_FENCE_POST_SPACING,
   BOUNDARY_FENCE_WIRE_HEIGHTS,
   FENCE_LOOK,
+  postGeometry,
+  wirePieces,
 } from './boundaryFence';
 import { COUNTRY_HOUSES, PAINT, PaintKey, houseClusters, houseFootprint, houseTriangles } from './countryHouses';
 import { COUNTRY_ROADS, CountryRoad, RoadKind, gateHalfWidth, pointOnRoad } from './countryRoads';
@@ -674,19 +676,19 @@ function buildFences(track: Track): THREE.Group {
   const L = FENCE_LOOK;
   const postMat = track(new THREE.MeshStandardMaterial({ color: L.postColour, roughness: L.postRoughness }));
   const wireMat = track(new THREE.MeshStandardMaterial({ color: L.wireColour, roughness: L.wireRoughness, metalness: L.wireMetalness }));
-  const postGeo = track(new THREE.BoxGeometry(L.postWidthM, L.postTopM + L.postBuriedM, L.postDepthM));
+  const postGeo = track(postGeometry());
   // A three-sided wire, 1 m long along x: half the triangles of a box, and nobody can tell at 2 cm.
   const wireGeo = track(new THREE.CylinderGeometry(PADDOCK_WIRE_M / 2, PADDOCK_WIRE_M / 2, 1, 3, 1, true));
   wireGeo.rotateZ(Math.PI / 2);
   const postInst = new THREE.InstancedMesh(postGeo, postMat, posts.filter((p) => p.drawn).length);
   postInst.name = 'paddock-fence-posts';
-  const wiredSpans = posts.filter((p) => p.wired).length;
-  const wireInst = new THREE.InstancedMesh(wireGeo, wireMat, Math.max(1, wiredSpans * BOUNDARY_FENCE_WIRE_HEIGHTS.length));
+  const pieces = wirePieces(posts, (i) => posts[i].wired && !posts[i].last);
+  const wireInst = new THREE.InstancedMesh(wireGeo, wireMat, Math.max(1, pieces.length * BOUNDARY_FENCE_WIRE_HEIGHTS.length));
   wireInst.name = 'paddock-fence-wires';
   const dummy = new THREE.Object3D();
   let w = 0;
   let drawn = 0;
-  posts.forEach((p, i) => {
+  for (const p of posts) {
     if (p.drawn) {
       dummy.position.set(p.x, p.y + (L.postTopM - L.postBuriedM) / 2, p.z);
       dummy.rotation.set(0, p.twist, 0);
@@ -694,8 +696,10 @@ function buildFences(track: Track): THREE.Group {
       dummy.updateMatrix();
       postInst.setMatrixAt(drawn++, dummy.matrix);
     }
-    if (!p.wired || p.last) return;
-    const b = posts[i + 1];
+  }
+  for (const [from, to] of pieces) {
+    const p = posts[from];
+    const b = posts[to];
     const dx = b.x - p.x;
     const dz = b.z - p.z;
     const flat = Math.hypot(dx, dz);
@@ -709,7 +713,7 @@ function buildFences(track: Track): THREE.Group {
       dummy.updateMatrix();
       wireInst.setMatrixAt(w++, dummy.matrix);
     }
-  });
+  }
   wireInst.count = w;
   postInst.computeBoundingSphere();
   wireInst.computeBoundingSphere();

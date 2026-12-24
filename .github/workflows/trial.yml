@@ -21,7 +21,7 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run lint; npm run build
       - if: matrix.n == 'tests'
-        run: npx tsx --test tests/harnessedHorse.test.mjs tests/people.test.mjs tests/drawBudget.test.mjs tests/cartKinds.test.mjs tests/modelTouring.test.mjs tests/driverRig.test.mjs 2>&1 | grep -aE '^not ok|error:|expected|actual|^# '
+        run: npx tsx --test tests/harnessedHorse.test.mjs tests/people.test.mjs tests/drawBudget.test.mjs tests/cartKinds.test.mjs tests/modelTouring.test.mjs tests/driverRig.test.mjs tests/sim.test.mjs tests/countryside.test.mjs 2>&1 | grep -aE '^not ok|error:|expected|actual|^# '
       - if: matrix.n != 'tests'
         run: npm install --no-save --no-audit --no-fund playwright@1 && npx playwright install --with-deps chromium
       - if: matrix.n != 'tests'

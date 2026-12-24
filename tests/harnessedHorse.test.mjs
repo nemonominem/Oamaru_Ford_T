@@ -256,7 +256,7 @@ test('drawing cost: two draw calls, shapes for the distance, coats share one set
   // Drawn twice, once for the eye and once for the shadow: what a team costs in all.
   const cost = sum.map((n) => n + shadow);
   console.log(`# with its shadow (${shadow}): ${cost.join(' / ')}`);
-  assert.ok(cost[0] < 14000 && cost[2] < 9000 && cost[3] < 8000 && cost[4] < 6000, `horse and harness: ${cost.join(' / ')}`);
+  assert.ok(cost[0] < 14000 && cost[2] < 9000 && cost[3] < 8000 && cost[4] < 6000 && cost[5] < 5000, `horse and harness: ${cost.join(' / ')}`);
   assert.equal(skins[0].shapes[0].index, skins[2].shapes[0].index);
   assert.notEqual(skins[0].shapes[0].attributes.color, skins[2].shapes[0].attributes.color);
   assert.equal(skins[1].shapes[0].attributes.position, skins[3].shapes[0].attributes.position);

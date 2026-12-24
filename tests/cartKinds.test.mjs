@@ -4,24 +4,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const { CART_JOINT, CART_KINDS, CART_SIGNS } = await import('../src/sim/cartKinds.ts');
-const { cartShape, NEAR_FINENESS, SIGN_SHEET, wheelShape } = await import('../src/sim/cartGeometry.ts');
+const { cartShape, SIGN_SHEET, wheelShape } = await import('../src/sim/cartGeometry.ts');
 const { rollCart } = await import('../src/sim/cartBodies.ts');
-const { DRAW_RULES } = await import('../src/sim/render/drawBudget.ts');
 const { PARKED_DRAY_FOOTPRINT } = await import('../src/sim/terrain.ts');
 
-const FINENESSES = [NEAR_FINENESS, ...DRAW_RULES.tiers];
 const points = (list) => Array.from({ length: list.position.length / 3 }, (_, i) => list.position.slice(i * 3, i * 3 + 3));
 const both = (shape) => [...points(shape.painted), ...points(shape.metal)];
-const triangles = (kind, fine) => {
-  const s = cartShape(kind, fine);
-  return (s.painted.position.length + s.metal.position.length + 2 * wheelShape(kind.wheel, 1, fine).position.length) / 9;
+const triangles = (kind) => {
+  const s = cartShape(kind);
+  return (s.painted.position.length + s.metal.position.length + 2 * wheelShape(kind.wheel, 1).position.length) / 9;
 };
 
 for (const [id, kind] of Object.entries(CART_KINDS)) {
-  test(`C-140 ${id}: every face is turned outwards, at every distance`, () => {
-    for (const fine of FINENESSES) {
-      const s = cartShape(kind, fine);
-      for (const list of [s.painted, s.metal, wheelShape(kind.wheel, 1, fine), wheelShape(kind.wheel, -1, fine)]) {
+  test(`C-140 ${id}: every face is turned outwards`, () => {
+    {
+      const s = cartShape(kind);
+      for (const list of [s.painted, s.metal, wheelShape(kind.wheel, 1), wheelShape(kind.wheel, -1)]) {
         for (const values of [list.position, list.normal, list.color, list.uv]) assert.ok(values.every(Number.isFinite));
         assert.equal(list.normal.length, list.position.length);
         assert.equal(list.uv.length / 2, list.position.length / 3);
@@ -69,13 +67,8 @@ for (const [id, kind] of Object.entries(CART_KINDS)) {
     }
   });
 
-  test(`C-140 ${id}: far versions cost less and stay as big`, () => {
-    const cost = FINENESSES.map((f) => triangles(kind, f));
-    const from45 = 1 + DRAW_RULES.tiers.findIndex((t) => t.fromM >= 45);
-    assert.ok(cost[0] <= 3300 && cost[from45] < cost[0] * 0.85 && cost.every((c, i) => !i || c <= cost[i - 1]), cost.join(' / '));
-    const reach = (f) => both(cartShape(kind, f)).reduce((m, p) => p.map((v, k) => Math.max(m[k], Math.abs(v))), [0, 0, 0]);
-    const near = reach(NEAR_FINENESS);
-    reach(DRAW_RULES.tiers[0]).forEach((v, k) => assert.ok(Math.abs(v - near[k]) < 0.03, `axis ${k}: ${v} against ${near[k]}`));
+  test(`C-140 ${id}: cheap enough to be drawn whole at every distance`, () => {
+    assert.ok(triangles(kind) <= 3300, `${triangles(kind)} triangles`);
   });
 
   test(`C-140 ${id}: the driver has something under him`, () => {
