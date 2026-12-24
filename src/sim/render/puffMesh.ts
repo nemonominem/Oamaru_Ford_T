@@ -8,7 +8,7 @@ import { NEAR_FADE_M, type PuffPool } from './puffPool';
  * most of what a facing wall gets).
  */
 export function puffLight(sun: THREE.DirectionalLight, fill: THREE.HemisphereLight, horizon: THREE.Color, out: THREE.Color): THREE.Color {
-  const sunShare = (sun.intensity * 0.85) / Math.PI;
+  const sunShare = (sun.intensity * 0.75) / Math.PI;
   const fillShare = fill.intensity / Math.PI;
   return out.setRGB(
     sun.color.r * sunShare + fill.color.r * fillShare + horizon.r * 0.3,
@@ -46,13 +46,13 @@ const FRAGMENT = /* glsl */ `
 uniform vec3 light;
 uniform sampler2D lumps;
 varying vec2 vAt;
-varying float vUp;
+varying float vUp; // -0.7 to 0.7: a puff is lit from above and shaded below
 varying vec4 vTint;
 void main() {
   float edge = max(0.0, 1.0 - dot(vAt, vAt));
   float a = vTint.a * edge * edge * texture2D(lumps, vAt * 0.5 + 0.5).r;
   if (a < 0.004) discard;
-  gl_FragColor = vec4(vTint.rgb * light * (1.0 + vUp * 0.3), a);
+  gl_FragColor = vec4(vTint.rgb * light * (1.0 + vUp * 0.8), a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   #include <fog_fragment>

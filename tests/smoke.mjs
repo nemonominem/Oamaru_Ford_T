@@ -523,6 +523,40 @@ try {
     if (bad.length) throw new Error(bad.join('; '));
   });
 
+  // C-120, C-113: the same drive with a held W key on a dry summer road, in rain, and in winter with the fires lit.
+  await step('C-120 dust on a dry summer road, none on a winter one; C-113 chimneys smoke on a winter evening', async () => {
+    const seen = {};
+    for (const [name, day, hour, weather] of [['summer', 45, 15, 'sunny'], ['rain', 45, 15, 'rainy'], ['winter', 172, 18, 'sunny']]) {
+      await page.evaluate(async (v) => {
+        const q = window.__oamaruQa;
+        await q.loadScenario('criterion-wall');
+        const st = JSON.parse(JSON.stringify(q.captureState()));
+        Object.assign(st.car, { x: -106, z: 60, yaw: Math.PI, speedMps: 8, gear: 'HIGH', handbrakePos: 0, rpm: 1000, ignitionOn: true, engineRunning: true });
+        Object.assign(st.car.controls ?? {}, { handbrakePos: 0 });
+        Object.assign(st.date, { dayOfYear: v.day });
+        Object.assign(st.light, { timePreset: 'day', timeHour: v.hour });
+        Object.assign(st.weather, { weather: v.weather, autoWeather: false });
+        Object.assign(st.view, { cameraMode: 'chase' });
+        st.mode = { ...st.mode, trialMode: 'pre-race', startShieldOpen: false, hasStartedOnce: true, racePhase: 'idle' };
+        await q.loadScenario(st);
+      }, { day, hour, weather });
+      await page.keyboard.down('KeyW');
+      seen[name] = await page.evaluate(() => {
+        const q = window.__oamaruQa;
+        const at = q.stepSim(150, 1 / 60);
+        return { mph: at.speedMph, ...q.renderInfo().airborne };
+      });
+      await page.keyboard.up('KeyW');
+      await page.screenshot({ path: `${OUT}/9-c120-${name}.png`, timeout: 90_000 }).catch(() => {});
+    }
+    console.log(`C-120 ${JSON.stringify(seen)}`);
+    if (Object.values(seen).some((s) => s.mph < 8)) throw new Error('the car did not drive');
+    if (seen.summer.dust < 15) throw new Error(`summer: ${seen.summer.dust} puffs`);
+    if (seen.rain.dust < 3) throw new Error(`rain: no spray (${seen.rain.dust})`);
+    if (seen.winter.dust !== 0) throw new Error(`winter: ${seen.winter.dust} puffs of dust`);
+    if (seen.winter.smoke < 30 || seen.winter.smoke <= seen.summer.smoke / 2) throw new Error(`winter evening: ${seen.winter.smoke} puffs of smoke`);
+  });
+
   // C-068: on a touch tablet the minimap header buttons need a 44x44 px hit area and must not overlap.
   await step('tablet 820x1180 touch: minimap header buttons are at least 44x44 and do not overlap', async () => {
     const tablet = await browser.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true });

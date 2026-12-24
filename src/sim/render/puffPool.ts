@@ -25,10 +25,10 @@ export interface PuffLook {
 
 export const PUFF_LOOKS = {
   /** Hangs and drifts off downwind. */
-  dust: { lifeSec: 7, from: 0.8, to: 5.2, alpha: 0.42, rise: 1.3, settle: 0.12, drag: 1.4, windShare: 0.5, scatter: 0.5, windWear: 0.06 },
+  dust: { lifeSec: 7, from: 0.8, to: 5.2, alpha: 0.55, rise: 1.3, settle: 0.12, drag: 1.4, windShare: 0.5, scatter: 0.5, windWear: 0.06 },
   /** Thrown stones and clods: up and straight back down. */
   grit: { lifeSec: 0.7, from: 0.16, to: 0.45, alpha: 0.6, rise: 2.4, settle: -3.2, drag: 3, windShare: 0, scatter: 0.9, windWear: 0 },
-  spray: { lifeSec: 0.9, from: 0.3, to: 1.5, alpha: 0.42, rise: 1.3, settle: -0.9, drag: 2.4, windShare: 0.25, scatter: 0.45, windWear: 0.03 },
+  spray: { lifeSec: 0.9, from: 0.3, to: 1.5, alpha: 0.6, rise: 1.3, settle: -0.9, drag: 2.4, windShare: 0.25, scatter: 0.45, windWear: 0.03 },
   snow: { lifeSec: 1.6, from: 0.3, to: 1.7, alpha: 0.32, rise: 0.9, settle: -0.3, drag: 1.8, windShare: 0.4, scatter: 0.45, windWear: 0.03 },
   smoke: { lifeSec: 10, from: 1, to: 6, alpha: 0.75, rise: 1.6, settle: 0.5, drag: 0.7, windShare: 0.6, scatter: 0.16, windWear: 0.15 },
 } as const satisfies Record<string, PuffLook>;
@@ -90,7 +90,7 @@ export function puffLifeSec(look: PuffLookId, windMps: number): number {
 
 /** Opacity over a puff's life: quick to show, slow to go. */
 export function puffFade(age01: number): number {
-  return Math.min(1, age01 / 0.07) * (1 - age01) ** 1.5;
+  return Math.min(1, age01 / 0.04) * (1 - age01) ** 1.5;
 }
 
 /** Opacity across a puff, 1 at the centre and 0 at the rim; the shader draws the same curve. `r01`: 0 centre, 1 rim. */

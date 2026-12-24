@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        half: ['dust-wanbrow-chase,dust-wanbrow-orbit,dust-wanbrow-driver', 'dust-thames-chase,dust-thames-windy,rain-thames-chase,winter-wanbrow-chase', 'smoke-winter-evening,smoke-winter-thames,smoke-winter-windy,smoke-summer-noon']
+        half: ['dust-wanbrow-chase,dust-wanbrow-orbit,dust-wanbrow-driver', 'dust-thames-chase,dust-thames-orbit,rain-thames-chase,winter-wanbrow-chase', 'smoke-winter-evening,smoke-winter-thames,smoke-winter-windy,smoke-summer-noon']
         src: [after]
     steps:
       - uses: actions/checkout@v4
