@@ -33,7 +33,7 @@ export const TROOPERS_MEMORIAL = {
 /** The four corner lamps, real metres from the middle of the memorial and above the road (estimates, off the postcards). */
 export const MEMORIAL_LAMPS = {
   /** Middle of each pier, along both axes: the piers stay inside the lowest step, so inside the solid part. */
-  at: 2.88,
+  at: 2.9,
   /** Middle of the lantern's glass. */
   flameM: 3.54,
   /** The two that burn: the pair beside the lion, towards the business street. Signs of x and z. */
