@@ -142,7 +142,11 @@ test('C-153 a wave gathers low, breaks, then runs up the shingle; water on the p
     const third = Math.floor(wave.length / 6);
     assert.ok(rmsOf(wave.slice(0, third)) < 0.5 * rmsOf(wave.slice(third, 3 * third)), `breaker ${v} builds`);
     assert.ok(rmsOf(wave.slice(5 * third)) < 0.5 * rmsOf(wave.slice(third, 3 * third)), `breaker ${v} dies away`);
-    assert.ok(Y.renderLap(v).length / SR < 2, 'a lap is short');
+    const lap = Y.renderLap(v);
+    assert.ok(lap.length / SR < 2, 'a lap is short');
+    // It closes by itself: the last fifth is far quieter than the slap that opens it.
+    const fifth = Math.floor(lap.length / 5);
+    assert.ok(rmsOf(lap.slice(4 * fifth)) < 0.12 * rmsOf(lap.slice(0, fifth)), `lap ${v} is cut off: ${(rmsOf(lap.slice(4 * fifth)) / rmsOf(lap.slice(0, fifth))).toFixed(2)}`);
   }
 });
 

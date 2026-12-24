@@ -78,7 +78,8 @@ export function renderLap(variant: number): Float32Array {
   const random = mulberry(0x1a9 + variant);
   const secs = 1.8;
   const slap = wash(secs, (t) => (t < 0.05 ? t / 0.05 : Math.exp(-(t - 0.05) / (0.1 + 0.05 * random()))), [[260, 1.2, 1], [620, 1.5, 0.8], [1300, 1.5, 0.3]], random);
-  const back = wash(secs, (t) => (t / 0.6) * Math.exp(1 - t / 0.6), [[900, 0.8, 0.4], [2200, 0.8, 0.3]], random);
+  // The water running back: over well before the end, so a lap closes by itself and is not cut off.
+  const back = wash(secs, (t) => (t / 0.3) * Math.exp(1 - t / 0.3), [[900, 0.8, 0.4], [2200, 0.8, 0.3]], random);
   const trickle = new Float32Array(count(secs));
   for (let b = 0; b < 6 + 2 * (variant % 3); b++) {
     // One bubble: a short note that rises as it closes.
@@ -93,7 +94,10 @@ export function renderLap(variant: number): Float32Array {
   }
   // The filtered parts are small numbers: the trickle is set against the slap's own peak.
   const top = slap.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
-  return scaleToPeak(fadeEnds(mix(count(secs), [[slap, 1], [back, 0.25], [trickle, top * 0.9]]), 0.02));
+  const out = fadeEnds(mix(count(secs), [[slap, 1], [back, 0.25], [trickle, top * 0.9]]), 0.004);
+  const tail = count(0.35);
+  for (let i = 0; i < tail; i++) out[out.length - 1 - i] *= i / tail;
+  return scaleToPeak(out);
 }
 
 /** The open sea from a distance: one low roar that swells and sinks, never still and never a hiss. */
@@ -158,7 +162,7 @@ export function renderGull(variant: number): Float32Array {
   const random = mulberry(0x6011 + variant);
   const big = variant % 2 === 0;
   const f = (big ? 820 : 1180) * (0.94 + 0.12 * random());
-  const voice = { mouth: [[f * 1.7, 4, 1], [f * 2.9, 5, 0.8], [f * 4.3, 5, 0.35]] as Resonance[], breath: 0.15, roughHz: 62 + 30 * random(), tilt: 1 };
+  const voice = { mouth: [[f * 1.7, 4, 1], [f * 2.9, 5, 0.8], [f * 4.3, 5, 0.35]] as Resonance[], breath: 0.15, roughHz: 62 + 30 * random(), tilt: 1.25 };
   const kind = GULL_CALLS[variant % GULL_CALLS.length];
   if (kind === 'mew') {
     return cry({ ...voice, pitch: [f * 0.7, f * 1.25, f * 1.2, f * 0.8], secs: 0.65 + 0.2 * random(), rough: 0.25 }, random);
