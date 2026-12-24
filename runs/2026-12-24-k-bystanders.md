@@ -10,3 +10,4 @@
 - Still weak: hands are mittens and faces are plain inside about 3 m; the brimless women's hat reads as a cap. Better hands and faces need modelled parts.
 - Not checked: the Mac (check 4g in the plan). C-127, recorded walks, still waits for Gilles's comparison.
 - To do next: the three Meshy bystanders (PR #86) side by side with these from one camera; keep whichever is better at each distance.
+- 14:58 to 15:13 NZ and 17:38 on: second pass after Gilles's words on automatons, tin toys and the crowd (PR #94). New `crowd.ts` (who watches, talks, claps, cheers) and per-person walks in `motion.ts`. The separate review of the motion did not run: usage limit. The Meshy comparison is P-30.
