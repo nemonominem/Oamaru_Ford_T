@@ -33,5 +33,5 @@ jobs:
           npx playwright install --with-deps chromium
           npx vite preview --port 4173 --strictPort &
           for i in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && break; sleep 1; done
-          cp -n $GITHUB_WORKSPACE/tools/visual/memorialshots.mjs tools/visual/ || true
+          cp -f $GITHUB_WORKSPACE/tools/visual/memorialshots.mjs tools/visual/ || true
           MEMORIAL_LOG=1 NO_CRASH=${{ matrix.what == 'before' && '1' || '' }} node tools/visual/memorialshots.mjs
