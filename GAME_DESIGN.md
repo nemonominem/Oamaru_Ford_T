@@ -55,6 +55,7 @@ The visual and acoustic direction aims for **lived-in 1914 coastal Otago realism
 - **Outdoor Atmosphere (`outdoorSky.ts`, `heightFog.ts`)**: Procedural sky-dome and outdoor PMREM environment reflections matched to solar elevation, height-layered harbour mist, and a car-following 2048² orthographic shadow box—explicitly avoiding town-wide bloom or heavy motion blur that blows out Whitestone.
 - **Quality & HUD Toggles**: `Realistic` mode (pixel ratio up to 2×, exposure `1.0`) vs brighter `Fun` mode (1.5× cap, exposure `1.14`) selectable inside **Pause (`Esc`) → Settings**, plus `KeyU` to cycle Full/Minimal HUD while keeping `InstrumentPill` visible.
 - **No Boring Overclean Facades**: Limestone blocks, brick piers, and corrugated iron carry mortar variation, cornice soot streaks, damp plinth moss, chipped generic 1914 period handbills (`PUBLIC NOTICE`, `WOOL SALE`, `AUCTION`, `TO LET`, `LOST DOG`), open shopfront doors, and raised-sash open windows.
+- **Dust and chimney smoke share one wind (`src/sim/render/airborne.ts`)**: dry summer roads trail dust behind cars and drays, wet and winter roads do not; chimneys smoke by the hour and the season. Both lean inland with the sea wind, and dust never blinds the driver.
 
 ### Sea, Grass, Trees & Painted Flowers
 - **No Flat Blue Sea (`waterSurface.ts`)**: Subdivided South Pacific harbour mesh displaced by dual low swells, scrolling procedural ripple normals, deep harbour slate (`#264859`), and sky-tinted Fresnel glint.
@@ -62,7 +63,7 @@ The visual and acoustic direction aims for **lived-in 1914 coastal Otago realism
 - **Detailed Trees & Painted Flowers**: Local silhouettes—crossed cards for *Cordyline australis* cabbage palms and coastal macrocarpa shelterbelts plus saplings in white-slatted guards—paired with **hand-painted folk-style flowers** and verandah planter boxes whose tactile painted character is preserved.
 
 ### Soundscape, Natural Voices, Local Accents & Humour
-- **Living Town & Mechanical Audio (`audio.ts`)**: Procedural 4-cylinder flathead chug, starter cranking, brass bulb horn, timber dray wheels, horse hooves, coastal gulls, harbour wash, constable whistles, sheep bleats, and spatial Highland bagpipes (which silence immediately when the piper is knocked down).
+- **Living Town & Mechanical Audio (`audio.ts`)**: Procedural 4-cylinder flathead chug, starter cranking, brass bulb horn, horse hooves and iron tyres that follow each cart and its road surface, a town background by hour and place (`streetSounds.ts`), coastal gulls, harbour wash, constable whistles, sheep bleats, and spatial Highland bagpipes (which silence immediately when the piper is knocked down).
 - **Natural Voices & Local Accents (Nothing Mechanical)**: Spoken street chatter, constable scoldings, and piper-hit reactions (`streetVoices.ts`) rank neural/natural `en-NZ`, `en-AU`, `en-GB`, and `en-SC` voices first, explicitly filter out robotic desktop voices, and keep period speech cadence warm and un-mechanical.
 
 ---
