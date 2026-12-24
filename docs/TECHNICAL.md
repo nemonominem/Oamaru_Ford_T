@@ -108,6 +108,7 @@ What C-139 changed, from the game itself in CI at 960 x 600 (shadow pass include
 |---|---|---|---|
 | Ground tiles, 40 m | The heightfield ground (`tileGround()`) | Tiles outside the camera's view, by three.js's own culling | Every tile uses the vertices of the one whole piece, so seams and shading are identical. A tile that is level and alike in colour, wear and normals (the harbour bed) is two triangles: the same surface |
 | Repeated things, 80 m tiles | Every `InstancedMesh` in the world group of 1,000 triangles or more that is culled normally (`tileInstances()`): boundary fence, lamps, telegraph poles, grass | Tiles outside the view, in the main and the shadow pass | Same instances, same matrices |
+| Actors, from 18 m (C-141) | The same as the next two rows | Parts within 1.2 cm; outlines within 0.6 cm | The same angles at 18 m |
 | Far actors, from 45 m | Everything under `traffic.group`: people, animals, carts, cars, stands (`createDistanceTiers()`) | Parts that fit in a sphere of 3 cm radius (eyes, ears, buttons); corners of round parts, as long as the outline moves by at most 1.5 cm | Under about 0.8 and 0.4 of a pixel at 45 m, in a window 1,080 pixels high |
 | Far actors, from 100 m | The same | Parts within 6.7 cm; outlines within 3.3 cm | The same angles at 100 m |
 | Skinned models of one mesh (C-145: the sheep), always, then from 14, 35 and 80 m (`skinnedTiers`) | Figures that register with `createDistanceTiers().follow()` | Triangles: `simplifyMesh()` joins the model's own vertices by fewer of them (sheep: 8,000 to 3,360, 1,628, 920 and 580). Poses: none off screen, 30 a second from 35 m, 12 from 80 m | 98% of the surface moves by 1.3 pixels at most at 6 m and 0.8 or less further off, in a window 1,080 pixels high (`tests/sheepFlock.test.mjs`) |
@@ -146,6 +147,31 @@ Three modules with one job each; the first two are plain numbers and run in Node
 **Measured by** `tests/harnessedHorse.test.mjs` on the shipped model (planted hooves within 4 mm at cart speeds, in turns, through changes of pace and at 8 frames a second; joint ranges; chain ends on the shafts; harness close to the skin; triangle counts) and in the running game by `__oamaruQa.cartHorses()`, which the smoke test reads. Pictures: `tools/visual/horseshots.mjs`.
 
 **Model debt.** The generated mesh lets chest and hips hold up to a fifth of the hooves' weight, which stretched the hooves at a trot. `legWeights()` corrects it when the model loads; the proper place is `tools/assets/builders/organic_quadruped.py`, at the next Blender build. The loose horses and the race horse are not changed.
+
+### 4.3 Street people (C-141, 24 Dec 2026)
+
+Everyone on foot in the street is made in `src/sim/people/`. Body, dress and movement are separate layers, each one table; only the last file knows three.js.
+
+```
+builds.ts   BUILDS (10 rows: height, widths, stoop) -> jointsOf(): every joint worked out from the height
+outfits.ts  STYLES (what a style may wear) -> dressFor(style, number): one person's clothes, neighbours never alike
+      \-> figure.ts: one function per garment, hat, face -> shape.ts: lofts and patches -> positions, colours, bone weights
+motion.ts   GAITS, STANCES, ARMS, MANNERS -> PersonMotion.step({ action, dt, elapsed, movedM, speedMps }) -> a pose (33 numbers)
+      \-> streetPerson.ts: one SkinnedMesh on 16 bones per person, one shared material, coarser versions for the distance tiers
+```
+
+**Composition rules.**
+
+1. No code for one person. A new kind of person is a row in `STYLES`; a new garment is one function that takes the joints; a new stance is a row in `STANCES`.
+2. A garment never has a position of its own: it is a set of rings round the joints, and lapels, aprons, belts and buttons are `patch()`es that lie on those rings and bend with them.
+3. A walk goes from the ground up. `footAt()` says where a foot is at each moment of the cycle (heel down, flat, rolling over the toe, swinging through); hip height, hips, knees and ankles follow from it (`solveLeg()`). The phase moves only with distance (§6.0, P-14). Speed changes both step length and pace.
+4. The traffic says what a person is doing (`act({ action: 'walk' | 'stand' | 'talk' | 'cheer' | 'startled' | … })`) and never turns a joint. Three callers put the right arm somewhere of their own (`rightArm`): the keeper's flag, the marshal's flag and the running constable's signal; the keeper also turns his head up the line.
+5. Nothing here draws from `simRng` or changes a position, so replays stay byte-identical.
+6. Colours are linear vertex colours from `CLOTH`; there are no textures.
+
+**Cost.** One draw call a person (was about 25), plus one for its shadow. On average 2,800 triangles within 18 m, 2,260 from 18 m, 980 from 45 m and 570 from 100 m, made to the same limits as §4.1 (`DRAW_RULES.tiers`; the 18 m line was added for people and holds for every actor). The coarser versions are handed over with `setFarShapes()`, as the carts' are. People further than 45 m from the car are posed 30 times a second, beyond 110 m 10 times. Each skeleton keeps its bones in a small 1 KB texture, so the texture count of a view rises by the number of people in it.
+
+**Looking at them.** `tools/visual/peoplebench/` shows line-ups, the walk cycle and reactions, with `old=1` for the figures of before; `tools/visual/peopleshots.mjs` makes the before/after set. `tests/people.test.mjs` runs the real joints: foot slide, soles on the ground, hands outside the body, neighbours unlike, triangle counts.
 
 ## 5. Verification and review
 

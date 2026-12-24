@@ -1,8 +1,8 @@
-// Street people bench (C-140): the town's bystanders alone, under plain light, in fixed poses, for before/after pictures.
+// Street people bench (C-141): the town's bystanders alone, under plain light, in fixed poses, for before/after pictures.
 // Served by the Vite dev server: http://localhost:3000/tools/visual/peoplebench/?set=styles
 //   set    styles (one of each) | walk (one walker, eight moments of the cycle) | neighbours (six of `who`) | react
 //   who    a style for walk and neighbours, e.g. lady
-//   old=1  the same line-up from characterModels.ts, as the street had it before C-140
+//   old=1  the same line-up from characterModels.ts, as the street had it before C-141
 //   far=N  camera N metres away (default close), yaw=radians turns the figures
 // window.__benchReady turns true once a frame has been drawn.
 import * as THREE from 'three';
@@ -60,7 +60,7 @@ rows.forEach((r, i) => {
   if (old) {
     const rig = pool.buildHuman((r.style === 'schoolgirl' ? 'schoolboy' : r.style) as HumanPreset, r.variant);
     if (r.cycle !== undefined) {
-      // The street's walk before C-140 (oamaruTraffic.ts, PIVOT_GAITS.human).
+      // The street's walk before C-141 (oamaruTraffic.ts, PIVOT_GAITS.human).
       const phase = r.cycle * Math.PI * 2;
       const s = Math.sin(phase) * 0.48;
       rig.leftLeg.rotation.x = s;

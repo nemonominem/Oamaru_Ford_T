@@ -1,5 +1,5 @@
 /**
- * Street people (C-140): the movement layer. A pose is a row of numbers (POSE); a walk, a stance or a reaction fills one in and
+ * Street people (C-141): the movement layer. A pose is a row of numbers (POSE); a walk, a stance or a reaction fills one in and
  * `PersonMotion` blends from the last to the next. Plain numbers, no three.js, no clothes: any build walks with any gait.
  *
  * The walk is built from the feet up (P-14 rule: by distance, never by the clock). A foot on the ground keeps its heel or its
@@ -58,7 +58,9 @@ export const GAITS: Record<GaitId, GaitRow> = {
 export const GAIT_OF: Record<BuildId, GaitId> = {
   man: 'man', manLean: 'man', manStout: 'stout', manOld: 'old', woman: 'lady', womanSlim: 'lady', womanStout: 'stout', youth: 'child', boy: 'child', girl: 'child',
 };
-export const RUN_FROM_MPS = 2.2;
+/** Breaks into a run at the first speed, drops back to a walk at the second, so a speed between them doesn't flicker. */
+const RUN_FROM_MPS = 2.3;
+const RUN_UNTIL_MPS = 1.9;
 
 /** Ground covered in one cycle (two steps). Faster walkers take longer and more steps, as people do. */
 export function strideM(b: Build, g: GaitRow, speedMps: number): number {
@@ -203,8 +205,8 @@ export const ARMS = {
   clasped: [-1, 16, 59, 81, 0],
   folded: [17, 8, 71, 104, 0],
   lapel: [-5, 26, 41, 141, 0],
-  carry: [-3, 13, 0, 24, 0],
-  cane: [13, 13, 0, 22, 0],
+  carry: [-3, 9, 0, 24, 0],
+  cane: [13, 5, 0, 22, 0],
   shade: [42, 126, -72, 128, 0],
   point: [82, 14, 0, 8, 0],
   explain: [5, 14, 7, 98, -10],
@@ -334,6 +336,7 @@ export class PersonMotion {
   private waitS = 0;
   private waitM = 0;
   private started = false;
+  private running = false;
 
   constructor(
     buildId: BuildId,
@@ -390,7 +393,8 @@ export class PersonMotion {
     const a = input.action;
     if (a === 'walk' || a === 'chase') {
       const speed = input.speedMps ?? 0;
-      const g = speed > RUN_FROM_MPS ? GAITS.run : this.gait;
+      this.running = speed > (this.running ? RUN_UNTIL_MPS : RUN_FROM_MPS);
+      const g = this.running ? GAITS.run : this.gait;
       const stride = strideM(b, g, speed);
       this.phase += moved / stride;
       walkPose(b, j, g, this.phase, stride, to);
@@ -398,7 +402,7 @@ export class PersonMotion {
         setArm(to, 1, 'fist', { forward: 14 * Math.sin(clock * 9) });
         to[POSE.headPitch] -= 0.06;
       } else if (this.holds !== 'nothing') this.carry(to, g);
-      return `${a}|${g === GAITS.run ? 'run' : 'walk'}`;
+      return `${a}|${this.running}`;
     }
     const [id, side, turnNo] = this.stance(clock);
     if (a === 'stand') {

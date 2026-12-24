@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { ArticulatedHumanRig } from '../characterModels';
-import { DRAW_RULES } from '../render/drawBudget';
+import { DRAW_RULES, setFarShapes } from '../render/drawBudget';
 import { BONE, BONE_COUNT, BONE_NAMES, BONE_PARENT } from './builds';
 import { buildFigure } from './figure';
 import { PersonMotion, POSE, type Holds, type MannerId, type MotionInput } from './motion';
@@ -8,7 +8,7 @@ import { dressFor, type Dress, type StreetStyle } from './outfits';
 import type { FigureMesh } from './shape';
 
 /**
- * Street people (C-140): the one place that turns numbers into something three.js draws. A person is one skinned mesh on 16
+ * Street people (C-141): the one place that turns numbers into something three.js draws. A person is one skinned mesh on 16
  * bones, so a figure costs one draw call (it was about 25). Layers: builds.ts (body) + outfits.ts (dress) -> figure.ts (mesh);
  * motion.ts (walks, stances, reactions) -> bones here. Seated drivers, cyclists, passengers and the piper are still built by
  * characterModels.ts.
@@ -36,7 +36,7 @@ const MANNER: Record<StreetStyle, MannerId> = {
 const holdsOf = (d: Dress): Holds => (d.prop === 'cane' ? 'cane' : d.prop === 'handbag' || d.prop === 'basket' ? 'bag' : 'nothing');
 
 /** Outline error of the full figure, m. The coarser ones follow DRAW_RULES.tiers. */
-const FULL_ERROR_M = 0.0028;
+const FULL_ERROR_M = 0.004;
 /** Seconds between poses by distance from the player: a figure further off than this moves less than a pixel in between. */
 const poseEvery = (d: number) => (d < 45 ? 0 : d < 110 ? 1 / 30 : 1 / 10);
 
@@ -63,7 +63,7 @@ export function createStreetPeople(track: <T extends { dispose: () => void }>(it
     if (!full) {
       full = track(toGeometry(buildFigure(d, FULL_ERROR_M, 0)));
       // The distance tiers take these as they are (render/drawBudget.ts).
-      full.userData.tiers = DRAW_RULES.tiers.map((t) => track(toGeometry(buildFigure(d, t.outlineErrorM, t.hiddenRadiusM))));
+      setFarShapes(full, DRAW_RULES.tiers.map((t) => track(toGeometry(buildFigure(d, t.outlineErrorM, t.hiddenRadiusM)))));
       shapes.set(key, full);
     }
     return full;

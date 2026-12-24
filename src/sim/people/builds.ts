@@ -1,5 +1,5 @@
 /**
- * Street people (C-140): the body layer. One row per build, in metres; every joint is worked out from the height, so a
+ * Street people (C-141): the body layer. One row per build, in metres; every joint is worked out from the height, so a
  * change here keeps limbs joined. Nothing here knows about clothes (outfits.ts) or movement (motion.ts).
  */
 export type BuildId = 'man' | 'manStout' | 'manLean' | 'manOld' | 'woman' | 'womanStout' | 'womanSlim' | 'youth' | 'boy' | 'girl';

@@ -130,13 +130,14 @@ test('C-139: a far figure loses its small parts and its extra corners, and gets 
     return [trianglesOf(head.geometry), eye.layers.mask !== 0];
   };
   const full = trianglesOf(ROUND.sphere);
-  assert.deepEqual(at(20), [full, true]);
-  assert.deepEqual(at(46), [full, true], 'the line has a margin');
+  assert.deepEqual(at(12), [full, true]);
+  assert.deepEqual(at(18.5), [full, true], 'the line has a margin');
+  assert.ok(at(46)[1], 'an eye still shows at 46 m');
   const far = at(60);
   assert.ok(far[0] < full / 2 && !far[1]);
   assert.deepEqual(at(44), far, 'and back inside it');
   assert.ok(at(130)[0] < far[0]);
-  assert.deepEqual(at(20), [full, true]);
+  assert.deepEqual(at(12), [full, true]);
   at(130);
   tiers.update(camera, true);
   assert.equal(trianglesOf(head.geometry), full, 'full detail on request');

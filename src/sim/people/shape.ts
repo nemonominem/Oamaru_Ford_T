@@ -1,5 +1,5 @@
 /**
- * Street people (C-140): the shape layer. Bodies and clothes are lofts (rings of points joined up) and patches laid on a
+ * Street people (C-141): the shape layer. Bodies and clothes are lofts (rings of points joined up) and patches laid on a
  * loft's own surface, so a lapel or an apron can never float off or sink into the coat under it. Plain numbers, no
  * three.js: streetPerson.ts turns the result into a skinned mesh, tests and previews read it as it is.
  *
@@ -97,6 +97,17 @@ const blendRing = (a: Ring, b: Ring, t: number): Ring => ({
   weights: (x, o) => blendWeights(weightsAt(a, x, o), weightsAt(b, x, o), t),
 });
 
+/** How differently two rings at the same height are tied to the bones, 0 to 1. */
+function bends(a: Ring, b: Ring): number {
+  let worst = 0;
+  for (const side of [-1, 1]) {
+    const x = (a.x ?? 0) + side * a.rx;
+    const wb = new Map(weightsAt(b, x, a.o ?? 0).map(([bone, w]) => [bone, w]));
+    for (const [bone, w] of weightsAt(a, x, a.o ?? 0)) worst = Math.max(worst, Math.abs(w - (wb.get(bone) ?? 0)));
+  }
+  return worst;
+}
+
 /** The ring of a loft at a height between its ends. */
 export function ringAt(rings: readonly Ring[], at: number): Ring {
   for (let i = 1; i < rings.length; i++) {
@@ -126,10 +137,15 @@ export class ShapeBuilder {
     readonly hiddenM: number
   ) {}
 
+  /** Versions for a distance drop the extra corners and rings that only near figures need. */
+  private get coarse(): boolean {
+    return this.errorM > 0.01;
+  }
+
   /** Corners a circle of radius `r` needs to stay within the allowed error. */
   private segments(r: number, min: number): number {
     const c = 1 - this.errorM / Math.max(r, this.errorM * 1.2);
-    return Math.round(clamp(Math.PI / Math.acos(c), min, 26));
+    return Math.round(clamp(Math.PI / Math.acos(c), this.coarse ? 4 : min, 26));
   }
 
   private vertex(p: readonly [number, number, number], color: Rgb, w: Weights): number {
@@ -171,7 +187,7 @@ export class ShapeBuilder {
     const out = [rings[0]];
     let from = 0;
     for (let i = 1; i < rings.length - 1; i++) {
-      let fits = !rings[i].keep && rings[i].color === rings[i - 1].color;
+      let fits = (this.coarse || !rings[i].keep) && rings[i].color === rings[i - 1].color;
       for (let k = from + 1; fits && k <= i; k++) {
         const r = rings[k];
         const g = blendRing(rings[from], rings[i + 1], (r.at - rings[from].at) / (rings[i + 1].at - rings[from].at || 1));
@@ -179,7 +195,8 @@ export class ShapeBuilder {
           Math.abs(g.rx - r.rx) + Math.abs((g.x ?? 0) - (r.x ?? 0)),
           Math.max(Math.abs(g.rf - r.rf), Math.abs(g.rb - r.rb)) + Math.abs((g.o ?? 0) - (r.o ?? 0))
         );
-        if (off > this.errorM * 0.8) fits = false;
+        // A joint keeps its ring: without it the limb would bend somewhere else.
+        if (off > this.errorM * 0.8 || (this.coarse && bends(r, g) > 0.3)) fits = false;
       }
       if (fits) continue;
       out.push(rings[i]);
@@ -243,7 +260,8 @@ export class ShapeBuilder {
 
   /**
    * A thin piece lying on a loft along y (upright, going either way): between heights `from` (low) and `to` (high), from
-   * angle `left(t)` to `right(t)`, t running 0 to 1 upwards. Lifted off the surface by a few millimetres.
+   * angle `left(t)` to `right(t)`, t running 0 to 1 upwards. Lifted off the surface by a few millimetres. `small`: goes once
+   * its narrow side is too small to see, not only when all of it is.
    */
   patch(
     on: readonly Ring[],
@@ -252,7 +270,8 @@ export class ShapeBuilder {
     const mid = ringAt(on, (p.from + p.to) / 2);
     const widest = Math.max(Math.abs(p.right(0) - p.left(0)), Math.abs(p.right(1) - p.left(1)), Math.abs(p.right(0.5) - p.left(0.5)));
     const size = Math.hypot((widest * mid.rf) / 2, (p.to - p.from) / 2);
-    if (size <= this.hiddenM || (p.small && this.hiddenM > 0)) return;
+    const thin = Math.min((widest * mid.rf) / 2, (p.to - p.from) / 2);
+    if (size <= this.hiddenM || (p.small && thin < this.hiddenM * 0.6)) return;
     const lift = (p.lift ?? 0.004) + this.errorM * 0.6;
     const cols = Math.max(1, Math.ceil(widest / (Math.PI / 9)));
     // A row at every ring it crosses, so the patch turns where the surface under it turns.

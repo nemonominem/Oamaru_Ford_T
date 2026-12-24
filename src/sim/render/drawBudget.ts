@@ -21,6 +21,7 @@ export const DRAW_RULES = {
    * thousandths of the distance, about 0.8 and 0.4 of a pixel in a window 1,080 pixels high at the 50 degree driving view.
    */
   tiers: [
+    { fromM: 18, hiddenRadiusM: 0.012, outlineErrorM: 0.006 },
     { fromM: 45, hiddenRadiusM: 0.03, outlineErrorM: 0.015 },
     { fromM: 100, hiddenRadiusM: 0.067, outlineErrorM: 0.033 },
   ],
@@ -353,7 +354,7 @@ export function skinShapes(geo: THREE.BufferGeometry): THREE.BufferGeometry[] {
 
 const FAR_SHAPES = new WeakMap<THREE.BufferGeometry, readonly THREE.BufferGeometry[]>();
 /**
- * For shapes that three.js did not make (a cart merged into one mesh): their own cheaper versions, one per tier, built to
+ * For shapes that three.js did not make (a cart, a street person, each merged into one mesh): their own cheaper versions, one per tier, built to
  * that tier's limits. The caller owns and disposes them.
  */
 export function setFarShapes(geo: THREE.BufferGeometry, perTier: readonly THREE.BufferGeometry[]): void {
@@ -392,8 +393,6 @@ export function createDistanceTiers(skins: readonly TieredSkin[] = []): Distance
   const scale = new THREE.Vector3();
 
   const shapeFor = (geo: THREE.BufferGeometry, tier: number, size: number): THREE.BufferGeometry => {
-    const own = FAR_SHAPES.get(geo);
-    if (own) return own[tier];
     // Sizes are rounded up to the next tenth, so one cheap version serves every figure of about the same height.
     const step = Math.ceil(size * 10 - 1e-6) / 10;
     const key = `${geo.uuid}|${tier}|${step}`;
@@ -412,9 +411,8 @@ export function createDistanceTiers(skins: readonly TieredSkin[] = []): Distance
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh || (mesh as THREE.InstancedMesh).isInstancedMesh) return;
       const geo = mesh.geometry;
-      // A shape that brings its own coarser versions, made to the same limits (people/streetPerson.ts).
-      const own = geo.userData.tiers as THREE.BufferGeometry[] | undefined;
-      if (own?.length === tiers.length) {
+      const own = FAR_SHAPES.get(geo);
+      if (own) {
         parts.push({ mesh, shapes: [geo, ...own], layers: mesh.layers.mask });
         return;
       }

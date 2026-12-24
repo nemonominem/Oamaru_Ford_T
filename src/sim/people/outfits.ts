@@ -1,5 +1,5 @@
 /**
- * Street people (C-140): the dress layer. A person is a style (what the street needs: a worker, a lady) and a variant number.
+ * Street people (C-141): the dress layer. A person is a style (what the street needs: a worker, a lady) and a variant number.
  * STYLES says what each style may wear; `dressFor` picks from those lists by number, so two neighbours never match and nobody
  * is written by hand. Sources: MOOD.md §2.1 look targets and the daytime list (women in white blouses, long dark skirts and wide hats; men in
  * dark suits with boaters, bowlers or flat caps; farmers in felt hats, waistcoats and boots). No badges, colours or
