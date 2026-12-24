@@ -158,7 +158,7 @@ test('C-140: a merged shape brings its own far versions, and gets the near one b
   const tiers = createDistanceTiers();
   tiers.addActors(group);
   const camera = new THREE.PerspectiveCamera(50, 1.6, 0.1, 2000);
-  for (const [z, shape] of [[10, near], [60, far[0]], [130, far[1]], [10, near]]) {
+  for (const [z, shape] of [[10, near], ...DRAW_RULES.tiers.map((t, i) => [t.fromM * 1.2, far[i]]), [10, near]]) {
     camera.position.set(0, 0, z);
     tiers.update(camera);
     assert.equal(mesh.geometry, shape, `${z} m`);
