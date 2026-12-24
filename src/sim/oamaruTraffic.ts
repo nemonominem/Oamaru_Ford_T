@@ -4596,7 +4596,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         const sy = getRenderedGroundHeight(sh.x, sh.z);
         sh.group.position.set(sh.x, sy, sh.z);
         sh.group.rotation.y = sh.yaw;
-        sh.figure.move(Math.hypot(sh.x - fromX, sh.z - fromZ), dt); // Ground really covered: none against a fence.
+        sh.figure.move(Math.hypot(sh.x - fromX, sh.z - fromZ), dt, sh.panicTimer > 0); // Ground really covered: none against a fence.
 
         if (sh.panicTimer > 0 && distToCar < 46) {
           const prox = Math.max(0, 1 - Math.max(0, distToCar - 6) / 40);

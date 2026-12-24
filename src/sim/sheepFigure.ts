@@ -2,7 +2,7 @@
  * What a paddock sheep looks like on screen (C-145). The traffic moves `group` over the ground and tells the figure how
  * far it went; everything else here is presentation, done once per drawn frame and only for sheep the camera sees.
  *
- *   passenger-sheep-1914.glb -> withoutRosette() -> softenSkin() -> simplifyMesh() -> one shared set of shapes, near to far
+ *   passenger-sheep-1914.glb -> withoutRosette() -> softenSkin() -> simplifySteps() -> one shared set of shapes, near to far
  *   then per sheep: skeleton, size, mirror, fleece, horns, race cloth
  *
  * Gaits advance by distance, so planted hooves stay put: the model's own walk, and a gallop computed here from the
@@ -21,8 +21,8 @@ import { attachSkinnedFigure, type SkinnedFigure } from './skinnedFigure';
 export interface SheepFigure {
   /** On the ground under the sheep; the traffic sets its x, y, z and yaw. */
   group: THREE.Group;
-  /** Tell the figure what the sheep did in this step of the simulation. */
-  move: (distanceM: number, dt: number) => void;
+  /** Tell the figure what the sheep did in this step of the simulation. A frightened sheep that cannot run on stands watching. */
+  move: (distanceM: number, dt: number, frightened?: boolean) => void;
 }
 
 /** The Race's ewe: a cloth and number plate over the model, the same as boxes on the stand-in, and no grazing. */
@@ -350,7 +350,7 @@ export function gallopClip(scene: THREE.Object3D): THREE.AnimationClip {
   });
   const root = bones.get('root');
   if (!root) throw new Error('gallopClip: the model has no root bone');
-  const hooves = GALLOP.legs.map((l) => bones.get(`${l.bone}_pastern`)!.bone);
+  const hooves = GALLOP.legs.flatMap((l) => bones.get(`${l.bone}_pastern`)?.bone ?? []);
   const heightOf = (o: THREE.Object3D) => new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)).y;
   const restHeights = hooves.map(heightOf);
   const times: number[] = [];
@@ -360,13 +360,15 @@ export function gallopClip(scene: THREE.Object3D): THREE.AnimationClip {
   const x = new THREE.Vector3(1, 0, 0);
   const turned = new Set<string>();
   const turn = (name: string, angle: number) => {
-    const b = bones.get(name);
-    if (!b) throw new Error(`gallopClip: the model has no bone ${name}`);
+    const b = bones.get(name)!;
     // A turn in the model's frame, in the bone's own frame: inverse(rest) x turn x rest, after the rest pose.
     const q = new THREE.Quaternion().setFromAxisAngle(x, angle);
     b.bone.quaternion.copy(b.restLocal).multiply(b.restWorld.clone().invert().multiply(q).multiply(b.restWorld));
     turned.add(name);
   };
+  const missing = GALLOP.legs.flatMap((l) => ['upper', 'lower', 'cannon', 'pastern'].map((j) => `${l.bone}_${j}`)).concat(Object.keys(GALLOP.body)).filter((n) => !bones.has(n));
+  // Checked before the shared model is posed, so that a failure leaves it at rest.
+  if (missing.length) throw new Error(`gallopClip: the model has no bone ${missing.join(', ')}`);
   for (let k = 0; k <= GALLOP.keys; k++) {
     const t = k / GALLOP.keys;
     times.push(t);
@@ -574,11 +576,11 @@ export function createSheepFigures(
     if (model) dress(e, model);
     return {
       group,
-      move: (distanceM, dt) => {
+      move: (distanceM, dt, frightened = false) => {
         e.movedM += distanceM;
         e.passedSec += dt;
         if (dt > 0) e.speed += (distanceM / dt - e.speed) * Math.min(1, dt * 12);
-        e.stillSec = e.speed > SHEEP_STILL_BELOW_MPS ? 0 : e.stillSec + dt;
+        e.stillSec = frightened || e.speed > SHEEP_STILL_BELOW_MPS ? 0 : e.stillSec + dt;
       },
     };
   };
