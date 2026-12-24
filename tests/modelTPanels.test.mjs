@@ -98,7 +98,7 @@ test('C-154: the radiator shell is the bonnet front section, a little proud, wit
   assert.ok(r.crownY - f.crownY >= 0.01 && r.crownY - f.crownY <= 0.025, `shell crown ${r.crownY} over bonnet ${f.crownY}`);
   assert.ok(r.halfWidth - f.halfWidthShoulder >= 0.01 && r.halfWidth - f.halfWidthShoulder <= 0.025);
   assert.equal(r.shoulderY, f.shoulderY);
-  // The dash (top edge 1.112) and its brass strip stay the highest thing between radiator and windscreen.
+  // With its bevel the shell tops out at 1.130: still 18 mm above the dash's brass edge (1.112), under the windscreen foot.
   assert.ok(r.crownY + r.bevel < 1.14, 'shell top below the windscreen foot');
   // A band of brass at least 9 cm deep between the honeycomb and the crown for the script, and a frame all round.
   assert.ok(r.crownY - r.opening.crownY >= 0.09);
@@ -156,7 +156,7 @@ test('C-154: four crowned mudguards with turned-down edges, in one mesh', () => 
     assert.ok(Math.abs((box.min.x + box.max.x) / 2 - side * m.x) < 1e-6, `${name} centred on its wheel line`);
   }
 
-  // Clear of the tyre at rest: no point of a mudguard within the wheel's 0.38 m radius plus 2 cm, inside the tyre's width.
+  // Clear of the tyre at rest: no point of a mudguard within the wheel's 0.38 m radius plus 1.5 cm, inside the tyre's width.
   const pos = mudguards.geometry.getAttribute('position');
   let closest = Infinity;
   for (let i = 0; i < pos.count; i++) {
@@ -198,7 +198,7 @@ test('C-154: the car carries the panels, and its enamel is calmer than a mirror'
     assert.ok(bonnet.material.color.r < 0.1, 'black');
     assert.deepEqual(Object.keys(modelT.panelBounds).sort(),
       ['bonnet', 'mudguard-front-left', 'mudguard-front-right', 'mudguard-rear-left', 'mudguard-rear-right']);
-    // No old stepped bonnet or separate mudguard meshes left behind.
+    // No separate extruded mudguard meshes left behind.
     let extrudedBlack = 0;
     modelT.chassisGroup.traverse((o) => {
       if (o.isMesh && o.geometry?.type === 'ExtrudeGeometry' && o.material === modelT.fenderPaint) extrudedBlack++;

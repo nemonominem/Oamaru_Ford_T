@@ -15,7 +15,7 @@ export const PANELS = {
   /**
    * Bonnet: four panels on three hinge rods, narrower at the radiator than at the dash. Each end is a section:
    * near-upright sides from the frame to the shoulder, then one arch over the top (ARCH_FULLNESS), the radiator
-   * shell's own curve. The crown is level with the dash top; the shell stands 15 mm proud of it.
+   * shell's own curve. The crown is level with the dash top; the shell's outline is 15 mm higher, 30 mm with its bevel.
    */
   bonnet: {
     yBase: 0.56,
@@ -31,7 +31,9 @@ export const PANELS = {
   /**
    * Brass radiator shell: the bonnet's front section a little proud all round, standing on the frame, level-topped
    * with rounded shoulders as on the reference car (it was an arch 8 cm higher than the bonnet). `opening` is the
-   * honeycomb window; the band above it carries the Ford script. Heights are in the chassis frame.
+   * honeycomb window; the band above it carries the Ford script. Heights are in the chassis frame. The extrusion's
+   * bevel adds `bevel` all round the outline, so the built shell tops out at crownY + bevel (1.130) and is
+   * halfWidth + bevel (0.345) wide: 30 mm over the bonnet and 18 mm over the dash's brass edge (C-154, left).
    */
   radiatorShell: {
     baseY: 0.44, halfWidth: 0.33, shoulderY: 1.0, crownY: 1.115, z: 1.26, depth: 0.11, bevel: 0.015,
@@ -246,7 +248,11 @@ function buildBonnet(): THREE.BufferGeometry {
 
 type MudguardEnd = (typeof PANELS.mudguard)['front' | 'rear'];
 
-/** The strip's cross-section as [across, below the crown line], wound once round: top, edge, underside, edge. */
+/**
+ * The strip's cross-section as [across, below the crown line], wound once round: top, edge, underside, edge.
+ * toCreasedNormals() treats points in the same 1 cm cell as one: keep points that must not share a normal either
+ * 10 mm or more apart or on faces more than creaseDegrees apart (the top edge and the lip are, at 63 degrees).
+ */
 export function mudguardSection(): [number, number][] {
   const { width, crown, sheet, lip, lipFlare } = PANELS.mudguard;
   const w = width / 2;
