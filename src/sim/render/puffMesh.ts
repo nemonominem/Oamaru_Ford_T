@@ -9,7 +9,7 @@ import { NEAR_FADE_M, type PuffPool } from './puffPool';
  * most of what a facing wall gets).
  */
 export function puffLight(sun: THREE.DirectionalLight, fill: THREE.HemisphereLight, horizon: THREE.Color, out: THREE.Color): THREE.Color {
-  const sunShare = (sun.intensity * 0.75) / Math.PI;
+  const sunShare = (sun.intensity * 0.68) / Math.PI;
   const fillShare = fill.intensity / Math.PI;
   return out.setRGB(
     sun.color.r * sunShare + fill.color.r * fillShare + horizon.r * 0.3,

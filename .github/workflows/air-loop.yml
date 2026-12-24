@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: air-loop-6
+  group: air-loop-5
   cancel-in-progress: true
 jobs:
   tests:
@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        half: ['dust-wanbrow-chase,dust-thames-chase,dust-wanbrow-driver', 'dust-wanbrow-orbit,smoke-winter-evening']
+        half: ['dust-behind-rival,dust-wanbrow-driver,dust-wanbrow-chase']
         src: [after]
     steps:
       - uses: actions/checkout@v4

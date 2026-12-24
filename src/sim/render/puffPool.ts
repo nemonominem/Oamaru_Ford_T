@@ -37,6 +37,11 @@ export type PuffLookId = keyof typeof PUFF_LOOKS;
 /** Puffs per pool by machine (OVERHAUL.md §2.4). */
 export const PUFF_BUDGET = { softwareGl: 64, mobile: 160, desktop: 256 } as const;
 
+const smooth = (a: number, b: number, v: number) => {
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
 /** The most of the view that puffs may hide, whatever is stirring the road: on the road ahead, and out to 30 degrees either side. */
 export const MAX_VIEW_COVER = { ahead: 0.35, aside: 0.5 } as const;
 /**
@@ -53,6 +58,9 @@ const LINES_WIDE = 2 * LINES_ASIDE + 1;
 const LINE_LIMIT = Array.from({ length: LINES_WIDE }, (_, c) =>
   -Math.log(1 - (Math.abs(c - LINES_ASIDE) * LINE_STEP < 0.18 ? MAX_VIEW_COVER.ahead : MAX_VIEW_COVER.aside) * 0.92)
 );
+/** Dust counts in full within the first distance and not at all beyond the second (metres): a far plume hides no danger. */
+const COUNTS_WITHIN_M = [30, 50] as const;
+const counts = (far: number) => 1 - smooth(COUNTS_WITHIN_M[0], COUNTS_WITHIN_M[1], far);
 /** A puff begins to thin this far (radians) before it reaches a crowded sight line. */
 const THIN_EARLY = 0.1;
 /** Puffs this near the eye are clear, and fade in to full by the second figure (metres). */
@@ -101,10 +109,6 @@ interface View {
 }
 
 const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-const smooth = (a: number, b: number, v: number) => {
-  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
 
 /** Seconds a puff lasts in this wind. */
 export function puffLifeSec(look: PuffLookId, windMps: number): number {
@@ -247,7 +251,7 @@ export function createPuffPool(size: number, seed = 0x1914): PuffPool {
       for (let i = 0; i < count; i++) {
         const alpha = tint[i * 4 + 3];
         eachLine(i, view, 0, (line, off, radius, far) => {
-          depth[line] -= Math.log(1 - Math.min(0.98, alpha * puffProfile(off / radius) * smooth(NEAR_FADE_M[0], NEAR_FADE_M[1], far)));
+          depth[line] -= Math.log(1 - Math.min(0.98, alpha * puffProfile(off / radius) * smooth(NEAR_FADE_M[0], NEAR_FADE_M[1], far) * counts(far)));
         });
       }
       let crowded = false;
@@ -260,8 +264,8 @@ export function createPuffPool(size: number, seed = 0x1914): PuffPool {
       if (!crowded) return;
       for (let i = 0; i < count; i++) {
         let keep = 1;
-        eachLine(i, view, THIN_EARLY, (line, off, radius) => {
-          if (thin[line] < 1) keep = Math.min(keep, 1 + (thin[line] - 1) * (1 - smooth(0, THIN_EARLY, off - radius)));
+        eachLine(i, view, THIN_EARLY, (line, off, radius, far) => {
+          if (thin[line] < 1) keep = Math.min(keep, 1 + (thin[line] - 1) * (1 - smooth(0, THIN_EARLY, off - radius)) * counts(far));
         });
         tint[i * 4 + 3] *= keep;
       }
