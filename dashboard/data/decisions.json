@@ -218,5 +218,10 @@
     "date": "2026-12-24",
     "decision": "Street people: each person is one jointed figure built from three tables (body, dress, movement) instead of a stack of blocks, with a planted-foot walk and varied stances. They cost far fewer draw calls (Thames Street 3,020 to 1,749) and more small textures (about 110 to 265). The three Meshy bystanders are compared with them next, from the same camera; the better one at each distance stays.",
     "source": "ISSUES.md C-141, train B (PR #85); main: docs/TECHNICAL.md, Street people; Claude, on Gilles's 24 Dec message about the bystanders"
+  },
+  {
+    "date": "2026-12-24",
+    "decision": "The GitHub test run is split into four parts at the same time (tests, smoke test, reference pictures, car pictures) with one final check that is green only when all four are. A run takes as long as its longest part, so it no longer hits the 30-minute limit. No check was dropped.",
+    "source": "ISSUES.md C-150, PR #87; main: docs/TECHNICAL.md section 5; Gilles 24 Dec 14:34 NZ (\"Fix all this\")"
   }
 ]
