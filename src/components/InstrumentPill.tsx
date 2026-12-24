@@ -116,10 +116,15 @@ export const InstrumentPill: React.FC<InstrumentPillProps> = ({
       {isRace && (
         <span
           data-testid="instrument-race"
-          className="font-mono-tabular flex items-center gap-1.5 border-l border-white/15 pl-1.5 text-[11px] font-medium text-[#E8C073]"
+          className="font-mono-tabular flex items-center gap-1.5 whitespace-nowrap border-l border-white/15 pl-1.5 text-[11px] font-medium text-[#E8C073]"
         >
-          <span className="text-[11px] uppercase tracking-wider text-[#CFC5B4]">Carnival</span>
-          <span className="text-[#9E9280]">·</span>
+          {/* On a phone held upright the pill is about 226 px wide: the place, lap and clock take it all. */}
+          {!(touchControlsEnabled && isPortrait) && (
+            <>
+              <span className="text-[11px] uppercase tracking-wider text-[#CFC5B4]">Carnival</span>
+              <span className="text-[#9E9280]">·</span>
+            </>
+          )}
           <span>
             {formatPlace(telemetry.racePosition)} of {telemetry.raceTotalEntrants}
           </span>

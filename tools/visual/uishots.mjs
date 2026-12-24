@@ -212,6 +212,18 @@ for (const size of SIZES) {
     await page.getByTestId('start-shield-modal').waitFor({ state: 'detached', timeout: 60_000 });
     await page.waitForTimeout(7000);
     await shot('07-race', 'Race: the on-screen display on the grid');
+    // The race readout is one line: a wrapped readout cannot be read at a glance.
+    const race = await page.getByTestId('instrument-race').boundingBox();
+    const pill = await page.getByTestId('instrument-pill').boundingBox();
+    report.measures.push({
+      size: size.id,
+      where: 'race readout',
+      checks: {
+        oneLine: Boolean(race) && race.height <= 22,
+        insidePill: Boolean(race && pill) && race.x + race.width <= pill.x + pill.width + 1,
+        insideWindow: Boolean(pill) && pill.x >= 0 && pill.x + pill.width <= size.viewport.width,
+      },
+    });
   });
 
   await ctx.close();
