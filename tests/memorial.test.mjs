@@ -32,19 +32,48 @@ test('C-065: it stands in the middle of the carriageway with road on both sides,
   assert.ok(SIDE_STREET_BLOCKADES.every((b) => Math.hypot(b.x - M.x, b.z - M.z) > 15));
 });
 
-test('C-065: the drawn memorial fills the solid block, is 9 m high and stays one cheap mesh', async () => {
+test('C-065: the drawn memorial fills the solid block, is 9 m high and stays two cheap meshes', async () => {
   const THREE = await import('three');
   const { buildTroopersMemorial } = await import('../src/sim/troopersMemorialModel.ts');
-  const mesh = buildTroopersMemorial((t) => t);
+  const { stone: mesh, lion } = buildTroopersMemorial((t) => t);
   const box = new THREE.Box3().setFromObject(mesh);
-  const tris = mesh.geometry.attributes.position.count / 3;
+  const tris = (mesh.geometry.attributes.position.count + lion.geometry.attributes.position.count) / 3;
   console.log(`# C-065 model: ${tris} triangles, ${(box.max.y).toFixed(2)} m high`);
-  assert.ok(mesh.isMesh && !Array.isArray(mesh.material), 'one draw call');
+  assert.ok(mesh.isMesh && lion.isMesh && lion.material === mesh.material, 'two draw calls, one material');
   assert.ok(tris < 6000, `${tris} triangles`);
   assert.ok(Math.abs(box.max.y - M.heightM * 0.75) < 0.1, `${box.max.y} m high`);
   assert.ok(box.min.y < -0.2, 'goes down into the road');
   for (const v of [box.max.x, -box.min.x, box.max.z, -box.min.z]) assert.ok(Math.abs(v - M.half) < 0.01, `foot at ${v}, solid at ${M.half}`);
+  // The lion lies on its plinth in front of the dark block, inside the solid part.
+  const beast = new THREE.Box3().setFromObject(lion);
+  assert.ok(beast.min.y > 0.95 && beast.min.y < 1.05 && beast.max.y < 2.2, `lion from ${beast.min.y} to ${beast.max.y} m`);
+  assert.ok(beast.min.z > 1.92 * 0.75 - 0.1 && beast.max.z < M.half, `lion from z ${beast.min.z} to ${beast.max.z}`);
   assert.ok(mesh.geometry.attributes.normal && [...mesh.geometry.attributes.position.array].every(Number.isFinite));
+});
+
+test('C-065: a lamp stands on a pier at each corner inside the solid block; two of the four burn (H-064)', async () => {
+  const THREE = await import('three');
+  const { MEMORIAL_LAMPS: L, MEMORIAL_SCALE: S } = await import('../src/sim/troopersMemorial.ts');
+  const { buildTroopersMemorial, buildMemorialLitGlass } = await import('../src/sim/troopersMemorialModel.ts');
+  const p = buildTroopersMemorial((t) => t).stone.geometry.attributes.position;
+  // At lantern height nothing but the lamps stands this far out, so each corner shows its own.
+  for (const sx of [-1, 1])
+    for (const sz of [-1, 1]) {
+      let [n, top] = [0, 0];
+      for (let i = 0; i < p.count; i++) {
+        if (Math.hypot(p.getX(i) / S - sx * L.at, p.getZ(i) / S - sz * L.at) > 0.4 || p.getY(i) / S < 2) continue;
+        n++;
+        top = Math.max(top, p.getY(i) / S);
+      }
+      assert.ok(n > 100, `no lamp at ${sx}, ${sz}`);
+      assert.ok(top > 4 && top < 4.5, `lamp ${top} m high`);
+    }
+  const glow = new THREE.MeshStandardMaterial();
+  const glass = buildMemorialLitGlass((t) => t, glow);
+  assert.equal(glass.material, glow);
+  const box = new THREE.Box3().setFromObject(glass);
+  assert.equal(L.lit.length, 2);
+  assert.ok(Math.abs((box.min.y + box.max.y) / 2 / S - L.flameM) < 0.01 && box.min.z > 0, 'the lit pair is beside the lion');
 });
 
 /** One driver alone, from 60 m before it to 15 m past it, in its own lane. */

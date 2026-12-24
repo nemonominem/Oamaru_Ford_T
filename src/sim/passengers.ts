@@ -571,7 +571,7 @@ function rideLineAt(
         "Mind the bagpiper! He’s louder than a dry planetary band, and twice as stubborn about giving way!",
         "Give Angus plenty of elbow room! Even with the hand throttle wide open, I wouldn’t wager on beating those heels!",
         "Easy past the tartan fellow! We’ve got thermosyphon cooling, but I reckon his drones run hotter than our radiator!",
-        "Keep wide of Angus! Our magneto coils buzz sweet, but those pipes can curdle brass!",
+        "Keep wide of Angus! Our trembler coils buzz sweet, but those pipes can curdle brass!",
         "Give the piper plenty of room! Even our Low pedal couldn’t out-stubborn old Angus!",
       ];
       return pool[cursor % pool.length];
@@ -621,7 +621,7 @@ function rideLineAt(
         'Maaa! Spare my ears—that bulb honks loud enough to wake a paddock!',
       ],
       skid: [
-        'BAAA! Hooves don’t grip tufted leather when you drift round corners like that!',
+        'BAAA! Hooves don’t grip tufted leather when you slither round corners like that!',
         'Maaaa-aa! Sideways all over the place—I regret skipping breakfast tussock!',
         'Baaa! Sideways again—I am clinging to this seat with every hoof!',
         'Maaa! Kindly point the radiator forward—I regret leaving the gate unlocked!',
@@ -634,7 +634,7 @@ function rideLineAt(
       ],
       slow_cruise: [
         'Baa~ Gently does it. Far nicer than walking up Wanbrow Ridge.',
-        'Baa! (Translation: Is there any clover in the glovebox? No? Only brass spanners?)',
+        'Baa! Is there any clover in the toolbox? No? Only brass spanners?',
         'Maaa~ All the other ewes in the paddock are going to be green with envy.',
         'Baa~ Lovely gentle motion—I could almost settle in for a clover nap.',
       ],
