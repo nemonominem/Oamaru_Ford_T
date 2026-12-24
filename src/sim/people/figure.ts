@@ -193,13 +193,14 @@ function trousers(c: Ctx, color: Rgb, o: { knickers?: boolean; stocking?: Rgb } 
 }
 
 /** Shirt front, collar and tie in the opening of a coat. `open`: half angle of the V at the top; `to`: where it closes. */
-function shirtFront(c: Ctx, on: Ring[], o: { closes: number; open: number; shirt: Rgb; tie?: Rgb; vest?: Rgb; bow?: boolean }): void {
+function shirtFront(c: Ctx, on: Ring[], o: { closes: number; open: number; shirt: Rgb; tie?: Rgb; vest?: Rgb }): void {
   const { j, k, s } = c;
   const top = j.shoulderY + 0.052 * k;
   s.patch(on, { from: o.closes, to: top, left: (t) => -o.open * t ** 0.8 - 0.02, right: (t) => o.open * t ** 0.8 + 0.02, color: o.vest ?? o.shirt, lift: 0.003 });
   if (o.vest) s.patch(on, { from: lerp(o.closes, top, 0.42), to: top, left: (t) => -o.open * 0.72 * t - 0.02, right: (t) => o.open * 0.72 * t + 0.02, color: o.shirt, lift: 0.006 });
-  if (o.tie && !o.bow) s.patch(on, { from: lerp(o.closes, top, o.vest ? 0.44 : 0.12), to: top, left: (t) => -0.1 - 0.12 * (1 - t) * 0.6 - 0.25 * smooth(0.8, 1, t), right: (t) => 0.1 + 0.12 * (1 - t) * 0.6 + 0.25 * smooth(0.8, 1, t), color: o.tie, lift: 0.009, small: true });
-  if (o.bow && o.tie) s.blob([0, top + 0.002 * k, 0.066 * k], [0.042 * k, 0.014 * k, 0.012 * k], o.tie, [[BONE.chest, 1]], 3);
+  // A tie, widest where it goes into the waistcoat, pinched at the knot.
+  const half = (t: number) => 0.055 + 0.05 * Math.sin(Math.min(1, t * 1.25) * Math.PI) + 0.07 * smooth(0.82, 1, t);
+  if (o.tie) s.patch(on, { from: lerp(o.closes, top, o.vest ? 0.43 : 0.1), to: top, left: (t) => -half(t), right: half, color: o.tie, lift: 0.009, small: true });
 }
 
 /** Turned-down revers either side of the opening, a shade lighter than the coat so they catch the eye as an edge. */
@@ -271,9 +272,9 @@ function apron(c: Ctx, on: Ring[], skirt: Ring[] | null): void {
     s.patch(skirt, { from: lerp(hem, j.hipY, 0.22), to: j.hipY - 0.02 * k, left: () => -0.85, right: () => 0.85, color: white, lift: 0.014 });
   } else {
     // Over trousers the apron hangs free: a flat fall in front of both legs.
-    const w = hung(j, 0.75, j.kneeY);
+    const w = hung(j, 0.86, j.kneeY);
     const fall = (y: number, rf: number): Ring => ({ at: y, rx: 0.165 * k, rf: (rf + b.belly) * k, rb: 0.05 * k, square: 0.75, color: white, weights: w(y), keep: true });
-    s.patch([fall(j.hipY, 0.13), fall(lerp(j.hipY, j.kneeY, 0.5), 0.14), fall(j.kneeY + 0.03 * k, 0.148)], { from: j.kneeY + 0.03 * k, to: j.hipY - 0.005 * k, left: () => -1.1, right: () => 1.1, color: white, lift: 0.004 });
+    s.patch([fall(j.hipY, 0.13), fall(lerp(j.hipY, j.kneeY, 0.5), 0.152), fall(j.kneeY + 0.03 * k, 0.16)], { from: j.kneeY + 0.03 * k, to: j.hipY - 0.005 * k, left: () => -1.1, right: () => 1.1, color: white, lift: 0.004 });
   }
 }
 
@@ -632,7 +633,7 @@ function prop(c: Ctx): void {
       const dx = -x + sideOf(0) * (c.b.hip + 0.045 * k);
       box(j.hipY + 0.05 * k, j.hipY - 0.13 * k, 0.04, 0.115, bag, dx, -0.01 * k, hipW);
       if (d.prop === 'papers') box(j.hipY + 0.095 * k, j.hipY + 0.04 * k, 0.028, 0.1, c.col('paper'), dx, -0.01 * k, hipW);
-      const body = trunk(c, bag, 0.018 * k);
+      const body = trunk(c, bag, 0.024 * k);
       s.patch(body, { from: j.hipY + 0.05 * k, to: j.shoulderY + 0.03 * k, left: (t) => -1.35 + t * 1.75, right: (t) => -1.12 + t * 1.98, color: bag, lift: 0.004 });
       s.patch(body, { from: j.hipY + 0.05 * k, to: j.shoulderY + 0.03 * k, left: (t) => Math.PI + 1.12 - t * 1.98, right: (t) => Math.PI + 1.35 - t * 1.75, color: bag, lift: 0.004 });
       break;

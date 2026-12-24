@@ -116,6 +116,31 @@ Distances are measured at the 50 degree driving view and stretched when a camera
 
 **Not done, in order of size.** Draw calls are now the tighter budget. On Thames Street the buildings take 860 calls for 15,372 triangles (separate sills, jambs and quoins) and the far figures about 1,300. Merging still building parts by material, and each far figure's parts by joint, would cut both without touching the look.
 
+### 4.2 Street people (C-140, 24 Dec 2026)
+
+Everyone on foot in the street is made in `src/sim/people/`. Body, dress and movement are separate layers, each one table; only the last file knows three.js.
+
+```
+builds.ts   BUILDS (10 rows: height, widths, stoop) -> jointsOf(): every joint worked out from the height
+outfits.ts  STYLES (what a style may wear) -> dressFor(style, number): one person's clothes, neighbours never alike
+      \-> figure.ts: one function per garment, hat, face -> shape.ts: lofts and patches -> positions, colours, bone weights
+motion.ts   GAITS, STANCES, ARMS, MANNERS -> PersonMotion.step({ action, dt, elapsed, movedM, speedMps }) -> a pose (33 numbers)
+      \-> streetPerson.ts: one SkinnedMesh on 16 bones per person, one shared material, coarser versions for the distance tiers
+```
+
+**Composition rules.**
+
+1. No code for one person. A new kind of person is a row in `STYLES`; a new garment is one function that takes the joints; a new stance is a row in `STANCES`.
+2. A garment never has a position of its own: it is a set of rings round the joints, and lapels, aprons, belts and buttons are `patch()`es that lie on those rings and bend with them.
+3. A walk goes from the ground up. `footAt()` says where a foot is at each moment of the cycle (heel down, flat, rolling over the toe, swinging through); hip height, hips, knees and ankles follow from it (`solveLeg()`). The phase moves only with distance (§6.0, P-14). Speed changes both step length and pace.
+4. The traffic says what a person is doing (`act({ action: 'walk' | 'stand' | 'talk' | 'cheer' | 'startled' | … })`) and never turns a joint. Two callers put one arm somewhere of their own: the keeper's flag and the marshal's.
+5. Nothing here draws from `simRng` or changes a position, so replays stay byte-identical.
+6. Colours are linear vertex colours from `CLOTH`; there are no textures.
+
+**Cost.** One draw call a person (was about 25), plus one for its shadow. 2,900 to 3,900 triangles near, about 1,600 from 45 m and 1,300 from 100 m, made to the same limits as §4.1 (`DRAW_RULES.tiers`). A shape can bring its own coarser versions in `geometry.userData.tiers`; `createDistanceTiers()` then uses those. People further than 45 m from the car are posed 30 times a second, beyond 110 m 10 times. Each skeleton keeps its bones in a small 1 KB texture, so the texture count of a view rises by the number of people in it.
+
+**Looking at them.** `tools/visual/peoplebench/` shows line-ups, the walk cycle and reactions, with `old=1` for the figures of before; `tools/visual/peopleshots.mjs` makes the before/after set. `tests/people.test.mjs` runs the real joints: foot slide, soles on the ground, hands outside the body, neighbours unlike, triangle counts.
+
 ## 5. Verification and review
 
 | Stage | What runs | Where |
