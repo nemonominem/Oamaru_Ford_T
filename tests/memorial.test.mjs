@@ -86,6 +86,15 @@ test('C-065: with the player standing beside it, the others take the other side'
   assert.ok(r.past && !r.inside && r.side === -1, JSON.stringify(r));
 });
 
+test('C-065: a car left at the kerb just past it leaves room to get by, a car left in the open strip does not', () => {
+  for (const [who, kind, lane, speed] of [['dray', DRAY, -4.2, 2.7], ['dray', DRAY, -2.9, 3.1], ['car', CAR, -2.2, 7.4], ['cyclist', BIKE, -3, 5]]) {
+    const r = drivePast(lane, speed, { ...kind, users: () => [[AT + 6, -6.8, 1.55, 0, true]] });
+    assert.ok(r.past && !r.inside && r.sec < 60, `${who} in lane ${lane}: ${JSON.stringify(r)}`);
+  }
+  const stuck = drivePast(-4.2, 2.7, { ...DRAY, users: () => [[AT + 6, -4.6, 1.55, 0, true]] });
+  assert.ok(!stuck.past, 'a dray does not drive through a car in its way');
+});
+
 test('C-065: a car that comes up behind a dray there never swings into it, whatever the gap', () => {
   const box = { car: { halfWidth: 0.88, front: 1.68, rear: 1.62 }, dray: { halfWidth: 0.95, front: 3.05, rear: 2.15 } };
   for (const [carLane, carV] of [[2.3, 7.9], [2.1, 11], [-2.2, 7.4]])
