@@ -147,7 +147,7 @@ test('verandah shade is the roof moved away from the sun, and never behind the w
   assert.ok(Math.abs(overhead.x - 1.5) < 1e-9 && Math.abs(overhead.halfLength - 1.5) < 1e-9 && overhead.halfWidth === 5);
   assert.equal(v.verandahShade(roof, { x: at45, y: at45, z: 0 }), null, 'sun in front at 45 degrees: all on the wall');
   const behind = v.verandahShade(roof, { x: -at45, y: at45, z: 0 });
-  assert.ok(Math.abs(behind.x - 4.5) < 1e-9 && Math.abs(behind.halfLength - 1.5) < 1e-9, 'sun over the roof: out in the street');
+  assert.ok(Math.abs(behind.x - 3) < 1e-9 && Math.abs(behind.halfLength - 3) < 1e-9, 'sun over the roof: from the wall out into the street');
   const aside = v.verandahShade(roof, { x: 0, y: at45, z: at45 });
   assert.ok(Math.abs(aside.z + 3) < 1e-9 && Math.abs(aside.x - 1.5) < 1e-9, 'sun from the south: moved north');
 });

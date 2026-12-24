@@ -170,13 +170,14 @@ const between = ([lo, hi]: readonly [number, number], t: number) => lo + (hi - l
  * The guarded trees (H-068). In the picture of July 1914 they stand in rows in the roadway, down the middle and to one side,
  * of a street two chains wide. The game's Thames Street is 15 m wide (A-031), so here they stand at both kerbs, clear of the
  * traffic: that is licence, and so is every distance between them. They run from the south end past the Post Office and on
- * north, because in June 1914 lamps were asked for "between the trees" from the Post Office to Ribble Street (H-064).
+ * north, because in June 1914 lamps were asked for "between the trees" from the Post Office to Ribble Street (H-064). They stop short
+ * of the corner at the north end, where every cart and race car turns.
  * Harbour Street had such trees in the game until 25 Dec 2026: no source shows a tree there.
  */
 const GUARD_WEST_X = -112.1;
 const GUARD_EAST_X = -95.9;
 const GUARD_ROWS: readonly { site: string; z: readonly number[] }[] = [
-  { site: 'thames-north', z: [-127, -116, -94, -84] },
+  { site: 'thames-north', z: [-116, -94, -84] },
   { site: 'thames-post-office', z: [-56, -42, -28, -14] },
   { site: 'thames-south', z: [16, 30, 44, 58, 72, 86] },
 ];
@@ -323,8 +324,10 @@ export interface SunDirection {
 }
 
 export const SHADE = {
-  /** How dark the patch is under full sun: the step from sunlit road to the shade of the shadow map beside the car. */
+  /** How strong the patch is under full sun, and what it multiplies the ground by at strength 1 (red, green, blue as on screen). Together
+   *  they give the step from sunlit road to the shade of the shadow map beside the car: 0.66, 0.75, 0.82, the sun gone and the sky left. */
   darkness: 0.42,
+  tint: [0.19, 0.405, 0.57],
   /** Below the first height of the sun no patch is drawn, from the second on in full. Sine of the elevation: 5 and 14 degrees. */
   fadeSin: [0.087, 0.242],
   /** A patch is never drawn longer than for a sun at this height: past it, it would lie over half the town. */
@@ -384,24 +387,24 @@ export interface VerandahRoof {
 
 /**
  * The shade of a verandah roof on the ground in front of its wall: the roof's outline moved away from the sun, less what
- * falls behind the wall. Null when the sun stands so low in front that it all falls on the wall.
+ * falls behind the wall. With the sun behind the wall the ground between the wall and that outline is in the building's own
+ * shade, so the patch reaches back to the wall. Null when the sun stands so low in front that it all falls on the wall.
  */
 export function verandahShade(roof: VerandahRoof, sun: SunDirection): ShadePatch | null {
   const { perM, dirX, dirZ } = shadowReach(sun);
   const off = roof.heightM * perM;
   const out = off * (dirX * roof.outX + dirZ * roof.outZ);
-  const from = Math.max(0, out);
   const to = out + roof.depthM;
-  if (to - from < 0.15) return null;
+  if (to < 0.15) return null;
   const [alongX, alongZ] = [Math.abs(roof.outZ), Math.abs(roof.outX)];
   const along = off * (dirX * alongX + dirZ * alongZ);
-  const mid = (from + to) / 2;
+  const mid = to / 2;
   return {
     x: roof.x + roof.outX * mid + alongX * along,
     z: roof.z + roof.outZ * mid + alongZ * along,
     dirX: roof.outX,
     dirZ: roof.outZ,
-    halfLength: (to - from) / 2,
+    halfLength: to / 2,
     halfWidth: roof.widthM / 2,
   };
 }

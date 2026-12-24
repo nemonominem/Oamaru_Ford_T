@@ -253,7 +253,7 @@ Papers Past opens in the Mac's built-in browser (15 Dec 2026; RESEARCH_ACCESS.md
 
 | G-10 | Wharf | Ships are not on a schedule: about four steamer calls a week, any hour including small hours, each staying hours to a day; occasional big meat ship from May (H-059, H-060) | `oamaruTraffic.ts` |
 | G-11 | Thames St | No lamplighter; lamps switch on together. Should come on one by one along his round at dusk (H-064) | `oamaruWorld.ts` |
-| G-12 | Thames St | Done 25 Dec (U-069): 28 young planes in white guards, bare in winter, with shade; no tree in any other street. Open: they show on every date, though planted in June 1914 (A-038, Gilles's choice) | `vegetation.ts` |
+| G-12 | Thames St | Done 25 Dec (U-069): 26 young planes in white guards, bare in winter, with shade; no tree in any other street. Open: they show on every date, though planted in June 1914 (A-038, Gilles's choice) | `vegetation.ts` |
 | G-15 | Gardens and houses | No gardens, orchards or hedges round the houses, in town or beyond the fence; no trees of the Public Gardens (H-091, with G-07) | `countryHouses.ts`, `vegetation.ts` |
 | G-13 | Thames St | Shop signs are invented or generic; 1914 names now exist (H-062). Replace invented names; keep plain trade signs where no name fits | `oamaruWorld.ts` |
 | G-14 | Harbour | No fishing boats or yachts at moorings (H-061) | `oamaruWorld.ts` |

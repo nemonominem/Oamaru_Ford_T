@@ -36,20 +36,23 @@ import { DRAW_RULES } from './drawBudget';
 type Track = <T extends { dispose: () => void }>(item: T) => T;
 const STATES: readonly LeafState[] = ['leaf', 'autumn', 'bare'];
 
+/** A card whose trunk is nearer to the camera than this share of its height is not drawn: the camera would look out of its leaves. */
+const TOO_NEAR = 0.5;
 /** Turns a card about its foot to face the camera, in the shader: the matrices stay still, so a site out of view costs nothing. */
 const faceTheCamera: THREE.Material['onBeforeCompile'] = (shader) => {
   shader.vertexShader = shader.vertexShader
     .replace(
       '#include <beginnormal_vertex>',
       /* glsl */ `vec2 toEye = cameraPosition.xz - (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xz;
-      toEye = dot(toEye, toEye) > 1e-6 ? normalize(toEye) : vec2(0.0, 1.0);
+      float eyeM = length(toEye);
+      toEye = eyeM > 1e-3 ? toEye / eyeM : vec2(0.0, 1.0);
       #include <beginnormal_vertex>
       objectNormal = vec3(toEye.x, 0.0, toEye.y);`,
     )
     .replace(
       '#include <begin_vertex>',
       /* glsl */ `#include <begin_vertex>
-      transformed = vec3(position.x * toEye.y, position.y, -position.x * toEye.x);`,
+      transformed = vec3(position.x * toEye.y, position.y, -position.x * toEye.x) * step(${TOO_NEAR} * length(instanceMatrix[1].xyz), eyeM);`,
     );
 };
 
@@ -296,7 +299,19 @@ export function buildVegetation(opts: {
   // ---- shade beyond the shadow map
   const shade = new THREE.Group();
   shade.name = 'shade';
-  const shadeMat = track(new THREE.MeshBasicMaterial({ map: opts.atlas, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  const shadeMat = track(new THREE.MeshBasicMaterial({
+      map: opts.atlas,
+      color: new THREE.Color().setRGB(...SHADE.tint, THREE.SRGBColorSpace),
+      // Multiplies what is there, so shade is as blue on the pale road as the shadow map's and never lightens dark grass.
+      blending: THREE.MultiplyBlending,
+      premultipliedAlpha: true,
+      toneMapped: false,
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    }));
   const cell = FOLIAGE_CELLS.shade;
   /** Corner order of layPatch: far left, far right, near right, near left. A hard-edged patch uses the even middle of the disc. */
   const patchUv = (soft: boolean): number[] => {

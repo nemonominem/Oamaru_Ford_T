@@ -28,6 +28,9 @@ const VIEWS = [
   { name: 'cape-plots-climb-chase', x: -60, z: 130, yaw: SOUTH - 0.4, cam: 'chase', hour: 13 },
   { name: 'cape-plots-summit-driver', x: -96, z: 192, yaw: NORTH, cam: 'cockpit', hour: 13 },
   { name: 'cape-plots-orbit', x: -96, z: 160, yaw: NORTH, cam: 'orbit', hour: 13 },
+  { name: 'thames-verandahs-morning-orbit', x: -98, z: 40, yaw: NORTH, cam: 'orbit', hour: 9 },
+  { name: 'thames-long-morning-driver', x: -106, z: -30, yaw: SOUTH, cam: 'cockpit', hour: 9 },
+  { name: 'thames-long-afternoon-driver', x: -106, z: -30, yaw: SOUTH, cam: 'cockpit', hour: 16 },
   { name: 'severn-country-chase', x: -150, z: 100, yaw: SOUTH, cam: 'chase', hour: 13 },
   { name: 'severn-winter-chase', x: -150, z: 100, yaw: SOUTH, cam: 'chase', hour: 13, day: 190 },
 ];
@@ -65,7 +68,9 @@ const put = (view) =>
 await page.goto(`${BASE_URL}/?qa=1&render=full`, { waitUntil: 'load' });
 await page.waitForFunction(() => window.__oamaruQa && window.__oamaruQa.loadScenario, null, { timeout: 180_000 });
 const budget = {};
-for (const v of VIEWS) {
+// TREE_PART=2/3 draws the second third of the views.
+const [part, parts] = (process.env.TREE_PART ?? '1/1').split('/').map(Number);
+for (const v of VIEWS.filter((_, i) => i % parts === part - 1)) {
   if (!(await put(v))) errors.push(`${v.name}: loadScenario refused the view state`);
   await page.waitForTimeout(4000);
   await shot(v.name);

@@ -307,13 +307,13 @@ def painted(w, h, file):
 
 
 def shade(w, h):
-    """Soft dark patch: even in the middle, fading out before the edge. Its colour is that of the car's own contact shadow."""
+    """Soft patch: even in the middle, fading out before the edge. White here; SHADE.tint in vegetation.ts gives it its colour."""
     y, x = np.mgrid[0:h, 0:w]
     r = np.hypot((x + .5) / w * 2 - 1, (y + .5) / h * 2 - 1) / (1 - PAD / w * 2)
     t = np.clip((r - .5) / .5, 0, 1)
     a = 1 - t * t * (3 - 2 * t)
     px = np.zeros((h, w, 4), np.uint8)
-    px[..., 0:3] = (15, 17, 22)
+    px[..., 0:3] = 255
     px[..., 3] = np.round(a * 255)
     return Image.fromarray(px, 'RGBA')
 
