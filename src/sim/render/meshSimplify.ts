@@ -1,3 +1,5 @@
+import { finish, type Steps } from './slices';
+
 /**
  * Cheaper versions of a generated model for drawing it further off (docs/TECHNICAL.md §4.1).
  *
@@ -19,6 +21,11 @@ export interface SimplifySource {
 
 /** One index list per entry of `maxErrorsM` (ascending), each within that many metres of the full shape. */
 export function simplifyMesh(source: SimplifySource, maxErrorsM: readonly number[]): Uint32Array[] {
+  return finish(simplifySteps(source, maxErrorsM));
+}
+
+/** The same work in small steps, for `finishInSlices()`. */
+export function* simplifySteps(source: SimplifySource, maxErrorsM: readonly number[]): Steps<Uint32Array[]> {
   const { positions: p, index, colours } = source;
   const colourMetres = source.colourMetres ?? 0.03;
   const vertexCount = p.length / 3;
@@ -62,6 +69,7 @@ export function simplifyMesh(source: SimplifySource, maxErrorsM: readonly number
     }
     for (const [u, v] of [[a, b], [b, c], [c, a]]) edgeUses.set(edgeKey(u, v), (edgeUses.get(edgeKey(u, v)) ?? 0) + 1);
   }
+  yield;
   // An open edge (a ribbon's rim) is held by a plane standing on it, or it would shrink for free.
   for (let f = 0; f < faceCount; f++) {
     if (!faceAlive[f]) continue;
@@ -121,7 +129,9 @@ export function simplifyMesh(source: SimplifySource, maxErrorsM: readonly number
     }
     return top;
   };
+  let count = 0;
   for (const key of edgeUses.keys()) {
+    if (++count % 1000 === 0) yield;
     const a = Math.floor(key / vertexCount), b = key % vertexCount;
     push(a, b);
     push(b, a);
@@ -160,6 +170,7 @@ export function simplifyMesh(source: SimplifySource, maxErrorsM: readonly number
   for (const maxError of maxErrorsM) {
     const limit = maxError * maxError;
     while (heap.length && heap[0].cost <= limit) {
+      if (++count % 200 === 0) yield;
       const { from, to, vf, vt } = pop();
       if (gone[from] || gone[to] || version[from] !== vf || version[to] !== vt || !allowed(from, to)) continue;
       for (const f of facesOf[from]) {

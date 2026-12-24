@@ -9,7 +9,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 const { SHEEP_SPOTS, RACE_EWE_LOOK, sheepPose, SHEEP_GALLOP_FROM_MPS } = await import('../src/sim/sheepFlock.ts');
 const { DRAW_RULES } = await import('../src/sim/render/drawBudget.ts');
-const { createSheepFigures, gallopClip, prepareSheepModel, raceCloth, withoutRosette } = await import('../src/sim/sheepFigure.ts');
+const { createSheepFigures, gallopClip, prepareSheepModel, withoutRosette } = await import('../src/sim/sheepFigure.ts');
+const { finish } = await import('../src/sim/render/slices.ts');
 const { withTraffic } = await import('./trafficHarness.mjs');
 
 const load = () =>
@@ -52,6 +53,7 @@ test('C-145: pose follows speed, then a rhythm of its own', () => {
   assert.equal(sheepPose(1.5, 0, 1, 'gallop'), 'gallop', 'no flicker on the line');
   assert.ok(SHEEP_GALLOP_FROM_MPS > 1.1, 'the walk home stays a walk');
   assert.equal(sheepPose(0, 1, 1, 'gallop'), 'idle', 'looks about after a fright');
+  for (let t = 0; t < 60; t++) assert.equal(sheepPose(0, t, 11, 'idle', false), 'idle', 'the Race ewe does not graze the road');
   const grazing = [];
   for (let t = 60; t < 240; t += 1) grazing.push(SHEEP_SPOTS.filter((_, i) => sheepPose(0, t + i * 7, i, 'graze') === 'graze').length);
   const mean = grazing.reduce((a, b) => a + b) / grazing.length / 11;
@@ -80,10 +82,22 @@ test('C-145: the rosette goes, the ewe under it stays, Baa-bara keeps hers', asy
   assert.ok(tails.length > 5, `${tails.length} vertices in the tails`);
   const moved = tails.reduce((sum, i) => sum + Math.hypot(pos.getX(i) - before[i * 3], pos.getY(i) - before[i * 3 + 1], pos.getZ(i) - before[i * 3 + 2]), 0) / tails.length;
   assert.ok(moved > 0.04, `the tails moved ${(moved * 100).toFixed(1)} cm on average`);
+  // Nothing is left standing out: each vertex of the patch lies where its neighbours are.
+  const near = new Map(patch.map((i) => [i, new Set()]));
+  const index = geometry.index;
+  for (let i = 0; i < index.count; i += 3) {
+    const t = [0, 1, 2].map((k) => index.getX(i + k));
+    for (const v of t) for (const n of t) if (n !== v) near.get(v)?.add(n);
+  }
+  for (const [v, ring] of near) {
+    const mid = [0, 1, 2].map((c) => [...ring].reduce((sum, n) => sum + pos.getComponent(n, c), 0) / ring.size);
+    const off = Math.hypot(...mid.map((m, c) => m - pos.getComponent(v, c)));
+    assert.ok(off < 0.002, `vertex ${v} stands out by ${(off * 1000).toFixed(1)} mm`);
+  }
 });
 
 test('C-145: each lighter shape is whole, much cheaper, and off by less than a pixel or two where it is used', async () => {
-  const model = prepareSheepModel(await load());
+  const model = finish(prepareSheepModel(await load()));
   const pos = model.full.getAttribute('position');
   const counts = model.shapes.map((s) => s.index.count / 3);
   console.log(`# sheep triangles: full ${model.full.index.count / 3}, by distance ${counts.join(' / ')}`);
@@ -159,6 +173,10 @@ const standIn = () => {
   group.add(rig.headPivot, rig.tailPivot, ...rig.legPivots);
   return rig;
 };
+const modelled = async (figures) => {
+  for (let i = 0; i < 1000 && !figures.report().every((r) => r.model); i++) await new Promise((r) => setTimeout(r, 5));
+  assert.ok(figures.report().every((r) => r.model), 'the model took over');
+};
 const cameraAt = (z) => {
   const c = new THREE.PerspectiveCamera(50, 1.6, 0.1, 900);
   c.position.set(0, 1.5, z);
@@ -169,16 +187,16 @@ const cameraAt = (z) => {
 
 test('C-145: a figure is posed only on screen, gets lighter with distance and gallops by distance', async () => {
   const cloth = new THREE.MeshStandardMaterial();
+  let dressed = 0;
   const figures = createSheepFigures(standIn, load);
   const ram = figures.add(SHEEP_SPOTS[0].look, 0);
-  const ewe = figures.add(RACE_EWE_LOOK, 11, { clothMaterial: cloth, plateMaterial: cloth });
+  const ewe = figures.add(RACE_EWE_LOOK, 11, { clothMaterial: cloth, plateMaterial: cloth, dressStandIn: () => dressed++ });
   ewe.group.position.set(200, 0, 0);
   const near = cameraAt(8);
   figures.present(near, 1, false); // The stand-in, before the model has loaded.
   assert.equal(figures.report()[0].model, false);
-  await load();
-  await new Promise((r) => setTimeout(r, 50));
-  assert.ok(figures.report().every((r) => r.model), 'the model took over');
+  await modelled(figures);
+  assert.equal(dressed, 1, 'the stand-in wears the sash');
   const bone = (f, name) => f.group.getObjectByName(name);
   const mesh = skinOf(ram.group);
   assert.equal(blue(mesh.geometry), 0);
@@ -207,7 +225,6 @@ test('C-145: a figure is posed only on screen, gets lighter with distance and ga
   assert.ok(triangles.every((t, i) => !i || t.triangles < triangles[i - 1].triangles));
   figures.present(cameraAt(100), 1, true);
   assert.equal(figures.report()[0].triangles, 8000, 'full for comparisons');
-  // Horns point the same way in the model as in the plan: beside the head, above the shoulders.
   figures.present(near, 1, false);
   figures.dispose();
 });
@@ -219,8 +236,7 @@ test('C-145: posing the whole flock at once, all near and galloping, is cheap', 
     f.group.position.set((i % 4) * 1.5 - 2, 0, -i);
     return f;
   });
-  await load();
-  await new Promise((r) => setTimeout(r, 50));
+  await modelled(figures);
   const camera = cameraAt(9);
   const frame = () => {
     flock.forEach((f) => f.move(5.3 / 60, 1 / 60));
@@ -236,9 +252,57 @@ test('C-145: posing the whole flock at once, all near and galloping, is cheap', 
   figures.dispose();
 });
 
+test('C-145: a sheep far off when the model arrives gets the light shape at once', async () => {
+  const figures = createSheepFigures(standIn, load);
+  figures.add(SHEEP_SPOTS[0].look, 0);
+  const far = cameraAt(100);
+  figures.present(far, 1, false);
+  await modelled(figures);
+  figures.present(far, 1, false);
+  assert.ok(figures.report()[0].triangles < 700, `${figures.report()[0].triangles} triangles at 100 m`);
+  figures.dispose();
+});
+
+test('C-145: a model that cannot be prepared leaves the stand-ins and says so', async () => {
+  const said = [];
+  const { error } = console;
+  console.error = (...m) => said.push(m);
+  try {
+    const figures = createSheepFigures(standIn, async () => {
+      const g = await load();
+      g.scene.getObjectByName('root').name = 'renamed';
+      return g;
+    });
+    figures.add(SHEEP_SPOTS[0].look, 0);
+    for (let i = 0; i < 400 && !said.length; i++) await new Promise((r) => setTimeout(r, 5));
+    assert.equal(said.length, 1);
+    figures.present(cameraAt(8), 1, false);
+    assert.equal(figures.report()[0].model, false);
+    figures.dispose();
+  } finally {
+    console.error = error;
+  }
+});
+
+test('C-145: preparing the model never holds the game up for long', async () => {
+  const steps = prepareSheepModel(await load());
+  let worst = 0;
+  let total = 0;
+  for (;;) {
+    const t = performance.now();
+    const { done } = steps.next();
+    const ms = performance.now() - t;
+    worst = Math.max(worst, ms);
+    total += ms;
+    if (done) break;
+  }
+  console.log(`# preparing the model: ${total.toFixed(0)} ms in all, longest step ${worst.toFixed(0)} ms`);
+  assert.ok(worst < 60, `${worst.toFixed(0)} ms in one step`);
+});
+
 test('C-145: the race cloth sits on the back between its two lines', async () => {
-  const model = prepareSheepModel(await load());
-  const { cloth, plate } = raceCloth(model.full);
+  const model = finish(prepareSheepModel(await load()));
+  const { cloth, plate } = model.race;
   cloth.computeBoundingBox();
   const { min, max } = cloth.boundingBox;
   assert.ok(Math.abs(min.z + 0.13) < 1e-6 && Math.abs(max.z - 0.1) < 1e-6, 'straight edges');

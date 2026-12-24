@@ -34,7 +34,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: [before, after]
+        version: [after]
     steps:
       - uses: actions/checkout@v4
         with: { ref: "${{ matrix.version == 'before' && 'main' || github.sha }}" }

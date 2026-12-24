@@ -67,11 +67,14 @@ export const SHEEP_STILL_BELOW_MPS = 0.12;
 /** After a fright a sheep stands with its head up this long before it grazes again. */
 const WATCHFUL_SEC = 5;
 
-/** What a sheep is doing: by speed first, then by how long it has stood and its own rhythm (`seed`, any number). */
-export function sheepPose(speedMps: number, stillSec: number, seed: number, before: SheepPose): SheepPose {
+/**
+ * What a sheep is doing: by speed first, then by how long it has stood and its own rhythm (`seed`, any number).
+ * One that never `grazes` (the Race's ewe, on the road) stands with its head up.
+ */
+export function sheepPose(speedMps: number, stillSec: number, seed: number, before: SheepPose, grazes = true): SheepPose {
   if (speedMps > (before === 'gallop' ? GALLOP_UNTIL_MPS : SHEEP_GALLOP_FROM_MPS)) return 'gallop';
   if (speedMps > SHEEP_STILL_BELOW_MPS) return 'walk';
-  if (stillSec < WATCHFUL_SEC) return 'idle';
+  if (!grazes || stillSec < WATCHFUL_SEC) return 'idle';
   // Mostly grazing, with the head up for a few seconds now and then; no two sheep keep the same time.
   const own = Math.abs(Math.sin(seed * 12.9898) * 43758.5453) % 1;
   const period = 17 + own * 12;

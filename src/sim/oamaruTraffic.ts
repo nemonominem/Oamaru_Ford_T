@@ -3645,7 +3645,11 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       kneePivots = rig.kneePivots;
       addRacingSash(aGroup, 0.66, 0.56, 0.36, 1.38, 0.05);
     } else if (spec.species === 'sheep') {
-      figure = sheepFigures.add(RACE_EWE_LOOK, SHEEP_SPOTS.length, { clothMaterial: raceSashMat, plateMaterial: raceNumberPlateMat });
+      figure = sheepFigures.add(RACE_EWE_LOOK, SHEEP_SPOTS.length, {
+        clothMaterial: raceSashMat,
+        plateMaterial: raceNumberPlateMat,
+        dressStandIn: (standIn) => addRacingSash(standIn, 0.44, 0.36, 0.22, 0.66, 0.02),
+      });
       aGroup = figure.group;
     } else if (spec.species === 'dog') {
       const rig = charPool.buildCollie(2);
@@ -4765,6 +4769,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           }
         }
 
+        const fromX = sh.x;
+        const fromZ = sh.z;
         sh.x = THREE.MathUtils.clamp(sh.x + sh.vx * dt, sh.minX, sh.maxX);
         sh.z = THREE.MathUtils.clamp(sh.z + sh.vz * dt, sh.minZ, sh.maxZ);
         const speedMag = Math.hypot(sh.vx, sh.vz);
@@ -4776,7 +4782,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         const sy = getRenderedGroundHeight(sh.x, sh.z);
         sh.group.position.set(sh.x, sy, sh.z);
         sh.group.rotation.y = sh.yaw;
-        sh.figure.move(speedMag * dt, dt);
+        sh.figure.move(Math.hypot(sh.x - fromX, sh.z - fromZ), dt); // Ground really covered: none against a fence.
 
         if (sh.panicTimer > 0 && distToCar < 46) {
           const prox = Math.max(0, 1 - Math.max(0, distToCar - 6) / 40);
