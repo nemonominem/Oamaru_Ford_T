@@ -3508,6 +3508,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       elapsed = norm.elapsed;
       simTicker.reset();
       railway.reset();
+      // Bad driving before the restart is forgotten too, or sheep and dogs bolt from a car that stands still.
+      badDrivingMomentum = 0;
+      badDrivingForTraffic = 0;
       if (activeMockSpeechAdvance) {
         audioRef.current.setSimClockMs(elapsed * 1000);
       }

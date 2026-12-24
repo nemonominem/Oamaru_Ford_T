@@ -84,7 +84,8 @@ const afterShadow = (_r: unknown, _o: unknown, _c: unknown, _s: unknown, geometr
   geometry.setDrawRange(0, geometry.userData.figureIndices);
 
 export function createStreetPeople(track: <T extends { dispose: () => void }>(item: T) => T): StreetPeople {
-  const cloth = track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }));
+  // Two-sided only to share the horse harness's compiled shader (every kind of shader counts against the budget); shadows as before.
+  const cloth = track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, side: THREE.DoubleSide, shadowSide: THREE.BackSide }));
   cloth.name = 'street-people';
   const shapes = new Map<string, THREE.BufferGeometry>();
   const shapeOf = (d: Dress): THREE.BufferGeometry => {
