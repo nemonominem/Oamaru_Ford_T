@@ -213,5 +213,10 @@
     "date": "2026-12-24",
     "decision": "Tyres: one rule replaces the separate skid model. Each axle gives at most grip x load, so corners are taken no harder than the road allows (wider in rain, wider still on snow) and a slide only loses speed. Dry driving within the grip keeps its feel. Still to be driven with real keys on the Mac.",
     "source": "ISSUES.md C-014 and C-015, PR #77; main: docs/TECHNICAL.md section 3; Claude, under Gilles's 24 Dec go-ahead for game improvements"
+  },
+  {
+    "date": "2026-12-24",
+    "decision": "Street people: each person is one jointed figure built from three tables (body, dress, movement) instead of a stack of blocks, with a planted-foot walk and varied stances. They cost far fewer draw calls (Thames Street 3,020 to 1,749) and more small textures (about 110 to 265). The three Meshy bystanders are compared with them next, from the same camera; the better one at each distance stays.",
+    "source": "ISSUES.md C-141, train B (PR #85); main: docs/TECHNICAL.md, Street people; Claude, on Gilles's 24 Dec message about the bystanders"
   }
 ]
