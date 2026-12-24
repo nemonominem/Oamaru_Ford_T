@@ -39,6 +39,8 @@ const holdsOf = (d: Dress): Holds => (d.prop === 'cane' ? 'cane' : d.prop === 'h
 const NEAR = { outlineErrorM: 0.0055, hiddenRadiusM: 0.004 };
 /** What throws the shadow, at every distance: a shadow map cell is several centimetres wide. */
 const SHADOW = { outlineErrorM: 0.033, hiddenRadiusM: 0.05 };
+/** The far figure is held a little closer than DRAW_RULES asks: a white apron on a dark skirt shows a move that a plain shape hides. */
+const COARSEST = { outlineErrorM: 0.028, hiddenRadiusM: 0.05 };
 /** Seconds between poses by distance from the player: a figure further off than this moves less than a pixel in between. */
 const poseEvery = (d: number) => (d < 45 ? 0 : d < 110 ? 1 / 30 : 1 / 10);
 
@@ -94,7 +96,9 @@ export function createStreetPeople(track: <T extends { dispose: () => void }>(it
       const shadow = buildFigure(d, SHADOW.outlineErrorM, SHADOW.hiddenRadiusM);
       full = track(toGeometry(buildFigure(d, NEAR.outlineErrorM, NEAR.hiddenRadiusM), shadow));
       // The distance tiers take these as they are (render/drawBudget.ts).
-      full.userData.tiers = DRAW_RULES.tiers.map((t) => track(toGeometry(buildFigure(d, t.outlineErrorM, t.hiddenRadiusM), shadow)));
+      full.userData.tiers = DRAW_RULES.tiers.map((t) =>
+        track(toGeometry(buildFigure(d, Math.min(t.outlineErrorM, COARSEST.outlineErrorM), Math.min(t.hiddenRadiusM, COARSEST.hiddenRadiusM)), shadow))
+      );
       shapes.set(key, full);
     }
     return full;
