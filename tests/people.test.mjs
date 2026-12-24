@@ -1,4 +1,4 @@
-// C-140 street people: the walk keeps planted feet still, standing poses stay on the ground, neighbours differ, and
+// C-141 street people: the walk keeps planted feet still, standing poses stay on the ground, neighbours differ, and
 // every figure stays inside its drawing budget. The people modules are plain numbers, so nothing here needs a renderer.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -47,6 +47,13 @@ function bones(j, p) {
 const point = (M, v) => [0, 1, 2].map((r) => M[r * 4] * v[0] + M[r * 4 + 1] * v[1] + M[r * 4 + 2] * v[2] + M[r * 4 + 3]);
 /** Heel, ball and toe under one ankle, in figure space. */
 const sole = (j, M) => [-j.heel, j.ball, j.ball * 1.42].map((z) => point(M, [0, -j.ankleY, z]));
+
+/** Is the middle of a hand inside the trunk? */
+function handInside(b, j, W, s) {
+  const hand = point(W[BONE.hand[s]], [0, -0.08 * (b.height / 1.73), 0]);
+  const chest = W[BONE.chest];
+  return Math.hypot((hand[0] - chest[3]) / (b.waist * 0.8), (hand[2] - chest[11]) / (b.depth * 0.75)) < 1 && hand[1] > j.hipY && hand[1] < j.shoulderY;
+}
 
 const SPEEDS = { man: 1.35, stout: 1.2, old: 1.05, lady: 1.15, child: 1.6 };
 
@@ -102,6 +109,16 @@ test('walk: driven by distance only; long skirts take shorter steps', () => {
   assert.ok(strideM(BUILDS.woman, GAITS.lady, 1.15) / BUILDS.woman.height < 0.9 * strideM(BUILDS.man, GAITS.man, 1.15) / BUILDS.man.height);
 });
 
+test('a speed that wavers about the change from walk to run does not freeze the legs', () => {
+  const m = new PersonMotion('man', 'worker', 'nothing', 2);
+  let low = 9, high = -9;
+  for (let i = 0; i < 180; i++) {
+    m.step({ action: 'walk', dt: 1 / 60, elapsed: i / 60, movedM: 2.25 / 60, speedMps: i % 2 ? 2.2 : 2.35 });
+    if (i > 40) { low = Math.min(low, m.pose[POSE.leg[0]]); high = Math.max(high, m.pose[POSE.leg[0]]); }
+  }
+  assert.ok(high - low > 0.7, `legs swing only ${(high - low).toFixed(2)} rad`);
+});
+
 test('standing and every reaction: both soles on the ground, hands clear of the inside of the body', () => {
   const pose = new Float32Array(POSE_LENGTH);
   for (const [id, b] of Object.entries(BUILDS)) {
@@ -112,20 +129,18 @@ test('standing and every reaction: both soles on the ground, hands clear of the 
         const W = bones(j, pose);
         for (const s of [0, 1]) {
           for (const q of sole(j, W[BONE.ankle[s]])) assert.ok(Math.abs(q[1]) < 0.012, `${id} ${stance}: sole at ${q[1].toFixed(3)} m`);
-          const hand = point(W[BONE.hand[s]], [0, -0.08 * (b.height / 1.73), 0]);
-          const chest = W[BONE.chest];
-          const inside = Math.hypot(hand[0] / (b.waist * 0.8), (hand[2] - chest[11]) / (b.depth * 0.75)) < 1 && hand[1] > j.hipY && hand[1] < j.shoulderY;
-          assert.ok(!inside, `${id} ${stance}: hand ${s} inside the body`);
+          assert.ok(!handInside(b, j, W, s), `${id} ${stance}: hand ${s} inside the body`);
         }
       }
     }
-    for (const action of ACTION_IDS) {
-      const m = new PersonMotion(id, 'worker', 'nothing', 5);
+    for (const action of ACTION_IDS) for (const holds of ['nothing', 'cane', 'bag']) {
+      const m = new PersonMotion(id, 'worker', holds, 5);
       for (let i = 0; i < 90; i++) {
         m.step({ action, dt: 1 / 30, elapsed: i / 30, movedM: action === 'walk' ? 0.04 : 0.1, speedMps: action === 'walk' ? 1.2 : 3 });
         assert.ok(m.pose.every(Number.isFinite), `${id} ${action}: not a number`);
         const W = bones(j, m.pose);
         const low = Math.min(...[0, 1].flatMap((s) => sole(j, W[BONE.ankle[s]]).map((q) => q[1])));
+        if (i > 30) for (const s of [0, 1]) assert.ok(!handInside(b, j, W, s), `${id} ${action} ${holds}: hand ${s} inside the body`);
         if (i > 20) assert.ok(low > -0.03 && (low < 0.03 || action === 'chase'), `${id} ${action}: feet at ${low.toFixed(3)} m`);
       }
     }
@@ -149,7 +164,7 @@ test('nobody meets their twin: neighbours of a style differ in at least four thi
     }
     assert.ok(seen.size >= (plain ? 6 : 18), `${style}: only ${seen.size} different people in 24`);
   }
-  // C-140 keeps MANNERS and STANCES in step.
+  // C-141 keeps MANNERS and STANCES in step.
   for (const list of Object.values(MANNERS)) for (const s of list) assert.ok(STANCES[s]);
 });
 
@@ -157,10 +172,10 @@ test('meshes: sound, inside the pedestrian budget, and cheaper with distance', (
   for (const style of Object.keys(STYLES)) {
     for (let v = 0; v < 6; v++) {
       const d = dressFor(style, v);
-      const full = buildFigure(d, 0.0028, 0);
+      const full = buildFigure(d, 0.004, 0);
       const tris = full.indices.length / 3;
       const h = BUILDS[d.build].height;
-      assert.ok(tris < 4000, `${style} ${v}: ${tris} triangles`);
+      assert.ok(tris < 3400, `${style} ${v}: ${tris} triangles`);
       let low = Infinity, high = -Infinity;
       for (let i = 0; i < full.positions.length; i += 3) {
         low = Math.min(low, full.positions[i + 1]);
@@ -174,7 +189,7 @@ test('meshes: sound, inside the pedestrian budget, and cheaper with distance', (
         assert.ok(Math.abs(w - 1) < 1e-4, `${style} ${v}: weights add up to ${w}`);
       }
       const tiers = DRAW_RULES.tiers.map((t) => buildFigure(d, t.outlineErrorM, t.hiddenRadiusM).indices.length / 3);
-      assert.ok(tiers[0] < 0.6 * tris && tiers[1] < tiers[0], `${style} ${v}: ${tris} then ${tiers}`);
+      assert.ok(tiers[0] < tris && tiers[1] < 1400 && tiers[2] < 900 && tiers[2] < tiers[1], `${style} ${v}: ${tris} then ${tiers}`);
     }
   }
 });

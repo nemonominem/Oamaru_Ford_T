@@ -1,5 +1,5 @@
 /**
- * Street people (C-140): body + clothes = one mesh. Each garment is one function of the build's joints and the dress row; none
+ * Street people (C-141): body + clothes = one mesh. Each garment is one function of the build's joints and the dress row; none
  * knows who wears it. Torso garments share one set of rings (`trunk`), and lapels, aprons, belts and buttons are patches on
  * those rings. Pure numbers: see shape.ts.
  */

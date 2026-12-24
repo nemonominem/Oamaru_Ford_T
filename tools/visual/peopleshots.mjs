@@ -1,4 +1,4 @@
-// C-140: before/after pictures of the street people. Bench line-ups (Vite dev server) and the same two street views in the game.
+// C-141: before/after pictures of the street people. Bench line-ups (Vite dev server) and the same two street views in the game.
 //   BENCH_URL=http://localhost:3000 GAME_URL=http://localhost:4173 GAME_OLD_URL=http://localhost:4174 node tools/visual/peopleshots.mjs
 // Each picture is also printed as base64 JPEG between SHOT-BEGIN/SHOT-END lines when PEOPLE_LOG=1.
 import { mkdirSync } from 'node:fs';

@@ -99,6 +99,7 @@ What C-139 changed, from the game itself in CI at 960 x 600 (shadow pass include
 |---|---|---|---|
 | Ground tiles, 40 m | The heightfield ground (`tileGround()`) | Tiles outside the camera's view, by three.js's own culling | Every tile uses the vertices of the one whole piece, so seams and shading are identical. A tile that is level and alike in colour, wear and normals (the harbour bed) is two triangles: the same surface |
 | Repeated things, 80 m tiles | Every `InstancedMesh` in the world group of 1,000 triangles or more that is culled normally (`tileInstances()`): boundary fence, lamps, telegraph poles, grass | Tiles outside the view, in the main and the shadow pass | Same instances, same matrices |
+| Actors, from 18 m (C-141) | The same as the next two rows | Parts within 1.2 cm; outlines within 0.6 cm | The same angles at 18 m |
 | Far actors, from 45 m | Everything under `traffic.group`: people, animals, carts, cars, stands (`createDistanceTiers()`) | Parts that fit in a sphere of 3 cm radius (eyes, ears, buttons); corners of round parts, as long as the outline moves by at most 1.5 cm | Under about 0.8 and 0.4 of a pixel at 45 m, in a window 1,080 pixels high |
 | Far actors, from 100 m | The same | Parts within 6.7 cm; outlines within 3.3 cm | The same angles at 100 m |
 
@@ -116,7 +117,7 @@ Distances are measured at the 50 degree driving view and stretched when a camera
 
 **Not done, in order of size.** Draw calls are now the tighter budget. On Thames Street the buildings take 860 calls for 15,372 triangles (separate sills, jambs and quoins) and the far figures about 1,300. Merging still building parts by material, and each far figure's parts by joint, would cut both without touching the look.
 
-### 4.2 Street people (C-140, 24 Dec 2026)
+### 4.2 Street people (C-141, 24 Dec 2026)
 
 Everyone on foot in the street is made in `src/sim/people/`. Body, dress and movement are separate layers, each one table; only the last file knows three.js.
 
@@ -133,11 +134,11 @@ motion.ts   GAITS, STANCES, ARMS, MANNERS -> PersonMotion.step({ action, dt, ela
 1. No code for one person. A new kind of person is a row in `STYLES`; a new garment is one function that takes the joints; a new stance is a row in `STANCES`.
 2. A garment never has a position of its own: it is a set of rings round the joints, and lapels, aprons, belts and buttons are `patch()`es that lie on those rings and bend with them.
 3. A walk goes from the ground up. `footAt()` says where a foot is at each moment of the cycle (heel down, flat, rolling over the toe, swinging through); hip height, hips, knees and ankles follow from it (`solveLeg()`). The phase moves only with distance (§6.0, P-14). Speed changes both step length and pace.
-4. The traffic says what a person is doing (`act({ action: 'walk' | 'stand' | 'talk' | 'cheer' | 'startled' | … })`) and never turns a joint. Two callers put one arm somewhere of their own: the keeper's flag and the marshal's.
+4. The traffic says what a person is doing (`act({ action: 'walk' | 'stand' | 'talk' | 'cheer' | 'startled' | … })`) and never turns a joint. Three callers put the right arm somewhere of their own (`rightArm`): the keeper's flag, the marshal's flag and the running constable's signal; the keeper also turns his head up the line.
 5. Nothing here draws from `simRng` or changes a position, so replays stay byte-identical.
 6. Colours are linear vertex colours from `CLOTH`; there are no textures.
 
-**Cost.** One draw call a person (was about 25), plus one for its shadow. 2,900 to 3,900 triangles near, about 1,600 from 45 m and 1,300 from 100 m, made to the same limits as §4.1 (`DRAW_RULES.tiers`). A shape can bring its own coarser versions in `geometry.userData.tiers`; `createDistanceTiers()` then uses those. People further than 45 m from the car are posed 30 times a second, beyond 110 m 10 times. Each skeleton keeps its bones in a small 1 KB texture, so the texture count of a view rises by the number of people in it.
+**Cost.** One draw call a person (was about 25), plus one for its shadow. On average 2,800 triangles within 18 m, 2,260 from 18 m, 980 from 45 m and 570 from 100 m, made to the same limits as §4.1 (`DRAW_RULES.tiers`; the 18 m line was added for people and holds for every actor). A shape can bring its own coarser versions in `geometry.userData.tiers`; `createDistanceTiers()` then uses those. People further than 45 m from the car are posed 30 times a second, beyond 110 m 10 times. Each skeleton keeps its bones in a small 1 KB texture, so the texture count of a view rises by the number of people in it.
 
 **Looking at them.** `tools/visual/peoplebench/` shows line-ups, the walk cycle and reactions, with `old=1` for the figures of before; `tools/visual/peopleshots.mjs` makes the before/after set. `tests/people.test.mjs` runs the real joints: foot slide, soles on the ground, hands outside the body, neighbours unlike, triangle counts.
 

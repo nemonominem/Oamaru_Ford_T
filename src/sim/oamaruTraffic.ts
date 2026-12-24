@@ -4393,9 +4393,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           w.group.position.set(wx, wy, wz);
           w.group.rotation.y = Math.atan2(pX - wx, pZ - wz);
           w.group.rotation.z = w.stumbleTimer > 0 ? Math.sin(elapsed * 15 + w.phase) * 0.22 : 0;
-          // Starts back with hands up while the car is on top of them, then shakes a fist after it.
-          const near = distCar < 9;
-          w.person.act({ action: w.stumbleTimer > 0 ? 'stagger' : near ? 'startled' : 'threaten', dt, elapsed }, distCar);
+          // Hands up while the car comes on or stands by them; a fist after it once it has gone past.
+          const gone = pSpeed > 1 && distCar > 3 && (curX - pX) * Math.sin(pYaw) + (curZ - pZ) * Math.cos(pYaw) < -1.5;
+          w.person.act({ action: w.stumbleTimer > 0 ? 'stagger' : gone ? 'threaten' : 'startled', dt, elapsed }, distCar);
         } else {
           const unsteady = w.gait === 'unsteady';
           const trainHold = crossingHoldSpeed(crossings, w.x, w.z, roadDirZ(fwdUZ), w.speed, 0.3);
@@ -5779,16 +5779,18 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         cop.group.position.set(cop.x, copY, cop.z);
         cop.group.rotation.y = cop.yaw;
         cop.group.rotation.z = cop.stumbleTimer > 0 ? Math.sin(elapsed * 16) * 0.24 : 0;
+        // Runs with one arm up while he is close behind the car; stands with it raised once he has caught up.
         const signals = cop.chasing && distCar < 5;
         cop.person.act(
           {
-            action: cop.stumbleTimer > 0 ? 'stagger' : signals ? 'halt' : cop.speed > 0.3 ? 'walk' : 'attend',
+            action: cop.stumbleTimer > 0 ? 'stagger' : cop.speed > 0.3 ? 'walk' : signals ? 'halt' : 'attend',
             dt,
             elapsed,
             movedM: cop.speed > 0.15 ? cop.speed * dt : 0,
             speedMps: cop.speed,
           },
-          distCar
+          distCar,
+          signals && cop.speed > 0.3 && cop.stumbleTimer <= 0 ? [-2.05 + Math.sin(elapsed * 10) * 0.28, -0.3] : undefined
         );
       }
 

@@ -31,4 +31,5 @@ jobs:
           npx vite preview --port 4173 --strictPort > /dev/null 2>&1 &
           (cd /tmp/old && npx vite preview --port 4174 --strictPort > /dev/null 2>&1) &
           sleep 6
-          BENCH_URL=http://localhost:3000 GAME_URL=http://localhost:4173 GAME_OLD_URL=http://localhost:4174 PEOPLE_LOG=1 node tools/visual/peopleshots.mjs
+          BENCH_URL=http://localhost:3000 GAME_URL=http://localhost:4173 GAME_OLD_URL=http://localhost:4174 PEOPLE_LOG=1 node tools/visual/peopleshots.mjs &
+          BASE_URL=http://localhost:4173 REFSHOTS_LOG=1 REFSHOTS_BASELINE=tools/visual/budget-baseline.json node tools/visual/refshots.mjs; wait
