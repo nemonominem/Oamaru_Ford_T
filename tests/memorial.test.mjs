@@ -129,7 +129,7 @@ test('C-065: someone else in view on the far side stops nobody, on either side',
       }
 });
 
-async function runStreet(mode, sec) {
+async function runStreet(mode, sec, parked = { x: 0, z: 60, yaw: 0 }) {
   return withTraffic((traffic) => {
     const railway = createRailway();
     traffic.setTrialMode(mode);
@@ -141,10 +141,10 @@ async function runStreet(mode, sec) {
     const stopped = {};
     for (let i = 0; i < sec * 120; i++) {
       if (i % (90 * 120) === 40 * 120) railway.runForQa('goods-pm', 110);
-      railway.step(DT, { hour: 12, weekday: 'Sunday', car: { x: 0, z: 60 } });
+      railway.step(DT, { hour: 12, weekday: 'Sunday', car: { x: parked.x, z: parked.z } });
       if (i % 12 === 0) traffic.beginFrame();
       traffic.update(DT, i * DT, 2, false, {
-        x: 0, z: 60, yaw: 0, speedMps: 0, badDrivingIntensity: 0, hornJustFired: false, surface: 'macadam',
+        ...parked, speedMps: 0, badDrivingIntensity: 0, hornJustFired: false, surface: 'macadam',
         trialMode: mode, nightFactor: 0, lapCount: 0, crossings: railway.crossings,
       });
       if (i % 6) continue;
@@ -238,4 +238,11 @@ test("C-065: Arthur's demo lap takes the left of it and comes back to his lane",
   const dray = sampleCircuitLoop(AT, -4.2);
   const behind = planTourTraffic(AT - 12, -3.95, [{ x: dray.x, z: dray.z, radius: 1.75, kind: 'vehicle' }], 5);
   assert.ok(behind.targetLane <= -3.9 && behind.speedCapMps < 5, JSON.stringify(behind));
+});
+
+test('C-065: a car left at the kerb just south of it does not hold the street up for good', async () => {
+  const r = await runStreet('pre-race', 300, { x: -97.2, z: -128, yaw: 0 });
+  console.log(`# C-065 parked car: longest stop ${JSON.stringify(r.longestStop)}, touching ${JSON.stringify(r.touching)}`);
+  for (const [id, s] of Object.entries(r.longestStop)) assert.ok(s < 30, `${id} stood ${s.toFixed(1)} s beside it`);
+  assert.ok(r.sides.east.size >= 2, 'the side with the car is still used');
 });
