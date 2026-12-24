@@ -2,32 +2,47 @@ name: Trial
 on:
   push:
     branches: [claude/vegetation-v1-jcgxzi]
-concurrency: { group: trial-refs, cancel-in-progress: true }
+concurrency: { group: trial-all, cancel-in-progress: true }
 jobs:
-  t:
-    name: ${{ matrix.n }}
+  check:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { n: base-a, sed: '' }
-          - { n: base-b, sed: '' }
-          - { n: far24, sed: 's/outlineErrorM: 0.03, hiddenRadiusM: 0.055/outlineErrorM: 0.024, hiddenRadiusM: 0.045/' }
-          - { n: far20, sed: 's/outlineErrorM: 0.03, hiddenRadiusM: 0.055/outlineErrorM: 0.02, hiddenRadiusM: 0.04/' }
-          - { n: mid14, sed: 's/outlineErrorM: 0.018, hiddenRadiusM: 0.035/outlineErrorM: 0.014, hiddenRadiusM: 0.025/' }
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm install --no-audit --no-fund
-      - run: |
-          [ -z "${{ matrix.sed }}" ] || sed -i '${{ matrix.sed }}' src/sim/people/streetPerson.ts
-          git diff --stat; npm run build
+      - run: npm run lint
+      - run: npm run build
+      - run: npx tsx --test tests/vegetation.test.mjs tests/vegetationMesh.test.mjs
+      - run: npm test
+  t:
+    name: ${{ matrix.n }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { n: trees-1, ref: '', run: 'TREE_PART=1/3 node tools/visual/treeshots.mjs' }
+          - { n: trees-2, ref: '', run: 'TREE_PART=2/3 node tools/visual/treeshots.mjs' }
+          - { n: trees-3, ref: '', run: 'TREE_PART=3/3 node tools/visual/treeshots.mjs' }
+          - { n: refs-a, ref: '', run: 'node tools/visual/refshots.mjs' }
+          - { n: refs-b, ref: '', run: 'node tools/visual/refshots.mjs' }
+          - { n: smoke, ref: '', run: 'node tests/smoke.mjs' }
+    steps:
+      - uses: actions/checkout@v4
+      - if: matrix.ref != ''
+        run: |
+          cp tools/visual/treeshots.mjs /tmp/ts.mjs
+          git fetch --depth 1 origin main && git checkout -f FETCH_HEAD && cp /tmp/ts.mjs tools/visual/treeshots.mjs
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
       - run: npm install --no-save --no-audit --no-fund playwright@1 && npx playwright install --with-deps chromium
       - run: |
           npx vite preview --port 4173 --strictPort &
           for i in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && break; sleep 1; done
-          node tools/visual/refshots.mjs
-        env: { BASE_URL: 'http://localhost:4173', REFSHOTS_OUT: refshots-output, REFSHOTS_LOG: '1', REFSHOTS_BASELINE: tools/visual/budget-baseline.json }
+          ${{ matrix.run }}
+        env: { BASE_URL: 'http://localhost:4173', TREE_LOG: '1', SMOKE_OUT: smoke-output, REFSHOTS_OUT: refshots-output, REFSHOTS_LOG: '1', REFSHOTS_BASELINE: tools/visual/budget-baseline.json }

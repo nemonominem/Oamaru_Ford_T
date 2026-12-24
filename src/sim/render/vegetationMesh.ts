@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { buildWireFence, plotFencePosts, wirePieces } from '../boundaryFence';
 import { FOLIAGE_ATLAS, FOLIAGE_CELLS } from '../foliageCells';
 import {
-  CROWN_DENSITY,
   PLANTED_PLOTS,
   PLANT_KINDS,
   SHADE,
@@ -14,7 +13,9 @@ import {
   inShadowBox,
   layPatch,
   leafState,
+  patchShare,
   pictureOf,
+  roofPieces,
   shadeStrength,
   verandahShade,
   type LeafState,
@@ -29,101 +30,98 @@ import {
 import { DRAW_RULES } from './drawBudget';
 
 /**
- * Draws what vegetation.ts lists (docs/TECHNICAL.md §4.5). Each site has, for each kind on it, one instanced mesh of cards and one
- * hidden shape that only the shadow map sees. All pictures are in one atlas under one material. Shade beyond the shadow map is one
- * mesh of soft patches a tile. Nothing here decides where a tree stands or when it is bare.
+ * Draws what vegetation.ts lists (docs/TECHNICAL.md §4.5). Each site has one instanced mesh of cards for each kind on it. All
+ * pictures are in one atlas under one material. Shade beyond the shadow map is one mesh of soft patches a tile. Nothing here
+ * decides where a tree stands or when it is bare.
  */
 type Track = <T extends { dispose: () => void }>(item: T) => T;
 const STATES: readonly LeafState[] = ['leaf', 'autumn', 'bare'];
 
 /** A card whose trunk is nearer to the camera than this share of its height is not drawn: the camera would look out of its leaves. */
 const TOO_NEAR = 0.5;
-/** Turns a card about its foot to face the camera, in the shader: the matrices stay still, so a site out of view costs nothing. */
-const faceTheCamera: THREE.Material['onBeforeCompile'] = (shader) => {
-  shader.vertexShader = shader.vertexShader
-    .replace(
-      '#include <beginnormal_vertex>',
-      /* glsl */ `vec2 toEye = cameraPosition.xz - (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xz;
+/**
+ * Turns a card about its foot to face the camera, in the shader: the matrices stay still, so a site out of view costs nothing.
+ * `snow` (0 to 1) whitens what the light falls on and leaves the depth of the crown dark.
+ */
+const faceTheCamera =
+  (snow: { value: number }, snowTint: { value: THREE.Color }): THREE.Material['onBeforeCompile'] =>
+  (shader) => {
+    Object.assign(shader.uniforms, { snow, snowTint });
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <beginnormal_vertex>',
+        /* glsl */ `vec2 toEye = cameraPosition.xz - (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xz;
       float eyeM = length(toEye);
       toEye = eyeM > 1e-3 ? toEye / eyeM : vec2(0.0, 1.0);
       #include <beginnormal_vertex>
       objectNormal = vec3(toEye.x, 0.0, toEye.y);`,
-    )
-    .replace(
-      '#include <begin_vertex>',
-      /* glsl */ `#include <begin_vertex>
+      )
+      .replace(
+        '#include <begin_vertex>',
+        /* glsl */ `#include <begin_vertex>
       transformed = vec3(position.x * toEye.y, position.y, -position.x * toEye.x) * step(${TOO_NEAR} * length(instanceMatrix[1].xyz), eyeM);`,
-    );
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', 'uniform float snow;\nuniform vec3 snowTint;\n#include <common>')
+      .replace(
+        '#include <map_fragment>',
+        /* glsl */ `#include <map_fragment>
+      diffuseColor.rgb = mix(diffuseColor.rgb, snowTint, snow * smoothstep(0.012, 0.09, dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))));`,
+      );
+  };
+
+/**
+ * The same card in the shadow map, where it faces the sun instead: the picture itself throws the shadow, leaf by leaf, and a bare
+ * tree that of its twigs. Seen from the sun a metre of height is `upSeen.x` long. The crown is round, so it keeps its full height
+ * about its own middle (`crownMid`); the trunk runs from there to the foot. The view here is that of the shadow map's camera.
+ */
+const faceTheSun: THREE.Material['onBeforeCompile'] = (shader) => {
+  shader.vertexShader = shader.vertexShader.replace('#include <common>', 'attribute float crownMid;\n#include <common>').replace(
+    '#include <project_vertex>',
+    /* glsl */ `vec2 upSeen = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).yz;
+      float tall = instanceMatrix[1][1];
+      float mid = crownMid * tall;
+      vec4 mvPosition = viewMatrix * modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+      mvPosition.xyz += vec3(position.x * instanceMatrix[0][0], mid * upSeen.x + position.y * tall - mid, mid * upSeen.y);
+      gl_Position = projectionMatrix * mvPosition;`,
+  );
 };
 
 /** u and v of a point of the atlas given in pixels from its top left. */
 const uvAt = (x: number, y: number): [number, number] => [x / FOLIAGE_ATLAS.width, 1 - y / FOLIAGE_ATLAS.height];
 
-/** The card of a kind one metre tall. The front faces +z before the shader turns it. */
+/**
+ * The card of a kind one metre tall, in rows from the foot up: foot, lower end of the crown, top. The front faces +z before the
+ * shader turns it.
+ */
 export function cardGeometry(kind: PlantKindId, state: LeafState): THREE.BufferGeometry {
   const e = cardExtent(kind, state);
+  const { crown } = PLANT_KINDS[kind];
   const c = FOLIAGE_CELLS[pictureOf(kind, state)];
+  const middle = (crown.from + crown.to) / 2;
+  // A shrub without a trunk is all crown.
+  const rows = crown.from > 0.05 ? [e.bottom, crown.from, e.top] : [e.bottom, e.top];
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const mid: number[] = [];
+  const index: number[] = [];
+  rows.forEach((y, i) => {
+    pos.push(e.left, y, 0, e.right, y, 0);
+    const down = c.y + (c.h * (e.top - y)) / (e.top - e.bottom);
+    uv.push(...uvAt(c.x, down), ...uvAt(c.x + c.w, down));
+    mid.push(...(i ? [middle, middle] : [0, 0]));
+    if (i) index.push(2 * i - 2, 2 * i - 1, 2 * i + 1, 2 * i - 2, 2 * i + 1, 2 * i);
+  });
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute([e.left, e.bottom, 0, e.right, e.bottom, 0, e.right, e.top, 0, e.left, e.top, 0], 3));
-  geo.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute([...uvAt(c.x, c.y + c.h), ...uvAt(c.x + c.w, c.y + c.h), ...uvAt(c.x + c.w, c.y), ...uvAt(c.x, c.y)], 2));
-  geo.setIndex([0, 1, 2, 0, 2, 3]);
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(rows.flatMap(() => [0, 0, 1, 0, 0, 1]), 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setAttribute('crownMid', new THREE.Float32BufferAttribute(mid, 1));
+  geo.setIndex(index);
   // The card may turn any way about its foot.
   const reach = Math.max(-e.left, e.right);
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, (e.top + e.bottom) / 2, 0), Math.hypot(reach, (e.top - e.bottom) / 2));
   return geo;
-}
-
-/** Reach of the crown on its way round, as shares of its half width: uneven, so its shadow is that of leaves and not of a nut. */
-const CROWN_LOBES = [1, 0.84, 1.05, 0.9, 1.02, 0.8, 1.04, 0.88];
-const CROWN_SIDES = CROWN_LOBES.length;
-/** What throws the shadow of a kind one metre tall: a three-sided trunk and a crown, both closed. Bare trees keep the trunk. */
-export function shadowGeometry(kind: PlantKindId, state: LeafState): THREE.BufferGeometry {
-  const { crown, trunkM, heightM } = PLANT_KINDS[kind];
-  const pos: number[] = [];
-  const index: number[] = [];
-  const ring = (sides: number, r: number, y: number, lobe: (i: number) => number = () => 1) => {
-    const first = pos.length / 3;
-    for (let i = 0; i < sides; i++) pos.push(Math.cos((i / sides) * 2 * Math.PI) * r * lobe(i), y, Math.sin((i / sides) * 2 * Math.PI) * r * lobe(i));
-    return first;
-  };
-  const point = (y: number) => pos.push(0, y, 0) / 3 - 1;
-  const join = (sides: number, a: number, b: number) => {
-    for (let i = 0; i < sides; i++) {
-      const j = (i + 1) % sides;
-      index.push(a + i, b + i, a + j, a + j, b + i, b + j);
-    }
-  };
-  const bareTop = CROWN_DENSITY[state] < 0.5;
-  if (trunkM > 0) {
-    const r = trunkM / ((heightM[0] + heightM[1]) / 2);
-    const top = bareTop ? crown.to : (crown.from + crown.to) / 2;
-    join(3, ring(3, r, 0), ring(3, bareTop ? r * 0.3 : r, top));
-  }
-  if (!bareTop) {
-    const h = crown.to - crown.from;
-    const low = ring(CROWN_SIDES, crown.halfWidth, crown.from + h * 0.3, (i) => CROWN_LOBES[i]);
-    const high = ring(CROWN_SIDES, crown.halfWidth * 0.82, crown.from + h * 0.72, (i) => CROWN_LOBES[(i + 3) % CROWN_SIDES]);
-    const foot = point(crown.from);
-    const tip = point(crown.to);
-    join(CROWN_SIDES, low, high);
-    for (let i = 0; i < CROWN_SIDES; i++) {
-      const j = (i + 1) % CROWN_SIDES;
-      index.push(foot, low + i, low + j, tip, high + j, high + i);
-    }
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setIndex(index);
-  geo.computeVertexNormals();
-  geo.setDrawRange(0, 0); // not drawn; opened for the shadow map alone (drawInShadowOnly)
-  return geo;
-}
-
-function drawInShadowOnly(mesh: THREE.Mesh): void {
-  mesh.castShadow = true;
-  mesh.onBeforeShadow = (_r, _o, _c, _s, geo) => geo.setDrawRange(0, Infinity);
-  mesh.onAfterShadow = (_r, _o, _c, _s, geo) => geo.setDrawRange(0, 0);
 }
 
 type P3 = [number, number, number];
@@ -190,9 +188,10 @@ function whiteRail(plot: PlantedPlot, ground: (x: number, z: number) => number):
 interface ShadeSource {
   /** Its patch for a sun, null when it throws none. */
   patch(sun: SunDirection): ShadePatch | null;
+  /** How strong the patch is, 0 to 1, on a day of the year. */
+  share(patch: ShadePatch, day: number): number;
   soft: boolean;
   y: number;
-  sheds?: PlantKindId;
 }
 interface ShadeTile {
   mesh: THREE.Mesh;
@@ -214,7 +213,6 @@ export function buildVegetation(opts: {
   track: Track;
   atlas: THREE.Texture;
   whitePaint: THREE.Material;
-  timber: THREE.Material;
   roofs: readonly VerandahRoof[];
   ground: (x: number, z: number) => number;
 }): Vegetation {
@@ -224,24 +222,28 @@ export function buildVegetation(opts: {
   const dummy = new THREE.Object3D();
   const tint = new THREE.Color();
 
-  const cardMat = track(new THREE.MeshStandardMaterial({ map: opts.atlas, roughness: 0.92, metalness: 0, alphaTest: 0.4 }));
-  cardMat.onBeforeCompile = faceTheCamera;
+  // Both sides: a mirrored card shows its back. Its shadow is thrown by either side too.
+  const cardMat = track(
+    new THREE.MeshStandardMaterial({ map: opts.atlas, roughness: 0.92, metalness: 0, alphaTest: 0.4, side: THREE.DoubleSide, shadowSide: THREE.DoubleSide }),
+  );
+  const snow = { value: 0 };
+  const snowTint = { value: new THREE.Color(0xffffff) };
+  cardMat.onBeforeCompile = faceTheCamera(snow, snowTint);
   cardMat.name = 'foliage-cards';
+  const shadowMat = track(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: opts.atlas, alphaTest: 0.4, side: THREE.DoubleSide }));
+  shadowMat.onBeforeCompile = faceTheSun;
+  shadowMat.name = 'foliage-shadows';
 
-  // ---- plants: one card mesh and one shadow shape for each kind on each site
+  // ---- plants: one mesh for each kind on each site
   const plants = allPlants();
-  const once = (make: typeof cardGeometry) => {
-    const made = new Map<string, THREE.BufferGeometry>();
-    return (kind: PlantKindId, state: LeafState) => {
-      const key = `${kind}:${state}`;
-      let geo = made.get(key);
-      if (!geo) made.set(key, (geo = track(make(kind, state))));
-      return geo;
-    };
+  const cards = new Map<string, THREE.BufferGeometry>();
+  const card = (kind: PlantKindId, state: LeafState) => {
+    const key = `${kind}:${state}`;
+    let geo = cards.get(key);
+    if (!geo) cards.set(key, (geo = track(cardGeometry(kind, state))));
+    return geo;
   };
-  const card = once(cardGeometry);
-  const shadow = once(shadowGeometry);
-  const seasonal: { mesh: THREE.InstancedMesh; kind: PlantKindId; shape: typeof card }[] = [];
+  const seasonal: { mesh: THREE.InstancedMesh; kind: PlantKindId }[] = [];
   const bySite = new Map<string, Plant[]>();
   for (const p of plants) {
     const key = `${p.site}/${p.kind}`;
@@ -251,27 +253,23 @@ export function buildVegetation(opts: {
   }
   for (const [key, list] of bySite) {
     const { kind } = list[0];
-    const cards = new THREE.InstancedMesh(card(kind, 'leaf'), cardMat, list.length);
-    const caster = new THREE.InstancedMesh(shadow(kind, 'leaf'), opts.timber, list.length);
-    cards.name = `plants ${key}`;
-    caster.name = `plant shadows ${key}`;
+    const mesh = new THREE.InstancedMesh(card(kind, 'leaf'), cardMat, list.length);
+    mesh.name = `plants ${key}`;
     list.forEach((p, i) => {
       dummy.position.set(p.x, ground(p.x, p.z), p.z);
-      dummy.scale.setScalar(p.heightM);
+      // Width on both level axes: the card turns. Negative on both is half a turn: the picture from behind.
+      dummy.scale.set(p.heightM * p.wide, p.heightM, p.heightM * p.wide);
       dummy.updateMatrix();
-      cards.setMatrixAt(i, dummy.matrix);
-      caster.setMatrixAt(i, dummy.matrix);
+      mesh.setMatrixAt(i, dummy.matrix);
       const k = Math.sin(p.x * 3.7 + p.z * 1.9);
-      cards.setColorAt(i, tint.setRGB(0.93 + 0.05 * k, 0.94 + 0.03 * k, 0.9 - 0.03 * k));
+      mesh.setColorAt(i, tint.setRGB(0.93 + 0.05 * k, 0.94 + 0.03 * k, 0.9 - 0.03 * k));
     });
-    drawInShadowOnly(caster);
-    for (const mesh of [cards, caster]) {
-      mesh.computeBoundingSphere();
-      group.add(mesh);
-      if ((mesh.geometry.index!.count / 3) * list.length >= DRAW_RULES.instanceMinTriangles) throw new Error(`${mesh.name}: large enough to be cut into tiles, which would lose its seasons; split the site`);
-    }
-    if (STATES.some((s) => pictureOf(kind, s) !== pictureOf(kind, 'leaf')))
-      seasonal.push({ mesh: cards, kind, shape: card }, { mesh: caster, kind, shape: shadow });
+    mesh.castShadow = true;
+    mesh.customDepthMaterial = shadowMat;
+    mesh.computeBoundingSphere();
+    group.add(mesh);
+    if ((mesh.geometry.index!.count / 3) * list.length >= DRAW_RULES.instanceMinTriangles) throw new Error(`${mesh.name}: large enough to be cut into tiles, which would lose its seasons; split the site`);
+    if (STATES.some((s) => pictureOf(kind, s) !== pictureOf(kind, 'leaf'))) seasonal.push({ mesh, kind });
   }
 
   // ---- guards and fences
@@ -308,6 +306,8 @@ export function buildVegetation(opts: {
       blending: THREE.MultiplyBlending,
       premultipliedAlpha: true,
       toneMapped: false,
+      // Alpha of each corner: how strong the patch is.
+      vertexColors: true,
       transparent: true,
       depthWrite: false,
       polygonOffset: true,
@@ -328,13 +328,16 @@ export function buildVegetation(opts: {
     if (!tile) tiles.set(key, (tile = { mesh: new THREE.Mesh(track(new THREE.BufferGeometry()), shadeMat), sources: [], patches: [] }));
     tile.sources.push(source);
   };
-  for (const p of plants) addSource(p.x, p.z, { patch: (sun) => crownShade(p, sun), soft: true, y: ground(p.x, p.z), sheds: p.kind });
-  for (const r of opts.roofs) addSource(r.x, r.z, { patch: (sun) => verandahShade(r, sun), soft: false, y: ground(r.x + r.outX, r.z + r.outZ) });
+  for (const p of plants)
+    addSource(p.x, p.z, { patch: (sun) => crownShade(p, sun), share: (patch, onDay) => patchShare(p, patch, leafState(p.kind, onDay)), soft: true, y: ground(p.x, p.z) });
+  for (const r of opts.roofs.flatMap(roofPieces))
+    addSource(r.x, r.z, { patch: (sun) => verandahShade(r, sun), share: () => 1, soft: false, y: ground(r.x + r.outX, r.z + r.outZ) });
   for (const [key, tile] of tiles) {
     const n = tile.sources.length;
     const { geometry } = tile.mesh;
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(n * 12), 3));
     geometry.setAttribute('uv', new THREE.Float32BufferAttribute(tile.sources.flatMap((s) => patchUv(s.soft)), 2));
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(n * 16).fill(1), 4));
     geometry.setIndex(new THREE.BufferAttribute(new Uint16Array(n * 6), 1));
     geometry.setDrawRange(0, 0);
     tile.mesh.name = `shade ${key}`;
@@ -343,76 +346,92 @@ export function buildVegetation(opts: {
   }
 
   let day = -1;
+  /** The sun the last round of laying began with, and the tile it has come to. */
   const laidFor = new THREE.Vector3();
+  let next = 0;
   const boxAt = new THREE.Vector3(Infinity, 0, 0);
   let boxWas: boolean | null = null;
-  let patchesDrawn = 0;
   const now = new THREE.Vector3();
-  /** The sun moves this far before the patches are laid again, the shadow map this far before they are chosen again. */
+  const list = [...tiles.values()];
+  const chosen = new Map<ShadeTile, number>();
+  /** The sun moves this far before the patches are laid again, a tile a frame; past the second they are all laid at once. */
   const SUN_STEP_COS = Math.cos((0.4 * Math.PI) / 180);
+  const SUN_JUMP_COS = Math.cos((4 * Math.PI) / 180);
+  /** The shadow map moves this far before it is asked again which patches it replaces. */
   const BOX_STEP_M = 1;
 
-  const layAll = (sun: SunDirection) => {
-    for (const tile of tiles.values()) {
-      const pos = tile.mesh.geometry.attributes.position as THREE.BufferAttribute;
-      tile.patches = tile.sources.map((s) => s.patch(sun));
-      tile.patches.forEach((patch, i) => {
-        if (!patch) return;
-        layPatch(patch, tile.sources[i].soft ? 1 / SHADE.softEdge : 1, ground).forEach(([x, y, z], k) => pos.setXYZ(i * 4 + k, x, y, z));
+  const lay = (tile: ShadeTile, sun: SunDirection) => {
+    const { position, color } = tile.mesh.geometry.attributes as Record<string, THREE.BufferAttribute>;
+    tile.patches = tile.sources.map((s) => s.patch(sun));
+    tile.patches.forEach((patch, i) => {
+      if (!patch) return;
+      const { soft, share } = tile.sources[i];
+      const strong = share(patch, day);
+      layPatch(patch, soft ? 1 / SHADE.softEdge : 1, ground).forEach(([x, y, z], k) => {
+        position.setXYZ(i * 4 + k, x, y, z);
+        color.setW(i * 4 + k, strong);
       });
-      pos.needsUpdate = true;
-      const first = tile.patches.findIndex(Boolean);
-      // A source without a patch keeps its corners on another one's, so the tile's sphere stays round what is drawn.
-      tile.patches.forEach((patch, i) => {
-        if (!patch) for (let k = 0; k < 4; k++) pos.copyAt(i * 4 + k, pos, Math.max(0, first) * 4);
-      });
-      tile.mesh.geometry.computeBoundingSphere();
-    }
+    });
+    // A source without a patch keeps its corners on another one's, so the tile's sphere stays round what is drawn.
+    const first = Math.max(0, tile.patches.findIndex(Boolean));
+    tile.patches.forEach((patch, i) => {
+      if (!patch) for (let k = 0; k < 4; k++) position.copyAt(i * 4 + k, position, first * 4);
+    });
+    position.needsUpdate = true;
+    color.needsUpdate = true;
+    tile.mesh.geometry.computeBoundingSphere();
   };
-  const choose = (sun: SunDirection, box: ShadowBox | null) => {
-    patchesDrawn = 0;
-    for (const tile of tiles.values()) {
-      const index = tile.mesh.geometry.index!;
-      let n = 0;
-      tile.patches.forEach((patch, i) => {
-        const s = tile.sources[i];
-        if (!patch || (s.sheds && CROWN_DENSITY[leafState(s.sheds, day)] < 0.5)) return;
-        if (box && inShadowBox(box, sun, patch.x, s.y, patch.z)) return;
-        for (const k of [0, 1, 2, 0, 2, 3]) index.setX(n++, i * 4 + k);
-      });
-      index.needsUpdate = true;
-      tile.mesh.geometry.setDrawRange(0, n);
-      tile.mesh.visible = n > 0;
-      patchesDrawn += n / 6;
-    }
+  const choose = (tile: ShadeTile, sun: SunDirection, box: ShadowBox | null) => {
+    const index = tile.mesh.geometry.index!;
+    let n = 0;
+    tile.patches.forEach((patch, i) => {
+      if (!patch || (box && inShadowBox(box, sun, patch.x, tile.sources[i].y, patch.z))) return;
+      for (const k of [0, 1, 2, 0, 2, 3]) index.setX(n++, i * 4 + k);
+    });
+    index.needsUpdate = true;
+    tile.mesh.geometry.setDrawRange(0, n);
+    tile.mesh.visible = n > 0;
+    chosen.set(tile, n / 6);
   };
 
   return {
     group,
     shade,
     update(dayOfYear, sun, sunlight, box) {
-      let again = false;
       if (dayOfYear !== day) {
         day = dayOfYear;
-        for (const { mesh, kind, shape } of seasonal) mesh.geometry = shape(kind, leafState(kind, day));
-        again = true;
+        for (const { mesh, kind } of seasonal) mesh.geometry = card(kind, leafState(kind, day));
+        laidFor.set(0, 0, 0); // every patch again, now or when shade next shows
       }
       const darkness = shadeStrength(sun, sunlight);
       shadeMat.opacity = darkness;
       shade.visible = darkness > 0.01;
       if (!shade.visible) return;
-      if (laidFor.dot(now.set(sun.x, sun.y, sun.z)) < SUN_STEP_COS) {
+      const same = laidFor.dot(now.set(sun.x, sun.y, sun.z));
+      const all = same < SUN_JUMP_COS;
+      if (all || (next >= list.length && same < SUN_STEP_COS)) {
         laidFor.copy(now);
-        layAll(sun);
-        again = true;
+        next = 0;
       }
+      const fresh = list.slice(next, all ? list.length : next + 1);
+      next += fresh.length;
+      for (const tile of fresh) lay(tile, sun);
       const moved = box ? Math.hypot(box.x - boxAt.x, box.z - boxAt.z) > BOX_STEP_M : boxWas !== false;
-      if (!again && !moved) return;
-      boxWas = box !== null;
-      if (box) boxAt.set(box.x, box.y, box.z);
-      choose(sun, box);
+      if (moved) {
+        boxWas = box !== null;
+        boxAt.set(box?.x ?? Infinity, 0, box?.z ?? 0);
+      }
+      for (const tile of moved ? list : fresh) choose(tile, sun, box);
     },
-    setSnow: (tintTo, amount) => void cardMat.color.setHex(0xffffff).lerp(tintTo, amount),
-    stats: () => ({ plants: plants.length, patches: [...tiles.values()].reduce((n, t) => n + t.sources.length, 0), patchesDrawn: shade.visible ? patchesDrawn : 0, darkness: shadeMat.opacity }),
+    setSnow: (tintTo, amount) => {
+      snowTint.value.copy(tintTo);
+      snow.value = amount;
+    },
+    stats: () => ({
+      plants: plants.length,
+      patches: list.reduce((n, t) => n + t.sources.length, 0),
+      patchesDrawn: shade.visible ? [...chosen.values()].reduce((a, n) => a + n, 0) : 0,
+      darkness: shadeMat.opacity,
+    }),
   };
 }

@@ -1,5 +1,5 @@
 /**
- * Trees, shrubs and the shade they throw, as data (docs/TECHNICAL.md §4.5). Three tables and the rules on them:
+ * Trees, shrubs and the shade they throw, as data (docs/TECHNICAL.md §4.5). The tables and the rules on them:
  *
  *   PLANT_KINDS     what a kind of plant is: its pictures by season, its height, its crown, what a source supports.
  *   STREET_TREES    the young trees in white guards, one row a tree.
@@ -8,11 +8,11 @@
  *
  * Who reads it: render/vegetationMesh.ts draws all of it, terrain.ts takes the guards and the plots as solid things, so
  * what is hit is what is seen. A new tree is a row here; a new kind is a row here and a picture in
- * tools/assets/foliage/build_atlas.py. Sources are in HISTORY.md (H-057, H-068, H-088 to H-091).
+ * tools/assets/foliage/build_atlas.py. Sources are in HISTORY.md (H-068, H-088 to H-091).
  *
  * Rules, held by tests/vegetation.test.mjs: nothing stands in a road, on a railway, in water, in a building or on a
  * footpath, the guarded street trees excepted; a street the sources show or leave bare has no street tree; leaf follows
- * the calendar; shade lies on the ground, away from the sun, and never twice.
+ * the calendar; shade lies on the ground, away from the sun, and not where the shadow map already throws a real shadow.
  *
  * Plain numbers: no DOM, no three.js, no import of terrain.ts (which imports this).
  */
@@ -38,8 +38,6 @@ export interface PlantKind {
   heightM: readonly [number, number];
   /** The part that throws the shade, as shares of the height: half its width, its lower and its upper end. */
   crown: { halfWidth: number; from: number; to: number };
-  /** Half the trunk's width at the foot, metres. */
-  trunkM: number;
   sourced: string;
   assumed: string;
 }
@@ -53,7 +51,6 @@ export const PLANT_KINDS = {
     calendar: SHEDS,
     heightM: [3.1, 3.9],
     crown: { halfWidth: 0.16, from: 0.53, to: 0.98 },
-    trunkM: 0.035,
     sourced: 'H-068: plane trees in white guards in Thames Street, planted in June 1914; bare in a picture printed on 23 July 1914.',
     assumed: 'Height (nursery trees a few months planted); the days on which the leaf changes.',
   },
@@ -61,7 +58,6 @@ export const PLANT_KINDS = {
     pictures: { leaf: 'pine' },
     heightM: [8, 11.5],
     crown: { halfWidth: 0.29, from: 0.16, to: 0.98 },
-    trunkM: 0.2,
     sourced: 'H-088: Pinus insignis among the trees planted on Arbor Day 1895; pines in the borough plantations in 1891.',
     assumed: 'Height after about twenty years on a windy cape.',
   },
@@ -69,7 +65,6 @@ export const PLANT_KINDS = {
     pictures: { leaf: 'macrocarpa' },
     heightM: [4.3, 5.8],
     crown: { halfWidth: 0.6, from: 0.2, to: 0.96 },
-    trunkM: 0.3,
     sourced: 'H-088: Cupressus macrocarpa among the trees planted on Arbor Day 1895.',
     assumed: 'Height; bent by the wind (MOOD.md 2.0b).',
   },
@@ -77,7 +72,6 @@ export const PLANT_KINDS = {
     pictures: { leaf: 'cypress' },
     heightM: [5.5, 8.5],
     crown: { halfWidth: 0.2, from: 0.03, to: 1 },
-    trunkM: 0.12,
     sourced: "H-088: Cupressus lawsoniana among the trees planted on Arbor Day 1895.",
     assumed: 'Height.',
   },
@@ -86,7 +80,6 @@ export const PLANT_KINDS = {
     calendar: SHEDS,
     heightM: [5, 7.5],
     crown: { halfWidth: 0.44, from: 0.24, to: 0.98 },
-    trunkM: 0.13,
     sourced: 'H-088: oak, ash, elm and sycamore among the trees planted on Arbor Day 1895.',
     assumed: 'One picture stands for all four; height.',
   },
@@ -94,15 +87,13 @@ export const PLANT_KINDS = {
     pictures: { leaf: 'cabbage-tree' },
     heightM: [4.8, 6.8],
     crown: { halfWidth: 0.2, from: 0.48, to: 0.98 },
-    trunkM: 0.13,
-    sourced: 'H-089: cabbage trees in the borough plantations in 1891; two in front of a house in a picture of 1913.',
+    sourced: 'H-089: cabbage trees in the borough plantations in 1891.',
     assumed: 'Height.',
   },
   'native-shrubs': {
     pictures: { leaf: 'native-shrubs' },
     heightM: [1.5, 2.3],
     crown: { halfWidth: 0.8, from: 0, to: 0.95 },
-    trunkM: 0,
     sourced: 'H-090: the bank below Itchen Street planted with 82 varieties of native shrubs by August 1910.',
     assumed: 'Which shrubs; their size after four years or more.',
   },
@@ -110,7 +101,6 @@ export const PLANT_KINDS = {
     pictures: { leaf: 'flax' },
     heightM: [1.2, 1.8],
     crown: { halfWidth: 0.6, from: 0, to: 0.8 },
-    trunkM: 0,
     sourced: 'H-090, as native-shrubs.',
     assumed: 'That flax was one of the 82.',
   },
@@ -131,7 +121,7 @@ export function pictureOf(kind: PlantKindId, state: LeafState): FoliagePicture {
   return p[state] ?? p.leaf;
 }
 
-/** The share of the sun a crown keeps out: a few leaves gone in autumn, twigs only in winter. */
+/** How dark a tree's patch is, as a share of a full crown's: fewer leaves in autumn, twigs only in winter. */
 export const CROWN_DENSITY: Record<LeafState, number> = { leaf: 1, autumn: 0.75, bare: 0.18 };
 
 /**
@@ -152,6 +142,8 @@ export interface Plant {
   x: number;
   z: number;
   heightM: number;
+  /** Width against its picture's; negative: the picture is mirrored. So two of a kind side by side are not twins. */
+  wide: number;
   /** Plants near each other, drawn as one piece and left out as one when out of view. */
   site: string;
 }
@@ -164,31 +156,37 @@ function chance(seed: number): () => number {
     return ((s ^ (s >>> 13)) >>> 0) / 4294967296;
   };
 }
+/** Up to an eighth wider or narrower, about every other one mirrored: fixed by the place, so it never changes. */
+function widthAt(x: number, z: number): number {
+  const rand = chance(Math.round(x * 10) * 8191 + Math.round(z * 10));
+  return (0.88 + 0.24 * rand()) * (rand() < 0.5 ? 1 : -1);
+}
+
 const between = ([lo, hi]: readonly [number, number], t: number) => lo + (hi - lo) * t;
 
 /**
- * The guarded trees (H-068). In the picture of July 1914 they stand in rows in the roadway, down the middle and to one side,
- * of a street two chains wide. The game's Thames Street is 15 m wide (A-031), so here they stand at both kerbs, clear of the
+ * The guarded trees (H-068). In the picture of July 1914 they stand in two lines in the roadway of a street two chains wide. The game's Thames Street is 15 m wide (A-031), so here they stand at both kerbs, clear of the
  * traffic: that is licence, and so is every distance between them. They run from the south end past the Post Office and on
  * north, because in June 1914 lamps were asked for "between the trees" from the Post Office to Ribble Street (H-064). They stop short
- * of the corner at the north end, where every cart and race car turns.
+ * of the corner at the north end, where every cart and race car turns, and none stands under a shop's verandah (shopfrontPlan.ts).
  * Harbour Street had such trees in the game until 25 Dec 2026: no source shows a tree there.
  */
 const GUARD_WEST_X = -112.1;
 const GUARD_EAST_X = -95.9;
-const GUARD_ROWS: readonly { site: string; z: readonly number[] }[] = [
-  { site: 'thames-north', z: [-116, -94, -84] },
-  { site: 'thames-post-office', z: [-56, -42, -28, -14] },
-  { site: 'thames-south', z: [16, 30, 44, 58, 72, 86] },
+const GUARD_ROWS: readonly { site: string; west: readonly number[]; east: readonly number[] }[] = [
+  { site: 'thames-north', west: [-116, -94, -84], east: [-116, -94, -84] },
+  { site: 'thames-post-office', west: [-56, -42, -28, -14], east: [-56, -42] },
+  { site: 'thames-south', west: [16, 28.5, 44, 58, 73, 86], east: [16, 30, 45, 55, 65.5, 86] },
 ];
 export interface StreetTree {
   x: number;
   z: number;
   site: string;
 }
-export const STREET_TREES: readonly StreetTree[] = GUARD_ROWS.flatMap(({ site, z }) =>
-  [GUARD_WEST_X, GUARD_EAST_X].flatMap((x) => z.map((zz) => ({ x, z: zz, site }))),
-);
+export const STREET_TREES: readonly StreetTree[] = GUARD_ROWS.flatMap(({ site, west, east }) => [
+  ...west.map((z) => ({ x: GUARD_WEST_X, z, site })),
+  ...east.map((z) => ({ x: GUARD_EAST_X, z, site })),
+]);
 /** The guard: four battens that lean in towards the top, with rails between (H-068). Metres. */
 export const TREE_GUARD = { baseHalf: 0.34, topHalf: 0.22, heightM: 1.75, battenM: 0.06, railsAt: [0.62, 1.55], railM: 0.07, radius: 0.53 } as const;
 
@@ -275,12 +273,12 @@ function pick(mix: Partial<Record<PlantKindId, number>>, t: number): PlantKindId
 }
 
 /** A plot's plants: a grid of `spacingM`, each moved up to a third of it, none nearer the fence than PLOT_INSET_M. */
-export function plotPlants(plot: PlantedPlot): Plant[] {
+export function plotPlants(plot: PlantedPlot): Omit<Plant, 'wide'>[] {
   const rand = chance([...plot.id].reduce((n, c) => n * 31 + c.charCodeAt(0), 7) >>> 0);
   const nx = Math.floor((plot.maxX - plot.minX - 2 * PLOT_INSET_M) / plot.spacingM);
   const nz = Math.floor((plot.maxZ - plot.minZ - 2 * PLOT_INSET_M) / plot.spacingM);
   const [cx, cz] = [(plot.minX + plot.maxX) / 2, (plot.minZ + plot.maxZ) / 2];
-  const out: Plant[] = [];
+  const out: Omit<Plant, 'wide'>[] = [];
   for (let i = 0; i <= nx; i++) {
     for (let j = 0; j <= nz; j++) {
       const outer = i === 0 || j === 0 || i === nx || j === nz;
@@ -304,13 +302,13 @@ let cached: readonly Plant[] | null = null;
 export function allPlants(): readonly Plant[] {
   if (cached) return cached;
   const rand = chance(1914);
-  const at = (kind: PlantKindId, x: number, z: number, site: string): Plant => ({ kind, x, z, site, heightM: between(PLANT_KINDS[kind].heightM, rand()) });
+  const at = (kind: PlantKindId, x: number, z: number, site: string): Omit<Plant, 'wide'> => ({ kind, x, z, site, heightM: between(PLANT_KINDS[kind].heightM, rand()) });
   cached = [
     ...STREET_TREES.map((t) => at('young-plane', t.x, t.z, t.site)),
     ...PLANTED_PLOTS.flatMap(plotPlants),
     ...SINGLE_TREES.map((t) => at(t.kind, t.x, t.z, t.z > 80 ? (t.x < 0 && t.x > -100 ? 'cape-singles' : t.x > 0 ? 'cape-east' : 'severn-south') : t.x < -160 ? 'severn-north' : 'north')),
     ...SHELTER_BELTS.flatMap((b) => b.places.map(([x, z]) => at('macrocarpa', x, z, b.site))),
-  ];
+  ].map((p) => ({ ...p, wide: widthAt(p.x, p.z) }));
   return cached;
 }
 
@@ -367,8 +365,20 @@ export function crownShade(plant: Plant, sun: SunDirection): ShadePatch {
   const { perM, dirX, dirZ } = shadowReach(sun);
   const middle = ((crown.from + crown.to) / 2) * plant.heightM * perM;
   const half = ((crown.to - crown.from) / 2) * plant.heightM * perM;
-  const halfWidth = crown.halfWidth * plant.heightM;
+  const halfWidth = crown.halfWidth * plant.heightM * Math.abs(plant.wide);
   return { x: plant.x + dirX * middle, z: plant.z + dirZ * middle, dirX, dirZ, halfLength: Math.hypot(halfWidth, half), halfWidth };
+}
+
+const PLOT_SPACING = new Map(PLANTED_PLOTS.map((p) => [p.id, p.spacingM]));
+/**
+ * How strong a plant's patch is, 0 to 1. Patches of a planted plot lie over each other, several deep when the sun is low, and each
+ * darkens what is under it. The sun can be kept out only once, so each is made weaker by as much as they overlap on average:
+ * with m layers on a spot on average, a share 1 - e^-m of the ground is in shade.
+ */
+export function patchShare(plant: Plant, patch: ShadePatch, state: LeafState): number {
+  const spacing = PLOT_SPACING.get(plant.site);
+  const layers = spacing ? (Math.PI * patch.halfLength * patch.halfWidth) / spacing ** 2 : 0;
+  return CROWN_DENSITY[state] * (layers > 0.01 ? (1 - Math.exp(-layers)) / layers : 1);
 }
 
 /** A verandah roof over a footpath: the wall it hangs on, the way it faces (one of the four winds) and how far it comes out. */
@@ -383,6 +393,17 @@ export interface VerandahRoof {
   depthM: number;
   /** Underside above the footpath, at the middle of its depth. */
   heightM: number;
+}
+
+/** Widest piece of one verandah's shade, metres. A long roof is laid in pieces, so the edge of the shadow map cuts it within half of one. */
+export const ROOF_PIECE_M = 3;
+export function roofPieces(roof: VerandahRoof): VerandahRoof[] {
+  const n = Math.ceil(roof.widthM / ROOF_PIECE_M);
+  const widthM = roof.widthM / n;
+  return Array.from({ length: n }, (_, i) => {
+    const along = (i + 0.5) * widthM - roof.widthM / 2;
+    return { ...roof, widthM, x: roof.x + Math.abs(roof.outZ) * along, z: roof.z + Math.abs(roof.outX) * along };
+  });
 }
 
 /**

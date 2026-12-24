@@ -4528,7 +4528,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const trunkMat = track(new THREE.MeshStandardMaterial({ color: 0x4e3e2d, roughness: 0.92 }));
   const whitePaintMat = track(new THREE.MeshStandardMaterial({ color: 0xede6d8, roughness: 0.78 }));
   const vegetation = buildVegetation({
-    track, atlas: textures.foliage, whitePaint: whitePaintMat, timber: trunkMat, roofs: verandahRoofs, ground: getRenderedGroundHeight,
+    track, atlas: textures.foliage, whitePaint: whitePaintMat, roofs: verandahRoofs, ground: getRenderedGroundHeight,
   });
   group.add(vegetation.group);
   tagKind(group, 'trees');
@@ -4900,7 +4900,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       ironRoofMat.color.copy(cNormalRoof).lerp(cSnowRoof, snowClamped * 0.85);
       redOxideRoofMat.color.copy(cNormalRedOxideRoof).lerp(cSnowRoof, snowClamped * 0.85);
       tuftMat.color.setHex(0x6b6f3d).lerp(cSnowTerrain, snowClamped * 0.72);
-      vegetation.setSnow(cSnowTerrain, snowClamped * 0.5);
+      vegetation.setSnow(cSnowTerrain, snowClamped * 0.8);
       const tSec = lastElapsedSec;
       const gasFlicker = 0.94 + 0.06 * Math.sin(tSec * 5.7) * Math.cos(tSec * 3.1);
       const gasFactor =

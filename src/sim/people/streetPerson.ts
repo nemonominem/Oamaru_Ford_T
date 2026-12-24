@@ -49,7 +49,7 @@ const SHADOW = { outlineErrorM: 0.033, hiddenRadiusM: 0.05 };
 const FAR = [
   { outlineErrorM: 0.008, hiddenRadiusM: 0.012 },
   { outlineErrorM: 0.018, hiddenRadiusM: 0.035 },
-  { outlineErrorM: 0.03, hiddenRadiusM: 0.055 },
+  { outlineErrorM: 0.02, hiddenRadiusM: 0.04 },
 ];
 /** Seconds between poses by distance from the player: a figure further off than this moves less than a pixel in between. */
 const poseEvery = (d: number) => (d < 45 ? 0 : d < 110 ? 1 / 30 : 1 / 10);

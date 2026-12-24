@@ -86,7 +86,7 @@ test('C-122: posts stand on the kerb, off the walkers\' lines and outside the ca
   // Car spots from the C-123 smoke step (tests/smoke.mjs): the car pulled up on the east footpath, yaw 0 (facing +z).
   const carSpots = [
     { name: 'mrs-kensington-pickup', x: -95.4, z: -18.3 },
-    { name: 'thames-tree-guard', x: -95.3, z: -26.6 },
+    { name: 'thames-tree-guard', x: -95.3, z: 31.4 },
   ];
   const walkerLines = [-95.2, -95.55, -112.8]; // footpath walker x lines in oamaruTraffic.ts
   const half = VERANDA.postSizeM * 0.5;

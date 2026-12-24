@@ -9,10 +9,13 @@ const { FOLIAGE_ATLAS, FOLIAGE_CELLS } = await import('../src/sim/foliageCells.t
 const t = await import('../src/sim/terrain.ts');
 const { KEEPER_HUT, isNearAnyTrack } = await import('../src/sim/railway.ts');
 const { TROOPERS_MEMORIAL } = await import('../src/sim/troopersMemorial.ts');
+const { layoutShopfronts } = await import('../src/sim/shopfrontPlan.ts');
 const { sunWorldDirection, solarPosition } = await import('../src/sim/render/lightingTable.ts');
 
 const plants = v.allPlants();
 const free = plants.filter((p) => p.kind !== 'young-plane');
+/** Half the width of a plant's crown, metres. */
+const PLANT_WIDTH = (p) => v.PLANT_KINDS[p.kind].crown.halfWidth * p.heightM * Math.abs(p.wide);
 const name = (p) => `${p.kind} at ${p.x.toFixed(1)}, ${p.z.toFixed(1)} (${p.site})`;
 const sunAt = (day, hour) => sunWorldDirection(solarPosition(day, hour));
 
@@ -66,6 +69,16 @@ test('street trees: young planes in Thames Street only, on the footpath, clear o
     }
     for (const b of [KEEPER_HUT, TROOPERS_MEMORIAL]) assert.ok(Math.max(Math.abs(p.x - b.x), Math.abs(p.z - b.z)) > b.half + 1.5, name(p));
   }
+  for (const p of planes) {
+    for (const l of layoutShopfronts()) {
+      if (Math.abs(l.frontX - p.x) > 6) continue;
+      const beside = Math.max(l.body.zMin - p.z, p.z - l.body.zMax);
+      assert.ok(beside > PLANT_WIDTH(p), `${name(p)}: ${beside.toFixed(2)} m from the verandah at z ${l.body.zMin} to ${l.body.zMax}`);
+    }
+  }
+  // The guard's round body reaches its corners, battens included, and not much further.
+  const corner = Math.SQRT2 * (v.TREE_GUARD.baseHalf + v.TREE_GUARD.battenM / 2);
+  assert.ok(v.TREE_GUARD.radius >= corner - 0.005 && v.TREE_GUARD.radius < corner + 0.1, `guard ${v.TREE_GUARD.radius} m, corners at ${corner.toFixed(3)} m`);
   // Every other street is bare: nothing else stands within 3 m of a carriageway.
   for (const p of free) {
     for (const r of t.ROAD_RIBBON_SPECS) {
@@ -76,7 +89,8 @@ test('street trees: young planes in Thames Street only, on the footpath, clear o
 });
 
 test('leaf follows the southern calendar, and evergreens keep theirs', () => {
-  const expected = { 45: 'leaf', 110: 'autumn', 173: 'bare', 230: 'bare', 300: 'leaf', 1: 'leaf', 365: 'leaf' };
+  // 1 April, 1 May, 1 June, 23 July (the picture of 1914), 15 September, 15 October.
+  const expected = { 1: 'leaf', 45: 'leaf', 91: 'leaf', 121: 'autumn', 152: 'bare', 204: 'bare', 258: 'bare', 288: 'leaf', 365: 'leaf' };
   for (const [day, state] of Object.entries(expected)) {
     assert.equal(v.leafState('young-plane', Number(day)), state, `plane on day ${day}`);
     assert.equal(v.leafState('pine', Number(day)), 'leaf', `pine on day ${day}`);
@@ -116,7 +130,7 @@ test('the shade of a crown is the outline of its shadow on level ground', () => 
       for (let a = 0; a < 48; a++) {
         for (let b = 0; b <= 24; b++) {
           const lat = (b / 24 - 0.5) * Math.PI;
-          const r = crown.halfWidth * p.heightM * Math.cos(lat);
+          const r = PLANT_WIDTH(p) * Math.cos(lat);
           const h = p.heightM * ((crown.from + crown.to) / 2 + ((crown.to - crown.from) / 2) * Math.sin(lat));
           const x = p.x + Math.cos((a / 48) * 2 * Math.PI) * r - (sun.x / sun.y) * h - s.x;
           const z = p.z + Math.sin((a / 48) * 2 * Math.PI) * r - (sun.z / sun.y) * h - s.z;
@@ -130,6 +144,53 @@ test('the shade of a crown is the outline of its shadow on level ground', () => 
   }
   const noon = v.crownShade(plants[0], sunAt(173, 12));
   assert.ok(noon.z > plants[0].z, 'at noon the sun stands in the north: shade falls south');
+});
+
+test('neighbours are not twins: widths differ, about half the pictures are mirrored', () => {
+  for (const site of new Set(plants.map((p) => p.site))) {
+    const own = plants.filter((p) => p.site === site);
+    for (const p of own) assert.ok(Math.abs(p.wide) >= 0.88 && Math.abs(p.wide) <= 1.12, name(p));
+    if (own.length >= 9) {
+      const share = own.filter((p) => p.wide < 0).length / own.length;
+      assert.ok(share > 0.2 && share < 0.8, `${site}: ${share.toFixed(2)} mirrored`);
+    }
+  }
+});
+
+test('patches of a plot lie over each other, but the ground gets no darker than in one full shade, on average', () => {
+  for (const [day, hour] of [[45, 9], [45, 13], [45, 17], [173, 12]]) {
+    const sun = sunAt(day, hour);
+    for (const id of ['cape-west', 'cape-middle']) {
+      const plot = v.PLANTED_PLOTS.find((q) => q.id === id);
+      const laid = plants.filter((p) => p.site === id).map((p) => { const s = v.crownShade(p, sun); return { s, share: v.patchShare(p, s, 'leaf') }; });
+      let sum = 0;
+      let n = 0;
+      let deepest = 0;
+      for (let x = plot.minX + 8; x < plot.maxX - 8; x++) {
+        for (let z = plot.minZ + 8; z < plot.maxZ - 8; z++) {
+          let dark = 0;
+          for (const { s, share } of laid) {
+            const [dx, dz] = [x - s.x, z - s.z];
+            if (((dx * s.dirX + dz * s.dirZ) / s.halfLength) ** 2 + ((dz * s.dirX - dx * s.dirZ) / s.halfWidth) ** 2 < 1) dark += share;
+          }
+          sum += dark;
+          n++;
+          deepest = Math.max(deepest, dark);
+        }
+      }
+      assert.ok(sum / n < 1, `${id} day ${day} at ${hour}: ${(sum / n).toFixed(2)} of a full shade on average`);
+      assert.ok(deepest < 2.6, `${id} day ${day} at ${hour}: ${deepest.toFixed(2)} full shades on one spot`);
+    }
+  }
+  const lone = plants.find((p) => p.kind === 'young-plane');
+  const patch = v.crownShade(lone, sunAt(45, 13));
+  assert.equal(v.patchShare(lone, patch, 'leaf'), 1);
+  assert.ok(v.patchShare(lone, patch, 'bare') < 0.3 && v.patchShare(lone, patch, 'autumn') < 1);
+});
+
+test('a patch darkens the ground as the shadow map does: to about 0.66, 0.75 and 0.82 of sunlit road in red, green and blue', () => {
+  const { darkness, tint } = v.SHADE;
+  [0.66, 0.75, 0.82].forEach((want, i) => assert.ok(Math.abs(1 - darkness + darkness * tint[i] - want) < 0.02, `channel ${i}`));
 });
 
 test('shade comes and goes with the sun: none at night or under rain, most at noon', () => {
@@ -152,12 +213,25 @@ test('verandah shade is the roof moved away from the sun, and never behind the w
   assert.ok(Math.abs(aside.z + 3) < 1e-9 && Math.abs(aside.x - 1.5) < 1e-9, 'sun from the south: moved north');
 });
 
+test('a long verandah is laid in pieces that cover it exactly', () => {
+  for (const [outX, outZ] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const roof = { x: 7, z: -3, outX, outZ, widthM: 11, depthM: 3, heightM: 3 };
+    const pieces = v.roofPieces(roof);
+    const along = pieces.map((p) => (outX ? p.z - roof.z : p.x - roof.x)).sort((a, b) => a - b);
+    assert.ok(pieces.every((p) => p.widthM <= v.ROOF_PIECE_M && (outX ? p.x === roof.x : p.z === roof.z)));
+    assert.ok(Math.abs(along[0] - pieces[0].widthM / 2 + 5.5) < 1e-9 && Math.abs(along.at(-1) + pieces[0].widthM / 2 - 5.5) < 1e-9);
+    for (let i = 1; i < along.length; i++) assert.ok(Math.abs(along[i] - along[i - 1] - pieces[0].widthM) < 1e-9);
+  }
+});
+
 test('patches lie on the ground: never under it, and off it by no more than a kerb', () => {
   const ground = t.getRenderedGroundHeight;
   let worst = 0;
   for (const sun of [sunAt(45, 9), sunAt(45, 13), sunAt(173, 12)]) {
-    for (const p of plants) {
-      const s = v.crownShade(p, sun);
+    const roofs = layoutShopfronts().map((l) => ({ x: l.frontX, z: (l.body.zMin + l.body.zMax) / 2, outX: l.outward, outZ: 0, widthM: l.body.zMax - l.body.zMin, depthM: Math.abs(l.verandaEdgeX - l.frontX), heightM: 3.5 }));
+    const all = [...plants.map((p) => [name(p), v.crownShade(p, sun)]), ...roofs.flatMap(v.roofPieces).map((r) => [`verandah at ${r.x}, ${r.z}`, v.verandahShade(r, sun)])];
+    for (const [what, s] of all) {
+      if (!s) continue;
       const c = v.layPatch(s, 1, ground);
       for (let a = 0; a <= 8; a++) {
         for (let b = 0; b <= 8; b++) {
@@ -165,13 +239,13 @@ test('patches lie on the ground: never under it, and off it by no more than a ke
           const mix = (k) => (1 - u) * ((1 - w) * c[0][k] + w * c[1][k]) + u * ((1 - w) * c[3][k] + w * c[2][k]);
           const over = mix(1) - ground(mix(0), mix(2));
           // A road's edge or a pothole between two looked-at points may cut in by a few centimetres.
-          assert.ok(over > -0.06, `${name(p)}: ${(-over * 100).toFixed(1)} cm under the ground`);
+          assert.ok(over > -0.06, `${what}: ${(-over * 100).toFixed(1)} cm under the ground`);
           if (Math.hypot(u - 0.5, w - 0.5) < 0.5) worst = Math.max(worst, over);
         }
       }
     }
   }
-  assert.ok(worst < 0.6, `off the ground by up to ${worst.toFixed(2)} m`);
+  assert.ok(worst < 0.3, `off the ground by up to ${worst.toFixed(2)} m`);
 });
 
 test('no spot is shaded twice: the box test agrees with the shadow camera', () => {
@@ -182,6 +256,14 @@ test('no spot is shaded twice: the box test agrees with the shadow camera', () =
   // Straight across the sun the edge is exactly half a side away.
   const flat = Math.hypot(sun.x, sun.z);
   const [ax, az] = [sun.z / flat, -sun.x / flat];
+  // Up and down as the sun sees it: a step along the shadow counts by the sine of the sun's height.
+  const [bx, bz] = [-sun.x / flat, -sun.z / flat];
+  const reach = 28 / sun.y;
+  assert.ok(v.inShadowBox(box, sun, -100 + bx * reach * 0.6, 1, bz * reach * 0.6));
+  assert.ok(!v.inShadowBox({ ...box, toSun: 1000, fromSun: 1000 }, sun, -100 + bx * reach * 1.02, 1, bz * reach * 1.02));
+  // Too deep, or too near the sun.
+  const at = (m) => [-100 + sun.x * m, 1 + sun.y * m, sun.z * m];
+  assert.ok(v.inShadowBox(box, sun, ...at(44)) && !v.inShadowBox(box, sun, ...at(46)) && v.inShadowBox(box, sun, ...at(-24)) && !v.inShadowBox(box, sun, ...at(-26)));
   assert.ok(v.inShadowBox(box, sun, -100 + ax * 27.9, 1, az * 27.9) && !v.inShadowBox(box, sun, -100 + ax * 28.1, 1, az * 28.1));
 });
 
