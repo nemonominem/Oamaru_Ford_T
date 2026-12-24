@@ -17,6 +17,8 @@ import {
   getDrivingBindings,
 } from '../sim/controlSchemes';
 import type { ControlMode } from '../sim/types';
+import { CONTROL_MODE_TABS, INPUT_DEVICE_TABS } from '../components/controlTabs';
+import { FolderTabs } from '../components/FolderTabs';
 import {
   HELP_TOPICS,
   HELP_TOPICS_BY_ID,
@@ -69,40 +71,25 @@ const LiveControlsTables: React.FC<{
       data-testid="help-live-controls-tables"
       className="my-3 rounded-xl border border-[#D4A656]/30 bg-white/4 p-3.5 space-y-3"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div role="group" aria-label="Binding device" className="flex flex-wrap gap-1.5">
-          {(['keyboard', 'touch', 'gamepad'] as const).map((dev) => (
-            <button
-              key={dev}
-              type="button"
-              onClick={() => setDevice(dev)}
-              className={`min-h-[44px] rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                device === dev
-                  ? 'bg-[#D4A656] text-[#17130E]'
-                  : 'border border-white/15 bg-white/6 text-[#DFD5C5] hover:bg-white/12'
-              }`}
-            >
-              {getDeviceDisplayName(dev)}
-            </button>
-          ))}
-        </div>
-
-        <div role="group" aria-label="Driving scheme" className="flex flex-wrap gap-1.5">
-          {(['standard', 'authentic'] as const).map((mode) => (
-            <button
-              key={mode}
-              type="button"
-              onClick={() => setScheme(mode)}
-              className={`min-h-[44px] rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                scheme === mode
-                  ? 'bg-[#D4A656] text-[#17130E]'
-                  : 'border border-white/15 bg-white/6 text-[#DFD5C5] hover:bg-white/12'
-              }`}
-            >
-              {CONTROL_SCHEME_META[mode].label}
-            </button>
-          ))}
-        </div>
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+        <FolderTabs
+          layout="hug"
+          ariaLabel="Binding device"
+          testId="help-device-tabs"
+          surface="#1F1D1A"
+          active={device}
+          onChange={setDevice}
+          tabs={INPUT_DEVICE_TABS}
+        />
+        <FolderTabs
+          layout="hug"
+          ariaLabel="Driving scheme"
+          testId="help-mode-tabs"
+          surface="#1F1D1A"
+          active={scheme}
+          onChange={setScheme}
+          tabs={CONTROL_MODE_TABS}
+        />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -513,7 +500,7 @@ export const HelpOverlay: React.FC<HelpOverlayProps> = ({
           <div className="flex items-center gap-2 min-w-0">
             <BookOpen className="h-4 w-4 text-[#E8C073] shrink-0" />
             <div className="min-w-0">
-              <div className="font-mono-tabular text-[10px] uppercase tracking-wider text-[#E8C073]">
+              <div className="font-mono-tabular text-[11px] uppercase tracking-wider text-[#E8C073]">
                 Help Manual · Paused
               </div>
               <h2 className="font-display text-sm sm:text-base font-semibold text-[#F6F1E7] truncate">

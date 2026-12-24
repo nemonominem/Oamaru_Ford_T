@@ -62,6 +62,7 @@ import {
   formatControlSchemeSummary,
 } from '../sim/controlSchemes';
 import { CircuitMapSvg, MinimapSharedData } from './MinimapOverlay';
+import { FolderTabs, type FolderTabItem } from './FolderTabs';
 import type { RecordingStatusState } from './OamaruViewport';
 import { APP_VERSION, GITHUB_REPO_URL } from './StartShieldModal';
 import { SettingHelpId, getSettingHelp } from '../help/settingsSchema';
@@ -246,7 +247,7 @@ const SettingTooltipPopover: React.FC<{ activeHint: ActiveSettingHint | null }> 
       }}
       className="pointer-events-none fixed z-[70] rounded-xl border border-[#D4A656]/65 bg-[#14110D]/96 px-3 py-2 text-xs shadow-2xl"
     >
-      <div className="text-[10px] font-semibold uppercase tracking-wider text-[#E8C073]">
+      <div className="text-[11px] font-semibold uppercase tracking-wider text-[#E8C073]">
         {entry.label}
       </div>
       <div className="mt-0.5 leading-snug text-[#F6F1E7]">{entry.hint}</div>
@@ -257,6 +258,14 @@ const SettingTooltipPopover: React.FC<{ activeHint: ActiveSettingHint | null }> 
 
 export type WorkshopTab = 'journal' | 'driving' | 'camera' | 'world' | 'settings';
 type JournalSubTab = 'map' | 'passengers' | 'errands' | 'buildings' | 'milestones';
+
+const WORKSHOP_TABS: readonly FolderTabItem<WorkshopTab>[] = [
+  { id: 'journal', label: 'Journal', icon: Compass, testId: 'workshop-tab-journal' },
+  { id: 'driving', label: 'Driving', icon: Sliders, testId: 'workshop-tab-driving' },
+  { id: 'camera', label: 'Camera', icon: Camera, testId: 'workshop-tab-camera' },
+  { id: 'world', label: 'World', icon: Sun, testId: 'workshop-tab-world' },
+  { id: 'settings', label: 'Settings', icon: Settings, testId: 'workshop-tab-settings' },
+];
 
 interface WorkshopSheetProps {
   open: boolean;
@@ -578,43 +587,15 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
           </div>
         </div>
 
-        {/* Five Purpose-Driven Workshop Tabs (icon-only < 640 px to fit 375 px without horizontal scroll) */}
-        <div
-          role="tablist"
-          aria-label="Workshop sections"
-          className="grid grid-cols-5 gap-1 border-b border-white/10 bg-[#13110e] px-2.5 sm:px-4 py-2"
-        >
-          {(
-            [
-              { id: 'journal', label: 'Journal', icon: Compass },
-              { id: 'driving', label: 'Driving', icon: Sliders },
-              { id: 'camera', label: 'Camera', icon: Camera },
-              { id: 'world', label: 'World', icon: Sun },
-              { id: 'settings', label: 'Settings', icon: Settings },
-            ] as const
-          ).map(({ id, label, icon: Icon }) => {
-            const active = activeTab === id;
-            return (
-              <button
-                key={id}
-                role="tab"
-                aria-selected={active}
-                aria-label={label}
-                title={label}
-                data-testid={`workshop-tab-${id}`}
-                type="button"
-                onClick={() => onTabChange(id)}
-                className={`flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-lg px-1.5 sm:px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                  active
-                    ? 'bg-[#D4A656] text-[#17130E]'
-                    : 'bg-white/6 text-[#CFC5B4] hover:bg-white/12 hover:text-white'
-                }`}
-              >
-                <Icon className="h-4 w-4 sm:h-3.5 sm:w-3.5 shrink-0" />
-                <span className="sr-only sm:not-sr-only sm:inline truncate">{label}</span>
-              </button>
-            );
-          })}
+        {/* Five purpose-driven tabs: folder tabs with the name always shown (icon above the name on a phone) */}
+        <div className="bg-[#13110e] px-2.5 sm:px-4 pt-2">
+          <FolderTabs
+            ariaLabel="Workshop sections"
+            testId="workshop-tabs"
+            active={activeTab}
+            onChange={onTabChange}
+            tabs={WORKSHOP_TABS}
+          />
         </div>
 
         {/* Main Tab Content */}
@@ -626,32 +607,19 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
         >
           {activeTab === 'journal' && (
             <div className="space-y-4">
-              <div className="flex flex-wrap gap-1.5">
-                {(
-                  [
-                    { id: 'map', label: 'Circuit Map', icon: MapIcon },
-                    { id: 'passengers', label: `Passengers (${PASSENGERS.length})`, icon: Users },
-                    { id: 'errands', label: `Errands (${OAMARU_ERRANDS.length})`, icon: Briefcase },
-                    { id: 'buildings', label: `Buildings (${OAMARU_HISTORICAL_BUILDINGS.length})`, icon: LandmarkIcon },
-                    { id: 'milestones', label: `Milestones (${unlockedCount}/${OAMARU_ACHIEVEMENTS.length})`, icon: Award },
-                  ] as const
-                ).map(({ id, label, icon: Icon }) => (
-                  <button
-                    key={id}
-                    type="button"
-                    data-testid={`journal-sub-${id}`}
-                    onClick={() => setJournalSub(id)}
-                    className={`flex min-h-[44px] items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium cursor-pointer transition-colors ${
-                      journalSub === id
-                        ? 'border-[#D4A656]/70 bg-[#D4A656]/20 text-[#E8C073]'
-                        : 'border-white/12 bg-white/5 text-[#CFC5B4] hover:bg-white/10'
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                    <span>{label}</span>
-                  </button>
-                ))}
-              </div>
+              <FolderTabs
+                ariaLabel="Journal pages"
+                testId="journal-tabs"
+                active={journalSub}
+                onChange={setJournalSub}
+                tabs={[
+                  { id: 'map', label: 'Map', icon: MapIcon, testId: 'journal-sub-map' },
+                  { id: 'passengers', label: 'Passengers', badge: `${PASSENGERS.length}`, icon: Users, testId: 'journal-sub-passengers' },
+                  { id: 'errands', label: 'Errands', badge: `${OAMARU_ERRANDS.length}`, icon: Briefcase, testId: 'journal-sub-errands' },
+                  { id: 'buildings', label: 'Buildings', badge: `${OAMARU_HISTORICAL_BUILDINGS.length}`, icon: LandmarkIcon, testId: 'journal-sub-buildings' },
+                  { id: 'milestones', label: 'Milestones', badge: `${unlockedCount}/${OAMARU_ACHIEVEMENTS.length}`, icon: Award, testId: 'journal-sub-milestones' },
+                ]}
+              />
 
               {journalSub === 'map' && (
                 <div className="grid gap-4 sm:grid-cols-[240px,1fr] items-start">
@@ -724,7 +692,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                             <div className="flex items-center gap-2 text-xs font-semibold text-[#F6F1E7]">
                               <span>{p.name}</span>
                               {p.allowedInRace && (
-                                <span className="rounded bg-[#D4A656]/22 px-1.5 py-0.5 text-[10px] text-[#E8C073]">
+                                <span className="rounded bg-[#D4A656]/22 px-1.5 py-0.5 text-[11px] text-[#E8C073]">
                                   Race Legal
                                 </span>
                               )}
@@ -760,7 +728,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                           <h3 className="font-display text-base font-semibold text-[#F6F1E7]">
                             {activeErrand.title}
                           </h3>
-                          <span className="rounded bg-[#D4A656]/22 px-1.5 py-0.5 text-[10px] font-semibold text-[#E8C073]">
+                          <span className="rounded bg-[#D4A656]/22 px-1.5 py-0.5 text-[11px] font-semibold text-[#E8C073]">
                             {errandState.phase === 'to-pickup'
                               ? 'To Pickup'
                               : errandState.phase === 'to-dropoff'
@@ -863,13 +831,13 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                                 {isCurrent && (
                                   <span
                                     data-testid={`errand-current-badge-${errand.id}`}
-                                    className="rounded bg-[#D4A656] px-1.5 py-0.5 text-[10px] font-semibold text-[#17130E]"
+                                    className="rounded bg-[#D4A656] px-1.5 py-0.5 text-[11px] font-semibold text-[#17130E]"
                                   >
                                     {isActiveJob ? 'Current' : 'Selected'}
                                   </span>
                                 )}
                                 {doneCount > 0 && (
-                                  <span className="font-mono-tabular text-[10px] text-[#9ee0af]">
+                                  <span className="font-mono-tabular text-[11px] text-[#9ee0af]">
                                     Done ×{doneCount}
                                   </span>
                                 )}
@@ -945,11 +913,11 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                         </span>
                         <div>
                           <div className="text-xs font-semibold text-[#F6F1E7]">
-                            {ach.title} <span className="text-[10px] text-[#9E9280]">· {ach.yearTag}</span>
+                            {ach.title} <span className="text-[11px] text-[#9E9280]">· {ach.yearTag}</span>
                           </div>
                           <p className="text-[11px] text-[#CFC5B4]">{ach.subtitle}</p>
                           {isEarned && (
-                            <p className="mt-0.5 font-mono-tabular text-[10px] text-[#9ee0af]">
+                            <p className="mt-0.5 font-mono-tabular text-[11px] text-[#9ee0af]">
                               Earned {new Date(earnedAt).toLocaleDateString()}
                             </p>
                           )}

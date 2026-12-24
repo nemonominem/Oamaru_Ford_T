@@ -51,7 +51,10 @@ async function measureTabs(page, size, where, listSelector) {
     const ls = getComputedStyle(list);
     return { tabs, baseline: px(ls.borderBottomWidth), scrolls: list.scrollWidth > list.clientWidth + 1 };
   }, listSelector);
-  if (!m) return;
+  if (!m) {
+    report.measures.push({ size: size.id, where, checks: { tabStripFound: false }, tabs: 0 });
+    return;
+  }
   const open = m.tabs.find((t) => t.selected);
   const closed = m.tabs.filter((t) => !t.selected);
   const alpha = (c) => {
@@ -166,7 +169,9 @@ for (const size of SIZES) {
       await shot(`04-pause-${tab}`, `Pause sheet, ${tab}`);
       await measureScreen(page, size, `pause sheet, ${tab}`, '[data-testid="workshop-sheet"]');
     }
-    await measureTabs(page, size, 'pause sheet', '[data-testid="workshop-sheet"] [role="tablist"]');
+    await measureTabs(page, size, 'pause sheet', '[data-testid="workshop-tabs"]');
+    await tap(page.getByTestId('workshop-tab-journal'));
+    await measureTabs(page, size, 'pause sheet: journal pages', '[data-testid="journal-tabs"]');
   });
 
   await part('help', async () => {
@@ -174,6 +179,17 @@ for (const size of SIZES) {
     await page.getByTestId('help-overlay').waitFor({ timeout: 20_000 });
     await page.waitForTimeout(600);
     await shot('05-help', 'Help');
+    await part('help: controls tables', async () => {
+      // The bindings tables are on the controls page of the manual; on a phone the list of pages is behind a toggle.
+      const topic = page.getByTestId('help-topic-controls-reference');
+      if (!(await topic.isVisible().catch(() => false))) await tap(page.getByTestId('help-mobile-topics-toggle'));
+      await tap(topic);
+      await page.getByTestId('help-live-controls-tables').scrollIntoViewIfNeeded({ timeout: 8000 });
+      await page.waitForTimeout(400);
+      await shot('05b-help-controls', 'Help: bindings tables');
+      await measureTabs(page, size, 'help: input device', '[data-testid="help-device-tabs"]');
+      await measureTabs(page, size, 'help: driving scheme', '[data-testid="help-mode-tabs"]');
+    });
     await tap(page.getByTestId('help-close-button'));
     await page.getByTestId('help-overlay').waitFor({ state: 'detached', timeout: 15_000 });
   });

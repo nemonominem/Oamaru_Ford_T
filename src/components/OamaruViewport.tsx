@@ -6953,7 +6953,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
               : 'py-2 bottom-[max(80px,calc(env(safe-area-inset-bottom)+64px))] right-[max(16px,env(safe-area-inset-right))] w-[min(280px,calc(100vw-24px))]'
           }`}
         >
-          <p className="font-mono-tabular text-[10px] uppercase tracking-wider text-[#E8C073]">
+          <p className="font-mono-tabular text-[11px] uppercase tracking-wider text-[#E8C073]">
             Milestone Unlocked
           </p>
           <p className="mt-0.5 font-display text-sm font-semibold leading-tight text-[#F6F1E7]">
@@ -7005,7 +7005,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           <div className="w-full max-w-md max-h-[86vh] flex flex-col rounded-2xl border border-[#D4A656]/60 bg-[#171410]/96 text-[#F4EFE6] shadow-2xl overflow-hidden">
             <div className="border-b border-white/10 px-4 py-3 flex items-center justify-between gap-2">
               <div>
-                <p className="font-mono-tabular text-[10px] uppercase tracking-[0.18em] text-[#E8C073]">
+                <p className="font-mono-tabular text-[11px] uppercase tracking-[0.18em] text-[#E8C073]">
                   Oamaru 1914 · Official Lap {raceFinishModal.lapCompleted} Classification
                 </p>
                 <h2 className="font-display text-lg font-semibold text-[#F6F1E7]">
@@ -7045,7 +7045,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
                     <span className="truncate">{row.name}</span>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-[10px] uppercase tracking-wide text-[#9E9280]">
+                    <span className="text-[11px] uppercase tracking-wide text-[#9E9280]">
                       {row.category === 'player'
                         ? 'Model T'
                         : row.category === 'van'
