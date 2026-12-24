@@ -12,7 +12,7 @@ import { COUNTRY_ROADS, countryRoad, pointOnRoad } from './countryRoads';
 //                  the floor, z towards the road)
 //   houseTriangles() the same parts in the world, standing on the ground it is given
 //
-// Sources for the forms (HISTORY.md H-084, and the research notes of 24 Dec 2026 on the qa branch,
+// Sources for the forms (HISTORY.md H-085, and the research notes of 24 Dec 2026 on the qa branch,
 // extra/2026-12-24/research/09-houses-on-the-town-edges-1914.md):
 //   [A] Heritage New Zealand List 9701, Dalgety, Rattray and Company Manager's Cottage (Former), 44 Tyne Street,
 //       1861: "single storey colonial cottage of a form typical of the 1860s", symmetrical front, a central door

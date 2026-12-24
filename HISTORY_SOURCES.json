@@ -96,10 +96,10 @@
       "H-082: Te Ara, photograph 18550 \"Loading a railway wagon\" (c.1920, Addington insulated wagons)",
       "H-082: Culture Waitaki 101477 (Wool industry, Railway in North Otago, early 1900s). Papers Past texts read through the DigitalNZ API, 19 Dec 2026",
       "H-083: makers' listings of crosswise (1913-25) and lengthwise (1911-13) reproduction boards",
-      "H-084: Heritage New Zealand Pouhere Taonga, List 9701 (Dalgety, Rattray and Company Manager's Cottage (Former)) and List 4888 (Cumbria)",
-      "H-084: BRANZ Renovate, Villa: building form",
-      "H-084: Ben Schrader, 'Housing', Te Ara, the Encyclopedia of New Zealand",
-      "H-084: all read 24 Dec 2026"
+      "H-085: Heritage New Zealand Pouhere Taonga, List 9701 (Dalgety, Rattray and Company Manager's Cottage (Former)) and List 4888 (Cumbria)",
+      "H-085: BRANZ Renovate, Villa: building form",
+      "H-085: Ben Schrader, 'Housing', Te Ara, the Encyclopedia of New Zealand",
+      "H-085: all read 24 Dec 2026"
     ]
   },
   "findings": [
@@ -2561,7 +2561,7 @@
       "duplicate_id": false
     },
     {
-      "id": "H-084",
+      "id": "H-085",
       "domain": "11. Licensing and humour (dry town)",
       "topic": "Residential",
       "claim": "Forms of timber cottages and villas in Oamaru and New Zealand, 1860s to 1914",

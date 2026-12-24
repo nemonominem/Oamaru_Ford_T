@@ -21,7 +21,7 @@ import { WORLD_EDGE, getTerrainHeightAndSurface } from './terrain';
 //   countryRoads.ts      where the roads run (the boundary fence opens at each one's mouth)
 //   countryFenceRuns()   post-and-wire paddock fences (MOOD.md section 3; Gilles 15 Dec: wire fences, not walls)
 //   COUNTRY_HEDGES       lengths of gorse hedge along the roads (H-057)
-//   countryHouses.ts     the cottages, villas and the homestead (H-084, H-031)
+//   countryHouses.ts     the cottages, villas and the homestead (H-085, H-031)
 // Everything is outside the boundary fence, so the car cannot reach it: no colliders, no physics, no Rapier bodies.
 // The car still stops at WORLD_EDGE. Drawing only (docs/TECHNICAL.md section 4.1): repeated things are instanced
 // and tiled by the world's own tileInstances() call; what is under a pixel from where the car can be is left out.
