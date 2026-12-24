@@ -1,0 +1,47 @@
+# Trial only (C-156): pictures of the town's edges, on main and on this branch, with the same cameras.
+# Not for main: taken out before the pull request merges.
+name: Edge shots (trial)
+on:
+  push:
+    branches: [claude/project-thread-5na05k]
+permissions:
+  contents: read
+jobs:
+  shots:
+    name: Edge shots on ${{ matrix.ref }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [main, claude/project-thread-5na05k]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          fetch-depth: 0
+      - name: Same camera script on both
+        run: |
+          git fetch origin claude/project-thread-5na05k
+          git checkout FETCH_HEAD -- tools/visual/edgeshots.mjs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - run: |
+          npm install --no-save --no-audit --no-fund playwright@1
+          npx playwright install --with-deps chromium
+      - run: |
+          npx vite preview --port 4173 --strictPort &
+          for i in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && break; sleep 1; done
+          node tools/visual/edgeshots.mjs
+        env:
+          BASE_URL: http://localhost:4173
+          EDGE_OUT: edge-output
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: edge-shots-${{ strategy.job-index }}
+          path: edge-output/
+          retention-days: 7
