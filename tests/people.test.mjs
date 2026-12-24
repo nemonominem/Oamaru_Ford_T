@@ -31,7 +31,7 @@ function bones(j, p) {
     R[BONE.arm[s]] = zxy(p[a], p[a + 1], p[a + 2]);
     R[BONE.elbow[s]] = Rx(p[a + 3]);
     R[BONE.hand[s]] = Rx(p[a + 4]);
-    R[BONE.leg[s]] = zxy(p[l], 0, p[l + 1]);
+    R[BONE.leg[s]] = zxy(p[l], p[l + 5], p[l + 1]);
     R[BONE.knee[s]] = Rx(p[l + 2]);
     R[BONE.ankle[s]] = zxy(p[l + 3], p[l + 4], 0);
   }

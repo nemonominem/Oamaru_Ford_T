@@ -1,9 +1,9 @@
 {
   "about": "Generated from HISTORY.md by tools/build_history_sources.py. Do not edit by hand: edit HISTORY.md and rerun. One record per finding, sources split and linked, for the source log and the future freeze-and-point history cards (HISTORY_CARDS.json).",
-  "count": 81,
+  "count": 82,
   "summary": {
     "by_status": {
-      "partly": 1,
+      "partly": 2,
       "refuted": 4,
       "unverified": 6,
       "verified": 70
@@ -2775,6 +2775,55 @@
           "type": "newspaper",
           "links": [
             "https://paperspast.natlib.govt.nz/newspapers/EP19191029.2.133"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-087",
+      "domain": "9. Vehicles and the Ford T",
+      "topic": "Street life",
+      "claim": "How carters dressed, sat and held the reins about 1914",
+      "status": "partly verified (a float's high front carried the reins and its low back let the man step off; how reins are held; what working men wore); inferred (each trade's own dress, from general working dress); unverified (any Oamaru carter: no photograph with a legible driver was seen)",
+      "status_class": "partly",
+      "detail": "Float: the front was high, \"where the reins of the horse rested\", and the back about a foot from the ground so that the milkman could step off to serve; a peaked cap was usual with the larger English dairies. Reins: the driving manual of the time wants the man upright, elbows close to the sides, forearms level, both reins gripped by the three lower fingers of the left hand a few inches before the middle of the body, and the right hand free to help; to pull up in a hurry the hands go up and back. It is written for gentlemen: a hired carter was surely looser. Working men wore pullover shirts with a soft collar or a neck scarf, high-buttoned waistcoats, loose trousers on braces, laced boots and caps more than bowlers; shop trades wore white aprons, and men who carried heavy loads leather ones (a coalman's, 110 by 75 cm, survives in London). Assumed in the game: white aprons on the milkman and the baker's man, the baker's man in a bowler where a cap was more usual, a leather apron on the brewery's drayman, an old felt hat and no apron on the grain carrier, their ages and builds, a carter leaning forward with his forearms on his thighs on a long road, and seat and footboard on both drays",
+      "sources": [
+        {
+          "label": "1900s.org.uk, The milkman, https://www.1900s.org.uk/1900s-milkman.htm",
+          "type": "other",
+          "links": [
+            "https://1900s.org",
+            "https://www.1900s.org.uk/1900s-milkman.htm"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "C. Morley Knight, Hints on Driving (1894, reprint 1902), ch. II and V, https://gutenberg.org/files/56816/56816-h/56816-h.htm",
+          "type": "other",
+          "links": [
+            "https://gutenberg.org/files/56816/56816-h/56816-h.htm"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Vintage Dancer, 1910s men's working class clothing, https://vintagedancer.com/1900s/1910s-mens-working-class-clothing",
+          "type": "other",
+          "links": [
+            "https://vintagedancer.com/1900s/1910s-mens-working-class-clothing"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "London Museum 74.65/8a, coalman's leather apron, https://londonmuseum.org.uk/collections/v/object-133550/coalmans-leather-apron. Checked 25 Dec 2026",
+          "type": "other",
+          "links": [
+            "https://londonmuseum.org.uk/collections/v/object-133550/coalmans-leather-apron"
           ],
           "findings": [],
           "needs_link": false
