@@ -49,11 +49,11 @@ export interface LaneKeepOut {
 const wrap = (d: number): number =>
   d > TOTAL_CIRCUIT_LEN / 2 ? d - TOTAL_CIRCUIT_LEN : d < -TOTAL_CIRCUIT_LEN / 2 ? d + TOTAL_CIRCUIT_LEN : d;
 
-/** The lanes closed by an island to a driver at `progress` with a round body of `radius`, or null. */
-export function laneKeepOut(progress: number, radius: number): LaneKeepOut | null {
+/** The lanes closed by an island to a driver at `progress` with a round body of `radius` who minds it from `sightM` on, or null. */
+export function laneKeepOut(progress: number, radius: number, sightM = ISLAND_SIGHT_M): LaneKeepOut | null {
   for (const { island, dist, lane } of ON_CIRCUIT) {
     const ahead = wrap(dist - progress);
-    if (ahead > ISLAND_SIGHT_M || ahead < -(island.half + LONGEST_REACH_M)) continue;
+    if (ahead > sightM || ahead < -(island.half + LONGEST_REACH_M)) continue;
     const clear = island.half + halfWidthOf(radius) + ISLAND_SIDE_GAP_M;
     const gap = Math.max(0, ahead - island.half);
     return { id: island.id, lo: lane - clear, hi: lane + clear, gap, settled: gap < ISLAND_SETTLED_M };

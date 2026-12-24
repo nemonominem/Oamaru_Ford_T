@@ -137,6 +137,37 @@ for (const mode of ['pre-race', 'race'])
     for (const [id, s] of Object.entries(r.longestStop)) assert.ok(s < 3, `${id} stood ${s.toFixed(1)} s beside it`);
   });
 
+test("C-065: Arthur drives the real car round it on his demo lap without touching it", async () => {
+  const { createArthurTourController } = await import('../src/sim/arthurTour.ts');
+  const { createInitialVehicleState, stepVehiclePhysics } = await import('../src/sim/physics.ts');
+  const { ENV } = await import('../tools/contactTrial/scenes.mjs');
+  const tour = createArthurTourController();
+  const car = createInitialVehicleState({ bestLapSec: null });
+  const controls = {
+    steer: 0, horn: false, throttleInput: 0, brakeInput: 0, reverseInput: false, handThrottle: 0.5, sparkAdvance: 0.6,
+    lowPedal: false, reversePedal: false, brakePedal: false, handbrakePos: 0,
+  };
+  tour.startTour(car, controls);
+  const from = AT - 90;
+  const p = sampleCircuitLoop(from, TOUR_BASE_LANE_OFFSET);
+  tour.applyState({ ...tour.captureState(), phase: 'driving', traveledMeters: from - 46, lastCircuitDist: from });
+  Object.assign(car, { x: p.x, z: p.z, yaw: p.yaw, vx: p.fx * 6, vz: p.fz * 6, speedMps: 6, forwardSpeedMps: 6, gear: 'HIGH', ignitionOn: true, engineRunning: true, rpm: 900 });
+  controls.handbrakePos = 0;
+  let nearest = Infinity;
+  let after = null;
+  for (let i = 0; i < 60 * 120 && !after; i++) {
+    tour.step(DT, DT, car, controls, false, []);
+    stepVehiclePhysics(car, controls, 'standard', ENV, DT, 'pre-race', false);
+    assert.ok(carPenetration(car, FOOT).depth <= 0, `he touched it at x ${car.x.toFixed(2)} z ${car.z.toFixed(2)}`);
+    if (Math.abs(car.z - M.z) < M.half) nearest = Math.min(nearest, Math.abs(car.x - M.x) - M.half - 0.815);
+    if (car.x < -95 && car.z > -95) after = car;
+  }
+  console.log(`# C-065 demo lap: ${nearest.toFixed(2)} m clear of the step, back in lane at x ${car.x.toFixed(2)}`);
+  assert.ok(after, `he never got past: x ${car.x.toFixed(1)} z ${car.z.toFixed(1)}`);
+  assert.ok(nearest > 0.25 && car.x > M.x, `${nearest.toFixed(2)} m clear`);
+  assert.ok(Math.abs(car.x - (M.x + 1.6)) < 0.8, 'back in his lane');
+});
+
 test("C-065: Arthur's demo lap takes the left of it and comes back to his lane", () => {
   const plan = (z, lane = TOUR_BASE_LANE_OFFSET) => planTourTraffic(projectToCircuitLoop(-104 - lane, z).dist, lane, [], 8);
   assert.ok(planTourTraffic(AT - 20, TOUR_BASE_LANE_OFFSET, [], 8).targetLane <= -(M.half + 0.95 + 0.4), 'moves over in time');
