@@ -4,6 +4,7 @@ import { RAIL_FLANGE_DEPTH, SHUNTER_CONSIST, findRailRig, poseRailRig, type Rail
 import { buildBoundaryFence } from './boundaryFence';
 import { tagKind } from '../qa/renderBreakdown';
 import {
+  FLOUR_MILL,
   FOOTPATH_RECTS,
   THAMES_NORTH_WALK_SPANS,
   HARBOUR_PROMENADE_SPEC,
@@ -2923,10 +2924,10 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       subtitle: 'Severn Street',
     },
     {
-      x: -77,
-      z: -124,
-      w: 26,
-      d: 22,
+      x: FLOUR_MILL.x,
+      z: FLOUR_MILL.z,
+      w: FLOUR_MILL.width,
+      d: FLOUR_MILL.depth,
       floors: 3,
       facing: 'west',
       variant: 'grain-hoist',

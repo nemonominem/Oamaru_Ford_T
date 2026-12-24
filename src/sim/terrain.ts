@@ -332,6 +332,13 @@ export const STATIC_PROP_COLLIDERS: readonly StaticPropCollider[] = [
  */
 export const WORLD_EDGE = { minX: -190, maxX: 180, minZ: -172, maxZ: 222 } as const;
 
+/**
+ * U-051: the Steam Flour Mill stands alone, so nothing else covers a gap in its collider. oamaruWorld.ts builds it from
+ * these numbers and its collider is this outline plus the metre of door leaves and piers every block allows for.
+ * (`width` along the west front, `depth` back from it.)
+ */
+export const FLOUR_MILL = { x: -77, z: -124, width: 26, depth: 22 } as const;
+
 export const WORLD_COLLIDERS: ColliderBox[] = [
   // Building blocks enclosing the urban circuit cleanly
   { minX: -94, maxX: -36, minZ: -58, maxZ: -11, label: 'North-West Whitestone Block' },
@@ -344,7 +351,13 @@ export const WORLD_COLLIDERS: ColliderBox[] = [
   { minX: -94, maxX: -36, minZ: -102, maxZ: -77, label: 'Itchen North-West Terrace' },
   { minX: -12, maxX: 84, minZ: -102, maxZ: -77, label: 'Itchen North-East Terrace' },
   { minX: -186, maxX: -161, minZ: -58, maxZ: 96, label: 'Severn St West Terrace' },
-  { minX: -92, maxX: -62, minZ: -136, maxZ: -112, label: 'Steam Flour Mill' },
+  {
+    minX: FLOUR_MILL.x - FLOUR_MILL.depth / 2 - 1,
+    maxX: FLOUR_MILL.x + FLOUR_MILL.depth / 2 + 1,
+    minZ: FLOUR_MILL.z - FLOUR_MILL.width / 2 - 1,
+    maxZ: FLOUR_MILL.z + FLOUR_MILL.width / 2 + 1,
+    label: 'Steam Flour Mill',
+  },
   { minX: 28, maxX: 56, minZ: 162, maxZ: 186, label: 'Cape Wanbrow Signal Station Compound' },
 
   // Harbour Seawall Edge Colliders (keep the Sumpter Wharf mouth |z| <= 7.2 open, guard cliff drop-offs)
