@@ -1727,7 +1727,9 @@ test('U-056: boundary fence runs along the land edges, outside the stop line and
     assert.ok(outside, `post ${i} at (${p.x.toFixed(1)}, ${p.z.toFixed(1)}) is off the fence line`);
     if (i > 0) {
       const gap = Math.hypot(p.x - posts[i - 1].x, p.z - posts[i - 1].z);
-      assert.ok(gap <= BOUNDARY_FENCE_POST_SPACING + 0.1, `gap ${gap.toFixed(2)} m after post ${i - 1}`);
+      // C-157: the fence opens only at a country road's mouth, from the strainer marked gateAfter to the next post.
+      if (posts[i - 1].gateAfter) assert.ok(gap > BOUNDARY_FENCE_POST_SPACING && gap < 9 && p.strainer, `gate of ${gap.toFixed(2)} m after post ${i - 1}`);
+      else assert.ok(gap <= BOUNDARY_FENCE_POST_SPACING + 0.1, `gap ${gap.toFixed(2)} m after post ${i - 1}`);
     }
   }
   // The car stopped at the north edge keeps its bumper short of the fence.

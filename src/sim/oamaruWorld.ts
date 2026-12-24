@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mountModel } from './assetModels';
 import { RAIL_FLANGE_DEPTH, SHUNTER_CONSIST, findRailRig, poseRailRig, type RailVehicleRig } from './railStock';
 import { buildBoundaryFence } from './boundaryFence';
-import { GROUND_MESH, buildCountryside, isCountrysideBuilt } from './countryside';
+import { GROUND_MESH, GROUND_MESH_STEP_M, buildCountryside, isCountrysideBuilt } from './countryside';
 import { tagKind } from '../qa/renderBreakdown';
 import {
   FOOTPATH_RECTS,
@@ -164,8 +164,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const terrainD = GROUND_MESH.maxZ - GROUND_MESH.minZ;
   const centerX = (GROUND_MESH.minX + GROUND_MESH.maxX) / 2;
   const centerZ = (GROUND_MESH.minZ + GROUND_MESH.maxZ) / 2;
-  const segX = 240;
-  const segZ = 280;
+  const segX = terrainW / GROUND_MESH_STEP_M;
+  const segZ = terrainD / GROUND_MESH_STEP_M;
   const terrainGeo = track(new THREE.PlaneGeometry(terrainW, terrainD, segX, segZ));
   terrainGeo.rotateX(-Math.PI / 2);
 

@@ -121,6 +121,8 @@ Gilles made four stills and two short videos in Google Flow from Gemini prompts,
 ### 2.5 Residential streets and terraces (Severn Street, South Hill side, the terraces in `oamaruWorld.ts`)
 
 - **U** No source read yet on the 1914 look of Oamaru's residential streets. Build only generic, unnamed houses until T-002 photos are reviewed.
+- **V** Forms (H-084): the 1860s timber cottage is single-storey and gabled, with a cat-slide lean-to behind, a verandah across the front, a central door between multi-pane sash windows and a brick chimney on a gable end; the villa has a hip roof in iron, a central door, a verandah with a curved roof below the eaves butting into one street-facing gabled bay, tall sashes and a lean-to behind. Which kind stood on which street in 1914 is still U.
+- **D** (Gilles, 24 Dec 2026: "NZ houses would have been Victorian style") Houses at the town's edge are timber cottages and villas of those forms, not plain boxes. Stone houses belong to the centre and the hill (U for the edges).
 - **V** Paint colours for houses: rendered and weatherboard walls cream, dark cream, fawn, pale green or beige; doors and sashes dark red; frames dark green or brown; corrugated iron roofs unpainted or red oxide (H-031).
 - **D** Mood: picket or paling fences and gates, small front gardens, a washing line out back on a fine Monday, a woman at a gate, children and a dog in the street after school, a baker's or milk cart in the morning, chimney smoke from kitchen ranges in the evening and in winter (smoke itself U for Oamaru; coal or wood range is the general NZ norm).
 - **V** The Middle School pupils lined the Severn Street railway crossing on 17 Aug 1914 (H-043); a level crossing in Severn Street is V for 1948 only (H-017).

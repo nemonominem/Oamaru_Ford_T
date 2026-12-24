@@ -23,6 +23,15 @@ const VIEWS = [
   { name: 'north-west-corner-orbit', x: -150, z: -146, yaw: NORTH - 0.8, cam: 'orbit' },
   { name: 'south-west-corner-orbit', x: -150, z: 194, yaw: SOUTH + 0.8, cam: 'orbit' },
   { name: 'north-loop-dusk-driver', x: -128, z: -149.5, yaw: NORTH + 0.4, cam: 'cockpit', hour: 19 },
+  // The road mouths and the houses along them, from as near as the car can get.
+  { name: 'north-road-mouth-driver', x: -104, z: -167.5, yaw: NORTH, cam: 'cockpit' },
+  { name: 'north-road-mouth-chase', x: -104, z: -164, yaw: NORTH, cam: 'chase' },
+  { name: 'north-villa-driver', x: -111, z: -169, yaw: NORTH + 0.45, cam: 'cockpit' },
+  { name: 'north-villa-east-driver', x: -97, z: -169, yaw: NORTH - 0.45, cam: 'cockpit' },
+  { name: 'inland-road-mouth-driver', x: -186, z: 118, yaw: WEST, cam: 'cockpit' },
+  { name: 'inland-houses-chase', x: -183, z: 121, yaw: WEST + 0.2, cam: 'chase' },
+  { name: 'homestead-track-driver', x: -152, z: -168, yaw: NORTH, cam: 'cockpit' },
+  { name: 'north-road-mouth-dusk-driver', x: -104, z: -167.5, yaw: NORTH + 0.25, cam: 'cockpit', hour: 19 },
 ];
 
 const browser = await chromium.launch({

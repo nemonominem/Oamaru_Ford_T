@@ -1,12 +1,12 @@
 {
   "about": "Generated from HISTORY.md by tools/build_history_sources.py. Do not edit by hand: edit HISTORY.md and rerun. One record per finding, sources split and linked, for the source log and the future freeze-and-point history cards (HISTORY_CARDS.json).",
-  "count": 78,
+  "count": 79,
   "summary": {
     "by_status": {
       "partly": 1,
       "refuted": 4,
       "unverified": 6,
-      "verified": 67
+      "verified": 68
     },
     "sources_needing_a_link": [
       "H-001: Wikipedia, Trams in New Zealand (Oamaru not listed; 1914 systems: Auckland, Wellington, Christchurch, Dunedin, Invercargill, Napier, Whanganui, Gisborne)",
@@ -94,7 +94,11 @@
       "H-081: The Plains Vintage Railway, Freight wagons (LA 13498: \"Coal and Lime to Timber, Wool Bales\")",
       "H-082: Te Ara, photograph 18550 \"Loading a railway wagon\" (c.1920, Addington insulated wagons)",
       "H-082: Culture Waitaki 101477 (Wool industry, Railway in North Otago, early 1900s). Papers Past texts read through the DigitalNZ API, 19 Dec 2026",
-      "H-083: makers' listings of crosswise (1913-25) and lengthwise (1911-13) reproduction boards"
+      "H-083: makers' listings of crosswise (1913-25) and lengthwise (1911-13) reproduction boards",
+      "H-084: Heritage New Zealand Pouhere Taonga, List 9701 (Dalgety, Rattray and Company Manager's Cottage (Former)) and List 4888 (Cumbria)",
+      "H-084: BRANZ Renovate, Villa: building form",
+      "H-084: Ben Schrader, 'Housing', Te Ara, the Encyclopedia of New Zealand",
+      "H-084: all read 24 Dec 2026"
     ]
   },
   "findings": [
@@ -2521,6 +2525,46 @@
         },
         {
           "label": "makers' listings of crosswise (1913-25) and lengthwise (1911-13) reproduction boards",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-084",
+      "domain": "11. Licensing and humour (dry town)",
+      "topic": "Residential",
+      "claim": "Forms of timber cottages and villas in Oamaru and New Zealand, 1860s to 1914",
+      "status": "verified for the forms (heritage listings and building guidance); unverified for which kinds stood on which street of 1914 Oamaru",
+      "status_class": "verified",
+      "detail": "1860s colonial cottage: single storey, main gable with a cat-slide roof at the rear, verandah across the front, central door flanked by multi-pane double-hung sash windows, external brick chimney on a gable end, timber and iron (the former Dalgety, Rattray and Company manager's cottage, 44 Tyne Street, about 1861; the 1860s timber cottage at Fortification Farm, Alma, 10 km from Oamaru, is single-gabled with a cat-slide roof, central door and flanking multi-pane windows). Villa: central door on the street front, hip roof at 30 to 45 degrees in corrugated iron, verandah across the front with its roof below the eaves and generally curved, butting into a single street-facing bay under its own gable, stud 3 to 3.6 m, double-hung sashes, lean-to with a skillion roof at the rear. Verandahs became characteristic from the 1860s and bay windows from the 1870s; painted houses used stone-like creams, fawns and greys with red-oxide roofs, and many were left unpainted. Fortification Farm also has stone stables and limestone walls along the road and around its buildings: a lead for farm buildings, not used yet. Gilles, 24 Dec 2026: houses at the town's edge are Victorian in style",
+      "sources": [
+        {
+          "label": "Heritage New Zealand Pouhere Taonga, List 9701 (Dalgety, Rattray and Company Manager's Cottage (Former)) and List 4888 (Cumbria)",
+          "type": "heritage register",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "BRANZ Renovate, Villa: building form",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Ben Schrader, 'Housing', Te Ara, the Encyclopedia of New Zealand",
+          "type": "reference work",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "all read 24 Dec 2026",
           "type": "other",
           "links": [],
           "findings": [],
