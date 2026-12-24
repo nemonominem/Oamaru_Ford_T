@@ -192,7 +192,7 @@ function bonnetHalf(end: BonnetEnd): { x: number; y: number; nx: number; ny: num
   const w = end.halfWidthShoulder;
   const ctrlY = end.shoulderY + (end.crownY - end.shoulderY) * ARCH_FULLNESS;
   const slant = Math.atan2(end.halfWidthBase - w, end.shoulderY - yBase);
-  const half = [
+  const half: { x: number; y: number; nx: number; ny: number }[] = [
     { x: end.halfWidthBase, y: yBase, nx: Math.cos(slant), ny: Math.sin(slant) },
     { x: w, y: end.shoulderY, nx: 1, ny: 0 },
   ];
