@@ -4011,7 +4011,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         ? getPlayerRaceProgress(pX, pZ, playerLap)
         : { proj: { dist: 0, laneOffset: 0 }, relDist: 0, cumDist: 0, normProg: 0 };
       const playerSegDist = playerProg.proj.dist;
-      const playerLaneOffset = THREE.MathUtils.clamp(playerProg.proj.laneOffset, -4.3, 4.3);
+      const playerLaneOffset = playerProg.proj.laneOffset; // where the car is: a car at the kerb is not in the lane
       const rawRelFromLine = playerSegDist - 48;
       if (
         currentTrialMode === 'race' &&
