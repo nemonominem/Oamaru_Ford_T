@@ -1,4 +1,4 @@
-// U-071: the villas on the brow above Thames Street. The hill falls one storey under them and nowhere else, the houses stand on it
+// U-071: the villas on the Cape Wanbrow road. The hill falls one storey under them and nowhere else, the houses stand on it
 // with no gap, the car is kept out of everything drawn, and the row stays cheap.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,11 +19,20 @@ test('U-071: the bank leaves every road, footpath and lamp where it was', () => 
   for (const r of T.ROAD_RIBBON_SPECS) for (let x = r.xMin; x <= r.xMax; x += 1) for (const z of [r.zMin, (r.zMin + r.zMax) / 2, r.zMax]) assert.equal(S.hillTerraceDrop(x, z), 0, `${r.id} at ${x}, ${z}`);
   for (const r of T.ROAD_RIBBON_SPECS) for (let z = r.zMin; z <= r.zMax; z += 1) for (const x of [r.xMin, r.xMax]) assert.equal(S.hillTerraceDrop(x, z), 0, `${r.id} at ${x}, ${z}`);
   for (const f of T.FOOTPATH_RECTS) for (let x = f.xMin; x <= f.xMax; x += 0.5) for (const z of [f.zMin, f.zMax]) assert.equal(S.hillTerraceDrop(x, z), 0);
-  assert.equal(S.hillTerraceDrop(-108, 187.5), 0);
+  assert.equal(S.hillTerraceDrop(-65, 187.5), 0);
+});
+
+test('U-071: nobody driving down Thames Street sees the row before the last houses, and the middle of Tyne Street stays open', () => {
+  const block = T.WORLD_COLLIDERS.find((c) => c.label === 'Criterion & South-West Block');
+  // The line of sight past the block's corner, at the depth of each house's garden front.
+  const reach = (eyeX, eyeZ, cornerX, z) => cornerX + ((cornerX - eyeX) / (block.maxZ - eyeZ)) * (z - block.maxZ);
+  const houses = S.hillStreetColliders().filter((c) => c.label === 'Hill villa');
+  for (const c of houses) for (let z = -150; z <= 45; z += 5) for (const x of [-104, -100]) assert.ok(c.minX > reach(x, z, block.minX, c.maxZ), `a villa in Thames Street's view from ${x}, ${z}`);
+  assert.ok(houses.every((c) => c.maxX < -30), 'a villa across the end of Tyne Street');
 });
 
 test('U-071: the bank is smooth: no step anywhere, nowhere steeper than 1 in 2', () => {
-  for (let x = -150; x <= -45; x += 1) for (let z = 128; z <= 187; z += 0.5) {
+  for (let x = -110; x <= 0; x += 1) for (let z = 128; z <= 187; z += 0.5) {
     const dz = Math.abs(ground(x, z + 0.5) - ground(x, z)) / 0.5;
     const dx = Math.abs(ground(x + 0.5, z) - ground(x, z)) / 0.5;
     assert.ok(dz < 0.5 && dx < 0.5, `slope ${Math.max(dx, dz).toFixed(2)} at ${x}, ${z}`);
@@ -109,7 +118,7 @@ test('U-071: built, the row is cheap, makes no post colliders, and its flowers a
   });
   const total = Object.values(cost).reduce((a, b) => a + b, 0);
   const onlyNear = ['fine-parts', 'hill-street-leaves', 'hill-street-strap-leaves', 'hill-street-blooms'].reduce((a, k) => a + cost[k], 0);
-  assert.ok(meshes <= 30, `${meshes} meshes`);
+  assert.ok(meshes <= 32, `${meshes} meshes`);
   assert.ok(total - onlyNear <= 40000, `${total - onlyNear} triangles from far away`);
   assert.ok(total - cost['hill-street-leaves-far'] <= 100000, `${total} triangles from near by`);
   assert.equal(derivePostColliders(street.group, ground).length, 0);
@@ -125,7 +134,7 @@ test('U-071: built, the row is cheap, makes no post colliders, and its flowers a
   const eye = new THREE.PerspectiveCamera();
   street.group.updateMatrixWorld(true);
   for (const [z, shown] of [[190, true], [60, false]]) {
-    eye.position.set(-108.75, 6, z);
+    eye.position.set(S.HILL_VILLAS.find((v) => v.id === 'red-roof').x, 6, z);
     eye.updateMatrixWorld(true);
     lod.update(eye);
     assert.equal(lod.levels[0].object.visible, shown);

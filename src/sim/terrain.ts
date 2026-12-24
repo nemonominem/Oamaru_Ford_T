@@ -417,7 +417,7 @@ export const WORLD_COLLIDERS: ColliderBox[] = [
     maxZ: TROOPERS_MEMORIAL.z + TROOPERS_MEMORIAL.half,
     label: "Troopers' Memorial",
   },
-  // U-071: the villas above Thames Street and the fence round their gardens.
+  // U-071: the villas on the Cape Wanbrow road and the fence round their gardens.
   ...hillStreetColliders(),
 ];
 
@@ -750,7 +750,7 @@ function computeBaseDatumHeight(x: number, z: number): number {
     baseHeight += smoothstep(-160, -230, z) * 5.2;
   }
 
-  // U-071: the bank under the villas on the brow, one storey lower on the garden side.
+  // U-071: the bank under the villas, one storey lower on the garden side.
   return baseHeight - hillTerraceDrop(x, z);
 }
 

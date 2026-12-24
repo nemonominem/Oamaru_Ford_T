@@ -1,4 +1,4 @@
-// U-071: the villas on the brow above Thames Street, from cameras of their own and from the road. BASE_URL, VILLA_OUT; VILLA_ONLY=a,b
+// U-071: the villas on the Cape Wanbrow road, from cameras of their own and from the road. BASE_URL, VILLA_OUT; VILLA_ONLY=a,b
 // takes some of the views; CHROMIUM_PATH. Prints what each picture costs to draw.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
@@ -8,21 +8,22 @@ mkdirSync(OUT, { recursive: true });
 const only = process.env.VILLA_ONLY?.split(',');
 /** From (x, z), `height` over the ground, looking at (tx, tz) with a pitch; the car waits at `car`. */
 const at = (name, x, z, height, tx, tz, pitch, car, more = {}) => ({ name, x, z, height, yaw: Math.atan2(tx - x, tz - z), pitch, car, hour: 13, day: 45, weather: 'sunny', ...more });
-const ROAD = [-96, 198];
-const PADDOCK = [-108, 146];
+const ROAD = [-30, 198];
+const PADDOCK = [-62, 146];
 const VIEWS = [
-  at('front-left', -117, 190.2, 1.7, -107.5, 182, 0.1, ROAD, { fov: 62 }),
-  at('front', -108.7, 193, 1.7, -108.7, 182, 0.08, ROAD, { fov: 60 }),
-  at('bay', -106.4, 188.4, 1.7, -105.4, 183, 0.16, ROAD, { fov: 65 }),
-  at('fence', -101, 188, 1.6, -108, 183.5, 0.08, ROAD, { fov: 62 }),
-  at('garden', -111.5, 154.5, 1.7, -108.75, 170, 0.12, PADDOCK, { fov: 50 }),
-  at('garden-low', -111, 163, 1.6, -108.75, 170.4, 0.22, PADDOCK, { fov: 65 }),
-  at('row-from-road', -140, 194, 1.8, -106, 183, 0.04, ROAD, { fov: 50 }),
-  at('above', -140, 140, 22, -105, 175, -0.35, PADDOCK, { fov: 50 }),
-  at('wansbeck-street', -104, 114, 1.8, -106, 175, 0.05, [-104, 110], { fov: 50 }),
+  at('front-left', -57.75, 190.2, 1.7, -48.25, 182, 0.1, ROAD, { fov: 62 }),
+  at('front', -49.45, 193, 1.7, -49.45, 182, 0.08, ROAD, { fov: 60 }),
+  at('bay', -47.15, 188.4, 1.7, -46.15, 183, 0.16, ROAD, { fov: 65 }),
+  at('fence', -41.75, 188, 1.6, -48.75, 183.5, 0.08, ROAD, { fov: 62 }),
+  at('garden', -52.25, 154.5, 1.7, -49.5, 170, 0.12, PADDOCK, { fov: 50 }),
+  at('garden-low', -51.75, 163, 1.6, -49.5, 170.4, 0.22, PADDOCK, { fov: 65 }),
+  at('row-from-road', -93.75, 194, 1.8, -59.75, 183, 0.04, ROAD, { fov: 50 }),
+  at('above', -93.75, 140, 22, -58.75, 175, -0.35, PADDOCK, { fov: 50 }),
+  at('wansbeck-street', -104, 114, 1.8, -62, 175, 0.05, [-104, 110], { fov: 50 }),
   at('thames-street', -104, 50, 1.8, -105, 175, 0.05, [-104, 46], { fov: 40 }),
-  at('front-dusk', -117, 190.2, 1.7, -107.5, 182, 0.1, ROAD, { fov: 62, hour: 19.5 }),
-  at('garden-snow', -111.5, 154.5, 1.7, -108.75, 170, 0.12, PADDOCK, { day: 200, weather: 'snowy' }),
+  at('tyne-street', -24, 50, 1.8, -24, 175, 0.05, [-24, 46], { fov: 40 }),
+  at('front-dusk', -57.75, 190.2, 1.7, -48.25, 182, 0.1, ROAD, { fov: 62, hour: 19.5 }),
+  at('garden-snow', -52.25, 154.5, 1.7, -49.5, 170, 0.12, PADDOCK, { day: 200, weather: 'snowy' }),
 ].filter((v) => !only || only.includes(v.name));
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

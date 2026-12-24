@@ -250,12 +250,14 @@ export function buildHillStreet(track: Track): HillStreet {
   }
 
   const plan = buildGardenPlan(countryGroundHeight);
-  const layers = { fence: new Batch(), green: new Batch(), bloom: new Batch() };
+  const layers = { fence: new Batch(), green: new Batch(), bloom: new Batch(), lawn: new Batch() };
   for (const p of plan.parts) layers[p.layer].add(p.tris, 0, 0, 0, p.colour);
   const fence = layers.fence.mesh(track, paintMat, 'hill-street-fences');
   fence.castShadow = true;
   const green = layers.green.mesh(track, paintMat, 'hill-street-strap-leaves');
   const bloom = layers.bloom.mesh(track, paintMat, 'hill-street-blooms');
+  const lawn = layers.lawn.mesh(track, paintMat, 'hill-street-lawns');
+  group.add(lawn);
   const leafMat = track(new THREE.MeshStandardMaterial({ map: leafTexture(track), transparent: true, alphaTest: 0.4, roughness: 0.92, metalness: 0, side: THREE.DoubleSide }));
   // A dark heart in every clump: it throws the clump's shadow and closes the gaps, and the cards need no shadow pass of their own.
   const hearts = new Batch();
@@ -276,6 +278,7 @@ export function buildHillStreet(track: Track): HillStreet {
     setAtmosphere: (snowCover, windows, dayOfYear) => {
       snow.set(snowCover);
       curtainMat.emissiveIntensity = windows * 0.62;
+      lawn.visible = snowCover < 0.15;
       bloom.visible = snowCover < 0.25 && (dayOfYear >= FLOWERS.from || dayOfYear <= FLOWERS.to);
     },
   };

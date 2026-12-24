@@ -1,6 +1,6 @@
 import type { ColliderBox } from './types';
 
-// U-071 (asked for by Gilles, 25 Dec 2026, from photographs): a row of villas on the brow above Thames Street, one storey to the
+// U-071 (asked for by Gilles, 25 Dec 2026, from photographs): a row of villas on the Cape Wanbrow road, one storey to the
 // road and two to the garden, because the ground falls away behind them. Plain numbers only and no imports but types, because
 // terrain.ts reads this file.
 //
@@ -13,7 +13,7 @@ import type { ColliderBox } from './types';
 //
 // Licence, not history: the 'red-roof' villa follows photographs of a house of the period, drawn without modern fittings; it is not an
 // Oamaru house. The kind of house is right for New Zealand before 1914 (HISTORY.md H-085). Nothing we know of says that villas stood
-// on this brow: never cite this row as Oamaru.
+// here: never cite this row as Oamaru.
 
 export const HILL_STREET = {
   /** The street fence, on the north verge of the Cape Wanbrow road (its edge is z 188.8, its lamps stand at z 187.5). */
@@ -22,10 +22,14 @@ export const HILL_STREET = {
   frontWallZ: 181.4,
   /** The wire fence at the foot of the gardens. */
   backFenceZ: 156,
-  /** The gardens' two ends. Plots are 17.5 m wide so that the street lamps (every 35 m) stand between houses. */
-  minX: -135,
-  maxX: -65,
-  plotW: 17.5,
+  /**
+   * The gardens' two ends. The row stands behind the block between Thames Street and Tyne Street (x -94 to -36, to z 106), so that it
+   * is not at the end of Thames Street's view (Gilles, 25 Dec 2026) and leaves the middle of Tyne Street's open. Held by a test.
+   */
+  minX: -82,
+  maxX: -30,
+  /** The street lamps (x -65 and -30) stand clear of the red-roofed villa's front. */
+  plotW: 13,
 } as const;
 
 /** The ground behind the front walls falls this much more than the hill does: room for a lower storey that opens on the garden. */
@@ -36,7 +40,7 @@ const TERRACE = {
   footZ: 170.4,
   /** Down the garden and the paddock the ground comes back to the plain hill, before Wansbeck Street's verge. */
   backToHillZ: 134,
-  /** Beyond the row's ends the bank dies out over this distance. West: clear of Severn Street (its edge is x -144.8). */
+  /** Beyond the row's ends the bank dies out over this distance. East: before the summit sheep (x -16). */
   westM: 9.5,
   eastM: 14,
 } as const;
@@ -97,12 +101,12 @@ export const HILL_VILLAS: readonly HillVilla[] = [
     paint: { wall: 0xb9bfa2, roof: 0x858b8c, trim: 0xe6e0cd, accent: 0x5d6a4c, frieze: 0xd2cfb6, door: 0x4a3a2c },
   },
   {
-    id: 'red-roof', x: plotMiddle(1), w: 11.4, wingW: 4.7, wing: 'right', bay: 'canted', gable: 'scalloped', flowers: true,
-    paint: { wall: 0xf0cd92, roof: 0xa65a52, trim: 0xf1eee4, accent: 0x7a2427, frieze: 0xe2b9a4, door: 0x3d2418 },
+    id: 'middle', x: plotMiddle(1), w: 10, wingW: 0, wing: 'left', bay: 'flat', gable: 'plain', flowers: false,
+    paint: { wall: 0xbca988, roof: 0x7a4034, trim: 0xe6dfca, accent: 0x5a3327, frieze: 0xd8cba9, door: 0x6a2a25 },
   },
   {
-    id: 'middle', x: plotMiddle(2), w: 10, wingW: 0, wing: 'left', bay: 'flat', gable: 'plain', flowers: false,
-    paint: { wall: 0xbca988, roof: 0x7a4034, trim: 0xe6dfca, accent: 0x5a3327, frieze: 0xd8cba9, door: 0x6a2a25 },
+    id: 'red-roof', x: plotMiddle(2), w: 11.4, wingW: 4.7, wing: 'right', bay: 'canted', gable: 'scalloped', flowers: true,
+    paint: { wall: 0xf0cd92, roof: 0xa65a52, trim: 0xf1eee4, accent: 0x7a2427, frieze: 0xe2b9a4, door: 0x3d2418 },
   },
   {
     id: 'east', x: plotMiddle(3), w: 10.8, wingW: 4.4, wing: 'left', bay: 'canted', gable: 'scalloped', flowers: false,

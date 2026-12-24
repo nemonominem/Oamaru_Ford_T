@@ -11,8 +11,8 @@ export type GroundFn = (x: number, z: number) => number;
 export interface GardenPart {
   colour: number;
   tris: P3[];
-  /** 'bloom': flower heads, only there in the warm months. */
-  layer: 'fence' | 'green' | 'bloom';
+  /** 'bloom': flower heads, only there in the warm months. 'lawn': mown grass, gone under snow. */
+  layer: 'fence' | 'green' | 'bloom' | 'lawn';
 }
 /** A cloud of leaf cards about a middle point. */
 export interface LeafClump {
@@ -30,6 +30,7 @@ export interface LeafClump {
 const FENCE_WHITE = 0xece8dc;
 const PALING = 0x8d8069;
 const WIRE_POST = 0x7c6d58;
+const LAWN = [0x586d38, 0x536735] as const;
 
 /** The same scatter every time: no Math.random in src/sim. */
 export function scatter(seed: number): () => number {
@@ -198,6 +199,21 @@ function blossom(at: P3, nx: number, nz: number, r: number): P3[] {
   return out;
 }
 
+/** Mown grass over a rectangle, laid on the ground in bays about 1.2 m square, in two tones along the mower's stripes. */
+function lawn(ground: GroundFn, x0: number, x1: number, z0: number, z1: number): GardenPart[] {
+  const [nx, nz] = [Math.round((x1 - x0) / 1.2), Math.round((z1 - z0) / 1.2)];
+  const tones: P3[][] = [[], []];
+  const at = (i: number, k: number): P3 => {
+    const [x, z] = [x0 + ((x1 - x0) * i) / nx, z0 + ((z1 - z0) * k) / nz];
+    return [x, ground(x, z) + 0.04, z];
+  };
+  for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
+    const [a, b, c, d] = [at(i, k), at(i + 1, k), at(i + 1, k + 1), at(i, k + 1)];
+    tones[i % 2].push(a, d, c, a, c, b);
+  }
+  return tones.map((tris, i) => ({ colour: LAWN[i], layer: 'lawn', tris }));
+}
+
 /** The solid middle of a clump: two tapers of six sides, well inside its leaves. */
 export function clumpHeart(k: LeafClump): P3[] {
   const at = (r: number): [number, number][] =>
@@ -273,13 +289,28 @@ export function buildGardenPlan(ground: GroundFn): GardenPlan {
       }
     }
     // A tall evergreen hedge between neighbours, beside the houses' fronts, where the photographs have one.
-    if (i > 0) for (let k = 0; k < 3; k++) clump(x0 + 0.1 + (rand() - 0.5) * 0.3, H.fenceZ - 1.4 - k * 1.7, 1.0, 1.75 + rand() * 0.3, 1.05, 0x36532a, 0.85, 0.4);
+    if (i > 0) for (let k = 0; k < 3; k++) clump(x0 + 0.1 + (rand() - 0.5) * 0.3, H.fenceZ - 1.4 - k * 1.7, 0.72, 1.75 + rand() * 0.3, 1.05, 0x36532a, 0.85, 0.4);
     // The garden behind: a long bed under the verandah, shrubs down both sides, lawn between.
     for (let x = x0 + 1.4; x < x0 + H.plotW - 1.2; x += 1.15) {
       if (Math.abs(x - (v.x + (v.wing === 'left' && v.wingW > 0 ? 1 : -1) * (v.w / 6))) < 1.5) continue;
       const z = gardenZ - 1.1 - rand() * 1.4;
       if (rand() < 0.45) clump(x, z, 0.55 + rand() * 0.3, 0.45 + rand() * 0.3, 0.5, [0x55732f, 0x476a33, 0x6d8038][Math.floor(rand() * 3)]);
       else for (let k = 0; k < 2; k++) parts.push(...strapPlant(ground, x + (rand() - 0.5) * 0.7, z - rand() * 0.8, 0.7 + rand() * 0.3, rand, [0xe59a78, 0x8a4f9e, 0xe8d9a0, 0xd77a86][Math.floor(rand() * 4)]));
+    }
+    parts.push(...lawn(ground, x0 + 0.25, x0 + H.plotW - 0.25, H.backFenceZ + 0.3, gardenZ - 0.5), ...lawn(ground, x0 + 0.25, x0 + H.plotW - 0.25, H.frontWallZ + 0.1, H.fenceZ - 0.2));
+    // Flowering bushes in front of the bed, thickest at the two sides: apricot, pink and mauve, one colour a bush.
+    for (const across of [0.1, 0.2, 0.31, 0.7, 0.81, 0.91]) {
+      const [x, z] = [x0 + H.plotW * across + (rand() - 0.5) * 0.4, gardenZ - 3.2 - Math.abs(across - 0.5) * 3 - rand() * 0.6];
+      const [rx, ry] = [0.6 + rand() * 0.25, 0.5 + rand() * 0.2];
+      clump(x, z, rx, ry, 0.55, 0x55713a);
+      const flowers: P3[] = [];
+      for (let k = 0; k < 34; k++) {
+        const a = rand() * Math.PI * 2;
+        const up = rand();
+        const q = Math.sqrt(1 - up * up);
+        flowers.push(...blossom([x + Math.cos(a) * q * rx, ground(x, z) + ry * (0.75 + up), z + Math.sin(a) * q * 0.55], Math.cos(a), Math.sin(a), 0.075));
+      }
+      parts.push({ colour: [0xe39a72, 0xd98bab, 0x9a6fb0, 0xefe6cf][Math.floor(rand() * 4)], layer: 'bloom', tris: flowers });
     }
     for (const side of [0, 1]) {
       for (let k = 0; k < 4; k++) {
