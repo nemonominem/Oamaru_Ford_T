@@ -61,6 +61,17 @@ import { adoptSkinnedFigure, type SkinnedFigure } from './skinnedFigure';
 import { RaceEntrantCategory, RaceStandingEntry, SurfaceType, TrialMode } from './types';
 
 /**
+ * The street's cats: where each one sits or prowls, and the strip it keeps to. A cat steers by its strip and the player's car only, so
+ * no strip may cross anything that stands there (tests/railClearway.test.mjs).
+ */
+export const STREET_CAT_SPOTS: { x: number; z: number; sit: boolean; minX: number; maxX: number; minZ: number; maxZ: number }[] = [
+  { x: -52, z: 10.15, sit: true, minX: -60, maxX: -44, minZ: 9.55, maxZ: 10.55 },
+  { x: 26, z: -10.05, sit: false, minX: 16, maxX: 42, minZ: -10.45, maxZ: -9.35 },
+  { x: 86.45, z: 34, sit: true, minX: 85.8, maxX: 87.3, minZ: 26, maxZ: 46 },
+  { x: -110.6, z: -10, sit: false, minX: -111.6, maxX: -109.4, minZ: -14, maxZ: -7.2 },
+];
+
+/**
  * Two-bone limb in the YZ plane. rotation.x = 0 hangs the bone on local −Y.
  * A negative rotation.x swings that bone toward +Z (the bicycle's forward).
  * poleUp holds the mid joint above the root-to-target line, which is a knee;
@@ -2439,13 +2450,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     return { group: cat, tail: tailPivot, legs };
   };
 
-  const catSpots: { x: number; z: number; sit: boolean; minX: number; maxX: number; minZ: number; maxZ: number }[] = [
-    { x: -52, z: 10.15, sit: true, minX: -60, maxX: -44, minZ: 9.55, maxZ: 10.55 },
-    { x: 26, z: -10.05, sit: false, minX: 16, maxX: 42, minZ: -10.45, maxZ: -9.35 },
-    { x: 86.45, z: 34, sit: true, minX: 85.8, maxX: 87.3, minZ: 26, maxZ: 46 },
-    { x: -111.2, z: -6, sit: false, minX: -111.6, maxX: -109.4, minZ: -12, maxZ: 2 },
-  ];
-  catSpots.forEach((spot, idx) => {
+  STREET_CAT_SPOTS.forEach((spot, idx) => {
     const cat = buildCat(catMats[idx % catMats.length]);
     const y = getRenderedGroundHeight(spot.x, spot.z);
     cat.group.position.set(spot.x, y, spot.z);

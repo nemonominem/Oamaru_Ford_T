@@ -34,15 +34,15 @@ export interface BadDrivingInput {
   speedMph: number;
   speedMps: number;
   surface: SurfaceType | string | null | undefined;
-  /** max(rear-left, rear-right) slip ratio */
-  rearSlip: number;
+  /** How hard the tyres slide, front or rear, whichever is more (VehicleState.skidIntensity): in a corner taken too fast it is the front. */
+  tyreSlip: number;
   hornFired: boolean;
   sheepPanicIntensity: number;
   badDrivingMomentum: number;
 }
 
-export function isSliding(rearSlip: number, speedMps: number): boolean {
-  return rearSlip > SKID_SLIP_RATIO && speedMps > SKID_MIN_SPEED_MPS;
+export function isSliding(tyreSlip: number, speedMps: number): boolean {
+  return tyreSlip > SKID_SLIP_RATIO && speedMps > SKID_MIN_SPEED_MPS;
 }
 
 export function classifyBadDriving(i: BadDrivingInput): BadDrivingReason | null {
@@ -51,7 +51,7 @@ export function classifyBadDriving(i: BadDrivingInput): BadDrivingReason | null 
     return 'speeding';
   }
   const soft = isSoftSurface(i.surface);
-  const sliding = isSliding(i.rearSlip, i.speedMps);
+  const sliding = isSliding(i.tyreSlip, i.speedMps);
   if (soft && i.nearestCrowdDist < NOTICE_DIST.offroad && (i.speedMps > OFFROAD_MIN_SPEED_MPS || sliding)) {
     return 'offroad';
   }

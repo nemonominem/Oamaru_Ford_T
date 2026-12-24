@@ -142,3 +142,13 @@ test('a coasting car comes to rest with the wheel held over, both ways', () => {
         assert.ok(Math.abs(r.endMph) < 0.01, `${surface} ${weather} from ${mph} mph, steer ${steer}: still creeping at ${r.endMph.toFixed(2)} mph`);
       }
 });
+
+test('the street sees a slide at either end: a corner taken too fast is a skid (front tyres), as the sound already says', async () => {
+  const { classifyBadDriving } = await import('../src/sim/badDriving.ts');
+  for (const [weather, mph] of [['dry', 25], ['rain', 20], ['snow', 20]]) {
+    const r = run({ weather, mph, secs: 3, controls: { steer: 1 } });
+    const seen = r.seen.filter((s) => classifyBadDriving({ impactStrength: 0, trialMode: 'race', nearestCrowdDist: 10, speedMph: s.mph, speedMps: s.mph / 2.23694,
+      surface: 'macadam', tyreSlip: Math.max(s.front, s.rear), hornFired: false, sheepPanicIntensity: 0, badDrivingMomentum: 0 }) === 'skid');
+    assert.ok(seen.length > r.seen.length * 0.2, `${weather} at ${mph} mph: a skid in ${seen.length} of ${r.seen.length} ticks`);
+  }
+});

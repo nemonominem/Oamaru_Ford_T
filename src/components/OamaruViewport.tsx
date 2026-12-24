@@ -4472,7 +4472,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       const isSpeeding = state.speedMph > 21;
       const isSpeedingForTraffic = activeTrialMode !== 'race' && isSpeeding;
       const isOffroadBad = isSoftSurface(state.currentSurface) && state.speedMps > SKID_MIN_SPEED_MPS;
-      const isSkidding = isSliding(Math.max(state.wheels[2].slipRatio, state.wheels[3].slipRatio), state.speedMps);
+      const isSkidding = isSliding(state.skidIntensity, state.speedMps);
       const instantBad =
         state.impactStrength > 0.24 || isSpeedingForTraffic || isOffroadBad || isSkidding || hornFired;
 
@@ -4888,7 +4888,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         speedMph: state.speedMph,
         speedMps: state.speedMps,
         surface: state.currentSurface,
-        rearSlip: Math.max(state.wheels[2].slipRatio, state.wheels[3].slipRatio),
+        tyreSlip: state.skidIntensity,
         hornFired,
         sheepPanicIntensity: spatialHints.sheepPanicIntensity,
         badDrivingMomentum,
@@ -5292,9 +5292,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
       // Stamp tire track decals on mud, grass, gravel & skidding roads
       const stampDist = Math.hypot(state.x - lastTrackStampX, state.z - lastTrackStampZ);
-      const maxRearSlip = Math.max(state.wheels[2].slipRatio, state.wheels[3].slipRatio);
-      const isRearSkid = maxRearSlip > 0.30;
-      const stampStep = isRearSkid ? 0.26 : 0.5;
+      const isSkidMark = state.skidIntensity > 0.30;
+      const stampStep = isSkidMark ? 0.26 : 0.5;
       const leavesARut =
         state.currentSurface === 'mud' ||
         state.currentSurface === 'grass' ||
@@ -5305,7 +5304,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       if (state.speedMps > 1.2 && stampDist >= stampStep && leavesARut) {
         lastTrackStampX = state.x;
         lastTrackStampZ = state.z;
-        if (isRearSkid) {
+        if (isSkidMark) {
           if (state.currentSurface === 'mud') _trackTint.setHex(0x291f14);
           else if (state.currentSurface === 'gravel') _trackTint.setHex(0x594d3b);
           else if (state.currentSurface === 'grass') _trackTint.setHex(0x323d24);
@@ -5324,7 +5323,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           _rearWheelPos.set(lx, 0, -1.27).applyQuaternion(modelT.root.quaternion);
           _trackDummy.position.set(state.x + _rearWheelPos.x, state.y + 0.028, state.z + _rearWheelPos.z);
           _trackDummy.rotation.set(0, state.yaw, 0);
-          _trackDummy.scale.set(isRearSkid ? 1.35 : 1, 1, stretch);
+          _trackDummy.scale.set(isSkidMark ? 1.35 : 1, 1, stretch);
           _trackDummy.updateMatrix();
           const slot = trackCursor % trackCount;
           trackInst.setMatrixAt(slot, _trackDummy.matrix);

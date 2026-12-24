@@ -95,6 +95,12 @@ export const GLANCE_DOWN = { share: 0.35, fullAt: 0.45 };
 /** Bones whose triangles the cockpit camera sits inside; everything else of the body stays visible to the driver. */
 const HEAD_BONES = ['head', 'neck'];
 /**
+ * How a turn of the head is shared out, and the furthest it goes: about 50 degrees. All of it on neck and head swung the chin out over
+ * the collar, so the head looked half off (Gilles, 24 Dec 2026). `size`: the generated head and neck are small and thin for the coat
+ * (0.237 m with the cap on a man of 1.775 m); scaled about the foot of the neck until the model is built again.
+ */
+const HEAD_CARRIAGE = { chest: 0.2, neck: 0.35, head: 0.45, mostRad: 0.85, size: 1.12 } as const;
+/**
  * The shirt front and tie go with the collar: they are flat pieces set on the coat to be seen from in front, and from
  * the driver's own eyes their top edge reads as a white block on his chest.
  */
@@ -310,6 +316,8 @@ export function attachSkinnedDriver(
     if ((o as THREE.Bone).isBone) restLocal.set(o as THREE.Bone, o.quaternion.clone());
   });
 
+  neck.scale.setScalar(HEAD_CARRIAGE.size); // the head goes with it
+
   // Put the figure in the root so its hip joint lands on the seat.
   // The root sits at the driver's x already (-0.23), so the figure is centred on the steering column.
   figure.position.set(
@@ -484,6 +492,7 @@ export function attachSkinnedDriver(
   };
 
   let recline: number = DRIVER_POSTURE.recline;
+  let seenFromInside = false;
   const updatePose: KiwiDriverRig['updatePose'] = (
     wheelObj,
     speedMps,
@@ -506,10 +515,15 @@ export function attachSkinnedDriver(
     rotateFig(hips, _v2.set(0, 0, 1), leanZ);
     rotateFig(bone('spine'), _v2.set(1, 0, 0), recline + roadVib * 2);
     const yaw =
-      THREE.MathUtils.clamp(steerAngle * 0.55, -0.35, 0.35) + THREE.MathUtils.clamp(headYawOffset, -1.2, 1.2);
+      THREE.MathUtils.clamp(steerAngle * 0.55, -0.35, 0.35) +
+      THREE.MathUtils.clamp(headYawOffset, -HEAD_CARRIAGE.mostRad, HEAD_CARRIAGE.mostRad);
     const pitch = Math.sin(elapsed * 2.1) * 0.03 - THREE.MathUtils.clamp(headPitchOffset, -0.5, 0.5);
-    rotateFig(neck, _v2.set(0, 1, 0), yaw * 0.4);
-    rotateFig(head, _v2.set(0, 1, 0), yaw * 0.6);
+    // The hands are put on the wheel afterwards, so the turned shoulders do not move them. From inside, where the head is not
+    // seen, the shoulders stay still and the view of arms and chest is as it was.
+    const byChest = seenFromInside ? 0 : HEAD_CARRIAGE.chest;
+    if (byChest) rotateFig(bone('spine'), _v2.set(0, 1, 0), yaw * byChest);
+    rotateFig(neck, _v2.set(0, 1, 0), yaw * (HEAD_CARRIAGE.neck + HEAD_CARRIAGE.chest - byChest));
+    rotateFig(head, _v2.set(0, 1, 0), yaw * HEAD_CARRIAGE.head);
     rotateFig(head, _v2.set(1, 0, 0), -pitch);
 
     // Wheel plane: the wheel's position and tilt, without its spin.
@@ -526,6 +540,7 @@ export function attachSkinnedDriver(
   };
 
   const setFirstPersonMode = (isCockpit: boolean) => {
+    seenFromInside = isCockpit;
     headParts.forEach((sm, i) => (sm.material = isCockpit ? headShadowOnly : headMaterials[i]));
   };
 

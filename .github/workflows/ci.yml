@@ -8,7 +8,8 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer push replaces a pull request's run; every merge on main keeps its own verdict.
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 
 permissions:
   contents: read

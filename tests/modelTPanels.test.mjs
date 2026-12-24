@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 
-const { PANELS, PANEL_PAINT, bonnetSection, buildTouringPanels, loft, mudguardSection, radiatorShellShape } = await import('../src/sim/modelTPanels.ts');
+const { PANELS, PANEL_PAINT, bonnetSection, bonnetSkin, buildTouringPanels, loft, mudguardSection, radiatorShellShape } = await import('../src/sim/modelTPanels.ts');
 const { MODEL_T_FOOTPRINT: fp } = await import('../src/sim/carFootprint.ts');
 
 const track = (x) => x;
@@ -58,8 +58,17 @@ test('C-154: the bonnet is one curved skin from the radiator shell to the dash',
   const { bonnet, partBounds } = build();
   const { front, rear, yBase } = PANELS.bonnet;
   // The skin alone (the mesh also carries the hinge rods and catches).
-  const skin = loft([bonnetSection(rear), bonnetSection(front)], PANELS.creaseDegrees);
+  const skin = bonnetSkin();
   const tris = triangles(skin);
+  // Every face looks outwards and agrees with the normals the light is reckoned from, and those turn in small steps: polished enamel
+  // shows a jump as the stave of a barrel.
+  for (const t of tris) {
+    const face = faceNormal(t);
+    for (const n of t.n) assert.ok(face.dot(n) > Math.cos(THREE.MathUtils.degToRad(9)), `a face ${THREE.MathUtils.radToDeg(face.angleTo(n)).toFixed(1)} degrees off its normal at ${t.p[0].x.toFixed(3)}, ${t.p[0].y.toFixed(3)}`);
+    for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) assert.ok(t.n[a].angleTo(t.n[b]) < THREE.MathUtils.degToRad(12), 'normals jump across a strip');
+  }
+  const crown = bonnetSection(rear).filter((p) => p.y > rear.crownY - 0.02).map((p) => p.x).sort((a, b) => a - b);
+  for (let i = 1; i < crown.length; i++) assert.ok(crown[i] - crown[i - 1] < 0.055, `a strip ${(crown[i] - crown[i - 1]).toFixed(3)} m wide in the middle of the driver's view`);
 
   // The arch: every skin triangle above the shoulders has normals that turn across it.
   const arch = tris.filter((t) => t.p.every((p) => p.y > front.shoulderY + 0.002 && p.y < front.crownY + 1e-6) && Math.abs(faceNormal(t).z) < 0.5);
@@ -86,7 +95,7 @@ test('C-154: the bonnet is one curved skin from the radiator shell to the dash',
   assert.ok(Math.abs(partBounds.bonnet.min.x + partBounds.bonnet.max.x) < 1e-6);
 
   const all = bonnet.geometry.getAttribute('position').count / 3;
-  assert.ok(all > tris.length && all <= 260, `bonnet triangles: ${all}`);
+  assert.ok(all > tris.length && all <= 360, `bonnet triangles: ${all}`);
   skin.dispose();
   bonnet.geometry.dispose();
 });
