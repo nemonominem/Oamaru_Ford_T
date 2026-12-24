@@ -35,12 +35,34 @@ const MANNER: Record<StreetStyle, MannerId> = {
 };
 const holdsOf = (d: Dress): Holds => (d.prop === 'cane' ? 'cane' : d.prop === 'handbag' || d.prop === 'basket' ? 'bag' : 'nothing');
 
-/** Outline error of the full figure, m. The coarser ones follow DRAW_RULES.tiers. */
-const FULL_ERROR_M = 0.004;
+/** The near figure: outline error and smallest part, m. The coarser ones follow DRAW_RULES.tiers. */
+const NEAR = { outlineErrorM: 0.0055, hiddenRadiusM: 0.004 };
+/** What throws the shadow, at every distance: a shadow map cell is several centimetres wide. */
+const SHADOW = { outlineErrorM: 0.033, hiddenRadiusM: 0.05 };
 /** Seconds between poses by distance from the player: a figure further off than this moves less than a pixel in between. */
 const poseEvery = (d: number) => (d < 45 ? 0 : d < 110 ? 1 / 30 : 1 / 10);
 
-function toGeometry(m: FigureMesh): THREE.BufferGeometry {
+function joined(a: FigureMesh, b: FigureMesh): FigureMesh {
+  const join = <T extends Float32Array | Uint16Array>(x: T, y: T): T => {
+    const out = new (x.constructor as new (n: number) => T)(x.length + y.length);
+    out.set(x);
+    out.set(y, x.length);
+    return out;
+  };
+  const first = a.positions.length / 3;
+  return {
+    positions: join(a.positions, b.positions),
+    normals: join(a.normals, b.normals),
+    colors: join(a.colors, b.colors),
+    skinIndices: join(a.skinIndices, b.skinIndices),
+    skinWeights: join(a.skinWeights, b.skinWeights),
+    indices: join(a.indices, b.indices.map((i) => i + first)),
+  };
+}
+
+/** One geometry holding the figure and, behind it in the index, the simpler figure that throws its shadow. */
+function toGeometry(figure: FigureMesh, shadow: FigureMesh): THREE.BufferGeometry {
+  const m = joined(figure, shadow);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(m.positions, 3));
   g.setAttribute('normal', new THREE.BufferAttribute(m.normals, 3));
@@ -48,10 +70,18 @@ function toGeometry(m: FigureMesh): THREE.BufferGeometry {
   g.setAttribute('skinIndex', new THREE.BufferAttribute(m.skinIndices, 4));
   g.setAttribute('skinWeight', new THREE.BufferAttribute(m.skinWeights, 4));
   g.setIndex(new THREE.BufferAttribute(m.indices, 1));
+  g.setDrawRange(0, figure.indices.length);
+  g.userData.figureIndices = figure.indices.length;
   g.computeBoundingBox();
   g.computeBoundingSphere();
   return g;
 }
+
+/** three.js calls these round each draw into the shadow map: there, only the simpler figure is drawn. */
+const beforeShadow = (_r: unknown, _o: unknown, _c: unknown, _s: unknown, geometry: THREE.BufferGeometry) =>
+  geometry.setDrawRange(geometry.userData.figureIndices, Infinity);
+const afterShadow = (_r: unknown, _o: unknown, _c: unknown, _s: unknown, geometry: THREE.BufferGeometry) =>
+  geometry.setDrawRange(0, geometry.userData.figureIndices);
 
 export function createStreetPeople(track: <T extends { dispose: () => void }>(item: T) => T): StreetPeople {
   const cloth = track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }));
@@ -61,9 +91,10 @@ export function createStreetPeople(track: <T extends { dispose: () => void }>(it
     const key = JSON.stringify(d);
     let full = shapes.get(key);
     if (!full) {
-      full = track(toGeometry(buildFigure(d, FULL_ERROR_M, 0)));
+      const shadow = buildFigure(d, SHADOW.outlineErrorM, SHADOW.hiddenRadiusM);
+      full = track(toGeometry(buildFigure(d, NEAR.outlineErrorM, NEAR.hiddenRadiusM), shadow));
       // The distance tiers take these as they are (render/drawBudget.ts).
-      setFarShapes(full, DRAW_RULES.tiers.map((t) => track(toGeometry(buildFigure(d, t.outlineErrorM, t.hiddenRadiusM)))));
+      setFarShapes(full, DRAW_RULES.tiers.map((t) => track(toGeometry(buildFigure(d, t.outlineErrorM, t.hiddenRadiusM), shadow))));
       shapes.set(key, full);
     }
     return full;
@@ -91,6 +122,8 @@ export function createStreetPeople(track: <T extends { dispose: () => void }>(it
     const mesh = new THREE.SkinnedMesh(shapeOf(dress), cloth);
     mesh.name = 'body';
     mesh.castShadow = true;
+    mesh.onBeforeShadow = beforeShadow;
+    mesh.onAfterShadow = afterShadow;
     group.add(mesh);
     group.updateMatrixWorld(true);
     mesh.bind(new THREE.Skeleton(bones));

@@ -21,7 +21,6 @@ export const DRAW_RULES = {
    * thousandths of the distance, about 0.8 and 0.4 of a pixel in a window 1,080 pixels high at the 50 degree driving view.
    */
   tiers: [
-    { fromM: 18, hiddenRadiusM: 0.012, outlineErrorM: 0.006 },
     { fromM: 45, hiddenRadiusM: 0.03, outlineErrorM: 0.015 },
     { fromM: 100, hiddenRadiusM: 0.067, outlineErrorM: 0.033 },
   ],
