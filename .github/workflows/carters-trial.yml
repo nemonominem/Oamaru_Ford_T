@@ -1,0 +1,30 @@
+# TEMPORARY (C-159 cart drivers): pictures while building. Must be gone before the pull request.
+name: Carters trial
+on:
+  push:
+    branches: [claude/cart-drivers-o521l8]
+concurrency:
+  group: carters-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run build
+      - run: npm install --no-save --no-audit --no-fund playwright@1 && npx playwright install --with-deps chromium
+      - run: |
+          npx vite preview --port 4173 --strictPort &
+          for i in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && break; sleep 1; done
+          node tools/visual/cartershots.mjs
+        env:
+          BASE_URL: http://localhost:4173
+          CARTERSHOTS_LOG: '1'
