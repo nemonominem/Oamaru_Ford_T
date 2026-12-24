@@ -20,10 +20,10 @@ export type PropId = 'none' | 'cane' | 'handbag' | 'basket' | 'papers' | 'spanne
 
 /** Cloth and other colours as sRGB, muted by dust and washing: no pure black or white anywhere. */
 export const CLOTH = {
-  soot: 0x2e2d2e, charcoal: 0x414145, steel: 0x595c62, brown: 0x5c4a37, umber: 0x47382b, olive: 0x4b533b, navy: 0x25334a,
-  fawn: 0x8f7a5a, heather: 0x6a5f5c, moleskin: 0x7d6a4e, dungaree: 0x46586e, serge: 0x222d3c,
-  shirtCream: 0xddd2bb, shirtBlue: 0x8b9cab, shirtStripe: 0xb9b3a6, blouseWhite: 0xe6dfd0, blouseEcru: 0xd6c6a4, blouseRose: 0xb98f86,
-  skirtNavy: 0x2b3850, skirtOlive: 0x474c37, skirtCharcoal: 0x3b3a3d, skirtPlum: 0x54303a, skirtTeal: 0x2f4d50, skirtTan: 0x8a7253, skirtGrey: 0x6c6d70,
+  soot: 0x2e2d2e, charcoal: 0x414145, steel: 0x595c62, brown: 0x5c4a37, umber: 0x47382b, olive: 0x4c4838, navy: 0x25334a,
+  fawn: 0x8f7a5a, heather: 0x6a5f5c, moleskin: 0x7d6a4e, dungaree: 0x3d4550, serge: 0x222d3c,
+  shirtCream: 0xddd2bb, shirtBlue: 0x9da2a5, shirtStripe: 0xb9b3a6, blouseWhite: 0xe6dfd0, blouseEcru: 0xd6c6a4, blouseRose: 0xb98f86,
+  skirtNavy: 0x2b3850, skirtOlive: 0x45443a, skirtCharcoal: 0x3b3a3d, skirtPlum: 0x54303a, skirtTeal: 0x2f4d50, skirtTan: 0x8a7253, skirtGrey: 0x6c6d70,
   apron: 0xcfc6b2, pinafore: 0xe2dac8, straw: 0xcdb27c, strawDark: 0xa98a56, felt: 0x594836, feltGrey: 0x55534f,
   boot: 0x241b16, bootBrown: 0x4a301f, leather: 0x5a3a22, brass: 0xb8914a, ribbonRed: 0x8f2f2c, ribbonNavy: 0x26324a, ribbonGreen: 0x3e5a44,
   tieRed: 0x6d2529, tieNavy: 0x232d44, tieGreen: 0x34453a, flower: 0xb25a56, flowerPale: 0xd8c0a6, paper: 0xd9d2c0, glove: 0xc6b594, gloveDark: 0x3a2d26,
