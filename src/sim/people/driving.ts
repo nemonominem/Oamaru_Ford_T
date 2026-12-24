@@ -1,5 +1,5 @@
 /**
- * Street people (C-159): sitting or standing on a cart with the reins. The body rests on the seat or the floor, the soles on the
+ * Street people (U-068): sitting or standing on a cart with the reins. The body rests on the seat or the floor, the soles on the
  * footboard, and the hands are held where the reins need them, whatever the body between them does. Plain numbers, no three.js.
  *
  *   DriversPlace (from the cart's row)  ->  legs reach the footboard

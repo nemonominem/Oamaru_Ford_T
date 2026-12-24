@@ -1,5 +1,5 @@
 /**
- * Street people (C-159): a limb of two bones put exactly where it has to be. The walks and stances of motion.ts need none of this;
+ * Street people (U-068): a limb of two bones put exactly where it has to be. The walks and stances of motion.ts need none of this;
  * a man holding reins, or with his feet on a footboard, does. Plain numbers, in the bones' own order of turning: about its
  * length (y), then swung (x), then out to the side (z).
  */

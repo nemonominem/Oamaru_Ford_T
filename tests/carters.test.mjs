@@ -1,4 +1,4 @@
-// C-159: the men who drive the carts: seated on the seat, soles on the footboard, reins in the fists, and no two alike.
+// U-068: the men who drive the carts: seated on the seat, soles on the footboard, reins in the fists, and no two alike.
 // Plain numbers through the real joints and the real skin weights; the last test runs the traffic itself.
 import { withTraffic } from './trafficHarness.mjs';
 import { test } from 'node:test';
@@ -79,7 +79,7 @@ function skin(id, m, sits) {
 const IDS = Object.keys(CART_KINDS);
 const road = (t) => ({ speed: t < 6 ? 2.7 : t < 7.5 ? 2.7 * (1 - (t - 6) / 1.5) : t < 11 ? 0 : 2.7, alarmed: t > 14 && t < 16, lookYaw: t > 3 && t < 5 ? -1.9 : undefined });
 
-test('C-159 limbs: a limb of two bones ends where it is told to, bends the right way, and stretches towards what is too far', () => {
+test('U-068 limbs: a limb of two bones ends where it is told to, bends the right way, and stretches towards what is too far', () => {
   for (const folds of [1, -1]) {
     for (let i = 0; i < 200; i++) {
       const to = [Math.sin(i * 1.7) * 0.3, -0.35 + 0.3 * Math.sin(i * 2.9), 0.2 + 0.3 * Math.sin(i * 0.7)];
@@ -98,7 +98,7 @@ for (const id of IDS) {
   const kind = CART_KINDS[id];
   const sits = kind.driver.pose === 'sits';
 
-  test(`C-159 ${id}: the reins run to the middle of his fists, on the road, pulling up, standing and with a shying horse`, () => {
+  test(`U-068 ${id}: the reins run to the middle of his fists, on the road, pulling up, standing and with a shying horse`, () => {
     const { reins: which } = HOLDS[CARTERS[id].hold];
     let worst = 0;
     drive(id, 18, road, (m, reins, t) => {
@@ -111,7 +111,7 @@ for (const id of IDS) {
     assert.ok(worst < 0.02, `a rein ends ${(worst * 100).toFixed(1)} cm from the fist that holds it`);
   });
 
-  test(`C-159 ${id}: his soles stay flat on what is under them`, () => {
+  test(`U-068 ${id}: his soles stay flat on what is under them`, () => {
     const [x, y, z] = kind.driver.at;
     const [boardY, boardZ] = sits ? kind.driver.soles : [y, z];
     const slope = placeOn(kind).slope;
@@ -133,7 +133,7 @@ for (const id of IDS) {
     assert.ok(slid < 0.012, `feet slide ${(slid * 100).toFixed(1)} cm`);
   });
 
-  test(`C-159 ${id}: he ${sits ? 'sits on his seat, not over it or in it' : 'stands clear of the front board'}, clear of load and horse`, () => {
+  test(`U-068 ${id}: he ${sits ? 'sits on his seat, not over it or in it' : 'stands clear of the front board'}, clear of load and horse`, () => {
     const { m } = drive(id, 4, () => ({}));
     const { points, triangles } = skin(id, m, sits);
     assert.ok(triangles < 3100, `${triangles} triangles`);
@@ -157,7 +157,7 @@ for (const id of IDS) {
     for (const s of [0, 1]) assert.ok(point(W[BONE.hand[s]], [0, -FIST_M, 0])[2] + z < CART_JOINT.bodyFrontZ + 0.1);
   });
 
-  test(`C-159 ${id}: rides the road, holds in a shying horse, and is quiet when the cart stands`, () => {
+  test(`U-068 ${id}: rides the road, holds in a shying horse, and is quiet when the cart stands`, () => {
     const track = [];
     drive(id, 18, road, (m, reins, t) => track.push({ t, chest: m.pose[POSE.chestPitch], roll: m.pose[POSE.chestRoll], rein: reins.reinEnds[1][2] }));
     const over = (a, b, key) => { const v = track.filter((q) => q.t > a && q.t < b).map((q) => q[key]); return { low: Math.min(...v), high: Math.max(...v), mean: v.reduce((n, q) => n + q, 0) / v.length }; };
@@ -171,7 +171,7 @@ for (const id of IDS) {
   });
 }
 
-test('C-159: no two carters look or move alike', () => {
+test('U-068: no two carters look or move alike', () => {
   const rows = IDS.map((id) => CARTERS[id]);
   for (const key of ['hold', 'seed']) assert.equal(new Set(rows.map((r) => r[key])).size, rows.length, key);
   assert.equal(new Set(rows.map((r) => r.dress.build)).size, rows.length, 'four builds');
@@ -187,7 +187,7 @@ test('C-159: no two carters look or move alike', () => {
   }
 });
 
-test('C-159: every build can sit on every seat', () => {
+test('U-068: every build can sit on every seat', () => {
   for (const build of Object.keys(BUILDS).filter((b) => b.startsWith('man'))) for (const id of IDS) for (const hold of Object.keys(HOLDS)) {
     const m = new PersonMotion(build, 'worker', 'nothing', 3);
     m.takeReins(placeOn(CART_KINDS[id]), hold);
@@ -197,7 +197,7 @@ test('C-159: every build can sit on every seat', () => {
   }
 });
 
-test('C-159: in the traffic, each driven cart has its own man and the horse is led by his fists', async () => {
+test('U-068: in the traffic, each driven cart has its own man and the horse is led by his fists', async () => {
   await withTraffic((traffic) => {
     for (let i = 1; i <= 300; i++) traffic.update(1 / 60, i / 60, 0, false);
     for (const id of IDS) {

@@ -16,7 +16,7 @@
  * Its own chunk (loadRapier() is a dynamic import), fetched while the start screen shows; loadContactWorld.ts decides.
  */
 import type { Collider, ColliderDesc, RigidBody, World } from '@dimforge/rapier3d-compat';
-import { MODEL_T_FOOTPRINT, type BoxShape } from '../carFootprint';
+import { aabbFootprint, carPenetration, MODEL_T_FOOTPRINT, type BoxShape } from '../carFootprint';
 import type { DynamicObstacle } from '../oamaruTraffic';
 import { getAllPropColliders } from '../propColliders';
 import { TRACTION_BRAKE_TABLE } from '../physics';
@@ -99,6 +99,9 @@ const GROUPS = {
 const yawQuat = (yaw: number) => ({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) });
 const wrapPi = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 const toward0 = (v: number, step: number): number => (Math.abs(v) <= step ? 0 : v - Math.sign(v) * step);
+
+/** A post on the town's list that a loose prop has taken the place of. */
+const isLoosePlace = (p: { x: number; z: number }): boolean => LOOSE_PROPS.some((o) => o.x === p.x && o.z === p.z);
 
 const sameShape = (a: BoxShape | null, b: BoxShape | null): boolean =>
   a === b || (!!a && !!b && a.halfWidth === b.halfWidth && a.front === b.front && a.rear === b.rear);
@@ -229,11 +232,25 @@ export function createRapierWorld(): RapierContactWorld {
       );
     const posts = getAllPropColliders();
     for (const p of posts) {
-      if (LOOSE_PROPS.some((o) => o.x === p.x && o.z === p.z)) continue; // a loose body stands there instead
+      if (isLoosePlace(p)) continue; // a loose body stands there instead
       put(lib.ColliderDesc.cylinder(WALL_HALF_H, p.radius).setTranslation(p.x, 0, p.z), p.label ?? 'Street post');
     }
     fixedMode = mode;
     fixedPosts = posts.length;
+  };
+
+  /** The same walls and posts as buildFixed(), by the car's own footprint. */
+  const depthInFixed: ContactWorld['depthInFixed'] = (at, mode) => {
+    let deepest = 0;
+    for (const b of getActiveWorldColliders(mode)) {
+      if (at.x < b.minX - 2.5 || at.x > b.maxX + 2.5 || at.z < b.minZ - 2.5 || at.z > b.maxZ + 2.5) continue;
+      deepest = Math.max(deepest, carPenetration(at, aabbFootprint(b.minX, b.maxX, b.minZ, b.maxZ)).depth);
+    }
+    for (const p of getAllPropColliders()) {
+      if (Math.abs(p.x - at.x) > 2.5 + p.radius || Math.abs(p.z - at.z) > 2.5 + p.radius || isLoosePlace(p)) continue;
+      deepest = Math.max(deepest, carPenetration(at, { kind: 'circle', x: p.x, z: p.z, r: p.radius }).depth);
+    }
+    return deepest;
   };
 
   // --- Loose props, and the ground under them ---
@@ -508,6 +525,7 @@ export function createRapierWorld(): RapierContactWorld {
       hooks = h;
     },
     moveCar,
+    depthInFixed,
     loosePropPoses: () => {
       loose.forEach((l, i) => {
         const at = l.body.translation();

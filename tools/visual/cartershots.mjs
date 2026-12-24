@@ -1,4 +1,4 @@
-// The men who drive the carts (C-159, src/sim/people/carters.ts) in the game itself, from close by: the same places and moments every
+// The men who drive the carts (U-068, src/sim/people/carters.ts) in the game itself, from close by: the same places and moments every
 // run, so two versions of the game can be laid side by side. The carts stand where cartshots.mjs puts them.
 //
 //   npm run build && npx vite preview --port 4173 &

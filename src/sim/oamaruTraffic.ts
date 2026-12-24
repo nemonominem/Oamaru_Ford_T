@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { PIVOT_GAITS, pivotGaitPhase } from './gait';
 import type { StreetEmitter } from './streetSounds';
 import { tagKind } from '../qa/renderBreakdown';
+import { createGoodsBuilder } from './render/streetGoodsMesh';
 import {
   TOTAL_CIRCUIT_LEN,
   projectToCircuitLoop,
@@ -710,32 +711,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   const timberCartMat = track(new THREE.MeshStandardMaterial({ color: 0x6c4c2f, roughness: 0.82 }));
   const ironWheelMat = track(new THREE.MeshStandardMaterial({ color: 0x222325, roughness: 0.55, metalness: 0.6 }));
 
-  // Textured timber packing crate & staved oak cask materials (U-044)
-  const crateCanvas = document.createElement('canvas');
-  crateCanvas.width = 128;
-  crateCanvas.height = 128;
-  const crateCtx = crateCanvas.getContext('2d')!;
-  crateCtx.fillStyle = '#9c784c';
-  crateCtx.fillRect(0, 0, 128, 128);
-  for (let p = 0; p < 5; p++) {
-    crateCtx.fillStyle = p % 2 === 0 ? '#a88355' : '#916d43';
-    crateCtx.fillRect(0, p * 25 + 1, 128, 22);
-    crateCtx.fillStyle = '#4a321a';
-    crateCtx.fillRect(0, p * 25, 128, 2);
-  }
-  crateCtx.strokeStyle = '#6f4e2a';
-  crateCtx.lineWidth = 10;
-  crateCtx.strokeRect(5, 5, 118, 118);
-  crateCtx.beginPath();
-  crateCtx.moveTo(8, 120);
-  crateCtx.lineTo(120, 8);
-  crateCtx.stroke();
-  const crateTex = track(new THREE.CanvasTexture(crateCanvas));
-  crateTex.colorSpace = THREE.SRGBColorSpace;
-  crateTex.name = 'crate-plank-tex';
-  const texturedCrateMat = track(
-    new THREE.MeshStandardMaterial({ map: crateTex, roughness: 0.86 })
-  );
+  // Cases come from the goods table (C-159, streetGoods.ts); staved oak cask material (U-044)
+  const goods = track(createGoodsBuilder());
 
   const caskCanvas = document.createElement('canvas');
   caskCanvas.width = 128;
@@ -1106,7 +1083,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   const sawhorseLegGeo = track(new THREE.CylinderGeometry(0.04, 0.05, 1.05, 6));
   const barrelGeo = track(new THREE.CylinderGeometry(0.36, 0.38, 0.92, 10));
   const barrelWingHoopGeo = track(new THREE.CylinderGeometry(0.382, 0.382, 0.055, 10));
-  const crateGeo = track(new THREE.BoxGeometry(1.05, 0.88, 1.05));
   const citizenStyles: CitizenStyle[] = ['gentleman', 'lady', 'worker', 'lady', 'newsboy', 'farmer', 'schoolgirl'];
 
 
@@ -1259,10 +1235,11 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     barrel.add(barrelHoopLow, barrelHoopHigh);
     leftWing.add(barrel);
 
-    const crate = new THREE.Mesh(crateGeo, texturedCrateMat);
+    // C-159: a boarded packing case from the goods table (streetGoods.ts), turned a little differently at each barricade.
+    const crate = goods.single('packing-case-large', 40 + blockadeControls.length);
     crate.name = 'blockade-wing-crate';
-    crate.position.set(1.4, 0.44, 0.5);
-    crate.castShadow = true;
+    crate.position.set(1.4, 0, 0.5);
+    crate.rotation.y = ((blockadeControls.length * 0.37) % 0.5) - 0.25;
     rightWing.add(crate);
 
     bGroup.add(leftWing, rightWing);
@@ -2956,10 +2933,11 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         mesh.position.set(sc.x, y + 0.02, sc.z);
         mesh.rotation.y = 0.6;
       } else {
-        mesh = new THREE.Mesh(track(new THREE.BoxGeometry(0.38, 0.28, 0.32)), texturedCrateMat);
+        // C-159: an empty kerosene case from the goods table (streetGoods.ts), tipped on its side.
+        mesh = goods.single('kerosene-case', 7);
         mesh.name = 'roadside-scrap-crate';
-        mesh.position.set(sc.x, y + 0.14, sc.z);
-        mesh.rotation.y = 0.3;
+        mesh.position.set(sc.x, y + 0.125, sc.z);
+        mesh.rotation.set(Math.PI / 2, 0.3, 0, 'YXZ');
       }
       group.add(mesh);
     });
