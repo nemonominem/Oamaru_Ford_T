@@ -17,6 +17,7 @@ mkdirSync(OUT, { recursive: true });
 
 // World axes: north -z, east +x; yaw 0 faces south (+z). `place` puts the cart's origin at z, on its own line (x).
 const loop = (id) => ({
+  id,
   x: -101,
   place: (st, z) => {
     st.world.traffic.drays = [{ id, progress: z + 1164.8, laneOffset: -3, speed: 2.4 }];
@@ -114,7 +115,8 @@ for (const [name, cart] of pick(CARTS, process.env.CARTSHOTS_ONLY)) {
     await keep(`${name}-${view}`, jpeg);
   }
   if (process.env.CARTSHOTS_CRASH === '0') continue;
-  // Into the tail at 20 mph with the key held: the car has to stop short of the drawn cart, and the cart has to be shoved.
+  // Into the tail at 20 mph with the key held: the car has to lose speed and stay out of the drawn cart. It may be thrown to one
+  // side and drive on past, as the milk float does when its driver is changing lanes.
   const st = scene(cart, Z, { x: cart.x, z: Z - 11, yaw: 0, speed: 8.9 }, 'chase');
   await page.evaluate((s) => window.__oamaruQa.loadScenario(s), st);
   await page.evaluate(() => window.__oamaruQa.contactLog(true));
@@ -135,13 +137,14 @@ for (const [name, cart] of pick(CARTS, process.env.CARTSHOTS_ONLY)) {
     return { deepest, what, slowestMph: slowest, contacts: log.length, first: log[0], cart: q.captureState().world.traffic, car: q.captureState().car.z };
   });
   await page.keyboard.up('KeyW');
-  const cartNow = name === 'brewery' ? crash.cart.breweryDray : crash.cart.drays.find((d) => CARTS[name] === cart && Math.abs(d.x - cart.x) < 4 && Math.abs(d.z - Z) < 40);
+  const cartNow = name === 'brewery' ? crash.cart.breweryDray : crash.cart.drays.find((d) => d.id === cart.id);
   delete crash.cart;
-  report[`${name}-crash`] = { ...crash, cartZ: cartNow?.z };
+  report[`${name}-crash`] = { ...crash, cartX: cartNow?.x, cartZ: cartNow?.z };
   console.log(`${name}-crash`, JSON.stringify(report[`${name}-crash`]));
   const after = await page.screenshot({ type: 'jpeg', quality: 80, timeout: 120_000 });
   await keep(`${name}-crash`, `data:image/jpeg;base64,${after.toString('base64')}`);
   if (!crash.contacts) errors.push(`${name}: the car never touched the cart`);
+  else if (crash.slowestMph > crash.first.speedMph - 8) errors.push(`${name}: hitting the cart cost the car almost no speed`);
   if (crash.deepest > 0.12) errors.push(`${name}: the car's body went ${crash.deepest} m into ${crash.what}`);
 }
 writeFileSync(`${OUT}/cartshots.json`, JSON.stringify({ report, errors }, null, 2));

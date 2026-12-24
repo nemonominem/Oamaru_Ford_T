@@ -907,7 +907,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     };
   };
   const seatCarter = (cart: BuiltCart, preset: HumanPreset, variantIdx: number) =>
-    cart.seat(charPool.buildHuman(preset, variantIdx, { seated: cart.kind.driver.pose === 'sits' }));
+    cart.seat(charPool.buildHuman(preset, variantIdx, { seated: cart.kind.driver.pose === 'sits', legRoom: true }));
 
   // ---------------------------------------------------------------------------
   // High-Definition 1910s Vintage Automobile Builder (Moving & Parked)
@@ -1966,7 +1966,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     driver: HumanPreset;
     driverVariant: number;
   }[] = [
-    { coat: bayHorseHex, cart: 'grain', progress: 680, speedMps: 3.1, laneOffset: -2.9, driver: 'worker', driverVariant: 9 },
+    { coat: bayHorseHex, cart: 'grain', progress: 680, speedMps: 3.1, laneOffset: -2.9, driver: 'worker', driverVariant: 8 },
     { coat: chestnutHorseHex, cart: 'milk', progress: 90, speedMps: 2.45, laneOffset: 4.2, driver: 'worker', driverVariant: 4 },
     { coat: dappleGreyHex, cart: 'bread', progress: 128, speedMps: 2.7, laneOffset: -4.2, driver: 'farmer', driverVariant: 2 },
   ];

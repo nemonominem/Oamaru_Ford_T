@@ -70,7 +70,7 @@ Street and passenger lines never name a place, surface, animal, or object that m
 
 ### Draught Horses, Street Cats & Wharf Geese (`oamaruTraffic.ts`)
 - Heavy dray horses toss their heads and swish tails when startled by horns or crashes (`horseStartleIntensity`).
-- Every cart is told apart at a glance (`C-140`, `src/sim/cartKinds.ts`): the milkman stands in a low cream and maroon float behind his front board with two tapped churns at the open back; the baker sits on the roof of his shut box beside a basket of loaves; grain rides in sacks on a blue dray with red wheels; the North Otago Brewery's casks stand on end behind iron rails.
+- Every cart is told apart at a glance (`C-140`, `src/sim/cartKinds.ts`): the milkman stands in a low cream and maroon float behind his front board with two tapped churns at the open back (the low float itself is inferred from English examples, H-084); the baker sits on the roof of his shut box beside a basket of loaves; grain rides in sacks on a blue dray with red wheels; the North Otago Brewery's casks stand on end behind iron rails.
 - Kerbside cats crouch and bolt; Harbour Street geese flap wings, stretch necks forward, and waddle-sprint out of danger.
 - Coastal gulls wheel continuously above Sumpter Wharf and Harbour Street, drifting subtly with the Nor'wester wind.
 

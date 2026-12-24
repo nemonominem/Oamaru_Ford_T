@@ -110,6 +110,32 @@ test('C-140: a wheel turns once for each length of its own rim', () => {
   }
 });
 
+test('C-140: a seated carter touches his seat and his footboard', async () => {
+  const THREE = await import('three');
+  const { createCharacterPool } = await import('../src/sim/characterModels.ts');
+  const { createCartWorkshop } = await import('../src/sim/cartBodies.ts');
+  await withTraffic(() => {
+    const pool = createCharacterPool();
+    const workshop = createCartWorkshop((x) => x);
+    for (const [id, kind] of Object.entries(CART_KINDS)) {
+      if (kind.driver.pose !== 'sits') continue;
+      const cart = workshop.build(id);
+      const man = pool.buildHuman('worker', 8, { seated: true, legRoom: true });
+      cart.seat(man);
+      cart.group.updateMatrixWorld(true);
+      const soles = new THREE.Box3().setFromObject(man.leftKnee).min.y;
+      const legs = [man.leftLeg, man.rightLeg];
+      legs.forEach((l) => l.removeFromParent());
+      const seat = new THREE.Box3().setFromObject(man.group).min.y;
+      const [x, y, z] = kind.driver.at;
+      assert.ok(Math.abs(seat - y) < 0.015, `${id}: hips at ${seat.toFixed(3)}, seat at ${y}`);
+      const board = both(cartShape(kind)).filter(([px, py, pz]) => Math.abs(px - x) > 0.3 && pz > z + 0.25 && Math.abs(py - soles) < 0.03);
+      assert.ok(board.length > 0, `${id}: no footboard under his soles at ${soles.toFixed(3)}`);
+    }
+    pool.dispose();
+  });
+});
+
 test('C-140: in the traffic, each cart rolls on its own wheels, stands on the road and is met by its own box', async () => {
   await withTraffic((traffic) => {
     for (let i = 1; i <= 600; i++) traffic.update(1 / 60, i / 60, 0, false);

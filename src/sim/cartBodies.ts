@@ -26,13 +26,16 @@ export interface BuiltCart {
   /** Body, load and wheels in the joint's frame (CART_JOINT). */
   group: THREE.Group;
   wheels: THREE.Mesh[];
-  /** Puts a figure in the driver's place. Build it seated when `kind.driver.pose` is 'sits'. */
+  /** Puts a figure in the driver's place. Build it seated, with leg room, when `kind.driver.pose` is 'sits'. */
   seat: (driver: CartDriver) => void;
 }
 
 export interface CartWorkshop {
   build: (id: CartKindId) => BuiltCart;
 }
+
+/** A seated figure (characterModels.ts) as a carter: its scale, and the underside of its hips above its own origin. */
+const CARTER = { scale: 0.86, hipsUnder: 0.045 } as const;
 
 /** Turns a cart's wheels for a stretch of road. */
 export function rollCart(cart: Pick<BuiltCart, 'kind' | 'wheels'>, metres: number): void {
@@ -119,9 +122,12 @@ export function createCartWorkshop(track: Track): CartWorkshop {
         wheels,
         seat: (driver) => {
           const { pose, at } = kind.driver;
-          driver.group.position.set(...at);
           const sits = pose === 'sits';
-          if (sits) driver.group.scale.setScalar(0.86);
+          driver.group.position.set(...at);
+          if (sits) {
+            driver.group.scale.setScalar(CARTER.scale);
+            driver.group.position.y -= CARTER.hipsUnder * CARTER.scale;
+          }
           for (const arm of [driver.leftArm, driver.rightArm]) arm.rotation.x = sits ? -0.52 : -0.45;
           for (const elbow of [driver.leftElbow, driver.rightElbow]) elbow.rotation.x = sits ? -0.68 : -1.0;
           group.add(driver.group);
