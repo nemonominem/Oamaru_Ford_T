@@ -39,10 +39,15 @@ export const PUFF_BUDGET = { softwareGl: 64, mobile: 160, desktop: 256 } as cons
 
 /** The most of the view that puffs may hide, whatever is stirring the road: on the road ahead, and out to 30 degrees either side. */
 export const MAX_VIEW_COVER = { ahead: 0.35, aside: 0.5 } as const;
-/** The rule holds on a grid of sight lines two degrees apart: 30 degrees either side and from the view's centre 8 down. */
+/**
+ * The rule holds on a grid of sight lines two degrees apart: 30 degrees either side, and from 4 above the horizon (a road
+ * going uphill) to 8 below it (the road some 10 m off). Nearer than that lies the player's own dust, which may be thick.
+ */
 const LINE_STEP = 0.035;
 const LINES_ASIDE = 15;
+const LINES_UP = 2;
 const LINES_DOWN = 4;
+const LINES_HIGH = LINES_UP + LINES_DOWN + 1;
 const LINES_WIDE = 2 * LINES_ASIDE + 1;
 /** The limit as a sum of logarithms, aimed a little low for the gaps between the lines. */
 const LINE_LIMIT = Array.from({ length: LINES_WIDE }, (_, c) =>
@@ -89,12 +94,10 @@ export interface Vec3 {
   z: number;
 }
 
-/** The eye, and which way ahead, aside and up are for it. */
+/** The eye, and which way it faces along the ground. */
 interface View {
   eye: Vec3;
-  f: Vec3;
-  r: Vec3;
-  u: Vec3;
+  f: { x: number; z: number };
 }
 
 const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -136,7 +139,7 @@ export function createPuffPool(size: number, seed = 0x1914): PuffPool {
   let rng = createSeededRng(seed);
   let count = 0;
   /** How far each sight line's puffs are thinned now, 1 not at all. */
-  const thin = new Float32Array(LINES_WIDE * (LINES_DOWN + 1)).fill(1);
+  const thin = new Float32Array(LINES_WIDE * LINES_HIGH).fill(1);
   const depth = new Float32Array(thin.length);
 
   const copy = (from: number, to: number) => {
@@ -179,19 +182,19 @@ export function createPuffPool(size: number, seed = 0x1914): PuffPool {
     const dx = place[i * 4] - view.eye.x;
     const dy = place[i * 4 + 1] - view.eye.y;
     const dz = place[i * 4 + 2] - view.eye.z;
-    const far = dx * view.f.x + dy * view.f.y + dz * view.f.z;
+    const far = dx * view.f.x + dz * view.f.z;
     if (far <= NEAR_FADE_M[0]) return;
     const d = Math.hypot(dx, dy, dz);
-    const aside = Math.atan2(dx * view.r.x + dz * view.r.z, far);
-    const down = -Math.asin((dx * view.u.x + dy * view.u.y + dz * view.u.z) / d);
+    const aside = Math.atan2(dx * view.f.z - dz * view.f.x, far);
+    const down = -Math.asin(dy / d);
     const radius = Math.asin(Math.min(1, place[i * 4 + 3] / 2 / d));
     const span = radius + reach;
     const c1 = Math.min(LINES_ASIDE, Math.floor((aside + span) / LINE_STEP));
     const r1 = Math.min(LINES_DOWN, Math.floor((down + span) / LINE_STEP));
     for (let c = Math.max(-LINES_ASIDE, Math.ceil((aside - span) / LINE_STEP)); c <= c1; c++) {
-      for (let r = Math.max(0, Math.ceil((down - span) / LINE_STEP)); r <= r1; r++) {
+      for (let r = Math.max(-LINES_UP, Math.ceil((down - span) / LINE_STEP)); r <= r1; r++) {
         const off = Math.hypot(c * LINE_STEP - aside, r * LINE_STEP - down);
-        if (off < span) visit(r * LINES_WIDE + c + LINES_ASIDE, off, radius, far);
+        if (off < span) visit((r + LINES_UP) * LINES_WIDE + c + LINES_ASIDE, off, radius, far);
       }
     }
   };
@@ -238,9 +241,7 @@ export function createPuffPool(size: number, seed = 0x1914): PuffPool {
     },
     keepViewClear: (eye, forward, dt) => {
       const flat = Math.hypot(forward.x, forward.z) || 1;
-      const r = { x: forward.z / flat, y: 0, z: -forward.x / flat };
-      const u = { x: (-forward.y * forward.x) / flat, y: flat, z: (-forward.y * forward.z) / flat };
-      const view = { eye, f: forward, r, u };
+      const view = { eye, f: { x: forward.x / flat, z: forward.z / flat } };
       // What each puff hides multiplies, so the logarithms add.
       depth.fill(0);
       for (let i = 0; i < count; i++) {
