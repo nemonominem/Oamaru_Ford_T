@@ -1,6 +1,7 @@
 import { ColliderBox, Landmark, SurfaceType, TerrainSample, TrialMode } from './types';
 import { harbourRailBumpAt } from './harbourRail';
 import { KEEPER_HUT, isNearRailway, railwayBumpAt } from './railway';
+import { TROOPERS_MEMORIAL } from './troopersMemorial';
 
 export interface CircuitCheckpoint {
   index: number;
@@ -152,6 +153,14 @@ export const OAMARU_LANDMARKS: Landmark[] = [
     z: -120,
     radius: 28,
   },
+  {
+    id: TROOPERS_MEMORIAL.id,
+    name: "Troopers' Memorial",
+    subtitle: 'South African War 1899-1902 · Unveiled 1905',
+    x: TROOPERS_MEMORIAL.x,
+    z: TROOPERS_MEMORIAL.z,
+    radius: 12,
+  },
 ];
 
 export interface RoadPothole {
@@ -214,7 +223,8 @@ export const ROAD_POTHOLES: RoadPothole[] = [
   { id: 'ph-quay-climb', x: 96.2, z: 158, radius: 1.2, depth: 0.15 },
   { id: 'ph-summit-1', x: 18, z: 197.4, radius: 1.25, depth: 0.16 },
   { id: 'ph-severn-south', x: -153.5, z: 162, radius: 1.2, depth: 0.15 },
-  { id: 'ph-thames-north', x: -102.2, z: -132, radius: 1.1, depth: 0.14 },
+  // C-065: 10 m down the street from its old place, which is now the foot of the Troopers' Memorial.
+  { id: 'ph-thames-north', x: -102.2, z: -122, radius: 1.1, depth: 0.14 },
 ];
 
 export const ROAD_OBSTRUCTIONS: RoadObstruction[] = [
@@ -366,6 +376,14 @@ export const WORLD_COLLIDERS: ColliderBox[] = [
     minZ: KEEPER_HUT.z - KEEPER_HUT.half,
     maxZ: KEEPER_HUT.z + KEEPER_HUT.half,
     label: "Crossing keeper's hut",
+  },
+  // C-065: the memorial in the middle of Thames Street, solid from its lowest step.
+  {
+    minX: TROOPERS_MEMORIAL.x - TROOPERS_MEMORIAL.half,
+    maxX: TROOPERS_MEMORIAL.x + TROOPERS_MEMORIAL.half,
+    minZ: TROOPERS_MEMORIAL.z - TROOPERS_MEMORIAL.half,
+    maxZ: TROOPERS_MEMORIAL.z + TROOPERS_MEMORIAL.half,
+    label: "Troopers' Memorial",
   },
 ];
 

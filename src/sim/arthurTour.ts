@@ -6,6 +6,7 @@ import {
   wrapCircuitAngle,
 } from './circuitPath';
 import { getTourSpeechBridgeStatus } from './audio';
+import { islandSpeedCap, laneKeepOut } from './roadIslands';
 import { ModelTInstrumentKey } from './modelTGeometry';
 import { MODEL_T_HULL_CIRCLES } from './physics';
 import { ArthurTourHudState, ArthurTourPhase, VehicleControls, VehicleState } from './types';
@@ -315,6 +316,10 @@ const TOUR_PASS_MAX_LANE = 1.4;
 /** Closest Arthur will move towards the kerb to keep clear of something on the crown side. */
 const TOUR_KERB_MIN_LANE = -3.4;
 
+/** C-065: he steers a real car, so he sets up for an island in the road before the corner that leads to it. */
+const TOUR_ISLAND_SIGHT_M = 46;
+const TOUR_ISLAND_LOOKAHEAD_M = 6.5;
+
 const TOUR_TTC_HORIZON_S = 3.0;
 const TOUR_TTC_STEP_S = 0.1;
 const TOUR_TTC_STOP_S = 1.3;
@@ -365,14 +370,19 @@ export function planTourTraffic(
   obstacles: ReadonlyArray<TourTrafficObstacle> | undefined,
   carSpeedMps = 0
 ): TourTrafficPlan {
+  // C-065: beside an island in the road his lane is the open strip on the left of it, and nobody is passed there.
+  const island = laneKeepOut(carDist, 1.55, TOUR_ISLAND_SIGHT_M);
+  const baseLane = island ? Math.min(TOUR_BASE_LANE_OFFSET, island.lo) : TOUR_BASE_LANE_OFFSET;
+  const passMax = island ? baseLane : TOUR_PASS_MAX_LANE;
+  const kerbMin = Math.min(TOUR_KERB_MIN_LANE, baseLane - 0.6);
   const plan: TourTrafficPlan = {
-    targetLane: TOUR_BASE_LANE_OFFSET,
+    targetLane: baseLane,
     speedCapMps: Infinity,
     leadIndex: -1,
     leadGapM: Infinity,
   };
   if (!obstacles) return plan;
-  let passFloor = TOUR_BASE_LANE_OFFSET;
+  let passFloor = baseLane;
   let keepCeiling = Infinity;
   // Cheap straight-line pre-filter so only nearby obstacles are projected onto the circuit
   const carPos = sampleCircuitLoop(carDist, curLane);
@@ -401,13 +411,13 @@ export function planTourTraffic(
 
     // Anything that crowds the base lane: pass it on the crown side if it sits towards the
     // kerb, or tuck in towards the kerb if it sits (or is drifting) towards the crown
-    if (laneGapTo(TOUR_BASE_LANE_OFFSET) < clearNeeded) {
-      if (proj.laneOffset <= TOUR_BASE_LANE_OFFSET) {
+    if (laneGapTo(baseLane) < clearNeeded) {
+      if (proj.laneOffset <= baseLane) {
         const passLane = laneHi + clearNeeded;
-        if (passLane <= TOUR_PASS_MAX_LANE) passFloor = Math.max(passFloor, passLane);
+        if (passLane <= passMax) passFloor = Math.max(passFloor, passLane);
       } else {
         const keepLane = laneLo - clearNeeded;
-        if (keepLane >= TOUR_KERB_MIN_LANE) keepCeiling = Math.min(keepCeiling, keepLane);
+        if (keepLane >= kerbMin) keepCeiling = Math.min(keepCeiling, keepLane);
       }
     }
 
@@ -441,7 +451,7 @@ export function planTourTraffic(
   // When both sides are crowded the gap is too narrow to use: hold the base lane and let
   // the follow cap above slow him behind whichever is in the way.
   if (passFloor <= keepCeiling) {
-    plan.targetLane = keepCeiling < TOUR_BASE_LANE_OFFSET ? keepCeiling : passFloor;
+    plan.targetLane = keepCeiling < baseLane ? keepCeiling : passFloor;
   }
   return plan;
 }
@@ -957,12 +967,14 @@ export function createArthurTourController(): ArthurTourController {
 
         // Traffic: pull out round slow drays and parked vehicles, or follow and stop behind them
         const trafficPlan = planTourTraffic(proj.dist, proj.laneOffset, trafficObstacles, state.speedMps);
-        const laneRate = trafficPlan.targetLane > tourLane ? 1.8 : 0.9; // out briskly, back gently
+        const island = laneKeepOut(proj.dist, 1.55, TOUR_ISLAND_SIGHT_M);
+        const laneRate = trafficPlan.targetLane > tourLane || island ? 1.8 : 0.9; // out briskly, back gently
         const laneStep = laneRate * Math.max(0, dt);
         tourLane += THREE.MathUtils.clamp(trafficPlan.targetLane - tourLane, -laneStep, laneStep);
 
         // Pure-pursuit lookahead steering along the rounded 6-corner Oamaru circuit
-        const lookahead = THREE.MathUtils.clamp(9.5 + state.speedMps * 0.85, 9.5, 19.0);
+        // C-065: looking far ahead cuts the corner by up to 4 m, straight at an island behind it; there he keeps close to the line.
+        const lookahead = island ? TOUR_ISLAND_LOOKAHEAD_M : THREE.MathUtils.clamp(9.5 + state.speedMps * 0.85, 9.5, 19.0);
         const targetSample = sampleCircuitLoop(proj.dist + lookahead, tourLane);
         const farSample = sampleCircuitLoop(proj.dist + lookahead + 16, tourLane);
 
@@ -980,6 +992,7 @@ export function createArthurTourController(): ArthurTourController {
           brakingForFinish = true;
           targetSpeedMps = Math.max(0, (distRemaining / 38) * 6.5);
         }
+        if (island) targetSpeedMps = Math.min(targetSpeedMps, Math.max(1.5, islandSpeedCap(proj.laneOffset, island.lo, island)));
         const trafficLimited = trafficPlan.speedCapMps < targetSpeedMps;
         if (trafficLimited) targetSpeedMps = trafficPlan.speedCapMps;
 
