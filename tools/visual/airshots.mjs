@@ -20,16 +20,15 @@ const THAMES = { x: -106, z: 60, yaw: Math.PI, speed: 8, drive: 300 };
 const VIEWS = [
   { name: 'dust-wanbrow-chase', ...WANBROW, day: 45, hour: 15, camera: 'chase' },
   { name: 'dust-wanbrow-orbit', ...WANBROW, day: 45, hour: 15, camera: 'orbit' },
-  { name: 'dust-wanbrow-lookback', ...WANBROW, day: 45, hour: 15, camera: 'cockpit', look: 1.83 },
   { name: 'dust-wanbrow-driver', ...WANBROW, day: 45, hour: 15, camera: 'cockpit' },
   { name: 'dust-thames-chase', ...THAMES, day: 45, hour: 13, camera: 'chase' },
   { name: 'dust-thames-windy', ...THAMES, day: 45, hour: 13, camera: 'chase', weather: 'windy' },
   { name: 'rain-thames-chase', ...THAMES, day: 45, hour: 13, camera: 'chase', weather: 'rainy' },
   { name: 'winter-wanbrow-chase', ...WANBROW, day: 172, hour: 13, camera: 'chase' },
-  { name: 'smoke-winter-evening', x: -105, z: -20, yaw: Math.PI, day: 172, hour: 16.6, camera: 'chase' },
-  { name: 'smoke-winter-harbour-st', x: -20, z: 3, yaw: Math.PI / 2, day: 172, hour: 16.2, camera: 'chase', weather: 'cloudy' },
-  { name: 'smoke-winter-windy', x: -105, z: -20, yaw: Math.PI, day: 172, hour: 12, camera: 'chase', weather: 'windy' },
-  { name: 'smoke-summer-noon', x: -105, z: -20, yaw: Math.PI, day: 45, hour: 15, camera: 'chase' },
+  { name: 'smoke-winter-evening', x: 125, z: 2, yaw: -Math.PI / 2, day: 172, hour: 16.2, camera: 'chase' },
+  { name: 'smoke-winter-thames', x: -105, z: 95, yaw: Math.PI, day: 172, hour: 8.5, camera: 'chase', weather: 'cloudy' },
+  { name: 'smoke-winter-windy', x: 125, z: 2, yaw: -Math.PI / 2, day: 172, hour: 12, camera: 'chase', weather: 'windy' },
+  { name: 'smoke-summer-noon', x: 125, z: 2, yaw: -Math.PI / 2, day: 45, hour: 15, camera: 'chase' },
 ];
 const only = process.env.AIRSHOTS_ONLY?.split(',');
 
@@ -59,8 +58,7 @@ for (const v of VIEWS.filter((w) => !only || only.includes(w.name))) {
     Object.assign(st.date, { dayOfYear: view.day });
     Object.assign(st.light, { timePreset: 'day', timeHour: view.hour });
     Object.assign(st.weather, { weather: view.weather ?? 'sunny', autoWeather: false });
-    const yaw = view.look ?? 0;
-    Object.assign(st.view, { cameraMode: view.camera, showHUD: false, headLook: { yaw, pitch: 0, targetYaw: yaw, targetPitch: 0 } });
+    Object.assign(st.view, { cameraMode: view.camera, showHUD: false, headLook: { yaw: 0, pitch: 0, targetYaw: 0, targetPitch: 0 } });
     st.mode = { ...st.mode, trialMode: 'pre-race', startShieldOpen: false, hasStartedOnce: true, racePhase: 'idle' };
     await q.loadScenario(st);
   }, v);

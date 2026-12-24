@@ -96,10 +96,12 @@ export function flueSmoke(c: Chimney, hour: number, dayOfYear: number): number {
 }
 
 /** Chimneys further than this from the eye are left out. */
-export const SMOKE_RANGE_M = 170;
+export const SMOKE_RANGE_M = 220;
 /** Live puffs a smoking flue holds: enough for an unbroken trail. */
 export const PUFFS_PER_FLUE = 12;
 const RECHOOSE_SEC = 0.5;
+/** About 35 degrees off the view's centre: the edge of the picture. */
+const IN_VIEW_COS = 0.82;
 
 export function createChimneySmoke(pool: PuffPool, chimneys: readonly Chimney[]) {
   const wait = new Float32Array(chimneys.length);
@@ -109,15 +111,15 @@ export function createChimneySmoke(pool: PuffPool, chimneys: readonly Chimney[])
   const maxFlues = Math.floor(pool.size / PUFFS_PER_FLUE);
   const every = PUFF_LOOKS.smoke.lifeSec / PUFFS_PER_FLUE;
 
-  /** The nearest smoking flues, those in front of the eye first. */
+  /** The nearest smoking flues, those the eye is turned to first: from a street the chimneys overhead are out of sight. */
   const choose = (hour: number, dayOfYear: number, eye: Vec3, forward: Vec3) => {
     const lit: { i: number; level: number; far: number }[] = [];
     chimneys.forEach((c, i) => {
-      const dx = c.x - eye.x;
-      const dz = c.z - eye.z;
-      const d = Math.hypot(dx, dz);
+      const [dx, dy, dz] = [c.x - eye.x, c.y - eye.y, c.z - eye.z];
+      const d = Math.hypot(dx, dy, dz) || 1;
       const level = d > SMOKE_RANGE_M ? 0 : flueSmoke(c, hour, dayOfYear);
-      if (level > 0) lit.push({ i, level, far: dx * forward.x + dz * forward.z < 0 ? d * 3 : d });
+      const facing = (dx * forward.x + dy * forward.y + dz * forward.z) / d;
+      if (level > 0) lit.push({ i, level, far: d + (facing > IN_VIEW_COS ? 0 : 2 * SMOKE_RANGE_M) });
     });
     chosen = lit.sort((a, b) => a.far - b.far).slice(0, maxFlues);
   };

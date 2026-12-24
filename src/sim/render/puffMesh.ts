@@ -5,10 +5,10 @@ import { NEAR_FADE_M, type PuffPool } from './puffPool';
 /**
  * The light on dust and smoke, in one place. C-119's lighting table replaces the body of this function: today it adds up the
  * scene's own sun, sky fill and horizon colour the way a matt wall gets them (a puff has no lit side, so the sun counts for
- * its average over a ball's lit half).
+ * most of what a facing wall gets).
  */
 export function puffLight(sun: THREE.DirectionalLight, fill: THREE.HemisphereLight, horizon: THREE.Color, out: THREE.Color): THREE.Color {
-  const sunShare = (sun.intensity * 0.6) / Math.PI;
+  const sunShare = (sun.intensity * 0.85) / Math.PI;
   const fillShare = fill.intensity / Math.PI;
   return out.setRGB(
     sun.color.r * sunShare + fill.color.r * fillShare + horizon.r * 0.3,

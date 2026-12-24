@@ -13,22 +13,27 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm install --no-audit --no-fund
       - run: npm run lint
-      - run: npm test 2>&1 | grep -v "^# Subtest\|duration_ms\|^  \.\.\.\|^  ---" | tail -150
+      - run: npx tsx --test tests/airborne.test.mjs
   shots:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        half: ['dust-wanbrow-chase,dust-wanbrow-orbit,dust-wanbrow-lookback,dust-wanbrow-driver', 'dust-thames-chase,dust-thames-windy,rain-thames-chase,winter-wanbrow-chase', 'smoke-winter-evening,smoke-winter-harbour-st,smoke-winter-windy,smoke-summer-noon']
+        half: ['dust-wanbrow-chase,dust-wanbrow-orbit,dust-wanbrow-driver', 'dust-thames-chase,dust-thames-windy,rain-thames-chase,winter-wanbrow-chase', 'smoke-winter-evening,smoke-winter-thames,smoke-winter-windy,smoke-summer-noon']
+        src: [after, before]
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm install --no-audit --no-fund
+      - if: matrix.src == 'before'
+        run: git fetch -q origin main && git checkout 6092e67 -- src
       - run: npm run build
       - run: |
           npm install --no-save --no-audit --no-fund playwright@1

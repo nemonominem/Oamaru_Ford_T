@@ -18,12 +18,12 @@ export interface SurfaceRow {
 }
 
 export const SURFACE_ROWS: Record<SurfaceType, SurfaceRow> = {
-  gravel: { dust: 1, dustColor: 0xd3c6a9, spray: 0.7, grit: 1, gritColor: 0xa89d86 },
-  macadam: { dust: 0.8, dustColor: 0xd0c4aa, spray: 0.8, grit: 0.7, gritColor: 0xb3a68c },
-  cobbles: { dust: 0.22, dustColor: 0xbcb29c, spray: 0.8, grit: 0.35, gritColor: 0x9c9483 },
-  grass: { dust: 0.14, dustColor: 0xb9ab84, spray: 0.4, grit: 0.8, gritColor: 0x6b5c3c },
+  gravel: { dust: 1, dustColor: 0xe6dabf, spray: 0.7, grit: 1, gritColor: 0xa89d86 },
+  macadam: { dust: 0.8, dustColor: 0xe3d8c0, spray: 0.8, grit: 0.7, gritColor: 0xb3a68c },
+  cobbles: { dust: 0.22, dustColor: 0xd2c8b2, spray: 0.8, grit: 0.35, gritColor: 0x9c9483 },
+  grass: { dust: 0.14, dustColor: 0xcbbd98, spray: 0.4, grit: 0.8, gritColor: 0x6b5c3c },
   mud: { dust: 0, dustColor: 0x7d6a4e, spray: 0.6, grit: 1, gritColor: 0x4f3d2a, flingsRolling: true },
-  wharf: { dust: 0, dustColor: 0xbcb29c, spray: 0.5, grit: 0, gritColor: 0x6a5a45 },
+  wharf: { dust: 0, dustColor: 0xd2c8b2, spray: 0.5, grit: 0, gritColor: 0x6a5a45 },
   water: { dust: 0, dustColor: 0xffffff, spray: 0, grit: 0, gritColor: 0xffffff },
 };
 

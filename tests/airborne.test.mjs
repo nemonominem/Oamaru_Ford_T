@@ -200,3 +200,15 @@ test('C-113: the building kinds name real buildings, and smoke starts only from 
   for (let t = 0; t < 12; t += 0.1) step(0.1);
   assert.equal(pool.alive(), 0, 'fires out, smoke gone');
 });
+
+test('C-120: in the real traffic every moving motor car and dray gets its row, and drives it', async () => {
+  const { withTraffic } = await import('./trafficHarness.mjs');
+  await withTraffic((traffic) => {
+    for (let i = 0; i < 120; i++) traffic.update(1 / 120, i / 120, 1.8, false);
+    const users = traffic.getObstacles().map(roadUserOf);
+    const actors = traffic.getDynamicDebugStates();
+    assert.equal(users.filter((u) => u === 'motorCar').length, actors.filter((a) => a.kind === 'car').length);
+    assert.equal(users.filter((u) => u === 'dray').length, actors.filter((a) => a.kind === 'dray').length);
+    for (const o of traffic.getObstacles()) if (roadUserOf(o)) assert.equal(typeof o.yaw, 'number', 'wheels need a heading');
+  });
+});
