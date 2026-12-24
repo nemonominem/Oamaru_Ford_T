@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 
-const { DRAW_RULES, coarserRound, createDistanceTiers, tileGround, tileInstances } = await import('../src/sim/render/drawBudget.ts');
+const { DRAW_RULES, coarserRound, createDistanceTiers, setFarShapes, tileGround, tileInstances } = await import('../src/sim/render/drawBudget.ts');
 
 const trianglesOf = (geo) => geo.index.count / 3;
 /** Triangles as strings that keep the winding but not the starting corner or the order. */
@@ -144,4 +144,22 @@ test('C-139: a far figure loses its small parts and its extra corners, and gets 
   tiers.dispose();
   assert.equal(head.geometry, ROUND.sphere);
   assert.notEqual(eye.layers.mask, 0);
+});
+
+test('C-140: a merged shape brings its own far versions, and gets the near one back', () => {
+  const near = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3));
+  const far = DRAW_RULES.tiers.map(() => near.clone());
+  assert.throws(() => setFarShapes(near, []));
+  setFarShapes(near, far);
+  const group = new THREE.Group();
+  const mesh = new THREE.Mesh(near, new THREE.MeshBasicMaterial());
+  group.add(new THREE.Group().add(mesh));
+  const tiers = createDistanceTiers();
+  tiers.addActors(group);
+  const camera = new THREE.PerspectiveCamera(50, 1.6, 0.1, 2000);
+  for (const [z, shape] of [[10, near], ...DRAW_RULES.tiers.map((t, i) => [t.fromM * 1.2, far[i]]), [10, near]]) {
+    camera.position.set(0, 0, z);
+    tiers.update(camera);
+    assert.equal(mesh.geometry, shape, `${z} m`);
+  }
 });

@@ -1,35 +1,35 @@
 {
-  "note": "Reference-shot budget. `views` is what CI measured on 24 Dec 2026 with C-139 in (tiles and distance tiers, docs/TECHNICAL.md §4.1). `limits` is what CI allows: about 50,000 triangles of room for new features in each view (370 draw calls on Thames St, 200 at the harbour), and still below what a view costs when the tiles or the tiers stop working (Thames St 251,000 triangles or 3,550 calls without the tiers). Programs and textures may grow 5% over `views`. When the room is used up, measure with __oamaruQa.renderBreakdown() and find what to leave out; do not raise a limit.",
+  "note": "Reference-shot budget. `views` is what CI measured on 24 Dec 2026 with C-139 in (tiles and distance tiers, docs/TECHNICAL.md §4.1). `limits` is what CI allows: about 50,000 triangles of room for new features in each view (370 draw calls on Thames St, 200 at the harbour), and still below what a view costs when the tiles or the tiers stop working (Thames St 251,000 triangles or 3,550 calls without the tiers). Programs and textures may grow 5% over `views`. When the room is used up, measure with __oamaruQa.renderBreakdown() and find what to leave out; do not raise a limit. C-141 (24 Dec 2026): `textures` and `programs` measured again. Every person in the street is one skinned mesh now, and three.js keeps each skeleton's bones in a texture of about 1 KB (155 to 178 of them, 0.2 MB in all), in place of about 25 draw calls a person.",
   "views": {
     "thames-n-0900": {
       "drawCalls": 3020,
       "triangles": 182556,
-      "programs": 52,
-      "textures": 106
+      "programs": 54,
+      "textures": 261
     },
     "thames-n-1300": {
       "drawCalls": 3027,
       "triangles": 183640,
-      "programs": 52,
-      "textures": 108
+      "programs": 54,
+      "textures": 261
     },
     "thames-n-1900": {
       "drawCalls": 2990,
       "triangles": 182272,
-      "programs": 52,
-      "textures": 111
+      "programs": 54,
+      "textures": 264
     },
     "thames-rain-1500": {
       "drawCalls": 2999,
       "triangles": 190672,
-      "programs": 52,
-      "textures": 114
+      "programs": 54,
+      "textures": 262
     },
     "harbour-1700": {
       "drawCalls": 1344,
       "triangles": 111544,
-      "programs": 52,
-      "textures": 119
+      "programs": 54,
+      "textures": 297
     }
   },
   "limits": {

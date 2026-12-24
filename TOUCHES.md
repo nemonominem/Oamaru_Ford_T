@@ -70,7 +70,9 @@ Street and passenger lines never name a place, surface, animal, or object that m
 - **The mob on screen (`sheepFlock.ts`, `sheepFigure.ts`, `C-145`)**: all eleven, and the Race's *Waitaki Prize Ewe*, are drawn from Baa-bara's model; only Baa-bara wears the blue rosette, and the Prize Ewe wears her red race cloth. No two are alike in size, girth, fleece or the side they hold their head; four are rams with curled horns. Left alone they graze and look up in their own time; frightened they gallop, hind legs landing together and then the fore legs, and stand watching for a few seconds before they graze again.
 
 ### Draught Horses, Street Cats & Wharf Geese (`oamaruTraffic.ts`)
-- Heavy dray horses toss their heads and swish tails when startled by horns or crashes (`horseStartleIntensity`).
+- Heavy dray horses toss their heads and swish tails when startled by horns or crashes (`horseStartleIntensity`). A horse on the move does so too, without breaking its stride.
+- Cart horses wear a working harness: chains from the hames to the shafts, a chain over the saddle that carries the shafts, breeching, blinkers, and reins that run to the driver's hands (tied to the front board on an empty cart). Left standing, a horse squares up and after a few seconds lets its head sink (`harnessedHorse.ts`).
+- Every cart is told apart at a glance (`C-140`, `src/sim/cartKinds.ts`): the milkman stands in a low cream and maroon float behind his front board with two tapped churns at the open back (the low float itself is inferred from English examples, H-084); the baker sits on the roof of his shut box beside a basket of loaves; grain rides in sacks on a blue dray with red wheels; the North Otago Brewery's casks stand on end behind iron rails.
 - Kerbside cats crouch and bolt; Harbour Street geese flap wings, stretch necks forward, and waddle-sprint out of danger.
 - Coastal gulls wheel continuously above Sumpter Wharf and Harbour Street, drifting subtly with the Nor'wester wind.
 

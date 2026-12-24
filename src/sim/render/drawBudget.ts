@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { coarserIndices } from './coarserSkin';
 
 /**
  * C-139: the one place that decides what is not drawn. The rules, the measurements behind them and how to add an
@@ -33,6 +34,17 @@ export const DRAW_RULES = {
     { fromM: 14, errorM: 0.033, poseEverySec: 0 },
     { fromM: 35, errorM: 0.067, poseEverySec: 1 / 30 },
     { fromM: 80, errorM: 0.12, poseEverySec: 1 / 12 },
+  ],
+  /**
+   * Skinned figures given to createDistanceTiers() as TieredSkin: from `fromM` on, triangles are joined as long as the surface moves by
+   * at most `outlineErrorM`. That is half the angle allowed above: these surfaces carry their colours and shading on their corners, so
+   * a moved corner shows more than a moved outline. They start nearer because one of them has thousands of triangles.
+   */
+  skinTiers: [
+    { fromM: 12, outlineErrorM: 0.002 },
+    { fromM: 24, outlineErrorM: 0.004 },
+    { fromM: 45, outlineErrorM: 0.008 },
+    { fromM: 100, outlineErrorM: 0.016 },
   ],
   /** A tier changes this far past its distance, and back this far before it, so nothing flickers on the line. */
   hysteresis: 0.05,
@@ -325,6 +337,31 @@ export function coarserRound(geo: THREE.BufferGeometry, maxErrorM: number): THRE
   return out;
 }
 
+/** A skinned mesh and its shapes, one per DRAW_RULES.skinTiers and the full one first. */
+export interface TieredSkin {
+  mesh: THREE.SkinnedMesh;
+  shapes: readonly THREE.BufferGeometry[];
+}
+
+/** The shapes of a skinned mesh for each distance: all on the same vertices, so they share weights, colours and buffers. */
+export function skinShapes(geo: THREE.BufferGeometry): THREE.BufferGeometry[] {
+  const colour = geo.getAttribute('color') as THREE.BufferAttribute | undefined;
+  return [
+    geo,
+    ...coarserIndices(geo.getAttribute('position').array, geo.index!.array, DRAW_RULES.skinTiers.map((t) => t.outlineErrorM), colour?.array).map((index) => indexed(geo, index)),
+  ];
+}
+
+const FAR_SHAPES = new WeakMap<THREE.BufferGeometry, readonly THREE.BufferGeometry[]>();
+/**
+ * For shapes that three.js did not make (a cart, a street person, each merged into one mesh): their own cheaper versions, one per tier, built to
+ * that tier's limits. The caller owns and disposes them.
+ */
+export function setFarShapes(geo: THREE.BufferGeometry, perTier: readonly THREE.BufferGeometry[]): void {
+  if (perTier.length !== DRAW_RULES.tiers.length) throw new Error(`setFarShapes: ${perTier.length} shapes for ${DRAW_RULES.tiers.length} tiers`);
+  FAR_SHAPES.set(geo, perTier);
+}
+
 interface TieredPart {
   mesh: THREE.Mesh;
   /** Geometry per tier, near first; null means not drawn. */
@@ -346,7 +383,8 @@ export interface DistanceTiers {
   dispose: () => void;
 }
 
-export function createDistanceTiers(): DistanceTiers {
+/** `skins` is read at every update, so a model that loads later can add itself. */
+export function createDistanceTiers(skins: readonly TieredSkin[] = []): DistanceTiers {
   const tiers = DRAW_RULES.tiers;
   const actors: { root: THREE.Object3D; tier: number; parts: TieredPart[] }[] = [];
   const made: THREE.BufferGeometry[] = [];
@@ -371,9 +409,14 @@ export function createDistanceTiers(): DistanceTiers {
     const parts: TieredPart[] = [];
     root.traverse((o) => {
       const mesh = o as THREE.Mesh;
-      if (!mesh.isMesh || (mesh as THREE.InstancedMesh).isInstancedMesh || (mesh as THREE.SkinnedMesh).isSkinnedMesh) return;
-      if (Array.isArray(mesh.material)) return;
+      if (!mesh.isMesh || (mesh as THREE.InstancedMesh).isInstancedMesh) return;
       const geo = mesh.geometry;
+      const own = FAR_SHAPES.get(geo);
+      if (own) {
+        parts.push({ mesh, shapes: [geo, ...own], layers: mesh.layers.mask });
+        return;
+      }
+      if ((mesh as THREE.SkinnedMesh).isSkinnedMesh || Array.isArray(mesh.material)) return;
       if (!geo.boundingSphere) geo.computeBoundingSphere();
       mesh.getWorldScale(scale);
       const size = Math.max(Math.abs(scale.x), Math.abs(scale.y), Math.abs(scale.z));
@@ -398,6 +441,17 @@ export function createDistanceTiers(): DistanceTiers {
       camera.updateWorldMatrix(true, false);
       const e = camera.matrixWorld.elements;
       const zoom = Math.tan((camera.fov * Math.PI) / 360) / DRIVING_VIEW_TAN;
+      for (const { mesh, shapes } of skins) {
+        mesh.updateWorldMatrix(true, false);
+        const m = mesh.matrixWorld.elements;
+        const d = Math.hypot(m[12] - e[12], m[13] - e[13], m[14] - e[14]) * zoom;
+        const now = shapes.indexOf(mesh.geometry);
+        let tier = 0;
+        DRAW_RULES.skinTiers.forEach((t, i) => {
+          if (!full && d >= t.fromM * (now > i ? 1 - DRAW_RULES.hysteresis : 1 + DRAW_RULES.hysteresis)) tier = i + 1;
+        });
+        mesh.geometry = shapes[tier];
+      }
       for (const actor of actors) {
         // three.js refreshes matrixWorld only while it renders; an actor may just have been moved across the town.
         actor.root.updateWorldMatrix(true, false);

@@ -773,7 +773,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
     const traffic = buildOamaruTraffic(() => world.getWalkableMeshes());
     scene.add(traffic.group);
-    const distanceTiers = createDistanceTiers(); // C-139: figures and carts far off drop parts too small to see.
+    const distanceTiers = createDistanceTiers(traffic.tieredSkins); // C-139: figures and carts far off drop parts too small to see.
     distanceTiers.addActors(traffic.group);
     distanceTiers.follow(traffic.presentSheep);
 
@@ -2483,6 +2483,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         overhaulPoc: world.getOverhaulPocInfo(),
         airborne: airborne.counts(),
       }),
+      // U-062: the cart horses, their gait and any slide of a planted hoof (tests/smoke.mjs, tools/visual/horseshots.mjs).
+      cartHorses: () => traffic.getCartHorseReport(),
       // C-139: the same frame charged draw by draw to kinds of object (tools/visual/refshots.mjs).
       renderBreakdown: () => ({ ...measureRender(renderer, scene, camera), actorsPerTier: distanceTiers.counts() }),
       // The frame as the game draws it, then with every part of every figure and no piece of the town skipped. `forwardM`
@@ -5581,6 +5583,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       });
 
       if (renderFrame) {
+        traffic.drawFrame(camera);
         distanceTiers.update(camera);
         // Independent Multi-Angle Recording Pass (captures selected angle even if viewing another camera)
         if (isRecordingActive && recCtx) {
@@ -6306,6 +6309,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           if (vignetteRef.current) {
             vignetteRef.current.style.opacity = pCam === 'cockpit' ? '1' : '0';
           }
+          traffic.drawFrame(camera);
           distanceTiers.update(camera);
           sky.dome.position.copy(camera.position);
           renderer.render(scene, camera);
