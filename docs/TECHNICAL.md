@@ -63,6 +63,60 @@ The rendering architecture is in [`plans/visuals/OVERHAUL.md`](../plans/visuals/
 
 Quality tiers (`swgl`, `mobile`, `desktop`) are decided once at start. Budgets per reference view are in `tools/visual/budget-baseline.json` and enforced in CI. Visual restraint rules (no town-wide bloom, no overclean facades) are in `AGENTS.md` §3.
 
+### 4.1 What is not drawn (C-139, 24 Dec 2026)
+
+One module decides what is left out of a picture: `src/sim/render/drawBudget.ts`. All its numbers are in `DRAW_RULES`. It is presentation only: the simulation never reads it, and collisions, colliders and positions do not depend on it.
+
+**Measured first.** `__oamaruQa.renderBreakdown()` (`src/qa/renderBreakdown.ts`) renders the current frame and charges each draw call, shadow pass included, to a kind of object, a distance band and a part. Its total equals the renderer's own count. Builders label what they add with `tagKind(group, 'kind')` at the end of each section; anything unlabelled is reported as `untagged`.
+
+What C-139 changed, from the game itself in CI at 960 x 600 (shadow pass included):
+
+| Triangles / draw calls | Thames St 09:00, before | after | Harbour St 17:00, before | after |
+|---|---|---|---|---|
+| terrain | 134,400 / 1 | 28,800 / 36 | 134,400 / 1 | 3,220 / 14 |
+| side-street blockades | 68,692 / 1,164 | 18,683 / 783 | 34,792 / 595 | 34,792 / 595 |
+| poles, wires and fences | 37,656 / 10 | 13,980 / 19 | 37,656 / 10 | 2,112 / 6 |
+| player's car | 33,824 / 206 | 33,824 / 206 | 33,824 / 206 | 33,824 / 206 |
+| people | 52,546 / 924 | 39,768 / 808 | 11,896 / 208 | 11,896 / 208 |
+| harbour | 7,648 / 3 | 7,648 / 3 | 16,780 / 205 | 16,780 / 205 |
+| street lamps | 8,400 / 7 | 2,656 / 11 | 8,400 / 7 | 1,456 / 5 |
+| buildings | 15,372 / 860 | 15,372 / 860 | 576 / 34 | 576 / 34 |
+| roads and footpaths | 7,000 / 94 | 7,000 / 94 | 1,920 / 3 | 1,920 / 3 |
+| horse drays | 8,256 / 123 | 2,333 / 89 | 0 / 0 | 0 / 0 |
+| trees | 4,784 / 10 | 2,528 / 11 | 1,928 / 7 | 584 / 8 |
+| grass | 3,220 / 1 | 620 / 4 | 3,220 / 1 | 0 / 0 |
+| railway | 3,700 / 13 | 3,700 / 13 | 432 / 9 | 432 / 9 |
+| motor cars | 3,296 / 66 | 3,296 / 66 | 0 / 0 | 0 / 0 |
+| sky, tyre tracks and effects | 1,576 / 6 | 1,576 / 6 | 1,576 / 6 | 1,576 / 6 |
+| street furniture | 772 / 11 | 772 / 11 | 724 / 7 | 724 / 7 |
+| cyclists | 0 / 0 | 0 / 0 | 740 / 13 | 740 / 13 |
+| waiting passengers | 0 / 0 | 0 / 0 | 740 / 13 | 740 / 13 |
+| animals | 0 / 0 | 0 / 0 | 224 / 15 | 258 / 18 |
+| **All** | **391,142 / 3,499** | **182,556 / 3,020** | **289,828 / 1,340** | **111,544 / 1,344** |
+
+**The rules.**
+
+| Rule | Applies to | What is left out | Why it does not show |
+|---|---|---|---|
+| Ground tiles, 40 m | The heightfield ground (`tileGround()`) | Tiles outside the camera's view, by three.js's own culling | Every tile uses the vertices of the one whole piece, so seams and shading are identical. A tile that is level and alike in colour, wear and normals (the harbour bed) is two triangles: the same surface |
+| Repeated things, 80 m tiles | Every `InstancedMesh` in the world group of 1,000 triangles or more that is culled normally (`tileInstances()`): boundary fence, lamps, telegraph poles, grass | Tiles outside the view, in the main and the shadow pass | Same instances, same matrices |
+| Far actors, from 45 m | Everything under `traffic.group`: people, animals, carts, cars, stands (`createDistanceTiers()`) | Parts that fit in a sphere of 3 cm radius (eyes, ears, buttons); corners of round parts, as long as the outline moves by at most 1.5 cm | Under about 0.8 and 0.4 of a pixel at 45 m, in a window 1,080 pixels high |
+| Far actors, from 100 m | The same | Parts within 6.7 cm; outlines within 3.3 cm | The same angles at 100 m |
+
+Distances are measured at the 50 degree driving view and stretched when a camera zooms in. A tier changes 5% past its line and changes back 5% before it. Coarser round parts use the original vertices with fewer triangles, so baked scaling and shared materials stay as they are; box parts are never changed. Hidden parts are taken off their render layer, not made invisible, because other code uses `visible`.
+
+**Adding something new.**
+
+1. Map-wide repeated things: one `InstancedMesh` added to the world group before the `tileInstances(group)` call at the end of `buildOamaruWorld()`. Nothing else to do. If its matrices change every frame, set `frustumCulled = false`; it then stays whole.
+2. A figure, animal, cart or stand: add it to the traffic group while the traffic is built. It gets the tiers by itself. Build round parts from three.js spheres, cylinders, cones and tori, which have a coarser version; other shapes only lose small parts.
+3. Label it with `tagKind()` and read its cost in the reference-shot log.
+
+**What guards it.** `tests/drawBudget.test.mjs` checks the shapes, tiles and distances. `tools/visual/refshots.mjs` draws three of the reference views twice, as the game does and with nothing left out, and fails if more than 0.02% of the pixels change visibly, or more than 20 in any block of 16 x 16 (a person missing within about 80 m). Measured: 50 of 576,000 and 12 in a block at most. On the 13:00 view it also runs the camera 150 m forward in 3 m steps, so figures crossing a tier line are judged at the moment they change. `limits` in `tools/visual/budget-baseline.json` leave about 50,000 triangles of room in each view for new features (370 draw calls on Thames Street, 200 at the harbour) and are below what the views cost without the tiles or the tiers, so losing either fails CI. When the room is used up, measure with `renderBreakdown()` and find what to leave out; do not raise a limit.
+
+**Heights are not touched.** The car, Rapier, the traffic and the figures all take the ground from `getRenderedGroundHeight()` in `terrain.ts`, never from the drawn mesh. Only a QA audit casts rays at the drawn ground, and every tile is in its list.
+
+**Not done, in order of size.** Draw calls are now the tighter budget. On Thames Street the buildings take 860 calls for 15,372 triangles (separate sills, jambs and quoins) and the far figures about 1,300. Merging still building parts by material, and each far figure's parts by joint, would cut both without touching the look.
+
 ## 5. Verification and review
 
 | Stage | What runs | Where |

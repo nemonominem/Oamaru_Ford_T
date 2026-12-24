@@ -1,0 +1,422 @@
+import * as THREE from 'three';
+
+/**
+ * C-139: the one place that decides what is not drawn. The rules, the measurements behind them and how to add an
+ * object are in docs/TECHNICAL.md §4.1. Presentation only: nothing here is read by the simulation.
+ *
+ *  1. Map-wide pieces are cut into tiles, so three.js skips the tiles out of view. Same triangles, no visible change.
+ *  2. Actors far from the camera leave out parts, and corners of round parts, too small to see.
+ */
+export const DRAW_RULES = {
+  /** Side of a ground tile (a multiple of the 2 m ground cell). */
+  groundTileM: 40,
+  /** Side of a tile of repeated things (fence, lamps, poles, grass). Larger: each tile is a draw call per part. */
+  instanceTileM: 80,
+  /** Repeated things below this many triangles in all stay whole. */
+  instanceMinTriangles: 1000,
+  /**
+   * From `fromM` on, a part inside a sphere of `hiddenRadiusM` is not drawn, and a round part keeps only the corners
+   * that hold its outline within `outlineErrorM`. Both limits are the same angle at every tier: 0.67 and 0.33
+   * thousandths of the distance, about 0.8 and 0.4 of a pixel in a window 1,080 pixels high at the 50 degree driving view.
+   */
+  tiers: [
+    { fromM: 45, hiddenRadiusM: 0.03, outlineErrorM: 0.015 },
+    { fromM: 100, hiddenRadiusM: 0.067, outlineErrorM: 0.033 },
+  ],
+  /** A tier changes this far past its distance, and back this far before it, so nothing flickers on the line. */
+  hysteresis: 0.05,
+  /** An actor group whose children stand further than this from its middle is split into its children. */
+  groupSpreadM: 3,
+} as const;
+
+const DRIVING_VIEW_TAN = Math.tan((25 * Math.PI) / 180);
+
+function indexed(source: THREE.BufferGeometry, index: number[]): THREE.BufferGeometry {
+  const geo = new THREE.BufferGeometry();
+  for (const name of Object.keys(source.attributes)) geo.setAttribute(name, source.attributes[name]);
+  geo.setIndex(index);
+  return geo;
+}
+
+// ---------------------------------------------------------------------------
+// 1. Tiles
+// ---------------------------------------------------------------------------
+
+/**
+ * Cuts a grid made by PlaneGeometry(…, segX, segZ) into tiles of `cells` x `cells`. All tiles read the same vertices,
+ * so seams and shading are exactly those of the whole piece. A tile whose vertices are level and alike in every
+ * attribute but position and uv (the harbour bed) is drawn as two triangles: the same surface.
+ */
+export function tileGround(geo: THREE.BufferGeometry, segX: number, segZ: number, cells: number): THREE.BufferGeometry[] {
+  const pos = geo.attributes.position;
+  const row = segX + 1;
+  if (pos.count !== row * (segZ + 1)) throw new Error(`tileGround: ${pos.count} vertices do not fit ${segX} x ${segZ}`);
+  const alike = Object.keys(geo.attributes).filter((n) => n !== 'position' && n !== 'uv').map((n) => geo.attributes[n]);
+  const tiles: THREE.BufferGeometry[] = [];
+  const v = new THREE.Vector3();
+  for (let z0 = 0; z0 < segZ; z0 += cells) {
+    for (let x0 = 0; x0 < segX; x0 += cells) {
+      const z1 = Math.min(segZ, z0 + cells);
+      const x1 = Math.min(segX, x0 + cells);
+      const first = x0 + row * z0;
+      const box = new THREE.Box3();
+      let flat = true;
+      for (let z = z0; z <= z1; z++) {
+        for (let x = x0; x <= x1; x++) {
+          const i = x + row * z;
+          box.expandByPoint(v.fromBufferAttribute(pos, i));
+          if (!flat) continue;
+          if (Math.abs(pos.getY(i) - pos.getY(first)) > 1e-5) flat = false;
+          for (const a of alike) {
+            for (let c = 0; c < a.itemSize; c++) {
+              if (Math.abs(a.getComponent(i, c) - a.getComponent(first, c)) > 1e-5) flat = false;
+            }
+          }
+        }
+      }
+      const index: number[] = [];
+      const quad = (xa: number, za: number, xb: number, zb: number) => {
+        const a = xa + row * za;
+        const b = xa + row * zb;
+        const c = xb + row * zb;
+        const d = xb + row * za;
+        index.push(a, b, d, b, c, d);
+      };
+      if (flat) quad(x0, z0, x1, z1);
+      else for (let z = z0; z < z1; z++) for (let x = x0; x < x1; x++) quad(x, z, x + 1, z + 1);
+      const tile = indexed(geo, index);
+      tile.boundingBox = box;
+      tile.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+      tiles.push(tile);
+    }
+  }
+  return tiles;
+}
+
+const trianglesOf = (geo: THREE.BufferGeometry) => (geo.index ? geo.index.count : geo.attributes.position.count) / 3;
+
+/**
+ * Replaces every large, still InstancedMesh under `root` by one per tile, in the same place in the tree. Call it once the
+ * world is built. Left whole: meshes with `frustumCulled = false` (their matrices change per frame) and small sets.
+ */
+export function tileInstances(root: THREE.Object3D): number {
+  const found: THREE.InstancedMesh[] = [];
+  root.traverse((o) => {
+    const inst = o as THREE.InstancedMesh;
+    if (!inst.isInstancedMesh || !inst.frustumCulled || inst.children.length) return;
+    if (trianglesOf(inst.geometry) * inst.count >= DRAW_RULES.instanceMinTriangles) found.push(inst);
+  });
+  const m = new THREE.Matrix4();
+  const colour = new THREE.Color();
+  let tiles = 0;
+  for (const inst of found) {
+    const byTile = new Map<string, number[]>();
+    for (let i = 0; i < inst.count; i++) {
+      inst.getMatrixAt(i, m);
+      const key = `${Math.floor(m.elements[12] / DRAW_RULES.instanceTileM)},${Math.floor(m.elements[14] / DRAW_RULES.instanceTileM)}`;
+      const list = byTile.get(key);
+      if (list) list.push(i);
+      else byTile.set(key, [i]);
+    }
+    if (byTile.size < 2) continue;
+    const holder = new THREE.Group();
+    holder.name = inst.name;
+    holder.userData = inst.userData;
+    holder.visible = inst.visible;
+    holder.position.copy(inst.position);
+    holder.quaternion.copy(inst.quaternion);
+    holder.scale.copy(inst.scale);
+    for (const list of byTile.values()) {
+      const tile = new THREE.InstancedMesh(inst.geometry, inst.material, list.length);
+      list.forEach((from, to) => {
+        inst.getMatrixAt(from, m);
+        tile.setMatrixAt(to, m);
+        if (inst.instanceColor) {
+          inst.getColorAt(from, colour);
+          tile.setColorAt(to, colour);
+        }
+      });
+      tile.name = inst.name;
+      tile.castShadow = inst.castShadow;
+      tile.receiveShadow = inst.receiveShadow;
+      tile.renderOrder = inst.renderOrder;
+      tile.computeBoundingSphere();
+      holder.add(tile);
+      tiles++;
+    }
+    const parent = inst.parent!;
+    parent.children[parent.children.indexOf(inst)] = holder;
+    holder.parent = parent;
+    inst.parent = null;
+    inst.dispose();
+  }
+  return tiles;
+}
+
+// ---------------------------------------------------------------------------
+// 2. Distance tiers
+// ---------------------------------------------------------------------------
+
+interface RoundGrid {
+  rows: number;
+  cols: number;
+  /** Vertex number at a row and column (the last column closes the ring on the first). */
+  at: (row: number, col: number) => number;
+  /** Rows drawn as a single point: the quad beside them is one triangle. */
+  firstRowIsPoint: boolean;
+  lastRowIsPoint: boolean;
+  /** Rows also run round a ring (torus tube). */
+  rowsClose: boolean;
+  flip: boolean;
+  caps: { centre: number; ring: number; up: boolean }[];
+}
+
+interface RoundParameters {
+  widthSegments: number;
+  heightSegments: number;
+  thetaStart: number;
+  thetaLength: number;
+  radius: number;
+  radiusTop: number;
+  radiusBottom: number;
+  radialSegments: number;
+  tubularSegments: number;
+  openEnded?: boolean;
+}
+
+/** How three.js lays out the vertices of its round shapes. tests/drawBudget.test.mjs checks this against three itself. */
+function roundGrid(geo: THREE.BufferGeometry): RoundGrid | null {
+  const p = (geo as unknown as { parameters?: RoundParameters }).parameters;
+  const count = geo.attributes.position?.count;
+  if (!p || !geo.index) return null;
+  if (geo.type === 'SphereGeometry') {
+    const cols = p.widthSegments;
+    const rows = p.heightSegments;
+    if (count !== (cols + 1) * (rows + 1)) return null;
+    return {
+      rows, cols, at: (r, c) => r * (cols + 1) + c, flip: false, rowsClose: false, caps: [],
+      firstRowIsPoint: !(p.thetaStart > 0),
+      lastRowIsPoint: !(p.thetaStart + p.thetaLength < Math.PI),
+    };
+  }
+  if (geo.type === 'CylinderGeometry' || geo.type === 'ConeGeometry') {
+    const top = geo.type === 'ConeGeometry' ? 0 : p.radiusTop;
+    const bottom = geo.type === 'ConeGeometry' ? p.radius : p.radiusBottom;
+    const cols = p.radialSegments;
+    const rows = p.heightSegments;
+    const caps: RoundGrid['caps'] = [];
+    let next = (cols + 1) * (rows + 1);
+    for (const [radius, up] of [[top, true], [bottom, false]] as const) {
+      if (p.openEnded || !(radius > 0)) continue;
+      caps.push({ centre: next, ring: next + cols, up });
+      next += cols + cols + 1;
+    }
+    if (count !== next) return null;
+    return {
+      rows, cols, at: (r, c) => r * (cols + 1) + c, flip: true, rowsClose: false, caps,
+      firstRowIsPoint: !(top > 0),
+      lastRowIsPoint: !(bottom > 0),
+    };
+  }
+  if (geo.type === 'TorusGeometry') {
+    const cols = p.tubularSegments;
+    const rows = p.radialSegments;
+    if (count !== (cols + 1) * (rows + 1)) return null;
+    return { rows, cols, at: (r, c) => r * (cols + 1) + c, flip: false, rowsClose: true, caps: [], firstRowIsPoint: false, lastRowIsPoint: false };
+  }
+  return null;
+}
+
+/** Every `step`-th line of 0…n, ends kept. */
+function picks(n: number, step: number): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < n; i += step) out.push(i);
+  out.push(n);
+  return out;
+}
+
+/** The furthest any skipped vertex lies from the straight line that replaces it, over `lines` + 1 parallel lines of vertices. */
+function outlineError(geo: THREE.BufferGeometry, lines: number, kept: number[], at: (line: number, i: number) => number): number {
+  const pos = geo.attributes.position;
+  const a = new THREE.Vector3();
+  const b = new THREE.Vector3();
+  const v = new THREE.Vector3();
+  const near = new THREE.Vector3();
+  const seg = new THREE.Line3(a, b);
+  let worst = 0;
+  for (let line = 0; line <= lines; line++) {
+    for (let k = 1; k < kept.length; k++) {
+      a.fromBufferAttribute(pos, at(line, kept[k - 1]));
+      b.fromBufferAttribute(pos, at(line, kept[k]));
+      for (let i = kept[k - 1] + 1; i < kept[k]; i++) {
+        v.fromBufferAttribute(pos, at(line, i));
+        worst = Math.max(worst, seg.closestPointToPoint(v, true, near).distanceTo(v));
+      }
+    }
+  }
+  return worst;
+}
+
+function coarsest(n: number, minKept: number, fits: (kept: number[]) => boolean): number[] {
+  for (let step = Math.floor(n / minKept); step > 1; step--) {
+    const kept = picks(n, step);
+    if (fits(kept)) return kept;
+  }
+  return picks(n, 1);
+}
+
+/**
+ * A cheaper version of a three.js sphere, cylinder, cone or torus: the same vertices, joined by fewer triangles, with no
+ * skipped vertex further than `maxErrorM` from the line that replaces it. Any scaling or turning baked into the vertices is
+ * kept. Returns null when the shape is of another kind or nothing can be left out. `maxErrorM` 0 gives the full shape back.
+ */
+export function coarserRound(geo: THREE.BufferGeometry, maxErrorM: number): THREE.BufferGeometry | null {
+  const g = roundGrid(geo);
+  if (!g) return null;
+  const full = maxErrorM <= 0;
+  const minRows = g.rowsClose ? 3 : g.firstRowIsPoint && g.lastRowIsPoint ? 2 : 1;
+  const cols = full ? picks(g.cols, 1) : coarsest(g.cols, 4, (k) => outlineError(geo, g.rows, k, (r, c) => g.at(r, c)) <= maxErrorM);
+  const rows = full ? picks(g.rows, 1) : coarsest(g.rows, minRows, (k) => outlineError(geo, g.cols, k, (c, r) => g.at(r, c)) <= maxErrorM);
+  if (!full && cols.length === g.cols + 1 && rows.length === g.rows + 1) return null;
+  const index: number[] = [];
+  for (let r = 1; r < rows.length; r++) {
+    for (let c = 1; c < cols.length; c++) {
+      const tl = g.at(rows[r - 1], cols[c - 1]);
+      const tr = g.at(rows[r - 1], cols[c]);
+      const bl = g.at(rows[r], cols[c - 1]);
+      const br = g.at(rows[r], cols[c]);
+      const upper = !(g.firstRowIsPoint && r === 1);
+      const lower = !(g.lastRowIsPoint && r === rows.length - 1);
+      if (g.rowsClose) index.push(bl, tl, br, tl, tr, br);
+      else if (g.flip) {
+        if (upper) index.push(tl, bl, tr);
+        if (lower) index.push(bl, br, tr);
+      } else {
+        if (upper) index.push(tr, tl, br);
+        if (lower) index.push(tl, bl, br);
+      }
+    }
+  }
+  for (const cap of g.caps) {
+    for (let c = 1; c < cols.length; c++) {
+      const i = cap.ring + cols[c - 1];
+      const j = cap.ring + cols[c];
+      const centre = cap.centre + cols[c - 1];
+      if (cap.up) index.push(i, j, centre);
+      else index.push(j, i, centre);
+    }
+  }
+  const out = indexed(geo, index);
+  if (!geo.boundingSphere) geo.computeBoundingSphere();
+  if (!geo.boundingBox) geo.computeBoundingBox();
+  out.boundingSphere = geo.boundingSphere!.clone();
+  out.boundingBox = geo.boundingBox!.clone();
+  return out;
+}
+
+interface TieredPart {
+  mesh: THREE.Mesh;
+  /** Geometry per tier, near first; null means not drawn. */
+  shapes: (THREE.BufferGeometry | null)[];
+  layers: number;
+}
+
+export interface DistanceTiers {
+  /** Registers each actor under `group`; a group spread wide (a barrier with its crowd) is split into its children. */
+  addActors: (group: THREE.Object3D) => void;
+  /** Chooses each actor's tier for this camera. Call it before rendering. `full` draws every part, for comparisons. */
+  update: (camera: THREE.PerspectiveCamera, full?: boolean) => void;
+  counts: () => number[];
+  dispose: () => void;
+}
+
+export function createDistanceTiers(): DistanceTiers {
+  const tiers = DRAW_RULES.tiers;
+  const actors: { root: THREE.Object3D; tier: number; parts: TieredPart[] }[] = [];
+  const made: THREE.BufferGeometry[] = [];
+  const cache = new Map<string, THREE.BufferGeometry | null>();
+  const scale = new THREE.Vector3();
+
+  const shapeFor = (geo: THREE.BufferGeometry, tier: number, size: number): THREE.BufferGeometry => {
+    // Sizes are rounded up to the next tenth, so one cheap version serves every figure of about the same height.
+    const step = Math.ceil(size * 10 - 1e-6) / 10;
+    const key = `${geo.uuid}|${tier}|${step}`;
+    let shape = cache.get(key);
+    if (shape === undefined) {
+      shape = coarserRound(geo, tiers[tier].outlineErrorM / step);
+      cache.set(key, shape);
+      if (shape) made.push(shape);
+    }
+    return shape ?? geo;
+  };
+
+  const addActor = (root: THREE.Object3D) => {
+    const parts: TieredPart[] = [];
+    root.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh || (mesh as THREE.InstancedMesh).isInstancedMesh || (mesh as THREE.SkinnedMesh).isSkinnedMesh) return;
+      if (Array.isArray(mesh.material)) return;
+      const geo = mesh.geometry;
+      if (!geo.boundingSphere) geo.computeBoundingSphere();
+      mesh.getWorldScale(scale);
+      const size = Math.max(Math.abs(scale.x), Math.abs(scale.y), Math.abs(scale.z));
+      const radius = geo.boundingSphere!.radius * size;
+      const shapes: (THREE.BufferGeometry | null)[] = [geo];
+      tiers.forEach((t, i) => shapes.push(radius <= t.hiddenRadiusM ? null : shapeFor(geo, i, size)));
+      if (shapes.some((s) => s !== geo)) parts.push({ mesh, shapes, layers: mesh.layers.mask });
+    });
+    if (parts.length) actors.push({ root, tier: 0, parts });
+  };
+
+  return {
+    addActors: (group) => {
+      group.updateWorldMatrix(true, true);
+      for (const child of group.children) {
+        const spread = child.children.reduce((m, c) => Math.max(m, Math.hypot(c.position.x, c.position.z)), 0);
+        if (spread > DRAW_RULES.groupSpreadM) child.children.forEach(addActor);
+        else addActor(child);
+      }
+    },
+    update: (camera, full = false) => {
+      camera.updateWorldMatrix(true, false);
+      const e = camera.matrixWorld.elements;
+      const zoom = Math.tan((camera.fov * Math.PI) / 360) / DRIVING_VIEW_TAN;
+      for (const actor of actors) {
+        // three.js refreshes matrixWorld only while it renders; an actor may just have been moved across the town.
+        actor.root.updateWorldMatrix(true, false);
+        const w = actor.root.matrixWorld.elements;
+        const d = Math.hypot(w[12] - e[12], w[13] - e[13], w[14] - e[14]) * zoom;
+        let tier = 0;
+        for (let i = 0; i < tiers.length && !full; i++) {
+          const line = tiers[i].fromM * (actor.tier > i ? 1 - DRAW_RULES.hysteresis : 1 + DRAW_RULES.hysteresis);
+          if (d >= line) tier = i + 1;
+        }
+        if (tier === actor.tier) continue;
+        actor.tier = tier;
+        for (const part of actor.parts) {
+          const shape = part.shapes[tier];
+          // Layers, not `visible`: other code shows and hides figures through `visible`.
+          part.mesh.layers.mask = shape ? part.layers : 0;
+          if (shape) part.mesh.geometry = shape;
+        }
+      }
+    },
+    counts: () => {
+      const n = new Array(tiers.length + 1).fill(0);
+      for (const actor of actors) n[actor.tier]++;
+      return n;
+    },
+    dispose: () => {
+      // Back to the first shapes, so the owners dispose what they made.
+      for (const actor of actors) {
+        for (const part of actor.parts) {
+          part.mesh.geometry = part.shapes[0]!;
+          part.mesh.layers.mask = part.layers;
+        }
+      }
+      made.forEach((g) => g.dispose());
+      actors.length = 0;
+      cache.clear();
+    },
+  };
+}
