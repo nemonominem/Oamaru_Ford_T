@@ -13,6 +13,8 @@ export interface AirborneFrame {
   player: RoadMover | null;
   traffic: readonly TrafficMover[];
   camera: THREE.Camera;
+  /** The player drives by this view, so dust may not hide the road (not the film camera). */
+  drivingView: boolean;
   sun: THREE.DirectionalLight;
   fill: THREE.HemisphereLight;
   horizon: THREE.Color;
@@ -40,7 +42,7 @@ export function createAirborne(scene: THREE.Scene, chimneys: readonly Chimney[],
       puffLight(f.sun, f.fill, f.horizon, material.uniforms.light.value as THREE.Color);
       if (f.dt > 0) dust.update(f.player, f.traffic, f.env, eye, f.dt);
       dustPool.step(f.dt, f.env.windMps);
-      dustPool.keepViewClear(eye, forward, f.dt);
+      if (f.drivingView) dustPool.keepViewClear(eye, forward, f.dt);
       smoke.update(f.env, eye, forward, f.dt);
       dustMesh.upload();
       smokeMesh.upload();

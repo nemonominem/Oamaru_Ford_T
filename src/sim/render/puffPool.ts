@@ -19,16 +19,18 @@ export interface PuffLook {
   windShare: number;
   /** Random sideways push at birth, m/s. */
   scatter: number;
+  /** How much faster it is torn apart per m/s of wind. */
+  windWear: number;
 }
 
 export const PUFF_LOOKS = {
   /** Hangs and drifts off downwind. */
-  dust: { lifeSec: 7, from: 0.8, to: 5.2, alpha: 0.5, rise: 1.3, settle: 0.12, drag: 1.4, windShare: 0.5, scatter: 0.5 },
+  dust: { lifeSec: 7, from: 0.8, to: 5.2, alpha: 0.42, rise: 1.3, settle: 0.12, drag: 1.4, windShare: 0.5, scatter: 0.5, windWear: 0.06 },
   /** Thrown stones and clods: up and straight back down. */
-  grit: { lifeSec: 0.7, from: 0.16, to: 0.45, alpha: 0.6, rise: 2.4, settle: -3.2, drag: 3, windShare: 0, scatter: 0.9 },
-  spray: { lifeSec: 0.9, from: 0.3, to: 1.3, alpha: 0.3, rise: 1.3, settle: -0.9, drag: 2.4, windShare: 0.25, scatter: 0.45 },
-  snow: { lifeSec: 1.6, from: 0.3, to: 1.7, alpha: 0.32, rise: 0.9, settle: -0.3, drag: 1.8, windShare: 0.4, scatter: 0.45 },
-  smoke: { lifeSec: 9, from: 0.9, to: 6, alpha: 0.6, rise: 1.6, settle: 0.5, drag: 0.7, windShare: 0.8, scatter: 0.16 },
+  grit: { lifeSec: 0.7, from: 0.16, to: 0.45, alpha: 0.6, rise: 2.4, settle: -3.2, drag: 3, windShare: 0, scatter: 0.9, windWear: 0 },
+  spray: { lifeSec: 0.9, from: 0.3, to: 1.5, alpha: 0.42, rise: 1.3, settle: -0.9, drag: 2.4, windShare: 0.25, scatter: 0.45, windWear: 0.03 },
+  snow: { lifeSec: 1.6, from: 0.3, to: 1.7, alpha: 0.32, rise: 0.9, settle: -0.3, drag: 1.8, windShare: 0.4, scatter: 0.45, windWear: 0.03 },
+  smoke: { lifeSec: 10, from: 1, to: 6, alpha: 0.75, rise: 1.6, settle: 0.5, drag: 0.7, windShare: 0.6, scatter: 0.16, windWear: 0.15 },
 } as const satisfies Record<string, PuffLook>;
 export type PuffLookId = keyof typeof PUFF_LOOKS;
 
@@ -37,6 +39,8 @@ export const PUFF_BUDGET = { softwareGl: 64, mobile: 160, desktop: 256 } as cons
 
 /** The most of the view straight ahead that puffs may hide, whatever is stirring the road. */
 export const MAX_VIEW_COVER = 0.35;
+/** Radians off the view's centre: puffs that reach inside the first are thinned in full, outside the second not at all. */
+const CLEAR_CONE = [0.19, 0.4] as const;
 /** Puffs this near the eye are clear, and fade in to full by the second figure (metres). */
 export const NEAR_FADE_M = [1, 4.5] as const;
 
@@ -62,7 +66,7 @@ export interface PuffPool {
   /** `share` caps how many live puffs one owner may hold; false when there is no room (nothing is cut short). */
   add: (puff: Puff, owner?: number, share?: number) => boolean;
   step: (dt: number, windMps: number) => void;
-  /** Thins the puffs ahead until no more than MAX_VIEW_COVER of the view is hidden. Call after step, before drawing. */
+  /** Thins the puffs in the middle of the view until they hide no more than MAX_VIEW_COVER of it. Call after step, before drawing. */
   keepViewClear: (eye: Vec3, forward: Vec3, dt: number) => void;
   clear: (seed?: number) => void;
 }
@@ -77,6 +81,12 @@ const smooth = (a: number, b: number, v: number) => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
+
+/** Seconds a puff lasts in this wind. */
+export function puffLifeSec(look: PuffLookId, windMps: number): number {
+  const l: PuffLook = PUFF_LOOKS[look];
+  return l.lifeSec / (1 + l.windWear * Math.max(0, windMps));
+}
 
 /** Opacity over a puff's life: quick to show, slow to go. */
 export function puffFade(age01: number): number {
@@ -155,7 +165,7 @@ export function createPuffPool(size: number, seed = 0x1914): PuffPool {
     step: (dt, windMps) => {
       for (let i = 0; i < count; i++) {
         const l: PuffLook = PUFF_LOOKS[look[i]];
-        age[i] += dt / l.lifeSec;
+        age[i] += dt / puffLifeSec(look[i], windMps);
         if (age[i] >= 1) {
           held.set(owner[i], (held.get(owner[i]) ?? 1) - 1);
           count--;
@@ -201,9 +211,14 @@ export function createPuffPool(size: number, seed = 0x1914): PuffPool {
       thin = Math.min(need, thin + dt * 0.5);
       if (thin >= 1) return;
       for (let i = 0; i < count; i++) {
-        const ahead =
-          (place[i * 4] - eye.x) * forward.x + (place[i * 4 + 1] - eye.y) * forward.y + (place[i * 4 + 2] - eye.z) * forward.z;
-        if (ahead > 0) tint[i * 4 + 3] *= thin;
+        const dx = place[i * 4] - eye.x;
+        const dy = place[i * 4 + 1] - eye.y;
+        const dz = place[i * 4 + 2] - eye.z;
+        const d = Math.hypot(dx, dy, dz) || 1;
+        const off = Math.acos(Math.min(1, Math.max(-1, (dx * forward.x + dy * forward.y + dz * forward.z) / d)));
+        // Angle from the view's centre to the puff's near edge: all of the thinning inside the sight lines, none well off them.
+        const edge = off - Math.asin(Math.min(1, place[i * 4 + 3] / 2 / d));
+        tint[i * 4 + 3] *= 1 + (thin - 1) * (1 - smooth(CLEAR_CONE[0], CLEAR_CONE[1], edge));
       }
     },
     clear: (nextSeed = seed) => {

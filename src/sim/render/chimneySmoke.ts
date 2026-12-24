@@ -3,7 +3,7 @@
 // an hour-by-hour picture. C-057's town rhythm table takes over `fireLevel` (it knows the weekday, this does not).
 // Pure numbers, no three.js.
 import { monthIndex } from './surfaceTable';
-import { PUFF_LOOKS, type PuffPool, type Vec3 } from './puffPool';
+import { PUFF_LOOKS, puffLifeSec, type PuffPool, type Vec3 } from './puffPool';
 
 export type HearthKind = 'house' | 'hotel' | 'shop' | 'store' | 'works';
 
@@ -22,23 +22,23 @@ export const HEARTHS: Record<HearthKind, HearthRow> = {
   house: {
     fire: [[5, 0.05], [7, 0.55], [9, 0.25], [12, 0.4], [14, 0.2], [17.5, 0.7], [19.5, 0.4], [22, 0.05]],
     heating: [[5, 0.05], [7, 0.4], [10, 0.3], [16, 0.5], [18, 0.9], [21.5, 0.8], [23.5, 0.1]],
-    color: 0xa9a7a2,
+    color: 0xb9bbbe,
   },
   hotel: {
     fire: [[4.5, 0.1], [6.5, 0.65], [9, 0.45], [12, 0.6], [15, 0.4], [18, 0.75], [20, 0.45], [23, 0.1]],
     heating: [[5, 0.1], [8, 0.4], [16, 0.5], [18, 0.8], [22, 0.7], [23.5, 0.1]],
-    color: 0xa3a19c,
+    color: 0xb3b5b8,
   },
   // Shops, banks and offices: a grate while they are open, and the family upstairs in the evening.
   shop: {
     fire: [[6, 0], [7.5, 0.2], [9, 0.12], [16, 0.12], [18, 0.36], [20, 0.25], [22, 0]],
     heating: [[6.5, 0], [8.5, 0.6], [16, 0.6], [18, 0.75], [21, 0.5], [22.5, 0]],
-    color: 0xadaba6,
+    color: 0xbdbfc2,
   },
   // Grain, wool and bond stores: only the clerk's stove.
-  store: { fire: [[0, 0]], heating: [[7, 0], [8.5, 0.35], [16.5, 0.35], [18, 0]], color: 0xadaba6 },
+  store: { fire: [[0, 0]], heating: [[7, 0], [8.5, 0.35], [16.5, 0.35], [18, 0]], color: 0xbdbfc2 },
   // The mill's boiler and the foundry's forge.
-  works: { fire: [[5.5, 0], [7, 0.95], [16.5, 0.95], [18, 0.2], [20, 0]], heating: [[0, 0]], color: 0x7b7772 },
+  works: { fire: [[5.5, 0], [7, 0.95], [16.5, 0.95], [18, 0.2], [20, 0]], heating: [[0, 0]], color: 0x84858a },
 };
 
 /** How cold the month is, January first: 0 no heating, 1 midwinter (climate.ts temperatures). */
@@ -109,7 +109,6 @@ export function createChimneySmoke(pool: PuffPool, chimneys: readonly Chimney[])
   let since = Infinity;
   let warm = false;
   const maxFlues = Math.floor(pool.size / PUFFS_PER_FLUE);
-  const every = PUFF_LOOKS.smoke.lifeSec / PUFFS_PER_FLUE;
 
   /** The nearest smoking flues, those the eye is turned to first: from a street the chimneys overhead are out of sight. */
   const choose = (hour: number, dayOfYear: number, eye: Vec3, forward: Vec3) => {
@@ -125,6 +124,7 @@ export function createChimneySmoke(pool: PuffPool, chimneys: readonly Chimney[])
   };
 
   const puff = (dt: number, windMps: number) => {
+    const every = puffLifeSec('smoke', windMps) / PUFFS_PER_FLUE;
     for (const { i, level } of chosen) {
       wait[i] -= dt;
       if (wait[i] > 0) continue;
@@ -145,7 +145,7 @@ export function createChimneySmoke(pool: PuffPool, chimneys: readonly Chimney[])
       if (!warm) {
         // A scene starts with its fires long lit: run the smoke up to full length before it is first seen.
         warm = true;
-        chosen.forEach(({ i }) => (wait[i] = every * ((i * 0.37) % 1)));
+        chosen.forEach(({ i }) => (wait[i] = (i * 0.37) % 1));
         for (let t = 0; t < PUFF_LOOKS.smoke.lifeSec; t += 0.15) puff(0.15, at.windMps);
       }
       puff(dt, at.windMps);

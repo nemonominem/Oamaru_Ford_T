@@ -5518,6 +5518,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           : { x: state.x, z: state.z, yaw: state.yaw, vx: state.vx, vz: state.vz, sliding: state.skidIntensity > 0.32 },
         traffic: traffic.getObstacles(),
         camera,
+        drivingView: camMode !== 'orbit',
         sun: sunLight,
         fill: hemiLight,
         horizon: sky.horizon,
