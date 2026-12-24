@@ -114,7 +114,7 @@
     "title": "Harbour train: does the new engine look right?",
     "status": "open",
     "added": "2026-12-22",
-    "detail": "Asked in the train thread on 19 Dec and still unanswered; it had never been put on this page. Before/after sheet of PR #56 (U-060): F class 0-6-0 saddle tank and three L class wagons. Sources: HISTORY.md H-080 to H-082. Nothing waits on it.",
+    "detail": "Gilles 24 Dec: the boiler no longer reads as a cylinder. Not a stale page: the engine model has not changed since PR #56 (19 Dec). He is right: its saddle tank is a flat loaf 1.96 m wide and 1.05 m tall, and too short. A c.1908 photo of NZR 223 shows a tall round-topped tank that reads as one cylinder from smokebox to cab. Fix queued as PENDING P-35 (spec numbers, then a Blender rebuild with the hands, P-9). Nothing waits on him.",
     "kind": "look",
     "image": "thumbs/T-012.jpg",
     "full": "https://github.com/nemonominem/Oamaru_Ford_T/blob/qa/research/locomotive-wagons-2026-12-19/train-before-after.jpg",
@@ -123,7 +123,7 @@
       "Plain black, no lining, no polished brass: right restraint, or too dead?",
       "The wool bales are roped but not sheeted. Does that match the early-1900s North Otago photo, Culture Waitaki 101477?"
     ],
-    "reference": "No source found names Oamaru's 1914 shunter or its paint. Photos: collection.culturewaitaki.org.nz/objects/102727 and /101477."
+    "reference": "No source found names Oamaru's 1914 shunter or its paint. Photos: collection.culturewaitaki.org.nz/objects/102727 and /101477. Shape reference: NZR 223, c.1908, Godber Collection, Alexander Turnbull Library (ATLIB 276452), research/locomotive-wagons-2026-12-19/ref-nzr-f223-godber-c1908.jpg on qa."
   },
   {
     "id": "T-013",
