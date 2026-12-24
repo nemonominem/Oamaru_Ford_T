@@ -33,16 +33,31 @@ from mathutils import Matrix, Vector
 from . import rig
 from .organic import _b2g, _limit_weights, bone_heat, finish, prepare
 
-# Joint heights as shares of the withers height (draught horse, side view).
-FRONT_JOINTS = (("elbow", 0.55), ("knee", 0.31), ("fetlock", 0.12))
-HIND_JOINTS = (("stifle", 0.64), ("hock", 0.37), ("fetlock", 0.12))
+# Anatomy tables, one per kind of animal ("anatomy" in the spec, horse when absent). Lengths are shares of the
+# withers height. A new kind of animal is a new row, never a branch in the code.
+#   front, hind          joint heights, top to bottom
+#   stifle_forward       stifle ahead of the leg's centre line
+#   hip, shoulder        hip joint and point of shoulder heights
+#   poll                 poll below the highest point of the head (ear tips, or the skull when the ears hang)
+#   reach                leg bone reach from the bone axis: full weight inside the first number, none beyond the
+#                        second; first pair for the top bone (shoulder / thigh muscle), second for the lower bones
+ANATOMY = {
+    "horse": {
+        "front": (("elbow", 0.55), ("knee", 0.31), ("fetlock", 0.12)),
+        "hind": (("stifle", 0.64), ("hock", 0.37), ("fetlock", 0.12)),
+        "stifle_forward": 0.08, "hip": 0.74, "shoulder": 0.68, "poll": 0.13,
+        "reach": ((0.08, 0.13), (0.06, 0.10)),
+    },
+    # A dog stands on its toes: wrist and hock are low, the paw is short, elbow and stifle are level.
+    "dog": {
+        "front": (("elbow", 0.50), ("knee", 0.20), ("fetlock", 0.07)),
+        "hind": (("stifle", 0.50), ("hock", 0.26), ("fetlock", 0.07)),
+        "stifle_forward": 0.08, "hip": 0.74, "shoulder": 0.66, "poll": 0.16,
+        "reach": ((0.09, 0.15), (0.08, 0.12)),
+    },
+}
+TAIL_RAISED = 0.10  # a tail standing this far (x withers height) above the top line is measured as raised
 LEG_BONES = ("upper", "lower", "cannon", "pastern")
-HIND_STIFLE_FORWARD = 0.08  # x withers height, ahead of the leg's centre line
-# Leg bone reach (x withers height from the bone axis): full weight inside the first, none beyond the second.
-TRUNK_REACH = ((0.08, 0.13), (0.06, 0.10))  # top bone (shoulder / thigh muscle), lower bones
-HIND_HIP_HEIGHT = 0.74  # hip joint (not the top of the croup), x withers height
-FRONT_SHOULDER_HEIGHT = 0.68  # point of shoulder, ahead of and above the elbow, x withers height
-
 
 def _centre(pts):
     n = len(pts)
@@ -55,7 +70,38 @@ def _top(P, z: float, hw: float, half: float = 0.02):
     return max(b, key=lambda p: p.y) if b else None
 
 
-def _measure(P, hw: float) -> dict:
+def _top_line(P, hw: float, zf: float, zh: float) -> float:
+    """Height of the back between the withers and the loins: the median, so a tail over the back does not lift it."""
+    tops = sorted(t.y for t in (_top(P, zh + (zf - zh) * u / 20, hw) for u in range(5, 16)) if t)
+    return tops[len(tops) // 2]
+
+
+def _measure_tail(P, hw: float, zf: float, zh: float) -> list:
+    """The tail's four joints, dock to tip. A hanging tail (horse, sheep) runs straight down the centre strip
+    behind the hind legs. A raised one (dog) starts on the top line above the buttocks and is followed outwards
+    from the dock: each joint is the centre of the tail's points at a third, two thirds and all of its reach."""
+    line = _top_line(P, hw, zf, zh)
+    up = [p for p in P if p.z < zh + 0.15 * hw and p.y > line + TAIL_RAISED * hw]
+    if up:
+        # Buttocks: the rearmost skin well below the dock, where no raised tail hangs.
+        rear = min((p for p in P if 0.5 * hw < p.y < 0.7 * hw), key=lambda p: p.z)
+        dock = Vector((0, line - 0.04 * hw, rear.z + 0.10 * hw))
+        reach = sorted((p - dock).length for p in up)[int(len(up) * 0.97)]
+        joints = [dock]
+        for k in (1, 2, 3):
+            shell = [p for p in up if abs((p - dock).length - reach * k / 3) < reach / 9]
+            c = _centre(shell) if shell else dock + (joints[-1] - dock) * 1.5
+            joints.append(Vector((0, c.y, c.z)))
+        return joints
+    trunk_rear = min((p for p in P if p.y > 0.75 * hw), key=lambda p: p.z)
+    root = Vector((0, trunk_rear.y + 0.02 * hw, trunk_rear.z + 0.05 * hw))
+    hang = [p for p in P if abs(p.x) < 0.05 * hw and p.z < zh - 0.12 * hw and p.y < trunk_rear.y]
+    low = min(hang, key=lambda p: p.y)
+    tip = Vector((0, low.y, low.z))
+    return [root + (tip - root) * k / 3 for k in range(4)]
+
+
+def _measure(P, hw: float, A: dict) -> dict:
     """All joints in game coordinates (x lateral, y up, z forward)."""
     J = {}
     low = [p for p in P if p.y < 0.04 * hw]
@@ -66,7 +112,7 @@ def _measure(P, hw: float) -> dict:
             hoof.y = 0.0
             J[f"{end}_{side}_ground"] = hoof
             prev = hoof
-            for name, share in (FRONT_JOINTS if end == "front" else HIND_JOINTS)[::-1]:
+            for name, share in A[end][::-1]:
                 y = share * hw
                 # This leg's points near the joint below; never the centre strip, where the tail hangs.
                 band = [p for p in P if abs(p.y - y) < 0.03 * hw and p.x * xs > 0.05 * hw
@@ -81,10 +127,10 @@ def _measure(P, hw: float) -> dict:
             # hoof cannot reach forward at a walk.
             top = prev.copy()
             if end == "front":
-                top.y, top.z = FRONT_SHOULDER_HEIGHT * hw, top.z + 0.12 * hw
+                top.y, top.z = A["shoulder"] * hw, top.z + 0.12 * hw
             else:
-                prev.z += HIND_STIFLE_FORWARD * hw
-                top.y, top.z = HIND_HIP_HEIGHT * hw, top.z - 0.10 * hw
+                prev.z += A["stifle_forward"] * hw
+                top.y, top.z = A["hip"] * hw, top.z - 0.10 * hw
             J[f"{end}_{side}_top"] = top
     # Shoulders and hips are level across the body: the generator's staggered stance moves the legs, not the
     # trunk, so each pair's top joints share one z (the gait's reach is then the same on both sides).
@@ -97,6 +143,9 @@ def _measure(P, hw: float) -> dict:
     # Withers just behind the fore hooves, croup just ahead of the hind hooves; spine below the top line.
     w = _top(P, zf - 0.08 * hw, hw)
     r = _top(P, zh + 0.05 * hw, hw)
+    line = _top_line(P, hw, zf, zh)
+    if r.y > line + TAIL_RAISED * hw:  # a tail curled over the back, not the croup
+        r = Vector((0, line, r.z))
     J["withers"] = Vector((0, w.y - 0.10 * hw, zf - 0.08 * hw))
     J["rump"] = Vector((0, r.y - 0.12 * hw, zh - 0.10 * hw))
     J["mid"] = (J["withers"] + J["rump"]) / 2
@@ -104,7 +153,7 @@ def _measure(P, hw: float) -> dict:
     muzzle = max(P, key=lambda p: p.z)
     head_pts = [p for p in P if p.z > muzzle.z - 0.42 * hw and p.y > 0.6 * hw]
     ear = max(head_pts, key=lambda p: p.y)
-    J["poll"] = Vector((0, ear.y - 0.13 * hw, ear.z - 0.02 * hw))
+    J["poll"] = Vector((0, ear.y - A["poll"] * hw, ear.z - 0.02 * hw))
     J["muzzle"] = Vector((0, muzzle.y, muzzle.z))
     # Neck: its root in front of the withers, at mid depth of the neck; mid point on the neck's centre line.
     # (Not the slice centroid: the mane's mass would lift it.) The neck bends from low at the shoulder.
@@ -115,18 +164,12 @@ def _measure(P, hw: float) -> dict:
     mid_pts = [p for p in P if abs(p.z - zm) < 0.03 * hw and abs(p.x) < 0.15 * hw and p.y > 0.75 * hw]
     nm = _centre(mid_pts) if mid_pts else (J["neck_base"] + J["poll"]) / 2
     J["neck_mid"] = Vector((0, nm.y, zm))
-    # Tail: the dock at the back of the croup, hanging down the centre strip behind the hind legs.
-    trunk_rear = min((p for p in P if p.y > 0.75 * hw), key=lambda p: p.z)
-    J["tail_root"] = Vector((0, trunk_rear.y + 0.02 * hw, trunk_rear.z + 0.05 * hw))
-    hang = [p for p in P if abs(p.x) < 0.05 * hw and p.z < zh - 0.12 * hw and p.y < trunk_rear.y]
-    tip = min(hang, key=lambda p: p.y)
-    J["tail_tip"] = Vector((0, tip.y, tip.z))
+    J["tail"] = _measure_tail(P, hw, zf, zh)
     return J
 
 
-def _bones(J) -> list:
-    t0, t3 = J["tail_root"], J["tail_tip"]
-    tail = [t0 + (t3 - t0) * k / 3 for k in range(4)]
+def _bones(J, A: dict) -> list:
+    tail = J["tail"]
     bones = [
         ("root", None, (0, 0, 0), (0, 0, 0.2)),
         ("hips", "root", tuple(J["rump"]), tuple(J["mid"])),
@@ -139,7 +182,7 @@ def _bones(J) -> list:
         ("tail3", "tail2", tuple(tail[2]), tuple(tail[3])),
     ]
     for end in ("front", "hind"):
-        names = [n for n, _ in (FRONT_JOINTS if end == "front" else HIND_JOINTS)]
+        names = [n for n, _ in A[end]]
         for side in ("L", "R"):
             chain = [J[f"{end}_{side}_top"]] + [J[f"{end}_{side}_{n}"] for n in names] + [J[f"{end}_{side}_ground"]]
             parent = "chest" if end == "front" else "hips"
@@ -150,7 +193,7 @@ def _bones(J) -> list:
     return bones
 
 
-def _rigid_trunk_weights(obj, J, hw: float) -> None:
+def _rigid_trunk_weights(obj, J, hw: float, A: dict) -> None:
     """Bone heat lets leg bones pull on the barrel: the belly between the fore legs held 40-60% leg weight, so
     the body moved like jelly at every stride (Gilles 22 Dec). Rule: a leg bone keeps weight only on skin near
     its own segment (distance from the bone axis; the top bone reaches further, for the shoulder and thigh
@@ -159,11 +202,11 @@ def _rigid_trunk_weights(obj, J, hw: float) -> None:
     zmid = (J["front_L_ground"].z + J["hind_L_ground"].z) / 2
     segs = {}
     for end in ("front", "hind"):
-        names = [n for n, _ in (FRONT_JOINTS if end == "front" else HIND_JOINTS)]
+        names = [n for n, _ in A[end]]
         for side in ("L", "R"):
             chain = [J[f"{end}_{side}_top"]] + [J[f"{end}_{side}_{n}"] for n in names] + [J[f"{end}_{side}_ground"]]
             for k, bn in enumerate(LEG_BONES):
-                segs[f"{end}_{side}_{bn}"] = (chain[k], chain[k + 1], TRUNK_REACH[0 if bn == "upper" else 1])
+                segs[f"{end}_{side}_{bn}"] = (chain[k], chain[k + 1], A["reach"][0 if bn == "upper" else 1])
 
     def dist(p, a, b):
         ab = b - a
@@ -442,7 +485,7 @@ def _clips(arm, walk_frames: int, hw: float, stride: float = WALK_STRIDE):
     return walk
 
 
-def _check_barrel(arm, obj, walk, hw) -> float:
+def _check_barrel(arm, obj, walk, hw, A) -> float:
     """The barrel between the legs moves as one piece while walking: no skin pulled along by the legs (the
     jelly belly Gilles saw 22 Dec). Measured on the skinned mesh at every walk key, after taking out the body's
     rise and fall; fails the build above 2% of the withers height."""
@@ -453,10 +496,10 @@ def _check_barrel(arm, obj, walk, hw) -> float:
     dg = bpy.context.evaluated_depsgraph_get()
     dg.update()
     base = [_b2g(obj.matrix_world @ v.co) for v in obj.evaluated_get(dg).data.vertices]
-    # Between the elbows and the stifles, clear of the shoulder and thigh muscles (TRUNK_REACH).
+    # Between the elbows and the stifles, clear of the shoulder and thigh muscles (the anatomy's reach).
     zf = min(_b2g(arm.data.bones[f"front_{s}_lower"].head_local).z for s in "LR")
     zh = max(_b2g(arm.data.bones[f"hind_{s}_lower"].head_local).z for s in "LR")
-    lo, hi = zh + TRUNK_REACH[0][1] * hw, zf - TRUNK_REACH[0][1] * hw
+    lo, hi = zh + A["reach"][0][1] * hw, zf - A["reach"][0][1] * hw
     idx = [i for i, p in enumerate(base) if lo < p.z < hi and p.y > 0.45 * hw]
     worst, where = 0.0, None
     for i in range(WALK_KEYS):
@@ -480,6 +523,7 @@ def _check_barrel(arm, obj, walk, hw) -> float:
 def build_quadruped(spec: dict):
     o = spec["organic"]
     hw = o["withersHeight"]
+    A = ANATOMY[o.get("anatomy", "horse")]
     # First pass at a nominal height to measure the withers share, then rescale so the withers are hw.
     obj = prepare(spec, 1.0)
     P = [_b2g(v.co) for v in obj.data.vertices]
@@ -491,10 +535,10 @@ def build_quadruped(spec: dict):
     obj.data.update()
     P = [_b2g(v.co) for v in obj.data.vertices]
 
-    J = _measure(P, hw)
-    arm = rig.build_armature(spec["id"] + "-rig", _bones(J))
+    J = _measure(P, hw, A)
+    arm = rig.build_armature(spec["id"] + "-rig", _bones(J, A))
     bone_heat(obj, arm, hw, spec["id"])
-    _rigid_trunk_weights(obj, J, hw)
+    _rigid_trunk_weights(obj, J, hw, A)
 
     # Square stance becomes the rest pose.
     rig.set_pose(arm, _square_stance(J))
@@ -522,5 +566,5 @@ def build_quadruped(spec: dict):
 
     finish(obj, spec)
     walk = _clips(arm, o.get("walkFrames", 36), hw, o.get("walkStride", WALK_STRIDE))
-    arm["gait"]["walk"]["barrelWobbleM"] = round(_check_barrel(arm, obj, walk, hw), 4)
+    arm["gait"]["walk"]["barrelWobbleM"] = round(_check_barrel(arm, obj, walk, hw, A), 4)
     return [arm, obj]
