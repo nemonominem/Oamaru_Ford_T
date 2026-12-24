@@ -83,6 +83,11 @@ input like a photo: it fixes the shape and colours, never the skeleton, clips or
    the shared clips from `figure.add_clips`, so a generated figure moves like a built one.
 5. A credit goes into `src/sim/assetCredits.ts` (shown in Settings > About); the test checks it.
 
+Street people (PLAN.md section 5) come as two specs on one source: `<id>` (up to 3,000 triangles) and `<id>-lod1` (850) for
+beyond ~20 m. `organic.rigTriangles` measures the skeleton on the same mid-size mesh for both, so their bones match
+and one animation state can drive either. `organic.nearestColours` (distance version) takes each vertex colour from
+the finer mesh instead of averaging, for clothes with strong light/dark edges; compare both ways in a render.
+
 In the game, `src/sim/skinnedFigure.ts` swaps the GLB in for the primitive rig: the caller keeps animating its
 pivots and picks gesture clips (`play('sitHoldHat')`); seated figures get their legs solved to the car floor,
 because seat and floor heights belong to the car, not the clip. The car's seat audit
