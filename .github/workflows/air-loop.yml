@@ -1,0 +1,42 @@
+# Temporary quick loop for C-120/C-113 pictures; removed before the merge.
+name: air loop
+on:
+  push:
+    branches: [claude/project-thread-6jkuwv]
+permissions:
+  contents: read
+concurrency:
+  group: air-loop
+  cancel-in-progress: true
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - run: npm run lint
+      - run: npm test 2>&1 | grep -v "^# Subtest\|duration_ms\|^  \.\.\.\|^  ---" | tail -150
+  shots:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        half: ['dust-wanbrow-chase,dust-wanbrow-orbit,dust-wanbrow-lookback,dust-wanbrow-driver', 'dust-thames-chase,dust-thames-windy,rain-thames-chase,winter-wanbrow-chase', 'smoke-winter-evening,smoke-winter-harbour-st,smoke-winter-windy,smoke-summer-noon']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - run: |
+          npm install --no-save --no-audit --no-fund playwright@1
+          npx playwright install --with-deps chromium
+      - run: |
+          npx vite preview --port 4173 --strictPort &
+          for i in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && break; sleep 1; done
+          node tools/visual/airshots.mjs
+        env:
+          AIRSHOTS_LOG: '1'
+          AIRSHOTS_ONLY: ${{ matrix.half }}

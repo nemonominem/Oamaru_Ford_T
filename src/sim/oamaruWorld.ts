@@ -55,6 +55,7 @@ import { HarbourWater, createHarbourWater } from './waterSurface';
 import { OVERHAUL_POC_BLOCK, MaterialToken, SURFACE_PALETTE, isInOverhaulPocBlock } from './render/palette';
 import { applyLibraryMaterials, createMaterialLibrary } from './render/materialLibrary';
 import { buildVerandaShopfronts } from './render/shopfronts';
+import type { Chimney } from './render/chimneySmoke';
 
 // Match OamaruViewport.tsx main & recording camera planes (24-bit depth buffer).
 export const WORLD_CAMERA_NEAR = 0.12;
@@ -91,6 +92,8 @@ export interface OamaruWorldHandle {
   /** C-026: the train on the main line, as the railway has it (empty list: the line is clear). */
   setMainLineTrain: (vehicles: ReturnType<Railway['vehicles']>, dir: number) => void;
   getFootprintEntries: () => readonly FootprintAuditEntry[];
+  /** C-113: the top of every chimney pot the buildings have, in world metres. */
+  getChimneys: () => readonly Chimney[];
   getWalkableMeshes: () => readonly THREE.Object3D[];
   getTussockCoords: () => readonly [number, number][];
   getTussockGroupCount: () => number;
@@ -2458,6 +2461,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const cornerLanternGlowMats: THREE.MeshStandardMaterial[] = [];
   const clockHands: { hour: THREE.Group; minute: THREE.Group; faceMat: THREE.MeshStandardMaterial }[] = [];
   let buildingSeedIdx = 0;
+  const chimneys: Chimney[] = [];
 
   const buildings: BuildingSpec[] = [
     // Harbour St North Arcade
@@ -3267,7 +3271,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     bGroup.add(roofMesh);
 
     if (spec.variant !== 'clocktower-civic') {
-      [-spec.w * 0.28, spec.w * 0.28].forEach((cx) => {
+      [-spec.w * 0.28, spec.w * 0.28].forEach((cx, flue) => {
         const chimney = new THREE.Mesh(track(new THREE.BoxGeometry(1.12, 2.35, 1.12)), rusticatedMat);
         chimney.position.set(cx, facadeTopY + 1.95, -spec.d * 0.22);
         chimney.castShadow = true;
@@ -3276,6 +3280,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
         const pot = new THREE.Mesh(chimneyPotGeo, limestoneMat);
         pot.position.set(cx, facadeTopY + 3.45, -spec.d * 0.22);
         bGroup.add(chimney, capRing, pot);
+        const top = new THREE.Vector3(cx, facadeTopY + 3.74, -spec.d * 0.22).applyEuler(bGroup.rotation).add(bGroup.position);
+        chimneys.push({ building: spec.title, flue, x: top.x, y: top.y, z: top.z });
       });
     }
 
@@ -4883,6 +4889,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       });
     },
     getFootprintEntries: (): readonly FootprintAuditEntry[] => worldFootprintEntries,
+    getChimneys: () => chimneys,
     setAtmosphereVisuals: (
       wetness: number,
       snowCover: number,

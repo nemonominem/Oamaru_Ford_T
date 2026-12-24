@@ -43,6 +43,7 @@ import {
   isHarbourGameOver,
   pickHarbourSurfacingLine,
 } from '../sim/harbourPlunge';
+import { createAirborne } from '../sim/render/airborne';
 import { createHarbourSplashFx } from '../sim/render/harbourSplashFx';
 import { HarbourGameOverCard, HarbourGameOverInfo } from './HarbourGameOverCard';
 import { exitPointerLockSafe, requestPointerLockSafe } from '../sim/pointerLock';
@@ -874,27 +875,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     scene.add(steamPoints);
     let steamCursor = 0;
 
-    // Tire Dust / Water Spray / Snow Plume Particle Pool
-    const dustCount = 48;
-    const dustPositions = new Float32Array(dustCount * 3);
-    const dustVel: [number, number, number][] = Array.from({ length: dustCount }, () => [0, 0, 0]);
-    const dustLife = new Float32Array(dustCount);
-    for (let i = 0; i < dustCount; i++) dustPositions[i * 3 + 1] = -50;
-    const dustGeo = new THREE.BufferGeometry();
-    dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
-    const dustMat = new THREE.PointsMaterial({
-      color: 0xc2b296,
-      size: 0.34,
-      map: softParticleSpriteTex,
-      alphaTest: 0.02,
-      transparent: true,
-      opacity: 0.42,
-      depthWrite: false,
-    });
-    const dustPoints = new THREE.Points(dustGeo, dustMat);
-    dustPoints.frustumCulled = false;
-    scene.add(dustPoints);
-    let dustCursor = 0;
+    // C-120, C-113: dust, spray and snow off the wheels, and smoke from the chimneys (src/sim/render/airborne.ts).
+    const coarsePointer = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+    const airborne = createAirborne(scene, world.getChimneys(), isSoftwareGl ? 'softwareGl' : coarsePointer ? 'mobile' : 'desktop');
 
     // U-031: splash, foam ring and bubbles when the car goes into the harbour (reads state.plunge only).
     const harbourFx = createHarbourSplashFx(scene, softParticleSpriteTex);
@@ -1015,12 +998,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         steamPositions[i * 3 + 1] = -50;
       }
       steamGeo.attributes.position.needsUpdate = true;
-      dustCursor = 0;
-      for (let i = 0; i < dustCount; i++) {
-        dustLife[i] = 0;
-        dustPositions[i * 3 + 1] = -50;
-      }
-      dustGeo.attributes.position.needsUpdate = true;
+      airborne.clear(seedVal);
     };
 
     // Initialize camera directly in the active initial mode (Driver Cockpit by default)
@@ -2493,6 +2471,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         softwareGl: isSoftwareGl,
         forceFullRender,
         overhaulPoc: world.getOverhaulPocInfo(),
+        airborne: airborne.counts(),
       }),
       // U-057 round 3: where the skinned driver's hands and arms are, in the chassis frame, against the rim, the dash and
       // the cockpit camera. Read by tools/visual/cockpitshots.mjs and tests; numbers only, no side effects.
@@ -5322,54 +5301,6 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       }
       steamGeo.attributes.position.needsUpdate = true;
 
-      // Tire dust / water spray / gravel & skid plume particles
-      dustMat.color.setHex(
-        env.weather === 'snowy'
-          ? 0xedf2f7
-          : env.weather === 'rainy'
-            ? 0xcbd5df
-            : state.currentSurface === 'mud'
-              ? 0x4f3d2a
-              : state.currentSurface === 'gravel'
-                ? 0xa89d86
-                : 0xc2b296
-      );
-      const skidSpray = state.skidIntensity > 0.32 && state.speedMps > 2.2;
-      if (
-        state.speedMps > 2.2 &&
-        (skidSpray ||
-          env.weather === 'rainy' ||
-          env.weather === 'snowy' ||
-          state.currentSurface === 'macadam' ||
-          state.currentSurface === 'gravel' ||
-          state.currentSurface === 'mud' ||
-          state.currentSurface === 'grass')
-      ) {
-        const spread = skidSpray ? 0.95 : 0.4;
-        for (let w = 2; w <= 3; w++) {
-          const lx = w === 2 ? 0.71 : -0.71;
-          _rearWheelPos.set(lx, 0.12, -1.35).applyQuaternion(modelT.root.quaternion);
-          const idx = dustCursor % dustCount;
-          dustPositions[idx * 3] = state.x + _rearWheelPos.x + (weatherFxRng.next() - 0.5) * 0.25;
-          dustPositions[idx * 3 + 1] = state.y + 0.12;
-          dustPositions[idx * 3 + 2] = state.z + _rearWheelPos.z + (weatherFxRng.next() - 0.5) * 0.25;
-          dustVel[idx][0] = -state.vx * 0.18 + (weatherFxRng.next() - 0.5) * spread;
-          dustVel[idx][1] = (skidSpray ? 0.85 : 0.55) + weatherFxRng.next() * 0.5;
-          dustVel[idx][2] = -state.vz * 0.18 + (weatherFxRng.next() - 0.5) * spread;
-          dustLife[idx] = 1.0;
-          dustCursor++;
-        }
-      }
-      for (let i = 0; i < dustCount; i++) {
-        if (dustLife[i] > 0) {
-          dustLife[i] -= frameDt * 1.4;
-          dustPositions[i * 3] += dustVel[i][0] * frameDt;
-          dustPositions[i * 3 + 1] += dustVel[i][1] * frameDt;
-          dustPositions[i * 3 + 2] += dustVel[i][2] * frameDt;
-          if (dustLife[i] <= 0) dustPositions[i * 3 + 1] = -50;
-        }
-      }
-      dustGeo.attributes.position.needsUpdate = true;
       harbourFx.update(state.plunge, state.x, state.z, frameDt);
 
       // Arthur Lesson Instrument Camera Choreography + Live Contextual Control Focus
@@ -5578,6 +5509,19 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           headLookPitch
         );
       }
+
+      airborne.update({
+        dt: frameDt,
+        env,
+        player: state.plunge
+          ? null
+          : { x: state.x, z: state.z, yaw: state.yaw, vx: state.vx, vz: state.vz, sliding: state.skidIntensity > 0.32 },
+        traffic: traffic.getObstacles(),
+        camera,
+        sun: sunLight,
+        fill: hemiLight,
+        horizon: sky.horizon,
+      });
 
       if (renderFrame) {
         // Independent Multi-Angle Recording Pass (captures selected angle even if viewing another camera)
@@ -6401,10 +6345,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       trackMat.dispose();
       steamGeo.dispose();
       steamMat.dispose();
-      dustGeo.dispose();
       harbourFx.dispose();
       harbourRestartRef.current = null;
-      dustMat.dispose();
+      airborne.dispose();
       rainGeo.dispose();
       rainMat.dispose();
       snowGeo.dispose();
