@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mountModel } from './assetModels';
 import { RAIL_FLANGE_DEPTH, SHUNTER_CONSIST, findRailRig, poseRailRig, type RailVehicleRig } from './railStock';
 import { buildBoundaryFence } from './boundaryFence';
@@ -27,6 +28,8 @@ import type { FootprintAuditEntry } from './oamaruTraffic';
 import {
   HARBOUR_SIDING_Z,
   NZR_HALF_GAUGE,
+  RAIL_LOOK,
+  railProud,
   SHUNTER_BOXES,
   SHUNTER_OFFSETS,
   SIDING_BUFFER_X,
@@ -1194,11 +1197,14 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
 
   // Harbour railway: NZR 3 ft 6 in (1.067 m) gauge (H-007), the siding and the line onto Sumpter Wharf (U-059)
   // Drawn over the road surfaces, whose own depth offsets hid the flush rails from more than a few metres away.
+  // C-158: each rail is coloured by its faces (RAIL_LOOK): a worn bright running surface on dark steel sides, and where it
+  // lies flush a dark bedding strip beside it. Dark steel alone vanished in the dark setts, so the line seemed to stop.
   const railMat = track(
     new THREE.MeshStandardMaterial({
-      color: 0x3f3a34,
-      roughness: 0.42,
-      metalness: 0.84,
+      color: 0xffffff,
+      vertexColors: true,
+      roughness: 0.6,
+      metalness: 0.3,
       polygonOffset: true,
       polygonOffsetFactor: -4,
       polygonOffsetUnits: -4,
@@ -1217,7 +1223,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   };
   const railTopAt = (x: number, z: number): number =>
     isFlushRailGround(x, z)
-      ? getRenderedGroundHeight(x, z) + 0.012
+      ? getRenderedGroundHeight(x, z) + RAIL_LOOK.flushTop
       : getTerrainHeightAndSurface(x, z, false).height + 0.052;
   // Only the faces that show: BoxGeometry's groups are +x, -x, +y, -y, +z, -z; the underside and the ends are left out.
   const openBox = (w: number, h: number, d: number, keep: readonly number[]) => {
@@ -1227,7 +1233,36 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     geo.clearGroups();
     return geo;
   };
-  const railRunGeo = openBox(0.068, 0.052, 1, [0, 1, 2]);
+  /** One face colour for a whole geometry. */
+  const paint = (geo: THREE.BufferGeometry, faceHex: (vertex: number) => number) => {
+    const n = geo.getAttribute('position').count;
+    const colours = new Float32Array(n * 3);
+    const c = new THREE.Color();
+    for (let i = 0; i < n; i++) {
+      c.setHex(faceHex(i));
+      colours[i * 3] = c.r;
+      colours[i * 3 + 1] = c.g;
+      colours[i * 3 + 2] = c.b;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(colours, 3));
+    return geo;
+  };
+  /** A rail 1 m long: sides (the box's +x and -x faces, vertices 0 to 7) and the running surface (+y, vertices 8 to 11). */
+  const railBox = () => paint(openBox(RAIL_LOOK.width, RAIL_LOOK.height, 1, [0, 1, 2]), (i) => (i >= 8 && i < 12 ? RAIL_LOOK.headHex : RAIL_LOOK.steelHex));
+  const railRunGeo = railBox();
+  /** The same rail with its bedding strip, for where it lies flush in setts, macadam, gravel or planks. */
+  const flushRailGeo = (() => {
+    const strip = new THREE.PlaneGeometry(RAIL_LOOK.bedWidth, 1);
+    strip.rotateX(-Math.PI / 2);
+    // The strip lies just on the road, which is `railProud` below the running surface.
+    strip.translate(0, RAIL_LOOK.height / 2 - railProud() + RAIL_LOOK.bedLift, 0);
+    paint(strip, () => RAIL_LOOK.bedHex);
+    const rail = railBox();
+    const merged = mergeGeometries([rail, strip], false);
+    strip.dispose();
+    if (!merged) throw new Error('C-158: rail and bedding strip could not be joined');
+    return track(merged);
+  })();
   const sleeperGeo = openBox(1.45, 0.04, 0.16, [2, 4, 5]);
   /** Track is drawn in stretches of about this length, so what is out of view costs nothing. */
   const TRACK_CHUNK_M = 90;
@@ -1251,6 +1286,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     const railPts = path.points(1.0);
     const stepM = path.length / (railPts.length - 1);
     const railRuns: { s: number; m: THREE.Matrix4 }[] = [];
+    const flushRuns: { s: number; m: THREE.Matrix4 }[] = [];
     [-NZR_HALF_GAUGE, NZR_HALF_GAUGE].forEach((offset) => {
       // Each rail is offset along its own normal so the two stay 1.067 m apart through the curves.
       const nodes = railPts.map((p) => {
@@ -1272,12 +1308,12 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
         const b = nodes[j];
         const flat = Math.hypot(b.x - a.x, b.z - a.z);
         if (flat > 0.05) {
-          dummy.position.set((a.x + b.x) * 0.5, (a.y + b.y) * 0.5 - 0.02, (a.z + b.z) * 0.5);
+          dummy.position.set((a.x + b.x) * 0.5, (a.y + b.y) * 0.5 - RAIL_LOOK.drop, (a.z + b.z) * 0.5);
           dummy.rotation.order = 'YXZ';
           dummy.rotation.set(-Math.atan2(b.y - a.y, flat), Math.atan2(b.x - a.x, b.z - a.z), 0);
           dummy.scale.set(1, 1, a.distanceTo(b) + 0.04);
           dummy.updateMatrix();
-          railRuns.push({ s: i * stepM, m: dummy.matrix.clone() });
+          (isFlushRailGround((a.x + b.x) * 0.5, (a.z + b.z) * 0.5) ? flushRuns : railRuns).push({ s: i * stepM, m: dummy.matrix.clone() });
         }
         i = j;
       }
@@ -1285,6 +1321,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     dummy.rotation.order = 'XYZ';
     dummy.scale.set(1, 1, 1);
     addInstances(railRunGeo, railMat, name, railRuns);
+    addInstances(flushRailGeo, railMat, `${name}-flush`, flushRuns);
     // Sleepers only where they show (siding and verge), every 1.6 m across the track.
     const sleepers: { s: number; m: THREE.Matrix4 }[] = [];
     for (let sl = 0.8; sl < path.length; sl += 1.6) {

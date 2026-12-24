@@ -93,3 +93,14 @@ test('U-059: wheels feel the rails only on the rails, in the setts and planks', 
   const plank = getTerrainHeightAndSurface(130, WHARF_TRACK_Z + NZR_HALF_GAUGE, true);
   assert.ok(plank.bumpAmplitude > WHARF_DECK_SPEC.bumpAmplitude);
 });
+
+test('C-158: a rail reads on pale and on dark ground: bright running surface, dark sides, dark bedding where it lies flush', async () => {
+  const { RAIL_LOOK, railProud } = await import('../src/sim/harbourRail.ts');
+  const light = (hex) => 0.2126 * ((hex >> 16) & 255) + 0.7152 * ((hex >> 8) & 255) + 0.0722 * (hex & 255);
+  assert.ok(light(RAIL_LOOK.headHex) > 3 * light(RAIL_LOOK.steelHex), 'running surface well lighter than the steel sides');
+  assert.ok(light(RAIL_LOOK.headHex) > 4 * light(RAIL_LOOK.bedHex), 'and than the bedding beside it');
+  assert.ok(RAIL_LOOK.bedWidth >= 2.5 * RAIL_LOOK.width && RAIL_LOOK.bedWidth < NZR_HALF_GAUGE, 'bedding wider than the rail, the two strips apart');
+  // The running surface stands above the bedding, and the bedding above the road, without a kerb for a tyre.
+  assert.ok(railProud() > RAIL_LOOK.bedLift + 0.008, `running surface ${railProud()} m above the road`);
+  assert.ok(railProud() <= 0.02 && RAIL_LOOK.bedLift > 0 && RAIL_LOOK.bedLift <= 0.006);
+});

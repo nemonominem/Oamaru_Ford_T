@@ -17,6 +17,29 @@ import { SHUNTER_BOXES, SHUNTER_OFFSETS, SHUNTER_REAR_REACH } from './railStock'
 
 export const NZR_HALF_GAUGE = 0.5335;
 
+/**
+ * C-158: how a rail is drawn, on every line (oamaruWorld.ts layTrack). Dark steel strips 68 mm wide could not be seen
+ * in the dark setts of the quay, so the line seemed to stop at the train (Gilles, 24 Dec 2026). A rail in use has a
+ * bright worn running surface; where it lies flush in a road a dark strip of bedding runs beside it, so it reads on
+ * pale macadam and on dark setts alike. The steel is sourced only as "rails laid flush" (H-008); the colours and the
+ * bedding strip are our choice.
+ */
+export const RAIL_LOOK = {
+  width: 0.068,
+  height: 0.052,
+  /** A flush rail's nodes are set this far above the drawn road, and the rail is then dropped by `drop`. */
+  flushTop: 0.012,
+  drop: 0.02,
+  /** Bedding strip beside a flush rail: its width, and how far it lies above the drawn road. */
+  bedWidth: 0.2,
+  bedLift: 0.004,
+  headHex: 0xc9cccf,
+  steelHex: 0x3f3a34,
+  bedHex: 0x2b2927,
+} as const;
+/** How far a flush rail's running surface stands above the road it lies in, m. */
+export const railProud = (): number => RAIL_LOOK.flushTop - RAIL_LOOK.drop + RAIL_LOOK.height / 2;
+
 type LineSeg = { kind: 'line'; x0: number; z0: number; x1: number; z1: number };
 type ArcSeg = { kind: 'arc'; cx: number; cz: number; r: number; a0: number; a1: number };
 export type HarbourRailSegment = LineSeg | ArcSeg;
