@@ -141,7 +141,7 @@ export function reachShortfall(leg: LegRest, hoof: Vec3, trail: number, sink: nu
   const down = Math.sqrt(Math.max(1e-6, (hoof[0] - t[0]) ** 2 + (hoof[1] - t[1] + sink) ** 2 - across * across));
   const fy = -down - Math.sin(a) * leg.lengths[3];
   const fz = hoof[2] - Math.cos(a) * leg.lengths[3] - t[2];
-  return Math.hypot(fy, fz) - (leg.lengths[0] + lowerPiece(leg, straighten(leg, 0))[0]) * 0.996;
+  return Math.hypot(fy, fz) - (leg.lengths[0] + lowerPiece(leg, straighten(leg, 0))[0]) * 0.985;
 }
 
 /** The leg's joints for a hoof at `hoof` (horse frame), the body sunk by `sink`. */
@@ -180,15 +180,10 @@ export function solveLeg(leg: LegRest, hoof: Vec3, flex: number, trail: number, 
   const dist = clamp(need, Math.abs(upper - len) + 1e-4, (upper + len) * 0.9999);
   const at = Math.atan2(fy, fz);
   const corner = Math.acos(clamp((upper * upper + dist * dist - len * len) / (2 * upper * dist), -1, 1));
-  let best = Infinity;
-  let aUpper = 0;
-  let aLower = 0;
-  for (const side of [1, -1]) {
-    const u = at + side * corner;
-    const l = Math.atan2(fy - Math.sin(u) * upper, fz - Math.cos(u) * upper) - lean;
-    const off = Math.abs(wrap(u - leg.angles[0])) + Math.abs(wrap(l - leg.angles[1]));
-    if (off < best) [best, aUpper, aLower] = [off, u, l];
-  }
+  // A horse's elbow is behind the line of its leg and its stifle ahead of it, always: choosing the nearer solution instead lets the
+  // joint snap through when the leg is almost straight.
+  const aUpper = at + (leg.key.startsWith('hind') ? corner : -corner);
+  const aLower = Math.atan2(fy - Math.sin(aUpper) * upper, fz - Math.cos(aUpper) * upper) - lean;
   const aCannon = aLower + leg.angles[2] - leg.angles[1] + bend;
   return {
     turn: [
@@ -412,7 +407,8 @@ export function createHorseMover(legsIn: LegRest[], seed = 0): HorseMover {
       const leg = legs[i];
       const front = leg.key.startsWith('front') ? 0 : 1;
       const u = h.swing;
-      const k = u < 0 ? 0 : Math.sin(Math.PI * Math.min(1, u * 1.2)) * (h.onTheSpot ? 0.6 : 1);
+      // The bend sets in and lets go gently, and is over before the hoof lands.
+      const k = u < 0 ? 0 : Math.pow(Math.sin(Math.PI * Math.min(1, u * 1.15)), 1.5) * (h.onTheSpot ? 0.6 : 1);
       const flex = mix(W.flex[front], T.flex[front], g) * k;
       let trail = mix(W.trail[front], T.trail[front], g) * k;
       if (u < 0) trail = 0;
