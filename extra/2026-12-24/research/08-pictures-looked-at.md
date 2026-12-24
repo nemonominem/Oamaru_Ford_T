@@ -122,3 +122,95 @@ Status: DONE AS FAR AS THE BROWSER ALLOWED. Most photographs named in files 02, 
 - natlib.govt.nz/records/22715532 : no check, but the photograph does not load in this browser.
 - Not used on purpose: the small copies of the Culture Waitaki pictures that DigitalNZ holds. Looking at those after the museum's own site asked for a human check would be going round the check; a person opening the museum pages in an ordinary browser is the clean way.
 - Papers Past, canterburystories.nz and kotuia.org.nz opened normally.
+
+## Third round: houses and street objects seen in newspaper pictures (24 Dec 2026)
+
+Thirteen pictures opened on Papers Past (picture-only search, `&type=ILLUSTRATION`), each enlarged about 2 to 2.5 times. Most Otago Witness scans are pure black and white with no greys, so trim, materials and small objects are often lost; each block says how sure the reading is. Twelve are photographs and one is an architect's drawing. Nothing here comes from memory.
+
+### A. Houses
+
+#### "Curator's house, Municipal Gardens, Oamaru"
+- Paper and date: Otago Witness, 5 March 1913, page 46 (supplement). ID OW19130305.2.147.5.24. Link: https://paperspast.natlib.govt.nz/newspapers/OW19130305.2.147.5.24
+- Seen (fairly sure; the house is in mid-tone, the garden is solid black): a ONE-storey TIMBER house, horizontal weatherboards plain on the front wall. Large hipped roof in smooth pale sheets with a clear ridge line (reads as iron, not slate or shingle: fairly sure), and a front GABLE breaking forward from it with an open timber truss or fretwork in the apex. A VERANDAH across the front under the main roof slope, on slender posts with curved brackets making shallow arches between the posts, and a low picket-style balustrade. One pale chimney, squared, with a moulded cap and two pots. Two tall cabbage trees close in front on the left, a tall dark columnar conifer on the right, thick shrubs to the eaves, and a plain garden bench on the lawn.
+- Not made out: windows (hidden by shadow), the door, paint colours, the fence.
+
+#### "A view on the outskirts of Oamaru"
+- Paper and date: Otago Witness, 17 May 1905, page 43. ID OW19050517.2.151.5. Link: https://paperspast.natlib.govt.nz/newspapers/OW19050517.2.151.5
+- Seen (sure of the general make-up, not of detail; oval print with hand-lettered labels "Middle School", "Volunteer Hall" and a street name ending "...ard Street" or "...ern Street" that cannot be read): in front, an open grassed ground fenced with a white post-and-rail fence along a straight road. Beside the road, small ONE-storey houses: gable roofs in pale sheet iron, a door between two windows, a lean-to at the back, one or two chimneys each; one cottage stands gable-end to the road. A group of long gabled school buildings with roof ventilators. One two-storey stone building with a broken, ornamented parapet at the right. Behind, a hillside covered with detached houses among trees, thinning out to a bare ridge.
+- Not made out: verandah trim, fence types on the house sections, gardens.
+
+#### "Bird's-eye view of Oamaru from the hillside" (Garden, photo)
+- Paper and date: Otago Witness, 23 September 1908, page 44. ID OW19080923.2.314. Link: https://paperspast.natlib.govt.nz/newspapers/OW19080923.2.314
+- Seen (sure of roof shapes only; pure black and white): from a hill over the town to the harbour, breakwater and Cape Wanbrow. Foreground houses are one storey with pale HIPPED roofs and two chimneys each. The town is a dense field of small pale roofs, hipped and gabled mixed. In the middle a large pale building with two small domed turrets and a long roof, and a tall gabled building beside it. On the far hill straight streets climb the slope as pale lines with houses along both sides; the top of the hill is bare.
+- Not made out: walls, verandahs, fences, anything in the streets.
+
+#### "Panoramic view of the town of Oamaru, North Otago"
+- Paper and date: Otago Witness, 8 September 1909, page 43. ID OW19090908.2.244.3. Link: https://paperspast.natlib.govt.nz/newspapers/OW19090908.2.244.3
+- Seen (fairly sure; much the same viewpoint as the 1908 view, with more tone): the houses are overwhelmingly ONE storey, detached, each on its own section with trees and hedges between. Roofs are pale and smooth (sheet iron: fairly sure), mostly hipped; the nearest house has a broken-up hipped roof with several valleys and at least one projecting wing (the plan of a bay villa) and chimneys with pots. A few two-storey houses stand out. The twin-domed building and gabled halls or churches rise above the houses. Houses climb the lower slopes of the cape on the right; the harbour lies at the left.
+- Not made out: wall material, verandah trim, fences.
+
+#### "Redcastle, near Oamaru, North Otago, the residence of Mr St J. Buckley" (Guy, photo)
+- Paper and date: Otago Witness, 13 December 1905, page 39. ID OW19051213.2.176.1.1. Link: https://paperspast.natlib.govt.nz/newspapers/OW19051213.2.176.1.1 (an earlier Hicks photograph of the same house: OW19041221.2.94.2, not opened).
+- Seen (sure of the form; the house is small in the frame): a large TWO-storey mansion in dark masonry with pale bands or dressings round paired sash windows, a steep roof, a decorated central gable, a tall pointed turret roof with a banded pattern at one corner, and tall chimneys. A wide curving gravel carriage drive, clipped hedges along it, a post at the drive edge, lawns, dense shelter plantations of dark conifers behind and a bare hill beyond.
+- Use: the top of the scale (a country mansion outside the town), not a model for town houses.
+
+#### "The recent church parade at Oamaru: companies in Wharfe Street returning from Columba Church to Takaro Park" (photographers' names as the OCR gives them: "Hohvell and Moore", spelling doubtful)
+- Paper and date: Otago Witness, 28 March 1906, page 40. ID OW19060328.2.110.1.8. Link: https://paperspast.natlib.govt.nz/newspapers/OW19060328.2.110.1.8 (the caption prints "Wharf street").
+- Seen (fairly sure): a residential street. Left side: a white PICKET fence on the street line, then a second fence of plain palings, a house front with an ARCHED masonry porch or portico and beside it a wall of horizontal weatherboards, shrubs and a hedge inside the fence. Right side: the ground rises in a bank above the road; houses stand up on it behind thick trees and hedges, one with a long verandah or balcony rail showing through. The road is pale, loose metal, with a formed edge and a narrow footpath where two or three men in hats walk beside the column. One plain pole.
+- Not made out: roofs on the right-hand houses, gates, anything standing in the road other than the marching men.
+
+### B. Street scenes
+
+#### "A view of the main business thoroughfare of the 'White City': Thames Street, Oamaru, looking north" (Hicks, photo)
+- Paper and date: Otago Witness, 26 April 1905, page 38. ID OW19050426.2.109.2.9. Link: https://paperspast.natlib.govt.nz/newspapers/OW19050426.2.109.2.9
+- Seen (the clearest street picture; sure): a very wide pale road, bare metal, with NO trees or guards in the roadway at this date and nothing lying in it. At the right kerb a two-wheeled horse cart stands with its horse (one large spoked wheel shows, load not made out). A man stands holding a bicycle at the kerb. Six or seven people in dark suits and hats walk on the road and the footpath. Two more horse vehicles stand far up the middle of the road. A stone kerb edges the footpath. Among the stone buildings on the right is a small one-storey shed with a corrugated-iron gable roof and a thin iron flue, and a painted fascia sign over a shop. A slim post (lamp or sign post) stands at the kerb. The clock tower stands on the left.
+- Not seen: cases, sacks, barrels, hand carts, troughs, dung heaps.
+
+#### "The principal commercial street of Oamaru: view of Thames Street from the clock tower" (lettered on the print "5476. Thames St from clock tower, Oamaru. Photo 7.3.05, Muir and Moodie, Dunedin")
+- Paper and date: Otago Witness, 17 May 1905, page 43. ID OW19050517.2.151.3. Link: https://paperspast.natlib.govt.nz/newspapers/OW19050517.2.151.3
+- Seen (sure of the layout): from above, looking north. The roadway is very wide, rough and mottled with wheel tracks; no vehicle can be picked out. The east side is an unbroken row of one- and two-storey shops with parapets and posted verandahs over the footpath, lettering on a verandah fascia. Behind the fronts lies a jumble of iron roofs: gables, hips, lean-tos, long skylit workshop roofs. One tall factory chimney stands toward the foreshore. A belt of trees runs along the west side of the street. Beyond the shops small houses spread north along the coast to the beach.
+- Not made out: objects on the footpath (under the verandahs), the lamps.
+
+#### "Thames Street, Oamaru"
+- Paper and date: Otago Witness, 23 October 1907, page 46. ID OW19071023.2.174.5.2. Link: https://paperspast.natlib.govt.nz/newspapers/OW19071023.2.174.5.2
+- Seen (pure black and white; sure of the big shapes only): looking along the street with the clock tower on the right. In the roadway, well out from the kerb, stands a PILE OF LARGE SQUARED PALE BLOCKS, several of them as high as a man's waist or chest, with a ladder or plank leaning on them and a dark heap (spoil or rubble) beside: building stone put down in the street beside a job. More pale slabs lean at the kerb on the right. A tall pole with many cross-arms stands by the tower. The footpath has a clear kerb.
+- What the blocks are: sawn building stone is my reading [inference]; the picture cannot show the material. They are the only large box-like objects seen in any street picture, and they are tied to building work, not to shop deliveries.
+
+#### "Tees Street, Oamaru"
+- Paper and date: Otago Witness, 23 October 1907, page 46. ID OW19071023.2.174.5.6. Link: https://paperspast.natlib.govt.nz/newspapers/OW19071023.2.174.5.6
+- Seen (oval print, pure black and white; not sure of detail): a tall pole at the footpath edge carrying about six cross-arms of wires; a short stout post standing by itself at the kerb (hitching post or bollard); a horse and vehicle drawn up at the kerb in the middle distance; one or two walkers; two-storey buildings with hipped roofs and tall chimneys with pots; a small porch or verandah; a tower beyond. The road is pale and rutted.
+
+#### "Thames Street, Oamaru (population 6,000). Note the amplitude of space for traffic"
+- Paper and date: Oamaru Mail, 23 July 1914, page 2. ID OAM19140723.2.10.1. Link: https://paperspast.natlib.govt.nz/newspapers/OAM19140723.2.10.1
+- Seen (coarse halftone; sure of the main things): the street three weeks before the war. Two lines of young trees stand IN the roadway, each inside a tall white timber guard of four battens narrowing upward, about a man's height, spaced evenly and running away up the street. A lamp on a tall post stands in the tree line in the middle of the road. A tall pole with five or six cross-arms stands at the left footpath. Shops with posted verandahs line both sides. The road is dark, unsealed, with pale puddle-like patches. No vehicle, no person and no goods can be made out in the roadway.
+- This is very likely the picture the first round described in its verdicts; it is listed here with its ID.
+
+#### "A street corner scene in Oamaru: the Red Cross market doing good business"
+- Paper and date: Otago Witness, 4 October 1916, page 30 (supplement). ID OW19161004.2.48.7. Link: https://paperspast.natlib.govt.nz/newspapers/OW19161004.2.48.7
+- Seen (good halftone; sure): a stall set up on a grass plot at the foot of a big stone building with banded (rusticated) piers and a wide arch with an iron lace frieze inside it. A trestle table with a cloth banner lettered "THE NO... ...CROS..." (North Otago Red Cross: the middle is hidden), stepped plank shelves full of pot plants, things hanging in a row at the middle of the stall (dressed poultry or rabbits: not sure), a lidded wicker hamper on the ground, a flag on a staff. Seven women in white dresses, aprons and veils with a red cross on the breast, a woman in black, a girl in white, three boys in caps sitting on the grass, a small dog. The rim of a bicycle wheel shows at the right edge.
+- Two years after the game's date and a special event: use for how a street stall is built, not for an ordinary day.
+
+#### "The North Otago Times Company's new premises, corner Thames and Eden streets, Oamaru"
+- Paper and date: North Otago Times, 11 July 1914, page 2. ID NOT19140711.2.5.3. Link: https://paperspast.natlib.govt.nz/newspapers/NOT19140711.2.5.3
+- Seen (sure): this is an architect's perspective DRAWING, signed at the lower right, not a photograph. A two-storey corner building in banded stone with a cornice, a parapet with arched pediments and a flagstaff, large plate-glass shop windows on the ground floor, a corner doorway, and a long one-storey wing with arched windows down the side street; an ornamental iron railing at the right edge; a kerbed footpath. The street is drawn empty.
+- Use: the look of the building only. A drawing is no evidence for what stood in the street.
+
+### Verdicts
+- Ordinary Oamaru houses are ONE storey, detached, each in its own planted section, with a pale sheet-iron roof, hipped more often than gabled, and one or two chimneys with pots. Two-storey houses are the exception. [seen in 4 pictures: 1905 outskirts, 1908 and 1909 views, 1913 curator's house]
+- The better one-storey house of the years just before 1914 is the villa form: weatherboard walls, a hipped iron roof with a gable or wing pushed forward, a front verandah on slender posts with curved brackets and a low balustrade, a moulded chimney. [seen clearly in 1 picture, the curator's house of 1913; the roof plan of the same kind in 1 more, 1909; fretwork and lace on ordinary houses could not be made out in any picture]
+- The small older cottage is also present at the edge of town: gable roof, door between two windows, lean-to behind. [seen in 1 picture, 1905]
+- House sections are fenced to the street with white pickets or plain palings, with hedges and shrubs behind; public grounds have white post-and-rail. Cabbage trees and dark conifers stand in gardens. [fences seen in 2 pictures: Wharfe Street 1906, outskirts 1905; trees in 2: curator's house 1913, Redcastle 1905]
+- Stone for houses: only the mansion (Redcastle) and one arched porch in Wharfe Street read as masonry; every ordinary house whose wall could be read is timber. [seen in 2 pictures for masonry, 2 for timber; most walls unreadable]
+- In the roadway of the main streets: horse carts standing at the kerb, a few people, a bicycle held at the kerb, tall poles with many cross-arms, a lamp on a post, a lone hitching post, and by 1914 the white tree guards down Thames Street. [carts in 2 pictures, poles in 5, bicycle in 2, tree guards in 1, lamp post in 1 or 2]
+- NO loose cases, cartons, sacks, barrels or bales lying in the street or on the footpath in any picture. The one pile of big box-like objects is squared building stone beside a job in 1907. So large boxes left about the street have no support in these pictures; if the game wants something of that bulk, sawn limestone blocks at a building site is what was seen. [0 pictures with loose goods out of 7 street photographs; stone pile in 1; footpaths under verandahs are mostly in shadow, so small goods at shop doors are not ruled out]
+- Road surface: bare metal, pale and dusty when dry, dark with puddles in winter; a stone kerb to the footpath in the main streets. [seen in 5 pictures] (The Oamaru Mail of 14 November 1914, OAM19141114.2.20, says the tarring of Thames Street from the Monument to the bridge was only then resolved on: see file 10.)
+
+### Still to look at (found in the result lists, not opened)
+- "A general view of Oamaru, showing on the left portion of the harbour and breakwater", Otago Witness 17 May 1905, OW19050517.2.151.2.
+- "Redcastle, Oamaru, the residence of Mr St John Buckley" (Hicks), Otago Witness 21 December 1904, OW19041221.2.94.2.
+- "Oamaru, seen from Aln Street, 1878", Oamaru Mail 5 August 1916, OAM19160805.2.66.2.19.
+- "Oamaru Fire Brigade's new gear carriage, built by Mr W. Searle, Wear Street", Otago Witness 31 August 1910, OW19100831.2.177.2.14.
+- "Mr John Reid's picturesque coachhouse at Elderslie, near Oamaru", Otago Witness 15 October 1902, OW19021015.2.171.3.
+- "A view in the Oamaru Botanical Gardens", Otago Witness 23 October 1907, OW19071023.2.174.5.5.
+- Searches run for this round (all with &type=ILLUSTRATION, 1900 to 1916): Oamaru+residence (4 results), Oamaru+street (13), Oamaru+view (17). Not run: Oamaru+homestead, Oamaru+house, "North Otago"+residence, Thames+street+Oamaru.
+- No page refused and no human check appeared on Papers Past in this round. Culture Waitaki was not opened (instruction).
