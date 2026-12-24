@@ -23,6 +23,8 @@ export const NZR_HALF_GAUGE = 0.5335;
  * bright worn running surface; where it lies flush in a road a dark strip of bedding runs beside it, so it reads on
  * pale macadam and on dark setts alike. The steel is sourced only as "rails laid flush" (H-008); the colours and the
  * bedding strip are our choice.
+ * Two plain materials (running surface; sides and bedding), neither with colours of its own on the geometry: a rail
+ * coloured by its faces needed one more shader program, and the reference views had none to spare.
  */
 export const RAIL_LOOK = {
   width: 0.068,
@@ -32,10 +34,13 @@ export const RAIL_LOOK = {
   drop: 0.02,
   /** Bedding strip beside a flush rail: its width, and how far it lies above the drawn road. */
   bedWidth: 0.2,
-  bedLift: 0.004,
-  headHex: 0xc9cccf,
-  steelHex: 0x3f3a34,
-  bedHex: 0x2b2927,
+  bedLift: 0.008,
+  /** The running surface, and the dark of the rail's sides and of the bedding. */
+  headHex: 0xb9bdc1,
+  darkHex: 0x35312d,
+  /** Mostly matt, so the running surface is bright without a sky to mirror. */
+  roughness: 0.6,
+  metalness: 0.3,
 } as const;
 /** How far a flush rail's running surface stands above the road it lies in, m. */
 export const railProud = (): number => RAIL_LOOK.flushTop - RAIL_LOOK.drop + RAIL_LOOK.height / 2;

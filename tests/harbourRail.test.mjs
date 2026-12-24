@@ -97,10 +97,17 @@ test('U-059: wheels feel the rails only on the rails, in the setts and planks', 
 test('C-158: a rail reads on pale and on dark ground: bright running surface, dark sides, dark bedding where it lies flush', async () => {
   const { RAIL_LOOK, railProud } = await import('../src/sim/harbourRail.ts');
   const light = (hex) => 0.2126 * ((hex >> 16) & 255) + 0.7152 * ((hex >> 8) & 255) + 0.0722 * (hex & 255);
-  assert.ok(light(RAIL_LOOK.headHex) > 3 * light(RAIL_LOOK.steelHex), 'running surface well lighter than the steel sides');
-  assert.ok(light(RAIL_LOOK.headHex) > 4 * light(RAIL_LOOK.bedHex), 'and than the bedding beside it');
+  assert.ok(light(RAIL_LOOK.headHex) > 3 * light(RAIL_LOOK.darkHex), 'running surface well lighter than the sides and the bedding');
   assert.ok(RAIL_LOOK.bedWidth >= 2.5 * RAIL_LOOK.width && RAIL_LOOK.bedWidth < NZR_HALF_GAUGE, 'bedding wider than the rail, the two strips apart');
+  // Against the ground it lies in (oamaruWorld.ts cCobble and cMacadam): the running surface must stand out from the
+  // dark setts, where the old dark rail (0x3f3a34) could not be seen, and the bedding from the pale macadam.
+  const SETTS = 0x524f4b;
+  const MACADAM = 0xb2a389;
+  assert.ok(light(RAIL_LOOK.headHex) > 2 * light(SETTS), 'running surface against the setts');
+  assert.ok(light(0x3f3a34) < light(SETTS) && light(SETTS) < 1.5 * light(0x3f3a34), 'the old rail was within a shade of the setts');
+  assert.ok(light(MACADAM) > 3 * light(RAIL_LOOK.darkHex), 'bedding against the macadam');
   // The running surface stands above the bedding, and the bedding above the road, without a kerb for a tyre.
   assert.ok(railProud() > RAIL_LOOK.bedLift + 0.008, `running surface ${railProud()} m above the road`);
-  assert.ok(railProud() <= 0.02 && RAIL_LOOK.bedLift > 0 && RAIL_LOOK.bedLift <= 0.006);
+  assert.ok(railProud() <= 0.02 && RAIL_LOOK.bedLift >= 0.006 && RAIL_LOOK.bedLift <= 0.01);
+  assert.ok(RAIL_LOOK.metalness <= 0.5, 'a mirror-like rail is dark wherever there is no sky to mirror');
 });
