@@ -47,6 +47,31 @@ test('C-065: the drawn memorial fills the solid block, is 9 m high and stays one
   assert.ok(mesh.geometry.attributes.normal && [...mesh.geometry.attributes.position.array].every(Number.isFinite));
 });
 
+test('C-065: a lamp stands on a pier at each corner inside the solid block; two of the four burn (H-064)', async () => {
+  const THREE = await import('three');
+  const { MEMORIAL_LAMPS: L, MEMORIAL_SCALE: S } = await import('../src/sim/troopersMemorial.ts');
+  const { buildTroopersMemorial, buildMemorialLitGlass } = await import('../src/sim/troopersMemorialModel.ts');
+  const p = buildTroopersMemorial((t) => t).geometry.attributes.position;
+  // At lantern height nothing but the lamps stands this far out, so each corner shows its own.
+  for (const sx of [-1, 1])
+    for (const sz of [-1, 1]) {
+      let [n, top] = [0, 0];
+      for (let i = 0; i < p.count; i++) {
+        if (Math.hypot(p.getX(i) / S - sx * L.at, p.getZ(i) / S - sz * L.at) > 0.4 || p.getY(i) / S < 2) continue;
+        n++;
+        top = Math.max(top, p.getY(i) / S);
+      }
+      assert.ok(n > 100, `no lamp at ${sx}, ${sz}`);
+      assert.ok(top > 4 && top < 4.5, `lamp ${top} m high`);
+    }
+  const glow = new THREE.MeshStandardMaterial();
+  const glass = buildMemorialLitGlass((t) => t, glow);
+  assert.equal(glass.material, glow, "burns with the street's lamps");
+  const box = new THREE.Box3().setFromObject(glass);
+  assert.equal(L.lit.length, 2);
+  assert.ok(Math.abs((box.min.y + box.max.y) / 2 / S - L.flameM) < 0.01 && box.min.z > 0, 'the lit pair is beside the lion');
+});
+
 /** One driver alone, from 60 m before it to 15 m past it, in its own lane. */
 function drivePast(baseLane, speed, { radius, maxLaneHalf, lookAhead, lat, damp, users = () => [] }) {
   let me = { progress: AT - 60, curLane: baseLane, baseLane, baseSpeed: speed, radius, lookAhead, maxLaneHalf, idx: 0, lowSpeedSec: 0 };
