@@ -3,10 +3,10 @@
  * triangles, and this file wraps them. All carts of a kind share their shapes, and all carts share two materials and one
  * sheet of lettering, so a cart costs three draw calls (body and two wheels), or four with its churns.
  *
- * Far versions come from the same rows (DRAW_RULES.tiers) and reach the drawing budget through `farShapes`.
+ * A cart is drawn whole at every distance: it is light, and a coarser one showed (see `shapes` below).
  */
 import * as THREE from 'three';
-import { cartShape, NEAR_FINENESS, SIGN_SHEET, wheelShape, type Fineness, type TriangleList } from './cartGeometry';
+import { cartShape, SIGN_SHEET, wheelShape, type TriangleList } from './cartGeometry';
 import { CART_KINDS, CART_SIGNS, type CartKind, type CartKindId, type CartSign } from './cartKinds';
 import { DRAW_RULES, setFarShapes } from './render/drawBudget';
 
@@ -85,11 +85,11 @@ export function createCartWorkshop(track: Track): CartWorkshop {
   metal.name = 'cart-tinware';
   const made = new Map<string, THREE.BufferGeometry | null>();
 
-  /** The near shape, with its far versions attached. */
-  const shapes = (key: string, make: (fine: Fineness) => TriangleList): THREE.BufferGeometry | null => {
+  /** One shape per part and kind, shared by every cart of that kind. */
+  const shapes = (key: string, make: () => TriangleList): THREE.BufferGeometry | null => {
     let geo = made.get(key);
     if (geo === undefined) {
-      const list = make(NEAR_FINENESS);
+      const list = make();
       geo = list.position.length ? track(geometryOf(list)) : null;
       // Whole at every distance. A coarser cart would save 700 triangles of 2,300 and change up to 57 pixels of a passing cart, and at
       // 100 m, with its horse in front of it, it was what broke the picture check (25 Dec 2026, tools/visual/refshots.mjs).
@@ -111,10 +111,10 @@ export function createCartWorkshop(track: Track): CartWorkshop {
         group.add(mesh);
         return mesh;
       };
-      add(shapes(`${id}/body`, (fine) => cartShape(kind, fine).painted), painted);
-      add(shapes(`${id}/metal`, (fine) => cartShape(kind, fine).metal), metal);
+      add(shapes(`${id}/body`, () => cartShape(kind).painted), painted);
+      add(shapes(`${id}/metal`, () => cartShape(kind).metal), metal);
       const wheels = ([-1, 1] as const).map((side) => {
-        const wheel = add(shapes(`${id}/wheel${side}`, (fine) => wheelShape(kind.wheel, side, fine)), painted)!;
+        const wheel = add(shapes(`${id}/wheel${side}`, () => wheelShape(kind.wheel, side)), painted)!;
         wheel.position.set(side * kind.wheel.x, kind.wheel.radius, kind.axle.z);
         return wheel;
       });
