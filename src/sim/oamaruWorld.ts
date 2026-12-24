@@ -5,8 +5,10 @@ import { RAIL_FLANGE_DEPTH, SHUNTER_CONSIST, findRailRig, poseRailRig, type Rail
 import { buildBoundaryFence } from './boundaryFence';
 import { SHOP_GOODS, isGoodsGroup } from './streetGoods';
 import { createGoodsBuilder } from './render/streetGoodsMesh';
+import { GRASS_VERTEX_COLOUR, GROUND_MESH, GROUND_MESH_STEP_M, buildCountryside, gateTrackWear, isCountrysideBuilt } from './countryside';
 import { tagKind } from '../qa/renderBreakdown';
 import {
+  FLOUR_MILL,
   FOOTPATH_RECTS,
   THAMES_NORTH_WALK_SPANS,
   HARBOUR_PROMENADE_SPEC,
@@ -163,12 +165,13 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   // ---------------------------------------------------------------------------
   // 1. Extended Continuous Heightfield Terrain Mesh (covering Severn to Harbour & Wanbrow Summit)
   // ---------------------------------------------------------------------------
-  const terrainW = 480;
-  const terrainD = 560;
-  const centerX = -15;
-  const centerZ = 24;
-  const segX = 240;
-  const segZ = 280;
+  // C-157: the limits live in countryside.ts, which carries the land on past them.
+  const terrainW = GROUND_MESH.maxX - GROUND_MESH.minX;
+  const terrainD = GROUND_MESH.maxZ - GROUND_MESH.minZ;
+  const centerX = (GROUND_MESH.minX + GROUND_MESH.maxX) / 2;
+  const centerZ = (GROUND_MESH.minZ + GROUND_MESH.maxZ) / 2;
+  const segX = terrainW / GROUND_MESH_STEP_M;
+  const segZ = terrainD / GROUND_MESH_STEP_M;
   const terrainGeo = track(new THREE.PlaneGeometry(terrainW, terrainD, segX, segZ));
   terrainGeo.rotateX(-Math.PI / 2);
 
@@ -189,7 +192,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const posAttr = terrainGeo.attributes.position;
   const colors = new Float32Array(posAttr.count * 3);
   const worn = new Float32Array(posAttr.count);
-  const cGrass = new THREE.Color(0x697449);
+  const cGrass = new THREE.Color(GRASS_VERTEX_COLOUR);
   const cMacadam = new THREE.Color(0xb2a389);
   const cGravel = new THREE.Color(0x9a8b70);
   const cCobble = new THREE.Color(0x524f4b);
@@ -217,7 +220,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     colors[i * 3] = tmpColor.r;
     colors[i * 3 + 1] = tmpColor.g;
     colors[i * 3 + 2] = tmpColor.b;
-    if (surface === 'grass') worn[i] = vergeWear(vx, vz);
+    if (surface === 'grass') worn[i] = Math.max(vergeWear(vx, vz), gateTrackWear(vx, vz));
     else if (surface !== 'water') worn[i] = 1;
     if (vx > 102 && vx < 108) worn[i] = Math.max(worn[i], 0.7);
   }
@@ -2145,7 +2148,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const ropeMat = track(new THREE.MeshStandardMaterial({ color: 0x8b7752, roughness: 0.95 }));
   const ropeSegGeo = track(new THREE.CylinderGeometry(ROPE_R, ROPE_R, 1, 6, 1, true));
   const ropeMesh = new THREE.InstancedMesh(ropeSegGeo, ropeMat, mooringLines.length * (MOOR_SEGS + 1));
-  ropeMesh.frustumCulled = false;
+  // The ropes move with the ship by a metre at most: one fixed sphere round all four.
+  ropeMesh.boundingSphere = new THREE.Sphere(shipGroup.position.clone(), 40);
   ropeMesh.castShadow = true;
   group.add(ropeMesh);
   // The eye of each rope dropped over its bollard.
@@ -2935,10 +2939,10 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       subtitle: 'Severn Street',
     },
     {
-      x: -77,
-      z: -124,
-      w: 26,
-      d: 22,
+      x: FLOUR_MILL.x,
+      z: FLOUR_MILL.z,
+      w: FLOUR_MILL.width,
+      d: FLOUR_MILL.depth,
       floors: 3,
       facing: 'west',
       variant: 'grain-hoist',
@@ -4637,7 +4641,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const poleSpecs = TELEGRAPH_POLE_SPECS;
   const telePoleGeo = track(new THREE.CylinderGeometry(0.11, 0.16, 8.2, 7));
   const teleArmGeo = track(new THREE.BoxGeometry(1.75, 0.11, 0.11));
-  const teleInsulatorGeo = track(new THREE.CylinderGeometry(0.032, 0.044, 0.095, 7));
+  const teleInsulatorGeo = track(new THREE.CylinderGeometry(0.032, 0.044, 0.095, 6, 1, true));
   const teleInsulatorMat = track(new THREE.MeshStandardMaterial({ color: 0x7cb8b0, roughness: 0.22, metalness: 0.06 }));
   const telePoleInst = new THREE.InstancedMesh(telePoleGeo, trunkMat, poleSpecs.length);
   const teleArmInst = new THREE.InstancedMesh(teleArmGeo, whitePaintMat, poleSpecs.length * 2);
@@ -4738,6 +4742,11 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
 
   tagKind(group, 'poles, wires and fences');
 
+  // C-157: the land beyond the boundary fence: far paddocks, country roads, paddock fences, gorse, the last houses.
+  const countryside = buildCountryside(track, terrainMat);
+  group.add(countryside.group);
+  tagKind(group, 'countryside');
+
   // Natural Crossed-Blade Otago Tussock Grass Clumps (open paddocks, Cape Wanbrow & verges; seeded 2-5 clump groups, >= 0.55 m from any built surface)
   let tuftSeed = 0x1914033;
   const nextTuftRand = () => {
@@ -4830,6 +4839,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   );
   if (tuftCoords.length > 0) {
     const tuftInst = new THREE.InstancedMesh(tuftGeo, tuftMat, tuftCoords.length);
+    // C-157: a clump on a country road or under a house beyond the fence is not drawn. Its turn and size are
+    // still drawn from the seed, so every other clump on the map is exactly as it was.
+    let tuftsDrawn = 0;
     tuftCoords.forEach(([tx, tz], i) => {
       const ty = getRenderedGroundHeight(tx, tz);
       dummy.position.set(tx, ty - 0.01, tz);
@@ -4837,10 +4849,12 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       const sx = 0.84 + nextTuftRand() * 0.36;
       const sy = 0.78 + nextTuftRand() * 0.42;
       const sz = 0.84 + nextTuftRand() * 0.36;
+      if (isCountrysideBuilt(tx, tz)) return;
       dummy.scale.set(sx, sy, sz);
       dummy.updateMatrix();
-      tuftInst.setMatrixAt(i, dummy.matrix);
+      tuftInst.setMatrixAt(tuftsDrawn++, dummy.matrix);
     });
+    tuftInst.count = tuftsDrawn;
     tuftInst.computeBoundingSphere();
     group.add(tuftInst);
   }
@@ -4992,6 +5006,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       // Snow / winter frost accumulation across verges, roofs & road shoulders
       const snowClamped = Math.max(0, Math.min(1, snowCover));
       snowUniform.value = snowClamped;
+      countryside.setSnow(snowClamped);
       terrainMat.color.copy(cNormalTerrain).lerp(cSnowTerrain, snowClamped * 0.9);
       footpathMat.color.copy(cNormalRoad).lerp(cSnowRoad, snowClamped * 0.8);
       macadamMat.color.copy(cNormalRoad).lerp(cSnowRoad, snowClamped * 0.8);

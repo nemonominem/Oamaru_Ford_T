@@ -46,6 +46,13 @@ export interface CircuitDriver {
   lowSpeedSec: number;
 }
 
+/** Half the player's car, wheels included, and the least room between two sides when a driver squeezes past it. */
+const PLAYER_HALF_WIDTH_M = 0.9;
+const SQUEEZE_GAP_M = 0.25;
+const SQUEEZE_MPS = 1.2;
+/** Half the width of a driver by its round body: a dray or car 0.95 m, a cyclist about half his circle. */
+const halfWidthOf = (radius: number): number => (radius > 1 ? 0.95 : radius * 0.55);
+
 /** Adds the user at circuit distance `dist` to `out` when this driver has to mind it. */
 export function noteRoadUser(
   out: RoadUserAhead[],
@@ -157,7 +164,10 @@ export function chooseLaneAndSpeed(
         closestBlockingLane = o.lane;
       }
       if (o.speed <= 0.25) {
-        if (o.isPlayer) {
+        if (o.isPlayer && Math.abs(curLane - o.lane) > PLAYER_HALF_WIDTH_M + halfWidthOf(myRadius) + SQUEEZE_GAP_M) {
+          // Less room than he likes, enough to get by at a walk: a car left at the kerb beside the memorial holds nobody up.
+          if (gap < 6.4) targetSpeed = Math.min(targetSpeed, Math.max(SQUEEZE_MPS, (baseSpeed * (gap - 2.2)) / 4.2));
+        } else if (o.isPlayer) {
           if (gap < 2.2) {
             targetSpeed = 0;
             blockedByPlayer = true;

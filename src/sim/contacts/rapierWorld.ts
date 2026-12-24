@@ -355,12 +355,15 @@ export function createRapierWorld(): RapierContactWorld {
     });
   const putProp = (i: number, n: number[]): void => {
     const { body } = loose[i];
+    const at = body.translation();
+    const stays = Math.hypot(at.x - n[0], at.y - n[1], at.z - n[2]) < 1e-4;
     layGroundUnder(n[0], n[2]);
     body.setTranslation({ x: n[0], y: n[1], z: n[2] }, true);
     body.setRotation({ x: n[3], y: n[4], z: n[5], w: n[6] }, true);
     body.setLinvel({ x: n[7], y: n[8], z: n[9] }, true);
     body.setAngvel({ x: n[10], y: n[11], z: n[12] }, true);
-    if (n[13]) body.sleep();
+    // Put to sleep in the tick it is moved, a body is still looked for where it was, and the car drives through it.
+    if (n[13] && stays) body.sleep();
   };
   const atStart = readProps();
 

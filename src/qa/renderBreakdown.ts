@@ -32,6 +32,16 @@ function describe(object: THREE.Object3D): { kind: string; subject: string } {
   return { kind: 'untagged', subject: nameOf(subject) };
 }
 
+/** Which layer of the street a figure's mesh belongs to, to trace a changed picture (`compareDrawBudget({ whole })`). */
+export function figureLayer(mesh: THREE.Mesh): string {
+  if (mesh.name === 'cart-harness') return 'harness';
+  const material = Array.isArray(mesh.material) ? '' : mesh.material.name;
+  if (material === 'street-people') return 'people';
+  if (material.startsWith('cart-')) return 'cart';
+  for (let o: THREE.Object3D | null = mesh; o; o = o.parent) if (o.name === 'harnessed-horse') return 'horse';
+  return describe(mesh).kind === 'horse drays' ? 'carter' : 'other';
+}
+
 function partLabel(object: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material): string {
   const params = (geometry as unknown as { parameters?: Record<string, unknown> }).parameters;
   const dims = params

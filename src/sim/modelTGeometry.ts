@@ -3,6 +3,8 @@ import { STEERING_MOUNT, STEERING_WHEEL, buildSteeringWheel, columnAxis, wheelCe
 import { KiwiDriverRig, createCharacterPool } from './characterModels';
 import { loadModel } from './assetModels';
 import { adoptSkinnedDriver } from './driverRig';
+import { DRAW_RULES } from './render/drawBudget';
+import { simplifyShadows } from './render/shadowShape';
 import { buildTouringFittings, type LampState } from './modelTFittings';
 import { PANELS, PANEL_PAINT, buildTouringPanels, radiatorShellShape } from './modelTPanels';
 
@@ -922,14 +924,17 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
 
   // U-035 / C-095: swap both drivers for the skinned Blender figures (tools/assets/specs/driver-*.json) once the
   // GLBs have loaded; the primitive rigs above stay as the fallback (Node tests, offline, failed fetch).
-  const adoptDriverModel = (who: 'player' | 'arthur', model: { scene: THREE.Object3D }) =>
-    adoptSkinnedDriver(
+  const adoptDriverModel = (who: 'player' | 'arthur', model: { scene: THREE.Object3D }) => {
+    const driver = adoptSkinnedDriver(
       who === 'player' ? driverRig : arthurDriverRig,
       model,
       chassisGroup,
       steeringWheel,
       who === 'player' && activeOccupantMode === 'player-driver' && activeFirstPerson
     );
+    simplifyShadows(driver.figure, DRAW_RULES.carShadowErrorM);
+    return driver;
+  };
   loadModel('driver-farmer-1914').then((m) => adoptDriverModel('player', m), () => undefined);
   loadModel('driver-mechanic-1914').then((m) => adoptDriverModel('arthur', m), () => undefined);
 
