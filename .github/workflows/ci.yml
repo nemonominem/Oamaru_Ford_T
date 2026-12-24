@@ -126,6 +126,7 @@ jobs:
           if [ "${{ matrix.side }}" = before ]; then git checkout -q b385a51; fi
           cp /tmp/horseshots.mjs tools/visual/horseshots.mjs
           npm install --no-audit --no-fund
+          if [ "${{ matrix.side }}" = after ]; then npx tsx --test tests/harnessedHorse.test.mjs tests/drawBudget.test.mjs || true; fi
           npm run build
           npm install --no-save --no-audit --no-fund playwright@1
           npx playwright install --with-deps chromium

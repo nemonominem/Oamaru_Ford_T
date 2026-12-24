@@ -63,8 +63,9 @@ export const HORSE_PACE = {
   quickestSwingSec: 0.22,
   /** A standing horse moves a hoof that is further than this from its place. */
   squareUpM: 0.07,
-  /** A planted hoof this far past the end of its path (twice that sideways) is lifted early: a tight turn or a shove. */
-  overstretchM: 0.07,
+  /** A planted hoof this far past the end of its path is lifted early, and so is one this far to the side: a tight turn or a shove. */
+  overstretchM: 0.01,
+  asideM: 0.16,
   /** Further than this the horse was put somewhere else: all four hooves go to their places. */
   relocatedM: 1.6,
 } as const;
@@ -348,9 +349,9 @@ export function createHorseMover(legsIn: LegRest[], seed = 0): HorseMover {
       if (wasDown) {
         // A tight turn, a shove or a change of pace can leave a hoof behind: it is lifted before the leg runs out.
         const dz = at[2] - leg.centreZ;
-        const stretched = !standing && (dz < -reach - HORSE_PACE.overstretchM || Math.hypot(at[0] - homeX(leg), Math.max(0, dz - reach)) > 2 * HORSE_PACE.overstretchM);
-        if (i === furthest || stretched) Object.assign(h, { swing: 0, onTheSpot: true });
-        else if (inSwing) Object.assign(h, { swing: 0, onTheSpot: false });
+        const stretched = !standing && (dz < -reach - HORSE_PACE.overstretchM || Math.hypot(at[0] - homeX(leg), Math.max(0, dz - reach)) > HORSE_PACE.asideM);
+        if (inSwing) Object.assign(h, { swing: 0, onTheSpot: false });
+        else if (i === furthest || stretched) Object.assign(h, { swing: 0, onTheSpot: true });
       }
       const lifted = wasDown && h.swing >= 0;
       if (h.swing >= 0) {

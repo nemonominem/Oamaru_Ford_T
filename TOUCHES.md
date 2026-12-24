@@ -69,7 +69,8 @@ Street and passenger lines never name a place, surface, animal, or object that m
 - Approaching sheep fast, driving on paddock grass, or honking spooks nearby ewes (`panicTimer`), which **propagates by flock contagion** across sheep within `12m` so the whole mob bounds uphill together.
 
 ### Draught Horses, Street Cats & Wharf Geese (`oamaruTraffic.ts`)
-- Heavy dray horses toss their heads and swish tails when startled by horns or crashes (`horseStartleIntensity`).
+- Heavy dray horses toss their heads and swish tails when startled by horns or crashes (`horseStartleIntensity`). A horse on the move does so too, without breaking its stride.
+- Cart horses wear a working harness: chains from the hames to the shafts, a chain over the saddle that carries the shafts, breeching, blinkers, and reins that run to the driver's hands (tied to the front board on an empty cart). Left standing, a horse squares up and after a few seconds lets its head sink (`harnessedHorse.ts`).
 - Kerbside cats crouch and bolt; Harbour Street geese flap wings, stretch necks forward, and waddle-sprint out of danger.
 - Coastal gulls wheel continuously above Sumpter Wharf and Harbour Street, drifting subtly with the Nor'wester wind.
 

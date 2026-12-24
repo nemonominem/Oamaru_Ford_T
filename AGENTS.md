@@ -43,6 +43,7 @@ Each `.md` file has one clear responsibility. Keep them synchronized whenever fe
 - **`src/sim/`**:
   - `physics.ts`: Model T planetary transmission (`Low`, `High`, `Reverse`, `Park/Neutral`), spark advance & crank kickback, thermosyphon cooling/boiling, mode-aware blockade collision bounds, single `TRACTION_BRAKE_TABLE` surface-based per-axle friction-circle traction & rear-only brake lockup, lap & courtesy scoring.
   - `fixedTicker.ts` (C-092): turns frames into whole 1/120 s ticks; one tick steps the car, its contacts, then the traffic.
+  - `harnessedHorse.ts`, `horseGait.ts`, `horseHarness.ts` (U-062): every horse that pulls a cart; gait by planted hooves, harness as one table (`HARNESS`), the joint with the cart in `HARNESS_JOINTS` (`docs/TECHNICAL.md` §4.2).
   - `circuitDriving.ts` (C-092): lane and speed choice around other road users and movement along the circuit, plain numbers.
   - `railway.ts` (C-026): main line, timetable table, running train and level crossings; `crossingHoldSpeed()` is the one rule that stops road users. `crossingKeeper.ts` and `keeperHut.ts` draw the keeper and hut.
   - `trafficContacts.ts` (C-092): the car against vehicles, props, people and animals; people and animals always, the rest only as the fallback for Rapier.

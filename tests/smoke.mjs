@@ -133,7 +133,7 @@ try {
       const q = window.__oamaruQa;
       await q.loadScenario('criterion-wall');
       const st = JSON.parse(JSON.stringify(q.captureState()));
-      const d = st.traffic.drays.find((o) => o.id === 'dray-1');
+      const d = st.world.traffic.drays.find((o) => o.id === 'dray-1');
       // Parked well behind the milk cart, in sight of its horse.
       Object.assign(st.car, { x: d.x - Math.sin(d.yaw) * 12, z: d.z - Math.cos(d.yaw) * 12, yaw: d.yaw, speedMps: 0, gear: 'N', handbrakePos: 1 });
       await q.loadScenario(st);

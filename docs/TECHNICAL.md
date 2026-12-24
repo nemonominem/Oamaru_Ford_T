@@ -101,6 +101,7 @@ What C-139 changed, from the game itself in CI at 960 x 600 (shadow pass include
 | Repeated things, 80 m tiles | Every `InstancedMesh` in the world group of 1,000 triangles or more that is culled normally (`tileInstances()`): boundary fence, lamps, telegraph poles, grass | Tiles outside the view, in the main and the shadow pass | Same instances, same matrices |
 | Far actors, from 45 m | Everything under `traffic.group`: people, animals, carts, cars, stands (`createDistanceTiers()`) | Parts that fit in a sphere of 3 cm radius (eyes, ears, buttons); corners of round parts, as long as the outline moves by at most 1.5 cm | Under about 0.8 and 0.4 of a pixel at 45 m, in a window 1,080 pixels high |
 | Far actors, from 100 m | The same | Parts within 6.7 cm; outlines within 3.3 cm | The same angles at 100 m |
+| Skinned figures, from 12, 24, 45 and 100 m | Meshes given to `createDistanceTiers()` as `TieredSkin`: the cart horses and their harness (U-062) | Triangles are joined (`render/coarserSkin.ts`) as long as the surface moves by at most 4, 8, 15 or 33 mm | The same angle. All shapes use the vertices of the full one, so weights, colours and normals are unchanged |
 
 Distances are measured at the 50 degree driving view and stretched when a camera zooms in. A tier changes 5% past its line and changes back 5% before it. Coarser round parts use the original vertices with fewer triangles, so baked scaling and shared materials stay as they are; box parts are never changed. Hidden parts are taken off their render layer, not made invisible, because other code uses `visible`.
 
@@ -108,13 +109,32 @@ Distances are measured at the 50 degree driving view and stretched when a camera
 
 1. Map-wide repeated things: one `InstancedMesh` added to the world group before the `tileInstances(group)` call at the end of `buildOamaruWorld()`. Nothing else to do. If its matrices change every frame, set `frustumCulled = false`; it then stays whole.
 2. A figure, animal, cart or stand: add it to the traffic group while the traffic is built. It gets the tiers by itself. Build round parts from three.js spheres, cylinders, cones and tori, which have a coarser version; other shapes only lose small parts.
-3. Label it with `tagKind()` and read its cost in the reference-shot log.
+3. A skinned figure with thousands of triangles: make its shapes once with `skinShapes()` and add `{ mesh, shapes }` to the list the traffic hands over as `tieredSkins`. It may join late, when its model has loaded.
+4. Label it with `tagKind()` and read its cost in the reference-shot log.
 
 **What guards it.** `tests/drawBudget.test.mjs` checks the shapes, tiles and distances. `tools/visual/refshots.mjs` draws three of the reference views twice, as the game does and with nothing left out, and fails if more than 0.02% of the pixels change visibly, or more than 20 in any block of 16 x 16 (a person missing within about 80 m). Measured: 50 of 576,000 and 12 in a block at most. On the 13:00 view it also runs the camera 150 m forward in 3 m steps, so figures crossing a tier line are judged at the moment they change. `limits` in `tools/visual/budget-baseline.json` leave about 50,000 triangles of room in each view for new features (370 draw calls on Thames Street, 200 at the harbour) and are below what the views cost without the tiles or the tiers, so losing either fails CI. When the room is used up, measure with `renderBreakdown()` and find what to leave out; do not raise a limit.
 
 **Heights are not touched.** The car, Rapier, the traffic and the figures all take the ground from `getRenderedGroundHeight()` in `terrain.ts`, never from the drawn mesh. Only a QA audit casts rays at the drawn ground, and every tile is in its list.
 
 **Not done, in order of size.** Draw calls are now the tighter budget. On Thames Street the buildings take 860 calls for 15,372 triangles (separate sills, jambs and quoins) and the far figures about 1,300. Merging still building parts by material, and each far figure's parts by joint, would cut both without touching the look.
+
+### 4.2 The cart horses (U-062, 24 Dec 2026)
+
+Three modules with one job each; the first two are plain numbers and run in Node.
+
+| Module | Owns | Rule |
+|---|---|---|
+| `src/sim/horseGait.ts` | Which hoof lifts when, where it lands, how the leg reaches it | A hoof on the ground is a point of the street. It stays there while the body moves over it, whatever the speed does, and the leg is solved to reach it. A gait only times the lifts and landings, so nothing can slide, by construction |
+| `src/sim/horseHarness.ts` | `HARNESS`, one table of the parts, and `HARNESS_JOINTS`, where they meet the cart | A part is described by where it lies on the body and is laid on the skin by casting rays. It takes the bone weights of the skin under it, so it moves with the horse and needs no animation of its own |
+| `src/sim/harnessedHorse.ts` | The model's bones, head, neck and tail, coats, the code-built horse until the model has loaded | `move()` on the simulation tick notes speed and time; `drawFrame()` poses the horses near the camera from where their carts are drawn. The simulation never reads a pose |
+
+**The joint with a cart.** The horse's origin is on the ground between its hooves, 1.72 m ahead of the cart's (brewery dray 1.82). In the horse's frame the shafts lie at x +-0.39, y 0.96, from z -1.62 to 0.38. The chains end on two hooks and a prop on each shaft; the reins end wherever `setReins()` puts them. These ends hang on three extra bones that stand still in the cart, so horse and cart stay joined in any pose. A new cart keeps to the shaft figures and calls `setReins()`.
+
+**Gait.** The drays travel at 2.45 to 3.1 m/s. At a walk that takes 2.6 strides a second, so a cart horse walks below 1.6 m/s and trots above 1.9 m/s, with strides of 1.2 and 1.9 m. Changing pace changes stride, timing and order together over 0.8 s. A horse that stops finishes its step and squares up.
+
+**Measured by** `tests/harnessedHorse.test.mjs` on the shipped model (planted hooves within 4 mm at cart speeds, in turns, through changes of pace and at 8 frames a second; joint ranges; chain ends on the shafts; harness close to the skin; triangle counts) and in the running game by `__oamaruQa.cartHorses()`, which the smoke test reads. Pictures: `tools/visual/horseshots.mjs`.
+
+**Model debt.** The generated mesh lets chest and hips hold up to a fifth of the hooves' weight, which stretched the hooves at a trot. `legWeights()` corrects it when the model loads; the proper place is `tools/assets/builders/organic_quadruped.py`, at the next Blender build. The loose horses and the race horse are not changed.
 
 ## 5. Verification and review
 

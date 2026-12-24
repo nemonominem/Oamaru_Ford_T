@@ -47,7 +47,7 @@ for (const v of VIEWS.filter((w) => !only || only.includes(w.name))) {
     await q.loadScenario('criterion-wall');
     const st = JSON.parse(JSON.stringify(q.captureState()));
     st.mode = { ...st.mode, trialMode: 'pre-race', startShieldOpen: false, hasStartedOnce: true, racePhase: 'idle' };
-    const d = st.traffic.drays.find((o) => o.id === `dray-${view.dray}`);
+    const d = st.world.traffic.drays.find((o) => o.id === `dray-${view.dray}`);
     const hx = d.x + Math.sin(d.yaw) * 1.72;
     const hz = d.z + Math.cos(d.yaw) * 1.72;
     const a = d.yaw + (view.off * Math.PI) / 180;
