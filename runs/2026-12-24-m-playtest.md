@@ -1,0 +1,45 @@
+# Independent playtest of everything merged on 24 Dec 2026 (thread M)
+
+## 1. Test list, written before any driving (14:15 NZ, main b385a51)
+**What I had read when I wrote this:** the ISSUES.md table rows of the items below, HISTORY.md, MOOD.md, QA.md, the scenario file, `tests/smoke.mjs`, and, before I could avoid it, `tests/raceContacts.test.mjs` and PLAN_TONIGHT.md, which name some known misses (a rival waits behind a player who never leaves the grid; the train may overlap a jammed car for a few ticks). I have not read the run notes, the Details or the PR texts of the other threads. The limits below are mine, set before the first run. They are not moved afterwards: a miss is reported as a miss.
+
+**Where:** built game in Chromium on GitHub's runner (software drawing, no sound device, no real graphics card). Real key presses through the browser (W, S, A, D, X, Space, L, digits), steered by a script that reads only the car's position; time advanced with `stepSim` in short chunks.
+
+**How the car is judged:** by the drawn meshes (`carIntrusionAudit`, which ignores the collision shapes), not by the crash engine's own log.
+
+### Limits for every test
+| # | Limit |
+|---|---|
+| E1 | 0 page errors, 0 console errors |
+| E2 | Every position and speed is a number; the car stays within 0.5 m of the ground except at the wharf end |
+| E3 | No solid mesh more than 0.15 m inside the car's drawn body in two samples in a row (0.25 s apart); 0.05 m counts as a note. Walls: the car's centre is never in a building |
+| E4 | No actor moves more than 1.0 m between two samples beyond what its speed allows (no jumps); no vehicle faster than 20 m/s |
+| E5 | After any crash the car can be driven off (forward or reverse, 5 m within 10 s), or it was meant to be stuck (none is) |
+| E6 | One simulated 1/60 s frame without drawing: median under 6 ms, p99 under 16 ms, none over 50 ms after the first 2 s |
+
+### Tests
+| # | Subject | What is done | Passes when |
+|---|---|---|---|
+| T1 | Lamps, boards (C-131, PRs 72, 75) | Noon: front, left, right, rear and driver's view. 21:30: lamps on with L, idle against full throttle, from the driver's seat, from the front, from behind | Two gas head lamps, side lamps, tail lamp, generator and boards all attached, nothing floating; at night the road ahead is brighter with L than without; brightness of the road at full throttle within 5% of idle (acetylene, not magneto); a red light behind; no lamp part hides the road in the driver's view |
+| T2a | Crossing, open (C-026, PR 73) | Drive over the rails at 12 and 25 mph, both ways | No solid contact; height step under 0.10 m in 0.25 s |
+| T2b | Crossing, train | One train each way, 14:00 and 19:30, 5 minutes watched | No cart, car, cyclist or walker overlaps the train; everyone who waited moves within 30 s of the last wagon clearing; flag by day, red lamp by night |
+| T2c | Drive into the train at 12 and 25 mph; park on the rails | E3 and E5 hold afterwards; the train is not thrown |
+| T2d | Race with a train at the crossing | Rivals wait; all are moving again 60 s after the train |
+| T3a | Rapier (C-098, PR 74): walls | Every building frontage reachable from the road: 10 different ones at 10, 20 and 30 mph, square and at 30 degrees; then W held 5 s; then reverse | E3, E5; the car loses speed on every hit and never gains any |
+| T3b | Crate, barrel, parked car, dray, rival, at 10 and 20 mph | The struck thing never leaves faster than the car arrived; it stops within 6 s; the car stays outside it |
+| T3c | Wild driving: random keys, 6 seeds, 3 minutes each, around the town | E1 to E6; time stuck (under 0.3 m/s with W or X held) never over 10 s |
+| T3d | `?contacts=builtin` | Starts and drives with no errors |
+| T4 | Tiles and tiers (C-139, PR 76) | Drive in from 150 m on Thames St, Harbour St, Severn St and down from Cape Wanbrow, day and night: a frame every 5 m; turn round on the spot in 8 steps at 3 places | No hole in the ground, no building or person that appears or vanishes inside 60 m; beyond that no change bigger than one figure's outline |
+| T5a | One lap by keys, dry day; again at night; again in rain | Lap completed and counted; E1 to E6; no stop longer than 15 s that is not the crossing |
+| T5b | One race with ten rivals, two laps or the finish | All ten still racing at the end; none stands over 45 s; finish card appears; no pile-up of three or more that lasts over 30 s |
+| T5c | Ten quiet minutes in Thames St, car parked at the kerb | No cart, car or walker stands over 90 s where it did not start parked (crossing holds excepted); geometry and texture counts grow under 5% |
+| T6a | Tyres (C-014, C-015, when merged) | Full-lock slide off the throttle at 25 mph on dry, wet and snow; same corner at the same speed dry and wet | Speed never rises while sliding; the wet circle is wider than the dry one, and snow wider than wet |
+| T6b | Memorial (C-065, when merged) | Pass left and right; drive at it at 10 and 25 mph; 10 minutes of traffic; race | Solid at its drawn edge; carts and cars go by on both sides (H-038); no jam over 30 s; nothing drives through it |
+| T6c | Street sound (C-097 p2, C-059, when merged) | Quiet street, busy street, night, race | Never silent by day, never clipping (peak under 1.0), engine still heard over the street; no hoofs without a horse near; nothing plays on when paused |
+| T6d | Dust and smoke (C-120, C-113, when merged) | Dry summer, wet, snow; driver's view behind a rival; dusk | Dust behind wheels on dry road only, none in rain or snow (H-036); the road stays readable; smoke and dust lean the same way |
+| T6e | Horses, carts, bystanders, sheep (when merged) | Close, 20 m and 60 m, standing and walking; drive into each | Hoofs and shoes on the ground (3 cm), harness and shafts joined, legs not sliding, solid at their drawn edge, same place in the street as before |
+| T7 | Housekeeping | Pause and resume, hold R, each camera, phone size, save and restore the state after a crash | No errors; the car is back on the road after R; restored state equals the saved one |
+
+T1 to T5 and T7 run again on main after each later merge (short form: walls, crossing, race, one lap).
+
+**Cannot be tested here:** real frame rate, real sound, trackpad feel, the published build (this session cannot reach it). These go to tonight's Mac checks.
