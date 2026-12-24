@@ -83,7 +83,7 @@ const GROUND_SOUND: Record<Ground, GroundSound> = {
     shoe: [[85, 1.5, 0.7], [190, 1.5, 1], [420, 1, 0.4]],
     blow: 0.005,
     grit: 0.15,
-    tyre: [[90, 1, 1], [240, 1, 0.6], [620, 1, 0.2]],
+    tyre: [[90, 1, 1], [240, 1, 0.6], [620, 1, 0.06]],
     joint: 0,
     crush: 90,
   },
