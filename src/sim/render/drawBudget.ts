@@ -23,6 +23,17 @@ export const DRAW_RULES = {
     { fromM: 45, hiddenRadiusM: 0.03, outlineErrorM: 0.015 },
     { fromM: 100, hiddenRadiusM: 0.067, outlineErrorM: 0.033 },
   ],
+  /**
+   * Skinned models made of one mesh (the paddock sheep, sheepFigure.ts) are swapped whole for lighter versions
+   * (meshSimplify.ts). From `fromM` on: the summed error allowed when simplifying, and the shortest time between two
+   * poses on screen. What the sheep then differs from the full model by is measured in tests/sheepFlock.test.mjs.
+   */
+  skinnedTiers: [
+    { fromM: 0, errorM: 0.015, poseEverySec: 0 },
+    { fromM: 14, errorM: 0.033, poseEverySec: 0 },
+    { fromM: 35, errorM: 0.067, poseEverySec: 1 / 30 },
+    { fromM: 80, errorM: 0.12, poseEverySec: 1 / 12 },
+  ],
   /** A tier changes this far past its distance, and back this far before it, so nothing flickers on the line. */
   hysteresis: 0.05,
   /** An actor group whose children stand further than this from its middle is split into its children. */
@@ -331,11 +342,16 @@ interface TieredPart {
   layers: number;
 }
 
+/** Something that fits its own shape to the camera. `zoom` multiplies distances; `full` asks for every part, for comparisons. */
+export type DrawFollower = (camera: THREE.PerspectiveCamera, zoom: number, full: boolean) => void;
+
 export interface DistanceTiers {
   /** Registers each actor under `group`; a group spread wide (a barrier with its crowd) is split into its children. */
   addActors: (group: THREE.Object3D) => void;
   /** Chooses each actor's tier for this camera. Call it before rendering. `full` draws every part, for comparisons. */
   update: (camera: THREE.PerspectiveCamera, full?: boolean) => void;
+  /** Calls `follower` in every update(), after the camera's matrices are fresh. */
+  follow: (follower: DrawFollower) => void;
   counts: () => number[];
   dispose: () => void;
 }
@@ -344,6 +360,7 @@ export function createDistanceTiers(): DistanceTiers {
   const tiers = DRAW_RULES.tiers;
   const actors: { root: THREE.Object3D; tier: number; parts: TieredPart[] }[] = [];
   const made: THREE.BufferGeometry[] = [];
+  const followers: DrawFollower[] = [];
   const cache = new Map<string, THREE.BufferGeometry | null>();
   const scale = new THREE.Vector3();
 
@@ -412,7 +429,9 @@ export function createDistanceTiers(): DistanceTiers {
           if (shape) part.mesh.geometry = shape;
         }
       }
+      for (const follower of followers) follower(camera, zoom, full);
     },
+    follow: (follower) => void followers.push(follower),
     counts: () => {
       const n = new Array(tiers.length + 1).fill(0);
       for (const actor of actors) n[actor.tier]++;
@@ -428,6 +447,7 @@ export function createDistanceTiers(): DistanceTiers {
       }
       made.forEach((g) => g.dispose());
       actors.length = 0;
+      followers.length = 0;
       cache.clear();
     },
   };
