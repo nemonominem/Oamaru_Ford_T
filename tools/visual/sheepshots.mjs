@@ -80,7 +80,7 @@ await page.keyboard.down('KeyW');
 await step(200);
 for (const k of [0, 1, 2]) {
   await step(6);
-  await shoot(`8-bolting-${k}`, [24, 86, 1.5], [15, 92, 0.5]);
+  await shoot(`8-bolting-${k}`, [12, 80, 1.6], [9, 90, 0.5]);
 }
 const running = await page.evaluate(() => window.__oamaruQa.sheep?.() ?? null);
 if (running) {

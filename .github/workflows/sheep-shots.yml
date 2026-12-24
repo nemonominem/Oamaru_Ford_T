@@ -21,7 +21,7 @@ jobs:
       - if: always()
         run: npx tsx --test tests/sheepFlock.test.mjs tests/drawBudget.test.mjs tests/looseHorses.test.mjs
       - if: always()
-        run: npx tsx tools/visual/_flockpaths.mjs > /tmp/after.txt
+        run: npx tsx tools/visual/_flockpaths.mjs > /tmp/after.txt; sed -n "1p;12p;30p" /tmp/after.txt
       - if: always()
         run: |
           git fetch --depth 1 origin main && git worktree add /tmp/main FETCH_HEAD

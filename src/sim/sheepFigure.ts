@@ -2,8 +2,8 @@
  * What a paddock sheep looks like on screen (C-145). The traffic moves `group` over the ground and tells the figure how
  * far it went; everything else here is presentation, done once per drawn frame and only for sheep the camera sees.
  *
- *   passenger-sheep-1914.glb -> withoutRosette() -> simplifyMesh() -> one shared set of shapes, lighter with distance
- *                                                                  -> per sheep: skeleton, size, mirror, fleece, horns
+ *   passenger-sheep-1914.glb -> withoutRosette() -> softenSkin() -> simplifyMesh() -> one shared set of shapes, near to far
+ *   then per sheep: skeleton, size, mirror, fleece, horns, race cloth
  *
  * Gaits advance by distance, so planted hooves stay put: the model's own walk, and a gallop computed here from the
  * table GALLOP on the model's skeleton. Until the GLB has loaded, or if it cannot, the hand-built sheep stands in.
@@ -81,6 +81,50 @@ export function withoutRosette(source: THREE.BufferGeometry): { geometry: THREE.
   return { geometry: geo, patch: list };
 }
 
+/**
+ * The model's skin follows the thigh and the shoulder with a hard line where the leg meets the body, which shows as a
+ * crease in a gallop. Here every vertex above the knees shares its neighbours' bones a little, so the skin stretches.
+ */
+export function softenSkin(geo: THREE.BufferGeometry, rounds = 8): void {
+  const pos = geo.getAttribute('position');
+  const joints = (geo.getAttribute('skinIndex') as THREE.BufferAttribute).clone();
+  const weights = (geo.getAttribute('skinWeight') as THREE.BufferAttribute).clone();
+  const index = geo.index!;
+  const near: Set<number>[] = Array.from({ length: pos.count }, () => new Set<number>());
+  for (let i = 0; i < index.count; i += 3) {
+    const t = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
+    for (let k = 0; k < 3; k++) near[t[k]].add(t[(k + 1) % 3]).add(t[(k + 2) % 3]);
+  }
+  let shares = near.map((_, i) => {
+    const m = new Map<number, number>();
+    for (let k = 0; k < 4; k++) {
+      const w = weights.getComponent(i, k);
+      if (w > 0) m.set(joints.getComponent(i, k), (m.get(joints.getComponent(i, k)) ?? 0) + w);
+    }
+    return m;
+  });
+  for (let round = 0; round < rounds; round++) {
+    shares = shares.map((own, i) => {
+      const give = 0.6 * THREE.MathUtils.clamp((pos.getY(i) - 0.27) / 0.08, 0, 1);
+      if (!give) return own;
+      const m = new Map<number, number>();
+      own.forEach((w, j) => m.set(j, w * (1 - give)));
+      for (const n of near[i]) shares[n].forEach((w, j) => m.set(j, (m.get(j) ?? 0) + (w * give) / near[i].size));
+      return m;
+    });
+  }
+  shares.forEach((m, i) => {
+    const top = [...m].sort((a, b) => b[1] - a[1]).slice(0, 4);
+    const sum = top.reduce((s, [, w]) => s + w, 0);
+    for (let k = 0; k < 4; k++) {
+      joints.setComponent(i, k, top[k]?.[0] ?? 0);
+      weights.setComponent(i, k, (top[k]?.[1] ?? 0) / sum);
+    }
+  });
+  geo.setAttribute('skinIndex', joints);
+  geo.setAttribute('skinWeight', weights);
+}
+
 function withIndex(source: THREE.BufferGeometry, index: ArrayLike<number>): THREE.BufferGeometry {
   const geo = new THREE.BufferGeometry();
   for (const name of Object.keys(source.attributes)) geo.setAttribute(name, source.attributes[name]);
@@ -141,94 +185,148 @@ export function ramHorns(): THREE.BufferGeometry {
   return geo;
 }
 
+/** The race cloth, standing: from z0 to z1 along the back and `angle` down each side of the line through the body at y. */
+const CLOTH = { z0: -0.13, z1: 0.1, y: 0.49, angle: 1.95, liftM: 0.012, along: 8, around: 26 };
+/** The number plate on each side, in cells of the cloth: from the middle of the back outwards, and along it. */
+const PLATE = { fromMid: 4, toMid: 11, fromAlong: 2, toAlong: 6 };
+
 /**
- * A cloth over the back, cut from the fleece itself so that it moves with the body: the faces between z0 and z1 above y0,
- * smoothed, trimmed straight at those lines and lifted `liftM` off the wool.
+ * A cloth laid over the back, moving with the body: a net of points found by looking outwards from inside the body,
+ * smoothed over the folds of the fleece and lifted off it. The same net gives the cloth and, on each side, the plate.
  */
-export function backCloth(source: THREE.BufferGeometry, z0: number, z1: number, y0: number, liftM: number): THREE.BufferGeometry {
-  const pos = source.getAttribute('position');
-  const index = source.index!;
-  const inside = (i: number) => pos.getZ(i) > z0 && pos.getZ(i) < z1 && pos.getY(i) > y0;
-  const used = new Map<number, number>();
-  const faces: number[] = [];
+export function raceCloth(body: THREE.BufferGeometry): { cloth: THREE.BufferGeometry; plate: THREE.BufferGeometry } {
+  const { z0, z1, y, angle, liftM, along, around } = CLOTH;
+  const pos = body.getAttribute('position');
+  const index = body.index!;
+  const near: THREE.Triangle[] = [];
+  const corners = new Set<number>();
   for (let i = 0; i < index.count; i += 3) {
     const f = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
-    if (!f.some(inside)) continue;
-    for (const v of f) {
-      if (!used.has(v)) used.set(v, used.size);
-      faces.push(used.get(v)!);
+    const zs = f.map((v) => pos.getZ(v));
+    if (Math.max(...zs) < z0 || Math.min(...zs) > z1) continue;
+    near.push(new THREE.Triangle(...(f.map((v) => new THREE.Vector3().fromBufferAttribute(pos, v)) as [THREE.Vector3, THREE.Vector3, THREE.Vector3])));
+    f.forEach((v) => corners.add(v));
+  }
+  const cols = around + 1;
+  const ray = new THREE.Ray();
+  const hit = new THREE.Vector3();
+  let out: number[] = [];
+  const turn = (c: number) => ((c / around) * 2 - 1) * angle;
+  for (let a = 0; a <= along; a++) {
+    for (let c = 0; c < cols; c++) {
+      ray.origin.set(0, y, THREE.MathUtils.lerp(z0, z1, a / along));
+      ray.direction.set(Math.sin(turn(c)), Math.cos(turn(c)), 0);
+      let far = 0;
+      for (const t of near) if (ray.intersectTriangle(t.a, t.b, t.c, false, hit)) far = Math.max(far, hit.distanceTo(ray.origin));
+      out.push(far);
     }
   }
-  const from = [...used.keys()];
-  const p = from.map((v) => new THREE.Vector3().fromBufferAttribute(pos, v));
-  const near = p.map(() => new Set<number>());
-  for (let i = 0; i < faces.length; i += 3) {
-    for (let k = 0; k < 3; k++) near[faces[i + k]].add(faces[i + ((k + 1) % 3)]).add(faces[i + ((k + 2) % 3)]);
-  }
-  const trim = (v: THREE.Vector3) => v.set(v.x, Math.max(y0, v.y), THREE.MathUtils.clamp(v.z, z0, z1));
-  p.forEach(trim);
-  for (let round = 0; round < 6; round++) {
-    const next = p.map((_, i) => {
-      const s = new THREE.Vector3();
-      near[i].forEach((n) => s.add(p[n]));
-      return s.divideScalar(near[i].size);
+  const around3 = (list: number[], pick: (near: number[]) => number) =>
+    list.map((_, i) => {
+      const a = Math.floor(i / cols);
+      const c = i % cols;
+      const seen: number[] = [];
+      for (let da = -1; da <= 1; da++) for (let dc = -1; dc <= 1; dc++) {
+        if (a + da >= 0 && a + da <= along && c + dc >= 0 && c + dc < cols) seen.push(list[(a + da) * cols + c + dc]);
+      }
+      return pick(seen);
     });
-    // Smooth across the body only, so the trimmed edges stay where they are.
-    next.forEach((s, i) => (inside(from[i]) ? p[i].lerp(s, 0.6) : p[i].setX(THREE.MathUtils.lerp(p[i].x, s.x, 0.6))));
-    p.forEach(trim);
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(p.flatMap((v) => [v.x, v.y, v.z]), 3));
-  for (const name of ['skinIndex', 'skinWeight']) {
-    const a = source.getAttribute(name);
-    const out = new Float32Array(from.length * 4);
-    from.forEach((v, i) => { for (let k = 0; k < 4; k++) out[i * 4 + k] = a.getComponent(v, k); });
-    geo.setAttribute(name, name === 'skinIndex' ? new THREE.Uint16BufferAttribute(out, 4) : new THREE.Float32BufferAttribute(out, 4));
-  }
-  geo.setIndex(faces);
-  geo.computeVertexNormals();
-  const nor = geo.getAttribute('normal');
-  const lifted = geo.getAttribute('position');
-  for (let i = 0; i < p.length; i++) {
-    lifted.setXYZ(i, p[i].x + nor.getX(i) * liftM, p[i].y + nor.getY(i) * liftM, p[i].z + nor.getZ(i) * liftM);
-  }
-  return geo;
+  const mean = (l: number[]) => l.reduce((p, q) => p + q, 0) / l.length;
+  // It lies on the ridges of the fleece, not in its folds.
+  out = around3(around3(around3(out, (l) => Math.max(...l)), mean), mean);
+  const positions: number[] = [];
+  const joints: number[] = [];
+  const weights: number[] = [];
+  const v = new THREE.Vector3();
+  const other = new THREE.Vector3();
+  out.forEach((far, i) => {
+    const c = i % cols;
+    v.set(Math.sin(turn(c)) * (far + liftM), y + Math.cos(turn(c)) * (far + liftM), THREE.MathUtils.lerp(z0, z1, Math.floor(i / cols) / along));
+    positions.push(v.x, v.y, v.z);
+    let best = -1;
+    let bestM = Infinity;
+    for (const k of corners) {
+      const d = other.fromBufferAttribute(pos, k).distanceToSquared(v);
+      if (d < bestM) [best, bestM] = [k, d];
+    }
+    for (let k = 0; k < 4; k++) {
+      joints.push(body.getAttribute('skinIndex').getComponent(best, k));
+      weights.push(body.getAttribute('skinWeight').getComponent(best, k));
+    }
+  });
+  const net = (lift: number, wanted: (a: number, fromMid: number) => boolean) => {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(joints, 4));
+    geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(weights, 4));
+    const faces: number[] = [];
+    for (let a = 0; a < along; a++) for (let c = 0; c < around; c++) {
+      if (!wanted(a, c < around / 2 ? around / 2 - 1 - c : c - around / 2)) continue;
+      const i = a * cols + c;
+      faces.push(i, i + cols, i + 1, i + 1, i + cols, i + cols + 1);
+    }
+    geo.setIndex(faces);
+    geo.computeVertexNormals();
+    const p = geo.getAttribute('position');
+    const n = geo.getAttribute('normal');
+    if (lift) for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + n.getX(i) * lift, p.getY(i) + n.getY(i) * lift, p.getZ(i) + n.getZ(i) * lift);
+    return geo;
+  };
+  return {
+    cloth: net(0, () => true),
+    plate: net(0.006, (a, m) => a >= PLATE.fromAlong && a < PLATE.toAlong && m >= PLATE.fromMid && m < PLATE.toMid),
+  };
 }
 
 // ---------------------------------------------------------------------------
 // The gallop
 // ---------------------------------------------------------------------------
 
-const wave = (t: number) => Math.sin(t * Math.PI * 2);
+const TAU = Math.PI * 2;
 
 /**
- * Turns about the sheep's own left-right axis, radians, at a point of the stride (0 to 1); + takes a hanging leg back.
- * The two fore legs land nearly together, then the two hind legs, and each folds as it comes forward.
+ * Turns about the sheep's own left-right axis, radians; + takes a hanging leg back. Each leg lands at `lands` (share of
+ * the stride), sweeps back evenly for `onGround` of the stride while it bears weight, then folds and comes forward. The
+ * hind legs land as a pair, then the fore legs, and between them the sheep is off the ground.
  */
 const GALLOP = {
   legs: [
-    { bone: 'front_L', at: 0, swing: 0.62, rest: 0.02, fold: { upper: -0.25, lower: -0.35, cannon: 1.35, pastern: 0.5 } },
-    { bone: 'front_R', at: 0.09, swing: 0.62, rest: 0.02, fold: { upper: -0.25, lower: -0.35, cannon: 1.35, pastern: 0.5 } },
-    { bone: 'hind_L', at: 0.52, swing: 0.6, rest: 0.05, fold: { upper: -0.35, lower: 0.95, cannon: -0.75, pastern: 0.6 } },
-    { bone: 'hind_R', at: 0.6, swing: 0.6, rest: 0.05, fold: { upper: -0.35, lower: 0.95, cannon: -0.75, pastern: 0.6 } },
+    { bone: 'hind_L', lands: 0, hind: true },
+    { bone: 'hind_R', lands: 0.07, hind: true },
+    { bone: 'front_L', lands: 0.42, hind: false },
+    { bone: 'front_R', lands: 0.5, hind: false },
   ],
+  onGround: 0.31,
+  swing: 0.6,
+  /** Joint turns when a leg is folded most, coming forward, and when it gives most, under load. */
+  hind: { fold: { upper: -0.3, lower: 0.95, cannon: -0.75, pastern: 0.6 }, give: { upper: -0.16, lower: 0.32, cannon: -0.16, pastern: 0 } },
+  fore: { fold: { upper: -0.25, lower: -0.35, cannon: 1.35, pastern: 0.5 }, give: { upper: 0, lower: -0.13, cannon: 0.13, pastern: 0 } },
+  /** The back rocks: rump high over the fore legs, chest high over the hind legs. */
   body: {
-    hips: (t: number) => 0.075 * wave(t + 0.02),
-    chest: (t: number) => -0.05 * wave(t + 0.02),
-    neck1: (t: number) => 0.1 - 0.1 * wave(t + 0.05),
-    head: (t: number) => -0.1 + 0.05 * wave(t),
+    hips: (t: number) => -0.07 * Math.cos((t - 0.22) * TAU),
+    chest: (t: number) => 0.03 * Math.cos((t - 0.22) * TAU),
+    neck1: (t: number) => 0.06 + 0.08 * Math.cos((t - 0.2) * TAU),
+    head: (t: number) => -0.08 - 0.04 * Math.cos((t - 0.2) * TAU),
   } as Record<string, (t: number) => number>,
-  /** Height of the leap, stretched out between the hind legs' push and the fore legs' landing. */
   leapM: 0.05,
-  leapAt: 0.65,
-  /**
-   * Ground covered per stride with no hoof sliding: the hooves pass under the body at swing x 2 pi x leg length per stride.
-   */
-  strideM: 1.63,
+  /** Ground covered per stride with the bearing hooves still: how far back they sweep per stride (tested). */
+  strideM: 1.53,
   /** Strides a second a sheep can manage; the Race runs faster than that. */
   maxHz: 4.2,
-  keys: 16,
+  keys: 32,
 } as const;
+
+/** Joint turns of one leg, `p` of a stride after it landed. */
+function gallopLeg(p: number, hind: boolean): Record<'upper' | 'lower' | 'cannon' | 'pastern', number> {
+  const { onGround, swing } = GALLOP;
+  const { fold, give } = hind ? GALLOP.hind : GALLOP.fore;
+  const bearing = p < onGround;
+  const u = bearing ? p / onGround : (p - onGround) / (1 - onGround);
+  const angle = bearing ? swing * (2 * u - 1) : swing * Math.cos(Math.PI * u);
+  const bend = bearing ? give : fold;
+  const much = Math.sin(Math.PI * u);
+  return { upper: angle + bend.upper * much, lower: bend.lower * much, cannon: bend.cannon * much, pastern: bend.pastern * much };
+}
 
 /** The gallop as a clip of one second a stride, for this model's skeleton at rest. */
 export function gallopClip(scene: THREE.Object3D): THREE.AnimationClip {
@@ -247,7 +345,9 @@ export function gallopClip(scene: THREE.Object3D): THREE.AnimationClip {
   const heightOf = (o: THREE.Object3D) => new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)).y;
   const restHeights = hooves.map(heightOf);
   const times: number[] = [];
-  const lifts: number[] = [];
+  /** How far the body must rise for its lowest hoof to stand on the ground, and whether any hoof bears weight. */
+  const needs: number[] = [];
+  const bears: boolean[] = [];
   const x = new THREE.Vector3(1, 0, 0);
   const turned = new Set<string>();
   const turn = (name: string, angle: number) => {
@@ -261,21 +361,29 @@ export function gallopClip(scene: THREE.Object3D): THREE.AnimationClip {
   for (let k = 0; k <= GALLOP.keys; k++) {
     const t = k / GALLOP.keys;
     times.push(t);
+    let bearing = false;
     for (const leg of GALLOP.legs) {
-      const at = t + leg.at;
-      const fold = Math.max(0, -Math.cos(at * Math.PI * 2));
-      turn(`${leg.bone}_upper`, leg.rest + leg.swing * wave(at) + leg.fold.upper * fold);
-      turn(`${leg.bone}_lower`, leg.fold.lower * fold);
-      turn(`${leg.bone}_cannon`, leg.fold.cannon * fold);
-      turn(`${leg.bone}_pastern`, leg.fold.pastern * fold);
+      const p = (t - leg.lands + 1) % 1;
+      bearing ||= p < GALLOP.onGround;
+      for (const [joint, angle] of Object.entries(gallopLeg(p, leg.hind))) turn(`${leg.bone}_${joint}`, angle);
     }
     for (const [name, angle] of Object.entries(GALLOP.body)) turn(name, angle(t));
     for (const name of turned) bones.get(name)!.track.push(...bones.get(name)!.bone.quaternion.toArray());
-    // The lowest hoof stays on the ground, but for the leap.
     scene.updateMatrixWorld(true);
-    const lowest = Math.min(...hooves.map((h, i) => heightOf(h) - restHeights[i]));
-    lifts.push(-lowest + GALLOP.leapM * Math.max(0, Math.cos((t - GALLOP.leapAt) * Math.PI * 2)));
+    needs.push(-Math.min(...hooves.map((h, i) => heightOf(h) - restHeights[i])));
+    bears.push(bearing);
   }
+  // Off the ground the body flies in an arc from where the last hooves left it to where the next ones take it.
+  const lifts = needs.map((need, k) => {
+    if (bears[k]) return need;
+    let a = k;
+    let b = k;
+    while (!bears[(a + GALLOP.keys) % GALLOP.keys]) a--;
+    while (!bears[b % GALLOP.keys]) b++;
+    const u = (k - a) / (b - a);
+    const from = needs[(a + GALLOP.keys) % GALLOP.keys];
+    return Math.max(need, from + (needs[b % GALLOP.keys] - from) * u + GALLOP.leapM * Math.sin(Math.PI * u));
+  });
   for (const name of turned) bones.get(name)!.bone.quaternion.copy(bones.get(name)!.restLocal);
   scene.updateMatrixWorld(true);
   const tracks: THREE.KeyframeTrack[] = [...turned].map(
@@ -309,6 +417,7 @@ export function prepareSheepModel(loaded: LoadedModel): SheepModel {
   if (!body) throw new Error('passenger-sheep-1914 has no skinned mesh');
   const skin = body as THREE.SkinnedMesh;
   const { geometry: full } = withoutRosette(skin.geometry);
+  softenSkin(full);
   const shapes = simplifyMesh(
     { positions: full.getAttribute('position').array, index: full.index!.array, colours: full.getAttribute('color').array },
     DRAW_RULES.skinnedTiers.map((t) => t.errorM)
@@ -356,7 +465,7 @@ export function createSheepFigures(
   const owned: { dispose: () => void }[] = [];
   let model: SheepModel | null = null;
   let disposed = false;
-  let cloth: { cloth: THREE.BufferGeometry; plate: THREE.BufferGeometry } | null = null;
+  let cloth: ReturnType<typeof raceCloth> | null = null;
 
   const dress = (e: Entry, m: SheepModel) => {
     const { look } = e;
@@ -385,7 +494,7 @@ export function createSheepFigures(
       mesh.skeleton.getBoneByName('head')!.add(e.horns);
     }
     for (const c of e.cloths) {
-      cloth ??= { cloth: backCloth(m.full, -0.13, 0.1, 0.36, 0.022), plate: backCloth(m.full, -0.085, 0.055, 0.46, 0.03) };
+      cloth ??= raceCloth(m.full);
       const over = new THREE.SkinnedMesh(c.plate ? cloth.plate : cloth.cloth, c.material);
       over.bind(mesh.skeleton, mesh.bindMatrix);
       over.boundingSphere = REACH.clone();

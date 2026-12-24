@@ -14,7 +14,7 @@ export interface SheepLook {
   mirrored: boolean;
   /** Rams carry curled horns. */
   ram: boolean;
-  /** Multiplies the model's own fleece colours, r, g, b: cream to dusty grey. */
+  /** Multiplies the model's own fleece colours, r, g, b: cream through fawn to a dusty grey-brown. */
   fleece: readonly [number, number, number];
 }
 
@@ -42,21 +42,21 @@ const look = (scale: number, girth: number, mirrored: boolean, ram: boolean, fle
 });
 
 export const SHEEP_SPOTS: readonly SheepSpot[] = [
-  { x: 16, z: 98, yaw: 0.6, ...RIDGE, look: look(1.07, 1.05, false, true, [1.2, 1.16, 1.08]) },
-  { x: 20, z: 100, yaw: -0.9, ...RIDGE, look: look(0.97, 1.08, true, false, [1.38, 1.36, 1.3]) },
-  { x: 24, z: 96, yaw: 2.1, ...RIDGE, look: look(0.93, 0.95, false, false, [1.08, 1.08, 1.08]) },
-  { x: 13, z: 102, yaw: 1.4, ...RIDGE, look: look(1.04, 1.02, true, true, [0.98, 0.97, 0.95]) },
-  { x: 2, z: 129, yaw: -0.4, ...HEADLAND, look: look(0.99, 1.04, true, false, [1.3, 1.25, 1.14]) },
-  { x: 7, z: 131, yaw: 0.9, ...HEADLAND, look: look(0.84, 0.94, false, false, [1.46, 1.45, 1.42]) },
-  { x: 12, z: 128, yaw: 2.3, ...HEADLAND, look: look(1.1, 1.06, true, true, [1.12, 1.07, 0.98]) },
-  { x: -16, z: 174, yaw: 0.5, ...SUMMIT, look: look(0.95, 1.1, false, false, [1.24, 1.24, 1.22]) },
-  { x: -10, z: 178, yaw: -1.1, ...SUMMIT, look: look(1.01, 0.97, true, false, [1.4, 1.34, 1.22]) },
-  { x: -4, z: 170, yaw: 1.7, ...SUMMIT, look: look(1.06, 1.0, false, true, [1.3, 1.29, 1.26]) },
-  { x: 3, z: 176, yaw: -0.3, ...SUMMIT, look: look(0.9, 1.03, true, false, [0.9, 0.89, 0.88]) },
+  { x: 16, z: 98, yaw: 0.6, ...RIDGE, look: look(1.07, 1.05, false, true, [0.92, 0.88, 0.8]) },
+  { x: 20, z: 100, yaw: -0.9, ...RIDGE, look: look(0.97, 1.08, true, false, [1.12, 1.09, 1.02]) },
+  { x: 24, z: 96, yaw: 2.1, ...RIDGE, look: look(0.93, 0.95, false, false, [0.74, 0.74, 0.74]) },
+  { x: 13, z: 102, yaw: 1.4, ...RIDGE, look: look(1.04, 1.02, true, true, [0.7, 0.67, 0.62]) },
+  { x: 2, z: 129, yaw: -0.4, ...HEADLAND, look: look(0.99, 1.04, true, false, [1.02, 0.95, 0.83]) },
+  { x: 7, z: 131, yaw: 0.9, ...HEADLAND, look: look(0.84, 0.94, false, false, [1.2, 1.19, 1.16]) },
+  { x: 12, z: 128, yaw: 2.3, ...HEADLAND, look: look(1.1, 1.06, true, true, [0.82, 0.76, 0.67]) },
+  { x: -16, z: 174, yaw: 0.5, ...SUMMIT, look: look(0.95, 1.1, false, false, [0.93, 0.93, 0.91]) },
+  { x: -10, z: 178, yaw: -1.1, ...SUMMIT, look: look(1.01, 0.97, true, false, [1.1, 1.02, 0.89]) },
+  { x: -4, z: 170, yaw: 1.7, ...SUMMIT, look: look(1.06, 1.0, false, true, [0.99, 0.98, 0.95]) },
+  { x: 3, z: 176, yaw: -0.3, ...SUMMIT, look: look(0.9, 1.03, true, false, [0.56, 0.53, 0.5]) },
 ];
 
 /** The "Waitaki Prize Ewe" of the Race: her own place, distinct from Baa-bara; she wears the red race cloth, no rosette. */
-export const RACE_EWE_LOOK: SheepLook = look(1.02, 1.0, true, false, [1.42, 1.4, 1.34]);
+export const RACE_EWE_LOOK: SheepLook = look(1.02, 1.0, true, false, [1.18, 1.15, 1.08]);
 
 export type SheepPose = 'graze' | 'idle' | 'walk' | 'gallop';
 

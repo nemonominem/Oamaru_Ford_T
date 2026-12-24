@@ -9,7 +9,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 const { SHEEP_SPOTS, RACE_EWE_LOOK, sheepPose, SHEEP_GALLOP_FROM_MPS } = await import('../src/sim/sheepFlock.ts');
 const { DRAW_RULES } = await import('../src/sim/render/drawBudget.ts');
-const { backCloth, createSheepFigures, gallopClip, prepareSheepModel, withoutRosette } = await import('../src/sim/sheepFigure.ts');
+const { createSheepFigures, gallopClip, prepareSheepModel, raceCloth, withoutRosette } = await import('../src/sim/sheepFigure.ts');
 const { withTraffic } = await import('./trafficHarness.mjs');
 
 const load = () =>
@@ -71,14 +71,13 @@ test('C-145: the rosette goes, the ewe under it stays, Baa-bara keeps hers', asy
   const touched = new Set(patch);
   assert.ok(patch.length < 260, `${patch.length} vertices`);
   const pos = geometry.getAttribute('position');
-  let front = 0;
   for (let i = 0; i < pos.count; i++) {
-    if (!touched.has(i)) assert.equal(pos.getZ(i), Math.fround(before[i * 3 + 2]));
-    else front = Math.max(front, pos.getZ(i));
+    if (!touched.has(i)) assert.equal(pos.getZ(i), before[i * 3 + 2]);
   }
-  // The ribbon hung 5 cm in front of the chest.
-  const ribbon = Math.max(...patch.map((i) => before[i * 3 + 2]));
-  assert.ok(front < ribbon - 0.02, `patch reaches ${front.toFixed(3)}, ribbon ${ribbon.toFixed(3)}`);
+  // The ribbon's tails hung clear of the chest, below the knot: nothing of the patch is left out there.
+  const tails = patch.filter((i) => before[i * 3 + 1] < 0.52 && before[i * 3 + 2] > 0.44);
+  assert.ok(tails.length > 5, `${tails.length} vertices in the tails`);
+  for (const i of tails) assert.ok(Math.hypot(pos.getY(i) - before[i * 3 + 1], pos.getZ(i) - before[i * 3 + 2]) > 0.03, 'a tail end stayed');
 });
 
 test('C-145: each lighter shape is whole, much cheaper, and off by less than a pixel or two where it is used', async () => {
@@ -134,18 +133,21 @@ test('C-145: the gallop puts hooves on the ground and holds them there', async (
     samples.push(legs.map((l, i) => ({ up: at(l).y - rest[i], z: at(l).z })));
   }
   const low = samples.map((s) => Math.min(...s.map((l) => l.up)));
-  assert.ok(Math.min(...low) > -0.02, `a hoof sinks ${Math.min(...low).toFixed(3)} m`);
-  assert.ok(low.filter((y) => y < 0.02).length > samples.length * 0.4, 'mostly on the ground');
-  assert.ok(Math.max(...low) > 0.03, 'and leaps once a stride');
+  assert.ok(Math.min(...low) > -0.012, `a hoof sinks ${Math.min(...low).toFixed(3)} m`);
+  assert.ok(low.filter((y) => y < 0.012).length > samples.length * 0.6, 'mostly on the ground');
+  assert.ok(Math.max(...low) > 0.03, 'and off it once a stride');
   for (let i = 0; i < 4; i++) assert.ok(Math.max(...samples.map((s) => s[i].up)) > 0.05, 'every leg lifts');
-  // A grounded hoof travels back at about the ground's speed (1.63 m a stride).
+  // The hoof that bears the weight travels back at the ground's speed, so it does not slide.
   const back = [];
   for (let k = 1; k < samples.length; k++) {
-    for (let i = 0; i < 4; i++) if (samples[k][i].up < 0.015 && samples[k - 1][i].up < 0.015) back.push((samples[k - 1][i].z - samples[k][i].z) / 0.02);
+    for (let i = 0; i < 4; i++) {
+      const v = (samples[k - 1][i].z - samples[k][i].z) / 0.02;
+      if (samples[k][i].up < 0.012 && samples[k - 1][i].up < 0.012 && v > 0) back.push(v);
+    }
   }
   const mean = back.reduce((a, b) => a + b, 0) / back.length;
-  console.log(`# gallop: grounded hooves move back ${mean.toFixed(2)} m a stride`);
-  assert.ok(mean > 1.0 && mean < 2.2, `${mean.toFixed(2)} m a stride`);
+  console.log(`# gallop: bearing hooves move back ${mean.toFixed(2)} m a stride (${back.length} samples)`);
+  assert.ok(Math.abs(mean - 1.53) < 0.2, `${mean.toFixed(2)} m a stride`);
 });
 
 const standIn = () => {
@@ -210,13 +212,29 @@ test('C-145: a figure is posed only on screen, gets lighter with distance and ga
 
 test('C-145: the race cloth sits on the back between its two lines', async () => {
   const model = prepareSheepModel(await load());
-  const cloth = backCloth(model.full, -0.13, 0.1, 0.36, 0.022);
+  const { cloth, plate } = raceCloth(model.full);
   cloth.computeBoundingBox();
   const { min, max } = cloth.boundingBox;
-  assert.ok(min.z > -0.17 && max.z < 0.14, `z ${min.z.toFixed(3)} to ${max.z.toFixed(3)}`);
-  assert.ok(min.y > 0.33 && max.y < 0.78, `y ${min.y.toFixed(3)} to ${max.y.toFixed(3)}`);
-  assert.ok(max.x > 0.15 && min.x < -0.15, 'over both sides');
-  assert.ok(cloth.index.count / 3 < 1200);
+  assert.ok(Math.abs(min.z + 0.13) < 1e-6 && Math.abs(max.z - 0.1) < 1e-6, 'straight edges');
+  assert.ok(min.y > 0.33 && max.y < 0.75, `y ${min.y.toFixed(3)} to ${max.y.toFixed(3)}`);
+  assert.ok(max.x > 0.18 && min.x < -0.18, 'over both sides');
+  assert.ok((cloth.index.count + plate.index.count) / 3 < 600);
+  // Nothing of the fleece shows through: under the cloth every point of the body lies inside the net.
+  const pos = model.full.getAttribute('position');
+  const net = new THREE.Mesh(cloth, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  const ray = new THREE.Raycaster();
+  let through = 0;
+  let checked = 0;
+  for (let i = 0; i < pos.count; i++) {
+    const p = new THREE.Vector3().fromBufferAttribute(pos, i);
+    if (p.z < -0.12 || p.z > 0.09 || p.y < 0.5) continue;
+    checked++;
+    const from = new THREE.Vector3(0, 0.49, p.z);
+    ray.set(from, p.clone().sub(from).normalize());
+    const hit = ray.intersectObject(net)[0];
+    if (hit && hit.distance < p.distanceTo(from)) through++;
+  }
+  assert.ok(checked > 100 && through / checked < 0.02, `${through} of ${checked} points of fleece show through`);
 });
 
 test('C-145: the flock behaves as before: a fright spreads to flockmates within 12 m, they flee and stay in', async () => {
