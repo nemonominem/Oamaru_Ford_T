@@ -64,10 +64,12 @@ export interface LevelCrossing {
   s: number;
   /** Road traffic must wait: a train is near or on the crossing. */
   closed: boolean;
+  /** The train is in the road now: nobody drives on, not even one whose nose is over the rails already. */
+  trainInRoad: boolean;
 }
 
 const crossing = (id: LevelCrossing['id'], x: number, halfWidth: number): LevelCrossing => ({
-  id, x, z: MAIN_LINE_Z, halfWidth, s: MAIN_LINE.starts[4] + (70 - x), closed: false,
+  id, x, z: MAIN_LINE_Z, halfWidth, s: MAIN_LINE.starts[4] + (70 - x), closed: false, trainInRoad: false,
 });
 
 /** The two roads the main line crosses on the level: middle of the road, half carriageway, half width with footpaths. */
@@ -94,7 +96,8 @@ export const CROSSING_CLEAR_M = 9;
 /**
  * Highest speed at which a road user can still stop short of a closed crossing, or null when nothing holds it:
  * the road is open, it is on the rails already, or it is too close to stop and must clear them. One that was pushed over
- * the stop line while it waited (a car rammed from behind, C-098) stands where it is, short of the train.
+ * the stop line while it waited (a car rammed from behind, C-098) stands where it is until
+ * the train has gone, instead of driving into its side.
  */
 export function crossingHoldSpeed(
   crossings: readonly LevelCrossing[],
@@ -112,8 +115,9 @@ export function crossingHoldSpeed(
     const room = (c.z - z) * dirZ - CROSSING_STOP_M - nose;
     if (room < -0.8) {
       const toRails = room + CROSSING_STOP_M - CROSSING_CLEAR_NOSE_M;
-      if (toRails <= 0 || (speed * speed) / 6 > toRails) continue;
-      return 0;
+      const halts = toRails > 0 && (speed * speed) / 6 <= toRails;
+      if (halts || (c.trainInRoad && (c.z - z) * dirZ > CROSSING_CLEAR_NOSE_M)) return 0;
+      continue;
     }
     if (room > 40 || (speed * speed) / 6 > room + 1.2) continue;
     return Math.sqrt(3.2 * Math.max(0, room));
@@ -285,6 +289,7 @@ export function createRailway(): Railway {
     for (const c of crossings) {
       const front = train ? (c.s - train.s) * train.dir - TRAIN_FRONT : Infinity;
       c.closed = front < CROSSING_CLOSE_M && front > -(TRAIN_FRONT + SHUNTER_REAR_REACH + CROSSING_CLEAR_M);
+      c.trainInRoad = c.closed && front < 3;
     }
   };
 
