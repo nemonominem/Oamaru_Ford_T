@@ -1211,8 +1211,11 @@ test('U-044: no untextured crate or barrel is visible outside Race mode', async 
     return out;
   };
 
+  // C-159: cases are drawn board by board with painted colours (streetGoods.ts), so they need no picture on them.
+  const hasLook = (m) => Boolean(m.material?.map) || (m.material?.vertexColors && new Set(m.geometry.getAttribute('color')?.array).size > 6);
+
   try {
-    // 1. Default / Pre-Race: blockade wing crates & barrels must be hidden; any visible crate/barrel must have a texture map
+    // 1. Default / Pre-Race: blockade wing crates & barrels must be hidden; any visible crate/barrel must be textured or painted
     traffic.setTrialMode('pre-race');
     const preMeshes = collectCrateAndBarrel();
     const visibleWingPre = preMeshes.filter(
@@ -1220,7 +1223,7 @@ test('U-044: no untextured crate or barrel is visible outside Race mode', async 
     );
     assert.equal(visibleWingPre.length, 0, 'expected 0 blockade wing crates/barrels visible outside Race');
     for (const m of preMeshes.filter(isEffectivelyVisible)) {
-      assert.ok(m.material?.map, `visible ${m.name} outside Race must have a texture map`);
+      assert.ok(hasLook(m), `visible ${m.name} outside Race must have a texture map or painted boards`);
     }
 
     // 2. Race: blockade wings visible and textured
@@ -1230,7 +1233,7 @@ test('U-044: no untextured crate or barrel is visible outside Race mode', async 
     );
     assert.equal(visibleWingRace.length, 28, `expected 28 blockade wing barrels/crates in Race, got ${visibleWingRace.length}`);
     for (const m of visibleWingRace) {
-      assert.ok(m.material?.map, `Race ${m.name} must have a texture map`);
+      assert.ok(hasLook(m), `Race ${m.name} must have a texture map or painted boards`);
     }
 
     // 3. Return to Pre-Race hides blockade wings again

@@ -13,6 +13,7 @@
  *
  * No DOM, no three.js.
  */
+import type { CarPose } from '../carFootprint';
 import { resolveTrafficContacts, type TrafficContactHooks } from '../trafficContacts';
 import type { DynamicObstacle } from '../oamaruTraffic';
 import type { TrialMode, VehicleState } from '../types';
@@ -89,6 +90,8 @@ export interface ContactWorld extends CarMover {
   readonly id: ContactEngineId;
   /** Before the car's tick: the vehicles and casks around it. */
   beginTick(obstacles: readonly DynamicObstacle[], hooks: TrafficContactHooks): void;
+  /** How deep the car stands in a wall or a fixed post there, in metres; 0 when it is clear. */
+  depthInFixed(car: CarPose, trialMode: TrialMode): number;
   /** Every loose prop part, moved or not. The array is reused. */
   loosePropPoses(): readonly LoosePropPose[];
   /** Everything a replay needs, as plain JSON. */
@@ -119,13 +122,29 @@ export function tickCarAndContacts(
     resolveTrafficContacts(state, obstacles, hooks);
     return;
   }
+  let mode: TrialMode = 'pre-race';
+  const mover: CarMover = {
+    moveCar: (s, startYaw, dt, trialMode) => {
+      mode = trialMode;
+      return world.moveCar(s, startYaw, dt, trialMode);
+    },
+  };
   try {
     world.beginTick(obstacles, hooks);
-    stepCar(world);
+    stepCar(mover);
   } catch (err) {
     if (!onWorldFailed) throw err;
     onWorldFailed(err);
     return;
   }
+  const { x, z } = state;
   resolveTrafficContacts(state, obstacles, hooks, 'living');
+  // C-161: people and animals are met after the solve, so their share of a touch may not put the car where the solve would
+  // not let it go. A race horse walking on behind a car that stood at the memorial used to press it half a metre into the stone.
+  if (state.x === x && state.z === z) return;
+  const pressed = world.depthInFixed(state, mode);
+  if (pressed > 0 && pressed > world.depthInFixed({ x, z, yaw: state.yaw }, mode)) {
+    state.x = x;
+    state.z = z;
+  }
 }
