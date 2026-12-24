@@ -8,7 +8,7 @@ const BASE_URL = process.env.BASE_URL ?? 'http://localhost:4173';
 const OUT = process.env.MEMORIAL_OUT ?? 'memorial-output';
 mkdirSync(OUT, { recursive: true });
 const NORTH = Math.PI;
-const VIEWS = [
+const ALL_VIEWS = [
   { name: 'far-cockpit', x: -105.6, z: -70, yaw: NORTH, cam: 'cockpit', hour: 14 },
   { name: 'far-chase', x: -105.6, z: -70, yaw: NORTH, cam: 'chase', hour: 14 },
   { name: 'near-cockpit', x: -106.8, z: -114, yaw: NORTH + 0.06, cam: 'cockpit', hour: 14 },
@@ -21,6 +21,9 @@ const VIEWS = [
   { name: 'night-chase', x: -104.6, z: -117, yaw: NORTH, cam: 'chase', hour: 22 },
   { name: 'dusk-chase', x: -105, z: -116, yaw: NORTH, cam: 'chase', hour: 19 },
 ];
+
+/** VIEWS=lamps-close,night-chase draws only those; VIEWS=none goes straight to the crash. */
+const VIEWS = ALL_VIEWS.filter((v) => !process.env.VIEWS || process.env.VIEWS.split(',').includes(v.name));
 
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,
@@ -50,7 +53,7 @@ const put = (view) =>
       x: v.x, z: v.z, yaw: v.yaw, speedMph: v.mph ?? 0, speedMps: (v.mph ?? 0) * 0.44704, gear: v.mph ? 'HIGH' : 'N', handbrakePos: v.mph ? 0 : 1,
       ignitionOn: true, engineRunning: true, rpm: 520,
     });
-    if (v.mph) delete st.car.speedMps;
+    if (v.mph) Object.assign(st.car, { vx: Math.sin(v.yaw) * v.mph * 0.44704, vz: Math.cos(v.yaw) * v.mph * 0.44704 }); // the velocity is what counts
     Object.assign(st.date, { dayOfYear: 45 });
     Object.assign(st.light, { timePreset: 'day', timeHour: v.hour ?? 14 });
     Object.assign(st.weather, { weather: 'sunny', autoWeather: false });
@@ -73,6 +76,8 @@ if (!process.env.NO_CRASH) {
   for (const engine of ['rapier', 'builtin']) {
     await open(engine === 'builtin' ? '&contacts=builtin' : '');
     await put({ x: -104, z: -113, yaw: NORTH, mph: 20, cam: 'chase' });
+    // Keys reach the car only once the opening screen has left the page.
+    await page.getByTestId('start-shield-modal').waitFor({ state: 'detached', timeout: 30_000 });
     await page.keyboard.down('KeyW');
     let top = 0;
     let deepest = Infinity;
