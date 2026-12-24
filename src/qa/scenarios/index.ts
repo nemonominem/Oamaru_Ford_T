@@ -176,7 +176,7 @@ export const QA_SCENARIOS: readonly QaScenarioDefinition[] = [
         actors: 'explicit',
         traffic: {
           breweryDray: {
-            shuttleDist: 180,
+            shuttleDist: 164,
             x: 14.15,
             z: -71,
             yaw: Math.PI / 2,

@@ -144,11 +144,11 @@ export function buildTroopersMemorial(track: <T extends { dispose: () => void }>
     const g = new THREE.ExtrudeGeometry(gable, { depth: 1.9, bevelEnabled: false });
     add(g.translate(0, 8.85, -0.95).rotateY(a), STONE.marble, 0.98);
   }
-  box(1.12, 0.42, 1.12, STONE.marble, [0, 9.05, 0]);
+  box(1.12, 0.6, 1.12, STONE.marble, [0, 9.14, 0]);
   // Rough rock under the trooper.
   for (const [x, z, r, a] of [[-0.24, 0.1, 0.34, 0.4], [0.22, 0.14, 0.33, 1.3], [0.02, -0.2, 0.38, 2.2], [0.02, 0.28, 0.24, 0.9]]) {
     const g = new THREE.DodecahedronGeometry(1, 0);
-    add(g.scale(r, 0.2, r).rotateY(a).translate(x, 9.38, z), STONE.marble, 0.9 + 0.05 * a);
+    add(g.scale(r, 0.2, r).rotateY(a).translate(x, 9.55, z), STONE.marble, 0.9 + 0.05 * a);
   }
 
   // ---------------------------------------------------------------- the trophy: crossed rifles, flags and leaves
@@ -186,7 +186,7 @@ export function buildTroopersMemorial(track: <T extends { dispose: () => void }>
   turned([[0, 0], [0.2, 0.0], [0.24, 0.05], [0.4, 0.14], [0.42, 0.26], [0.35, 0.33], [0.36, 0.42], [0.5, 0.48], [0.5, 0.53], [0.42, 0.5], [0, 0.44]], STONE.marble, [0.14, 1.0, L + 0.36], 14, 0.97);
 
   // ---------------------------------------------------------------- "Trooper Jack", about 2.35 m, facing the street
-  const Y = 9.55;
+  const Y = 9.73;
   // Boots, puttees and breeches, feet apart; a tree stump behind the left leg holds the marble up.
   for (const s of [-1, 1]) {
     lump([0.09, 0.07, 0.17], [s * 0.19, Y + 0.05, 0.07], [0, s * 0.25, 0], 0.96, 7, 5);

@@ -29,8 +29,10 @@ export const ISLAND_SIGHT_M = 30;
 const ISLAND_SETTLED_M = 7;
 /** Room left between a vehicle's side and the lowest step. */
 const ISLAND_SIDE_GAP_M = 0.55;
-/** Nose and tail of the longest vehicle on the circuit, a dray with its horse. */
+/** Nose of the longest vehicle on the circuit, a dray with its horse. */
 const LONGEST_REACH_M = 3.1;
+/** How far a road user reaches behind its middle: beside the island until that is past. */
+const tailOf = (radius: number): number => (radius > 1.6 ? 2.4 : radius > 1 ? 1.9 : 1.2);
 
 /** Half the width of whoever follows the circuit: the round bodies of vehicles are far wider than the vehicles. */
 const halfWidthOf = (radius: number): number => Math.min(radius, 1);
@@ -53,7 +55,7 @@ const wrap = (d: number): number =>
 export function laneKeepOut(progress: number, radius: number, sightM = ISLAND_SIGHT_M): LaneKeepOut | null {
   for (const { island, dist, lane } of ON_CIRCUIT) {
     const ahead = wrap(dist - progress);
-    if (ahead > sightM || ahead < -(island.half + LONGEST_REACH_M)) continue;
+    if (ahead > sightM || ahead < -(island.half + tailOf(radius))) continue;
     const clear = island.half + halfWidthOf(radius) + ISLAND_SIDE_GAP_M;
     const gap = Math.max(0, ahead - island.half);
     return { id: island.id, lo: lane - clear, hi: lane + clear, gap, settled: gap < ISLAND_SETTLED_M };
@@ -72,9 +74,15 @@ export function openLane(lane: number, k: LaneKeepOut): number {
  * over at `sideMps`. Infinity once it is clear.
  */
 export function islandSpeedCap(lane: number, targetLane: number, k: LaneKeepOut, sideMps = 1.1): number {
-  const need = targetLane <= k.lo ? lane - k.lo : k.hi - lane;
+  const need = targetLane < (k.lo + k.hi) / 2 ? lane - k.lo : k.hi - lane;
   if (need <= 0.15) return Infinity;
   return Math.max(0, k.gap - LONGEST_REACH_M) / (need / sideMps);
+}
+
+/** Metres along the circuit from `progress` to the middle of an island: negative once past it. */
+export function islandAhead(progress: number, id: string): number {
+  const at = ON_CIRCUIT.find((i) => i.island.id === id)!;
+  return wrap(at.dist - progress);
 }
 
 /** True when a vehicle at this place on the circuit would stand in an island's foot. */

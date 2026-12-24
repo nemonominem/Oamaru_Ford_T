@@ -6,7 +6,7 @@ import { withTraffic } from './trafficHarness.mjs';
 
 const { TROOPERS_MEMORIAL: M } = await import('../src/sim/troopersMemorial.ts');
 const { CROSSING_STOP_M, MAIN_LINE_Z, createRailway } = await import('../src/sim/railway.ts');
-const { getActiveWorldColliders, SIDE_STREET_BLOCKADES, ROAD_POTHOLES, STATIC_PROP_COLLIDERS } = await import('../src/sim/terrain.ts');
+const { getActiveWorldColliders, SIDE_STREET_BLOCKADES, ROAD_OBSTRUCTIONS, ROAD_POTHOLES, STATIC_PROP_COLLIDERS } = await import('../src/sim/terrain.ts');
 const { carPenetration } = await import('../src/sim/carFootprint.ts');
 const { TOTAL_CIRCUIT_LEN, projectToCircuitLoop, sampleCircuitLoop } = await import('../src/sim/circuitPath.ts');
 const { advanceAlongCircuit, chooseLaneAndSpeed, noteRoadUser } = await import('../src/sim/circuitDriving.ts');
@@ -86,6 +86,40 @@ test('C-065: with the player standing beside it, the others take the other side'
   assert.ok(r.past && !r.inside && r.side === -1, JSON.stringify(r));
 });
 
+test('C-065: a car that comes up behind a dray there never swings into it, whatever the gap', () => {
+  const box = { car: { halfWidth: 0.88, front: 1.68, rear: 1.62 }, dray: { halfWidth: 0.95, front: 3.05, rear: 2.15 } };
+  for (const [carLane, carV] of [[2.3, 7.9], [2.1, 11], [-2.2, 7.4]])
+    for (const [drayLane, drayV] of [[4.2, 2.45], [-4.2, 2.7], [-2.9, 3.1]])
+      for (let gap = 6; gap <= 90; gap += 3) {
+        const make = (lane, v, kind, at, idx) => ({ ...kind, lane, v, speed: v, at, cur: lane, low: 0, idx, yaw: sampleCircuitLoop(at, lane).yaw });
+        const two = [make(drayLane, drayV, DRAY, AT - 50, 1), make(carLane, carV, CAR, AT - 50 - gap, 0)];
+        for (let t = 0; t < 30 * 120; t++) {
+          for (const m of two) {
+            const other = two[m === two[0] ? 1 : 0];
+            const me = { progress: m.at, curLane: m.cur, baseLane: m.lane, baseSpeed: m.v, radius: m.radius, lookAhead: m.lookAhead, maxLaneHalf: m.maxLaneHalf, idx: m.idx, lowSpeedSec: m.low };
+            const seen = [];
+            noteRoadUser(seen, me, other.at, other.cur, other.radius, other.speed);
+            const aim = chooseLaneAndSpeed(me, seen);
+            m.speed += (aim.targetSpeed - m.speed) * (1 - Math.exp(-5 * DT));
+            m.low = m.speed < 0.55 ? m.low + DT : 0;
+            const step = advanceAlongCircuit(m.at, m.cur, aim.targetLane, m.yaw, m.speed, m.lat, m.damp, DT);
+            Object.assign(m, { at: step.nextProgress, cur: step.nextLane, yaw: step.yaw, x: step.x, z: step.z });
+          }
+          const deep = carPenetration(two[1], { kind: 'box', x: two[0].x, z: two[0].z, yaw: two[0].yaw, shape: box.dray }, box.car).depth;
+          assert.ok(deep < 0.15, `car lane ${carLane}, dray lane ${drayLane}, gap ${gap}: ${deep.toFixed(2)} m inside it`);
+        }
+      }
+});
+
+test('C-065: someone else in view on the far side stops nobody, on either side', () => {
+  for (const kind of [BIKE, { ...BIKE, radius: 0.48 }, { ...BIKE, radius: 0.36 }, CAR, DRAY])
+    for (const lane of [-3, 3])
+      for (const at of [-12, -6, 0, 4]) {
+        const r = drivePast(lane, 5, { ...kind, lookAhead: 20, users: () => [[AT + at, -Math.sign(lane) * 4, 1.55, 0, true]] });
+        assert.ok(r.past && !r.inside && r.sec < 40, `radius ${kind.radius}, lane ${lane}, player ${at} m off: ${JSON.stringify(r)}`);
+      }
+});
+
 async function runStreet(mode, sec) {
   return withTraffic((traffic) => {
     const railway = createRailway();
@@ -94,7 +128,7 @@ async function runStreet(mode, sec) {
       traffic.stageRaceGrid();
       traffic.setRaceCountdownHold(false, 1);
     }
-    const out = { inside: {}, sides: { west: new Set(), east: new Set() }, longestStop: {} };
+    const out = { inside: {}, touching: {}, sides: { west: new Set(), east: new Set() }, longestStop: {} };
     const stopped = {};
     for (let i = 0; i < sec * 120; i++) {
       if (i % (90 * 120) === 40 * 120) railway.runForQa('goods-pm', 110);
@@ -113,6 +147,21 @@ async function runStreet(mode, sec) {
         const small = o.radius < 0.7 ? Math.min(o.radius, 0.3) : 0.4;
         note(`${o.actorType ?? o.kind} ${k}`, o.box ? carPenetration(o, FOOT, o.box).depth : small - Math.hypot(dx, dz));
       });
+      // North of the crossing nobody drives through anybody else, or through what lies on the road there.
+      const near = traffic.getObstacles().filter((o) => o.box && o.kind === 'vehicle' && o.radius > 0 && o.z < -112 && o.x > -125);
+      near.forEach((a, n) => {
+        for (const b of near.slice(n + 1)) {
+          const d = carPenetration(a, { kind: 'box', x: b.x, z: b.z, yaw: b.yaw, shape: b.box }, a.box).depth;
+          if (d > 0.1) out.touching[`${a.actorType ?? 'dray'} and ${b.actorType ?? 'dray'}`] = Math.max(out.touching[`${a.actorType ?? 'dray'} and ${b.actorType ?? 'dray'}`] ?? 0, Number(d.toFixed(2)));
+        }
+      });
+      for (const o of traffic.getObstacles()) {
+        if (!o.box || o.kind !== 'vehicle' || o.z > -112) continue;
+        for (const c of ROAD_OBSTRUCTIONS) {
+          const d = Math.hypot(c.x - o.x, c.z - o.z) < 5 ? carPenetration(o, { kind: 'circle', x: c.x, z: c.z, r: c.radius }, o.box).depth : 0;
+          if (d > 0.1) out.touching[c.id] = Math.max(out.touching[c.id] ?? 0, Number(d.toFixed(2)));
+        }
+      }
       for (const p of traffic.getPeopleAuditPoints())
         if (Math.abs(p.x - M.x) < M.half && Math.abs(p.z - M.z) < M.half) note(p.id, 1);
       for (const m of traffic.getDynamicDebugStates()) {
@@ -131,7 +180,9 @@ for (const mode of ['pre-race', 'race'])
   test(`C-065: ${mode} traffic passes on both sides, never through it, and does not stop at it`, async () => {
     const r = await runStreet(mode, 240);
     console.log(`# C-065 ${mode}: west ${[...r.sides.west].join(', ')}; east ${[...r.sides.east].join(', ')}; longest stop ${JSON.stringify(r.longestStop)}`);
+    console.log(`# C-065 ${mode} touching: ${JSON.stringify(r.touching)}`);
     assert.deepEqual(r.inside, {}, 'someone went through the memorial');
+    assert.deepEqual(r.touching, {}, 'vehicles in each other');
     assert.ok(r.sides.west.size >= 2 && r.sides.east.size >= 2, 'both sides used');
     assert.ok(new Set([...r.sides.west, ...r.sides.east]).size >= 6, 'too few came past');
     for (const [id, s] of Object.entries(r.longestStop)) assert.ok(s < 3, `${id} stood ${s.toFixed(1)} s beside it`);

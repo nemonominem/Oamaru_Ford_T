@@ -39,7 +39,8 @@ import {
 } from './circuitDriving';
 import { createCrossingKeeper } from './crossingKeeper';
 import { crossingHoldSpeed, roadDirZ, roadQueueSpeed, type LevelCrossing } from './railway';
-import { laneBesideIsland } from './roadIslands';
+import { islandAhead, laneBesideIsland } from './roadIslands';
+import { TROOPERS_MEMORIAL } from './troopersMemorial';
 import { simRng } from './seededRng';
 import { updatesAt60Hz } from './fixedTicker';
 import { keepOutsideCar, stepChaserTowardCar, stepWalkerToward } from './pedestrianContact';
@@ -3444,33 +3445,29 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           }
           d -= p.len;
         }
-        return { x: -99.8, z: -138, yaw: 0 };
+        return { x: -101, z: -122, yaw: 0 };
       },
     };
   };
 
-  // C-065: both routes keep 4.2 m from the middle of the street beside the Troopers' Memorial (z -134) and ease back to
-  // 3 m before the level crossing. The Pre-Race route turns round behind it.
-  // Pre-Race L-shuttle: (-104,-138) -> (-104,-68) -> (70,-68), left-lane offset 3.0m
+  // Pre-Race L-shuttle: (-104,-122) -> (-104,-68) -> (70,-68), left-lane offset 3.0m. C-065: it turns round south of the
+  // Troopers' Memorial (z -134), clear of the queue at the level crossing.
   const preRaceBreweryShuttle = buildShuttle([
-    { kind: 'straight', x1: -99.8, z1: -138, x2: -99.8, z2: -128, len: 10, yaw: 0 },
-    { kind: 'ease', x1: -99.8, z1: -128, x2: -101, z2: -115, len: 13 },
-    { kind: 'straight', x1: -101, z1: -115, x2: -101, z2: -76, len: 39, yaw: 0 },
+    { kind: 'straight', x1: -101, z1: -122, x2: -101, z2: -76, len: 46, yaw: 0 },
     { kind: 'arc', cx: -96, cz: -76, r: 5.0, ang0: Math.PI, dAng: -Math.PI / 2, turnDir: -1, len: 5.0 * (Math.PI / 2) },
     { kind: 'straight', x1: -96, z1: -71, x2: 70, z2: -71, len: 166, yaw: Math.PI / 2 },
     { kind: 'arc', cx: 70, cz: -68, r: 3.0, ang0: -Math.PI / 2, dAng: Math.PI, turnDir: 1, len: 3.0 * Math.PI },
     { kind: 'straight', x1: 70, z1: -65, x2: -96, z2: -65, len: 166, yaw: -Math.PI / 2 },
     { kind: 'arc', cx: -96, cz: -76, r: 11.0, ang0: Math.PI / 2, dAng: Math.PI / 2, turnDir: 1, len: 11.0 * (Math.PI / 2) },
-    { kind: 'straight', x1: -107, z1: -76, x2: -107, z2: -115, len: 39, yaw: Math.PI },
-    { kind: 'ease', x1: -107, z1: -115, x2: -108.2, z2: -128, len: 13 },
-    { kind: 'straight', x1: -108.2, z1: -128, x2: -108.2, z2: -138, len: 10, yaw: Math.PI },
-    { kind: 'arc', cx: -104, cz: -138, r: 4.2, ang0: Math.PI, dAng: Math.PI, turnDir: 1, len: 4.2 * Math.PI },
+    { kind: 'straight', x1: -107, z1: -76, x2: -107, z2: -122, len: 46, yaw: Math.PI },
+    { kind: 'arc', cx: -104, cz: -122, r: 3.0, ang0: Math.PI, dAng: Math.PI, turnDir: 1, len: 3.0 * Math.PI },
   ]);
 
-  // Race L-shuttle: (-146,-148) -> (-104,-148) -> (-104,-78), left-lane offset 3.0m (stays clear of Itchen East barricade)
+  // Race L-shuttle: (-146,-148) -> (-104,-148) -> (-104,-78), left-lane offset 3.0m (stays clear of Itchen East barricade).
+  // C-065: 4.2 m from the middle beside the memorial, easing back to 3 m before the level crossing.
   const raceBreweryShuttle = buildShuttle([
-    { kind: 'straight', x1: -146, z1: -152.2, x2: -112, z2: -152.2, len: 34, yaw: Math.PI / 2 },
-    { kind: 'arc', cx: -112, cz: -140, r: 12.2, ang0: -Math.PI / 2, dAng: Math.PI / 2, turnDir: 1, len: 12.2 * (Math.PI / 2) },
+    { kind: 'straight', x1: -146, z1: -151, x2: -110.8, z2: -151, len: 35.2, yaw: Math.PI / 2 },
+    { kind: 'arc', cx: -110.8, cz: -140, r: 11.0, ang0: -Math.PI / 2, dAng: Math.PI / 2, turnDir: 1, len: 11.0 * (Math.PI / 2) },
     { kind: 'straight', x1: -99.8, z1: -140, x2: -99.8, z2: -128, len: 12, yaw: 0 },
     { kind: 'ease', x1: -99.8, z1: -128, x2: -101, z2: -115, len: 13 },
     { kind: 'straight', x1: -101, z1: -115, x2: -101, z2: -78, len: 37, yaw: 0 },
@@ -3478,13 +3475,17 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     { kind: 'straight', x1: -107, z1: -78, x2: -107, z2: -115, len: 37, yaw: Math.PI },
     { kind: 'ease', x1: -107, z1: -115, x2: -108.2, z2: -128, len: 13 },
     { kind: 'straight', x1: -108.2, z1: -128, x2: -108.2, z2: -140, len: 12, yaw: Math.PI },
-    { kind: 'arc', cx: -112, cz: -140, r: 3.8, ang0: 0, dAng: -Math.PI / 2, turnDir: -1, len: 3.8 * (Math.PI / 2) },
-    { kind: 'straight', x1: -112, z1: -143.8, x2: -146, z2: -143.8, len: 34, yaw: -Math.PI / 2 },
-    { kind: 'arc', cx: -146, cz: -148, r: 4.2, ang0: Math.PI / 2, dAng: Math.PI, turnDir: 1, len: 4.2 * Math.PI },
+    { kind: 'arc', cx: -113.2, cz: -140, r: 5.0, ang0: 0, dAng: -Math.PI / 2, turnDir: -1, len: 5.0 * (Math.PI / 2) },
+    { kind: 'straight', x1: -113.2, z1: -145, x2: -146, z2: -145, len: 32.8, yaw: -Math.PI / 2 },
+    { kind: 'arc', cx: -146, cz: -148, r: 3.0, ang0: Math.PI / 2, dAng: Math.PI, turnDir: 1, len: 3.0 * Math.PI },
   ]);
+  /** Where the dray starts on its route: just south of the memorial in Pre-Race, at the Severn Street end in the Race. */
+  const BREWERY_START_M = 4;
+  /** C-065: the strip beside the memorial holds one vehicle. Going north in the Race the dray waits here until it is free. */
+  const BREWERY_WAIT_Z = -113;
 
   const activeBreweryShuttle = () => (currentTrialMode === 'race' ? raceBreweryShuttle : preRaceBreweryShuttle);
-  const drayStartPos = activeBreweryShuttle().sample(18);
+  const drayStartPos = activeBreweryShuttle().sample(BREWERY_START_M);
   const bStartPose = computeDrayGrounding(drayStartPos.x, drayStartPos.z, drayStartPos.yaw, 1.82);
   drayRoot.rotation.order = 'YXZ';
   drayRoot.position.set(drayStartPos.x, bStartPose.y, drayStartPos.z);
@@ -3502,7 +3503,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     cartWheels: breweryDrayWheels,
     head: drayHorse.headPivot,
     tail: drayHorse.tailPivot,
-    shuttleDist: 18,
+    shuttleDist: BREWERY_START_M,
     speedMps: 3.1,
     curSpeedMps: 3.1,
     x: drayStartPos.x,
@@ -4877,6 +4878,20 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
 
       // Frenet circuit-coordinate AI lookahead avoidance with stable hysteresis & smooth lane-change rate caps
       const piperProj = piper.state !== 'down' ? projectToCircuitLoop(piper.x, piper.z) : null;
+      // C-065: the brewery dray meets the circuit's traffic head on in the strip west of the memorial (lane > 0).
+      const breweryGoesNorth = () => currentTrialMode === 'race' && breweryDray.x < TROOPERS_MEMORIAL.x && Math.cos(breweryDray.yaw) < -0.2;
+      const breweryPassingNorth = () => breweryGoesNorth() && breweryDray.z < BREWERY_WAIT_Z - 1 && breweryDray.z > -146;
+      /** Nobody is in the west strip or too near it to change over to the other side. */
+      const westStripFree = () => {
+        const comingThrough = (progress: number, lane: number) => {
+          const ahead = islandAhead(progress, TROOPERS_MEMORIAL.id);
+          return lane > 0 && ahead < 24 && ahead > -9;
+        };
+        return !(
+          [...movingDrays, ...movingCars, ...movingCyclists, ...raceAnimals].some((m) => comingThrough(m.progress, m.curLaneOffset)) ||
+          (player && Math.abs(playerLaneOffset) < 8 && comingThrough(playerSegDist, playerLaneOffset))
+        );
+      };
       const computeAiAvoidance = (
         myProgress: number,
         curLane: number,
@@ -4974,7 +4989,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           considerFrenetObstacle(piperProj.dist, piperProj.laneOffset, 0.55, 0.6);
         }
 
-        const plan = chooseLaneAndSpeed(me, users);
+        const plan = chooseLaneAndSpeed(me, users, breweryPassingNorth() ? 1 : 0);
         if (!anyCrossingClosed) return plan;
         // C-026: wait at the closed level crossing, behind whoever is already waiting in this lane.
         const here = sampleCircuitLoop(myProgress, curLane);
@@ -5299,6 +5314,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           const behind = (list: Parameters<typeof roadQueueSpeed>[0]) =>
             roadQueueSpeed(list, me, breweryDray.x, breweryDray.z, drayDirZ, 3.4, 1.4);
           desiredDraySpd = Math.min(desiredDraySpd, crossingHold, behind(obstacles), behind(playerAsQueue));
+        }
+        if (breweryGoesNorth() && !breweryPassingNorth() && breweryDray.z < BREWERY_WAIT_Z + 14 && !westStripFree()) {
+          desiredDraySpd = Math.min(desiredDraySpd, Math.sqrt(3.2 * Math.max(0, breweryDray.z - BREWERY_WAIT_Z)));
         }
         breweryDray.curSpeedMps = THREE.MathUtils.damp(breweryDray.curSpeedMps, desiredDraySpd, 4.5, dt);
         breweryDray.shuttleDist = (breweryDray.shuttleDist + breweryDray.curSpeedMps * dt) % shuttle.totalLen;
@@ -6300,7 +6318,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       if (mode !== currentTrialMode) {
         applyTrialModeToBlockades(mode);
         const shuttle = mode === 'race' ? raceBreweryShuttle : preRaceBreweryShuttle;
-        breweryDray.shuttleDist = 18;
+        breweryDray.shuttleDist = BREWERY_START_M;
         const dPos = shuttle.sample(breweryDray.shuttleDist);
         breweryDray.x = dPos.x;
         breweryDray.z = dPos.z;
@@ -6668,7 +6686,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         }
 
         const bShuttle = mode === 'race' ? raceBreweryShuttle : preRaceBreweryShuttle;
-        breweryDray.shuttleDist = 18;
+        breweryDray.shuttleDist = BREWERY_START_M;
         breweryDray.curSpeedMps = breweryDray.speedMps;
         breweryDray.dropCooldown = 2.8;
         const bPos = bShuttle.sample(breweryDray.shuttleDist);
