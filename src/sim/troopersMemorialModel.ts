@@ -53,7 +53,7 @@ export function buildMemorialLitGlass(track: <T extends { dispose: () => void }>
 
 /**
  * The stonework with its lamps, and the lion with its basin as a mesh of its own, so that a carved model can take the
- * lion's place (tools/assets/references/memorial-lion-1914/brief.md).
+ * lion's place (C-065, ISSUES.md).
  */
 export function buildTroopersMemorial(track: <T extends { dispose: () => void }>(item: T) => T): { stone: THREE.Mesh; lion: THREE.Mesh } {
   const stoneParts: THREE.BufferGeometry[] = [];

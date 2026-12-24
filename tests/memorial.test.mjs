@@ -32,7 +32,7 @@ test('C-065: it stands in the middle of the carriageway with road on both sides,
   assert.ok(SIDE_STREET_BLOCKADES.every((b) => Math.hypot(b.x - M.x, b.z - M.z) > 15));
 });
 
-test('C-065: the drawn memorial fills the solid block, is 9 m high and stays one cheap mesh', async () => {
+test('C-065: the drawn memorial fills the solid block, is 9 m high and stays two cheap meshes', async () => {
   const THREE = await import('three');
   const { buildTroopersMemorial } = await import('../src/sim/troopersMemorialModel.ts');
   const { stone: mesh, lion } = buildTroopersMemorial((t) => t);
