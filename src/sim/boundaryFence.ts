@@ -15,7 +15,21 @@ export const BOUNDARY_FENCE_OFFSET = 1.8;
 export const BOUNDARY_FENCE_EAST_END_X = 104;
 export const BOUNDARY_FENCE_POST_SPACING = 3.0;
 export const BOUNDARY_FENCE_WIRE_HEIGHTS = [0.22, 0.4, 0.58, 0.76, 0.93, 1.07] as const;
-const POST_TOP = 1.12;
+/** How a post-and-wire fence looks. countryside.ts draws the paddock fences from the same numbers. */
+export const FENCE_LOOK = {
+  postTopM: 1.12,
+  postBuriedM: 0.2,
+  postWidthM: 0.12,
+  postDepthM: 0.1,
+  postColour: 0x6f5d48,
+  postRoughness: 0.96,
+  wireColour: 0x8d908a,
+  wireRoughness: 0.45,
+  wireMetalness: 0.4,
+  /** A wire's centre hangs this far below its staple. */
+  wireDropM: 0.012,
+} as const;
+const POST_TOP = FENCE_LOOK.postTopM;
 const STRAINER_TOP = 1.32;
 
 export interface BoundaryFencePost {
@@ -110,9 +124,9 @@ export function buildBoundaryFence(track: <T extends { dispose: () => void }>(it
   const group = new THREE.Group();
   group.name = 'boundary-fence';
   const posts = boundaryFencePosts();
-  const postMat = track(new THREE.MeshStandardMaterial({ color: 0x6f5d48, roughness: 0.96 }));
-  const wireMat = track(new THREE.MeshStandardMaterial({ color: 0x8d908a, roughness: 0.45, metalness: 0.4 }));
-  const postGeo = track(new THREE.BoxGeometry(0.12, POST_TOP + 0.2, 0.1));
+  const postMat = track(new THREE.MeshStandardMaterial({ color: FENCE_LOOK.postColour, roughness: FENCE_LOOK.postRoughness }));
+  const wireMat = track(new THREE.MeshStandardMaterial({ color: FENCE_LOOK.wireColour, roughness: FENCE_LOOK.wireRoughness, metalness: FENCE_LOOK.wireMetalness }));
+  const postGeo = track(new THREE.BoxGeometry(FENCE_LOOK.postWidthM, POST_TOP + FENCE_LOOK.postBuriedM, FENCE_LOOK.postDepthM));
   const strainerGeo = track(new THREE.CylinderGeometry(0.1, 0.12, STRAINER_TOP + 0.25, 7));
   const wireGeo = track(new THREE.BoxGeometry(1, 0.018, 0.018));
 
@@ -125,7 +139,7 @@ export function buildBoundaryFence(track: <T extends { dispose: () => void }>(it
   const dummy = new THREE.Object3D();
 
   plain.forEach((p, i) => {
-    dummy.position.set(p.x, p.y + (POST_TOP - 0.2) / 2, p.z);
+    dummy.position.set(p.x, p.y + (POST_TOP - FENCE_LOOK.postBuriedM) / 2, p.z);
     dummy.rotation.set(p.lean, p.twist, -p.lean * 0.6);
     dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
@@ -150,7 +164,7 @@ export function buildBoundaryFence(track: <T extends { dispose: () => void }>(it
     for (const h of BOUNDARY_FENCE_WIRE_HEIGHTS) {
       const ya = a.y + h;
       const yb = b.y + h;
-      dummy.position.set((a.x + b.x) / 2, (ya + yb) / 2 - 0.012, (a.z + b.z) / 2);
+      dummy.position.set((a.x + b.x) / 2, (ya + yb) / 2 - FENCE_LOOK.wireDropM, (a.z + b.z) / 2);
       // Euler XYZ with x = 0 applies the pitch (z) first, then the yaw (y): the wire follows the slope.
       dummy.rotation.set(0, yaw, Math.atan2(yb - ya, flat));
       dummy.scale.set(Math.hypot(flat, yb - ya), 1, 1);

@@ -12,24 +12,27 @@ import { COUNTRY_ROADS, countryRoad, pointOnRoad } from './countryRoads';
 //                  the floor, z towards the road)
 //   houseTriangles() the same parts in the world, standing on the ground it is given
 //
-// Sources for the forms (HISTORY.md H-084):
+// Sources for the forms (HISTORY.md H-084, and the research notes of 24 Dec 2026 on the qa branch,
+// extra/2026-12-24/research/09-houses-on-the-town-edges-1914.md):
 //   [A] Heritage New Zealand List 9701, Dalgety, Rattray and Company Manager's Cottage (Former), 44 Tyne Street,
-//       about 1861: "single storey colonial cottage of a form typical of the 1860s", main gable with a cat-slide
-//       at the rear, a veranda across the front, "a central front door flanked by multi-pane double hung sash
-//       windows", an external brick chimney on a gable end; timber and iron.
-//   [B] Heritage New Zealand List 4888, Cumbria (Fortification Farm, Alma, 10 km from Oamaru): 1860s timber
-//       cottage, "single-gabled with a cat slide roof", "central door and flanking multi-pane windows".
-//   [C] BRANZ Renovate, villa building form: hip roof at 30 to 45 degrees in corrugated iron; central door on the
-//       street front; veranda across the front, its roof set below the eaves and generally curved, butting into
-//       the bay; a single bay facing the street with a gable over it; stud 3 to 3.6 m; double-hung sashes;
-//       a lean-to with a skillion roof at the rear.
-//   [D] Te Ara, Housing (B. Schrader): cottages rectangular with a gabled or hipped roof; corrugated iron from
-//       the 1850s; verandahs from the 1860s; bay windows from the 1870s; painted in stone-like hues, creams,
-//       fawns and greys, with red-oxide roofs; lean-to additions.
-//   H-031 for the colours of walls, doors, sashes, frames and roofs.
-// Assumed (ours): every size not given above, the cottage's and shed's proportions, the colour of verandah
-// timber, how many windows a side wall has, and where each house stands. No stone houses here: [A] to [D] put
-// timber cottages and villas at a town's edge; the stone houses of Oamaru belong to the centre and the hill.
+//       1861: "single storey colonial cottage of a form typical of the 1860s", symmetrical front, a central door
+//       with a multi-pane double-hung sash window each side, a veranda across the front, a cat-slide at the rear,
+//       an external brick chimney on a gable end; "A typical cottage was two small rooms under a gable roof,
+//       with a lean-to at the rear"; its privy began as a separate closet outside.
+//   [C] BRANZ Renovate, villa pages: hip roof at 30 to 45 degrees in corrugated iron; bay options none or a
+//       single bay facing the street with a gable over it; a veranda across the front, its roof below the eaves
+//       and generally curved, butting into the bay; posts 4 by 4 inches; fretwork trim; stud 3 to 3.6 m;
+//       double-hung sashes; weatherboards; kitchen in a lean-to; wash-house and privy in separate sheds behind.
+//   H-031 (Waitaki District Council): walls cream, fawn, pale green or beige; doors and sashes dark red with
+//       dark green or brown frames and sills; iron roofs unpainted or dark red.
+//   Outbuildings on the outskirts (stable, shed): Otago Daily Times advertisements 1910 to 1915, in the notes.
+// Assumed (ours), not in any source read: every size not given above (all of the cottage's and shed's, widths
+// and depths of the villas); two panes over two in each sash; a light over a villa's door; boxed eaves; two
+// chimneys through a villa's roof and where they stand; the 40 degree bay gable, its bargeboards and finial;
+// the 20 degree lean-to; the fretwork drawn as one pale band; the colour of verandah timber and base boards;
+// how many windows a side wall has; the steps; the shed as a kind; where each house stands and which kind is
+// where. Our choice, not a finding: only timber cottages and villas here. The notes say stone houses in
+// Oamaru were few and mostly large; where they stood on the town's edges in 1914 is not known.
 
 export type P3 = [number, number, number];
 export type GroundFn = (x: number, z: number) => number;
@@ -51,7 +54,7 @@ export const PAINT = {
   trim: 0xe2dac2, // verandah posts, frieze, bargeboards, finial
   glass: 0x1e2428,
   brick: 0x87543f,
-  base: 0x574f47, // base boards between the floor and the ground
+  base: 0x6b6358, // base boards between the floor and the ground
   deck: 0x77684f, // verandah floor, shed doors
   shedWall: 0x857862, // unpainted boards
 } as const;
@@ -59,7 +62,7 @@ export type PaintKey = keyof typeof PAINT;
 export type WallPaint = 'cream' | 'darkCream' | 'fawn' | 'paleGreen' | 'shedWall';
 export type RoofPaint = 'redOxide' | 'iron';
 
-export type HouseKindId = 'cottage' | 'squareVilla' | 'bayVilla' | 'shed';
+export type HouseKindId = 'cottage' | 'squareVilla' | 'bayVilla' | 'shed' | 'washHouse' | 'privy';
 export interface HouseKind {
   /** Width of the front and depth of the main body, m. */
   w: number;
@@ -79,22 +82,38 @@ export interface HouseKind {
   bayOut: number;
   /** Chimneys: 'gableEnd' outside an end wall [A], 'inside' through the roof. */
   chimneys: 'gableEnd' | 'inside' | 'none';
-  windows: boolean;
+  /** 'house': a panelled door between sash windows; 'pair': a pair of shed doors; 'plank': one plank door. */
+  front: 'house' | 'pair' | 'plank';
+  /** True: a wash-house and a privy stand behind it [A], [C]. */
+  outbuildings: boolean;
 }
 
 export const HOUSE_KINDS: Record<HouseKindId, HouseKind> = {
   // [A], [B]: gabled timber cottage, verandah across the front, cat-slide lean-to behind, chimney on a gable end.
-  cottage: { w: 8.4, d: 4.6, stud: 2.6, roof: 'gable', pitchDeg: 40, eave: 0.3, verandah: 1.5, leanTo: 2.4, leanToWidth: 1, bayW: 0, bayOut: 0, chimneys: 'gableEnd', windows: true },
-  // [C]: villa with no bay: hip roof, verandah across the whole front, lean-to behind.
-  squareVilla: { w: 9.6, d: 8, stud: 3.2, roof: 'hip', pitchDeg: 35, eave: 0.4, verandah: 1.8, leanTo: 2.6, leanToWidth: 0.7, bayW: 0, bayOut: 0, chimneys: 'inside', windows: true },
+  cottage: { w: 8.4, d: 4.6, stud: 2.6, roof: 'gable', pitchDeg: 40, eave: 0.3, verandah: 1.5, leanTo: 2.4, leanToWidth: 1, bayW: 0, bayOut: 0, chimneys: 'gableEnd', front: 'house', outbuildings: true },
+  // [C] (bay option "none"): hip roof, verandah across the whole front, lean-to behind.
+  squareVilla: { w: 9.6, d: 8, stud: 3.2, roof: 'hip', pitchDeg: 35, eave: 0.4, verandah: 1.8, leanTo: 2.6, leanToWidth: 0.7, bayW: 0, bayOut: 0, chimneys: 'inside', front: 'house', outbuildings: true },
   // [C]: single-bay villa: the bay faces the street under its own gable and the verandah butts into it.
-  bayVilla: { w: 10.4, d: 8.4, stud: 3.3, roof: 'hip', pitchDeg: 35, eave: 0.4, verandah: 1.8, leanTo: 2.6, leanToWidth: 0.7, bayW: 3.8, bayOut: 1.5, chimneys: 'inside', windows: true },
+  bayVilla: { w: 10.4, d: 8.4, stud: 3.3, roof: 'hip', pitchDeg: 35, eave: 0.4, verandah: 1.8, leanTo: 2.6, leanToWidth: 0.7, bayW: 3.8, bayOut: 1.5, chimneys: 'inside', front: 'house', outbuildings: true },
   // A farm shed: boards and iron, doors in the front gable.
-  shed: { w: 5, d: 8, stud: 2.6, roof: 'gable', pitchDeg: 30, eave: 0.2, verandah: 0, leanTo: 0, leanToWidth: 0, bayW: 0, bayOut: 0, chimneys: 'none', windows: false },
+  shed: { w: 5, d: 8, stud: 2.6, roof: 'gable', pitchDeg: 30, eave: 0.2, verandah: 0, leanTo: 0, leanToWidth: 0, bayW: 0, bayOut: 0, chimneys: 'none', front: 'pair', outbuildings: false },
+  // [A], [C]: the wash-house and the privy are separate sheds behind the house. Sizes ours.
+  washHouse: { w: 3, d: 2.4, stud: 2.1, roof: 'gable', pitchDeg: 25, eave: 0.15, verandah: 0, leanTo: 0, leanToWidth: 0, bayW: 0, bayOut: 0, chimneys: 'none', front: 'plank', outbuildings: false },
+  privy: { w: 1.2, d: 1.2, stud: 2, roof: 'gable', pitchDeg: 30, eave: 0.1, verandah: 0, leanTo: 0, leanToWidth: 0, bayW: 0, bayOut: 0, chimneys: 'none', front: 'plank', outbuildings: false },
 };
 
-/** Pitch of a lean-to's and a cat-slide's roof, degrees, and height of the floor above the highest ground. */
+/** Pitch of a lean-to's and a cat-slide's roof and of a bay's gable, degrees. */
 const LEAN_TO_PITCH_DEG = 20;
+const BAY_PITCH_DEG = 40;
+/** Thickness of a roof sheet with its battens, and how far a gable roof oversails its end walls. */
+const SHEET_M = 0.07;
+const VERGE_M = 0.25;
+/** A gable-end chimney: how far it stands out from the wall, and its width along the wall. */
+const END_CHIMNEY = { outM: 0.6, alongM: 1.1 } as const;
+/** How far behind a house its wash-house and privy stand, m from the back of the lean-to. */
+const WASH_HOUSE_BEHIND_M = 2.5;
+const PRIVY_BEHIND_M = 6;
+/** Height of the floor above the highest ground under the house. */
 export const FLOOR_ABOVE_GROUND_M = 0.3;
 /** The base boards reach this far below the lowest ground under the house. */
 export const BASE_BELOW_GROUND_M = 0.3;
@@ -117,7 +136,7 @@ export interface CountryHouse {
 }
 
 /** Generic unnamed houses (MOOD.md 2.5: nothing named until the old photographs are reviewed). */
-export const COUNTRY_HOUSES: readonly CountryHouse[] = [
+const DWELLINGS: readonly CountryHouse[] = [
   // The last houses of the town along the north road: villas nearest the town, a cottage further out.
   { id: 'north-1', kind: 'bayVilla', road: 'north-road', along: 14, side: -1, setback: 6, wall: 'cream', roof: 'redOxide', mirror: false, cluster: 'north' },
   { id: 'north-2', kind: 'squareVilla', road: 'north-road', along: 26, side: 1, setback: 6, wall: 'fawn', roof: 'iron', mirror: false, cluster: 'north' },
@@ -131,6 +150,20 @@ export const COUNTRY_HOUSES: readonly CountryHouse[] = [
   { id: 'homestead', kind: 'bayVilla', road: 'homestead-track', along: 50, side: -1, setback: 4, wall: 'cream', roof: 'redOxide', mirror: false, cluster: 'homestead' },
   { id: 'homestead-shed', kind: 'shed', road: 'homestead-track', along: 51, side: 1, setback: 5, wall: 'shedWall', roof: 'iron', mirror: false, cluster: 'homestead' },
 ];
+
+/** The wash-house and the privy behind a dwelling [A], [C]: placed from the dwelling's own row. */
+function outbuildingsOf(house: CountryHouse): CountryHouse[] {
+  const k = HOUSE_KINDS[house.kind];
+  if (!k.outbuildings) return [];
+  const back = house.setback + k.d + k.leanTo;
+  return [
+    { ...house, id: `${house.id}-wash-house`, kind: 'washHouse', along: house.along - k.w / 2 + HOUSE_KINDS.washHouse.w / 2, setback: back + WASH_HOUSE_BEHIND_M, wall: 'shedWall', roof: 'iron', mirror: false },
+    { ...house, id: `${house.id}-privy`, kind: 'privy', along: house.along + k.w / 2 - HOUSE_KINDS.privy.w / 2, setback: back + PRIVY_BEHIND_M, wall: 'shedWall', roof: 'iron', mirror: false },
+  ];
+}
+
+/** Every building: the dwellings and shed of the table, and each dwelling's wash-house and privy. */
+export const COUNTRY_HOUSES: readonly CountryHouse[] = DWELLINGS.flatMap((h) => [h, ...outbuildingsOf(h)]);
 
 export interface HousePlacement {
   x: number;
@@ -160,7 +193,7 @@ const toWorld = (at: HousePlacement, floor: number, p: P3): P3 => {
 export function houseFootprint(house: CountryHouse): [number, number][] {
   const k = HOUSE_KINDS[house.kind];
   const at = housePlacement(house);
-  const side = k.chimneys === 'gableEnd' ? 0.9 : 0;
+  const side = k.chimneys === 'gableEnd' ? END_CHIMNEY.outM + 0.06 : 0;
   const front = k.d / 2 + Math.max(k.verandah, k.bayOut);
   const back = -k.d / 2 - k.leanTo;
   const corners: P3[] = [
@@ -202,11 +235,9 @@ export interface HousePart {
   paint: PaintKey;
   /** Triangles in the house's own frame, three points each, wound to face outward. */
   tris: P3[];
-  /** True: too small to see from further than FINE_DETAIL_DISTANCE_M, and left out there. */
+  /** True: 4 to 6 cm across (glazing bars, sills). The caller leaves these out where they are under a pixel. */
   fine: boolean;
 }
-/** Glazing bars and fretwork are 4 to 6 cm wide: under a pixel past 45 m (the far-actor line of DRAW_RULES). */
-export const FINE_DETAIL_DISTANCE_M = 45;
 
 /** A convex solid from its corner points and faces (each face a convex polygon, any winding): triangles facing outward. */
 function solid(points: P3[], faces: number[][]): P3[] {
@@ -276,8 +307,8 @@ function hipRoof(y0: number, w: number, d: number, pitchDeg: number): P3[] {
 /** Height of a hip roof's ridge above its base. */
 export const hipRise = (w: number, d: number, pitchDeg: number): number => (Math.min(w, d) / 2) * Math.tan((pitchDeg * Math.PI) / 180);
 
-/** A roof sheet 7 cm thick between two points of an outline, pushed along an axis: it has an underside. */
-function sheet(a: [number, number], b: [number, number], axis: 'x' | 'z', from: number, to: number, thick = 0.07): P3[] {
+/** A roof sheet SHEET_M thick between two points of an outline, pushed along an axis: it has an underside. */
+function sheet(a: [number, number], b: [number, number], axis: 'x' | 'z', from: number, to: number, thick = SHEET_M): P3[] {
   return extrude([a, b, [b[0], b[1] - thick], [a[0], a[1] - thick]], axis, from, to);
 }
 
@@ -292,16 +323,19 @@ export function houseParts(house: CountryHouse, baseDepth: number): HousePart[] 
   const { w, d, stud } = k;
   const tan = Math.tan((k.pitchDeg * Math.PI) / 180);
   const leanTan = Math.tan((LEAN_TO_PITCH_DEG * Math.PI) / 180);
+  const bayTan = Math.tan((BAY_PITCH_DEG * Math.PI) / 180);
   const m = house.mirror ? -1 : 1;
   const front = d / 2;
   const back = -d / 2;
   const leanW = w * k.leanToWidth;
   const leanBackH = stud - k.leanTo * leanTan;
-
-  // Base boards under everything with a floor, then the walls.
   const floorBack = back - k.leanTo;
-  add('base', box(0, -baseDepth / 2, (front + back) / 2, w - 0.08, baseDepth, d - 0.08));
-  if (k.leanTo > 0) add('base', box(0, -baseDepth / 2, (back + floorBack) / 2, leanW - 0.08, baseDepth, k.leanTo));
+  /** Base boards from the floor down to below the lowest ground, under one floor-level part. */
+  const base = (cx: number, cz: number, sx: number, sz: number) => add('base', box(cx, -baseDepth / 2, cz, sx - 0.08, baseDepth, sz - 0.08));
+
+  // The walls, on their base boards.
+  base(0, 0, w, d);
+  if (k.leanTo > 0) base(0, (back + floorBack) / 2, leanW, k.leanTo + 0.08);
   add(house.wall, box(0, stud / 2, 0, w, stud, d));
 
   // A window or door on a wall: `out` is how far its face stands proud of the wall.
@@ -310,24 +344,24 @@ export function houseParts(house: CountryHouse, baseDepth: number): HousePart[] 
     face === 'front'
       ? box(u, y, frontZ + out - thick / 2, su, sy, thick)
       : box((face === 'right' ? 1 : -1) * (w / 2 + out - thick / 2), y, u, thick, sy, su);
-  // [A], [C], [D]: a double-hung sash, two panes over two. H-031: frame brown, sashes dark red.
+  // [A], [C]: a double-hung sash. H-031: frame and sill brown, sashes dark red. Two panes over two is ours.
+  const SASH_W = 0.95;
   const sashWindow = (face: Face, u: number, frontZ = front) => {
-    const ww = 0.95;
     const wh = stud > 3 ? 1.75 : 1.4;
     const y = (stud > 3 ? 0.85 : 0.8) + wh / 2;
-    add('frame', onWall(face, u, y, ww + 0.18, wh + 0.18, 0.05, 0.05, frontZ));
-    add('glass', onWall(face, u, y, ww, wh, 0.07, 0.04, frontZ));
-    add('sash', onWall(face, u, y, ww, 0.06, 0.09, 0.03, frontZ), true);
+    add('frame', onWall(face, u, y, SASH_W + 0.18, wh + 0.18, 0.05, 0.05, frontZ));
+    add('glass', onWall(face, u, y, SASH_W, wh, 0.07, 0.04, frontZ));
+    add('sash', onWall(face, u, y, SASH_W, 0.06, 0.09, 0.03, frontZ), true);
     add('sash', onWall(face, u, y, 0.045, wh, 0.09, 0.03, frontZ), true);
-    // H-031: frames and sills dark green or brown.
-    add('frame', onWall(face, u, y - wh / 2 - 0.12, ww + 0.26, 0.06, 0.12, 0.12, frontZ), true);
+    add('frame', onWall(face, u, y - wh / 2 - 0.12, SASH_W + 0.26, 0.06, 0.12, 0.12, frontZ), true);
   };
+  const frontWindowAt = w * 0.27;
 
   // The roof.
   const bayX = m * (w / 2 - k.bayW / 2);
   let ridgeY = stud;
   if (k.roof === 'gable') {
-    // The ridge runs along the longer side: across the front for a cottage [A], front to back for the shed.
+    // The ridge runs along the longer side: across the front for a cottage [A], front to back for a shed.
     const alongFront = w >= d;
     const half = (alongFront ? d : w) / 2;
     const run = (alongFront ? w : d) / 2;
@@ -337,16 +371,16 @@ export function houseParts(house: CountryHouse, baseDepth: number): HousePart[] 
     const eaveY = stud - k.eave * tan;
     // The gable ends are wall, not roof.
     add(house.wall, extrude([[-half, stud], [half, stud], [0, ridgeY]], axis, -run, run));
-    add(house.roof, sheet([0, ridgeY + 0.07], [half + k.eave, eaveY + 0.07], axis, -run - 0.25, run + 0.25));
+    add(house.roof, sheet([0, ridgeY + SHEET_M], [half + k.eave, eaveY + SHEET_M], axis, -run - VERGE_M, run + VERGE_M));
     if (alongFront && k.leanTo > 0) {
-      // [A], [B]: the cat-slide. The rear slope carries on over the lean-to at a lower pitch.
-      add(house.roof, sheet([0, ridgeY + 0.07], [-half, stud + 0.07], axis, -run - 0.25, run + 0.25));
-      add(house.roof, sheet([-half, stud + 0.07], [floorBack - k.eave, leanBackH - k.eave * leanTan + 0.07], axis, -run - 0.25, run + 0.25));
+      // [A]: the cat-slide. The rear slope carries on over the lean-to at a lower pitch.
+      add(house.roof, sheet([0, ridgeY + SHEET_M], [-half, stud + SHEET_M], axis, -run - VERGE_M, run + VERGE_M));
+      add(house.roof, sheet([-half, stud + SHEET_M], [floorBack - k.eave, leanBackH - k.eave * leanTan + SHEET_M], axis, -run - VERGE_M, run + VERGE_M));
     } else {
-      add(house.roof, sheet([0, ridgeY + 0.07], [-half - k.eave, eaveY + 0.07], axis, -run - 0.25, run + 0.25));
+      add(house.roof, sheet([0, ridgeY + SHEET_M], [-half - k.eave, eaveY + SHEET_M], axis, -run - VERGE_M, run + VERGE_M));
     }
   } else {
-    // [C]: a hip roof over the main body, with boxed eaves at the top of the wall.
+    // [C]: a hip roof over the main body. Boxed eaves at the top of the wall are ours.
     const rw = w + 2 * k.eave;
     const rd = d + 2 * k.eave;
     ridgeY = stud + hipRise(rw, rd, k.pitchDeg);
@@ -357,7 +391,7 @@ export function houseParts(house: CountryHouse, baseDepth: number): HousePart[] 
   if (k.leanTo > 0) {
     add(house.wall, extrude([[back, 0], [back, stud], [floorBack, leanBackH], [floorBack, 0]], 'x', -leanW / 2, leanW / 2));
     if (k.roof === 'hip') {
-      add(house.roof, sheet([back, stud + 0.07], [floorBack - 0.25, leanBackH - 0.25 * leanTan + 0.07], 'x', -leanW / 2 - 0.2, leanW / 2 + 0.2));
+      add(house.roof, sheet([back, stud + SHEET_M], [floorBack - VERGE_M, leanBackH - VERGE_M * leanTan + SHEET_M], 'x', -leanW / 2 - 0.2, leanW / 2 + 0.2));
     }
   }
 
@@ -366,18 +400,20 @@ export function houseParts(house: CountryHouse, baseDepth: number): HousePart[] 
   let verandahTo = w / 2;
   if (k.bayW > 0) {
     const bayFront = front + k.bayOut;
-    const bayRise = (k.bayW / 2) * Math.tan((40 * Math.PI) / 180);
-    const eaveY = stud - k.eave * Math.tan((40 * Math.PI) / 180);
+    const bayRise = (k.bayW / 2) * bayTan;
+    const eaveY = stud - k.eave * bayTan;
+    base(bayX, front + k.bayOut / 2, k.bayW, k.bayOut + 0.08);
     add(house.wall, box(bayX, stud / 2, front + k.bayOut / 2, k.bayW, stud, k.bayOut));
     add(house.wall, extrude([[bayX - k.bayW / 2, stud], [bayX + k.bayW / 2, stud], [bayX, stud + bayRise]], 'z', 0, bayFront));
     for (const s of [-1, 1]) {
       const eaveX = bayX + s * (k.bayW / 2 + k.eave);
-      add(house.roof, sheet([bayX, stud + bayRise + 0.07], [eaveX, eaveY + 0.07], 'z', 0, bayFront + 0.3));
-      // Bargeboards on the gable and a finial at its top.
-      add('trim', sheet([bayX, stud + bayRise + 0.05], [eaveX, eaveY + 0.05], 'z', bayFront + 0.3, bayFront + 0.35, 0.2), true);
+      // The sheet on the house's end side starts outside the main eave; the other one runs back into the main roof.
+      add(house.roof, sheet([bayX, stud + bayRise + SHEET_M], [eaveX, eaveY + SHEET_M], 'z', s === m ? front + k.eave : 0, bayFront + 0.3));
+      // Bargeboards on the gable and a finial at its top (ours).
+      add('trim', sheet([bayX, stud + bayRise + 0.05], [eaveX, eaveY + 0.05], 'z', bayFront + 0.3, bayFront + 0.35, 0.2));
     }
-    add('trim', box(bayX, stud + bayRise + 0.4, bayFront + 0.32, 0.07, 0.8, 0.07), true);
-    if (k.windows) {
+    add('trim', box(bayX, stud + bayRise + 0.4, bayFront + 0.32, 0.07, 0.8, 0.07));
+    if (k.front === 'house') {
       sashWindow('front', bayX - 0.75, bayFront);
       sashWindow('front', bayX + 0.75, bayFront);
     }
@@ -385,58 +421,71 @@ export function houseParts(house: CountryHouse, baseDepth: number): HousePart[] 
     else verandahFrom = bayX + k.bayW / 2;
   }
 
-  // [A], [C], [D]: the verandah across the front. Its roof starts below the eaves and curves down at the edge.
+  // [A], [C]: the verandah across the front. Its roof starts below the eaves and curves down at the edge.
   if (k.verandah > 0) {
     const v = k.verandah;
     const vw = verandahTo - verandahFrom;
     const vx = (verandahFrom + verandahTo) / 2;
     const y0 = stud - 0.3;
     const drop = 0.32;
-    const postTop = y0 - drop - 0.05;
-    add('deck', box(vx, -0.06, front + v / 2, vw, 0.12, v));
-    add('base', box(vx, -0.12 - (baseDepth - 0.12) / 2, front + v / 2, vw - 0.2, baseDepth - 0.12, v - 0.2));
+    const thick = 0.05;
     const mid = front + v * 0.6;
     const edge = front + v + 0.15;
-    add(house.roof, sheet([front, y0], [mid, y0 - drop * 0.3], 'x', verandahFrom - (k.bayW > 0 && m < 0 ? 0 : 0.15), verandahTo + (k.bayW > 0 && m > 0 ? 0 : 0.15), 0.05));
-    add(house.roof, sheet([mid, y0 - drop * 0.3], [edge, y0 - drop], 'x', verandahFrom - (k.bayW > 0 && m < 0 ? 0 : 0.15), verandahTo + (k.bayW > 0 && m > 0 ? 0 : 0.15), 0.05));
-    const posts = Math.max(2, Math.round(vw / 2.4) + 1);
-    for (let i = 0; i < posts; i++) {
-      const px = verandahFrom + 0.1 + ((vw - 0.2) * i) / (posts - 1);
-      add('trim', box(px, postTop / 2, front + v - 0.08, 0.1, postTop, 0.1));
-    }
-    // The fretwork frieze between the posts, as one pale band.
-    add('trim', box(vx, postTop - 0.11, front + v - 0.08, vw - 0.2, 0.2, 0.04), true);
+    const postZ = front + v - 0.08;
+    // The posts reach the underside of the roof where they stand, 1 cm into the sheet.
+    const roofAtPosts = y0 - drop * 0.3 - (drop * 0.7 * (postZ - mid)) / (edge - mid);
+    const postTop = roofAtPosts - thick + 0.01;
+    add('deck', box(vx, -0.06, front + v / 2, vw, 0.12, v));
+    add('base', box(vx, -0.12 - (baseDepth - 0.12) / 2, front + v / 2 - 0.02, vw - 0.2, baseDepth - 0.12, v - 0.04));
+    const endA = verandahFrom - (k.bayW > 0 && m < 0 ? 0 : 0.15);
+    const endB = verandahTo + (k.bayW > 0 && m > 0 ? 0 : 0.15);
+    add(house.roof, sheet([front, y0], [mid, y0 - drop * 0.3], 'x', endA, endB, thick));
+    add(house.roof, sheet([mid, y0 - drop * 0.3], [edge, y0 - drop], 'x', endA, endB, thick));
+    // [C]: 4 by 4 inch posts: one at each end, one each side of the door where there is room, none before a window.
+    const postXs = [verandahFrom + 0.1, verandahTo - 0.1];
+    for (const px of [-0.85, 0.85]) if (px > verandahFrom + 1 && px < verandahTo - 1) postXs.push(px);
+    for (const px of postXs) add('trim', box(px, postTop / 2, postZ, 0.1, postTop, 0.1));
+    // The fretwork frieze between the posts, as one pale band (ours).
+    add('trim', box(vx, postTop - 0.1, postZ, vw - 0.2, 0.2, 0.04));
+    // Steps from the verandah down to the path, as deep as the base boards.
+    const steps = Math.min(9, Math.ceil(baseDepth / 0.18));
+    for (let i = 1; i <= steps; i++) add('deck', box(0, -0.12 - i * 0.18 + 0.09, front + v + i * 0.28 - 0.14, 1.5, 0.18, 0.28));
   }
 
-  // The front door in the middle of the street front [A], [C], with a light over it on a villa.
-  if (k.windows) {
-    add('frame', onWall('front', 0, 1.06, 1.1, 2.12, 0.04, 0.04));
+  if (k.front === 'house') {
+    // The front door in the middle of the street front [A], [C]. The light over a villa's door is ours.
+    const light = stud > 3;
+    add('frame', onWall('front', 0, light ? 1.33 : 1.06, 1.1, light ? 2.66 : 2.12, 0.04, 0.04));
     add('door', onWall('front', 0, 1.0, 0.9, 2.0, 0.07, 0.05));
-    if (stud > 3) add('glass', onWall('front', 0, 2.36, 0.9, 0.42, 0.06, 0.04), true);
+    if (light) add('glass', onWall('front', 0, 2.33, 0.9, 0.46, 0.06, 0.04));
     // One window each side of the door; a bay takes the place of the one on its side.
-    for (const s of [-1, 1]) if (!(k.bayW > 0 && s === m)) sashWindow('front', s * w * 0.27);
-    // Side walls: one window on a cottage's free end, two on a villa's side.
+    for (const s of [-1, 1]) if (!(k.bayW > 0 && s === m)) sashWindow('front', s * frontWindowAt);
+    // Side walls: one window on a cottage's free end, two on a villa's side (ours).
     const sideAt = k.roof === 'hip' ? [-d * 0.22, d * 0.22] : [0];
     for (const face of ['left', 'right'] as const) {
       if (k.chimneys === 'gableEnd' && (face === 'right') === (m > 0)) continue;
       for (const u of sideAt) sashWindow(face, u);
     }
-  } else {
+  } else if (k.front === 'pair') {
     // The shed: a pair of doors in the front gable.
     add('deck', onWall('front', 0, 1.15, 2.6, 2.3, 0.04, 0.05));
+  } else {
+    add('deck', onWall('front', 0, 0.95, 0.75, 1.9, 0.04, 0.05));
   }
 
   // Chimneys.
   if (k.chimneys === 'gableEnd') {
     // [A]: an external brick chimney on a gable end, rising past the ridge.
     const top = ridgeY + 0.9;
-    add('brick', box(m * (w / 2 + 0.3), (top - baseDepth) / 2, 0, 0.6, top + baseDepth, 1.1));
-    add('brick', box(m * (w / 2 + 0.3), top + 0.05, 0, 0.72, 0.1, 1.22), true);
+    const cx = m * (w / 2 + END_CHIMNEY.outM / 2);
+    add('brick', box(cx, (top - baseDepth) / 2, 0, END_CHIMNEY.outM, top + baseDepth, END_CHIMNEY.alongM));
+    add('brick', box(cx, top + 0.05, 0, END_CHIMNEY.outM + 0.12, 0.1, END_CHIMNEY.alongM + 0.12));
   } else if (k.chimneys === 'inside') {
+    // Two brick chimneys through the roof (how many and where is ours).
     const top = ridgeY + 0.7;
     for (const s of [-1, 1]) {
       add('brick', box(s * w * 0.18, (stud + top) / 2, -d * 0.1, 0.55, top - stud, 0.55));
-      add('brick', box(s * w * 0.18, top + 0.05, -d * 0.1, 0.67, 0.1, 0.67), true);
+      add('brick', box(s * w * 0.18, top + 0.05, -d * 0.1, 0.67, 0.1, 0.67));
     }
   }
   return parts;

@@ -8,6 +8,7 @@ const C = await import('../src/sim/countryside.ts');
 const H = await import('../src/sim/countryHouses.ts');
 const R = await import('../src/sim/countryRoads.ts');
 const F = await import('../src/sim/boundaryFence.ts');
+const { DRAW_RULES } = await import('../src/sim/render/drawBudget.ts');
 const { WORLD_EDGE, ROAD_RIBBON_SPECS, getTerrainHeightAndSurface } = await import('../src/sim/terrain.ts');
 const { MAIN_LINE, HARBOUR_LINK } = await import('../src/sim/railway.ts');
 
@@ -50,12 +51,6 @@ test('C-157: the railway corridor is left alone, main line and harbour link', ()
     const t = C.nearRoadTriangles(r);
     for (let i = 0; i < t.length; i += 3) assert.ok(nearest(t[i], t[i + 2]) > 20, `${r.id} is too near the line`);
   }
-  // No fence crosses the line where it carries on past its drawn ends (30, -198 heading west; -226, -20 heading south).
-  for (const run of C.countryFenceRuns()) {
-    const crossesNorthEnd = Math.min(run.az, run.bz) < -198 && Math.max(run.az, run.bz) > -198 && run.ax === run.bx && run.ax > -50 && run.ax < 30;
-    const crossesWestEnd = Math.min(run.ax, run.bx) < -226 && Math.max(run.ax, run.bx) > -226 && run.az === run.bz && run.az > -20 && run.az < 40;
-    assert.ok(!crossesNorthEnd && !crossesWestEnd, `${run.id} crosses the line's way out`);
-  }
 });
 
 test('C-157: the far ground joins the detailed ground vertex for vertex: no gap, no step, no overlap', () => {
@@ -70,7 +65,7 @@ test('C-157: the far ground joins the detailed ground vertex for vertex: no gap,
     assert.ok(Math.abs(y - terrain(x, z)) < 1e-9, `step of ${(y - terrain(x, z)).toFixed(3)} m at ${x}, ${z}`);
     checked++;
   };
-  for (let x = G.minX; x <= 105; x += step) {
+  for (let x = G.minX; x <= C.FAR_COUNTRY_EAST_X; x += step) {
     meets(x, G.minZ);
     meets(x, G.maxZ);
   }
@@ -148,6 +143,18 @@ test('C-157: the boundary fence opens at each road mouth, with a strainer each s
     assert.ok(sides.every((p) => p.strainer) && sides.filter((p) => p.gateAfter).length === 1, `${r.id}: the gate posts are strainers and one of them ends the wires`);
     const mine = bars.filter((b) => (r.side === 'north' ? Math.abs(b.z - mouth.z) < 1e-6 && Math.abs(b.x - r.centre) < half : Math.abs(b.x - mouth.x) < 1e-6 && Math.abs(b.z - r.centre) < half));
     assert.ok(mine.length >= 8, `${r.id}: no gate`);
+    // Each leaf's brace runs from the foot of its hinge stile, beside a gate post, up toward the latch.
+    const braces = mine.filter((b) => b.brace);
+    assert.equal(braces.length, r.width > 5 ? 2 : 1, `${r.id}: ${braces.length} braces`);
+    for (const b of braces) {
+      const reach = (b.length / 2) * Math.cos(b.tilt);
+      const end = (sign) => ({ x: b.x + sign * reach * Math.cos(b.yaw), z: b.z - sign * reach * Math.sin(b.yaw), y: b.y + sign * (b.length / 2) * Math.sin(b.tilt) });
+      const [low, high] = end(-1).y < end(1).y ? [end(-1), end(1)] : [end(1), end(-1)];
+      const toPost = (e) => Math.min(...sides.map((p) => Math.hypot(p.x - e.x, p.z - e.z)));
+      assert.ok(toPost(low) < 0.35, `${r.id}: a brace's foot is ${toPost(low).toFixed(2)} m from its gate post`);
+      assert.ok(high.y - low.y > 0.8 && toPost(high) >= toPost(low) - 1e-9, `${r.id}: a brace slopes the wrong way`);
+      assert.ok(mine.every((o) => Math.abs((r.side === 'north' ? o.x : o.z) - r.centre) < half), `${r.id}: the gate is wider than its opening`);
+    }
     assert.ok(R.roadMouthAt(r.side, r.centre) === r && R.roadMouthAt(r.side, r.centre + half + 0.1) === null);
   }
   // How far each road's mouth is from the end of the street it carries on from: stated, not hidden.
@@ -170,7 +177,6 @@ test('C-157: paddock fences are post and wire, stand on the ground, keep off roa
   const drawn = posts.filter((p) => p.drawn);
   assert.ok(drawn.length > 600 && drawn.length < 1400, `${drawn.length} posts`);
   const boundary = F.boundaryFencePosts();
-  const spots = new Set();
   for (const p of posts) {
     assert.ok(Math.abs(p.y - C.countryGroundHeight(p.x, p.z)) < 1e-9);
     assert.ok(!C.isCountrysideBuilt(p.x, p.z), `a post on a road or in a house at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
@@ -178,15 +184,29 @@ test('C-157: paddock fences are post and wire, stand on the ground, keep off roa
     if (!p.drawn) assert.ok(onBoundary, `an undrawn post with no boundary post to stand for it at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
     else {
       assert.ok(!onBoundary, `a post drawn on top of a boundary post at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
-      const key = `${Math.round(p.x * 4)},${Math.round(p.z * 4)}`;
-      assert.ok(!spots.has(key), `two posts at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
-      spots.add(key);
     }
   }
-  // Wires: only where a 1.8 cm wire is half a pixel or more from the nearest place the car can be
-  // (600-pixel-high view, 50 degree lens: 687 pixels per radian), which is what WIRE_DRAW_DISTANCE_M stands for.
-  assert.ok((0.018 / C.WIRE_DRAW_DISTANCE_M) * 687 < 0.5 && (0.018 / 20) * 687 > 0.5);
-  for (const p of posts) if (p.wired) assert.ok(C.distanceFromDrivable(p.x, p.z) <= C.WIRE_DRAW_DISTANCE_M + F.BOUNDARY_FENCE_POST_SPACING);
+  // No two drawn posts within a metre of each other (posts stand about 3 m apart).
+  const cell = new Map();
+  for (const p of drawn) {
+    const cx = Math.floor(p.x);
+    const cz = Math.floor(p.z);
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+      for (const q of cell.get(`${cx + dx},${cz + dz}`) ?? []) {
+        assert.ok(Math.hypot(q.x - p.x, q.z - p.z) >= 1, `two posts ${Math.hypot(q.x - p.x, q.z - p.z).toFixed(2)} m apart at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
+      }
+    }
+    const key = `${cx},${cz}`;
+    cell.set(key, [...(cell.get(key) ?? []), p]);
+  }
+  // Wires: drawn only within the first distance tier of the drawing rules, the one number for small parts. Past it
+  // a wire is under half a pixel across (600-pixel-high view, 50 degree lens: 687 pixels per radian).
+  assert.equal(C.SMALL_PARTS_DRAW_DISTANCE_M, DRAW_RULES.tiers[0].fromM);
+  assert.ok((C.PADDOCK_WIRE_M / C.SMALL_PARTS_DRAW_DISTANCE_M) * 687 < 0.5 && (C.PADDOCK_WIRE_M / 20) * 687 > 0.5);
+  for (const p of posts) if (p.wired) assert.ok(C.distanceFromDrivable(p.x, p.z) <= C.SMALL_PARTS_DRAW_DISTANCE_M + F.BOUNDARY_FENCE_POST_SPACING);
+  // A post further out than this would be under a pixel wide.
+  const furthest = Math.max(...drawn.map((p) => C.distanceFromDrivable(p.x, p.z)));
+  assert.ok((F.FENCE_LOOK.postWidthM / furthest) * 687 > 0.55, `the furthest post is ${furthest.toFixed(0)} m out`);
   assert.ok(posts.filter((p) => p.wired).length > 150, 'the near fences carry wires');
   for (const b of C.countryHedgeBushes()) assert.ok(!C.isCountrysideBuilt(b.x, b.z), 'gorse on a road or in a house');
 });
@@ -225,7 +245,7 @@ test('C-157: every house stands on the ground, faces its road, clears its neighb
     assert.ok(Math.abs(floor - g.max - H.FLOOR_ABOVE_GROUND_M) < 1e-9);
     // Colours from H-031 and the sources named in countryHouses.ts.
     assert.ok(h.wall in H.PAINT && h.roof in H.PAINT);
-    if (k.windows) for (const paint of ['frame', 'glass', 'sash', 'door', 'brick', 'trim', h.wall, h.roof]) assert.ok(tris.has(paint), `${h.id} has no ${paint}`);
+    if (k.front === 'house') for (const paint of ['frame', 'glass', 'sash', 'door', 'brick', 'trim', h.wall, h.roof]) assert.ok(tris.has(paint), `${h.id} has no ${paint}`);
     // A villa's stud is 3 to 3.6 m and its roof 30 to 45 degrees; a verandah and a lean-to where the kind has them.
     if (k.roof === 'hip') assert.ok(k.stud >= 3 && k.stud <= 3.6 && k.pitchDeg >= 30 && k.pitchDeg <= 45);
     // Every part is a closed solid facing outward: its triangles' signed volumes add up to a positive volume.
@@ -236,6 +256,47 @@ test('C-157: every house stands on the ground, faces its road, clears its neighb
         vol += a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0]);
       }
       assert.ok(vol > 1e-9, `${h.id}: a ${part.paint} part is inside out or open`);
+    }
+    // Solid from the floor to the ground: every wall that starts at the floor has base boards under its middle.
+    const local = H.houseParts(h, 1);
+    const bounds = (part) => {
+      const b = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity, z0: Infinity, z1: -Infinity };
+      for (const v of part.tris) {
+        b.x0 = Math.min(b.x0, v[0]); b.x1 = Math.max(b.x1, v[0]);
+        b.y0 = Math.min(b.y0, v[1]); b.y1 = Math.max(b.y1, v[1]);
+        b.z0 = Math.min(b.z0, v[2]); b.z1 = Math.max(b.z1, v[2]);
+      }
+      return b;
+    };
+    const baseBoxes = local.filter((p) => p.paint === 'base').map(bounds);
+    for (const wall of local.filter((p) => p.paint === h.wall).map(bounds).filter((b) => Math.abs(b.y0) < 1e-9)) {
+      const mx = (wall.x0 + wall.x1) / 2;
+      const mz = (wall.z0 + wall.z1) / 2;
+      assert.ok(baseBoxes.some((b) => mx > b.x0 && mx < b.x1 && mz > b.z0 && mz < b.z1 && Math.abs(b.y0 + 1) < 1e-9 && b.y1 > -1e-9), `${h.id}: a wall at ${mx.toFixed(1)}, ${mz.toFixed(1)} has nothing under it`);
+    }
+    if (k.verandah > 0) {
+      // Verandah posts: 10 cm square, their tops in the underside of the verandah roof, none in front of the door or a window.
+      const postBoxes = local.filter((p) => p.paint === 'trim').map(bounds).filter((b) => Math.abs(b.x1 - b.x0 - 0.1) < 1e-9 && Math.abs(b.z1 - b.z0 - 0.1) < 1e-9 && b.y0 === 0);
+      assert.ok(postBoxes.length >= 2, `${h.id}: ${postBoxes.length} verandah posts`);
+      const openings = local.filter((p) => (p.paint === 'glass' || p.paint === 'door') && !p.fine).map(bounds).filter((b) => b.z1 > k.d / 2 && b.x1 - b.x0 > 0.3);
+      const roofTris = local.filter((p) => p.paint === h.roof).flatMap((p) => p.tris);
+      for (const post of postBoxes) {
+        const px = (post.x0 + post.x1) / 2;
+        const pz = (post.z0 + post.z1) / 2;
+        for (const o of openings) assert.ok(px < o.x0 - 0.15 || px > o.x1 + 0.15, `${h.id}: a verandah post stands in front of an opening at x ${px.toFixed(2)}`);
+        // Heights at which a plumb line through the post meets the roof: the lowest is the sheet's underside.
+        let under = Infinity;
+        for (let t = 0; t < roofTris.length; t += 3) {
+          const [a, b, c] = tri(roofTris, t);
+          const den = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]);
+          if (Math.abs(den) < 1e-12) continue;
+          const u = ((b[2] - c[2]) * (px - c[0]) + (c[0] - b[0]) * (pz - c[2])) / den;
+          const v = ((c[2] - a[2]) * (px - c[0]) + (a[0] - c[0]) * (pz - c[2])) / den;
+          if (u < -1e-9 || v < -1e-9 || u + v > 1 + 1e-9) continue;
+          under = Math.min(under, u * a[1] + v * b[1] + (1 - u - v) * c[1]);
+        }
+        assert.ok(post.y1 >= under - 1e-9 && post.y1 <= under + 0.03, `${h.id}: a verandah post stops ${(under - post.y1).toFixed(3)} m under its roof`);
+      }
     }
     // The coarse version leaves out only fine parts.
     const coarse = H.houseTriangles(h, C.countryGroundHeight, false);

@@ -4,9 +4,11 @@ import {
   BOUNDARY_FENCE_OFFSET,
   BOUNDARY_FENCE_POST_SPACING,
   BOUNDARY_FENCE_WIRE_HEIGHTS,
+  FENCE_LOOK,
 } from './boundaryFence';
-import { COUNTRY_HOUSES, FINE_DETAIL_DISTANCE_M, PAINT, PaintKey, houseClusters, houseFootprint, houseTriangles } from './countryHouses';
+import { COUNTRY_HOUSES, PAINT, PaintKey, houseClusters, houseFootprint, houseTriangles } from './countryHouses';
 import { COUNTRY_ROADS, CountryRoad, RoadKind, gateHalfWidth, pointOnRoad } from './countryRoads';
+import { DRAW_RULES } from './render/drawBudget';
 import { WORLD_EDGE, getTerrainHeightAndSurface } from './terrain';
 
 // C-157 (Gilles, 24 Dec 2026: "The city is rather small and boxed in right now"): what lies beyond the boundary
@@ -30,13 +32,18 @@ export const GROUND_MESH_STEP_M = 2;
 /** How far the far ground reaches past the detailed ground. Fog (FogExp2 0.0042) hides it well before the end. */
 export const FAR_COUNTRY_REACH_M = 480;
 /** East of this the land is the harbour seawall and the sea; the far ground ends here and dips under the water. */
-const FAR_COUNTRY_EAST_X = 105;
+export const FAR_COUNTRY_EAST_X = 105;
 const COAST_Y = -2.2;
 /** The downs: the far ground rises this much over this distance from the detailed ground, so it shows over the brow north of the town. */
 const FAR_RISE_M = 30;
 const FAR_RISE_OVER_M = 300;
-/** Fence wires are 1.8 cm thick: under half a pixel past 45 m (the far-actor line of DRAW_RULES). */
-export const WIRE_DRAW_DISTANCE_M = 45;
+/**
+ * Where things a few centimetres across stop being drawn: the first distance tier of DRAW_RULES (TECHNICAL 4.1).
+ * It holds for fence wires (PADDOCK_WIRE_M thick) and for a window's glazing bars and sill.
+ */
+export const SMALL_PARTS_DRAW_DISTANCE_M = DRAW_RULES.tiers[0].fromM;
+/** Thickness of a paddock fence wire as drawn: thicker than the real 4 mm so that it shows at all. */
+export const PADDOCK_WIRE_M = 0.022;
 
 const G = GROUND_MESH;
 const FENCE_W = WORLD_EDGE.minX - BOUNDARY_FENCE_OFFSET;
@@ -49,8 +56,8 @@ const BACK_N = G.minZ + BACK_INSET_M;
 const BACK_S = G.maxZ - BACK_INSET_M;
 /** Fences stop short of the seawall, as the boundary fence does. */
 const FENCE_EAST_END_X = BOUNDARY_FENCE_EAST_END_X - 4;
-/** Road-side fences carry on this far past the back fence, across the far ground. */
-const ROAD_FENCE_FAR_M = 170;
+/** Road-side fences carry on this far past the back fence, across the far ground: further out a post is under a pixel wide. */
+const ROAD_FENCE_FAR_M = 60;
 
 type P3 = [number, number, number];
 type Track = <T extends { dispose: () => void }>(item: T) => T;
@@ -334,9 +341,10 @@ function cutAtRoads(id: string, side: CountryRoad['side'], fixed: number, from: 
         : { id: `${id}-${runs.length + 1}`, ax: fixed, az: start, bx: fixed, bz: end, sharesFirstPost: false }
     );
   };
+  // A run ends one post spacing short of the road-side fence, which owns the post on its own line there.
   for (const r of cuts) {
-    push(r.centre - gateHalfWidth(r));
-    start = r.centre + gateHalfWidth(r);
+    push(r.centre - gateHalfWidth(r) - BOUNDARY_FENCE_POST_SPACING);
+    start = r.centre + gateHalfWidth(r) + BOUNDARY_FENCE_POST_SPACING;
   }
   push(to);
   return runs;
@@ -396,7 +404,7 @@ export function countryFencePosts(): CountryPost[] {
         z,
         y: countryGroundHeight(x, z),
         drawn: !(i === 0 && run.sharesFirstPost),
-        wired: i < n && distanceFromDrivable(mx, mz) <= WIRE_DRAW_DISTANCE_M,
+        wired: i < n && distanceFromDrivable(mx, mz) <= SMALL_PARTS_DRAW_DISTANCE_M,
         last: i === n,
         twist: rand() * 0.3,
       });
@@ -423,7 +431,8 @@ export const COUNTRY_HEDGES: readonly HedgeRun[] = [
   { id: 'inland-road-north', road: 'inland-road', side: -1, from: 22, to: 37 },
   { id: 'inland-road-far', road: 'inland-road', side: 1, from: 70, to: 125 },
 ];
-const HEDGE_BEHIND_FENCE_M = 1.1;
+/** The middle of a hedge is this far behind the road-side fence, so the fence stands clear in front of it. */
+const HEDGE_BEHIND_FENCE_M = 1.6;
 
 export interface HedgeBush {
   x: number;
@@ -458,17 +467,22 @@ export function countryHedgeBushes(): HedgeBush[] {
 }
 
 export interface GateBar {
-  /** Centre, length, height and thickness of one timber of a gate; `alongX` says which way the gate lies; `tilt` is the brace's slope. */
+  /**
+   * Centre, length, height and thickness of one timber of a gate. The timber's length lies along
+   * (cos yaw, 0, -sin yaw), lifted by `tilt` (the brace's slope; 0 for the rest). `brace` marks the brace.
+   */
   x: number;
   y: number;
   z: number;
   length: number;
   height: number;
   thick: number;
-  alongX: boolean;
+  yaw: number;
   tilt: number;
+  brace: boolean;
 }
 const GATE_BAR_HEIGHTS = [0.25, 0.47, 0.69, 0.91, 1.13] as const;
+const GATE_MID_HEIGHT = GATE_BAR_HEIGHTS[2];
 
 /**
  * A five-bar timber gate across each road's mouth, hung on the boundary fence's two strainers (MOOD.md section 3).
@@ -481,19 +495,21 @@ export function countryGateBars(): GateBar[] {
     const leaves = road.width > 5 ? 2 : 1;
     const leafLen = (2 * half - 0.2) / leaves;
     const alongX = road.side === 'north';
+    // A timber's length runs toward greater x on a north road and toward greater z on a west road.
+    const yaw = alongX ? 0 : -Math.PI / 2;
     for (let l = 0; l < leaves; l++) {
       const mid = -half + 0.1 + leafLen * (l + 0.5);
       const c = pointOnRoad(road, BOUNDARY_FENCE_OFFSET, 0, mid);
       const y = countryGroundHeight(c.x, c.z);
-      const put = (offset: number, yy: number, length: number, height: number, thick: number, tilt = 0) =>
-        bars.push({ x: c.x + (alongX ? offset : 0), y: y + yy, z: c.z + (alongX ? 0 : offset), length, height, thick, alongX, tilt });
+      const put = (offset: number, yy: number, length: number, height: number, thick: number, tilt = 0, brace = false) =>
+        bars.push({ x: c.x + (alongX ? offset : 0), y: y + yy, z: c.z + (alongX ? 0 : offset), length, height, thick, yaw, tilt, brace });
       for (const h of GATE_BAR_HEIGHTS) put(0, h, leafLen - 0.04, 0.09, 0.03);
-      put(-leafLen / 2 + 0.05, 0.69, 0.09, 1.0, 0.05);
-      put(leafLen / 2 - 0.05, 0.69, 0.09, 1.0, 0.05);
+      put(-leafLen / 2 + 0.05, GATE_MID_HEIGHT, 0.09, 1.0, 0.05);
+      put(leafLen / 2 - 0.05, GATE_MID_HEIGHT, 0.09, 1.0, 0.05);
       // The brace runs from the foot of the hinge stile to the top of the latch stile.
       const rise = GATE_BAR_HEIGHTS[4] - GATE_BAR_HEIGHTS[0];
       const hingeAtLow = leaves === 1 || l === 0;
-      put(0, 0.69, Math.hypot(leafLen - 0.2, rise), 0.07, 0.025, (hingeAtLow ? 1 : -1) * Math.atan2(rise, leafLen - 0.2));
+      put(0, GATE_MID_HEIGHT, Math.hypot(leafLen - 0.2, rise), 0.07, 0.025, (hingeAtLow ? 1 : -1) * Math.atan2(rise, leafLen - 0.2), true);
     }
   }
   return bars;
@@ -511,8 +527,6 @@ const FIELD_COLOURS: Record<FieldKind, number> = {
 };
 const ROAD_COLOURS: Record<RoadKind, number> = { gravel: FIELD_COLOURS.road, earth: 0x6b5a44 };
 const GORSE_COLOUR = 0x47522e;
-const POST_COLOUR = 0x6f5d48;
-const WIRE_COLOUR = 0x8d908a;
 const GATE_COLOUR = 0x8b7c66;
 /** Paints that are big enough to throw a shadow worth drawing. */
 const SHADOW_PAINTS: readonly PaintKey[] = ['cream', 'darkCream', 'fawn', 'paleGreen', 'shedWall', 'redOxide', 'iron'];
@@ -588,11 +602,13 @@ function buildFences(track: Track): THREE.Group {
   const group = new THREE.Group();
   group.name = 'paddock-fences';
   const posts = countryFencePosts();
-  const postMat = track(new THREE.MeshStandardMaterial({ color: POST_COLOUR, roughness: 0.96 }));
-  const wireMat = track(new THREE.MeshStandardMaterial({ color: WIRE_COLOUR, roughness: 0.45, metalness: 0.4 }));
-  const postGeo = track(new THREE.BoxGeometry(0.12, 1.32, 0.1));
+  // The same posts and wire as the boundary fence (FENCE_LOOK): one look for every fence of the countryside.
+  const L = FENCE_LOOK;
+  const postMat = track(new THREE.MeshStandardMaterial({ color: L.postColour, roughness: L.postRoughness }));
+  const wireMat = track(new THREE.MeshStandardMaterial({ color: L.wireColour, roughness: L.wireRoughness, metalness: L.wireMetalness }));
+  const postGeo = track(new THREE.BoxGeometry(L.postWidthM, L.postTopM + L.postBuriedM, L.postDepthM));
   // A three-sided wire, 1 m long along x: half the triangles of a box, and nobody can tell at 2 cm.
-  const wireGeo = track(new THREE.CylinderGeometry(0.011, 0.011, 1, 3, 1, true));
+  const wireGeo = track(new THREE.CylinderGeometry(PADDOCK_WIRE_M / 2, PADDOCK_WIRE_M / 2, 1, 3, 1, true));
   wireGeo.rotateZ(Math.PI / 2);
   const postInst = new THREE.InstancedMesh(postGeo, postMat, posts.filter((p) => p.drawn).length);
   postInst.name = 'paddock-fence-posts';
@@ -604,7 +620,7 @@ function buildFences(track: Track): THREE.Group {
   let drawn = 0;
   posts.forEach((p, i) => {
     if (p.drawn) {
-      dummy.position.set(p.x, p.y + 0.46, p.z);
+      dummy.position.set(p.x, p.y + (L.postTopM - L.postBuriedM) / 2, p.z);
       dummy.rotation.set(0, p.twist, 0);
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
@@ -619,7 +635,7 @@ function buildFences(track: Track): THREE.Group {
     for (const h of BOUNDARY_FENCE_WIRE_HEIGHTS) {
       const ya = p.y + h;
       const yb = b.y + h;
-      dummy.position.set((p.x + b.x) / 2, (ya + yb) / 2 - 0.012, (p.z + b.z) / 2);
+      dummy.position.set((p.x + b.x) / 2, (ya + yb) / 2 - L.wireDropM, (p.z + b.z) / 2);
       dummy.rotation.set(0, yaw, Math.atan2(yb - ya, flat));
       dummy.scale.set(Math.hypot(flat, yb - ya), 1, 1);
       dummy.updateMatrix();
@@ -662,8 +678,8 @@ function buildGates(track: Track): THREE.InstancedMesh {
   const dummy = new THREE.Object3D();
   bars.forEach((b, i) => {
     dummy.position.set(b.x, b.y, b.z);
-    // Euler XYZ: the tilt (about z) is applied first, then the quarter turn that lays the gate along z.
-    dummy.rotation.set(0, b.alongX ? 0 : Math.PI / 2, b.tilt);
+    // Euler XYZ: the tilt (about z) is applied first, then the turn about y that lays the timber along its gate.
+    dummy.rotation.set(0, b.yaw, b.tilt);
     dummy.scale.set(b.length, b.height, b.thick);
     dummy.updateMatrix();
     inst.setMatrixAt(i, dummy.matrix);
@@ -681,7 +697,7 @@ function buildHouses(track: Track): THREE.Group {
     for (const house of COUNTRY_HOUSES.filter((h) => h.cluster === cluster)) {
       const c = houseFootprint(house);
       const nearest = Math.min(...c.map((p) => distanceFromDrivable(p[0], p[1])));
-      for (const [paint, positions] of houseTriangles(house, countryGroundHeight, nearest <= FINE_DETAIL_DISTANCE_M)) {
+      for (const [paint, positions] of houseTriangles(house, countryGroundHeight, nearest <= SMALL_PARTS_DRAW_DISTANCE_M)) {
         const list = byPaint.get(paint);
         if (list) for (const v of positions) list.push(v);
         else byPaint.set(paint, [...positions]);

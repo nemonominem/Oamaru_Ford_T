@@ -4774,11 +4774,6 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   scatterTussockRegion(-46, 80, -142, -80, 16);
   // Western Severn Street hills & outer paddocks
   scatterTussockRegion(-216, -166, -148, 198, 22);
-  // C-157: no clumps on the country roads or under the houses beyond the fence (taken out afterwards, so the
-  // seeded scatter everywhere else stays exactly as it was).
-  for (let k = tuftCoords.length - 1; k >= 0; k--) {
-    if (isCountrysideBuilt(tuftCoords[k][0], tuftCoords[k][1])) tuftCoords.splice(k, 1);
-  }
 
   // Build a multi-blade fanned tussock grass clump (5 slender curved blades — no pyramids!)
   const bladePositions: number[] = [];
@@ -4819,6 +4814,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   );
   if (tuftCoords.length > 0) {
     const tuftInst = new THREE.InstancedMesh(tuftGeo, tuftMat, tuftCoords.length);
+    // C-157: a clump on a country road or under a house beyond the fence is not drawn. Its turn and size are
+    // still drawn from the seed, so every other clump on the map is exactly as it was.
+    let tuftsDrawn = 0;
     tuftCoords.forEach(([tx, tz], i) => {
       const ty = getRenderedGroundHeight(tx, tz);
       dummy.position.set(tx, ty - 0.01, tz);
@@ -4826,10 +4824,12 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       const sx = 0.84 + nextTuftRand() * 0.36;
       const sy = 0.78 + nextTuftRand() * 0.42;
       const sz = 0.84 + nextTuftRand() * 0.36;
+      if (isCountrysideBuilt(tx, tz)) return;
       dummy.scale.set(sx, sy, sz);
       dummy.updateMatrix();
-      tuftInst.setMatrixAt(i, dummy.matrix);
+      tuftInst.setMatrixAt(tuftsDrawn++, dummy.matrix);
     });
+    tuftInst.count = tuftsDrawn;
     tuftInst.computeBoundingSphere();
     group.add(tuftInst);
   }
