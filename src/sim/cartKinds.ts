@@ -1,5 +1,5 @@
 /**
- * The horse-drawn carts of the town (C-140): one row per kind. HISTORY.md H-087 says what is documented and what is
+ * The horse-drawn carts of the town (C-140): one row per kind. HISTORY.md H-084 says what is documented and what is
  * inferred for each of them.
  *
  *   CART_KINDS (this file)  ->  cartGeometry.ts (rows to triangles)  ->  cartBodies.ts (three.js meshes)

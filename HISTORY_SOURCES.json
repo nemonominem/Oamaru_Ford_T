@@ -1,12 +1,12 @@
 {
   "about": "Generated from HISTORY.md by tools/build_history_sources.py. Do not edit by hand: edit HISTORY.md and rerun. One record per finding, sources split and linked, for the source log and the future freeze-and-point history cards (HISTORY_CARDS.json).",
-  "count": 78,
+  "count": 79,
   "summary": {
     "by_status": {
       "partly": 1,
       "refuted": 4,
       "unverified": 6,
-      "verified": 67
+      "verified": 68
     },
     "sources_needing_a_link": [
       "H-001: Wikipedia, Trams in New Zealand (Oamaru not listed; 1914 systems: Auckland, Wellington, Christchurch, Dunedin, Invercargill, Napier, Whanganui, Gisborne)",
@@ -93,7 +93,8 @@
       "H-081: The Plains Vintage Railway, Freight wagons (LA 13498: \"Coal and Lime to Timber, Wool Bales\")",
       "H-082: Te Ara, photograph 18550 \"Loading a railway wagon\" (c.1920, Addington insulated wagons)",
       "H-082: Culture Waitaki 101477 (Wool industry, Railway in North Otago, early 1900s). Papers Past texts read through the DigitalNZ API, 19 Dec 2026",
-      "H-083: makers' listings of crosswise (1913-25) and lengthwise (1911-13) reproduction boards"
+      "H-083: makers' listings of crosswise (1913-25) and lengthwise (1911-13) reproduction boards",
+      "H-084: Wikipedia, Float (horse-drawn)"
     ]
   },
   "findings": [
@@ -2517,6 +2518,79 @@
           "links": [],
           "findings": [],
           "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-084",
+      "domain": "9. Vehicles and the Ford T",
+      "topic": "Horse vehicles",
+      "claim": "What a milk cart, a baker's cart, a carrier's dray and a brewer's dray looked like",
+      "status": "verified (photographs and museum objects of the types); unverified (any particular Oamaru cart, its colours and lettering in 1914)",
+      "status_class": "verified",
+      "detail": "Milk: in a Horowhenua photograph (undated, print with driver blurred by movement) the driver stands among large milk cans on a sprung two-wheeled cart with tall light wheels. The town milk float of the period elsewhere in the Empire is the same idea with a low floor: the axle is cranked under the floor so that tall wheels can be kept, the back is open, and milk is measured out of large churns (some with a tap) into the customer's jug. A preserved English float built to that pattern (made 1952, so late) is 347 cm long, 178 cm wide and 158 cm high with wheels of about 1.3 m, yellow with maroon and black boards lettered in gold, PURE NEW MILK across the front, two tapering churns with taps at the back, splash boards and a rear step. Baker: a New Zealand photograph (J. E. Huntley, Baker, catalogued 1920-39) shows a shut box body on two tall wheels, sides leaning outwards, double doors with a slatted vent behind, a slightly rounded roof with an iron rail, a wicker basket on it, and the driver sitting on the roof's front edge. Brewery: a photograph of Speight's fleet in Dunedin (undated, horse-drawn) shows one-horse two-wheeled drays and four-wheeled lorries with large casks standing on end on an open deck behind an iron rail, pale heavy wheels, no high sides. Dray: a New Zealand tip dray at MOTAT is a flat platform with shallow sides on one axle, first painted blue with red wheels, black ironwork. Not seen this session because the sites ask for a human check: the Karori milkman (natlib 22715532, 191-?), Jamieson's baker's cart in Oamaru (Culture Waitaki 101110, 1920) and Papers Past",
+      "sources": [
+        {
+          "label": "Kete Horowhenua, \"Cart with milk cans\" (Horowhenua Historical Society), https://horowhenua.kete.net.nz/item/9d26392f-519e-4512-bbb5-01b815bec0b4",
+          "type": "other",
+          "links": [
+            "https://horowhenua.kete.net.nz/item/9d26392f-519e-4512-bbb5-01b815bec0b4"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Food Museum (Suffolk) STMEA:1988-34, https://foodmuseum.org.uk/ehive/67544/",
+          "type": "other",
+          "links": [
+            "https://foodmuseum.org.uk/ehive/67544/"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Wikipedia, Float (horse-drawn)",
+          "type": "encyclopedia (secondary)",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "1900s.org.uk, milk deliveries",
+          "type": "other",
+          "links": [
+            "https://1900s.org"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Manawatu Heritage 2017P_2006-42_021036, https://manawatuheritage.pncc.govt.nz/item/e1a50da2-c0f5-445f-85e3-ddde2cd9b3c7",
+          "type": "heritage register",
+          "links": [
+            "https://manawatuheritage.pncc.govt.nz/item/e1a50da2-c0f5-445f-85e3-ddde2cd9b3c7"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Te Ara, photograph 23453 \"Beer carts\", https://teara.govt.nz/en/photograph/23453/beer-carts",
+          "type": "archive photo or record",
+          "links": [
+            "https://teara.govt.nz/en/photograph/23453/beer-carts"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "MOTAT 1964.32, https://collection.motat.nz/objects/512/cart-tip-dray (text only). Checked 24 Dec 2026",
+          "type": "other",
+          "links": [
+            "https://collection.motat.nz/objects/512/cart-tip-dray"
+          ],
+          "findings": [],
+          "needs_link": false
         }
       ],
       "duplicate_id": false
