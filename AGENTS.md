@@ -59,6 +59,7 @@ Each `.md` file has one clear responsibility. Keep them synchronized whenever fe
   - `errands.ts`, `achievements.ts`, `passengers.ts`, `historicalBuildings.ts`: 4 Pre-Race chauffeur errands + `localStorage` records, 6 heritage milestone badges, 5 interactive passengers (`allowedInRace` sheep exclusivity enforced across all boarding paths) + Mechanic Arthur's 6-step lesson, and 20 clickable heritage plaques.
   - `climate.ts`: Southern Hemisphere (`45.1°S`) daylight, temperature, and seasonal weather probabilities.
   - `engineVoice.ts` (C-097): the Model T's engine, gear whine and bulb horn as loops computed from numbers (`ENGINE_LAYERS`, `BULB_HORN_SQUEEZES`), measured by `tests/engineVoice.test.mjs` and the smoke test.
+  - `streetSounds.ts` & `streetSoundSynth.ts` (C-097, C-059): hooves on the horses' own gait phase, iron tyres by road surface, bells, dogs and a town background by hour, weekday and place, all from one table (`STREET_SOUNDS`, `BACKGROUND`), at most `VOICE_LIMIT` at once, the loudest first. New street sounds are a row there, never a timer in `audio.ts`. `soundSynth.ts` holds the shared generators.
   - `audio.ts` & `streetVoices.ts`: Procedural crank, hooves, gulls, harbour wash, expressive multi-syllable sheep bleat synthesis, kiwi call, barrel thumps, spatial bagpipes (silenced immediately when `piperDown`), master-bus `AnalyserNode` + `speechLog` QA telemetry, and mode-aware local-accent street speech.
 
 ---

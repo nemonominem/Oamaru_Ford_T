@@ -15,8 +15,9 @@
 // Target (MOOD.md section 2.0, "Sound target", measured from Gilles's reference videos): main tone near 120 Hz at
 // cruise, about 40% of the energy in 500-2000 Hz, a soft firing pulse. tests/engineVoice.test.mjs holds the numbers.
 
-/** Buffers are rendered at this rate: nothing in them lies above 8 kHz, and it halves their size. */
-export const VOICE_SAMPLE_RATE = 24000;
+import { mulberry, resonate, scaleToRms, VOICE_SAMPLE_RATE, type Resonance } from './soundSynth';
+
+export { VOICE_SAMPLE_RATE };
 
 /** One cylinder fires every half turn: four per two turns (one engine cycle), in the Ford's order 1-2-4-3. */
 const FIRINGS_PER_CYCLE = 4;
@@ -41,8 +42,6 @@ export const ENGINE_LAYERS: readonly EngineLayerSpec[] = [
   { rpm: 1700, cycles: 32, lope: 0.2, mechanism: 1.4 },
 ];
 
-/** Resonances as [centre Hz, Q, level]. */
-type Resonance = readonly [number, number, number];
 /** Exhaust pipe and muffler: the body of the note sits at 120 Hz. */
 const EXHAUST_RESONANCES: readonly Resonance[] = [
   [62, 1.6, 0.12],
@@ -64,57 +63,6 @@ const MECHANISM_RESONANCES: readonly Resonance[] = [
  * meshes. (21 against 33 gives the 2.75:1 low gear, 30 against 24 the 4:1 reverse.)
  */
 export const HELD_DRUM_TEETH: Readonly<Record<string, number>> = { LOW: 21, REV: 30 };
-
-/** Small seeded generator: the same loops on every machine, and no draws taken from the game's own random stream. */
-function mulberry(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/**
- * Band-pass resonances over `input`. With `loop`, the filters run over the signal twice and the second pass is kept,
- * so the end of the loop rings into its start and it repeats without a seam.
- */
-function resonate(input: Float32Array, bands: readonly Resonance[], sampleRate: number, loop: boolean): Float32Array {
-  const out = new Float32Array(input.length);
-  for (const [hz, q, level] of bands) {
-    const w = (2 * Math.PI * hz) / sampleRate;
-    const alpha = Math.sin(w) / (2 * q);
-    const a0 = 1 + alpha;
-    const b0 = alpha / a0;
-    const a1 = (-2 * Math.cos(w)) / a0;
-    const a2 = (1 - alpha) / a0;
-    let x1 = 0;
-    let x2 = 0;
-    let y1 = 0;
-    let y2 = 0;
-    for (let pass = loop ? 0 : 1; pass < 2; pass++) {
-      for (let i = 0; i < input.length; i++) {
-        const x = input[i];
-        const y = b0 * (x - x2) - a1 * y1 - a2 * y2;
-        x2 = x1;
-        x1 = x;
-        y2 = y1;
-        y1 = y;
-        if (pass === 1) out[i] += y * level;
-      }
-    }
-  }
-  return out;
-}
-
-function scaleToRms(data: Float32Array, rms: number): Float32Array {
-  let sum = 0;
-  for (const v of data) sum += v * v;
-  const k = sum > 0 ? rms / Math.sqrt(sum / data.length) : 0;
-  for (let i = 0; i < data.length; i++) data[i] *= k;
-  return data;
-}
 
 /** One loop of the engine at the layer's rpm: [exhaust, mechanism], each at the same RMS before the layer's balance. */
 export function renderEngineLayer(spec: EngineLayerSpec, sampleRate = VOICE_SAMPLE_RATE): [Float32Array, Float32Array] {

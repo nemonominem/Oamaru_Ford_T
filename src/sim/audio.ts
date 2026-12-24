@@ -3,6 +3,9 @@ import { createSeededRng } from './seededRng';
 import { EnvironmentState, VehicleState } from './types';
 import { castRoleFor, castVoices, VoiceCast } from './voiceCasting';
 import { BULB_HORN_SQUEEZES, EngineVoice, renderBulbHorn, VOICE_SAMPLE_RATE } from './engineVoice';
+import { StreetSound, VOICE_LIMIT } from './streetSounds';
+import { get1914CalendarInfo } from './climate';
+import { getTerrainSample } from './terrain';
 
 export interface QaAudioSourceGains {
   master: number;
@@ -27,6 +30,8 @@ export interface QaAudioSnapshot {
   clipping: boolean;
   peakClipCount: number;
   gains: QaAudioSourceGains;
+  /** C-059: the street sounds playing now, loudest first, and the most there can be. */
+  street: { limit: number; playing: { sound: string; loud: number }[] };
   speechBusy: boolean;
   demoSpeechActive: boolean;
 }
@@ -121,13 +126,12 @@ export class ModelTAudioEngine {
   private hornActiveUntilSec = 0;
   private gullActiveUntilSec = 0;
   private gullLastVol = 0;
-  private hoofActiveUntilSec = 0;
-  private hoofLastVol = 0;
   private recordDest: MediaStreamAudioDestinationNode | null = null;
 
   // Vehicle & Surface
   /** Engine and planetary gear whine (engineVoice.ts, C-097). */
   private engineVoice: EngineVoice | null = null;
+  private street: StreetSound | null = null;
   private hornBuffers: AudioBuffer[] = [];
   private lastHornSqueeze = -1;
   private coilBuzzOsc: OscillatorNode | null = null;
@@ -158,10 +162,6 @@ export class ModelTAudioEngine {
   private chatterLfo: OscillatorNode | null = null;
   private chatterLfoGain: GainNode | null = null;
 
-  private cityAmbSource: AudioBufferSourceNode | null = null;
-  private cityAmbFilter: BiquadFilterNode | null = null;
-  private cityAmbGain: GainNode | null = null;
-
   private surfSource: AudioBufferSourceNode | null = null;
   private surfFilter: BiquadFilterNode | null = null;
   private surfGain: GainNode | null = null;
@@ -181,11 +181,6 @@ export class ModelTAudioEngine {
   private marketBustleGain: GainNode | null = null;
   private marketLfo: OscillatorNode | null = null;
 
-  private nightHumOsc1: OscillatorNode | null = null;
-  private nightHumOsc2: OscillatorNode | null = null;
-  private nightHumNoiseSource: AudioBufferSourceNode | null = null;
-  private nightHumGain: GainNode | null = null;
-
   private noiseBuffer: AudioBuffer | null = null;
   private harbourBubbleSeq = 0;
 
@@ -200,13 +195,9 @@ export class ModelTAudioEngine {
   private piperNoteIdx = 0;
 
   private nextGullAt = 3.5;
-  private nextHoofAt = 2.0;
-  private nextCarriageClatterAt = 3.0;
   private nextCricketAt = 0.8;
   private nextChimeAt = 14.0;
-  private nextDogBarkAt = 0;
   private nextSheepBleatAt = 0;
-  private nextHorseSnortAt = 0;
   private nextTrainWhistleAt = 9.0;
   private nextCrankChugAt = 0;
   private nextFoghornAt = 18.0;
@@ -391,6 +382,9 @@ export class ModelTAudioEngine {
       buffer.getChannelData(0).set(samples);
       return buffer;
     });
+
+    // Hooves, iron tyres, bells, dogs and the town behind them (C-097 part 2, C-059)
+    this.street = new StreetSound(ctx, effectsBus);
 
     // Ignition coil-box trembler buzz (heard when ignition switch is ON before cranking)
     const coilOsc = ctx.createOscillator();
@@ -577,24 +571,6 @@ export class ModelTAudioEngine {
     this.chatterLfo = chatterLfo;
     this.chatterLfoGain = chatterLfoGain;
 
-    // Distant Oamaru City Hubbub (wagons, far voices, dock work)
-    const citySrc = ctx.createBufferSource();
-    citySrc.buffer = noiseBuffer;
-    citySrc.loop = true;
-    const cityAmbFilter = ctx.createBiquadFilter();
-    cityAmbFilter.type = 'bandpass';
-    cityAmbFilter.frequency.value = 520;
-    cityAmbFilter.Q.value = 0.7;
-    const cityAmbGain = ctx.createGain();
-    cityAmbGain.gain.value = 0;
-    citySrc.connect(cityAmbFilter);
-    cityAmbFilter.connect(cityAmbGain);
-    cityAmbGain.connect(master);
-    citySrc.start();
-    this.cityAmbSource = citySrc;
-    this.cityAmbFilter = cityAmbFilter;
-    this.cityAmbGain = cityAmbGain;
-
     // Pacific Harbour Surf near East Quay + stereo panner
     const surfSrc = ctx.createBufferSource();
     surfSrc.buffer = noiseBuffer;
@@ -704,43 +680,6 @@ export class ModelTAudioEngine {
     this.marketBustleSource = marketSrc;
     this.marketBustleGain = marketGain;
     this.marketLfo = marketLfo;
-
-    // Nocturnal Distant Low-Frequency City & Harbour Hum (warm dusk/night undertone)
-    const nightOsc1 = ctx.createOscillator();
-    nightOsc1.type = 'sine';
-    nightOsc1.frequency.value = 62;
-    const nightOsc2 = ctx.createOscillator();
-    nightOsc2.type = 'triangle';
-    nightOsc2.frequency.value = 93;
-    const nightNoise = ctx.createBufferSource();
-    nightNoise.buffer = noiseBuffer;
-    nightNoise.loop = true;
-    const nightNoiseFilt = ctx.createBiquadFilter();
-    nightNoiseFilt.type = 'lowpass';
-    nightNoiseFilt.frequency.value = 115;
-    nightNoiseFilt.Q.value = 0.8;
-    const nightNoiseGain = ctx.createGain();
-    nightNoiseGain.gain.value = 0.48;
-    const nightOscGain = ctx.createGain();
-    nightOscGain.gain.value = 0.22;
-    const nightHumGain = ctx.createGain();
-    nightHumGain.gain.value = 0;
-
-    nightOsc1.connect(nightOscGain);
-    nightOsc2.connect(nightOscGain);
-    nightOscGain.connect(nightHumGain);
-    nightNoise.connect(nightNoiseFilt);
-    nightNoiseFilt.connect(nightNoiseGain);
-    nightNoiseGain.connect(nightHumGain);
-    nightHumGain.connect(master);
-
-    nightOsc1.start();
-    nightOsc2.start();
-    nightNoise.start();
-    this.nightHumOsc1 = nightOsc1;
-    this.nightHumOsc2 = nightOsc2;
-    this.nightHumNoiseSource = nightNoise;
-    this.nightHumGain = nightHumGain;
 
     // Highland Bagpipes (warm reedy peaking resonance + lowpass so Bb bass/tenor drones ring strongly alongside the chanter)
     const pipeFormant = ctx.createBiquadFilter();
@@ -1618,78 +1557,6 @@ export class ModelTAudioEngine {
     osc.stop(now + 0.44);
   }
 
-  private playHoofClipClop(now: number, volume: number, pan: number): void {
-    if (!this.ctx || !this.masterGain || this.muted || volume < 0.01) return;
-    this.hoofActiveUntilSec = Math.max(this.hoofActiveUntilSec, now + 0.22);
-    this.hoofLastVol = Math.max(this.hoofLastVol, volume);
-    [0, 0.14].forEach((offset, idx) => {
-      if (!this.ctx || !this.masterGain) return;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = 'sine';
-      const base = idx === 0 ? 410 : 340;
-      osc.frequency.setValueAtTime(base, now + offset);
-      osc.frequency.exponentialRampToValueAtTime(120, now + offset + 0.055);
-
-      gain.gain.setValueAtTime(volume, now + offset);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.065);
-
-      osc.connect(gain);
-      this.connectWithOptionalPan(gain, pan);
-      osc.start(now + offset);
-      osc.stop(now + offset + 0.07);
-    });
-  }
-
-  private playCarriageClatter(now: number, intensity: number, pan: number): void {
-    if (!this.ctx || !this.masterGain || this.muted || intensity < 0.03) return;
-    const hoofVol = Math.min(0.11, 0.025 + intensity * 0.07);
-    this.hoofActiveUntilSec = Math.max(this.hoofActiveUntilSec, now + 0.48);
-    this.hoofLastVol = Math.max(this.hoofLastVol, hoofVol);
-
-    // 4-beat iron-shod trotting hoof cadence
-    const hoofOffsets = [0, 0.13, 0.28, 0.41];
-    hoofOffsets.forEach((offset, idx) => {
-      if (!this.ctx) return;
-      const osc = this.ctx.createOscillator();
-      const gain = this.ctx.createGain();
-      osc.type = 'triangle';
-      const base = idx % 2 === 0 ? 440 : 365;
-      osc.frequency.setValueAtTime(base, now + offset);
-      osc.frequency.exponentialRampToValueAtTime(135, now + offset + 0.05);
-
-      gain.gain.setValueAtTime(0.001, now + offset);
-      gain.gain.linearRampToValueAtTime(hoofVol, now + offset + 0.008);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.06);
-
-      osc.connect(gain);
-      this.connectWithOptionalPan(gain, pan);
-      osc.start(now + offset);
-      osc.stop(now + offset + 0.065);
-    });
-
-    // Wooden spoked-wheel cobble rattle & iron-tyre clack
-    if (this.noiseBuffer) {
-      const rattleSrc = this.ctx.createBufferSource();
-      rattleSrc.buffer = this.noiseBuffer;
-      const rattleFilt = this.ctx.createBiquadFilter();
-      rattleFilt.type = 'bandpass';
-      rattleFilt.frequency.setValueAtTime(480 + this.rng.next() * 140, now);
-      rattleFilt.Q.value = 1.9;
-      const rattleGain = this.ctx.createGain();
-      const rVol = Math.min(0.075, 0.016 + intensity * 0.052);
-      rattleGain.gain.setValueAtTime(0.001, now);
-      rattleGain.gain.linearRampToValueAtTime(rVol, now + 0.06);
-      rattleGain.gain.setValueAtTime(rVol * 0.75, now + 0.34);
-      rattleGain.gain.exponentialRampToValueAtTime(0.001, now + 0.54);
-
-      rattleSrc.connect(rattleFilt);
-      rattleFilt.connect(rattleGain);
-      this.connectWithOptionalPan(rattleGain, pan);
-      rattleSrc.start(now, this.rng.next() * 1.4, 0.56);
-    }
-  }
-
   private playCricketChirp(now: number, intensity: number, pan: number): void {
     if (!this.ctx || !this.masterGain || this.muted || intensity < 0.05) return;
     const pulses = this.rng.next() < 0.65 ? 4 : 3;
@@ -1729,28 +1596,6 @@ export class ModelTAudioEngine {
     gain.connect(this.masterGain);
     osc.start(now);
     osc.stop(now + 0.18);
-  }
-
-  private playHorseSnort(now: number, intensity: number, pan: number): void {
-    if (!this.ctx || !this.masterGain || !this.noiseBuffer || this.muted || intensity < 0.1) return;
-    const vol = Math.min(0.18, 0.05 + intensity * 0.12);
-    const nSrc = this.ctx.createBufferSource();
-    nSrc.buffer = this.noiseBuffer;
-    const filt = this.ctx.createBiquadFilter();
-    filt.type = 'bandpass';
-    filt.frequency.setValueAtTime(620, now);
-    filt.frequency.exponentialRampToValueAtTime(240, now + 0.28);
-    filt.Q.value = 2.4;
-
-    const gain = this.ctx.createGain();
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(vol, now + 0.03);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-
-    nSrc.connect(filt);
-    filt.connect(gain);
-    this.connectWithOptionalPan(gain, pan);
-    nSrc.start(now, this.rng.next() * 1.2, 0.32);
   }
 
   /** C-026: the engine whistles for the level crossing, whatever the time since its last whistle. */
@@ -1804,68 +1649,6 @@ export class ModelTAudioEngine {
       osc.start(now + idx * 0.65);
       osc.stop(now + idx * 0.65 + 1.85);
     });
-  }
-
-  private playDogBark(now: number, intensity: number, pan: number): void {
-    if (!this.ctx || !this.masterGain || this.muted || intensity < 0.05) return;
-    const barkCount = this.rng.next() < 0.62 ? 2 : 1;
-    const pitchScale = 0.88 + this.rng.next() * 0.28;
-    const vol = Math.min(0.24, 0.06 + intensity * 0.16);
-
-    for (let b = 0; b < barkCount; b++) {
-      const t0 = now + b * 0.175;
-      const osc = this.ctx.createOscillator();
-      const sub = this.ctx.createOscillator();
-      const filter = this.ctx.createBiquadFilter();
-      const gain = this.ctx.createGain();
-
-      osc.type = 'sawtooth';
-      sub.type = 'triangle';
-      const fStart = (470 + this.rng.next() * 70) * pitchScale;
-      const fEnd = (175 + this.rng.next() * 35) * pitchScale;
-      osc.frequency.setValueAtTime(fStart * 0.85, t0);
-      osc.frequency.exponentialRampToValueAtTime(fStart, t0 + 0.018);
-      osc.frequency.exponentialRampToValueAtTime(fEnd, t0 + 0.11);
-
-      sub.frequency.setValueAtTime(fStart * 0.5, t0);
-      sub.frequency.exponentialRampToValueAtTime(fEnd * 0.5, t0 + 0.11);
-
-      filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(920 * pitchScale, t0);
-      filter.frequency.exponentialRampToValueAtTime(420 * pitchScale, t0 + 0.11);
-      filter.Q.value = 2.6;
-
-      gain.gain.setValueAtTime(0.001, t0);
-      gain.gain.linearRampToValueAtTime(vol, t0 + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.125);
-
-      osc.connect(filter);
-      sub.connect(filter);
-      filter.connect(gain);
-      this.connectWithOptionalPan(gain, pan);
-
-      osc.start(t0);
-      sub.start(t0);
-      osc.stop(t0 + 0.135);
-      sub.stop(t0 + 0.135);
-
-      if (this.noiseBuffer) {
-        const nSrc = this.ctx.createBufferSource();
-        nSrc.buffer = this.noiseBuffer;
-        const nFilt = this.ctx.createBiquadFilter();
-        nFilt.type = 'bandpass';
-        nFilt.frequency.value = 1150 * pitchScale;
-        nFilt.Q.value = 1.6;
-        const nGain = this.ctx.createGain();
-        nGain.gain.setValueAtTime(0.001, t0);
-        nGain.gain.linearRampToValueAtTime(vol * 0.42, t0 + 0.01);
-        nGain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.075);
-        nSrc.connect(nFilt);
-        nFilt.connect(nGain);
-        this.connectWithOptionalPan(nGain, pan);
-        nSrc.start(t0, this.rng.next() * 1.5, 0.09);
-      }
-    }
   }
 
   private playSheepBleat(now: number, intensity: number, pan: number): void {
@@ -2546,12 +2329,6 @@ export class ModelTAudioEngine {
         ? 0
         : crowdProx * 0.055 * dayFactor * (0.45 + 0.55 * marketPeakFactor);
     this.marketBustleGain?.gain.setTargetAtTime(targetMarketVol * ambDuckMul, now, speechDuckActive ? 0.08 : 0.15);
-    const targetCityAmbVol = crowdProx < 0.1 ? 0 : (crowdProx - 0.1) * 0.012 * dayFactor;
-    this.cityAmbGain?.gain.setTargetAtTime(targetCityAmbVol * ambDuckMul, now, speechDuckActive ? 0.08 : 0.15);
-
-    const targetNightHumVol = nightFactor < 0.02 ? 0 : nightFactor * 0.042;
-    this.nightHumGain?.gain.setTargetAtTime(targetNightHumVol * ambDuckMul, now, speechDuckActive ? 0.08 : 0.18);
-
     const harbourProx = spatial?.harbourProximity ?? 0;
     this.surfGain?.gain.setTargetAtTime(
       (harbourProx < 0.06 ? 0 : harbourProx * 0.08) * ambDuckMul,
@@ -2595,31 +2372,23 @@ export class ModelTAudioEngine {
       }
     }
 
-    // Daytime Horse-Drawn Carriage & Dray Clatter + Hoofbeats
-    const drayProx = spatial?.drayProximity ?? 0;
-    if (now >= this.nextCarriageClatterAt) {
-      this.nextCarriageClatterAt = now + (drayProx > 0.25 ? 0.85 + this.rng.next() * 0.6 : 2.8 + this.rng.next() * 2.8);
-      if (drayProx > 0.08) {
-        this.playCarriageClatter(now, drayProx * (0.45 + 0.55 * dayFactor), spatial?.drayPan ?? 0);
-      } else if (dayFactor > 0.22) {
-        const ambientClatter = dayFactor * (0.28 + 0.38 * marketPeakFactor);
-        const pan = (this.rng.next() * 2 - 1) * 0.78;
-        this.playCarriageClatter(now, ambientClatter, pan);
-      }
-    }
-
-    if (now >= this.nextHoofAt) {
-      this.nextHoofAt = now + 2.2 + this.rng.next() * 3.8;
-      const horseProx = spatial?.horseProximity ?? 0;
-      if (horseProx > 0.22 && dayFactor > 0.15) {
-        this.playHoofClipClop(now, (0.02 + horseProx * 0.055) * dayFactor, spatial?.horsePan ?? 0);
-      }
-    }
-
-    const horseStartle = spatial?.horseStartleIntensity ?? 0;
-    if (horseStartle > 0.25 && now >= this.nextHorseSnortAt) {
-      this.nextHorseSnortAt = now + 2.8 + this.rng.next() * 1.4;
-      this.playHorseSnort(now, horseStartle, spatial?.horsePan ?? 0);
+    // The street itself: everything about it is in streetSounds.ts. Hooves sit where speech does, so it ducks deeper.
+    if (spatial) {
+      this.street?.update(
+        {
+          emitters: spatial.street,
+          listener: state,
+          hour: env.timeHour,
+          weekday: get1914CalendarInfo(env.dayOfYear).weekday,
+          wetness: env.wetness,
+          snowCover: env.snowCover,
+          surfaceAt: (x, z) => getTerrainSample(x, z).surface,
+          dog: { strength: spatial.dogBarkIntensity, pan: spatial.dogPan },
+          snort: { strength: spatial.horseStartleIntensity, pan: spatial.horsePan },
+        },
+        speechDuckActive ? 0.5 : 1,
+        ambDuckTau
+      );
     }
 
     if (trainProx > 0.16 && now >= this.nextTrainWhistleAt) {
@@ -2630,13 +2399,6 @@ export class ModelTAudioEngine {
     if (now >= this.nextChimeAt) {
       this.nextChimeAt = now + 22 + this.rng.next() * 14;
       this.playCivicBellChime(now);
-    }
-
-    const barkIntensity = spatial?.dogBarkIntensity ?? 0;
-    if (barkIntensity > 0.08 && now >= this.nextDogBarkAt) {
-      const interval = Math.max(0.32, 0.78 - barkIntensity * 0.42) + this.rng.next() * 0.22;
-      this.nextDogBarkAt = now + interval;
-      this.playDogBark(now, barkIntensity, spatial?.dogPan ?? 0);
     }
 
     const sheepPanic = spatial?.sheepPanicIntensity ?? 0;
@@ -2875,7 +2637,8 @@ export class ModelTAudioEngine {
     const nowSec = this.ctx?.currentTime ?? 0;
     const hornGain = this.ctx && nowSec < this.hornActiveUntilSec && !this.muted ? HORN_LEVEL : 0;
     const gullGain = this.ctx && nowSec < this.gullActiveUntilSec && !this.muted ? this.gullLastVol : 0;
-    const hoovesGain = this.ctx && nowSec < this.hoofActiveUntilSec && !this.muted ? this.hoofLastVol : 0;
+    const playing = (this.muted ? [] : this.street?.playing() ?? []).sort((a, b) => b.loud - a.loud);
+    const hoovesGain = playing.find((v) => v.id === 'hoof')?.loud ?? 0;
 
     return {
       initialized: this.initialized,
@@ -2898,6 +2661,7 @@ export class ModelTAudioEngine {
         tyreScrub: Number((this.tyreScrubGain?.gain.value ?? 0).toFixed(4)),
         effects: Number((this.effectsGain?.gain.value ?? 0).toFixed(4)),
       },
+      street: { limit: VOICE_LIMIT, playing: playing.map((v) => ({ sound: v.id, loud: Number(v.loud.toFixed(4)) })) },
       speechBusy: this.isSpeechBusy(),
       demoSpeechActive: this.isDemoSpeechActive(),
     };
@@ -2925,6 +2689,7 @@ export class ModelTAudioEngine {
       this.analyserTimeDomain = null;
       this.effectsGain = null;
       this.engineVoice?.dispose();
+      this.street?.dispose();
       this.coilBuzzOsc?.stop();
       this.steamHissSource?.stop();
       this.roadNoiseSource?.stop();
@@ -2933,16 +2698,12 @@ export class ModelTAudioEngine {
       this.windSource?.stop();
       this.crowdVoiceSource?.stop();
       this.chatterLfo?.stop();
-      this.cityAmbSource?.stop();
       this.surfSource?.stop();
       this.trainChuffSource?.stop();
       this.trainLfo?.stop();
       this.rivalCarOsc?.stop();
       this.marketBustleSource?.stop();
       this.marketLfo?.stop();
-      this.nightHumOsc1?.stop();
-      this.nightHumOsc2?.stop();
-      this.nightHumNoiseSource?.stop();
       this.bagpipeDroneBass?.stop();
       this.bagpipeDroneTenor1?.stop();
       this.bagpipeDroneTenor2?.stop();
