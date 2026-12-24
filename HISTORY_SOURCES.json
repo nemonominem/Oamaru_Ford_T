@@ -1,12 +1,12 @@
 {
   "about": "Generated from HISTORY.md by tools/build_history_sources.py. Do not edit by hand: edit HISTORY.md and rerun. One record per finding, sources split and linked, for the source log and the future freeze-and-point history cards (HISTORY_CARDS.json).",
-  "count": 79,
+  "count": 81,
   "summary": {
     "by_status": {
       "partly": 1,
       "refuted": 4,
       "unverified": 6,
-      "verified": 68
+      "verified": 70
     },
     "sources_needing_a_link": [
       "H-001: Wikipedia, Trams in New Zealand (Oamaru not listed; 1914 systems: Auckland, Wellington, Christchurch, Dunedin, Invercargill, Napier, Whanganui, Gisborne)",
@@ -96,7 +96,14 @@
       "H-082: Te Ara, photograph 18550 \"Loading a railway wagon\" (c.1920, Addington insulated wagons)",
       "H-082: Culture Waitaki 101477 (Wool industry, Railway in North Otago, early 1900s). Papers Past texts read through the DigitalNZ API, 19 Dec 2026",
       "H-083: makers' listings of crosswise (1913-25) and lengthwise (1911-13) reproduction boards",
-      "H-084: Wikipedia, Float (horse-drawn)"
+      "H-084: Wikipedia, Float (horse-drawn)",
+      "H-085: Heritage New Zealand Pouhere Taonga, List 9701 (Dalgety, Rattray and Company Manager's Cottage (Former)) and List 4888 (Cumbria)",
+      "H-085: BRANZ Renovate, Villa: building form",
+      "H-085: Ben Schrader, 'Housing', Te Ara, the Encyclopedia of New Zealand",
+      "H-086: New Zealand Maritime Museum, object 38371",
+      "H-086: Evening Post, The Markets, 21 Nov 1914 (flour)",
+      "H-086: Evening Post, 3 Apr 1914, Narrow escape at Upper Hutt (single tins)",
+      "H-086: MOTAT, object 137180 (photograph, later date)"
     ]
   },
   "findings": [
@@ -2623,6 +2630,151 @@
           "type": "other",
           "links": [
             "https://collection.motat.nz/objects/512/cart-tip-dray"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-085",
+      "domain": "7. Materials, colour and weathering",
+      "topic": "Residential",
+      "claim": "Forms of timber cottages and villas in Oamaru and New Zealand, 1860s to 1914",
+      "status": "verified for the forms (heritage listings and building guidance); unverified for which kinds stood on which street of 1914 Oamaru",
+      "status_class": "verified",
+      "detail": "1860s colonial cottage: single storey, main gable with a cat-slide roof at the rear, verandah across the front, central door flanked by multi-pane double-hung sash windows, external brick chimney on a gable end, timber and iron (the former Dalgety, Rattray and Company manager's cottage, 44 Tyne Street, about 1861: \"A typical cottage was two small rooms under a gable roof, with a lean-to at the rear\"; its privy began as a separate closet outside). Doubtful: one reading of List 4888 (Cumbria, Fortification Farm, Alma, 10 km from Oamaru) on 24 Dec gave an 1860s single-gabled timber cottage with a cat-slide roof, central door and flanking multi-pane windows; a second reading of the same page the same day found no description and no date, so nothing rests on it until it is read again. Villa: central door on the street front, hip roof at 30 to 45 degrees in corrugated iron, verandah across the front with its roof below the eaves and generally curved, butting into a single street-facing bay under its own gable, stud 3 to 3.6 m, double-hung sashes, lean-to with a skillion roof at the rear; a villa may also have no bay; verandah posts 4 by 4 inches with fretwork between them; weatherboard walls on timber piles; the wash-house and the privy in separate sheds behind the house (BRANZ). Outskirts properties advertised 1910 to 1915 were houses of 4 to 7 rooms with stable, cow byre, shed and orchard; stone houses in Oamaru were few and mostly large (research notes of 24 Dec 2026, `extra/2026-12-24/research/09-houses-on-the-town-edges-1914.md` on the `qa` branch). Verandahs became characteristic from the 1860s and bay windows from the 1870s; painted houses used stone-like creams, fawns and greys with red-oxide roofs, and many were left unpainted. The same doubtful reading of List 4888 has stone stables and limestone walls along the road at Fortification Farm: a lead, not used. Gilles, 24 Dec 2026: houses at the town's edge are Victorian in style",
+      "sources": [
+        {
+          "label": "Heritage New Zealand Pouhere Taonga, List 9701 (Dalgety, Rattray and Company Manager's Cottage (Former)) and List 4888 (Cumbria)",
+          "type": "heritage register",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "BRANZ Renovate, Villa: building form",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Ben Schrader, 'Housing', Te Ara, the Encyclopedia of New Zealand",
+          "type": "reference work",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-086",
+      "domain": "8. People and street life",
+      "topic": "Streetscape",
+      "claim": "What goods stood on footpaths and fell in the road in a New Zealand country town in 1914",
+      "status": "verified for the packing and for what bylaws named (none of the sources is Oamaru's); unverified for where in Oamaru",
+      "status_class": "verified",
+      "detail": "Motor spirit and kerosene were sold by the tin and by the wooden case of two four-gallon tins; a case end measures 358 x 240 x 22 mm (museum object, undated, later brand). Grain went in jute sacks held to about 200 lb by a railway regulation of 1910; greasy wool bales were kept to 4 cwt and branded in letters at least three inches high. Bylaws and prosecutions name packing cases, crates, hand trucks and wheelbarrows left on streets and footpaths. A \"carton\" was a small retail packet that travelled inside a wooden case; corrugated boxes appear in 1915 for soldiers' parcels, so a brown shipping carton in the street is wrong for 1914 (inference from these). Flour was priced in sacks, 100s and 50s; tins were also sold singly. Not found: any report of goods lying in the roadway. The research file (`extra/2026-12-24/research/11-what-stood-in-the-street-1914.md` on the `qa` branch) advises goods at the kerb, on the footpath, on a hand truck or on a dray, no packing cases in the roadway and wool bales only on wagons; the few groups that lie in the road as things to steer round are the game's licence against that advice",
+      "sources": [
+        {
+          "label": "Ashburton Guardian, 2 Dec 1914 (Papers Past AG19141202.2.27.1)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/AG19141202.2.27.1"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Taranaki Daily News, 3 Oct 1914 (TDN19141003.2.10)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/TDN19141003.2.10"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Otago Daily Times, 18 Feb 1910 (ODT19100218.2.13)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/ODT19100218.2.13"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Poverty Bay Herald, 1 Nov 1912 (PBH19121101.2.101.1)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/PBH19121101.2.101.1"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Otautau Standard, 19 Sep 1916 (OSWCC19160919.2.2)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OSWCC19160919.2.2"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Rodney and Otamatea Times, 28 Nov 1917 (ROTWKG19171128.2.11)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/ROTWKG19171128.2.11"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "New Zealand Maritime Museum, object 38371",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Wanganui Chronicle, 15 Apr 1914 (WC19140415.2.69)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/WC19140415.2.69"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Evening Post, The Markets, 21 Nov 1914 (flour)",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Evening Post, 3 Apr 1914, Narrow escape at Upper Hutt (single tins)",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "MOTAT, object 137180 (photograph, later date)",
+          "type": "archive photo or record",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Evening Post, 29 Oct 1919, Wellington (EP19191029.2.133, small trucks on the footpath)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/EP19191029.2.133"
           ],
           "findings": [],
           "needs_link": false

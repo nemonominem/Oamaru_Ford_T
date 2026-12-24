@@ -2,18 +2,12 @@
  * Turns a row of CART_KINDS into triangles: positions, normals, colours and texture places as plain number lists. One
  * list for the painted body with its load, one for bright metal, one for a wheel. No DOM, no three.js.
  *
- * How fine it is depends on two numbers, the same two the drawing budget uses for far things (DRAW_RULES.tiers): the most
- * a round outline may be off, and the size below which a piece is left out. So the near cart and its far versions come
- * from the same row.
+ * One shape per cart, near and far (cartBodies.ts says why).
  */
 import { CART_JOINT, CART_PAINTS, CART_SIGNS, type CartKind, type CartPaint, type CartPiece, type CartSign, type CartWheel, type V3 } from './cartKinds';
 
-export interface Fineness {
-  outlineErrorM: number;
-  hiddenRadiusM: number;
-}
-/** Close by: nothing left out, round things as smooth as the player's car's own wheels. */
-export const NEAR_FINENESS: Fineness = { outlineErrorM: 0.006, hiddenRadiusM: 0 };
+/** The most a round outline may be off, m: as smooth as the player's car's own wheels. */
+const OUTLINE_ERROR_M = 0.006;
 
 export interface TriangleList {
   position: number[];
@@ -207,37 +201,23 @@ function lettering(t: Triangles, sign: CartSign, right: V3, at: V3) {
   for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]] as const) t.corner(c(x, y), n, [1, 1, 1], uv(x, y));
 }
 
-/**
- * Whether a piece is too small to see: it fits in the hidden radius, or it is long but so thin that leaving it out moves
- * the outline by less than the allowed error (rails and mouldings far off).
- */
-function unseen(p: CartPiece, fine: Fineness): boolean {
-  if (!fine.hiddenRadiusM) return false;
-  const small = (halfLong: number, thick: number) => halfLong <= fine.hiddenRadiusM || thick <= fine.outlineErrorM;
-  if (p.k === 'box' || p.k === 'sack') return small(Math.hypot(...p.size) / 2, [...p.size].sort((a, b) => a - b)[1]);
-  if (p.k === 'bar') return small(Math.hypot(...sub(p.to, p.from)) / 2 + p.r, p.r * 2);
-  if (p.k === 'turned') return small(Math.max(...p.profile.map(([r, h]) => Math.max(r, h / 2))), Infinity);
-  return false;
-}
-
-function addPiece(shape: { painted: Triangles; metal: Triangles }, p: CartPiece, fine: Fineness) {
+function addPiece(shape: { painted: Triangles; metal: Triangles }, p: CartPiece) {
   const paints = (name: CartPaint) => rgb(CART_PAINTS[name]);
   const t = p.k === 'turned' && p.metal ? shape.metal : shape.painted;
-  const err = fine.outlineErrorM;
   t.nextPiece();
   for (const m of 'both' in p && p.both ? [1, -1] : [1]) {
     if (p.k === 'box') box(t, [p.at[0] * m, p.at[1], p.at[2]], p.size, paints(p.paint), p.turnX, (p.turnY ?? 0) * m);
     else if (p.k === 'bar') {
       const flip = (v: V3): Vec => [v[0] * m, v[1], v[2]];
-      bar(t, flip(p.from), flip(p.to), p.sides ? p.r * Math.SQRT2 : p.r, p.rEnd ?? (p.sides ? p.r * Math.SQRT2 : p.r), p.sides ?? (p.r < err * 4 ? 3 : 6), p.sides === 4, paints(p.paint));
+      bar(t, flip(p.from), flip(p.to), p.sides ? p.r * Math.SQRT2 : p.r, p.rEnd ?? (p.sides ? p.r * Math.SQRT2 : p.r), p.sides ?? (p.r < OUTLINE_ERROR_M * 4 ? 3 : 6), p.sides === 4, paints(p.paint));
     } else if (p.k === 'turned') {
       const widest = Math.max(...p.profile.map(([r]) => r));
       // Churns and casks come by the half dozen: a centimetre is close enough for them.
-      lathe(t, p.profile.map(([r, h, c]) => [r, h, paints(c)] as const), sidesFor(widest, Math.max(err, 0.01)),
+      lathe(t, p.profile.map(([r, h, c]) => [r, h, paints(c)] as const), sidesFor(widest, 0.01),
         (x, h, z) => [p.at[0] * m + x, p.at[1] + h, p.at[2] + z], (x, h, z) => [x, h, z]);
     }
   }
-  if (p.k === 'sack') sack(t, p.at, p.size, p.turnY ?? 0, err > 0.01 ? 6 : 8, err > 0.01 ? 4 : 5, paints(p.paint));
+  if (p.k === 'sack') sack(t, p.at, p.size, p.turnY ?? 0, 8, 5, paints(p.paint));
   if (p.k === 'side') {
     const lean = p.lean ?? 0;
     const base = typeof p.foot === 'number' ? p.foot : p.foot[0][1];
@@ -256,14 +236,12 @@ function addPiece(shape: { painted: Triangles; metal: Triangles }, p: CartPiece,
 }
 
 /** The cart without its wheels: axle, shafts, body and load. */
-export function cartShape(kind: CartKind, fine: Fineness = NEAR_FINENESS): CartShape {
+export function cartShape(kind: CartKind): CartShape {
   const shape = { painted: new Triangles(), metal: new Triangles() };
   shape.painted.dirt = shape.metal.dirt = (p) => 0.42 * Math.max(0, 1 - p[1] / 1.15) ** 1.5;
   const { wheel, axle, shaft } = kind;
   const { shaftX, shaftY, shaftTipZ } = CART_JOINT;
-  const add = (piece: CartPiece) => {
-    if (!unseen(piece, fine)) addPiece(shape, piece, fine);
-  };
+  const add = (piece: CartPiece) => addPiece(shape, piece);
   // Axle: straight through, or cranked down under a low floor.
   const hub = wheel.x - 0.1;
   const low = wheel.radius - axle.drop;
@@ -279,18 +257,17 @@ export function cartShape(kind: CartKind, fine: Fineness = NEAR_FINENESS): CartS
 }
 
 /** One wheel at the origin, turning about X; `side` 1 for the cart's +X side, -1 for the other (the dish faces out). */
-export function wheelShape(w: CartWheel, side: 1 | -1, fine: Fineness = NEAR_FINENESS): TriangleList {
+export function wheelShape(w: CartWheel, side: 1 | -1): TriangleList {
   const t = new Triangles();
   t.dirt = (p) => 0.12 + 0.3 * (Math.hypot(p[1], p[2]) / w.radius) ** 3;
   t.nextPiece();
   const paint = rgb(CART_PAINTS[w.paint]);
   const iron = rgb(CART_PAINTS.iron);
-  const n = sidesFor(w.radius, fine.outlineErrorM);
+  const n = sidesFor(w.radius, OUTLINE_ERROR_M);
   const tyre = 0.016;
   const inner = w.radius - tyre - Math.max(0.062, w.width * 0.95);
   const half = w.width / 2;
   // Rings of the rim, each [from, to, normal]: tread, tyre edges, felloe faces, inside of the felloe.
-  const near = fine.hiddenRadiusM === 0;
   const ring = (r0: number, x0: number, r1: number, x1: number, normal: (c: number, s: number) => Vec, c: V3) => {
     for (let i = 0; i < n; i++) {
       const [a, b] = [(i / n) * Math.PI * 2, ((i + 1) / n) * Math.PI * 2];
@@ -302,8 +279,8 @@ export function wheelShape(w: CartWheel, side: 1 | -1, fine: Fineness = NEAR_FIN
   ring(w.radius, -half, w.radius, half, (c, s) => [0, c, s], iron);
   for (const e of [1, -1]) {
     const face = (r0: number, r1: number, c: V3) => (e > 0 ? ring(r1, half, r0, half, () => [1, 0, 0], c) : ring(r0, -half, r1, -half, () => [-1, 0, 0], c));
-    if (near) face(w.radius - tyre, w.radius, iron);
-    face(inner, near ? w.radius - tyre : w.radius, paint);
+    face(w.radius - tyre, w.radius, iron);
+    face(inner, w.radius - tyre, paint);
   }
   ring(inner, half, inner, -half, (c, s) => [0, -c, -s], paint);
   // The nave sits inboard of the rim by the dish; its cap points outwards.
@@ -312,12 +289,12 @@ export function wheelShape(w: CartWheel, side: 1 | -1, fine: Fineness = NEAR_FIN
   const along = (h: number) => nave + side * h;
   const profile = ([[0, -0.1, 'iron'], [hubR * 0.8, -0.1, 'iron'], [hubR, -0.05, 'iron'], [hubR, 0.05, w.paint], [hubR * 0.86, 0.06, 'iron'], [hubR * 0.62, 0.115, 'iron'], [0, 0.12, 'iron']] as const)
     .map(([r, h, c]) => [r, h, rgb(CART_PAINTS[c])] as const);
-  lathe(t, profile, near ? 10 : 6, (x, h, z) => [along(h), z * side, x], (x, h, z) => [side * h, z * side, x]);
+  lathe(t, profile, 10, (x, h, z) => [along(h), z * side, x], (x, h, z) => [side * h, z * side, x]);
   for (let i = 0; i < w.spokes; i++) {
     const a = ((i + 0.5) / w.spokes) * Math.PI * 2;
     const [c, s] = [Math.cos(a), Math.sin(a)];
     const r = 0.017 + w.width * 0.06;
-    bar(t, [nave, c * hubR * 0.9, s * hubR * 0.9], [0, c * (inner + 0.004), s * (inner + 0.004)], r * 1.35, r * 1.1, near ? 4 : 3, true, paint, false);
+    bar(t, [nave, c * hubR * 0.9, s * hubR * 0.9], [0, c * (inner + 0.004), s * (inner + 0.004)], r * 1.35, r * 1.1, 4, true, paint, false);
   }
   return t;
 }

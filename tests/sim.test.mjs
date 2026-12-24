@@ -1211,8 +1211,11 @@ test('U-044: no untextured crate or barrel is visible outside Race mode', async 
     return out;
   };
 
+  // C-159: cases are drawn board by board with painted colours (streetGoods.ts), so they need no picture on them.
+  const hasLook = (m) => Boolean(m.material?.map) || (m.material?.vertexColors && new Set(m.geometry.getAttribute('color')?.array).size > 6);
+
   try {
-    // 1. Default / Pre-Race: blockade wing crates & barrels must be hidden; any visible crate/barrel must have a texture map
+    // 1. Default / Pre-Race: blockade wing crates & barrels must be hidden; any visible crate/barrel must be textured or painted
     traffic.setTrialMode('pre-race');
     const preMeshes = collectCrateAndBarrel();
     const visibleWingPre = preMeshes.filter(
@@ -1220,7 +1223,7 @@ test('U-044: no untextured crate or barrel is visible outside Race mode', async 
     );
     assert.equal(visibleWingPre.length, 0, 'expected 0 blockade wing crates/barrels visible outside Race');
     for (const m of preMeshes.filter(isEffectivelyVisible)) {
-      assert.ok(m.material?.map, `visible ${m.name} outside Race must have a texture map`);
+      assert.ok(hasLook(m), `visible ${m.name} outside Race must have a texture map or painted boards`);
     }
 
     // 2. Race: blockade wings visible and textured
@@ -1230,7 +1233,7 @@ test('U-044: no untextured crate or barrel is visible outside Race mode', async 
     );
     assert.equal(visibleWingRace.length, 28, `expected 28 blockade wing barrels/crates in Race, got ${visibleWingRace.length}`);
     for (const m of visibleWingRace) {
-      assert.ok(m.material?.map, `Race ${m.name} must have a texture map`);
+      assert.ok(hasLook(m), `Race ${m.name} must have a texture map or painted boards`);
     }
 
     // 3. Return to Pre-Race hides blockade wings again
@@ -1727,8 +1730,21 @@ test('U-056: boundary fence runs along the land edges, outside the stop line and
     assert.ok(outside, `post ${i} at (${p.x.toFixed(1)}, ${p.z.toFixed(1)}) is off the fence line`);
     if (i > 0) {
       const gap = Math.hypot(p.x - posts[i - 1].x, p.z - posts[i - 1].z);
-      assert.ok(gap <= BOUNDARY_FENCE_POST_SPACING + 0.1, `gap ${gap.toFixed(2)} m after post ${i - 1}`);
+      // C-157: the fence opens only at a country road's mouth, from the strainer marked gateAfter to the next post.
+      if (posts[i - 1].gateAfter) assert.ok(gap > BOUNDARY_FENCE_POST_SPACING && gap < 9 && p.strainer, `gate of ${gap.toFixed(2)} m after post ${i - 1}`);
+      else assert.ok(gap <= BOUNDARY_FENCE_POST_SPACING + 0.1, `gap ${gap.toFixed(2)} m after post ${i - 1}`);
     }
+  }
+  // The wires: straight pieces that together pass every span once, none across a gate, none off its staples.
+  const { wirePieces } = await import('../src/sim/boundaryFence.ts');
+  const pieces = wirePieces(posts, (i) => !posts[i].gateAfter);
+  const carried = pieces.flatMap(([a, b]) => Array.from({ length: b - a }, (_, k) => a + k));
+  assert.deepEqual(carried, posts.slice(0, -1).flatMap((p, i) => (p.gateAfter ? [] : [i])), 'every span has its wires');
+  assert.ok(pieces.length < carried.length / 3, `${pieces.length} pieces for ${carried.length} spans`);
+  for (const [a, b] of pieces) for (let k = a + 1; k < b; k++) {
+    const t = Math.hypot(posts[k].x - posts[a].x, posts[k].z - posts[a].z) / Math.hypot(posts[b].x - posts[a].x, posts[b].z - posts[a].z);
+    const off = Math.abs(posts[a].y + (posts[b].y - posts[a].y) * t - posts[k].y);
+    assert.ok(off <= 0.02 + 1e-9, `the wire misses post ${k} by ${off.toFixed(3)} m`);
   }
   // The car stopped at the north edge keeps its bumper short of the fence.
   const s = createInitialVehicleState();

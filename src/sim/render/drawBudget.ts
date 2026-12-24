@@ -24,6 +24,7 @@ export const DRAW_RULES = {
   tiers: [
     { fromM: 45, hiddenRadiusM: 0.03, outlineErrorM: 0.015 },
     { fromM: 100, hiddenRadiusM: 0.067, outlineErrorM: 0.033 },
+    { fromM: 160, hiddenRadiusM: 0.107, outlineErrorM: 0.053 },
   ],
   /**
    * Skinned models made of one mesh (the paddock sheep, sheepFigure.ts) are swapped whole for lighter versions
@@ -38,19 +39,20 @@ export const DRAW_RULES = {
   ],
   /**
    * Skinned figures given to createDistanceTiers() as TieredSkin: from `fromM` on, triangles are joined as long as the surface moves by
-   * at most `outlineErrorM`. That is half the angle allowed above: these surfaces carry their colours and shading on their corners, so
-   * a moved corner shows more than a moved outline. They start nearer because one of them has thousands of triangles.
+   * at most `outlineErrorM`. That is a third to a quarter of the angle allowed above: these surfaces carry their colours and shading on
+   * their corners, so a moved corner shows more than a moved outline. They start nearer because one of them has thousands of triangles.
    */
   skinTiers: [
     { fromM: 12, outlineErrorM: 0.002 },
     { fromM: 24, outlineErrorM: 0.004 },
     { fromM: 45, outlineErrorM: 0.005 },
-    { fromM: 100, outlineErrorM: 0.008 },
+    { fromM: 125, outlineErrorM: 0.008 },
+    { fromM: 200, outlineErrorM: 0.013 },
   ],
   /** The shape that throws a TieredSkin's shadow at every distance: half a cell of the shadow map (render/shadowShape.ts). */
   skinShadowErrorM: 0.016,
   /** The same for the player's car and its driver, seen from close by. */
-  carShadowErrorM: 0.01,
+  carShadowErrorM: 0.016,
   /** A tier changes this far past its distance, and back this far before it, so nothing flickers on the line. */
   hysteresis: 0.05,
   /** An actor group whose children stand further than this from its middle is split into its children. */
@@ -74,8 +76,9 @@ function indexed(source: THREE.BufferGeometry, index: number[]): THREE.BufferGeo
  * Cuts a grid made by PlaneGeometry(…, segX, segZ) into tiles of `cells` x `cells`. All tiles read the same vertices,
  * so seams and shading are exactly those of the whole piece. A tile whose vertices are level and alike in every
  * attribute but position and uv (the harbour bed) is drawn as two triangles: the same surface.
+ * `mergeFlat` false keeps every triangle, for a surface its shader moves (the sea).
  */
-export function tileGround(geo: THREE.BufferGeometry, segX: number, segZ: number, cells: number): THREE.BufferGeometry[] {
+export function tileGround(geo: THREE.BufferGeometry, segX: number, segZ: number, cells: number, mergeFlat = true): THREE.BufferGeometry[] {
   const pos = geo.attributes.position;
   const row = segX + 1;
   if (pos.count !== row * (segZ + 1)) throw new Error(`tileGround: ${pos.count} vertices do not fit ${segX} x ${segZ}`);
@@ -88,7 +91,7 @@ export function tileGround(geo: THREE.BufferGeometry, segX: number, segZ: number
       const x1 = Math.min(segX, x0 + cells);
       const first = x0 + row * z0;
       const box = new THREE.Box3();
-      let flat = true;
+      let flat = mergeFlat;
       for (let z = z0; z <= z1; z++) {
         for (let x = x0; x <= x1; x++) {
           const i = x + row * z;

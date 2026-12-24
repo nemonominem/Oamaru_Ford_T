@@ -27,7 +27,7 @@ test('C-098: Rapier is the default, the built-in rules are the way back', () => 
 
 test('C-098: Rapier may take over at any moment of a crash: no jump, nobody left inside anything', () => {
   // The car drives on the built-in rules until Rapier has loaded, so the change can fall before, during or after a hit.
-  for (const id of ['facade-15mph-30deg', 'pinned-parked-car-25mph', 'rival-side-offset-20mph', 'dray-tail-15mph', 'prop-crate-harbour-20mph']) {
+  for (const id of ['facade-15mph-30deg', 'pinned-parked-car-25mph', 'rival-side-offset-20mph', 'dray-tail-15mph', 'prop-sacktruck-harbour-20mph']) {
     const scene = CASES.find((c) => c.id === id).scene;
     const hit = Math.round(drive(null, scene).firstTouchS * 120);
     for (const atTick of [0, hit - 5, hit, hit + 1, hit + 20, hit + 90]) {
