@@ -293,7 +293,8 @@ interface Strip {
 interface EmitterState {
   strides: number;
   phase: number | undefined;
-  distance: number;
+  x: number;
+  z: number;
   surface: SurfaceType;
   surfaceUntil: number;
   nextRingAt: number;
@@ -359,6 +360,8 @@ export class StreetSound {
     const now = this.ctx.currentTime;
     if (now <= this.lastNow) return; // the audio clock stands (paused, or not allowed to start yet)
     const dt = this.lastNow < 0 ? 0 : Math.min(0.1, now - this.lastNow);
+    // Back from a hidden tab: the calls that fell due meanwhile are let go, not rung all at once.
+    if (now - this.lastNow > 1) BACKGROUND.forEach((b, i) => { if (b.every) this.nextCallAt[i] = Math.max(this.nextCallAt[i], now + this.random() * b.every[1]); });
     this.lastNow = now;
     this.bus.gain.setTargetAtTime(duck, now, duckTau);
 
@@ -379,11 +382,13 @@ export class StreetSound {
       const d = Math.hypot(dx, dz);
       let s = this.states.get(e.key);
       if (!s) {
-        s = { strides: 0, phase: e.phase, distance: d, surface: 'macadam', surfaceUntil: 0, nextRingAt: 0 };
+        // Strides start where the legs are, so the beats of the gait table fall on the drawn footfalls.
+        s = { strides: (e.phase ?? 0) / (2 * Math.PI), phase: e.phase, x: e.x, z: e.z, surface: 'macadam', surfaceUntil: 0, nextRingAt: 0 };
         this.states.set(e.key, s);
       }
-      const nearing = s.distance - d;
-      s.distance = d;
+      const comingUp = (e.x - s.x) * dx + (e.z - s.z) * dz < 0; // by its own movement, not the car's
+      s.x = e.x;
+      s.z = e.z;
       const speed = Math.abs(e.speedMps);
       // Strides are counted out of earshot too, so a horse comes into hearing in step.
       const from = s.strides;
@@ -413,7 +418,7 @@ export class StreetSound {
 
       if (e.kind === 'bicycle') {
         // A cyclist rings on coming up to the car, then leaves it be for a while.
-        if (speed > 0.6 && d < 16 && nearing > 0 && now >= s.nextRingAt) {
+        if (speed > 0.6 && d < 16 && comingUp && now >= s.nextRingAt) {
           want('bicycleBell', 1);
           s.nextRingAt = now + 9 + 8 * this.random();
         }
@@ -487,20 +492,26 @@ export class StreetSound {
       return false;
     });
     for (const v of [...this.voices]) {
-      if (v.loopKey && !wanted.some((w) => w.loopKey === v.loopKey && w.ground === v.ground)) this.stop(v, now, 0.15);
+      if (v.loopKey && !wanted.some((w) => w.loopKey === v.loopKey && w.ground === v.ground)) {
+        // It keeps its strip until it has faded, and is the first to go if the strip is needed.
+        this.fade(v, now, 0.15);
+        Object.assign(v, { loopKey: null, loud: 0, until: now + 0.15 });
+      }
     }
     const { stop, start } = chooseVoices(this.voices, fresh);
-    for (const v of stop) this.stop(v, now, FADE_S);
+    for (const v of stop) {
+      this.fade(v, now, FADE_S);
+      this.voices.splice(this.voices.indexOf(v), 1);
+      this.freeStrips.push(v.strip);
+    }
     for (const w of start) this.start(w, now, stop.length > 0);
   }
 
-  private stop(v: Voice, now: number, fade: number): void {
+  private fade(v: Voice, now: number, seconds: number): void {
     const g = v.level.gain;
     g.cancelScheduledValues(now);
-    g.setTargetAtTime(0, now, fade / 4);
-    v.source.stop(now + fade);
-    this.voices.splice(this.voices.indexOf(v), 1);
-    this.freeStrips.push(v.strip);
+    g.setTargetAtTime(0, now, seconds / 4);
+    v.source.stop(now + seconds);
   }
 
   private start(w: Wanted, now: number, afterCut: boolean): void {

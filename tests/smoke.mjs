@@ -162,7 +162,7 @@ try {
     must(by['dray on setts'].db > by['dray 30 m off'].db + 10, 'distance does not quieten');
     must(by['dray on planks'].r.share(20, 700) > by['dray on shingle'].r.share(20, 700) + 0.2, 'planks sound like shingle');
     must(Math.abs(by['dray on setts'].db - by['dray, speech on'].db - 6) < 2, 'the street does not step back under speech');
-    // The loudest the player can make it: that street with the engine flat out and the horn, added sample by sample.
+    // That street with the engine flat out and the horn, added sample by sample (not the pipes, rain or crowd).
     const loudest = await page.evaluate(async ([engine]) => [await window.__oamaruQa.renderVoice(engine, 3), await window.__oamaruQa.renderVoice({ horn: 0 })], [{ rpm: 1800, throttle: 1, gear: 'HIGH' }]);
     let peak = 0;
     by['busy, dog, snort'].right.slice(24000).forEach((v, i) => {

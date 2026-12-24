@@ -57,9 +57,11 @@ test('C-059 every sound is generated clean: heard, no jump at the seam or the en
         assert.ok(samples.every(Number.isFinite), name);
         if (spec.loop) {
           assert.ok(Math.abs(10 ** (m.rmsDb / 20) - 0.2) < 1e-3, `${name} rms`);
-          let step = 0;
-          for (let i = 1; i < samples.length; i++) step = Math.max(step, Math.abs(samples[i] - samples[i - 1]));
-          assert.ok(Math.abs(samples[0] - samples.at(-1)) <= step, `${name} clicks at the seam`);
+          // The step over the seam is like the steps just around it.
+          const n = samples.length;
+          const step = (i) => Math.abs(samples[(i + n) % n] - samples[(i - 1 + n) % n]);
+          const around = Math.max(...Array.from({ length: 40 }, (_, k) => step(k < 20 ? k - 20 : k - 19)));
+          assert.ok(step(0) <= 1.5 * around, `${name} clicks at the seam: ${step(0).toFixed(3)} against ${around.toFixed(3)}`);
         } else {
           assert.ok(Math.abs(m.peak - 1) < 1e-6, `${name} peak ${m.peak}`);
           assert.ok(Math.abs(samples.at(-1)) < 0.02, `${name} is cut off`);
@@ -97,7 +99,8 @@ test('C-097 footfalls: four beats at a walk, paired beats at a trot, three at a 
 });
 
 test('C-097 the hooves keep time with the legs: a dray horse is heard as often as gait.ts plants its feet', () => {
-  for (const [speed, hz] of [[1.4, 60], [2.7, 60], [2.7, 24]]) {
+  // The horse has been walking for a while when the sound is first switched on, from a phase of its own.
+  for (const [speed, hz, seed] of [[1.4, 60, 0], [1.4, 60, 2], [2.7, 60, 1.3], [2.7, 24, 5]]) {
     const ctx = standInContext();
     const sound = new S.StreetSound(ctx, {});
     const horse = {};
@@ -105,12 +108,19 @@ test('C-097 the hooves keep time with the legs: a dray horse is heard as often a
     let strides = 0;
     for (let i = 0; i < 6 * hz; i++) {
       const before = pivotPhaseOf(horse) ?? 0;
-      const phase = pivotGaitPhase(horse, speed / hz, 1 / hz, PIVOT_GAITS.draughtHorse);
-      strides += (phase - before) / (2 * Math.PI);
+      const phase = pivotGaitPhase(horse, speed / hz, 1 / hz, PIVOT_GAITS.draughtHorse, 1, seed);
+      strides += (phase - (i ? before : seed)) / (2 * Math.PI);
       ctx.advance(1 / hz);
       const n = ctx.started.length;
       sound.update({ ...QUIET, emitters: [{ key: horse, kind: 'horse', x: -100, z: 3, speedMps: speed, phase }] });
-      for (const s of ctx.started.slice(n)) if (!s.source.loop && s.source.buffer.length === Math.round(0.2 * SR)) hooves.push(s.t);
+      const down = ctx.started.slice(n).filter((s) => !s.source.loop && s.source.buffer.length === Math.round(0.2 * SR));
+      hooves.push(...down.map((s) => s.t));
+      // Legs swing as sin(phase): a foot is furthest forward, about to take the weight, at 1/4 and 3/4 of a stride.
+      if (speed > 1.9 && down.length > 0) {
+        const part = (phase / Math.PI) % 1; // twice a stride: 0.5 at either foot
+        const frame = (phase - before) / Math.PI;
+        assert.ok(part > 0.49 && part < 0.58 + frame, `a hoof is heard at ${part.toFixed(2)} of the leg's swing (seed ${seed}, ${hz} Hz)`);
+      }
     }
     assert.ok(Math.abs(hooves.length - 4 * strides) <= 4, `${speed} m/s: ${hooves.length} footfalls in ${strides.toFixed(1)} strides`);
     if (speed < 1.9) {
@@ -141,6 +151,40 @@ test('C-059 the limit holds in a packed street, and the loudest win', () => {
   const { stop, start } = S.chooseVoices([{ loud: 0.1 }, { loud: 0.3 }], [{ loud: 0.11 }, { loud: 0.5 }], 2);
   assert.deepEqual([stop, start], [[{ loud: 0.1 }], [{ loud: 0.5 }]]);
   assert.deepEqual(S.chooseVoices([{ loud: 0.1 }], [{ loud: 0.11 }], 1), { stop: [], start: [] }, 'a tie does not cut a sound off');
+});
+
+test('C-059 a cyclist rings once on coming up to the car, not when the car catches them up', () => {
+  const rings = (cyclist, car) => {
+    const ctx = standInContext();
+    const sound = new S.StreetSound(ctx, {});
+    const e = { key: {}, kind: 'bicycle', x: -104, z: 30, speedMps: 4 };
+    const listener = { x: -104, z: 0, yaw: 0 };
+    let n = 0;
+    for (let i = 0; i < 240; i++) {
+      ctx.advance(1 / 60);
+      e.z += cyclist / 60;
+      listener.z += car / 60;
+      sound.update({ ...QUIET, listener, emitters: [e] });
+      n = Math.max(n, sound.playing().filter((v) => v.id === 'bicycleBell').length);
+    }
+    return [n, ctx.started.length];
+  };
+  assert.equal(rings(-6, 0)[0], 1);
+  assert.equal(rings(4, 10)[0], 0);
+});
+
+test('C-059 back from a hidden tab: no burst of everything that fell due meanwhile', () => {
+  const ctx = standInContext();
+  const sound = new S.StreetSound(ctx, {});
+  const input = { ...QUIET, listener: { x: 60, z: 0, yaw: 0 }, hour: 10, weekday: 'Monday', emitters: [] };
+  for (let i = 0; i < 60; i++) {
+    ctx.advance(1 / 60);
+    sound.update(input);
+  }
+  const before = ctx.started.length;
+  ctx.advance(300);
+  sound.update(input);
+  assert.equal(ctx.started.length, before);
 });
 
 test('C-059 the driver leaves: carts fall silent, nothing keeps playing', () => {
