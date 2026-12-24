@@ -179,10 +179,10 @@
   },
   {
     "id": "T-018",
-    "title": "Listen to the sea, the gulls and the far dogs (in the game once PR 88 is republished)",
+    "title": "Listen to the sea, the gulls and the far dogs (in the game from Thu 24 Dec evening)",
     "status": "open",
     "added": "2026-12-24",
-    "detail": "Waves that break and lap, gull calls, a dog answering from streets away, a night howl and a shepherd's whistle, built and measured by computer only; no one has heard them. Park on the wharf head with the ignition off for a minute; then drive to Thames Street and hear the sea fade. Nothing waits on it: your answer tunes rows of OPEN_AIR in src/sim/openAirSounds.ts.",
+    "detail": "On main since the evening of 24 Dec (PR 88, main 101605c); live after the 21:16 republish. Waves that break and lap, gull calls, a dog answering from streets away, a night howl and a shepherd's whistle, built and measured by computer only; no one has heard them. Park on the wharf head with the ignition off for a minute; then drive to Thames Street and hear the sea fade. Nothing waits on it: your answer tunes rows of OPEN_AIR in src/sim/openAirSounds.ts.",
     "kind": "look",
     "questions": [
       "Does a wave sound like a wave breaking, and the water on the piles like water?",
