@@ -23,6 +23,7 @@ import {
 import { createCharacterPool, type HumanPreset } from './characterModels';
 import { createStreetPeople, type StreetPerson } from './people/streetPerson';
 import type { StreetStyle } from './people/outfits';
+import { bearing, LOOKS_WITHIN_M, Movers, pastime } from './people/crowd';
 import type { ActionId } from './people/motion';
 import {
   clearPersistedKiwiGrudge,
@@ -771,6 +772,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   const dogs: ReactiveDog[] = [];
   const sheepList: ReactiveSheep[] = [];
   const spectators: IdleSpectator[] = [];
+  const movers = new Movers();
   const walkers: WalkingPedestrian[] = [];
   const crowdClusters: CrowdCluster[] = [];
   const movingCars: MovingVintageCar[] = [];
@@ -3958,6 +3960,13 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       const pX = player?.x ?? -9999;
       const pZ = player?.z ?? -9999;
       const pSpeed = player?.speedMps ?? 0;
+      const underWay = currentTrialMode === 'race' && !raceHeldOnGrid;
+      movers.clear();
+      movers.add(pX, pZ, pSpeed, underWay);
+      for (const m of movingCars) movers.add(m.x, m.z, m.speedMps, underWay);
+      for (const m of movingCyclists) movers.add(m.x, m.z, m.speedMps, underWay);
+      if (currentTrialMode === 'race') for (const m of raceAnimals) movers.add(m.x, m.z, m.speedMps, underWay);
+      for (const m of movingDrays) movers.add(m.x, m.z, m.speedMps, false);
       // Animate cheering, conversing & watching citizens (plus solid collision recoil recovery)
       for (let i = 0; i < spectators.length; i++) {
         const sp = spectators[i];
@@ -3985,14 +3994,12 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           );
         }
 
-        // They wave when there is something to wave at: the race, or a car going by. Otherwise they talk or stand about.
+        // Before the race everybody goes about their business; in it most watch or talk, some clap, a few cheer (people/crowd.ts).
         const watcherM = Math.hypot(pX - sp.x, pZ - sp.z);
-        const passing = currentTrialMode === 'race' || (watcherM < 34 && pSpeed > 1.5);
-        const action: ActionId =
-          sp.stumbleTimer > 0
-            ? 'stagger'
-            : sp.plays ?? (sp.mode === 'cheering' && passing ? 'cheer' : sp.mode === 'watching' ? 'stand' : 'talk');
-        sp.person.act({ action, dt, elapsed }, watcherM);
+        const seen = movers.near(sp.x, sp.z);
+        const action: ActionId = sp.stumbleTimer > 0 ? 'stagger' : sp.plays ?? pastime(sp.mode, sp.phase * 7 + i, elapsed, seen.racerM);
+        const lookYaw = seen.m < LOOKS_WITHIN_M ? bearing(headingOf(sp.group), seen.x - sp.x, seen.z - sp.z) : undefined;
+        sp.person.act({ action, dt, elapsed, lookYaw }, watcherM);
       }
 
       const pYaw = player?.yaw ?? 0;
@@ -4305,7 +4312,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           w.group.rotation.y += shortestAngleDiff(w.group.rotation.y, heading) * Math.min(1, dt * 7);
           w.group.rotation.z = sway * 0.16;
           // P-14: the walk advances by distance (people/motion.ts), so the planted foot keeps its place on the ground.
-          w.person.act({ action: paused ? 'stand' : 'walk', dt, elapsed, movedM: walkedM, speedMps: w.speed }, distCar);
+          // Every other one turns to look at the car as it comes by.
+          const lookYaw = i % 2 === 0 && distCar < 18 && pSpeed > 1.5 ? bearing(w.group.rotation.y, pX - wx, pZ - wz) : undefined;
+          w.person.act({ action: paused ? 'stand' : 'walk', dt, elapsed, movedM: walkedM, speedMps: w.speed, lookYaw }, distCar);
         }
       }
 
@@ -5661,8 +5670,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       // Animate Constable Finch watching Thames North speed trap with pocket watch (or waving in Race mode)
       const distTrap = Math.hypot(pX - SPEED_TRAP_ZONE.constableX, pZ - SPEED_TRAP_ZONE.constableZ);
       const fastAlert = currentTrialMode !== 'race' && distTrap < 24 && pSpeed > 9.6;
-      const raceCheerWave = currentTrialMode === 'race' && distTrap < 26;
-      constableFinch.act({ action: fastAlert ? 'halt' : raceCheerWave ? 'cheer' : 'timing', dt, elapsed }, distTrap);
+      const wavesThrough = currentTrialMode === 'race' && distTrap < 26;
+      constableFinch.act({ action: fastAlert ? 'halt' : wavesThrough ? 'usher' : 'timing', dt, elapsed }, distTrap);
       if (distTrap < 28) {
         constableFinch.group.rotation.y = Math.atan2(pX - SPEED_TRAP_ZONE.constableX, pZ - SPEED_TRAP_ZONE.constableZ);
       } else {
