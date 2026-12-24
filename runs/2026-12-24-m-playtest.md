@@ -100,4 +100,4 @@ Same limits. No page or console error in any run.
 - 13:00 Thames view, driving in 48 m: 30 changed pixels in one block, limit 20, where the far grain cart, its horse and a walker stand together. Horses alone and people alone pass. Far shapes tried: horses at 8 mm 27, at 11.5 mm 30; people at 20 mm 26; carts whole at every distance 28; horses 11.5 with people 22 mm 26; all three 24. So finer shapes are not the whole cause. Next step: draw that block with one of the three left out at a time and see which one the remaining pixels belong to.
 - Textures 277 against 275 (rain) and 312 against 311.85 (harbour). Sheep commit d66e5c9 gives bone textures back and is not in this head; untested.
 
-Not driven again on the last head: laps, Races and the crossing passed on the head before the last horse, people and sheep commits.
+Not driven again on the last head: laps and the fair Race passed one step earlier (5c14148, before the last sheep merge); the crossing, the rough Race and the quiet hours passed on 39d655d.
