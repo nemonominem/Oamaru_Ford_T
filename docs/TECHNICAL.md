@@ -130,7 +130,7 @@ Distances are measured at the 50 degree driving view and stretched when a camera
 | Look and sound | Gilles answers "For your eye" checks: a labelled before/after or a clip, with 1-3 questions | Dashboard |
 | Independent visual critic | PoC B (§6): a model other than the PR's author grades before/after sheets against the 1914 references | Planned, 15:16 Work pass |
 
-**How CI is laid out (C-146).** The type check, build and simulation tests, the smoke test, the reference shots and the car and cockpit shots each run on their own machine at the same time, and each installs and builds for itself (about 10 s). A run therefore takes as long as its longest part, not the sum. One last job, "Type check, build, sim tests, browser smoke test", is green only when every part is: that one is "CI is green". To add a browser check, add a row to the `browser` table in `.github/workflows/ci.yml`; do not lengthen the smoke test for something that can stand alone.
+**How CI is laid out (C-150).** The type check, build and simulation tests, the smoke test, the reference shots and the car and cockpit shots each run on their own machine at the same time, and each installs and builds for itself (about 10 s, and usually 15 to 30 s more for the browser). A run therefore takes as long as its longest part, not the sum. One last job, "Type check, build, sim tests, browser smoke test", is green only when every part is: that one is "CI is green". To add a browser check, add a row to the `browser` table in `.github/workflows/ci.yml`; do not lengthen the smoke test for something that can stand alone.
 
 Rule: a change is "verified" only with real input on a deployed build. "Fixed on dev" never counts as verified.
 

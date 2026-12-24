@@ -13,8 +13,8 @@ concurrency:
 permissions:
   contents: read
 
-# C-146: the parts run side by side, one machine each, because one after another they passed 30 minutes.
-# Install and build take about 10 s, so every part does its own instead of waiting for a shared one.
+# C-150: the parts run side by side, one machine each, because one after another they passed 30 minutes.
+# Install and build take about 10 s (the browser usually 15 to 30 s more), so every part does its own instead of waiting for a shared one.
 # The last job, `all`, is the one to read: green only when every part is green.
 jobs:
   check:
