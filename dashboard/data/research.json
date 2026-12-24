@@ -94,5 +94,11 @@
     "date": "2026-12-23",
     "where": "qa: research/cycles-pov-2026-12-23/; main: docs/TECHNICAL.md §6.2",
     "summary": "Exposed wagon surfaces should get about 43-56% of open-air ambient light; the game gives them all of it. Today's meshes are too coarse to hold that in vertex colours, a 512 x 512 texture can. Cycles adds only 0.01-0.03 over a plain ray-cast on timber and iron, 0.06-0.08 on wool and grain. Blender itself was not run."
+  },
+  {
+    "title": "Where the Troopers' Memorial stood, and how high",
+    "date": "2026-12-24",
+    "where": "main: HISTORY.md H-038; qa: runs/2026-12-24-g-memorial.md",
+    "summary": "Until 2008 it stood where Thames, Severn and Coquet Streets met, at the north end of the business street, facing south; 12 m high. The width of its foot is measured off photographs (about 6.4 m). Any railing or lamps in 1914, and the inscription, are still open: the 1905 newspaper report behind the Papers Past check should settle them."
   }
 ]
