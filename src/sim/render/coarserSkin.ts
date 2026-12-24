@@ -1,17 +1,17 @@
 /**
- * A cheaper version of a skinned or plain mesh for the distance (C-139 rule: same angle on the screen, whatever the distance): the same
- * vertices joined by fewer triangles, so skin weights, colours and normals stay what they are and all versions share one set of buffers.
+ * Cheaper versions of a skinned or plain mesh for the distance (C-139 rule: same angle on the screen, whatever the distance): the same
+ * vertices joined by fewer triangles, one list for each of `maxErrorsM` (small to large; each goes on from the one before), so skin weights, colours and normals stay what they are and all versions share one set of buffers.
  *
  * Edges are collapsed onto one of their own ends, cheapest first, by quadric error (Garland and Heckbert 1997): the distance the surface moves.
- * A collapse is refused when it would move the surface by more than `maxErrorM`, turn a triangle over, or join vertices whose colours
+ * A collapse is refused when it would move the surface by more than the error allowed, turn a triangle over, or join vertices whose colours
  * differ clearly (a white blaze stays a blaze). Vertices at one place are treated as one. Plain arrays, no three.js.
  */
-export function coarserIndex(
+export function coarserIndices(
   position: ArrayLike<number>,
   index: ArrayLike<number>,
-  maxErrorM: number,
+  maxErrorsM: readonly number[],
   color?: ArrayLike<number>
-): number[] {
+): number[][] {
   const count = position.length / 3;
   // One number for each place.
   const rep = new Int32Array(count);
@@ -76,7 +76,8 @@ export function coarserIndex(
     const e = s(0) * x * x + 2 * s(1) * x * y + 2 * s(2) * x * z + 2 * s(3) * x + s(4) * y * y + 2 * s(5) * y * z + 2 * s(6) * y + s(7) * z * z + 2 * s(8) * z + s(9);
     return Math.max(0, e) / Math.max(1e-12, s(10));
   };
-  const limit = maxErrorM * maxErrorM;
+  let maxErrorM = 0;
+  let limit = 0;
   const colourGap = (a: number, b: number): number => {
     if (!color) return 0;
     let g = 0;
@@ -120,69 +121,80 @@ export function coarserIndex(
     const cost = errorAt(a, b, b) + (gap > 0.14 ? (gap * len) ** 2 : 0);
     if (cost <= limit) up([cost, a, b, stamp[a], stamp[b]]);
   };
-  for (const key of edges.keys()) {
-    const [a, b] = [Math.floor(key / count), key % count];
-    offer(a, b);
-    offer(b, a);
-  }
-  while (heap.length) {
-    const [, a, b, sa, sb] = pop();
-    if (gone[a] || gone[b] || stamp[a] !== sa || stamp[b] !== sb) continue;
-    // Refuse to fold the surface over, or to pinch it: the two may share only the corners of the faces between them.
-    const ring = (v: number) => new Set(near[v].flatMap((f) => [tri[f * 3], tri[f * 3 + 1], tri[f * 3 + 2]]));
-    const ra = ring(a);
-    const between = near[a].filter((f) => tri[f * 3] === b || tri[f * 3 + 1] === b || tri[f * 3 + 2] === b).length;
-    let shared = 0;
-    for (const v of ring(b)) if (v !== a && v !== b && ra.has(v)) shared++;
-    // Thinner than the error allows (a strand of the mane): it may close up.
-    const thin = Math.hypot(P(a, 0) - P(b, 0), P(a, 1) - P(b, 1), P(a, 2) - P(b, 2)) < 2 * maxErrorM;
-    if (shared !== between && !thin) continue;
-    let folds = false;
-    for (const f of near[a]) {
-      const v = [tri[f * 3], tri[f * 3 + 1], tri[f * 3 + 2]];
-      if (v.includes(b)) continue;
-      normalOf(v[0], v[1], v[2], n);
-      const w = v.map((x) => (x === a ? b : x));
-      const area = normalOf(w[0], w[1], w[2], m);
-      if (!thin && (area < 1e-10 || n[0] * m[0] + n[1] * m[1] + n[2] * m[2] < 0.35)) {
-        folds = true;
-        break;
+  const collapse = () => {
+    while (heap.length) {
+      const [, a, b, sa, sb] = pop();
+      if (gone[a] || gone[b] || stamp[a] !== sa || stamp[b] !== sb) continue;
+      // Refuse to fold the surface over, or to pinch it: the two may share only the corners of the faces between them.
+      const ring = (v: number) => new Set(near[v].flatMap((f) => [tri[f * 3], tri[f * 3 + 1], tri[f * 3 + 2]]));
+      const ra = ring(a);
+      const between = near[a].filter((f) => tri[f * 3] === b || tri[f * 3 + 1] === b || tri[f * 3 + 2] === b).length;
+      let shared = 0;
+      for (const v of ring(b)) if (v !== a && v !== b && ra.has(v)) shared++;
+      // Thinner than the error allows (a strand of the mane): it may close up.
+      const thin = Math.hypot(P(a, 0) - P(b, 0), P(a, 1) - P(b, 1), P(a, 2) - P(b, 2)) < 2 * maxErrorM;
+      if (shared !== between && !thin) continue;
+      let folds = false;
+      for (const f of near[a]) {
+        const v = [tri[f * 3], tri[f * 3 + 1], tri[f * 3 + 2]];
+        if (v.includes(b)) continue;
+        normalOf(v[0], v[1], v[2], n);
+        const w = v.map((x) => (x === a ? b : x));
+        const area = normalOf(w[0], w[1], w[2], m);
+        if (!thin && (area < 1e-10 || n[0] * m[0] + n[1] * m[1] + n[2] * m[2] < 0.35)) {
+          folds = true;
+          break;
+        }
+      }
+      if (folds) continue;
+      for (const f of near[a]) {
+        const k = [0, 1, 2].find((i) => tri[f * 3 + i] === b);
+        if (k !== undefined) {
+          alive[f] = 0;
+          continue;
+        }
+        for (let i = 0; i < 3; i++) if (tri[f * 3 + i] === a) tri[f * 3 + i] = b;
+        near[b].push(f);
+      }
+      // Two sides of a closed strand on the same three corners: nothing between them, neither is drawn.
+      const faces = new Map<string, number>();
+      for (const f of near[b]) {
+        if (!alive[f]) continue;
+        const key = [tri[f * 3], tri[f * 3 + 1], tri[f * 3 + 2]].sort((x, y) => x - y).join();
+        const twin = faces.get(key);
+        if (twin === undefined) faces.set(key, f);
+        else {
+          alive[f] = alive[twin] = 0;
+          faces.delete(key);
+        }
+      }
+      for (const v of [...ra, ...ring(b)]) if (v !== a) near[v] = near[v].filter((f) => alive[f]);
+      near[a] = [];
+      gone[a] = 1;
+      stamp[b]++;
+      for (let k = 0; k < 11; k++) quad[b * 11 + k] += quad[a * 11 + k];
+      for (const v of ring(b)) {
+        if (v === b) continue;
+        offer(v, b);
+        offer(b, v);
       }
     }
-    if (folds) continue;
-    for (const f of near[a]) {
-      const k = [0, 1, 2].find((i) => tri[f * 3 + i] === b);
-      if (k !== undefined) {
-        alive[f] = 0;
-        continue;
-      }
-      for (let i = 0; i < 3; i++) if (tri[f * 3 + i] === a) tri[f * 3 + i] = b;
-      near[b].push(f);
-    }
-    // Two sides of a closed strand on the same three corners: nothing between them, neither is drawn.
-    const faces = new Map<string, number>();
-    for (const f of near[b]) {
+  };
+  return maxErrorsM.map((error) => {
+    maxErrorM = error;
+    limit = error * error;
+    for (let f = 0; f < alive.length; f++) {
       if (!alive[f]) continue;
-      const key = [tri[f * 3], tri[f * 3 + 1], tri[f * 3 + 2]].sort((x, y) => x - y).join();
-      const twin = faces.get(key);
-      if (twin === undefined) faces.set(key, f);
-      else {
-        alive[f] = alive[twin] = 0;
-        faces.delete(key);
+      for (let k = 0; k < 3; k++) {
+        // An edge between two faces is met twice, once each way; a rim edge has only this one.
+        const [a, b] = [tri[f * 3 + k], tri[f * 3 + ((k + 1) % 3)]];
+        offer(a, b);
+        if (rim[a] || rim[b]) offer(b, a);
       }
     }
-    for (const v of [...ra, ...ring(b)]) if (v !== a) near[v] = near[v].filter((f) => alive[f]);
-    near[a] = [];
-    gone[a] = 1;
-    stamp[b]++;
-    for (let k = 0; k < 11; k++) quad[b * 11 + k] += quad[a * 11 + k];
-    for (const v of ring(b)) {
-      if (v === b) continue;
-      offer(v, b);
-      offer(b, v);
-    }
-  }
-  const out: number[] = [];
-  for (let f = 0; f < alive.length; f++) if (alive[f]) out.push(tri[f * 3], tri[f * 3 + 1], tri[f * 3 + 2]);
-  return out;
+    collapse();
+    const out: number[] = [];
+    for (let f = 0; f < alive.length; f++) if (alive[f]) out.push(tri[f * 3], tri[f * 3 + 1], tri[f * 3 + 2]);
+    return out;
+  });
 }

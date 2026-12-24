@@ -22,7 +22,7 @@ const VIEWS = [
   { name: 'driving-distance', dray: 1, off: 12, away: 24 },
   { name: 'far', dray: 1, off: 8, away: 55 },
   { name: 'trot', dray: 2, off: 88, away: 5.6, run: 7, pictures: 6 },
-  { name: 'stopping', dray: 2, off: 40, away: 5.6, run: 40, pictures: 4, stop: true },
+  { name: 'stopping', dray: 2, off: 20, away: 8.5, run: 30, pictures: 6, stop: true },
 ];
 
 const browser = await chromium.launch({

@@ -74,6 +74,28 @@ test('a planted hoof stays where it landed: cart speeds, turns, changes of pace,
   }
 });
 
+test('a horse shoved by a crash steps after it: hooves stay put until they lift, and the body does not sink into the street', async () => {
+  for (const [name, speed, dx, dz, secs] of [['parked, to the side', 0, 1, 0, 0.4], ['parked, forward', 0, 0, 1.4, 0.5], ['trotting, to the side', 2.7, 1, 0, 0.4]]) {
+    const y = await yard();
+    y.drive(2, () => speed);
+    y.stable.report();
+    let low = Infinity;
+    const shove = (t) => {
+      const k = t < secs ? 1 / 60 / secs : 0;
+      y.cart.position.x += dx * k;
+      y.cart.position.z += dz * k;
+      low = Math.min(low, y.bone('chest').getWorldPosition(new THREE.Vector3()).y);
+    };
+    const high = y.bone('chest').getWorldPosition(new THREE.Vector3()).y;
+    y.drive(3, () => speed, 0, shove);
+    // drawFrame ran before each push, so a last frame without one is measured.
+    const r = y.stable.report()[0];
+    assert.ok(high - low < 0.13, `${name}: the body dropped ${((high - low) * 1000).toFixed(0)} mm`);
+    assert.ok(r.slipM < 0.004, `${name}: a planted hoof moved ${(r.slipM * 1000).toFixed(1)} mm`);
+    if (!speed) assert.equal(r.plantedHooves, 4, `${name}: stands again after 3 s`);
+  }
+});
+
 test('it walks slowly, trots at cart speed, and stands square and still when stopped', async () => {
   const y = await yard();
   y.drive(5, () => 1.2);
@@ -81,10 +103,14 @@ test('it walks slowly, trots at cart speed, and stands square and still when sto
   y.drive(5, () => 2.45);
   assert.equal(y.stable.report()[0].trot, 1, 'trots at 2.45 m/s');
   // Steps a second at the fastest cart: a trot of under 1.8 strides, where the walk clip needed 2.6.
-  const from = y.horse.gaitPhase();
-  y.drive(4, () => 3.1);
-  const strides = (y.horse.gaitPhase() - from) / (2 * Math.PI);
-  assert.ok(strides >= 4 && strides <= 7.2, `${strides.toFixed(1)} strides in 4 s at 3.1 m/s`);
+  let lifts = 0;
+  let was = 0;
+  y.drive(4, () => 3.1, 0, () => {
+    const up = y.bone('front_L_pastern').getWorldPosition(new THREE.Vector3()).y > 0.33 ? 1 : 0;
+    if (up && !was) lifts++;
+    was = up;
+  });
+  assert.ok(lifts >= 5 && lifts <= 8, `${lifts} strides in 4 s at 3.1 m/s`);
   y.drive(6, () => 0);
   assert.equal(y.stable.report()[0].plantedHooves, 4, 'all four hooves down');
   const before = ['front_L_pastern', 'front_R_pastern', 'hind_L_pastern', 'hind_R_pastern'].map((n) => y.bone(n).getWorldPosition(new THREE.Vector3()));
@@ -153,15 +179,19 @@ test('chains end on the shafts and reins in the hands, whatever the horse does',
   for (const j of Object.values(HARNESS_JOINTS)) if (j.bone === 'cart') assert.ok(j.at[0] > 0.39 && j.at[0] < 0.44);
 });
 
-test('harness lies on the horse: outside its skin and close to it, standing and trotting', async () => {
+test('harness lies on the horse: close to its skin and not buried in it, standing and trotting', async () => {
   const y = await yard();
   const [skin, harness] = [mesh(y, 'skin'), mesh(y, 'harness')];
   const names = harness.skeleton.bones.map((b) => b.name);
   const { skinIndex, position, color } = harness.geometry.attributes;
+  const index = skin.geometry.index.array;
+  const ray = new THREE.Ray(new THREE.Vector3(), new THREE.Vector3(0.31, 0.52, 0.795).normalize());
+  const hit = new THREE.Vector3();
   const check = (label) => {
     y.cart.updateMatrixWorld(true);
     const pts = Array.from({ length: skin.geometry.attributes.position.count }, (_, i) => posed(skin, i));
     let far = 0;
+    let buried = 0;
     let n = 0;
     for (let i = 0; i < position.count; i += 7) {
       if (['cart', 'hand_L', 'hand_R'].includes(names[skinIndex.getX(i)])) continue;
@@ -171,9 +201,15 @@ test('harness lies on the horse: outside its skin and close to it, standing and 
       n++;
       // The mesh's corners are up to 15 cm apart on the flank; chains, reins and the hames' horns stand clear.
       if (Math.sqrt(near) > 0.2) far++;
+      ray.origin.copy(p);
+      let crossed = 0;
+      for (let t = 0; t < index.length; t += 3) if (ray.intersectTriangle(pts[index[t]], pts[index[t + 1]], pts[index[t + 2]], false, hit)) crossed++;
+      if (crossed % 2) buried++;
     }
     assert.ok(n > 100);
     assert.ok(far / n < 0.12, `${label}: ${far} of ${n} harness points are far from the horse`);
+    // The undersides of straps are laid a few millimetres into the skin on purpose; their tops are not.
+    assert.ok(buried / n < 0.3, `${label}: ${buried} of ${n} harness points are inside the horse`);
   };
   check('standing');
   y.drive(2.3, () => 2.7);
