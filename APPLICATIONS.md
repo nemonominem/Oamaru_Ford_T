@@ -81,6 +81,7 @@ No applications yet.
 | A-005 | H-034 | Adopt | Radiator water: boiling turns water to steam that escapes; the level drops faster on hot days, crawling in traffic, and lugging uphill in High; low water raises temperature further and costs power; refill at the standpipe, a horse trough or a tap with a can; steam at the radiator cap warns of boiling | C-061 |
 | A-006 | H-035 | Adopt | Gravity fuel: with a low tank the engine starves on steep climbs; Arthur's tip: turn round and climb in reverse | C-062 |
 | A-024 | H-025 | Adopt | No overhead-valve speed heads or later speed parts on the 1914 car; a stripped, lightened car is period-correct for carnival entrants | existing (keep) |
+| A-036 | H-084, H-011 | Adapt | Four carts on the street, one row each in `src/sim/cartKinds.ts`: milk float (low floor, cranked axle, two tapped churns, driver standing), baker's cart (shut box, basket on the railed roof, driver on top), grain dray (blue with red wheels, shallow sides) and the North Otago Brewery's dray (casks on end behind iron rails). Inferred, not documented for Oamaru: every colour, the low float rather than a high spring cart, tinned churns, the brewery's painted name board. Signs name a trade only (NEW MILK, BAKER, BREAD), except the brewery, which is H-011 | C-140 |
 
 ## 10. Motor competition and law
 

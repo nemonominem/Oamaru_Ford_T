@@ -314,6 +314,16 @@ export function coarserRound(geo: THREE.BufferGeometry, maxErrorM: number): THRE
   return out;
 }
 
+const FAR_SHAPES = new WeakMap<THREE.BufferGeometry, readonly THREE.BufferGeometry[]>();
+/**
+ * For shapes that three.js did not make (a cart merged into one mesh): their own cheaper versions, one per tier, built to
+ * that tier's limits. The caller owns and disposes them.
+ */
+export function setFarShapes(geo: THREE.BufferGeometry, perTier: readonly THREE.BufferGeometry[]): void {
+  if (perTier.length !== DRAW_RULES.tiers.length) throw new Error(`setFarShapes: ${perTier.length} shapes for ${DRAW_RULES.tiers.length} tiers`);
+  FAR_SHAPES.set(geo, perTier);
+}
+
 interface TieredPart {
   mesh: THREE.Mesh;
   /** Geometry per tier, near first; null means not drawn. */
@@ -338,6 +348,8 @@ export function createDistanceTiers(): DistanceTiers {
   const scale = new THREE.Vector3();
 
   const shapeFor = (geo: THREE.BufferGeometry, tier: number, size: number): THREE.BufferGeometry => {
+    const own = FAR_SHAPES.get(geo);
+    if (own) return own[tier];
     // Sizes are rounded up to the next tenth, so one cheap version serves every figure of about the same height.
     const step = Math.ceil(size * 10 - 1e-6) / 10;
     const key = `${geo.uuid}|${tier}|${step}`;
