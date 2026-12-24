@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { coarserIndices } from './coarserSkin';
+import { setShadowShape } from './shadowShape';
 
 /**
  * C-139: the one place that decides what is not drawn. The rules, the measurements behind them and how to add an
@@ -46,6 +47,8 @@ export const DRAW_RULES = {
     { fromM: 45, outlineErrorM: 0.005 },
     { fromM: 100, outlineErrorM: 0.008 },
   ],
+  /** The shape that throws a TieredSkin's shadow at every distance: half a cell of the shadow map (render/shadowShape.ts). */
+  skinShadowErrorM: 0.016,
   /** A tier changes this far past its distance, and back this far before it, so nothing flickers on the line. */
   hysteresis: 0.05,
   /** An actor group whose children stand further than this from its middle is split into its children. */
@@ -343,13 +346,15 @@ export interface TieredSkin {
   shapes: readonly THREE.BufferGeometry[];
 }
 
-/** The shapes of a skinned mesh for each distance: all on the same vertices, so they share weights, colours and buffers. */
+/** The shapes of a skinned mesh for each distance, each with its simpler shadow: all on the same vertices, so they share weights, colours and buffers. */
 export function skinShapes(geo: THREE.BufferGeometry): THREE.BufferGeometry[] {
   const colour = geo.getAttribute('color') as THREE.BufferAttribute | undefined;
-  return [
-    geo,
-    ...coarserIndices(geo.getAttribute('position').array, geo.index!.array, DRAW_RULES.skinTiers.map((t) => t.outlineErrorM), colour?.array).map((index) => indexed(geo, index)),
-  ];
+  const errors = [...DRAW_RULES.skinTiers.map((t) => t.outlineErrorM), DRAW_RULES.skinShadowErrorM];
+  const coarser = coarserIndices(geo.getAttribute('position').array, geo.index!.array, errors, colour?.array);
+  const shadow = coarser.pop()!;
+  const shapes = [geo, ...coarser.map((index) => indexed(geo, index))];
+  for (const shape of shapes) setShadowShape(shape, shadow);
+  return shapes;
 }
 
 const FAR_SHAPES = new WeakMap<THREE.BufferGeometry, readonly THREE.BufferGeometry[]>();

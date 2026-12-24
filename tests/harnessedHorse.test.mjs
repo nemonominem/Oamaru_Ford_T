@@ -251,7 +251,12 @@ test('drawing cost: two draw calls, shapes for the distance, coats share one set
   console.log(`# horse ${tris[0].join(' / ')} triangles, harness ${tris[1].join(' / ')}, from 0 / ${DRAW_RULES.skinTiers.map((t) => t.fromM).join(' / ')} m`);
   for (const t of tris) for (let i = 1; i < t.length; i++) assert.ok(t[i] < t[i - 1], `cheaper with distance: ${t}`);
   const sum = tris[0].map((n, i) => n + tris[1][i]);
-  assert.ok(sum[0] < 13000 && sum[2] < 7500 && sum[3] < 4300 && sum[4] < 1400, `horse and harness: ${sum.join(' / ')}`);
+  const shadow = shadows[0][0] + shadows[1][0];
+  assert.ok(shadows.every((s) => s.every((n) => n === s[0])), 'one shadow for every distance');
+  // Drawn twice, once for the eye and once for the shadow: what a team costs in all.
+  const cost = sum.map((n) => n + shadow);
+  console.log(`# with its shadow (${shadow}): ${cost.join(' / ')}`);
+  assert.ok(cost[0] < 14500 && cost[2] < 9000 && cost[3] < 7000 && cost[4] < 6000, `horse and harness: ${cost.join(' / ')}`);
   assert.equal(skins[0].shapes[0].index, skins[2].shapes[0].index);
   assert.notEqual(skins[0].shapes[0].attributes.color, skins[2].shapes[0].attributes.color);
   assert.equal(skins[1].shapes[0].attributes.position, skins[3].shapes[0].attributes.position);

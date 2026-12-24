@@ -6,7 +6,7 @@ import { PIVOT_GAITS, pivotGaitPhase, pivotPhaseOf } from './gait';
 import { createHorseMover, LEG_BONES, LEG_KEYS, legRest, pairLegs, type HorseMover, type LegKey, type LegRest, type Vec3 } from './horseGait';
 import { fitHarness, HARNESS_BONES, HEAD_FRAME } from './horseHarness';
 import { skinShapes, type TieredSkin } from './render/drawBudget';
-import { setShadowShape, shareIndex, throwSimpleShadow } from './render/shadowShape';
+import { shareIndex, throwSimpleShadow } from './render/shadowShape';
 import { recolourCoat } from './skinnedFigure';
 
 /**
@@ -185,11 +185,6 @@ function makePattern(model: LoadedModel): Pattern {
 
   const plain = skinShapes(base);
   const harnessShapes = skinShapes(harness);
-  // The coarsest shape throws the shadow at every distance.
-  for (const shapes of [plain, harnessShapes]) {
-    const shadow = Array.from(shapes[shapes.length - 1].index!.array);
-    for (const g of shapes) setShadowShape(g, shadow);
-  }
   const geometries = [...plain, ...harnessShapes];
   const coats = new Map<number, THREE.BufferGeometry[]>();
   return {

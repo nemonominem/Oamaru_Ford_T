@@ -30,4 +30,4 @@ jobs:
           S='${{ matrix.steps }}'; [ "$S" = all ] && S=$(seq -s, 0 3 102)
           STEPS=$S KINDS=${{ matrix.kinds }} node tools/trial/kinds.mjs
       - if: matrix.n == 'a1'
-        run: npx tsx --test tests/harnessedHorse.test.mjs tests/people.test.mjs tests/drawBudget.test.mjs
+        run: npx tsx --test tests/harnessedHorse.test.mjs tests/people.test.mjs tests/drawBudget.test.mjs tests/sheepFlock.test.mjs
