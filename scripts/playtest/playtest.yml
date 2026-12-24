@@ -39,7 +39,19 @@ jobs:
       - run: npm install --no-audit --no-fund && npm install --no-save --no-audit --no-fund playwright@1 && npx playwright install --with-deps chromium > /dev/null
       - run: |
           npm run build > /dev/null; (npx vite preview --port 4173 --strictPort > /dev/null 2>&1 &); sleep 4
-          REFSHOTS_ONLY=${{ matrix.only }} BASE_URL=http://localhost:4173 REFSHOTS_LOG=1 REFSHOTS_BASELINE=tools/visual/budget-baseline.json node tools/visual/refshots.mjs 2>&1 | cut -c1-900
+          REFSHOTS_ONLY=${{ matrix.only }} BASE_URL=http://localhost:4173 REFSHOTS_LOG=1 REFSHOTS_BASELINE=tools/visual/budget-baseline.json node tools/visual/refshots.mjs 2>&1
+        shell: bash -o pipefail {0}
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund && npm install --no-save --no-audit --no-fund playwright@1 && npx playwright install --with-deps chromium > /dev/null
+      - run: |
+          node tools/playtest/expose.mjs; cp tools/playtest/refdiag.mjs tools/visual/; npm run build > /dev/null; (npx vite preview --port 4173 --strictPort > /dev/null 2>&1 &); sleep 4
+          REFSHOTS_ONLY=thames-n-1300 BASE_URL=http://localhost:4173 REFSHOTS_LOG=1 node tools/visual/refdiag.mjs 2>&1
         shell: bash -o pipefail {0}
   smoke:
     runs-on: ubuntu-latest
