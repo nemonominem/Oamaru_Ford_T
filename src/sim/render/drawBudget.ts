@@ -37,13 +37,14 @@ export const DRAW_RULES = {
   ],
   /**
    * Skinned figures given to createDistanceTiers() as TieredSkin: from `fromM` on, triangles are joined as long as the surface moves by
-   * at most `outlineErrorM`, the same angle as above. They start nearer because one of them has thousands of triangles.
+   * at most `outlineErrorM`. That is half the angle allowed above: these surfaces carry their colours and shading on their corners, so
+   * a moved corner shows more than a moved outline. They start nearer because one of them has thousands of triangles.
    */
   skinTiers: [
-    { fromM: 12, outlineErrorM: 0.004 },
-    { fromM: 24, outlineErrorM: 0.008 },
-    { fromM: 45, outlineErrorM: 0.015 },
-    { fromM: 100, outlineErrorM: 0.033 },
+    { fromM: 12, outlineErrorM: 0.002 },
+    { fromM: 24, outlineErrorM: 0.004 },
+    { fromM: 45, outlineErrorM: 0.008 },
+    { fromM: 100, outlineErrorM: 0.016 },
   ],
   /** A tier changes this far past its distance, and back this far before it, so nothing flickers on the line. */
   hysteresis: 0.05,
