@@ -153,9 +153,10 @@ test('C-131 part 2b: lamps, generator, Ford script and running boards', async ()
     modelT.root.traverse((o) => { if (o.isLight) lights++; });
     assert.equal(lights, 2, 'no extra light sources');
 
-    // G10: the script fits the brass band above the honeycomb (y 1.063 to 1.166 at its ends) and stands proud of it.
+    // G10: the script fits the brass band above the honeycomb (y 1.010 to 1.109 at its ends since C-154 levelled the
+    // shell's top) and stands proud of it.
     const script = b['radiator-script'];
-    assert.ok(script.min.y > 1.06 && script.max.y < 1.17, `script in the top tank band: ${script.min.y} to ${script.max.y}`);
+    assert.ok(script.min.y > 1.012 && script.max.y < 1.107, `script in the top tank band: ${script.min.y} to ${script.max.y}`);
     assert.ok(Math.abs(script.min.z - 1.385) < 1e-3 && script.max.z - script.min.z > 0.003, 'raised on the shell face');
 
     // G11: boards from mudguard to mudguard, raised tread, the script across them (1913 on; lengthwise before).
