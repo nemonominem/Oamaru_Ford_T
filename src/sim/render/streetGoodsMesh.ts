@@ -1,5 +1,5 @@
 /**
- * C-157: draws the goods of streetGoods.ts. One builder for every case, sack, bale, tin and hand truck in the game,
+ * C-159: draws the goods of streetGoods.ts. One builder for every case, sack, bale, tin and hand truck in the game,
  * wherever it stands (road, footpath, Race barricade). What a thing is, how big, and where it stands in its group all
  * come from that table; this file only knows how each form is put together.
  *
@@ -220,7 +220,7 @@ function baleGeometry(kind: GoodsKindId, rand: () => number): THREE.BufferGeomet
   const kept = flat.attributes.color.clone();
   p.add(flat, paint(spec.paint));
   flat.setAttribute('color', kept);
-  // Brand and number: letters three inches (76 mm) high at least, on the head and on one face (H-084).
+  // Brand and number: letters three inches (76 mm) high at least, on the head and on one face (H-086).
   const LETTER = 0.085;
   const head = bulge(l / 2, 0, 0)[0] - l / 2;
   const face = bulge(0, 0, w / 2)[2] - w / 2;

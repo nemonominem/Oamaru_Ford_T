@@ -716,7 +716,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   const burlapMat = track(new THREE.MeshStandardMaterial({ color: 0xa68f68, roughness: 0.95 }));
   const ironWheelMat = track(new THREE.MeshStandardMaterial({ color: 0x222325, roughness: 0.55, metalness: 0.6 }));
 
-  // Cases come from the goods table (C-157, streetGoods.ts); staved oak cask material (U-044)
+  // Cases come from the goods table (C-159, streetGoods.ts); staved oak cask material (U-044)
   const goods = track(createGoodsBuilder());
 
   const caskCanvas = document.createElement('canvas');
@@ -1296,7 +1296,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     barrel.add(barrelHoopLow, barrelHoopHigh);
     leftWing.add(barrel);
 
-    // C-157: a boarded packing case from the goods table (streetGoods.ts), turned a little differently at each barricade.
+    // C-159: a boarded packing case from the goods table (streetGoods.ts), turned a little differently at each barricade.
     const crate = goods.single('packing-case-large', 40 + blockadeControls.length);
     crate.name = 'blockade-wing-crate';
     crate.position.set(1.4, 0, 0.5);
@@ -3020,7 +3020,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         mesh.position.set(sc.x, y + 0.02, sc.z);
         mesh.rotation.y = 0.6;
       } else {
-        // C-157: an empty kerosene case from the goods table (streetGoods.ts), tipped on its side.
+        // C-159: an empty kerosene case from the goods table (streetGoods.ts), tipped on its side.
         mesh = goods.single('kerosene-case', 7);
         mesh.name = 'roadside-scrap-crate';
         mesh.position.set(sc.x, y + 0.125, sc.z);

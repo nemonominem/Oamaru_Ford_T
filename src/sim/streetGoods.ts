@@ -1,6 +1,6 @@
 /**
- * C-157: the goods that stand on the footpaths and lie in the streets, as one table. Sources and the reasoning behind
- * each row are in HISTORY.md H-084 (research file: qa branch, extra/2026-12-24/research/11-what-stood-in-the-street-1914.md).
+ * C-159: the goods that stand on the footpaths and lie in the streets, as one table. Sources and the reasoning behind
+ * each row are in HISTORY.md H-086 (research file: qa branch, extra/2026-12-24/research/11-what-stood-in-the-street-1914.md).
  *
  *   GOODS         what a thing is: its shape, size and weight, and which of those a source supports.
  *   GOODS_GROUPS  where the things of one group stand in relation to each other.
@@ -25,7 +25,7 @@ export interface GoodsKind {
   massKg: number;
   /** Key of GOODS_PAINT. */
   paint: GoodsPaintKey;
-  /** What a source supports (HISTORY.md H-084). */
+  /** What a source supports (HISTORY.md H-086). */
   sourced: string;
   /** What is a working figure with no source. */
   assumed: string;
@@ -224,6 +224,7 @@ export const GOODS_GROUPS = {
   },
 } as const satisfies Record<string, GoodsGroup>;
 export type GoodsGroupId = keyof typeof GOODS_GROUPS;
+export const isGoodsGroup = (name: string): name is GoodsGroupId => Object.hasOwn(GOODS_GROUPS, name);
 
 /** Which footpath group stands outside which kind of building; a building takes the next one in turn. */
 export const SHOP_GOODS: Readonly<Record<'shop' | 'store', readonly GoodsGroupId[]>> = {

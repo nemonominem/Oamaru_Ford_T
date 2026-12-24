@@ -178,7 +178,7 @@ export interface RoadPothole {
 }
 
 export type ObstructionKind =
-  // Goods (C-157): each of these names a group in streetGoods.ts (GOODS_GROUPS), which says what stands there.
+  // Goods (C-159): each of these names a group in streetGoods.ts (GOODS_GROUPS), which says what stands there.
   | 'grain-sacks'
   | 'sack-truck'
   | 'packing-cases'
@@ -193,7 +193,7 @@ export type ObstructionKind =
 /**
  * Where each obstruction kind may lie, by road surface (C-125). A fallen branch needs trees overhead, so it
  * belongs on the gravel country and summit roads only; a town street gets town litter (a carrier's spilt
- * load, cases, sacks, bales: C-157, streetGoods.ts). tests/sim.test.mjs checks every ROAD_OBSTRUCTIONS entry against this table, so a
+ * load, cases, sacks, bales: C-159, streetGoods.ts). tests/sim.test.mjs checks every ROAD_OBSTRUCTIONS entry against this table, so a
  * new entry on the wrong surface fails the test instead of reaching the game.
  */
 export const OBSTRUCTION_SURFACES: Readonly<Record<ObstructionKind, readonly SurfaceType[]>> = {
@@ -245,7 +245,7 @@ export const ROAD_POTHOLES: RoadPothole[] = [
  * in streetGoods.ts (tests/streetGoods.test.mjs holds the two together).
  */
 export const ROAD_OBSTRUCTIONS: RoadObstruction[] = [
-  // C-157: the three pairs of plain brown boxes ('crate') are now what the place would have had lying about.
+  // C-159: the three pairs of plain brown boxes ('crate') are now what the place would have had lying about.
   { id: 'obs-sacktruck-harbour', x: -29, z: 4.9, radius: 0.85, yaw: 0.35, kind: 'sack-truck' },
   { id: 'obs-sawhorse-harbour', x: 18, z: -4.8, radius: 0.85, yaw: 0.12, kind: 'sawhorse' },
   { id: 'obs-wool-harbour-e', x: 76, z: 0.0, radius: 1.0, yaw: 0.28, kind: 'wool-bales' },

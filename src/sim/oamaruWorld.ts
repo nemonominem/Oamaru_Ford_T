@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { mountModel } from './assetModels';
 import { RAIL_FLANGE_DEPTH, SHUNTER_CONSIST, findRailRig, poseRailRig, type RailVehicleRig } from './railStock';
 import { buildBoundaryFence } from './boundaryFence';
-import { GOODS_GROUPS, SHOP_GOODS, type GoodsGroupId } from './streetGoods';
+import { SHOP_GOODS, isGoodsGroup } from './streetGoods';
 import { createGoodsBuilder } from './render/streetGoodsMesh';
 import { tagKind } from '../qa/renderBreakdown';
 import {
@@ -764,9 +764,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     oGroup.position.set(obs.x, obs.kind === 'sawhorse' ? obsPlacement.floorY : obsPlacement.minGroundY, obs.z);
     oGroup.rotation.y = obs.yaw;
 
-    if (obs.kind in GOODS_GROUPS) {
-      // C-157: goods are drawn from the table in streetGoods.ts, one mesh per thing so each can be knocked loose.
-      oGroup.add(...goods.looseGroup(obs.kind as GoodsGroupId));
+    if (isGoodsGroup(obs.kind)) {
+      // C-159: goods are drawn from the table in streetGoods.ts, one mesh per thing so each can be knocked loose.
+      oGroup.add(...goods.looseGroup(obs.kind));
     } else if (obs.kind === 'wheelbarrow') {
       // Generated model (tools/assets/specs/wheelbarrow-1914.json, built with Blender) replaces the primitive
       // barrow below once its GLB has loaded; the primitive one stays as the fallback.
@@ -3867,7 +3867,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       abGroup.add(legF, legB);
       bGroup.add(abGroup);
 
-      // C-157: goods against the shop front, from the table in streetGoods.ts: cases, tins, sacks, a hand truck; bales at
+      // C-159: goods against the shop front, from the table in streetGoods.ts: cases, tins, sacks, a hand truck; bales at
       // the stores. Each building takes the next group in turn and every other one is mirrored, so no two neighbours match.
       const goodsList = SHOP_GOODS[isIndustrial ? 'store' : 'shop'];
       const goodsX = -spec.w * 0.34;

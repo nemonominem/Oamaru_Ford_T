@@ -1,12 +1,12 @@
 {
   "about": "Generated from HISTORY.md by tools/build_history_sources.py. Do not edit by hand: edit HISTORY.md and rerun. One record per finding, sources split and linked, for the source log and the future freeze-and-point history cards (HISTORY_CARDS.json).",
-  "count": 78,
+  "count": 79,
   "summary": {
     "by_status": {
       "partly": 1,
       "refuted": 4,
       "unverified": 6,
-      "verified": 67
+      "verified": 68
     },
     "sources_needing_a_link": [
       "H-001: Wikipedia, Trams in New Zealand (Oamaru not listed; 1914 systems: Auckland, Wellington, Christchurch, Dunedin, Invercargill, Napier, Whanganui, Gisborne)",
@@ -95,7 +95,8 @@
       "H-081: The Plains Vintage Railway, Freight wagons (LA 13498: \"Coal and Lime to Timber, Wool Bales\")",
       "H-082: Te Ara, photograph 18550 \"Loading a railway wagon\" (c.1920, Addington insulated wagons)",
       "H-082: Culture Waitaki 101477 (Wool industry, Railway in North Otago, early 1900s). Papers Past texts read through the DigitalNZ API, 19 Dec 2026",
-      "H-083: makers' listings of crosswise (1913-25) and lengthwise (1911-13) reproduction boards"
+      "H-083: makers' listings of crosswise (1913-25) and lengthwise (1911-13) reproduction boards",
+      "H-086: New Zealand Maritime Museum, object 38371"
     ]
   },
   "findings": [
@@ -2552,6 +2553,88 @@
           "links": [],
           "findings": [],
           "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-086",
+      "domain": "8. People and street life",
+      "topic": "Streetscape",
+      "claim": "What goods stood on footpaths and fell in the road in a New Zealand country town in 1914",
+      "status": "verified for the packing and for what bylaws named (none of the sources is Oamaru's); unverified for where in Oamaru",
+      "status_class": "verified",
+      "detail": "Motor spirit and kerosene were sold by the tin and by the wooden case of two four-gallon tins; a case end measures 358 x 240 x 22 mm (museum object, undated, later brand). Grain went in jute sacks held to about 200 lb by a railway regulation of 1910; greasy wool bales were kept to 4 cwt and branded in letters at least three inches high. Bylaws and prosecutions name packing cases, crates, hand trucks and wheelbarrows left on streets and footpaths. A \"carton\" was a small retail packet that travelled inside a wooden case; corrugated boxes appear in 1915 for soldiers' parcels, so a brown shipping carton in the street is wrong for 1914 (inference from these). Not found: any report of goods lying in the roadway, which is the game's licence",
+      "sources": [
+        {
+          "label": "Ashburton Guardian, 2 Dec 1914 (Papers Past AG19141202.2.27.1)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/AG19141202.2.27.1"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Taranaki Daily News, 3 Oct 1914 (TDN19141003.2.10)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/TDN19141003.2.10"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Otago Daily Times, 18 Feb 1910 (ODT19100218.2.13)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/ODT19100218.2.13"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Poverty Bay Herald, 1 Nov 1912 (PBH19121101.2.101.1)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/PBH19121101.2.101.1"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Otautau Standard, 19 Sep 1916 (OSWCC19160919.2.2)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OSWCC19160919.2.2"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Rodney and Otamatea Times, 28 Nov 1917 (ROTWKG19171128.2.11)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/ROTWKG19171128.2.11"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "New Zealand Maritime Museum, object 38371",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Wanganui Chronicle, 15 Apr 1914 (WC19140415.2.69)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/WC19140415.2.69"
+          ],
+          "findings": [],
+          "needs_link": false
         }
       ],
       "duplicate_id": false

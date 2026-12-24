@@ -29,7 +29,7 @@ const churn = (x: number, z: number, first: number): PropPart => ({
 });
 
 /**
- * C-157: goods come from streetGoods.ts. Each thing of a group is a body of its own, the box it is drawn in, at the
+ * C-159: goods come from streetGoods.ts. Each thing of a group is a body of its own, the box it is drawn in, at the
  * weight the table gives, so a stack comes apart when it is hit. Mesh i of the drawn group is item i of the table.
  */
 const goods = (group: GoodsGroupId): PropPart[] =>
