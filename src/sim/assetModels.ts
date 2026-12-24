@@ -21,7 +21,13 @@ export type ModelId =
   | 'loco-nzr-f-1914'
   | 'wagon-nzr-l-wool-1914'
   | 'wagon-nzr-l-grain-1914'
-  | 'wagon-nzr-l-coal-1914';
+  | 'wagon-nzr-l-coal-1914'
+  | 'street-worker-1914'
+  | 'street-worker-1914-lod1'
+  | 'street-townswoman-1914'
+  | 'street-townswoman-1914-lod1'
+  | 'street-gentleman-1914'
+  | 'street-gentleman-1914-lod1';
 
 const MODEL_FILES: Record<ModelId, string> = {
   'wheelbarrow-1914': 'models/wheelbarrow-1914.glb',
@@ -42,6 +48,15 @@ const MODEL_FILES: Record<ModelId, string> = {
   'wagon-nzr-l-wool-1914': 'models/wagon-nzr-l-wool-1914.glb',
   'wagon-nzr-l-grain-1914': 'models/wagon-nzr-l-grain-1914.glb',
   'wagon-nzr-l-coal-1914': 'models/wagon-nzr-l-coal-1914.glb',
+  // Street bystander (working man), not yet mounted: near version, and -lod1 for beyond ~20 m (tools/assets/PLAN.md section 5).
+  'street-worker-1914': 'models/street-worker-1914.glb',
+  'street-worker-1914-lod1': 'models/street-worker-1914-lod1.glb',
+  // Street bystander (townswoman), not yet mounted: near version, and -lod1 for beyond ~20 m (tools/assets/PLAN.md section 5).
+  'street-townswoman-1914': 'models/street-townswoman-1914.glb',
+  'street-townswoman-1914-lod1': 'models/street-townswoman-1914-lod1.glb',
+  // Street bystander (gentleman), not yet mounted: near version, and -lod1 for beyond ~20 m (tools/assets/PLAN.md section 5).
+  'street-gentleman-1914': 'models/street-gentleman-1914.glb',
+  'street-gentleman-1914-lod1': 'models/street-gentleman-1914-lod1.glb',
 };
 
 /** What a loaded model gives its users: the scene to clone and its animation clips. */

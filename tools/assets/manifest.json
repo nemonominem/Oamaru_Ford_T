@@ -396,6 +396,192 @@
         "lie",
         "walk"
       ]
+    },
+    "street-worker-1914-lod1": {
+      "id": "street-worker-1914-lod1",
+      "spec": "tools/assets/specs/street-worker-1914-lod1.json",
+      "output": "public/models/street-worker-1914-lod1.glb",
+      "triangles": 850,
+      "bytes": 87852,
+      "sha256": "7474a2d2ae9263e99e2012e67c299cc794ac984c1473ff82bfcf5f31b9115d45",
+      "boundsMin": [
+        -0.2433,
+        -0.0,
+        -0.1759
+      ],
+      "boundsMax": [
+        0.2447,
+        1.7373,
+        0.1547
+      ],
+      "materials": [
+        "body"
+      ],
+      "nodes": {
+        "body": 850
+      },
+      "blender": "5.3.1",
+      "bones": 20,
+      "animations": [
+        "idle",
+        "sit",
+        "walk"
+      ]
+    },
+    "street-worker-1914": {
+      "id": "street-worker-1914",
+      "spec": "tools/assets/specs/street-worker-1914.json",
+      "output": "public/models/street-worker-1914.glb",
+      "triangles": 2950,
+      "bytes": 159400,
+      "sha256": "90dc757645ea3d0ddce26b8d466851bb4513d93fab61bed9b8b38c6034024c46",
+      "boundsMin": [
+        -0.244,
+        0.0,
+        -0.1749
+      ],
+      "boundsMax": [
+        0.2444,
+        1.7401,
+        0.1518
+      ],
+      "materials": [
+        "body"
+      ],
+      "nodes": {
+        "body": 2950
+      },
+      "blender": "5.3.1",
+      "bones": 20,
+      "animations": [
+        "idle",
+        "sit",
+        "walk"
+      ]
+    },
+    "street-townswoman-1914-lod1": {
+      "id": "street-townswoman-1914-lod1",
+      "spec": "tools/assets/specs/street-townswoman-1914-lod1.json",
+      "output": "public/models/street-townswoman-1914-lod1.glb",
+      "triangles": 850,
+      "bytes": 86128,
+      "sha256": "4827573e35cfaf08cce9e0fdf7fb6d3f1e273234323b4abffa141c8255adab72",
+      "boundsMin": [
+        -0.2837,
+        0.0,
+        -0.2361
+      ],
+      "boundsMax": [
+        0.2743,
+        1.6808,
+        0.1374
+      ],
+      "materials": [
+        "body"
+      ],
+      "nodes": {
+        "body": 850
+      },
+      "blender": "5.3.1",
+      "bones": 20,
+      "animations": [
+        "idle",
+        "sit",
+        "walk"
+      ]
+    },
+    "street-townswoman-1914": {
+      "id": "street-townswoman-1914",
+      "spec": "tools/assets/specs/street-townswoman-1914.json",
+      "output": "public/models/street-townswoman-1914.glb",
+      "triangles": 2950,
+      "bytes": 157672,
+      "sha256": "7b1466aa4ff233764a25255f71060b1247a9e46f6c83491ced7ee29981b4780a",
+      "boundsMin": [
+        -0.283,
+        -0.0,
+        -0.2341
+      ],
+      "boundsMax": [
+        0.2719,
+        1.6801,
+        0.1323
+      ],
+      "materials": [
+        "body"
+      ],
+      "nodes": {
+        "body": 2950
+      },
+      "blender": "5.3.1",
+      "bones": 20,
+      "animations": [
+        "idle",
+        "sit",
+        "walk"
+      ]
+    },
+    "street-gentleman-1914-lod1": {
+      "id": "street-gentleman-1914-lod1",
+      "spec": "tools/assets/specs/street-gentleman-1914-lod1.json",
+      "output": "public/models/street-gentleman-1914-lod1.glb",
+      "triangles": 850,
+      "bytes": 87860,
+      "sha256": "1028ed43d52804a5beba4f3d05717d3b0d3b2c8539a77226f338c31ea09aab44",
+      "boundsMin": [
+        -0.2505,
+        -0.0,
+        -0.1927
+      ],
+      "boundsMax": [
+        0.2494,
+        1.7976,
+        0.1511
+      ],
+      "materials": [
+        "body"
+      ],
+      "nodes": {
+        "body": 850
+      },
+      "blender": "5.3.1",
+      "bones": 20,
+      "animations": [
+        "idle",
+        "sit",
+        "walk"
+      ]
+    },
+    "street-gentleman-1914": {
+      "id": "street-gentleman-1914",
+      "spec": "tools/assets/specs/street-gentleman-1914.json",
+      "output": "public/models/street-gentleman-1914.glb",
+      "triangles": 2950,
+      "bytes": 159408,
+      "sha256": "40a564796a2aaf86d9d7c2cba87345e19c3e18d65415d29c7b2c88507b4c14d8",
+      "boundsMin": [
+        -0.2494,
+        0.0,
+        -0.1917
+      ],
+      "boundsMax": [
+        0.2481,
+        1.8002,
+        0.1525
+      ],
+      "materials": [
+        "body"
+      ],
+      "nodes": {
+        "body": 2950
+      },
+      "blender": "5.3.1",
+      "bones": 20,
+      "animations": [
+        "idle",
+        "sit",
+        "walk"
+      ]
     }
   }
 }
