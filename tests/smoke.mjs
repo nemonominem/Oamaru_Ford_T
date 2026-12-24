@@ -175,6 +175,51 @@ try {
     steps.push(`      live: context ${live.contextState}, playing ${live.street.playing.map((v) => v.sound).join(', ') || 'nothing'}`);
   });
 
+  // C-153: the sea, gulls and far dogs at places on the real map, through the real graph, off line.
+  await step('C-153 open air: the sea loud on the quay and faint in Thames Street, on its own side, no gulls at night', async () => {
+    const place = (x, z, more = {}) => ({ listener: { x, z, yaw: 0 }, hour: 12, weekday: 'Wednesday', windMps: 5, raining: false, ...more });
+    const scenes = {
+      'quay, noon': place(95, 30),
+      'quay, turned round': place(95, 30, { listener: { x: 95, z: 30, yaw: Math.PI } }),
+      'quay, a gale': place(95, 30, { windMps: 14 }),
+      'quay, speech on': place(95, 30, { duck: 0.5 }),
+      'wharf head, noon': place(150, 0),
+      'Thames Street, noon': place(-104, -40),
+      'Thames Street, a dog at the car': place(-104, -40, { dog: { strength: 0.8, pan: 0.6 } }),
+      'hill road, 1 a.m.': place(95, 150, { hour: 1 }),
+    };
+    const by = {};
+    for (const [name, scene] of Object.entries(scenes)) {
+      const r = await page.evaluate((s) => window.__oamaruQa.renderOpenAir(s, 30), scene);
+      const master = 20 * Math.log10(MASTER_LEVEL);
+      by[name] = { ...r, l: r.leftDb + master, r: r.rightDb + master, db: 10 * Math.log10((10 ** (r.leftDb / 10) + 10 ** (r.rightDb / 10)) / 2) + master };
+      steps.push(`      ${name}: ${by[name].db.toFixed(1)} dBFS (left ${by[name].l.toFixed(1)}, right ${by[name].r.toFixed(1)}), peak ${(r.peak * MASTER_LEVEL).toFixed(3)}, ${r.most} at once: ${r.heard.join(', ') || 'nothing'}`);
+    }
+    const must = (ok, what) => { if (!ok) throw new Error(what); };
+    const quay = by['quay, noon'];
+    must(quay.db > -70, `the sea is silent on the quay (${quay.db.toFixed(1)} dBFS)`);
+    must(quay.heard.includes('the sea, far') && quay.heard.includes('a wave breaking') && quay.heard.includes('water on the piles'), `on the quay: ${quay.heard.join(', ')}`);
+    must(by['wharf head, noon'].heard.includes('water on the piles'), 'no water on the piles at the wharf head');
+    must(by['wharf head, noon'].heard.includes('hawsers creaking') && !quay.heard.includes('hawsers creaking'), 'the hawsers are not heard beside the ship, or are heard from the quay road');
+    must(quay.db > by['Thames Street, noon'].db + 10, 'the sea is as loud in Thames Street as on the quay');
+    must(!by['Thames Street, noon'].heard.includes('water on the piles'), 'water laps in Thames Street');
+    // Facing yaw 0 there the sea is on one side; turned round, on the other.
+    must(Math.abs(quay.l - quay.r) > 3, 'the sea is on no side');
+    must(Math.sign(quay.l - quay.r) === -Math.sign(by['quay, turned round'].l - by['quay, turned round'].r), 'the sea does not change sides when the driver turns round');
+    must(by['quay, a gale'].db > quay.db + 2, 'a gale does not raise the sea');
+    must(Math.abs(quay.db - by['quay, speech on'].db - 6) < 2.5, 'the sea does not step back under speech');
+    must(by['Thames Street, a dog at the car'].heard.includes('a dog answering'), 'no dog answers');
+    must(!by['Thames Street, noon'].heard.includes('a dog answering'), 'a dog answers nothing');
+    must(!by['hill road, 1 a.m.'].heard.includes('a gull'), 'gulls at 1 a.m.');
+    for (const [name, s] of Object.entries(by)) {
+      must(s.most <= 9, `${name}: ${s.most} at once`);
+      must(s.peak * MASTER_LEVEL < 0.25, `${name} peaks at ${(s.peak * MASTER_LEVEL).toFixed(2)}`);
+    }
+    const live = await page.evaluate(() => window.__oamaruQa.audio());
+    must(Array.isArray(live.openAir), `live open air ${JSON.stringify(live.openAir)}`);
+    steps.push(`      live: ${live.openAir.map((v) => v.call).join(', ') || 'nothing'}`);
+  });
+
   // C-102: jump to the Thames Street north barrier in Pre-Race and drive into it with a real held W key.
   await step('C-102 Pre-Race Thames north barrier: car stops at the visible dray, not the hidden wing', async () => {
     const res = await page.evaluate(() => window.__oamaruQa.loadScenario('thames-north-blockade'));

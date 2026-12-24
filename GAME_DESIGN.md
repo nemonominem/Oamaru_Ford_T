@@ -63,7 +63,7 @@ The visual and acoustic direction aims for **lived-in 1914 coastal Otago realism
 - **Detailed Trees & Painted Flowers**: Local silhouettes—crossed cards for *Cordyline australis* cabbage palms and coastal macrocarpa shelterbelts plus saplings in white-slatted guards—paired with **hand-painted folk-style flowers** and verandah planter boxes whose tactile painted character is preserved.
 
 ### Soundscape, Natural Voices, Local Accents & Humour
-- **Living Town & Mechanical Audio (`audio.ts`)**: Procedural 4-cylinder flathead chug, starter cranking, brass bulb horn, horse hooves and iron tyres that follow each cart and its road surface, a town background by hour and place (`streetSounds.ts`), coastal gulls, harbour wash, constable whistles, sheep bleats, and spatial Highland bagpipes (which silence immediately when the piper is knocked down).
+- **Living Town & Mechanical Audio (`audio.ts`)**: Procedural 4-cylinder flathead chug, starter cranking, brass bulb horn, horse hooves and iron tyres that follow each cart and its road surface, a town background by hour and place (`streetSounds.ts`), the sea where the water is (far roar, breakers, water lapping on the piles), gull calls, dogs answering from streets away (`openAirSounds.ts`), constable whistles, sheep bleats, and spatial Highland bagpipes (which silence immediately when the piper is knocked down).
 - **Natural Voices & Local Accents (Nothing Mechanical)**: Spoken street chatter, constable scoldings, and piper-hit reactions (`streetVoices.ts`) rank neural/natural `en-NZ`, `en-AU`, `en-GB`, and `en-SC` voices first, explicitly filter out robotic desktop voices, and keep period speech cadence warm and un-mechanical.
 
 ---

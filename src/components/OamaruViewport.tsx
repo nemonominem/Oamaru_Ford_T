@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ModelTAudioEngine } from '../sim/audio';
 import { renderVoiceOffline } from '../sim/engineVoice';
 import { renderStreetOffline } from '../sim/streetSounds';
+import { renderOpenAirOffline, type OpenAirScene } from '../sim/openAirSounds';
 import { computeAmbientTempC, getSeasonClimateInfo, pickLikelyWeather } from '../sim/climate';
 import {
   ActiveErrandState,
@@ -3241,6 +3242,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       // C-097: the engine or horn graph rendered offline to samples; tests/smoke.mjs measures them.
       renderVoice: renderVoiceOffline,
       renderStreet: renderStreetOffline, // C-059: a whole street scene, the same way
+      // C-153: the sea, gulls and far dogs at a place on the real map, rendered and measured
+      renderOpenAir: (scene: OpenAirScene, seconds?: number) => renderOpenAirOffline(scene, (x, z) => getTerrainHeightAndSurface(x, z).surface, seconds),
       speechLog: () => audioRef.current.getQaSpeechLog(),
       clearSpeechLog: () => audioRef.current.clearQaSpeechLog(),
       assertRacePassengerExclusivity: () => {
