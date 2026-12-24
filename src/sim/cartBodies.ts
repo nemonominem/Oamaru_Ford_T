@@ -89,9 +89,14 @@ export function createCartWorkshop(track: Track): CartWorkshop {
   const shapes = (key: string, make: (fine: Fineness) => TriangleList): THREE.BufferGeometry | null => {
     let geo = made.get(key);
     if (geo === undefined) {
-      const near = make(NEAR_FINENESS);
-      geo = near.position.length ? track(geometryOf(near)) : null;
-      if (geo) setFarShapes(geo, DRAW_RULES.tiers.map((tier) => track(geometryOf(make(tier)))));
+      const list = make(NEAR_FINENESS);
+      geo = list.position.length ? track(geometryOf(list)) : null;
+      // One tier later than the limits allow. From 45 m the coarser cart would save 700 triangles of 2,300 and change up to 57 pixels
+      // of a passing cart; so it is drawn whole up to 100 m, and from there as the 45 m limits have it.
+      if (geo) {
+        const near = geo;
+        setFarShapes(near, DRAW_RULES.tiers.map((_, i) => (i === 0 ? near : track(geometryOf(make(DRAW_RULES.tiers[i - 1]))))));
+      }
       made.set(key, geo);
     }
     return geo;
