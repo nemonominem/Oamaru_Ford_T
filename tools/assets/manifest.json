@@ -520,6 +520,68 @@
         "sit",
         "walk"
       ]
+    },
+    "street-gentleman-1914-lod1": {
+      "id": "street-gentleman-1914-lod1",
+      "spec": "tools/assets/specs/street-gentleman-1914-lod1.json",
+      "output": "public/models/street-gentleman-1914-lod1.glb",
+      "triangles": 850,
+      "bytes": 87860,
+      "sha256": "1028ed43d52804a5beba4f3d05717d3b0d3b2c8539a77226f338c31ea09aab44",
+      "boundsMin": [
+        -0.2505,
+        -0.0,
+        -0.1927
+      ],
+      "boundsMax": [
+        0.2494,
+        1.7976,
+        0.1511
+      ],
+      "materials": [
+        "body"
+      ],
+      "nodes": {
+        "body": 850
+      },
+      "blender": "5.3.1",
+      "bones": 20,
+      "animations": [
+        "idle",
+        "sit",
+        "walk"
+      ]
+    },
+    "street-gentleman-1914": {
+      "id": "street-gentleman-1914",
+      "spec": "tools/assets/specs/street-gentleman-1914.json",
+      "output": "public/models/street-gentleman-1914.glb",
+      "triangles": 2950,
+      "bytes": 159408,
+      "sha256": "40a564796a2aaf86d9d7c2cba87345e19c3e18d65415d29c7b2c88507b4c14d8",
+      "boundsMin": [
+        -0.2494,
+        0.0,
+        -0.1917
+      ],
+      "boundsMax": [
+        0.2481,
+        1.8002,
+        0.1525
+      ],
+      "materials": [
+        "body"
+      ],
+      "nodes": {
+        "body": 2950
+      },
+      "blender": "5.3.1",
+      "bones": 20,
+      "animations": [
+        "idle",
+        "sit",
+        "walk"
+      ]
     }
   }
 }

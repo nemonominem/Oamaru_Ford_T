@@ -1,0 +1,27 @@
+{
+  "id": "street-gentleman-1914",
+  "generator": "Meshy 7.5 Flagship, image to 3D, Ultra 2K, texture on",
+  "licence": "Private (Meshy paid plan at generation; no attribution required)",
+  "inputImage": "tools/assets/sources/street-gentleman-1914/input.jpg (Google Flow, Nano Banana 3)",
+  "raw": {
+    "file": "Meshy_AI_The_Proper_Gentleman_20261224_texture.glb",
+    "bytes": 27182340,
+    "sha256": "f1f8539c64bec6137386c203f9b881eacd91cbfcc51e5f25ff5193a03edcdd3e",
+    "triangles": 662648,
+    "texture": [
+      2048,
+      2048
+    ]
+  },
+  "prep": {
+    "forward": "-Y",
+    "triangles": 20000,
+    "blender": "5.3.1"
+  },
+  "source": {
+    "file": "source.glb",
+    "bytes": 687400,
+    "sha256": "06a07a1b362524429c3df55c60e78297191d327f5c09bce00feb66a0257c304d"
+  },
+  "note": ""
+}

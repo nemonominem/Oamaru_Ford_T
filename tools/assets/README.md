@@ -13,6 +13,7 @@ Pipeline started December 2026 (ISSUES.md C-095). What to build next, budgets an
 | `wagon-nzr-l-{wool,grain,coal}-1914` | `wagon_four_wheel` (nodes: body, axle_0..1) | the three wagons behind it |
 | `street-worker-1914`, `street-worker-1914-lod1` | `organic` (generated mesh, skinned, clips idle/walk/sit; one skeleton for both) | not yet mounted: street bystander, working man |
 | `street-townswoman-1914`, `street-townswoman-1914-lod1` | `organic` (generated mesh, skinned, clips idle/walk/sit; one skeleton for both) | not yet mounted: street bystander, townswoman |
+| `street-gentleman-1914`, `street-gentleman-1914-lod1` | `organic` (generated mesh, skinned, clips idle/walk/sit; one skeleton for both) | not yet mounted: street bystander, gentleman |
 
 ## Data path
 
