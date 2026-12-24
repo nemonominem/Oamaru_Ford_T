@@ -1,0 +1,104 @@
+// C-014 and C-015: a slide never adds speed, and no corner is taken harder than the road's grip allows (src/sim/tyres.ts).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { slide, flatSpots, MPH } from '../tools/tyreGrip/slides.mjs';
+
+const physics = await import('../src/sim/physics.ts');
+const spots = flatSpots(await import('../src/sim/terrain.ts'), await import('../src/sim/propColliders.ts'));
+const run = (o) => slide(physics, { spot: spots.macadam, ...o });
+const WEATHERS = ['dry', 'rain', 'snow'];
+/** Rounding when a car all but stands still, J in one tick. The fault itself added up to 414 J a tick. */
+const NO_GAIN_J = 0.5;
+
+test('the slides are measured on flat ground of each surface', () => {
+  for (const s of ['macadam', 'cobbles', 'gravel', 'grass', 'wharf']) assert.ok(spots[s], `no flat spot of ${s}`);
+});
+
+test('C-014: coasting at full lock only ever loses energy, and ends slower than coasting straight', () => {
+  for (const surface of ['macadam', 'cobbles', 'grass'])
+    for (const weather of WEATHERS)
+      for (const mph of [15, 25, 34]) {
+        const name = `${surface} ${weather} ${mph} mph`;
+        const straight = run({ spot: spots[surface], weather, mph });
+        const lock = run({ spot: spots[surface], weather, mph, controls: { steer: 1 } });
+        assert.ok(lock.maxGainJ <= NO_GAIN_J, `${name}: a tick added ${lock.maxGainJ.toFixed(1)} J`);
+        assert.ok(lock.endMph < straight.endMph - 0.3, `${name}: ${lock.endMph.toFixed(1)} mph at full lock, ${straight.endMph.toFixed(1)} straight`);
+      }
+});
+
+test('C-015: no corner is harder than the grip, and less grip turns the car less', () => {
+  for (const surface of ['macadam', 'cobbles'])
+    for (const mph of [20, 25, 34]) {
+      const [dry, rain, snow] = WEATHERS.map((weather) => run({ spot: spots[surface], weather, mph, controls: { steer: 1 } }));
+      for (const [i, r] of [dry, rain, snow].entries())
+        assert.ok(r.maxCornerG <= r.grip * 1.02, `${surface} ${WEATHERS[i]} ${mph} mph: ${r.maxCornerG.toFixed(2)} g on grip ${r.grip.toFixed(2)}`);
+      const [d, r, s] = [dry, rain, snow].map((x) => Math.abs(x.headingDeg));
+      assert.ok(d > r * 1.1 && r > s * 1.1, `${surface} ${mph} mph: ${d.toFixed(0)}, ${r.toFixed(0)}, ${s.toFixed(0)} degrees on dry, rain, snow`);
+      // The row's own acceptance: at least 40% less yaw on snow than on dry.
+      if (mph === 25) assert.ok(snow.seen.at(-1).yawRate / dry.seen.at(-1).yawRate <= 0.6, `${surface}: yaw rate on snow`);
+    }
+});
+
+test('C-015: more steering never turns the car less', () => {
+  for (const weather of WEATHERS)
+    for (const mph of [12, 20, 24]) {
+      let last = 0;
+      for (const steer of [0.25, 0.5, 0.75, 1]) {
+        const turned = Math.abs(run({ weather, mph, controls: { steer } }).travelDeg);
+        assert.ok(turned > last - 0.5, `${weather} ${mph} mph steer ${steer}: ${turned.toFixed(1)} after ${last.toFixed(1)} degrees`);
+        last = turned;
+      }
+    }
+});
+
+test('C-014, C-015: neither fault from 600 random starts, spinning, sideways, backwards or braking', () => {
+  let seed = 1914;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const surfaces = ['macadam', 'cobbles', 'grass'];
+  for (let k = 0; k < 600; k++) {
+    const [first, then, brakePedal] = [rnd() < 0.3 ? 0 : rnd() * 2 - 1, rnd() * 2 - 1, rnd() < 0.3];
+    const start = {
+      spot: spots[surfaces[k % 3]], weather: WEATHERS[Math.floor(k / 3) % 3], mph: -12 + rnd() * 52,
+      sideMps: rnd() < 0.5 ? 0 : (rnd() * 2 - 1) * 7, yawRate: rnd() < 0.5 ? 0 : (rnd() * 2 - 1) * 2.5,
+    };
+    const r = run({ ...start, secs: 1.5, controls: (t) => ({ steer: t < 0.7 ? first : then, brakePedal }) });
+    const name = JSON.stringify({ surface: surfaces[k % 3], ...start, spot: undefined, first, then, brakePedal });
+    assert.ok(Number.isFinite(r.endJ), name);
+    assert.ok(r.maxGainJ <= NO_GAIN_J, `${r.maxGainJ.toFixed(1)} J added in a tick: ${name}`);
+    assert.ok(r.maxCornerG <= r.grip * 1.02, `${r.maxCornerG.toFixed(2)} g on grip ${r.grip.toFixed(2)}: ${name}`);
+  }
+});
+
+test('dry driving within the grip is as it was before the fix (main 6092e67), and silent', () => {
+  // [mph, steer, degrees turned, mph at the end]: 1 s of steering, 1 s straight, throttle 0.45, dry macadam.
+  const BEFORE = [
+    [8, 0.25, 13.2, 13.1], [8, 0.5, 27.2, 13.1], [8, 1, 59.7, 13.1], [12, 0.25, 16.4, 14.5], [12, 0.5, 33.6, 14.5],
+    [16, 0.25, 21.0, 18.4], [16, 0.5, 43.0, 18.4], [20, 0.25, 25.4, 22.1],
+  ];
+  for (const [mph, steer, deg, end] of BEFORE) {
+    const r = run({ mph, secs: 2, controls: (t) => ({ steer: t < 1 ? steer : 0, throttleInput: 0.45 }) });
+    const name = `${mph} mph steer ${steer}`;
+    assert.ok(Math.abs(Math.abs(r.headingDeg) - deg) <= Math.max(0.5, deg * 0.02), `${name}: turned ${r.headingDeg.toFixed(1)}, was ${deg}`);
+    assert.ok(Math.abs(r.endMph - end) <= 0.2, `${name}: ${r.endMph.toFixed(1)} mph, was ${end}`);
+    assert.ok(r.seen.every((s) => s.front === 0 && s.rear === 0), `${name}: a skid is shown`);
+  }
+});
+
+test('braking hard in a bend still brings the tail round, and the car stops', () => {
+  for (const [weather, mph] of [['dry', 25], ['snow', 20]]) {
+    const r = run({ weather, mph, secs: 4, controls: { steer: 0.6, brakePedal: true } });
+    const nose = Math.abs(r.headingDeg);
+    assert.ok(nose > Math.abs(r.travelDeg) + 20 && nose < 180, `${weather}: nose turned ${nose.toFixed(0)} degrees`);
+    assert.ok(r.endMph < 1, `${weather}: still at ${r.endMph.toFixed(1)} mph`);
+    assert.ok(r.seen.some((s) => s.rear > 0.4), `${weather}: the slide is not shown`);
+  }
+});
+
+test('grip decides how short the car stops', () => {
+  const stop = (weather) => {
+    const r = run({ weather, mph: 20, secs: 8, controls: { brakePedal: true } });
+    return r.seen.reduce((m, s) => m + s.mph / MPH / 120, 0);
+  };
+  const [dry, rain, snow] = WEATHERS.map(stop);
+  assert.ok(rain > dry * 1.1 && snow > rain * 1.2, `stops in ${dry.toFixed(1)}, ${rain.toFixed(1)}, ${snow.toFixed(1)} m`);
+});
