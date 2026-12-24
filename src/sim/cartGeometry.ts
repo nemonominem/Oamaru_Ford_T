@@ -28,21 +28,23 @@ export interface CartShape {
 
 /**
  * The lettering's texture: a white patch that every plain surface points at, then one line per sign. Letters are drawn
- * on the sign's own ground colour. `v` counts down from the top, as a canvas does.
+ * on the sign's own ground colour, which runs `gutter` pixels past the part a cart shows, so that no neighbour bleeds in
+ * at its edge from afar. `v` counts down from the top, as a canvas does.
  */
 export const SIGN_SHEET = (() => {
   const width = 1024;
-  const line = 96;
+  const line = 84;
+  const gutter = 8;
   const patch = 64;
   const ids = Object.keys(CART_SIGNS) as CartSign[];
   const height = 512;
   const places = Object.fromEntries(
     ids.map((id, i) => {
       const [w, h] = CART_SIGNS[id].size;
-      return [id, { x: 0, y: i * line, w: Math.min(width - patch * 2, Math.round((line * w) / h)), h: line }];
+      return [id, { x: gutter, y: gutter + i * (line + gutter * 2), w: Math.min(width - patch * 2, Math.round((line * w) / h)), h: line }];
     })
   ) as Record<CartSign, { x: number; y: number; w: number; h: number }>;
-  return { width, height, places, plain: { x: width - patch, y: 0, w: patch, h: patch } } as const;
+  return { width, height, gutter, places, plain: { x: width - patch, y: 0, w: patch, h: patch } } as const;
 })();
 const PLAIN_UV = [
   (SIGN_SHEET.plain.x + SIGN_SHEET.plain.w / 2) / SIGN_SHEET.width,

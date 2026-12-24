@@ -52,7 +52,8 @@ function paintSigns(): THREE.CanvasTexture {
     const { text, ground, letters } = CART_SIGNS[id];
     const { x, y, w, h } = SIGN_SHEET.places[id];
     ctx.fillStyle = ground;
-    ctx.fillRect(x, y, w, h);
+    const past = SIGN_SHEET.gutter;
+    ctx.fillRect(x - past, y - past, w + past * 2, h + past * 2);
     ctx.fillStyle = letters;
     ctx.font = `bold ${Math.round(h * 0.7)}px Georgia, serif`;
     ctx.fillText(text, x + w / 2, y + h * 0.53, w * 0.92);
