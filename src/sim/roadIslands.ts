@@ -98,7 +98,7 @@ export function laneBesideIsland(progress: number, lane: number, radius: number)
   const halfWidth = halfWidthOf(radius);
   for (const { island, dist, lane: at } of ON_CIRCUIT) {
     if (Math.abs(wrap(dist - progress)) >= island.half + LONGEST_REACH_M) continue;
-    const least = island.half + halfWidth + 0.1;
+    const least = island.half + halfWidth + 0.25; // a shaken car stands askew: room for its corners
     if (Math.abs(lane - at) < least) return at + (lane < at ? -least : least);
   }
   return lane;

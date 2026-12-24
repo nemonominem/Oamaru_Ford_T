@@ -136,7 +136,7 @@ test('C-026: a road user stops short of the closed crossing; one too close clear
   // Rammed over the stop line while waiting: he stands there instead of driving off into the train.
   assert.equal(R.crossingHoldSpeed(railway.crossings, c.x, c.z - 7, 1, 0, 2), 0, 'pushed over the line, he drives on');
   assert.equal(R.crossingHoldSpeed(railway.crossings, c.x, c.z - 3.8, 1, 0, 2), null, 'held with his nose on the rails and the train still coming');
-  while (!c.trainInRoad) railway.step(DT, { hour: 12, weekday: 'Tuesday', car: { x: 0, z: 0 } });
+  while (!c.trainHere) railway.step(DT, { hour: 12, weekday: 'Tuesday', car: { x: 0, z: 0 } });
   assert.equal(R.crossingHoldSpeed(railway.crossings, c.x, c.z - 3.8, 1, 0, 2), 0, 'drives into the side of the train');
   assert.equal(R.crossingHoldSpeed(railway.crossings, c.x, c.z + 1, 1, 3, 2), null, 'held after the crossing');
   railway.reset();
@@ -180,7 +180,7 @@ test('C-026: the train keeps creeping while it pushes a car, wherever the car st
 });
 
 test('C-026: the brewery dray stops behind whoever waits at the crossing, or behind the player', () => {
-  const crossings = [{ id: 'thames', x: -104, z: R.MAIN_LINE_Z, halfWidth: 12, s: 0, closed: true, trainInRoad: false }];
+  const crossings = [{ id: 'thames', x: -104, z: R.MAIN_LINE_Z, halfWidth: 12, s: 0, closed: true, trainHere: false }];
   const drive = (others, startZ, dirZ) => {
     const me = { x: -101, z: startZ, radius: 1.75 };
     const list = [me, ...others];

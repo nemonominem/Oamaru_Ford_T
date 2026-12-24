@@ -16,7 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         ref: [fixed]
-        seeds: ["1914 7 1 2", "3 4 5 6", "8 9 10 11", "21 22 23 24", "25 26 27 28"]
+        seeds: ["1914 7 1 2", "3 4 5 6", "8 9 10 11", "21 22 23 24", "25 26 27 28", "31 32 33 34"]
     steps:
       - uses: actions/checkout@v4
         with: { ref: "${{ matrix.ref == 'main' && 'main' || matrix.ref == 'before' && '159753f7ab9e892d68f912e7aff3b6c2c45db161' || github.sha }}" }

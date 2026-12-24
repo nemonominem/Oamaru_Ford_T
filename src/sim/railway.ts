@@ -64,12 +64,12 @@ export interface LevelCrossing {
   s: number;
   /** Road traffic must wait: a train is near or on the crossing. */
   closed: boolean;
-  /** The train is in the road now: nobody drives on, not even one whose nose is over the rails already. */
-  trainInRoad: boolean;
+  /** The train is in the road or about two seconds from it: nobody drives on, not even with his nose over the rails. */
+  trainHere: boolean;
 }
 
 const crossing = (id: LevelCrossing['id'], x: number, halfWidth: number): LevelCrossing => ({
-  id, x, z: MAIN_LINE_Z, halfWidth, s: MAIN_LINE.starts[4] + (70 - x), closed: false, trainInRoad: false,
+  id, x, z: MAIN_LINE_Z, halfWidth, s: MAIN_LINE.starts[4] + (70 - x), closed: false, trainHere: false,
 });
 
 /** The two roads the main line crosses on the level: middle of the road, half carriageway, half width with footpaths. */
@@ -116,7 +116,7 @@ export function crossingHoldSpeed(
     if (room < -0.8) {
       const toRails = room + CROSSING_STOP_M - CROSSING_CLEAR_NOSE_M;
       const halts = toRails > 0 && (speed * speed) / 6 <= toRails;
-      if (halts || (c.trainInRoad && (c.z - z) * dirZ > CROSSING_CLEAR_NOSE_M)) return 0;
+      if (halts || (c.trainHere && (c.z - z) * dirZ > CROSSING_CLEAR_NOSE_M)) return 0;
       continue;
     }
     if (room > 40 || (speed * speed) / 6 > room + 1.2) continue;
@@ -289,7 +289,7 @@ export function createRailway(): Railway {
     for (const c of crossings) {
       const front = train ? (c.s - train.s) * train.dir - TRAIN_FRONT : Infinity;
       c.closed = front < CROSSING_CLOSE_M && front > -(TRAIN_FRONT + SHUNTER_REAR_REACH + CROSSING_CLEAR_M);
-      c.trainInRoad = c.closed && front < 3;
+      c.trainHere = c.closed && front < 16;
     }
   };
 
