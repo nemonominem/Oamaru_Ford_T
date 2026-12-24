@@ -356,7 +356,7 @@ test('U-064 cockpit view: the driver sees his own chest, lap, legs and boots, an
     );
     const triangles = (root) => {
       let n = 0;
-      root.traverse((o) => o.isSkinnedMesh && (n += o.geometry.index.count / 3));
+      root.traverse((o) => o.isSkinnedMesh && (n += Math.min(o.geometry.index.count, o.geometry.drawRange.count) / 3));
       return n;
     };
     const before = triangles(gltf.scene);

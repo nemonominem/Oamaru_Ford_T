@@ -4660,7 +4660,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const poleSpecs = TELEGRAPH_POLE_SPECS;
   const telePoleGeo = track(new THREE.CylinderGeometry(0.11, 0.16, 8.2, 7));
   const teleArmGeo = track(new THREE.BoxGeometry(1.75, 0.11, 0.11));
-  const teleInsulatorGeo = track(new THREE.CylinderGeometry(0.032, 0.044, 0.095, 7));
+  const teleInsulatorGeo = track(new THREE.CylinderGeometry(0.032, 0.044, 0.095, 6, 1, true));
   const teleInsulatorMat = track(new THREE.MeshStandardMaterial({ color: 0x7cb8b0, roughness: 0.22, metalness: 0.06 }));
   const telePoleInst = new THREE.InstancedMesh(telePoleGeo, trunkMat, poleSpecs.length);
   const teleArmInst = new THREE.InstancedMesh(teleArmGeo, whitePaintMat, poleSpecs.length * 2);

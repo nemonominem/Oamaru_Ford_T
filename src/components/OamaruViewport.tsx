@@ -46,7 +46,8 @@ import {
   pickHarbourSurfacingLine,
 } from '../sim/harbourPlunge';
 import { createAirborne } from '../sim/render/airborne';
-import { createDistanceTiers } from '../sim/render/drawBudget';
+import { DRAW_RULES, createDistanceTiers } from '../sim/render/drawBudget';
+import { simplifyShadows } from '../sim/render/shadowShape';
 import { createHarbourSplashFx } from '../sim/render/harbourSplashFx';
 import { HarbourGameOverCard, HarbourGameOverInfo } from './HarbourGameOverCard';
 import { exitPointerLockSafe, requestPointerLockSafe } from '../sim/pointerLock';
@@ -778,6 +779,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     distanceTiers.follow(traffic.presentSheep);
 
     const modelT = buildFordModelT(isSoftwareGl, textures.radiatorHoneycomb);
+    simplifyShadows(modelT.root, DRAW_RULES.carShadowErrorM);
     modelT.driverRig.setFirstPersonMode(cameraModeRef.current === 'cockpit');
     modelT.root.userData.kind = "player's car";
     scene.add(modelT.root);
