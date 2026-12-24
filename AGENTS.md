@@ -44,6 +44,7 @@ Each `.md` file has one clear responsibility. Keep them synchronized whenever fe
   - `physics.ts`: Model T planetary transmission (`Low`, `High`, `Reverse`, `Park/Neutral`), spark advance & crank kickback, thermosyphon cooling/boiling, mode-aware blockade collision bounds, single `TRACTION_BRAKE_TABLE` surface-based per-axle friction-circle traction & rear-only brake lockup, lap & courtesy scoring.
   - `tyres.ts` (C-014, C-015): `solveTyres()`, the one rule for both axles: sideways force up to grip x load, shared with drive and brake; a slide only loses energy. Held by `tests/tyreGrip.test.mjs`; table from `tools/tyreGrip/run.mjs`.
   - `fixedTicker.ts` (C-092): turns frames into whole 1/120 s ticks; one tick steps the car, its contacts, then the traffic.
+  - `harnessedHorse.ts`, `horseGait.ts`, `horseHarness.ts` (U-062): every horse that pulls a cart; gait by planted hooves, harness as one table (`HARNESS`), the joint with the cart in `HARNESS_JOINTS` (`docs/TECHNICAL.md` §4.2).
   - `circuitDriving.ts` (C-092): lane and speed choice around other road users and movement along the circuit, plain numbers.
   - `railway.ts` (C-026): main line, timetable table, running train and level crossings; `crossingHoldSpeed()` is the one rule that stops road users. `crossingKeeper.ts` and `keeperHut.ts` draw the keeper and hut.
   - `roadIslands.ts` & `troopersMemorial.ts` (C-065): what stands in the middle of the road and the rule that takes everyone on the circuit round it; `troopersMemorialModel.ts` draws the memorial.
