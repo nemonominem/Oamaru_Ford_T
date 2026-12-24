@@ -199,6 +199,28 @@ cartDriver.ts     putDriverOn(cart, horse, people): stands the man in his place 
 
 **Presentation only.** Nothing here draws from `simRng` or moves a cart. Far men are posed less often, as in §4.3. **Pictures:** `tools/visual/cartershots.mjs`, four views of each man six moments of the ride and one after the horn.
 
+### 4.5 Trees and shade (U-069, 25 Dec 2026)
+
+```
+tools/assets/foliage/build_atlas.py   PICTURES: every tree and shrub, painted by rule or cut from a source picture
+        -> src/assets/foliage/foliage-atlas.webp and src/sim/foliageCells.ts (where each picture lies, where its foot is)
+src/sim/vegetation.ts                 PLANT_KINDS, STREET_TREES, PLANTED_PLOTS, SINGLE_TREES, SHELTER_BELTS; leafState(), crownShade(),
+                                      verandahShade(), layPatch(), inShadowBox()                     no three.js, tested in Node
+        -> terrain.ts                 guards and plots as solid things, from the same rows
+        -> render/vegetationMesh.ts   draws the rows; decides nothing
+```
+
+**Rules.**
+
+1. A tree is one card of two triangles that turns about its foot to face the camera, in the shader, so its matrix never changes and a site out of view costs nothing. One picture atlas and one material serve all kinds and seasons; changing the season swaps the card's geometry. Cut out by `alphaTest`, never blended: no sorting, no shimmer from half-clear leaves.
+2. A card throws no shadow of its own (it would turn with the camera). Each kind has a hidden closed crown and trunk that only the shadow map draws.
+3. Beyond the shadow map's square (56 m a side, round the car) shade is a soft patch on the ground: the outline of the crown's shadow, an ellipse, worked out from the sun and laid on `getRenderedGroundHeight()`. `inShadowBox()` leaves the patch out where the real shadow falls, so nothing is shaded twice. A verandah's patch is its roof moved away from the sun and cut at the shop's wall.
+4. Shade is as strong as the sun: none at night or in rain, half under cloud, fading as the sun gets low, no longer than the lowest useful sun gives. A bare tree throws a thin one.
+5. Each site is its own small mesh (under 1,000 triangles, tested), so three.js leaves out what is not in view. Never one mesh for the whole map.
+6. Every kind and plot says what is sourced and what is assumed, and names its row in `HISTORY.md` (tested).
+
+**A new tree** is a row. **A new kind** is a row and a picture in `PICTURES`; run `build_atlas.py` (Python with Pillow and numpy) and commit both files it writes.
+
 ## 5. Verification and review
 
 | Stage | What runs | Where |
