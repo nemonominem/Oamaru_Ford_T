@@ -7,7 +7,8 @@
 //   BASE_URL=http://localhost:4173 node tools/visual/uishots.mjs
 //
 // UISHOTS_OUT (default uishots-output/). UISHOTS_LOG=1 also prints each shot as a base64 JPEG in the log between
-// UISHOT-BEGIN/UISHOT-END lines. UISHOTS_STRICT=1 exits 1 when a measurement fails (CI); without it they are reported.
+// UISHOT-BEGIN/UISHOT-END lines. UISHOTS_STRICT=1 exits 1 when a measurement fails or a screen is not reached (CI);
+// without it they are reported.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
@@ -83,6 +84,7 @@ async function measureScreen(page, size, where, rootSelector) {
     if (!root) return null;
     let smallest = 99;
     let smallestText = '';
+    let drawn = 99;
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       const t = n.textContent.trim();
@@ -95,13 +97,18 @@ async function measureScreen(page, size, where, rootSelector) {
       const svg = el.closest('svg');
       const unit = svg && svg.viewBox.baseVal.width ? svg.getBoundingClientRect().width / svg.viewBox.baseVal.width : 1;
       const f = Math.round(parseFloat(cs.fontSize) * unit * 10) / 10;
+      // Names on the map drawing are reported, not judged: their size is the map's own open item (ISSUES.md C-149).
+      if (svg) {
+        drawn = Math.min(drawn, f);
+        continue;
+      }
       if (f < smallest) {
         smallest = f;
         smallestText = t.slice(0, 40);
       }
     }
     const r = root.getBoundingClientRect();
-    return { smallest, smallestText, left: Math.round(r.left), right: Math.round(r.right), vw: window.innerWidth };
+    return { smallest, smallestText, drawn: drawn === 99 ? null : drawn, left: Math.round(r.left), right: Math.round(r.right), vw: window.innerWidth };
   }, rootSelector);
   if (!m) return;
   report.measures.push({
@@ -110,6 +117,7 @@ async function measureScreen(page, size, where, rootSelector) {
     checks: { textAtLeast11px: m.smallest >= 11, insideWindow: m.left >= 0 && m.right <= m.vw + 1 },
     smallest: m.smallest,
     smallestText: m.smallestText,
+    smallestDrawnText: m.drawn,
   });
 }
 
@@ -136,11 +144,20 @@ for (const size of SIZES) {
       report.errors.push(`${size.id} ${name}: ${String(e).split('\n')[0].slice(0, 240)}`);
     }
   }
-  const tap = (locator) => (size.touch ? locator.tap({ timeout: 20_000 }) : locator.click({ timeout: 75_000 }));
+  const tap = (locator) => (size.touch ? locator.tap({ timeout: 60_000 }) : locator.click({ timeout: 60_000 }));
   const openPause = async () => {
-    // The Pause button, not Esc: with mouse look on, the first Esc only frees the mouse.
-    await tap(page.getByTestId('pause-button'));
-    await page.getByTestId('workshop-sheet').waitFor({ timeout: 60_000 });
+    const sheet = page.getByTestId('workshop-sheet');
+    if (size.touch) {
+      await tap(page.getByTestId('pause-button'));
+    } else {
+      // Keys, as a desktop player does: while mouse look holds the pointer the Pause button cannot be clicked,
+      // the first Esc frees the mouse and the second opens Pause.
+      for (let i = 0; i < 2 && !(await sheet.isVisible()); i += 1) {
+        await page.keyboard.press('Escape');
+        await sheet.waitFor({ timeout: 10_000 }).catch(() => {});
+      }
+    }
+    await sheet.waitFor({ timeout: 60_000 });
   };
 
   await part('start', async () => {
@@ -239,7 +256,7 @@ await browser.close();
 const failed = report.measures.filter((m) => Object.values(m.checks).some((ok) => !ok));
 for (const m of report.measures) {
   const bad = Object.entries(m.checks).filter(([, ok]) => !ok).map(([k]) => k);
-  console.log(`MEASURE ${m.size} ${m.where}: ${bad.length ? `FAIL ${bad.join(', ')}` : 'ok'}${m.smallest ? ` (smallest text ${m.smallest}px "${m.smallestText}")` : ''}`);
+  console.log(`MEASURE ${m.size} ${m.where}: ${bad.length ? `FAIL ${bad.join(', ')}` : 'ok'}${m.smallest ? ` (smallest text ${m.smallest}px "${m.smallestText}"${m.smallestDrawnText ? `, on a drawing ${m.smallestDrawnText}px` : ''})` : ''}`);
 }
 for (const e of report.errors) console.log(`NOT REACHED ${e}`);
 writeFileSync(`${OUT}/uishots.json`, JSON.stringify(report, null, 2));

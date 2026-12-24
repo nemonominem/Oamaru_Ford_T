@@ -111,11 +111,14 @@ export function FolderTabs<T extends string>({
             onClick={() => onChange(id)}
             className={`flex cursor-pointer items-center justify-center rounded-t-lg text-center transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#F2D08A] ${
               layout === 'fill'
-                ? 'min-w-0 flex-col gap-0.5 px-0.5 py-1.5 text-[11px] tracking-tight sm:flex-row sm:gap-1.5 sm:px-2.5 sm:text-xs sm:tracking-normal'
+                ? 'min-w-0 flex-col gap-0.5 px-[calc(1px+var(--tab-pad))] py-1.5 text-[11px] tracking-tight sm:flex-row sm:gap-1.5 sm:px-[calc(9px+var(--tab-pad))] sm:text-xs sm:tracking-normal'
                 : 'min-w-[44px] gap-1.5 px-3 py-1.5 text-xs'
             } font-semibold ${open ? '' : 'hover:brightness-125'}`}
             // One weight for open and closed: a bold open tab would be wider and cut its own name on a phone.
             style={{
+              // A closed tab pads by what its thinner outline leaves, so a name has the same room open or closed
+              // (on a phone "Passengers" fits to the pixel).
+              ...({ '--tab-pad': `${open ? 0 : S.openWidthPx - S.closedWidthPx}px` } as React.CSSProperties),
               // The open tab stands 4 px taller, and every tab reaches 2 px below the strip: the open tab's
               // page-coloured foot covers the baseline there, a closed tab's foot is the baseline itself.
               minHeight: S.minTouchPx + (open ? 4 : 0),

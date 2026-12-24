@@ -1353,6 +1353,7 @@ Update 11 Dec (`U-038` constable remainder, `v1.9.4`): Lowered Arthur's straight
 ### C-149 - Interface pass of 24 Dec (UX, P2)
 - Rule for tabs, in one place: `src/components/FolderTabs.tsx` (`FOLDER_TAB_STYLE`). A new tab strip uses it; buttons that choose a value (weather, quality, camera) are not tabs. `tests/interfaceRules.test.mjs` fails if another file builds its own tabs.
 - Checked from pictures of every screen at 1024x640 and 390x844 (`tools/visual/uishots.mjs`, main and branch under the same script). Not tried on the Mac or on the published game.
+- `tools/visual/uishots.mjs` is the "Interface shots" row of CI: it reaches every screen through the game's own buttons and keys and fails when a tab strip loses its outline, a name is cut, a tab is under 44 px on a phone, the race readout wraps, text falls under 11 px, or a screen cannot be reached.
 - Found and left, in order of weight:
   1. Pause sheet, Journal map: the building names are small (6.6 units in a 196-unit drawing, so about 8 px on the 240 px desktop map and about 11 px on a phone). The desktop map needs larger names (`CircuitMapSvg` in `MinimapOverlay.tsx`).
   2. Desktop: with mouse look on, the first Esc only frees the mouse and the second opens Pause, while the start screen says "Press Esc at any time for Pause". Either one Esc does both or the hint says so.

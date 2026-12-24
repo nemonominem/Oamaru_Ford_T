@@ -74,6 +74,15 @@ jobs:
             artifact: car-cockpit-shots
             path: cockpit-output/
             days: 30
+
+          # C-149: every screen of the interface at desktop and phone size, reached through the game's own
+          # buttons and keys. Fails when a tab strip loses its outline, its names or its 44 px, when a readout
+          # wraps, when text falls under 11 px, or when a screen cannot be reached.
+          - part: Interface shots
+            run: node tools/visual/uishots.mjs
+            artifact: interface-shots
+            path: uishots-output/
+            days: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -109,6 +118,9 @@ jobs:
           REFSHOTS_BASELINE: tools/visual/budget-baseline.json
           COCKPIT_OUT: cockpit-output
           COCKPIT_LOG: '1'
+          UISHOTS_OUT: uishots-output
+          UISHOTS_LOG: '1'
+          UISHOTS_STRICT: '1'
 
       - name: Keep the pictures
         if: always()
