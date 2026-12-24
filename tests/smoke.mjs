@@ -200,6 +200,7 @@ try {
     must(quay.db > -70, `the sea is silent on the quay (${quay.db.toFixed(1)} dBFS)`);
     must(quay.heard.includes('the sea, far') && quay.heard.includes('a wave breaking') && quay.heard.includes('water on the piles'), `on the quay: ${quay.heard.join(', ')}`);
     must(by['wharf head, noon'].heard.includes('water on the piles'), 'no water on the piles at the wharf head');
+    must(by['wharf head, noon'].heard.includes('hawsers creaking') && !quay.heard.includes('hawsers creaking'), 'the hawsers are not heard beside the ship, or are heard from the quay road');
     must(quay.db > by['Thames Street, noon'].db + 10, 'the sea is as loud in Thames Street as on the quay');
     must(!by['Thames Street, noon'].heard.includes('water on the piles'), 'water laps in Thames Street');
     // Facing yaw 0 there the sea is on one side; turned round, on the other.

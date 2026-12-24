@@ -163,6 +163,9 @@ test('C-153 gulls call in runs of notes, mew or cry alarm; the howl is long and 
     assert.ok(whistle.length / SR < 1 && hz > 1300 && hz < 3200, `whistle ${v} at ${hz.toFixed(0)} Hz`);
   }
   assert.deepEqual([0, 1, 2].map((v) => notesIn(Y.renderWhistle(v))), [1, 2, 3], 'one call, two notes, three pips');
+  assert.deepEqual([0, 1, 2].map((v) => notesIn(Y.renderSteamWhistle(v), 0.2)), [1, 2, 3], "the steamer's whistle: one long blast, a long and a short, three short");
+  const blast = Y.renderSteamWhistle(0);
+  assert.ok(blast.length / SR > 3 && pitchOf(blast) < 1500, `a long low blast, ${pitchOf(blast).toFixed(0)} Hz by its crossings`);
 });
 
 test('C-153 the sea is found where the water is', () => {
@@ -208,6 +211,16 @@ test('C-153 the table: the sea by distance and wind, gulls by daylight and rain,
   assert.equal(whistle.chance(airAt(THAMES, { hour: 10 })), 0);
   assert.equal(whistle.chance(airAt(HILL, { hour: 1 })), 0);
   assert.ok(whistle.chance(airAt(HILL, { hour: 10, weekday: 'Sunday' })) < 0.3, 'little work on the hill on a Sunday');
+  // The moored steamer: her hawsers only alongside, her whistle over the whole town, duller with distance.
+  const creak = call('hawsers creaking');
+  const steamer = call("the steamer's whistle");
+  const ALONGSIDE = { x: 148, z: -5 };
+  assert.ok(creak.level(airAt(ALONGSIDE)) > 0.04 && creak.level(airAt(QUAY)) === 0 && creak.level(airAt(THAMES)) === 0, 'hawsers are heard only beside the ship');
+  assert.ok(steamer.level(airAt(THAMES)) > 0.03 && steamer.level(airAt(ALONGSIDE)) > 1.5 * steamer.level(airAt(THAMES)), 'her whistle carries to Thames Street');
+  assert.ok(steamer.cutoffHz(airAt(ALONGSIDE)) > 2 * steamer.cutoffHz(airAt(THAMES)));
+  assert.ok(steamer.every[0] >= 120, 'a ship does not whistle every half minute');
+  // On the quay road facing yaw 0 the ship lies on the same side as the sea.
+  assert.ok(Math.sign(airAt(QUAY).ship.pan) === Math.sign(airAt(QUAY).sea.pan));
   // Every call that follows another exists, and every level stays far below full scale.
   for (const c of A.OPEN_AIR) {
     if (c.then) assert.ok(call(c.then) && !call(c.then).every, `${c.name} then ${c.then}`);
@@ -225,6 +238,8 @@ test('C-153 ten minutes on the quay: waves every several seconds, laps between, 
   assert.equal(by('surfBed').length, 1);
   assert.ok(by('surfBed')[0].loop);
   assert.equal(by('howl').length + by('whistle').length + by('farBark').length, 0);
+  assert.ok(by('steamWhistle').length >= 1 && by('steamWhistle').length <= 4, `${by('steamWhistle').length} steamer's whistles in ten minutes`);
+  assert.equal(by('creak').length, 0, 'no hawsers 60 m from the ship');
   assert.ok(most <= A.OPEN_AIR_LIMIT + 1, `${most} at once`);
   for (const id of Object.keys(A.OPEN_AIR_SOUNDS)) {
     const order = by(id).map((e) => e.variant);

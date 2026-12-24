@@ -203,6 +203,26 @@ export function renderHowl(variant: number): Float32Array {
   );
 }
 
+/**
+ * A coastal steamer's whistle: steam through a brass bell, breathy, the note climbing as the valve opens and sagging as
+ * it shuts. 0: one long blast, 1: a long and a short, 2: three short blasts.
+ */
+export function renderSteamWhistle(variant: number): Float32Array {
+  const random = mulberry(0x57ea + variant);
+  const f = 330 * (0.97 + 0.06 * random());
+  const blast = (secs: number) => {
+    const note = cry(
+      { pitch: [f * 0.8, f * 0.98, f, f, f, f * 0.99, f * 0.9], secs, mouth: [[f, 3, 1], [f * 2, 3, 0.6], [f * 3, 3, 0.3], [f * 5, 2, 0.12]], breath: 0.5, rough: 0.06, roughHz: 9 + 4 * random(), tilt: 1.6 },
+      random
+    );
+    // The steam itself, loudest as the valve opens.
+    const steam = wash(secs, (t) => Math.min(1, t / 0.1, (secs - t) / 0.3) * (0.5 + 0.5 * Math.exp(-t / 0.4)), [[1900, 0.7, 1], [3600, 0.8, 0.7]], random);
+    return mix(note.length, [[note, 1], [scaleToPeak(steam), 0.16]]);
+  };
+  const shapes = [() => blast(3.2), () => inTurn([blast(2.6), blast(0.8)], [0.7]), () => inTurn([blast(0.9), blast(0.9), blast(0.9)], [0.45])];
+  return scaleToPeak(shapes[variant % shapes.length]());
+}
+
 /** A shepherd's whistle to his dog: nearly a pure note. 0: one rising call, 1: high then low, 2: three short pips. */
 export function renderWhistle(variant: number): Float32Array {
   const random = mulberry(0x3157 + variant);

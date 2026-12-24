@@ -10,10 +10,11 @@
 // bearing to the nearest water, never from a zone drawn by hand. A wave is an event with a beginning and an end, not a
 // level: near water laps (short, often), the open shore breaks (long, every several seconds), and a low roar joins
 // them. And nothing here repeats itself twice running: each sounding takes another variant than the last.
-import { renderBreaker, renderGull, renderHowl, renderLap, renderSurfBed, renderWhistle } from './openAirSynth';
+import { renderBreaker, renderGull, renderHowl, renderLap, renderSteamWhistle, renderSurfBed, renderWhistle } from './openAirSynth';
 import { mulberry, VOICE_SAMPLE_RATE } from './soundSynth';
 import { placeWeights, streetRhythm, type Place, type StreetRhythm } from './streetSounds';
-import { renderBark } from './streetSoundSynth';
+import { renderBark, renderBlock } from './streetSoundSynth';
+import { MOORED_STEAMER_SPEC } from './terrain';
 import type { SurfaceType } from './types';
 
 /** The most single sounds from here at once (the loop is not counted). */
@@ -21,7 +22,7 @@ export const OPEN_AIR_LIMIT = 8;
 
 // ---------------------------------------------------------------------------------------------------------- tables
 
-export type OpenAirSoundId = 'breaker' | 'lap' | 'surfBed' | 'gull' | 'farBark' | 'howl' | 'whistle';
+export type OpenAirSoundId = 'breaker' | 'lap' | 'surfBed' | 'gull' | 'creak' | 'steamWhistle' | 'farBark' | 'howl' | 'whistle';
 
 interface OpenAirSoundSpec {
   source: string;
@@ -36,6 +37,9 @@ export const OPEN_AIR_SOUNDS: Readonly<Record<OpenAirSoundId, OpenAirSoundSpec>>
   lap: { source: 'harbour water on piles and quay wall', variants: 4, loop: false, render: renderLap },
   surfBed: { source: 'the open sea, far', variants: 1, loop: true, render: renderSurfBed },
   gull: { source: 'a gull: long call, mew or alarm', variants: 6, loop: false, render: renderGull },
+  // The street's block and tackle (streetSoundSynth.ts) played slow: the same sticking and slipping, on a thicker rope.
+  creak: { source: "the moored steamer's hawsers", variants: 2, loop: false, render: renderBlock },
+  steamWhistle: { source: "the steamer's whistle", variants: 3, loop: false, render: renderSteamWhistle },
   // The street's own bark (streetSoundSynth.ts), so a far dog is the same animal as a near one, only duller.
   farBark: { source: 'a dog out of sight', variants: 4, loop: false, render: renderBark },
   howl: { source: 'a dog howling at night', variants: 3, loop: false, render: renderHowl },
@@ -64,6 +68,8 @@ export interface Air {
     /** Share of the compass with water within WATER_AROUND_M: over 0.6 on a wharf. */
     around: number;
   };
+  /** The steamer moored at Sumpter Wharf (terrain.ts): metres to her, and her side. */
+  ship: { distM: number; pan: number };
   /** How rough the sea is: 0.45 in a flat calm, 1 in a fresh breeze, 1.3 in a gale. */
   seaState: number;
   rain: boolean;
@@ -153,6 +159,28 @@ export const OPEN_AIR: readonly CallSpec[] = [
     cutoffHz: (a) => 2200 + 6000 * near(a.sea.distM, 140),
     pan: (a, side) => 0.5 * a.sea.pan + 0.7 * side,
     rate: [0.94, 1.07],
+  },
+  // The moored steamer: MOOD.md 2.3 "hawsers creaking, a steamer's whistle".
+  {
+    // She works at her ropes with the swell: only heard alongside.
+    name: 'hawsers creaking',
+    sound: 'creak',
+    every: [5, 14],
+    chance: (a) => 0.45 + 0.45 * Math.min(1, a.seaState),
+    level: (a) => 0.07 * near(a.ship.distM, 45),
+    cutoffHz: () => 5000,
+    pan: (a, side) => a.ship.pan + 0.2 * side,
+    rate: [0.6, 0.8],
+  },
+  {
+    // Now and then, not on a timer of half a minute: a ship whistles when she has reason to. Heard over the whole town.
+    name: "the steamer's whistle",
+    sound: 'steamWhistle',
+    every: [150, 420],
+    chance: (a) => 0.35 + 0.65 * a.light,
+    level: (a) => 0.11 * near(a.ship.distM, 900),
+    cutoffHz: (a) => 900 + 3000 * near(a.ship.distM, 300),
+    pan: (a) => a.ship.pan,
   },
   // Dogs out of sight: MOOD.md 2.1 "a dog barking", 2.5 "a dog in the street", 2.7 "a dog's whistle and bark".
   {
@@ -273,7 +301,11 @@ export function airFor(input: Omit<OpenAirInput, 'surfaceAt'>, water: Water): Ai
   // The driver's right, as streetSounds.ts has it.
   const side = water.dirX * -Math.cos(yaw) + water.dirZ * Math.sin(yaw);
   const rhythm = streetRhythm(input.hour, input.weekday);
+  const shipX = MOORED_STEAMER_SPEC.x - x;
+  const shipZ = MOORED_STEAMER_SPEC.z - z;
+  const shipM = Math.hypot(shipX, shipZ);
   return {
+    ship: { distM: shipM, pan: clamp((shipX * -Math.cos(yaw) + shipZ * Math.sin(yaw)) / Math.max(5, shipM), -0.95, 0.95) },
     sea: { distM: water.distM, pan: side * (1 - Math.max(0, 2 * water.around - 1)), around: water.around },
     seaState: seaStateFor(input.windMps),
     rain: input.raining,

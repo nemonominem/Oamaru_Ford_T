@@ -197,7 +197,6 @@ export class ModelTAudioEngine {
   private nextSheepBleatAt = 0;
   private nextTrainWhistleAt = 9.0;
   private nextCrankChugAt = 0;
-  private nextFoghornAt = 18.0;
 
   private wasCoilActive = false;
   private wasPiperDown = false;
@@ -2115,31 +2114,6 @@ export class ModelTAudioEngine {
     osc.stop(now + 0.1);
   }
 
-  private playSteamerFoghorn(now: number, intensity: number, pan = 0): void {
-    if (!this.ctx || !this.masterGain || this.muted) return;
-    const peak = Math.min(0.16, 0.04 + intensity * 0.11);
-    [118, 177].forEach((freq, idx) => {
-      if (!this.ctx) return;
-      const osc = this.ctx.createOscillator();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(freq, now);
-      osc.frequency.linearRampToValueAtTime(freq * 0.97, now + 1.45);
-      const lp = this.ctx.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.value = 390;
-      const g = this.ctx.createGain();
-      g.gain.setValueAtTime(0.001, now);
-      g.gain.linearRampToValueAtTime(idx === 0 ? peak : peak * 0.55, now + 0.18);
-      g.gain.setValueAtTime(idx === 0 ? peak * 0.9 : peak * 0.5, now + 1.05);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 1.55);
-      osc.connect(lp);
-      lp.connect(g);
-      this.connectWithOptionalPan(g, pan);
-      osc.start(now);
-      osc.stop(now + 1.6);
-    });
-  }
-
   public update(state: VehicleState, env: EnvironmentState, spatial?: SpatialTrafficAudioHints): void {
     if (!this.initialized || !this.ctx || this.paused) return;
     const now = this.ctx.currentTime;
@@ -2283,12 +2257,6 @@ export class ModelTAudioEngine {
         ? 0
         : crowdProx * 0.055 * dayFactor * (0.45 + 0.55 * marketPeakFactor);
     this.marketBustleGain?.gain.setTargetAtTime(targetMarketVol * ambDuckMul, now, speechDuckActive ? 0.08 : 0.15);
-    const harbourProx = spatial?.harbourProximity ?? 0;
-    if (harbourProx > 0.35 && now >= this.nextFoghornAt) {
-      this.nextFoghornAt = now + 28 + this.rng.next() * 14;
-      this.playSteamerFoghorn(now, harbourProx, spatial?.harbourPan ?? 0);
-    }
-
     // Harbour shunting locomotive chuff only audible near Sumpter Wharf siding
     const trainProx = spatial?.trainProximity ?? 0;
     const targetTrainVol = trainProx < 0.32 ? 0 : Math.pow((trainProx - 0.32) / 0.68, 1.5) * 0.065 * (0.4 + 0.6 * dayFactor);
