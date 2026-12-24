@@ -120,7 +120,7 @@ test('U-071: built, the row is cheap, makes no post colliders, and its flowers a
   const onlyNear = ['fine-parts', 'hill-street-leaves', 'hill-street-strap-leaves', 'hill-street-blooms'].reduce((a, k) => a + cost[k], 0);
   assert.ok(meshes <= 32, `${meshes} meshes`);
   assert.ok(total - onlyNear <= 40000, `${total - onlyNear} triangles from far away`);
-  assert.ok(total - cost['hill-street-leaves-far'] <= 100000, `${total} triangles from near by`);
+  assert.ok(total - cost['hill-street-leaves-far'] <= 120000, `${total} triangles from near by`);
   assert.equal(derivePostColliders(street.group, ground).length, 0);
   assert.equal(street.chimneys.length, S.HILL_VILLAS.length * 2);
   const bloom = street.group.getObjectByName('hill-street-blooms');

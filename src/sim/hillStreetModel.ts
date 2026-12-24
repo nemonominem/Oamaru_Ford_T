@@ -87,7 +87,7 @@ class Batch {
   readonly colours: number[] = [];
   private readonly c = new THREE.Color();
   /** `lines`: how the surface's lines run: 'boards' level along a wall, 'iron' down a slope. */
-  add(tris: readonly P3[], dx: number, dy: number, dz: number, colour?: number, lines?: 'boards' | 'iron'): void {
+  add(tris: readonly P3[], dx: number, dy: number, dz: number, colour?: number, lines?: 'boards' | 'iron', colourAt?: (x: number, z: number) => number): void {
     if (colour !== undefined) this.c.set(colour);
     for (let i = 0; i < tris.length; i += 3) {
       const [a, b, c] = [tris[i], tris[i + 1], tris[i + 2]];
@@ -100,6 +100,7 @@ class Batch {
       for (const p of [a, b, c]) {
         this.positions.push(p[0] + dx, p[1] + dy, p[2] + dz);
         this.normals.push(n[0] / len, n[1] / len, n[2] / len);
+        if (colourAt) this.c.set(colourAt(p[0], p[2]));
         if (colour !== undefined) this.colours.push(this.c.r, this.c.g, this.c.b);
         if (lines === 'boards') this.uvs.push(0, p[1] / BOARD_M);
         // Corrugations are counted along the level line of the slope.
@@ -246,7 +247,7 @@ export function buildHillStreet(track: Track): HillStreet {
 
   const plan = buildGardenPlan(countryGroundHeight);
   const layers = { fence: new Batch(), green: new Batch(), bloom: new Batch(), lawn: new Batch() };
-  for (const p of plan.parts) layers[p.layer].add(p.tris, 0, 0, 0, p.colour);
+  for (const p of plan.parts) layers[p.layer].add(p.tris, 0, 0, 0, p.colour, undefined, p.colourAt);
   const fence = layers.fence.mesh(track, paintMat, 'hill-street-fences');
   fence.castShadow = true;
   const green = layers.green.mesh(track, paintMat, 'hill-street-strap-leaves');
