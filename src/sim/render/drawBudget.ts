@@ -44,7 +44,7 @@ export const DRAW_RULES = {
    */
   skinTiers: [
     { fromM: 12, outlineErrorM: 0.002 },
-    { fromM: 24, outlineErrorM: 0.004 },
+    { fromM: 24, outlineErrorM: 0.003 },
     { fromM: 45, outlineErrorM: 0.005 },
     { fromM: 125, outlineErrorM: 0.008 },
     { fromM: 200, outlineErrorM: 0.013 },
