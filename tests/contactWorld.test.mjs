@@ -7,6 +7,8 @@ const { loadRapier, createRapierWorld } = await import('../src/sim/contacts/rapi
 const { contactEngineFromUrl } = await import('../src/sim/contacts/loadContactWorld.ts');
 const { tickCarAndContacts } = await import('../src/sim/contacts/contactWorld.ts');
 const { createInitialVehicleState, stepVehiclePhysics } = await import('../src/sim/physics.ts');
+const { TROOPERS_MEMORIAL } = await import('../src/sim/troopersMemorial.ts');
+const { MODEL_T_FOOTPRINT } = await import('../src/sim/carFootprint.ts');
 await loadRapier();
 
 const run = (scene) => {
@@ -81,6 +83,32 @@ test('C-098: a contact world that breaks down hands the car back unharmed', () =
   assert.equal(failed, 1);
   assert.ok(car.x > -57 && Number.isFinite(car.z), `drives on: x ${car.x}`);
   assert.throws(() => tickCarAndContacts(broken, car, [], {}, (m) => m.moveCar()), /gone/);
+});
+
+test('C-161: an animal walking on behind a standing car does not press it into the memorial, but still moves it in the open', () => {
+  const { x, z: middle, half } = TROOPERS_MEMORIAL;
+  const start = middle - half - MODEL_T_FOOTPRINT.front - 0.02;
+  // The race horse as the traffic hands it over; the second time the street ahead of the car is empty.
+  const walkOn = (z) => {
+    const world = createRapierWorld();
+    const car = createInitialVehicleState({ bestLapSec: null });
+    Object.assign(car, { x, z, yaw: 0 });
+    const animal = { x, z: z - 3.2, vx: 0, vz: 1.4, radius: 0.9, kind: 'animal', actorType: 'race-animal', actorIdx: 0, restitution: 0.8 };
+    let [touches, inWall] = [0, 0];
+    for (let i = 0; i < 360; i++) {
+      tickCarAndContacts(world, car, [animal], { strikeActor: () => (touches += 1) }, (mover) =>
+        stepVehiclePhysics(car, { ...COAST }, 'standard', ENV, 1 / 120, 'race', false, mover));
+      animal.z += animal.vz / 120;
+      inWall = Math.max(inWall, insideStatics(car, 'race', true).depth);
+    }
+    world.dispose();
+    return { touches, inWall, movedM: car.z - z };
+  };
+  const pinned = walkOn(start);
+  assert.ok(pinned.touches > 10, `the animal reached the car: ${pinned.touches} touches`);
+  assert.ok(pinned.inWall <= LIMITS.maxInsideM, `${pinned.inWall.toFixed(3)} m inside the memorial`);
+  const open = walkOn(start - 14);
+  assert.ok(open.movedM > 0.3 && open.inWall === 0, `in the open it gives way: ${JSON.stringify(open)}`);
 });
 
 test('C-098: every crash scene stays inside its limits', () => {
