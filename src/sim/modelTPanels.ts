@@ -72,52 +72,67 @@ export interface TouringPanels {
 
 type Track = <T extends { dispose: () => void }>(item: T) => T;
 
+/** Middle of a ring and its area vector (square to the ring; its length is the ring's area). */
+function ringFrame(ring: THREE.Vector3[]): { mid: THREE.Vector3; area: THREE.Vector3 } {
+  const mid = new THREE.Vector3();
+  for (const p of ring) mid.add(p);
+  mid.multiplyScalar(1 / ring.length);
+  const area = new THREE.Vector3();
+  const a = new THREE.Vector3();
+  const b = new THREE.Vector3();
+  for (let i = 0; i < ring.length; i++) {
+    a.subVectors(ring[i], mid);
+    b.subVectors(ring[(i + 1) % ring.length], mid);
+    area.addScaledVector(a.cross(b), 0.5);
+  }
+  return { mid, area };
+}
+
 /**
  * Joins closed rings of the same length into one skin with flat end caps, facing outwards whichever way the rings
- * were wound. Returns a non-indexed geometry with creased normals.
+ * were wound. A ring may be any simple outline (a mudguard's is a thin arch), so the caps are cut into triangles
+ * properly, not fanned from the middle. Returns a non-indexed geometry with creased normals.
  */
 export function loft(rings: THREE.Vector3[][], creaseDegrees: number): THREE.BufferGeometry {
   const n = rings[0].length;
+  const last = rings.length - 1;
   const positions: number[] = [];
   for (const ring of rings) for (const p of ring) positions.push(p.x, p.y, p.z);
+  const first = ringFrame(rings[0]);
+  const along = ringFrame(rings[1]).mid.sub(first.mid);
+  // Seen from the far end, a ring wound anticlockwise gives outward faces with (a, b, d); the other way, swap.
+  const swap = first.area.dot(along) < 0;
   const index: number[] = [];
-  for (let r = 0; r + 1 < rings.length; r++) {
+  for (let r = 0; r < last; r++) {
     for (let i = 0; i < n; i++) {
       const a = r * n + i;
       const b = r * n + ((i + 1) % n);
       const c = a + n;
       const d = b + n;
-      index.push(a, b, d, a, d, c);
+      if (swap) index.push(a, d, b, a, c, d);
+      else index.push(a, b, d, a, d, c);
     }
   }
-  // End caps as fans round each end ring's middle (the sections used here can all be seen whole from their middle).
-  const cap = (r: number, flip: boolean) => {
-    const mid = new THREE.Vector3();
-    for (const p of rings[r]) mid.add(p);
-    mid.multiplyScalar(1 / n);
-    const m = positions.length / 3;
-    positions.push(mid.x, mid.y, mid.z);
-    for (let i = 0; i < n; i++) {
-      const a = r * n + i;
-      const b = r * n + ((i + 1) % n);
-      if (flip) index.push(m, a, b);
-      else index.push(m, b, a);
+  const cap = (r: number, outward: THREE.Vector3) => {
+    const ring = rings[r];
+    const { mid, area } = ringFrame(ring);
+    const e1 = new THREE.Vector3().subVectors(ring[1], ring[0]).normalize();
+    const e2 = new THREE.Vector3().crossVectors(area.normalize(), e1);
+    const flat = ring.map((p) => {
+      const q = new THREE.Vector3().subVectors(p, mid);
+      return new THREE.Vector2(q.dot(e1), q.dot(e2));
+    });
+    const ab = new THREE.Vector3();
+    const ac = new THREE.Vector3();
+    for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(flat, [])) {
+      ab.subVectors(ring[j], ring[i]);
+      ac.subVectors(ring[k], ring[i]);
+      if (ab.cross(ac).dot(outward) >= 0) index.push(r * n + i, r * n + j, r * n + k);
+      else index.push(r * n + i, r * n + k, r * n + j);
     }
   };
-  cap(0, false);
-  cap(rings.length - 1, true);
-
-  // Signed volume tells which way the skin faces; turn every triangle if it faces inwards.
-  let volume = 0;
-  const v = (i: number, k: number) => positions[i * 3 + k];
-  for (let t = 0; t < index.length; t += 3) {
-    const [a, b, c] = [index[t], index[t + 1], index[t + 2]];
-    volume +=
-      v(a, 0) * (v(b, 1) * v(c, 2) - v(b, 2) * v(c, 1)) -
-      v(a, 1) * (v(b, 0) * v(c, 2) - v(b, 2) * v(c, 0)) +
-      v(a, 2) * (v(b, 0) * v(c, 1) - v(b, 1) * v(c, 0));
-  }
-  if (volume < 0) for (let t = 0; t < index.length; t += 3) [index[t + 1], index[t + 2]] = [index[t + 2], index[t + 1]];
+  cap(0, along.clone().negate());
+  cap(last, ringFrame(rings[last]).mid.sub(ringFrame(rings[last - 1]).mid));
 
   const raw = new THREE.BufferGeometry();
   raw.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));

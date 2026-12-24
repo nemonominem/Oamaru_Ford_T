@@ -40,7 +40,7 @@ test('C-147: loft() faces outwards whichever way its rings are wound, and crease
   for (const flip of [false, true]) {
     const tube = loft([ring(0, flip), ring(1, flip), ring(2, flip)], 38);
     const tris = triangles(tube);
-    assert.equal(tris.length, 24 * 2 * 2 + 24 * 2);
+    assert.equal(tris.length, 24 * 2 * 2 + 22 * 2);
     for (const t of tris) {
       const mid = new THREE.Vector3().add(t.p[0]).add(t.p[1]).add(t.p[2]).multiplyScalar(1 / 3);
       const out = Math.abs(mid.z - 1) > 0.999 ? new THREE.Vector3(0, 0, Math.sign(mid.z - 1)) : new THREE.Vector3(mid.x, mid.y, 0).normalize();
@@ -104,6 +104,15 @@ test('C-147: four crowned mudguards with turned-down edges, in one mesh', () => 
   assert.ok(top.length > 4 * m.rings * 2, `top triangles: ${top.length}`);
   assert.equal(top.filter(isFlat).length, 0, 'no flat-shaded step along the top');
   for (const t of top) for (const n of t.n) assert.ok(n.y > 0.5, 'top normals look up');
+
+  // The ends are closed properly: every flat end triangle faces away from the strip (a fan from the middle of this
+  // thin arch would turn some of them inside out), so none of them looks up at the sky.
+  const flatUp = tris.filter((t) => isFlat(t) && faceNormal(t).y > 0.75);
+  assert.equal(flatUp.length, 0, 'no end triangle turned inside out');
+  // And the whole mesh is closed and faces outwards: its volume is that of four strips of sheet.
+  let volume = 0;
+  for (const t of tris) volume += t.p[0].dot(new THREE.Vector3().crossVectors(t.p[1], t.p[2])) / 6;
+  assert.ok(volume > 0.004 && volume < 0.03, `mudguard metal volume: ${volume}`);
 
   // The section: crowned (edges lower than the middle), a lip turned down below the sheet, wound once round.
   const sec = mudguardSection();
