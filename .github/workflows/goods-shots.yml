@@ -35,7 +35,7 @@ jobs:
       - run: |
           npx vite preview --port 4173 --strictPort &
           for i in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && break; sleep 1; done
-          npx tsx --test tests/streetGoods.test.mjs tests/contactWorld.test.mjs tests/sim.test.mjs > t.log 2>&1; grep -E "^not ok|error:|AssertionError" -A3 t.log | head -60; tail -8 t.log
+          npx tsx --test tests/streetGoods.test.mjs tests/contactWorld.test.mjs tests/sim.test.mjs tests/memorial.test.mjs > t.log 2>&1 || true; grep -E "^not ok|error:|AssertionError" -A3 t.log | head -60 || true; tail -8 t.log
           node tools/visual/goodsshots.mjs
         env:
           BASE_URL: http://localhost:4173

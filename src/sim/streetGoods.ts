@@ -146,7 +146,7 @@ export const GOODS_GROUPS = {
       { kind: 'hand-truck', at: [-0.5, -0.22], yaw: 1.2 },
       { kind: 'grain-sack', at: [0.22, 0.1], yaw: 0.42 },
       { kind: 'flour-bag', at: [0.3, 0.14], y: 0.28, yaw: -0.5 },
-      { kind: 'flour-bag', at: [-0.3, 0.5], yaw: 2.0 },
+      { kind: 'flour-bag', at: [-0.4, 0.46], yaw: 2.05 },
     ],
   },
   'packing-cases': {
