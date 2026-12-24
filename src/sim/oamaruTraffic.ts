@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { PIVOT_GAITS, pivotGaitPhase } from './gait';
+import { PIVOT_GAITS, pivotGaitPhase, pivotPhaseOf } from './gait';
+import type { StreetEmitter } from './streetSounds';
 import {
   TOTAL_CIRCUIT_LEN,
   projectToCircuitLoop,
@@ -216,11 +217,10 @@ export interface SpatialTrafficAudioHints {
   nearestCrowdDist: number;
   nearestClusterLabel: string;
   crowdPan: number;
-  horseProximity: number;
+  /** Carts, ridden horses and bicycles, each with its own place, speed and gait phase (C-097: streetSounds.ts). */
+  street: readonly StreetEmitter[];
   horsePan: number;
   horseStartleIntensity: number;
-  drayProximity: number;
-  drayPan: number;
   otherCarProximity: number;
   otherCarPan: number;
   harbourProximity: number;
@@ -4063,6 +4063,29 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     }
   };
 
+  // C-097: what the street sound follows. The race horse's legs run on the clock, so it brings no phase of its own.
+  const sounding = (kind: StreetEmitter['kind'], load?: number) =>
+    <T extends { group: THREE.Group; x: number; z: number; curSpeedMps: number }>(who: T) =>
+      ({ who, e: { key: who, kind, x: who.x, z: who.z, speedMps: 0, load } as StreetEmitter });
+  const soundings = [
+    ...movingDrays.map(sounding('cart')),
+    sounding('cart', 1.25)(breweryDray),
+    ...movingCyclists.map(sounding('bicycle')),
+    ...raceAnimals.filter((ra) => ra.species === 'horse').map(sounding('horse')),
+  ];
+  const streetEmitters = (): StreetEmitter[] => {
+    const out: StreetEmitter[] = [];
+    for (const { who, e } of soundings) {
+      if (!who.group.visible) continue;
+      e.x = who.x;
+      e.z = who.z;
+      e.speedMps = who.curSpeedMps;
+      if (e.kind === 'cart') e.phase = pivotPhaseOf(who);
+      out.push(e);
+    }
+    return out;
+  };
+
   return {
     group,
     beginFrame: () => {
@@ -7047,9 +7070,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           bestHorseZ = an.z;
         }
       }
-      let bestDrayDist = Infinity;
-      let bestDrayX = px;
-      let bestDrayZ = pz;
       for (let i = 0; i < movingDrays.length; i++) {
         const md = movingDrays[i];
         const d = Math.hypot(px - md.x, pz - md.z);
@@ -7057,11 +7077,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           bestHorseDist = d;
           bestHorseX = md.x;
           bestHorseZ = md.z;
-        }
-        if (d < bestDrayDist) {
-          bestDrayDist = d;
-          bestDrayX = md.x;
-          bestDrayZ = md.z;
         }
       }
 
@@ -7081,8 +7096,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       const trainDist = Math.hypot(px - trainPos.x, pz - trainPos.z);
       const piperDist = Math.hypot(px - piper.x, pz - piper.z);
       const crowdProximity = Math.max(0, Math.min(1, 1 - (bestCrowdDist - 3) / 26));
-      const horseProximity = Math.max(0, Math.min(1, 1 - (bestHorseDist - 4) / 22));
-      const drayProximity = Math.max(0, Math.min(1, 1 - (bestDrayDist - 3) / 26));
       const otherCarProximity = Math.max(0, Math.min(1, 1 - (bestCarDist - 3) / 15));
       const harbourProximity = Math.max(0, Math.min(1, (px - 35) / 70));
       const trainProximity = Math.max(0, Math.min(1, 1 - (trainDist - 8) / 56));
@@ -7094,11 +7107,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         nearestCrowdDist: bestCrowdDist,
         nearestClusterLabel: bestLabel,
         crowdPan: calcPan(bestCrowdX, bestCrowdZ),
-        horseProximity,
+        street: streetEmitters(),
         horsePan: calcPan(bestHorseX, bestHorseZ),
         horseStartleIntensity: latestHorseStartle,
-        drayProximity,
-        drayPan: calcPan(bestDrayX, bestDrayZ),
         otherCarProximity,
         otherCarPan: calcPan(bestCarX, bestCarZ),
         harbourProximity,

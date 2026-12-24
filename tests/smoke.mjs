@@ -126,6 +126,54 @@ try {
     if (!(by.full.rmsDb > by.idle.rmsDb + 4)) throw new Error('full throttle is not louder than idle');
   });
 
+  // C-097 part 2, C-059: street scenes through the real graph, off line, measured at the master bus.
+  await step('C-059 street: carts heard by surface and side, quiet at night, 16 voices at most, clear of clipping', async () => {
+    const cart = (dx, dz = 0, speedMps = 2.8) => ({ kind: 'cart', dx, dz, speedMps });
+    const thames = { listener: { x: -104, z: -40, yaw: 0 }, hour: 10, weekday: 'Monday', wetness: 0, snowCover: 0, surface: 'macadam' };
+    const busy = [cart(-4), cart(5, 4), cart(-6, 9, 3.1), cart(8, -12, 2.4), cart(3, 16), { kind: 'horse', dx: 4, dz: -5, speedMps: 7 }, { kind: 'bicycle', dx: 3, dz: 6, speedMps: 4 }];
+    const scenes = {
+      'empty 10 a.m.': { ...thames, street: [] },
+      'empty 3 a.m.': { ...thames, hour: 3, street: [] },
+      'dray on shingle': { ...thames, street: [cart(-4)] },
+      'dray on setts': { ...thames, surface: 'cobbles', street: [cart(-4)] },
+      'dray on planks': { ...thames, surface: 'wharf', street: [cart(-4)] },
+      'dray 30 m off': { ...thames, surface: 'cobbles', street: [cart(-30)] },
+      'dray, speech on': { ...thames, surface: 'cobbles', street: [cart(-4)], duck: 0.5 },
+      'busy, dog, snort': { ...thames, surface: 'cobbles', street: busy, dog: { strength: 1, pan: 0.4 }, snort: { strength: 1, pan: -0.4 } },
+    };
+    const by = {};
+    for (const [name, scene] of Object.entries(scenes)) {
+      const r = await page.evaluate((s) => window.__oamaruQa.renderStreet(s, 4), scene);
+      const side = (samples) => measureVoice(samples.slice(24000).map((v) => v * MASTER_LEVEL), 24000);
+      const [left, right] = [side(r.left), side(r.right)];
+      by[name] = { ...r, l: left, r: right, db: 10 * Math.log10((10 ** (left.rmsDb / 10) + 10 ** (right.rmsDb / 10)) / 2) };
+      const bands = [[20, 200], [200, 700], [700, 2000], [2000, 8000]].map(([a, b]) => Math.round(100 * right.share(a, b)));
+      steps.push(`      ${name}: ${by[name].db.toFixed(1)} dBFS (left ${left.rmsDb.toFixed(1)}, right ${right.rmsDb.toFixed(1)}), peak ${Math.max(left.peak, right.peak).toFixed(2)}, bands ${bands.join('/')}%, ${r.most} voices: ${r.heard.join(', ')}`);
+    }
+    const must = (ok, what) => { if (!ok) throw new Error(what); };
+    for (const [name, s] of Object.entries(by)) {
+      must(s.db > -75, `${name} is silent (${s.db.toFixed(1)} dBFS)`);
+      must(s.most <= 16, `${name}: ${s.most} voices`);
+    }
+    must(by['empty 10 a.m.'].db < -40, 'the background is not quiet');
+    must(by['dray on setts'].db > by['empty 10 a.m.'].db + 6, 'a dray alongside does not stand out');
+    must(by['dray on setts'].r.rmsDb > by['dray on setts'].l.rmsDb + 6, 'the dray on the right is not heard on the right');
+    must(by['dray on setts'].db > by['dray 30 m off'].db + 10, 'distance does not quieten');
+    must(by['dray on planks'].r.share(20, 700) > by['dray on shingle'].r.share(20, 700) + 0.2, 'planks sound like shingle');
+    must(Math.abs(by['dray on setts'].db - by['dray, speech on'].db - 6) < 2, 'the street does not step back under speech');
+    // The loudest the player can make it: that street with the engine flat out and the horn, added sample by sample.
+    const loudest = await page.evaluate(async ([engine]) => [await window.__oamaruQa.renderVoice(engine, 3), await window.__oamaruQa.renderVoice({ horn: 0 })], [{ rpm: 1800, throttle: 1, gear: 'HIGH' }]);
+    let peak = 0;
+    by['busy, dog, snort'].right.slice(24000).forEach((v, i) => {
+      peak = Math.max(peak, MASTER_LEVEL * Math.abs(v + (loudest[0][i] ?? 0) + 0.5 * (loudest[1][i % 24000] ?? 0)));
+    });
+    steps.push(`      busy street, engine flat out and horn: peak ${peak.toFixed(2)}`);
+    must(peak < 0.98, `clips at ${peak.toFixed(2)}`);
+    const live = await page.evaluate(() => window.__oamaruQa.audio());
+    must(live.street.limit === 16 && live.street.playing.length <= 16, `live street ${JSON.stringify(live.street)}`);
+    steps.push(`      live: context ${live.contextState}, playing ${live.street.playing.map((v) => v.sound).join(', ') || 'nothing'}`);
+  });
+
   // C-102: jump to the Thames Street north barrier in Pre-Race and drive into it with a real held W key.
   await step('C-102 Pre-Race Thames north barrier: car stops at the visible dray, not the hidden wing', async () => {
     const res = await page.evaluate(() => window.__oamaruQa.loadScenario('thames-north-blockade'));

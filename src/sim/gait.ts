@@ -76,3 +76,8 @@ export function pivotGaitPhase(owner: object, distanceM: number, dt: number, g: 
   pivotPhases.set(owner, phase % (2 * Math.PI * 1024));
   return phase;
 }
+
+/** The phase `pivotGaitPhase` last gave `owner`: the street sound puts the footfalls where the legs are (C-097). */
+export function pivotPhaseOf(owner: object): number | undefined {
+  return pivotPhases.get(owner);
+}

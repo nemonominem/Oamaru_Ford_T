@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ModelTAudioEngine } from '../sim/audio';
 import { renderVoiceOffline } from '../sim/engineVoice';
+import { renderStreetOffline } from '../sim/streetSounds';
 import { computeAmbientTempC, getSeasonClimateInfo, pickLikelyWeather } from '../sim/climate';
 import {
   ActiveErrandState,
@@ -3229,6 +3230,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       audio: () => audioRef.current.getQaAudioSnapshot(),
       // C-097: the engine or horn graph rendered offline to samples; tests/smoke.mjs measures them.
       renderVoice: renderVoiceOffline,
+      renderStreet: renderStreetOffline, // C-059: a whole street scene, the same way
       speechLog: () => audioRef.current.getQaSpeechLog(),
       clearSpeechLog: () => audioRef.current.clearQaSpeechLog(),
       assertRacePassengerExclusivity: () => {
