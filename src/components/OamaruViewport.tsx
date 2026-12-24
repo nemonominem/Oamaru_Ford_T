@@ -3556,6 +3556,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       lastHoldRSessionNonce = holdRSessionNonceRef?.current ?? lastHoldRSessionNonce;
       lastHornCount = hornTriggerRef?.current ?? lastHornCount;
       hornForTraffic = false;
+      // Nor does a crash in the last scene frighten the animals of this one.
+      badDrivingMomentum = 0;
+      badDrivingForTraffic = 0;
       lastPassengerActionCount = passengerActionTriggerRef?.current ?? lastPassengerActionCount;
 
       if (racePhase === 'countdown' && countdownSec > 0) {
