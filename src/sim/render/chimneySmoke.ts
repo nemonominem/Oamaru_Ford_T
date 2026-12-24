@@ -3,7 +3,7 @@
 // an hour-by-hour picture. C-057's town rhythm table takes over `fireLevel` (it knows the weekday, this does not).
 // Pure numbers, no three.js.
 import { monthIndex } from './surfaceTable';
-import { PUFF_LOOKS, puffLifeSec, type PuffPool, type Vec3 } from './puffPool';
+import { puffLifeSec, type PuffPool, type Vec3 } from './puffPool';
 
 export type HearthKind = 'house' | 'hotel' | 'shop' | 'store' | 'works';
 
@@ -35,7 +35,7 @@ export const HEARTHS: Record<HearthKind, HearthRow> = {
     heating: [[6.5, 0], [8.5, 0.6], [16, 0.6], [18, 0.75], [21, 0.5], [22.5, 0]],
     color: 0xbdbfc2,
   },
-  // Grain, wool and bond stores: only the clerk's stove.
+  // Grain, wool and bond stores, and halls between meetings: one stove in working hours.
   store: { fire: [[0, 0]], heating: [[7, 0], [8.5, 0.35], [16.5, 0.35], [18, 0]], color: 0xbdbfc2 },
   // The mill's boiler and the foundry's forge.
   works: { fire: [[5.5, 0], [7, 0.95], [16.5, 0.95], [18, 0.2], [20, 0]], heating: [[0, 0]], color: 0x84858a },
@@ -44,7 +44,7 @@ export const HEARTHS: Record<HearthKind, HearthRow> = {
 /** How cold the month is, January first: 0 no heating, 1 midwinter (climate.ts temperatures). */
 export const COLD_BY_MONTH: readonly number[] = [0, 0, 0.1, 0.35, 0.7, 1, 1, 0.95, 0.7, 0.45, 0.25, 0.1];
 
-/** Every building of oamaruWorld.ts by title; the rest (shops, banks, offices, halls) count as 'shop'. */
+/** Buildings of oamaruWorld.ts by title. Shops, banks, offices and public rooms are not listed: they count as 'shop'. */
 export const HEARTH_BY_TITLE: Readonly<Record<string, HearthKind>> = {
   'COASTAL RESIDENCE': 'house',
   'STONE RESIDENCE': 'house',
@@ -63,6 +63,8 @@ export const HEARTH_BY_TITLE: Readonly<Record<string, HearthKind>> = {
   'CUSTOMS BOND STORE': 'store',
   'FLOUR & GRAIN DEPOT': 'store',
   'N.Z. Elevator Company': 'store',
+  'STONE HALL': 'store',
+  'SPORTS PAVILION': 'store',
 };
 
 function onCurve(curve: DayCurve, hour: number): number {
@@ -98,61 +100,76 @@ export function flueSmoke(c: Chimney, hour: number, dayOfYear: number): number {
 /** Chimneys further than this from the eye are left out. */
 export const SMOKE_RANGE_M = 220;
 /** Live puffs a smoking flue holds: enough for an unbroken trail. */
-export const PUFFS_PER_FLUE = 12;
+const PUFFS_PER_FLUE = 12;
 const RECHOOSE_SEC = 0.5;
-/** About 35 degrees off the view's centre: the edge of the picture. */
-const IN_VIEW_COS = 0.82;
+/** 53 degrees off the view's centre: just outside the widest picture (the driver's), so smoke is there before it is seen. */
+const IN_VIEW_COS = 0.6;
 
 export function createChimneySmoke(pool: PuffPool, chimneys: readonly Chimney[]) {
   const wait = new Float32Array(chimneys.length);
-  let chosen: { i: number; level: number }[] = [];
-  let since = Infinity;
-  let warm = false;
   const maxFlues = Math.floor(pool.size / PUFFS_PER_FLUE);
+  /** Smoking now, by chimney index, with how hard. */
+  let chosen = new Map<number, number>();
+  let litNear = 0;
+  let since = Infinity;
 
-  /** The nearest smoking flues, those the eye is turned to first: from a street the chimneys overhead are out of sight. */
-  const choose = (hour: number, dayOfYear: number, eye: Vec3, forward: Vec3) => {
+  const puff = (i: number, level: number, agedSec: number, windMps: number) => {
+    const c = chimneys[i];
+    const color = HEARTHS[HEARTH_BY_TITLE[c.building] ?? 'shop'].color;
+    pool.add({ look: 'smoke', x: c.x, y: c.y, z: c.z, color, strength: level, aged: { sec: agedSec, windMps } }, i, PUFFS_PER_FLUE);
+  };
+
+  /** The nearest smoking flues, those in or near the picture first: from a street the chimneys overhead are out of sight. */
+  const choose = (hour: number, dayOfYear: number, eye: Vec3, forward: Vec3, every: number, windMps: number) => {
     const lit: { i: number; level: number; far: number }[] = [];
+    const cold: number[] = [];
     chimneys.forEach((c, i) => {
       const [dx, dy, dz] = [c.x - eye.x, c.y - eye.y, c.z - eye.z];
       const d = Math.hypot(dx, dy, dz) || 1;
-      const level = d > SMOKE_RANGE_M ? 0 : flueSmoke(c, hour, dayOfYear);
+      if (d > SMOKE_RANGE_M) return;
+      const level = flueSmoke(c, hour, dayOfYear);
+      if (level <= 0) {
+        cold.push(i);
+        return;
+      }
       const facing = (dx * forward.x + dy * forward.y + dz * forward.z) / d;
-      if (level > 0) lit.push({ i, level, far: d + (facing > IN_VIEW_COS ? 0 : 2 * SMOKE_RANGE_M) });
+      // One already smoking keeps its place until another is clearly nearer, so trails do not come and go.
+      lit.push({ i, level, far: (d + (facing > IN_VIEW_COS ? 0 : 2 * SMOKE_RANGE_M)) * (chosen.has(i) ? 0.8 : 1) });
     });
-    chosen = lit.sort((a, b) => a.far - b.far).slice(0, maxFlues);
-  };
-
-  const puff = (dt: number, windMps: number) => {
-    const every = puffLifeSec('smoke', windMps) / PUFFS_PER_FLUE;
-    for (const { i, level } of chosen) {
-      wait[i] -= dt;
-      if (wait[i] > 0) continue;
-      wait[i] = Math.max(0, wait[i] + every);
-      const c = chimneys[i];
-      pool.add({ look: 'smoke', x: c.x, y: c.y, z: c.z, color: HEARTHS[HEARTH_BY_TITLE[c.building] ?? 'shop'].color, strength: level });
+    litNear = lit.length;
+    const next = new Map(lit.sort((a, b) => a.far - b.far).slice(0, maxFlues).map(({ i, level }) => [i, level]));
+    // A fire that has gone out lets its last smoke drift off; a flue that only lost its place makes room at once.
+    for (const i of chosen.keys()) if (!next.has(i) && !cold.includes(i)) pool.drop(i);
+    for (const [i, level] of next) {
+      if (chosen.has(i)) continue;
+      // Its fire has long been lit: the whole trail is there from the start.
+      pool.drop(i);
+      wait[i] = every * ((i * 0.37) % 1);
+      for (let n = PUFFS_PER_FLUE; n >= 1; n--) puff(i, level, n * every - wait[i], windMps);
     }
-    pool.step(dt, windMps);
+    chosen = next;
   };
 
   return {
     update: (at: { timeHour: number; dayOfYear: number; windMps: number }, eye: Vec3, forward: Vec3, dt: number) => {
+      const every = puffLifeSec('smoke', at.windMps) / PUFFS_PER_FLUE;
+      pool.step(dt, at.windMps);
+      for (const [i, level] of chosen) {
+        wait[i] -= dt;
+        if (wait[i] > 0) continue;
+        puff(i, level, Math.min(-wait[i], every), at.windMps);
+        wait[i] = Math.max(0, wait[i] + every);
+      }
       since += dt;
       if (since >= RECHOOSE_SEC) {
         since = 0;
-        choose(at.timeHour, at.dayOfYear, eye, forward);
+        choose(at.timeHour, at.dayOfYear, eye, forward, every, at.windMps);
       }
-      if (!warm) {
-        // A scene starts with its fires long lit: run the smoke up to full length before it is first seen.
-        warm = true;
-        chosen.forEach(({ i }) => (wait[i] = (i * 0.37) % 1));
-        for (let t = 0; t < PUFF_LOOKS.smoke.lifeSec; t += 0.15) puff(0.15, at.windMps);
-      }
-      puff(dt, at.windMps);
     },
-    smoking: () => chosen.length,
+    /** Flues drawn smoking now, and all those lit within range. */
+    flues: () => ({ smoking: chosen.size, lit: litNear }),
     clear: () => {
-      warm = false;
+      chosen = new Map();
       since = Infinity;
     },
   };

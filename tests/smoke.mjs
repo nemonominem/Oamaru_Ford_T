@@ -554,7 +554,7 @@ try {
     if (seen.summer.dust < 15) throw new Error(`summer: ${seen.summer.dust} puffs`);
     if (seen.rain.dust < 3) throw new Error(`rain: no spray (${seen.rain.dust})`);
     if (seen.winter.dust !== 0) throw new Error(`winter: ${seen.winter.dust} puffs of dust`);
-    if (seen.winter.smoke < 30 || seen.winter.smoke <= seen.summer.smoke / 2) throw new Error(`winter evening: ${seen.winter.smoke} puffs of smoke`);
+    if (seen.winter.smoke < 30 || seen.winter.flues.lit <= seen.summer.flues.lit) throw new Error(`chimneys: winter evening ${JSON.stringify(seen.winter)}, summer afternoon ${JSON.stringify(seen.summer)}`);
   });
 
   // C-068: on a touch tablet the minimap header buttons need a 44x44 px hit area and must not overlap.

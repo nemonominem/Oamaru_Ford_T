@@ -1,5 +1,6 @@
 // Draws one puff pool (puffPool.ts) as camera-facing soft sprites: one instanced quad, one draw call, no shadow.
 import * as THREE from 'three';
+import { FRAG_FOG } from '../heightFog';
 import { NEAR_FADE_M, type PuffPool } from './puffPool';
 
 /**
@@ -23,6 +24,7 @@ const VERTEX = /* glsl */ `
 attribute vec4 place;
 attribute vec4 tint;
 attribute float spin;
+varying vec3 vHeightFogWorld;
 varying vec2 vAt;
 varying float vUp;
 varying vec4 vTint;
@@ -35,6 +37,7 @@ void main() {
   vAt = position.xy * 2.0;
   vUp = corner.y;
   vTint = tint;
+  vHeightFogWorld = place.xyz;
   vTint.a *= smoothstep(${NEAR_FADE_M[0].toFixed(1)}, ${NEAR_FADE_M[1].toFixed(1)}, -mvPosition.z);
   gl_Position = projectionMatrix * mvPosition;
   #include <fog_vertex>
@@ -45,6 +48,7 @@ const FRAGMENT = /* glsl */ `
 #include <fog_pars_fragment>
 uniform vec3 light;
 uniform sampler2D lumps;
+varying vec3 vHeightFogWorld;
 varying vec2 vAt;
 varying float vUp; // -0.7 to 0.7: a puff is lit from above and shaded below
 varying vec4 vTint;
@@ -55,7 +59,7 @@ void main() {
   gl_FragColor = vec4(vTint.rgb * light * (1.0 + vUp * 0.8), a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
-  #include <fog_fragment>
+  ${FRAG_FOG}
 }`;
 
 /** A small grey lump map, so a puff is not a perfect ball. Values 0.45 to 1. */

@@ -10,8 +10,10 @@ const SPACING_M: Record<RoadLook, number> = { dust: 0.6, spray: 0.5, snow: 0.5, 
 const CARRIED = 0.16;
 /** The player's plume may hold this share of the pool and the traffic the rest, so neither cuts the other short. */
 const PLAYER_SHARE = 0.62;
+/** A steady plume fills this much of its share; the rest is for stones thrown in a slide. */
+const STEADY_SHARE = 0.85;
 /** Traffic further than this from the eye raises no dust. */
-export const DUST_RANGE_M = 110;
+const DUST_RANGE_M = 110;
 const MAX_PUFFS_PER_STEP = 4;
 
 export interface RoadMover {
@@ -57,15 +59,15 @@ export function createDustSystem(pool: PuffPool, ground: DustGround) {
     const cos = Math.cos(m.yaw);
     for (const t of roadThrows(user, ground.surfaceAt(m.x, m.z), weather, speed, m.sliding)) {
       // A faster car leaves its puffs further apart rather than running out of them, each a little thicker.
-      const spacing = Math.max(SPACING_M[t.look], (speed * PUFF_LOOKS[t.look].lifeSec) / share);
+      const spacing = Math.max(SPACING_M[t.look], (speed * PUFF_LOOKS[t.look].lifeSec) / (share * STEADY_SHARE));
       const thicker = Math.min(1.5, Math.sqrt(spacing / SPACING_M[t.look]));
       const key = `${id}:${t.look}`;
       let run = (since.get(key) ?? spacing) + speed * dt;
       for (let n = 0; run >= spacing && n < MAX_PUFFS_PER_STEP; n++) {
         run -= spacing;
-        const [right, ahead] = row.contacts[turn++ % row.contacts.length];
-        const x = m.x + right * cos + ahead * sin - (m.vx / speed) * run;
-        const z = m.z - right * sin + ahead * cos - (m.vz / speed) * run;
+        const [left, ahead] = row.contacts[turn++ % row.contacts.length];
+        const x = m.x + left * cos + ahead * sin - (m.vx / speed) * run;
+        const z = m.z - left * sin + ahead * cos - (m.vz / speed) * run;
         pool.add(
           { look: t.look, x, y: ground.heightAt(x, z) + 0.08, z, vx: m.vx * CARRIED, vz: m.vz * CARRIED, color: t.color, strength: t.strength * thicker },
           owner,
@@ -86,7 +88,7 @@ export function createDustSystem(pool: PuffPool, ground: DustGround) {
         if (!user || Math.hypot(o.vx ?? 0, o.vz ?? 0) <= ROAD_USERS[user].fromMps) return;
         if (Math.hypot(o.x - eye.x, o.z - eye.z) <= DUST_RANGE_M) near.push({ i, user });
       });
-      const each = Math.floor((pool.size - mine) / Math.max(1, near.length));
+      const each = Math.max(1, Math.floor((pool.size - mine) / Math.max(1, near.length)));
       for (const { i, user } of near) {
         const o = traffic[i];
         drive(i + 1, user, { x: o.x, z: o.z, yaw: o.yaw ?? 0, vx: o.vx ?? 0, vz: o.vz ?? 0 }, weather, dt, i + 1, each);

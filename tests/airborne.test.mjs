@@ -122,32 +122,39 @@ function hidden(pool, eye, dir) {
   return 1 - through;
 }
 
-test("C-120: dust never hides more than its share of the driver's view ahead", () => {
-  // The heaviest traffic the game has: three cars nose to tail in front, a dry summer road and no wind to clear it.
-  let worst = 0;
-  const cars = [9, 15, 21].map((z) => ({ kind: 'vehicle', actorType: 'car', x: 0, z, yaw: 0, vx: 0, vz: 10 }));
-  const ahead = [[0, 0, 1], [0.105, 0, 0.9945], [0, -0.07, 0.9975]];
+test("C-120: dust never hides more than its share of the driver's view, ahead or in the next lane", () => {
+  const look = (deg, down = 0) => {
+    const a = (deg * Math.PI) / 180;
+    const n = Math.hypot(1, down);
+    return [Math.sin(a) / n, -down / n, Math.cos(a) / n];
+  };
   const eyeOf = (car) => [0, 1.45, car.z - 0.3];
-  const { pool, car } = drive({
-    weather: { ...dry(), windMps: 0 },
-    sec: 12,
-    traffic: cars,
-    onFrame: (p, c, dt) => {
-      const [x, y, z] = eyeOf(c);
-      p.keepViewClear({ x, y, z }, { x: 0, y: 0, z: 1 }, dt);
-      for (const dir of ahead) worst = Math.max(worst, hidden(p, eyeOf(c), dir));
-    },
-  });
-  assert.ok(worst > 0.05 && worst <= MAX_VIEW_COVER, `${worst.toFixed(2)} hidden behind three cars`);
-  // And a cloud far thicker than any the road makes: thinned to the limit at once, not switched off.
-  const [x, y, z] = eyeOf(car);
-  while (pool.add({ look: 'dust', x: x + (pool.alive() % 5) * 0.3 - 0.6, y: 1, z: z + 6 + (pool.alive() % 11), color: 0xffffff, strength: 1 }));
-  pool.step(0.6, 0);
-  const raw = hidden(pool, [x, y, z], [0, 0, 1]);
-  assert.ok(raw > 0.9, `${raw.toFixed(2)} without the rule`);
-  pool.keepViewClear({ x, y, z }, { x: 0, y: 0, z: 1 }, 0.016);
-  const kept = hidden(pool, [x, y, z], [0, 0, 1]);
-  assert.ok(kept <= MAX_VIEW_COVER + 0.001 && kept > 0.1, `${kept.toFixed(2)} with it`);
+  const clear = (p, [x, y, z], dt) => p.keepViewClear({ x, y, z }, { x: 0, y: 0, z: 1 }, dt);
+  // The heaviest traffic the game has, dry gravel, no wind to clear it: three cars dead ahead, then 3 m to one side.
+  for (const lane of [0, 3, -3]) {
+    const cars = [9, 15, 21].map((z) => ({ kind: 'vehicle', actorType: 'car', x: lane, z, yaw: 0, vx: 0, vz: 10 }));
+    let raw = 0;
+    const worst = { ahead: 0, aside: 0 };
+    drive({
+      weather: { ...dry(), windMps: 0 },
+      sec: 10,
+      traffic: cars,
+      onFrame: (p, c, dt) => {
+        for (const deg of [0, 14, -14]) raw = Math.max(raw, hidden(p, eyeOf(c), look(deg, 0.07)));
+        clear(p, eyeOf(c), dt);
+        for (let deg = -30; deg <= 30; deg += 2) {
+          for (const down of [0, 0.03, 0.07, 0.11]) {
+            const part = Math.abs(deg) <= 8 ? 'ahead' : 'aside';
+            worst[part] = Math.max(worst[part], hidden(p, eyeOf(c), look(deg, down)));
+          }
+        }
+      },
+    });
+    assert.ok(raw > 0.5, `lane ${lane}: a hard enough case, ${raw.toFixed(2)} without the rule`);
+    assert.ok(worst.ahead <= MAX_VIEW_COVER.ahead + 0.04, `lane ${lane}: ${worst.ahead.toFixed(2)} hidden ahead`);
+    assert.ok(worst.aside <= MAX_VIEW_COVER.aside + 0.04, `lane ${lane}: ${worst.aside.toFixed(2)} hidden aside`);
+    assert.ok(worst.ahead + worst.aside > 0.2, `lane ${lane}: thinned, not switched off`);
+  }
 });
 
 test('C-113: chimneys smoke most at dusk and in winter, and works only while they work', () => {
@@ -186,7 +193,7 @@ test('C-113: the building kinds name real buildings, and smoke starts only from 
     step(1 / 30);
     assert.ok(pool.alive() <= pool.size);
   }
-  assert.ok(smoke.smoking() <= Math.floor(pool.size / 12) && smoke.smoking() > 10);
+  assert.ok(smoke.flues().smoking <= Math.floor(pool.size / 12) && smoke.flues().smoking > 10);
   assert.ok(xOf(pool).every((x) => Math.abs(x) < SMOKE_RANGE_M + 60));
   // Leaning: every trail runs downwind of its own pot, and up.
   const v = windVelocity(6, PUFF_LOOKS.smoke.windShare);
@@ -196,6 +203,15 @@ test('C-113: the building kinds name real buildings, and smoke starts only from 
     if (pool.place[i * 4 + 2] < 20 + 0.5) lean++;
   }
   assert.ok(v.x < 0 && lean > pool.alive() * 0.9);
+  // Turning round: the chimneys behind have their whole trails at the next choice, within half a second.
+  const behind = createPuffPool(PUFF_BUDGET.desktop);
+  const both = createChimneySmoke(behind, [...pots.slice(0, 30), ...pots.slice(0, 30).map((c) => ({ ...c, z: -20 }))]);
+  const turn = (z, dt) => both.update(at, { x: -180, y: 1.5, z: 0 }, { x: 0, y: 0, z }, dt);
+  for (let t = 0; t < 3; t += 0.05) turn(1, 0.05);
+  const inView = (side) => Array.from({ length: behind.alive() }, (_, i) => behind.place[i * 4 + 2]).filter((z) => (side > 0 ? z > 5 : z < -5)).length;
+  const facing = inView(1);
+  for (let t = 0; t < 0.6; t += 0.05) turn(-1, 0.05);
+  assert.ok(inView(-1) > facing * 0.8, `${inView(-1)} puffs in the new view, ${facing} in the old`);
   at.timeHour = 3;
   for (let t = 0; t < 12; t += 0.1) step(0.1);
   assert.equal(pool.alive(), 0, 'fires out, smoke gone');

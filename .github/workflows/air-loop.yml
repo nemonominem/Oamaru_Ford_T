@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: air-loop-3
+  group: air-loop-4
   cancel-in-progress: true
 jobs:
   tests:

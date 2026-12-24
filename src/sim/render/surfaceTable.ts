@@ -53,9 +53,9 @@ export function roadDustiness(w: RoadWeather): number {
   return DUST_BY_MONTH[monthIndex(w.dayOfYear)] * (1 - Math.max(0, w.wetness) / WET_ROAD);
 }
 
-/** What stirs the road: where it touches the ground (metres right of and ahead of its origin) and how hard. */
+/** What stirs the road: where it touches the ground (metres left of and ahead of its origin) and how hard. */
 export interface RoadUserRow {
-  contacts: readonly (readonly [right: number, ahead: number])[];
+  contacts: readonly (readonly [left: number, ahead: number])[];
   /** Share of a Model T's plume. */
   strength: number;
   /** Nothing rises below `fromMps`; the full plume from `fullMps`. */

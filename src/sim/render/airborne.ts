@@ -54,7 +54,7 @@ export function createAirborne(scene: THREE.Scene, chimneys: readonly Chimney[],
       dust.clear();
       smoke.clear();
     },
-    counts: () => ({ dust: dustPool.alive(), smoke: smokePool.alive(), smokingFlues: smoke.smoking(), poolSize: dustPool.size }),
+    counts: () => ({ dust: dustPool.alive(), smoke: smokePool.alive(), flues: smoke.flues(), poolSize: dustPool.size }),
     dispose: () => {
       scene.remove(dustMesh.mesh, smokeMesh.mesh);
       dustMesh.dispose();
