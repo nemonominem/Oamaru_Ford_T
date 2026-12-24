@@ -13,6 +13,7 @@ import {
   SIDE_STREET_BLOCKADES,
   blockadeLocalToWorld,
   blockadeOpenDrayPose,
+  blockadeOpenSpectatorPlace,
   SPEED_TRAP_ZONE,
   getActiveWorldColliders,
   getRenderedGroundHeight,
@@ -1414,9 +1415,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       const ped = createPedestrian(style, idx * 3 + s);
       const px = -4.3 + (s / Math.max(1, totalSpecs - 1)) * 8.6;
       const pz = s % 2 === 0 ? -0.65 : -1.25;
-      const sideSign = px < 0 ? -1 : 1;
-      const openX = sideSign * (5.25 + (s % 3) * 0.65);
-      const openZ = s % 2 === 0 ? -0.4 : 0.85;
+      const { localX: openX, localZ: openZ } = blockadeOpenSpectatorPlace(blk, s, px);
       const closedW = blockadeLocalToWorld(blk, px, pz);
       const openW = blockadeLocalToWorld(blk, openX, openZ);
       const closedY = getRenderedGroundHeight(closedW.x, closedW.z) - baseH;
