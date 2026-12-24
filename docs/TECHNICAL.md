@@ -7,6 +7,14 @@ This paper records the architecture: what each layer owns, where each kind of da
 
 ---
 
+## Working tips
+
+Read these first. A new lesson that holds beyond one feature goes here, in a few lines, with its evidence and a link to the full rules.
+
+- **A view is slow, or its drawing budget is full.** Measure before cutting: `__oamaruQa.renderBreakdown()` lists the cost by kind of object. Look first for things drawn that nobody can see: out of view, or smaller than a pixel at that distance. Fix them with one shared rule, not by trimming models one by one. Prove it with pictures from the same cameras. Never raise the limit. Evidence (24 Dec 2026, C-139): Thames Street went from 391,142 to 182,556 triangles with the same picture. Rules: [§4.1](#41-what-is-not-drawn-c-139-24-dec-2026).
+
+---
+
 ## 1. Engine and stack
 
 **Decision: stay on three.js in the browser.** React 19, TypeScript (strict), Vite 8, Tailwind 4, three.js 0.187. The stack is right for a browser-first game written by agents: plain-text code, testable in Node, a large training corpus. The weaknesses found by the 11 Dec review are structural (one giant viewport effect, a simulation tied to the DOM, duplicated world data). They are fixed by restructuring, not by changing engine.
@@ -113,7 +121,7 @@ Distances are measured at the 50 degree driving view and stretched when a camera
 3. A generated animal or person (one skinned mesh): `simplifySteps()` over its geometry once, when the GLB arrives, in slices between frames (`render/slices.ts`), share the shapes between all copies, and choose the shape and the pose in a `follow()` callback, as `sheepFigure.ts` does. Without it one 8,000-triangle figure costs as much as a street of houses.
 4. Label it with `tagKind()` and read its cost in the reference-shot log.
 
-**What guards it.** `tests/drawBudget.test.mjs` checks the shapes, tiles and distances. `tools/visual/refshots.mjs` draws three of the reference views twice, as the game does and with nothing left out, and fails if more than 0.02% of the pixels change visibly, or more than 20 in any block of 16 x 16 (a person missing within about 80 m). Measured: 50 of 576,000 and 12 in a block at most. On the 13:00 view it also runs the camera 150 m forward in 3 m steps, so figures crossing a tier line are judged at the moment they change. `limits` in `tools/visual/budget-baseline.json` leave about 50,000 triangles of room in each view for new features (370 draw calls on Thames Street, 200 at the harbour) and are below what the views cost without the tiles or the tiers, so losing either fails CI. When the room is used up, measure with `renderBreakdown()` and find what to leave out; do not raise a limit.
+**What guards it.** `tests/drawBudget.test.mjs` checks the shapes, tiles and distances. `tools/visual/refshots.mjs` draws three of the reference views twice, as the game does and with nothing left out, and fails if more than 0.02% of the pixels change visibly, or more than 20 in any block of 16 x 16 (a person missing within about 80 m). Measured: 56 of 576,000 and 13 in a block at most. On the 13:00 view it also runs the camera 150 m forward in 3 m steps, so figures crossing a tier line are judged at the moment they change. `limits` in `tools/visual/budget-baseline.json` leave about 50,000 triangles of room in each view for new features (370 draw calls on Thames Street, 200 at the harbour) and are below what the views cost without the tiles or the tiers, so losing either fails CI. When the room is used up, measure with `renderBreakdown()` and find what to leave out; do not raise a limit.
 
 **Heights are not touched.** The car, Rapier, the traffic and the figures all take the ground from `getRenderedGroundHeight()` in `terrain.ts`, never from the drawn mesh. Only a QA audit casts rays at the drawn ground, and every tile is in its list.
 
