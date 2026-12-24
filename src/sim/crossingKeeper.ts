@@ -1,6 +1,5 @@
 import * as THREE from 'three';
-import type { ArticulatedHumanRig } from './characterModels';
-import { PIVOT_GAITS, pivotGaitPhase } from './gait';
+import type { StreetPerson } from './people/streetPerson';
 import { KEEPER_POST, KEEPER_REST } from './railway';
 
 /**
@@ -18,13 +17,13 @@ const FACE_ROAD = -Math.PI / 2;
 const WALK_MPS = 1.5;
 
 export function createCrossingKeeper(
-  rig: ArticulatedHumanRig,
+  rig: StreetPerson,
   track: <T extends { dispose: () => void }>(item: T) => T
 ): CrossingKeeper {
   // Hand frame: the forearm runs down local -y, so with the arm held out -y points over the road and +z points up.
   const hand = new THREE.Group();
-  hand.position.set(0, -0.26, 0.03);
-  rig.rightElbow.add(hand);
+  hand.position.set(0, -0.07, 0.02);
+  rig.hands[1].add(hand);
   const wood = track(new THREE.MeshStandardMaterial({ color: 0x6b5238, roughness: 0.85 }));
   const red = track(new THREE.MeshStandardMaterial({ color: 0xa8231d, roughness: 0.82, side: THREE.DoubleSide }));
   const flag = new THREE.Group();
@@ -55,7 +54,8 @@ export function createCrossingKeeper(
   glass.scale.set(1.25, 0.8, 0.9);
   hand.add(flag, lamp);
 
-  const gaitKey = {};
+  let swing = -0.12;
+  let elbow = -0.2;
   const keeper: CrossingKeeper = {
     x: KEEPER_REST.x,
     z: KEEPER_REST.z,
@@ -73,19 +73,12 @@ export function createCrossingKeeper(
       const held = closed && !walking;
       rig.group.position.set(keeper.x, groundY(keeper.x, keeper.z), keeper.z);
       rig.group.rotation.y = walking ? Math.atan2(dx, dz) : FACE_ROAD;
-      const phase = pivotGaitPhase(gaitKey, step, dt, PIVOT_GAITS.human, rig.group.scale.x, 0);
-      const stride = walking ? Math.sin(phase) * PIVOT_GAITS.human.amp : 0;
       const ease = (from: number, to: number) => THREE.MathUtils.damp(from, to, 9, dt);
-      rig.leftLeg.rotation.x = stride;
-      rig.rightLeg.rotation.x = -stride;
-      rig.leftKnee.rotation.x = walking ? Math.max(0, -Math.cos(phase)) * 0.48 : 0;
-      rig.rightKnee.rotation.x = walking ? Math.max(0, Math.cos(phase)) * 0.48 : 0;
-      rig.leftArm.rotation.x = ease(rig.leftArm.rotation.x, held ? -0.15 : -stride * 0.6 - 0.1);
-      rig.leftElbow.rotation.x = ease(rig.leftElbow.rotation.x, held ? -0.9 : -0.2);
-      rig.rightArm.rotation.x = ease(rig.rightArm.rotation.x, held ? -1.5 + Math.sin(elapsed * 2.1) * 0.05 : -0.12);
-      rig.rightElbow.rotation.x = ease(rig.rightElbow.rotation.x, held ? -0.06 : -0.2);
-      // He looks up the line for the train while he holds the road, and about him while he waits.
-      rig.headPivot.rotation.y = Math.sin(elapsed * (held ? 0.9 : 0.5)) * (held ? 0.7 : 0.35);
+      swing = ease(swing, held ? -1.5 + Math.sin(elapsed * 2.1) * 0.05 : -0.12);
+      elbow = ease(elbow, held ? -0.06 : -0.2);
+      rig.act({ action: walking ? 'walk' : held ? 'attend' : 'stand', dt, elapsed, movedM: step, speedMps: WALK_MPS }, 0, [swing, elbow]);
+      // He looks up the line for the train while he holds the road.
+      if (held) rig.headPivot.rotation.y = Math.sin(elapsed * 0.9) * 0.7;
 
       const night = nightFactor > 0.35;
       lamp.visible = night;

@@ -383,9 +383,15 @@ export function createDistanceTiers(): DistanceTiers {
     const parts: TieredPart[] = [];
     root.traverse((o) => {
       const mesh = o as THREE.Mesh;
-      if (!mesh.isMesh || (mesh as THREE.InstancedMesh).isInstancedMesh || (mesh as THREE.SkinnedMesh).isSkinnedMesh) return;
-      if (Array.isArray(mesh.material)) return;
+      if (!mesh.isMesh || (mesh as THREE.InstancedMesh).isInstancedMesh) return;
       const geo = mesh.geometry;
+      // A shape that brings its own coarser versions, made to the same limits (people/streetPerson.ts).
+      const own = geo.userData.tiers as THREE.BufferGeometry[] | undefined;
+      if (own?.length === tiers.length) {
+        parts.push({ mesh, shapes: [geo, ...own], layers: mesh.layers.mask });
+        return;
+      }
+      if ((mesh as THREE.SkinnedMesh).isSkinnedMesh || Array.isArray(mesh.material)) return;
       if (!geo.boundingSphere) geo.computeBoundingSphere();
       mesh.getWorldScale(scale);
       const size = Math.max(Math.abs(scale.x), Math.abs(scale.y), Math.abs(scale.z));

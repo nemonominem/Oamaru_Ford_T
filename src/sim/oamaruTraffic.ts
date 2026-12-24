@@ -19,11 +19,10 @@ import {
   getTerrainHeightAndSurface,
   sampleFootprintGround,
 } from './terrain';
-import {
-  ArticulatedHumanRig,
-  HumanPreset,
-  createCharacterPool,
-} from './characterModels';
+import { createCharacterPool, type HumanPreset } from './characterModels';
+import { createStreetPeople, type StreetPerson } from './people/streetPerson';
+import type { StreetStyle } from './people/outfits';
+import type { ActionId } from './people/motion';
 import {
   clearPersistedKiwiGrudge,
   loadPersistedKiwiGrudge,
@@ -256,9 +255,9 @@ export interface SpatialTrafficAudioHints {
 
 interface IdleSpectator {
   group: THREE.Group;
-  head: THREE.Object3D;
-  arms: THREE.Object3D[];
-  elbows: THREE.Object3D[];
+  person: StreetPerson;
+  /** Bandstand players: what they play instead of standing about. */
+  plays?: 'horn' | 'drum';
   phase: number;
   mode: 'cheering' | 'discussing' | 'watching';
   baseX: number;
@@ -275,14 +274,7 @@ interface IdleSpectator {
 
 interface WalkingPedestrian {
   group: THREE.Group;
-  leftLeg: THREE.Object3D;
-  rightLeg: THREE.Object3D;
-  leftKnee: THREE.Object3D;
-  rightKnee: THREE.Object3D;
-  leftArm: THREE.Object3D;
-  rightArm: THREE.Object3D;
-  leftElbow: THREE.Object3D;
-  rightElbow: THREE.Object3D;
+  person: StreetPerson;
   x1: number;
   z1: number;
   x2: number;
@@ -526,15 +518,7 @@ interface StreetGoose {
 
 interface BeatConstable {
   group: THREE.Group;
-  leftLeg: THREE.Object3D;
-  rightLeg: THREE.Object3D;
-  leftKnee: THREE.Object3D;
-  rightKnee: THREE.Object3D;
-  leftArm: THREE.Object3D;
-  rightArm: THREE.Object3D;
-  leftElbow: THREE.Object3D;
-  rightElbow: THREE.Object3D;
-  head: THREE.Object3D;
+  person: StreetPerson;
   homeX: number;
   homeZ: number;
   x: number;
@@ -877,10 +861,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   // ---------------------------------------------------------------------------
   // Articulated Edwardian Citizen Wrapper
   // ---------------------------------------------------------------------------
-  type CitizenStyle = Extract<
-    HumanPreset,
-    'gentleman' | 'lady' | 'worker' | 'constable' | 'newsboy' | 'farmer' | 'schoolboy' | 'mechanic' | 'captain'
-  >;
+  type CitizenStyle = StreetStyle;
+  const streetPeople = createStreetPeople(track);
 
   // C-123: every standing figure (people, animals) keeps out of the car's body, see applyCarKeepOut().
   // `actor` is the sim record whose x/z follow the figure, when it has one.
@@ -896,8 +878,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     standingFigures.push(entry);
     figureByGroup.set(g, entry);
   };
-  const createPedestrian = (style: CitizenStyle, variantIdx: number): ArticulatedHumanRig => {
-    const rig = charPool.buildHuman(style, variantIdx);
+  const createPedestrian = (style: CitizenStyle, variantIdx: number): StreetPerson => {
+    const rig = streetPeople.create(style, variantIdx);
     registerFigure(rig.group, 0.34);
     return rig;
   };
@@ -1102,7 +1084,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   const barrelGeo = track(new THREE.CylinderGeometry(0.36, 0.38, 0.92, 10));
   const barrelWingHoopGeo = track(new THREE.CylinderGeometry(0.382, 0.382, 0.055, 10));
   const crateGeo = track(new THREE.BoxGeometry(1.05, 0.88, 1.05));
-  const citizenStyles: CitizenStyle[] = ['gentleman', 'lady', 'worker', 'constable', 'newsboy'];
+  const citizenStyles: CitizenStyle[] = ['gentleman', 'lady', 'worker', 'lady', 'newsboy', 'farmer', 'schoolgirl'];
 
 
   const computeDrayGrounding = (x: number, z: number, yaw: number, kind: CartKind = CART_KINDS.grain) => {
@@ -1364,9 +1346,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       bGroup.add(ped.group);
       const specObj: IdleSpectator = {
         group: ped.group,
-        head: ped.headPivot,
-        arms: [ped.leftArm, ped.rightArm],
-        elbows: [ped.leftElbow, ped.rightElbow],
+        person: ped,
         phase: idx * 1.1 + s * 0.85,
         mode: s % 3 === 0 ? 'cheering' : s % 3 === 1 ? 'discussing' : 'watching',
         baseX: px,
@@ -1734,9 +1714,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       group.add(ped.group);
       spectators.push({
         group: ped.group,
-        head: ped.headPivot,
-        arms: [ped.leftArm, ped.rightArm],
-        elbows: [ped.leftElbow, ped.rightElbow],
+        person: ped,
         phase: ci * 1.4 + mi * 0.75,
         mode: m.mode,
         baseX: wx,
@@ -1810,14 +1788,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     group.add(ped.group);
     walkers.push({
       group: ped.group,
-      leftLeg: ped.leftLeg,
-      rightLeg: ped.rightLeg,
-      leftKnee: ped.leftKnee,
-      rightKnee: ped.rightKnee,
-      leftArm: ped.leftArm,
-      rightArm: ped.rightArm,
-      leftElbow: ped.leftElbow,
-      rightElbow: ped.rightElbow,
+      person: ped,
       x1: rt.x1,
       z1: rt.z1,
       x2: rt.x2,
@@ -2122,7 +2093,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     laneOffset: number;
     gridProgress: number;
     gridLane: number;
-    style: CitizenStyle;
+    style: HumanPreset;
   }[] = [
     {
       id: 'bike-finlayson',
@@ -2680,9 +2651,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     group.add(seller.group);
     spectators.push({
       group: seller.group,
-      head: seller.headPivot,
-      arms: [seller.leftArm, seller.rightArm],
-      elbows: [seller.leftElbow, seller.rightElbow],
+      person: seller,
       phase: 0.7,
       mode: 'discussing',
       baseX: sellerX,
@@ -2703,9 +2672,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     group.add(customer.group);
     spectators.push({
       group: customer.group,
-      head: customer.headPivot,
-      arms: [customer.leftArm, customer.rightArm],
-      elbows: [customer.leftElbow, customer.rightElbow],
+      person: customer,
       phase: 2.2,
       mode: 'discussing',
       baseX: bx + 1.15,
@@ -2806,10 +2773,10 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     });
     obstacles.push({ x: sx, z: sz, radius: 2.2, kind: 'prop', restitution: 0.35 });
 
-    const band: { dx: number; dz: number; style: CitizenStyle; mode: IdleSpectator['mode'] }[] = [
-      { dx: 0, dz: 0.2, style: 'gentleman', mode: 'cheering' },
-      { dx: -0.85, dz: -0.35, style: 'worker', mode: 'cheering' },
-      { dx: 0.85, dz: -0.25, style: 'schoolboy', mode: 'watching' },
+    const band: { dx: number; dz: number; style: CitizenStyle; mode: IdleSpectator['mode']; plays: 'horn' | 'drum' }[] = [
+      { dx: 0, dz: 0.2, style: 'gentleman', mode: 'cheering', plays: 'horn' },
+      { dx: -0.85, dz: -0.35, style: 'worker', mode: 'cheering', plays: 'horn' },
+      { dx: 0.85, dz: -0.25, style: 'schoolboy', mode: 'watching', plays: 'drum' },
     ];
     band.forEach((m, mi) => {
       const ped = createPedestrian(m.style, 11 + mi);
@@ -2817,21 +2784,21 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       ped.group.rotation.y = Math.atan2(-m.dx, -m.dz);
       if (mi < 2) {
         const horn = new THREE.Mesh(track(new THREE.CylinderGeometry(0.03, 0.055, 0.42, 8)), brassMat);
-        horn.rotation.x = Math.PI / 2;
-        horn.position.set(0.12, 1.25, 0.28);
-        ped.group.add(horn);
+        // At his lips, the bell away from him.
+        horn.rotation.x = -Math.PI / 2;
+        horn.position.set(0, 0.01, 0.31);
+        ped.headPivot.add(horn);
       } else {
         const drum = new THREE.Mesh(track(new THREE.CylinderGeometry(0.16, 0.16, 0.12, 10)), barrierWhiteMat);
-        drum.position.set(0, 0.95, 0.22);
-        ped.group.add(drum);
+        drum.position.set(0, 0.05, 0.24);
+        ped.bodyAndHeadGroup.add(drum);
       }
       addFootDisc(ped.group);
       stand.add(ped.group);
       const bandSpec: IdleSpectator = {
         group: ped.group,
-        head: ped.headPivot,
-        arms: [ped.leftArm, ped.rightArm],
-        elbows: [ped.leftElbow, ped.rightElbow],
+        person: ped,
+        plays: m.plays,
         phase: mi * 0.8,
         mode: m.mode,
         baseX: m.dx,
@@ -2994,15 +2961,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     group.add(cop.group);
     beatConstables.push({
       group: cop.group,
-      leftLeg: cop.leftLeg,
-      rightLeg: cop.rightLeg,
-      leftKnee: cop.leftKnee,
-      rightKnee: cop.rightKnee,
-      leftArm: cop.leftArm,
-      rightArm: cop.rightArm,
-      leftElbow: cop.leftElbow,
-      rightElbow: cop.rightElbow,
-      head: cop.headPivot,
+      person: cop,
       homeX: hx,
       homeZ: hz,
       x: hx,
@@ -3600,7 +3559,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   });
 
   // Edwardian Race Marshal kerbside by the Start / Finish banner with animated checkered starting flag
-  const raceMarshalRig = charPool.buildHuman('gentleman', 2);
+  const raceMarshalRig = streetPeople.create('gentleman', 2);
   const marshalGroup = raceMarshalRig.group;
   marshalGroup.name = 'race-start-marshal';
   registerFigure(marshalGroup, 0.34);
@@ -3631,13 +3590,13 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     new THREE.MeshStandardMaterial({ map: flagTex, roughness: 0.72, side: THREE.DoubleSide })
   );
   const marshalFlagPivot = new THREE.Group();
-  marshalFlagPivot.position.set(0.0, -0.24, 0.04);
+  marshalFlagPivot.position.set(0.0, -0.07, 0.03);
   const flagStaff = new THREE.Mesh(track(new THREE.CylinderGeometry(0.014, 0.016, 1.05, 6)), brassMat);
   flagStaff.position.set(0, 0.45, 0);
   const flagCloth = new THREE.Mesh(track(new THREE.BoxGeometry(0.56, 0.4, 0.015)), flagMat);
   flagCloth.position.set(0.28, 0.76, 0);
   marshalFlagPivot.add(flagStaff, flagCloth);
-  raceMarshalRig.rightElbow.add(marshalFlagPivot);
+  raceMarshalRig.hands[1].add(marshalFlagPivot);
   marshalGroup.visible = false;
   group.add(marshalGroup);
 
@@ -3990,6 +3949,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       );
       obstacles[keeperObsIndex].x = keeper.x;
       obstacles[keeperObsIndex].z = keeper.z;
+      const pX = player?.x ?? -9999;
+      const pZ = player?.z ?? -9999;
+      const pSpeed = player?.speedMps ?? 0;
       // Animate cheering, conversing & watching citizens (plus solid collision recoil recovery)
       for (let i = 0; i < spectators.length; i++) {
         const sp = spectators[i];
@@ -4017,38 +3979,17 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           );
         }
 
-        if (sp.stumbleTimer > 0) {
-          sp.arms[0].rotation.x = -1.8 + Math.sin(elapsed * 12 + sp.phase) * 0.45;
-          sp.arms[1].rotation.x = -1.6 + Math.cos(elapsed * 12 + sp.phase) * 0.45;
-          sp.elbows[0].rotation.x = -0.35;
-          sp.elbows[1].rotation.x = -0.35;
-        } else if (sp.mode === 'cheering') {
-          sp.arms[0].rotation.x = -2.0 + Math.sin(elapsed * 4.8 + sp.phase) * 0.42;
-          sp.elbows[0].rotation.x = -0.35 + Math.cos(elapsed * 4.8 + sp.phase) * 0.18;
-          sp.arms[1].rotation.x = -0.35 + Math.cos(elapsed * 3.2 + sp.phase) * 0.18;
-          sp.elbows[1].rotation.x = -0.25;
-          sp.head.rotation.y = Math.sin(elapsed * 1.8 + sp.phase) * 0.16;
-        } else if (sp.mode === 'discussing') {
-          sp.arms[0].rotation.x = -0.65 + Math.sin(elapsed * 3.8 + sp.phase) * 0.25;
-          sp.arms[0].rotation.z = -0.18 + Math.cos(elapsed * 2.6 + sp.phase) * 0.12;
-          sp.elbows[0].rotation.x = -0.68 + Math.sin(elapsed * 3.8 + sp.phase) * 0.15;
-          sp.arms[1].rotation.x = -0.35 + Math.cos(elapsed * 2.9 + sp.phase) * 0.2;
-          sp.elbows[1].rotation.x = -0.45;
-          sp.head.rotation.x = Math.sin(elapsed * 2.4 + sp.phase) * 0.14;
-          sp.head.rotation.y = Math.sin(elapsed * 1.5 + sp.phase * 1.3) * 0.28;
-        } else {
-          sp.arms[0].rotation.x = Math.sin(elapsed * 1.4 + sp.phase) * 0.08;
-          sp.elbows[0].rotation.x = -0.15;
-          sp.arms[1].rotation.x = -Math.sin(elapsed * 1.4 + sp.phase) * 0.08;
-          sp.elbows[1].rotation.x = -0.15;
-          sp.head.rotation.y = Math.sin(elapsed * 0.9 + sp.phase) * 0.24;
-        }
+        // They wave when there is something to wave at: the race, or a car going by. Otherwise they talk or stand about.
+        const watcherM = Math.hypot(pX - sp.x, pZ - sp.z);
+        const passing = currentTrialMode === 'race' || (watcherM < 34 && pSpeed > 1.5);
+        const action: ActionId =
+          sp.stumbleTimer > 0
+            ? 'stagger'
+            : sp.plays ?? (sp.mode === 'cheering' && passing ? 'cheer' : sp.mode === 'watching' ? 'stand' : 'talk');
+        sp.person.act({ action, dt, elapsed }, watcherM);
       }
 
-      const pX = player?.x ?? -9999;
-      const pZ = player?.z ?? -9999;
       const pYaw = player?.yaw ?? 0;
-      const pSpeed = player?.speedMps ?? 0;
       const badDrive = player?.badDrivingIntensity ?? 0;
       const hornFired = player?.hornJustFired ?? false;
       const nightFactor = player?.nightFactor ?? 0;
@@ -4097,10 +4038,10 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       if (marshalGroup.visible) {
         flagDropSmooth = THREE.MathUtils.damp(flagDropSmooth, flagDropTarget, 9.5, dt);
         const wave = raceHeldOnGrid ? Math.sin(elapsed * 9.5) * 0.14 : Math.sin(elapsed * 4.2) * 0.06;
-        raceMarshalRig.rightArm.rotation.x = THREE.MathUtils.lerp(-2.55, -0.42, flagDropSmooth) + wave;
-        raceMarshalRig.rightElbow.rotation.x = THREE.MathUtils.lerp(-0.18, -0.45, flagDropSmooth);
-        raceMarshalRig.leftArm.rotation.x = -0.35 + Math.cos(elapsed * 3.1) * 0.08;
-        raceMarshalRig.headPivot.rotation.y = Math.sin(elapsed * 1.6) * 0.18;
+        raceMarshalRig.act({ action: 'attend', dt, elapsed }, 0, [
+          THREE.MathUtils.lerp(-2.55, -0.42, flagDropSmooth) + wave,
+          THREE.MathUtils.lerp(-0.18, -0.45, flagDropSmooth),
+        ]);
         marshalFlagPivot.rotation.z = wave * 1.4;
       }
 
@@ -4311,46 +4252,25 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           w.z = wz;
           const wy = getRenderedGroundHeight(wx, wz);
           const running = movedM > 0.6 * dt;
-          const phase = running
-            ? pivotGaitPhase(w, movedM, dt, PIVOT_GAITS.humanRun, w.group.scale.x, w.phase)
-            : elapsed * 6 + w.phase;
-          const stride = running ? Math.sin(phase) * PIVOT_GAITS.humanRun.amp : 0;
-          w.group.position.set(wx, wy + (running ? Math.abs(Math.sin(phase)) * 0.015 : 0), wz);
+          w.group.position.set(wx, wy, wz);
           w.group.rotation.y = Math.atan2(faceX, faceZ);
           w.group.rotation.z = w.stumbleTimer > 0 ? Math.sin(elapsed * 15 + w.phase) * 0.22 : 0;
-          w.leftLeg.rotation.x = stride;
-          w.rightLeg.rotation.x = -stride;
-          w.leftKnee.rotation.x = running ? Math.max(0, -Math.cos(phase)) * 0.6 : 0;
-          w.rightKnee.rotation.x = running ? Math.max(0, Math.cos(phase)) * 0.6 : 0;
-          if (w.chaseMode === 2) {
-            w.leftArm.rotation.x = -stride * 0.65;
-            w.rightArm.rotation.x = stride * 0.65;
-            w.leftElbow.rotation.x = -0.25;
-            w.rightElbow.rotation.x = -0.25;
-          } else {
-            // Running at the car, or standing at its side shaking a fist.
-            w.leftArm.rotation.x = -2.0 + Math.sin(phase) * 0.45;
-            w.rightArm.rotation.x = -1.6 - Math.sin(phase) * 0.45;
-            w.leftElbow.rotation.x = -0.35;
-            w.rightElbow.rotation.x = -0.35;
-          }
+          // Running at the car, standing at its side shaking a fist, or walking back to the footpath.
+          const action: ActionId =
+            w.stumbleTimer > 0 ? 'stagger' : !running ? (w.chaseMode === 1 ? 'threaten' : 'stand') : w.chaseMode === 1 ? 'chase' : 'walk';
+          w.person.act({ action, dt, elapsed, movedM, speedMps: dt > 0 ? movedM / dt : 0 }, realDist);
         } else if (w.evadeTimer > 0 || w.stumbleTimer > 0) {
           const wx = baseX + rightUX * w.latOffset + w.knockX;
           const wz = baseZ + rightUZ * w.latOffset + w.knockZ;
           w.x = wx;
           w.z = wz;
           const wy = getRenderedGroundHeight(wx, wz);
-          w.group.position.set(wx, wy + Math.abs(Math.sin(elapsed * 9 + w.phase)) * 0.015, wz);
+          w.group.position.set(wx, wy, wz);
           w.group.rotation.y = Math.atan2(pX - wx, pZ - wz);
           w.group.rotation.z = w.stumbleTimer > 0 ? Math.sin(elapsed * 15 + w.phase) * 0.22 : 0;
-          w.leftLeg.rotation.x = THREE.MathUtils.damp(w.leftLeg.rotation.x, 0, 12, dt);
-          w.rightLeg.rotation.x = THREE.MathUtils.damp(w.rightLeg.rotation.x, 0, 12, dt);
-          w.leftKnee.rotation.x = THREE.MathUtils.damp(w.leftKnee.rotation.x, 0, 12, dt);
-          w.rightKnee.rotation.x = THREE.MathUtils.damp(w.rightKnee.rotation.x, 0, 12, dt);
-          w.leftArm.rotation.x = -1.9 + Math.sin(elapsed * 8 + w.phase) * 0.35;
-          w.rightArm.rotation.x = -1.7 + Math.cos(elapsed * 8 + w.phase) * 0.35;
-          w.leftElbow.rotation.x = -0.45;
-          w.rightElbow.rotation.x = -0.45;
+          // Starts back with hands up while the car is on top of them, then shakes a fist after it.
+          const near = distCar < 9;
+          w.person.act({ action: w.stumbleTimer > 0 ? 'stagger' : near ? 'startled' : 'threaten', dt, elapsed }, distCar);
         } else {
           const unsteady = w.gait === 'unsteady';
           const trainHold = crossingHoldSpeed(crossings, w.x, w.z, roadDirZ(fwdUZ), w.speed, 0.3);
@@ -4374,21 +4294,12 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           const wy = getRenderedGroundHeight(wx, wz);
           const sway = unsteady ? Math.sin(elapsed * 1.7 + w.phase) : 0;
           w.group.position.set(wx, wy + Math.abs(sway) * 0.015, wz);
-          w.group.rotation.y = Math.atan2(segX * w.dir, segZ * w.dir);
+          // Turns round at the end of the beat instead of flipping.
+          const heading = Math.atan2(segX * w.dir, segZ * w.dir);
+          w.group.rotation.y += shortestAngleDiff(w.group.rotation.y, heading) * Math.min(1, dt * 7);
           w.group.rotation.z = sway * 0.16;
-
-          // P-14: legs advance by distance walked (gait.ts), so the planted foot keeps pace with the ground.
-          const gait = unsteady ? PIVOT_GAITS.humanUnsteady : PIVOT_GAITS.human;
-          const phase = pivotGaitPhase(w, walkedM, dt, gait, w.group.scale.x, w.phase);
-          const stride = Math.sin(phase) * gait.amp;
-          w.leftLeg.rotation.x = stride;
-          w.rightLeg.rotation.x = -stride;
-          w.leftKnee.rotation.x = Math.max(0, -Math.cos(phase)) * (unsteady ? 0.3 : 0.48);
-          w.rightKnee.rotation.x = Math.max(0, Math.cos(phase)) * (unsteady ? 0.3 : 0.48);
-          w.leftArm.rotation.x = -stride * 0.65;
-          w.rightArm.rotation.x = stride * 0.65;
-          w.leftElbow.rotation.x = -0.25 - Math.max(0, -stride) * 0.25;
-          w.rightElbow.rotation.x = -0.25 - Math.max(0, stride) * 0.25;
+          // P-14: the walk advances by distance (people/motion.ts), so the planted foot keeps its place on the ground.
+          w.person.act({ action: paused ? 'stand' : 'walk', dt, elapsed, movedM: walkedM, speedMps: w.speed }, distCar);
         }
       }
 
@@ -5744,40 +5655,24 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         cop.group.position.set(cop.x, copY, cop.z);
         cop.group.rotation.y = cop.yaw;
         cop.group.rotation.z = cop.stumbleTimer > 0 ? Math.sin(elapsed * 16) * 0.24 : 0;
-        const running = cop.speed > 2.2;
-        const phase = elapsed * (running ? 11 : 4.2) + cop.phase;
-        const stride = Math.sin(phase) * (running ? 0.7 : cop.speed > 0.3 ? 0.4 : 0);
-        cop.leftLeg.rotation.x = stride;
-        cop.rightLeg.rotation.x = -stride;
-        cop.leftKnee.rotation.x = Math.max(0, -Math.cos(phase)) * (running ? 0.55 : 0.35);
-        cop.rightKnee.rotation.x = Math.max(0, Math.cos(phase)) * (running ? 0.55 : 0.35);
-        if (cop.chasing && distCar < 5) {
-          cop.rightArm.rotation.x = -2.05 + Math.sin(elapsed * 10) * 0.28;
-          cop.rightElbow.rotation.x = -0.3;
-          cop.leftArm.rotation.x = -0.4;
-          cop.leftElbow.rotation.x = -0.5;
-        } else {
-          cop.leftArm.rotation.x = -stride * 0.7;
-          cop.rightArm.rotation.x = stride * 0.7;
-          cop.leftElbow.rotation.x = -0.28;
-          cop.rightElbow.rotation.x = -0.28;
-        }
-        cop.head.rotation.y = cop.chasing ? 0 : Math.sin(elapsed * 1.1) * 0.3;
+        const signals = cop.chasing && distCar < 5;
+        cop.person.act(
+          {
+            action: cop.stumbleTimer > 0 ? 'stagger' : signals ? 'halt' : cop.speed > 0.3 ? 'walk' : 'attend',
+            dt,
+            elapsed,
+            movedM: cop.speed > 0.15 ? cop.speed * dt : 0,
+            speedMps: cop.speed,
+          },
+          distCar
+        );
       }
 
       // Animate Constable Finch watching Thames North speed trap with pocket watch (or waving in Race mode)
       const distTrap = Math.hypot(pX - SPEED_TRAP_ZONE.constableX, pZ - SPEED_TRAP_ZONE.constableZ);
       const fastAlert = currentTrialMode !== 'race' && distTrap < 24 && pSpeed > 9.6;
       const raceCheerWave = currentTrialMode === 'race' && distTrap < 26;
-      constableFinch.rightArm.rotation.x = fastAlert
-        ? -2.1 + Math.sin(elapsed * 9) * 0.25
-        : raceCheerWave
-          ? -2.35 + Math.sin(elapsed * 6.2) * 0.32
-          : -0.75;
-      constableFinch.rightElbow.rotation.x = fastAlert || raceCheerWave ? -0.35 : -0.65;
-      constableFinch.leftArm.rotation.x = -0.65;
-      constableFinch.leftElbow.rotation.x = -0.75;
-      constableFinch.headPivot.rotation.y = fastAlert ? 0 : Math.sin(elapsed * 1.2) * 0.25;
+      constableFinch.act({ action: fastAlert ? 'halt' : raceCheerWave ? 'cheer' : 'timing', dt, elapsed }, distTrap);
       if (distTrap < 28) {
         constableFinch.group.rotation.y = Math.atan2(pX - SPEED_TRAP_ZONE.constableX, pZ - SPEED_TRAP_ZONE.constableZ);
       } else {

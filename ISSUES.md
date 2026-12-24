@@ -1344,6 +1344,7 @@ Update 11 Dec (`U-038` constable remainder, `v1.9.4`): Lowered Arthur's straight
 - Crash boxes now follow the cart: tail 2.15 m behind the origin for the drays as before, 1.40 m for the float, 1.60 m for the baker's cart, so the car no longer stops in the air 0.8 m behind the milk cart. The parked drays at the barriers are the grain dray; their fixed collider is unchanged.
 - The brewery dray still sheds rolling casks in the Race as before; the load on the deck does not shrink. Nothing fell from the milk or grain cart before and nothing does now.
 - To verify on the Mac (real input, published build): (1) follow the milk float along Harbour Street and look from behind, the side and the driver's view; (2) run into its tail at about 15 mph: the car stops at the step, the cart is pushed; (3) the brewery dray at the north end: name readable from the footpath, wheels roll without sliding; (4) no jump in the wheels at about 45 m and 100 m.
+
 ### C-145 - The paddock sheep and the Race's Prize Ewe (VISUAL, P3)
 - One model, no twins: size 0.84 to 1.10, girth, fleece from cream to dusty grey-brown, half the flock mirrored (the model holds its head to one side), four rams with curled horns. Only Baa-bara wears the blue rosette; the Prize Ewe has her red race cloth and number plate.
 - Poses follow what the sheep does: grazing with the head up now and then, a slow walk home, a gallop when frightened (made in code: the model has no running clip). Both gaits advance by the ground really covered, so a planted hoof stays put.
