@@ -6,24 +6,14 @@
  * ball on one spot while the body passes over it; the knee and hip follow from where the foot is.
  */
 import { BUILDS, jointsOf, type Build, type BuildId, type Joints } from './builds';
+import { Reinsman, type DriversPlace, type HoldId } from './driving';
+import { POSE, POSE_LENGTH, type Pose } from './pose';
 import { clamp, lerp, smooth } from './shape';
 
 const TAU = Math.PI * 2;
 const DEG = Math.PI / 180;
 
-/** Offsets into a pose. Arms and legs hold five numbers a side. Angles in radians, body offsets in metres. */
-export const POSE = {
-  bodyX: 0, bodyY: 1, bodyZ: 2, bodyRoll: 3,
-  pelvisYaw: 4, pelvisRoll: 5, pelvisPitch: 6,
-  chestPitch: 7, chestYaw: 8, chestRoll: 9,
-  headPitch: 10, headYaw: 11, headRoll: 12,
-  /** swing (minus = forward), twist, out from the body, elbow (minus = bent), hand */
-  arm: [13, 18],
-  /** swing (minus = forward), out from the body, knee (plus = bent), ankle, foot turned out */
-  leg: [23, 28],
-} as const;
-export const POSE_LENGTH = 33;
-export type Pose = Float32Array;
+export { POSE, POSE_LENGTH, type Pose } from './pose';
 
 export interface GaitRow {
   /** Step length against body height at 1.3 m/s. */
@@ -391,13 +381,13 @@ export function stancePose(b: Build, j: Joints, id: StanceId, side: 0 | 1, clock
   return out;
 }
 
-export type ActionId = 'walk' | 'stand' | 'attend' | 'talk' | 'applaud' | 'cheer' | 'startled' | 'stagger' | 'chase' | 'threaten' | 'halt' | 'usher' | 'timing' | 'horn' | 'drum';
+export type ActionId = 'walk' | 'stand' | 'attend' | 'talk' | 'applaud' | 'cheer' | 'startled' | 'stagger' | 'chase' | 'threaten' | 'halt' | 'usher' | 'timing' | 'horn' | 'drum' | 'drive';
 
 /** Seconds to go from one action to the next: people jump faster than they settle. */
-const BLEND_S: Record<ActionId, number> = { walk: 0.3, stand: 1.1, attend: 0.6, talk: 0.9, applaud: 0.7, cheer: 0.6, startled: 0.12, stagger: 0.1, chase: 0.2, threaten: 0.2, halt: 0.18, usher: 0.45, timing: 0.4, horn: 0.5, drum: 0.5 };
+const BLEND_S: Record<ActionId, number> = { walk: 0.3, stand: 1.1, attend: 0.6, talk: 0.9, applaud: 0.7, cheer: 0.6, startled: 0.12, stagger: 0.1, chase: 0.2, threaten: 0.2, halt: 0.18, usher: 0.45, timing: 0.4, horn: 0.5, drum: 0.5, drive: 0.4 };
 
 /** What leaves the eyes free to follow something. */
-const WATCHES: ReadonlySet<ActionId> = new Set<ActionId>(['walk', 'stand', 'attend', 'talk', 'applaud', 'cheer']);
+const WATCHES: ReadonlySet<ActionId> = new Set<ActionId>(['walk', 'stand', 'attend', 'talk', 'applaud', 'cheer', 'drive']);
 
 export const ACTION_IDS = Object.keys(BLEND_S) as ActionId[];
 
@@ -430,6 +420,8 @@ export interface MotionInput {
   speedMps?: number;
   /** Something worth looking at: its bearing from straight ahead, radians, plus = towards +x. */
   lookYaw?: number;
+  /** For a man with the reins: his horse has taken fright or his cart was struck. */
+  alarmed?: boolean;
 }
 
 export class PersonMotion {
@@ -450,6 +442,7 @@ export class PersonMotion {
   private running = false;
   private gaze = 0;
   private gazeOn = 0;
+  private reins: Reinsman | null = null;
   /** What the arms do on a walk when the hands are empty. */
   private readonly strolls: 'swing' | 'pocket' | 'behind';
 
@@ -471,6 +464,11 @@ export class PersonMotion {
     this.strolls = !grown || holds !== 'nothing' ? 'swing' : taste < (manner === 'officer' ? 0.55 : 0.14) ? 'behind' : manner !== 'officer' && taste < 0.42 ? 'pocket' : 'swing';
   }
 
+  /** Puts him on a cart: from now on the action 'drive' works, and the answer says where his hands hold the reins. */
+  takeReins(place: DriversPlace, hold: HoldId): Reinsman {
+    return (this.reins = new Reinsman(this.build, this.joints, place, hold, this.seed));
+  }
+
   /**
    * Takes one step. `every` lets a far figure be posed less often: time and distance are kept until it is its turn, so nothing
    * is lost. Returns whether the pose changed.
@@ -484,8 +482,9 @@ export class PersonMotion {
     this.waitS = 0;
     this.waitM = 0;
     const clock = input.elapsed + this.seed * 7.3;
-    const key = this.fill(input, moved, clock);
+    const key = this.fill(input, moved, clock, dt);
     this.watch(input, dt);
+    if (key === 'drive') this.reins!.grasp(this.to, clock);
     if (key !== this.key) {
       this.from.set(this.pose);
       this.blendOf = this.started ? BLEND_S[input.action] : 0;
@@ -513,7 +512,7 @@ export class PersonMotion {
   }
 
   /** Writes the wanted pose into `to`; the returned key changes when a blend is due. */
-  private fill(input: MotionInput, moved: number, clock: number): string {
+  private fill(input: MotionInput, moved: number, clock: number, dt: number): string {
     const { build: b, joints: j, to } = this;
     const a = input.action;
     if (a === 'walk' || a === 'chase') {
@@ -540,6 +539,12 @@ export class PersonMotion {
       }
       if (this.holds !== 'nothing') this.carry(to, g);
       return `${a}|${this.running}`;
+    }
+    if (a === 'drive' && this.reins) {
+      this.reins.sit(to, { dt, movedM: moved, speedMps: input.speedMps ?? 0, alarmed: input.alarmed ?? false }, clock);
+      // Mostly the road ahead; more of the street when the cart stands.
+      this.look(clock, (input.speedMps ?? 0) > 0.3 ? 0.4 : 0.85);
+      return 'drive';
     }
     const [id, side, turnNo] = this.stance(clock);
     if (a === 'stand') {

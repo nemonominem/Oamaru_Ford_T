@@ -79,6 +79,9 @@ export type CartPiece =
   /** Lettering on a face of the cart. */
   | { k: 'sign'; sign: CartSign; face: 'sides' | 'front' | 'back'; at: V3 };
 
+/** Middle of a footboard's top. It slopes up to the front by FOOTBOARD_SLOPE. */
+export type Footboard = readonly [y: number, z: number];
+
 export interface CartWheel {
   /** To the outside of the iron tyre: the wheel stands on the ground and turns at speed / radius. */
   radius: number;
@@ -100,8 +103,8 @@ export interface CartKind {
   /** Where the shafts leave the body, before they reach the joint's line. */
   shaft: { from: V3; paint: CartPaint };
   pieces: readonly CartPiece[];
-  /** Where the driver's soles stand, or the top of the seat he sits on. */
-  driver: { pose: 'stands' | 'sits'; at: V3 };
+  /** Where the driver's soles stand, or the top of the seat he sits on and the footboard under his soles. */
+  driver: { pose: 'stands'; at: V3 } | { pose: 'sits'; at: V3; soles: Footboard };
   /** Plan box for crashes: horse, cart and wheels (DynamicObstacle.box). */
   box: BoxShape;
 }
@@ -165,23 +168,31 @@ const drayDeck = (paint: CartPaint): CartPiece[] => {
     { k: 'bar', from: [0.46, 0.8, 0.1], to: [0.46, 0.72, -0.62], r: 0.02, paint: 'timber', both: true, sides: 4 },
   ];
 };
-/** From a seated carter's seat to the middle of his soles; footboards are drawn there. */
-export const SEAT_TO_SOLES = { down: 0.265, ahead: 0.35 } as const;
-/** A footboard for a driver sitting at `y`, `z`, held out on two irons from the body behind it. */
-const footboard = (y: number, z: number, width: number, from: readonly [y: number, z: number]): CartPiece[] => {
-  const [top, mid] = [y - SEAT_TO_SOLES.down, z + SEAT_TO_SOLES.ahead];
-  const x = width / 2 - 0.08;
+export const FOOTBOARD_SLOPE = 0.12;
+/**
+ * Seats and footboards are placed for a grown man (people/driving.ts): the board lies 40 to 46 cm under the seat and 35 to 45 cm
+ * ahead of its middle, so that his thighs lie on the seat and his soles on the board.
+ */
+const footboard = ([y, z]: Footboard, width: number, from: Footboard): CartPiece[] => {
+  const x = width / 2 - 0.06;
   return [
-    { k: 'box', at: [0, top - 0.015, mid], size: [width, 0.03, 0.14], paint: 'deck', turnX: -0.12 },
-    { k: 'bar', from: [x, top - 0.03, mid + 0.04], to: [x, ...from], r: 0.012, paint: 'iron', both: true },
+    { k: 'box', at: [0, y - 0.019, z - 0.03], size: [width, 0.03, 0.22], paint: 'deck', turnX: -FOOTBOARD_SLOPE },
+    { k: 'bar', from: [x, y - 0.03, z + 0.04], to: [x, ...from], r: 0.012, paint: 'iron', both: true },
   ];
 };
 /** The carter's bench across the front of a dray. */
-const drayBench = (paint: CartPaint, y: number, z: number): CartPiece[] => [
+const drayBench = (paint: CartPaint, { at: [, y, z], soles }: { at: V3; soles: Footboard }): CartPiece[] => [
   { k: 'box', at: [0, y - 0.025, z], size: [1.24, 0.05, 0.32], paint },
   { k: 'box', at: [0.56, (y - 0.05 + DRAY.deckTop) / 2, z], size: [0.05, y - 0.05 - DRAY.deckTop, 0.26], paint, both: true },
-  ...footboard(y, z, 1.0, [DRAY.deckTop - 0.05, 0.2]),
+  ...footboard(soles, 0.66, [DRAY.deckTop - 0.05, 0.2]),
 ];
+
+/** The drivers' seats: the load behind them says how far back a man can sit, the horse's rump how far his feet may reach. */
+const SEATS = {
+  bread: { at: [0, 1.75, -0.1], soles: [1.34, 0.31] },
+  grain: { at: [0, 1.42, 0.05], soles: [1.0, 0.44] },
+  brewery: { at: [0, 1.45, 0.08], soles: [1.03, 0.44] },
+} as const satisfies Record<string, { at: V3; soles: Footboard }>;
 
 // The float's body from the side: the rail rises to a hump over the axle, and a shaped board stands on it.
 const FLOAT_RAIL: Outline = [[-1.12, 1.12], [-0.98, 1.15], [-0.76, 1.23], [-0.5, 1.26], [-0.22, 1.23], [0.06, 1.15], [0.24, 1.12]];
@@ -268,7 +279,7 @@ export const CART_KINDS = {
       ...[-1.4, -0.8, -0.18].map((z): CartPiece => ({ k: 'bar', from: [0.6, 1.66, z], to: [0.6, 1.83, z], r: 0.009, paint: 'iron', both: true })),
       // Seat pad for the driver, and the delivery basket behind.
       { k: 'box', at: [0, 1.725, -0.1], size: [0.7, 0.05, 0.36], paint: 'black' },
-      ...footboard(1.75, -0.12, 0.9, [1.3, 0.055]),
+      ...footboard(SEATS.bread.soles, 0.9, [1.3, 0.055]),
       {
         k: 'turned', at: [0, 1.7, -0.82],
         profile: [
@@ -287,7 +298,7 @@ export const CART_KINDS = {
       { k: 'bar', from: [0.3, 0.86, -1.44], to: [0.3, 0.56, -1.47], r: 0.012, paint: 'iron', both: true },
       { k: 'box', at: [0, 0.55, -1.47], size: [0.7, 0.03, 0.14], paint: 'timber' },
     ],
-    driver: { pose: 'sits', at: [0, 1.75, -0.12] },
+    driver: { pose: 'sits', ...SEATS.bread },
     box: { halfWidth: 0.95, front: 3.05, rear: 1.6 },
   },
 
@@ -302,7 +313,7 @@ export const CART_KINDS = {
       { k: 'box', at: [0.655, 1.12, -0.94], size: [0.035, 0.17, 2.24], paint: 'drayBlue', both: true },
       ...row(4, -2.0, 0.12).map((z): CartPiece => ({ k: 'box', at: [0.68, 1.1, z], size: [0.03, 0.24, 0.05], paint: 'iron', both: true })),
       { k: 'box', at: [0, 1.13, -2.07], size: [1.3, 0.19, 0.035], paint: 'drayBlue' },
-      ...drayBench('drayBlue', 1.3, 0.1),
+      ...drayBench('drayBlue', SEATS.grain),
       ...([[-0.32, 0], [0.32, 1], [-0.31, 2], [0.33, 3]] as const).map(([x, i]): CartPiece => (
         { k: 'sack', at: [x, 1.15, i < 2 ? -0.58 : -1.56], size: [0.6, 0.29, 0.98], turnY: (i - 1.5) * 0.035, paint: 'sack' })),
       ...([[-0.27, 0], [0.31, 1], [-0.3, 2], [0.27, 3]] as const).map(([x, i]): CartPiece => (
@@ -310,7 +321,7 @@ export const CART_KINDS = {
       { k: 'sack', at: [-0.03, 1.64, -0.72], size: [0.58, 0.28, 0.95], turnY: 0.09, paint: 'sack' },
       { k: 'sack', at: [0.05, 1.64, -1.5], size: [0.58, 0.27, 0.93], turnY: -0.12, paint: 'sack' },
     ],
-    driver: { pose: 'sits', at: [0, 1.3, 0.1] },
+    driver: { pose: 'sits', ...SEATS.grain },
     box: { halfWidth: 0.95, front: 3.05, rear: 2.15 },
   },
 
@@ -327,13 +338,13 @@ export const CART_KINDS = {
       { k: 'bar', from: [0.68, 1.42, 0.02], to: [0.68, 1.42, -2.08], r: 0.013, paint: 'iron', both: true },
       ...row(4, -2.08, 0.02).map((z): CartPiece => ({ k: 'bar', from: [0.68, 1.0, z], to: [0.68, 1.42, z], r: 0.012, paint: 'iron', both: true })),
       { k: 'bar', from: [-0.68, 1.42, -2.08], to: [0.68, 1.42, -2.08], r: 0.013, paint: 'iron' },
-      ...drayBench('breweryGreen', 1.34, 0.1),
+      ...drayBench('breweryGreen', SEATS.brewery),
       ...[-0.4, -1.06, -1.73].flatMap((z, i): CartPiece[] => [
         { k: 'turned', at: [0.332, 1.02, z], profile: caskProfile(0.325, 0.275, 0.8) },
         { k: 'turned', at: [-0.332, 1.02, z + (i === 1 ? 0.01 : 0)], profile: caskProfile(0.325, 0.275, 0.8) },
       ]),
     ],
-    driver: { pose: 'sits', at: [0, 1.34, 0.1] },
+    driver: { pose: 'sits', ...SEATS.brewery },
     box: { halfWidth: 0.95, front: 3.05, rear: 2.15 },
   },
 } as const satisfies Record<string, CartKind>;

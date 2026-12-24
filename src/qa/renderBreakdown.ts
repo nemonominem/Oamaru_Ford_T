@@ -36,10 +36,10 @@ function describe(object: THREE.Object3D): { kind: string; subject: string } {
 export function figureLayer(mesh: THREE.Mesh): string {
   if (mesh.name === 'cart-harness') return 'harness';
   const material = Array.isArray(mesh.material) ? '' : mesh.material.name;
-  if (material === 'street-people') return 'people';
+  if (material === 'street-people') return /^carter-/.test(mesh.parent?.name ?? '') ? 'carter' : 'people';
   if (material.startsWith('cart-')) return 'cart';
   for (let o: THREE.Object3D | null = mesh; o; o = o.parent) if (o.name === 'harnessed-horse') return 'horse';
-  return describe(mesh).kind === 'horse drays' ? 'carter' : 'other';
+  return 'other';
 }
 
 function partLabel(object: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material): string {

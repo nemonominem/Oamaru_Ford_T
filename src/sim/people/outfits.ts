@@ -16,7 +16,7 @@ export type HatId =
   | 'bowler' | 'boater' | 'flatCap' | 'slouch' | 'homburg' | 'helmet' | 'peakedCap' | 'schoolCap'
   | 'wideStraw' | 'wideFelt' | 'toque' | 'girlStraw' | 'none';
 export type FaceId = 'shaven' | 'moustache' | 'walrus' | 'beard' | 'woman' | 'child';
-export type PropId = 'none' | 'cane' | 'handbag' | 'basket' | 'papers' | 'spanner' | 'spyglass' | 'satchel';
+export type PropId = 'none' | 'cane' | 'handbag' | 'basket' | 'papers' | 'spanner' | 'spyglass' | 'satchel' | 'reins' | 'reinsInLeft';
 
 /** Cloth and other colours as sRGB, muted by dust and washing: no pure black or white anywhere. */
 export const CLOTH = {
@@ -196,7 +196,8 @@ export interface Dress {
   trim: ClothId;
   face: FaceId;
   prop: PropId;
-  apron: boolean;
+  /** The cloth of the apron over it, if any. */
+  apron: ClothId | null;
   skin: number;
   hair: number;
 }
@@ -234,7 +235,7 @@ export function dressFor(style: StreetStyle, variant: number): Dress {
     trim: pick(r.trim, 1),
     face: pick(r.faces, 2),
     prop: pick(r.props, 1),
-    apron: (v * 7 + 3) % 10 < r.apron,
+    apron: (v * 7 + 3) % 10 < r.apron ? 'apron' : null,
     skin: SKIN[(v * 2 + style.length) % SKIN.length],
     hair: HAIR[build === 'manOld' ? 6 : (v * 3 + style.length) % 11 === 0 ? 5 : (v * 2 + style.length) % 5],
   };
