@@ -1,6 +1,6 @@
 import { ColliderBox, Landmark, SurfaceType, TerrainSample, TrialMode } from './types';
 import { harbourRailBumpAt } from './harbourRail';
-import { KEEPER_HUT, isNearRailway, railwayBumpAt } from './railway';
+import { KEEPER_HUT, isNearAnyTrack, isNearRailway, railwayBumpAt } from './railway';
 import { TROOPERS_MEMORIAL } from './troopersMemorial';
 
 export interface CircuitCheckpoint {
@@ -53,11 +53,17 @@ export interface SideStreetBlockade {
   width: number;
   hasCart: boolean;
   spectatorCount: number;
+  /**
+   * Which end of the half-built blockade its parked dray stands at outside the Race (-1 or 1 along the blockade).
+   * Left out: the ends alternate down the list. Set where the usual end is on a railway (C-156).
+   */
+  draySide?: -1 | 1;
 }
 
 export const SIDE_STREET_BLOCKADES: SideStreetBlockade[] = [
   { id: 'wharf-gate', x: 106.5, z: 0, yaw: Math.PI / 2, width: 12, hasCart: true, spectatorCount: 4 },
-  { id: 'quay-north', x: 95, z: -11.5, yaw: 0, width: 12, hasCart: true, spectatorCount: 3 },
+  // C-156: its dray stood on the harbour line (rails at x 100.5), where the shunter runs outside the Race: west end instead.
+  { id: 'quay-north', x: 95, z: -11.5, yaw: 0, width: 12, hasCart: true, spectatorCount: 3, draySide: -1 },
   { id: 'tyne-north', x: -24, z: -11.5, yaw: 0, width: 12, hasCart: true, spectatorCount: 4 },
   { id: 'tyne-south', x: -24, z: 11.5, yaw: Math.PI, width: 12, hasCart: true, spectatorCount: 3 },
   { id: 'tyne-wansbeck', x: -24, z: 107, yaw: 0, width: 12, hasCart: true, spectatorCount: 2 },
@@ -407,11 +413,11 @@ export function blockadeOpenDrayPose(
   blk: SideStreetBlockade,
   idx: number
 ): { localX: number; localZ: number; localYaw: number } {
-  const side = idx % 2 === 0 ? -1 : 1;
+  const side = blk.draySide ?? (idx % 2 === 0 ? -1 : 1);
   return {
     localX: side * Math.min(4.55, blk.width * 0.5 - 1.45),
     localZ: -2.2,
-    localYaw: idx % 2 === 0 ? 0.12 : -0.12,
+    localYaw: side < 0 ? 0.12 : -0.12,
   };
 }
 
@@ -420,6 +426,26 @@ export function blockadeOpenDrayPose(
  * wheels of radius 0.56 just outside the bed. The shafts are left out; the horse has its own round collider.
  */
 export const PARKED_DRAY_FOOTPRINT = { halfWidth: 1.0, zMin: -2.15, zMax: 0.6 } as const;
+
+/**
+ * Where bystander `s` of a half-built blockade stands outside the Race, in the blockade's frame: on the kerb at his
+ * end of it (`closedX` is his place along the closed blockade). One who would stand on a railway (C-156, the east
+ * kerb of the quay) goes to the other side, onto the footpath behind those already at that kerb.
+ */
+export function blockadeOpenSpectatorPlace(blk: SideStreetBlockade, s: number, closedX: number): { localX: number; localZ: number } {
+  const localX = (closedX < 0 ? -1 : 1) * (5.25 + (s % 3) * 0.65);
+  const localZ = s % 2 === 0 ? -0.4 : 0.85;
+  const w = blockadeLocalToWorld(blk, localX, localZ);
+  return isNearAnyTrack(w.x, w.z) ? { localX: -localX - Math.sign(localX) * 2.2, localZ } : { localX, localZ };
+}
+
+/** Where the horse of a blockade's parked dray stands outside the Race: the same pose, 1.72 m ahead of the cart. */
+export function blockadeOpenHorsePlace(blk: SideStreetBlockade, idx: number): { x: number; z: number } {
+  const pose = blockadeOpenDrayPose(blk, idx);
+  const yaw = blk.yaw + pose.localYaw;
+  const cart = blockadeLocalToWorld(blk, pose.localX, pose.localZ);
+  return { x: cart.x + Math.sin(yaw) * 1.72, z: cart.z + Math.cos(yaw) * 1.72 };
+}
 
 function parkedDrayCollider(blk: SideStreetBlockade, idx: number): ColliderBox {
   const pose = blockadeOpenDrayPose(blk, idx);
