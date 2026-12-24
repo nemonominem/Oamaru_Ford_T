@@ -237,3 +237,7 @@ Item template:
   - Done: src/sim/streetGoods.ts (table of goods and groups, sourced/assumed per row), src/sim/render/streetGoodsMesh.ts (one builder, no texture), terrain.ts kinds, contacts/looseProps.ts bodies from the table, oamaruWorld.ts road and shopfront goods, oamaruTraffic.ts barricade case and roadside scrap.
   - NOT done: never type-checked, built or run (the session could not reach the package registry and was stopped: Fable must not run on the plan). No test, no pictures, no docs.
   - Exact next step: on the branch run `npm install` then `npm run lint` and fix what it reports; then follow the list in the pull request body in order (tests/streetGoods.test.mjs into `npm test`, before and after pictures at the north loop and Harbour Street, drive into the bales at Harbour Street x 76, budgets, ISSUES C-157, HISTORY H-084, AGENTS map). Check C-157 and H-084 are still free numbers first.
+
+- P-41 | `staged/memorial-lion-2026-12-24/` -> tools/assets + public/models/memorial-lion-1914.glb (C-065): fit the lion of the Troopers' Memorial | U Gilles | 2026-12-24
+  - Done: brief and 1914 reference picture staged; the model itself is made in the 24 Dec 21:16 Mac run (PLAN_TONIGHT EXTRA, 60 Meshy credits at most, that evening only).
+  - Exact next step: if `meshy-lion.glb` is in the folder, fit it as `brief.md` says, in a session that has Blender (same session as P-9, the hand). If it is not, read the run log for the reason and ask Gilles before any new credit is spent.
