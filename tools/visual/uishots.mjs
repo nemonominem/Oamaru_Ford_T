@@ -16,7 +16,8 @@ const OUT = process.env.UISHOTS_OUT ?? 'uishots-output';
 mkdirSync(OUT, { recursive: true });
 
 const SIZES = [
-  { id: 'desktop', viewport: { width: 1280, height: 720 }, touch: false },
+  // 1024x640, the smoke test's size: software drawing of a larger picture is too slow for the buttons to answer.
+  { id: 'desktop', viewport: { width: 1024, height: 640 }, touch: false },
   { id: 'phone', viewport: { width: 390, height: 844 }, touch: true },
 ];
 const TABS = ['journal', 'driving', 'camera', 'world', 'settings'];
@@ -46,6 +47,8 @@ async function measureTabs(page, size, where, listSelector) {
         w: Math.round(r.width),
         h: Math.round(r.height),
         text: (el.innerText || '').trim(),
+        // A name that does not fit is cut with an ellipsis: the box is then narrower than its text.
+        cut: [...el.querySelectorAll('[data-tab-name]')].some((n) => n.scrollWidth > n.clientWidth + 0.5),
       };
     });
     const ls = getComputedStyle(list);
@@ -68,6 +71,7 @@ async function measureTabs(page, size, where, listSelector) {
     fingerSized: !size.touch || m.tabs.every((t) => t.h >= 44 && t.w >= 44),
     namedOnPhone: !size.touch || m.tabs.every((t) => t.text.length > 0),
     noSidewaysScroll: !m.scrolls,
+    noCutNames: m.tabs.every((t) => !t.cut),
   };
   report.measures.push({ size: size.id, where, checks, tabs: m.tabs.length });
 }
@@ -87,7 +91,10 @@ async function measureScreen(page, size, where, rootSelector) {
       const r = el.getBoundingClientRect();
       const cs = getComputedStyle(el);
       if (r.width === 0 || r.height === 0 || cs.visibility === 'hidden' || el.closest('.sr-only')) continue;
-      const f = parseFloat(cs.fontSize);
+      // Text inside a drawing is sized in the drawing's own units: convert to pixels on the screen.
+      const svg = el.closest('svg');
+      const unit = svg && svg.viewBox.baseVal.width ? svg.getBoundingClientRect().width / svg.viewBox.baseVal.width : 1;
+      const f = Math.round(parseFloat(cs.fontSize) * unit * 10) / 10;
       if (f < smallest) {
         smallest = f;
         smallestText = t.slice(0, 40);
@@ -129,11 +136,11 @@ for (const size of SIZES) {
       report.errors.push(`${size.id} ${name}: ${String(e).split('\n')[0].slice(0, 240)}`);
     }
   }
-  const tap = (locator) => (size.touch ? locator.tap({ timeout: 20_000 }) : locator.click({ timeout: 20_000 }));
+  const tap = (locator) => (size.touch ? locator.tap({ timeout: 20_000 }) : locator.click({ timeout: 75_000 }));
   const openPause = async () => {
     // The Pause button, not Esc: with mouse look on, the first Esc only frees the mouse.
     await tap(page.getByTestId('pause-button'));
-    await page.getByTestId('workshop-sheet').waitFor({ timeout: 20_000 });
+    await page.getByTestId('workshop-sheet').waitFor({ timeout: 60_000 });
   };
 
   await part('start', async () => {

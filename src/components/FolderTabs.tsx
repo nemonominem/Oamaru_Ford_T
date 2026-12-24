@@ -90,7 +90,7 @@ export function FolderTabs<T extends string>({
       aria-label={ariaLabel}
       data-testid={testId}
       onKeyDown={onKeyDown}
-      className={`${layout === 'fill' ? 'grid' : 'flex flex-wrap'} items-end gap-1 ${className}`}
+      className={`${layout === 'fill' ? 'grid gap-0.5 sm:gap-1' : 'flex flex-wrap gap-1'} items-end ${className}`}
       style={{
         borderBottom: `${S.baselineWidthPx}px solid ${S.line}`,
         ...(layout === 'fill' ? { gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` } : null),
@@ -111,7 +111,7 @@ export function FolderTabs<T extends string>({
             onClick={() => onChange(id)}
             className={`flex cursor-pointer items-center justify-center rounded-t-lg text-center transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#F2D08A] ${
               layout === 'fill'
-                ? 'min-w-0 flex-col gap-0.5 px-1 py-1.5 text-[11px] sm:flex-row sm:gap-1.5 sm:px-2.5 sm:text-xs'
+                ? 'min-w-0 flex-col gap-0.5 px-0.5 py-1.5 text-[11px] tracking-tight sm:flex-row sm:gap-1.5 sm:px-2.5 sm:text-xs sm:tracking-normal'
                 : 'min-w-[44px] gap-1.5 px-3 py-1.5 text-xs'
             } ${open ? 'font-bold' : 'font-medium hover:brightness-125'}`}
             style={{
@@ -128,7 +128,7 @@ export function FolderTabs<T extends string>({
             }}
           >
             {Icon && <Icon className="h-4 w-4 shrink-0 sm:h-3.5 sm:w-3.5" />}
-            <span className="max-w-full truncate leading-tight">{label}</span>
+            <span data-tab-name className="max-w-full truncate leading-tight">{label}</span>
             {badge && (
               <span className="hidden font-mono-tabular text-[11px] font-medium opacity-80 sm:inline">{badge}</span>
             )}
