@@ -7,7 +7,7 @@ This document records every granular **script gag, cinematography decision, crow
 ---
 
 ### Varied lines (rule, Gilles 15 Dec 2026)
-- Every line that can recur in play (bystander reactions, constable warnings, grudge shouts, passenger remarks, gag punchlines) is drawn from a **pool of differently worded variants on the same idea**, not one fixed sentence, and the **same variant never plays twice in a row**. A new gag ships with at least three variants. One-off scripted lines (Arthur's tour chapters, the tutorial steps) may stay fixed.
+- Every line that can recur in play (bystander reactions, constable warnings, grudge shouts, passenger remarks, gag punchlines) is drawn from a **pool of differently worded variants on the same idea**, not one fixed sentence, and the **same variant never plays twice in a row**. A new gag ships with at least three variants. One-off scripted lines (Arthur's tour chapters, the tutorial steps) may stay fixed. Pickers take their line through `variedLine()` (`src/sim/linePools.ts`), which holds the rule even where several pools share one cursor.
 
 Street and passenger lines never name a place, surface, animal, or object that may not be near the car (`C-129`, `U-061`), speaking instead of the motorcar, its wheels, its tail, the town, or the street as appropriate. A slide on grass or mud is scolded as off-road, not as a skid (rule table `src/sim/badDriving.ts`, where `classifyBadDriving` ranks soft-surface slides above `skid` so the verge never triggers road-skid remarks).
 
@@ -67,6 +67,7 @@ Street and passenger lines never name a place, surface, animal, or object that m
 
 ### Merino Flock Contagion (`oamaruTraffic.ts`)
 - Approaching sheep fast, driving on paddock grass, or honking spooks nearby ewes (`panicTimer`), which **propagates by flock contagion** across sheep within `12m` so the whole mob bounds uphill together.
+- **The mob on screen (`sheepFlock.ts`, `sheepFigure.ts`, `C-145`)**: all eleven, and the Race's *Waitaki Prize Ewe*, are drawn from Baa-bara's model; only Baa-bara wears the blue rosette, and the Prize Ewe wears her red race cloth. No two are alike in size, girth, fleece or the side they hold their head; four are rams with curled horns. Left alone they graze and look up in their own time; frightened they gallop, hind legs landing together and then the fore legs, and stand watching for a few seconds before they graze again.
 
 ### Draught Horses, Street Cats & Wharf Geese (`oamaruTraffic.ts`)
 - Heavy dray horses toss their heads and swish tails when startled by horns or crashes (`horseStartleIntensity`).
@@ -82,6 +83,8 @@ Street and passenger lines never name a place, surface, animal, or object that m
 - **Exhaust Backfire Pop**: Snapping the throttle shut from high RPM (`rpm > 1450` into coasting) drops unburnt fuel into the hot exhaust for a crisp procedural backfire pop (`backfireTrigger`).
 - **Thermosyphon Boiling & Standpipe**: Lugging up Cape Wanbrow's 12% climb in High gear overheats the radiator (`engineTempC >= 100°C`), venting white 3D steam puffs until shifted to Low or cooled at a standpipe.
 - **Generated Engine & Bulb Horn Voice (`src/sim/engineVoice.ts`, `C-097`)**: The engine is heard cylinder by cylinder with uneven firing pulses and a wandering lope at idle, layered with valve-gear and coil clatter that rises with engine speed. The planetary gears whine only in Low and Reverse, and the brass bulb horn has three distinct squeezes that never repeat back to back.
+- **The Street's Own Voice (`src/sim/streetSounds.ts`, `C-097`, `C-059`)**: Every dray horse is heard footfall by footfall, in time with its legs: four even beats at a walk, paired at a trot. Iron shoes and tyres ring on the bluestone setts, crunch on the shingle, knock on the wharf planks and thud in the mud, on the side where the cart is. A cyclist coming up to the car rings the bell. Behind them the town follows the clock: carts and shop doorbells in business hours, sacks and hoists by the stores, buffers on the sidings, sheep on the hill, hardly a cart on Sunday, and only the far sea at night. No engine or electric hum lies under it: the Ford is the loudest thing in the street.
+- **Beyond the Street (`src/sim/openAirSounds.ts`, `C-153`)**: The sea is heard where the sea is, on its own side and duller with every street between: a low roar, a wave that gathers, breaks and runs up the shingle every several seconds, and on the quay and the wharf the slap and trickle of harbour water on the piles; all of it rises with the wind. Alongside the moored steamer her hawsers creak as she works at them, and every few minutes her steam whistle carries over the whole town: one long blast, a long and a short, or three short. Gulls give their long call, a mew or an alarm, in numbers on the wharf and a few carried up to Thames Street, fewer in rain, none at night. When a dog barks at the car, another streets away takes it up from the other side after a moment; at night a dog howls now and then beyond the houses; on the hill by day a shepherd's whistle is answered by his dog.
 
 ### Magneto-RPM Headlamps & Mud-Splashed Fenders (`modelTGeometry.ts`, `physics.ts`)
 - A 1914 Model T burns **gas in its head lamps and kerosene in its side and tail lamps** (`H-083`; magneto-fed electric lamps came in 1915): a warm, steady light that does not follow the engine and stays lit when it stalls.
@@ -130,6 +133,10 @@ Street and passenger lines never name a place, surface, animal, or object that m
 - **Lived-In Surfaces (No Overclean Facades)**: Preserve mortar texture, soot streaks, damp plinths, open shopfront doors, raised-sash windows, and generic 1914 period wall bills (`WOOL SALE`, `AUCTION`, `PUBLIC NOTICE`, `TO LET`, `LOST DOG`).
 - **Living Sea, Grass, Trees & Painted Flowers**: Keep animated South Pacific harbour swells/Fresnel (`waterSurface.ts`), blended tussock/gravel/mud ground (`textures.ts`), *Cordyline* cabbage palms & macrocarpa cards, and hand-painted folk-style flowers.
 - **Natural Accented Voices (Nothing Mechanical)**: Prioritize natural/neural `en-NZ`, `en-AU`, `en-GB`, `en-SC` voices, filter out mechanical/novelty voices, and never feed literal stage directions like `(Translation: ...)` to speech synthesis.
+
+### Road dust and chimney smoke (C-120, C-113, 24 Dec 2026)
+- **Dust**: on a dry road in the warm months the Model T, the rival cars and the drays trail pale dust that hangs, spreads and drifts inland with the sea wind; most on the Cape Wanbrow gravel, less in town, little on the cobbles, none on the wharf timber. A wet road gives spray, snow a white plume, and from June to August dry roads raise nothing. Following a car never hides more than about a third of the road ahead.
+- **Smoke**: only from chimneys the buildings have. Kitchen flues first thing, at noon and at tea time; every grate on a winter evening; the flour mill and the foundry while they work; almost none in the small hours. It leans the same way as the dust, the rain and the steamer's smoke.
 
 ### Level crossing keeper (C-026, 24 Dec 2026)
 - **The flag comes out before the train** (`src/sim/crossingKeeper.ts`): the keeper walks from his hut to the kerb, shakes the red flag out over the road, looks up and down the line while he holds it, and rolls it up again as he walks back. After dark he carries a lamp that shows red.

@@ -24,7 +24,8 @@ const VERT_WORLD = /* glsl */ `#include <project_vertex>
 const FRAG_COMMON = /* glsl */ `#include <common>
 varying vec3 vHeightFogWorld;`;
 
-const FRAG_FOG = /* glsl */ `#ifdef USE_FOG
+/** Needs `vHeightFogWorld` (world position); shaders of their own that stand among the buildings use it too (render/puffMesh.ts). */
+export const FRAG_FOG = /* glsl */ `#ifdef USE_FOG
   float hfAbove = vHeightFogWorld.y - 1.0;
   float hfScale = hfAbove < 0.0
     ? mix(1.0, 1.75, clamp(-hfAbove / 2.2, 0.0, 1.0))

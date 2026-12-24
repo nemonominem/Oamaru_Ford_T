@@ -51,7 +51,7 @@ export const LiveHandsStrip: React.FC<LiveHandsStripProps> = ({
         <div className="flex flex-col gap-1.5 rounded-xl border border-white/15 bg-[#161411]/92 px-3 py-2 text-[11px] text-[#F4EFE6] shadow-xl backdrop-blur-[2px]">
           <div className="flex items-center gap-3">
             <label className="flex items-center gap-1.5">
-              <span className="text-[10px] font-medium text-[#CFC5B4]">Thr</span>
+              <span className="text-[11px] font-medium text-[#CFC5B4]">Throttle</span>
               <input
                 type="range"
                 min={0}
@@ -67,7 +67,7 @@ export const LiveHandsStrip: React.FC<LiveHandsStripProps> = ({
               />
             </label>
             <label className="flex items-center gap-1.5">
-              <span className="text-[10px] font-medium text-[#CFC5B4]">Spk</span>
+              <span className="text-[11px] font-medium text-[#CFC5B4]">Spark</span>
               <input
                 type="range"
                 min={0}
@@ -100,7 +100,7 @@ export const LiveHandsStrip: React.FC<LiveHandsStripProps> = ({
                     onHandbrakeLeverChange(item.pos);
                     returnFocusToCanvas(e.currentTarget);
                   }}
-                  className={`rounded px-2 py-1 text-[10px] font-semibold transition-colors cursor-pointer ${
+                  className={`rounded px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer ${
                     leverSlot === item.id
                       ? 'bg-[#D4A656] text-[#17130E]'
                       : 'bg-white/8 text-[#CFC5B4] hover:bg-white/15'
@@ -135,7 +135,7 @@ export const LiveHandsStrip: React.FC<LiveHandsStripProps> = ({
                     onPedalPress(p.id, false);
                     e.currentTarget.blur();
                   }}
-                  className="rounded border border-white/15 bg-white/8 px-2 py-1 text-[10px] font-medium text-[#EAE2D3] active:bg-[#D4A656] active:text-[#17130E] cursor-pointer select-none"
+                  className="rounded border border-white/15 bg-white/8 px-2 py-1 text-[11px] font-medium text-[#EAE2D3] active:bg-[#D4A656] active:text-[#17130E] cursor-pointer select-none"
                 >
                   {p.label}
                 </button>

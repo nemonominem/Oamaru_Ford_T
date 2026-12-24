@@ -60,7 +60,7 @@ export const HarbourGameOverCard: React.FC<HarbourGameOverCardProps> = ({
     >
       <div className="w-full max-w-md rounded-2xl border border-[#D4A656]/60 bg-[#171410]/96 text-[#F4EFE6] shadow-2xl overflow-hidden">
         <div className="border-b border-white/10 px-5 py-4">
-          <p className="font-mono-tabular text-[10px] uppercase tracking-[0.18em] text-[#E8C073]">
+          <p className="font-mono-tabular text-[11px] uppercase tracking-[0.18em] text-[#E8C073]">
             Oamaru Harbour · Sumpter Wharf
           </p>
           <h2 id="harbour-game-over-title" className="font-display text-2xl font-semibold text-[#F6F1E7]">
@@ -81,7 +81,7 @@ export const HarbourGameOverCard: React.FC<HarbourGameOverCardProps> = ({
               onClick={onMainMenu}
               className="min-h-[44px] rounded-lg border border-white/15 bg-white/8 px-4 py-2 text-sm font-medium text-[#EAE2D3] hover:bg-white/15 transition-colors cursor-pointer"
             >
-              Main menu <span className="ml-1 text-[10px] text-[#9E9280]">M</span>
+              Main menu <span className="ml-1 text-[11px] text-[#9E9280]">M</span>
             </button>
           )}
           {restart && (
@@ -92,7 +92,7 @@ export const HarbourGameOverCard: React.FC<HarbourGameOverCardProps> = ({
               className="min-h-[44px] rounded-lg bg-[#D4A656] px-4 py-2 text-sm font-semibold text-[#17130E] hover:bg-[#e1b76a] transition-colors cursor-pointer"
             >
               {info.isRace ? 'Restart grid' : 'Restart here'}{' '}
-              <span className="ml-1 text-[10px] text-[#5b4a2c]">Enter</span>
+              <span className="ml-1 text-[11px] text-[#5b4a2c]">Enter</span>
             </button>
           )}
         </div>

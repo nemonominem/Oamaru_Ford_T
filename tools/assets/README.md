@@ -11,6 +11,9 @@ Pipeline started December 2026 (ISSUES.md C-095). What to build next, budgets an
 | `passenger-lady-1914` | `organic` (generated mesh, skinned, clips idle/walk/sit/sitLap/sitHoldHat) | the lady passenger, seated and waiting, via `src/sim/skinnedFigure.ts` (P-12) |
 | `loco-nzr-f-1914` | `loco_tank` (nodes: body, axle_0..2, rod_L/R, conrod_L/R, crosshead_L/R) | the harbour shunter, wheels and motion driven by `src/sim/railStock.ts` (U-060) |
 | `wagon-nzr-l-{wool,grain,coal}-1914` | `wagon_four_wheel` (nodes: body, axle_0..1) | the three wagons behind it |
+| `street-worker-1914`, `street-worker-1914-lod1` | `organic` (generated mesh, skinned, clips idle/walk/sit; one skeleton for both) | not yet mounted: street bystander, working man |
+| `street-townswoman-1914`, `street-townswoman-1914-lod1` | `organic` (generated mesh, skinned, clips idle/walk/sit; one skeleton for both) | not yet mounted: street bystander, townswoman |
+| `street-gentleman-1914`, `street-gentleman-1914-lod1` | `organic` (generated mesh, skinned, clips idle/walk/sit; one skeleton for both) | not yet mounted: street bystander, gentleman |
 
 ## Data path
 
@@ -79,6 +82,11 @@ input like a photo: it fixes the shape and colours, never the skeleton, clips or
    skeleton, skins it (bone heat, proximity fallback, skirt rule), lowers the arms into the rest pose and adds
    the shared clips from `figure.add_clips`, so a generated figure moves like a built one.
 5. A credit goes into `src/sim/assetCredits.ts` (shown in Settings > About); the test checks it.
+
+Street people (PLAN.md section 5) come as two specs on one source: `<id>` (up to 3,000 triangles) and `<id>-lod1` (850) for
+beyond ~20 m. `organic.rigTriangles` measures the skeleton on the same mid-size mesh for both, so their bones match
+and one animation state can drive either. `organic.nearestColours` (distance version) takes each vertex colour from
+the finer mesh instead of averaging, for clothes with strong light/dark edges; compare both ways in a render.
 
 In the game, `src/sim/skinnedFigure.ts` swaps the GLB in for the primitive rig: the caller keeps animating its
 pivots and picks gesture clips (`play('sitHoldHat')`); seated figures get their legs solved to the car floor,
