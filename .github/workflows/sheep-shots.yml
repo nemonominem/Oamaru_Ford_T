@@ -1,0 +1,64 @@
+# Temporary (C-145): the paddock sheep before and after. Removed before the merge.
+name: Sheep shots
+on:
+  push:
+    branches: [claude/paddock-sheep-k6trws]
+permissions:
+  contents: read
+concurrency:
+  group: sheep-shots
+  cancel-in-progress: true
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - run: npm run lint
+      - if: always()
+        run: npx tsx --test tests/sheepFlock.test.mjs tests/drawBudget.test.mjs tests/looseHorses.test.mjs
+      - if: always()
+        run: npx tsx tools/visual/_flockpaths.mjs > /tmp/after.txt
+      - if: always()
+        run: |
+          git fetch --depth 1 origin main && git worktree add /tmp/main FETCH_HEAD
+          cp tools/visual/_flockpaths.mjs /tmp/main/tools/visual/ && ln -s $PWD/node_modules /tmp/main/node_modules
+          (cd /tmp/main && npx tsx tools/visual/_flockpaths.mjs > /tmp/before.txt)
+          wc -l /tmp/before.txt /tmp/after.txt; cmp /tmp/before.txt /tmp/after.txt && echo "PATHS IDENTICAL"
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [before, after]
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ matrix.version == 'before' && 'main' || github.sha }}" }
+      - uses: actions/checkout@v4
+        with: { path: tip }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          cp tip/tools/visual/sheepshots.mjs tools/visual/
+          if [ ${{ matrix.version }} = before ]; then
+            cp tip/src/qa/pictureFrom.ts src/qa/
+            python3 - <<'PY'
+          p='src/components/OamaruViewport.tsx'; new=open('tip/'+p).read(); s=open(p).read()
+          a=new.index('      // One JPEG of the current frame'); b=new.index("      // C-145: the paddock sheep and the Race's ewe")
+          s=s.replace("      // U-057 round 3: where the skinned driver's hands", new[a:b]+"      // U-057 round 3: where the skinned driver's hands",1)
+          s=s.replace("import { comparePictures,","import { aimEye, type EyeSpec } from '../qa/pictureFrom';\nimport { comparePictures,",1)
+          open(p,'w').write(s)
+          PY
+          fi
+          rm -rf tip
+      - run: npm install --no-audit --no-fund && npm run build
+      - run: npm install --no-save --no-audit --no-fund playwright@1 && npx playwright install --with-deps chromium
+      - run: |
+          npx vite preview --port 4173 --strictPort &
+          for i in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && break; sleep 1; done
+          node tools/visual/sheepshots.mjs
+        env: { BASE_URL: "http://localhost:4173", SHEEPSHOTS_LOG: '1' }

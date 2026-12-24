@@ -45,6 +45,9 @@ import { keepOutsideCar, stepChaserTowardCar, stepWalkerToward } from './pedestr
 import { keepFigureOutsideCar, type BoxShape, type CarPose } from './carFootprint';
 import { noShove, SHAKEN_ACCEL_MPS2, takeLostSpeed, type Shove } from './contacts/contactWorld';
 import { LOOSE_HORSE_BOX, LOOSE_HORSE_SPOTS } from './looseHorses';
+import type { DrawFollower } from './render/drawBudget';
+import { createSheepFigures, type SheepFigure, type SheepFigures } from './sheepFigure';
+import { RACE_EWE_LOOK, SHEEP_SPOTS } from './sheepFlock';
 import { getStaticPropCollidersNear } from './propColliders';
 import { chooseFallSpot, chooseRecoverySpot, lyingClearOfProps, type FallSpot } from './piperLanding';
 import { adoptSkinnedFigure, type SkinnedFigure } from './skinnedFigure';
@@ -338,10 +341,8 @@ interface ReactiveDog {
 
 interface ReactiveSheep {
   group: THREE.Group;
-  head: THREE.Object3D;
-  tail: THREE.Object3D;
-  legs: THREE.Object3D[];
-  knees: THREE.Object3D[];
+  /** What is drawn (sheepFigure.ts); told how far the sheep went. */
+  figure: SheepFigure;
   homeX: number;
   homeZ: number;
   x: number;
@@ -442,6 +443,8 @@ interface RaceAnimalRacer {
   tailPivot?: THREE.Object3D;
   legPivots?: THREE.Object3D[];
   kneePivots?: THREE.Object3D[];
+  /** The ewe draws herself from how far she went (sheepFigure.ts). */
+  figure?: SheepFigure;
   leftWing?: THREE.Object3D;
   rightWing?: THREE.Object3D;
   neck?: THREE.Object3D;
@@ -588,6 +591,8 @@ export interface TrafficSerializedState {
   raceAnimals?: TrafficActorOverride[];
 }
 
+export type SheepReportEntry = { x: number; z: number; yaw: number; speedMps: number; panicSec: number } & ReturnType<SheepFigures['report']>[number];
+
 export interface OamaruTrafficHandle {
   group: THREE.Group;
   /**
@@ -656,6 +661,10 @@ export interface OamaruTrafficHandle {
   ) => SpatialTrafficAudioHints;
   getGroundingAudit: () => GroundingAuditResult;
   getFootprintEntries: () => readonly FootprintAuditEntry[];
+  /** Once per camera before it renders: poses the sheep it sees and fits their shapes to the distance (sheepFigure.ts). */
+  presentSheep: DrawFollower;
+  /** QA: the paddock sheep, then the Race's ewe: where they are, whether they flee, and how they are drawn. */
+  getSheepReport: () => SheepReportEntry[];
   dispose: () => void;
 }
 
@@ -1934,44 +1943,18 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     });
   });
 
-  // North Otago Merino Sheep grazing in Wanbrow inner paddock & coastal grass verge
-  const sheepSpecs: {
-    x: number;
-    z: number;
-    yaw: number;
-    minX: number;
-    maxX: number;
-    minZ: number;
-    maxZ: number;
-  }[] = [
-    // Inner Wanbrow Ridge green paddock (clear of Marine Villa & Tyne St)
-    { x: 16, z: 98, yaw: 0.6, minX: -8, maxX: 34, minZ: 74, maxZ: 106 },
-    { x: 20, z: 100, yaw: -0.9, minX: -8, maxX: 34, minZ: 74, maxZ: 106 },
-    { x: 24, z: 96, yaw: 2.1, minX: -8, maxX: 34, minZ: 74, maxZ: 106 },
-    { x: 13, z: 102, yaw: 1.4, minX: -8, maxX: 34, minZ: 74, maxZ: 106 },
-    // Open coastal headland pasture south of Wanbrow Ridge road
-    { x: 2, z: 129, yaw: -0.4, minX: -46, maxX: 55, minZ: 126.8, maxZ: 150 },
-    { x: 7, z: 131, yaw: 0.9, minX: -46, maxX: 55, minZ: 126.8, maxZ: 150 },
-    { x: 12, z: 128, yaw: 2.3, minX: -46, maxX: 55, minZ: 126.8, maxZ: 150 },
-    // Cape Wanbrow Summit Pasture (west of compound)
-    { x: -16, z: 174, yaw: 0.5, minX: -48, maxX: 20, minZ: 162, maxZ: 184 },
-    { x: -10, z: 178, yaw: -1.1, minX: -48, maxX: 20, minZ: 162, maxZ: 184 },
-    { x: -4, z: 170, yaw: 1.7, minX: -48, maxX: 20, minZ: 162, maxZ: 184 },
-    { x: 3, z: 176, yaw: -0.3, minX: -48, maxX: 20, minZ: 162, maxZ: 184 },
-  ];
-
-  sheepSpecs.forEach((sp, idx) => {
-    const sheepRig = charPool.buildSheep({ withHorns: idx % 3 === 0 });
-    sheepRig.group.position.set(sp.x, getRenderedGroundHeight(sp.x, sp.z), sp.z);
-    sheepRig.group.rotation.y = sp.yaw;
-    group.add(sheepRig.group);
+  // North Otago Merino sheep in the Cape Wanbrow paddocks: places and looks in sheepFlock.ts, drawing in sheepFigure.ts.
+  const sheepFigures = createSheepFigures((ram) => charPool.buildSheep({ withHorns: ram }));
+  disposables.push(sheepFigures);
+  SHEEP_SPOTS.forEach((sp, idx) => {
+    const figure = sheepFigures.add(sp.look, idx);
+    figure.group.position.set(sp.x, getRenderedGroundHeight(sp.x, sp.z), sp.z);
+    figure.group.rotation.y = sp.yaw;
+    group.add(figure.group);
 
     sheepList.push({
-      group: sheepRig.group,
-      head: sheepRig.headPivot,
-      tail: sheepRig.tailPivot,
-      legs: sheepRig.legPivots,
-      knees: sheepRig.kneePivots,
+      group: figure.group,
+      figure,
       homeX: sp.x,
       homeZ: sp.z,
       x: sp.x,
@@ -3648,6 +3631,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     let tailPivot: THREE.Object3D | undefined;
     let legPivots: THREE.Object3D[] | undefined;
     let kneePivots: THREE.Object3D[] | undefined;
+    let figure: SheepFigure | undefined;
     let leftWing: THREE.Object3D | undefined;
     let rightWing: THREE.Object3D | undefined;
     let neck: THREE.Object3D | undefined;
@@ -3661,13 +3645,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       kneePivots = rig.kneePivots;
       addRacingSash(aGroup, 0.66, 0.56, 0.36, 1.38, 0.05);
     } else if (spec.species === 'sheep') {
-      const rig = charPool.buildSheep({ withHorns: false, hasRibbon: true });
-      aGroup = rig.group;
-      headPivot = rig.headPivot;
-      tailPivot = rig.tailPivot;
-      legPivots = rig.legPivots;
-      kneePivots = rig.kneePivots;
-      addRacingSash(aGroup, 0.44, 0.36, 0.22, 0.66, 0.02);
+      figure = sheepFigures.add(RACE_EWE_LOOK, SHEEP_SPOTS.length, { clothMaterial: raceSashMat, plateMaterial: raceNumberPlateMat });
+      aGroup = figure.group;
     } else if (spec.species === 'dog') {
       const rig = charPool.buildCollie(2);
       aGroup = rig.group;
@@ -3721,6 +3700,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       tailPivot,
       legPivots,
       kneePivots,
+      figure,
       leftWing,
       rightWing,
       neck,
@@ -4794,30 +4774,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         }
 
         const sy = getRenderedGroundHeight(sh.x, sh.z);
-        const hopY = sh.panicTimer > 0 && speedMag > 1.0 ? Math.abs(Math.sin(elapsed * 12 + sh.phase)) * 0.13 : 0;
-        sh.group.position.set(sh.x, sy + hopY, sh.z);
+        sh.group.position.set(sh.x, sy, sh.z);
         sh.group.rotation.y = sh.yaw;
-
-        if (speedMag > 0.35) {
-          const boundStride =
-            Math.sin(pivotGaitPhase(sh, speedMag * dt, dt, PIVOT_GAITS.sheep, sh.group.scale.x, sh.phase)) * PIVOT_GAITS.sheep.amp;
-          sh.legs[0].rotation.x = boundStride;
-          sh.legs[1].rotation.x = boundStride * 0.9;
-          sh.legs[2].rotation.x = -boundStride;
-          sh.legs[3].rotation.x = -boundStride * 0.9;
-          sh.knees[0].rotation.x = Math.max(0, -boundStride) * 0.45;
-          sh.knees[1].rotation.x = Math.max(0, -boundStride) * 0.42;
-          sh.knees[2].rotation.x = Math.max(0, boundStride) * 0.45;
-          sh.knees[3].rotation.x = Math.max(0, boundStride) * 0.42;
-          sh.head.rotation.x = -0.14 + Math.sin(elapsed * 10 + sh.phase) * 0.12;
-          sh.tail.rotation.x = Math.sin(elapsed * 14 + sh.phase) * 0.28;
-        } else {
-          for (let l = 0; l < 4; l++) {
-            sh.legs[l].rotation.x = THREE.MathUtils.damp(sh.legs[l].rotation.x, 0, 8, dt);
-            sh.knees[l].rotation.x = THREE.MathUtils.damp(sh.knees[l].rotation.x, 0, 8, dt);
-          }
-          sh.head.rotation.x = 0.45 + Math.sin(elapsed * 1.9 + sh.phase) * 0.18;
-        }
+        sh.figure.move(speedMag * dt, dt);
 
         if (sh.panicTimer > 0 && distToCar < 46) {
           const prox = Math.max(0, 1 - Math.max(0, distToCar - 6) / 40);
@@ -5361,6 +5320,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
               const ry = getRenderedGroundHeight(ra.x, ra.z);
               const idleBob = ra.species === 'goose' ? Math.abs(Math.sin(elapsed * 5.2 + ra.phase)) * 0.015 : 0;
               ra.group.position.set(ra.x, ry + idleBob, ra.z);
+              ra.figure?.move(0, dt);
               ra.group.rotation.set(0, ra.yaw, 0);
               if (ra.headPivot) ra.headPivot.rotation.x = 0.08 + Math.sin(elapsed * 3.8 + ra.phase) * 0.14;
               if (ra.tailPivot) ra.tailPivot.rotation.z = Math.sin(elapsed * 6.5 + ra.phase) * 0.25;
@@ -5458,8 +5418,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
             const hop =
               ra.species === 'horse'
                 ? Math.abs(Math.sin(stridePhase)) * 0.08
-                : ra.species === 'sheep'
-                  ? Math.abs(Math.sin(stridePhase)) * 0.09
+                : ra.figure
+                  ? 0 // Her leap is part of her gallop.
                   : ra.species === 'dog'
                     ? Math.abs(Math.sin(stridePhase)) * 0.075
                     : ra.species === 'cat'
@@ -5467,6 +5427,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
                       : Math.abs(Math.sin(stridePhase)) * 0.045;
 
             ra.group.position.set(ra.x, ay + hop, ra.z);
+            ra.figure?.move(ra.curSpeedMps * dt, dt);
             ra.group.rotation.y = ra.yaw;
             ra.group.rotation.z =
               ra.hitTimer > 0
@@ -6502,7 +6463,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           const sh = sheepList[i];
           sh.x = sh.homeX;
           sh.z = sh.homeZ;
-          sh.yaw = sheepSpecs[i].yaw;
+          sh.yaw = SHEEP_SPOTS[i].yaw;
           sh.vx = 0;
           sh.vz = 0;
           sh.panicTimer = 0;
@@ -7330,9 +7291,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       }
       for (let i = 0; i < sheepList.length; i++) {
         const sh = sheepList[i];
-        const speedMag = Math.hypot(sh.vx, sh.vz);
-        const actualY = sh.panicTimer > 0 && speedMag > 1.0 ? getRenderedGroundHeight(sh.x, sh.z) : sh.group.position.y;
-        pushSample('sheep', `sheep-${i}`, sh.x, sh.z, actualY);
+        pushSample('sheep', `sheep-${i}`, sh.x, sh.z, sh.group.position.y);
       }
       for (let i = 0; i < looseHorseMeshes.length; i++) {
         const h = looseHorseMeshes[i];
@@ -7433,6 +7392,14 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       };
     },
     getFootprintEntries: (): readonly FootprintAuditEntry[] => trafficFootprintEntries,
+    presentSheep: sheepFigures.present,
+    getSheepReport: () =>
+      sheepFigures.report().map((drawn, i) => {
+        const sh = sheepList[i];
+        if (sh) return { x: sh.x, z: sh.z, yaw: sh.yaw, speedMps: Math.hypot(sh.vx, sh.vz), panicSec: sh.panicTimer, ...drawn };
+        const ewe = raceAnimals.find((ra) => ra.figure)!;
+        return { x: ewe.x, z: ewe.z, yaw: ewe.yaw, speedMps: ewe.curSpeedMps, panicSec: 0, ...drawn };
+      }),
     dispose: () => {
       disposables.forEach((d) => d.dispose());
     },

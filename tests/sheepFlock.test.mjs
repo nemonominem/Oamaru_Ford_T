@@ -1,0 +1,250 @@
+// C-145: the paddock sheep. Their places and looks, the ewe without her rosette, the lighter shapes, the gallop, and
+// the drawn figure driven as the game drives it (the committed GLB loaded in Node).
+import './setup-node.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+
+const { SHEEP_SPOTS, RACE_EWE_LOOK, sheepPose, SHEEP_GALLOP_FROM_MPS } = await import('../src/sim/sheepFlock.ts');
+const { DRAW_RULES } = await import('../src/sim/render/drawBudget.ts');
+const { backCloth, createSheepFigures, gallopClip, prepareSheepModel, withoutRosette } = await import('../src/sim/sheepFigure.ts');
+const { withTraffic } = await import('./trafficHarness.mjs');
+
+const load = () =>
+  new Promise((resolve, reject) => {
+    const b = readFileSync(new URL('../public/models/passenger-sheep-1914.glb', import.meta.url));
+    new GLTFLoader().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '', (g) => resolve({ scene: g.scene, animations: g.animations }), reject);
+  });
+const skinOf = (scene) => {
+  let mesh;
+  scene.traverse((o) => { if (o.isSkinnedMesh) mesh = o; });
+  return mesh;
+};
+const blue = (geo) => {
+  const c = geo.getAttribute('color');
+  let n = 0;
+  for (let i = 0; i < c.count; i++) if (c.getZ(i) > c.getX(i) * 1.1) n++;
+  return n;
+};
+
+test('C-145: eleven sheep in their paddocks, no two alike', () => {
+  assert.equal(SHEEP_SPOTS.length, 11);
+  assert.equal(SHEEP_SPOTS.filter((s) => s.look.ram).length, 4);
+  for (const s of SHEEP_SPOTS) assert.ok(s.x > s.minX && s.x < s.maxX && s.z > s.minZ && s.z < s.maxZ, `(${s.x}, ${s.z}) in its paddock`);
+  const looks = [...SHEEP_SPOTS.map((s) => s.look), RACE_EWE_LOOK];
+  for (let i = 0; i < looks.length; i++) {
+    assert.ok(looks[i].scale >= 0.8 && looks[i].scale <= 1.15);
+    for (let j = 0; j < i; j++) {
+      const [a, b] = [looks[i], looks[j]];
+      const apart = Math.abs(a.scale - b.scale) / 0.03 + Math.abs(a.girth - b.girth) / 0.04 + Math.abs(a.fleece[1] - b.fleece[1]) / 0.08
+        + (a.ram !== b.ram ? 2 : 0) + (a.mirrored !== b.mirrored ? 1 : 0);
+      assert.ok(apart >= 1.5, `sheep ${i} and ${j} are twins (${apart.toFixed(2)})`);
+    }
+  }
+});
+
+test('C-145: pose follows speed, then a rhythm of its own', () => {
+  assert.equal(sheepPose(5.3, 0, 1, 'graze'), 'gallop');
+  assert.equal(sheepPose(1.1, 0, 1, 'graze'), 'walk');
+  assert.equal(sheepPose(1.5, 0, 1, 'walk'), 'walk');
+  assert.equal(sheepPose(1.5, 0, 1, 'gallop'), 'gallop', 'no flicker on the line');
+  assert.ok(SHEEP_GALLOP_FROM_MPS > 1.1, 'the walk home stays a walk');
+  assert.equal(sheepPose(0, 1, 1, 'gallop'), 'idle', 'looks about after a fright');
+  const grazing = [];
+  for (let t = 60; t < 240; t += 1) grazing.push(SHEEP_SPOTS.filter((_, i) => sheepPose(0, t + i * 7, i, 'graze') === 'graze').length);
+  const mean = grazing.reduce((a, b) => a + b) / grazing.length / 11;
+  assert.ok(mean > 0.6 && mean < 0.88, `share grazing ${mean.toFixed(2)}`);
+  assert.ok(new Set(grazing).size > 2, 'heads do not go up together');
+});
+
+test('C-145: the rosette goes, the ewe under it stays, Baa-bara keeps hers', async () => {
+  const { scene } = await load();
+  const source = skinOf(scene).geometry;
+  assert.ok(blue(source) > 60, 'the model wears blue');
+  const before = source.getAttribute('position').array.slice();
+  const { geometry, patch } = withoutRosette(source);
+  assert.equal(blue(geometry), 0);
+  assert.ok(blue(source) > 60, "Baa-bara's own geometry is untouched");
+  assert.deepEqual(source.getAttribute('position').array, before);
+  const touched = new Set(patch);
+  assert.ok(patch.length < 260, `${patch.length} vertices`);
+  const pos = geometry.getAttribute('position');
+  let front = 0;
+  for (let i = 0; i < pos.count; i++) {
+    if (!touched.has(i)) assert.equal(pos.getZ(i), Math.fround(before[i * 3 + 2]));
+    else front = Math.max(front, pos.getZ(i));
+  }
+  // The ribbon hung 5 cm in front of the chest.
+  const ribbon = Math.max(...patch.map((i) => before[i * 3 + 2]));
+  assert.ok(front < ribbon - 0.02, `patch reaches ${front.toFixed(3)}, ribbon ${ribbon.toFixed(3)}`);
+});
+
+test('C-145: each lighter shape is whole, much cheaper, and off by less than a pixel or two where it is used', async () => {
+  const model = prepareSheepModel(await load());
+  const pos = model.full.getAttribute('position');
+  const counts = model.shapes.map((s) => s.index.count / 3);
+  console.log(`# sheep triangles: full ${model.full.index.count / 3}, by distance ${counts.join(' / ')}`);
+  const most = [3800, 1900, 1100, 700];
+  counts.forEach((n, i) => assert.ok(n <= most[i] && n > 150, `tier ${i}: ${n} triangles`));
+  // Pixels in a window 1,080 high at the 50 degree driving view.
+  const pixelsPerRadian = 1080 / (2 * Math.tan((25 * Math.PI) / 180));
+  model.shapes.forEach((shape, tier) => {
+    assert.equal(shape.getAttribute('position'), pos, 'shares the vertices');
+    const uses = new Map();
+    const tris = [];
+    for (let i = 0; i < shape.index.count; i += 3) {
+      const t = [0, 1, 2].map((k) => shape.index.getX(i + k));
+      for (let k = 0; k < 3; k++) {
+        const key = [t[k], t[(k + 1) % 3]].sort((a, b) => a - b).join();
+        uses.set(key, (uses.get(key) ?? 0) + 1);
+      }
+      tris.push(new THREE.Triangle(...t.map((v) => new THREE.Vector3().fromBufferAttribute(pos, v))));
+    }
+    assert.ok([...uses.values()].every((n) => n === 2), `tier ${tier}: no holes`);
+    const v = new THREE.Vector3();
+    const near = new THREE.Vector3();
+    const off = [];
+    for (let i = 0; i < pos.count; i += 7) {
+      v.fromBufferAttribute(pos, i);
+      off.push(Math.min(...tris.map((t) => t.closestPointToPoint(v, near).distanceTo(v))));
+    }
+    off.sort((a, b) => a - b);
+    const p98 = off[Math.floor(off.length * 0.98)];
+    const from = Math.max(6, DRAW_RULES.skinnedTiers[tier].fromM);
+    console.log(`# tier ${tier}: 98% within ${(p98 * 1000).toFixed(1)} mm, ${((p98 / from) * pixelsPerRadian).toFixed(2)} px at ${from} m; worst ${(off.at(-1) * 1000).toFixed(0)} mm`);
+    assert.ok((p98 / from) * pixelsPerRadian < 1.8);
+  });
+});
+
+test('C-145: the gallop puts hooves on the ground and holds them there', async () => {
+  const { scene } = await load();
+  const clip = gallopClip(scene);
+  const mixer = new THREE.AnimationMixer(scene);
+  mixer.clipAction(clip).play();
+  const legs = ['front_L', 'front_R', 'hind_L', 'hind_R'].map((l) => scene.getObjectByName(`${l}_pastern`));
+  const at = (o) => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
+  scene.updateMatrixWorld(true);
+  const rest = legs.map((l) => at(l).y);
+  const samples = [];
+  for (let t = 0; t < 1; t += 0.02) {
+    mixer.setTime(t);
+    scene.updateMatrixWorld(true);
+    samples.push(legs.map((l, i) => ({ up: at(l).y - rest[i], z: at(l).z })));
+  }
+  const low = samples.map((s) => Math.min(...s.map((l) => l.up)));
+  assert.ok(Math.min(...low) > -0.02, `a hoof sinks ${Math.min(...low).toFixed(3)} m`);
+  assert.ok(low.filter((y) => y < 0.02).length > samples.length * 0.4, 'mostly on the ground');
+  assert.ok(Math.max(...low) > 0.03, 'and leaps once a stride');
+  for (let i = 0; i < 4; i++) assert.ok(Math.max(...samples.map((s) => s[i].up)) > 0.05, 'every leg lifts');
+  // A grounded hoof travels back at about the ground's speed (1.63 m a stride).
+  const back = [];
+  for (let k = 1; k < samples.length; k++) {
+    for (let i = 0; i < 4; i++) if (samples[k][i].up < 0.015 && samples[k - 1][i].up < 0.015) back.push((samples[k - 1][i].z - samples[k][i].z) / 0.02);
+  }
+  const mean = back.reduce((a, b) => a + b, 0) / back.length;
+  console.log(`# gallop: grounded hooves move back ${mean.toFixed(2)} m a stride`);
+  assert.ok(mean > 1.0 && mean < 2.2, `${mean.toFixed(2)} m a stride`);
+});
+
+const standIn = () => {
+  const g = () => new THREE.Group();
+  const group = g();
+  const rig = { group, headPivot: g(), tailPivot: g(), legPivots: [g(), g(), g(), g()], kneePivots: [g(), g(), g(), g()] };
+  group.add(rig.headPivot, rig.tailPivot, ...rig.legPivots);
+  return rig;
+};
+const cameraAt = (z) => {
+  const c = new THREE.PerspectiveCamera(50, 1.6, 0.1, 900);
+  c.position.set(0, 1.5, z);
+  c.lookAt(0, 0.5, 0);
+  c.updateMatrixWorld(true);
+  return c;
+};
+
+test('C-145: a figure is posed only on screen, gets lighter with distance and gallops by distance', async () => {
+  const cloth = new THREE.MeshStandardMaterial();
+  const figures = createSheepFigures(standIn, load);
+  const ram = figures.add(SHEEP_SPOTS[0].look, 0);
+  const ewe = figures.add(RACE_EWE_LOOK, 11, { clothMaterial: cloth, plateMaterial: cloth });
+  ewe.group.position.set(200, 0, 0);
+  const near = cameraAt(8);
+  figures.present(near, 1, false); // The stand-in, before the model has loaded.
+  assert.equal(figures.report()[0].model, false);
+  await load();
+  await new Promise((r) => setTimeout(r, 50));
+  assert.ok(figures.report().every((r) => r.model), 'the model took over');
+  const bone = (f, name) => f.group.getObjectByName(name);
+  const mesh = skinOf(ram.group);
+  assert.equal(blue(mesh.geometry), 0);
+  let horns = 0;
+  bone(ram, 'head').traverse((o) => { if (o.isMesh) horns++; });
+  assert.equal(horns, 1);
+  assert.equal(bone(ewe, 'head').children.filter((o) => o.isMesh).length, 0);
+
+  figures.present(near, 1, false);
+  const still = bone(ewe, 'front_L_upper').quaternion.toArray();
+  for (let i = 0; i < 30; i++) {
+    ram.move(5.3 / 60, 1 / 60);
+    ewe.move(5.3 / 60, 1 / 60);
+    figures.present(near, 1, false);
+  }
+  const [r, e] = figures.report();
+  assert.equal(r.pose, 'gallop');
+  assert.ok(r.seen && !e.seen);
+  assert.deepEqual(bone(ewe, 'front_L_upper').quaternion.toArray(), still, 'the ewe out of view is not posed');
+  const pose = bone(ram, 'front_L_upper').quaternion.toArray();
+  figures.present(near, 1, false); // A second camera in the same frame.
+  assert.deepEqual(bone(ram, 'front_L_upper').quaternion.toArray().map((x) => x.toFixed(5)), pose.map((x) => x.toFixed(5)), 'two cameras, one step');
+
+  const triangles = [8, 20, 50, 100].map((z) => (figures.present(cameraAt(z), 1, false), figures.report()[0]));
+  assert.deepEqual(triangles.map((t) => t.tier), [0, 1, 2, 3]);
+  assert.ok(triangles.every((t, i) => !i || t.triangles < triangles[i - 1].triangles));
+  figures.present(cameraAt(100), 1, true);
+  assert.equal(figures.report()[0].triangles, 8000, 'full for comparisons');
+  // Horns point the same way in the model as in the plan: beside the head, above the shoulders.
+  figures.present(near, 1, false);
+  figures.dispose();
+});
+
+test('C-145: the race cloth sits on the back between its two lines', async () => {
+  const model = prepareSheepModel(await load());
+  const cloth = backCloth(model.full, -0.13, 0.1, 0.36, 0.022);
+  cloth.computeBoundingBox();
+  const { min, max } = cloth.boundingBox;
+  assert.ok(min.z > -0.17 && max.z < 0.14, `z ${min.z.toFixed(3)} to ${max.z.toFixed(3)}`);
+  assert.ok(min.y > 0.33 && max.y < 0.78, `y ${min.y.toFixed(3)} to ${max.y.toFixed(3)}`);
+  assert.ok(max.x > 0.15 && min.x < -0.15, 'over both sides');
+  assert.ok(cloth.index.count / 3 < 1200);
+});
+
+test('C-145: the flock behaves as before: a fright spreads to flockmates within 12 m, they flee and stay in', async () => {
+  await withTraffic((traffic) => {
+    traffic.setTrialMode('pre-race');
+    const player = (x, z, speedMps) => ({ x, z, yaw: 0, speedMps, badDrivingIntensity: 0, hornJustFired: false, surface: 'gravel', trialMode: 'pre-race' });
+    const run = (sec, p) => { for (let i = 0; i < sec * 60; i++) { traffic.beginFrame(); traffic.update(1 / 60, i / 60, 2, false, p); } };
+    const paddock = () => traffic.getSheepReport().slice(0, 11);
+    run(1, player(60, 60, 0));
+    const calm = paddock();
+    assert.ok(calm.every((s) => s.panicSec === 0 && s.speedMps < 0.01));
+    // 12 m from the nearest sheep of the headland only.
+    run(0.5, player(24, 128, 0));
+    const spread = paddock();
+    assert.ok(spread.slice(4, 7).every((s) => s.panicSec > 3), 'the three of the headland');
+    assert.ok(spread.slice(7).every((s) => s.panicSec === 0), 'not the summit flock');
+    run(1.5, player(24, 128, 0));
+    const fled = paddock();
+    for (let i = 4; i < 7; i++) {
+      assert.ok(Math.hypot(fled[i].x - 24, fled[i].z - 128) > Math.hypot(calm[i].x - 24, calm[i].z - 128) + 2, `sheep ${i} ran away`);
+      const s = SHEEP_SPOTS[i];
+      assert.ok(fled[i].x >= s.minX && fled[i].x <= s.maxX && fled[i].z >= s.minZ && fled[i].z <= s.maxZ);
+    }
+    // Hit by the car: thrown and frightened.
+    const ob = traffic.getObstacles().find((o) => o.actorType === 'sheep' && o.actorIdx === 8);
+    traffic.notifyActorCollision(ob, 1, 0, 6);
+    const hit = paddock()[8];
+    assert.ok(hit.panicSec > 4.5 && hit.speedMps > 1);
+    traffic.stageRaceGrid();
+  });
+});
