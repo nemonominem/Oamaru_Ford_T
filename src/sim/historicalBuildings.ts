@@ -1,3 +1,4 @@
+import { TROOPERS_MEMORIAL } from './troopersMemorial';
 import { HistoricalBuilding } from './types';
 
 export const OAMARU_HISTORICAL_BUILDINGS: HistoricalBuilding[] = [
@@ -420,5 +421,25 @@ export const OAMARU_HISTORICAL_BUILDINGS: HistoricalBuilding[] = [
     approachX: -102,
     approachZ: -116,
     approachYaw: 0,
+  },
+  {
+    id: 'troopers-memorial',
+    name: "Troopers' Memorial",
+    yearBuilt: 'Unveiled 2 February 1905',
+    architect: 'Bergamini & Reid, with changes by J. M. Forrester',
+    style: 'South African War memorial, granite and marble on a bluestone base',
+    streetLocation: 'Middle of Thames Street, where Severn and Coquet Streets met it',
+    uniqueFeatures: [
+      'Twelve metres high in life; drawn here at three quarters, to leave the road open on both sides',
+      'Trooper on top carved by Carlo Bergamini after David Mickle Jack of North Otago',
+      'Marble lion lying over a fountain basin, facing down the business street',
+    ],
+    description:
+      'Unveiled by the Governor, Lord Plunket. The solicitor William Grave raised most of its cost by cycling round North Otago for donations. It stood in the roadway at the top of Thames Street until 2008, when it was moved 40 metres south.',
+    x: TROOPERS_MEMORIAL.x,
+    z: TROOPERS_MEMORIAL.z,
+    approachX: -104,
+    approachZ: -120,
+    approachYaw: Math.PI,
   },
 ];

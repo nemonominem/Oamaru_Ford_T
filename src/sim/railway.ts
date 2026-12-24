@@ -64,10 +64,12 @@ export interface LevelCrossing {
   s: number;
   /** Road traffic must wait: a train is near or on the crossing. */
   closed: boolean;
+  /** The train is in the road or about two seconds from it: nobody drives on, not even with his nose over the rails. */
+  trainHere: boolean;
 }
 
 const crossing = (id: LevelCrossing['id'], x: number, halfWidth: number): LevelCrossing => ({
-  id, x, z: MAIN_LINE_Z, halfWidth, s: MAIN_LINE.starts[4] + (70 - x), closed: false,
+  id, x, z: MAIN_LINE_Z, halfWidth, s: MAIN_LINE.starts[4] + (70 - x), closed: false, trainHere: false,
 });
 
 /** The two roads the main line crosses on the level: middle of the road, half carriageway, half width with footpaths. */
@@ -84,6 +86,8 @@ export const KEEPER_POST = { x: -96.9, z: -107.4 } as const;
 
 /** Road traffic waits this far from the middle of the track. */
 export const CROSSING_STOP_M = 6;
+/** Nose this far from the middle of the track is still clear of a passing train (half its width and a hand's breadth or two). */
+export const CROSSING_CLEAR_NOSE_M = 2;
 /** The keeper closes the road when the engine is this far off: about 14 s, enough for a dray to clear the rails. */
 export const CROSSING_CLOSE_M = 84;
 /** ... and opens it when the last wagon is this far past the middle of the road. */
@@ -91,7 +95,9 @@ export const CROSSING_CLEAR_M = 9;
 
 /**
  * Highest speed at which a road user can still stop short of a closed crossing, or null when nothing holds it:
- * the road is open, it is already over the line, or it is too close to stop and must clear the rails.
+ * the road is open, it is on the rails already, or it is too close to stop and must clear them. One that was pushed over
+ * the stop line while it waited (a car rammed from behind, C-098) stands where it is until
+ * the train has gone, instead of driving into its side.
  */
 export function crossingHoldSpeed(
   crossings: readonly LevelCrossing[],
@@ -107,7 +113,13 @@ export function crossingHoldSpeed(
   for (const c of crossings) {
     if (!c.closed || Math.abs(x - c.x) > c.halfWidth) continue;
     const room = (c.z - z) * dirZ - CROSSING_STOP_M - nose;
-    if (room < -0.8 || room > 40 || (speed * speed) / 6 > room + 1.2) continue;
+    if (room < -0.8) {
+      const toRails = room + CROSSING_STOP_M - CROSSING_CLEAR_NOSE_M;
+      const halts = toRails > 0 && (speed * speed) / 6 <= toRails;
+      if (halts || (c.trainHere && (c.z - z) * dirZ > CROSSING_CLEAR_NOSE_M)) return 0;
+      continue;
+    }
+    if (room > 40 || (speed * speed) / 6 > room + 1.2) continue;
     return Math.sqrt(3.2 * Math.max(0, room));
   }
   return null;
@@ -277,6 +289,7 @@ export function createRailway(): Railway {
     for (const c of crossings) {
       const front = train ? (c.s - train.s) * train.dir - TRAIN_FRONT : Infinity;
       c.closed = front < CROSSING_CLOSE_M && front > -(TRAIN_FRONT + SHUNTER_REAR_REACH + CROSSING_CLEAR_M);
+      c.trainHere = c.closed && front < 16;
     }
   };
 
