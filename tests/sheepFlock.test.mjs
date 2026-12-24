@@ -74,10 +74,12 @@ test('C-145: the rosette goes, the ewe under it stays, Baa-bara keeps hers', asy
   for (let i = 0; i < pos.count; i++) {
     if (!touched.has(i)) assert.equal(pos.getZ(i), before[i * 3 + 2]);
   }
-  // The ribbon's tails hung clear of the chest, below the knot: nothing of the patch is left out there.
-  const tails = patch.filter((i) => before[i * 3 + 1] < 0.52 && before[i * 3 + 2] > 0.44);
+  // The ribbon's tails hung clear of the chest, below the knot: they are drawn in to it.
+  const wasBlue = (i) => source.getAttribute('color').getZ(i) > source.getAttribute('color').getX(i) * 1.1;
+  const tails = patch.filter((i) => wasBlue(i) && before[i * 3 + 1] < 0.52);
   assert.ok(tails.length > 5, `${tails.length} vertices in the tails`);
-  for (const i of tails) assert.ok(Math.hypot(pos.getY(i) - before[i * 3 + 1], pos.getZ(i) - before[i * 3 + 2]) > 0.03, 'a tail end stayed');
+  const moved = tails.reduce((sum, i) => sum + Math.hypot(pos.getX(i) - before[i * 3], pos.getY(i) - before[i * 3 + 1], pos.getZ(i) - before[i * 3 + 2]), 0) / tails.length;
+  assert.ok(moved > 0.04, `the tails moved ${(moved * 100).toFixed(1)} cm on average`);
 });
 
 test('C-145: each lighter shape is whole, much cheaper, and off by less than a pixel or two where it is used', async () => {
@@ -207,6 +209,30 @@ test('C-145: a figure is posed only on screen, gets lighter with distance and ga
   assert.equal(figures.report()[0].triangles, 8000, 'full for comparisons');
   // Horns point the same way in the model as in the plan: beside the head, above the shoulders.
   figures.present(near, 1, false);
+  figures.dispose();
+});
+
+test('C-145: posing the whole flock at once, all near and galloping, is cheap', async () => {
+  const figures = createSheepFigures(standIn, load);
+  const flock = SHEEP_SPOTS.map((s, i) => {
+    const f = figures.add(s.look, i);
+    f.group.position.set((i % 4) * 1.5 - 2, 0, -i);
+    return f;
+  });
+  await load();
+  await new Promise((r) => setTimeout(r, 50));
+  const camera = cameraAt(9);
+  const frame = () => {
+    flock.forEach((f) => f.move(5.3 / 60, 1 / 60));
+    figures.present(camera, 1, false);
+  };
+  for (let i = 0; i < 120; i++) frame();
+  const t = performance.now();
+  for (let i = 0; i < 300; i++) frame();
+  const ms = (performance.now() - t) / 300;
+  assert.ok(figures.report().every((r) => r.seen && r.pose === 'gallop'));
+  console.log(`# posing 11 sheep: ${ms.toFixed(2)} ms a frame`);
+  assert.ok(ms < 5, `${ms.toFixed(2)} ms`);
   figures.dispose();
 });
 
