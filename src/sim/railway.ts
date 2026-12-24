@@ -84,6 +84,8 @@ export const KEEPER_POST = { x: -96.9, z: -107.4 } as const;
 
 /** Road traffic waits this far from the middle of the track. */
 export const CROSSING_STOP_M = 6;
+/** Nose this far from the middle of the track is still clear of a passing train (half its width and a hand's breadth or two). */
+export const CROSSING_CLEAR_NOSE_M = 2;
 /** The keeper closes the road when the engine is this far off: about 14 s, enough for a dray to clear the rails. */
 export const CROSSING_CLOSE_M = 84;
 /** ... and opens it when the last wagon is this far past the middle of the road. */
@@ -91,7 +93,8 @@ export const CROSSING_CLEAR_M = 9;
 
 /**
  * Highest speed at which a road user can still stop short of a closed crossing, or null when nothing holds it:
- * the road is open, it is already over the line, or it is too close to stop and must clear the rails.
+ * the road is open, it is on the rails already, or it is too close to stop and must clear them. One that was pushed over
+ * the stop line while it waited (a car rammed from behind, C-098) stands where it is, short of the train.
  */
 export function crossingHoldSpeed(
   crossings: readonly LevelCrossing[],
@@ -107,7 +110,12 @@ export function crossingHoldSpeed(
   for (const c of crossings) {
     if (!c.closed || Math.abs(x - c.x) > c.halfWidth) continue;
     const room = (c.z - z) * dirZ - CROSSING_STOP_M - nose;
-    if (room < -0.8 || room > 40 || (speed * speed) / 6 > room + 1.2) continue;
+    if (room < -0.8) {
+      const toRails = room + CROSSING_STOP_M - CROSSING_CLEAR_NOSE_M;
+      if (toRails <= 0 || (speed * speed) / 6 > toRails) continue;
+      return 0;
+    }
+    if (room > 40 || (speed * speed) / 6 > room + 1.2) continue;
     return Math.sqrt(3.2 * Math.max(0, room));
   }
   return null;

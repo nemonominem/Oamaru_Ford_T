@@ -1,0 +1,31 @@
+# Temporary (C-065): the race through the level crossing, three versions side by side. Removed before the merge.
+name: Crossing probe
+on:
+  push:
+    branches: [claude/project-thread-u1uq3i]
+permissions:
+  contents: read
+concurrency:
+  group: crossing-probe
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [main, before, fixed]
+        seeds: ["1914 7 1 2", "3 4 5 6", "8 9 10 11"]
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ matrix.ref == 'main' && 'main' || matrix.ref == 'before' && '159753f7ab9e892d68f912e7aff3b6c2c45db161' || github.sha }}" }
+      - uses: actions/checkout@v4
+        with: { path: tip }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          cp tip/tools/contactTrial/crossprobe.mjs tools/contactTrial/
+          rm -rf tip
+          npm install --no-audit --no-fund
+          for s in ${{ matrix.seeds }}; do npx tsx tools/contactTrial/crossprobe.mjs $s ${{ matrix.ref }} & done; wait
