@@ -1,0 +1,3893 @@
+{
+  "meta": {
+    "repo": "/home/user/oamaru_ford_t",
+    "mainCommit": "300474e",
+    "pr92Branch": "origin/claude/project-thread-5na05k (head 868748c)",
+    "units": "metres",
+    "howMade": "Tables copied by hand from the code read in full (oamaruWorld.ts 1-5031, terrain.ts 1-1153, historicalBuildings.ts, shopfrontPlan.ts, boundaryFence.ts, roadIslands.ts, troopersMemorial.ts; railway.ts 1-140, harbourRail.ts 18-50, waterSurface.ts, outdoorSky.ts and OamaruViewport.tsx by grep). Fields ending _computed, and every count, are worked out by /tmp/world-plan/build_inventory.mjs from those tables; nothing was run from the repo (no node_modules)."
+  },
+  "axes": {
+    "convention": "Right-handed three.js, y up. +x = east (towards the harbour and the sea), -x = west (inland). -z = north, +z = south (Cape Wanbrow). Ground is the x-z plane.",
+    "origin": "x 0, z 0 is the centre line of Harbour Street, 56 m east of the start/finish arch (x -56) and 104 m east of the Thames St corner: between Loan & Mercantile (x -2) and Dalgety (x 0). Not the centre of the ground mesh, which is (-15, 24).",
+    "sea": "East. Every terrain sample with x > 107 is water (seabed y -1.35; water surface y -1.3) at every z; the seawall promenade is x 103..108.",
+    "yDatum": "Street level in the lower town is y 1.0 (+0.05 road); water surface y -1.3; wharf deck top y 1.075; promenade top y 1.45.",
+    "evidence": [
+      "src/sim/railway.ts:11 \"World axes: east is +x (harbour), north is -z.\"",
+      "src/sim/troopersMemorial.ts:14 \"World axes: east is +x, north is -z.\"",
+      "src/sim/oamaruWorld.ts:647-650 footpath skirts: \"South edge (+Z)\", \"North edge (-Z)\", \"East edge (+X)\", \"West edge (-X)\"",
+      "src/sim/terrain.ts:778-785 x > 107 returns surface 'water', height -1.35; src/sim/terrain.ts:279 HARBOUR_WATER_SURFACE_Y = -1.3",
+      "src/sim/terrain.ts:683 \"Cape Wanbrow headland climb south of z = 60\"; src/sim/terrain.ts:678 \"Gentle western terrace rise across Severn Street (-140..-200)\"",
+      "src/sim/oamaruWorld.ts:2938-2945 a building 'facing: south' has yaw 0 (its front is local +z)",
+      "src/components/MinimapOverlay.tsx:76 compass uses atan2(dx, -dz): N is -z"
+    ],
+    "contradictingComments": "src/sim/terrain.ts:282 and :307 and src/sim/oamaruWorld.ts:1741 call the steamer side of Sumpter Wharf (z -7.2, the -z side) the \"south face/edge\"; by the axes above it is the north side. The numbers are unaffected."
+  },
+  "extent": {
+    "groundMesh": {
+      "size": {
+        "widthEW": 480,
+        "depthNS": 560
+      },
+      "centre": {
+        "x": -15,
+        "z": 24
+      },
+      "bounds": {
+        "minX": -255,
+        "maxX": 225,
+        "minZ": -256,
+        "maxZ": 304
+      },
+      "segments": {
+        "x": 240,
+        "z": 280
+      },
+      "cellM": 2,
+      "tiles": "40 m tiles (DRAW_RULES.groundTileM), i.e. 12 x 14 = 168 tiles_computed",
+      "eastOf107": "vertices with x > 107 are set to y -1.8 (seabed under the water plane); x 102..107 is tinted sand",
+      "evidence": "src/sim/oamaruWorld.ts:158-165, 192-200, 299-309; src/sim/render/drawBudget.ts:12"
+    },
+    "drivableBounds": {
+      "worldEdge": {
+        "minX": -190,
+        "maxX": 180,
+        "minZ": -172,
+        "maxZ": 222
+      },
+      "sizeEW": 370,
+      "sizeNS": 394,
+      "rule": "physics.ts clamps the car to WORLD_EDGE as a solid stop; Rapier has four fixed walls just outside it (half-thickness 5 m, half-length 300 m).",
+      "landPart": "x -190..~102.5 (seawall colliders start at x 102.5), z -172..222: about 292 x 394 m of land. East of the seawall the only drivable surface is Sumpter Wharf (x 103..168, |z| <= 7.2); off it the car falls in the harbour.",
+      "evidence": "src/sim/terrain.ts:333; src/sim/physics.ts:688-692; src/sim/contacts/rapierWorld.ts:196-206"
+    },
+    "boundaryFence": {
+      "line": [
+        {
+          "x": 104,
+          "z": -173.8
+        },
+        {
+          "x": -191.8,
+          "z": -173.8
+        },
+        {
+          "x": -191.8,
+          "z": 223.8
+        },
+        {
+          "x": 104,
+          "z": 223.8
+        }
+      ],
+      "offsetOutsideWorldEdge": 1.8,
+      "postSpacing": 3,
+      "wireHeights": [
+        0.22,
+        0.4,
+        0.58,
+        0.76,
+        0.93,
+        1.07
+      ],
+      "segments_computed": [
+        {
+          "side": "north",
+          "from": {
+            "x": 104,
+            "z": -173.8
+          },
+          "to": {
+            "x": -191.8,
+            "z": -173.8
+          },
+          "lengthM": 295.8,
+          "posts": 99
+        },
+        {
+          "side": "west",
+          "from": {
+            "x": -191.8,
+            "z": -173.8
+          },
+          "to": {
+            "x": -191.8,
+            "z": 223.8
+          },
+          "lengthM": 397.6,
+          "posts": 133
+        },
+        {
+          "side": "south",
+          "from": {
+            "x": -191.8,
+            "z": 223.8
+          },
+          "to": {
+            "x": 104,
+            "z": 223.8
+          },
+          "lengthM": 295.8,
+          "posts": 100
+        }
+      ],
+      "posts_computed": 332,
+      "eastSide": "no fence (harbour); the two ends stop at x 104 at the seawall",
+      "gaps": "none: no gate or opening for the streets, and none where the main line crosses it (at about (95, -173.8) and (-191.8, -104))",
+      "evidence": "src/sim/boundaryFence.ts:10-14, 29-40, 43-74"
+    },
+    "staticColliders": {
+      "buildingBlocks": [
+        {
+          "label": "North-West Whitestone Block",
+          "minX": -94,
+          "maxX": -36,
+          "minZ": -58,
+          "maxZ": -11,
+          "widthEW": 58,
+          "depthNS": 47
+        },
+        {
+          "label": "Harbour St North Arcade",
+          "minX": -12,
+          "maxX": 84,
+          "minZ": -58,
+          "maxZ": -11,
+          "widthEW": 96,
+          "depthNS": 47
+        },
+        {
+          "label": "Criterion & South-West Block",
+          "minX": -94,
+          "maxX": -36,
+          "minZ": 11,
+          "maxZ": 106,
+          "widthEW": 58,
+          "depthNS": 95
+        },
+        {
+          "label": "Harbour St South Block",
+          "minX": -12,
+          "maxX": 84,
+          "minZ": 11,
+          "maxZ": 106,
+          "widthEW": 96,
+          "depthNS": 95
+        },
+        {
+          "label": "Thames–Severn Civic Block",
+          "minX": -142,
+          "maxX": -114,
+          "minZ": -58,
+          "maxZ": 106,
+          "widthEW": 28,
+          "depthNS": 164
+        },
+        {
+          "label": "Itchen North-West Terrace",
+          "minX": -94,
+          "maxX": -36,
+          "minZ": -102,
+          "maxZ": -77,
+          "widthEW": 58,
+          "depthNS": 25
+        },
+        {
+          "label": "Itchen North-East Terrace",
+          "minX": -12,
+          "maxX": 84,
+          "minZ": -102,
+          "maxZ": -77,
+          "widthEW": 96,
+          "depthNS": 25
+        },
+        {
+          "label": "Severn St West Terrace",
+          "minX": -186,
+          "maxX": -161,
+          "minZ": -58,
+          "maxZ": 96,
+          "widthEW": 25,
+          "depthNS": 154
+        },
+        {
+          "label": "Steam Flour Mill",
+          "minX": -92,
+          "maxX": -62,
+          "minZ": -136,
+          "maxZ": -112,
+          "widthEW": 30,
+          "depthNS": 24
+        },
+        {
+          "label": "Cape Wanbrow Signal Station Compound",
+          "minX": 28,
+          "maxX": 56,
+          "minZ": 162,
+          "maxZ": 186,
+          "widthEW": 28,
+          "depthNS": 24
+        }
+      ],
+      "seawalls": [
+        {
+          "label": "North Harbour Seawall",
+          "minX": 102.5,
+          "maxX": 111,
+          "minZ": -170,
+          "maxZ": -7.2
+        },
+        {
+          "label": "South Harbour Seawall",
+          "minX": 102.5,
+          "maxX": 111,
+          "minZ": 7.2,
+          "maxZ": 220
+        }
+      ],
+      "steamer": {
+        "label": "Moored coastal steamer",
+        "minX": 129,
+        "maxX": 168,
+        "minZ": -16.71,
+        "maxZ": -7.75
+      },
+      "keeperHut": {
+        "minX": -93.6,
+        "maxX": -91.6,
+        "minZ": -109.7,
+        "maxZ": -107.7
+      },
+      "troopersMemorial": {
+        "minX": -106.4,
+        "maxX": -101.6,
+        "minZ": -136.4,
+        "maxZ": -131.6
+      },
+      "blockades_raceOnly": [
+        {
+          "label": "Sumpter Wharf Barricade",
+          "minX": 103,
+          "maxX": 111,
+          "minZ": -9,
+          "maxZ": 9
+        },
+        {
+          "label": "Quay North Carts",
+          "minX": 87,
+          "maxX": 103,
+          "minZ": -17,
+          "maxZ": -9
+        },
+        {
+          "label": "Tyne North Carts",
+          "minX": -32,
+          "maxX": -16,
+          "minZ": -16,
+          "maxZ": -9
+        },
+        {
+          "label": "Tyne South Carts",
+          "minX": -32,
+          "maxX": -16,
+          "minZ": 9,
+          "maxZ": 16
+        },
+        {
+          "label": "Tyne Wansbeck Barrier",
+          "minX": -32,
+          "maxX": -16,
+          "minZ": 104,
+          "maxZ": 111
+        },
+        {
+          "label": "Thames Wansbeck Barrier",
+          "minX": -112,
+          "maxX": -96,
+          "minZ": 104,
+          "maxZ": 111
+        },
+        {
+          "label": "Thames South Barrier",
+          "minX": -112,
+          "maxX": -96,
+          "minZ": 9,
+          "maxZ": 16
+        },
+        {
+          "label": "Itchen East Carts",
+          "minX": -96,
+          "maxX": -88,
+          "minZ": -76,
+          "maxZ": -60
+        },
+        {
+          "label": "Harbour West Carts",
+          "minX": -119,
+          "maxX": -112,
+          "minZ": -9,
+          "maxZ": 9
+        },
+        {
+          "label": "Wansbeck West Barrier",
+          "minX": -168,
+          "maxX": -159,
+          "minZ": 110,
+          "maxZ": 126
+        },
+        {
+          "label": "Quay Summit End Barrier",
+          "minX": 87,
+          "maxX": 103,
+          "minZ": 204,
+          "maxZ": 213
+        },
+        {
+          "label": "Severn Summit End Barrier",
+          "minX": -161,
+          "maxX": -143,
+          "minZ": 204,
+          "maxZ": 213
+        },
+        {
+          "label": "Thames North End Barrier",
+          "minX": -112,
+          "maxX": -96,
+          "minZ": -166,
+          "maxZ": -156
+        },
+        {
+          "label": "Severn North End Barrier",
+          "minX": -161,
+          "maxX": -143,
+          "minZ": -166,
+          "maxZ": -156
+        }
+      ],
+      "blockadeNote": "In Race all 14 are solid and close every way off the circuit. Outside Race only each blockade's parked dray is solid, so the side streets and the street ends are open and the car can drive on over grass to WORLD_EDGE.",
+      "evidence": "src/sim/terrain.ts:335-388, 448-459"
+    },
+    "waterPlane": {
+      "size": {
+        "widthEW": 260,
+        "depthNS": 560
+      },
+      "centre": {
+        "x": 226,
+        "z": 24
+      },
+      "y": -1.3,
+      "bounds_computed": {
+        "minX": 96,
+        "maxX": 356,
+        "minZ": -256,
+        "maxZ": 304
+      },
+      "note": "Same z span as the ground mesh; reaches 131 m east of the ground mesh end (x 225). West of x 107 it lies under the land.",
+      "evidence": "src/sim/waterSurface.ts:159-168"
+    },
+    "skyAndFog": {
+      "skyDome": "unit sphere scaled to radius 400, re-centred on the camera every frame (src/sim/outdoorSky.ts:106-107; OamaruViewport.tsx:1957, 5632...)",
+      "fog": "THREE.FogExp2, colour 0xcfd8dc, density 0.0042 by default; density changes with weather/light (0.015 quoted for snow/fog, \"85 m visibility\"). Height fog thins it above y 1 and thickens it below (heightFog.ts).",
+      "fogAtDefault_computed": [
+        {
+          "distanceM": 100,
+          "fogFraction": 0.16
+        },
+        {
+          "distanceM": 200,
+          "fogFraction": 0.51
+        },
+        {
+          "distanceM": 300,
+          "fogFraction": 0.8
+        },
+        {
+          "distanceM": 400,
+          "fogFraction": 0.94
+        },
+        {
+          "distanceM": 520,
+          "fogFraction": 0.99
+        }
+      ],
+      "evidence": "src/components/OamaruViewport.tsx:714-716; src/sim/heightFog.ts:28-38"
+    },
+    "camera": {
+      "near": 0.12,
+      "far": 520,
+      "fovDeg": "50 (46 in orbit); recording camera 56",
+      "note": "Far plane 520 m against a 480 x 560 m ground: from the start line (-56, 0) the ground ends 199 m west, 281 m east, 256 m north, 304 m south, so the mesh edge is inside the far plane in every direction.",
+      "evidence": "src/components/OamaruViewport.tsx:725-730, 1603; src/sim/oamaruWorld.ts:64-65 (WORLD_CAMERA_NEAR 0.12, WORLD_CAMERA_FAR 520)"
+    }
+  },
+  "streets": {
+    "list": [
+      {
+        "name": "Harbour Street",
+        "axis": "east-west",
+        "centre": {
+          "x1": -112,
+          "z1": 0,
+          "x2": 104,
+          "z2": 0
+        },
+        "rect": {
+          "xMin": -112,
+          "xMax": 104,
+          "zMin": -7.2,
+          "zMax": 7.2
+        },
+        "width": 14.4,
+        "surface": "macadam x -112..12; bluestone cobbles x 12..104 (ribbon ends at the wharf deck, x 103); eases level onto Sumpter Wharf from x 100.5",
+        "onCircuit": "yes, x -104..95 (start/finish at x -56)",
+        "ribbons": [
+          "harbour-west",
+          "harbour-cobbles"
+        ],
+        "evidence": "src/sim/terrain.ts:570-572, 788, 817"
+      },
+      {
+        "name": "Quay road (\"Quay Esplanade\", then Cape Wanbrow Hill Climb)",
+        "axis": "north-south",
+        "centre": {
+          "x1": 95,
+          "z1": -95,
+          "x2": 95,
+          "z2": 204
+        },
+        "rect": {
+          "xMin": 88.2,
+          "xMax": 101.8,
+          "zMin": -95,
+          "zMax": 204
+        },
+        "width": 13.6,
+        "surface": "macadam z -95..-22; cobbles z -22..22; macadam z 22..78; gravel z 78..204",
+        "onCircuit": "yes, z 0..196",
+        "ribbons": [
+          "quay-main",
+          "quay-cobbles"
+        ],
+        "evidence": "src/sim/terrain.ts:580-581, 791, 817, 842"
+      },
+      {
+        "name": "Wanbrow summit road (\"Cape Wanbrow Summit Ridge\")",
+        "axis": "east-west",
+        "centre": {
+          "x1": -160,
+          "z1": 196,
+          "x2": 102,
+          "z2": 196
+        },
+        "rect": {
+          "xMin": -160,
+          "xMax": 102,
+          "zMin": 188.8,
+          "zMax": 203.2
+        },
+        "width": 14.4,
+        "surface": "gravel (the drawn ribbon uses the macadam material)",
+        "onCircuit": "yes, x -152..95",
+        "ribbons": [
+          "wanbrow-summit"
+        ],
+        "evidence": "src/sim/terrain.ts:578, 795, 842"
+      },
+      {
+        "name": "Severn Street",
+        "axis": "north-south",
+        "centre": {
+          "x1": -152,
+          "z1": -156,
+          "x2": -152,
+          "z2": 204
+        },
+        "rect": {
+          "xMin": -159.2,
+          "xMax": -144.8,
+          "zMin": -156,
+          "zMax": 204
+        },
+        "width": 14.4,
+        "surface": "macadam (gravel only where it crosses Wansbeck and the summit road)",
+        "onCircuit": "yes, z -148..196 (the longest straight, 344 m)",
+        "ribbons": [
+          "severn"
+        ],
+        "evidence": "src/sim/terrain.ts:576, 793"
+      },
+      {
+        "name": "North Civic Loop (\"Thames North Civic Loop\")",
+        "axis": "east-west",
+        "centre": {
+          "x1": -160,
+          "z1": -148,
+          "x2": -96.5,
+          "z2": -148
+        },
+        "rect": {
+          "xMin": -160,
+          "xMax": -96.5,
+          "zMin": -155.2,
+          "zMax": -140.8
+        },
+        "width": 14.4,
+        "surface": "macadam",
+        "onCircuit": "yes, x -152..-104",
+        "ribbons": [
+          "north-civic"
+        ],
+        "evidence": "src/sim/terrain.ts:579, 796"
+      },
+      {
+        "name": "Thames Street",
+        "axis": "north-south",
+        "centre": {
+          "x1": -104,
+          "z1": -156,
+          "x2": -104,
+          "z2": 125
+        },
+        "rect": {
+          "xMin": -111.5,
+          "xMax": -96.5,
+          "zMin": -156,
+          "zMax": 125
+        },
+        "width": 15,
+        "surface": "macadam (shingle-toned ribbon drawn z -156..110.8)",
+        "onCircuit": "yes, z -148..0; z 0..125 is off the circuit (thames-south blockade at z 11.5)",
+        "ribbons": [
+          "thames"
+        ],
+        "onIt": "Troopers' Memorial island at (-104, -134); level crossing at z -104; speed trap at z -117",
+        "evidence": "src/sim/terrain.ts:575, 792; src/sim/oamaruWorld.ts:422-429"
+      },
+      {
+        "name": "Tyne Street",
+        "axis": "north-south",
+        "centre": {
+          "x1": -24,
+          "z1": -95,
+          "x2": -24,
+          "z2": 122
+        },
+        "rect": {
+          "xMin": -30.8,
+          "xMax": -17.2,
+          "zMin": -95,
+          "zMax": 122
+        },
+        "width": 13.6,
+        "surface": "macadam (gravel where it meets Wansbeck)",
+        "onCircuit": "no (blockades tyne-north z -11.5, tyne-south z 11.5, tyne-wansbeck z 107)",
+        "ribbons": [
+          "tyne"
+        ],
+        "evidence": "src/sim/terrain.ts:573, 789"
+      },
+      {
+        "name": "Itchen Street",
+        "axis": "east-west",
+        "centre": {
+          "x1": -159,
+          "z1": -68,
+          "x2": 102,
+          "z2": -68
+        },
+        "rect": {
+          "xMin": -159,
+          "xMax": 102,
+          "zMin": -74.8,
+          "zMax": -61.2
+        },
+        "width": 13.6,
+        "surface": "macadam",
+        "onCircuit": "no (blockade itchen-east at x -91.5)",
+        "ribbons": [
+          "itchen"
+        ],
+        "evidence": "src/sim/terrain.ts:574, 790"
+      },
+      {
+        "name": "Wansbeck Street (\"Wansbeck ridge\", landmark \"Wanbrow Coastal Terrace\")",
+        "axis": "east-west",
+        "centre": {
+          "x1": -160,
+          "z1": 118,
+          "x2": 102,
+          "z2": 118
+        },
+        "rect": {
+          "xMin": -160,
+          "xMax": 102,
+          "zMin": 110.8,
+          "zMax": 125.2
+        },
+        "width": 14.4,
+        "surface": "gravel (the drawn ribbon uses the macadam material)",
+        "onCircuit": "no (blockades thames-wansbeck, tyne-wansbeck, wansbeck-west at x -162)",
+        "ribbons": [
+          "wansbeck"
+        ],
+        "evidence": "src/sim/terrain.ts:577, 794, 842"
+      },
+      {
+        "name": "Harbour rail mud siding (yard strip, not a street)",
+        "axis": "east-west",
+        "centre": {
+          "x1": 12,
+          "z1": -53.25,
+          "x2": 86,
+          "z2": -53.25
+        },
+        "rect": {
+          "xMin": 12,
+          "xMax": 86,
+          "zMin": -61.5,
+          "zMax": -45
+        },
+        "width": 16.5,
+        "surface": "mud",
+        "onCircuit": "no",
+        "ribbons": [
+          "rail-mud-siding"
+        ],
+        "evidence": "src/sim/terrain.ts:582, 797-814"
+      }
+    ],
+    "roadRibbonSpecs": [
+      {
+        "id": "harbour-west",
+        "xMin": -112,
+        "xMax": 12,
+        "zMin": -7.2,
+        "zMax": 7.2,
+        "materialKind": "macadam"
+      },
+      {
+        "id": "harbour-cobbles",
+        "xMin": 12,
+        "xMax": 103,
+        "zMin": -7.2,
+        "zMax": 7.2,
+        "materialKind": "cobbles"
+      },
+      {
+        "id": "tyne",
+        "xMin": -30.8,
+        "xMax": -17.2,
+        "zMin": -95,
+        "zMax": 122,
+        "materialKind": "macadam"
+      },
+      {
+        "id": "itchen",
+        "xMin": -159,
+        "xMax": 102,
+        "zMin": -74.8,
+        "zMax": -61.2,
+        "materialKind": "macadam"
+      },
+      {
+        "id": "thames",
+        "xMin": -111.5,
+        "xMax": -96.5,
+        "zMin": -156,
+        "zMax": 125,
+        "materialKind": "macadam"
+      },
+      {
+        "id": "severn",
+        "xMin": -159.2,
+        "xMax": -144.8,
+        "zMin": -156,
+        "zMax": 204,
+        "materialKind": "macadam"
+      },
+      {
+        "id": "wansbeck",
+        "xMin": -160,
+        "xMax": 102,
+        "zMin": 110.8,
+        "zMax": 125.2,
+        "materialKind": "macadam"
+      },
+      {
+        "id": "wanbrow-summit",
+        "xMin": -160,
+        "xMax": 102,
+        "zMin": 188.8,
+        "zMax": 203.2,
+        "materialKind": "macadam"
+      },
+      {
+        "id": "north-civic",
+        "xMin": -160,
+        "xMax": -96.5,
+        "zMin": -155.2,
+        "zMax": -140.8,
+        "materialKind": "macadam"
+      },
+      {
+        "id": "quay-main",
+        "xMin": 88.2,
+        "xMax": 101.8,
+        "zMin": -95,
+        "zMax": 204,
+        "materialKind": "macadam"
+      },
+      {
+        "id": "quay-cobbles",
+        "xMin": 88.2,
+        "xMax": 101.8,
+        "zMin": -22,
+        "zMax": 22,
+        "materialKind": "cobbles"
+      },
+      {
+        "id": "rail-mud-siding",
+        "xMin": 12,
+        "xMax": 86,
+        "zMin": -61.5,
+        "zMax": -45,
+        "materialKind": "mud"
+      }
+    ],
+    "circuit": {
+      "loopPoints": [
+        {
+          "x": -104,
+          "z": 0,
+          "label": "Turn 6 exit onto Harbour St"
+        },
+        {
+          "x": 95,
+          "z": 0,
+          "label": "Turn 1 onto Quay Esplanade"
+        },
+        {
+          "x": 95,
+          "z": 196,
+          "label": "Turn 2: Cape Wanbrow Coastal Climb Summit"
+        },
+        {
+          "x": -152,
+          "z": 196,
+          "label": "Turn 3: Cape Wanbrow Summit Ridge West"
+        },
+        {
+          "x": -152,
+          "z": -148,
+          "label": "Turn 4: Severn St North"
+        },
+        {
+          "x": -104,
+          "z": -148,
+          "label": "Turn 5: Thames North Civic Loop"
+        }
+      ],
+      "boundingRect": {
+        "xMin": -152,
+        "xMax": 95,
+        "zMin": -148,
+        "zMax": 196,
+        "widthEW": 247,
+        "lengthNS": 344
+      },
+      "polygonPerimeterM": 1182,
+      "lengthWithCornerFilletsM_computed": 1161.4,
+      "cornerRadiusM": 8,
+      "checkpoints": [
+        {
+          "label": "Start / Finish (Harbour St)",
+          "x": -56,
+          "z": 0,
+          "radius": 11
+        },
+        {
+          "label": "Sector 1 (Cape Wanbrow Climb)",
+          "x": 95,
+          "z": 152,
+          "radius": 14
+        },
+        {
+          "label": "Sector 2 (Cape Wanbrow Summit Ridge)",
+          "x": -28,
+          "z": 196,
+          "radius": 14
+        },
+        {
+          "label": "Sector 3 (Thames North Speed Trap)",
+          "x": -128,
+          "z": -148,
+          "radius": 14
+        }
+      ],
+      "evidence": "src/sim/terrain.ts:14-28; src/sim/circuitPath.ts:57 (radius 8, all six corners are right angles)"
+    },
+    "count": 9,
+    "note": "Nine streets/roads plus the mud siding strip. All are axis-aligned straight rectangles; there is no curved or diagonal road. Ribbon ids as in ROAD_RIBBON_SPECS (terrain.ts:569-583)."
+  },
+  "footpaths": {
+    "rects": [
+      {
+        "xMin": -94,
+        "xMax": -31.5,
+        "zMin": -12.2,
+        "zMax": -7.25,
+        "kerbEdge": "north"
+      },
+      {
+        "xMin": -16.5,
+        "xMax": 86,
+        "zMin": -12.2,
+        "zMax": -7.25,
+        "kerbEdge": "north"
+      },
+      {
+        "xMin": -94,
+        "xMax": -31.5,
+        "zMin": 7.25,
+        "zMax": 12.2,
+        "kerbEdge": "south"
+      },
+      {
+        "xMin": -16.5,
+        "xMax": 86,
+        "zMin": 7.25,
+        "zMax": 12.2,
+        "kerbEdge": "south"
+      },
+      {
+        "xMin": -115.2,
+        "xMax": -111.5,
+        "zMin": 10.8,
+        "zMax": 105,
+        "kerbEdge": "east"
+      },
+      {
+        "xMin": -96.5,
+        "xMax": -93.6,
+        "zMin": 10.8,
+        "zMax": 105,
+        "kerbEdge": "west"
+      },
+      {
+        "xMin": -143,
+        "xMax": -111.5,
+        "zMin": -77.6,
+        "zMax": -74.8,
+        "kerbEdge": "north"
+      },
+      {
+        "xMin": -96.5,
+        "xMax": -31.5,
+        "zMin": -77.6,
+        "zMax": -74.8,
+        "kerbEdge": "north"
+      },
+      {
+        "xMin": -143,
+        "xMax": -111.5,
+        "zMin": -61.2,
+        "zMax": -57.8,
+        "kerbEdge": "south"
+      },
+      {
+        "xMin": -96.5,
+        "xMax": -31.5,
+        "zMin": -61.2,
+        "zMax": -57.8,
+        "kerbEdge": "south"
+      },
+      {
+        "xMin": -144.8,
+        "xMax": -141.6,
+        "zMin": -58,
+        "zMax": 104,
+        "kerbEdge": "west"
+      },
+      {
+        "xMin": -161.6,
+        "xMax": -159.2,
+        "zMin": -58,
+        "zMax": 96,
+        "kerbEdge": "east"
+      },
+      {
+        "xMin": -115.2,
+        "xMax": -111.5,
+        "zMin": -140,
+        "zMax": -105.7,
+        "kerbEdge": "east"
+      },
+      {
+        "xMin": -96.5,
+        "xMax": -93.6,
+        "zMin": -140,
+        "zMax": -105.7,
+        "kerbEdge": "west"
+      },
+      {
+        "xMin": -115.2,
+        "xMax": -111.5,
+        "zMin": -102.3,
+        "zMax": -77.6,
+        "kerbEdge": "east"
+      },
+      {
+        "xMin": -96.5,
+        "xMax": -93.6,
+        "zMin": -102.3,
+        "zMax": -77.6,
+        "kerbEdge": "west"
+      },
+      {
+        "xMin": -115.2,
+        "xMax": -111.5,
+        "zMin": -57.8,
+        "zMax": -10.8,
+        "kerbEdge": "east"
+      },
+      {
+        "xMin": -96.5,
+        "xMax": -93.6,
+        "zMin": -57.8,
+        "zMax": -10.8,
+        "kerbEdge": "west"
+      },
+      {
+        "xMin": -16,
+        "xMax": 84,
+        "zMin": 185.8,
+        "zMax": 188.8,
+        "kerbEdge": "south"
+      }
+    ],
+    "count": 19,
+    "raisedBy": 0.144,
+    "note": "Footpaths exist on Harbour St (both sides), Thames St (both sides, z -140..105), Itchen St west of Tyne (both sides), Severn St (both sides, z -58..104/96) and one strip on the north side of the summit road. None on Tyne St, the Quay road, Wansbeck, Itchen east of Tyne or the North Civic Loop.",
+    "evidence": "src/sim/terrain.ts:585-615"
+  },
+  "buildings": {
+    "facadeBuildings": [
+      {
+        "index": 0,
+        "name": "Loan & Mercantile",
+        "x": -2,
+        "z": -24,
+        "width": 20,
+        "depth": 24,
+        "floors": 2,
+        "facing": "south",
+        "variant": "corinthian-temple",
+        "footprintRect_computed": {
+          "xMin": -12,
+          "xMax": 8,
+          "zMin": -36,
+          "zMax": -12
+        },
+        "heightToParapetTop_computed": 11.7,
+        "heightToRoofApex_computed": 13.32,
+        "fronts": "Harbour Street (north side)",
+        "frontFaceAt": {
+          "z": -12
+        },
+        "colliderBlock": "Harbour St North Arcade",
+        "file": "src/sim/oamaruWorld.ts:2504"
+      },
+      {
+        "index": 1,
+        "name": "Connell & Clowes",
+        "x": 22,
+        "z": -24,
+        "width": 24,
+        "depth": 24,
+        "floors": 3,
+        "facing": "south",
+        "variant": "grain-hoist",
+        "footprintRect_computed": {
+          "xMin": 10,
+          "xMax": 34,
+          "zMin": -36,
+          "zMax": -12
+        },
+        "heightToParapetTop_computed": 15.85,
+        "heightToRoofApex_computed": 17.47,
+        "fronts": "Harbour Street (north side)",
+        "frontFaceAt": {
+          "z": -12
+        },
+        "colliderBlock": "Harbour St North Arcade",
+        "file": "src/sim/oamaruWorld.ts:2516"
+      },
+      {
+        "index": 2,
+        "name": "A. H. Maude",
+        "x": 48,
+        "z": -24,
+        "width": 22,
+        "depth": 24,
+        "floors": 2,
+        "facing": "south",
+        "variant": "greek-revival",
+        "footprintRect_computed": {
+          "xMin": 37,
+          "xMax": 59,
+          "zMin": -36,
+          "zMax": -12
+        },
+        "heightToParapetTop_computed": 11.7,
+        "heightToRoofApex_computed": 13.32,
+        "fronts": "Harbour Street (north side)",
+        "frontFaceAt": {
+          "z": -12
+        },
+        "colliderBlock": "Harbour St North Arcade",
+        "file": "src/sim/oamaruWorld.ts:2529"
+      },
+      {
+        "index": 3,
+        "name": "Oamaru Harbour Board",
+        "x": 72,
+        "z": -24,
+        "width": 22,
+        "depth": 24,
+        "floors": 2,
+        "facing": "south",
+        "variant": "venetian-gothic",
+        "footprintRect_computed": {
+          "xMin": 61,
+          "xMax": 83,
+          "zMin": -36,
+          "zMax": -12
+        },
+        "heightToParapetTop_computed": 11.7,
+        "heightToRoofApex_computed": 13.32,
+        "fronts": "Harbour Street (north side)",
+        "frontFaceAt": {
+          "z": -12
+        },
+        "colliderBlock": "Harbour St North Arcade",
+        "file": "src/sim/oamaruWorld.ts:2540"
+      },
+      {
+        "index": 4,
+        "name": "Dalgety, Rattray & Co.",
+        "x": 0,
+        "z": 25,
+        "width": 22,
+        "depth": 26,
+        "floors": 2,
+        "facing": "north",
+        "variant": "greek-revival",
+        "footprintRect_computed": {
+          "xMin": -11,
+          "xMax": 11,
+          "zMin": 12,
+          "zMax": 38
+        },
+        "heightToParapetTop_computed": 11.7,
+        "heightToRoofApex_computed": 13.32,
+        "fronts": "Harbour Street (south side)",
+        "frontFaceAt": {
+          "z": 12
+        },
+        "colliderBlock": "Harbour St South Arcade",
+        "file": "src/sim/oamaruWorld.ts:2553"
+      },
+      {
+        "index": 5,
+        "name": "TIMBER & IRONMONGERY",
+        "x": 24,
+        "z": 25,
+        "width": 22,
+        "depth": 26,
+        "floors": 2,
+        "facing": "north",
+        "variant": "carriage-arch",
+        "footprintRect_computed": {
+          "xMin": 13,
+          "xMax": 35,
+          "zMin": 12,
+          "zMax": 38
+        },
+        "heightToParapetTop_computed": 11.7,
+        "heightToRoofApex_computed": 13.32,
+        "fronts": "Harbour Street (south side)",
+        "frontFaceAt": {
+          "z": 12
+        },
+        "colliderBlock": "Harbour St South Arcade",
+        "file": "src/sim/oamaruWorld.ts:2564"
+      },
+      {
+        "index": 6,
+        "name": "SEED & PRODUCE STORE",
+        "x": 49,
+        "z": 25,
+        "width": 24,
+        "depth": 26,
+        "floors": 3,
+        "facing": "north",
+        "variant": "grain-hoist",
+        "footprintRect_computed": {
+          "xMin": 37,
+          "xMax": 61,
+          "zMin": 12,
+          "zMax": 38
+        },
+        "heightToParapetTop_computed": 15.85,
+        "heightToRoofApex_computed": 17.47,
+        "fronts": "Harbour Street (south side)",
+        "frontFaceAt": {
+          "z": 12
+        },
+        "colliderBlock": "Harbour St South Arcade",
+        "file": "src/sim/oamaruWorld.ts:2576"
+      },
+      {
+        "index": 7,
+        "name": "PRIVATE HOTEL",
+        "x": 73,
+        "z": 25,
+        "width": 20,
+        "depth": 26,
+        "floors": 2,
+        "facing": "north",
+        "variant": "italianate-verandah",
+        "footprintRect_computed": {
+          "xMin": 63,
+          "xMax": 83,
+          "zMin": 12,
+          "zMax": 38
+        },
+        "heightToParapetTop_computed": 11.7,
+        "heightToRoofApex_computed": 13.32,
+        "fronts": "Harbour Street (south side)",
+        "frontFaceAt": {
+          "z": 12
+        },
+        "colliderBlock": "Harbour St South Arcade",
+        "file": "src/sim/oamaruWorld.ts:2587"
+      },
+      {
+        "index": 8,
+        "name": "Criterion Hotel",
+        "x": -48,
+        "z": 23,
+        "width": 23,
+        "depth": 22,
+        "floors": 3,
+        "facing": "north",
+        "variant": "italianate-verandah",
+        "footprintRect_computed": {
+          "xMin": -59.5,
+          "xMax": -36.5,
+          "zMin": 12,
+          "zMax": 34
+        },
+        "heightToParapetTop_computed": 16.07,
+        "heightToRoofApex_computed": 17.47,
+        "fronts": "Harbour Street (south side)",
+        "frontFaceAt": {
+          "z": 12
+        },
+        "colliderBlock": "Criterion & South-West Block",
+        "file": "src/sim/oamaruWorld.ts:2600"
+      },
+      {
+        "index": 9,
+        "name": "LIVERY & BAIT STABLES",
+        "x": -76,
+        "z": 24,
+        "width": 28,
+        "depth": 24,
+        "floors": 2,
+        "facing": "north",
+        "variant": "carriage-arch",
+        "footprintRect_computed": {
+          "xMin": -90,
+          "xMax": -62,
+          "zMin": 12,
+          "zMax": 36
+        },
+        "heightToParapetTop_computed": 11.7,
+        "heightToRoofApex_computed": 13.32,
+        "fronts": "Harbour Street (south side)",
+        "frontFaceAt": {
+          "z": 12
+        },
+        "colliderBlock": "Criterion & South-West Block",
+        "file": "src/sim/oamaruWorld.ts:2612"
+      },
+      {
+        "index": 10,
+        "name": "Union Bank of Australia",
+        "x": -49,
+        "z": -24,
+        "width": 24,
+        "depth": 24,
+        "floors": 2,
+        "facing": "south",
+        "variant": "greek-revival",
+        "footprintRect_computed": {
+          "xMin": -61,
+          "xMax": -37,
+          "zMin": -36,
+          "zMax": -12
+        },
+        "heightToParapetTop_computed": 11.7,
+        "heightToRoofApex_computed": 13.32,
+        "fronts": "Harbour Street (north side)",
+        "frontFaceAt": {
+          "z": -12
+        },
+        "colliderBlock": "North-West Whitestone Block",
+        "file": "src/sim/oamaruWorld.ts:2623"
+      },
+      {
+        "index": 11,
+        "name": "Bank of New South Wales",
+        "x": -82,
+        "z": -48,
+        "width": 20,
+        "depth": 22,
+        "floors": 2,
+        "facing": "west",
+        "variant": "portico-palazzo",
+        "footprintRect_computed": {
+          "xMin": -93,
+          "xMax": -71,
+          "zMin": -58,
+          "zMax": -38
+        },
+        "heightToParapetTop_computed": 11.7,
+        "heightToRoofApex_computed": 13.32,
+        "fronts": "Thames Street (east side)",
+        "frontFaceAt": {
+          "x": -93
+        },
+        "colliderBlock": "North-West Whitestone Block",
+        "file": "src/sim/oamaruWorld.ts:2636"
+      },
+      {
+        "index": 12,
+        "name": "Chief Post Office",
+        "x": -126,
+        "z": -20,
+        "width": 20,
+        "depth": 22,
+        "floors": 2,
+        "facing": "east",
+        "variant": "clocktower-civic",
+        "footprintRect_computed": {
+          "xMin": -137,
+          "xMax": -115,
+          "zMin": -30,
+          "zMax": -10
+        },
+        "heightToParapetTop_computed": 11.7,
+        "heightToRoofApex_computed": 13.32,
+        "fronts": "Thames Street (west side)",
+        "frontFaceAt": {
+          "x": -115
+        },
+        "colliderBlock": "Thames-Severn Civic Block",
+        "file": "src/sim/oamaruWorld.ts:2649",
+        "clockTowerSpireTop_computed": 21.46
+      },
+      {
+        "index": 13,
+        "name": "Oamaru Town Hall & Opera House",
+        "x": -126,
+        "z": 18,
+        "width": 22,
+        "depth": 24,
+        "floors": 3,
+        "facing": "east",
+        "variant": "corinthian-temple",
+        "footprintRect_computed": {
+          "xMin": -138,
+          "xMax": -114,
+          "zMin": 7,
+          "zMax": 29
+        },
+        "heightToParapetTop_computed": 16.07,
+        "heightToRoofApex_computed": 17.47,
+        "fronts": "Thames Street (west side)",
+        "frontFaceAt": {
+          "x": -114
+        },
+        "colliderBlock": "Thames-Severn Civic Block",
+        "file": "src/sim/oamaruWorld.ts:2661"
+      },
+      {
+        "index": 14,
+        "name": "Oamaru Courthouse",
+        "x": -128,
+        "z": 52,
+        "width": 20,
+        "depth": 24,
+        "floors": 2,
+        "facing": "west",
+        "variant": "portico-palazzo",
+        "footprintRect_computed": {
+          "xMin": -140,
+          "xMax": -116,
+          "zMin": 42,
+          "zMax": 62
+        },
+        "heightToParapetTop_computed": 11.7,
+        "heightToRoofApex_computed": 13.32,
+        "fronts": "Severn Street (east side)",
+        "frontFaceAt": {
+          "x": -140
+        },
+        "colliderBlock": "Thames-Severn Civic Block",
+        "file": "src/sim/oamaruWorld.ts:2673"
+      },
+      {
+        "index": 15,
+        "name": "Oamaru Athenaeum",
+        "x": -128,
+        "z": 84,
+        "width": 20,
+        "depth": 24,
+        "floors": 2,
+        "facing": "west",
+        "variant": "greek-revival",
+        "footprintRect_computed": {
+          "xMin": -140,
+          "xMax": -116,
+          "zMin": 74,
+          "zMax": 94
+        },
+        "heightToParapetTop_computed": 11.7,
+        "heightToRoofApex_computed": 13.32,
+        "fronts": "Severn Street (east side)",
+        "frontFaceAt": {
+          "x": -140
+        },
+        "colliderBlock": "Thames-Severn Civic Block",
+        "file": "src/sim/oamaruWorld.ts:2685"
+      },
+      {
+        "index": 16,
+        "name": "COASTAL RESIDENCE",
+        "x": 47,
+        "z": 92,
+        "width": 22,
+        "depth": 20,
+        "floors": 2,
+        "facing": "south",
+        "variant": "italianate-verandah",
+        "footprintRect_computed": {
+          "xMin": 36,
+          "xMax": 58,
+          "zMin": 82,
+          "zMax": 102
+        },
+        "heightToParapetTop_computed": 11.7,
+        "heightToRoofApex_computed": 13.32,
+        "fronts": "Wansbeck Street (north side, set back 8.8 m from the road edge at z 110.8)",
+        "frontFaceAt": {
+          "z": 102
+        },
+        "colliderBlock": "Harbour St South Block (Wansbeck side)",
+        "file": "src/sim/oamaruWorld.ts:2697"
+      },
+      {
+        "index": 17,
+        "name": "WOOL & SKIN STORE",
+        "x": -54,
+        "z": 92,
+        "width": 22,
+        "depth": 20,
+        "floors": 2,
+        "facing": "south",
+        "variant": "greek-revival",
+        "footprintRect_computed": {
+          "xMin": -65,
+          "xMax": -43,
+          "zMin": 82,
+          "zMax": 102
+        },
+        "heightToParapetTop_computed": 11.7,
+        "heightToRoofApex_computed": 13.32,
+        "fronts": "Wansbeck Street (north side, set back 8.8 m from the road edge at z 110.8)",
+        "frontFaceAt": {
+          "z": 102
+        },
+        "colliderBlock": "Criterion & South-West Block (Wansbeck side)",
+        "file": "src/sim/oamaruWorld.ts:2709"
+      },
+      {
+        "index": 18,
+        "name": "FELLMONGERY & WOOL",
+        "x": -76,
+        "z": -24,
+        "width": 24,
+        "depth": 22,
+        "floors": 2,
+        "facing": "south",
+        "variant": "italianate-verandah",
+        "footprintRect_computed": {
+          "xMin": -88,
+          "xMax": -64,
+          "zMin": -35,
+          "zMax": -13
+        },
+        "heightToParapetTop_computed": 11.7,
+        "heightToRoofApex_computed": 13.32,
+        "fronts": "Harbour Street (north side)",
+        "frontFaceAt": {
+          "z": -13
+        },
+        "colliderBlock": "North-West Whitestone Block",
+        "file": "src/sim/oamaruWorld.ts:2721"
+      },
+      {
+        "index": 19,
+        "name": "Bank of New Zealand",
+        "x": -52,
+        "z": -48,
+        "width": 24,
+        "depth": 20,
+        "floors": 2,
+        "facing": "north",
+        "variant": "greek-revival",
+        "footprintRect_computed": {
+          "xMin": -64,
+          "xMax": -40,
+          "zMin": -58,
+          "zMax": -38
+        },
+        "heightToParapetTop_computed": 11.7,
+        "heightToRoofApex_computed": 13.32,
+        "fronts": "Itchen Street (south side)",
+        "frontFaceAt": {
+          "z": -58
+        },
+        "colliderBlock": "North-West Whitestone Block",
+        "file": "src/sim/oamaruWorld.ts:2733"
+      },
+      {
+        "index": 20,
+        "name": "IRON FOUNDRY & FORGE",
+        "x": -2,
+        "z": -47,
+        "width": 20,
+        "depth": 20,
+        "floors": 2,
+        "facing": "north",
+        "variant": "carriage-arch",
+        "footprintRect_computed": {
+          "xMin": -12,
+          "xMax": 8,
+          "zMin": -57,
+          "zMax": -37
+        },
+        "heightToParapetTop_computed": 11.7,
+        "heightToRoofApex_computed": 13.32,
+        "fronts": "Itchen Street (south side)",
+        "frontFaceAt": {
+          "z": -57
+        },
+        "colliderBlock": "Harbour St North Arcade (Itchen side)",
+        "file": "src/sim/oamaruWorld.ts:2744"
+      },
+      {
+        "index": 21,
+        "name": "National Bank",
+        "x": -82,
+        "z": 55,
+        "width": 24,
+        "depth": 20,
+        "floors": 2,
+        "facing": "west",
+        "variant": "venetian-gothic",
+        "footprintRect_computed": {
+          "xMin": -92,
+          "xMax": -72,
+          "zMin": 43,
+          "zMax": 67
+        },
+        "heightToParapetTop_computed": 11.7,
+        "heightToRoofApex_computed": 13.32,
+        "fronts": "Thames Street (east side)",
+        "frontFaceAt": {
+          "x": -92
+        },
+        "colliderBlock": "Criterion & South-West Block",
+        "file": "src/sim/oamaruWorld.ts:2756"
+      },
+      {
+        "index": 22,
+        "name": "Queen’s Hotel",
+        "x": -82,
+        "z": 87,
+        "width": 22,
+        "depth": 20,
+        "floors": 2,
+        "facing": "west",
+        "variant": "italianate-verandah",
+        "footprintRect_computed": {
+          "xMin": -92,
+          "xMax": -72,
+          "zMin": 76,
+          "zMax": 98
+        },
+        "heightToParapetTop_computed": 11.7,
+        "heightToRoofApex_computed": 13.32,
+        "fronts": "Thames Street (east side)",
+        "frontFaceAt": {
+          "x": -92
+        },
+        "colliderBlock": "Criterion & South-West Block",
+        "file": "src/sim/oamaruWorld.ts:2768"
+      },
+      {
+        "index": 23,
+        "name": "Oamaru Mail",
+        "x": -47,
+        "z": 56,
+        "width": 24,
+        "depth": 20,
+        "floors": 2,
+        "facing": "east",
+        "variant": "grain-hoist",
+        "footprintRect_computed": {
+          "xMin": -57,
+          "xMax": -37,
+          "zMin": 44,
+          "zMax": 68
+        },
+        "heightToParapetTop_computed": 11.7,
+        "heightToRoofApex_computed": 13.32,
+        "fronts": "Tyne Street (west side)",
+        "frontFaceAt": {
+          "x": -37
+        },
+        "colliderBlock": "Criterion & South-West Block",
+        "file": "src/sim/oamaruWorld.ts:2780"
+      },
+      {
+        "index": 24,
+        "name": "Neill Brothers",
+        "x": 0,
+        "z": 56,
+        "width": 24,
+        "depth": 20,
+        "floors": 2,
+        "facing": "west",
+        "variant": "corinthian-temple",
+        "footprintRect_computed": {
+          "xMin": -10,
+          "xMax": 10,
+          "zMin": 44,
+          "zMax": 68
+        },
+        "heightToParapetTop_computed": 11.7,
+        "heightToRoofApex_computed": 13.32,
+        "fronts": "Tyne Street (east side)",
+        "frontFaceAt": {
+          "x": -10
+        },
+        "colliderBlock": "Harbour St South Block",
+        "file": "src/sim/oamaruWorld.ts:2791"
+      },
+      {
+        "index": 25,
+        "name": "CUSTOMS BOND STORE",
+        "x": 73,
+        "z": 56,
+        "width": 22,
+        "depth": 20,
+        "floors": 2,
+        "facing": "east",
+        "variant": "grain-hoist",
+        "footprintRect_computed": {
+          "xMin": 63,
+          "xMax": 83,
+          "zMin": 45,
+          "zMax": 67
+        },
+        "heightToParapetTop_computed": 11.7,
+        "heightToRoofApex_computed": 13.32,
+        "fronts": "Quay road (west side)",
+        "frontFaceAt": {
+          "x": 83
+        },
+        "colliderBlock": "Harbour St South Block",
+        "file": "src/sim/oamaruWorld.ts:2803"
+      },
+      {
+        "index": 26,
+        "name": "SAILORS' READING ROOM",
+        "x": 73,
+        "z": 84,
+        "width": 20,
+        "depth": 20,
+        "floors": 2,
+        "facing": "east",
+        "variant": "greek-revival",
+        "footprintRect_computed": {
+          "xMin": 63,
+          "xMax": 83,
+          "zMin": 74,
+          "zMax": 94
+        },
+        "heightToParapetTop_computed": 11.7,
+        "heightToRoofApex_computed": 13.32,
+        "fronts": "Quay road (west side)",
+        "frontFaceAt": {
+          "x": 83
+        },
+        "colliderBlock": "Harbour St South Block",
+        "file": "src/sim/oamaruWorld.ts:2815"
+      },
+      {
+        "index": 27,
+        "name": "Star & Garter",
+        "x": -127,
+        "z": -48,
+        "width": 20,
+        "depth": 20,
+        "floors": 2,
+        "facing": "north",
+        "variant": "greek-revival",
+        "footprintRect_computed": {
+          "xMin": -137,
+          "xMax": -117,
+          "zMin": -58,
+          "zMax": -38
+        },
+        "heightToParapetTop_computed": 11.7,
+        "heightToRoofApex_computed": 13.32,
+        "fronts": "Itchen Street (south side)",
+        "frontFaceAt": {
+          "z": -58
+        },
+        "colliderBlock": "Thames-Severn Civic Block",
+        "file": "src/sim/oamaruWorld.ts:2826"
+      },
+      {
+        "index": 28,
+        "name": "J. G. Flett",
+        "x": -78,
+        "z": -89,
+        "width": 24,
+        "depth": 20,
+        "floors": 2,
+        "facing": "south",
+        "variant": "greek-revival",
+        "footprintRect_computed": {
+          "xMin": -90,
+          "xMax": -66,
+          "zMin": -99,
+          "zMax": -79
+        },
+        "heightToParapetTop_computed": 11.7,
+        "heightToRoofApex_computed": 13.32,
+        "fronts": "Itchen Street (north side)",
+        "frontFaceAt": {
+          "z": -79
+        },
+        "colliderBlock": "Itchen North-West Terrace",
+        "file": "src/sim/oamaruWorld.ts:2839"
+      },
+      {
+        "index": 29,
+        "name": "FLOUR & GRAIN DEPOT",
+        "x": -50,
+        "z": -89,
+        "width": 24,
+        "depth": 20,
+        "floors": 2,
+        "facing": "south",
+        "variant": "venetian-gothic",
+        "footprintRect_computed": {
+          "xMin": -62,
+          "xMax": -38,
+          "zMin": -99,
+          "zMax": -79
+        },
+        "heightToParapetTop_computed": 11.7,
+        "heightToRoofApex_computed": 13.32,
+        "fronts": "Itchen Street (north side)",
+        "frontFaceAt": {
+          "z": -79
+        },
+        "colliderBlock": "Itchen North-West Terrace",
+        "file": "src/sim/oamaruWorld.ts:2850"
+      },
+      {
+        "index": 30,
+        "name": "CHAMBERS & OFFICES",
+        "x": 14,
+        "z": -89,
+        "width": 24,
+        "depth": 20,
+        "floors": 2,
+        "facing": "south",
+        "variant": "portico-palazzo",
+        "footprintRect_computed": {
+          "xMin": 2,
+          "xMax": 26,
+          "zMin": -99,
+          "zMax": -79
+        },
+        "heightToParapetTop_computed": 11.7,
+        "heightToRoofApex_computed": 13.32,
+        "fronts": "Itchen Street (north side)",
+        "frontFaceAt": {
+          "z": -79
+        },
+        "colliderBlock": "Itchen North-East Terrace",
+        "file": "src/sim/oamaruWorld.ts:2862"
+      },
+      {
+        "index": 31,
+        "name": "N.Z. Elevator Company",
+        "x": 44,
+        "z": -89,
+        "width": 24,
+        "depth": 20,
+        "floors": 3,
+        "facing": "south",
+        "variant": "grain-hoist",
+        "footprintRect_computed": {
+          "xMin": 32,
+          "xMax": 56,
+          "zMin": -99,
+          "zMax": -79
+        },
+        "heightToParapetTop_computed": 15.85,
+        "heightToRoofApex_computed": 17.47,
+        "fronts": "Itchen Street (north side)",
+        "frontFaceAt": {
+          "z": -79
+        },
+        "colliderBlock": "Itchen North-East Terrace",
+        "file": "src/sim/oamaruWorld.ts:2874"
+      },
+      {
+        "index": 32,
+        "name": "STONE RESIDENCE",
+        "x": -173,
+        "z": -30,
+        "width": 22,
+        "depth": 20,
+        "floors": 2,
+        "facing": "east",
+        "variant": "italianate-verandah",
+        "footprintRect_computed": {
+          "xMin": -183,
+          "xMax": -163,
+          "zMin": -41,
+          "zMax": -19
+        },
+        "heightToParapetTop_computed": 11.7,
+        "heightToRoofApex_computed": 13.32,
+        "fronts": "Severn Street (west side)",
+        "frontFaceAt": {
+          "x": -163
+        },
+        "colliderBlock": "Severn St West Terrace",
+        "file": "src/sim/oamaruWorld.ts:2886"
+      },
+      {
+        "index": 33,
+        "name": "STONE HALL",
+        "x": -173,
+        "z": 18,
+        "width": 24,
+        "depth": 20,
+        "floors": 2,
+        "facing": "east",
+        "variant": "corinthian-temple",
+        "footprintRect_computed": {
+          "xMin": -183,
+          "xMax": -163,
+          "zMin": 6,
+          "zMax": 30
+        },
+        "heightToParapetTop_computed": 11.7,
+        "heightToRoofApex_computed": 13.32,
+        "fronts": "Severn Street (west side)",
+        "frontFaceAt": {
+          "x": -163
+        },
+        "colliderBlock": "Severn St West Terrace",
+        "file": "src/sim/oamaruWorld.ts:2898"
+      },
+      {
+        "index": 34,
+        "name": "SPORTS PAVILION",
+        "x": -173,
+        "z": 64,
+        "width": 24,
+        "depth": 20,
+        "floors": 2,
+        "facing": "east",
+        "variant": "greek-revival",
+        "footprintRect_computed": {
+          "xMin": -183,
+          "xMax": -163,
+          "zMin": 52,
+          "zMax": 76
+        },
+        "heightToParapetTop_computed": 11.7,
+        "heightToRoofApex_computed": 13.32,
+        "fronts": "Severn Street (west side)",
+        "frontFaceAt": {
+          "x": -163
+        },
+        "colliderBlock": "Severn St West Terrace",
+        "file": "src/sim/oamaruWorld.ts:2910"
+      },
+      {
+        "index": 35,
+        "name": "STEAM FLOUR MILL",
+        "x": -77,
+        "z": -124,
+        "width": 26,
+        "depth": 22,
+        "floors": 3,
+        "facing": "west",
+        "variant": "grain-hoist",
+        "footprintRect_computed": {
+          "xMin": -88,
+          "xMax": -66,
+          "zMin": -137,
+          "zMax": -111
+        },
+        "heightToParapetTop_computed": 15.85,
+        "heightToRoofApex_computed": 17.47,
+        "fronts": "Thames Street north (east side)",
+        "frontFaceAt": {
+          "x": -88
+        },
+        "colliderBlock": "Steam Flour Mill",
+        "file": "src/sim/oamaruWorld.ts:2921"
+      }
+    ],
+    "facadeCount": 36,
+    "facadeBoundingRect_computed": {
+      "xMin": -183,
+      "xMax": 83,
+      "zMin": -137,
+      "zMax": 102
+    },
+    "heightRule": "floor 4.15 m; wall top = floors x 4.15 + 1.76 (10.06 m for 2 floors, 14.21 m for 3); cornice +0.62; parapet 1.02 (1.24 Criterion and Opera House); hipped roof cone 2.75 high centred at wall top + 1.88. Chief Post Office clock tower: 4.6 m square, spire top about 21.5 m.",
+    "footprintRule": "w is the street frontage, d the depth; for facing east/west the footprint is d (east-west) by w (north-south). Verandahs add 3.3-3.35 m in front where present.",
+    "veranda_shopfronts": [
+      {
+        "id": "E1a",
+        "name": "N. M. Hood",
+        "trade": "Tailor",
+        "side": "east side of Thames Street",
+        "frontWallX": -92,
+        "bodyRect_computed": {
+          "xMin": -92,
+          "xMax": -88.4,
+          "zMin": -36,
+          "zMax": -25
+        },
+        "x_computed": -90.2,
+        "z_computed": -30.5,
+        "width": 11,
+        "depth": 3.6,
+        "parapetTopM": 5.1,
+        "roofM": 4.7,
+        "verandaReachesX_computed": -96.46,
+        "fronts": "Thames Street",
+        "file": "src/sim/shopfrontPlan.ts:82-92 (SHOPFRONT_SLOTS), :95-105 (SHOP_OCCUPANTS)"
+      },
+      {
+        "id": "E1b",
+        "name": "J. M'Diarmid",
+        "trade": "Boot Manufacturer",
+        "side": "east side of Thames Street",
+        "frontWallX": -92,
+        "bodyRect_computed": {
+          "xMin": -92,
+          "xMax": -88.4,
+          "zMin": -25,
+          "zMax": -14
+        },
+        "x_computed": -90.2,
+        "z_computed": -19.5,
+        "width": 11,
+        "depth": 3.6,
+        "parapetTopM": 5.1,
+        "roofM": 4.7,
+        "verandaReachesX_computed": -96.46,
+        "fronts": "Thames Street",
+        "file": "src/sim/shopfrontPlan.ts:82-92 (SHOPFRONT_SLOTS), :95-105 (SHOP_OCCUPANTS)"
+      },
+      {
+        "id": "E2",
+        "name": "Thorne's",
+        "trade": "Confectioner",
+        "side": "east side of Thames Street",
+        "frontWallX": -92,
+        "bodyRect_computed": {
+          "xMin": -92,
+          "xMax": -84,
+          "zMin": 36.5,
+          "zMax": 42.5
+        },
+        "x_computed": -88,
+        "z_computed": 39.5,
+        "width": 6,
+        "depth": 8,
+        "parapetTopM": 5.1,
+        "roofM": 4.7,
+        "verandaReachesX_computed": -96.46,
+        "fronts": "Thames Street",
+        "file": "src/sim/shopfrontPlan.ts:82-92 (SHOPFRONT_SLOTS), :95-105 (SHOP_OCCUPANTS)"
+      },
+      {
+        "id": "E3",
+        "name": "F. G. Marshall",
+        "trade": "Jeweller",
+        "side": "east side of Thames Street",
+        "frontWallX": -92,
+        "bodyRect_computed": {
+          "xMin": -92,
+          "xMax": -84,
+          "zMin": 67.5,
+          "zMax": 75.5
+        },
+        "x_computed": -88,
+        "z_computed": 71.5,
+        "width": 8,
+        "depth": 8,
+        "parapetTopM": 5.1,
+        "roofM": 4.7,
+        "verandaReachesX_computed": -96.46,
+        "fronts": "Thames Street",
+        "file": "src/sim/shopfrontPlan.ts:82-92 (SHOPFRONT_SLOTS), :95-105 (SHOP_OCCUPANTS)"
+      },
+      {
+        "id": "E4",
+        "name": "Perks'",
+        "trade": "Fishmonger",
+        "side": "east side of Thames Street",
+        "frontWallX": -92,
+        "bodyRect_computed": {
+          "xMin": -92,
+          "xMax": -84,
+          "zMin": 98.5,
+          "zMax": 105
+        },
+        "x_computed": -88,
+        "z_computed": 101.75,
+        "width": 6.5,
+        "depth": 8,
+        "parapetTopM": 5.1,
+        "roofM": 4.7,
+        "verandaReachesX_computed": -96.46,
+        "fronts": "Thames Street",
+        "file": "src/sim/shopfrontPlan.ts:82-92 (SHOPFRONT_SLOTS), :95-105 (SHOP_OCCUPANTS)"
+      },
+      {
+        "id": "W1",
+        "name": "W. A. Dimick",
+        "trade": "Saddlery and Horse Covers",
+        "side": "west side of Thames Street",
+        "frontWallX": -115,
+        "bodyRect_computed": {
+          "xMin": -123,
+          "xMax": -115,
+          "zMin": -37.5,
+          "zMax": -30.5
+        },
+        "x_computed": -119,
+        "z_computed": -34,
+        "width": 7,
+        "depth": 8,
+        "parapetTopM": 5.1,
+        "roofM": 4.7,
+        "verandaReachesX_computed": -111.54,
+        "fronts": "Thames Street",
+        "file": "src/sim/shopfrontPlan.ts:82-92 (SHOPFRONT_SLOTS), :95-105 (SHOP_OCCUPANTS)"
+      },
+      {
+        "id": "W2",
+        "name": "Opera Hairdressing Saloon",
+        "trade": "Tonsorial Artist",
+        "side": "west side of Thames Street",
+        "frontWallX": -115,
+        "bodyRect_computed": {
+          "xMin": -123,
+          "xMax": -115,
+          "zMin": 30.8,
+          "zMax": 41.5
+        },
+        "x_computed": -119,
+        "z_computed": 36.15,
+        "width": 10.7,
+        "depth": 8,
+        "parapetTopM": 5.1,
+        "roofM": 4.7,
+        "verandaReachesX_computed": -111.54,
+        "fronts": "Thames Street",
+        "file": "src/sim/shopfrontPlan.ts:82-92 (SHOPFRONT_SLOTS), :95-105 (SHOP_OCCUPANTS)"
+      },
+      {
+        "id": "W3",
+        "name": "D. Simpson's",
+        "trade": "Furniture, Toys, Prams",
+        "side": "west side of Thames Street",
+        "frontWallX": -115,
+        "bodyRect_computed": {
+          "xMin": -123,
+          "xMax": -115,
+          "zMin": 62.5,
+          "zMax": 71.2
+        },
+        "x_computed": -119,
+        "z_computed": 66.85,
+        "width": 8.7,
+        "depth": 8,
+        "parapetTopM": 5.1,
+        "roofM": 4.7,
+        "verandaReachesX_computed": -111.54,
+        "fronts": "Thames Street",
+        "file": "src/sim/shopfrontPlan.ts:82-92 (SHOPFRONT_SLOTS), :95-105 (SHOP_OCCUPANTS)"
+      },
+      {
+        "id": "W4",
+        "name": "M'Kenzie's",
+        "trade": "Cycles",
+        "side": "west side of Thames Street",
+        "frontWallX": -115,
+        "bodyRect_computed": {
+          "xMin": -123,
+          "xMax": -115,
+          "zMin": 94.5,
+          "zMax": 104.8
+        },
+        "x_computed": -119,
+        "z_computed": 99.65,
+        "width": 10.3,
+        "depth": 8,
+        "parapetTopM": 5.1,
+        "roofM": 4.7,
+        "verandaReachesX_computed": -111.54,
+        "fronts": "Thames Street",
+        "file": "src/sim/shopfrontPlan.ts:82-92 (SHOPFRONT_SLOTS), :95-105 (SHOP_OCCUPANTS)"
+      }
+    ],
+    "shopfrontCount": 9,
+    "otherStructures": [
+      {
+        "name": "Cape Wanbrow Signal Hut",
+        "x": 42,
+        "z": 174,
+        "width": 4.6,
+        "depth": 4,
+        "height": "2.75 wall + 1.35 gable",
+        "yawRad": 2.76,
+        "fronts": "north side of the summit road, 14.8 m back",
+        "file": "src/sim/oamaruWorld.ts:4085-4189"
+      },
+      {
+        "name": "Cape Wanbrow Flag Shed",
+        "x": 34.5,
+        "z": 173.5,
+        "width": 3.2,
+        "depth": 2.5,
+        "height": "2.15 wall + 0.95 gable",
+        "file": "src/sim/oamaruWorld.ts:4192-4236"
+      },
+      {
+        "name": "Cape Wanbrow Signal Flagstaff",
+        "x": 48.5,
+        "z": 173.2,
+        "width": 1.5,
+        "depth": 1.5,
+        "height": 12.05,
+        "file": "src/sim/oamaruWorld.ts:4239-4309"
+      },
+      {
+        "name": "Signal Station notice board",
+        "x": 42,
+        "z": 179.2,
+        "width": 2.1,
+        "depth": 0.08,
+        "height": 1.81,
+        "file": "src/sim/oamaruWorld.ts:4312-4335"
+      },
+      {
+        "name": "Crossing keeper's hut",
+        "x": -92.6,
+        "z": -108.7,
+        "width": 1.9,
+        "depth": 1.9,
+        "fronts": "east side of Thames St, just north of the main line",
+        "file": "src/sim/oamaruWorld.ts:1346-1360; src/sim/railway.ts:82"
+      },
+      {
+        "name": "Troopers' Memorial",
+        "x": -104,
+        "z": -134,
+        "width": 4.8,
+        "depth": 4.8,
+        "height": "12 x 0.75 = 9 m as drawn",
+        "fronts": "middle of Thames St",
+        "file": "src/sim/oamaruWorld.ts:1362-1380; src/sim/troopersMemorial.ts:16-28"
+      },
+      {
+        "name": "Start / Finish banner arch",
+        "x": -56,
+        "z": 0,
+        "width": 0.28,
+        "depth": 15.6,
+        "height": 6.2,
+        "note": "posts at z -7.5 and 7.5; bunting at x -58.8 and -51.2",
+        "file": "src/sim/oamaruWorld.ts:907-1039"
+      },
+      {
+        "name": "Arthur's radiator standpipe and trough",
+        "x": -41.5,
+        "z": -7.9,
+        "width": 1.34,
+        "depth": 1.28,
+        "height": 1.4,
+        "fronts": "Harbour St north kerb",
+        "file": "src/sim/oamaruWorld.ts:3969-4036; src/sim/terrain.ts:30-36"
+      },
+      {
+        "name": "Siding buffer stop west",
+        "x": 13.6,
+        "z": -52,
+        "file": "src/sim/oamaruWorld.ts:1384-1429"
+      },
+      {
+        "name": "Sumpter Wharf buffer stop",
+        "x": 164.6,
+        "z": -3,
+        "file": "src/sim/oamaruWorld.ts:1384-1429"
+      }
+    ],
+    "colliderBlocks": [
+      {
+        "label": "North-West Whitestone Block",
+        "minX": -94,
+        "maxX": -36,
+        "minZ": -58,
+        "maxZ": -11,
+        "widthEW": 58,
+        "depthNS": 47
+      },
+      {
+        "label": "Harbour St North Arcade",
+        "minX": -12,
+        "maxX": 84,
+        "minZ": -58,
+        "maxZ": -11,
+        "widthEW": 96,
+        "depthNS": 47
+      },
+      {
+        "label": "Criterion & South-West Block",
+        "minX": -94,
+        "maxX": -36,
+        "minZ": 11,
+        "maxZ": 106,
+        "widthEW": 58,
+        "depthNS": 95
+      },
+      {
+        "label": "Harbour St South Block",
+        "minX": -12,
+        "maxX": 84,
+        "minZ": 11,
+        "maxZ": 106,
+        "widthEW": 96,
+        "depthNS": 95
+      },
+      {
+        "label": "Thames–Severn Civic Block",
+        "minX": -142,
+        "maxX": -114,
+        "minZ": -58,
+        "maxZ": 106,
+        "widthEW": 28,
+        "depthNS": 164
+      },
+      {
+        "label": "Itchen North-West Terrace",
+        "minX": -94,
+        "maxX": -36,
+        "minZ": -102,
+        "maxZ": -77,
+        "widthEW": 58,
+        "depthNS": 25
+      },
+      {
+        "label": "Itchen North-East Terrace",
+        "minX": -12,
+        "maxX": 84,
+        "minZ": -102,
+        "maxZ": -77,
+        "widthEW": 96,
+        "depthNS": 25
+      },
+      {
+        "label": "Severn St West Terrace",
+        "minX": -186,
+        "maxX": -161,
+        "minZ": -58,
+        "maxZ": 96,
+        "widthEW": 25,
+        "depthNS": 154
+      },
+      {
+        "label": "Steam Flour Mill",
+        "minX": -92,
+        "maxX": -62,
+        "minZ": -136,
+        "maxZ": -112,
+        "widthEW": 30,
+        "depthNS": 24
+      },
+      {
+        "label": "Cape Wanbrow Signal Station Compound",
+        "minX": 28,
+        "maxX": 56,
+        "minZ": 162,
+        "maxZ": 186,
+        "widthEW": 28,
+        "depthNS": 24
+      }
+    ],
+    "totals": {
+      "facadeBuildings": 36,
+      "shopfronts": 9,
+      "smallBuildings": 3,
+      "note": "36 stone buildings + 9 single-storey Thames St shopfronts + signal hut, flag shed and keeper's hut = 48 roofed structures in the whole world. No church, school, station, houses or sheds otherwise."
+    },
+    "generatedBy": "One literal table (buildings: BuildingSpec[], oamaruWorld.ts:2502-2934) drawn by buildHistoricalFacade(); no loop generates buildings. Shopfronts from SHOPFRONT_SLOTS.",
+    "mismatches": [
+      "Steam Flour Mill: drawn footprint x -88..-66, z -137..-111 (facing west, w 26, d 22); its collider is x -92..-62, z -136..-112.",
+      "COASTAL RESIDENCE and WOOL & SKIN STORE face south to Wansbeck with their fronts at z 102, 8.8 m short of the road edge (z 110.8); the block collider ends at z 106.",
+      "The blocks have large empty interiors: e.g. Harbour St South Block (x -12..84, z 11..106) holds 8 buildings around its rim and nothing between z 38 and 46 or behind them."
+    ]
+  },
+  "landmarks": {
+    "plaques": [
+      {
+        "id": "criterion-hotel",
+        "name": "Criterion Hotel",
+        "x": -48,
+        "z": 23
+      },
+      {
+        "id": "loan-mercantile",
+        "name": "NZ Loan & Mercantile Agency",
+        "x": -2,
+        "z": -24
+      },
+      {
+        "id": "connell-clowes",
+        "name": "Connell & Clowes",
+        "x": 22,
+        "z": -24
+      },
+      {
+        "id": "harbour-board",
+        "name": "Oamaru Harbour Board Offices",
+        "x": 72,
+        "z": -24
+      },
+      {
+        "id": "bank-of-nsw",
+        "name": "Bank of New South Wales",
+        "x": -82,
+        "z": -48
+      },
+      {
+        "id": "chief-post-office",
+        "name": "Oamaru Chief Post Office",
+        "x": -126,
+        "z": -20
+      },
+      {
+        "id": "oamaru-opera-house",
+        "name": "Oamaru Town Hall and Opera House",
+        "x": -126,
+        "z": 18
+      },
+      {
+        "id": "oamaru-courthouse",
+        "name": "Oamaru Courthouse",
+        "x": -128,
+        "z": 52
+      },
+      {
+        "id": "bank-of-nz",
+        "name": "Bank of New Zealand",
+        "x": -52,
+        "z": -48
+      },
+      {
+        "id": "union-bank",
+        "name": "Union Bank of Australia",
+        "x": -49,
+        "z": -24
+      },
+      {
+        "id": "seed-produce-store",
+        "name": "Seed & Produce Store",
+        "x": 49,
+        "z": 25
+      },
+      {
+        "id": "timber-ironmongery",
+        "name": "Timber & Ironmongery",
+        "x": 24,
+        "z": 25
+      },
+      {
+        "id": "private-hotel",
+        "name": "Private Hotel",
+        "x": 73,
+        "z": 25
+      },
+      {
+        "id": "fellmongery-wool",
+        "name": "Fellmongery & Wool Store",
+        "x": -76,
+        "z": -24
+      },
+      {
+        "id": "star-garter-inn",
+        "name": "Star & Garter",
+        "x": -127,
+        "z": -48
+      },
+      {
+        "id": "chambers-offices",
+        "name": "Chambers & Offices",
+        "x": 14,
+        "z": -89
+      },
+      {
+        "id": "stone-hall",
+        "name": "Stone Hall",
+        "x": -173,
+        "z": 18
+      },
+      {
+        "id": "customs-bond-store",
+        "name": "Customs Bond Store",
+        "x": 73,
+        "z": 56
+      },
+      {
+        "id": "cape-wanbrow-lookout",
+        "name": "Cape Wanbrow Signal Station",
+        "x": 42,
+        "z": 174
+      },
+      {
+        "id": "steam-flour-mill",
+        "name": "Steam Flour Mill",
+        "x": -77,
+        "z": -124
+      },
+      {
+        "id": "thames-level-crossing",
+        "name": "Thames Street Level Crossing",
+        "x": -92.6,
+        "z": -108.7
+      },
+      {
+        "id": "troopers-memorial",
+        "name": "Troopers' Memorial",
+        "x": -104,
+        "z": -134
+      }
+    ],
+    "plaqueCount": 22,
+    "plaqueNote": "OAMARU_HISTORICAL_BUILDINGS has 22 entries (AGENTS.md says 20). Each also has approachX/approachZ/approachYaw on the nearest street. src/sim/historicalBuildings.ts:4-445.",
+    "mapLandmarks": [
+      {
+        "id": "harbour-st",
+        "name": "Harbour Street",
+        "x": 24,
+        "z": 0,
+        "radius": 26
+      },
+      {
+        "id": "criterion",
+        "name": "Criterion Hotel",
+        "x": -48,
+        "z": 14,
+        "radius": 20
+      },
+      {
+        "id": "connell-clowes",
+        "name": "Connell & Clowes",
+        "x": 22,
+        "z": -8,
+        "radius": 18
+      },
+      {
+        "id": "harbour-board",
+        "name": "Oamaru Harbour Board",
+        "x": 82,
+        "z": -4,
+        "radius": 20
+      },
+      {
+        "id": "wanbrow-grade",
+        "name": "Cape Wanbrow Hill Climb",
+        "x": 95,
+        "z": 150,
+        "radius": 34
+      },
+      {
+        "id": "wanbrow-lookout",
+        "name": "Cape Wanbrow Signal Station",
+        "x": 20,
+        "z": 196,
+        "radius": 40
+      },
+      {
+        "id": "wansbeck-ridge",
+        "name": "Wanbrow Coastal Terrace",
+        "x": -24,
+        "z": 118,
+        "radius": 34
+      },
+      {
+        "id": "severn-courthouse",
+        "name": "Severn St & Oamaru Courthouse",
+        "x": -152,
+        "z": 20,
+        "radius": 34
+      },
+      {
+        "id": "bank-of-nsw",
+        "name": "Bank of New South Wales",
+        "x": -104,
+        "z": -48,
+        "radius": 22
+      },
+      {
+        "id": "thames-north-speed-trap",
+        "name": "Thames North Speed Trap",
+        "x": -104,
+        "z": -120,
+        "radius": 28
+      },
+      {
+        "id": "troopers-memorial",
+        "name": "Troopers' Memorial",
+        "x": -104,
+        "z": -134,
+        "radius": 12
+      }
+    ],
+    "mapLandmarksEvidence": "src/sim/terrain.ts:75-164 (OAMARU_LANDMARKS)",
+    "points": {
+      "radiatorStandpipe": {
+        "x": -41.5,
+        "z": -7.9
+      },
+      "speedTrap": {
+        "x": -104,
+        "z": -117,
+        "radius": 15,
+        "limitMph": 22,
+        "constable": {
+          "x": -96.2,
+          "z": -117
+        }
+      },
+      "keeperRest": {
+        "x": -94.9,
+        "z": -107.4
+      },
+      "keeperPost": {
+        "x": -96.9,
+        "z": -107.4
+      },
+      "evidence": "src/sim/terrain.ts:30-46; src/sim/railway.ts:82-85"
+    }
+  },
+  "railway": {
+    "mainLine": {
+      "segments": [
+        {
+          "kind": "line",
+          "from": {
+            "x": 30,
+            "z": -198
+          },
+          "to": {
+            "x": 75,
+            "z": -198
+          }
+        },
+        {
+          "kind": "arc",
+          "centre": {
+            "x": 75,
+            "z": -178
+          },
+          "r": 20,
+          "to": {
+            "x": 95,
+            "z": -178
+          }
+        },
+        {
+          "kind": "line",
+          "from": {
+            "x": 95,
+            "z": -178
+          },
+          "to": {
+            "x": 95,
+            "z": -129
+          },
+          "note": "along the reclaimed land by the seawall"
+        },
+        {
+          "kind": "arc",
+          "centre": {
+            "x": 70,
+            "z": -129
+          },
+          "r": 25,
+          "to": {
+            "x": 70,
+            "z": -104
+          }
+        },
+        {
+          "kind": "line",
+          "from": {
+            "x": 70,
+            "z": -104
+          },
+          "to": {
+            "x": -196,
+            "z": -104
+          },
+          "note": "behind the Itchen terrace; level crossings at Thames (x -104) and Severn (x -152)"
+        },
+        {
+          "kind": "arc",
+          "centre": {
+            "x": -196,
+            "z": -74
+          },
+          "r": 30,
+          "to": {
+            "x": -226,
+            "z": -74
+          }
+        },
+        {
+          "kind": "line",
+          "from": {
+            "x": -226,
+            "z": -74
+          },
+          "to": {
+            "x": -226,
+            "z": -20
+          }
+        }
+      ],
+      "lengthM_computed": 531.81,
+      "ends": "north-east end (30, -198) \"station side\", 26 m outside the north edge; west end (-226, -20), 36 m outside the west edge. Both ends are just track stopping on the grass, each screened by a macrocarpa shelter belt. No station, platform, signal, shed or yard is built.",
+      "evidence": "src/sim/railway.ts:20-33"
+    },
+    "harbourLink": {
+      "from": {
+        "x": 95,
+        "z": -140
+      },
+      "sCurveTo_computed": {
+        "x": 100.5,
+        "z": -110.85
+      },
+      "to": {
+        "x": 100.5,
+        "z": -35.5
+      },
+      "evidence": "src/sim/railway.ts:35-42"
+    },
+    "harbourLine": {
+      "segments": [
+        {
+          "kind": "line",
+          "from": {
+            "x": 14,
+            "z": -52
+          },
+          "to": {
+            "x": 84,
+            "z": -52
+          },
+          "note": "old siding on the mud strip"
+        },
+        {
+          "kind": "arc",
+          "centre": {
+            "x": 84,
+            "z": -35.5
+          },
+          "r": 16.5,
+          "to": {
+            "x": 100.5,
+            "z": -35.5
+          }
+        },
+        {
+          "kind": "line",
+          "from": {
+            "x": 100.5,
+            "z": -35.5
+          },
+          "to": {
+            "x": 100.5,
+            "z": -10
+          },
+          "note": "street running in the quay setts"
+        },
+        {
+          "kind": "arc",
+          "centre": {
+            "x": 107.5,
+            "z": -10
+          },
+          "r": 7,
+          "to": {
+            "x": 107.5,
+            "z": -3
+          }
+        },
+        {
+          "kind": "line",
+          "from": {
+            "x": 107.5,
+            "z": -3
+          },
+          "to": {
+            "x": 164,
+            "z": -3
+          },
+          "note": "along Sumpter Wharf to the buffer at x 164.6"
+        }
+      ],
+      "evidence": "src/sim/harbourRail.ts:25-50"
+    },
+    "levelCrossings": [
+      {
+        "id": "thames",
+        "x": -104,
+        "z": -104,
+        "carriagewayHalf": 7.5,
+        "halfWidth": 12
+      },
+      {
+        "id": "severn",
+        "x": -152,
+        "z": -104,
+        "carriagewayHalf": 7.2,
+        "halfWidth": 9.5
+      }
+    ],
+    "gauge": 1.067,
+    "rollingStock": "one F class 0-6-0 tank + three L wagons on the harbour line; the same consist reused on the main line"
+  },
+  "countryside": {
+    "summary": "On main there is no countryside as such: outside the streets and blocks the ground is one grass heightfield with tussock clumps, 20 lone tree cards, two shelter belts and the boundary fence. No paddocks, hedges, gorse, gates, farm buildings, creek or stream, beach, or backdrop hills.",
+    "terrainHeight": {
+      "formula": "y = 1.0  + 2.2*smoothstep(-128,-195,x) [x < -128, western terrace]  + smoothstep(60,125,z)*(1.8 + 3.8*smoothstep(-140,102,x)) [z > 60, Wanbrow slope]  + 6.4*smoothstep(122,198,z)*(0.52 + 0.48*smoothstep(-160,102,x)) [z > 122, summit]  + 5.2*smoothstep(-160,-230,z) [z < -160, northern rise].  Roads +0.05 (gravel +0.045); open grass adds sin(0.08x)*cos(0.08z)*0.25 blended in 0.5..6.5 m from anything built. x > 107: -1.35 (sea).",
+      "flatBeyond": "Every term saturates inside the mesh: beyond x -195, z 198 and z -230 the ground is a level plateau (plus the 0.25 m ripple) to the mesh edge.",
+      "maxLand_computed": {
+        "baseDatumY": 13,
+        "firstReachedAt": {
+          "x": 102,
+          "z": 198
+        },
+        "note": "the highest ground is the south-east plateau z >= 198, x 102..107 (Cape Wanbrow above the sea); 12 m above the lower town"
+      },
+      "steepestOnQuayClimb_computed": {
+        "gradePercent": 12.9,
+        "atZ": 92.5,
+        "averagePercent_z60to198": 8.68
+      },
+      "samples_computed": [
+        {
+          "where": "start line, Harbour St",
+          "x": -56,
+          "z": 0,
+          "baseDatumY": 1
+        },
+        {
+          "where": "Thames/Harbour corner",
+          "x": -104,
+          "z": 0,
+          "baseDatumY": 1
+        },
+        {
+          "where": "Severn St at Harbour St latitude",
+          "x": -152,
+          "z": 0,
+          "baseDatumY": 1.64
+        },
+        {
+          "where": "Severn West Terrace",
+          "x": -173,
+          "z": 18,
+          "baseDatumY": 2.64
+        },
+        {
+          "where": "west fence",
+          "x": -191.8,
+          "z": 0,
+          "baseDatumY": 3.19
+        },
+        {
+          "where": "west end of ground mesh",
+          "x": -255,
+          "z": 0,
+          "baseDatumY": 3.2
+        },
+        {
+          "where": "Quay road at z 60 (foot of climb)",
+          "x": 95,
+          "z": 60,
+          "baseDatumY": 1
+        },
+        {
+          "where": "Quay road at Wansbeck",
+          "x": 95,
+          "z": 118,
+          "baseDatumY": 6.41
+        },
+        {
+          "where": "Quay/Summit corner (Turn 2)",
+          "x": 95,
+          "z": 196,
+          "baseDatumY": 12.97
+        },
+        {
+          "where": "signal hut",
+          "x": 42,
+          "z": 174,
+          "baseDatumY": 10.59
+        },
+        {
+          "where": "Summit road middle",
+          "x": -28,
+          "z": 196,
+          "baseDatumY": 9.36
+        },
+        {
+          "where": "Severn/Summit corner (Turn 3)",
+          "x": -152,
+          "z": 196,
+          "baseDatumY": 6.77
+        },
+        {
+          "where": "south fence, east",
+          "x": 100,
+          "z": 223.8,
+          "baseDatumY": 13
+        },
+        {
+          "where": "south fence, west",
+          "x": -191.8,
+          "z": 223.8,
+          "baseDatumY": 8.31
+        },
+        {
+          "where": "south end of ground mesh, east",
+          "x": 100,
+          "z": 304,
+          "baseDatumY": 13
+        },
+        {
+          "where": "south end of ground mesh, west",
+          "x": -255,
+          "z": 304,
+          "baseDatumY": 8.33
+        },
+        {
+          "where": "north civic loop",
+          "x": -128,
+          "z": -148,
+          "baseDatumY": 1
+        },
+        {
+          "where": "north fence",
+          "x": -104,
+          "z": -173.8,
+          "baseDatumY": 1.53
+        },
+        {
+          "where": "main line at z -198",
+          "x": 50,
+          "z": -198,
+          "baseDatumY": 3.93
+        },
+        {
+          "where": "north end of ground mesh",
+          "x": -104,
+          "z": -256,
+          "baseDatumY": 6.2
+        },
+        {
+          "where": "north-west corner of ground mesh",
+          "x": -255,
+          "z": -256,
+          "baseDatumY": 8.4
+        }
+      ],
+      "evidence": "src/sim/terrain.ts:461-464, 675-700, 895-902"
+    },
+    "capeWanbrow": "Not a headland in the model: it is the southern third of the same rectangle (z 60..304), a slope rising south and east to 13 m, with Wansbeck St at z 118 and the summit road at z 196. The sea is only to the east (x > 107); there is no sea south of the cape and no cliff other than the 5 m wide seawall strip.",
+    "trees": {
+      "loneCards": [
+        {
+          "x": -190,
+          "z": -45,
+          "kind": "cabbage tree card 3.6 x 7.2"
+        },
+        {
+          "x": -192,
+          "z": -10,
+          "kind": "macrocarpa card 10.4 x 5.2"
+        },
+        {
+          "x": -190,
+          "z": 30,
+          "kind": "cabbage tree card 3.6 x 7.2"
+        },
+        {
+          "x": -192,
+          "z": 72,
+          "kind": "macrocarpa card 10.4 x 5.2"
+        },
+        {
+          "x": -174,
+          "z": 110,
+          "kind": "cabbage tree card 3.6 x 7.2"
+        },
+        {
+          "x": 76,
+          "z": 134,
+          "kind": "macrocarpa card 10.4 x 5.2"
+        },
+        {
+          "x": 42,
+          "z": 136,
+          "kind": "cabbage tree card 3.6 x 7.2"
+        },
+        {
+          "x": -12,
+          "z": 138,
+          "kind": "macrocarpa card 10.4 x 5.2"
+        },
+        {
+          "x": -65,
+          "z": 136,
+          "kind": "cabbage tree card 3.6 x 7.2"
+        },
+        {
+          "x": -125,
+          "z": 136,
+          "kind": "macrocarpa card 10.4 x 5.2"
+        },
+        {
+          "x": 112,
+          "z": 108,
+          "kind": "cabbage tree card 3.6 x 7.2"
+        },
+        {
+          "x": 115,
+          "z": 78,
+          "kind": "macrocarpa card 10.4 x 5.2"
+        },
+        {
+          "x": 58,
+          "z": -110,
+          "kind": "cabbage tree card 3.6 x 7.2"
+        },
+        {
+          "x": 18,
+          "z": -114,
+          "kind": "macrocarpa card 10.4 x 5.2"
+        },
+        {
+          "x": -55,
+          "z": -110,
+          "kind": "cabbage tree card 3.6 x 7.2"
+        },
+        {
+          "x": -48,
+          "z": -118,
+          "kind": "macrocarpa card 10.4 x 5.2"
+        },
+        {
+          "x": 78,
+          "z": -116,
+          "kind": "cabbage tree card 3.6 x 7.2"
+        },
+        {
+          "x": -172,
+          "z": -84,
+          "kind": "macrocarpa card 10.4 x 5.2"
+        },
+        {
+          "x": -172,
+          "z": 145,
+          "kind": "cabbage tree card 3.6 x 7.2"
+        },
+        {
+          "x": 108,
+          "z": 135,
+          "kind": "macrocarpa card 10.4 x 5.2"
+        }
+      ],
+      "loneCount": 20,
+      "shelterBelts": [
+        {
+          "where": "west, outside the fence",
+          "x": -196.5,
+          "zFrom": -98,
+          "zTo": -18,
+          "stepM": 8,
+          "trees": 11,
+          "kind": "macrocarpa card"
+        },
+        {
+          "where": "north, outside the fence",
+          "z": -184,
+          "xFrom": 22,
+          "xTo": 86,
+          "stepM": 8,
+          "trees": 9,
+          "kind": "macrocarpa card"
+        }
+      ],
+      "streetSaplingsInGuards": {
+        "count": 34,
+        "where": "Thames St kerbs x -112.1 and -95.9 (z -56..86, 20 trees), Harbour St kerbs z -7.9 and 7.9 (x -82..62, 14 trees)",
+        "evidence": "src/sim/terrain.ts:246-253"
+      },
+      "oddities": "Tree cards at (112, 108), (115, 78) and (108, 135) stand east of x 107, i.e. in the sea (ground y -1.8 there). Cards at x -192 are 0.2 m outside the fence line (x -191.8).",
+      "evidence": "src/sim/oamaruWorld.ts:4480-4492, 4512-4549"
+    },
+    "tussock": {
+      "regions": [
+        {
+          "xMin": -138,
+          "xMax": 82,
+          "zMin": 130,
+          "zMax": 182,
+          "clusters": 26,
+          "where": "Wanbrow hillside between Wansbeck and the summit road"
+        },
+        {
+          "xMin": -152,
+          "xMax": 86,
+          "zMin": 206,
+          "zMax": 232,
+          "clusters": 18,
+          "where": "south of the summit road, across the south fence"
+        },
+        {
+          "xMin": -12,
+          "xMax": 78,
+          "zMin": 72,
+          "zMax": 106,
+          "clusters": 12,
+          "where": "inside Harbour St South Block"
+        },
+        {
+          "xMin": -170,
+          "xMax": 82,
+          "zMin": -208,
+          "zMax": -162,
+          "clusters": 18,
+          "where": "northern paddocks, across the north fence"
+        },
+        {
+          "xMin": -46,
+          "xMax": 80,
+          "zMin": -142,
+          "zMax": -80,
+          "clusters": 16,
+          "where": "north of Itchen terrace, railway corridor"
+        },
+        {
+          "xMin": -216,
+          "xMax": -166,
+          "zMin": -148,
+          "zMax": 198,
+          "clusters": 22,
+          "where": "west of Severn St, across the west fence"
+        }
+      ],
+      "maxClusters": 112,
+      "clumpsPerCluster": "2-5, seeded; kept >= 0.55 m off roads, footpaths, colliders and the railway",
+      "exactCount": "not computed (needs the terrain sampler)",
+      "evidence": "src/sim/oamaruWorld.ts:4714-4764"
+    },
+    "fences": "Only the boundary fence (see extent.boundaryFence). No paddock fences on main.",
+    "hedgesGorse": "not present on main",
+    "paddocks": "not present as objects (the word appears only in comments on the tussock regions)",
+    "creekOrStream": "not present",
+    "beachShore": "not present: the land ends at the vertical seawall (x 103..108, top y 1.45, 3.6 m thick) for the whole length z -172.5..222.5; ground vertices x 102..107 are tinted sand colour only",
+    "seawallPromenade": {
+      "xMin": 103,
+      "xMax": 108,
+      "zMin": -172.5,
+      "zMax": 222.5,
+      "topY": 1.45,
+      "opening": "wharf mouth z -7.2..7.2",
+      "evidence": "src/sim/terrain.ts:507-544; src/sim/oamaruWorld.ts:1641-1662"
+    },
+    "sumpterWharf": {
+      "xMin": 103,
+      "xMax": 168,
+      "zMin": -7.2,
+      "zMax": 7.2,
+      "topY": 1.075,
+      "pilings": 22,
+      "bollards": [
+        [
+          124.5,
+          -6.75
+        ],
+        [
+          139,
+          -6.75
+        ],
+        [
+          152,
+          -6.75
+        ],
+        [
+          167.2,
+          -6.75
+        ]
+      ],
+      "evidence": "src/sim/terrain.ts:262-273, 308-310; src/sim/oamaruWorld.ts:1702-1738"
+    },
+    "otherWharves": "not present (one wharf only)",
+    "steamer": {
+      "x": 148,
+      "z": -12.23,
+      "lengthM": 45,
+      "halfBeam": 4.48,
+      "lies": "alongside the -z (north) face of Sumpter Wharf, bow to the east",
+      "evidence": "src/sim/terrain.ts:286-305"
+    },
+    "breakwater": {
+      "centre": {
+        "x": 155.5,
+        "z": 91
+      },
+      "lengthM": 124,
+      "widthM": 9.6,
+      "deckCentreY": 1.55,
+      "yawRad": 2.18,
+      "shoreEnd_computed": {
+        "x": 104.54,
+        "z": 126.32
+      },
+      "seaEnd_computed": {
+        "x": 206.46,
+        "z": 55.68
+      },
+      "roundHeadRadius": 5.4,
+      "beaconAt_computed": {
+        "x": 206.46,
+        "z": 55.68
+      },
+      "note": "Drawn only: no collider and not walkable. It leaves the shore at about z 126 and runs north-east to its beacon.",
+      "evidence": "src/sim/oamaruWorld.ts:1664-1692"
+    },
+    "streetFurniture": {
+      "gasLamps": {
+        "count_computed": 50,
+        "rows": "Harbour St kerbs z +-8.8 (x -90..60 step 30); x -112.5, -143.5 and 87.5 (z -135..89 step 32); z 109.5 and 187.5 (x -135..75 step 35)",
+        "extent_computed": {
+          "xMin": -143.5,
+          "xMax": 87.5,
+          "zMin": -135,
+          "zMax": 187.5
+        },
+        "evidence": "src/sim/oamaruWorld.ts:4361-4371"
+      },
+      "telegraphPoles": {
+        "count": 18,
+        "rows": "x -113.5 (z -50..82), x -160.2 (z -40..102), z -76 (x -130..32), z 110.2 (x -120..68)",
+        "evidence": "src/sim/terrain.ts:255-260"
+      },
+      "potholes": 18,
+      "roadObstructions": 12,
+      "blockades": 14
+    }
+  },
+  "edges": {
+    "north": {
+      "lastRoad": "North Civic Loop ribbon to z -155.2; Thames and Severn ribbons end at z -156 (dead ends on grass)",
+      "lastBlockade": "thames-north-end and severn-north-end at z -158 (colliders z -166..-156)",
+      "lastBuilding": "Steam Flour Mill, north wall z -137 (collider -136); east of Thames the Itchen terrace ends at z -99",
+      "railway": "main line: z -104 across the town, then x 95 northwards from z -129 to -178 and west along z -198 to its end at x 30",
+      "carStops": -172,
+      "fence": -173.8,
+      "shelterBelt": "z -184, x 22..86",
+      "groundMeshEnds": -256,
+      "gapFenceToMeshEnd_computed": 82.2,
+      "beyond": "nothing: grass rising 5.2 m between z -160 and -230, tussock to z -208, then the mesh edge against fog and sky dome"
+    },
+    "south": {
+      "lastRoad": "summit road, south edge z 203.2; Quay and Severn ribbons end at z 204",
+      "lastBlockade": "quay-summit-end and severn-summit-end at z 206 (colliders z 204..213)",
+      "lastBuilding": "signal hut at z 174 (north of the summit road); nothing stands south of the road",
+      "carStops": 222,
+      "fence": 223.8,
+      "groundMeshEnds": 304,
+      "gapFenceToMeshEnd_computed": 80.2,
+      "beyond": "nothing: a level grass plateau (8.3 m west to 13 m east) with tussock to z 232, then the mesh edge. No sea to the south."
+    },
+    "west": {
+      "lastRoad": "Severn St, west edge x -159.2 (Wansbeck, summit and north loop ribbons reach x -160); footpath to x -161.6",
+      "lastBlockade": "wansbeck-west at x -162 (collider x -168..-159)",
+      "lastBuilding": "Severn St West Terrace: three buildings x -183..-163 (collider x -186..-161), z -41..76 only; north and south of them the west side of Severn St is bare",
+      "carStops": -190,
+      "fence": -191.8,
+      "treeCards": "x -190/-192 (4 cards)",
+      "shelterBelt": "x -196.5, z -98..-18",
+      "railway": "main line leaves through the fence at z -104, curves to x -226 and ends at z -20",
+      "groundMeshEnds": -255,
+      "gapFenceToMeshEnd_computed": 63.2,
+      "beyond": "nothing: grass 2.2 m above the town from x -195 on, tussock to x -216, then the mesh edge"
+    },
+    "east": {
+      "lastRoad": "Quay road, east edge x 101.8",
+      "lastBuilding": "Harbour Board, Private Hotel, Customs Bond, Sailors' Reading Room: east walls x 83 (blocks end x 84)",
+      "seawall": "x 103..108 (collider x 102.5..111), z -172.5..222.5",
+      "water": "x > 107",
+      "wharfEnd": 168,
+      "carStops": "180 (only reachable along the wharf; the car falls in at the deck edge)",
+      "fence": "none",
+      "groundMeshEnds": "225 (seabed y -1.8)",
+      "waterPlaneEnds": 356,
+      "beyond": "open sea to the water plane edge (x 356), Sumpter Wharf with the steamer, the breakwater to the south-east; no far shore, no ships under way, no horizon land"
+    },
+    "corners": {
+      "northWest": {
+        "fenceCorner": {
+          "x": -191.8,
+          "z": -173.8
+        },
+        "meshCorner": {
+          "x": -255,
+          "z": -256
+        },
+        "what": "grass only; Severn/North Loop corner (Turn 4) at (-152, -148) is 40 m from the fence on both sides"
+      },
+      "northEast": {
+        "fenceEnd": {
+          "x": 104,
+          "z": -173.8
+        },
+        "meshCorner": {
+          "x": 225,
+          "z": -256
+        },
+        "what": "Quay road stops at z -95; north of it grass with the main line curve (95, -178) to (75, -198) and the shelter belt; seawall to z -172.5"
+      },
+      "southWest": {
+        "fenceCorner": {
+          "x": -191.8,
+          "z": 223.8
+        },
+        "meshCorner": {
+          "x": -255,
+          "z": 304
+        },
+        "what": "grass only; Severn/summit corner (Turn 3) at (-152, 196)"
+      },
+      "southEast": {
+        "fenceEnd": {
+          "x": 104,
+          "z": 223.8
+        },
+        "meshCorner": {
+          "x": 225,
+          "z": 304
+        },
+        "what": "Quay/summit corner (Turn 2) at (95, 196), 13 m up; seawall to z 222.5; breakwater root 70 m north of it"
+      }
+    },
+    "townFootprint_computed": {
+      "streetGrid": {
+        "xMin": -160,
+        "xMax": 102,
+        "zMin": -156,
+        "zMax": 204,
+        "widthEW": 262,
+        "lengthNS": 360
+      },
+      "buildings": {
+        "xMin": -183,
+        "xMax": 83,
+        "zMin": -137,
+        "zMax": 102
+      },
+      "buildingsWidthEW": 266,
+      "buildingsLengthNS": 239,
+      "note": "All buildings but the signal station lie between z -137 and z 102; the southern 94 m of the circuit (z 102..196) has two huts and a flagstaff."
+    }
+  },
+  "pr92": {
+    "branch": "origin/claude/project-thread-5na05k",
+    "head": "868748c",
+    "issue": "C-157 (first numbered C-156)",
+    "status": "fixed-unverified; not merged in main 300474e",
+    "diffStat": "AGENTS.md +1, ISSUES.md +1, MOOD.md 1 line, package.json (test list), src/sim/countryside.ts +642 (new), src/sim/oamaruWorld.ts +14/-5, tests/countryside.test.mjs +97 (new), tools/visual/edgeshots.mjs +74 (new); 832 insertions, 6 deletions",
+    "changesToWorldBuilder": "oamaruWorld.ts reads the ground limits from GROUND_MESH (same 480 x 560 about (-15, 24)); adds buildCountryside() after the fences; removes tussock clumps that fall on the new roads/houses. WORLD_EDGE, the circuit, colliders and the railway are unchanged. Everything new is drawing only (no colliders).",
+    "farGround": {
+      "bounds_computed": {
+        "minX": -727,
+        "maxX": 105,
+        "minZ": -728,
+        "maxZ": 776
+      },
+      "reachPastDetailedGround": 480,
+      "startsInsideDetailedGroundBy": 8,
+      "dropAtSeam": 0.6,
+      "gridLines_computed": {
+        "x": 21,
+        "z": 39
+      },
+      "cells_computed": {
+        "pasture": 324,
+        "stubble": 122,
+        "rough": 114,
+        "road": 20
+      },
+      "cellSize": "about 48 m outside, 44 x 34 m along the edges",
+      "kinds": "pasture 0x6c7748, stubble 0x9c8f5e, rough 0x7d7a52, road 0xa89a80; fixed pattern, flat colours, no texture",
+      "heightFormula": "edge height of the detailed ground * (1 - 0.5t) + downs 14*t*(0.55 + 0.45*sin(0.011x + 1.3)*cos(0.009z - 0.4)) + inland 22*smooth((-255 - x)/480) - 0.6, t = smooth(distance/400); dips to -2.2 over the last 9 m before x 105. So downs up to 14 m and up to 22 m more inland to the west.",
+      "east": "stops at x 105: nothing new on the sea side"
+    },
+    "roads": [
+      {
+        "id": "north-road",
+        "from": {
+          "x": -104,
+          "z": -173.8
+        },
+        "to": {
+          "x": -104,
+          "z": -248
+        },
+        "width": 7,
+        "kind": "gravel",
+        "through": "yes: carries on as far-ground cells x -107.5..-100.5 to z -728",
+        "continues": "Thames Street"
+      },
+      {
+        "id": "inland-road",
+        "from": {
+          "x": -191.8,
+          "z": 118
+        },
+        "to": {
+          "x": -247,
+          "z": 118
+        },
+        "width": 7,
+        "kind": "gravel",
+        "through": "yes: far-ground cells z 114.5..121.5 to x -727",
+        "continues": "Wansbeck Street (H-058 inland road)"
+      },
+      {
+        "id": "homestead-track",
+        "from": {
+          "x": -152,
+          "z": -173.8
+        },
+        "to": {
+          "x": -152,
+          "z": -230
+        },
+        "width": 2.8,
+        "kind": "earth",
+        "through": "no",
+        "continues": "Severn Street"
+      }
+    ],
+    "roadGap": "Each new road starts at the fence line. The town ribbons stop at z -156 (Thames, Severn) and x -160 (Wansbeck), so 17.8 m (north) and 31.8 m (west) of grass still lie between the end of the street and the start of its country road, with the fence (no gate) across it.",
+    "fences": {
+      "runs": [
+        {
+          "id": "n-road-west",
+          "ax": -109,
+          "az": -174.1,
+          "bx": -109,
+          "bz": -417,
+          "lengthM": 242.9,
+          "posts": 82,
+          "wiredSpans": 14
+        },
+        {
+          "id": "n-road-east",
+          "ax": -99,
+          "az": -174.1,
+          "bx": -99,
+          "bz": -417,
+          "lengthM": 242.9,
+          "posts": 82,
+          "wiredSpans": 14
+        },
+        {
+          "id": "n-corner-north",
+          "ax": -191.8,
+          "az": -174.1,
+          "bx": -191.8,
+          "bz": -247,
+          "lengthM": 72.9,
+          "posts": 25,
+          "wiredSpans": 14
+        },
+        {
+          "id": "n-corner-west",
+          "ax": -192.1,
+          "az": -173.8,
+          "bx": -246,
+          "bz": -173.8,
+          "lengthM": 53.9,
+          "posts": 19,
+          "wiredSpans": 14
+        },
+        {
+          "id": "n-track",
+          "ax": -147,
+          "az": -174.1,
+          "bx": -147,
+          "bz": -247,
+          "lengthM": 72.9,
+          "posts": 25,
+          "wiredSpans": 14
+        },
+        {
+          "id": "n-a",
+          "ax": -50,
+          "az": -174.1,
+          "bx": -50,
+          "bz": -247,
+          "lengthM": 72.9,
+          "posts": 25,
+          "wiredSpans": 14
+        },
+        {
+          "id": "n-b",
+          "ax": 12,
+          "az": -174.1,
+          "bx": 12,
+          "bz": -247,
+          "lengthM": 72.9,
+          "posts": 25,
+          "wiredSpans": 14
+        },
+        {
+          "id": "n-back-west",
+          "ax": -246,
+          "az": -247,
+          "bx": -109,
+          "bz": -247,
+          "lengthM": 137,
+          "posts": 47,
+          "wiredSpans": 0
+        },
+        {
+          "id": "n-back-east",
+          "ax": -99,
+          "az": -247,
+          "bx": 100,
+          "bz": -247,
+          "lengthM": 199,
+          "posts": 67,
+          "wiredSpans": 0
+        },
+        {
+          "id": "w-road-north",
+          "ax": -192.1,
+          "az": 113,
+          "bx": -416,
+          "bz": 113,
+          "lengthM": 223.9,
+          "posts": 76,
+          "wiredSpans": 14
+        },
+        {
+          "id": "w-road-south",
+          "ax": -192.1,
+          "az": 123,
+          "bx": -416,
+          "bz": 123,
+          "lengthM": 223.9,
+          "posts": 76,
+          "wiredSpans": 14
+        },
+        {
+          "id": "w-a",
+          "ax": -192.1,
+          "az": -110,
+          "bx": -246,
+          "bz": -110,
+          "lengthM": 53.9,
+          "posts": 19,
+          "wiredSpans": 14
+        },
+        {
+          "id": "w-b",
+          "ax": -192.1,
+          "az": -2,
+          "bx": -246,
+          "bz": -2,
+          "lengthM": 53.9,
+          "posts": 19,
+          "wiredSpans": 14
+        },
+        {
+          "id": "w-c",
+          "ax": -192.1,
+          "az": 50,
+          "bx": -246,
+          "bz": 50,
+          "lengthM": 53.9,
+          "posts": 19,
+          "wiredSpans": 14
+        },
+        {
+          "id": "w-d",
+          "ax": -192.1,
+          "az": 180,
+          "bx": -246,
+          "bz": 180,
+          "lengthM": 53.9,
+          "posts": 19,
+          "wiredSpans": 14
+        },
+        {
+          "id": "w-back-north",
+          "ax": -246,
+          "az": -247,
+          "bx": -246,
+          "bz": 113,
+          "lengthM": 360,
+          "posts": 121,
+          "wiredSpans": 0
+        },
+        {
+          "id": "w-back-south",
+          "ax": -246,
+          "az": 123,
+          "bx": -246,
+          "bz": 295,
+          "lengthM": 172,
+          "posts": 58,
+          "wiredSpans": 0
+        },
+        {
+          "id": "s-corner-west",
+          "ax": -192.1,
+          "az": 223.8,
+          "bx": -246,
+          "bz": 223.8,
+          "lengthM": 53.9,
+          "posts": 19,
+          "wiredSpans": 14
+        },
+        {
+          "id": "s-corner-south",
+          "ax": -191.8,
+          "az": 224.1,
+          "bx": -191.8,
+          "bz": 295,
+          "lengthM": 70.9,
+          "posts": 25,
+          "wiredSpans": 15
+        },
+        {
+          "id": "s-a",
+          "ax": -110,
+          "az": 224.1,
+          "bx": -110,
+          "bz": 295,
+          "lengthM": 70.9,
+          "posts": 25,
+          "wiredSpans": 15
+        },
+        {
+          "id": "s-b",
+          "ax": -30,
+          "az": 224.1,
+          "bx": -30,
+          "bz": 295,
+          "lengthM": 70.9,
+          "posts": 25,
+          "wiredSpans": 15
+        },
+        {
+          "id": "s-c",
+          "ax": 40,
+          "az": 224.1,
+          "bx": 40,
+          "bz": 295,
+          "lengthM": 70.9,
+          "posts": 25,
+          "wiredSpans": 15
+        },
+        {
+          "id": "s-back",
+          "ax": -246,
+          "az": 295,
+          "bx": 100,
+          "bz": 295,
+          "lengthM": 346,
+          "posts": 116,
+          "wiredSpans": 0
+        }
+      ],
+      "runCount": 23,
+      "totalLengthM_computed": 3046.2,
+      "posts_computed": 1039,
+      "wiredSpans_computed": 256,
+      "wiresPerSpan": 6,
+      "note": "posts every 3 m; wires drawn only within 45 m of WORLD_EDGE; back fences at x -246, z -247, z 295; test allows 600..1400 posts"
+    },
+    "hedges": {
+      "runs": [
+        {
+          "id": "north-road-west",
+          "ax": -110.1,
+          "az": -236,
+          "bx": -110.1,
+          "bz": -247,
+          "lengthM": 11,
+          "bushes": 9
+        },
+        {
+          "id": "north-road-east",
+          "ax": -97.9,
+          "az": -178,
+          "bx": -97.9,
+          "bz": -186,
+          "lengthM": 8,
+          "bushes": 7
+        },
+        {
+          "id": "north-road-far",
+          "ax": -97.9,
+          "az": -262,
+          "bx": -97.9,
+          "bz": -310,
+          "lengthM": 48,
+          "bushes": 38
+        },
+        {
+          "id": "inland-road-north",
+          "ax": -226,
+          "az": 111.9,
+          "bx": -246,
+          "bz": 111.9,
+          "lengthM": 20,
+          "bushes": 16
+        },
+        {
+          "id": "inland-road-south",
+          "ax": -196,
+          "az": 124.1,
+          "bx": -206,
+          "bz": 124.1,
+          "lengthM": 10,
+          "bushes": 9
+        },
+        {
+          "id": "inland-road-far",
+          "ax": -262,
+          "az": 124.1,
+          "bx": -318,
+          "bz": 124.1,
+          "lengthM": 56,
+          "bushes": 44
+        }
+      ],
+      "runCount": 6,
+      "bushes_computed": 123,
+      "form": "icosahedron gorse bushes about every 1.3 m, colour 0x47522e"
+    },
+    "houses": {
+      "list": [
+        {
+          "id": "north-1",
+          "x": -119,
+          "z": -186,
+          "w_eastWest": 6.2,
+          "d_northSouth": 8.4,
+          "wallH": 2.9,
+          "ridgeNorthSouth": 1,
+          "wall": "cream",
+          "roof": "redOxide",
+          "chimney": true
+        },
+        {
+          "id": "north-2",
+          "x": -89,
+          "z": -198,
+          "w_eastWest": 6,
+          "d_northSouth": 7.8,
+          "wallH": 2.9,
+          "ridgeNorthSouth": 1,
+          "wall": "fawn",
+          "roof": "iron",
+          "chimney": true
+        },
+        {
+          "id": "north-3",
+          "x": -119,
+          "z": -210,
+          "w_eastWest": 6.4,
+          "d_northSouth": 8.8,
+          "wallH": 3,
+          "ridgeNorthSouth": 1,
+          "wall": "paleGreen",
+          "roof": "redOxide",
+          "chimney": true
+        },
+        {
+          "id": "north-4",
+          "x": -89,
+          "z": -226,
+          "w_eastWest": 5.8,
+          "d_northSouth": 7.4,
+          "wallH": 2.8,
+          "ridgeNorthSouth": 1,
+          "wall": "cream",
+          "roof": "iron",
+          "chimney": true
+        },
+        {
+          "id": "inland-1",
+          "x": -204,
+          "z": 104,
+          "w_eastWest": 8.4,
+          "d_northSouth": 6.2,
+          "wallH": 2.9,
+          "ridgeNorthSouth": 0,
+          "wall": "fawn",
+          "roof": "redOxide",
+          "chimney": true
+        },
+        {
+          "id": "inland-2",
+          "x": -222,
+          "z": 132,
+          "w_eastWest": 7.8,
+          "d_northSouth": 6,
+          "wallH": 2.9,
+          "ridgeNorthSouth": 0,
+          "wall": "cream",
+          "roof": "iron",
+          "chimney": true
+        },
+        {
+          "id": "inland-3",
+          "x": -240,
+          "z": 104,
+          "w_eastWest": 8,
+          "d_northSouth": 5.8,
+          "wallH": 2.8,
+          "ridgeNorthSouth": 0,
+          "wall": "paleGreen",
+          "roof": "iron",
+          "chimney": true
+        },
+        {
+          "id": "homestead",
+          "x": -160,
+          "z": -236,
+          "w_eastWest": 10.5,
+          "d_northSouth": 6.8,
+          "wallH": 3,
+          "ridgeNorthSouth": 0,
+          "wall": "cream",
+          "roof": "redOxide",
+          "chimney": true
+        },
+        {
+          "id": "homestead-shed",
+          "x": -141,
+          "z": -239,
+          "w_eastWest": 5,
+          "d_northSouth": 8,
+          "wallH": 2.6,
+          "ridgeNorthSouth": 1,
+          "wall": "fawn",
+          "roof": "iron",
+          "chimney": false
+        }
+      ],
+      "count": 9,
+      "form": "box walls + gable roof + chimney; no doors, windows or verandahs; unnamed"
+    },
+    "budget": "test: under 40,000 triangles and 16 meshes; ISSUES row: about 9,000 more triangles in the north-edge views",
+    "leavesUndone": [
+      "The roads are not drivable: WORLD_EDGE stays at -190/180/-172/222 (moving it touches Rapier's walls, the edge scenario and the tussock scatter).",
+      "No gates where the roads meet the boundary fence; the fence still runs across them.",
+      "The town streets are not joined to the new roads (grass gap, see roadGap).",
+      "The town itself is unchanged: no new street, block or building inside the fence.",
+      "South (Cape Wanbrow) gets fences only; east/sea side gets nothing.",
+      "Railway untouched: no station, yard or line beyond the two stub ends.",
+      "Hedges do not flower, stubble does not follow the season; no stock, cart or chimney smoke out there.",
+      "Houses are plain blocks; the north road reads pale against the ground.",
+      "No fresh review (the reviewer could not start, 24 Dec 15:13); not seen on the Mac.",
+      "Trial workflow and edge-picture tool: the workflow was taken out again in 868748c; tools/visual/edgeshots.mjs stays."
+    ],
+    "commits": [
+      "886c88b C-156: edge picture tool and a trial workflow for before and after pictures",
+      "a93d511 C-156: land, roads, paddock fences, gorse and the last houses beyond the boundary fence",
+      "d6d195b Trial workflow: print the edge pictures in the log",
+      "868748c C-157 (was C-156, taken by the railway branch): number, trial workflow out, what is left"
+    ],
+    "measuredInIssueRow": "ISSUES.md C-157: \"the detailed ground ends 63 m (west) to 82 m (north and south) past the boundary fence ... every street ends at a barricade 8 m before the fence\" (the barricade colliders end at z -166 / 213, i.e. 7.8 / 10.8 m before the fence; x -168 is 23.8 m before it)"
+  },
+  "notes": {
+    "hardCodedBoundsAnExtensionMustMove": [
+      {
+        "what": "WORLD_EDGE = { minX -190, maxX 180, minZ -172, maxZ 222 }",
+        "where": "src/sim/terrain.ts:333",
+        "effect": "the car's solid stop"
+      },
+      {
+        "what": "clamp of the car to WORLD_EDGE",
+        "where": "src/sim/physics.ts:691-692",
+        "effect": "follows WORLD_EDGE"
+      },
+      {
+        "what": "Rapier edge walls: half-length 300, thickness 5, centred on WORLD_EDGE",
+        "where": "src/sim/contacts/rapierWorld.ts:196-206",
+        "effect": "300 m half-length covers today's 370 x 394 box; a world longer than 600 m in x or z needs it raised"
+      },
+      {
+        "what": "ground mesh 480 x 560 about (-15, 24), 240 x 280 cells of 2 m",
+        "where": "src/sim/oamaruWorld.ts:158-163 (PR 92 moves it to GROUND_MESH in countryside.ts:19)",
+        "effect": "one heightfield, 134,400 triangles; growing it at 2 m cells grows triangles with area"
+      },
+      {
+        "what": "base height: smoothstep limits -128..-195 (x), 60..125 and 122..198 (z), -160..-230 (z)",
+        "where": "src/sim/terrain.ts:675-700",
+        "effect": "all relief is tied to these numbers; flat plateau beyond them"
+      },
+      {
+        "what": "x > 107 is water at every z",
+        "where": "src/sim/terrain.ts:778-785; src/sim/oamaruWorld.ts:199, 206, 214",
+        "effect": "the coast is a straight north-south line; no land can exist east of it, north or south of the harbour"
+      },
+      {
+        "what": "seawall promenade z -172.5..222.5; seawall colliders z -170..220",
+        "where": "src/sim/terrain.ts:507-518, 352-353",
+        "effect": "tied to today's north and south edges"
+      },
+      {
+        "what": "boundary fence offset 1.8, east end x 104, derived from WORLD_EDGE",
+        "where": "src/sim/boundaryFence.ts:10-12, 29-40",
+        "effect": "moves with WORLD_EDGE; no gaps for roads or rails"
+      },
+      {
+        "what": "water plane 260 x 560 centred (226, 24)",
+        "where": "src/sim/waterSurface.ts:159, 168",
+        "effect": "z span equals the ground mesh; must grow with it"
+      },
+      {
+        "what": "camera far 520 (main and recording), WORLD_CAMERA_FAR 520",
+        "where": "src/components/OamaruViewport.tsx:725-730, 1603; src/sim/oamaruWorld.ts:65",
+        "effect": "limit of sight; depth-step constant derived from it"
+      },
+      {
+        "what": "sky dome radius 400; fog density 0.0042",
+        "where": "src/sim/outdoorSky.ts:107; src/components/OamaruViewport.tsx:714",
+        "effect": "fog is 51% at 200 m and 94% at 400 m (computed): it already hides most of what lies past the fence"
+      },
+      {
+        "what": "isInUrbanBuildingLot / urbanVergeBlend read \"the first 12\" WORLD_COLLIDERS",
+        "where": "src/sim/terrain.ts:702-709, 729-733",
+        "effect": "only the first 10 are building blocks; entries 11 and 12 are the two seawalls. A new block must be inserted in the first 12 (and the 12 changed) or its lot is not levelled"
+      },
+      {
+        "what": "14 blockades with literal positions and colliders, 14 notice-post positions",
+        "where": "src/sim/terrain.ts:58-73, 358-371; src/sim/oamaruWorld.ts:1104-1119",
+        "effect": "every street end is listed by hand; new streets need new rows"
+      },
+      {
+        "what": "CIRCUIT_LOOP_POINTS and checkpoints",
+        "where": "src/sim/terrain.ts:14-28",
+        "effect": "the race loop; an extension can leave it alone"
+      },
+      {
+        "what": "main line end points (30, -198) and (-226, -20); isNearRailway shortcut x > -190 && x < 60, z > -190",
+        "where": "src/sim/railway.ts:23-33, 50",
+        "effect": "a longer line or a station must move the ends and this shortcut"
+      },
+      {
+        "what": "lamp rows, tree cards, shelter belts, tussock rectangles as literals",
+        "where": "src/sim/oamaruWorld.ts:4361-4371, 4480-4492, 4757-4764",
+        "effect": "tussock rectangles straddle the fence on three sides"
+      },
+      {
+        "what": "piper clamp x -158..102, z -152..200",
+        "where": "src/sim/oamaruTraffic.ts:6079-6080",
+        "effect": "a walker is kept inside today's street grid"
+      },
+      {
+        "what": "minimap: road rectangles and water (x 107) typed in again as literals; view radius 135",
+        "where": "src/components/MinimapOverlay.tsx:26, 90-164",
+        "effect": "the map does not read ROAD_RIBBON_SPECS and is already out of date: it draws Thames St z -105..125 (real -156..125), Severn St z -80..125 (real -156..204), the Quay road z -95..135 (real -95..204), and no summit road or North Civic Loop (only the circuit outline shows them). New roads will not show until added there"
+      },
+      {
+        "what": "tests and tools that read the edge",
+        "where": "tests/sim.test.mjs:1717-1739; tests/railway.test.mjs:56-60; tests/harbourPlunge.test.mjs:141; tools/contactTrial/scenes.mjs:278, 329; tools/tyreGrip/slides.mjs:84-85; src/qa/scenarios/index.ts:1162",
+        "effect": "all read WORLD_EDGE rather than literals, except the scenario text and the z -165 start in scenes.mjs"
+      },
+      {
+        "what": "OVERHAUL_POC_BLOCK x -132..-74, z -70..-10",
+        "where": "src/sim/render/palette.ts:242",
+        "effect": "only buildings inside it take the new material library"
+      }
+    ],
+    "surprises": [
+      "The whole town is 36 stone buildings and 9 shopfronts in ten rectangular collider blocks; the drivable land is about 292 x 394 m and the street grid 262 x 360 m.",
+      "The circuit runs round the outside of the town: its west leg (Severn St) is 38 m from the west stop line, its north leg 24 m from the north stop line, its south leg 26 m from the south one. That is why it feels boxed in on three sides.",
+      "Outside Race the street ends are open and the player can drive across grass to the fence; there is nothing there to drive to.",
+      "The main line passes through the boundary fence twice with no gap in the fence, and both ends of the line are bare track on grass.",
+      "Wansbeck and the summit road are gravel to the physics but drawn with the macadam material.",
+      "Three tree cards stand in the sea (x 108..115); the Steam Flour Mill collider does not match its drawn footprint.",
+      "AGENTS.md says 20 heritage plaques; the table has 22.",
+      "No creek, beach, second wharf, church, station or house exists in the code; MOOD.md gap rows G-03, G-04, G-07 say the same."
+    ]
+  }
+}
