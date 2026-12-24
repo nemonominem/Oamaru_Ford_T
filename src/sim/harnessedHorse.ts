@@ -10,7 +10,8 @@ import { recolourCoat } from './skinnedFigure';
 
 /**
  * Every horse that pulls a cart (U-062): the generated horse (public/models/horse-draught-1914.glb) in its own coat and a cart
- * harness, standing between the shafts of whatever `group` is put into. Two draw calls a horse, one skeleton.
+ * harness, standing between the shafts of whatever `group` is put into. Two draw calls a horse. All horses hang on one
+ * THREE.Skeleton, each on its own stretch of it, so the whole stable needs one bone texture instead of one a horse.
  *
  *   horseGait.ts      where the hooves go and how the legs reach them (numbers only)
  *   horseHarness.ts   the harness described and fitted to the skin (numbers only)
@@ -79,6 +80,7 @@ interface Pattern {
   /** Parents before children. */
   bones: { name: string; parent: number; restQuat: THREE.Quaternion; restPos: THREE.Vector3; toLocal: THREE.Quaternion }[];
   legs: LegRest[];
+  /** Its material has the same features as the horse's own, so both use one shader program. */
   harness: { shapes: THREE.BufferGeometry[]; material: THREE.Material };
   coat: (hex: number) => THREE.BufferGeometry[];
   geometries: THREE.BufferGeometry[];
@@ -192,7 +194,7 @@ function makePattern(model: LoadedModel): Pattern {
       };
     }),
     legs,
-    harness: { shapes: harnessShapes, material: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.05 }) },
+    harness: { shapes: harnessShapes, material: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.05, side: (mesh.material as THREE.Material).side }) },
     geometries,
     coat: (hex) => {
       let shapes = coats.get(hex);
@@ -215,6 +217,20 @@ function makePattern(model: LoadedModel): Pattern {
   };
 }
 
+/** The same shapes on another stretch of the shared skeleton: everything but the bone numbers is shared. */
+function onBones(shapes: readonly THREE.BufferGeometry[], firstBone: number): THREE.BufferGeometry[] {
+  const from = shapes[0].getAttribute('skinIndex');
+  const joints = new Uint16Array(from.count * 4);
+  for (let i = 0; i < from.count; i++) for (let k = 0; k < 4; k++) joints[i * 4 + k] = from.getComponent(i, k) + firstBone;
+  const skinIndex = new THREE.BufferAttribute(joints, 4);
+  return shapes.map((g) => {
+    const own = new THREE.BufferGeometry();
+    for (const n of Object.keys(g.attributes)) own.setAttribute(n, n === 'skinIndex' ? skinIndex : g.attributes[n]);
+    own.setIndex(g.index);
+    return own;
+  });
+}
+
 interface Kept extends HarnessedHorse {
   dress: (pattern: Pattern) => void;
   draw: (camera: THREE.Vector3) => void;
@@ -229,6 +245,17 @@ export function createHorseStable(
   const skins: TieredSkin[] = [];
   let pattern: Pattern | null = null;
   let closed = false;
+  const skeleton = new THREE.Skeleton([], []);
+  /** Adds one horse's bones to the shared skeleton and says where they start. */
+  const enlist = (bones: THREE.Bone[], inverses: THREE.Matrix4[]): number => {
+    const first = skeleton.bones.length;
+    skeleton.bones.push(...bones);
+    skeleton.boneInverses.push(...inverses);
+    skeleton.boneMatrices = new Float32Array(skeleton.bones.length * 16);
+    skeleton.boneTexture?.dispose();
+    skeleton.boneTexture = null; // three.js makes a new one at the next frame
+    return first;
+  };
   (options.load ?? (() => loadModel('horse-draught-1914')))().then(
     (model) => {
       if (closed) return;
@@ -269,17 +296,19 @@ export function createHorseStable(
         return b;
       });
       const hands: [THREE.Bone, THREE.Bone] = [extra[1], extra[2]];
-      // One skeleton for skin and harness: the horse's bones in the model's order, then the harness's own.
-      const skeleton = new THREE.Skeleton(
+      // Skin and harness on the same bones: the horse's in the model's order, then the harness's own.
+      const first = enlist(
         [...mesh.skeleton.bones, ...extra],
         [...mesh.skeleton.boneInverses.map((m) => m.clone()), ...extra.map(() => new THREE.Matrix4())]
       );
       mesh.bind(skeleton, mesh.bindMatrix);
-      const harness = new THREE.SkinnedMesh(p.harness.shapes[0], p.harness.material);
+      const gear = onBones(p.harness.shapes, first);
+      const harness = new THREE.SkinnedMesh(gear[0], p.harness.material);
       harness.name = 'cart-harness';
       harness.bind(skeleton, new THREE.Matrix4());
       scene.add(harness);
-      const coat = p.coat(coatHex);
+      const coat = onBones(p.coat(coatHex), first);
+      p.geometries.push(...coat, ...gear);
       mesh.geometry = coat[0];
       for (const m of [mesh, harness]) {
         m.castShadow = true;
@@ -287,7 +316,7 @@ export function createHorseStable(
         // Room for a trot, a tossed head and the reins; computing it from the posed skin costs more than the culling saves.
         m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.05, 0.15), 1.9);
       }
-      skins.push({ mesh, shapes: coat }, { mesh: harness, shapes: p.harness.shapes });
+      skins.push({ mesh, shapes: coat }, { mesh: harness, shapes: gear });
       scene.name = 'harnessed-horse';
       group.clear();
       group.add(scene);
@@ -442,7 +471,7 @@ export function createHorseStable(
       closed = true;
       pattern?.geometries.forEach((g) => g.dispose());
       pattern?.harness.material.dispose();
-      skins.forEach((s) => s.mesh.skeleton.dispose());
+      skeleton.dispose();
       skins.length = 0;
     },
   };

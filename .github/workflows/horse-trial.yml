@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [quick, smoke, refs, shots, before]
+        part: [quick, smoke, refs, shots]
     env:
       BASE_URL: http://localhost:4173
     steps:

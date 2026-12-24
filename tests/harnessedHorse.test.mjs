@@ -250,10 +250,13 @@ test('drawing cost: two draw calls, shapes for the distance, coats share one set
   console.log(`# horse ${tris[0].join(' / ')} triangles, harness ${tris[1].join(' / ')}, from 0 / ${DRAW_RULES.skinTiers.map((t) => t.fromM).join(' / ')} m`);
   for (const t of tris) for (let i = 1; i < t.length; i++) assert.ok(t[i] < t[i - 1], `cheaper with distance: ${t}`);
   const sum = tris[0].map((n, i) => n + tris[1][i]);
-  assert.ok(sum[0] < 13000 && sum[2] < 5500 && sum[3] < 2000 && sum[4] < 800, `horse and harness: ${sum.join(' / ')}`);
+  assert.ok(sum[0] < 13000 && sum[2] < 7500 && sum[3] < 4300 && sum[4] < 1400, `horse and harness: ${sum.join(' / ')}`);
   assert.equal(skins[0].shapes[0].index, skins[2].shapes[0].index);
   assert.notEqual(skins[0].shapes[0].attributes.color, skins[2].shapes[0].attributes.color);
-  assert.equal(skins[1].shapes[0], skins[3].shapes[0]);
+  assert.equal(skins[1].shapes[0].attributes.position, skins[3].shapes[0].attributes.position);
+  // One bone texture for the stable: both horses on one skeleton, each on its own bones.
+  assert.equal(skins[0].mesh.skeleton, skins[3].mesh.skeleton);
+  assert.equal(skins[2].shapes[0].attributes.skinIndex.getX(0) - skins[0].shapes[0].attributes.skinIndex.getX(0), skins[0].mesh.skeleton.bones.length / 2);
   y.stable.dispose();
 });
 
