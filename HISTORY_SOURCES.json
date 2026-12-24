@@ -96,7 +96,10 @@
       "H-082: Te Ara, photograph 18550 \"Loading a railway wagon\" (c.1920, Addington insulated wagons)",
       "H-082: Culture Waitaki 101477 (Wool industry, Railway in North Otago, early 1900s). Papers Past texts read through the DigitalNZ API, 19 Dec 2026",
       "H-083: makers' listings of crosswise (1913-25) and lengthwise (1911-13) reproduction boards",
-      "H-086: New Zealand Maritime Museum, object 38371"
+      "H-086: New Zealand Maritime Museum, object 38371",
+      "H-086: Evening Post, The Markets, 21 Nov 1914 (flour)",
+      "H-086: Evening Post, 3 Apr 1914, Narrow escape at Upper Hutt (single tins)",
+      "H-086: MOTAT, object 137180 (photograph, later date)"
     ]
   },
   "findings": [
@@ -2564,7 +2567,7 @@
       "claim": "What goods stood on footpaths and fell in the road in a New Zealand country town in 1914",
       "status": "verified for the packing and for what bylaws named (none of the sources is Oamaru's); unverified for where in Oamaru",
       "status_class": "verified",
-      "detail": "Motor spirit and kerosene were sold by the tin and by the wooden case of two four-gallon tins; a case end measures 358 x 240 x 22 mm (museum object, undated, later brand). Grain went in jute sacks held to about 200 lb by a railway regulation of 1910; greasy wool bales were kept to 4 cwt and branded in letters at least three inches high. Bylaws and prosecutions name packing cases, crates, hand trucks and wheelbarrows left on streets and footpaths. A \"carton\" was a small retail packet that travelled inside a wooden case; corrugated boxes appear in 1915 for soldiers' parcels, so a brown shipping carton in the street is wrong for 1914 (inference from these). Not found: any report of goods lying in the roadway, which is the game's licence",
+      "detail": "Motor spirit and kerosene were sold by the tin and by the wooden case of two four-gallon tins; a case end measures 358 x 240 x 22 mm (museum object, undated, later brand). Grain went in jute sacks held to about 200 lb by a railway regulation of 1910; greasy wool bales were kept to 4 cwt and branded in letters at least three inches high. Bylaws and prosecutions name packing cases, crates, hand trucks and wheelbarrows left on streets and footpaths. A \"carton\" was a small retail packet that travelled inside a wooden case; corrugated boxes appear in 1915 for soldiers' parcels, so a brown shipping carton in the street is wrong for 1914 (inference from these). Flour was priced in sacks, 100s and 50s; tins were also sold singly. Not found: any report of goods lying in the roadway. The research file (`extra/2026-12-24/research/11-what-stood-in-the-street-1914.md` on the `qa` branch) advises goods at the kerb, on the footpath, on a hand truck or on a dray, no packing cases in the roadway and wool bales only on wagons; the few groups that lie in the road as things to steer round are the game's licence against that advice",
       "sources": [
         {
           "label": "Ashburton Guardian, 2 Dec 1914 (Papers Past AG19141202.2.27.1)",
@@ -2632,6 +2635,36 @@
           "type": "newspaper",
           "links": [
             "https://paperspast.natlib.govt.nz/newspapers/WC19140415.2.69"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Evening Post, The Markets, 21 Nov 1914 (flour)",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Evening Post, 3 Apr 1914, Narrow escape at Upper Hutt (single tins)",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "MOTAT, object 137180 (photograph, later date)",
+          "type": "archive photo or record",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Evening Post, 29 Oct 1919, Wellington (EP19191029.2.133, small trucks on the footpath)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/EP19191029.2.133"
           ],
           "findings": [],
           "needs_link": false

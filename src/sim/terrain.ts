@@ -246,9 +246,9 @@ export const ROAD_POTHOLES: RoadPothole[] = [
  */
 export const ROAD_OBSTRUCTIONS: RoadObstruction[] = [
   // C-159: the three pairs of plain brown boxes ('crate') are now what the place would have had lying about.
-  { id: 'obs-sacktruck-harbour', x: -29, z: 4.9, radius: 0.85, yaw: 0.35, kind: 'sack-truck' },
+  { id: 'obs-sacktruck-harbour', x: -29, z: 4.9, radius: 0.97, yaw: 0.35, kind: 'sack-truck' },
   { id: 'obs-sawhorse-harbour', x: 18, z: -4.8, radius: 0.85, yaw: 0.12, kind: 'sawhorse' },
-  { id: 'obs-wool-harbour-e', x: 76, z: 0.0, radius: 1.0, yaw: 0.28, kind: 'wool-bales' },
+  { id: 'obs-wool-harbour-e', x: 76, z: 0.0, radius: 1.05, yaw: 0.28, kind: 'wool-bales' },
   { id: 'obs-churns-quay', x: 99.2, z: 48, radius: 0.65, yaw: 0.6, kind: 'milk-churns' },
   { id: 'obs-wool-wanbrow', x: 56, z: 122.4, radius: 0.75, yaw: -0.22, kind: 'wool-bale' },
   { id: 'obs-barrow-wanbrow', x: -46, z: 118.0, radius: 0.72, yaw: 0.48, kind: 'wheelbarrow' },
@@ -258,7 +258,7 @@ export const ROAD_OBSTRUCTIONS: RoadObstruction[] = [
   { id: 'obs-sawhorse-thames', x: -104.0, z: -16, radius: 0.85, yaw: 0.15, kind: 'sawhorse' },
   { id: 'obs-churns-summit', x: -42, z: 200.4, radius: 0.65, yaw: 0.2, kind: 'milk-churns' },
   { id: 'obs-branch-summit', x: 64, z: 192.2, radius: 0.88, yaw: -0.3, kind: 'branch' },
-  { id: 'obs-sacks-northloop', x: -130, z: -143.35, radius: 0.8, yaw: 0.5, kind: 'grain-sacks' },
+  { id: 'obs-sacks-northloop', x: -130, z: -143.2, radius: 0.86, yaw: 0.5, kind: 'grain-sacks' },
 ];
 
 export const TREE_GUARD_COORDS: readonly [number, number][] = [

@@ -3870,7 +3870,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       // C-159: goods against the shop front, from the table in streetGoods.ts: cases, tins, sacks, a hand truck; bales at
       // the stores. Each building takes the next group in turn and every other one is mirrored, so no two neighbours match.
       const goodsList = SHOP_GOODS[isIndustrial ? 'store' : 'shop'];
-      const goodsX = -spec.w * 0.34;
+      // Clear of the round columns, which stand about 0.3 of the width out from the door.
+      const goodsX = -spec.w * 0.34 - 0.65;
       const goodsZ = frontZ + 0.12;
       const shopGoods = goods.standingGroup(goodsList[buildingSeedIdx % goodsList.length], buildingSeedIdx % 2 === 1);
       shopGoods.position.set(

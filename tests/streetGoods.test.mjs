@@ -49,7 +49,7 @@ test('C-159: every group in the road fits the circle that traffic steers round, 
   for (const o of ROAD_OBSTRUCTIONS.filter((x) => G.isGoodsGroup(x.kind))) {
     assert.equal(G.GOODS_GROUPS[o.kind].where, 'road', o.id);
     const reach = G.goodsReach(o.kind);
-    assert.ok(reach <= o.radius + 0.12 && reach >= o.radius - 0.25, `${o.id}: reaches ${reach.toFixed(2)} m, circle ${o.radius}`);
+    assert.ok(reach <= o.radius + 0.01 && reach >= o.radius - 0.1, `${o.id}: reaches ${reach.toFixed(2)} m, circle ${o.radius}`);
     assert.equal(LOOSE_PROP_PARTS[o.kind].length, G.GOODS_GROUPS[o.kind].items.length, `${o.id}: a thing without a body`);
   }
 });

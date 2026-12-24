@@ -192,9 +192,9 @@ export const GOODS_GROUPS = {
   'shop-sacks': {
     where: 'footpath', what: 'A grain merchant\'s sacks: two stood against the wall, one lying.',
     items: [
-      { kind: 'grain-sack', at: [-0.1, 0.24], yaw: 0.06, turn: 'end', lean: 0.16 },
-      { kind: 'grain-sack', at: [0.36, 0.25], yaw: -0.12, turn: 'end', lean: 0.2 },
-      { kind: 'grain-sack', at: [0.52, 0.78], yaw: 0.22 },
+      { kind: 'grain-sack', at: [-0.1, 0.32], yaw: 0.06, turn: 'end', lean: 0.16 },
+      { kind: 'grain-sack', at: [0.36, 0.33], yaw: -0.12, turn: 'end', lean: 0.2 },
+      { kind: 'grain-sack', at: [0.52, 0.86], yaw: 0.22 },
     ],
   },
   'shop-flour': {
@@ -203,7 +203,7 @@ export const GOODS_GROUPS = {
       { kind: 'flour-bag', at: [0, 0.3], yaw: 0.03 },
       { kind: 'flour-bag', at: [0.04, 0.31], y: 0.2, yaw: 1.5 },
       { kind: 'flour-bag', at: [-0.02, 0.29], y: 0.4, yaw: -0.14 },
-      { kind: 'grain-sack', at: [0.75, 0.22], yaw: -0.1, turn: 'end', lean: 0.18 },
+      { kind: 'grain-sack', at: [0.75, 0.3], yaw: -0.1, turn: 'end', lean: 0.18 },
     ],
   },
   'shop-truck': {
