@@ -71,6 +71,19 @@ test('C-014, C-015: neither fault from 600 random starts, spinning, sideways, ba
   }
 });
 
+test('U-055: a car thrown sideways on grass stops sliding as fast as the grip allows, and in dry weather within a second', () => {
+  for (const vehicle of ['model-t', 'searle-bus'])
+    for (const weather of WEATHERS)
+      for (const mph of [0, 7, 14.5]) {
+        const r = run({ spot: spots.grass, vehicle, weather, mph, sideMps: 3, secs: 3 });
+        const still = r.seen.findLast((s) => Math.abs(s.side) > 0.3).t;
+        const name = `${vehicle} ${weather} ${mph} mph: ${still.toFixed(2)} s`;
+        // 3 m/s at grip x g, plus the last tenths, where the tyres no longer slide over their full grip.
+        assert.ok(still * r.grip * 9.81 < 3 * 1.65, name);
+        if (weather === 'dry') assert.ok(still < 1, name);
+      }
+});
+
 test('dry driving within the grip is as it was before the fix (main 6092e67), and silent', () => {
   // [mph, steer, degrees turned, mph at the end]: 1 s of steering, 1 s straight, throttle 0.45, dry macadam.
   const BEFORE = [
