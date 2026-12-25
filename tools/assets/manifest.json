@@ -322,24 +322,24 @@
       "id": "passenger-schoolboy-1914",
       "spec": "tools/assets/specs/passenger-schoolboy-1914.json",
       "output": "public/models/passenger-schoolboy-1914.glb",
-      "triangles": 8500,
-      "bytes": 163732,
-      "sha256": "eec490e9548a577a0304eeb3bc8b701ba603554264d4a0ca7086c988d7af4cd8",
+      "triangles": 8400,
+      "bytes": 531288,
+      "sha256": "1c66e23d09ef35a54c0fd996d2eb7c5131a1c058c137f79b4826645e1ecc861c",
       "boundsMin": [
-        -0.2045,
-        0.0004,
-        -0.1692
+        -0.2153,
+        -0.0,
+        -0.1839
       ],
       "boundsMax": [
-        0.2163,
-        1.4802,
-        0.1275
+        0.2135,
+        1.48,
+        0.1108
       ],
       "materials": [
         "body"
       ],
       "nodes": {
-        "body": 8500
+        "body": 8400
       },
       "blender": "5.3.1",
       "bones": 20,
@@ -358,37 +358,37 @@
         "poses": {
           "seated front": {
             "ok": true,
-            "insideCm2": 0,
-            "crumpledCm2": 30,
-            "pulledMm": 60,
-            "buriedMm": 13
+            "insideCm2": 6,
+            "crumpledCm2": 38,
+            "pulledMm": 64,
+            "buriedMm": 17
           },
           "seated front, head left": {
             "ok": true,
-            "insideCm2": 0,
-            "crumpledCm2": 31,
-            "pulledMm": 60,
-            "buriedMm": 13
+            "insideCm2": 6,
+            "crumpledCm2": 38,
+            "pulledMm": 64,
+            "buriedMm": 17
           },
           "seated front, head right": {
             "ok": true,
-            "insideCm2": 0,
-            "crumpledCm2": 31,
-            "pulledMm": 60,
-            "buriedMm": 13
+            "insideCm2": 6,
+            "crumpledCm2": 39,
+            "pulledMm": 64,
+            "buriedMm": 17
           },
           "seated front, sitCheer": {
             "ok": true,
-            "insideCm2": 6,
-            "crumpledCm2": 49,
-            "pulledMm": 83,
+            "insideCm2": 20,
+            "crumpledCm2": 55,
+            "pulledMm": 85,
             "buriedMm": 0
           },
           "idle": {
             "ok": true,
-            "insideCm2": 0,
+            "insideCm2": 1,
             "crumpledCm2": 0,
-            "pulledMm": 12,
+            "pulledMm": 15,
             "buriedMm": 0
           }
         }

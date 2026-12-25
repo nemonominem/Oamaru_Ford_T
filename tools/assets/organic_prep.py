@@ -180,7 +180,11 @@ def bake_texture(high, low, img, size: int, enlarge=(), finish=None, quality: in
     bpy.context.view_layer.objects.active = low
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.008)
+    # Above about 55 degrees a fold (a collar over a shirt) lies on itself in one chart, and both sides share texels.
+    bpy.ops.uv.smart_project(angle_limit=math.radians(50), island_margin=0.008)
+    # That margin shrinks with the charts, and small ones end up sharing texels: a line of shirt white on a jacket. These gaps are texels.
+    bpy.ops.uv.select_all(action="SELECT")
+    bpy.ops.uv.pack_islands(rotate=True, margin_method="ADD", margin=1.5 / size)
     bpy.ops.object.mode_set(mode="OBJECT")
     for v, co in zip(low.data.vertices, rest):
         v.co = co
