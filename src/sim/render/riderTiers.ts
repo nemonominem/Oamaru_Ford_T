@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { coarserIndices } from './coarserSkin';
 import { DRAW_RULES, type DrawFollower } from './drawBudget';
 import { simplifyMesh } from './meshSimplify';
-import { setShadowShape, throwSimpleShadow } from './shadowShape';
+import { setShadowShape, shadowWithoutPicture, throwSimpleShadow } from './shadowShape';
 
 /**
  * Near and far shapes of what is in the player's car: its two people and the steering wheel.
@@ -87,12 +87,7 @@ export function createRiderTiers(): RiderTiers {
       const { near, far } = riderShapes(mesh);
       mesh.geometry = near;
       throwSimpleShadow(mesh);
-      // The shadow needs no picture; with it three.js would compile a second shadow program for these two alone.
-      const showSimple = mesh.onBeforeShadow;
-      mesh.onBeforeShadow = (renderer, object, camera, shadowCamera, geometry, depthMaterial, group) => {
-        (depthMaterial as THREE.MeshDepthMaterial).map = null;
-        showSimple.call(mesh, renderer, object, camera, shadowCamera, geometry, depthMaterial, group);
-      };
+      shadowWithoutPicture(mesh);
       tiered.push({ mesh, near, far });
     });
   };

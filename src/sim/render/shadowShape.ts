@@ -37,6 +37,18 @@ export function throwSimpleShadow(mesh: THREE.Mesh): void {
 }
 
 /**
+ * The shadow of a figure with a picture needs no picture; with it three.js would compile one more shadow program, and the limit is
+ * full (tools/visual/budget-baseline.json). Call it last: it wraps what the mesh already does before its shadow is drawn.
+ */
+export function shadowWithoutPicture(mesh: THREE.Mesh): void {
+  const first = mesh.onBeforeShadow;
+  mesh.onBeforeShadow = (renderer, object, camera, shadowCamera, geometry, depthMaterial, group) => {
+    (depthMaterial as THREE.MeshDepthMaterial).map = null;
+    first.call(mesh, renderer, object, camera, shadowCamera, geometry, depthMaterial, group);
+  };
+}
+
+/**
  * Gives everything under `root` that throws a shadow a simpler shape to throw it with, no corner moved by more than `errorM`; what is
  * smaller than that throws none. For things built once and always near, like the player's car. Shapes are in metres of the world, so
  * place and scale `root` first. A mesh with several materials keeps its own shape.
