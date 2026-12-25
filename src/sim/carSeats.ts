@@ -67,7 +67,7 @@ const onBusFloor = (id: string, z: number): VehicleSeat => ({
 export const SEARLE_BUS_SEATS: readonly VehicleSeat[] = [
   besideBusDriver(),
   onSideBench('left1', 1, -1.2), onSideBench('right1', -1, -1.45), onSideBench('left2', 1, -1.7),
-  onSideBench('right2', -1, -1.95), onSideBench('left3', 1, -2.2), onSideBench('right3', -1, -2.38),
+  onSideBench('right2', -1, -1.92), onSideBench('left3', 1, -2.2), onSideBench('right3', -1, -2.38),
   onBusFloor('floor1', -1.5), onBusFloor('floor2', -2.2),
 ];
 
