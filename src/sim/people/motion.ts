@@ -7,6 +7,8 @@
  */
 import { BUILDS, jointsOf, type Build, type BuildId, type Joints } from './builds';
 import { Reinsman, type DriversPlace, type HoldId } from './driving';
+import { Rider, type RiderControls, type RiderRow } from './riding';
+import type { SeatedWork } from './seatedLimbs';
 import { POSE, POSE_LENGTH, type Pose } from './pose';
 import { clamp, lerp, smooth } from './shape';
 
@@ -420,7 +422,7 @@ export interface MotionInput {
   speedMps?: number;
   /** Something worth looking at: its bearing from straight ahead, radians, plus = towards +x. */
   lookYaw?: number;
-  /** For a man with the reins: his horse has taken fright or his cart was struck. */
+  /** For a man with the reins or at the wheel: his horse has taken fright or his vehicle was struck. */
   alarmed?: boolean;
 }
 
@@ -442,7 +444,7 @@ export class PersonMotion {
   private running = false;
   private gaze = 0;
   private gazeOn = 0;
-  private reins: Reinsman | null = null;
+  private seated: SeatedWork | null = null;
   /** What the arms do on a walk when the hands are empty. */
   private readonly strolls: 'swing' | 'pocket' | 'behind';
 
@@ -466,7 +468,16 @@ export class PersonMotion {
 
   /** Puts him on a cart: from now on the action 'drive' works, and the answer says where his hands hold the reins. */
   takeReins(place: DriversPlace, hold: HoldId): Reinsman {
-    return (this.reins = new Reinsman(this.build, this.joints, place, hold, this.seed));
+    const reins = new Reinsman(this.build, this.joints, place, hold, this.seed);
+    this.seated = reins;
+    return reins;
+  }
+
+  /** Puts him on something else he drives or rides (riding.ts): from now on the action 'drive' works. */
+  takeControls(who: RiderRow, controls: RiderControls): Rider {
+    const rider = new Rider(this.build, this.joints, who, controls);
+    this.seated = rider;
+    return rider;
   }
 
   /**
@@ -484,7 +495,7 @@ export class PersonMotion {
     const clock = input.elapsed + this.seed * 7.3;
     const key = this.fill(input, moved, clock, dt);
     this.watch(input, dt);
-    if (key === 'drive') this.reins!.grasp(this.to, clock);
+    if (key === 'drive') this.seated!.grasp(this.to, clock);
     if (key !== this.key) {
       this.from.set(this.pose);
       this.blendOf = this.started ? BLEND_S[input.action] : 0;
@@ -540,8 +551,8 @@ export class PersonMotion {
       if (this.holds !== 'nothing') this.carry(to, g);
       return `${a}|${this.running}`;
     }
-    if (a === 'drive' && this.reins) {
-      this.reins.sit(to, { dt, movedM: moved, speedMps: input.speedMps ?? 0, alarmed: input.alarmed ?? false }, clock);
+    if (a === 'drive' && this.seated) {
+      this.seated.sit(to, { dt, movedM: moved, speedMps: input.speedMps ?? 0, alarmed: input.alarmed ?? false }, clock);
       // Mostly the road ahead; more of the street when the cart stands.
       this.look(clock, (input.speedMps ?? 0) > 0.3 ? 0.4 : 0.85);
       return 'drive';
