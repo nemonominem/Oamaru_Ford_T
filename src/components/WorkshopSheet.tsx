@@ -45,7 +45,8 @@ import {
   loadTrialRecords,
 } from '../sim/errands';
 import { OAMARU_HISTORICAL_BUILDINGS } from '../sim/historicalBuildings';
-import { PASSENGERS, PassengerHudState, PassengerSpec } from '../sim/passengers';
+import { PASSENGERS, PassengerHudState } from '../sim/passengers';
+import { COMPANY, companyRow, type DriverId } from '../sim/roster';
 import {
   CameraMode,
   ControlMode,
@@ -322,7 +323,10 @@ interface WorkshopSheetProps {
   onCancelErrand: () => void;
   passengerHud: PassengerHudState;
   onPassengerAction: () => void;
-  onJumpToPassenger: (spec: PassengerSpec) => void;
+  /** Who has the wheel. */
+  driver: DriverId;
+  /** Puts the car there, parked. */
+  onDriveTo: (to: { x: number; z: number; yaw: number }) => void;
   onJumpToBuilding: (building: HistoricalBuilding) => void;
   unlockedAchievements: UnlockedAchievementsMap;
   onOpenHelp: (anchor?: string) => void;
@@ -410,11 +414,13 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
   onCancelErrand,
   passengerHud,
   onPassengerAction,
-  onJumpToPassenger,
+  driver,
+  onDriveTo,
   onJumpToBuilding,
   unlockedAchievements,
   onOpenHelp,
 }) => {
+  const { companyAboard } = passengerHud;
   const [journalSub, setJournalSub] = useState<JournalSubTab>('map');
   const [confirmLeaveRace, setConfirmLeaveRace] = useState(false);
   const [confirmEnterRace, setConfirmEnterRace] = useState(false);
@@ -614,7 +620,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                 onChange={setJournalSub}
                 tabs={[
                   { id: 'map', label: 'Map', icon: MapIcon, testId: 'journal-sub-map' },
-                  { id: 'passengers', label: 'Passengers', badge: `${PASSENGERS.length}`, icon: Users, testId: 'journal-sub-passengers' },
+                  { id: 'passengers', label: 'Passengers', badge: `${PASSENGERS.length + COMPANY.length - 1}`, icon: Users, testId: 'journal-sub-passengers' },
                   { id: 'errands', label: 'Errands', badge: `${OAMARU_ERRANDS.length}`, icon: Briefcase, testId: 'journal-sub-errands' },
                   { id: 'buildings', label: 'Buildings', badge: `${OAMARU_HISTORICAL_BUILDINGS.length}`, icon: LandmarkIcon, testId: 'journal-sub-buildings' },
                   { id: 'milestones', label: 'Milestones', badge: `${unlockedCount}/${OAMARU_ACHIEVEMENTS.length}`, icon: Award, testId: 'journal-sub-milestones' },
@@ -664,13 +670,15 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                 <div className="space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/4 px-3 py-2 text-xs">
                     <span>
-                      {passengerHud.onboardId
-                        ? `Aboard: ${passengerHud.onboardName} → ${passengerHud.dropoffLabel}`
-                        : passengerHud.nearbyWaitingId
-                          ? `${passengerHud.nearbyWaitingName} is waiting nearby (${passengerHud.nearbyWaitingDist}m)`
-                          : 'Pick up passengers along Harbour & Thames Streets (1 seat beside driver).'}
+                      {passengerHud.nearbyWaitingId
+                        ? `${passengerHud.nearbyWaitingName} is waiting nearby (${passengerHud.nearbyWaitingDist}m)`
+                        : passengerHud.onboardId
+                          ? `Aboard: ${passengerHud.onboardName} → ${passengerHud.dropoffLabel}`
+                          : companyAboard.length > 0
+                            ? `Along for the ride: ${companyAboard.map((id) => companyRow(id).name).join(', ')}`
+                            : 'Pick up one passenger with an errand of their own beside you, and friends and dogs for company.'}
                     </span>
-                    {(passengerHud.onboardId || passengerHud.nearbyWaitingId) && (
+                    {(passengerHud.onboardId || passengerHud.nearbyWaitingId || companyAboard.length > 0) && (
                       <button
                         type="button"
                         onClick={() => {
@@ -679,11 +687,37 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                         }}
                         className="rounded-lg bg-[#D4A656] px-3 py-1 text-xs font-semibold text-[#17130E] cursor-pointer"
                       >
-                        {passengerHud.onboardId ? 'Unload (P)' : 'Board (P)'}
+                        {passengerHud.nearbyWaitingId ? 'Board (P)' : 'Unload (P)'}
                       </button>
                     )}
                   </div>
                   <div className="divide-y divide-white/10 rounded-xl border border-white/10 bg-white/3">
+                    {COMPANY.filter((c) => c.id !== driver).map((c) => {
+                      const aboard = companyAboard.includes(c.id);
+                      const at = passengerHud.waitingPoints.find((w) => w.id === c.id) ?? c.street;
+                      const dist = Math.round(Math.hypot(at.x - telemetry.x, at.z - telemetry.z));
+                      return (
+                        <div key={c.id} data-testid={`company-${c.id}`} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold text-[#F6F1E7]">{c.name}</div>
+                            <p className="text-[11px] text-[#CFC5B4] truncate">
+                              {aboard ? 'In the car with you' : `${c.street.label} · ${dist} m`}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={aboard || trialMode === 'race'}
+                            onClick={() => {
+                              onDriveTo(c.street.approach);
+                              onClose();
+                            }}
+                            className="shrink-0 rounded-lg border border-white/15 bg-white/8 px-3 py-1.5 text-xs font-medium text-[#F4EFE6] hover:bg-white/16 disabled:opacity-40 cursor-pointer"
+                          >
+                            {aboard ? 'Aboard' : trialMode === 'race' ? 'Pre-Race Only' : 'Drive Here'}
+                          </button>
+                        </div>
+                      );
+                    })}
                     {PASSENGERS.map((p) => {
                       const dist = Math.round(Math.hypot(p.pickupX - telemetry.x, p.pickupZ - telemetry.z));
                       const blockedInRace = trialMode === 'race' && !p.allowedInRace;
@@ -706,7 +740,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                             type="button"
                             disabled={blockedInRace}
                             onClick={() => {
-                              onJumpToPassenger(p);
+                              onDriveTo({ x: p.approachX, z: p.approachZ, yaw: p.approachYaw });
                               onClose();
                             }}
                             className="shrink-0 rounded-lg border border-white/15 bg-white/8 px-3 py-1.5 text-xs font-medium text-[#F4EFE6] hover:bg-white/16 disabled:opacity-40 cursor-pointer"

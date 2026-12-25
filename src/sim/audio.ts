@@ -1,6 +1,7 @@
 import { SpatialTrafficAudioHints } from './oamaruTraffic';
 import { createSeededRng } from './seededRng';
 import { EnvironmentState, VehicleState } from './types';
+import { renderBark } from './streetSoundSynth';
 import { castRoleFor, castVoices, VoiceCast } from './voiceCasting';
 import { BULB_HORN_SQUEEZES, EngineVoice, renderBulbHorn, VOICE_SAMPLE_RATE } from './engineVoice';
 import { StreetSound, VOICE_LIMIT } from './streetSounds';
@@ -45,7 +46,7 @@ export interface QaSpeechLogEntry {
   text: string;
   voice: string | null;
   lang: string | null;
-  priority: 'ambient' | 'passenger' | 'interrupt' | 'demo' | 'queue' | 'sheep-bleat';
+  priority: 'ambient' | 'passenger' | 'interrupt' | 'demo' | 'queue' | 'sheep-bleat' | 'dog-bark';
   status: 'queued' | 'speaking' | 'paused' | 'ended' | 'cancelled' | 'error' | 'skipped' | 'synthesized';
   queuedAtMs: number;
   startAtMs: number | null;
@@ -135,6 +136,7 @@ export class ModelTAudioEngine {
   private street: StreetSound | null = null;
   private openAir: OpenAir | null = null;
   private hornBuffers: AudioBuffer[] = [];
+  private barkVariant = 0;
   private lastHornSqueeze = -1;
   private coilBuzzOsc: OscillatorNode | null = null;
   private coilBuzzGain: GainNode | null = null;
@@ -897,6 +899,13 @@ export class ModelTAudioEngine {
         rate: clampRate(0.95 + jitter() * 0.4),
       };
     }
+    if (norm === 'gilles') {
+      return {
+        voice: cast.gilles,
+        pitch: clampPitch(0.94 + jitter()),
+        rate: clampRate(0.93 + jitter() * 0.4),
+      };
+    }
     if (norm === 'schoolboy') {
       return {
         voice: schoolboyVoice,
@@ -1293,6 +1302,26 @@ export class ModelTAudioEngine {
         queuedAtMs: nowMs,
         startAtMs: nowMs,
         endAtMs: nowMs + 650,
+        cancelAtMs: null,
+        cancelReason: null,
+        pitch: null,
+        rate: null,
+        subtitleShown: options?.subtitleShown ?? true,
+      });
+      return;
+    }
+    if (role.toLowerCase() === 'dog') {
+      this.playPassengerBark(volumeScale);
+      this.pushSpeechLog({
+        who: role,
+        text: text.slice(0, 80),
+        voice: 'WebAudio-Bark',
+        lang: 'dog',
+        priority: 'dog-bark',
+        status: 'synthesized',
+        queuedAtMs: nowMs,
+        startAtMs: nowMs,
+        endAtMs: nowMs + 500,
         cancelAtMs: null,
         cancelReason: null,
         pitch: null,
@@ -1740,6 +1769,22 @@ export class ModelTAudioEngine {
       osc.start(now + idx * 0.09);
       osc.stop(now + idx * 0.09 + 0.4);
     });
+  }
+
+  /** A dog riding in the car: the barks of the street (streetSoundSynth.ts), close by and never the same twice running. */
+  public playPassengerBark(volume = 1): void {
+    this.init();
+    if (!this.ctx || !this.masterGain || this.muted) return;
+    this.barkVariant += 1;
+    const samples = renderBark(this.barkVariant % 4);
+    const buffer = this.ctx.createBuffer(1, samples.length, VOICE_SAMPLE_RATE);
+    buffer.getChannelData(0).set(samples);
+    const source = this.ctx.createBufferSource();
+    source.buffer = buffer;
+    const gain = this.ctx.createGain();
+    gain.gain.value = 0.3 * volume;
+    source.connect(gain).connect(this.effectsGain ?? this.masterGain);
+    source.start();
   }
 
   public playPassengerSheepBleat(mood: 'happy' | 'alarmed' | 'indignant' | 'curious' = 'happy'): void {

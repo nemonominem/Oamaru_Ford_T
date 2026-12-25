@@ -48,7 +48,11 @@ import {
 import { createAirborne } from '../sim/render/airborne';
 import { DRAW_RULES, createDistanceTiers } from '../sim/render/drawBudget';
 import { simplifyShadows } from '../sim/render/shadowShape';
-import { buildCompanion, COMPANION, COMPANION_PAUSE_SEC, companionSeat, pickCompanionLine } from '../sim/companion';
+import { buildCompany, COMPANY_PAUSE_SEC } from '../sim/company';
+import { modelTSeat } from '../sim/carSeats';
+import { COMPANY, companyRow, driverRow, isCompany, rideAction, say, type CharacterId, type CompanyId, type DriverId } from '../sim/roster';
+import type { Rider } from '../sim/seating';
+import { variedLine } from '../sim/linePools';
 import { createHarbourSplashFx } from '../sim/render/harbourSplashFx';
 import { HarbourGameOverCard, HarbourGameOverInfo } from './HarbourGameOverCard';
 import { exitPointerLockSafe, requestPointerLockSafe } from '../sim/pointerLock';
@@ -185,6 +189,8 @@ interface OamaruViewportProps {
   onOpenMapSheet?: () => void;
   onMinimapDataChange?: (data: MinimapSharedData) => void;
   onRaceFinishModalOpenChange?: (open: boolean) => void;
+  /** Who has the wheel (roster.ts). */
+  driver: DriverId;
   passengerHud: PassengerHudState;
   onPassengerHudChange: (hud: PassengerHudState) => void;
   onPassengerAction: () => void;
@@ -499,6 +505,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
   onMinimapDataChange,
   onRaceFinishModalOpenChange,
   onReturnToMainMenu,
+  driver,
   passengerHud,
   onPassengerHudChange,
   onPassengerAction,
@@ -545,6 +552,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
   onQaScenarioChangeRef.current = onQaScenarioChange;
   const onErrandUpdateRef = useRef(onErrandUpdate);
   onErrandUpdateRef.current = onErrandUpdate;
+  const driverRef = useRef(driver);
+  driverRef.current = driver;
   const onPassengerHudRef = useRef(onPassengerHudChange);
   onPassengerHudRef.current = onPassengerHudChange;
   const onRecordingStateRef = useRef(onRecordingStateChange);
@@ -797,7 +806,10 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     const passengers = buildPassengerSystem(modelT.chassisGroup);
     passengers.group.userData.kind = 'waiting passengers';
     scene.add(passengers.group);
-    const companion = buildCompanion(modelT.chassisGroup, modelT.riders);
+    let shownDriver = driverRef.current;
+    modelT.setPlayer(driverRow(shownDriver).figure);
+    const company = buildCompany({ chassis: modelT.chassisGroup, riders: modelT.riders, dogs: traffic, driver: shownDriver });
+    scene.add(company.group);
     distanceTiers.follow(modelT.riders.follow);
 
     // Contact shadow beneath car
@@ -1155,8 +1167,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     let errandCooldownUntil = 0;
     let lastPassengerBanterAt = -10000;
     let lastFullCarLineAt = -10000;
-    let companionSpokeAt = -10000;
-    let companionCursor = 0;
+    let companySpokeAt = -10000;
+    let companyCursor = 0;
     let lastImpactAt = -10000;
     let passengerBanterCursor = 0;
     let autoDropoffDwellSec = 0;
@@ -1241,12 +1253,45 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       });
     };
 
+    const nameOfRider = (id: CharacterId) => (isCompany(id) ? companyRow(id).name : getPassengerById(id).shortName);
+
+    // Friends and dogs (company.ts): no destination, so getting in and out is all there is to it.
+    const speakForCompany = (id: CompanyId, pool: readonly string[], place: string) => {
+      const row = companyRow(id);
+      companySpokeAt = elapsed * 1000;
+      const line = variedLine(`${id}:getting in and out`, (c) => pool[c % pool.length], companyCursor++);
+      speakPassengerDialogue(row.name, row.voiceRole, place, say(line, driverRef.current), true, { priority: 'passenger', allowRepeat: true });
+    };
+    const boardCompany = (id: CompanyId): boolean => {
+      if (!company.board(id)) return false;
+      const row = companyRow(id);
+      audioRef.current.playPassengerBell(true);
+      passengerNotice = `${row.name} is aboard. ${touchControlsEnabledRef.current ? 'Unload' : 'P'} sets ${row.name} down again.`;
+      passengerNoticeUntil = elapsed * 1000 + 4200;
+      speakForCompany(id, row.greeting, modelTSeat(company.seats()[id]).place);
+      return true;
+    };
+    const setDownCompany = (id: CompanyId) => {
+      const row = companyRow(id);
+      company.setDown(id);
+      audioRef.current.playPassengerBell(false);
+      passengerNotice = row.kind === 'dog' ? `${row.name} hopped out and is off home.` : `${row.name} got out here.`;
+      passengerNoticeUntil = elapsed * 1000 + 2800;
+      speakForCompany(id, row.farewell, 'Getting out');
+    };
+
     const boardPassengerWithDialogue = (
       boarded: PassengerSpec,
       opts: { startLesson: boolean; trialMode?: TrialMode }
     ): boolean => {
       const modeNow = opts.trialMode ?? trialModeRef.current;
       const simNowMs = elapsed * 1000;
+      if (!company.roomFor({ id: boarded.id, kind: boarded.id === 'sheep' ? 'sheep' : 'person' })) {
+        const last = company.aboard().at(-1);
+        passengerNotice = `The car is full. Set down ${last ? companyRow(last).name : 'somebody'} first.`;
+        passengerNoticeUntil = simNowMs + 3800;
+        return false;
+      }
       if (!passengers.boardPassenger(boarded, modeNow)) {
         passengerNotice = 'Race Rules: Only Baa-bara rides during the Race!';
         passengerNoticeUntil = simNowMs + 3800;
@@ -2782,6 +2827,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           arthurPhase: arthurTour.getPhase(),
           onboardPassengerId: passengers.getOnboardId(),
           waitingPassengers: passengers.getWaitingMapPoints(trialModeRef.current).map((w) => w.id),
+          driver: shownDriver,
+          companySeats: Object.fromEntries(company.aboard().map((id) => [id, company.seats()[id]])),
+          companyInStreet: company.inStreet().map(({ row, x, z }) => ({ id: row.id, x, z })),
           controls: {
             throttleInput: Number(c.throttleInput.toFixed(3)),
             brakeInput: Number(c.brakeInput.toFixed(3)),
@@ -3098,6 +3146,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           violations,
         };
       },
+      boardCompanyForQa: (id: CompanyId) => boardCompany(id),
       boardPassengerForQa: (id: PassengerId | null) => {
         const s = vehicleStateRef.current;
         if (id === null) {
@@ -3256,11 +3305,13 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           passengers.update(0.016, elapsed, testPose, 'pre-race');
           results.push(measureGroup(`passenger:${pRig.id}`, pRig.group, driverEye));
         }
-        const companionWas = companion.seat();
-        for (const seat of ['front', 'rear'] as const) {
-          results.push(measureGroup(`companion:${seat}`, companion.auditRig(seat), driverEye, undefined, seat));
+        for (const { id, figure } of COMPANY) {
+          if (!figure || company.where(id) === 'wheel') continue;
+          for (const seat of ['front', 'rear'] as const) {
+            results.push(measureGroup(`company:${id}:${seat}`, company.auditRig(id, seat), driverEye, undefined, seat));
+          }
         }
-        companion.update(0, elapsed, prevState, companionWas);
+        company.putBack();
         if (prevOnboard) {
           passengers.boardPassenger(getPassengerById(prevOnboard), trialModeRef.current);
           passengers.update(0.016, elapsed, prevState, trialModeRef.current);
@@ -3423,6 +3474,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           hoodUp: carStatusExtras.hoodUp,
         },
         people: {
+          company: [...company.aboard()],
           passengers: {
             onboardId: passengerSnap.onboardId,
             cooldowns: passengerSnap.cooldowns,
@@ -3793,7 +3845,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       actorPenaltyCooldownAt = baseMs - 10000;
       lastChatAt = baseMs - 10000;
       lastPassengerBanterAt = baseMs - 10000;
-      companionSpokeAt = baseMs; // a loaded scene starts quiet
+      company.restore(norm.people.company);
+      companySpokeAt = baseMs; // a loaded scene starts quiet
       lastFullCarLineAt = baseMs - 10000;
       lastImpactAt = baseMs - 10000;
       errandCooldownUntil = 0;
@@ -3937,7 +3990,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
     const harbourSurfacer = (): HarbourSurfacer => {
       if (arthurTour.isActive()) return 'mechanic';
-      return passengers.getOnboardId() ?? (companion.seat() ? 'companion' : 'alone');
+      return passengers.getOnboardId() ?? company.aboard()[0] ?? 'alone';
     };
 
     const stepHarbourPlungeReactions = (
@@ -3988,8 +4041,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         const isRace = trialMode === 'race';
         if (isRace) racePhase = 'finished';
         const text = harbourGameOverText(isRace);
-        const line = pickHarbourSurfacingLine(harbourSurfacer(), simRng.next(), harbourLastLine);
-        harbourLastLine = line;
+        harbourLastLine = pickHarbourSurfacingLine(harbourSurfacer(), simRng.next(), harbourLastLine);
+        const line = say(harbourLastLine, driverRef.current);
         setHarbourGameOver({ ...text, line, isRace });
       }
     };
@@ -4155,6 +4208,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         lastArthurTourTrigger = curArthurStart;
         if (activeTrialMode === 'pre-race') {
           passengers.resetAll();
+          company.resetAll();
           audioRef.current.stopSpeech();
           arthurTour.startTour(state, controls);
           state.y = getRenderedGroundHeight(state.x, state.z) + 0.036;
@@ -4725,6 +4779,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       if ((resetTriggerRef?.current ?? 0) !== lastResetCount) {
         lastResetCount = resetTriggerRef?.current ?? 0;
         passengers.resetAll();
+        company.resetAll();
         // Persistent nocturnal Kiwi grudge stays remembered across vehicle resets—only Constable Finch clears it!
         if (arthurTour.isActive()) {
           arthurTour.cancelTour();
@@ -4746,6 +4801,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         lastImpactAt = simNowMs;
       }
 
+      if (driverRef.current !== shownDriver) {
+        shownDriver = driverRef.current;
+        modelT.setPlayer(driverRow(shownDriver).figure);
+        company.setDriver(shownDriver);
+      }
       const pUpdate = passengers.update(frameDt, elapsed, state, activeTrialMode);
       let curOnboardId = passengers.getOnboardId();
 
@@ -4777,69 +4837,65 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       const passengerActionTriggered = curPassengerAction !== lastPassengerActionCount;
       lastPassengerActionCount = curPassengerAction;
 
-      if (passengerActionTriggered) {
-        if (curOnboardId) {
-          if (state.speedMph > 16) {
-            passengerNotice = 'Slow down under 16 mph to unload safely!';
-            passengerNoticeUntil = simNowMs + 2600;
-          } else {
-            const unloaded = passengers.unloadPassenger(state.x, state.z, pUpdate.atPreferredDropoff);
-            curOnboardId = null;
-            autoDropoffDwellSec = 0;
-            liveFocusKey = null;
-            liveFocusUntil = -1;
-            if (tourActiveRef.current) {
-              tourActiveRef.current = false;
-              setTourActive(false);
-            }
-            if (unloaded) {
-              audioRef.current.playPassengerBell(false);
-              if (pUpdate.atPreferredDropoff) {
-                state.courtesyScore = Math.min(100, state.courtesyScore + 10);
-                grantAchievement.current('harbour-master');
-                passengerNotice = `Dropped off ${unloaded.shortName} at ${unloaded.dropoffLabel}!`;
-                passengerNoticeUntil = simNowMs + 3500;
-                speakPassengerDialogue(
-                  unloaded.shortName,
-                  unloaded.voiceRole,
-                  unloaded.dropoffLabel,
-                  unloaded.dropoffSuccessLine,
-                  true
-                );
-              } else {
-                passengerNotice = `${unloaded.shortName} stepped out onto the kerb.`;
-                passengerNoticeUntil = simNowMs + 2800;
-                speakPassengerDialogue(
-                  unloaded.shortName,
-                  unloaded.voiceRole,
-                  spatialHints.nearestClusterLabel,
-                  unloaded.earlyUnloadLine,
-                  true
-                );
-              }
+      const riding = company.waiting();
+      const waitingFare = curOnboardId === null ? pUpdate.nearbyWaiting : null;
+      const nearest = waitingFare && pUpdate.nearbyDist <= (riding?.distM ?? Infinity) ? waitingFare.id : (riding?.row.id ?? null);
+      const action = rideAction({
+        fare: curOnboardId,
+        fareArrived: pUpdate.atPreferredDropoff,
+        waiting: nearest,
+        aboard: company.aboard(),
+      });
+      const actionName = action && nameOfRider(action.id);
+
+      if (passengerActionTriggered && action) {
+        if (action.kind === 'unload' && state.speedMph > 16) {
+          passengerNotice = 'Slow down under 16 mph to unload safely!';
+          passengerNoticeUntil = simNowMs + 2600;
+        } else if (action.kind === 'board' && state.speedMph > 14) {
+          passengerNotice = `Slow below 14 mph to pick up ${actionName}!`;
+          passengerNoticeUntil = simNowMs + 2600;
+        } else if (isCompany(action.id)) {
+          if (action.kind === 'board') boardCompany(action.id);
+          else setDownCompany(action.id);
+        } else if (action.kind === 'unload') {
+          const unloaded = passengers.unloadPassenger(state.x, state.z, pUpdate.atPreferredDropoff);
+          curOnboardId = null;
+          autoDropoffDwellSec = 0;
+          liveFocusKey = null;
+          liveFocusUntil = -1;
+          if (tourActiveRef.current) {
+            tourActiveRef.current = false;
+            setTourActive(false);
+          }
+          if (unloaded) {
+            audioRef.current.playPassengerBell(false);
+            if (pUpdate.atPreferredDropoff) {
+              state.courtesyScore = Math.min(100, state.courtesyScore + 10);
+              grantAchievement.current('harbour-master');
+              passengerNotice = `Dropped off ${unloaded.shortName} at ${unloaded.dropoffLabel}!`;
+              passengerNoticeUntil = simNowMs + 3500;
+              speakPassengerDialogue(
+                unloaded.shortName,
+                unloaded.voiceRole,
+                unloaded.dropoffLabel,
+                unloaded.dropoffSuccessLine,
+                true
+              );
+            } else {
+              passengerNotice = `${unloaded.shortName} stepped out onto the kerb.`;
+              passengerNoticeUntil = simNowMs + 2800;
+              speakPassengerDialogue(
+                unloaded.shortName,
+                unloaded.voiceRole,
+                spatialHints.nearestClusterLabel,
+                unloaded.earlyUnloadLine,
+                true
+              );
             }
           }
-        } else if (pUpdate.nearbyWaiting) {
-          if (activeTrialMode === 'race' && !pUpdate.nearbyWaiting.allowedInRace) {
-            const declined = pUpdate.nearbyWaiting;
-            passengerNotice = `Race Rules: Only Baa-bara rides during the Race!`;
-            passengerNoticeUntil = simNowMs + 3800;
-            speakPassengerDialogue(
-              declined.shortName,
-              declined.voiceRole,
-              'Race Rules',
-              declined.raceDeclineLine,
-              true
-            );
-          } else if (state.speedMph > 14) {
-            passengerNotice = `Slow below 14 mph to pick up ${pUpdate.nearbyWaiting.shortName}!`;
-            passengerNoticeUntil = simNowMs + 2600;
-          } else {
-            const boarded = pUpdate.nearbyWaiting;
-            if (boardPassengerWithDialogue(boarded, { startLesson: true, trialMode: activeTrialMode })) {
-              curOnboardId = boarded.id;
-            }
-          }
+        } else if (boardPassengerWithDialogue(getPassengerById(action.id), { startLesson: true, trialMode: activeTrialMode })) {
+          curOnboardId = action.id;
         }
       }
 
@@ -4885,12 +4941,13 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         }
       }
 
-      companion.update(
-        frameDt,
-        elapsed,
-        state,
-        companionSeat(activeTrialMode, curOnboardId !== null || tourRes.occupantMode !== 'player-driver')
-      );
+      const claimFirst: Rider[] =
+        tourRes.occupantMode !== 'player-driver'
+          ? [{ id: 'player', kind: 'person' }] // beside Arthur on his tour
+          : curOnboardId
+            ? [{ id: curOnboardId, kind: curOnboardId === 'sheep' ? 'sheep' : 'person' }]
+            : [];
+      company.update({ dt: frameDt, elapsed, car: state, camera: camera.position, trialMode: activeTrialMode, first: claimFirst });
 
       if (passengerNotice && simNowMs > passengerNoticeUntil) {
         passengerNotice = null;
@@ -4942,13 +4999,14 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       else if (spatialHints.lateRacePressure && curOnboardId === 'sheep') rideEvt = 'race_pressure';
       else if (isSpeeding) rideEvt = 'speeding';
       else if (spatialHints.piperProximity > 0.48 && !spatialHints.piperDown) rideEvt = 'near_piper';
-      // The companion leaves the talking to a fare in the front seat, and says nothing while the car stands.
-      const companionRemarkDue =
-        companion.seat() === 'front' &&
+      // Friends and dogs leave the talking to a fare, and say nothing while the car stands.
+      const companyRemarkDue =
+        company.aboard().length > 0 &&
+        curOnboardId === null &&
         frameDt > 0 &&
         (rideEvt !== null || state.speedMph > 4) &&
         !audioRef.current.isSpeechBusy() &&
-        simNowMs - companionSpokeAt > COMPANION_PAUSE_SEC[rideEvt ? 'event' : 'idle'] * 1000 &&
+        simNowMs - companySpokeAt > COMPANY_PAUSE_SEC[rideEvt ? 'event' : 'idle'] * 1000 &&
         simNowMs - lastScoldAt > 4200;
 
       if (startShieldOpenRef.current || tourRes.active) {
@@ -5002,17 +5060,15 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           });
           audioRef.current.speakStreetLine(entry.text, entry.role, true, 0.95, { category: badReason });
         }
-      } else if (companionRemarkDue) {
-        companionSpokeAt = simNowMs;
-        companionCursor += 1;
-        speakPassengerDialogue(
-          COMPANION.name,
-          COMPANION.voiceRole,
-          COMPANION.place,
-          pickCompanionLine(rideEvt ?? 'slow_cruise', companionCursor),
-          false,
-          { priority: 'passenger', allowRepeat: true }
-        );
+      } else if (companyRemarkDue) {
+        companySpokeAt = simNowMs;
+        const remark = company.remark(rideEvt && rideEvt !== 'race_pressure' ? rideEvt : 'slow_cruise', companyCursor++);
+        if (remark) {
+          speakPassengerDialogue(remark.row.name, remark.row.voiceRole, remark.place, remark.text, false, {
+            priority: 'passenger',
+            allowRepeat: true,
+          });
+        }
       } else if (curOnboardId) {
         // Active passenger reacts dynamically to bumps, horn, skids, speeding, bagpiper, late-race barrels, or gives Ford T lessons!
         const cooldownMs = rideEvt ? 4800 : 9800;
@@ -5736,6 +5792,15 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         setMinimapTelemetry(snapshot);
         const onboardSpec = curOnboardId ? getPassengerById(curOnboardId) : null;
         const waitingPts = passengers.getWaitingMapPoints(activeTrialMode);
+        if (activeTrialMode !== 'race') {
+          for (const { row, x, z } of company.inStreet()) {
+            waitingPts.push({
+              id: row.id, x, z, color: '#8fe2aa', name: row.name, initial: row.mapInitial,
+              roleLabel: row.about, pickupLabel: row.street.label, isInstructor: false,
+            });
+          }
+        }
+        const boarding = action?.kind === 'board' ? action.id : null;
         const nextMeta = {
           rivals: traffic.getRivalMapPoints(),
           trainPos,
@@ -5775,10 +5840,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           dropoffLabel: onboardSpec ? onboardSpec.dropoffLabel : null,
           dropoffX: onboardSpec ? onboardSpec.dropoffX : null,
           dropoffZ: onboardSpec ? onboardSpec.dropoffZ : null,
-          nearbyWaitingId: pUpdate.nearbyWaiting ? pUpdate.nearbyWaiting.id : null,
-          nearbyWaitingName: pUpdate.nearbyWaiting ? pUpdate.nearbyWaiting.shortName : null,
-          nearbyWaitingRole: pUpdate.nearbyWaiting ? pUpdate.nearbyWaiting.roleLabel : null,
-          nearbyWaitingDist: pUpdate.nearbyWaiting ? Math.round(pUpdate.nearbyDist) : null,
+          nearbyWaitingId: boarding,
+          nearbyWaitingName: boarding ? actionName : null,
+          nearbyWaitingRole: boarding ? (isCompany(boarding) ? companyRow(boarding).about : getPassengerById(boarding).roleLabel) : null,
+          nearbyWaitingDist: boarding ? Math.round(isCompany(boarding) ? riding!.distM : pUpdate.nearbyDist) : null,
+          companyAboard: [...company.aboard()],
           waitingPoints: waitingPts,
           coachTip: liveTipInfo ? liveTipInfo.text : null,
           coachFocusKey: activeInstrumentStep ? activeInstrumentStep.key : null,
@@ -6493,6 +6559,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       pmremGenerator.dispose();
       sky.dispose();
       passengers.dispose();
+      company.dispose();
       distanceTiers.dispose();
       traffic.dispose();
       modelT.dispose();
@@ -6662,6 +6729,31 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       );
     }
 
+    if (passengerHud.nearbyWaitingId !== null) {
+      return (
+        <div
+          data-testid="objective-chip"
+          className={`pointer-events-auto flex ${objectiveChipWidthClass} items-center justify-between gap-2 rounded-xl border border-[#73c991]/55 bg-[#141b16]/94 px-3 py-1.5 text-xs text-[#eef8f0] shadow-xl`}
+        >
+          <span className="truncate">
+            <strong className="text-[#8fe2aa]">{passengerHud.nearbyWaitingName}</strong> ·{' '}
+            {passengerHud.nearbyWaitingDist} m
+          </span>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.currentTarget.blur();
+              onPassengerAction();
+              rendererRef.current?.domElement.focus({ preventScroll: true });
+            }}
+            className="rounded bg-[#73c991] px-2 py-0.5 text-[11px] font-semibold text-[#0e1f14] shrink-0 cursor-pointer"
+          >
+            Board
+          </button>
+        </div>
+      );
+    }
+
     if (passengerHud.onboardId !== null) {
       const dropDist =
         passengerHud.dropoffX !== null && passengerHud.dropoffZ !== null
@@ -6710,31 +6802,6 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       );
     }
 
-    if (passengerHud.nearbyWaitingId !== null) {
-      return (
-        <div
-          data-testid="objective-chip"
-          className={`pointer-events-auto flex ${objectiveChipWidthClass} items-center justify-between gap-2 rounded-xl border border-[#73c991]/55 bg-[#141b16]/94 px-3 py-1.5 text-xs text-[#eef8f0] shadow-xl`}
-        >
-          <span className="truncate">
-            <strong className="text-[#8fe2aa]">{passengerHud.nearbyWaitingName}</strong> ·{' '}
-            {passengerHud.nearbyWaitingDist} m
-          </span>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.currentTarget.blur();
-              onPassengerAction();
-              rendererRef.current?.domElement.focus({ preventScroll: true });
-            }}
-            className="rounded bg-[#73c991] px-2 py-0.5 text-[11px] font-semibold text-[#0e1f14] shrink-0 cursor-pointer"
-          >
-            Board
-          </button>
-        </div>
-      );
-    }
-
     if (activeErrandTarget) {
       const eDist = Math.round(
         Math.hypot(activeErrandTarget.x - minimapTelemetry.x, activeErrandTarget.z - minimapTelemetry.z)
@@ -6777,6 +6844,31 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             }
           >
             ×
+          </button>
+        </div>
+      );
+    }
+
+    if (passengerHud.companyAboard.length > 0) {
+      const names = passengerHud.companyAboard.map((id) => companyRow(id).name);
+      return (
+        <div
+          data-testid="objective-chip"
+          className={`pointer-events-auto flex ${objectiveChipWidthClass} items-center justify-between gap-2 rounded-xl border border-[#73c991]/55 bg-[#141b16]/94 px-3 py-1.5 text-xs text-[#eef8f0] shadow-xl`}
+        >
+          <span className="truncate">
+            Along for the ride: <strong className="text-[#8fe2aa]">{names.join(', ')}</strong>
+          </span>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.currentTarget.blur();
+              onPassengerAction();
+              rendererRef.current?.domElement.focus({ preventScroll: true });
+            }}
+            className="rounded bg-[#5ec2e6] px-2 py-0.5 text-[11px] font-semibold text-[#0d1921] shrink-0 cursor-pointer"
+          >
+            Unload {names.length > 1 ? names[names.length - 1] : ''}
           </button>
         </div>
       );

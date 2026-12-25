@@ -16,6 +16,7 @@ import {
   RecordingStatusState,
 } from './components/OamaruViewport';
 import { StartShieldModal } from './components/StartShieldModal';
+import { validDriver, type DriverId } from './sim/roster';
 import { PauseButton, WorkshopSheet, WorkshopTab } from './components/WorkshopSheet';
 import { HelpOverlay } from './help/HelpOverlay';
 import { UnlockedAchievementsMap, loadUnlockedAchievements } from './sim/achievements';
@@ -32,7 +33,7 @@ import {
 } from './sim/errands';
 import type { GameState } from './sim/gameState';
 import { createInitialVehicleState, toggleIgnition, triggerHandCrank } from './sim/physics';
-import { PassengerHudState, PassengerSpec } from './sim/passengers';
+import { PassengerHudState } from './sim/passengers';
 import { exitPointerLockSafe, requestPointerLockSafe } from './sim/pointerLock';
 import { isQaModeEnabled } from './qa/qaGate';
 import { getRenderedGroundHeight } from './sim/terrain';
@@ -79,6 +80,16 @@ const CONTROLS_OVERLAY_PREF_KEY = 'oamaru_1914_controls_overlay_pref_v1';
 const CONTROLS_OVERLAY_SEEN_KEY = 'oamaru_1914_controls_overlay_seen_v1';
 const TOUCH_STEER_MODE_KEY = 'oamaru_1914_touch_steer_mode_v1';
 const MOUSE_LOOK_PREF_KEY = 'oamaru_1914_mouse_look_pref_v1';
+const DRIVER_KEY = 'oamaru_1914_driver_v1';
+
+/** Who drove last time, or the roster's first driver. */
+function loadDriver(): DriverId {
+  try {
+    return validDriver(window.localStorage.getItem(DRIVER_KEY));
+  } catch {
+    return validDriver(null); // no storage access
+  }
+}
 
 /**
  * Mouse-look preference (Gilles, 19 Dec 2026: "mouse turn head on by default").
@@ -172,6 +183,15 @@ export default function App() {
   const [qaScenarioId, setQaScenarioId] = useState<string | null>(null);
 
   const [startShieldOpen, setStartShieldOpen] = useState<boolean>(true);
+  const [driver, setDriver] = useState<DriverId>(loadDriver);
+  const handleDriverChange = useCallback((next: DriverId) => {
+    setDriver(next);
+    try {
+      window.localStorage.setItem(DRIVER_KEY, next);
+    } catch {
+      // the choice then lasts for this visit
+    }
+  }, []);
   const startShieldOpenRef = useRef<boolean>(true);
   startShieldOpenRef.current = startShieldOpen;
 
@@ -243,6 +263,7 @@ export default function App() {
     nearbyWaitingRole: null,
     nearbyWaitingDist: null,
     waitingPoints: [],
+    companyAboard: [],
     coachTip: null,
     coachFocusKey: null,
     noticeText: null,
@@ -639,20 +660,19 @@ export default function App() {
     [focusGameCanvas]
   );
 
-  const handleJumpToPassenger = useCallback(
-    (spec: PassengerSpec) => {
-      if (trialModeRef.current === 'race' && !spec.allowedInRace) return;
+  const handleDriveTo = useCallback(
+    (to: { x: number; z: number; yaw: number }) => {
       returnToStartShieldRef.current = false;
       setHasStartedOnce(true);
-      const groundH = getRenderedGroundHeight(spec.approachX, spec.approachZ);
+      const groundH = getRenderedGroundHeight(to.x, to.z);
       const v = vehicleStateRef.current;
-      v.x = spec.approachX;
-      v.z = spec.approachZ;
+      v.x = to.x;
+      v.z = to.z;
       v.y = groundH;
       v.vx = 0;
       v.vy = 0;
       v.vz = 0;
-      v.yaw = spec.approachYaw;
+      v.yaw = to.yaw;
       v.yawRate = 0;
       v.pitch = 0;
       v.roll = 0;
@@ -1551,6 +1571,7 @@ export default function App() {
           onOpenMapSheet={() => openPauseSheet('journal')}
           onMinimapDataChange={setMinimapData}
           onRaceFinishModalOpenChange={setRaceFinishModalOpen}
+          driver={driver}
           passengerHud={passengerHud}
           onPassengerHudChange={setPassengerHud}
           onPassengerAction={handlePassengerAction}
@@ -1737,7 +1758,8 @@ export default function App() {
         onCancelErrand={handleCancelErrand}
         passengerHud={passengerHud}
         onPassengerAction={handlePassengerAction}
-        onJumpToPassenger={handleJumpToPassenger}
+        driver={driver}
+        onDriveTo={handleDriveTo}
         onJumpToBuilding={handleJumpToBuilding}
         unlockedAchievements={unlockedAchievements}
         onOpenHelp={openHelpOverlay}
@@ -1749,6 +1771,8 @@ export default function App() {
         helpOpen={helpOpen}
         hasStartedOnce={hasStartedOnce}
         trialMode={trialMode}
+        driver={driver}
+        onDriverChange={handleDriverChange}
         onStart={handleStartFromShield}
         onOpenSettings={openSettingsFromStartShield}
         onOpenHelp={openHelpOverlay}
