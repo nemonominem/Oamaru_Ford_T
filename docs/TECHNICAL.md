@@ -12,6 +12,7 @@ This paper records the architecture: what each layer owns, where each kind of da
 Read these first. A new lesson that holds beyond one feature goes here, in a few lines, with its evidence and a link to the full rules.
 
 - **A view is slow, or its drawing budget is full.** Measure before cutting: `__oamaruQa.renderBreakdown()` lists the cost by kind of object. Look first for things drawn that nobody can see: out of view, or smaller than a pixel at that distance. Fix them with one shared rule, not by trimming models one by one. Prove it with pictures from the same cameras. Never raise the limit. Evidence (24 Dec 2026, C-139): Thames Street went from 391,142 to 182,556 triangles with the same picture. Rules: [§4.1](#41-what-is-not-drawn-c-139-24-dec-2026).
+- **A shader program too many.** three.js draws a material that is `transparent` and `DoubleSide` in two passes, each with a program of its own. Leaf cards with `alphaTest` need neither: leave out `transparent`, or set `forceSinglePass`. Evidence: joining the villas' gardens (U-071) to the trees (U-069) took the town from 55 to 57 programs, limit 56, and both extra ones were the garden leaves' two passes (25 Dec 2026).
 
 ---
 
@@ -198,6 +199,29 @@ cartDriver.ts     putDriverOn(cart, horse, people): stands the man in his place 
 4. A new cart: a row in `CART_KINDS` with its seat and footboard 40 to 46 cm lower and 35 to 45 cm further forward, and a row in `CARTERS`.
 
 **Presentation only.** Nothing here draws from `simRng` or moves a cart. Far men are posed less often, as in §4.3. **Pictures:** `tools/visual/cartershots.mjs`, four views of each man six moments of the ride and one after the horn.
+
+### 4.5 Trees and shade (U-069, 25 Dec 2026)
+
+```
+tools/assets/foliage/build_atlas.py   PICTURES: every tree and shrub, painted by rule or cut from a source picture
+        -> src/assets/foliage/foliage-atlas.webp and src/sim/foliageCells.ts (where each picture lies, where its foot is)
+src/sim/vegetation.ts                 PLANT_KINDS, STREET_TREES, PLANTED_PLOTS, SINGLE_TREES, SHELTER_BELTS; leafState(), crownShade(),
+                                      verandahShade(), layPatch(), inShadowBox()                     no three.js, tested in Node
+        -> terrain.ts                 guards and plots as solid things, from the same rows
+        -> render/vegetationMesh.ts   draws the rows; decides nothing
+```
+
+**Rules.**
+
+1. A tree is one card of four triangles (a shrub two) that turns about its foot to face the camera, in the shader, so its matrix never changes and a site out of view costs nothing. A card nearer to the camera than half its height is not drawn: the camera would look out of its leaves. One picture atlas and one material serve all kinds and seasons; changing the season swaps the card's geometry; every other card is mirrored and widths differ, so neighbours are not twins; snow whitens the lit parts in the shader. Cut out by `alphaTest`, never blended: no sorting, no shimmer from half-clear leaves.
+2. In the shadow map the same card turns to the sun instead (`faceTheSun`, the material's depth twin), so the picture throws the shadow leaf by leaf, and a bare tree that of its twigs. The crown keeps its full height about its own middle, because it is round; the trunk runs from there to the foot.
+3. Beyond the shadow map's square (56 m a side, round the car) shade is a soft patch on the ground: the outline of the crown's shadow, an ellipse, worked out from the sun and laid on `getRenderedGroundHeight()`. `inShadowBox()` leaves the patch out where the real shadow falls. It asks for the patch's middle, so at the edge of the square a patch may lie half in and half out; that is why a verandah is laid in pieces of at most 3 m. A verandah's patch is its roof moved away from the sun; it starts at the shop's wall, because with the sun behind the shop the wall shades the rest. Patches multiply the ground's colour by a blue-grey measured from the shadow map's own shade, so the two match and dark grass never gets lighter.
+4. Shade is as strong as the sun: none at night, next to none in rain, about a third under cloud, fading as the sun gets low, no longer than the lowest useful sun gives. A bare tree throws a thin one. Patches of a planted plot overlap, so each is made weaker by the share it overlaps on average (`patchShare()`).
+   They are laid again as the sun moves, one 80 m tile a frame, and all at once when the time jumps.
+5. Each site is its own small mesh (under 1,000 triangles, tested), so three.js leaves out what is not in view. Never one mesh for the whole map.
+6. Every kind and plot says what is sourced and what is assumed, and names its row in `HISTORY.md` (tested).
+
+**A new tree** is a row. **A new kind** is a row and a picture in `PICTURES`; run `build_atlas.py` (Python with Pillow and numpy) and commit both files it writes.
 
 ## 5. Verification and review
 

@@ -15,7 +15,7 @@ Sections follow the same 11 domains as HISTORY.md. A- IDs are never renumbered.
 | ID | Findings | Decision | Application | Issues |
 |---|---|---|---|---|
 | A-025 | H-038 | Adopt | Troopers' Memorial stands mid-Thames St at its photographed position; traffic and racers pass on either side; solid collider. In Race mode it is a natural chicane and a spectator point (built 24 Dec at the north end of the street, H-038; spectators not yet) | C-065 |
-| A-031 | H-048, H-049 | Adapt (proposed by Claude 10 Dec 2026; WAITS for Gilles because it moves buildings) | Thames Street is 15 m wide in the game (ROAD_RIBBON_SPECS thames, x -111.5 to -96.5); the real bridge carrying it was 40.24 m wide. Not to be built until H-049 is verified and Gilles chooses. The stone bridge over the creek belongs with the railway creek bridge | none yet (bridge part: C-026) |
+| A-031 | H-048, H-049 | Adapt (proposed by Claude 10 Dec 2026; WAITS for Gilles because it moves buildings) | Thames Street is 15 m wide in the game (ROAD_RIBBON_SPECS thames, x -111.5 to -96.5); the real bridge carrying it was 40.24 m wide. H-049 is verified since 25 Dec 2026 (two chains); not to be built until Gilles chooses. The stone bridge over the creek belongs with the railway creek bridge | none yet (bridge part: C-026) |
 | A-032 | H-050 | Adapt (proposed by Claude 10 Dec 2026; goes ahead unless Gilles objects) | Traffic and crowd density by zone outside the Race: Thames Street and the station busiest; Tyne, Harbour and Itchen Streets quieter, mostly drays and stores | C-066 part 2 |
 
 ## 2. Harbour
@@ -62,6 +62,7 @@ No applications yet.
 |---|---|---|---|---|
 | A-010 | H-031 | Adopt | Colours: pale whitestone, cream and fawn render, dark red and green joinery, bare or red-oxide iron roofs | C-060 |
 | A-026 | H-039, H-040, H-041, H-010 | Adopt | Streetscape follows the photographs: pale unsealed road with ruts and dust, kerb and channel, continuous verandas with fascia signs using only 1909-1914 business names from HISTORY.md, timber phone poles with crossarms and no power lines, kerb gas lamps, few or no street trees, traffic mostly horse with cars mostly around the station; no bar or beer signage anywhere | C-066 |
+| A-038 | H-068, H-088, H-089, H-090, H-091, H-057 | Adapt | Trees by the record, one table (`src/sim/vegetation.ts`): guarded young planes in Thames Street only, bare in winter; a fenced plot on the Cape, the only one of three with room (pines, cypresses, broadleaves, H-088); a railed bank of native shrubs at Itchen Street (H-090); cabbage trees with the borough's plantings (H-089); no tree in Harbour Street or any other street. Departures: the trees stand at both kerbs, because the game's street is 15 m wide and the photographed rows stood in a roadway of about 40 m (A-031); where the plot lies, that the kinds planted in 1895 are the Cape's (the report names no place), the heights, the leaf dates, the white rail and which shrubs are assumed; the trees show on every date, though they were planted in June 1914 and the game opens on 14 February. That last one WAITS for Gilles: showing them only from June would leave Thames Street treeless on the opening date | U-069 |
 
 ## 8. People and street life
 

@@ -45,7 +45,8 @@ Every feature idea below carries an explicit implementation status verified agai
 
 ### 3. Weather & Season Progression — `Status: partial`
 - **Done**: Southern Hemisphere astronomical daylight and temperature curve (`src/sim/climate.ts`), `Auto` seasonal weather probabilities, 5 selectable weather states (`sunny`, `cloudy`, `rainy`, `snowy`, `windy`), time-of-day presets, wet/snow road traction, working windscreen wiper, and winter snow cover; documented in `GAME_DESIGN.md` §2.
-- **Not done**: Explicit autumn gold foliage palette shift between summer green and winter frost.
+- **Done (25 Dec, U-069)**: trees that shed their leaves turn in April and May and stand bare to early October (`leafState()` in `src/sim/vegetation.ts`).
+- **Not done**: Autumn colour in the grass and ground.
 
 ---
 

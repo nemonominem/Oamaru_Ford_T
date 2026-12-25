@@ -76,6 +76,7 @@ import { OAMARU_HISTORICAL_BUILDINGS } from '../sim/historicalBuildings';
 import {
   OAMARU_LANDMARKS,
   SPEED_TRAP_ZONE,
+  PLANTED_PLOT_LABEL,
   WORLD_COLLIDERS,
   checkTussockPlacement,
   getRenderedGroundHeight,
@@ -239,7 +240,8 @@ function isBuildingCollider(label?: string): boolean {
     !label.includes('Carts') &&
     !label.includes('Barricade') &&
     !label.includes('Seawall') &&
-    !label.includes('Garden fence')
+    !label.includes('Garden fence') &&
+    !label.startsWith(PLANTED_PLOT_LABEL)
   );
 }
 
@@ -415,6 +417,8 @@ const _cSnowSky = new THREE.Color(0xd5dfe6);
 const _cWindSky = new THREE.Color(0xc8c2b0);
 
 
+/** Below the horizon: moonlight throws no patches of shade. */
+const NO_SUN = { x: 0, y: -1, z: 0 } as const;
 const _cSkyCurrent = new THREE.Color();
 const _cSunCurrent = new THREE.Color();
 const _cHemiSky = new THREE.Color();
@@ -430,6 +434,10 @@ const _sunDir = new THREE.Vector3();
 // box takes casters up to 45 m toward the sun and 25 m beyond the target, so a low sun (long shadows)
 // does not pull a whole street of extra casters into the shadow pass (draw-call budget).
 const SUN_LIGHT_DIST = 100;
+/** The box the shadow map covers round the car: half its side, and its reach towards the sun and away from it. */
+const SHADOW_HALF_M = 28;
+const SHADOW_TO_SUN_M = 45;
+const SHADOW_FROM_SUN_M = 25;
 const _trackTint = new THREE.Color();
 
 function detectSoftwareGl(): boolean {
@@ -750,9 +758,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     sunLight.castShadow = !isSoftwareGl;
     sunLight.shadow.mapSize.width = 2048;
     sunLight.shadow.mapSize.height = 2048;
-    sunLight.shadow.camera.near = SUN_LIGHT_DIST - 45;
-    sunLight.shadow.camera.far = SUN_LIGHT_DIST + 25;
-    const d = 28;
+    sunLight.shadow.camera.near = SUN_LIGHT_DIST - SHADOW_TO_SUN_M;
+    sunLight.shadow.camera.far = SUN_LIGHT_DIST + SHADOW_FROM_SUN_M;
+    const d = SHADOW_HALF_M;
     sunLight.shadow.camera.left = -d;
     sunLight.shadow.camera.right = d;
     sunLight.shadow.camera.top = d;
@@ -2485,6 +2493,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         forceFullRender,
         overhaulPoc: world.getOverhaulPocInfo(),
         airborne: airborne.counts(),
+        vegetation: world.getVegetationStats(),
       }),
       // U-062: the cart horses, their gait and any slide of a planted hoof (tests/smoke.mjs, tools/visual/horseshots.mjs).
       cartHorses: () => traffic.getCartHorseReport(),
@@ -4503,7 +4512,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       const runningTrain = railway.train();
       const mainVehicles = railway.vehicles();
       world.setMainLineTrain(mainVehicles, runningTrain?.dir ?? 1);
-      world.update(elapsed, env.timeHour, camera.position);
+      world.update(elapsed, env.timeHour);
       // The nearer engine is the one heard and drawn on the map.
       const distTo = (p: { x: number; z: number }) => Math.hypot(p.x - state.x, p.z - state.z);
       const shunterPos = world.getTrainPos();
@@ -5116,6 +5125,13 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
                 : 1.0;
       const qFun = qualityModeRef.current === 'fun';
       sunLight.intensity = (qFun ? 2.28 : 2.1) * lightRow.sunScale * weatherDim;
+      const shadowAt = sunLight.target.position;
+      world.updateVegetation(
+        env.dayOfYear,
+        solar.elevationDeg > 0 ? _sunDir : NO_SUN,
+        weatherDim,
+        isSoftwareGl ? null : { x: shadowAt.x, y: shadowAt.y, z: shadowAt.z, half: SHADOW_HALF_M, toSun: SHADOW_TO_SUN_M, fromSun: SHADOW_FROM_SUN_M }
+      );
 
       _cHemiSky.copy(_cSkyCurrent);
       _cHemiGround.setHex(0x6f624c).lerp(_cNightSky, nightFactor * 0.8);

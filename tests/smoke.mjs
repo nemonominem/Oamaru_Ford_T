@@ -657,7 +657,7 @@ try {
     const spots = [
       { name: 'wharf-footpath-crowd', x: 67.8, z: 10.1, yaw: 1.57 },
       { name: 'mrs-kensington-pickup', x: -95.4, z: -18.3, yaw: 0 },
-      { name: 'thames-tree-guard', x: -95.3, z: -26.6, yaw: 0 },
+      { name: 'thames-tree-guard', x: -95.3, z: 31.4, yaw: 0 },
       { name: 'harbour-parked-car-rear', x: -18.82, z: -5.2, yaw: Math.PI / 2 },
     ];
     const bad = [];

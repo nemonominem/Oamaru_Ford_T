@@ -107,7 +107,7 @@ export async function raceStart(makeWorld, player, seed, secs = 45, trains = fal
         if (d > 0.02) seen[`${key}Ticks`] = (seen[`${key}Ticks`] ?? 0) + 1;
         if (d <= seen[key]) return;
         seen[key] = d;
-        seen[`${key}What`] = `${o.actorType ?? o.kind} ${o.actorIdx ?? ''} at ${t.toFixed(2)} s, car ${car.speedMps.toFixed(1)} m/s yaw ${car.yaw.toFixed(2)} yawRate ${car.yawRate.toFixed(2)}, it ${Math.hypot(o.vx ?? 0, o.vz ?? 0).toFixed(1)} m/s yaw ${o.yaw.toFixed(2)}${s ? `, shove ${JSON.stringify(s, (_, v) => (typeof v === 'number' ? Number(v.toFixed(3)) : v))}` : ''}`;
+        seen[`${key}What`] = `${o.actorType ?? o.kind} ${o.actorIdx ?? ''} at ${t.toFixed(2)} s, x ${car.x.toFixed(1)} z ${car.z.toFixed(1)}, car ${car.speedMps.toFixed(1)} m/s yaw ${car.yaw.toFixed(2)} yawRate ${car.yawRate.toFixed(2)}, it ${Math.hypot(o.vx ?? 0, o.vz ?? 0).toFixed(1)} m/s yaw ${o.yaw.toFixed(2)}${s ? `, shove ${JSON.stringify(s, (_, v) => (typeof v === 'number' ? Number(v.toFixed(3)) : v))}` : ''}`;
       });
     };
     const n = Math.round((held + secs) / DT);
