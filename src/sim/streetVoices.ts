@@ -393,6 +393,14 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
       role: 'Constable',
       text: 'Bless my soul! You’ve flattened the piper—the drones gave one last mournful wheeze!',
     },
+    {
+      role: 'Dockworker',
+      text: 'Oi, steady on! Poor Angus is only winded, though his Highland pride is properly bruised!',
+    },
+    {
+      role: 'Lady',
+      text: 'Well really, driver! Poor Angus is quite unhurt, merely left without enough puff for a single note!',
+    },
   ],
   speedTrap: [
     {
@@ -452,6 +460,14 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     {
       role: 'Dockworker',
       text: 'Hold hard, driver! Nobody chases our night kiwi and expects the town to forget!',
+    },
+    {
+      role: 'Constable',
+      text: 'Pull up at once, sir! Chasing a nocturnal kiwi is no light matter, and the town has a sharp memory for that motorcar!',
+    },
+    {
+      role: 'Gentleman',
+      text: 'Shameful conduct, sir! Every ratepayer who glimpsed your headlamps won’t soon forget that poor kiwi!',
     },
   ],
   kiwiGrudgeRemembered: [
@@ -572,6 +588,14 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     {
       role: 'Dockworker',
       text: 'Watch out ahead! An export cask just hopped clean off the brewery dray—mind your steering!',
+    },
+    {
+      role: 'Gentleman',
+      text: 'Mind that loose export cask, sir! Oamaru’s been dry for years, yet out-of-town freight still rolls right at your wheels!',
+    },
+    {
+      role: 'Dockworker',
+      text: 'Steady on, driver! Those export casks are bound clear out of dry Oamaru—mind they don’t tangle your tyres!',
     },
   ],
 };
