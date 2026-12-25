@@ -12,7 +12,7 @@ This paper records the architecture: what each layer owns, where each kind of da
 Read these first. A new lesson that holds beyond one feature goes here, in a few lines, with its evidence and a link to the full rules.
 
 - **A view is slow, or its drawing budget is full.** Measure before cutting: `__oamaruQa.renderBreakdown()` lists the cost by kind of object. Look first for things drawn that nobody can see: out of view, or smaller than a pixel at that distance. Fix them with one shared rule, not by trimming models one by one. Prove it with pictures from the same cameras. Never raise the limit. Evidence (24 Dec 2026, C-139): Thames Street went from 391,142 to 182,556 triangles with the same picture. Rules: [§4.1](#41-what-is-not-drawn-c-139-24-dec-2026).
-- **Many small things that must look deep, and no triangles left.** A flat rectangle whose shader follows the line of sight can hold a window reveal, a shelf or a whole room for two triangles, and one table in a texture lets every such rectangle share one material and one draw call a building. Evidence (25 Dec 2026, U-041): about 1,400 openings with rooms cost less than the flat panes before them. Rules: [§4.6](#46-doors-windows-and-the-rooms-behind-them-u-041-25-dec-2026).
+- **Many small things that must look deep, and no triangles left.** A flat rectangle whose shader follows the line of sight can hold a window reveal, a shelf or a whole room for two triangles, and one table in a texture lets every such rectangle share one material and one draw call a building. Evidence (25 Dec 2026, U-041): about 1,600 openings with rooms cost no more triangles than the flat panes before them, and Thames Street went from 1,505 draw calls to 979. Rules: [§4.6](#46-doors-windows-and-the-rooms-behind-them-u-041-25-dec-2026).
 - **A shader program too many.** three.js draws a material that is `transparent` and `DoubleSide` in two passes, each with a program of its own. Leaf cards with `alphaTest` need neither: leave out `transparent`, or set `forceSinglePass`. Evidence: joining the villas' gardens (U-071) to the trees (U-069) took the town from 55 to 57 programs, limit 56, and both extra ones were the garden leaves' two passes (25 Dec 2026).
 
 ---
@@ -134,7 +134,7 @@ Distances are measured at the 50 degree driving view and stretched when a camera
 
 **Heights are not touched.** The car, Rapier, the traffic and the figures all take the ground from `getRenderedGroundHeight()` in `terrain.ts`, never from the drawn mesh. Only a QA audit casts rays at the drawn ground, and every tile is in its list.
 
-**Not done, in order of size.** Draw calls are now the tighter budget. On Thames Street the buildings take 860 calls for 15,372 triangles (separate sills, jambs and quoins; one mesh a building since U-041, §4.6) and the far figures about 1,300. Merging still building parts by material, and each far figure's parts by joint, would cut both without touching the look.
+**Not done, in order of size.** Draw calls are now the tighter budget. On Thames Street the buildings took 860 calls; since U-041 (§4.6: one mesh for a building's openings, one for its sills, one for dentils and quoins) they take 332 for about 15,000 triangles and the far figures about 1,300. Merging still building parts by material, and each far figure's parts by joint, would cut both without touching the look.
 
 ### 4.2 The cart horses (U-062, 24 Dec 2026)
 
@@ -268,7 +268,7 @@ render/openingsMesh.ts      two triangles for an opening; sills, stallboards    
 | Way | Triangles for an opening | Draw calls | Why (not) |
 |---|---|---|---|
 | Painted pane or sheet (before) | 74 to 86, seven meshes | 7 | No depth; the orange sheet |
-| Real rooms in real holes | about 150 and more for a plain box with a counter | 1 or more for a room kind (instanced) | Walls are boxes: each would have to be cut, for the picture, the shadows and `getBuildingBodies()`; about 1,400 openings do not fit in the 18,000 triangles Thames Street had left |
+| Real rooms in real holes | about 150 and more for a plain box with a counter | 1 or more for a room kind (instanced) | Walls are boxes: each would have to be cut, for the picture, the shadows and `getBuildingBodies()`; about 1,600 openings do not fit in the 18,000 triangles Thames Street had left |
 | **Room in the shader (now)** | **2, and 8 to 10 for a sill** | **1 for all openings of a building** | Depth, parallax, sun on the floor and lamplight in one place; costs time only for the pixels an opening covers. One shader program more, paid for by drawing the iron lace and the balustrades in one pass |
 
 **Rules.** Written at the top of `openings.ts` and held by `tests/openings.test.mjs`: a wall with 4 m of air before it has windows on every floor; one without names its reason (`WallReport`); openings stand in the bays and clear of pilasters, stringcourses and wall bills; every room and use says what it rests on.

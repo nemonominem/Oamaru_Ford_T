@@ -68,7 +68,7 @@ jobs:
       - run: |
           npx vite preview --port 4173 --strictPort &
           for i in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && break; sleep 1; done
-          ${{ matrix.run }} | sed 's/^SHOT-\(BEGIN\|END\) /&before-/'
+          ${{ matrix.run }} > /tmp/o.txt; sed 's/^SHOT-\(BEGIN\|END\) /&before-/' /tmp/o.txt
         env:
           BASE_URL: http://localhost:4173
           OPENING_LOG: '1'

@@ -70,14 +70,14 @@ Ideas that rest on a finding and are not built.
 |---|---|---|---|---|
 | Banks | H-012 | The Colonial Bank still traded in Oamaru in 1914 | refuted | A-022 Adopt |
 | Banks | H-013 | The National Bank traded from the former Bank of Otago building on Thames Street | verified | A-022 Adopt |
-| Building | H-104 | Windows, doors and shop fronts of Victorian and Edwardian Oamaru | verified (heritage guidance and listings) for the pattern; unverified for the number of windows on each building | - |
+| Building | H-104 | Windows, doors and shop fronts of Victorian and Edwardian Oamaru | verified (heritage guidance and listings) for the pattern; unverified for the number of windows on each building | A-048 Adopt |
 | Churches | H-053 | St Luke's Anglican Church, Tees and Itchen Streets | verified | - |
 | Churches | H-054 | St Paul's Presbyterian Church, Coquet Street | verified | - |
 | Churches | H-055 | St Patrick's Catholic church (now Basilica) in 1914 | verified (secondary) | - |
 | Clock | H-052 | Post Office clock and bells | verified (1903 design: quarters chimed on four bells, hour struck on a large bell, dials gas-lit at night; quarters still chimed through the night in Feb 1915); inferred (the same in 1914, between the two dates); unverified (after 1.30 a.m., tune of the quarters) | - |
 | Gardens | H-056 | Oamaru Public Gardens and band rotunda | verified | - |
 | Hotels | H-044 | Star and Garter Hotel, Itchen Street, in 1914 | verified | A-030 Adopt |
-| Interiors | H-103 | Insides of Oamaru stores and of a North Otago shop | verified for the buildings named; unverified for what stood in them in 1914 | - |
+| Interiors | H-103 | Insides of Oamaru stores and of a North Otago shop | verified for the buildings named; unverified for what stood in them in 1914 | A-048 Adopt |
 | Lighting | H-064 | Lamplighter and gas lamps in 1914 | verified | - |
 | Lighting | H-071 | Whether the Post Office clock dials were lit at night in 1914 | unverified (no source found) | - |
 | People | H-063 | Named public figures in Oamaru in 1914 | verified | - |

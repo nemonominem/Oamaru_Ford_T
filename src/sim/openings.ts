@@ -68,8 +68,10 @@ interface Wall {
 }
 interface Use {
   door: RoomKind;
-  /** Doors that stand open in business hours show the room; a closed one is a panelled pair. */
+  /** Doors that stand open in business hours show the room. */
   open: boolean;
+  /** Boards with strap hinges for goods, framed panels for people. */
+  leaf: 'boards' | 'panels';
   front: Wall;
   side: Wall;
   back: Wall;
@@ -79,21 +81,21 @@ interface Use {
 }
 const wall = (ground: OpeningKind, groundRoom: RoomKind, upper: OpeningKind, upperRoom: RoomKind): Wall => ({ ground, upper, groundRoom, upperRoom });
 const store = (room: RoomKind, street: OpeningKind = 'store window', low: OpeningKind = 'plain sash'): Use => ({
-  door: room, open: true, loading: true,
+  door: room, open: true, leaf: 'boards', loading: true,
   front: wall(street, room, 'paired round', room),
   side: wall(low, room, 'plain sash', room),
   back: wall(low, room, 'plain sash', room),
   basis: 'H-070 (even bays of paired round-headed windows, plain rear walls), H-104 (loading doors on the upper floors); plain windows in the rear walls assumed',
 });
 const shop = (room: RoomKind, over: RoomKind = 'parlour'): Use => ({
-  door: room, open: true,
+  door: room, open: true, leaf: 'panels',
   front: wall('shop window', room, 'tall sash', over),
   side: wall('plain sash', room, 'tall sash', over),
   back: wall('plain sash', room, 'plain sash', over),
   basis: 'H-104 (display windows each side of the door, upright sashes above); rooms over the shop assumed',
 });
 const civic = (door: RoomKind, room: RoomKind, over: RoomKind, street: OpeningKind = 'round sash'): Use => ({
-  door, open: true,
+  door, open: true, leaf: 'panels',
   front: wall(street, room, 'tall sash', over),
   side: wall(street === 'paired sash' ? 'tall sash' : 'round sash', room, 'tall sash', over),
   back: wall('tall sash', room, 'tall sash', over),
@@ -108,7 +110,7 @@ export const USES: Record<BuildingUse, Use> = {
   stable: store('stable'),
   foundry: { ...store('forge'), loading: undefined },
   newspaper: { ...shop('print shop', 'office') },
-  ironmonger: { ...shop('ironmonger', 'case store'), loading: true },
+  ironmonger: { ...shop('ironmonger', 'case store'), leaf: 'boards', loading: true },
   merchant: shop('grocer', 'case store'),
   bookseller: shop('bookshop'),
   hotel: civic('hotel hall', 'dining room', 'bedroom', 'paired sash'),
@@ -291,7 +293,7 @@ export function planOpenings(b: BuildingSpec, index: number, all: readonly Build
             open: k.joinery === 'boards' ? (a < 0.5 ? 1 : 0) : sash && a < 0.34 ? 0.18 + 0.3 * c : 0,
             curtain: own && sash ? (d < 0.6 ? 'lace' : 'blind') : 'none',
             drop: 0.12 + 0.4 * c,
-            lamp: own ? e : 0,
+            lamp: own && storey > 0 ? e : 0,
             shaded: name === 'front' && storey < shadedStoreys,
           });
         }

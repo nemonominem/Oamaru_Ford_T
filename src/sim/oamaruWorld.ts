@@ -67,7 +67,7 @@ import { applyLibraryMaterials, createMaterialLibrary } from './render/materialL
 import { buildVerandaShopfronts } from './render/shopfronts';
 import { createOpeningsMaterial, type OpeningsMaterial } from './render/openingsMaterial';
 import { buildOpenings } from './render/openingsMesh';
-import { layoutHut, layoutOpenings, wallBills } from './openings';
+import { USES, layoutHut, layoutOpenings, wallBills } from './openings';
 import { FLOOR_H, TOWN_BUILDINGS, bayCount, commercialGround, cornerReturn, isWorkingGrade as workingGrade, type BuildingSpec } from './townBuildings';
 import type { Block } from './render/behindBuildings';
 import type { Chimney } from './render/chimneySmoke';
@@ -2406,6 +2406,14 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   // Shared Architectural Relief Geometries (>= FACADE_MIN_PROUD at 250 m). Windows and doorways: render/openingsMesh.ts.
   const doorGeo = track(new THREE.BoxGeometry(2.55, 3.25, 0.2));
   const doorLeafGeo = track(new THREE.BoxGeometry(1.18, 3.18, 0.1));
+  // Four sunk panels in a frame: a board, two stiles, four rails and the muntin between the lower pair [w, h, d, x, y].
+  const panelledLeafGeo = track(
+    mergeGeometries(
+      ([[1.18, 3.18, 0.045, 0, 0], [0.14, 3.18, 0.1, -0.52, 0], [0.14, 3.18, 0.1, 0.52, 0], [0.9, 0.24, 0.1, 0, -1.47], [0.9, 0.2, 0.1, 0, -0.45], [0.9, 0.12, 0.1, 0, 0.85], [0.9, 0.14, 0.1, 0, 1.52], [0.12, 2.6, 0.09, 0, -0.2]] as const).map(
+        ([w, h, d, x, y]) => new THREE.BoxGeometry(w, h, d).translate(x, y, 0)
+      )
+    )
+  );
   const windowPlanterGeo = track(new THREE.BoxGeometry(1.36, 0.24, 0.3));
   const bladePanelGeo = track(new THREE.BoxGeometry(0.08, 0.58, 1.08));
   const bladeArmGeo = track(new THREE.BoxGeometry(0.06, 0.06, 1.25));
@@ -2800,16 +2808,17 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     const doorX = (Math.floor(cols / 2) + 0.5 - cols / 2) * ((spec.w * 0.88) / cols);
     if (placed.some((o) => o.kind === 'doorway')) {
       // The leaves stand folded back against the wall in business hours, clear of the view in.
+      const panelled = USES[spec.use].leaf === 'panels';
       const leaves: THREE.BufferGeometry[] = [];
       const knobs: THREE.BufferGeometry[] = [];
       for (const side of [-1, 1]) {
         const swing = new THREE.Matrix4()
           .makeRotationY(side * (1.86 + (buildingSeedIdx % 3) * 0.12))
           .setPosition(doorX + side * 1.27, 1.66, frontZ + 0.17);
-        leaves.push(doorLeafGeo.clone().translate(side * -0.59, 0, 0).applyMatrix4(swing));
+        leaves.push((panelled ? panelledLeafGeo : doorLeafGeo).clone().translate(side * -0.59, 0, 0).applyMatrix4(swing));
         knobs.push(new THREE.SphereGeometry(0.055, 6, 6).translate(side * -1.05, -0.08, 0.08).applyMatrix4(swing));
       }
-      const leafMesh = new THREE.Mesh(track(mergeGeometries(leaves)), doorMat);
+      const leafMesh = new THREE.Mesh(track(mergeGeometries(leaves)), panelled ? verandahJoineryMat : doorMat);
       leafMesh.name = 'door-leaves';
       const knobMesh = new THREE.Mesh(track(mergeGeometries(knobs)), brassHardwareMat);
       [...leaves, ...knobs].forEach((g) => g.dispose());
