@@ -1,12 +1,13 @@
 /**
  * C-092: proves that a change to the traffic's code is a pure move. Runs the whole traffic in Node, writes down where everything is ten
  * times a second, and prints a fingerprint: position, speed and size of everybody, and place, turn and visibility of every drawn part. The same fingerprint
- * before and after means the same traffic to the last digit, for what happens in this run.
+ * before and after means the same traffic to the last digit, for what happens in this run. Each part of the run has a fingerprint of its
+ * own, to see where two versions part. If they differ, run one version twice first: it must agree with itself.
  *
  *   npx tsx tools/trafficTrace/run.mjs [file]      (with a file: the full trace, to diff two versions)
  *
  * The player's car is moved by rule, not driven: round the circuit, then close to the brewery dray, so that people, animals, casks,
- * the waiting place and the crossings all have something to react to.
+ * the waiting place and the crossings can all have something to react to.
  */
 import { createHash } from 'node:crypto';
 import { closeSync, openSync, writeSync } from 'node:fs';
@@ -23,12 +24,17 @@ const drawn = (group) => {
   group.traverse((o) => numbers.push(...o.position, ...o.quaternion, o.visible ? 1 : 0));
   return createHash('sha256').update(new Float64Array(numbers)).digest('hex').slice(0, 12);
 };
+/** Who makes a sound where; `key` is the 3D object itself, whose ids three.js draws at random. */
+const heard = ({ street, ...hints }) => ({ ...hints, street: street.map(({ key, ...e }) => e) });
+/** Going north on Thames Street in the Race, 13 m before the waiting place. */
+const BREWERY_BEFORE_STRIP = { shuttleDist: 145.9, x: -107, z: -100, yaw: Math.PI };
 const seen = { casks: 0, struck: 0, waited: 0 };
 
 await withTraffic((traffic) => {
   let t = 0;
   let car = { x: 0, z: 0, yaw: 0 };
   const run = (label, mode, secs, place, { night = 0, lap = 0 } = {}) => {
+    const part = createHash('sha256');
     for (let i = 0; i < Math.round(secs / TICK); i++) {
       t += TICK;
       const at = place(i * TICK);
@@ -49,11 +55,13 @@ await withTraffic((traffic) => {
       }
       const dray = traffic.captureState().breweryDray;
       if (mode === 'race' && dray.curSpeedMps < 0.5) seen.waited++;
-      const line = `${JSON.stringify([label, i, drawn(traffic.group), obstacles.map((o) => [o.x, o.z, o.vx, o.vz, o.radius]), traffic.getDynamicDebugStates(), traffic.getPeopleAuditPoints(), dray, traffic.getSpatialAudioHints(car.x, car.z, car.yaw)])}\n`;
+      const line = `${JSON.stringify([label, i, drawn(traffic.group), obstacles.map((o) => [o.x, o.z, o.vx, o.vz, o.radius]), traffic.getDynamicDebugStates(), traffic.getPeopleAuditPoints(), dray, heard(traffic.getSpatialAudioHints(car.x, car.z, car.yaw))])}\n`;
       hash.update(line);
+      part.update(line);
       if (out) writeSync(out, line);
       moments++;
     }
+    console.log(`  ${label}: ${part.digest('hex').slice(0, 12)}`);
   };
   const round = (mps, from) => (s) => {
     const p = sampleCircuitLoop(from + mps * s, -2);
@@ -72,6 +80,13 @@ await withTraffic((traffic) => {
   traffic.setRaceCountdownHold(false, 1);
   run('race', 'race', 60, round(9, 48));
   run('behind the dray', 'race', 60, nearDray(-16), { lap: 2 });
+  // C-065: put down again and again before the strip beside the memorial, so that it meets somebody there and has to wait.
+  for (let k = 0; k < 6; k++) {
+    const now = traffic.captureState();
+    const spot = BREWERY_BEFORE_STRIP;
+    traffic.applyState({ ...now, breweryDray: { ...now.breweryDray, ...spot } });
+    run(`before the strip ${k + 1}`, 'race', 6, round(9, 48 + 60 * k), { lap: 2 });
+  }
   traffic.applyState(saved);
   run('put back', 'pre-race', 15, round(6, 200));
   traffic.applyState(saved, { resetActors: true });
@@ -79,4 +94,4 @@ await withTraffic((traffic) => {
 });
 
 if (out) closeSync(out);
-console.log(`${moments} moments, ${seen.casks} casks at once, ${seen.struck} struck, dray waiting in ${seen.waited}; fingerprint ${hash.digest('hex').slice(0, 16)}`);
+console.log(`${moments} moments, ${seen.casks} casks at once, ${seen.struck} struck, dray standing in ${seen.waited}; fingerprint ${hash.digest('hex').slice(0, 16)}`);

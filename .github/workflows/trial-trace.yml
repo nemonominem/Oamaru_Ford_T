@@ -1,0 +1,28 @@
+name: Trial traffic trace
+on:
+  push:
+    branches: [refactor/brewery-run]
+permissions:
+  contents: read
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [main, refactor/brewery-run]
+        n: [1]
+        include:
+          - { ref: main, n: 2 }
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: new }
+      - uses: actions/checkout@v4
+        with: { path: it, ref: '${{ matrix.ref }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          (cd it && npm install --no-audit --no-fund)
+          mkdir -p it/tools/trafficTrace && cp new/tools/trafficTrace/run.mjs it/tools/trafficTrace/
+          cd it && time npx tsx tools/trafficTrace/run.mjs 2>&1 | grep -v "Unable to serialize"
