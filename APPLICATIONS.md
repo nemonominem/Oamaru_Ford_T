@@ -4,7 +4,7 @@
 
 Findings live in HISTORY.md (facts, status and sources only). This file records what the game does with them. The game is a 1914 Oamaru with one declared fantasy: the **Oamaru Motor Carnival** (a race on closed streets, with comic entrants; HISTORY.md L-001). Everything outside that frame follows the findings.
 
-Decision types: **Adopt** (depict as fact; only verified findings), **Adapt** (true in spirit, stylised for play), **Licence** (declared fantasy; needs Gilles's approval and an L- entry in HISTORY.md), **Deferred** (decision parked by Gilles), **Reject** (finding noted, not used, or the game must not show it).
+Decision types: **Adopt** (depict as fact; only verified findings), **Adapt** (true in spirit, stylised for play), **Licence** (declared fantasy; needs Gilles's approval and an L- entry in HISTORY.md), **Deferred** (decision parked by Gilles), **Available** (an idea kept for later: nothing is built until it becomes one of the other types), **Reject** (finding noted, not used, or the game must not show it).
 
 Rules for Gemini: build only what an Adopt, Adapt or approved Licence entry says, through the issue it names. A finding without an application is not yet a game requirement. If code or TOUCHES.md contradicts an entry here, this file wins (HISTORY.md outranks both on facts).
 
@@ -84,6 +84,12 @@ No applications yet.
 | A-024 | H-025 | Adopt | No overhead-valve speed heads or later speed parts on the 1914 car; a stripped, lightened car is period-correct for carnival entrants | existing (keep) |
 | A-036 | H-084, H-011 | Adapt | Four carts on the street, one row each in `src/sim/cartKinds.ts`: milk float (low floor, cranked axle, two tapped churns, driver standing), baker's cart (shut box, basket on the railed roof, driver on top), grain dray (blue with red wheels, shallow sides) and the North Otago Brewery's dray (casks on end behind iron rails). Inferred, not documented for Oamaru: every colour, the low float rather than a high spring cart, tinned churns, the brewery's painted name board. Signs name a trade only (NEW MILK, BAKER, BREAD), except the brewery, which is H-011 | C-140 |
 | A-037 | H-087, H-084 | Adapt | Four carters, one row each in `src/sim/people/carters.ts`: milkman on his feet in a white apron, baker's man in bowler and white apron, old grain carrier in a felt hat with his forearms on his thighs, stout brewery drayman in a leather apron with both reins in his left hand. Their dress by trade is inferred, not documented for Oamaru; nobody is given a name | U-068 |
+| A-039 | H-092 | Adapt (chosen by Gilles, 25 Dec 2026) | A second vehicle to drive, big enough for everybody: Searle's small town bus, built from the photograph (open sides, canvas top, boards with stops and fares). Estimated, not documented: sizes, the number and arrangement of seats, colours; that it ran in 1914 rests on the description in the record | to be logged with the build |
+| A-040 | H-093 | Available | Searle's as a motor garage and hire office with its painted window; a Commer lorry in the traffic. Check first where he was in 1914 | none yet |
+| A-041 | H-094 | Available | A conductor with peaked cap and cash bag who calls the stops. The real one dates from 1916, so in 1914 it would be a licence for Gilles to approve | none yet |
+| A-042 | H-095 | Available | A clever local mechanic as a character or an errand. The petrol-tin submarine dates from April 1915 and the Waitaki River, so in 1914 or in the harbour it would be a licence for Gilles to approve | none yet |
+| A-043 | H-096, H-098 | Available | An open motor lorry with benches on a picnic outing; talk of motor against horse drag at the same price; bus and lorry fares in passengers' lines | none yet |
+| A-044 | H-097 | Available | A Ford delivery van as another vehicle or in the traffic. Never a Ford TT truck | none yet |
 
 ## 10. Motor competition and law
 

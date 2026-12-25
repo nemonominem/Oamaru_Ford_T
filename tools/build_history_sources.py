@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build HISTORY_SOURCES.json, the source log, from HISTORY.md.
+"""Build HISTORY_SOURCES.json, the source log, and HISTORY_INDEX.md, the topic index, from HISTORY.md.
 
 Pipeline (one direction only):
   HISTORY.md            hand-edited authority: findings, status, sources
@@ -10,10 +10,15 @@ Pipeline (one direction only):
        that the freeze-and-point mode shows; each card names the H IDs it
        rests on and the game objects it attaches to. Only verified findings
        may back a card.
+  HISTORY.md + APPLICATIONS.md
+    -> this script
+  HISTORY_INDEX.md      generated, never hand-edited: every finding by domain
+                        and topic, its status, and the applications (A-NNN)
+                        that use it or keep it for later
 
-Run after every change to HISTORY.md:
-  python3 tools/build_history_sources.py          # writes the JSON
-  python3 tools/build_history_sources.py --check  # exit 1 if the JSON is stale
+Run after every change to HISTORY.md or APPLICATIONS.md:
+  python3 tools/build_history_sources.py          # writes both files
+  python3 tools/build_history_sources.py --check  # exit 1 if either is stale
 """
 import json, re, sys
 from pathlib import Path
@@ -21,6 +26,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "HISTORY.md"
 OUT = ROOT / "HISTORY_SOURCES.json"
+APPS = ROOT / "APPLICATIONS.md"
+INDEX = ROOT / "HISTORY_INDEX.md"
 
 # Papers Past article IDs: newspaper code + yyyymmdd + .2.n(.n...)
 PP_ID = re.compile(r"\b([A-Z]{2,6}\d{8}\.\d+(?:\.\d+){1,4})\b")
@@ -126,17 +133,61 @@ def build() -> dict:
     }
 
 
+def table_cells(line: str) -> list:
+    return [c.strip() for c in line.strip().strip("|").split("|")]
+
+
+def applications() -> list:
+    out = []
+    for line in APPS.read_text(encoding="utf-8").splitlines():
+        if line.startswith("| A-"):
+            aid, findings, decision, application = table_cells(line)[:4]
+            out.append({"id": aid, "findings": H_REF.findall(findings), "decision": decision.split()[0], "text": application})
+    return sorted(out, key=lambda a: a["id"])
+
+
+def index(records: list) -> str:
+    apps = applications()
+    by_domain = {}
+    for r in records:
+        by_domain.setdefault(r["domain"] or "Other", []).append(r)
+    lines = [
+        "# HISTORY_INDEX.md - Topic index of the historical findings",
+        "",
+        "> Generated from HISTORY.md and APPLICATIONS.md by `python3 tools/build_history_sources.py`. Never edit by hand.",
+        "",
+        f"{len(records)} findings. Look one up by its H id in HISTORY.md for the facts and the sources, or in HISTORY_SOURCES.json for the links. "
+        "The last column names what the game does with a finding (APPLICATIONS.md); a dash means that nothing is recorded there yet. Only a verified finding may be shown as fact.",
+        "",
+        "## Kept for later",
+        "",
+        "Ideas that rest on a finding and are not built.",
+        "",
+        "| ID | Findings | Idea |",
+        "|---|---|---|",
+    ]
+    lines += [f'| {a["id"]} | {", ".join(a["findings"])} | {a["text"]} |' for a in apps if a["decision"] == "Available"]
+    for domain in sorted(by_domain, key=lambda d: int(d.split(".")[0]) if d[0].isdigit() else 99):
+        lines += ["", f"## {domain}", "", "| Topic | ID | Finding | Status | In the game |", "|---|---|---|---|---|"]
+        for r in sorted(by_domain[domain], key=lambda r: (r["topic"].lower(), r["id"], r["status"])):
+            uses = ", ".join(f'{a["id"]} {a["decision"]}' for a in apps if r["id"] in a["findings"]) or "-"
+            lines.append(f'| {r["topic"]} | {r["id"]} | {r["claim"]} | {r["status"]} | {uses} |')
+    return "\n".join(lines) + "\n"
+
+
 def main():
-    data = json.dumps(build(), indent=2, ensure_ascii=False) + "\n"
+    data = build()
+    outputs = {OUT: json.dumps(data, indent=2, ensure_ascii=False) + "\n", INDEX: index(data["findings"])}
     if "--check" in sys.argv:
-        current = OUT.read_text(encoding="utf-8") if OUT.exists() else ""
-        if current != data:
-            print("HISTORY_SOURCES.json is stale: run python3 tools/build_history_sources.py")
+        stale = [p.name for p, text in outputs.items() if not p.exists() or p.read_text(encoding="utf-8") != text]
+        if stale:
+            print(f"{' and '.join(stale)} stale: run python3 tools/build_history_sources.py")
             sys.exit(1)
-        print("HISTORY_SOURCES.json is current")
+        print("HISTORY_SOURCES.json and HISTORY_INDEX.md are current")
         return
-    OUT.write_text(data, encoding="utf-8")
-    print(f"wrote {OUT.name}: {json.loads(data)['count']} findings")
+    for p, text in outputs.items():
+        p.write_text(text, encoding="utf-8")
+    print(f"wrote {OUT.name} and {INDEX.name}: {data['count']} findings")
 
 
 if __name__ == "__main__":
