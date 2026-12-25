@@ -254,7 +254,8 @@ export function buildHillStreet(track: Track): HillStreet {
   const bloom = layers.bloom.mesh(track, paintMat, 'hill-street-blooms');
   const lawn = layers.lawn.mesh(track, paintMat, 'hill-street-lawns');
   group.add(lawn);
-  const leafMat = track(new THREE.MeshStandardMaterial({ map: sheet, transparent: true, alphaTest: 0.4, roughness: 0.92, metalness: 0, side: THREE.DoubleSide }));
+  // One pass: three.js draws a see-through two-sided material twice, with two shader programs. Depth and alphaTest sort these cards.
+  const leafMat = track(new THREE.MeshStandardMaterial({ map: sheet, transparent: true, forceSinglePass: true, alphaTest: 0.4, roughness: 0.92, metalness: 0, side: THREE.DoubleSide }));
   // A dark heart in every clump: it throws the clump's shadow and closes the gaps, and the cards need no shadow pass of their own.
   const hearts = new Batch();
   for (const k of plan.clumps) hearts.add(clumpHeart(k), 0, 0, 0, new THREE.Color(k.colour).multiplyScalar(0.42).getHex());

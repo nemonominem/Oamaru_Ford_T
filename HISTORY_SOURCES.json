@@ -1,12 +1,13 @@
 {
   "about": "Generated from HISTORY.md by tools/build_history_sources.py. Do not edit by hand: edit HISTORY.md and rerun. One record per finding, sources split and linked, for the source log and the future freeze-and-point history cards (HISTORY_CARDS.json).",
-  "count": 82,
+  "count": 86,
   "summary": {
     "by_status": {
       "partly": 2,
       "refuted": 4,
-      "unverified": 6,
-      "verified": 70
+      "unverified": 5,
+      "verified": 74,
+      "verified;": 1
     },
     "sources_needing_a_link": [
       "H-001: Wikipedia, Trams in New Zealand (Oamaru not listed; 1914 systems: Auckland, Wellington, Christchurch, Dunedin, Invercargill, Napier, Whanganui, Gisborne)",
@@ -80,6 +81,7 @@
       "H-057: Wikipedia, Gorse in New Zealand",
       "H-058: Wikipedia, Oamaru",
       "H-058: Te Ara, Otago places (North Otago)",
+      "H-068: picture page of 23 Jul 1914 (research file 08 of 24 Dec 2026, `extra/2026-12-24/research/` on the `qa` branch)",
       "H-073: Culture Waitaki collection objects 102695 (Burton Bros, c.1899), 102941 (1884-1907) and 102382 (Holmes Wharf)",
       "H-073: Royal Museums Greenwich ALB0295.10 (1883)",
       "H-073: Waitaki DC Oamaru Harbour development strategy 2020, p. 35",
@@ -103,7 +105,10 @@
       "H-086: New Zealand Maritime Museum, object 38371",
       "H-086: Evening Post, The Markets, 21 Nov 1914 (flour)",
       "H-086: Evening Post, 3 Apr 1914, Narrow escape at Upper Hutt (single tins)",
-      "H-086: MOTAT, object 137180 (photograph, later date)"
+      "H-086: MOTAT, object 137180 (photograph, later date)",
+      "H-091: Marlborough Express, 19 Mar 1908 (ME19080319)",
+      "H-091: Poverty Bay Herald, 10 Dec 1909 (PBH19091210)",
+      "H-091: Waitaki District Council, schedule of notable trees. Read 25 Dec 2026"
     ]
   },
   "findings": [
@@ -1277,7 +1282,7 @@
       "claim": "Poles, lamps and trees in 1914",
       "status": "verified",
       "status_class": "verified",
-      "detail": "Timber telephone/telegraph poles with several crossarms, no power lines before the municipal scheme of 30 Sep 1918; gas lamps on posts at the kerb; young plane trees in white guards stood in Thames Street by June 1914 (H-068; corrected 15 Dec 2026, was 'only c.1915')",
+      "detail": "Timber telephone/telegraph poles with several crossarms, no power lines before the municipal scheme of 30 Sep 1918; gas lamps on posts at the kerb; young plane trees in white guards were planted in Thames Street in June 1914 (H-068)",
       "sources": [
         {
           "label": "Culture Waitaki photographs c.1906-1915",
@@ -1551,13 +1556,22 @@
       "id": "H-049",
       "domain": "1. Town plan and streets",
       "topic": "Streets",
-      "claim": "Building-to-building width of Thames Street in 1914",
-      "status": "unverified (inference from H-048: about 40 m, two chains)",
-      "status_class": "unverified",
-      "detail": "The bridge was widened to carry the street, so two chains is likely, but no survey plan or 1914 measurement has been read yet",
+      "claim": "Width of Thames Street in 1914",
+      "status": "verified (two chains, about 40 m)",
+      "status_class": "verified",
+      "detail": "A newspaper report of the tree dispute calls Thames Street \"two chains wide\" (26 Jun 1914), which agrees with the bridge widened to carry the street (H-048). No survey plan has been read, so the exact building lines stay open",
       "sources": [
         {
-          "label": "H-048 (inference only)",
+          "label": "Otago Daily Times, 27 Jun 1914, p. 11, dateline Oamaru 26 June (ODT19140627.2.86, read as text through DigitalNZ, 25 Dec 2026)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/ODT19140627.2.86"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "H-048",
           "type": "inference from another finding",
           "links": [],
           "findings": [
@@ -2112,10 +2126,19 @@
       "domain": "8. People and street life",
       "topic": "Streetscape",
       "claim": "Plane trees in Thames Street by 1914",
-      "status": "verified",
-      "status_class": "verified",
-      "detail": "Young plane trees stood in Thames Street in white guards by June 1914 and were disputed: letters to the editor (Jun 1914) over leaf-spot and whether ratepayers should decide; a correspondent cited the mud Thames Street made 'without trees'. On Sat 18 Jul 1914 a bolting horse and trap from the lower end of the street swerved towards the trees and pulled up 'at the sight of the white guards'",
+      "status": "verified; the month of planting verified (June 1914)",
+      "status_class": "verified;",
+      "detail": "The avenue in Thames Street was planted in June 1914 and was in dispute at once. The Beautifying Society began before the Borough Council had sanctioned it and \"had not, however, proceeded far\" when petitions stopped the work; an informal poll was about 80 per cent in favour; a petition asked for the trees to be taken out; on 26 June the Council kept its decision by a majority of one. Letters of the same month argued over leaf-spot and whether ratepayers should decide, and one cited the mud Thames Street made without trees. A picture printed on 23 July 1914 shows two lines of bare young trees standing in the roadway in tall white guards of four battens. On Sat 18 Jul 1914 a bolting horse and trap from the lower end of the street swerved towards the trees and pulled up \"at the sight of the white guards\". Trees for the street had been proposed and dropped in 1883 (planes suggested), 1897 and 1899. So before June 1914 the street had none. Not found: their number and spacing in 1914",
       "sources": [
+        {
+          "label": "Otago Daily Times, 27 Jun 1914 (ODT19140627.2.86)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/ODT19140627.2.86"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
         {
           "label": "Oamaru Mail, 19 Jun 1914, Trees in Thames Street (OAM19140619.2.41.1)",
           "type": "newspaper",
@@ -2139,6 +2162,24 @@
           "type": "newspaper",
           "links": [
             "https://paperspast.natlib.govt.nz/newspapers/OAM19140722.2.19"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "picture page of 23 Jul 1914 (research file 08 of 24 Dec 2026, `extra/2026-12-24/research/` on the `qa` branch)",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "North Otago Times, 14 Jul 1883 (NOT18830714.2.6), 29 May 1897 (NOT18970529.2.17), 14 Jul 1899 (NOT18990714.2.23)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/NOT18830714.2.6",
+            "https://paperspast.natlib.govt.nz/newspapers/NOT18970529.2.17",
+            "https://paperspast.natlib.govt.nz/newspapers/NOT18990714.2.23"
           ],
           "findings": [],
           "needs_link": false
@@ -2827,6 +2868,165 @@
           ],
           "findings": [],
           "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-088",
+      "domain": "8. People and street life",
+      "topic": "Streetscape",
+      "claim": "Trees planted on Cape Wanbrow on Arbor Days, 1892 to 1896",
+      "status": "verified for the planting; unverified for the plots' places and for what stood in 1914",
+      "status_class": "verified",
+      "detail": "5 Aug 1892: 1,597 trees in three fenced plots of about half an acre each on the \"barren looking cape\". 1893: another 850. 1895: about 520 trees, named as Cupressus macrocarpa and lawsoniana, Pinus insignis, Douglas and white fir, oak, ash, elm, sycamore, poplars, laburnum and ailanthus; that report does not name the site and says last year's trees were mostly doing well. 14 Aug 1896: 500 more, and \"all the ground that is available on the cape for tree-planting is now planted\". So the seaward hill had belts of trees about 20 years old in 1914, if they lived: no report of their loss was found, and none of their height",
+      "sources": [
+        {
+          "label": "North Otago Times, 5 Aug 1892 (NOT18920805.2.14)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/NOT18920805.2.14"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "9 Aug 1895 (NOT18950809.2.20)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/NOT18950809.2.20"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "14 Aug 1896 (NOT18960814.2.21)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/NOT18960814.2.21"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Otago Witness, 10 Aug 1893 (OW18930810.2.13). Read as text through DigitalNZ, 25 Dec 2026",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OW18930810.2.13"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-089",
+      "domain": "8. People and street life",
+      "topic": "Streetscape",
+      "claim": "The borough's older plantations, 1891",
+      "status": "verified that they existed; unverified where",
+      "status_class": "verified",
+      "detail": "In June 1891 the borough's plantations held cabbage trees, pines and bluegums behind fences, and some had been cut or broken. In 1895 gorse grew in the plantation on the racecourse reserve",
+      "sources": [
+        {
+          "label": "North Otago Times, 19 Jun 1891 (NOT18910619.2.7)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/NOT18910619.2.7"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "11 Jun 1895 (NOT18950611.2.21.8). Read as text through DigitalNZ, 25 Dec 2026",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/NOT18950611.2.21.8"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-090",
+      "domain": "8. People and street life",
+      "topic": "Streetscape",
+      "claim": "The bank below Itchen Street, planted by August 1910",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "The Beautifying Society had planted \"the unsightly bank which falls away from Itchen Street\" with some 82 varieties of native shrubs, and an old eyesore called the Hump was neatly railed off and planted. Which shrubs, and the bank's exact place, are not given",
+      "sources": [
+        {
+          "label": "Poverty Bay Herald, 15 Aug 1910 (PBH19100815.2.69), read as text through DigitalNZ, 25 Dec 2026",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/PBH19100815.2.69"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-091",
+      "domain": "8. People and street life",
+      "topic": "Streetscape",
+      "claim": "Trees elsewhere in the town by 1914",
+      "status": "verified for the Public Gardens and for later street planting; not found for other streets",
+      "status_class": "verified",
+      "detail": "The Public Gardens in January 1892 had birch, beech, oak, elm, ash, poplar, chestnut, lime, pines, cypresses, araucaria, cedar and a weeping elm, some 25 to 40 ft high; weeping elms were remarked on in 1909. In 1908 the Society resolved to plant several principal streets, but no report of planting in any street but Thames Street before 1915 was found. Named street trees in Tyne, Humber, Severn, Wharfe and Ribble Streets belong to 1919-20. No tree in Harbour Street was found at any date up to 1920. Sale notices of 1886 to 1893 mention fruit and ornamental trees round houses. The trees in Thames Street today are elms planted in the late 1980s, not those of 1914",
+      "sources": [
+        {
+          "label": "Otago Witness, 14 Jan 1892 (OW18920114.2.8.2)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OW18920114.2.8.2"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Otago Daily Times, 16 Jan 1892 (ODT18920116.2.44)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/ODT18920116.2.44"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Marlborough Express, 19 Mar 1908 (ME19080319)",
+          "type": "newspaper",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Poverty Bay Herald, 10 Dec 1909 (PBH19091210)",
+          "type": "newspaper",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Northern Advocate, 24 Apr 1920 (NA19200424.2.32)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/NA19200424.2.32"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Waitaki District Council, schedule of notable trees. Read 25 Dec 2026",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
         }
       ],
       "duplicate_id": false
