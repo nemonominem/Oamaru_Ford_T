@@ -101,9 +101,13 @@ input like a photo: it fixes the shape and colours, never the skeleton, clips or
   hands open or half open with the fingers apart, arms away from the coat. `pressBack` presses the coat's back flat between two
   depths, or it comes out through the seat back. The numbers belong to that figure; `tests/driverRig.test.mjs` measures the result.
   Never go back to tubes and code-made hands on a generated figure.
-- The same figure's long coat (`builders/organic_coat.py`): coat and trousers are told apart by brightness in the picture, take the
-  same share of the thigh, and the shape key `seated` lays the coat on the thighs. The game settles it into the mesh for a figure
-  that sits (`src/sim/seatedShape.ts`). `lapArms` in the spec poses the arms of `sitLap`. A knee that looks jagged is often a knee
+- The same figure's long coat (`builders/organic_coat.py`, `builders/organic_lap.py`): a generated coat skirt bent at the hip and knee
+  folds into boards and shards, whatever its weights. So the seated man between waist and shin is modelled afresh: two trouser legs in
+  his own measured shape, a coat panel with thickness over each thigh, and the coat's tail down to the seat, all in the rest pose and on
+  the same bones, coloured from plain pieces of cloth in his own picture. The shape key `seated` swaps the standing lower body for this
+  one by drawing the unused one into a point; the game drops those faces once (`src/sim/seatedShape.ts`), so only one is drawn. The
+  measures (hem, edges, folds, thickness) are the table at the top of `organic_lap.py`.
+  `lapArms` in the spec poses the arms of `sitLap`. A knee that looks jagged is often a knee
   that goes into the dash: look from the side first.
 - A picture costs a texture and a shader program, so it is for people seen from arm's length, not for the street. Beyond 4.5 m
   `render/riderTiers.ts` draws these two with fewer triangles.

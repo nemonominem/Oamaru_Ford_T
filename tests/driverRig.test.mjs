@@ -334,6 +334,7 @@ test('U-057 round 3 posture: arms reach the rim, eye follows the reclined head, 
 // U-064 (Gilles, 19 Dec): in the cockpit view the driver has a body. Only what the eye sits inside (head, hat, neck,
 // collar) is hidden; the chest, lap, legs and boots stay, never close enough to the eye to be cut by the near plane;
 // and looking down nods the eye forward, past the edge of the chest.
+const SEATED_TRIANGLES_MAX = 9900;
 test('U-064 cockpit view: the driver sees his own chest, lap, legs and boots, and never the inside of his head', async () => {
   const restore = stubDocument();
   try {
@@ -345,7 +346,12 @@ test('U-064 cockpit view: the driver sees his own chest, lap, legs and boots, an
       root.traverse((o) => o.isSkinnedMesh && (n += Math.min(o.geometry.index.count, o.geometry.drawRange.count) / 3));
       return n;
     };
-    const before = triangles(gltf.scene);
+    // The file holds two lower bodies, one that stands and one that sits (U-074); the seated man keeps his own and nothing else.
+    const { settleShape } = await import('../src/sim/seatedShape.ts');
+    const sitting = (await loadGlb('public/models/driver-gilles-1914.glb')).scene;
+    settleShape(sitting, true);
+    const before = triangles(sitting);
+    assert.ok(before < triangles(gltf.scene) - 1000 && before < SEATED_TRIANGLES_MAX, `${before} triangles drawn for the seated driver`);
     const modelT = buildFordModelT();
     const drv = modelT.adoptDriverModel('player', gltf);
     assert.equal(triangles(drv.figure), before, 'splitting off the head must keep every triangle once');

@@ -81,8 +81,8 @@
     "groundAtOrigin": true
   },
   "budget": {
-    "maxTriangles": 9500,
-    "maxBytes": 1150000,
+    "maxTriangles": 11100,
+    "maxBytes": 1165000,
     "lod": "single level: always within ~3 m of a camera"
   }
 }
