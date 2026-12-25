@@ -655,8 +655,8 @@
       "spec": "tools/assets/specs/dog-bibi.json",
       "output": "public/models/dog-bibi.glb",
       "triangles": 10104,
-      "bytes": 435680,
-      "sha256": "fe91533aa3c02b911bd3de0bf7452307f092ba199d495e69b9da48d21a43576c",
+      "bytes": 451824,
+      "sha256": "662eacf54e4c5c9f64476afbd35366a903cc9a010ba90fb80c4eb143e76e5956",
       "boundsMin": [
         -0.1237,
         0.0,
@@ -679,6 +679,7 @@
         "graze",
         "idle",
         "lie",
+        "sitUp",
         "walk"
       ]
     },
@@ -687,8 +688,8 @@
       "spec": "tools/assets/specs/dog-teddy.json",
       "output": "public/models/dog-teddy.glb",
       "triangles": 10180,
-      "bytes": 437488,
-      "sha256": "b59bce4d0169dcfa1f8bebc0e93fb1a5e812f3bf50252820082448aaa53c55a2",
+      "bytes": 452836,
+      "sha256": "d80cb4756add3ae1d9a0c9cd638a8e724f2498de675fa1c56a5741dca627565c",
       "boundsMin": [
         -0.1185,
         0.0,
@@ -711,6 +712,7 @@
         "graze",
         "idle",
         "lie",
+        "sitUp",
         "walk"
       ]
     }

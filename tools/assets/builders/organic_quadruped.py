@@ -46,6 +46,7 @@ from .organic import _b2g, _limit_weights, bone_heat, finish, prepare
 #   own_legs             below the belly, skin follows its own leg only (_own_leg_weights): for thick coats and paws.
 #                        Off for the horse and sheep, whose walk Gilles accepted without it
 #   turned_head          the source may look aside (pictures of pets do): measure it and turn it back
+#   sits                 has the "sitUp" clip: upright on its haunches (_sit_up), for a dog that rides in the car
 #   reach                leg bone reach from the bone axis: full weight inside the first number, none beyond the
 #                        second; first pair for the top bone (shoulder / thigh muscle), second for the lower bones
 ANATOMY = {
@@ -54,7 +55,7 @@ ANATOMY = {
         "hind": (("stifle", 0.64), ("hock", 0.37), ("fetlock", 0.12)),
         "stifle_forward": 0.08, "hip": 0.74, "shoulder": 0.68, "poll": 0.13,
         "reach": ((0.08, 0.13), (0.06, 0.10)),
-        "own_legs": False, "turned_head": False, "stride": 0.72, "steps": (("hind_L", 0.0), ("front_L", 0.25), ("hind_R", 0.5), ("front_R", 0.75)),
+        "own_legs": False, "turned_head": False, "sits": False, "stride": 0.72, "steps": (("hind_L", 0.0), ("front_L", 0.25), ("hind_R", 0.5), ("front_R", 0.75)),
     },
     # A dog stands on its toes: wrist and hock are low, the paw is short, elbow and stifle are level.
     "dog": {
@@ -65,12 +66,18 @@ ANATOMY = {
         # Order of the feet read off a video of one of the dogs (25 Dec): each fore paw a third of a cycle after the
         # hind paw of its own side, 0.6 s a stride. Its stride was 1.2; above 0.78 these legs drag the body down more
         # than the 4 % of a walk (tests/gait.test.mjs).
-        "own_legs": True, "turned_head": True, "stride": 0.77, "steps": (("hind_L", 0.0), ("front_L", 0.67), ("hind_R", 0.5), ("front_R", 0.17)),
+        "own_legs": True, "turned_head": True, "sits": True, "stride": 0.77, "steps": (("hind_L", 0.0), ("front_L", 0.67), ("hind_R", 0.5), ("front_R", 0.17)),
     },
 }
 TAIL_RAISED = 0.10  # a tail standing this far (x withers height) above the top line is measured as raised
 NECK_YAW = math.radians(35.0)  # most the neck itself is turned back
 SKIN_STRETCH = 0.24  # most an edge of the skin may grow in the walk, x withers height (the fold before the thigh: 0.17)
+SIT_CHEST = 0.75  # sitting: the chest leans this share of what the hips lean, so the back is a curve and the shoulders fold less
+SIT_HEAD = (0.35, 0.65)  # sitting: share of the chest's lean that the neck and then the head take back, so the dog looks ahead
+SIT_TAIL = (math.radians(168.0), math.radians(75.0))  # sitting: the tail lies nearly level (180 is straight back), swept round to
+# the right of the haunches: a seat is no deeper than the dog without its tail
+SIT_MAX = math.radians(62.0)  # most the hips lean
+SIT_STRETCH = 0.32  # most an edge of the skin may grow in the sit, x withers height (a still pose, seen in the car)
 LEG_BONES = ("upper", "lower", "cannon", "pastern")
 
 def _centre(pts):
@@ -582,6 +589,85 @@ def _clips(arm, walk_frames: int, hw: float, stride: float, steps):
     return walk
 
 
+def _sit_up(arm, obj, hw: float) -> tuple[dict, tuple, dict]:
+    """A dog sitting on its haunches: the fore legs stand as at rest, the trunk leans back about the shoulders, the
+    hind legs fold with hock and paw flat on the ground. How far it leans is solved on the dog's own skin: until
+    the haunches touch the ground. Returns the pose, the root offset that puts the origin on the ground under the
+    middle of the seated dog, and its measures."""
+    X = (1, 0, 0)
+    ad = arm.animation_data
+    use_nla, ad.use_nla = ad.use_nla, False
+    dg = bpy.context.evaluated_depsgraph_get()
+    head = lambda n: _b2g(arm.data.bones[n].head_local)
+    turn = lambda v, a: Vector((v.x, v.y * math.cos(a) + v.z * math.sin(a), v.z * math.cos(a) - v.y * math.sin(a)))  # nose up by a
+    legs = {s: _leg_rest(arm, f"hind_{s}") for s in ("L", "R")}
+    haunch = [i for i, v in enumerate(obj.data.vertices)
+              if sum(g.weight for g in v.groups if obj.vertex_groups[g.group].name == "hips") > 0.5]
+    # A paw lies on its sole: the hock is as high above the ground as its skin is thick there (low part of the hind leg at rest).
+    sole = 0.045 * hw
+
+    def at(lean):
+        chest = lean * SIT_CHEST
+        # Where the hips' and the chest's turns put the shoulder; the root brings it back to its place at rest.
+        rump, mid, shoulder = head("hips"), head("chest"), head("front_L_upper")
+        now = rump + turn(mid - rump, lean) + turn(shoulder - mid, chest)
+        off = shoulder - now
+        pose = {"hips": [(X, -lean)], "chest": [(X, lean - chest)], "neck1": [(X, chest * SIT_HEAD[0])], "head": [(X, chest * SIT_HEAD[1])]}
+        tail = _b2g(arm.data.bones["tail3"].tail_local) - head("tail1")
+        # Back and nearly level, then round to the right (game -X); the last turn takes out the lean of the hips.
+        pose["tail1"] = [(X, -math.remainder(SIT_TAIL[0] - _side_angle(tail), 2 * math.pi)), ((0, 1, 0), SIT_TAIL[1]), (X, lean)]
+        for s in ("L", "R"):
+            pose[f"front_{s}_upper"] = [(X, chest)]
+            P = legs[s]
+            segs = [P[i + 1] - P[i] for i in range(4)]
+            L, rest = [v.length for v in segs], [_side_angle(v) for v in segs]
+            r2 = Vector((0.0, rump.y, rump.z))
+            hip = r2 + turn(P[0] - r2, lean) + Vector((0.0, off.y, off.z))
+            # The hock lands under the hip, as far as the two bones allow; the stifle points forward.
+            dy = sole - hip.y
+            d = max(abs(dy), abs(L[0] - L[1]) * 1.02, 0.35 * (L[0] + L[1]))
+            d = min(d, (L[0] + L[1]) * 0.98)
+            hock = Vector((0.0, sole, hip.z + math.sqrt(max(0.0, d * d - dy * dy))))
+            base = math.atan2(hock.y - hip.y, hock.z - hip.z)
+            a = math.acos(max(-1.0, min(1.0, (L[0] ** 2 + d * d - L[1] ** 2) / (2 * L[0] * d))))
+            up = base + a  # of the two ways to fold, the one with the stifle in front and up
+            stifle = hip + Vector((0.0, math.sin(up), math.cos(up))) * L[0]
+            low = math.atan2(hock.y - stifle.y, hock.z - stifle.z)
+            # From the hock to the fetlock the foot lies flat, forward; the paw stands on its sole exactly as at rest.
+            want = (up, low, math.asin(max(-1.0, min(1.0, (P[3].y - sole) / L[2]))), rest[3])
+            prev = lean  # the hips already turned the whole leg
+            for bn, w, r in zip(LEG_BONES, want, rest):
+                dlt = math.remainder(w - r, 2 * math.pi)
+                pose[f"hind_{s}_{bn}"] = [(X, -(dlt - prev))]
+                prev = dlt
+        rig.set_pose(arm, pose, tuple(off), "root")
+        dg.update()
+        V = [_b2g(obj.matrix_world @ v.co) for v in obj.evaluated_get(dg).data.vertices]
+        return pose, off, V
+
+    lo, hi = 0.0, SIT_MAX
+    for _ in range(14):
+        lean = (lo + hi) / 2
+        _, _, V = at(lean)
+        if min(V[i].y for i in haunch) > 0.0:
+            lo = lean
+        else:
+            hi = lean
+    pose, off, V = at(lo)
+    down = [p for p in V if p.y < 0.06 * hw]
+    z = (min(p.z for p in down) + max(p.z for p in down)) / 2
+    gap = min(V[i].y for i in haunch)
+    size = {"heightM": max(p.y for p in V), "lengthM": max(p.z for p in V) - min(p.z for p in V), "widthM": max(p.x for p in V) - min(p.x for p in V),
+            "baseM": max(p.z for p in down) - min(p.z for p in down), "leanDeg": math.degrees(lo)}
+    lowest = min(p.y for p in V)
+    rig.set_pose(arm, {}, (0, 0, 0), "root")
+    ad.use_nla = use_nla
+    print(f"sitUp: {({k: round(v, 3) for k, v in size.items()})}; haunches {gap * 1000:.0f} mm above the ground, lowest skin {lowest * 1000:.0f} mm")
+    if gap > 0.02 * hw or lowest < -0.04 * hw:
+        raise RuntimeError(f"sitUp: haunches {gap:.3f} m above the ground, lowest skin at {lowest:.3f} m")
+    return pose, (0.0, off.y, off.z - z), {k: round(v, 3) for k, v in size.items()}
+
+
 def _check_barrel(arm, obj, walk, hw, A) -> float:
     """The barrel between the legs moves as one piece while walking: no skin pulled along by the legs (the
     jelly belly Gilles saw 22 Dec). Measured on the skinned mesh at every walk key, after taking out the body's
@@ -617,9 +703,9 @@ def _check_barrel(arm, obj, walk, hw, A) -> float:
     return worst
 
 
-def _check_skin(arm, obj, walk, hw) -> float:
-    """No skin tears: over the walk, no edge of the mesh grows by more than SKIN_STRETCH x withers height. (The
-    barrel and hoof checks both pass on a paw drawn out into a spike.)"""
+def _check_skin(arm, obj, clip: str, poses: list, limit: float) -> float:
+    """No skin tears: over the clip's poses, no edge of the mesh grows by more than `limit` metres. (The barrel and
+    hoof checks both pass on a paw drawn out into a spike.)"""
     ad = arm.animation_data
     use_nla, ad.use_nla = ad.use_nla, False
     dg = bpy.context.evaluated_depsgraph_get()
@@ -638,17 +724,17 @@ def _check_skin(arm, obj, walk, hw) -> float:
     rig.set_pose(arm, {}, (0, 0, 0), "root")
     rest = lengths()
     grow = np.zeros(len(edges), np.float32)
-    for i in range(WALK_KEYS):
-        rig.set_pose(arm, *walk(i / WALK_KEYS), "root")
+    for pose, off in poses:
+        rig.set_pose(arm, pose, off, "root")
         grow = np.maximum(grow, lengths() - rest)
     rig.set_pose(arm, {}, (0, 0, 0), "root")
     ad.use_nla = use_nla
     k = int(grow.argmax())
     where = _b2g(obj.data.vertices[int(edges[k, 0])].co)
     text = f"skin stretches up to {grow[k] * 1000:.0f} mm at ({where.x:.2f}, {where.y:.2f}, {where.z:.2f})"
-    if grow[k] > SKIN_STRETCH * hw:
-        raise RuntimeError(f"walk: {text}: vertices of one patch follow different bones")
-    print(f"walk: {text}")
+    if grow[k] > limit:
+        raise RuntimeError(f"{clip}: {text}: vertices of one patch follow different bones")
+    print(f"{clip}: {text}")
     return float(grow[k])
 
 
@@ -701,5 +787,10 @@ def build_quadruped(spec: dict):
     finish(obj, spec)
     walk = _clips(arm, o.get("walkFrames", 36), hw, o.get("walkStride", A["stride"]), A["steps"])
     arm["gait"]["walk"]["barrelWobbleM"] = round(_check_barrel(arm, obj, walk, hw, A), 4)
-    _check_skin(arm, obj, walk, hw)
+    _check_skin(arm, obj, "walk", [walk(i / WALK_KEYS) for i in range(WALK_KEYS)], SKIN_STRETCH * hw)
+    if A["sits"]:
+        pose, off, size = _sit_up(arm, obj, hw)
+        _check_skin(arm, obj, "sitUp", [(pose, off)], SIT_STRETCH * hw)
+        rig.add_clip(arm, "sitUp", [(0, pose, off), (1, pose, off)], "root")
+        arm["sitUp"] = size
     return [arm, obj]

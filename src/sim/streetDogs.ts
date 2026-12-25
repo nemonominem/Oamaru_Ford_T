@@ -61,3 +61,18 @@ const TURNING_PACE = 0.4;
 export function strollPace(offRad: number): number {
   return Math.max(TURNING_PACE, Math.cos(Math.min(Math.PI / 2, Math.abs(offRad))));
 }
+
+/** Most a dog turns its head to a side while it rides, rad: further, the thick fur of the neck folds. */
+export const RIDING_HEAD_TURN = 0.6;
+
+/** A dog on a seat of the car looks about, now this side, now that, now ahead, and the tail, laid round to its right, thumps
+ * the cushion in bouts. `t` in s. */
+export function ridingLook(t: number, phase: number): { headYaw: number; headPitch: number; tailRoll: number } {
+  const side = Math.sin(t * 0.43 + phase) + 0.6 * Math.sin(t * 0.71 + phase * 1.7);
+  const bout = Math.max(0, Math.sin(t * 0.37 + phase * 2.3));
+  return {
+    headYaw: RIDING_HEAD_TURN * Math.tanh(1.6 * side),
+    headPitch: 0.06 * Math.sin(t * 1.3 + phase),
+    tailRoll: -0.3 * bout * Math.abs(Math.sin(t * 9 + phase)),
+  };
+}

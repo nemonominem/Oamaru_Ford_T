@@ -131,7 +131,8 @@ shares of the withers height, withers and rump from the top line, neck root at t
 centre strip behind the hind legs. The stance is squared (both hooves of a pair level) before it becomes the
 rest pose, and the mesh is re-grounded. The hind leg zig-zags (stifle ahead of the leg's centre line, hip
 joint behind and above it) and the shoulder joint sits ahead of and above the elbow: a straight stack of joint
-centres gives a stiff leg with no reach. Clips: `walk`, `idle`, `graze`, `lie` (sternal: legs folded under,
+centres gives a stiff leg with no reach. Dogs also have `sitUp` (upright on the haunches, solved on the
+model's own skin; its measures are printed by the build and kept in the GLB). Clips: `walk`, `idle`, `graze`, `lie` (sternal: legs folded under,
 body lowered; Baa-bara rides the bench in it).
 
 The `walk` (P-14) is built from hoof paths, not joint swings: a four-beat walk in which each hoof is planted
