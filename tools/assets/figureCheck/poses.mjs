@@ -104,7 +104,7 @@ const clip = (name, phases = 1) => async (id) => {
   return out;
 };
 
-const DOG = { kind: 'animal', poses: [clip('idle'), clip('walk', 8)] };
+const DOG = { kind: 'animal', poses: [clip('idle'), clip('walk', 8), clip('sitUp')] };
 const STANDS_AND_WALKS = { kind: 'person', poses: [clip('idle'), clip('walk', 8)] };
 
 /** Which figures are checked, and in which poses the game shows them. */

@@ -1346,6 +1346,12 @@
             "insideCm2": 0,
             "crumpledCm2": 5,
             "pulledMm": 42
+          },
+          "sitUp": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 16,
+            "pulledMm": 60
           }
         }
       }
@@ -1440,6 +1446,12 @@
             "insideCm2": 0,
             "crumpledCm2": 3,
             "pulledMm": 52
+          },
+          "sitUp": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 23,
+            "pulledMm": 72
           }
         }
       }
