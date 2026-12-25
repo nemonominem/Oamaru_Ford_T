@@ -295,3 +295,58 @@ test('C-097: the street hears a hoof when one lands, and nothing when the horse 
   y.drive(1 / 60, () => 2.7);
   assert.equal(footfalls(stood, strides(), 2.7).length, 0, 'no clatter as it leans into the collar');
 });
+
+test('C-168: the race horse gallops: hooves planted, body rocking, one leap a stride, and it stands for the start', async () => {
+  const stable = createHorseStable(pool, { load, groundY: () => 0 });
+  const worn = new THREE.MeshStandardMaterial();
+  const horse = stable.add(COAT, 1, { clothMaterial: worn, plateMaterial: worn, dressStandIn: () => {} });
+  for (let i = 0; i < 200 && !stable.report()[0].skinned; i++) await new Promise((r) => setTimeout(r, 10));
+  const names = [];
+  horse.group.traverse((o) => o.isSkinnedMesh && names.push(o.name));
+  assert.ok(names.includes('race-cloth') && names.includes('race-plate') && !names.includes('cart-harness'));
+  const camera = new THREE.PerspectiveCamera();
+  const bone = (n) => horse.group.getObjectByName(n).getWorldPosition(new THREE.Vector3());
+  const run = (secs, speed, each = () => {}) => {
+    for (let t = 0; t < secs; t += 1 / 60) {
+      horse.group.position.z += speed(t) / 60;
+      horse.move(1 / 60, speed(t));
+      camera.position.copy(horse.group.position);
+      stable.drawFrame(camera);
+      each(t);
+    }
+  };
+  for (const speed of [6.5, 8, 11, 13.6]) {
+    run(3, () => speed);
+    stable.report();
+    let [low, high, landings, was, aloft] = [Infinity, -Infinity, 0, 1, 0];
+    const last = {};
+    run(4, () => speed, () => {
+      const y = bone('chest').y;
+      [low, high] = [Math.min(low, y), Math.max(high, y)];
+      const down = bone('front_L_pastern').y < 0.3 ? 1 : 0;
+      if (down && !was) landings++;
+      was = down;
+      if (stable.report()[0].plantedHooves === 0) aloft++;
+      for (const n of ['front_L_cannon', 'hind_L_cannon']) {
+        const p = bone(n).sub(horse.group.position);
+        if (last[n]) assert.ok(p.distanceTo(last[n]) < 0.25, `${n} jumps ${(p.distanceTo(last[n]) * 100).toFixed(0)} cm in a frame at ${speed} m/s`);
+        last[n] = p;
+      }
+    });
+    assert.ok(landings / 4 > 1.7 && landings / 4 < 3.2, `${landings / 4} strides a second at ${speed} m/s`);
+    assert.ok(high - low > 0.05 && high - low < 0.3, `the body moves ${((high - low) * 100).toFixed(0)} cm at ${speed} m/s`);
+    assert.ok(aloft > 4 * 60 * 0.08, `aloft ${aloft} of 240 frames at ${speed} m/s`);
+  }
+  let slip = 0;
+  run(12, (t) => 7 + 6 * Math.sin(t * 0.8), () => (slip = Math.max(slip, stable.report()[0].slipM)));
+  assert.ok(slip < 0.012, `a planted hoof moved ${(slip * 1000).toFixed(1)} mm`);
+  run(4, () => 0);
+  assert.equal(stable.report()[0].plantedHooves, 4);
+});
+
+test('C-168: a cart horse never gallops, whatever its cart does', async () => {
+  const y = await yard();
+  y.drive(4, () => 9);
+  const chest = y.bone('chest').getWorldPosition(new THREE.Vector3()).y;
+  assert.ok(chest > 0.8 && y.stable.report()[0].trot === 1);
+});
