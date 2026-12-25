@@ -14,9 +14,10 @@ const line = (engine, r) =>
 for (const player of PLAYERS)
   test(`C-098: race start with eleven entrants, player ${player}`, async () => {
     const runs = [];
-    for (const seed of player === 'rammer' ? [1914, 7, 42, 99] : [1914, 7]) {
-      const today = await raceStart(() => null, player, seed);
-      const r = await raceStart(createRapierWorld, player, seed);
+    // Day 45, the opening date; and for the rammer day 205 too, when the tree guards of Thames Street stand (H-068).
+    for (const [seed, day] of player === 'rammer' ? [[1914, 45], [7, 45], [42, 45], [99, 45], [1914, 205]] : [[1914, 45], [7, 45]]) {
+      const today = await raceStart(() => null, player, seed, 45, false, day);
+      const r = await raceStart(createRapierWorld, player, seed, 45, false, day);
       console.log(line('builtin', today));
       console.log(line('rapier', r));
       runs.push([today, r]);

@@ -657,7 +657,7 @@ try {
     const spots = [
       { name: 'wharf-footpath-crowd', x: 67.8, z: 10.1, yaw: 1.57 },
       { name: 'mrs-kensington-pickup', x: -95.4, z: -18.3, yaw: 0 },
-      { name: 'thames-tree-guard', x: -95.3, z: 31.4, yaw: 0 },
+      { name: 'thames-tree-guard', x: -95.3, z: 31.4, yaw: 0, day: 205 }, // the guards stand from 27 June 1914
       { name: 'harbour-parked-car-rear', x: -18.82, z: -5.2, yaw: Math.PI / 2 },
     ];
     const bad = [];
@@ -668,6 +668,7 @@ try {
         const st = JSON.parse(JSON.stringify(q.captureState()));
         Object.assign(st.car, { x: v.x, z: v.z, yaw: v.yaw, vx: 0, vz: 0, speedMps: 0, gear: 'N', handbrakePos: 1 });
         Object.assign(st.light, { timePreset: 'day', timeHour: 11 });
+        if (v.day) Object.assign(st.date, { dayOfYear: v.day });
         Object.assign(st.view, { cameraMode: 'chase' });
         st.mode = { ...st.mode, trialMode: 'pre-race', startShieldOpen: false, hasStartedOnce: true, racePhase: 'idle' };
         const r = await q.loadScenario(st);

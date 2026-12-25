@@ -206,8 +206,8 @@ cartDriver.ts     putDriverOn(cart, horse, people): stands the man in his place 
 ```
 tools/assets/foliage/build_atlas.py   PICTURES: every tree and shrub, painted by rule or cut from a source picture
         -> src/assets/foliage/foliage-atlas.webp and src/sim/foliageCells.ts (where each picture lies, where its foot is)
-src/sim/vegetation.ts                 PLANT_KINDS, STREET_TREES, PLANTED_PLOTS, SINGLE_TREES, SHELTER_BELTS; leafState(), crownShade(),
-                                      verandahShade(), layPatch(), inShadowBox()                     no three.js, tested in Node
+src/sim/vegetation.ts                 PLANT_KINDS, STREET_TREES, PLANTED_PLOTS, SINGLE_TREES, SHELTER_BELTS; leafState(), stands(),
+                                      crownShade(), verandahShade(), layPatch(), inShadowBox()                     no three.js, tested in Node
         -> terrain.ts                 guards and plots as solid things, from the same rows
         -> render/vegetationMesh.ts   draws the rows; decides nothing
 ```
@@ -220,7 +220,8 @@ src/sim/vegetation.ts                 PLANT_KINDS, STREET_TREES, PLANTED_PLOTS, 
 4. Shade is as strong as the sun: none at night, next to none in rain, about a third under cloud, fading as the sun gets low, no longer than the lowest useful sun gives. A bare tree throws a thin one. Patches of a planted plot overlap, so each is made weaker by the share it overlaps on average (`patchShare()`).
    They are laid again as the sun moves, one 80 m tile a frame, and all at once when the time jumps.
 5. Each site is its own small mesh (under 1,000 triangles, tested), so three.js leaves out what is not in view. Never one mesh for the whole map.
-6. Every kind and plot says what is sourced and what is assumed, and names its row in `HISTORY.md` (tested).
+6. A plant may have a `plantedDay`: the day of 1914 from which it is there. `stands()` is the one rule for it: the drawing hides the piece, its patch of shade is not laid, and the guard is not solid before that day. `stepVehiclePhysics()` tells `propColliders.ts` the day, so a test at any date meets what the player meets; Rapier rebuilds its posts when the list changes. Plants of one site and kind share a day.
+7. Every kind and plot says what is sourced and what is assumed, and names its row in `HISTORY.md` (tested).
 
 **A new tree** is a row. **A new kind** is a row and a picture in `PICTURES`; run `build_atlas.py` (Python with Pillow and numpy) and commit both files it writes.
 

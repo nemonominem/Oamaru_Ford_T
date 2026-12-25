@@ -11,7 +11,7 @@ import {
 } from './terrain';
 import { aabbFootprint, carPenetration } from './carFootprint';
 import type { CarMover, StaticHit } from './contacts/contactWorld';
-import { getStaticPropCollidersNear } from './propColliders';
+import { getStaticPropCollidersNear, setPropDay } from './propColliders';
 import { solveTyres } from './tyres';
 import { isHarbourWaterAt, startHarbourPlunge, stepHarbourPlunge } from './harbourPlunge';
 import {
@@ -265,6 +265,7 @@ export function stepVehiclePhysics(
   /** C-098: moves the car and answers walls and posts in place of this file's own code (contacts/contactWorld.ts). */
   mover?: CarMover
 ): void {
+  setPropDay(env.dayOfYear);
   // U-031: once the car has gone over a wharf edge, the harbour owns it until restart (harbourPlunge.ts).
   // Any move that puts the car back on land (reset, applyState, race grid, a jump to a building) ends the plunge.
   if (state.plunge && isHarbourWaterAt(state.x, state.z)) {

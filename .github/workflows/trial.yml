@@ -1,0 +1,22 @@
+name: Trial
+on:
+  push:
+    branches: [claude/thames-trees-from-june]
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - run: npx tsx --test tests/vegetation.test.mjs tests/vegetationMesh.test.mjs tests/plantingDay.test.mjs tests/contactWorld.test.mjs tests/carKeepOut.test.mjs
+      - if: always()
+        run: npm run build && npm install --no-save --no-audit --no-fund playwright@1 && npx playwright install --with-deps chromium
+      - if: always()
+        run: |
+          npx vite preview --port 4173 --strictPort &
+          for i in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && break; sleep 1; done
+          node tools/visual/treeshots.mjs
+        env: { BASE_URL: 'http://localhost:4173', TREE_LOG: '1', TREE_ONLY: 'thames-before-planting-chase,thames-planted-chase,thames-south-noon-chase' }
