@@ -10,6 +10,9 @@ Item template:
   - Details text, or the exact text to add to the doc
 
 ## Queue
+- P-44 | main ISSUES.md row C-162 (add to it) | C Claude, trees thread | 2026-12-25
+  - The far-figure picture check failed again without a fault: 21 changed pixels in a block at 51 m (limit 20) on PR #109 joined with #110, passed on the repeat. The same place read 16, 16, 19, 17 (main) in four other runs, so C-162 is worth doing soon.
+  - New: the still at 0 m has little room left since the driver and passenger models (PRs #107, #110): 33 to 36 changed pixels before, 91 to 105 now (limit 115), 13 to 20 in a block (limit 20), at the car's own people (x 488, y 320). Look at the riders' distance step (`DRAW_RULES.riders`), do not raise the limit.
 
 - P-1 | HISTORY.md H-052 (Post Office clock and bells), source note | C Claude | 2026-12-17
   - Add to H-052's evidence, status unchanged (bells verified; quarter chimes in 1914 unverified): the 1901 Post Office contract was for chiming and striking clocks at Masterton, Oamaru and Bluff (Manawatu Times 10 Jul 1901, MT19010710.2.36); at the Sept 1903 start, at noon the chimes rang and were followed by 12 strokes on the large bell (Otago Witness 23 Sep 1903, OW19030923.2.190). So: chime before the hour, hour struck on the large bell, at least in 1903. No source yet on quarters or night silence in 1914.
