@@ -27,6 +27,9 @@ tools/assets/specs/<id>.json      what the model is: dimensions, period notes, m
         │
 tools/assets/build.py             reads every spec, runs tools/assets/builders/<builder>.py in Blender (bpy)
         │
+tools/assets/pack.mjs             packs the export to about half its bytes (C-166). Decoded, every number has the type it had and
+                                  is at most 0.1 mm off, so no code that reads a model knows; what is kept of each kind is `KEEP`
+        │
 public/models/<id>.glb            one or more named mesh nodes, one primitive per material, optional vertex
                                   colours, no textures; skinned assets add one armature and glTF clips
 tools/assets/manifest.json        triangles, bytes, sha256, bounds, nodes, bones, clips (written by build.py)
@@ -37,6 +40,8 @@ src/sim/assetModels.ts            MODEL_FILES table; mountModel() for static pro
 src/sim/driverRig.ts              the skinned driver: IK arms on the wheel's grip points, feet on the pedals
 tests/assets.test.mjs             CI check, no Blender needed: GLB matches manifest hash, within budget,
                                   origin on the ground, listed in MODEL_FILES, 8 MB total
+tests/packedModels.test.mjs       every model is packed; packing keeps every triangle and number. A file built before 25 Dec 2026:
+                                  node tools/assets/pack.mjs --manifest public/models/<id>.glb
 tests/driverRig.test.mjs          hands within 5 mm of the rim and the figure inside the tub across full lock
 ```
 
