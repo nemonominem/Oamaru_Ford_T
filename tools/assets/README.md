@@ -97,6 +97,10 @@ input like a photo: it fixes the shape and colours, never the skeleton, clips or
 - `organic_prep.py --texture 1024` keeps the mesh's own picture beside the source, `--detail` spends more triangles on the face, and
   `--retouch <table>` runs `organic_retouch.py` first: one JSON table of shape changes along the head and of colour changes,
   kept as `retouch.json` with the source, so a likeness is corrected without a new generation.
+- How the picture is cut (C-169): every edge of a chart can show in the game as a speck of its neighbour's colour. `merge_slivers()` joins
+  the hundreds of tiny charts of the automatic unwrap to their neighbours (Mrs. Kensington: 963 to 140), gaps are 4 texels, and
+  `--face X:Z0:Z1` makes the front of the face one chart (half its width, chin and hairline as height fractions).
+- `organic.easeArmpits` in a spec evens the weights between trunk and upper arm, that many passes, when a raised arm tears a blouse.
 - `organic.driver` in the spec makes a driver of a generated body (U-074), with the arms and hands the generator made
   (`builders/organic_arms.py`). Pipeline: `organic_prep.py --hands K:S:A` keeps more triangles and picture on hands and sleeves and
   measures the finger joints on the raw mesh (`organic_hands.py` -> `sources/<id>/hands.json`); the build stretches the arms to

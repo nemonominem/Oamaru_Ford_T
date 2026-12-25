@@ -25,6 +25,7 @@ import { halfBones } from './halfBones';
 import { settleShape } from './seatedShape';
 import { cloneFigure } from './figureClone';
 import { loadModel, type ModelId } from './assetModels';
+import { shadowWithoutPicture } from './render/shadowShape';
 import { readGait, walkClipAdvance, type Gait } from './gait';
 
 const _m = new THREE.Matrix4();
@@ -166,6 +167,10 @@ export function attachSkinnedFigure(
   const root = cloneFigure(gltf.scene);
   root.name = 'skinned-figure';
   settleShape(root, clipName.startsWith('sit'));
+  root.traverse((o) => {
+    const mesh = o as THREE.SkinnedMesh;
+    if (mesh.isSkinnedMesh && (mesh.material as THREE.MeshStandardMaterial).map) shadowWithoutPicture(mesh);
+  });
   // The primitive rig may be scaled (seated passengers are 0.88); the skinned figure is in metres already.
   const groupScale = rig.group.scale.x || 1;
   let floorRoot = -Infinity;

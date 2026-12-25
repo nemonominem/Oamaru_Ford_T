@@ -110,6 +110,9 @@ export function loadModel(id: ModelId): Promise<LoadedModel> {
         if (mesh.isMesh) {
           mesh.castShadow = true;
           mesh.receiveShadow = true;
+          // Skin seen nearly edge on (a nose, a chin) is otherwise read from the picture at so coarse a size that hair and cloth run into it.
+          const { map } = mesh.material as THREE.MeshStandardMaterial;
+          if (map) map.anisotropy = 8;
         }
       });
       status[id] = 'loaded';

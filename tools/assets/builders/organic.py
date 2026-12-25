@@ -30,6 +30,7 @@ import math
 from pathlib import Path
 
 import bpy
+import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 
 from . import figure_stamp, organic_arms, organic_coat, organic_skirt, rig
@@ -180,6 +181,40 @@ def _rigid_head_weights(obj, J, h: float) -> None:
         keep = {obj.vertex_groups[g.group].name: 1.0 - t for g in v.groups
                 if obj.vertex_groups[g.group].name != "head"}
         _limit_weights(obj, v, keep, "head")
+
+
+def _ease_armpits(obj, J, h: float, passes: int) -> None:
+    """A sleeve that is one surface with the blouse pulls it along by a few long edges when the arm goes up to a hat. The weights
+    of trunk and upper arm between waist and shoulder are evened out with their neighbours, so that more cloth gives a little."""
+    names = {g.index: g.name for g in obj.vertex_groups}
+    index = {g.name: g.index for g in obj.vertex_groups}
+    groups = [n for n in ("hips", "spine", "chest", "upperarm_L", "upperarm_R", "forearm_L", "forearm_R") if n in index]
+    low, high = J["hip_L"][1] + 0.05 * h, J["shoulder_L"][1]
+    count = len(obj.data.vertices)
+    w = np.zeros((count, len(groups)))
+    ease = np.zeros(count)
+    for v in obj.data.vertices:
+        mine = {names[g.group]: g.weight for g in v.groups if g.weight > 1e-4}
+        w[v.index] = [mine.get(n, 0.0) for n in groups]
+        p = _b2g(v.co)
+        # Only where the trunk begins or ends beside an arm, and nothing that also hangs on a neck, hand or leg.
+        if set(mine) <= set(groups) and low < p.y < high:
+            ease[v.index] = min(1.0, (p.y - low) / (0.04 * h), (high - p.y) / (0.04 * h))
+    ends = np.empty(len(obj.data.edges) * 2, np.int64)
+    obj.data.edges.foreach_get("vertices", ends)
+    a, b = ends.reshape(-1, 2).T
+    number = np.maximum(1, np.bincount(ends, minlength=count))[:, None]
+    for _ in range(passes):
+        around = np.zeros_like(w)
+        np.add.at(around, a, w[b])
+        np.add.at(around, b, w[a])
+        w += 0.5 * ease[:, None] * (around / number - w)
+    for i in np.nonzero(ease)[0]:
+        for n, value in zip(groups, w[i]):
+            if value > 1e-3:
+                obj.vertex_groups[n].add([int(i)], float(value), "REPLACE")
+            else:
+                obj.vertex_groups[n].remove([int(i)])
 
 
 def _segment_distance(p: Vector, a: Vector, b: Vector) -> float:
@@ -463,6 +498,8 @@ def build(spec: dict):
     _rigid_head_weights(obj, J, h)
     if o.get("skirt", True) and not marks:
         _skirt_weights(obj, arm, J, h)
+    if o.get("easeArmpits"):
+        _ease_armpits(obj, J, h, o["easeArmpits"])
     if marks:
         for s in ("L", "R"):
             organic_arms.weigh(obj, s, Vector(A[f"shoulder_{s}"]), Vector(A[f"elbow_{s}"]), marks[s], h, sleeve_radius)

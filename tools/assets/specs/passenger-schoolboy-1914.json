@@ -21,12 +21,12 @@
   },
   "source": {
     "path": "tools/assets/sources/passenger-schoolboy-1914/source.glb",
-    "sha256": "4b781abb4450f661030fde141e1f8511e373205603a590525ec7ef6ecb6aca71"
+    "sha256": "4dddc3c1be728a990733d5fc29e441fbf7571ef4a26f7e88c656cb8707ea8467"
   },
   "organic": {
     "kind": "human",
     "height": 1.48,
-    "targetTriangles": 8500,
+    "targetTriangles": 8900,
     "skirt": false,
     "stride": 1.0,
     "passenger": true,
@@ -34,6 +34,7 @@
       "sitCheer"
     ]
   },
+  "texture": true,
   "vertexColors": true,
   "seed": 1914,
   "materials": {
@@ -49,7 +50,7 @@
   },
   "budget": {
     "maxTriangles": 9000,
-    "maxBytes": 450000,
+    "maxBytes": 560000,
     "lod": "single level for passengers (always within ~3 m of a camera)"
   }
 }
