@@ -277,7 +277,7 @@ render/openingsMesh.ts      two triangles for an opening; sills, stallboards    
 
 **Doors.** The leaves of a street door open inward and belong to the shader too: boards for goods, panels under a fanlight for people (`leaf` in `USES`). The board over the footpath comes from the same row (`board`), so it says what the room is.
 
-**Seen from the road.** Nearly every window is seen at a slant, and a deep reveal then hides the glass: reveals stay between 0.13 and 0.18 m (0.26 m at doors), and bars are smoothed over the wider span a slanted pixel covers.
+**Seen from the road.** Nearly every window is seen at a slant, and a deep reveal then hides the glass: sashes stand 0.09 to 0.12 m back (doors 0.26 m), and bars are smoothed over the wider span a slanted pixel covers.
 
 **Adding something.** A building: a row with its `use`. A trade: a row in `USES`, and one in `ROOMS` if its room is new. A picture: an entry in `PICTURES` (`npx tsx tools/visual/roomSheet.mjs` puts all of them on one sheet, no browser). Another builder: make `Opening` rows and give them to `buildOpenings()` or `openingPanes()` before `openings.table.finish()`. Never a door or window by hand.
 

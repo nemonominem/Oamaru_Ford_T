@@ -124,9 +124,12 @@ const tin: Goods = (s, x, y, room) => {
   return w + 0.012;
 };
 const jar: Goods = (s, x, y, room) => {
-  const [w, h] = [s.between(0.1, 0.14), Math.min(room * 0.85, s.between(0.2, 0.28))];
-  s.round(x, y, x + w, y + h * 0.82, s.pick(['jarAmber', 'jarPale', 'tinRed', 'jarPale'] as const));
-  s.rect(x + w * 0.2, y + h * 0.82, x + w * 0.8, y + h, 'glassStopper');
+  // Wide and squat under a wide lid, filled to below the rim: a sweet or tea jar, never a bottle (H-010).
+  const [w, h] = [s.between(0.14, 0.17), Math.min(room * 0.8, s.between(0.17, 0.21))];
+  s.round(x, y, x + w, y + h * 0.84, 'jarPale');
+  s.round(x + 0.008, y + 0.01, x + w - 0.008, y + h * s.between(0.5, 0.72), s.pick(['jarAmber', 'linen', 'tinRed', 'cardBuff'] as const));
+  s.rect(x + w * 0.04, y + h * 0.84, x + w * 0.96, y + h * 0.93, 'glassStopper');
+  s.disc(x + w * 0.5, y + h * 0.97, w * 0.14, h * 0.05, 'glassStopper');
   return w + 0.02;
 };
 const carton: Goods = (s, x, y, room) => {
@@ -155,13 +158,13 @@ const bolt: Goods = (s, x, y, room) => {
   return w + 0.05;
 };
 const boxes: Goods = (s, x, y, room) => {
-  const w = s.between(0.42, 0.62);
-  const h = s.between(0.24, 0.32);
-  for (let y1 = y; y1 + h < y + room; y1 += h + 0.01) crate(s, x, y1, w, h);
-  return w + 0.04;
+  // Two cases of one size on each other, now and then only one.
+  const [w, h] = [0.48, room * 0.42];
+  crate(s, x, y, w, h);
+  if (s.rand() < 0.8) crate(s, x, y + h + 0.008, w, h);
+  return w + 0.025;
 };
 
-/** A wooden case with its battens (never cardboard, H-086). */
 /** A heap of coals, some of them burning, with small flames: the colours that glow (openingsMaterial.ts reads them by their red). */
 function coals(s: Sheet, x: number, y: number, half: number): void {
   for (let i = 0; i < 60; i++) {
@@ -175,8 +178,9 @@ function coals(s: Sheet, x: number, y: number, half: number): void {
     s.shape(u - w, y + 0.08, u + w, y + 0.08 + h, i % 2 ? 'flame' : 'ember', (px, py) => (w * (1 - ((py - y - 0.08) / h) ** 2) - Math.abs(px - u - 0.02 * Math.sin((py - y) * 30))) * 60);
   }
 }
+/** A wooden case with its battens (never cardboard, H-086). */
 function crate(s: Sheet, x: number, y: number, w: number, h: number): void {
-  const t = s.between(0.82, 1.08);
+  const t = s.between(0.9, 1.04);
   s.rect(x, y, x + w, y + h, ['caseWood', t]);
   s.rect(x, y + h * 0.48, x + w, y + h * 0.52, ['caseWood', t * 0.62]);
   for (const e of [0, w - 0.05]) s.rect(x + e, y, x + e + 0.05, y + h, ['caseWood', t * 1.16]);
@@ -313,7 +317,7 @@ export const PICTURES = {
   draperyBack: { w: 4, h: 4, draw: shopBack([bolt, bolt, bolt, carton, carton], 'drawers') },
   bootsBack: { w: 4, h: 4, draw: shopBack([carton], 'shelves') },
   booksBack: { w: 4, h: 4, draw: shopBack([book], 'shelves', 'darkOak') },
-  casesBack: { w: 4, h: 4, draw: (s) => { boards(s, 0, 4, 0.15, 'pine'); shelves(s, 0, 4, [1.35, 1.95, 2.55, 3.15], 'pine', [boxes]); for (let x = 0; x < 3.9; x += 0.7) for (let y = 0; y < 1.1; y += 0.42) crate(s, x, y, 0.66, 0.4); } },
+  casesBack: { w: 4, h: 4, draw: (s) => { boards(s, 0, 4, 0.15, 'pine'); shelves(s, 0, 4, [1.35, 1.95, 2.55, 3.15], 'pine', [boxes]); for (let i = 0; i < 6; i++) for (let k = 0; k < 3; k++) crate(s, (i * 4) / 6, k * 0.42, 4 / 6 - 0.02, 0.41); } },
   sacksBack: { w: 4, h: 4, draw: (s) => { under(s, ['limewash', 0.8]); s.grain(0.1); sackPile(s, -0.33, 4.4, 10, 0); for (const x of [0.2, 2.2]) s.rect(x, 0, x + 0.22, 4, ['pine', 0.8]); s.rect(0, 3.62, 4, 3.86, ['pine', 0.75]); } },
   balesBack: { w: 4, h: 4, draw: (s) => { boards(s, 0, 4, 0.15, 'pine'); for (let r = 0; r < 4; r++) for (let x = (r % 2) * -0.4; x < 4; x += 1.02) bale(s, x, r * 0.74, 1, 0.72); s.rect(1.9, 0, 2.12, 4, ['pine', 0.72]); s.rect(0, 3.62, 4, 3.86, ['pine', 0.7]); } },
   toolsBack: { w: 4, h: 4, draw: (s) => { papered(s, 'plaster', null, 'pine'); drawers(s, 0, 4, 0.1, 1.3, 12, 5, 'pine'); shelves(s, 0, 2, [1.34, 1.75, 2.15, 2.6], 'pine', [tin, boxes]); s.rect(2, 1.34, 4, 2.7, ['pine', 0.8]); for (let i = 0; i < 7; i++) { const x = 2.15 + i * 0.26; if (i % 3 === 0) { s.rect(x, 1.5, x + 0.04, 2.4, 'pine'); s.disc(x + 0.02, 1.55, 0.09, 0.13, 'steel'); } else if (i % 3 === 1) { s.line(x, 1.7, x + 0.2, 2.4, 0.05, 'steel'); s.rect(x + 0.1, 2.35, x + 0.24, 2.5, 'darkOak'); } else { s.rect(x, 1.6, x + 0.03, 2.35, 'darkOak'); s.rect(x - 0.07, 2.3, x + 0.1, 2.42, 'iron'); } } } },
@@ -324,7 +328,26 @@ export const PICTURES = {
   furnitureBack: { w: 4, h: 4, draw: (s) => { papered(s, 'paper', 'paperFigure', 'pine'); s.rect(0.2, 0.05, 1.3, 2.3, 'kauri'); s.rect(0.32, 0.4, 0.74, 2.1, ['mirror', 0.85]); s.rect(0.78, 0.4, 1.2, 2.1, ['kauri', 0.75]); s.rect(0.12, 2.3, 1.38, 2.44, ['kauri', 1.2]); drawers(s, 1.6, 2.6, 0.1, 1.05, 2, 4, 'darkOak'); s.ring(2.1, 1.5, 0.32, 0.06, 'darkOak'); s.disc(2.1, 1.5, 0.29, 0.29, 'mirror'); chair(s, 2.9, 'darkOak'); chair(s, 3.45, 'kauri'); framed(s, 2.9, 1.6, 0.9, 0.65, 'landscape'); } },
   bankBack: { w: 4, h: 4, draw: (s) => { papered(s, 'plaster', null, 'darkOak'); door(s, 0.5, 0.95, 2.2, 'darkOak'); s.rect(1.95, 0, 3.6, 2.35, 'darkOak'); for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) { s.rect(2.02 + c * 0.255, 0.98 + r * 0.22, 2.25 + c * 0.255, 1.17 + r * 0.22, ['darkOak', 0.45]); if (s.rand() < 0.7) s.rect(2.04 + c * 0.255, 0.98 + r * 0.22, 2.22 + c * 0.255, 1.05 + r * 0.22 + 0.06 * s.rand(), 'linen'); } s.disc(2.78, 2.85, 0.24, 0.24, 'darkOak'); s.disc(2.78, 2.85, 0.19, 0.19, 'label'); s.line(2.78, 2.85, 2.78, 2.99, 0.02, 'iron'); s.line(2.78, 2.85, 2.88, 2.8, 0.02, 'iron'); } },
   officeBack: { w: 4, h: 4, draw: (s) => { papered(s, 'plaster', null, 'pine'); shelves(s, 0.2, 1.9, [1.1, 1.5, 1.9, 2.3], 'darkOak', [book]); s.rect(2.2, 1.5, 3.8, 2.6, 'darkOak'); s.rect(2.27, 1.57, 3.73, 2.53, 'mapPaper'); for (let i = 0; i < 7; i++) s.line(2.4 + i * 0.18, 1.65 + 0.4 * s.rand(), 2.55 + i * 0.16, 2.1 + 0.35 * s.rand(), 0.02, i % 2 ? 'clothGreen' : 'stencil'); drawers(s, 0.2, 1.9, 0.1, 1.05, 3, 3, 'darkOak'); } },
-  hallBack: { w: 3.4, h: 4, draw: (s) => { papered(s, 'paper', 'paperFigure', 'darkOak'); door(s, 2.15, 0.85, 2.15, 'darkOak'); for (let i = 0; i < 12; i++) s.rect(0.12 + i * 0.14, 0, 1.85, 0.18 + i * 0.19, [i % 2 ? 'darkOak' : 'kauri', 0.8]); for (let i = 0; i < 12; i++) s.rect(0.17 + i * 0.14, 0.2 + i * 0.19, 0.2 + i * 0.14, 1.0 + i * 0.19, ['kauri', 1.1]); s.line(0.12, 1.02, 1.85, 3.38, 0.07, 'darkOak'); s.rect(0.06, 0, 0.18, 1.25, 'darkOak'); s.disc(0.12, 1.31, 0.08, 0.08, 'kauri'); } },
+  // The stairs run up to a landing over the inner door.
+  hallBack: { w: 3.4, h: 4, draw: (s) => {
+    papered(s, 'paper', 'paperFigure', 'darkOak');
+    door(s, 2.2, 0.85, 2.05, 'darkOak');
+    const [steps, x0, x1, top] = [13, 0.14, 1.9, 2.36];
+    const [run, rise] = [(x1 - x0) / steps, top / steps];
+    for (let i = 0; i < steps; i++) {
+      s.rect(x0 + i * run, 0, x1, (i + 1) * rise, [i % 2 ? 'darkOak' : 'kauri', 0.8]);
+      s.rect(x0 + i * run - 0.015, (i + 1) * rise - 0.03, x0 + (i + 1) * run, (i + 1) * rise, 'kauri');
+    }
+    s.rect(x1, top - 0.26, 3.4, top, 'darkOak');
+    s.rect(x1, top - 0.03, 3.4, top, 'kauri');
+    for (let i = 0; i < steps; i++) s.rect(x0 + (i + 0.4) * run, (i + 1) * rise, x0 + (i + 0.4) * run + 0.025, (i + 1) * rise + 0.85, ['kauri', 1.1]);
+    for (let x = x1 + 0.12; x < 3.4; x += 0.135) s.rect(x, top, x + 0.025, top + 0.9, ['kauri', 1.1]);
+    s.line(x0, 0.95 + rise * 0.6, x1, 0.95 + top - rise * 0.4, 0.07, 'darkOak');
+    s.rect(x1, top + 0.86, 3.4, top + 0.93, 'darkOak');
+    s.rect(x1 - 0.05, top - 0.26, x1 + 0.05, top + 1.02, 'darkOak');
+    s.rect(0.06, 0, 0.18, 1.2, 'darkOak');
+    s.disc(0.12, 1.26, 0.08, 0.08, 'kauri');
+  } },
   parlourBack: { w: 3.4, h: 4, draw: (s) => { papered(s, 'paper', 'paperFigure', 'darkOak'); s.rect(0.85, 0, 2.55, 1.3, 'marble'); s.rect(0.72, 1.26, 2.68, 1.38, ['marble', 1.1]); s.rect(1.15, 0, 2.25, 1.0, 'soot'); coals(s, 1.7, 0.08, 0.36); s.rect(1.25, 0.05, 2.15, 0.12, 'iron'); s.rect(1.0, 1.5, 2.4, 2.75, 'gilt'); s.rect(1.09, 1.58, 2.31, 2.66, 'mirror', (_, v) => 0.62 + 0.4 * ((v - 1.58) / 1.1)); s.rect(1.58, 1.38, 1.82, 1.68, 'darkOak'); s.disc(1.7, 1.55, 0.08, 0.08, 'label'); framed(s, 0.12, 1.65, 0.55, 0.75, 'landscape'); framed(s, 2.75, 1.65, 0.55, 0.75, 'landscape'); } },
   bedroomBack: { w: 3.4, h: 4, draw: (s) => { papered(s, 'paper', 'paperFigure', 'pine'); s.rect(0.15, 0, 1.15, 2.1, 'kauri'); s.rect(0.25, 0.4, 1.05, 1.95, 'mirror', (_, v) => 0.65 + 0.35 * v * 0.5); framed(s, 1.65, 1.75, 0.75, 0.55, 'landscape'); s.rect(1.5, 0, 3.1, 0.65, 'linen'); for (let i = 0; i <= 8; i++) s.rect(1.5 + i * 0.2, 0.6, 1.53 + i * 0.2, 1.35, 'iron'); s.rect(1.46, 1.32, 3.14, 1.38, 'brass'); } },
   stallsBack: { w: 4, h: 4, draw: (s) => { under(s, ['limewash', 0.8]); s.grain(0.1); for (const x of [0, 2]) { s.rect(x, 0, x + 0.16, 2.3, 'pine'); s.rect(x + 0.16, 0, x + 2, 1.35, ['pine', 0.75]); for (let i = 0; i < 12; i++) s.rect(x + 0.18 + i * 0.152, 0, x + 0.3 + i * 0.152, 1.33, ['pine', s.between(0.7, 0.95)]); s.rect(x + 0.5, 1.35, x + 1.6, 2.1, 'iron'); s.rect(x + 0.55, 1.4, x + 1.55, 2.06, 'straw'); for (let i = 0; i < 9; i++) s.rect(x + 0.56 + i * 0.12, 1.38, x + 0.58 + i * 0.12, 2.1, 'iron'); } s.rect(0, 2.7, 4, 2.9, ['pine', 0.8]); s.rect(0, 2.9, 4, 4, ['straw', 0.75], (x, y) => 0.7 + 0.3 * Math.sin(x * 23 + y * 31)); } },
@@ -354,12 +377,12 @@ export const PICTURES = {
   // Shop windows: what is set out behind the glass, on the window's own floor.
   showGrocery: { w: 2.6, h: 2, free: true, draw: (s) => { for (let r = 0; r < 5; r++) for (let i = 0; i < 6 - r; i++) { s.round(0.12 + r * 0.075 + i * 0.15, r * 0.17, 0.26 + r * 0.075 + i * 0.15, r * 0.17 + 0.165, r % 2 ? 'tinGreen' : 'tinRed'); s.rect(0.12 + r * 0.075 + i * 0.15, r * 0.17 + 0.05, 0.26 + r * 0.075 + i * 0.15, r * 0.17 + 0.11, 'label'); } s.disc(1.45, 0.16, 0.24, 0.17, 'sacking'); s.disc(1.45, 0.3, 0.17, 0.06, 'straw'); for (let i = 0; i < 4; i++) jar(s, 1.8 + i * 0.18, 0, 0.36); s.rect(1.76, 0.36, 2.54, 0.4, 'kauri'); for (let i = 0; i < 5; i++) tin(s, 1.8 + i * 0.14, 0.4, 0.28); } },
   showCloth: { w: 2.6, h: 2, free: true, draw: (s) => { const fall = (x: number, w: number, h: number, paint: InteriorPaint) => s.shape(x, 0, x + w, h, paint, (u, v) => Math.min((w / 2) * (1 - 0.45 * (v / h)) - Math.abs(u - x - w / 2), h - v) * 60, (u) => 0.85 + 0.2 * Math.sin(u * 42)); fall(0.08, 0.6, 1.45, 'clothNavy'); fall(0.72, 0.5, 0.9, 'linen'); fall(1.7, 0.62, 1.35, 'clothMaroon'); s.rect(1.42, 0, 1.46, 1.05, 'brass'); s.disc(1.44, 1.13, 0.2, 0.05, 'straw'); s.disc(1.44, 1.18, 0.1, 0.09, 'straw'); s.rect(2.4, 0, 2.43, 0.8, 'brass'); s.disc(2.42, 0.86, 0.17, 0.05, 'enamelBlack'); s.disc(2.42, 0.92, 0.09, 0.1, 'enamelBlack'); } },
-  showBoots: { w: 2.6, h: 2, free: true, draw: (s) => { for (const [y, n] of [[0, 8], [0.38, 7], [0.76, 6]] as const) { s.rect(0.05, y - 0.03, 2.55, y, 'glassShelf'); for (let i = 0; i < n; i++) boot(s, 0.12 + i * (2.4 / n), y, 1.0, i % 3 === 1 ? 'leather' : i % 4 === 2 ? 'cardBuff' : 'enamelBlack'); } } },
-  showBooks: { w: 2.6, h: 2, free: true, draw: (s) => { for (const y of [0, 0.42, 0.84]) { s.rect(0.05, y - 0.03, 2.55, y, 'kauri'); for (let x = 0.1; x < 2.4; ) { if (s.rand() < 0.4) { s.rect(x, y, x + 0.15, y + 0.22, s.pick(['clothMaroon', 'clothGreen', 'clothNavy', 'linen'] as const)); s.rect(x + 0.03, y + 0.14, x + 0.12, y + 0.155, 'gilt'); s.rect(x + 0.045, y + 0.115, x + 0.105, y + 0.125, 'gilt'); x += 0.19; } else x += book(s, x, y, 0.27); } } } },
+  showBoots: { w: 2.6, h: 2, free: true, draw: (s) => { for (const [y, n] of [[0, 8], [0.38, 7], [0.76, 6]] as const) { s.rect(0, y - 0.03, 2.6, y, 'glassShelf'); for (let i = 0; i < n; i++) boot(s, 0.12 + i * (2.4 / n), y, 1.0, i % 3 === 1 ? 'leather' : i % 4 === 2 ? 'cardBuff' : 'enamelBlack'); } } },
+  showBooks: { w: 2.6, h: 2, free: true, draw: (s) => { for (const y of [0, 0.42, 0.84]) { s.rect(0, y - 0.03, 2.6, y, 'kauri'); for (let x = 0.1; x < 2.4; ) { if (s.rand() < 0.4) { s.rect(x, y, x + 0.15, y + 0.22, s.pick(['clothMaroon', 'clothGreen', 'clothNavy', 'linen'] as const)); s.rect(x + 0.03, y + 0.14, x + 0.12, y + 0.155, 'gilt'); s.rect(x + 0.045, y + 0.115, x + 0.105, y + 0.125, 'gilt'); x += 0.19; } else x += book(s, x, y, 0.27); } } } },
   showJewels: { w: 2.6, h: 2, free: true, draw: (s) => { s.rect(0, 0, 2.6, 0.12, 'clothNavy'); for (let i = 0; i < 6; i++) { const x = 0.25 + i * 0.42; s.rect(x - 0.12, 0.12, x + 0.12, 0.16, 'clothNavy'); s.disc(x, 0.34, 0.13, 0.17, 'clothNavy'); s.ring(x, 0.33, 0.08, 0.014, 'gilt'); s.disc(x, 0.25, 0.02, 0.02, 'linen'); } for (const x of [0.46, 1.3, 2.14]) { s.rect(x - 0.13, 0.12, x + 0.13, 0.75, 'darkOak'); s.disc(x, 0.6, 0.1, 0.1, 'label'); s.disc(x, 0.28, 0.035, 0.035, 'brass'); } } },
   showFish: { w: 2.6, h: 2, free: true, draw: (s) => { s.shape(0, 0, 2.6, 0.4, 'marble', (_, y) => (0.4 - y) * 60, (_, y) => 0.7 + y); for (let i = 0; i < 8; i++) { const x = 0.18 + i * 0.32; s.disc(x, 0.24, 0.15, 0.055, 'fishSilver'); s.disc(x + 0.15, 0.24, 0.035, 0.06, 'fishSilver'); } for (let i = 0; i < 14; i++) s.disc(0.15 + i * 0.18, 0.1, 0.06, 0.035, ['flagstone', 0.8]); s.rect(0, 1.42, 2.6, 1.45, 'steel'); for (let i = 0; i < 5; i++) s.disc(0.35 + i * 0.48, 1.17, 0.09, 0.25, 'featherBrown'); } },
   showSaddles: { w: 2.6, h: 2, free: true, draw: (s) => { for (const x of [0.55, 1.95]) { s.rect(x - 0.03, 0, x + 0.03, 0.75, 'pine'); s.disc(x, 0.86, 0.34, 0.2, 'leather'); s.disc(x, 0.98, 0.2, 0.08, ['leather', 1.35]); s.rect(x - 0.02, 0.35, x + 0.02, 0.8, ['leather', 0.7]); s.ring(x, 0.3, 0.06, 0.02, 'steel'); } s.ring(1.25, 0.55, 0.26, 0.15, 'leather'); s.ring(1.25, 0.55, 0.35, 0.03, 'brass'); } },
-  showSweets: { w: 2.6, h: 2, free: true, draw: (s) => { for (const [y, n] of [[0, 10], [0.42, 9], [0.84, 8]] as const) { s.rect(0.04, y - 0.025, 2.56, y, 'glassShelf'); for (let i = 0; i < n; i++) { const x = 0.12 + i * (2.42 / n); if (i % 3 === 2) { s.rect(x + 0.04, y, x + 0.08, y + 0.1, 'glassStopper'); s.disc(x + 0.06, y + 0.13, 0.1, 0.05, s.pick(['tinRed', 'jarAmber', 'linen'] as const)); } else jar(s, x, y, 0.36); } } } },
+  showSweets: { w: 2.6, h: 2, free: true, draw: (s) => { for (const [y, n] of [[0, 11], [0.42, 10], [0.84, 10]] as const) { s.rect(0, y - 0.025, 2.6, y, 'glassShelf'); for (let i = 0; i < n; i++) { const x = 0.05 + i * (2.6 / n); if (i % 3 === 2) { s.rect(x - 0.03, y, x + 0.17, y + 0.02, 'label'); s.disc(x + 0.07, y + 0.05, 0.085, 0.045, s.pick(['tinRed', 'jarAmber', 'linen'] as const)); } else jar(s, x, y, 0.36); } } } },
   showFurniture: { w: 2.6, h: 2, free: true, draw: (s) => { chair(s, 0.15, 'kauri'); s.ring(1.0, 0.2, 0.18, 0.025, 'iron'); s.ring(1.5, 0.2, 0.18, 0.025, 'iron'); s.shape(0.82, 0.38, 1.72, 0.85, 'clothNavy', (x, y) => (0.45 - Math.hypot((x - 1.27) * 0.95, (y - 0.85) * 1.0)) * 60); s.line(1.7, 0.75, 1.95, 1.02, 0.03, 'steel'); s.disc(0.98, 0.95, 0.27, 0.24, 'enamelBlack'); s.rect(2.05, 0.4, 2.5, 0.46, 'pine'); s.rect(2.1, 0, 2.14, 0.4, 'pine'); s.rect(2.4, 0, 2.44, 0.4, 'pine'); s.disc(2.28, 0.6, 0.13, 0.14, 'featherBrown'); s.disc(2.28, 0.8, 0.09, 0.09, 'featherBrown'); } },
   showTools: { w: 2.6, h: 2, free: true, draw: (s) => { for (let i = 0; i < 4; i++) { s.rect(0.2 + i * 0.22, 0.4, 0.24 + i * 0.22, 1.35, 'pine'); s.disc(0.22 + i * 0.22, 0.24, 0.09, 0.2, 'steel'); } for (let i = 0; i < 3; i++) s.round(1.15 + i * 0.3, 0, 1.4 + i * 0.3, 0.26, 'steel'); for (let i = 0; i < 2; i++) s.round(1.3 + i * 0.3, 0.27, 1.55 + i * 0.3, 0.53, 'steel'); s.round(2.15, 0, 2.5, 0.42, 'iron'); s.rect(2.12, 0.42, 2.53, 0.5, 'iron'); s.ring(1.7, 1.0, 0.16, 0.07, 'sacking'); } },
 } satisfies Record<string, Picture>;

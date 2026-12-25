@@ -1,0 +1,49 @@
+name: Trial (temporary, deleted before the PR)
+on:
+  push:
+    branches: [claude/door-interiors-o7roq6]
+concurrency:
+  group: trial-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - run: npm run lint
+      - if: always()
+        run: npx tsx --test tests/openings.test.mjs tests/shopfronts.test.mjs tests/visualOverhaul.test.mjs tests/buildingColliders.test.mjs tests/drawBudget.test.mjs
+      - if: always()
+        run: npx tsx --test --test-name-pattern="U-025" tests/sim.test.mjs
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        run:
+          - OPENING_ONLY=maude-door,maude-door-aside,criterion-door,store-door,foundry-door,flett-shop node tools/visual/openingshots.mjs
+          - OPENING_ONLY=thames-shop,maude-window-up,maude-front,criterion-front,harbour-east,harbour-west node tools/visual/openingshots.mjs
+          - OPENING_ONLY=tyne-north,tyne-south,itchen-east,thames-north,thames-south,quay,severn-west node tools/visual/openingshots.mjs
+          - OPENING_ONLY=maude-door-dusk,criterion-door-dusk,foundry-door-dusk,thames-shop-dusk,maude-front-dusk,harbour-east-dusk,thames-north-dusk node tools/visual/openingshots.mjs
+          - REFSHOTS_ONLY=thames-n-0900,harbour-1700 node tools/visual/refshots.mjs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund && npm run build
+      - run: npm install --no-save --no-audit --no-fund playwright@1 && npx playwright install --with-deps chromium
+      - run: |
+          npx vite preview --port 4173 --strictPort &
+          for i in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && break; sleep 1; done
+          ${{ matrix.run }}
+        env:
+          BASE_URL: http://localhost:4173
+          OPENING_LOG: '1'
+          REFSHOTS_BASELINE: tools/visual/budget-baseline.json

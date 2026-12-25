@@ -41,7 +41,7 @@ interface KindSpec {
 }
 /** Surrounds: width beside the opening, how far they stand out from the wall, and whether a stone sill lies under a window. */
 export const TRIMS = {
-  stone: { jambM: 0.16, proudM: 0.115, sill: true, timber: false },
+  stone: { jambM: 0.16, proudM: 0.075, sill: true, timber: false },
   plain: { jambM: 0.1, proudM: 0.065, sill: true, timber: false },
   timber: { jambM: 0.09, proudM: 0.09, sill: false, timber: true },
 } as const;
@@ -49,15 +49,15 @@ export const KINDS: Record<OpeningKind, KindSpec> = {
   doorway: { w: 2.48, y0: 0.05, y1: 3.28, count: 1, gapM: 0, revealM: 0.26, joinery: 'none', trim: 'stone' },
   'shop doorway': { w: 1.2, y0: 0.07, y1: 2.82, count: 1, gapM: 0, revealM: 0.5, joinery: 'shopDoor', trim: 'timber' },
   'shop window': { w: 2.7, y0: 0.62, y1: 3.24, count: 1, gapM: 0, revealM: 0.12, joinery: 'shop', trim: 'timber' },
-  'tall sash': { w: 1.36, y0: 0.72, y1: 3.24, count: 1, gapM: 0, revealM: 0.13, joinery: 'sash', trim: 'stone' },
-  'paired sash': { w: 1.1, y0: 0.72, y1: 3.24, count: 2, gapM: 0.24, revealM: 0.13, joinery: 'sash', trim: 'stone' },
-  'round sash': { w: 1.5, y0: 0.72, y1: 3.34, count: 1, gapM: 0, round: true, revealM: 0.15, joinery: 'sash', trim: 'stone' },
-  'paired round': { w: 1.06, y0: 0.72, y1: 3.34, count: 2, gapM: 0.26, round: true, revealM: 0.15, joinery: 'sash', trim: 'stone' },
-  'store window': { w: 2.1, y0: 0.8, y1: 3.34, count: 1, gapM: 0, round: true, revealM: 0.15, joinery: 'store', trim: 'stone' },
+  'tall sash': { w: 1.36, y0: 0.72, y1: 3.24, count: 1, gapM: 0, revealM: 0.09, joinery: 'sash', trim: 'stone' },
+  'paired sash': { w: 1.1, y0: 0.72, y1: 3.24, count: 2, gapM: 0.24, revealM: 0.09, joinery: 'sash', trim: 'stone' },
+  'round sash': { w: 1.5, y0: 0.72, y1: 3.34, count: 1, gapM: 0, round: true, revealM: 0.1, joinery: 'sash', trim: 'stone' },
+  'paired round': { w: 1.06, y0: 0.72, y1: 3.34, count: 2, gapM: 0.26, round: true, revealM: 0.09, joinery: 'sash', trim: 'stone' },
+  'store window': { w: 2.1, y0: 0.8, y1: 3.34, count: 1, gapM: 0, round: true, revealM: 0.12, joinery: 'store', trim: 'stone' },
   'loading door': { w: 1.7, y0: 0.18, y1: 3.0, count: 1, gapM: 0, revealM: 0.18, joinery: 'boards', trim: 'stone' },
-  'plain sash': { w: 1.24, y0: 0.95, y1: 3.1, count: 1, gapM: 0, revealM: 0.13, joinery: 'sash', trim: 'plain' },
+  'plain sash': { w: 1.24, y0: 0.95, y1: 3.1, count: 1, gapM: 0, revealM: 0.1, joinery: 'sash', trim: 'plain' },
   'hut window': { w: 2.05, y0: 1.05, y1: 2.03, count: 1, gapM: 0, revealM: 0.1, joinery: 'store', trim: 'timber' },
-  barred: { w: 1.24, y0: 1.25, y1: 3.1, count: 1, gapM: 0, revealM: 0.13, joinery: 'bars', trim: 'plain' },
+  barred: { w: 1.24, y0: 1.25, y1: 3.1, count: 1, gapM: 0, revealM: 0.1, joinery: 'bars', trim: 'plain' },
 };
 
 interface Wall {

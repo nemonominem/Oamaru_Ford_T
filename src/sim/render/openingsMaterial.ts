@@ -204,6 +204,11 @@ vec3 opLookIn(OpRoom r, vec2 from, vec3 d, vec3 sun) {
       }
     }
   }
+  // What stands on the floor darkens it at its foot.
+  if (hit == 3 && r.d.z >= 0.0 && r.d.y < 0.01) {
+    float off = abs(p.z - r.setBack - r.d.x - 0.06);
+    if (off < 0.34) colour *= 1.0 - 0.6 * smoothstep(0.34, 0.04, off) * opPicture(r.d.z, vec2(run, 0.06), vec2(r.d.w, r.e.x), t * 6.0).a;
+  }
   vec3 seen = colour * opLight(r, p, n, sun);
   if (r.f.x > 0.0 && hit == 0) seen += colour * smoothstep(0.25, 0.5, colour.r - colour.b) * 2.6 * r.f.x;
   // What stands free before that.
