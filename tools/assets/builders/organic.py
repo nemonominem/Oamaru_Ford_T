@@ -32,7 +32,7 @@ from pathlib import Path
 import bpy
 from mathutils import Matrix, Quaternion, Vector
 
-from . import organic_arms, organic_coat, rig
+from . import figure_stamp, organic_arms, organic_coat, rig
 from .figure import add_clips, joints
 
 REPO = Path(__file__).resolve().parents[3]
@@ -276,6 +276,11 @@ def prepare(spec: dict, height: float, triangles: int | None = None, marks: dict
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    bm.to_mesh(obj.data)
+    figure_stamp.stamp(obj)  # what figure_check.py calls the source model: whole and in place, nothing removed yet
+    bm.free()
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
     # Generators leave loose hair strands and pin-holes (a horse's mane and tail): drop islands under 0.5 % of
     # the vertices and close the holes, or bone heat finds no solution and the whole skin falls back.
     _drop_small_islands(bm, 0.005)

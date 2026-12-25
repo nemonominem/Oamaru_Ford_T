@@ -1,5 +1,5 @@
 {
-  "note": "Reference-shot budget. `views` is what CI measured on 24 Dec 2026 with C-139 in (tiles and distance tiers, docs/TECHNICAL.md §4.1). `limits` is what CI allows: about 50,000 triangles of room for new features in each view (370 draw calls on Thames St, 200 at the harbour), and still below what a view costs when the tiles or the tiers stop working (Thames St 251,000 triangles or 3,550 calls without the tiers). Programs and textures may grow 5% over `views`. When the room is used up, measure with __oamaruQa.renderBreakdown() and find what to leave out; do not raise a limit. C-141 (24 Dec 2026): `textures` and `programs` measured again. Every person in the street is one skinned mesh now, and three.js keeps each skeleton's bones in a texture of about 1 KB (155 to 178 of them, 0.2 MB in all), in place of about 25 draw calls a person.",
+  "note": "Reference-shot budget. `views` is what CI measured on 24 Dec 2026 with C-139 in (tiles and distance tiers, docs/TECHNICAL.md §4.1). `limits` is what CI allows: about 50,000 triangles of room for new features in each view (370 draw calls on Thames St, 200 at the harbour), and still below what a view costs when the tiles or the tiers stop working (Thames St 251,000 triangles or 3,550 calls without the tiers). Programs and textures may grow 5% over `views`. When the room is used up, measure with __oamaruQa.renderBreakdown() and find what to leave out; do not raise a limit. C-141 (24 Dec 2026): `textures` and `programs` measured again. Every person in the street is one skinned mesh now, and three.js keeps each skeleton's bones in a texture of about 1 KB (155 to 178 of them, 0.2 MB in all), in place of about 25 draw calls a person. C-164 (25 Dec 2026): everybody hangs on one skeleton, so those textures are gone (about 100 a view left); `limits.textures` keeps a new crowd from bringing them back.",
   "views": {
     "thames-n-0900": {
       "drawCalls": 3020,
@@ -35,23 +35,28 @@
   "limits": {
     "thames-n-0900": {
       "drawCalls": 3400,
-      "triangles": 235000
+      "triangles": 235000,
+      "textures": 150
     },
     "thames-n-1300": {
       "drawCalls": 3400,
-      "triangles": 235000
+      "triangles": 235000,
+      "textures": 150
     },
     "thames-n-1900": {
       "drawCalls": 3400,
-      "triangles": 235000
+      "triangles": 235000,
+      "textures": 150
     },
     "thames-rain-1500": {
       "drawCalls": 3400,
-      "triangles": 243000
+      "triangles": 243000,
+      "textures": 150
     },
     "harbour-1700": {
       "drawCalls": 1550,
-      "triangles": 160000
+      "triangles": 160000,
+      "textures": 150
     }
   }
 }

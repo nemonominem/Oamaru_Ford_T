@@ -1,12 +1,12 @@
 {
   "about": "Generated from HISTORY.md by tools/build_history_sources.py. Do not edit by hand: edit HISTORY.md and rerun. One record per finding, sources split and linked, for the source log and the future freeze-and-point history cards (HISTORY_CARDS.json).",
-  "count": 93,
+  "count": 97,
   "summary": {
     "by_status": {
-      "partly": 3,
+      "partly": 4,
       "refuted": 4,
       "unverified": 5,
-      "verified": 80,
+      "verified": 83,
       "verified;": 1
     },
     "sources_needing_a_link": [
@@ -3370,6 +3370,171 @@
           "type": "other",
           "links": [
             "https://archive.commercialmotor.com/article/30th-january-1908/3/the-convertible-commercar"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-099",
+      "domain": "2. Harbour",
+      "topic": "Harbour",
+      "claim": "How New Zealand harbourmasters dressed, 1909 to 1914",
+      "status": "verified for the men photographed; unverified for Oamaru's own harbourmaster and for colours (the photographs are black and white)",
+      "status_class": "verified",
+      "detail": "Four press portraits agree: a soft peaked cap, a dark double-breasted jacket with metal buttons, a white collar and a dark tie. Captain Neale (Onehunga, retiring, 1909) has a full white beard and a plain dark cap; Captain Gibbons (Onehunga, 1909) a light band and a round badge on the cap; Captain Naylor (Hokitika, 1910) and Captain Johnson (Wellington, about to retire, July 1914) a wreathed badge. None wears a belt over the jacket. Dress was not fixed: Captain Irvine (Wanganui, 1911) sat for his portrait in a plain suit and bow tie",
+      "sources": [
+        {
+          "label": "Auckland Libraries Heritage Collections, Auckland Weekly News: 14 Apr 1909 (https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/154677)",
+          "type": "heritage register",
+          "links": [
+            "https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/154677"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "7 Apr 1909 (https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/154604)",
+          "type": "other",
+          "links": [
+            "https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/154604"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "19 Oct 1910 (https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/150970)",
+          "type": "other",
+          "links": [
+            "https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/150970"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "2 Jul 1914 (https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/201727)",
+          "type": "other",
+          "links": [
+            "https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/201727"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "8 Feb 1911 (https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/149650)",
+          "type": "other",
+          "links": [
+            "https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/149650"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-100",
+      "domain": "8. People and street life",
+      "topic": "Street life",
+      "claim": "What Oamaru's pipe band wore in January 1914",
+      "status": "verified for the items named (photograph captioned Oamaru); unverified for colours, doublet cloth and hose",
+      "status_class": "verified",
+      "detail": "The band marching at the Auckland Exhibition contest: dark glengarry-shaped caps with a round badge and a short dark feather, dark doublets, tartan kilts, a long tartan plaid from the left shoulder held by a round brooch, long white sporrans with dark tassels, white spats; the drum major in a tall feather bonnet with a mace. The pipers are clean shaven or moustached. The band came third with 270 points on 17 January 1914, behind Dunedin and Auckland, the only three to compete",
+      "sources": [
+        {
+          "label": "Auckland Libraries Heritage Collections, Auckland Weekly News, 22 Jan 1914, p. 51, photograph W. Beattie, AWNS-19140122-51-03 (https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/203045)",
+          "type": "heritage register",
+          "links": [
+            "https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/203045"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Mataura Ensign, 19 Jan 1914 (ME19140119.2.3, read as text through DigitalNZ, 25 Dec 2026)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/ME19140119.2.3"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-101",
+      "domain": "8. People and street life",
+      "topic": "Street life",
+      "claim": "The Oamaru pipe band's beginnings and its tartan",
+      "status": "verified for the founding and for the McLean tartan adopted in 1901; unverified for the tartan worn in 1914 (sources disagree)",
+      "status_class": "verified",
+      "detail": "First met at St Andrew's Hall on 24 October 1901; about 30 members by December 1901, when it adopted the McLean tartan in honour of J. McLean; first uniform by 1902, in McLean of Duart, according to a present-day page on the band. Against this, a report of a Timaru contest in October 1903 puts the Oamaru band (14 players) in the McKenzie tartan and the Timaru band in the McLean. The 1914 photograph (H-100) shows light lines on a darker ground and does not settle it",
+      "sources": [
+        {
+          "label": "Otago Witness, 11 Dec 1901 (OW19011211.2.154)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OW19011211.2.154"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Wanganui Chronicle, 9 Oct 1903 (WC19031009.2.18.1), both read as text through DigitalNZ, 25 Dec 2026",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/WC19031009.2.18.1"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Oamaru Opera House, North Otago Highland Pipe Band (https://oamaruoperahouse.co.nz/north-otago-pipe-band/)",
+          "type": "other",
+          "links": [
+            "https://oamaruoperahouse.co.nz/north-otago-pipe-band/"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-102",
+      "domain": "9. Vehicles and the Ford T",
+      "topic": "Motor trade",
+      "claim": "What men working in garages wore, 1912 to about 1916",
+      "status": "partly verified (a garage man in dark bib-and-brace overalls in a New Zealand photograph of about 1915-1916; overalls worn by a garage man in England in 1912); inferred (the same dress in Oamaru in 1914); unverified (the colour of the cloth, as the photograph is black and white; any Oamaru garage man)",
+      "status_class": "partly",
+      "detail": "S. E. Moe and Co., Papatoetoe Garage, Great South Road, opened 1913: the young man at the left seems to wear a dark bib with wide shoulder straps over a dark shirt with the sleeves rolled; the man in the doorway a dark buttoned work jacket and dark trousers. The clothes are read from a soft enlargement and the catalogue does not describe them; it dates the picture 1916 (approximate) in one field and about 1915 in another. In February 1912 New Zealand papers told of a man at a motor garage in Tiverton who cleaned his \"greasy overalls\" with petrol and was burned; the kind of overalls is not said. Searched on 25 Dec 2026 and not found: a source for a waistcoat as garage dress (working men in general wore one, H-087), or for overalls with brass fittings, pale stitching or a tool pocket",
+      "sources": [
+        {
+          "label": "Auckland Libraries Heritage Collections, Footprints 02570, Bert Moe's garage, https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/37876",
+          "type": "heritage register",
+          "links": [
+            "https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/37876"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Mataura Ensign, 26 Feb 1912 (ME19120226.2.52), read as machine-scanned text through DigitalNZ, not from the page image",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/ME19120226.2.52"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Ashburton Guardian, 7 Mar 1912 (AG19120307.2.10), read as machine-scanned text through DigitalNZ, not from the page image",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/AG19120307.2.10"
           ],
           "findings": [],
           "needs_link": false

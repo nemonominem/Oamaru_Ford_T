@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { loadGlb } from './loadGlb.mjs';
 
 const { DOG_MOVES_ABOVE_MPS, DOG_SPOTS, RIDING_HEAD_TURN, ridingLook, strollStop, strollPace } = await import('../src/sim/streetDogs.ts');
 const { createDogFigures } = await import('../src/sim/dogFigures.ts');
@@ -45,8 +45,7 @@ test('its next place is always inside the patch, the same on every run, and some
 });
 
 const load = async (id) => {
-  const file = readFileSync(new URL(`../public/models/${id}.glb`, import.meta.url));
-  const gltf = await new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength), '');
+  const gltf = await loadGlb(`public/models/${id}.glb`);
   return { scene: gltf.scene, animations: gltf.animations };
 };
 const p = () => new THREE.Group();

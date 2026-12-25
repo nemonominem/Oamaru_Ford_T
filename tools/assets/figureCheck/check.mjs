@@ -1,0 +1,101 @@
+// The figure check, part 2: every pose the game shows a figure in (poses.mjs), measured (measure.mjs) against LIMITS.
+//   npx tsx tools/assets/figureCheck/check.mjs <id> [--dump file.json]
+// prints {pose: {what was measured, "problems": [...]}} as its last line. build.py runs it after each build and writes the result to
+// tools/assets/manifest.json; tests/figureCheck.test.mjs runs it on the committed models, so CI needs no Blender.
+import { writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { buriedHands, jointAngles, looks, pulledSkin } from './measure.mjs';
+import { eachPose, FIGURES, withoutCanvas } from './poses.mjs';
+
+const both = (name, make) => ({ [`${name}_L`]: make('L'), [`${name}_R`]: make('R') });
+
+/** Bones above, at and below each joint, which way it folds, and the least and most bend in degrees. */
+export const JOINTS = {
+  person: {
+    ...both('knee', (s) => ({ bones: [`thigh_${s}`, `shin_${s}`, `foot_${s}`], folds: 1, least: -5, most: 145 })),
+    ...both('elbow', (s) => ({ bones: [`upperarm_${s}`, `forearm_${s}`, `hand_${s}`], least: 0, most: 145 })),
+    ...both('wrist', (s) => ({ bones: [`forearm_${s}`, `hand_${s}`, `middle1_${s}`], least: 0, most: 70 })),
+  },
+  animal: {
+    ...both('stifle', (s) => ({ bones: [`hind_${s}_upper`, `hind_${s}_lower`, `hind_${s}_cannon`], folds: 1, least: -5, most: 150 })),
+    ...both('hock', (s) => ({ bones: [`hind_${s}_lower`, `hind_${s}_cannon`, `hind_${s}_pastern`], folds: -1, least: -5, most: 150 })),
+    ...both('elbow', (s) => ({ bones: [`front_${s}_upper`, `front_${s}_lower`, `front_${s}_cannon`], folds: -1, least: -5, most: 150 })),
+    ...both('carpus', (s) => ({ bones: [`front_${s}_lower`, `front_${s}_cannon`, `front_${s}_pastern`], folds: 1, least: -30, most: 160 })),
+  },
+};
+
+/**
+ * For a person or an animal of a person's size; the two areas shrink with the square of a smaller animal's size. Set on 25 Dec 2026 between the figures
+ * accepted by eye (the driver at the wheel, the schoolboy, two dogs: at most 38, 60, 92, 13) and two skirts torn at the knees
+ * (crumpled 390 to 558, pulled 156 to 179). Raise one only with a picture that shows why.
+ */
+export const LIMITS = { insideCm2: 40, crumpledCm2: 150, pulledM: 0.1, buriedM: 0.02 };
+const MAN_M = 1.7;
+
+/** Largest side of the resting figure over a man's height, at most 1. */
+function sizeOf(skin) {
+  let most = 0;
+  for (let axis = 0; axis < 3; axis++) {
+    let lo = Infinity, hi = -Infinity;
+    for (const i of skin.index) { lo = Math.min(lo, skin.rest[3 * i + axis]); hi = Math.max(hi, skin.rest[3 * i + axis]); }
+    most = Math.max(most, hi - lo);
+  }
+  return Math.min(1, (most * skin.scale) / MAN_M);
+}
+
+const round = (x, digits = 0) => Math.round(x * 10 ** digits) / 10 ** digits;
+
+/** Measures one pose; `problems` says in words what is past its limit. */
+export function checkPose(skin, kind, limits = LIMITS) {
+  const { inside, crumpled } = looks(skin);
+  const pulled = pulledSkin(skin);
+  const hands = kind === 'person' ? buriedHands(skin) : null;
+  const joints = jointAngles(skin.joints, JOINTS[kind]);
+  const share = kind === 'animal' ? sizeOf(skin) ** 2 : 1;
+  const most = { inside: Math.max(4, round(limits.insideCm2 * share)), crumpled: Math.max(4, round(limits.crumpledCm2 * share)) };
+  const problems = [];
+  if (inside.cm2 > most.inside) problems.push(`${round(inside.cm2)} cm2 of its inside shows at ${inside.at}, seen from ${inside.view} (at most ${most.inside})`);
+  if (crumpled.cm2 > most.crumpled) problems.push(`${round(crumpled.cm2)} cm2 of crumpled surface at ${crumpled.at}, seen from ${crumpled.view} (at most ${most.crumpled})`);
+  if (pulled.m > limits.pulledM) problems.push(`skin pulled ${round(pulled.m * 1000)} mm at ${pulled.at} (at most ${limits.pulledM * 1000})`);
+  for (const side of ['L', 'R']) if (hands && hands[side] > limits.buriedM) problems.push(`hand_${side} is ${round(hands[side] * 1000)} mm inside the body (at most ${limits.buriedM * 1000})`);
+  for (const [name, deg] of Object.entries(joints)) {
+    const { least, most } = JOINTS[kind][name];
+    if (deg < least || deg > most) problems.push(`${name} bends ${round(deg)} degrees (${least} to ${most})`);
+  }
+  return {
+    measured: {
+      insideCm2: round(inside.cm2), crumpledCm2: round(crumpled.cm2), pulledMm: round(pulled.m * 1000),
+      ...(hands ? { buriedMm: round(Math.max(hands.L, hands.R) * 1000) } : {}),
+    },
+    problems,
+  };
+}
+
+export async function checkFigure(id, onSkin = () => {}) {
+  const { kind } = FIGURES[id];
+  const poses = {};
+  await eachPose(id, async (name, skin) => {
+    const { measured, problems: found } = checkPose(skin, kind);
+    poses[name] = { ...measured, problems: found };
+    await onSkin(name, skin);
+  });
+  return poses;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const id = process.argv[2];
+  const dumpTo = process.argv[process.argv.indexOf('--dump') + 1 || Infinity];
+  if (!FIGURES[id]) {
+    console.error(`no row for ${id} in tools/assets/figureCheck/poses.mjs: say there in which poses the game shows it`);
+    process.exitCode = 2;
+  } else {
+    withoutCanvas();
+    const dump = {};
+    const mm = (a) => Array.from(a, (x) => round(x, 5));
+    const out = await checkFigure(id, (name, s) => {
+      if (dumpTo) dump[name] = { posed: mm(s.posed), index: s.index, uv: mm(s.uv), colour: mm(s.colour), joints: s.joints };
+    });
+    if (dumpTo) writeFileSync(dumpTo, JSON.stringify(dump));
+    console.log(JSON.stringify(out));
+  }
+}

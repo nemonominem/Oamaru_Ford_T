@@ -65,6 +65,7 @@ import { HarbourWater, createHarbourWater } from './waterSurface';
 import { OVERHAUL_POC_BLOCK, MaterialToken, SURFACE_PALETTE, isInOverhaulPocBlock } from './render/palette';
 import { applyLibraryMaterials, createMaterialLibrary } from './render/materialLibrary';
 import { buildVerandaShopfronts } from './render/shopfronts';
+import type { Block } from './render/behindBuildings';
 import type { Chimney } from './render/chimneySmoke';
 import { DRAW_RULES, tileGround, tileInstances } from './render/drawBudget';
 import { buildVegetation, type Vegetation } from './render/vegetationMesh';
@@ -111,6 +112,8 @@ export interface OamaruWorldHandle {
   getFootprintEntries: () => readonly FootprintAuditEntry[];
   /** C-113: the top of every chimney pot the buildings have, in world metres. */
   getChimneys: () => readonly Chimney[];
+  /** C-165: the stone body of every building in the building list, which hides what stands behind it. */
+  getBuildingBodies: () => readonly Block[];
   getWalkableMeshes: () => readonly THREE.Object3D[];
   getTussockCoords: () => readonly [number, number][];
   getTussockGroupCount: () => number;
@@ -2964,6 +2967,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     x: l.frontX, z: (l.body.zMin + l.body.zMax) / 2, outX: l.outward, outZ: 0,
     widthM: l.body.zMax - l.body.zMin, depthM: Math.abs(l.verandaEdgeX - l.frontX), heightM: (VERANDA.roofAtWallM + VERANDA.roofAtEdgeM) / 2,
   }));
+  const buildingBodies: Block[] = [];
   const buildHistoricalFacade = (spec: BuildingSpec) => {
     const bGroup = new THREE.Group();
     const bYaw =
@@ -3171,6 +3175,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     upperMesh.castShadow = true;
     upperMesh.receiveShadow = true;
     bGroup.add(upperMesh);
+    const [halfX, halfZ] = bYaw === 0 || bYaw === Math.PI ? [spec.w / 2, spec.d / 2] : [spec.d / 2, spec.w / 2];
+    buildingBodies.push({ minX: spec.x - halfX, maxX: spec.x + halfX, minY: baseH + foundationBotLocal, maxY: baseH + facadeTopY, minZ: spec.z - halfZ, maxZ: spec.z + halfZ });
 
     // Stringcourse Moulding Bands between stories
     for (let f = 1; f < spec.floors; f++) {
@@ -4961,6 +4967,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     }),
     updateVegetation: vegetation.update,
     getVegetationStats: vegetation.stats,
+    getBuildingBodies: () => buildingBodies,
     getWalkableMeshes: () => walkableMeshes,
     getTussockCoords: () => tuftCoords,
     getTussockGroupCount: () => tussockGroupCount,

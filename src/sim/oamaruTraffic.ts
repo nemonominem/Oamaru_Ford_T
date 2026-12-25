@@ -889,7 +889,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   // Articulated Edwardian Citizen Wrapper
   // ---------------------------------------------------------------------------
   type CitizenStyle = StreetStyle;
-  const streetPeople = createStreetPeople(track);
+  const streetPeople = createStreetPeople(track, bones);
 
   // C-123: every standing figure (people, animals) keeps out of the car's body, see applyCarKeepOut().
   // `actor` is the sim record whose x/z follow the figure, when it has one.

@@ -49,5 +49,15 @@
     "maxTriangles": 3000,
     "maxBytes": 160000,
     "lod": "LOD0: near version, up to about 20 m; swap to street-townswoman-1914-lod1 beyond"
+  },
+  "figureCheck": {
+    "known": [
+      {
+        "poses": [
+          "walk"
+        ],
+        "why": "C-163: the closed skirt is pulled between the legs in a stride (not mounted in the game yet)"
+      }
+    ]
   }
 }

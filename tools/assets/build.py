@@ -7,13 +7,15 @@
 Pipeline: spec JSON -> builder (tools/assets/builders/<builder>.py) -> one mesh -> GLB at spec.output
 (repo-relative, normally public/models/) -> budget check -> tools/assets/manifest.json entry.
 The manifest is what the game-side test (tests/assets.test.mjs) checks against, so CI never needs Blender.
-Exit code 1 if any asset is over its triangle or byte budget.
+Exit code 1 if any asset is over its triangle or byte budget, or a figure fails the figure check (figure_check.py), which also draws
+the source model beside the game's figure: previews/check/<id>.jpg.
 """
 
 from __future__ import annotations
 
 import argparse
 import hashlib
+import subprocess
 import importlib
 import json
 import math
@@ -26,6 +28,9 @@ from mathutils import Vector
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
 sys.path.insert(0, str(HERE))
+
+import figure_check  # noqa: E402  (needs the path above)
+from builders import figure_stamp  # noqa: E402
 
 
 def reset_scene():
@@ -133,9 +138,10 @@ def render_preview(objs, out: Path, placement: dict | None = None):
         bpy.ops.render.render(write_still=True)
 
 
-def build_one(spec_path: Path, preview: bool) -> dict:
+def build_one(spec_path: Path, preview: bool, picture: bool = True) -> dict:
     spec = json.loads(spec_path.read_text())
     reset_scene()
+    figure_stamp.forget()
     builder = importlib.import_module(f"builders.{spec['builder']}")
     # A builder returns one Assembly (single mesh) or a list of Blender objects: several named mesh nodes
     # and/or an armature with skinned meshes and actions.
@@ -149,6 +155,7 @@ def build_one(spec_path: Path, preview: bool) -> dict:
     out = REPO / spec["output"]
     armatures = [o for o in objs if o.type == "ARMATURE"]
     export_glb(objs, out, spec.get("vertexColors", True), bool(armatures), bool(spec.get("texture")))
+    subprocess.run(["node", str(HERE / "pack.mjs"), str(out)], check=True, cwd=REPO, stdout=subprocess.DEVNULL)
     data = out.read_bytes()
     entry = {
         "id": spec["id"],
@@ -174,6 +181,10 @@ def build_one(spec_path: Path, preview: bool) -> dict:
         problems.append(f"{len(data)} bytes > budget {budget['maxBytes']}")
     if spec.get("checks", {}).get("groundAtOrigin", True) and abs(lo[1]) > 0.003:
         problems.append(f"lowest point y = {lo[1]} (should touch the ground at 0)")
+    checked = figure_check.check(spec, objs, picture)
+    if checked:
+        entry["figureCheck"], failures = checked
+        problems += failures
     entry["problems"] = problems
     if preview:
         prev = HERE / "previews" / f"{spec['id']}.png"
@@ -187,6 +198,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("ids", nargs="*")
     ap.add_argument("--preview", action="store_true")
+    ap.add_argument("--no-sheet", action="store_true", help="skip the figure check's picture (previews/check/<id>.jpg)")
     args = ap.parse_args()
     specs = sorted((HERE / "specs").glob("*.json"))
     if args.ids:
@@ -195,11 +207,11 @@ def main():
     manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {"assets": {}}
     failed = False
     for sp in specs:
-        entry = build_one(sp, args.preview)
+        entry = build_one(sp, args.preview, not args.no_sheet)
         preview = entry.pop("preview", None)
         problems = entry.pop("problems")
         manifest["assets"][entry["id"]] = entry
-        status = "OK" if not problems else "OVER BUDGET: " + "; ".join(problems)
+        status = "OK" if not problems else "FAILED:\n  " + "\n  ".join(problems)
         print(f"{entry['id']}: {entry['triangles']} tris, {entry['bytes']} bytes, "
               f"bounds {entry['boundsMin']}..{entry['boundsMax']} -> {entry['output']} [{status}]"
               + (f" preview {preview}" if preview else ""))

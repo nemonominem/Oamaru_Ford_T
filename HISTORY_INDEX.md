@@ -2,7 +2,7 @@
 
 > Generated from HISTORY.md and APPLICATIONS.md by `python3 tools/build_history_sources.py`. Never edit by hand.
 
-93 findings. Look one up by its H id in HISTORY.md for the facts and the sources, or in HISTORY_SOURCES.json for the links. The last column names what the game does with a finding (APPLICATIONS.md); a dash means that nothing is recorded there yet. Only a verified finding may be shown as fact.
+97 findings. Look one up by its H id in HISTORY.md for the facts and the sources, or in HISTORY_SOURCES.json for the links. The last column names what the game does with a finding (APPLICATIONS.md); a dash means that nothing is recorded there yet. Only a verified finding may be shown as fact.
 
 ## Kept for later
 
@@ -15,6 +15,9 @@ Ideas that rest on a finding and are not built.
 | A-042 | H-095 | A clever local mechanic as a character or an errand. The petrol-tin submarine dates from April 1915 and the Waitaki River, so in 1914 or in the harbour it would be a licence for Gilles to approve |
 | A-043 | H-096, H-098 | An open motor lorry with benches on a picnic outing; talk of motor against horse drag at the same price; bus and lorry fares in passengers' lines |
 | A-044 | H-097 | A Ford delivery van as another vehicle or in the traffic. Never a Ford TT truck |
+| A-045 | H-099 | Captain Pike's dress when he is rebuilt: soft peaked cap with a badge, double-breasted jacket with metal buttons, white collar and tie, no belt. He is invented and keeps his white beard |
+| A-046 | H-100, H-101 | Piper Angus's dress when he is rebuilt (cap, dark doublet, McLean of Duart kilt, white sporran, spats); the long plaid as a loose piece of cloth. The whole band, with its drum major, marching on a Saturday night (H-026); talk of the third place at Auckland in January 1914 in people's lines. The tartan of 1914 is not settled: do not name it in the game |
+| A-047 | H-102, H-087 | Arthur's dress when he is rebuilt (look accepted by Gilles, 25 Dec 2026): plain dark bib-and-brace overalls over a collarless shirt, flat cap, laced boots; no brass, pale stitching or tool pocket. The navy colour is an assumption. For other garage men: rolled sleeves, or a dark buttoned work jacket and trousers |
 
 ## 1. Town plan and streets
 
@@ -30,6 +33,7 @@ Ideas that rest on a finding and are not built.
 
 | Topic | ID | Finding | Status | In the game |
 |---|---|---|---|---|
+| Harbour | H-099 | How New Zealand harbourmasters dressed, 1909 to 1914 | verified for the men photographed; unverified for Oamaru's own harbourmaster and for colours (the photographs are black and white) | A-045 Available |
 | Harbour events | H-061 | Oamaru regatta, Easter Saturday 11 Apr 1914 | verified | - |
 | Harbour signals | H-045 | Structures on Cape Wanbrow by 1914 | verified (signal hut c.1900); unverified (lookout, shelter, lighthouse) | A-028 Adapt |
 | Railway | H-005 | Industrial breakwater tramway completed by June 1872 | verified | A-016 Adopt |
@@ -120,6 +124,8 @@ Ideas that rest on a finding and are not built.
 | Street life | H-030 | Traffic mix in 1914 South Island towns | verified (Christchurch, Invercargill) | A-008 Adopt |
 | Street life | H-032 | Night-soil carts and sly grog in 1914 no-licence towns | verified (Invercargill) | A-009 Adopt |
 | Street life | H-036 | Dust, manure and street cleaning | verified | A-011 Adopt |
+| Street life | H-100 | What Oamaru's pipe band wore in January 1914 | verified for the items named (photograph captioned Oamaru); unverified for colours, doublet cloth and hose | A-046 Available |
+| Street life | H-101 | The Oamaru pipe band's beginnings and its tartan | verified for the founding and for the McLean tartan adopted in 1901; unverified for the tartan worn in 1914 (sources disagree) | A-046 Available |
 | Streetscape | H-068 | Plane trees in Thames Street by 1914 | verified; the month of planting verified (June 1914) | A-038 Adapt |
 | Streetscape | H-086 | What goods stood on footpaths and fell in the road in a New Zealand country town in 1914 | verified for the packing and for what bylaws named (none of the sources is Oamaru's); unverified for where in Oamaru | - |
 | Streetscape | H-088 | Trees planted on Cape Wanbrow on Arbor Days, 1892 to 1896 | verified for the planting; unverified for the plots' places and for what stood in 1914 | A-038 Adapt |
@@ -148,7 +154,8 @@ Ideas that rest on a finding and are not built.
 | Motor buses | H-096 | Motor lorries, char-a-bancs and buses carried passengers in New Zealand in 1913-1915 | verified (the places named); unverified (a passenger lorry or char-a-banc in Oamaru) | A-043 Available |
 | Motor trade | H-093 | Walter E. Searle, motor importer of Oamaru, was the New Zealand agent for Commer lorries in 1914 and let cars for hire | verified (the agency in Nov 1914; hire cars in Feb 1912; the garage at the corner of Thames and Ribble Streets about 1916); unverified (that he was at that corner in 1914) | A-040 Available |
 | Motor trade | H-095 | F. R. Dennison of Oamaru built a motor bus there in 1906 | verified (1906 and 1915); unverified (what he built or repaired in 1914) | A-042 Available |
-| Street life | H-087 | How carters dressed, sat and held the reins about 1914 | partly verified (a float's high front carried the reins and its low back let the man step off; how reins are held; what working men wore); inferred (each trade's own dress, from general working dress); unverified (any Oamaru carter: no photograph with a legible driver was seen) | A-037 Adapt |
+| Motor trade | H-102 | What men working in garages wore, 1912 to about 1916 | partly verified (a garage man in dark bib-and-brace overalls in a New Zealand photograph of about 1915-1916; overalls worn by a garage man in England in 1912); inferred (the same dress in Oamaru in 1914); unverified (the colour of the cloth, as the photograph is black and white; any Oamaru garage man) | A-047 Available |
+| Street life | H-087 | How carters dressed, sat and held the reins about 1914 | partly verified (a float's high front carried the reins and its low back let the man step off; how reins are held; what working men wore); inferred (each trade's own dress, from general working dress); unverified (any Oamaru carter: no photograph with a legible driver was seen) | A-037 Adapt, A-047 Available |
 
 ## 10. Motor competition and law
 
