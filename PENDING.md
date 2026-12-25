@@ -10,7 +10,7 @@ Item template:
   - Details text, or the exact text to add to the doc
 
 ## Queue
-- P-44 | main ISSUES.md row C-162 (add to it) | C Claude, trees thread | 2026-12-25
+- P-44 **DONE 26 Dec, PR #131 (C-162)** | main ISSUES.md row C-162 (add to it) | C Claude, trees thread | 2026-12-25
   - The far-figure picture check failed again without a fault: 21 changed pixels in a block at 51 m (limit 20) on PR #109 joined with #110, passed on the repeat. The same place read 16, 16, 19, 17 (main) in four other runs, so C-162 is worth doing soon.
   - New: the still at 0 m has little room left since the driver and passenger models (PRs #107, #110): 33 to 36 changed pixels before, 91 to 105 now (limit 115), 13 to 20 in a block (limit 20), at the car's own people (x 488, y 320). Look at the riders' distance step (`DRAW_RULES.riders`), do not raise the limit.
 
@@ -28,7 +28,7 @@ Item template:
   - Context, not Oamaru: Waimate (Oamaru Mail 23 May 1912, OAM19120523.2.10) fined a motorist for crossing an intersection faster than “the statutory four miles an hour”; Timaru's by-law (1906) was 10 mph in town and 4 mph over certain intersections (Wanganui Herald 29 Dec 1906, WH19061229.2.19).
   - Use for C-124 once in HISTORY.md: a line may say a magistrate thinks 15 mph too fast for Thames Street, or ask for walking pace round corners; it must not quote an Oamaru by-law figure.
   - Read on Papers Past (Mac built-in browser, article OCR text), 18 Dec 15:16 pass. The writing run re-reads the wording. Constables' and defendants' names in these reports are real people: do not put them in the game.
-- P-4 | ISSUES.md ledger + Details (new C- row) | C Claude | 2026-12-18
+- P-4 **ALLOCATED 26 Dec as C-171, PR #130: words = tonight's Gemini passes 1 and 2, trigger = a Duet pass after them** | ISSUES.md ledger + Details (new C- row) | C Claude | 2026-12-18
   - Ledger: CONTENT | P3 | Impact reaction lines ignore place: at the north paddock fence (scenario north-edge-fence) the impact line came from a “Dockworker” about “the bay mare with that crash”, with no dock, horse or person in sight | open | S; `src/sim/streetVoices.ts` impact pool (speaker and horse references), or pick impact lines by nearby people/zone.
   - Details: published v1.9.5 (live 2caee42), 18 Dec 15:16, pane hidden, synthetic W held, car hit the fence at ~12 mph; speechLog: who “Dockworker”, category impact, text “Oi! Mind what you're doing, you nearly spooked the bay mare with that crash!”. Arthur 165 m away; no NPC near. Not a regression; a context fit issue. Screenshot not kept (subtitle text in the speech log).
 
@@ -80,6 +80,7 @@ Item template:
   - Props rollout raised from filler (Gilles 19 Dec, on the Blender wheelbarrow: "you fixed the absurdly crude wheelbarrow in a very nice way. Can we do more of that?"): PLAN.md §2 row 8 becomes a scheduled stream, one prop per Claude build pass alongside P-12, in this order: market barrow (U-026), kerb crate and barrel (U-044), brewery dray body and wheels (shares the Model T artillery-wheel part), balcony railings and veranda ironwork (U-008), then a 15:16 pass lists the next primitive-box props from oamaruWorld.ts / oamaruTraffic.ts by how often they are seen up close. Same rules as the wheelbarrow: spec numbers, period block, budget, primitive fallback, before/after sheet.
 
 - P-9 | U-057 round 4: Blender step for the Meshy hand | C Claude (Gilles 19 Dec 19:53 NZ: "The hands look bad. We will have to model that better. Flow -> Meshy -> Belnder") | 2026-12-19
+  - 26 Dec 09:20 NZ: tried again, PyPI does not resolve from this cloud session either. New date for all Blender fits (P-9, P-38, P-39, P-41): Sun 27 Dec, first session that can fetch `bpy`; if the cloud still cannot by Tue 29 Dec, the route is the Mac, which needs Gilles's yes to install it there.
   - State 24 Dec 09:45 NZ: INPUT READY, fit not started. The hand exists: `staged/hands-2026-12-23/meshy-hand.glb` (31.1 MB, 724k faces, textured, right hand on a black bar; made 23 Dec 21:16, 35 Meshy credits; T-014 closed). Cut first: the black bar, and the skin-coloured wrist stump inside the cuff. U-064 (cockpit body, driverRig.ts) is separate and merged (PR #65); nothing holds driverRig.ts.
   - Why not fitted on 24 Dec: the builders need `bpy`, and this thread's session cannot reach PyPI or the npm registry (`pip download bpy==5.3.1`: no address for the host). Same as the 23 Dec planning thread; the P-12 and P-14 threads (19 and 22 Dec) could. The difference is the session's network, not the work.
   - Route and date proposed for the 15:16 pass: Sat 26 Dec, one Blender thread that starts with `python3 -m pip download bpy==5.3.1 --no-deps` and stops at once if that fails; it does the hand first, then the passenger outfits already on that date. If no cloud thread gets PyPI by then, the other route is the Mac (bpy in a throwaway venv in the 15:16 Work pass), which installs software on Gilles's computer, so it needs his yes first.
@@ -249,10 +250,10 @@ Item template:
   - Done: brief and 1914 reference picture staged; the model itself is made in the 24 Dec 21:16 Mac run (PLAN_TONIGHT EXTRA, 60 Meshy credits at most, that evening only).
   - Exact next step: if `meshy-lion.glb` is in the folder, fit it as `brief.md` says, in a session that has Blender (same session as P-9, the hand). If it is not, read the run log for the reason and ask Gilles before any new credit is spent.
 
-- P-42 | ISSUES.md new C- row (technical, small): browser-tab icon for the published game | C Claude | 2026-12-24
+- P-42 **DONE 26 Dec, PR #130 (row C-170; an own size for a phone's home screen is left)** | ISSUES.md new C- row (technical, small): browser-tab icon for the published game | C Claude | 2026-12-24
   - Gilles, 24 Dec ~22:25 NZ: "The icon looks bad. We will need a good one." He chose option A (brass radiator front on teal) of three drafts. Done the same night: AI Studio's app icon replaced (Publish panel, Change app icon, Apply this logo; stored as a new upload, kept after a reload). Source and 1024 px PNG: staged/app-icon-2026-12-24/.
   - Still missing: the published site sets no favicon (index.html has no link rel=icon and no manifest), so the browser tab shows a default icon. Fix: copy the PNG to public/ as favicon-512.png plus a 32 px and 180 px (apple-touch) version, add the link tags in index.html. Game files, so Gemini (S, docs-free) or Duet; not on tonight's forbidden list only if index.html and public/ are free of open PRs.
 
-- P-43 | main: CLAUDE.md and AGENTS.md, a "Branches and worktrees" section (docs PR, Duet) | C Claude | 2026-12-25
+- P-43 **DONE 26 Dec, PR #130 (AGENTS.md section 5, which CLAUDE.md includes)** | main: CLAUDE.md and AGENTS.md, a "Branches and worktrees" section (docs PR, Duet) | C Claude | 2026-12-25
   - Gilles, 25 Dec 2026: tidy branches and worktrees, and rules to prevent the pile-up (88 of 105 branches deleted that morning, SKILL.md §2i). Duet sessions read main's CLAUDE.md, not qa's, so the rule must be there too. Text to add (CLAUDE.md, and AGENTS.md for any agent): "Branches and worktrees: one branch per PR, cut from main; delete the head branch when the PR merges (merge or squash); delete trial, probe and baseline branches before the session ends; no unmerged branch without an open PR outlives 48 hours; no stacked branches past 24 hours; run qa's scripts/branch_hygiene.py before ending a session that pushed a branch. Worktrees: remove any you add." Gemini does not create branches (AI Studio pushes main only), so AGENTS.md carries it for completeness.
   - Repository setting "Automatically delete head branches": ON (Gilles, 25 Dec 2026; checked by API).

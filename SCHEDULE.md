@@ -1,3 +1,12 @@
+## 09:16 Duet notes for the 15:16 pass, Sat 26 Dec (proposals; the 15:16 pass confirms or re-dates, SKILL §2h.3)
+| Item | State | For the 15:16 pass |
+|---|---|---|
+| C-092, slice of Sat 26 | DONE, PR #132: the brewery dray and its casks (`src/sim/breweryRun.ts`) | Left, one a day from Sun 27: vehicles' state and separation; walkers, spectators, beat constable; dogs, sheep, cats, geese; piper and kiwi; race grid. That is five, so Thu 31, and C-093 moves to Fri 1 and Sat 2 Jan. Prove each with `tools/trafficTrace/run.mjs` |
+| C-162, U-055, P-42, P-43 | DONE, PRs #130 and #131 | |
+| C-171 (new, S) | A passer-by scolds a knock with nobody in sight, and the passenger's own lines are never heard | Words tonight (Gemini passes 1 and 2), trigger Sun 27 Duet, `OamaruViewport.tsx` |
+| U-019 cats, P-9 hand, P-38, P-39, P-41 | need Blender; PyPI not reachable from the cloud today | Sun 27, see PENDING P-9 |
+| C-126 POV 1, scanned textures | not started: needs Poly Haven or ambientCG, not reachable from the cloud either | the Mac could fetch the files in a 15:16 pass, staged on qa; then a Duet pass builds the comparison. Proposed Mon 28 |
+
 ## Re-dating 25 Dec 15:16 NZ (15:16 Work pass; SKILL §2h.3). Supersedes the dates of the same items in every block below
 
 Why: no 15:16 pass ran on Thu 24 (no runs/2026-12-24-1516.md), so the 24 Dec Duet notes above were never confirmed. Thu 24 and Fri 25 Duet did C-098, C-014, C-015, U-051 (#74, #77), C-026 part 2 first slice (#73), C-131 part 2b (#72), then the 25 Dec train #100 to #108 (carts, horses, people, goods, houses, villas, trees, carters, Gilles and Amanda, dogs). C-092 rest of part 1 (Thu 24) was not done. The 09:16 pass's list of past-date items (C-093, C-043, C-044, U-019, C-100) went by the old ISSUES.md table: by the re-datings below they are not yet due (C-093 part 1 Sun 27, C-043 Mon 28, C-044 Wed 30, U-019 Sat 26) and C-100 is fixed-unverified. Capacity unchanged: ~3 Duet build items a day, an L counting as two.

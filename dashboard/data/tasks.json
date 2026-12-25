@@ -204,5 +204,18 @@
     "status": "done",
     "added": "2026-12-25",
     "detail": "Answered by Gilles, 25 Dec 2026: \"Only from June 1914\". Done the same day (PR #109): the trees, their guards and their shade stand from Saturday 27 June 1914, the day after the Council voted to keep them. The papers read give no planting day, so one day for the whole avenue is assumed. To see them, press Esc, open World and move Season Date to 27 Jun or later; they are in leaf from October."
+  },
+  {
+    "id": "T-021",
+    "title": "Look into the doors and windows (in the game from Sat 26 Dec evening)",
+    "status": "open",
+    "added": "2026-12-26",
+    "detail": "U-041, merged 26 Dec as PR #129, fixed-unverified: it waits for the Mac look tonight and for your eye. The orange screens you pointed at on 25 Dec are gone: behind every open door and window there is a room of the building's own trade, with depth, and the buildings have their windows. After tonight's republish, drive Harbour Street and Thames Street once by day and once after dark. Known and next: nobody is inside yet, and doors and lamps do not follow the hour. Nothing waits on your answer.",
+    "kind": "look",
+    "questions": [
+      "Do the rooms look like rooms from the road, by day and after dark?",
+      "Do the buildings still read as a fortress anywhere? Say which street."
+    ],
+    "reference": "HISTORY.md H-103 and H-104; docs/TECHNICAL.md section 4.6"
   }
 ]

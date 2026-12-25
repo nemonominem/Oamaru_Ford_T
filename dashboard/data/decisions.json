@@ -248,5 +248,20 @@
     "date": "2026-12-25",
     "decision": "Thames Street's planted trees show only from June 1914: from 27 June on, with their guards and shade. Before that, the opening date of 14 February included, the street has no trees.",
     "source": "Gilles, 25 Dec 2026 15:33 NZ (\"Only from June 1914\"); PR #109; main: HISTORY.md H-068, APPLICATIONS.md A-038, ISSUES.md U-069"
+  },
+  {
+    "date": "2026-12-26",
+    "decision": "Every door and window shows a room that fits the building's trade; a new building or trade is a row in a table, never a door placed by hand. Nobody is inside yet, and doors and lamps do not follow the hour.",
+    "source": "PR #129; main: ISSUES.md U-041, HISTORY.md H-103 and H-104, docs/TECHNICAL.md section 4.6; Gilles 25 Dec 21:40 and 21:42 NZ"
+  },
+  {
+    "date": "2026-12-26",
+    "decision": "Pictures that are compared with each other are taken with the street's clock held, so the same code gives the same numbers. The people in the car are drawn finer from the chase camera.",
+    "source": "PR #131; main: ISSUES.md C-162, docs/TECHNICAL.md section 4.1"
+  },
+  {
+    "date": "2026-12-26",
+    "decision": "A change that moves traffic code without changing the traffic is proved by one fingerprint of the whole traffic, before and after.",
+    "source": "PR #132; main: ISSUES.md C-092, tools/trafficTrace/run.mjs"
   }
 ]
