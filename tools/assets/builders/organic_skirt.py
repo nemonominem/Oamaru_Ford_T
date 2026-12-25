@@ -1,4 +1,4 @@
-"""The skirt of a generated woman as it lies when she sits (U-075): one cloth over both legs, modelled, not bent out of the standing one.
+"""The skirt of a generated woman as it lies when she sits (U-076): one cloth over both legs, modelled, not bent out of the standing one.
 
 The skirt runs in rows from the waist over the lap and the knees down to its own hem, close together where the hip and the knee bend. Each
 row is a rounded box round both legs whose measures are the table SHAPE; it starts from her own waist, sinks a little between the thighs and falls

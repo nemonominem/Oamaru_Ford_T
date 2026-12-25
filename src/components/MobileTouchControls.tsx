@@ -525,7 +525,7 @@ export const MobileTouchControls: React.FC<MobileTouchControlsProps> = ({
 
   const rightUtilityButtons = (
     <div className="flex flex-wrap items-center justify-end gap-1.5">
-      {(passengerHud.onboardId !== null || passengerHud.nearbyWaitingId !== null) && (
+      {(passengerHud.onboardId !== null || passengerHud.nearbyWaitingId !== null || passengerHud.companyAboard.length > 0) && (
         <button
           type="button"
           onClick={(e) => {
@@ -534,12 +534,12 @@ export const MobileTouchControls: React.FC<MobileTouchControlsProps> = ({
             onPassengerAction();
           }}
           className={`min-h-[44px] px-3 rounded-xl border text-xs font-semibold flex items-center gap-1.5 shadow-lg cursor-pointer whitespace-nowrap touch-none select-none ${
-            passengerHud.onboardId !== null
+            passengerHud.nearbyWaitingId === null
               ? 'border-[#5ec2e6]/70 bg-[#1c3e4d] text-[#b7ebff]'
               : 'border-[#73c991]/75 bg-[#244a31] text-[#b5f2c4]'
           }`}
         >
-          {passengerHud.onboardId !== null ? (
+          {passengerHud.nearbyWaitingId === null ? (
             <>
               <UserMinus className="h-4 w-4 shrink-0" />
               <span>Unload</span>

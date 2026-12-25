@@ -4,13 +4,25 @@
 // vertices once and the faces without an area are dropped: no morphing per frame, no extra shader program, nothing drawn in vain.
 import * as THREE from 'three';
 
-/** Gives every skinned mesh of `figure` its seated or its standing shape for good. Copies share nothing they change. */
+/** Settled shapes by model: figures of one model in the car and in the street share them. */
+const settledShapes = new WeakMap<THREE.BufferGeometry, Partial<Record<'seated' | 'standing', THREE.BufferGeometry>>>();
+
+/** Gives every skinned mesh of `figure` its seated or its standing shape for good. Copies of one model in the same shape share it. */
 export function settleShape(figure: THREE.Object3D, seated: boolean): void {
   figure.traverse((o) => {
     const mesh = o as THREE.SkinnedMesh;
     if (!mesh.isSkinnedMesh || !mesh.geometry.morphAttributes.position) return;
     const slot = mesh.morphTargetDictionary?.seated;
     const from = mesh.geometry;
+    mesh.morphTargetInfluences = undefined;
+    mesh.morphTargetDictionary = undefined;
+    const known = settledShapes.get(from) ?? {};
+    const shape = seated ? 'seated' : 'standing';
+    settledShapes.set(from, known);
+    if (known[shape]) {
+      mesh.geometry = known[shape];
+      return;
+    }
     const settled = new THREE.BufferGeometry();
     for (const [name, attribute] of Object.entries(from.attributes)) {
       const change = seated && slot !== undefined ? (from.morphAttributes as Record<string, THREE.BufferAttribute[]>)[name]?.[slot] : undefined;
@@ -23,9 +35,8 @@ export function settleShape(figure: THREE.Object3D, seated: boolean): void {
       settled.setAttribute(name, own);
     }
     settled.setIndex(facesWithArea(settled.getAttribute('position'), from.index!));
+    known[shape] = settled;
     mesh.geometry = settled;
-    mesh.morphTargetInfluences = undefined;
-    mesh.morphTargetDictionary = undefined;
   });
 }
 
