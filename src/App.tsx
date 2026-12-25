@@ -32,6 +32,7 @@ import {
   startOrAdvanceErrandState,
 } from './sim/errands';
 import type { GameState } from './sim/gameState';
+import { validVehicle, type VehicleId } from './sim/vehicles/vehicleSpecs';
 import { createInitialVehicleState, toggleIgnition, triggerHandCrank } from './sim/physics';
 import { PassengerHudState } from './sim/passengers';
 import { exitPointerLockSafe, requestPointerLockSafe } from './sim/pointerLock';
@@ -81,6 +82,7 @@ const CONTROLS_OVERLAY_SEEN_KEY = 'oamaru_1914_controls_overlay_seen_v1';
 const TOUCH_STEER_MODE_KEY = 'oamaru_1914_touch_steer_mode_v1';
 const MOUSE_LOOK_PREF_KEY = 'oamaru_1914_mouse_look_pref_v1';
 const DRIVER_KEY = 'oamaru_1914_driver_v1';
+const VEHICLE_KEY = 'oamaru_1914_vehicle_v1';
 
 /** Who drove last time, or the roster's first driver. */
 function loadDriver(): DriverId {
@@ -88,6 +90,15 @@ function loadDriver(): DriverId {
     return validDriver(window.localStorage.getItem(DRIVER_KEY));
   } catch {
     return validDriver(null); // no storage access
+  }
+}
+
+/** What was driven last time, or the Ford. */
+function loadVehicle(): VehicleId {
+  try {
+    return validVehicle(window.localStorage.getItem(VEHICLE_KEY));
+  } catch {
+    return validVehicle(null); // no storage access
   }
 }
 
@@ -188,6 +199,15 @@ export default function App() {
     setDriver(next);
     try {
       window.localStorage.setItem(DRIVER_KEY, next);
+    } catch {
+      // the choice then lasts for this visit
+    }
+  }, []);
+  const [vehicle, setVehicle] = useState<VehicleId>(loadVehicle);
+  const handleVehicleChange = useCallback((next: VehicleId) => {
+    setVehicle(next);
+    try {
+      window.localStorage.setItem(VEHICLE_KEY, next);
     } catch {
       // the choice then lasts for this visit
     }
@@ -926,6 +946,7 @@ export default function App() {
       trialModeRef.current = 'pre-race';
       setTrialMode('pre-race');
       if (withArthurTour) {
+        setVehicle('model-t'); // the lesson ends on the road, still in the Ford
         cameraModeRef.current = 'cockpit';
         setCameraMode('cockpit');
         arthurTourTriggerRef.current += 1;
@@ -993,6 +1014,7 @@ export default function App() {
         trialModeRef.current = 'pre-race';
         setTrialMode('pre-race');
         if (options?.startArthurTour) {
+          setVehicle('model-t');
           cameraModeRef.current = 'cockpit';
           setCameraMode('cockpit');
           arthurTourTriggerRef.current += 1;
@@ -1572,6 +1594,7 @@ export default function App() {
           onMinimapDataChange={setMinimapData}
           onRaceFinishModalOpenChange={setRaceFinishModalOpen}
           driver={driver}
+          vehicle={vehicle}
           passengerHud={passengerHud}
           onPassengerHudChange={setPassengerHud}
           onPassengerAction={handlePassengerAction}
@@ -1773,6 +1796,8 @@ export default function App() {
         trialMode={trialMode}
         driver={driver}
         onDriverChange={handleDriverChange}
+        vehicle={vehicle}
+        onVehicleChange={handleVehicleChange}
         onStart={handleStartFromShield}
         onOpenSettings={openSettingsFromStartShield}
         onOpenHelp={openHelpOverlay}

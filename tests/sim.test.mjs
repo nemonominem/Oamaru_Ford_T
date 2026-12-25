@@ -1497,7 +1497,7 @@ test('C-089: the kiwi grudge is shouting and the constable only: no shots, lance
       x += 6 * dt;
       traffic.beginFrame();
       traffic.update(dt, f * dt, 2, true, {
-        x, z: 2.5, yaw: Math.PI / 2, speedMps: 6, badDrivingIntensity: 0, hornJustFired: false,
+        x, z: 2.5, yaw: Math.PI / 2, speedMps: 6, vehicle: 'model-t', badDrivingIntensity: 0, hornJustFired: false,
         surface: 'macadam', trialMode: 'pre-race', nightFactor: 0.9, lapCount: 0,
       });
       if (traffic.getSpatialAudioHints(x, 2.5, Math.PI / 2).grudgeShoutJustNow) shouts += 1;

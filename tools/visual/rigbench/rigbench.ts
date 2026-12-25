@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { getModelStatus, loadModel, type ModelId } from '../../../src/sim/assetModels';
-import { modelTSeat, seatFigure } from '../../../src/sim/carSeats';
+import { seatFigure, seatIn } from '../../../src/sim/carSeats';
 import { buildCompany } from '../../../src/sim/company';
 import { driverRow, type CompanyId, type DriverId } from '../../../src/sim/roster';
 import { attachSkinnedFigure, type FigureClip, type SkinnedFigure } from '../../../src/sim/skinnedFigure';
@@ -68,11 +68,11 @@ if (riderId) {
   group.add(headPivot);
   const clip = (q.get('clip') ?? 'sitLap') as FigureClip;
   const sits = clip.startsWith('sit');
-  group.position.copy(modelTSeat('front').at);
+  group.position.copy(seatIn('model-t', 'front').at);
   if (!sits) group.position.y = 0;
   scene.add(group);
   loadModel(riderId).then((gltf) => {
-    rider = attachSkinnedFigure({ group, headPivot }, gltf, clip, sits ? seatFigure(Number(q.get('tall') ?? 1.65), modelTSeat('front')) : { offset: new THREE.Vector3(), scale: 1, layer: ['head'] });
+    rider = attachSkinnedFigure({ group, headPivot }, gltf, clip, sits ? seatFigure(Number(q.get('tall') ?? 1.65), seatIn('model-t', 'front')) : { offset: new THREE.Vector3(), scale: 1, layer: ['head'] });
   });
 }
 const standing = createInitialVehicleState();

@@ -5,6 +5,7 @@
  * no wall is ever met: whatever the numbers show comes from the tyre model alone. Plain Node, no browser.
  */
 import '../../tests/setup-node.mjs';
+import { VEHICLE_SPECS } from '../../src/sim/vehicles/vehicleSpecs.ts';
 
 export const MPH = 2.23694;
 export const G = 9.81;
@@ -37,10 +38,11 @@ const turned = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
  * `spot`: {x, z, yaw} on flat ground. `start`: mph along the nose, and optionally sideMps (to the left), yawRate, steerAngle.
  * `controls`: what the driver does, or a function of time. Sideways grip is read from how fast the direction of travel turns.
  */
-export function slide(physics, { spot, mph, sideMps = 0, yawRate = 0, steerAngle = 0, weather = 'dry', controls = {}, secs = 1 }) {
-  const { createInitialVehicleState, stepVehiclePhysics, TRACTION_BRAKE_TABLE: table } = physics;
+export function slide(physics, { spot, mph, vehicle = 'model-t', sideMps = 0, yawRate = 0, steerAngle = 0, weather = 'dry', controls = {}, secs = 1 }) {
+  const { createInitialVehicleState, stepVehiclePhysics } = physics;
   const env = { ...WEATHER[weather] };
-  const car = createInitialVehicleState({ bestLapSec: null });
+  const car = createInitialVehicleState({ bestLapSec: null }, vehicle);
+  const { chassis: table } = VEHICLE_SPECS[car.vehicle];
   const v = mph / MPH;
   Object.assign(car, { x: spot.x, z: spot.z, yaw: spot.yaw }, {
     vx: Math.sin(spot.yaw) * v + Math.cos(spot.yaw) * sideMps, vz: Math.cos(spot.yaw) * v - Math.sin(spot.yaw) * sideMps,

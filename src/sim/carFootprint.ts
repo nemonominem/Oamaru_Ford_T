@@ -1,4 +1,4 @@
-// C-123: one plan shape for the player's Model T, used by every rule that keeps things out of it.
+// C-123: one plan shape for the player's car, used by every rule that keeps things out of it.
 //
 // Before this, the car met the world through three different stand-ins: three circles along its spine
 // for walls and posts, one 0.94 m circle at its centre for people and animals, and a 1.55-1.75 m circle
@@ -14,24 +14,18 @@
 // Conventions follow the rest of the sim: yaw 0 faces +z, forward = (sin yaw, cos yaw),
 // right = (cos yaw, -sin yaw).
 
-/**
- * The car body's plan, from its centre, in metres. Measured from the rendered meshes (mudguards and
- * running boards at +-0.805 m, radiator/front mudguards to +1.73 m, rear mudguards to -1.73 m) with
- * __oamaruQa.carIntrusionAudit().carFootprint, rounded up by a centimetre.
- */
-export const MODEL_T_FOOTPRINT = { halfWidth: 0.815, front: 1.74, rear: 1.74 } as const;
+import { VEHICLE_SPECS, type BoxShape, type VehicleId } from './vehicles/vehicleSpecs';
+
+export type { BoxShape };
+
+export const carShape = (car: { vehicle: VehicleId }): BoxShape => VEHICLE_SPECS[car.vehicle].footprint;
 
 export interface CarPose {
   x: number;
   z: number;
   yaw: number;
-}
-
-/** An oriented rectangle: `front` and `rear` along its heading, `halfWidth` across it. */
-export interface BoxShape {
-  halfWidth: number;
-  front: number;
-  rear: number;
+  /** Which vehicle stands there: its plan is the row's `footprint` (vehicles/vehicleSpecs.ts). */
+  vehicle: VehicleId;
 }
 
 export type Footprint =
@@ -142,7 +136,7 @@ function boxVsCar(car: CarPose, ob: { x: number; z: number; yaw: number; shape: 
 }
 
 /** How far `fp` reaches into the car body, and which way to move the car out of it. */
-export function carPenetration(car: CarPose, fp: Footprint, shape: BoxShape = MODEL_T_FOOTPRINT): Penetration {
+export function carPenetration(car: CarPose, fp: Footprint, shape: BoxShape = carShape(car)): Penetration {
   return fp.kind === 'circle' ? circleVsCar(car, fp.x, fp.z, fp.r, shape) : boxVsCar(car, fp, shape);
 }
 
@@ -161,7 +155,7 @@ export function keepFigureOutsideCar(
   radius: number,
   car: CarPose,
   gap = FIGURE_CAR_GAP_M,
-  shape: BoxShape = MODEL_T_FOOTPRINT,
+  shape: BoxShape = carShape(car),
   isFree?: (x: number, z: number, r: number) => boolean
 ): { x: number; z: number; moved: boolean } {
   const reach = radius + gap;

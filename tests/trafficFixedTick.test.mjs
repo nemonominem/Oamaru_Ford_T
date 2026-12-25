@@ -56,7 +56,7 @@ test('C-092: car and traffic end in the same place at 30, 60 and 144 frames a se
           controls.steer = Math.sin(t * 0.7) * 0.15;
           stepVehiclePhysics(car, controls, 'standard', env, dt, mode, false);
           traffic.update(dt, t, 2, false, {
-            x: car.x, z: car.z, yaw: car.yaw, speedMps: car.speedMps, badDrivingIntensity: 0, hornJustFired: false,
+            x: car.x, z: car.z, yaw: car.yaw, speedMps: car.speedMps, vehicle: 'model-t', badDrivingIntensity: 0, hornJustFired: false,
             surface: car.currentSurface, trialMode: mode, nightFactor: 0, lapCount: car.lapCount,
           });
         });
@@ -122,7 +122,7 @@ test('C-123 and C-092: people step aside from a crawling car and are hit by a mo
             onLivingHit: () => (hits += 1),
           });
           traffic.update(dt, t, 2, false, {
-            x: car.x, z: car.z, yaw: car.yaw, speedMps: Math.hypot(car.vx, car.vz), badDrivingIntensity: 0,
+            x: car.x, z: car.z, yaw: car.yaw, speedMps: Math.hypot(car.vx, car.vz), vehicle: 'model-t', badDrivingIntensity: 0,
             hornJustFired: false, surface: 'macadam', trialMode: 'pre-race', nightFactor: 0, lapCount: 1,
           });
         });

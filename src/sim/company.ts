@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { loadModel } from './assetModels';
 import { keepFigureOutsideCar } from './carFootprint';
-import { MODEL_T_SEATS, modelTSeat, seatPerson } from './carSeats';
+import { VEHICLE_SEATS, seatIn, seatPerson, type VehicleSeat } from './carSeats';
 import { variedLine } from './linePools';
 import { createPlacard } from './pickupMarker';
 import { spotIsFree } from './propColliders';
@@ -34,6 +34,7 @@ import { settleShape } from './seatedShape';
 import { attachSkinnedFigure, type SkinnedFigure } from './skinnedFigure';
 import { getRenderedGroundHeight } from './terrain';
 import type { TrialMode, VehicleState } from './types';
+import type { VehicleId } from './vehicles/vehicleSpecs';
 
 /** Seconds between two remarks: on something that has just happened, and on nothing in particular. */
 export const COMPANY_PAUSE_SEC = { event: 9, idle: 42 } as const;
@@ -77,6 +78,8 @@ export interface Company {
   aboard: () => readonly CompanyId[];
   /** Seat of everybody aboard, by id. */
   seats: () => Readonly<Record<string, string>>;
+  /** How a line of somebody aboard is captioned. */
+  placeOf: (id: CompanyId) => string;
   where: (id: CompanyId) => Whereabouts;
   /** Whether somebody else still fits in, such as a fare. */
   roomFor: (rider: Rider) => boolean;
@@ -98,7 +101,7 @@ interface Person {
   figure: PersonFigure;
   asked: boolean;
   street: { group: THREE.Group; headPivot: THREE.Object3D; figure: SkinnedFigure | null };
-  car: { group: THREE.Group; headPivot: THREE.Object3D; figure: SkinnedFigure | null; seat: string | null };
+  car: { group: THREE.Group; headPivot: THREE.Object3D; figure: SkinnedFigure | null; seat: VehicleSeat | null };
   /** Where they were set down, until they are home again. */
   setDownAt: { x: number; z: number; yaw: number } | null;
 }
@@ -116,6 +119,8 @@ const pivotRig = (name: string, kind: string) => {
 export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers; dogs: DogRides; driver: DriverId }): Company {
   const { chassis, riders, dogs } = options;
   let driver = options.driver;
+  /** The vehicle in play, from the last update: its seat list says how many ride and where. */
+  let vehicle: VehicleId = 'model-t';
   let mode: TrialMode = 'pre-race';
   let first: readonly Rider[] = [];
   let now = 0;
@@ -136,16 +141,22 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
   });
 
   // Where dogs sit: they ride with the chassis.
-  const cushions = Object.fromEntries(
-    MODEL_T_SEATS.map((seat) => {
-      const cushion = new THREE.Object3D();
-      cushion.name = `cushion-${seat.id}`;
+  const cushions = new Map<string, THREE.Object3D>();
+  const cushionOf = (seatId: string) => {
+    const name = `cushion-${vehicle}-${seatId}`;
+    let cushion = cushions.get(name);
+    if (!cushion) {
+      const seat = seatIn(vehicle, seatId);
+      cushion = new THREE.Object3D();
+      cushion.name = name;
       cushion.position.copy(seat.cushion);
+      cushion.rotation.y = seat.yaw ?? 0;
       chassis.add(cushion);
-      return [seat.id, cushion];
-    })
-  );
-  const dogOn = new Map<CompanyId, string>();
+      cushions.set(name, cushion);
+    }
+    return cushion;
+  };
+  const dogOn = new Map<CompanyId, THREE.Object3D>();
 
   // One plate for all, over the nearest: each plate of its own would be another texture.
   const placard = createPlacard('#73e09f');
@@ -171,7 +182,7 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
         const standing = { offset: new THREE.Vector3(), scale: 1, layer: ['head' as const] };
         p.street.figure = attachSkinnedFigure(p.street, gltf, 'idle', standing);
         settleShape(p.street.figure.root, false);
-        p.car.figure = attachSkinnedFigure(p.car, gltf, 'sitLap', seatPerson(p.figure, p.car.seat ?? 'front', p.car.group.position));
+        p.car.figure = attachSkinnedFigure(p.car, gltf, 'sitLap', seatPerson(p.figure, p.car.seat ?? seatIn(vehicle, 'front'), p.car.group.position));
         settleShape(p.car.figure.root, true);
         riders.add(p.street.figure.root);
         riders.add(p.car.figure.root);
@@ -181,23 +192,23 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
   };
 
   const reseat = () => {
-    let got = assignSeats(MODEL_T_SEATS, [...first, ...companyRiders(aboard)]);
+    let got = assignSeats(VEHICLE_SEATS[vehicle], [...first, ...companyRiders(aboard)]);
     while (!got && aboard.length) {
       setDown(aboard[aboard.length - 1]);
-      got = assignSeats(MODEL_T_SEATS, [...first, ...companyRiders(aboard)]);
+      got = assignSeats(VEHICLE_SEATS[vehicle], [...first, ...companyRiders(aboard)]);
     }
     seats = got ?? {};
     for (const { id, kind } of COMPANY) {
       if (kind !== 'dog') continue;
-      const seat = where(id) === 'aboard' ? seats[id] : undefined;
+      const seat = where(id) === 'aboard' && seats[id] ? cushionOf(seats[id]) : undefined;
       if (seat === dogOn.get(id)) continue;
-      if (!dogs.rideDog(id, seat ? cushions[seat] : null)) continue;
+      if (!dogs.rideDog(id, seat ?? null)) continue;
       if (seat) dogOn.set(id, seat);
       else dogOn.delete(id);
     }
   };
 
-  const roomFor = (rider: Rider) => assignSeats(MODEL_T_SEATS, [...first, rider, ...companyRiders(aboard)]) !== null;
+  const roomFor = (rider: Rider) => assignSeats(VEHICLE_SEATS[vehicle], [...first, rider, ...companyRiders(aboard)]) !== null;
 
   const placeOf = (row: CompanyRow): { x: number; z: number } | null => {
     if (row.kind === 'dog') return dogs.dogPlace(row.id);
@@ -223,11 +234,13 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
     p.setDownAt = spots.find((s) => spotIsFree(s.x, s.z, PERSON_RADIUS)) ?? spots[0];
   }
 
-  const sitDown = (p: Person, seat: string) => {
+  const sitDown = (p: Person, seatId: string) => {
+    const seat = seatIn(vehicle, seatId);
     if (p.car.seat !== seat) {
       p.car.seat = seat;
       p.car.figure?.place(seatPerson(p.figure, seat, p.car.group.position));
     }
+    p.car.group.rotation.y = seat.yaw ?? 0;
     p.car.group.visible = true;
   };
 
@@ -235,9 +248,11 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
     sitDown(p, seats[p.row.id]);
     const { group: rig, headPivot } = p.car;
     const shake = Math.max(0, Math.sin(now * 14)) * Math.min(0.05, car.speedMps * 0.004) * 0.3;
-    const seat = modelTSeat(seats[p.row.id]);
+    const seat = seatIn(vehicle, seats[p.row.id]);
     rig.position.y = seat.at.y + shake;
-    rig.rotation.z = THREE.MathUtils.clamp(-car.roll * 0.22 - car.yawRate * 0.03, -0.04, 0.04);
+    // The lean is across the vehicle: sideways for who faces ahead, to and fro on a side bench.
+    const lean = THREE.MathUtils.clamp(-car.roll * 0.22 - car.yawRate * 0.03, -0.04, 0.04);
+    rig.rotation.z = lean * Math.cos(seat.yaw ?? 0);
     // They look at the street, more to their own side (+X), and now and then at the driver; into a bend with the car.
     const glance = THREE.MathUtils.smoothstep(Math.sin(now * 0.37), 0.72, 0.9);
     const street = 0.16 + 0.2 * Math.sin(now * 0.53) + 0.08 * Math.sin(now * 1.31);
@@ -279,6 +294,7 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
   const update: Company['update'] = (f) => {
     now = f.elapsed;
     mode = f.trialMode;
+    vehicle = f.car.vehicle;
     first = f.first;
     carAt.x = f.car.x;
     carAt.z = f.car.z;
@@ -334,6 +350,7 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
     inStreet,
     aboard: () => aboard,
     seats: () => seats,
+    placeOf: (id) => seatIn(vehicle, seats[id]).place,
     where,
     roomFor,
     board,
@@ -353,7 +370,7 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
       return {
         row,
         text: say(variedLine(`company:${row.id}`, (c) => pool[c % pool.length], n), driver),
-        place: modelTSeat(seats[row.id]).place,
+        place: seatIn(vehicle, seats[row.id]).place,
       };
     },
     auditRig: (id, seatId) => {

@@ -7,7 +7,7 @@ import { variedLine } from './linePools';
 import { keepFigureOutsideCar } from './carFootprint';
 import { spotIsFree } from './propColliders';
 import { adoptSkinnedFigure, type SkinnedFigure } from './skinnedFigure';
-import { modelTSeat, seatFigure } from './carSeats';
+import { seatIn, seatFigure } from './carSeats';
 import { createPlacard } from './pickupMarker';
 import type { ModelId } from './assetModels';
 import type { CharacterId, CompanyId } from './roster';
@@ -959,7 +959,7 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
         skinnedSpec.id,
         seated ? 'sitLap' : 'idle',
         // Seated: the arms are the clip's (sitLap / sitHoldHat, chosen in update), only the head pivot is layered.
-        seated ? seatFigure(skinnedSpec.heightM, modelTSeat('front')) : { offset: new THREE.Vector3(), scale: 1 }
+        seated ? seatFigure(skinnedSpec.heightM, seatIn('model-t', 'front')) : { offset: new THREE.Vector3(), scale: 1 }
       );
     }
     return built;
@@ -1032,9 +1032,9 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
 
     group.add(waitingAnchor);
 
-    // Front left passenger bench seat inside Ford Model T (driver is right-hand drive at x = -0.23)
+    // Beside the driver (right-hand drive). `seatParent` is the rig's cab, so the place holds in every vehicle.
     const seatedRig = createPassengerMesh(spec.id, true);
-    seatedRig.group.position.copy(modelTSeat('front').at);
+    seatedRig.group.position.copy(seatIn('model-t', 'front').at);
     if (spec.id === 'sheep') seatedRig.group.position.z = -0.17;
     seatedRig.group.rotation.y = 0;
     seatedRig.group.visible = false;

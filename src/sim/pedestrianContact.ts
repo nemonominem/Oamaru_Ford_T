@@ -1,4 +1,4 @@
-// U-054: how people on foot meet the Model T.
+// U-054: how people on foot meet the player's car.
 //
 // Two rules, kept here as plain functions so the sim tests can check them without a renderer:
 // 1. A person who walks or runs at the car stops at the car's side, a little outside its body,
@@ -7,28 +7,22 @@
 //    driving into the person; when the person walks into a slow or stopped car, the person
 //    staggers back and the car stays where it is.
 
-import { MODEL_T_FOOTPRINT, keepFigureOutsideCar } from './carFootprint';
+import { keepFigureOutsideCar, type CarPose } from './carFootprint';
 
-/** Model T body from its centre, in metres: the shared C-123 footprint (carFootprint.ts). */
-export const CAR_HALF_LENGTH_M = MODEL_T_FOOTPRINT.front;
-export const CAR_HALF_WIDTH_M = MODEL_T_FOOTPRINT.halfWidth;
 /** Gap a person on foot keeps from the car's body. Wider than the soft-contact radius so no contact fires. */
 export const PEDESTRIAN_STANDOFF_M = 0.55;
 
 /**
  * Moves a point to the outside of the car's body grown by `margin`, along the nearest side.
- * `carYaw` follows the game's convention: forward = (sin yaw, cos yaw).
  * Returns the same point when it is already outside. Same rule as every other figure (C-123).
  */
 export function keepOutsideCar(
   px: number,
   pz: number,
-  carX: number,
-  carZ: number,
-  carYaw: number,
+  car: CarPose,
   margin = PEDESTRIAN_STANDOFF_M
 ): { x: number; z: number; moved: boolean } {
-  return keepFigureOutsideCar(px, pz, 0, { x: carX, z: carZ, yaw: carYaw }, margin);
+  return keepFigureOutsideCar(px, pz, 0, car, margin);
 }
 
 /**
@@ -38,19 +32,17 @@ export function keepOutsideCar(
 export function stepChaserTowardCar(
   px: number,
   pz: number,
-  carX: number,
-  carZ: number,
-  carYaw: number,
+  car: CarPose,
   speed: number,
   dt: number
 ): { x: number; z: number; atCar: boolean } {
-  const toX = carX - px;
-  const toZ = carZ - pz;
+  const toX = car.x - px;
+  const toZ = car.z - pz;
   const len = Math.hypot(toX, toZ) || 1;
   const stepLen = Math.min(len, Math.max(0, speed) * dt);
   const nx = px + (toX / len) * stepLen;
   const nz = pz + (toZ / len) * stepLen;
-  const kept = keepOutsideCar(nx, nz, carX, carZ, carYaw);
+  const kept = keepOutsideCar(nx, nz, car);
   return { x: kept.x, z: kept.z, atCar: kept.moved };
 }
 
