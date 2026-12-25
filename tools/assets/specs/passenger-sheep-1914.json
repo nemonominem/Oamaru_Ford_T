@@ -47,5 +47,16 @@
     "maxTriangles": 8500,
     "maxBytes": 450000,
     "lod": "single level (passenger, within ~3 m of a camera)"
+  },
+  "figureCheck": {
+    "known": [
+      {
+        "poses": [
+          "walk",
+          "lie"
+        ],
+        "why": "C-163: skin is torn under the hind legs; lying down, her legs fold the wrong way under the fleece"
+      }
+    ]
   }
 }

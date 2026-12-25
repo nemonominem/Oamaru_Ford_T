@@ -49,5 +49,15 @@
     "maxTriangles": 9000,
     "maxBytes": 900000,
     "lod": "single level: always within ~3 m of a camera"
+  },
+  "figureCheck": {
+    "known": [
+      {
+        "poses": [
+          "seated"
+        ],
+        "why": "C-163: the standing skirt is bent over the knees and tears"
+      }
+    ]
   }
 }

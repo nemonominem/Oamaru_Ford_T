@@ -84,5 +84,28 @@
     "maxTriangles": 11100,
     "maxBytes": 1165000,
     "lod": "single level: always within ~3 m of a camera"
+  },
+  "figureCheck": {
+    "replaced": [
+      {
+        "part": "coat skirt, seat and trousers of the seated shape",
+        "bones": [
+          "hips",
+          "seat_",
+          "thigh_",
+          "knee_",
+          "shin_"
+        ],
+        "why": "U-074: modelled for sitting in builders/organic_lap.py, because the standing coat folds into boards at hip and knee"
+      }
+    ],
+    "known": [
+      {
+        "poses": [
+          "walk"
+        ],
+        "why": "C-163: the skirt of his coat is pulled between the legs in a stride and shows its inside"
+      }
+    ]
   }
 }
