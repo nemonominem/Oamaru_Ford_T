@@ -143,7 +143,7 @@ export function putOnRound(dray: BreweryDrayState, mode: TrialMode, distanceM: n
 }
 
 /** Going north in the Race it meets the circuit's traffic head on in the strip west of the memorial. */
-export const goesNorth = (dray: RoundPlace, mode: TrialMode): boolean => mode === 'race' && dray.x < TROOPERS_MEMORIAL.x && Math.cos(dray.yaw) < -0.2;
+const goesNorth = (dray: RoundPlace, mode: TrialMode): boolean => mode === 'race' && dray.x < TROOPERS_MEMORIAL.x && Math.cos(dray.yaw) < -0.2;
 export const isPassingNorth = (dray: RoundPlace, mode: TrialMode): boolean => goesNorth(dray, mode) && dray.z < BREWERY.waitZ - 1 && dray.z > -146;
 /** On its way to that strip, near enough to have to know whether it is free. */
 export const comesToStrip = (dray: RoundPlace, mode: TrialMode): boolean =>
@@ -214,7 +214,7 @@ export function rollCask(cask: CaskState, dt: number, heightAt: HeightAt): numbe
   return (Math.hypot(cask.vx, cask.vz) / 0.35) * dt;
 }
 
-/** Whether a cask has lain about long enough: 11.5 s late in a race the player leads, 3.5 s otherwise, or 55 m away. */
+/** Whether a cask has lain about long enough: 11.5 s late in a race with the player among the first three, 3.5 s otherwise, or 55 m away. */
 export const isSpent = (cask: CaskState, lateRacePressure: boolean, awayM: number): boolean =>
   cask.age > 11.5 || (!lateRacePressure && cask.age > 3.5) || awayM > 55;
 

@@ -1,6 +1,7 @@
 /**
  * C-092: proves that a change to the traffic's code is a pure move. Runs the whole traffic in Node, writes down where everything is ten
- * times a second, and prints a fingerprint. The same fingerprint before and after means the same traffic to the last digit.
+ * times a second, and prints a fingerprint: position, speed and size of everybody, and place, turn and visibility of every drawn part. The same fingerprint
+ * before and after means the same traffic to the last digit, for what happens in this run.
  *
  *   npx tsx tools/trafficTrace/run.mjs [file]      (with a file: the full trace, to diff two versions)
  *
@@ -8,12 +9,20 @@
  * the waiting place and the crossings all have something to react to.
  */
 import { createHash } from 'node:crypto';
-import { writeFileSync } from 'node:fs';
+import { closeSync, openSync, writeSync } from 'node:fs';
 import { withTraffic } from '../../tests/trafficHarness.mjs';
 
 const { sampleCircuitLoop } = await import('../../src/sim/circuitPath.ts');
 const TICK = 1 / 120;
-const lines = [];
+const out = process.argv[2] ? openSync(process.argv[2], 'w') : null;
+const hash = createHash('sha256');
+let moments = 0;
+/** Every object of the drawn traffic: where it stands in its parent, which way it is turned, whether it is shown. */
+const drawn = (group) => {
+  const numbers = [];
+  group.traverse((o) => numbers.push(...o.position, ...o.quaternion, o.visible ? 1 : 0));
+  return createHash('sha256').update(new Float64Array(numbers)).digest('hex').slice(0, 12);
+};
 const seen = { casks: 0, struck: 0, waited: 0 };
 
 await withTraffic((traffic) => {
@@ -40,7 +49,10 @@ await withTraffic((traffic) => {
       }
       const dray = traffic.captureState().breweryDray;
       if (mode === 'race' && dray.curSpeedMps < 0.5) seen.waited++;
-      lines.push(JSON.stringify([label, i, obstacles.map((o) => [o.x, o.z, o.vx, o.vz, o.radius]), traffic.getDynamicDebugStates(), traffic.getPeopleAuditPoints(), dray, traffic.getSpatialAudioHints(car.x, car.z, car.yaw)]));
+      const line = `${JSON.stringify([label, i, drawn(traffic.group), obstacles.map((o) => [o.x, o.z, o.vx, o.vz, o.radius]), traffic.getDynamicDebugStates(), traffic.getPeopleAuditPoints(), dray, traffic.getSpatialAudioHints(car.x, car.z, car.yaw)])}\n`;
+      hash.update(line);
+      if (out) writeSync(out, line);
+      moments++;
     }
   };
   const round = (mps, from) => (s) => {
@@ -66,6 +78,5 @@ await withTraffic((traffic) => {
   run('started again', 'pre-race', 15, round(6, 200));
 });
 
-const text = lines.join('\n');
-if (process.argv[2]) writeFileSync(process.argv[2], text);
-console.log(`${lines.length} moments, ${seen.casks} casks at once, ${seen.struck} struck, dray waiting in ${seen.waited}; fingerprint ${createHash('sha256').update(text).digest('hex').slice(0, 16)}`);
+if (out) closeSync(out);
+console.log(`${moments} moments, ${seen.casks} casks at once, ${seen.struck} struck, dray waiting in ${seen.waited}; fingerprint ${hash.digest('hex').slice(0, 16)}`);

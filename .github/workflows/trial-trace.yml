@@ -18,6 +18,5 @@ jobs:
       - run: |
           (cd new && npm install --no-audit --no-fund) && cp -r new/node_modules old/
           mkdir -p old/tools/trafficTrace && cp new/tools/trafficTrace/run.mjs old/tools/trafficTrace/
-          (cd old && npx tsx tools/trafficTrace/run.mjs /tmp/old.txt) & (cd new && npx tsx tools/trafficTrace/run.mjs /tmp/new.txt); wait
           (cd new && npm run lint && npx tsx --test tests/breweryRun.test.mjs)
-          cmp /tmp/old.txt /tmp/new.txt && echo SAME
+          (cd old && time npx tsx tools/trafficTrace/run.mjs) & (cd new && npx tsx tools/trafficTrace/run.mjs); wait

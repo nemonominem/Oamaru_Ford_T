@@ -4533,7 +4533,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       // Frenet circuit-coordinate AI lookahead avoidance with stable hysteresis & smooth lane-change rate caps
       const piperProj = piper.state !== 'down' ? projectToCircuitLoop(piper.x, piper.z) : null;
       // C-065: the brewery dray meets the circuit's traffic head on in the strip west of the memorial (lane > 0).
-      const breweryPassingNorth = () => isPassingNorth(breweryDray, currentTrialMode);
       /** Nobody is in the west strip or too near it to change over to the other side. */
       const westStripFree = () => {
         const comingThrough = (progress: number, lane: number) => {
@@ -4642,7 +4641,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           considerFrenetObstacle(piperProj.dist, piperProj.laneOffset, 0.55, 0.6);
         }
 
-        const plan = chooseLaneAndSpeed(me, users, breweryPassingNorth() ? 1 : 0);
+        const plan = chooseLaneAndSpeed(me, users, isPassingNorth(breweryDray, currentTrialMode) ? 1 : 0);
         if (!anyCrossingClosed) return plan;
         // C-026: wait at the closed level crossing, behind whoever is already waiting in this lane.
         const here = sampleCircuitLoop(myProgress, curLane);
