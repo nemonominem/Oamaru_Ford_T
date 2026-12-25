@@ -120,6 +120,8 @@ input like a photo: it fixes the shape and colours, never the skeleton, clips or
 - `armsOut` (degrees) lets the arms of `idle` and `walk` hang clear of a wide skirt;
 - `hatHand` places the right hand of the clip `sitHoldHat`: the wrist in the figure's own coordinates, where fingers, palm and elbow point;
   `reach()` in `builders/figure.py` works out the arm. Use it for any hand that must be at a place, rather than angles by eye.
+- `driver.tipShare` is the most a finger's last joint bends for each degree of its middle one (0.8 looks like a hand). Without it the knuckles
+  lie flat on the bar and the hand looks open from outside.
 - `driver.sitsForward` (metres) seats a shorter driver nearer the wheel. Set it by the test: at full lock the elbow must stay bent.
   `driver.sitsHigher` is the cushion under them, so that the elbow stays below the shoulder; `driver.elbowRoom` how near the door the
   elbow joint may come (the arm's own radius there with its sleeve).

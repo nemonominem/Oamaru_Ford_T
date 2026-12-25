@@ -54,6 +54,7 @@ test('U-035 skinned driver and Arthur keep both hands on the rim from full left 
     const wheel = modelT.steeringWheel;
     for (const [who, mode, file] of [
       ['player', 'player-driver', 'public/models/driver-gilles-1914.glb'],
+      ['player', 'player-driver', 'public/models/passenger-amanda-1914.glb'],
       ['arthur', 'arthur-driver', 'public/models/driver-mechanic-1914.glb'],
     ]) {
       const drv = modelT.adoptDriverModel(who, await loadGlb(file));
@@ -171,6 +172,7 @@ test('U-057 hands hold the rim from the driver side, clear of the spokes, across
     const wheel = modelT.steeringWheel;
     for (const [who, mode, file] of [
       ['player', 'player-driver', 'public/models/driver-gilles-1914.glb'],
+      ['player', 'player-driver', 'public/models/passenger-amanda-1914.glb'],
       ['arthur', 'arthur-driver', 'public/models/driver-mechanic-1914.glb'],
     ]) {
       const drv = modelT.adoptDriverModel(who, await loadGlb(file));
