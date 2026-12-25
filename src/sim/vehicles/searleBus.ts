@@ -1,4 +1,4 @@
-// The body of Searle's town bus (U-076; HISTORY.md H-092, APPLICATIONS.md A-039), built from one photograph.
+// The body of Searle's town bus (U-077; HISTORY.md H-092, APPLICATIONS.md A-039), built from one photograph.
 //
 //   BUS (sizes)  ->  part builders  ->  PartBin (one merged mesh per material)  ->  chassis group and four wheels
 //

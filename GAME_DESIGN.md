@@ -17,7 +17,7 @@
 5. **Explore Seasons, Heritage, Milestones & Circuit Races** — Drive across changing Southern Hemisphere weather and time-of-day (**Pause → World**), read 20 clickable historical building plaques (`src/sim/historicalBuildings.ts`) inside **Pause → Journal**, unlock 6 Oamaru 1914 milestones (`src/sim/achievements.ts`), keep your Courtesy Score (`0–100`) high, capture 1914 postcard snapshots (`F2`), enter Photo mode, and record video from any camera angle (**Pause → Camera**).
 
 6. **Who is playing, and company in the car** — Whoever is finished in the cast (`src/sim/roster.ts`, `U-075`) can be chosen on the start card; with one such driver the question is not asked. The others wait in the street, friends on Harbour Street and the dogs on the Cape Wanbrow road, and are picked up and set down with the passenger key. They have no destination and pay nothing: they ride along, comment or bark. Seats fill by claim: a fare in front, then friends, then dogs, up to three beside the driver and on the rear bench. In the Race only Baa-bara rides and they watch from the street.
-7. **What do you drive** — The Ford, or Searle's town bus (`U-076`, from the c.1914 photograph, H-092), chosen on the start card. The bus seats nine beside the driver, so friends, dogs and a fare can all come along. Arthur's lesson and the Race are always in the Ford. Colours, benches and the tail are guesses (A-039).
+7. **What do you drive** — The Ford, or Searle's town bus (`U-077`, from the c.1914 photograph, H-092), chosen on the start card. The bus seats nine beside the driver, so friends, dogs and a fare can all come along. Arthur's lesson and the Race are always in the Ford. Colours, benches and the tail are guesses (A-039).
 
 ---
 

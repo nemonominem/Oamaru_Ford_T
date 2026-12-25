@@ -1,4 +1,4 @@
-// Searle's town bus in the game (U-076): everybody of the roster and a fare aboard, from outside, from the driver's seat and over
+// Searle's town bus in the game (U-077): everybody of the roster and a fare aboard, from outside, from the driver's seat and over
 // the bonnet, and what each view costs beside the Ford's with the same riders. BASE_URL, CHROMIUM_PATH as in villashots.mjs;
 // BUS_OUT for the pictures. Fails on a page error or when somebody has no seat.
 import { mkdirSync, writeFileSync } from 'node:fs';

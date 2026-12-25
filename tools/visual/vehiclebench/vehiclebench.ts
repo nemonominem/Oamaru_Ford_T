@@ -1,4 +1,4 @@
-// A vehicle alone, under plain light (U-076). Served by the Vite dev server: /tools/visual/vehiclebench/?vehicle=searle-bus&cam=photo
+// A vehicle alone, under plain light (U-077). Served by the Vite dev server: /tools/visual/vehiclebench/?vehicle=searle-bus&cam=photo
 //   cam=photo   the camera of the bus's glass negative (H-092), solved from the picture: for a side by side with it
 //   cam=left | rear | front | top | cab, or card: the picture on the start card (tools/visual/portraits.mjs)
 // Prints its triangles by part in window.__vehicleReport; window.__vehicleReady when drawn.

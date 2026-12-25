@@ -14,18 +14,10 @@ import numpy as np
 from mathutils import Vector
 
 from . import organic_lap, rig
-from .organic_arms import _smooth
+from .organic_swap import arm_vertices, leg_shares
 
 COAT_LIGHT = 0.4  # brightness, 0 to 1, that parts the coat from the trousers
 HIP_BLEND = 0.16  # metres below the waist over which the bend at the hip is spread
-KNEE_BLEND = 0.08  # of the figure's height, over which the bend at the knee is spread
-
-
-def _of_arm(obj) -> set[int]:
-    """The vertices of arms and hands: in the rest pose they hang beside the skirt."""
-    names = ("upperarm", "elbow", "forearm", "twist", "cuff", "hand", "index", "middle", "ring", "pinky", "thumb")
-    arm = {g.index for g in obj.vertex_groups if g.name.startswith(names)}
-    return {v.index for v in obj.data.vertices if sum(g.weight for g in v.groups if g.group in arm) > 0.2}
 
 
 def _picture(obj) -> np.ndarray:
@@ -66,24 +58,16 @@ def _cloth(obj, picture: np.ndarray, among) -> dict[int, bool]:
 
 def dress(obj, J, h: float) -> None:
     """Weights below the waist, and the lower body that sits. Once, in the rest pose, after bone heat."""
-    arms = _of_arm(obj)
+    arms = arm_vertices(obj)
     hip, knee, boot = J["hip_L"][1], J["knee_L"][1], J["ankle_L"][1] + 0.06 * h
     at = {v.index: rig.b2g(v.co) for v in obj.data.vertices}
     picture = _picture(obj)
     cloth = _cloth(obj, picture, [i for i, p in at.items() if i not in arms and boot < p.y < hip + 0.08 * h])
 
+    bend = leg_shares(J, h, hip + organic_lap.WAIST, HIP_BLEND)
+
     def shares(p: Vector, coat: bool, on_hips: bool = False) -> dict[str, float]:
-        down = 0.0 if on_hips else (hip + organic_lap.WAIST - p.y) / HIP_BLEND  # 0 at the waist, 1 where all is thigh
-        half, full = min(1.0, max(0.0, 2 * down)), min(1.0, max(0.0, 2 * down - 1))
-        shin = 0.0 if coat else min(1.0, max(0.0, 0.5 + (knee - p.y) / (KNEE_BLEND * h)))
-        left = _smooth(0.5 + p.x / (0.02 * h))
-        out = {"hips": 1 - half}
-        for side, w in (("L", left), ("R", 1 - left)):
-            out[f"seat_{side}"] = w * (half - full)
-            out[f"thigh_{side}"] = w * full * max(0.0, 1 - 2 * shin)
-            out[f"knee_{side}"] = w * full * (1 - abs(2 * shin - 1))
-            out[f"shin_{side}"] = w * full * max(0.0, 2 * shin - 1)
-        return out
+        return bend(p, knees=not coat, hips_only=on_hips)
 
     groups = obj.vertex_groups
     for i, p in at.items():

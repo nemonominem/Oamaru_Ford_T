@@ -4,7 +4,7 @@
 //   npm run build && npx vite preview --port 4173 &
 //   BASE_URL=http://localhost:4173 node tools/visual/ridershots.mjs
 //
-// RIDERSHOTS_OUT (default ridershots-output/). RIDERSHOTS_ONLY=burgundy,alfie picks riders; RIDERSHOTS_VIEWS=side,front picks views.
+// RIDERSHOTS_OUT (default ridershots-output/). RIDERSHOTS_ONLY=burgundy,alfie picks riders (barnaby is the race horse); RIDERSHOTS_VIEWS=side,front picks views.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
@@ -45,8 +45,8 @@ await page.evaluate(() => window.__oamaruQa.loadScenario('criterion-wall'));
 await page.waitForTimeout(3000);
 const blank = await page.evaluate(() => JSON.parse(JSON.stringify(window.__oamaruQa.captureState())));
 
-/** `grid`: held at the start of a race, so the cyclists stand with a foot on the road. */
-async function stage(who, ticks, grid = false) {
+/** `race`: 'countdown' holds the field at the start, so the cyclists stand with a foot on the road; 'racing' lets it run. */
+async function stage(who, ticks, race) {
   const st = JSON.parse(JSON.stringify(blank));
   Object.assign(st.car, {
     x: X - 6, z: Z - 22, yaw: 0, vx: 0, vz: 0, speedMps: 0, gear: 'N', handbrakePos: 1, ignitionOn: true, engineRunning: true, rpm: 520,
@@ -61,10 +61,11 @@ async function stage(who, ticks, grid = false) {
   for (const [list, ids] of Object.entries(IDS)) {
     st.world.traffic[list] = ids.map((id, i) => (id === who.id ? { id, progress: Z + 1164.8, laneOffset: -3, speed: who.speed } : { id, progress: 420 + 60 * i, laneOffset: 3, speed: 4 }));
   }
-  if (grid) {
-    Object.assign(st.mode, { trialMode: 'race', racePhase: 'countdown', countdownSec: 60 });
-    st.world.traffic[who.list].find((o) => o.id === who.id).speed = 0;
-    st.world.traffic.raceHeldOnGrid = true;
+  if (who.list === 'raceAnimals') st.world.traffic.raceAnimals = [{ id: who.id, progress: Z + 1164.8, laneOffset: -3, speed: race === 'racing' ? who.speed : 0 }];
+  if (race) {
+    Object.assign(st.mode, { trialMode: 'race', racePhase: race, countdownSec: race === 'countdown' ? 60 : 0 });
+    if (race === 'countdown') st.world.traffic[who.list].find((o) => o.id === who.id).speed = 0;
+    st.world.traffic.raceHeldOnGrid = race === 'countdown';
   }
   await page.evaluate(async ([s, n]) => {
     await window.__oamaruQa.loadScenario(s);
@@ -92,8 +93,22 @@ for (const [name, who] of pick(RIDERS, process.env.RIDERSHOTS_ONLY)) {
   for (const [view] of pick(VIEWS, process.env.RIDERSHOTS_VIEWS)) await shoot(`${name}-${view}`, who, view);
 }
 for (const [name, who] of pick(RIDERS, process.env.RIDERSHOTS_ONLY).filter(([, r]) => r.list === 'cyclists')) {
-  await stage(who, 60, true);
+  await stage(who, 60, 'countdown');
   for (const view of ['side', 'front']) await shoot(`${name}-grid-${view}`, who, view);
+}
+// Barnaby the race horse (C-168): eight moments of his gallop, 1/20 s apart, then from in front and standing at the start.
+if (!process.env.RIDERSHOTS_ONLY || process.env.RIDERSHOTS_ONLY.split(',').includes('barnaby')) {
+  const who = { list: 'raceAnimals', id: 'race-horse', chest: [0, 1.2, 0.1], speed: 8.5 };
+  const views = { side: { off: [-4.2, 0, 0.1], at: [0, 0, -0.2], fov: 42 }, front: { off: [-2.6, 3, 0.5], at: [0, 0, -0.2], fov: 42 }, behind: { off: [2.4, -3, 0.8], at: [0, 0, -0.2], fov: 42 } };
+  Object.assign(VIEWS, Object.fromEntries(Object.entries(views).map(([k, v]) => [`horse-${k}`, v])));
+  await stage(who, 60, 'racing');
+  for (let i = 0; i < 8; i++) {
+    await shoot(`barnaby-${i}`, who, 'horse-side');
+    await page.evaluate(() => window.__oamaruQa.stepSim(3, 1 / 60));
+  }
+  for (const v of ['front', 'behind']) await shoot(`barnaby-${v}`, who, `horse-${v}`);
+  await stage(who, 60, 'countdown');
+  await shoot('barnaby-grid', who, 'horse-front');
 }
 await browser.close();
 console.log(errors.length ? `errors: ${errors.join(' | ')}` : 'no errors');

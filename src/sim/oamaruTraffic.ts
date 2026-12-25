@@ -432,6 +432,8 @@ interface RaceAnimalRacer {
   kneePivots?: THREE.Object3D[];
   /** The ewe draws herself from how far she went (sheepFigure.ts). */
   figure?: SheepFigure;
+  /** So does the horse (harnessedHorse.ts). */
+  horse?: HarnessedHorse;
   leftWing?: THREE.Object3D;
   rightWing?: THREE.Object3D;
   neck?: THREE.Object3D;
@@ -3386,18 +3388,18 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     let legPivots: THREE.Object3D[] | undefined;
     let kneePivots: THREE.Object3D[] | undefined;
     let figure: SheepFigure | undefined;
+    let horse: HarnessedHorse | undefined;
     let leftWing: THREE.Object3D | undefined;
     let rightWing: THREE.Object3D | undefined;
     let neck: THREE.Object3D | undefined;
 
     if (spec.species === 'horse') {
-      const rig = charPool.buildHorse(0x6d3b22, false);
-      aGroup = rig.group;
-      headPivot = rig.headPivot;
-      tailPivot = rig.tailPivot;
-      legPivots = rig.legPivots;
-      kneePivots = rig.kneePivots;
-      addRacingSash(aGroup, 0.66, 0.56, 0.36, 1.38, 0.05);
+      horse = cartHorses.add(0x6d3b22, 11, {
+        clothMaterial: raceSashMat,
+        plateMaterial: raceNumberPlateMat,
+        dressStandIn: (standIn) => addRacingSash(standIn, 0.66, 0.56, 0.36, 1.38, 0.05),
+      });
+      aGroup = horse.group;
     } else if (spec.species === 'sheep') {
       figure = sheepFigures.add(RACE_EWE_LOOK, SHEEP_SPOTS.length, {
         clothMaterial: raceSashMat,
@@ -3459,6 +3461,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       legPivots,
       kneePivots,
       figure,
+      horse,
       leftWing,
       rightWing,
       neck,
@@ -5108,6 +5111,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
               const idleBob = ra.species === 'goose' ? Math.abs(Math.sin(elapsed * 5.2 + ra.phase)) * 0.015 : 0;
               ra.group.position.set(ra.x, ry + idleBob, ra.z);
               ra.figure?.move(0, dt);
+              ra.horse?.move(dt, 0);
               ra.group.rotation.set(0, ra.yaw, 0);
               if (ra.headPivot) ra.headPivot.rotation.x = 0.08 + Math.sin(elapsed * 3.8 + ra.phase) * 0.14;
               if (ra.tailPivot) ra.tailPivot.rotation.z = Math.sin(elapsed * 6.5 + ra.phase) * 0.25;
@@ -5115,9 +5119,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
                 const flap = Math.sin(elapsed * 8.5 + ra.phase) * 0.35;
                 ra.leftWing.rotation.z = 0.25 + flap;
                 ra.rightWing.rotation.z = -0.25 - flap;
-              }
-              if (ra.legPivots && ra.species === 'horse') {
-                ra.legPivots[0].rotation.x = Math.max(0, Math.sin(elapsed * 4.5)) * 0.32;
               }
               obstacles[ra.obsIndex].x = ra.x;
               obstacles[ra.obsIndex].z = ra.z;
@@ -5200,21 +5201,20 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
             ra.yaw = aStep.yaw;
             const ay = getRenderedGroundHeight(ra.x, ra.z);
 
-            const freq = ra.species === 'horse' ? 9.5 : ra.species === 'goose' ? 14.5 : 13.5;
+            const freq = ra.species === 'goose' ? 14.5 : 13.5;
             const stridePhase = elapsed * freq + ra.phase;
             const hop =
-              ra.species === 'horse'
-                ? Math.abs(Math.sin(stridePhase)) * 0.08
-                : ra.figure
-                  ? 0 // Her leap is part of her gallop.
-                  : ra.species === 'dog'
-                    ? Math.abs(Math.sin(stridePhase)) * 0.075
-                    : ra.species === 'cat'
-                      ? Math.abs(Math.sin(stridePhase)) * 0.055
-                      : Math.abs(Math.sin(stridePhase)) * 0.045;
+              ra.figure || ra.horse
+                ? 0 // Their leap is part of their gallop.
+                : ra.species === 'dog'
+                  ? Math.abs(Math.sin(stridePhase)) * 0.075
+                  : ra.species === 'cat'
+                    ? Math.abs(Math.sin(stridePhase)) * 0.055
+                    : Math.abs(Math.sin(stridePhase)) * 0.045;
 
             ra.group.position.set(ra.x, ay + hop, ra.z);
             ra.figure?.move(ra.curSpeedMps * dt, dt);
+            ra.horse?.move(dt, ra.curSpeedMps);
             ra.group.rotation.y = ra.yaw;
             ra.group.rotation.z =
               ra.hitTimer > 0
@@ -5228,7 +5228,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
                 : 0;
 
             if (ra.legPivots && ra.legPivots.length >= 4) {
-              const amp = ra.species === 'horse' ? 0.68 : 0.62;
+              const amp = 0.62;
               const frontSwing = Math.sin(stridePhase) * amp;
               const rearSwing = Math.sin(stridePhase + Math.PI * 0.72) * amp;
               ra.legPivots[0].rotation.x = frontSwing;

@@ -4,7 +4,8 @@
 
 Works on the raw mesh (~1M triangles, A-pose, Blender axes, facing -Y), where the fingers are still sharp:
   1. the hand is what lies within HAND of the fingertip that sticks out furthest; distances are walked along the surface from
-     a ring round the forearm, and the five places furthest along are the tips of the fingers and the thumb;
+     a ring round the forearm, and the four places furthest along are the tips of the fingers; of the next few the thumb is the one
+     furthest to the front (a bent finger has a knuckle that stands out as far as a thumb);
   2. the hand's own frame: d along the forearm towards the fingertips, g across the knuckles towards the index finger, n out of the
      palm, to the side the thumb is on;
   3. a finger's joints lie at anatomical shares of its length (JOINTS: distances from the tip along d in a hand of 1.78 m), the end and
@@ -32,6 +33,7 @@ JOINTS = {
 }
 KNUCKLE_DEEP = 0.012
 THUMB = (0.026, 0.056)  # along the skin from its tip: end joint, knuckle
+THUMB_REACH = 0.16  # its tip is further than this from the ring round the forearm
 WRIST_FROM_MIDDLE_TIP = 0.158
 
 
@@ -96,11 +98,13 @@ def _side(points, edges, height: float, sign: int) -> dict:
     along = (P - reach) @ up_arm
     off = np.linalg.norm(P - reach - np.outer(along, up_arm), axis=1)
     ring = np.where((along > 0.115 * height) & (along < 0.125 * height) & (off < 0.06 * height))[0]
-    tips = P[hand.summits(hand.distances(ring), 5, 0.03 * k)]
+    walk = hand.distances(ring)
+    found = hand.summits(walk, 8, 0.03 * k)
+    thumb_tip = min((i for i in found[4:] if walk[i] > THUMB_REACH * k), key=lambda i: P[i][1])  # an A-pose carries it in front
+    tips = P[[*found[:4], thumb_tip]]
 
     d = -up_arm
-    thumb = int(np.argmin((tips - reach) @ d))  # it ends well short of the fingers
-    fingers = np.delete(np.arange(5), thumb)
+    fingers, thumb = np.arange(4), 4
     spread = tips[fingers] - tips[fingers].mean(0)
     axis = np.linalg.svd(spread - np.outer(spread @ d, d))[2][0]
     axis = axis if axis @ np.array([0.0, -1.0, 0.0]) > 0 else -axis  # an A-pose carries the index finger in front
