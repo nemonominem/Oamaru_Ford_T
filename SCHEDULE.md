@@ -1,3 +1,18 @@
+## Re-dating 25 Dec 15:16 NZ (15:16 Work pass; SKILL §2h.3). Supersedes the dates of the same items in every block below
+
+Why: no 15:16 pass ran on Thu 24 (no runs/2026-12-24-1516.md), so the 24 Dec Duet notes above were never confirmed. Thu 24 and Fri 25 Duet did C-098, C-014, C-015, U-051 (#74, #77), C-026 part 2 first slice (#73), C-131 part 2b (#72), then the 25 Dec train #100 to #108 (carts, horses, people, goods, houses, villas, trees, carters, Gilles and Amanda, dogs). C-092 rest of part 1 (Thu 24) was not done. The 09:16 pass's list of past-date items (C-093, C-043, C-044, U-019, C-100) went by the old ISSUES.md table: by the re-datings below they are not yet due (C-093 part 1 Sun 27, C-043 Mon 28, C-044 Wed 30, U-019 Sat 26) and C-100 is fixed-unverified. Capacity unchanged: ~3 Duet build items a day, an L counting as two.
+
+| New date | Item (was) | Note |
+|---|---|---|
+| Sat 26 to Wed 30 Dec, Duet, one slice a day | C-092 rest of part 1: vehicles' state and separation, people, animals, piper and kiwi, race grid and casks out of the mesh file, about five slices of 300-600 lines, each a pure move with byte-identical traces (was Thu 24) | confirms the 24 Dec Duet proposal; never the same day as other work in `oamaruTraffic.ts`; streetDogs.ts and the carters now also read traffic state |
+| Thu 31 Dec, Duet | C-093 part 1 (L) (was Sun 27) | ledger: after C-092; moves behind the last C-092 slice |
+| Fri 1 Jan, Duet | C-093 part 2 (L) (was Mon 28) | |
+| Thu 31 Dec, Duet thread (sweep credit) | P-14 mocap A/B + foot-slide rule, with C-127 POV 2 CMU walks (was Thu 24) | one Claude session; licence check first |
+| after tonight's Mac check 0 (C-098 b to d) | C-137 delete the old crash rules (undated) | the 15:16 pass of the day after a clean check dates it |
+| Sat 26 Dec, Duet | U-055 ledger row (still open on main) | the 25 Dec 09:16 pass says it merged on 24 Dec with C-098: set the row to fixed-unverified in the next docs PR, or say what is left |
+
+Everything else in the 23, 22 and 21 Dec blocks stands (C-126 and U-019 Sat 26, C-043 Mon 28, C-033 Tue 29, C-044 Wed 30, C-136 Thu 31). Gemini-safe rows: tonight's ride and street pools and TOUCHES.md only.
+
 ## 09:16 Duet notes for the 15:16 pass, Thu 24 Dec (proposals; the 15:16 pass confirms or re-dates, SKILL §2h.3)
 | Item | State | For the 15:16 pass |
 |---|---|---|
