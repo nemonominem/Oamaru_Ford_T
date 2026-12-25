@@ -2,17 +2,15 @@
 import './setup-node.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { loadGlb } from './loadGlb.mjs';
 
 const { createHorseStable, legWeights } = await import('../src/sim/harnessedHorse.ts');
 const { HARNESS_JOINTS } = await import('../src/sim/horseHarness.ts');
 const { DRAW_RULES } = await import('../src/sim/render/drawBudget.ts');
 
-const file = readFileSync(new URL('../public/models/horse-draught-1914.glb', import.meta.url));
 const load = async () => {
-  const gltf = await new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength), '');
+  const gltf = await loadGlb('public/models/horse-draught-1914.glb');
   return { scene: gltf.scene, animations: gltf.animations };
 };
 const pool = {

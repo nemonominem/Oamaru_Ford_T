@@ -27,6 +27,9 @@ tools/assets/specs/<id>.json      what the model is: dimensions, period notes, m
         │
 tools/assets/build.py             reads every spec, runs tools/assets/builders/<builder>.py in Blender (bpy)
         │
+tools/assets/pack.mjs             packs the export to about half its bytes (C-166). Decoded, every number has the type it had and
+                                  is at most 0.1 mm off, so no code that reads a model knows; what is kept of each kind is `KEEP`
+        │
 public/models/<id>.glb            one or more named mesh nodes, one primitive per material, optional vertex
                                   colours, no textures; skinned assets add one armature and glTF clips
 tools/assets/manifest.json        triangles, bytes, sha256, bounds, nodes, bones, clips (written by build.py)
@@ -37,6 +40,8 @@ src/sim/assetModels.ts            MODEL_FILES table; mountModel() for static pro
 src/sim/driverRig.ts              the skinned driver: IK arms on the wheel's grip points, feet on the pedals
 tests/assets.test.mjs             CI check, no Blender needed: GLB matches manifest hash, within budget,
                                   origin on the ground, listed in MODEL_FILES, 8 MB total
+tests/packedModels.test.mjs       every model is packed; packing keeps every triangle and number. A file built before 25 Dec 2026:
+                                  node tools/assets/pack.mjs --manifest public/models/<id>.glb
 tests/driverRig.test.mjs          hands within 5 mm of the rim and the figure inside the tub across full lock
 ```
 
@@ -162,10 +167,28 @@ python3 -m venv .venv-assets && .venv-assets/bin/pip install -r tools/assets/req
 ```
 
 `bpy` 5.3.1 needs Python 3.13. The build is deterministic (same spec gives the same GLB hash) and takes about
-3 s per asset; `--preview` adds two Cycles CPU renders in `tools/assets/previews/` (not committed).
+3 s per asset; a figure's check adds 10 to 60 s, most of it for the picture (`--no-sheet` leaves it out); `--preview` adds two Cycles CPU renders in `tools/assets/previews/` (not committed).
 Cycles is used for these previews only; whether it should also bake shading into models is trial C-136
 (`docs/TECHNICAL.md` §6.2).
 Gemini in AI Studio cannot run Blender: it can edit a spec, and the cloud pass rebuilds and commits the GLB.
+
+## The figure check
+
+Every figure of the organic route is checked when it is built, so that a part that code has replaced, or a skirt that tears
+when somebody sits down, stops the build instead of reaching the game (C-163).
+
+| Part | Question | Where |
+|---|---|---|
+| Provenance | Which surface is still the source model's? | `builders/figure_stamp.py` marks the prepared source, `figure_check.py` reads the marks |
+| Poses | Is anything torn, crumpled, inside out, buried or bent wrong, as the game shows it? | `figureCheck/poses.mjs` (one row per figure, posed by the game's own code), `measure.mjs`, limits in `check.mjs` |
+| Picture | Does it look like the source? | `previews/check/<id>.jpg`: source above, poses below, hands, joints and face close up. **Never committed: some are portraits** |
+
+- A part replaced on purpose is named in the spec, `"figureCheck": {"replaced": [{"part", "bones", "why"}]}` (`"lost"` likewise).
+- A fault that waits for its repair is named in `"known": [{"poses", "why"}]`; `why` starts with its row in ISSUES.md. The build
+  then goes on, the figure stays `"passed": false`, and `tests/figureCheck.test.mjs` asks for the row's removal once it is mended.
+- The result is `figureCheck` in `manifest.json`: `passed` for the figure, `ok` and the measured numbers for each pose.
+  The test repeats the poses on every CI run without Blender, so a changed seat or clip is caught too.
+- The check does not judge a face, a colour or a period dress. Look at the picture.
 
 ## Adding an asset
 

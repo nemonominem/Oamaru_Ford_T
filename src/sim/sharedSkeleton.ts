@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { shareIndex } from './render/shadowShape';
 
 /**
- * One THREE.Skeleton for many skinned animals, each on its own stretch of it. three.js keeps a skeleton's bones in a texture, so a
- * figure with a skeleton of its own costs a texture and one that joins here costs none. The street's texture limit is full
- * (tools/visual/refshots.mjs), so every new skinned animal that stands in the street for good joins the traffic's one (oamaruTraffic.ts).
+ * One THREE.Skeleton for many skinned figures (horses, dogs, everybody in the street), each on its own stretch of it. three.js keeps a skeleton's bones in a texture, so a
+ * figure with a skeleton of its own costs a texture and one that joins here costs none (C-164: 259 textures to 100 on Thames Street).
+ * So every new skinned figure that stands in the street for good joins the traffic's one (oamaruTraffic.ts).
  */
 export interface SharedSkeleton {
   skeleton: THREE.Skeleton;
