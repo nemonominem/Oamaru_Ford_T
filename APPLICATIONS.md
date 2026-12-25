@@ -24,6 +24,7 @@ Sections follow the same 11 domains as HISTORY.md. A- IDs are never renumbered.
 |---|---|---|---|---|
 | A-028 | H-045 | Adapt (proposed by Claude 9 Dec 2026; goes ahead unless Gilles objects) | The Cape Wanbrow summit destination becomes the harbour signal station: a small timber signal hut, a flag shed and a tall flagstaff with signal flags; no stone pavilion, shelter or lighthouse. Player-visible names (plaque, minimap, errand, milestone, passenger drop-off) become Cape Wanbrow Signal Station; the view and the climb stay | C-081 (with U-034) |
 | A-029 | H-046 | Reject (unverified name) | No ship named Oamaru: the wharf steamer and the Royal Mail errand use unnamed wording (the Union Company steamer, the coastal steamer) and no name on the hull, until a named 1914 steamer calling at Oamaru is verified | C-080 |
+| A-045 | H-099 | Available | Captain Pike's dress when he is rebuilt: soft peaked cap with a badge, double-breasted jacket with metal buttons, white collar and tie, no belt. He is invented and keeps his white beard | none yet |
 
 ## 3. Railway and tramways
 
@@ -73,6 +74,7 @@ No applications yet.
 | A-009 | H-029, H-032 | Adopt | Soundscape: hooves on macadam, iron tyres on cobbles, bicycle bells, dogs, band music; night-soil cart after dark | C-059 |
 | A-011 | H-029, H-036 | Adopt (gameplay touches Adapt) | Dust and manure: dust clouds behind wheels on dry macadam in summer (it is mostly dried manure); manure dropped by horses on the road; a sweeper with pan and broom by day; a water cart damping the dust in summer (driving behind it leaves wet ruts); mud and ruts in winter. Adapt: dusting pedestrians lowers the Courtesy score and draws remarks; passengers complain of dust | C-063 |
 | A-027 | H-042, H-043, H-026, H-037 | Adapt (requested by Gilles, 6 Dec 2026) | The player chooses the race day (7 real dates, RACE_DAYS.md) and the time of day (Sunrise, Day, Sunset, Night); every effect reads one RaceDay data table. War Day = Mon 17 Aug 1914 troop-train day as recorded, no licence needed; the 5 Aug declaration evening is parked as a later day. Spring days use 1913 dates (before the war) | U-036 |
+| A-046 | H-100, H-101 | Available | Piper Angus's dress when he is rebuilt (cap, dark doublet, McLean of Duart kilt, white sporran, spats); the long plaid as a loose piece of cloth. The whole band, with its drum major, marching on a Saturday night (H-026); talk of the third place at Auckland in January 1914 in people's lines. The tartan of 1914 is not settled: do not name it in the game | none yet |
 
 ## 9. Vehicles and the Ford T
 
