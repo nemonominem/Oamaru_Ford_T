@@ -231,6 +231,9 @@ def _copy_cloth(obj, skirt: Skirt):
     joined = bpy.data.images.load(str(path))
     joined.pack()
     for slot in obj.material_slots:
+        name = slot.material.name  # a material of its own, so that whoever keeps the source keeps its picture too
+        slot.material = slot.material.copy()
+        bpy.data.materials[name].name, slot.material.name = f"{name}-source", name
         for n in slot.material.node_tree.nodes:
             if n.type == "TEX_IMAGE" and n.image == image:
                 n.image = joined

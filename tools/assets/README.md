@@ -112,6 +112,8 @@ input like a photo: it fixes the shape and colours, never the skeleton, clips or
   with a picture gets a strip added on top of it into which the standing skirt is copied, so the print runs on over the lap.
   `seatedFit.cover` is how far above the hip cut it begins (share of the height): the lower edge of the belt. What stands out in front
   on one side only (a flower at the belt) is kept.
+- `hatHand` places the right hand of the clip `sitHoldHat`: the wrist in the figure's own coordinates, where fingers, palm and elbow point;
+  `reach()` in `builders/figure.py` works out the arm. Use it for any hand that must be at a place, rather than angles by eye.
 - `driver.sitsForward` (metres) seats a shorter driver nearer the wheel. Set it by the test: at full lock the elbow must stay bent.
   `lapArms` in the spec poses the arms of `sitLap`. A knee that looks jagged is often a knee
   that goes into the dash: look from the side first.

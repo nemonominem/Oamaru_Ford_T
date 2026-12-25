@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import math
 
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 from . import rig
 from .common import Assembly
@@ -301,8 +301,47 @@ def build(spec: dict):
     return [arm, body_obj, arms_obj]
 
 
+def _frame(a: Vector, b: Vector) -> Matrix:
+    """Columns: a, what of b stands square to it, and their cross product."""
+    a = a.normalized()
+    b = (b - a * b.dot(a)).normalized()
+    return Matrix((a, b, a.cross(b))).transposed()
+
+
+def reach(arm, side: str, wrist, elbow_towards, fingers, palm) -> dict:
+    """The pose of an arm whose wrist is at a place and whose hand lies as told, all in the rest pose's own coordinates (so the
+    trunk may still lean): elbow_towards is the side the elbow points to, fingers and palm are directions."""
+    place = lambda name: rig.b2g(arm.data.bones[f"{name}_{side}"].head_local)
+    shoulder, elbow0, wrist0 = (place(n) for n in ("upperarm", "forearm", "hand"))
+    a, b, to = (elbow0 - shoulder).length, (wrist0 - elbow0).length, Vector(wrist) - shoulder
+    far = min(to.length, a + b - 1e-4)
+    line = to.normalized()
+    out = Vector(elbow_towards)
+    out = (out - line * out.dot(line)).normalized()
+    cos = (a * a + far * far - b * b) / (2 * a * far)
+    elbow = shoulder + line * a * cos + out * a * math.sqrt(1 - cos * cos)
+    upper, fore = elbow - shoulder, shoulder + line * far - elbow
+    fingers, palm = Vector(fingers), Vector(palm)
+    # At rest the hand hangs with its palm to the thigh; an elbow folds forwards.
+    palm0, front = Vector((-1 if side == "L" else 1, 0, 0)), Vector((0, 0, 1))
+    turned = {
+        "upperarm": _frame(upper, fore) @ _frame(elbow0 - shoulder, front).transposed(),
+        # The forearm turns with the hand, half of the way: the rest is taken by the wrist.
+        "forearm": _frame(fore, palm) @ _frame(wrist0 - elbow0, palm0).transposed(),
+        "hand": _frame(fingers, palm) @ _frame(Vector((0, -1, 0)), palm0).transposed(),
+    }
+    straight = _frame(fore, -upper) @ _frame(wrist0 - elbow0, front).transposed()
+    turned["forearm"] = straight.to_quaternion().slerp(turned["forearm"].to_quaternion(), 0.5).to_matrix()
+    pose, parent = {}, Matrix.Identity(3)
+    for name in ("upperarm", "forearm", "hand"):
+        axis, angle = (parent.transposed() @ turned[name]).to_quaternion().to_axis_angle()
+        pose[f"{name}_{side}"] = [(tuple(axis), angle)]
+        parent = turned[name]
+    return pose
+
+
 def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False, gestures: tuple = (),
-              lap: dict | None = None) -> None:
+              lap: dict | None = None, hat: dict | None = None) -> None:
     """The three clips every human figure shares (idle, walk, sit), in the figure skeleton's bone names.
     sy = height / 1.72. stride scales the walk's leg and arm swing (a 1914 ankle-length skirt allows short steps:
     organic specs set it). Used by this builder and by organic.py, so a generated figure moves like the others.
@@ -310,7 +349,8 @@ def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False, gest
     and sitHoldHat (right hand on the hat brim). gestures adds per-character clips by name (GESTURES below:
     sitCheer = seated fists pumping in turn). The game picks the gesture; legs are fitted to the seat in game.
     lap: the arms of sitLap for a figure whose arms and lap are not the usual ones, in degrees for the left side: upperarm and
-    forearm (raised, turned in), roll (palm down, spread along the sleeve) and hand (bent at the wrist)."""
+    forearm (raised, turned in), roll (palm down, spread along the sleeve) and hand (bent at the wrist).
+    hat: where sitHoldHat puts the right hand of a figure with a hat of its own (the arguments of reach())."""
     X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
     D = rig.deg
 
@@ -372,6 +412,9 @@ def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False, gest
         "forearm_R": [(X, D(-130)), (Z, D(-60))],
         "hand_R": [(X, D(-70))],
     }
+
+    if hat:
+        HAT_ARM_R = reach(arm, "R", **hat)
 
     def sit_lap(_ph):
         pose, off = sit(_ph)
