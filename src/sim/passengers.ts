@@ -595,6 +595,7 @@ function rideLineAt(
         'Baa-aa! Mind the breeze on my Merino curls—this petrol contraption is almost brisk!',
         'Baaa! Splendidly steady down the straight—every ewe at the rail will be green with envy!',
         'Maaa! Twenty horsepower of noisy brass, and still not a patch on a brisk paddock of clover!',
+        'Baaa! Let this brass engine roar—I intend to win the finest ribbon at the finish!',
       ];
       return raceSpeedLines[cursor % raceSpeedLines.length];
     }
@@ -652,6 +653,8 @@ function rideLineAt(
         'Maaa! Burgundy touring car on our tail—give her full brass throttle and hold the line!',
         'Baa-aa! Nothing says 1914 sportsmanship like dodging rolling oak casks with a sheep aboard!',
         'Baaa! Dodge those rolling export casks—no ewe should be bowled over before the finish!',
+        'Maaa! Give that stray barrel a wide berth—splinters do nothing for prized wool!',
+        'Baaa! That rival’s radiator is practically sniffing my tail—kindly pull ahead!',
       ],
     };
     const pool = pools[event];
