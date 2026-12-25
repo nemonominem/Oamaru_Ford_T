@@ -95,18 +95,18 @@ export const StartShieldModal: React.FC<StartShieldModalProps> = ({
     >
       <div className="flex max-h-[92vh] w-[min(620px,96vw)] flex-col overflow-hidden rounded-2xl border border-[#D4A656]/40 bg-[#161411] text-[#F4EFE6] shadow-2xl">
         {/* Top Heritage Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-white/10 px-4 pt-4 pb-3.5 sm:px-6 sm:pt-6 sm:pb-5">
+        <div className="flex items-start justify-between gap-3 border-b border-white/10 px-4 pt-4 pb-3.5 sm:px-6 sm:pt-6 sm:pb-5 [@media(max-height:480px)_and_(min-width:640px)]:py-3">
           <div>
             <p className="font-mono-tabular text-[11px] sm:text-xs text-[#E8C073]">
               Version {APP_VERSION} <span aria-hidden="true">·</span> Gilles DEMANEUF &amp; AIStudio
             </p>
             <h1
               id="start-shield-title"
-              className="mt-1 font-display text-2xl font-semibold tracking-tight text-[#F6F1E7] sm:mt-1.5 sm:text-4xl"
+              className="mt-1 font-display text-2xl font-semibold tracking-tight text-[#F6F1E7] sm:mt-1.5 sm:text-4xl [@media(max-height:480px)_and_(min-width:640px)]:text-2xl"
             >
               {showHowToDrive ? 'How to Drive' : 'Oamaru, 1914'}
             </h1>
-            <p className="mt-1 text-xs sm:text-sm text-[#CFC5B4]">
+            <p className="mt-1 text-xs sm:text-sm text-[#CFC5B4] [@media(max-height:480px)_and_(min-width:640px)]:hidden">
               {showHowToDrive
                 ? '1914 Ford Model T controls, cameras & starting sequence'
                 : 'Ford Model T Touring Driving Simulation across the Victorian Whitestone Precinct'}
@@ -194,8 +194,11 @@ export const StartShieldModal: React.FC<StartShieldModalProps> = ({
               always at hand.
             </p>
 
-            <DriverChoice driver={driver} onChange={onDriverChange} />
-            <VehicleChoice vehicle={vehicle} onChange={onVehicleChange} />
+            {/* On a phone held sideways the two questions share a row, so that the three ways to begin stay in sight. */}
+            <div className="space-y-5 [@media(max-height:480px)_and_(min-width:640px)]:grid [@media(max-height:480px)_and_(min-width:640px)]:grid-cols-2 [@media(max-height:480px)_and_(min-width:640px)]:items-end [@media(max-height:480px)_and_(min-width:640px)]:gap-4 [@media(max-height:480px)_and_(min-width:640px)]:space-y-0">
+              <DriverChoice driver={driver} onChange={onDriverChange} />
+              <VehicleChoice vehicle={vehicle} onChange={onVehicleChange} />
+            </div>
 
             <div className="grid gap-3 sm:grid-cols-3">
               <button

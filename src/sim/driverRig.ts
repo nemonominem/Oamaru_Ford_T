@@ -80,17 +80,15 @@ export const GRIP_TUNING = {
  * the cockpit view. Chosen from a CI sweep of recline, hand roll and elbow pole on PR #43's rig (19 Dec); round 2
  * (PR #47) has since set the elbows out and down and eased the hand roll near full lock, which this keeps.
  *
- * The cockpit camera (`SkinnedDriver.eyeInChassis`) belongs half to the figure and half to the car. How far forward it is
- * follows the figure's head (`eyeBehindHead`), so a shorter driver who sits nearer the wheel (`sitsForward`) also looks from
- * nearer. Its height is the car's (`eyeHeight`), the same for everybody: the rail across the windscreen is at 1.375 m, and
- * an eye at the level of a driver of 1.62 m puts that rail exactly on the horizon, over the road he has to read (U-075).
+ * The cockpit eye (`SkinnedDriver.eyeInChassis`) belongs to the car, one place for every driver: that of the eye of a man of
+ * 1.78 m sitting so. A shorter driver sits nearer the wheel (`sitsForward`), but an eye that went with her would bring the
+ * hub inside 55 cm and push the hands out of the view; at her own eye level the rail across the windscreen (1.375 m) would
+ * lie on the horizon, over the road (U-075). Only the nod below follows the figure's own head.
  */
 export const DRIVER_POSTURE = {
   recline: -0.21,
-  /** The cockpit eye, chassis frame: across, up, and behind the head joint. */
-  eyeAcross: -0.23,
-  eyeHeight: 1.4188,
-  eyeBehindHead: 0.074,
+  /** The cockpit eye, chassis frame. */
+  eye: new THREE.Vector3(-0.23, 1.4188, -0.4665),
 };
 
 /**
@@ -657,11 +655,11 @@ export function attachSkinnedDriver(
     setHeadHidden(isCockpit);
   };
 
-  // The resting eye (DRIVER_POSTURE), from the figure at rest with the wheel straight.
+  // The resting eye, and the figure at rest with the wheel straight.
   chassisGroup.updateMatrixWorld(true);
   updatePose(steeringWheel, 0, 0, 0, 0, 0, 0);
   const headAtRest = chassisGroup.worldToLocal(head.getWorldPosition(new THREE.Vector3()));
-  const eyeInChassis = new THREE.Vector3(DRIVER_POSTURE.eyeAcross, DRIVER_POSTURE.eyeHeight, headAtRest.z - DRIVER_POSTURE.eyeBehindHead);
+  const eyeInChassis = DRIVER_POSTURE.eye.clone();
 
   // The figure's own eyes and the base of the neck he nods about, in that same pose.
   const neckBase = chassisGroup.worldToLocal(neck.getWorldPosition(new THREE.Vector3()));

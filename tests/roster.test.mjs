@@ -35,6 +35,7 @@ const skins = (root) => {
   return out;
 };
 
+const CHECKED = JSON.parse(readFileSync('tools/assets/manifest.json', 'utf8')).assets;
 const has = (file, clip) => readGlb(file).animations?.some((a) => a.name === clip);
 const readGlb = (file) => {
   const bytes = readFileSync(file);
@@ -50,6 +51,10 @@ test('U-075 whoever can be chosen is finished: own closing hands, a seat, a stan
     for (const clip of ['grip', 'idle', 'walk', 'sitLap']) assert.ok(has(file, clip), `${row.name}: no clip "${clip}"`);
     assert.ok(existsSync(`public/${row.drives.portrait}`), `${row.name}: no portrait`);
     assert.equal(row.drives.id, row.id);
+    // The figure check (tools/assets, C-163) has looked at this very model at the wheel and found nothing torn or bent wrong.
+    const poses = Object.entries(CHECKED[row.figure.model]?.figureCheck?.poses ?? {}).filter(([name]) => /wheel/.test(name));
+    assert.ok(poses.length >= 3, `${row.name}: not checked at the wheel, straight and at both locks`);
+    for (const [name, pose] of poses) assert.ok(pose.ok, `${row.name}: the figure check fails "${name}"`);
   }
   for (const row of COMPANY) {
     if (row.drives && !row.drives.playable) assert.notEqual(validDriver(row.id), row.id, `${row.name} is not finished`);
