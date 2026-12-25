@@ -11,16 +11,20 @@ const NORTH = Math.PI;
 const SOUTH = 0;
 const WEST = -Math.PI / 2;
 const EAST = Math.PI / 2;
+/** A day on which the planes of Thames Street stand (from 27 June 1914) and are in leaf (from October). */
+const LEAF = 330;
 const VIEWS = [
-  { name: 'thames-south-noon-driver', x: -106, z: 0, yaw: SOUTH, cam: 'cockpit', hour: 13 },
-  { name: 'thames-south-noon-chase', x: -106, z: 0, yaw: SOUTH, cam: 'chase', hour: 13 },
-  { name: 'thames-south-morning-chase', x: -106, z: 10, yaw: SOUTH, cam: 'chase', hour: 9 },
-  { name: 'thames-north-noon-chase', x: -102, z: -60, yaw: NORTH, cam: 'chase', hour: 13 },
+  { name: 'thames-south-noon-driver', x: -106, z: 0, yaw: SOUTH, cam: 'cockpit', hour: 13, day: LEAF },
+  { name: 'thames-south-noon-chase', x: -106, z: 0, yaw: SOUTH, cam: 'chase', hour: 13, day: LEAF },
+  { name: 'thames-south-morning-chase', x: -106, z: 10, yaw: SOUTH, cam: 'chase', hour: 9, day: LEAF },
+  { name: 'thames-north-noon-chase', x: -102, z: -60, yaw: NORTH, cam: 'chase', hour: 13, day: LEAF },
   { name: 'thames-footpath-winter-noon', x: -98, z: 30, yaw: SOUTH + 0.25, cam: 'cockpit', hour: 12, day: 190 },
-  { name: 'thames-autumn-chase', x: -106, z: 0, yaw: SOUTH, cam: 'chase', hour: 13, day: 118 },
+  { name: 'thames-before-planting-chase', x: -106, z: 0, yaw: SOUTH, cam: 'chase', hour: 12, day: 177 },
+  { name: 'thames-planted-chase', x: -106, z: 0, yaw: SOUTH, cam: 'chase', hour: 12, day: 178 },
+  { name: 'cape-plot-autumn-chase', x: -112, z: 126, yaw: SOUTH, cam: 'chase', hour: 13, day: 118 },
   { name: 'thames-winter-chase', x: -106, z: 0, yaw: SOUTH, cam: 'chase', hour: 12, day: 190 },
-  { name: 'thames-evening-chase', x: -102, z: 20, yaw: NORTH, cam: 'chase', hour: 18 },
-  { name: 'thames-cloudy-chase', x: -106, z: 0, yaw: SOUTH, cam: 'chase', hour: 13, weather: 'cloudy' },
+  { name: 'thames-evening-chase', x: -102, z: 20, yaw: NORTH, cam: 'chase', hour: 18, day: LEAF },
+  { name: 'thames-cloudy-chase', x: -106, z: 0, yaw: SOUTH, cam: 'chase', hour: 13, weather: 'cloudy', day: LEAF },
   { name: 'thames-snow-chase', x: -106, z: 0, yaw: SOUTH, cam: 'chase', hour: 13, day: 190, weather: 'snowy' },
   { name: 'harbour-street-chase', x: -60, z: 1.5, yaw: EAST, cam: 'chase', hour: 13 },
   { name: 'itchen-bank-chase', x: -108, z: -92, yaw: WEST, cam: 'chase', hour: 13 },
@@ -28,9 +32,9 @@ const VIEWS = [
   { name: 'cape-plot-climb-chase', x: -112, z: 126, yaw: SOUTH, cam: 'chase', hour: 13 },
   { name: 'cape-plot-summit-driver', x: -96, z: 192, yaw: NORTH, cam: 'cockpit', hour: 13 },
   { name: 'cape-plot-orbit', x: -88, z: 160, yaw: NORTH, cam: 'orbit', hour: 13 },
-  { name: 'thames-verandahs-morning-orbit', x: -98, z: 40, yaw: NORTH, cam: 'orbit', hour: 9 },
-  { name: 'thames-long-morning-driver', x: -106, z: -30, yaw: SOUTH, cam: 'cockpit', hour: 9 },
-  { name: 'thames-long-afternoon-driver', x: -106, z: -30, yaw: SOUTH, cam: 'cockpit', hour: 16 },
+  { name: 'thames-verandahs-morning-orbit', x: -98, z: 40, yaw: NORTH, cam: 'orbit', hour: 9, day: LEAF },
+  { name: 'thames-long-morning-driver', x: -106, z: -30, yaw: SOUTH, cam: 'cockpit', hour: 9, day: LEAF },
+  { name: 'thames-long-afternoon-driver', x: -106, z: -30, yaw: SOUTH, cam: 'cockpit', hour: 16, day: LEAF },
   { name: 'severn-country-chase', x: -150, z: 100, yaw: SOUTH, cam: 'chase', hour: 13 },
   { name: 'severn-winter-chase', x: -150, z: 100, yaw: SOUTH, cam: 'chase', hour: 13, day: 190 },
 ];
@@ -68,9 +72,10 @@ const put = (view) =>
 await page.goto(`${BASE_URL}/?qa=1&render=full`, { waitUntil: 'load' });
 await page.waitForFunction(() => window.__oamaruQa && window.__oamaruQa.loadScenario, null, { timeout: 180_000 });
 const budget = {};
-// TREE_PART=2/3 draws the second third of the views.
+// TREE_PART=2/3 draws the second third of the views; TREE_ONLY=name,name only those.
 const [part, parts] = (process.env.TREE_PART ?? '1/1').split('/').map(Number);
-for (const v of VIEWS.filter((_, i) => i % parts === part - 1)) {
+const only = process.env.TREE_ONLY?.split(',');
+for (const v of VIEWS.filter((q, i) => (only ? only.includes(q.name) : i % parts === part - 1))) {
   if (!(await put(v))) errors.push(`${v.name}: loadScenario refused the view state`);
   await page.waitForTimeout(4000);
   await shot(v.name);

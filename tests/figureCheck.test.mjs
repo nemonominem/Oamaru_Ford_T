@@ -31,8 +31,8 @@ test('the measures find a hole, a pulled seam, a crumpled face and a knee that b
   assert.deepEqual([looks(sound).crumpled.cm2, pulledSkin(sound).m, foldedFaces(sound).size], [0, 0, 0]);
   assert.ok(looks(box({ without: [3] })).inside.cm2 > 300, 'a box without its lid shows its inside');
   assert.ok(Math.abs(pulledSkin(box({ move: ([x, y, z]) => [x, y > 0.1 ? y + 0.3 : y, z] })).m - 0.3) < 0.02);
-  const dented = box({ move: ([x, y, z]) => (x && y && z ? [-0.15, -0.15, -0.15] : [x, y, z]) });
-  assert.ok(foldedFaces(dented).size > 0, 'a corner pushed through the box folds its faces');
+  const doubled = box({ move: ([x, y, z]) => (!x && y && z ? [0.18, 0.21, 0.02] : [x, y, z]) });
+  assert.ok(foldedFaces(doubled).size > 0, 'a lid with one corner turned over to the other lies double');
   const knee = { bones: ['a', 'b', 'c'], folds: 1 };
   const leg = (z) => jointAngles({ a: [0, 1, 0], b: [0, 0.5, 0], c: [0, 0.1, z] }, { knee }).knee;
   assert.ok(leg(-0.4) > 40 && leg(0.4) < -40);

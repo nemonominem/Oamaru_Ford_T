@@ -77,7 +77,8 @@ export function onTheRails(makeWorld, { yaw, off, dir, controls, secs = 60 }) {
 }
 
 /** `trains`: one every 45 s, first at 12 s, so the field queues at the crossings; a rammer then rams all through. */
-export async function raceStart(makeWorld, player, seed, secs = 45, trains = false) {
+export async function raceStart(makeWorld, player, seed, secs = 45, trains = false, dayOfYear = ENV.dayOfYear) {
+  const env = { ...ENV, dayOfYear };
   return withTraffic((traffic) => {
     const world = makeWorld();
     const railway = createRailway();
@@ -153,7 +154,7 @@ export async function raceStart(makeWorld, player, seed, secs = 45, trains = fal
         strikeActor: traffic.notifyActorCollision,
         onLivingHit: () => (seen.livingHits += 1),
       }, (mover) => {
-        stepVehiclePhysics(car, c, 'standard', ENV, DT, 'race', holding, mover);
+        stepVehiclePhysics(car, c, 'standard', env, DT, 'race', holding, mover);
         if (!trains) return;
         railway.step(DT, { hour: 12, weekday: 'Sunday', car });
         railway.vehicles().forEach((v, k) => mainLine[k] && Object.assign(mainLine[k], asObstacle(v)));

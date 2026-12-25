@@ -18,7 +18,7 @@
 import type { Collider, ColliderDesc, RigidBody, World } from '@dimforge/rapier3d-compat';
 import { aabbFootprint, carPenetration, MODEL_T_FOOTPRINT, type BoxShape } from '../carFootprint';
 import type { DynamicObstacle } from '../oamaruTraffic';
-import { getAllPropColliders } from '../propColliders';
+import { getStandingPropColliders, type PropCollider } from '../propColliders';
 import { TRACTION_BRAKE_TABLE } from '../physics';
 import { getActiveWorldColliders, getRenderedGroundHeight, WORLD_EDGE } from '../terrain';
 import { isLivingActor, type TrafficContactHooks } from '../trafficContacts';
@@ -209,10 +209,10 @@ export function createRapierWorld(): RapierContactWorld {
     met.set(c.handle, { kind: 'fixed', label: 'World edge' });
   }
 
-  // --- Walls and posts, rebuilt when the mode changes or the built world has added its own posts ---
+  // --- Walls and posts, rebuilt when the mode changes, the built world has added its own posts, or a day changes what stands ---
   let fixed: Collider[] = [];
   let fixedMode: TrialMode | null = null;
-  let fixedPosts = -1;
+  let fixedPosts: readonly PropCollider[] | null = null;
   const buildFixed = (mode: TrialMode): void => {
     for (const c of fixed) {
       met.delete(c.handle);
@@ -230,13 +230,13 @@ export function createRapierWorld(): RapierContactWorld {
           .setTranslation((b.minX + b.maxX) / 2, 0, (b.minZ + b.maxZ) / 2),
         b.label ?? 'World collider'
       );
-    const posts = getAllPropColliders();
+    const posts = getStandingPropColliders();
     for (const p of posts) {
       if (isLoosePlace(p)) continue; // a loose body stands there instead
       put(lib.ColliderDesc.cylinder(WALL_HALF_H, p.radius).setTranslation(p.x, 0, p.z), p.label ?? 'Street post');
     }
     fixedMode = mode;
-    fixedPosts = posts.length;
+    fixedPosts = posts;
   };
 
   /** The same walls and posts as buildFixed(), by the car's own footprint. */
@@ -246,7 +246,7 @@ export function createRapierWorld(): RapierContactWorld {
       if (at.x < b.minX - 2.5 || at.x > b.maxX + 2.5 || at.z < b.minZ - 2.5 || at.z > b.maxZ + 2.5) continue;
       deepest = Math.max(deepest, carPenetration(at, aabbFootprint(b.minX, b.maxX, b.minZ, b.maxZ)).depth);
     }
-    for (const p of getAllPropColliders()) {
+    for (const p of getStandingPropColliders()) {
       if (Math.abs(p.x - at.x) > 2.5 + p.radius || Math.abs(p.z - at.z) > 2.5 + p.radius || isLoosePlace(p)) continue;
       deepest = Math.max(deepest, carPenetration(at, { kind: 'circle', x: p.x, z: p.z, r: p.radius }).depth);
     }
@@ -387,7 +387,7 @@ export function createRapierWorld(): RapierContactWorld {
   const hit: StaticHit = { touched: false, label: '', speedLostMps: 0 };
 
   const moveCar = (state: VehicleState, startYaw: number, dt: number, mode: TrialMode): StaticHit => {
-    if (fixedMode !== mode || fixedPosts !== getAllPropColliders().length) buildFixed(mode);
+    if (fixedMode !== mode || fixedPosts !== getStandingPropColliders()) buildFixed(mode);
     world.timestep = dt;
     const planY = getRenderedGroundHeight(state.x, state.z) + BODY_LOW + BODY_HALF_H;
 

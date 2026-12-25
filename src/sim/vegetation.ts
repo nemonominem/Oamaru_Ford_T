@@ -2,7 +2,7 @@
  * Trees, shrubs and the shade they throw, as data (docs/TECHNICAL.md §4.5). The tables and the rules on them:
  *
  *   PLANT_KINDS     what a kind of plant is: its pictures by season, its height, its crown, what a source supports.
- *   STREET_TREES    the young trees in white guards, one row a tree.
+ *   STREET_TREES    the young trees in white guards, one row a tree, each with the day it was planted: before it, nothing stands there.
  *   PLANTED_PLOTS   fenced ground planted up: where, by whom, with what, how close.
  *   SINGLE_TREES    trees standing by themselves, and SHELTER_BELTS, the two rows a train goes behind.
  *
@@ -11,8 +11,8 @@
  * tools/assets/foliage/build_atlas.py. Sources are in HISTORY.md (H-068, H-088 to H-091).
  *
  * Rules, held by tests/vegetation.test.mjs: nothing stands in a road, on a railway, in water, in a building or on a
- * footpath, the guarded street trees excepted; a street the sources show or leave bare has no street tree; leaf follows
- * the calendar; shade lies on the ground, away from the sun, and not where the shadow map already throws a real shadow.
+ * footpath, the guarded street trees excepted; a street the sources show or leave bare has no street tree; leaf and
+ * planting follow the calendar (leafState(), stands()); shade lies on the ground, away from the sun, and not where the shadow map already throws a real shadow.
  *
  * Plain numbers: no DOM, no three.js, no import of terrain.ts (which imports this).
  */
@@ -146,6 +146,13 @@ export interface Plant {
   wide: number;
   /** Plants near each other, drawn as one piece and left out as one when out of view. */
   site: string;
+  /** Planted in the course of 1914, on this day of the year. Left out: there all year. */
+  plantedDay?: number;
+}
+
+/** Whether a thing of the tables is there on a day of 1914: the one rule for what is drawn, what throws shade and what is solid. */
+export function stands(thing: { plantedDay?: number }, dayOfYear: number): boolean {
+  return thing.plantedDay === undefined || dayOfYear >= thing.plantedDay;
 }
 
 /** Small fixed differences from place to place, 0 to 1: the same every time. */
@@ -171,21 +178,29 @@ const between = ([lo, hi]: readonly [number, number], t: number) => lo + (hi - l
  * of the corner at the north end, where every cart and race car turns, and none stands under a shop's verandah (shopfrontPlan.ts).
  * Harbour Street had such trees in the game until 25 Dec 2026: no source shows a tree there.
  */
+/**
+ * Sat 27 June 1914, the day after the Borough Council kept its decision to plant by a majority of one (H-068). Sourced: planting had
+ * begun without leave, "had not, however, proceeded far" when the Mayor stopped it in the week before, and two lines stood by 23 July.
+ * Assumed: that the whole avenue stands from that one morning. No source read gives the days of planting, and the few trees that were in
+ * before the vote are left out. Gilles, 25 Dec 2026: "Only from June 1914".
+ */
+export const THAMES_STREET_PLANTED_DAY = 178;
 const GUARD_WEST_X = -112.1;
 const GUARD_EAST_X = -95.9;
-const GUARD_ROWS: readonly { site: string; west: readonly number[]; east: readonly number[] }[] = [
-  { site: 'thames-north', west: [-116, -94, -84], east: [-116, -94, -84] },
-  { site: 'thames-post-office', west: [-56, -42, -28, -14], east: [-56, -42] },
-  { site: 'thames-south', west: [16, 28.5, 44, 58, 73, 86], east: [16, 30, 45, 55, 65.5, 86] },
+const GUARD_ROWS: readonly { site: string; plantedDay: number; west: readonly number[]; east: readonly number[] }[] = [
+  { site: 'thames-north', plantedDay: THAMES_STREET_PLANTED_DAY, west: [-116, -94, -84], east: [-116, -94, -84] },
+  { site: 'thames-post-office', plantedDay: THAMES_STREET_PLANTED_DAY, west: [-56, -42, -28, -14], east: [-56, -42] },
+  { site: 'thames-south', plantedDay: THAMES_STREET_PLANTED_DAY, west: [16, 28.5, 44, 58, 73, 86], east: [16, 30, 45, 55, 65.5, 86] },
 ];
 export interface StreetTree {
   x: number;
   z: number;
   site: string;
+  plantedDay: number;
 }
-export const STREET_TREES: readonly StreetTree[] = GUARD_ROWS.flatMap(({ site, west, east }) => [
-  ...west.map((z) => ({ x: GUARD_WEST_X, z, site })),
-  ...east.map((z) => ({ x: GUARD_EAST_X, z, site })),
+export const STREET_TREES: readonly StreetTree[] = GUARD_ROWS.flatMap(({ site, plantedDay, west, east }) => [
+  ...west.map((z) => ({ x: GUARD_WEST_X, z, site, plantedDay })),
+  ...east.map((z) => ({ x: GUARD_EAST_X, z, site, plantedDay })),
 ]);
 /** The guard: four battens that lean in towards the top, with rails between (H-068). Metres. */
 export const TREE_GUARD = { baseHalf: 0.34, topHalf: 0.22, heightM: 1.75, battenM: 0.06, railsAt: [0.62, 1.55], railM: 0.07, radius: 0.53 } as const;
@@ -299,7 +314,7 @@ export function allPlants(): readonly Plant[] {
   const rand = chance(1914);
   const at = (kind: PlantKindId, x: number, z: number, site: string): Omit<Plant, 'wide'> => ({ kind, x, z, site, heightM: between(PLANT_KINDS[kind].heightM, rand()) });
   cached = [
-    ...STREET_TREES.map((t) => at('young-plane', t.x, t.z, t.site)),
+    ...STREET_TREES.map((t) => ({ ...at('young-plane', t.x, t.z, t.site), plantedDay: t.plantedDay })),
     ...PLANTED_PLOTS.flatMap(plotPlants),
     ...SINGLE_TREES.map((t) => at(t.kind, t.x, t.z, t.z > 80 ? (t.x < 0 && t.x > -100 ? 'cape-singles' : t.x > 0 ? 'cape-east' : 'severn-south') : t.x < -160 ? 'severn-north' : 'north')),
     ...SHELTER_BELTS.flatMap((b) => b.places.map(([x, z]) => at('macrocarpa', x, z, b.site))),
