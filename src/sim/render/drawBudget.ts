@@ -62,7 +62,7 @@ export const DRAW_RULES = {
    * these two have faces people know. A corner whose surface faces one unit another way counts as `normalMetres` of error, or round sleeves
    * lose their shading. `fittingErrorM`: the steering wheel, 3,900 triangles near. The chase camera is 6 m and more away, the driver's and bonnet views under 2 m.
    */
-  riders: { fromM: 4.5, errorM: { head: 0.0065, body: 0.007, hands: 0.009, legs: 0.05 }, normalMetres: 0.01, fittingErrorM: 0.002 },
+  riders: { fromM: 4.5, errorM: { head: 0.003, body: 0.005, hands: 0.007, legs: 0.05 }, normalMetres: 0.01, fittingErrorM: 0.001 },
   /**
    * From `fromM` on, an actor behind a building is not drawn. Nearer than that its shadow could still fall into view round the corner: the
    * shadow map follows the car and ends about 60 m from it. `marginM` is added to the actor on every side for arms, tails and a stagger.
