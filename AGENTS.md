@@ -116,3 +116,12 @@ Each `.md` file has one clear responsibility. Keep them synchronized whenever fe
 - `npm run dev` — Start local dev server on port `3000`.
 - `npm run lint` — TypeScript check (`tsc --noEmit`); must pass with zero errors before finishing any code edit.
 - `npm run build` — Production Vite bundle check (`vite build`); run alongside `npm run lint` after code changes.
+
+---
+
+## 5. Branches and Worktrees
+
+- One branch per pull request, cut from `main`; no branch on top of another for more than a day. The head branch goes when the pull request merges.
+- Trial, probe and baseline branches are deleted before the session ends. No unmerged branch without an open pull request outlives 48 hours.
+- Remove every worktree you add. A session that pushed a branch runs `scripts/branch_hygiene.py` (branch `qa`) before it ends.
+- Gemini makes no branches: AI Studio pushes to `main` only.

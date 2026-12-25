@@ -251,11 +251,11 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Lady',
-      text: 'Mercy me! That motorcar’s tail swung out wide enough to sweep my parasol!',
+      text: 'Mercy me! That motorcar slid wide enough to sweep my parasol!',
     },
     {
       role: 'Newsboy',
-      text: 'Cor! That motorcar’s tail swung so wide I nearly lost my stack of papers!',
+      text: 'Cor! That motorcar slid so wide I nearly lost my stack of papers!',
     },
   ],
   offroad: [
@@ -289,11 +289,11 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Dockworker',
-      text: 'Steady on, driver! Mind that soft mud—you’ll be hauling those tyres out with a rope!',
+      text: 'Steady on, driver! One soft patch and you’ll be hauling those tyres out with a rope!',
     },
     {
       role: 'Constable',
-      text: 'Kindly steer off that grass verge, sir—my boots are not here to push you out of the mud!',
+      text: 'Kindly steer back to the road, sir—my boots are not here to push you out of a bog!',
     },
   ],
   hornSpam: [
@@ -467,7 +467,7 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Gentleman',
-      text: 'Shameful conduct, sir! Every ratepayer who glimpsed your headlamps won’t soon forget that poor kiwi!',
+      text: 'Shameful conduct, sir! Oamaru will not soon forget what those headlamps were chasing!',
     },
   ],
   kiwiGrudgeRemembered: [
