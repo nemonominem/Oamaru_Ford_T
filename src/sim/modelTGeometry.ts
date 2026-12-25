@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { STEERING_MOUNT, STEERING_WHEEL, buildSteeringWheel, columnAxis, wheelCentre } from './steeringWheel';
 import { KiwiDriverRig, createCharacterPool } from './characterModels';
 import { loadModel, type LoadedModel } from './assetModels';
-import { seatPerson } from './carSeats';
+import { seatIn, seatPerson } from './carSeats';
 import type { PersonFigure } from './roster';
 import { adoptSkinnedDriver, splitHead } from './driverRig';
 import { settleShape } from './seatedShape';
@@ -24,6 +24,13 @@ export type ModelTInstrumentKey =
 export interface ModelTRig {
   root: THREE.Group;
   chassisGroup: THREE.Group;
+  bodyGroup: THREE.Group;
+  /** Frame of the driver's place: its origin is the chassis origin in the Ford, `cab` of the vehicle's row in another. */
+  cab: THREE.Group;
+  /** The Ford's rim, tyre and spokes on each wheel, inside its spin group. */
+  wheelDress: THREE.Group[];
+  /** Reflector, beam and light of each head lamp, the right one first; their place is the Ford's lamp. */
+  headBeams: [THREE.Group, THREE.Group];
   wheelHubs: [THREE.Group, THREE.Group, THREE.Group, THREE.Group]; // FL, FR, RL, RR
   wheelSpinGroups: [THREE.Group, THREE.Group, THREE.Group, THREE.Group];
   frontKnuckles: [THREE.Group, THREE.Group]; // FL, FR steering pivots
@@ -110,6 +117,13 @@ export function buildFordModelT(
   root.name = 'model-t';
   const chassisGroup = new THREE.Group();
   root.add(chassisGroup);
+  /** The Ford's own sheet metal, wood, leather and canvas: what another vehicle's body takes the place of (vehicles/vehicleRig.ts). */
+  const bodyGroup = new THREE.Group();
+  bodyGroup.name = 'model-t-body';
+  /** The driver's place: wheel, levers, pedals and whoever sits in front. Every vehicle has this one, put where its row says. */
+  const cab = new THREE.Group();
+  cab.name = 'cab';
+  chassisGroup.add(bodyGroup, cab);
 
   // Materials — 1914 Henry Ford black enamel, polished brass, hickory wood, leather, rubber
   const blackPaint = track(
@@ -238,22 +252,22 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   const leftRail = new THREE.Mesh(railGeo, chassisSteel);
   leftRail.position.set(0.34, 0.42, 0.02);
   leftRail.castShadow = true;
-  chassisGroup.add(leftRail);
+  bodyGroup.add(leftRail);
 
   const rightRail = new THREE.Mesh(railGeo, chassisSteel);
   rightRail.position.set(-0.34, 0.42, 0.02);
   rightRail.castShadow = true;
-  chassisGroup.add(rightRail);
+  bodyGroup.add(rightRail);
 
   // Transverse semi-elliptic front & rear leaf springs
   const springGeo = track(new THREE.BoxGeometry(1.12, 0.055, 0.06));
   const frontSpring = new THREE.Mesh(springGeo, chassisSteel);
   frontSpring.position.set(0, 0.43, 1.27);
-  chassisGroup.add(frontSpring);
+  bodyGroup.add(frontSpring);
 
   const rearSpring = new THREE.Mesh(springGeo, chassisSteel);
   rearSpring.position.set(0, 0.46, -1.27);
-  chassisGroup.add(rearSpring);
+  bodyGroup.add(rearSpring);
 
   // Front & Rear Solid Axles (parented to root so they track wheel hub travel accurately)
   const axleGeo = track(new THREE.CylinderGeometry(0.024, 0.024, 1.40, 12));
@@ -287,7 +301,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   const radiatorShell = new THREE.Mesh(radGeo, polishedBrass);
   radiatorShell.position.set(0, shellSpec.baseY, shellSpec.z);
   radiatorShell.castShadow = true;
-  chassisGroup.add(radiatorShell);
+  bodyGroup.add(radiatorShell);
 
   // Radiator dark honeycomb core cleanly recessed inside the hollow brass bezel
   const coreMesh = new THREE.Mesh(
@@ -302,7 +316,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
     )
   );
   coreMesh.position.set(0, 0.76, 1.325);
-  chassisGroup.add(coreMesh);
+  bodyGroup.add(coreMesh);
 
   // 4-blade brass cooling fan visible behind the front honeycomb grille aperture
   const coolingFan = new THREE.Group();
@@ -320,7 +334,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
     arm.add(blade);
     coolingFan.add(arm);
   }
-  chassisGroup.add(coolingFan);
+  bodyGroup.add(coolingFan);
 
   // Radiator filler neck and cap (C-131 G21). 1913-16 stock cap: solid brass, low fin (parts catalogue T-3926-B,
   // secondary source; HISTORY row unverified until a dated 1914 photo). All period caps screw onto a 2 in (50.8 mm)
@@ -331,13 +345,13 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   // The neck stands on the shell's crown (bevel included): 25 mm above PANELS.radiatorShell.crownY.
   const neckY = shellSpec.crownY + shellSpec.bevel + 0.01;
   radNeck.position.set(0, neckY, 1.32);
-  chassisGroup.add(radNeck);
+  bodyGroup.add(radNeck);
   const neckRivetGeo = track(new THREE.SphereGeometry(0.0035, 6, 4));
   for (let r = 0; r < 3; r++) {
     const a = (r * Math.PI * 2) / 3 + Math.PI / 6;
     const rivet = new THREE.Mesh(neckRivetGeo, polishedBrass);
     rivet.position.set(Math.sin(a) * 0.0266, neckY - 0.019, 1.32 + Math.cos(a) * 0.0266);
-    chassisGroup.add(rivet);
+    bodyGroup.add(rivet);
   }
   const radCap = new THREE.Group();
   radCap.name = 'radiator-cap-low-fin';
@@ -373,13 +387,13 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
     fin.add(finMesh);
     radCap.add(fin);
   }
-  chassisGroup.add(radCap);
+  bodyGroup.add(radCap);
 
   // Hand Crank & Bearing Bracket under front radiator
   const crankBearing = new THREE.Mesh(track(new THREE.CylinderGeometry(0.028, 0.028, 0.08, 10)), chassisSteel);
   crankBearing.rotation.x = Math.PI / 2;
   crankBearing.position.set(0, 0.43, 1.32);
-  chassisGroup.add(crankBearing);
+  bodyGroup.add(crankBearing);
 
   const handCrank = new THREE.Group();
   handCrank.position.set(0, 0.43, 1.40);
@@ -403,7 +417,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   Object.assign(bonnetPaint, PANEL_PAINT.bonnet);
   Object.assign(fenderPaint, PANEL_PAINT.mudguards);
   const panels = buildTouringPanels({ bonnet: bonnetPaint, mudguards: fenderPaint }, track);
-  chassisGroup.add(panels.bonnet, panels.mudguards);
+  bodyGroup.add(panels.bonnet, panels.mudguards);
 
   // Wooden Dashboard (the firewall) + Brass Edge + Ignition Coil Box + Speedometer (visible in Cockpit View).
   // C-131 G2: the black cowl box is gone. The flat wooden dash is the full width of the body and reaches the hood
@@ -411,20 +425,20 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   const dashBoard = new THREE.Mesh(track(new THREE.BoxGeometry(1.04, 0.6, 0.04)), hickoryWood);
   dashBoard.position.set(0, 0.80, 0.17);
   dashBoard.castShadow = true;
-  chassisGroup.add(dashBoard);
+  bodyGroup.add(dashBoard);
   const dashEdgeTop = new THREE.Mesh(track(new THREE.BoxGeometry(1.06, 0.012, 0.046)), polishedBrass);
   dashEdgeTop.position.set(0, 1.106, 0.17);
-  chassisGroup.add(dashEdgeTop);
+  bodyGroup.add(dashEdgeTop);
   const dashEdgeSideGeo = track(new THREE.BoxGeometry(0.012, 0.6, 0.046));
   [-0.526, 0.526].forEach((ex) => {
     const edge = new THREE.Mesh(dashEdgeSideGeo, polishedBrass);
     edge.position.set(ex, 0.80, 0.17);
-    chassisGroup.add(edge);
+    bodyGroup.add(edge);
   });
 
   const coilBox = new THREE.Mesh(track(new THREE.BoxGeometry(0.24, 0.18, 0.10)), hickoryWood);
   coilBox.position.set(0.14, 0.85, 0.13);
-  chassisGroup.add(coilBox);
+  bodyGroup.add(coilBox);
 
   const switchPlate = new THREE.Mesh(
     track(new THREE.BoxGeometry(0.08, 0.09, 0.02)),
@@ -436,7 +450,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
     instrumentHighlightMats.ignition
   );
   switchKey.position.set(0.14, 0.85, 0.062);
-  chassisGroup.add(switchPlate, switchKey);
+  bodyGroup.add(switchPlate, switchKey);
 
   // Brass Stewart-Warner 1914 Speedometer on Dashboard facing Cockpit Driver (-Z)
   const dialCanvas = document.createElement('canvas');
@@ -491,7 +505,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   );
   needleBlade.position.set(0, 0.018, 0);
   speedometerNeedle.add(needleBlade);
-  chassisGroup.add(speedoBezel, speedoFace, speedometerNeedle);
+  bodyGroup.add(speedoBezel, speedoFace, speedometerNeedle);
 
   // C-131 G5: no ammeter on a 1914 Touring (magneto ignition, no battery; F-11). The rig keeps a detached needle
   // group so callers need no change; it is never added to the car.
@@ -501,7 +515,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   const floorPan = new THREE.Mesh(track(new THREE.BoxGeometry(0.96, 0.06, 1.65)), chassisSteel);
   floorPan.position.set(0, 0.47, -0.52);
   floorPan.castShadow = true;
-  chassisGroup.add(floorPan);
+  bodyGroup.add(floorPan);
 
   // C-131 G1: the sides run from the dash's rear face (z 0.15) to the rounded rear quarters (z -1.30). Same x and
   // y as before, so the seat-audit envelope (x +-0.46 to 0.52, floor 0.50) is unchanged.
@@ -509,17 +523,17 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   const leftSide = new THREE.Mesh(sidePanelGeo, blackPaint);
   leftSide.position.set(0.49, 0.74, -0.575);
   leftSide.castShadow = true;
-  chassisGroup.add(leftSide);
+  bodyGroup.add(leftSide);
 
   const rightSide = new THREE.Mesh(sidePanelGeo, blackPaint);
   rightSide.position.set(-0.49, 0.74, -0.575);
   rightSide.castShadow = true;
-  chassisGroup.add(rightSide);
+  bodyGroup.add(rightSide);
 
   const rearPanel = new THREE.Mesh(track(new THREE.BoxGeometry(0.88, 0.56, 0.08)), blackPaint);
   rearPanel.position.set(0, 0.77, -1.34);
   rearPanel.castShadow = true;
-  chassisGroup.add(rearPanel);
+  bodyGroup.add(rearPanel);
 
   // Shaped rear quarters: a quarter round at each back corner joins the side to the back panel.
   ([
@@ -532,7 +546,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
     );
     quarter.position.set(qx, 0.74, -1.30);
     quarter.castShadow = true;
-    chassisGroup.add(quarter);
+    bodyGroup.add(quarter);
   });
 
   // Inset doors (front and rear, both sides): a dark seam with rounded bottom corners, open at the top where the
@@ -558,31 +572,31 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
     [0.521, -0.521].forEach((sx) => {
       const seam = new THREE.Mesh(seamGeo, doorSeamMat);
       seam.position.x = sx;
-      chassisGroup.add(seam);
+      bodyGroup.add(seam);
       const handle = new THREE.Mesh(doorHandleGeo, polishedBrass);
       handle.position.set(sx + Math.sign(sx) * 0.006, 0.92, zBack + 0.06);
-      chassisGroup.add(handle);
+      bodyGroup.add(handle);
     });
   });
 
   // Tufted Leather Front & Rear Bench Seats
   const frontSeatCushion = new THREE.Mesh(track(new THREE.BoxGeometry(0.88, 0.16, 0.44)), tuftedLeather);
   frontSeatCushion.position.set(0, 0.62, -0.28);
-  chassisGroup.add(frontSeatCushion);
+  bodyGroup.add(frontSeatCushion);
 
   const frontSeatBack = new THREE.Mesh(track(new THREE.BoxGeometry(0.92, 0.42, 0.14)), tuftedLeather);
   frontSeatBack.position.set(0, 0.85, -0.52);
   frontSeatBack.rotation.x = -0.14;
-  chassisGroup.add(frontSeatBack);
+  bodyGroup.add(frontSeatBack);
 
   const rearSeatCushion = new THREE.Mesh(track(new THREE.BoxGeometry(0.92, 0.16, 0.46)), tuftedLeather);
   rearSeatCushion.position.set(0, 0.63, -1.04);
-  chassisGroup.add(rearSeatCushion);
+  bodyGroup.add(rearSeatCushion);
 
   const rearSeatBack = new THREE.Mesh(track(new THREE.BoxGeometry(0.96, 0.46, 0.14)), tuftedLeather);
   rearSeatBack.position.set(0, 0.89, -1.27);
   rearSeatBack.rotation.x = -0.15;
-  chassisGroup.add(rearSeatBack);
+  bodyGroup.add(rearSeatBack);
 
   // 4. Windshield. C-131 G2: it stands on the dash (z 0.21), its bottom just above the hood crown.
   // C-131 G7 (qa research/model-t-1914-2026-12-18 F-9; Gilles chose the accurate 1914 screen, 18 Dec): black frame,
@@ -620,7 +634,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   const wsLowerBottom = new THREE.Mesh(track(new THREE.BoxGeometry(0.88, 0.022, 0.018)), wsFrameMat);
   wsLowerBottom.position.set(0, -WS_LOWER_H, 0);
   wsLower.add(wsLowerGlass, wsLowerL, wsLowerR, wsLowerBottom);
-  chassisGroup.add(wsFrameLeft, wsFrameRight, wsFrameTop, wsFrameMid, wsGlass, wsLower);
+  bodyGroup.add(wsFrameLeft, wsFrameRight, wsFrameTop, wsFrameMid, wsGlass, wsLower);
 
   // C-131 G6: no wiper (not standard equipment in 1914, F-9). Detached group kept for the rig; never added.
   const wiperPivot = new THREE.Group();
@@ -629,12 +643,12 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   const canopyRoof = new THREE.Mesh(track(new THREE.BoxGeometry(1.02, 0.05, 1.66)), canvasTopMat);
   canopyRoof.position.set(0, 1.72, -0.56);
   canopyRoof.castShadow = true;
-  chassisGroup.add(canopyRoof);
+  bodyGroup.add(canopyRoof);
 
   // Rear canvas curtain with small oval mica window
   const rearCurtain = new THREE.Mesh(track(new THREE.BoxGeometry(0.98, 0.68, 0.03)), canvasTopMat);
   rearCurtain.position.set(0, 1.38, -1.36);
-  chassisGroup.add(rearCurtain);
+  bodyGroup.add(rearCurtain);
 
   const supportBowGeo = track(new THREE.CylinderGeometry(0.014, 0.014, 0.72, 8));
   const bowCoords: [number, number, number][] = [
@@ -647,7 +661,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   bowCoords.forEach(([bx, by, bz]) => {
     const bow = new THREE.Mesh(supportBowGeo, chassisSteel);
     bow.position.set(bx, by, bz);
-    chassisGroup.add(bow);
+    bodyGroup.add(bow);
     topUpParts.push(bow);
   });
 
@@ -677,7 +691,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
     iron.rotation.x = 0.5;
     foldedTop.add(iron);
   });
-  chassisGroup.add(foldedTop);
+  bodyGroup.add(foldedTop);
   const setTopUp = (up: boolean) => {
     for (let i = 0; i < topUpParts.length; i++) topUpParts[i].visible = up;
     foldedTop.visible = !up;
@@ -688,7 +702,8 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
 
   // 7. Gas and kerosene lamps, generator, Ford script and running boards (C-131 G8, G10, G11)
   const fittings = buildTouringFittings({ brass: polishedBrass, glass: glassMat, boards: fenderPaint }, track);
-  chassisGroup.add(fittings.group);
+  bodyGroup.add(fittings.group);
+  chassisGroup.add(...fittings.headBeams);
   const { headlights, headlightBulbs, headlightCones } = fittings;
 
   // C-131 G9 (findings F-10, Gilles's reference photo): brass bulb horn on the driver's (right, -X) side, its tube
@@ -711,7 +726,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   const hornBracket = new THREE.Mesh(track(new THREE.BoxGeometry(0.03, 0.05, 0.012)), polishedBrass);
   hornBracket.position.set(0.02, 0.02, 0.17);
   hornGroup.add(hornTube, hornBell, hornBulb, hornBracket);
-  chassisGroup.add(hornGroup);
+  bodyGroup.add(hornGroup);
 
   // 8. Right-Hand Drive (NZ) Steering Column, Pedals & Handbrake Lever
   // 1914: wooden rim and iron spider both painted black, black column tube; only the spark and throttle levers are
@@ -727,7 +742,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   );
   column.position.copy(STEERING_MOUNT.columnFoot).addScaledVector(steerAxis, columnLen / 2);
   column.rotation.x = -STEERING_MOUNT.tilt;
-  chassisGroup.add(column);
+  cab.add(column);
 
   const steeringWheel = new THREE.Group();
   steeringWheel.name = 'steering-wheel';
@@ -736,7 +751,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   const riders = createRiderTiers();
   buildSteeringWheel(steeringWheel, { rim: blackRim, spider: blackEnamel, nut: blackEnamel }, track);
   riders.addFitting(steeringWheel);
-  chassisGroup.add(steeringWheel);
+  cab.add(steeringWheel);
 
   // Steering Column Quadrant + Spark Advance (Left/+X) & Hand Throttle (Right/-X) Levers. C-131 G16 (Gilles's
   // reference, qa PENDING P-19): a small dark notched sector tucked under the hub, and two flat black levers with
@@ -788,7 +803,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   throttleLeverPivot.add(throttleRod, throttleKnob);
 
   quadrantGroup.add(sparkLeverPivot, throttleLeverPivot);
-  chassisGroup.add(quadrantGroup);
+  cab.add(quadrantGroup);
 
   // 3 Floor Pedals (C = Low, R = Reverse, B = Brake)
   const pedalGeo = track(new THREE.BoxGeometry(0.06, 0.14, 0.025));
@@ -801,7 +816,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   const pedalBrake = new THREE.Mesh(pedalGeo, instrumentHighlightMats.pedals);
   pedalBrake.position.set(-0.32, 0.56, 0.06);
   pedalBrake.rotation.x = -0.35;
-  chassisGroup.add(pedalLow, pedalReverse, pedalBrake);
+  cab.add(pedalLow, pedalReverse, pedalBrake);
   // C-131 G14 (qa PENDING P-19, Gilles's TFLclassics floor frame): each pad sits on an arm that rises through a slot
   // in a black floor plate; three cross ribs on the pad face. Arms and ribs are children, so they move with the pad
   // and the feet (driverRig placeFoot) keep the same targets.
@@ -819,13 +834,13 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   });
   const pedalPlate = new THREE.Mesh(track(new THREE.BoxGeometry(0.29, 0.008, 0.2)), chassisSteel);
   pedalPlate.position.set(-0.23, 0.504, 0.1);
-  chassisGroup.add(pedalPlate);
+  cab.add(pedalPlate);
   const pedalSlotGeo = track(new THREE.BoxGeometry(0.03, 0.002, 0.15));
   const pedalSlotMat = track(new THREE.MeshBasicMaterial({ color: 0x050505 }));
   [-0.14, -0.23, -0.32].forEach((sx) => {
     const slot = new THREE.Mesh(pedalSlotGeo, pedalSlotMat);
     slot.position.set(sx, 0.509, 0.1);
-    chassisGroup.add(slot);
+    cab.add(slot);
   });
 
   // Outer Handbrake & Clutch Lever
@@ -843,7 +858,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   const hbGrip = new THREE.Mesh(track(new THREE.BoxGeometry(0.02, 0.085, 0.05)), instrumentHighlightMats.handbrake);
   hbGrip.position.set(0, 0.47, 0);
   handbrakeLever.add(hbShaft, hbGrip);
-  chassisGroup.add(handbrakeLever);
+  cab.add(handbrakeLever);
 
   // 9. Four 30x3.5" Wooden Artillery Spoked Wheels
   const tireGeo = track(new THREE.TorusGeometry(0.325, 0.055, 10, 32));
@@ -866,6 +881,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   const wheelHubs: THREE.Group[] = [];
   const wheelSpinGroups: THREE.Group[] = [];
   const frontKnuckles: THREE.Group[] = [];
+  const wheelDress: THREE.Group[] = [];
 
   wheelPositions.forEach(([wx, wy, wz], idx) => {
     const hubGroup = new THREE.Group();
@@ -883,32 +899,36 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
     steerGroup.add(spinGroup);
     wheelSpinGroups.push(spinGroup);
 
+    const dress = new THREE.Group();
+    spinGroup.add(dress);
+    wheelDress.push(dress);
+
     const tire = new THREE.Mesh(tireGeo, darkRubber);
     tire.castShadow = true;
-    spinGroup.add(tire);
+    dress.add(tire);
 
     const rim = new THREE.Mesh(rimGeo, blackPaint);
-    spinGroup.add(rim);
+    dress.add(rim);
 
     // 12 hickory spokes, painted black in 1914 (C-131 G3, F-11); brass Ford hub cap below
     for (let s = 0; s < 6; s++) {
       const sp = new THREE.Mesh(spokeGeo, blackPaint);
       sp.rotation.x = (s * Math.PI) / 6;
-      spinGroup.add(sp);
+      dress.add(sp);
     }
 
     const hub = new THREE.Mesh(hubGeo, blackPaint);
-    spinGroup.add(hub);
+    dress.add(hub);
 
     const cap = new THREE.Mesh(capGeo, polishedBrass);
     cap.position.x = wx > 0 ? 0.07 : -0.07;
-    spinGroup.add(cap);
+    dress.add(cap);
   });
 
   // 10. 1914 Kiwi Farmer Driver + Mechanic Arthur Tour Driver + Player Passenger + Handover Rigs
   const driverPool = track(createCharacterPool());
-  const driverRig = driverPool.buildKiwiFarmerDriver(chassisGroup, steeringWheel, 'farmer');
-  const arthurDriverRig = driverPool.buildKiwiFarmerDriver(chassisGroup, steeringWheel, 'mechanic');
+  const driverRig = driverPool.buildKiwiFarmerDriver(cab, steeringWheel, 'farmer');
+  const arthurDriverRig = driverPool.buildKiwiFarmerDriver(cab, steeringWheel, 'mechanic');
   arthurDriverRig.root.visible = false;
 
   // Seated Player in front-left passenger seat during Arthur's Pre-Race guided lap (clear of cab walls & driver)
@@ -919,16 +939,16 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   playerPassengerRig.group.position.set(0.245, 0.65, -0.26);
   playerPassengerRig.group.rotation.y = 0;
   playerPassengerRig.group.visible = false;
-  chassisGroup.add(playerPassengerRig.group);
+  cab.add(playerPassengerRig.group);
 
   // Standing handover rigs (visible only during the 3.2s kerbside seat swap at arrival line)
   const handoverArthurRig = driverPool.buildHuman('mechanic', 0);
   handoverArthurRig.group.visible = false;
-  chassisGroup.add(handoverArthurRig.group);
+  cab.add(handoverArthurRig.group);
 
   const handoverPlayerRig = driverPool.buildHuman('farmer', 0);
   handoverPlayerRig.group.visible = false;
-  chassisGroup.add(handoverPlayerRig.group);
+  cab.add(handoverPlayerRig.group);
 
   let activeOccupantMode: 'player-driver' | 'arthur-driver' | 'handover' = 'player-driver';
   let activeFirstPerson = false;
@@ -939,7 +959,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
     const driver = adoptSkinnedDriver(
       who === 'player' ? driverRig : arthurDriverRig,
       model,
-      chassisGroup,
+      cab,
       steeringWheel,
       who === 'player' && activeOccupantMode === 'player-driver' && activeFirstPerson
     );
@@ -973,7 +993,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   // The player is the same person beside Arthur on his tour and walking round to the wheel after it.
   let playerPassenger: { figure: SkinnedFigure; setHeadHidden: (hidden: boolean) => void } | null = null;
   const seatPlayerBesideArthur = (model: LoadedModel, person: PersonFigure) => {
-    const figure = attachSkinnedFigure(playerPassengerRig, model, 'sitLap', seatPerson(person, 'front', playerPassengerRig.group.position));
+    const figure = attachSkinnedFigure(playerPassengerRig, model, 'sitLap', seatPerson(person, seatIn('model-t', 'front'), playerPassengerRig.group.position));
     settleShape(figure.root, true);
     const skins: THREE.SkinnedMesh[] = [];
     figure.root.traverse((o) => (o as THREE.SkinnedMesh).isSkinnedMesh && skins.push(o as THREE.SkinnedMesh));
@@ -1111,6 +1131,10 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   return {
     root,
     chassisGroup,
+    bodyGroup,
+    cab,
+    wheelDress,
+    headBeams: fittings.headBeams,
     wheelHubs: wheelHubs as [THREE.Group, THREE.Group, THREE.Group, THREE.Group],
     wheelSpinGroups: wheelSpinGroups as [THREE.Group, THREE.Group, THREE.Group, THREE.Group],
     frontKnuckles: frontKnuckles as [THREE.Group, THREE.Group],

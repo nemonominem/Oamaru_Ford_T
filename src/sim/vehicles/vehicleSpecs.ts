@@ -4,9 +4,9 @@
 // surface and weather) is ROAD in physics.ts, the same for all.
 //
 // Frame: metres from the middle between the axles, +z forward, +x to the left.
-import type { GearSelection } from '../types';
+import type { GearSelection, TrialMode } from '../types';
 
-export type VehicleId = 'model-t';
+export type VehicleId = 'model-t' | 'searle-bus';
 
 /** An oriented rectangle: `front` and `rear` along its heading, `halfWidth` across it. */
 export interface BoxShape {
@@ -46,6 +46,8 @@ export interface VehicleSpec {
   air: { frontalAreaM2: number; dragCoeff: number };
   /** The body's plan, for everything that must not stand in it (carFootprint.ts). */
   footprint: BoxShape;
+  /** The driver's place (wheel, pedals, both front seats) from where it is in the Ford: [x, y, z]. */
+  cab: readonly [number, number, number];
 }
 
 export const VEHICLE_SPECS: Readonly<Record<VehicleId, VehicleSpec>> = {
@@ -71,8 +73,39 @@ export const VEHICLE_SPECS: Readonly<Record<VehicleId, VehicleSpec>> = {
     // Measured from the rendered meshes (mudguards and running boards at +-0.805 m, radiator and front mudguards to +1.73 m,
     // rear mudguards to -1.73 m) with __oamaruQa.carIntrusionAudit().carFootprint, rounded up by a centimetre.
     footprint: { halfWidth: 0.815, front: 1.74, rear: 1.74 },
+    cab: [0, 0, 0],
+  },
+  // Sizes from the photograph (H-092; how: searleBus.ts). Everything else is an ESTIMATE for a 30 hp touring chassis of 1912-14
+  // with a bus body: the weight with a driver, the ratios of a three-speed box (first and top, no second in the model), the brakes.
+  'searle-bus': {
+    name: "Searle's town bus",
+    chassis: {
+      massKg: 1250,
+      wheelRadius: 0.432,
+      wheelbase: 2.74,
+      halfTrack: 0.71,
+      frontWeightShare: 0.44,
+      rearWeightShare: 0.56,
+      cgHeightM: 0.82,
+      yawInertiaFactor: 1.0,
+      maxSteerRad: 0.52,
+      corneringStiffnessBase: 5.0,
+      skidYawDamping: 3.4,
+    },
+    drive: { diffRatio: 4.0, gears: { LOW: 3.2, HIGH: 1.0, REV: -4.0 }, torqueNm: 165 },
+    brakes: { serviceMaxN: 6800, parkMaxN: 8800 },
+    air: { frontalAreaM2: 2.7, dragCoeff: 0.95 },
+    // Spring horns in front, the rear step behind, mudguards at the sides (tests/vehicleSpecs.test.mjs holds it to the body).
+    footprint: { halfWidth: 0.84, front: 1.89, rear: 2.82 },
+    // The wheel in the picture is 25 cm higher; 20 keeps the feet above the door's lower edge.
+    cab: [-0.08, 0.2, -0.16],
   },
 };
 
 /** Furthest corner of a plan from its centre: what a quick "is it anywhere near" test must allow for. */
 export const reachOf = (s: BoxShape): number => Math.hypot(Math.max(s.front, s.rear), s.halfWidth);
+
+export const validVehicle = (id: string | null): VehicleId => (id !== null && Object.hasOwn(VEHICLE_SPECS, id) ? (id as VehicleId) : 'model-t');
+
+/** The vehicle in play: the one chosen, but the Race is run in Fords and Arthur teaches the Ford. */
+export const vehicleInPlay = (chosen: VehicleId, mode: TrialMode, lesson: boolean): VehicleId => (mode === 'race' || lesson ? 'model-t' : chosen);

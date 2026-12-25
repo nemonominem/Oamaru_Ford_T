@@ -11,6 +11,7 @@
 // between SHOT-BEGIN/SHOT-END lines (as tests/smoke.mjs does), for reviewers without the artifact.
 // REFSHOTS_SIZE=1920x1080 and REFSHOTS_ONLY=thames-n-0900,harbour-1700 change the picture size and the views.
 // REFSHOTS_BASELINE=path compares budget.json with a committed baseline and fails above its `limits` (triangles, draw calls) or +5% (programs, textures).
+// REFSHOTS_VEHICLE=searle-bus and REFSHOTS_RIDERS=amanda,bibi,teddy put another vehicle and company in it, to compare what they cost.
 // Frame times from SwiftShader are CPU times and are not recorded.
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { chromium } from 'playwright';
@@ -44,6 +45,8 @@ const page = await browser.newPage({ viewport: { width, height } });
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
 
+const riders = process.env.REFSHOTS_RIDERS?.split(',') ?? [];
+if (process.env.REFSHOTS_VEHICLE) await page.addInitScript((v) => localStorage.setItem('oamaru_1914_vehicle_v1', v), process.env.REFSHOTS_VEHICLE);
 await page.goto(`${BASE_URL}/?qa=1&render=full`, { waitUntil: 'load' });
 await page.waitForFunction(() => window.__oamaruQa && window.__oamaruQa.loadScenario, null, { timeout: 180_000 });
 
@@ -68,9 +71,10 @@ async function loadView(v) {
     Object.assign(st.weather, { weather: view.weather, autoWeather: false });
     Object.assign(st.view, { cameraMode: 'chase', showHUD: false });
     st.mode = { ...st.mode, trialMode: 'pre-race', startShieldOpen: false, hasStartedOnce: true, racePhase: 'idle' };
+    if (view.riders.length) st.people.company = view.riders;
     const r = await q.loadScenario(st);
     return r && (r.ok ?? true);
-  }, v);
+  }, { ...v, riders });
   if (!loaded) errors.push(`${v.name}: loadScenario refused the view state`);
   await page.waitForTimeout(6000);
   return loaded;

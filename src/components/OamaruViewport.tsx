@@ -33,7 +33,7 @@ import {
   pickPassengerRideLine,
 } from '../sim/passengers';
 import { stepVehiclePhysics } from '../sim/physics';
-import { VEHICLE_SPECS } from '../sim/vehicles/vehicleSpecs';
+import { VEHICLE_SPECS, vehicleInPlay, type VehicleId } from '../sim/vehicles/vehicleSpecs';
 import { createFixedTicker } from '../sim/fixedTicker';
 import { tickCarAndContacts, type ContactWorld } from '../sim/contacts/contactWorld';
 import { contactEngineFromUrl, loadContactWorld } from '../sim/contacts/loadContactWorld';
@@ -50,7 +50,7 @@ import { createAirborne } from '../sim/render/airborne';
 import { DRAW_RULES, createDistanceTiers } from '../sim/render/drawBudget';
 import { simplifyShadows } from '../sim/render/shadowShape';
 import { buildCompany, COMPANY_PAUSE_SEC } from '../sim/company';
-import { modelTSeat } from '../sim/carSeats';
+import { createVehicleRig } from '../sim/vehicles/vehicleRig';
 import { COMPANY, companyRow, driverRow, isCompany, rideAction, say, type CharacterId, type CompanyId, type DriverId } from '../sim/roster';
 import type { Rider } from '../sim/seating';
 import { variedLine } from '../sim/linePools';
@@ -192,6 +192,8 @@ interface OamaruViewportProps {
   onRaceFinishModalOpenChange?: (open: boolean) => void;
   /** Who has the wheel (roster.ts). */
   driver: DriverId;
+  /** The vehicle chosen on the start card. */
+  vehicle: VehicleId;
   passengerHud: PassengerHudState;
   onPassengerHudChange: (hud: PassengerHudState) => void;
   onPassengerAction: () => void;
@@ -507,6 +509,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
   onRaceFinishModalOpenChange,
   onReturnToMainMenu,
   driver,
+  vehicle,
   passengerHud,
   onPassengerHudChange,
   onPassengerAction,
@@ -555,6 +558,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
   onErrandUpdateRef.current = onErrandUpdate;
   const driverRef = useRef(driver);
   driverRef.current = driver;
+  const vehicleChoiceRef = useRef(vehicle);
+  vehicleChoiceRef.current = vehicle;
   const onPassengerHudRef = useRef(onPassengerHudChange);
   onPassengerHudRef.current = onPassengerHudChange;
   const onRecordingStateRef = useRef(onRecordingStateChange);
@@ -804,7 +809,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     modelT.root.userData.kind = "player's car";
     scene.add(modelT.root);
 
-    const passengers = buildPassengerSystem(modelT.chassisGroup);
+    const vehicleRig = createVehicleRig(modelT, isSoftwareGl);
+
+    const passengers = buildPassengerSystem(modelT.cab);
     passengers.group.userData.kind = 'waiting passengers';
     scene.add(passengers.group);
     let shownDriver = driverRef.current;
@@ -1269,7 +1276,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       audioRef.current.playPassengerBell(true);
       passengerNotice = `${row.name} is aboard. ${touchControlsEnabledRef.current ? 'Unload' : 'P'} sets ${row.name} down again.`;
       passengerNoticeUntil = elapsed * 1000 + 4200;
-      speakForCompany(id, row.greeting, modelTSeat(company.seats()[id]).place);
+      speakForCompany(id, row.greeting, company.placeOf(id));
       return true;
     };
     const setDownCompany = (id: CompanyId) => {
@@ -1308,7 +1315,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         }
       }
       audioRef.current.playPassengerBell(true);
-      if (boarded.id === 'mechanic' && opts.startLesson) {
+      if (boarded.id === 'mechanic' && opts.startLesson && vehicleStateRef.current.vehicle === 'model-t') {
         setHasMetArthur(true);
         tourStepIdxRef.current = 0;
         tourActiveRef.current = true;
@@ -1710,7 +1717,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           } else {
             const p = (handoverT - 0.72) / 0.28;
             // Ends on the driver's own eye (DRIVER_POSTURE), so the cut to the seated view does not jump.
-            const seatEye = modelT.driverRig.skinned?.eyeInChassis;
+            const seatEye = modelT.driverRig.skinned?.eyeInChassis; // the lesson is in the Ford, where the cab stands at the origin
             ex = THREE.MathUtils.lerp(-1.38, seatEye?.x ?? -0.23, p);
             ey = THREE.MathUtils.lerp(1.56, seatEye?.y ?? 1.44, p);
             ez = THREE.MathUtils.lerp(0.25, seatEye?.z ?? -0.32, p);
@@ -1727,6 +1734,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           if (occupantMode === 'arthur-driver') _offsetVec.set(0.245, 1.42, -0.28);
           else if (driver) driver.eyeAt(headPitch, _offsetVec); // nods forward when he looks down (U-064)
           else _offsetVec.set(-0.23, 1.44, -0.32);
+          _offsetVec.add(modelT.cab.position);
           _headLookEuler.set(-headPitch, headYaw, 0, 'YXZ');
           // Resting gaze 4 degrees down (was 1): the road stays in the upper two thirds and the hands on the rim are
           // in view (U-057 round 3).
@@ -1736,7 +1744,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           _lookOffsetVec.applyQuaternion(_carQuat);
         }
       } else if (modeToUse === 'bonnet') {
-        _offsetVec.set(0, 1.38, 0.52);
+        _offsetVec.copy(vehicleRig.body().bonnetEye);
         _headLookEuler.set(-headPitch, headYaw, 0, 'YXZ');
         _headDirVec.set(0, -0.26, 16.0).applyEuler(_headLookEuler);
         _lookOffsetVec.copy(_offsetVec).add(_headDirVec);
@@ -1749,9 +1757,10 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         // and looks toward local +z; lookAt then aims the camera's own −z.
         // For narrow portrait viewports, elevate/pull back, lift aim pitch, and
         // widen vertical FOV proportionally so >=40 m road ahead is visible above the lower-third car.
-        const camY = 2.05 + speedPullback * 0.18 + portraitFactor * 1.15;
-        const camBack = 6.7 + speedPullback + portraitFactor * 2.2;
-        const lookY = 0.92 + portraitFactor * 2.05;
+        const { up, back } = vehicleRig.body().chase;
+        const camY = 2.05 + up + speedPullback * 0.18 + portraitFactor * 1.15;
+        const camBack = 6.7 + back + speedPullback + portraitFactor * 2.2;
+        const lookY = 0.92 + up * 0.5 + portraitFactor * 2.05;
         const lookAhead = 4.4 + portraitFactor * 14.6;
         if (Math.abs(headYaw) > 0.0005 || Math.abs(headPitch) > 0.0005) {
           const pivotY = 1.12;
@@ -2598,7 +2607,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         const skinned = modelT.driverRig.skinned;
         if (!skinned) return { skinned: false };
         modelT.root.updateMatrixWorld(true);
-        const inv = new THREE.Matrix4().copy(modelT.chassisGroup.matrixWorld).invert();
+        const inv = new THREE.Matrix4().copy(modelT.cab.matrixWorld).invert();
         const wheelInv = new THREE.Matrix4().copy(modelT.steeringWheel.matrixWorld).invert();
         const r3 = (v: THREE.Vector3) => [v.x, v.y, v.z].map((n) => Math.round(n * 1000) / 1000);
         const at = (name: string) => {
@@ -4462,6 +4471,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       traffic.beginFrame();
 
       // Fixed 120 Hz ticks: the car, what it runs into, then the traffic around it (during Arthur's tour use standard gear logic so Low/High shifts cleanly in any control mode)
+      state.vehicle = vehicleInPlay(vehicleChoiceRef.current, activeTrialMode, tourRes.active);
+      vehicleRig.show(state.vehicle);
       const physicsMode: ControlMode = tourRes.active ? 'standard' : mode;
       if (frameDt > 0) {
         // U-059: the harbour shunter (loco and wagon) is solid too, met as two boxes that follow the curves.
@@ -5344,25 +5355,26 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       modelT.frontKnuckles[1].rotation.y = state.wheels[1].steerAngle;
       modelT.steeringWheel.rotation.y = state.steerAngle * 2.2;
 
+      const { wheelRadius, halfTrack } = VEHICLE_SPECS[state.vehicle].chassis;
       for (let i = 0; i < 4; i++) {
         modelT.wheelSpinGroups[i].rotation.x = state.wheels[i].spinAngle;
         modelT.wheelHubs[i].position.y = THREE.MathUtils.clamp(
-          0.38 + (state.wheels[i].compression - 0.45) * 0.24,
-          0.34,
-          0.54
+          wheelRadius + (state.wheels[i].compression - 0.45) * 0.24,
+          wheelRadius - 0.04,
+          wheelRadius + 0.16
         );
       }
 
       const flHubY = modelT.wheelHubs[0].position.y;
       const frHubY = modelT.wheelHubs[1].position.y;
       modelT.frontAxle.position.y = (flHubY + frHubY) * 0.5;
-      modelT.frontAxle.rotation.z = Math.atan2(flHubY - frHubY, 1.42);
+      modelT.frontAxle.rotation.z = Math.atan2(flHubY - frHubY, 2 * halfTrack);
 
       const rlHubY = modelT.wheelHubs[2].position.y;
       const rrHubY = modelT.wheelHubs[3].position.y;
       const rearAxleMidY = (rlHubY + rrHubY) * 0.5;
       modelT.rearAxle.position.y = rearAxleMidY;
-      modelT.rearAxle.rotation.z = Math.atan2(rlHubY - rrHubY, 1.42);
+      modelT.rearAxle.rotation.z = Math.atan2(rlHubY - rrHubY, 2 * halfTrack);
       modelT.diffMesh.position.y = rearAxleMidY;
 
       // Keep driver seated cleanly above the floorpan even under heavy suspension compression
@@ -5443,7 +5455,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           else _trackTint.setHex(0xc6b394);
         }
         const stretch = THREE.MathUtils.clamp(stampDist / stampStep, 1.15, 2.8);
-        const { halfTrack, wheelbase } = VEHICLE_SPECS[state.vehicle].chassis;
+        const { wheelbase } = VEHICLE_SPECS[state.vehicle].chassis;
         [-halfTrack, halfTrack].forEach((lx) => {
           _rearWheelPos.set(lx, 0, -wheelbase / 2).applyQuaternion(modelT.root.quaternion);
           _trackDummy.position.set(state.x + _rearWheelPos.x, state.y + 0.028, state.z + _rearWheelPos.z);
@@ -5461,7 +5473,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
       // Radiator boiling steam puffs
       if (state.isOverheating || state.engineTempC > 98) {
-        _radCapPos.set(0, 1.15, 1.38).applyQuaternion(modelT.root.quaternion);
+        _radCapPos.copy(vehicleRig.body().radiatorCap).applyQuaternion(modelT.root.quaternion);
         if (weatherFxRng.next() < (state.isOverheating ? 0.85 : 0.4)) {
           const idx = steamCursor % steamCount;
           steamPositions[idx * 3] = state.x + _radCapPos.x + (weatherFxRng.next() - 0.5) * 0.08;
@@ -6400,10 +6412,12 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         gamepadLookActive = false;
 
         const pState = vehicleStateRef.current;
+        pState.vehicle = vehicleInPlay(vehicleChoiceRef.current, trialModeRef.current, arthurTour.isActive());
+        vehicleRig.show(pState.vehicle);
         const pEnv = envRef.current;
         const pCam = cameraModeRef.current;
         const pPhoto = photoModeRef.current ? 1 : 0;
-        const pausedKey = `${pState.x.toFixed(2)}|${pState.z.toFixed(2)}|${pEnv.weather}|${pEnv.timeHour.toFixed(2)}|${pEnv.dayOfYear}|${qualityModeRef.current}|${pCam}|${pPhoto}`;
+        const pausedKey = `${pState.vehicle}|${pState.x.toFixed(2)}|${pState.z.toFixed(2)}|${pEnv.weather}|${pEnv.timeHour.toFixed(2)}|${pEnv.dayOfYear}|${qualityModeRef.current}|${pCam}|${pPhoto}`;
         if (pausedKey !== lastPausedRenderKey) {
           lastPausedRenderKey = pausedKey;
           modelT.root.position.set(pState.x, pState.y, pState.z);
@@ -6567,6 +6581,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       distanceTiers.dispose();
       traffic.dispose();
       modelT.dispose();
+      vehicleRig.dispose();
       world.dispose();
       textures.dispose();
       rendererRef.current = null;
@@ -6776,7 +6791,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             {dropDist !== null ? ` (${dropDist} m)` : ''}
           </span>
           <div className="flex items-center gap-1 shrink-0">
-            {passengerHud.onboardId === 'mechanic' && (
+            {passengerHud.onboardId === 'mechanic' && minimapTelemetry.vehicle === 'model-t' && (
               <button
                 type="button"
                 onClick={(e) => {
