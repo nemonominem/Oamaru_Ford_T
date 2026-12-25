@@ -5,7 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BONE, BONE_COUNT, BONE_PARENT, BUILDS } from '../src/sim/people/builds.ts';
 import { CARTERS, dressOf, placeOn } from '../src/sim/people/carters.ts';
-import { FIST_M, HOLDS } from '../src/sim/people/driving.ts';
+import { HOLDS } from '../src/sim/people/driving.ts';
+import { FIST_M } from '../src/sim/people/seatedLimbs.ts';
 import { buildFigure } from '../src/sim/people/figure.ts';
 import { reach, turned } from '../src/sim/people/limbs.ts';
 import { PersonMotion, POSE, POSE_LENGTH } from '../src/sim/people/motion.ts';
@@ -311,6 +312,26 @@ test('U-068: in the traffic, each driven cart has its own man, drawn in one call
       men[0].traverse((o) => o.isMesh && meshes.push(o));
       assert.equal(meshes.length, 1, 'one draw call');
       assert.equal(meshes[0].geometry.getAttribute('skinIndex').count > 0, true);
+    }
+  });
+});
+
+test('C-164: everybody in the street, on foot or on a cart, hangs on one skeleton, each on their own bones', async () => {
+  await withTraffic((traffic) => {
+    const bodies = [];
+    traffic.group.traverse((o) => o.isSkinnedMesh && o.material.name === 'street-people' && bodies.push(o));
+    assert.ok(bodies.length > 100, `${bodies.length} people found`);
+    const { skeleton } = bodies[0];
+    assert.equal(skeleton.boneInverses.length, skeleton.bones.length);
+    for (const body of bodies) {
+      assert.equal(body.skeleton, skeleton, 'a skeleton of their own costs a texture each');
+      const own = new Set();
+      body.parent.traverse((o) => o.isBone && own.add(o));
+      const joints = body.geometry.getAttribute('skinIndex');
+      const weights = body.geometry.getAttribute('skinWeight');
+      for (let i = 0; i < joints.count; i++) for (let k = 0; k < 4; k++) {
+        if (weights.getComponent(i, k) > 0) assert.ok(own.has(skeleton.bones[joints.getComponent(i, k)]), `${body.parent.name}: a corner hangs on somebody else`);
+      }
     }
   });
 });

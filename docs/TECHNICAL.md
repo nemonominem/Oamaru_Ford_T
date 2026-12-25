@@ -114,7 +114,8 @@ What C-139 changed, from the game itself in CI at 960 x 600 (shadow pass include
 | Far actors, from 45 m | Everything under `traffic.group`: people, animals, carts, cars, stands (`createDistanceTiers()`) | Parts that fit in a sphere of 3 cm radius (eyes, ears, buttons); corners of round parts, as long as the outline moves by at most 1.5 cm | Under about 0.8 and 0.4 of a pixel at 45 m, in a window 1,080 pixels high |
 | Far actors, from 100 and 160 m | The same | Parts within 6.7 and 10.7 cm; outlines within 3.3 and 5.3 cm | The same angles at 100 and 160 m |
 | Skinned models of one mesh (C-145: the sheep), always, then from 14, 35 and 80 m (`skinnedTiers`) | Figures that register with `createDistanceTiers().follow()` | Triangles: `simplifySteps()` (`render/meshSimplify.ts`) joins the model's own vertices by fewer of them (sheep: 8,000 to 3,360, 1,628, 920 and 580). Poses: none off screen, 30 a second from 35 m, 12 from 80 m | 98% of the surface moves by 1.3 pixels at most at 6 m and 0.8 or less further off, in a window 1,080 pixels high (`tests/sheepFlock.test.mjs`) |
-| Skinned figures, from 12, 24, 45, 125 and 200 m | Meshes given to `createDistanceTiers()` as `TieredSkin`: the cart horses and their harness (U-062) | Triangles are joined (`render/coarserSkin.ts`) as long as the surface moves by at most 2, 3, 5, 8 or 13 mm | Far less than the outline's angle, because colours and shading sit on the corners: at 8 mm from 45 m a horse changed 17 to 57 pixels of the view on its own. All shapes use the vertices of the full one, so weights, colours and normals are unchanged |
+| Whatever stands behind a building, from 75 m (`behindBuildings`, C-165) | Every actor and skinned figure of the traffic (`render/behindBuildings.ts`) | The whole figure, when the lines from the camera to all eight corners of its box go through one and the same building | What a convex body hides is a convex region, so the rule is exact. The building bodies come from the builder itself (`getBuildingBodies()`). Nearer than 75 m a shadow could still fall into view |
+| Skinned figures, from 12, 24, 45, 125 and 200 m | Meshes given to `createDistanceTiers()` as `TieredSkin`: the cart horses and their harness (U-062) | Triangles are joined (`render/coarserSkin.ts`) as long as the surface moves by at most 2, 3, 5, 14 or 22 mm: the last two are the angle of 5 mm at 45 m | Far less than the outline's angle, because colours and shading sit on the corners: at 8 mm from 45 m a horse changed 17 to 57 pixels of the view on its own. All shapes use the vertices of the full one, so weights, colours and normals are unchanged |
 | Gilles and Amanda, in the player's car and in the street, from 4.5 m (`riders`, U-072) | Skinned meshes given to `createRiderTiers()` (`render/riderTiers.ts`) | Triangles: the surface moves by at most 6.5 mm on the head, 7 mm on the body and 30 mm on hands and legs, less where it turns (`normalMetres`). The steering wheel by 2 mm (3,900 to about 500 triangles). Their picture stays, also far off: colours on the corners instead smeared the print of her dress | The chase camera is over 6 m away, the driver's and bonnet views under 2 m; the legs are down in the footwell. Photo mode always draws the full figures |
 | Shadows, at every distance | Street people, cart horses with harness, the player's car and its driver (`render/shadowShape.ts`) | The shadow is thrown by a simpler shape: no corner moved by more than 1.6 cm, and nothing smaller than that throws one | A cell of the shadow map is about 3 cm wide. The simple shape uses the same vertices and lies behind the visible one in the same index; the draw range moves to it for the shadow pass only |
 
@@ -150,6 +151,8 @@ Three modules with one job each; the first two are plain numbers and run in Node
 
 **Measured by** `tests/harnessedHorse.test.mjs` on the shipped model (planted hooves within 4 mm at cart speeds, in turns, through changes of pace, at 8 frames a second and when shoved; the drop of the body in a shove; joint ranges; chain ends on the shafts; harness close to the skin and not buried in it; triangle counts) and in the running game by `__oamaruQa.cartHorses()`, which the smoke test reads. Pictures: `tools/visual/horseshots.mjs`. Fitting the harness and making the distance shapes takes about 0.3 s in Node, once, when the model arrives.
 
+**The Race's horse (C-168)** is a row of the same stable: `add(coat, seed, race)` leaves the harness off, puts on the cloth and plate of `raceCloth.ts` and lets the mover gallop. A cart horse never does, whatever its cart's speed. At a gallop the body rocks and leaps in a group inside the one the traffic moves, so crashes and places do not see it. A hoof in the air swings from where it left the body, not from where it left the street, which by then lies metres behind; that is what keeps the legs from snapping. `gallopWeights()` evens out the skin weights at the top of the legs for this horse alone.
+
 **Model debt.** The generated mesh lets chest and hips hold up to a fifth of the hooves' weight, which stretched the hooves at a trot. `legWeights()` corrects it when the model loads; the proper place is `tools/assets/builders/organic_quadruped.py`, at the next Blender build. The loose horses and the race horse are not changed.
 
 ### 4.3 Street people (C-141, 24 Dec 2026)
@@ -161,7 +164,7 @@ builds.ts   BUILDS (10 rows: height, widths, stoop) -> jointsOf(): every joint w
 outfits.ts  STYLES (what a style may wear) -> dressFor(style, number): one person's clothes, neighbours never alike
       \-> figure.ts: one function per garment, hat, face -> shape.ts: lofts and patches -> positions, colours, bone weights
 motion.ts   GAITS, STANCES, ARMS, MANNERS -> PersonMotion.step({ action, dt, elapsed, movedM, speedMps }) -> a pose (35 numbers)
-      \-> streetPerson.ts: one SkinnedMesh on 16 bones per person, one shared material, coarser versions for the distance tiers
+      \-> streetPerson.ts: one SkinnedMesh on 16 bones per person, all on the traffic's one skeleton, one shared material, coarser versions for the distance tiers
 ```
 
 **Composition rules.**
@@ -173,6 +176,8 @@ motion.ts   GAITS, STANCES, ARMS, MANNERS -> PersonMotion.step({ action, dt, ela
 5. Nothing here draws from `simRng` or changes a position, so replays stay byte-identical.
    What an onlooker does (watch, talk, clap, cheer) is picked by `pastime()` from the shares in `crowd.ts`, by seed and clock; `Movers` tells them what to look at. Change the mood of a crowd in those tables, never in the traffic.
 6. Colours are linear vertex colours from `CLOTH`; there are no textures.
+
+**One skeleton (C-164, 25 Dec 2026).** three.js keeps the bones of each skeleton in a texture. Everybody in the street, the cart horses and the dogs therefore hang on one (`sharedSkeleton.ts`), each on their own stretch of its bones; dress and body are still made once for each dress and shared. Textures: Thames St 09:00 259 -> 100, harbour 17:00 294 -> 105, with the same draw calls, triangles and picture. The price is that all 4,000 bones are refreshed each frame, in view or not: 0.25 ms on the build machine. Do not give a figure that stands in the street a skeleton of its own (`tests/carters.test.mjs`, and the texture limit in `budget-baseline.json`).
 
 **Cost, measured in CI (shadow pass included).** Thames St 09:00: 3,020 -> 1,749 draw calls, 182,556 -> 194,207 triangles; people 808 -> 50 calls, 39,768 -> 42,547 triangles. Harbour St 17:00: 1,344 -> 703 calls, 111,544 -> 111,127 triangles.
 
@@ -200,6 +205,25 @@ cartDriver.ts     putDriverOn(cart, horse, people): stands the man in his place 
 4. A new cart: a row in `CART_KINDS` with its seat and footboard 40 to 46 cm lower and 35 to 45 cm further forward, and a row in `CARTERS`.
 
 **Presentation only.** Nothing here draws from `simRng` or moves a cart. Far men are posed less often, as in §4.3. **Pictures:** `tools/visual/cartershots.mjs`, four views of each man six moments of the ride and one after the horn.
+
+### 4.5 The other motorists and the cyclists (C-167, 25 Dec 2026)
+
+Street people too, with their hands and feet on something else. The vehicle says where, the row says who.
+
+```
+rivalCar.ts      RIVAL_CAR   -> CAR_CONTROLS      (seat, a place on the rim, pedals)       \
+safetyBicycle.ts BICYCLE     -> BICYCLE_CONTROLS  (saddle, grips, pedals, foot on the road) -> streetPeople.rider(id, controls)
+people/riding.ts RIDERS[id] (build, dress, posture, seed), POSTURES -> Rider               /
+people/seatedLimbs.ts  putFoot(), putHand(): shared with the carters of §4.4
+mountedRider.ts  putRiderOn(vehicle, id, controls, people): one step passes the wheel's or the cranks' angle
+```
+
+1. The drawing and the man read the same table, so a moved wheel or pedal takes his hand or foot with it.
+2. The wheel follows the turn of the road just covered (`wheelTurn()`), at most 43 degrees, as he does not let go. The cranks follow the metres covered (`totalDist`), not the clock: they stop with the bicycle, and a restored scene has them where they were.
+3. A cyclist below 0.45 m/s leans the bicycle 14 degrees to the left and puts that foot on the road; a shorter rider gets a lower saddle.
+4. A new motorist or cyclist is a row in `RIDERS`; a new vehicle brings its own `RiderControls`.
+
+Presentation only, as in §4.4. **Pictures:** `tools/visual/ridershots.mjs`. Held by `tests/riders.test.mjs`.
 
 ### 4.5 Trees and shade (U-069, 25 Dec 2026)
 
@@ -231,6 +255,7 @@ src/sim/vegetation.ts                 PLANT_KINDS, STREET_TREES, PLANTED_PLOTS, 
 |---|---|---|
 | Type and build | `npm run lint`, `npm run build` | CI on every PR (`.github/workflows/ci.yml`) |
 | Simulation tests | `npm test` (sim, assets, driver rig, frame stats, voice casting, pedestrian contact, visual overhaul) | CI |
+| Figure check (C-163) | Each build of a generated figure compares it with its source and measures it in every pose the game shows (`tools/assets/figure_check.py`, `tools/assets/figureCheck/`); `tests/figureCheck.test.mjs` repeats the poses | Build, and CI without Blender |
 | Browser smoke | `npm run test:smoke`, headless Playwright, with screenshots kept | CI |
 | Reference shots | `tools/visual/refshots.mjs`: fixed views, contact sheet, `budget.json` checked against the baseline | CI |
 | QA scenarios | `src/qa/scenarios` loaded through `window.__oamaruQa` (dev builds or `?qa=1`) | Claude QA passes |

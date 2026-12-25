@@ -93,9 +93,10 @@ class SeatedPart:
                 out |= piece
         return out
 
-    def sheet(self, grid: list[list[Vector]], uv, closed: bool, flip: bool, kind: tuple = (), colour=None) -> None:
+    def sheet(self, grid: list[list[Vector]], uv, closed: bool, flip: bool, kind: tuple = (), colour=None, down=None) -> None:
         """Rows and columns of places in the rest pose. uv(across, down) with both from 0 to 1 gives the place in the picture; colour(p) a
-        colour for a figure without one; `kind` goes to the weights."""
+        colour for a figure without one; `kind` goes to the weights. down[row][column]: how far
+        down the picture each place lies; without it, as far as down the figure."""
         bm, cols = self.bm, len(grid[0])
         verts = []
         for row in grid:
@@ -103,7 +104,7 @@ class SeatedPart:
             self.made.extend((p, kind) for p in row)
         spans = cols if closed else cols - 1
         ys = [row[0].y for row in grid]
-        down = [(max(ys) - y) / (max(ys) - min(ys)) for y in ys]
+        down = down or [[(max(ys) - y) / (max(ys) - min(ys))] * cols for y in ys]
         for i in range(len(grid) - 1):
             for j in range(spans):
                 corners = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
@@ -115,7 +116,7 @@ class SeatedPart:
                     for loop, c in zip(f.loops, tri):
                         row, col = corners[c]
                         if self.uv:
-                            loop[self.uv].uv = uv(col / spans, down[row])
+                            loop[self.uv].uv = uv(col / spans, down[row][col % cols])
                         if self.colour and colour:
                             loop[self.colour] = colour(grid[row][col % cols])
 

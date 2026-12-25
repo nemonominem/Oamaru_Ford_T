@@ -32,7 +32,7 @@ from pathlib import Path
 import bpy
 from mathutils import Matrix, Quaternion, Vector
 
-from . import organic_arms, organic_coat, organic_skirt, rig
+from . import figure_stamp, organic_arms, organic_coat, organic_skirt, rig
 from .figure import add_clips, joints
 
 REPO = Path(__file__).resolve().parents[3]
@@ -276,6 +276,11 @@ def prepare(spec: dict, height: float, triangles: int | None = None, marks: dict
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    bm.to_mesh(obj.data)
+    figure_stamp.stamp(obj)  # what figure_check.py calls the source model: whole and in place, nothing removed yet
+    bm.free()
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
     # Generators leave loose hair strands and pin-holes (a horse's mane and tail): drop islands under 0.5 % of
     # the vertices and close the holes, or bone heat finds no solution and the whole skin falls back.
     _drop_small_islands(bm, 0.005)
@@ -498,15 +503,16 @@ def build(spec: dict):
     if marks:
         d = o["driver"]
         hands = {s: organic_arms.turned(marks[s], Vector(A[f"shoulder_{s}"]), lowered[s]) for s in ("L", "R")}
-        grip = organic_arms.close_hands(arm, obj, hands, d["gripBarRadius"] / d["inCarScale"], math.radians(d["gripLean"]))
+        grip = organic_arms.close_hands(arm, obj, hands, d["gripBarRadius"] / d["inCarScale"], math.radians(d["gripLean"]), d.get("tipShare", 0.0))
         # Read by src/sim/driverRig.ts: this head has its true size, and its eyes are part of the picture.
         head = Vector(J["head"])
         arm["headScale"] = 1.0
-        if d.get("sitsForward"):  # a shorter driver sits further forward on the cushion, metres
-            arm["sitsForward"] = d["sitsForward"]
+        for note in ("sitsForward", "sitsHigher", "elbowRoom"):  # where a shorter driver sits, how near the door the elbow comes; metres
+            if d.get(note):
+                arm[note] = d[note]
         arm["eyesFromHead"] = [0.0, d["eyes"][0] * h - head.y, d["eyes"][1] * h - head.z]
         rig.add_clip(arm, "grip", [(0, grip, (0, 0, 0)), (1, grip, (0, 0, 0))], "root")
 
     add_clips(arm, sy, stride=o.get("stride", 1.0), passenger=bool(o.get("passenger", False)),
-              gestures=tuple(o.get("gestures", ())), lap=o.get("lapArms"), hat=o.get("hatHand"))
+              gestures=tuple(o.get("gestures", ())), lap=o.get("lapArms"), hat=o.get("hatHand"), arms_out=o.get("armsOut", 0.0))
     return [arm, obj]

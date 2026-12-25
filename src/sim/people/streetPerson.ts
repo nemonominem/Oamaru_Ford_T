@@ -7,15 +7,17 @@ import type { CartKind, CartKindId } from '../cartKinds';
 import { CARTERS, dressOf, placeOn } from './carters';
 import type { Reinsman } from './driving';
 import { buildFigure } from './figure';
+import { riderDress, RIDERS, type Rider, type RiderControls, type RiderId, type RiderRow } from './riding';
 import { PersonMotion, POSE, type Holds, type MannerId, type MotionInput } from './motion';
 import { dressFor, type Dress, type StreetStyle } from './outfits';
 import type { FigureMesh } from './shape';
+import { createSharedSkeleton, onBones, type SharedSkeleton } from '../sharedSkeleton';
 
 /**
  * Street people (C-141): the one place that turns numbers into something three.js draws. A person is one skinned mesh on 16
  * bones, so a figure costs one draw call (it was about 25). Layers: builds.ts (body) + outfits.ts (dress) -> figure.ts (mesh);
- * motion.ts (walks, stances, reactions) and driving.ts (the men on the carts) -> bones here. Motorists, cyclists, passengers and
- * the piper are still built by characterModels.ts.
+ * motion.ts (walks, stances, reactions), driving.ts (the men on the carts) and riding.ts (motorists, cyclists) -> bones here. The
+ * piper is still built by characterModels.ts.
  */
 export interface StreetPerson extends ArticulatedHumanRig {
   dress: Dress;
@@ -33,6 +35,8 @@ export interface StreetPeople {
   create: (style: StreetStyle, variant: number) => StreetPerson;
   /** The man who drives this kind of cart (carters.ts), in his place on it: give him the action 'drive'. */
   carter: (id: CartKindId, cart: Pick<CartKind, 'driver'>) => { person: StreetPerson; reins: Reinsman };
+  /** Who drives this motor car or rides this bicycle (riding.ts), for its seat: give him the action 'drive'. */
+  rider: (id: RiderId, controls: RiderControls) => { person: StreetPerson; rider: Rider };
 }
 
 const MANNER: Record<StreetStyle, MannerId> = {
@@ -88,24 +92,28 @@ function toGeometry(figure: FigureMesh, shadow: FigureMesh): THREE.BufferGeometr
   return g;
 }
 
-export function createStreetPeople(track: <T extends { dispose: () => void }>(item: T) => T): StreetPeople {
+/** `shared`: the skeleton everybody hangs on (sharedSkeleton.ts), so that a person costs no texture. Dress and body are drawn once for each dress. */
+export function createStreetPeople(
+  track: <T extends { dispose: () => void }>(item: T) => T,
+  shared: SharedSkeleton = track(createSharedSkeleton())
+): StreetPeople {
   // Two-sided only to share the horse harness's compiled shader (every kind of shader counts against the budget); shadows as before.
   const cloth = track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, side: THREE.DoubleSide, shadowSide: THREE.BackSide }));
   cloth.name = 'street-people';
-  const shapes = new Map<string, THREE.BufferGeometry>();
-  const shapeOf = (d: Dress, sits: boolean): THREE.BufferGeometry => {
+  // Near, then one for each distance tier.
+  const shapes = new Map<string, readonly THREE.BufferGeometry[]>();
+  const shapesOf = (d: Dress, sits: boolean): readonly THREE.BufferGeometry[] => {
     const key = `${JSON.stringify(d)}${sits ? ' sits' : ''}`;
-    let full = shapes.get(key);
-    if (!full) {
+    let all = shapes.get(key);
+    if (!all) {
       const shadow = buildFigure(d, SHADOW.outlineErrorM, SHADOW.hiddenRadiusM, sits);
-      full = track(toGeometry(buildFigure(d, NEAR.outlineErrorM, NEAR.hiddenRadiusM, sits), shadow));
-      // The distance tiers take these as they are (render/drawBudget.ts).
-      setFarShapes(full, DRAW_RULES.tiers.map((t, i) =>
-        track(toGeometry(buildFigure(d, Math.min(t.outlineErrorM, FAR[i].outlineErrorM), Math.min(t.hiddenRadiusM, FAR[i].hiddenRadiusM), sits), shadow))
-      ));
-      shapes.set(key, full);
+      all = [
+        buildFigure(d, NEAR.outlineErrorM, NEAR.hiddenRadiusM, sits),
+        ...DRAW_RULES.tiers.map((t, i) => buildFigure(d, Math.min(t.outlineErrorM, FAR[i].outlineErrorM), Math.min(t.hiddenRadiusM, FAR[i].hiddenRadiusM), sits)),
+      ].map((figure) => track(toGeometry(figure, shadow)));
+      shapes.set(key, all);
     }
-    return full;
+    return all;
   };
   let made = 0;
 
@@ -125,13 +133,17 @@ export function createStreetPeople(track: <T extends { dispose: () => void }>(it
       (p >= 0 ? bones[p] : group).add(bone);
       bones.push(bone);
     }
-    const mesh = new THREE.SkinnedMesh(shapeOf(dress, sits), cloth);
+    group.updateMatrixWorld(true);
+    const ownBones = shared.enlist(bones, new THREE.Skeleton(bones).boneInverses);
+    const [near, ...far] = shapesOf(dress, sits).map((g) => track(onBones([g], ownBones)[0]));
+    // The distance tiers take these as they are (render/drawBudget.ts).
+    setFarShapes(near, far);
+    const mesh = new THREE.SkinnedMesh(near, cloth);
     mesh.name = 'body';
     throwSimpleShadow(mesh);
     group.add(mesh);
     group.updateMatrixWorld(true);
-    mesh.bind(new THREE.Skeleton(bones));
-    track(mesh.skeleton);
+    mesh.bind(shared.skeleton, mesh.matrixWorld);
     // Room for raised arms and a stagger; the default sphere only fits the pose it was measured in. A seated man's origin is his seat.
     mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, sits ? 0.2 : 0.95, 0), 1.45);
 
@@ -198,5 +210,12 @@ export function createStreetPeople(track: <T extends { dispose: () => void }>(it
     const reins = motion.takeReins(place, hold);
     return { person: embody(dress, motion, `carter-${id}`, { action: 'drive', dt: 0, elapsed: 0 }, place.sits), reins };
   };
-  return { create, carter };
+  const rider = (id: RiderId, controls: RiderControls) => {
+    const who: RiderRow = RIDERS[id];
+    const dress = riderDress(who);
+    const motion = new PersonMotion(dress.build, who.manner, 'nothing', who.seed);
+    const seated = motion.takeControls(who, controls);
+    return { person: embody(dress, motion, `rider-${id}`, { action: 'drive', dt: 0, elapsed: 0 }, true), rider: seated };
+  };
+  return { create, carter, rider };
 }

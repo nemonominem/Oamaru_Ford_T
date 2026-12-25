@@ -21,8 +21,13 @@ import {
   getTerrainHeightAndSurface,
   sampleFootprintGround,
 } from './terrain';
-import { createCharacterPool, type HumanPreset } from './characterModels';
+import { createCharacterPool } from './characterModels';
 import { createStreetPeople, type StreetPerson } from './people/streetPerson';
+import { BUILDS } from './people/builds';
+import { RIDERS, type RiderId } from './people/riding';
+import { putRiderOn, type MountedRider } from './mountedRider';
+import { buildRivalWheel, CAR_CONTROLS, RIVAL_CAR, wheelTurn } from './rivalCar';
+import { BICYCLE, BICYCLE_CONTROLS, createBicycleWorkshop, type BuiltBicycle } from './safetyBicycle';
 import type { StreetStyle } from './people/outfits';
 import { bearing, LOOKS_WITHIN_M, Movers, pastime } from './people/crowd';
 import type { ActionId } from './people/motion';
@@ -75,47 +80,6 @@ export const STREET_CAT_SPOTS: { x: number; z: number; sit: boolean; minX: numbe
   { x: 86.45, z: 34, sit: true, minX: 85.8, maxX: 87.3, minZ: 26, maxZ: 46 },
   { x: -110.6, z: -10, sit: false, minX: -111.5, maxX: -109.4, minZ: -14, maxZ: -7.2 },
 ];
-
-/**
- * Two-bone limb in the YZ plane. rotation.x = 0 hangs the bone on local −Y.
- * A negative rotation.x swings that bone toward +Z (the bicycle's forward).
- * poleUp holds the mid joint above the root-to-target line, which is a knee;
- * false holds it below, which is an elbow.
- */
-export function poseSagittalLimb(
-  root: THREE.Object3D,
-  mid: THREE.Object3D,
-  originY: number,
-  originZ: number,
-  targetY: number,
-  targetZ: number,
-  len1: number,
-  len2: number,
-  poleUp: boolean,
-): void {
-  const dy = targetY - originY;
-  const dz = targetZ - originZ;
-  const raw = Math.hypot(dy, dz);
-  const maxReach = len1 + len2 - 0.012;
-  const minReach = Math.abs(len1 - len2) + 0.012;
-  const dist = Math.min(maxReach, Math.max(minReach, raw || minReach));
-  const inv = raw > 1e-5 ? 1 / raw : 1;
-  const dirY = raw > 1e-5 ? dy * inv : -1;
-  const dirZ = raw > 1e-5 ? dz * inv : 0;
-  const adj = (len1 * len1 + dist * dist - len2 * len2) / (2 * dist);
-  const bend = Math.sqrt(Math.max(0, len1 * len1 - adj * adj));
-  const pole = poleUp ? 1 : -1;
-  const jointY = dirY * adj + pole * dirZ * bend;
-  const jointZ = dirZ * adj - pole * dirY * bend;
-  root.rotation.set(Math.atan2(-jointZ, -jointY), 0, 0);
-  const sy = dirY * dist - jointY;
-  const sz = dirZ * dist - jointZ;
-  const c = Math.cos(root.rotation.x);
-  const s = Math.sin(root.rotation.x);
-  const localY = sy * c + sz * s;
-  const localZ = -sy * s + sz * c;
-  mid.rotation.set(Math.atan2(-localZ, -localY), 0, 0);
-}
 
 export type ObstacleKind = 'vehicle' | 'parked-car' | 'prop' | 'cyclist' | 'pedestrian' | 'animal';
 export type ObstacleActorType =
@@ -389,6 +353,10 @@ interface MovingVintageCar {
   group: THREE.Group;
   wheels: THREE.Object3D[];
   headlightBulbs: THREE.Mesh[];
+  steering: ReturnType<typeof buildRivalWheel>;
+  driver: MountedRider;
+  /** Where his steering wheel is, radians, plus = to the left. */
+  wheelTurned: number;
   progress: number;
   totalDist: number;
   speedMps: number;
@@ -429,13 +397,8 @@ interface MovingCyclist {
   id: string;
   name: string;
   group: THREE.Group;
-  wheels: THREE.Object3D[];
-  crank: THREE.Object3D;
-  pedals: [THREE.Object3D, THREE.Object3D];
-  leftLeg: THREE.Object3D;
-  rightLeg: THREE.Object3D;
-  leftKnee: THREE.Object3D;
-  rightKnee: THREE.Object3D;
+  bicycle: BuiltBicycle;
+  rider: MountedRider;
   progress: number;
   totalDist: number;
   speedMps: number;
@@ -467,6 +430,8 @@ interface RaceAnimalRacer {
   kneePivots?: THREE.Object3D[];
   /** The ewe draws herself from how far she went (sheepFigure.ts). */
   figure?: SheepFigure;
+  /** So does the horse (harnessedHorse.ts). */
+  horse?: HarnessedHorse;
   leftWing?: THREE.Object3D;
   rightWing?: THREE.Object3D;
   neck?: THREE.Object3D;
@@ -887,7 +852,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   // Articulated Edwardian Citizen Wrapper
   // ---------------------------------------------------------------------------
   type CitizenStyle = StreetStyle;
-  const streetPeople = createStreetPeople(track);
+  const streetPeople = createStreetPeople(track, bones);
 
   // C-123: every standing figure (people, animals) keeps out of the car's body, see applyCarKeepOut().
   // `actor` is the sim record whose x/z follow the figure, when it has one.
@@ -942,10 +907,35 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     d.driver.drive({ dt, elapsed, movedM: d.curSpeedMps * dt, speedMps: d.curSpeedMps, lookYaw }, m);
   };
 
+  /** The same for the other motor cars and the bicycles (people/riding.ts): he looks at the player's car when it is near and moving. */
+  const glanceAt = (m: { x: number; z: number; yaw: number }, car: { x: number; z: number; speedMps: number }) => {
+    const [dx, dz] = [car.x - m.x, car.z - m.z];
+    const away = Math.hypot(dx, dz);
+    return { away, lookYaw: away < DRIVER_LOOKS_WITHIN_M && car.speedMps > 1 ? bearing(m.yaw, dx, dz) : undefined };
+  };
+  type PlayerCar = Parameters<typeof glanceAt>[1];
+  /** The motorist turns the wheel as the road he has just covered turned. */
+  const steerOn = (mc: MovingVintageCar, yawChange: number, s: Shove | undefined, dt: number, elapsed: number, car: PlayerCar) => {
+    const movedM = mc.curSpeedMps * dt;
+    const turn = Math.atan2(Math.sin(yawChange), Math.cos(yawChange));
+    if (movedM > 1e-4) mc.wheelTurned = THREE.MathUtils.damp(mc.wheelTurned, wheelTurn(turn / movedM), 7, dt);
+    mc.steering.turn(mc.wheelTurned);
+    const { away, lookYaw } = glanceAt(mc, car);
+    mc.driver.ride({ dt, elapsed, movedM, speedMps: mc.curSpeedMps, alarmed: (s?.shakenSec ?? 0) > 0, wheel: mc.wheelTurned, lookYaw }, away);
+  };
+  /** The cranks follow the road covered, so they stop with the bicycle and a restored scene has them where they were. */
+  const rideOn = (cyc: MovingCyclist, dt: number, elapsed: number, car: PlayerCar) => {
+    const crank = cyc.totalDist * BICYCLE.crankPerM + cyc.phase;
+    cyc.bicycle.pedal(crank);
+    const { away, lookYaw } = glanceAt(cyc, car);
+    cyc.rider.ride({ dt, elapsed, movedM: cyc.curSpeedMps * dt, speedMps: cyc.curSpeedMps, alarmed: cyc.hitTimer > 0, crank, lookYaw }, away);
+    cyc.group.rotation.z = (cyc.hitTimer > 0 ? Math.sin(elapsed * 18 + cyc.phase) * 0.28 : 0) - cyc.rider.tilt();
+  };
+
   // ---------------------------------------------------------------------------
   // High-Definition 1910s Vintage Automobile Builder (Moving & Parked)
   // ---------------------------------------------------------------------------
-  const createVintageCar = (bodyColorHex: number, withDriver: boolean) => {
+  const createVintageCar = (bodyColorHex: number, driverId: RiderId | null) => {
     const cGroup = new THREE.Group();
     const paintMat = track(
       new THREE.MeshStandardMaterial({
@@ -966,9 +956,10 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       cGroup.add(board);
     });
 
-    // Louvred Engine Bonnet & Brass Honeycomb Radiator Grille
-    const bonnet = new THREE.Mesh(track(new THREE.BoxGeometry(0.84, 0.56, 1.02)), paintMat);
-    bonnet.position.set(0, 0.78, 0.88);
+    // Louvred Engine Bonnet & Brass Honeycomb Radiator Grille. The bonnet is short: a man's knees need the room behind it (C-167).
+    const RADIATOR_Z = 1.39;
+    const bonnet = new THREE.Mesh(track(new THREE.BoxGeometry(0.84, 0.56, RADIATOR_Z - RIVAL_CAR.dashZ)), paintMat);
+    bonnet.position.set(0, 0.78, (RADIATOR_Z + RIVAL_CAR.dashZ) / 2);
     bonnet.castShadow = true;
     const radShell = new THREE.Mesh(track(new THREE.BoxGeometry(0.86, 0.62, 0.14)), brassMat);
     radShell.position.set(0, 0.79, 1.42);
@@ -981,27 +972,30 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     // Open Touring Coachwork: a hollow tub (floor, sides, back, scuttle) so both seats show from outside,
     // with the folding top furled behind the rear seat. 13 Dec playtest: the old tub was one solid box that
     // swallowed the seats and read as an enclosed car; a 1914 touring car is open, with no side windows.
-    const tubFloor = new THREE.Mesh(track(new THREE.BoxGeometry(1.3, 0.06, 1.5)), paintMat);
-    tubFloor.position.set(0, 0.52, -0.45);
-    const tubSideGeo = track(new THREE.BoxGeometry(0.06, 0.62, 1.55));
+    const TUB_BACK_Z = -1.225;
+    const TUB_M = RIVAL_CAR.dashZ - TUB_BACK_Z;
+    const TUB_Z = (RIVAL_CAR.dashZ + TUB_BACK_Z) / 2;
+    const tubFloor = new THREE.Mesh(track(new THREE.BoxGeometry(1.3, 0.06, TUB_M - 0.05)), paintMat);
+    tubFloor.position.set(0, RIVAL_CAR.floorY - 0.03, TUB_Z);
+    const tubSideGeo = track(new THREE.BoxGeometry(0.06, 0.62, TUB_M));
     const tubSideL = new THREE.Mesh(tubSideGeo, paintMat);
-    tubSideL.position.set(-0.65, 0.80, -0.45);
+    tubSideL.position.set(-0.65, 0.80, TUB_Z);
     tubSideL.castShadow = true;
     const tubSideR = new THREE.Mesh(tubSideGeo, paintMat);
-    tubSideR.position.set(0.65, 0.80, -0.45);
+    tubSideR.position.set(0.65, 0.80, TUB_Z);
     tubSideR.castShadow = true;
     const tubBack = new THREE.Mesh(track(new THREE.BoxGeometry(1.36, 0.62, 0.06)), paintMat);
     tubBack.position.set(0, 0.80, -1.2);
     tubBack.castShadow = true;
     const scuttle = new THREE.Mesh(track(new THREE.BoxGeometry(1.36, 0.62, 0.1)), paintMat);
-    scuttle.position.set(0, 0.80, 0.28);
-    const sideCapGeo = track(new THREE.BoxGeometry(0.1, 0.04, 1.55));
+    scuttle.position.set(0, 0.80, RIVAL_CAR.dashZ);
+    const sideCapGeo = track(new THREE.BoxGeometry(0.1, 0.04, TUB_M));
     const capL = new THREE.Mesh(sideCapGeo, leatherSeatMat);
-    capL.position.set(-0.65, 1.12, -0.45);
+    capL.position.set(-0.65, 1.12, TUB_Z);
     const capR = new THREE.Mesh(sideCapGeo, leatherSeatMat);
-    capR.position.set(0.65, 1.12, -0.45);
+    capR.position.set(0.65, 1.12, TUB_Z);
     const frontSeat = new THREE.Mesh(track(new THREE.BoxGeometry(1.20, 0.22, 0.50)), leatherSeatMat);
-    frontSeat.position.set(0, 0.82, -0.15);
+    frontSeat.position.set(0, RIVAL_CAR.seat[1] - 0.11, -0.15);
     const frontSeatBack = new THREE.Mesh(track(new THREE.BoxGeometry(1.2, 0.42, 0.12)), leatherSeatMat);
     frontSeatBack.position.set(0, 1.08, -0.43);
     frontSeatBack.rotation.x = -0.12;
@@ -1018,9 +1012,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
 
     // Brass-framed Glass Windscreen
     const wsFrame = new THREE.Mesh(track(new THREE.BoxGeometry(1.18, 0.05, 0.05)), brassMat);
-    wsFrame.position.set(0, 1.48, 0.28);
+    wsFrame.position.set(0, 1.48, RIVAL_CAR.dashZ);
     const wsGlass = new THREE.Mesh(track(new THREE.BoxGeometry(1.14, 0.42, 0.02)), glassMat);
-    wsGlass.position.set(0, 1.28, 0.28);
+    wsGlass.position.set(0, 1.28, RIVAL_CAR.dashZ);
     cGroup.add(wsFrame, wsGlass);
 
     // Swept Steel Mudguards (4 corners)
@@ -1090,25 +1084,12 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       wheels.push(wGroup);
     });
 
-    // Articulated Driver inside cockpit
-    if (withDriver) {
-      const driverRig = charPool.buildHuman('gentleman', 2, { seated: true });
-      driverRig.group.scale.setScalar(0.86);
-      driverRig.group.position.set(-0.24, 0.85, -0.18);
-      driverRig.leftArm.rotation.x = -0.68;
-      driverRig.rightArm.rotation.x = -0.68;
-      driverRig.leftElbow.rotation.x = -0.52;
-      driverRig.rightElbow.rotation.x = -0.52;
-      const goggles = new THREE.Mesh(track(new THREE.BoxGeometry(0.15, 0.04, 0.05)), brassMat);
-      goggles.position.set(0, 0.065, 0.095);
-      driverRig.headPivot.add(goggles);
-      const steerCol = new THREE.Mesh(track(new THREE.CylinderGeometry(0.02, 0.02, 0.65, 6)), brassMat);
-      steerCol.position.set(-0.24, 1.04, 0.1);
-      steerCol.rotation.x = -0.75;
-      cGroup.add(driverRig.group, steerCol);
-    }
+    // The driving place (rivalCar.ts): wheel and column here, the man in it from people/riding.ts
+    const steering = buildRivalWheel(track, timberCartMat, ironWheelMat);
+    cGroup.add(steering.group);
+    const driver = driverId ? putRiderOn(cGroup, driverId, CAR_CONTROLS, streetPeople) : null;
 
-    return { cGroup, wheels, headlightBulbs };
+    return { cGroup, wheels, headlightBulbs, steering, driver };
   };
 
   // ---------------------------------------------------------------------------
@@ -2005,7 +1986,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   ];
   const parkedCarMeshes: { x: number; z: number; yaw: number; group: THREE.Group }[] = [];
   parkedCarSpecs.forEach((spec) => {
-    const { cGroup } = createVintageCar(spec.color, false);
+    const { cGroup } = createVintageCar(spec.color, null);
     const cPose = computeCarGrounding(spec.x, spec.z, spec.yaw);
     cGroup.rotation.order = 'YXZ';
     cGroup.position.set(spec.x, cPose.y, spec.z);
@@ -2027,7 +2008,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   });
 
   // Moving Period Touring Cars pacing on the circuit (competitive trial rivals, generic names)
-  const movingCarSpecs = [
+  const movingCarSpecs: { id: RiderId & `car-${string}`; name: string; startProgress: number; speedMps: number; laneOffset: number; gridProgress: number; gridLane: number; color: number }[] = [
     {
       id: 'car-roadster',
       name: '1913 Burgundy Touring Car',
@@ -2060,7 +2041,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     },
   ];
   movingCarSpecs.forEach((ms) => {
-    const { cGroup, wheels, headlightBulbs } = createVintageCar(ms.color, true);
+    const { cGroup, wheels, headlightBulbs, steering, driver } = createVintageCar(ms.color, ms.id);
     const pos = sampleCircuitLoop(ms.startProgress, ms.laneOffset);
     const cPose = computeCarGrounding(pos.x, pos.z, pos.yaw);
     cGroup.rotation.order = 'YXZ';
@@ -2076,6 +2057,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       group: cGroup,
       wheels,
       headlightBulbs,
+      steering,
+      driver: driver!,
+      wheelTurned: 0,
       progress: ms.startProgress,
       totalDist: ms.startProgress,
       speedMps: ms.speedMps,
@@ -2113,14 +2097,13 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   // Animated 1914 Edwardian safety bicycles. The frame is +z forward,
   // the same yaw sampleCircuitLoop gives the cars (atan2(dx, dz)).
   const cyclistSpecs: {
-    id: string;
+    id: RiderId & `bike-${string}`;
     name: string;
     startProgress: number;
     speedMps: number;
     laneOffset: number;
     gridProgress: number;
     gridLane: number;
-    style: HumanPreset;
   }[] = [
     {
       id: 'bike-finlayson',
@@ -2130,7 +2113,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       laneOffset: 4.1,
       gridProgress: 48.6,
       gridLane: -3.7,
-      style: 'gentleman',
     },
     {
       id: 'bike-alfie',
@@ -2140,106 +2122,13 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       laneOffset: -4.1,
       gridProgress: 48.6,
       gridLane: 3.7,
-      style: 'worker',
     },
   ];
-  const BIKE_WHEEL_Y = 0.34;
-  const BIKE_REAR_Z = -0.52;
-  const BIKE_FRONT_Z = 0.64;
-  const BIKE_BB_Y = 0.42;
-  const BIKE_BB_Z = 0.02;
-  const BIKE_SADDLE_Y = 0.9;
-  const BIKE_SADDLE_Z = -0.24;
-  const BIKE_BAR_Y = 1.06;
-  const BIKE_BAR_Z = 0.1;
-  const BIKE_PEDAL_R = 0.15;
-  const RIDER_SCALE = 0.92;
-  // Seated rig: hip joint is local (x, 0.09, 0.04), shoulders local y 0.49.
-  const RIDER_HIP_Y = 0.09;
-  const RIDER_HIP_Z = 0.04;
-  const RIDER_Y = BIKE_SADDLE_Y - RIDER_HIP_Y * RIDER_SCALE;
-  const RIDER_Z = BIKE_SADDLE_Z - RIDER_HIP_Z * RIDER_SCALE;
-  const riderLocalY = (y: number) => (y - RIDER_Y) / RIDER_SCALE;
-  const riderLocalZ = (z: number) => (z - RIDER_Z) / RIDER_SCALE;
-  const bikeTireGeo = track(new THREE.TorusGeometry(0.32, 0.024, 6, 16));
-  bikeTireGeo.rotateY(Math.PI / 2);
-  const bikeSpokeGeo = track(new THREE.CylinderGeometry(0.008, 0.008, 0.62, 5));
-  const chainringGeo = track(new THREE.TorusGeometry(0.09, 0.008, 6, 14));
-  chainringGeo.rotateY(Math.PI / 2);
-  const cogGeo = track(new THREE.TorusGeometry(0.04, 0.007, 5, 10));
-  cogGeo.rotateY(Math.PI / 2);
-  const pedalGeo = track(new THREE.BoxGeometry(0.09, 0.018, 0.042));
-  const saddleGeo = track(new THREE.BoxGeometry(0.14, 0.05, 0.22));
-  const barGeo = track(new THREE.BoxGeometry(0.46, 0.025, 0.025));
+  const bicycles = createBicycleWorkshop(track, { iron: ironWheelMat, rubber: rubberTyreMat, leather: leatherSeatMat, bright: brassMat });
   cyclistSpecs.forEach((cs, idx) => {
-    const cRoot = new THREE.Group();
-    cRoot.name = 'edwardian-bicycle';
-    const wheels: THREE.Object3D[] = [];
-    [BIKE_FRONT_Z, BIKE_REAR_Z].forEach((wz) => {
-      const wg = new THREE.Group();
-      wg.position.set(0, BIKE_WHEEL_Y, wz);
-      const tire = new THREE.Mesh(bikeTireGeo, rubberTyreMat);
-      wg.add(tire);
-      for (let s = 0; s < 3; s++) {
-        const sp = new THREE.Mesh(bikeSpokeGeo, ironWheelMat);
-        sp.rotation.x = (s * Math.PI) / 3;
-        wg.add(sp);
-      }
-      cRoot.add(wg);
-      wheels.push(wg);
-    });
-    const addTube = (ax: number, ay: number, az: number, bx: number, by: number, bz: number, radius = 0.015) => {
-      const dx = bx - ax;
-      const dy = by - ay;
-      const dz = bz - az;
-      const len = Math.hypot(dx, dy, dz) || 0.001;
-      const mesh = new THREE.Mesh(track(new THREE.CylinderGeometry(radius, radius, len, 6)), ironWheelMat);
-      mesh.position.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2);
-      mesh.quaternion.setFromUnitVectors(
-        new THREE.Vector3(0, 1, 0),
-        new THREE.Vector3(dx / len, dy / len, dz / len),
-      );
-      cRoot.add(mesh);
-    };
-    addTube(0, 0.86, -0.18, 0, 0.98, 0.2);
-    addTube(0, 0.96, 0.18, 0, BIKE_BB_Y, BIKE_BB_Z);
-    addTube(0, BIKE_BB_Y, BIKE_BB_Z, 0, BIKE_SADDLE_Y - 0.02, BIKE_SADDLE_Z);
-    addTube(0, BIKE_BB_Y, BIKE_BB_Z, 0, BIKE_WHEEL_Y, BIKE_REAR_Z);
-    addTube(0, 0.78, -0.2, 0, BIKE_WHEEL_Y, BIKE_REAR_Z);
-    addTube(0, 0.94, 0.2, 0, BIKE_WHEEL_Y, BIKE_FRONT_Z, 0.013);
-    addTube(0.04, 0.9, 0.2, 0.04, BIKE_WHEEL_Y, BIKE_FRONT_Z, 0.012);
-    addTube(-0.04, 0.9, 0.2, -0.04, BIKE_WHEEL_Y, BIKE_FRONT_Z, 0.012);
-    addTube(0, 0.98, 0.2, 0, BIKE_BAR_Y, BIKE_BAR_Z, 0.014);
-
-    const saddle = new THREE.Mesh(saddleGeo, leatherSeatMat);
-    saddle.position.set(0, BIKE_SADDLE_Y, BIKE_SADDLE_Z);
-    const handleBar = new THREE.Mesh(barGeo, brassMat);
-    handleBar.position.set(0, BIKE_BAR_Y, BIKE_BAR_Z);
-    const chainring = new THREE.Mesh(chainringGeo, ironWheelMat);
-    chainring.position.set(0.02, BIKE_BB_Y, BIKE_BB_Z);
-    const cog = new THREE.Mesh(cogGeo, ironWheelMat);
-    cog.position.set(0.02, BIKE_WHEEL_Y, BIKE_REAR_Z);
-    cRoot.add(saddle, handleBar, chainring, cog);
-
-    const crank = new THREE.Group();
-    crank.position.set(0, BIKE_BB_Y, BIKE_BB_Z);
-    const crankArm = new THREE.Mesh(track(new THREE.BoxGeometry(0.016, 0.016, BIKE_PEDAL_R * 2)), ironWheelMat);
-    const leftPedal = new THREE.Mesh(pedalGeo, leatherSeatMat);
-    leftPedal.position.set(-0.11, 0, BIKE_PEDAL_R);
-    const rightPedal = new THREE.Mesh(pedalGeo, leatherSeatMat);
-    rightPedal.position.set(0.11, 0, -BIKE_PEDAL_R);
-    crank.add(crankArm, leftPedal, rightPedal);
-    cRoot.add(crank);
-
-    const rider = charPool.buildHuman(cs.style, idx + 4, { seated: true });
-    rider.group.scale.setScalar(RIDER_SCALE);
-    rider.group.position.set(0, RIDER_Y, RIDER_Z);
-    rider.headPivot.rotation.x = 0.22;
-    const gripY = riderLocalY(BIKE_BAR_Y);
-    const gripZ = riderLocalZ(BIKE_BAR_Z);
-    poseSagittalLimb(rider.leftArm, rider.leftElbow, 0.49, 0, gripY, gripZ, 0.25, 0.24, false);
-    poseSagittalLimb(rider.rightArm, rider.rightElbow, 0.49, 0, gripY, gripZ, 0.25, 0.24, false);
-    cRoot.add(rider.group);
+    const bicycle = bicycles.build(BUILDS[RIDERS[cs.id].dress.build].height);
+    const cRoot = bicycle.group;
+    const rider = putRiderOn(cRoot, cs.id, BICYCLE_CONTROLS, streetPeople);
 
     const pos = sampleCircuitLoop(cs.startProgress, cs.laneOffset);
     cRoot.position.set(pos.x, getRenderedGroundHeight(pos.x, pos.z), pos.z);
@@ -2250,13 +2139,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       id: cs.id,
       name: cs.name,
       group: cRoot,
-      wheels,
-      crank,
-      pedals: [leftPedal, rightPedal],
-      leftLeg: rider.leftLeg,
-      rightLeg: rider.rightLeg,
-      leftKnee: rider.leftKnee,
-      rightKnee: rider.rightKnee,
+      bicycle,
+      rider,
       progress: cs.startProgress,
       totalDist: cs.startProgress,
       speedMps: cs.speedMps,
@@ -3502,18 +3386,18 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     let legPivots: THREE.Object3D[] | undefined;
     let kneePivots: THREE.Object3D[] | undefined;
     let figure: SheepFigure | undefined;
+    let horse: HarnessedHorse | undefined;
     let leftWing: THREE.Object3D | undefined;
     let rightWing: THREE.Object3D | undefined;
     let neck: THREE.Object3D | undefined;
 
     if (spec.species === 'horse') {
-      const rig = charPool.buildHorse(0x6d3b22, false);
-      aGroup = rig.group;
-      headPivot = rig.headPivot;
-      tailPivot = rig.tailPivot;
-      legPivots = rig.legPivots;
-      kneePivots = rig.kneePivots;
-      addRacingSash(aGroup, 0.66, 0.56, 0.36, 1.38, 0.05);
+      horse = cartHorses.add(0x6d3b22, 11, {
+        clothMaterial: raceSashMat,
+        plateMaterial: raceNumberPlateMat,
+        dressStandIn: (standIn) => addRacingSash(standIn, 0.66, 0.56, 0.36, 1.38, 0.05),
+      });
+      aGroup = horse.group;
     } else if (spec.species === 'sheep') {
       figure = sheepFigures.add(RACE_EWE_LOOK, SHEEP_SPOTS.length, {
         clothMaterial: raceSashMat,
@@ -3575,6 +3459,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       legPivots,
       kneePivots,
       figure,
+      horse,
       leftWing,
       rightWing,
       neck,
@@ -4932,6 +4817,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           mc.group.rotation.y = mc.yaw;
           mc.group.rotation.x = cPose.rotX;
           mc.group.rotation.z = cPose.rotZ;
+          steerOn(mc, 0, undefined, dt, elapsed, playerCar);
           obstacles[obsOffset + i].x = mc.x;
           obstacles[obsOffset + i].z = mc.z;
           obstacles[obsOffset + i].vx = 0;
@@ -4993,6 +4879,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
             mc.stalledFrames = 0;
           }
         }
+        const yawBefore = mc.yaw;
         const prevX = mc.x;
         const prevZ = mc.z;
         const step = advanceAlongCircuit(
@@ -5022,6 +4909,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         for (let w = 0; w < mc.wheels.length; w++) {
           mc.wheels[w].rotation.x += spinDelta;
         }
+        steerOn(mc, mc.yaw - yawBefore, shove, dt, elapsed, playerCar);
         for (let b = 0; b < mc.headlightBulbs.length; b++) {
           const mat = mc.headlightBulbs[b].material as THREE.MeshStandardMaterial;
           mat.emissiveIntensity = lightsOn ? 2.2 : 0.25;
@@ -5047,7 +4935,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           }
           const cy = getRenderedGroundHeight(cyc.x, cyc.z);
           cyc.group.position.set(cyc.x, cy, cyc.z);
-          cyc.group.rotation.z = Math.sin(elapsed * 2.4 + cyc.phase) * 0.03;
+          rideOn(cyc, dt, elapsed, playerCar);
           obstacles[cycOffset + i].x = cyc.x;
           obstacles[cycOffset + i].z = cyc.z;
           obstacles[cycOffset + i].vx = 0;
@@ -5116,30 +5004,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         const cy = getRenderedGroundHeight(cyc.x, cyc.z);
         cyc.group.position.set(cyc.x, cy, cyc.z);
         cyc.group.rotation.y = cyc.yaw;
-        cyc.group.rotation.z = cyc.hitTimer > 0 ? Math.sin(elapsed * 18 + cyc.phase) * 0.28 : 0;
-        for (let w = 0; w < cyc.wheels.length; w++) {
-          cyc.wheels[w].rotation.x += (cyc.curSpeedMps / 0.32) * dt;
-        }
-        const pedalPhase = elapsed * cyc.curSpeedMps * 1.7 + cyc.phase;
-        cyc.crank.rotation.x = pedalPhase;
-        cyc.pedals[0].rotation.x = -pedalPhase;
-        cyc.pedals[1].rotation.x = -pedalPhase;
-        const leftPedalY = BIKE_BB_Y - BIKE_PEDAL_R * Math.sin(pedalPhase);
-        const leftPedalZ = BIKE_BB_Z + BIKE_PEDAL_R * Math.cos(pedalPhase);
-        const rightPedalY = BIKE_BB_Y + BIKE_PEDAL_R * Math.sin(pedalPhase);
-        const rightPedalZ = BIKE_BB_Z - BIKE_PEDAL_R * Math.cos(pedalPhase);
-        poseSagittalLimb(
-          cyc.leftLeg, cyc.leftKnee,
-          RIDER_HIP_Y, RIDER_HIP_Z,
-          riderLocalY(leftPedalY), riderLocalZ(leftPedalZ),
-          0.42, 0.46, true,
-        );
-        poseSagittalLimb(
-          cyc.rightLeg, cyc.rightKnee,
-          RIDER_HIP_Y, RIDER_HIP_Z,
-          riderLocalY(rightPedalY), riderLocalZ(rightPedalZ),
-          0.42, 0.46, true,
-        );
+        for (const w of cyc.bicycle.wheels) w.rotation.x += (cyc.curSpeedMps / BICYCLE.wheelR) * dt;
+        rideOn(cyc, dt, elapsed, playerCar);
         obstacles[cycOffset + i].x = cyc.x;
         obstacles[cycOffset + i].z = cyc.z;
         obstacles[cycOffset + i].vx = (cyc.x - prevX) / Math.max(0.001, dt);
@@ -5241,6 +5107,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
               const idleBob = ra.species === 'goose' ? Math.abs(Math.sin(elapsed * 5.2 + ra.phase)) * 0.015 : 0;
               ra.group.position.set(ra.x, ry + idleBob, ra.z);
               ra.figure?.move(0, dt);
+              ra.horse?.move(dt, 0);
               ra.group.rotation.set(0, ra.yaw, 0);
               if (ra.headPivot) ra.headPivot.rotation.x = 0.08 + Math.sin(elapsed * 3.8 + ra.phase) * 0.14;
               if (ra.tailPivot) ra.tailPivot.rotation.z = Math.sin(elapsed * 6.5 + ra.phase) * 0.25;
@@ -5248,9 +5115,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
                 const flap = Math.sin(elapsed * 8.5 + ra.phase) * 0.35;
                 ra.leftWing.rotation.z = 0.25 + flap;
                 ra.rightWing.rotation.z = -0.25 - flap;
-              }
-              if (ra.legPivots && ra.species === 'horse') {
-                ra.legPivots[0].rotation.x = Math.max(0, Math.sin(elapsed * 4.5)) * 0.32;
               }
               obstacles[ra.obsIndex].x = ra.x;
               obstacles[ra.obsIndex].z = ra.z;
@@ -5333,21 +5197,20 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
             ra.yaw = aStep.yaw;
             const ay = getRenderedGroundHeight(ra.x, ra.z);
 
-            const freq = ra.species === 'horse' ? 9.5 : ra.species === 'goose' ? 14.5 : 13.5;
+            const freq = ra.species === 'goose' ? 14.5 : 13.5;
             const stridePhase = elapsed * freq + ra.phase;
             const hop =
-              ra.species === 'horse'
-                ? Math.abs(Math.sin(stridePhase)) * 0.08
-                : ra.figure
-                  ? 0 // Her leap is part of her gallop.
-                  : ra.species === 'dog'
-                    ? Math.abs(Math.sin(stridePhase)) * 0.075
-                    : ra.species === 'cat'
-                      ? Math.abs(Math.sin(stridePhase)) * 0.055
-                      : Math.abs(Math.sin(stridePhase)) * 0.045;
+              ra.figure || ra.horse
+                ? 0 // Their leap is part of their gallop.
+                : ra.species === 'dog'
+                  ? Math.abs(Math.sin(stridePhase)) * 0.075
+                  : ra.species === 'cat'
+                    ? Math.abs(Math.sin(stridePhase)) * 0.055
+                    : Math.abs(Math.sin(stridePhase)) * 0.045;
 
             ra.group.position.set(ra.x, ay + hop, ra.z);
             ra.figure?.move(ra.curSpeedMps * dt, dt);
+            ra.horse?.move(dt, ra.curSpeedMps);
             ra.group.rotation.y = ra.yaw;
             ra.group.rotation.z =
               ra.hitTimer > 0
@@ -5361,7 +5224,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
                 : 0;
 
             if (ra.legPivots && ra.legPivots.length >= 4) {
-              const amp = ra.species === 'horse' ? 0.68 : 0.62;
+              const amp = 0.62;
               const frontSwing = Math.sin(stridePhase) * amp;
               const rearSwing = Math.sin(stridePhase + Math.PI * 0.72) * amp;
               ra.legPivots[0].rotation.x = frontSwing;
@@ -6439,6 +6302,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           mc.lowSpeedSec = 0;
           mc.stalledFrames = 0;
           mc.maxStalledFrames = 0;
+          mc.wheelTurned = 0;
+          mc.driver.reset(mc.curSpeedMps);
           const pos = sampleCircuitLoop(mc.progress, mc.curLaneOffset);
           mc.x = pos.x;
           mc.z = pos.z;
@@ -6466,6 +6331,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           cyc.lowSpeedSec = 0;
           cyc.stalledFrames = 0;
           cyc.maxStalledFrames = 0;
+          cyc.rider.reset(cyc.curSpeedMps);
           const pos = sampleCircuitLoop(cyc.progress, cyc.curLaneOffset);
           cyc.x = pos.x;
           cyc.z = pos.z;
@@ -6621,6 +6487,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           mc.lowSpeedSec = 0;
           mc.stalledFrames = 0;
           mc.maxStalledFrames = 0;
+          mc.wheelTurned = 0;
+          mc.driver.reset(mc.curSpeedMps);
           const sampled = sampleCircuitLoop(mc.progress, mc.curLaneOffset);
           mc.x = ov.x ?? sampled.x;
           mc.z = ov.z ?? sampled.z;
@@ -6672,6 +6540,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           cyc.lowSpeedSec = 0;
           cyc.stalledFrames = 0;
           cyc.maxStalledFrames = 0;
+          cyc.rider.reset(cyc.curSpeedMps);
           const sampled = sampleCircuitLoop(cyc.progress, cyc.curLaneOffset);
           cyc.x = ov.x ?? sampled.x;
           cyc.z = ov.z ?? sampled.z;

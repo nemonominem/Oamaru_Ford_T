@@ -34,8 +34,8 @@ SHAPE = (
     (0.0, None),  # her own outline
     (1.0, (0.121, 0.050, 0.074)),
     (2.0, (0.116, 0.043, 0.078)),
-    (2.4, (0.124, 0.047, 0.076)),
-    (3.0, (0.150, 0.066, 0.082)),
+    (2.4, (0.121, 0.047, 0.076)),
+    (3.0, (0.136, 0.066, 0.082)),
 )
 ROWS = (0.0, 0.08, 0.25, 0.42, 0.6, 0.8, 1.0, 1.25, 1.5, 1.68, 1.8, 1.9, 1.97, 2.04, 2.12, 2.22, 2.4, 2.6, 2.8, 3.0)
 HIP_BEND = 0.10  # length of the bend below the waist
@@ -47,6 +47,10 @@ TURNED = ((0.0, -0.005), (0.035, -0.012))  # the hem inside: up, and in
 STOCKING = 0.10  # length above the boots' cut
 UNDER = 0.002  # metres of the standing cloth that stay under the upper edge of the seated one
 ORNAMENT = 0.006  # what stands out this much further than the other side is not copied as cloth
+FLATTER = 0.5  # seated, an ornament stands out this much of what it did, because the lap comes up against it,
+PUSHED_UP = 0.02  # and sits this much higher on the belt
+SAME_CLOTH = 0.3  # how far a colour may lie from that of the ornament's outermost point and still be the ornament
+HIP_TURN, KNEE_TURN = math.radians(95), math.radians(85)  # the pose sitLap, near enough to measure the cloth in
 SHAFT = 0.02  # over which height a boot passes from foot to shin
 STRIP = 512  # rows added to the picture
 
@@ -77,7 +81,7 @@ class Skirt:
         self.hem = min(wide)
         me.calc_loop_triangles()
         self.tris = [t for t in me.loop_triangles if all(i not in arms for i in t.vertices)
-                     and self.hem - 0.002 <= sum(places[i].y for i in t.vertices) / 3 < self.top + 0.06 * h]
+                     and self.hem - 0.002 <= sum(places[i].y for i in t.vertices) / 3 < self.top + 0.12 * h]
         self.places = places
         self.tree = BVHTree.FromPolygons(places, [tuple(t.vertices) for t in self.tris])
 
@@ -103,6 +107,18 @@ class Skirt:
     def ornament(self, y: float, angle: float, away: float) -> bool:
         """What stands out in front on one side only is no cloth but something at the belt (Amanda's flower)."""
         return abs((angle + math.pi) % (2 * math.pi) - math.pi) < 1.1 and away > self.away(y, -angle) + ORNAMENT * self.h
+
+    def seated_ornament(self, p: Vector) -> Vector | None:
+        """Where a point of an ornament goes when she sits; None if it is none."""
+        c = self.middle(p.y)
+        angle, away = math.atan2(p.x - c.x, p.z - c.z), math.hypot(p.x - c.x, p.z - c.z)
+        belt = self.away(p.y, -angle)
+        out = away - belt
+        if not (self.top - 1e-4 < p.y and abs(angle) < 1.1 and out > ORNAMENT * self.h / 3):
+            return None
+        most = _smooth(out / (ORNAMENT * self.h))
+        r = belt + out * (1 + (FLATTER - 1) * most)
+        return Vector((c.x + math.sin(angle) * r, p.y + PUSHED_UP * self.h * most, c.z + math.cos(angle) * r))
 
     def hidden(self, corners: list[Vector]) -> bool:
         """Is this face of the standing skirt under the seated one, between the cut and the belt?"""
@@ -155,6 +171,26 @@ class Skirt:
         for up, more in TURNED:
             row(3.0, up, more)
         return rows
+
+
+def _along_the_cloth(skirt: Skirt, grid, shares) -> list[list[float]]:
+    """How far down the cloth each place of the grid lies, 0 to 1, measured along it as she sits: behind, the cloth is long over the
+    seat and short in the hollow of the knee, in front the other way round, and a print must not stretch with that."""
+    def turned(p, about, angle):  # in the plane of the leg; forward is +z
+        y, z, c, s = p.y - about.y, p.z - about.z, math.cos(angle), math.sin(angle)
+        return Vector((p.x, about.y + y * c + z * s, about.z + z * c - y * s))
+
+    def sits(p):
+        at = {"hips": p, "seat": turned(p, skirt.hip, HIP_TURN / 2), "thigh": turned(p, skirt.hip, HIP_TURN),
+              "knee": turned(turned(p, skirt.knee, -KNEE_TURN / 2), skirt.hip, HIP_TURN),
+              "shin": turned(turned(p, skirt.knee, -KNEE_TURN), skirt.hip, HIP_TURN)}
+        return sum((at[bone.split("_")[0]] * w for bone, w in shares(p).items()), Vector())
+
+    posed = [[sits(p) for p in row] for row in grid]
+    along = [[0.0] * len(grid[0])]
+    for a, b in zip(posed, posed[1:]):
+        along.append([d + (q - p).length for d, p, q in zip(along[-1], a, b)])
+    return [[d / whole for d, whole in zip(row, along[-1])] for row in along]
 
 
 def _tint(colours, corner: int) -> tuple:
@@ -244,6 +280,29 @@ def _copy_cloth(obj, skirt: Skirt):
     return lambda across, down: (across, share + (1 - share) * (inset + (1 - 2 * inset) * min(1.0, max(0.0, down))))
 
 
+def _press_ornament(obj, skirt: Skirt, stays: list[int]) -> None:
+    """In the seated shape: moves an ornament out of the lap's way, all of it that has the colour of its outermost point."""
+    moved = {i: q for i in stays if (q := skirt.seated_ornament(rig.b2g(obj.data.vertices[i].co)))}
+    if not moved:
+        return
+    image, uvs = _picture(obj), obj.data.uv_layers.active.data
+    w, high = image.size
+    pixels = np.empty(w * high * 4, dtype=np.float32)
+    image.pixels.foreach_get(pixels)
+    pixels = pixels.reshape(high, w, 4)
+    tint = {}
+    for loop in obj.data.loops:
+        if loop.vertex_index in moved:
+            at = uvs[loop.index].uv
+            tint[loop.vertex_index] = _sample(pixels, at.x * w - 0.5, at.y * high - 0.5)[:3]
+    below = [i for i in tint if rig.b2g(obj.data.vertices[i].co).y < skirt.top + 2 * skirt.cover]
+    middle = max(below, key=lambda i: (rig.b2g(obj.data.vertices[i].co) - moved[i]).length)
+    seated = obj.data.shape_keys.key_blocks["seated"]
+    for i, colour in tint.items():
+        if np.linalg.norm(colour - tint[middle]) < SAME_CLOTH:
+            seated.data[i].co = rig.g2b(moved[i])
+
+
 def dress(obj, J, h: float, cover: float = 0.0) -> None:
     """The seated skirt, once, in the rest pose, after the weights. `cover`: how far above the cut it begins, share of the height: the
     lower edge of her belt, so that the seam lies there."""
@@ -292,12 +351,16 @@ def dress(obj, J, h: float, cover: float = 0.0) -> None:
 
     part = SeatedPart(obj, arms, skirt.top, skirt.hem - 0.004, lambda f: skirt.hidden([rig.b2g(v.co) for v in f.verts]),
                       (skirt.top + skirt.cover - UNDER,) if skirt.cover else ())
-    part.sheet(skirt.grid(), uv, True, False, (), colour if colours else None)
+    shares = leg_shares(J, h, skirt.top, HIP_BEND * h, seam=0.16)
+    grid = skirt.grid()
+    part.sheet(grid, uv, True, False, (), colour if colours else None, _along_the_cloth(skirt, grid, shares))
     for (grid, _), (at, tint) in zip(stockings, boots):
         part.sheet(grid, lambda a, d, at=at: at, True, False, ("L" if grid[0][0].x > 0 else "R",), (lambda p, tint=tint: tint) if tint else None)
-    shares = leg_shares(J, h, skirt.top, HIP_BEND * h, seam=0.16)
     shin = lambda p, side=None: {f"shin_{side}": 1.0} if side else shares(p)
     print("skirt:", part.finish(shin, Vector((0, J["hip_L"][1], 0))), f"hem {skirt.hem:.3f}")
+
+    if cover and textured:
+        _press_ornament(obj, skirt, [v.index for v in obj.data.vertices[:part.old] if v.index not in part.gone and v.index not in arms])
 
     # The edge above the cut got its weights from faces that ran on down the legs; it hangs level, from the hips.
     for v in obj.data.vertices[:part.old]:

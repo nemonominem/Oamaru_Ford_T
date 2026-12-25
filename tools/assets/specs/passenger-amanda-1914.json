@@ -41,7 +41,10 @@
         0.045
       ],
       "sitsForward": 0.06,
-      "sleeveRadius": 0.07
+      "sleeveRadius": 0.07,
+      "tipShare": 0.8,
+      "sitsHigher": 0.05,
+      "elbowRoom": 0.05
     },
     "lapArms": {
       "upperarm": [
@@ -57,7 +60,8 @@
     },
     "seatedFit": {
       "cover": 0.031
-    }
+    },
+    "armsOut": 9
   },
   "texture": true,
   "vertexColors": true,
@@ -77,5 +81,20 @@
     "maxTriangles": 11700,
     "maxBytes": 1450000,
     "lod": "single level: always within ~3 m of a camera; holds a standing and a seated skirt, drawn one at a time"
+  },
+  "figureCheck": {
+    "replaced": [
+      {
+        "part": "skirt, seat and stockings of the seated shape",
+        "bones": [
+          "hips",
+          "seat_",
+          "thigh_",
+          "knee_",
+          "shin_"
+        ],
+        "why": "U-076: modelled for sitting in builders/organic_skirt.py, because the standing skirt folds into shards at hip and knee"
+      }
+    ]
   }
 }

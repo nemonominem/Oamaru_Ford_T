@@ -1,9 +1,9 @@
 {
   "about": "Generated from HISTORY.md by tools/build_history_sources.py. Do not edit by hand: edit HISTORY.md and rerun. One record per finding, sources split and linked, for the source log and the future freeze-and-point history cards (HISTORY_CARDS.json).",
-  "count": 96,
+  "count": 97,
   "summary": {
     "by_status": {
-      "partly": 3,
+      "partly": 4,
       "refuted": 4,
       "unverified": 5,
       "verified": 83,
@@ -3496,6 +3496,45 @@
           "type": "other",
           "links": [
             "https://oamaruoperahouse.co.nz/north-otago-pipe-band/"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-102",
+      "domain": "9. Vehicles and the Ford T",
+      "topic": "Motor trade",
+      "claim": "What men working in garages wore, 1912 to about 1916",
+      "status": "partly verified (a garage man in dark bib-and-brace overalls in a New Zealand photograph of about 1915-1916; overalls worn by a garage man in England in 1912); inferred (the same dress in Oamaru in 1914); unverified (the colour of the cloth, as the photograph is black and white; any Oamaru garage man)",
+      "status_class": "partly",
+      "detail": "S. E. Moe and Co., Papatoetoe Garage, Great South Road, opened 1913: the young man at the left seems to wear a dark bib with wide shoulder straps over a dark shirt with the sleeves rolled; the man in the doorway a dark buttoned work jacket and dark trousers. The clothes are read from a soft enlargement and the catalogue does not describe them; it dates the picture 1916 (approximate) in one field and about 1915 in another. In February 1912 New Zealand papers told of a man at a motor garage in Tiverton who cleaned his \"greasy overalls\" with petrol and was burned; the kind of overalls is not said. Searched on 25 Dec 2026 and not found: a source for a waistcoat as garage dress (working men in general wore one, H-087), or for overalls with brass fittings, pale stitching or a tool pocket",
+      "sources": [
+        {
+          "label": "Auckland Libraries Heritage Collections, Footprints 02570, Bert Moe's garage, https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/37876",
+          "type": "heritage register",
+          "links": [
+            "https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/37876"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Mataura Ensign, 26 Feb 1912 (ME19120226.2.52), read as machine-scanned text through DigitalNZ, not from the page image",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/ME19120226.2.52"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Ashburton Guardian, 7 Mar 1912 (AG19120307.2.10), read as machine-scanned text through DigitalNZ, not from the page image",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/AG19120307.2.10"
           ],
           "findings": [],
           "needs_link": false
