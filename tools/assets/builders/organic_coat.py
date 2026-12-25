@@ -17,6 +17,7 @@ from . import organic_lap, rig
 from .organic_swap import arm_vertices, leg_shares
 
 COAT_LIGHT = 0.4  # brightness, 0 to 1, that parts the coat from the trousers
+COAT_SEAM = 0.16  # of the height: over this width the standing coat passes from one leg to the other, so that a stride does not tear it
 HIP_BLEND = 0.16  # metres below the waist over which the bend at the hip is spread
 
 
@@ -66,6 +67,8 @@ def dress(obj, J, h: float) -> None:
 
     bend = leg_shares(J, h, hip + organic_lap.WAIST, HIP_BLEND)
 
+    walks = leg_shares(J, h, hip + organic_lap.WAIST, HIP_BLEND, seam=COAT_SEAM)
+
     def shares(p: Vector, coat: bool, on_hips: bool = False) -> dict[str, float]:
         return bend(p, knees=not coat, hips_only=on_hips)
 
@@ -75,7 +78,8 @@ def dress(obj, J, h: float) -> None:
             continue
         for g in groups:
             g.remove([i])
-        for name, w in shares(p, cloth.get(i, False) and p.y > knee - 0.05 * h).items():
+        coat = cloth.get(i, False) and p.y > knee - 0.05 * h
+        for name, w in (walks(p, knees=False) if coat else shares(p, False)).items():
             if w > 1e-4:
                 (groups.get(name) or groups.new(name=name)).add([i], w, "REPLACE")
     organic_lap.add_seated(obj, J, h, {i: c for i, c in cloth.items()}, arms, picture, shares)

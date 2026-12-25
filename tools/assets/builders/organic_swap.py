@@ -25,32 +25,45 @@ def arm_vertices(obj) -> set[int]:
     return {v.index for v in obj.data.vertices if sum(g.weight for g in v.groups if g.group in arm) > 0.2}
 
 
-def leg_shares(J, h: float, waist: float, hip_bend: float, seam: float = 0.02):
+def leg_shares(J, h: float, waist: float, hip_bend: float, seam: float = 0.02, knee_bend: float = KNEE_BLEND, follow: float = 1.0):
     """The weights of cloth and legs between the waist and the boots, with half-way bones at hip and knee (src/sim/halfBones.ts). The bend
-    at the hip is spread over `hip_bend` metres below `waist`, left and right meet over `seam` of the height."""
+    at the hip is spread over `hip_bend` metres below `waist`, left and right meet over `seam` of the height, and the bend at the knee
+    is spread over `knee_bend` of it. `follow`: how much of the knee's bend the cloth takes below it; the rest hangs on from the thigh. Such cloth
+    has no use for the half-way bone at the knee, and must not name it: a vertex keeps four bones in the model, and both legs count."""
     knee = J["knee_L"][1]
 
     def shares(p: Vector, knees: bool = True, hips_only: bool = False) -> dict[str, float]:
         down = 0.0 if hips_only else (waist - p.y) / hip_bend  # 0 at the waist, 1 where all is thigh
         half, full = min(1.0, max(0.0, 2 * down)), min(1.0, max(0.0, 2 * down - 1))
-        shin = min(1.0, max(0.0, 0.5 + (knee - p.y) / (KNEE_BLEND * h))) if knees else 0.0
+        shin = min(1.0, max(0.0, 0.5 + (knee - p.y) / (knee_bend * h))) if knees else 0.0
         left = _smooth(0.5 + p.x / (seam * h))
         out = {"hips": 1 - half}
+        half_way = 1 - abs(2 * shin - 1) if follow == 1 else 0.0
+        below = max(0.0, 2 * shin - 1) if follow == 1 else follow * _smooth(shin)
         for side, w in (("L", left), ("R", 1 - left)):
             out[f"seat_{side}"] = w * (half - full)
-            out[f"thigh_{side}"] = w * full * max(0.0, 1 - 2 * shin)
-            out[f"knee_{side}"] = w * full * (1 - abs(2 * shin - 1))
-            out[f"shin_{side}"] = w * full * max(0.0, 2 * shin - 1)
+            out[f"thigh_{side}"] = w * full * (1 - half_way - below)
+            out[f"knee_{side}"] = w * full * half_way
+            out[f"shin_{side}"] = w * full * below
         return out
 
     return shares
+
+
+def set_weights(obj, i: int, shares: dict[str, float]) -> None:
+    """These weights and no others on a vertex."""
+    for g in [g.group for g in obj.data.vertices[i].groups]:
+        obj.vertex_groups[g].remove([i])
+    for name, w in shares.items():
+        if w > 1e-4:
+            (obj.vertex_groups.get(name) or obj.vertex_groups.new(name=name)).add([i], w, "REPLACE")
 
 
 class SeatedPart:
     def __init__(self, obj, arms: set[int], top: float, bottom: float, also=lambda f: False, cuts: tuple = ()):
         """What lies between the heights `top` and `bottom` and is no arm stands only; so does a face for which `also` is true. `cuts`: more
         heights at which faces are parted first."""
-        self.obj = obj
+        self.obj, self.bottom = obj, bottom
         self.point = None
         bm = self.bm = bmesh.new()
         bm.from_mesh(obj.data)
@@ -76,7 +89,7 @@ class SeatedPart:
         self.old = len(bm.verts)
         self.uv = bm.loops.layers.uv.active
         self.colour = bm.loops.layers.color.get("Color") or bm.loops.layers.float_color.get("Color")
-        self.made: list[tuple[Vector, tuple]] = []
+        self.made: list[tuple[Vector, tuple, bool]] = []
 
     def _left_hanging(self, bottom: float) -> set:
         """What the cut left of the standing part below `bottom`: pieces that do not reach down to the ground, as boots do."""
@@ -93,15 +106,15 @@ class SeatedPart:
                 out |= piece
         return out
 
-    def sheet(self, grid: list[list[Vector]], uv, closed: bool, flip: bool, kind: tuple = (), colour=None, down=None) -> None:
+    def sheet(self, grid: list[list[Vector]], uv, closed: bool, flip: bool, kind: tuple = (), colour=None, down=None, both: bool = False) -> None:
         """Rows and columns of places in the rest pose. uv(across, down) with both from 0 to 1 gives the place in the picture; colour(p) a
         colour for a figure without one; `kind` goes to the weights. down[row][column]: how far
-        down the picture each place lies; without it, as far as down the figure."""
+        down the picture each place lies; without it, as far as down the figure. `both`: drawn when she stands, too."""
         bm, cols = self.bm, len(grid[0])
         verts = []
         for row in grid:
             verts.append([bm.verts.new(rig.g2b(p)) for p in row])
-            self.made.extend((p, kind) for p in row)
+            self.made.extend((p, kind, both) for p in row)
         spans = cols if closed else cols - 1
         ys = [row[0].y for row in grid]
         down = down or [[(max(ys) - y) / (max(ys) - min(ys))] * cols for y in ys]
@@ -129,7 +142,7 @@ class SeatedPart:
         bm.to_mesh(obj.data)
         bm.free()
         obj.data.update()
-        for n, (p, kind) in enumerate(self.made):
+        for n, (p, kind, _) in enumerate(self.made):
             for name, w in weigh(p, *kind).items():
                 if w > 1e-4:
                     (obj.vertex_groups.get(name) or obj.vertex_groups.new(name=name)).add([old + n], w, "REPLACE")
@@ -139,7 +152,9 @@ class SeatedPart:
         basis = obj.data.shape_keys.key_blocks["Basis"]
         for i in self.gone:
             seated.data[i].co = point
-        for n in range(len(self.made)):
+        for n, (_, _, both) in enumerate(self.made):
+            if both:
+                continue
             basis.data[old + n].co = point
             obj.data.vertices[old + n].co = point
         return f"{self.standing} standing faces give way; {faces} in all, {faces - self.standing} seated, {len(self.made)} new vertices"

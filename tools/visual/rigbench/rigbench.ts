@@ -8,6 +8,8 @@
 //   aboard  amanda, ...: friends along for the ride; fare=1 takes the front seat first, so they sit behind
 //   rider  a model id (passenger-lady-1914, ...) on the front seat with its clip sitLap (clip=walk, idle: on foot); bare=1 hides the car
 //   env=1  studio reflections and a ground plane (C-131 part 2b: brass and enamel need something to reflect)
+//   phases=8  with rider and clip: as many of them in a row, each stopped at the next moment of the clip's round; row=x (default) | z is the
+//          way the row runs, apart=1.1 its spacing in metres
 //   night=1  dark, with the car lamps lit as at a fast idle
 // window.__rigReady turns true once the driver GLB is on and a frame has been drawn.
 import * as THREE from 'three';
@@ -62,17 +64,26 @@ company.restore(aboard);
 // A figure alone on the front seat, whoever it is in the game. tall= is its organic.height.
 const riderId = q.get('rider') as ModelId | null;
 let rider: SkinnedFigure | null = null;
+let riderReady = false;
 if (riderId) {
-  const group = new THREE.Group();
-  const headPivot = new THREE.Object3D();
-  group.add(headPivot);
   const clip = (q.get('clip') ?? 'sitLap') as FigureClip;
   const sits = clip.startsWith('sit');
-  group.position.copy(seatIn('model-t', 'front').at);
-  if (!sits) group.position.y = 0;
-  scene.add(group);
+  const phases = Number(q.get('phases') ?? 1);
+  const apart = Number(q.get('apart') ?? 1.1);
   loadModel(riderId).then((gltf) => {
-    rider = attachSkinnedFigure({ group, headPivot }, gltf, clip, sits ? seatFigure(Number(q.get('tall') ?? 1.65), seatIn('model-t', 'front')) : { offset: new THREE.Vector3(), scale: 1, layer: ['head'] });
+    for (let i = 0; i < phases; i++) {
+      const group = new THREE.Group();
+      const headPivot = new THREE.Object3D();
+      group.add(headPivot);
+      group.position.copy(seatIn('model-t', 'front').at);
+      if (!sits) group.position.y = 0;
+      if (phases > 1) group.position.set(0, 0, 0)[q.get('row') === 'z' ? 'setZ' : 'setX']((i - (phases - 1) / 2) * apart);
+      scene.add(group);
+      const figure = attachSkinnedFigure({ group, headPivot }, gltf, clip, sits ? seatFigure(Number(q.get('tall') ?? 1.65), seatIn('model-t', 'front')) : { offset: new THREE.Vector3(), scale: 1, layer: ['head'] });
+      if (phases === 1) rider = figure;
+      else figure.update((i / phases) * gltf.animations.find((a) => a.name === clip)!.duration);
+    }
+    riderReady = true;
   });
 }
 const standing = createInitialVehicleState();
@@ -124,7 +135,7 @@ const tick = () => {
   pose();
   renderer.render(scene, camera);
   const rig = who === 'player' ? car.driverRig : car.arthurDriverRig;
-  if (rig.skinned && (!riderId || rider) && Object.values(getModelStatus()).every((s) => s !== 'pending') && ++frames > 30) (window as unknown as { __rigReady: boolean }).__rigReady = true;
+  if (rig.skinned && (!riderId || riderReady) && Object.values(getModelStatus()).every((s) => s !== 'pending') && ++frames > 30) (window as unknown as { __rigReady: boolean }).__rigReady = true;
   requestAnimationFrame(tick);
 };
 tick();

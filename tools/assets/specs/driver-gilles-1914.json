@@ -29,7 +29,7 @@
     "targetTriangles": 9400,
     "skirt": true,
     "seated": "coat",
-    "stride": 0.65,
+    "strideM": 1.05,
     "driver": {
       "gripBarRadius": 0.0155,
       "inCarScale": 0.9,
@@ -98,14 +98,6 @@
           "shin_"
         ],
         "why": "U-074: modelled for sitting in builders/organic_lap.py, because the standing coat folds into boards at hip and knee"
-      }
-    ],
-    "known": [
-      {
-        "poses": [
-          "walk"
-        ],
-        "why": "C-163: the skirt of his coat is pulled between the legs in a stride and shows its inside"
       }
     ]
   }
