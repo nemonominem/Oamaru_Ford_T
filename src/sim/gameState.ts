@@ -9,6 +9,7 @@ import {
 import type { ActiveErrandState } from './errands';
 import type { TrafficSerializedState } from './oamaruTraffic';
 import { ARTHUR_LESSON_STEPS, PASSENGERS, PassengerId } from './passengers';
+import { isCompany, type CompanyId } from './roster';
 import { DEFAULT_SIM_SEED, normalizeSeed } from './seededRng';
 import { getTerrainHeightAndSurface } from './terrain';
 import type {
@@ -89,6 +90,8 @@ export interface GameStatePeople {
     onboardId: PassengerId | null;
     cooldowns: Partial<Record<PassengerId, number>>;
   };
+  /** Friends and dogs in the car, by boarding. Who drives is the player's choice (App.tsx), not part of a scene. */
+  company: CompanyId[];
   arthur: {
     hasMetArthur: boolean;
     lessonActive: boolean;
@@ -332,6 +335,7 @@ export function createDefaultGameState(): GameState {
         onboardId: null,
         cooldowns: {},
       },
+      company: [],
       arthur: {
         hasMetArthur: false,
         lessonActive: false,
@@ -1100,6 +1104,12 @@ export function validateAndNormalizeGameState(raw: unknown): ValidationOutcome {
       }
     } else {
       mark('people.passengers', false);
+    }
+
+    if (raw.people.company !== undefined) {
+      const riding = raw.people.company;
+      if (!Array.isArray(riding) || !riding.every((id) => typeof id === 'string' && isCompany(id))) return fail('Invalid people.company.');
+      out.people.company = [...new Set(riding as CompanyId[])];
     }
 
     if (raw.people.arthur !== undefined) {

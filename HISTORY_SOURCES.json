@@ -1,12 +1,12 @@
 {
   "about": "Generated from HISTORY.md by tools/build_history_sources.py. Do not edit by hand: edit HISTORY.md and rerun. One record per finding, sources split and linked, for the source log and the future freeze-and-point history cards (HISTORY_CARDS.json).",
-  "count": 86,
+  "count": 93,
   "summary": {
     "by_status": {
-      "partly": 2,
+      "partly": 3,
       "refuted": 4,
       "unverified": 5,
-      "verified": 74,
+      "verified": 80,
       "verified;": 1
     },
     "sources_needing_a_link": [
@@ -3027,6 +3027,352 @@
           "links": [],
           "findings": [],
           "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-092",
+      "domain": "9. Vehicles and the Ford T",
+      "topic": "Motor buses",
+      "claim": "A small motor bus ran a town service in Oamaru about 1914",
+      "status": "partly verified (the vehicle, the town, the stops and the fares: photograph); unverified (the year: the record's description says \"about 1914\", its date field \"post 1915\"; the make)",
+      "status_class": "partly",
+      "detail": "Glass negative by John Martin of \"Mr Searle's Bus\". A long touring car with a bus back: open sides with rolled canvas curtains, canvas top on posts with an iron rail for parcels, two-piece windscreen braced by rods, right-hand drive, bulb horn at the driver's hand, big drum head lamps, side lamps at the dash, wooden-spoked wheels, a door for the driver, a footboard along the side. Boards above the side: SOUTH HILL 3D., POST OFFICE, THAMES ST SECTION (its fare hard to read, probably 3d.), NORTH ROAD 6D. The driver and the passenger beside him wear flat round caps; a woman sits in the back. The number of seats cannot be counted. The catalogue takes it for an Overland of about 1912 and the motor cycle beside it for a Douglas of about 1915",
+      "sources": [
+        {
+          "label": "Culture Waitaki, Waitaki Archive id 105714 (acc. 5714P), https://collection.culturewaitaki.org.nz/objects/105714, photograph seen 25 Dec 2026, no known copyright restrictions",
+          "type": "archive photo or record",
+          "links": [
+            "https://collection.culturewaitaki.org.nz/objects/105714"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-093",
+      "domain": "9. Vehicles and the Ford T",
+      "topic": "Motor trade",
+      "claim": "Walter E. Searle, motor importer of Oamaru, was the New Zealand agent for Commer lorries in 1914 and let cars for hire",
+      "status": "verified (the agency in Nov 1914; hire cars in Feb 1912; the garage at the corner of Thames and Ribble Streets about 1916); unverified (that he was at that corner in 1914)",
+      "status_class": "verified",
+      "detail": "In November 1914 fruit growers at Roxburgh bought two Commer lorries through a sub-agent of Searle's: 4-ton load, at most 20 mph, chain drive, five-speed gearbox, Roxburgh to Beaumont in about three hours. In February 1912 he was prosecuted at Oamaru for not naming the driver of one of his cars, and said he had sent out two at almost the same time. About 1916 his office window in Ribble Street read OAKLAND & MAXWELL CARS, ARROL JOHNSTON CARS, COMMER MOTOR LORRIES, OFFICE OF WALTER E. SEARLE, DIRECT MOTOR IMPORTER & LICENSED LAND AGENT, with CARS FOR HIRE on the roof sign; the garage stood round the corner from Bruce's fish shop, with Kerr and Co., drapers, near by",
+      "sources": [
+        {
+          "label": "Tuapeka Times, 25 Nov 1914 (TT19141125.2.9), read as machine-scanned text through DigitalNZ, not from the page image",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/TT19141125.2.9"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Mataura Ensign, 13 Feb 1912 (ME19120213.2.48), read as machine-scanned text through DigitalNZ, not from the page image",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/ME19120213.2.48"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Culture Waitaki, id 100544, https://collection.culturewaitaki.org.nz/objects/100544 (c.1916?)",
+          "type": "archive photo or record",
+          "links": [
+            "https://collection.culturewaitaki.org.nz/objects/100544"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Culture Waitaki, id 102837, https://collection.culturewaitaki.org.nz/objects/102837 (c.1916)",
+          "type": "archive photo or record",
+          "links": [
+            "https://collection.culturewaitaki.org.nz/objects/102837"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-094",
+      "domain": "9. Vehicles and the Ford T",
+      "topic": "Motor buses",
+      "claim": "By late 1916 Oamaru had a large closed motor bus with a woman as conductor",
+      "status": "verified (after the game's year)",
+      "status_class": "verified",
+      "detail": "Photograph of about December 1916: long closed body with glass windows, open driver's place under a canvas hood, SEARLE'S MOTORS on the side, POST OFFICE AND WAITAKI AVENUE above. Conductor Miss W. Mitchell in long coat and peaked cap with a cash bag, driver Dave Giffin. Papers of November and December 1916 called her probably the first lady ticket collector in New Zealand. Giffin's own motor service ran buses to the North Road and South Hill in the 1920s",
+      "sources": [
+        {
+          "label": "Culture Waitaki, id 100542, https://collection.culturewaitaki.org.nz/objects/100542",
+          "type": "archive photo or record",
+          "links": [
+            "https://collection.culturewaitaki.org.nz/objects/100542"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Culture Waitaki, id 100544, https://collection.culturewaitaki.org.nz/objects/100544",
+          "type": "archive photo or record",
+          "links": [
+            "https://collection.culturewaitaki.org.nz/objects/100544"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Wanganui Chronicle, 28 Nov 1916 (WC19161128.2.39), read as machine-scanned text through DigitalNZ, not from the page image",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/WC19161128.2.39"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Wairarapa Daily Times, 28 Nov 1916 (WDT19161128.2.18), read as machine-scanned text through DigitalNZ, not from the page image",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/WDT19161128.2.18"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Culture Waitaki, id 100844, https://collection.culturewaitaki.org.nz/objects/100844 (c.1920s)",
+          "type": "archive photo or record",
+          "links": [
+            "https://collection.culturewaitaki.org.nz/objects/100844"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-095",
+      "domain": "9. Vehicles and the Ford T",
+      "topic": "Motor trade",
+      "claim": "F. R. Dennison of Oamaru built a motor bus there in 1906",
+      "status": "verified (1906 and 1915); unverified (what he built or repaired in 1914)",
+      "status_class": "verified",
+      "detail": "Twelve seats, a double-opposed 22 h.p. benzine engine, three speeds and reverse, shaft drive, Dunlop tyres in steel-studded leather covers; he made all but the body and the tyres. Speeds of 4, 10 and 18 mph were given. Built for Mr W. Fewings to run between Riversdale and Waikaia in Southland and driven to Gore by road, so it did not work in Oamaru. Dennison listed a patent for a spare wheel attachment in 1913. In April 1915 he tried out on the Waitaki River, from Duntroon, a submarine he had made with some twenty air-tight compartments of empty petrol tins, and went 18 miles down the river in less than two hours",
+      "sources": [
+        {
+          "label": "Otago Daily Times, 11 May 1906 (ODT19060511.2.75), read as machine-scanned text through DigitalNZ, not from the page image",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/ODT19060511.2.75"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Mataura Ensign, 10 Mar 1906 (ME19060310.2.5), read as machine-scanned text through DigitalNZ, not from the page image",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/ME19060310.2.5"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Otago Witness, 9 May 1906 (OW19060509.2.135.18), photograph of the bus, picture not yet seen",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/OW19060509.2.135.18"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Evening Post, 8 Nov 1913 (EP19131108.2.188), read as machine-scanned text through DigitalNZ, not from the page image",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/EP19131108.2.188"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Grey River Argus, 19 Apr 1915 (GRA19150419.2.13), read as machine-scanned text through DigitalNZ, not from the page image",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/GRA19150419.2.13"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Feilding Star, 16 Apr 1915 (FS19150416.2.9), read as machine-scanned text through DigitalNZ, not from the page image",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/FS19150416.2.9"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Evening Post, 8 Apr 1915 (EP19150408.2.51.5), read as machine-scanned text through DigitalNZ, not from the page image",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/EP19150408.2.51.5"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-096",
+      "domain": "9. Vehicles and the Ford T",
+      "topic": "Motor buses",
+      "claim": "Motor lorries, char-a-bancs and buses carried passengers in New Zealand in 1913-1915",
+      "status": "verified (the places named); unverified (a passenger lorry or char-a-banc in Oamaru)",
+      "status_class": "verified",
+      "detail": "Ashburton, March to May 1914: A. Jackson and Co. offered a motor lorry for picnics, \"why ride in drags when you can have the speed and comfort of the motor lorry at the same price\". Timaru had motor buses by October 1914, stopped by a gale. Marlborough: Newman's char-a-banc brought tourists from Nelson to Picton in October 1913; Parker's ran holiday trips to Picton and Canvastown at Christmas 1914 (7s 6d return to Canvastown); a 7-seat Hupmobile was to run between Kaikoura and Ward. Mount Cook Motor Service put a goods lorry on the Mackenzie Country road early in 1914. Wellington: two Argyll buses for up to 35 passengers and one for 24 were for sale in October 1914. Taranaki: a photograph published in February 1915 shows a long open char-a-banc with rows of passengers on the new Okato to New Plymouth service",
+      "sources": [
+        {
+          "label": "Ashburton Guardian, 21 Apr 1914 (AG19140421.2.65.6), read as machine-scanned text through DigitalNZ, not from the page image",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/AG19140421.2.65.6"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Colonist, 12 Oct 1914 (TC19141012.2.25.6), read as machine-scanned text through DigitalNZ, not from the page image",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/TC19141012.2.25.6"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Marlborough Express, 4 Oct 1913 (MEX19131004.2.17), read as machine-scanned text through DigitalNZ, not from the page image",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/MEX19131004.2.17"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Marlborough Express, 23 Dec 1914 (MEX19141223.2.22.5 and MEX19141223.2.40.2), read as machine-scanned text through DigitalNZ, not from the page image",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/MEX19141223.2.22.5",
+            "https://paperspast.natlib.govt.nz/newspapers/MEX19141223.2.40.2"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Marlborough Express, 31 Dec 1914 (MEX19141231.2.22.6), read as machine-scanned text through DigitalNZ, not from the page image",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/MEX19141231.2.22.6"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Colonist, 2 Feb 1914 (TC19140202.2.21), read as machine-scanned text through DigitalNZ, not from the page image",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/TC19140202.2.21"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Evening Post, 6 Oct 1914 (EP19141006.2.96.1), read as machine-scanned text through DigitalNZ, not from the page image",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/EP19141006.2.96.1"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Auckland Libraries photograph, published 18 Feb 1915, https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/215562, photograph seen 25 Dec 2026",
+          "type": "archive photo or record",
+          "links": [
+            "https://kura.aucklandlibraries.govt.nz/digital/collection/photos/id/215562"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-097",
+      "domain": "9. Vehicles and the Ford T",
+      "topic": "Ford T",
+      "claim": "Ford commercial vehicles about 1914",
+      "status": "verified (vans on the Model T chassis on sale in Ashburton in Feb 1914); refuted (a Ford Model TT truck in 1914: it dates from 27 July 1917)",
+      "status_class": "verified",
+      "detail": "A new Ford delivery van, 20 h.p. on the standard chassis, for bread or parcels up to 750 lb, cost £235 delivered at Ashburton (G. H. Carson). Body makers in the United States put station and bus bodies on the bare chassis. The first coach body on a Ford chassis found in New Zealand was fitted in Ashburton in November 1915",
+      "sources": [
+        {
+          "label": "Ashburton Guardian, 28 Feb 1914 (AG19140228.2.2.3), read as machine-scanned text through DigitalNZ, not from the page image",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/AG19140228.2.2.3"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Ashburton Guardian, 26 Nov 1915 (AG19151126.2.16), read as machine-scanned text through DigitalNZ, not from the page image",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/AG19151126.2.16"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "HowStuffWorks, 1903-1919 Ford Trucks, https://auto.howstuffworks.com/1903-1919-ford-trucks.htm",
+          "type": "other",
+          "links": [
+            "https://auto.howstuffworks.com/1903-1919-ford-trucks.htm"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-098",
+      "domain": "9. Vehicles and the Ford T",
+      "topic": "Lorries",
+      "claim": "A Commer chassis took exchangeable lorry, van, wagonette and bus bodies",
+      "status": "verified (British maker, 1908); unverified (one with a passenger body in Oamaru)",
+      "status_class": "verified",
+      "detail": "The convertible Commercar of 1908 on the 24-26 h.p. chassis seated 12 in the wagonette or bus body and two in front beside the driver; the 16-18 h.p. chassis eight and two. Platform 9 ft 6 in long and 4 ft 6 in wide",
+      "sources": [
+        {
+          "label": "Commercial Motor, 30 Jan 1908, The Convertible Commercar, https://archive.commercialmotor.com/article/30th-january-1908/3/the-convertible-commercar",
+          "type": "other",
+          "links": [
+            "https://archive.commercialmotor.com/article/30th-january-1908/3/the-convertible-commercar"
+          ],
+          "findings": [],
+          "needs_link": false
         }
       ],
       "duplicate_id": false
