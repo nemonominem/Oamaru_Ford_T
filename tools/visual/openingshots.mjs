@@ -78,9 +78,9 @@ for (const v of VIEWS) {
   writeFileSync(`${OUT}/${v.name}.jpg`, Buffer.from(b64, 'base64'));
   console.log(`${v.name}: ${r.calls} calls, ${r.triangles} tris`);
   if (process.env.OPENING_LOG) {
-    console.log(`SHOT-BEGIN ${v.name}`);
+    console.log(`SHOT-BEGIN ${process.env.OPENING_PREFIX ?? ''}${v.name}`);
     for (let i = 0; i < b64.length; i += 4000) console.log(b64.slice(i, i + 4000));
-    console.log(`SHOT-END ${v.name}`);
+    console.log(`SHOT-END ${process.env.OPENING_PREFIX ?? ''}${v.name}`);
   }
 }
 console.log(`programs: ${await page.evaluate(() => window.__oamaruQa.renderInfo?.().programs)}`);
