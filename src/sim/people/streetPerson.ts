@@ -7,6 +7,7 @@ import type { CartKind, CartKindId } from '../cartKinds';
 import { CARTERS, dressOf, placeOn } from './carters';
 import type { Reinsman } from './driving';
 import { buildFigure } from './figure';
+import { riderDress, RIDERS, type Rider, type RiderControls, type RiderId, type RiderRow } from './riding';
 import { PersonMotion, POSE, type Holds, type MannerId, type MotionInput } from './motion';
 import { dressFor, type Dress, type StreetStyle } from './outfits';
 import type { FigureMesh } from './shape';
@@ -15,8 +16,8 @@ import { createSharedSkeleton, onBones, type SharedSkeleton } from '../sharedSke
 /**
  * Street people (C-141): the one place that turns numbers into something three.js draws. A person is one skinned mesh on 16
  * bones, so a figure costs one draw call (it was about 25). Layers: builds.ts (body) + outfits.ts (dress) -> figure.ts (mesh);
- * motion.ts (walks, stances, reactions) and driving.ts (the men on the carts) -> bones here. Motorists, cyclists, passengers and
- * the piper are still built by characterModels.ts.
+ * motion.ts (walks, stances, reactions), driving.ts (the men on the carts) and riding.ts (motorists, cyclists) -> bones here. The
+ * piper is still built by characterModels.ts.
  */
 export interface StreetPerson extends ArticulatedHumanRig {
   dress: Dress;
@@ -34,6 +35,8 @@ export interface StreetPeople {
   create: (style: StreetStyle, variant: number) => StreetPerson;
   /** The man who drives this kind of cart (carters.ts), in his place on it: give him the action 'drive'. */
   carter: (id: CartKindId, cart: Pick<CartKind, 'driver'>) => { person: StreetPerson; reins: Reinsman };
+  /** Who drives this motor car or rides this bicycle (riding.ts), for its seat: give him the action 'drive'. */
+  rider: (id: RiderId, controls: RiderControls) => { person: StreetPerson; rider: Rider };
 }
 
 const MANNER: Record<StreetStyle, MannerId> = {
@@ -207,5 +210,12 @@ export function createStreetPeople(
     const reins = motion.takeReins(place, hold);
     return { person: embody(dress, motion, `carter-${id}`, { action: 'drive', dt: 0, elapsed: 0 }, place.sits), reins };
   };
-  return { create, carter };
+  const rider = (id: RiderId, controls: RiderControls) => {
+    const who: RiderRow = RIDERS[id];
+    const dress = riderDress(who);
+    const motion = new PersonMotion(dress.build, who.manner, 'nothing', who.seed);
+    const seated = motion.takeControls(who, controls);
+    return { person: embody(dress, motion, `rider-${id}`, { action: 'drive', dt: 0, elapsed: 0 }, true), rider: seated };
+  };
+  return { create, carter, rider };
 }

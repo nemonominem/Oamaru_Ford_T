@@ -1,0 +1,212 @@
+/**
+ * Street people (C-167): the men who drive the other motor cars and ride the bicycles. One row per rider.
+ *
+ *   RIDERS[id] (this file: build, dress, posture)                               \
+ *   RiderControls (rivalCar.ts, safetyBicycle.ts: where hands and feet belong)   ->  streetPeople.rider()  ->  one street person
+ *
+ * Hands are held on the wheel or the bars and soles on the pedals by seatedLimbs.ts, whatever the body between them does. A new
+ * rider is a new row; a new vehicle brings its own RiderControls. Plain data and numbers, no three.js.
+ */
+import type { Build, Joints } from './builds';
+import { outOf, plus, turned, type V3 } from './limbs';
+import type { MannerId } from './motion';
+import type { Dress } from './outfits';
+import { POSE, type Pose } from './pose';
+import { chestOf, FIST_M, hash, putFoot, putHand, SEAT_UNDER_HIPS, wander, type RoadNow, type SeatedWork } from './seatedLimbs';
+import { clamp, lerp, smooth } from './shape';
+
+const DEG = Math.PI / 180;
+
+interface PostureRow {
+  /** Degrees the trunk leans forward at a quiet pace, and how much more when he goes all out, between these speeds in m/s. */
+  lean: number;
+  fast: number;
+  fastMps: readonly [number, number];
+  /** Bend of the upper back over the hips, degrees. */
+  slump: number;
+  /** Jolts for each metre of road, and what one does to the trunk, degrees. */
+  joltsPerM: number;
+  jolt: number;
+  /** Degrees the trunk goes forward under hard braking and rolls with each push on a pedal. */
+  brake: number;
+  push: number;
+}
+export const POSTURES = {
+  /** Back against the seat, hands low on the wheel. */
+  motorist: { lean: -5, fast: 4, fastMps: [8, 13], slump: 7, joltsPerM: 0.3, jolt: 1.6, brake: 7, push: 0 },
+  /** Upright on a roadster, like a gentleman. */
+  upright: { lean: 11, fast: 12, fastMps: [5, 11], slump: 4, joltsPerM: 0.35, jolt: 1.1, brake: 3, push: 1.6 },
+  /** The delivery lad: down over the bars as soon as he hurries. */
+  hurried: { lean: 17, fast: 15, fastMps: [4, 10], slump: 6, joltsPerM: 0.35, jolt: 1.4, brake: 3, push: 2.8 },
+} satisfies Record<string, PostureRow>;
+export type PostureId = keyof typeof POSTURES;
+
+export interface RiderRow {
+  posture: PostureId;
+  manner: MannerId;
+  /** His own number: sets his pace of looking, breathing and riding the road. All different. */
+  seed: number;
+  /** Without what he holds: his hands are always closed on something. */
+  dress: Omit<Dress, 'prop'>;
+}
+export const riderDress = ({ dress }: RiderRow): Dress => ({ ...dress, prop: 'reins' });
+
+/** Keyed by the traffic's own names for them (oamaruTraffic.ts). No motorist or cyclist here stands for a real person. */
+export const RIDERS = {
+  'car-roadster': {
+    posture: 'motorist', manner: 'gentleman', seed: 711,
+    dress: {
+      style: 'gentleman', build: 'man', top: 'longCoat', cloth: 'fawn', lower: 'charcoal', legs: 'trousers', hat: 'flatCap', hatCloth: 'brown',
+      trim: 'tieRed', face: 'moustache', apron: null, skin: 0xd8a886, hair: 0x3a271b, goggles: true,
+    },
+  },
+  'car-navy-tourer': {
+    posture: 'motorist', manner: 'worker', seed: 724,
+    dress: {
+      style: 'gentleman', build: 'manLean', top: 'sackCoat', cloth: 'steel', lower: 'soot', legs: 'trousers', hat: 'flatCap', hatCloth: 'steel',
+      trim: 'tieNavy', face: 'shaven', apron: null, skin: 0xcf9a76, hair: 0x563a26, goggles: true,
+    },
+  },
+  'car-tourer': {
+    posture: 'motorist', manner: 'gentleman', seed: 737,
+    dress: {
+      style: 'gentleman', build: 'manStout', top: 'longCoat', cloth: 'umber', lower: 'umber', legs: 'trousers', hat: 'bowler', hatCloth: 'soot',
+      trim: 'tieGreen', face: 'walrus', apron: null, skin: 0xcf9a76, hair: 0x8d877e, goggles: true,
+    },
+  },
+  /** Mr. Finlayson: a gentleman in tweeds, knickerbockers and stockings (PERSONALITIES.md). */
+  'bike-finlayson': {
+    posture: 'upright', manner: 'gentleman', seed: 750,
+    dress: {
+      style: 'gentleman', build: 'manLean', top: 'sackCoat', cloth: 'brown', lower: 'brown', legs: 'knickers', hat: 'boater', hatCloth: 'straw',
+      trim: 'tieGreen', face: 'moustache', apron: null, skin: 0xdcb394, hair: 0x7d5c3a,
+    },
+  },
+  /** Alfie the apprentice: a flat-cap delivery lad, shirt sleeves and waistcoat. */
+  'bike-alfie': {
+    posture: 'hurried', manner: 'worker', seed: 763,
+    dress: {
+      style: 'worker', build: 'youth', top: 'waistcoat', cloth: 'olive', lower: 'umber', legs: 'trousers', hat: 'flatCap', hatCloth: 'olive',
+      trim: 'shirtBlue', face: 'shaven', apron: null, skin: 0xd8a886, hair: 0x7a4227,
+    },
+  },
+} satisfies Record<string, RiderRow>;
+export type RiderId = keyof typeof RIDERS;
+
+/** What the vehicle does under him now. */
+export interface ControlsNow {
+  /** Steering wheel turned to the left, radians. */
+  wheel: number;
+  /** Cranks: 0 with the pedal of side 0 straight ahead, growing as he rides on. */
+  crank: number;
+}
+export interface FootRest {
+  /** Under the ball of the foot, and the slope of the foot there, radians, plus = toes up. */
+  ball: V3;
+  slope: number;
+}
+/** Everything in the vehicle's frame, +z ahead and +x to the left. Side 0 is his right. */
+export interface RiderControls {
+  /** Middle of the seat's top for this build. */
+  seat: (b: Build) => V3;
+  hand: (side: 0 | 1, now: ControlsNow) => V3;
+  foot: (side: 0 | 1, now: ControlsNow) => FootRest;
+  /** Where the elbows and knees point: out to their own side, up, ahead. */
+  elbow: V3;
+  knee: V3;
+  toesOutDeg: number;
+  /** Standing still he leans the vehicle over by this much, radians, and puts his left foot here. */
+  stands?: { tilt: number; foot: FootRest };
+}
+
+/** Below this he is about to put his foot down, m/s. */
+const STOPS_MPS = 0.45;
+
+export class Rider implements SeatedWork {
+  /** Set by the vehicle before each step. */
+  readonly now: ControlsNow = { wheel: 0, crank: 0 };
+  /** In the vehicle's frame. */
+  readonly seat: V3;
+  private readonly p: PostureRow;
+  private readonly k: number;
+  private metres: number;
+  private lastSpeed: number | null = null;
+  private slowing = 0;
+  private down = 0;
+
+  constructor(
+    private readonly b: Build,
+    private readonly j: Joints,
+    private readonly who: RiderRow,
+    private readonly controls: RiderControls
+  ) {
+    this.p = POSTURES[who.posture];
+    this.k = b.height / 1.73;
+    this.seat = controls.seat(b);
+    this.metres = 400 * hash(who.seed);
+  }
+
+  /** How far the vehicle leans over on his foot, radians to the left. */
+  get tilt(): number {
+    return this.controls.stands ? this.controls.stands.tilt * smooth(0, 1, this.down) : 0;
+  }
+
+  /** He has been set down elsewhere: standing already, if the vehicle stands. */
+  reset(speedMps = 0): void {
+    this.lastSpeed = null;
+    this.slowing = 0;
+    this.metres = 400 * hash(this.who.seed);
+    this.down = this.controls.stands && speedMps < STOPS_MPS ? 1 : 0;
+  }
+
+  sit(out: Pose, road: RoadNow, clock: number): void {
+    const { b, j, k, p, now, controls } = this;
+    const seed = this.who.seed;
+    const speed = Math.abs(road.speedMps);
+    const braking = this.lastSpeed === null || road.dt <= 0 ? 0 : clamp((this.lastSpeed - speed) / road.dt / 4, -0.4, 1);
+    this.lastSpeed = speed;
+    this.metres += road.movedM;
+    this.slowing += (Math.max(braking, road.alarmed ? 0.8 : -1) - this.slowing) * (1 - Math.exp(-6 * road.dt));
+    if (controls.stands) this.down = clamp(this.down + (speed < STOPS_MPS ? 2.6 : -3.4) * road.dt, 0, 1);
+
+    const rolling = smooth(0.3, 5, speed);
+    const at = this.metres * p.joltsPerM;
+    const push = p.push * rolling * Math.sin(now.crank);
+    const lean = p.lean + p.fast * smooth(p.fastMps[0], p.fastMps[1], speed) + p.brake * this.slowing + p.jolt * rolling * wander(at * 1.3, seed) - 0.5 * Math.sin(clock * 1.4);
+    const roll = p.jolt * rolling * wander(at, seed + 5) + push;
+    out.fill(0);
+    out[POSE.bodyY] = SEAT_UNDER_HIPS * k * b.limb - j.hipY;
+    out[POSE.pelvisPitch] = (0.5 * lean - p.slump) * DEG;
+    out[POSE.pelvisRoll] = 0.4 * roll * DEG;
+    out[POSE.chestPitch] = b.stoop + (0.5 * lean + p.slump) * DEG;
+    out[POSE.chestRoll] = 0.5 * roll * DEG + this.tilt * 0.65;
+    out[POSE.headPitch] = -0.85 * (out[POSE.chestPitch] + out[POSE.pelvisPitch]) + 3 * DEG;
+    out[POSE.headRoll] = -0.8 * roll * DEG + this.tilt * 0.3;
+    for (const side of [0, 1] as const) this.foot(out, side);
+  }
+
+  private foot(out: Pose, side: 0 | 1): void {
+    const { j, controls, now, seat, down } = this;
+    const s = side === 0 ? -1 : 1;
+    let { ball, slope } = controls.foot(side, now);
+    if (side === 1 && controls.stands && down > 0) {
+      const { foot } = controls.stands;
+      const t = smooth(0, 1, down);
+      // Off the pedal and out before it goes down.
+      ball = plus([lerp(ball[0], foot.ball[0], smooth(0, 0.6, t)), lerp(ball[1], foot.ball[1], t), lerp(ball[2], foot.ball[2], t)], [0, 0.05 * Math.sin(Math.PI * t), 0]);
+      slope = lerp(slope, foot.slope, t);
+    }
+    const f = turned(-slope, s * controls.toesOutDeg * DEG, 0);
+    const [out_, up, ahead] = controls.knee;
+    putFoot(out, j, side, f, plus(plus(ball, seat, -1), outOf(f, [0, j.ankleY, -j.ball])), [s * out_, up, ahead]);
+  }
+
+  grasp(out: Pose): void {
+    const { j, k, controls, now, seat } = this;
+    const chest = chestOf(out, j);
+    for (const side of [0, 1] as const) {
+      const [away, up, ahead] = controls.elbow;
+      putHand(out, j, side, chest, plus(controls.hand(side, now), seat, -1), [side === 0 ? -away : away, up, ahead], FIST_M * k);
+    }
+  }
+}

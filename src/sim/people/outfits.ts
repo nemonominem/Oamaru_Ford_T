@@ -198,6 +198,8 @@ export interface Dress {
   prop: PropId;
   /** The cloth of the apron over it, if any. */
   apron: ClothId | null;
+  /** Motoring goggles over the eyes. */
+  goggles?: boolean;
   skin: number;
   hair: number;
 }
