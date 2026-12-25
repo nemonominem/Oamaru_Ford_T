@@ -143,9 +143,9 @@
       "id": "passenger-lady-1914",
       "spec": "tools/assets/specs/passenger-lady-1914.json",
       "output": "public/models/passenger-lady-1914.glb",
-      "triangles": 8500,
-      "bytes": 150528,
-      "sha256": "d8058a9ac19631d237f0aff452a23556ed28dcfd9da2d9827e5ad485c2c7fdcf",
+      "triangles": 10676,
+      "bytes": 211108,
+      "sha256": "ddc2e9d3371d2b40439c2a5e2ab974a29c1b1fe8f033838fa60c78647b996ec4",
       "boundsMin": [
         -0.25,
         -0.0001,
@@ -160,10 +160,10 @@
         "body"
       ],
       "nodes": {
-        "body": 8500
+        "body": 10676
       },
       "blender": "5.3.1",
-      "bones": 20,
+      "bones": 24,
       "animations": [
         "idle",
         "sit",
@@ -172,37 +172,49 @@
         "walk"
       ],
       "figureCheck": {
-        "passed": false,
-        "replaced": {},
+        "passed": true,
+        "replaced": {
+          "seated": {
+            "shin_L": 2258,
+            "shin_R": 2121,
+            "thigh_L": 1540,
+            "thigh_R": 1530,
+            "hips": 1529,
+            "knee_R": 832,
+            "knee_L": 753,
+            "seat_R": 318,
+            "seat_L": 318
+          }
+        },
         "lost": {},
         "poses": {
           "seated front": {
-            "ok": false,
+            "ok": true,
             "insideCm2": 1,
-            "crumpledCm2": 394,
-            "pulledMm": 156,
-            "buriedMm": 7
+            "crumpledCm2": 13,
+            "pulledMm": 64,
+            "buriedMm": 0
           },
           "seated front, head left": {
-            "ok": false,
+            "ok": true,
             "insideCm2": 1,
-            "crumpledCm2": 394,
-            "pulledMm": 156,
-            "buriedMm": 7
+            "crumpledCm2": 13,
+            "pulledMm": 64,
+            "buriedMm": 0
           },
           "seated front, head right": {
-            "ok": false,
+            "ok": true,
             "insideCm2": 1,
-            "crumpledCm2": 394,
-            "pulledMm": 156,
-            "buriedMm": 7
+            "crumpledCm2": 13,
+            "pulledMm": 64,
+            "buriedMm": 0
           },
           "seated front, sitHoldHat": {
-            "ok": false,
-            "insideCm2": 1,
-            "crumpledCm2": 448,
-            "pulledMm": 156,
-            "buriedMm": 57
+            "ok": true,
+            "insideCm2": 7,
+            "crumpledCm2": 33,
+            "pulledMm": 99,
+            "buriedMm": 1
           },
           "idle": {
             "ok": true,
@@ -1069,14 +1081,14 @@
           "at the wheel": {
             "ok": true,
             "insideCm2": 38,
-            "crumpledCm2": 17,
+            "crumpledCm2": 16,
             "pulledMm": 68,
             "buriedMm": 0
           },
           "wheel hard left": {
             "ok": true,
             "insideCm2": 35,
-            "crumpledCm2": 30,
+            "crumpledCm2": 29,
             "pulledMm": 65,
             "buriedMm": 0
           },
@@ -1089,21 +1101,21 @@
           },
           "seated front": {
             "ok": true,
-            "insideCm2": 32,
+            "insideCm2": 31,
             "crumpledCm2": 13,
             "pulledMm": 67,
             "buriedMm": 9
           },
           "seated front, head left": {
             "ok": true,
-            "insideCm2": 32,
+            "insideCm2": 31,
             "crumpledCm2": 13,
             "pulledMm": 67,
             "buriedMm": 9
           },
           "seated front, head right": {
             "ok": true,
-            "insideCm2": 32,
+            "insideCm2": 31,
             "crumpledCm2": 13,
             "pulledMm": 67,
             "buriedMm": 9
@@ -1188,7 +1200,7 @@
           "walk 8/8": {
             "ok": false,
             "insideCm2": 29,
-            "crumpledCm2": 45,
+            "crumpledCm2": 46,
             "pulledMm": 116,
             "buriedMm": 0
           }
@@ -1199,28 +1211,29 @@
       "id": "passenger-amanda-1914",
       "spec": "tools/assets/specs/passenger-amanda-1914.json",
       "output": "public/models/passenger-amanda-1914.glb",
-      "triangles": 7600,
-      "bytes": 590884,
-      "sha256": "babb7ecda54e5fefcc641f7dfb5e3581fe6a99ba250e6b85f91e12c9b06b64c7",
+      "triangles": 11652,
+      "bytes": 957072,
+      "sha256": "8b1c412ecd52880d5314bfcdf441f65f79ae6045ed3c7e6db3db54312aba69e9",
       "boundsMin": [
-        -0.29,
+        -0.2977,
         -0.0,
-        -0.2729
+        -0.2707
       ],
       "boundsMax": [
-        0.2955,
+        0.2879,
         1.62,
-        0.169
+        0.1713
       ],
       "materials": [
         "body"
       ],
       "nodes": {
-        "body": 7600
+        "body": 11652
       },
       "blender": "5.3.1",
-      "bones": 20,
+      "bones": 60,
       "animations": [
+        "grip",
         "idle",
         "sit",
         "sitHoldHat",
@@ -1228,57 +1241,90 @@
         "walk"
       ],
       "figureCheck": {
-        "passed": false,
-        "replaced": {},
+        "passed": true,
+        "replaced": {
+          "seated": {
+            "shin_L": 2478,
+            "shin_R": 2360,
+            "thigh_L": 1485,
+            "thigh_R": 1475,
+            "hips": 1186,
+            "knee_R": 680,
+            "knee_L": 624,
+            "seat_R": 315,
+            "seat_L": 315
+          }
+        },
         "lost": {},
         "poses": {
+          "at the wheel": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 20,
+            "pulledMm": 85,
+            "buriedMm": 0
+          },
+          "wheel hard left": {
+            "ok": true,
+            "insideCm2": 3,
+            "crumpledCm2": 21,
+            "pulledMm": 84,
+            "buriedMm": 0
+          },
+          "wheel hard right": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 18,
+            "pulledMm": 85,
+            "buriedMm": 0
+          },
           "seated front": {
-            "ok": false,
-            "insideCm2": 14,
-            "crumpledCm2": 557,
-            "pulledMm": 179,
-            "buriedMm": 13
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 11,
+            "pulledMm": 63,
+            "buriedMm": 0
           },
           "seated front, head left": {
-            "ok": false,
-            "insideCm2": 14,
-            "crumpledCm2": 557,
-            "pulledMm": 179,
-            "buriedMm": 13
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 11,
+            "pulledMm": 63,
+            "buriedMm": 0
           },
           "seated front, head right": {
-            "ok": false,
-            "insideCm2": 14,
-            "crumpledCm2": 558,
-            "pulledMm": 179,
-            "buriedMm": 13
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 11,
+            "pulledMm": 63,
+            "buriedMm": 0
           },
           "seated rear": {
-            "ok": false,
-            "insideCm2": 14,
-            "crumpledCm2": 402,
-            "pulledMm": 177,
-            "buriedMm": 12
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 4,
+            "pulledMm": 62,
+            "buriedMm": 0
           },
           "seated rear, head left": {
-            "ok": false,
-            "insideCm2": 14,
-            "crumpledCm2": 402,
-            "pulledMm": 177,
-            "buriedMm": 12
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 4,
+            "pulledMm": 62,
+            "buriedMm": 0
           },
           "seated rear, head right": {
-            "ok": false,
-            "insideCm2": 14,
-            "crumpledCm2": 405,
-            "pulledMm": 177,
-            "buriedMm": 12
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 6,
+            "pulledMm": 62,
+            "buriedMm": 0
           },
           "idle": {
             "ok": true,
-            "insideCm2": 1,
+            "insideCm2": 3,
             "crumpledCm2": 0,
-            "pulledMm": 13,
+            "pulledMm": 9,
             "buriedMm": 0
           }
         }

@@ -29,8 +29,46 @@
     "height": 1.65,
     "targetTriangles": 8500,
     "skirt": true,
+    "seated": "skirt",
     "stride": 0.45,
-    "passenger": true
+    "passenger": true,
+    "seatedFit": {
+      "cover": 0.06
+    },
+    "lapArms": {
+      "upperarm": [
+        -6.0,
+        4
+      ],
+      "forearm": [
+        104.0,
+        24.0
+      ],
+      "roll": -80.0,
+      "hand": 6.0
+    },
+    "hatHand": {
+      "wrist": [
+        -0.15,
+        1.61,
+        0.05
+      ],
+      "elbow_towards": [
+        -0.5,
+        -0.6,
+        1
+      ],
+      "fingers": [
+        0.95,
+        0.12,
+        0.2
+      ],
+      "palm": [
+        0.12,
+        -1,
+        0
+      ]
+    }
   },
   "vertexColors": true,
   "seed": 1914,
@@ -46,17 +84,22 @@
     "groundAtOrigin": true
   },
   "budget": {
-    "maxTriangles": 9000,
-    "maxBytes": 450000,
-    "lod": "single level for passengers (always within ~3 m of a camera)"
+    "maxTriangles": 10700,
+    "maxBytes": 530000,
+    "lod": "single level for passengers (always within ~3 m of a camera); holds a standing and a seated skirt, drawn one at a time"
   },
   "figureCheck": {
-    "known": [
+    "replaced": [
       {
-        "poses": [
-          "seated"
+        "part": "skirt, seat and stockings of the seated shape",
+        "bones": [
+          "hips",
+          "seat_",
+          "thigh_",
+          "knee_",
+          "shin_"
         ],
-        "why": "C-163: the standing skirt is bent over the knees and tears; the hand on the hat goes into it"
+        "why": "U-076: modelled for sitting in builders/organic_skirt.py, because the standing skirt folds into shards at hip and knee"
       }
     ]
   }

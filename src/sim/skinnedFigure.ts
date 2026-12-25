@@ -22,6 +22,7 @@
 // If the GLB fails to load the primitive simply stays.
 import * as THREE from 'three';
 import { halfBones } from './halfBones';
+import { settleShape } from './seatedShape';
 import { cloneFigure } from './figureClone';
 import { loadModel, type ModelId } from './assetModels';
 import { readGait, walkClipAdvance, type Gait } from './gait';
@@ -164,6 +165,7 @@ export function attachSkinnedFigure(
 ): SkinnedFigure {
   const root = cloneFigure(gltf.scene);
   root.name = 'skinned-figure';
+  settleShape(root, clipName.startsWith('sit'));
   // The primitive rig may be scaled (seated passengers are 0.88); the skinned figure is in metres already.
   const groupScale = rig.group.scale.x || 1;
   let floorRoot = -Infinity;

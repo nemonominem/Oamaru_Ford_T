@@ -48,12 +48,24 @@ export const HORSE_GAITS = {
   walk: { offsets: [0, 0.25, 0.5, 0.75], duty: 0.62, strideM: 1.2, lift: [0.13, 0.1], flex: [-62 * D, 34 * D], trail: [-46 * D, -34 * D], bob: 0.006, nod: 3 * D },
   /** Two beats: diagonal pairs, with a moment when all four are off the ground. */
   trot: { offsets: [0, 0.5, 0.5, 1], duty: 0.36, strideM: 1.9, lift: [0.2, 0.15], flex: [-78 * D, 46 * D], trail: [-52 * D, -40 * D], bob: 0.02, nod: 0.8 * D },
+  /**
+   * Four beats and a leap (C-168), for a horse that is let run (`gallops`): near hind, off hind, near fore, off fore, all gathered under
+   * the body. The stride below is for 8 m/s; it grows with the speed, and the ground travel under the body stays the same.
+   */
+  gallop: { offsets: [1, 0.64, 0.86, 0.5], duty: 0.2, strideM: 3.6, lift: [0.34, 0.24], flex: [-96 * D, 52 * D], trail: [-60 * D, -44 * D], bob: 0, nod: 5 * D },
 } as const satisfies Record<string, GaitTable>;
+
+/** A galloping body rocks (radians, forehand up as the hind hooves land) and leaps (m) once a stride. */
+export const GALLOP_BODY = { rock: 3.6 * D, rockAt: 0.02, leapM: 0.09, leapAt: 0.86 } as const;
 
 export const HORSE_PACE = {
   /** Trot above the first speed, back to a walk below the second. */
   trotFromMps: 1.9,
   walkBelowMps: 1.6,
+  /** Gallop above the first speed, back to a trot below the second; metres of stride for each m/s more or less than 8. */
+  gallopFromMps: 4.6,
+  trotBelowMps: 3.8,
+  gallopStridePerMps: 0.2,
   /** Time to change from one gait to the other. */
   changeSec: 0.8,
   /** Below this the horse stands. */
@@ -213,6 +225,10 @@ interface Hoof {
   /** Where the swing is heading (horse frame, along Z) and how much it lags the body at each end; eased when the pace changes. */
   aim: number;
   back: number;
+  /** Where it left the ground (horse frame, along Z). */
+  from: number;
+  /** How far the horse went since then (m): a galloping horse is metres on before the hoof lands. */
+  gone: number;
 }
 
 export interface HorsePose {
@@ -224,6 +240,11 @@ export interface HorsePose {
   /** Strides made, a number that only grows; its fraction is `phase`. Setting off starts it lower: no hoof fell then. */
   strides: number;
   trot: number;
+  /** 0 .. 1, for a horse that may gallop. */
+  gallop: number;
+  /** How the body rocks (nose down is plus) and how high it leaps: the caller moves the horse so before the next update. */
+  rock: number;
+  leap: number;
   /** Extra neck lowering from the gait's nod. */
   nod: number;
   standingSec: number;
@@ -243,13 +264,15 @@ export interface HorseMover {
   hooves: () => { key: LegKey; planted: boolean; world: Vec3 }[];
 }
 
-export function createHorseMover(legsIn: LegRest[], seed = 0): HorseMover {
+export function createHorseMover(legsIn: LegRest[], seed = 0, gallops = false): HorseMover {
   const legs = LEG_KEYS.map((k) => legsIn.find((l) => l.key === k)!);
-  const hooves: Hoof[] = legs.map(() => ({ x: 0, y: 0, z: 0, swing: -1, onTheSpot: false, stepSec: HORSE_PACE.stepSec, aim: 0, back: 0 }));
+  const hooves: Hoof[] = legs.map(() => ({ x: 0, y: 0, z: 0, swing: -1, onTheSpot: false, stepSec: HORSE_PACE.stepSec, aim: 0, back: 0, from: 0, gone: 0 }));
   let started = false;
   let phase = frac(seed);
   let trot = 0;
   let wantsTrot = false;
+  let run = 0;
+  let wantsRun = false;
   let sink = 0;
   let stood = true;
   const pose: HorsePose = {
@@ -258,6 +281,9 @@ export function createHorseMover(legsIn: LegRest[], seed = 0): HorseMover {
     phase,
     strides: phase,
     trot,
+    gallop: 0,
+    rock: 0,
+    leap: 0,
     nod: 0,
     standingSec: 0,
   };
@@ -288,7 +314,7 @@ export function createHorseMover(legsIn: LegRest[], seed = 0): HorseMover {
 
     const lost = started && hooves.some((h, i) => {
       const p = toLocal(h.x, h.y, h.z);
-      return Math.hypot(p[0] - homeX(legs[i]), p[2] - legs[i].centreZ) > HORSE_PACE.relocatedM * (h.swing < 0 ? 1 : 2);
+      return Math.hypot(p[0] - homeX(legs[i]), p[2] - legs[i].centreZ) > HORSE_PACE.relocatedM * (h.swing < 0 ? 1 : 2) + run * h.gone;
     });
     if (!started || lost) {
       started = true;
@@ -302,12 +328,18 @@ export function createHorseMover(legsIn: LegRest[], seed = 0): HorseMover {
     else if (v < HORSE_PACE.walkBelowMps) wantsTrot = false;
     trot = clamp(trot + ((wantsTrot ? 1 : -1) * dt) / HORSE_PACE.changeSec, 0, 1);
     const g = trot * trot * (3 - 2 * trot);
-    const { walk: W, trot: T } = HORSE_GAITS;
-    const duty = mix(W.duty, T.duty, g);
+    if (v > HORSE_PACE.gallopFromMps) wantsRun = gallops;
+    else if (v < HORSE_PACE.trotBelowMps) wantsRun = false;
+    run = clamp(run + ((wantsRun ? 1 : -1) * dt) / HORSE_PACE.changeSec, 0, 1);
+    const r = run * run * (3 - 2 * run);
+    const { walk: W, trot: T, gallop: G } = HORSE_GAITS;
+    const gait = (walk: number, trotting: number, galloping: number) => mix(mix(walk, trotting, g), galloping, r);
+    const longStride = Math.max(2.4, G.strideM + HORSE_PACE.gallopStridePerMps * (v - 8));
+    const duty = gait(W.duty, T.duty, (G.duty * G.strideM) / longStride);
     // A slow walk is a short one.
-    const stride = mix(W.strideM * clamp(0.55 + 0.45 * (v / 1.1), 0.55, 1), T.strideM, g);
+    const stride = gait(W.strideM * clamp(0.55 + 0.45 * (v / 1.1), 0.55, 1), T.strideM, longStride);
     const reach = (stride * duty) / 2;
-    const offsets = W.offsets.map((o, i) => mix(o, T.offsets[i], g));
+    const offsets = W.offsets.map((o, i) => gait(o, T.offsets[i], G.offsets[i]));
     if (!standing && stood) {
       // Setting off: begin where the hooves already stand, or the first strides are out of reach.
       let best = Infinity;
@@ -361,6 +393,7 @@ export function createHorseMover(legsIn: LegRest[], seed = 0): HorseMover {
       }
       const lifted = wasDown && h.swing >= 0;
       if (h.swing >= 0) {
+        h.gone += v * dt;
         if (standing) h.onTheSpot = true;
         const fastest = dt / HORSE_PACE.quickestSwingSec;
         if (h.onTheSpot) h.swing += dt / h.stepSec;
@@ -370,7 +403,7 @@ export function createHorseMover(legsIn: LegRest[], seed = 0): HorseMover {
         if (h.swing > 0.995) h.swing = 1;
         const targetZ = standing ? homeZ(leg) : leg.centreZ + reach - (inSwing ? 0 : p * stride);
         const back = standing || h.onTheSpot ? 0 : -0.45 * stride * (1 - duty);
-        if (lifted) Object.assign(h, { aim: targetZ, back });
+        if (lifted) Object.assign(h, { aim: targetZ, back, from: at[2], gone: 0 });
         const ease = 1 - Math.exp(-14 * dt);
         h.aim += (targetZ - h.aim) * ease;
         h.back += (back - h.back) * ease;
@@ -383,8 +416,11 @@ export function createHorseMover(legsIn: LegRest[], seed = 0): HorseMover {
           const u2 = u * u;
           const u3 = u2 * u;
           const s = 3 * u2 - 2 * u3;
-          const z = at[2] + (h.aim - at[2]) * s + h.back * (2 * u3 - 3 * u2 + u);
-          const lift = (h.onTheSpot ? 0.6 : 1) * mix(W.lift[front], T.lift[front], g) * Math.sin(Math.PI * Math.pow(u, 0.85));
+          // At a gallop the street runs metres away under a hoof in the air: it swings from where it left the body, or the leg would
+          // be pulled out straight behind and snap forward.
+          const from = mix(at[2], h.from, r);
+          const z = from + (h.aim - from) * s + h.back * (2 * u3 - 3 * u2 + u);
+          const lift = (h.onTheSpot ? 0.6 : 1) * gait(W.lift[front], T.lift[front], G.lift[front]) * Math.sin(Math.PI * Math.pow(u, 0.85));
           const [, landY] = toLocal(...onStreet(homeX(leg), h.aim));
           at = [mix(at[0], homeX(leg), s), mix(at[1], landY, s) + lift, z];
           landing[i] = [homeX(leg), landY, h.aim];
@@ -409,7 +445,7 @@ export function createHorseMover(legsIn: LegRest[], seed = 0): HorseMover {
     const moving = clamp(v / 0.8, 0, 1);
     const beat = Math.cos(4 * Math.PI * phase);
     // Trot: lowest at mid stance, a quarter of the way into each half cycle's support.
-    const bob = moving * mix(W.bob * beat, T.bob * Math.cos(4 * Math.PI * (phase - duty / 2)), g);
+    const bob = moving * gait(W.bob * beat, T.bob * Math.cos(4 * Math.PI * (phase - duty / 2)), G.bob);
     const target = Math.max(sinkWanted, sinkWanted + bob);
     sink = target > sink ? target : Math.max(target, sink - 0.35 * dt);
 
@@ -420,15 +456,19 @@ export function createHorseMover(legsIn: LegRest[], seed = 0): HorseMover {
       const u = h.swing;
       // The bend sets in and lets go gently, and is over before the hoof lands.
       const k = u < 0 ? 0 : Math.pow(Math.sin(Math.PI * Math.min(1, u * 1.15)), 1.5) * (h.onTheSpot ? 0.6 : 1);
-      const flex = mix(W.flex[front], T.flex[front], g) * k;
-      let trail = mix(W.trail[front], T.trail[front], g) * k;
+      const flex = gait(W.flex[front], T.flex[front], G.flex[front]) * k;
+      let trail = gait(W.trail[front], T.trail[front], G.trail[front]) * k;
       if (u < 0) trail = 0;
       pose.legs[i] = solveLeg(leg, local[i], flex, trail, sink);
     });
     pose.sink = sink;
     pose.phase = phase;
     pose.trot = g;
-    pose.nod = moving * mix(W.nod, T.nod, g) * Math.sin(4 * Math.PI * phase + 0.6);
+    pose.gallop = r;
+    pose.rock = -r * GALLOP_BODY.rock * Math.cos(2 * Math.PI * (phase - GALLOP_BODY.rockAt));
+    pose.leap = r * GALLOP_BODY.leapM * (0.5 + 0.5 * Math.cos(2 * Math.PI * (phase - GALLOP_BODY.leapAt))) ** 2;
+    // Twice a stride at a walk and a trot; once at a gallop, down as the forehand lands.
+    pose.nod = moving * mix(mix(W.nod, T.nod, g) * Math.sin(4 * Math.PI * phase + 0.6), -G.nod * Math.cos(2 * Math.PI * (phase - 0.04)), r);
     return pose;
   };
 

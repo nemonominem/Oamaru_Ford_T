@@ -6,14 +6,17 @@
 //   who    player | arthur
 //   driver  gilles | amanda: who the player is (roster.ts)
 //   aboard  amanda, ...: friends along for the ride; fare=1 takes the front seat first, so they sit behind
+//   rider  a model id (passenger-lady-1914, ...) on the front seat with its clip sitLap (clip=walk, idle: on foot); bare=1 hides the car
 //   env=1  studio reflections and a ground plane (C-131 part 2b: brass and enamel need something to reflect)
 //   night=1  dark, with the car lamps lit as at a fast idle
 // window.__rigReady turns true once the driver GLB is on and a frame has been drawn.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { getModelStatus } from '../../../src/sim/assetModels';
+import { getModelStatus, loadModel, type ModelId } from '../../../src/sim/assetModels';
+import { modelTSeat, seatFigure } from '../../../src/sim/carSeats';
 import { buildCompany } from '../../../src/sim/company';
 import { driverRow, type CompanyId, type DriverId } from '../../../src/sim/roster';
+import { attachSkinnedFigure, type FigureClip, type SkinnedFigure } from '../../../src/sim/skinnedFigure';
 import { buildFordModelT } from '../../../src/sim/modelTGeometry';
 import { createInitialVehicleState } from '../../../src/sim/physics';
 
@@ -56,6 +59,22 @@ const aboard = (q.get('aboard')?.split(',') ?? []) as CompanyId[];
 car.setPlayer(driverRow(driver).figure);
 const company = buildCompany({ chassis: car.chassisGroup, riders: car.riders, dogs: { rideDog: () => false, dogPlace: () => null }, driver });
 company.restore(aboard);
+// A figure alone on the front seat, whoever it is in the game. tall= is its organic.height.
+const riderId = q.get('rider') as ModelId | null;
+let rider: SkinnedFigure | null = null;
+if (riderId) {
+  const group = new THREE.Group();
+  const headPivot = new THREE.Object3D();
+  group.add(headPivot);
+  const clip = (q.get('clip') ?? 'sitLap') as FigureClip;
+  const sits = clip.startsWith('sit');
+  group.position.copy(modelTSeat('front').at);
+  if (!sits) group.position.y = 0;
+  scene.add(group);
+  loadModel(riderId).then((gltf) => {
+    rider = attachSkinnedFigure({ group, headPivot }, gltf, clip, sits ? seatFigure(Number(q.get('tall') ?? 1.65), modelTSeat('front')) : { offset: new THREE.Vector3(), scale: 1, layer: ['head'] });
+  });
+}
 const standing = createInitialVehicleState();
 
 // Cameras in chassis metres (+X car's left, +Y up, +Z forward). Driver's eye: the cockpit camera's seat point.
@@ -97,13 +116,15 @@ const pose = () => {
   company.update({ dt: 1 / 60, elapsed: performance.now() / 1000, car: standing, camera: camera.position, trialMode: 'pre-race', first, pickUp: false });
   car.updateOccupants(0, 0, steer, performance.now() / 1000, 0, 0, 0);
   car.chassisGroup.updateMatrixWorld(true);
+  rider?.update(1 / 60);
+  if (q.get('bare') === '1') car.root.visible = car.chassisGroup.visible = false;
 };
 let frames = 0;
 const tick = () => {
   pose();
   renderer.render(scene, camera);
   const rig = who === 'player' ? car.driverRig : car.arthurDriverRig;
-  if (rig.skinned && Object.values(getModelStatus()).every((s) => s !== 'pending') && ++frames > 30) (window as unknown as { __rigReady: boolean }).__rigReady = true;
+  if (rig.skinned && (!riderId || rider) && Object.values(getModelStatus()).every((s) => s !== 'pending') && ++frames > 30) (window as unknown as { __rigReady: boolean }).__rigReady = true;
   requestAnimationFrame(tick);
 };
 tick();

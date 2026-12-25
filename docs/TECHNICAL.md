@@ -151,6 +151,8 @@ Three modules with one job each; the first two are plain numbers and run in Node
 
 **Measured by** `tests/harnessedHorse.test.mjs` on the shipped model (planted hooves within 4 mm at cart speeds, in turns, through changes of pace, at 8 frames a second and when shoved; the drop of the body in a shove; joint ranges; chain ends on the shafts; harness close to the skin and not buried in it; triangle counts) and in the running game by `__oamaruQa.cartHorses()`, which the smoke test reads. Pictures: `tools/visual/horseshots.mjs`. Fitting the harness and making the distance shapes takes about 0.3 s in Node, once, when the model arrives.
 
+**The Race's horse (C-168)** is a row of the same stable: `add(coat, seed, race)` leaves the harness off, puts on the cloth and plate of `raceCloth.ts` and lets the mover gallop. A cart horse never does, whatever its cart's speed. At a gallop the body rocks and leaps in a group inside the one the traffic moves, so crashes and places do not see it. A hoof in the air swings from where it left the body, not from where it left the street, which by then lies metres behind; that is what keeps the legs from snapping. `gallopWeights()` evens out the skin weights at the top of the legs for this horse alone.
+
 **Model debt.** The generated mesh lets chest and hips hold up to a fifth of the hooves' weight, which stretched the hooves at a trot. `legWeights()` corrects it when the model loads; the proper place is `tools/assets/builders/organic_quadruped.py`, at the next Blender build. The loose horses and the race horse are not changed.
 
 ### 4.3 Street people (C-141, 24 Dec 2026)
@@ -203,6 +205,25 @@ cartDriver.ts     putDriverOn(cart, horse, people): stands the man in his place 
 4. A new cart: a row in `CART_KINDS` with its seat and footboard 40 to 46 cm lower and 35 to 45 cm further forward, and a row in `CARTERS`.
 
 **Presentation only.** Nothing here draws from `simRng` or moves a cart. Far men are posed less often, as in §4.3. **Pictures:** `tools/visual/cartershots.mjs`, four views of each man six moments of the ride and one after the horn.
+
+### 4.5 The other motorists and the cyclists (C-167, 25 Dec 2026)
+
+Street people too, with their hands and feet on something else. The vehicle says where, the row says who.
+
+```
+rivalCar.ts      RIVAL_CAR   -> CAR_CONTROLS      (seat, a place on the rim, pedals)       \
+safetyBicycle.ts BICYCLE     -> BICYCLE_CONTROLS  (saddle, grips, pedals, foot on the road) -> streetPeople.rider(id, controls)
+people/riding.ts RIDERS[id] (build, dress, posture, seed), POSTURES -> Rider               /
+people/seatedLimbs.ts  putFoot(), putHand(): shared with the carters of §4.4
+mountedRider.ts  putRiderOn(vehicle, id, controls, people): one step passes the wheel's or the cranks' angle
+```
+
+1. The drawing and the man read the same table, so a moved wheel or pedal takes his hand or foot with it.
+2. The wheel follows the turn of the road just covered (`wheelTurn()`), at most 43 degrees, as he does not let go. The cranks follow the metres covered (`totalDist`), not the clock: they stop with the bicycle, and a restored scene has them where they were.
+3. A cyclist below 0.45 m/s leans the bicycle 14 degrees to the left and puts that foot on the road; a shorter rider gets a lower saddle.
+4. A new motorist or cyclist is a row in `RIDERS`; a new vehicle brings its own `RiderControls`.
+
+Presentation only, as in §4.4. **Pictures:** `tools/visual/ridershots.mjs`. Held by `tests/riders.test.mjs`.
 
 ### 4.5 Trees and shade (U-069, 25 Dec 2026)
 

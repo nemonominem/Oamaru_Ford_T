@@ -110,7 +110,7 @@ const STANDS_AND_WALKS = { kind: 'person', poses: [clip('idle'), clip('walk', 8)
 /** Which figures are checked, and in which poses the game shows them. */
 export const FIGURES = {
   'driver-gilles-1914': { kind: 'person', poses: [atTheWheel, seated('front'), seated('rear'), clip('idle'), clip('walk', 8)] },
-  'passenger-amanda-1914': { kind: 'person', poses: [seated('front'), seated('rear'), clip('idle')] },
+  'passenger-amanda-1914': { kind: 'person', poses: [atTheWheel, seated('front'), seated('rear'), clip('idle')] },
   'passenger-lady-1914': { kind: 'person', poses: [seated('front', ['sitLap', 'sitHoldHat']), clip('idle')] },
   'passenger-schoolboy-1914': { kind: 'person', poses: [seated('front', ['sitLap', 'sitCheer']), clip('idle')] },
   'street-worker-1914': STANDS_AND_WALKS,
