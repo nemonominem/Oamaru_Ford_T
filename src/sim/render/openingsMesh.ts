@@ -81,7 +81,7 @@ export function buildOpenings(list: readonly Opening[], table: OpeningsTable, ma
     if (t.sill && !onGround) {
       // Seen from above on the ground floor, from below on the others.
       stone.box(o, o.u - hw - t.jambM - 0.06, o.u + hw + t.jambM + 0.06, o.y0 - 0.15, o.y0, 0, t.proudM + 0.1, o.storey === 0 ? 'b' : '');
-    } else if (t.timber && !onGround) {
+    } else if (o.kind === 'shop window') {
       const foot = o.y0 - KINDS[o.kind].y0;
       const side = hw + t.jambM;
       timber.box(o, o.u - side, o.u + side, foot - 0.3, o.y0 - 0.05, 0, t.proudM - 0.03, 'tb');

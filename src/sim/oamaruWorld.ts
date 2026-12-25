@@ -67,7 +67,7 @@ import { applyLibraryMaterials, createMaterialLibrary } from './render/materialL
 import { buildVerandaShopfronts } from './render/shopfronts';
 import { createOpeningsMaterial } from './render/openingsMaterial';
 import { buildOpenings } from './render/openingsMesh';
-import { layoutOpenings, wallBills } from './openings';
+import { layoutHut, layoutOpenings, wallBills } from './openings';
 import { FLOOR_H, TOWN_BUILDINGS, bayCount, commercialGround, cornerReturn, isWorkingGrade as workingGrade, type BuildingSpec } from './townBuildings';
 import type { Block } from './render/behindBuildings';
 import type { Chimney } from './render/chimneySmoke';
@@ -3338,8 +3338,6 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     });
   }
 
-  openings.table.finish();
-
   tagKind(group, 'buildings');
 
   // ---------------------------------------------------------------------------
@@ -3505,20 +3503,11 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       });
     });
 
-    // Harbour-facing NW lookout window bay (+z local faces NW/harbour when yaw ~ 0.88*PI)
-    const lookoutFrame = new THREE.Mesh(track(new THREE.BoxGeometry(2.35, 1.25, 0.12)), trimGreenMat);
-    lookoutFrame.position.set(0, 1.56, hutD * 0.5 + 0.02); // front +0.08 m
-    const lookoutGlass = new THREE.Mesh(track(new THREE.PlaneGeometry(2.05, 0.98)), openWinMat);
-    lookoutGlass.position.set(0, 1.56, hutD * 0.5 + 0.13); // +0.05 m proud of frame (> DEPTH_STEP_250M)
+    // The harbour-facing lookout window (+z local faces NW/harbour when yaw ~ 0.88*PI) and a side window to the climb.
+    const hutWindows = buildOpenings(layoutHut(hutW, hutD), openings.table, { openings: openings.material, stone: trimGreenMat, joinery: trimGreenMat }, false, 'signal hut');
+    hutWindows.geometries.forEach(track);
     const lookoutSill = new THREE.Mesh(track(new THREE.BoxGeometry(2.5, 0.12, 0.26)), trimGreenMat);
-    lookoutSill.position.set(0, 0.9, hutD * 0.5 + 0.12);
-
-    // Side sash window facing approach climb (-x local)
-    const sideFrame = new THREE.Mesh(track(new THREE.BoxGeometry(0.12, 1.1, 1.3)), trimGreenMat);
-    sideFrame.position.set(-hutW * 0.5 - 0.02, 1.52, 0); // outer -0.08 m
-    const sideGlass = new THREE.Mesh(track(new THREE.PlaneGeometry(1.06, 0.86)), archedWinMat);
-    sideGlass.rotation.y = -Math.PI / 2;
-    sideGlass.position.set(-hutW * 0.5 - 0.13, 1.52, 0); // -0.05 m proud of frame
+    lookoutSill.position.set(0, 0.99, hutD * 0.5 + 0.12);
 
     // Summit-facing door & grounded entry step (-z local faces south summit road)
     const doorFrame = new THREE.Mesh(track(new THREE.BoxGeometry(1.18, 2.15, 0.12)), trimGreenMat);
@@ -3546,11 +3535,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       hutRoof,
       stovepipe,
       stoveCap,
-      lookoutFrame,
-      lookoutGlass,
+      ...hutWindows.meshes,
       lookoutSill,
-      sideFrame,
-      sideGlass,
       doorFrame,
       hutDoor,
       hutStep
@@ -4124,6 +4110,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
 
   let lastElapsedSec = 0;
 
+  openings.table.finish();
   return {
     group,
     update: (elapsedTime: number, timeHour = 12) => {

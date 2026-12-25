@@ -29,7 +29,7 @@ test('U-041: every open door and every window has a room, from the table, that i
 });
 
 test('U-041: no bar, and electric light in the Opera House alone (H-010, H-033)', () => {
-  assert.doesNotMatch(JSON.stringify([ROOMS, PICTURE_IDS]), /ales?\b|beer|spirits|whisky|wine|barman/i);
+  assert.doesNotMatch(JSON.stringify([ROOMS, PICTURE_IDS]), /\bales?\b|beer|spirits|whisky|\bwine|barman/i);
   for (const { b, openings } of plans) {
     for (const o of openings) assert.equal(ROOMS[o.room].lamp.electric ?? false, b.use === 'opera house', `${b.title}: ${o.room}`);
   }

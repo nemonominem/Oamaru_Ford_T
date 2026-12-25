@@ -20,7 +20,7 @@ export type BuildingUse =
   | 'grain store' | 'case store' | 'wool store' | 'bond store' | 'stable' | 'foundry' | 'newspaper' | 'ironmonger' | 'merchant' | 'bookseller'
   | 'hotel' | 'house' | 'bank' | 'post office' | 'office' | 'court' | 'library' | 'opera house' | 'hall';
 
-export type OpeningKind = 'doorway' | 'shop doorway' | 'shop window' | 'tall sash' | 'paired sash' | 'round sash' | 'paired round' | 'store window' | 'loading door' | 'plain sash' | 'barred';
+export type OpeningKind = 'doorway' | 'shop doorway' | 'shop window' | 'tall sash' | 'paired sash' | 'round sash' | 'paired round' | 'store window' | 'loading door' | 'plain sash' | 'barred' | 'hut window';
 /** What is in the opening: numbers the shader knows (openingsMaterial.ts). */
 export const JOINERY = { none: 0, sash: 1, shop: 2, store: 3, boards: 4, bars: 5, shopDoor: 6 } as const;
 
@@ -56,6 +56,7 @@ export const KINDS: Record<OpeningKind, KindSpec> = {
   'store window': { w: 2.1, y0: 0.8, y1: 3.34, count: 1, gapM: 0, round: true, revealM: 0.34, joinery: 'store', trim: 'stone' },
   'loading door': { w: 1.7, y0: 0.18, y1: 3.0, count: 1, gapM: 0, revealM: 0.3, joinery: 'boards', trim: 'stone' },
   'plain sash': { w: 1.12, y0: 1.05, y1: 3.0, count: 1, gapM: 0, revealM: 0.22, joinery: 'sash', trim: 'plain' },
+  'hut window': { w: 2.05, y0: 1.05, y1: 2.03, count: 1, gapM: 0, revealM: 0.1, joinery: 'store', trim: 'timber' },
   barred: { w: 1.12, y0: 1.35, y1: 3.0, count: 1, gapM: 0, revealM: 0.26, joinery: 'bars', trim: 'plain' },
 };
 
@@ -315,4 +316,13 @@ export function layoutShop(l: ShopLayout, groundY: number, index: number): Openi
   const door = at('shop doorway', 1, -SHOP_BODY.doorW / 2, SHOP_BODY.doorW / 2, 0.07);
   if (outer - inner < 0.6) return [door];
   return [at('shop window', 0, -outer, -inner, SHOP_BODY.stallboardM), door, at('shop window', 2, inner, outer, SHOP_BODY.stallboardM)];
+}
+
+/** The signal hut on Cape Wanbrow: a lookout to the harbour and a side window to the climb. Its inside is assumed. */
+export function layoutHut(w: number, d: number): Opening[] {
+  const at = (wall: 'front' | 'left', frame: WallFrame, wide: number, length: number): Opening => ({
+    frame, wall, storey: 0, bay: 0, kind: 'hut window', u: 0, y0: KINDS['hut window'].y0, y1: KINDS['hut window'].y1, w: wide, room: 'office',
+    box: { u0: -length / 2 + 0.1, u1: length / 2 - 0.1, y0: 0.05, y1: 2.7 }, origin: -2, open: 0, curtain: 'none', drop: 0, lamp: 0, shaded: false,
+  });
+  return [at('front', { x: 0, y: 0, z: d / 2, nx: 0, nz: 1 }, 2.05, w), at('left', { x: -w / 2, y: 0, z: 0, nx: -1, nz: 0 }, 1.06, d)];
 }
