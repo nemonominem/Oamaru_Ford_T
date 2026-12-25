@@ -6,18 +6,24 @@ This guide defines the personalities, historical grounding, comedic voices, acce
 
 ---
 
-## 0. The Two in the Car (`U-072`)
+## 0. The Company: Drivers, Friends & Dogs (`src/sim/roster.ts`, `U-072`, `U-075`)
 
-### Gilles, at the wheel (`driver-gilles-1914`, `modelTGeometry.ts`)
-- **Role**: The player's own figure: right-hand driver's seat, left-hand passenger seat on Arthur's tour, on foot in the handover. He has no lines of his own; the player is him.
+One row each in `COMPANY`. Whoever drives is the player and silent; the others wait in the street and come along when picked up. Lines call the driver `{driver}`, never by a fixed name, because it may be somebody else. One pool of lines for each event, short, first person, no place names. At least 9 s between remarks on events and 42 s between idle ones; a fare's line goes first.
+
+### Gilles (`driver-gilles-1914`)
+- **Personality & Humour**: Observant and courteous, with a taste for understatement. Notices the stone, the light and the map while the car goes sideways.
+- **Speech**: `VoiceRole: 'Gilles'`, heard when somebody else drives.
 - **Look**: Bare-headed, brown hair greying at the temples, short beard, pale linen motoring coat over a shirt with collar and tie. Likeness accepted by Gilles on 25 Dec 2026; do not change the face.
 
-### Amanda, beside him (`src/sim/companion.ts`)
-- **Role**: His friend, along for the drive. Not a fare: nobody picks her up or sets her down. She sits beside him, moves to the rear bench when a passenger takes the front seat or during Arthur's tour, and is not in the car in a Race (only Baa-bara rides then).
-- **Personality & Humour**: Dry, good-humoured, on his side. She teases the driving and never the driver, and is happiest at walking pace.
-- **Speech**: `VoiceRole: 'Amanda'`. One pool of lines for each event in `COMPANION_LINES`; short, first person, no place names, because she speaks anywhere. At least 9 s between remarks on events and 42 s between idle ones; a passenger's line goes first.
+### Bibi and Teddy (`streetDogs.ts`)
+- They bark, with a bark's subtitle, one remark in three when people ride along too. No words, no thoughts.
+
+### Amanda (`passenger-amanda-1914`)
+- **Role**: Waits on Harbour Street near the start line. Not a fare: she has no destination. She sits beside the driver, or on the rear bench when a fare has the front.
+- **Personality & Humour**: Dry, good-humoured, on the driver's side. She teases the driving and never the driver, and is happiest at walking pace.
+- **Speech**: `VoiceRole: 'Amanda'`.
 - **Look**: Fair hair pinned up, pale summer dress with dots and roses, hem at the ankle. Likeness accepted on 25 Dec 2026; do not change the face.
-- **Licence**: Both are friends of the project, not people of 1914 Oamaru. Their clothes come from today's photographs moved to the period; no Oamaru source backs this very coat or dress.
+- **Licence**: The two are friends of the project, not people of 1914 Oamaru. Their clothes come from today's photographs moved to the period; no Oamaru source backs this very coat or dress.
 
 ## 1. Interactive Passengers (`src/sim/passengers.ts`)
 

@@ -86,6 +86,11 @@ export function getStaticPropCollidersNear(x: number, z: number, reachM = 2.2): 
   return _near;
 }
 
+/** A spot is free for a figure of radius `r` when no post or tree guard stands there (C-123). */
+export function spotIsFree(x: number, z: number, r: number): boolean {
+  return getStaticPropCollidersNear(x, z, r + 0.6).every((c) => Math.hypot(c.x - x, c.z - z) >= c.radius + r);
+}
+
 /** All colliders whatever the day, declared first, then derived (QA and tests). */
 export function getAllPropColliders(): readonly PropCollider[] {
   return all;

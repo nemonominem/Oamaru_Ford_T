@@ -46,5 +46,23 @@
     "maxTriangles": 9500,
     "maxBytes": 480000,
     "lod": "single level: two loose horses in the town; drays later"
+  },
+  "figureCheck": {
+    "lost": [
+      {
+        "part": "loose strands of mane and tail",
+        "bones": ["tail", "neck"],
+        "why": "islands of a few faces that the weights cannot be worked out for (builders/organic.py, prepare)"
+      }
+    ],
+    "known": [
+      {
+        "poses": [
+          "walk",
+          "graze"
+        ],
+        "why": "C-163: skin is pulled and torn at the top of the legs, seen from below and close to"
+      }
+    ]
   }
 }

@@ -7,7 +7,7 @@ Pipeline started December 2026 (ISSUES.md C-095). What to build next, budgets an
 |---|---|---|
 | `wheelbarrow-1914` | `wheelbarrow` | Cape Wanbrow, via `mountModel` |
 | `driver-farmer-1914`, `driver-mechanic-1914` | `figure` (skinned, clips idle/walk/sit) | Arthur, posed by `src/sim/driverRig.ts` (U-035); the farmer was the player until U-072 and is no longer mounted |
-| `driver-gilles-1914`, `passenger-amanda-1914` | `organic` (skinned, colours from a picture) | the player's figure and Amanda beside him (U-072) |
+| `driver-gilles-1914`, `passenger-amanda-1914` | `organic` (skinned, colours from a picture) | Gilles and Amanda, drivers and company of `src/sim/roster.ts` (U-072, U-075) |
 | `animal-cat-1914` | `quadruped` (skinned, clips idle/walk/sit) | not yet mounted (spike) |
 | `passenger-lady-1914` | `organic` (generated mesh, skinned, clips idle/walk/sit/sitLap/sitHoldHat) | the lady passenger, seated and waiting, via `src/sim/skinnedFigure.ts` (P-12) |
 | `loco-nzr-f-1914` | `loco_tank` (nodes: body, axle_0..2, rod_L/R, conrod_L/R, crosshead_L/R) | the harbour shunter, wheels and motion driven by `src/sim/railStock.ts` (U-060) |
@@ -162,10 +162,28 @@ python3 -m venv .venv-assets && .venv-assets/bin/pip install -r tools/assets/req
 ```
 
 `bpy` 5.3.1 needs Python 3.13. The build is deterministic (same spec gives the same GLB hash) and takes about
-3 s per asset; `--preview` adds two Cycles CPU renders in `tools/assets/previews/` (not committed).
+3 s per asset; a figure's check adds 10 to 60 s, most of it for the picture (`--no-sheet` leaves it out); `--preview` adds two Cycles CPU renders in `tools/assets/previews/` (not committed).
 Cycles is used for these previews only; whether it should also bake shading into models is trial C-136
 (`docs/TECHNICAL.md` §6.2).
 Gemini in AI Studio cannot run Blender: it can edit a spec, and the cloud pass rebuilds and commits the GLB.
+
+## The figure check
+
+Every figure of the organic route is checked when it is built, so that a part that code has replaced, or a skirt that tears
+when somebody sits down, stops the build instead of reaching the game (C-163).
+
+| Part | Question | Where |
+|---|---|---|
+| Provenance | Which surface is still the source model's? | `builders/figure_stamp.py` marks the prepared source, `figure_check.py` reads the marks |
+| Poses | Is anything torn, crumpled, inside out, buried or bent wrong, as the game shows it? | `figureCheck/poses.mjs` (one row per figure, posed by the game's own code), `measure.mjs`, limits in `check.mjs` |
+| Picture | Does it look like the source? | `previews/check/<id>.jpg`: source above, poses below, hands, joints and face close up. **Never committed: some are portraits** |
+
+- A part replaced on purpose is named in the spec, `"figureCheck": {"replaced": [{"part", "bones", "why"}]}` (`"lost"` likewise).
+- A fault that waits for its repair is named in `"known": [{"poses", "why"}]`; `why` starts with its row in ISSUES.md. The build
+  then goes on, the figure stays `"passed": false`, and `tests/figureCheck.test.mjs` asks for the row's removal once it is mended.
+- The result is `figureCheck` in `manifest.json`: `passed` for the figure, `ok` and the measured numbers for each pose.
+  The test repeats the poses on every CI run without Blender, so a changed seat or clip is caught too.
+- The check does not judge a face, a colour or a period dress. Look at the picture.
 
 ## Adding an asset
 

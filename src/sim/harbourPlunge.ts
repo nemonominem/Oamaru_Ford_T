@@ -12,7 +12,7 @@
  * Nothing here is random: the same entry gives the same fall (QA scenario wharf-edge, tests/harbourPlunge.test.mjs).
  */
 import { HARBOUR_WATER_SURFACE_Y, WHARF_DECK_SPEC, getTerrainHeightAndSurface } from './terrain';
-import type { PassengerId } from './passengers';
+import { COMPANY, type CharacterId, type CompanyId } from './roster';
 import type { VehicleState } from './types';
 
 export type HarbourPlungePhase = 'falling' | 'floating' | 'sinking' | 'sunk';
@@ -302,22 +302,18 @@ export function computeHarbourRestartPose(p: Pick<HarbourPlungeState, 'edgeX' | 
 }
 
 /** Who climbs out of the harbour with the driver: decides the surfacing line. */
-export type HarbourSurfacer = 'alone' | 'companion' | PassengerId;
+export type HarbourSurfacer = 'alone' | CharacterId;
 
 /**
  * Surfacing lines: nobody drowns, and the tone stays dry (U-031). Varied-lines rule (AGENTS.md 3): each pool holds
- * differently worded takes on one idea, and the same line never plays twice in a row.
+ * differently worded takes on one idea, and the same line never plays twice in a row. Friends and dogs: their row in roster.ts;
+ * `{driver}` in a line is the driver's name (roster.ts say()).
  */
 export const HARBOUR_SURFACING_LINES: Readonly<Record<HarbourSurfacer, readonly string[]>> = {
   alone: [
     'You surface, spluttering, while a wharf hand coils a rope and says nothing at all.',
     "A boatman hooks you out by the collar. 'Thought she floated, did you?'",
     'You climb the wharf ladder in your socks. The gulls find it very funny.',
-  ],
-  companion: [
-    "Amanda surfaces beside you. 'You did say you would show me the harbour.'",
-    "Amanda, wringing out her hem: 'Next time I choose the road.'",
-    "Amanda reaches the ladder first and holds out a hand. 'Mind the step. The other one, I mean.'",
   ],
   mechanic: [
     "Arthur surfaces beside you. 'I did say the brake band wanted adjusting. I did say.'",
@@ -344,6 +340,7 @@ export const HARBOUR_SURFACING_LINES: Readonly<Record<HarbourSurfacer, readonly 
     "Captain Pike surfaces. 'Abandon ship, I suppose. Bit late for the order.'",
     "Captain Pike, from the water: 'She was never built for the crossing, that one.'",
   ],
+  ...(Object.fromEntries(COMPANY.map((row) => [row.id, row.surfacing])) as Record<CompanyId, readonly string[]>),
 };
 
 /**
