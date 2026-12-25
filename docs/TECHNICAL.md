@@ -12,6 +12,7 @@ This paper records the architecture: what each layer owns, where each kind of da
 Read these first. A new lesson that holds beyond one feature goes here, in a few lines, with its evidence and a link to the full rules.
 
 - **A view is slow, or its drawing budget is full.** Measure before cutting: `__oamaruQa.renderBreakdown()` lists the cost by kind of object. Look first for things drawn that nobody can see: out of view, or smaller than a pixel at that distance. Fix them with one shared rule, not by trimming models one by one. Prove it with pictures from the same cameras. Never raise the limit. Evidence (24 Dec 2026, C-139): Thames Street went from 391,142 to 182,556 triangles with the same picture. Rules: [§4.1](#41-what-is-not-drawn-c-139-24-dec-2026).
+- **A shader program too many.** three.js draws a material that is `transparent` and `DoubleSide` in two passes, each with a program of its own. Leaf cards with `alphaTest` need neither: leave out `transparent`, or set `forceSinglePass`. Evidence: joining the villas' gardens (U-071) to the trees (U-069) took the town from 55 to 57 programs, limit 56, and both extra ones were the garden leaves' two passes (25 Dec 2026).
 
 ---
 
