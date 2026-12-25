@@ -37,15 +37,15 @@
     },
     "lapArms": {
       "upperarm": [
-        12,
+        -6.0,
         4
       ],
       "forearm": [
-        90,
-        16
+        104.0,
+        24.0
       ],
-      "roll": -80,
-      "hand": 0
+      "roll": -80.0,
+      "hand": 6.0
     },
     "hatHand": {
       "wrist": [

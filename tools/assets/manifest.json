@@ -144,8 +144,8 @@
       "spec": "tools/assets/specs/passenger-lady-1914.json",
       "output": "public/models/passenger-lady-1914.glb",
       "triangles": 10676,
-      "bytes": 526572,
-      "sha256": "d75b36608706bdcc62a75518cbf74218df48d4e09c501e8eb7c6b8d4196a4d6b",
+      "bytes": 526292,
+      "sha256": "c18a702be5656e995c2e85ed1abacbc259defb7a7d8aab4f1bf8230b9e5cde8d",
       "boundsMin": [
         -0.25,
         -0.0001,
