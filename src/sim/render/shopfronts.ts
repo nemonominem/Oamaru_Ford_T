@@ -5,13 +5,16 @@
 // shops together cost about ten draw calls. Posts stay separate instances so propColliders.ts derives a
 // solid collider for each one (C-123: every post the car can reach is solid).
 //
-// Materials come only from the C-116 library (no inline materials). The shop windows reuse the
-// world's shared shopfront glass so they light at dusk with every other shop window.
+// Materials come only from the C-116 library (no inline materials). The windows and the open door are the town's shared openings
+// (U-041): openings.ts places them, `room` in shopfrontPlan.ts says what kind of shop is behind them.
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { MaterialLibrary } from './materialLibrary';
 import { PALETTE, SIGNWRITING, hexToCss, type MaterialToken } from './palette';
+import type { OpeningsMaterial } from './openingsMaterial';
+import { openingPanes } from './openingsMesh';
+import { layoutShop } from '../openings';
 import { SHOP_BODY, VERANDA, layoutShopfronts, type ShopLayout } from '../shopfrontPlan';
 
 export interface ShopfrontFootprint {
@@ -102,11 +105,11 @@ function buildFasciaAtlas(layouts: readonly ShopLayout[]): THREE.CanvasTexture |
 
 export function buildVerandaShopfronts(opts: {
   library: MaterialLibrary;
-  /** The world's shared shopfront glass (lit at dusk by the world's lighting pass). */
-  glass: THREE.Material;
+  /** The town's shared doors, windows and rooms (U-041). */
+  openings: OpeningsMaterial;
   groundAt: (x: number, z: number) => number;
 }): ShopfrontsBuild {
-  const { library, glass, groundAt } = opts;
+  const { library, openings, groundAt } = opts;
   const layouts = layoutShopfronts();
   const owned: { dispose: () => void }[] = [];
   const parts = new Map<string, THREE.BufferGeometry[]>();
@@ -154,7 +157,7 @@ export function buildVerandaShopfronts(opts: {
     box(occupant.roof, Math.min(roofX0, roofX1), Math.max(roofX0, roofX1),
       g + SHOP_BODY.parapetTopM - 0.02, g + SHOP_BODY.parapetTopM + 0.04, z0 + 0.2, z1 - 0.2);
 
-    // Shopfront: pilasters, stallboards, two display windows and a recessed door.
+    // Shopfront: pilasters and stallboards; the two display windows and the recessed door are openings.
     const faceX = frontX + outward * 0.06;
     const span = (a: number, b: number) => [Math.min(a, b), Math.max(a, b)] as const;
     const [px0, px1] = span(frontX, frontX + outward * 0.14);
@@ -167,23 +170,16 @@ export function buildVerandaShopfronts(opts: {
       [zMid + dHalf + 0.14, z1 - pil - 0.08],
     ];
     const [sx0, sx1] = span(frontX, faceX + outward * 0.05);
-    const [gx0, gx1] = span(faceX, faceX + outward * 0.05);
     for (const [wa, wb] of winSpans) {
       if (wb - wa < 0.6) continue;
       box(occupant.joinery, sx0, sx1, g - 0.05, g + SHOP_BODY.stallboardM, wa, wb);
-      box('glass', gx0, gx1, g + SHOP_BODY.stallboardM, g + SHOP_BODY.windowTopM, wa, wb);
       // Transom rail above the glass.
       box(occupant.joinery, sx0, sx1, g + SHOP_BODY.windowTopM, g + SHOP_BODY.windowTopM + 0.14, wa, wb);
     }
-    // Panelled door between the windows, upper half glazed, on a dressed stone step.
-    const [dx0, dx1] = span(frontX, faceX + outward * 0.03);
-    box(occupant.joinery, dx0, dx1, g - 0.05, g + SHOP_BODY.doorH, zMid - dHalf, zMid + dHalf);
-    const [dg0, dg1] = span(faceX + outward * 0.03, faceX + outward * 0.05);
-    box('glass', dg0, dg1, g + 1.3, g + SHOP_BODY.doorH - 0.18, zMid - dHalf + 0.16, zMid + dHalf - 0.16);
+    add('openings', openingPanes(layoutShop(l, g, row), openings.table, occupant.joinery === 'joinery.red'));
+    // A dressed stone step before the door.
     const [st0, st1] = span(frontX, frontX + outward * 0.42);
     box('whitestone.dressed', st0, st1, g - 0.3, g + 0.07, zMid - dHalf - 0.1, zMid + dHalf + 0.1);
-    // Box over the door (lintel) up to the transom line.
-    box(occupant.joinery, dx0, dx1, g + SHOP_BODY.doorH, g + SHOP_BODY.windowTopM + 0.14, zMid - dHalf - 0.14, zMid + dHalf + 0.14);
 
     // Veranda roof: corrugated iron falling from the wall to the fascia.
     const edgeX = l.verandaEdgeX;
@@ -237,7 +233,7 @@ export function buildVerandaShopfronts(opts: {
     if (!merged) continue;
     owned.push(merged);
     let mat: THREE.Material;
-    if (key === 'glass') mat = glass;
+    if (key === 'openings') mat = openings.material;
     else if (key === 'sign.fascia') {
       const atlas = buildFasciaAtlas(layouts);
       if (atlas) owned.push(atlas);
@@ -245,7 +241,7 @@ export function buildVerandaShopfronts(opts: {
     } else mat = library.get(key as MaterialToken);
     const mesh = new THREE.Mesh(merged, mat);
     mesh.name = `Shopfronts: ${key}`;
-    mesh.castShadow = key !== 'glass' && key !== 'sign.fascia';
+    mesh.castShadow = key !== 'openings' && key !== 'sign.fascia';
     mesh.receiveShadow = true;
     group.add(mesh);
     drawCalls += 1;

@@ -16,11 +16,11 @@ const THAMES = [-105, 8];
 const DUSK = { hour: 20.4 };
 const DAY = [
   // Close to a door: the building of Gilles's picture, a hotel, a store, a works, two shops, a bank.
-  at('maude-door', 45.4, -8.2, 1.7, 48.6, -12, 0.02, HARBOUR, { fov: 60 }),
-  at('maude-door-aside', 50.6, -9.6, 1.7, 47.6, -12, 0, HARBOUR, { fov: 60 }),
-  at('criterion-door', -47.3, 8.4, 1.7, -50.2, 12, 0, TYNE, { fov: 60 }),
-  at('store-door', 21, -8, 1.7, 24.2, -12, 0.02, HARBOUR, { fov: 60 }),
-  at('foundry-door', -4.6, -61, 1.7, -1.6, -57, 0.02, ITCHEN, { fov: 60 }),
+  at('maude-door', 46.4, -7.4, 1.7, 48.4, -12, 0.02, HARBOUR, { fov: 60 }),
+  at('maude-door-aside', 50.4, -8.2, 1.7, 47.6, -12, 0, HARBOUR, { fov: 60 }),
+  at('criterion-door', -48.6, 7.6, 1.7, -49.9, 12, 0, TYNE, { fov: 60 }),
+  at('store-door', 21.8, -7.4, 1.7, 23.9, -12, 0.02, HARBOUR, { fov: 60 }),
+  at('foundry-door', -3.8, -61.6, 1.7, -1.9, -57, 0.02, ITCHEN, { fov: 60 }),
   at('flett-shop', -81.5, -75.4, 1.7, -78.4, -79, 0, ITCHEN, { fov: 60 }),
   at('thames-shop', -95.4, -22.5, 1.7, -92, -19.3, 0, THAMES, { fov: 60 }),
   at('maude-window-up', 51, -6.5, 1.7, 52.4, -12, 0.42, HARBOUR, { fov: 50 }),

@@ -1,12 +1,12 @@
 {
   "about": "Generated from HISTORY.md by tools/build_history_sources.py. Do not edit by hand: edit HISTORY.md and rerun. One record per finding, sources split and linked, for the source log and the future freeze-and-point history cards (HISTORY_CARDS.json).",
-  "count": 97,
+  "count": 99,
   "summary": {
     "by_status": {
       "partly": 4,
       "refuted": 4,
       "unverified": 5,
-      "verified": 83,
+      "verified": 85,
       "verified;": 1
     },
     "sources_needing_a_link": [
@@ -108,7 +108,8 @@
       "H-086: MOTAT, object 137180 (photograph, later date)",
       "H-091: Marlborough Express, 19 Mar 1908 (ME19080319)",
       "H-091: Poverty Bay Herald, 10 Dec 1909 (PBH19091210)",
-      "H-091: Waitaki District Council, schedule of notable trees. Read 25 Dec 2026"
+      "H-091: Waitaki District Council, schedule of notable trees. Read 25 Dec 2026",
+      "H-104: Waitaki District Council, Oamaru Central Area design guidelines (district plan)"
     ]
   },
   "findings": [
@@ -3535,6 +3536,55 @@
           "type": "newspaper",
           "links": [
             "https://paperspast.natlib.govt.nz/newspapers/AG19120307.2.10"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-103",
+      "domain": "4. Civic and commercial buildings",
+      "topic": "Interiors",
+      "claim": "Insides of Oamaru stores and of a North Otago shop",
+      "status": "verified for the buildings named; unverified for what stood in them in 1914",
+      "status_class": "verified",
+      "detail": "Loan and Mercantile store (1882): ground-floor pillars of bluestone and ironbark carrying the first floor, red pine posts above, kauri beams and staircases, four elevators taking bagged grain to the top floor. A. H. Maude's store: an open storage floor of timber under a gabled roof on wooden pillars, wide door for a dray, two offices at the street end each with a fireplace; tenants from 1907 included the chemist Edward Lane (Lane's Emulsion). Dalgety, Rattray and Co.'s store: lined throughout with Baltic pine, a counting-house in its stone front part, compartments for different goods, the other walls of galvanised iron. Criterion Hotel: bedrooms on the first floor. Shop fittings of the Edwardian kind survive in Gilchrist's store, Oturehua (building of 1929, fittings of an older design): shelving from floor to ceiling, bins, wide counters. No photograph of the inside of an Oamaru shop, hotel, bank or works of 1914 has been found: counters, goods and furniture in the game's rooms are assumed",
+      "sources": [
+        {
+          "label": "Heritage NZ List 354 (Loan and Mercantile), List 4691 (A. H. Maude's Stores), List 3224 (Dalgety, Rattray and Co.'s Store), List 4689 (Criterion Hotel), List 7304 (T. Gilchrist and Sons General Store), read 25 Dec 2026",
+          "type": "heritage register",
+          "links": [
+            "https://www.heritage.org.nz/list-details/354/"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-104",
+      "domain": "4. Civic and commercial buildings",
+      "topic": "Building",
+      "claim": "Windows, doors and shop fronts of Victorian and Edwardian Oamaru",
+      "status": "verified (heritage guidance and listings) for the pattern; unverified for the number of windows on each building",
+      "status_class": "verified",
+      "detail": "Facades mostly of solid stone, the windows upright and \"forming three-dimensional holes in the wall\": often two nearly square sashes, set back into the wall so that they throw a shadow line, and grouped in twos or threes; on taller buildings the window shape often changes from floor to floor. Shop entrances recessed, in the middle with display windows on both sides or to one side of a wider window; the shop front is what one sees below the verandah. Buildings run from boundary to boundary, so side walls between neighbours are shared or hidden. Loan and Mercantile store: vermiculated Gibbs surrounds round loading doors on the first and second floors, rope mouldings over some windows. Connell and Clowes' store: paired round-headed windows in even bays to the streets, plain north and east walls (H-070). A. H. Maude's store: windows and folding doors at the ends, the only ornament the pale quoins round the windows and the central door",
+      "sources": [
+        {
+          "label": "Waitaki District Council, Oamaru Central Area design guidelines (district plan)",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Heritage NZ List 354, List 2283 and List 4691, read 25 Dec 2026",
+          "type": "heritage register",
+          "links": [
+            "https://www.heritage.org.nz/list-details/354/"
           ],
           "findings": [],
           "needs_link": false

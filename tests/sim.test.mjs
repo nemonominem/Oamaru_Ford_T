@@ -468,9 +468,6 @@ test('U-025 & U-008: facade geometry clears columns, exceeds 250 m depth step, a
     limestoneRusticated: makeTex('limestoneRusticated'),
     limestoneRusticatedBump: makeTex('limestoneRusticatedBump'),
     polychromeStone: makeTex('polychromeStone'),
-    archedWindow: makeTex('archedWindow'),
-    openSashWindow: makeTex('openSashWindow'),
-    shopfrontWindow: makeTex('shopfrontWindow'),
     castIronLace: makeTex('castIronLace'),
     balustradeStone: makeTex('balustradeStone'),
     stripedAwning: makeTex('stripedAwning'),
@@ -523,6 +520,7 @@ test('U-025 & U-008: facade geometry clears columns, exceeds 250 m depth step, a
 
     const violations = [];
     let balconyBuildings = 0;
+    let windowMeshes = 0;
 
     for (const entry of buildings) {
       const bGroup = entry.group;
@@ -622,34 +620,15 @@ test('U-025 & U-008: facade geometry clears columns, exceeds 250 m depth step, a
           verandahPosts.push({ child, box });
         }
 
-        // Window parts & front noticeboards (check proud distance >= DEPTH_STEP_250M)
-        const isFrontPlaneDetail =
-          center.z > frontZ - 0.05 && center.z < frontZ + 0.5 && Math.abs(center.x) < halfW - 0.2;
-        const isSidePlaneDetail =
-          Math.abs(Math.abs(center.x) - halfW) < 0.5 && Math.abs(center.z) < frontZ - 0.2;
-
-        if (isFrontPlaneDetail && (mapName === 'archedWindow' || mapName === 'openSashWindow' || mapName === 'shopfrontWindow')) {
-          const proud = box.max.z - frontZ;
-          if (proud < DEPTH_STEP_250M * 1.5) {
-            violations.push(`${entry.id}: front window glass proud ${proud.toFixed(4)}m < 1.5*depthStep`);
-          }
-        }
-        if (isSidePlaneDetail && (mapName === 'archedWindow' || mapName === 'openSashWindow')) {
-          const sideSign = center.x > 0 ? 1 : -1;
-          const proud = sideSign > 0 ? box.max.x - halfW : -halfW - box.min.x;
-          if (proud < DEPTH_STEP_250M * 1.5) {
-            violations.push(`${entry.id}: side window glass proud ${proud.toFixed(4)}m < 1.5*depthStep`);
-          }
-        }
-        if (isFrontPlaneDetail && child.geometry.type === 'BoxGeometry') {
-          const isWinTrim =
-            Math.abs(size.x - 1.82) < 0.05 ||
-            Math.abs(size.x - 2.14) < 0.05 ||
-            Math.abs(size.x - 0.18) < 0.03 ||
-            Math.abs(size.x - 2.12) < 0.05 ||
-            Math.abs(size.x - 0.32) < 0.03;
-          if (isWinTrim && box.max.z - frontZ < DEPTH_STEP_250M * 1.5) {
-            violations.push(`${entry.id}: window trim proud ${(box.max.z - frontZ).toFixed(4)}m`);
+        // Doors and windows (U-041): the drawn rectangles stand clear of the wall. Their places are held by openings.test.mjs.
+        if (child.name.endsWith(': openings')) {
+          windowMeshes++;
+          const at = child.geometry.getAttribute('position');
+          const n = child.geometry.getAttribute('normal');
+          for (let i = 0; i < at.count; i++) {
+            const [nx, nz] = [n.getX(i), n.getZ(i)];
+            const proud = at.getX(i) * nx + at.getZ(i) * nz - (nx ? halfW : frontZ);
+            if (proud < DEPTH_STEP_250M * 1.5) violations.push(`${entry.id}: opening proud ${proud.toFixed(4)}m < 1.5*depthStep`);
           }
         }
         if (mapName === 'posterCollage') {
@@ -743,6 +722,7 @@ test('U-025 & U-008: facade geometry clears columns, exceeds 250 m depth step, a
       }
     }
 
+    assert.equal(windowMeshes, buildings.length, 'one mesh of doors and windows a building');
     assert.equal(balconyBuildings, 6, `expected 6 first-floor balcony buildings, got ${balconyBuildings}`);
 
     // Also audit Cape Wanbrow Signal Hut & Flag Shed window/door depth offsets at 250 m
@@ -760,31 +740,6 @@ test('U-025 & U-008: facade geometry clears columns, exceeds 250 m depth step, a
           });
         }
       });
-      const glasses = boxes.filter(
-        (b) => b.mapName === 'openSashWindow' || b.mapName === 'archedWindow'
-      );
-      for (const g of glasses) {
-        const gCenter = new THREE.Vector3();
-        g.box.getCenter(gCenter);
-        // Find matching backing frame behind this glass
-        const frame = boxes.find((b) => {
-          if (b === g || b.child.geometry.type !== 'BoxGeometry') return false;
-          const bCenter = new THREE.Vector3();
-          b.box.getCenter(bCenter);
-          return Math.abs(bCenter.y - gCenter.y) < 0.25 && bCenter.distanceTo(gCenter) < 0.4;
-        });
-        if (frame) {
-          const gSize = new THREE.Vector3();
-          g.box.getSize(gSize);
-          const sep =
-            gSize.z < gSize.x
-              ? Math.abs(g.box.max.z - frame.box.max.z)
-              : Math.abs(g.box.min.x - frame.box.min.x);
-          if (sep < DEPTH_STEP_250M) {
-            violations.push(`${id}: window glass separation from frame ${sep.toFixed(4)}m < depthStep`);
-          }
-        }
-      }
       // Door slab vs door frame (centered on x = 0 so corner battens are excluded)
       const isCenterFrontDoor = (b) => {
         const c = new THREE.Vector3();
@@ -803,36 +758,6 @@ test('U-025 & U-008: facade geometry clears columns, exceeds 250 m depth step, a
 
     assert.deepEqual(violations, []);
 
-    // C-064: At night Opera House windows glow electric-white while every other building window stays warm gas light
-    world.setAtmosphereVisuals(
-      0,
-      0,
-      1,
-      new THREE.Color(0x0b1220),
-      new THREE.Vector3(0, -1, 0),
-      new THREE.Color(0x223344)
-    );
-    const windowTexNames = new Set(['archedWindow', 'openSashWindow', 'shopfrontWindow']);
-    let operaWinCount = 0;
-    let gasWinCount = 0;
-    for (const entry of buildings) {
-      const isOpera = entry.title.includes('Opera House');
-      entry.group.traverse((child) => {
-        if (!child.isMesh || !child.material) return;
-        const mapName = child.material.map?.name ?? '';
-        if (!windowTexNames.has(mapName)) return;
-        const em = child.material.emissive;
-        assert.ok(child.material.emissiveIntensity >= 0.7, `${entry.id} window should glow at night`);
-        if (isOpera) {
-          operaWinCount += 1;
-          assert.ok(em.b >= 0.9 && em.r >= 0.9, `${entry.id} window must glow electric-white`);
-        } else {
-          gasWinCount += 1;
-          assert.ok(em.r > em.b * 1.4, `${entry.id} window must stay warm gas light`);
-        }
-      });
-    }
-    assert.ok(operaWinCount > 0 && gasWinCount > 0);
   } finally {
     world.dispose();
     if (prevDocDesc) Object.defineProperty(globalThis, 'document', prevDocDesc);

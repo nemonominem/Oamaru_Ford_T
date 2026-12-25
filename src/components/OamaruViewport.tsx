@@ -5294,6 +5294,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         gasStreetLampsLit: lightEnvOverrides.gasStreetLampsLit,
         windowLightsLit: lightEnvOverrides.windowLightsLit,
         dayOfYear: env.dayOfYear,
+        sun: sunLight.intensity,
       });
 
       const autoLamps = nightFactor > 0.32 || env.weather === 'rainy' || env.weather === 'snowy';

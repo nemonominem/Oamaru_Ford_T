@@ -19,6 +19,7 @@
 
 import { STATIC_PROP_COLLIDERS } from './terrain';
 import type { MaterialToken } from './render/palette';
+import type { RoomKind } from './roomKinds';
 
 export type StreetSide = 'east' | 'west';
 
@@ -37,6 +38,8 @@ export interface ShopOccupant {
   /** Name as the 1914 source writes it (HISTORY.md H-062), or null for a plain fascia. */
   name: string | null;
   trade: string | null;
+  /** The kind of shop behind the glass (roomKinds.ts). */
+  room: RoomKind;
   joinery: Extract<MaterialToken, 'joinery.green' | 'joinery.red'>;
   roof: Extract<MaterialToken, 'iron.galvanised' | 'iron.redOxide'>;
 }
@@ -93,15 +96,15 @@ export const SHOPFRONT_SLOTS: readonly ShopfrontSlot[] = [
 
 /** Who keeps each slot. Names and trades are H-062's wording; positions other than E1b are licence. */
 export const SHOP_OCCUPANTS: Readonly<Record<string, ShopOccupant>> = {
-  E1a: { name: 'N. M. Hood', trade: 'Tailor', joinery: 'joinery.red', roof: 'iron.redOxide' },
-  E1b: { name: "J. M'Diarmid", trade: 'Boot Manufacturer', joinery: 'joinery.green', roof: 'iron.galvanised' },
-  E2: { name: "Thorne's", trade: 'Confectioner', joinery: 'joinery.red', roof: 'iron.galvanised' },
-  E3: { name: 'F. G. Marshall', trade: 'Jeweller', joinery: 'joinery.green', roof: 'iron.redOxide' },
-  E4: { name: "Perks'", trade: 'Fishmonger', joinery: 'joinery.green', roof: 'iron.galvanised' },
-  W1: { name: 'W. A. Dimick', trade: 'Saddlery and Horse Covers', joinery: 'joinery.red', roof: 'iron.galvanised' },
-  W2: { name: 'Opera Hairdressing Saloon', trade: 'Tonsorial Artist', joinery: 'joinery.green', roof: 'iron.redOxide' },
-  W3: { name: "D. Simpson's", trade: 'Furniture, Toys, Prams', joinery: 'joinery.red', roof: 'iron.galvanised' },
-  W4: { name: "M'Kenzie's", trade: 'Cycles', joinery: 'joinery.green', roof: 'iron.redOxide' },
+  E1a: { name: 'N. M. Hood', trade: 'Tailor', room: 'draper', joinery: 'joinery.red', roof: 'iron.redOxide' },
+  E1b: { name: "J. M'Diarmid", trade: 'Boot Manufacturer', room: 'boot shop', joinery: 'joinery.green', roof: 'iron.galvanised' },
+  E2: { name: "Thorne's", trade: 'Confectioner', room: 'confectioner', joinery: 'joinery.red', roof: 'iron.galvanised' },
+  E3: { name: 'F. G. Marshall', trade: 'Jeweller', room: 'jeweller', joinery: 'joinery.green', roof: 'iron.redOxide' },
+  E4: { name: "Perks'", trade: 'Fishmonger', room: 'fishmonger', joinery: 'joinery.green', roof: 'iron.galvanised' },
+  W1: { name: 'W. A. Dimick', trade: 'Saddlery and Horse Covers', room: 'saddler', joinery: 'joinery.red', roof: 'iron.galvanised' },
+  W2: { name: 'Opera Hairdressing Saloon', trade: 'Tonsorial Artist', room: 'hairdresser', joinery: 'joinery.green', roof: 'iron.redOxide' },
+  W3: { name: "D. Simpson's", trade: 'Furniture, Toys, Prams', room: 'furniture shop', joinery: 'joinery.red', roof: 'iron.galvanised' },
+  W4: { name: "M'Kenzie's", trade: 'Cycles', room: 'cycle shop', joinery: 'joinery.green', roof: 'iron.redOxide' },
 };
 
 export interface ShopLayout {
@@ -167,6 +170,7 @@ export function layoutShopfronts(slots: readonly ShopfrontSlot[] = SHOPFRONT_SLO
     const occupant = SHOP_OCCUPANTS[slot.id] ?? {
       name: null,
       trade: null,
+      room: 'grocer' as const,
       joinery: 'joinery.green' as const,
       roof: 'iron.galvanised' as const,
     };
