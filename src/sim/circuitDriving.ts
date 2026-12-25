@@ -8,7 +8,7 @@ import { insideIsland, islandSpeedCap, laneKeepOut, openLane } from './roadIslan
 
 const clamp = (v: number, min: number, max: number): number => Math.max(min, Math.min(max, v));
 /** Same formula as three's MathUtils.damp, kept here so this file does not import it. */
-const damp = (x: number, y: number, lambda: number, dt: number): number => {
+export const damp = (x: number, y: number, lambda: number, dt: number): number => {
   const t = 1 - Math.exp(-lambda * dt);
   return (1 - t) * x + t * y;
 };

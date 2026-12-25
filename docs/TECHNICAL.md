@@ -489,7 +489,7 @@ The measurements leave Cycles little room on timber, iron and coal (0.01-0.03 of
 | Debt | Effect | Plan |
 |---|---|---|
 | `OamaruViewport.tsx` (6,773 lines) holds render, input, sim stepping and UI in one effect | Every change risks regressions far from its target | Split behind a render adapter (review rec. 5) |
-| `oamaruTraffic.ts` (about 7,270 lines) imports three.js; movement and meshes share one closure | Needs a canvas stub to run in Node; cannot run on a server | On the fixed tick since 24 Dec, contacts and circuit driving out (`trafficContacts.ts`, `circuitDriving.ts`); next, the rest of movement and state into modules without three.js (C-092) |
+| `oamaruTraffic.ts` (about 6,980 lines) imports three.js; movement and meshes share one closure | Needs a canvas stub to run in Node; cannot run on a server | On the fixed tick since 24 Dec, contacts and circuit driving out (`trafficContacts.ts`, `circuitDriving.ts`), the brewery dray and its casks since 26 Dec (`breweryRun.ts`); next, the rest of movement and state into modules without three.js (C-092) |
 | Hand-written contact impulses | U-051, U-032, C-102, U-054, U-055 | PoC A |
 | Road geometry defined twice | Mismatched roads, colliders and minimap | One road table (rec. 6, data-first town) |
 | `package.json` name "react-example" and unused deps (`@google/genai`, `express`, `dotenv`) | Noise; larger installs | Clean in a tooling PR |
