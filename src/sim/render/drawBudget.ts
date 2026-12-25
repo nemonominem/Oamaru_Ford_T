@@ -395,8 +395,8 @@ interface TieredPart {
   shapes: (THREE.BufferGeometry | null)[];
 }
 
-/** Something that fits its own shape to the camera. `zoom` multiplies distances; `full` asks for every part, for comparisons. */
-export type DrawFollower = (camera: THREE.PerspectiveCamera, zoom: number, full: boolean) => void;
+/** Something that fits its own shape to the camera. `zoom` multiplies distances; for comparisons `full` asks for every part, `picked` for these meshes only. */
+export type DrawFollower = (camera: THREE.PerspectiveCamera, zoom: number, full: boolean, picked?: ((mesh: THREE.Mesh) => boolean) | null) => void;
 
 export interface DistanceTiers {
   /** Registers each actor under `group`; a group spread wide (a barrier with its crowd) is split into its children. */
@@ -589,7 +589,7 @@ export function createDistanceTiers(skins: readonly TieredSkin[] = [], solids: r
           if (shape) part.mesh.geometry = shape;
         }
       }
-      for (const follower of followers) follower(camera, zoom, full);
+      for (const follower of followers) follower(camera, zoom, full, picked);
     },
     follow: (follower) => void followers.push(follower),
     counts: () => {

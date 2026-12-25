@@ -61,7 +61,7 @@ import { HarbourGameOverCard, HarbourGameOverInfo } from './HarbourGameOverCard'
 import { exitPointerLockSafe, requestPointerLockSafe } from '../sim/pointerLock';
 import { FrameStats, formatFrameStats, isFpsOverlayRequested } from '../sim/frameStats';
 import { installOamaruQa, isQaModeEnabled } from '../qa/qaGate';
-import { comparePictures, figureLayer, measureRender } from '../qa/renderBreakdown';
+import { comparePictures, FIGURE_LAYERS, figureLayer, measureRender } from '../qa/renderBreakdown';
 import { aimEye, type EyeSpec } from '../qa/pictureFrom';
 import { auditCarIntrusions, measureChildFootprints } from '../qa/carIntrusionAudit';
 import { clearDerivedPropColliders, derivePostColliders, getAllPropColliders, registerPropColliders } from '../sim/propColliders';
@@ -1206,6 +1206,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     let activeSeed = DEFAULT_SIM_SEED;
     let activeMockSpeechAdvance: ((elapsedSec: number) => void) | null = null;
     let speechAuditActive = false;
+    // C-162: with ?qa=1&clock=held the street stands still and only stepSim() moves it, so a picture is the same in every run.
+    const clockHeld = isQaModeEnabled() && new URLSearchParams(window.location.search).get('clock') === 'held';
     const lightEnvOverrides = {
       cloudCover: null as number | null,
       gasStreetLampsLit: null as boolean | null,
@@ -2600,6 +2602,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         distanceTiers.update(eye);
         return { ...result, actorsPerTier };
       },
+      figureLayers: () => FIGURE_LAYERS,
       // One JPEG of the current frame from anywhere: `height` metres above the ground at x, z (tools/visual/sheepshots.mjs).
       pictureFrom: (spec: EyeSpec) => {
         const eye = aimEye(camera, spec, getRenderedGroundHeight(spec.x, spec.z));
@@ -6425,7 +6428,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       if (disposed) return;
       const now = performance.now();
 
-      if (speechAuditActive) {
+      if (speechAuditActive || clockHeld) {
         lastTime = now;
         frameId = isSoftwareGl ? window.setTimeout(tick, 40) : requestAnimationFrame(tick);
         return;
