@@ -21,6 +21,7 @@
 //      Seat and floor heights belong to the car, so the clip cannot know them.
 // If the GLB fails to load the primitive simply stays.
 import * as THREE from 'three';
+import { halfBones } from './halfBones';
 import { cloneFigure } from './figureClone';
 import { loadModel, type ModelId } from './assetModels';
 import { readGait, walkClipAdvance, type Gait } from './gait';
@@ -247,6 +248,8 @@ export function attachSkinnedFigure(
     }
   }
 
+  const halvesFollow = halfBones(root);
+
   const local = new THREE.Quaternion();
   const inv = new THREE.Quaternion();
   const hip = new THREE.Vector3();
@@ -314,6 +317,7 @@ export function attachSkinnedFigure(
     root.updateMatrixWorld(true);
     rootInv.copy(root.matrixWorld).invert();
     for (const leg of legs) fitLeg(leg);
+    halvesFollow();
   };
   update(0);
   return { root, mixer, update, play, place, gait, walk };

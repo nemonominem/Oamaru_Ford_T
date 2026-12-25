@@ -2579,11 +2579,13 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         let armVerts = 0;
         let inDash = 0;
         const v = new THREE.Vector3();
-        skinned.armsGroup.traverse((o) => {
+        skinned.figure.traverse((o) => {
           const sm = o as THREE.SkinnedMesh;
           if (!sm.isSkinnedMesh) return;
-          const n = sm.geometry.attributes.position.count;
-          for (let i = 0; i < n; i += 3) {
+          const { position, skinIndex } = sm.geometry.attributes; // a vertex's first bone is the one it hangs on most
+          const onArm = sm.skeleton.bones.map((b) => /^(upperarm|elbow|forearm|twist|cuff|hand|index|middle|ring|pinky|thumb)/.test(b.name));
+          for (let i = 0; i < position.count; i += 3) {
+            if (!onArm[skinIndex.getX(i)]) continue;
             sm.getVertexPosition(i, v).applyMatrix4(sm.matrixWorld).applyMatrix4(inv);
             armVerts++;
             if (v.z > 0.15 && v.y < 1.02 && Math.abs(v.x) < 0.46) inDash++;

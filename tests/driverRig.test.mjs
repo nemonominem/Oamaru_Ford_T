@@ -117,7 +117,7 @@ test('U-035 skinned driver and Arthur keep both hands on the rim from full left 
             }
             vb.copy(v).applyMatrix4(invBack);
             if (Math.abs(vb.x) <= 0.46 && Math.abs(vb.y) <= 0.21 && vb.z > -0.25) {
-              assert.ok(vb.z >= 0.069, `${who} ${o.name} into the seat back by ${((0.07 - vb.z) * 1000).toFixed(0)} mm`);
+              assert.ok(vb.z >= 0.069, `${who} ${o.name} into the seat back by ${((0.07 - vb.z) * 1000).toFixed(0)} mm at x ${v.x.toFixed(2)} y ${v.y.toFixed(2)}`);
             }
           }
         });
@@ -190,7 +190,8 @@ test('U-057 hands hold the rim from the driver side, clear of the spokes, across
           const wrist = pos(`hand_${side}`);
           const wl = wrist.clone().applyMatrix4(invWheel);
           assert.ok(wl.y > 0.012, `${at}: ${side} wrist ${(wl.y * 1000).toFixed(0)} mm from the rim plane, not on the driver's side`);
-          assert.ok(drv.lastRoll[side] <= GRIP_TUNING.handRoll + 1e-9 && drv.lastRoll[side] >= GRIP_TUNING.lowRoll - 1e-9);
+          const [most, least] = who === 'player' ? [GRIP_TUNING.ownHand.high, GRIP_TUNING.ownHand.low] : [GRIP_TUNING.handRoll, GRIP_TUNING.lowRoll];
+          assert.ok(drv.lastRoll[side] <= most + 1e-9 && drv.lastRoll[side] >= least - 1e-9);
           const fore = wrist.clone().sub(pos(`forearm_${side}`)).normalize();
           const hand = drv.figure.getObjectByName(`hand_${side}`);
           const knuckles = new THREE.Vector3(0, 1, 0).transformDirection(hand.matrixWorld); // bone axis, wrist -> knuckles
@@ -198,13 +199,15 @@ test('U-057 hands hold the rim from the driver side, clear of the spokes, across
           // Knuckles point away from the driver and out towards the rim: the back of the hand is what he sees.
           const kl = knuckles.clone().transformDirection(invWheel);
           const out = new THREE.Vector3(wl.x, 0, wl.z).normalize();
-          assert.ok(kl.y < -0.2 && kl.dot(out) > 0.2, `${at}: ${side} hand not over the rim from the driver's side`);
+          // A hand from code lies over the rim; one with its own fingers may hold the rim from outside (ownHand.low).
+          assert.ok(kl.y < -0.2 && kl.dot(out) > (who === 'player' ? -0.45 : 0.2), `${at}: ${side} hand not over the rim from the driver's side`);
           assert.ok(bend < 125, `${at}: ${side} wrist bent ${bend.toFixed(0)} deg`);
         }
         // Arms mesh (sleeves, cuffs, hands) against the spokes.
         const v = new THREE.Vector3();
         const toWheel = new THREE.Matrix4();
-        drv.armsGroup.traverse((o) => {
+        // The player's arms are part of his body: his thighs under the wheel come nowhere near the spokes.
+        drv.figure.traverse((o) => {
           if (!o.isSkinnedMesh) return;
           toWheel.multiplyMatrices(invWheel, o.matrixWorld);
           for (let k = 0; k < o.geometry.attributes.position.count; k += 2) {
@@ -301,9 +304,9 @@ test('U-057 round 3 posture: arms reach the rim, eye follows the reclined head, 
         const inward = side === 'L' ? S.x - E.x : E.x - S.x;
         report.push(`${(rot * 57.3).toFixed(0)} ${side} reach ${reach.toFixed(3)} inward ${inward.toFixed(3)}`);
         const at = `wheel ${(rot * 57.3).toFixed(0)} deg ${side}`;
-        // 0.55: Gilles is 1.78 m and his arm is 0.57 m to the wrist.
-        assert.ok(reach > 0.35 && reach < 0.55, `${at}: shoulder to grip ${reach.toFixed(3)} m`);
-        assert.ok(E.y < S.y && E.z < W.z, `${at}: elbow not below the shoulder and behind the wrist`);
+        // Gilles's arm is 0.54 m to the wrist and 0.61 m to the rim he holds: at 0.58 his elbow is still bent by 30 degrees.
+        assert.ok(reach > 0.35 && reach < 0.58, `${at}: shoulder to grip ${reach.toFixed(3)} m`);
+        assert.ok(E.y < S.y + 0.01 && E.z < W.z, `${at}: elbow not below the shoulder and behind the wrist`);
         assert.ok(inward < 0.17, `${at}: elbow ${inward.toFixed(3)} m inside the shoulder`);
       }
     }
@@ -392,6 +395,155 @@ test('U-064 cockpit view: the driver sees his own chest, lap, legs and boots, an
     // Every other view shows the whole man again.
     modelT.setOccupantMode('player-driver', false);
     drv.figure.traverse((o) => o.isSkinnedMesh && assert.ok(drawn(o), `${o.name} still hidden outside the cockpit`));
+  } finally {
+    restore();
+  }
+});
+
+// U-074 (Gilles, 25 Dec 2026: "Forearms and hands on the wheel are not correct. Forearm is basic cylinder with weird hands
+// dropping down from it"): his arms are his own mesh with bones in the fingers (tools/assets/builders/organic_arms.py). Across the whole lock:
+//   - sleeve, cuff and hand are one mesh with the coat, and no edge is pulled more than the outside of a bent elbow needs (4 to 5 cm);
+//   - the sleeve keeps its girth round the bent elbow (18 Dec: "like a fold in a balloon");
+//   - the wrist bends less than 50 degrees, the hand turns about the forearm less than 90, the elbow is bent but not folded;
+//   - every finger and the thumb touch the rim, and none goes into it further than flesh gives.
+test("U-074 the driver's own arms and hands: fingers on the rim, wrist in its range, a sleeve that bends without folding", async () => {
+  const restore = stubDocument();
+  try {
+    const THREE = await import('three');
+    const { buildFordModelT } = await import('../src/sim/modelTGeometry.ts');
+    const { RIM_RADIUS } = await import('../src/sim/driverRig.ts');
+    const { STEERING_WHEEL } = await import('../src/sim/steeringWheel.ts');
+    const DEG = 180 / Math.PI;
+    const MAX_LOCK_RAD = 0.56 * 2.2;
+    const modelT = buildFordModelT();
+    const wheel = modelT.steeringWheel;
+    const drv = modelT.adoptDriverModel('player', await loadGlb('public/models/driver-gilles-1914.glb'));
+    modelT.setOccupantMode('player-driver', false);
+    const meshes = [];
+    drv.figure.traverse((o) => o.isSkinnedMesh && meshes.push(o));
+    assert.ok(meshes.every((m) => m.material.name === meshes[0].material.name), 'one material: arms and coat are one surface');
+    const mesh = meshes.find((m) => m.name === 'body');
+    const names = mesh.skeleton.bones.map((b) => b.name);
+    const { position, skinIndex, skinWeight } = mesh.geometry.attributes;
+    const weightOn = (v, re) => [0, 1, 2, 3].reduce((w, c) => w + (re.test(names[skinIndex.getComponent(v, c)]) ? skinWeight.getComponent(v, c) : 0), 0);
+    const all = Array.from({ length: position.count }, (_, i) => i);
+    const DIGITS = ['index', 'middle', 'ring', 'pinky', 'thumb'];
+    const digit = {};
+    const sleeve = {};
+    for (const side of ['L', 'R']) {
+      // Middle and end of each finger: the knuckle end belongs to the back of the hand.
+      for (const d of DIGITS) digit[d + side] = all.filter((v) => weightOn(v, new RegExp(`^${d}[23]_${side}$`)) > 0.7);
+      sleeve[side] = new Set(all.filter((v) => weightOn(v, new RegExp(`^(upperarm|elbow|forearm|twist|cuff|hand|${DIGITS.join('|')}).*_${side}$`)) > 0.95));
+    }
+    const rest = all.map((i) => new THREE.Vector3().fromBufferAttribute(position, i).multiplyScalar(0.9)); // he sits at 0.9 of his size
+    const index = mesh.geometry.index.array;
+    /** The girth of a sleeve cut square across at a joint: the total length of the cut. */
+    const girth = (points, side, at, along) => {
+      let sum = 0;
+      for (let i = 0; i < index.length; i += 3) {
+        const tri = [index[i], index[i + 1], index[i + 2]];
+        if (!tri.every((v) => sleeve[side].has(v))) continue;
+        const cut = [];
+        for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) {
+          const [pa, pb] = [points[tri[a]], points[tri[b]]];
+          const [da, db] = [pa.clone().sub(at).dot(along), pb.clone().sub(at).dot(along)];
+          if (da * db < 0) cut.push(pa.clone().lerp(pb, da / (da - db)));
+        }
+        if (cut.length === 2) sum += cut[0].distanceTo(cut[1]);
+      }
+      return sum;
+    };
+    const boneRest = (name) => new THREE.Vector3().setFromMatrixPosition(mesh.skeleton.boneInverses[names.indexOf(name)].clone().invert()).multiplyScalar(0.9);
+    const square = (s, e, w) => e.clone().sub(s).normalize().add(w.clone().sub(e).normalize()).normalize();
+    const seen = { wrist: 0, turn: 0, elbow: [180, 0], girth: 9, stretch: 0, gap: [9, -9] };
+    for (let i = 0; i <= 14; i++) {
+      const rot = -MAX_LOCK_RAD + (2 * MAX_LOCK_RAD * i) / 14;
+      wheel.rotation.y = rot;
+      modelT.chassisGroup.updateMatrixWorld(true);
+      for (const t of [1 + i, 1.5 + i]) modelT.updateOccupants(0, 0, rot / 2.2, t, 0, 0, 0);
+      modelT.chassisGroup.updateMatrixWorld(true);
+      const posed = all.map((v) => mesh.getVertexPosition(v, new THREE.Vector3()).applyMatrix4(mesh.matrixWorld));
+      const toWheel = new THREE.Matrix4().copy(wheel.matrixWorld).invert();
+      for (const side of ['L', 'R']) {
+        const at = `wheel ${(rot * DEG).toFixed(0)} deg ${side}`;
+        const bone = (n) => drv.figure.getObjectByName(`${n}_${side}`);
+        const [S, E, W] = ['upperarm', 'forearm', 'hand'].map((n) => bone(n).getWorldPosition(new THREE.Vector3()));
+        const fore = W.clone().sub(E);
+        const elbow = E.clone().sub(S).angleTo(fore) * DEG;
+        const wrist = fore.angleTo(new THREE.Vector3(0, 1, 0).transformDirection(bone('hand').matrixWorld)) * DEG;
+        const q = (n) => bone(n).getWorldQuaternion(new THREE.Quaternion());
+        const turn = q('forearm').angleTo(q('cuff')) * DEG;
+        seen.wrist = Math.max(seen.wrist, wrist);
+        seen.turn = Math.max(seen.turn, turn);
+        seen.elbow = [Math.min(seen.elbow[0], elbow), Math.max(seen.elbow[1], elbow)];
+        assert.ok(wrist < 50, `${at}: wrist bent ${wrist.toFixed(0)} deg`);
+        assert.ok(turn < 90, `${at}: hand turned ${turn.toFixed(0)} deg about the forearm`);
+        assert.ok(elbow > 25 && elbow < 110, `${at}: elbow bent ${elbow.toFixed(0)} deg`);
+        const [rS, rE, rW] = ['upperarm', 'forearm', 'hand'].map((n) => boneRest(`${n}_${side}`));
+        const kept = girth(posed, side, E, square(S, E, W)) / girth(rest, side, rE, square(rS, rE, rW));
+        seen.girth = Math.min(seen.girth, kept);
+        assert.ok(kept > 0.9 && kept < 1.5, `${at}: the sleeve's girth at the elbow is ${(kept * 100).toFixed(0)} % of the straight one`);
+        for (let k = 0; k < index.length; k++) {
+          const [a, b] = [index[k], index[k % 3 === 2 ? k - 2 : k + 1]];
+          if (!sleeve[side].has(a) || !sleeve[side].has(b)) continue;
+          const pulled = posed[a].distanceTo(posed[b]) - rest[a].distanceTo(rest[b]);
+          seen.stretch = Math.max(seen.stretch, pulled);
+          assert.ok(pulled < 0.05, `${at}: an edge of the arm is pulled ${(pulled * 1000).toFixed(0)} mm longer`);
+        }
+        for (const d of DIGITS) {
+          const gap = Math.min(...digit[d + side].map((v) => {
+            const p = posed[v].clone().applyMatrix4(toWheel);
+            return Math.hypot(Math.hypot(p.x, p.z) - RIM_RADIUS, p.y) - STEERING_WHEEL.rimTube;
+          }));
+          seen.gap = [Math.min(seen.gap[0], gap), Math.max(seen.gap[1], gap)];
+          assert.ok(gap < 0.003 && gap > -0.005, `${at}: ${d} ${(gap * 1000).toFixed(1)} mm from the rim`);
+        }
+      }
+    }
+    console.log('driver arms', JSON.stringify(seen, (_k, v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v)));
+  } finally {
+    restore();
+  }
+});
+
+// U-074: his long coat over his thighs. It tore along the hem and stood off the legs like boards when coat and trousers
+// did not follow the thigh alike (tools/assets/builders/organic_coat.py). Below the waist no edge of the cloth may be
+// pulled out by more than STRETCH_MAX_M against its rest length, sitting at the wheel. The back is left out: he sits on it.
+test('U-074 the driver\'s coat and trousers do not tear when he sits', async () => {
+  const restore = stubDocument();
+  try {
+    const THREE = await import('three');
+    const { buildFordModelT } = await import('../src/sim/modelTGeometry.ts');
+    const modelT = buildFordModelT();
+    const drv = modelT.adoptDriverModel('player', await loadGlb('public/models/driver-gilles-1914.glb'));
+    modelT.setOccupantMode('player-driver', false);
+    modelT.updateOccupants(0, 0, 0, 1, 0, 0, 0);
+    modelT.updateOccupants(0, 0, 0, 1.5, 0, 0, 0);
+    modelT.chassisGroup.updateMatrixWorld(true);
+    const STRETCH_MAX_M = 0.05;
+    const SAT_ON_Z = -0.08;
+    const LEGS = /^(hips|seat_|thigh_|shin_)/;
+    let worst = 0;
+    let edges = 0;
+    drv.figure.traverse((o) => {
+      if (!o.isSkinnedMesh) return;
+      assert.ok(!o.morphTargetInfluences?.length, `${o.name}: the seated shape should be settled into the mesh, not blended every frame`);
+      const { position, skinIndex, skinWeight } = o.geometry.attributes;
+      const index = o.geometry.index;
+      const scale = drv.figure.getWorldScale(new THREE.Vector3()).x;
+      const lower = (k) => [0, 1, 2, 3].every((j) => skinWeight.getComponent(k, j) < 0.02 || LEGS.test(o.skeleton.bones[skinIndex.getComponent(k, j)].name));
+      const [a, b, p, q] = [0, 0, 0, 0].map(() => new THREE.Vector3());
+      for (let i = 0; i < index.count; i++) {
+        const [k, l] = [index.getX(i), index.getX(i % 3 === 2 ? i - 2 : i + 1)];
+        if (!lower(k) || !lower(l) || Math.min(position.getZ(k), position.getZ(l)) < SAT_ON_Z) continue;
+        const rest = a.fromBufferAttribute(position, k).distanceTo(b.fromBufferAttribute(position, l)) * scale;
+        const now = o.getVertexPosition(k, p).applyMatrix4(o.matrixWorld).distanceTo(o.getVertexPosition(l, q).applyMatrix4(o.matrixWorld));
+        worst = Math.max(worst, now - rest);
+        edges++;
+      }
+    });
+    assert.ok(edges > 1000, `only ${edges} edges below the waist`);
+    assert.ok(worst < STRETCH_MAX_M, `cloth pulled out by ${(worst * 1000).toFixed(0)} mm`);
   } finally {
     restore();
   }

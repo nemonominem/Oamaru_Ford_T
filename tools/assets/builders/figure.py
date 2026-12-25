@@ -301,13 +301,16 @@ def build(spec: dict):
     return [arm, body_obj, arms_obj]
 
 
-def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False, gestures: tuple = ()) -> None:
+def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False, gestures: tuple = (),
+              lap: dict | None = None) -> None:
     """The three clips every human figure shares (idle, walk, sit), in the figure skeleton's bone names.
     sy = height / 1.72. stride scales the walk's leg and arm swing (a 1914 ankle-length skirt allows short steps:
     organic specs set it). Used by this builder and by organic.py, so a generated figure moves like the others.
     passenger adds the passenger gestures: sitLap (hands in the lap; sit keeps the driver's hands-forward arms)
     and sitHoldHat (right hand on the hat brim). gestures adds per-character clips by name (GESTURES below:
-    sitCheer = seated fists pumping in turn). The game picks the gesture; legs are fitted to the seat in game."""
+    sitCheer = seated fists pumping in turn). The game picks the gesture; legs are fitted to the seat in game.
+    lap: the arms of sitLap for a figure whose arms and lap are not the usual ones, in degrees for the left side: upperarm and
+    forearm (raised, turned in), roll (palm down, spread along the sleeve) and hand (bent at the wrist)."""
     X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
     D = rig.deg
 
@@ -354,6 +357,14 @@ def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False, gest
         "forearm_L": [(X, D(-58)), (Y, D(-14))], "forearm_R": [(X, D(-58)), (Y, D(14))],
         "hand_L": [(X, D(12))], "hand_R": [(X, D(12))],
     }
+    if lap:
+        for side, s in (("L", 1), ("R", -1)):
+            roll = s * D(lap["roll"])
+            LAP_ARMS[f"upperarm_{side}"] = [(X, D(-lap["upperarm"][0])), (Z, s * D(-lap["upperarm"][1]))]
+            LAP_ARMS[f"forearm_{side}"] = [(X, D(-lap["forearm"][0])), (Y, s * D(-lap["forearm"][1]))]
+            LAP_ARMS[f"twist_{side}"] = [(Y, roll / 2)]
+            LAP_ARMS[f"cuff_{side}"] = [(Y, roll)]
+            LAP_ARMS[f"hand_{side}"] = [(X, D(lap["hand"])), (Y, roll)]
     HAT_ARM_R = {
         # Solved against a target (wrist at the right brim, elbow out no further than the bench centre line
         # allows), then the wrist bent so the palm holds the brim: elbow forward and out, not into the driver.

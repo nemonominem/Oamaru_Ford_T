@@ -92,9 +92,19 @@ input like a photo: it fixes the shape and colours, never the skeleton, clips or
 - `organic_prep.py --texture 1024` keeps the mesh's own picture beside the source, `--detail` spends more triangles on the face, and
   `--retouch <table>` runs `organic_retouch.py` first: one JSON table of shape changes along the head and of colour changes,
   kept as `retouch.json` with the source, so a likeness is corrected without a new generation.
-- `organic.driver` in the spec makes a driver of a generated body: the open generated arms are cut at the sleeve (`cut`) and replaced by
-  sleeves and closed hands from `figure.py` (the mesh `arms` that `driverRig.ts` needs), and `pressBack` presses the coat's back flat
-  between two depths, or it comes out through the seat back. The numbers belong to that figure; `tests/driverRig.test.mjs` measures the result.
+- `organic.driver` in the spec makes a driver of a generated body (U-074), with the arms and hands the generator made
+  (`builders/organic_arms.py`). Pipeline: `organic_prep.py --hands K:S:A` keeps more triangles and picture on hands and sleeves and
+  measures the finger joints on the raw mesh (`organic_hands.py` -> `sources/<id>/hands.json`); the build stretches the arms to
+  `armLength` (share of the height: generators draw them short), gives them finger bones and helper bones at the elbow and along the
+  forearm, and works out the hand closed round a bar of `gripBarRadius` lying `gripLean` degrees aslant in the palm (clip `grip`; the
+  log prints how far each finger's skin is from the bar). `inCarScale` is the size the game seats him at. The input picture needs the
+  hands open or half open with the fingers apart, arms away from the coat. `pressBack` presses the coat's back flat between two
+  depths, or it comes out through the seat back. The numbers belong to that figure; `tests/driverRig.test.mjs` measures the result.
+  Never go back to tubes and code-made hands on a generated figure.
+- The same figure's long coat (`builders/organic_coat.py`): coat and trousers are told apart by brightness in the picture, take the
+  same share of the thigh, and the shape key `seated` lays the coat on the thighs. The game settles it into the mesh for a figure
+  that sits (`src/sim/seatedShape.ts`). `lapArms` in the spec poses the arms of `sitLap`. A knee that looks jagged is often a knee
+  that goes into the dash: look from the side first.
 - A picture costs a texture and a shader program, so it is for people seen from arm's length, not for the street. Beyond 4.5 m
   `render/riderTiers.ts` draws these two with fewer triangles.
 - The photographs and the images made from them stay out of the repository, pull requests and published pages.

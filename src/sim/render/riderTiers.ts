@@ -24,8 +24,8 @@ export interface RiderTiers {
 type Part = keyof typeof DRAW_RULES.riders.errorM;
 const PART_BONES: readonly [Part, RegExp][] = [
   ['head', /^head/],
-  ['legs', /^(thigh|shin|foot)/],
-  ['hands', /^(hand|grip)/],
+  ['legs', /^(thigh|knee|shin|foot)/],
+  ['hands', /^(hand|grip|index|middle|ring|pinky|thumb)/],
 ];
 
 /** The triangles of each part: those whose three corners hang mainly on its bones; the rest is `body`. */

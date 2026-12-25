@@ -22,6 +22,11 @@ def g2b(p) -> Vector:
     return Vector((p[0], -p[2], p[1]))
 
 
+def b2g(v) -> Vector:
+    """Blender (x, y, z) -> game (x, y_up, z_fwd)"""
+    return Vector((v.x, v.z, -v.y))
+
+
 def build_armature(name: str, bones: list[tuple[str, str | None, tuple, tuple]]) -> bpy.types.Object:
     """bones: (name, parent, head, tail) in game coordinates, parents first."""
     data = bpy.data.armatures.new(name)
@@ -62,6 +67,12 @@ def set_pose(arm_obj, pose: dict, root_offset=(0.0, 0.0, 0.0), root_bone: str | 
             q = Quaternion(local_axis(arm_obj, pb.name, axis), angle) @ q
         pb.rotation_quaternion = q
         pb.location = (0, 0, 0)
+    # A half-way bone at an elbow (organic_arms.py) or a hip or knee (organic_coat.py) lies along the limb and does half of what it does.
+    for pb in arm_obj.pose.bones:
+        for half, limb in (("elbow_", "forearm_"), ("seat_", "thigh_"), ("knee_", "shin_")):
+            if pb.name.startswith(half):
+                turned = arm_obj.pose.bones[pb.name.replace(half, limb)].rotation_quaternion
+                pb.rotation_quaternion = Quaternion().slerp(turned, 0.5)
     if root_bone:
         # Translate the root bone by a game-space offset (bone-local frame of the rest bone).
         rest = arm_obj.data.bones[root_bone].matrix_local.to_3x3()

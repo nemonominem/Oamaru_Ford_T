@@ -587,32 +587,29 @@
       "id": "driver-gilles-1914",
       "spec": "tools/assets/specs/driver-gilles-1914.json",
       "output": "public/models/driver-gilles-1914.glb",
-      "triangles": 9222,
-      "bytes": 791068,
-      "sha256": "87e4094390507a8b8612bdeda2b28f781570a47988de9b32fad163a18488d9db",
+      "triangles": 9400,
+      "bytes": 1060072,
+      "sha256": "6974947c2dc26b0ec272d8a828d86d3ea0dea951fde4bd8cad53b58a1fd35422",
       "boundsMin": [
-        -0.2349,
+        -0.2774,
         -0.0,
-        -0.2099
+        -0.2289
       ],
       "boundsMax": [
-        0.2564,
+        0.2942,
         1.78,
-        0.1535
+        0.1533
       ],
       "materials": [
-        "body",
-        "coat",
-        "shirt",
-        "skin"
+        "body"
       ],
       "nodes": {
-        "body": 6854,
-        "arms": 2368
+        "body": 9400
       },
       "blender": "5.3.1",
-      "bones": 20,
+      "bones": 60,
       "animations": [
+        "grip",
         "idle",
         "sit",
         "sitHoldHat",

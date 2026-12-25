@@ -19,8 +19,8 @@ Steps, all deterministic from the source file and the spec:
      shared clips (figure.add_clips: idle, walk, sit) and the game's rigs read the same numbers;
   7. one material "body" whose base colour is the corner colour (one draw call), or the source's baked picture
      when the spec says "texture": true (a portrait, a printed dress: what vertex colours would smear);
-  8. organic.driver (a figure that steers): the generated arms are replaced by sleeves and closed hands from code
-     (_driver_arms).
+  8. organic.driver (a figure that steers): its own arms and hands get finger, elbow and twist bones, and a clip "grip"
+     with the hands closed round the steering wheel's rim (builders/organic_arms.py).
 """
 
 from __future__ import annotations
@@ -30,17 +30,15 @@ import math
 from pathlib import Path
 
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Quaternion, Vector
 
-from . import rig
+from . import organic_arms, organic_coat, rig
 from .figure import add_clips, joints
 
 REPO = Path(__file__).resolve().parents[3]
 
 
-def _b2g(v):
-    """Blender (x, y, z) -> game (x, y_up, z_fwd)"""
-    return Vector((v.x, v.z, -v.y))
+_b2g = rig.b2g
 
 
 def _load(spec) -> bpy.types.Object:
@@ -58,7 +56,7 @@ def _load(spec) -> bpy.types.Object:
     return obj
 
 
-def _normalise(obj, height: float) -> None:
+def _normalise(obj, height: float) -> Matrix:
     ws = [v.co for v in obj.data.vertices]
     zmin, zmax = min(w.z for w in ws), max(w.z for w in ws)
     s = height / (zmax - zmin)
@@ -68,6 +66,7 @@ def _normalise(obj, height: float) -> None:
     m = Matrix.Scale(s, 4) @ Matrix.Translation((-cx, -cy, -zmin))
     obj.data.transform(m)
     obj.data.update()
+    return m
 
 
 def _decimate(obj, target: int) -> None:
@@ -121,7 +120,7 @@ def _measure_arm(obj, J, side: str, h: float):
     return wrist, elbow
 
 
-def _skirt_weights(obj, arm_obj, J, h: float, arms_cut: bool = False) -> None:
+def _skirt_weights(obj, arm_obj, J, h: float) -> None:
     """Below the hip joints the generator's figure is a closed skirt or coat round both legs, so bone heat
     splits it down the middle. Rule: from the waist down blend hips -> thighs; below the knees blend in the
     shins; left/right by x with a soft seam at the centre."""
@@ -134,7 +133,7 @@ def _skirt_weights(obj, arm_obj, J, h: float, arms_cut: bool = False) -> None:
         if not (boot_top < p.y < hip_y + 0.03 * h):
             continue
         # Hands and forearms hang in the same height band: leave vertices the skinning gave to an arm.
-        arm_w = 0 if arms_cut else sum(g.weight for g in v.groups
+        arm_w = sum(g.weight for g in v.groups
                     if obj.vertex_groups[g.group].name.startswith(("upperarm_", "forearm_", "hand_")))
         if arm_w > 0.2:
             continue
@@ -263,12 +262,15 @@ def _colours_from(obj, fine: list) -> None:
         dst[li].color = col[lp.vertex_index]
 
 
-def prepare(spec: dict, height: float, triangles: int | None = None) -> bpy.types.Object:
+def prepare(spec: dict, height: float, triangles: int | None = None, marks: dict | None = None) -> bpy.types.Object:
     """Steps 1-3 for every kind (`triangles` overrides organic.targetTriangles): load and check the source, scale to `height` with the lowest point on the ground
-    and the feet (or hooves) centred, weld, decimate, smooth shading, one object named "body"."""
+    and the feet (or hooves) centred, weld, decimate, smooth shading, one object named "body".
+    `marks` (organic_arms.landmarks) are taken along to the figure's coordinates."""
     o = spec["organic"]
     obj = _load(spec)
-    _normalise(obj, height)
+    placed = _normalise(obj, height)
+    if marks:
+        organic_arms.to_figure(marks, placed, _b2g)
     # The glTF import splits vertices along the generator's UV seams; weld them so the mesh is one surface.
     import bmesh
     bm = bmesh.new()
@@ -350,177 +352,28 @@ def _finish_textured(obj, spec: dict) -> None:
         poly.material_index = 0
 
 
-def _section(bm, sh, d, cut: float):
-    """The closed section of the sleeve where the plane `cut` metres along d from sh crosses it: {edge: crossing point}.
-    The plane goes on through the coat and the other arm; each section is one run of touching faces, and the sleeve's
-    is the one nearest the axis."""
-    points = {}
-    for e in bm.edges:
-        a, b = (_b2g(v.co) for v in e.verts)
-        ta, tb = (a - sh).dot(d) - cut, (b - sh).dot(d) - cut
-        if ta * tb < 0:
-            points[e] = a.lerp(b, ta / (ta - tb))
-    sections, left = [], set(points)
-    while left:
-        run, stack = set(), [left.pop()]
-        while stack:
-            e = stack.pop()
-            run.add(e)
-            for f in e.link_faces:
-                for other in f.edges:
-                    if other in left:
-                        left.discard(other)
-                        stack.append(other)
-        sections.append(run)
-    best = min(sections, key=lambda run: sum((points[e] - sh - d * cut).length for e in run) / len(run))
-    return {e: points[e] for e in best}
-
-
-def _middle(points) -> Vector:
-    lo, hi = (Vector(tuple(f(p[i] for p in points) for i in range(3))) for f in (min, max))
-    return (lo + hi) / 2
-
-
-def _cut_arms(obj, A, h: float, cut: float) -> None:
-    """Cut the generated arms off square across the upper arm, `cut` metres from the shoulder joint, in the A-pose,
-    where they stand clear of the coat. What is left of the sleeve moves with the upper arm and nothing else does: bone
-    heat also gives the coat's front, sides and pockets to the arms that hung beside them, and an arm reaching for the
-    wheel would tear those off the waistcoat. The edge is kept as the vertex groups "cut_L" / "cut_R" for the new
-    sleeve to start from."""
-    import bmesh
-    for side in ("L", "R"):
-        sh, wr = Vector(A[f"shoulder_{side}"]), Vector(A[f"wrist_{side}"])
-        obj.vertex_groups.new(name=f"cut_{side}")
-        bm = bmesh.new()
-        bm.from_mesh(obj.data)
-        # The measured joint is the figure's; move the axis into the middle of this coat's sleeve.
-        d = (wr - sh).normalized()
-        for _ in range(3):
-            sh = sh + _middle(list(_section(bm, sh, d, cut).values())) - (sh + d * cut)
-        along = lambda v: (_b2g(v.co) - sh).dot(d)
-        radius = lambda v: (_b2g(v.co) - sh - d * along(v)).length
-        sleeve = _section(bm, sh, d, cut)
-        faces = list({f for e in sleeve for f in e.link_faces})
-        geom = list({e for f in faces for e in f.edges}) + list({v for f in faces for v in f.verts}) + faces
-        bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-6, plane_co=rig.g2b(sh + d * cut), plane_no=rig.g2b(d))
-        tip = max(bm.verts, key=lambda v: along(v) if radius(v) < 0.1 * h else -1)
-        arm, stack = {tip}, [tip]
-        while stack:
-            for e in stack.pop().link_edges:
-                for v in e.verts:
-                    if v not in arm and along(v) > cut + 1e-5:
-                        arm.add(v)
-                        stack.append(v)
-        bmesh.ops.delete(bm, geom=list(arm), context="VERTS")
-        bm.to_mesh(obj.data)
-        bm.free()
-        obj.data.validate()
-        upper = obj.vertex_groups[f"upperarm_{side}"]
-        mine = {obj.vertex_groups[f"{part}_{side}"].index for part in ("upperarm", "forearm", "hand")}
-        ring = []
-        for v in obj.data.vertices:
-            t, r = along(v), radius(v)
-            if abs(t - cut) < 1e-4 and r < 0.09 * h:
-                ring.append(v.index)
-                w = 1.0
-            else:
-                w = min(1.0, max(0.0, (t / cut - 0.1) / 0.5)) * min(1.0, max(0.0, (0.08 * h - r) / (0.025 * h))) if t < cut + 1e-4 else 0.0
-            others = [g for g in v.groups if g.group not in mine]
-            total = sum(g.weight for g in others)
-            if total > 1e-4:
-                for g in others:
-                    g.weight *= (1 - w) / total
-            elif w < 1:
-                obj.vertex_groups["chest" if t < cut and r < 0.2 * h else "spine"].add([v.index], 1 - w, "REPLACE")
-            for index in mine:
-                obj.vertex_groups[index].remove([v.index])
-            if w > 0:
-                upper.add([v.index], w, "REPLACE")
-        obj.vertex_groups[f"cut_{side}"].add(ring, 1.0, "REPLACE")
-
-
 def _press_back(obj, h: float, rule: dict) -> None:
     """A coat hangs clear of the back; a driver leans on it. From the hips to the shoulders nothing stands further back
-    than `to` (metres behind the figure's middle); what is behind `from` is pressed in between the two, evenly."""
-    start, end = rule["from"], rule["to"]
+    than `to` (metres behind the figure's middle); what is behind `from` is pressed in between the two, evenly.
+    The arms hang further back in the rest pose: the upper arms have their own pair, `sleeves`, and from the elbow (`sleevesDownTo`) down they stay."""
+    body, sleeves = Vector((rule["from"], rule["to"])), Vector(rule["sleeves"])
     lo, hi = (r * h for r in rule["heights"])
     fade = 0.04 * h
+    arms = {g.index for g in obj.vertex_groups if g.name.endswith(("_L", "_R")) and not g.name.startswith(("thigh", "shin", "foot"))}
+    upper = {g.index for g in obj.vertex_groups if g.name.startswith("upperarm")}
     for v in obj.data.vertices:
         p = _b2g(v.co)
+        arm = sum(g.weight for g in v.groups if g.group in arms)
+        start, end = body.lerp(sleeves, max(0.0, 2 * arm - 1))
         over = -p.z - start
         inside = min(1.0, max(0.0, min(p.y - (lo - fade), (hi + fade) - p.y) / fade))
+        above_elbow = sum(g.weight for g in v.groups if g.group in upper) * min(1.0, max(0.0, (p.y - rule["sleevesDownTo"] * h) / fade))
+        inside *= 1 - max(0.0, arm - above_elbow)
         if over <= 0 or inside <= 0:
             continue
         room = end - start
         pressed = start + room * (1 - math.exp(-over / room))
         v.co = rig.g2b(Vector((p.x, p.y, p.z + (-p.z - pressed) * inside)))
-
-
-def _driver_arms(obj, arm, J, h: float, spec: dict) -> bpy.types.Object:
-    """A driver's arms. The generated hands are open and fused, and a generated sleeve folds at the elbow; the game's
-    IK (src/sim/driverRig.ts) needs hands closed round a bar and sleeves that bend 90 degrees. So the generated arms
-    end part way down the upper sleeve (_cut_arms) and go on as the drivers' own (figure.build_sleeve, build_hand) on the
-    same joints, in the colours of spec.materials coat / shirt / skin. They come out as the mesh "arms" with one
-    vertex-colour material."""
-    from .common import Assembly
-    from .figure import BAR_RADIUS, build_hand, build_sleeve, grip_centre, hand_frame
-    d = spec["organic"]["driver"]
-    bar = d.get("gripBarRadius", BAR_RADIUS)
-    edge, J = {}, dict(J)
-    for s in ("L", "R"):
-        group = obj.vertex_groups[f"cut_{s}"]
-        ring = [_b2g(v.co) for v in obj.data.vertices if any(g.group == group.index for g in v.groups)]
-        lo, hi = (Vector(tuple(f(p[i] for p in ring) for i in range(3))) for f in (min, max))
-        centre = (lo + hi) / 2
-        # The measured joints are the figure's; the arm belongs where this coat's sleeve is, so the shoulder, elbow and
-        # wrist move together until the upper arm runs through the middle of the cut.
-        sh = Vector(J[f"shoulder_{s}"])
-        shift = centre - (sh + (Vector(J[f"elbow_{s}"]) - sh).normalized() * d.get("cut", 0.2))
-        for k in ("shoulder", "elbow", "wrist"):
-            J[f"{k}_{s}"] = tuple(Vector(J[f"{k}_{s}"]) + shift)
-        print(f"arm_{s}: moved {tuple(round(c, 3) for c in shift)} onto the sleeve, edge {hi.x - lo.x:.3f} x {hi.z - lo.z:.3f} m")
-        edge[s] = [centre + (p - centre) * 1.01 for p in ring]
-        obj.vertex_groups.remove(group)
-
-    # The bones take the figure's hanging arms, which the new sleeves and hands are built on.
-    bpy.ops.object.select_all(action="DESELECT")
-    arm.select_set(True)
-    bpy.context.view_layer.objects.active = arm
-    bpy.ops.object.mode_set(mode="EDIT")
-    for s in ("L", "R"):
-        wr, grip = Vector(J[f"wrist_{s}"]), grip_centre(J, s, bar)
-        for name, head, tail in (
-            (f"upperarm_{s}", J[f"shoulder_{s}"], J[f"elbow_{s}"]),
-            (f"forearm_{s}", J[f"elbow_{s}"], wr),
-            (f"hand_{s}", wr, wr + Vector((0, -0.08, 0))),
-            (f"grip_{s}", grip, grip + hand_frame(s)[2] * 0.06),
-        ):
-            eb = arm.data.edit_bones[name]
-            eb.head, eb.tail, eb.roll = rig.g2b(head), rig.g2b(tail), 0.0
-    bpy.ops.object.mode_set(mode="OBJECT")
-
-    mats = {k: spec["materials"][k] for k in ("coat", "shirt", "skin")}
-    asm = Assembly("arms", mats, seed=spec.get("seed", 1914) + 1)
-    for s in ("L", "R"):
-        sh, el, wr = (Vector(J[f"{k}_{s}"]) for k in ("shoulder", "elbow", "wrist"))
-        build_sleeve(asm, sh, el, wr, s, "coat", h / 1.72 * d.get("sleeveScale", 1.0), start=edge[s])
-        asm.lathe(wr + Vector((0, 0.012, 0)), (0, -1, 0), [(0.04, 0.0), (0.04, 0.014)], 10, "shirt", weights=f"forearm_{s}")
-        build_hand(asm, J, s, "skin", None, bar, 0.0)
-    arms = asm.to_object()
-    arms.name = arms.data.name = "arms"
-    # One material for the whole mesh: its colours are in the vertices.
-    first = arms.data.materials[0]
-    first.name = "arms"
-    for poly in arms.data.polygons:
-        poly.material_index = 0
-    while len(arms.data.materials) > 1:
-        arms.data.materials.pop(index=len(arms.data.materials) - 1)
-    rig.skin(arms, arm)
-    # Read by src/sim/driverRig.ts: this head has its true size, and its eyes are part of the picture.
-    head = Vector(J["head"])
-    arm["headScale"] = 1.0
-    arm["eyesFromHead"] = [0.0, d["eyes"][0] * h - head.y, d["eyes"][1] * h - head.z]
-    return arms
 
 
 def finish(obj, spec: dict) -> None:
@@ -550,13 +403,19 @@ def build(spec: dict):
     # skeleton on the same mid-size mesh for both, then decimates to targetTriangles, so their bones are identical
     # and one animation state can drive either. Without it the skeleton is measured on the final mesh, as before.
     rig_tris = o.get("rigTriangles")
-    obj = prepare(spec, h, rig_tris)
+    marks = organic_arms.landmarks(spec) if o.get("driver") else None
+    obj = prepare(spec, h, rig_tris, marks)
 
     # Skeleton: figure.py's bones, arms along the measured A-pose.
     J = _measure_shoulders(obj, joints(h), h)
     A = dict(J)
     for s in ("L", "R"):
-        wr, el = _measure_arm(obj, J, s, h)
+        if marks:
+            sh, el = organic_arms.place_joints(obj, Vector(J[f"shoulder_{s}"]), marks[s])
+            el = organic_arms.lengthen(obj, sh, el, marks[s], h, o["driver"]["armLength"] * h)
+            A[f"shoulder_{s}"], wr = tuple(sh), marks[s]["wrist"]
+        else:
+            wr, el = _measure_arm(obj, J, s, h)
         A[f"wrist_{s}"], A[f"elbow_{s}"] = tuple(wr), tuple(el)
     if rig_tris:
         fine = _vertex_colours(obj)
@@ -576,29 +435,37 @@ def build(spec: dict):
         sh, el, wr = Vector(A[f"shoulder_{s}"]), Vector(A[f"elbow_{s}"]), Vector(A[f"wrist_{s}"])
         hand_dir = (wr - el).normalized()
         hand_tip = wr + hand_dir * 0.08 * sy
-        bones += [
+        bones += organic_arms.bones(s, sh, el, marks[s]) if marks else [
             (f"upperarm_{s}", "chest", tuple(sh), tuple(el)),
             (f"forearm_{s}", f"upperarm_{s}", tuple(el), tuple(wr)),
             (f"hand_{s}", f"forearm_{s}", tuple(wr), tuple(hand_tip)),
             (f"grip_{s}", f"hand_{s}", tuple(wr + hand_dir * 0.07 * sy), tuple(wr + hand_dir * 0.07 * sy + Vector((0, 0, 0.06)))),
+        ]
+        bones += [
             (f"thigh_{s}", "hips", J[f"hip_{s}"], J[f"knee_{s}"]),
+            *([(f"seat_{s}", "hips", J[f"hip_{s}"], J[f"knee_{s}"])] if marks else []),
+            *([(f"knee_{s}", f"thigh_{s}", J[f"knee_{s}"], J[f"ankle_{s}"])] if marks else []),
             (f"shin_{s}", f"thigh_{s}", J[f"knee_{s}"], J[f"ankle_{s}"]),
             (f"foot_{s}", f"shin_{s}", J[f"ankle_{s}"], J[f"toe_{s}"]),
         ]
     arm = rig.build_armature(spec["id"] + "-rig", bones)
-    for s in ("L", "R"):
-        arm.data.bones[f"grip_{s}"].use_deform = False
+    for bone in arm.data.bones:
+        bone.use_deform = not organic_arms.is_own_bone(bone.name)
 
     bone_heat(obj, arm, h, spec["id"])
     _rigid_head_weights(obj, J, h)
-    if o.get("driver"):
-        _cut_arms(obj, A, h, o["driver"].get("cut", 0.2))
-    if o.get("skirt", True):
-        _skirt_weights(obj, arm, J, h, arms_cut=bool(o.get("driver")))
+    if o.get("skirt", True) and not marks:
+        _skirt_weights(obj, arm, J, h)
+    if marks:
+        for s in ("L", "R"):
+            organic_arms.weigh(obj, s, Vector(A[f"shoulder_{s}"]), Vector(A[f"elbow_{s}"]), marks[s], h)
+        organic_arms.straighten_trunk(obj, J, h)
+        for bone in arm.data.bones:
+            bone.use_deform = not bone.name.startswith("grip")
 
 
     # Arms down to the figure rest pose; that pose becomes the rest pose.
-    pose = {}
+    pose, lowered = {}, {}
     for s in ("L", "R"):
         a_dir = (Vector(A[f"wrist_{s}"]) - Vector(A[f"shoulder_{s}"])).normalized()
         r_dir = (Vector(J[f"wrist_{s}"]) - Vector(J[f"shoulder_{s}"])).normalized()
@@ -606,6 +473,7 @@ def build(spec: dict):
         ang = a_dir.angle(r_dir)
         if axis.length > 1e-6:
             pose[f"upperarm_{s}"] = [(tuple(axis.normalized()), ang)]
+        lowered[s] = Quaternion(axis.normalized(), ang) if axis.length > 1e-6 else Quaternion()
     rig.set_pose(arm, pose)
     bpy.context.view_layer.update()
     bpy.ops.object.select_all(action="DESELECT")
@@ -622,9 +490,19 @@ def build(spec: dict):
 
     if o.get("driver", {}).get("pressBack"):
         _press_back(obj, h, o["driver"]["pressBack"])
+    if marks:
+        organic_coat.dress(obj, J, h)
     finish(obj, spec)
-    meshes = [obj] + ([_driver_arms(obj, arm, J, h, spec)] if o.get("driver") else [])
+    if marks:
+        d = o["driver"]
+        hands = {s: organic_arms.turned(marks[s], Vector(A[f"shoulder_{s}"]), lowered[s]) for s in ("L", "R")}
+        grip = organic_arms.close_hands(arm, obj, hands, d["gripBarRadius"] / d["inCarScale"], math.radians(d["gripLean"]))
+        # Read by src/sim/driverRig.ts: this head has its true size, and its eyes are part of the picture.
+        head = Vector(J["head"])
+        arm["headScale"] = 1.0
+        arm["eyesFromHead"] = [0.0, d["eyes"][0] * h - head.y, d["eyes"][1] * h - head.z]
+        rig.add_clip(arm, "grip", [(0, grip, (0, 0, 0)), (1, grip, (0, 0, 0))], "root")
 
     add_clips(arm, sy, stride=o.get("stride", 1.0), passenger=bool(o.get("passenger", False)),
-              gestures=tuple(o.get("gestures", ())))
-    return [arm, *meshes]
+              gestures=tuple(o.get("gestures", ())), lap=o.get("lapArms"))
+    return [arm, obj]
