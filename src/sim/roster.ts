@@ -119,7 +119,7 @@ export const COMPANY: readonly CompanyRow[] = [
     voiceRole: 'Amanda',
     figure: { model: 'passenger-amanda-1914', heightM: 1.62 },
     street: { x: -42.6, z: 8.3, yaw: -Math.PI / 2, label: 'Harbour Street, near the start', approach: { x: -48, z: 3, yaw: Math.PI / 2 } },
-    drives: { id: 'amanda', portrait: 'portraits/amanda.jpg', playable: false },
+    drives: { id: 'amanda', portrait: 'portraits/amanda.jpg', playable: true },
     greeting: ['At last. I was starting to make friends with the lamp post.', 'Move over a little. No, the other way.', 'Lovely. Where are we going? No, do not tell me.'],
     farewell: ['Drop me here. I should like to arrive somewhere on purpose.', 'Thank you. I shall tell everyone it was the horses.', 'That was fun. Come back for me before dark.'],
     remarks: {

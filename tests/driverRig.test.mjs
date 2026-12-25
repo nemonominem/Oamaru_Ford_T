@@ -9,6 +9,10 @@ import { stubDocument } from './stub-document.mjs';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadGlb } from './loadGlb.mjs';
+import { DRIVERS } from '../src/sim/roster.ts';
+
+/** Everybody who can be chosen at the start (U-075) keeps the rules of the seat. */
+const PLAYERS = DRIVERS.map((row) => row.figure.model);
 
 const ROOT = new URL('..', import.meta.url).pathname;
 
@@ -27,8 +31,7 @@ test('U-035 skinned driver and Arthur keep both hands on the rim from full left 
     const modelT = buildFordModelT();
     const wheel = modelT.steeringWheel;
     for (const [who, mode, file] of [
-      ['player', 'player-driver', 'public/models/driver-gilles-1914.glb'],
-      ['player', 'player-driver', 'public/models/passenger-amanda-1914.glb'],
+      ...PLAYERS.map((id) => ['player', 'player-driver', `public/models/${id}.glb`]),
       ['arthur', 'arthur-driver', 'public/models/driver-mechanic-1914.glb'],
     ]) {
       const drv = modelT.adoptDriverModel(who, await loadGlb(file));
@@ -145,8 +148,7 @@ test('U-057 hands hold the rim from the driver side, clear of the spokes, across
     const modelT = buildFordModelT();
     const wheel = modelT.steeringWheel;
     for (const [who, mode, file] of [
-      ['player', 'player-driver', 'public/models/driver-gilles-1914.glb'],
-      ['player', 'player-driver', 'public/models/passenger-amanda-1914.glb'],
+      ...PLAYERS.map((id) => ['player', 'player-driver', `public/models/${id}.glb`]),
       ['arthur', 'arthur-driver', 'public/models/driver-mechanic-1914.glb'],
     ]) {
       const drv = modelT.adoptDriverModel(who, await loadGlb(file));
@@ -250,12 +252,13 @@ test('U-057 GripPlanner: hands turn with the wheel near centre, re-grip in a spo
 //   - the eye is at least 55 cm from the hub and behind the shoulders' plane by no more than the head allows;
 //   - with the wheel straight, both hands sit less than 30 degrees below the eye's level line (the cockpit view
 //     looks 4 degrees down and reaches 32 degrees either side of that).
-test('U-057 round 3 posture: arms reach the rim, eye follows the reclined head, hands in the cockpit view', async () => {
+for (const id of PLAYERS)
+test(`U-057 round 3 posture: arms reach the rim, eye follows the reclined head, hands in the cockpit view (${id})`, async () => {
   const restore = stubDocument();
   try {
     const THREE = await import('three');
     const { buildFordModelT } = await import('../src/sim/modelTGeometry.ts');
-    const gltf = await loadGlb('public/models/driver-gilles-1914.glb');
+    const gltf = await loadGlb(`public/models/${id}.glb`);
     const modelT = buildFordModelT();
     const wheel = modelT.steeringWheel;
     const drv = modelT.adoptDriverModel('player', gltf);
@@ -311,12 +314,13 @@ test('U-057 round 3 posture: arms reach the rim, eye follows the reclined head, 
 // collar) is hidden; the chest, lap, legs and boots stay, never close enough to the eye to be cut by the near plane;
 // and looking down nods the eye forward, past the edge of the chest.
 const SEATED_TRIANGLES_MAX = 9900;
-test('U-064 cockpit view: the driver sees his own chest, lap, legs and boots, and never the inside of his head', async () => {
+for (const id of PLAYERS)
+test(`U-064 cockpit view: the driver sees his own chest, lap, legs and boots, and never the inside of his head (${id})`, async () => {
   const restore = stubDocument();
   try {
     const THREE = await import('three');
     const { buildFordModelT } = await import('../src/sim/modelTGeometry.ts');
-    const gltf = await loadGlb('public/models/driver-gilles-1914.glb');
+    const gltf = await loadGlb(`public/models/${id}.glb`);
     const triangles = (root) => {
       let n = 0;
       root.traverse((o) => o.isSkinnedMesh && (n += Math.min(o.geometry.index.count, o.geometry.drawRange.count) / 3));
@@ -324,7 +328,7 @@ test('U-064 cockpit view: the driver sees his own chest, lap, legs and boots, an
     };
     // The file holds two lower bodies, one that stands and one that sits (U-074); the seated man keeps his own and nothing else.
     const { settleShape } = await import('../src/sim/seatedShape.ts');
-    const sitting = (await loadGlb('public/models/driver-gilles-1914.glb')).scene;
+    const sitting = (await loadGlb(`public/models/${id}.glb`)).scene;
     settleShape(sitting, true);
     const before = triangles(sitting);
     assert.ok(before < triangles(gltf.scene) - 1000 && before < SEATED_TRIANGLES_MAX, `${before} triangles drawn for the seated driver`);

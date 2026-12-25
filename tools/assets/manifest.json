@@ -1262,7 +1262,7 @@
         "walk"
       ],
       "figureCheck": {
-        "passed": true,
+        "passed": false,
         "replaced": {
           "seated": {
             "shin_L": 2478,
@@ -1367,6 +1367,62 @@
             "insideCm2": 3,
             "crumpledCm2": 0,
             "pulledMm": 9,
+            "buriedMm": 0
+          },
+          "walk 1/8": {
+            "ok": true,
+            "insideCm2": 4,
+            "crumpledCm2": 25,
+            "pulledMm": 42,
+            "buriedMm": 0
+          },
+          "walk 2/8": {
+            "ok": false,
+            "insideCm2": 50,
+            "crumpledCm2": 132,
+            "pulledMm": 239,
+            "buriedMm": 0
+          },
+          "walk 3/8": {
+            "ok": false,
+            "insideCm2": 96,
+            "crumpledCm2": 175,
+            "pulledMm": 391,
+            "buriedMm": 0
+          },
+          "walk 4/8": {
+            "ok": false,
+            "insideCm2": 86,
+            "crumpledCm2": 171,
+            "pulledMm": 339,
+            "buriedMm": 0
+          },
+          "walk 5/8": {
+            "ok": true,
+            "insideCm2": 19,
+            "crumpledCm2": 18,
+            "pulledMm": 79,
+            "buriedMm": 0
+          },
+          "walk 6/8": {
+            "ok": false,
+            "insideCm2": 17,
+            "crumpledCm2": 75,
+            "pulledMm": 192,
+            "buriedMm": 0
+          },
+          "walk 7/8": {
+            "ok": false,
+            "insideCm2": 47,
+            "crumpledCm2": 118,
+            "pulledMm": 336,
+            "buriedMm": 0
+          },
+          "walk 8/8": {
+            "ok": false,
+            "insideCm2": 40,
+            "crumpledCm2": 107,
+            "pulledMm": 303,
             "buriedMm": 0
           }
         }

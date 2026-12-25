@@ -95,6 +95,14 @@
         ],
         "why": "U-076: modelled for sitting in builders/organic_skirt.py, because the standing skirt folds into shards at hip and knee"
       }
+    ],
+    "known": [
+      {
+        "poses": [
+          "walk"
+        ],
+        "why": "C-163: the hem behind the lifted boot is pulled along with it in a stride; seen only for the three seconds in which she walks round the car after Arthur's lesson, in an outside view"
+      }
     ]
   }
 }
