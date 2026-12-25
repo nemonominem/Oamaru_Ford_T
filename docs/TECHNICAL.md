@@ -275,6 +275,10 @@ render/openingsMesh.ts      two triangles for an opening; sills, stallboards    
 
 **Light.** `setLight()` gets the sky, the sun and the lamps the town already has. Daylight comes from the opening and falls off inward; where the sun stands before the wall it draws the opening's shape on the floor; under a verandah it does not. After dark each room has a gas pendant (the Opera House electric, H-033), and about seven of ten private rooms are lit.
 
+**Doors.** The leaves of a street door open inward and belong to the shader too: boards for goods, panels under a fanlight for people (`leaf` in `USES`). The board over the footpath comes from the same row (`board`), so it says what the room is.
+
+**Seen from the road.** Nearly every window is seen at a slant, and a deep reveal then hides the glass: reveals stay between 0.13 and 0.18 m (0.26 m at doors), and bars are smoothed over the wider span a slanted pixel covers.
+
 **Adding something.** A building: a row with its `use`. A trade: a row in `USES`, and one in `ROOMS` if its room is new. A picture: an entry in `PICTURES` (`npx tsx tools/visual/roomSheet.mjs` puts all of them on one sheet, no browser). Another builder: make `Opening` rows and give them to `buildOpenings()` or `openingPanes()` before `openings.table.finish()`. Never a door or window by hand.
 
 **Limits.** Nothing moves in the rooms and nobody is in them. The things that stand free are flat pictures, seen at an angle up to about 60 degrees before it shows. The rooms of two walls of one building do not know of each other. Shops do not close: doors and lamps do not follow the hour or the weekday yet (the table meant for that is `townRhythm.ts`, MOOD.md section 0). Pictures: `tools/visual/openingshots.mjs`.

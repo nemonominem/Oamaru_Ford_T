@@ -46,18 +46,18 @@ export const TRIMS = {
   timber: { jambM: 0.09, proudM: 0.09, sill: false, timber: true },
 } as const;
 export const KINDS: Record<OpeningKind, KindSpec> = {
-  doorway: { w: 2.48, y0: 0.05, y1: 3.28, count: 1, gapM: 0, revealM: 0.34, joinery: 'none', trim: 'stone' },
+  doorway: { w: 2.48, y0: 0.05, y1: 3.28, count: 1, gapM: 0, revealM: 0.26, joinery: 'none', trim: 'stone' },
   'shop doorway': { w: 1.2, y0: 0.07, y1: 2.82, count: 1, gapM: 0, revealM: 0.5, joinery: 'shopDoor', trim: 'timber' },
   'shop window': { w: 2.7, y0: 0.62, y1: 3.24, count: 1, gapM: 0, revealM: 0.12, joinery: 'shop', trim: 'timber' },
-  'tall sash': { w: 1.36, y0: 0.72, y1: 3.24, count: 1, gapM: 0, revealM: 0.26, joinery: 'sash', trim: 'stone' },
-  'paired sash': { w: 1.1, y0: 0.72, y1: 3.24, count: 2, gapM: 0.24, revealM: 0.26, joinery: 'sash', trim: 'stone' },
-  'round sash': { w: 1.5, y0: 0.72, y1: 3.34, count: 1, gapM: 0, round: true, revealM: 0.28, joinery: 'sash', trim: 'stone' },
-  'paired round': { w: 1.06, y0: 0.72, y1: 3.34, count: 2, gapM: 0.26, round: true, revealM: 0.28, joinery: 'sash', trim: 'stone' },
-  'store window': { w: 2.1, y0: 0.8, y1: 3.34, count: 1, gapM: 0, round: true, revealM: 0.34, joinery: 'store', trim: 'stone' },
-  'loading door': { w: 1.7, y0: 0.18, y1: 3.0, count: 1, gapM: 0, revealM: 0.3, joinery: 'boards', trim: 'stone' },
-  'plain sash': { w: 1.24, y0: 0.95, y1: 3.1, count: 1, gapM: 0, revealM: 0.22, joinery: 'sash', trim: 'plain' },
+  'tall sash': { w: 1.36, y0: 0.72, y1: 3.24, count: 1, gapM: 0, revealM: 0.13, joinery: 'sash', trim: 'stone' },
+  'paired sash': { w: 1.1, y0: 0.72, y1: 3.24, count: 2, gapM: 0.24, revealM: 0.13, joinery: 'sash', trim: 'stone' },
+  'round sash': { w: 1.5, y0: 0.72, y1: 3.34, count: 1, gapM: 0, round: true, revealM: 0.15, joinery: 'sash', trim: 'stone' },
+  'paired round': { w: 1.06, y0: 0.72, y1: 3.34, count: 2, gapM: 0.26, round: true, revealM: 0.15, joinery: 'sash', trim: 'stone' },
+  'store window': { w: 2.1, y0: 0.8, y1: 3.34, count: 1, gapM: 0, round: true, revealM: 0.15, joinery: 'store', trim: 'stone' },
+  'loading door': { w: 1.7, y0: 0.18, y1: 3.0, count: 1, gapM: 0, revealM: 0.18, joinery: 'boards', trim: 'stone' },
+  'plain sash': { w: 1.24, y0: 0.95, y1: 3.1, count: 1, gapM: 0, revealM: 0.13, joinery: 'sash', trim: 'plain' },
   'hut window': { w: 2.05, y0: 1.05, y1: 2.03, count: 1, gapM: 0, revealM: 0.1, joinery: 'store', trim: 'timber' },
-  barred: { w: 1.24, y0: 1.25, y1: 3.1, count: 1, gapM: 0, revealM: 0.26, joinery: 'bars', trim: 'plain' },
+  barred: { w: 1.24, y0: 1.25, y1: 3.1, count: 1, gapM: 0, revealM: 0.13, joinery: 'bars', trim: 'plain' },
 };
 
 interface Wall {
@@ -70,13 +70,15 @@ interface Use {
   door: RoomKind;
   /** Doors that stand open in business hours show the room. */
   open: boolean;
-  /** Boards with strap hinges for goods, framed panels for people. */
+  /** Boards for goods, framed panels under a fanlight for people. Both open inward, clear of the footpath. */
   leaf: 'boards' | 'panels';
   front: Wall;
   side: Wall;
   back: Wall;
   /** Doors one above the other on the upper floors, over the street door, for goods on the hoist. */
   loading?: true;
+  /** What the board that hangs over the footpath says; none where the trade is not one that hung one out. */
+  board?: readonly [string, string];
   basis: string;
 }
 const wall = (ground: OpeningKind, groundRoom: RoomKind, upper: OpeningKind, upperRoom: RoomKind): Wall => ({ ground, upper, groundRoom, upperRoom });
@@ -107,13 +109,13 @@ export const USES: Record<BuildingUse, Use> = {
   'case store': store('case store'),
   'wool store': store('wool store'),
   'bond store': store('case store', 'barred', 'barred'),
-  stable: store('stable'),
-  foundry: { ...store('forge'), loading: undefined },
-  newspaper: { ...shop('print shop', 'office') },
-  ironmonger: { ...shop('ironmonger', 'case store'), leaf: 'boards', loading: true },
-  merchant: shop('grocer', 'case store'),
-  bookseller: shop('bookshop'),
-  hotel: civic('hotel hall', 'dining room', 'bedroom', 'paired sash'),
+  stable: { ...store('stable'), board: ['Horses & Traps', 'For Hire'] },
+  foundry: { ...store('forge'), loading: undefined, board: ['Blacksmith', 'Shoeing & Wheels'] },
+  newspaper: { ...shop('print shop', 'office'), board: ['Job Printing', 'Cards & Bills'] },
+  ironmonger: { ...shop('ironmonger', 'case store'), leaf: 'boards', loading: true, board: ['Ironmonger', 'Tools & Nails'] },
+  merchant: { ...shop('grocer', 'case store'), board: ['Grocer', 'Teas & Provisions'] },
+  bookseller: { ...shop('bookshop'), board: ['Books', 'Stationery'] },
+  hotel: { ...civic('hotel hall', 'dining room', 'bedroom', 'paired sash'), board: ['Tea Rooms', 'Luncheon 6d'] },
   house: { ...civic('hotel hall', 'parlour', 'bedroom', 'paired sash'), open: false },
   bank: civic('bank', 'bank', 'parlour'),
   'post office': civic('post office', 'post office', 'office'),
@@ -150,7 +152,7 @@ export interface Opening {
   box: { u0: number; u1: number; y0: number; y1: number };
   /** Where the pictures of the room start: a shared room's wall runs on from bay to bay. */
   origin: number;
-  /** How far the lower sash is raised, or 1 for an open loading door. */
+  /** How far the lower sash is raised; 1 for an open loading door; at a street door its leaves, 1 of boards, 2 of panels under a fanlight. */
   open: number;
   curtain: 'none' | 'lace' | 'blind';
   /** How far the blind is down, 0 to 1. */
@@ -290,7 +292,7 @@ export function planOpenings(b: BuildingSpec, index: number, all: readonly Build
             frame, wall: name, storey, bay, kind: kindName, u, y0, y1, w: width, room: behind,
             box: { u0: own ? mid - bayM / 2 + 0.06 : -lengthM / 2 + 0.35, u1: own ? mid + bayM / 2 - 0.06 : lengthM / 2 - 0.35, y0: foot + 0.04, y1: foot + FLOOR_H - 0.3 },
             origin: own ? mid - 1.7 : mid - 1,
-            open: k.joinery === 'boards' ? (a < 0.5 ? 1 : 0) : sash && a < 0.34 ? 0.18 + 0.3 * c : 0,
+            open: kindName === 'doorway' ? (use.leaf === 'boards' ? 1 : 2) : k.joinery === 'boards' ? (a < 0.5 ? 1 : 0) : sash && a < 0.34 ? 0.18 + 0.3 * c : 0,
             curtain: own && sash ? (d < 0.6 ? 'lace' : 'blind') : 'none',
             drop: 0.12 + 0.4 * c,
             lamp: own && storey > 0 ? e : 0,

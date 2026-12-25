@@ -127,7 +127,7 @@ float opInside(vec2 q, vec2 h, float arch) {
 }
 float opBar(float x, float at, float halfWide, float aa) { return 1.0 - smoothstep(halfWide - aa, halfWide + aa, abs(x - at)); }
 
-struct OpRoom { vec4 a, b, c, d, e, f; vec4 box; vec2 h; float setBack, arch, origin, shaded, lit; };
+struct OpRoom { vec4 a, b, c, d, e, f; vec4 box; vec2 h; float setBack, arch, origin, shaded, lit, leaf, leafTop; vec3 leafPaint; };
 
 /** Light on a point of the room (z from the street side of the opening) that looks along n. */
 vec3 opLight(OpRoom r, vec3 p, vec3 n, vec3 sun) {
@@ -142,10 +142,10 @@ vec3 opLight(OpRoom r, vec3 p, vec3 n, vec3 sun) {
     light += uSunLight * open * max(dot(n, vec3(sun.xy, -sun.z)), 0.0) * 0.8;
   }
   float every = r.e.z;
-  vec3 lamp = vec3(r.box.x + every * (floor((p.x - r.box.x) / every) + 0.5), r.box.z + r.e.y, r.setBack + min(2.1, r.a.x * 0.5));
+  vec3 lamp = vec3(r.box.x + every * (floor((clamp(p.x, r.box.x + 0.05, r.box.y - 0.05) - r.box.x) / every) + 0.5), r.box.z + r.e.y, r.setBack + min(2.1, r.a.x * 0.5));
   vec3 toLamp = lamp - p;
   float l2 = dot(toLamp, toLamp);
-  light += mix(uGas, uElectric, r.f.y) * uLamps * r.lit * r.e.w * (0.3 + 0.7 * max(dot(n, toLamp) / sqrt(l2 + 0.01), 0.0)) * 2.2 / (0.7 + l2 * 0.55);
+  light += mix(uGas, uElectric, r.f.y) * uLamps * r.lit * r.e.w * (0.3 + 0.7 * max(dot(n, toLamp) / sqrt(l2 + 0.01), 0.0)) * 3.4 / (1.0 + l2 * 0.3);
   if (r.f.x > 0.0) {
     vec3 toFire = vec3(r.origin + 1.7, r.box.z + 1.0, r.setBack + r.a.x - 0.5) - p;
     light += vec3(1.0, 0.36, 0.1) * r.f.x * 0.5 / (0.5 + dot(toFire, toFire));
@@ -183,6 +183,27 @@ vec3 opLookIn(OpRoom r, vec2 from, vec3 d, vec3 sun) {
   else if (hit == 3) { colour = opPicture(r.a.y, vec2(run, fract(p.z / r.b.y) * r.b.y), vec2(r.b.y), t / max(abs(d.y), 0.1)).rgb; n = vec3(0.0, 1.0, 0.0); }
   else if (hit == 4) { colour = opPicture(r.c.w, vec2(run, p.y - floorY), vec2(2.0, r.c.z), t / d.z).rgb; n = vec3(0.0, 0.0, -1.0); }
   else { colour = uBoards; n = vec3(0.0, 1.0, 0.0); }
+  // The leaves of a street door, folded back into the room.
+  if (r.leaf > 0.5) for (float s = -1.0; s < 2.0; s += 2.0) {
+    float at = (s * (r.h.x - 0.575 * r.setBack) - from.x) / (d.x - s * 0.575 * d.z);
+    vec3 q = vec3(from, 0.0) + d * at;
+    float along = (q.z - r.setBack) / 0.867;
+    float up = q.y + r.h.y;
+    if (at > 0.0 && at < t && along > 0.0 && along < r.h.x && up > 0.02 && up < r.leafTop) {
+      t = at; hit = 6; p = q;
+      n = vec3(-s * 0.867, 0.0, 0.5);
+      if (dot(n, d) > 0.0) n = -n;
+      float aa = opPix * at * 1.5;
+      if (r.leaf < 1.5) {
+        colour = r.leafPaint * (1.0 - 0.45 * opBar(mod(along + 0.0775, 0.155), 0.0775, 0.006, aa));
+        colour *= 1.0 + 0.3 * max(max(opBar(up, 0.4, 0.09, aa), opBar(up, r.leafTop - 0.4, 0.09, aa)), opBar(up, r.leafTop * 0.5, 0.09, aa));
+      } else {
+        vec2 c = vec2(abs(along - 0.5 * r.h.x) - 0.27, abs(up - (up < 1.15 ? 0.62 : 0.5 * (r.leafTop + 1.2))) - (up < 1.15 ? 0.4 : 0.5 * (r.leafTop - 1.55)));
+        float edge = max(abs(c.x) - 0.17, c.y);
+        colour = r.leafPaint * mix(1.0, 0.8, smoothstep(aa, -aa, edge)) * (1.0 - 0.5 * opBar(edge, 0.0, 0.014, aa)) * (1.0 + 0.45 * opBar(edge, -0.03, 0.01, aa));
+      }
+    }
+  }
   vec3 seen = colour * opLight(r, p, n, sun);
   if (r.f.x > 0.0 && hit == 0) seen += colour * smoothstep(0.25, 0.5, colour.r - colour.b) * 2.6 * r.f.x;
   // What stands free before that.
@@ -200,17 +221,18 @@ vec3 opLookIn(OpRoom r, vec2 from, vec3 d, vec3 sun) {
   vec3 globe = vec3(r.box.x + every * (floor((from.x + d.x * 2.0 / d.z - r.box.x) / every) + 0.5), floorY + r.e.y, r.setBack + min(2.1, r.a.x * 0.5));
   float at = globe.z / d.z;
   if (at < t) {
-    // A pipe from the ceiling, an opal shade, the mantle under it.
+    // A pipe from the ceiling that parts into a harp round the burner; an opal glass on it, open at the top, and the flame in it.
     vec2 q = from + d.xy * at - globe.xy;
     float aa = 0.004 + 0.0012 * at;
-    float pipe = (1.0 - smoothstep(0.012, 0.012 + aa, abs(q.x))) * step(0.1, q.y) * min(1.0, 0.03 / aa);
-    float shade = smoothstep(-aa, aa, 0.19 - max(q.y, 0.0) * 1.25 - abs(q.x)) * smoothstep(-aa, aa, q.y) * smoothstep(-aa, aa, 0.125 - q.y);
+    float iron = max((1.0 - smoothstep(0.011, 0.011 + aa, abs(q.x))) * step(0.38, q.y), 1.0 - smoothstep(0.009, 0.009 + aa, abs(length(vec2(q.x * 1.35, q.y - 0.16)) - 0.22)));
+    iron = max(iron, (1.0 - smoothstep(0.012, 0.012 + aa, abs(q.x))) * step(-0.07, q.y) * step(q.y, 0.03));
+    float shade = smoothstep(-aa, aa, 0.045 + 0.55 * sqrt(max(q.y, 0.0) * 0.12) - abs(q.x)) * smoothstep(-aa, aa, q.y) * smoothstep(-aa, aa, 0.12 - q.y);
     float burn = uLamps * r.lit;
     vec3 flame = mix(uGas, uElectric, r.f.y) * burn;
-    seen = mix(seen, uIron * (uDay * 0.6 + flame * 0.3), pipe * 0.9);
-    seen = mix(seen, uCurtain * (uDay * 0.55 + 0.02) + flame * 0.8, shade);
-    float off = length(q + vec2(0.0, 0.04));
-    seen += flame * (smoothstep(0.07, 0.03, off) * 2.6 + 0.3 * exp(-off * 7.0));
+    seen = mix(seen, uIron * (uDay * 0.6 + flame * 0.3), iron * min(1.0, 0.03 / aa) * 0.9);
+    seen = mix(seen, uCurtain * (uDay * 0.55 + 0.02) + flame * 1.3, shade);
+    float off = length(q - vec2(0.0, 0.1));
+    seen += flame * (smoothstep(0.06, 0.02, off) * 1.8 + 0.35 * exp(-off * 6.0));
   }
   return seen;
 }`;
@@ -281,17 +303,30 @@ float opRough = 0.85;
       float kind = o2.y;
       float open = o2.z;
       float aa = px * 0.8;
+      // Seen at a slant a pixel spans more of the wall from side to side than up and down.
+      float ax = aa * min(length(d.xz) / d.z, 12.0);
+      float ae = h.x - abs(q.x) < h.y - abs(q.y) ? ax : aa;
       float wood = 0.0;
       float glass = 1.0;
       vec3 paint = uGreen;
-      if (kind < 0.5) { glass = 0.0; }
+      if (kind < 0.5) {
+        glass = 0.0;
+        if (open > 1.5) {
+          // A panelled pair opens under a fanlight of three panes.
+          float sill = h.y - 0.68;
+          wood = max(1.0 - smoothstep(0.05 - ae, 0.05 + ae, min(h.x - abs(q.x), h.y - q.y)), opBar(q.y, sill, 0.05, aa));
+          wood = max(wood, step(sill, q.y) * opBar(abs(q.x), h.x / 3.0, 0.014, ax));
+          paint = o4.w > 0.5 ? uRed : uGreen;
+          glass = step(sill, q.y);
+        }
+      }
       else if (kind < 1.5) {
         // Two sashes of two panes, dark red in a dark green frame (H-031). A raised lower sash leaves the bottom open.
-        float frame = 1.0 - smoothstep(0.05 - aa, 0.05 + aa, within);
+        float frame = 1.0 - smoothstep(0.05 - ae, 0.05 + ae, within);
         float lift = open * h.y;
         float meet = opBar(q.y, 0.0, 0.026, aa);
-        float stile = 1.0 - smoothstep(0.1 - aa, 0.1 + aa, within);
-        float mid = opBar(q.x, 0.0, 0.013, aa);
+        float stile = 1.0 - smoothstep(0.1 - ae, 0.1 + ae, within);
+        float mid = opBar(q.x, 0.0, 0.013, ax);
         float gap = open > 0.0 ? 1.0 - smoothstep(-aa, aa, q.y - (-h.y + 0.05 + lift)) : 0.0;
         float rail = open > 0.0 ? max(opBar(q.y, -h.y + 0.09 + lift, 0.042, aa), opBar(q.y, lift, 0.026, aa)) : 0.0;
         float sash = max(max(meet, stile), max(mid, rail)) * (1.0 - gap);
@@ -300,37 +335,37 @@ float opRough = 0.85;
         glass = 1.0 - gap;
       } else if (kind < 2.5) {
         // A shop window: tall panes under a row of small lights.
-        float frame = 1.0 - smoothstep(0.045 - aa, 0.045 + aa, within);
+        float frame = 1.0 - smoothstep(0.045 - ae, 0.045 + ae, within);
         float panes = max(1.0, floor(h.x * 2.0 / 1.1 + 0.5));
         float each = h.x * 2.0 / panes;
         float over = step(h.y - 0.52, q.y);
         float x = q.x + h.x;
         wood = max(frame, opBar(q.y, h.y - 0.52, 0.03, aa));
-        wood = max(wood, opBar(mod(x + each * 0.5, each), each * 0.5, 0.02, aa));
-        wood = max(wood, over * opBar(mod(x + each / 6.0, each / 3.0), each / 6.0, 0.011, aa));
+        wood = max(wood, opBar(mod(x + each * 0.5, each), each * 0.5, 0.02, ax));
+        wood = max(wood, over * opBar(mod(x + each / 6.0, each / 3.0), each / 6.0, 0.011, ax));
         paint = surround;
       } else if (kind < 3.5) {
         // A store's fixed window: small panes in a stout frame.
-        float frame = 1.0 - smoothstep(0.075 - aa, 0.075 + aa, within);
+        float frame = 1.0 - smoothstep(0.075 - ae, 0.075 + ae, within);
         float ex = h.x * 2.0 / 5.0;
-        wood = max(frame, max(opBar(mod(q.x + h.x + ex * 0.5, ex), ex * 0.5, 0.014, aa), opBar(mod(q.y + h.y + 0.23, 0.46), 0.23, 0.014, aa)));
+        wood = max(frame, max(opBar(mod(q.x + h.x + ex * 0.5, ex), ex * 0.5, 0.014, ax), opBar(mod(q.y + h.y + 0.23, 0.46), 0.23, 0.014, aa)));
         wood = max(wood, opBar(q.y, h.y - h.x, 0.04, aa));
       } else if (kind < 4.5) {
         // Loading doors: a boarded pair, or standing open.
         glass = 0.0;
-        float leaf = open > 0.5 ? smoothstep(h.x - 0.2 - aa, h.x - 0.2 + aa, abs(q.x)) : 1.0;
-        float seam = max(opBar(mod(q.x + 0.075, 0.15), 0.075, 0.005, aa), opBar(q.x, 0.0, 0.01, aa));
+        float leaf = open > 0.5 ? smoothstep(h.x - 0.2 - ax, h.x - 0.2 + ax, abs(q.x)) : 1.0;
+        float seam = max(opBar(mod(q.x + 0.075, 0.15), 0.075, 0.005, ax), opBar(q.x, 0.0, 0.01, ax));
         float ledge = max(opBar(q.y, -h.y + 0.35, 0.09, aa), opBar(q.y, h.y - 0.4, 0.09, aa));
         paint = uRed * (1.0 - 0.45 * seam) * (1.0 + 0.25 * ledge);
         wood = leaf;
       } else if (kind < 5.5) {
-        float frame = 1.0 - smoothstep(0.06 - aa, 0.06 + aa, within);
-        float bars = max(opBar(mod(q.x + h.x, 0.13), 0.065, 0.011, aa), opBar(q.y, 0.0, 0.016, aa));
+        float frame = 1.0 - smoothstep(0.06 - ae, 0.06 + ae, within);
+        float bars = max(opBar(mod(q.x + h.x, 0.13), 0.065, 0.011, ax), opBar(q.y, 0.0, 0.016, aa));
         paint = mix(uIron, uGreen, frame);
         wood = max(frame, bars);
       } else {
         // A shop's door stands open under its fanlight.
-        float frame = 1.0 - smoothstep(0.045 - aa, 0.045 + aa, min(h.x - abs(q.x), h.y - q.y));
+        float frame = 1.0 - smoothstep(0.045 - ae, 0.045 + ae, min(h.x - abs(q.x), h.y - q.y));
         wood = max(frame, opBar(q.y, h.y - 0.42, 0.03, aa));
         glass = step(h.y - 0.42, q.y);
         paint = surround;
@@ -344,6 +379,7 @@ float opRough = 0.85;
         OpRoom r;
         r.a = opLine(o2.x, 0); r.b = opLine(o2.x, 1); r.c = opLine(o2.x, 2); r.d = opLine(o2.x, 3); r.e = opLine(o2.x, 4); r.f = opLine(o2.x, 5);
         r.box = o1; r.h = h; r.setBack = o0.z; r.arch = arch; r.origin = o2.w; r.shaded = o3.w; r.lit = o3.z;
+        r.leaf = kind < 0.5 ? open : 0.0; r.leafTop = 2.0 * h.y - (open > 1.5 ? 0.7 : 0.04); r.leafPaint = o4.w > 0.5 ? uRed : uGreen;
         seen = opLookIn(r, p, d, sun);
         if (r.b.w >= 0.0 && kind > 1.5 && kind < 2.5) {
           // The goods in the window, on its own floor.
@@ -352,7 +388,7 @@ float opRough = 0.85;
           float deck = (-h.y - p.y) / d.y;
           if (d.y < 0.0 && deck * d.z > o0.z && deck * d.z < o0.z + 0.85 && up < 0.0) seen = uBoards * opLight(r, vec3(p + d.xy * deck, deck * d.z), vec3(0.0, 1.0, 0.0), sun);
           if (d.y < 0.0 && deck * d.z >= o0.z + 0.42 && deck * d.z < o0.z + 0.85) seen = uBoards * opLight(r, vec3(p + d.xy * deck, deck * d.z), vec3(0.0, 1.0, 0.0), sun);
-          if (up > 0.0 && up < r.f.w && abs(s.x) < h.x + 0.05) {
+          if (up > 0.0 && up < r.f.w && abs(s.x) < h.x + 1.2) {
             vec4 thing = opPicture(r.b.w, vec2(s.x + r.f.z * 0.5, up), r.f.zw, (o0.z + 0.42) / d.z);
             seen = mix(seen, thing.rgb / max(thing.a, 0.05) * opLight(r, vec3(s, o0.z + 0.42), vec3(0.0, 0.0, -1.0), sun) * 1.15, smoothstep(0.35, 0.65, thing.a));
           }
@@ -379,7 +415,7 @@ float opRough = 0.85;
           float wave = 0.05 * sin(q.x * 7.0 + o5.x * 40.0) * sin(q.y * 5.0 + o5.x * 17.0) + 0.04 * (fract(o5.x * 7.0 + step(0.0, q.x) * 0.37 + step(0.0, q.y) * 0.61) - 0.5);
           float slope = d.y + wave;
           vec3 across = mix(uDay * vec3(0.36, 0.33, 0.28), uSkyShown, smoothstep(0.08, 0.26, slope));
-          float mirror = 0.07 + 0.85 * pow(1.0 - d.z, 3.0);
+          float mirror = 0.13 + 0.85 * pow(1.0 - d.z, 3.0);
           seen = mix(seen, mix(seen * 0.88, across, mirror), glass);
         }
       }

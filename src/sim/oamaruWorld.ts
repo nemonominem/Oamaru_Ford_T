@@ -2343,25 +2343,14 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     )
   );
 
-  const bladeSignMats = (
-    [
-      ['Tea Rooms', 'Luncheon 6d', '#242f26', '#f4ead2', '#dfc074'],
-      ['Chemist', 'Apothecary', '#1b2634', '#f2ece0', '#e0b765'],
-      ['Bootmaker', 'Repairs Daily', '#35221a', '#f2e8d5', '#d9a44f'],
-      ['Drapery', 'Silks & Hats', '#331d25', '#f6eee4', '#e3bc75'],
-      ['Saddlery', 'Harness & Whip', '#2b2319', '#efe5cf', '#d59d4a'],
-      ['Billiards', 'Club Saloon', '#1c2b23', '#f2e8d2', '#d7b05d'],
-      ['Tobacconist', 'Finest Cigars', '#2f1e18', '#f4ead6', '#deab56'],
-      ['Watchmaker', 'Optician', '#1e222a', '#f3ede0', '#dfc074'],
-    ] as const
-  ).map(([h, s, bg, fg, acc]) =>
-    track(
-      new THREE.MeshStandardMaterial({
-        map: textures.createVintageAdTexture(h, s, bg, fg, acc, 'blade'),
-        roughness: 0.62,
-      })
-    )
-  );
+  const boardColours = [['#242f26', '#f4ead2', '#dfc074'], ['#1b2634', '#f2ece0', '#e0b765'], ['#35221a', '#f2e8d5', '#d9a44f'], ['#331d25', '#f6eee4', '#e3bc75']] as const;
+  const boardMats = new Map<string, THREE.Material>();
+  /** The board that hangs over the footpath: it says what the room behind the door is (openings.ts). */
+  const boardMat = ([h, sub]: readonly [string, string]): THREE.Material => {
+    const [bg, fg, acc] = boardColours[boardMats.size % boardColours.length];
+    if (!boardMats.has(h)) boardMats.set(h, track(new THREE.MeshStandardMaterial({ map: textures.createVintageAdTexture(h, sub, bg, fg, acc, 'blade'), roughness: 0.62 })));
+    return boardMats.get(h)!;
+  };
 
   const aboardSignMats = (
     [
@@ -2405,15 +2394,6 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
 
   // Shared Architectural Relief Geometries (>= FACADE_MIN_PROUD at 250 m). Windows and doorways: render/openingsMesh.ts.
   const doorGeo = track(new THREE.BoxGeometry(2.55, 3.25, 0.2));
-  const doorLeafGeo = track(new THREE.BoxGeometry(1.18, 3.18, 0.1));
-  // Four sunk panels in a frame: a board, two stiles, four rails and the muntin between the lower pair [w, h, d, x, y].
-  const panelledLeafGeo = track(
-    mergeGeometries(
-      ([[1.18, 3.18, 0.045, 0, 0], [0.14, 3.18, 0.1, -0.52, 0], [0.14, 3.18, 0.1, 0.52, 0], [0.9, 0.24, 0.1, 0, -1.47], [0.9, 0.2, 0.1, 0, -0.45], [0.9, 0.12, 0.1, 0, 0.85], [0.9, 0.14, 0.1, 0, 1.52], [0.12, 2.6, 0.09, 0, -0.2]] as const).map(
-        ([w, h, d, x, y]) => new THREE.BoxGeometry(w, h, d).translate(x, y, 0)
-      )
-    )
-  );
   const windowPlanterGeo = track(new THREE.BoxGeometry(1.36, 0.24, 0.3));
   const bladePanelGeo = track(new THREE.BoxGeometry(0.08, 0.58, 1.08));
   const bladeArmGeo = track(new THREE.BoxGeometry(0.06, 0.06, 1.25));
@@ -2806,24 +2786,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     built.meshes.forEach((m) => bGroup.add(m));
 
     const doorX = (Math.floor(cols / 2) + 0.5 - cols / 2) * ((spec.w * 0.88) / cols);
-    if (placed.some((o) => o.kind === 'doorway')) {
-      // The leaves stand folded back against the wall in business hours, clear of the view in.
-      const panelled = USES[spec.use].leaf === 'panels';
-      const leaves: THREE.BufferGeometry[] = [];
-      const knobs: THREE.BufferGeometry[] = [];
-      for (const side of [-1, 1]) {
-        const swing = new THREE.Matrix4()
-          .makeRotationY(side * (1.86 + (buildingSeedIdx % 3) * 0.12))
-          .setPosition(doorX + side * 1.27, 1.66, frontZ + 0.17);
-        leaves.push((panelled ? panelledLeafGeo : doorLeafGeo).clone().translate(side * -0.59, 0, 0).applyMatrix4(swing));
-        knobs.push(new THREE.SphereGeometry(0.055, 6, 6).translate(side * -1.05, -0.08, 0.08).applyMatrix4(swing));
-      }
-      const leafMesh = new THREE.Mesh(track(mergeGeometries(leaves)), panelled ? verandahJoineryMat : doorMat);
-      leafMesh.name = 'door-leaves';
-      const knobMesh = new THREE.Mesh(track(mergeGeometries(knobs)), brassHardwareMat);
-      [...leaves, ...knobs].forEach((g) => g.dispose());
-      bGroup.add(leafMesh, knobMesh);
-    } else {
+    if (!USES[spec.use].open) {
       const door = new THREE.Mesh(doorGeo, doorMat);
       door.position.set(doorX, 1.65, frontZ + 0.09);
       bGroup.add(door);
@@ -3212,15 +3175,15 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       // Double-sided hanging trade blade sign projecting over footpath
       const bladeSide = buildingSeedIdx % 2 === 0 ? -1 : 1;
       const bladeX = bladeSide * spec.w * 0.28;
-      const bArm = new THREE.Mesh(bladeArmGeo, wroughtIronMat);
-      bArm.position.set(bladeX, floorH - 0.56, frontZ + 0.72);
-      const bPanel = new THREE.Mesh(
-        bladePanelGeo,
-        bladeSignMats[buildingSeedIdx % bladeSignMats.length]
-      );
-      bPanel.position.set(bladeX, floorH - 0.88, frontZ + 0.82);
-      bPanel.castShadow = true;
-      bGroup.add(bArm, bPanel);
+      const board = USES[spec.use].board;
+      if (board) {
+        const bArm = new THREE.Mesh(bladeArmGeo, wroughtIronMat);
+        bArm.position.set(bladeX, floorH - 0.56, frontZ + 0.72);
+        const bPanel = new THREE.Mesh(bladePanelGeo, boardMat(board));
+        bPanel.position.set(bladeX, floorH - 0.88, frontZ + 0.82);
+        bPanel.castShadow = true;
+        bGroup.add(bArm, bPanel);
+      }
 
       // Sidewalk A-frame advertising sandwich board seated cleanly on top of footpath
       const abX = -bladeSide * (spec.w * 0.24);
