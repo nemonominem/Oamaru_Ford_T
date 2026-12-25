@@ -32,7 +32,8 @@ test('C-131 part 2: windscreen, horn, top by weather, pedals and hand lever', as
   try {
     const THREE = await import('three');
     const { buildFordModelT } = await import('../src/sim/modelTGeometry.ts');
-    const { MODEL_T_FOOTPRINT } = await import('../src/sim/carFootprint.ts');
+    const { VEHICLE_SPECS } = await import('../src/sim/vehicles/vehicleSpecs.ts');
+    const MODEL_T_FOOTPRINT = VEHICLE_SPECS['model-t'].footprint;
     const modelT = buildFordModelT();
     const { cabMeshes } = modelT.getSeatAuditRefs();
 
@@ -89,7 +90,8 @@ test('C-131 part 2b: lamps, generator, Ford script and running boards', async ()
   try {
     const THREE = await import('three');
     const { buildFordModelT } = await import('../src/sim/modelTGeometry.ts');
-    const { MODEL_T_FOOTPRINT: fp } = await import('../src/sim/carFootprint.ts');
+    const { VEHICLE_SPECS } = await import('../src/sim/vehicles/vehicleSpecs.ts');
+    const fp = VEHICLE_SPECS['model-t'].footprint;
     const modelT = buildFordModelT();
     const b = modelT.fittingBounds;
     assert.ok(b, 'fittings are built');

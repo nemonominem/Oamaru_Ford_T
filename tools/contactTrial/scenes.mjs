@@ -15,7 +15,8 @@
 import '../../tests/setup-node.mjs';
 
 const { createInitialVehicleState, stepVehiclePhysics } = await import('../../src/sim/physics.ts');
-const { carPenetration, aabbFootprint, MODEL_T_FOOTPRINT } = await import('../../src/sim/carFootprint.ts');
+const { carPenetration, aabbFootprint } = await import('../../src/sim/carFootprint.ts');
+const { VEHICLE_SPECS } = await import('../../src/sim/vehicles/vehicleSpecs.ts');
 const { getActiveWorldColliders, ROAD_OBSTRUCTIONS, ROAD_RIBBON_SPECS, WHARF_MOORING_BOLLARDS, WORLD_COLLIDERS, WORLD_EDGE } =
   await import('../../src/sim/terrain.ts');
 const { getStandingPropColliders } = await import('../../src/sim/propColliders.ts');
@@ -358,4 +359,4 @@ export function tyreProbes(makeWorld) {
   return rows;
 }
 
-export { MODEL_T_FOOTPRINT };
+export const MODEL_T_FOOTPRINT = VEHICLE_SPECS['model-t'].footprint;

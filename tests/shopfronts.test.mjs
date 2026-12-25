@@ -10,7 +10,7 @@ import {
   layoutShopfronts,
 } from '../src/sim/shopfrontPlan.ts';
 import { STATIC_PROP_COLLIDERS, WORLD_COLLIDERS } from '../src/sim/terrain.ts';
-import { MODEL_T_FOOTPRINT } from '../src/sim/carFootprint.ts';
+import { VEHICLE_SPECS } from '../src/sim/vehicles/vehicleSpecs.ts';
 
 const history = readFileSync(new URL('../HISTORY.md', import.meta.url), 'utf8');
 const h062 = history.split('\n').find((l) => l.startsWith('| H-062 |'));
@@ -90,7 +90,7 @@ test('C-122: posts stand on the kerb, off the walkers\' lines and outside the ca
   ];
   const walkerLines = [-95.2, -95.55, -112.8]; // footpath walker x lines in oamaruTraffic.ts
   const half = VERANDA.postSizeM * 0.5;
-  const fp = MODEL_T_FOOTPRINT;
+  const fp = VEHICLE_SPECS['model-t'].footprint;
   for (const l of layoutShopfronts()) {
     const kerb = THAMES_CARRIAGEWAY_X[l.slot.side];
     for (const p of l.posts) {

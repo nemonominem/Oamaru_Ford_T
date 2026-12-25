@@ -8,7 +8,7 @@
 // Pure functions: the caller passes `isFree(x, z, r)` (walls, prop colliders) so the same logic runs
 // in the browser and in the Node tests.
 
-import { carPenetration, MODEL_T_FOOTPRINT, type BoxShape, type CarPose } from './carFootprint';
+import { carPenetration, carShape, type BoxShape, type CarPose } from './carFootprint';
 
 /** Lying body: from the feet along the head direction. Pipes and drones lie within the same band. */
 export const PIPER_LYING = { length: 1.8, radius: 0.34 } as const;
@@ -55,7 +55,7 @@ export function lyingSpotIsClear(
   headA: number,
   car: CarPose,
   isFree: IsFree,
-  shape: BoxShape = MODEL_T_FOOTPRINT
+  shape: BoxShape = carShape(car)
 ): boolean {
   const circles = lyingFootprint(x, z, headA);
   for (let i = 0; i < circles.length; i++) {
@@ -107,7 +107,7 @@ export function chooseFallSpot(
   piperX: number,
   piperZ: number,
   isFree: IsFree,
-  shape: BoxShape = MODEL_T_FOOTPRINT
+  shape: BoxShape = carShape(car)
 ): FallSpot {
   const pushA = Math.atan2(piperX - car.x, piperZ - car.z);
   for (let i = 0; i < TURN_STEPS.length; i++) {
@@ -138,7 +138,7 @@ export function chooseRecoverySpot(
   piperX: number,
   piperZ: number,
   isFree: IsFree,
-  shape: BoxShape = MODEL_T_FOOTPRINT,
+  shape: BoxShape = carShape(car),
   distance = 3.0
 ): { x: number; z: number; moved: boolean } {
   const awayA = Math.atan2(piperX - car.x, piperZ - car.z);

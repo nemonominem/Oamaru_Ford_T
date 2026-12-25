@@ -33,6 +33,7 @@ import {
   pickPassengerRideLine,
 } from '../sim/passengers';
 import { stepVehiclePhysics } from '../sim/physics';
+import { VEHICLE_SPECS } from '../sim/vehicles/vehicleSpecs';
 import { createFixedTicker } from '../sim/fixedTicker';
 import { tickCarAndContacts, type ContactWorld } from '../sim/contacts/contactWorld';
 import { contactEngineFromUrl, loadContactWorld } from '../sim/contacts/loadContactWorld';
@@ -2887,6 +2888,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           elapsed += stepDt;
           traffic.beginFrame();
           traffic.update(stepDt, elapsed, env.windMps, false, {
+            vehicle: s.vehicle,
             x: s.x,
             z: s.z,
             yaw: s.yaw,
@@ -4442,6 +4444,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       const weekday = get1914CalendarInfo(env.dayOfYear).weekday;
       const tickTraffic = (dt: number, tickTime: number) => {
         traffic.update(dt, tickTime, env.windMps, lightsOnPreview, {
+          vehicle: state.vehicle,
           x: state.x,
           z: state.z,
           yaw: state.yaw,
@@ -5440,8 +5443,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           else _trackTint.setHex(0xc6b394);
         }
         const stretch = THREE.MathUtils.clamp(stampDist / stampStep, 1.15, 2.8);
-        [-0.71, 0.71].forEach((lx) => {
-          _rearWheelPos.set(lx, 0, -1.27).applyQuaternion(modelT.root.quaternion);
+        const { halfTrack, wheelbase } = VEHICLE_SPECS[state.vehicle].chassis;
+        [-halfTrack, halfTrack].forEach((lx) => {
+          _rearWheelPos.set(lx, 0, -wheelbase / 2).applyQuaternion(modelT.root.quaternion);
           _trackDummy.position.set(state.x + _rearWheelPos.x, state.y + 0.028, state.z + _rearWheelPos.z);
           _trackDummy.rotation.set(0, state.yaw, 0);
           _trackDummy.scale.set(isSkidMark ? 1.35 : 1, 1, stretch);

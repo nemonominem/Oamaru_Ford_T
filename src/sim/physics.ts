@@ -10,6 +10,7 @@ import {
   getTerrainSample,
 } from './terrain';
 import { aabbFootprint, carPenetration } from './carFootprint';
+import { reachOf, VEHICLE_SPECS, type VehicleId, type VehicleSpec } from './vehicles/vehicleSpecs';
 import type { CarMover, StaticHit } from './contacts/contactWorld';
 import { getStaticPropCollidersNear, setPropDay, type PropCollider } from './propColliders';
 import { solveTyres } from './tyres';
@@ -24,31 +25,17 @@ import {
   VehicleState,
 } from './types';
 
-// Single authoritative table for all Model T surface grip, weather scaling, load transfer & brake constants (U-004)
-export const TRACTION_BRAKE_TABLE = {
-  massKg: 580,
+/**
+ * The road under any vehicle: grip and rolling drag by surface and weather, and how a locked or spinning tyre behaves (U-004).
+ * What belongs to one vehicle (weight, wheelbase, ratios, brakes) is its row in vehicles/vehicleSpecs.ts.
+ */
+export const ROAD = {
   gravity: 9.81,
-  wheelRadius: 0.38,
-  wheelbase: 2.54,
-  halfTrack: 0.71,
-  diffRatio: 3.63,
-  frontWeightShare: 0.48,
-  rearWeightShare: 0.52,
-  cgHeightM: 0.66,
-  yawInertiaFactor: 0.88,
-  serviceBrakeMaxN: 3450, // Rear transmission drum brake (single rear pedal; no front brakes on 1914 Model T)
-  parkBrakeMaxN: 4500, // Rear hub expanding handbrake drums
   rearLockThresholdRatio: 0.88,
   lockedSlideMuScale: 0.82,
   lockedLateralBudgetRatio: 0.24,
   slipOnsetDemandRatio: 0.88,
   lowSpeedKinematicBlendMps: 2.0,
-  corneringStiffnessBase: 5.4,
-  skidYawDamping: 3.4,
-  // No longer read: they steered the separate skid model that tyres.ts replaced (C-014, C-015).
-  skidFrontLateralShare: 0.68,
-  lockupSteerKickRate: 0.35,
-  skidMaxYawRate: 0.92,
   surfaces: {
     macadam: { muDry: 0.84, wetDrop: 0.19, snowDrop: 0.38, rollRes: 0.020, wetRollAdd: 0.14, snowRollAdd: 0.25 },
     cobbles: { muDry: 0.74, wetDrop: 0.37, snowDrop: 0.46, rollRes: 0.025, wetRollAdd: 0.12, snowRollAdd: 0.24 },
@@ -63,44 +50,34 @@ export const TRACTION_BRAKE_TABLE = {
   >,
 } as const;
 
-const MASS_KG = TRACTION_BRAKE_TABLE.massKg;
-const GRAVITY = TRACTION_BRAKE_TABLE.gravity;
-const WHEEL_RADIUS = TRACTION_BRAKE_TABLE.wheelRadius;
-const WHEELBASE = TRACTION_BRAKE_TABLE.wheelbase;
-const HALF_TRACK = TRACTION_BRAKE_TABLE.halfTrack;
-const DIFF_RATIO = TRACTION_BRAKE_TABLE.diffRatio;
+const GRAVITY = ROAD.gravity;
 
-const MAX_STEER_RAD = 0.56;
 /** Sideways speed of a tyre over the road (m/s) from which a slide is seen and heard, and over what range it grows to full. */
 const SLIDE_SHOWN = { fromMps: 0.35, rangeMps: 1.2 };
 
-/** The car as its tyres feel it (tyres.ts). */
-const AXLES = {
-  massKg: MASS_KG,
-  yawInertia: MASS_KG * (WHEELBASE * 0.5) * (WHEELBASE * 0.5) * TRACTION_BRAKE_TABLE.yawInertiaFactor,
-  frontArm: WHEELBASE * TRACTION_BRAKE_TABLE.rearWeightShare,
-  rearArm: WHEELBASE * TRACTION_BRAKE_TABLE.frontWeightShare,
-  maxCurvature: Math.tan(MAX_STEER_RAD) / WHEELBASE,
-  spinDamping: TRACTION_BRAKE_TABLE.skidYawDamping,
-};
-
-const WHEEL_OFFSETS: readonly [number, number][] = [
-  [HALF_TRACK, 1.27],
-  [-HALF_TRACK, 1.27],
-  [HALF_TRACK, -1.27],
-  [-HALF_TRACK, -1.27],
-];
+/** What the driving model works out once from a vehicle's row. */
+function rigOf({ chassis: c, footprint }: VehicleSpec) {
+  const half = c.wheelbase * 0.5;
+  return {
+    /** The car as its tyres feel it (tyres.ts). */
+    axles: {
+      massKg: c.massKg,
+      yawInertia: c.massKg * half * half * c.yawInertiaFactor,
+      frontArm: c.wheelbase * c.rearWeightShare,
+      rearArm: c.wheelbase * c.frontWeightShare,
+      maxCurvature: Math.tan(c.maxSteerRad) / c.wheelbase,
+      spinDamping: c.skidYawDamping,
+    },
+    /** Front left, front right, rear left, rear right. */
+    wheels: [[c.halfTrack, half], [-c.halfTrack, half], [c.halfTrack, -half], [-c.halfTrack, -half]] as const,
+    reach: reachOf(footprint),
+  };
+}
+const RIGS = Object.fromEntries(Object.entries(VEHICLE_SPECS).map(([id, spec]) => [id, rigOf(spec)])) as Record<VehicleId, ReturnType<typeof rigOf>>;
 
 function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
 }
-
-// 3-circle chassis hull along the Model T spine (covers front bumper +1.70m, body sides ±0.88m, rear fenders -1.68m)
-export const MODEL_T_HULL_CIRCLES: readonly { zOffset: number; radius: number }[] = [
-  { zOffset: 0.84, radius: 0.86 },
-  { zOffset: 0.0, radius: 0.88 },
-  { zOffset: -0.82, radius: 0.86 },
-];
 
 /** A solid hit cancels the inward speed, keeps only a slight rebound on hard impacts, and settles cleanly when pressed gently. */
 function scrubSolidHit(
@@ -147,7 +124,7 @@ export function getWeatherGripMultiplier(
   if (env.weather === 'cloudy') baseMoodMult = 0.97;
   else if (env.weather === 'windy') baseMoodMult = 0.99;
 
-  const cfg = TRACTION_BRAKE_TABLE.surfaces[surface] ?? TRACTION_BRAKE_TABLE.surfaces.macadam;
+  const cfg = ROAD.surfaces[surface] ?? ROAD.surfaces.macadam;
   const wet = clamp(env.wetness, 0, 1);
   const snow = clamp(env.snowCover, 0, 1);
 
@@ -160,14 +137,14 @@ export function getWeatherGripMultiplier(
   return { gripMult, rollMult };
 }
 
-function engineTorqueNm(rpm: number, throttle: number, sparkAdvance: number): {
+function engineTorqueNm(torqueNm: number, rpm: number, throttle: number, sparkAdvance: number): {
   torque: number;
   knocking: boolean;
 } {
   if (rpm < 150) return { torque: 0, knocking: false };
 
   const normRpm = clamp((rpm - 350) / 1450, 0, 1);
-  const basePeak = 112 * (0.68 + 0.56 * Math.sin(normRpm * Math.PI * 0.88)) * (1 - 0.32 * normRpm * normRpm);
+  const basePeak = torqueNm * (0.68 + 0.56 * Math.sin(normRpm * Math.PI * 0.88)) * (1 - 0.32 * normRpm * normRpm);
 
   const optimalSpark = clamp((rpm - 450) / 1100, 0.12, 0.92);
   const sparkDiff = sparkAdvance - optimalSpark;
@@ -187,13 +164,15 @@ function engineTorqueNm(rpm: number, throttle: number, sparkAdvance: number): {
 }
 
 export function createInitialVehicleState(
-  records: Pick<StoredTrialRecords, 'bestLapSec'> = { bestLapSec: null }
+  records: Pick<StoredTrialRecords, 'bestLapSec'> = { bestLapSec: null },
+  vehicle: VehicleId = 'model-t'
 ): VehicleState {
   const startX = -56;
   const startZ = 0;
   const startTerrain = getTerrainSample(startX, startZ);
 
   return {
+    vehicle,
     x: startX,
     y: startTerrain.height,
     z: startZ,
@@ -229,7 +208,7 @@ export function createInitialVehicleState(
     handbrakePos: 0.5,
     steerAngle: 0,
     currentSurface: startTerrain.surface,
-    effectiveGrip: TRACTION_BRAKE_TABLE.surfaces[startTerrain.surface].muDry,
+    effectiveGrip: ROAD.surfaces[startTerrain.surface].muDry,
     rearLockup: false,
     skidIntensity: 0,
     slopePercent: 0,
@@ -259,12 +238,12 @@ export function createInitialVehicleState(
  * the crash rules it could be pressed between the post and a shopfront.
  */
 function moveClearOf(posts: readonly PropCollider[], state: VehicleState, trialMode: TrialMode): void {
-  const meets = (x: number, z: number, p: PropCollider) => carPenetration({ x, z, yaw: state.yaw }, { kind: 'circle', x: p.x, z: p.z, r: p.radius }).depth > 0;
+  const meets = (x: number, z: number, p: PropCollider) => carPenetration({ x, z, yaw: state.yaw, vehicle: state.vehicle }, { kind: 'circle', x: p.x, z: p.z, r: p.radius }).depth > 0;
   if (!posts.some((p) => meets(state.x, state.z, p))) return;
   const walls = getActiveWorldColliders(trialMode);
   const free = (x: number, z: number) =>
     !getStaticPropCollidersNear(x, z, 3).some((p) => meets(x, z, p)) &&
-    !walls.some((b) => carPenetration({ x, z, yaw: state.yaw }, aabbFootprint(b.minX, b.maxX, b.minZ, b.maxZ)).depth > 0);
+    !walls.some((b) => carPenetration({ x, z, yaw: state.yaw, vehicle: state.vehicle }, aabbFootprint(b.minX, b.maxX, b.minZ, b.maxZ)).depth > 0);
   for (let far = 0.2; far <= 6; far += 0.2) {
     for (let k = 0; k < 16; k++) {
       const x = state.x + Math.cos((k * Math.PI) / 8) * far;
@@ -296,6 +275,10 @@ export function stepVehiclePhysics(
     return;
   }
   state.plunge = null;
+
+  const { chassis, drive, brakes, air } = VEHICLE_SPECS[state.vehicle];
+  const { massKg, wheelRadius, wheelbase, maxSteerRad } = chassis;
+  const rig = RIGS[state.vehicle];
 
   const sinYaw = Math.sin(state.yaw);
   const cosYaw = Math.cos(state.yaw);
@@ -401,17 +384,14 @@ export function stepVehiclePhysics(
   state.clutchEngagement = approach(state.clutchEngagement, targetClutch, 5.5, dt);
 
   // 3. Engine RPM, Thermosyphon Cooling & Drive Force
-  let gearRatio = 0;
-  if (desiredGear === 'LOW') gearRatio = 2.75 * DIFF_RATIO;
-  else if (desiredGear === 'HIGH') gearRatio = 1.0 * DIFF_RATIO;
-  else if (desiredGear === 'REV') gearRatio = -4.0 * DIFF_RATIO;
+  const gearRatio = desiredGear === 'N' ? 0 : drive.gears[desiredGear] * drive.diffRatio;
 
-  const wheelAngVel = forwardVel / WHEEL_RADIUS;
+  const wheelAngVel = forwardVel / wheelRadius;
   let driveForce = 0;
 
   if (state.engineRunning) {
     const targetIdleRpm = 420 + activeThrottle * 1450;
-    const { torque, knocking } = engineTorqueNm(state.rpm, activeThrottle, activeSpark);
+    const { torque, knocking } = engineTorqueNm(drive.torqueNm, state.rpm, activeThrottle, activeSpark);
     state.knocking = knocking;
 
     const overheatDerate = state.isOverheating ? 0.82 : 1.0;
@@ -427,7 +407,7 @@ export function stepVehiclePhysics(
       const clutchSlipFactor = clamp(1.0 + (targetIdleRpm - coupledRpm) * 0.0004, 0.35, 1.35);
       const wheelTorque =
         torque * overheatDerate * gearRatio * 0.86 * state.clutchEngagement * clutchSlipFactor;
-      driveForce = wheelTorque / WHEEL_RADIUS;
+      driveForce = wheelTorque / wheelRadius;
     }
 
     if (desiredGear === 'HIGH' && state.speedMph < 3.5 && activeThrottle < 0.25 && state.clutchEngagement > 0.8) {
@@ -481,7 +461,7 @@ export function stepVehiclePhysics(
   const cornerHeights: [number, number, number, number] = [0, 0, 0, 0];
 
   for (let i = 0; i < 4; i++) {
-    const [lx, lz] = WHEEL_OFFSETS[i];
+    const [lx, lz] = rig.wheels[i];
     const wx = state.x + lx * leftX + lz * fwdX;
     const wz = state.z + lx * leftZ + lz * fwdZ;
     const sample = getTerrainSample(wx, wz);
@@ -489,7 +469,7 @@ export function stepVehiclePhysics(
     // the lip, so that corner takes the surface under the car, not the water's 0.45 rolling drag, which used to halt a
     // slow car with its front wheels over the edge (an invisible wall by another name).
     const contactSurface = centerSample.surface !== 'water' && sample.surface === 'water' ? centerSample.surface : sample.surface;
-    const surfCfg = TRACTION_BRAKE_TABLE.surfaces[contactSurface] ?? TRACTION_BRAKE_TABLE.surfaces.macadam;
+    const surfCfg = ROAD.surfaces[contactSurface] ?? ROAD.surfaces.macadam;
     const { gripMult, rollMult } = getWeatherGripMultiplier(contactSurface, env);
 
     // Prevent a wheel overhanging the harbour cliff or steep drop-off from dragging the chassis underground
@@ -528,20 +508,20 @@ export function stepVehiclePhysics(
   state.effectiveGrip = avgGrip;
 
   const slopeCos = centerSample.normalX * fwdX + centerSample.normalZ * fwdZ;
-  const gravitySlopeForce = MASS_KG * GRAVITY * slopeCos;
+  const gravitySlopeForce = massKg * GRAVITY * slopeCos;
   state.slopePercent = Math.round(-slopeCos * 100);
 
   // 5. Steering Dynamics
-  const targetSteer = -controls.steer * MAX_STEER_RAD + avgRutPull * clamp(state.speedMps / 6, 0, 0.45);
-  state.steerAngle = approach(state.steerAngle, clamp(targetSteer, -MAX_STEER_RAD, MAX_STEER_RAD), 2.8, dt);
+  const targetSteer = -controls.steer * maxSteerRad + avgRutPull * clamp(state.speedMps / 6, 0, 0.45);
+  state.steerAngle = approach(state.steerAngle, clamp(targetSteer, -maxSteerRad, maxSteerRad), 2.8, dt);
 
   state.wheels[0].steerAngle = state.steerAngle;
   state.wheels[1].steerAngle = state.steerAngle * 0.94;
 
   // 6. Per-Axle Load Transfer, Friction Circle & Rear-Only Model T Brake Lockup
-  const totalWeight = MASS_KG * GRAVITY;
+  const totalWeight = massKg * GRAVITY;
   const airDensity = clamp(1.293 - env.temperatureC * 0.004, 1.18, 1.32);
-  const aeroDrag = -0.5 * airDensity * 1.95 * 0.85 * forwardVel * Math.abs(forwardVel);
+  const aeroDrag = -0.5 * airDensity * air.frontalAreaM2 * air.dragCoeff * forwardVel * Math.abs(forwardVel);
   const rollingDrag = Math.abs(forwardVel) > 0.03 ? -Math.sign(forwardVel) * totalWeight * avgRollRes : 0;
 
   // Sea wind force blowing inland (-X), stronger during 'windy' & 'rainy'
@@ -553,23 +533,23 @@ export function stepVehiclePhysics(
 
   // Estimate longitudinal weight transfer from requested rear drive/brake before clamping
   const brakeDemandMag =
-    serviceBrake * TRACTION_BRAKE_TABLE.serviceBrakeMaxN + parkBrake * TRACTION_BRAKE_TABLE.parkBrakeMaxN;
+    serviceBrake * brakes.serviceMaxN + parkBrake * brakes.parkMaxN;
   const brakeDemandSigned = Math.abs(forwardVel) > 0.08 ? -Math.sign(forwardVel) * brakeDemandMag : 0;
   const estLongForce = driveForce + brakeDemandSigned + aeroDrag + rollingDrag + gravitySlopeForce;
-  const estAx = clamp(estLongForce / MASS_KG, -8.5, 5.5);
-  const transferRatio = clamp((estAx / GRAVITY) * (TRACTION_BRAKE_TABLE.cgHeightM / WHEELBASE), -0.24, 0.24);
-  const fzFront = totalWeight * clamp(TRACTION_BRAKE_TABLE.frontWeightShare - transferRatio, 0.24, 0.72);
-  const fzRear = totalWeight * clamp(TRACTION_BRAKE_TABLE.rearWeightShare + transferRatio, 0.28, 0.76);
+  const estAx = clamp(estLongForce / massKg, -8.5, 5.5);
+  const transferRatio = clamp((estAx / GRAVITY) * (chassis.cgHeightM / wheelbase), -0.24, 0.24);
+  const fzFront = totalWeight * clamp(chassis.frontWeightShare - transferRatio, 0.24, 0.72);
+  const fzRear = totalWeight * clamp(chassis.rearWeightShare + transferRatio, 0.28, 0.76);
 
   const rearPeakForce = muRear * fzRear;
-  const brakeOverLimit = brakeDemandMag > rearPeakForce * TRACTION_BRAKE_TABLE.rearLockThresholdRatio;
+  const brakeOverLimit = brakeDemandMag > rearPeakForce * ROAD.rearLockThresholdRatio;
   const rearLocked = !holdOnGrid && Math.abs(forwardVel) > 0.55 && brakeOverLimit && brakeDemandMag > 200;
   state.rearLockup = rearLocked;
 
   let fxRear = 0;
   if (Math.abs(forwardVel) > 0.08 && brakeDemandMag > 1) {
     const clampedBrakeMag = rearLocked
-      ? rearPeakForce * TRACTION_BRAKE_TABLE.lockedSlideMuScale
+      ? rearPeakForce * ROAD.lockedSlideMuScale
       : Math.min(brakeDemandMag, rearPeakForce);
     fxRear = -Math.sign(forwardVel) * clampedBrakeMag;
   } else {
@@ -577,7 +557,7 @@ export function stepVehiclePhysics(
   }
 
   const netLongitudinal = fxRear + aeroDrag + rollingDrag + gravitySlopeForce + windFwd;
-  let newForwardVel = forwardVel + (netLongitudinal / MASS_KG) * dt;
+  let newForwardVel = forwardVel + (netLongitudinal / massKg) * dt;
 
   if ((parkBrake > 0.4 || serviceBrake > 0.4) && Math.abs(newForwardVel) < 0.25 && Math.abs(gravitySlopeForce) < 650) {
     newForwardVel = 0;
@@ -587,9 +567,9 @@ export function stepVehiclePhysics(
   }
 
   // 7. Steering and tyres (tyres.ts, C-014/C-015): the car goes where its wheels point as far as grip x load allows, on any road
-  const corneringStiffness = TRACTION_BRAKE_TABLE.corneringStiffnessBase * avgGrip;
+  const corneringStiffness = chassis.corneringStiffnessBase * avgGrip;
   const speedSteerScale = clamp(1 - Math.abs(newForwardVel) * 0.014, 0.48, 1.0);
-  const steerCurvature = (Math.tan(state.steerAngle) * speedSteerScale) / WHEELBASE;
+  const steerCurvature = (Math.tan(state.steerAngle) * speedSteerScale) / wheelbase;
   const desiredYawRate = newForwardVel * steerCurvature;
 
   let newLateralVel = 0;
@@ -600,12 +580,12 @@ export function stepVehiclePhysics(
     state.yawRate = 0;
   } else {
     const tyres = solveTyres(
-      AXLES,
+      rig.axles,
       {
         u: newForwardVel,
         v: lateralVel,
         yawRate: state.yawRate,
-        wantedV: lateralVel + (-lateralVel * corneringStiffness + windLat / MASS_KG) * dt,
+        wantedV: lateralVel + (-lateralVel * corneringStiffness + windLat / massKg) * dt,
         wantedYawRate: approach(state.yawRate, desiredYawRate, 8.5, dt),
         steerCurvature,
         sideForce: windLat,
@@ -614,8 +594,8 @@ export function stepVehiclePhysics(
         rearLong: fxRear,
         lockedRear: rearLocked
           ? {
-              drag: rearPeakForce * TRACTION_BRAKE_TABLE.lockedSlideMuScale,
-              sideHold: rearPeakForce * TRACTION_BRAKE_TABLE.lockedLateralBudgetRatio,
+              drag: rearPeakForce * ROAD.lockedSlideMuScale,
+              sideHold: rearPeakForce * ROAD.lockedLateralBudgetRatio,
             }
           : null,
       },
@@ -629,7 +609,7 @@ export function stepVehiclePhysics(
     // What the wheels show and sound like: how fast the tyres slide across the road, not how hard they are working, so a
     // quick turn of the wheel within the grip stays silent. Nothing at walking pace.
     const speedBlend = clamp(
-      (Math.hypot(newForwardVel, newLateralVel) - TRACTION_BRAKE_TABLE.lowSpeedKinematicBlendMps) / 2.2,
+      (Math.hypot(newForwardVel, newLateralVel) - ROAD.lowSpeedKinematicBlendMps) / 2.2,
       0,
       1
     );
@@ -642,7 +622,7 @@ export function stepVehiclePhysics(
       (rearLocked
         ? clamp(0.68 + Math.min(0.32, Math.abs(newForwardVel) / 14), 0.65, 1.0)
         : clamp(
-            shown(tyres.rearSlide) + Math.max(0, (longDemand - TRACTION_BRAKE_TABLE.slipOnsetDemandRatio) / 0.58) + throttleWheelspin,
+            shown(tyres.rearSlide) + Math.max(0, (longDemand - ROAD.slipOnsetDemandRatio) / 0.58) + throttleWheelspin,
             0,
             1
           )) * speedBlend;
@@ -669,7 +649,7 @@ export function stepVehiclePhysics(
 
   const frontSpinFactor = 1 - frontSlip * 0.22;
   const rearSpinFactor = rearLocked ? 0.06 : !rearLocked && Math.abs(driveForce) > rearPeakForce * 0.95 ? 1.38 : 1.0;
-  const baseWheelDTheta = (newForwardVel / WHEEL_RADIUS) * dt;
+  const baseWheelDTheta = (newForwardVel / wheelRadius) * dt;
   state.wheels[0].spinAngle += baseWheelDTheta * frontSpinFactor;
   state.wheels[1].spinAngle += baseWheelDTheta * frontSpinFactor;
   state.wheels[2].spinAngle += baseWheelDTheta * rearSpinFactor;
@@ -735,11 +715,11 @@ export function stepVehiclePhysics(
     }
 
     // C-123: walls, blockades and posts meet the car's full body (carFootprint.ts), corners included.
-    const carPose = { x: state.x, z: state.z, yaw: state.yaw };
+    const carPose = { x: state.x, z: state.z, yaw: state.yaw, vehicle: state.vehicle };
+    const near = rig.reach + 0.1;
     const activeColliders = getActiveWorldColliders(trialMode);
     for (const box of activeColliders) {
-      // Broad phase: the body reaches at most 1.92 m from its centre.
-      if (state.x < box.minX - 2 || state.x > box.maxX + 2 || state.z < box.minZ - 2 || state.z > box.maxZ + 2) continue;
+      if (state.x < box.minX - near || state.x > box.maxX + near || state.z < box.minZ - near || state.z > box.maxZ + near) continue;
       carPose.x = state.x;
       carPose.z = state.z;
       const pen = carPenetration(carPose, aabbFootprint(box.minX, box.maxX, box.minZ, box.maxZ));
@@ -765,7 +745,7 @@ export function stepVehiclePhysics(
     const resolveCircularProp = (px: number, pz: number, pr: number, bounceVal: number, label: string) => {
       carPose.x = state.x;
       carPose.z = state.z;
-      if (Math.abs(px - state.x) > pr + 2.2 || Math.abs(pz - state.z) > pr + 2.2) return;
+      if (Math.abs(px - state.x) > pr + near || Math.abs(pz - state.z) > pr + near) return;
       const pen = carPenetration(carPose, { kind: 'circle', x: px, z: pz, r: pr });
       if (pen.depth > 0) {
         touchedStaticSolid = true;
@@ -869,10 +849,10 @@ export function stepVehiclePhysics(
   const leftH = 0.5 * (cornerHeights[0] + cornerHeights[2]);
   const rightH = 0.5 * (cornerHeights[1] + cornerHeights[3]);
 
-  const terrainPitch = clamp(Math.atan2(rearH - frontH, WHEELBASE), -0.30, 0.30);
-  const terrainRoll = clamp(Math.atan2(rightH - leftH, HALF_TRACK * 2), -0.26, 0.26);
+  const terrainPitch = clamp(Math.atan2(rearH - frontH, wheelbase), -0.30, 0.30);
+  const terrainRoll = clamp(Math.atan2(rightH - leftH, chassis.halfTrack * 2), -0.26, 0.26);
 
-  const accelPitch = clamp(-(netLongitudinal / MASS_KG) * 0.012, -0.06, 0.06);
+  const accelPitch = clamp(-(netLongitudinal / massKg) * 0.012, -0.06, 0.06);
   const cornerRoll = clamp(state.yawRate * forwardVel * 0.016, -0.09, 0.09);
 
   state.pitch = clamp(approach(state.pitch, terrainPitch + accelPitch, 1.2, dt), -0.32, 0.32);

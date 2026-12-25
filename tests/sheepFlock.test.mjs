@@ -377,7 +377,7 @@ test('C-145: the race cloth sits on the back between its two lines', async () =>
 test('C-145: the flock behaves as before: a fright spreads to flockmates within 12 m, they flee and stay in', async () => {
   await withTraffic((traffic) => {
     traffic.setTrialMode('pre-race');
-    const player = (x, z, speedMps) => ({ x, z, yaw: 0, speedMps, badDrivingIntensity: 0, hornJustFired: false, surface: 'gravel', trialMode: 'pre-race' });
+    const player = (x, z, speedMps) => ({ x, z, yaw: 0, speedMps, vehicle: 'model-t', badDrivingIntensity: 0, hornJustFired: false, surface: 'gravel', trialMode: 'pre-race' });
     const run = (sec, p) => { for (let i = 0; i < sec * 60; i++) { traffic.beginFrame(); traffic.update(1 / 60, i / 60, 2, false, p); } };
     const paddock = () => traffic.getSheepReport().slice(0, 11);
     run(1, player(60, 60, 0));

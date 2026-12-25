@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 
 const { PANELS, PANEL_PAINT, bonnetClosing, bonnetSection, bonnetSkin, buildTouringPanels, loft, mudguardSection, radiatorShellShape } = await import('../src/sim/modelTPanels.ts');
-const { MODEL_T_FOOTPRINT: fp } = await import('../src/sim/carFootprint.ts');
+const { VEHICLE_SPECS } = await import('../src/sim/vehicles/vehicleSpecs.ts');
+const fp = VEHICLE_SPECS['model-t'].footprint;
 
 const track = (x) => x;
 const build = () => buildTouringPanels({ bonnet: new THREE.MeshStandardMaterial(), mudguards: new THREE.MeshStandardMaterial() }, track);

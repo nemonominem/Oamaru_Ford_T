@@ -4,7 +4,9 @@ import './setup-node.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const { MODEL_T_FOOTPRINT, carPenetration, keepFigureOutsideCar, aabbFootprint } = await import('../src/sim/carFootprint.ts');
+const { carPenetration, keepFigureOutsideCar, aabbFootprint } = await import('../src/sim/carFootprint.ts');
+const { VEHICLE_SPECS } = await import('../src/sim/vehicles/vehicleSpecs.ts');
+const MODEL_T_FOOTPRINT = VEHICLE_SPECS['model-t'].footprint;
 const { createInitialVehicleState, stepVehiclePhysics } = await import('../src/sim/physics.ts');
 const { registerPropColliders, clearDerivedPropColliders, getStaticPropCollidersNear } = await import('../src/sim/propColliders.ts');
 
@@ -30,7 +32,7 @@ test('the footprint matches the rendered body measured in the browser (+-0.805 m
 });
 
 test('a post by the front mudguard touches the car (the old three-circle hull missed it)', () => {
-  const car = { x: 10, z: -4, yaw: 0.7 };
+  const car = { x: 10, z: -4, yaw: 0.7, vehicle: 'model-t' };
   // The tree-guard post in Gilles's 17 Dec screenshot: just inside the body's front corner.
   for (const [side, along] of [[0.75, 1.5], [-0.75, -1.55], [0.7, 1.65], [-0.78, 1.2]]) {
     const p = carPoint(car, side, along);
@@ -51,7 +53,7 @@ test('a post by the front mudguard touches the car (the old three-circle hull mi
 });
 
 test('a dray drawn up behind the car meets the car with its full length, not a circle round its middle', () => {
-  const car = { x: 0, z: 0, yaw: 0 };
+  const car = { x: 0, z: 0, yaw: 0, vehicle: 'model-t' };
   // Dray behind the car, facing the same way: its horse's nose (3.05 m ahead of the dray's origin)
   // reaches 0.3 m into the car's rear. A 1.75 m circle at the dray's origin would stay well short.
   const dray = { kind: 'box', x: 0, z: -(1.74 + 3.05 - 0.3), yaw: 0, shape: { halfWidth: 0.95, front: 3.05, rear: 2.15 } };
@@ -63,7 +65,7 @@ test('a dray drawn up behind the car meets the car with its full length, not a c
 });
 
 test('every figure the car pulls up against ends outside the body, on the nearest side', () => {
-  const car = { x: 84, z: 8, yaw: -Math.PI / 2 };
+  const car = { x: 84, z: 8, yaw: -Math.PI / 2, vehicle: 'model-t' };
   for (let i = 0; i < 400; i++) {
     const side = -1.2 + (i % 20) * 0.12;
     const along = -2.1 + Math.floor(i / 20) * 0.21;
@@ -77,7 +79,7 @@ test('every figure the car pulls up against ends outside the body, on the neares
 });
 
 test('walls are met by the full body: a building corner cannot sit inside a front corner', () => {
-  const car = { x: 0, z: 0, yaw: Math.PI / 4 };
+  const car = { x: 0, z: 0, yaw: Math.PI / 4, vehicle: 'model-t' };
   const corner = carPoint(car, 0.7, 1.6);
   const box = aabbFootprint(corner.x - 0.05, corner.x + 3, corner.z - 0.05, corner.z + 3);
   assert.ok(carPenetration(car, box).depth > 0);
@@ -94,7 +96,7 @@ test('the car driven at a lone post stops at it: physics uses the registered pos
   let worst = 0;
   for (let i = 0; i < 120 * 6; i++) {
     stepVehiclePhysics(s, controls(0.6), 'standard', ENV, 1 / 120, 'free');
-    worst = Math.max(worst, carPenetration({ x: s.x, z: s.z, yaw: s.yaw }, { kind: 'circle', x: 40, z: -2.6, r: 0.12 }).depth);
+    worst = Math.max(worst, carPenetration({ x: s.x, z: s.z, yaw: s.yaw, vehicle: s.vehicle }, { kind: 'circle', x: 40, z: -2.6, r: 0.12 }).depth);
   }
   assert.ok(worst < 0.06, `post reached ${worst.toFixed(3)} m into the car`);
   assert.equal(s.staticContactLabel, 'test lamp post');

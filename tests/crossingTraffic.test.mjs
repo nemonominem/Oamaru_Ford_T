@@ -48,7 +48,7 @@ async function runTraffic(mode, sec, tellTraffic) {
       railway.step(dt, { hour: 12, weekday: 'Sunday', car: { x: 0, z: 60 } });
       if (i % 12 === 0) traffic.beginFrame();
       traffic.update(dt, t, 2, false, {
-        x: 0, z: 60, yaw: 0, speedMps: 0, badDrivingIntensity: 0, hornJustFired: false, surface: 'macadam',
+        x: 0, z: 60, yaw: 0, speedMps: 0, vehicle: 'model-t', badDrivingIntensity: 0, hornJustFired: false, surface: 'macadam',
         trialMode: mode, nightFactor: 0, lapCount: 0, crossings: tellTraffic ? railway.crossings : undefined,
       });
       if (i % 6) continue;

@@ -50,7 +50,8 @@ import { TROOPERS_MEMORIAL } from './troopersMemorial';
 import { simRng } from './seededRng';
 import { updatesAt60Hz } from './fixedTicker';
 import { keepOutsideCar, stepChaserTowardCar, stepWalkerToward } from './pedestrianContact';
-import { keepFigureOutsideCar, type BoxShape, type CarPose } from './carFootprint';
+import { carShape, keepFigureOutsideCar, type BoxShape, type CarPose } from './carFootprint';
+import { reachOf, type VehicleId } from './vehicles/vehicleSpecs';
 import { noShove, SHAKEN_ACCEL_MPS2, takeLostSpeed, type Shove } from './contacts/contactWorld';
 import { LOOSE_HORSE_BOX, LOOSE_HORSE_SPOTS } from './looseHorses';
 import type { DrawFollower, TieredSkin } from './render/drawBudget';
@@ -222,6 +223,7 @@ export interface RaceEntrantHealthEntry {
 }
 
 export interface PlayerTrafficContext {
+  vehicle: VehicleId;
   x: number;
   z: number;
   yaw: number;
@@ -3924,16 +3926,17 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
    * how far the car comes between two looks at it decides whether it brushes someone aside or hits them. It
    * looks every 1/60 s, not every tick: a person is hit from about 5 mph, as it has always played.
    */
-  const keepOutCar: CarPose = { x: 0, z: 0, yaw: 0 };
+  const keepOutCar: CarPose = { x: 0, z: 0, yaw: 0, vehicle: 'model-t' };
   let sinceKeepOut60 = 1;
   const applyCarKeepOut = (car: CarPose) => {
+    const near = reachOf(carShape(car)) + 1.1;
     for (let i = 0; i < standingFigures.length; i++) {
       const f = standingFigures[i];
       const g = f.group;
       if (g.parent !== group || !g.visible) continue;
       const gx = g.position.x;
       const gz = g.position.z;
-      if (Math.abs(gx - car.x) > 3 || Math.abs(gz - car.z) > 3) continue;
+      if (Math.abs(gx - car.x) > near || Math.abs(gz - car.z) > near) continue;
       const k = keepFigureOutsideCar(gx, gz, f.radius, car, undefined, undefined, figureSpotIsFree);
       if (!k.moved) continue;
       g.position.set(k.x, getRenderedGroundHeight(k.x, k.z) + (g.position.y - getRenderedGroundHeight(gx, gz)), k.z);
@@ -4072,6 +4075,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       }
 
       const pYaw = player?.yaw ?? 0;
+      const pPose: CarPose = { x: pX, z: pZ, yaw: pYaw, vehicle: player?.vehicle ?? 'model-t' };
       const badDrive = player?.badDrivingIntensity ?? 0;
       const hornFired = player?.hornJustFired ?? false;
       const nightFactor = player?.nightFactor ?? 0;
@@ -4313,7 +4317,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
             wz += w.knockVz * dt;
           } else if (w.chaseMode === 1) {
             const chaseSpd = Math.min(4.6, 3.0 + realDist * 0.08);
-            const st = stepChaserTowardCar(wx, wz, pX, pZ, pYaw, chaseSpd, dt);
+            const st = stepChaserTowardCar(wx, wz, pPose, chaseSpd, dt);
             wx = st.x;
             wz = st.z;
           } else {
@@ -4325,7 +4329,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
             if (back.arrived) w.chaseMode = 0;
           }
           if (w.chaseMode !== 0) {
-            const kept = keepOutsideCar(wx, wz, pX, pZ, pYaw);
+            const kept = keepOutsideCar(wx, wz, pPose);
             wx = kept.x;
             wz = kept.z;
           }
@@ -5811,7 +5815,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           piper.dodgeSeed = -piper.dodgeSeed;
           if (distPiperCar < 2.8) {
             // U-063: stand up 3 m from the car on a spot no prop or wall occupies.
-            const up = chooseRecoverySpot({ x: pX, z: pZ, yaw: pYaw }, piper.x, piper.z, figureSpotIsFree);
+            const up = chooseRecoverySpot(pPose, piper.x, piper.z, figureSpotIsFree);
             piper.x = up.x;
             piper.z = up.z;
           }
@@ -5840,7 +5844,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
 
           // U-063: thrown away from the car onto his back, on a spot where his whole lying body is
           // clear of crates, posts, walls and the car (piperLanding.ts).
-          const fall = chooseFallSpot({ x: pX, z: pZ, yaw: pYaw }, piper.x, piper.z, figureSpotIsFree);
+          const fall = chooseFallSpot(pPose, piper.x, piper.z, figureSpotIsFree);
           piper.x = fall.x;
           piper.z = fall.z;
           piper.yaw = fall.yaw;
@@ -6003,6 +6007,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           keepOutCar.x = player.x;
           keepOutCar.z = player.z;
           keepOutCar.yaw = player.yaw;
+          keepOutCar.vehicle = player.vehicle;
         }
         applyCarKeepOut(keepOutCar);
       }
