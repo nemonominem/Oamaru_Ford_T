@@ -411,7 +411,7 @@ export function createSheepFigures(
     e.standIn.group.removeFromParent();
     e.figure.root.scale.x *= look.girth * (look.mirrored ? -1 : 1);
     e.figure.root.traverse((o) => {
-      if ((o as THREE.SkinnedMesh).isSkinnedMesh) e.mesh = o as THREE.SkinnedMesh;
+      if ((o as THREE.SkinnedMesh).isSkinnedMesh) (e.mesh = o as THREE.SkinnedMesh).userData.layer = 'sheep';
     });
     const mesh = e.mesh!;
     const fleece = (mesh.material as THREE.MeshStandardMaterial).clone();
@@ -528,7 +528,7 @@ export function createSheepFigures(
     e.group.updateWorldMatrix(true, false);
     return frustum.intersectsSphere(sphere.copy(REACH).applyMatrix4(e.group.matrixWorld));
   };
-  const present: DrawFollower = (camera, zoom, full) => {
+  const present: DrawFollower = (camera, zoom, full, picked) => {
     frustum.setFromProjectionMatrix(m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     for (const e of entries) {
       const wasSeen = e.seen;
@@ -543,7 +543,7 @@ export function createSheepFigures(
       for (let i = 1; i < tiers.length; i++) {
         if (distance >= tiers[i].fromM * (e.tier >= i ? 1 - DRAW_RULES.hysteresis : 1 + DRAW_RULES.hysteresis)) tier = i;
       }
-      if (full) tier = -1;
+      if (full || (e.mesh && picked?.(e.mesh))) tier = -1;
       if (e.mesh && model && tier !== e.tier) e.mesh.geometry = shapeAt(model, tier);
       if (e.horns) e.horns.visible = showsHorns(tier);
       e.tier = tier;

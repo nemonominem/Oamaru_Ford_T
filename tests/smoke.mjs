@@ -57,6 +57,17 @@ try {
     await page.screenshot({ path: `${OUT}/1-start.png` });
   });
 
+  await step('C-170 the browser tab shows the game\'s icon', async () => {
+    // The preview server answers a missing file with the page itself, so the picture must decode, not just arrive.
+    const icon = await page.evaluate(async () => {
+      const img = new Image();
+      img.src = document.querySelector('link[rel="icon"]').href;
+      await img.decode();
+      return { width: img.naturalWidth, height: img.naturalHeight };
+    });
+    if (icon.width < 180 || icon.width !== icon.height) throw new Error(`icon is ${icon.width} x ${icon.height}`);
+  });
+
   await step('How to drive opens and closes', async () => {
     await page.getByTestId('start-how-to-drive').click();
     const panel = page.getByTestId('start-how-to-drive-panel');

@@ -12,6 +12,7 @@
 // REFSHOTS_SIZE=1920x1080 and REFSHOTS_ONLY=thames-n-0900,harbour-1700 change the picture size and the views.
 // REFSHOTS_BASELINE=path compares budget.json with a committed baseline and fails above its `limits` (triangles, draw calls) or +5% (programs, textures).
 // REFSHOTS_VEHICLE=searle-bus and REFSHOTS_RIDERS=amanda,bibi,teddy put another vehicle and company in it, to compare what they cost.
+// The street's clock is held (`clock=held`, C-162): it moves only by the SETTLE_TICKS of each view, so two runs give the same numbers.
 // Frame times from SwiftShader are CPU times and are not recorded.
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { chromium } from 'playwright';
@@ -35,6 +36,10 @@ const VIEWS = [
 // even where the first still holds.
 const MAX_CHANGED_SHARE = 0.0002;
 const MAX_CHANGED_IN_BLOCK = 20;
+/** From this share of a limit on, the log says which layer of figures the change comes from. */
+const EXPLAIN_FROM = 0.75;
+/** Two seconds of street at 60 ticks a second: the car has settled on its springs, the camera behind it, the road is wet in rain. */
+const SETTLE_TICKS = 120;
 
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || undefined,
@@ -47,7 +52,7 @@ page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
 
 const riders = (process.env.REFSHOTS_RIDERS ?? '').split(',').filter(Boolean);
 if (process.env.REFSHOTS_VEHICLE) await page.addInitScript((v) => localStorage.setItem('oamaru_1914_vehicle_v1', v), process.env.REFSHOTS_VEHICLE);
-await page.goto(`${BASE_URL}/?qa=1&render=full`, { waitUntil: 'load' });
+await page.goto(`${BASE_URL}/?qa=1&render=full&clock=held`, { waitUntil: 'load' });
 await page.waitForFunction(() => window.__oamaruQa && window.__oamaruQa.loadScenario, null, { timeout: 180_000 });
 
 const budget = { generatedAt: new Date().toISOString(), baseUrl: BASE_URL, views: {} };
@@ -76,7 +81,17 @@ async function loadView(v) {
     return r && (r.ok ?? true);
   }, { ...v, riders });
   if (!loaded) errors.push(`${v.name}: loadScenario refused the view state`);
-  await page.waitForTimeout(6000);
+  // What is still on its way arrives in real time: nothing pending for two seconds. Then the street runs its own two.
+  await page.evaluate(async () => {
+    for (let quiet = 0; quiet < 8; quiet++) {
+      if (window.__oamaruQa.stillLoading()) quiet = -1;
+      await new Promise((r) => setTimeout(r, 250));
+    }
+  });
+  await page.evaluate(async (ticks) => {
+    await window.__oamaruQa.contactEngine();
+    window.__oamaruQa.stepSim(ticks, 1 / 60);
+  }, SETTLE_TICKS);
   return loaded;
 }
 
@@ -117,12 +132,24 @@ for (const v of views.filter((view) => view.compare)) {
   for (let d = 3; d <= (v.runInM ?? 0); d += 3) steps.push({ d, ...(await compare({ forwardM: d, pictures: false, tiles: false })) });
   const worst = steps.reduce((a, b) => (b.worstBlock > a.worstBlock ? b : a));
   const most = steps.reduce((a, b) => (b.changed > a.changed ? b : a));
+  for (const s of new Set([most, worst])) {
+    if (s.share < MAX_CHANGED_SHARE * EXPLAIN_FROM && s.worstBlock < MAX_CHANGED_IN_BLOCK * EXPLAIN_FROM) continue;
+    const left = [];
+    for (const layer of ['none', ...(await page.evaluate(() => window.__oamaruQa.figureLayers()))]) {
+      // A figure keeps its shape until 5% past a tier line, so come from where the run-in came from.
+      if (s.d) await compare({ forwardM: s.d - 3, pictures: false, tiles: false });
+      const without = await compare({ forwardM: s.d, pictures: false, tiles: false, whole: [layer] });
+      left.push(`${layer} ${without.changed}/${without.worstBlock}`);
+    }
+    console.log(`${v.name}: at ${s.d} m ${s.changed}/${s.worstBlock} at ${s.worstAt}; left with one layer whole: ${left.join(', ')}`);
+  }
   if (v.runInM) {
     let switches = 0;
     steps.forEach((s, i) => (switches += i ? s.actorsPerTier.reduce((n, c, t) => n + Math.abs(c - steps[i - 1].actorsPerTier[t]), 0) / 2 : 0));
     console.log(`${v.name}: driving in ${v.runInM} m, ${steps.length} steps, about ${switches} tier changes; most pixels changed ${most.changed} (at ${most.d} m), most in one block ${worst.worstBlock} (at ${worst.d} m)`);
     console.log(`${v.name}: metres:changed/worst block ${steps.map((s) => `${s.d}:${s.changed}/${s.worstBlock}`).join(' ')}`);
     if (!switches) errors.push(`${v.name}: driving in crossed no tier line`);
+    if (worst.d) await compare({ forwardM: worst.d - 3, pictures: false, tiles: false });
     const shown = await compare({ forwardM: worst.d });
     save(`${v.name}-run-in-worst`, shown.pictures);
     crops.push({ name: `${v.name} run-in at ${worst.d} m`, at: shown.worstAt, pictures: shown.pictures });

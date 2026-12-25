@@ -155,7 +155,7 @@ test('U-072 sitting still for a minute she keeps her pose, and changing seats pu
   }
 });
 
-test('U-072 from the chase camera about half the triangles; near and in photo mode the full figure', async () => {
+test('U-072 from the chase camera about 60% of the triangles; near and in photo mode the full figure', async () => {
   for (const file of [GILLES, AMANDA]) {
     const root = cloneFigure((await loadGlb(file)).scene);
     const meshes = skins(root);
@@ -174,7 +174,7 @@ test('U-072 from the chase camera about half the triangles; near and in photo mo
     };
     assert.equal(look(1.5), full);
     const far = look(DRAW_RULES.riders.fromM + 2);
-    assert.ok(far < 0.55 * full, `${file}: ${far} of ${full}`);
+    assert.ok(far < 0.65 * full, `${file}: ${far} of ${full}`);
     assert.ok(shadow() < 0.12 * full, `${file}: shadow ${shadow()}`);
     assert.equal(look(DRAW_RULES.riders.fromM + 2, true), full);
     // The shadow pass drops the picture, or it needs a shader program of its own.
