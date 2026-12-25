@@ -80,16 +80,17 @@ export const GRIP_TUNING = {
  * the cockpit view. Chosen from a CI sweep of recline, hand roll and elbow pole on PR #43's rig (19 Dec); round 2
  * (PR #47) has since set the elbows out and down and eased the hand roll near full lock, which this keeps.
  *
- * The cockpit camera follows the figure rather than a number of its own: `eyeInChassis` (SkinnedDriver) is the
- * upright eye `uprightEye` carried back with the head by the recline, so the camera stays inside the head the body
- * shows in the chase and orbit views.
+ * The cockpit camera (`SkinnedDriver.eyeInChassis`) belongs half to the figure and half to the car. How far forward it is
+ * follows the figure's head (`eyeBehindHead`), so a shorter driver who sits nearer the wheel (`sitsForward`) also looks from
+ * nearer. Its height is the car's (`eyeHeight`), the same for everybody: the rail across the windscreen is at 1.375 m, and
+ * an eye at the level of a driver of 1.62 m puts that rail exactly on the horizon, over the road he has to read (U-075).
  */
 export const DRIVER_POSTURE = {
   recline: -0.21,
-  /** The lean the figure had before U-057 round 3 (slightly forward), which `uprightEye` was set against. */
-  uprightLean: 0.05,
-  /** The cockpit eye for that upright figure (the camera before U-057 round 3), chassis frame. */
-  uprightEye: new THREE.Vector3(-0.23, 1.44, -0.32),
+  /** The cockpit eye, chassis frame: across, up, and behind the head joint. */
+  eyeAcross: -0.23,
+  eyeHeight: 1.4188,
+  eyeBehindHead: 0.074,
 };
 
 /**
@@ -263,6 +264,10 @@ interface FigureNotes {
   headScale?: number;
   /** How far in front of HIP_IN_CHASSIS a shorter driver sits, metres. */
   sitsForward?: number;
+  /** The cushion under a shorter driver, metres: without it the door's top edge pushes the elbow above the shoulder. */
+  sitsHigher?: number;
+  /** How far the elbow joint keeps from the door, metres: the arm's own radius there, sleeve included. */
+  elbowRoom?: number;
   eyesFromHead?: [number, number, number];
 }
 
@@ -396,7 +401,7 @@ export function attachSkinnedDriver(
   // The root sits at the driver's x already (-0.23), so the figure is centred on the steering column.
   figure.position.set(
     HIP_IN_CHASSIS.x,
-    HIP_IN_CHASSIS.y - hipRestY - rig.root.position.y,
+    HIP_IN_CHASSIS.y + (own.sitsHigher ?? 0) - hipRestY - rig.root.position.y,
     HIP_IN_CHASSIS.z + (own.sitsForward ?? 0) - rig.root.position.z
   );
   rig.root.add(figure);
@@ -542,7 +547,7 @@ export function attachSkinnedDriver(
       // inside the inner face. Smallest swivel = closest to the posture a driver holds.
       const S = figPos(hr.upper, new THREE.Vector3());
       const axis = W.clone().sub(S).normalize();
-      const room = hr.own ? ELBOW_SLEEVE_CLEAR.own : ELBOW_SLEEVE_CLEAR.modelled;
+      const room = hr.own ? (own.elbowRoom ?? ELBOW_SLEEVE_CLEAR.own) : ELBOW_SLEEVE_CLEAR.modelled;
       const clear = (pl: THREE.Vector3) => {
         const { E } = elbowFor(hr, W, pl);
         _v1.copy(E).applyMatrix4(figWorld).applyMatrix4(chassisInv);
@@ -597,7 +602,6 @@ export function attachSkinnedDriver(
     setFigQuat(c.end, _q2.multiply(c.qEnd).clone());
   };
 
-  let recline: number = DRIVER_POSTURE.recline;
   let seenFromInside = false;
   const updatePose: KiwiDriverRig['updatePose'] = (
     wheelObj,
@@ -619,7 +623,7 @@ export function attachSkinnedDriver(
     const roadVib = Math.max(0, Math.sin(elapsed * 22) * Math.min(0.012, speedMps * 0.0012));
     const leanZ = THREE.MathUtils.clamp(-roll * 0.45 - steerAngle * 0.08, -0.12, 0.03);
     rotateFig(hips, _v2.set(0, 0, 1), leanZ);
-    rotateFig(bone('spine'), _v2.set(1, 0, 0), recline + roadVib * 2);
+    rotateFig(bone('spine'), _v2.set(1, 0, 0), DRIVER_POSTURE.recline + roadVib * 2);
     const yaw = THREE.MathUtils.clamp(
       THREE.MathUtils.clamp(steerAngle * 0.55, -0.35, 0.35) + headYawOffset,
       -HEAD_CARRIAGE.mostRad,
@@ -653,24 +657,15 @@ export function attachSkinnedDriver(
     setHeadHidden(isCockpit);
   };
 
-  // Eye with the posture: pose upright and reclined at rest, and carry the upright eye's offset from the head
-  // joint round with the head.
-  const headInChassis = (rec: number) => {
-    recline = rec;
-    updatePose(steeringWheel, 0, 0, 0, 0, 0, 0);
-    return chassisGroup.worldToLocal(head.getWorldPosition(new THREE.Vector3()));
-  };
+  // The resting eye (DRIVER_POSTURE), from the figure at rest with the wheel straight.
   chassisGroup.updateMatrixWorld(true);
-  const headUpright = headInChassis(DRIVER_POSTURE.uprightLean);
-  const headReclined = headInChassis(DRIVER_POSTURE.recline);
-  const eyeInChassis = DRIVER_POSTURE.uprightEye.clone()
-    .sub(headUpright)
-    .applyAxisAngle(new THREE.Vector3(1, 0, 0), DRIVER_POSTURE.recline - DRIVER_POSTURE.uprightLean)
-    .add(headReclined);
+  updatePose(steeringWheel, 0, 0, 0, 0, 0, 0);
+  const headAtRest = chassisGroup.worldToLocal(head.getWorldPosition(new THREE.Vector3()));
+  const eyeInChassis = new THREE.Vector3(DRIVER_POSTURE.eyeAcross, DRIVER_POSTURE.eyeHeight, headAtRest.z - DRIVER_POSTURE.eyeBehindHead);
 
-  // The figure's own eyes and the base of the neck he nods about, in the reclined pose (headInChassis left it there).
+  // The figure's own eyes and the base of the neck he nods about, in that same pose.
   const neckBase = chassisGroup.worldToLocal(neck.getWorldPosition(new THREE.Vector3()));
-  const ownEyes = headReclined.clone().add(_v1.fromArray(own.eyesFromHead ?? [0, 0.138, 0.055])); // for a figure without modelled eyes
+  const ownEyes = headAtRest.clone().add(_v1.fromArray(own.eyesFromHead ?? [0, 0.138, 0.055])); // for a figure without modelled eyes
   const eyeMesh = headParts.find((sm) => (sm.material as THREE.Material).name === 'eyes');
   if (eyeMesh) {
     const n = eyeMesh.geometry.attributes.position.count;
