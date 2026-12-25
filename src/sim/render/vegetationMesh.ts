@@ -17,6 +17,7 @@ import {
   pictureOf,
   roofPieces,
   shadeStrength,
+  stands,
   verandahShade,
   type LeafState,
   type Plant,
@@ -32,7 +33,7 @@ import { DRAW_RULES } from './drawBudget';
 /**
  * Draws what vegetation.ts lists (docs/TECHNICAL.md §4.5). Each site has one instanced mesh of cards for each kind on it. All
  * pictures are in one atlas under one material. Shade beyond the shadow map is one mesh of soft patches a tile. Nothing here
- * decides where a tree stands or when it is bare.
+ * decides where a tree stands, since when, or when it is bare.
  */
 type Track = <T extends { dispose: () => void }>(item: T) => T;
 const STATES: readonly LeafState[] = ['leaf', 'autumn', 'bare'];
@@ -186,8 +187,8 @@ function whiteRail(plot: PlantedPlot, ground: (x: number, z: number) => number):
 }
 
 interface ShadeSource {
-  /** Its patch for a sun, null when it throws none. */
-  patch(sun: SunDirection): ShadePatch | null;
+  /** Its patch for a sun on a day of the year, null when it throws none. */
+  patch(sun: SunDirection, day: number): ShadePatch | null;
   /** How strong the patch is, 0 to 1, on a day of the year. */
   share(patch: ShadePatch, day: number): number;
   soft: boolean;
@@ -205,7 +206,7 @@ export interface Vegetation {
   /** Leaf, shade and season for this frame. `box` null: no shadow map, so every patch is drawn. */
   update(dayOfYear: number, sun: SunDirection, sunlight: number, box: ShadowBox | null): void;
   setSnow(tint: THREE.Color, amount: number): void;
-  /** For the checks: what is drawn as shade just now. */
+  /** For the checks: the plants that stand today, and what is drawn as shade just now. */
   stats(): { plants: number; patches: number; patchesDrawn: number; darkness: number };
 }
 
@@ -244,15 +245,17 @@ export function buildVegetation(opts: {
     return geo;
   };
   const seasonal: { mesh: THREE.InstancedMesh; kind: PlantKindId }[] = [];
+  /** Planted in the course of the year: shown from its day on. A piece holds plants of one day only. */
+  const dated: { mesh: THREE.InstancedMesh; plantedDay: number }[] = [];
   const bySite = new Map<string, Plant[]>();
   for (const p of plants) {
-    const key = `${p.site}/${p.kind}`;
+    const key = `${p.site}/${p.kind}${p.plantedDay === undefined ? '' : ` from day ${p.plantedDay}`}`;
     const list = bySite.get(key);
     if (list) list.push(p);
     else bySite.set(key, [p]);
   }
   for (const [key, list] of bySite) {
-    const { kind } = list[0];
+    const { kind, plantedDay } = list[0];
     const mesh = new THREE.InstancedMesh(card(kind, 'leaf'), cardMat, list.length);
     mesh.name = `plants ${key}`;
     list.forEach((p, i) => {
@@ -270,14 +273,16 @@ export function buildVegetation(opts: {
     group.add(mesh);
     if ((mesh.geometry.index!.count / 3) * list.length >= DRAW_RULES.instanceMinTriangles) throw new Error(`${mesh.name}: large enough to be cut into tiles, which would lose its seasons; split the site`);
     if (STATES.some((s) => pictureOf(kind, s) !== pictureOf(kind, 'leaf'))) seasonal.push({ mesh, kind });
+    if (plantedDay !== undefined) dated.push({ mesh, plantedDay });
   }
 
   // ---- guards and fences
   const guardGeo = track(guardGeometry());
-  for (const site of new Set(STREET_TREES.map((t) => t.site))) {
-    const trees = STREET_TREES.filter((t) => t.site === site);
+  const guardSets = new Map(STREET_TREES.map((t) => [`${t.site} from day ${t.plantedDay}`, t]));
+  for (const [key, { site, plantedDay }] of guardSets) {
+    const trees = STREET_TREES.filter((t) => t.site === site && t.plantedDay === plantedDay);
     const guards = new THREE.InstancedMesh(guardGeo, opts.whitePaint, trees.length);
-    guards.name = `tree guards ${site}`;
+    guards.name = `tree guards ${key}`;
     trees.forEach((t, i) => {
       const h = TREE_GUARD.baseHalf;
       dummy.position.set(t.x, Math.min(ground(t.x - h, t.z - h), ground(t.x + h, t.z - h), ground(t.x - h, t.z + h), ground(t.x + h, t.z + h)), t.z);
@@ -288,6 +293,7 @@ export function buildVegetation(opts: {
     guards.castShadow = true;
     guards.computeBoundingSphere();
     group.add(guards);
+    dated.push({ mesh: guards, plantedDay });
   }
   for (const plot of PLANTED_PLOTS) {
     const fence = plot.fence === 'white-rail' ? new THREE.Mesh(track(whiteRail(plot, ground)), opts.whitePaint) : buildWireFence(track, plotFencePosts(plot));
@@ -329,7 +335,7 @@ export function buildVegetation(opts: {
     tile.sources.push(source);
   };
   for (const p of plants)
-    addSource(p.x, p.z, { patch: (sun) => crownShade(p, sun), share: (patch, onDay) => patchShare(p, patch, leafState(p.kind, onDay)), soft: true, y: ground(p.x, p.z) });
+    addSource(p.x, p.z, { patch: (sun, onDay) => (stands(p, onDay) ? crownShade(p, sun) : null), share: (patch, onDay) => patchShare(p, patch, leafState(p.kind, onDay)), soft: true, y: ground(p.x, p.z) });
   for (const r of opts.roofs.flatMap(roofPieces))
     addSource(r.x, r.z, { patch: (sun) => verandahShade(r, sun), share: () => 1, soft: false, y: ground(r.x + r.outX, r.z + r.outZ) });
   for (const [key, tile] of tiles) {
@@ -362,7 +368,7 @@ export function buildVegetation(opts: {
 
   const lay = (tile: ShadeTile, sun: SunDirection) => {
     const { position, color } = tile.mesh.geometry.attributes as Record<string, THREE.BufferAttribute>;
-    tile.patches = tile.sources.map((s) => s.patch(sun));
+    tile.patches = tile.sources.map((s) => s.patch(sun, day));
     tile.patches.forEach((patch, i) => {
       if (!patch) return;
       const { soft, share } = tile.sources[i];
@@ -401,6 +407,7 @@ export function buildVegetation(opts: {
       if (dayOfYear !== day) {
         day = dayOfYear;
         for (const { mesh, kind } of seasonal) mesh.geometry = card(kind, leafState(kind, day));
+        for (const { mesh, plantedDay } of dated) mesh.visible = stands({ plantedDay }, day);
         laidFor.set(0, 0, 0); // every patch again, now or when shade next shows
       }
       const darkness = shadeStrength(sun, sunlight);
@@ -428,7 +435,7 @@ export function buildVegetation(opts: {
       snow.value = amount;
     },
     stats: () => ({
-      plants: plants.length,
+      plants: plants.filter((p) => stands(p, day)).length,
       patches: list.reduce((n, t) => n + t.sources.length, 0),
       patchesDrawn: shade.visible ? [...chosen.values()].reduce((a, n) => a + n, 0) : 0,
       darkness: shadeMat.opacity,

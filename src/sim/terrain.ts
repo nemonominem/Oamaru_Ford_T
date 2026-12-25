@@ -328,11 +328,13 @@ export interface StaticPropCollider {
   z: number;
   radius: number;
   label?: string;
+  /** Solid only from this day of 1914 on (stands(), vegetation.ts). Left out: all year. */
+  plantedDay?: number;
 }
 
 export const STATIC_PROP_COLLIDERS: readonly StaticPropCollider[] = [
   // Tree guard: four battens on a 0.74 m square, so 0.53 m to its corners (C-123: was 0.44, corners stuck out).
-  ...TREE_GUARD_COORDS.map(([x, z]) => ({ x, z, radius: TREE_GUARD.radius, label: 'Tree guard' })),
+  ...STREET_TREES.map(({ x, z, plantedDay }) => ({ x, z, plantedDay, radius: TREE_GUARD.radius, label: 'Tree guard' })),
   ...TELEGRAPH_POLE_SPECS.map(([x, z]) => ({ x, z, radius: 0.22, label: 'Telegraph pole' })),
   ...WHARF_MOORING_BOLLARDS.map(([x, z]) => ({ x, z, radius: 0.26, label: 'Mooring bollard' })),
   // Further posts (gas lamps, verandah posts, notice posts) are read from the built world: propColliders.ts.

@@ -64,7 +64,7 @@ Street and passenger lines never name a place, surface, animal, or object that m
 
 ### Farm Collies & Flank Chases (`oamaruTraffic.ts`, `audio.ts`)
 - Collies along Cape Wanbrow paddocks and farm edges erupt into barking when the car passes briskly, horns sound, or `kiwiGrudgeActive` is active; designated chaser dogs gallop alongside the Model T's rear flanks (`flankSign = ±1`) matching speed up to `9.4 m/s`.
-- **Bibi and Teddy** (U-073), the author's own dogs, live on the grass by the villas on the Cape Wanbrow road: they walk a few steps, stand a while, walk on, and stop to bark when the car comes by. They never chase it. Teddy has the rounder, curlier head; Bibi is slimmer with apricot ears. Places and habits in `streetDogs.ts`.
+- **Bibi and Teddy** (U-073), the author's own dogs, live on the grass by the villas on the Cape Wanbrow road: they walk a few steps, stand a while, walk on, and stop to bark when the car comes by. They never chase it. On a seat of the car they sit upright, look about from side to side and thump the cushion with the tail now and then. Teddy has the rounder, curlier head; Bibi is slimmer with apricot ears. Places and habits in `streetDogs.ts`.
 
 ### Merino Flock Contagion (`oamaruTraffic.ts`)
 - Approaching sheep fast, driving on paddock grass, or honking spooks nearby ewes (`panicTimer`), which **propagates by flock contagion** across sheep within `12m` so the whole mob bounds uphill together.
@@ -138,7 +138,7 @@ Street and passenger lines never name a place, surface, animal, or object that m
 - **Cinema Director Cuts (`Orbit` / `4`)**: `createCinemaDirector` cycles roadside passes, balcony overlooks, pedestrian eye-level angles, rolling quarter-rear tracking, and rival-passenger shots, ray-testing against building colliders so Whitestone walls never block the car.
 - **Restrained Outdoor Light (No Town-Wide Bloom)**: Outdoor sky-dome + PMREM reflections, height-layered harbour fog, and a car-following `2048²` shadow box. Never add town-wide bloom or heavy motion blur.
 - **Lived-In Surfaces (No Overclean Facades)**: Preserve mortar texture, soot streaks, damp plinths, open shopfront doors, raised-sash windows, and generic 1914 period wall bills (`WOOL SALE`, `AUCTION`, `PUBLIC NOTICE`, `TO LET`, `LOST DOG`).
-- **Living Sea, Grass, Trees & Painted Flowers**: Keep animated South Pacific harbour swells/Fresnel (`waterSurface.ts`), blended tussock/gravel/mud ground (`textures.ts`), trees and shrubs from the foliage atlas (`vegetation.ts`: young planes in white guards in Thames Street only, bare in winter; a planted plot on the Cape; native shrubs at Itchen Street; *Cordyline* cabbage palms and macrocarpa belts), and hand-painted folk-style flowers.
+- **Living Sea, Grass, Trees & Painted Flowers**: Keep animated South Pacific harbour swells/Fresnel (`waterSurface.ts`), blended tussock/gravel/mud ground (`textures.ts`), trees and shrubs from the foliage atlas (`vegetation.ts`: young planes in white guards in Thames Street only, from 27 June 1914 on, bare until October; a planted plot on the Cape; native shrubs at Itchen Street; *Cordyline* cabbage palms and macrocarpa belts), and hand-painted folk-style flowers.
 - **Natural Accented Voices (Nothing Mechanical)**: Prioritize natural/neural `en-NZ`, `en-AU`, `en-GB`, `en-SC` voices, filter out mechanical/novelty voices, and never feed literal stage directions like `(Translation: ...)` to speech synthesis.
 
 ### Road dust and chimney smoke (C-120, C-113, 24 Dec 2026)

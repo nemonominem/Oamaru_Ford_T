@@ -64,8 +64,10 @@ for (const player of ['racer', 'rammer'])
   test(`C-026 and C-098: a race through the level crossings with trains running, player ${player}`, async () => {
     const runs = [];
     for (const seed of [1914, 7]) {
-      const today = await raceStart(() => null, player, seed, 200, true);
-      const r = await raceStart(createRapierWorld, player, seed, 200, true);
+      // These runs go down Thames Street: the rammer once on a day in July, with the tree guards there (H-068), the others in February.
+      const day = player === 'rammer' && seed === 1914 ? 205 : 45;
+      const today = await raceStart(() => null, player, seed, 200, true, day);
+      const r = await raceStart(createRapierWorld, player, seed, 200, true, day);
       for (const [name, q] of [['builtin', today], ['rapier', r]])
         console.log(`${line(name, q)}; train: touches ${q.trainTouches}, car in it ${q.insideTrain.toFixed(4)}, queue hits ${q.queueHits}, a vehicle in it ${q.rivalInTrain.toFixed(3)} for ${q.ranOver.toFixed(1)} s (${q.rivalInTrainWhat})`);
       runs.push([today, r]);

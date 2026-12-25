@@ -1,0 +1,165 @@
+# HISTORY_INDEX.md - Topic index of the historical findings
+
+> Generated from HISTORY.md and APPLICATIONS.md by `python3 tools/build_history_sources.py`. Never edit by hand.
+
+93 findings. Look one up by its H id in HISTORY.md for the facts and the sources, or in HISTORY_SOURCES.json for the links. The last column names what the game does with a finding (APPLICATIONS.md); a dash means that nothing is recorded there yet. Only a verified finding may be shown as fact.
+
+## Kept for later
+
+Ideas that rest on a finding and are not built.
+
+| ID | Findings | Idea |
+|---|---|---|
+| A-040 | H-093 | Searle's as a motor garage and hire office with its painted window; a Commer lorry in the traffic. Check first where he was in 1914 |
+| A-041 | H-094 | A conductor with peaked cap and cash bag who calls the stops. The real one dates from 1916, so in 1914 it would be a licence for Gilles to approve |
+| A-042 | H-095 | A clever local mechanic as a character or an errand. The petrol-tin submarine dates from April 1915 and the Waitaki River, so in 1914 or in the harbour it would be a licence for Gilles to approve |
+| A-043 | H-096, H-098 | An open motor lorry with benches on a picnic outing; talk of motor against horse drag at the same price; bus and lorry fares in passengers' lines |
+| A-044 | H-097 | A Ford delivery van as another vehicle or in the traffic. Never a Ford TT truck |
+
+## 1. Town plan and streets
+
+| Topic | ID | Finding | Status | In the game |
+|---|---|---|---|---|
+| Monuments | H-038 | South African War (Troopers') Memorial in the middle of Thames Street | verified | A-025 Adopt |
+| Streets | H-048 | Thames Street Bridge over Oamaru Creek | verified | A-031 Adapt |
+| Streets | H-049 | Width of Thames Street in 1914 | verified (two chains, about 40 m) | A-031 Adapt |
+| Streets | H-050 | Which streets were busy after 1900 | verified | A-032 Adapt |
+| Survey | H-047 | Origin of the town plan | verified | - |
+
+## 2. Harbour
+
+| Topic | ID | Finding | Status | In the game |
+|---|---|---|---|---|
+| Harbour events | H-061 | Oamaru regatta, Easter Saturday 11 Apr 1914 | verified | - |
+| Harbour signals | H-045 | Structures on Cape Wanbrow by 1914 | verified (signal hut c.1900); unverified (lookout, shelter, lighthouse) | A-028 Adapt |
+| Railway | H-005 | Industrial breakwater tramway completed by June 1872 | verified | A-016 Adopt |
+| Railway | H-006 | By 1914 the breakwater line was integrated into regular harbour sidings | partly verified (see H-018) | A-016 Adopt |
+| Railway | H-018 | Breakwater and harbour lines in 1914 | verified (in part) | A-016 Adopt |
+| Shipping | H-046 | A steamer named Oamaru (s.s. Oamaru) traded to Oamaru in 1914 | unverified (no evidence) | A-029 Reject |
+| Shipping | H-059 | Port traffic at Oamaru in 1914 | verified | - |
+| Shipping | H-060 | Overseas frozen-meat steamers from May 1914 | verified | - |
+| Wharves | H-073 | How Sumpter Wharf met the quay and Harbour Street in 1914 | verified (drays and rail on the wharves, rails on Sumpter and Holmes wharves); unverified (exact join) | - |
+
+## 3. Railway and tramways
+
+| Topic | ID | Finding | Status | In the game |
+|---|---|---|---|---|
+| Locomotives | H-019 | Locomotives on Oamaru's railway in 1914 | verified (classes); unverified (specific engines) | A-020 Adapt |
+| Locomotives | H-080 | The NZR F class 0-6-0 saddle tank as a shunter, and at Oamaru harbour | verified (class, dimensions, Oamaru from 1930); unverified (Oamaru in 1914, livery in 1914) | A-020 Adapt |
+| Railway | H-004 | Railway served the town and harbour; replacement station on Humber Street opened October 1900 | verified | A-015 Adopt |
+| Railway | H-007 | NZR gauge was 3 ft 6 in (1067 mm) | verified | A-017 Adopt |
+| Railway | H-008 | Lines ran down Humber Street, Harbour Street and along the waterfront to the wharves | verified (in part) | A-018 Reject |
+| Railway | H-014 | The Main South Line crossed lower Thames Street on the level, at the Itchen Street corner, in 1911 | verified | A-019 Adopt |
+| Railway | H-015 | Station layout in 1914 | verified | A-015 Adopt |
+| Railway | H-016 | A railway bridge crossed Oamaru Creek near Thames Street | verified | A-019 Adopt |
+| Railway | H-017 | A road overbridge carried a street over the railway in 1914 Oamaru | unverified (no evidence) | A-018 Reject |
+| Railway | H-020 | Branch lines near Oamaru in 1914 | verified | A-020 Adapt |
+| Railway | H-037 | Train movements at Oamaru station on a weekday around 1914 | unverified (pattern from 1889-1892 and 1916 tables, medium confidence; exact 1914 table not yet found) | A-023 Adapt, A-027 Adapt |
+| Railway | H-081 | NZR L class four-wheel high-side wagon | verified | A-020 Adapt |
+| Railway | H-082 | Goods carried by rail at Oamaru around 1914: wool, grain, frozen meat | verified (in part) | A-020 Adapt |
+| Trams | H-001 | Oamaru had an urban passenger tramway in 1914 | refuted | A-013 Reject |
+| Trams | H-002 | Electric trams elsewhere in NZ by 1914 used overhead trolley wires | verified | A-013 Reject |
+
+## 4. Civic and commercial buildings
+
+| Topic | ID | Finding | Status | In the game |
+|---|---|---|---|---|
+| Banks | H-012 | The Colonial Bank still traded in Oamaru in 1914 | refuted | A-022 Adopt |
+| Banks | H-013 | The National Bank traded from the former Bank of Otago building on Thames Street | verified | A-022 Adopt |
+| Churches | H-053 | St Luke's Anglican Church, Tees and Itchen Streets | verified | - |
+| Churches | H-054 | St Paul's Presbyterian Church, Coquet Street | verified | - |
+| Churches | H-055 | St Patrick's Catholic church (now Basilica) in 1914 | verified (secondary) | - |
+| Clock | H-052 | Post Office clock and bells | verified (1903 design: quarters chimed on four bells, hour struck on a large bell, dials gas-lit at night; quarters still chimed through the night in Feb 1915); inferred (the same in 1914, between the two dates); unverified (after 1.30 a.m., tune of the quarters) | - |
+| Gardens | H-056 | Oamaru Public Gardens and band rotunda | verified | - |
+| Hotels | H-044 | Star and Garter Hotel, Itchen Street, in 1914 | verified | A-030 Adopt |
+| Lighting | H-064 | Lamplighter and gas lamps in 1914 | verified | - |
+| Lighting | H-071 | Whether the Post Office clock dials were lit at night in 1914 | unverified (no source found) | - |
+| People | H-063 | Named public figures in Oamaru in 1914 | verified | - |
+| Shops | H-062 | Businesses advertising a Thames Street address in 1914 | verified | - |
+
+## 5. Lighting and night
+
+| Topic | ID | Finding | Status | In the game |
+|---|---|---|---|---|
+| Churches and bells | H-052 | Which churches stood in or near the game area (Harbour, Tyne, Itchen, Thames, Severn Streets) in 1914, where, and with what towers or spires; whether any church rang bells for services, and when | unverified (to research for C-107) | - |
+| Electricity | H-003 | Oamaru municipal electricity (street lighting, power lines) operating in 1914 | refuted | A-014 Adopt |
+| Lighting | H-009 | Oamaru streets were gas-lit in 1914 | verified | A-014 Adopt |
+| Lighting | H-033 | Private electric lighting before the 1918 municipal scheme | verified (one building) | A-012 Adopt, A-014 Adopt |
+| Time standard | H-051 | 1914 New Zealand Mean Time (GMT+11:30) and Oamaru solar noon | verified | - |
+
+## 6. Industry and edges
+
+| Topic | ID | Finding | Status | In the game |
+|---|---|---|---|---|
+| Brewery | H-011 | A brewery operated in Oamaru in 1914 | verified | A-021 Adopt, A-036 Adapt |
+| Countryside | H-057 | Gorse and hawthorn hedges on farm boundaries | verified (general NZ and Otago; Oamaru district unverified) | A-038 Adapt |
+| Countryside | H-058 | Whitestone quarries and North Otago exports | verified (secondary) | - |
+| Countryside | H-065 | Stock sale days in North Otago, 1914 | verified | - |
+| Countryside | H-066 | Harvest timing, 1914 season | verified | - |
+| Industry | H-067 | Pukeuri freezing works, 1914 | verified | - |
+
+## 7. Materials, colour and weathering
+
+| Topic | ID | Finding | Status | In the game |
+|---|---|---|---|---|
+| Building | H-070 | Connell and Clowes' Store, 1 Tyne St at Harbour St | verified | - |
+| Colour | H-031 | Colours of North Otago buildings up to the Edwardian period | verified (heritage guidance) | A-010 Adopt |
+| Residential | H-085 | Forms of timber cottages and villas in Oamaru and New Zealand, 1860s to 1914 | verified for the forms (heritage listings and building guidance); unverified for which kinds stood on which street of 1914 Oamaru | - |
+| Streetscape | H-039 | Thames Street fabric c.1910-1914 | verified | A-026 Adopt |
+| Streetscape | H-040 | Poles, lamps and trees in 1914 | verified | A-026 Adopt |
+
+## 8. People and street life
+
+| Topic | ID | Finding | Status | In the game |
+|---|---|---|---|---|
+| Events | H-069 | Entertainments and outings in 1914 | verified | - |
+| Street life | H-026 | Saturday night in Oamaru | verified | A-007 Adopt, A-027 Adapt |
+| Street life | H-027 | Bands playing in Thames Street in the evening | verified (practice); date unverified | A-007 Adopt |
+| Street life | H-028 | Weekly half-holiday | verified | A-007 Adopt |
+| Street life | H-029 | Sounds, smells and surfaces of NZ town streets | verified (general NZ) | A-009 Adopt, A-011 Adopt |
+| Street life | H-030 | Traffic mix in 1914 South Island towns | verified (Christchurch, Invercargill) | A-008 Adopt |
+| Street life | H-032 | Night-soil carts and sly grog in 1914 no-licence towns | verified (Invercargill) | A-009 Adopt |
+| Street life | H-036 | Dust, manure and street cleaning | verified | A-011 Adopt |
+| Streetscape | H-068 | Plane trees in Thames Street by 1914 | verified; the month of planting verified (June 1914) | A-038 Adapt |
+| Streetscape | H-086 | What goods stood on footpaths and fell in the road in a New Zealand country town in 1914 | verified for the packing and for what bylaws named (none of the sources is Oamaru's); unverified for where in Oamaru | - |
+| Streetscape | H-088 | Trees planted on Cape Wanbrow on Arbor Days, 1892 to 1896 | verified for the planting; unverified for the plots' places and for what stood in 1914 | A-038 Adapt |
+| Streetscape | H-089 | The borough's older plantations, 1891 | verified that they existed; unverified where | A-038 Adapt |
+| Streetscape | H-090 | The bank below Itchen Street, planted by August 1910 | verified | A-038 Adapt |
+| Streetscape | H-091 | Trees elsewhere in the town by 1914 | verified for the Public Gardens and for later street planting; not found for other streets | A-038 Adapt |
+| Traffic | H-041 | Traffic mix in the main streets 1910-1913 | verified (photographic) | A-026 Adopt |
+| War | H-042 | Declaration of war reaches Oamaru, Wed 5 Aug 1914 | verified | A-027 Adapt |
+| War | H-043 | Troop-train send-off, Mon 17 Aug 1914 | verified (departure time unverified) | A-027 Adapt |
+
+## 9. Vehicles and the Ford T
+
+| Topic | ID | Finding | Status | In the game |
+|---|---|---|---|---|
+| Ford T | H-024 | 1914 Model T performance and controls | verified | A-003 Deferred |
+| Ford T | H-025 | Ford factory racing and speed parts in 1914 | verified (factory); unverified (parts) | A-024 Adopt |
+| Ford T | H-034 | Model T cooling | verified | A-005 Adopt |
+| Ford T | H-035 | Gravity-fed fuel | verified | A-006 Adopt |
+| Ford T | H-072 | 1914 Model T steering wheel | verified | - |
+| Ford T | H-083 | 1914 Model T lamps, script and running boards | verified (US spec); inferred (tail lamp on the driver's side); unverified (a Canadian car's lettering) | - |
+| Ford T | H-097 | Ford commercial vehicles about 1914 | verified (vans on the Model T chassis on sale in Ashburton in Feb 1914); refuted (a Ford Model TT truck in 1914: it dates from 27 July 1917) | A-044 Available |
+| Horse vehicles | H-084 | What a milk cart, a baker's cart, a carrier's dray and a brewer's dray looked like | verified for the types (NZ baker's cart, NZ brewer's drays, NZ tip dray, NZ cart with milk cans); inferred (that the low-floored milk float was in use in NZ, from English examples); unverified (any particular Oamaru cart, its colours and lettering in 1914) | A-036 Adapt, A-037 Adapt |
+| Lorries | H-098 | A Commer chassis took exchangeable lorry, van, wagonette and bus bodies | verified (British maker, 1908); unverified (one with a passenger body in Oamaru) | A-043 Available |
+| Motor buses | H-092 | A small motor bus ran a town service in Oamaru about 1914 | partly verified (the vehicle, the town, the stops and the fares: photograph); unverified (the year: the record's description says "about 1914", its date field "post 1915"; the make) | A-039 Adapt |
+| Motor buses | H-094 | By late 1916 Oamaru had a large closed motor bus with a woman as conductor | verified (after the game's year) | A-041 Available |
+| Motor buses | H-096 | Motor lorries, char-a-bancs and buses carried passengers in New Zealand in 1913-1915 | verified (the places named); unverified (a passenger lorry or char-a-banc in Oamaru) | A-043 Available |
+| Motor trade | H-093 | Walter E. Searle, motor importer of Oamaru, was the New Zealand agent for Commer lorries in 1914 and let cars for hire | verified (the agency in Nov 1914; hire cars in Feb 1912; the garage at the corner of Thames and Ribble Streets about 1916); unverified (that he was at that corner in 1914) | A-040 Available |
+| Motor trade | H-095 | F. R. Dennison of Oamaru built a motor bus there in 1906 | verified (1906 and 1915); unverified (what he built or repaired in 1914) | A-042 Available |
+| Street life | H-087 | How carters dressed, sat and held the reins about 1914 | partly verified (a float's high front carried the reins and its low back let the man step off; how reins are held; what working men wore); inferred (each trade's own dress, from general working dress); unverified (any Oamaru carter: no photograph with a legible driver was seen) | A-037 Adapt |
+
+## 10. Motor competition and law
+
+| Topic | ID | Finding | Status | In the game |
+|---|---|---|---|---|
+| Law | H-022 | Racing on public streets in 1914 | refuted (illegal) | A-001 Licence, A-004 Adopt |
+| Racing | H-021 | How motor competition was run in NZ around 1914 | verified | A-001 Licence, A-002 Adopt |
+| Racing | H-023 | Motor events in North Otago | verified (in part) | A-001 Licence, A-002 Adopt |
+
+## 11. Licensing and humour (dry town)
+
+| Topic | ID | Finding | Status | In the game |
+|---|---|---|---|---|
+| Licensing | H-010 | Oamaru was a no-licence (dry) district in 1914 | verified | A-021 Adopt, A-026 Adopt |

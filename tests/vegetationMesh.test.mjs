@@ -67,17 +67,37 @@ test('the season is right at once, after a night and after a jump of the calenda
   const planes = veg.group.children.find((m) => m.name.startsWith('plants thames-south/'));
   const leaf = cardGeometry('young-plane', 'leaf').attributes.uv.array;
   const showsLeaf = () => planes.geometry.attributes.uv.array.every((x, i) => Math.abs(x - leaf[i]) < 1e-6);
-  veg.update(45, sunAt(45, 13), 1, null);
+  veg.update(330, sunAt(330, 13), 1, null);
   assert.ok(showsLeaf());
   const summer = veg.stats();
   assert.ok(summer.patchesDrawn >= summer.plants, `${summer.patchesDrawn} patches for ${summer.plants} plants`);
   assert.equal(summer.darkness, v.SHADE.darkness);
-  veg.update(173, { x: 0, y: -1, z: 0 }, 1, null); // midnight: no shade, but the leaves are off
+  veg.update(190, { x: 0, y: -1, z: 0 }, 1, null); // midnight: no shade, but the leaves are off
   assert.ok(!showsLeaf());
   assert.equal(veg.stats().patchesDrawn, 0);
   // The sun comes back to the very place it was laid for in summer: the patches must still be those of bare trees.
-  veg.update(173, sunAt(45, 13), 1, null);
+  veg.update(190, sunAt(330, 13), 1, null);
   assert.ok(drawn(veg).some((p) => p.strong > 0 && p.strong < 0.3), 'bare trees throw a thin shade');
+});
+
+test('before the day they are planted the street trees, their guards and their shade are not there (H-068)', () => {
+  const veg = build();
+  const inThames = veg.group.children.filter((m) => /^(plants|tree guards) thames-/.test(m.name));
+  assert.equal(inThames.filter((m) => m.name.startsWith('tree guards')).reduce((n, m) => n + m.count, 0), v.STREET_TREES.length);
+  assert.equal(inThames.length, 6, 'three stretches, trees and guards');
+  const others = veg.group.children.filter((m) => !inThames.includes(m));
+  const sun = sunAt(178, 12);
+  const look = (day) => {
+    veg.update(day, sun, 1, null);
+    assert.ok(others.every((m) => m.visible), `day ${day}: the rest stays`);
+    return { shown: inThames.filter((m) => m.visible).length, ...veg.stats() };
+  };
+  const [before, after, back] = [177, 178, 45].map(look);
+  assert.equal(before.shown, 0);
+  assert.equal(after.shown, 6);
+  assert.equal(after.plants - before.plants, v.STREET_TREES.length);
+  assert.equal(after.patchesDrawn - before.patchesDrawn, v.STREET_TREES.length, 'one patch of shade for each tree');
+  assert.deepEqual([back.shown, back.plants, back.patchesDrawn], [0, before.plants, before.patchesDrawn], 'and back again');
 });
 
 test('no patch lies in the shadow map, and what the edge cuts is cut within half a piece', () => {

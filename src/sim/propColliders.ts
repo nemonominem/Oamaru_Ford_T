@@ -9,11 +9,15 @@
 //    later become solid without anyone having to remember to list them. Before this, a post was
 //    solid only if someone had copied its coordinates into terrain.ts, and most had not.
 //
+// A collider with a planting day (the tree guards, H-068) is solid from that day on. stepVehiclePhysics() says what day it is,
+// so the car, the traffic and the tests all go by the date of the game; until it has, everything stands.
+//
 // Physics asks for the colliders near the car through a 4 m grid, so a few thousand posts cost
 // the same per step as the old fixed list.
 
 import * as THREE from 'three';
 import { ROAD_OBSTRUCTIONS, STATIC_PROP_COLLIDERS, type StaticPropCollider } from './terrain';
+import { stands } from './vegetation';
 
 export interface PropCollider extends StaticPropCollider {
   label?: string;
@@ -22,6 +26,8 @@ export interface PropCollider extends StaticPropCollider {
 const CELL_M = 4;
 const grid = new Map<string, PropCollider[]>();
 const all: PropCollider[] = [];
+let today = Infinity;
+let standing: PropCollider[] | null = null;
 const EMPTY: PropCollider[] = [];
 
 function cellKey(cx: number, cz: number): string {
@@ -30,6 +36,7 @@ function cellKey(cx: number, cz: number): string {
 
 function insert(c: PropCollider): void {
   all.push(c);
+  standing = null;
   const minX = Math.floor((c.x - c.radius) / CELL_M);
   const maxX = Math.floor((c.x + c.radius) / CELL_M);
   const minZ = Math.floor((c.z - c.radius) / CELL_M);
@@ -70,7 +77,7 @@ export function getStaticPropCollidersNear(x: number, z: number, reachM = 2.2): 
       const list = grid.get(cellKey(gx, gz)) ?? EMPTY;
       for (let i = 0; i < list.length; i++) {
         const c = list[i];
-        if (_seen.has(c)) continue;
+        if (_seen.has(c) || !stands(c, today)) continue;
         _seen.add(c);
         _near.push(c);
       }
@@ -79,17 +86,32 @@ export function getStaticPropCollidersNear(x: number, z: number, reachM = 2.2): 
   return _near;
 }
 
-/** All colliders, declared first, then derived (QA and tests). */
+/** All colliders whatever the day, declared first, then derived (QA and tests). */
 export function getAllPropColliders(): readonly PropCollider[] {
   return all;
 }
 
-/** True when an existing collider already covers a circle (so a post inside a tree guard adds nothing). */
+/** The day of 1914 (1 to 365) it is in the game. Returns what stands from now on and did not before. */
+export function setPropDay(dayOfYear: number): readonly PropCollider[] {
+  if (dayOfYear === today) return EMPTY;
+  const added = all.filter((c) => stands(c, dayOfYear) && !stands(c, today));
+  if (added.length > 0 || all.some((c) => stands(c, today) && !stands(c, dayOfYear))) standing = null;
+  today = dayOfYear;
+  return added;
+}
+
+/** The colliders that stand today. The same array until one is added or a day changes what stands. */
+export function getStandingPropColliders(): readonly PropCollider[] {
+  standing ??= all.filter((c) => stands(c, today));
+  return standing;
+}
+
+/** True when an existing collider covers a circle all year, so that a post inside it adds nothing. */
 function covered(x: number, z: number, r: number): boolean {
   const list = getStaticPropCollidersNear(x, z, r + 0.5);
   for (let i = 0; i < list.length; i++) {
     const c = list[i];
-    if (Math.hypot(c.x - x, c.z - z) + r <= c.radius + 0.03) return true;
+    if (c.plantedDay === undefined && Math.hypot(c.x - x, c.z - z) + r <= c.radius + 0.03) return true;
   }
   return false;
 }
@@ -98,6 +120,7 @@ function covered(x: number, z: number, r: number): boolean {
 export function clearDerivedPropColliders(): void {
   const keep = all.slice(0, declaredCount);
   all.length = 0;
+  standing = null;
   grid.clear();
   for (const c of keep) insert(c);
 }
