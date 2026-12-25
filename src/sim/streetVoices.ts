@@ -249,6 +249,14 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
       role: 'Gentleman',
       text: 'Pray keep the rear wheels behind the front ones, sir—this is motoring, not skating!',
     },
+    {
+      role: 'Lady',
+      text: 'Mercy me! That motorcar’s tail swung out wide enough to sweep my parasol!',
+    },
+    {
+      role: 'Newsboy',
+      text: 'Cor! That motorcar’s tail swung so wide I nearly lost my stack of papers!',
+    },
   ],
   offroad: [
     {
@@ -279,6 +287,14 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
       role: 'Constable',
       text: 'Kindly return to the formed road, sir! Motorcars are not intended for cross-country excursions!',
     },
+    {
+      role: 'Dockworker',
+      text: 'Steady on, driver! Mind that soft mud—you’ll be hauling those tyres out with a rope!',
+    },
+    {
+      role: 'Constable',
+      text: 'Kindly steer off that grass verge, sir—my boots are not here to push you out of the mud!',
+    },
   ],
   hornSpam: [
     {
@@ -308,6 +324,14 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     {
       role: 'Gentleman',
       text: 'A single toot warns the street, sir—a continuous recital is merely bad manners!',
+    },
+    {
+      role: 'Lady',
+      text: 'Good heavens, driver—that endless honking is setting my hatpins vibrating!',
+    },
+    {
+      role: 'Gentleman',
+      text: 'Pray spare the brass reed, sir—nobody here requires a fanfare to step aside!',
     },
   ],
   livestock: [
