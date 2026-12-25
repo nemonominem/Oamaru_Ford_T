@@ -4,6 +4,7 @@ import { KiwiDriverRig, createCharacterPool } from './characterModels';
 import { loadModel, type LoadedModel } from './assetModels';
 import { seatFigure } from './carSeats';
 import { adoptSkinnedDriver, splitHead } from './driverRig';
+import { settleShape } from './seatedShape';
 import { attachSkinnedFigure, type SkinnedFigure } from './skinnedFigure';
 import { DRAW_RULES } from './render/drawBudget';
 import { createRiderTiers, type RiderTiers } from './render/riderTiers';
@@ -44,7 +45,7 @@ export interface ModelTRig {
   driverRig: KiwiDriverRig;
   arthurDriverRig: KiwiDriverRig;
   /** Swap a driver for its skinned Blender model (done automatically when the GLB loads; tests call it). */
-  adoptDriverModel: (who: 'player' | 'arthur', model: { scene: THREE.Object3D }) => import('./driverRig').SkinnedDriver;
+  adoptDriverModel: (who: 'player' | 'arthur', model: { scene: THREE.Object3D; animations?: THREE.AnimationClip[] }) => import('./driverRig').SkinnedDriver;
   /** What the people in the car look like from near and from far (render/riderTiers.ts). */
   riders: RiderTiers;
   pedals: {
@@ -934,7 +935,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
 
   // U-035 / C-095: swap both drivers for the skinned Blender figures (tools/assets/specs/driver-*.json) once the
   // GLBs have loaded; the primitive rigs above stay as the fallback (Node tests, offline, failed fetch).
-  const adoptDriverModel = (who: 'player' | 'arthur', model: { scene: THREE.Object3D }) => {
+  const adoptDriverModel = (who: 'player' | 'arthur', model: { scene: THREE.Object3D; animations?: THREE.AnimationClip[] }) => {
     const driver = adoptSkinnedDriver(
       who === 'player' ? driverRig : arthurDriverRig,
       model,
@@ -959,8 +960,10 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   // The player is the same man when Arthur drives and he sits beside him, and when he walks round to the wheel.
   let playerPassenger: { figure: SkinnedFigure; setHeadHidden: (hidden: boolean) => void } | null = null;
   const seatPlayerBesideArthur = (model: LoadedModel) => {
-    const figure = attachSkinnedFigure(playerPassengerRig, model, 'sitLap', seatFigure(PLAYER_MODEL.heightM, 'front'));
+    const figure = attachSkinnedFigure(playerPassengerRig, model, 'sitLap', { ...seatFigure(PLAYER_MODEL.heightM, 'front'), legReach: 0.5 });
+    settleShape(figure.root, true);
     playerPassengerRig.group.position.x = 0.2; // his coat is wider than the hand-built figure's: clear of the body side
+    playerPassengerRig.group.position.z = -0.31; // and his thighs are long: back against the seat, or his knees go into the dash
     const skins: THREE.SkinnedMesh[] = [];
     figure.root.traverse((o) => (o as THREE.SkinnedMesh).isSkinnedMesh && skins.push(o as THREE.SkinnedMesh));
     playerPassenger = { figure, setHeadHidden: splitHead(skins).setHeadHidden };
@@ -970,6 +973,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   let playerWalker: SkinnedFigure | null = null;
   const walkPlayerRoundTheCar = (model: LoadedModel) => {
     playerWalker = attachSkinnedFigure(handoverPlayerRig, model, 'walk', { offset: new THREE.Vector3(), scale: 1, layer: ['head'] });
+    settleShape(playerWalker.root, false);
     riders.add(playerWalker.root);
   };
   let occupantsAt = 0;

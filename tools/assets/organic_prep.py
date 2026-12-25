@@ -17,6 +17,8 @@ Options for a figure seen close up:
   --texture N      instead of 4 and 5, unwrap the reduced mesh and bake the base colour into one N x N JPEG: a printed
                    dress or a face needs more colour detail than one colour per vertex. The spec then says "texture": true.
   --detail Z:K:S   above Z (a fraction of the height) favour triangles by K and texture size by S, for a face.
+  --hands K:S:A    the same for the hands, and triangles by A for the sleeves; also measures the joints of the fingers on the
+                   raw mesh (tools/assets/organic_hands.py) and writes them beside the source as hands.json.
 The builder then scales, grounds, decimates to the asset budget, rigs and exports deterministically from it.
 """
 
@@ -37,6 +39,7 @@ from mathutils import Matrix, Vector
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import organic_hands
 import organic_retouch
 REPO = HERE.parent.parent
 
@@ -149,9 +152,10 @@ def retouch(obj, img, table):
     return z0, h
 
 
-def bake_texture(high, low, img, size: int, detail=None, finish=None, quality: int = 85):
+def bake_texture(high, low, img, size: int, enlarge=(), finish=None, quality: int = 85):
     """Unwrap `low` and bake the image of `high` onto it (Cycles, emission only). Returns the JPEG image.
-    `detail` = (z, scale): the unwrap sees everything above z enlarged, so a face gets that much more texture.
+    `enlarge` = [(inside(co) -> bool, origin, scale), ...]: the unwrap sees those parts enlarged, so a face or a hand gets that
+    much more texture.
     `finish(low, image)` may paint on the baked image before it is compressed."""
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
@@ -167,16 +171,16 @@ def bake_texture(high, low, img, size: int, detail=None, finish=None, quality: i
         low.data.uv_layers.remove(layer)
     low.data.uv_layers.new(name="UVMap")
     rest = [v.co.copy() for v in low.data.vertices]
-    if detail:
-        for v in low.data.vertices:
-            if v.co.z > detail[0]:
-                v.co = Vector((v.co.x, v.co.y, v.co.z - detail[0])) * detail[1] + Vector((0, 0, detail[0]))
+    for inside, origin, scale in enlarge:
+        for v, co in zip(low.data.vertices, rest):
+            if inside(co):
+                v.co = (co - origin) * scale + origin
     bpy.ops.object.select_all(action="DESELECT")
     low.select_set(True)
     bpy.context.view_layer.objects.active = low
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.003)
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.008)
     bpy.ops.object.mode_set(mode="OBJECT")
     for v, co in zip(low.data.vertices, rest):
         v.co = co
@@ -193,7 +197,7 @@ def bake_texture(high, low, img, size: int, detail=None, finish=None, quality: i
     high.select_set(True)
     height = max(v.co.z for v in low.data.vertices) - min(v.co.z for v in low.data.vertices)
     bpy.ops.object.bake(type="EMIT", use_selected_to_active=True, cage_extrusion=0.008 * height,
-                        max_ray_distance=0.02 * height, margin=6)
+                        max_ray_distance=0.02 * height, margin=16)
     if finish:
         finish(low, baked)
     out = Path(tempfile.mkdtemp()) / "baseColour.jpg"
@@ -221,6 +225,7 @@ def main():
     ap.add_argument("--retouch", default="", help="JSON table for organic_retouch.py")
     ap.add_argument("--texture", type=int, default=0, help="bake an N x N JPEG instead of corner colours")
     ap.add_argument("--detail", default="", help="Z:K:S = favour triangles by K and texture by S above height fraction Z")
+    ap.add_argument("--hands", default="", help="K:S:A = favour the hands' triangles by K and texture by S, the sleeves' triangles by A")
     a = ap.parse_args()
 
     raw = Path(a.raw)
@@ -271,15 +276,33 @@ def main():
         clean(obj)
 
     mod = obj.modifiers.new("dec", "DECIMATE")
-    level, texture_scale = 0.0, 1.0
+    regions, enlarge, hands = [], [], None  # regions: (inside(co), how much to favour its triangles)
     if a.detail:
-        z_from, factor, texture_scale = (float(t) for t in (a.detail + ":1").split(":")[:3])
+        z_from, factor, scale = (float(t) for t in (a.detail + ":1").split(":")[:3])
         zs = [v.co.z for v in obj.data.vertices]
         level = min(zs) + z_from * (max(zs) - min(zs))
+        face = lambda co: co.z > level
+        regions.append((face, factor))
+        enlarge.append((face, Vector((0, 0, level)), scale))
+    if a.hands:
+        factor, scale, sleeve = (float(t) for t in a.hands.split(":"))
+        assert high, "--hands needs --texture"
+        raw_edges = np.empty(len(high.data.edges) * 2, np.int32)
+        high.data.edges.foreach_get("vertices", raw_edges)
+        hands = organic_hands.measure(vertices(high).astype(float), raw_edges.reshape(-1, 2))
+        size = hands["height"]
+        for side in ("L", "R"):
+            wrist, d = Vector(hands[side]["wrist"]), Vector(hands[side]["d"])
+            hand = lambda co, wrist=wrist, d=d: (co - wrist).dot(d) > 0 and (co - wrist).length < 0.13 * size
+            arm = lambda co, wrist=wrist, d=d: (-0.28 * size < (co - wrist).dot(d) <= 0
+                                                and (co - wrist - d * (co - wrist).dot(d)).length < 0.055 * size)
+            regions += [(hand, factor), (arm, sleeve)]
+            enlarge.append((hand, wrist, scale))
+    if regions:
         # The modifier collapses where the weight is high first, and never where it is 0.
         ease = obj.vertex_groups.new(name="ease")
-        ease.add([i for i, z in enumerate(zs) if z <= level], 1.0, "REPLACE")
-        ease.add([i for i, z in enumerate(zs) if z > level], 1.0 / factor, "REPLACE")
+        for v in obj.data.vertices:
+            ease.add([v.index], 1.0 / next((k for inside, k in regions if inside(v.co)), 1.0), "REPLACE")
         mod.vertex_group, mod.vertex_group_factor = ease.name, 1.0
     mod.decimate_type = "COLLAPSE"
     mod.ratio = min(1.0, a.tris / max(1, sum(len(p.vertices) - 2 for p in obj.data.polygons)))
@@ -289,7 +312,7 @@ def main():
     obj.vertex_groups.clear()
 
     if a.texture:
-        bake_texture(high, obj, img, a.texture, (level, texture_scale) if a.detail else None,
+        bake_texture(high, obj, img, a.texture, enlarge,
                      (lambda low, image: paint_image(low, image, table["finish"], *frame)) if table and table.get("finish") else None)
     else:
         corner_colours(obj, px, w, h)
@@ -315,11 +338,13 @@ def main():
                 "triangles": raw_tris, "texture": [w, h]},
         "prep": {"forward": a.forward, "triangles": sum(len(p.vertices) - 2 for p in obj.data.polygons),
                  "blender": bpy.app.version_string,
-                 **({"texture": a.texture} if a.texture else {}), **({"detail": a.detail} if a.detail else {}),
+                 **({"texture": a.texture} if a.texture else {}), **({"detail": a.detail} if a.detail else {}), **({"hands": a.hands} if a.hands else {}),
                  **({"retouch": "retouch.json"} if table else {})},
         "source": {"file": "source.glb", "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()},
         "note": a.note,
     }
+    if hands:
+        (out_dir / "hands.json").write_text(json.dumps(hands, indent=2) + "\n")
     if table:
         (out_dir / "retouch.json").write_text(json.dumps(table, indent=2) + "\n")
     (out_dir / "source.json").write_text(json.dumps(meta, indent=2) + "\n")
