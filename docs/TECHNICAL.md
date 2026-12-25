@@ -204,6 +204,25 @@ cartDriver.ts     putDriverOn(cart, horse, people): stands the man in his place 
 
 **Presentation only.** Nothing here draws from `simRng` or moves a cart. Far men are posed less often, as in §4.3. **Pictures:** `tools/visual/cartershots.mjs`, four views of each man six moments of the ride and one after the horn.
 
+### 4.5 The other motorists and the cyclists (C-167, 25 Dec 2026)
+
+Street people too, with their hands and feet on something else. The vehicle says where, the row says who.
+
+```
+rivalCar.ts      RIVAL_CAR   -> CAR_CONTROLS      (seat, a place on the rim, pedals)       \
+safetyBicycle.ts BICYCLE     -> BICYCLE_CONTROLS  (saddle, grips, pedals, foot on the road) -> streetPeople.rider(id, controls)
+people/riding.ts RIDERS[id] (build, dress, posture, seed), POSTURES -> Rider               /
+people/seatedLimbs.ts  putFoot(), putHand(): shared with the carters of §4.4
+mountedRider.ts  putRiderOn(vehicle, id, controls, people): one step passes the wheel's or the cranks' angle
+```
+
+1. The drawing and the man read the same table, so a moved wheel or pedal takes his hand or foot with it.
+2. The wheel follows the turn of the road just covered (`wheelTurn()`), at most 43 degrees, as he does not let go. The cranks follow the metres covered (`totalDist`), not the clock: they stop with the bicycle, and a restored scene has them where they were.
+3. A cyclist below 0.45 m/s leans the bicycle 14 degrees to the left and puts that foot on the road; a shorter rider gets a lower saddle.
+4. A new motorist or cyclist is a row in `RIDERS`; a new vehicle brings its own `RiderControls`.
+
+Presentation only, as in §4.4. **Pictures:** `tools/visual/ridershots.mjs`. Held by `tests/riders.test.mjs`.
+
 ### 4.5 Trees and shade (U-069, 25 Dec 2026)
 
 ```
