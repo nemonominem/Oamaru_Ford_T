@@ -87,5 +87,20 @@
     "maxTriangles": 10700,
     "maxBytes": 530000,
     "lod": "single level for passengers (always within ~3 m of a camera); holds a standing and a seated skirt, drawn one at a time"
+  },
+  "figureCheck": {
+    "replaced": [
+      {
+        "part": "skirt, seat and stockings of the seated shape",
+        "bones": [
+          "hips",
+          "seat_",
+          "thigh_",
+          "knee_",
+          "shin_"
+        ],
+        "why": "U-076: modelled for sitting in builders/organic_skirt.py, because the standing skirt folds into shards at hip and knee"
+      }
+    ]
   }
 }

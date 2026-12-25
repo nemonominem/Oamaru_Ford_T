@@ -341,7 +341,7 @@ def reach(arm, side: str, wrist, elbow_towards, fingers, palm) -> dict:
 
 
 def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False, gestures: tuple = (),
-              lap: dict | None = None, hat: dict | None = None) -> None:
+              lap: dict | None = None, hat: dict | None = None, arms_out: float = 0.0) -> None:
     """The three clips every human figure shares (idle, walk, sit), in the figure skeleton's bone names.
     sy = height / 1.72. stride scales the walk's leg and arm swing (a 1914 ankle-length skirt allows short steps:
     organic specs set it). Used by this builder and by organic.py, so a generated figure moves like the others.
@@ -350,7 +350,8 @@ def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False, gest
     sitCheer = seated fists pumping in turn). The game picks the gesture; legs are fitted to the seat in game.
     lap: the arms of sitLap for a figure whose arms and lap are not the usual ones, in degrees for the left side: upperarm and
     forearm (raised, turned in), roll (palm down, spread along the sleeve) and hand (bent at the wrist).
-    hat: where sitHoldHat puts the right hand of a figure with a hat of its own (the arguments of reach())."""
+    hat: where sitHoldHat puts the right hand of a figure with a hat of its own (the arguments of reach()).
+    arms_out: degrees by which the arms hang further from the body in idle and walk, for a wide skirt."""
     X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
     D = rig.deg
 
@@ -363,7 +364,7 @@ def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False, gest
             "thigh_L": [(X, D(-24) * a * stride)], "thigh_R": [(X, D(24) * a * stride)],
             "shin_L": [(X, D(55) * knee_l * stride + D(4))], "shin_R": [(X, D(55) * knee_r * stride + D(4))],
             "foot_L": [(X, D(-10) * a * stride)], "foot_R": [(X, D(10) * a * stride)],
-            "upperarm_L": [(X, D(18) * a), (Z, D(5))], "upperarm_R": [(X, D(-18) * a), (Z, D(-5))],
+            "upperarm_L": [(X, D(18) * a), (Z, D(5 + arms_out))], "upperarm_R": [(X, D(-18) * a), (Z, D(-5 - arms_out))],
             "forearm_L": [(X, D(-14) + D(-8) * max(0, -a))], "forearm_R": [(X, D(-14) + D(-8) * max(0, a))],
             "spine": [(Y, D(4) * a)], "chest": [(Y, D(-7) * a), (X, D(3))],
             "head": [(Y, D(3) * a)],
@@ -375,7 +376,7 @@ def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False, gest
         pose = {
             "chest": [(X, D(1.5) * a)], "neck": [(X, D(-1) * a)],
             "head": [(Y, D(6) * math.sin(2 * math.pi * ph + 1.0))],
-            "upperarm_L": [(Z, D(3)), (X, D(2) * a)], "upperarm_R": [(Z, D(-3)), (X, D(2) * a)],
+            "upperarm_L": [(Z, D(3 + arms_out)), (X, D(2) * a)], "upperarm_R": [(Z, D(-3 - arms_out)), (X, D(2) * a)],
             "forearm_L": [(X, D(-12))], "forearm_R": [(X, D(-12))],
             "hips": [(Z, D(1.2) * a)],
         }

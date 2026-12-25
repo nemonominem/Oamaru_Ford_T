@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { loadGlb } from './loadGlb.mjs';
 
 const { SHEEP_SPOTS, RACE_EWE_LOOK, sheepPose, SHEEP_GALLOP_FROM_MPS } = await import('../src/sim/sheepFlock.ts');
 const { DRAW_RULES } = await import('../src/sim/render/drawBudget.ts');
@@ -13,11 +13,10 @@ const { createSheepFigures, gallopClip, prepareSheepModel, withoutRosette } = aw
 const { finish } = await import('../src/sim/render/slices.ts');
 const { withTraffic } = await import('./trafficHarness.mjs');
 
-const load = () =>
-  new Promise((resolve, reject) => {
-    const b = readFileSync(new URL('../public/models/passenger-sheep-1914.glb', import.meta.url));
-    new GLTFLoader().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '', (g) => resolve({ scene: g.scene, animations: g.animations }), reject);
-  });
+const load = async () => {
+  const { scene, animations } = await loadGlb('public/models/passenger-sheep-1914.glb');
+  return { scene, animations };
+};
 const skinOf = (scene) => {
   let mesh;
   scene.traverse((o) => { if (o.isSkinnedMesh) mesh = o; });
