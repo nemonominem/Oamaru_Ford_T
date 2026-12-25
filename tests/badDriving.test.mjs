@@ -78,11 +78,11 @@ test('U-061: the viewport takes its warning from classifyBadDriving', () => {
 });
 
 test('C-129: lines whose trigger is no object in sight name none', () => {
-  // `offroad` fires on dry grass as well as in mud; Baa-bara's `race_pressure` fires when the player leads late in the Race, with or
-  // without a cask or a rival near.
+  // `offroad` fires on dry grass as well as in mud; Baa-bara's `race_pressure` fires late in the Race whenever the
+  // player is among the first three, with or without a cask or a rival near: a line may warn of them, not say they are there.
   for (let i = 0; i < 20; i++) assert.doesNotMatch(pickScoldingLine('offroad', i).text, /\b(that|this|the|soft) mud\b/i);
   for (let i = 0; i < 20; i++) {
     const line = pickPassengerRideLine('sheep', 'race_pressure', i, { speedMps: 9, speedMph: 20 }, 'standard', 'race');
-    assert.doesNotMatch(line, /\b(that|those|just shed|burgundy)\b/i, line);
+    assert.doesNotMatch(line, /\b(that|those|just shed|burgundy|dodging)\b/i, line);
   }
 });

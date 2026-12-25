@@ -251,11 +251,11 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     },
     {
       role: 'Lady',
-      text: 'Mercy me! That motorcar’s tail swung out wide enough to sweep my parasol!',
+      text: 'Mercy me! That motorcar slid wide enough to sweep my parasol!',
     },
     {
       role: 'Newsboy',
-      text: 'Cor! That motorcar’s tail swung so wide I nearly lost my stack of papers!',
+      text: 'Cor! That motorcar slid so wide I nearly lost my stack of papers!',
     },
   ],
   offroad: [

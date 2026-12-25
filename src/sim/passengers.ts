@@ -591,7 +591,7 @@ function rideLineAt(
     if (event === 'speeding' && trialMode === 'race') {
       const raceSpeedLines = [
         'BAAA! Ears flapping in the slipstream—we’re faster than a border collie!',
-        'Maaa! Full brass throttle down the straight—even a galloping horse would not catch our wool!',
+        'Maaa! Full brass throttle, driver—even a galloping horse would not catch our wool!',
         'Baa-aa! Mind the breeze on my Merino curls—this petrol contraption is almost brisk!',
         'Baaa! Splendidly steady down the straight—every ewe at the rail will be green with envy!',
         'Maaa! Twenty horsepower of noisy brass, and still not a patch on a brisk paddock of clover!',
@@ -651,7 +651,7 @@ function rideLineAt(
       race_pressure: [
         'BAAA! Jock’s brewery dray sheds oak casks like fleece at shearing! Eyes on the road, driver!',
         'Maaa! Somebody back there wants our ribbon—give her full brass throttle and hold the line!',
-        'Baa-aa! Nothing says 1914 sportsmanship like dodging rolling oak casks with a sheep aboard!',
+        'Baa-aa! Nothing says good sportsmanship like racing with a sheep aboard!',
         'Baaa! Dodge any rolling export cask—no ewe should be bowled over before the finish!',
         'Maaa! Give any stray barrel a wide berth—splinters do nothing for prized wool!',
         'Baaa! I shall not have a rival’s radiator sniffing at my tail—kindly press on!',
