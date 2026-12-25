@@ -1,9 +1,11 @@
 // Skinned driver from the Blender pipeline (tools/assets/specs/driver-*.json) with runtime IK that keeps both
 // hands closed on the steering rim (U-035).
 //
-// The GLB carries one armature and two skinned meshes: "body" (torso, legs, head) and "arms" (sleeves and
-// hands). At attach the body is split by bone weight into what the cockpit eye sits inside (head, neck, hat, collar)
-// and the rest, so the driver sees his own chest, lap, legs and boots (U-064). Each hand is modelled closed round a bar of the rim's section; its non-deforming child bone
+// The GLB carries one armature. Gilles is one mesh, his own arms and fingers included (U-074: OwnArm below,
+// tools/assets/builders/organic_arms.py); Arthur is two, "body" and "arms" (sleeves and closed hands from code). At
+// attach the body is split by bone weight into what the cockpit eye sits inside (head, neck, hat, collar) and the rest,
+// so the driver sees his own chest, lap, legs and boots (U-064). Arthur's hands are modelled closed round a bar of the
+// rim's section; Gilles's are closed round it by the clip "grip", mixed in here. The non-deforming child bone
 // grip_L / grip_R sits at the centre of that bar with its +Y axis along the bar. Each frame:
 //   1. GripPlanner (gripPlanner.ts) says where on the rim each hand holds: it turns with the wheel, stays in a gap
 //      between spokes and on its own side, and re-grips (lift, move, close) when the wheel carries it too far;
@@ -19,6 +21,8 @@
 // that already holds it (the viewport, the seat audit) keeps working.
 import * as THREE from 'three';
 import { cloneFigure } from './figureClone';
+import { halfBones } from './halfBones';
+import { settleShape } from './seatedShape';
 import type { KiwiDriverRig } from './characterModels';
 import { RIM_RADIUS } from './steeringWheel';
 import { GripPlanner, REGRIP_LIFT, type Side } from './gripPlanner';
@@ -52,6 +56,12 @@ export const GRIP_TUNING = {
   lowRollFrom: (75 * Math.PI) / 180,
   lowRollTo: (112 * Math.PI) / 180,
   lowRoll: (15 * Math.PI) / 180,
+  /**
+   * The roll of a hand with its own finger bones (OwnArm), by the same rule but freer: it holds the bar aslant across the palm,
+   * so the wrist need not stand off the rim. High on the wheel the back of the hand comes over the rim, low down the palm
+   * lies against its outside. Chosen for the straightest wrist at each place: under 50 degrees anywhere in the band.
+   */
+  ownHand: { from: (62 * Math.PI) / 180, to: (112 * Math.PI) / 180, high: (20 * Math.PI) / 180, low: (-10 * Math.PI) / 180 },
   /**
    * Elbow pole in figure space as (outward, up, forward). A seated driver of the period holds his elbows out from
    * his sides and down, forearms rising to the rim (U-057, Gilles 18 Dec: "the elbows are all wrong, they
@@ -93,6 +103,9 @@ export const DRIVER_POSTURE = {
 export const GLANCE_DOWN = { share: 0.35, fullAt: 0.45 };
 
 /** Bones whose triangles the cockpit camera sits inside; everything else of the body stays visible to the driver. */
+/** How far the fingers open, of the whole way, at the top of a re-grip. */
+const REGRIP_OPENS = 0.6;
+
 const HEAD_BONES = ['head', 'neck'];
 /**
  * How a turn of the head is shared out, and the furthest it goes: about 50 degrees. All of it on neck and head swung the chin out over
@@ -114,10 +127,10 @@ const headShadowOnly = new THREE.MeshBasicMaterial({ colorWrite: false, depthWri
 // root.position.y with the suspension.
 const HIP_IN_CHASSIS = new THREE.Vector3(0.012, 0.79, -0.312);
 // Right body side panel (modelTGeometry.ts rightSide: inner face x -0.46, top y 0.99). The right elbow may come out
-// over it but its sleeve (radius about 5 cm) must stay above the top edge or inside the inner face.
+// over it but its sleeve (this radius; a generated dust coat's is wider) must stay above the top edge or inside the inner face.
 const SIDE_INNER_X = -0.46;
 const SIDE_TOP_Y = 0.99;
-const ELBOW_SLEEVE_CLEAR = 0.055;
+const ELBOW_SLEEVE_CLEAR = { modelled: 0.055, own: 0.072 };
 // Pedal tops (chassis): clutch -0.14, brake -0.32 in x; y 0.56, z 0.06 (modelTGeometry.ts).
 const PEDAL_LEFT = new THREE.Vector3(-0.14, 0.56, 0.06);
 const PEDAL_RIGHT = new THREE.Vector3(-0.32, 0.56, 0.06);
@@ -142,6 +155,20 @@ interface HandRest extends ChainRest {
   d0: THREE.Vector3;
   n0: THREE.Vector3;
   g0: THREE.Vector3;
+  /** Only a figure with its own arms and hands (builders/organic_arms.py) has these. */
+  own: OwnArm | null;
+}
+
+/** The bones that make one sleeve bend and turn smoothly, and the fingers. */
+interface OwnArm {
+  /** Halfway between upper arm and forearm; twist and cuff take half and all of the hand's turn about the forearm. */
+  elbow: THREE.Bone;
+  twist: THREE.Bone;
+  cuff: THREE.Bone;
+  qElbow: THREE.Quaternion; // rest rotations in figure space
+  qTwist: THREE.Quaternion;
+  qCuff: THREE.Quaternion;
+  digits: { bone: THREE.Bone; open: THREE.Quaternion; closed: THREE.Quaternion }[];
 }
 
 export interface SkinnedDriver {
@@ -230,6 +257,9 @@ function splitOffBones(sm: THREE.SkinnedMesh, bones: string[]): THREE.SkinnedMes
  * found in the mesh when they are only painted on.
  */
 interface FigureNotes {
+  /** Per hand, in the rest pose: along the fingers, out of the palm, along the bar it holds (three vectors in a row). */
+  handFrameL?: number[];
+  handFrameR?: number[];
   headScale?: number;
   eyesFromHead?: [number, number, number];
 }
@@ -237,7 +267,7 @@ interface FigureNotes {
 function readFigureNotes(figure: THREE.Object3D): FigureNotes {
   let notes: FigureNotes = {};
   figure.traverse((o) => {
-    if (o.userData.headScale !== undefined || o.userData.eyesFromHead !== undefined) notes = o.userData as FigureNotes;
+    if (o.userData.headScale !== undefined || o.userData.eyesFromHead !== undefined || o.userData.handFrameL !== undefined) notes = o.userData as FigureNotes;
   });
   return notes;
 }
@@ -260,11 +290,12 @@ export function splitHead(meshes: THREE.SkinnedMesh[]): {
 
 export function attachSkinnedDriver(
   rig: KiwiDriverRig,
-  gltf: { scene: THREE.Object3D },
+  gltf: { scene: THREE.Object3D; animations?: THREE.AnimationClip[] },
   chassisGroup: THREE.Group,
   steeringWheel: THREE.Group
 ): SkinnedDriver {
   const figure = cloneFigure(gltf.scene);
+  settleShape(figure, true);
   const own = readFigureNotes(figure);
   figure.name = 'skinned-driver';
   const bodyGroup = new THREE.Group();
@@ -316,24 +347,33 @@ export function attachSkinnedDriver(
       lower0: pe.clone().sub(pl).normalize(),
     };
   };
+  const closedHand = gltf.animations?.find((clip) => clip.name === 'grip');
+  const ownArm = (side: Side): OwnArm | null => {
+    if (!closedHand) return null;
+    const [elbow, twist, cuff] = ['elbow', 'twist', 'cuff'].map((name) => bone(`${name}_${side}`));
+    const digits = closedHand.tracks.flatMap((track) => {
+      const name = track.name.replace('.quaternion', '');
+      if (!new RegExp(`^(index|middle|ring|pinky|thumb)\\d_${side}$`).test(name)) return [];
+      const b = bone(name);
+      return [{ bone: b, open: b.quaternion.clone(), closed: new THREE.Quaternion().fromArray(track.values) }];
+    });
+    return { elbow, twist, cuff, qElbow: restQ(elbow), qTwist: restQ(twist), qCuff: restQ(cuff), digits };
+  };
   const hand = (side: Side): HandRest => {
     const c = chain(`upperarm_${side}`, `forearm_${side}`, `hand_${side}`);
     const grip = bone(`grip_${side}`);
     const x = side === 'L' ? 1 : -1;
-    return {
-      ...c,
-      grip,
-      gripOffset0: restP(grip).sub(restP(c.end)),
-      d0: new THREE.Vector3(0, -1, 0),
-      n0: new THREE.Vector3(-x, 0, 0),
-      g0: new THREE.Vector3(0, 0, 1),
-    };
+    // The hands from code (figure.py) hang straight down, palms to the thighs, thumbs forward.
+    const frame = own[`handFrame${side}`] ?? [0, -1, 0, -x, 0, 0, 0, 0, 1];
+    const [d0, n0, g0] = [0, 3, 6].map((at) => new THREE.Vector3().fromArray(frame, at));
+    return { ...c, grip, gripOffset0: restP(grip).sub(restP(c.end)), d0, n0, g0, own: ownArm(side) };
   };
   const hands: Record<Side, HandRest> = { L: hand('L'), R: hand('R') };
   const legs: Record<Side, ChainRest> = {
     L: chain('thigh_L', 'shin_L', 'foot_L'),
     R: chain('thigh_R', 'shin_R', 'foot_R'),
   };
+  const halvesFollow = halfBones(figure);
   // The foot bone runs ankle -> toe in the rest pose (bone +Y).
   const toeRest: Record<Side, THREE.Vector3> = {
     L: new THREE.Vector3(0, 1, 0).applyQuaternion(legs.L.qEnd),
@@ -436,6 +476,23 @@ export function attachSkinnedDriver(
     R: { point: new THREE.Vector3(), tangent: new THREE.Vector3() },
   };
 
+  /** Rotation of a bone since the rest pose, in figure space. */
+  const turned = (b: THREE.Bone, rest: THREE.Quaternion) =>
+    b.getWorldQuaternion(new THREE.Quaternion()).premultiply(figQuatInv).multiply(rest.clone().invert());
+  /** Sets the helper bones of an arm already solved: the bend is shared at the elbow, the hand's turn along the forearm. */
+  const sleeveFollows = (hr: HandRest, arm: OwnArm, forearm: THREE.Vector3, handTurn: THREE.Quaternion) => {
+    const upper = turned(hr.upper, hr.qUpper);
+    const lower = turned(hr.lower, hr.qLower);
+    setFigQuat(arm.elbow, upper.slerp(lower, 0.5).multiply(arm.qElbow));
+    // The part of the hand's rotation that is a turn about the forearm; the rest is the bend of the wrist.
+    const rel = handTurn.clone().multiply(lower.clone().invert());
+    let angle = 2 * Math.atan2(_v1.set(rel.x, rel.y, rel.z).dot(forearm), rel.w);
+    angle = Math.atan2(Math.sin(angle), Math.cos(angle));
+    for (const [b, rest, share] of [[arm.twist, arm.qTwist, 0.5], [arm.cuff, arm.qCuff, 1]] as const) {
+      setFigQuat(b, new THREE.Quaternion().setFromAxisAngle(forearm, angle * share).multiply(lower).multiply(rest));
+    }
+  };
+
   const wheelPlane = new THREE.Matrix4();
   const tiltOnly = new THREE.Quaternion();
   const pW = new THREE.Vector3();
@@ -465,11 +522,17 @@ export function attachSkinnedDriver(
     const [pout, py, pz] = GRIP_TUNING.pole;
     const pole = new THREE.Vector3(x * pout, py, pz).normalize();
     const fromTop = Math.abs(theta);
-    const lowT = THREE.MathUtils.smoothstep(fromTop, GRIP_TUNING.lowRollFrom, GRIP_TUNING.lowRollTo);
-    const phi = THREE.MathUtils.lerp(GRIP_TUNING.handRoll, GRIP_TUNING.lowRoll, lowT);
+    const { ownHand } = GRIP_TUNING;
+    const phi = hr.own
+      ? THREE.MathUtils.mapLinear(THREE.MathUtils.clamp(fromTop, ownHand.from, ownHand.to), ownHand.from, ownHand.to, ownHand.high, ownHand.low)
+      : THREE.MathUtils.lerp(
+          GRIP_TUNING.handRoll,
+          GRIP_TUNING.lowRoll,
+          THREE.MathUtils.smoothstep(fromTop, GRIP_TUNING.lowRollFrom, GRIP_TUNING.lowRollTo)
+        );
     const d = r.clone().multiplyScalar(Math.sin(phi)).addScaledVector(n, -Math.cos(phi));
     d.addScaledVector(g, -d.dot(g)).normalize();
-    const R = frameDelta(hr.d0, hr.g0, d, g, new THREE.Quaternion());
+    const R = frameDelta(hr.g0, hr.d0, g, d, new THREE.Quaternion());
     const W = P.clone().sub(hr.gripOffset0.clone().applyQuaternion(R));
     if (side === 'R') {
       // Door side: if the preferred elbow (out and down) would put the sleeve into the body side panel, swivel the
@@ -477,10 +540,11 @@ export function attachSkinnedDriver(
       // inside the inner face. Smallest swivel = closest to the posture a driver holds.
       const S = figPos(hr.upper, new THREE.Vector3());
       const axis = W.clone().sub(S).normalize();
+      const room = hr.own ? ELBOW_SLEEVE_CLEAR.own : ELBOW_SLEEVE_CLEAR.modelled;
       const clear = (pl: THREE.Vector3) => {
         const { E } = elbowFor(hr, W, pl);
         _v1.copy(E).applyMatrix4(figWorld).applyMatrix4(chassisInv);
-        return !(_v1.x - ELBOW_SLEEVE_CLEAR < SIDE_INNER_X && _v1.y - ELBOW_SLEEVE_CLEAR < SIDE_TOP_Y);
+        return !(_v1.x - room < SIDE_INNER_X && _v1.y - room < SIDE_TOP_Y);
       };
       if (!clear(pole)) {
         const q = new THREE.Quaternion();
@@ -498,6 +562,14 @@ export function attachSkinnedDriver(
       }
     }
     lastRoll[side] = phi;
+    if (hr.own) {
+      const { f } = solveTwoBone(hr, W, pole, elbowHinge0, null);
+      sleeveFollows(hr, hr.own, f, R);
+      setFigQuat(hr.end, R.clone().multiply(hr.qEnd));
+      const closed = 1 - REGRIP_OPENS * lift;
+      for (const digit of hr.own.digits) digit.bone.quaternion.slerpQuaternions(digit.open, digit.closed, closed);
+      return;
+    }
     const nNow = hr.n0.clone().applyQuaternion(R);
     solveTwoBone(hr, W, pole, elbowHinge0, (f) => {
       // The forearm twists with the hand (pronation) about its own axis; the wrist bends, the forearm does not.
@@ -571,6 +643,7 @@ export function attachSkinnedDriver(
     lastHolds.R = holds.R;
     placeFoot('L');
     placeFoot('R');
+    halvesFollow();
   };
 
   const setFirstPersonMode = (isCockpit: boolean) => {
@@ -634,7 +707,7 @@ export function attachSkinnedDriver(
  */
 export function adoptSkinnedDriver(
   rig: KiwiDriverRig,
-  gltf: { scene: THREE.Object3D },
+  gltf: { scene: THREE.Object3D; animations?: THREE.AnimationClip[] },
   chassisGroup: THREE.Group,
   steeringWheel: THREE.Group,
   isFirstPerson: boolean

@@ -2,7 +2,7 @@
   "id": "driver-gilles-1914",
   "builder": "organic",
   "output": "public/models/driver-gilles-1914.glb",
-  "description": "The player's driver, Gilles: long pale linen dust coat over a charcoal waistcoat, white shirt, dark tie, bare head. Body and head from the organic route with a baked picture; sleeves and closed hands from code, for the wheel.",
+  "description": "The player's driver, Gilles: long pale linen dust coat over a charcoal waistcoat, white shirt, dark tie, bare head. All of him, arms and hands included, from the organic route with a baked picture; the hands close round the wheel's rim.",
   "period": {
     "summary": "Motoring dust coat over a waistcoat, collar and tie, as worn in open cars about 1914.",
     "status": "a present-day person in period dress, with their consent",
@@ -21,31 +21,50 @@
   },
   "source": {
     "path": "tools/assets/sources/driver-gilles-1914/source.glb",
-    "sha256": "3d0d923bb7f955f0306b1a3f5a73cc217bf156e7c8e2d8e44315509bffce72b5"
+    "sha256": "84d4c6f33fb8a9390fe369433ca25a62597b8aac2fe42753ac870df3ca1e3c81"
   },
   "organic": {
     "kind": "human",
     "height": 1.78,
-    "targetTriangles": 9000,
+    "targetTriangles": 9400,
     "skirt": true,
     "stride": 0.65,
     "driver": {
       "gripBarRadius": 0.0155,
+      "inCarScale": 0.9,
+      "gripLean": 25,
+      "armLength": 0.335,
       "eyes": [
         0.9198,
         0.045
       ],
-      "sleeveScale": 1.1,
       "pressBack": {
-        "from": 0.095,
-        "to": 0.132,
+        "from": 0.085,
+        "to": 0.112,
+        "sleeves": [
+          0.13,
+          0.153
+        ],
+        "sleevesDownTo": 0.7,
         "heights": [
           0.53,
-          0.785
+          0.83
         ]
       }
     },
-    "passenger": true
+    "passenger": true,
+    "lapArms": {
+      "upperarm": [
+        12,
+        4
+      ],
+      "forearm": [
+        86,
+        22
+      ],
+      "roll": -70,
+      "hand": 0
+    }
   },
   "texture": true,
   "vertexColors": true,
@@ -56,24 +75,6 @@
       "roughness": 0.85,
       "metalness": 0.0,
       "jitter": 0.0
-    },
-    "coat": {
-      "color": "#bdb4ac",
-      "roughness": 0.95,
-      "metalness": 0.0,
-      "jitter": 0.0
-    },
-    "shirt": {
-      "color": "#e4e2de",
-      "roughness": 0.85,
-      "metalness": 0.0,
-      "jitter": 0.0
-    },
-    "skin": {
-      "color": "#c08e78",
-      "roughness": 0.7,
-      "metalness": 0.0,
-      "jitter": 0.0
     }
   },
   "checks": {
@@ -81,7 +82,7 @@
   },
   "budget": {
     "maxTriangles": 9500,
-    "maxBytes": 900000,
+    "maxBytes": 1150000,
     "lod": "single level: always within ~3 m of a camera"
   }
 }
