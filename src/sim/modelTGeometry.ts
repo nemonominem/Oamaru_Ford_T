@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { STEERING_MOUNT, STEERING_WHEEL, buildSteeringWheel, columnAxis, wheelCentre } from './steeringWheel';
 import { KiwiDriverRig, createCharacterPool } from './characterModels';
 import { loadModel, type LoadedModel } from './assetModels';
-import { seatFigure } from './carSeats';
+import { seatPerson } from './carSeats';
+import type { PersonFigure } from './roster';
 import { adoptSkinnedDriver, splitHead } from './driverRig';
 import { settleShape } from './seatedShape';
 import { attachSkinnedFigure, type SkinnedFigure } from './skinnedFigure';
@@ -11,9 +12,6 @@ import { createRiderTiers, type RiderTiers } from './render/riderTiers';
 import { simplifyShadows } from './render/shadowShape';
 import { buildTouringFittings, type LampState } from './modelTFittings';
 import { PANELS, PANEL_PAINT, buildTouringPanels, radiatorShellShape } from './modelTPanels';
-
-/** Who the player is: Gilles, at the wheel (heightM = the spec's organic.height). */
-const PLAYER_MODEL = { id: 'driver-gilles-1914', heightM: 1.78 } as const;
 
 export type ModelTInstrumentKey =
   | 'ignition'
@@ -48,6 +46,8 @@ export interface ModelTRig {
   adoptDriverModel: (who: 'player' | 'arthur', model: { scene: THREE.Object3D; animations?: THREE.AnimationClip[] }) => import('./driverRig').SkinnedDriver;
   /** What the people in the car look like from near and from far (render/riderTiers.ts). */
   riders: RiderTiers;
+  /** Whose figure the player has: at the wheel, beside Arthur on his tour and walking round the car after it (roster.ts). */
+  setPlayer: (figure: PersonFigure) => void;
   pedals: {
     low: THREE.Mesh;
     reverse: THREE.Mesh;
@@ -947,23 +947,34 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
     else simplifyShadows(driver.figure, DRAW_RULES.carShadowErrorM);
     return driver;
   };
-  loadModel(PLAYER_MODEL.id).then(
-    (m) => {
-      adoptDriverModel('player', m);
-      seatPlayerBesideArthur(m);
-      walkPlayerRoundTheCar(m);
-    },
-    () => undefined
-  );
+  let wanted: PersonFigure | null = null;
+  const setPlayer = (person: PersonFigure) => {
+    if (person === wanted) return;
+    wanted = person;
+    loadModel(person.model).then(
+      (m) => {
+        if (person !== wanted) return; // somebody else was chosen meanwhile
+        for (const old of [driverRig.skinned?.figure, playerPassenger?.figure.root, playerWalker?.root]) if (old) letGo(old);
+        adoptDriverModel('player', m);
+        seatPlayerBesideArthur(m, person);
+        walkPlayerRoundTheCar(m);
+      },
+      () => undefined
+    );
+  };
+  /** Takes a figure out of the car. Its shapes and picture belong to the model and stay for the next copy. */
+  const letGo = (figure: THREE.Object3D) => {
+    riders.remove(figure);
+    figure.traverse((o) => (o as THREE.SkinnedMesh).isSkinnedMesh && (o as THREE.SkinnedMesh).skeleton.dispose());
+    figure.removeFromParent();
+  };
   loadModel('driver-mechanic-1914').then((m) => adoptDriverModel('arthur', m), () => undefined);
 
-  // The player is the same man when Arthur drives and he sits beside him, and when he walks round to the wheel.
+  // The player is the same person beside Arthur on his tour and walking round to the wheel after it.
   let playerPassenger: { figure: SkinnedFigure; setHeadHidden: (hidden: boolean) => void } | null = null;
-  const seatPlayerBesideArthur = (model: LoadedModel) => {
-    const figure = attachSkinnedFigure(playerPassengerRig, model, 'sitLap', { ...seatFigure(PLAYER_MODEL.heightM, 'front'), legReach: 0.5 });
+  const seatPlayerBesideArthur = (model: LoadedModel, person: PersonFigure) => {
+    const figure = attachSkinnedFigure(playerPassengerRig, model, 'sitLap', seatPerson(person, 'front', playerPassengerRig.group.position));
     settleShape(figure.root, true);
-    playerPassengerRig.group.position.x = 0.2; // his coat is wider than the hand-built figure's: clear of the body side
-    playerPassengerRig.group.position.z = -0.31; // and his thighs are long: back against the seat, or his knees go into the dash
     const skins: THREE.SkinnedMesh[] = [];
     figure.root.traverse((o) => (o as THREE.SkinnedMesh).isSkinnedMesh && skins.push(o as THREE.SkinnedMesh));
     playerPassenger = { figure, setHeadHidden: splitHead(skins).setHeadHidden };
@@ -1120,6 +1131,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
     arthurDriverRig,
     adoptDriverModel,
     riders,
+    setPlayer,
     pedals: {
       low: pedalLow,
       reverse: pedalReverse,
