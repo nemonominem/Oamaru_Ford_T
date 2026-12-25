@@ -19,14 +19,18 @@ export interface DogFigure {
   /** The stand-in's own joints. Head and tail go on steering the model: a turned head, a wagging tail. */
   rig: ArticulatedAnimalRig;
   move: (dt: number, distanceM: number) => void;
+  /** On a seat of the car it sits on its haunches, whatever move() says; false puts it back on its feet. */
+  sit: (on: boolean) => void;
 }
+
+type DogClip = 'idle' | 'walk' | 'sitUp';
 
 export interface DogReport {
   id: ModelId;
   skinned: boolean;
   x: number;
   z: number;
-  clip: 'idle' | 'walk';
+  clip: DogClip;
 }
 
 export interface DogFigures {
@@ -45,7 +49,8 @@ const REACH = new THREE.Sphere(new THREE.Vector3(0, 0.38, 0.02), 0.72);
 interface Kept extends DogFigure {
   look: ModelId;
   figure: SkinnedFigure | null;
-  clip: 'idle' | 'walk';
+  clip: DogClip;
+  seated: boolean;
   movedM: number;
   owedSec: number;
   stillSec: number;
@@ -93,17 +98,23 @@ export function createDogFigures(options: {
   };
 
   const eye = new THREE.Vector3();
+  const at = new THREE.Vector3(); // in the world: a dog in the car hangs on the car
   return {
     add: (look) => {
       const rig = options.buildStandIn();
       const group = new THREE.Group();
       group.add(rig.group);
       const dog: Kept = {
-        look, rig, group, figure: null, clip: 'idle', movedM: 0, owedSec: 0, stillSec: 0,
+        look, rig, group, figure: null, clip: 'idle', seated: false, movedM: 0, owedSec: 0, stillSec: 0,
         move: (dt, distanceM) => {
           dog.owedSec += dt;
           dog.movedM += distanceM;
           dog.stillSec = distanceM > 1e-5 ? 0 : dog.stillSec + dt;
+        },
+        sit: (on) => {
+          dog.seated = on;
+          dog.movedM = 0;
+          dog.stillSec = STANDS_AFTER_SEC + 1;
         },
       };
       dogs.push(dog);
@@ -119,12 +130,17 @@ export function createDogFigures(options: {
       camera.getWorldPosition(eye);
       for (const dog of dogs) {
         const { figure, group } = dog;
-        if (!figure || Math.hypot(group.position.x - eye.x, group.position.z - eye.z) > POSE_UP_TO_M) continue;
-        if (dog.movedM > 0) {
+        if (!figure) continue;
+        group.getWorldPosition(at);
+        if (Math.hypot(at.x - eye.x, at.z - eye.z) > POSE_UP_TO_M) continue;
+        if (dog.seated) {
+          figure.play('sitUp', 0.01);
+          dog.clip = 'sitUp';
+        } else if (dog.movedM > 0) {
           figure.walk(dog.movedM);
           dog.clip = 'walk';
         } else if (dog.stillSec > STANDS_AFTER_SEC) {
-          figure.play('idle', 0.25);
+          figure.play('idle', dog.clip === 'sitUp' ? 0.01 : 0.25);
           dog.clip = 'idle';
         }
         figure.update(Math.min(0.25, dog.owedSec));
@@ -132,7 +148,10 @@ export function createDogFigures(options: {
         dog.owedSec = 0;
       }
     },
-    report: () => dogs.map((d) => ({ id: d.look, skinned: !!d.figure, x: d.group.position.x, z: d.group.position.z, clip: d.clip })),
+    report: () => dogs.map((d) => {
+      d.group.getWorldPosition(at);
+      return { id: d.look, skinned: !!d.figure, x: at.x, z: at.z, clip: d.clip };
+    }),
     dispose: () => {
       closed = true;
       owned.forEach((o) => o.dispose());

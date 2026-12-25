@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
-const { DOG_MOVES_ABOVE_MPS, DOG_SPOTS, strollStop, strollPace } = await import('../src/sim/streetDogs.ts');
+const { DOG_MOVES_ABOVE_MPS, DOG_SPOTS, RIDING_HEAD_TURN, ridingLook, strollStop, strollPace } = await import('../src/sim/streetDogs.ts');
 const { createDogFigures } = await import('../src/sim/dogFigures.ts');
 const { createSharedSkeleton } = await import('../src/sim/sharedSkeleton.ts');
 const T = await import('../src/sim/terrain.ts');
@@ -93,6 +93,34 @@ test('all drawn dogs hang on one skeleton and share one plain material; planted 
   shared.dispose();
 });
 
+test('a dog sits on its haunches: paws and haunches on the ground, no higher or longer than a seat takes', async () => {
+  for (const d of drawn) {
+    const { scene, animations } = await load(d.look);
+    const clip = animations.find((a) => a.name === 'sitUp');
+    assert.ok(clip, `${d.id} cannot sit`);
+    const mixer = new THREE.AnimationMixer(scene);
+    mixer.clipAction(clip).play();
+    mixer.update(0);
+    scene.updateMatrixWorld(true);
+    let mesh;
+    scene.traverse((o) => { if (o.isSkinnedMesh) mesh = o; });
+    mesh.skeleton.update();
+    const box = new THREE.Box3();
+    const base = new THREE.Box3();
+    const v = new THREE.Vector3();
+    for (let i = 0; i < mesh.geometry.attributes.position.count; i++) {
+      mesh.localToWorld(mesh.applyBoneTransform(i, v.fromBufferAttribute(mesh.geometry.attributes.position, i)));
+      box.expandByPoint(v);
+      if (v.y < 0.03) base.expandByPoint(v);
+    }
+    assert.ok(box.min.y > -0.025 && box.min.y < 0.01, `${d.id}: lowest skin at ${box.min.y}`);
+    assert.ok(Math.abs(base.min.z + base.max.z) / 2 < 0.03, `${d.id} does not sit over its origin`);
+    assert.ok(base.max.z - base.min.z > 0.25, `${d.id} stands on its paws alone`);
+    assert.ok(box.max.y < 0.7 && box.max.z - box.min.z < 0.7, `${d.id} is ${box.max.y} m high and ${box.max.z - box.min.z} m long`);
+  }
+  for (let t = 0; t < 120; t += 0.1) assert.ok(Math.abs(ridingLook(t, 3).headYaw) <= RIDING_HEAD_TURN);
+});
+
 test('in the traffic they walk, stop and walk again inside their patches, and stand to bark at a car', async () => {
   const ctx = new Proxy({}, { get: (_, k) => (k === 'createRadialGradient' || k === 'createLinearGradient' ? () => ({ addColorStop() {} }) : k === 'measureText' ? () => ({ width: 10 }) : k === 'getImageData' || k === 'createImageData' ? () => ({ data: new Uint8ClampedArray(64 * 64 * 4) }) : () => {}), set: () => true });
   const prev = Object.getOwnPropertyDescriptor(globalThis, 'document');
@@ -128,6 +156,32 @@ test('in the traffic they walk, stop and walk again inside their patches, and st
     const before = traffic.getDogReport();
     run(2, car, () => {});
     traffic.getDogReport().forEach((d, i) => assert.ok(Math.hypot(d.x - before[i].x, d.z - before[i].z) < 0.05, `${d.id} walks on past a car`));
+    // Into the car and out again: one dog, off the street while it rides, back at its spot after.
+    const spot = strollers[0];
+    const inStreet = (o) => o.actorType === 'dog' && o.radius > 0;
+    const solid = traffic.getObstacles().filter(inStreet).length;
+    const seat = new THREE.Group();
+    seat.position.set(500, 1, 500);
+    assert.equal(traffic.rideDog('nobody', seat), false);
+    assert.equal(traffic.rideDog('criterion', seat), false, 'a collie cannot sit');
+    assert.equal(traffic.rideDog(spot.id, seat), true);
+    run(3, { x: spot.x, z: 196, speedMps: 5 }, () => {});
+    assert.equal(seat.children.length, 1);
+    assert.deepEqual(seat.children[0].position.toArray(), [0, 0, 0]);
+    assert.equal(traffic.dogPlace(spot.id), null);
+    assert.equal(traffic.getObstacles().filter(inStreet).length, solid - 1);
+    assert.equal(traffic.getDogReport().find((d) => d.id === spot.look).x, 500);
+    const bench = new THREE.Group(); // somebody sits down in front: the dog moves to the other seat
+    assert.equal(traffic.rideDog(spot.id, bench), true);
+    assert.deepEqual([seat.children.length, bench.children.length], [0, 1]);
+    traffic.rideDog(spot.id, null);
+    assert.equal(bench.children.length, 0);
+    assert.equal(seat.children.length, 0);
+    assert.deepEqual(traffic.dogPlace(spot.id), { x: spot.x, z: spot.z });
+    assert.equal(traffic.getObstacles().filter(inStreet).length, solid);
+    let gone = 0;
+    run(30, {}, () => { const p = traffic.dogPlace(spot.id); gone = Math.max(gone, Math.hypot(p.x - spot.x, p.z - spot.z)); });
+    assert.ok(gone > 0.5, `${spot.id} does not stroll again`);
   } finally {
     traffic.dispose();
     if (prev) Object.defineProperty(globalThis, 'document', prev);
