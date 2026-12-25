@@ -1,12 +1,18 @@
 import * as THREE from 'three';
 import { STEERING_MOUNT, STEERING_WHEEL, buildSteeringWheel, columnAxis, wheelCentre } from './steeringWheel';
 import { KiwiDriverRig, createCharacterPool } from './characterModels';
-import { loadModel } from './assetModels';
-import { adoptSkinnedDriver } from './driverRig';
+import { loadModel, type LoadedModel } from './assetModels';
+import { seatFigure } from './carSeats';
+import { adoptSkinnedDriver, splitHead } from './driverRig';
+import { attachSkinnedFigure, type SkinnedFigure } from './skinnedFigure';
 import { DRAW_RULES } from './render/drawBudget';
+import { createRiderTiers, type RiderTiers } from './render/riderTiers';
 import { simplifyShadows } from './render/shadowShape';
 import { buildTouringFittings, type LampState } from './modelTFittings';
 import { PANELS, PANEL_PAINT, buildTouringPanels, radiatorShellShape } from './modelTPanels';
+
+/** Who the player is: Gilles, at the wheel (heightM = the spec's organic.height). */
+const PLAYER_MODEL = { id: 'driver-gilles-1914', heightM: 1.78 } as const;
 
 export type ModelTInstrumentKey =
   | 'ignition'
@@ -39,6 +45,8 @@ export interface ModelTRig {
   arthurDriverRig: KiwiDriverRig;
   /** Swap a driver for its skinned Blender model (done automatically when the GLB loads; tests call it). */
   adoptDriverModel: (who: 'player' | 'arthur', model: { scene: THREE.Object3D }) => import('./driverRig').SkinnedDriver;
+  /** What the people in the car look like from near and from far (render/riderTiers.ts). */
+  riders: RiderTiers;
   pedals: {
     low: THREE.Mesh;
     reverse: THREE.Mesh;
@@ -724,7 +732,9 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   steeringWheel.name = 'steering-wheel';
   steeringWheel.position.copy(wheelCentre());
   steeringWheel.rotation.x = -STEERING_MOUNT.tilt;
+  const riders = createRiderTiers();
   buildSteeringWheel(steeringWheel, { rim: blackRim, spider: blackEnamel, nut: blackEnamel }, track);
+  riders.addFitting(steeringWheel);
   chassisGroup.add(steeringWheel);
 
   // Steering Column Quadrant + Spark Advance (Left/+X) & Hand Throttle (Right/-X) Levers. C-131 G16 (Gilles's
@@ -932,11 +942,37 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
       steeringWheel,
       who === 'player' && activeOccupantMode === 'player-driver' && activeFirstPerson
     );
-    simplifyShadows(driver.figure, DRAW_RULES.carShadowErrorM);
+    if (who === 'player') riders.add(driver.figure);
+    else simplifyShadows(driver.figure, DRAW_RULES.carShadowErrorM);
     return driver;
   };
-  loadModel('driver-farmer-1914').then((m) => adoptDriverModel('player', m), () => undefined);
+  loadModel(PLAYER_MODEL.id).then(
+    (m) => {
+      adoptDriverModel('player', m);
+      seatPlayerBesideArthur(m);
+      walkPlayerRoundTheCar(m);
+    },
+    () => undefined
+  );
   loadModel('driver-mechanic-1914').then((m) => adoptDriverModel('arthur', m), () => undefined);
+
+  // The player is the same man when Arthur drives and he sits beside him, and when he walks round to the wheel.
+  let playerPassenger: { figure: SkinnedFigure; setHeadHidden: (hidden: boolean) => void } | null = null;
+  const seatPlayerBesideArthur = (model: LoadedModel) => {
+    const figure = attachSkinnedFigure(playerPassengerRig, model, 'sitLap', seatFigure(PLAYER_MODEL.heightM, 'front'));
+    playerPassengerRig.group.position.x = 0.2; // his coat is wider than the hand-built figure's: clear of the body side
+    const skins: THREE.SkinnedMesh[] = [];
+    figure.root.traverse((o) => (o as THREE.SkinnedMesh).isSkinnedMesh && skins.push(o as THREE.SkinnedMesh));
+    playerPassenger = { figure, setHeadHidden: splitHead(skins).setHeadHidden };
+    riders.add(figure.root);
+    setOccupantMode(activeOccupantMode, activeFirstPerson);
+  };
+  let playerWalker: SkinnedFigure | null = null;
+  const walkPlayerRoundTheCar = (model: LoadedModel) => {
+    playerWalker = attachSkinnedFigure(handoverPlayerRig, model, 'walk', { offset: new THREE.Vector3(), scale: 1, layer: ['head'] });
+    riders.add(playerWalker.root);
+  };
+  let occupantsAt = 0;
 
   const setOccupantMode = (
     mode: 'player-driver' | 'arthur-driver' | 'handover',
@@ -953,8 +989,10 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
     driverRig.setFirstPersonMode(mode === 'player-driver' && isFirstPerson);
     arthurDriverRig.setFirstPersonMode(false);
     // In first-person passenger tour view, hide player's own head/torso so it doesn't clip the camera
-    playerPassengerRig.bodyAndHeadGroup.visible = !(mode === 'arthur-driver' && isFirstPerson);
-    playerPassengerRig.armsGroup.visible = true;
+    const insidePlayer = mode === 'arthur-driver' && isFirstPerson;
+    playerPassenger?.setHeadHidden(insidePlayer);
+    playerPassengerRig.bodyAndHeadGroup.visible = !playerPassenger && !insidePlayer;
+    playerPassengerRig.armsGroup.visible = !playerPassenger;
     // In first-person handover view, hide walking player body so camera rides cleanly around the car
     handoverPlayerRig.group.visible = mode === 'handover' && !isFirstPerson;
   };
@@ -968,6 +1006,8 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
     headPitch: number,
     handoverT: number
   ) => {
+    const dt = THREE.MathUtils.clamp(elapsed - occupantsAt, 0, 0.1);
+    occupantsAt = elapsed;
     if (activeOccupantMode === 'player-driver') {
       driverRig.updatePose(steeringWheel, speedMps, roll, steerAngle, elapsed, headYaw, headPitch);
     } else if (activeOccupantMode === 'arthur-driver') {
@@ -988,6 +1028,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
         playerPassengerRig.rightArm.rotation.z = -0.14;
         playerPassengerRig.rightElbow.rotation.x = -0.82;
       }
+      playerPassenger?.figure.update(dt);
     } else {
       // Animated kerbside seat-swap handover (t: 0..1)
       const t = THREE.MathUtils.clamp(handoverT, 0, 1);
@@ -1031,6 +1072,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
         handoverPlayerRig.rightLeg.rotation.x = -stepStride;
         handoverPlayerRig.leftArm.rotation.x = -stepStride * 0.65;
         handoverPlayerRig.rightArm.rotation.x = stepStride * 0.65;
+        playerWalker?.update(dt);
       }
     }
   };
@@ -1073,6 +1115,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
     driverRig,
     arthurDriverRig,
     adoptDriverModel,
+    riders,
     pedals: {
       low: pedalLow,
       reverse: pedalReverse,
@@ -1105,7 +1148,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
         {
           id: 'playerPassengerRig',
           group: playerPassengerRig.group,
-          bodyAndHeadGroup: playerPassengerRig.bodyAndHeadGroup,
+          bodyAndHeadGroup: (playerPassenger?.figure.root as THREE.Group | undefined) ?? playerPassengerRig.bodyAndHeadGroup,
           armsGroup: playerPassengerRig.armsGroup,
         },
       ],

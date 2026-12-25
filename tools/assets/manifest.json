@@ -582,6 +582,76 @@
         "sit",
         "walk"
       ]
+    },
+    "driver-gilles-1914": {
+      "id": "driver-gilles-1914",
+      "spec": "tools/assets/specs/driver-gilles-1914.json",
+      "output": "public/models/driver-gilles-1914.glb",
+      "triangles": 9222,
+      "bytes": 791068,
+      "sha256": "87e4094390507a8b8612bdeda2b28f781570a47988de9b32fad163a18488d9db",
+      "boundsMin": [
+        -0.2349,
+        -0.0,
+        -0.2099
+      ],
+      "boundsMax": [
+        0.2564,
+        1.78,
+        0.1535
+      ],
+      "materials": [
+        "body",
+        "coat",
+        "shirt",
+        "skin"
+      ],
+      "nodes": {
+        "body": 6854,
+        "arms": 2368
+      },
+      "blender": "5.3.1",
+      "bones": 20,
+      "animations": [
+        "idle",
+        "sit",
+        "sitHoldHat",
+        "sitLap",
+        "walk"
+      ]
+    },
+    "passenger-amanda-1914": {
+      "id": "passenger-amanda-1914",
+      "spec": "tools/assets/specs/passenger-amanda-1914.json",
+      "output": "public/models/passenger-amanda-1914.glb",
+      "triangles": 7600,
+      "bytes": 894300,
+      "sha256": "a59026c814eb64a4da49ceca0ed3a368b1ef8454564c4dfb7ab5568c8451922e",
+      "boundsMin": [
+        -0.29,
+        -0.0,
+        -0.2729
+      ],
+      "boundsMax": [
+        0.2955,
+        1.62,
+        0.169
+      ],
+      "materials": [
+        "body"
+      ],
+      "nodes": {
+        "body": 7600
+      },
+      "blender": "5.3.1",
+      "bones": 20,
+      "animations": [
+        "idle",
+        "sit",
+        "sitHoldHat",
+        "sitLap",
+        "walk"
+      ]
     }
   }
 }

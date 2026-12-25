@@ -1105,7 +1105,7 @@ export const QA_SCENARIOS: readonly QaScenarioDefinition[] = [
     id: 'cockpit-hands',
     title: 'Driver hands on the steering rim while driving (skinned driver + IK)',
     purpose:
-      'Model T rolling north along Thames Street in high gear at midday, cockpit view, so steering with A/D shows the Blender-built driver (tools/assets/specs/driver-farmer-1914.json) holding the rim at 10 and 2 through the whole lock; switch to chase to see the arms from outside.',
+      'Model T rolling north along Thames Street in high gear at midday, cockpit view, so steering with A/D shows the Blender-built driver (tools/assets/specs/driver-gilles-1914.json) holding the rim at 10 and 2 through the whole lock; switch to chase to see the arms from outside.',
     reachableInPlay: true,
     issueIds: ['U-035', 'C-095'],
     state: {
@@ -1146,7 +1146,7 @@ export const QA_SCENARIOS: readonly QaScenarioDefinition[] = [
         id: 'cockpit-hands-on-rim',
         title: 'Both hands stay closed on the rim from full left to full right',
         purpose:
-          'Hold A, then D, for a few seconds each while rolling: both gloved hands stay on the rim at their grip points and turn with the wheel; no hand floats, sinks into the rim or crosses the other arm. window.__oamaruModels reports driver-farmer-1914 loaded.',
+          'Hold A, then D, for a few seconds each while rolling: both hands stay on the rim at their grip points and turn with the wheel; no hand floats, sinks into the rim or crosses the other arm. window.__oamaruModels reports driver-farmer-1914 loaded.',
         reachableInPlay: true,
         issueIds: ['U-035'],
       },

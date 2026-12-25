@@ -49,7 +49,7 @@ def game_bounds(objs):
     return lo, hi
 
 
-def export_glb(objs, out: Path, vertex_colors: bool, animations: bool):
+def export_glb(objs, out: Path, vertex_colors: bool, animations: bool, texture: bool = False):
     out.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs:
@@ -62,7 +62,7 @@ def export_glb(objs, out: Path, vertex_colors: bool, animations: bool):
         export_yup=True,
         # Modifiers are applied by the builders themselves; the armature modifier must stay live for skins.
         export_apply=not animations,
-        export_texcoords=False,
+        export_texcoords=texture,
         export_normals=True,
         export_vertex_color="MATERIAL" if vertex_colors else "NONE",
         export_materials="EXPORT",
@@ -148,7 +148,7 @@ def build_one(spec_path: Path, preview: bool) -> dict:
     lo, hi = game_bounds(objs)
     out = REPO / spec["output"]
     armatures = [o for o in objs if o.type == "ARMATURE"]
-    export_glb(objs, out, spec.get("vertexColors", True), bool(armatures))
+    export_glb(objs, out, spec.get("vertexColors", True), bool(armatures), bool(spec.get("texture")))
     data = out.read_bytes()
     entry = {
         "id": spec["id"],

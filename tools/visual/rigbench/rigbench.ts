@@ -4,12 +4,16 @@
 //   steer  front-wheel angle in radians (physics max 0.56; the rim turns 2.2x)
 //   cam    driver | over | side | front | free (free: eye=x,y,z&at=x,y,z in chassis metres)
 //   who    player | arthur
+//   companion  front | rear: Amanda on that seat
 //   env=1  studio reflections and a ground plane (C-131 part 2b: brass and enamel need something to reflect)
 //   night=1  dark, with the car lamps lit as at a fast idle
 // window.__rigReady turns true once the driver GLB is on and a frame has been drawn.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { getModelStatus } from '../../../src/sim/assetModels';
+import { buildCompanion } from '../../../src/sim/companion';
 import { buildFordModelT } from '../../../src/sim/modelTGeometry';
+import { createInitialVehicleState } from '../../../src/sim/physics';
 
 const q = new URLSearchParams(location.search);
 const steer = Number(q.get('steer') ?? 0);
@@ -44,6 +48,10 @@ const car = buildFordModelT(false);
 scene.add(studio ? car.root : car.chassisGroup);
 if (night) car.setLamps({ lit: true, night: 1 });
 car.setOccupantMode(who === 'player' ? 'player-driver' : 'arthur-driver', q.get('first') === '1');
+
+const companion = buildCompanion(car.chassisGroup, car.riders);
+const seat = q.get('companion') as 'front' | 'rear' | null;
+const standing = createInitialVehicleState();
 
 // Cameras in chassis metres (+X car's left, +Y up, +Z forward). Driver's eye: the cockpit camera's seat point.
 const CAMS: Record<string, [number[], number[], number]> = {
@@ -80,6 +88,7 @@ camera.lookAt(new THREE.Vector3().fromArray(at));
 const pose = () => {
   car.steeringWheel.rotation.y = steer * 2.2;
   car.chassisGroup.updateMatrixWorld(true);
+  companion.update(1 / 60, performance.now() / 1000, standing, seat);
   car.updateOccupants(0, 0, steer, performance.now() / 1000, 0, 0, 0);
   car.chassisGroup.updateMatrixWorld(true);
 };
@@ -88,7 +97,7 @@ const tick = () => {
   pose();
   renderer.render(scene, camera);
   const rig = who === 'player' ? car.driverRig : car.arthurDriverRig;
-  if (rig.skinned && ++frames > 30) (window as unknown as { __rigReady: boolean }).__rigReady = true;
+  if (rig.skinned && getModelStatus()['passenger-amanda-1914'] !== 'pending' && ++frames > 30) (window as unknown as { __rigReady: boolean }).__rigReady = true;
   requestAnimationFrame(tick);
 };
 tick();

@@ -53,6 +53,12 @@ export const DRAW_RULES = {
   skinShadowErrorM: 0.016,
   /** The same for the player's car and its driver, seen from close by. */
   carShadowErrorM: 0.016,
+  /**
+   * Gilles and Amanda in the player's car (riderTiers.ts): beyond `fromM` their surface may move by `errorM`, least on the head, because
+   * these two have faces people know. A corner whose surface faces one unit another way counts as `normalMetres` of error, or round sleeves
+   * lose their shading. `fittingErrorM`: the steering wheel, 3,900 triangles near. The chase camera is 6 m and more away, the driver's and bonnet views under 2 m.
+   */
+  riders: { fromM: 4.5, errorM: { head: 0.0065, body: 0.007, hands: 0.03, legs: 0.03 }, normalMetres: 0.01, fittingErrorM: 0.002 },
   /** A tier changes this far past its distance, and back this far before it, so nothing flickers on the line. */
   hysteresis: 0.05,
   /** An actor group whose children stand further than this from its middle is split into its children. */

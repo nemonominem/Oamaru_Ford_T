@@ -302,7 +302,7 @@ export function computeHarbourRestartPose(p: Pick<HarbourPlungeState, 'edgeX' | 
 }
 
 /** Who climbs out of the harbour with the driver: decides the surfacing line. */
-export type HarbourSurfacer = 'alone' | PassengerId;
+export type HarbourSurfacer = 'alone' | 'companion' | PassengerId;
 
 /**
  * Surfacing lines: nobody drowns, and the tone stays dry (U-031). Varied-lines rule (AGENTS.md 3): each pool holds
@@ -313,6 +313,11 @@ export const HARBOUR_SURFACING_LINES: Readonly<Record<HarbourSurfacer, readonly 
     'You surface, spluttering, while a wharf hand coils a rope and says nothing at all.',
     "A boatman hooks you out by the collar. 'Thought she floated, did you?'",
     'You climb the wharf ladder in your socks. The gulls find it very funny.',
+  ],
+  companion: [
+    "Amanda surfaces beside you. 'You did say you would show me the harbour.'",
+    "Amanda, wringing out her hem: 'Next time I choose the road.'",
+    "Amanda reaches the ladder first and holds out a hand. 'Mind the step. The other one, I mean.'",
   ],
   mechanic: [
     "Arthur surfaces beside you. 'I did say the brake band wanted adjusting. I did say.'",

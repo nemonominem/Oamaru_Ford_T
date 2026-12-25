@@ -1,0 +1,30 @@
+{
+  "id": "driver-gilles-1914",
+  "generator": "Meshy 7.5 Flagship, image to 3D (front, left, back views), Standard, texture on",
+  "licence": "Private (Meshy paid plan)",
+  "inputImage": "private: not committed",
+  "raw": {
+    "file": "Meshy_AI_The_Reserved_Professor_20261224_texture.glb",
+    "bytes": 41052400,
+    "sha256": "0a3a6a8e07e02ea11514decd10aded8d83cb7e0de74ec54469fd997f323a8d3c",
+    "triangles": 1087078,
+    "texture": [
+      2048,
+      2048
+    ]
+  },
+  "prep": {
+    "forward": "-Y",
+    "triangles": 7600,
+    "blender": "5.3.1",
+    "texture": 1024,
+    "detail": "0.86:4:2.2",
+    "retouch": "retouch.json"
+  },
+  "source": {
+    "file": "source.glb",
+    "bytes": 534800,
+    "sha256": "3d0d923bb7f955f0306b1a3f5a73cc217bf156e7c8e2d8e44315509bffce72b5"
+  },
+  "note": ""
+}
