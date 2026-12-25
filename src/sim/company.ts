@@ -68,8 +68,8 @@ export interface Company {
   /** What stands in the street; the caller adds it to the scene. */
   group: THREE.Group;
   setDriver: (id: DriverId) => void;
-  /** Once a frame. `first`: whoever has a better claim to a seat, a fare or the player on Arthur's tour. */
-  update: (now: { dt: number; elapsed: number; car: VehicleState; camera: THREE.Vector3; trialMode: TrialMode; first: readonly Rider[] }) => void;
+  /** Once a frame. `first`: whoever has a better claim to a seat, a fare or the player on Arthur's tour. `pickUp`: whether the driver may stop for company. */
+  update: (now: { dt: number; elapsed: number; car: VehicleState; camera: THREE.Vector3; trialMode: TrialMode; first: readonly Rider[]; pickUp: boolean }) => void;
   /** The nearest friend or dog the driver can call over, with a seat free for them. */
   waiting: () => Waiting | null;
   /** Everybody who waits in the street, for the map. */
@@ -264,8 +264,8 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
     p.street.figure?.update(dt);
   };
 
-  const mark = () => {
-    const shown = mode === 'race' ? null : inStreet().reduce<Waiting | null>((best, w) => (w.distM < (best?.distM ?? NAMED_WITHIN_M) ? w : best), null);
+  const mark = (pickUp: boolean) => {
+    const shown = !pickUp ? null : inStreet().reduce<Waiting | null>((best, w) => (w.distM < (best?.distM ?? NAMED_WITHIN_M) ? w : best), null);
     marker.visible = shown !== null;
     if (!shown) return;
     if (named !== shown.row.id) {
@@ -293,15 +293,16 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
       if (at === 'aboard') ride(p, f.dt, f.car);
       else if (at === 'street') stand(p, f.dt, f.car, f.camera);
     }
+    const pickUp = f.pickUp && mode !== 'race';
     near =
-      mode === 'race'
+      !pickUp
         ? null
         : inStreet().reduce<Waiting | null>(
             (best, w) =>
               w.distM < (best?.distM ?? CALL_WITHIN_M) && now >= (restedAt.get(w.row.id) ?? 0) && roomFor({ id: w.row.id, kind: w.row.kind }) ? w : best,
             null
           );
-    mark();
+    mark(pickUp);
   };
 
   const board = (id: CompanyId) => {

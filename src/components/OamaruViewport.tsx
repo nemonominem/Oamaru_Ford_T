@@ -4947,7 +4947,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           : curOnboardId
             ? [{ id: curOnboardId, kind: curOnboardId === 'sheep' ? 'sheep' : 'person' }]
             : [];
-      company.update({ dt: frameDt, elapsed, car: state, camera: camera.position, trialMode: activeTrialMode, first: claimFirst });
+      company.update({ dt: frameDt, elapsed, car: state, camera: camera.position, trialMode: activeTrialMode, first: claimFirst, pickUp: !tourRes.active });
 
       if (passengerNotice && simNowMs > passengerNoticeUntil) {
         passengerNotice = null;
