@@ -173,7 +173,7 @@ async function runStreet(mode, sec, parked = { x: 0, z: 60, yaw: 0 }) {
       railway.step(DT, { hour: 12, weekday: 'Sunday', car: { x: parked.x, z: parked.z } });
       if (i % 12 === 0) traffic.beginFrame();
       traffic.update(DT, i * DT, 2, false, {
-        ...parked, speedMps: 0, badDrivingIntensity: 0, hornJustFired: false, surface: 'macadam',
+        ...parked, speedMps: 0, vehicle: 'model-t', badDrivingIntensity: 0, hornJustFired: false, surface: 'macadam',
         trialMode: mode, nightFactor: 0, lapCount: 0, crossings: railway.crossings,
       });
       if (i % 6) continue;

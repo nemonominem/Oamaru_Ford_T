@@ -2,20 +2,22 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  CAR_HALF_LENGTH_M,
-  CAR_HALF_WIDTH_M,
   PEDESTRIAN_STANDOFF_M,
   keepOutsideCar,
   softContactCarPush,
   stepChaserTowardCar,
   stepWalkerToward,
 } from '../src/sim/pedestrianContact.ts';
+import { VEHICLE_SPECS } from '../src/sim/vehicles/vehicleSpecs.ts';
+
+const BODY = VEHICLE_SPECS['model-t'].footprint;
+const HERE = { x: 0, z: 0, yaw: 0, vehicle: 'model-t' };
 
 // The soft-contact test in OamaruViewport.tsx fires inside car radius 0.94 + walker radius 0.42.
 const SOFT_CONTACT_M = 0.94 + 0.42;
 
 test('a chaser running at a stopped car stops at its side and never reaches soft contact', () => {
-  const car = { x: -105, z: -60, yaw: Math.PI };
+  const car = { x: -105, z: -60, yaw: Math.PI, vehicle: 'model-t' };
   for (const start of [
     { x: -105, z: -80 }, // ahead of the car (it faces -z)
     { x: -105, z: -40 }, // behind
@@ -27,7 +29,7 @@ test('a chaser running at a stopped car stops at its side and never reaches soft
     let minDist = Infinity;
     for (let i = 0; i < 60 * 15; i += 1) {
       const prev = p;
-      const st = stepChaserTowardCar(p.x, p.z, car.x, car.z, car.yaw, 4.6, 1 / 60);
+      const st = stepChaserTowardCar(p.x, p.z, car, 4.6, 1 / 60);
       p = { x: st.x, z: st.z };
       const stepM = Math.hypot(p.x - prev.x, p.z - prev.z);
       assert.ok(stepM <= 4.6 / 60 + 1e-9 || st.atCar, `step ${stepM.toFixed(3)} m is faster than running`);
@@ -39,16 +41,16 @@ test('a chaser running at a stopped car stops at its side and never reaches soft
 });
 
 test('keepOutsideCar leaves outside points alone and pushes inside points to the nearest side', () => {
-  const out = keepOutsideCar(0, 5, 0, 0, 0);
+  const out = keepOutsideCar(0, 5, HERE);
   assert.equal(out.moved, false);
   // Car faces +z (yaw 0); a point just left of the bonnet goes out sideways, not to the front.
-  const side = keepOutsideCar(0.5, 1.0, 0, 0, 0);
+  const side = keepOutsideCar(0.5, 1.0, HERE);
   assert.equal(side.moved, true);
-  assert.ok(Math.abs(Math.abs(side.x) - (CAR_HALF_WIDTH_M + PEDESTRIAN_STANDOFF_M)) < 1e-9);
+  assert.ok(Math.abs(Math.abs(side.x) - (BODY.halfWidth + PEDESTRIAN_STANDOFF_M)) < 1e-9);
   assert.ok(Math.abs(side.z - 1.0) < 1e-9);
   // A point on the centre line just inside the front goes out the front.
-  const front = keepOutsideCar(0, 2.0, 0, 0, 0);
-  assert.ok(Math.abs(front.z - (CAR_HALF_LENGTH_M + PEDESTRIAN_STANDOFF_M)) < 1e-9);
+  const front = keepOutsideCar(0, 2.0, HERE);
+  assert.ok(Math.abs(front.z - (BODY.front + PEDESTRIAN_STANDOFF_M)) < 1e-9);
 });
 
 test('a chaser leaving walks back at walking speed instead of jumping to the footpath', () => {

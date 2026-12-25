@@ -5,6 +5,8 @@ import { CONTROL_SCHEME_META, formatControlSchemeSummary } from '../sim/controlS
 import { ControlsGuideCards, InputDeviceKind } from './ControlsHintOverlay';
 import { CONTROL_MODE_TABS, INPUT_DEVICE_TABS } from './controlTabs';
 import { DriverChoice } from './DriverChoice';
+import { VehicleChoice } from './VehicleChoice';
+import type { VehicleId } from '../sim/vehicles/vehicleSpecs';
 import { FolderTabs } from './FolderTabs';
 import type { DriverId } from '../sim/roster';
 
@@ -19,6 +21,8 @@ interface StartShieldModalProps {
   /** Who is playing. */
   driver: DriverId;
   onDriverChange: (driver: DriverId) => void;
+  vehicle: VehicleId;
+  onVehicleChange: (vehicle: VehicleId) => void;
   onStart: (mode?: TrialMode, options?: { startArthurTour?: boolean }) => void;
   onOpenSettings: () => void;
   onOpenHelp: (anchor?: string) => void;
@@ -36,6 +40,8 @@ export const StartShieldModal: React.FC<StartShieldModalProps> = ({
   trialMode,
   driver,
   onDriverChange,
+  vehicle,
+  onVehicleChange,
   onStart,
   onOpenSettings,
   onOpenHelp,
@@ -183,12 +189,13 @@ export const StartShieldModal: React.FC<StartShieldModalProps> = ({
           /* Concise Body & Three Direct Choices */
           <div className="overflow-y-auto px-4 py-4 sm:px-6 sm:py-5 space-y-5 [@media(max-height:480px)]:space-y-3 [@media(max-height:480px)]:py-3">
             <p className="text-sm leading-relaxed text-[#DFD5C5] [@media(max-height:480px)]:hidden">
-              Take the wheel of a 1914 Ford Model T Touring along Harbour, Thames, Itchen, and Severn
+              Take the wheel of a 1914 Ford Model T Touring, or of the town bus, along Harbour, Thames, Itchen, and Severn
               streets. Choose how to begin—all driving modes, weather presets, and heritage guides are
               always at hand.
             </p>
 
             <DriverChoice driver={driver} onChange={onDriverChange} />
+            <VehicleChoice vehicle={vehicle} onChange={onVehicleChange} />
 
             <div className="grid gap-3 sm:grid-cols-3">
               <button

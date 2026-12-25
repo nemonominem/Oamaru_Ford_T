@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import type { PersonFigure } from './roster';
 import type { SeatRule } from './seating';
+import { VEHICLE_SPECS, type VehicleId } from './vehicles/vehicleSpecs';
 import { seatedPlacement, type FigurePlacement, type LayeredPivot } from './skinnedFigure';
 
 /** A seat of any vehicle: a vehicle is its list of these, in the order they fill up. */
@@ -16,6 +17,8 @@ export interface VehicleSeat extends SeatRule {
   place: string;
   /** Floor under the feet, from `at`. */
   floorY: number;
+  /** Which way they face, from ahead towards the left; a seat along the side of a bus looks across it. */
+  yaw?: number;
   /** Hip-to-ankle distance as a share of the leg: the room for the legs (skinnedFigure.ts). */
   legReach?: number;
   shinScale?: number;
@@ -44,9 +47,38 @@ export const MODEL_T_SEATS: readonly VehicleSeat[] = [
   },
 ];
 
-export function modelTSeat(id: string): VehicleSeat {
-  const seat = MODEL_T_SEATS.find((s) => s.id === id);
-  if (!seat) throw new Error(`the Model T has no seat "${id}"`);
+/**
+ * Searle's bus: the seat beside the driver as in the Ford, three places on each side bench, facing in, and the floor of
+ * the gangway for dogs. The two benches are set off by half a place, so knees do not meet. Benches: BUS in vehicles/searleBus.ts.
+ */
+const besideBusDriver = (): VehicleSeat => {
+  const [front] = MODEL_T_SEATS;
+  const cab = new THREE.Vector3(...VEHICLE_SPECS['searle-bus'].cab);
+  return { ...front, at: front.at.clone().add(cab), cushion: front.cushion.clone().add(cab) };
+};
+const onSideBench = (id: string, side: 1 | -1, z: number): VehicleSeat => ({
+  id, accepts: ['person', 'dog'], place: 'On the side bench',
+  at: new THREE.Vector3(side * 0.37, 0.95, z), cushion: new THREE.Vector3(side * 0.36, 1.0, z),
+  floorY: -0.42, yaw: (-side * Math.PI) / 2, legReach: 0.9,
+});
+const onBusFloor = (id: string, z: number): VehicleSeat => ({
+  id, accepts: ['dog'], place: 'On the floor', at: new THREE.Vector3(0, 0.53, z), cushion: new THREE.Vector3(0, 0.53, z), floorY: 0, yaw: Math.PI,
+});
+export const SEARLE_BUS_SEATS: readonly VehicleSeat[] = [
+  besideBusDriver(),
+  onSideBench('left1', 1, -1.2), onSideBench('right1', -1, -1.45), onSideBench('left2', 1, -1.7),
+  onSideBench('right2', -1, -1.92), onSideBench('left3', 1, -2.2), onSideBench('right3', -1, -2.38),
+  onBusFloor('floor1', -1.5), onBusFloor('floor2', -2.2),
+];
+
+export const VEHICLE_SEATS: Readonly<Record<VehicleId, readonly VehicleSeat[]>> = {
+  'model-t': MODEL_T_SEATS,
+  'searle-bus': SEARLE_BUS_SEATS,
+};
+
+export function seatIn(vehicle: VehicleId, id: string): VehicleSeat {
+  const seat = VEHICLE_SEATS[vehicle].find((s) => s.id === id);
+  if (!seat) throw new Error(`no seat "${id}" in ${VEHICLE_SPECS[vehicle].name}`);
   return seat;
 }
 
@@ -63,9 +95,9 @@ export function seatFigure(heightM: number, seat: VehicleSeat, layer: LayeredPiv
 }
 
 /** Puts a person of the roster on a seat: writes the rig group's place to `at` and returns the figure's placement in it. */
-export function seatPerson(person: PersonFigure, seatId: string, at: THREE.Vector3): FigurePlacement {
-  const seat = modelTSeat(seatId);
-  const { dx, dz, legReach } = person.onSeat ?? { dx: 0, dz: 0, legReach: seat.legReach };
+export function seatPerson(person: PersonFigure, seat: VehicleSeat, at: THREE.Vector3): FigurePlacement {
+  // A figure's own corrections are for the low benches with little room for the legs, not for a side bench.
+  const { dx, dz, legReach } = (seat.yaw === undefined && person.onSeat) || { dx: 0, dz: 0, legReach: seat.legReach };
   at.copy(seat.at).add(new THREE.Vector3(dx, 0, dz));
   return { ...seatFigure(person.heightM, seat), legReach };
 }

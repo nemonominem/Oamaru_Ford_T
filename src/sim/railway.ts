@@ -12,6 +12,7 @@
  */
 import { NZR_HALF_GAUGE, QUAY_TRACK_X, harbourRailPoints, makeRailPath, type HarbourRailSegment, type RailPoint } from './harbourRail';
 import { carPenetration } from './carFootprint';
+import type { VehicleId } from './vehicles/vehicleSpecs';
 import { SHUNTER_BOXES, SHUNTER_OFFSETS, SHUNTER_REAR_REACH } from './railStock';
 
 // ---------------------------------------------------------------- track
@@ -258,8 +259,8 @@ export interface RunningTrain {
 export interface RailwayInput {
   hour: number;
   weekday: string;
-  /** The player's car (without a yaw it is only seen on the rails, never felt). */
-  car: { x: number; z: number; yaw?: number };
+  /** The player's car. Without a yaw and a vehicle it is only seen on the rails, never felt. */
+  car: { x: number; z: number; yaw?: number; vehicle?: VehicleId };
 }
 
 export interface Railway {
@@ -339,7 +340,7 @@ export function createRailway(): Railway {
         const front = MAIN_LINE.at(t.s);
         /** How deep the car stands in the engine, or in a box `ahead` m longer. */
         const inEngine = (ahead: number): number =>
-          car.yaw === undefined ? 0 : carPenetration({ x: car.x, z: car.z, yaw: car.yaw }, {
+          car.yaw === undefined || !car.vehicle ? 0 : carPenetration({ x: car.x, z: car.z, yaw: car.yaw, vehicle: car.vehicle }, {
             kind: 'box', x: front.x, z: front.z, yaw: Math.atan2(front.tx * t.dir, front.tz * t.dir),
             shape: { ...SHUNTER_BOXES[0], front: TRAIN_FRONT + ahead },
           }).depth;

@@ -238,7 +238,7 @@ test('C-097 the traffic gives the sound its real carts, horses and bicycles, wit
       for (let i = 0; i < secs * 60; i++) {
         traffic.beginFrame();
         traffic.update(1 / 60, from + i / 60, 0, false, {
-          x: 0, z: 60, yaw: 0, speedMps: 0, badDrivingIntensity: 0, hornJustFired: false, surface: 'grass', trialMode: 'pre-race', nightFactor: 0, lapCount: 0,
+          x: 0, z: 60, yaw: 0, speedMps: 0, vehicle: 'model-t', badDrivingIntensity: 0, hornJustFired: false, surface: 'grass', trialMode: 'pre-race', nightFactor: 0, lapCount: 0,
         });
       }
       return traffic.getSpatialAudioHints(0, 60, 0).street.map((e) => ({ ...e }));

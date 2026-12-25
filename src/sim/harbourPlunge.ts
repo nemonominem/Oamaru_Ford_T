@@ -11,6 +11,7 @@
  *
  * Nothing here is random: the same entry gives the same fall (QA scenario wharf-edge, tests/harbourPlunge.test.mjs).
  */
+import { carShape } from './carFootprint';
 import { HARBOUR_WATER_SURFACE_Y, WHARF_DECK_SPEC, getTerrainHeightAndSurface } from './terrain';
 import { COMPANY, type CharacterId, type CompanyId } from './roster';
 import type { VehicleState } from './types';
@@ -62,9 +63,6 @@ export const HARBOUR_PLUNGE_TUNING = {
   sinkSeconds: 3.4,
   /** Pause on the empty water before the game-over card. */
   sunkHoldSeconds: 0.6,
-  /** Half the car's length and width (carFootprint.ts measures +-0.815 x +-1.74 m). */
-  halfLength: 1.74,
-  halfWidth: 0.82,
   /** While its tail still rests on the lip, the car keeps sliding out at least this fast (it never balances there). */
   minSlideOffMps: 0.9,
   /** Restart: this far back from the edge, facing inland. */
@@ -179,8 +177,10 @@ export function stepHarbourPlunge(state: VehicleState, dt: number): void {
     // Pivot on the lip: while the trailing end still overhangs the land, the car rotates about the edge instead of
     // dropping through the planks, and slides out until it is clear.
     const out = (state.x - p.edgeX) * p.normalX + (state.z - p.edgeZ) * p.normalZ;
-    const along = Math.abs(p.normalX * Math.sin(state.yaw) + p.normalZ * Math.cos(state.yaw));
-    const extent = along * T.halfLength + Math.sqrt(Math.max(0, 1 - along * along)) * T.halfWidth;
+    const heading = p.normalX * Math.sin(state.yaw) + p.normalZ * Math.cos(state.yaw);
+    const along = Math.abs(heading);
+    const body = carShape(state);
+    const extent = along * (heading > 0 ? body.rear : body.front) + Math.sqrt(Math.max(0, 1 - along * along)) * body.halfWidth;
     const tilt = Math.min(1.25, Math.hypot(state.pitch, state.roll));
     const restingOnLip = out < extent * Math.cos(tilt);
     if (restingOnLip) {

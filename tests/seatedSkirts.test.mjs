@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { loadGlb } from './loadGlb.mjs';
-import { modelTSeat, seatFigure } from '../src/sim/carSeats.ts';
+import { seatFigure, seatIn } from '../src/sim/carSeats.ts';
 import { attachSkinnedFigure } from '../src/sim/skinnedFigure.ts';
 
 const skins = (root) => {
@@ -21,7 +21,7 @@ for (const [name, id, tall] of [['Amanda', 'passenger-amanda-1914', 1.62], ['Mrs
       const group = new THREE.Group();
       const headPivot = new THREE.Object3D();
       group.add(headPivot);
-      const figure = attachSkinnedFigure({ group, headPivot }, gltf, clip, seatFigure(tall, modelTSeat('front')));
+      const figure = attachSkinnedFigure({ group, headPivot }, gltf, clip, seatFigure(tall, seatIn('model-t', 'front')));
       figure.update(1 / 60);
       group.updateMatrixWorld(true);
       return { figure, mesh: skins(figure.root)[0] };

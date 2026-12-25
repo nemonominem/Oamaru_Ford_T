@@ -64,6 +64,8 @@ export interface FittingMaterials {
 
 export interface TouringFittings {
   group: THREE.Group;
+  /** What shines of each head lamp (reflector, beam, light), the right one first. Not in `group`: another vehicle's lamps shine with them too. */
+  headBeams: [THREE.Group, THREE.Group];
   headlights: [THREE.SpotLight, THREE.SpotLight];
   headlightBulbs: [THREE.Mesh, THREE.Mesh];
   headlightCones: [THREE.Mesh, THREE.Mesh];
@@ -76,7 +78,7 @@ type Track = <T extends { dispose: () => void }>(item: T) => T;
 type Vec3 = readonly [number, number, number];
 
 /** One merged mesh of the fittings: what it is made of and how it is drawn. */
-interface Layer {
+export interface Layer {
   name: string;
   material: THREE.Material;
   castShadow?: boolean;
@@ -84,7 +86,7 @@ interface Layer {
 }
 
 /** Collects geometry by layer and merges each layer into one mesh, remembering every part's bounds. */
-class PartBin {
+export class PartBin {
   readonly bounds: Record<string, THREE.Box3> = {};
   private readonly layers = new Map<Layer, THREE.BufferGeometry[]>();
 
@@ -232,6 +234,7 @@ export function buildTouringFittings(mats: FittingMaterials, track: Track): Tour
   const headlightBulbs: THREE.Mesh[] = [];
   const headlightCones: THREE.Mesh[] = [];
   const headlights: THREE.SpotLight[] = [];
+  const headBeams: THREE.Group[] = [];
   const gas = LAMP_LIGHT.gas;
   const coneGeo = track(new THREE.ConeGeometry(0.55, 6.2, 14, 1, true));
   // The cone's point is +Y; turned so it sits at the lamp (local z -3.1) and the beam opens towards +Z.
@@ -275,7 +278,10 @@ export function buildTouringFittings(mats: FittingMaterials, track: Track): Tour
     spot.position.set(hx, hy, hz + 0.075);
     spot.target.position.set(hx, 0.5, 12);
     headlights.push(spot);
-    group.add(bowl, cone, spot, spot.target);
+    const shining = new THREE.Group();
+    shining.name = 'head-beam';
+    shining.add(bowl, cone, spot, spot.target);
+    headBeams.push(shining);
   }
 
   // Generator: calcium carbide below, water above, brass band, filler cap and valve; one rubber hose along the
@@ -379,6 +385,7 @@ export function buildTouringFittings(mats: FittingMaterials, track: Track): Tour
 
   return {
     group,
+    headBeams: headBeams as [THREE.Group, THREE.Group],
     headlights: headlights as [THREE.SpotLight, THREE.SpotLight],
     headlightBulbs: headlightBulbs as [THREE.Mesh, THREE.Mesh],
     headlightCones: headlightCones as [THREE.Mesh, THREE.Mesh],
