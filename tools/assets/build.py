@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import subprocess
 import importlib
 import json
 import math
@@ -154,6 +155,7 @@ def build_one(spec_path: Path, preview: bool, picture: bool = True) -> dict:
     out = REPO / spec["output"]
     armatures = [o for o in objs if o.type == "ARMATURE"]
     export_glb(objs, out, spec.get("vertexColors", True), bool(armatures), bool(spec.get("texture")))
+    subprocess.run(["node", str(HERE / "pack.mjs"), str(out)], check=True, cwd=REPO, stdout=subprocess.DEVNULL)
     data = out.read_bytes()
     entry = {
         "id": spec["id"],
