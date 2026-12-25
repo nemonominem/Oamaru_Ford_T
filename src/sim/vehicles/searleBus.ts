@@ -34,10 +34,16 @@ export const BUS = {
   roll: { z: -0.17, radius: 0.075, halfLength: 0.5 },
   valance: { drop: 0.13, teeth: 7 },
   screen: { z: 0.48, halfWidth: 0.53, foot: 1.17, bar: 1.49, top: 1.86, tube: 0.013, stayFoot: [0.33, 0.98, 1.0] },
-  /** Bonnet sections [z, half width, shoulder, crown]: a rounded scuttle runs down to a straight bonnet. */
-  bonnet: { foot: 0.6, sections: [[0.46, 0.5, 0.98, 1.14], [0.62, 0.38, 0.97, 1.12], [1.3, 0.31, 0.93, 1.07]] },
-  radiator: { z: 1.3, depth: 0.08, halfWidth: 0.33, foot: 0.52, shoulder: 0.97, crown: 1.1, frame: 0.045 },
-  headLamp: { x: 0.41, y: 0.85, z: 1.5, radius: 0.125, length: 0.17 },
+  /** Bonnet sections [z, half width, shoulder, crown]: a cowl as wide as the body draws in to a straight bonnet at `waist`. */
+  bonnet: {
+    foot: 0.6,
+    waist: 4,
+    sections: [[0.47, 0.6, 1.0, 1.15], [0.52, 0.53, 0.995, 1.145], [0.58, 0.465, 0.985, 1.135], [0.67, 0.41, 0.975, 1.125], [0.8, 0.375, 0.965, 1.113], [1.3, 0.31, 0.93, 1.07]],
+  },
+  /** A painted shell round a core of upright tubes; the badge is a plain oval, its lettering can't be read. */
+  radiator: { z: 1.3, depth: 0.08, halfWidth: 0.33, foot: 0.52, shoulder: 0.97, crown: 1.1, frame: 0.03, tubes: 19, bars: 3, badge: { halfWidth: 0.07, halfHeight: 0.028, y: 1.015 } },
+  /** Measured against the front wheel in the picture: 0.33 m over the rim. */
+  headLamp: { x: 0.41, y: 0.85, z: 1.5, radius: 0.15, rim: 0.017, length: 0.2 },
   sideLamp: { x: 0.66, y: 0.98, z: 0.6, size: 0.13 },
   generator: { x: 0.7, z: 0.42, foot: 0.44, height: 0.36, radius: 0.055 },
   horn: { x: 0.63, y: 1.3, z: -0.62 },
@@ -54,7 +60,7 @@ export const BUS = {
   /** The chase camera, higher and further back than behind the Ford: the roof would hide the road. */
   chase: { up: 1.15, back: 1.3 },
   crank: { y: 0.46, z: 1.5 },
-  wheel: { radius: 0.432, tyre: 0.05, felloe: 0.3, spokes: 12, hub: 0.075 },
+  wheel: { radius: 0.432, tyre: 0.05, felloe: 0.3, spokes: 12, hub: 0.105 },
   /** guess: a bench for the driver and one friend, and two along the sides, as in other small buses of the time (H-096). */
   benches: { driver: { z: -0.42, y: 0.9, depth: 0.44, floor: 0.7 }, side: { front: -0.98, rear: -2.55, y: 1.0, depth: 0.4 } },
 } as const;
@@ -62,12 +68,12 @@ export const BUS = {
 /** All guesses: the plate is black and white. A light body and pale wheels, as in the picture. */
 export const BUS_PAINT = {
   body: 0x5d6f78,
-  wheels: 0x8b8f8b,
+  wheels: 0x5c615f,
   canvas: 0xa79f8c,
   leather: 0x2a211c,
   wood: 0x6b4a2c,
   steel: 0x24262a,
-  tyre: 0xa39f97, // pale rubber without carbon black
+  tyre: 0x716c63, // pale rubber without carbon black, with the road on it
 } as const;
 
 export interface SearleBusBody {
@@ -283,6 +289,7 @@ export function buildSearleBusBody(track: Track, isSoftwareGl = false): SearleBu
 
   // The dash closes the tub in front; from it a splash apron fills the gap between frame and mudguard on each side.
   bin.add('dash', L.wood, box(-tub.halfWidth + tub.sheet, tub.halfWidth - tub.sheet, 0.5, tub.top, tub.front - 0.065, tub.front - 0.045));
+  bin.add('dash', L.body, box(-tub.halfWidth, tub.halfWidth, 0.5, 1.02, tub.front - 0.045, tub.front - 0.01));
   for (const s of SIDES) {
     const edge = BUS.mudguard.front.slice(0, 5);
     const skin = new THREE.BufferGeometry();
@@ -315,7 +322,8 @@ export function buildSearleBusBody(track: Track, isSoftwareGl = false): SearleBu
   const bonnetRing = ([z, w, shoulder, crown]: readonly [number, number, number, number]) =>
     [V(w, b.foot, z), ...arch(w, shoulder, crown, 7).map(([x, y]) => V(x, y, z)), V(-w, b.foot, z)];
   bin.add('bonnet', L.body, withUv(loft(b.sections.map(bonnetRing), CREASE)));
-  const [, waist, nose] = b.sections;
+  const waist = b.sections[b.waist];
+  const nose = b.sections[b.sections.length - 1];
   for (const s of SIDES) pipe(bin, 'bonnet-hinge', L.steel, 0.006, [V(s * waist[1], waist[2], waist[0]), V(s * nose[1], nose[2], nose[0])]);
   pipe(bin, 'bonnet-hinge', L.steel, 0.006, [V(0, waist[3], waist[0]), V(0, nose[3], nose[0])]);
   const r = BUS.radiator;
@@ -336,8 +344,16 @@ export function buildSearleBusBody(track: Track, isSoftwareGl = false): SearleBu
   window_.closePath();
   shell.holes.push(window_);
   const shellGeo = new THREE.ExtrudeGeometry(shell, { depth: r.depth, bevelEnabled: true, bevelSize: 0.01, bevelThickness: 0.01, bevelSegments: 1 });
-  bin.add('radiator', L.steel, shellGeo, [0, 0, r.z]);
-  bin.add('radiator', L.seam, box(-r.halfWidth + 0.02, r.halfWidth - 0.02, r.foot + 0.02, r.shoulder + 0.01, r.z + 0.02, r.z + 0.05));
+  bin.add('radiator', L.body, shellGeo, [0, 0, r.z]);
+  const core = { w: r.halfWidth - r.frame, y0: r.foot + r.frame, y1: r.shoulder - 0.01, z: r.z + r.depth - 0.03 };
+  bin.add('radiator', L.seam, box(-core.w - 0.01, core.w + 0.01, core.y0 - 0.01, core.y1 + 0.01, core.z - 0.03, core.z));
+  // Tubes and bars are strips that lie in front of the dark core.
+  const pitch = (2 * core.w) / r.tubes;
+  for (let i = 0; i < r.tubes; i++) bin.add('radiator', L.steel, new THREE.PlaneGeometry(pitch * 0.55, core.y1 - core.y0), [-core.w + pitch * (i + 0.5), (core.y0 + core.y1) / 2, core.z + 0.006]);
+  for (let i = 1; i <= r.bars; i++) bin.add('radiator', L.steel, new THREE.PlaneGeometry(2 * core.w, 0.01), [0, THREE.MathUtils.lerp(core.y0, core.y1, i / (r.bars + 1)), core.z + 0.009]);
+  const badge = (grow: number) => new THREE.CircleGeometry(1, 20).scale(r.badge.halfWidth + grow, r.badge.halfHeight + grow, 1);
+  bin.add('radiator', L.brass, badge(0.007), [0, r.badge.y, r.z + r.depth + 0.013]);
+  bin.add('radiator', L.seam, badge(0), [0, r.badge.y, r.z + r.depth + 0.016]);
   bin.add('radiator', L.steel, new THREE.CylinderGeometry(0.035, 0.03, 0.05, 10), [0, r.crown + 0.03, r.z + 0.04]);
 
   // --- Mudguards, running boards ---
@@ -426,10 +442,12 @@ export function buildSearleBusBody(track: Track, isSoftwareGl = false): SearleBu
   const FORWARD: Vec3 = [Math.PI / 2, 0, 0];
   const h = BUS.headLamp;
   for (const s of SIDES) {
-    bin.add('head-lamp', L.steel, new THREE.CylinderGeometry(h.radius * 0.96, h.radius * 0.62, h.length, 16), [s * h.x, h.y, h.z], FORWARD);
-    bin.add('head-lamp', L.brass, new THREE.TorusGeometry(h.radius, 0.014, 6, 20), [s * h.x, h.y, h.z + h.length / 2]);
+    bin.add('head-lamp', L.steel, new THREE.CylinderGeometry(h.radius * 0.96, h.radius * 0.66, h.length, 18), [s * h.x, h.y, h.z], FORWARD);
+    bin.add('head-lamp', L.brass, new THREE.TorusGeometry(h.radius, h.rim, 6, 24), [s * h.x, h.y, h.z + h.length / 2]);
     bin.add('head-lamp', L.steel, new THREE.CylinderGeometry(0.04, 0.05, 0.05, 10), [s * h.x, h.y + h.radius, h.z - 0.02]);
-    bin.add('head-lamp', L.glass, new THREE.CircleGeometry(h.radius, 18), [s * h.x, h.y, h.z + h.length / 2 + 0.002]);
+    // The polished reflector behind the glass, as a pale disc.
+    bin.add('head-lamp', L.canvas, new THREE.CircleGeometry(h.radius * 0.95, 18), [s * h.x, h.y, h.z + h.length / 2 + 0.001]);
+    bin.add('head-lamp', L.glass, new THREE.CircleGeometry(h.radius, 18), [s * h.x, h.y, h.z + h.length / 2 + 0.006]);
     pipe(bin, 'head-lamp', L.steel, 0.012, [V(s * h.x, h.y - h.radius, h.z), V(s * f.halfWidth, f.y + 0.03, h.z - 0.02)]);
     const q = BUS.sideLamp;
     bin.add('side-lamp', L.steel, box(s * (q.x - q.size / 2), s * (q.x + q.size / 2), q.y - q.size / 2, q.y + q.size / 2, q.z - q.size / 2, q.z + q.size / 2));

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ModelTAudioEngine } from '../sim/audio';
 import { renderVoiceOffline } from '../sim/engineVoice';
@@ -34,6 +35,7 @@ import {
 } from '../sim/passengers';
 import { stepVehiclePhysics } from '../sim/physics';
 import { VEHICLE_SPECS, vehicleInPlay, type VehicleId } from '../sim/vehicles/vehicleSpecs';
+import { WHEEL_CONTACT, hubHeight } from '../sim/vehicles/wheelContact';
 import { createFixedTicker } from '../sim/fixedTicker';
 import { tickCarAndContacts, type ContactWorld } from '../sim/contacts/contactWorld';
 import { contactEngineFromUrl, loadContactWorld } from '../sim/contacts/loadContactWorld';
@@ -836,11 +838,23 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       map: contactShadowTex,
       transparent: true,
       depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
     });
-    const contactShadowPlane = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 3.8), contactShadowMat);
+    const contactShadowPlane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), contactShadowMat);
     contactShadowPlane.rotation.x = -Math.PI / 2;
-    contactShadowPlane.position.y = 0.05;
+    // The car's origin rides 3.6 cm above the road (physics.ts, surfaceLift); the shade lies just over the road itself.
+    contactShadowPlane.position.y = -0.02;
     modelT.root.add(contactShadowPlane);
+    // Where each tyre meets the road no light comes in from any side. Without this dark spot the car seems to float (U-077).
+    // The same soft spot three times over itself, each smaller: darkest right under the tread.
+    const tyreShadeGeo = mergeGeometries([[0.4, 0.84], [0.28, 0.6], [0.2, 0.42]].map(([w, l], i) => new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2).translate(0, i * 0.002, 0)));
+    const tyreShades = modelT.wheelHubs.map((hub) => {
+      const shade = new THREE.Mesh(tyreShadeGeo, contactShadowMat);
+      hub.add(shade);
+      return shade;
+    });
 
     // Ring-buffer mud / grass / snow tire track decals
     const trackCount = 180;
@@ -2601,6 +2615,17 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       dogs: () => traffic.getDogReport(),
       // C-145: the paddock sheep and the Race's ewe, for tools/visual/sheepshots.mjs and tests/smoke.mjs.
       sheep: () => traffic.getSheepReport(),
+      /** Metres from each tyre's lowest point to the drawn ground under it, FL, FR, RL, RR (+ in the air, - in the ground). */
+      wheelGaps: () => {
+        const { wheelRadius } = VEHICLE_SPECS[vehicleStateRef.current.vehicle].chassis;
+        modelT.root.updateMatrixWorld(true);
+        return modelT.wheelHubs.map((hub) => {
+          const axle = new THREE.Vector3(1, 0, 0).transformDirection(hub.matrixWorld);
+          const reach = wheelRadius * Math.sqrt(1 - axle.y * axle.y);
+          const { x, y, z } = new THREE.Vector3().setFromMatrixPosition(hub.matrixWorld);
+          return y - reach - getRenderedGroundHeight(x, z);
+        });
+      },
       // U-057 round 3: where the skinned driver's hands and arms are, in the chassis frame, against the rim, the dash and
       // the cockpit camera. Read by tools/visual/cockpitshots.mjs and tests; numbers only, no side effects.
       driverHandsReport: () => {
@@ -5357,13 +5382,16 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
       const { wheelRadius, halfTrack } = VEHICLE_SPECS[state.vehicle].chassis;
       for (let i = 0; i < 4; i++) {
+        const hub = modelT.wheelHubs[i].position;
         modelT.wheelSpinGroups[i].rotation.x = state.wheels[i].spinAngle;
-        modelT.wheelHubs[i].position.y = THREE.MathUtils.clamp(
-          wheelRadius + (state.wheels[i].compression - 0.45) * 0.24,
-          wheelRadius - 0.04,
-          wheelRadius + 0.16
-        );
+        hub.y = hubHeight(state, wheelRadius, hub.x, hub.z, getRenderedGroundHeight);
+        tyreShades[i].position.y = 0.022 - wheelRadius;
+        tyreShades[i].visible = hub.y > wheelRadius - WHEEL_CONTACT.droop; // not under a wheel that hangs in the air
       }
+
+      const plan = VEHICLE_SPECS[state.vehicle].footprint;
+      contactShadowPlane.scale.set(plan.halfWidth * 2.94, (plan.front + plan.rear) * 1.09, 1);
+      contactShadowPlane.position.z = (plan.front - plan.rear) / 2;
 
       const flHubY = modelT.wheelHubs[0].position.y;
       const frHubY = modelT.wheelHubs[1].position.y;
@@ -6571,6 +6599,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       windGeo.dispose();
       windMat.dispose();
       contactShadowPlane.geometry.dispose();
+      tyreShadeGeo.dispose();
       contactShadowMat.dispose();
       contactShadowTex.dispose();
       envTex.dispose();
