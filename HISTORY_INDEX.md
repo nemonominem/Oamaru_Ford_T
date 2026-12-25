@@ -2,7 +2,7 @@
 
 > Generated from HISTORY.md and APPLICATIONS.md by `python3 tools/build_history_sources.py`. Never edit by hand.
 
-93 findings. Look one up by its H id in HISTORY.md for the facts and the sources, or in HISTORY_SOURCES.json for the links. The last column names what the game does with a finding (APPLICATIONS.md); a dash means that nothing is recorded there yet. Only a verified finding may be shown as fact.
+94 findings. Look one up by its H id in HISTORY.md for the facts and the sources, or in HISTORY_SOURCES.json for the links. The last column names what the game does with a finding (APPLICATIONS.md); a dash means that nothing is recorded there yet. Only a verified finding may be shown as fact.
 
 ## Kept for later
 
@@ -15,6 +15,7 @@ Ideas that rest on a finding and are not built.
 | A-042 | H-095 | A clever local mechanic as a character or an errand. The petrol-tin submarine dates from April 1915 and the Waitaki River, so in 1914 or in the harbour it would be a licence for Gilles to approve |
 | A-043 | H-096, H-098 | An open motor lorry with benches on a picnic outing; talk of motor against horse drag at the same price; bus and lorry fares in passengers' lines |
 | A-044 | H-097 | A Ford delivery van as another vehicle or in the traffic. Never a Ford TT truck |
+| A-047 | H-102, H-087 | Arthur's dress when he is rebuilt (look accepted by Gilles, 25 Dec 2026): plain dark bib-and-brace overalls over a collarless shirt, flat cap, laced boots; no brass, pale stitching or tool pocket. The navy colour is an assumption. For other garage men: rolled sleeves, or a dark buttoned work jacket and trousers |
 
 ## 1. Town plan and streets
 
@@ -148,7 +149,8 @@ Ideas that rest on a finding and are not built.
 | Motor buses | H-096 | Motor lorries, char-a-bancs and buses carried passengers in New Zealand in 1913-1915 | verified (the places named); unverified (a passenger lorry or char-a-banc in Oamaru) | A-043 Available |
 | Motor trade | H-093 | Walter E. Searle, motor importer of Oamaru, was the New Zealand agent for Commer lorries in 1914 and let cars for hire | verified (the agency in Nov 1914; hire cars in Feb 1912; the garage at the corner of Thames and Ribble Streets about 1916); unverified (that he was at that corner in 1914) | A-040 Available |
 | Motor trade | H-095 | F. R. Dennison of Oamaru built a motor bus there in 1906 | verified (1906 and 1915); unverified (what he built or repaired in 1914) | A-042 Available |
-| Street life | H-087 | How carters dressed, sat and held the reins about 1914 | partly verified (a float's high front carried the reins and its low back let the man step off; how reins are held; what working men wore); inferred (each trade's own dress, from general working dress); unverified (any Oamaru carter: no photograph with a legible driver was seen) | A-037 Adapt |
+| Motor trade | H-102 | What men working in garages wore, 1912 to about 1916 | partly verified (a garage man in dark bib-and-brace overalls in a New Zealand photograph of about 1915-1916; overalls worn by a garage man in England in 1912); inferred (the same dress in Oamaru in 1914); unverified (the colour of the cloth, as the photograph is black and white; any Oamaru garage man) | A-047 Available |
+| Street life | H-087 | How carters dressed, sat and held the reins about 1914 | partly verified (a float's high front carried the reins and its low back let the man step off; how reins are held; what working men wore); inferred (each trade's own dress, from general working dress); unverified (any Oamaru carter: no photograph with a legible driver was seen) | A-037 Adapt, A-047 Available |
 
 ## 10. Motor competition and law
 
