@@ -16,6 +16,8 @@
 4. **Guided Tour, Passengers & Errands** — Ride beside Mechanic Arthur (`src/sim/arthurTour.ts`) for a full voiced circuit tour with local gossip, landmark commentary, bagpiper humour, and nocturnal Kiwi warnings before stepping into the driver's seat at the arrival line; ferry 5 distinct personalities (`src/sim/passengers.ts`, with Baa-bara the Merino Sheep riding as the sole Race-legal passenger across all boarding/jump paths using expressive bleat audio and film-style bottom subtitles); and complete 4 multi-stop Pre-Race chauffeur errands (`src/sim/errands.ts`).
 5. **Explore Seasons, Heritage, Milestones & Circuit Races** — Drive across changing Southern Hemisphere weather and time-of-day (**Pause → World**), read 20 clickable historical building plaques (`src/sim/historicalBuildings.ts`) inside **Pause → Journal**, unlock 6 Oamaru 1914 milestones (`src/sim/achievements.ts`), keep your Courtesy Score (`0–100`) high, capture 1914 postcard snapshots (`F2`), enter Photo mode, and record video from any camera angle (**Pause → Camera**).
 
+6. **Company in the car** — The driver is Gilles, and his friend Amanda rides beside him in Pre-Race (`src/sim/companion.ts`, `U-072`): she comments on the driving and moves to the rear bench when a passenger or Arthur's tour needs the front.
+
 ---
 
 ## 2. Scene, Geography & Living World

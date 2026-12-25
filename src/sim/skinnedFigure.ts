@@ -21,7 +21,7 @@
 //      Seat and floor heights belong to the car, so the clip cannot know them.
 // If the GLB fails to load the primitive simply stays.
 import * as THREE from 'three';
-import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { cloneFigure } from './figureClone';
 import { loadModel, type ModelId } from './assetModels';
 import { readGait, walkClipAdvance, type Gait } from './gait';
 
@@ -32,7 +32,7 @@ const _s = new THREE.Vector3();
 const _x = new THREE.Vector3(1, 0, 0);
 /** Extra lift for the sole: a foot's toe and heel reach below the ankle's rest height once it is pitched. */
 const SOLE_CLEARANCE = 0.035;
-/** Hip-to-ankle distance of a fitted leg, as a share of thigh + shin: the knee bend of a relaxed seated leg. */
+/** Hip-to-ankle distance of a fitted leg, as a share of thigh + shin: the knee bend of a relaxed seated leg (FigurePlacement.legReach). */
 const LEG_REACH = 0.86;
 
 export interface PivotRig {
@@ -59,6 +59,8 @@ export interface SkinnedFigure {
   update: (dt: number) => void;
   /** Cross-fade to another clip (no-op if it is already playing or the GLB lacks it). */
   play: (clip: FigureClip, fadeSec?: number) => void;
+  /** Move the figure to another place in its rig group (another seat): offset, scale, floor and leg stretch. */
+  place: (placement: FigurePlacement) => void;
   /** The model's stored gait (src/sim/gait.ts), or null if its GLB has none. */
   gait: Gait | null;
   /**
@@ -78,6 +80,10 @@ export interface FigurePlacement {
   scale: number;
   /** Floor under the feet, metres in the rig group's frame (unscaled). Omit for a standing figure. */
   floorY?: number;
+  /** Leg stretch on that floor where a seat has less room (default LEG_REACH). */
+  legReach?: number;
+  /** Size of the lower legs with what hangs on them (boots, hem), where they are out of sight and lack room. Default 1. */
+  shinScale?: number;
   /** Pivots layered on the clip. Default: head and arms. */
   layer?: LayeredPivot[];
   /** Recolour the coat (animals): the generated coat's body colour becomes this one, markings stay. */
@@ -155,14 +161,22 @@ export function attachSkinnedFigure(
   clipName: FigureClip,
   placement: FigurePlacement
 ): SkinnedFigure {
-  const root = cloneSkinned(gltf.scene);
+  const root = cloneFigure(gltf.scene);
   root.name = 'skinned-figure';
-  root.position.copy(placement.offset);
-  root.scale.setScalar(placement.scale);
   // The primitive rig may be scaled (seated passengers are 0.88); the skinned figure is in metres already.
   const groupScale = rig.group.scale.x || 1;
-  root.position.divideScalar(groupScale);
-  root.scale.divideScalar(groupScale);
+  let floorRoot = -Infinity;
+  let legReach = LEG_REACH;
+  let shinScale = 1;
+  const place = (p: FigurePlacement) => {
+    root.position.copy(p.offset).divideScalar(groupScale);
+    root.scale.setScalar(p.scale / groupScale);
+    // The floor in the root's own frame (root sits in the group with no rotation).
+    floorRoot = p.floorY === undefined ? -Infinity : (p.floorY / groupScale - root.position.y) / root.scale.y;
+    legReach = p.legReach ?? LEG_REACH;
+    shinScale = p.shinScale ?? 1;
+  };
+  place(placement);
 
   const hidden: THREE.Object3D[] = [];
   for (const c of rig.group.children) {
@@ -220,12 +234,9 @@ export function attachSkinnedFigure(
     layered.push({ bone, pivot, restRot });
   }
 
-  // Leg fit: the floor in the root's own frame (root sits in the group with no rotation) and each ankle's rest
-  // height above the sole.
+  // Leg fit: each ankle's rest height above the sole.
   const legs: Array<{ thigh: THREE.Bone; shin: THREE.Bone; foot: THREE.Bone; ankleH: number }> = [];
-  let floorRoot = -Infinity;
   if (placement.floorY !== undefined) {
-    floorRoot = (placement.floorY / groupScale - root.position.y) / root.scale.y;
     for (const [thighName, shinName, footName] of LEGS) {
       const thigh = root.getObjectByName(thighName) as THREE.Bone | undefined;
       const shin = root.getObjectByName(shinName) as THREE.Bone | undefined;
@@ -261,7 +272,7 @@ export function attachSkinnedFigure(
     const l1 = hip.distanceTo(knee);
     const l2 = knee.distanceTo(ankle);
     const drop = hip.y - soleY;
-    const reach = Math.max(LEG_REACH * (l1 + l2), Math.abs(drop) + 1e-3);
+    const reach = Math.max(legReach * (l1 + l2), Math.abs(drop) + 1e-3);
     if (reach >= l1 + l2) return;
     const tz = hip.z + Math.sqrt(reach * reach - drop * drop);
     // Two-bone solve towards (tz, soleY), knee above the hip-ankle line.
@@ -283,19 +294,29 @@ export function attachSkinnedFigure(
     leg.foot.quaternion.multiply(conj(footRot, total));
   };
 
+  // The bones turned here on top of the clip, with the clip's own rotation. The mixer writes a bone only when its track
+  // moves it, so on a clip that holds still (sitLap) last frame's turn would stay and the next one be added to it.
+  const touched = [...layered.map((l) => l.bone), ...legs.flatMap((l) => [l.thigh, l.shin, l.foot])].map((bone) => ({
+    bone,
+    byClip: bone.quaternion.clone(),
+  }));
+
   const update = (dt: number) => {
+    for (const { bone, byClip } of touched) bone.quaternion.copy(byClip);
     mixer.update(dt);
+    for (const { bone, byClip } of touched) byClip.copy(bone.quaternion);
     for (const { bone, pivot, restRot } of layered) {
       // q (group frame) -> bone local: inv(restRot) * q * restRot, applied after the clip's own rotation.
       bone.quaternion.multiply(conj(restRot, pivot.quaternion));
     }
     if (legs.length === 0) return;
+    for (const { shin } of legs) shin.scale.setScalar(shinScale);
     root.updateMatrixWorld(true);
     rootInv.copy(root.matrixWorld).invert();
     for (const leg of legs) fitLeg(leg);
   };
   update(0);
-  return { root, mixer, update, play, gait, walk };
+  return { root, mixer, update, play, place, gait, walk };
 }
 
 /**

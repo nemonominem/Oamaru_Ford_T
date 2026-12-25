@@ -111,14 +111,17 @@ FORE_SLEEVE = [(-0.03, 0.045, 0.048), (0.04, 0.046, 0.048), (0.15, 0.043, 0.045)
                (0.262, 0.044, 0.046)]
 
 
-def build_sleeve(asm: Assembly, sh: Vector, el: Vector, wr: Vector, side: str, material: str, sy: float) -> float:
+def build_sleeve(asm: Assembly, sh: Vector, el: Vector, wr: Vector, side: str, material: str, sy: float,
+                 start: list | None = None) -> float:
     """One arm's coat sleeve as two RIGID pieces and an elbow joint (U-057).
 
     A single tube skinned across the elbow collapses on the inside of the bend and balloons on the outside when
     the arm bends 90 degrees or more, as a driver's does. Instead: the upper sleeve moves with the upper arm only
     (blending into the chest at the shoulder seam), the forearm sleeve with the forearm only, and both ends run
     into an elbow ball rigid to the upper arm, flush with both sleeves, which covers the outside of the
-    bend at any angle the way a jacket's elbow does. Returns the sleeve radius at the hem (for the gauntlet)."""
+    bend at any angle the way a jacket's elbow does. Returns the sleeve radius at the hem (for the gauntlet).
+    start = points round the edge of a sleeve that is already there: the upper sleeve begins on that edge, whatever its
+    shape, not at the shoulder (organic.py: it continues a generated coat's sleeve)."""
     up_len = (el - sh).length
     lo_len = (wr - el).length
     du = (el - sh).normalized()
@@ -128,7 +131,26 @@ def build_sleeve(asm: Assembly, sh: Vector, el: Vector, wr: Vector, side: str, m
     upper_pts = [sh + du * (t * (k_up if t > 0 else 1.0)) for t, _, _ in UPPER_SLEEVE]
     upper_r = [(ru * sy, rv * sy) for _, ru, rv in UPPER_SLEEVE]
     seam = rig.blend_along(sh, el, "chest", f"upperarm_{side}", 0.04, 0.08)
-    asm.tube(upper_pts, upper_r, 14, material, weights=seam)
+    if start:
+        n = 16
+        lo, hi = (Vector(tuple(f(p[i] for p in start) for i in range(3))) for f in (min, max))
+        c = (lo + hi) / 2
+        axis = (el - c).normalized()
+        u = axis.cross(Vector((0, 0, 1))).normalized()
+        v = u.cross(axis).normalized()
+        around = sorted((math.atan2((p - c).dot(v), (p - c).dot(u)) % (2 * math.pi), p) for p in map(Vector, start))
+        around = [(around[-1][0] - 2 * math.pi, around[-1][1])] + around + [(around[0][0] + 2 * math.pi, around[0][1])]
+        edge = []
+        for i in range(n):
+            a = 2 * math.pi * i / n
+            (a0, p0), (a1, p1) = next(pair for pair in zip(around, around[1:]) if pair[0][0] <= a <= pair[1][0])
+            edge.append(p0.lerp(p1, (a - a0) / max(1e-9, a1 - a0)))
+        ru, rv = upper_r[-1]
+        ends = [el + u * ru * math.cos(2 * math.pi * i / n) + v * rv * math.sin(2 * math.pi * i / n) for i in range(n)]
+        asm.loft([[p.lerp(q, t) for p, q in zip(edge, ends)] for t in (0.0, 0.33, 0.67, 1.0)], material,
+                 weights=f"upperarm_{side}")
+    else:
+        asm.tube(upper_pts, upper_r, 14, material, weights=seam)
     fore_pts = [el + dl * (t * (k_lo if t > 0 else 1.0)) for t, _, _ in FORE_SLEEVE]
     fore_r = [(ru * sy, rv * sy) for _, ru, rv in FORE_SLEEVE]
     asm.tube(fore_pts, fore_r, 14, material, weights=f"forearm_{side}")

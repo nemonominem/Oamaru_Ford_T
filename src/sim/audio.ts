@@ -890,6 +890,13 @@ export class ModelTAudioEngine {
         rate: clampRate((isScolding ? 1.00 : 0.96) + jitter() * 0.4),
       };
     }
+    if (norm === 'amanda') {
+      return {
+        voice: cast.amanda,
+        pitch: clampPitch(0.98 + jitter()),
+        rate: clampRate(0.95 + jitter() * 0.4),
+      };
+    }
     if (norm === 'schoolboy') {
       return {
         voice: schoolboyVoice,

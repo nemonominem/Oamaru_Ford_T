@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { cloneFigure } from './figureClone';
 import { loadModel, type LoadedModel } from './assetModels';
 import type { CharacterAssetPool } from './characterModels';
 import { PIVOT_GAITS, pivotGaitPhase, pivotPhaseOf } from './gait';
@@ -292,7 +292,7 @@ export function createHorseStable(
     };
 
     const dress = (p: Pattern) => {
-      const scene = cloneSkinned(p.scene);
+      const scene = cloneFigure(p.scene);
       const mesh = skinnedMeshOf(scene);
       const bones = p.bones.map((b) => scene.getObjectByName(b.name) as THREE.Bone);
       const extra = HARNESS_BONES.map((name) => {

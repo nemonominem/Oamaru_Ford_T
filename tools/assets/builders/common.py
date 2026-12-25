@@ -261,6 +261,17 @@ class Assembly:
         bmesh.ops.recalc_face_normals(piece, faces=piece.faces)
         self._finish_piece(piece, material, smooth, 0.0, weights)
 
+    def loft(self, rings, material, smooth=True, weights=None):
+        """Join closed rings of equally many points (game coordinates), open at both ends."""
+        piece = bmesh.new()
+        rows = [[piece.verts.new(p) for p in ring] for ring in rings]
+        n = len(rows[0])
+        for ra, rb in zip(rows, rows[1:]):
+            for i in range(n):
+                j = (i + 1) % n
+                piece.faces.new((ra[i], ra[j], rb[j], rb[i]))
+        self._finish_piece(piece, material, smooth, 0.0, weights)
+
     def ellipsoid(self, centre, radii, segments, rings, material, smooth=True, weights=None, rotation=None,
                   cut_below=None):
         """Ellipsoid; rotation is an optional 3x3 Matrix applied about the centre."""
