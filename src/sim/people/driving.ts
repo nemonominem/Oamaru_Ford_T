@@ -9,8 +9,9 @@
  * What moves is worked out from the road covered by this cart and from the man's own seed: no two carters move alike, and a cart
  * that stands still has a man on it who breathes and looks about.
  */
-import { BONE, type Build, type Joints } from './builds';
-import { into, outOf, plus, reach, turned, within, type V3 } from './limbs';
+import type { Build, Joints } from './builds';
+import { outOf, plus, turned, type V3 } from './limbs';
+import { chestOf, FIST_M, hash, hipsOf, putFoot, putHand, SEAT_UNDER_HIPS, wander, type RoadNow, type SeatedWork } from './seatedLimbs';
 import { POSE, type Pose } from './pose';
 import { clamp, lerp, smooth } from './shape';
 
@@ -67,30 +68,7 @@ const RIDE = {
   hardMps2: 1.6,
 } as const;
 
-/** From the middle of the hips down to what he sits on: a thigh's thickness, for a man of 1.73 m with limbs of 1. */
-const SEAT_UNDER_HIPS = 0.1;
-/** From the wrist to the middle of the fist, along the forearm. */
-export const FIST_M = 0.075;
-
-const hash = (n: number) => {
-  const v = Math.sin(n * 113.5 + 71.9) * 43758.5453;
-  return v - Math.floor(v);
-};
-/** Wanders between -1 and 1 as `x` grows, never the same twice. */
-const wander = (x: number, seed: number) => {
-  const n = Math.floor(x);
-  return 2 * lerp(hash(n * 1.3 + seed * 17.9), hash((n + 1) * 1.3 + seed * 17.9), smooth(0, 1, x - n)) - 1;
-};
-
-export interface RoadNow {
-  dt: number;
-  movedM: number;
-  speedMps: number;
-  /** The horse has taken fright, or the cart has been struck. */
-  alarmed: boolean;
-}
-
-export class Reinsman {
+export class Reinsman implements SeatedWork {
   /** Where the right and the left rein end, in the figure's frame, after the last step. */
   readonly reinEnds: [V3, V3] = [[0, 0, 0], [0, 0, 0]];
   private readonly hold: HoldRow;
@@ -165,37 +143,22 @@ export class Reinsman {
   private leg(out: Pose, side: 0 | 1): void {
     const { j, k, hold, place, seed } = this;
     const s = side === 0 ? -1 : 1;
-    const hips: V3 = [s * j.hipX + out[POSE.bodyX], j.hipY + out[POSE.bodyY], out[POSE.bodyZ]];
     // Nobody keeps both feet level: one is a little ahead.
     const ahead = (place.sits ? 0.022 : 0.075) * (side === (hash(seed + 3) < 0.5 ? 0 : 1) ? 1 : -1) * k;
     const toesOut = (place.sits ? 9 : 14) * DEG;
     const middle = 0.5 * (j.ball * 1.5 - j.heel * 1.35);
     const foot = turned(-place.slope, s * toesOut, 0);
     const sole: V3 = [s * hold.feet * k, place.soles[0] + ahead * Math.sin(place.slope), place.soles[1] + ahead];
-    const ankle = plus(sole, outOf(foot, [0, j.ankleY, -middle]));
     const knee: V3 = place.sits ? [s * (hold.knees - 0.5 * (hold.feet + j.hipX / k)) * 5, 1, 0.6] : [s * 0.25, 0.1, 1];
-    const r = reach(plus(ankle, hips, -1), j.thigh, j.shin, knee, -1);
-    const o = POSE.leg[side];
-    [out[o], out[o + 5], out[o + 1]] = r.turns;
-    out[o + 2] = r.bend;
-    const shin = within(r.upper, turned(r.bend, 0, 0));
-    // The ankle turns in two ways only; what is left over is a few degrees of roll.
-    const f1 = into(shin, foot[1]);
-    const f2 = into(shin, foot[2]);
-    out[o + 3] = Math.atan2(f1[2], f1[1]);
-    out[o + 4] = Math.atan2(f2[0], Math.hypot(f2[1], f2[2]));
+    putFoot(out, j, side, foot, plus(sole, outOf(foot, [0, j.ankleY, -middle])), knee);
   }
 
   /** Arms: after everything else has settled where the shoulders are. */
   grasp(out: Pose, clock: number): void {
     const { j, k, hold, seed, rolling, pull, rest } = this;
     const give = RIDE.giveM * rolling * Math.sin((2 * Math.PI * this.metres) / RIDE.strideM + seed);
-    const pelvis = turned(out[POSE.pelvisPitch], out[POSE.pelvisYaw], out[POSE.pelvisRoll]);
-    const chest = within(pelvis, turned(out[POSE.chestPitch], out[POSE.chestYaw], out[POSE.chestRoll]));
-    const hips: V3 = [out[POSE.bodyX], j.hipY + out[POSE.bodyY], out[POSE.bodyZ]];
-    const restOf = (bone: number): V3 => [j.rest[bone * 3], j.rest[bone * 3 + 1], j.rest[bone * 3 + 2]];
-    const step = (from: number, to: number) => plus(restOf(to), restOf(from), -1);
-    const waist = plus(plus(hips, step(BONE.body, BONE.pelvis)), outOf(pelvis, step(BONE.pelvis, BONE.chest)));
+    const hips = hipsOf(out, j);
+    const chest = chestOf(out, j);
     for (const side of [0, 1] as const) {
       const s = side === 0 ? -1 : 1;
       const holds = hold.reins[0] === side || hold.reins[1] === side;
@@ -210,17 +173,8 @@ export class Reinsman {
             (z + 1.3 * own + over * hold.uneven[1] + give * (side === 0 ? 1 : 0.8) - RIDE.pullBackM * pull - 0.4 * hold.sink * rest) * k,
           ])
         : plus(hips, [s * x * k, y * k, (z + own) * k]);
-      const shoulder = plus(waist, outOf(chest, step(BONE.chest, BONE.arm[side])));
       const [away, up, ahead] = hold.elbows[side];
-      const elbow: V3 = [s * away, up, ahead];
-      const lower = j.forearm + FIST_M * k;
-      const r = reach(into(chest, plus(fist, shoulder, -1)), j.upperArm, lower, into(chest, elbow), 1);
-      const o = POSE.arm[side];
-      [out[o], out[o + 1], out[o + 2]] = r.turns;
-      out[o + 3] = -r.bend;
-      out[o + 4] = 0;
-      const arm = within(chest, r.upper);
-      const hand = plus(plus(shoulder, arm[1], -j.upperArm), within(arm, turned(-r.bend, 0, 0))[1], -lower);
+      const hand = putHand(out, j, side, chest, fist, [s * away, up, ahead], FIST_M * k);
       if (hold.reins[0] === side) this.reinEnds[0] = plus(hand, [hold.reins[1] === side ? -0.014 : 0, 0, 0]);
       if (hold.reins[1] === side) this.reinEnds[1] = plus(hand, [hold.reins[0] === side ? 0.014 : 0, 0, 0]);
     }

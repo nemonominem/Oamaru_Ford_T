@@ -1,0 +1,100 @@
+// The men in the other motor cars and on the bicycles (C-167, src/sim/people/riding.ts) in the game itself, from close by: the same
+// places and moments every run, so two versions of the game can be laid side by side.
+//
+//   npm run build && npx vite preview --port 4173 &
+//   BASE_URL=http://localhost:4173 node tools/visual/ridershots.mjs
+//
+// RIDERSHOTS_OUT (default ridershots-output/). RIDERSHOTS_ONLY=burgundy,alfie picks riders; RIDERSHOTS_VIEWS=side,front picks views.
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { chromium } from 'playwright';
+
+const BASE_URL = process.env.BASE_URL ?? 'http://localhost:4173';
+const OUT = process.env.RIDERSHOTS_OUT ?? 'ridershots-output';
+mkdirSync(OUT, { recursive: true });
+
+const X = -101;
+const Z = -84;
+/** `chest`: height and place along the vehicle of the rider's chest, and to its left. */
+const RIDERS = {
+  burgundy: { list: 'cars', id: 'car-roadster', chest: [-0.24, 1.35, -0.1], speed: 7.4 },
+  navy: { list: 'cars', id: 'car-navy-tourer', chest: [-0.24, 1.35, -0.1], speed: 7.4 },
+  green: { list: 'cars', id: 'car-tourer', chest: [-0.24, 1.35, -0.1], speed: 7.4 },
+  finlayson: { list: 'cyclists', id: 'bike-finlayson', chest: [0, 1.0, 0], speed: 4.5 },
+  alfie: { list: 'cyclists', id: 'bike-alfie', chest: [0, 1.0, 0], speed: 4.2 },
+};
+const IDS = { cars: ['car-roadster', 'car-navy-tourer', 'car-tourer'], cyclists: ['bike-finlayson', 'bike-alfie'] };
+/** From the rider's chest: metres to the left, ahead, and up; then the angle of view. */
+const VIEWS = {
+  side: { off: [-2.9, 0.3, 0.15], at: [0, 0.15, -0.1], fov: 40 },
+  front: { off: [-1.5, 2.4, 0.45], at: [0, 0.1, -0.08], fov: 40 },
+  behind: { off: [1.5, -1.9, 0.9], at: [0, 0.3, -0.05], fov: 42 },
+  above: { off: [-0.9, -0.75, 1.15], at: [0, 0.35, -0.1], fov: 48 },
+};
+const pick = (all, list) => Object.entries(all).filter(([k]) => !list || list.split(',').includes(k));
+
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH || undefined,
+  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+});
+const page = await browser.newPage({ viewport: { width: 960, height: 600 } });
+const errors = [];
+page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
+await page.goto(`${BASE_URL}/?qa=1&render=full`, { waitUntil: 'load' });
+await page.waitForFunction(() => window.__oamaruQa && window.__oamaruQa.loadScenario, null, { timeout: 180_000 });
+await page.evaluate(() => window.__oamaruQa.loadScenario('criterion-wall'));
+await page.waitForTimeout(3000);
+const blank = await page.evaluate(() => JSON.parse(JSON.stringify(window.__oamaruQa.captureState())));
+
+/** `grid`: held at the start of a race, so the cyclists stand with a foot on the road. */
+async function stage(who, ticks, grid = false) {
+  const st = JSON.parse(JSON.stringify(blank));
+  Object.assign(st.car, {
+    x: X - 6, z: Z - 22, yaw: 0, vx: 0, vz: 0, speedMps: 0, gear: 'N', handbrakePos: 1, ignitionOn: true, engineRunning: true, rpm: 520,
+    controls: { throttleInput: 0, handbrakePos: 1, handThrottle: 0, sparkAdvance: 0.6 },
+  });
+  Object.assign(st.date, { dayOfYear: 45 });
+  Object.assign(st.light, { timePreset: 'day', timeHour: 15 });
+  Object.assign(st.weather, { weather: 'sunny', autoWeather: false });
+  Object.assign(st.view, { cameraMode: 'chase', showHUD: false, headLook: { yaw: 0, pitch: 0, targetYaw: 0, targetPitch: 0 } });
+  st.mode = { ...st.mode, trialMode: 'pre-race', startShieldOpen: false, hasStartedOnce: true, racePhase: 'idle' };
+  st.world.traffic ??= {};
+  for (const [list, ids] of Object.entries(IDS)) {
+    st.world.traffic[list] = ids.map((id, i) => (id === who.id ? { id, progress: Z + 1164.8, laneOffset: -3, speed: who.speed } : { id, progress: 420 + 60 * i, laneOffset: 3, speed: 4 }));
+  }
+  if (grid) {
+    Object.assign(st.mode, { trialMode: 'race', racePhase: 'countdown', countdownSec: 60 });
+    st.world.traffic[who.list].find((o) => o.id === who.id).speed = 0;
+    st.world.traffic.raceHeldOnGrid = true;
+  }
+  await page.evaluate(async ([s, n]) => {
+    await window.__oamaruQa.loadScenario(s);
+    window.__oamaruQa.stepSim(n, 1 / 60);
+  }, [st, ticks]);
+}
+async function shoot(name, who, view) {
+  const r = await page.evaluate(([v, who]) => {
+    const q = window.__oamaruQa;
+    const c = q.captureState().world.traffic[who.list].find((o) => o.id === who.id);
+    const [s, k] = [Math.sin(c.yaw), Math.cos(c.yaw)];
+    const world = ([side, ahead, up]) => {
+      const [l, a] = [side + who.chest[0], ahead + who.chest[2]];
+      return [c.x + l * k + a * s, c.z - l * s + a * k, who.chest[1] + up];
+    };
+    const [eye, at] = [world(v.off), world(v.at)];
+    const flat = Math.hypot(at[0] - eye[0], at[1] - eye[1]);
+    return q.pictureFrom({ x: eye[0], z: eye[1], height: eye[2], yaw: Math.atan2(at[0] - eye[0], at[1] - eye[1]), pitch: Math.atan2(at[2] - eye[2], flat), fov: v.fov });
+  }, [VIEWS[view], who]);
+  console.log(`${name}: ${r.triangles} triangles, ${r.calls} calls`);
+  writeFileSync(`${OUT}/${name}.jpg`, Buffer.from(r.picture.split(',')[1], 'base64'));
+}
+for (const [name, who] of pick(RIDERS, process.env.RIDERSHOTS_ONLY)) {
+  await stage(who, 20);
+  for (const [view] of pick(VIEWS, process.env.RIDERSHOTS_VIEWS)) await shoot(`${name}-${view}`, who, view);
+}
+for (const [name, who] of pick(RIDERS, process.env.RIDERSHOTS_ONLY).filter(([, r]) => r.list === 'cyclists')) {
+  await stage(who, 60, true);
+  for (const view of ['side', 'front']) await shoot(`${name}-grid-${view}`, who, view);
+}
+await browser.close();
+console.log(errors.length ? `errors: ${errors.join(' | ')}` : 'no errors');
+process.exit(errors.length ? 1 : 0);
