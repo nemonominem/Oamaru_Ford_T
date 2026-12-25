@@ -49,6 +49,8 @@ const REACH = new THREE.Sphere(new THREE.Vector3(0, 0.38, 0.02), 0.72);
 interface Kept extends DogFigure {
   look: ModelId;
   figure: SkinnedFigure | null;
+  /** Its entry among the shapes by distance. */
+  skin: TieredSkin | null;
   clip: DogClip;
   seated: boolean;
   movedM: number;
@@ -93,7 +95,7 @@ export function createDogFigures(options: {
     skin.receiveShadow = true;
     skin.boundingSphere = REACH.clone();
     owned.push(...plain.slice(1), ...shapes);
-    skins.push({ mesh: skin, shapes });
+    skins.push((dog.skin = { mesh: skin, shapes, riding: dog.seated }));
     dog.figure = figure;
   };
 
@@ -105,7 +107,7 @@ export function createDogFigures(options: {
       const group = new THREE.Group();
       group.add(rig.group);
       const dog: Kept = {
-        look, rig, group, figure: null, clip: 'idle', seated: false, movedM: 0, owedSec: 0, stillSec: 0,
+        look, rig, group, figure: null, skin: null, clip: 'idle', seated: false, movedM: 0, owedSec: 0, stillSec: 0,
         move: (dt, distanceM) => {
           dog.owedSec += dt;
           dog.movedM += distanceM;
@@ -113,6 +115,7 @@ export function createDogFigures(options: {
         },
         sit: (on) => {
           dog.seated = on;
+          if (dog.skin) dog.skin.riding = on;
           dog.movedM = 0;
           dog.stillSec = STANDS_AFTER_SEC + 1;
         },

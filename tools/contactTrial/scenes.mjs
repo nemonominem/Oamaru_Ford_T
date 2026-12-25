@@ -105,7 +105,7 @@ export function drive(world, { at, obstacles = () => [], controls = CONTROLS, en
   const v = at.mph / MPH;
   const dir = at.travel ?? at.yaw;
   Object.assign(car, {
-    x: at.x, z: at.z, yaw: at.yaw, vx: Math.sin(dir) * v, vz: Math.cos(dir) * v, speedMps: v, speedMph: at.mph, engineRunning: true,
+    vehicle: at.vehicle ?? 'model-t', x: at.x, z: at.z, yaw: at.yaw, vx: Math.sin(dir) * v, vz: Math.cos(dir) * v, speedMps: v, speedMph: at.mph, engineRunning: true,
   });
   const obs = resume ? resume.obs : obstacles();
   if (resume) {

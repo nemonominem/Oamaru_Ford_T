@@ -29,6 +29,13 @@ const cabOf = (car) => {
   return [leftSide, rightSide, frontSeatCushion, frontSeatBack, rearSeatCushion, rearSeatBack, floorPan];
 };
 
+/** Of the bus, all that is drawn: its body is one mesh a material. */
+const busOf = (car) => {
+  const out = [];
+  car.chassisGroup.getObjectByName('searle-bus').traverse((o) => o.isMesh && out.push(o));
+  return out;
+};
+
 /** At the wheel: straight on, and at both ends of the lock. */
 const atTheWheel = async (id) => {
   const { buildFordModelT } = await import('../../../src/sim/modelTGeometry.ts');
@@ -60,26 +67,31 @@ const attach = async (id, clip, placement, shape) => {
   return { figure, group, headPivot, model };
 };
 
-/** On a seat of the car, looking ahead and to either side. The roster knows whether this figure sits a little off the middle. */
-const seated = (seat, clips = ['sitLap']) => async (id) => {
-  const { modelTSeat, seatPerson } = await import('../../../src/sim/carSeats.ts');
+/** On a seat of a vehicle, looking ahead and to either side. The roster knows whether this figure sits a little off the middle. */
+const seated = (seatId, clips = ['sitLap'], vehicle = 'model-t') => async (id) => {
+  const { seatIn, seatPerson } = await import('../../../src/sim/carSeats.ts');
   const { COMPANY } = await import('../../../src/sim/roster.ts');
   const { buildFordModelT } = await import('../../../src/sim/modelTGeometry.ts');
+  const { createVehicleRig } = await import('../../../src/sim/vehicles/vehicleRig.ts');
   const car = buildFordModelT();
+  createVehicleRig(car, false).show(vehicle);
+  const seat = seatIn(vehicle, seatId);
   const person = COMPANY.find((c) => c.figure?.model === id)?.figure ?? { model: id, heightM: spec(id).organic.height };
   const out = {};
   for (const clip of clips) {
-    const at = modelTSeat(seat).at.clone();
+    const at = seat.at.clone();
     const { figure, group, headPivot } = await attach(id, clip, seatPerson(person, seat, at), 'seated');
     group.position.copy(at);
+    group.rotation.y = seat.yaw ?? 0;
+    car.root.rotation.y = -group.rotation.y; // the measures take a figure to face +Z
     car.chassisGroup.add(group);
     const facing = (yaw) => () => {
       headPivot.rotation.y = yaw;
       figure.update(1 / 60);
-      car.chassisGroup.updateMatrixWorld(true);
-      return { root: figure.root, cab: cabOf(car) };
+      car.root.updateMatrixWorld(true);
+      return { root: figure.root, cab: vehicle === 'model-t' ? cabOf(car) : busOf(car) };
     };
-    const name = `seated ${seat}${clip === 'sitLap' ? '' : `, ${clip}`}`;
+    const name = `seated ${vehicle === 'model-t' ? '' : 'in the bus '}${seatId}${clip === 'sitLap' ? '' : `, ${clip}`}`;
     out[name] = facing(0);
     if (clip === 'sitLap') Object.assign(out, { [`${name}, head left`]: facing(0.7), [`${name}, head right`]: facing(-0.7) });
   }
@@ -109,8 +121,8 @@ const STANDS_AND_WALKS = { kind: 'person', poses: [clip('idle'), clip('walk', 8)
 
 /** Which figures are checked, and in which poses the game shows them. */
 export const FIGURES = {
-  'driver-gilles-1914': { kind: 'person', poses: [atTheWheel, seated('front'), seated('rear'), clip('idle'), clip('walk', 8)] },
-  'passenger-amanda-1914': { kind: 'person', poses: [seated('front'), seated('rear'), clip('idle')] },
+  'driver-gilles-1914': { kind: 'person', poses: [atTheWheel, seated('front'), seated('rear'), seated('left1', ['sitLap'], 'searle-bus'), clip('idle'), clip('walk', 8)] },
+  'passenger-amanda-1914': { kind: 'person', poses: [seated('front'), seated('rear'), seated('left1', ['sitLap'], 'searle-bus'), clip('idle')] },
   'passenger-lady-1914': { kind: 'person', poses: [seated('front', ['sitLap', 'sitHoldHat']), clip('idle')] },
   'passenger-schoolboy-1914': { kind: 'person', poses: [seated('front', ['sitLap', 'sitCheer']), clip('idle')] },
   'street-worker-1914': STANDS_AND_WALKS,

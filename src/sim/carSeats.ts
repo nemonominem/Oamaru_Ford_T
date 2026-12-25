@@ -49,7 +49,7 @@ export const MODEL_T_SEATS: readonly VehicleSeat[] = [
 
 /**
  * Searle's bus: the seat beside the driver as in the Ford, three places on each side bench, facing in, and the floor of
- * the gangway for dogs. The two benches are set off by a quarter of a place, so knees do not meet. Benches: BUS in vehicles/searleBus.ts.
+ * the gangway for dogs. The two benches are set off by half a place, so knees do not meet. Benches: BUS in vehicles/searleBus.ts.
  */
 const besideBusDriver = (): VehicleSeat => {
   const [front] = MODEL_T_SEATS;
@@ -59,15 +59,15 @@ const besideBusDriver = (): VehicleSeat => {
 const onSideBench = (id: string, side: 1 | -1, z: number): VehicleSeat => ({
   id, accepts: ['person', 'dog'], place: 'On the side bench',
   at: new THREE.Vector3(side * 0.37, 0.95, z), cushion: new THREE.Vector3(side * 0.36, 1.0, z),
-  floorY: -0.42, yaw: (-side * Math.PI) / 2, legReach: 0.8,
+  floorY: -0.42, yaw: (-side * Math.PI) / 2, legReach: 0.9,
 });
 const onBusFloor = (id: string, z: number): VehicleSeat => ({
   id, accepts: ['dog'], place: 'On the floor', at: new THREE.Vector3(0, 0.53, z), cushion: new THREE.Vector3(0, 0.53, z), floorY: 0, yaw: Math.PI,
 });
 export const SEARLE_BUS_SEATS: readonly VehicleSeat[] = [
   besideBusDriver(),
-  onSideBench('left1', 1, -1.22), onSideBench('right1', -1, -1.34), onSideBench('left2', 1, -1.74),
-  onSideBench('right2', -1, -1.86), onSideBench('left3', 1, -2.26), onSideBench('right3', -1, -2.36),
+  onSideBench('left1', 1, -1.2), onSideBench('right1', -1, -1.45), onSideBench('left2', 1, -1.7),
+  onSideBench('right2', -1, -1.95), onSideBench('left3', 1, -2.2), onSideBench('right3', -1, -2.38),
   onBusFloor('floor1', -1.5), onBusFloor('floor2', -2.2),
 ];
 

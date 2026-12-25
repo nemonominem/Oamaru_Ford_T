@@ -79,3 +79,15 @@ test('the lesson and the Race are in the Ford, and each vehicle has its picture'
   assert.equal(validVehicle('toString'), 'model-t');
   for (const id of Object.keys(VEHICLE_SPECS)) assert.ok(existsSync(new URL(`../public/vehicles/${id}.jpg`, import.meta.url)), id);
 });
+
+test('the bus stops at walls, posts, carts and cars like the Ford, in every crash the Ford is tried in', async () => {
+  const { CASES, LIMITS, drive } = await import('../tools/contactTrial/scenes.mjs');
+  const { loadRapier, createRapierWorld } = await import('../src/sim/contacts/rapierWorld.ts');
+  await loadRapier();
+  for (const { id, scene } of CASES) {
+    const world = createRapierWorld();
+    const seen = drive(world, { ...scene, at: { ...scene.at, vehicle: 'searle-bus' } });
+    world.dispose();
+    assert.ok(Math.max(seen.inside, seen.insideVehicle) <= LIMITS.maxInsideM, `${id}: ${seen.inside.toFixed(3)} m inside a wall, ${seen.insideVehicle.toFixed(3)} m inside a vehicle`);
+  }
+});

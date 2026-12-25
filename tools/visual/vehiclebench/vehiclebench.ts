@@ -1,18 +1,20 @@
-// Searle's bus alone, under plain light (U-076). Served by the Vite dev server: /tools/visual/busbench/?cam=photo
-//   cam=photo   the camera of the glass negative (H-092), solved from the picture: for a side by side with it
-//   cam=left | rear | front | top
-// Prints its triangles by part in window.__busReport; window.__busReady when drawn.
+// A vehicle alone, under plain light (U-076). Served by the Vite dev server: /tools/visual/vehiclebench/?vehicle=searle-bus&cam=photo
+//   cam=photo   the camera of the bus's glass negative (H-092), solved from the picture: for a side by side with it
+//   cam=left | rear | front | top | cab, or card: the picture on the start card (tools/visual/portraits.mjs)
+// Prints its triangles by part in window.__vehicleReport; window.__vehicleReady when drawn.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { VEHICLE_SPECS } from '../../../src/sim/vehicles/vehicleSpecs';
-import { buildSearleBusBody } from '../../../src/sim/vehicles/searleBus';
+import { buildFordModelT } from '../../../src/sim/modelTGeometry';
+import { createVehicleRig } from '../../../src/sim/vehicles/vehicleRig';
+import { validVehicle } from '../../../src/sim/vehicles/vehicleSpecs';
 
 const q = new URLSearchParams(location.search);
 /** Solved with 34 in tyres on a 56 in track; angles about y, then x, then z (rad); picture 786 x 580, focal length in its pixels. */
 const PHOTO = { at: [-6.773, 1.813, 6.116], yaw: 0.816, pitch: -0.1, roll: 0.091, focal: 1619.4, size: [786, 580] };
 const SCALE = 1.5;
-const [W, H] = [Math.round(PHOTO.size[0] * SCALE), Math.round(PHOTO.size[1] * SCALE)];
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const view = q.get('cam') ?? 'photo';
+const [W, H] = view === 'card' ? [384, 384] : [Math.round(PHOTO.size[0] * SCALE), Math.round(PHOTO.size[1] * SCALE)];
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setSize(W, H);
 renderer.shadowMap.enabled = true;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -32,18 +34,14 @@ const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI /
 ground.receiveShadow = true;
 scene.add(ground);
 
-const bus = buildSearleBusBody((x) => x);
-const { wheelbase, halfTrack, wheelRadius } = VEHICLE_SPECS['searle-bus'].chassis;
-const wheels = [0, 1, 2, 3].map((i) => {
-  const w = bus.wheel();
-  w.position.set((i % 2 ? -1 : 1) * halfTrack, wheelRadius, ((i < 2 ? 1 : -1) * wheelbase) / 2);
-  return w;
-});
-scene.add(bus.chassis, ...wheels);
+const ford = buildFordModelT(false);
+const rig = createVehicleRig(ford, false);
+rig.show(validVehicle(q.get('vehicle')));
+ford.driverRig.root.visible = false; // nobody in it
+scene.add(ford.root);
 const camera = new THREE.PerspectiveCamera(30, W / H, 0.1, 100);
-const view = q.get('cam') ?? 'photo';
 if (view === 'photo') {
-  for (const w of wheels.slice(0, 2)) w.rotation.y = 0.295;
+  for (const k of ford.frontKnuckles) k.rotation.y = 0.295;
   camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(PHOTO.size[1] / 2 / PHOTO.focal));
   camera.position.fromArray(PHOTO.at);
   // The solve ran with x along the car and z to its right; this turns its axes into the game's.
@@ -51,9 +49,10 @@ if (view === 'photo') {
   const toGame = new THREE.Matrix4().set(0, 0, -1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1);
   camera.quaternion.setFromRotationMatrix(toGame.multiply(solved));
 } else {
-  const at = { left: [6.5, 1.7, 3.5], rear: [-3.6, 2.2, -7.5], front: [1.6, 1.6, 8], top: [-4, 6, -3], cab: [-3, 2, 1.2] }[view] ?? [6, 2, 4];
+  const at = { left: [6.5, 1.7, 3.5], rear: [-3.6, 2.2, -7.5], front: [1.6, 1.6, 8], top: [-4, 6, -3], cab: [-3, 2, 1.2], card: [-6, 2, 7.6] }[view] ?? [6, 2, 4];
   camera.position.fromArray(at);
   camera.lookAt(0, view === 'cab' ? 1.2 : 1.05, view === 'cab' ? 0 : -0.4);
+  if (view === 'card') camera.fov = q.get('vehicle') === 'searle-bus' ? 27 : 23;
 }
 camera.updateProjectionMatrix();
 renderer.render(scene, camera);
@@ -66,5 +65,5 @@ const tris = (o: THREE.Object3D) => {
   return out;
 };
 const w = window as unknown as Record<string, unknown>;
-w.__busReport = { chassis: tris(bus.chassis), wheel: tris(wheels[0]), draws: renderer.info.render, bounds: Object.fromEntries(Object.entries(bus.partBounds).map(([k, b]) => [k, [...b.min.toArray(), ...b.max.toArray()].map((n) => +n.toFixed(2))])) };
-w.__busReady = true;
+w.__vehicleReport = { body: tris(rig.body().group), wheel: tris(rig.body().wheels[0]), draws: renderer.info.render };
+w.__vehicleReady = true;

@@ -45,7 +45,7 @@ const page = await browser.newPage({ viewport: { width, height } });
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
 
-const riders = process.env.REFSHOTS_RIDERS?.split(',') ?? [];
+const riders = (process.env.REFSHOTS_RIDERS ?? '').split(',').filter(Boolean);
 if (process.env.REFSHOTS_VEHICLE) await page.addInitScript((v) => localStorage.setItem('oamaru_1914_vehicle_v1', v), process.env.REFSHOTS_VEHICLE);
 await page.goto(`${BASE_URL}/?qa=1&render=full`, { waitUntil: 'load' });
 await page.waitForFunction(() => window.__oamaruQa && window.__oamaruQa.loadScenario, null, { timeout: 180_000 });

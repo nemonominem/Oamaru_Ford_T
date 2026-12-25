@@ -5829,8 +5829,11 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         // Check collision / run-over hit across car center and front/rear bumpers
         const fwdCarX = Math.sin(pYaw);
         const fwdCarZ = Math.cos(pYaw);
-        const distFrontBumper = Math.hypot(pX + fwdCarX * 1.25 - piper.x, pZ + fwdCarZ * 1.25 - piper.z);
-        const distRearBumper = Math.hypot(pX - fwdCarX * 1.25 - piper.x, pZ - fwdCarZ * 1.25 - piper.z);
+        // Two circles, half a metre inside either end of whatever is driven.
+        const { front, rear } = carShape(pPose);
+        const [toNose, toTail] = [front - 0.49, rear - 0.49];
+        const distFrontBumper = Math.hypot(pX + fwdCarX * toNose - piper.x, pZ + fwdCarZ * toNose - piper.z);
+        const distRearBumper = Math.hypot(pX - fwdCarX * toTail - piper.x, pZ - fwdCarZ * toTail - piper.z);
         const piperHit = pSpeed > 0.75 && (distPiperCar < 1.95 || distFrontBumper < 1.32 || distRearBumper < 1.25);
         if (piperHit) {
           piper.state = 'down';
