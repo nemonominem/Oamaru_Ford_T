@@ -11,7 +11,7 @@ import {
 } from './terrain';
 import { aabbFootprint, carPenetration } from './carFootprint';
 import type { CarMover, StaticHit } from './contacts/contactWorld';
-import { getStaticPropCollidersNear, setPropDay } from './propColliders';
+import { getStaticPropCollidersNear, setPropDay, type PropCollider } from './propColliders';
 import { solveTyres } from './tyres';
 import { isHarbourWaterAt, startHarbourPlunge, stepHarbourPlunge } from './harbourPlunge';
 import {
@@ -254,6 +254,28 @@ export function createInitialVehicleState(
   };
 }
 
+/**
+ * The date was moved with the car standing where a post now stands: the car is put on the nearest free ground, at rest. Left to
+ * the crash rules it could be pressed between the post and a shopfront.
+ */
+function moveClearOf(posts: readonly PropCollider[], state: VehicleState, trialMode: TrialMode): void {
+  const meets = (x: number, z: number, p: PropCollider) => carPenetration({ x, z, yaw: state.yaw }, { kind: 'circle', x: p.x, z: p.z, r: p.radius }).depth > 0;
+  if (!posts.some((p) => meets(state.x, state.z, p))) return;
+  const walls = getActiveWorldColliders(trialMode);
+  const free = (x: number, z: number) =>
+    !getStaticPropCollidersNear(x, z, 3).some((p) => meets(x, z, p)) &&
+    !walls.some((b) => carPenetration({ x, z, yaw: state.yaw }, aabbFootprint(b.minX, b.maxX, b.minZ, b.maxZ)).depth > 0);
+  for (let far = 0.2; far <= 6; far += 0.2) {
+    for (let k = 0; k < 16; k++) {
+      const x = state.x + Math.cos((k * Math.PI) / 8) * far;
+      const z = state.z + Math.sin((k * Math.PI) / 8) * far;
+      if (!free(x, z)) continue;
+      Object.assign(state, { x, z, vx: 0, vz: 0, yawRate: 0, speedMps: 0, speedMph: 0 });
+      return;
+    }
+  }
+}
+
 export function stepVehiclePhysics(
   state: VehicleState,
   controls: VehicleControls,
@@ -265,7 +287,8 @@ export function stepVehiclePhysics(
   /** C-098: moves the car and answers walls and posts in place of this file's own code (contacts/contactWorld.ts). */
   mover?: CarMover
 ): void {
-  setPropDay(env.dayOfYear);
+  const planted = setPropDay(env.dayOfYear);
+  if (planted.length > 0) moveClearOf(planted, state, trialMode);
   // U-031: once the car has gone over a wharf edge, the harbour owns it until restart (harbourPlunge.ts).
   // Any move that puts the car back on land (reset, applyState, race grid, a jump to a building) ends the plunge.
   if (state.plunge && isHarbourWaterAt(state.x, state.z)) {

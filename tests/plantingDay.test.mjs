@@ -46,14 +46,15 @@ for (const [name, make] of engines) {
 
   test(`${name}: a car standing where a tree is planted is put clear of the guard and not thrown`, () => {
     for (const [dx, dz] of [[0, 0], [0.5, 0.8], [-0.6, -1.4]]) {
+      setPropDay(DAY - 1); // the date is moved in the menu while the car stands there
       let fastest = 0;
       let left = 1;
       const end = go(make, DAY, { x: tree.x + dx, z: tree.z + dz, yaw: 0, mph: 0 }, (car) => {
         fastest = Math.max(fastest, Math.hypot(car.vx, car.vz));
         left = inGuard(car);
-      }, 6); // the built-in rules put it clear in one tick, Rapier eases it out over a few seconds
+      });
       const moved = Math.hypot(end.x - tree.x - dx, end.z - tree.z - dz);
-      assert.ok(left < 0.03 && moved < 3 && fastest < 3, `from ${dx}, ${dz}: ${left.toFixed(3)} m in, moved ${moved.toFixed(2)} m, up to ${fastest.toFixed(1)} m/s`);
+      assert.ok(left === 0 && moved > 0 && moved < 3 && fastest < 0.5, `from ${dx}, ${dz}: ${left.toFixed(3)} m in, moved ${moved.toFixed(2)} m, up to ${fastest.toFixed(1)} m/s`);
     }
   });
 }

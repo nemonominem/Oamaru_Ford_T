@@ -91,11 +91,13 @@ export function getAllPropColliders(): readonly PropCollider[] {
   return all;
 }
 
-/** The day of 1914 (1 to 365) it is in the game. */
-export function setPropDay(dayOfYear: number): void {
-  if (dayOfYear === today) return;
-  if (all.some((c) => stands(c, today) !== stands(c, dayOfYear))) standing = null;
+/** The day of 1914 (1 to 365) it is in the game. Returns what stands from now on and did not before. */
+export function setPropDay(dayOfYear: number): readonly PropCollider[] {
+  if (dayOfYear === today) return EMPTY;
+  const added = all.filter((c) => stands(c, dayOfYear) && !stands(c, today));
+  if (added.length > 0 || all.some((c) => stands(c, today) && !stands(c, dayOfYear))) standing = null;
   today = dayOfYear;
+  return added;
 }
 
 /** The colliders that stand today. The same array until one is added or a day changes what stands. */
