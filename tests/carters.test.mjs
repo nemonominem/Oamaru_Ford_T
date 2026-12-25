@@ -314,3 +314,23 @@ test('U-068: in the traffic, each driven cart has its own man, drawn in one call
     }
   });
 });
+
+test('C-164: everybody in the street, on foot or on a cart, hangs on one skeleton, each on their own bones', async () => {
+  await withTraffic((traffic) => {
+    const bodies = [];
+    traffic.group.traverse((o) => o.isSkinnedMesh && o.material.name === 'street-people' && bodies.push(o));
+    assert.ok(bodies.length > 100, `${bodies.length} people found`);
+    const { skeleton } = bodies[0];
+    assert.equal(skeleton.boneInverses.length, skeleton.bones.length);
+    for (const body of bodies) {
+      assert.equal(body.skeleton, skeleton, 'a skeleton of their own costs a texture each');
+      const own = new Set();
+      body.parent.traverse((o) => o.isBone && own.add(o));
+      const joints = body.geometry.getAttribute('skinIndex');
+      const weights = body.geometry.getAttribute('skinWeight');
+      for (let i = 0; i < joints.count; i++) for (let k = 0; k < 4; k++) {
+        if (weights.getComponent(i, k) > 0) assert.ok(own.has(skeleton.bones[joints.getComponent(i, k)]), `${body.parent.name}: a corner hangs on somebody else`);
+      }
+    }
+  });
+});

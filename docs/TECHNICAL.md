@@ -161,7 +161,7 @@ builds.ts   BUILDS (10 rows: height, widths, stoop) -> jointsOf(): every joint w
 outfits.ts  STYLES (what a style may wear) -> dressFor(style, number): one person's clothes, neighbours never alike
       \-> figure.ts: one function per garment, hat, face -> shape.ts: lofts and patches -> positions, colours, bone weights
 motion.ts   GAITS, STANCES, ARMS, MANNERS -> PersonMotion.step({ action, dt, elapsed, movedM, speedMps }) -> a pose (35 numbers)
-      \-> streetPerson.ts: one SkinnedMesh on 16 bones per person, one shared material, coarser versions for the distance tiers
+      \-> streetPerson.ts: one SkinnedMesh on 16 bones per person, all on the traffic's one skeleton, one shared material, coarser versions for the distance tiers
 ```
 
 **Composition rules.**
@@ -173,6 +173,8 @@ motion.ts   GAITS, STANCES, ARMS, MANNERS -> PersonMotion.step({ action, dt, ela
 5. Nothing here draws from `simRng` or changes a position, so replays stay byte-identical.
    What an onlooker does (watch, talk, clap, cheer) is picked by `pastime()` from the shares in `crowd.ts`, by seed and clock; `Movers` tells them what to look at. Change the mood of a crowd in those tables, never in the traffic.
 6. Colours are linear vertex colours from `CLOTH`; there are no textures.
+
+**One skeleton (C-164, 25 Dec 2026).** three.js keeps the bones of each skeleton in a texture. Everybody in the street, the cart horses and the dogs therefore hang on one (`sharedSkeleton.ts`), each on their own stretch of its bones; dress and body are still made once for each dress and shared. Textures: Thames St 09:00 259 -> 100, harbour 17:00 294 -> 105, with the same draw calls, triangles and picture. The price is that all 4,000 bones are refreshed each frame, in view or not: 0.25 ms on the build machine. Do not give a figure that stands in the street a skeleton of its own (`tests/carters.test.mjs`, and the texture limit in `budget-baseline.json`).
 
 **Cost, measured in CI (shadow pass included).** Thames St 09:00: 3,020 -> 1,749 draw calls, 182,556 -> 194,207 triangles; people 808 -> 50 calls, 39,768 -> 42,547 triangles. Harbour St 17:00: 1,344 -> 703 calls, 111,544 -> 111,127 triangles.
 
