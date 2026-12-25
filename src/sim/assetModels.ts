@@ -29,7 +29,9 @@ export type ModelId =
   | 'street-townswoman-1914'
   | 'street-townswoman-1914-lod1'
   | 'street-gentleman-1914'
-  | 'street-gentleman-1914-lod1';
+  | 'street-gentleman-1914-lod1'
+  | 'dog-bibi'
+  | 'dog-teddy';
 
 const MODEL_FILES: Record<ModelId, string> = {
   'wheelbarrow-1914': 'models/wheelbarrow-1914.glb',
@@ -62,6 +64,9 @@ const MODEL_FILES: Record<ModelId, string> = {
   // Street bystander (gentleman), not yet mounted: near version, and -lod1 for beyond ~20 m (tools/assets/PLAN.md section 5).
   'street-gentleman-1914': 'models/street-gentleman-1914.glb',
   'street-gentleman-1914-lod1': 'models/street-gentleman-1914-lod1.glb',
+  // The dogs by the villas on the Cape Wanbrow road (streetDogs.ts, dogFigures.ts).
+  'dog-bibi': 'models/dog-bibi.glb',
+  'dog-teddy': 'models/dog-teddy.glb',
 };
 
 /** What a loaded model gives its users: the scene to clone and its animation clips. */

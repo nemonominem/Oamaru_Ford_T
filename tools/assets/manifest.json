@@ -652,6 +652,70 @@
         "sitLap",
         "walk"
       ]
+    },
+    "dog-bibi": {
+      "id": "dog-bibi",
+      "spec": "tools/assets/specs/dog-bibi.json",
+      "output": "public/models/dog-bibi.glb",
+      "triangles": 10104,
+      "bytes": 435680,
+      "sha256": "fe91533aa3c02b911bd3de0bf7452307f092ba199d495e69b9da48d21a43576c",
+      "boundsMin": [
+        -0.1237,
+        0.0,
+        -0.4386
+      ],
+      "boundsMax": [
+        0.1258,
+        0.6932,
+        0.4188
+      ],
+      "materials": [
+        "body"
+      ],
+      "nodes": {
+        "body": 10104
+      },
+      "blender": "5.3.1",
+      "bones": 25,
+      "animations": [
+        "graze",
+        "idle",
+        "lie",
+        "walk"
+      ]
+    },
+    "dog-teddy": {
+      "id": "dog-teddy",
+      "spec": "tools/assets/specs/dog-teddy.json",
+      "output": "public/models/dog-teddy.glb",
+      "triangles": 10180,
+      "bytes": 437488,
+      "sha256": "b59bce4d0169dcfa1f8bebc0e93fb1a5e812f3bf50252820082448aaa53c55a2",
+      "boundsMin": [
+        -0.1185,
+        0.0,
+        -0.3759
+      ],
+      "boundsMax": [
+        0.1307,
+        0.652,
+        0.4717
+      ],
+      "materials": [
+        "body"
+      ],
+      "nodes": {
+        "body": 10180
+      },
+      "blender": "5.3.1",
+      "bones": 25,
+      "animations": [
+        "graze",
+        "idle",
+        "lie",
+        "walk"
+      ]
     }
   }
 }

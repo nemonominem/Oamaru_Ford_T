@@ -1,0 +1,49 @@
+{
+  "id": "dog-bibi",
+  "builder": "organic",
+  "output": "public/models/dog-bibi.glb",
+  "description": "Bibi, one of the author's dogs: slim white poodle cross, apricot ears. Organic route with fur_prep.py; idle and walk clips.",
+  "period": {
+    "summary": "The author's own dog, placed in the town as a licence; no collar, harness or tag, so nothing in the look is modern.",
+    "status": "licence",
+    "references": [],
+    "notes": [
+      "Input image made with Google Flow from the owner's photos; neither is in the repository."
+    ]
+  },
+  "convention": {
+    "units": "metres",
+    "up": "+Y (game)",
+    "forward": "+Z (game) is the way the dog faces; its left side is +X",
+    "origin": "on the ground between the four paws"
+  },
+  "source": {
+    "path": "tools/assets/sources/dog-bibi/source.glb",
+    "sha256": "b68917e58f4c356f1efd15a5c03671852e4edf82b82b10ffedb172dbb8c0d38c"
+  },
+  "organic": {
+    "kind": "quadruped",
+    "anatomy": "dog",
+    "withersHeight": 0.58,
+    "targetTriangles": 11000,
+    "walkFrames": 24
+  },
+  "vertexColors": true,
+  "seed": 1914,
+  "materials": {
+    "body": {
+      "color": "#ffffff",
+      "roughness": 0.8,
+      "metalness": 0.0,
+      "jitter": 0.0
+    }
+  },
+  "checks": {
+    "groundAtOrigin": true
+  },
+  "budget": {
+    "maxTriangles": 11500,
+    "maxBytes": 520000,
+    "lod": "single level"
+  }
+}

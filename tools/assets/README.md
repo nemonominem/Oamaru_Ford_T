@@ -75,6 +75,9 @@ input like a photo: it fixes the shape and colours, never the skeleton, clips or
    Private on the paid plan), download the GLB into `meshy/` at the repo root (git-ignored).
 2. `.venv-assets/bin/python tools/assets/organic_prep.py meshy/<raw>.glb <id> --forward=-Y --generator Meshy
    --licence "<licence>" --image <input image>` writes `tools/assets/sources/<id>/source.glb` and `source.json`.
+   Animals with fur go through `fur_prep.py` instead (`--coat poodle|curly|long`, a row in its `COATS`): the generator carves fur as
+   hard ridges that read as scales. It stands the animal straight, smooths the ridges, raises soft tufts and keeps a share of the
+   triangles for the face.
 3. Spec with `"builder": "organic"`, `source.path`, `source.sha256`, `source.credit` (when the licence needs one)
    and an `organic` block (`kind`, `height`, `targetTriangles`, `skirt`, `stride`, `passenger`, `gestures`).
    `gestures` names per-character clips from the registry in `figure.add_clips` (e.g. `sitCheer` for Tommy);
@@ -127,7 +130,11 @@ the walk by distance travelled / stride (`src/sim/gait.ts`, `SkinnedFigure.walk`
 speed. Skin weights: a leg bone keeps weight only within reach of its own axis (`TRUNK_REACH`: the top bone a
 little further, for shoulder and thigh); the rest goes to chest or hips, or the legs drag the belly like jelly.
 The build measures the barrel between elbows and stifles over the walk and fails above 2% of the withers height
-(horse 13 mm). `tests/gait.test.mjs` checks the extras. The game recolours the coat
+(horse 13 mm). `tests/gait.test.mjs` checks the extras. What differs between animals is a row in
+`ANATOMY` (`organic.anatomy`: `horse`, `dog`): joint heights, reach, stride and the order of the feet. The dog's row also turns a
+head that looks aside back to the front (measured by mirror symmetry), and below the belly gives skin only to its own leg, or thick
+curls and paws stay pinned to the trunk and tear. The build fails when any edge of the skin grows by more than `SKIN_STRETCH` over
+the walk. Make `walkFrames` a multiple of 12, or the walk's keys fall between frames and planted feet surge. The game recolours the coat
 per animal (`recolourCoat` in `skinnedFigure.ts`: hue replaced, light markings kept), so one mesh gives a bay,
 a chestnut and a grey.
 

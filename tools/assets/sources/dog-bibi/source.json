@@ -1,0 +1,34 @@
+{
+  "id": "dog-bibi",
+  "generator": "Meshy 7.5 (image to 3D)",
+  "licence": "Meshy paid plan, private: owned by the project's author",
+  "raw": {
+    "file": "Meshy_AI_White_Poodle_20261224_texture.glb",
+    "bytes": 104362232,
+    "sha256": "1de680cc44f9942269455bd2b5239849671ac3f832fc269c829ab0b1334ff344",
+    "triangles": 3127682,
+    "texture": [
+      2048,
+      2048
+    ]
+  },
+  "prep": {
+    "tool": "fur_prep.py",
+    "coat": "poodle",
+    "smooth": 0.004,
+    "tint": 0.003,
+    "curl": 0.036,
+    "lift": 0.008,
+    "crease": 0.14,
+    "forward": "-Y",
+    "straightenedDegrees": 7.04,
+    "triangles": 10104,
+    "blender": "5.3.1"
+  },
+  "source": {
+    "file": "source.glb",
+    "bytes": 243220,
+    "sha256": "b68917e58f4c356f1efd15a5c03671852e4edf82b82b10ffedb172dbb8c0d38c"
+  },
+  "note": ""
+}

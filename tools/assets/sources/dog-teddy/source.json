@@ -1,0 +1,34 @@
+{
+  "id": "dog-teddy",
+  "generator": "Meshy 7.5 (image to 3D)",
+  "licence": "Meshy paid plan, private: owned by the project's author",
+  "raw": {
+    "file": "Meshy_AI_Snowball_20261224_texture.glb",
+    "bytes": 100591752,
+    "sha256": "fa5bb3cc147533fb4067b23e13b399bd33d6e11a40ff3504ffe94d7762736722",
+    "triangles": 3007460,
+    "texture": [
+      2048,
+      2048
+    ]
+  },
+  "prep": {
+    "tool": "fur_prep.py",
+    "coat": "curly",
+    "smooth": 0.0025,
+    "tint": 0.0025,
+    "curl": 0.036,
+    "lift": 0.0075,
+    "crease": 0.12,
+    "forward": "-Y",
+    "straightenedDegrees": 16.26,
+    "triangles": 10180,
+    "blender": "5.3.1"
+  },
+  "source": {
+    "file": "source.glb",
+    "bytes": 245548,
+    "sha256": "054a1be0dd46c81078ce1a6855d0cc0aa4bca102ff524548639195b14a23e36a"
+  },
+  "note": ""
+}
