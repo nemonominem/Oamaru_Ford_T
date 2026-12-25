@@ -2568,6 +2568,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         overhaulPoc: world.getOverhaulPocInfo(),
         airborne: airborne.counts(),
         vegetation: world.getVegetationStats(),
+        openings: world.getOpeningsStats(),
       }),
       // U-062: the cart horses, their gait and any slide of a planted hoof (tests/smoke.mjs, tools/visual/horseshots.mjs).
       cartHorses: () => traffic.getCartHorseReport(),
@@ -5294,6 +5295,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         gasStreetLampsLit: lightEnvOverrides.gasStreetLampsLit,
         windowLightsLit: lightEnvOverrides.windowLightsLit,
         dayOfYear: env.dayOfYear,
+        sun: sunLight.intensity,
       });
 
       const autoLamps = nightFactor > 0.32 || env.weather === 'rainy' || env.weather === 'snowy';

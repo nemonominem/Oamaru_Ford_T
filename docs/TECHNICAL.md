@@ -12,6 +12,7 @@ This paper records the architecture: what each layer owns, where each kind of da
 Read these first. A new lesson that holds beyond one feature goes here, in a few lines, with its evidence and a link to the full rules.
 
 - **A view is slow, or its drawing budget is full.** Measure before cutting: `__oamaruQa.renderBreakdown()` lists the cost by kind of object. Look first for things drawn that nobody can see: out of view, or smaller than a pixel at that distance. Fix them with one shared rule, not by trimming models one by one. Prove it with pictures from the same cameras. Never raise the limit. Evidence (24 Dec 2026, C-139): Thames Street went from 391,142 to 182,556 triangles with the same picture. Rules: [§4.1](#41-what-is-not-drawn-c-139-24-dec-2026).
+- **Many small things that must look deep, and no triangles left.** A flat rectangle whose shader follows the line of sight can hold a window reveal, a shelf or a whole room for two triangles, and one table in a texture lets every such rectangle share one material and one draw call a building. Evidence (25 Dec 2026, U-041): about 1,600 openings with rooms cost no more triangles than the flat panes before them, and Thames Street went from 1,505 draw calls to 979. Rules: [§4.6](#46-doors-windows-and-the-rooms-behind-them-u-041-25-dec-2026).
 - **A shader program too many.** three.js draws a material that is `transparent` and `DoubleSide` in two passes, each with a program of its own. Leaf cards with `alphaTest` need neither: leave out `transparent`, or set `forceSinglePass`. Evidence: joining the villas' gardens (U-071) to the trees (U-069) took the town from 55 to 57 programs, limit 56, and both extra ones were the garden leaves' two passes (25 Dec 2026).
 
 ---
@@ -133,7 +134,7 @@ Distances are measured at the 50 degree driving view and stretched when a camera
 
 **Heights are not touched.** The car, Rapier, the traffic and the figures all take the ground from `getRenderedGroundHeight()` in `terrain.ts`, never from the drawn mesh. Only a QA audit casts rays at the drawn ground, and every tile is in its list.
 
-**Not done, in order of size.** Draw calls are now the tighter budget. On Thames Street the buildings take 860 calls for 15,372 triangles (separate sills, jambs and quoins) and the far figures about 1,300. Merging still building parts by material, and each far figure's parts by joint, would cut both without touching the look.
+**Not done, in order of size.** Draw calls are now the tighter budget. On Thames Street the buildings took 860 calls; since U-041 (§4.6: one mesh for a building's openings, one for its sills, one for dentils and quoins) they take 332 for about 15,000 triangles and the far figures about 1,300. Merging still building parts by material, and each far figure's parts by joint, would cut both without touching the look.
 
 ### 4.2 The cart horses (U-062, 24 Dec 2026)
 
@@ -248,6 +249,39 @@ src/sim/vegetation.ts                 PLANT_KINDS, STREET_TREES, PLANTED_PLOTS, 
 7. Every kind and plot says what is sourced and what is assumed, and names its row in `HISTORY.md` (tested).
 
 **A new tree** is a row. **A new kind** is a row and a picture in `PICTURES`; run `build_atlas.py` (Python with Pillow and numpy) and commit both files it writes.
+
+### 4.6 Doors, windows and the rooms behind them (U-041, 25 Dec 2026)
+
+```
+townBuildings.ts   a building: place, size, style, use        shopfrontPlan.ts   a shop of Thames Street: place, name, room
+        |                                                              |
+openings.ts        USES[use] -> kinds of opening and rooms, wall by wall; KINDS -> measures, surround, joinery
+        |          layoutOpenings() / layoutShop(): one bay, one group, by rule
+roomKinds.ts       ROOMS[kind] -> floor, walls, back, counter, what stands free, lamp, and what it rests on (H- id or "assumed")
+        |
+render/openingsMesh.ts      two triangles for an opening; sills, stallboards      render/roomPictures.ts   59 pictures from numbers
+        \_______________ render/openingsMaterial.ts: one material, one table texture, one array texture ______________/
+```
+
+**Decision: the room is found by the shader ("interior mapping"), the wall stays solid.** Over each opening lies one rectangle. For every pixel the shader follows the line of sight past the surround, the thickness of the wall, the joinery and the glass into a box with a floor, walls, a counter and a row of things that stand free.
+
+| Way | Triangles for an opening | Draw calls | Why (not) |
+|---|---|---|---|
+| Painted pane or sheet (before) | 74 to 86, seven meshes | 7 | No depth; the orange sheet |
+| Real rooms in real holes | about 150 and more for a plain box with a counter | 1 or more for a room kind (instanced) | Walls are boxes: each would have to be cut, for the picture, the shadows and `getBuildingBodies()`; about 1,600 openings do not fit in the 18,000 triangles Thames Street had left |
+| **Room in the shader (now)** | **2, and 8 to 10 for a sill** | **1 for all openings of a building** | Depth, parallax, sun on the floor and lamplight in one place; costs time only for the pixels an opening covers. One shader program more, paid for by drawing the iron lace and the balustrades in one pass |
+
+**Rules.** Written at the top of `openings.ts` and held by `tests/openings.test.mjs`: a wall with 4 m of air before it has windows on every floor; one without names its reason (`WallReport`); openings stand in the bays and clear of pilasters, stringcourses and wall bills; every room and use says what it rests on.
+
+**Light.** `setLight()` gets the sky, the sun and the lamps the town already has. Daylight comes from the opening and falls off inward; where the sun stands before the wall it draws the opening's shape on the floor; under a verandah it does not. After dark each room has a gas pendant (the Opera House electric, H-033), and about seven of ten private rooms are lit.
+
+**Doors.** The leaves of a street door open inward and belong to the shader too: boards for goods, panels under a fanlight for people (`leaf` in `USES`). The board over the footpath comes from the same row (`board`), so it says what the room is.
+
+**Seen from the road.** Nearly every window is seen at a slant, and a deep reveal then hides the glass: sashes stand 0.09 to 0.12 m back (doors 0.26 m), and bars are smoothed over the wider span a slanted pixel covers.
+
+**Adding something.** A building: a row with its `use`. A trade: a row in `USES`, and one in `ROOMS` if its room is new. A picture: an entry in `PICTURES` (`npx tsx tools/visual/roomSheet.mjs` puts all of them on one sheet, no browser). Another builder: make `Opening` rows and give them to `buildOpenings()` or `openingPanes()` before `openings.table.finish()`. Never a door or window by hand.
+
+**Limits.** Nothing moves in the rooms and nobody is in them. The things that stand free are flat pictures, seen at an angle up to about 60 degrees before it shows. The rooms of two walls of one building do not know of each other. Shops do not close: doors and lamps do not follow the hour or the weekday yet (the table meant for that is `townRhythm.ts`, MOOD.md section 0). Pictures: `tools/visual/openingshots.mjs`.
 
 ## 5. Verification and review
 

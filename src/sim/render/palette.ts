@@ -165,6 +165,23 @@ export const SIGNWRITING = {
   sources: ['H-039'] as TokenSource[],
 } as const;
 
+/**
+ * What the rooms behind the doors and windows are painted with (U-041, roomPictures.ts). No source gives the colours of an Oamaru
+ * room of 1914, so all are design values, kept to timber, limewash, paper and cloth of the time. Named woods: Baltic pine linings
+ * and kauri joinery (H-103).
+ */
+export const INTERIOR = {
+  plaster: 0xcfc3a8, limewash: 0xd9d1be, paper: 0x8f9a80, paperFigure: 0x7b876c, pine: 0xa88152, kauri: 0x8a5a33, darkOak: 0x4a2f1f,
+  floorboard: 0x86673f, flagstone: 0x8f897c, tileRed: 0x8a4a38, tileBuff: 0xc4ad85, tileWhite: 0xdedccf, carpet: 0x6b2f2b, carpetFigure: 0xa08457,
+  sacking: 0xb49a6c, balecloth: 0xc2b28d, caseWood: 0xa9824f, straw: 0xc3a45c, stencil: 0x2e2a26, iron: 0x2b2c2e, steel: 0x8d9294, brass: 0xb98f3f,
+  gilt: 0xb08d45, mirror: 0x9fabac, marble: 0xc9c5ba, soot: 0x1b1816, sootyBrick: 0x5c3f33, ember: 0xd2551c, flame: 0xffc05a,
+  linen: 0xd8cfb9, clothMaroon: 0x672a2e, clothGreen: 0x35503c, clothNavy: 0x2b3850, clothGrey: 0x6a6b69, leather: 0x6b4024, enamelBlack: 0x1c1c1e,
+  tinRed: 0x9c3a2c, tinGreen: 0x3f6047, tinBlue: 0x3b5678, tinCream: 0xd3c08f, label: 0xe3d9bd, cardBuff: 0xb59c72, cardGrey: 0x8d897e,
+  jarAmber: 0xa3682c, jarPale: 0xb9c2b4, glassStopper: 0xa9b5b0, glassShelf: 0xa7b3b1, fishSilver: 0xaab4b8, featherBrown: 0x6a5038,
+  landscape: 0x6f7f62, mapPaper: 0xd6c79c, terracotta: 0x9a5237, fern: 0x47663a,
+} as const;
+export type InteriorPaint = keyof typeof INTERIOR;
+
 /** sRGB hex to a CSS colour string, for canvases drawn from palette values. */
 export function hexToCss(hex: number): string {
   return '#' + hex.toString(16).padStart(6, '0');

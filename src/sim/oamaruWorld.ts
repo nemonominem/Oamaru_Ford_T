@@ -60,11 +60,15 @@ export interface TrainObstacle {
   vx: number;
   vz: number;
 }
-import { SignStyle, TextureBundle } from './textures';
+import { TextureBundle } from './textures';
 import { HarbourWater, createHarbourWater } from './waterSurface';
 import { OVERHAUL_POC_BLOCK, MaterialToken, SURFACE_PALETTE, isInOverhaulPocBlock } from './render/palette';
 import { applyLibraryMaterials, createMaterialLibrary } from './render/materialLibrary';
 import { buildVerandaShopfronts } from './render/shopfronts';
+import { createOpeningsMaterial, type OpeningsMaterial } from './render/openingsMaterial';
+import { buildOpenings } from './render/openingsMesh';
+import { USES, layoutHut, layoutOpenings, wallBills } from './openings';
+import { FLOOR_H, TOWN_BUILDINGS, bayCount, commercialGround, cornerReturn, isWorkingGrade as workingGrade, type BuildingSpec } from './townBuildings';
 import type { Block } from './render/behindBuildings';
 import type { Chimney } from './render/chimneySmoke';
 import { DRAW_RULES, tileGround, tileInstances } from './render/drawBudget';
@@ -88,6 +92,7 @@ export interface OamaruWorldHandle {
   /** Leaf by the day of the year, and shade where the shadow map does not reach (render/vegetationMesh.ts). */
   updateVegetation: Vegetation['update'];
   getVegetationStats: Vegetation['stats'];
+  getOpeningsStats: OpeningsMaterial['stats'];
   getTrainPos: () => { x: number; z: number };
   /** U-059: Race keeps the shunter in the yard, off the quay and the wharf mouth. */
   setTrainRaceMode: (race: boolean) => void;
@@ -124,7 +129,7 @@ export interface OamaruWorldHandle {
     skyColor: THREE.Color,
     sunDir: THREE.Vector3,
     sunColor: THREE.Color,
-    overrides?: { gasStreetLampsLit?: boolean | null; windowLightsLit?: boolean | null; dayOfYear?: number }
+    overrides?: { gasStreetLampsLit?: boolean | null; windowLightsLit?: boolean | null; dayOfYear?: number; sun?: number }
   ) => void;
   /** C-116 visual overhaul proof of concept: which buildings take library materials, and how many materials the library made. */
   getOverhaulPocInfo: () => {
@@ -134,30 +139,6 @@ export interface OamaruWorldHandle {
     libraryMaterials: number;
   };
   dispose: () => void;
-}
-
-type ArchitecturalVariant =
-  | 'italianate-verandah'
-  | 'corinthian-temple'
-  | 'grain-hoist'
-  | 'venetian-gothic'
-  | 'greek-revival'
-  | 'carriage-arch'
-  | 'portico-palazzo'
-  | 'clocktower-civic';
-
-interface BuildingSpec {
-  x: number;
-  z: number;
-  w: number;
-  d: number;
-  floors: number;
-  facing: 'north' | 'south' | 'east' | 'west';
-  variant: ArchitecturalVariant;
-  title: string;
-  subtitle: string;
-  signBg?: string;
-  signStyle?: SignStyle;
 }
 
 export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean): OamaruWorldHandle {
@@ -2254,24 +2235,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     })
   );
   applySnowMixShader(redOxideRoofMat, 0.85, 0xe9eff5);
-  const archedWinMat = track(
-    new THREE.MeshStandardMaterial({
-      map: textures.archedWindow,
-      roughness: 0.34,
-      metalness: 0.22,
-      emissive: new THREE.Color(0xffb454),
-      emissiveIntensity: 0,
-    })
-  );
-  const shopfrontWinMat = track(
-    new THREE.MeshStandardMaterial({
-      map: textures.shopfrontWindow,
-      roughness: 0.25,
-      metalness: 0.16,
-      emissive: new THREE.Color(0xffbe68),
-      emissiveIntensity: 0,
-    })
-  );
+  // U-041: every door and window, and the room behind it. The Opera House's rooms have electric light (H-033, C-064).
+  const openings = createOpeningsMaterial();
+  disposables.push(openings);
   const timberDoorMat = track(
     new THREE.MeshStandardMaterial({
       map: textures.timberDoors,
@@ -2312,6 +2278,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       map: textures.castIronLace,
       color: 0x213c2b,
       transparent: true,
+      forceSinglePass: true,
       alphaTest: 0.35,
       side: THREE.DoubleSide,
       roughness: 0.55,
@@ -2323,6 +2290,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       map: textures.castIronLace,
       color: 0x62231d,
       transparent: true,
+      forceSinglePass: true,
       alphaTest: 0.35,
       side: THREE.DoubleSide,
       roughness: 0.55,
@@ -2333,6 +2301,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     new THREE.MeshStandardMaterial({
       map: textures.balustradeStone,
       transparent: true,
+      forceSinglePass: true,
       alphaTest: 0.4,
       side: THREE.DoubleSide,
       roughness: 0.82,
@@ -2344,61 +2313,6 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       map: textures.stripedAwning,
       side: THREE.DoubleSide,
       roughness: 0.88,
-    })
-  );
-  const openWinMat = track(
-    new THREE.MeshStandardMaterial({
-      map: textures.openSashWindow,
-      roughness: 0.42,
-      metalness: 0.1,
-      emissive: new THREE.Color(0xffb85c),
-      emissiveIntensity: 0.08,
-    })
-  );
-  // C-064 / H-033: Oamaru Opera House (1907) had its own electric plant; all other buildings & lamps stay warm gas.
-  const operaElectricEmissive = new THREE.Color(0xf4f8ff);
-  const operaArchedWinMat = track(
-    new THREE.MeshStandardMaterial({
-      name: 'opera-electric-arched-window',
-      map: textures.archedWindow,
-      roughness: 0.3,
-      metalness: 0.22,
-      emissive: operaElectricEmissive,
-      emissiveIntensity: 0,
-    })
-  );
-  const operaShopfrontWinMat = track(
-    new THREE.MeshStandardMaterial({
-      name: 'opera-electric-shopfront-window',
-      map: textures.shopfrontWindow,
-      roughness: 0.22,
-      metalness: 0.16,
-      emissive: operaElectricEmissive,
-      emissiveIntensity: 0,
-    })
-  );
-  const operaOpenWinMat = track(
-    new THREE.MeshStandardMaterial({
-      name: 'opera-electric-open-window',
-      map: textures.openSashWindow,
-      roughness: 0.38,
-      metalness: 0.1,
-      emissive: operaElectricEmissive,
-      emissiveIntensity: 0.06,
-    })
-  );
-  const openDoorInteriorMat = track(
-    new THREE.MeshStandardMaterial({
-      color: 0x382819,
-      roughness: 0.88,
-      emissive: new THREE.Color(0xffa742),
-      emissiveIntensity: 0.22,
-    })
-  );
-  const windowRecessMat = track(
-    new THREE.MeshStandardMaterial({
-      color: 0x16120e,
-      roughness: 0.95,
     })
   );
   const planterLeafMat = track(new THREE.MeshStandardMaterial({ color: 0x3b5c34, roughness: 0.88 }));
@@ -2429,25 +2343,14 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     )
   );
 
-  const bladeSignMats = (
-    [
-      ['Tea Rooms', 'Luncheon 6d', '#242f26', '#f4ead2', '#dfc074'],
-      ['Chemist', 'Apothecary', '#1b2634', '#f2ece0', '#e0b765'],
-      ['Bootmaker', 'Repairs Daily', '#35221a', '#f2e8d5', '#d9a44f'],
-      ['Drapery', 'Silks & Hats', '#331d25', '#f6eee4', '#e3bc75'],
-      ['Saddlery', 'Harness & Whip', '#2b2319', '#efe5cf', '#d59d4a'],
-      ['Billiards', 'Club Saloon', '#1c2b23', '#f2e8d2', '#d7b05d'],
-      ['Tobacconist', 'Finest Cigars', '#2f1e18', '#f4ead6', '#deab56'],
-      ['Watchmaker', 'Optician', '#1e222a', '#f3ede0', '#dfc074'],
-    ] as const
-  ).map(([h, s, bg, fg, acc]) =>
-    track(
-      new THREE.MeshStandardMaterial({
-        map: textures.createVintageAdTexture(h, s, bg, fg, acc, 'blade'),
-        roughness: 0.62,
-      })
-    )
-  );
+  const boardColours = [['#242f26', '#f4ead2', '#dfc074'], ['#1b2634', '#f2ece0', '#e0b765'], ['#35221a', '#f2e8d5', '#d9a44f'], ['#331d25', '#f6eee4', '#e3bc75']] as const;
+  const boardMats = new Map<string, THREE.Material>();
+  /** The board that hangs over the footpath: it says what the room behind the door is (openings.ts). */
+  const boardMat = ([h, sub]: readonly [string, string]): THREE.Material => {
+    const [bg, fg, acc] = boardColours[boardMats.size % boardColours.length];
+    if (!boardMats.has(h)) boardMats.set(h, track(new THREE.MeshStandardMaterial({ map: textures.createVintageAdTexture(h, sub, bg, fg, acc, 'blade'), roughness: 0.62 })));
+    return boardMats.get(h)!;
+  };
 
   const aboardSignMats = (
     [
@@ -2489,24 +2392,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const peelingPosterGeo = track(new THREE.PlaneGeometry(3.4, 2.15));
   const peelingPosterSmallGeo = track(new THREE.PlaneGeometry(2.15, 1.38));
 
-  // Shared Architectural Relief Geometries & Depth-Safe Offsets (>= FACADE_MIN_PROUD at 250 m)
-  const WIN_RECESS_Z = 0.015; // Box depth 0.08 -> back at -0.025, front face at +0.055 (>= FACADE_MIN_PROUD)
-  const WIN_GLASS_Z = 0.105; // +5.0 cm proud of recess front face (> DEPTH_STEP_250M) and +10.5 cm proud of wall
-  const WIN_SILL_Z = 0.16;
-  const WIN_JAMB_Z = 0.10;
-  const WIN_LINTEL_Z = 0.12;
-  const WIN_KEYSTONE_Z = 0.16;
-
-  const winRecessGeo = track(new THREE.BoxGeometry(1.82, 2.6, 0.08));
-  const winGeo = track(new THREE.PlaneGeometry(1.72, 2.52));
-  const winSillGeo = track(new THREE.BoxGeometry(2.14, 0.16, 0.36));
-  const winJambGeo = track(new THREE.BoxGeometry(0.18, 2.66, 0.24));
-  const winLintelGeo = track(new THREE.BoxGeometry(2.12, 0.26, 0.28));
-  const winKeystoneGeo = track(new THREE.BoxGeometry(0.32, 0.36, 0.34));
+  // Shared Architectural Relief Geometries (>= FACADE_MIN_PROUD at 250 m). Windows and doorways: render/openingsMesh.ts.
   const doorGeo = track(new THREE.BoxGeometry(2.55, 3.25, 0.2));
-  const doorLeafGeo = track(new THREE.BoxGeometry(1.18, 3.18, 0.1));
-  const doorInteriorGeo = track(new THREE.PlaneGeometry(2.48, 3.22));
-  const windowPlanterGeo = track(new THREE.BoxGeometry(1.72, 0.24, 0.32));
+  const windowPlanterGeo = track(new THREE.BoxGeometry(1.36, 0.24, 0.3));
   const bladePanelGeo = track(new THREE.BoxGeometry(0.08, 0.58, 1.08));
   const bladeArmGeo = track(new THREE.BoxGeometry(0.06, 0.06, 1.25));
   const aboardFaceGeo = track(new THREE.BoxGeometry(0.76, 1.06, 0.05));
@@ -2528,439 +2416,6 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   let buildingSeedIdx = 0;
   const chimneys: Chimney[] = [];
 
-  const buildings: BuildingSpec[] = [
-    // Harbour St North Arcade
-    {
-      x: -2,
-      z: -24,
-      w: 20,
-      d: 24,
-      floors: 2,
-      facing: 'south',
-      variant: 'corinthian-temple',
-      title: 'Loan & Mercantile',
-      subtitle: 'N.Z. Wool & Grain Agency · Est. 1882',
-      signStyle: 'ghost',
-    },
-    {
-      x: 22,
-      z: -24,
-      w: 24,
-      d: 24,
-      floors: 3,
-      facing: 'south',
-      variant: 'grain-hoist',
-      title: 'Connell & Clowes',
-      subtitle: 'Harbour Street',
-      signBg: '#2b241d',
-      signStyle: 'ghost',
-    },
-    {
-      x: 48,
-      z: -24,
-      w: 22,
-      d: 24,
-      floors: 2,
-      facing: 'south',
-      variant: 'greek-revival',
-      title: 'A. H. Maude',
-      subtitle: 'Harbour Street',
-    },
-    {
-      x: 72,
-      z: -24,
-      w: 22,
-      d: 24,
-      floors: 2,
-      facing: 'south',
-      variant: 'venetian-gothic',
-      title: 'Oamaru Harbour Board',
-      subtitle: 'Port Authority · Est. 1876',
-      signBg: '#1c2b33',
-    },
-    // Harbour St South Arcade
-    {
-      x: 0,
-      z: 25,
-      w: 22,
-      d: 26,
-      floors: 2,
-      facing: 'north',
-      variant: 'greek-revival',
-      title: 'Dalgety, Rattray & Co.',
-      subtitle: 'Harbour Street',
-    },
-    {
-      x: 24,
-      z: 25,
-      w: 22,
-      d: 26,
-      floors: 2,
-      facing: 'north',
-      variant: 'carriage-arch',
-      title: 'TIMBER & IRONMONGERY',
-      subtitle: 'Builders & Hardware',
-      signBg: '#2e221b',
-    },
-    {
-      x: 49,
-      z: 25,
-      w: 24,
-      d: 26,
-      floors: 3,
-      facing: 'north',
-      variant: 'grain-hoist',
-      title: 'SEED & PRODUCE STORE',
-      subtitle: 'Chaff & Grain',
-    },
-    {
-      x: 73,
-      z: 25,
-      w: 20,
-      d: 26,
-      floors: 2,
-      facing: 'north',
-      variant: 'italianate-verandah',
-      title: 'PRIVATE HOTEL',
-      subtitle: 'Board & Lodging',
-      signBg: '#321c1d',
-    },
-    // Criterion Hotel & Union Bank
-    {
-      x: -48,
-      z: 23,
-      w: 23,
-      d: 22,
-      floors: 3,
-      facing: 'north',
-      variant: 'italianate-verandah',
-      title: 'Criterion Hotel',
-      subtitle: 'Temperance Hotel · Est. 1877',
-      signBg: '#232d26',
-    },
-    {
-      x: -76,
-      z: 24,
-      w: 28,
-      d: 24,
-      floors: 2,
-      facing: 'north',
-      variant: 'carriage-arch',
-      title: 'LIVERY & BAIT STABLES',
-      subtitle: 'Carriages & Horses',
-    },
-    {
-      x: -49,
-      z: -24,
-      w: 24,
-      d: 24,
-      floors: 2,
-      facing: 'south',
-      variant: 'greek-revival',
-      title: 'Union Bank of Australia',
-      subtitle: 'Harbour & Tyne',
-      signBg: '#1c242b',
-    },
-    // Bank of New South Wales on Thames & Itchen
-    {
-      x: -82,
-      z: -48,
-      w: 20,
-      d: 22,
-      floors: 2,
-      facing: 'west',
-      variant: 'portico-palazzo',
-      title: 'Bank of New South Wales',
-      subtitle: 'Thames St Portico · Est. 1883',
-      signBg: '#1f232c',
-    },
-    // Extended Thames–Severn Civic Block
-    {
-      x: -126,
-      z: -20,
-      w: 20,
-      d: 22,
-      floors: 2,
-      facing: 'east',
-      variant: 'clocktower-civic',
-      title: 'Chief Post Office',
-      subtitle: 'Oamaru Postal & Telegraph · 1884',
-      signBg: '#2b201b',
-    },
-    {
-      x: -126,
-      z: 18,
-      w: 22,
-      d: 24,
-      floors: 3,
-      facing: 'east',
-      variant: 'corinthian-temple',
-      title: 'Oamaru Town Hall & Opera House',
-      subtitle: 'Thames Street · 1907',
-      signBg: '#331d21',
-    },
-    {
-      x: -128,
-      z: 52,
-      w: 20,
-      d: 24,
-      floors: 2,
-      facing: 'west',
-      variant: 'portico-palazzo',
-      title: 'Oamaru Courthouse',
-      subtitle: 'Severn Street · 1882–83',
-      signBg: '#1f2429',
-    },
-    {
-      x: -128,
-      z: 84,
-      w: 20,
-      d: 24,
-      floors: 2,
-      facing: 'west',
-      variant: 'greek-revival',
-      title: 'Oamaru Athenaeum',
-      subtitle: 'Mechanics Institute & Library',
-    },
-    // Southern Wansbeck / Wanbrow Terrace Buildings
-    {
-      x: 47,
-      z: 92,
-      w: 22,
-      d: 20,
-      floors: 2,
-      facing: 'south',
-      variant: 'italianate-verandah',
-      title: 'COASTAL RESIDENCE',
-      subtitle: 'South Terrace',
-      signBg: '#212b26',
-    },
-    {
-      x: -54,
-      z: 92,
-      w: 22,
-      d: 20,
-      floors: 2,
-      facing: 'south',
-      variant: 'greek-revival',
-      title: 'WOOL & SKIN STORE',
-      subtitle: 'South Terrace',
-    },
-    // Denser Precinct Block Infills (North-West, Harbour North, South-West, South Quay, Civic)
-    {
-      x: -76,
-      z: -24,
-      w: 24,
-      d: 22,
-      floors: 2,
-      facing: 'south',
-      variant: 'italianate-verandah',
-      title: 'FELLMONGERY & WOOL',
-      subtitle: 'Wool Store',
-      signBg: '#27241e',
-    },
-    {
-      x: -52,
-      z: -48,
-      w: 24,
-      d: 20,
-      floors: 2,
-      facing: 'north',
-      variant: 'greek-revival',
-      title: 'Bank of New Zealand',
-      subtitle: 'Itchen Street · Bank from 1895',
-    },
-    {
-      x: -2,
-      z: -47,
-      w: 20,
-      d: 20,
-      floors: 2,
-      facing: 'north',
-      variant: 'carriage-arch',
-      title: 'IRON FOUNDRY & FORGE',
-      subtitle: 'Agricultural Repairs',
-      signBg: '#2e241d',
-    },
-    {
-      x: -82,
-      z: 55,
-      w: 24,
-      d: 20,
-      floors: 2,
-      facing: 'west',
-      variant: 'venetian-gothic',
-      title: 'National Bank',
-      subtitle: 'Thames Street',
-      signBg: '#1e272e',
-    },
-    {
-      x: -82,
-      z: 87,
-      w: 22,
-      d: 20,
-      floors: 2,
-      facing: 'west',
-      variant: 'italianate-verandah',
-      title: 'Queen’s Hotel',
-      subtitle: 'Private Hotel',
-      signBg: '#2f1f21',
-    },
-    {
-      x: -47,
-      z: 56,
-      w: 24,
-      d: 20,
-      floors: 2,
-      facing: 'east',
-      variant: 'grain-hoist',
-      title: 'Oamaru Mail',
-      subtitle: 'Harbour & Tyne',
-    },
-    {
-      x: 0,
-      z: 56,
-      w: 24,
-      d: 20,
-      floors: 2,
-      facing: 'west',
-      variant: 'corinthian-temple',
-      title: 'Neill Brothers',
-      subtitle: 'Tyne Street',
-      signBg: '#232c24',
-    },
-    {
-      x: 73,
-      z: 56,
-      w: 22,
-      d: 20,
-      floors: 2,
-      facing: 'east',
-      variant: 'grain-hoist',
-      title: 'CUSTOMS BOND STORE',
-      subtitle: 'Wharfage & Cargo',
-      signBg: '#26231d',
-    },
-    {
-      x: 73,
-      z: 84,
-      w: 20,
-      d: 20,
-      floors: 2,
-      facing: 'east',
-      variant: 'greek-revival',
-      title: "SAILORS' READING ROOM",
-      subtitle: 'Quay Side',
-    },
-    {
-      x: -127,
-      z: -48,
-      w: 20,
-      d: 20,
-      floors: 2,
-      facing: 'north',
-      variant: 'greek-revival',
-      title: 'Star & Garter',
-      subtitle: 'Itchen Street',
-      signBg: '#31201d',
-    },
-    // Outer Itchen St North Terrace (z = -89, facing south)
-    {
-      x: -78,
-      z: -89,
-      w: 24,
-      d: 20,
-      floors: 2,
-      facing: 'south',
-      variant: 'greek-revival',
-      title: 'J. G. Flett',
-      subtitle: 'Bookseller',
-    },
-    {
-      x: -50,
-      z: -89,
-      w: 24,
-      d: 20,
-      floors: 2,
-      facing: 'south',
-      variant: 'venetian-gothic',
-      title: 'FLOUR & GRAIN DEPOT',
-      subtitle: 'Milling & Cartage',
-      signBg: '#252a30',
-    },
-    {
-      x: 14,
-      z: -89,
-      w: 24,
-      d: 20,
-      floors: 2,
-      facing: 'south',
-      variant: 'portico-palazzo',
-      title: 'CHAMBERS & OFFICES',
-      subtitle: 'Itchen Street',
-      signBg: '#22262c',
-    },
-    {
-      x: 44,
-      z: -89,
-      w: 24,
-      d: 20,
-      floors: 3,
-      facing: 'south',
-      variant: 'grain-hoist',
-      title: 'N.Z. Elevator Company',
-      subtitle: 'Grain Store',
-    },
-    // Outer Severn St Western Terrace (x = -173, facing east)
-    {
-      x: -173,
-      z: -30,
-      w: 22,
-      d: 20,
-      floors: 2,
-      facing: 'east',
-      variant: 'italianate-verandah',
-      title: 'STONE RESIDENCE',
-      subtitle: 'Severn Terrace',
-      signBg: '#232b24',
-    },
-    {
-      x: -173,
-      z: 18,
-      w: 24,
-      d: 20,
-      floors: 2,
-      facing: 'east',
-      variant: 'corinthian-temple',
-      title: 'STONE HALL',
-      subtitle: 'Severn Street',
-      signBg: '#2a2220',
-    },
-    {
-      x: -173,
-      z: 64,
-      w: 24,
-      d: 20,
-      floors: 2,
-      facing: 'east',
-      variant: 'greek-revival',
-      title: 'SPORTS PAVILION',
-      subtitle: 'Severn Street',
-    },
-    {
-      x: FLOUR_MILL.x,
-      z: FLOUR_MILL.z,
-      w: FLOUR_MILL.width,
-      d: FLOUR_MILL.depth,
-      floors: 3,
-      facing: 'west',
-      variant: 'grain-hoist',
-      title: 'STEAM FLOUR MILL',
-      subtitle: 'North Road',
-      signBg: '#27231e',
-      signStyle: 'ghost',
-    },
-  ];
 
   /** Every verandah roof over a footpath, for the shade under it beyond the shadow map (vegetation.ts). */
   const verandahRoofs: VerandahRoof[] = layoutShopfronts().map((l) => ({
@@ -2983,7 +2438,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     bGroup.position.set(spec.x, baseH, spec.z);
     bGroup.rotation.y = bYaw;
 
-    const floorH = 4.15;
+    const floorH = FLOOR_H;
     const noteVerandahRoof = (depthM: number, heightM: number) => {
       const [outX, outZ] = [Math.round(Math.sin(bYaw)), Math.round(Math.cos(bYaw))];
       verandahRoofs.push({ x: spec.x + outX * spec.d * 0.5, z: spec.z + outZ * spec.d * 0.5, outX, outZ, widthM: spec.w, depthM, heightM });
@@ -3009,14 +2464,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       spec.title.includes('Union Bank') ||
       spec.title.includes('Post Office') ||
       spec.title.includes('Harbour Board');
-    const hasCornerReturn =
-      isCriterion ||
-      isOperaHouse ||
-      isBankNSW ||
-      isLoanMercantile ||
-      isQueens ||
-      isUnion ||
-      titleUpper.includes('FELLMONGERY');
+    const hasCornerReturn = cornerReturn(spec);
     const hasBalustrade =
       isCriterion ||
       isBankNSW ||
@@ -3026,15 +2474,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       spec.title.includes('Queen’s') ||
       titleUpper.includes('CHAMBERS');
     const isIndustrial = spec.variant === 'grain-hoist' || spec.variant === 'carriage-arch' || isLoanMercantile;
-    const isCommercialGround =
-      spec.variant === 'italianate-verandah' ||
-      isCriterion ||
-      isOperaHouse ||
-      spec.title.includes('Dalgety') ||
-      spec.title.includes('Oamaru Mail') ||
-      titleUpper.includes('CHAMBERS') ||
-      spec.title.includes('Neill Brothers') ||
-      spec.title.includes('J. G. Flett');
+    const isCommercialGround = commercialGround(spec);
 
     const localGroundY = (lx: number, lz: number): number => {
       const cosR = Math.cos(bYaw);
@@ -3051,21 +2491,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       isUnion ||
       spec.variant === 'clocktower-civic' ||
       spec.variant === 'corinthian-temple';
-    const isWorkingGrade =
-      isIndustrial ||
-      titleUpper.includes('STABLES') ||
-      titleUpper.includes('TIMBER') ||
-      titleUpper.includes('WOOL') ||
-      titleUpper.includes('GRAIN') ||
-      titleUpper.includes('PRODUCE') ||
-      titleUpper.includes('BOND') ||
-      titleUpper.includes('MILL') ||
-      titleUpper.includes('STORE') ||
-      titleUpper.includes('FOUNDRY') ||
-      titleUpper.includes('DEPOT') ||
-      titleUpper.includes('ELEVATOR') ||
-      spec.title.includes('Connell') ||
-      (!isPrestigeCivic && buildingSeedIdx % 2 === 1);
+    const isWorkingGrade = workingGrade(spec, buildingSeedIdx);
 
     const renderScheme =
       !isPrestigeCivic && spec.variant !== 'venetian-gothic'
@@ -3202,13 +2628,13 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     upperCornice.castShadow = true;
     bGroup.add(lowerCornice, upperCornice);
 
+    // Small stones of one material, merged into one mesh: a draw call each was the town's largest cost (TECHNICAL.md §4.1).
+    const stones: THREE.BufferGeometry[] = [];
     // Dentil blocks tucked beneath front cornice overhang
     const dentilCount = Math.max(6, Math.floor(spec.w / 1.15));
     for (let d = 0; d < dentilCount; d++) {
       const dx = -spec.w * 0.47 + (d / Math.max(1, dentilCount - 1)) * (spec.w * 0.94);
-      const dentil = new THREE.Mesh(dentilGeo, trimStoneMat);
-      dentil.position.set(dx, facadeTopY + 0.18, frontZ + 0.18);
-      bGroup.add(dentil);
+      stones.push(dentilGeo.clone().translate(dx, facadeTopY + 0.18, frontZ + 0.18));
     }
 
     // Parapet (Pierced Balustrade segmented strictly between Solid Stone Piers so no Z-fighting occurs; proud >= 0.07 m)
@@ -3266,76 +2692,30 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     // Corner Rusticated Quoins + Cast-Iron Gutter Downpipes
     [-spec.w * 0.495, spec.w * 0.495].forEach((qx) => {
       for (let qy = 0.35; qy < totalH - 0.3; qy += 1.05) {
-        const quoin = new THREE.Mesh(quoinGeo, trimStoneMat);
-        quoin.position.set(qx, qy, frontZ - 0.02);
-        bGroup.add(quoin);
+        stones.push(quoinGeo.clone().translate(qx, qy, frontZ - 0.02));
       }
       const pipe = new THREE.Mesh(drainPipeGeo, wroughtIronMat);
       pipe.scale.set(1, facadeTopY + 0.15, 1);
       pipe.position.set(qx * 0.96, (facadeTopY + 0.15) * 0.5, frontZ + 0.14);
       bGroup.add(pipe);
     });
+    const stoneMesh = new THREE.Mesh(track(mergeGeometries(stones)), trimStoneMat);
+    stoneMesh.name = 'dentils-and-quoins';
+    stones.forEach((g) => g.dispose());
+    bGroup.add(stoneMesh);
 
-    const winArchedMat = isOperaHouse ? operaArchedWinMat : archedWinMat;
-    const winShopMat = isOperaHouse ? operaShopfrontWinMat : shopfrontWinMat;
-    const winOpenMat = isOperaHouse ? operaOpenWinMat : openWinMat;
-
-    // Wrap-around Corner Side Windows + Painted 1914 Gable Wall Advertising Murals
-    if (hasCornerReturn) {
-      const sideCols = Math.max(2, Math.floor(spec.d / 5.2));
-      [-1, 1].forEach((sideSign) => {
-        const sideX = sideSign * (spec.w * 0.5);
-        const sideRotY = sideSign * (Math.PI / 2);
-        for (let f = 0; f < spec.floors; f++) {
-          const fy = f * floorH + 2.08;
-          for (let sc = 0; sc < sideCols; sc++) {
-            const sz = spec.d * 0.32 - (sc / Math.max(1, sideCols - 1)) * (spec.d * 0.64);
-            const sGroup = new THREE.Group();
-            sGroup.position.set(sideX, fy, sz);
-            sGroup.rotation.y = sideRotY;
-            const recess = new THREE.Mesh(winRecessGeo, windowRecessMat);
-            recess.position.z = WIN_RECESS_Z;
-            const isSideOpen = (buildingSeedIdx + f + sc) % 3 === 0;
-            const sWin = new THREE.Mesh(winGeo, isSideOpen ? winOpenMat : winArchedMat);
-            sWin.position.z = WIN_GLASS_Z;
-            const sill = new THREE.Mesh(winSillGeo, trimStoneMat);
-            sill.position.set(0, -1.32, WIN_SILL_Z);
-            const jambL = new THREE.Mesh(winJambGeo, trimStoneMat);
-            jambL.position.set(-0.94, 0, WIN_JAMB_Z);
-            const jambR = new THREE.Mesh(winJambGeo, trimStoneMat);
-            jambR.position.set(0.94, 0, WIN_JAMB_Z);
-            const lintel = new THREE.Mesh(winLintelGeo, trimStoneMat);
-            lintel.position.set(0, 1.36, WIN_LINTEL_Z);
-            const keystone = new THREE.Mesh(winKeystoneGeo, trimStoneMat);
-            keystone.position.set(0, 1.44, WIN_KEYSTONE_Z);
-            sGroup.add(recess, sWin, sill, jambL, jambR, lintel, keystone);
-            bGroup.add(sGroup);
-          }
-        }
-      });
-    } else if (spec.floors >= 2) {
-      // Exposed stone gable side-wall vintage painted murals + peeling 1914 pasted billboards on working-grade blocks
-      const muralSide = buildingSeedIdx % 2 === 0 ? 1 : -1;
-      const mural = new THREE.Mesh(muralGeo, muralAdMats[buildingSeedIdx % muralAdMats.length]);
-      mural.position.set(muralSide * (spec.w * 0.5 + 0.06), floorH + 1.85, 0);
-      mural.rotation.y = muralSide * (Math.PI / 2);
-      bGroup.add(mural);
-    }
-
-    // Add dirty, torn & peeling 1914 billboards and pasted posters strictly on blank working-district side walls
-    if (isWorkingGrade && !hasCornerReturn) {
-      [-1, 1].forEach((sideSign, sIdx) => {
-        const posterMat = peelingBillboardMats[(buildingSeedIdx * 2 + sIdx) % peelingBillboardMats.length];
-        const poster = new THREE.Mesh(peelingPosterGeo, posterMat);
-        poster.position.set(
-          sideSign * (spec.w * 0.5 + 0.08),
-          2.05 + ((buildingSeedIdx + sIdx) % 2) * 0.35,
-          (sIdx === 0 ? 1 : -1) * Math.min(spec.d * 0.24, 3.2)
-        );
-        poster.rotation.y = sideSign * (Math.PI / 2);
-        poster.rotation.z = (sIdx === 0 ? 1 : -1) * 0.018;
-        bGroup.add(poster);
-      });
+    // Painted murals and pasted bills on the side walls; openings.ts keeps the windows clear of them.
+    for (const bill of wallBills(spec, buildingSeedIdx)) {
+      const sign = bill.wall === 'right' ? 1 : -1;
+      const isMural = bill.kind === 'mural';
+      const mat = isMural
+        ? muralAdMats[buildingSeedIdx % muralAdMats.length]
+        : peelingBillboardMats[(buildingSeedIdx * 2 + (sign > 0 ? 1 : 0)) % peelingBillboardMats.length];
+      const mesh = new THREE.Mesh(isMural ? muralGeo : peelingPosterGeo, mat);
+      mesh.position.set(sign * (spec.w * 0.5 + (isMural ? 0.06 : 0.08)), bill.y, -sign * bill.u);
+      mesh.rotation.y = sign * (Math.PI / 2);
+      if (!isMural) mesh.rotation.z = sign > 0 ? -0.018 : 0.018;
+      bGroup.add(mesh);
     }
 
     // Hipped Corrugated Iron Roof (bare zinc or red-oxide painted iron, H-031) + Twin Chimneys
@@ -3363,7 +2743,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     }
 
     // Pilasters / Fluted Corinthian Columns (11-bay cadence for Criterion, classical bays elsewhere)
-    const cols = isCriterion ? 6 : Math.max(3, Math.floor(spec.w / 4.0));
+    const cols = bayCount(spec);
     const isRoundCol =
       spec.variant === 'corinthian-temple' || spec.variant === 'portico-palazzo' || isOperaHouse;
     const pilasterGeo = isRoundCol
@@ -3399,103 +2779,36 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       }
     }
 
-    // Recessed 3D Window Bays (Mix of Open Raised-Sash Windows, Planter Boxes, & Open Double Shop Doors!)
-    for (let f = 0; f < spec.floors; f++) {
-      const fy = f * floorH + 2.08;
-      for (let c = 0; c < cols; c++) {
-        const wx = -spec.w * 0.44 + ((c + 0.5) / cols) * (spec.w * 0.88);
-        const isCenterBay = c === Math.floor(cols / 2);
+    // Doors, windows and the rooms behind them (U-041): laid out from the building's row, drawn as one mesh a material.
+    const placed = layoutOpenings(spec, buildingSeedIdx);
+    const built = buildOpenings(placed, openings.table, { openings: openings.material, stone: trimStoneMat, joinery: verandahJoineryMat }, useRedVerandah, spec.title);
+    built.geometries.forEach(track);
+    built.meshes.forEach((m) => bGroup.add(m));
 
-        if (f === 0 && isCenterBay) {
-          // Recessed double timber entrance with warm interior backing; commercial doors stand hospitably ajar!
-          const jambL = new THREE.Mesh(winJambGeo, trimStoneMat);
-          jambL.position.set(wx - 1.38, 1.72, frontZ + WIN_JAMB_Z);
-          const jambR = new THREE.Mesh(winJambGeo, trimStoneMat);
-          jambR.position.set(wx + 1.38, 1.72, frontZ + WIN_JAMB_Z);
-          const lintel = new THREE.Mesh(
-            track(new THREE.BoxGeometry(3.05, 0.32, 0.36)),
-            trimStoneMat
-          );
-          lintel.position.set(wx, 3.45, frontZ + WIN_LINTEL_Z);
-          bGroup.add(jambL, jambR, lintel);
+    const doorX = (Math.floor(cols / 2) + 0.5 - cols / 2) * ((spec.w * 0.88) / cols);
+    if (!USES[spec.use].open) {
+      const door = new THREE.Mesh(doorGeo, doorMat);
+      door.position.set(doorX, 1.65, frontZ + 0.09);
+      bGroup.add(door);
+    }
 
-          const isDoorOpen =
-            isCommercialGround ||
-            isQueens ||
-            isIndustrial ||
-            spec.title.includes('Star & Garter') ||
-            buildingSeedIdx % 2 === 0;
-          if (isDoorOpen) {
-            const interiorBox = new THREE.Mesh(doorInteriorGeo, openDoorInteriorMat);
-            interiorBox.position.set(wx, 1.66, frontZ + 0.065);
-            bGroup.add(interiorBox);
-
-            const leftPivot = new THREE.Group();
-            leftPivot.position.set(wx - 1.24, 1.65, frontZ + 0.14);
-            leftPivot.rotation.y = -(0.86 + (buildingSeedIdx % 3) * 0.18);
-            const leftLeaf = new THREE.Mesh(doorLeafGeo, doorMat);
-            leftLeaf.position.set(0.59, 0, 0);
-            const handleL = new THREE.Mesh(track(new THREE.SphereGeometry(0.055, 6, 6)), brassHardwareMat);
-            handleL.position.set(1.05, -0.08, 0.08);
-            leftPivot.add(leftLeaf, handleL);
-
-            const rightPivot = new THREE.Group();
-            rightPivot.position.set(wx + 1.24, 1.65, frontZ + 0.14);
-            rightPivot.rotation.y = 0.78 + (buildingSeedIdx % 2) * 0.24;
-            const rightLeaf = new THREE.Mesh(doorLeafGeo, doorMat);
-            rightLeaf.position.set(-0.59, 0, 0);
-            const handleR = new THREE.Mesh(track(new THREE.SphereGeometry(0.055, 6, 6)), brassHardwareMat);
-            handleR.position.set(-1.05, -0.08, 0.08);
-            rightPivot.add(rightLeaf, handleR);
-
-            bGroup.add(leftPivot, rightPivot);
-          } else {
-            const door = new THREE.Mesh(doorGeo, doorMat);
-            door.position.set(wx, 1.65, frontZ + 0.09);
-            bGroup.add(door);
-          }
-        } else {
-          const useShop = f === 0 && isCommercialGround;
-          const isOpenSash = !useShop && (buildingSeedIdx + f * 3 + c) % 3 !== 0;
-          const recess = new THREE.Mesh(winRecessGeo, windowRecessMat);
-          recess.position.set(wx, fy, frontZ + WIN_RECESS_Z);
-          const win = new THREE.Mesh(
-            winGeo,
-            useShop ? winShopMat : isOpenSash ? winOpenMat : winArchedMat
-          );
-          win.position.set(wx, fy, frontZ + WIN_GLASS_Z);
-
-          // Projecting 3D Stone Sill, Side Jambs, Lintel & Carved Keystone (all >= FACADE_MIN_PROUD)
-          const sill = new THREE.Mesh(winSillGeo, trimStoneMat);
-          sill.position.set(wx, fy - 1.32, frontZ + WIN_SILL_Z);
-          const jambL = new THREE.Mesh(winJambGeo, trimStoneMat);
-          jambL.position.set(wx - 0.94, fy, frontZ + WIN_JAMB_Z);
-          const jambR = new THREE.Mesh(winJambGeo, trimStoneMat);
-          jambR.position.set(wx + 0.94, fy, frontZ + WIN_JAMB_Z);
-          const lintel = new THREE.Mesh(winLintelGeo, trimStoneMat);
-          lintel.position.set(wx, fy + 1.36, frontZ + WIN_LINTEL_Z);
-          const keystone = new THREE.Mesh(winKeystoneGeo, trimStoneMat);
-          keystone.position.set(wx, fy + 1.44, frontZ + WIN_KEYSTONE_Z);
-          bGroup.add(recess, win, sill, jambL, jambR, lintel, keystone);
-
-          // Flower boxes on selected hotel/villa upper sills
-          if (f === 1 && (isCriterion || isQueens || spec.title.includes('Villa')) && c % 2 === 1) {
-            const pBox = new THREE.Mesh(windowPlanterGeo, verandahJoineryMat);
-            pBox.position.set(wx, fy - 1.15, frontZ + 0.24);
-            const leaves = new THREE.Mesh(track(new THREE.BoxGeometry(1.56, 0.22, 0.26)), planterLeafMat);
-            leaves.position.set(wx, fy - 0.98, frontZ + 0.24);
-            const blooms = new THREE.Mesh(track(new THREE.BoxGeometry(1.12, 0.1, 0.18)), flowerRedMat);
-            blooms.position.set(wx, fy - 0.87, frontZ + 0.26);
-            bGroup.add(pBox, leaves, blooms);
-          }
-
-          // Alternating Triangular & Classical Pediments above Piano Nobile windows
-          if (f === 1 && (isBankNSW || isOperaHouse || isCriterion) && c % 2 === 0) {
-            const wPed = new THREE.Mesh(triWinPedGeo, trimStoneMat);
-            wPed.position.set(wx, fy + 1.68, frontZ + 0.15);
-            bGroup.add(wPed);
-          }
-        }
+    for (const o of placed) {
+      if (o.wall !== 'front' || o.storey !== 1) continue;
+      // Flower boxes on every other upper sill of the hotels.
+      if ((isCriterion || isQueens) && o.bay % 2 === 1) {
+        const pBox = new THREE.Mesh(windowPlanterGeo, verandahJoineryMat);
+        pBox.position.set(o.u, o.y0 + 0.12, frontZ + 0.26);
+        const leaves = new THREE.Mesh(track(new THREE.BoxGeometry(1.26, 0.22, 0.26)), planterLeafMat);
+        leaves.position.set(o.u, o.y0 + 0.29, frontZ + 0.26);
+        const blooms = new THREE.Mesh(track(new THREE.BoxGeometry(1.0, 0.1, 0.18)), flowerRedMat);
+        blooms.position.set(o.u, o.y0 + 0.4, frontZ + 0.28);
+        bGroup.add(pBox, leaves, blooms);
+      }
+      // Pediments over every other window of the main floor.
+      if ((isBankNSW || isOperaHouse || isCriterion) && o.bay % 2 === 0) {
+        const wPed = new THREE.Mesh(triWinPedGeo, trimStoneMat);
+        wPed.position.set(o.u, floorH + 3.76, frontZ + 0.15);
+        bGroup.add(wPed);
       }
     }
 
@@ -3862,15 +3175,15 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       // Double-sided hanging trade blade sign projecting over footpath
       const bladeSide = buildingSeedIdx % 2 === 0 ? -1 : 1;
       const bladeX = bladeSide * spec.w * 0.28;
-      const bArm = new THREE.Mesh(bladeArmGeo, wroughtIronMat);
-      bArm.position.set(bladeX, floorH - 0.56, frontZ + 0.72);
-      const bPanel = new THREE.Mesh(
-        bladePanelGeo,
-        bladeSignMats[buildingSeedIdx % bladeSignMats.length]
-      );
-      bPanel.position.set(bladeX, floorH - 0.88, frontZ + 0.82);
-      bPanel.castShadow = true;
-      bGroup.add(bArm, bPanel);
+      const board = USES[spec.use].board;
+      if (board) {
+        const bArm = new THREE.Mesh(bladeArmGeo, wroughtIronMat);
+        bArm.position.set(bladeX, floorH - 0.56, frontZ + 0.72);
+        const bPanel = new THREE.Mesh(bladePanelGeo, boardMat(board));
+        bPanel.position.set(bladeX, floorH - 0.88, frontZ + 0.82);
+        bPanel.castShadow = true;
+        bGroup.add(bArm, bPanel);
+      }
 
       // Sidewalk A-frame advertising sandwich board seated cleanly on top of footpath
       const abX = -bladeSide * (spec.w * 0.24);
@@ -3982,13 +3295,13 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const pocBuildings: string[] = [];
   let pocSwappedMeshMaterials = 0;
 
-  buildings.forEach(buildHistoricalFacade);
+  TOWN_BUILDINGS.forEach(buildHistoricalFacade);
 
   // C-122: single-storey veranda shopfronts in the collider-safe gaps on Thames St (shopfrontPlan.ts).
   {
     const shopfronts = buildVerandaShopfronts({
       library: materialLibrary,
-      glass: shopfrontWinMat,
+      openings,
       groundAt: getRenderedGroundHeight,
     });
     disposables.push(shopfronts);
@@ -4163,20 +3476,11 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       });
     });
 
-    // Harbour-facing NW lookout window bay (+z local faces NW/harbour when yaw ~ 0.88*PI)
-    const lookoutFrame = new THREE.Mesh(track(new THREE.BoxGeometry(2.35, 1.25, 0.12)), trimGreenMat);
-    lookoutFrame.position.set(0, 1.56, hutD * 0.5 + 0.02); // front +0.08 m
-    const lookoutGlass = new THREE.Mesh(track(new THREE.PlaneGeometry(2.05, 0.98)), openWinMat);
-    lookoutGlass.position.set(0, 1.56, hutD * 0.5 + 0.13); // +0.05 m proud of frame (> DEPTH_STEP_250M)
+    // The harbour-facing lookout window (+z local faces NW/harbour when yaw ~ 0.88*PI) and a side window to the climb.
+    const hutWindows = buildOpenings(layoutHut(hutW, hutD), openings.table, { openings: openings.material, stone: trimGreenMat, joinery: trimGreenMat }, false, 'signal hut');
+    hutWindows.geometries.forEach(track);
     const lookoutSill = new THREE.Mesh(track(new THREE.BoxGeometry(2.5, 0.12, 0.26)), trimGreenMat);
-    lookoutSill.position.set(0, 0.9, hutD * 0.5 + 0.12);
-
-    // Side sash window facing approach climb (-x local)
-    const sideFrame = new THREE.Mesh(track(new THREE.BoxGeometry(0.12, 1.1, 1.3)), trimGreenMat);
-    sideFrame.position.set(-hutW * 0.5 - 0.02, 1.52, 0); // outer -0.08 m
-    const sideGlass = new THREE.Mesh(track(new THREE.PlaneGeometry(1.06, 0.86)), archedWinMat);
-    sideGlass.rotation.y = -Math.PI / 2;
-    sideGlass.position.set(-hutW * 0.5 - 0.13, 1.52, 0); // -0.05 m proud of frame
+    lookoutSill.position.set(0, 0.99, hutD * 0.5 + 0.12);
 
     // Summit-facing door & grounded entry step (-z local faces south summit road)
     const doorFrame = new THREE.Mesh(track(new THREE.BoxGeometry(1.18, 2.15, 0.12)), trimGreenMat);
@@ -4204,11 +3508,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       hutRoof,
       stovepipe,
       stoveCap,
-      lookoutFrame,
-      lookoutGlass,
+      ...hutWindows.meshes,
       lookoutSill,
-      sideFrame,
-      sideGlass,
       doorFrame,
       hutDoor,
       hutStep
@@ -4782,6 +4083,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
 
   let lastElapsedSec = 0;
 
+  openings.table.finish();
   return {
     group,
     update: (elapsedTime: number, timeHour = 12) => {
@@ -4884,7 +4186,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       skyColor: THREE.Color,
       sunDir: THREE.Vector3,
       sunColor: THREE.Color,
-      overrides?: { gasStreetLampsLit?: boolean | null; windowLightsLit?: boolean | null; dayOfYear?: number }
+      overrides?: { gasStreetLampsLit?: boolean | null; windowLightsLit?: boolean | null; dayOfYear?: number; sun?: number }
     ) => {
       harbour.setLight(skyColor, sunColor, sunDir);
       cobbleMat.roughness = 0.82 - wetness * 0.58;
@@ -4940,13 +4242,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
         cornerLanternGlowMats[i].emissiveIntensity = (0.32 + gasFactor * 2.0) * gasFlicker;
       }
       hillStreet.setAtmosphere(snowClamped, winFactor, overrides?.dayOfYear ?? 1);
-      archedWinMat.emissiveIntensity = winFactor * 0.78;
-      shopfrontWinMat.emissiveIntensity = winFactor * 0.85;
-      openWinMat.emissiveIntensity = 0.08 + winFactor * 0.85;
-      operaArchedWinMat.emissiveIntensity = winFactor * 1.05;
-      operaShopfrontWinMat.emissiveIntensity = winFactor * 1.15;
-      operaOpenWinMat.emissiveIntensity = 0.06 + winFactor * 1.1;
-      openDoorInteriorMat.emissiveIntensity = 0.2 + winFactor * 0.92;
+      openings.setLight({ sky: skyColor, toSun: sunDir, sunColour: sunColor, sun: overrides?.sun ?? 2.1, night: nightFactor, lamps: winFactor });
       for (let i = 0; i < clockHands.length; i++) {
         clockHands[i].faceMat.emissiveIntensity = 0.1 + gasFactor * 0.75;
       }
@@ -4967,6 +4263,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     }),
     updateVegetation: vegetation.update,
     getVegetationStats: vegetation.stats,
+    getOpeningsStats: openings.stats,
     getBuildingBodies: () => buildingBodies,
     getWalkableMeshes: () => walkableMeshes,
     getTussockCoords: () => tuftCoords,

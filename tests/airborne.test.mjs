@@ -7,6 +7,7 @@ const { DUST_BY_MONTH, ROAD_USERS, SURFACE_ROWS, roadDustiness, roadThrows } = a
 const { MAX_VIEW_COVER, NEAR_FADE_M, PUFF_BUDGET, PUFF_LOOKS, createPuffPool, puffProfile } = await import('../src/sim/render/puffPool.ts');
 const { createDustSystem, roadUserOf } = await import('../src/sim/render/dustSystem.ts');
 const { COLD_BY_MONTH, HEARTHS, HEARTH_BY_TITLE, SMOKE_RANGE_M, createChimneySmoke, fireLevel, flueSmoke } = await import('../src/sim/render/chimneySmoke.ts');
+const { TOWN_BUILDINGS } = await import('../src/sim/townBuildings.ts');
 const { WIND_TOWARD, windVelocity } = await import('../src/sim/render/wind.ts');
 
 const FEB = 45;
@@ -183,7 +184,9 @@ test('C-113: the building kinds name real buildings, and smoke starts only from 
   // U-071: the hill street's villas carry their title in their own module.
   const villas = readFileSync(new URL('../src/sim/hillStreetModel.ts', import.meta.url), 'utf8');
   assert.ok(villas.includes("building: 'HILL VILLA'") && world.includes('chimneys.push(...hillStreet.chimneys)'));
-  for (const title of Object.keys(HEARTH_BY_TITLE).filter((t) => t !== 'HILL VILLA')) assert.ok(world.includes(`title: '${title}'`) || world.includes(`title: "${title}"`), title);
+  // U-041: the buildings stand in their own table.
+  const titles = new Set(TOWN_BUILDINGS.map((b) => b.title));
+  for (const title of Object.keys(HEARTH_BY_TITLE).filter((t) => t !== 'HILL VILLA')) assert.ok(titles.has(title) || world.includes(`title: '${title}'`) || world.includes(`title: "${title}"`), title);
   const pool = createPuffPool(PUFF_BUDGET.desktop);
   const pots = Array.from({ length: 60 }, (_, i) => ({ building: 'STONE RESIDENCE', flue: i % 2, x: i * 12 - 360, y: 11, z: 20 }));
   const smoke = createChimneySmoke(pool, pots);
