@@ -203,6 +203,7 @@ export default function App() {
       // the choice then lasts for this visit
     }
   }, []);
+  const [dogInFront, setDogInFront] = useState(false);
   const [vehicle, setVehicle] = useState<VehicleId>(loadVehicle);
   const handleVehicleChange = useCallback((next: VehicleId) => {
     setVehicle(next);
@@ -1594,6 +1595,7 @@ export default function App() {
           onMinimapDataChange={setMinimapData}
           onRaceFinishModalOpenChange={setRaceFinishModalOpen}
           driver={driver}
+          dogInFront={dogInFront}
           vehicle={vehicle}
           passengerHud={passengerHud}
           onPassengerHudChange={setPassengerHud}
@@ -1782,6 +1784,8 @@ export default function App() {
         passengerHud={passengerHud}
         onPassengerAction={handlePassengerAction}
         driver={driver}
+        dogInFront={dogInFront}
+        onDogInFrontChange={setDogInFront}
         onDriveTo={handleDriveTo}
         onJumpToBuilding={handleJumpToBuilding}
         unlockedAchievements={unlockedAchievements}

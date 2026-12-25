@@ -46,7 +46,7 @@ import {
 } from '../sim/errands';
 import { OAMARU_HISTORICAL_BUILDINGS } from '../sim/historicalBuildings';
 import { PASSENGERS, PassengerHudState } from '../sim/passengers';
-import { COMPANY, companyRow, type DriverId } from '../sim/roster';
+import { COMPANY, DOG_IN_FRONT, companyRow, dogMayRideInFront, partnerOf, type DriverId } from '../sim/roster';
 import {
   CameraMode,
   ControlMode,
@@ -325,6 +325,8 @@ interface WorkshopSheetProps {
   onPassengerAction: () => void;
   /** Who has the wheel. */
   driver: DriverId;
+  dogInFront: boolean;
+  onDogInFrontChange: (inFront: boolean) => void;
   /** Puts the car there, parked. */
   onDriveTo: (to: { x: number; z: number; yaw: number }) => void;
   onJumpToBuilding: (building: HistoricalBuilding) => void;
@@ -415,6 +417,8 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
   passengerHud,
   onPassengerAction,
   driver,
+  dogInFront,
+  onDogInFrontChange,
   onDriveTo,
   onJumpToBuilding,
   unlockedAchievements,
@@ -676,7 +680,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                           ? `Aboard: ${passengerHud.onboardName} → ${passengerHud.dropoffLabel}`
                           : companyAboard.length > 0
                             ? `Along for the ride: ${companyAboard.map((id) => companyRow(id).name).join(', ')}`
-                            : 'Pick up one passenger with an errand of their own beside you, and friends and dogs for company.'}
+                            : 'Pick up one passenger with an errand of their own, and friends and dogs for company.'}
                     </span>
                     {(passengerHud.onboardId || passengerHud.nearbyWaitingId || companyAboard.length > 0) && (
                       <button
@@ -693,7 +697,9 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                   </div>
                   <div className="divide-y divide-white/10 rounded-xl border border-white/10 bg-white/3">
                     {COMPANY.filter((c) => c.id !== driver).map((c) => {
-                      const aboard = companyAboard.includes(c.id);
+                      const partner = c.id === partnerOf(driver);
+                      const aboard = partner || companyAboard.includes(c.id);
+                      const choosesSeat = c.id === DOG_IN_FRONT.dog && dogMayRideInFront(driver, companyAboard);
                       const at = passengerHud.waitingPoints.find((w) => w.id === c.id) ?? c.street;
                       const dist = Math.round(Math.hypot(at.x - telemetry.x, at.z - telemetry.z));
                       return (
@@ -701,9 +707,20 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                           <div className="min-w-0">
                             <div className="text-xs font-semibold text-[#F6F1E7]">{c.name}</div>
                             <p className="text-[11px] text-[#CFC5B4] truncate">
-                              {aboard ? 'In the car with you' : `${c.street.label} · ${dist} m`}
+                              {partner ? 'Always goes where you go' : aboard ? 'Along for the ride' : `${c.street.label} · ${dist} m`}
                             </p>
                           </div>
+                          {choosesSeat && (
+                            <button
+                              type="button"
+                              data-testid="dog-in-front"
+                              aria-pressed={dogInFront}
+                              onClick={() => onDogInFrontChange(!dogInFront)}
+                              className="shrink-0 rounded-lg border border-white/15 bg-white/8 px-3 py-1.5 text-xs font-medium text-[#F4EFE6] hover:bg-white/16 cursor-pointer"
+                            >
+                              {dogInFront ? 'Send to the Back' : 'Sit in Front'}
+                            </button>
+                          )}
                           <button
                             type="button"
                             disabled={aboard || trialMode === 'race'}

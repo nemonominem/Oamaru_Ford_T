@@ -15,7 +15,7 @@ const { BUS, roofEdgeAt } = await import('../src/sim/vehicles/searleBus.ts');
 const { VEHICLE_SPECS, vehicleInPlay, validVehicle } = await import('../src/sim/vehicles/vehicleSpecs.ts');
 const { VEHICLE_SEATS, MODEL_T_SEATS } = await import('../src/sim/carSeats.ts');
 const { assignSeats } = await import('../src/sim/seating.ts');
-const { COMPANY } = await import('../src/sim/roster.ts');
+const { COMPANY, claims, whereabouts } = await import('../src/sim/roster.ts');
 
 const ford = buildFordModelT(true);
 const rig = createVehicleRig(ford, true);
@@ -61,9 +61,14 @@ test('every seat is inside the body, under the roof and clear of the next one', 
 });
 
 test('everybody of the roster and a fare fit in the bus together', () => {
-  const riders = [{ id: 'fare', kind: 'person' }, ...COMPANY.map(({ id, kind }) => ({ id, kind }))];
-  assert.ok(assignSeats(VEHICLE_SEATS['searle-bus'], riders));
-  assert.equal(assignSeats(MODEL_T_SEATS, riders), null, 'which the Ford cannot do');
+  const driver = 'gilles';
+  const everybody = claims({
+    driver, lesson: false, dogInFront: false, fare: { id: 'lady', kind: 'person' },
+    boarded: COMPANY.map((c) => c.id).filter((id) => id !== driver && whereabouts(id, driver, [], 'pre-race') === 'street'),
+  });
+  assert.equal(everybody.length, COMPANY.length, 'all but the driver, and the fare');
+  assert.ok(assignSeats(VEHICLE_SEATS['searle-bus'], everybody));
+  assert.equal(assignSeats(MODEL_T_SEATS, everybody), null, 'which the Ford cannot do');
 });
 
 test('back in the Ford everything stands where it stood', () => {

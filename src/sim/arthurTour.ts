@@ -73,7 +73,7 @@ const TOUR_INTRO_BEATS: readonly TourIntroBeat[] = [
     startSec: 0.0,
     minDemoSec: 2.4,
     chapterTitle: 'Harbour Street · Meet Mechanic Arthur',
-    line: "G'day! I'm Arthur 'Spanner' O'Malley—make yourself comfy in the passenger seat! First, let's switch the brass ignition coil box ON.",
+    line: "G'day! I'm Arthur 'Spanner' O'Malley—make yourself comfy on the back seat! First, let's switch the brass ignition coil box ON.",
     controlHint: 'Hold right-mouse drag (or drag screen on touch) anytime to look around · B look back · Z centre',
     highlightKey: 'ignition',
   },

@@ -1,24 +1,29 @@
-// Friends and dogs in the world: whoever of the roster (roster.ts) is not at the wheel stands in the street, can be picked up
-// there, rides along and is set down again. No fares: they have nowhere to go (passengers.ts has those).
+// Friends and dogs in the world: whoever of the roster (roster.ts) is not at the wheel rides along or is in the street, where
+// they can be picked up and set down again. No fares: they have nowhere to go (passengers.ts has those).
 //
-//   roster.ts   who there is, where they stand, what they say
-//   seating.ts  who gets which seat, from the car's seat list and the riders in order of claim
+//   roster.ts   who there is, who belongs together, who claims which row (claims()), what they say
+//   seating.ts  who gets which seat, from the vehicle's seat list and the claims
+//   pairWalk.ts where a pair on foot is
 //   company.ts  the figures: one in the street and one in the car for a person, never both in sight; dogs are the traffic's
 //
-// In the Race only Baa-bara rides, so the company watches from the street and nobody is offered a lift.
+// In the Race nobody is picked up but Baa-bara: the driver's partner is aboard as always, the rest stay in the street.
 import * as THREE from 'three';
 import { loadModel } from './assetModels';
 import { keepFigureOutsideCar } from './carFootprint';
 import { VEHICLE_SEATS, seatIn, seatPerson, type VehicleSeat } from './carSeats';
 import { variedLine } from './linePools';
+import { walkAt } from './pairWalk';
 import { createPlacard } from './pickupMarker';
 import { spotIsFree } from './propColliders';
 import type { RiderTiers } from './render/riderTiers';
 import {
   COMPANY,
-  companyRiders,
+  PAIRS,
+  claims,
   companyRow,
   driverRow,
+  partnerOf,
+  partyOf,
   say,
   whereabouts,
   whoSpeaks,
@@ -42,6 +47,8 @@ export const COMPANY_PAUSE_SEC = { event: 9, idle: 42 } as const;
 const PERSON_RADIUS = 0.34;
 /** From how far somebody can be called over to the car, m. */
 const CALL_WITHIN_M = 8;
+/** Somebody out walking stops and looks when the car is this near, m. */
+const STOP_FOR_CAR_M = 14;
 /** The name plate over the nearest of them. */
 const NAMED_WITHIN_M = 45;
 /** Further from the camera than this a person in the street is not drawn. */
@@ -69,20 +76,24 @@ export interface Company {
   /** What stands in the street; the caller adds it to the scene. */
   group: THREE.Group;
   setDriver: (id: DriverId) => void;
-  /** Once a frame. `first`: whoever has a better claim to a seat, a fare or the player on Arthur's tour. `pickUp`: whether the driver may stop for company. */
-  update: (now: { dt: number; elapsed: number; car: VehicleState; camera: THREE.Vector3; trialMode: TrialMode; first: readonly Rider[]; pickUp: boolean }) => void;
+  /** Once a frame. `lesson`: Arthur has the wheel. `pickUp`: whether the driver may stop for company. */
+  update: (now: { dt: number; elapsed: number; car: VehicleState; camera: THREE.Vector3; trialMode: TrialMode; fare: Rider | null; lesson: boolean; dogInFront: boolean; pickUp: boolean }) => void;
   /** The nearest friend or dog the driver can call over, with a seat free for them. */
   waiting: () => Waiting | null;
   /** Everybody who waits in the street, for the map. */
   inStreet: () => Waiting[];
-  aboard: () => readonly CompanyId[];
-  /** Seat of everybody aboard, by id. */
+  /** Friends and dogs picked up, whom the passenger key sets down again. Not the driver's partner, who is always there. */
+  boarded: () => readonly CompanyId[];
+  /** Everybody of the roster who rides, the driver's partner first. */
+  riding: () => readonly CompanyId[];
+  /** Seat of everybody aboard, a fare included, by id. */
   seats: () => Readonly<Record<string, string>>;
   /** How a line of somebody aboard is captioned. */
   placeOf: (id: CompanyId) => string;
   where: (id: CompanyId) => Whereabouts;
-  /** Whether somebody else still fits in, such as a fare. */
-  roomFor: (rider: Rider) => boolean;
+  /** Whether this fare still fits in. */
+  roomForFare: (fare: Rider) => boolean;
+  /** In and out, together with whoever belongs to them (partyOf). */
   board: (id: CompanyId) => boolean;
   setDown: (id: CompanyId) => void;
   /** Everybody out and back to their places. */
@@ -122,9 +133,11 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
   /** The vehicle in play, from the last update: its seat list says how many ride and where. */
   let vehicle: VehicleId = 'model-t';
   let mode: TrialMode = 'pre-race';
-  let first: readonly Rider[] = [];
+  let fare: Rider | null = null;
+  let lesson = false;
+  let dogInFront = false;
   let now = 0;
-  let aboard: CompanyId[] = [];
+  let boarded: CompanyId[] = [];
   let seats: Record<string, string> = {};
   let near: Waiting | null = null;
   const restedAt = new Map<CompanyId, number>();
@@ -171,7 +184,15 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
   marker.visible = false;
   group.add(marker);
 
-  const where = (id: CompanyId) => whereabouts(id, driver, aboard, mode);
+  const where = (id: CompanyId) => whereabouts(id, driver, boarded, mode);
+  const riding = () => {
+    const partner = partnerOf(driver);
+    return partner ? [partner, ...boarded] : boarded;
+  };
+  const seatsFor = (more: { fare?: Rider; boarded?: readonly CompanyId[] } = {}) =>
+    assignSeats(VEHICLE_SEATS[vehicle], claims({ driver, lesson, fare, boarded, dogInFront, ...more }));
+  /** Seconds each pair has walked: the clock stands while they watch the car. */
+  const walked = PAIRS.map(() => 0);
 
   /** Loads a person's two figures the first time they are not at the wheel. No model, no person: nobody stands in for them. */
   const bring = (p: Person) => {
@@ -192,10 +213,10 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
   };
 
   const reseat = () => {
-    let got = assignSeats(VEHICLE_SEATS[vehicle], [...first, ...companyRiders(aboard)]);
-    while (!got && aboard.length) {
-      setDown(aboard[aboard.length - 1]);
-      got = assignSeats(VEHICLE_SEATS[vehicle], [...first, ...companyRiders(aboard)]);
+    let got = seatsFor();
+    while (!got && boarded.length) {
+      setDown(boarded[boarded.length - 1]);
+      got = seatsFor();
     }
     seats = got ?? {};
     for (const { id, kind } of COMPANY) {
@@ -208,12 +229,21 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
     }
   };
 
-  const roomFor = (rider: Rider) => assignSeats(VEHICLE_SEATS[vehicle], [...first, rider, ...companyRiders(aboard)]) !== null;
+  const canBoard = (id: CompanyId) => seatsFor({ boarded: [...boarded, ...partyOf(id)] }) !== null;
+
+  /** Where a person on foot is now: where they were set down, on their walk, or at their own place. */
+  const spotOf = (p: Person): { x: number; z: number; yaw: number; walking: boolean } => {
+    if (p.setDownAt) return { ...p.setDownAt, walking: false };
+    const i = PAIRS.findIndex((pair) => pair.ids.includes(p.row.id));
+    if (i < 0) return { ...p.row.street, walking: false };
+    const { ids, abreastM, walk } = PAIRS[i];
+    return walkAt(walk, walked[i], ids.indexOf(p.row.id) * abreastM);
+  };
 
   const placeOf = (row: CompanyRow): { x: number; z: number } | null => {
     if (row.kind === 'dog') return dogs.dogPlace(row.id);
     const p = people.find((q) => q.row === row)!;
-    return p.setDownAt ?? (p.street.figure ? row.street : null);
+    return p.street.figure ? spotOf(p) : null;
   };
 
   const inStreet = () =>
@@ -223,15 +253,22 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
     });
 
   function setDown(id: CompanyId) {
-    if (!aboard.includes(id)) return;
-    aboard = aboard.filter((a) => a !== id);
-    restedAt.set(id, now + STRETCH_LEGS_SEC);
-    const p = people.find((q) => q.row.id === id);
-    if (!p) return;
-    // On the kerb side, which is the left; else on the other side.
-    const beside = (side: number) => ({ x: carAt.x + Math.cos(carAt.yaw) * side, z: carAt.z - Math.sin(carAt.yaw) * side, yaw: carAt.yaw });
-    const spots = [beside(1.5), beside(-1.5)];
-    p.setDownAt = spots.find((s) => spotIsFree(s.x, s.z, PERSON_RADIUS)) ?? spots[0];
+    if (!boarded.includes(id)) return;
+    const party = partyOf(id);
+    boarded = boarded.filter((a) => !party.includes(a));
+    // On the kerb side, which is the left, one behind the other; else on the other side.
+    const beside = (side: number, behind: number) => ({
+      x: carAt.x + Math.cos(carAt.yaw) * side - Math.sin(carAt.yaw) * behind,
+      z: carAt.z - Math.sin(carAt.yaw) * side - Math.cos(carAt.yaw) * behind,
+      yaw: carAt.yaw,
+    });
+    const spots = [1.5, -1.5].map((side) => party.map((_, i) => beside(side, i * 0.8)));
+    const free = spots.find((places) => places.every((s) => spotIsFree(s.x, s.z, PERSON_RADIUS))) ?? spots[0];
+    party.forEach((one, i) => {
+      restedAt.set(one, now + STRETCH_LEGS_SEC);
+      const p = people.find((q) => q.row.id === one);
+      if (p) p.setDownAt = free[i];
+    });
   }
 
   const sitDown = (p: Person, seatId: string) => {
@@ -253,10 +290,11 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
     // The lean is across the vehicle: sideways for who faces ahead, to and fro on a side bench.
     const lean = THREE.MathUtils.clamp(-car.roll * 0.22 - car.yawRate * 0.03, -0.04, 0.04);
     rig.rotation.z = lean * Math.cos(seat.yaw ?? 0);
-    // They look at the street, more to their own side (+X), and now and then at the driver; into a bend with the car.
+    // They look at the street, more to their own side, and now and then at whoever is beside them; into a bend with the car.
     const glance = THREE.MathUtils.smoothstep(Math.sin(now * 0.37), 0.72, 0.9);
-    const street = 0.16 + 0.2 * Math.sin(now * 0.53) + 0.08 * Math.sin(now * 1.31);
-    const toDriver = seat.id === 'front' ? -0.62 : -0.3;
+    const side = seat.yaw === undefined && seat.at.x < 0 ? -1 : 1;
+    const street = side * (0.16 + 0.2 * Math.sin(now * 0.53) + 0.08 * Math.sin(now * 1.31));
+    const toDriver = side * (seat.row === 'front' ? -0.62 : -0.3);
     headPivot.rotation.y = THREE.MathUtils.lerp(street, toDriver, glance) + THREE.MathUtils.clamp(car.yawRate * 0.25, -0.2, 0.2);
     headPivot.rotation.x = 0.03 * Math.sin(now * 0.9);
     p.car.figure?.update(dt);
@@ -264,7 +302,7 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
 
   const stand = (p: Person, dt: number, car: VehicleState, camera: THREE.Vector3) => {
     if (p.setDownAt && Math.hypot(p.setDownAt.x - car.x, p.setDownAt.z - car.z) > GONE_HOME_M) p.setDownAt = null;
-    const spot = p.setDownAt ?? p.row.street;
+    const spot = spotOf(p);
     const rig = p.street.group;
     rig.visible = Math.hypot(spot.x - camera.x, spot.z - camera.z) < DRAWN_WITHIN_M;
     if (!rig.visible) return;
@@ -276,7 +314,25 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
     const turn = Math.atan2(Math.sin(toCar), Math.cos(toCar));
     const want = Math.abs(turn) < 2 ? THREE.MathUtils.clamp(turn, -HEAD_TURN, HEAD_TURN) : 0;
     p.street.headPivot.rotation.y = THREE.MathUtils.damp(p.street.headPivot.rotation.y, want, 3, dt);
-    p.street.figure?.update(dt);
+    const { figure } = p.street;
+    if (!figure) return;
+    // The walk goes by the ground covered, so the feet stay put; stood aside for the car, nobody steps on the spot.
+    if (spot.walking && walkedOn.has(p.row.id)) figure.walk(PAIRS.find((pair) => pair.ids.includes(p.row.id))!.walk.speedMps * dt);
+    else figure.play('idle');
+    figure.update(dt);
+  };
+
+  /** Pairs on foot walk on, unless the car is there to be looked at. */
+  const walkedOn = new Set<CompanyId>();
+  const walkOn = (dt: number) => {
+    walkedOn.clear();
+    PAIRS.forEach(({ ids }, i) => {
+      const two = people.filter((p) => ids.includes(p.row.id));
+      if (two.some((p) => p.setDownAt || where(p.row.id) !== 'street')) return;
+      if (two.some((p) => Math.hypot(spotOf(p).x - carAt.x, spotOf(p).z - carAt.z) < STOP_FOR_CAR_M)) return;
+      walked[i] += dt;
+      ids.forEach((id) => walkedOn.add(id));
+    });
   };
 
   const mark = (pickUp: boolean) => {
@@ -285,7 +341,7 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
     if (!shown) return;
     if (named !== shown.row.id) {
       named = shown.row.id;
-      placard.write(shown.row.name, shown.row.kind === 'dog' ? 'Would like a ride' : 'Pick up for a ride');
+      placard.write(partyOf(shown.row.id).map((id) => companyRow(id).name).join(' and '), shown.row.kind === 'dog' ? 'Would like a ride' : 'Pick up for a ride');
     }
     marker.position.set(shown.x, getRenderedGroundHeight(shown.x, shown.z) + 0.05, shown.z);
     placard.float(shown.distM, shown.row.kind === 'dog' ? 1.5 : 2.6, Math.sin(now * 2.4));
@@ -295,12 +351,15 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
     now = f.elapsed;
     mode = f.trialMode;
     vehicle = f.car.vehicle;
-    first = f.first;
+    fare = f.fare;
+    lesson = f.lesson;
+    dogInFront = f.dogInFront;
     carAt.x = f.car.x;
     carAt.z = f.car.z;
     carAt.yaw = f.car.yaw;
-    if (mode === 'race') aboard = [];
+    if (mode === 'race') boarded = [];
     reseat();
+    walkOn(f.dt);
     for (const p of people) {
       const at = where(p.row.id);
       if (at !== 'wheel') bring(p);
@@ -315,24 +374,23 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
         ? null
         : inStreet().reduce<Waiting | null>(
             (best, w) =>
-              w.distM < (best?.distM ?? CALL_WITHIN_M) && now >= (restedAt.get(w.row.id) ?? 0) && roomFor({ id: w.row.id, kind: w.row.kind }) ? w : best,
+              w.distM < (best?.distM ?? CALL_WITHIN_M) && now >= (restedAt.get(w.row.id) ?? 0) && canBoard(w.row.id) ? w : best,
             null
           );
     mark(pickUp);
   };
 
   const board = (id: CompanyId) => {
-    const row = companyRow(id);
-    if (mode === 'race' || where(id) !== 'street' || !roomFor({ id, kind: row.kind })) return false;
-    aboard = [...aboard, id];
-    const p = people.find((q) => q.row.id === id);
-    if (p) p.setDownAt = null;
+    if (mode === 'race' || where(id) !== 'street' || !canBoard(id)) return false;
+    const party = partyOf(id);
+    boarded = [...boarded, ...party];
+    for (const p of people) if (party.includes(p.row.id)) p.setDownAt = null;
     reseat();
     return true;
   };
 
   const resetAll = () => {
-    aboard = [];
+    boarded = [];
     restedAt.clear();
     for (const p of people) p.setDownAt = null;
     reseat();
@@ -342,17 +400,19 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
     group,
     setDriver: (id) => {
       driver = id;
-      aboard = aboard.filter((a) => a !== driverRow(id).id);
+      const taken = partyOf(driverRow(id).id);
+      boarded = boarded.filter((a) => !taken.includes(a));
       reseat();
     },
     update,
     waiting: () => near,
     inStreet,
-    aboard: () => aboard,
+    boarded: () => boarded,
+    riding,
     seats: () => seats,
     placeOf: (id) => seatIn(vehicle, seats[id]).place,
     where,
-    roomFor,
+    roomForFare: (one) => seatsFor({ fare: one }) !== null,
     board,
     setDown: (id) => {
       setDown(id);
@@ -361,10 +421,12 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
     resetAll,
     restore: (ids) => {
       resetAll();
-      aboard = ids.filter((id) => id !== driverRow(driver).id); // the next update seats them, or not in the Race
+      const taken = partyOf(driverRow(driver).id);
+      // One of a pair brings the other along, as in board(). The next update seats them, or not in the Race.
+      boarded = [...new Set(ids.flatMap(partyOf))].filter((id) => !taken.includes(id));
     },
     remark: (event, n) => {
-      const row = whoSpeaks(aboard, n);
+      const row = whoSpeaks(riding(), n);
       if (!row) return null;
       const pool = row.remarks[event];
       return {

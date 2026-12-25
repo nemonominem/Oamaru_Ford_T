@@ -6,9 +6,9 @@ This guide defines the personalities, historical grounding, comedic voices, acce
 
 ---
 
-## 0. The Company: Drivers, Friends & Dogs (`src/sim/roster.ts`, `U-072`, `U-075`)
+## 0. The Company: Drivers, Friends & Dogs (`src/sim/roster.ts`, `U-072`, `U-075`, `U-079`)
 
-One row each in `COMPANY`. Whoever drives is the player and silent; the others wait in the street and come along when picked up. Lines call the driver `{driver}`, never by a fixed name, because it may be somebody else. One pool of lines for each event, short, first person, no place names. At least 9 s between remarks on events and 42 s between idle ones; a fare's line goes first.
+One row each in `COMPANY`. Whoever drives is the player and silent. Gilles and Amanda are always together (`U-079`); the dogs wait in the street and come along when picked up. Lines call the driver `{driver}`, never by a fixed name, because it may be somebody else. One pool of lines for each event, short, first person, no place names. At least 9 s between remarks on events and 42 s between idle ones; a fare's line goes first.
 
 ### Gilles (`driver-gilles-1914`)
 - **Personality & Humour**: Observant and courteous, with a taste for understatement. Notices the stone, the light and the map while the car goes sideways.
@@ -19,7 +19,7 @@ One row each in `COMPANY`. Whoever drives is the player and silent; the others w
 - They bark, with a bark's subtitle, one remark in three when people ride along too. No words, no thoughts.
 
 ### Amanda (`passenger-amanda-1914`)
-- **Role**: Waits on Harbour Street near the start line. Not a fare: she has no destination. She sits beside the driver, or on the rear bench when a fare has the front.
+- **Role**: Always with Gilles: beside him when either drives, both behind or both walking the dogs when somebody else does. When she drives, Teddy may have the front and Gilles sits behind.
 - **Personality & Humour**: Dry, good-humoured, on the driver's side. She teases the driving and never the driver, and is happiest at walking pace.
 - **Speech**: `VoiceRole: 'Amanda'`.
 - **Look**: Fair hair pinned up, pale summer dress with dots and roses, hem at the ankle. Likeness accepted on 25 Dec 2026; do not change the face.

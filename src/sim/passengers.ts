@@ -7,7 +7,7 @@ import { variedLine } from './linePools';
 import { keepFigureOutsideCar } from './carFootprint';
 import { spotIsFree } from './propColliders';
 import { adoptSkinnedFigure, type SkinnedFigure } from './skinnedFigure';
-import { seatIn, seatFigure } from './carSeats';
+import { MODEL_T_SEATS, seatFigure, type VehicleSeat } from './carSeats';
 import { createPlacard } from './pickupMarker';
 import type { ModelId } from './assetModels';
 import type { CharacterId, CompanyId } from './roster';
@@ -231,7 +231,7 @@ export const PASSENGERS: PassengerSpec[] = [
     greetingLine:
       "G'day driver! Hopping in—I'm Arthur. Let me show you how Henry Ford's planetary pedals and levers really sing!",
     fullCarLine:
-      "Oi, only room for one in that front bench! Unload your current passenger first if you want a Ford T lesson!",
+      "Oi, one fare at a time, that's the rule of the road! Unload your current passenger first if you want a Ford T lesson!",
     dropoffSuccessLine:
       "Right outside the Wharf Sheds! You've got the knack of Lizzie now—mind that spark lever!",
     earlyUnloadLine:
@@ -261,7 +261,7 @@ export const PASSENGERS: PassengerSpec[] = [
     greetingLine:
       'Baaa! (Translation: Thank woolly goodness! Kindly drive me down to the Loan & Mercantile—my hooves are killing me.)',
     fullCarLine:
-      "Baaa-aa! Hey! My fleece won't fit alongside whoever's hogging the leather seat!",
+      "Baaa-aa! Hey! My fleece won't fit alongside whoever's hogging the good leather!",
     dropoffSuccessLine:
       "Maaaa! The Wool Store! Wait... why are those gentlemen holding giant shears?! Bye, driver!",
     earlyUnloadLine:
@@ -323,7 +323,7 @@ export const PASSENGERS: PassengerSpec[] = [
     greetingLine:
       "Crikey, thanks mister! Step on it before the Latin master catches me—take me down to the harbour steamers!",
     fullCarLine:
-      "Aw man, your front seat's already taken! Kick 'em out so I can ride shotgun!",
+      "Aw man, you've got somebody already! Kick 'em out so I can ride!",
     dropoffSuccessLine:
       "Wicked ride, mister! Look at the size of that steamer funnel! Don't tell my mum you saw me!",
     earlyUnloadLine:
@@ -617,7 +617,7 @@ function rideLineAt(
         'Maaa! At this dash my hooves are lifting clean off the cushion.',
       ],
       horn: [
-        'Baa! Honk away—show everyone who rides up front now!',
+        'Baa! Honk away—show everyone who rides in motors now!',
         'Maaa! That brass horn harmonizes splendidly with my baritone bleat!',
         'Baa! A lovely brass note—though my own bleat carries further!',
         'Maaa! Spare my ears—that bulb honks loud enough to wake a paddock!',
@@ -904,6 +904,8 @@ export interface PassengerSystemHandle {
     trialMode?: TrialMode
   ) => void;
   getSeatedAuditRigs: () => { id: PassengerId; group: THREE.Group }[];
+  /** The seat the fare has now (company.ts), every frame: a better claim can move them along. */
+  sit: (seat: VehicleSeat) => void;
   resetAll: () => void;
   dispose: () => void;
 }
@@ -974,7 +976,7 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
         skinnedSpec.id,
         seated ? 'sitLap' : 'idle',
         // Seated: the arms are the clip's (sitLap / sitHoldHat, chosen in update), only the head pivot is layered.
-        seated ? seatFigure(skinnedSpec.heightM, seatIn('model-t', 'front')) : { offset: new THREE.Vector3(), scale: 1 }
+        seated ? seatFigure(skinnedSpec.heightM, MODEL_T_SEATS[0]) : { offset: new THREE.Vector3(), scale: 1 }
       );
     }
     return built;
@@ -1047,11 +1049,8 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
 
     group.add(waitingAnchor);
 
-    // Beside the driver (right-hand drive). `seatParent` is the rig's cab, so the place holds in every vehicle.
+    // `seatParent` is the chassis, the frame of the seat tables (carSeats.ts); sit() says which seat.
     const seatedRig = createPassengerMesh(spec.id, true);
-    seatedRig.group.position.copy(seatIn('model-t', 'front').at);
-    if (spec.id === 'sheep') seatedRig.group.position.z = -0.17;
-    seatedRig.group.rotation.y = 0;
     seatedRig.group.visible = false;
     seatParent.add(seatedRig.group);
 
@@ -1105,6 +1104,23 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
   let onboardId: PassengerId | null = null;
   let arthurTourDriving = false;
   let lastElapsed = 0;
+  let seat: VehicleSeat = MODEL_T_SEATS[0];
+  const placedOn = new Map<PassengerRuntime, VehicleSeat>();
+  /** Height of the seated rig's origin over the seat's. */
+  const riseOf = (id: PassengerId) => (id === 'sheep' ? 0.01 : 0);
+  const seatFare = () => {
+    const rt = runtimes.find((r) => r.spec.id === onboardId);
+    if (!rt) return;
+    const { group: rig, skinned } = rt.seatedRig;
+    const shift = rt.spec.id === 'sheep' ? seat.shift?.sheep : SKINNED_PASSENGERS[rt.spec.id] ? 0 : seat.shift?.rigid;
+    rig.position.set(seat.at.x, seat.at.y + riseOf(rt.spec.id), seat.at.z + (shift ?? 0));
+    rig.rotation.y = seat.yaw ?? 0;
+    const spec = SKINNED_PASSENGERS[rt.spec.id];
+    if (spec && skinned?.figure && placedOn.get(rt) !== seat) {
+      skinned.figure.place(seatFigure(spec.heightM, seat));
+      placedOn.set(rt, seat);
+    }
+  };
 
   return {
     group,
@@ -1186,10 +1202,10 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
         }
 
         if (isOnboard) {
-          // Subtle lively passenger riding animation inside the Model T front bench (kept clear of seatback & side panel)
+          // Subtle lively riding animation on whichever seat (kept clear of seatback & side panel)
           const speedLean = Math.min(0.18, state.speedMps * 0.012);
           const bumpJolt = Math.sin(elapsed * 14) * Math.min(0.05, state.speedMps * 0.004);
-          rt.seatedRig.group.position.y = (rt.spec.id === 'sheep' ? 0.66 : 0.65) + Math.max(0, bumpJolt) * 0.3;
+          rt.seatedRig.group.position.y = seat.at.y + riseOf(rt.spec.id) + Math.max(0, bumpJolt) * 0.3;
           rt.seatedRig.group.rotation.z = THREE.MathUtils.clamp(-state.roll * 0.22 - state.yawRate * 0.03, -0.04, 0.04);
           rt.seatedRig.group.rotation.x = Math.max(0, speedLean * 0.1);
 
@@ -1390,6 +1406,10 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
         dropoffGroup.visible = false;
       }
       void state;
+    },
+    sit: (next) => {
+      seat = next;
+      seatFare();
     },
     resetAll: () => {
       onboardId = null;
