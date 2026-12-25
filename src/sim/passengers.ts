@@ -591,7 +591,7 @@ function rideLineAt(
     if (event === 'speeding' && trialMode === 'race') {
       const raceSpeedLines = [
         'BAAA! Ears flapping in the slipstream—we’re faster than a border collie!',
-        'Maaa! Full brass throttle down the straight—even Barnaby the horse can’t catch our wool!',
+        'Maaa! Full brass throttle, driver—even a galloping horse would not catch our wool!',
         'Baa-aa! Mind the breeze on my Merino curls—this petrol contraption is almost brisk!',
         'Baaa! Splendidly steady down the straight—every ewe at the rail will be green with envy!',
         'Maaa! Twenty horsepower of noisy brass, and still not a patch on a brisk paddock of clover!',
@@ -649,12 +649,12 @@ function rideLineAt(
         'Baa~ At this dignified pace, I might almost be gliding round the show ring.',
       ],
       race_pressure: [
-        'BAAA! Jock’s brewery dray just shed an oak cask on the road! Steer round it, driver!',
-        'Maaa! Burgundy touring car on our tail—give her full brass throttle and hold the line!',
-        'Baa-aa! Nothing says 1914 sportsmanship like dodging rolling oak casks with a sheep aboard!',
-        'Baaa! Dodge those rolling export casks—no ewe should be bowled over before the finish!',
-        'Maaa! Give that stray barrel a wide berth—splinters do nothing for prized wool!',
-        'Baaa! That rival’s radiator is practically sniffing my tail—kindly pull ahead!',
+        'BAAA! Jock’s brewery dray sheds oak casks like fleece at shearing! Eyes on the road, driver!',
+        'Maaa! Somebody back there wants our ribbon—give her full brass throttle and hold the line!',
+        'Baa-aa! Nothing says good sportsmanship like racing with a sheep aboard!',
+        'Baaa! Dodge any rolling export cask—no ewe should be bowled over before the finish!',
+        'Maaa! Give any stray barrel a wide berth—splinters do nothing for prized wool!',
+        'Baaa! I shall not have a rival’s radiator sniffing at my tail—kindly press on!',
       ],
     };
     const pool = pools[event];
