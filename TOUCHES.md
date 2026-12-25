@@ -64,6 +64,7 @@ Street and passenger lines never name a place, surface, animal, or object that m
 
 ### Farm Collies & Flank Chases (`oamaruTraffic.ts`, `audio.ts`)
 - Collies along Cape Wanbrow paddocks and farm edges erupt into barking when the car passes briskly, horns sound, or `kiwiGrudgeActive` is active; designated chaser dogs gallop alongside the Model T's rear flanks (`flankSign = ±1`) matching speed up to `9.4 m/s`.
+- **Bibi and Teddy** (U-072), the author's own dogs, live on the grass by the villas on the Cape Wanbrow road: they walk a few steps, stand a while, walk on, and stop to bark when the car comes by. They never chase it. Teddy has the rounder, curlier head; Bibi is slimmer with apricot ears. Places and habits in `streetDogs.ts`.
 
 ### Merino Flock Contagion (`oamaruTraffic.ts`)
 - Approaching sheep fast, driving on paddock grass, or honking spooks nearby ewes (`panicTimer`), which **propagates by flock contagion** across sheep within `12m` so the whole mob bounds uphill together.

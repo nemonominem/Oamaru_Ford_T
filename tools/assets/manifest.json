@@ -588,8 +588,8 @@
       "spec": "tools/assets/specs/dog-bibi.json",
       "output": "public/models/dog-bibi.glb",
       "triangles": 10104,
-      "bytes": 435324,
-      "sha256": "5560145b9bd2c8776710e0ea0aa7543ec68d484c432c734c78d584665fde9a5a",
+      "bytes": 435680,
+      "sha256": "a9e83d0c9b098f076a9d68c7244c85f2992e7987ecd41707eeb6b8acd10beacf",
       "boundsMin": [
         -0.1237,
         0.0,
@@ -620,8 +620,8 @@
       "spec": "tools/assets/specs/dog-teddy.json",
       "output": "public/models/dog-teddy.glb",
       "triangles": 10180,
-      "bytes": 435752,
-      "sha256": "3c41a305719191d2cb95025fffb38fbc0ac15b16baa0ecc0cffd88b0faf33d7b",
+      "bytes": 437488,
+      "sha256": "1f040e8a9107e8713f7d16002cf8b632fa5372e5d2782ff627eb46f8a11176dc",
       "boundsMin": [
         -0.1185,
         0.0,

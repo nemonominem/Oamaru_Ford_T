@@ -1,0 +1,136 @@
+// The town's dogs (src/sim/streetDogs.ts, dogFigures.ts): where they may walk, and that the drawn ones share one skeleton,
+// keep their paws where they land and cost no texture of their own.
+import './setup-node.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+
+const { DOG_MOVES_ABOVE_MPS, DOG_SPOTS, strollStop, strollPace } = await import('../src/sim/streetDogs.ts');
+const { createDogFigures } = await import('../src/sim/dogFigures.ts');
+const { createSharedSkeleton } = await import('../src/sim/sharedSkeleton.ts');
+const T = await import('../src/sim/terrain.ts');
+
+const strollers = DOG_SPOTS.filter((d) => d.stroll);
+const drawn = DOG_SPOTS.filter((d) => d.look !== 'collie');
+
+test('a dog that ambles about keeps to its own open patch, off the road, clear of walls and of the other dogs', () => {
+  for (const d of strollers) {
+    const s = d.stroll;
+    assert.ok(d.x >= s.minX && d.x <= s.maxX && d.z >= s.minZ && d.z <= s.maxZ, `${d.id} does not start in its patch`);
+    for (let x = s.minX; x <= s.maxX; x += 0.25) for (const z of [s.minZ, (s.minZ + s.maxZ) / 2, s.maxZ]) {
+      const hit = T.WORLD_COLLIDERS.find((c) => x > c.minX - d.radius && x < c.maxX + d.radius && z > c.minZ - d.radius && z < c.maxZ + d.radius);
+      assert.ok(!hit, `${d.id} at ${x}, ${z} is in ${hit?.label}`);
+      for (const r of T.ROAD_RIBBON_SPECS) assert.ok(x < r.xMin || x > r.xMax || z < r.zMin - d.radius || z > r.zMax + d.radius, `${d.id} at ${x}, ${z} is on ${r.id}`);
+    }
+    for (const o of DOG_SPOTS) if (o !== d) {
+      const p = o.stroll ?? { minX: o.x, maxX: o.x, minZ: o.z, maxZ: o.z };
+      const gap = Math.max(p.minX - s.maxX, s.minX - p.maxX, p.minZ - s.maxZ, s.minZ - p.maxZ);
+      assert.ok(gap >= d.radius + o.radius, `${d.id} can walk into ${o.id}`);
+    }
+  }
+});
+
+test('its next place is always inside the patch, the same on every run, and somewhere else than the last', () => {
+  for (const d of strollers) for (let n = 1; n < 200; n++) {
+    const a = strollStop(d, n);
+    const b = strollStop(d, n - 1);
+    assert.ok(a.x >= d.stroll.minX && a.x <= d.stroll.maxX && a.z >= d.stroll.minZ && a.z <= d.stroll.maxZ);
+    assert.ok(a.restSec >= 2 && a.restSec <= 9);
+    assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 0.5, `${d.id} stop ${n} is where it stood`);
+  }
+  assert.equal(strollPace(0), 1);
+  for (const d of strollers) assert.ok(d.stroll.speedMps * strollPace(Math.PI) > 1.3 * DOG_MOVES_ABOVE_MPS, `${d.id} would stand for good with its back to its way`);
+});
+
+const load = async (id) => {
+  const file = readFileSync(new URL(`../public/models/${id}.glb`, import.meta.url));
+  const gltf = await new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength), '');
+  return { scene: gltf.scene, animations: gltf.animations };
+};
+const p = () => new THREE.Group();
+const buildStandIn = () => ({ group: p(), headPivot: p(), tailPivot: p(), legPivots: [p(), p(), p(), p()], kneePivots: [p(), p(), p(), p()] });
+
+test('all drawn dogs hang on one skeleton and share one plain material; planted paws stay put', async () => {
+  for (const d of drawn) assert.ok(existsSync(new URL(`../public/models/${d.look}.glb`, import.meta.url)), d.look);
+  const shared = createSharedSkeleton();
+  const skins = [];
+  const figures = createDogFigures({ buildStandIn, shared, skins, load });
+  const dogs = drawn.map((d) => figures.add(d.look));
+  for (let i = 0; i < 400 && figures.report().some((r) => !r.skinned); i++) await new Promise((r) => setTimeout(r, 10));
+  assert.ok(figures.report().every((r) => r.skinned), 'every model is on');
+  assert.equal(skins.length, drawn.length);
+  assert.equal(new Set(skins.map((s) => s.mesh.skeleton)).size, 1);
+  assert.equal(new Set(skins.map((s) => s.mesh.material)).size, 1);
+  assert.equal(skins[0].mesh.material.map, null);
+  assert.ok(shared.skeleton.bones.length > 20 * drawn.length);
+
+  const camera = new THREE.PerspectiveCamera();
+  const v = new THREE.Vector3();
+  dogs.forEach((dog, n) => {
+    const { mesh } = skins[n];
+    const pos = mesh.geometry.attributes.position;
+    const paws = [];
+    for (let i = 0; i < pos.count; i += 3) if (pos.getY(i) < 0.02) paws.push(i);
+    let last = null;
+    let worst = 0;
+    const step = 0.01;
+    for (let k = 0; k < 160; k++) {
+      dog.group.position.z += step;
+      dog.move(1 / 60, step);
+      camera.position.copy(dog.group.position);
+      figures.drawFrame(camera);
+      dog.group.updateMatrixWorld(true);
+      const now = paws.map((i) => mesh.localToWorld(mesh.applyBoneTransform(i, v.fromBufferAttribute(pos, i))).clone());
+      // After the cross-fade out of standing, some paw is always on the ground and still while the body moves on.
+      if (last && k > 60) worst = Math.max(worst, Math.min(...now.map((q, i) => (q.y < 0.03 ? Math.abs(q.z - last[i].z) : Infinity))));
+      last = now;
+    }
+    assert.ok(worst < step * 0.25, `${drawn[n].id}: the stillest paw slides ${(worst * 1000).toFixed(1)} mm while the body goes ${step * 1000} mm`);
+  });
+  figures.dispose();
+  shared.dispose();
+});
+
+test('in the traffic they walk, stop and walk again inside their patches, and stand to bark at a car', async () => {
+  const ctx = new Proxy({}, { get: (_, k) => (k === 'createRadialGradient' || k === 'createLinearGradient' ? () => ({ addColorStop() {} }) : k === 'measureText' ? () => ({ width: 10 }) : k === 'getImageData' || k === 'createImageData' ? () => ({ data: new Uint8ClampedArray(64 * 64 * 4) }) : () => {}), set: () => true });
+  const prev = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  Object.defineProperty(globalThis, 'document', { configurable: true, writable: true, value: { createElement: (tag) => (tag === 'canvas' ? { width: 64, height: 64, getContext: () => ctx } : {}) } });
+  const { buildOamaruTraffic } = await import('../src/sim/oamaruTraffic.ts');
+  const traffic = buildOamaruTraffic();
+  const run = (sec, car, each) => {
+    for (let i = 0; i < sec * 60; i++) {
+      traffic.beginFrame();
+      traffic.update(1 / 60, i / 60, 2, false, { z: 60, x: 0, yaw: 0, speedMps: 0, badDrivingIntensity: 0, hornJustFired: false, surface: 'macadam', trialMode: 'pre-race', nightFactor: 0, lapCount: 0, ...car });
+      each(traffic.getDogReport());
+    }
+  };
+  try {
+    const seen = strollers.map(() => ({ last: null, walked: 0, stood: 0, setsOff: 0, moving: false }));
+    run(90, {}, (dogs) => dogs.forEach((d, i) => {
+      const s = seen[i];
+      const p = strollers[i].stroll;
+      assert.ok(d.x > p.minX - 0.3 && d.x < p.maxX + 0.3 && d.z > p.minZ - 0.2 && d.z < p.maxZ + 0.2, `${d.id} left its patch: ${d.x.toFixed(2)}, ${d.z.toFixed(2)}`);
+      const step = s.last ? Math.hypot(d.x - s.last.x, d.z - s.last.z) : 0;
+      assert.ok(step * 60 <= p.speedMps * 1.02, `${d.id} goes ${(step * 60).toFixed(2)} m/s`);
+      const moving = step * 60 > 0.2;
+      if (moving && !s.moving) s.setsOff += 1;
+      s.moving = moving;
+      s.walked += step;
+      s.stood += moving ? 0 : 1 / 60;
+      s.last = { x: d.x, z: d.z };
+    }));
+    seen.forEach((s, i) => assert.ok(s.setsOff >= 4 && s.walked > 12 && s.stood > 15, `${strollers[i].id}: set off ${s.setsOff} times, walked ${s.walked.toFixed(0)} m, stood ${s.stood.toFixed(0)} s`));
+    // A car going by: once they have seen it they stand.
+    const car = { x: -49, z: 196, speedMps: 5 };
+    run(2, car, () => {});
+    const before = traffic.getDogReport();
+    run(2, car, () => {});
+    traffic.getDogReport().forEach((d, i) => assert.ok(Math.hypot(d.x - before[i].x, d.z - before[i].z) < 0.05, `${d.id} walks on past a car`));
+  } finally {
+    traffic.dispose();
+    if (prev) Object.defineProperty(globalThis, 'document', prev);
+    else delete globalThis.document;
+  }
+});

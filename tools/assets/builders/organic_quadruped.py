@@ -62,14 +62,15 @@ ANATOMY = {
         "hind": (("stifle", 0.50), ("hock", 0.26), ("fetlock", 0.07)),
         "stifle_forward": 0.08, "hip": 0.74, "shoulder": 0.66, "poll": 0.16,
         "reach": ((0.09, 0.15), (0.08, 0.12)),
-        # Read off a video of one of the dogs (25 Dec): 0.6 s a stride, each fore paw a third of a cycle after
-        # the hind paw of its own side.
-        "own_legs": True, "turned_head": True, "stride": 1.0, "steps": (("hind_L", 0.0), ("front_L", 0.67), ("hind_R", 0.5), ("front_R", 0.17)),
+        # Order of the feet read off a video of one of the dogs (25 Dec): each fore paw a third of a cycle after the
+        # hind paw of its own side, 0.6 s a stride. Its stride was 1.2; above 0.78 these legs drag the body down more
+        # than the 4 % of a walk (tests/gait.test.mjs).
+        "own_legs": True, "turned_head": True, "stride": 0.77, "steps": (("hind_L", 0.0), ("front_L", 0.67), ("hind_R", 0.5), ("front_R", 0.17)),
     },
 }
 TAIL_RAISED = 0.10  # a tail standing this far (x withers height) above the top line is measured as raised
 NECK_YAW = math.radians(35.0)  # most the neck itself is turned back
-SKIN_STRETCH = 0.24  # most an edge of the skin may grow in the walk, x withers height (the fold before the thigh: 0.22)
+SKIN_STRETCH = 0.24  # most an edge of the skin may grow in the walk, x withers height (the fold before the thigh: 0.17)
 LEG_BONES = ("upper", "lower", "cannon", "pastern")
 
 def _centre(pts):
@@ -528,6 +529,8 @@ def _check_planted(arm, walk, centre, hw, stride, steps):
 
 
 def _clips(arm, walk_frames: int, hw: float, stride: float, steps):
+    if walk_frames % (WALK_KEYS // 2):
+        print(f"WARNING: walkFrames {walk_frames} puts walk keys between frames: planted feet surge a little (use a multiple of {WALK_KEYS // 2})")
     X, Y = (1, 0, 0), (0, 1, 0)
     D = rig.deg
 

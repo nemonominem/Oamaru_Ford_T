@@ -2528,6 +2528,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         distanceTiers.update(camera);
         return { picture, triangles, calls };
       },
+      // The dogs drawn from models (streetDogs.ts), for tools/visual/dogshots.mjs.
+      dogs: () => traffic.getDogReport(),
       // C-145: the paddock sheep and the Race's ewe, for tools/visual/sheepshots.mjs and tests/smoke.mjs.
       sheep: () => traffic.getSheepReport(),
       // U-057 round 3: where the skinned driver's hands and arms are, in the chassis frame, against the rim, the dash and

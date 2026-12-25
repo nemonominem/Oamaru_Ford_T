@@ -7,6 +7,7 @@ import { createHorseMover, LEG_BONES, LEG_KEYS, legRest, pairLegs, type HorseMov
 import { fitHarness, HARNESS_BONES, HEAD_FRAME } from './horseHarness';
 import { skinShapes, type TieredSkin } from './render/drawBudget';
 import { shareIndex, throwSimpleShadow } from './render/shadowShape';
+import { createSharedSkeleton, onBones, type SharedSkeleton } from './sharedSkeleton';
 import { recolourCoat } from './skinnedFigure';
 
 /**
@@ -223,20 +224,6 @@ function makePattern(model: LoadedModel): Pattern {
   };
 }
 
-/** The same shapes on another stretch of the shared skeleton: everything but the bone numbers is shared. */
-function onBones(shapes: readonly THREE.BufferGeometry[], firstBone: number): THREE.BufferGeometry[] {
-  const from = shapes[0].getAttribute('skinIndex');
-  const joints = new Uint16Array(from.count * 4);
-  for (let i = 0; i < from.count; i++) for (let k = 0; k < 4; k++) joints[i * 4 + k] = from.getComponent(i, k) + firstBone;
-  const skinIndex = new THREE.BufferAttribute(joints, 4);
-  return shapes.map((g) => {
-    const own = new THREE.BufferGeometry();
-    for (const n of Object.keys(g.attributes)) own.setAttribute(n, n === 'skinIndex' ? skinIndex : g.attributes[n]);
-    shareIndex(g, own);
-    return own;
-  });
-}
-
 interface Kept extends HarnessedHorse {
   dress: (pattern: Pattern) => void;
   draw: (camera: THREE.Vector3) => void;
@@ -245,23 +232,20 @@ interface Kept extends HarnessedHorse {
 
 export function createHorseStable(
   pool: Pick<CharacterAssetPool, 'buildHorse'>,
-  options: { groundY?: (x: number, z: number) => number; load?: () => Promise<LoadedModel> } = {}
+  options: {
+    groundY?: (x: number, z: number) => number;
+    load?: () => Promise<LoadedModel>;
+    /** Both shared with other animals (dogFigures.ts) if given; the caller then disposes the skeleton. */
+    shared?: SharedSkeleton;
+    skins?: TieredSkin[];
+  } = {}
 ): HorseStable {
   const horses: Kept[] = [];
-  const skins: TieredSkin[] = [];
+  const skins: TieredSkin[] = options.skins ?? [];
   let pattern: Pattern | null = null;
   let closed = false;
-  const skeleton = new THREE.Skeleton([], []);
-  /** Adds one horse's bones to the shared skeleton and says where they start. */
-  const enlist = (bones: THREE.Bone[], inverses: THREE.Matrix4[]): number => {
-    const first = skeleton.bones.length;
-    skeleton.bones.push(...bones);
-    skeleton.boneInverses.push(...inverses);
-    skeleton.boneMatrices = new Float32Array(skeleton.bones.length * 16);
-    skeleton.boneTexture?.dispose();
-    skeleton.boneTexture = null; // three.js makes a new one at the next frame
-    return first;
-  };
+  const shared = options.shared ?? createSharedSkeleton();
+  const { skeleton, enlist } = shared;
   (options.load ?? (() => loadModel('horse-draught-1914')))().then(
     (model) => {
       if (closed) return;
@@ -478,7 +462,7 @@ export function createHorseStable(
       closed = true;
       pattern?.geometries.forEach((g) => g.dispose());
       pattern?.harness.material.dispose();
-      skeleton.dispose();
+      if (!options.shared) skeleton.dispose();
       skins.length = 0;
     },
   };
