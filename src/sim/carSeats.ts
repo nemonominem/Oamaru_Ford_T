@@ -26,6 +26,10 @@ export const CAR_SEATS: Readonly<Record<CarSeat, Seat>> = {
   rear: { at: new THREE.Vector3(0.22, 0.66, -1.02), floorY: -0.16, legReach: 0.35, shinScale: 0.8 },
 };
 
+/** The player on the front bench while Arthur drives. His coat is wider than the hand-built figure's, so he sits clear of the body
+ *  side, and his thighs are long: back against the seat, or his knees go into the dash. */
+export const PLAYER_BESIDE_ARTHUR = { x: 0.2, z: -0.31, legReach: 0.5 } as const;
+
 /** Hip joint above the bench cushion for a seated skinned figure (thigh thickness under the joint). */
 const HIP_ABOVE_CUSHION = 0.1;
 

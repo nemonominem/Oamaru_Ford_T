@@ -1,0 +1,67 @@
+// The figure check (tools/assets/figureCheck/) on the committed models, posed by today's game code: what the build wrote in the
+// manifest must still hold, so a change to a seat, a clip or a leg solver that tears somebody's clothes fails here without a rebuild.
+import { after, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { checkFigure } from '../tools/assets/figureCheck/check.mjs';
+import { foldedFaces, jointAngles, looks, pulledSkin } from '../tools/assets/figureCheck/measure.mjs';
+import { FIGURES, withoutCanvas } from '../tools/assets/figureCheck/poses.mjs';
+
+const ROOT = new URL('..', import.meta.url).pathname;
+const read = (file) => JSON.parse(readFileSync(ROOT + file, 'utf8'));
+const { assets } = read('tools/assets/manifest.json');
+const generated = readdirSync(`${ROOT}tools/assets/specs`)
+  .map((f) => read(`tools/assets/specs/${f}`))
+  .filter((s) => s.builder === 'organic' && !s.id.endsWith('-lod1'));
+
+after(withoutCanvas());
+
+/** A closed box, its bones named by the caller; `without` leaves faces out. */
+function box({ without = [], move = (p) => p } = {}) {
+  const corners = [];
+  for (const x of [0, 0.2]) for (const y of [0, 0.2]) for (const z of [0, 0.2]) corners.push([x, y, z]);
+  const quads = [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]];
+  const index = quads.flatMap(([a, b, c, d], i) => (without.includes(i) ? [] : [a, b, c, a, c, d]));
+  return { rest: Float64Array.from(corners.flat()), posed: Float64Array.from(corners.flatMap((p) => move(p))), index, bone: () => 'box', joints: {}, scale: 1 };
+}
+
+test('the measures find a hole, a pulled seam, a crumpled face and a knee that bends the wrong way, and nothing on a sound box', () => {
+  const sound = box();
+  assert.ok(looks(sound).inside.cm2 < 1, 'a pixel or two along an edge at most');
+  assert.deepEqual([looks(sound).crumpled.cm2, pulledSkin(sound).m, foldedFaces(sound).size], [0, 0, 0]);
+  assert.ok(looks(box({ without: [3] })).inside.cm2 > 300, 'a box without its lid shows its inside');
+  assert.ok(Math.abs(pulledSkin(box({ move: ([x, y, z]) => [x, y > 0.1 ? y + 0.3 : y, z] })).m - 0.3) < 0.02);
+  const dented = box({ move: ([x, y, z]) => (x && y && z ? [-0.15, -0.15, -0.15] : [x, y, z]) });
+  assert.ok(foldedFaces(dented).size > 0, 'a corner pushed through the box folds its faces');
+  const knee = { bones: ['a', 'b', 'c'], folds: 1 };
+  const leg = (z) => jointAngles({ a: [0, 1, 0], b: [0, 0.5, 0], c: [0, 0.1, z] }, { knee }).knee;
+  assert.ok(leg(-0.4) > 40 && leg(0.4) < -40);
+});
+
+test('every generated figure is checked, and what is known to be wrong with it has a row in the ledger', () => {
+  const ledger = readFileSync(`${ROOT}ISSUES.md`, 'utf8');
+  for (const spec of generated) {
+    assert.ok(FIGURES[spec.id], `${spec.id}: no row in tools/assets/figureCheck/poses.mjs`);
+    assert.ok(assets[spec.id].figureCheck, `${spec.id}: built without the figure check`);
+    for (const row of spec.figureCheck?.known ?? []) {
+      const issue = /^[UCG]-\d+/.exec(row.why)?.[0];
+      assert.ok(issue && ledger.includes(`| ${issue} |`), `${spec.id}: "${row.why}" does not start with an open row of ISSUES.md`);
+    }
+  }
+});
+
+for (const spec of generated) {
+  test(`${spec.id} in every pose of the game: nothing torn, crumpled or bent wrong that is not known`, async () => {
+    const known = (spec.figureCheck?.known ?? []).flatMap((row) => row.poses);
+    const poses = await checkFigure(spec.id);
+    const { figureCheck } = assets[spec.id];
+    assert.deepEqual(Object.keys(poses), Object.keys(figureCheck.poses), 'other poses than at the last build: rebuild the figure');
+    for (const [name, pose] of Object.entries(poses)) {
+      const waits = known.some((k) => name.startsWith(k));
+      if (!waits) assert.deepEqual(pose.problems, [], name);
+      assert.equal(figureCheck.poses[name].ok, pose.problems.length === 0, `${name}: the manifest says otherwise; rebuild the figure`);
+    }
+    for (const k of known) assert.ok(Object.entries(poses).some(([n, p]) => n.startsWith(k) && p.problems.length), `"${k}" is mended: take it out of the spec's figureCheck.known`);
+    assert.equal(figureCheck.passed, Object.values(poses).every((p) => !p.problems.length));
+  });
+}

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { STEERING_MOUNT, STEERING_WHEEL, buildSteeringWheel, columnAxis, wheelCentre } from './steeringWheel';
 import { KiwiDriverRig, createCharacterPool } from './characterModels';
 import { loadModel, type LoadedModel } from './assetModels';
-import { seatFigure } from './carSeats';
+import { PLAYER_BESIDE_ARTHUR, seatFigure } from './carSeats';
 import { adoptSkinnedDriver, splitHead } from './driverRig';
 import { settleShape } from './seatedShape';
 import { attachSkinnedFigure, type SkinnedFigure } from './skinnedFigure';
@@ -82,6 +82,8 @@ export interface ModelTRig {
       rightSide: THREE.Mesh;
       frontSeatCushion: THREE.Mesh;
       frontSeatBack: THREE.Mesh;
+      rearSeatCushion: THREE.Mesh;
+      rearSeatBack: THREE.Mesh;
       floorPan: THREE.Mesh;
       canopyRoof: THREE.Mesh;
       wsGlass: THREE.Mesh;
@@ -960,10 +962,10 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   // The player is the same man when Arthur drives and he sits beside him, and when he walks round to the wheel.
   let playerPassenger: { figure: SkinnedFigure; setHeadHidden: (hidden: boolean) => void } | null = null;
   const seatPlayerBesideArthur = (model: LoadedModel) => {
-    const figure = attachSkinnedFigure(playerPassengerRig, model, 'sitLap', { ...seatFigure(PLAYER_MODEL.heightM, 'front'), legReach: 0.5 });
+    const figure = attachSkinnedFigure(playerPassengerRig, model, 'sitLap', { ...seatFigure(PLAYER_MODEL.heightM, 'front'), legReach: PLAYER_BESIDE_ARTHUR.legReach });
     settleShape(figure.root, true);
-    playerPassengerRig.group.position.x = 0.2; // his coat is wider than the hand-built figure's: clear of the body side
-    playerPassengerRig.group.position.z = -0.31; // and his thighs are long: back against the seat, or his knees go into the dash
+    playerPassengerRig.group.position.x = PLAYER_BESIDE_ARTHUR.x;
+    playerPassengerRig.group.position.z = PLAYER_BESIDE_ARTHUR.z;
     const skins: THREE.SkinnedMesh[] = [];
     figure.root.traverse((o) => (o as THREE.SkinnedMesh).isSkinnedMesh && skins.push(o as THREE.SkinnedMesh));
     playerPassenger = { figure, setHeadHidden: splitHead(skins).setHeadHidden };
@@ -1142,6 +1144,8 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
         rightSide,
         frontSeatCushion,
         frontSeatBack,
+        rearSeatCushion,
+        rearSeatBack,
         floorPan,
         canopyRoof,
         wsGlass,
