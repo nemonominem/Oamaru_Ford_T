@@ -51,9 +51,10 @@ import {
 import { createAirborne } from '../sim/render/airborne';
 import { DRAW_RULES, createDistanceTiers } from '../sim/render/drawBudget';
 import { simplifyShadows } from '../sim/render/shadowShape';
+import { LESSON_SEAT, eyeOn, seatIn } from '../sim/carSeats';
 import { buildCompany, COMPANY_PAUSE_SEC } from '../sim/company';
 import { createVehicleRig } from '../sim/vehicles/vehicleRig';
-import { COMPANY, companyRow, driverRow, isCompany, rideAction, say, type CharacterId, type CompanyId, type DriverId } from '../sim/roster';
+import { COMPANY, DOG_IN_FRONT, companyRow, dogMayRideInFront, driverRow, isCompany, partyOf, rideAction, say, type CharacterId, type CompanyId, type DriverId } from '../sim/roster';
 import type { Rider } from '../sim/seating';
 import { variedLine } from '../sim/linePools';
 import { createHarbourSplashFx } from '../sim/render/harbourSplashFx';
@@ -196,6 +197,8 @@ interface OamaruViewportProps {
   onRaceFinishModalOpenChange?: (open: boolean) => void;
   /** Who has the wheel (roster.ts). */
   driver: DriverId;
+  /** DOG_IN_FRONT (roster.ts) may have the seat beside the driver. */
+  dogInFront: boolean;
   /** The vehicle chosen on the start card. */
   vehicle: VehicleId;
   passengerHud: PassengerHudState;
@@ -216,6 +219,8 @@ interface OamaruViewportProps {
 }
 
 // Pre-allocated math helpers outside render loop (zero GC)
+/** The player's eye on Arthur's tour: on the back seat, over the empty one in front. */
+const LESSON_EYE = eyeOn(LESSON_SEAT);
 const _desiredCamPos = new THREE.Vector3();
 const _desiredLookAt = new THREE.Vector3();
 const _currentLookAt = new THREE.Vector3();
@@ -513,6 +518,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
   onRaceFinishModalOpenChange,
   onReturnToMainMenu,
   driver,
+  dogInFront,
   vehicle,
   passengerHud,
   onPassengerHudChange,
@@ -562,6 +568,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
   onErrandUpdateRef.current = onErrandUpdate;
   const driverRef = useRef(driver);
   driverRef.current = driver;
+  const dogInFrontRef = useRef(dogInFront);
+  dogInFrontRef.current = dogInFront;
   const vehicleChoiceRef = useRef(vehicle);
   vehicleChoiceRef.current = vehicle;
   const onPassengerHudRef = useRef(onPassengerHudChange);
@@ -815,7 +823,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
     const vehicleRig = createVehicleRig(modelT, isSoftwareGl);
 
-    const passengers = buildPassengerSystem(modelT.cab);
+    const passengers = buildPassengerSystem(modelT.chassisGroup);
     passengers.group.userData.kind = 'waiting passengers';
     scene.add(passengers.group);
     let shownDriver = driverRef.current;
@@ -1279,6 +1287,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       });
     };
 
+    const asRider = (id: PassengerId): Rider => ({ id, kind: id === 'sheep' ? 'sheep' : 'person' });
     const nameOfRider = (id: CharacterId) => (isCompany(id) ? companyRow(id).name : getPassengerById(id).shortName);
 
     // Friends and dogs (company.ts): no destination, so getting in and out is all there is to it.
@@ -1288,11 +1297,19 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       const line = variedLine(`${id}:getting in and out`, (c) => pool[c % pool.length], companyCursor++);
       speakPassengerDialogue(row.name, row.voiceRole, place, say(line, driverRef.current), true, { priority: 'passenger', allowRepeat: true });
     };
+    const partyNames = (id: CompanyId) => partyOf(id).map((one) => companyRow(one).name).join(' and ');
     const boardCompany = (id: CompanyId): boolean => {
       if (!company.board(id)) return false;
       const row = companyRow(id);
       audioRef.current.playPassengerBell(true);
-      passengerNotice = `${row.name} is aboard. ${touchControlsEnabledRef.current ? 'Unload' : 'P'} sets ${row.name} down again.`;
+      const names = partyNames(id);
+      const key = touchControlsEnabledRef.current ? 'Unload' : 'P';
+      passengerNotice =
+        id === DOG_IN_FRONT.dog && dogMayRideInFront(driverRef.current, company.boarded())
+          ? `${names} is aboard, and may sit in front: ${touchControlsEnabledRef.current ? 'Menu' : 'Esc'}, Passengers.`
+          : partyOf(id).length > 1
+            ? `${names} are aboard. ${key} sets them down again.`
+            : `${names} is aboard. ${key} sets ${names} down again.`;
       passengerNoticeUntil = elapsed * 1000 + 4200;
       speakForCompany(id, row.greeting, company.placeOf(id));
       return true;
@@ -1301,7 +1318,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       const row = companyRow(id);
       company.setDown(id);
       audioRef.current.playPassengerBell(false);
-      passengerNotice = row.kind === 'dog' ? `${row.name} hopped out and is off home.` : `${row.name} got out here.`;
+      passengerNotice = row.kind === 'dog' ? `${row.name} hopped out and is off home.` : `${partyNames(id)} got out here.`;
       passengerNoticeUntil = elapsed * 1000 + 2800;
       speakForCompany(id, row.farewell, 'Getting out');
     };
@@ -1312,9 +1329,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     ): boolean => {
       const modeNow = opts.trialMode ?? trialModeRef.current;
       const simNowMs = elapsed * 1000;
-      if (!company.roomFor({ id: boarded.id, kind: boarded.id === 'sheep' ? 'sheep' : 'person' })) {
-        const last = company.aboard().at(-1);
-        passengerNotice = `The car is full. Set down ${last ? companyRow(last).name : 'somebody'} first.`;
+      if (!company.roomForFare(asRider(boarded.id))) {
+        const last = company.boarded().at(-1);
+        passengerNotice = `The car is full. Set down ${last ? partyNames(last) : 'somebody'} first.`;
         passengerNoticeUntil = simNowMs + 3800;
         return false;
       }
@@ -1708,18 +1725,19 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
       if (modeToUse === 'cockpit') {
         if (occupantMode === 'handover') {
-          // Smoothly step out of left passenger seat (x = 0.245), walk around brass nose, and settle into right driver seat (-0.23)
-          let ex = 0.245;
-          let ey = 1.42;
-          let ez = -0.28;
+          // Smoothly step down from the back seat, on its left, walk around brass nose, and settle into right driver seat (-0.23)
+          const from = LESSON_EYE;
+          let ex = from.x;
+          let ey = from.y;
+          let ez = from.z;
           let lx = 0;
           let ly = 1.18;
           let lz = 12.0;
           if (handoverT < 0.32) {
             const p = handoverT / 0.32;
-            ex = THREE.MathUtils.lerp(0.245, 1.38, p);
-            ey = THREE.MathUtils.lerp(1.42, 1.56, p);
-            ez = THREE.MathUtils.lerp(-0.28, 0.25, p);
+            ex = THREE.MathUtils.lerp(from.x, 1.38, p);
+            ey = THREE.MathUtils.lerp(from.y, 1.56, p);
+            ez = THREE.MathUtils.lerp(from.z, 0.25, p);
             lx = THREE.MathUtils.lerp(0.0, -0.25, p);
             ly = 1.12;
             lz = THREE.MathUtils.lerp(12.0, 0.4, p);
@@ -1749,7 +1767,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           // Player driving: the skinned driver's own eye (driverRig.ts DRIVER_POSTURE), so the camera sits in the
           // head the body shows from outside; the fixed eye only while the Blender figure is still loading.
           const driver = modelT.driverRig.skinned;
-          if (occupantMode === 'arthur-driver') _offsetVec.set(0.245, 1.42, -0.28);
+          if (occupantMode === 'arthur-driver') _offsetVec.copy(LESSON_EYE);
           else if (driver) driver.eyeAt(headPitch, _offsetVec); // nods forward when he looks down (U-064)
           else _offsetVec.set(-0.23, 1.44, -0.32);
           _offsetVec.add(modelT.cab.position);
@@ -2871,7 +2889,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           onboardPassengerId: passengers.getOnboardId(),
           waitingPassengers: passengers.getWaitingMapPoints(trialModeRef.current).map((w) => w.id),
           driver: shownDriver,
-          companySeats: Object.fromEntries(company.aboard().map((id) => [id, company.seats()[id]])),
+          companySeats: Object.fromEntries(company.riding().map((id) => [id, company.seats()[id]])),
+          fareSeat: (() => { const id = passengers.getOnboardId(); return id ? (company.seats()[id] ?? null) : null; })(),
           companyInStreet: company.inStreet().map(({ row, x, z }) => ({ id: row.id, x, z })),
           controls: {
             throttleInput: Number(c.throttleInput.toFixed(3)),
@@ -3224,7 +3243,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         const v = new THREE.Vector3();
         const vBack = new THREE.Vector3();
         const driverEye = modelT.driverRig.skinned?.eyeInChassis.clone() ?? new THREE.Vector3(-0.23, 1.44, -0.32);
-        const arthurEye = new THREE.Vector3(0.245, 1.42, -0.28);
+        const arthurEye = LESSON_EYE;
 
         const prevOnboard = passengers.getOnboardId();
         const prevState = vehicleStateRef.current;
@@ -3346,13 +3365,16 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         const testPose = { ...prevState, speedMps: 6, speedMph: 13.4, roll: 0, yawRate: 0 };
         for (const pRig of passengerRigs) {
           passengers.boardPassenger(getPassengerById(pRig.id), 'pre-race');
-          passengers.update(0.016, elapsed, testPose, 'pre-race');
-          results.push(measureGroup(`passenger:${pRig.id}`, pRig.group, driverEye));
+          for (const [name, seat] of [['', seatIn('model-t', 'front')], [':rear', seatIn('model-t', 'rear')]] as const) {
+            passengers.sit(seat);
+            passengers.update(0.016, elapsed, testPose, 'pre-race');
+            results.push(measureGroup(`passenger:${pRig.id}${name}`, pRig.group, driverEye, undefined, seat.id === 'rear' ? 'rear' : 'front'));
+          }
         }
         for (const { id, figure } of COMPANY) {
           if (!figure || company.where(id) === 'wheel') continue;
-          for (const seat of ['front', 'rear'] as const) {
-            results.push(measureGroup(`company:${id}:${seat}`, company.auditRig(id, seat), driverEye, undefined, seat));
+          for (const seat of ['front', 'rear', 'rearRight'] as const) {
+            results.push(measureGroup(`company:${id}:${seat}`, company.auditRig(id, seat), driverEye, undefined, seat === 'front' ? 'front' : 'rear'));
           }
         }
         company.putBack();
@@ -3375,7 +3397,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
             occ.id === 'driverRig' || occ.id === 'playerPassengerRig' ? occ.bodyAndHeadGroup : undefined;
           const eye =
             occ.id === 'playerPassengerRig' || occ.id === 'arthurDriverRig' ? arthurEye : driverEye;
-          results.push(measureGroup(occ.id, occ.group, eye, skipForCam));
+          results.push(measureGroup(occ.id, occ.group, eye, skipForCam, occ.id === 'playerPassengerRig' ? 'rear' : 'front'));
         }
 
         return {
@@ -3518,7 +3540,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           hoodUp: carStatusExtras.hoodUp,
         },
         people: {
-          company: [...company.aboard()],
+          company: [...company.boarded()],
           passengers: {
             onboardId: passengerSnap.onboardId,
             cooldowns: passengerSnap.cooldowns,
@@ -4034,7 +4056,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
     const harbourSurfacer = (): HarbourSurfacer => {
       if (arthurTour.isActive()) return 'mechanic';
-      return passengers.getOnboardId() ?? company.aboard()[0] ?? 'alone';
+      return passengers.getOnboardId() ?? company.riding()[0] ?? 'alone';
     };
 
     const stepHarbourPlungeReactions = (
@@ -4885,13 +4907,15 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       lastPassengerActionCount = curPassengerAction;
 
       const riding = company.waiting();
-      const waitingFare = curOnboardId === null ? pUpdate.nearbyWaiting : null;
+      // No seat left for a fare: the key sets the last friend down instead of offering a seat there is not.
+      const waitingFare =
+        curOnboardId === null && pUpdate.nearbyWaiting && company.roomForFare(asRider(pUpdate.nearbyWaiting.id)) ? pUpdate.nearbyWaiting : null;
       const nearest = waitingFare && pUpdate.nearbyDist <= (riding?.distM ?? Infinity) ? waitingFare.id : (riding?.row.id ?? null);
       const action = rideAction({
         fare: curOnboardId,
         fareArrived: pUpdate.atPreferredDropoff,
         waiting: nearest,
-        aboard: company.aboard(),
+        aboard: company.boarded(),
       });
       const actionName = action && nameOfRider(action.id);
 
@@ -4988,19 +5012,21 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         }
       }
 
-      const claimFirst: Rider[] =
-        tourRes.occupantMode !== 'player-driver'
-          ? [{ id: 'player', kind: 'person' }] // beside Arthur on his tour
-          : curOnboardId
-            ? [{ id: curOnboardId, kind: curOnboardId === 'sheep' ? 'sheep' : 'person' }]
-            : [];
-      company.update({ dt: frameDt, elapsed, car: state, camera: camera.position, trialMode: activeTrialMode, first: claimFirst, pickUp: !tourRes.active });
+      company.update({
+        dt: frameDt, elapsed, car: state, camera: camera.position, trialMode: activeTrialMode, pickUp: !tourRes.active,
+        fare: curOnboardId ? asRider(curOnboardId) : null,
+        // Arthur has the wheel until the player has walked round to it.
+        lesson: tourRes.occupantMode !== 'player-driver',
+        dogInFront: dogInFrontRef.current,
+      });
+      const fareSeat = curOnboardId && company.seats()[curOnboardId];
+      if (fareSeat) passengers.sit(seatIn(state.vehicle, fareSeat));
 
       if (passengerNotice && simNowMs > passengerNoticeUntil) {
         passengerNotice = null;
       }
 
-      // Funny protest when slowing past another waving hitchhiker with a full front seat (max 1!)
+      // Funny protest when slowing past another waving hitchhiker with a fare aboard (max 1!)
       if (
         !passengerActionTriggered &&
         curOnboardId &&
@@ -5015,7 +5041,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         speakPassengerDialogue(
           waver.shortName,
           waver.voiceRole,
-          'Front Seat Full (Max 1)',
+          'One Fare at a Time',
           waver.fullCarLine,
           false
         );
@@ -5048,7 +5074,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       else if (spatialHints.piperProximity > 0.48 && !spatialHints.piperDown) rideEvt = 'near_piper';
       // Friends and dogs leave the talking to a fare, and say nothing while the car stands.
       const companyRemarkDue =
-        company.aboard().length > 0 &&
+        company.riding().length > 0 &&
         curOnboardId === null &&
         frameDt > 0 &&
         (rideEvt !== null || state.speedMph > 4) &&
@@ -5897,7 +5923,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           nearbyWaitingName: boarding ? actionName : null,
           nearbyWaitingRole: boarding ? (isCompany(boarding) ? companyRow(boarding).about : getPassengerById(boarding).roleLabel) : null,
           nearbyWaitingDist: boarding ? Math.round(isCompany(boarding) ? riding!.distM : pUpdate.nearbyDist) : null,
-          companyAboard: [...company.aboard()],
+          companyAboard: [...company.boarded()],
           waitingPoints: waitingPts,
           coachTip: liveTipInfo ? liveTipInfo.text : null,
           coachFocusKey: activeInstrumentStep ? activeInstrumentStep.key : null,

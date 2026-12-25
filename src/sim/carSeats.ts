@@ -22,6 +22,9 @@ export interface VehicleSeat extends SeatRule {
   /** Hip-to-ankle distance as a share of the leg: the room for the legs (skinnedFigure.ts). */
   legReach?: number;
   shinScale?: number;
+  /** How far along the vehicle (+Z ahead) two kinds of fare sit from the middle of the seat: Baa-bara, who lies lengthwise, and the
+   * figures built in code, whose legs do not fold to the room there is. */
+  shift?: { sheep?: number; rigid?: number };
 }
 
 // Both benches are low and close to what stands in front of them (dash rear face z 0.15, front seat back z -0.59), so
@@ -32,24 +35,24 @@ const LEG_ROOM = { legReach: 0.35, shinScale: 0.8 };
 export const MODEL_T_SEATS: readonly VehicleSeat[] = [
   // Beside the driver (right-hand drive: the driver sits at x -0.23). Floor y 0.50, as the seat audit has it.
   {
-    id: 'front', accepts: ['person', 'sheep', 'dog'], place: 'Beside you',
-    at: new THREE.Vector3(0.235, 0.65, -0.25), cushion: new THREE.Vector3(0.235, 0.7, -0.25), floorY: -0.15, ...LEG_ROOM,
+    id: 'front', row: 'front', accepts: ['person', 'sheep', 'dog'], place: 'Beside you',
+    at: new THREE.Vector3(0.235, 0.65, -0.25), cushion: new THREE.Vector3(0.235, 0.7, -0.25), floorY: -0.15, shift: { sheep: 0.08 }, ...LEG_ROOM,
   },
   // The rear bench, behind the front passenger.
   {
-    id: 'rear', accepts: ['person', 'dog'], place: 'On the back seat',
-    at: new THREE.Vector3(0.22, 0.66, -1.02), cushion: new THREE.Vector3(0.24, 0.71, -0.96), floorY: -0.16, ...LEG_ROOM,
+    id: 'rear', row: 'back', accepts: ['person', 'sheep', 'dog'], place: 'On the back seat',
+    at: new THREE.Vector3(0.22, 0.66, -1.02), cushion: new THREE.Vector3(0.24, 0.71, -0.96), floorY: -0.16, shift: { sheep: -0.06, rigid: -0.05 }, ...LEG_ROOM,
   },
   // The rear bench behind the driver.
   {
-    id: 'rearRight', accepts: ['dog'], place: 'On the back seat',
+    id: 'rearRight', row: 'back', accepts: ['person', 'dog'], place: 'On the back seat',
     at: new THREE.Vector3(-0.22, 0.66, -1.02), cushion: new THREE.Vector3(-0.2, 0.71, -0.96), floorY: -0.16, ...LEG_ROOM,
   },
 ];
 
 /**
  * Searle's bus: the seat beside the driver as in the Ford, three places on each side bench, facing in, and the floor of
- * the gangway for dogs. The two benches are set off by half a place, so knees do not meet. Benches: BUS in vehicles/searleBus.ts.
+ * the gangway for animals. The two benches are set off by half a place, so knees do not meet. Benches: BUS in vehicles/searleBus.ts.
  */
 const besideBusDriver = (): VehicleSeat => {
   const [front] = MODEL_T_SEATS;
@@ -57,12 +60,12 @@ const besideBusDriver = (): VehicleSeat => {
   return { ...front, at: front.at.clone().add(cab), cushion: front.cushion.clone().add(cab) };
 };
 const onSideBench = (id: string, side: 1 | -1, z: number): VehicleSeat => ({
-  id, accepts: ['person', 'dog'], place: 'On the side bench',
+  id, row: 'back', accepts: ['person', 'dog'], place: 'On the side bench',
   at: new THREE.Vector3(side * 0.37, 0.95, z), cushion: new THREE.Vector3(side * 0.36, 1.0, z),
   floorY: -0.42, yaw: (-side * Math.PI) / 2, legReach: 0.9,
 });
 const onBusFloor = (id: string, z: number): VehicleSeat => ({
-  id, accepts: ['dog'], place: 'On the floor', at: new THREE.Vector3(0, 0.53, z), cushion: new THREE.Vector3(0, 0.53, z), floorY: 0, yaw: Math.PI,
+  id, row: 'back', accepts: ['sheep', 'dog'], place: 'On the floor', at: new THREE.Vector3(0, 0.53, z), cushion: new THREE.Vector3(0, 0.53, z), floorY: 0, yaw: Math.PI,
 });
 export const SEARLE_BUS_SEATS: readonly VehicleSeat[] = [
   besideBusDriver(),
@@ -82,6 +85,12 @@ export function seatIn(vehicle: VehicleId, id: string): VehicleSeat {
   return seat;
 }
 
+/** The bench of the Ford the player has on Arthur's tour, their partner on the other half of it (claims() in roster.ts). */
+export const LESSON_SEAT = MODEL_T_SEATS[1];
+
+/** Eye of somebody seated, for the camera, chassis frame. */
+export const eyeOn = (seat: VehicleSeat) => new THREE.Vector3(0.01, 0.77, -0.03).add(seat.at);
+
 /** Hip joint above the bench cushion for a seated skinned figure (thigh thickness under the joint). */
 const HIP_ABOVE_CUSHION = 0.1;
 
@@ -98,6 +107,7 @@ export function seatFigure(heightM: number, seat: VehicleSeat, layer: LayeredPiv
 export function seatPerson(person: PersonFigure, seat: VehicleSeat, at: THREE.Vector3): FigurePlacement {
   // A figure's own corrections are for the low benches with little room for the legs, not for a side bench.
   const { dx, dz, legReach } = (seat.yaw === undefined && person.onSeat) || { dx: 0, dz: 0, legReach: seat.legReach };
-  at.copy(seat.at).add(new THREE.Vector3(dx, 0, dz));
+  // `dx` is for the left of a bench, where it is towards the middle; on the right it is the other way round.
+  at.copy(seat.at).add(new THREE.Vector3(seat.at.x < 0 ? -dx : dx, 0, dz));
   return { ...seatFigure(person.heightM, seat), legReach };
 }

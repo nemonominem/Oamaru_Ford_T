@@ -3,13 +3,15 @@
 // the harbour for who climbs out. No scene may name a character: a new person or dog is a new row here.
 //
 //   DRIVERS   rows with `drives` whose figure is finished (`playable`)
+//   PAIRS     two who are never apart: where one is, the other is
 //   company   friends and dogs: picked up in the street and set down again, with no destination
 //   fares     PASSENGERS (passengers.ts): the townspeople with somewhere to go
 //
-// One person is in one place: whereabouts() is the only answer to where a character is.
+// One person is in one place: whereabouts() is the only answer to where a character is, claims() to which row they ride in.
 import type { ModelId } from './assetModels';
+import type { Walk } from './pairWalk';
 import type { PassengerId, PassengerRideEvent } from './passengers';
-import type { Rider, RiderKind } from './seating';
+import type { Claim, Rider, RiderKind } from './seating';
 import type { TrialMode } from './types';
 
 /** Friends and dogs. Fares have their own ids (PassengerId). */
@@ -77,6 +79,7 @@ const dogSurfacing = (name: string) => [
 const villaRoad = (x: number): StreetPlace => ({
   x, z: 188.2, yaw: Math.PI / 2, label: 'Cape Wanbrow road, by the villas', approach: { x: x - 9, z: 192, yaw: Math.PI / 2 },
 });
+const WALKING_THE_DOGS: StreetPlace = { ...villaRoad(-49), label: 'Walking the dogs, Cape Wanbrow road' };
 const dog = (id: 'bibi' | 'teddy', name: string, about: string, x: number): CompanyRow => ({
   id, name, about, kind: 'dog', mapInitial: name[0], voiceRole: 'Dog', street: villaRoad(x),
   greeting: ['Wuff!', 'Arf! Arf!', 'Wuff-wuff!'], farewell: ['Wuff.', 'Arf!', 'Hff.'],
@@ -92,10 +95,10 @@ export const COMPANY: readonly CompanyRow[] = [
     mapInitial: 'G',
     voiceRole: 'Gilles',
     figure: { model: 'driver-gilles-1914', heightM: 1.78, onSeat: { dx: -0.035, dz: -0.06, legReach: 0.5 } },
-    street: { x: -40.2, z: 8.3, yaw: -Math.PI / 2, label: 'Harbour Street, near the start', approach: { x: -48, z: 3, yaw: Math.PI / 2 } },
+    street: WALKING_THE_DOGS,
     drives: { id: 'gilles', portrait: 'portraits/gilles.jpg', playable: true },
-    greeting: ['Room for one more? I promise not to touch the levers.', 'Good timing. I was about to walk, which nobody wants.', 'Thank you. I shall only give directions if asked.'],
-    farewell: ['This will do nicely. Mind how you go.', 'I will walk from here and call it exercise.', 'Many thanks. The motor and I both needed that.'],
+    greeting: ['Room for two more? I promise not to touch the levers.', 'Good timing. We were about to walk back, which nobody wants.', 'Thank you. I shall only give directions if asked.'],
+    farewell: ['This will do nicely. Mind how you go.', 'We will walk from here and call it exercise.', 'Many thanks. The motor and I both needed that.'],
     remarks: {
       bump: ['The road was there before us, {driver}.', 'I felt that one in my collar.', 'I shall note that one down on the map.', 'Everything still attached? Good.'],
       speeding: ['I had thought of this as a quiet outing.', 'The hedges have started to blur, {driver}.', 'She will do it. The question is whether I will.', 'Remarkable. I can hear my own coat.'],
@@ -118,10 +121,10 @@ export const COMPANY: readonly CompanyRow[] = [
     mapInitial: 'A',
     voiceRole: 'Amanda',
     figure: { model: 'passenger-amanda-1914', heightM: 1.62 },
-    street: { x: -42.6, z: 8.3, yaw: -Math.PI / 2, label: 'Harbour Street, near the start', approach: { x: -48, z: 3, yaw: Math.PI / 2 } },
+    street: WALKING_THE_DOGS,
     drives: { id: 'amanda', portrait: 'portraits/amanda.jpg', playable: true },
-    greeting: ['At last. I was starting to make friends with the lamp post.', 'Move over a little. No, the other way.', 'Lovely. Where are we going? No, do not tell me.'],
-    farewell: ['Drop me here. I should like to arrive somewhere on purpose.', 'Thank you. I shall tell everyone it was the horses.', 'That was fun. Come back for me before dark.'],
+    greeting: ['At last. I was starting to make friends with the gorse.', 'Move over a little. No, the other way.', 'Lovely. Where are we going? No, do not tell me.'],
+    farewell: ['Drop us here. I should like to arrive somewhere on purpose.', 'Thank you. I shall tell everyone it was the horses.', 'That was fun. Come back for us before dark.'],
     remarks: {
       bump: ['I believe the road is the flat part, {driver}.', 'Was that one for the collection?', 'Still here. Slightly further to the left, but still here.', 'The springs would like a word with you.', 'You found it. I knew you would.'],
       speeding: ['Lovely. I shall do my hair again when we stop.', 'Are we late, or is this simply how you drive?', 'I am not frightened. I am only holding on out of interest.', 'If you mean to fly, do warn me first.', 'At this rate we shall arrive before we set out.'],
@@ -144,6 +147,28 @@ export function companyRow(id: CompanyId): CompanyRow {
   return COMPANY.find((c) => c.id === id)!;
 }
 
+/**
+ * Two who are never apart (Gilles, 26 Dec 2026): both in front, both behind, or both on foot, walking the dogs. `ids` is also who
+ * walks on the inside of the road and who on the outside.
+ */
+export const PAIRS: readonly { ids: readonly [CompanyId, CompanyId]; abreastM: number; walk: Walk }[] = [
+  { ids: ['amanda', 'gilles'], abreastM: 0.72, walk: { fromX: -58, toX: -39, z: 188.9, speedMps: 0.8, restSec: 7 } },
+];
+const pairOf = (id: CharacterId) => PAIRS.find((p) => (p.ids as readonly string[]).includes(id));
+export function partnerOf(id: CharacterId): CompanyId | null {
+  return pairOf(id)?.ids.find((other) => other !== id) ?? null;
+}
+/** Whoever gets in or out when `id` does. */
+export function partyOf(id: CompanyId): CompanyId[] {
+  const partner = partnerOf(id);
+  return partner ? [id, partner] : [id];
+}
+
+/** The one dog that may ride in front, and beside whom. Everybody else's dogs, and this one by default, ride behind. */
+export const DOG_IN_FRONT: { dog: CompanyId; driver: DriverId } = { dog: 'teddy', driver: 'amanda' };
+export const dogMayRideInFront = (driver: CharacterId, boarded: readonly CompanyId[]) =>
+  driver === DOG_IN_FRONT.driver && boarded.includes(DOG_IN_FRONT.dog);
+
 export function isCompany(id: string | null): id is CompanyId {
   return COMPANY.some((c) => c.id === id);
 }
@@ -164,10 +189,39 @@ export function validDriver(id: unknown): DriverId {
   return DRIVERS.find((c) => c.drives.id === id)?.drives.id ?? DEFAULT_DRIVER;
 }
 
-/** Friends and dogs as riders in the order they claim seats: people before dogs, each by when they got in. */
-export function companyRiders(aboard: readonly CompanyId[]): Rider[] {
-  const rows = aboard.map(companyRow);
-  return [...rows.filter((r) => r.kind !== 'dog'), ...rows.filter((r) => r.kind === 'dog')].map(({ id, kind }) => ({ id, kind }));
+/** Who is in the vehicle, as far as seats go. */
+export interface Party {
+  /** Who is playing; at the wheel, except in the lesson. */
+  driver: CharacterId;
+  /** Arthur has the wheel and the player rides. */
+  lesson: boolean;
+  fare: Rider | null;
+  /** Friends and dogs picked up, in that order. The driver's partner needs no picking up and is not among them. */
+  boarded: readonly CompanyId[];
+  /** The player would have DOG_IN_FRONT in front. Counts for nothing unless dogMayRideInFront(). */
+  dogInFront: boolean;
+}
+
+/**
+ * The seating rule of every vehicle, as claims for assignSeats():
+ *   1. A pair stays together. One drives: the other is beside them. Neither drives: both behind.
+ *   2. Dogs ride behind. The exception, DOG_IN_FRONT, puts the driver's partner behind with the other dogs.
+ *   3. Anybody else, a fare or a friend, has the seat in front if it is free, or one behind.
+ */
+export function claims({ driver, lesson, fare, boarded, dogInFront }: Party): Claim[] {
+  const partner = partnerOf(driver);
+  const dogFirst = dogInFront && !lesson && dogMayRideInFront(driver, boarded);
+  const rows = boarded.map(companyRow);
+  const paired = rows.filter((r) => partnerOf(r.id));
+  const alone = rows.filter((r) => r.kind !== 'dog' && !partnerOf(r.id));
+  const person = (id: CharacterId, row: 'front' | 'back'): Claim => ({ id, kind: 'person', rows: [row] });
+  return [
+    ...(lesson ? [person(driver, 'back')] : []),
+    ...(partner ? [person(partner, lesson || dogFirst ? 'back' : 'front')] : []),
+    ...paired.map((r) => person(r.id, 'back')),
+    ...[...(fare ? [fare] : []), ...alone].map(({ id, kind }): Claim => ({ id, kind, rows: ['front', 'back'] })),
+    ...rows.filter((r) => r.kind === 'dog').map(({ id, kind }): Claim => ({ id, kind, rows: [dogFirst && id === DOG_IN_FRONT.dog ? 'front' : 'back'] })),
+  ];
 }
 
 export type RideAction = { kind: 'board' | 'unload'; id: CharacterId };
@@ -200,10 +254,11 @@ export function whoSpeaks(aboard: readonly CompanyId[], n: number): CompanyRow |
 
 export type Whereabouts = 'wheel' | 'aboard' | 'street';
 
-/** Where a friend or a dog is. In the Race only Baa-bara rides, so everybody else watches from the street. */
-export function whereabouts(id: CompanyId, driver: DriverId, aboard: readonly CompanyId[], trialMode: TrialMode): Whereabouts {
+/** Where a friend or a dog is. The driver's partner is always aboard; in the Race only Baa-bara joins them and the rest stay in the street. */
+export function whereabouts(id: CompanyId, driver: CharacterId, boarded: readonly CompanyId[], trialMode: TrialMode): Whereabouts {
   if (id === driver) return 'wheel';
-  return trialMode !== 'race' && aboard.includes(id) ? 'aboard' : 'street';
+  if (id === partnerOf(driver)) return 'aboard';
+  return trialMode !== 'race' && boarded.includes(id) ? 'aboard' : 'street';
 }
 
 /** Puts the driver's name into a line. */

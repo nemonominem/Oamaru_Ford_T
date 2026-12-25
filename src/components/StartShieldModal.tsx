@@ -212,7 +212,7 @@ export const StartShieldModal: React.FC<StartShieldModalProps> = ({
                   <span>Learn with Arthur</span>
                 </span>
                 <span className="text-[11px] leading-snug text-[#2e2416]">
-                  Ride beside the mechanic: he starts the Model T, drives a gossip lap, then hands you the wheel.
+                  Ride behind the mechanic: he starts the Model T, drives a gossip lap, then hands you the wheel.
                 </span>
               </button>
 

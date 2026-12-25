@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { STEERING_MOUNT, STEERING_WHEEL, buildSteeringWheel, columnAxis, wheelCentre } from './steeringWheel';
 import { KiwiDriverRig, createCharacterPool } from './characterModels';
 import { loadModel, type LoadedModel } from './assetModels';
-import { seatIn, seatPerson } from './carSeats';
+import { LESSON_SEAT, seatPerson } from './carSeats';
 import type { PersonFigure } from './roster';
 import { adoptSkinnedDriver, splitHead } from './driverRig';
 import { settleShape } from './seatedShape';
@@ -933,13 +933,12 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   const arthurDriverRig = driverPool.buildKiwiFarmerDriver(cab, steeringWheel, 'mechanic');
   arthurDriverRig.root.visible = false;
 
-  // Seated Player in front-left passenger seat during Arthur's Pre-Race guided lap (clear of cab walls & driver)
+  // The player on the back seat during Arthur's Pre-Race guided lap (LESSON_SEAT; their partner beside them is company.ts's)
   const playerPassengerRig = driverPool.buildHuman('farmer', 0, {
     seated: true,
     splitFirstPersonArms: true,
   });
-  playerPassengerRig.group.position.set(0.245, 0.65, -0.26);
-  playerPassengerRig.group.rotation.y = 0;
+  playerPassengerRig.group.position.copy(LESSON_SEAT.at);
   playerPassengerRig.group.visible = false;
   cab.add(playerPassengerRig.group);
 
@@ -978,7 +977,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
         if (person !== wanted) return; // somebody else was chosen meanwhile
         for (const old of [driverRig.skinned?.figure, playerPassenger?.figure.root, playerWalker?.root]) if (old) letGo(old);
         adoptDriverModel('player', m);
-        seatPlayerBesideArthur(m, person);
+        seatPlayerBehindArthur(m, person);
         walkPlayerRoundTheCar(m);
       },
       () => undefined
@@ -992,10 +991,10 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   };
   loadModel('driver-mechanic-1914').then((m) => adoptDriverModel('arthur', m), () => undefined);
 
-  // The player is the same person beside Arthur on his tour and walking round to the wheel after it.
+  // The player is the same person behind Arthur on his tour and walking round to the wheel after it.
   let playerPassenger: { figure: SkinnedFigure; setHeadHidden: (hidden: boolean) => void } | null = null;
-  const seatPlayerBesideArthur = (model: LoadedModel, person: PersonFigure) => {
-    const figure = attachSkinnedFigure(playerPassengerRig, model, 'sitLap', seatPerson(person, seatIn('model-t', 'front'), playerPassengerRig.group.position));
+  const seatPlayerBehindArthur = (model: LoadedModel, person: PersonFigure) => {
+    const figure = attachSkinnedFigure(playerPassengerRig, model, 'sitLap', seatPerson(person, LESSON_SEAT, playerPassengerRig.group.position));
     settleShape(figure.root, true);
     const skins: THREE.SkinnedMesh[] = [];
     figure.root.traverse((o) => (o as THREE.SkinnedMesh).isSkinnedMesh && skins.push(o as THREE.SkinnedMesh));
@@ -1052,7 +1051,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
       const arthurGlance = Math.sin(elapsed * 0.9) > 0.68 ? 0.34 : 0;
       arthurDriverRig.updatePose(steeringWheel, speedMps, roll, steerAngle, elapsed, arthurGlance, 0);
       const roadVib = Math.max(0, Math.sin(elapsed * 22) * Math.min(0.012, speedMps * 0.0012));
-      playerPassengerRig.group.position.y = 0.65 + roadVib;
+      playerPassengerRig.group.position.y = LESSON_SEAT.at.y + roadVib;
       playerPassengerRig.group.rotation.z = THREE.MathUtils.clamp(-roll * 0.25 - steerAngle * 0.06, -0.04, 0.04);
       playerPassengerRig.headPivot.rotation.y = THREE.MathUtils.clamp(headYaw, -1.35, 1.35);
       playerPassengerRig.headPivot.rotation.x = -THREE.MathUtils.clamp(headPitch, -0.55, 0.55);
@@ -1090,7 +1089,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
         if (t < 0.32) {
           const u = t / 0.32;
           px = THREE.MathUtils.lerp(0.88, 1.18, u);
-          pz = THREE.MathUtils.lerp(-0.32, 1.85, u);
+          pz = THREE.MathUtils.lerp(LESSON_SEAT.at.z, 1.85, u);
           pyaw = 0.1;
         } else if (t < 0.68) {
           const u = (t - 0.32) / 0.36;

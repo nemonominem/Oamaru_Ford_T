@@ -9,18 +9,20 @@ import {
   COMPANY,
   DEFAULT_DRIVER,
   DRIVERS,
-  companyRiders,
+  PAIRS,
+  claims,
   companyRow,
+  partyOf,
   rideAction,
   say,
   validDriver,
   whereabouts,
   whoSpeaks,
 } from '../src/sim/roster.ts';
-import { MODEL_T_SEATS, seatIn, seatPerson } from '../src/sim/carSeats.ts';
+import { LESSON_SEAT, VEHICLE_SEATS, seatIn, seatPerson } from '../src/sim/carSeats.ts';
 import { assignSeats } from '../src/sim/seating.ts';
 import { spotIsFree } from '../src/sim/propColliders.ts';
-import { placeOnNearestFootpath } from '../src/sim/terrain.ts';
+import { walkAt } from '../src/sim/pairWalk.ts';
 import { cloneFigure } from '../src/sim/figureClone.ts';
 import { attachSkinnedFigure } from '../src/sim/skinnedFigure.ts';
 import { createRiderTiers } from '../src/sim/render/riderTiers.ts';
@@ -61,31 +63,90 @@ test('U-075 whoever can be chosen is finished: own closing hands, a seat, a stan
   }
 });
 
-test('U-075 everybody is in exactly one place, whoever drives and whoever is aboard', () => {
-  const ids = COMPANY.map((c) => c.id);
-  for (const driver of ids.filter((id) => companyRow(id).drives)) {
-    for (const aboard of [[], ['bibi'], ids]) {
-      for (const mode of ['pre-race', 'race']) {
-        assert.equal(whereabouts(driver, driver, aboard, mode), 'wheel');
-        for (const id of ids) {
-          if (id === driver) continue;
-          assert.equal(whereabouts(id, driver, aboard, mode), aboard.includes(id) && mode !== 'race' ? 'aboard' : 'street');
-        }
+const IDS = COMPANY.map((c) => c.id);
+const DOGS = COMPANY.filter((c) => c.kind === 'dog').map((c) => c.id);
+const LADY = { id: 'lady', kind: 'person' };
+const EWE = { id: 'sheep', kind: 'sheep' };
+/** 'mechanic' stands for any driver who is not one of a pair. */
+const party = (more) => ({ driver: 'gilles', lesson: false, fare: null, boarded: [], dogInFront: false, ...more });
+const seated = (vehicle, more) => assignSeats(VEHICLE_SEATS[vehicle], claims(party(more)));
+
+test('U-078 everybody is in exactly one place, and the driver\'s partner is always aboard', () => {
+  for (const mode of ['pre-race', 'race']) {
+    for (const boarded of [[], ['bibi'], DOGS]) {
+      for (const [driver, partner] of [['gilles', 'amanda'], ['amanda', 'gilles']]) {
+        assert.equal(whereabouts(driver, driver, boarded, mode), 'wheel');
+        assert.equal(whereabouts(partner, driver, boarded, mode), 'aboard');
+        for (const id of DOGS) assert.equal(whereabouts(id, driver, boarded, mode), boarded.includes(id) && mode !== 'race' ? 'aboard' : 'street');
       }
     }
   }
+  assert.deepEqual(['gilles', 'amanda'].map((id) => whereabouts(id, 'mechanic', [], 'pre-race')), ['street', 'street']);
+  assert.deepEqual(partyOf('amanda').sort(), ['amanda', 'gilles'], 'picked up and set down together');
+  assert.deepEqual(partyOf('teddy'), ['teddy']);
 });
 
-test('U-075 seats: a fare in front, a friend behind, dogs where there is room, and nobody left over in silence', () => {
-  const at = (first, aboard) => assignSeats(MODEL_T_SEATS, [...first, ...companyRiders(aboard)]);
-  const fare = { id: 'lady', kind: 'person' };
-  assert.deepEqual(at([], ['amanda']), { amanda: 'front' });
-  assert.deepEqual(at([], ['bibi']), { bibi: 'front' });
-  assert.deepEqual(at([], ['bibi', 'teddy', 'amanda']), { amanda: 'front', bibi: 'rear', teddy: 'rearRight' });
-  assert.deepEqual(at([fare], ['amanda', 'bibi']), { lady: 'front', amanda: 'rear', bibi: 'rearRight' });
-  assert.deepEqual(at([{ id: 'sheep', kind: 'sheep' }], ['amanda']), { sheep: 'front', amanda: 'rear' });
-  assert.equal(at([fare], ['amanda', 'bibi', 'teddy']), null);
-  assert.equal(assignSeats([], [fare]), null);
+test('U-078 in every vehicle a pair shares a row and dogs ride behind, whoever drives and whoever else is in', () => {
+  const PAIR = ['gilles', 'amanda'];
+  for (const [vehicle, seats] of Object.entries(VEHICLE_SEATS)) {
+    const rowOf = (id) => seats.find((s) => s.id === id)?.row;
+    let tried = 0;
+    for (const driver of [...PAIR, 'mechanic'])
+      for (const lesson of driver === 'mechanic' ? [false] : [false, true])
+        for (const fare of lesson ? [null] : [null, LADY, EWE])
+          for (const dogs of lesson ? [[]] : [[], ['bibi'], ['teddy'], DOGS])
+            for (const friends of driver === 'mechanic' ? [[], PAIR] : [[]])
+              for (const dogInFront of [false, true]) {
+                const got = seated(vehicle, { driver, lesson, fare, boarded: [...dogs, ...friends], dogInFront });
+                if (!got) continue;
+                tried += 1;
+                const told = JSON.stringify({ vehicle, driver, lesson, fare, dogs, dogInFront, got });
+                const teddyInFront = driver === 'amanda' && dogInFront && !lesson && dogs.includes('teddy');
+                const rows = PAIR.map((id) => (id === driver && !lesson ? 'front' : rowOf(got[id])));
+                if (teddyInFront) assert.deepEqual([rowOf(got.teddy), rowOf(got.gilles)], ['front', 'back'], told);
+                else assert.equal(rows[0], rows[1], told);
+                for (const dog of dogs) if (!(teddyInFront && dog === 'teddy')) assert.equal(rowOf(got[dog]), 'back', told);
+                assert.equal(new Set(Object.values(got)).size, Object.keys(got).length, told);
+              }
+    assert.ok(tried > 40, `${vehicle}: ${tried} parties`);
+  }
+});
+
+test('U-078 who gets which seat of the Ford', () => {
+  const at = (more) => seated('model-t', more);
+  assert.deepEqual(at({}), { amanda: 'front' });
+  assert.deepEqual(at({ boarded: DOGS }), { amanda: 'front', bibi: 'rear', teddy: 'rearRight' });
+  assert.deepEqual(at({ fare: LADY, boarded: ['bibi'] }), { amanda: 'front', lady: 'rear', bibi: 'rearRight' });
+  assert.deepEqual(at({ fare: EWE }), { amanda: 'front', sheep: 'rear' }, 'as in the Race');
+  assert.equal(at({ fare: LADY, boarded: DOGS }), null, 'full');
+  assert.deepEqual(at({ driver: 'amanda', boarded: DOGS, dogInFront: true }), { gilles: 'rear', teddy: 'front', bibi: 'rearRight' });
+  assert.deepEqual(at({ driver: 'gilles', boarded: ['teddy'], dogInFront: true }), { amanda: 'front', teddy: 'rear' });
+  assert.deepEqual(at({ driver: 'mechanic', fare: LADY, boarded: ['gilles', 'amanda'] }), { gilles: 'rear', amanda: 'rearRight', lady: 'front' });
+  for (const driver of ['gilles', 'amanda']) assert.equal(at({ driver, lesson: true })[driver], LESSON_SEAT.id, 'where the lesson\'s camera and figure are');
+  assert.equal(assignSeats([], claims(party({ fare: LADY }))), null);
+});
+
+test('U-078 on foot the two walk abreast with the dogs, turn at the ends and never jump', () => {
+  for (const { ids, abreastM, walk } of PAIRS) {
+    const at = (t) => ids.map((_, i) => walkAt(walk, t, i * abreastM));
+    const DT = 1 / 60;
+    let before = at(0);
+    for (let t = DT; t < 90; t += DT) {
+      const now = at(t);
+      now.forEach((p, i) => {
+        assert.ok(Math.hypot(p.x - before[i].x, p.z - before[i].z) < walk.speedMps * DT * 1.01, `jumps at ${t.toFixed(2)} s`);
+        assert.ok(Math.abs(p.yaw - before[i].yaw) < 0.05 || Math.abs(Math.abs(p.yaw - before[i].yaw) - Math.PI) < 0.05, `spins at ${t.toFixed(2)} s`);
+        if (p.walking) assert.ok(Math.sin(p.yaw) * (p.x - before[i].x) >= 0, `walks backwards at ${t.toFixed(2)} s`);
+        assert.ok(spotIsFree(p.x, p.z, 0.3), `${ids[i]} walks into something at ${p.x.toFixed(1)}`);
+      });
+      assert.ok(Math.hypot(now[0].x - now[1].x, now[0].z - now[1].z) > 0.6);
+      before = now;
+    }
+    for (const id of DOGS) {
+      const dog = companyRow(id).street;
+      assert.ok(dog.x > walk.fromX - 1 && dog.x < walk.toX + 1 && Math.abs(dog.z - walk.z) < 3, `${companyRow(id).name} is not on the walk`);
+    }
+  }
 });
 
 test('U-075 one key: an arrived fare out, then whoever waits in, then the fare out early, then the last friend out', () => {
@@ -115,15 +176,6 @@ test('U-075 lines: pools for everything they say, the driver called by name, dog
   assert.equal(whoSpeaks([], 0), null);
 });
 
-test('U-075 the street places: apart from each other and from any post, on the kerb and not in the road', () => {
-  const people = COMPANY.filter((c) => c.figure);
-  for (const { name, street } of people) {
-    assert.ok(spotIsFree(street.x, street.z, 0.34), `${name} stands in a post`);
-    assert.equal(placeOnNearestFootpath(street.x, street.z, 0).z, street.z, `${name} is not on a footpath`);
-    for (const other of people) if (other.name !== name) assert.ok(Math.hypot(street.x - other.street.x, street.z - other.street.z) > 1.2);
-  }
-});
-
 test('U-072 the pieces of one figure share one skeleton; two copies do not', async () => {
   const gltf = await loadGlb('public/models/driver-mechanic-1914.glb'); // Arthur: body and arms are pieces
   const a = skins(cloneFigure(gltf.scene));
@@ -145,7 +197,7 @@ test('U-072 sitting still for a minute she keeps her pose, and changing seats pu
   const first = bones.map((b) => b.quaternion.clone());
   for (let i = 0; i < 3600; i++) figure.update(1 / 60);
   bones.forEach((b, i) => assert.ok(b.quaternion.angleTo(first[i]) < 0.02, `${b.name} drifted ${b.quaternion.angleTo(first[i]).toFixed(3)} rad`));
-  for (const seat of ['rear', 'front']) {
+  for (const seat of ['rear', 'rearRight', 'front']) {
     figure.place(seatPerson(AMANDA_FIGURE, seatIn('model-t', seat), group.position));
     figure.update(0);
     group.updateMatrixWorld(true);

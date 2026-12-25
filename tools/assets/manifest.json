@@ -216,6 +216,62 @@
             "pulledMm": 95,
             "buriedMm": 9
           },
+          "seated rear": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 4,
+            "pulledMm": 62,
+            "buriedMm": 0
+          },
+          "seated rear, head left": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 4,
+            "pulledMm": 62,
+            "buriedMm": 0
+          },
+          "seated rear, head right": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 4,
+            "pulledMm": 62,
+            "buriedMm": 0
+          },
+          "seated rear, sitHoldHat": {
+            "ok": true,
+            "insideCm2": 7,
+            "crumpledCm2": 40,
+            "pulledMm": 95,
+            "buriedMm": 9
+          },
+          "seated in the bus left1": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 16,
+            "pulledMm": 45,
+            "buriedMm": 0
+          },
+          "seated in the bus left1, head left": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 16,
+            "pulledMm": 45,
+            "buriedMm": 0
+          },
+          "seated in the bus left1, head right": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 16,
+            "pulledMm": 45,
+            "buriedMm": 0
+          },
+          "seated in the bus left1, sitHoldHat": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 53,
+            "pulledMm": 94,
+            "buriedMm": 9
+          },
           "idle": {
             "ok": true,
             "insideCm2": 2,
@@ -394,6 +450,62 @@
             "insideCm2": 20,
             "crumpledCm2": 41,
             "pulledMm": 83,
+            "buriedMm": 0
+          },
+          "seated rear": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 33,
+            "pulledMm": 57,
+            "buriedMm": 14
+          },
+          "seated rear, head left": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 34,
+            "pulledMm": 57,
+            "buriedMm": 14
+          },
+          "seated rear, head right": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 33,
+            "pulledMm": 57,
+            "buriedMm": 14
+          },
+          "seated rear, sitCheer": {
+            "ok": true,
+            "insideCm2": 9,
+            "crumpledCm2": 42,
+            "pulledMm": 83,
+            "buriedMm": 0
+          },
+          "seated in the bus left1": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 10,
+            "pulledMm": 57,
+            "buriedMm": 4
+          },
+          "seated in the bus left1, head left": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 10,
+            "pulledMm": 57,
+            "buriedMm": 4
+          },
+          "seated in the bus left1, head right": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 10,
+            "pulledMm": 57,
+            "buriedMm": 4
+          },
+          "seated in the bus left1, sitCheer": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 14,
+            "pulledMm": 82,
             "buriedMm": 0
           },
           "idle": {
@@ -1141,6 +1253,27 @@
             "pulledMm": 66,
             "buriedMm": 0
           },
+          "seated rearRight": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 5,
+            "pulledMm": 66,
+            "buriedMm": 0
+          },
+          "seated rearRight, head left": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 13,
+            "pulledMm": 66,
+            "buriedMm": 0
+          },
+          "seated rearRight, head right": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 5,
+            "pulledMm": 66,
+            "buriedMm": 0
+          },
           "seated in the bus left1": {
             "ok": true,
             "insideCm2": 4,
@@ -1338,6 +1471,27 @@
             "ok": true,
             "insideCm2": 1,
             "crumpledCm2": 6,
+            "pulledMm": 62,
+            "buriedMm": 0
+          },
+          "seated rearRight": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 8,
+            "pulledMm": 62,
+            "buriedMm": 0
+          },
+          "seated rearRight, head left": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 8,
+            "pulledMm": 62,
+            "buriedMm": 0
+          },
+          "seated rearRight, head right": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 8,
             "pulledMm": 62,
             "buriedMm": 0
           },
