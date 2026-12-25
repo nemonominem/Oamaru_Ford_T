@@ -162,7 +162,7 @@ export async function raceStart(makeWorld, player, seed, secs = 45, trains = fal
       tickMs.push(performance.now() - t0);
       inVehicle('insideVehicle', t, before);
       traffic.update(DT, t, 0, false, {
-        x: car.x, z: car.z, yaw: car.yaw, speedMps: car.speedMps, badDrivingIntensity: 0, hornJustFired: false,
+        x: car.x, z: car.z, yaw: car.yaw, speedMps: car.speedMps, vehicle: 'model-t', badDrivingIntensity: 0, hornJustFired: false,
         surface: car.currentSurface, trialMode: 'race', nightFactor: 0, lapCount: car.lapCount, crossings: railway.crossings,
       });
       let under = false;

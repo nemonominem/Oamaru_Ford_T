@@ -10,7 +10,7 @@ import type { VehicleState } from './types';
 
 export type ContactCarState = Pick<
   VehicleState,
-  'x' | 'z' | 'yaw' | 'vx' | 'vz' | 'yawRate' | 'speedMps' | 'impactStrength'
+  'vehicle' | 'x' | 'z' | 'yaw' | 'vx' | 'vz' | 'yawRate' | 'speedMps' | 'impactStrength'
 >;
 
 export interface TrafficContactHooks {
@@ -37,7 +37,7 @@ export function resolveTrafficContacts(
   hooks: TrafficContactHooks,
   only: 'all' | 'living' = 'all'
 ): void {
-  const pose = { x: state.x, z: state.z, yaw: state.yaw };
+  const pose = { x: state.x, z: state.z, yaw: state.yaw, vehicle: state.vehicle };
   const carSin = Math.sin(state.yaw);
   const carCos = Math.cos(state.yaw);
   for (let i = 0; i < obstacles.length; i++) {

@@ -51,6 +51,8 @@ export const DRAW_RULES = {
     { fromM: 125, outlineErrorM: 0.014 },
     { fromM: 200, outlineErrorM: 0.022 },
   ],
+  /** Whoever rides (TieredSkin.riding) counts as this many times as far: the sides and benches hide the half of them, and the chase camera is 6 m away. */
+  ridingCountsAs: 2,
   /** The shape that throws a TieredSkin's shadow at every distance: half a cell of the shadow map (render/shadowShape.ts). */
   skinShadowErrorM: 0.016,
   /** The same for the player's car and its driver, seen from close by. */
@@ -362,6 +364,8 @@ export function coarserRound(geo: THREE.BufferGeometry, maxErrorM: number): THRE
 export interface TieredSkin {
   mesh: THREE.SkinnedMesh;
   shapes: readonly THREE.BufferGeometry[];
+  /** In a vehicle at the moment. */
+  riding?: boolean;
 }
 
 /** The shapes of a skinned mesh for each distance, each with its simpler shadow: all on the same vertices, so they share weights, colours and buffers. */
@@ -537,14 +541,15 @@ export function createDistanceTiers(skins: readonly TieredSkin[] = [], solids: r
       camera.updateWorldMatrix(true, false);
       const e = camera.matrixWorld.elements;
       const zoom = Math.tan((camera.fov * Math.PI) / 360) / DRIVING_VIEW_TAN;
-      for (const { mesh, shapes } of skins) {
+      for (const { mesh, shapes, riding } of skins) {
         mesh.updateWorldMatrix(true, false);
         const m = mesh.matrixWorld.elements;
         const d = Math.hypot(m[12] - e[12], m[13] - e[13], m[14] - e[14]) * zoom;
+        const seenFrom = riding ? d * DRAW_RULES.ridingCountsAs : d;
         const now = shapes.indexOf(mesh.geometry);
         let tier = 0;
         DRAW_RULES.skinTiers.forEach((t, i) => {
-          if (!full && d >= t.fromM * (now > i ? 1 - DRAW_RULES.hysteresis : 1 + DRAW_RULES.hysteresis)) tier = i + 1;
+          if (!full && seenFrom >= t.fromM * (now > i ? 1 - DRAW_RULES.hysteresis : 1 + DRAW_RULES.hysteresis)) tier = i + 1;
         });
         mesh.geometry = shapes[picked?.(mesh) ? 0 : tier];
         const was = hiddenSkins.get(mesh);

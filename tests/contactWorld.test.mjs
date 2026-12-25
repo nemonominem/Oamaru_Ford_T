@@ -8,7 +8,8 @@ const { contactEngineFromUrl } = await import('../src/sim/contacts/loadContactWo
 const { tickCarAndContacts } = await import('../src/sim/contacts/contactWorld.ts');
 const { createInitialVehicleState, stepVehiclePhysics } = await import('../src/sim/physics.ts');
 const { TROOPERS_MEMORIAL } = await import('../src/sim/troopersMemorial.ts');
-const { MODEL_T_FOOTPRINT } = await import('../src/sim/carFootprint.ts');
+const { VEHICLE_SPECS } = await import('../src/sim/vehicles/vehicleSpecs.ts');
+const MODEL_T_FOOTPRINT = VEHICLE_SPECS['model-t'].footprint;
 await loadRapier();
 
 const run = (scene) => {

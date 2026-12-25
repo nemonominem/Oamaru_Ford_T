@@ -16,10 +16,10 @@
  * Its own chunk (loadRapier() is a dynamic import), fetched while the start screen shows; loadContactWorld.ts decides.
  */
 import type { Collider, ColliderDesc, RigidBody, World } from '@dimforge/rapier3d-compat';
-import { aabbFootprint, carPenetration, MODEL_T_FOOTPRINT, type BoxShape } from '../carFootprint';
+import { aabbFootprint, carPenetration, type BoxShape } from '../carFootprint';
+import { reachOf, VEHICLE_SPECS, type VehicleId } from '../vehicles/vehicleSpecs';
 import type { DynamicObstacle } from '../oamaruTraffic';
 import { getStandingPropColliders, type PropCollider } from '../propColliders';
-import { TRACTION_BRAKE_TABLE } from '../physics';
 import { getActiveWorldColliders, getRenderedGroundHeight, WORLD_EDGE } from '../terrain';
 import { isLivingActor, type TrafficContactHooks } from '../trafficContacts';
 import type { TrialMode, VehicleState } from '../types';
@@ -38,7 +38,7 @@ export async function loadRapier(): Promise<void> {
   R = lib;
 }
 
-/** Every number the crashes are tuned by. Weights are estimates; the car's own come from TRACTION_BRAKE_TABLE. */
+/** Every number the crashes are tuned by. Weights are estimates; the player's vehicle has its own in its row (vehicles/vehicleSpecs.ts). */
 export const CRASH = {
   /** Mudguards, spokes and timber bend rather than bounce. */
   restitution: 0.08,
@@ -48,7 +48,8 @@ export const CRASH = {
   /** What the car knocks away bounces a little and slides off the mudguards. */
   propRestitution: 0.25,
   noseFriction: 0.12,
-  massKg: { car: TRACTION_BRAKE_TABLE.massKg, dray: 1500, cask: 200 },
+  /** `car`: the other motor cars, taken as Fords. */
+  massKg: { car: VEHICLE_SPECS['model-t'].chassis.massKg, dray: 1500, cask: 200 },
   /** How a shoved vehicle comes to rest: tyres scrub sideways, roll and brake along (a parked car has its brake on), and stop the spin. */
   shove: { sideMps2: 6, alongMps2: 2.5, parkedAlongMps2: 4.5, yawRps2: 7 },
   /** How its driver brings it back to the line. */
@@ -157,8 +158,6 @@ export function createRapierWorld(): RapierContactWorld {
   const loose: LooseBody[] = [];
   const poses: LoosePropPose[] = [];
 
-  // --- The car ---
-  const carHalfLen = (MODEL_T_FOOTPRINT.front + MODEL_T_FOOTPRINT.rear) / 2;
   const planBody = (massKg: number, yawInertia: number) =>
     lib.RigidBodyDesc.dynamic()
       .setGravityScale(0)
@@ -171,31 +170,34 @@ export function createRapierWorld(): RapierContactWorld {
   const solid = (desc: ColliderDesc, friction: number, group: number) =>
     desc.setDensity(0).setFriction(friction).setRestitution(CRASH.restitution).setCollisionGroups(group);
 
-  const t = TRACTION_BRAKE_TABLE;
-  const carYawInertia = t.massKg * (t.wheelbase / 2) ** 2 * t.yawInertiaFactor;
-  const car = world.createRigidBody(planBody(CRASH.massKg.car, carYawInertia));
-  const carCollider = world.createCollider(
-    solid(lib.ColliderDesc.cuboid(MODEL_T_FOOTPRINT.halfWidth, BODY_HALF_H, carHalfLen), CRASH.bodyFriction, GROUPS.car)
-      .setTranslation(0, 0, (MODEL_T_FOOTPRINT.front - MODEL_T_FOOTPRINT.rear) / 2),
-    car
-  );
+  // --- The car ---
+  const buildCar = (vehicle: VehicleId) => {
+    const { chassis: c, footprint: plan } = VEHICLE_SPECS[vehicle];
+    const body = world.createRigidBody(planBody(c.massKg, c.massKg * (c.wheelbase / 2) ** 2 * c.yawInertiaFactor));
+    const hull = world.createCollider(
+      solid(lib.ColliderDesc.cuboid(plan.halfWidth, BODY_HALF_H, (plan.front + plan.rear) / 2), CRASH.bodyFriction, GROUPS.car)
+        .setTranslation(0, 0, (plan.front - plan.rear) / 2),
+      body
+    );
+    const nosePoints: number[] = [];
+    for (const [height, rake] of [[NOSE.low, 0], [NOSE.high, NOSE.rake]])
+      for (const end of [1, -1])
+        for (const side of [1, -1]) {
+          const y = height - BODY_LOW - BODY_HALF_H;
+          const reach = (end > 0 ? plan.front : plan.rear) - rake;
+          const wide = side * plan.halfWidth;
+          nosePoints.push(wide * NOSE.tip, y, end * reach, wide, y, end * (reach - NOSE.corner));
+        }
+    const nose = world.createCollider(
+      solid(lib.ColliderDesc.convexHull(new Float32Array(nosePoints))!, CRASH.noseFriction, GROUPS.carNose)
+        .setFrictionCombineRule(lib.CoefficientCombineRule.Min),
+      body
+    );
+    const hub = world.createCollider(solid(lib.ColliderDesc.cylinder(BODY_HALF_H, HUB_R), CRASH.wallFriction, GROUPS.carHub), body);
+    return { vehicle, body, hull, nose, hub };
+  };
+  let car = buildCar('model-t');
 
-  const nosePoints: number[] = [];
-  for (const [height, rake] of [[NOSE.low, 0], [NOSE.high, NOSE.rake]])
-    for (const end of [1, -1])
-      for (const side of [1, -1]) {
-        const y = height - BODY_LOW - BODY_HALF_H;
-        const reach = (end > 0 ? MODEL_T_FOOTPRINT.front : MODEL_T_FOOTPRINT.rear) - rake;
-        const wide = side * MODEL_T_FOOTPRINT.halfWidth;
-        nosePoints.push(wide * NOSE.tip, y, end * reach, wide, y, end * (reach - NOSE.corner));
-      }
-  const carNose = world.createCollider(
-    solid(lib.ColliderDesc.convexHull(new Float32Array(nosePoints))!, CRASH.noseFriction, GROUPS.carNose)
-      .setFrictionCombineRule(lib.CoefficientCombineRule.Min),
-    car
-  );
-
-  const carHub = world.createCollider(solid(lib.ColliderDesc.cylinder(BODY_HALF_H, HUB_R), CRASH.wallFriction, GROUPS.carHub), car);
   const midX = (WORLD_EDGE.minX + WORLD_EDGE.maxX) / 2;
   const midZ = (WORLD_EDGE.minZ + WORLD_EDGE.maxZ) / 2;
   const thick = 5;
@@ -242,12 +244,13 @@ export function createRapierWorld(): RapierContactWorld {
   /** The same walls and posts as buildFixed(), by the car's own footprint. */
   const depthInFixed: ContactWorld['depthInFixed'] = (at, mode) => {
     let deepest = 0;
+    const near = reachOf(VEHICLE_SPECS[at.vehicle].footprint) + 0.1;
     for (const b of getActiveWorldColliders(mode)) {
-      if (at.x < b.minX - 2.5 || at.x > b.maxX + 2.5 || at.z < b.minZ - 2.5 || at.z > b.maxZ + 2.5) continue;
+      if (at.x < b.minX - near || at.x > b.maxX + near || at.z < b.minZ - near || at.z > b.maxZ + near) continue;
       deepest = Math.max(deepest, carPenetration(at, aabbFootprint(b.minX, b.maxX, b.minZ, b.maxZ)).depth);
     }
     for (const p of getStandingPropColliders()) {
-      if (Math.abs(p.x - at.x) > 2.5 + p.radius || Math.abs(p.z - at.z) > 2.5 + p.radius || isLoosePlace(p)) continue;
+      if (Math.abs(p.x - at.x) > near + p.radius || Math.abs(p.z - at.z) > near + p.radius || isLoosePlace(p)) continue;
       deepest = Math.max(deepest, carPenetration(at, { kind: 'circle', x: p.x, z: p.z, r: p.radius }).depth);
     }
     return deepest;
@@ -388,15 +391,19 @@ export function createRapierWorld(): RapierContactWorld {
 
   const moveCar = (state: VehicleState, startYaw: number, dt: number, mode: TrialMode): StaticHit => {
     if (fixedMode !== mode || fixedPosts !== getStandingPropColliders()) buildFixed(mode);
+    if (car.vehicle !== state.vehicle) {
+      world.removeRigidBody(car.body); // its colliders go with it
+      car = buildCar(state.vehicle);
+    }
     world.timestep = dt;
     const planY = getRenderedGroundHeight(state.x, state.z) + BODY_LOW + BODY_HALF_H;
 
     const vx0 = state.vx;
     const vz0 = state.vz;
-    car.setTranslation({ x: state.x, y: planY, z: state.z }, true);
-    car.setRotation(yawQuat(startYaw), true);
-    car.setLinvel({ x: vx0, y: 0, z: vz0 }, true);
-    car.setAngvel({ x: 0, y: state.yawRate, z: 0 }, true);
+    car.body.setTranslation({ x: state.x, y: planY, z: state.z }, true);
+    car.body.setRotation(yawQuat(startYaw), true);
+    car.body.setLinvel({ x: vx0, y: 0, z: vz0 }, true);
+    car.body.setAngvel({ x: 0, y: state.yawRate, z: 0 }, true);
 
     // The harbour train comes and goes at the end of the list.
     for (const [i, v] of vehicles) if (i >= obstacles.length) dropVehicle(i, v);
@@ -433,9 +440,9 @@ export function createRapierWorld(): RapierContactWorld {
     world.step();
 
     // --- Read the car back ---
-    const p = car.translation();
-    const v1 = car.linvel();
-    const q = car.rotation();
+    const p = car.body.translation();
+    const v1 = car.body.linvel();
+    const q = car.body.rotation();
     // Nothing of the caller's has been written yet, so it can carry on without this world (tickCarAndContacts).
     if (![p.x, p.z, v1.x, v1.z, q.y, q.w].every(Number.isFinite)) throw new Error('Rapier lost the car');
     state.x = p.x;
@@ -443,7 +450,7 @@ export function createRapierWorld(): RapierContactWorld {
     state.yaw = startYaw + wrapPi(2 * Math.atan2(q.y, q.w) - startYaw);
     state.vx = v1.x;
     state.vz = v1.z;
-    state.yawRate = car.angvel().y;
+    state.yawRate = car.body.angvel().y;
     const blow = Math.hypot(v1.x - vx0, v1.z - vz0);
 
     // --- What it met ---
@@ -483,9 +490,9 @@ export function createRapierWorld(): RapierContactWorld {
         }
       }
     };
-    world.contactPairsWith(carCollider, meet(carCollider));
-    world.contactPairsWith(carNose, meet(carNose));
-    world.contactPairsWith(carHub, meet(carHub));
+    world.contactPairsWith(car.hull, meet(car.hull));
+    world.contactPairsWith(car.nose, meet(car.nose));
+    world.contactPairsWith(car.hub, meet(car.hub));
     if (blow > 0.35) state.impactStrength = Math.max(state.impactStrength, Math.min(1, Math.max(0.38, blow / 3.1)));
 
     // --- Read the vehicles back into their shoves ---

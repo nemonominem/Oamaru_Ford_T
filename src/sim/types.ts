@@ -1,4 +1,5 @@
 import type { HarbourPlungeState } from './harbourPlunge';
+import type { VehicleId } from './vehicles/vehicleSpecs';
 export type SurfaceType =
   | 'macadam'
   | 'cobbles'
@@ -109,6 +110,8 @@ export interface WheelTelemetry {
 }
 
 export interface VehicleState {
+  /** Its row in vehicles/vehicleSpecs.ts. */
+  vehicle: VehicleId;
   x: number;
   y: number;
   z: number;

@@ -1141,6 +1141,27 @@
             "pulledMm": 66,
             "buriedMm": 0
           },
+          "seated in the bus left1": {
+            "ok": true,
+            "insideCm2": 4,
+            "crumpledCm2": 1,
+            "pulledMm": 53,
+            "buriedMm": 0
+          },
+          "seated in the bus left1, head left": {
+            "ok": true,
+            "insideCm2": 4,
+            "crumpledCm2": 9,
+            "pulledMm": 53,
+            "buriedMm": 0
+          },
+          "seated in the bus left1, head right": {
+            "ok": true,
+            "insideCm2": 4,
+            "crumpledCm2": 1,
+            "pulledMm": 53,
+            "buriedMm": 0
+          },
           "idle": {
             "ok": true,
             "insideCm2": 27,
@@ -1318,6 +1339,27 @@
             "insideCm2": 1,
             "crumpledCm2": 6,
             "pulledMm": 62,
+            "buriedMm": 0
+          },
+          "seated in the bus left1": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 13,
+            "pulledMm": 44,
+            "buriedMm": 0
+          },
+          "seated in the bus left1, head left": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 13,
+            "pulledMm": 44,
+            "buriedMm": 0
+          },
+          "seated in the bus left1, head right": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 13,
+            "pulledMm": 44,
             "buriedMm": 0
           },
           "idle": {

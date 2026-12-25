@@ -33,7 +33,7 @@ test('the lying footprint covers the body from the feet along the head direction
 });
 
 test('a crate 2 m out in the push direction: he lands clear of it, not inside it (Gilles 19 Dec)', () => {
-  const car = { x: 0, z: 0, yaw: 0 };
+  const car = { x: 0, z: 0, yaw: 0, vehicle: 'model-t' };
   // Piper hit dead ahead of the car; crate where the old code put his body.
   const crate = { x: 0, z: 2.6, r: 0.68 };
   const isFree = (x, z, r) => Math.hypot(crate.x - x, crate.z - z) >= crate.r + r;
@@ -50,7 +50,7 @@ test('a crate 2 m out in the push direction: he lands clear of it, not inside it
 });
 
 test('the yaw lays the body along headA (pivot rotated about x by a negative angle lies along local -z)', () => {
-  const fall = chooseFallSpot({ x: 5, z: 5, yaw: 1 }, 5 + Math.sin(1) * 1.8, 5 + Math.cos(1) * 1.8, () => true);
+  const fall = chooseFallSpot({ x: 5, z: 5, yaw: 1, vehicle: 'model-t' }, 5 + Math.sin(1) * 1.8, 5 + Math.cos(1) * 1.8, () => true);
   // Local -z after a group yaw: (-sin yaw, -cos yaw) must equal the head direction.
   assert.ok(Math.abs(-Math.sin(fall.yaw) - Math.sin(fall.headA)) < 1e-9);
   assert.ok(Math.abs(-Math.cos(fall.yaw) - Math.cos(fall.headA)) < 1e-9);
@@ -58,7 +58,7 @@ test('the yaw lays the body along headA (pivot rotated about x by a negative ang
 });
 
 test('boxed in on every side: he falls where he stood instead of into a prop', () => {
-  const car = { x: 0, z: 0, yaw: 0 };
+  const car = { x: 0, z: 0, yaw: 0, vehicle: 'model-t' };
   const fall = chooseFallSpot(car, 0, 1.9, () => false);
   assert.equal(fall.inPlace, true);
   assert.equal(fall.x, 0);
@@ -72,7 +72,7 @@ test('every road crate, sawhorse, churn and barrow: hit from any side at 5-15 mp
     for (let k = 0; k < 8; k++) {
       // Car 2.2 m from the obstruction, the piper between them, hit towards the obstruction.
       const a = (k * Math.PI) / 4;
-      const car = { x: o.x - Math.sin(a) * 2.6, z: o.z - Math.cos(a) * 2.6, yaw: a };
+      const car = { x: o.x - Math.sin(a) * 2.6, z: o.z - Math.cos(a) * 2.6, yaw: a, vehicle: 'model-t' };
       const px = o.x - Math.sin(a) * 1.0;
       const pz = o.z - Math.cos(a) * 1.0;
       const fall = chooseFallSpot(car, px, pz, worldIsFree);
@@ -88,7 +88,7 @@ test('every road crate, sawhorse, churn and barrow: hit from any side at 5-15 mp
 });
 
 test('the recovery jump lands on a free spot 3 m from the car, turning away from a crate', () => {
-  const car = { x: 0, z: 0, yaw: 0 };
+  const car = { x: 0, z: 0, yaw: 0, vehicle: 'model-t' };
   const crate = { x: 0, z: 3, r: 0.68 };
   const isFree = (x, z, r) => Math.hypot(crate.x - x, crate.z - z) >= crate.r + r;
   const up = chooseRecoverySpot(car, 0, 1.9, isFree);

@@ -143,7 +143,7 @@ export function tickCarAndContacts(
   // not let it go. A race horse walking on behind a car that stood at the memorial used to press it half a metre into the stone.
   if (state.x === x && state.z === z) return;
   const pressed = world.depthInFixed(state, mode);
-  if (pressed > 0 && pressed > world.depthInFixed({ x, z, yaw: state.yaw }, mode)) {
+  if (pressed > 0 && pressed > world.depthInFixed({ x, z, yaw: state.yaw, vehicle: state.vehicle }, mode)) {
     state.x = x;
     state.z = z;
   }

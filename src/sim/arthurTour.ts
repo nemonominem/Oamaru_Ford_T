@@ -8,7 +8,6 @@ import {
 import { getTourSpeechBridgeStatus } from './audio';
 import { islandSpeedCap, laneKeepOut } from './roadIslands';
 import { ModelTInstrumentKey } from './modelTGeometry';
-import { MODEL_T_HULL_CIRCLES } from './physics';
 import { ArthurTourHudState, ArthurTourPhase, VehicleControls, VehicleState } from './types';
 
 // ---------------------------------------------------------------------------
@@ -303,6 +302,15 @@ export interface TourTrafficPlan {
 }
 
 export const TOUR_BASE_LANE_OFFSET = -1.6; // Left-hand (NZ) driving lane inside the circuit
+/**
+ * The lesson is always in the Ford. These are his allowance for it, its body (vehicles/vehicleSpecs.ts) and some room; three
+ * circles along it stand for the body when he looks ahead.
+ */
+const TOUR_HULL_CIRCLES: readonly { zOffset: number; radius: number }[] = [
+  { zOffset: 0.84, radius: 0.86 },
+  { zOffset: 0.0, radius: 0.88 },
+  { zOffset: -0.82, radius: 0.86 },
+];
 const TOUR_CAR_HALF_WIDTH = 0.95;
 const TOUR_SIDE_MARGIN = 0.6;
 const TOUR_SIDE_MARGIN_MOVING = 1.2;
@@ -338,8 +346,8 @@ function predictTourContact(
     const c = sampleCircuitLoop(carDist + carSpeedMps * t, carLane);
     const ox = obs.x + vx * t;
     const oz = obs.z + vz * t;
-    for (let h = 0; h < MODEL_T_HULL_CIRCLES.length; h++) {
-      const hc = MODEL_T_HULL_CIRCLES[h];
+    for (let h = 0; h < TOUR_HULL_CIRCLES.length; h++) {
+      const hc = TOUR_HULL_CIRCLES[h];
       const hx = c.x + c.fx * hc.zOffset;
       const hz = c.z + c.fz * hc.zOffset;
       const reach = obs.radius + hc.radius + TOUR_TTC_MARGIN;

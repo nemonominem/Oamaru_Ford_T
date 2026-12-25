@@ -129,7 +129,7 @@ test('in the traffic they walk, stop and walk again inside their patches, and st
   const run = (sec, car, each) => {
     for (let i = 0; i < sec * 60; i++) {
       traffic.beginFrame();
-      traffic.update(1 / 60, i / 60, 2, false, { z: 60, x: 0, yaw: 0, speedMps: 0, badDrivingIntensity: 0, hornJustFired: false, surface: 'macadam', trialMode: 'pre-race', nightFactor: 0, lapCount: 0, ...car });
+      traffic.update(1 / 60, i / 60, 2, false, { z: 60, x: 0, yaw: 0, speedMps: 0, vehicle: 'model-t', badDrivingIntensity: 0, hornJustFired: false, surface: 'macadam', trialMode: 'pre-race', nightFactor: 0, lapCount: 0, ...car });
       each(traffic.getDogReport());
     }
   };
