@@ -6,9 +6,9 @@ This guide defines the personalities, historical grounding, comedic voices, acce
 
 ---
 
-## 0. The Company: Drivers, Friends & Dogs (`src/sim/roster.ts`, `U-072`, `U-075`, `U-078`)
+## 0. The Company: Drivers, Friends & Dogs (`src/sim/roster.ts`, `U-072`, `U-075`, `U-079`)
 
-One row each in `COMPANY`. Whoever drives is the player and silent. Gilles and Amanda are always together (`U-078`); the dogs wait in the street and come along when picked up. Lines call the driver `{driver}`, never by a fixed name, because it may be somebody else. One pool of lines for each event, short, first person, no place names. At least 9 s between remarks on events and 42 s between idle ones; a fare's line goes first.
+One row each in `COMPANY`. Whoever drives is the player and silent. Gilles and Amanda are always together (`U-079`); the dogs wait in the street and come along when picked up. Lines call the driver `{driver}`, never by a fixed name, because it may be somebody else. One pool of lines for each event, short, first person, no place names. At least 9 s between remarks on events and 42 s between idle ones; a fare's line goes first.
 
 ### Gilles (`driver-gilles-1914`)
 - **Personality & Humour**: Observant and courteous, with a taste for understatement. Notices the stone, the light and the map while the car goes sideways.

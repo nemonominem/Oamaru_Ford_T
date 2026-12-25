@@ -71,7 +71,7 @@ const EWE = { id: 'sheep', kind: 'sheep' };
 const party = (more) => ({ driver: 'gilles', lesson: false, fare: null, boarded: [], dogInFront: false, ...more });
 const seated = (vehicle, more) => assignSeats(VEHICLE_SEATS[vehicle], claims(party(more)));
 
-test('U-078 everybody is in exactly one place, and the driver\'s partner is always aboard', () => {
+test('U-079 everybody is in exactly one place, and the driver\'s partner is always aboard', () => {
   for (const mode of ['pre-race', 'race']) {
     for (const boarded of [[], ['bibi'], DOGS]) {
       for (const [driver, partner] of [['gilles', 'amanda'], ['amanda', 'gilles']]) {
@@ -86,7 +86,7 @@ test('U-078 everybody is in exactly one place, and the driver\'s partner is alwa
   assert.deepEqual(partyOf('teddy'), ['teddy']);
 });
 
-test('U-078 in every vehicle a pair shares a row and dogs ride behind, whoever drives and whoever else is in', () => {
+test('U-079 in every vehicle a pair shares a row and dogs ride behind, whoever drives and whoever else is in', () => {
   const PAIR = ['gilles', 'amanda'];
   for (const [vehicle, seats] of Object.entries(VEHICLE_SEATS)) {
     const rowOf = (id) => seats.find((s) => s.id === id)?.row;
@@ -112,7 +112,7 @@ test('U-078 in every vehicle a pair shares a row and dogs ride behind, whoever d
   }
 });
 
-test('U-078 who gets which seat of the Ford', () => {
+test('U-079 who gets which seat of the Ford', () => {
   const at = (more) => seated('model-t', more);
   assert.deepEqual(at({}), { amanda: 'front' });
   assert.deepEqual(at({ boarded: DOGS }), { amanda: 'front', bibi: 'rear', teddy: 'rearRight' });
@@ -126,7 +126,7 @@ test('U-078 who gets which seat of the Ford', () => {
   assert.equal(assignSeats([], claims(party({ fare: LADY }))), null);
 });
 
-test('U-078 on foot the two walk abreast with the dogs, turn at the ends and never jump', () => {
+test('U-079 on foot the two walk abreast with the dogs, turn at the ends and never jump', () => {
   for (const { ids, abreastM, walk } of PAIRS) {
     const at = (t) => ids.map((_, i) => walkAt(walk, t, i * abreastM));
     const DT = 1 / 60;
