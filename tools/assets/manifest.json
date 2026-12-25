@@ -145,7 +145,7 @@
       "output": "public/models/passenger-lady-1914.glb",
       "triangles": 10676,
       "bytes": 526292,
-      "sha256": "c18a702be5656e995c2e85ed1abacbc259defb7a7d8aab4f1bf8230b9e5cde8d",
+      "sha256": "3b769d27bcc2484d28d8ac862ed62fd43dab63920c255dd3db0bfc02a9754851",
       "boundsMin": [
         -0.25,
         -0.0001,
@@ -622,8 +622,8 @@
       "spec": "tools/assets/specs/passenger-amanda-1914.json",
       "output": "public/models/passenger-amanda-1914.glb",
       "triangles": 11652,
-      "bytes": 1447508,
-      "sha256": "57890bc948193a1516e2479f7390bc8dbabe4fdcfbbd909081b487d22e8fb126",
+      "bytes": 1457092,
+      "sha256": "f5277df917281b01c5d0d4fc1071d093ccc76289acbe51c2bd780b15042e3533",
       "boundsMin": [
         -0.2977,
         -0.0,

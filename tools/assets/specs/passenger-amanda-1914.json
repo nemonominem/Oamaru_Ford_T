@@ -41,7 +41,8 @@
         0.045
       ],
       "sitsForward": 0.06,
-      "sleeveRadius": 0.07
+      "sleeveRadius": 0.07,
+      "tipShare": 0.8
     },
     "lapArms": {
       "upperarm": [
