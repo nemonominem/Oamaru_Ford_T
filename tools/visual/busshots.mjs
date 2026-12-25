@@ -29,7 +29,7 @@ for (const vehicle of (process.env.VEHICLES ?? 'model-t,searle-bus').split(','))
         st.mode = { ...st.mode, trialMode: 'pre-race', startShieldOpen: false, hasStartedOnce: true, racePhase: 'idle' };
         Object.assign(st.view, view);
         await q.loadScenario(st);
-        q.stepSim(5, 1 / 60);
+        q.stepSim(90, 1 / 60); // the car is let down onto its springs before the picture
       },
       { car, view }
     );

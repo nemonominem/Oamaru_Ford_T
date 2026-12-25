@@ -831,11 +831,23 @@ export function stepVehiclePhysics(
   }
 
   // 9. Suspension Heave, Pitch & Roll (never sink wheels below road ribbon or jump violently at kerb transitions)
+  const frontH = 0.5 * (cornerHeights[0] + cornerHeights[1]);
+  const rearH = 0.5 * (cornerHeights[2] + cornerHeights[3]);
+  const leftH = 0.5 * (cornerHeights[0] + cornerHeights[2]);
+  const rightH = 0.5 * (cornerHeights[1] + cornerHeights[3]);
+
+  const terrainPitch = clamp(Math.atan2(rearH - frontH, wheelbase), -0.30, 0.30);
+  // + roll lifts the left side, so it is the left side's ground less the right's.
+  const terrainRoll = clamp(Math.atan2(leftH - rightH, chassis.halfTrack * 2), -0.26, 0.26);
+
   const postSample = getTerrainSample(state.x, state.z);
   const maxCornerH = Math.max(cornerHeights[0], cornerHeights[1], cornerHeights[2], cornerHeights[3]);
   const surfaceLift = postSample.surface === 'grass' || postSample.surface === 'water' ? 0.015 : 0.036;
   const targetY = Math.max(avgTerrainH, postSample.height - 0.015, maxCornerH - 0.105) + surfaceLift;
-  const ySpring = (targetY - state.y) * 90 - state.vy * 18;
+  // The damper works between body and road, so it is measured against the road's own rise under the moving car. Measured
+  // against a level it kept the car 0.2 s behind every hill: sunk in the road going up, hanging over it going down (U-077).
+  const roadRise = -Math.tan(terrainPitch) * forwardVel;
+  const ySpring = (targetY - state.y) * 90 - (state.vy - roadRise) * 18;
   state.vy += ySpring * dt;
   state.y += state.vy * dt;
   const floorGuardY = Math.max(targetY - 0.06, postSample.height + surfaceLift - 0.03, maxCornerH - 0.11);
@@ -843,14 +855,6 @@ export function stepVehiclePhysics(
     state.y = floorGuardY;
     state.vy = Math.max(0, state.vy);
   }
-
-  const frontH = 0.5 * (cornerHeights[0] + cornerHeights[1]);
-  const rearH = 0.5 * (cornerHeights[2] + cornerHeights[3]);
-  const leftH = 0.5 * (cornerHeights[0] + cornerHeights[2]);
-  const rightH = 0.5 * (cornerHeights[1] + cornerHeights[3]);
-
-  const terrainPitch = clamp(Math.atan2(rearH - frontH, wheelbase), -0.30, 0.30);
-  const terrainRoll = clamp(Math.atan2(rightH - leftH, chassis.halfTrack * 2), -0.26, 0.26);
 
   const accelPitch = clamp(-(netLongitudinal / massKg) * 0.012, -0.06, 0.06);
   const cornerRoll = clamp(state.yawRate * forwardVel * 0.016, -0.09, 0.09);
