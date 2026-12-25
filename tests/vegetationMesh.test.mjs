@@ -70,7 +70,8 @@ test('the season is right at once, after a night and after a jump of the calenda
   veg.update(45, sunAt(45, 13), 1, null);
   assert.ok(showsLeaf());
   const summer = veg.stats();
-  assert.ok(summer.patchesDrawn > 200 && summer.darkness === v.SHADE.darkness);
+  assert.ok(summer.patchesDrawn >= summer.plants, `${summer.patchesDrawn} patches for ${summer.plants} plants`);
+  assert.equal(summer.darkness, v.SHADE.darkness);
   veg.update(173, { x: 0, y: -1, z: 0 }, 1, null); // midnight: no shade, but the leaves are off
   assert.ok(!showsLeaf());
   assert.equal(veg.stats().patchesDrawn, 0);
