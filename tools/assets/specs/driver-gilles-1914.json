@@ -28,6 +28,7 @@
     "height": 1.78,
     "targetTriangles": 9400,
     "skirt": true,
+    "seated": "coat",
     "stride": 0.65,
     "driver": {
       "gripBarRadius": 0.0155,

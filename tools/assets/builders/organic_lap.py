@@ -9,22 +9,21 @@ columns that follow the leg:
             rounded edge and hem that turn under to the trousers, so there is no open edge anywhere, and shallow folds.
   tail      the coat from the waist down to the seat, round his back
 
-Everything is built in the rest pose (standing; a thigh's front is up when he sits) and hangs on the same bones as the rest of him. One
-mesh carries both men: the shape key "seated" draws the standing skirt and thighs together into one point, and the basis does that with
-these. The game keeps the faces that have an area in the shape it wants (src/sim/seatedShape.ts).
+Everything is built in the rest pose (standing; a thigh's front is up when he sits) and hangs on the same bones as the rest of him;
+organic_swap.py puts it in the mesh beside the lower body that stands.
 """
 
 from __future__ import annotations
 
 import math
 
-import bmesh
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 from . import rig
 from .organic_arms import _smooth
+from .organic_swap import SeatedPart
 
 WAIST = 0.02  # the cut, above the hip joint, metres
 SHIN = 0.19  # the other cut, below the knee joint
@@ -217,77 +216,17 @@ def add_seated(obj, J, h: float, cloth: dict[int, bool], arms: set[int], light: 
     tones = {kind: float(np.median(list(_tones(obj, light, cloth, kind)))) for kind in (True, False)}
     coat_patch, leg_patch = _patch(light, tones[True], 0.13), _patch(light, tones[False], 0.07)
 
-    top, bottom = J["hip_L"][1] + WAIST, J["knee_L"][1] - SHIN
-    bm = bmesh.new()
-    bm.from_mesh(obj.data)
-    bm.verts.ensure_lookup_table()
-    arm_layer = bm.verts.layers.int.new("arm")
-    for i in arms:
-        bm.verts[i][arm_layer] = 1
-    for y in (top, bottom):
-        faces = [f for f in bm.faces if not any(v[arm_layer] for v in f.verts)]
-        geom = list({v for f in faces for v in f.verts}) + list({e for f in faces for e in f.edges}) + faces
-        bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-6, plane_co=rig.g2b(Vector((0, y, 0))), plane_no=rig.g2b(Vector((0, 1, 0))))
-    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
-    standing = set()
-    for f in bm.faces:
-        y = rig.b2g(f.calc_center_median()).y
-        if bottom < y < top and not any(v[arm_layer] for v in f.verts):
-            standing.add(f)
-    bmesh.ops.split_edges(bm, edges=[e for e in bm.edges if len({f in standing for f in e.link_faces}) == 2])
-    bm.verts.index_update()
-    gone = {v.index for f in standing for v in f.verts}
-    uv = bm.loops.layers.uv.active
-    old = len(bm.verts)
-    material = 0
-    made: list[tuple[Vector, bool, bool]] = []
+    part = SeatedPart(obj, arms, J["hip_L"][1] + WAIST, J["knee_L"][1] - SHIN)
 
-    def sheet(grid, patch, is_coat, on_hips, closed, flip):
-        rows, cols = len(grid), len(grid[0])
-        verts = []
-        for row in grid:
-            verts.append([bm.verts.new(rig.g2b(p)) for p in row])
-            made.extend((p, is_coat, on_hips) for p in row)
-        u0, v0, size = patch
-        spans = cols if closed else cols - 1
-        ys = [row[0].y for row in grid]
-        down = [(max(ys) - y) / (max(ys) - min(ys)) for y in ys]
-        for i in range(rows - 1):
-            for j in range(spans):
-                corners = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
-                if flip:
-                    corners.reverse()
-                for tri in ((0, 1, 2), (0, 2, 3)):
-                    f = bm.faces.new([verts[corners[c][0]][corners[c][1] % cols] for c in tri])
-                    f.smooth, f.material_index = True, material
-                    for loop, c in zip(f.loops, tri):
-                        loop[uv].uv = (u0 + size * corners[c][1] / spans, v0 + size * down[corners[c][0]])
+    def on(patch):
+        u, v, size = patch
+        return lambda across, down: (u + size * across, v + size * down)
 
     for leg in legs:
-        sheet(_legs(leg), leg_patch, False, False, True, leg.out < 0)
-        sheet(_panel(leg), coat_patch, True, False, False, leg.out < 0)
-    sheet(_tail(obj, body_tree, J), coat_patch, True, True, False, False)
-    bm.normal_update()
-    count = len(standing), len(bm.faces)
-    bm.verts.layers.int.remove(arm_layer)
-    bm.to_mesh(obj.data)
-    bm.free()
-    obj.data.update()
-
-    for n, (p, is_coat, on_hips) in enumerate(made):
-        for name, w in weigh(p, is_coat, on_hips).items():
-            if w > 1e-4:
-                (obj.vertex_groups.get(name) or obj.vertex_groups.new(name=name)).add([old + n], w, "REPLACE")
-    point = rig.g2b(Vector((0, J["hip_L"][1], 0)))
-    obj.shape_key_add(name="Basis")
-    seated = obj.shape_key_add(name="seated")
-    basis = obj.data.shape_keys.key_blocks["Basis"]
-    for i in gone:
-        seated.data[i].co = point
-    for n in range(len(made)):
-        basis.data[old + n].co = point
-        obj.data.vertices[old + n].co = point
-    print(f"lap: {count[0]} standing faces give way to {count[1]} in all, {len(made)} new vertices; coat patch {coat_patch[2]:.3f}, trousers {leg_patch[2]:.3f}")
+        part.sheet(_legs(leg), on(leg_patch), True, leg.out < 0, (False, False))
+        part.sheet(_panel(leg), on(coat_patch), False, leg.out < 0, (True, False))
+    part.sheet(_tail(obj, body_tree, J), on(coat_patch), False, False, (True, True))
+    print("lap:", part.finish(weigh, Vector((0, J["hip_L"][1], 0))))
 
 
 def _tones(obj, light, cloth, kind):

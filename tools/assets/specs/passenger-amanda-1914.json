@@ -21,15 +21,47 @@
   },
   "source": {
     "path": "tools/assets/sources/passenger-amanda-1914/source.glb",
-    "sha256": "28cec0311b35fd2906b4fddf226a4d6187599c677c54da644857affe7fab6fa8"
+    "sha256": "d25667c3c60c327e0a7088abeffb315c39a090ae52cedea978cd0cfe75655b3e"
   },
   "organic": {
     "kind": "human",
     "height": 1.62,
-    "targetTriangles": 9000,
+    "targetTriangles": 9200,
     "skirt": true,
+    "seated": "skirt",
     "stride": 0.45,
-    "passenger": true
+    "passenger": true,
+    "driver": {
+      "gripBarRadius": 0.0155,
+      "inCarScale": 0.9,
+      "gripLean": 25,
+      "armLength": 0.338,
+      "eyes": [
+        0.925,
+        0.045
+      ],
+      "sitsForward": 0.06,
+      "sleeveRadius": 0.07,
+      "tipShare": 0.8,
+      "sitsHigher": 0.05,
+      "elbowRoom": 0.05
+    },
+    "lapArms": {
+      "upperarm": [
+        12,
+        4
+      ],
+      "forearm": [
+        94,
+        22
+      ],
+      "roll": -80,
+      "hand": 0
+    },
+    "seatedFit": {
+      "cover": 0.031
+    },
+    "armsOut": 9
   },
   "texture": true,
   "vertexColors": true,
@@ -46,17 +78,22 @@
     "groundAtOrigin": true
   },
   "budget": {
-    "maxTriangles": 9000,
-    "maxBytes": 900000,
-    "lod": "single level: always within ~3 m of a camera"
+    "maxTriangles": 11700,
+    "maxBytes": 1450000,
+    "lod": "single level: always within ~3 m of a camera; holds a standing and a seated skirt, drawn one at a time"
   },
   "figureCheck": {
-    "known": [
+    "replaced": [
       {
-        "poses": [
-          "seated"
+        "part": "skirt, seat and stockings of the seated shape",
+        "bones": [
+          "hips",
+          "seat_",
+          "thigh_",
+          "knee_",
+          "shin_"
         ],
-        "why": "C-163: the standing skirt is bent over the knees and tears"
+        "why": "U-076: modelled for sitting in builders/organic_skirt.py, because the standing skirt folds into shards at hip and knee"
       }
     ]
   }

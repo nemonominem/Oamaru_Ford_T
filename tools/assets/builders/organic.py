@@ -32,7 +32,7 @@ from pathlib import Path
 import bpy
 from mathutils import Matrix, Quaternion, Vector
 
-from . import figure_stamp, organic_arms, organic_coat, rig
+from . import figure_stamp, organic_arms, organic_coat, organic_skirt, rig
 from .figure import add_clips, joints
 
 REPO = Path(__file__).resolve().parents[3]
@@ -409,6 +409,8 @@ def build(spec: dict):
     # and one animation state can drive either. Without it the skeleton is measured on the final mesh, as before.
     rig_tris = o.get("rigTriangles")
     marks = organic_arms.landmarks(spec) if o.get("driver") else None
+    sleeve_radius = o.get("driver", {}).get("sleeveRadius", organic_arms.SLEEVE_RADIUS)
+    seated = o.get("seated")  # "coat" or "skirt": a second lower body, modelled for sitting
     obj = prepare(spec, h, rig_tris, marks)
 
     # Skeleton: figure.py's bones, arms along the measured A-pose.
@@ -417,7 +419,7 @@ def build(spec: dict):
     for s in ("L", "R"):
         if marks:
             sh, el = organic_arms.place_joints(obj, Vector(J[f"shoulder_{s}"]), marks[s])
-            el = organic_arms.lengthen(obj, sh, el, marks[s], h, o["driver"]["armLength"] * h)
+            el = organic_arms.lengthen(obj, sh, el, marks[s], h, o["driver"]["armLength"] * h, sleeve_radius)
             A[f"shoulder_{s}"], wr = tuple(sh), marks[s]["wrist"]
         else:
             wr, el = _measure_arm(obj, J, s, h)
@@ -448,8 +450,8 @@ def build(spec: dict):
         ]
         bones += [
             (f"thigh_{s}", "hips", J[f"hip_{s}"], J[f"knee_{s}"]),
-            *([(f"seat_{s}", "hips", J[f"hip_{s}"], J[f"knee_{s}"])] if marks else []),
-            *([(f"knee_{s}", f"thigh_{s}", J[f"knee_{s}"], J[f"ankle_{s}"])] if marks else []),
+            *([(f"seat_{s}", "hips", J[f"hip_{s}"], J[f"knee_{s}"])] if seated else []),
+            *([(f"knee_{s}", f"thigh_{s}", J[f"knee_{s}"], J[f"ankle_{s}"])] if seated else []),
             (f"shin_{s}", f"thigh_{s}", J[f"knee_{s}"], J[f"ankle_{s}"]),
             (f"foot_{s}", f"shin_{s}", J[f"ankle_{s}"], J[f"toe_{s}"]),
         ]
@@ -463,7 +465,7 @@ def build(spec: dict):
         _skirt_weights(obj, arm, J, h)
     if marks:
         for s in ("L", "R"):
-            organic_arms.weigh(obj, s, Vector(A[f"shoulder_{s}"]), Vector(A[f"elbow_{s}"]), marks[s], h)
+            organic_arms.weigh(obj, s, Vector(A[f"shoulder_{s}"]), Vector(A[f"elbow_{s}"]), marks[s], h, sleeve_radius)
         organic_arms.straighten_trunk(obj, J, h)
         for bone in arm.data.bones:
             bone.use_deform = not bone.name.startswith("grip")
@@ -495,19 +497,22 @@ def build(spec: dict):
 
     if o.get("driver", {}).get("pressBack"):
         _press_back(obj, h, o["driver"]["pressBack"])
-    if marks:
-        organic_coat.dress(obj, J, h)
+    if seated:
+        {"coat": organic_coat, "skirt": organic_skirt}[seated].dress(obj, J, h, **o.get("seatedFit", {}))
     finish(obj, spec)
     if marks:
         d = o["driver"]
         hands = {s: organic_arms.turned(marks[s], Vector(A[f"shoulder_{s}"]), lowered[s]) for s in ("L", "R")}
-        grip = organic_arms.close_hands(arm, obj, hands, d["gripBarRadius"] / d["inCarScale"], math.radians(d["gripLean"]))
+        grip = organic_arms.close_hands(arm, obj, hands, d["gripBarRadius"] / d["inCarScale"], math.radians(d["gripLean"]), d.get("tipShare", 0.0))
         # Read by src/sim/driverRig.ts: this head has its true size, and its eyes are part of the picture.
         head = Vector(J["head"])
         arm["headScale"] = 1.0
+        for note in ("sitsForward", "sitsHigher", "elbowRoom"):  # where a shorter driver sits, how near the door the elbow comes; metres
+            if d.get(note):
+                arm[note] = d[note]
         arm["eyesFromHead"] = [0.0, d["eyes"][0] * h - head.y, d["eyes"][1] * h - head.z]
         rig.add_clip(arm, "grip", [(0, grip, (0, 0, 0)), (1, grip, (0, 0, 0))], "root")
 
     add_clips(arm, sy, stride=o.get("stride", 1.0), passenger=bool(o.get("passenger", False)),
-              gestures=tuple(o.get("gestures", ())), lap=o.get("lapArms"))
+              gestures=tuple(o.get("gestures", ())), lap=o.get("lapArms"), hat=o.get("hatHand"), arms_out=o.get("armsOut", 0.0))
     return [arm, obj]
