@@ -8,6 +8,7 @@
  * Gaits advance by distance, so planted hooves stay put: the model's own walk, and a gallop computed here from the
  * table GALLOP on the model's skeleton. Until the GLB has loaded, or if it cannot, the hand-built sheep stands in.
  */
+import { RACE_CLOTHS, raceCloth } from './raceCloth';
 import * as THREE from 'three';
 import { loadModel, type LoadedModel } from './assetModels';
 import type { ArticulatedAnimalRig } from './characterModels';
@@ -194,99 +195,6 @@ export function ramHorns(): THREE.BufferGeometry {
   return geo;
 }
 
-/** The race cloth, standing: from z0 to z1 along the back and `angle` down each side of the line through the body at y. */
-const CLOTH = { z0: -0.13, z1: 0.1, y: 0.49, angle: 1.95, liftM: 0.012, along: 8, around: 26 };
-/** The number plate on each side, in cells of the cloth: from the middle of the back outwards, and along it. */
-const PLATE = { fromMid: 4, toMid: 11, fromAlong: 2, toAlong: 6 };
-
-/**
- * A cloth laid over the back, moving with the body: a net of points found by looking outwards from inside the body,
- * smoothed over the folds of the fleece and lifted off it. The same net gives the cloth and, on each side, the plate.
- */
-export function raceCloth(body: THREE.BufferGeometry): { cloth: THREE.BufferGeometry; plate: THREE.BufferGeometry } {
-  const { z0, z1, y, angle, liftM, along, around } = CLOTH;
-  const pos = body.getAttribute('position');
-  const index = body.index!;
-  const near: THREE.Triangle[] = [];
-  const corners = new Set<number>();
-  for (let i = 0; i < index.count; i += 3) {
-    const f = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
-    const zs = f.map((v) => pos.getZ(v));
-    if (Math.max(...zs) < z0 || Math.min(...zs) > z1) continue;
-    near.push(new THREE.Triangle(...(f.map((v) => new THREE.Vector3().fromBufferAttribute(pos, v)) as [THREE.Vector3, THREE.Vector3, THREE.Vector3])));
-    f.forEach((v) => corners.add(v));
-  }
-  const cols = around + 1;
-  const ray = new THREE.Ray();
-  const hit = new THREE.Vector3();
-  let out: number[] = [];
-  const turn = (c: number) => ((c / around) * 2 - 1) * angle;
-  for (let a = 0; a <= along; a++) {
-    for (let c = 0; c < cols; c++) {
-      ray.origin.set(0, y, THREE.MathUtils.lerp(z0, z1, a / along));
-      ray.direction.set(Math.sin(turn(c)), Math.cos(turn(c)), 0);
-      let far = 0;
-      for (const t of near) if (ray.intersectTriangle(t.a, t.b, t.c, false, hit)) far = Math.max(far, hit.distanceTo(ray.origin));
-      out.push(far);
-    }
-  }
-  const around3 = (list: number[], pick: (near: number[]) => number) =>
-    list.map((_, i) => {
-      const a = Math.floor(i / cols);
-      const c = i % cols;
-      const seen: number[] = [];
-      for (let da = -1; da <= 1; da++) for (let dc = -1; dc <= 1; dc++) {
-        if (a + da >= 0 && a + da <= along && c + dc >= 0 && c + dc < cols) seen.push(list[(a + da) * cols + c + dc]);
-      }
-      return pick(seen);
-    });
-  const mean = (l: number[]) => l.reduce((p, q) => p + q, 0) / l.length;
-  // It lies on the ridges of the fleece, not in its folds.
-  out = around3(around3(around3(out, (l) => Math.max(...l)), mean), mean);
-  const positions: number[] = [];
-  const joints: number[] = [];
-  const weights: number[] = [];
-  const v = new THREE.Vector3();
-  const other = new THREE.Vector3();
-  out.forEach((far, i) => {
-    const c = i % cols;
-    v.set(Math.sin(turn(c)) * (far + liftM), y + Math.cos(turn(c)) * (far + liftM), THREE.MathUtils.lerp(z0, z1, Math.floor(i / cols) / along));
-    positions.push(v.x, v.y, v.z);
-    let best = -1;
-    let bestM = Infinity;
-    for (const k of corners) {
-      const d = other.fromBufferAttribute(pos, k).distanceToSquared(v);
-      if (d < bestM) [best, bestM] = [k, d];
-    }
-    for (let k = 0; k < 4; k++) {
-      joints.push(body.getAttribute('skinIndex').getComponent(best, k));
-      weights.push(body.getAttribute('skinWeight').getComponent(best, k));
-    }
-  });
-  const net = (lift: number, wanted: (a: number, fromMid: number) => boolean) => {
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(joints, 4));
-    geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(weights, 4));
-    const faces: number[] = [];
-    for (let a = 0; a < along; a++) for (let c = 0; c < around; c++) {
-      if (!wanted(a, c < around / 2 ? around / 2 - 1 - c : c - around / 2)) continue;
-      const i = a * cols + c;
-      faces.push(i, i + cols, i + 1, i + 1, i + cols, i + cols + 1);
-    }
-    geo.setIndex(faces);
-    geo.computeVertexNormals();
-    const p = geo.getAttribute('position');
-    const n = geo.getAttribute('normal');
-    if (lift) for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + n.getX(i) * lift, p.getY(i) + n.getY(i) * lift, p.getZ(i) + n.getZ(i) * lift);
-    return geo;
-  };
-  return {
-    cloth: net(0, () => true),
-    plate: net(0.006, (a, m) => a >= PLATE.fromAlong && a < PLATE.toAlong && m >= PLATE.fromMid && m < PLATE.toMid),
-  };
-}
-
 // ---------------------------------------------------------------------------
 // The gallop
 // ---------------------------------------------------------------------------
@@ -438,7 +346,7 @@ export function* prepareSheepModel(loaded: LoadedModel): Steps<SheepModel> {
   yield;
   const gallop = gallopClip(loaded.scene);
   yield;
-  const race = raceCloth(shapes[0]);
+  const race = raceCloth(shapes[0], RACE_CLOTHS.ewe);
   const horns = ramHorns();
   const head = skin.skeleton.bones.findIndex((b) => b.name === 'head');
   // The horns hang on the head bone, so they are kept in its frame.
