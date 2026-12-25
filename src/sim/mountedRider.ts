@@ -20,6 +20,9 @@ export function putRiderOn(vehicle: THREE.Group, id: RiderId, controls: RiderCon
   const { person, rider } = people.rider(id, controls);
   person.group.position.set(...rider.seat);
   vehicle.add(person.group);
+  // First among the vehicle's parts, so that an ordinary part casts the next shadow after his. three.js picks the shadow program for the
+  // first unskinned thing after a skinned one: if that happens to be two-sided (a flag, a lamp), it compiles one more program.
+  vehicle.children.unshift(vehicle.children.pop()!);
   return {
     person,
     ride: ({ wheel = 0, crank = 0, ...now }, watcherM) => {

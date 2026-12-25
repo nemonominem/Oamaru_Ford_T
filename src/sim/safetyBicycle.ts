@@ -106,7 +106,7 @@ export function createBicycleWorkshop(
       const [hub, front]: V3[] = [[0, B.wheelY, B.rearZ], [0, B.wheelY, B.frontZ]];
       const seatPost: V3 = [0, top - 0.04, B.saddle.ahead];
       const lug: V3 = [0, 0.8, lerpZ(0.8, top)];
-      const frame = mergeGeometries([
+      const frame = track(mergeGeometries([
         tube(lug, [0, 0.93, 0.21]), tube([0, 0.98, 0.2], [0, 0.78, 0.255], 0.019), tube([0, 0.8, 0.25], [0, by, bz]), tube([0, by, bz], seatPost),
         ...[-0.035, 0.035].flatMap((x) => [
           tube([x, by, bz], [x, hub[1], hub[2]], 0.009), tube([x * 0.6, lug[1], lug[2]], [x, hub[1], hub[2]], 0.009), tube([x, 0.78, 0.255], [x, front[1], front[2]], 0.011),
@@ -114,7 +114,7 @@ export function createBicycleWorkshop(
         // Chain: its upper and lower run from the ring to the cog.
         tube([-0.055, by + 0.088, bz], [-0.055, hub[1] + 0.04, hub[2]], 0.004), tube([-0.055, by - 0.088, bz], [-0.055, hub[1] - 0.04, hub[2]], 0.004),
         ring(0.04, 0.006, [-0.055, hub[1], hub[2]], 10),
-      ]);
+      ]));
       const saddle = mergeGeometries([
         new THREE.SphereGeometry(1, 10, 6).scale(0.095, 0.03, 0.09).translate(0, top - 0.026, B.saddle.ahead - 0.05),
         new THREE.SphereGeometry(1, 8, 6).scale(0.035, 0.024, 0.14).translate(0, top - 0.026, B.saddle.ahead + 0.04),
@@ -136,7 +136,10 @@ export function createBicycleWorkshop(
         crank.add(t);
         return t;
       });
-      group.add(new THREE.Mesh(track(frame), mats.iron), new THREE.Mesh(track(saddle), mats.leather), new THREE.Mesh(bars, mats.bright), ...wheels, crank);
+      group.add(new THREE.Mesh(frame, mats.iron), new THREE.Mesh(track(saddle), mats.leather), new THREE.Mesh(bars, mats.bright), ...wheels, crank);
+      group.traverse((o) => {
+        o.castShadow = o instanceof THREE.Mesh && (o.geometry === tyre || o.geometry === frame);
+      });
       return {
         group, wheels,
         pedal: (angle) => {
