@@ -1,0 +1,53 @@
+{
+  "id": "passenger-amanda-1914",
+  "builder": "organic",
+  "output": "public/models/passenger-amanda-1914.glb",
+  "description": "Amanda, the front passenger: white dress printed with black dots and red cherries, wide black belt, black ankle boots, fair hair in a low knot.",
+  "period": {
+    "summary": "Summer day dress to the ankle with a wide belt; the print is her own, a licence.",
+    "status": "a present-day person in period dress, with their consent",
+    "references": [
+      "MOOD.md section 2.1 (look targets, people)"
+    ],
+    "notes": [
+      "Input images are private and not committed. Generated on the Meshy paid plan (Private licence): no credit needed."
+    ]
+  },
+  "convention": {
+    "units": "metres",
+    "up": "+Y (game)",
+    "forward": "+Z (game) is the way she faces; her left side is +X",
+    "origin": "on the ground between her feet"
+  },
+  "source": {
+    "path": "tools/assets/sources/passenger-amanda-1914/source.glb",
+    "sha256": "28cec0311b35fd2906b4fddf226a4d6187599c677c54da644857affe7fab6fa8"
+  },
+  "organic": {
+    "kind": "human",
+    "height": 1.62,
+    "targetTriangles": 9000,
+    "skirt": true,
+    "stride": 0.45,
+    "passenger": true
+  },
+  "texture": true,
+  "vertexColors": true,
+  "seed": 1914,
+  "materials": {
+    "body": {
+      "color": "#ffffff",
+      "roughness": 0.85,
+      "metalness": 0.0,
+      "jitter": 0.0
+    }
+  },
+  "checks": {
+    "groundAtOrigin": true
+  },
+  "budget": {
+    "maxTriangles": 9000,
+    "maxBytes": 900000,
+    "lod": "single level: always within ~3 m of a camera"
+  }
+}

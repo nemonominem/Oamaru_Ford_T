@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { loadGlb } from './loadGlb.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 
@@ -41,15 +42,9 @@ test('U-035 skinned driver and Arthur keep both hands on the rim from full left 
   const restore = stubDocument();
   try {
     const THREE = await import('three');
-    const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
     const { buildFordModelT } = await import('../src/sim/modelTGeometry.ts');
     const { RIM_RADIUS } = await import('../src/sim/driverRig.ts');
     const { spokeDistance, HAND_HALF_SPAN, BAND_INNER, BAND_OUTER } = await import('../src/sim/gripPlanner.ts');
-    const parse = (file) =>
-      new Promise((resolve, reject) => {
-        const b = readFileSync(join(ROOT, file));
-        new GLTFLoader().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '', resolve, reject);
-      });
 
     const MAX_RIM_ERROR_M = 0.005; // grip centre within 5 mm of the rim centreline
     const MIN_AXIS_ALIGN = 0.97; // grip axis within ~14 degrees of the rim tangent
@@ -58,10 +53,10 @@ test('U-035 skinned driver and Arthur keep both hands on the rim from full left 
     const modelT = buildFordModelT();
     const wheel = modelT.steeringWheel;
     for (const [who, mode, file] of [
-      ['player', 'player-driver', 'public/models/driver-farmer-1914.glb'],
+      ['player', 'player-driver', 'public/models/driver-gilles-1914.glb'],
       ['arthur', 'arthur-driver', 'public/models/driver-mechanic-1914.glb'],
     ]) {
-      const drv = modelT.adoptDriverModel(who, await parse(file));
+      const drv = modelT.adoptDriverModel(who, await loadGlb(file));
       modelT.setOccupantMode(mode, false);
       const rig = who === 'player' ? modelT.driverRig : modelT.arthurDriverRig;
       assert.equal(rig.skinned, drv, `${who}: rig should now drive the skinned figure`);
@@ -160,18 +155,13 @@ test('U-057 hands hold the rim from the driver side, clear of the spokes, across
   const restore = stubDocument();
   try {
     const THREE = await import('three');
-    const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
     const { buildFordModelT } = await import('../src/sim/modelTGeometry.ts');
     const { GRIP_TUNING } = await import('../src/sim/driverRig.ts');
     const { STEERING_WHEEL, GRIP_BAR_RADIUS, spokeCurve } = await import('../src/sim/steeringWheel.ts');
-    const parse = (file) =>
-      new Promise((resolve, reject) => {
-        const b = readFileSync(join(ROOT, file));
-        new GLTFLoader().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '', resolve, reject);
-      });
-    for (const spec of ['driver-farmer-1914', 'driver-mechanic-1914']) {
+    for (const spec of ['driver-gilles-1914', 'driver-mechanic-1914']) {
       const s = JSON.parse(readFileSync(join(ROOT, `tools/assets/specs/${spec}.json`), 'utf8'));
-      assert.ok(Math.abs(s.figure.gripBarRadius - GRIP_BAR_RADIUS) < 2e-4, `${spec} gripBarRadius != GRIP_BAR_RADIUS`);
+      const { gripBarRadius } = s.figure ?? s.organic.driver;
+      assert.ok(Math.abs(gripBarRadius - GRIP_BAR_RADIUS) < 2e-4, `${spec} gripBarRadius != GRIP_BAR_RADIUS`);
     }
     // Spoke centrelines, wheel-local, sampled every few millimetres.
     const spokePts = STEERING_WHEEL.spokeAngles.flatMap((a) => spokeCurve(a).getSpacedPoints(60));
@@ -180,10 +170,10 @@ test('U-057 hands hold the rim from the driver side, clear of the spokes, across
     const modelT = buildFordModelT();
     const wheel = modelT.steeringWheel;
     for (const [who, mode, file] of [
-      ['player', 'player-driver', 'public/models/driver-farmer-1914.glb'],
+      ['player', 'player-driver', 'public/models/driver-gilles-1914.glb'],
       ['arthur', 'arthur-driver', 'public/models/driver-mechanic-1914.glb'],
     ]) {
-      const drv = modelT.adoptDriverModel(who, await parse(file));
+      const drv = modelT.adoptDriverModel(who, await loadGlb(file));
       modelT.setOccupantMode(mode, false);
       for (let i = 0; i <= 10; i++) {
         const rot = -MAX_LOCK_RAD + (2 * MAX_LOCK_RAD * i) / 10;
@@ -285,12 +275,8 @@ test('U-057 round 3 posture: arms reach the rim, eye follows the reclined head, 
   const restore = stubDocument();
   try {
     const THREE = await import('three');
-    const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
     const { buildFordModelT } = await import('../src/sim/modelTGeometry.ts');
-    const b = readFileSync(join(ROOT, 'public/models/driver-farmer-1914.glb'));
-    const gltf = await new Promise((resolve, reject) =>
-      new GLTFLoader().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '', resolve, reject)
-    );
+    const gltf = await loadGlb('public/models/driver-gilles-1914.glb');
     const modelT = buildFordModelT();
     const wheel = modelT.steeringWheel;
     const drv = modelT.adoptDriverModel('player', gltf);
@@ -315,7 +301,8 @@ test('U-057 round 3 posture: arms reach the rim, eye follows the reclined head, 
         const inward = side === 'L' ? S.x - E.x : E.x - S.x;
         report.push(`${(rot * 57.3).toFixed(0)} ${side} reach ${reach.toFixed(3)} inward ${inward.toFixed(3)}`);
         const at = `wheel ${(rot * 57.3).toFixed(0)} deg ${side}`;
-        assert.ok(reach > 0.35 && reach < 0.54, `${at}: shoulder to grip ${reach.toFixed(3)} m`);
+        // 0.55: Gilles is 1.78 m and his arm is 0.57 m to the wrist.
+        assert.ok(reach > 0.35 && reach < 0.55, `${at}: shoulder to grip ${reach.toFixed(3)} m`);
         assert.ok(E.y < S.y && E.z < W.z, `${at}: elbow not below the shoulder and behind the wrist`);
         assert.ok(inward < 0.17, `${at}: elbow ${inward.toFixed(3)} m inside the shoulder`);
       }
@@ -348,12 +335,8 @@ test('U-064 cockpit view: the driver sees his own chest, lap, legs and boots, an
   const restore = stubDocument();
   try {
     const THREE = await import('three');
-    const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
     const { buildFordModelT } = await import('../src/sim/modelTGeometry.ts');
-    const b = readFileSync(join(ROOT, 'public/models/driver-farmer-1914.glb'));
-    const gltf = await new Promise((resolve, reject) =>
-      new GLTFLoader().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '', resolve, reject)
-    );
+    const gltf = await loadGlb('public/models/driver-gilles-1914.glb');
     const triangles = (root) => {
       let n = 0;
       root.traverse((o) => o.isSkinnedMesh && (n += Math.min(o.geometry.index.count, o.geometry.drawRange.count) / 3));

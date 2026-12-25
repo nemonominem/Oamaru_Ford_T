@@ -1,0 +1,30 @@
+{
+  "id": "passenger-amanda-1914",
+  "generator": "Meshy 7.5 Flagship, image to 3D (front, left, back views), Standard, texture on",
+  "licence": "Private (Meshy paid plan)",
+  "inputImage": "private: not committed",
+  "raw": {
+    "file": "Meshy_AI_Cherry_Polka_Dot_Dress_20261224_texture.glb",
+    "bytes": 40155692,
+    "sha256": "b09e05e3346b6f144bcdea778b60f5990c7cade5ecffb25d1487e612bb2b5b9d",
+    "triangles": 1047976,
+    "texture": [
+      2048,
+      2048
+    ]
+  },
+  "prep": {
+    "forward": "-Y",
+    "triangles": 7600,
+    "blender": "5.3.1",
+    "texture": 1024,
+    "detail": "0.86:4:2.2",
+    "retouch": "retouch.json"
+  },
+  "source": {
+    "file": "source.glb",
+    "bytes": 672156,
+    "sha256": "28cec0311b35fd2906b4fddf226a4d6187599c677c54da644857affe7fab6fa8"
+  },
+  "note": ""
+}

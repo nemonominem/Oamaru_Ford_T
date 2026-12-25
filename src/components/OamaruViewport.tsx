@@ -48,6 +48,7 @@ import {
 import { createAirborne } from '../sim/render/airborne';
 import { DRAW_RULES, createDistanceTiers } from '../sim/render/drawBudget';
 import { simplifyShadows } from '../sim/render/shadowShape';
+import { buildCompanion, COMPANION, COMPANION_PAUSE_SEC, companionSeat, pickCompanionLine } from '../sim/companion';
 import { createHarbourSplashFx } from '../sim/render/harbourSplashFx';
 import { HarbourGameOverCard, HarbourGameOverInfo } from './HarbourGameOverCard';
 import { exitPointerLockSafe, requestPointerLockSafe } from '../sim/pointerLock';
@@ -796,6 +797,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     const passengers = buildPassengerSystem(modelT.chassisGroup);
     passengers.group.userData.kind = 'waiting passengers';
     scene.add(passengers.group);
+    const companion = buildCompanion(modelT.chassisGroup, modelT.riders);
+    distanceTiers.follow(modelT.riders.follow);
 
     // Contact shadow beneath car
     const shadowCanvas = document.createElement('canvas');
@@ -1152,6 +1155,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     let errandCooldownUntil = 0;
     let lastPassengerBanterAt = -10000;
     let lastFullCarLineAt = -10000;
+    let companionSpokeAt = -10000;
+    let companionCursor = 0;
     let lastImpactAt = -10000;
     let passengerBanterCursor = 0;
     let autoDropoffDwellSec = 0;
@@ -3129,7 +3134,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         const prevOnboard = passengers.getOnboardId();
         const prevState = vehicleStateRef.current;
 
-        const isDescendantOf = (obj: THREE.Object3D, ancestor?: THREE.Group) => {
+        const isDescendantOf = (obj: THREE.Object3D, ancestor?: THREE.Object3D) => {
           if (!ancestor) return false;
           let cur: THREE.Object3D | null = obj;
           while (cur) {
@@ -3143,7 +3148,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           id: string,
           group: THREE.Group,
           checkCamEye: THREE.Vector3,
-          skipCamSubgroup?: THREE.Group
+          skipCamSubgroup?: THREE.Object3D,
+          bench: 'front' | 'rear' = 'front'
         ) => {
           group.updateMatrixWorld(true);
           let minX = Infinity;
@@ -3188,8 +3194,10 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
                 if (v.x < -0.46) rightSidePen = Math.max(rightSidePen, -0.46 - v.x);
               }
               vBack.copy(v).applyMatrix4(invSeatBack);
-              if (Math.abs(vBack.x) <= 0.46 && Math.abs(vBack.y) <= 0.21 && vBack.z < 0.07 && vBack.z > -0.25) {
-                seatBackPen = Math.max(seatBackPen, 0.07 - vBack.z);
+              if (Math.abs(vBack.x) <= 0.46 && Math.abs(vBack.y) <= 0.21) {
+                // The front seat's back: behind whoever sits in front, before the knees of whoever sits behind.
+                if (bench === 'front' && vBack.z < 0.07 && vBack.z > -0.25) seatBackPen = Math.max(seatBackPen, 0.07 - vBack.z);
+                if (bench === 'rear' && vBack.z > -0.07) seatBackPen = Math.max(seatBackPen, vBack.z + 0.07);
               }
               if (v.x >= -0.48 && v.x <= 0.48 && v.z >= -1.345 && v.z <= 0.305 && v.y < 0.50) {
                 floorPen = Math.max(floorPen, 0.50 - v.y);
@@ -3246,6 +3254,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           passengers.update(0.016, elapsed, testPose, 'pre-race');
           results.push(measureGroup(`passenger:${pRig.id}`, pRig.group, driverEye));
         }
+        const companionWas = companion.seat();
+        for (const seat of ['front', 'rear'] as const) {
+          results.push(measureGroup(`companion:${seat}`, companion.auditRig(seat), driverEye, undefined, seat));
+        }
+        companion.update(0, elapsed, prevState, companionWas);
         if (prevOnboard) {
           passengers.boardPassenger(getPassengerById(prevOnboard), trialModeRef.current);
           passengers.update(0.016, elapsed, prevState, trialModeRef.current);
@@ -3778,6 +3791,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       actorPenaltyCooldownAt = baseMs - 10000;
       lastChatAt = baseMs - 10000;
       lastPassengerBanterAt = baseMs - 10000;
+      companionSpokeAt = baseMs; // a loaded scene starts quiet
       lastFullCarLineAt = baseMs - 10000;
       lastImpactAt = baseMs - 10000;
       errandCooldownUntil = 0;
@@ -3921,7 +3935,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
     const harbourSurfacer = (): HarbourSurfacer => {
       if (arthurTour.isActive()) return 'mechanic';
-      return passengers.getOnboardId() ?? 'alone';
+      return passengers.getOnboardId() ?? (companion.seat() ? 'companion' : 'alone');
     };
 
     const stepHarbourPlungeReactions = (
@@ -4869,6 +4883,13 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         }
       }
 
+      companion.update(
+        frameDt,
+        elapsed,
+        state,
+        companionSeat(activeTrialMode, curOnboardId !== null || tourRes.occupantMode !== 'player-driver')
+      );
+
       if (passengerNotice && simNowMs > passengerNoticeUntil) {
         passengerNotice = null;
       }
@@ -4910,6 +4931,23 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
       const arthurLessonActive = curOnboardId === 'mechanic' && tourActiveRef.current;
       const demoSpeechLocked = arthurLessonActive || audioRef.current.isDemoSpeechActive();
+
+      // What has just happened to whoever rides along.
+      let rideEvt: PassengerRideEvent | null = null;
+      if (state.impactStrength > 0.25) rideEvt = 'bump';
+      else if (hornFired) rideEvt = 'horn';
+      else if (isSkidding) rideEvt = 'skid';
+      else if (spatialHints.lateRacePressure && curOnboardId === 'sheep') rideEvt = 'race_pressure';
+      else if (isSpeeding) rideEvt = 'speeding';
+      else if (spatialHints.piperProximity > 0.48 && !spatialHints.piperDown) rideEvt = 'near_piper';
+      // The companion leaves the talking to a fare in the front seat, and says nothing while the car stands.
+      const companionRemarkDue =
+        companion.seat() === 'front' &&
+        frameDt > 0 &&
+        (rideEvt !== null || state.speedMph > 4) &&
+        !audioRef.current.isSpeechBusy() &&
+        simNowMs - companionSpokeAt > COMPANION_PAUSE_SEC[rideEvt ? 'event' : 'idle'] * 1000 &&
+        simNowMs - lastScoldAt > 4200;
 
       if (startShieldOpenRef.current || tourRes.active) {
         // Wait until the Start Shield modal or Arthur's Guided Tour finishes before triggering ambient street voices
@@ -4962,16 +5000,19 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           });
           audioRef.current.speakStreetLine(entry.text, entry.role, true, 0.95, { category: badReason });
         }
+      } else if (companionRemarkDue) {
+        companionSpokeAt = simNowMs;
+        companionCursor += 1;
+        speakPassengerDialogue(
+          COMPANION.name,
+          COMPANION.voiceRole,
+          COMPANION.place,
+          pickCompanionLine(rideEvt ?? 'slow_cruise', companionCursor),
+          false,
+          { priority: 'passenger', allowRepeat: true }
+        );
       } else if (curOnboardId) {
         // Active passenger reacts dynamically to bumps, horn, skids, speeding, bagpiper, late-race barrels, or gives Ford T lessons!
-        let rideEvt: PassengerRideEvent | null = null;
-        if (state.impactStrength > 0.25) rideEvt = 'bump';
-        else if (hornFired) rideEvt = 'horn';
-        else if (isSkidding) rideEvt = 'skid';
-        else if (spatialHints.lateRacePressure && curOnboardId === 'sheep') rideEvt = 'race_pressure';
-        else if (isSpeeding) rideEvt = 'speeding';
-        else if (spatialHints.piperProximity > 0.48 && !spatialHints.piperDown) rideEvt = 'near_piper';
-
         const cooldownMs = rideEvt ? 4800 : 9800;
         if (
           !audioRef.current.isSpeechBusy() &&

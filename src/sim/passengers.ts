@@ -6,7 +6,8 @@ import { ControlMode, TrialMode, VehicleState } from './types';
 import { variedLine } from './linePools';
 import { keepFigureOutsideCar } from './carFootprint';
 import { getStaticPropCollidersNear } from './propColliders';
-import { adoptSkinnedFigure, seatedPlacement, type SkinnedFigure } from './skinnedFigure';
+import { adoptSkinnedFigure, type SkinnedFigure } from './skinnedFigure';
+import { CAR_SEATS, seatFigure } from './carSeats';
 import type { ModelId } from './assetModels';
 
 /** A spot is free when no post or tree guard stands there (C-123). */
@@ -843,17 +844,13 @@ interface BuiltCharacterRig {
 }
 
 /**
- * Passengers with a generated skinned model (tools/assets/specs/passenger-*.json). Hip height of the model's
- * standing rest pose (figure.joints: 0.97 x height / 1.72) seats it on the bench.
+ * Passengers drawn from a generated, skinned GLB (P-12 organic route), with the spec's `organic.height` (metres), which
+ * seats them (carSeats.ts). Seated arms are the GLB's clips, chosen in update(); the primitive rig's arm pivots only
+ * drive the fallback when the GLB is missing.
  */
-/**
- * Passengers drawn from a generated, skinned GLB (P-12 organic route). hipY = the figure skeleton's hip height,
- * 0.97 m at the 1.72 m reference figure, scaled by the spec's organic.height. Seated arms are the GLB's clips,
- * chosen in update(); the primitive rig's arm pivots only drive the fallback when the GLB is missing.
- */
-const SKINNED_PASSENGERS: Partial<Record<PassengerId, { id: ModelId; hipY: number }>> = {
-  lady: { id: 'passenger-lady-1914', hipY: (0.97 * 1.65) / 1.72 },
-  schoolboy: { id: 'passenger-schoolboy-1914', hipY: (0.97 * 1.48) / 1.72 },
+const SKINNED_PASSENGERS: Partial<Record<PassengerId, { id: ModelId; heightM: number }>> = {
+  lady: { id: 'passenger-lady-1914', heightM: 1.65 },
+  schoolboy: { id: 'passenger-schoolboy-1914', heightM: 1.48 },
 };
 /**
  * Baa-bara lying on the bench (lie clip of passenger-sheep-1914). The lie pose is 1.17 m nose to tail at scale 1,
@@ -864,13 +861,6 @@ const SKINNED_PASSENGERS: Partial<Record<PassengerId, { id: ModelId; hipY: numbe
  * Checked with __oamaruQa.seatBoundsAudit().
  */
 const SHEEP_LIE = { scale: 0.70, lift: 0.05, dz: 0.035 };
-/** Hip joint above the bench cushion for a seated skinned passenger (thigh thickness under the joint). */
-const SEATED_HIP_ABOVE_CUSHION = 0.1;
-/**
- * Footwell floor relative to the seated rig's origin (rig y 0.65 in the chassis, floor 0.50: the seat-bounds
- * audit's floor plane). The skinned figure's shins swing forward to rest the soles on it.
- */
-const SEATED_FLOOR_BELOW_RIG = -0.15;
 
 export interface PassengerSystemSerializedState {
   onboardId: PassengerId | null;
@@ -973,12 +963,7 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
         skinnedSpec.id,
         seated ? 'sitLap' : 'idle',
         // Seated: the arms are the clip's (sitLap / sitHoldHat, chosen in update), only the head pivot is layered.
-        seated
-          ? seatedPlacement(skinnedSpec.hipY, SEATED_HIP_ABOVE_CUSHION, {
-              floorY: SEATED_FLOOR_BELOW_RIG,
-              layer: ['head'],
-            })
-          : { offset: new THREE.Vector3(), scale: 1 }
+        seated ? seatFigure(skinnedSpec.heightM, 'front') : { offset: new THREE.Vector3(), scale: 1 }
       );
     }
     return built;
@@ -1110,7 +1095,8 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
 
     // Front left passenger bench seat inside Ford Model T (driver is right-hand drive at x = -0.23)
     const seatedRig = createPassengerMesh(spec.id, true);
-    seatedRig.group.position.set(0.245, 0.65, spec.id === 'sheep' ? -0.17 : -0.25);
+    seatedRig.group.position.copy(CAR_SEATS.front.at);
+    if (spec.id === 'sheep') seatedRig.group.position.z = -0.17;
     seatedRig.group.rotation.y = 0;
     seatedRig.group.visible = false;
     seatParent.add(seatedRig.group);

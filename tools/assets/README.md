@@ -6,7 +6,8 @@ Pipeline started December 2026 (ISSUES.md C-095). What to build next, budgets an
 | Asset | Builder | In the game |
 |---|---|---|
 | `wheelbarrow-1914` | `wheelbarrow` | Cape Wanbrow, via `mountModel` |
-| `driver-farmer-1914`, `driver-mechanic-1914` | `figure` (skinned, clips idle/walk/sit) | the driver and Arthur, posed by `src/sim/driverRig.ts` (U-035) |
+| `driver-farmer-1914`, `driver-mechanic-1914` | `figure` (skinned, clips idle/walk/sit) | Arthur, posed by `src/sim/driverRig.ts` (U-035); the farmer was the player until U-072 and is no longer mounted |
+| `driver-gilles-1914`, `passenger-amanda-1914` | `organic` (skinned, colours from a picture) | the player's figure and Amanda beside him (U-072) |
 | `animal-cat-1914` | `quadruped` (skinned, clips idle/walk/sit) | not yet mounted (spike) |
 | `passenger-lady-1914` | `organic` (generated mesh, skinned, clips idle/walk/sit/sitLap/sitHoldHat) | the lady passenger, seated and waiting, via `src/sim/skinnedFigure.ts` (P-12) |
 | `loco-nzr-f-1914` | `loco_tank` (nodes: body, axle_0..2, rod_L/R, conrod_L/R, crosshead_L/R) | the harbour shunter, wheels and motion driven by `src/sim/railStock.ts` (U-060) |
@@ -85,6 +86,18 @@ input like a photo: it fixes the shape and colours, never the skeleton, clips or
    skeleton, skins it (bone heat, proximity fallback, skirt rule), lowers the arms into the rest pose and adds
    the shared clips from `figure.add_clips`, so a generated figure moves like a built one.
 5. A credit goes into `src/sim/assetCredits.ts` (shown in Settings > About); the test checks it.
+
+**People with known faces (U-072).** Corner colours blur a face and a printed dress, so these two keep a picture:
+
+- `organic_prep.py --texture 1024` keeps the mesh's own picture beside the source, `--detail` spends more triangles on the face, and
+  `--retouch <table>` runs `organic_retouch.py` first: one JSON table of shape changes along the head and of colour changes,
+  kept as `retouch.json` with the source, so a likeness is corrected without a new generation.
+- `organic.driver` in the spec makes a driver of a generated body: the open generated arms are cut at the sleeve (`cut`) and replaced by
+  sleeves and closed hands from `figure.py` (the mesh `arms` that `driverRig.ts` needs), and `pressBack` presses the coat's back flat
+  between two depths, or it comes out through the seat back. The numbers belong to that figure; `tests/driverRig.test.mjs` measures the result.
+- A picture costs a texture and a shader program, so it is for people seen from arm's length, not for the street. Beyond 4.5 m
+  `render/riderTiers.ts` draws these two with fewer triangles.
+- The photographs and the images made from them stay out of the repository, pull requests and published pages.
 
 Street people (PLAN.md section 5) come as two specs on one source: `<id>` (up to 3,000 triangles) and `<id>-lod1` (850) for
 beyond ~20 m. `organic.rigTriangles` measures the skeleton on the same mid-size mesh for both, so their bones match

@@ -11,6 +11,12 @@ source.json records its sha256 so the source can be traced. What this step does,
   3. decimate (collapse) to --tris triangles, keeping UVs;
   4. sample the base-colour texture at every face corner into a corner colour attribute "Color" (sRGB bytes);
   5. drop UVs, textures and materials; export positions, normals and corner colours only.
+Options for a figure seen close up:
+  --retouch FILE   correct proportions and colours first (tools/assets/organic_retouch.py: reshape and paint tables);
+                   a copy is kept beside the source as retouch.json, so the source can be rebuilt and adjusted.
+  --texture N      instead of 4 and 5, unwrap the reduced mesh and bake the base colour into one N x N JPEG: a printed
+                   dress or a face needs more colour detail than one colour per vertex. The spec then says "texture": true.
+  --detail Z:K:S   above Z (a fraction of the height) favour triangles by K and texture size by S, for a face.
 The builder then scales, grounds, decimates to the asset budget, rigs and exports deterministically from it.
 """
 
@@ -20,13 +26,18 @@ import argparse
 import hashlib
 import json
 import math
+import sys
+import tempfile
 from pathlib import Path
 
 import bpy  # first: it provides bmesh and mathutils
 import bmesh
-from mathutils import Matrix
+import numpy as np
+from mathutils import Matrix, Vector
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import organic_retouch
 REPO = HERE.parent.parent
 
 FORWARD_TO_ROT = {  # rotation about Blender Z that brings the given facing axis to -Y
@@ -50,6 +61,153 @@ def sample(img_px, w, h, u, v):
     return out
 
 
+def corner_colours(obj, px, w, h):
+    """Steps 4 and 5: the texture sampled at every face corner, then UVs, textures and materials dropped."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    uv = bm.loops.layers.uv.active
+    col = bm.loops.layers.color.new("Color")  # byte colour: sRGB, the exporter linearises it
+    for f in bm.faces:
+        for lp in f.loops:
+            u, v = lp[uv].uv
+            r, g, b = sample(px, w, h, u, v)
+            lp[col] = (r, g, b, 1.0)
+    for layer in list(bm.loops.layers.uv.values()):
+        bm.loops.layers.uv.remove(layer)
+    bm.to_mesh(obj.data)
+    bm.free()
+    obj.data.materials.clear()
+    mat = bpy.data.materials.new("source")
+    mat.use_nodes = True
+    attr = mat.node_tree.nodes.new("ShaderNodeVertexColor")
+    attr.layer_name = "Color"
+    mat.node_tree.links.new(attr.outputs["Color"], mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
+    obj.data.materials.append(mat)
+
+
+def clean(obj):
+    """Drop loose scraps (under 0.5 % of the vertices) and close pin-holes before the unwrap, as the builder does:
+    faces it added later would have no place in the texture."""
+    from builders.organic import _drop_small_islands
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    _drop_small_islands(bm, 0.005)
+    bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0)
+    bm.to_mesh(obj.data)
+    bm.free()
+
+
+def vertices(obj):
+    v = np.empty(len(obj.data.vertices) * 3, np.float32)
+    obj.data.vertices.foreach_get("co", v)
+    return v.reshape(-1, 3)
+
+
+def paint_image(obj, img, steps, z0: float, h: float) -> None:
+    """Run paint steps (organic_retouch.py) on the image that `obj` wears; positions are (co - z0) / h."""
+    me = obj.data
+    unit = (vertices(obj) - np.array([0, 0, z0], np.float32)) / h
+    me.calc_loop_triangles()
+    nt = len(me.loop_triangles)
+    tl, tv = np.empty(nt * 3, np.int32), np.empty(nt * 3, np.int32)
+    me.loop_triangles.foreach_get("loops", tl)
+    me.loop_triangles.foreach_get("vertices", tv)
+    uv = np.empty(len(me.loops) * 2, np.float32)
+    me.uv_layers.active.data.foreach_get("uv", uv)
+    w, hh = img.size
+    up = np.empty(len(unit) * 3, np.float32)
+    me.vertex_normals.foreach_get("vector", up)
+    where = np.concatenate([unit, up.reshape(-1, 3)[:, 2:]], 1)
+    # Enough samples along a triangle's edge to touch every texel of the largest one.
+    corners = uv.reshape(-1, 2)[tl].reshape(-1, 3, 2)
+    reach = float(np.abs(corners - np.roll(corners, 1, 1)).max()) * max(w, hh)
+    pos, known = organic_retouch.position_map(where[tv].reshape(-1, 3, 4), corners, (w, hh), n=max(10, min(120, math.ceil(reach * 1.5))) if nt < 50000 else 10)
+    px = np.empty(w * hh * 4, np.float32)
+    img.pixels.foreach_get(px)
+    px = px.reshape(hh, w, 4)
+    px[..., :3] = organic_retouch.paint(px[..., :3].astype(float), pos, known, steps)
+    img.pixels.foreach_set(px.ravel())
+    img.update()
+
+
+def retouch(obj, img, table):
+    """Apply a retouch table (organic_retouch.py) to the raw mesh and its base-colour image.
+    Returns the frame (z0, h) that the table's fractions are measured in."""
+    v = vertices(obj)
+    z0, h = float(v[:, 2].min()), float(np.ptp(v[:, 2]))
+    if table.get("paint"):
+        size = table.get("textureSize", 0)
+        if size > img.size[0]:  # fine lines need more texels than the download has
+            img.scale(size, size)
+        paint_image(obj, img, table["paint"], z0, h)
+    if "reshape" in table:
+        base = np.array([0, 0, z0], np.float32)
+        moved = organic_retouch.reshape((v - base) / h, table["reshape"]) * h + base
+        obj.data.vertices.foreach_set("co", moved.astype(np.float32).ravel())
+        obj.data.update()
+    return z0, h
+
+
+def bake_texture(high, low, img, size: int, detail=None, finish=None, quality: int = 85):
+    """Unwrap `low` and bake the image of `high` onto it (Cycles, emission only). Returns the JPEG image.
+    `detail` = (z, scale): the unwrap sees everything above z enlarged, so a face gets that much more texture.
+    `finish(low, image)` may paint on the baked image before it is compressed."""
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = 4
+    nt = high.data.materials[0].node_tree
+    tex = next(n for n in nt.nodes if n.type == "TEX_IMAGE" and n.image == img)
+    emit = nt.nodes.new("ShaderNodeEmission")
+    nt.links.new(tex.outputs["Color"], emit.inputs["Color"])
+    nt.links.new(emit.outputs["Emission"], next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL").inputs["Surface"])
+
+    for layer in list(low.data.uv_layers):
+        low.data.uv_layers.remove(layer)
+    low.data.uv_layers.new(name="UVMap")
+    rest = [v.co.copy() for v in low.data.vertices]
+    if detail:
+        for v in low.data.vertices:
+            if v.co.z > detail[0]:
+                v.co = Vector((v.co.x, v.co.y, v.co.z - detail[0])) * detail[1] + Vector((0, 0, detail[0]))
+    bpy.ops.object.select_all(action="DESELECT")
+    low.select_set(True)
+    bpy.context.view_layer.objects.active = low
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.003)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for v, co in zip(low.data.vertices, rest):
+        v.co = co
+    low.data.update()
+
+    baked = bpy.data.images.new("baseColour", size, size)
+    mat = bpy.data.materials.new("source")
+    mat.use_nodes = True
+    node = mat.node_tree.nodes.new("ShaderNodeTexImage")
+    node.image = baked
+    mat.node_tree.nodes.active = node
+    low.data.materials.clear()
+    low.data.materials.append(mat)
+    high.select_set(True)
+    height = max(v.co.z for v in low.data.vertices) - min(v.co.z for v in low.data.vertices)
+    bpy.ops.object.bake(type="EMIT", use_selected_to_active=True, cage_extrusion=0.008 * height,
+                        max_ray_distance=0.02 * height, margin=6)
+    if finish:
+        finish(low, baked)
+    out = Path(tempfile.mkdtemp()) / "baseColour.jpg"
+    scene.render.image_settings.file_format = "JPEG"
+    scene.render.image_settings.quality = quality
+    baked.filepath_raw = str(out)
+    baked.file_format = "JPEG"
+    baked.save(quality=quality)
+    jpg = bpy.data.images.load(str(out))
+    node.image = jpg
+    mat.node_tree.links.new(node.outputs["Color"], mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
+    return jpg
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("raw")
@@ -60,6 +218,9 @@ def main():
     ap.add_argument("--licence", required=True)
     ap.add_argument("--image", default="", help="repo path or URL of the input image")
     ap.add_argument("--note", default="")
+    ap.add_argument("--retouch", default="", help="JSON table for organic_retouch.py")
+    ap.add_argument("--texture", type=int, default=0, help="bake an N x N JPEG instead of corner colours")
+    ap.add_argument("--detail", default="", help="Z:K:S = favour triangles by K and texture by S above height fraction Z")
     a = ap.parse_args()
 
     raw = Path(a.raw)
@@ -88,7 +249,10 @@ def main():
                 break
     assert img is not None, "no base-colour texture found"
     w, h = img.size
-    px = list(img.pixels)  # sRGB-encoded floats for a byte image
+    table = json.loads(Path(a.retouch).read_text()) if a.retouch else None
+    if table:
+        frame = retouch(obj, img, table)
+    px = [] if a.texture else list(img.pixels)  # sRGB-encoded floats for a byte image
 
     # The glTF import splits vertices along UV seams; weld them first, or the decimator treats every seam as
     # a hole border and returns a fragmented surface (UVs live on face corners, so welding keeps them).
@@ -99,33 +263,36 @@ def main():
     bm.to_mesh(obj.data)
     bm.free()
 
+    high = None
+    if a.texture:
+        high = obj.copy()
+        high.data = obj.data.copy()
+        bpy.context.scene.collection.objects.link(high)
+        clean(obj)
+
     mod = obj.modifiers.new("dec", "DECIMATE")
+    level, texture_scale = 0.0, 1.0
+    if a.detail:
+        z_from, factor, texture_scale = (float(t) for t in (a.detail + ":1").split(":")[:3])
+        zs = [v.co.z for v in obj.data.vertices]
+        level = min(zs) + z_from * (max(zs) - min(zs))
+        # The modifier collapses where the weight is high first, and never where it is 0.
+        ease = obj.vertex_groups.new(name="ease")
+        ease.add([i for i, z in enumerate(zs) if z <= level], 1.0, "REPLACE")
+        ease.add([i for i, z in enumerate(zs) if z > level], 1.0 / factor, "REPLACE")
+        mod.vertex_group, mod.vertex_group_factor = ease.name, 1.0
     mod.decimate_type = "COLLAPSE"
     mod.ratio = min(1.0, a.tris / max(1, sum(len(p.vertices) - 2 for p in obj.data.polygons)))
     mod.use_collapse_triangulate = True
     bpy.ops.object.modifier_apply(modifier=mod.name)
 
-    bm = bmesh.new()
-    bm.from_mesh(obj.data)
-    bmesh.ops.triangulate(bm, faces=bm.faces)
-    uv = bm.loops.layers.uv.active
-    col = bm.loops.layers.color.new("Color")  # byte colour: sRGB, the exporter linearises it
-    for f in bm.faces:
-        for lp in f.loops:
-            u, v = lp[uv].uv
-            r, g, b = sample(px, w, h, u, v)
-            lp[col] = (r, g, b, 1.0)
-    for layer in list(bm.loops.layers.uv.values()):
-        bm.loops.layers.uv.remove(layer)
-    bm.to_mesh(obj.data)
-    bm.free()
-    obj.data.materials.clear()
-    mat = bpy.data.materials.new("source")
-    mat.use_nodes = True
-    attr = mat.node_tree.nodes.new("ShaderNodeVertexColor")
-    attr.layer_name = "Color"
-    mat.node_tree.links.new(attr.outputs["Color"], mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
-    obj.data.materials.append(mat)
+    obj.vertex_groups.clear()
+
+    if a.texture:
+        bake_texture(high, obj, img, a.texture, (level, texture_scale) if a.detail else None,
+                     (lambda low, image: paint_image(low, image, table["finish"], *frame)) if table and table.get("finish") else None)
+    else:
+        corner_colours(obj, px, w, h)
     obj.name = obj.data.name = a.id
 
     out_dir = HERE / "sources" / a.id
@@ -136,7 +303,7 @@ def main():
             bpy.data.objects.remove(o)
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.export_scene.gltf(filepath=str(out), export_format="GLB", use_selection=True, export_yup=True,
-                              export_texcoords=False, export_normals=True, export_vertex_color="MATERIAL",
+                              export_texcoords=bool(a.texture), export_normals=True, export_vertex_color="NONE" if a.texture else "MATERIAL",
                               export_materials="EXPORT", export_animations=False, export_extras=False)
     data = out.read_bytes()
     meta = {
@@ -147,10 +314,14 @@ def main():
         "raw": {"file": raw.name, "bytes": raw.stat().st_size, "sha256": raw_sha,
                 "triangles": raw_tris, "texture": [w, h]},
         "prep": {"forward": a.forward, "triangles": sum(len(p.vertices) - 2 for p in obj.data.polygons),
-                 "blender": bpy.app.version_string},
+                 "blender": bpy.app.version_string,
+                 **({"texture": a.texture} if a.texture else {}), **({"detail": a.detail} if a.detail else {}),
+                 **({"retouch": "retouch.json"} if table else {})},
         "source": {"file": "source.glb", "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()},
         "note": a.note,
     }
+    if table:
+        (out_dir / "retouch.json").write_text(json.dumps(table, indent=2) + "\n")
     (out_dir / "source.json").write_text(json.dumps(meta, indent=2) + "\n")
     print(json.dumps(meta, indent=2))
 

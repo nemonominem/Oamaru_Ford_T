@@ -18,7 +18,7 @@
 // this rig is attached. attachSkinnedDriver() swaps the methods of the existing KiwiDriverRig object, so code
 // that already holds it (the viewport, the seat audit) keeps working.
 import * as THREE from 'three';
-import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { cloneFigure } from './figureClone';
 import type { KiwiDriverRig } from './characterModels';
 import { RIM_RADIUS } from './steeringWheel';
 import { GripPlanner, REGRIP_LIFT, type Side } from './gripPlanner';
@@ -97,7 +97,8 @@ const HEAD_BONES = ['head', 'neck'];
 /**
  * How a turn of the head is shared out, and the furthest it goes: about 50 degrees. All of it on neck and head swung the chin out over
  * the collar, so the head looked half off (Gilles, 24 Dec 2026). `size`: the generated head and neck are small and thin for the coat
- * (0.237 m with the cap on a man of 1.775 m); scaled about the foot of the neck until the model is built again.
+ * (0.237 m with the cap on a man of 1.775 m); scaled about the foot of the neck. A figure whose head was made to measure says so itself
+ * (FigureNotes.headScale).
  */
 const HEAD_CARRIAGE = { chest: 0.2, neck: 0.35, head: 0.45, mostRad: 0.85, size: 1.12 } as const;
 /**
@@ -223,13 +224,48 @@ function splitOffBones(sm: THREE.SkinnedMesh, bones: string[]): THREE.SkinnedMes
   return headMesh;
 }
 
+/**
+ * What a figure's builder says about its own head (GLB extras on the armature, tools/assets/builders/organic.py):
+ * the scale to give it (a head made to measure needs none) and where its eyes are from the head joint, which cannot be
+ * found in the mesh when they are only painted on.
+ */
+interface FigureNotes {
+  headScale?: number;
+  eyesFromHead?: [number, number, number];
+}
+
+function readFigureNotes(figure: THREE.Object3D): FigureNotes {
+  let notes: FigureNotes = {};
+  figure.traverse((o) => {
+    if (o.userData.headScale !== undefined || o.userData.eyesFromHead !== undefined) notes = o.userData as FigureNotes;
+  });
+  return notes;
+}
+
+/** Splits what a first-person camera sits inside (head, neck, collar) off a figure's meshes, so it can be hidden. */
+export function splitHead(meshes: THREE.SkinnedMesh[]): {
+  headParts: THREE.SkinnedMesh[];
+  /** Hidden from the camera; the head still casts its shadow. */
+  setHeadHidden: (hidden: boolean) => void;
+} {
+  const headParts = meshes
+    .map((sm) => (COLLAR_MATERIALS.includes((sm.material as THREE.Material).name) ? sm : splitOffBones(sm, HEAD_BONES)))
+    .filter((sm): sm is THREE.SkinnedMesh => sm !== null);
+  const materials = headParts.map((sm) => sm.material);
+  return {
+    headParts,
+    setHeadHidden: (hidden) => headParts.forEach((sm, i) => (sm.material = hidden ? headShadowOnly : materials[i])),
+  };
+}
+
 export function attachSkinnedDriver(
   rig: KiwiDriverRig,
   gltf: { scene: THREE.Object3D },
   chassisGroup: THREE.Group,
   steeringWheel: THREE.Group
 ): SkinnedDriver {
-  const figure = cloneSkinned(gltf.scene);
+  const figure = cloneFigure(gltf.scene);
+  const own = readFigureNotes(figure);
   figure.name = 'skinned-driver';
   const bodyGroup = new THREE.Group();
   bodyGroup.name = 'skinned-driver-body';
@@ -249,11 +285,7 @@ export function attachSkinnedDriver(
     sm.receiveShadow = true;
     sm.frustumCulled = false; // bind-pose bounds do not follow the IK
   }
-  const headParts = skinned
-    .filter((sm) => sm.parent === bodyGroup)
-    .map((sm) => (COLLAR_MATERIALS.includes((sm.material as THREE.Material).name) ? sm : splitOffBones(sm, HEAD_BONES)))
-    .filter((sm): sm is THREE.SkinnedMesh => sm !== null);
-  const headMaterials = headParts.map((sm) => sm.material);
+  const { headParts, setHeadHidden } = splitHead(skinned.filter((sm) => sm.parent === bodyGroup));
 
   const bone = (name: string) => {
     const b = figure.getObjectByName(name) as THREE.Bone | undefined;
@@ -316,7 +348,7 @@ export function attachSkinnedDriver(
     if ((o as THREE.Bone).isBone) restLocal.set(o as THREE.Bone, o.quaternion.clone());
   });
 
-  neck.scale.setScalar(HEAD_CARRIAGE.size); // the head goes with it
+  neck.scale.setScalar(own.headScale ?? HEAD_CARRIAGE.size); // the head goes with it
 
   // Put the figure in the root so its hip joint lands on the seat.
   // The root sits at the driver's x already (-0.23), so the figure is centred on the steering column.
@@ -483,7 +515,7 @@ export function attachSkinnedDriver(
     const pedalFig = toFigure(_v1, new THREE.Vector3());
     // Ankle above and behind the pedal pad; sole on the pad, toe raised ~25 degrees.
     const toe = new THREE.Vector3(0, Math.sin(0.44), Math.cos(0.44));
-    const ankle = pedalFig.clone().addScaledVector(toe, -0.06).add(_v3.set(0, 0.075, 0));
+    const ankle = pedalFig.clone().addScaledVector(toe, -0.06).add(_v3.set(0, 0.086, 0));
     const x = side === 'L' ? 1 : -1;
     // Knees up and forward; the right knee stays inside the body side, the left may open a little.
     solveTwoBone(c, ankle, new THREE.Vector3(x > 0 ? 0.25 : -0.05, 1, 0.25), kneeHinge0, null);
@@ -543,7 +575,7 @@ export function attachSkinnedDriver(
 
   const setFirstPersonMode = (isCockpit: boolean) => {
     seenFromInside = isCockpit;
-    headParts.forEach((sm, i) => (sm.material = isCockpit ? headShadowOnly : headMaterials[i]));
+    setHeadHidden(isCockpit);
   };
 
   // Eye with the posture: pose upright and reclined at rest, and carry the upright eye's offset from the head
@@ -563,7 +595,7 @@ export function attachSkinnedDriver(
 
   // The figure's own eyes and the base of the neck he nods about, in the reclined pose (headInChassis left it there).
   const neckBase = chassisGroup.worldToLocal(neck.getWorldPosition(new THREE.Vector3()));
-  const ownEyes = headReclined.clone().add(_v1.set(0, 0.138, 0.055)); // for a figure without modelled eyes
+  const ownEyes = headReclined.clone().add(_v1.fromArray(own.eyesFromHead ?? [0, 0.138, 0.055])); // for a figure without modelled eyes
   const eyeMesh = headParts.find((sm) => (sm.material as THREE.Material).name === 'eyes');
   if (eyeMesh) {
     const n = eyeMesh.geometry.attributes.position.count;

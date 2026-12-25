@@ -15,7 +15,8 @@
 //    a known female voice only when the pool has no other. Lady and the two boys take female or
 //    unknown voices first (a boy is played by a lighter voice pitched up).
 // 5. Distinct voices where the pool allows, cast in order of importance: Arthur (mechanic) first,
-//    then Captain Pike, Mrs Kensington, Tommy, Constable Finch, the dockworker, gentlemen, newsboys.
+//    then Captain Pike, Mrs Kensington, Tommy, Constable Finch, the dockworker, gentlemen, newsboys,
+//    and Amanda last, so that adding her moved nobody else's voice.
 //    Each role ranks candidates by its own accent preference (Arthur NZ first, Pike GB first).
 
 export type CastRole =
@@ -26,7 +27,8 @@ export type CastRole =
   | 'constable'
   | 'dockworker'
   | 'gentleman'
-  | 'newsboy';
+  | 'newsboy'
+  | 'amanda';
 
 export interface VoiceLike {
   name: string;
@@ -45,6 +47,7 @@ export const CAST_ORDER: CastRole[] = [
   'dockworker',
   'gentleman',
   'newsboy',
+  'amanda',
 ];
 
 type Region = 'NZ' | 'AU' | 'GB' | 'SC' | 'IE';
@@ -59,6 +62,7 @@ const ROLE_GENDER: Record<CastRole, 'male' | 'light'> = {
   lady: 'light',
   schoolboy: 'light',
   newsboy: 'light',
+  amanda: 'light',
 };
 
 // First region is the character's own accent (PERSONALITIES.md); the rest follow in order.
@@ -71,6 +75,7 @@ const ROLE_REGIONS: Record<CastRole, Region[]> = {
   dockworker: ['NZ', 'AU', 'SC', 'IE', 'GB'],
   gentleman: ['GB', 'NZ', 'SC', 'AU', 'IE'],
   newsboy: ['NZ', 'AU', 'GB', 'IE', 'SC'],
+  amanda: ['NZ', 'AU', 'GB', 'IE', 'SC'],
 };
 
 /** macOS novelty voices, legacy MacinTalk, Eloquence and other robotic synths. Whole words only. */
