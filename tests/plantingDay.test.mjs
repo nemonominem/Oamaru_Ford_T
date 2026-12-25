@@ -14,10 +14,10 @@ const tree = STREET_TREES.find((t) => t.x < -104 && t.z === 44);
 const inGuard = (car) => carPenetration(car, { kind: 'circle', x: tree.x, z: tree.z, r: 0.53 }).depth;
 const engines = [['built-in', () => null], ['rapier', createRapierWorld]];
 /** Along the footpath towards a guard, or standing where one will be. */
-const go = (make, dayOfYear, at, each) => {
+const go = (make, dayOfYear, at, each, secs = 3) => {
   const world = make();
   try {
-    return drive(world, { at, env: { ...ENV, dayOfYear }, controls: COAST, secs: 3, each }).end;
+    return drive(world, { at, env: { ...ENV, dayOfYear }, controls: COAST, secs, each }).end;
   } finally {
     world?.dispose();
   }
@@ -51,7 +51,7 @@ for (const [name, make] of engines) {
       const end = go(make, DAY, { x: tree.x + dx, z: tree.z + dz, yaw: 0, mph: 0 }, (car) => {
         fastest = Math.max(fastest, Math.hypot(car.vx, car.vz));
         left = inGuard(car);
-      });
+      }, 6); // the built-in rules put it clear in one tick, Rapier eases it out over a few seconds
       const moved = Math.hypot(end.x - tree.x - dx, end.z - tree.z - dz);
       assert.ok(left < 0.03 && moved < 3 && fastest < 3, `from ${dx}, ${dz}: ${left.toFixed(3)} m in, moved ${moved.toFixed(2)} m, up to ${fastest.toFixed(1)} m/s`);
     }
