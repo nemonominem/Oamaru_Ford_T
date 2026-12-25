@@ -3,29 +3,7 @@
 // bulb horn and folded top stay inside the car footprint used by every contact (C-123).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-
-function stubDocument() {
-  const ctx = new Proxy({}, {
-    get: (_t, k) => {
-      if (k === 'measureText') return (s) => ({ width: String(s).length * 8 });
-      if (k === 'getImageData' || k === 'createImageData')
-        return (a, b, w = 1, h = 1) => ({ data: new Uint8ClampedArray(Math.max(1, (w || a) * (h || b)) * 4) });
-      if (k === 'createRadialGradient' || k === 'createLinearGradient') return () => ({ addColorStop() {} });
-      return () => {};
-    },
-    set: () => true,
-  });
-  const canvas = () => ({ width: 128, height: 128, style: {}, getContext: () => ctx });
-  const prev = Object.getOwnPropertyDescriptor(globalThis, 'document');
-  Object.defineProperty(globalThis, 'document', {
-    configurable: true, writable: true,
-    value: { createElement: (tag) => (tag === 'canvas' ? canvas() : {}) },
-  });
-  return () => {
-    if (prev) Object.defineProperty(globalThis, 'document', prev);
-    else delete globalThis.document;
-  };
-}
+import { stubDocument } from './stub-document.mjs';
 
 test('C-131 part 2: windscreen, horn, top by weather, pedals and hand lever', async () => {
   const restore = stubDocument();
@@ -134,9 +112,10 @@ test('C-131 part 2b: lamps, generator, Ford script and running boards', async ()
     // Lamps are dark until lit, then the gas and kerosene ones burn together; only the two gas lamps throw light.
     const glows = () => {
       const out = [];
-      modelT.chassisGroup.getObjectByName('touring-fittings').traverse((o) => {
-        if (o.isMesh && o.material.emissive?.getHex()) out.push(o.material.emissiveIntensity);
-      });
+      for (const lamps of [modelT.chassisGroup.getObjectByName('touring-fittings'), ...modelT.headBeams])
+        lamps.traverse((o) => {
+          if (o.isMesh && o.material.emissive?.getHex()) out.push(o.material.emissiveIntensity);
+        });
       return out;
     };
     modelT.setLamps({ lit: false, night: 1 });

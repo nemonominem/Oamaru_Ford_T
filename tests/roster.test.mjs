@@ -17,7 +17,7 @@ import {
   whereabouts,
   whoSpeaks,
 } from '../src/sim/roster.ts';
-import { MODEL_T_SEATS, modelTSeat, seatPerson } from '../src/sim/carSeats.ts';
+import { MODEL_T_SEATS, seatIn, seatPerson } from '../src/sim/carSeats.ts';
 import { assignSeats } from '../src/sim/seating.ts';
 import { spotIsFree } from '../src/sim/propColliders.ts';
 import { placeOnNearestFootpath } from '../src/sim/terrain.ts';
@@ -133,7 +133,7 @@ test('U-072 sitting still for a minute she keeps her pose, and changing seats pu
   const group = new THREE.Group();
   const headPivot = new THREE.Object3D();
   group.add(headPivot);
-  const figure = attachSkinnedFigure({ group, headPivot }, gltf, 'sitLap', seatPerson(AMANDA_FIGURE, 'front', group.position));
+  const figure = attachSkinnedFigure({ group, headPivot }, gltf, 'sitLap', seatPerson(AMANDA_FIGURE, seatIn('model-t', 'front'), group.position));
   headPivot.rotation.y = 0.3;
   const bones = ['head', 'thigh_L', 'shin_L', 'foot_L'].map((n) => figure.root.getObjectByName(n));
   figure.update(1 / 60);
@@ -141,11 +141,11 @@ test('U-072 sitting still for a minute she keeps her pose, and changing seats pu
   for (let i = 0; i < 3600; i++) figure.update(1 / 60);
   bones.forEach((b, i) => assert.ok(b.quaternion.angleTo(first[i]) < 0.02, `${b.name} drifted ${b.quaternion.angleTo(first[i]).toFixed(3)} rad`));
   for (const seat of ['rear', 'front']) {
-    figure.place(seatPerson(AMANDA_FIGURE, seat, group.position));
+    figure.place(seatPerson(AMANDA_FIGURE, seatIn('model-t', seat), group.position));
     figure.update(0);
     group.updateMatrixWorld(true);
     const foot = figure.root.getObjectByName('foot_L').getWorldPosition(new THREE.Vector3());
-    const floor = modelTSeat(seat).at.y + modelTSeat(seat).floorY;
+    const floor = seatIn('model-t', seat).at.y + seatIn('model-t', seat).floorY;
     assert.ok(foot.y > floor && foot.y < floor + 0.16, `${seat}: ankle ${(foot.y - floor).toFixed(3)} m over the floor`);
   }
 });
