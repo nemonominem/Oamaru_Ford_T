@@ -793,7 +793,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
     const traffic = buildOamaruTraffic(() => world.getWalkableMeshes());
     scene.add(traffic.group);
-    const distanceTiers = createDistanceTiers(traffic.tieredSkins); // C-139: figures and carts far off drop parts too small to see.
+    const distanceTiers = createDistanceTiers(traffic.tieredSkins, world.getBuildingBodies()); // C-139, C-165: far figures and carts drop parts too small to see, or all when behind a building.
     distanceTiers.addActors(traffic.group);
     distanceTiers.follow(traffic.presentSheep);
 
@@ -2548,7 +2548,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       // U-062: the cart horses, their gait and any slide of a planted hoof (tests/smoke.mjs, tools/visual/horseshots.mjs).
       cartHorses: () => traffic.getCartHorseReport(),
       // C-139: the same frame charged draw by draw to kinds of object (tools/visual/refshots.mjs).
-      renderBreakdown: () => ({ ...measureRender(renderer, scene, camera), actorsPerTier: distanceTiers.counts() }),
+      renderBreakdown: () => ({ ...measureRender(renderer, scene, camera), actorsPerTier: distanceTiers.counts(), hiddenActors: distanceTiers.hidden() }),
       // The frame as the game draws it, then with every part of every figure and no piece of the town skipped. `forwardM`
       // moves a copy of the camera along its heading, to follow the tiers as if driving in.
       // `tiles: false` leaves the skipping of tiles alone and judges only the figures, at a third of the cost.

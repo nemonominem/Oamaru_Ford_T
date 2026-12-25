@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { hiddenBehind, type Block } from './behindBuildings';
 import { coarserIndices } from './coarserSkin';
 import { setShadowShape } from './shadowShape';
 
@@ -8,6 +9,7 @@ import { setShadowShape } from './shadowShape';
  *
  *  1. Map-wide pieces are cut into tiles, so three.js skips the tiles out of view. Same triangles, no visible change.
  *  2. Actors far from the camera leave out parts, and corners of round parts, too small to see.
+ *  3. Actors far from the camera and wholly behind one building are not drawn (behindBuildings.ts).
  */
 export const DRAW_RULES = {
   /** Side of a ground tile (a multiple of the 2 m ground cell). */
@@ -46,8 +48,8 @@ export const DRAW_RULES = {
     { fromM: 12, outlineErrorM: 0.002 },
     { fromM: 24, outlineErrorM: 0.003 },
     { fromM: 45, outlineErrorM: 0.005 },
-    { fromM: 125, outlineErrorM: 0.008 },
-    { fromM: 200, outlineErrorM: 0.013 },
+    { fromM: 125, outlineErrorM: 0.014 },
+    { fromM: 200, outlineErrorM: 0.022 },
   ],
   /** The shape that throws a TieredSkin's shadow at every distance: half a cell of the shadow map (render/shadowShape.ts). */
   skinShadowErrorM: 0.016,
@@ -59,6 +61,11 @@ export const DRAW_RULES = {
    * lose their shading. `fittingErrorM`: the steering wheel, 3,900 triangles near. The chase camera is 6 m and more away, the driver's and bonnet views under 2 m.
    */
   riders: { fromM: 4.5, errorM: { head: 0.0065, body: 0.007, hands: 0.009, legs: 0.05 }, normalMetres: 0.01, fittingErrorM: 0.002 },
+  /**
+   * From `fromM` on, an actor behind a building is not drawn. Nearer than that its shadow could still fall into view round the corner: the
+   * shadow map follows the car and ends about 60 m from it. `marginM` is added to the actor on every side for arms, tails and a stagger.
+   */
+  behindBuildings: { fromM: 75, marginM: 0.3 },
   /** A tier changes this far past its distance, and back this far before it, so nothing flickers on the line. */
   hysteresis: 0.05,
   /** An actor group whose children stand further than this from its middle is split into its children. */
@@ -382,7 +389,6 @@ interface TieredPart {
   mesh: THREE.Mesh;
   /** Geometry per tier, near first; null means not drawn. */
   shapes: (THREE.BufferGeometry | null)[];
-  layers: number;
 }
 
 /** Something that fits its own shape to the camera. `zoom` multiplies distances; `full` asks for every part, for comparisons. */
@@ -399,13 +405,77 @@ export interface DistanceTiers {
   /** Calls `follower` in every update(), after the camera's matrices are fresh. */
   follow: (follower: DrawFollower) => void;
   counts: () => number[];
+  /** How many actors and skinned figures a building hides now. */
+  hidden: () => number;
+  /** Actors with a part further out than was measured when they were added, which could then be left out while in view. For the tests. */
+  outgrown: () => string[];
   dispose: () => void;
 }
 
-/** `skins` is read at every update, so a model that loads later can add itself. */
-export function createDistanceTiers(skins: readonly TieredSkin[] = []): DistanceTiers {
+/** How far an actor's meshes reach from its own origin, m: sideways, and down and up. */
+interface Reach {
+  side: number;
+  down: number;
+  up: number;
+}
+
+const _middle = new THREE.Vector3();
+const _size = new THREE.Vector3();
+function reachOf(root: THREE.Object3D, meshes: readonly THREE.Mesh[]): Reach {
+  const reach = { side: 0, down: 0, up: 0 };
+  const at = root.matrixWorld.elements;
+  for (const mesh of meshes) {
+    // A figure's own sphere has room for its movements; the geometry's fits one pose.
+    const own = (mesh as THREE.SkinnedMesh).isSkinnedMesh ? (mesh as THREE.SkinnedMesh).boundingSphere : null;
+    if (!own && !mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+    const sphere = own ?? mesh.geometry.boundingSphere!;
+    mesh.getWorldScale(_size);
+    const r = sphere.radius * Math.max(Math.abs(_size.x), Math.abs(_size.y), Math.abs(_size.z));
+    _middle.copy(sphere.center).applyMatrix4(mesh.matrixWorld);
+    reach.side = Math.max(reach.side, Math.hypot(_middle.x - at[12], _middle.z - at[14]) + r);
+    reach.down = Math.max(reach.down, at[13] - _middle.y + r);
+    reach.up = Math.max(reach.up, _middle.y - at[13] + r);
+  }
+  return reach;
+}
+
+interface Actor {
+  root: THREE.Object3D;
+  tier: number;
+  mixed: boolean;
+  parts: TieredPart[];
+  /** Everything drawn under the root but the TieredSkins, and the layers it is on. */
+  drawn: { mesh: THREE.Mesh; layers: number }[];
+  reach: Reach;
+  /** Number of the building that hides it, or -1. */
+  behind: number;
+}
+
+/** A TieredSkin is a horse, its harness or a dog: this holds the largest of them, whichever way it stands. */
+const SKIN_REACH: Reach = { side: 2.4, down: 0.3, up: 2.8 };
+
+/**
+ * `skins` is read at every update, so a model that loads later can add itself. `solids`: the bodies of the buildings, which hide what
+ * stands behind them.
+ */
+export function createDistanceTiers(skins: readonly TieredSkin[] = [], solids: readonly Block[] = []): DistanceTiers {
   const tiers = DRAW_RULES.tiers;
-  const actors: { root: THREE.Object3D; tier: number; mixed: boolean; parts: TieredPart[] }[] = [];
+  const actors: Actor[] = [];
+  const hiddenSkins = new Map<THREE.Mesh, { layers: number; behind: number }>();
+  const box: Block = { minX: 0, maxX: 0, minY: 0, maxY: 0, minZ: 0, maxZ: 0 };
+  /** Which building hides what stands at m (a world matrix) from an eye at e, d metres off. */
+  const behindOf = (m: ArrayLike<number>, reach: Reach, e: ArrayLike<number>, d: number, guess: number): number => {
+    const { fromM, marginM } = DRAW_RULES.behindBuildings;
+    if (d < fromM || !solids.length) return -1;
+    const side = reach.side + marginM;
+    box.minX = m[12] - side;
+    box.maxX = m[12] + side;
+    box.minY = m[13] - reach.down - marginM;
+    box.maxY = m[13] + reach.up + marginM;
+    box.minZ = m[14] - side;
+    box.maxZ = m[14] + side;
+    return hiddenBehind(solids, e[12], e[13], e[14], box, guess);
+  };
   const made: THREE.BufferGeometry[] = [];
   const followers: DrawFollower[] = [];
   const cache = new Map<string, THREE.BufferGeometry | null>();
@@ -426,13 +496,16 @@ export function createDistanceTiers(skins: readonly TieredSkin[] = []): Distance
 
   const addActor = (root: THREE.Object3D) => {
     const parts: TieredPart[] = [];
+    const drawn: Actor['drawn'] = [];
     root.traverse((o) => {
       const mesh = o as THREE.Mesh;
-      if (!mesh.isMesh || (mesh as THREE.InstancedMesh).isInstancedMesh) return;
+      if (!mesh.isMesh) return;
       const geo = mesh.geometry;
       const own = FAR_SHAPES.get(geo);
+      if (own || !(mesh as THREE.SkinnedMesh).isSkinnedMesh) drawn.push({ mesh, layers: mesh.layers.mask });
+      if ((mesh as THREE.InstancedMesh).isInstancedMesh) return;
       if (own) {
-        parts.push({ mesh, shapes: [geo, ...own], layers: mesh.layers.mask });
+        parts.push({ mesh, shapes: [geo, ...own] });
         return;
       }
       if ((mesh as THREE.SkinnedMesh).isSkinnedMesh || Array.isArray(mesh.material)) return;
@@ -442,9 +515,11 @@ export function createDistanceTiers(skins: readonly TieredSkin[] = []): Distance
       const radius = geo.boundingSphere!.radius * size;
       const shapes: (THREE.BufferGeometry | null)[] = [geo];
       tiers.forEach((t, i) => shapes.push(radius <= t.hiddenRadiusM ? null : shapeFor(geo, i, size)));
-      if (shapes.some((s) => s !== geo)) parts.push({ mesh, shapes, layers: mesh.layers.mask });
+      if (shapes.some((s) => s !== geo)) parts.push({ mesh, shapes });
     });
-    if (parts.length) actors.push({ root, tier: 0, mixed: false, parts });
+    const still = drawn.every(({ mesh }) => !(mesh as unknown as THREE.InstancedMesh).isInstancedMesh);
+    // Instances have no sphere of their own yet: an actor with some is never taken for hidden.
+    if (drawn.length) actors.push({ root, tier: 0, mixed: false, parts, drawn, reach: still ? reachOf(root, drawn.map((p) => p.mesh)) : { side: Infinity, down: Infinity, up: Infinity }, behind: -1 });
   };
 
   return {
@@ -472,6 +547,18 @@ export function createDistanceTiers(skins: readonly TieredSkin[] = []): Distance
           if (!full && d >= t.fromM * (now > i ? 1 - DRAW_RULES.hysteresis : 1 + DRAW_RULES.hysteresis)) tier = i + 1;
         });
         mesh.geometry = shapes[picked?.(mesh) ? 0 : tier];
+        const was = hiddenSkins.get(mesh);
+        const behind = full || picked?.(mesh) ? -1 : behindOf(m, SKIN_REACH, e, d / zoom, was?.behind ?? -1);
+        if (behind >= 0) {
+          if (was) was.behind = behind;
+          else {
+            hiddenSkins.set(mesh, { layers: mesh.layers.mask, behind });
+            mesh.layers.mask = 0;
+          }
+        } else if (was) {
+          mesh.layers.mask = was.layers;
+          hiddenSkins.delete(mesh);
+        }
       }
       for (const actor of actors) {
         // three.js refreshes matrixWorld only while it renders; an actor may just have been moved across the town.
@@ -483,13 +570,17 @@ export function createDistanceTiers(skins: readonly TieredSkin[] = []): Distance
           const line = tiers[i].fromM * (actor.tier > i ? 1 - DRAW_RULES.hysteresis : 1 + DRAW_RULES.hysteresis);
           if (d >= line) tier = i + 1;
         }
-        if (tier === actor.tier && !actor.mixed && !picked) continue;
+        const wasBehind = actor.behind;
+        actor.behind = full ? -1 : behindOf(w, actor.reach, e, d / zoom, wasBehind);
+        const hidden = actor.behind >= 0;
+        if (tier === actor.tier && hidden === (wasBehind >= 0) && !actor.mixed && !picked) continue;
+        for (const { mesh, layers } of actor.drawn) mesh.layers.mask = hidden && !picked?.(mesh) ? 0 : layers;
         actor.tier = tier;
         actor.mixed = picked !== null;
         for (const part of actor.parts) {
           const shape = part.shapes[picked?.(part.mesh) ? 0 : tier];
           // Layers, not `visible`: other code shows and hides figures through `visible`.
-          part.mesh.layers.mask = shape ? part.layers : 0;
+          if (!shape) part.mesh.layers.mask = 0;
           if (shape) part.mesh.geometry = shape;
         }
       }
@@ -501,14 +592,22 @@ export function createDistanceTiers(skins: readonly TieredSkin[] = []): Distance
       for (const actor of actors) n[actor.tier]++;
       return n;
     },
+    hidden: () => hiddenSkins.size + actors.filter((a) => a.behind >= 0).length,
+    outgrown: () =>
+      actors.filter((a) => {
+        a.root.updateWorldMatrix(true, true);
+        const now = reachOf(a.root, a.drawn.map((p) => p.mesh));
+        const room = DRAW_RULES.behindBuildings.marginM;
+        return now.side > a.reach.side + room || now.down > a.reach.down + room || now.up > a.reach.up + room;
+      }).map((a) => `${a.root.userData.kind ?? ''} ${a.root.name || a.root.type}`),
     dispose: () => {
       // Back to the first shapes, so the owners dispose what they made.
       for (const actor of actors) {
-        for (const part of actor.parts) {
-          part.mesh.geometry = part.shapes[0]!;
-          part.mesh.layers.mask = part.layers;
-        }
+        for (const part of actor.parts) part.mesh.geometry = part.shapes[0]!;
+        for (const { mesh, layers } of actor.drawn) mesh.layers.mask = layers;
       }
+      hiddenSkins.forEach(({ layers }, mesh) => (mesh.layers.mask = layers));
+      hiddenSkins.clear();
       made.forEach((g) => g.dispose());
       actors.length = 0;
       followers.length = 0;
