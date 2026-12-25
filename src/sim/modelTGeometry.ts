@@ -82,6 +82,8 @@ export interface ModelTRig {
       rightSide: THREE.Mesh;
       frontSeatCushion: THREE.Mesh;
       frontSeatBack: THREE.Mesh;
+      rearSeatCushion: THREE.Mesh;
+      rearSeatBack: THREE.Mesh;
       floorPan: THREE.Mesh;
       canopyRoof: THREE.Mesh;
       wsGlass: THREE.Mesh;
@@ -1154,6 +1156,8 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
         rightSide,
         frontSeatCushion,
         frontSeatBack,
+        rearSeatCushion,
+        rearSeatBack,
         floorPan,
         canopyRoof,
         wsGlass,

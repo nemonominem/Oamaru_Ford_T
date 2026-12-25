@@ -231,6 +231,7 @@ src/sim/vegetation.ts                 PLANT_KINDS, STREET_TREES, PLANTED_PLOTS, 
 |---|---|---|
 | Type and build | `npm run lint`, `npm run build` | CI on every PR (`.github/workflows/ci.yml`) |
 | Simulation tests | `npm test` (sim, assets, driver rig, frame stats, voice casting, pedestrian contact, visual overhaul) | CI |
+| Figure check (C-163) | Each build of a generated figure compares it with its source and measures it in every pose the game shows (`tools/assets/figure_check.py`, `tools/assets/figureCheck/`); `tests/figureCheck.test.mjs` repeats the poses | Build, and CI without Blender |
 | Browser smoke | `npm run test:smoke`, headless Playwright, with screenshots kept | CI |
 | Reference shots | `tools/visual/refshots.mjs`: fixed views, contact sheet, `budget.json` checked against the baseline | CI |
 | QA scenarios | `src/qa/scenarios` loaded through `window.__oamaruQa` (dev builds or `?qa=1`) | Claude QA passes |
