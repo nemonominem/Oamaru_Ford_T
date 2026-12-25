@@ -1108,6 +1108,27 @@
             "pulledMm": 67,
             "buriedMm": 9
           },
+          "seated rear": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 12,
+            "pulledMm": 66,
+            "buriedMm": 0
+          },
+          "seated rear, head left": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 13,
+            "pulledMm": 66,
+            "buriedMm": 0
+          },
+          "seated rear, head right": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 12,
+            "pulledMm": 66,
+            "buriedMm": 0
+          },
           "idle": {
             "ok": true,
             "insideCm2": 27,
@@ -1252,6 +1273,13 @@
             "crumpledCm2": 405,
             "pulledMm": 177,
             "buriedMm": 12
+          },
+          "idle": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 0,
+            "pulledMm": 13,
+            "buriedMm": 0
           }
         }
       }

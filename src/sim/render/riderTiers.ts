@@ -7,7 +7,7 @@ import { setShadowShape, throwSimpleShadow } from './shadowShape';
 /**
  * Near and far shapes of what is in the player's car: its two people and the steering wheel.
  *
- * The people are those whose colours are a picture (organic.py, spec "texture"): Gilles and Amanda (U-072). Close to they are the
+ * The people are those whose colours are a picture (organic.py, spec "texture"): Gilles and Amanda (U-072), also while they wait in the street. Close to they are the
  * full model. From DRAW_RULES.riders.fromM on, in the chase view above all, fewer triangles join the same vertices: finest on the head,
  * coarsest on the hands and on the legs, which are down in the footwell. The picture stays: a colour on each corner instead smeared the print of her dress.
  * Its seams are open edges of the mesh, which simplifyMesh() holds in place.
@@ -15,6 +15,8 @@ import { setShadowShape, throwSimpleShadow } from './shadowShape';
 export interface RiderTiers {
   /** Give every skinned mesh under `figure` its far shape and a simple shadow. Once, after the figure is in the car. */
   add: (figure: THREE.Object3D) => void;
+  /** Takes a figure out again, when another driver takes the wheel. */
+  remove: (figure: THREE.Object3D) => void;
   /** The same for something plain of one material that is only looked at from the driver's seat, such as the steering wheel. */
   addFitting: (root: THREE.Object3D) => void;
   /** For createDistanceTiers().follow(). */
@@ -55,6 +57,26 @@ function shapeOf(from: THREE.BufferGeometry, index: number[], shadow: ArrayLike<
   return geometry;
 }
 
+/** The two shapes of a figure's mesh: worked out once for a model, whatever the number of its copies. */
+const shapesOf = new WeakMap<THREE.BufferGeometry, { near: THREE.BufferGeometry; far: THREE.BufferGeometry }>();
+function riderShapes(mesh: THREE.SkinnedMesh) {
+  let shapes = shapesOf.get(mesh.geometry);
+  if (!shapes) {
+    const full = Array.from(mesh.geometry.index!.array);
+    const positions = mesh.geometry.getAttribute('position').array;
+    const shadow = coarserIndices(positions, full, [DRAW_RULES.carShadowErrorM])[0];
+    const normal = mesh.geometry.getAttribute('normal');
+    const colours = Float32Array.from({ length: normal.count * 3 }, (_, i) => normal.getComponent(Math.floor(i / 3), i % 3)); // see normalMetres
+    const colourMetres = DRAW_RULES.riders.normalMetres;
+    const lighter = (Object.entries(partsOf(mesh)) as [Part, number[]][]).flatMap(([part, index]) =>
+      index.length ? Array.from(simplifyMesh({ positions, index, colours, colourMetres }, [DRAW_RULES.riders.errorM[part]])[0]) : []
+    );
+    shapes = { near: shapeOf(mesh.geometry, full, shadow), far: shapeOf(mesh.geometry, lighter, shadow) };
+    shapesOf.set(mesh.geometry, shapes);
+  }
+  return shapes;
+}
+
 export function createRiderTiers(): RiderTiers {
   const tiered: { mesh: THREE.Mesh; near: THREE.BufferGeometry; far: THREE.BufferGeometry }[] = [];
 
@@ -62,17 +84,7 @@ export function createRiderTiers(): RiderTiers {
     figure.traverse((o) => {
       const mesh = o as THREE.SkinnedMesh;
       if (!mesh.isSkinnedMesh) return;
-      const full = Array.from(mesh.geometry.index!.array);
-      const positions = mesh.geometry.getAttribute('position').array;
-      const shadow = coarserIndices(positions, full, [DRAW_RULES.carShadowErrorM])[0];
-      const normal = mesh.geometry.getAttribute('normal');
-      const colours = Float32Array.from({ length: normal.count * 3 }, (_, i) => normal.getComponent(Math.floor(i / 3), i % 3)); // see normalMetres
-      const colourMetres = DRAW_RULES.riders.normalMetres;
-      const lighter = (Object.entries(partsOf(mesh)) as [Part, number[]][]).flatMap(([part, index]) =>
-        index.length ? Array.from(simplifyMesh({ positions, index, colours, colourMetres }, [DRAW_RULES.riders.errorM[part]])[0]) : []
-      );
-      const near = shapeOf(mesh.geometry, full, shadow);
-      const far = shapeOf(mesh.geometry, lighter, shadow);
+      const { near, far } = riderShapes(mesh);
       mesh.geometry = near;
       throwSimpleShadow(mesh);
       // The shadow needs no picture; with it three.js would compile a second shadow program for these two alone.
@@ -82,6 +94,13 @@ export function createRiderTiers(): RiderTiers {
         showSimple.call(mesh, renderer, object, camera, shadowCamera, geometry, depthMaterial, group);
       };
       tiered.push({ mesh, near, far });
+    });
+  };
+
+  const remove: RiderTiers['remove'] = (figure) => {
+    figure.traverse((o) => {
+      const at = tiered.findIndex((t) => t.mesh === o);
+      if (at >= 0) tiered.splice(at, 1);
     });
   };
 
@@ -108,5 +127,5 @@ export function createRiderTiers(): RiderTiers {
       mesh.geometry = !full && d >= line ? far : near;
     }
   };
-  return { add, addFitting, follow };
+  return { add, remove, addFitting, follow };
 }

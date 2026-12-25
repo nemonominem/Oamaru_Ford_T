@@ -96,8 +96,10 @@ Street and passenger lines never name a place, surface, animal, or object that m
 - **Weather-Driven Canvas Top (`setTopUp` in `src/sim/modelTGeometry.ts`, `C-131` G12)**: In sunny, cloudy, and windy weather the canvas top is folded behind the rear seat (`foldedTop`), and in rain and snow it goes up (`modelT.setTopUp(weather === 'rainy' || weather === 'snowy')` in `OamaruViewport.tsx`). Because the top is folded in fine weather, no recurring line may mention the canvas, hood, or top unless it plays only in rain or snow.
 - **Driver Body & Head Nod in Cockpit View (`src/sim/driverRig.ts`, `U-064`)**: In the driver's view only the head, hat, neck, collar, and shirt front are hidden from the camera (while still casting their shadow), so the driver sees his own coat front, lap, legs, and boots. Looking down nods his head forward to bring the lap and pedals into view while leaving the level driving view unchanged.
 
-### Amanda gives up the front seat (`companion.ts`, `carSeats.ts`, `U-072`)
-- She rides beside the driver and looks at the street on her own side, now and then at him. When a fare takes the front seat she sits on the rear bench until it is free. She is never in the car in a Race.
+### Friends and dogs come along (`roster.ts`, `company.ts`, `seating.ts`, `U-072`, `U-075`)
+- Whoever does not drive waits in the street: the head follows the car, a green ring and one name plate mark the nearest. The passenger key takes them in and sets the last one down again; a person gets out on the kerb side and is back at their own place once the car is 80 m off, a dog is off home at once.
+- Beside the driver they look at the street on their own side, now and then at the driver. A fare takes the front seat and sends them to the rear bench; two dogs fit there together. With every seat taken a fare is told so and nobody vanishes to make room.
+- In a Race and during Arthur's tour they stay in the street.
 
 ### Mechanic Arthur's Guided Pre-Race Tour Lap & Seat Handover (`arthurTour.ts`, `modelTGeometry.ts`, `StartShieldModal.tsx`, `OamaruViewport.tsx`)
 - **Pre-Race Entry Choice**: Starting with **Learn with Arthur** on the Start Card or switching into **Pre-Race** via **Pause (`Esc`)** rides shotgun with Mechanic Arthur (or **Free drive** / **Drive Solo** for immediate driver's seat control).

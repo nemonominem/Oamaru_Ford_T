@@ -60,18 +60,18 @@ const attach = async (id, clip, placement, shape) => {
   return { figure, group, headPivot, model };
 };
 
-/** On a seat of the car, looking ahead and to either side. `own`: a place of his own on that seat (carSeats.ts). */
-const seated = (seat, clips = ['sitLap'], own = null) => async (id) => {
-  const seats = await import('../../../src/sim/carSeats.ts');
+/** On a seat of the car, looking ahead and to either side. The roster knows whether this figure sits a little off the middle. */
+const seated = (seat, clips = ['sitLap']) => async (id) => {
+  const { modelTSeat, seatPerson } = await import('../../../src/sim/carSeats.ts');
+  const { COMPANY } = await import('../../../src/sim/roster.ts');
   const { buildFordModelT } = await import('../../../src/sim/modelTGeometry.ts');
   const car = buildFordModelT();
-  const place = own ? seats[own] : {};
+  const person = COMPANY.find((c) => c.figure?.model === id)?.figure ?? { model: id, heightM: spec(id).organic.height };
   const out = {};
   for (const clip of clips) {
-    const { legReach } = place;
-    const { figure, group, headPivot } = await attach(id, clip, { ...seats.seatFigure(spec(id).organic.height, seat), ...(legReach ? { legReach } : {}) }, 'seated');
-    group.position.copy(seats.CAR_SEATS[seat].at);
-    if (own) group.position.set(place.x, group.position.y, place.z);
+    const at = modelTSeat(seat).at.clone();
+    const { figure, group, headPivot } = await attach(id, clip, seatPerson(person, seat, at), 'seated');
+    group.position.copy(at);
     car.chassisGroup.add(group);
     const facing = (yaw) => () => {
       headPivot.rotation.y = yaw;
@@ -109,8 +109,8 @@ const STANDS_AND_WALKS = { kind: 'person', poses: [clip('idle'), clip('walk', 8)
 
 /** Which figures are checked, and in which poses the game shows them. */
 export const FIGURES = {
-  'driver-gilles-1914': { kind: 'person', poses: [atTheWheel, seated('front', ['sitLap'], 'PLAYER_BESIDE_ARTHUR'), clip('idle'), clip('walk', 8)] },
-  'passenger-amanda-1914': { kind: 'person', poses: [seated('front'), seated('rear')] },
+  'driver-gilles-1914': { kind: 'person', poses: [atTheWheel, seated('front'), seated('rear'), clip('idle'), clip('walk', 8)] },
+  'passenger-amanda-1914': { kind: 'person', poses: [seated('front'), seated('rear'), clip('idle')] },
   'passenger-lady-1914': { kind: 'person', poses: [seated('front', ['sitLap', 'sitHoldHat']), clip('idle')] },
   'passenger-schoolboy-1914': { kind: 'person', poses: [seated('front', ['sitLap', 'sitCheer']), clip('idle')] },
   'street-worker-1914': STANDS_AND_WALKS,
