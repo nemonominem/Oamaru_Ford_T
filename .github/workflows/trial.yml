@@ -47,3 +47,29 @@ jobs:
           BASE_URL: http://localhost:4173
           OPENING_LOG: '1'
           REFSHOTS_BASELINE: tools/visual/budget-baseline.json
+  before:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        run:
+          - OPENING_ONLY=maude-door,maude-door-aside,criterion-door,store-door,foundry-door,flett-shop node tools/visual/openingshots.mjs
+          - OPENING_ONLY=thames-shop,maude-window-up,maude-front,criterion-front,harbour-east,harbour-west node tools/visual/openingshots.mjs
+          - OPENING_ONLY=tyne-north,tyne-south,itchen-east,thames-north,thames-south,quay,severn-west node tools/visual/openingshots.mjs
+          - OPENING_ONLY=maude-door-dusk,criterion-door-dusk,foundry-door-dusk,thames-shop-dusk,maude-front-dusk,harbour-east-dusk,thames-north-dusk node tools/visual/openingshots.mjs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: git fetch --depth 1 origin main && rm -rf src public && git checkout FETCH_HEAD -- src public
+      - run: npm install --no-audit --no-fund && npm run build
+      - run: npm install --no-save --no-audit --no-fund playwright@1 && npx playwright install --with-deps chromium
+      - run: |
+          npx vite preview --port 4173 --strictPort &
+          for i in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && break; sleep 1; done
+          ${{ matrix.run }} | sed 's/^SHOT-\(BEGIN\|END\) /&before-/'
+        env:
+          BASE_URL: http://localhost:4173
+          OPENING_LOG: '1'
+          REFSHOTS_BASELINE: tools/visual/budget-baseline.json

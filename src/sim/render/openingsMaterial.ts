@@ -198,12 +198,19 @@ vec3 opLookIn(OpRoom r, vec2 from, vec3 d, vec3 sun) {
   // The lamp itself.
   float every = r.e.z;
   vec3 globe = vec3(r.box.x + every * (floor((from.x + d.x * 2.0 / d.z - r.box.x) / every) + 0.5), floorY + r.e.y, r.setBack + min(2.1, r.a.x * 0.5));
-  vec3 v = globe - vec3(from, 0.0);
-  float reach = dot(v, d);
-  if (reach < t) {
-    float off = length(v - d * reach);
-    seen += mix(uGas, uElectric, r.f.y) * uLamps * r.lit * (smoothstep(0.11, 0.05, off) * 2.6 + 0.3 * exp(-off * 7.0));
-    seen = mix(seen, uIron * uDay * 0.6, (1.0 - uLamps) * smoothstep(0.1, 0.07, off) * 0.8);
+  float at = globe.z / d.z;
+  if (at < t) {
+    // A pipe from the ceiling, an opal shade, the mantle under it.
+    vec2 q = from + d.xy * at - globe.xy;
+    float aa = 0.004 + 0.0012 * at;
+    float pipe = (1.0 - smoothstep(0.012, 0.012 + aa, abs(q.x))) * step(0.1, q.y) * min(1.0, 0.03 / aa);
+    float shade = smoothstep(-aa, aa, 0.19 - max(q.y, 0.0) * 1.25 - abs(q.x)) * smoothstep(-aa, aa, q.y) * smoothstep(-aa, aa, 0.125 - q.y);
+    float burn = uLamps * r.lit;
+    vec3 flame = mix(uGas, uElectric, r.f.y) * burn;
+    seen = mix(seen, uIron * (uDay * 0.6 + flame * 0.3), pipe * 0.9);
+    seen = mix(seen, uCurtain * (uDay * 0.55 + 0.02) + flame * 0.8, shade);
+    float off = length(q + vec2(0.0, 0.04));
+    seen += flame * (smoothstep(0.07, 0.03, off) * 2.6 + 0.3 * exp(-off * 7.0));
   }
   return seen;
 }`;
@@ -399,6 +406,8 @@ export interface OpeningsMaterial {
   material: THREE.MeshStandardMaterial;
   table: OpeningsTable;
   setLight: (light: OpeningsLight) => void;
+  /** For the tests and the picture tools: whether the rooms are painted yet. */
+  stats: () => { openings: number; painted: boolean };
   dispose: () => void;
 }
 
@@ -450,6 +459,7 @@ reflectedLight.indirectSpecular *= opSky * opSolid;`
   return {
     material,
     table,
+    stats: () => ({ openings: table.count, painted: pictures.userData.painted === true }),
     setLight: ({ sky, toSun, sunColour, sun, night, lamps }) => {
       const strength = Math.max(0, Math.min(1, sun / 2.1));
       const level = (0.42 + 0.5 * strength) * (1 - night) + 0.03 * night;

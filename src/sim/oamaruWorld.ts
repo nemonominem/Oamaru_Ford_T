@@ -65,7 +65,7 @@ import { HarbourWater, createHarbourWater } from './waterSurface';
 import { OVERHAUL_POC_BLOCK, MaterialToken, SURFACE_PALETTE, isInOverhaulPocBlock } from './render/palette';
 import { applyLibraryMaterials, createMaterialLibrary } from './render/materialLibrary';
 import { buildVerandaShopfronts } from './render/shopfronts';
-import { createOpeningsMaterial } from './render/openingsMaterial';
+import { createOpeningsMaterial, type OpeningsMaterial } from './render/openingsMaterial';
 import { buildOpenings } from './render/openingsMesh';
 import { layoutHut, layoutOpenings, wallBills } from './openings';
 import { FLOOR_H, TOWN_BUILDINGS, bayCount, commercialGround, cornerReturn, isWorkingGrade as workingGrade, type BuildingSpec } from './townBuildings';
@@ -92,6 +92,7 @@ export interface OamaruWorldHandle {
   /** Leaf by the day of the year, and shade where the shadow map does not reach (render/vegetationMesh.ts). */
   updateVegetation: Vegetation['update'];
   getVegetationStats: Vegetation['stats'];
+  getOpeningsStats: OpeningsMaterial['stats'];
   getTrainPos: () => { x: number; z: number };
   /** U-059: Race keeps the shunter in the yard, off the quay and the wharf mouth. */
   setTrainRaceMode: (race: boolean) => void;
@@ -4290,6 +4291,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     }),
     updateVegetation: vegetation.update,
     getVegetationStats: vegetation.stats,
+    getOpeningsStats: openings.stats,
     getBuildingBodies: () => buildingBodies,
     getWalkableMeshes: () => walkableMeshes,
     getTussockCoords: () => tuftCoords,

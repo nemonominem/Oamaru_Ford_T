@@ -55,9 +55,9 @@ export const KINDS: Record<OpeningKind, KindSpec> = {
   'paired round': { w: 1.06, y0: 0.72, y1: 3.34, count: 2, gapM: 0.26, round: true, revealM: 0.28, joinery: 'sash', trim: 'stone' },
   'store window': { w: 2.1, y0: 0.8, y1: 3.34, count: 1, gapM: 0, round: true, revealM: 0.34, joinery: 'store', trim: 'stone' },
   'loading door': { w: 1.7, y0: 0.18, y1: 3.0, count: 1, gapM: 0, revealM: 0.3, joinery: 'boards', trim: 'stone' },
-  'plain sash': { w: 1.12, y0: 1.05, y1: 3.0, count: 1, gapM: 0, revealM: 0.22, joinery: 'sash', trim: 'plain' },
+  'plain sash': { w: 1.24, y0: 0.95, y1: 3.1, count: 1, gapM: 0, revealM: 0.22, joinery: 'sash', trim: 'plain' },
   'hut window': { w: 2.05, y0: 1.05, y1: 2.03, count: 1, gapM: 0, revealM: 0.1, joinery: 'store', trim: 'timber' },
-  barred: { w: 1.12, y0: 1.35, y1: 3.0, count: 1, gapM: 0, revealM: 0.26, joinery: 'bars', trim: 'plain' },
+  barred: { w: 1.24, y0: 1.25, y1: 3.1, count: 1, gapM: 0, revealM: 0.26, joinery: 'bars', trim: 'plain' },
 };
 
 interface Wall {
@@ -164,6 +164,8 @@ export const LIT_SHARE = 0.72;
 const ONE_BAY: ReadonlySet<RoomKind> = new Set(['hotel hall', 'dining room', 'parlour', 'bedroom']);
 /** A wall nearer than this to the next building cannot be seen into. */
 export const NEIGHBOUR_M = 4;
+/** Windows on side and back walls stand about this far apart, middle to middle. */
+const SIDE_BAY_M = 3.3;
 
 /** Even numbers from 0 to 1 that belong to a place, the same in every game. */
 function dice(...at: number[]): () => number {
@@ -253,7 +255,7 @@ export function planOpenings(b: BuildingSpec, index: number, all: readonly Build
     // A corner building carries its street front round to the sides.
     const rule = name === 'front' || (name !== 'back' && cornerReturn(b)) ? use.front : name === 'back' ? use.back : use.side;
     const air = airBefore(b, name, all);
-    const bays = name === 'front' ? bayCount(b) : Math.max(2, Math.round((lengthM * 0.88) / 4));
+    const bays = name === 'front' ? bayCount(b) : Math.max(2, Math.round((lengthM * 0.88) / SIDE_BAY_M));
     const bayM = name === 'front' ? bayWidth(b) : (lengthM * 0.88) / bays;
     for (let storey = 0; storey < b.floors; storey++) {
       const before = openings.length;

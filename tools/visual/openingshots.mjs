@@ -50,6 +50,8 @@ page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
 page.on('console', (m) => m.type() === 'error' && /shader|webgl|THREE/i.test(m.text()) && errors.push(m.text().slice(0, 1200)));
 await page.goto(`${process.env.BASE_URL ?? 'http://localhost:4173'}/?qa=1&render=full`, { waitUntil: 'load' });
 await page.waitForFunction(() => window.__oamaruQa?.loadScenario, null, { timeout: 180_000 });
+// The rooms are painted between frames after the start (roomPictures.ts); an older version of the game has none to wait for.
+await page.waitForFunction(() => window.__oamaruQa.renderInfo().openings?.painted !== false, null, { timeout: 180_000 });
 let last = '';
 for (const v of VIEWS) {
   const set = JSON.stringify([v.car, v.hour, v.day, v.weather]);

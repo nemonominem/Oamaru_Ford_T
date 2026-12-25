@@ -162,6 +162,19 @@ const boxes: Goods = (s, x, y, room) => {
 };
 
 /** A wooden case with its battens (never cardboard, H-086). */
+/** A heap of coals, some of them burning, with small flames: the colours that glow (openingsMaterial.ts reads them by their red). */
+function coals(s: Sheet, x: number, y: number, half: number): void {
+  for (let i = 0; i < 60; i++) {
+    const at = s.between(-1, 1);
+    const up = s.rand() * (1 - at * at) * 0.17;
+    const hot = s.rand() < 0.75 - Math.abs(at) * 0.6;
+    s.disc(x + at * half, y + up, s.between(0.025, 0.05), s.between(0.02, 0.035), hot ? ['ember', s.between(0.55, 1.05)] : 'soot');
+  }
+  for (let i = 0; i < 5; i++) {
+    const [u, w, h] = [x + s.between(-0.45, 0.45) * half, s.between(0.03, 0.05), s.between(0.08, 0.2)];
+    s.shape(u - w, y + 0.08, u + w, y + 0.08 + h, i % 2 ? 'flame' : 'ember', (px, py) => (w * (1 - ((py - y - 0.08) / h) ** 2) - Math.abs(px - u - 0.02 * Math.sin((py - y) * 30))) * 60);
+  }
+}
 function crate(s: Sheet, x: number, y: number, w: number, h: number): void {
   const t = s.between(0.82, 1.08);
   s.rect(x, y, x + w, y + h, ['caseWood', t]);
@@ -305,10 +318,10 @@ export const PICTURES = {
   bankBack: { w: 4, h: 4, draw: (s) => { papered(s, 'plaster', null, 'darkOak'); door(s, 0.5, 0.95, 2.2, 'darkOak'); s.rect(1.95, 0, 3.6, 2.35, 'darkOak'); for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) { s.rect(2.02 + c * 0.255, 0.98 + r * 0.22, 2.25 + c * 0.255, 1.17 + r * 0.22, ['darkOak', 0.45]); if (s.rand() < 0.7) s.rect(2.04 + c * 0.255, 0.98 + r * 0.22, 2.22 + c * 0.255, 1.05 + r * 0.22 + 0.06 * s.rand(), 'linen'); } s.disc(2.78, 2.85, 0.24, 0.24, 'darkOak'); s.disc(2.78, 2.85, 0.19, 0.19, 'label'); s.line(2.78, 2.85, 2.78, 2.99, 0.02, 'iron'); s.line(2.78, 2.85, 2.88, 2.8, 0.02, 'iron'); } },
   officeBack: { w: 4, h: 4, draw: (s) => { papered(s, 'plaster', null, 'pine'); shelves(s, 0.2, 1.9, [1.1, 1.5, 1.9, 2.3], 'darkOak', [book]); s.rect(2.2, 1.5, 3.8, 2.6, 'darkOak'); s.rect(2.27, 1.57, 3.73, 2.53, 'mapPaper'); for (let i = 0; i < 7; i++) s.line(2.4 + i * 0.18, 1.65 + 0.4 * s.rand(), 2.55 + i * 0.16, 2.1 + 0.35 * s.rand(), 0.02, i % 2 ? 'clothGreen' : 'stencil'); drawers(s, 0.2, 1.9, 0.1, 1.05, 3, 3, 'darkOak'); } },
   hallBack: { w: 3.4, h: 4, draw: (s) => { papered(s, 'paper', 'paperFigure', 'darkOak'); door(s, 2.15, 0.85, 2.15, 'darkOak'); for (let i = 0; i < 12; i++) s.rect(0.12 + i * 0.14, 0, 1.85, 0.18 + i * 0.19, [i % 2 ? 'darkOak' : 'kauri', 0.8]); for (let i = 0; i < 12; i++) s.rect(0.17 + i * 0.14, 0.2 + i * 0.19, 0.2 + i * 0.14, 1.0 + i * 0.19, ['kauri', 1.1]); s.line(0.12, 1.02, 1.85, 3.38, 0.07, 'darkOak'); s.rect(0.06, 0, 0.18, 1.25, 'darkOak'); s.disc(0.12, 1.31, 0.08, 0.08, 'kauri'); } },
-  parlourBack: { w: 3.4, h: 4, draw: (s) => { papered(s, 'paper', 'paperFigure', 'darkOak'); s.rect(0.85, 0, 2.55, 1.3, 'marble'); s.rect(0.72, 1.26, 2.68, 1.38, ['marble', 1.1]); s.rect(1.15, 0, 2.25, 1.0, 'soot'); s.disc(1.7, 0.2, 0.34, 0.16, 'ember'); s.rect(1.25, 0.05, 2.15, 0.12, 'iron'); s.rect(1.0, 1.5, 2.4, 2.75, 'gilt'); s.rect(1.09, 1.58, 2.31, 2.66, 'mirror', (_, v) => 0.62 + 0.4 * ((v - 1.58) / 1.1)); s.rect(1.58, 1.38, 1.82, 1.68, 'darkOak'); s.disc(1.7, 1.55, 0.08, 0.08, 'label'); framed(s, 0.12, 1.65, 0.55, 0.75, 'landscape'); framed(s, 2.75, 1.65, 0.55, 0.75, 'landscape'); } },
+  parlourBack: { w: 3.4, h: 4, draw: (s) => { papered(s, 'paper', 'paperFigure', 'darkOak'); s.rect(0.85, 0, 2.55, 1.3, 'marble'); s.rect(0.72, 1.26, 2.68, 1.38, ['marble', 1.1]); s.rect(1.15, 0, 2.25, 1.0, 'soot'); coals(s, 1.7, 0.08, 0.36); s.rect(1.25, 0.05, 2.15, 0.12, 'iron'); s.rect(1.0, 1.5, 2.4, 2.75, 'gilt'); s.rect(1.09, 1.58, 2.31, 2.66, 'mirror', (_, v) => 0.62 + 0.4 * ((v - 1.58) / 1.1)); s.rect(1.58, 1.38, 1.82, 1.68, 'darkOak'); s.disc(1.7, 1.55, 0.08, 0.08, 'label'); framed(s, 0.12, 1.65, 0.55, 0.75, 'landscape'); framed(s, 2.75, 1.65, 0.55, 0.75, 'landscape'); } },
   bedroomBack: { w: 3.4, h: 4, draw: (s) => { papered(s, 'paper', 'paperFigure', 'pine'); s.rect(0.15, 0, 1.15, 2.1, 'kauri'); s.rect(0.25, 0.4, 1.05, 1.95, 'mirror', (_, v) => 0.65 + 0.35 * v * 0.5); framed(s, 1.65, 1.75, 0.75, 0.55, 'landscape'); s.rect(1.5, 0, 3.1, 0.65, 'linen'); for (let i = 0; i <= 8; i++) s.rect(1.5 + i * 0.2, 0.6, 1.53 + i * 0.2, 1.35, 'iron'); s.rect(1.46, 1.32, 3.14, 1.38, 'brass'); } },
   stallsBack: { w: 4, h: 4, draw: (s) => { under(s, ['limewash', 0.8]); s.grain(0.1); for (const x of [0, 2]) { s.rect(x, 0, x + 0.16, 2.3, 'pine'); s.rect(x + 0.16, 0, x + 2, 1.35, ['pine', 0.75]); for (let i = 0; i < 12; i++) s.rect(x + 0.18 + i * 0.152, 0, x + 0.3 + i * 0.152, 1.33, ['pine', s.between(0.7, 0.95)]); s.rect(x + 0.5, 1.35, x + 1.6, 2.1, 'iron'); s.rect(x + 0.55, 1.4, x + 1.55, 2.06, 'straw'); for (let i = 0; i < 9; i++) s.rect(x + 0.56 + i * 0.12, 1.38, x + 0.58 + i * 0.12, 2.1, 'iron'); } s.rect(0, 2.7, 4, 2.9, ['pine', 0.8]); s.rect(0, 2.9, 4, 4, ['straw', 0.75], (x, y) => 0.7 + 0.3 * Math.sin(x * 23 + y * 31)); } },
-  forgeBack: { w: 4, h: 4, draw: (s) => { under(s, ['sootyBrick', 0.6]); for (let r = 0; r < 32; r++) for (let x = (r % 2) * -0.12; x < 4; x += 0.25) s.rect(x, r / 8 + 0.006, x + 0.24, (r + 1) / 8 - 0.006, ['sootyBrick', s.between(0.75, 1.1)]); s.rect(0.7, 0, 2.7, 0.8, ['sootyBrick', 0.8]); s.shape(0.5, 1.5, 2.9, 4, 'soot', (x, y) => (1.2 - (y - 1.5) * 0.32 - Math.abs(x - 1.7)) * 30); s.rect(0.9, 0.8, 2.5, 1.5, 'soot'); s.disc(1.7, 0.95, 0.5, 0.2, 'ember'); s.disc(1.7, 0.92, 0.25, 0.1, 'flame'); for (let i = 0; i < 6; i++) { s.rect(3.05 + i * 0.15, 1.2, 3.08 + i * 0.15, 2.2, 'iron'); s.disc(3.065 + i * 0.15, 1.2, 0.05, 0.05, 'iron'); } s.rect(3, 2.18, 3.95, 2.24, 'pine'); } },
+  forgeBack: { w: 4, h: 4, draw: (s) => { under(s, ['sootyBrick', 0.6]); for (let r = 0; r < 32; r++) for (let x = (r % 2) * -0.12; x < 4; x += 0.25) s.rect(x, r / 8 + 0.006, x + 0.24, (r + 1) / 8 - 0.006, ['sootyBrick', s.between(0.75, 1.1)]); s.rect(0.7, 0, 2.7, 0.8, ['sootyBrick', 0.8]); s.shape(0.5, 1.5, 2.9, 4, 'soot', (x, y) => (1.2 - (y - 1.5) * 0.32 - Math.abs(x - 1.7)) * 30); s.rect(0.9, 0.8, 2.5, 1.5, 'soot'); coals(s, 1.7, 0.8, 0.46); for (let i = 0; i < 6; i++) { s.rect(3.05 + i * 0.15, 1.2, 3.08 + i * 0.15, 2.2, 'iron'); s.disc(3.065 + i * 0.15, 1.2, 0.05, 0.05, 'iron'); } s.rect(3, 2.18, 3.95, 2.24, 'pine'); } },
   pressBack: { w: 4, h: 4, draw: (s) => { papered(s, 'plaster', null, 'pine'); for (const x of [0.2, 1.5]) { s.rect(x, 0, x + 1.1, 1.0, 'pine'); drawers(s, x, x + 1.1, 0.1, 0.95, 1, 9, 'pine'); s.rect(x - 0.04, 1.0, x + 1.14, 1.4, ['pine', 1.1]); for (let c = 0; c < 8; c++) for (let r = 0; r < 3; r++) s.rect(x + 0.03 + c * 0.13, 1.05 + r * 0.11, x + 0.13 + c * 0.13, 1.13 + r * 0.11, ['soot', 1.6]); } for (let i = 0; i < 3; i++) s.rect(2.95, i * 0.36, 3.85, i * 0.36 + 0.34, ['linen', 0.9 - i * 0.05]); for (let i = 0; i < 5; i++) { s.rect(0.25 + i * 0.75, 1.75, 0.8 + i * 0.75, 2.55, ['linen', 0.95]); for (let r = 0; r < 9; r++) s.rect(0.3 + i * 0.75, 1.82 + r * 0.075, 0.75 + i * 0.75, 1.85 + r * 0.075, ['stencil', 1.2]); } } },
   courtBack: { w: 4, h: 4, draw: (s) => { papered(s, 'plaster', null, 'darkOak'); s.rect(0.9, 0, 3.1, 2.9, 'darkOak'); s.rect(1.05, 1, 2.95, 2.75, ['darkOak', 1.25]); s.rect(1.35, 0.6, 2.65, 2.2, 'clothMaroon'); s.shape(0.8, 2.85, 3.2, 3.5, 'darkOak', (x, y) => (1.2 - Math.abs(x - 2) - (y - 2.85) * 2) * 40); s.disc(2, 3.02, 0.13, 0.13, 'gilt'); } },
   curtainBack: { w: 4, h: 4, draw: (s) => { under(s, 'clothMaroon'); s.shape(0, 0, 4, 4, 'clothMaroon', () => 1, (x) => 0.8 + 0.3 * Math.sin(x * Math.PI * 5)); s.rect(0, 3.1, 4, 3.5, ['clothMaroon', 1.15]); s.rect(0, 3.02, 4, 3.12, 'gilt'); s.rect(0, 0, 4, 0.18, 'gilt'); s.rect(0, 3.5, 4, 4, 'plaster'); } },
@@ -368,7 +381,7 @@ export function paintPicture(id: PictureId): Uint8Array {
   return out;
 }
 
-/** The array texture. The pictures are painted between frames after the start (about half a second in all); until then rooms are dark. */
+/** The array texture. The pictures are painted between frames after the start (about half a second in all); until then the rooms are bare boards. */
 export function createRoomPictures(): THREE.DataArrayTexture {
   const layer = PICTURE_PX * PICTURE_PX * 4;
   const data = new Uint8Array(layer * PICTURE_IDS.length);
@@ -381,6 +394,8 @@ export function createRoomPictures(): THREE.DataArrayTexture {
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.generateMipmaps = true;
   tex.needsUpdate = true;
+  // Until a picture is painted its solid parts are plain board and what stands free is not there yet.
+  for (let i = 0; i < PICTURE_IDS.length; i++) if (!pictureOf(PICTURE_IDS[i]).free) new Uint32Array(data.buffer, i * layer, layer / 4).fill(0xff36424c);
   let gone = false;
   tex.addEventListener?.('dispose', () => (gone = true));
   function* paintAll(): Steps<void> {
@@ -390,6 +405,7 @@ export function createRoomPictures(): THREE.DataArrayTexture {
     }
   }
   void finishInSlices(paintAll()).then(() => {
+    tex.userData.painted = true;
     if (!gone) tex.needsUpdate = true;
   });
   return tex;

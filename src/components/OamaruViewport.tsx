@@ -2568,6 +2568,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         overhaulPoc: world.getOverhaulPocInfo(),
         airborne: airborne.counts(),
         vegetation: world.getVegetationStats(),
+        openings: world.getOpeningsStats(),
       }),
       // U-062: the cart horses, their gait and any slide of a planted hoof (tests/smoke.mjs, tools/visual/horseshots.mjs).
       cartHorses: () => traffic.getCartHorseReport(),
