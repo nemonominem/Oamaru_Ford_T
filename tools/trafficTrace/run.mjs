@@ -1,0 +1,71 @@
+/**
+ * C-092: proves that a change to the traffic's code is a pure move. Runs the whole traffic in Node, writes down where everything is ten
+ * times a second, and prints a fingerprint. The same fingerprint before and after means the same traffic to the last digit.
+ *
+ *   npx tsx tools/trafficTrace/run.mjs [file]      (with a file: the full trace, to diff two versions)
+ *
+ * The player's car is moved by rule, not driven: round the circuit, then close to the brewery dray, so that people, animals, casks,
+ * the waiting place and the crossings all have something to react to.
+ */
+import { createHash } from 'node:crypto';
+import { writeFileSync } from 'node:fs';
+import { withTraffic } from '../../tests/trafficHarness.mjs';
+
+const { sampleCircuitLoop } = await import('../../src/sim/circuitPath.ts');
+const TICK = 1 / 120;
+const lines = [];
+const seen = { casks: 0, struck: 0, waited: 0 };
+
+await withTraffic((traffic) => {
+  let t = 0;
+  let car = { x: 0, z: 0, yaw: 0 };
+  const run = (label, mode, secs, place, { night = 0, lap = 0 } = {}) => {
+    for (let i = 0; i < Math.round(secs / TICK); i++) {
+      t += TICK;
+      const at = place(i * TICK);
+      const speedMps = Math.min(12, Math.hypot(at.x - car.x, at.z - car.z) / TICK);
+      car = at;
+      if (i % 2 === 0) traffic.beginFrame();
+      traffic.update(TICK, t, 2, night > 0.4, {
+        ...car, speedMps, vehicle: 'model-t', badDrivingIntensity: 0, hornJustFired: i % 900 === 0, surface: 'macadam', trialMode: mode, nightFactor: night, lapCount: lap,
+      });
+      if (i % 12) continue;
+      const obstacles = traffic.getObstacles();
+      const casks = obstacles.filter((o) => o.actorType === 'barrel' && o.radius > 0);
+      seen.casks = Math.max(seen.casks, casks.length);
+      // Every 5 s the first cask on the road is struck, as the car would.
+      if (casks.length && i % 600 === 0) {
+        traffic.notifyActorCollision(casks[0], 0.6, 0.8, 5);
+        seen.struck++;
+      }
+      const dray = traffic.captureState().breweryDray;
+      if (mode === 'race' && dray.curSpeedMps < 0.5) seen.waited++;
+      lines.push(JSON.stringify([label, i, obstacles.map((o) => [o.x, o.z, o.vx, o.vz, o.radius]), traffic.getDynamicDebugStates(), traffic.getPeopleAuditPoints(), dray, traffic.getSpatialAudioHints(car.x, car.z, car.yaw)]));
+    }
+  };
+  const round = (mps, from) => (s) => {
+    const p = sampleCircuitLoop(from + mps * s, -2);
+    return { x: p.x, z: p.z, yaw: p.yaw };
+  };
+  const nearDray = (gap) => () => {
+    const d = traffic.captureState().breweryDray;
+    return { x: d.x + Math.sin(d.yaw) * gap, z: d.z + Math.cos(d.yaw) * gap, yaw: d.yaw };
+  };
+  run('street', 'pre-race', 40, round(6, 20));
+  run('ahead of the dray', 'pre-race', 15, nearDray(6));
+  const saved = structuredClone(traffic.captureState());
+  run('night', 'pre-race', 20, round(4, 60), { night: 1 });
+  traffic.setTrialMode('race');
+  traffic.stageRaceGrid();
+  traffic.setRaceCountdownHold(false, 1);
+  run('race', 'race', 60, round(9, 48));
+  run('behind the dray', 'race', 60, nearDray(-16), { lap: 2 });
+  traffic.applyState(saved);
+  run('put back', 'pre-race', 15, round(6, 200));
+  traffic.applyState(saved, { resetActors: true });
+  run('started again', 'pre-race', 15, round(6, 200));
+});
+
+const text = lines.join('\n');
+if (process.argv[2]) writeFileSync(process.argv[2], text);
+console.log(`${lines.length} moments, ${seen.casks} casks at once, ${seen.struck} struck, dray waiting in ${seen.waited}; fingerprint ${createHash('sha256').update(text).digest('hex').slice(0, 16)}`);

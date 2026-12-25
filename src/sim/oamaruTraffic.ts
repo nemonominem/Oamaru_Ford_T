@@ -45,6 +45,22 @@ import {
   type CircuitDriver,
   type RoadUserAhead,
 } from './circuitDriving';
+import {
+  BREWERY,
+  comesToStrip,
+  createBreweryDray,
+  createCasks,
+  driveDray,
+  dropCask,
+  isPassingNorth,
+  isSpent,
+  paceNearPlayer,
+  paceToWaitingPlace,
+  putOnRound,
+  rollCask,
+  strikeCask,
+  type CaskState,
+} from './breweryRun';
 import { createCartWorkshop, rollCart, type BuiltCart } from './cartBodies';
 import { putDriverOn, type CartDriver } from './cartDriver';
 import { CART_JOINT, CART_KINDS, type CartKind, type CartKindId } from './cartKinds';
@@ -3122,109 +3138,33 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   drayRoot.name = 'north-otago-brewery-dray';
   const barrelOakMat = texturedCaskMat;
 
-  // Smooth C1 closed shuttle paths (no sharp reversals):
-  // - Pre-Race: Thames North (x=-104, z=-138) <-> Itchen St Railway Yards (x=70, z=-68)
-  // - Race: Severn North (x=-146, z=-148) <-> Thames North (x=-104, z=-78), clear of Itchen East barricade
-  type ShuttlePiece =
-    | { kind: 'straight'; x1: number; z1: number; x2: number; z2: number; len: number; yaw: number }
-    /** Along z, easing sideways from x1 to x2. */
-    | { kind: 'ease'; x1: number; z1: number; x2: number; z2: number; len: number }
-    | { kind: 'arc'; cx: number; cz: number; r: number; ang0: number; dAng: number; turnDir: 1 | -1; len: number };
-
-  const buildShuttle = (pieces: ShuttlePiece[]) => {
-    const totalLen = pieces.reduce((acc, p) => acc + p.len, 0);
-    return {
-      totalLen,
-      sample: (s: number) => {
-        let d = ((s % totalLen) + totalLen) % totalLen;
-        for (let i = 0; i < pieces.length; i++) {
-          const p = pieces[i];
-          if (d <= p.len || i === pieces.length - 1) {
-            const u = Math.min(1, Math.max(0, d / p.len));
-            if (p.kind === 'straight') {
-              return {
-                x: p.x1 + (p.x2 - p.x1) * u,
-                z: p.z1 + (p.z2 - p.z1) * u,
-                yaw: p.yaw,
-              };
-            }
-            if (p.kind === 'ease') {
-              const dz = p.z2 - p.z1;
-              const slope = ((p.x2 - p.x1) * 6 * u * (1 - u)) / Math.abs(dz);
-              return { x: p.x1 + (p.x2 - p.x1) * u * u * (3 - 2 * u), z: p.z1 + dz * u, yaw: Math.atan2(slope, Math.sign(dz)) };
-            }
-            const ang = p.ang0 + p.dAng * u;
-            const x = p.cx + Math.cos(ang) * p.r;
-            const z = p.cz + Math.sin(ang) * p.r;
-            const tx = -Math.sin(ang) * p.turnDir;
-            const tz = Math.cos(ang) * p.turnDir;
-            return { x, z, yaw: Math.atan2(tx, tz) };
-          }
-          d -= p.len;
-        }
-        return { x: -101, z: -122, yaw: 0 };
-      },
-    };
-  };
-
-  // Pre-Race L-shuttle: (-104,-122) -> (-104,-68) -> (70,-68), left-lane offset 3.0m. C-065: it turns round south of the
-  // Troopers' Memorial (z -134), clear of the queue at the level crossing.
-  const preRaceBreweryShuttle = buildShuttle([
-    { kind: 'straight', x1: -101, z1: -122, x2: -101, z2: -76, len: 46, yaw: 0 },
-    { kind: 'arc', cx: -96, cz: -76, r: 5.0, ang0: Math.PI, dAng: -Math.PI / 2, turnDir: -1, len: 5.0 * (Math.PI / 2) },
-    { kind: 'straight', x1: -96, z1: -71, x2: 70, z2: -71, len: 166, yaw: Math.PI / 2 },
-    { kind: 'arc', cx: 70, cz: -68, r: 3.0, ang0: -Math.PI / 2, dAng: Math.PI, turnDir: 1, len: 3.0 * Math.PI },
-    { kind: 'straight', x1: 70, z1: -65, x2: -96, z2: -65, len: 166, yaw: -Math.PI / 2 },
-    { kind: 'arc', cx: -96, cz: -76, r: 11.0, ang0: Math.PI / 2, dAng: Math.PI / 2, turnDir: 1, len: 11.0 * (Math.PI / 2) },
-    { kind: 'straight', x1: -107, z1: -76, x2: -107, z2: -122, len: 46, yaw: Math.PI },
-    { kind: 'arc', cx: -104, cz: -122, r: 3.0, ang0: Math.PI, dAng: Math.PI, turnDir: 1, len: 3.0 * Math.PI },
-  ]);
-
-  // Race L-shuttle: (-146,-148) -> (-104,-148) -> (-104,-78), left-lane offset 3.0m (stays clear of Itchen East barricade).
-  // C-065: 4.2 m from the middle beside the memorial, easing back to 3 m before the level crossing.
-  const raceBreweryShuttle = buildShuttle([
-    { kind: 'straight', x1: -146, z1: -151, x2: -110.8, z2: -151, len: 35.2, yaw: Math.PI / 2 },
-    { kind: 'arc', cx: -110.8, cz: -140, r: 11.0, ang0: -Math.PI / 2, dAng: Math.PI / 2, turnDir: 1, len: 11.0 * (Math.PI / 2) },
-    { kind: 'straight', x1: -99.8, z1: -140, x2: -99.8, z2: -128, len: 12, yaw: 0 },
-    { kind: 'ease', x1: -99.8, z1: -128, x2: -101, z2: -115, len: 13 },
-    { kind: 'straight', x1: -101, z1: -115, x2: -101, z2: -78, len: 37, yaw: 0 },
-    { kind: 'arc', cx: -104, cz: -78, r: 3.0, ang0: 0, dAng: Math.PI, turnDir: 1, len: 3.0 * Math.PI },
-    { kind: 'straight', x1: -107, z1: -78, x2: -107, z2: -115, len: 37, yaw: Math.PI },
-    { kind: 'ease', x1: -107, z1: -115, x2: -108.2, z2: -128, len: 13 },
-    { kind: 'straight', x1: -108.2, z1: -128, x2: -108.2, z2: -140, len: 12, yaw: Math.PI },
-    { kind: 'arc', cx: -113.2, cz: -140, r: 5.0, ang0: 0, dAng: -Math.PI / 2, turnDir: -1, len: 5.0 * (Math.PI / 2) },
-    { kind: 'straight', x1: -113.2, z1: -145, x2: -146, z2: -145, len: 32.8, yaw: -Math.PI / 2 },
-    { kind: 'arc', cx: -146, cz: -148, r: 3.0, ang0: Math.PI / 2, dAng: Math.PI, turnDir: 1, len: 3.0 * Math.PI },
-  ]);
-  /** Where the dray starts on its route: just south of the memorial in Pre-Race, at the Severn Street end in the Race. */
-  const BREWERY_START_M = 4;
-  /** C-065: the strip beside the memorial holds one vehicle. Going north in the Race the dray waits here until it is free. */
-  const BREWERY_WAIT_Z = -113;
-
-  const activeBreweryShuttle = () => (currentTrialMode === 'race' ? raceBreweryShuttle : preRaceBreweryShuttle);
-  const drayStartPos = activeBreweryShuttle().sample(BREWERY_START_M);
-  const bStartPose = computeDrayGrounding(drayStartPos.x, drayStartPos.z, drayStartPos.yaw, breweryCart.kind);
-  drayRoot.rotation.order = 'YXZ';
-  drayRoot.position.set(drayStartPos.x, bStartPose.y, drayStartPos.z);
-  drayRoot.rotation.y = drayStartPos.yaw;
-  drayRoot.rotation.x = bStartPose.rotX;
-  drayRoot.rotation.z = bStartPose.rotZ;
-  group.add(drayRoot);
-
-  const breweryDray = {
+  // Its round, pace and casks are plain numbers in breweryRun.ts (C-092); here they get their meshes and their place among the obstacles.
+  const breweryDray = Object.assign(createBreweryDray(currentTrialMode), {
     id: 'dray-brewery',
     name: 'North Otago Brewery Dray',
     group: drayRoot,
     horse: breweryTeam.horse,
     cart: breweryCart,
     driver: breweryTeam.driver,
-    shuttleDist: BREWERY_START_M,
-    speedMps: 3.1,
-    curSpeedMps: 3.1,
-    x: drayStartPos.x,
-    z: drayStartPos.z,
-    yaw: drayStartPos.yaw,
-    dropCooldown: 2.8,
+  });
+  /** Stands the drawn dray, and its body, where its numbers say. */
+  const showBreweryDray = () => {
+    const { rotX, y, rotZ } = computeDrayGrounding(breweryDray.x, breweryDray.z, breweryDray.yaw, breweryCart.kind);
+    drayRoot.rotation.order = 'YXZ';
+    drayRoot.position.set(breweryDray.x, y, breweryDray.z);
+    drayRoot.rotation.set(rotX, breweryDray.yaw, rotZ);
+    obstacles[breweryObsIndex].x = breweryDray.x;
+    obstacles[breweryObsIndex].z = breweryDray.z;
+  };
+  /** Sets it down, at rest, with a fresh driver. */
+  const resetBreweryDray = (mode: TrialMode, distanceM: number, firstCaskSec: number) => {
+    putOnRound(breweryDray, mode, distanceM);
+    breweryDray.driver.reset();
+    breweryDray.curSpeedMps = breweryDray.speedMps;
+    breweryDray.dropCooldown = firstCaskSec;
+    showBreweryDray();
+    obstacles[breweryObsIndex].vx = 0;
+    obstacles[breweryObsIndex].vz = 0;
   };
   const breweryObsIndex = obstacles.length;
   /** The player's car as the brewery dray sees it in the queue at a closed crossing (C-026). */
@@ -3238,6 +3178,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     vx: 0,
     vz: 0,
   });
+  showBreweryDray();
+  group.add(drayRoot);
   addBox(obstacles[breweryObsIndex], breweryCart.kind.box, drayRoot);
 
   // Pooled 5 rolling wooden export casks occasionally jarred off the North Otago Brewery dray
@@ -3245,22 +3187,14 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   rollBarrelBodyGeo.rotateZ(Math.PI / 2);
   const rollBarrelHoopGeo = track(new THREE.CylinderGeometry(0.365, 0.365, 0.06, 14));
   rollBarrelHoopGeo.rotateZ(Math.PI / 2);
-  interface RollingOakCask {
+  interface RollingOakCask extends CaskState {
     group: THREE.Group;
     rollMesh: THREE.Group;
-    active: boolean;
-    x: number;
-    y: number;
-    z: number;
-    vx: number;
-    vy: number;
-    vz: number;
-    yaw: number;
-    age: number;
     obsIndex: number;
   }
   const beerBarrels: RollingOakCask[] = [];
-  for (let i = 0; i < 5; i++) {
+  const caskStates = createCasks();
+  for (let i = 0; i < caskStates.length; i++) {
     const bg = new THREE.Group();
     const rollMesh = new THREE.Group();
     const cask = new THREE.Mesh(rollBarrelBodyGeo, barrelOakMat);
@@ -3285,21 +3219,15 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       actorType: 'barrel',
       actorIdx: i,
     });
-    beerBarrels.push({
-      group: bg,
-      rollMesh,
-      active: false,
-      x: 0,
-      y: 0,
-      z: 0,
-      vx: 0,
-      vy: 0,
-      vz: 0,
-      yaw: 0,
-      age: 0,
-      obsIndex: obsIdx,
-    });
+    beerBarrels.push(Object.assign(caskStates[i], { group: bg, rollMesh, obsIndex: obsIdx }));
   }
+  const clearCasks = () => {
+    for (const cask of beerBarrels) {
+      cask.active = false;
+      cask.group.visible = false;
+      obstacles[cask.obsIndex].radius = 0;
+    }
+  };
 
   tagKind(group, 'horse drays');
 
@@ -3552,11 +3480,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     if (!isRace) {
       raceHeldOnGrid = false;
       playerCrossedStartLine = false;
-      for (let i = 0; i < beerBarrels.length; i++) {
-        beerBarrels[i].active = false;
-        beerBarrels[i].group.visible = false;
-        obstacles[beerBarrels[i].obsIndex].radius = 0;
-      }
+      clearCasks();
     }
   };
   syncRaceActorVisibility(currentTrialMode);
@@ -3676,12 +3600,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       }
     }
 
-    // Reset all rolling oak casks
-    for (let i = 0; i < beerBarrels.length; i++) {
-      beerBarrels[i].active = false;
-      beerBarrels[i].group.visible = false;
-      obstacles[beerBarrels[i].obsIndex].radius = 0;
-    }
+    clearCasks();
 
     // Stage Row 3: 3 Rival Touring Cars
     const obsOffsetInit = movingDrays.length + parkedCarSpecs.length;
@@ -3710,24 +3629,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     }
 
     // Reset North Otago Brewery Dray onto its northern freight shuttle (clear of start grid)
-    breweryDray.shuttleDist = 28;
-    breweryDray.driver.reset();
-    breweryDray.curSpeedMps = breweryDray.speedMps;
-    breweryDray.dropCooldown = 3.2;
-    {
-      const vPos = raceBreweryShuttle.sample(breweryDray.shuttleDist);
-      breweryDray.x = vPos.x;
-      breweryDray.z = vPos.z;
-      breweryDray.yaw = vPos.yaw;
-      const bPose = computeDrayGrounding(vPos.x, vPos.z, vPos.yaw, breweryCart.kind);
-      breweryDray.group.rotation.order = 'YXZ';
-      breweryDray.group.position.set(vPos.x, bPose.y, vPos.z);
-      breweryDray.group.rotation.set(bPose.rotX, vPos.yaw, bPose.rotZ);
-      obstacles[breweryObsIndex].x = vPos.x;
-      obstacles[breweryObsIndex].z = vPos.z;
-      obstacles[breweryObsIndex].vx = 0;
-      obstacles[breweryObsIndex].vz = 0;
-    }
+    resetBreweryDray('race', BREWERY.gridM, BREWERY.firstCaskOnGridSec);
 
     // Stage Row 1 Flanks: 2 Edwardian Bicycles
     const cycOffsetInit = obsOffsetInit + movingCars.length;
@@ -4631,8 +4533,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       // Frenet circuit-coordinate AI lookahead avoidance with stable hysteresis & smooth lane-change rate caps
       const piperProj = piper.state !== 'down' ? projectToCircuitLoop(piper.x, piper.z) : null;
       // C-065: the brewery dray meets the circuit's traffic head on in the strip west of the memorial (lane > 0).
-      const breweryGoesNorth = () => currentTrialMode === 'race' && breweryDray.x < TROOPERS_MEMORIAL.x && Math.cos(breweryDray.yaw) < -0.2;
-      const breweryPassingNorth = () => breweryGoesNorth() && breweryDray.z < BREWERY_WAIT_Z - 1 && breweryDray.z > -146;
+      const breweryPassingNorth = () => isPassingNorth(breweryDray, currentTrialMode);
       /** Nobody is in the west strip or too near it to change over to the other side. */
       const westStripFree = () => {
         const comingThrough = (progress: number, lane: number) => {
@@ -5018,14 +4919,11 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
 
       // Animate 1914 North Otago Brewery Horse-Drawn Dray (Thames North <-> Station Yards / northern freight exit)
       {
-        const shuttle = activeBreweryShuttle();
         const prevVX = breweryDray.x;
         const prevVZ = breweryDray.z;
-        const aheadInPath = Math.hypot(pX - breweryDray.x, pZ - breweryDray.z);
-        const yieldForPlayer = aheadInPath < 8.5 && Math.sin(breweryDray.yaw) * (pX - breweryDray.x) + Math.cos(breweryDray.yaw) * (pZ - breweryDray.z) > 1.2;
         const drayDirZ = roadDirZ(Math.cos(breweryDray.yaw));
         const crossingHold = crossingHoldSpeed(crossings, breweryDray.x, breweryDray.z, drayDirZ, breweryDray.curSpeedMps, 3.4);
-        let desiredDraySpd = yieldForPlayer ? 1.15 : breweryDray.speedMps;
+        let desiredDraySpd = paceNearPlayer(breweryDray, pX, pZ);
         // Held at the crossing, the dray joins the queue: behind the others and behind the player's car.
         if (crossingHold !== null) {
           playerAsQueue[0].x = pX;
@@ -5035,63 +4933,27 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
             roadQueueSpeed(list, me, breweryDray.x, breweryDray.z, drayDirZ, 3.4, 1.4);
           desiredDraySpd = Math.min(desiredDraySpd, crossingHold, behind(obstacles), behind(playerAsQueue));
         }
-        if (breweryGoesNorth() && !breweryPassingNorth() && breweryDray.z < BREWERY_WAIT_Z + 14 && !westStripFree()) {
-          desiredDraySpd = Math.min(desiredDraySpd, Math.sqrt(3.2 * Math.max(0, breweryDray.z - BREWERY_WAIT_Z)));
+        if (comesToStrip(breweryDray, currentTrialMode) && !westStripFree()) {
+          desiredDraySpd = Math.min(desiredDraySpd, paceToWaitingPlace(breweryDray));
         }
-        breweryDray.curSpeedMps = THREE.MathUtils.damp(breweryDray.curSpeedMps, desiredDraySpd, 4.5, dt);
-        breweryDray.shuttleDist = (breweryDray.shuttleDist + breweryDray.curSpeedMps * dt) % shuttle.totalLen;
-        const dPos = shuttle.sample(breweryDray.shuttleDist);
-        breweryDray.x = dPos.x;
-        breweryDray.z = dPos.z;
-        breweryDray.yaw = dPos.yaw;
-
-        const bPose = computeDrayGrounding(breweryDray.x, breweryDray.z, breweryDray.yaw, breweryCart.kind);
-        breweryDray.group.rotation.order = 'YXZ';
-        breweryDray.group.position.set(breweryDray.x, bPose.y, breweryDray.z);
-        breweryDray.group.rotation.y = breweryDray.yaw;
-        breweryDray.group.rotation.x = bPose.rotX;
-        breweryDray.group.rotation.z = bPose.rotZ;
+        driveDray(breweryDray, currentTrialMode, desiredDraySpd, dt);
+        showBreweryDray();
         breweryDray.horse.move(dt, breweryDray.curSpeedMps);
         rollCart(breweryDray.cart, breweryDray.curSpeedMps * dt);
         driveOn(breweryDray, obstacles[breweryObsIndex].shove, dt, elapsed, playerCar);
-        obstacles[breweryObsIndex].x = breweryDray.x;
-        obstacles[breweryObsIndex].z = breweryDray.z;
         obstacles[breweryObsIndex].vx = (breweryDray.x - prevVX) / Math.max(0.001, dt);
         obstacles[breweryObsIndex].vz = (breweryDray.z - prevVZ) / Math.max(0.001, dt);
 
         // In Race mode when the player approaches the outward freight dray on Severn/Thames North, an unlashed oak cask can bounce off!
         if (currentTrialMode === 'race' && !holdRaceField && player) {
-          breweryDray.dropCooldown -= dt;
-          const distVanPlayer = Math.hypot(breweryDray.x - pX, breweryDray.z - pZ);
-          if (breweryDray.dropCooldown <= 0 && distVanPlayer > 9 && distVanPlayer < 36) {
-            breweryDray.dropCooldown = 3.2 + simRng.next() * 1.4;
-            const slot = beerBarrels.find((b) => !b.active);
-            if (slot) {
-              const sinV = Math.sin(breweryDray.yaw);
-              const cosV = Math.cos(breweryDray.yaw);
-              const bx = breweryDray.x - sinV * 2.55;
-              const bz = breweryDray.z - cosV * 2.55;
-              const groundH = getRenderedGroundHeight(bx, bz);
-              const toPlayerX = pX - bx;
-              const toPlayerZ = pZ - bz;
-              const toDist = Math.hypot(toPlayerX, toPlayerZ) || 1;
-              const rollSpeed = 2.4 + simRng.next() * 0.8;
-              slot.active = true;
-              slot.age = 0;
-              slot.x = bx;
-              slot.z = bz;
-              slot.y = groundH + 0.96;
-              slot.vy = 1.05;
-              slot.vx = (toPlayerX / toDist) * rollSpeed * 0.55 - sinV * 1.45;
-              slot.vz = (toPlayerZ / toDist) * rollSpeed * 0.55 - cosV * 1.45;
-              slot.yaw = breweryDray.yaw + (simRng.next() - 0.5) * 0.35;
-              slot.group.position.set(slot.x, slot.y, slot.z);
-              slot.group.rotation.y = slot.yaw;
-              slot.group.visible = true;
-              obstacles[slot.obsIndex].x = slot.x;
-              obstacles[slot.obsIndex].z = slot.z;
-              obstacles[slot.obsIndex].radius = 0.52;
-            }
+          const fallen = dropCask(breweryDray, beerBarrels, pX, pZ, dt, getRenderedGroundHeight);
+          if (fallen) {
+            fallen.group.position.set(fallen.x, fallen.y, fallen.z);
+            fallen.group.rotation.y = fallen.yaw;
+            fallen.group.visible = true;
+            obstacles[fallen.obsIndex].x = fallen.x;
+            obstacles[fallen.obsIndex].z = fallen.z;
+            obstacles[fallen.obsIndex].radius = BREWERY.caskRadiusM;
           }
         }
       }
@@ -5267,28 +5129,14 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         for (let i = 0; i < beerBarrels.length; i++) {
           const b = beerBarrels[i];
           if (!b.active) continue;
-          b.age += dt;
-          b.x += b.vx * dt;
-          b.z += b.vz * dt;
-          b.vx = THREE.MathUtils.damp(b.vx, 0, 0.45, dt);
-          b.vz = THREE.MathUtils.damp(b.vz, 0, 0.45, dt);
-          b.vy -= 14.5 * dt;
-          b.y += b.vy * dt;
-          const groundH = getRenderedGroundHeight(b.x, b.z) + 0.35;
-          if (b.y < groundH) {
-            b.y = groundH;
-            b.vy = Math.abs(b.vy) > 1.2 ? -b.vy * 0.45 : 0;
-          }
-          const rollSpd = Math.hypot(b.vx, b.vz);
-          b.rollMesh.rotation.x += (rollSpd / 0.35) * dt;
+          b.rollMesh.rotation.x += rollCask(b, dt, getRenderedGroundHeight);
           b.group.position.set(b.x, b.y, b.z);
           obstacles[b.obsIndex].x = b.x;
           obstacles[b.obsIndex].z = b.z;
           obstacles[b.obsIndex].vx = b.vx;
           obstacles[b.obsIndex].vz = b.vz;
 
-          const distB = player ? Math.hypot(b.x - pX, b.z - pZ) : 0;
-          if (b.age > 11.5 || (!lateRacePressureActive && b.age > 3.5) || distB > 55) {
+          if (isSpent(b, lateRacePressureActive, player ? Math.hypot(b.x - pX, b.z - pZ) : 0)) {
             b.active = false;
             b.group.visible = false;
             obstacles[b.obsIndex].radius = 0;
@@ -6003,9 +5851,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         mc.curSpeedMps = Math.max(0.6, mc.curSpeedMps * 0.35);
       } else if (obs.actorType === 'barrel' && idx >= 0 && idx < beerBarrels.length) {
         const br = beerBarrels[idx];
-        br.vx = pushDirX * bounceSpd * 1.45;
-        br.vz = pushDirZ * bounceSpd * 1.45;
-        br.vy = 2.6;
+        strikeCask(br, pushDirX, pushDirZ, bounceSpd);
         barrelHitFrame = true;
         barrelHitFrameX = br.x;
         barrelHitFrameZ = br.z;
@@ -6014,21 +5860,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     setTrialMode: (mode: TrialMode) => {
       if (mode !== currentTrialMode) {
         applyTrialModeToBlockades(mode);
-        const shuttle = mode === 'race' ? raceBreweryShuttle : preRaceBreweryShuttle;
-        breweryDray.shuttleDist = BREWERY_START_M;
+        putOnRound(breweryDray, mode, BREWERY.startM);
         breweryDray.driver.reset();
-        const dPos = shuttle.sample(breweryDray.shuttleDist);
-        breweryDray.x = dPos.x;
-        breweryDray.z = dPos.z;
-        breweryDray.yaw = dPos.yaw;
-        const bPose = computeDrayGrounding(dPos.x, dPos.z, dPos.yaw, breweryCart.kind);
-        breweryDray.group.rotation.order = 'YXZ';
-        breweryDray.group.position.set(dPos.x, bPose.y, dPos.z);
-        breweryDray.group.rotation.y = dPos.yaw;
-        breweryDray.group.rotation.x = bPose.rotX;
-        breweryDray.group.rotation.z = bPose.rotZ;
-        obstacles[breweryObsIndex].x = dPos.x;
-        obstacles[breweryObsIndex].z = dPos.z;
+        showBreweryDray();
         if (mode === 'race') {
           kiwiGrudgeActive = false;
           kiwiState.active = false;
@@ -6375,29 +6209,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           obstacles[ra.obsIndex].vz = 0;
         }
 
-        const bShuttle = mode === 'race' ? raceBreweryShuttle : preRaceBreweryShuttle;
-        breweryDray.shuttleDist = BREWERY_START_M;
-        breweryDray.driver.reset();
-        breweryDray.curSpeedMps = breweryDray.speedMps;
-        breweryDray.dropCooldown = 2.8;
-        const bPos = bShuttle.sample(breweryDray.shuttleDist);
-        breweryDray.x = bPos.x;
-        breweryDray.z = bPos.z;
-        breweryDray.yaw = bPos.yaw;
-        const bPose = computeDrayGrounding(bPos.x, bPos.z, bPos.yaw, breweryCart.kind);
-        breweryDray.group.rotation.order = 'YXZ';
-        breweryDray.group.position.set(bPos.x, bPose.y, bPos.z);
-        breweryDray.group.rotation.set(bPose.rotX, bPos.yaw, bPose.rotZ);
-        obstacles[breweryObsIndex].x = bPos.x;
-        obstacles[breweryObsIndex].z = bPos.z;
-        obstacles[breweryObsIndex].vx = 0;
-        obstacles[breweryObsIndex].vz = 0;
+        resetBreweryDray(mode, BREWERY.startM, BREWERY.firstCaskSec);
 
-        for (let i = 0; i < beerBarrels.length; i++) {
-          beerBarrels[i].active = false;
-          beerBarrels[i].group.visible = false;
-          obstacles[beerBarrels[i].obsIndex].radius = 0;
-        }
+        clearCasks();
 
         kiwiState.active = false;
         kiwiState.x = -18;
@@ -6472,12 +6286,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         breweryDray.yaw = saved.breweryDray.yaw;
         breweryDray.curSpeedMps = saved.breweryDray.curSpeedMps;
         breweryDray.dropCooldown = saved.breweryDray.dropCooldown;
-        const bPose = computeDrayGrounding(breweryDray.x, breweryDray.z, breweryDray.yaw, breweryCart.kind);
-        breweryDray.group.rotation.order = 'YXZ';
-        breweryDray.group.position.set(breweryDray.x, bPose.y, breweryDray.z);
-        breweryDray.group.rotation.set(bPose.rotX, breweryDray.yaw, bPose.rotZ);
-        obstacles[breweryObsIndex].x = breweryDray.x;
-        obstacles[breweryObsIndex].z = breweryDray.z;
+        showBreweryDray();
       }
 
       const carObsOffset = movingDrays.length + parkedCarSpecs.length;

@@ -1,0 +1,23 @@
+name: Trial traffic trace
+on:
+  push:
+    branches: [refactor/brewery-run]
+permissions:
+  contents: read
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: new }
+      - uses: actions/checkout@v4
+        with: { path: old, ref: main }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          (cd new && npm install --no-audit --no-fund) && cp -r new/node_modules old/
+          mkdir -p old/tools/trafficTrace && cp new/tools/trafficTrace/run.mjs old/tools/trafficTrace/
+          (cd old && npx tsx tools/trafficTrace/run.mjs /tmp/old.txt) & (cd new && npx tsx tools/trafficTrace/run.mjs /tmp/new.txt); wait
+          (cd new && npm run lint && npx tsx --test tests/breweryRun.test.mjs)
+          cmp /tmp/old.txt /tmp/new.txt && echo SAME
