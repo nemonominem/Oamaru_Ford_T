@@ -88,6 +88,19 @@ test('street trees: young planes in Thames Street only, on the footpath, clear o
   }
 });
 
+test('the trees of Thames Street stand from 27 June 1914 on, and nothing else has a planting day (H-068)', () => {
+  assert.equal(new Date(Date.UTC(1914, 0, v.THAMES_STREET_PLANTED_DAY)).toISOString().slice(0, 10), '1914-06-27');
+  const on = (day) => plants.filter((p) => v.stands(p, day));
+  const [before, after] = [on(v.THAMES_STREET_PLANTED_DAY - 1), on(v.THAMES_STREET_PLANTED_DAY)];
+  assert.deepEqual(before, free, 'the day before: every plant but the planes');
+  assert.deepEqual(after, plants, 'that day: all of them');
+  assert.deepEqual([on(1), on(45), on(365)].map((l) => l.length), [free.length, free.length, plants.length]);
+  // What is solid goes by the same day as what is seen.
+  const guards = t.STATIC_PROP_COLLIDERS.filter((c) => c.label === 'Tree guard');
+  assert.deepEqual(guards.map((g) => [g.x, g.z, g.plantedDay]), v.STREET_TREES.map((s) => [s.x, s.z, s.plantedDay]));
+  assert.ok(t.STATIC_PROP_COLLIDERS.every((c) => c.label === 'Tree guard' || c.plantedDay === undefined));
+});
+
 test('leaf follows the southern calendar, and evergreens keep theirs', () => {
   // 1 April, 1 May, 1 June, 23 July (the picture of 1914), 15 September, 15 October.
   const expected = { 1: 'leaf', 45: 'leaf', 91: 'leaf', 121: 'autumn', 152: 'bare', 204: 'bare', 258: 'bare', 288: 'leaf', 365: 'leaf' };

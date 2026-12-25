@@ -20,4 +20,4 @@ Sets the twenty-four-hour clock directly. At dusk and night, borough gas streetl
 
 ## Season Date {#season-date}
 
-Chooses the day of the year from `1 Jan` to `31 Dec`. Southern Hemisphere midsummer falls in January–February with high sun and long evenings; midwinter falls in June–July with lower midday sun, longer shadows, and shorter days.
+Chooses the day of the year from `1 Jan` to `31 Dec`. Southern Hemisphere midsummer falls in January–February with high sun and long evenings; midwinter falls in June–July with lower midday sun, longer shadows, and shorter days. The streets follow the date too: Thames Street's young plane trees were planted in June 1914, so they stand from `27 Jun` on, bare at first and in leaf from October.

@@ -18,7 +18,7 @@ const { createInitialVehicleState, stepVehiclePhysics } = await import('../../sr
 const { carPenetration, aabbFootprint, MODEL_T_FOOTPRINT } = await import('../../src/sim/carFootprint.ts');
 const { getActiveWorldColliders, ROAD_OBSTRUCTIONS, ROAD_RIBBON_SPECS, WHARF_MOORING_BOLLARDS, WORLD_COLLIDERS, WORLD_EDGE } =
   await import('../../src/sim/terrain.ts');
-const { getAllPropColliders } = await import('../../src/sim/propColliders.ts');
+const { getStandingPropColliders } = await import('../../src/sim/propColliders.ts');
 const { tickCarAndContacts, noShove, takeLostSpeed, SHAKEN_ACCEL_MPS2 } = await import('../../src/sim/contacts/contactWorld.ts');
 
 const MPH = 2.23694;
@@ -67,7 +67,7 @@ export function insideStatics(car, mode, loose) {
     const d = carPenetration(car, aabbFootprint(b.minX, b.maxX, b.minZ, b.maxZ)).depth;
     if (d > worst) [worst, what] = [d, b.label];
   }
-  for (const p of getAllPropColliders()) {
+  for (const p of getStandingPropColliders()) {
     if (Math.abs(p.x - car.x) > 3 || Math.abs(p.z - car.z) > 3) continue;
     if (loose && p.label?.startsWith('Road obstruction')) continue; // a loose prop moves; its old place is not solid
     const d = carPenetration(car, { kind: 'circle', x: p.x, z: p.z, r: p.radius }).depth;
@@ -86,7 +86,7 @@ export function shovedInside(o, index, obs, mode) {
   };
   for (const b of getActiveWorldColliders(mode))
     if (o.x > b.minX - 4 && o.x < b.maxX + 4 && o.z > b.minZ - 4 && o.z < b.maxZ + 4) look(aabbFootprint(b.minX, b.maxX, b.minZ, b.maxZ), b.label);
-  for (const p of getAllPropColliders())
+  for (const p of getStandingPropColliders())
     if (Math.abs(p.x - o.x) < 5 && Math.abs(p.z - o.z) < 5 && !p.label?.startsWith('Road obstruction')) look({ kind: 'circle', x: p.x, z: p.z, r: p.radius }, p.label ?? 'post');
   obs.forEach((q, k) => { if (k !== index && q.box) look({ kind: 'box', x: q.x, z: q.z, yaw: q.yaw, shape: q.box }, 'vehicle'); });
   return { depth: worst, what };
