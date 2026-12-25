@@ -165,11 +165,36 @@ export function postGeometry(): THREE.BoxGeometry {
   return geo;
 }
 
-/** Builds the fence meshes (three instanced meshes). `track` registers geometry and materials for disposal. */
-export function buildBoundaryFence(track: <T extends { dispose: () => void }>(item: T) => T): THREE.Group {
-  const group = new THREE.Group();
+type Track = <T extends { dispose: () => void }>(item: T) => T;
+
+/** Posts round a fenced rectangle, a strainer at each corner. The last post stands on the first, to close the wire. */
+export function plotFencePosts(plot: { minX: number; maxX: number; minZ: number; maxZ: number }): BoundaryFencePost[] {
+  const corners = [[plot.minX, plot.minZ], [plot.maxX, plot.minZ], [plot.maxX, plot.maxZ], [plot.minX, plot.maxZ], [plot.minX, plot.minZ]];
+  const posts: BoundaryFencePost[] = [];
+  const add = (x: number, z: number, strainer: boolean) => {
+    const wobble = strainer ? 0 : Math.sin(x * 12.9 + z * 78.2);
+    posts.push({ x, z, y: getTerrainHeightAndSurface(x, z, true, true).height, strainer, lean: wobble * 0.025, twist: wobble * 0.15 });
+  };
+  for (let s = 0; s < 4; s++) {
+    const [ax, az] = corners[s];
+    const [bx, bz] = corners[s + 1];
+    const n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / BOUNDARY_FENCE_POST_SPACING));
+    for (let i = 0; i < n; i++) add(ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n, i === 0);
+  }
+  add(corners[4][0], corners[4][1], true);
+  return posts;
+}
+
+/** Builds the boundary fence. `track` registers geometry and materials for disposal. */
+export function buildBoundaryFence(track: Track): THREE.Group {
+  const group = buildWireFence(track, boundaryFencePosts());
   group.name = 'boundary-fence';
-  const posts = boundaryFencePosts();
+  return group;
+}
+
+/** A row of posts with its wires, as three instanced meshes. */
+export function buildWireFence(track: Track, posts: readonly BoundaryFencePost[]): THREE.Group {
+  const group = new THREE.Group();
   const postMat = track(new THREE.MeshStandardMaterial({ color: FENCE_LOOK.postColour, roughness: FENCE_LOOK.postRoughness }));
   const wireMat = track(new THREE.MeshStandardMaterial({ color: FENCE_LOOK.wireColour, roughness: FENCE_LOOK.wireRoughness, metalness: FENCE_LOOK.wireMetalness }));
   const postGeo = track(postGeometry());

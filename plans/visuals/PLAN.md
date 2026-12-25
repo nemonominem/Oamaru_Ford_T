@@ -66,11 +66,11 @@ Done when: cobbles read from the chase camera, rain darkens and reflects, and a 
 
 ## Pass 4 — Silhouette
 
-1. Replace the cone canopies with two crossed cards per tree, still instanced. Paint cabbage trees and macrocarpa on the canvas. Those are the local outlines; cones read as pines.
+1. Replace the cone canopies with two crossed cards per tree, still instanced. Paint cabbage trees and macrocarpa on the canvas. Those are the local outlines; cones read as pines. (Since 25 Dec one card that turns to the camera, `src/sim/vegetation.ts`.)
 2. Give each lamp a short arm. Add one additive halo quad, visible only when `nightFactor` is up (the same threshold that raises the existing point lights). Do not add more point lights.
 3. Pedestrians stay as they are. Put a small dark contact disc under each standing figure, the same idea as the car’s contact shadow, so wool separates from the pale footpath.
 
-Done when: a glance down Harbour Street shows cabbage-tree outlines and, after dusk, lamp halos, and people no longer melt into the stone.
+Done when: a glance down Thames Street shows young planes in their guards (Harbour Street had no trees: H-091) and, after dusk, lamp halos, and people no longer melt into the stone.
 
 ## Pass 5 — The car in that light
 
@@ -113,6 +113,6 @@ All visual passes and future scene additions follow these boundaries (see `GAME_
 - **Light without excess**: Natural outdoor sky/sun bounce, directional shadows, and warm dusk shopfront/lamp pools—no full-town bloom or synthetic studio glare.
 - **Weathered, open facades**: Mortar variation, plinth dampness, soot under cornices, chipped 1914 painted wall murals/ads, and open doorways—never sterile untextured blocks.
 - **Living sea & varied ground**: Moving harbour swell + scrolling ripple normals + sky Fresnel (no flat blue plane); dry Otago tussock, limestone verges, and rutted mud (no uniform flat green grass).
-- **Trees & painted flowers**: Detailed *Cordyline* cabbage palms and macrocarpa canopies combined with expressive **painted** flower beds and window boxes whose handcrafted look should be preserved.
+- **Trees & painted flowers**: The kinds of `src/sim/vegetation.ts` (single cards that turn to the camera, one atlas, one material; docs/TECHNICAL.md §4.5) combined with expressive **painted** flower beds and window boxes whose handcrafted look should be preserved.
 - **Sound & voice pairing**: Visual framing pairs with spatial acoustic cues and natural, un-mechanical Otago/Scottish/Edwardian local voices delivering dry humour (configured in audio/dialogue modules outside this shader pass).
 

@@ -20,7 +20,6 @@ import {
   SIDE_STREET_BLOCKADES,
   TELEGRAPH_POLE_SPECS,
   WHARF_MOORING_BOLLARDS,
-  TREE_GUARD_COORDS,
   WHARF_DECK_SPEC,
   MOORED_STEAMER_SPEC,
   checkTussockPlacement,
@@ -68,6 +67,9 @@ import { applyLibraryMaterials, createMaterialLibrary } from './render/materialL
 import { buildVerandaShopfronts } from './render/shopfronts';
 import type { Chimney } from './render/chimneySmoke';
 import { DRAW_RULES, tileGround, tileInstances } from './render/drawBudget';
+import { buildVegetation, type Vegetation } from './render/vegetationMesh';
+import type { VerandahRoof } from './vegetation';
+import { VERANDA, layoutShopfronts } from './shopfrontPlan';
 
 // Match OamaruViewport.tsx main & recording camera planes (24-bit depth buffer).
 export const WORLD_CAMERA_NEAR = 0.12;
@@ -81,7 +83,10 @@ export const FACADE_MIN_PROUD = 0.055;
 
 export interface OamaruWorldHandle {
   group: THREE.Group;
-  update: (elapsedTime: number, timeHour?: number, view?: THREE.Vector3) => void;
+  update: (elapsedTime: number, timeHour?: number) => void;
+  /** Leaf by the day of the year, and shade where the shadow map does not reach (render/vegetationMesh.ts). */
+  updateVegetation: Vegetation['update'];
+  getVegetationStats: Vegetation['stats'];
   getTrainPos: () => { x: number; z: number };
   /** U-059: Race keeps the shunter in the yard, off the quay and the wharf mouth. */
   setTrainRaceMode: (race: boolean) => void;
@@ -2954,6 +2959,11 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     },
   ];
 
+  /** Every verandah roof over a footpath, for the shade under it beyond the shadow map (vegetation.ts). */
+  const verandahRoofs: VerandahRoof[] = layoutShopfronts().map((l) => ({
+    x: l.frontX, z: (l.body.zMin + l.body.zMax) / 2, outX: l.outward, outZ: 0,
+    widthM: l.body.zMax - l.body.zMin, depthM: Math.abs(l.verandaEdgeX - l.frontX), heightM: (VERANDA.roofAtWallM + VERANDA.roofAtEdgeM) / 2,
+  }));
   const buildHistoricalFacade = (spec: BuildingSpec) => {
     const bGroup = new THREE.Group();
     const bYaw =
@@ -2970,6 +2980,10 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     bGroup.rotation.y = bYaw;
 
     const floorH = 4.15;
+    const noteVerandahRoof = (depthM: number, heightM: number) => {
+      const [outX, outZ] = [Math.round(Math.sin(bYaw)), Math.round(Math.cos(bYaw))];
+      verandahRoofs.push({ x: spec.x + outX * spec.d * 0.5, z: spec.z + outZ * spec.d * 0.5, outX, outZ, widthM: spec.w, depthM, heightM });
+    };
     const totalH = spec.floors * floorH;
     // Reserved entablature frieze band above column/pilaster capitals so fascia/ghost signs never intersect columns or canopies.
     const friezeH = 1.76;
@@ -3641,6 +3655,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       balconyFloor.position.set(0, floorH - 0.15, vZ);
       balconyFloor.castShadow = true;
       bGroup.add(balconyFloor);
+      noteVerandahRoof(vDepth, floorH - 0.15);
 
       const balconyRoof = new THREE.Mesh(track(new THREE.BoxGeometry(spec.w, 0.12, vDepth + 0.22)), roofMat);
       balconyRoof.position.set(0, floorH * 2 - 0.25, vZ);
@@ -3768,6 +3783,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       canopy.rotation.x = 0.12;
       canopy.castShadow = true;
       bGroup.add(canopy);
+      noteVerandahRoof(vDepth, floorH + 0.04);
 
       const postTopY = floorH - 0.1;
       const postPlinthGeo = track(new THREE.CylinderGeometry(0.088, 0.102, 0.08, 8));
@@ -4509,134 +4525,16 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
 
   tagKind(group, 'street lamps');
 
-  // Otago Cabbage Trees & Norfolk Pines along verges & hillsides
-  const treeCoords: [number, number][] = [
-    [-190, -45], [-192, -10], [-190, 30], [-192, 72], [-174, 110],
-    [76, 134], [42, 136], [-12, 138], [-65, 136], [-125, 136],
-    // C-026: four of these stood on or over the railway (z -104) and moved a few metres north.
-    [112, 108], [115, 78], [58, -110], [18, -114], [-55, -110],
-    [-48, -118], [78, -116], [-172, -84], [-172, 145], [108, 135],
-  ];
-  // C-026: macrocarpa shelter belts past the boundary fence, where the main line leaves the map at both ends.
-  // They are what a train goes behind. Our placement: no source for shelter belts at these spots (MOOD.md 3, U).
-  const shelterBelt: [number, number][] = [
-    ...[-98, -90, -82, -74, -66, -58, -50, -42, -34, -26, -18].map((z): [number, number] => [-196.5, z]),
-    ...[86, 78, 70, 62, 54, 46, 38, 30, 22].map((x): [number, number] => [x, -184]),
-  ];
+  // Trees, shrubs, their guards and fences, and the shade beyond the shadow map: all from vegetation.ts.
   const trunkMat = track(new THREE.MeshStandardMaterial({ color: 0x4e3e2d, roughness: 0.92 }));
-  const cardMat = (map: THREE.Texture) =>
-    track(
-      new THREE.MeshStandardMaterial({
-        map,
-        color: 0xffffff,
-        roughness: 0.92,
-        metalness: 0,
-        transparent: true,
-        alphaTest: 0.28,
-        side: THREE.DoubleSide,
-      })
-    );
-  const cabbageMat = cardMat(textures.cabbageTree);
-  const macrocarpaMat = cardMat(textures.macrocarpa);
-
-  // One plane, yawed toward the camera. A second crossed plane shows up as a
-  // knife edge through a wide crown. Local +z faces the viewer when
-  // rotation.y = atan2(camera.x - x, camera.z - z).
-  const uprightCard = (width: number, height: number) => {
-    const g = track(new THREE.PlaneGeometry(width, height));
-    g.translate(0, height * 0.5, 0);
-    return g;
-  };
-  const foliageBillboards: { mesh: THREE.InstancedMesh; places: { x: number; y: number; z: number; s: number }[] }[] = [];
-  const cabbageGeo = uprightCard(3.6, 7.2);
-  const macroGeo = uprightCard(10.4, 5.2);
-  const cabbageCoords = treeCoords.filter((_, i) => i % 2 === 0);
-  const macroCoords = [...treeCoords.filter((_, i) => i % 2 === 1), ...shelterBelt];
-  const cabbageInst = new THREE.InstancedMesh(cabbageGeo, cabbageMat, cabbageCoords.length);
-  const macroInst = new THREE.InstancedMesh(macroGeo, macrocarpaMat, macroCoords.length);
-  cabbageInst.name = 'cabbage-cards';
-  macroInst.name = 'macrocarpa-cards';
-  const tint = new THREE.Color();
-  const placeCards = (coords: [number, number][], inst: THREE.InstancedMesh) => {
-    const places: { x: number; y: number; z: number; s: number }[] = [];
-    coords.forEach(([tx, tz], i) => {
-      const ty = getRenderedGroundHeight(tx, tz);
-      const sc = 0.85 + ((i * 37) % 10) * 0.04;
-      places.push({ x: tx, y: ty, z: tz, s: sc });
-      dummy.position.set(tx, ty, tz);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(sc, sc, sc);
-      dummy.updateMatrix();
-      inst.setMatrixAt(i, dummy.matrix);
-      tint.setRGB(0.92 + (i % 3) * 0.03, 0.94, 0.9);
-      inst.setColorAt(i, tint);
-    });
-    inst.castShadow = false;
-    inst.frustumCulled = false;
-    inst.computeBoundingSphere();
-    if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
-    foliageBillboards.push({ mesh: inst, places });
-    group.add(inst);
-  };
-  placeCards(cabbageCoords, cabbageInst);
-  placeCards(macroCoords, macroInst);
-
-  // Signature White-Painted Slatted Street Tree Guards & Saplings (from photo 1: Oamaru.N.Z.F.G.R.5747)
-  const treeGuardCoords = TREE_GUARD_COORDS;
   const whitePaintMat = track(new THREE.MeshStandardMaterial({ color: 0xede6d8, roughness: 0.78 }));
-  const saplingCardMat = cardMat(textures.cabbageTree);
-  const guardPostGeo = track(new THREE.BoxGeometry(0.06, 1.85, 0.06));
-  const guardRingGeo = track(new THREE.BoxGeometry(0.74, 0.07, 0.74));
-  const saplingTrunkGeo = track(new THREE.CylinderGeometry(0.055, 0.085, 2.75, 6));
-  const saplingCrownGeo = uprightCard(1.45, 2.9);
-  const saplingPlaces: { x: number; y: number; z: number; s: number }[] = [];
-
-  const tgCount = treeGuardCoords.length;
-  const guardPostsInst = new THREE.InstancedMesh(guardPostGeo, whitePaintMat, tgCount * 4);
-  const guardTopInst = new THREE.InstancedMesh(guardRingGeo, whitePaintMat, tgCount);
-  const saplingTrunkInst = new THREE.InstancedMesh(saplingTrunkGeo, trunkMat, tgCount);
-  const saplingCrownInst = new THREE.InstancedMesh(saplingCrownGeo, saplingCardMat, tgCount);
-  saplingCrownInst.name = 'sapling-cards';
-
-  treeGuardCoords.forEach(([tx, tz], i) => {
-    const guardPl = sampleFootprintGround(tx, tz, 0.7, 0.7, 0, 0.2);
-    const ty = guardPl.minGroundY;
-    const offsets: [number, number][] = [[-0.31, -0.31], [0.31, -0.31], [-0.31, 0.31], [0.31, 0.31]];
-    offsets.forEach(([ox, oz], oi) => {
-      dummy.position.set(tx + ox, ty + 0.70, tz + oz);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      guardPostsInst.setMatrixAt(i * 4 + oi, dummy.matrix);
-    });
-    dummy.position.set(tx, ty + 1.52, tz);
-    dummy.scale.set(1, 1, 1);
-    dummy.updateMatrix();
-    guardTopInst.setMatrixAt(i, dummy.matrix);
-
-    dummy.position.set(tx, ty + 1.48, tz);
-    dummy.updateMatrix();
-    saplingTrunkInst.setMatrixAt(i, dummy.matrix);
-
-    const sc = 0.85 + (i % 4) * 0.12;
-    saplingPlaces.push({ x: tx, y: ty + 1.7, z: tz, s: sc });
-    dummy.position.set(tx, ty + 1.7, tz);
-    dummy.rotation.set(0, 0, 0);
-    dummy.scale.set(sc, sc, sc);
-    dummy.updateMatrix();
-    saplingCrownInst.setMatrixAt(i, dummy.matrix);
+  const vegetation = buildVegetation({
+    track, atlas: textures.foliage, whitePaint: whitePaintMat, roofs: verandahRoofs, ground: getRenderedGroundHeight,
   });
-  guardPostsInst.castShadow = true;
-  saplingCrownInst.castShadow = false;
-  saplingCrownInst.frustumCulled = false;
-  foliageBillboards.push({ mesh: saplingCrownInst, places: saplingPlaces });
-  guardPostsInst.computeBoundingSphere();
-  guardTopInst.computeBoundingSphere();
-  saplingTrunkInst.computeBoundingSphere();
-  saplingCrownInst.computeBoundingSphere();
-  group.add(guardPostsInst, guardTopInst, saplingTrunkInst, saplingCrownInst);
-
+  group.add(vegetation.group);
   tagKind(group, 'trees');
+  group.add(vegetation.shade);
+  tagKind(group, 'shade');
 
   // 1914 Timber Telegraph & Telephone Poles with Crossarms & Glass Insulators (H-003: no electric power lines)
   const poleSpecs = TELEGRAPH_POLE_SPECS;
@@ -4880,22 +4778,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
 
   return {
     group,
-    update: (elapsedTime: number, timeHour = 12, view?: THREE.Vector3) => {
+    update: (elapsedTime: number, timeHour = 12) => {
       lastElapsedSec = elapsedTime;
-      if (view) {
-        for (let b = 0; b < foliageBillboards.length; b++) {
-          const batch = foliageBillboards[b];
-          for (let i = 0; i < batch.places.length; i++) {
-            const p = batch.places[i];
-            dummy.position.set(p.x, p.y, p.z);
-            dummy.rotation.set(0, Math.atan2(view.x - p.x, view.z - p.z), 0);
-            dummy.scale.set(p.s, p.s, p.s);
-            dummy.updateMatrix();
-            batch.mesh.setMatrixAt(i, dummy.matrix);
-          }
-          batch.mesh.instanceMatrix.needsUpdate = true;
-        }
-      }
       harbour.setTime(elapsedTime);
       shipGroup.position.y = -1.08 + Math.sin(elapsedTime * 1.1) * 0.07;
       shipGroup.rotation.z = Math.sin(elapsedTime * 0.85) * 0.012;
@@ -5023,9 +4907,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       ironRoofMat.color.copy(cNormalRoof).lerp(cSnowRoof, snowClamped * 0.85);
       redOxideRoofMat.color.copy(cNormalRedOxideRoof).lerp(cSnowRoof, snowClamped * 0.85);
       tuftMat.color.setHex(0x6b6f3d).lerp(cSnowTerrain, snowClamped * 0.72);
-      cabbageMat.color.setHex(0xffffff).lerp(cSnowTerrain, snowClamped * 0.5);
-      macrocarpaMat.color.setHex(0xffffff).lerp(cSnowTerrain, snowClamped * 0.5);
-      saplingCardMat.color.setHex(0xffffff).lerp(cSnowTerrain, snowClamped * 0.5);
+      vegetation.setSnow(cSnowTerrain, snowClamped * 0.8);
       const tSec = lastElapsedSec;
       const gasFlicker = 0.94 + 0.06 * Math.sin(tSec * 5.7) * Math.cos(tSec * 3.1);
       const gasFactor =
@@ -5077,6 +4959,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       swappedMeshMaterials: pocSwappedMeshMaterials,
       libraryMaterials: materialLibrary.count(),
     }),
+    updateVegetation: vegetation.update,
+    getVegetationStats: vegetation.stats,
     getWalkableMeshes: () => walkableMeshes,
     getTussockCoords: () => tuftCoords,
     getTussockGroupCount: () => tussockGroupCount,

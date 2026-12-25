@@ -1,6 +1,5 @@
 import * as THREE from 'three';
-import cabbageTreeUrl from '../assets/foliage/cabbage-tree.png';
-import macrocarpaUrl from '../assets/foliage/macrocarpa.png';
+import foliageAtlasUrl from '../assets/foliage/foliage-atlas.webp';
 
 export type SignStyle = 'goldleaf' | 'ghost' | 'painted' | 'roofsign';
 
@@ -32,8 +31,8 @@ export interface TextureBundle {
   weatherboard: THREE.CanvasTexture;
   grass: THREE.CanvasTexture;
   wornEarth: THREE.CanvasTexture;
-  cabbageTree: THREE.Texture;
-  macrocarpa: THREE.Texture;
+  /** Every tree and shrub picture and the soft patch of shade (foliageCells.ts says where each lies). */
+  foliage: THREE.Texture;
   radiatorHoneycomb: THREE.CanvasTexture;
   clockFace: THREE.CanvasTexture;
   createSignTexture: (
@@ -980,8 +979,7 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
     createdTextures.push(tex);
     return tex;
   };
-  const cabbageTree = loadFoliageCard(cabbageTreeUrl);
-  const macrocarpa = loadFoliageCard(macrocarpaUrl);
+  const foliage = loadFoliageCard(foliageAtlasUrl);
 
   // 13. Model T Brass Honeycomb Radiator Grille Texture
   const radCanvas = document.createElement('canvas');
@@ -1481,8 +1479,7 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
     weatherboard,
     grass,
     wornEarth,
-    cabbageTree,
-    macrocarpa,
+    foliage,
     radiatorHoneycomb,
     clockFace,
     createSignTexture,
