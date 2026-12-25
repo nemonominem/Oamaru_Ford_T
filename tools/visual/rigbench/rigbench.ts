@@ -5,12 +5,16 @@
 //   cam    driver | over | side | front | free (free: eye=x,y,z&at=x,y,z in chassis metres)
 //   who    player | arthur
 //   companion  front | rear: Amanda on that seat
+//   rider  a model id (passenger-lady-1914, ...) on the front seat with its clip sitLap (clip=walk, idle: on foot); bare=1 hides the car
+//   driver a model id with a grip clip at the wheel in the player's place
 //   env=1  studio reflections and a ground plane (C-131 part 2b: brass and enamel need something to reflect)
 //   night=1  dark, with the car lamps lit as at a fast idle
 // window.__rigReady turns true once the driver GLB is on and a frame has been drawn.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { getModelStatus } from '../../../src/sim/assetModels';
+import { getModelStatus, loadModel, type ModelId } from '../../../src/sim/assetModels';
+import { CAR_SEATS, seatFigure } from '../../../src/sim/carSeats';
+import { attachSkinnedFigure, type FigureClip, type SkinnedFigure } from '../../../src/sim/skinnedFigure';
 import { buildCompanion } from '../../../src/sim/companion';
 import { buildFordModelT } from '../../../src/sim/modelTGeometry';
 import { createInitialVehicleState } from '../../../src/sim/physics';
@@ -50,6 +54,34 @@ if (night) car.setLamps({ lit: true, night: 1 });
 car.setOccupantMode(who === 'player' ? 'player-driver' : 'arthur-driver', q.get('first') === '1');
 
 const companion = buildCompanion(car.chassisGroup, car.riders);
+// A figure alone on the front seat, whoever it is in the game. tall= is its organic.height.
+const riderId = q.get('rider') as ModelId | null;
+let rider: SkinnedFigure | null = null;
+if (riderId) {
+  const group = new THREE.Group();
+  const headPivot = new THREE.Object3D();
+  group.add(headPivot);
+  const clip = (q.get('clip') ?? 'sitLap') as FigureClip;
+  const sits = clip.startsWith('sit');
+  group.position.copy(CAR_SEATS.front.at);
+  if (!sits) group.position.y = 0;
+  scene.add(group);
+  loadModel(riderId).then((gltf) => {
+    rider = attachSkinnedFigure({ group, headPivot }, gltf, clip, sits ? seatFigure(Number(q.get('tall') ?? 1.65), 'front') : { offset: new THREE.Vector3(), scale: 1, layer: ['head'] });
+  });
+}
+// Someone else at the wheel: adopted after the player's own figure, which the car loads by itself.
+const driverId = q.get('driver') as ModelId | null;
+let driverSeated = !driverId;
+if (driverId) {
+  Promise.all([loadModel(driverId), loadModel('driver-gilles-1914')]).then(([gltf]) => {
+    setTimeout(() => {
+      car.driverRig.skinned?.figure.removeFromParent();
+      car.adoptDriverModel('player', gltf);
+      driverSeated = true;
+    });
+  });
+}
 const seat = q.get('companion') as 'front' | 'rear' | null;
 const standing = createInitialVehicleState();
 
@@ -91,13 +123,15 @@ const pose = () => {
   companion.update(1 / 60, performance.now() / 1000, standing, seat);
   car.updateOccupants(0, 0, steer, performance.now() / 1000, 0, 0, 0);
   car.chassisGroup.updateMatrixWorld(true);
+  rider?.update(1 / 60);
+  if (q.get('bare') === '1') car.root.visible = car.chassisGroup.visible = false;
 };
 let frames = 0;
 const tick = () => {
   pose();
   renderer.render(scene, camera);
   const rig = who === 'player' ? car.driverRig : car.arthurDriverRig;
-  if (rig.skinned && getModelStatus()['passenger-amanda-1914'] !== 'pending' && ++frames > 30) (window as unknown as { __rigReady: boolean }).__rigReady = true;
+  if (rig.skinned && (!riderId || rider) && driverSeated && getModelStatus()['passenger-amanda-1914'] !== 'pending' && ++frames > 30) (window as unknown as { __rigReady: boolean }).__rigReady = true;
   requestAnimationFrame(tick);
 };
 tick();

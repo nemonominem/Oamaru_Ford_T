@@ -107,6 +107,12 @@ input like a photo: it fixes the shape and colours, never the skeleton, clips or
   the same bones, coloured from plain pieces of cloth in his own picture. The shape key `seated` swaps the standing lower body for this
   one by drawing the unused one into a point; the game drops those faces once (`src/sim/seatedShape.ts`), so only one is drawn. The
   measures (hem, edges, folds, thickness) are the table at the top of `organic_lap.py`.
+- A long skirt goes the same way (`"seated": "skirt"`, `builders/organic_skirt.py`; the coat is `"seated": "coat"`, and `organic_swap.py` is
+  what both share): one cloth over both legs, its widths in the table `SHAPE`, its rows in `ROWS`, close together at hip and knee. A figure
+  with a picture gets a strip added on top of it into which the standing skirt is copied, so the print runs on over the lap.
+  `seatedFit.cover` is how far above the hip cut it begins (share of the height): the lower edge of the belt. What stands out in front
+  on one side only (a flower at the belt) is kept.
+- `driver.sitsForward` (metres) seats a shorter driver nearer the wheel. Set it by the test: at full lock the elbow must stay bent.
   `lapArms` in the spec poses the arms of `sitLap`. A knee that looks jagged is often a knee
   that goes into the dash: look from the side first.
 - A picture costs a texture and a shader program, so it is for people seen from arm's length, not for the street. Beyond 4.5 m

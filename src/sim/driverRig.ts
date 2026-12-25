@@ -261,6 +261,8 @@ interface FigureNotes {
   handFrameL?: number[];
   handFrameR?: number[];
   headScale?: number;
+  /** How far in front of HIP_IN_CHASSIS a shorter driver sits, metres. */
+  sitsForward?: number;
   eyesFromHead?: [number, number, number];
 }
 
@@ -395,7 +397,7 @@ export function attachSkinnedDriver(
   figure.position.set(
     HIP_IN_CHASSIS.x,
     HIP_IN_CHASSIS.y - hipRestY - rig.root.position.y,
-    HIP_IN_CHASSIS.z - rig.root.position.z
+    HIP_IN_CHASSIS.z + (own.sitsForward ?? 0) - rig.root.position.z
   );
   rig.root.add(figure);
 

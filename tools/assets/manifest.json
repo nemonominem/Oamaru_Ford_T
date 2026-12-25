@@ -143,9 +143,9 @@
       "id": "passenger-lady-1914",
       "spec": "tools/assets/specs/passenger-lady-1914.json",
       "output": "public/models/passenger-lady-1914.glb",
-      "triangles": 8500,
-      "bytes": 363716,
-      "sha256": "6368a557614aea79e734c24322f987b811208c52f6c5ad8b3e165a1ca34c155c",
+      "triangles": 10676,
+      "bytes": 526564,
+      "sha256": "53001015f2d3a4ba2d718f09d7716be752fb909751198ac646efbef964dffe8e",
       "boundsMin": [
         -0.25,
         -0.0001,
@@ -160,10 +160,10 @@
         "body"
       ],
       "nodes": {
-        "body": 8500
+        "body": 10676
       },
       "blender": "5.3.1",
-      "bones": 20,
+      "bones": 24,
       "animations": [
         "idle",
         "sit",
@@ -621,28 +621,29 @@
       "id": "passenger-amanda-1914",
       "spec": "tools/assets/specs/passenger-amanda-1914.json",
       "output": "public/models/passenger-amanda-1914.glb",
-      "triangles": 7600,
-      "bytes": 894300,
-      "sha256": "a59026c814eb64a4da49ceca0ed3a368b1ef8454564c4dfb7ab5568c8451922e",
+      "triangles": 11652,
+      "bytes": 1447508,
+      "sha256": "57890bc948193a1516e2479f7390bc8dbabe4fdcfbbd909081b487d22e8fb126",
       "boundsMin": [
-        -0.29,
+        -0.2977,
         -0.0,
-        -0.2729
+        -0.2707
       ],
       "boundsMax": [
-        0.2955,
+        0.2879,
         1.62,
-        0.169
+        0.1713
       ],
       "materials": [
         "body"
       ],
       "nodes": {
-        "body": 7600
+        "body": 11652
       },
       "blender": "5.3.1",
-      "bones": 20,
+      "bones": 60,
       "animations": [
+        "grip",
         "idle",
         "sit",
         "sitHoldHat",

@@ -15,16 +15,17 @@
   },
   "prep": {
     "forward": "-Y",
-    "triangles": 7600,
+    "triangles": 9200,
     "blender": "5.3.1",
     "texture": 1024,
     "detail": "0.86:4:2.2",
+    "hands": "8:2:2",
     "retouch": "retouch.json"
   },
   "source": {
     "file": "source.glb",
-    "bytes": 672156,
-    "sha256": "28cec0311b35fd2906b4fddf226a4d6187599c677c54da644857affe7fab6fa8"
+    "bytes": 696432,
+    "sha256": "d25667c3c60c327e0a7088abeffb315c39a090ae52cedea978cd0cfe75655b3e"
   },
   "note": ""
 }
