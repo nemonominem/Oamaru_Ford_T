@@ -7,6 +7,9 @@
 export type Steps<T> = Generator<void, T, void>;
 
 const MAX_SLICE_MS = 40;
+let unfinished = 0;
+/** How many preparations are still under way. For QA: a picture taken now may lack what they prepare. */
+export const slicesUnderWay = (): number => unfinished;
 
 export function finish<T>(steps: Steps<T>): T {
   for (;;) {
@@ -17,14 +20,19 @@ export function finish<T>(steps: Steps<T>): T {
 
 export async function finishInSlices<T>(steps: Steps<T>, sliceMs = 5): Promise<T> {
   let budget = sliceMs;
-  for (;;) {
-    const start = performance.now();
-    while (performance.now() - start < budget) {
-      const r = steps.next();
-      if (r.done) return r.value;
+  unfinished++;
+  try {
+    for (;;) {
+      const start = performance.now();
+      while (performance.now() - start < budget) {
+        const r = steps.next();
+        if (r.done) return r.value;
+      }
+      const paused = performance.now();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      budget = Math.min(MAX_SLICE_MS, Math.max(sliceMs, (performance.now() - paused) / 4));
     }
-    const paused = performance.now();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    budget = Math.min(MAX_SLICE_MS, Math.max(sliceMs, (performance.now() - paused) / 4));
+  } finally {
+    unfinished--;
   }
 }

@@ -61,6 +61,8 @@ import { HarbourGameOverCard, HarbourGameOverInfo } from './HarbourGameOverCard'
 import { exitPointerLockSafe, requestPointerLockSafe } from '../sim/pointerLock';
 import { FrameStats, formatFrameStats, isFpsOverlayRequested } from '../sim/frameStats';
 import { installOamaruQa, isQaModeEnabled } from '../qa/qaGate';
+import { modelsPending } from '../sim/assetModels';
+import { slicesUnderWay } from '../sim/render/slices';
 import { comparePictures, FIGURE_LAYERS, figureLayer, measureRender } from '../qa/renderBreakdown';
 import { aimEye, type EyeSpec } from '../qa/pictureFrom';
 import { auditCarIntrusions, measureChildFootprints } from '../qa/carIntrusionAudit';
@@ -2603,6 +2605,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         return { ...result, actorsPerTier };
       },
       figureLayers: () => FIGURE_LAYERS,
+      /** Models on their way and preparations under way: 0 when everything that will be drawn has arrived (C-162). */
+      stillLoading: () => modelsPending() + slicesUnderWay(),
       // One JPEG of the current frame from anywhere: `height` metres above the ground at x, z (tools/visual/sheepshots.mjs).
       pictureFrom: (spec: EyeSpec) => {
         const eye = aimEye(camera, spec, getRenderedGroundHeight(spec.x, spec.z));

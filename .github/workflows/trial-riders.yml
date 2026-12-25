@@ -1,0 +1,32 @@
+name: Trial rider shapes
+on:
+  push:
+    branches: [fix/still-clock]
+permissions:
+  contents: read
+jobs:
+  look:
+    name: riders ${{ matrix.v.n }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        v:
+          - { n: as-is, s: "" }
+          - { n: head3-body5, s: "s/head: 0.0065, body: 0.007, hands: 0.009/head: 0.003, body: 0.005, hands: 0.007/; s/fittingErrorM: 0.002 }/fittingErrorM: 0.001 }/" }
+          - { n: head2-body3, s: "s/head: 0.0065, body: 0.007, hands: 0.009/head: 0.002, body: 0.003, hands: 0.005/; s/fittingErrorM: 0.002 }/fittingErrorM: 0.0005 }/" }
+          - { n: head1-body3, s: "s/head: 0.0065, body: 0.007, hands: 0.009/head: 0.001, body: 0.003, hands: 0.005/; s/fittingErrorM: 0.002 }/fittingErrorM: 0.0005 }/" }
+          - { n: as-is-again, s: "" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          sed -i "${{ matrix.v.s }}" src/sim/render/drawBudget.ts && grep -n "riders:" src/sim/render/drawBudget.ts
+          npm install --no-audit --no-fund && npm run lint && npm run build
+          npm install --no-save --no-audit --no-fund playwright@1 && npx playwright install --with-deps chromium
+          npx tsx --test tests/roster.test.mjs 2>&1 | grep -E "^not ok|of [0-9]+$|error:" || true
+          npx vite preview --port 4173 --strictPort &
+          sleep 4; node tools/visual/refshots.mjs || true
+        env: { REFSHOTS_LOG: '1', REFSHOTS_ONLY: 'thames-n-1300,harbour-1700' }

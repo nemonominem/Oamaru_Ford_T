@@ -81,8 +81,13 @@ async function loadView(v) {
     return r && (r.ok ?? true);
   }, { ...v, riders });
   if (!loaded) errors.push(`${v.name}: loadScenario refused the view state`);
-  // Models still on their way arrive in real time; then the street runs its two seconds.
-  await page.waitForTimeout(6000);
+  // What is still on its way arrives in real time: nothing pending for two seconds. Then the street runs its own two.
+  await page.evaluate(async () => {
+    for (let quiet = 0; quiet < 8; quiet++) {
+      if (window.__oamaruQa.stillLoading()) quiet = -1;
+      await new Promise((r) => setTimeout(r, 250));
+    }
+  });
   await page.evaluate(async (ticks) => {
     await window.__oamaruQa.contactEngine();
     window.__oamaruQa.stepSim(ticks, 1 / 60);
@@ -130,7 +135,9 @@ for (const v of views.filter((view) => view.compare)) {
   for (const s of new Set([most, worst])) {
     if (s.share < MAX_CHANGED_SHARE * EXPLAIN_FROM && s.worstBlock < MAX_CHANGED_IN_BLOCK * EXPLAIN_FROM) continue;
     const left = [];
-    for (const layer of await page.evaluate(() => window.__oamaruQa.figureLayers())) {
+    for (const layer of ['none', ...(await page.evaluate(() => window.__oamaruQa.figureLayers()))]) {
+      // A figure keeps its shape until 5% past a tier line, so come from where the run-in came from.
+      if (s.d) await compare({ forwardM: s.d - 3, pictures: false, tiles: false });
       const without = await compare({ forwardM: s.d, pictures: false, tiles: false, whole: [layer] });
       left.push(`${layer} ${without.changed}/${without.worstBlock}`);
     }
@@ -142,6 +149,7 @@ for (const v of views.filter((view) => view.compare)) {
     console.log(`${v.name}: driving in ${v.runInM} m, ${steps.length} steps, about ${switches} tier changes; most pixels changed ${most.changed} (at ${most.d} m), most in one block ${worst.worstBlock} (at ${worst.d} m)`);
     console.log(`${v.name}: metres:changed/worst block ${steps.map((s) => `${s.d}:${s.changed}/${s.worstBlock}`).join(' ')}`);
     if (!switches) errors.push(`${v.name}: driving in crossed no tier line`);
+    if (worst.d) await compare({ forwardM: worst.d - 3, pictures: false, tiles: false });
     const shown = await compare({ forwardM: worst.d });
     save(`${v.name}-run-in-worst`, shown.pictures);
     crops.push({ name: `${v.name} run-in at ${worst.d} m`, at: shown.worstAt, pictures: shown.pictures });

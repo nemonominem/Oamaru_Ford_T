@@ -33,7 +33,7 @@ function describe(object: THREE.Object3D): { kind: string; subject: string } {
 }
 
 /** Which layer of the street a figure's mesh belongs to, to trace a changed picture (`compareDrawBudget({ whole })`). */
-export const FIGURE_LAYERS = ['harness', 'carter', 'people', 'cart', 'horse', 'rider', 'fitting', 'other'] as const;
+export const FIGURE_LAYERS = ['harness', 'carter', 'people', 'cart', 'horse', 'rider', 'fitting', 'sheep', 'other'] as const;
 export function figureLayer(mesh: THREE.Mesh): string {
   if (mesh.userData.layer) return mesh.userData.layer as string;
   if (mesh.name === 'cart-harness') return 'harness';
