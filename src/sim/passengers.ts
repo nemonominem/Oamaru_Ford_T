@@ -5,19 +5,12 @@ import { getRenderedGroundHeight, placeOnNearestFootpath } from './terrain';
 import { ControlMode, TrialMode, VehicleState } from './types';
 import { variedLine } from './linePools';
 import { keepFigureOutsideCar } from './carFootprint';
-import { getStaticPropCollidersNear } from './propColliders';
+import { spotIsFree } from './propColliders';
 import { adoptSkinnedFigure, type SkinnedFigure } from './skinnedFigure';
-import { CAR_SEATS, seatFigure } from './carSeats';
+import { modelTSeat, seatFigure } from './carSeats';
+import { createPlacard } from './pickupMarker';
 import type { ModelId } from './assetModels';
-
-/** A spot is free when no post or tree guard stands there (C-123). */
-function spotIsFree(x: number, z: number, r: number): boolean {
-  const near = getStaticPropCollidersNear(x, z, r + 0.6);
-  for (let i = 0; i < near.length; i++) {
-    if (Math.hypot(near[i].x - x, near[i].z - z) < near[i].radius + r) return false;
-  }
-  return true;
-}
+import type { CharacterId, CompanyId } from './roster';
 
 export type PassengerId = 'mechanic' | 'sheep' | 'lady' | 'schoolboy' | 'captain';
 
@@ -72,7 +65,7 @@ export function parseSheepSubtitle(rawLine: string): { subtitle: string; mood: S
 }
 
 export interface WaitingMapPoint {
-  id: PassengerId;
+  id: CharacterId;
   x: number;
   z: number;
   color: string;
@@ -197,11 +190,14 @@ export interface PassengerHudState {
   dropoffLabel: string | null;
   dropoffX: number | null;
   dropoffZ: number | null;
-  nearbyWaitingId: PassengerId | null;
+  /** Who the passenger key would take in now, fare or friend; null when it would do something else. */
+  nearbyWaitingId: CharacterId | null;
   nearbyWaitingName: string | null;
   nearbyWaitingRole: string | null;
   nearbyWaitingDist: number | null;
   waitingPoints: WaitingMapPoint[];
+  /** Friends and dogs in the car, by boarding (roster.ts). The passenger key sets down the last of them when no fare rides. */
+  companyAboard: CompanyId[];
   coachTip: string | null;
   coachFocusKey: ModelTInstrumentKey | null;
   noticeText: string | null;
@@ -963,73 +959,16 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
         skinnedSpec.id,
         seated ? 'sitLap' : 'idle',
         // Seated: the arms are the clip's (sitLap / sitHoldHat, chosen in update), only the head pivot is layered.
-        seated ? seatFigure(skinnedSpec.heightM, 'front') : { offset: new THREE.Vector3(), scale: 1 }
+        seated ? seatFigure(skinnedSpec.heightM, modelTSeat('front')) : { offset: new THREE.Vector3(), scale: 1 }
       );
     }
     return built;
   };
 
-  const createPlacardSprite = (
-    title: string,
-    subtitle: string,
-    accentHex: string,
-    bgHex = 'rgba(22, 20, 17, 0.90)'
-  ): THREE.Sprite => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 420;
-    canvas.height = 128;
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      // Rounded sign plate
-      const x = 8;
-      const y = 8;
-      const w = canvas.width - 16;
-      const h = canvas.height - 24;
-      const r = 18;
-      ctx.beginPath();
-      ctx.moveTo(x + r, y);
-      ctx.lineTo(x + w - r, y);
-      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
-      ctx.lineTo(x + w, y + h - r);
-      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-      ctx.lineTo(x + w * 0.54, y + h);
-      ctx.lineTo(x + w * 0.5, y + h + 14);
-      ctx.lineTo(x + w * 0.46, y + h);
-      ctx.lineTo(x + r, y + h);
-      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
-      ctx.lineTo(x, y + r);
-      ctx.quadraticCurveTo(x, y, x + r, y);
-      ctx.closePath();
-
-      ctx.fillStyle = bgHex;
-      ctx.fill();
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = accentHex;
-      ctx.stroke();
-
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#f8f3e8';
-      ctx.font = 'bold 31px Georgia, serif';
-      ctx.fillText(title, canvas.width * 0.5, 50);
-
-      ctx.fillStyle = accentHex;
-      ctx.font = '600 22px system-ui, sans-serif';
-      ctx.fillText(subtitle, canvas.width * 0.5, 86);
-    }
-    const tex = track(new THREE.CanvasTexture(canvas));
-    tex.needsUpdate = true;
-    const mat = track(
-      new THREE.SpriteMaterial({
-        map: tex,
-        transparent: true,
-        depthWrite: false,
-      })
-    );
-    const sprite = new THREE.Sprite(mat);
-    sprite.scale.set(2.45, 0.75, 1);
-    return sprite;
+  const createPlacardSprite = (title: string, subtitle: string, accentHex: string): THREE.Sprite => {
+    const placard = track(createPlacard(accentHex));
+    placard.write(title, subtitle);
+    return placard.sprite;
   };
 
   interface PassengerRuntime {
@@ -1095,7 +1034,7 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
 
     // Front left passenger bench seat inside Ford Model T (driver is right-hand drive at x = -0.23)
     const seatedRig = createPassengerMesh(spec.id, true);
-    seatedRig.group.position.copy(CAR_SEATS.front.at);
+    seatedRig.group.position.copy(modelTSeat('front').at);
     if (spec.id === 'sheep') seatedRig.group.position.z = -0.17;
     seatedRig.group.rotation.y = 0;
     seatedRig.group.visible = false;
