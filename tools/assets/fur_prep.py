@@ -1,0 +1,262 @@
+"""Turn a raw image-to-3D download of a FURRY animal into a committed SOURCE mesh: organic_prep.py for coats.
+
+    .venv-assets/bin/python tools/assets/fur_prep.py RAW.glb <id> --coat poodle \
+        --generator "Meshy 7.5 (image to 3D)" --licence "..."
+
+The generator carves fur as hard ridges, which read as scales once the mesh is reduced and lit, and the reduction
+eats the eyes and nose. Same output as organic_prep.py (sources/<id>/source.glb and source.json, vertex colours,
+no textures), other steps in between, all lengths as shares of the standing height:
+  1. stand the animal straight (_straighten); weld; one colour per vertex, sampled from the base-colour texture;
+  2. smooth away the ridges and the shadows painted between them, everywhere but on the face;
+  3. raise the coat's curls: rounded tufts on a jittered grid, a little darker in the creases (COATS);
+  4. reduce the coat and the face separately, the face with its own share of the triangles (FACE_TRIS), so the
+     eyes, nose and mouth survive.
+A new coat is a row in COATS. Deterministic: same raw file and row, same source.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+import bpy
+import bmesh
+import numpy as np
+from mathutils import Matrix
+
+from organic_prep import FORWARD_TO_ROT, HERE
+
+# smooth: ridge width removed; tint: the same for the colours; curl: tuft size (0 = straight hair, no tufts);
+# lift: tuft height; crease: darkening between tufts.
+COATS = {
+    "poodle": {"smooth": 0.0040, "tint": 0.0030, "curl": 0.036, "lift": 0.0080, "crease": 0.14},
+    "curly": {"smooth": 0.0025, "tint": 0.0025, "curl": 0.036, "lift": 0.0075, "crease": 0.12},
+    "long": {"smooth": 0.0020, "tint": 0.0020, "curl": 0.0, "lift": 0.0, "crease": 0.0},
+}
+FACE = (0.17, 0.23)  # distance from the nose tip: all face inside the first, all coat beyond the second
+FACE_COLOUR = (0.24, 0.32)  # the same for the colours
+BROW = (0.08, 0.11)  # height above the nose tip where the face gives way to the hair on the skull
+FACE_TRIS = 0.22  # share of the triangles spent on the face
+TOES = (0.04, 0.07)  # no tufts below the first height
+
+
+def _get(coll, name, width, dtype=np.float32):
+    a = np.empty(len(coll) * width, dtype)
+    coll.foreach_get(name, a)
+    return a.reshape(-1, width) if width > 1 else a
+
+
+def _ramp(x, lo, hi):
+    return np.clip((x - lo) / (hi - lo), 0.0, 1.0).astype(np.float32)
+
+
+class Surface:
+    """Vertices, edges and the average over each vertex's neighbours."""
+
+    def __init__(self, me):
+        self.co = _get(me.vertices, "co", 3)
+        self.e = _get(me.edges, "vertices", 2, np.int32)
+        self.n = len(self.co)
+        self.deg = np.maximum(1, np.bincount(self.e.ravel(), minlength=self.n)).astype(np.float32)[:, None]
+        d = self.co[self.e[:, 0]] - self.co[self.e[:, 1]]
+        self.edge = float(np.sqrt((d * d).sum(1).mean()))
+
+    def neighbours(self, a):
+        i, j = self.e[:, 0], self.e[:, 1]
+        return np.stack([np.bincount(i, a[j, k], self.n) + np.bincount(j, a[i, k], self.n)
+                         for k in range(a.shape[1])], 1).astype(np.float32) / self.deg
+
+    def smooth(self, a, width: float, weight):
+        """Diffuse `a` over about `width` along the surface, scaled per vertex by `weight` (0 keeps it)."""
+        steps = max(1, round(2 * (width / self.edge) ** 2))
+        a = a.copy()
+        for _ in range(min(steps, 200)):
+            a += 0.6 * weight * (self.neighbours(a) - a)
+        return a
+
+
+def _vertex_colours(me, img):
+    w, h = img.size
+    px = np.empty(w * h * 4, np.float32)
+    img.pixels.foreach_get(px)
+    px = px.reshape(h, w, 4)
+    uv = _get(me.uv_layers.active.data, "uv", 2)
+    vi = _get(me.loops, "vertex_index", 1, np.int32)
+    s = px[np.clip((uv[:, 1] % 1 * h).astype(int), 0, h - 1), np.clip((uv[:, 0] % 1 * w).astype(int), 0, w - 1), :3]
+    n = len(me.vertices)
+    cnt = np.maximum(1, np.bincount(vi, minlength=n))[:, None]
+    return (np.stack([np.bincount(vi, s[:, k], n) for k in range(3)], 1) / cnt).astype(np.float32)
+
+
+def _tufts(p, cell: float):
+    """0 in the creases between tufts, 1 on their crowns: distance to the two nearest points of a jittered grid."""
+    def rnd(q, k):
+        v = (q[:, 0] * 73856093 ^ q[:, 1] * 19349663 ^ q[:, 2] * 83492791 ^ k * 2654435761) & 0xFFFFFFFF
+        v = (v ^ (v >> 13)) * 1274126177 & 0xFFFFFFFF
+        return ((v ^ (v >> 16)) & 0xFFFF) / 65535.0
+
+    g = np.floor(p / cell).astype(np.int64)
+    near = np.full(len(p), 9.0, np.float32)
+    second = near.copy()
+    for off in np.ndindex(3, 3, 3):
+        q = g + np.array(off) - 1
+        r = (np.linalg.norm(p - (q + np.stack([rnd(q, k) for k in (1, 2, 3)], 1)) * cell, axis=1) / cell).astype(np.float32)
+        second = np.where(r < near, near, np.minimum(second, r))
+        near = np.minimum(near, r)
+    return np.sqrt(np.clip((second - near) / 0.45, 0, 1))
+
+
+def _straighten(me) -> float:
+    """Generators often stand an animal a few degrees askew, and the rig takes x = 0 for its middle: turn it so
+    the trunk runs along Y, then centre it. The trunk's line runs through the middles of its fore and hind
+    slices (45-85 % of the back's height, tail and head left out). Returns the turn in degrees."""
+    co = _get(me.vertices, "co", 3).astype(np.float64)
+    total = 0.0
+    for _ in range(3):
+        z = co[:, 2] - co[:, 2].min()
+        low = co[z < 0.04 * z.max()]
+        middle = (low[:, 1].min() + low[:, 1].max()) / 2
+        yf, yh = low[low[:, 1] < middle, 1].mean(), low[low[:, 1] >= middle, 1].mean()
+        span = yh - yf
+        x = []
+        for y in (yf + 0.15 * span, yh - 0.15 * span):
+            back = np.percentile(z[np.abs(co[:, 1] - (yf + yh) / 2) < 0.05 * span], 99)
+            q = co[(np.abs(co[:, 1] - y) < 0.06 * span) & (z > 0.6 * back) & (z < 0.95 * back), 0]
+            x.append((np.percentile(q, 2) + np.percentile(q, 98)) / 2)
+        a = np.arctan2(x[1] - x[0], 0.7 * span)
+        c, s = np.cos(a), np.sin(a)
+        co[:, 0], co[:, 1] = c * (co[:, 0] - x[0]) - s * (co[:, 1] - yf), s * (co[:, 0] - x[0]) + c * (co[:, 1] - yf)
+        total += float(np.degrees(a))
+    me.vertices.foreach_set("co", co.astype(np.float32).ravel())
+    me.update()
+    print(f"straightened by {total:.1f} degrees")
+    return total
+
+
+def _reduce(obj, face, tris: int) -> None:
+    """Reduce coat and face each to its own share of `tris`, so the small dark features keep enough vertices."""
+    me = obj.data
+    share = (tris * (1 - FACE_TRIS), tris * FACE_TRIS)
+    on_face = face > 0.5
+    keep = me.attributes.new("face", "FLOAT", "POINT")
+    keep.data.foreach_set("value", on_face.astype(np.float32))
+    for part, budget in enumerate(share):
+        me = obj.data
+        pick = _get(me.attributes["face"].data, "value", 1) > 0.5
+        if not part:
+            pick = ~pick
+        faces = _get(me.loops, "vertex_index", 1, np.int32).reshape(-1, 3)
+        sel = pick[faces].all(1)
+        me.vertices.foreach_set("select", pick)
+        me.polygons.foreach_set("select", sel)
+        edges = _get(me.edges, "vertices", 2, np.int32)
+        me.edges.foreach_set("select", pick[edges].all(1))
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_mode(type="FACE")
+        bpy.ops.mesh.decimate(ratio=min(1.0, budget / max(1, int(sel.sum()))))
+        bpy.ops.mesh.quads_convert_to_tris()
+        bpy.ops.object.mode_set(mode="OBJECT")
+        print("reduced", ("coat", "face")[part], int(sel.sum()), "->", len(obj.data.polygons), "in all")
+    obj.data.attributes.remove(obj.data.attributes["face"])
+
+
+def groom(me, img, coat: dict):
+    s = Surface(me)
+    zmin, h = s.co[:, 2].min(), float(np.ptp(s.co[:, 2]))
+    nose = s.co[s.co[:, 1].argmin()].copy()
+    face = (1 - _ramp(np.linalg.norm(s.co - nose, axis=1), FACE[0] * h, FACE[1] * h)) \
+        * (1 - _ramp(s.co[:, 2] - nose[2], BROW[0] * h, BROW[1] * h))
+    keep = (1 - 0.9 * face)[:, None]
+    # Colours of the whole front of the head stay as they are: eyes, nose and lips are small and dark.
+    plain = _ramp(np.linalg.norm(s.co - nose, axis=1), FACE_COLOUR[0] * h, FACE_COLOUR[1] * h)[:, None]
+    colour = s.smooth(_vertex_colours(me, img), coat["tint"] * h, plain)
+    co = s.smooth(s.co, coat["smooth"] * h, keep)
+    if coat["curl"]:
+        me.vertices.foreach_set("co", co.ravel())
+        me.update()
+        up = _get(me.vertices, "normal", 3)
+        crown = _tufts(co, coat["curl"] * h)
+        fur = (1 - face) * _ramp(co[:, 2] - zmin, TOES[0] * h, TOES[1] * h)
+        co = co + up * (coat["lift"] * h * (crown - 0.5) * fur)[:, None]
+        colour = colour * (1 - coat["crease"] * (1 - crown) * fur)[:, None]
+    me.vertices.foreach_set("co", co.astype(np.float32).ravel())
+    me.update()
+    a = me.color_attributes.new("Color", "FLOAT_COLOR", "POINT")
+    a.data.foreach_set("color_srgb", np.c_[np.clip(colour, 0, 1), np.ones(s.n)].astype(np.float32).ravel())
+    return face
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("raw")
+    ap.add_argument("id")
+    ap.add_argument("--coat", required=True, choices=sorted(COATS))
+    ap.add_argument("--forward", default="-Y", choices=sorted(FORWARD_TO_ROT))
+    ap.add_argument("--tris", type=int, default=11000)
+    ap.add_argument("--generator", required=True)
+    ap.add_argument("--licence", required=True)
+    ap.add_argument("--note", default="")
+    a = ap.parse_args()
+
+    raw = Path(a.raw)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=str(raw))
+    meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    assert len(meshes) == 1, "expected one mesh"
+    obj = meshes[0]
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    obj.matrix_world = Matrix.Rotation(FORWARD_TO_ROT[a.forward], 4, "Z") @ obj.matrix_world
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    raw_tris = len(bm.faces)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    bm.to_mesh(obj.data)
+    bm.free()
+    bsdf = next(n for n in obj.material_slots[0].material.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    img = bsdf.inputs["Base Color"].links[0].from_node.image
+
+    turned = _straighten(obj.data)
+    face = groom(obj.data, img, COATS[a.coat])
+    _reduce(obj, face, a.tris)
+    me = obj.data
+    if me.has_custom_normals:
+        bpy.ops.mesh.customdata_custom_splitnormals_clear()
+    bpy.ops.object.shade_smooth()
+    for layer in list(me.uv_layers):
+        me.uv_layers.remove(layer)
+    me.materials.clear()
+    mat = bpy.data.materials.new("source")
+    mat.use_nodes = True
+    attr = mat.node_tree.nodes.new("ShaderNodeVertexColor")
+    attr.layer_name = "Color"
+    mat.node_tree.links.new(attr.outputs["Color"], mat.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
+    me.materials.append(mat)
+    obj.name = me.name = a.id
+
+    out_dir = HERE / "sources" / a.id
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out = out_dir / "source.glb"
+    bpy.ops.export_scene.gltf(filepath=str(out), export_format="GLB", use_selection=True, export_yup=True,
+                              export_texcoords=False, export_normals=True, export_vertex_color="MATERIAL",
+                              export_materials="EXPORT", export_animations=False, export_extras=False)
+    data = out.read_bytes()
+    meta = {
+        "id": a.id, "generator": a.generator, "licence": a.licence,
+        "raw": {"file": raw.name, "bytes": raw.stat().st_size,
+                "sha256": hashlib.sha256(raw.read_bytes()).hexdigest(), "triangles": raw_tris, "texture": list(img.size)},
+        "prep": {"tool": "fur_prep.py", "coat": a.coat, **COATS[a.coat], "forward": a.forward,
+                 "straightenedDegrees": round(turned, 2),
+                 "triangles": len(me.polygons), "blender": bpy.app.version_string},
+        "source": {"file": "source.glb", "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()},
+        "note": a.note,
+    }
+    (out_dir / "source.json").write_text(json.dumps(meta, indent=2) + "\n")
+    print(json.dumps(meta, indent=2))
+
+
+if __name__ == "__main__":
+    main()

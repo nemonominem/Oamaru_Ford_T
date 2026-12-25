@@ -28,7 +28,9 @@ from __future__ import annotations
 import math
 
 import bpy
+import numpy as np
 from mathutils import Matrix, Vector
+from mathutils.kdtree import KDTree
 
 from . import rig
 from .organic import _b2g, _limit_weights, bone_heat, finish, prepare
@@ -39,6 +41,11 @@ from .organic import _b2g, _limit_weights, bone_heat, finish, prepare
 #   stifle_forward       stifle ahead of the leg's centre line
 #   hip, shoulder        hip joint and point of shoulder heights
 #   poll                 poll below the highest point of the head (ear tips, or the skull when the ears hang)
+#   stride               walk: body travel per cycle (longer, and the body must sink too far for the hooves to keep their path)
+#   steps                walk: each leg's head start on the cycle; a leg lands at 1 - its number
+#   own_legs             below the belly, skin follows its own leg only (_own_leg_weights): for thick coats and paws.
+#                        Off for the horse and sheep, whose walk Gilles accepted without it
+#   turned_head          the source may look aside (pictures of pets do): measure it and turn it back
 #   reach                leg bone reach from the bone axis: full weight inside the first number, none beyond the
 #                        second; first pair for the top bone (shoulder / thigh muscle), second for the lower bones
 ANATOMY = {
@@ -47,6 +54,7 @@ ANATOMY = {
         "hind": (("stifle", 0.64), ("hock", 0.37), ("fetlock", 0.12)),
         "stifle_forward": 0.08, "hip": 0.74, "shoulder": 0.68, "poll": 0.13,
         "reach": ((0.08, 0.13), (0.06, 0.10)),
+        "own_legs": False, "turned_head": False, "stride": 0.72, "steps": (("hind_L", 0.0), ("front_L", 0.25), ("hind_R", 0.5), ("front_R", 0.75)),
     },
     # A dog stands on its toes: wrist and hock are low, the paw is short, elbow and stifle are level.
     "dog": {
@@ -54,9 +62,14 @@ ANATOMY = {
         "hind": (("stifle", 0.50), ("hock", 0.26), ("fetlock", 0.07)),
         "stifle_forward": 0.08, "hip": 0.74, "shoulder": 0.66, "poll": 0.16,
         "reach": ((0.09, 0.15), (0.08, 0.12)),
+        # Read off a video of one of the dogs (25 Dec): 0.6 s a stride, each fore paw a third of a cycle after
+        # the hind paw of its own side.
+        "own_legs": True, "turned_head": True, "stride": 1.0, "steps": (("hind_L", 0.0), ("front_L", 0.67), ("hind_R", 0.5), ("front_R", 0.17)),
     },
 }
 TAIL_RAISED = 0.10  # a tail standing this far (x withers height) above the top line is measured as raised
+NECK_YAW = math.radians(35.0)  # most the neck itself is turned back
+SKIN_STRETCH = 0.24  # most an edge of the skin may grow in the walk, x withers height (the fold before the thigh: 0.22)
 LEG_BONES = ("upper", "lower", "cannon", "pastern")
 
 def _centre(pts):
@@ -99,6 +112,31 @@ def _measure_tail(P, hw: float, zf: float, zh: float) -> list:
     low = min(hang, key=lambda p: p.y)
     tip = Vector((0, low.y, low.z))
     return [root + (tip - root) * k / 3 for k in range(4)]
+
+
+def _head_turn(P, hw: float, muzzle) -> tuple[float, Vector]:
+    """Which way the head looks: the upright plane that best mirrors it. Returns its angle from straight ahead
+    (radians, + toward the animal's left) and a point on it. Beards, ears and noses all weigh in, so a tuft of
+    hair that happens to stand furthest forward does not decide it."""
+    head = [p for p in P if p.z > muzzle.z - 0.36 * hw and p.y > muzzle.y - 0.12 * hw]
+    tree = KDTree(len(head))
+    for i, p in enumerate(head):
+        tree.insert(p, i)
+    tree.balance()
+    c = _centre(head)
+    some = head[:: max(1, len(head) // 300)]
+
+    def score(yaw, off):
+        n = Vector((math.cos(yaw), 0, -math.sin(yaw)))  # normal of a plane looking along (sin yaw, 0, cos yaw)
+        o = c + n * off
+        return sum(min(0.05 * hw, tree.find(p - n * (2 * (p - o).dot(n)))[2]) for p in some)
+
+    best = min((score(math.radians(y), k * 0.02 * hw), y, k * 0.02) for y in range(-60, 61, 6) for k in range(-3, 4))
+    best = min((score(math.radians(best[1] + y), (best[2] + k * 0.005) * hw), best[1] + y, best[2] + k * 0.005)
+               for y in range(-5, 6) for k in range(-3, 4))
+    yaw = math.radians(best[1])
+    print(f"head turned {best[1]} degrees in the source; the rest pose looks straight ahead")
+    return yaw, c + Vector((math.cos(yaw), 0, -math.sin(yaw))) * best[2] * hw
 
 
 def _measure(P, hw: float, A: dict) -> dict:
@@ -165,6 +203,15 @@ def _measure(P, hw: float, A: dict) -> dict:
     nm = _centre(mid_pts) if mid_pts else (J["neck_base"] + J["poll"]) / 2
     J["neck_mid"] = Vector((0, nm.y, zm))
     J["tail"] = _measure_tail(P, hw, zf, zh)
+    J["head_yaw"] = J["neck_yaw"] = 0.0
+    if A["turned_head"]:
+        yaw, on = _head_turn(P, hw, muzzle)
+        for k in ("poll", "muzzle"):
+            J[k].x = on.x + math.tan(yaw) * (J[k].z - on.z)
+        J["neck_mid"].x = J["poll"].x / 2
+        neck = math.atan2(J["poll"].x, J["poll"].z - J["neck_base"].z)
+        J["neck_yaw"] = max(-NECK_YAW, min(NECK_YAW, neck))
+        J["head_yaw"] = yaw
     return J
 
 
@@ -227,11 +274,60 @@ def _rigid_trunk_weights(obj, J, hw: float, A: dict) -> None:
             _limit_weights(obj, v, keep, "chest" if p.z > zmid else "hips")
 
 
+def _own_leg_weights(obj, J, hw: float, A: dict) -> None:
+    """Below the belly there is only leg: every vertex there belongs to the nearest leg and holds weight on that
+    leg's bones alone. Without this, thick curls and long paws lie outside the reach of _rigid_trunk_weights and
+    stay pinned to the trunk while the leg swings away, which tears hocks and draws paws out into spikes.
+    The belly line is measured on the mesh along the body (a deep chest, a tucked waist), and a band under it
+    blends the trunk's weights into the leg's."""
+    step, near_z = 0.05 * hw, 0.06 * hw
+    mid = [p for p in (_b2g(v.co) for v in obj.data.vertices) if abs(p.x) < 0.04 * hw and p.y > 0.36 * hw]
+    line = {}
+    for k in range(-20, 21):
+        ys = [p.y for p in mid if abs(p.z - k * step) < near_z]
+        if ys:
+            line[k] = min(ys)
+    band = 0.08 * hw
+    chains = {}
+    for end in ("front", "hind"):
+        names = [n for n, _ in A[end]]
+        for side in ("L", "R"):
+            leg = f"{end}_{side}"
+            chains[leg] = [J[f"{leg}_top"]] + [J[f"{leg}_{n}"] for n in names] + [J[f"{leg}_ground"]]
+
+    def dist(p, a, b):
+        ab = b - a
+        t = max(0.0, min(1.0, (p - a).dot(ab) / max(1e-9, ab.length_squared)))
+        return (p - (a + ab * t)).length
+
+    names = {g.index: g.name for g in obj.vertex_groups}
+    for v in obj.data.vertices:
+        p = _b2g(v.co)
+        belly = line[min(line, key=lambda k: abs(k * step - p.z))]
+        share = max(0.0, min(1.0, (belly - p.y) / band))  # 0 at the belly and above, 1 a band below it
+        near = {leg: [dist(p, c[k], c[k + 1]) for k in range(len(LEG_BONES))] for leg, c in chains.items()}
+        leg = min(near, key=lambda n: min(near[n]))
+        if share <= 0.0 or min(near[leg]) > A["reach"][0][1] * hw * 1.5:
+            continue
+        old = {names[g.group]: g.weight for g in v.groups}
+        d = near[leg]
+        # Which bone: inverse distance to the fourth, a short soft blend across each joint.
+        w = [1.0 / (x + 0.01 * hw) ** 4 for x in d]
+        new = {f"{leg}_{bn}": x / sum(w) for bn, x in zip(LEG_BONES, w)}
+        total = sum(old.values()) or 1.0
+        for name in set(old) | set(new):
+            x = (1.0 - share) * old.get(name, 0.0) / total + share * new.get(name, 0.0)
+            obj.vertex_groups[name].add([v.index], x, "REPLACE")
+
+
 def _square_stance(J) -> dict:
-    """Pose that moves both hooves of a pair to the pair's mean z, on the ground. Two-bone solve in the side
+    """Straightens a turned head (ANATOMY turned_head), then squares the legs. Pose that moves both hooves of a pair to the pair's mean z, on the ground. Two-bone solve in the side
     plane: the upper bone (shoulder-elbow, hip-stifle) and the rest of the leg as one rigid piece, bending at
     the elbow or stifle the way the generator's leg already bends."""
     pose = {}
+    if J["head_yaw"] or J["neck_yaw"]:  # look straight ahead: neck back to the middle, the head makes up the rest
+        pose["neck1"] = [((0, 1, 0), -J["neck_yaw"])]
+        pose["head"] = [((0, 1, 0), J["neck_yaw"] - J["head_yaw"])]
     ang = lambda v: math.atan2(v.y, v.z)  # noqa: E731  side-plane angle; a rotation by a about +X lowers it by a
     for end in ("front", "hind"):
         zt = sum(J[f"{end}_{s}_ground"].z for s in ("L", "R")) / 2
@@ -269,7 +365,6 @@ LIE_DROP = 0.48
 # forward in an arc; the leg joints are solved to reach the hoof every key. The stride (body travel per cycle)
 # is written to the GLB so the game can drive the clip from distance travelled: no foot slide by construction.
 LIE_HIND = (-45.0, 120.0, -115.0)  # hind upper, lower, cannon in the lie (tuned on the P-14 skeleton)
-WALK_STRIDE = 0.72  # body travel per cycle, x withers height (longer, and the body must sink too far for the hooves to keep their path)
 WALK_DUTY = 0.62  # share of the cycle each hoof is on the ground (walk: over 0.5, so 2-3 hooves always down)
 WALK_KEYS = 24
 WALK_CENTRE_PULL = 1.0
@@ -278,7 +373,6 @@ WALK_LIFT = {"front": 0.11, "hind": 0.08}  # hoof clearance at mid swing, x with
 WALK_FLEX = {"front": -80.0, "hind": 35.0}
 WALK_PASTERN = {"front": -45.0, "hind": -30.0}  # pastern trails in swing
 FETLOCK_DROP = 8.0  # degrees the pastern lies flatter at mid stance (fetlock sinks under load)
-WALK_ORDER = (("hind_L", 0.0), ("front_L", 0.25), ("hind_R", 0.5), ("front_R", 0.75))
 
 
 def _side_angle(v) -> float:
@@ -296,10 +390,10 @@ def _leg_rest(arm, key):
     return [Vector((0.0, p.y, p.z)) for p in pts]
 
 
-def _planted_walk(arm, hw, D, stride=WALK_STRIDE):
+def _planted_walk(arm, hw, D, stride, steps):
     from mathutils import Vector
     legs = {}
-    for key, _ in WALK_ORDER:
+    for key, _ in steps:
         P = _leg_rest(arm, key)
         segs = [P[i + 1] - P[i] for i in range(4)]
         legs[key] = (P, segs, [_side_angle(v) for v in segs])
@@ -307,7 +401,7 @@ def _planted_walk(arm, hw, D, stride=WALK_STRIDE):
     # point under the top joints where the leg has equal reach forward and back (WALK_CENTRE_PULL of the way).
     centre = {}
     for end in ("front", "hind"):
-        keys = [k for k, _ in WALK_ORDER if k.startswith(end)]
+        keys = [k for k, _ in steps if k.startswith(end)]
         rest_z = sum(legs[k][0][4].z for k in keys) / 2
         reach_z = sum(legs[k][0][0].z + legs[k][0][4].z - legs[k][0][3].z for k in keys) / 2
         for k in keys:
@@ -380,7 +474,7 @@ def _planted_walk(arm, hw, D, stride=WALK_STRIDE):
         for every planted hoof to stay on its path."""
         drop = 0.0
         for _ in range(4):
-            excess = max(pose_leg(k, (ph + o) % 1.0, drop, need_only=True) for k, o in WALK_ORDER)
+            excess = max(pose_leg(k, (ph + o) % 1.0, drop, need_only=True) for k, o in steps)
             if excess <= 0:
                 break
             drop += excess * 1.2
@@ -389,7 +483,7 @@ def _planted_walk(arm, hw, D, stride=WALK_STRIDE):
     def walk(ph):
         pose = {}
         drop = body_drop(ph)
-        for key, off in WALK_ORDER:
+        for key, off in steps:
             pose.update(pose_leg(key, (ph + off) % 1.0, drop))
         a = math.sin(4 * math.pi * ph)
         pose["chest"] = [((0, 1, 0), D(1.5) * math.sin(2 * math.pi * ph))]
@@ -403,7 +497,7 @@ def _planted_walk(arm, hw, D, stride=WALK_STRIDE):
     return walk, centre
 
 
-def _check_planted(arm, walk, centre, hw, stride=WALK_STRIDE):
+def _check_planted(arm, walk, centre, hw, stride, steps):
     """Every hoof's ground contact moves back at exactly the stride speed during stance (body frame): with the body
     carried forward at strideM per cycle the hoof is then still on the ground. Fails the build otherwise."""
     st = stride * hw * WALK_DUTY
@@ -416,7 +510,7 @@ def _check_planted(arm, walk, centre, hw, stride=WALK_STRIDE):
         pose, off = walk(ph)
         rig.set_pose(arm, pose, off, "root")
         bpy.context.view_layer.update()
-        for key, o in WALK_ORDER:
+        for key, o in steps:
             p = (ph + o) % 1.0
             if p >= WALK_DUTY:
                 continue
@@ -433,11 +527,11 @@ def _check_planted(arm, walk, centre, hw, stride=WALK_STRIDE):
     return worst
 
 
-def _clips(arm, walk_frames: int, hw: float, stride: float = WALK_STRIDE):
+def _clips(arm, walk_frames: int, hw: float, stride: float, steps):
     X, Y = (1, 0, 0), (0, 1, 0)
     D = rig.deg
 
-    walk, centre = _planted_walk(arm, hw, D, stride)
+    walk, centre = _planted_walk(arm, hw, D, stride, steps)
 
     def idle(ph):
         a = math.sin(2 * math.pi * ph)
@@ -477,7 +571,7 @@ def _clips(arm, walk_frames: int, hw: float, stride: float = WALK_STRIDE):
     rig.add_clip(arm, "idle", rig.cycle(8, 120, idle), "root")
     rig.add_clip(arm, "lie", [(0, *lie(0)), (1, *lie(0))], "root")
     rig.add_clip(arm, "walk", rig.cycle(WALK_KEYS, walk_frames, walk), "root")
-    planted = _check_planted(arm, walk, centre, hw, stride)
+    planted = _check_planted(arm, walk, centre, hw, stride, steps)
     # Read by the game (src/sim/gait.ts) to drive the walk by distance; tests/gait.test.mjs checks it.
     arm["gait"] = {"walk": {"strideM": round(stride * hw, 4), "duty": WALK_DUTY,
                             "plantedErrM": round(planted, 4), "bodyDropM": round(max(walk.drops), 4)}}
@@ -520,6 +614,41 @@ def _check_barrel(arm, obj, walk, hw, A) -> float:
     return worst
 
 
+def _check_skin(arm, obj, walk, hw) -> float:
+    """No skin tears: over the walk, no edge of the mesh grows by more than SKIN_STRETCH x withers height. (The
+    barrel and hoof checks both pass on a paw drawn out into a spike.)"""
+    ad = arm.animation_data
+    use_nla, ad.use_nla = ad.use_nla, False
+    dg = bpy.context.evaluated_depsgraph_get()
+    n = len(obj.data.vertices)
+    edges = np.empty(len(obj.data.edges) * 2, np.int32)
+    obj.data.edges.foreach_get("vertices", edges)
+    edges = edges.reshape(-1, 2)
+
+    def lengths():
+        dg.update()
+        co = np.empty(n * 3, np.float32)
+        obj.evaluated_get(dg).data.vertices.foreach_get("co", co)
+        co = co.reshape(-1, 3)
+        return np.linalg.norm(co[edges[:, 0]] - co[edges[:, 1]], axis=1)
+
+    rig.set_pose(arm, {}, (0, 0, 0), "root")
+    rest = lengths()
+    grow = np.zeros(len(edges), np.float32)
+    for i in range(WALK_KEYS):
+        rig.set_pose(arm, *walk(i / WALK_KEYS), "root")
+        grow = np.maximum(grow, lengths() - rest)
+    rig.set_pose(arm, {}, (0, 0, 0), "root")
+    ad.use_nla = use_nla
+    k = int(grow.argmax())
+    where = _b2g(obj.data.vertices[int(edges[k, 0])].co)
+    text = f"skin stretches up to {grow[k] * 1000:.0f} mm at ({where.x:.2f}, {where.y:.2f}, {where.z:.2f})"
+    if grow[k] > SKIN_STRETCH * hw:
+        raise RuntimeError(f"walk: {text}: vertices of one patch follow different bones")
+    print(f"walk: {text}")
+    return float(grow[k])
+
+
 def build_quadruped(spec: dict):
     o = spec["organic"]
     hw = o["withersHeight"]
@@ -539,6 +668,8 @@ def build_quadruped(spec: dict):
     arm = rig.build_armature(spec["id"] + "-rig", _bones(J, A))
     bone_heat(obj, arm, hw, spec["id"])
     _rigid_trunk_weights(obj, J, hw, A)
+    if A["own_legs"]:
+        _own_leg_weights(obj, J, hw, A)
 
     # Square stance becomes the rest pose.
     rig.set_pose(arm, _square_stance(J))
@@ -565,6 +696,7 @@ def build_quadruped(spec: dict):
     bpy.ops.object.mode_set(mode="OBJECT")
 
     finish(obj, spec)
-    walk = _clips(arm, o.get("walkFrames", 36), hw, o.get("walkStride", WALK_STRIDE))
+    walk = _clips(arm, o.get("walkFrames", 36), hw, o.get("walkStride", A["stride"]), A["steps"])
     arm["gait"]["walk"]["barrelWobbleM"] = round(_check_barrel(arm, obj, walk, hw, A), 4)
+    _check_skin(arm, obj, walk, hw)
     return [arm, obj]

@@ -1,0 +1,49 @@
+{
+  "id": "dog-teddy",
+  "builder": "organic",
+  "output": "public/models/dog-teddy.glb",
+  "description": "Teddy, one of the author's dogs: big white poodle cross, round curly head. Organic route with fur_prep.py; idle and walk clips.",
+  "period": {
+    "summary": "The author's own dog, placed in the town as a licence; no collar, harness or tag, so nothing in the look is modern.",
+    "status": "licence",
+    "references": [],
+    "notes": [
+      "Input image made with Google Flow from the owner's photos; neither is in the repository."
+    ]
+  },
+  "convention": {
+    "units": "metres",
+    "up": "+Y (game)",
+    "forward": "+Z (game) is the way the dog faces; its left side is +X",
+    "origin": "on the ground between the four paws"
+  },
+  "source": {
+    "path": "tools/assets/sources/dog-teddy/source.glb",
+    "sha256": "054a1be0dd46c81078ce1a6855d0cc0aa4bca102ff524548639195b14a23e36a"
+  },
+  "organic": {
+    "kind": "quadruped",
+    "anatomy": "dog",
+    "withersHeight": 0.58,
+    "targetTriangles": 11000,
+    "walkFrames": 18
+  },
+  "vertexColors": true,
+  "seed": 1914,
+  "materials": {
+    "body": {
+      "color": "#ffffff",
+      "roughness": 0.8,
+      "metalness": 0.0,
+      "jitter": 0.0
+    }
+  },
+  "checks": {
+    "groundAtOrigin": true
+  },
+  "budget": {
+    "maxTriangles": 11500,
+    "maxBytes": 520000,
+    "lod": "single level"
+  }
+}
