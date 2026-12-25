@@ -83,6 +83,9 @@ if (typeof window !== 'undefined') {
   (window as unknown as { __oamaruModels?: typeof status }).__oamaruModels = status;
 }
 
+/** Models asked for that have neither arrived nor failed. */
+export const modelsPending = (): number => Object.values(status).filter((s) => s === 'pending').length;
+
 const templates = new Map<ModelId, Promise<LoadedModel>>();
 
 function modelUrl(id: ModelId): string {

@@ -88,6 +88,7 @@ export function createRiderTiers(): RiderTiers {
       mesh.geometry = near;
       throwSimpleShadow(mesh);
       shadowWithoutPicture(mesh);
+      mesh.userData.layer = 'rider';
       tiered.push({ mesh, near, far });
     });
   };
@@ -109,17 +110,18 @@ export function createRiderTiers(): RiderTiers {
       const near = shapeOf(mesh.geometry, full, shadow);
       mesh.geometry = near;
       throwSimpleShadow(mesh);
+      mesh.userData.layer = 'fitting';
       tiered.push({ mesh, near, far: shapeOf(near, lighter, shadow) });
     });
   };
 
-  const follow: DrawFollower = (camera, zoom, full) => {
+  const follow: DrawFollower = (camera, zoom, full, picked) => {
     const e = camera.matrixWorld.elements;
     for (const { mesh, near, far } of tiered) {
       const m = mesh.matrixWorld.elements;
       const d = Math.hypot(m[12] - e[12], m[13] - e[13], m[14] - e[14]) * zoom;
       const line = DRAW_RULES.riders.fromM * (mesh.geometry === far ? 1 - DRAW_RULES.hysteresis : 1 + DRAW_RULES.hysteresis);
-      mesh.geometry = !full && d >= line ? far : near;
+      mesh.geometry = !full && !picked?.(mesh) && d >= line ? far : near;
     }
   };
   return { add, remove, addFitting, follow };
