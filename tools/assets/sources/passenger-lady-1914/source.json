@@ -15,13 +15,16 @@
   },
   "prep": {
     "forward": "-Y",
-    "triangles": 20000,
-    "blender": "5.3.1"
+    "triangles": 8500,
+    "blender": "5.3.1",
+    "texture": 1024,
+    "detail": "0.835:3:2.2",
+    "face": "0.044:0.842:0.935"
   },
   "source": {
     "file": "source.glb",
-    "bytes": 682068,
-    "sha256": "6c9fabe795b29372bfb872fe20bd4641863900baa358c50e7c97f6b02afe361c"
+    "bytes": 448428,
+    "sha256": "2c0c3c539267f3c9bceb27d286c3ca6438f57ad64783aad1ced1079c87887e3a"
   },
   "note": ""
 }

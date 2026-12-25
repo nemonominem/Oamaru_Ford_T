@@ -21,7 +21,7 @@
   },
   "source": {
     "path": "tools/assets/sources/passenger-lady-1914/source.glb",
-    "sha256": "6c9fabe795b29372bfb872fe20bd4641863900baa358c50e7c97f6b02afe361c",
+    "sha256": "2c0c3c539267f3c9bceb27d286c3ca6438f57ad64783aad1ced1079c87887e3a",
     "credit": "3D base mesh generated with Meshy (meshy.ai), CC BY 4.0"
   },
   "organic": {
@@ -30,6 +30,7 @@
     "targetTriangles": 8500,
     "skirt": true,
     "seated": "skirt",
+    "easeArmpits": 6,
     "stride": 0.45,
     "passenger": true,
     "seatedFit": {
@@ -70,6 +71,7 @@
       ]
     }
   },
+  "texture": true,
   "vertexColors": true,
   "seed": 1914,
   "materials": {
@@ -85,7 +87,7 @@
   },
   "budget": {
     "maxTriangles": 10700,
-    "maxBytes": 530000,
+    "maxBytes": 640000,
     "lod": "single level for passengers (always within ~3 m of a camera); holds a standing and a seated skirt, drawn one at a time"
   },
   "figureCheck": {

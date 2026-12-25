@@ -76,6 +76,18 @@ for (const [name, id, tall] of [['Amanda', 'passenger-amanda-1914', 1.62], ['Mrs
     const walker = pose('walk').mesh;
     const all = gltf.scene.getObjectByProperty('isSkinnedMesh', true).geometry.index.count / 3;
     const [sits, stands] = [index.count / 3, walker.geometry.index.count / 3];
-    assert.ok(sits < all - 1500 && stands < all - 1500, `${sits} seated and ${stands} standing of ${all} triangles`);
-    console.log(id, JSON.stringify({ stretchMm: Math.round(worst * 1000), handMm: Math.round(deepest * 1000), sits, stands, all }));
+    // Boots and hips serve both shapes; were both skirts drawn at once, every face of the legs would be in both.
+    const legFaces = (ix) => {
+      const out = new Set();
+      for (let i = 0; i < ix.count; i += 3) {
+        const f = [0, 1, 2].map((c) => ix.getX(i + c));
+        if (f.every((k) => LEGS.test(boneOf(k)))) out.add(f.join());
+      }
+      return out;
+    };
+    const [seatedLegs, standingLegs] = [legFaces(index), legFaces(walker.geometry.index)];
+    const shared = [...seatedLegs].filter((f) => standingLegs.has(f)).length;
+    assert.ok(shared < 0.25 * Math.min(seatedLegs.size, standingLegs.size), `${shared} faces of the skirt and legs drawn in both shapes, of ${seatedLegs.size} seated and ${standingLegs.size} standing`);
+    assert.ok(sits < all && stands < all, `${sits} seated and ${stands} standing of ${all} triangles`);
+    console.log(id, JSON.stringify({ stretchMm: Math.round(worst * 1000), handMm: Math.round(deepest * 1000), sits, stands, all, shared, legs: [seatedLegs.size, standingLegs.size] }));
   });

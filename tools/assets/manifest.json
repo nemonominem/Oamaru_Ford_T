@@ -143,24 +143,24 @@
       "id": "passenger-lady-1914",
       "spec": "tools/assets/specs/passenger-lady-1914.json",
       "output": "public/models/passenger-lady-1914.glb",
-      "triangles": 10676,
-      "bytes": 211108,
-      "sha256": "ddc2e9d3371d2b40439c2a5e2ab974a29c1b1fe8f033838fa60c78647b996ec4",
+      "triangles": 10586,
+      "bytes": 454196,
+      "sha256": "fa252632b3dc17dc35d1f8f21f7c574638750b97e826fd6a848ce226a6047e42",
       "boundsMin": [
-        -0.25,
-        -0.0001,
-        -0.2097
+        -0.2495,
+        0.0,
+        -0.2061
       ],
       "boundsMax": [
-        0.2474,
-        1.6498,
-        0.1562
+        0.2492,
+        1.65,
+        0.1609
       ],
       "materials": [
         "body"
       ],
       "nodes": {
-        "body": 10676
+        "body": 10586
       },
       "blender": "5.3.1",
       "bones": 24,
@@ -175,15 +175,15 @@
         "passed": true,
         "replaced": {
           "seated": {
-            "shin_L": 2258,
-            "shin_R": 2121,
-            "thigh_L": 1540,
+            "shin_L": 2145,
+            "shin_R": 1946,
+            "thigh_L": 1539,
             "thigh_R": 1530,
-            "hips": 1529,
-            "knee_R": 832,
-            "knee_L": 753,
-            "seat_R": 318,
-            "seat_L": 318
+            "hips": 1520,
+            "knee_R": 826,
+            "knee_L": 747,
+            "seat_R": 316,
+            "seat_L": 316
           }
         },
         "lost": {},
@@ -193,34 +193,34 @@
             "insideCm2": 1,
             "crumpledCm2": 13,
             "pulledMm": 64,
-            "buriedMm": 0
+            "buriedMm": 6
           },
           "seated front, head left": {
             "ok": true,
             "insideCm2": 1,
             "crumpledCm2": 13,
             "pulledMm": 64,
-            "buriedMm": 0
+            "buriedMm": 6
           },
           "seated front, head right": {
             "ok": true,
             "insideCm2": 1,
             "crumpledCm2": 13,
             "pulledMm": 64,
-            "buriedMm": 0
+            "buriedMm": 6
           },
           "seated front, sitHoldHat": {
             "ok": true,
-            "insideCm2": 7,
-            "crumpledCm2": 33,
-            "pulledMm": 99,
-            "buriedMm": 1
+            "insideCm2": 9,
+            "crumpledCm2": 46,
+            "pulledMm": 95,
+            "buriedMm": 9
           },
           "idle": {
             "ok": true,
             "insideCm2": 2,
             "crumpledCm2": 0,
-            "pulledMm": 11,
+            "pulledMm": 9,
             "buriedMm": 0
           }
         }
@@ -335,17 +335,17 @@
       "spec": "tools/assets/specs/passenger-schoolboy-1914.json",
       "output": "public/models/passenger-schoolboy-1914.glb",
       "triangles": 8400,
-      "bytes": 531288,
-      "sha256": "1c66e23d09ef35a54c0fd996d2eb7c5131a1c058c137f79b4826645e1ecc861c",
+      "bytes": 413552,
+      "sha256": "1da6ac2d0c5cd9686362331fd545da2bb45dd49a67614ca873a25fc634fcb17f",
       "boundsMin": [
-        -0.2153,
+        -0.2168,
         -0.0,
-        -0.1839
+        -0.1755
       ],
       "boundsMax": [
-        0.2135,
+        0.2121,
         1.48,
-        0.1108
+        0.1191
       ],
       "materials": [
         "body"
@@ -370,37 +370,37 @@
         "poses": {
           "seated front": {
             "ok": true,
-            "insideCm2": 6,
-            "crumpledCm2": 38,
-            "pulledMm": 64,
-            "buriedMm": 17
+            "insideCm2": 4,
+            "crumpledCm2": 34,
+            "pulledMm": 57,
+            "buriedMm": 14
           },
           "seated front, head left": {
             "ok": true,
-            "insideCm2": 6,
-            "crumpledCm2": 38,
-            "pulledMm": 64,
-            "buriedMm": 17
+            "insideCm2": 4,
+            "crumpledCm2": 33,
+            "pulledMm": 57,
+            "buriedMm": 14
           },
           "seated front, head right": {
             "ok": true,
-            "insideCm2": 6,
-            "crumpledCm2": 39,
-            "pulledMm": 64,
-            "buriedMm": 17
+            "insideCm2": 4,
+            "crumpledCm2": 34,
+            "pulledMm": 57,
+            "buriedMm": 14
           },
           "seated front, sitCheer": {
             "ok": true,
             "insideCm2": 20,
-            "crumpledCm2": 55,
-            "pulledMm": 85,
+            "crumpledCm2": 41,
+            "pulledMm": 83,
             "buriedMm": 0
           },
           "idle": {
             "ok": true,
-            "insideCm2": 1,
+            "insideCm2": 0,
             "crumpledCm2": 0,
-            "pulledMm": 15,
+            "pulledMm": 14,
             "buriedMm": 0
           }
         }

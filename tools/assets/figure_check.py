@@ -20,6 +20,7 @@ import json
 import subprocess
 from pathlib import Path
 
+import bmesh
 import bpy
 import numpy as np
 from mathutils import Vector
@@ -169,6 +170,12 @@ def _figure(name: str, pose: dict, material) -> bpy.types.Object:
         rgb = np.array(pose["colour"]).reshape(-1, 3)
         me.color_attributes.new("Color", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.c_[rgb, np.ones(len(rgb))].ravel())
     me.materials.append(material)
+    # The file splits its points along the seams of the picture; the game keeps their normals, here they are worked out again.
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=2e-5)
+    bm.to_mesh(me)
+    bm.free()
     me.shade_smooth()
     return bpy.data.objects.new(name, me)
 
