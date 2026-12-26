@@ -1,0 +1,32 @@
+{
+  "id": "driver-upperlip-1914",
+  "generator": "Meshy 7.5 Flagship, image to 3D (front, left, back views), Standard, texture on",
+  "licence": "Private (Meshy paid plan)",
+  "inputImage": "made in Google Flow from a text prompt: an invented person",
+  "raw": {
+    "file": "Meshy_AI_The_Iron_Matron_20261226_texture.glb",
+    "bytes": 36229136,
+    "sha256": "ad7741866aab195ce6c4cdca43f5730f4b32ffcf988236187bdb1ef7977fb42b",
+    "triangles": 932356,
+    "texture": [
+      2048,
+      2048
+    ]
+  },
+  "prep": {
+    "forward": "-Y",
+    "triangles": 8900,
+    "blender": "5.3.1",
+    "texture": 1024,
+    "detail": "0.86:4:2.2",
+    "face": "0.036:0.842:0.925",
+    "hands": "8:2:2",
+    "retouch": "retouch.json"
+  },
+  "source": {
+    "file": "source.glb",
+    "bytes": 437160,
+    "sha256": "ce978bace7b5b8a6d44faf26f75ee5a96eae7a8368b80885985c065a001f17d0"
+  },
+  "note": ""
+}

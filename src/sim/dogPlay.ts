@@ -5,7 +5,7 @@
 //   GREEN         where the game is played
 //   throwerByCar  whether the car stands where somebody in it can throw
 //   createDogWalk()   where each dog is when the two on foot (roster.ts) take them along the road
-//   createBallGame()  the ball, and where each dog that joins in wants to be; oamaruTraffic.ts moves the dogs, dogFigures.ts draws them
+//   createBallGame()  the ball, and where each dog that joins in wants to be; oamaruTraffic.ts moves the dogs, animalFigures.ts draws them
 //
 // One round: held (they sit and wait) -> flying -> lying (rolls out) -> carried -> kept (until it lets go) -> held.
 // Now and then a feint before it flies, and `left` when one dog leaves the ball for another. The same on every run: whatever varies comes from the round's number.
