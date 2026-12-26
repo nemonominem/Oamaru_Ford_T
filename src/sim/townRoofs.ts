@@ -1,0 +1,222 @@
+// The town's roofs (C-196): what each kind is, and its planes as triangles. No three.js here. Which building has which roof is the
+// `roof` of its row in townBuildings.ts; oamaruWorld.ts turns the triangles into meshes.
+// Frame: the building's own. x along the front, z towards the street (front wall at d / 2), y from the top of the front wall.
+import type { P3 } from './houseSolids';
+
+export type RoofKind =
+  /** Four slopes. */
+  | 'hip'
+  /** One ridge from street to back: a slope behind the front parapet, a gable wall at the back. The Oamaru stores. */
+  | 'store'
+  /** Two ridges side by side with a valley between, each like 'store': for a front too wide for one span. */
+  | 'double store'
+  /** Two gables open to the street, no parapet before them (A. H. Maude's store). */
+  | 'twin gables'
+  /** A steep skirt with dormers under a low top. */
+  | 'mansard';
+
+export interface RoofSpec {
+  kind: RoofKind;
+  /** Glazed ridge along the middle of the roof: the grain stores were lit from above. */
+  lantern?: boolean;
+  /** The parapet goes round all four sides; left out, it stands on the street front and the sides end in eaves. */
+  parapetRound?: boolean;
+  /** Left out, the iron is bare weathered zinc: inferred from the photograph of about 1937 (REF-029), where most roofs are pale. */
+  paint?: 'red oxide';
+  /** 'seen' on a photograph, 'written' in a record (HISTORY.md H-126), or 'guess' by the pattern of its neighbours. */
+  basis: 'seen' | 'written' | 'guess';
+}
+
+/** Slopes in degrees: read by eye off the photograph from the clock tower (H-126), not measured. */
+export const PITCH_DEG: Record<RoofKind, number> = { hip: 20, store: 22, 'double store': 25, 'twin gables': 27, mansard: 14 };
+
+/** All in metres. `gutter` is the walk between a parapet and the roof; `lip` what a gutter hangs down at the eaves. */
+export const ROOF = {
+  parapetThick: 0.34,
+  gutter: 0.34,
+  eave: 0.26,
+  lip: 0.14,
+  /** Top of the cornice, on which a roof inside a parapet stands. */
+  corniceTop: 0.62,
+  lantern: { width: 1.7, rise: 0.75, share: 0.5, cap: 0.35 },
+  mansard: { rise: 3.2, inset: 1.5, dormerW: 1.3, dormerH: 1.7, everyM: 5.2 },
+  /** A stack ends at least this far above the roof beside it. */
+  stackClear: 1.5,
+} as const;
+
+/** One ridge: its plan, and at which ends the roof slopes down instead of ending in a gable. */
+interface Span {
+  x0: number;
+  x1: number;
+  z0: number;
+  z1: number;
+  hipFront: boolean;
+  hipBack: boolean;
+}
+
+const slope = (kind: RoofKind) => Math.tan((PITCH_DEG[kind] * Math.PI) / 180);
+
+/** The rectangle the roof covers and the height of its lower edge. */
+function plan(roof: RoofSpec, w: number, d: number) {
+  if (roof.parapetRound) {
+    const inset = ROOF.parapetThick + ROOF.gutter;
+    return { x0: -w / 2 + inset, x1: w / 2 - inset, z0: -d / 2 + inset, z1: d / 2 - inset, y: ROOF.corniceTop };
+  }
+  const front = roof.kind === 'twin gables' ? 0 : ROOF.parapetThick + ROOF.gutter;
+  return { x0: -w / 2 - ROOF.eave, x1: w / 2 + ROOF.eave, z0: -d / 2 - ROOF.eave, z1: d / 2 - front, y: 0.04 };
+}
+
+function spans(roof: RoofSpec, w: number, d: number): { list: Span[]; y: number } {
+  const p = plan(roof, w, d);
+  if (roof.kind === 'mansard') {
+    const i = ROOF.mansard.inset;
+    return { list: [{ x0: p.x0 + i, x1: p.x1 - i, z0: p.z0 + i, z1: p.z1 - i, hipFront: true, hipBack: true }], y: p.y + ROOF.mansard.rise };
+  }
+  const two = roof.kind === 'double store' || roof.kind === 'twin gables';
+  const hipFront = roof.kind !== 'twin gables';
+  const hipBack = roof.kind === 'hip' || roof.parapetRound === true;
+  const mid = (p.x0 + p.x1) / 2;
+  const halves = two ? [[p.x0, mid], [mid, p.x1]] : [[p.x0, p.x1]];
+  return { list: halves.map(([x0, x1]) => ({ x0, x1, z0: p.z0, z1: p.z1, hipFront, hipBack })), y: p.y };
+}
+
+/** Height of the roof over a point of the plan, from the top of the front wall. Outside the roof: its lower edge. */
+export function roofHeightAt(roof: RoofSpec, w: number, d: number, x: number, z: number): number {
+  const { list, y } = spans(roof, w, d);
+  let run = 0;
+  for (const s of list) {
+    if (x < s.x0 || x > s.x1) continue;
+    let r = Math.min(x - s.x0, s.x1 - x);
+    if (s.hipFront) r = Math.min(r, s.z1 - z);
+    if (s.hipBack) r = Math.min(r, z - s.z0);
+    run = Math.max(run, r);
+  }
+  return y + run * slope(roof.kind);
+}
+
+/** Highest point of the roof without its lantern. */
+export const ridgeHeight = (roof: RoofSpec, w: number, d: number): number => {
+  const { list, y } = spans(roof, w, d);
+  const s = list[0];
+  const half = s.hipFront && s.hipBack ? Math.min(s.x1 - s.x0, s.z1 - s.z0) / 2 : (s.x1 - s.x0) / 2;
+  return y + half * slope(roof.kind);
+};
+
+/** Triangles by what they are made of, three points each, wound to face outward. */
+export interface RoofShape {
+  iron: P3[];
+  wall: P3[];
+  /** Painted timber and whitened glass: the sides of a lantern. */
+  pale: P3[];
+  /** Window glass of the dormers. */
+  glass: P3[];
+}
+
+/** Everything above the wall top but the parapet and the chimneys. */
+export function roofShape(roof: RoofSpec, w: number, d: number): RoofShape {
+  const out: RoofShape = { iron: [], wall: [], pale: [], glass: [] };
+  const face = (to: P3[], ...p: P3[]) => {
+    for (let k = 1; k < p.length - 1; k++) to.push(p[0], p[k], p[k + 1]);
+  };
+  const { list, y } = spans(roof, w, d);
+  const t = slope(roof.kind);
+  for (const s of list) {
+    const half = (s.x1 - s.x0) / 2;
+    const deep = s.z1 - s.z0;
+    if (s.hipFront && s.hipBack && deep < 2 * half) {
+      // Wider than deep: the ridge runs along the street.
+      const top = y + (deep / 2) * t;
+      const zm = (s.z0 + s.z1) / 2;
+      const [a, b] = [s.x0 + deep / 2, s.x1 - deep / 2];
+      face(out.iron, [s.x0, y, s.z1], [s.x1, y, s.z1], [b, top, zm], [a, top, zm]);
+      face(out.iron, [s.x1, y, s.z0], [s.x0, y, s.z0], [a, top, zm], [b, top, zm]);
+      face(out.iron, [s.x0, y, s.z0], [s.x0, y, s.z1], [a, top, zm]);
+      face(out.iron, [s.x1, y, s.z1], [s.x1, y, s.z0], [b, top, zm]);
+      continue;
+    }
+    const top = y + half * t;
+    const xm = (s.x0 + s.x1) / 2;
+    const zf = s.hipFront ? s.z1 - half : s.z1;
+    const zb = s.hipBack ? s.z0 + half : s.z0;
+    face(out.iron, [s.x0, y, s.z0], [s.x0, y, s.z1], [xm, top, zf], [xm, top, zb]);
+    face(out.iron, [s.x1, y, s.z1], [s.x1, y, s.z0], [xm, top, zb], [xm, top, zf]);
+    if (s.hipFront) face(out.iron, [s.x0, y, s.z1], [s.x1, y, s.z1], [xm, top, zf]);
+    if (s.hipBack) face(out.iron, [s.x1, y, s.z0], [s.x0, y, s.z0], [xm, top, zb]);
+    // Gable walls stand on the wall below, a little inside the edge of the iron.
+    if (!s.hipFront) face(out.wall, [s.x0, y, s.z1 - 0.02], [s.x1, y, s.z1 - 0.02], [xm, top - 0.02, s.z1 - 0.02]);
+    if (!s.hipBack) {
+      const z = -d / 2;
+      face(out.wall, [s.x1, y, z], [s.x0, y, z], [xm, top - 0.02, z]);
+    }
+    if (roof.lantern) lantern(xm, top, zb, zf);
+  }
+
+  function lantern(xm: number, top: number, zb: number, zf: number) {
+    const L = ROOF.lantern;
+    const [z0, z1] = [zb + ((zf - zb) * (1 - L.share)) / 2, zf - ((zf - zb) * (1 - L.share)) / 2];
+    const h = L.width / 2;
+    const [foot, head, cap] = [top - h * t, top + L.rise, top + L.rise + L.cap];
+    face(out.pale, [xm - h, foot, z0], [xm - h, foot, z1], [xm - h, head, z1], [xm - h, head, z0]);
+    face(out.pale, [xm + h, foot, z1], [xm + h, foot, z0], [xm + h, head, z0], [xm + h, head, z1]);
+    for (const [z, m] of [[z1, 1], [z0, -1]]) face(out.pale, [xm - h * m, foot, z], [xm + h * m, foot, z], [xm + h * m, head, z], [xm, cap, z], [xm - h * m, head, z]);
+    const e = h + 0.12;
+    face(out.iron, [xm - e, head, z0 - 0.12], [xm - e, head, z1 + 0.12], [xm, cap, z1 + 0.12], [xm, cap, z0 - 0.12]);
+    face(out.iron, [xm + e, head, z1 + 0.12], [xm + e, head, z0 - 0.12], [xm, cap, z0 - 0.12], [xm, cap, z1 + 0.12]);
+  }
+
+  const p = plan(roof, w, d);
+  if (roof.kind === 'mansard') {
+    const M = ROOF.mansard;
+    const [lo, hi] = [p.y, p.y + M.rise];
+    const low: [number, number][] = [[p.x0, p.z1], [p.x1, p.z1], [p.x1, p.z0], [p.x0, p.z0]];
+    const high: [number, number][] = [[p.x0 + M.inset, p.z1 - M.inset], [p.x1 - M.inset, p.z1 - M.inset], [p.x1 - M.inset, p.z0 + M.inset], [p.x0 + M.inset, p.z0 + M.inset]];
+    for (let i = 0; i < 4; i++) {
+      const [a, b] = [low[i], low[(i + 1) % 4]];
+      const [c, e] = [high[(i + 1) % 4], high[i]];
+      face(out.iron, [a[0], lo, a[1]], [b[0], lo, b[1]], [c[0], hi, c[1]], [e[0], hi, e[1]]);
+      // Dormers: a window that stands upright in the slope, with cheeks and a flat iron top.
+      const long = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const [ux, uz] = [(b[0] - a[0]) / long, (b[1] - a[1]) / long];
+      const n = Math.max(1, Math.floor((long - 2 * M.inset) / M.everyM));
+      for (let k = 0; k < n; k++) {
+        const mid = long / 2 + (k - (n - 1) / 2) * M.everyM;
+        const [y0, y1] = [lo + 0.5, lo + 0.5 + M.dormerH];
+        /** Along the wall, inward from it, up. */
+        const at = (u: number, inward: number, h: number): P3 => [a[0] + ux * (mid + u) + uz * inward, h, a[1] + uz * (mid + u) - ux * inward];
+        const into = (h: number) => ((h - lo) / M.rise) * M.inset;
+        const h = M.dormerW / 2;
+        const f = into(y0);
+        face(out.glass, at(-h, f, y0), at(h, f, y0), at(h, f, y1), at(-h, f, y1));
+        face(out.wall, at(h, f, y0), at(h, into(y1), y1), at(h, f, y1));
+        face(out.wall, at(-h, f, y1), at(-h, into(y1), y1), at(-h, f, y0));
+        face(out.iron, at(-h, f, y1), at(h, f, y1), at(h, into(y1), y1), at(-h, into(y1), y1));
+      }
+    }
+  }
+  if (!roof.parapetRound) {
+    // The gutter along the eaves and its underside, back to the wall.
+    const [b, lip] = [p.y, p.y - ROOF.lip];
+    for (const m of [-1, 1]) {
+      const [x, wall] = [m * p.x1, m * (w / 2)];
+      const [n, f] = m > 0 ? [p.z1, p.z0] : [p.z0, p.z1];
+      face(out.iron, [x, lip, n], [x, lip, f], [x, b, f], [x, b, n]);
+      face(out.iron, [x, lip, f], [x, lip, n], [wall, lip, n], [wall, lip, f]);
+    }
+    if (list[0].hipBack) {
+      face(out.iron, [p.x1, lip, p.z0], [p.x0, lip, p.z0], [p.x0, b, p.z0], [p.x1, b, p.z0]);
+      face(out.iron, [p.x0, lip, p.z0], [p.x1, lip, p.z0], [p.x1, lip, -d / 2], [p.x0, lip, -d / 2]);
+    }
+  }
+  return out;
+}
+
+/** Ribs of the iron run down the slope: across them u, down the slope v. Metres; the caller scales them to its picture. */
+export function ironUv(a: P3, b: P3, c: P3): [number, number][] {
+  const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+  const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  const flat = Math.hypot(n[0], n[2]);
+  const level = flat < 1e-6 ? [1, 0] : [n[2] / flat, -n[0] / flat];
+  const steep = Math.max(0.05, flat / Math.hypot(n[0], n[1], n[2]));
+  return [a, b, c].map((p) => [p[0] * level[0] + p[2] * level[1], flat < 1e-6 ? p[2] : p[1] / steep]);
+}

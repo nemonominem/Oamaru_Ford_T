@@ -264,7 +264,7 @@ function isBuildingCollider(label?: string): boolean {
     !label.includes('Barrier') &&
     !label.includes('Carts') &&
     !label.includes('Barricade') &&
-    !label.includes('Seawall') &&
+    !label.includes('Harbour Shore') &&
     !label.includes('Garden fence') &&
     !label.startsWith(PLANTED_PLOT_LABEL)
   );

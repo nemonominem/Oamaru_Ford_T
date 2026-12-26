@@ -9,6 +9,7 @@
 // geometry and materials are shared between copies and live as long as the page.
 import * as THREE from 'three';
 import { fetchFile, setFetchOrder } from './fileFetcher';
+import { putInPocket } from './pocketFlask';
 import { putOnHat } from './headgear';
 
 export type ModelId =
@@ -195,6 +196,7 @@ export function loadModel(id: ModelId): Promise<LoadedModel> {
       });
       putOnHat(id, gltf.scene);
       status[id] = 'loaded';
+      putInPocket(id, gltf.scene);
       return { scene: gltf.scene, animations: gltf.animations };
     })();
     p.catch(() => {
