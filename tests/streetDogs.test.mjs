@@ -180,7 +180,7 @@ test('in the traffic they walk, stop and walk again inside their patches, and st
     traffic.rideDog(spot.id, null);
     assert.equal(bench.children.length, 0);
     assert.equal(seat.children.length, 0);
-    assert.deepEqual(traffic.dogPlace(spot.id), { x: spot.x, z: spot.z, running: false });
+    assert.deepEqual(traffic.dogPlace(spot.id), { x: spot.x, z: spot.z, busy: false });
     assert.equal(traffic.getObstacles().filter(inStreet).length, solid);
     let gone = 0;
     run(30, {}, () => { const p = traffic.dogPlace(spot.id); gone = Math.max(gone, Math.hypot(p.x - spot.x, p.z - spot.z)); });
@@ -206,6 +206,9 @@ test('in the traffic they walk, stop and walk again inside their patches, and st
         });
       });
       last = dogs.map(({ x, z }) => ({ x, z }));
+      // No ride is offered over a round; between two it is.
+      const { phase } = traffic.getBallReport();
+      if (throwsBefore < traffic.getBallReport().throws) for (const d of strollers) assert.equal(traffic.dogPlace(d.id).busy, phase !== 'held', `${d.id}, ball ${phase}`);
     });
     assert.ok(traffic.getBallReport().throws >= 3, `${traffic.getBallReport().throws} throws in 45 s`);
     assert.ok(crossed < 0.12, `two dogs are ${(crossed * 100).toFixed(0)} cm into each other`);
