@@ -21,6 +21,8 @@ export interface Plan {
   skirt: boolean;
   /** The main cloth is a waistcoat: at a raised arm it stays on the chest. */
   sleeveless?: boolean;
+  /** Where a coat ends that is the colour of the trousers: just above this height, whatever lies inside the coat's outline is trousers. */
+  hem?: number;
   triangles: number;
   /** What the figure wears: a corner belongs to the part whose colour is nearest among those of its height. */
   parts: readonly { part: BodyPart; colours: readonly string[]; from: number; to: number; on?: readonly ('head' | 'hands' | 'trunk')[] }[];
@@ -175,6 +177,16 @@ function partsOf(r: Raw, m: Measured, plan: Plan): Uint8Array {
       if (y < row.from || y > row.to || (row.on && !row.on.includes(where))) continue;
       const far = Math.hypot(...[0, 1, 2].map((k) => Math.sqrt(r.colors[i * 3 + k]) - row.c[k]));
       if (far < best) { best = far; out[i] = row.id; }
+    }
+  }
+  if (plan.hem !== undefined) {
+    const band: number[] = [];
+    for (let i = 0; i < count; i++) if (BODY_PARTS[out[i]] === 'main' && r.positions[i * 3 + 1] < (plan.hem + 0.022) * h) band.push(i);
+    const place = (i: number) => ({ i, turn: Math.atan2(r.positions[i * 3], r.positions[i * 3 + 2]), out: Math.hypot(r.positions[i * 3], r.positions[i * 3 + 2]) });
+    const all = band.map(place).filter((p) => onArm(at(r.positions, p.i), m.arms[r.positions[p.i * 3] < 0 ? 0 : 1], r.positions[p.i * 3] < 0 ? 0 : 1).inward > 0.05 * h);
+    for (const p of all) {
+      const outline = Math.max(...all.filter((q) => Math.abs(Math.atan2(Math.sin(q.turn - p.turn), Math.cos(q.turn - p.turn))) < 0.12).map((q) => q.out));
+      if (p.out < outline - 0.007 * h) out[p.i] = BODY_PARTS.indexOf('lower');
     }
   }
   const near = neighbours(r.indices, count);
