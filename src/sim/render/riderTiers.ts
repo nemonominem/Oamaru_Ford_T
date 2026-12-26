@@ -82,12 +82,12 @@ function riderShapes(mesh: THREE.SkinnedMesh, onFoot: boolean) {
 }
 
 const plainShapes: Shapes = new WeakMap();
-function fittingShapes(from: THREE.BufferGeometry) {
+function fittingShapes(from: THREE.BufferGeometry, errorM: number) {
   let shapes = plainShapes.get(from);
   if (!shapes) {
     const positions = from.getAttribute('position').array;
     const full = from.index ? Array.from(from.index.array) : Array.from({ length: positions.length / 3 }, (_, i) => i);
-    const [lighter, shadow] = coarserIndices(positions, full, [DRAW_RULES.riders.fittingErrorM, DRAW_RULES.carShadowErrorM]);
+    const [lighter, shadow] = coarserIndices(positions, full, [errorM, DRAW_RULES.carShadowErrorM]);
     shapes = { near: shapeOf(from, full, shadow), far: shapeOf(from, lighter, shadow) };
     plainShapes.set(from, shapes);
   }
@@ -119,7 +119,7 @@ export function createRiderTiers(): RiderTiers {
   };
 
   const tierFitting = (mesh: THREE.Mesh, layer: 'rider' | 'fitting') => {
-    const { near, far } = fittingShapes(mesh.geometry);
+    const { near, far } = fittingShapes(mesh.geometry, layer === 'rider' ? DRAW_RULES.riders.hatErrorM : DRAW_RULES.riders.fittingErrorM);
     mesh.geometry = near;
     throwSimpleShadow(mesh);
     mesh.userData.layer = layer;

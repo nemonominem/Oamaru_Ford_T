@@ -23,7 +23,7 @@ const VIEWS = {
   side: { from: [-2.3, 1.7, 0.3], to: [-0.1, 1.45, -0.35], fov: 34 },
   back: { from: [0.7, 2.15, -2.6], to: [0, 1.45, -0.1], fov: 34 },
   over: { from: [-0.9, 3, 0.7], to: [0, 1.5, -0.3], fov: 36 },
-  chase: { from: [0, 2.6, -6.4], to: [0, 1.1, 0], fov: 50 },
+  chase: { from: [0, 2.6, -6.4], to: [0, 1.3, 0], fov: 16 },
 };
 for (const ride of RIDES) {
   const page = await browser.newPage({ viewport: { width: 760, height: 560 } });
@@ -38,7 +38,7 @@ for (const ride of RIDES) {
   await page.evaluate(async (r) => {
     const q = window.__oamaruQa;
     const st = JSON.parse(JSON.stringify(q.captureState()));
-    Object.assign(st.car, { x: 0, z: 40, yaw: 0, speedMps: 0, vx: 0, vz: 0, gear: 'N', handbrakePos: 1 });
+    Object.assign(st.car, { x: -101, z: -84, yaw: 0, speedMps: 0, vx: 0, vz: 0, gear: 'N', handbrakePos: 1 });
     Object.assign(st.date, { dayOfYear: 45 });
     Object.assign(st.light, { timePreset: 'day', timeHour: 13 });
     Object.assign(st.weather, { weather: 'sunny', autoWeather: false });
