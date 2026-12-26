@@ -685,7 +685,7 @@ export interface OamaruTrafficHandle {
   /** Where a dog is in the street and whether it runs, null while it rides or if there is none of that id. */
   dogPlace: (id: string) => { x: number; z: number; busy: boolean } | null;
   /** The two on foot whom the dogs go with (dogPlay.ts), or null. */
-  pairOnFoot: (at: TwoOnFoot | null) => void;
+  pairOnFoot: (at: TwoOnFoot | null, inCar: boolean) => void;
   /** What was called to the dogs since the last time this was asked (dogCalls.ts), or null. */
   takeDogCall: () => DogCall | null;
   /** QA: the ball, and how often it was thrown. */
@@ -3093,11 +3093,13 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   const dogWalk = createDogWalk();
   let dogCalled: DogCall | null = null;
   let pairAt: TwoOnFoot | null = null;
+  /** The ball is theirs: with somebody else at the wheel and neither of them there, nobody throws and nobody calls. */
+  let pairInCar = true;
   let carStoodSec = 0;
   /** A round is on from the throw until the ball is given up; between rounds the dogs gather and sit. */
   let ballRound: 'none' | 'between' | 'on' = 'none';
   const playBall = (dt: number, car: { x: number; z: number; speed: number; yaw: number }) => {
-    const byCar = throwerByCar(car.x, car.z, car.speed, car.yaw);
+    const byCar = !pairInCar ? null : throwerByCar(car.x, car.z, car.speed, car.yaw);
     carStoodSec = byCar ? carStoodSec + dt : 0;
     const thrower = currentTrialMode === 'race' ? null : pairAt?.watching ? throwerOnFoot(pairAt.x, pairAt.z) : carStoodSec > GETS_BALL_OUT_SEC ? byCar : null;
     const here = players.filter(({ dog }) => !dog.riding);
@@ -3840,8 +3842,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       const dg = dogs.find((d) => d.spot.id === id);
       return dg && !dg.riding ? { x: dg.x, z: dg.z, busy: !!dg.spot.temper && (ballRound === 'on' || (ballRound === 'none' && dg.speed > RUNNING_MPS)) } : null;
     },
-    pairOnFoot: (at) => {
+    pairOnFoot: (at, inCar) => {
       pairAt = at;
+      pairInCar = inCar;
     },
     takeDogCall: () => {
       const call = dogCalled;
