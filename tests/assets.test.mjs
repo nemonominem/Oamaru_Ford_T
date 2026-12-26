@@ -61,7 +61,7 @@ test('every asset spec has a built, current GLB within budget', () => {
     }
     assert.equal(tris, entry.triangles, `${spec.id}: triangle count differs from manifest`);
     assert.ok(tris <= spec.budget.maxTriangles, `${spec.id}: ${tris} triangles > ${spec.budget.maxTriangles}`);
-    assert.ok(Math.abs(minY) < 0.005, `${spec.id}: lowest point y = ${minY}, origin should be on the ground`);
+    if (spec.checks?.groundAtOrigin !== false) assert.ok(Math.abs(minY) < 0.005, `${spec.id}: lowest point y = ${minY}, origin should be on the ground`);
     assert.ok(!gltf.extensionsUsed?.includes('KHR_draco_mesh_compression'), `${spec.id}: Draco needs a decoder`);
   }
 });
@@ -78,13 +78,12 @@ test('the game model table lists each built asset at its served path', () => {
 test('organic sources: committed input matches its hash, and its credit is shown in the game', () => {
   const credits = readFileSync(join(ROOT, 'src/sim/assetCredits.ts'), 'utf8');
   for (const spec of specs) {
-    if (!spec.source) continue;
-    const file = join(ROOT, spec.source.path);
-    assert.ok(existsSync(file), `${spec.id}: source ${spec.source.path} missing`);
-    const sha = createHash('sha256').update(readFileSync(file)).digest('hex');
-    assert.equal(sha, spec.source.sha256, `${spec.id}: source.glb differs from spec source.sha256`);
-    if (spec.source.credit) {
-      assert.ok(credits.includes(`'${spec.source.credit}'`), `${spec.id}: credit not in src/sim/assetCredits.ts`);
+    for (const source of [spec.source ?? []].flat()) {
+      const file = join(ROOT, source.path);
+      assert.ok(existsSync(file), `${spec.id}: source ${source.path} missing`);
+      const sha = createHash('sha256').update(readFileSync(file)).digest('hex');
+      assert.equal(sha, source.sha256, `${spec.id}: ${source.path} differs from its sha256 in the spec`);
+      if (source.credit) assert.ok(credits.includes(`'${source.credit}'`), `${spec.id}: credit not in src/sim/assetCredits.ts`);
     }
   }
 });

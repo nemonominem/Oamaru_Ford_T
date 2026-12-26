@@ -69,7 +69,7 @@ export const QA_SCENARIOS: readonly QaScenarioDefinition[] = [
     id: 'race-grid-go',
     title: 'Race Start Grid (1 s before GO)',
     purpose:
-      'Stages all 11 race entrants on the Harbour Street Start Grid with 1.0 s remaining on the 3-2-1 countdown to test launch spacing and grid shove immunity.',
+      'Stages all race entrants on the Harbour Street Start Grid with 1.0 s remaining on the 3-2-1 countdown to test launch spacing and grid shove immunity.',
     reachableInPlay: true,
     issueIds: ['C-039', 'C-044'],
     state: {

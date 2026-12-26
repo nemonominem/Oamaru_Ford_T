@@ -8,6 +8,7 @@ import type { PersonFigure } from './roster';
 import { adoptSkinnedDriver, splitHead } from './driverRig';
 import { settleShape } from './seatedShape';
 import { attachSkinnedFigure, type SkinnedFigure } from './skinnedFigure';
+import { joinStillParts } from './render/joinStill';
 import { createRiderTiers, type RiderTiers } from './render/riderTiers';
 import { buildTouringFittings, type LampState } from './modelTFittings';
 import { FORD } from './vehicles/fordTable';
@@ -88,6 +89,11 @@ export interface ModelTRig {
     headPitch: number,
     handoverT: number
   ) => void;
+  /**
+   * C-205: joins the parts that never move against one another into one mesh per material (render/joinStill.ts), for drawing. Call it
+   * once, before simplifyShadows(). The parts of getSeatAuditRefs() keep their places and their `visible`, but are drawn no more.
+   */
+  joinParts: () => void;
   getSeatAuditRefs: () => {
     cabMeshes: {
       leftSide: THREE.Mesh;
@@ -245,7 +251,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   bodyGroup.add(body.group);
 
   // Front & Rear Solid Axles (parented to root so they track wheel hub travel accurately)
-  const axleGeo = track(new THREE.CylinderGeometry(0.024, 0.024, 1.40, 12));
+  const axleGeo = track(new THREE.CylinderGeometry(0.024, 0.024, 1.40, 12, 1, true)); // its ends are inside the hubs
   axleGeo.rotateZ(Math.PI / 2);
   const frontAxle = new THREE.Mesh(axleGeo, chassisSteel);
   frontAxle.position.set(0, FORD.wheel.radius, FORD.wheel.base / 2);
@@ -317,7 +323,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   // thread, so the neck is 50.8 mm across and about 2-1/2 in tall with three rivets at its base (Oct 1911). The cap
   // shows a narrow lip, a low dome and four short horns leaning in towards the crown, one pair across the car.
   // Sizes derived from the thread and photos, not measured (qa PENDING P-19).
-  const radNeck = new THREE.Mesh(track(new THREE.CylinderGeometry(0.0254, 0.0262, 0.05, 18)), polishedBrass);
+  const radNeck = new THREE.Mesh(track(new THREE.CylinderGeometry(0.0254, 0.0262, 0.05, 18, 1, true)), polishedBrass);
   // The neck stands on the shell's crown (bevel included): 25 mm above PANELS.radiatorShell.crownY.
   const neckY = shellSpec.crownY + shellSpec.bevel + 0.01;
   const capZ = (FORD.radiator.front + FORD.radiator.back) / 2;
@@ -502,7 +508,11 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   );
   column.position.copy(STEERING_MOUNT.columnFoot).addScaledVector(steerAxis, columnLen / 2);
   column.rotation.x = -STEERING_MOUNT.tilt;
-  cab.add(column);
+  /** What stands still in the cab: the column and the floor plate with its slots. */
+  const cabFixtures = new THREE.Group();
+  cabFixtures.name = 'cab-fixtures';
+  cabFixtures.add(column);
+  cab.add(cabFixtures);
 
   const steeringWheel = new THREE.Group();
   steeringWheel.name = 'steering-wheel';
@@ -510,6 +520,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   steeringWheel.rotation.x = -STEERING_MOUNT.tilt;
   const riders = createRiderTiers();
   buildSteeringWheel(steeringWheel, { rim: blackRim, spider: blackEnamel, nut: blackEnamel }, track);
+  joinStillParts(steeringWheel).forEach(track); // here, because the next line gives each of its meshes a shape for the distance
   riders.addFitting(steeringWheel);
   cab.add(steeringWheel);
 
@@ -594,13 +605,13 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   });
   const pedalPlate = new THREE.Mesh(track(new THREE.BoxGeometry(0.29, 0.008, 0.2)), chassisSteel);
   pedalPlate.position.set(-0.23, 0.504, 0.1);
-  cab.add(pedalPlate);
+  cabFixtures.add(pedalPlate);
   const pedalSlotGeo = track(new THREE.BoxGeometry(0.03, 0.002, 0.15));
   const pedalSlotMat = track(new THREE.MeshBasicMaterial({ color: 0x050505 }));
   [-0.14, -0.23, -0.32].forEach((sx) => {
     const slot = new THREE.Mesh(pedalSlotGeo, pedalSlotMat);
     slot.position.set(sx, 0.509, 0.1);
-    cab.add(slot);
+    cabFixtures.add(slot);
   });
 
   // Outer Handbrake & Clutch Lever
@@ -686,6 +697,20 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
     cap.position.x = wx > 0 ? 0.07 : -0.07;
     dress.add(cap);
   });
+
+  const joinParts = () => {
+    const up = body.hoodUp.visible;
+    body.hoodUp.visible = body.hoodDown.visible = true; // what is hidden is left out of the joining
+    // Each of these moves, or is shown and hidden, as one piece: its own parts are joined, and it stays apart from the rest.
+    const pieces = [
+      body.hoodUp, body.hoodDown, coolingFan, speedometerNeedle, handCrank, sparkLeverPivot, throttleLeverPivot, handbrakeLever,
+      pedalLow, pedalReverse, pedalBrake, ...wheelDress,
+    ];
+    for (const root of [...pieces, cabFixtures]) joinStillParts(root).forEach(track);
+    for (const piece of pieces) piece.userData.moves = true;
+    joinStillParts(bodyGroup).forEach(track);
+    setTopUp(up);
+  };
 
   // 10. 1914 Kiwi Farmer Driver + Mechanic Arthur Tour Driver + Player Passenger + Handover Rigs
   const driverPool = track(createCharacterPool());
@@ -932,6 +957,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
     coolingFan,
     setHighlightedInstrument,
     setTopUp,
+    joinParts,
     setLamps: fittings.setLamps,
     fittingBounds: fittings.partBounds,
     panelBounds: panels.partBounds,

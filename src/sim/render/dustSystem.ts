@@ -28,6 +28,7 @@ export interface RoadMover {
 export interface TrafficMover {
   kind: string;
   actorType?: string;
+  roadUser?: RoadUser;
   x: number;
   z: number;
   yaw?: number;
@@ -35,10 +36,10 @@ export interface TrafficMover {
   vz?: number;
 }
 
-/** Which row a traffic obstacle takes: motor cars are marked 'car'; the other moving vehicles are horse drays. */
+/** Which row a traffic obstacle takes: the one it names; else motor cars are marked 'car', and the other moving vehicles are horse drays. */
 export function roadUserOf(o: TrafficMover): RoadUser | null {
   if (o.kind !== 'vehicle') return null;
-  return o.actorType === 'car' ? 'motorCar' : 'dray';
+  return o.roadUser ?? (o.actorType === 'car' ? 'motorCar' : 'dray');
 }
 
 export interface DustGround {

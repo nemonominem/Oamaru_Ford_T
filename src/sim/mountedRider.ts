@@ -25,10 +25,11 @@ export function putRiderOn(vehicle: THREE.Group, id: RiderId, controls: RiderCon
   vehicle.children.unshift(vehicle.children.pop()!);
   return {
     person,
-    ride: ({ wheel = 0, crank = 0, rock = 0, ...now }, watcherM) => {
+    ride: ({ wheel = 0, crank = 0, rock = 0, parked = false, ...now }, watcherM) => {
       rider.now.wheel = wheel;
       rider.now.crank = crank;
       rider.now.rock = rock;
+      rider.now.parked = parked;
       person.act({ action: 'drive', ...now }, watcherM);
     },
     tilt: () => rider.tilt,

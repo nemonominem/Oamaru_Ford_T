@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { hiddenBehind, type Block } from './behindBuildings';
 import { coarserIndices } from './coarserSkin';
+import { joinedWith, partsOf } from './joinStill';
 import { setShadowShape } from './shadowShape';
 
 /**
@@ -14,6 +15,8 @@ import { setShadowShape } from './shadowShape';
 export const DRAW_RULES = {
   /** Side of a ground tile (a multiple of the 2 m ground cell). */
   groundTileM: 40,
+  /** Side of the squares in which the pieces of roads, kerbs and footpaths are joined (joinStill.ts): few triangles, many pieces. */
+  streetTileM: 40,
   /** Side of a tile of repeated things (fence, lamps, poles, grass). Larger: each tile is a draw call per part. */
   instanceTileM: 80,
   /** Repeated things below this many triangles in all stay whole. */
@@ -507,6 +510,28 @@ export function createDistanceTiers(skins: readonly TieredSkin[] = [], solids: r
     return shape ?? geo;
   };
 
+  /** What a mesh of the size it stands in the world looks like in each tier: null is not drawn. */
+  const farShapes = (mesh: THREE.Mesh): (THREE.BufferGeometry | null)[] => {
+    const geo = mesh.geometry;
+    if (!geo.boundingSphere) geo.computeBoundingSphere();
+    mesh.getWorldScale(scale);
+    const size = Math.max(Math.abs(scale.x), Math.abs(scale.y), Math.abs(scale.z));
+    const radius = geo.boundingSphere!.radius * size;
+    return tiers.map((t, i) => (radius <= t.hiddenRadiusM ? null : shapeFor(geo, i, size)));
+  };
+  /** The same for parts joined into one mesh (joinStill.ts): each part by its own size, as if it stood alone. */
+  const farShapesJoined = (mesh: THREE.Mesh): (THREE.BufferGeometry | null)[] => {
+    const parts = new Map(partsOf(mesh).map((part) => [part, farShapes(part)]));
+    let before: THREE.BufferGeometry | null = mesh.geometry;
+    return tiers.map((_, i) => {
+      const same = [...parts].every(([part, far]) => far[i] === (i ? far[i - 1] : part.geometry));
+      if (same) return before;
+      before = joinedWith(mesh, (part) => parts.get(part)![i]);
+      if (before) made.push(before);
+      return before;
+    });
+  };
+
   const addActor = (root: THREE.Object3D) => {
     const parts: TieredPart[] = [];
     const drawn: Actor['drawn'] = [];
@@ -522,12 +547,7 @@ export function createDistanceTiers(skins: readonly TieredSkin[] = [], solids: r
         return;
       }
       if ((mesh as THREE.SkinnedMesh).isSkinnedMesh || Array.isArray(mesh.material)) return;
-      if (!geo.boundingSphere) geo.computeBoundingSphere();
-      mesh.getWorldScale(scale);
-      const size = Math.max(Math.abs(scale.x), Math.abs(scale.y), Math.abs(scale.z));
-      const radius = geo.boundingSphere!.radius * size;
-      const shapes: (THREE.BufferGeometry | null)[] = [geo];
-      tiers.forEach((t, i) => shapes.push(radius <= t.hiddenRadiusM ? null : shapeFor(geo, i, size)));
+      const shapes = [geo, ...(partsOf(mesh).length > 1 ? farShapesJoined(mesh) : farShapes(mesh))];
       if (shapes.some((s) => s !== geo)) parts.push({ mesh, shapes });
     });
     const still = drawn.every(({ mesh }) => !(mesh as unknown as THREE.InstancedMesh).isInstancedMesh);

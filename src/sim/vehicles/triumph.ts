@@ -2,12 +2,19 @@
 //
 // Everything is one table, TRIUMPH: metres, +z ahead, +x its left, the road at 0, z from the rear hub. The places are read off the side view in
 // Triumph's catalogue pictures of 1911 and 1912, scaled by the tyres (26 in across); what the photograph shows and what is a guess is said at
-// each part. The drawing is one mesh of coloured corners, so it costs one draw and no material of its own. It is made to stand on its
-// rear stand, the rear wheel just off the road.
+// each part. Everything is coloured corners on one material: one mesh for the machine, one for each wheel, which turns. It stands on its rear
+// stand with the rear wheel just off the road (`onStand`), or runs with the stand folded up. `createTriumphModel()` makes the lighter shapes
+// for the distances of DRAW_RULES.tiers from the same parts.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { RiderControls } from '../people/riding';
+import { DRAW_RULES, setFarShapes } from '../render/drawBudget';
+import { simplifyMesh } from '../render/meshSimplify';
+import { simplifyShadows, throwSimpleShadow } from '../render/shadowShape';
 import { box, rounded, tube, V } from './skins';
+import { TRIUMPH } from './triumphTable';
+
+export { TRIUMPH };
 
 /** Colours. The photograph is black and white: it gives pale and dark only. */
 const PAINT = {
@@ -28,17 +35,6 @@ const PAINT = {
   brass: 0x86703c,
 } as const;
 type Paint = keyof typeof PAINT;
-
-export const TRIUMPH = {
-  /** 26 in tyres; the hubs' distance measured at 1.32 m. */
-  wheel: { radius: 0.33, tyre: 0.029, rim: 0.288, spokes: 18 },
-  wheelbase: 1.32,
-  /** The rear wheel is off the road by this much on its stand. */
-  raised: 0.03,
-  seat: { y: 0.8, z: 0.24 },
-  grip: { x: 0.31, y: 0.885, z: 0.6 },
-  tank: { from: 0.375, to: 1.0, top: 0.705, low: 0.6, taper: 0.03, half: 0.062 },
-} as const;
 
 type P = readonly [y: number, z: number];
 const at = (x: number, [y, z]: P) => V(x, y, z);
@@ -72,14 +68,15 @@ const arc = (hub: P, radius: number, fromDeg: number, toDeg: number, steps: numb
     return V(x, hub[0] + radius * Math.sin(a), hub[1] + radius * Math.cos(a));
   });
 
-function wheel(hub: P): THREE.BufferGeometry[] {
+/** Its hub at `hub`; `spokesToo` false for shapes seen from so far off that a spoke is a tenth of a pixel. */
+function wheel(hub: P, spokesToo = true): THREE.BufferGeometry[] {
   const { radius, tyre, rim, spokes } = TRIUMPH.wheel;
   const parts = [
     painted(tube(arc(hub, radius - tyre, 0, 360 - 360 / 32, 31), tyre, 7, true), 'tyre'),
     painted(tube(arc(hub, rim - 0.008, 0, 360 - 360 / 32, 31), 0.013, 4, true), 'rim'),
     painted(tube([at(-0.05, hub), at(0.05, hub)], 0.024, 8), 'nickel'),
   ];
-  for (let i = 0; i < spokes * 2; i++) {
+  for (let i = 0; spokesToo && i < spokes * 2; i++) {
     // Laced: each spoke leaves its side of the hub at a slant, the next one leans the other way.
     const a = (i / (spokes * 2)) * Math.PI * 2;
     const b = a + (i % 4 < 2 ? 0.5 : -0.5);
@@ -183,9 +180,11 @@ function engine(): THREE.BufferGeometry[] {
   return parts;
 }
 
-function frame(): THREE.BufferGeometry[] {
+function frame(onStand: boolean): THREE.BufferGeometry[] {
   const parts: THREE.BufferGeometry[] = [];
   const add = (g: THREE.BufferGeometry, paint: Paint = 'frame', shade = 1) => parts.push(painted(g, paint, shade));
+  // The stand turns about the rear hub: down on the road, or folded up behind and clipped under the carrier (catalogue).
+  const foot: P = onStand ? [-TRIUMPH.raised + 0.008, -0.05] : [HUB[0] + 0.13, -0.34];
   const rod = (a: THREE.Vector3, b: THREE.Vector3, r: number, paint: Paint = 'frame', sides = 6) => add(tube([a, b], r, sides), paint);
   rod(at(0, SEAT_LUG), at(0, [0.76, 1.005]), 0.014); // top rail
   rod(at(0, [0.587, 0.4]), at(0, [0.6, 1.06]), 0.013); // rail under the tank
@@ -204,13 +203,12 @@ function frame(): THREE.BufferGeometry[] {
     rod(at(s * 0.075, [0.715, -0.26]), at(s * 0.066, HUB), 0.006);
     rod(at(s * 0.07, [0.715, -0.02]), at(s * 0.066, HUB), 0.006);
     for (const part of bag(s)) parts.push(part);
-    // Stand, down.
-    rod(at(s * 0.075, [HUB[0] - 0.02, 0]), at(s * 0.12, [-TRIUMPH.raised + 0.008, -0.05]), 0.009);
+    rod(at(s * 0.075, [HUB[0] - 0.02, 0]), at(s * 0.12, foot), 0.009);
     // Bars: up from the stem, out, and back to the grips; the levers under them.
     const { grip } = TRIUMPH;
-    add(tube(rounded([V(0, 0.885, 0.965), V(s * 0.09, 0.93, 0.95), V(s * 0.25, 0.945, 0.83), V(s * (grip.x - 0.005), grip.y + 0.012, grip.z + 0.05)], 0.07, 3), 0.011, 6), 'nickel');
+    add(tube(rounded([V(0, 0.885, 0.965), V(s * 0.09, 0.955, 0.95), V(s * 0.25, 0.985, 0.83), V(s * (grip.x - 0.005), grip.y + 0.012, grip.z + 0.05)], 0.07, 3), 0.011, 6), 'nickel');
     add(tube([V(s * (grip.x - 0.007), grip.y + 0.014, grip.z + 0.06), V(s * (grip.x + 0.004), grip.y - 0.008, grip.z - 0.055)], 0.0165, 7), 'frame', 1.4);
-    add(tube([V(s * 0.285, 0.915, 0.72), V(s * (grip.x + 0.005), grip.y - 0.045, grip.z + 0.02)], 0.005, 4), 'nickel');
+    add(tube([V(s * 0.285, grip.y + 0.03, 0.72), V(s * (grip.x + 0.005), grip.y - 0.045, grip.z + 0.02)], 0.005, 4), 'nickel');
     // Pedals: on a free-engine model they start it and carry his feet. Level, the right one ahead.
     rod(at(s * 0.045, CRANK.at), at(s * 0.085, [CRANK.at[0], CRANK.at[1] - s * CRANK.long]), 0.008, 'nickel');
     add(box(s * 0.09, s * 0.18, CRANK.at[0] - 0.01, CRANK.at[0] + 0.01, CRANK.at[1] - s * CRANK.long - 0.04, CRANK.at[1] - s * CRANK.long + 0.04), 'frame', 1.5);
@@ -219,7 +217,7 @@ function frame(): THREE.BufferGeometry[] {
     add(tube(coil, 0.0038, 4), 'nickel');
     add(tube([at(s * 0.012, [0.722, 0.33]), at(s * 0.065, [0.697, 0.2]), at(s * 0.065, [0.695, 0.105])], 0.0075, 5));
   }
-  rod(at(-0.12, [-TRIUMPH.raised + 0.008, -0.05]), at(0.12, [-TRIUMPH.raised + 0.008, -0.05]), 0.009);
+  rod(at(-0.12, foot), at(0.12, foot), 0.009);
   rod(at(-0.06, CRANK.at), at(0.06, CRANK.at), 0.013, 'nickel');
   add(tube(arc(CRANK.at, 0.055, 0, 330, 11, -0.05), 0.006, 4, true), 'nickel');
   for (let i = 0; i < 4; i++) rod(V(-0.075, 0.719, -0.27 + i * 0.09), V(0.075, 0.719, -0.27 + i * 0.09), 0.005);
@@ -258,9 +256,14 @@ function frame(): THREE.BufferGeometry[] {
   return parts;
 }
 
-/** The whole machine on its stand, the middle between the hubs at the origin, `raised` already in it. */
+type Track = <T extends { dispose: () => void }>(item: T) => T;
+
+/** The machine without its wheels, z from the rear hub. */
+const bodyParts = (onStand: boolean): THREE.BufferGeometry[] => [guard(FRONT, 48, 172, 0.036), guard(HUB, 38, 190, 0.04), ...frame(onStand), ...tank(), ...engine()];
+
+/** The whole machine on its stand in one mesh, the middle between the hubs at the origin, `raised` already in it. */
 export function triumphGeometry(): THREE.BufferGeometry {
-  const parts = [...wheel(FRONT), ...wheel(HUB), guard(FRONT, 48, 172, 0.036), guard(HUB, 38, 190, 0.04), ...frame(), ...tank(), ...engine()];
+  const parts = [...wheel(FRONT), ...wheel(HUB), ...bodyParts(true)];
   const merged = mergeGeometries(parts);
   for (const p of parts) p.dispose();
   // Up at the rear: turned about the front wheel's foot.
@@ -268,15 +271,89 @@ export function triumphGeometry(): THREE.BufferGeometry {
   return merged.translate(0, 0, -TRIUMPH.wheelbase).rotateX(slope).translate(0, 0, TRIUMPH.wheelbase / 2);
 }
 
-/** A place on the machine (z from the rear hub, y above the road under its wheels) as it stands: raised behind, the middle at 0. */
-const stood = (x: number, y: number, z: number): [number, number, number] => [x, y + TRIUMPH.raised * (1 - z / TRIUMPH.wheelbase), z - TRIUMPH.wheelbase / 2];
+/** How much of a tier's outline error the shape itself may move: bright rails on a dark road show sooner than an outline does. */
+const FAR_SHARE = 1;
+/** One shape near by and one for each of DRAW_RULES.tiers: parts too small to see are left out, the rest is joined by fewer triangles. */
+function inTiers(track: Track, parts: (tier: number) => THREE.BufferGeometry[]): { near: THREE.BufferGeometry; triangles: number[] } {
+  const joined = (list: THREE.BufferGeometry[]) => {
+    const g = track(mergeGeometries(list));
+    for (const p of list) p.dispose();
+    return g;
+  };
+  const near = joined(parts(0));
+  const far = DRAW_RULES.tiers.map((t, i) => {
+    const seen = parts(i + 1).filter((g) => {
+      g.computeBoundingSphere();
+      return g.boundingSphere!.radius > t.hiddenRadiusM;
+    });
+    const g = joined(seen);
+    const [index] = simplifyMesh({ positions: g.attributes.position.array, index: g.index!.array, colours: g.attributes.color.array }, [t.outlineErrorM * FAR_SHARE]);
+    g.setIndex(new THREE.BufferAttribute(Uint16Array.from(index), 1));
+    return g;
+  });
+  setFarShapes(near, far);
+  return { near, triangles: [near, ...far].map((g) => g.index!.count / 3) };
+}
 
-/** Where its rider belongs while it stands: astride, his feet on the pedals (the photograph shows the right one, well off the road). The hands are for when it runs. */
-export const TRIUMPH_CONTROLS: RiderControls = {
-  seat: () => stood(0, TRIUMPH.seat.y, TRIUMPH.seat.z - 0.03),
-  hand: (side) => stood((side === 0 ? -1 : 1) * TRIUMPH.grip.x, TRIUMPH.grip.y, TRIUMPH.grip.z),
-  foot: (side) => ({ ball: stood((side === 0 ? -1 : 1) * 0.135, CRANK.at[0] + 0.022, CRANK.at[1] + (side === 0 ? 1 : -1) * CRANK.long), slope: 0.05 }),
-  elbow: [0.6, -1, -0.4],
-  knee: [0.22, 0.3, 1],
-  toesOutDeg: 8,
+export interface TriumphModel {
+  /** A machine that runs: the road at 0, the middle between the hubs at the origin; `wheels` turn about their own x. */
+  machine: () => { group: THREE.Group; wheels: THREE.Object3D[] };
+  /** Triangles near by and at each tier. */
+  triangles: number[];
+}
+export function createTriumphModel(track: Track): TriumphModel {
+  const material = track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.15 }));
+  const atMiddle = (parts: THREE.BufferGeometry[]) => parts.map((g) => g.translate(0, 0, -TRIUMPH.wheelbase / 2));
+  const [body, wheels] = [inTiers(track, () => atMiddle(bodyParts(false))), inTiers(track, (tier) => wheel([0, 0], tier === 0))];
+  for (const { near } of [body, wheels]) {
+    const m = new THREE.Mesh(near, material);
+    m.castShadow = true;
+    simplifyShadows(m, DRAW_RULES.carShadowErrorM);
+  }
+  const mesh = (g: THREE.BufferGeometry, name: string) => {
+    const m = new THREE.Mesh(g, material);
+    m.name = name;
+    throwSimpleShadow(m);
+    return m;
+  };
+  return {
+    machine: () => {
+      const group = new THREE.Group();
+      group.name = 'triumph';
+      group.add(mesh(body.near, 'triumph-body'));
+      const turning = [1, -1].map((end) => {
+        const w = mesh(wheels.near, 'triumph-wheel');
+        w.position.set(0, TRIUMPH.wheel.radius, (end * TRIUMPH.wheelbase) / 2);
+        group.add(w);
+        return w;
+      });
+      return { group, wheels: turning };
+    },
+    triangles: body.triangles.map((n, i) => n + 2 * wheels.triangles[i]),
+  };
+}
+
+/** Where its rider belongs: astride, his feet on the pedals (the photograph shows the right one, well off the road). `raised` is how far the rear wheel is off the road. */
+function controls(raised: number): RiderControls {
+  /** A place on the machine (z from the rear hub, y above the road under its wheels), the middle at 0. */
+  const place = (x: number, y: number, z: number): [number, number, number] => [x, y + raised * (1 - z / TRIUMPH.wheelbase), z - TRIUMPH.wheelbase / 2];
+  return {
+    seat: () => place(0, TRIUMPH.seat.y, TRIUMPH.seat.z - 0.03),
+    hand: (side) => place((side === 0 ? -1 : 1) * TRIUMPH.grip.x, TRIUMPH.grip.y, TRIUMPH.grip.z),
+    foot: (side) => ({ ball: place((side === 0 ? -1 : 1) * 0.135, CRANK.at[0] + 0.022, CRANK.at[1] + (side === 0 ? 1 : -1) * CRANK.long), slope: 0.05 }),
+    elbow: [0.6, -1, -0.4],
+    knee: [0.22, 0.3, 1],
+    toesOutDeg: 8,
+  };
+}
+/** On its stand he waits with folded arms (`waits` of his row); the hands are for when it runs. */
+export const TRIUMPH_CONTROLS: RiderControls = controls(TRIUMPH.raised);
+/** Standing in the road he holds it up with his left foot, the machine leaning over a little. */
+const FOOT_DOWN = { tilt: 0.12, out: 0.33, ahead: -0.22 } as const;
+export const TRIUMPH_RUNNING: RiderControls = {
+  ...controls(0),
+  stands: {
+    tilt: FOOT_DOWN.tilt,
+    foot: { ball: [FOOT_DOWN.out * Math.cos(FOOT_DOWN.tilt), FOOT_DOWN.out * Math.sin(FOOT_DOWN.tilt) + 0.012, FOOT_DOWN.ahead], slope: 0 },
+  },
 };

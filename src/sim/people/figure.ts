@@ -219,11 +219,14 @@ function shirtFront(c: Ctx, on: Ring[], o: { closes: number; open: number; shirt
   const half = (t: number) => 0.055 + 0.05 * Math.sin(Math.min(1, t * 1.25) * Math.PI) + 0.07 * smooth(0.82, 1, t);
   if (o.tie && o.bow) {
     const neck = on[on.length - 1];
-    const at = (x: number): [number, number, number] => [x * k, top - 0.026 * k, (neck.o ?? 0) + neck.rf + 0.026 * k];
-    const w: Weights = [[BONE.chest, 1]];
-    for (const x of [-0.021, 0.021]) s.blob(at(x), [0.019 * k, 0.012 * k, 0.007 * k], o.tie, w, 4);
-    s.blob(at(0), [0.007 * k, 0.009 * k, 0.01 * k], o.tie, w, 3);
+    bowTie(c, [0, top - 0.026 * k, (neck.o ?? 0) + neck.rf + 0.026 * k]);
   } else if (o.tie) s.patch(on, { from: lerp(o.closes, top, o.vest ? 0.43 : 0.1), to: top, left: (t) => -half(t), right: half, color: o.tie, lift: 0.009, small: true });
+}
+
+function bowTie({ s, k, d, col }: Ctx, [x, y, z]: readonly [number, number, number]): void {
+  const w: Weights = [[BONE.chest, 1]];
+  for (const side of [-0.021, 0.021]) s.blob([x + side * k, y, z], [0.019 * k, 0.012 * k, 0.007 * k], col(d.trim), w, 4);
+  s.blob([x, y, z], [0.007 * k, 0.009 * k, 0.01 * k], col(d.trim), w, 3);
 }
 
 /** Turned-down revers either side of the opening, a shade lighter than the coat so they catch the eye as an edge. */
@@ -553,15 +556,33 @@ function head(c: Ctx): void {
     const g = (v: number, rx: number, rf: number, rb: number, o: number): Ring => ({ at: y(v), o: o * u, rx: rx * u, rf: rf * u, rb: rb * u, color: hair, weights: w, keep: true });
     s.loft([g(-0.052, 0.022, 0.018, 0.016, 0.07), g(-0.024, 0.043, 0.034, 0.03, 0.058), g(0.006, 0.057, 0.045, 0.02, 0.046), g(0.034, 0.066, 0.05, 0.012, 0.036), g(0.07, 0.0745, 0.012, 0.012, 0.012)], { capStart: 'round', capEnd: 'open', minSegments: 8 });
   }
-  hat(c, u, y, w);
+  hatOf(c);
 }
 
-function hat(c: Ctx, u: number, y: (v: number) => number, w: Weights): void {
+/** How a hat sits on a head that was not built here: larger by `size`, moved up and ahead, m. */
+export interface HatFit {
+  size: number;
+  up: number;
+  ahead: number;
+  /** The hair under it, where the head's own hat was taken away: rings, m from the head joint, and the half widths to the side, to the front and behind. */
+  hair?: readonly { y: number; z: number; side: number; front: number; back: number }[];
+}
+
+/** The hat of the dress on a head of this build. */
+function hatOf(c: Ctx, { size, up, ahead, hair }: HatFit = { size: 1, up: 0, ahead: 0 }): void {
+  const u = c.b.head * (0.5 + 0.5 * c.k) * size;
+  hat(c, u, (v) => c.j.chinY + up + v * u, [[BONE.head, 1]], ahead / u);
+  if (!hair) return;
+  const [, y, z] = c.j.rest.slice(BONE.head * 3);
+  c.s.loft(hair.map((r): Ring => ({ at: y + r.y, o: z + r.z, rx: r.side, rf: r.front, rb: r.back, color: c.hair, weights: [[BONE.head, 1]], keep: true })), { capEnd: 'round', minSegments: 12 });
+}
+
+function hat(c: Ctx, u: number, y: (v: number) => number, w: Weights, ahead: number): void {
   const { s, d } = c;
   if (d.hat === 'none') return;
   const color = c.col(d.hatCloth);
   const band = d.hat === 'boater' || d.hat === 'wideStraw' || d.hat === 'girlStraw' ? c.col(d.style === 'lady' ? d.cloth : d.trim, 0.9) : c.col(d.hatCloth, 0.5);
-  const tilt = -0.012;
+  const tilt = ahead - 0.012;
   const ring = (v: number, r: number, o = 0, deep = 1.18, colr = color): Ring => ({ at: y(v), o: (o + tilt) * u, rx: r * u, rf: r * deep * u, rb: r * deep * u, color: colr, weights: w, keep: true });
   /** Brim: a thin disc with its edge `up` or down; `base` is where it meets the crown. */
   const brim = (base: number, inner: number, outer: number, up: number, colr = color, thick = 0.006, deep = 1.12) =>
@@ -570,7 +591,7 @@ function hat(c: Ctx, u: number, y: (v: number) => number, w: Weights): void {
   const ribbon = (v: number, r: number, high = 0.026, colr = band) => s.loft([ring(v, r, 0, 1.18, colr), ring(v + high, r * 0.99, 0, 1.18, colr)], { minSegments: 10 });
   const peak = (v: number, colr: Rgb, reach = 0.055) => {
     // A half-moon visor, dipping forward: a loft along z.
-    const v1 = (z: number, half: number, drop: number): Ring => ({ at: (0.07 + z) * u, o: y(v - drop), rx: half * u, rf: 0.004 * u, rb: 0.004 * u, square: 0.7, color: colr, weights: w, keep: true });
+    const v1 = (z: number, half: number, drop: number): Ring => ({ at: (0.07 + ahead + z) * u, o: y(v - drop), rx: half * u, rf: 0.004 * u, rb: 0.004 * u, square: 0.7, color: colr, weights: w, keep: true });
     s.loft([v1(-0.012, 0.074, 0), v1(0.012, 0.07, 0.003), v1(reach * 0.65, 0.056, 0.011), v1(reach, 0.026, 0.018)], { axis: 'z', capStart: 'flat', capEnd: 'round', minSegments: 6 });
   };
   switch (d.hat) {
@@ -636,7 +657,7 @@ function hat(c: Ctx, u: number, y: (v: number) => number, w: Weights): void {
       crown([ring(0.144, 0.088), ring(0.19, 0.087), ring(0.24, 0.075), ring(0.278, 0.052), ring(0.294, 0.022)], 'round');
       ribbon(0.153, 0.0895, 0.02, c.col('boot'));
       s.blob([0, y(0.298), tilt * u], [0.012 * u, 0.011 * u, 0.012 * u], c.col('brass'), w, 3);
-      s.blob([0, y(0.202), 0.097 * u], [0.02 * u, 0.025 * u, 0.006 * u], c.col('brass'), w, 3);
+      s.blob([0, y(0.202), (0.097 + ahead) * u], [0.02 * u, 0.025 * u, 0.006 * u], c.col('brass'), w, 3);
       break;
     case 'wideStraw':
       brim(0.186, 0.092, 0.205, -0.004);
@@ -740,10 +761,12 @@ export function buildFigure(d: Dress, errorM: number, hiddenM: number, sits = fa
   return c.s.build();
 }
 
-/** Only what the person carries, for a body that comes from a model (generatedBody.ts). */
-export function buildProp(d: Dress, errorM: number, hiddenM: number): FigureMesh {
+/** Only what the person carries, for a body that comes from a model (generatedBody.ts); `extra`: with the hat and the bow tie of the dress. */
+export function buildProp(d: Dress, errorM: number, hiddenM: number, extra?: { hat: HatFit | null; throat: readonly [number, number, number] }): FigureMesh {
   const c = contextOf(d, errorM, hiddenM, false);
   prop(c);
+  if (extra?.hat) hatOf(c, extra.hat);
+  if (extra && d.bow) bowTie(c, extra.throat);
   return c.s.build();
 }
 

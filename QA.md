@@ -207,7 +207,7 @@ const trace = await page.evaluate(() => window.__oamaruQa.stepTraffic(550, 0.05)
 - **Start Card (`StartShieldModal`) â€” 3 Direct Choices**:
   - `Learn with Arthur`: `[data-testid="start-learn-arthur"]` (Pre-Race guided tour)
   - `Free drive`: `[data-testid="start-free-drive"]` (Pre-Race open exploration)
-  - `Race`: `[data-testid="start-race"]` (11-entrant Race grid)
+  - `Race`: `[data-testid="start-race"]` (12-entrant Race grid)
 - **Pause & Workshop Sheet (`WorkshopSheet`, `Esc` / `[data-testid="pause-button"]`)**:
   - Opens `[data-testid="workshop-sheet"]` and pauses physics/audio/speech (`snapshot().paused === true`). Resume via `Esc` or `[data-testid="workshop-resume-button"]`.
   - Tabs: `[data-testid="workshop-tab-journal"]` (`journal-sub-map`, `journal-sub-passengers`, `journal-sub-errands`, `journal-sub-buildings`, `journal-sub-milestones`), `[data-testid="workshop-tab-driving"]` (`scheme-standard`, `scheme-authentic`, `touch-steer-mode-pad`, `touch-steer-mode-buttons`, `driving-key-guide`), `[data-testid="workshop-tab-camera"]` (`camera-view-section`, `camera-mouselook-toggle`, `enter-photo-mode-button`, `snapshot-button`, `record-webm-button`), `[data-testid="workshop-tab-world"]`, `[data-testid="workshop-tab-settings"]` (`settings-quality-toggle`, `settings-hud-toggle`, `settings-controls-overlay-toggle`, `settings-about`).
@@ -286,7 +286,7 @@ To make visual, audio, speech, and physics regressions immediately reproducibleâ
 | ID | Reachable | Issues | Purpose |
 |---|---|---|---|
 | `criterion-wall` | `true` | `U-009`, `C-044` | Noon Bonnet close-up facing the Criterion Temperance Hotel Harbour St facade. |
-| `race-grid-go` | `true` | `C-039`, `C-044` | 11-entrant Race start grid with `1.0 s` left on countdown to test GO launch spacing. |
+| `race-grid-go` | `true` | `C-039`, `C-044` | 12-entrant Race start grid with `1.0 s` left on countdown to test GO launch spacing. |
 | `night-rain-thames` | `true` | `U-028`, `U-029` | Night coastal rain on Thames St (`21:30`, gas streetlamps & acetylene headlamps lit). |
 | `snow-traction` | `true` | `U-028`, `U-029` | Winter snow (`25 mph`) entering a corner to verify snow cover, frost & tyre traction. |
 | `arthur-step-1` | `true` | `U-028`, `U-029` | Mechanic Arthur guided lesson Step 1 (Ignition intro) with clean speech start. |
