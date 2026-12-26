@@ -149,6 +149,8 @@ export const KEEPER_POST = { x: behindKerb('east', -0.4), z: -107.4 } as const;
 export const CROSSING_STOP_M = 6;
 /** Nose this far from the middle of the track is still clear of a passing train (half its width and a hand's breadth or two). */
 export const CROSSING_CLEAR_NOSE_M = 2;
+/** How fast a motor car held too near the wagons backs off. */
+const BACK_OFF_MPS = 1;
 /** The keeper closes the road when the engine is this far off: about 14 s, enough for a dray to clear the rails. */
 export const CROSSING_CLOSE_M = 84;
 /** ... and opens it when the last wagon is this far past the middle of the road. */
@@ -168,7 +170,9 @@ export function crossingHoldSpeed(
   dirZ: number,
   speed: number,
   /** From the road user's centre to its nose. */
-  nose: number
+  nose: number,
+  /** Has a reverse gear: held with its nose too near the wagons, it backs off (a speed below 0). A horse with a cart stands. */
+  backs = false
 ): number | null {
   if (!dirZ) return null;
   for (const c of crossings) {
@@ -180,7 +184,7 @@ export function crossingHoldSpeed(
       const toMiddle = (c.z - z) * dirZ;
       // With the train already abreast of it there is no clearing the rails: one pushed right up against the wagons waits too.
       const abreast = c.trainPast && c.trainPast.byM > (x - c.x) * c.trainPast.alongX;
-      if (halts || (c.trainHere && toMiddle > (abreast ? TRAIN_HALF_WIDTH : CROSSING_CLEAR_NOSE_M))) return 0;
+      if (halts || (c.trainHere && toMiddle > (abreast ? TRAIN_HALF_WIDTH : CROSSING_CLEAR_NOSE_M))) return backs && c.trainHere && toRails < 0 ? -BACK_OFF_MPS : 0;
       continue;
     }
     if (room > 40 || (speed * speed) / 6 > room + 1.2) continue;
