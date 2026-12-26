@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BREAKWATER_LIGHT, CAPE_FOOT, HARBOUR_SHORE, HOLMES_WHARF, MOLE_STONE, SHORE_PROFILES, harbourWork, type HarbourWork, type ShoreKind } from './harbour1914';
-import { HARBOUR_WATER_SURFACE_Y, getRenderedGroundHeight, harbourShoreY } from './terrain';
+import { HARBOUR_WATER_SURFACE_Y, getRenderedGroundHeight, getTerrainHeightAndSurface, harbourShoreY } from './terrain';
 import { patches } from './render/grass';
 
 /**
@@ -484,8 +484,9 @@ function shoreStretch(skin: Skin, index: number): void {
     return xs.map((x, k) => {
       const loose = end || k < 2 || head ? 0 : beach ? 0.05 : 0.17;
       const y = harbourShoreY(x, z) + (chance(c + index * 100, k) - 0.5) * 2 * loose;
+      // Where no road comes up to the shore, the skin reaches back to x 101, from where the ground mesh dips under it.
       // On the beach the shingle thins out over the grass, further in one place than in another.
-      const strewn = beach && k === 0 ? 1.8 * chance(c + index * 100, 30) : 0;
+      const strewn = k > 0 || getTerrainHeightAndSurface(x - 0.05, z).surface !== 'grass' ? 0 : 0.85 + (beach && !end ? 1.4 * chance(c + index * 100, 30) : 0);
       return new THREE.Vector3(x - strewn + (chance(c + index * 100, k + 9) - 0.5) * 3 * loose, k === 0 ? Math.max(y, getRenderedGroundHeight(x - 0.05 - strewn, z) + 0.02) : y, z);
     });
   };

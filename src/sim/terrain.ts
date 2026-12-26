@@ -581,7 +581,8 @@ export const WHARF_HEAD_OPENING = {
 
 /** True on the shore of 1914 between the road and the water: gravel, tipped stone, shingle (C-192, harbour1914.ts). */
 export function isOnHarbourShore(x: number, z: number): boolean {
-  return x > HARBOUR_SHORE.xFrom && x <= HARBOUR_SHORE.xTo && shoreStretchAt(z) !== null;
+  // The road ribbon ends at xFrom, in single precision: its edge must not count as shore, or it sinks with the ground mesh.
+  return x > HARBOUR_SHORE.xFrom + 1e-4 && x <= HARBOUR_SHORE.xTo && shoreStretchAt(z) !== null;
 }
 
 /** The ground mesh lies this far under the shore's own skin (harbourModel.ts), more on the slope, where its 2 m cells cut corners. */
