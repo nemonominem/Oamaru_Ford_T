@@ -60,8 +60,8 @@ export const DRAW_RULES = {
    * Against the light grass (C-174) 0.016 put two ladies 50 m off on the limit: 20 changed in one block of 16 x 16 (allowed: 20). The picture check (tools/visual/refshots.mjs) holds the whole street. `shadow`: number of the shape that throws the shadow.
    */
   generatedPeople: { errorM: [0.012, 0.013, 0.013, 0.05, 0.12], shadow: 5 },
-  /** Whoever rides (TieredSkin.riding) counts as this many times as far: the sides and benches hide the half of them, and the chase camera is 6 m away. */
-  ridingCountsAs: 2,
+  /** Whoever rides (TieredSkin.riding) counts as this many times as far: the sides and benches hide the half of them. The chase camera is 6 m away: at 2, a dog on the back seat stood on the very line at 12 m and was drawn whole. */
+  ridingCountsAs: 2.3,
   /** The shape that throws a TieredSkin's shadow at every distance: half a cell of the shadow map (render/shadowShape.ts). */
   skinShadowErrorM: 0.016,
   /** The same for the player's car and its driver, seen from close by. */
@@ -69,9 +69,9 @@ export const DRAW_RULES = {
   /**
    * Gilles and Amanda in the player's car (riderTiers.ts): beyond `fromM` their surface may move by `errorM`, least on the head, because
    * these two have faces people know. A corner whose surface faces one unit another way counts as `normalMetres` of error, or round sleeves
-   * lose their shading. `onFootErrorM`: walking, legs and coat tails are not hidden by the car, and coarser ones let daylight through. `fittingErrorM`: the steering wheel, 3,900 triangles near. The chase camera is 6 m and more away, the driver's and bonnet views under 2 m.
+   * lose their shading. `onFootErrorM`: walking, legs and coat tails are not hidden by the car, and coarser ones let daylight through. `fittingErrorM`: the steering wheel, 3,900 triangles near. `hatErrorM`: a hat made in code (headgear.ts), whose round brim shows every corner left out. The chase camera is 6 m and more away, the driver's and bonnet views under 2 m.
    */
-  riders: { fromM: 4.5, errorM: { head: 0.003, body: 0.005, hands: 0.007, legs: 0.05 }, onFootErrorM: { body: 0.002, legs: 0.004 }, normalMetres: 0.01, fittingErrorM: 0.001 },
+  riders: { fromM: 4.5, errorM: { head: 0.002, body: 0.005, hands: 0.007, legs: 0.05 }, onFootErrorM: { body: 0.002, legs: 0.004 }, normalMetres: 0.01, fittingErrorM: 0.001, hatErrorM: 0.0006 },
   /**
    * From `fromM` on, an actor behind a building is not drawn. Nearer than that its shadow could still fall into view round the corner: the
    * shadow map follows the car and ends about 60 m from it. `marginM` is added to the actor on every side for arms, tails and a stagger.
