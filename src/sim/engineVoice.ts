@@ -16,13 +16,22 @@
 // cruise, about 40% of the energy in 500-2000 Hz, a soft firing pulse. tests/engineVoice.test.mjs holds the numbers.
 
 import { mulberry, resonate, scaleToRms, VOICE_SAMPLE_RATE, type Resonance } from './soundSynth';
+import { TRIUMPH } from './vehicles/triumphTable';
 
 export { VOICE_SAMPLE_RATE };
 
-/** One cylinder fires every half turn: four per two turns (one engine cycle), in the Ford's order 1-2-4-3. */
-const FIRINGS_PER_CYCLE = 4;
-/** How hard each cylinder pushes, in firing order: no two of a splash-oiled, single-carburettor four are alike. */
-const CYLINDER_STRENGTH = [1.0, 0.86, 1.08, 0.92];
+/** What makes one kind of engine sound as it does. */
+export interface EngineKind {
+  /** How hard each cylinder pushes, in firing order; one entry per cylinder, each of which fires once in two turns. */
+  cylinders: readonly number[];
+  /** The puff of gas when the exhaust valve opens: at most so long, s, and at most that share of the gap between firings. */
+  puffSec: number;
+  puffShare: number;
+  /** Contacts of a trembler coil that buzz before each firing; a magneto has none. */
+  tremblers: number;
+  exhaust: readonly Resonance[];
+  mechanism: readonly Resonance[];
+}
 
 export interface EngineLayerSpec {
   /** The rpm this loop is rendered at; other rpm play it faster or slower. */
@@ -42,20 +51,30 @@ export const ENGINE_LAYERS: readonly EngineLayerSpec[] = [
   { rpm: 1700, cycles: 32, lope: 0.2, mechanism: 1.4 },
 ];
 
-/** Exhaust pipe and muffler: the body of the note sits at 120 Hz. */
-const EXHAUST_RESONANCES: readonly Resonance[] = [
-  [62, 1.6, 0.12],
-  [122, 4, 0.75],
-  [243, 2, 1.3],
-  [410, 2, 1.1],
-];
-/** Hood, pan and tappets: the clatter band. */
-const MECHANISM_RESONANCES: readonly Resonance[] = [
-  [640, 3, 0.8],
-  [980, 4, 1],
-  [1560, 5, 0.6],
-  [2700, 3, 0.04],
-];
+/** The Ford's four, firing 1-2-4-3: no two cylinders of a splash-oiled, single-carburettor engine are alike. */
+export const FORD_FOUR: EngineKind = {
+  cylinders: [1.0, 0.86, 1.08, 0.92],
+  puffSec: 0.009,
+  puffShare: 0.34,
+  tremblers: 4,
+  // Exhaust pipe and muffler: the body of the note sits at 120 Hz.
+  exhaust: [[62, 1.6, 0.12], [122, 4, 0.75], [243, 2, 1.3], [410, 2, 1.1]],
+  // Hood, pan and tappets: the clatter band.
+  mechanism: [[640, 3, 0.8], [980, 4, 1], [1560, 5, 0.6], [2700, 3, 0.04]],
+};
+
+/**
+ * One big cylinder of 550 cc with a magneto and a short pipe (the Triumph): one bang in two turns, so at 1,300 rpm about eleven a second, each
+ * heard by itself. Its make-up is known, its sound is a guess: no recording has been measured.
+ */
+export const BIG_SINGLE: EngineKind = {
+  cylinders: [1],
+  puffSec: 0.012,
+  puffShare: 0.34,
+  tremblers: 0,
+  exhaust: [[92, 1.8, 0.9], [185, 1.8, 1.1], [390, 1.6, 0.75], [820, 1.6, 0.25]],
+  mechanism: [[1150, 4, 1], [2100, 4, 0.7], [3300, 3, 0.2]],
+};
 
 /**
  * Teeth of the drum gear each band holds (slow speed 21, reverse 30). The triple gears ride round on the flywheel, so
@@ -65,10 +84,10 @@ const MECHANISM_RESONANCES: readonly Resonance[] = [
 export const HELD_DRUM_TEETH: Readonly<Record<string, number>> = { LOW: 21, REV: 30 };
 
 /** One loop of the engine at the layer's rpm: [exhaust, mechanism], each at the same RMS before the layer's balance. */
-export function renderEngineLayer(spec: EngineLayerSpec, sampleRate = VOICE_SAMPLE_RATE): [Float32Array, Float32Array] {
+export function renderEngineLayer(spec: EngineLayerSpec, sampleRate = VOICE_SAMPLE_RATE, kind = FORD_FOUR): [Float32Array, Float32Array] {
   const random = mulberry(0x1914 + spec.rpm);
-  const firingGap = (30 / spec.rpm) * sampleRate; // samples between firings
-  const firings = spec.cycles * FIRINGS_PER_CYCLE;
+  const firingGap = (120 / kind.cylinders.length / spec.rpm) * sampleRate; // samples between firings
+  const firings = spec.cycles * kind.cylinders.length;
   const length = Math.round(firings * firingGap);
   const push = new Float32Array(length);
   const strike = new Float32Array(length);
@@ -81,16 +100,16 @@ export function renderEngineLayer(spec: EngineLayerSpec, sampleRate = VOICE_SAMP
     // The mixture hunts: strength wanders slowly over the cycles, and now and then a weak one.
     drift = drift * 0.82 + (random() - 0.5) * 0.5;
     const weak = random() < 0.05 * spec.lope ? 0.45 : 1;
-    const strength = CYLINDER_STRENGTH[k % 4] * weak * (1 + spec.lope * drift);
+    const strength = kind.cylinders[k % kind.cylinders.length] * weak * (1 + spec.lope * drift);
     const at = Math.round((k + spec.lope * (random() - 0.5) * 0.1) * firingGap);
-    // Exhaust: the valve opens on a puff of gas, at most 9 ms or a third of the firing gap long, soft-edged, a little ragged.
-    const puff = Math.round(Math.min(firingGap * 0.34, 0.009 * sampleRate));
+    // Exhaust: the valve opens on a puff of gas, soft-edged, a little ragged.
+    const puff = Math.round(Math.min(firingGap * kind.puffShare, kind.puffSec * sampleRate));
     for (let i = 0; i < puff; i++) {
       const env = Math.sin((Math.PI * i) / puff) ** 2 * (1 - (0.6 * i) / puff);
       add(push, at + i, strength * env * (1 + (random() - 0.5) * 0.3));
     }
-    // Mechanism: the trembler coil sparks (a short buzz of contacts), then an exhaust and an inlet tappet close.
-    for (let s = 0; s < 4; s++) add(strike, at - Math.round((0.004 - s * 0.0011) * sampleRate), 0.5 + random() * 0.3);
+    // Mechanism: a trembler coil sparks (a short buzz of contacts), then an exhaust and an inlet tappet close.
+    for (let s = 0; s < kind.tremblers; s++) add(strike, at - Math.round((0.004 - s * 0.0011) * sampleRate), 0.5 + random() * 0.3);
     for (const [phase, level] of [[0.31, 1], [0.72, 0.8]] as const) {
       const tap = at + Math.round((phase + (random() - 0.5) * 0.05) * firingGap);
       const hit = level * (0.7 + random() * 0.6);
@@ -105,8 +124,8 @@ export function renderEngineLayer(spec: EngineLayerSpec, sampleRate = VOICE_SAMP
   // What is heard outside the pipe is the change of flow, not the flow: difference the puffs.
   const flowChange = push.map((v, i) => v - push[(i + length - 1) % length]);
   return [
-    scaleToRms(resonate(flowChange, EXHAUST_RESONANCES, sampleRate, true), 0.2),
-    scaleToRms(resonate(strike, MECHANISM_RESONANCES, sampleRate, true), 0.2 * spec.mechanism),
+    scaleToRms(resonate(flowChange, kind.exhaust, sampleRate, true), 0.2),
+    scaleToRms(resonate(strike, kind.mechanism, sampleRate, true), 0.2 * spec.mechanism),
   ];
 }
 
@@ -262,6 +281,68 @@ export class EngineVoice {
   dispose(): void {
     for (const { source } of this.loops) source.stop();
     this.whine.stop();
+  }
+}
+
+/** One machine heard going by: a single loop, faster with its speed. Numbers for the Triumph in the Race. */
+export const PASSING_SINGLE = {
+  layer: { rpm: 1300, cycles: 24, lope: 0.45, mechanism: 0.35 },
+  /** Turns of the crankshaft for one of the back wheel in top gear (a guess for a three-speed machine), and the wheel's radius, m. */
+  gearing: 4.6,
+  wheelRadius: TRIUMPH.wheel.radius,
+  idleRpm: 620,
+  /** Heard from so far, m; how loud beside it; and how fast it fades between (1 = in a straight line). */
+  hearM: 42,
+  level: 0.3,
+  fade: 2.2,
+} as const;
+
+/** Pure, so that a test can read it: what the loop is set to for a machine `distM` away at `speedMps`. */
+export function passingSingleTargets(distM: number, speedMps: number): { rate: number; level: number; cutoffHz: number } {
+  const P = PASSING_SINGLE;
+  const rpm = Math.max(P.idleRpm, (speedMps / (2 * Math.PI * P.wheelRadius)) * 60 * P.gearing);
+  const near = Math.max(0, Math.min(1, 1 - (distM - 2) / (P.hearM - 2)));
+  return { rate: rpm / P.layer.rpm, level: P.level * near ** P.fade, cutoffHz: 700 + 2600 * near };
+}
+
+/** The Triumph going by, in an audio context. */
+export class PassingSingle {
+  private readonly source: AudioBufferSourceNode;
+  private readonly gain: GainNode;
+  private readonly filter: BiquadFilterNode;
+  private readonly panner: StereoPannerNode | null;
+
+  constructor(private readonly ctx: BaseAudioContext, output: AudioNode) {
+    const [exhaust, mechanism] = renderEngineLayer(PASSING_SINGLE.layer, VOICE_SAMPLE_RATE, BIG_SINGLE);
+    const buffer = ctx.createBuffer(1, exhaust.length, VOICE_SAMPLE_RATE);
+    buffer.getChannelData(0).set(exhaust.map((v, i) => v + mechanism[i]));
+    this.source = ctx.createBufferSource();
+    this.source.buffer = buffer;
+    this.source.loop = true;
+    this.filter = ctx.createBiquadFilter();
+    this.filter.type = 'lowpass';
+    this.gain = ctx.createGain();
+    this.gain.gain.value = 0;
+    this.panner = typeof ctx.createStereoPanner === 'function' ? ctx.createStereoPanner() : null;
+    this.source.connect(this.filter).connect(this.gain);
+    if (this.panner) this.gain.connect(this.panner).connect(output);
+    else this.gain.connect(output);
+    this.source.start();
+  }
+
+  /** `at` is null when it is not out. */
+  update(at: { distM: number; speedMps: number; pan: number } | null, duck = 1): void {
+    const now = this.ctx.currentTime;
+    const t = at && passingSingleTargets(at.distM, at.speedMps);
+    this.gain.gain.setTargetAtTime(t ? t.level * duck : 0, now, 0.08);
+    if (!at || !t) return;
+    this.source.playbackRate.setTargetAtTime(t.rate, now, 0.12);
+    this.filter.frequency.setTargetAtTime(t.cutoffHz, now, 0.1);
+    this.panner?.pan.setTargetAtTime(at.pan, now, 0.1);
+  }
+
+  dispose(): void {
+    this.source.stop();
   }
 }
 

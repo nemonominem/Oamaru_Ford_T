@@ -240,6 +240,8 @@ export interface SpatialTrafficAudioHints {
   horseStartleIntensity: number;
   otherCarProximity: number;
   otherCarPan: number;
+  /** The motor cycle of the Race, or null when it is not out (engineVoice.ts). */
+  motorCycle: { distM: number; speedMps: number; pan: number } | null;
   harbourProximity: number;
   harbourPan: number;
   dogBarkIntensity: number;
@@ -6518,10 +6520,15 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       let bestCarDist = Infinity;
       let bestCarX = px;
       let bestCarZ = pz;
+      let motorCycle: SpatialTrafficAudioHints['motorCycle'] = null;
       for (let i = 0; i < movingCars.length; i++) {
         const mc = movingCars[i];
         if (isAway(mc)) continue;
         const d = Math.hypot(px - mc.x, pz - mc.z);
+        if (mc.vehicle.category === 'motorcycle') {
+          motorCycle = { distM: d, speedMps: mc.curSpeedMps, pan: calcPan(mc.x, mc.z) };
+          continue;
+        }
         if (d < bestCarDist) {
           bestCarDist = d;
           bestCarX = mc.x;
@@ -6548,6 +6555,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         horseStartleIntensity: latestHorseStartle,
         otherCarProximity,
         otherCarPan: calcPan(bestCarX, bestCarZ),
+        motorCycle,
         harbourProximity,
         harbourPan: calcPan(120, pz),
         dogBarkIntensity: latestDogBarkIntensity,

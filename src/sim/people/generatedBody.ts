@@ -55,7 +55,7 @@ export function generatedFor(d: Dress): GeneratedBodyId | null {
 }
 
 /**
- * The man who sits (tools/assets/seatedBodies/, C-203): one body, a head on its neck. Unlike the street bodies he is asked for by a row of
+ * The man who sits (tools/assets/seatedBodies/, C-206): one body, a head on its neck. Unlike the street bodies he is asked for by a row of
  * RIDERS (riding.ts) and not found by his dress. His hands were made closed.
  */
 export const SEATED_MODEL = 'seated-man-1914' satisfies ModelId;
