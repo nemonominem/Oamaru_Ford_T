@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp, Map as MapIcon, Maximize2, X } from 'lucide-react';
+import { CAPE_FOOT, HARBOUR_WORKS } from '../sim/harbour1914';
 import { OAMARU_HISTORICAL_BUILDINGS } from '../sim/historicalBuildings';
 import { WaitingMapPoint } from '../sim/passengers';
 import { CIRCUIT_CHECKPOINTS, CIRCUIT_LOOP_POINTS, SIDE_STREET_BLOCKADES } from '../sim/terrain';
@@ -88,6 +89,23 @@ export const CircuitMapSvg: React.FC<
     >
       {/* Oamaru Harbour Water (East of x=107) */}
       <rect x={toMapX(107)} y={-400} width={500} height={900} fill="#1f3a48" />
+
+      {/* Harbour works (C-187), from the table that draws them */}
+      <polygon
+        points={[...CAPE_FOOT.sections.map((s) => [s[0], s[1]]), ...[...CAPE_FOOT.sections].reverse().map((s) => [s[0], s[4]])]
+          .map(([x, z]) => `${toMapX(x)},${toMapY(z)}`)
+          .join(' ')}
+        fill="#4f5a45"
+      />
+      {HARBOUR_WORKS.map((w) => (
+        <polyline
+          key={w.id}
+          points={w.line.map(([x, z]) => `${toMapX(x)},${toMapY(z)}`).join(' ')}
+          fill="none"
+          stroke="#8f9089"
+          strokeWidth={w.topWidthM * scalePx}
+        />
+      ))}
 
       {/* Sumpter Wharf Deck */}
       <rect

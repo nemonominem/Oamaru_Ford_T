@@ -73,6 +73,7 @@ import { USES, layoutHut, layoutOpenings, wallBills } from './openings';
 import { FLOOR_H, TOWN_BUILDINGS, bayCount, commercialGround, cornerReturn, isWorkingGrade as workingGrade, type BuildingSpec } from './townBuildings';
 import type { Block } from './render/behindBuildings';
 import type { Chimney } from './render/chimneySmoke';
+import { buildHarbourWorks } from './harbourModel';
 import { DRAW_RULES, tileGround, tileInstances } from './render/drawBudget';
 import { buildVegetation, type Vegetation } from './render/vegetationMesh';
 import type { VerandahRoof } from './vegetation';
@@ -1657,35 +1658,10 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     walkableMeshes.push(seawall);
   });
 
-  // Oamaru Breakwater Stone Mole jutting eastward from South Quay to shelter the harbour basin
-  const breakwaterGroup = new THREE.Group();
-  breakwaterGroup.position.set(155.5, -0.35, 91);
-  breakwaterGroup.rotation.y = Math.atan2(101, -70);
-  const moleBase = new THREE.Mesh(track(new THREE.BoxGeometry(9.6, 3.6, 124)), rusticatedMat);
-  moleBase.receiveShadow = true;
-  moleBase.castShadow = true;
-  const moleDeck = new THREE.Mesh(track(new THREE.BoxGeometry(8.2, 0.4, 124)), trimStoneMat);
-  moleDeck.position.y = 1.9;
-  const moleParapet = new THREE.Mesh(track(new THREE.BoxGeometry(1.1, 0.9, 124)), limestoneMat);
-  moleParapet.position.set(-3.4, 2.4, 0);
-  const moleTip = new THREE.Mesh(track(new THREE.CylinderGeometry(5.4, 6.2, 4.2, 12)), rusticatedMat);
-  moleTip.position.set(0, 0.1, 62);
-  const moleBeaconPost = new THREE.Mesh(track(new THREE.CylinderGeometry(0.18, 0.25, 4.6, 8)), trimStoneMat);
-  moleBeaconPost.position.set(0, 4.4, 62);
-  const moleBeaconMat = track(
-    new THREE.MeshStandardMaterial({ color: 0xffd28a, emissive: 0xff9a2e, emissiveIntensity: 0.4, roughness: 0.25 })
-  );
-  const moleBeaconLight = new THREE.Mesh(track(new THREE.SphereGeometry(0.42, 10, 8)), moleBeaconMat);
-  moleBeaconLight.position.set(0, 6.8, 62);
-  breakwaterGroup.add(moleBase, moleDeck, moleParapet, moleTip, moleBeaconPost, moleBeaconLight);
-  const bollardGeo = track(new THREE.CylinderGeometry(0.24, 0.3, 0.75, 8));
+  // C-187: breakwater, light tower and the foot of the cape, from the table in harbour1914.ts.
+  const harbourWorks = buildHarbourWorks(textures.wornEarth, track);
+  group.add(harbourWorks.group);
   const bollardMat = track(new THREE.MeshStandardMaterial({ color: 0x222426, roughness: 0.6, metalness: 0.65 }));
-  for (let bz = -48; bz <= 48; bz += 18) {
-    const bol = new THREE.Mesh(bollardGeo, bollardMat);
-    bol.position.set(2.8, 2.35, bz);
-    breakwaterGroup.add(bol);
-  }
-  group.add(breakwaterGroup);
 
   const wharfMat = track(
     new THREE.MeshStandardMaterial({
@@ -4258,7 +4234,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
         lamp.glass.emissiveIntensity = lit ? lampGlow * ROAD_REPAIR.glass.lit : 0;
         for (const o of lamp.light) o.visible = lit;
       }
-      moleBeaconMat.emissiveIntensity = 0.35 + gasFactor * 2.4;
+      harbourWorks.lightMaterial.emissiveIntensity = 0.35 + gasFactor * 2.4;
 
       for (let i = 0; i < cornerLanternGlowMats.length; i++) {
         cornerLanternGlowMats[i].emissiveIntensity = (0.32 + gasFactor * 2.0) * gasFlicker;

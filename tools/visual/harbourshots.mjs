@@ -1,0 +1,63 @@
+// C-187: the harbour from fixed places, and what each picture costs. Works on any build, so the same places give the
+// "before" and the "after". BASE_URL, HARBOUR_OUT, HARBOUR_ONLY=name,name. Views named after the Burton Brothers photographs they answer.
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { chromium } from 'playwright';
+
+const BASE_URL = process.env.BASE_URL ?? 'http://localhost:4173';
+const OUT = process.env.HARBOUR_OUT ?? 'harbour-output';
+const ONLY = process.env.HARBOUR_ONLY?.split(',');
+mkdirSync(OUT, { recursive: true });
+/** `from` and `to` are x, height above the ground (over the sea: above its bed), z. */
+const VIEWS = {
+  'foreshore-102695': { from: [101, 9, 62], to: [205, 0, -40], fov: 48 },
+  'beach-102941': { from: [101, 7, -166], to: [215, -2, -30], fov: 48 },
+  'harbour-street': { from: [10, 1.9, 1], to: [110, 2, 0], fov: 50 },
+  'street-foot': { from: [92, 1.9, 1], to: [200, 1.5, 40], fov: 50 },
+  'quay-south': { from: [97, 1.9, -60], to: [180, 2, 40], fov: 50 },
+  'wharf-end': { from: [165, 2, 5], to: [240, 1.5, -20], fov: 50 },
+  'wharf-to-cape': { from: [150, 2, 6], to: [190, 2, 90], fov: 55 },
+  'cape-road': { from: [97, 1.9, 118], to: [240, -1, 20], fov: 50 },
+  'above': { from: [60, 60, 190], to: [170, 0, -10], fov: 55 },
+  'harbour-night': { from: [98, 1.9, -90], to: [240, 4, -110], fov: 40, hour: 21 },
+  'light-tower': { from: [225, 4.5, -98], to: [240, 5, -114], fov: 50 },
+};
+
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH || undefined,
+  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+});
+const page = await browser.newPage({ viewport: { width: 960, height: 600 } });
+page.on('pageerror', (e) => console.log(`page error: ${e.message}`));
+await page.goto(`${BASE_URL}/?qa=1&render=full&clock=held`, { waitUntil: 'load' });
+await page.waitForFunction(() => window.__oamaruQa?.loadScenario, null, { timeout: 180_000 });
+const setHour = (hour) =>
+  page.evaluate(async (h) => {
+    const q = window.__oamaruQa;
+    await q.loadScenario('criterion-wall');
+    const st = JSON.parse(JSON.stringify(q.captureState()));
+    Object.assign(st.car, { x: 88, z: -2.5, yaw: Math.PI / 2, speedMps: 0, gear: 'N', handbrakePos: 1, ignitionOn: true, engineRunning: true, rpm: 520 });
+    Object.assign(st.date, { dayOfYear: 45 });
+    Object.assign(st.light, { timePreset: 'day', timeHour: h });
+    Object.assign(st.weather, { weather: 'sunny', autoWeather: false });
+    st.mode = { ...st.mode, trialMode: 'pre-race', startShieldOpen: false, hasStartedOnce: true, racePhase: 'idle' };
+    await q.loadScenario(st);
+    for (let quiet = 0; quiet < 8; quiet++) {
+      if (q.stillLoading()) quiet = -1;
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    await q.contactEngine();
+    q.stepSim(120, 1 / 60);
+  }, hour);
+let hourNow;
+for (const [name, view] of Object.entries(VIEWS)) {
+  if (ONLY && !ONLY.includes(name)) continue;
+  if (hourNow !== (view.hour ?? 14)) await setHour((hourNow = view.hour ?? 14));
+  const r = await page.evaluate(({ from, to, fov }) => {
+    const yaw = Math.atan2(to[0] - from[0], to[2] - from[2]);
+    const pitch = Math.atan2(to[1] - from[1], Math.hypot(to[0] - from[0], to[2] - from[2]));
+    return window.__oamaruQa.pictureFrom({ x: from[0], z: from[2], height: from[1], yaw, pitch, fov });
+  }, view);
+  writeFileSync(`${OUT}/${name}.jpg`, Buffer.from(r.picture.split(',')[1], 'base64'));
+  console.log(`${name}: ${r.calls} calls, ${r.triangles} triangles`);
+}
+await browser.close();

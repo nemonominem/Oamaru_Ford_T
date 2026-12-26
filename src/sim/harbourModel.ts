@@ -1,0 +1,271 @@
+import * as THREE from 'three';
+import { BREAKWATER_LIGHT, CAPE_FOOT, harbourWork } from './harbour1914';
+import { HARBOUR_WATER_SURFACE_Y } from './terrain';
+
+/**
+ * C-187: draws the harbour works of harbour1914.ts. Nobody can walk or drive on them, so there are no colliders.
+ * Every part is one skin in one mesh per material: all stone, concrete and iron share one material, with their colours on
+ * the corners and one grain picture over them. Colour carries what the sea does: weed and wet below, pale and dry on top.
+ */
+const SEA = HARBOUR_WATER_SURFACE_Y;
+/** The skins go down this far, under the lowest trough of the swell. */
+const FOOT_Y = SEA - 1.1;
+/** One repeat of the grain picture, metres. */
+const GRAIN_M = 5;
+
+/** The mean colour of the grain picture (textures.ts, wornEarth). Paints are divided by it, so each comes out as written here. */
+const GRAIN_MEAN = new THREE.Color(0xb3a48c);
+
+const PAINT = {
+  concreteTop: 0xa9a69c,
+  concreteSide: 0x8b8a83,
+  concreteWet: 0x55574f,
+  weed: 0x3a4030,
+  rail: 0x4a4038,
+  gravel: 0xa39a86,
+  boulder: 0x7d776b,
+  rock: 0x7a7261,
+  tussock: 0x8f8a5c,
+  lattice: 0xcfcdc4,
+  iron: 0x3b3d3f,
+} as const;
+type Paint = keyof typeof PAINT;
+
+/** A fixed value from 0 to 1 for a place: the same stone has the same shade in every run. */
+function chance(a: number, b: number): number {
+  const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+  return s - Math.floor(s);
+}
+
+/** Collects flat faces. Corners are not shared, so every face keeps its own shade, as cast blocks and broken stone have. */
+class Skin {
+  private readonly position: number[] = [];
+  private readonly normal: number[] = [];
+  private readonly uv: number[] = [];
+  private readonly color: number[] = [];
+  private readonly paints = Object.fromEntries(Object.entries(PAINT).map(([k, hex]) => {
+    const c = new THREE.Color(hex);
+    return [k, c.setRGB(c.r / GRAIN_MEAN.r, c.g / GRAIN_MEAN.g, c.b / GRAIN_MEAN.b)];
+  })) as Record<Paint, THREE.Color>;
+
+  /** A face with corners a, b, c, d, anticlockwise seen from outside. `shade` lightens or darkens its paint. */
+  quad(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, paint: Paint, shade = 1, round?: readonly THREE.Vector3[]): void {
+    this.tri(a, b, c, paint, shade, round && [round[0], round[1], round[2]]);
+    this.tri(a, c, d, paint, shade, round && [round[0], round[2], round[3]]);
+  }
+
+  /** `round`: the normals of the corners, for ground that is to look rounded and not broken. */
+  tri(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, paint: Paint, shade = 1, round?: readonly THREE.Vector3[]): void {
+    const n = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a));
+    if (n.lengthSq() < 1e-10) return;
+    n.normalize();
+    const col = this.paints[paint];
+    [a, b, c].forEach((p, i) => {
+      const at = round?.[i] ?? n;
+      this.position.push(p.x, p.y, p.z);
+      this.normal.push(at.x, at.y, at.z);
+      // The grain lies along the face it is on: from above on what lies flat, along the wall on what stands.
+      const flat = Math.abs(n.y) > 0.6;
+      const along = Math.abs(n.x) > Math.abs(n.z) ? p.z : p.x;
+      this.uv.push((flat ? p.x : along) / GRAIN_M, (flat ? p.z : p.y) / GRAIN_M);
+      this.color.push(col.r * shade, col.g * shade, col.b * shade);
+    });
+  }
+
+  /** A straight bar of square section between two points, without its ends. */
+  bar(from: THREE.Vector3, to: THREE.Vector3, thickM: number, paint: Paint): void {
+    const dir = new THREE.Vector3().subVectors(to, from).normalize();
+    const side = new THREE.Vector3(0, 1, 0).cross(dir);
+    if (side.lengthSq() < 1e-6) side.set(1, 0, 0);
+    side.normalize().multiplyScalar(thickM / 2);
+    const up = new THREE.Vector3().crossVectors(dir, side).normalize().multiplyScalar(thickM / 2);
+    const ring = (p: THREE.Vector3) => [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([s, u]) => p.clone().addScaledVector(side, s).addScaledVector(up, u));
+    const [f, t] = [ring(from), ring(to)];
+    for (let i = 0; i < 4; i++) {
+      const j = (i + 1) % 4;
+      this.quad(f[i], f[j], t[j], t[i], paint);
+    }
+  }
+
+  build(): THREE.BufferGeometry {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(this.position, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(this.normal, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(this.color, 3));
+    return geo;
+  }
+}
+
+/** Two rails along a line, at the line's own height. The gauge is the railway's. */
+function rails(skin: Skin, at: (alongM: number) => THREE.Vector3, side: THREE.Vector3, fromM: number, toM: number): void {
+  const HALF_GAUGE = 0.5335;
+  for (const s of [-1, 1]) {
+    const move = side.clone().multiplyScalar(s * HALF_GAUGE);
+    skin.bar(at(fromM).add(move).setY(at(fromM).y + 0.05), at(toM).add(move).setY(at(toM).y + 0.05), 0.1, 'rail');
+  }
+}
+
+/** The breakwater: concrete cast in lengths, dark and weedy at the water, with one track on its flat top. */
+function breakwater(skin: Skin): void {
+  const work = harbourWork('breakwater');
+  const [root, end] = work.line.map(([x, z]) => new THREE.Vector3(x, 0, z));
+  const length = root.distanceTo(end);
+  const along = new THREE.Vector3().subVectors(end, root).normalize();
+  const right = new THREE.Vector3(-along.z, 0, along.x);
+  const half = work.topWidthM / 2;
+  const CAST_M = 5;
+  const casts = Math.round(length / CAST_M);
+  /** Heights of the bands on the sides, and what each band looks like. */
+  const levels = [work.topY, work.topY - 0.75, SEA + 0.75, SEA + 0.2, FOOT_Y];
+  const bands: Paint[] = ['concreteSide', 'concreteSide', 'concreteWet', 'weed'];
+  const point = (m: number, side: number, y: number) =>
+    root.clone().addScaledVector(along, m).addScaledVector(right, side * (half + (work.topY - y) * work.batter)).setY(y);
+
+  for (let i = 0; i < casts; i++) {
+    const [m0, m1] = [(i * length) / casts, ((i + 1) * length) / casts];
+    skin.quad(point(m0, -1, work.topY), point(m0, 1, work.topY), point(m1, 1, work.topY), point(m1, -1, work.topY), 'concreteTop', 0.93 + 0.12 * chance(i, 1));
+    for (const side of [-1, 1]) {
+      bands.forEach((paint, k) => {
+        const shade = 0.88 + 0.2 * chance(i, k * 3 + side);
+        const [a, b, c, d] = [point(m0, side, levels[k]), point(m0, side, levels[k + 1]), point(m1, side, levels[k + 1]), point(m1, side, levels[k])];
+        if (side > 0) skin.quad(a, b, c, d, paint, shade);
+        else skin.quad(d, c, b, a, paint, shade);
+      });
+    }
+  }
+  bands.forEach((paint, k) => {
+    skin.quad(point(length, 1, levels[k]), point(length, 1, levels[k + 1]), point(length, -1, levels[k + 1]), point(length, -1, levels[k]), paint);
+  });
+  rails(skin, (m) => root.clone().addScaledVector(along, m).addScaledVector(right, -0.9).setY(work.topY), right, 0, length - 12);
+}
+
+/** The lattice light tower: four legs that lean in, a ring and crossed braces on every tier, a gallery and the lantern's iron. */
+function lightTower(skin: Skin): THREE.Vector3 {
+  const work = harbourWork('breakwater');
+  const L = BREAKWATER_LIGHT;
+  const [root, end] = work.line.map(([x, z]) => new THREE.Vector3(x, 0, z));
+  const foot = end.clone().addScaledVector(new THREE.Vector3().subVectors(root, end).normalize(), L.insetM).setY(work.topY);
+  const LANTERN_M = 1.3;
+  const legsM = L.heightM - LANTERN_M;
+  const corner = (tier: number, i: number) => {
+    const t = tier / L.tiers;
+    const half = THREE.MathUtils.lerp(L.footM, L.headM, t) / 2;
+    const [sx, sz] = [[1, 1], [-1, 1], [-1, -1], [1, -1]][i % 4];
+    return foot.clone().add(new THREE.Vector3(sx * half, t * legsM, sz * half));
+  };
+  for (let i = 0; i < 4; i++) {
+    skin.bar(corner(0, i), corner(L.tiers, i), 0.13, 'lattice');
+    for (let t = 0; t < L.tiers; t++) {
+      skin.bar(corner(t + 1, i), corner(t + 1, i + 1), 0.08, 'lattice');
+      skin.bar(corner(t, i), corner(t + 1, i + 1), 0.06, 'lattice');
+      skin.bar(corner(t, i + 1), corner(t + 1, i), 0.06, 'lattice');
+    }
+  }
+  const top = foot.clone().setY(foot.y + legsM);
+  const disc = (y: number, r: number, to: number, toR: number, paint: Paint) => {
+    const N = 8;
+    const p = (i: number, h: number, rad: number) => new THREE.Vector3(top.x + Math.cos((i / N) * Math.PI * 2) * rad, top.y + h, top.z + Math.sin((i / N) * Math.PI * 2) * rad);
+    for (let i = 0; i < N; i++) skin.quad(p(i, y, r), p(i, to, toR), p(i + 1, to, toR), p(i + 1, y, r), paint);
+  };
+  disc(0, 0, 0, 0.85, 'iron');
+  disc(0, 0.85, 0.1, 0.85, 'iron');
+  disc(0.1, 0.85, 0.1, 0, 'iron');
+  disc(0.1, 0.3, 0.4, 0.3, 'iron');
+  disc(0.95, 0.42, LANTERN_M, 0, 'iron');
+  return top.setY(top.y + 0.68);
+}
+
+/** The foot of the cape: gravel quay with a track on its north side, broken rock to the water, tussock on the back of it. */
+function capeFoot(skin: Skin): void {
+  const S = CAPE_FOOT.sections;
+  const STEP_M = 2.6;
+  const [x0, x1] = [S[0][0], S[S.length - 1][0]];
+  const cols = Math.round((x1 - x0) / STEP_M);
+  const section = (x: number) => {
+    let i = 1;
+    while (i < S.length - 1 && x > S[i][0]) i++;
+    const t = THREE.MathUtils.clamp((x - S[i - 1][0]) / (S[i][0] - S[i - 1][0]), 0, 1);
+    return S[i].map((v, k) => THREE.MathUtils.lerp(S[i - 1][k], v, t));
+  };
+  const Q = CAPE_FOOT.quayY;
+  /** From north to south: under water, water's edge, quay's edge, quay's back, up the slope, crest, down again, under water. */
+  const rowPaint: Paint[] = ['weed', 'boulder', 'gravel', 'rock', 'tussock', 'tussock', 'tussock', 'rock', 'weed'];
+  const column = (c: number): THREE.Vector3[] => {
+    const x = x0 + ((x1 - x0) * c) / cols;
+    const [, north, back, crest, south, crestY] = section(x);
+    const rough = (k: number, by: number) => (chance(c, k) - 0.5) * 2 * by;
+    const p = (z: number, y: number) => new THREE.Vector3(x, y, z);
+    return [
+      p(north - 3.2, FOOT_Y),
+      p(north - 1.7 + rough(1, 0.6), SEA + 0.35 + rough(2, 0.25)),
+      p(north + rough(3, 0.3), Q),
+      p(back, Q),
+      p(back + 2.5 + rough(4, 0.8), THREE.MathUtils.lerp(Q, crestY, 0.42) + rough(5, 0.35)),
+      p((back + crest) / 2 + rough(6, 1), THREE.MathUtils.lerp(Q, crestY, 0.78) + rough(7, 0.3)),
+      p(crest + rough(8, 1.2), crestY + rough(9, 0.35)),
+      p((crest + south) / 2 + rough(10, 1), crestY * 0.62 + rough(11, 0.5)),
+      p(south - 2 + rough(12, 1), SEA + 0.6 + rough(13, 0.4)),
+      p(south + 1, FOOT_Y),
+    ];
+  };
+  const grid = Array.from({ length: cols + 1 }, (_, c) => column(c));
+  const roundAt = (c: number, k: number) => {
+    const alongX = new THREE.Vector3().subVectors(grid[Math.min(c + 1, cols)][k], grid[Math.max(c - 1, 0)][k]);
+    const alongZ = new THREE.Vector3().subVectors(grid[c][k + 1], grid[c][k - 1]);
+    return alongZ.cross(alongX).normalize();
+  };
+  for (let c = 1; c <= cols; c++) {
+    const [w, e] = [grid[c - 1], grid[c]];
+    for (let k = 0; k < w.length - 1; k++) {
+      const grown = rowPaint[k] === 'tussock';
+      const round = grown ? [roundAt(c - 1, k), roundAt(c - 1, k + 1), roundAt(c, k + 1), roundAt(c, k)] : undefined;
+      // Broken stone differs from face to face; the grass over it hardly does.
+      skin.quad(w[k], w[k + 1], e[k + 1], e[k], rowPaint[k], grown ? 0.97 + 0.06 * chance(c, k + 20) : 0.8 + 0.36 * chance(c, k + 20), round);
+    }
+  }
+  const west = grid[cols];
+  // The outer end, closed towards the sea.
+  const hub = new THREE.Vector3(x1 + 3, FOOT_Y, (S[S.length - 1][1] + S[S.length - 1][4]) / 2);
+  for (let k = 0; k < west.length - 1; k++) skin.tri(west[k], west[k + 1], hub, k < 1 || k > 7 ? 'weed' : 'rock', 0.9);
+  const side = new THREE.Vector3(0, 0, 1);
+  for (let i = 1; i < S.length; i++) {
+    const track = (j: number) => new THREE.Vector3(S[j][0], Q, S[j][1] + 5);
+    const [a, b] = [track(i - 1), track(i)];
+    rails(skin, (m) => a.clone().lerp(b, m / a.distanceTo(b)), side, 0, a.distanceTo(b));
+  }
+}
+
+export interface HarbourWorks {
+  group: THREE.Group;
+  /** The light of the breakwater; the world turns it up at night with the street lamps. */
+  lightMaterial: THREE.MeshStandardMaterial;
+}
+
+export function buildHarbourWorks(grain: THREE.Texture, track: <T extends { dispose: () => void }>(item: T) => T): HarbourWorks {
+  const group = new THREE.Group();
+  group.name = 'harbour-works';
+  const material = track(new THREE.MeshStandardMaterial({ map: grain, vertexColors: true, roughness: 0.95 }));
+  material.name = 'harbour-works';
+  const add = (name: string, draw: (skin: Skin) => void) => {
+    const skin = new Skin();
+    draw(skin);
+    const mesh = new THREE.Mesh(track(skin.build()), material);
+    mesh.name = name;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  };
+  let lamp = new THREE.Vector3();
+  add('breakwater', (skin) => {
+    breakwater(skin);
+    lamp = lightTower(skin);
+  });
+  add('cape-foot', capeFoot);
+
+  const lightMaterial = track(new THREE.MeshStandardMaterial({ color: 0xffd28a, emissive: 0xff9a2e, emissiveIntensity: 0.4, roughness: 0.25 }));
+  const light = new THREE.Mesh(track(new THREE.SphereGeometry(0.3, 10, 8)), lightMaterial);
+  light.name = 'breakwater-light';
+  light.position.copy(lamp);
+  group.add(light);
+  return { group, lightMaterial };
+}
