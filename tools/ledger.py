@@ -4,12 +4,13 @@
 Two pull requests that add a row at the same place in one of these files always conflict; two new files never do.
 
   python3 tools/ledger.py          # check that every waiting entry fits; changes nothing
-  python3 tools/ledger.py fold     # move them into the three files and delete them
+  python3 tools/ledger.py fold     # move them into the three files, delete them, rebuild the history index
 
-On main, .github/workflows/ledgers.yml folds after every merge and rebuilds the index, so the three files stay complete.
+Folding is done on an up-to-date main, in a commit of its own, by the daily pass that commits there or by whoever merges last;
+never in a pull request with other work.
 An entry that does not fit stays where it is and makes the run fail; the others go in.
 """
-import re, sys
+import re, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -116,7 +117,8 @@ def main():
             (ROOT / ledger).write_text(text, encoding="utf-8")
         for path in done:
             path.unlink()
-    print(f"{len(done)} entries {'moved in' if sys.argv[1:] else 'fit'}")
+        subprocess.run([sys.executable, ROOT / "tools" / "build_history_sources.py"], check=True)
+    print(f"{len(done)} entries {'moved in' if sys.argv[1:] else 'fit'}", flush=True)
     if faults:
         sys.exit("\n".join(faults))
 

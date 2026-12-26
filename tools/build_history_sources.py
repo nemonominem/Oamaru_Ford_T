@@ -16,8 +16,8 @@ Pipeline (one direction only):
                         and topic, its status, and the applications (A-NNN)
                         that use it or keep it for later
 
-main writes both files after every merge (.github/workflows/ledgers.yml); a pull request never does,
-because two that did would conflict. Rows that still wait in entries/ (tools/ledger.py) are read with the rest.
+`python3 tools/ledger.py fold` writes both files on main; a pull request never does, because two that did
+would conflict. Rows that still wait in entries/ (tools/ledger.py) are read with the rest.
   python3 tools/build_history_sources.py          # writes both files
   python3 tools/build_history_sources.py --check  # writes nothing, only looks for faults
 
