@@ -1850,6 +1850,35 @@
         }
       }
     },
+    "seated-man-1914": {
+      "id": "seated-man-1914",
+      "spec": "tools/assets/specs/seated-man-1914.json",
+      "output": "public/models/seated-man-1914.glb",
+      "triangles": 8887,
+      "bytes": 97756,
+      "sha256": "d7f9d7c1295d9d4a3e8a035d6f6da84db7fa8a0cc87eb4081bcc671255662e56",
+      "boundsMin": [
+        -0.2736,
+        -0.007,
+        -0.213
+      ],
+      "boundsMax": [
+        0.2762,
+        1.7004,
+        0.2162
+      ],
+      "materials": [
+        "body"
+      ],
+      "nodes": {
+        "body": 5132,
+        "head-gentleman": 1835,
+        "head-worker": 1920
+      },
+      "builtWith": "tools/assets/seatedBodies/build.mjs",
+      "bones": 16,
+      "animations": []
+    },
     "driver-archie-1914": {
       "id": "driver-archie-1914",
       "spec": "tools/assets/specs/driver-archie-1914.json",

@@ -54,6 +54,65 @@ export function generatedFor(d: Dress): GeneratedBodyId | null {
   return ids.find((id) => Object.entries(GENERATED_BODIES[id].wears).every(([k, v]) => d[k as keyof Dress] === v)) ?? null;
 }
 
+/**
+ * The man who sits (tools/assets/seatedBodies/, C-203): one body, a head on its neck. Unlike the street bodies he is asked for by a row of
+ * RIDERS (riding.ts) and not found by his dress. His hands were made closed.
+ */
+export const SEATED_MODEL = 'seated-man-1914' satisfies ModelId;
+export const SEATED_BODY: GeneratedBody = {
+  wears: {},
+  build: 'man',
+  cloth: (d) => ({ main: d.cloth, lower: d.lower, hat: d.hatCloth }),
+};
+export interface SeatedLook {
+  head: 'gentleman' | 'worker';
+  /** The hat the head was made with (a bowler, a cap), or the one of his dress from figure.ts. */
+  hat: 'asMade' | 'dress';
+}
+/** How a hat of figure.ts sits on his heads, which were not built there. */
+export const SEATED_HAT = {
+  size: 1.17, up: -0.08, ahead: 0,
+  /** The head's own hair goes above this, m over the head joint; the hair here goes on from it. */
+  hairline: 0.045,
+  hair: [
+    { y: 0.02, z: -0.01, side: 0.086, front: 0.05, back: 0.1 },
+    { y: 0.06, z: -0.01, side: 0.088, front: 0.07, back: 0.104 },
+    { y: 0.1, z: -0.01, side: 0.07, front: 0.06, back: 0.08 },
+  ],
+} as const;
+/** Middle of a bow tie on him, m, standing at rest. */
+export const SEATED_THROAT = [0, 1.411, 0.078] as const;
+
+/** One body from several with the same bones: the seated man and his head. */
+export function joinedModel(models: readonly BodyModel[]): BodyModel {
+  const all = <T extends Float32Array | Uint16Array | Uint8Array>(of: (m: BodyModel) => T): T => {
+    const lists = models.map(of);
+    const out = new (lists[0].constructor as new (n: number) => T)(lists.reduce((n, l) => n + l.length, 0));
+    let at = 0;
+    for (const l of lists) { out.set(l, at); at += l.length; }
+    return out;
+  };
+  let first = 0;
+  const indices: number[] = [];
+  for (const m of models) { for (const i of m.indices) indices.push(i + first); first += m.parts.length; }
+  return {
+    positions: all((m) => m.positions), normals: all((m) => m.normals), colors: all((m) => m.colors), parts: all((m) => m.parts),
+    skinIndices: all((m) => m.skinIndices), skinWeights: all((m) => m.skinWeights), indices: Uint32Array.from(indices), rest: models[0].rest,
+  };
+}
+/** The model without the triangles of some parts, and without what reaches higher than `above`, m over the head joint, in rags once the hat is off. */
+export function without(m: BodyModel, parts: readonly BodyPart[], above = Infinity): BodyModel {
+  const gone = parts.map((p) => BODY_PARTS.indexOf(p));
+  const top = m.rest[BONE.head * 3 + 1] + above;
+  const high = (v: number) => m.positions[v * 3 + 1] > top;
+  const kept: number[] = [];
+  for (let t = 0; t < m.indices.length; t += 3) {
+    const c = [m.indices[t], m.indices[t + 1], m.indices[t + 2]];
+    if (!c.every((v) => gone.includes(m.parts[v])) && !c.some(high)) kept.push(...c);
+  }
+  return { ...m, indices: Uint32Array.from(kept) };
+}
+
 /** A model as its file has it: corners, bones and the part of each corner. */
 export interface BodyModel extends Omit<FigureMesh, 'indices'> {
   parts: Uint8Array;
@@ -161,13 +220,13 @@ function bendFingers(positions: Float32Array, m: BodyModel, build: BuildId, side
 }
 
 /** The model as this person: their joints, girth and colours. Corners keep their numbers, so every list of triangles still fits. */
-export function fitted(m: BodyModel, id: GeneratedBodyId, d: Dress): Omit<FigureMesh, 'indices'> {
-  const row: GeneratedBody = GENERATED_BODIES[id];
+export function fitted(m: BodyModel, id: GeneratedBodyId | typeof SEATED_MODEL, d: Dress): Omit<FigureMesh, 'indices'> {
+  const row: GeneratedBody = id === SEATED_MODEL ? SEATED_BODY : GENERATED_BODIES[id];
   const cloth = Object.entries(row.cloth(d)).map(([part, c]) => [part, rgb(CLOTH[c])]);
   const colors = inColours(m, { skin: rgb(d.skin), hair: rgb(d.hair), ...Object.fromEntries(cloth) });
   const positions = onJoints(m, row.build, d.build);
   const carries = d.prop === 'none' ? null : d.prop === 'cane' ? 1 : 0;
-  for (const side of [0, 1] as const) bendFingers(positions, m, d.build, side, side === carries ? FINGERS.closed : FINGERS.atRest);
+  if (id !== SEATED_MODEL) for (const side of [0, 1] as const) bendFingers(positions, m, d.build, side, side === carries ? FINGERS.closed : FINGERS.atRest);
   return { positions, normals: normalsOf(positions, m.indices), colors, skinIndices: m.skinIndices, skinWeights: m.skinWeights };
 }
 

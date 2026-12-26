@@ -10,6 +10,7 @@
 import { setArm, type ArmId } from './arms';
 import type { Build, Joints } from './builds';
 import { plus, turned, type V3 } from './limbs';
+import type { SeatedLook } from './generatedBody';
 import type { MannerId } from './motion';
 import type { Dress } from './outfits';
 import { POSE, type Pose } from './pose';
@@ -57,6 +58,8 @@ export interface RiderRow {
   /** He is not under way: empty hands, arms kept like this. Without it his hands are closed on the controls. */
   arms?: readonly [right: ArmId, left: ArmId];
   dress: Omit<Dress, 'prop'>;
+  /** He is drawn as the seated man (generatedBody.ts) with this head; without it he is built from his dress. */
+  body?: SeatedLook;
 }
 export const riderDress = ({ dress, arms }: RiderRow): Dress => ({ ...dress, prop: arms ? 'none' : 'reins' });
 
@@ -109,10 +112,10 @@ export const RIDERS = {
   },
   /** The man on the Triumph beside Searle's bus (H-123, H-124): hat, collar, tie and moustache from the photograph, colours guessed. Nobody knows who he was, so he has no name. */
   'triumph': {
-    posture: 'waiting', manner: 'gentleman', seed: 789, arms: ['foldedOver', 'folded'],
+    posture: 'waiting', manner: 'gentleman', seed: 789, arms: ['foldedOver', 'folded'], body: { head: 'worker', hat: 'dress' },
     dress: {
       style: 'gentleman', build: 'man', top: 'sackCoat', cloth: 'soot', lower: 'soot', legs: 'trousers', hat: 'softFelt', hatCloth: 'heather',
-      trim: 'soot', bow: true, face: 'moustache', apron: null, skin: 0xd8a886, hair: 0x3a271b,
+      trim: 'soot', bow: true, face: 'moustache', apron: null, skin: 0xd09a7e, hair: 0x3a271b,
     },
   },
 } satisfies Record<string, RiderRow>;

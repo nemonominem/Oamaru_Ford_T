@@ -34,64 +34,74 @@ export function readSource(file) {
 
 export const bodyOf = (spec) => makeBody(readSource(ROOT + spec.source.path), spec.streetBody);
 
-/** The body as a plain, unpacked GLB. */
-export function toGlb(id, body) {
-  const n = body.parts.length;
-  const colours = new Float32Array(n * 4);
-  for (let i = 0; i < n; i++) colours.set([...body.colors.subarray(i * 3, i * 3 + 3), body.parts[i] / PARTS_IN_ALPHA], i * 4);
-  const unbind = new Float32Array(BONE_COUNT * 16);
-  for (let b = 0; b < BONE_COUNT; b++) unbind.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -body.rest[b * 3], -body.rest[b * 3 + 1], -body.rest[b * 3 + 2], 1], b * 16);
-  const bounds = [Math.min, Math.max].map((f) => [0, 1, 2].map((c) => body.positions.reduce((m, v, i) => (i % 3 === c ? f(m, v) : m), body.positions[c])));
-  const rows = [
-    [Uint16Array.from(body.indices), 5123, 'SCALAR'], [body.positions, 5126, 'VEC3', { min: bounds[0], max: bounds[1] }], [body.normals, 5126, 'VEC3'],
-    [colours, 5126, 'VEC4'], [Uint8Array.from(body.skinIndices), 5121, 'VEC4'], [body.skinWeights, 5126, 'VEC4'], [unbind, 5126, 'MAT4'],
-  ];
+/** Bodies as a plain, unpacked GLB: one skinned mesh for each [name, body], all on the bones of the first. */
+export function toGlb(named, generator = 'tools/assets/streetBodies/build.mjs') {
+  const { rest } = named[0][1];
   const chunks = [], bufferViews = [], accessors = [];
   let length = 0;
-  for (const [data, componentType, type, more] of rows) {
+  const store = (data, componentType, type, more) => {
     const bytes = Buffer.from(data.buffer, data.byteOffset, data.byteLength);
     const gap = (4 - (bytes.length % 4)) % 4;
     bufferViews.push({ buffer: 0, byteOffset: length, byteLength: bytes.length });
     accessors.push({ bufferView: accessors.length, componentType, type, count: data.length / { SCALAR: 1, VEC3: 3, VEC4: 4, MAT4: 16 }[type], ...more });
     chunks.push(bytes, Buffer.alloc(gap));
     length += bytes.length + gap;
-  }
-  const FIRST_BONE = 1;
-  const nodes = [{ name: id, mesh: 0, skin: 0 }];
+    return accessors.length - 1;
+  };
+  const meshes = named.map(([name, body]) => {
+    const n = body.parts.length;
+    const colours = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) colours.set([...body.colors.subarray(i * 3, i * 3 + 3), body.parts[i] / PARTS_IN_ALPHA], i * 4);
+    const [min, max] = [Math.min, Math.max].map((f) => [0, 1, 2].map((c) => body.positions.reduce((m, v, i) => (i % 3 === c ? f(m, v) : m), body.positions[c])));
+    const indices = store(Uint16Array.from(body.indices), 5123, 'SCALAR');
+    const attributes = {
+      POSITION: store(body.positions, 5126, 'VEC3', { min, max }), NORMAL: store(body.normals, 5126, 'VEC3'), COLOR_0: store(colours, 5126, 'VEC4'),
+      JOINTS_0: store(Uint8Array.from(body.skinIndices), 5121, 'VEC4'), WEIGHTS_0: store(body.skinWeights, 5126, 'VEC4'),
+    };
+    return { name, primitives: [{ material: 0, indices, attributes }] };
+  });
+  const unbind = new Float32Array(BONE_COUNT * 16);
+  for (let b = 0; b < BONE_COUNT; b++) unbind.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -rest[b * 3], -rest[b * 3 + 1], -rest[b * 3 + 2], 1], b * 16);
+  const inverseBindMatrices = store(unbind, 5126, 'MAT4');
+  const FIRST_BONE = named.length;
+  const nodes = named.map(([name], mesh) => ({ name, mesh, skin: 0 }));
   for (let b = 0; b < BONE_COUNT; b++) {
     const p = BONE_PARENT[b];
     const children = BONE_PARENT.flatMap((q, c) => (q === b ? [c + FIRST_BONE] : []));
-    nodes.push({ name: BONE_NAMES[b], translation: [0, 1, 2].map((k) => body.rest[b * 3 + k] - (p < 0 ? 0 : body.rest[p * 3 + k])), ...(children.length ? { children } : {}) });
+    nodes.push({ name: BONE_NAMES[b], translation: [0, 1, 2].map((k) => rest[b * 3 + k] - (p < 0 ? 0 : rest[p * 3 + k])), ...(children.length ? { children } : {}) });
   }
   return writeGlb({
-    asset: { version: '2.0', generator: 'tools/assets/streetBodies/build.mjs' },
-    scene: 0, scenes: [{ nodes: [0, FIRST_BONE] }], nodes,
-    skins: [{ joints: BONE_NAMES.map((_, b) => b + FIRST_BONE), skeleton: FIRST_BONE, inverseBindMatrices: 6 }],
+    asset: { version: '2.0', generator },
+    scene: 0, scenes: [{ nodes: [...named.keys(), FIRST_BONE] }], nodes,
+    skins: [{ joints: BONE_NAMES.map((_, b) => b + FIRST_BONE), skeleton: FIRST_BONE, inverseBindMatrices }],
     materials: [{ name: 'body', pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 0.88 } }],
-    meshes: [{ name: id, primitives: [{ material: 0, indices: 0, attributes: { POSITION: 1, NORMAL: 2, COLOR_0: 3, JOINTS_0: 4, WEIGHTS_0: 5 } }] }],
-    accessors, bufferViews, buffers: [{ byteLength: length }],
+    meshes, accessors, bufferViews, buffers: [{ byteLength: length }],
   }, Buffer.concat(chunks));
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+/** Builds every spec of `builder` (or those asked for on the command line) and writes files and manifest. `make` gives [name, body] for each mesh. */
+export async function buildAll(builder, builtWith, make) {
   const wanted = process.argv.slice(2);
   const file = `${ROOT}tools/assets/manifest.json`;
   let manifest = readFileSync(file, 'utf8');
   for (const name of readdirSync(`${ROOT}tools/assets/specs`).sort()) {
     const spec = JSON.parse(readFileSync(`${ROOT}tools/assets/specs/${name}`, 'utf8'));
-    if (spec.builder !== 'street_body' || (wanted.length && !wanted.includes(spec.id))) continue;
-    if (sha256(readFileSync(ROOT + spec.source.path)) !== spec.source.sha256) throw new Error(`${spec.id}: source.glb is not the one the spec names`);
-    const plain = toGlb(spec.id, bodyOf(spec));
+    if (spec.builder !== builder || (wanted.length && !wanted.includes(spec.id))) continue;
+    for (const { path, sha256: sum } of [spec.source].flat()) if (sha256(readFileSync(ROOT + path)) !== sum) throw new Error(`${spec.id}: ${path} is not the file the spec names`);
+    const plain = toGlb(await make(spec), builtWith);
     const { gltf } = readGlb(plain);
     const packed = await packGlb(plain);
-    const triangles = gltf.accessors[0].count / 3;
+    const primitives = gltf.meshes.map((m) => m.primitives[0]);
+    const nodes = Object.fromEntries(gltf.meshes.map((m, i) => [m.name, gltf.accessors[primitives[i].indices].count / 3]));
+    const triangles = Object.values(nodes).reduce((a, b) => a + b, 0);
     if (triangles > spec.budget.maxTriangles || packed.length > spec.budget.maxBytes) throw new Error(`${spec.id}: ${triangles} triangles, ${packed.length} bytes, over its budget`);
     writeFileSync(ROOT + spec.output, packed);
     const round = (v) => Math.round(v * 1e4) / 1e4 + 0;
+    const bound = (f, k) => [0, 1, 2].map((c) => round(f(...primitives.map((p) => gltf.accessors[p.attributes.POSITION][k][c]))));
     const entry = {
       id: spec.id, spec: `tools/assets/specs/${name}`, output: spec.output, triangles, bytes: packed.length, sha256: sha256(packed),
-      boundsMin: gltf.accessors[1].min.map(round), boundsMax: gltf.accessors[1].max.map(round),
-      materials: ['body'], nodes: { [spec.id]: triangles }, builtWith: 'tools/assets/streetBodies/build.mjs', bones: BONE_COUNT, animations: [],
+      boundsMin: bound(Math.min, 'min'), boundsMax: bound(Math.max, 'max'),
+      materials: ['body'], nodes, builtWith, bones: BONE_COUNT, animations: [],
     };
     // As text: build.py writes this file too and spells its numbers its own way.
     const row = JSON.stringify(entry, null, 2).replace(/\n/g, '\n    ');
@@ -101,4 +111,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.log(`${spec.id}: ${triangles} triangles, ${packed.length} bytes`);
   }
   writeFileSync(file, manifest);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await buildAll('street_body', 'tools/assets/streetBodies/build.mjs', (spec) => [[spec.id, bodyOf(spec)]]);
 }
