@@ -1,16 +1,14 @@
 import * as THREE from 'three';
 import { STEERING_MOUNT, STEERING_WHEEL, buildSteeringWheel, columnAxis, wheelCentre } from './steeringWheel';
 import { KiwiDriverRig, createCharacterPool } from './characterModels';
-import { loadModel, type LoadedModel } from './assetModels';
+import { loadModel, standInFor, type LoadedModel } from './assetModels';
 import { LESSON_SEAT, seatPerson } from './carSeats';
-import { playerOnFoot } from './seatSwap';
+import { arthurSteppingOut, playerOnFoot } from './seatSwap';
 import type { PersonFigure } from './roster';
 import { adoptSkinnedDriver, splitHead } from './driverRig';
 import { settleShape } from './seatedShape';
 import { attachSkinnedFigure, type SkinnedFigure } from './skinnedFigure';
-import { DRAW_RULES } from './render/drawBudget';
 import { createRiderTiers, type RiderTiers } from './render/riderTiers';
-import { simplifyShadows } from './render/shadowShape';
 import { buildTouringFittings, type LampState } from './modelTFittings';
 import { PANELS, PANEL_PAINT, buildTouringPanels, radiatorShellShape } from './modelTPanels';
 
@@ -965,14 +963,14 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
       steeringWheel,
       who === 'player' && activeOccupantMode === 'player-driver' && activeFirstPerson
     );
-    if (who === 'player') riders.add(driver.figure);
-    else simplifyShadows(driver.figure, DRAW_RULES.carShadowErrorM);
+    riders.add(driver.figure);
     return driver;
   };
   let wanted: PersonFigure | null = null;
   const setPlayer = (person: PersonFigure) => {
     if (person === wanted) return;
     wanted = person;
+    if (!driverRig.skinned) standInFor(person.model, driverRig.root, playerPassengerRig.group, handoverPlayerRig.group);
     loadModel(person.model).then(
       (m) => {
         if (person !== wanted) return; // somebody else was chosen meanwhile
@@ -990,7 +988,16 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
     figure.traverse((o) => (o as THREE.SkinnedMesh).isSkinnedMesh && (o as THREE.SkinnedMesh).skeleton.dispose());
     figure.removeFromParent();
   };
-  loadModel('driver-mechanic-1914').then((m) => adoptDriverModel('arthur', m), () => undefined);
+  let arthurOnFoot: SkinnedFigure | null = null;
+  standInFor('driver-arthur-1914', arthurDriverRig.root, handoverArthurRig.group);
+  loadModel('driver-arthur-1914').then(
+    (m) => {
+      adoptDriverModel('arthur', m);
+      arthurOnFoot = attachSkinnedFigure(handoverArthurRig, m, 'walk', { offset: new THREE.Vector3(), scale: 1, layer: ['head'] });
+      riders.add(arthurOnFoot.root, true);
+    },
+    () => undefined
+  );
 
   // The player is the same person behind Arthur on his tour and walking round to the wheel after it.
   let playerPassenger: { figure: SkinnedFigure; setHeadHidden: (hidden: boolean) => void } | null = null;
@@ -1011,6 +1018,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   };
   let occupantsAt = 0;
   let swapWalkedM = 0;
+  let arthurWalkedM = 0;
 
   const setOccupantMode = (
     mode: 'player-driver' | 'arthur-driver' | 'handover',
@@ -1072,16 +1080,20 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
       const t = THREE.MathUtils.clamp(handoverT, 0, 1);
       const stepStride = Math.sin(t * Math.PI * 6) * 0.55;
 
-      // Arthur steps out right (-X) onto the kerb and turns to wave
-      const arthurX = THREE.MathUtils.lerp(-0.92, -2.15, Math.min(1, t * 1.25));
-      const arthurZ = THREE.MathUtils.lerp(-0.35, 0.35, Math.min(1, t * 1.25));
-      handoverArthurRig.group.position.set(arthurX, 0.04, arthurZ);
-      handoverArthurRig.group.rotation.y = t < 0.72 ? -Math.PI * 0.45 : Math.PI * 0.55;
-      const aWalk = t < 0.75 ? stepStride : 0;
+      // Arthur steps out right (-X) onto the kerb, then turns to the car and waves.
+      const arthur = arthurSteppingOut(t);
+      handoverArthurRig.group.position.set(arthur.x, 0.04, arthur.z);
+      handoverArthurRig.group.rotation.y = arthur.yaw;
+      const aWalk = arthur.arrived ? 0 : stepStride;
       handoverArthurRig.leftLeg.rotation.x = aWalk;
       handoverArthurRig.rightLeg.rotation.x = -aWalk;
-      handoverArthurRig.rightArm.rotation.x = t >= 0.72 ? -2.3 + Math.sin(elapsed * 7) * 0.25 : -aWalk * 0.6;
+      handoverArthurRig.rightArm.rotation.x = arthur.arrived ? -2.3 + Math.sin(elapsed * 7) * 0.25 : -aWalk * 0.6;
       handoverArthurRig.leftArm.rotation.x = aWalk * 0.6;
+      const arthurStepM = arthur.walkedM - arthurWalkedM;
+      arthurWalkedM = arthur.walkedM;
+      if (arthur.arrived) arthurOnFoot?.play('wave');
+      else if (arthurStepM > 0) arthurOnFoot?.walk(arthurStepM);
+      arthurOnFoot?.update(dt);
 
       // The player steps down on the left and walks round the bonnet to the wheel (seatSwap.ts), the legs by the ground covered.
       if (!activeFirstPerson) {

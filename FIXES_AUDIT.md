@@ -4,13 +4,13 @@
 
 This file tracks release milestones, structural improvements, and verified bug fixes across the Oamaru 1914 Ford Model T simulation.
 
+**Do not add a change here by hand:** write a small file in [`changes/`](./changes/README.md). Those files are the changes since the last entry below; `node tools/changelog.mjs` prints them, and joins them in when a version is made.
+
 ---
 
 ## Version History (`v1.0.0` → `v1.9.5`)
 
 ### `v1.9.5` — Facade Depth Relief, Column-Clear Signage & Closed Balcony Returns (`U-025`, `U-008`)
-- **`C-177` the road repairs (26 Dec, question by Gilles)**: the red trestle with a glowing block is now a heap of road gravel with a shovel, a timber trestle and a hurricane lantern lit from dusk to dawn: new `src/sim/roadRepair.ts`, `render/roadRepairMesh.ts`; `oamaruWorld.ts`, `terrain.ts`, `contacts/looseProps.ts`; `tests/roadRepair.test.mjs`. H-109 to H-111.
-- **`C-178` the crossing keeper no longer presses the car into a passing train (26 Dec)**: the rule of `C-161` (a person's or animal's push on the car is taken back at a wall) now holds for vehicles and trains too (`contacts/contactWorld.ts`). Before, up to 0.14 m into a wagon.
 - **`U-077` the bus's surfaces rebuilt (26 Dec, Gilles: "Bus looks a bit odd. Rather flat and with some oddities.")**: 21 faults listed from thirteen sides, three causes: parts were boxes that did not meet, every material was one flat colour, nothing was darker in a corner. Now `searleBusTable.ts` (sizes), `searleBusCoach.ts` (panels, roof on hoops, canvas in folds, padded benches, all along one waist line) and `skins.ts` (skins, bent tubes) make the shapes; `busPicture.ts` paints one picture with a cell for each material; `render/bodyShade.ts` works out shade and dust from the shape itself. One kind of material for the whole bus. In the Thames Street view with three friends aboard it costs 234,544 triangles, the Ford 234,562; one shader program more than the Ford (measured before the merge of the ball game). `tests/searleBus.test.mjs`.
 - **`C-173` Captain Pike rebuilt (26 Dec, picture accepted by Gilles)**: `passenger-captain-1914` replaces the block figure in the car and at the wharf; new `src/sim/telescope.ts`; `passengers.ts` (`SKINNED_PASSENGERS` rows say `picture` and `telescope`, `HORIZON_WATCH`); clip `sitSpyglass` in `builders/figure.py`. For any figure: `organic_prep.py --patch` and `--band`; `organic_hands.py` no longer measures a coat beside the hand or turns a half-closed hand inside out; `organic_arms.py` takes a sleeve that joins its coat low down (`driver.sleeveFrom`); `organic_coat.py`, `organic_lap.py` seat a man in a short coat (`seatedFit.hem`). `tests/passengerProps.test.mjs`.
 - **`U-081` Who's Who in the Help (26 Dec)**: the people and animals of the game and the real 1914 behind them, `src/help/whosWho.ts`, `helpTopics.ts`; `tests/whosWho.test.mjs`.

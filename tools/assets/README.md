@@ -6,7 +6,8 @@ Pipeline started December 2026 (ISSUES.md C-095). What to build next, budgets an
 | Asset | Builder | In the game |
 |---|---|---|
 | `wheelbarrow-1914` | `wheelbarrow` | Cape Wanbrow, via `mountModel` |
-| `driver-farmer-1914`, `driver-mechanic-1914` | `figure` (skinned, clips idle/walk/sit) | Arthur, posed by `src/sim/driverRig.ts` (U-035); the farmer was the player until U-072 and is no longer mounted |
+| `driver-farmer-1914` | `figure` (skinned, clips idle/walk/sit) | the player until U-072, no longer mounted |
+| `driver-arthur-1914` | `organic` (skinned, colours from a picture, clips also sitPoint and wave) | Arthur in all his places (U-085): at the wheel and stepping out of the car (`modelTGeometry.ts`), at the garage and as a passenger (`passengers.ts`) |
 | `driver-gilles-1914`, `passenger-amanda-1914` | `organic` (skinned, colours from a picture) | Gilles and Amanda, drivers and company of `src/sim/roster.ts` (U-072, U-075) |
 | `animal-cat-1914` | `quadruped` (skinned, clips idle/walk/sit) | not yet mounted (spike) |
 | `passenger-lady-1914` | `organic` (generated mesh, skinned, clips idle/walk/sit/sitLap/sitHoldHat) | the lady passenger, seated and waiting, via `src/sim/skinnedFigure.ts` (P-12) |
@@ -32,8 +33,9 @@ public/models/<id>.glb            one or more named mesh nodes, one primitive pe
                                   colours, no textures; skinned assets add one armature and glTF clips
 tools/assets/manifest.json        triangles, bytes, sha256, bounds, nodes, bones, clips (written by build.py)
         │
-src/sim/assetModels.ts            MODEL_FILES table; mountModel() for static props (shows the primitive
-                                  fallback at once, swaps in the GLB, keeps the fallback if it cannot load);
+src/sim/assetModels.ts            MODEL_FILES table; mountModel() for static props; standInFor() keeps
+                                  the primitive fallback out of sight unless the GLB cannot load; bringForward()
+                                  fetches the people in the car first (U-086);
                                   loadModel() for skinned figures (scene + clips)
 src/sim/driverRig.ts              the skinned driver: IK arms on the wheel's grip points, feet on the pedals
 tests/assets.test.mjs             CI check, no Blender needed: GLB matches manifest hash, within budget,
@@ -133,6 +135,12 @@ input like a photo: it fixes the shape and colours, never the skeleton, clips or
   `reach()` in `builders/figure.py` works out the arm. Use it for any hand that must be at a place, rather than angles by eye.
 - `driver.tipShare` is the most a finger's last joint bends for each degree of its middle one (0.8 looks like a hand). Without it the knuckles
   lie flat on the bar and the hand looks open from outside.
+- `driver.tipFlesh` (metres by finger): how much thicker a figure's fingertips are than the usual ones. Set it by the grip test: no finger deeper in
+  the rim than 5 mm, none in a spoke at full lock.
+- Plain trousers or overalls need no second lower body: `"seated": "trousers"` (`builders/organic_trousers.py`) only shares the cloth out between
+  the bones, with a longer bend behind the hip and the knee than in front, and cuts large faces there smaller.
+- `shadeByArea` stops the thin edges of straps and pockets from throwing light wedges on the cloth beside them.
+- `gestures` names clips made for this figure only (`GESTURES` in `builders/figure.py`): `sitCheer`, `sitPoint`, `wave`.
 - `driver.sitsForward` (metres) seats a shorter driver nearer the wheel. Set it by the test: at full lock the elbow must stay bent.
   `driver.sitsHigher` is the cushion under them, so that the elbow stays below the shoulder; `driver.elbowRoom` how near the door the
   elbow joint may come (the arm's own radius there with its sleeve).
