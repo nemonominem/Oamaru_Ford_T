@@ -1,0 +1,2 @@
+ISSUES.md > Ledger
+| C-202 | 2026-12-27 | PERF | P2 | No phone has ever been timed, and the 235,000 triangle limit of Thames Street, which is full, protects no frame time: it is the count of 24 Dec plus room. The limit on draw calls, which do cost frame time, is four times what the street makes | partial (27 Dec, Claude PR) | S. `?bench=1` measures the game on the phone itself (`src/bench/`, `docs/TECHNICAL.md` §4.1). Left: a run on a real phone, then the limit of Thames Street with a share for each group; lower limits on draw calls once the 40 m street is in |

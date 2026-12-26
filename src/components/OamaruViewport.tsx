@@ -65,7 +65,8 @@ import { createHarbourSplashFx } from '../sim/render/harbourSplashFx';
 import { HarbourGameOverCard, HarbourGameOverInfo } from './HarbourGameOverCard';
 import { exitPointerLockSafe, requestPointerLockSafe } from '../sim/pointerLock';
 import { FrameStats, formatFrameStats, isFpsOverlayRequested } from '../sim/frameStats';
-import { installOamaruQa, isQaModeEnabled } from '../qa/qaGate';
+import { installOamaruQa, isBenchPage, isQaModeEnabled } from '../qa/qaGate';
+import type { BenchStage } from '../bench/benchLoad';
 import { modelsPending } from '../sim/assetModels';
 import { filesPending } from '../sim/fileFetcher';
 import { slicesUnderWay } from '../sim/render/slices';
@@ -1232,7 +1233,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     let activeMockSpeechAdvance: ((elapsedSec: number) => void) | null = null;
     let speechAuditActive = false;
     // C-162: with ?qa=1&clock=held the street stands still and only stepSim() moves it, so a picture is the same in every run.
-    const clockHeld = isQaModeEnabled() && new URLSearchParams(window.location.search).get('clock') === 'held';
+    const clockHeld = isBenchPage() || (isQaModeEnabled() && new URLSearchParams(window.location.search).get('clock') === 'held');
     const lightEnvOverrides = {
       cloudCover: null as number | null,
       gasStreetLampsLit: null as boolean | null,
@@ -2616,6 +2617,13 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       figureLayers: () => FIGURE_LAYERS,
       /** Models on their way and preparations under way: 0 when everything that will be drawn has arrived (C-162). */
       stillLoading: () => modelsPending() + filesPending() + slicesUnderWay(),
+      /** C-202: the phone test (src/bench/) runs and draws the game frame by frame itself, without sound. */
+      stage: (): BenchStage => ({
+        renderer,
+        scene,
+        frame: (dtSec, pushUi) => stepSimulation(dtSec, dtSec, true, pushUi),
+        quiet: () => audioRef.current.setMuted(true),
+      }),
       // One JPEG of the current frame from anywhere: `height` metres above the ground at x, z (tools/visual/sheepshots.mjs).
       pictureFrom: (spec: EyeSpec) => {
         const eye = aimEye(camera, spec, getRenderedGroundHeight(spec.x, spec.z));

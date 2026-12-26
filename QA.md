@@ -259,6 +259,7 @@ To make visual, audio, speech, and physics regressions immediately reproducible�
 ### 7.1 How to Use
 
 - **URL Parameter**: Append `?scenario=<id>` (e.g. `http://localhost:3000/?scenario=criterion-wall`) to boot directly into that scenario (requires dev mode or `?qa=1`). A small `"QA scenario: <id>"` tag renders on screen when QA mode is active.
+- **Phone test (`?bench=1`, C-202)**: measures by itself, about a minute after loading, and ends on one screen of results for a screenshot. Not in any menu; sends nothing, saves no badge or record. Frame rate as in play, main thread and graphics chip in milliseconds, for Thames Street and Harbour Street as they are and with load added. Phones have no graphics timer, so the graphics time is the wait after each frame. Steps: `BENCH_STEPS` in `src/bench/benchPlan.ts`.
 - **QA Hook (`window.__oamaruQa`, available only when `import.meta.env.DEV` is true or `?qa=1` is present)**:
   - `listScenarios()` — Lists all starter scenarios with `id`, `title`, `purpose`, `reachableInPlay`, `issueIds`, and `checks`.
   - `loadScenario(idOrState)` — Applies a named starter scenario or inline `GameState` object cleanly through `applyState()`.
