@@ -827,6 +827,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     const distanceTiers = createDistanceTiers(traffic.tieredSkins, world.getBuildingBodies()); // C-139, C-165: far figures and carts drop parts too small to see, or all when behind a building.
     distanceTiers.addActors(traffic.group);
     distanceTiers.follow(traffic.presentSheep);
+    world.drawFollowers.forEach(distanceTiers.follow);
 
     const modelT = buildFordModelT(isSoftwareGl, textures.radiatorHoneycomb);
     modelT.setSky(envTex);

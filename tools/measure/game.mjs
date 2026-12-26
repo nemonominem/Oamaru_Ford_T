@@ -64,15 +64,17 @@ async function ford() {
 }
 
 async function streetLamp() {
-  // Its numbers stand in the middle of oamaruWorld.ts, not in a table: read there until they have one.
-  const { readFileSync } = await import('node:fs');
-  const text = readFileSync(new URL('../../src/sim/oamaruWorld.ts', import.meta.url), 'utf8');
-  const cylinder = (name) => new RegExp(`${name} = track\\(new THREE\\.C(?:ylinder|one)Geometry\\(([^)]*)\\)`).exec(text)[1].split(',').map(Number);
-  const at = (name) => Number(new RegExp(`dummy\\.position\\.set\\(lx, ly \\+ ([0-9.]+), lz\\);\\s*dummy\\.updateMatrix\\(\\);\\s*${name}\\.setMatrixAt`).exec(text)[1]);
-  const top = at('finialInst') + cylinder('lampFinialGeo')[2] / 2;
-  const lanternFoot = at('headInst') - cylinder('lampHeadGeo')[2] / 2;
-  const arms = Number(/teleArmGeo, whitePaintMat, poleSpecs\.length \* (\d)/.exec(text)[1]);
-  return { high: top, lanternShare: (top - lanternFoot) / top, lanternWideShare: (cylinder('lampCowlGeo')[0] * 2) / top, poleArms: arms };
+  const { STREET_LAMP, TELEGRAPH_POLE, lampShares, lampShapes, poleShapes } = await import('../../src/sim/streetLamp.ts');
+  // From the built shapes, so that a slip in the building shows too.
+  const [iron] = lampShapes().iron;
+  iron.computeBoundingBox();
+  const [arms] = poleShapes().arms;
+  arms.computeBoundingBox();
+  const high = iron.boundingBox.max.y;
+  return {
+    high, lanternShare: lampShares.lantern, lanternWideShare: lampShares.wideAsPhotographed, plinthShare: STREET_LAMP.post[0][1] * 2,
+    poleArms: TELEGRAPH_POLE.arms.count, poleHigh: TELEGRAPH_POLE.high, armLong: arms.boundingBox.max.x * 2, armsApart: TELEGRAPH_POLE.arms.apart,
+  };
 }
 
 async function bicycle() {
