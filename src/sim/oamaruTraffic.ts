@@ -3069,8 +3069,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   const dogWalk = createDogWalk();
   let pairAt: TwoOnFoot | null = null;
   let carStoodSec = 0;
-  const playBall = (dt: number, car: { x: number; z: number; speed: number }) => {
-    const byCar = throwerByCar(car.x, car.z, car.speed);
+  const playBall = (dt: number, car: { x: number; z: number; speed: number; yaw: number }) => {
+    const byCar = throwerByCar(car.x, car.z, car.speed, car.yaw);
     carStoodSec = byCar ? carStoodSec + dt : 0;
     const thrower = currentTrialMode === 'race' ? null : pairAt?.watching ? throwerOnFoot(pairAt.x, pairAt.z) : carStoodSec > GETS_BALL_OUT_SEC ? byCar : null;
     const here = players.filter(({ dog }) => !dog.riding);
@@ -4246,7 +4246,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       let peakDogX = 0;
       let peakDogZ = 0;
       let chasingCount = 0;
-      const game = playBall(dt, { x: pX, z: pZ, speed: pSpeed });
+      const game = playBall(dt, { x: pX, z: pZ, speed: pSpeed, yaw: pYaw });
 
       for (let i = 0; i < dogs.length; i++) {
         const dg = dogs[i];

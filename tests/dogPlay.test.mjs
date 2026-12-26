@@ -93,13 +93,14 @@ test('the ball flies in a curve, never goes under the grass and never leaves the
 });
 
 test('from the car only when it stands at the green; when nobody throws, nobody runs', () => {
-  assert.ok(throwerByCar(-48, 200, 0));
-  assert.equal(throwerByCar(-48, 200, 3), null);
-  assert.equal(throwerByCar(-48, 190, 0), null);
-  assert.equal(throwerByCar(40, 200, 0), null);
+  assert.ok(throwerByCar(-48, 200, 0, -1.57));
+  assert.equal(throwerByCar(-48, 200, 3, -1.57), null);
+  assert.equal(throwerByCar(-48, 190, 0, -1.57), null);
+  assert.ok(landing(1, throwerByCar(-48, 200, 0, -1.57)).x < -48 && landing(1, throwerByCar(-48, 200, 0, 1.57)).x > -48, 'not where the driver looks');
+  assert.equal(throwerByCar(40, 200, 0, -1.57), null);
   const game = createBallGame(() => 0);
   const players = team();
-  play(game, players, throwerByCar(-48, 200, 0), 8);
+  play(game, players, throwerByCar(-48, 200, 0, -1.57), 8);
   assert.ok(game.throws > 0);
   play(game, players, null, 60, (orders) => assert.equal(orders.size, 0));
   assert.ok(!game.ball.shown, 'the ball is put away');

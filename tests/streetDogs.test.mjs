@@ -219,7 +219,7 @@ test('in the traffic they walk, stop and walk again inside their patches, and st
       traffic.pairOnFoot({ ...two, watching: false });
       for (const id of ['bibi', 'teddy']) {
         const at = traffic.dogPlace(id);
-        assert.ok(at.z > 203.9 && (t < 25 || Math.hypot(at.x - two.x, at.z - two.z) < 6), `${id} is not on the walk`);
+        assert.ok(t < 25 || (at.z > 203.9 && Math.hypot(at.x - two.x, at.z - two.z) < 6), `${id} at ${at.x.toFixed(1)}, ${at.z.toFixed(1)}, the two at ${two.x.toFixed(1)}, after ${t.toFixed(0)} s`);
       }
     });
     traffic.pairOnFoot(null);

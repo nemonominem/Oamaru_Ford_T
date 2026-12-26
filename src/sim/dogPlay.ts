@@ -49,6 +49,8 @@ export interface Thrower {
   /** Where a dog lays the ball down. */
   dropX: number;
   dropZ: number;
+  /** Throws to this side (of x) if there is room, else now this way, now that. */
+  towards?: 1 | -1;
 }
 
 export interface Player {
@@ -82,10 +84,10 @@ const KERB_M = 7;
 /** From the car's middle to where a dog lays down the ball. */
 const BESIDE_CAR_M = 2.1;
 
-/** Somebody in a standing car can throw when it stands at the green. */
-export function throwerByCar(x: number, z: number, speedMps: number): Thrower | null {
+/** Somebody in a standing car can throw when it stands at the green: ahead, where the driver looks and the sun's shadows are drawn. */
+export function throwerByCar(x: number, z: number, speedMps: number, yaw: number): Thrower | null {
   if (Math.abs(speedMps) > 0.2 || x < GREEN.minX || x > GREEN.maxX || z < GREEN.minZ - KERB_M || z > GREEN.maxZ - 6) return null;
-  return { x, z, handM: 1.7, dropX: x, dropZ: z + BESIDE_CAR_M };
+  return { x, z, handM: 1.7, dropX: x, dropZ: z + BESIDE_CAR_M, towards: Math.sin(yaw) < 0 ? -1 : 1 };
 }
 
 /** Somebody on foot. */
@@ -97,7 +99,7 @@ const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 /** Where throw `n` comes down: 7 to 12 m off, to this side or that, always on the green. */
 export function landing(n: number, from: Thrower): { x: number; z: number } {
   const far = 7 + 5 * part(n, 0.6180339887);
-  let side = part(n, 0.7548776662) < 0.5 ? -1 : 1;
+  let side = from.towards ?? (part(n, 0.7548776662) < 0.5 ? -1 : 1);
   if (from.x + side * far < GREEN.minX + 4 || from.x + side * far > GREEN.maxX - 4) side = -side;
   const z = GREEN.minZ + 2 + (GREEN.maxZ - GREEN.minZ - 7) * part(n, 0.5698402910);
   return { x: clamp(from.x + side * far, GREEN.minX + 2, GREEN.maxX - 2), z };
