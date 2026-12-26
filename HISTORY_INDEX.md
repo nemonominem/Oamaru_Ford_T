@@ -94,7 +94,7 @@ Ideas that rest on a finding and are not built.
 | Lighting | H-009 | Oamaru streets were gas-lit in 1914 | verified | A-014 Adopt |
 | Lighting | H-033 | Private electric lighting before the 1918 municipal scheme | verified (one building) | A-012 Adopt, A-014 Adopt |
 | Lighting | H-109 | A hole or excavation in a public place had to be fenced and lit at night | verified (national law, in force in 1914); not found (an Oamaru by-law or council order on street works) | A-052 Adopt |
-| Lighting | H-110 | How road works were marked at night in New Zealand, 1914 and 1915 | verified (the two cases named); unverified (Oamaru; the lamp's glass in the Southland case; the form and paint of barriers) | A-052 Adopt |
+| Lighting | H-110 | How road works were marked at night in New Zealand, 1914 and 1915 | verified (the two cases named); unverified (Oamaru; the lamp's glass in the Southland case; the form and paint of barriers) | A-052 Adopt, A-053 Unsourced |
 | Lighting | H-111 | The hurricane lantern was the common cheap oil lamp in 1914 | verified (on sale in Ashburton in April 1914; Dietz lanterns of the kind from 1906); inferred (its use on Oamaru road works) | A-052 Adopt |
 | Time standard | H-051 | 1914 New Zealand Mean Time (GMT+11:30) and Oamaru solar noon | verified | - |
 

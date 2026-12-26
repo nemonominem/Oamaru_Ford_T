@@ -35,26 +35,54 @@ export const ROAD_REPAIR = {
   },
   heap: {
     massKg: 500,
+    /** Loose stone takes a car's way instead of sliding along before it (looseProps.ts). */
+    drag: 9,
     at: [0, -0.32] as const,
     /** Half length, height (18 inches), half width. */
-    halfLength: 0.72,
+    halfLength: 0.74,
     height: 0.457,
-    halfWidth: 0.5,
-    stones: 75,
+    halfWidth: 0.52,
+    /** Its top lies a little to one side, where the last barrow was tipped. */
+    peak: [-0.1, 0.03] as const,
+    stones: 110,
+    /** Metres of heap to one print of the macadam picture (textures.ts). */
+    printM: 2.4,
   },
   shovel: { x: 0.2, z: -0.34, lean: 0.24, length: 1.0 },
   colours: {
     timber: 0x8a765a,
     lampIron: 0x35342f,
-    metal: 0xa08f72,
+    /** Tint over the gravel picture, and the bare colour of the single stones. */
+    gravel: 0xd8d0c0,
+    metal: 0x9c917c,
     shaft: 0x9a7b52,
     blade: 0x4a4641,
   },
   /** The globe by day (dull glass over a cold burner) and the paraffin flame behind it by night. */
   glass: { day: 0xa9aca0, flame: 0xffb04a, lit: 1.35 },
+  /** What the flame does around it, as at the street lamps: a halo, and a faint pool of light on the road and the heap. */
+  light: { haloM: 1.1, poolM: 2.6, pool: 0.85 },
+  /** A lantern of 1914 went out when knocked over (H-111): this far from its place it is out. */
+  outAfterM: 0.08,
 } as const;
 
-/** The law asked for the light from sunset to sunrise, so by day the lamp is out. `night` runs 0 to 1. */
+/** Height of the heap over the road at a place in the group's frame: a slumped mound with a soft foot, 0 outside it. */
+export function heapHeight(x: number, z: number): number {
+  const H = ROAD_REPAIR.heap;
+  const u = (x - H.at[0]) / H.halfLength;
+  const v = (z - H.at[1]) / H.halfWidth;
+  const turn = Math.atan2(v, u);
+  const edge = 1 - 0.07 * (1 + Math.sin(turn * 3 + 0.7)) * 0.5 - 0.05 * (1 + Math.sin(turn * 5 + 2.1)) * 0.5;
+  const d = Math.hypot(u, v) / edge;
+  if (d >= 1) return 0;
+  // The top is pulled aside, the foot stays where it is.
+  const pull = 1 - d * d;
+  const e = Math.min(1, Math.hypot(u - (H.peak[0] / H.halfLength) * pull, v - (H.peak[1] / H.halfWidth) * pull) / edge);
+  const lumps = 0.018 * Math.sin(x * 11 + 1.3) * Math.sin(z * 13 + 0.4) * pull;
+  return Math.max(0, H.height * Math.pow(1 - e * e, 1.35) + lumps * (1 - e));
+}
+
+/** The law asked for the light from sunset to sunrise, so by day the lamp is out. `night` runs 0 to 1, and so does the glow. */
 export function roadLampGlow(night: number, flicker = 1): number {
-  return night <= 0.08 ? 0 : ROAD_REPAIR.glass.lit * Math.min(1, night) * flicker;
+  return night <= 0.08 ? 0 : Math.min(1, night) * flicker;
 }

@@ -1,9 +1,10 @@
 /**
- * C-175: draws the road repair of roadRepair.ts as three meshes: trestle with the lantern's ironwork, its globe, and the
- * heap with the shovel. Trestle and heap share the goods material (vertex colours), so no new kind of material is needed.
+ * C-175: draws the road repair of roadRepair.ts: trestle with the lantern's ironwork, its globe, the heap, and its stones with
+ * the shovel. Trestle and stones share the goods material (vertex colours); globe and heap are plain materials of kinds the
+ * street already has, so no new shader is needed.
  */
 import * as THREE from 'three';
-import { ROAD_REPAIR as R } from '../roadRepair';
+import { ROAD_REPAIR as R, heapHeight } from '../roadRepair';
 import { Pieces, dice } from './streetGoodsMesh';
 
 const colour = (hex: number, shade = 1): THREE.Color => new THREE.Color(hex).multiplyScalar(shade);
@@ -75,44 +76,60 @@ function globeGeometry(): THREE.BufferGeometry {
   return new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 12).translate(L.x, L.globeMiddleY, R.trestle.z);
 }
 
-/** A heap of broken road metal, 18 inches high, with the shovel standing in it. `drop` as for the trestle. */
-function heapGeometry(seed: number, drop: number): THREE.BufferGeometry {
+/** The heap: a smooth mound over heapHeight(), printed with the road's own macadam picture. `drop` as for the trestle. */
+function moundGeometry(drop: number): THREE.BufferGeometry {
+  const PRINTS = 20; // the macadam picture is set to repeat this often for one step of uv (textures.ts)
+  const H = R.heap;
+  const RINGS = 10;
+  const SIDES = 28;
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const index: number[] = [];
+  const put = (x: number, y: number, z: number): void => {
+    pos.push(x, y, z);
+    // The picture's two wheel tracks run along v at a quarter and three quarters of u: they fall outside the heap or on its foot.
+    uv.push(((z - H.at[1]) / H.printM + 0.5) / PRINTS, (x + y * 0.5) / H.printM / PRINTS);
+  };
+  put(H.at[0], heapHeight(H.at[0], H.at[1]), H.at[1]);
+  for (let r = 1; r <= RINGS; r++)
+    for (let s = 0; s < SIDES; s++) {
+      const a = (s / SIDES) * Math.PI * 2;
+      const d = r / RINGS;
+      const x = H.at[0] + Math.cos(a) * H.halfLength * d;
+      const z = H.at[1] + Math.sin(a) * H.halfWidth * d;
+      const h = heapHeight(x, z);
+      put(x, h > 0 ? h : -drop, z);
+    }
+  for (let s = 0; s < SIDES; s++) index.push(0, 1 + ((s + 1) % SIDES), 1 + s);
+  for (let r = 0; r + 1 < RINGS; r++)
+    for (let s = 0; s < SIDES; s++) {
+      const [a, b] = [1 + r * SIDES + s, 1 + r * SIDES + ((s + 1) % SIDES)];
+      index.push(a, b, b + SIDES, a, b + SIDES, a + SIDES);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(index);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** What stands out of the heap: single stones bedded in it, a few rolled to its foot, and the shovel. */
+function stonesAndShovelGeometry(seed: number): THREE.BufferGeometry {
   const rand = dice(seed + 5);
   const p = new Pieces();
   const H = R.heap;
-  const [cx, cz] = H.at;
-  const rise = (d: number): number => H.height * Math.max(0, 1 - Math.pow(d, 1.35));
-  const RINGS = [0, 0.17, 0.34, 0.5, 0.66, 0.82, 1];
-  const SIDES = 22;
-  const wobble = Array.from({ length: SIDES }, () => 0.88 + 0.12 * rand());
-  const point = (ring: number, side: number): THREE.Vector3 => {
-    const d = RINGS[ring];
-    const a = (side / SIDES) * Math.PI * 2;
-    const w = 1 - (1 - wobble[side % SIDES]) * d;
-    const bump = ring === 0 || ring === RINGS.length - 1 ? 0 : 0.016 * Math.sin(side * 2.4 + ring * 1.9);
-    return new THREE.Vector3(cx + Math.cos(a) * H.halfLength * d * w, ring === RINGS.length - 1 ? -drop : rise(d) + bump, cz + Math.sin(a) * H.halfWidth * d * w);
-  };
-  const tris: number[] = [];
-  const face = (...q: THREE.Vector3[]): void => { for (const c of q) tris.push(c.x, c.y, c.z); };
-  for (let r = 0; r + 1 < RINGS.length; r++)
-    for (let s = 0; s < SIDES; s++) {
-      const [a, b, c, d] = [point(r, s), point(r, s + 1), point(r + 1, s + 1), point(r + 1, s)];
-      if (r > 0) face(a, b, c);
-      face(a, c, d);
-    }
-  const mound = new THREE.BufferGeometry();
-  mound.setAttribute('position', new THREE.Float32BufferAttribute(tris, 3));
-  // Each facet leans its own way, as loose stone catches the light: no smooth dome.
-  mound.computeVertexNormals();
-  p.add(mound, (x, y, z) => colour(R.colours.metal, 0.6 + 0.4 * Math.abs(Math.sin(x * 137 + z * 253 + y * 91))));
-  // Broken stones over it, a few rolled to the foot.
   for (let i = 0; i < H.stones; i++) {
     const a = rand() * Math.PI * 2;
-    const d = Math.sqrt(rand()) * 1.02;
-    const size = 0.02 + 0.026 * rand() * rand();
+    const d = Math.sqrt(rand()) * 1.04;
+    const size = 0.014 + 0.022 * rand() * rand();
+    const x = H.at[0] + Math.cos(a) * H.halfLength * d * 0.95;
+    const z = H.at[1] + Math.sin(a) * H.halfWidth * d * 0.95;
     const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rand() * 6, rand() * 6, rand() * 6));
-    m.setPosition(cx + Math.cos(a) * H.halfLength * d * 0.92, rise(d) + size * 0.2, cz + Math.sin(a) * H.halfWidth * d * 0.92);
-    p.add(new THREE.IcosahedronGeometry(size, 0).scale(1.3, 0.8, 1), colour(R.colours.metal, 0.65 + 0.5 * rand()), m);
+    // Two thirds of a stone lie in the heap; on the road it lies on it.
+    const h = heapHeight(x, z);
+    m.setPosition(x, h > 0.02 ? h - size * 0.25 : size * 0.4, z);
+    p.add(new THREE.IcosahedronGeometry(size, 0).scale(1.3, 0.8, 1), colour(R.colours.metal, 0.75 + 0.4 * rand()), m);
   }
   // The shovel: blade in the heap, ash shaft, T handle.
   const S = R.shovel;
@@ -126,10 +143,43 @@ function heapGeometry(seed: number, drop: number): THREE.BufferGeometry {
   return p.done();
 }
 
-/** Children in the order LOOSE_PROP_PARTS names them: 0 trestle and lantern, 1 globe, 2 heap and shovel. */
+/**
+ * The light on the road and the heap: a sheet laid over both, its picture (the halo of the street lamps) read by the
+ * distance from the flame, so it falls off over the heap as over the ground. `ground` gives the road's height in the group's frame.
+ */
+export function lampPoolGeometry(ground: (x: number, z: number) => number): THREE.BufferGeometry {
+  const L = R.lantern;
+  const reach = R.light.poolM;
+  const N = 36;
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const index: number[] = [];
+  for (let j = 0; j <= N; j++)
+    for (let i = 0; i <= N; i++) {
+      const x = L.x + (i / N - 0.5) * 2 * reach;
+      const z = R.trestle.z + (j / N - 0.5) * 2 * reach;
+      const h = heapHeight(x, z);
+      const y = Math.max(ground(x, z), h) + 0.02;
+      pos.push(x, y, z);
+      // The tank throws its own shade straight down, so the bright middle of the picture is left out.
+      const far = Math.min(1, 0.13 + (0.87 * Math.hypot(x - L.x, y - L.globeMiddleY, z - R.trestle.z)) / reach);
+      uv.push(0.5 + 0.5 * far, 0.5); // from the middle of the picture outwards, whatever the direction
+      if (i < N && j < N) {
+        const a = j * (N + 1) + i;
+        index.push(a, a + N + 1, a + 1, a + 1, a + N + 1, a + N + 2);
+      }
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(index);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** Children in the order LOOSE_PROP_PARTS names them: 0 trestle and lantern, 1 globe, 2 heap, 3 its stones and the shovel. */
 export function roadRepairMeshes(
-  paint: THREE.Material,
-  glass: THREE.Material,
+  mats: { paint: THREE.Material; glass: THREE.Material; gravel: THREE.Material },
   seed: number,
   drop: number,
   track: <T extends { dispose: () => void }>(item: T) => T
@@ -142,8 +192,9 @@ export function roadRepairMeshes(
     return m;
   };
   return [
-    mesh(trestleGeometry(seed, drop), paint, 'road-repair-trestle', true),
-    mesh(globeGeometry(), glass, 'road-repair-globe', false),
-    mesh(heapGeometry(seed, drop), paint, 'road-repair-heap', true),
+    mesh(trestleGeometry(seed, drop), mats.paint, 'road-repair-trestle', true),
+    mesh(globeGeometry(), mats.glass, 'road-repair-globe', false),
+    mesh(moundGeometry(drop), mats.gravel, 'road-repair-heap', true),
+    mesh(stonesAndShovelGeometry(seed), mats.paint, 'road-repair-stones', true),
   ];
 }

@@ -20,6 +20,8 @@ export interface PropPart {
   /** Children of the prop's drawn group that move with this body, by index; 'all' for the whole group. */
   meshes: readonly number[] | 'all';
   massKg: number;
+  /** How fast it loses its way, per second, over and above the friction under it; a heap of stone digs in. Default 0.15. */
+  drag?: number;
   shapes: readonly PropShape[];
 }
 
@@ -67,7 +69,7 @@ export const LOOSE_PROP_PARTS: Readonly<Record<RoadObstruction['kind'], readonly
       ],
     },
     {
-      meshes: [2], massKg: ROAD_REPAIR.heap.massKg,
+      meshes: [2, 3], massKg: ROAD_REPAIR.heap.massKg, drag: ROAD_REPAIR.heap.drag,
       shapes: [{
         kind: 'box', at: [ROAD_REPAIR.heap.at[0], ROAD_REPAIR.heap.height * 0.36, ROAD_REPAIR.heap.at[1]],
         half: [ROAD_REPAIR.heap.halfLength * 0.75, ROAD_REPAIR.heap.height * 0.36, ROAD_REPAIR.heap.halfWidth * 0.72],
