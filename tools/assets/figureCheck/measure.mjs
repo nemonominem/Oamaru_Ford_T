@@ -248,3 +248,23 @@ export function jointAngles(joints, table) {
   }
   return out;
 }
+
+/**
+ * A person's arms against each other and against their height (highest and lowest place of the resting figure, hat and all): `forearm`, its length as a share of the
+ * upper arm's, the longer of the two sides; `wristAt`, how high the wrist of an arm hanging straight down is, as a share of the height, the lower side; `sides`, how
+ * much longer the longer arm is.
+ */
+export function armBuild(skin) {
+  let lo = Infinity, hi = -Infinity;
+  for (const i of skin.index) { lo = Math.min(lo, skin.rest[3 * i + 1]); hi = Math.max(hi, skin.rest[3 * i + 1]); }
+  const [left, right] = ['L', 'R'].map((side) => {
+    const [s, e, w] = ['upperarm', 'forearm', 'hand'].map((b) => skin.restJoints[`${b}_${side}`]);
+    const upper = len(minus(e, s)), fore = len(minus(w, e));
+    return { all: upper + fore, forearm: fore / upper, wristAt: (s[1] - upper - fore - lo) / (hi - lo) };
+  });
+  return {
+    forearm: Math.max(left.forearm, right.forearm),
+    wristAt: Math.min(left.wristAt, right.wristAt),
+    sides: Math.max(left.all, right.all) / Math.min(left.all, right.all) - 1,
+  };
+}

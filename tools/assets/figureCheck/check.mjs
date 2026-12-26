@@ -4,7 +4,7 @@
 // tools/assets/manifest.json; tests/figureCheck.test.mjs runs it on the committed models, so CI needs no Blender.
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { buriedHands, jointAngles, looks, pulledSkin } from './measure.mjs';
+import { armBuild, buriedHands, jointAngles, looks, pulledSkin } from './measure.mjs';
 import { eachPose, FIGURES, withoutCanvas } from './poses.mjs';
 
 const both = (name, make) => ({ [`${name}_L`]: make('L'), [`${name}_R`]: make('R') });
@@ -30,6 +30,12 @@ export const JOINTS = {
  * (crumpled 390 to 558, pulled 156 to 179). Raise one only with a picture that shows why.
  */
 export const LIMITS = { insideCm2: 40, crumpledCm2: 150, pulledM: 0.1, buriedM: 0.02 };
+/**
+ * How a person's arms are built (measure.mjs, armBuild), looked at in the pose "idle". A forearm is 0.78 of the upper arm and a hanging wrist is at 0.485 of
+ * the height (Drillis and Contini). Set on 26 Dec 2026, when Gilles found his figure's arms too long (1.02 and 0.449; Amanda's about the same):
+ * the figures nobody has complained of have 0.79 to 0.94 and 0.46 to 0.52.
+ */
+export const ARMS = { forearm: [0.65, 0.96], wristAt: [0.455, 0.53], sides: 0.03 };
 const MAN_M = 1.7;
 
 /** Largest side of the resting figure over a man's height, at most 1. */
@@ -44,6 +50,16 @@ function sizeOf(skin) {
 }
 
 const round = (x, digits = 0) => Math.round(x * 10 ** digits) / 10 ** digits;
+
+/** What is wrong with the arms themselves, whatever the pose. */
+export function armProblems({ forearm, wristAt, sides }, limits = ARMS) {
+  const problems = [];
+  const within = (x, [least, most]) => x >= least && x <= most;
+  if (!within(forearm, limits.forearm)) problems.push(`the forearm is ${round(forearm, 2)} of the upper arm (${limits.forearm.join(' to ')})`);
+  if (!within(wristAt, limits.wristAt)) problems.push(`a hanging wrist is at ${round(wristAt, 3)} of the height (${limits.wristAt.join(' to ')})`);
+  if (sides > limits.sides) problems.push(`one arm is ${round(sides * 100, 1)} % longer than the other (at most ${limits.sides * 100})`);
+  return problems;
+}
 
 /** Measures one pose; `problems` says in words what is past its limit. */
 export function checkPose(skin, kind, limits = LIMITS) {
@@ -76,6 +92,11 @@ export async function checkFigure(id, onSkin = () => {}) {
   const poses = {};
   await eachPose(id, async (name, skin) => {
     const { measured, problems: found } = checkPose(skin, kind);
+    if (kind === 'person' && name === 'idle') {
+      const arms = armBuild(skin);
+      Object.assign(measured, { forearmShare: round(arms.forearm, 2), wristAt: round(arms.wristAt, 3), armsDiffer: round(arms.sides, 3) });
+      found.push(...armProblems(arms));
+    }
     poses[name] = { ...measured, problems: found };
     await onSkin(name, skin);
   });

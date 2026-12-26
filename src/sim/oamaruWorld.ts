@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { ROAD_REPAIR, roadLampGlow } from './roadRepair';
+import { lampPoolGeometry, roadRepairMeshes } from './render/roadRepairMesh';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mountModel } from './assetModels';
 import { RAIL_FLANGE_DEPTH, SHUNTER_CONSIST, findRailRig, poseRailRig, type RailVehicleRig } from './railStock';
@@ -734,30 +736,24 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
 
   tagKind(group, 'roads and footpaths');
 
-  // Occasional Small Road Obstructions (goods from streetGoods.ts, barrows, sawhorses, milk churns, a dray's spilt load in town, branches on country roads only)
+  // Occasional Small Road Obstructions (goods from streetGoods.ts, barrows, road repairs, milk churns, a dray's spilt load in town, branches on country roads only)
   const goods = track(createGoodsBuilder());
   const crateWoodMat = track(new THREE.MeshStandardMaterial({ color: 0x87623a, roughness: 0.86 }));
   const woolBurlapMat = track(new THREE.MeshStandardMaterial({ color: 0xa8926d, roughness: 0.96 }));
-  const sawhorsePaintMat = track(new THREE.MeshStandardMaterial({ color: 0x9b2f26, roughness: 0.76 }));
   const churnZincMat = track(new THREE.MeshStandardMaterial({ color: 0x9ca4ab, roughness: 0.38, metalness: 0.78 }));
   const barkMat = track(new THREE.MeshStandardMaterial({ color: 0x4b3928, roughness: 0.95 }));
   const barrowWheelMat = track(new THREE.MeshStandardMaterial({ color: 0x3b3530, roughness: 0.48, metalness: 0.78 }));
   const foliageMat = track(new THREE.MeshStandardMaterial({ color: 0x455b38, roughness: 0.9 }));
-  const lanternAmberMat = track(
-    new THREE.MeshStandardMaterial({
-      color: 0xffc15e,
-      emissive: new THREE.Color(0xff9a2e),
-      emissiveIntensity: 0.9,
-      roughness: 0.25,
-    })
-  );
+  // C-177: the heaps of the road repairs, in the road's own stone, and their lamps, which are lit by night only and go out when knocked over.
+  const repairGravelMat = track(new THREE.MeshStandardMaterial({ map: textures.macadam, color: ROAD_REPAIR.colours.gravel, roughness: 0.96 }));
+  const repairLamps: { globe: THREE.Mesh; glass: THREE.MeshStandardMaterial; at: THREE.Vector3; light: THREE.Object3D[]; home: THREE.Group }[] = [];
 
   const roadObstructionGroups = new Map<string, THREE.Group>();
   for (let i = 0; i < ROAD_OBSTRUCTIONS.length; i++) {
     const obs = ROAD_OBSTRUCTIONS[i];
     const obsPlacement = sampleFootprintGround(obs.x, obs.z, obs.radius * 1.4, obs.radius * 1.4, obs.yaw, 0.08);
     const oGroup = new THREE.Group();
-    oGroup.position.set(obs.x, obs.kind === 'sawhorse' ? obsPlacement.floorY : obsPlacement.minGroundY, obs.z);
+    oGroup.position.set(obs.x, obs.kind === 'road-repair' ? obsPlacement.floorY : obsPlacement.minGroundY, obs.z);
     oGroup.rotation.y = obs.yaw;
 
     if (isGoodsGroup(obs.kind)) {
@@ -798,26 +794,15 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       });
       fallback.push(tray, wheel, hub);
       mountModel(oGroup, 'wheelbarrow-1914', fallback);
-    } else if (obs.kind === 'sawhorse') {
-      const extraLegDrop = obsPlacement.floorY - obsPlacement.minGroundY + 0.08;
-      const legLen = 0.86 + extraLegDrop;
-      const bar = new THREE.Mesh(track(new THREE.BoxGeometry(1.5, 0.16, 0.1)), sawhorsePaintMat);
-      bar.position.set(0, 0.78, 0);
-      bar.castShadow = true;
-      [-0.56, 0.56].forEach((lx) => {
-        const legA = new THREE.Mesh(track(new THREE.BoxGeometry(0.08, legLen, 0.08)), crateWoodMat);
-        legA.position.set(lx, 0.4 - extraLegDrop * 0.45, 0.16);
-        legA.rotation.x = -0.36;
-        legA.castShadow = true;
-        const legB = new THREE.Mesh(track(new THREE.BoxGeometry(0.08, legLen, 0.08)), crateWoodMat);
-        legB.position.set(lx, 0.4 - extraLegDrop * 0.45, -0.16);
-        legB.rotation.x = 0.36;
-        legB.castShadow = true;
-        oGroup.add(legA, legB);
-      });
-      const lantern = new THREE.Mesh(track(new THREE.CylinderGeometry(0.08, 0.09, 0.22, 8)), lanternAmberMat);
-      lantern.position.set(0, 0.97, 0);
-      oGroup.add(bar, lantern);
+    } else if (obs.kind === 'road-repair') {
+      // C-177: heap, shovel, trestle and lantern from the table in roadRepair.ts.
+      const drop = obsPlacement.floorY - obsPlacement.minGroundY + 0.03;
+      const glass = track(
+        new THREE.MeshStandardMaterial({ color: ROAD_REPAIR.glass.day, emissive: new THREE.Color(ROAD_REPAIR.glass.flame), emissiveIntensity: 0, roughness: 0.25 })
+      );
+      const parts = roadRepairMeshes({ paint: goods.material, glass, gravel: repairGravelMat }, 11 + i, drop, track);
+      oGroup.add(...parts);
+      repairLamps.push({ globe: parts[1], glass, at: new THREE.Vector3(), light: [], home: oGroup });
     } else if (obs.kind === 'milk-churns') {
       const churnOffsets: [number, number, number][] = [
         [-0.22, 0, -0.12],
@@ -3804,6 +3789,34 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     group.add(halo);
     lampHalos.push(halo);
   }
+  // C-177: the lanterns at the road repairs shine as the street lamps do, and lay a faint pool on the road and the heap.
+  const repairPoolMat = track(
+    new THREE.MeshBasicMaterial({
+      map: haloTex, color: ROAD_REPAIR.glass.cast, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0,
+      polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
+    })
+  );
+  const repairHaloMat = track(haloMat.clone());
+  repairHaloMat.color.set(ROAD_REPAIR.glass.cast);
+  for (const lamp of repairLamps) {
+    const g = lamp.home;
+    g.updateMatrixWorld(true);
+    const p = new THREE.Vector3();
+    const pool = new THREE.Mesh(track(lampPoolGeometry((x, z) => {
+      g.localToWorld(p.set(x, 0, z));
+      return getRenderedGroundHeight(p.x, p.z) - g.position.y;
+    })), repairPoolMat);
+    pool.name = 'road-repair-pool';
+    const halo = new THREE.Sprite(repairHaloMat);
+    halo.position.set(ROAD_REPAIR.lantern.x, ROAD_REPAIR.lantern.globeMiddleY, ROAD_REPAIR.trestle.z);
+    halo.scale.set(ROAD_REPAIR.light.haloM, ROAD_REPAIR.light.haloM, 1);
+    for (const o of [pool, halo]) {
+      o.visible = false;
+      g.add(o);
+      lamp.light.push(o);
+    }
+    lamp.globe.getWorldPosition(lamp.at);
+  }
   postInst.castShadow = true;
   baseInst.computeBoundingSphere();
   postInst.computeBoundingSphere();
@@ -3813,6 +3826,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   finialInst.computeBoundingSphere();
   group.add(baseInst, postInst, ladderBarInst, headInst, cowlInst, finialInst);
 
+  const repairLampNow = new THREE.Vector3();
   const streetPointLights: THREE.PointLight[] = [];
   const lightPositions: [number, number][] = [
     [-46, 8.8],
@@ -4240,6 +4254,14 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
 
       lampGlowMat.emissiveIntensity = (0.32 + gasFactor * 2.1) * gasFlicker;
       memorialGlowMat.emissiveIntensity = gasFactor * 2.42 * gasFlicker; // plain glass by day, like the two that do not burn
+      const lampGlow = roadLampGlow(nightFactor, gasFlicker);
+      repairHaloMat.opacity = haloMat.opacity;
+      repairPoolMat.opacity = lampGlow * ROAD_REPAIR.light.pool;
+      for (const lamp of repairLamps) {
+        const lit = lampGlow > 0 && lamp.globe.getWorldPosition(repairLampNow).distanceTo(lamp.at) < ROAD_REPAIR.outAfterM;
+        lamp.glass.emissiveIntensity = lit ? lampGlow * ROAD_REPAIR.glass.lit : 0;
+        for (const o of lamp.light) o.visible = lit;
+      }
       moleBeaconMat.emissiveIntensity = 0.35 + gasFactor * 2.4;
 
       for (let i = 0; i < cornerLanternGlowMats.length; i++) {
