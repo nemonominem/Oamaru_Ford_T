@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import type { ModelTRig } from '../modelTGeometry';
 import { FITTINGS } from '../modelTFittings';
 import { DRAW_RULES } from '../render/drawBudget';
-import { simplifyShadows } from '../render/shadowShape';
+import { shadowWithoutPicture, simplifyShadows } from '../render/shadowShape';
 import { BUS, buildSearleBusBody } from './searleBus';
 import { VEHICLE_SPECS, type VehicleId } from './vehicleSpecs';
 
@@ -37,7 +37,7 @@ const BUILDERS: Record<Exclude<VehicleId, 'model-t'>, (track: Track, isSoftwareG
     const { chassis, wheel } = buildSearleBusBody(track, isSoftwareGl);
     return {
       group: chassis,
-      wheels: [wheel(), wheel(), wheel(), wheel()],
+      wheels: [wheel(1), wheel(-1), wheel(1), wheel(-1)], // the hubs' order: left, right
       headLamp: BUS.headLamp,
       crank: BUS.crank,
       radiatorCap: new THREE.Vector3(0, BUS.radiator.crown + 0.06, BUS.radiator.z + 0.04),
@@ -74,12 +74,16 @@ export function createVehicleRig(rig: ModelTRig, isSoftwareGl: boolean): Vehicle
   };
   let shown: VehicleId = 'model-t';
 
+  const throwShadow = (o: THREE.Object3D) => {
+    simplifyShadows(o, DRAW_RULES.carShadowErrorM);
+    o.traverse((m) => (m as THREE.Mesh).isMesh && m.castShadow && shadowWithoutPicture(m as THREE.Mesh));
+  };
   const build = (id: Exclude<VehicleId, 'model-t'>): VehicleBody => {
     const body = BUILDERS[id](track, isSoftwareGl);
-    simplifyShadows(body.group, DRAW_RULES.carShadowErrorM);
+    throwShadow(body.group);
     rig.chassisGroup.add(body.group);
     body.wheels.forEach((w, i) => {
-      simplifyShadows(w, DRAW_RULES.carShadowErrorM);
+      throwShadow(w);
       rig.wheelSpinGroups[i].add(w);
     });
     return body;

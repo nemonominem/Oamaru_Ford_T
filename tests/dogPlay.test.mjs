@@ -6,6 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 const { BALL_RADIUS_M, GREEN, TEMPERS, createBallGame, createDogWalk, keepApart, landing, throwerByCar, throwerOnFoot } = await import('../src/sim/dogPlay.ts');
+const { DOG_CALLS, dogCall } = await import('../src/sim/dogCalls.ts');
 const { DOG_SPOTS } = await import('../src/sim/streetDogs.ts');
 const { PAIRS } = await import('../src/sim/roster.ts');
 const { walkAt } = await import('../src/sim/pairWalk.ts');
@@ -42,7 +43,7 @@ test('the green is grass: no wall, no road, and next to flat', () => {
 
 test('Teddy, Bibi and Lili live for the ball, Satchi does her own thing, Chloe is deaf and slow to notice', () => {
   const who = (t) => five.filter((d) => d.temper === t).map((d) => d.id).sort();
-  assert.deepEqual([who('ball'), who('own'), who('old')], [['bibi', 'lili', 'teddy'], ['satchi'], ['chloe']]);
+  assert.deepEqual([who('ball'), who('sly'), who('own'), who('old')], [['bibi', 'teddy'], ['lili'], ['satchi'], ['chloe']]);
   assert.equal(TEMPERS.old.hearsHorn, false);
   const fetched = { bibi: 0, teddy: 0, lili: 0 };
   const game = createBallGame(() => 0);
@@ -59,13 +60,120 @@ test('Teddy, Bibi and Lili live for the ball, Satchi does her own thing, Chloe i
     if (going) assert.ok(t - thrownAt > 3, 'Chloe noticed at once');
     if (going && !chloeGoing) chloeSetsOff += 1;
     chloeGoing = going;
-    if (game.ball.phase === 'carried' && was !== 'carried') fetched[game.ball.carrier] += 1;
+    if (game.ball.phase === 'carried' && (was === 'lying' || was === 'flying')) fetched[game.ball.carrier] += 1;
     was = game.ball.phase;
   });
-  assert.ok(throws >= 12, `${throws} throws in four minutes`);
+  assert.ok(throws >= 8, `${throws} throws in four minutes`);
   assert.ok(Object.values(fetched).reduce((a, b) => a + b) >= throws - 1, `${JSON.stringify(fetched)} of ${throws}`);
   assert.ok(Object.values(fetched).filter((n) => n > 0).length >= 2, `one dog has it every time: ${JSON.stringify(fetched)}`);
   assert.ok(chloeSetsOff >= 3 && chloeSetsOff < throws, `${chloeSetsOff} of ${throws}`);
+});
+
+test('Teddy and Bibi race for it: both win, some balls are missed, and the other swipes a missed one', () => {
+  const won = { bibi: 0, teddy: 0, lili: 0 };
+  const game = createBallGame(() => 0);
+  let was = 'held';
+  let missed = null;
+  let swiped = 0;
+  let misses = 0;
+  play(game, team(), throwerByCar(-48, 200, 0, -1.57), 1500, () => {
+    if (game.misses > misses) [misses, missed] = [game.misses, game.throws];
+    if (game.ball.phase === 'carried' && (was === 'lying' || was === 'flying')) {
+      won[game.ball.carrier] += 1;
+      if (missed === game.throws) swiped += 1;
+    }
+    was = game.ball.phase;
+  });
+  assert.ok(Math.min(won.bibi, won.teddy) >= 0.3 * (won.bibi + won.teddy), `${JSON.stringify(won)} of ${game.throws}`);
+  assert.ok(misses >= 0.2 * game.throws && misses <= game.throws, `${misses} misses in ${game.throws} throws`);
+  assert.ok(swiped >= 0.15 * game.throws, `${swiped} missed balls fetched`);
+  console.log(`# won ${JSON.stringify(won)}, ${misses} misses, ${game.throws} throws`);
+});
+
+test('the throw that is none: Teddy and Bibi run, Lili stays and gets the ball', () => {
+  const game = createBallGame(() => 0);
+  const players = team();
+  const by = (id) => players.find((p) => p.id === id);
+  let from = null;
+  let feints = 0;
+  let hers = 0;
+  let was = 'held';
+  let afterFeint = false;
+  play(game, players, throwerByCar(-48, 200, 0, -1.57), 1500, () => {
+    const { phase, carrier, shown } = game.ball;
+    if (phase === 'feint' && was !== 'feint') from = Object.fromEntries(players.map((p) => [p.id, { x: p.x, z: p.z }]));
+    if (phase === 'feint') assert.ok(!shown, 'the ball is seen in a throw that is none');
+    if (was === 'feint' && phase === 'flying') {
+      const went = (id) => Math.hypot(by(id).x - from[id].x, by(id).z - from[id].z);
+      assert.ok(went('teddy') > 3 && went('bibi') > 3 && went('lili') < 0.3, 'who fell for it?');
+      afterFeint = true;
+    }
+    if (phase === 'carried' && (was === 'lying' || was === 'flying')) {
+      if (afterFeint && carrier === 'lili') hers += 1;
+      afterFeint = false;
+    }
+    was = phase;
+  });
+  feints = game.feints;
+  assert.ok(feints >= 8 && feints < 0.4 * game.throws, `${feints} in ${game.throws} throws`);
+  assert.ok(hers >= 0.75 * feints, `Lili got ${hers} of ${feints}`);
+  console.log(`# won feints ${hers} of ${feints}`);
+  const without = createBallGame(() => 0);
+  play(without, team().filter((p) => p.id !== 'lili'), throwerByCar(-48, 200, 0, -1.57), 200);
+  assert.equal(without.feints, 0, 'nobody there to throw it to');
+});
+
+test('sit and wait: thrown when both sit, Bibi out where she expects it; Teddy must be told again and again, Bibi once, and hers is for Lili', () => {
+  const game = createBallGame(() => 0);
+  const players = team();
+  const by = (id) => players.find((p) => p.id === id);
+  const from = throwerByCar(-48, 200, 0, -1.57);
+  const told = { teddy: [], bibi: [] };
+  let was = 'held';
+  let calls = 0;
+  let keeper = null;
+  let left = 0;
+  let toLili = 0;
+  let swiped = 0;
+  let sat = 0;
+  play(game, players, from, 1500, (orders) => {
+    const { phase, carrier } = game.ball;
+    if (phase === 'held' && ['teddy', 'bibi'].every((id) => orders.get(id)?.sits && Math.hypot(orders.get(id).x - by(id).x, orders.get(id).z - by(id).z) < 0.4)) sat += 1;
+    if (was === 'held' && (phase === 'flying' || phase === 'feint')) {
+      assert.ok(sat > 50, 'thrown before they sat');
+      const out = (id) => from.x - by(id).x;
+      assert.ok(out('bibi') - out('teddy') > 3.5 && out('bibi') - out('teddy') < 5.5, `Bibi sits ${(out('bibi') - out('teddy')).toFixed(1)} m out`);
+      sat = 0;
+    }
+    if (phase === 'kept' && was !== 'kept') [keeper, calls] = [carrier, 0];
+    if (game.call === 'teddyDropIt' || game.call === 'bibiDropIt') {
+      if (game.call === 'bibiDropIt') assert.equal(keeper, 'bibi');
+      calls += 1;
+    }
+    if (was === 'kept' && phase !== 'kept' && told[keeper]) told[keeper].push(calls);
+    if (phase === 'left' && was !== 'left') left += 1;
+    if (was === 'left' && phase === 'carried') carrier === 'lili' ? (toLili += 1) : (swiped += 1);
+    was = phase;
+  });
+  assert.ok(told.teddy.length > 5 && Math.min(...told.teddy) >= 2 && Math.max(...told.teddy) <= 4 && new Set(told.teddy).size > 1, `Teddy told ${told.teddy}`);
+  assert.ok(told.bibi.length > 5 && told.bibi.every((n) => n === 1), `Bibi told ${told.bibi}`);
+  assert.ok(left > 5 && toLili > swiped && swiped > 0, `left ${left}, Lili ${toLili}, Teddy ${swiped}`);
+  console.log(`# won left ${left}, Lili ${toLili}, Teddy ${swiped}, told ${told.teddy}`);
+});
+
+test('what is called to the dogs never comes twice running, and both of them call', () => {
+  for (const [call, pool] of Object.entries(DOG_CALLS)) {
+    assert.ok(pool.length >= 4 && new Set(pool).size === pool.length, call);
+    let last = '';
+    const who = new Set();
+    for (let n = 0; n < 40; n++) {
+      const said = dogCall(call, n);
+      assert.notEqual(said.text, last);
+      last = said.text;
+      who.add(said.who);
+    }
+    assert.equal(who.size, 2);
+  }
 });
 
 test('the ball flies in a curve, never goes under the grass and never leaves the green', () => {
