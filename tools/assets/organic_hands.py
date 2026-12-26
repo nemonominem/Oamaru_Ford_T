@@ -7,7 +7,7 @@ Works on the raw mesh (~1M triangles, A-pose, Blender axes, facing -Y), where th
      a ring round the forearm, and the four places furthest along are the tips of the fingers; of the next few the thumb is the one
      furthest to the front (a bent finger has a knuckle that stands out as far as a thumb);
   2. the hand's own frame: d along the forearm towards the fingertips, g across the knuckles towards the index finger, n out of the
-     palm, which follows from the other two and from which hand it is;
+     palm, which d, g and the side of the body settle (the thumb of a half-closed hand hangs level with the fingertips);
   3. a finger's joints lie at anatomical shares of its length (JOINTS: distances from the tip along d in a hand of 1.78 m), the end and
      middle joints halfway between the skin of its back and of its pad, which are never fused to a neighbour as its sides are, the
      knuckle KNUCKLE_DEEP under the back of the hand;
@@ -100,6 +100,7 @@ def _side(points, edges, height: float, sign: int) -> dict:
     ring = np.where((along > 0.115 * height) & (along < 0.125 * height) & (off < 0.06 * height))[0]
     walk = hand.distances(ring)
     found = hand.summits(walk, 8, 0.03 * k)
+    skin_of_hand = P[np.isfinite(walk)]  # a coat or trouser leg close by is within reach too, but not joined to the forearm here
     thumb_tip = min((i for i in found[4:] if walk[i] > THUMB_REACH * k), key=lambda i: P[i][1])  # an A-pose carries it in front
     tips = P[[*found[:4], thumb_tip]]
 
@@ -109,12 +110,12 @@ def _side(points, edges, height: float, sign: int) -> dict:
     axis = np.linalg.svd(spread - np.outer(spread @ d, d))[2][0]
     axis = axis if axis @ np.array([0.0, -1.0, 0.0]) > 0 else -axis  # an A-pose carries the index finger in front
     g = _unit(axis - d * (axis @ d))
-    n = np.cross(d, g) * sign  # the index finger is in front, so left and right decide it; curled fingers reach past the thumb
+    n = sign * np.cross(d, g)  # a left and a right hand mirror each other
 
     out = {"d": d, "g": g, "n": n, "fingers": {}}
     for name, i in zip(("index", "middle", "ring", "pinky"), sorted(fingers, key=lambda i: -(tips[i] @ g))):
         tip = tips[i]
-        rel = P - tip
+        rel = skin_of_hand - tip
         column = rel[np.abs(rel @ g) < 0.004 * k]
         chain = []
         for back in JOINTS[name]:
@@ -128,7 +129,7 @@ def _side(points, edges, height: float, sign: int) -> dict:
     out["fingers"]["thumb"] = [end, tips[thumb]]
 
     middle = out["fingers"]["middle"][-1]
-    level = P[np.abs((P - middle) @ d + WRIST_FROM_MIDDLE_TIP * k) < 0.003 * k]
+    level = skin_of_hand[np.abs((skin_of_hand - middle) @ d + WRIST_FROM_MIDDLE_TIP * k) < 0.003 * k]
     level = level[np.linalg.norm(level - np.median(level, axis=0), axis=1) < 0.05 * k]
     wrist = (level.min(0) + level.max(0)) / 2
     base = knuckle + _unit(wrist - knuckle) * 0.04 * k

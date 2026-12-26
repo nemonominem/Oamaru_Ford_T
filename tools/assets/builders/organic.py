@@ -445,6 +445,7 @@ def build(spec: dict):
     rig_tris = o.get("rigTriangles")
     marks = organic_arms.landmarks(spec) if o.get("driver") else None
     sleeve_radius = o.get("driver", {}).get("sleeveRadius", organic_arms.SLEEVE_RADIUS)
+    sleeve_from = o.get("driver", {}).get("sleeveFrom", organic_arms.SHOULDER)
     seated = o.get("seated")  # "coat" or "skirt": a second lower body, modelled for sitting; "trousers": his own legs, with half-way bones
     obj = prepare(spec, h, rig_tris, marks)
 
@@ -453,8 +454,8 @@ def build(spec: dict):
     A = dict(J)
     for s in ("L", "R"):
         if marks:
-            sh, el = organic_arms.place_joints(obj, Vector(J[f"shoulder_{s}"]), marks[s])
-            el = organic_arms.lengthen(obj, sh, el, marks[s], h, o["driver"]["armLength"] * h, sleeve_radius)
+            sh, el = organic_arms.place_joints(obj, Vector(J[f"shoulder_{s}"]), marks[s], sleeve_from=sleeve_from)
+            el = organic_arms.lengthen(obj, sh, el, marks[s], h, o["driver"]["armLength"] * h, sleeve_radius, sleeve_from)
             A[f"shoulder_{s}"], wr = tuple(sh), marks[s]["wrist"]
         else:
             wr, el = _measure_arm(obj, J, s, h)
@@ -502,7 +503,7 @@ def build(spec: dict):
         _ease_armpits(obj, J, h, o["easeArmpits"])
     if marks:
         for s in ("L", "R"):
-            organic_arms.weigh(obj, s, Vector(A[f"shoulder_{s}"]), Vector(A[f"elbow_{s}"]), marks[s], h, sleeve_radius)
+            organic_arms.weigh(obj, s, Vector(A[f"shoulder_{s}"]), Vector(A[f"elbow_{s}"]), marks[s], h, sleeve_radius, sleeve_from)
         organic_arms.straighten_trunk(obj, J, h)
         for bone in arm.data.bones:
             bone.use_deform = not bone.name.startswith("grip")
@@ -537,6 +538,7 @@ def build(spec: dict):
     if seated:
         {"coat": organic_coat, "skirt": organic_skirt, "trousers": organic_trousers}[seated].dress(obj, J, h, **o.get("seatedFit", {}))
     finish(obj, spec)
+    glass, holding = o.get("glassHand"), None
     if marks:
         d = o["driver"]
         hands = {s: organic_arms.turned(marks[s], Vector(A[f"shoulder_{s}"]), lowered[s]) for s in ("L", "R")}
@@ -550,8 +552,13 @@ def build(spec: dict):
         arm["eyesFromHead"] = [0.0, d["eyes"][0] * h - head.y, d["eyes"][1] * h - head.z]
         rig.add_clip(arm, "grip", [(0, grip, (0, 0, 0)), (1, grip, (0, 0, 0))], "root")
 
+        if glass:
+            glass = {**glass, "hangs": (hands["R"]["d"], hands["R"]["n"])}
+            holding = {name: turn for name, turn in grip.items() if name.endswith("_R")}
+
     add_clips(arm, sy, stride=o.get("stride", 1.0), passenger=bool(o.get("passenger", False)),
-              gestures=tuple(o.get("gestures", ())), lap=o.get("lapArms"), hat=o.get("hatHand"), arms_out=o.get("armsOut", 0.0), stride_m=o.get("strideM"))
+              gestures=tuple(o.get("gestures", ())), lap=o.get("lapArms"), hat=o.get("hatHand"), arms_out=o.get("armsOut", 0.0), stride_m=o.get("strideM"),
+              glass=glass, holding=holding)
     if o.get("shadeByArea"):
         _shade_by_area(obj)
     return [arm, obj]

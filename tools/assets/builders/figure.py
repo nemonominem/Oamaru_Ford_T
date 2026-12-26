@@ -308,9 +308,10 @@ def _frame(a: Vector, b: Vector) -> Matrix:
     return Matrix((a, b, a.cross(b))).transposed()
 
 
-def reach(arm, side: str, wrist, elbow_towards, fingers, palm) -> dict:
+def reach(arm, side: str, wrist, elbow_towards, fingers, palm, hangs=None) -> dict:
     """The pose of an arm whose wrist is at a place and whose hand lies as told, all in the rest pose's own coordinates (so the
-    trunk may still lean): elbow_towards is the side the elbow points to, fingers and palm are directions."""
+    trunk may still lean): elbow_towards is the side the elbow points to, fingers and palm are directions.
+    hangs: the measured (fingers, palm) of a hand that does not hang straight down with its palm to the thigh at rest."""
     place = lambda name: rig.b2g(arm.data.bones[f"{name}_{side}"].head_local)
     shoulder, elbow0, wrist0 = (place(n) for n in ("upperarm", "forearm", "hand"))
     a, b, to = (elbow0 - shoulder).length, (wrist0 - elbow0).length, Vector(wrist) - shoulder
@@ -323,12 +324,13 @@ def reach(arm, side: str, wrist, elbow_towards, fingers, palm) -> dict:
     upper, fore = elbow - shoulder, shoulder + line * far - elbow
     fingers, palm = Vector(fingers), Vector(palm)
     # At rest the hand hangs with its palm to the thigh; an elbow folds forwards.
-    palm0, front = Vector((-1 if side == "L" else 1, 0, 0)), Vector((0, 0, 1))
+    fingers0, palm0 = hangs or (Vector((0, -1, 0)), Vector((-1 if side == "L" else 1, 0, 0)))
+    front = Vector((0, 0, 1))
     turned = {
         "upperarm": _frame(upper, fore) @ _frame(elbow0 - shoulder, front).transposed(),
         # The forearm turns with the hand, half of the way: the rest is taken by the wrist.
         "forearm": _frame(fore, palm) @ _frame(wrist0 - elbow0, palm0).transposed(),
-        "hand": _frame(fingers, palm) @ _frame(Vector((0, -1, 0)), palm0).transposed(),
+        "hand": _frame(fingers, palm) @ _frame(fingers0, palm0).transposed(),
     }
     straight = _frame(fore, -upper) @ _frame(wrist0 - elbow0, front).transposed()
     turned["forearm"] = straight.to_quaternion().slerp(turned["forearm"].to_quaternion(), 0.5).to_matrix()
@@ -341,7 +343,8 @@ def reach(arm, side: str, wrist, elbow_towards, fingers, palm) -> dict:
 
 
 def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False, gestures: tuple = (),
-              lap: dict | None = None, hat: dict | None = None, arms_out: float = 0.0, stride_m: float | None = None) -> None:
+              lap: dict | None = None, hat: dict | None = None, arms_out: float = 0.0, stride_m: float | None = None,
+              glass: dict | None = None, holding: dict | None = None) -> None:
     """The three clips every human figure shares (idle, walk, sit), in the figure skeleton's bone names.
     sy = height / 1.72. stride scales the walk's leg and arm swing (a 1914 ankle-length skirt allows short steps:
     organic specs set it). Used by this builder and by organic.py, so a generated figure moves like the others.
@@ -351,6 +354,8 @@ def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False, gest
     lap: the arms of sitLap for a figure whose arms and lap are not the usual ones, in degrees for the left side: upperarm and
     forearm (raised, turned in), roll (palm down, spread along the sleeve) and hand (bent at the wrist).
     hat: where sitHoldHat puts the right hand of a figure with a hat of its own (the arguments of reach()).
+    glass: where sitSpyglass puts the right hand that holds a telescope to the eye (the arguments of reach()).
+    holding: the bent joints of a hand that has something in it, the same in idle and in every seated passenger clip.
     arms_out: degrees by which the arms hang further from the body in idle and walk, for a wide skirt.
     stride_m: ground covered in one round of the walk; given, the walk is that of human_walk.py, whose feet stay put."""
     X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
@@ -380,6 +385,7 @@ def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False, gest
             "upperarm_L": [(Z, D(3 + arms_out)), (X, D(2) * a)], "upperarm_R": [(Z, D(-3 - arms_out)), (X, D(2) * a)],
             "forearm_L": [(X, D(-12))], "forearm_R": [(X, D(-12))],
             "hips": [(Z, D(1.2) * a)],
+            **(holding or {}),
         }
         return pose, (0, 0, 0)
 
@@ -421,6 +427,7 @@ def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False, gest
     def sit_lap(_ph):
         pose, off = sit(_ph)
         pose.update(LAP_ARMS)
+        pose.update(holding or {})
         return pose, off
 
     def sit_hold_hat(_ph):
@@ -464,8 +471,16 @@ def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False, gest
                           fingers=(0, 0.1 * a, 1), palm=(0.8, -0.6, 0)))
         return pose, off
 
+    def sit_spyglass(ph):
+        # The telescope at the right eye, the other hand in the lap; the trunk sweeps slowly along the horizon.
+        pose, off = sit_lap(ph)
+        pose.update(reach(arm, "R", **glass))
+        pose["chest"] = [(Y, D(7) * math.sin(2 * math.pi * ph))]
+        return pose, off
+
     GESTURES = {
         "sitCheer": lambda: rig.cycle(8, 18, sit_cheer),
+        "sitSpyglass": lambda: rig.cycle(8, 192, sit_spyglass),
         "wave": lambda: rig.cycle(8, 20, wave),
         "sitPoint": lambda: rig.cycle(8, 60, sit_point),
     }
