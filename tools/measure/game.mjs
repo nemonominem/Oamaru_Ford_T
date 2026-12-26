@@ -21,6 +21,7 @@ async function ford() {
     const { FITTINGS } = await import('../../src/sim/modelTFittings.ts');
     const { FORD } = await import('../../src/sim/vehicles/fordTable.ts');
     const { VEHICLE_SPECS } = await import('../../src/sim/vehicles/vehicleSpecs.ts');
+    const { DRIVER_POSTURE } = await import('../../src/sim/driverRig.ts');
     const car = buildFordModelT();
     car.setTopUp(false);
     car.root.updateMatrixWorld(true);
@@ -54,6 +55,9 @@ async function ford() {
       boardFront: FITTINGS.runningBoard.zFront,
       boardRear: FITTINGS.runningBoard.zRear,
       boardHigh: FITTINGS.runningBoard.top,
+      hoodRear: Math.min(...FORD.hoodDown.frontBow.map(([z]) => z)),
+      hoodWide: FORD.hoodDown.half * 2,
+      eyeHigh: FORD.cab[1] + DRIVER_POSTURE.eye.y,
       wheelHigh: (steering.min.y + steering.max.y) / 2,
     };
     car.dispose();

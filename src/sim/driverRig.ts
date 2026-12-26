@@ -88,8 +88,13 @@ export const GRIP_TUNING = {
  */
 export const DRIVER_POSTURE = {
   recline: -0.21,
-  /** The cockpit eye, chassis frame. */
-  eye: new THREE.Vector3(-0.23, 1.4188, -0.4665),
+  /**
+   * The cockpit eye, frame of the cab. In the Ford 1.72 high, two thirds up the upper pane; the driver in the photograph of H-136 has
+   * his at 1.71, the figures theirs at 1.69 (FORD.sitUp). It stays 14 cm behind the figure's own eyes, or the hands leave the view.
+   */
+  eye: new THREE.Vector3(-0.23, 1.45, -0.4665),
+  /** Upright field of view, degrees. At 64 the near side of the car was drawn up to twice as wide as straight ahead; at 56 the far screen post is out of the picture. */
+  lens: { fov: 58, portrait: 16 },
 };
 
 /**
@@ -709,7 +714,8 @@ export function attachSkinnedDriver(
   const eyeAt = (headPitch: number, out: THREE.Vector3) => {
     const down = Math.max(0, -headPitch);
     out.copy(nodArm).applyAxisAngle(_v1.set(1, 0, 0), down).add(neckBase).setX(eyeInCab.x);
-    return out.lerp(eyeInCab, 1 - GLANCE_DOWN.share * THREE.MathUtils.smoothstep(down, 0, GLANCE_DOWN.fullAt));
+    // Forward only: his collar is close under the camera, and an eye that sank with the nod would go into it.
+    return out.setY(eyeInCab.y).lerp(eyeInCab, 1 - GLANCE_DOWN.share * THREE.MathUtils.smoothstep(down, 0, GLANCE_DOWN.fullAt));
   };
   planner.reset();
 

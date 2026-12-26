@@ -98,8 +98,9 @@ export function createVehicleRig(rig: ModelTRig, isSoftwareGl: boolean): Vehicle
     for (const o of [body.group, ...body.wheels]) o.visible = true;
     shown = id;
 
-    const { cab, chassis } = VEHICLE_SPECS[id];
+    const { cab, chassis, sitUp } = VEHICLE_SPECS[id];
     rig.cab.position.set(...cab);
+    rig.driverSeat.position.y = sitUp;
     rig.wheelHubs.forEach((hub, i) => {
       hub.position.x = (i % 2 === 0 ? 1 : -1) * chassis.halfTrack;
       hub.position.z = ((i < 2 ? 1 : -1) * chassis.wheelbase) / 2;

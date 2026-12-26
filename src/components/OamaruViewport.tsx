@@ -1845,7 +1845,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       targetCam.lookAt(lookVec);
       const targetFov =
         modeToUse === 'cockpit'
-          ? 64 + portraitFactor * 10
+          ? DRIVER_POSTURE.lens.fov + portraitFactor * DRIVER_POSTURE.lens.portrait
           : modeToUse === 'bonnet'
             ? 52 + portraitFactor * 12
             : 50 + Math.min(3, st.speedMph * 0.06) + portraitFactor * 15;

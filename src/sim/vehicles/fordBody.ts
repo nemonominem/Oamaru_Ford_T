@@ -178,20 +178,27 @@ function putScreen(put: Put, frame: Layer, glass: THREE.Material, group: THREE.G
 }
 
 function putHoodDown(put: Put, canvas: Layer, steel: Layer) {
-  const { half, bag, pivot } = FORD.hoodDown;
-  const middle = bag.reduce(([a, b], [z, y]) => [a + z / bag.length, b + y / bag.length], [0, 0]);
-  // Cloth over bows: folds along it, a little slacker between the straps.
-  put('hood', canvas, skin([1, 0.98, 0.6, 0.2, -0.2, -0.6, -0.98, -1].map((x) => bag.map(([z, y], i) => {
-    const end = Math.abs(x) === 1 ? 0.82 : 1;
-    const sag = 0.012 * Math.cos(x * 9 + i) * (y > middle[1] ? 1 : 0.5);
-    return V(x * half, lerp(middle[1], y, end) - sag, lerp(middle[0], z, end));
-  })), { wrap: true, caps: true, crease: 48 }));
-  for (const x of [0.33, -0.33]) put('hood', steel, tube(bag.map(([z, y]) => V(x, lerp(middle[1], y, 1.03), lerp(middle[0], z, 1.03))), 0.008, 3, true));
-  // The irons turn on the side and carry the bows, which stand out round the bag.
-  for (const { half: x, side: [z0, y0], back: [z1, y1] } of FORD.hoodDown.bows)
-    put('hood-irons', steel, tube(rounded(across([[halfAt(pivot[0]) + 0.01, pivot[1], pivot[0]], [x, y0, z0], [x, y1, z1], [0, y1, z1]]), 0.12, 2), 0.014, 4));
-  for (const s of SIDES) for (let i = 0; i < 3; i++)
-    put('hood-irons', steel, tube([V(s * (halfAt(pivot[0]) + 0.004), pivot[1] - i * 0.012, pivot[0] - i * 0.05), V(s * 0.578, pivot[1] + 0.02 + i * 0.035, -1.4), V(s * 0.566, 1.21 + i * 0.055, -2)], 0.01, 3));
+  const { half, roll, frontBow, rearBow, sockets } = FORD.hoodDown;
+  // Cloth over bows: drawn in at the ends, where the bows turn into their sockets, and slack between them.
+  const cloth = (outline: readonly (readonly [number, number])[], width: number, across: readonly number[], drawn: number, slack: number) => {
+    const [mz, my] = outline.reduce(([a, b], [z, y]) => [a + z / outline.length, b + y / outline.length], [0, 0]);
+    put('hood', canvas, skin(across.map((x) => outline.map(([z, y], i) => {
+      const k = 1 - (Math.abs(x) === 1 ? drawn : slack * (1 - x * x) * (1 + 0.4 * Math.sin(x * 11 + i * 2)));
+      return V(x * width, lerp(my, y, k), lerp(mz, z, k));
+    })), { wrap: true, caps: true, crease: 55 }));
+  };
+  cloth(roll, half - 0.035, [1, 0.94, 0.55, 0.18, -0.18, -0.55, -0.94, -1], 0.2, 0.09);
+  cloth(frontBow, half, [1, 0.95, 0.35, -0.35, -0.95, -1], 0.16, 0.05);
+  cloth(rearBow, half, [1, 0.95, 0.35, -0.35, -0.95, -1], 0.16, 0.1);
+  // The sockets lie along the side, from the body out to the ends of the bows, and a strap ties them.
+  const [first, last] = [sockets[0][0][0], sockets[0].at(-1)![0]];
+  const out = (z: number) => lerp(halfAt(first) + 0.02, half - 0.01, (z - first) / (last - first));
+  for (const s of SIDES) {
+    for (const path of sockets) put('hood-irons', steel, tube(path.map(([z, y]) => V(s * out(z), y, z)), 0.014, 5));
+    const at = (y: number, inwards = 0) => V(s * (half + 0.004 - inwards), y, last + 0.012);
+    const [low, high] = [sockets[0].at(-1)![1], sockets.at(-1)!.at(-1)![1]];
+    put('hood-irons', steel, tube([at(high + 0.022, 0.05), at(high + 0.012), at(low - 0.012), at(low - 0.05, 0.05)], 0.009, 4));
+  }
 }
 
 function putHoodUp(put: Put, canvas: Layer, steel: Layer, glass: Layer) {

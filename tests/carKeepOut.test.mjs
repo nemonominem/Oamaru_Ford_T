@@ -30,7 +30,7 @@ function carPoint(car, side, along) {
 test('the footprint is read from the table of the car: tyres and mudguards, and the folded hood behind', () => {
   assert.ok(MODEL_T_FOOTPRINT.halfWidth > FORD.mudguard.outer && MODEL_T_FOOTPRINT.halfWidth < FORD.mudguard.outer + 0.03);
   assert.ok(MODEL_T_FOOTPRINT.front > 1.65 && MODEL_T_FOOTPRINT.front < 1.68);
-  assert.ok(MODEL_T_FOOTPRINT.rear > 2.11 && MODEL_T_FOOTPRINT.rear < 2.14);
+  assert.ok(MODEL_T_FOOTPRINT.rear > 2.05 && MODEL_T_FOOTPRINT.rear < 2.08);
 });
 
 test('a post by the front mudguard touches the car (the old three-circle hull missed it)', () => {

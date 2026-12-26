@@ -22,7 +22,10 @@
     {"what": "running board, front end", "game": "boardFront", "real": 0.39, "margin": 0.02, "place": true},
     {"what": "running board, rear end", "game": "boardRear", "real": -0.77, "margin": 0.02, "place": true},
     {"what": "running board, height", "game": "boardHigh", "real": 0.418, "margin": 0.012},
-    {"what": "steering wheel, height of its middle", "game": "wheelHigh", "real": 1.4, "margin": 0.04}], "note": "The first car has the wooden dash and gas lamps of the 1914 Touring sold in Oamaru, but American left-hand steering and a brass screen frame; the second has the steering on the right and the metal cowl of 1915. Taken here: what the two share, and the dash of the first. Guesses, seen in neither: floor, seat pads, tail lamp, the raised hood. The upper bow of the folded hood starts higher in the photograph than an iron from the pivot would leave it."},
+    {"what": "steering wheel, height of its middle", "game": "wheelHigh", "real": 1.4, "margin": 0.04},
+    {"what": "folded hood, back end", "game": "hoodRear", "real": -2.04, "margin": 0.04, "place": true},
+    {"what": "folded hood, width over the bows", "game": "hoodWide", "real": 1.4, "margin": 0.04},
+    {"what": "driver's eye, height", "game": "eyeHigh", "real": 1.708, "margin": 0.02}], "note": "The first car has the wooden dash and gas lamps of the 1914 Touring sold in Oamaru, but American left-hand steering and a brass screen frame; the second has the steering on the right and the metal cowl of 1915. Taken here: what the two share, and the dash of the first. Guesses, seen in neither: floor, seat pads, tail lamp, the raised hood. The upper bow of the folded hood starts higher in the photograph than an iron from the pivot would leave it."},
 {"id": "buick", "kind": "vehicle", "name": "The other motorists' Buick", "near": "often", "basis": "catalogue", "source": "REF-034 to REF-036, H-131: maker's side view of 1914, read again for this register; widths from a photograph of 1913", "sizes": [
     {"what": "wheelbase", "game": "wheelbase", "real": 2.667, "margin": 0.005},
     {"what": "wheels, across", "game": "wheelAcross", "real": 0.813, "margin": 0.01},
@@ -52,7 +55,7 @@
     {"what": "telegraph poles: cross arms", "game": "poleArms", "real": 4, "margin": 0, "unit": ""},
     {"what": "telegraph poles: height", "game": "poleHigh", "real": 8.5, "margin": 0.9},
     {"what": "telegraph poles: length of an arm", "game": "armLong", "real": 1.42, "margin": 0.15},
-    {"what": "telegraph poles: arms apart", "game": "armsApart", "real": 0.35, "margin": 0.04}], "note": "The lamps of 1881; that the same stood in 1914 is assumed. The pole is on the scale of the lamp beside it. A postcard of the 1910s shows about six cross arms on a pole near the Itchen Street corner. The number of insulators is a guess."},
+    {"what": "telegraph poles: arms apart", "game": "armsApart", "real": 0.35, "margin": 0.04}], "note": "The lamps of 1881; that the same stood in 1914 is assumed. The pole is on the scale of the lamp beside it. A postcard of the 1910s shows about six cross arms on a pole near the Itchen Street corner. The number of insulators is a guess.", "accepted": "Gilles, 27 Dec 2026"},
 {"id": "bicycle", "kind": "vehicle", "name": "Safety bicycles", "near": "often", "basis": "written", "source": "28 in wheels, the usual size (onlinebicyclemuseum.co.uk, BSA roadster of the 1910s)", "sizes": [
     {"what": "wheels, across", "game": "wheelAcross", "real": 0.711, "margin": 0.015}], "note": "No picture measured: frame, saddle and bars are unchecked."},
 {"id": "carts", "kind": "vehicle", "name": "Milk float", "near": "often", "basis": "written", "source": "H-084: preserved English float, 347 x 178 cm, wheels about 1.3 m", "sizes": [

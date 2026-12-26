@@ -39,8 +39,8 @@ const BESIDE_DRIVER: VehicleSeat = {
   id: 'front', row: 'front', accepts: ['person', 'sheep', 'dog'], place: 'Beside you',
   at: new THREE.Vector3(0.235, 0.65, -0.25), cushion: new THREE.Vector3(0.235, 0.7, -0.25), floorY: -0.15, sheep: { scale: 0.68, dz: 0.04 }, ...LEG_ROOM,
 };
-const besideDriver = (cab: readonly [number, number, number], dx = 0, dz = 0): VehicleSeat => {
-  const by = new THREE.Vector3(cab[0] + dx, cab[1], cab[2] + dz);
+const besideDriver = ({ cab, sitUp }: { cab: readonly [number, number, number]; sitUp: number }, dx = 0, dz = 0): VehicleSeat => {
+  const by = new THREE.Vector3(cab[0] + dx, cab[1] + sitUp, cab[2] + dz);
   return { ...BESIDE_DRIVER, at: BESIDE_DRIVER.at.clone().add(by), cushion: BESIDE_DRIVER.cushion.clone().add(by) };
 };
 
@@ -54,7 +54,7 @@ const onBackSeat = (id: string, x: number, cushionX: number, rest: Partial<Vehic
 
 export const MODEL_T_SEATS: readonly VehicleSeat[] = [
   // As far from the middle as before, a little further forward than the driver: Captain Pike's elbow and coat-tails need it.
-  besideDriver(FORD.cab, -FORD.cab[0], 0.025),
+  besideDriver(FORD, -FORD.cab[0], 0.025),
   onBackSeat('rear', 0.225, 0.245, { accepts: ['person', 'sheep', 'dog'], rigidShift: -0.05, sheep: { scale: 0.75, dz: -0.02 } }),
   onBackSeat('rearRight', -0.225, -0.205, {}),
 ];
@@ -72,7 +72,7 @@ const onBusFloor = (id: string, z: number): VehicleSeat => ({
   id, row: 'back', accepts: ['sheep', 'dog'], place: 'On the floor', at: new THREE.Vector3(0, 0.53, z), cushion: new THREE.Vector3(0, 0.53, z), floorY: 0, yaw: Math.PI, sheep: { scale: 1, dz: 0 },
 });
 export const SEARLE_BUS_SEATS: readonly VehicleSeat[] = [
-  besideDriver(VEHICLE_SPECS['searle-bus'].cab),
+  besideDriver(VEHICLE_SPECS['searle-bus']),
   onSideBench('left1', 1, -1.2), onSideBench('right1', -1, -1.45), onSideBench('left2', 1, -1.7),
   onSideBench('right2', -1, -1.92), onSideBench('left3', 1, -2.2), onSideBench('right3', -1, -2.38),
   onBusFloor('door', -2.0), onBusFloor('gangway', -1.2),

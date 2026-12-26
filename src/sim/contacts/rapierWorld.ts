@@ -61,6 +61,8 @@ export const CRASH = {
   /** Look this far ahead for a solid, so a fast car is slowed at the wall and not after it. */
   lookAheadM: 0.4,
   solverIterations: 8,
+  /** How fast two bodies pushed into each other come apart (Rapier's own is 30): softer, a rammed rival stays up to 35 mm inside the car. */
+  contactHz: 90,
   /** Ground for the props, laid in square tiles as they reach them. */
   groundTileM: 20,
   /** Once the car is this far off, somebody has put a knocked prop back where it stood. */
@@ -154,6 +156,7 @@ export function createRapierWorld(): RapierContactWorld {
   const lib = R;
   const world: World = new lib.World({ x: 0, y: -9.81, z: 0 });
   world.numSolverIterations = CRASH.solverIterations;
+  world.integrationParameters.contact_natural_frequency = CRASH.contactHz;
 
   const met = new Map<number, Met>();
   const vehicles = new Map<number, VehicleBody>();

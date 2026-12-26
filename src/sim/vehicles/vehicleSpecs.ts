@@ -49,6 +49,8 @@ export interface VehicleSpec {
   footprint: BoxShape;
   /** The driver's place (wheel, pedals, both front seats) from where its parts are given (steeringWheel.ts, driverRig.ts, FRONT_SEAT in carSeats.ts): [x, y, z]. */
   cab: readonly [number, number, number];
+  /** How much higher than given there the people sit, wheel and pedals staying where they are. */
+  sitUp: number;
 }
 
 export const VEHICLE_SPECS: Readonly<Record<VehicleId, VehicleSpec>> = {
@@ -73,6 +75,7 @@ export const VEHICLE_SPECS: Readonly<Record<VehicleId, VehicleSpec>> = {
     air: { frontalAreaM2: 1.95, dragCoeff: 0.85 },
     footprint: FORD_FOOTPRINT,
     cab: FORD.cab,
+    sitUp: FORD.sitUp,
   },
   // Sizes from the photograph (H-092; how: searleBus.ts). Everything else is an ESTIMATE for a 30 hp touring chassis of 1912-14
   // with a bus body: the weight with a driver, the ratios of a three-speed box (first and top, no second in the model), the brakes.
@@ -98,6 +101,7 @@ export const VEHICLE_SPECS: Readonly<Record<VehicleId, VehicleSpec>> = {
     footprint: { halfWidth: 0.84, front: 1.89, rear: 2.82 },
     // The wheel in the picture is 25 cm higher; 20 keeps the feet above the door's lower edge.
     cab: [-0.08, 0.2, -0.16],
+    sitUp: 0,
   },
 };
 

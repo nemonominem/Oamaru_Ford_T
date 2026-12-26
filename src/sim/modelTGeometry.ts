@@ -29,6 +29,8 @@ export interface ModelTRig {
   bodyGroup: THREE.Group;
   /** Frame of the driver's place: its origin stands at `cab` of the vehicle's row (vehicles/vehicleSpecs.ts). */
   cab: THREE.Group;
+  /** In the cab: what the driver sits on, raised by the vehicle's `sitUp`. */
+  driverSeat: THREE.Group;
   /** The Ford's rim, tyre and spokes on each wheel, inside its spin group. */
   wheelDress: THREE.Group[];
   /** Reflector, beam and light of each head lamp, the right one first; their place is the Ford's lamp. */
@@ -717,6 +719,10 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   const driverRig = driverPool.buildKiwiFarmerDriver(cab, steeringWheel, 'farmer');
   const arthurDriverRig = driverPool.buildKiwiFarmerDriver(cab, steeringWheel, 'mechanic');
   arthurDriverRig.root.visible = false;
+  const driverSeat = new THREE.Group();
+  driverSeat.position.y = FORD.sitUp;
+  cab.add(driverSeat);
+  driverSeat.add(driverRig.root, arthurDriverRig.root);
 
   // The player on the back seat during Arthur's Pre-Race guided lap (LESSON_SEAT; their partner beside them is company.ts's)
   const playerPassengerRig = driverPool.buildHuman('farmer', 0, {
@@ -920,6 +926,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
     chassisGroup,
     bodyGroup,
     cab,
+    driverSeat,
     wheelDress,
     headBeams: fittings.headBeams,
     wheelHubs: wheelHubs as [THREE.Group, THREE.Group, THREE.Group, THREE.Group],
