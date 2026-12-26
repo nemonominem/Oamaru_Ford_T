@@ -674,6 +674,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     const kerbSegs = Math.max(2, Math.round(len / 14));
     const segLen = len / kerbSegs;
     const kGeo = track(new THREE.BoxGeometry(isEW ? segLen + 0.04 : 0.26, 0.34, isEW ? 0.26 : segLen + 0.04));
+    kGeo.setIndex(Array.from(kGeo.index!.array).filter((_, i) => i < 18 || i >= 24)); // no underside: it lies 0.3 m in the ground
     for (let s = 0; s < kerbSegs; s++) {
       const t = (s + 0.5) / kerbSegs;
       const kx = isEW ? xMin + len * t : kerbEdge === 'east' ? xMax - 0.12 : xMin + 0.12;

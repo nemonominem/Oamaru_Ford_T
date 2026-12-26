@@ -13,11 +13,20 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
  * Call it after everything that reads the parts one by one, such as the post colliders (propColliders.ts). The QA audit
  * that measures parts asks `partsOf()`.
  */
-const PARTS = new WeakMap<THREE.Object3D, readonly THREE.Mesh[]>();
+const PARTS = new WeakMap<THREE.Object3D, readonly { mesh: THREE.Mesh; toRoot: THREE.Matrix4 }[]>();
 
 /** The parts a joined mesh was made of; any other mesh is its own only part. Their world matrices are those of the moment they were joined. */
 export function partsOf(mesh: THREE.Mesh): readonly THREE.Mesh[] {
-  return PARTS.get(mesh) ?? [mesh];
+  return PARTS.get(mesh)?.map((p) => p.mesh) ?? [mesh];
+}
+
+/** The joined mesh made again with another shape for each part, or without it (`null`): what drawBudget.ts draws from far off. Null when nothing is left. */
+export function joinedWith(mesh: THREE.Mesh, shapeOf: (part: THREE.Mesh) => THREE.BufferGeometry | null): THREE.BufferGeometry | null {
+  const pieces = PARTS.get(mesh)!.flatMap(({ mesh: part, toRoot }) => {
+    const shape = shapeOf(part);
+    return shape ? [placed(shape, toRoot)] : [];
+  });
+  return pieces.length ? merged(pieces, mesh.name) : null;
 }
 
 export interface JoinRule {
@@ -56,8 +65,7 @@ function tileOf(mesh: THREE.Mesh, toRoot: THREE.Matrix4, { tileM }: JoinRule): s
 }
 
 /** The part's triangles where they stand in the building. */
-function placed(mesh: THREE.Mesh, toRoot: THREE.Matrix4): THREE.BufferGeometry {
-  const from = mesh.geometry;
+function placed(from: THREE.BufferGeometry, toRoot: THREE.Matrix4): THREE.BufferGeometry {
   const geo = new THREE.BufferGeometry();
   for (const [name, a] of Object.entries(from.attributes)) geo.setAttribute(name, a.clone() as THREE.BufferAttribute);
   const index = from.index ? Array.from(from.index.array) : Array.from({ length: from.attributes.position.count }, (_, i) => i);
@@ -65,6 +73,13 @@ function placed(mesh: THREE.Mesh, toRoot: THREE.Matrix4): THREE.BufferGeometry {
   if (toRoot.determinant() < 0) for (let i = 0; i < index.length; i += 3) [index[i], index[i + 1]] = [index[i + 1], index[i]];
   geo.setIndex(index);
   return geo.applyMatrix4(toRoot);
+}
+
+function merged(pieces: THREE.BufferGeometry[], of: string): THREE.BufferGeometry {
+  const geometry = mergeGeometries(pieces);
+  pieces.forEach((p) => p.dispose());
+  if (!geometry) throw new Error(`joinStillParts: parts of ${of} do not fit together`);
+  return geometry;
 }
 
 /** Joins the still parts under `root`. Returns the new geometries, which the caller disposes. */
@@ -88,10 +103,7 @@ export function joinStillParts(root: THREE.Object3D, rule: JoinRule = {}): THREE
   const made: THREE.BufferGeometry[] = [];
   for (const list of alike.values()) {
     if (list.length < 2) continue;
-    const pieces = list.map(({ mesh, toRoot }) => placed(mesh, toRoot));
-    const geometry = mergeGeometries(pieces);
-    pieces.forEach((p) => p.dispose());
-    if (!geometry) throw new Error(`joinStillParts: parts of ${root.userData.subject ?? root.name} do not fit together`);
+    const geometry = merged(list.map(({ mesh, toRoot }) => placed(mesh.geometry, toRoot)), root.userData.subject ?? root.name);
     const first = list[0].mesh;
     const joined = new THREE.Mesh(geometry, first.material);
     joined.name = 'joined-parts';
@@ -100,7 +112,7 @@ export function joinStillParts(root: THREE.Object3D, rule: JoinRule = {}): THREE
     joined.renderOrder = first.renderOrder;
     joined.layers.mask = first.layers.mask;
     joined.frustumCulled = first.frustumCulled;
-    PARTS.set(joined, list.map(({ mesh }) => mesh));
+    PARTS.set(joined, list);
     const gone = new Set<THREE.Object3D>(list.map(({ mesh }) => mesh));
     // The parts keep their `parent`, so that an audit can still say where in the building they belong.
     for (const parent of new Set(list.map(({ mesh }) => mesh.parent!))) parent.children = parent.children.filter((c) => !gone.has(c));
