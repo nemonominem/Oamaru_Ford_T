@@ -6,7 +6,7 @@ take the same share of the thigh at the same height, so one lies along the other
 trousers bend at the knee. For the man who sits, organic_lap.py models the part between waist and shin afresh.
 
 What is coat and what is trousers is read from the picture (light coat, dark trousers), or, where a suit has both of one cloth, from the
-height of the jacket's hem (spec: seatedFit.hem, share of the height; U-078).
+height of the jacket's hem (spec: seatedFit.hem and .suit; U-078).
 """
 
 from __future__ import annotations
@@ -85,14 +85,17 @@ def _on_the_hips(obj, places: dict[int, Vector], arms: set[int], cut: float) -> 
             hips.add([v.index], given, "ADD")
 
 
-def dress(obj, J, h: float, hem: float | None = None, room: float | None = None) -> None:
-    """Weights below the waist, and the lower body that sits. Once, in the rest pose, after bone heat."""
+def dress(obj, J, h: float, hem: float | None = None, suit: bool = False, room: float | None = None) -> None:
+    """Weights below the waist, and the lower body that sits. Once, in the rest pose, after bone heat.
+    hem: height of the hem of a short coat worn closed, as a share of the figure's height. Its cloth may be as dark as the trousers, so it is told
+    by place: all that is seen above the hem is coat. suit: a jacket and trousers of one cloth, the jacket so short that it stays on the hips.
+    room: from his middle to the car's side, metres (organic_lap.beside_the_door())."""
     arms = arm_vertices(obj)
     hip, knee, boot = J["hip_L"][1], J["knee_L"][1], J["ankle_L"][1] + 0.06 * h
     at = {v.index: rig.b2g(v.co) for v in obj.data.vertices}
     picture = _picture(obj)
-    low = [i for i, p in at.items() if i not in arms and boot < p.y < hip + 0.08 * h]
-    cloth = _cloth(obj, picture, low) if hem is None else {i: at[i].y > hem * h for i in low}
+    below = [i for i, p in at.items() if i not in arms and boot < p.y < hip + 0.08 * h]
+    cloth = {i: at[i].y > (hem - 0.006) * h for i in below} if hem else _cloth(obj, picture, below)
 
     bend = leg_shares(J, h, hip + organic_lap.WAIST, HIP_BLEND)
 
@@ -110,8 +113,8 @@ def dress(obj, J, h: float, hem: float | None = None, room: float | None = None)
 
     groups = obj.vertex_groups
     for i, p in at.items():
-        # A jacket and the trousers under it are one surface that walks well as it is; only the shins must fit the seated part.
-        if not boot < p.y < (hip + organic_lap.WAIST if hem is None else knee - organic_lap.SHIN) or i in arms:
+        # A suit's jacket and the trousers under it are one surface that walks well as it is; only the shins must fit the seated part.
+        if not boot < p.y < (knee - organic_lap.SHIN if suit else hip + organic_lap.WAIST) or i in arms:
             continue
         for g in groups:
             g.remove([i])
@@ -119,14 +122,15 @@ def dress(obj, J, h: float, hem: float | None = None, room: float | None = None)
         for name, w in (walks(p, knees=False) if coat else under_coat(p)).items():
             if w > 1e-4:
                 (groups.get(name) or groups.new(name=name)).add([i], w, "REPLACE")
-    if hem is not None:
+    if suit:
         _on_the_hips(obj, at, arms, hip + organic_lap.WAIST)
-    organic_lap.add_seated(obj, J, h, {i: c for i, c in cloth.items()}, arms, picture, shares, None if hem is None else hem * h, room)
-    if hem is None:
-        _keep_clear(obj, J)
+    above_knee = hem * h - knee if hem else organic_lap.HEM
+    organic_lap.add_seated(obj, J, h, {i: c for i, c in cloth.items()}, arms, picture, shares, hem=above_knee, suit=suit, room=room)
+    if not suit:
+        _keep_clear(obj, J, above_knee)
 
 
-def _keep_clear(obj, J) -> None:
+def _keep_clear(obj, J, above_knee: float) -> None:
     """Draws in what the standing coat covers, its lining and the trousers, so that neither comes through the cloth in a stride. Only what
     stands moves: the shape key "seated" keeps its own places."""
     basis, seated = obj.data.shape_keys.key_blocks[0].data, obj.data.shape_keys.key_blocks["seated"].data
@@ -135,7 +139,7 @@ def _keep_clear(obj, J) -> None:
     at = [rig.b2g(k.co) for k in basis]
     tree = BVHTree.FromPolygons(at, [tuple(f.vertices) for f in obj.data.polygons if all(v in stands for v in f.vertices)])
     middle = sum(at[i].z for i in stands) / len(stands)
-    hem, waist = J["knee_L"][1] + organic_lap.HEM, J["hip_L"][1] + organic_lap.WAIST
+    hem, waist = J["knee_L"][1] + above_knee, J["hip_L"][1] + organic_lap.WAIST
     begins, full, ends = CLEAR_FADE
     drawn = 0
     for i in stands:

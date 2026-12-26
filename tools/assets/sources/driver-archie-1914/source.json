@@ -15,7 +15,7 @@
   },
   "prep": {
     "forward": "-Y",
-    "triangles": 9526,
+    "triangles": 9504,
     "blender": "5.3.1",
     "texture": 1024,
     "detail": "0.86:4:2.2",
@@ -25,8 +25,8 @@
   },
   "source": {
     "file": "source.glb",
-    "bytes": 510484,
-    "sha256": "61d1f7993bdff88eef0e3e96d0efe92abcdc0b7613e82a7b68e195bcb6b98280"
+    "bytes": 505052,
+    "sha256": "2df64946e169bfc976c50b3c7b1cf2c295899b7ec5306849a88cf209b5d5f105"
   },
   "note": ""
 }

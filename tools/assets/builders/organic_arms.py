@@ -177,11 +177,11 @@ def _segment_axis_distance(a: Vector, b: Vector, centre: Vector, axis: Vector, s
     return min(_axis_distance(a.lerp(b, i / steps), centre, axis) for i in range(steps + 1))
 
 
-def solve_grip(hand: dict, palm: float, bar: float, lean: float, tip_share: float = 0.0) -> dict:
+def solve_grip(hand: dict, palm: float, bar: float, lean: float, tip_share: float = 0.0, shift: float = 0.0) -> dict:
     """hand: its joints and axes; palm: how deep the palm's skin lies under the knuckle joints; bar: the bar's radius;
     lean: how much further than the row of knuckles the thumb's end of the bar leans towards the fingertips, radians, as a
     stick does in a relaxed fist; tip_share: the most a finger's last joint bends for each degree of its middle joint, 0 = no
-    such rule (Gilles's accepted hands).
+    such rule (Gilles's accepted hands); shift: how far the hold lies from the middle of the hand towards the index finger, metres.
     Returns {"centre", "axis", "turns": {bone: [(axis, angle), ...]}, "gap": {finger: metres from skin to bar}}."""
     d, n = hand["d"], hand["n"]
     fingers = hand["fingers"]
@@ -275,11 +275,16 @@ def solve_grip(hand: dict, palm: float, bar: float, lean: float, tip_share: floa
     gaps["thumb"] = _segment_axis_distance(laid["thumb"][2], laid["thumb"][3], centre, axis) - bar - r
     # The hold is the middle of what lies on the bar, so that both edges of the hand keep the same distance from the spokes.
     ends = [(p - centre).dot(axis) for chain in laid.values() for p in chain[2:]]
-    centre = centre + axis * ((min(ends) + max(ends)) / 2 - 0.002)  # the little finger is the closer one
+    centre = centre + axis * ((min(ends) + max(ends)) / 2 - 0.002 + shift)  # the little finger is the closer one
     return {"centre": centre, "axis": axis, "turns": turns, "gap": gaps, "laid": laid}
 
 
 # ---- on the mesh ---------------------------------------------------------------------------------------------------
+
+
+SLEEVE_RADIUS = 0.08  # of the height: a dust coat's; a spec's driver.sleeveRadius says otherwise
+SHOULDER = 0.2  # from here down the sleeve is all arm; between it and the shoulder the coat takes over. A stout man's sleeve
+# parts from his coat lower down: a spec's driver.sleeveFrom, metres
 
 
 def _section(bm, sh: Vector, d: Vector, cut: float) -> list[Vector]:
@@ -312,7 +317,7 @@ def _middle(points) -> Vector:
     return (lo + hi) / 2
 
 
-def place_joints(obj, shoulder: Vector, hand: dict, elbow_share: float = 0.5) -> tuple[Vector, Vector]:
+def place_joints(obj, shoulder: Vector, hand: dict, elbow_share: float = 0.5, sleeve_from: float = SHOULDER) -> tuple[Vector, Vector]:
     """Shoulder and elbow in the middle of this coat's sleeve; `shoulder` is the figure's own estimate. The generated arm
     hangs straight, so the elbow is a share of the way from shoulder to wrist (upper arm and forearm are nearly equal)."""
     import bmesh
@@ -321,15 +326,11 @@ def place_joints(obj, shoulder: Vector, hand: dict, elbow_share: float = 0.5) ->
     wrist, sh = hand["wrist"], shoulder
     for _ in range(3):
         d = _unit(wrist - sh)
-        sh = sh + _middle(_section(bm, sh, d, SHOULDER)) - (sh + d * SHOULDER)
+        sh = sh + _middle(_section(bm, sh, d, sleeve_from)) - (sh + d * sleeve_from)
     d, way = _unit(wrist - sh), (wrist - sh).length * elbow_share
     elbow = _middle(_section(bm, sh, d, way))
     bm.free()
     return sh, elbow
-
-
-SLEEVE_RADIUS = 0.08  # of the height: a dust coat's; a spec's driver.sleeveRadius says otherwise
-SHOULDER = 0.2  # from here down the sleeve is all arm; between it and the shoulder the coat takes over
 
 
 def _let_go(verts, near, sleeve: list[float], coat: list[int], ease: float) -> None:
@@ -351,9 +352,9 @@ def _let_go(verts, near, sleeve: list[float], coat: list[int], ease: float) -> N
         sleeve[i] = min(sleeve[i], d / ease)
 
 
-def _find_arm(obj, shoulder: Vector, elbow: Vector, hand: dict, h: float, sleeve_radius: float):
+def _find_arm(obj, shoulder: Vector, elbow: Vector, hand: dict, h: float, sleeve_radius: float, sleeve_from: float):
     """Every vertex, how far along the arm it lies, how far it belongs to the sleeve between coat (0) and arm (1), and which
-    vertices are the arm below SHOULDER: those joined to the hand. Nothing further than `sleeve_radius` (share of the height) from the arm's
+    vertices are the arm below `sleeve_from`: those joined to the hand. Nothing further than `sleeve_radius` (share of the height) from the arm's
     line is sleeve."""
     verts = [rig.b2g(v.co) for v in obj.data.vertices]
     d = _unit(elbow - shoulder)
@@ -368,24 +369,47 @@ def _find_arm(obj, shoulder: Vector, elbow: Vector, hand: dict, h: float, sleeve
     arm, stack = {start}, [start]
     while stack:
         for j in near[stack.pop()]:
-            if j not in arm and along[j] > SHOULDER:
+            if j not in arm and along[j] > sleeve_from:
                 arm.add(j)
                 stack.append(j)
-    sleeve = [min(1.0, max(0.0, (t / SHOULDER - 0.1) / 0.5)) * min(1.0, max(0.0, (sleeve_radius * h - r) / (0.025 * h)))
-              if t < SHOULDER + 1e-4 else 0.0 for t, r in zip(along, radius)]
+    sleeve = [min(1.0, max(0.0, (t / sleeve_from - 0.1) / 0.5)) * min(1.0, max(0.0, (sleeve_radius * h - r) / (0.025 * h)))
+              if t < sleeve_from + 1e-4 else 0.0 for t, r in zip(along, radius)]
+    if sleeve_from > SHOULDER:
+        _fade_under_arm(verts, near, along, radius, sleeve, arm, shoulder, d, h, sleeve_radius, sleeve_from)
     if hand.get("ease"):
-        _let_go(verts, near, sleeve, [i for i, t in enumerate(along) if t > SHOULDER and i not in arm], hand["ease"])
+        _let_go(verts, near, sleeve, [i for i, t in enumerate(along) if t > sleeve_from and i not in arm], hand["ease"])
     return verts, along, sleeve, arm
 
 
-def lengthen(obj, shoulder: Vector, elbow: Vector, hand: dict, h: float, length: float, sleeve_radius: float) -> Vector:
+FADE_PASSES = 80
+
+
+def _fade_under_arm(verts, near, along, radius, sleeve, arm, shoulder: Vector, d: Vector, h: float, sleeve_radius: float, sleeve_from: float) -> None:
+    """A sleeve that joins its coat low down: between the two hangs the coat's flank, as near to the arm's line as the sleeve
+    itself, so distance cannot tell them apart. On the side of the trunk the share passes evenly along the cloth instead, from the
+    free sleeve (1) to the coat out of the sleeve's reach (0). Changes `sleeve` in place."""
+    inwards = Vector((-1 if shoulder.x > 0 else 1, 0, 0))
+    inwards = _unit(inwards - d * inwards.dot(d))
+    free = [i for i, p in enumerate(verts) if i not in arm and 0 < along[i] < sleeve_from + 0.05
+            and radius[i] < 2 * sleeve_radius * h and (p - shoulder).dot(inwards) > 0]
+    share = {i: 1.0 for i in arm}
+    for i in free:
+        share[i] = sleeve[i]
+    for _ in range(FADE_PASSES):
+        for i in free:
+            share[i] = sum(share.get(j, sleeve[j]) for j in near[i]) / len(near[i])
+    for i in free:
+        sleeve[i] = share[i]
+
+
+def lengthen(obj, shoulder: Vector, elbow: Vector, hand: dict, h: float, length: float, sleeve_radius: float, sleeve_from: float = SHOULDER) -> Vector:
     """Generators draw arms short: 0.50 m from shoulder to wrist on this man of 1.78 m, where a man has 0.32 of his height
     (Drillis and Contini: 0.186 + 0.146), so at the wheel they stood out straight. Stretches the sleeve along the arm to `length`;
     the hand keeps its shape and moves out with it. Returns the elbow; `hand` is moved in place."""
-    verts, along, sleeve, arm = _find_arm(obj, shoulder, elbow, hand, h, sleeve_radius)
+    verts, along, sleeve, arm = _find_arm(obj, shoulder, elbow, hand, h, sleeve_radius, sleeve_from)
     way = hand["wrist"] - shoulder
     more, d = length - way.length, _unit(way)
-    start, end = 0.2 * SHOULDER, way.length - 0.02
+    start, end = 0.2 * sleeve_from, way.length - 0.02
     shift = lambda t: d * (more * min(1.0, max(0.0, (t - start) / (end - start))))
     for v in obj.data.vertices:
         w = 1.0 if v.index in arm else sleeve[v.index]
@@ -396,11 +420,11 @@ def lengthen(obj, shoulder: Vector, elbow: Vector, hand: dict, h: float, length:
     return elbow + shift((elbow - shoulder).dot(d))
 
 
-def weigh(obj, side: str, shoulder: Vector, elbow: Vector, hand: dict, h: float, sleeve_radius: float) -> None:
-    """Replaces the weights of one arm. Below SHOULDER everything joined to the hand follows arm_shares(); above it the
+def weigh(obj, side: str, shoulder: Vector, elbow: Vector, hand: dict, h: float, sleeve_radius: float, sleeve_from: float = SHOULDER) -> None:
+    """Replaces the weights of one arm. Below `sleeve_from` everything joined to the hand follows arm_shares(); above it the
     sleeve passes into the coat, and nothing but the sleeve moves with the arm: bone heat also gives the coat's front, sides
     and pockets to the arms that hung beside them, and an arm reaching for the wheel would tear those off the waistcoat."""
-    verts, along, sleeve, arm = _find_arm(obj, shoulder, elbow, hand, h, sleeve_radius)
+    verts, along, sleeve, arm = _find_arm(obj, shoulder, elbow, hand, h, sleeve_radius, sleeve_from)
     groups = obj.vertex_groups
     of_arm = {g.index for g in groups if g.name.endswith(f"_{side}")
               and g.name.startswith(("upperarm", "forearm", "hand", *HELPERS, *DIGITS))}
@@ -456,17 +480,22 @@ def palm_depth(obj, hand: dict) -> float:
     for f in ("index", "middle", "ring"):
         j = hand["fingers"][f][0]
         rel = [p - j for p in points if (p - j).length < 0.05]
-        level = [q.dot(hand["n"]) for q in rel if abs(q.dot(hand["g"])) < 0.008 and -0.014 < q.dot(hand["d"]) < 0.004]
+        level, wide = [], 1.0
+        while not level:  # a hand of few triangles may have no corner in the narrow window
+            level = [q.dot(hand["n"]) for q in rel if abs(q.dot(hand["g"])) < 0.008 * wide and -0.014 * wide < q.dot(hand["d"]) < 0.004 * wide]
+            wide *= 1.25
+            if wide > 5:
+                raise ValueError(f"no skin of the palm within 5 cm of the {f} knuckle: are the marks in hands.json on this hand?")
         deep.append(max(level))
     return sorted(deep)[1]
 
 
-def close_hands(arm, obj, hands: dict, bar: float, lean: float, tip_share: float = 0.0) -> dict:
+def close_hands(arm, obj, hands: dict, bar: float, lean: float, tip_share: float = 0.0, shift: float = 0.0) -> dict:
     """In the rest pose: works out the closed hand, puts the grip bones in the bar, returns the pose of the clip "grip"
     and prints how the fingers lie. hands: joints and axes in the rest pose."""
     import bpy
     pose, frames = {}, {}
-    found = {side: solve_grip(hand, palm_depth(obj, hand), bar, lean, tip_share) for side, hand in hands.items()}
+    found = {side: solve_grip(hand, palm_depth(obj, hand), bar, lean, tip_share, shift) for side, hand in hands.items()}
     bpy.context.view_layer.objects.active = arm
     bpy.ops.object.mode_set(mode="EDIT")
     for side, grip in found.items():

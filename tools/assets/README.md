@@ -101,6 +101,11 @@ input like a photo: it fixes the shape and colours, never the skeleton, clips or
 - How the picture is cut (C-169): every edge of a chart can show in the game as a speck of its neighbour's colour. `merge_slivers()` joins
   the hundreds of tiny charts of the automatic unwrap to their neighbours (Mrs. Kensington: 963 to 140), gaps are 4 texels, and
   `--face X:Z0:Z1` makes the front of the face one chart (half its width, chin and hairline as height fractions).
+- `--patch X:Z0:Z1:K:S` gives the front of the trunk one chart of its own with more triangles and more texture (buttons stay round), `--band
+  Z0:Z1:K` more triangles to a level all round (a white collar's edge in a dark coat).
+- A stout man's sleeve joins his coat low down, near the elbow: `driver.sleeveFrom` (metres from the shoulder) says from where on it hangs
+  free, and above it the share of the arm fades evenly along the inner side. A short coat worn closed: `seatedFit.hem`, the height of its hem.
+  `glassHand` places the hand of the clip `sitSpyglass`; that hand stays closed in every clip (Captain Pike, C-173).
 - `organic.easeArmpits` in a spec evens the weights between trunk and upper arm, that many passes, when a raised arm tears a blouse.
 - `organic.driver` in the spec makes a driver of a generated body (U-074), with the arms and hands the generator made
   (`builders/organic_arms.py`). Pipeline: `organic_prep.py --hands K:S:A` keeps more triangles and picture on hands and sleeves and
@@ -130,6 +135,12 @@ input like a photo: it fixes the shape and colours, never the skeleton, clips or
   `reach()` in `builders/figure.py` works out the arm. Use it for any hand that must be at a place, rather than angles by eye.
 - `driver.tipShare` is the most a finger's last joint bends for each degree of its middle one (0.8 looks like a hand). Without it the knuckles
   lie flat on the bar and the hand looks open from outside.
+- `driver.gripShift` (metres) moves the hold from the middle of the hand towards the index finger: a thick index finger then keeps clear of
+  the spokes. `driver.sleeveEase` (metres) goes with `organic_prep.py --free-sleeves` (`organic_sleeves.py`), for a figure whose sleeves the
+  generator has joined to the coat: over that length the parted lips pass from coat to arm.
+- `seatedFit.suit`: jacket and trousers of one cloth, the jacket ending on the hips (`seatedFit.hem`). `seatedFit.room` (metres): from the
+  middle of the figure to the car's side, which presses a stout leg or a wide skirt flat. `seatedFit.swing`: how much of the shin's turn the
+  hem of a skirt takes in a stride (0.6 unless the boots come through).
 - `driver.sitsForward` (metres) seats a shorter driver nearer the wheel. Set it by the test: at full lock the elbow must stay bent.
   `driver.sitsHigher` is the cushion under them, so that the elbow stays below the shoulder; `driver.elbowRoom` how near the door the
   elbow joint may come (the arm's own radius there with its sleeve).

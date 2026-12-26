@@ -21,7 +21,7 @@
   },
   "source": {
     "path": "tools/assets/sources/driver-archie-1914/source.glb",
-    "sha256": "61d1f7993bdff88eef0e3e96d0efe92abcdc0b7613e82a7b68e195bcb6b98280"
+    "sha256": "2df64946e169bfc976c50b3c7b1cf2c295899b7ec5306849a88cf209b5d5f105"
   },
   "organic": {
     "kind": "human",
@@ -54,7 +54,8 @@
           0.5,
           0.83
         ]
-      }
+      },
+      "gripShift": 0.009
     },
     "lapArms": {
       "upperarm": [
@@ -70,8 +71,9 @@
     },
     "seated": "coat",
     "seatedFit": {
-      "hem": 0.435,
-      "room": 0.255
+      "hem": 0.441,
+      "room": 0.255,
+      "suit": true
     }
   },
   "texture": true,

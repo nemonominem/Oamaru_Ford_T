@@ -54,6 +54,7 @@ import { DRAW_RULES, createDistanceTiers } from '../sim/render/drawBudget';
 import { simplifyShadows } from '../sim/render/shadowShape';
 import { LESSON_SEAT, eyeOn, seatIn } from '../sim/carSeats';
 import { buildCompany, COMPANY_PAUSE_SEC } from '../sim/company';
+import { dogCall } from '../sim/dogCalls';
 import { createVehicleRig } from '../sim/vehicles/vehicleRig';
 import { COMPANY, DOG_IN_FRONT, companyRow, dogMayRideInFront, driverRow, isCompany, partyOf, rideAction, say, type CharacterId, type CompanyId, type DriverId } from '../sim/roster';
 import type { Rider } from '../sim/seating';
@@ -826,7 +827,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
     const vehicleRig = createVehicleRig(modelT, isSoftwareGl);
 
-    const passengers = buildPassengerSystem(modelT.chassisGroup);
+    const passengers = buildPassengerSystem(modelT.chassisGroup, modelT.riders);
     passengers.group.userData.kind = 'waiting passengers';
     scene.add(passengers.group);
     let shownDriver = driverRef.current;
@@ -1209,6 +1210,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     const passWatch = createPassWatch();
     let wandering = 0;
     let companyCursor = 0;
+    let dogCallCursor = 0;
     let lastImpactAt = -10000;
     let passengerBanterCursor = 0;
     let autoDropoffDwellSec = 0;
@@ -5060,6 +5062,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       else if (spatialHints.lateRacePressure && curOnboardId === 'sheep') rideEvt = 'race_pressure';
       else if (isSpeeding) rideEvt = 'speeding';
       else if (spatialHints.piperProximity > 0.48 && !spatialHints.piperDown) rideEvt = 'near_piper';
+      // Not kept for later: a call that comes while somebody speaks is not heard.
+      const dogsCalled = traffic.takeDogCall();
       // Friends and dogs leave the talking to a fare, and say nothing while the car stands.
       const companyRemarkDue =
         company.riding().length > 0 &&
@@ -5144,6 +5148,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         // Whoever rides along lets them finish, and answers or not at the usual pace.
         driverSpokeAt = companySpokeAt = lastPassengerBanterAt = simNowMs;
         if (line) speakPassengerDialogue(atTheWheel.name, atTheWheel.voiceRole, 'At the wheel', line, passes, { priority: 'passenger', allowRepeat: true });
+      } else if (dogsCalled && !audioRef.current.isSpeechBusy()) {
+        // The ball game on the green (dogPlay.ts): Gilles and Amanda take turns to call (dogCalls.ts).
+        const { who, text } = dogCall(dogsCalled, dogCallCursor++);
+        const row = companyRow(who);
+        speakPassengerDialogue(row.name, row.voiceRole, 'To the dogs', text, false, { priority: 'passenger', allowRepeat: true });
       } else if (companyRemarkDue) {
         companySpokeAt = simNowMs;
         const remark = company.remark(rideEvt && rideEvt !== 'race_pressure' ? rideEvt : 'slow_cruise', companyCursor++);
