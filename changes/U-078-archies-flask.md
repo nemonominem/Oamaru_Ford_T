@@ -1,0 +1,2 @@
+2026-12-26 A flask in Archie's breast pocket, and bottles of the right glass
+Gilles asked whether the green thing on the pavement was glass of 1914, and whether Archie would carry a flask in his breast pocket instead. The two empty bottles in `oamaruTraffic.ts` were bright green and 18 cm long; they are 29 cm now, of the shape and dark olive of the imported bottles (H-126). `pocketFlask.ts` puts a flask in a leather cover with a metal cap into Archie's breast pocket, on every copy of the figure. He does not drink from it: that needs a clip of its own.

@@ -2376,15 +2376,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   const flowerPurpleMat = track(new THREE.MeshStandardMaterial({ color: 0x7a4f9e, roughness: 0.7 }));
   const cabbageMat = track(new THREE.MeshStandardMaterial({ color: 0x3d7a3a, roughness: 0.78 }));
   const paperMat = track(new THREE.MeshStandardMaterial({ color: 0xd9d3c4, roughness: 0.9 }));
-  const bottleMat = track(
-    new THREE.MeshStandardMaterial({
-      color: 0x1f6b45,
-      roughness: 0.22,
-      metalness: 0.15,
-      transparent: true,
-      opacity: 0.78,
-    })
-  );
+  // Beer and spirit bottles of the time were imported, and so dark an olive that they look black (HISTORY.md H-126).
+  const bottleMat = track(new THREE.MeshStandardMaterial({ color: 0x2f3614, roughness: 0.2, metalness: 0.1 }));
   /** The code-built cat, until the model has loaded (streetCats.ts). */
   const catMats = [
     track(new THREE.MeshStandardMaterial({ color: 0xc47a32, roughness: 0.78 })),
@@ -2916,6 +2909,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         }
       }
     }
+    /** Radius and height, metres, from the base to the ring round the lip. */
+    const BOTTLE_OUTLINE = [[0, 0], [0.038, 0], [0.038, 0.165], [0.03, 0.195], [0.0145, 0.222], [0.013, 0.268], [0.0165, 0.27], [0.0165, 0.284], [0.009, 0.286], [0, 0.27]];
     const scraps: { x: number; z: number; kind: 'paper' | 'bottle' | 'crate' }[] = [
       { x: -44.5, z: 10.35, kind: 'bottle' },
       { x: -43.6, z: 10.15, kind: 'paper' },
@@ -2928,8 +2923,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       const y = getRenderedGroundHeight(sc.x, sc.z);
       let mesh: THREE.Mesh;
       if (sc.kind === 'bottle') {
-        mesh = new THREE.Mesh(track(new THREE.CylinderGeometry(0.035, 0.04, 0.18, 6)), bottleMat);
-        mesh.position.set(sc.x, y + 0.038, sc.z); // lying on its side: half its thickness
+        mesh = new THREE.Mesh(track(new THREE.LatheGeometry(BOTTLE_OUTLINE.map(([r, h]) => new THREE.Vector2(r, h)), 10)), bottleMat);
+        mesh.position.set(sc.x, y + BOTTLE_OUTLINE[1][0] - 0.002, sc.z); // lying on its side: half its thickness
         mesh.rotation.set(Math.PI / 2, 0, 0.7);
       } else if (sc.kind === 'paper') {
         mesh = new THREE.Mesh(track(new THREE.BoxGeometry(0.22, 0.012, 0.16)), paperMat);
