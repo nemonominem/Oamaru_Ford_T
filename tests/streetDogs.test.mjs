@@ -208,8 +208,8 @@ test('in the traffic they walk, stop and walk again inside their patches, and st
       last = dogs.map(({ x, z }) => ({ x, z }));
     });
     assert.ok(traffic.getBallReport().throws >= 3, `${traffic.getBallReport().throws} throws in 45 s`);
-    assert.ok(crossed < 0.08, `two dogs are ${(crossed * 100).toFixed(0)} cm into each other`);
-    for (const d of strollers) if (d.temper === 'ball') assert.ok(best[d.id] > 0.8 * d.runMps, `${d.id} ran ${best[d.id].toFixed(1)} m/s`);
+    assert.ok(crossed < 0.12, `two dogs are ${(crossed * 100).toFixed(0)} cm into each other`);
+    for (const d of strollers) if (TEMPERS[d.temper].fetches) assert.ok(best[d.id] > 0.8 * d.runMps, `${d.id} ran ${best[d.id].toFixed(1)} m/s`);
     // Out along the road with the two on foot (roster.ts): the big ones go along, on the grass.
     const { walk } = PAIRS[0];
     let t = 0;

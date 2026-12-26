@@ -82,6 +82,7 @@ import { createDogFigures, type DogFigure, type DogReport } from './dogFigures';
 import { createHorseStable, type HarnessedHorse, type HorseReport } from './harnessedHorse';
 import { createSharedSkeleton } from './sharedSkeleton';
 import { BALL_RADIUS_M, createBallGame, createDogWalk, keepApart, type TwoOnFoot, TEMPERS, throwerByCar, throwerOnFoot, type BallGame, type Player } from './dogPlay';
+import type { DogCall } from './dogCalls';
 import { DOG_MOVES_ABOVE_MPS, DOG_SPOTS, ridingLook, strollPace, strollStop, type DogSpot } from './streetDogs';
 import { getStaticPropCollidersNear } from './propColliders';
 import { chooseFallSpot, chooseRecoverySpot, lyingClearOfProps, type FallSpot } from './piperLanding';
@@ -319,6 +320,9 @@ interface IdleAnimal {
 const GETS_BALL_OUT_SEC = 1.5;
 /** Above this a dog that ambles turns like one that runs, m/s. */
 const RUNNING_MPS = 1.2;
+
+/** A dog told to sit does so this near its place, m. */
+const SITS_WITHIN_M = 0.38;
 
 interface ReactiveDog {
   spot: DogSpot;
@@ -684,6 +688,8 @@ export interface OamaruTrafficHandle {
   dogPlace: (id: string) => { x: number; z: number; running: boolean } | null;
   /** The two on foot whom the dogs go with (dogPlay.ts), or null. */
   pairOnFoot: (at: TwoOnFoot | null) => void;
+  /** What was called to the dogs since the last time this was asked (dogCalls.ts), or null. */
+  takeDogCall: () => DogCall | null;
   /** QA: the ball, and how often it was thrown. */
   getBallReport: () => BallGame['ball'] & { throws: number };
   /** QA: the paddock sheep, then the Race's ewe: where they are, whether they flee, and how they are drawn. */
@@ -3067,6 +3073,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   group.add(ballMesh);
   const ballAt = new THREE.Vector3();
   const dogWalk = createDogWalk();
+  let dogCalled: DogCall | null = null;
   let pairAt: TwoOnFoot | null = null;
   let carStoodSec = 0;
   const playBall = (dt: number, car: { x: number; z: number; speed: number; yaw: number }) => {
@@ -3080,6 +3087,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     }
     const able = here.map((p) => p.player);
     const orders = ballGame.step(dt, thrower, able);
+    dogCalled = ballGame.call ?? dogCalled;
     return { thrower, orders: !thrower && pairAt ? dogWalk.step(pairAt, able) : orders };
   };
   /** After the dogs are posed: a carried ball is in the mouth. */
@@ -3810,6 +3818,11 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     pairOnFoot: (at) => {
       pairAt = at;
     },
+    takeDogCall: () => {
+      const call = dogCalled;
+      dogCalled = null;
+      return call;
+    },
     getBallReport: () => ({ ...ballGame.ball, throws: ballGame.throws }),
     getCartHorseReport: cartHorses.report,
     beginFrame: () => {
@@ -4289,6 +4302,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         let targetX = dg.homeX;
         let targetZ = dg.homeZ;
         let desiredSpeed = 0;
+        let sits = false;
         const order = dg.barkLevel > 0.15 ? undefined : game.orders.get(dg.spot.id);
 
         if (dg.isChasing) {
@@ -4306,8 +4320,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           targetX = order.x;
           targetZ = order.z;
           const off = Math.hypot(targetX - dg.x, targetZ - dg.z);
+          sits = !!order.sits && off <= SITS_WITHIN_M;
           // Slows down over the last metre or two, or it would run past.
-          if (off > 0.25) desiredSpeed = Math.min(order.speedMps, 0.4 + 3 * off) * strollPace(shortestAngleDiff(dg.yaw, Math.atan2(targetX - dg.x, targetZ - dg.z)));
+          if (off > 0.25 && !sits) desiredSpeed = Math.min(order.speedMps, 0.4 + 3 * off) * strollPace(shortestAngleDiff(dg.yaw, Math.atan2(targetX - dg.x, targetZ - dg.z)));
         } else if (dg.spot.stroll) {
           const stop = strollStop(dg.spot, dg.strollStep);
           targetX = stop.x;
@@ -4396,7 +4411,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           if (!dg.spot.stroll) dg.yaw += shortestAngleDiff(dg.yaw, dg.homeYaw) * Math.min(1, dt * 4);
         }
         dg.figure?.move(dt, Math.hypot(dg.x - wasX, dg.z - wasZ));
-        if (dg.spot.temper)
+        dg.figure?.sitDown(sits);
+        if (dg.spot.temper && !sits)
           for (const { dog } of players) {
             const push = dog === dg || dog.riding ? null : keepApart({ x: dg.x, z: dg.z, yaw: dg.yaw, radius: dg.spot.radius }, { x: dog.x, z: dog.z, yaw: dog.yaw, radius: dog.spot.radius });
             if (!push) continue;
