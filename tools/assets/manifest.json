@@ -1789,6 +1789,306 @@
           }
         }
       }
+    },
+    "dog-lili": {
+      "id": "dog-lili",
+      "spec": "tools/assets/specs/dog-lili.json",
+      "output": "public/models/dog-lili.glb",
+      "triangles": 8602,
+      "bytes": 189724,
+      "sha256": "dbf6bc7bd3834d812872bb4c7a66cb8d46cd033482cdf7cd3802a5e66ec54319",
+      "boundsMin": [
+        -0.1073,
+        0.0,
+        -0.2235
+      ],
+      "boundsMax": [
+        0.0945,
+        0.3826,
+        0.3152
+      ],
+      "materials": [
+        "body"
+      ],
+      "nodes": {
+        "body": 8602
+      },
+      "blender": "5.3.1",
+      "bones": 25,
+      "animations": [
+        "graze",
+        "idle",
+        "lie",
+        "sitUp",
+        "walk"
+      ],
+      "figureCheck": {
+        "passed": true,
+        "replaced": {},
+        "lost": {},
+        "poses": {
+          "idle": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 4,
+            "pulledMm": 9
+          },
+          "walk 1/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 3,
+            "pulledMm": 16
+          },
+          "walk 2/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 6,
+            "pulledMm": 23
+          },
+          "walk 3/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 3,
+            "pulledMm": 24
+          },
+          "walk 4/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 2,
+            "pulledMm": 26
+          },
+          "walk 5/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 1,
+            "pulledMm": 19
+          },
+          "walk 6/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 2,
+            "pulledMm": 19
+          },
+          "walk 7/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 2,
+            "pulledMm": 19
+          },
+          "walk 8/8": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 4,
+            "pulledMm": 22
+          },
+          "sitUp": {
+            "ok": true,
+            "insideCm2": 4,
+            "crumpledCm2": 10,
+            "pulledMm": 16
+          }
+        }
+      }
+    },
+    "dog-satchi": {
+      "id": "dog-satchi",
+      "spec": "tools/assets/specs/dog-satchi.json",
+      "output": "public/models/dog-satchi.glb",
+      "triangles": 10174,
+      "bytes": 204840,
+      "sha256": "d86f53fff307659042f9b69388a5d27303da880fd696ad887cdaf5b795b3d150",
+      "boundsMin": [
+        -0.0963,
+        0.0,
+        -0.2344
+      ],
+      "boundsMax": [
+        0.0817,
+        0.4067,
+        0.2954
+      ],
+      "materials": [
+        "body"
+      ],
+      "nodes": {
+        "body": 10174
+      },
+      "blender": "5.3.1",
+      "bones": 25,
+      "animations": [
+        "graze",
+        "idle",
+        "lie",
+        "sitUp",
+        "walk"
+      ],
+      "figureCheck": {
+        "passed": true,
+        "replaced": {},
+        "lost": {},
+        "poses": {
+          "idle": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 0,
+            "pulledMm": 1
+          },
+          "walk 1/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 2,
+            "pulledMm": 25
+          },
+          "walk 2/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 2,
+            "pulledMm": 37
+          },
+          "walk 3/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 4,
+            "pulledMm": 18
+          },
+          "walk 4/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 7,
+            "pulledMm": 16
+          },
+          "walk 5/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 2,
+            "pulledMm": 22
+          },
+          "walk 6/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 1,
+            "pulledMm": 33
+          },
+          "walk 7/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 1,
+            "pulledMm": 16
+          },
+          "walk 8/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 1,
+            "pulledMm": 20
+          },
+          "sitUp": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 8,
+            "pulledMm": 17
+          }
+        }
+      }
+    },
+    "dog-chloe": {
+      "id": "dog-chloe",
+      "spec": "tools/assets/specs/dog-chloe.json",
+      "output": "public/models/dog-chloe.glb",
+      "triangles": 9078,
+      "bytes": 196736,
+      "sha256": "f4b78f5a433954ea25f556a32cf189b9288b1fa8c7d580cfdb0a15962c4edc23",
+      "boundsMin": [
+        -0.0911,
+        0.0,
+        -0.3059
+      ],
+      "boundsMax": [
+        0.0963,
+        0.4046,
+        0.2849
+      ],
+      "materials": [
+        "body"
+      ],
+      "nodes": {
+        "body": 9078
+      },
+      "blender": "5.3.1",
+      "bones": 25,
+      "animations": [
+        "graze",
+        "idle",
+        "lie",
+        "sitUp",
+        "walk"
+      ],
+      "figureCheck": {
+        "passed": true,
+        "replaced": {},
+        "lost": {},
+        "poses": {
+          "idle": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 0,
+            "pulledMm": 2
+          },
+          "walk 1/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 2,
+            "pulledMm": 24
+          },
+          "walk 2/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 6,
+            "pulledMm": 36
+          },
+          "walk 3/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 1,
+            "pulledMm": 23
+          },
+          "walk 4/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 1,
+            "pulledMm": 28
+          },
+          "walk 5/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 1,
+            "pulledMm": 28
+          },
+          "walk 6/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 4,
+            "pulledMm": 43
+          },
+          "walk 7/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 2,
+            "pulledMm": 26
+          },
+          "walk 8/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 4,
+            "pulledMm": 32
+          },
+          "sitUp": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 12,
+            "pulledMm": 31
+          }
+        }
+      }
     }
   }
 }
