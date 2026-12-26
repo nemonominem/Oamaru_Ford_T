@@ -12,12 +12,18 @@ from __future__ import annotations
 
 import numpy as np
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 from . import organic_lap, rig
+from .organic_arms import _smooth
 from .organic_swap import arm_vertices, leg_shares
 
 COAT_LIGHT = 0.4  # brightness, 0 to 1, that parts the coat from the trousers
 COAT_SEAM = 0.16  # of the height: over this width the standing coat passes from one leg to the other, so that a stride does not tear it
+UNDER_COAT = (0.035, 0.09)  # of the height above the knee: from the first to the second the trousers pass from their own leg to the coat's share, so that no leg comes through the coat
+CLEARANCE = 0.016  # metres that each layer under the standing coat keeps from the one over it: the coat's faces are large, and bent they cut inwards
+UNDER = 0.05  # metres; a layer farther in than this is no lining of the coat over it
+CLEAR_FADE = (0.05, 0.12, 0.03)  # metres above the lower cut and the hem where the clearance begins and is full, and below the waist where it ends
 HIP_BLEND = 0.16  # metres below the waist over which the bend at the hip is spread
 
 
@@ -72,6 +78,13 @@ def dress(obj, J, h: float) -> None:
     def shares(p: Vector, coat: bool, on_hips: bool = False) -> dict[str, float]:
         return bend(p, knees=not coat, hips_only=on_hips)
 
+    def under_coat(p: Vector) -> dict[str, float]:
+        """The trousers of the man who stands: what the coat covers lies along it, or it comes through at the seat in a stride."""
+        low, high = (knee + share * h for share in UNDER_COAT)
+        with_coat = _smooth((p.y - low) / (high - low))
+        own, cloth_like = shares(p, False), walks(p, knees=False)
+        return {name: (1 - with_coat) * own[name] + with_coat * cloth_like[name] for name in own}
+
     groups = obj.vertex_groups
     for i, p in at.items():
         if not boot < p.y < hip + organic_lap.WAIST or i in arms:
@@ -79,7 +92,39 @@ def dress(obj, J, h: float) -> None:
         for g in groups:
             g.remove([i])
         coat = cloth.get(i, False) and p.y > knee - 0.05 * h
-        for name, w in (walks(p, knees=False) if coat else shares(p, False)).items():
+        for name, w in (walks(p, knees=False) if coat else under_coat(p)).items():
             if w > 1e-4:
                 (groups.get(name) or groups.new(name=name)).add([i], w, "REPLACE")
     organic_lap.add_seated(obj, J, h, {i: c for i, c in cloth.items()}, arms, picture, shares)
+    _keep_clear(obj, J)
+
+
+def _keep_clear(obj, J) -> None:
+    """Draws in what the standing coat covers, its lining and the trousers, so that neither comes through the cloth in a stride. Only what
+    stands moves: the shape key "seated" keeps its own places."""
+    basis, seated = obj.data.shape_keys.key_blocks[0].data, obj.data.shape_keys.key_blocks["seated"].data
+    together = rig.g2b(Vector((0, J["hip_L"][1], 0)))
+    stands = {v.index for v in obj.data.vertices if (seated[v.index].co - together).length < 1e-5 and (basis[v.index].co - together).length > 1e-5}
+    at = [rig.b2g(k.co) for k in basis]
+    tree = BVHTree.FromPolygons(at, [tuple(f.vertices) for f in obj.data.polygons if all(v in stands for v in f.vertices)])
+    middle = sum(at[i].z for i in stands) / len(stands)
+    hem, waist = J["knee_L"][1] + organic_lap.HEM, J["hip_L"][1] + organic_lap.WAIST
+    begins, full, ends = CLEAR_FADE
+    drawn = 0
+    for i in stands:
+        p = at[i]
+        share = _smooth((p.y - hem - begins) / (full - begins)) * _smooth((waist - p.y) / ends)
+        way = Vector((p.x, 0, p.z - middle))
+        if share == 0 or way.length < 1e-4:
+            continue
+        way.normalize()
+        layers, gone = 0, 0.001
+        while (hit := tree.ray_cast(p + way * gone, way, UNDER - gone))[0] is not None:
+            layers, gone = layers + 1, (hit[0] - p).length + 0.001
+        short = layers * CLEARANCE - gone
+        if layers and short > 0:
+            to = rig.g2b(p - way * short * share)
+            basis[i].co = to
+            obj.data.vertices[i].co = to
+            drawn += 1
+    print("coat: drawn in under the cloth:", drawn, "of", len(stands))
