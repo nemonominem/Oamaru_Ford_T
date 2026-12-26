@@ -1,0 +1,2 @@
+2026-12-26 A farmer rides the race horse (Gilles: "Yes")
+New `src/sim/ridingTack.ts` (bridle, hunting saddle, irons, black cloth with a white 7, and where the rider sits, stands and holds on), laid on the skin by `horseHarness.ts`; a row `race-horse` in `people/riding.ts` for the man; `putBall()` in `seatedLimbs.ts` puts the ball of a rider's foot exactly on its pedal or iron. `tests/riders.test.mjs`, `tests/harnessedHorse.test.mjs`; pictures `tools/visual/ridershots.mjs`.

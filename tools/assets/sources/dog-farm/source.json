@@ -1,0 +1,43 @@
+{
+  "id": "dog-farm",
+  "generator": "Meshy community model 'DOG- Border Collie Mutt mix' by isabellehewes, https://www.meshy.ai/posts/dog-border-collie-mutt-mix-01a22495-c672-74df-af45-cb366690dcb4",
+  "licence": "CC0, as shown on that page on 26 Dec 2026",
+  "raw": {
+    "file": "Meshy_AI_Game_ready_dog_model_idle_pose_standing_20261128_texture.glb",
+    "bytes": 70653980,
+    "sha256": "06b1a6157940ebe66965be3f7d57911a7297f95623248759ed5c700251c3a450",
+    "triangles": 1911822,
+    "texture": [
+      2048,
+      2048
+    ]
+  },
+  "prep": {
+    "tool": "fur_prep.py",
+    "coat": "short",
+    "smooth": 0.0012,
+    "tint": 0.0008,
+    "curl": 0.0,
+    "lift": 0.0,
+    "crease": 0.0,
+    "deepen": 0.0,
+    "iron": 8,
+    "picture": 768,
+    "levels": "as is",
+    "head": 1.0,
+    "muzzle": [
+      0.0,
+      0.0
+    ],
+    "forward": "-Y",
+    "straightenedDegrees": -16.02,
+    "triangles": 7272,
+    "blender": "5.3.1"
+  },
+  "source": {
+    "file": "source.glb",
+    "bytes": 373376,
+    "sha256": "fd6acaf8a7b34e8c081c459d1e5fbd30f5d2a802772d8d6505147d67419aed20"
+  },
+  "note": ""
+}

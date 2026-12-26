@@ -74,6 +74,7 @@ import { FLOOR_H, TOWN_BUILDINGS, bayCount, commercialGround, cornerReturn, isWo
 import type { Block } from './render/behindBuildings';
 import type { Chimney } from './render/chimneySmoke';
 import { DRAW_RULES, tileGround, tileInstances } from './render/drawBudget';
+import { joinStillParts } from './render/joinStill';
 import { buildVegetation, type Vegetation } from './render/vegetationMesh';
 import type { VerandahRoof } from './vegetation';
 import { VERANDA, layoutShopfronts } from './shopfrontPlan';
@@ -122,6 +123,8 @@ export interface OamaruWorldHandle {
   /** C-165: the stone body of every building in the building list, which hides what stands behind it. */
   getBuildingBodies: () => readonly Block[];
   getWalkableMeshes: () => readonly THREE.Object3D[];
+  /** C-117: each building's still parts become one mesh per material. Once, after everything that reads the parts one by one. */
+  joinBuildingParts: () => void;
   getTussockCoords: () => readonly [number, number][];
   getTussockGroupCount: () => number;
   setAtmosphereVisuals: (
@@ -2839,6 +2842,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       minuteBlade.position.y = 0.40;
       minutePivot.add(minuteBlade);
 
+      hourPivot.userData.moves = minutePivot.userData.moves = true; // never joined to the tower (joinStill.ts)
       clockHands.push({ hour: hourPivot, minute: minutePivot, faceMat });
 
       const spire = new THREE.Mesh(track(new THREE.ConeGeometry(3.45, 3.8, 4)), ironRoofMat);
@@ -4288,6 +4292,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     getOpeningsStats: openings.stats,
     getBuildingBodies: () => buildingBodies,
     getWalkableMeshes: () => walkableMeshes,
+    joinBuildingParts: () => {
+      for (const building of group.children) if (building.userData.kind === 'buildings') joinStillParts(building).forEach(track);
+    },
     getTussockCoords: () => tuftCoords,
     getTussockGroupCount: () => tussockGroupCount,
   };

@@ -9,8 +9,8 @@ import { loadGlb } from './loadGlb.mjs';
 
 const { SHEEP_SPOTS, RACE_EWE_LOOK, sheepPose, SHEEP_GALLOP_FROM_MPS } = await import('../src/sim/sheepFlock.ts');
 const { DRAW_RULES } = await import('../src/sim/render/drawBudget.ts');
+const { GALLOPS, makeGallop } = await import('../src/sim/quadrupedGallop.ts');
 const { createSheepFigures, prepareSheepModel, withoutRosette } = await import('../src/sim/sheepFigure.ts');
-const { makeGallop } = await import('../src/sim/quadrupedGallop.ts');
 const { finish } = await import('../src/sim/render/slices.ts');
 const { withTraffic } = await import('./trafficHarness.mjs');
 
@@ -135,7 +135,7 @@ test('C-145: each lighter shape is whole, much cheaper, and off by less than a p
 
 test('C-145: the gallop puts hooves on the ground and holds them there', async () => {
   const { scene } = await load();
-  const { clip, strideM } = makeGallop(scene);
+  const { clip, strideM } = makeGallop(scene, GALLOPS.sheep);
   const mixer = new THREE.AnimationMixer(scene);
   mixer.clipAction(clip).play();
   const legs = ['front_L', 'front_R', 'hind_L', 'hind_R'].map((l) => scene.getObjectByName(`${l}_pastern`));
