@@ -40,11 +40,24 @@
         0.91,
         0.05
       ],
-      "sitsForward": 0.06,
+      "sitsForward": 0.03,
       "sleeveRadius": 0.07,
       "tipShare": 0.8,
-      "sitsHigher": 0.05,
-      "elbowRoom": 0.05
+      "sitsHigher": 0.045,
+      "elbowRoom": 0.05,
+      "pressBack": {
+        "from": 0.055,
+        "to": 0.076,
+        "sleeves": [
+          0.12,
+          0.145
+        ],
+        "sleevesDownTo": 0.7,
+        "heights": [
+          0.5,
+          0.83
+        ]
+      }
     },
     "lapArms": {
       "upperarm": [
