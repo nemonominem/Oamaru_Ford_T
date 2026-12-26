@@ -150,9 +150,9 @@ function scroll(x0: number, y0: number, side: 1 | -1, R: number, long: number, t
 export const urnGeometry = (): THREE.BufferGeometry =>
   new THREE.LatheGeometry([[0.13, 0], [0.09, 0.1], [0.28, 0.21], [0.29, 0.35], [0.33, 0.38], [0.33, 0.45], [0.19, 0.61], [0.09, 0.76], [0.075, 0.88], [0.04, 0.92], [0, 1]].map(([r, y]) => new THREE.Vector2(r, y)), 8);
 const URN = { h: 1, w: 0.66 };
-/** A turned baluster: narrow neck, full belly low down. */
+/** A turned baluster: full belly low down, narrow neck, a cap (REF-037). */
 const baluster = (h: number): THREE.BufferGeometry =>
-  new THREE.LatheGeometry([[0.1, 0], [0.12, 0.32], [0.06, 1]].map(([r, y]) => new THREE.Vector2(r, y * h)), 5);
+  new THREE.LatheGeometry([[0.06, 0], [0.12, 0.36], [0.05, 0.8], [0.09, 1]].map(([r, y]) => new THREE.Vector2(r, y * h)), 5);
 
 /** A wall cut in courses up to `top`, with a joint along each that breaks upwards round every arch, as in the photograph. */
 export function bandedWall(w: number, zf: number, openings: readonly Opening[], top: number, ends: number, stone: Parts, joint: Parts): void {
@@ -282,10 +282,11 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
     case 'balustrade': {
       const B = M.baluster;
       const T = ROOF.parapetThick;
-      relief.box(mid, y0, y0 + B.foot, zf - T / 2, w, T);
-      trim.box(mid, y1 - B.coping, y1, zf - T / 2, w, T + 0.06);
+      const [foot, coping] = [p.foot ? p.foot * unit : B.foot, p.coping ? p.coping * unit : B.coping];
+      relief.box(mid, y0, y0 + foot, zf - T / 2, w, T);
+      trim.box(mid, y1 - coping, y1, zf - T / 2, w, T + 0.06);
       const size = Math.min(1, w / p.n / 0.34);
-      for (let i = 0; i < p.n; i++) relief.add(baluster(h - B.foot - B.coping).scale(size, 1, size).translate(x0 + ((i + 0.5) * w) / p.n, y0 + B.foot, zf - T / 2));
+      for (let i = 0; i < p.n; i++) relief.add(baluster(h - foot - coping).scale(size, 1, size).translate(x0 + ((i + 0.5) * w) / p.n, y0 + foot, zf - T / 2));
       break;
     }
     case 'arch': {
@@ -305,6 +306,26 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
       const [spring, rim] = [at(0, p.spring)[1], p.rim * unit];
       extrude(wall, [[x0, y0], [x1, y0], ...archPoints(x0, x1, spring, y1).reverse()], 0);
       extrude(relief, [...archPoints(x0, x1, spring, y1), ...archPoints(x0, x1, spring, y1, rim).reverse()], p.out ?? 0.14);
+      break;
+    }
+    case 'hood': {
+      const [S, H] = [at(0, p.shoulder)[1], p.half * unit];
+      /** The moulding from its underside at `s`, `r` high; `legs` of its own width down to the foot. */
+      const band = (s: number, r: number, legs: boolean): Point[] => {
+        const inner = archPoints(mid - H, mid + H, s, y1 - r);
+        const c = archCircle(H, y1 - r - s);
+        const o = Math.sqrt((c.r + r) ** 2 - (r + c.drop) ** 2);
+        const foot: [Point[], Point[]] = legs ? [[[x1, y0], [x1 - r, y0], [x1 - r, s]], [[x0 + r, s], [x0 + r, y0], [x0, y0]]] : [[[x1, s]], [[x0, s]]];
+        return [[x0, s + r], ...archPoints(mid - o, mid + o, s + r, y1), [x1, s + r], ...foot[0], ...inner.reverse(), ...foot[1]];
+      };
+      const R = p.rim * unit;
+      if (!p.body) {
+        relief.add(new THREE.ExtrudeGeometry(shapeOf(band(S, R, true)), { depth: p.out, bevelEnabled: false }).translate(0, 0, zf));
+        break;
+      }
+      extrude(wall, [[x0, y0], [x1, y0], [x1, S], ...archPoints(mid - H, mid + H, S, y1 - R).reverse(), [x0, S]], 0);
+      extrude(relief, band(S, R, false), p.out * 0.5);
+      extrude(trim, band(S + R * 0.45, R * 0.55, false), p.out);
       break;
     }
     case 'triangle': {

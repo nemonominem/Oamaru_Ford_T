@@ -24,12 +24,15 @@ export type StonePart =
   | { is: 'pier'; box: Box; style: 'flat' | 'blocks'; out: number }
   /** A plain block or slab: below the wall's top it stands on the wall's face, above it on the wall. */
   | { is: 'block'; box: Box; out?: number }
-  /** Foot, turned balusters and coping. */
-  | { is: 'balustrade'; box: Box; n: number }
+  /** Foot, turned balusters and coping, both as high as M.baluster says unless they are measured. */
+  | { is: 'balustrade'; box: Box; n: number; foot?: number; coping?: number }
   /** The moulded ring over an opening; `box` is its outer edge from the spring up. */
   | { is: 'arch'; box: Box; ring: number; out: number; rose?: true; key?: true }
   /** A round pediment: straight to `spring`, then an arc to the top, with a rim. */
   | { is: 'round'; box: Box; spring: number; rim: number; out?: number }
+  /** A moulding that runs level, over an arch as wide as twice `half`, and level again; `shoulder` is its underside where it is level. `body`: on a
+   *  wall of that outline, else a frame on the wall, with sides down to the foot. */
+  | { is: 'hood'; box: Box; shoulder: number; half: number; rim: number; out: number; body?: true }
   | { is: 'triangle'; box: Box; rim: number; out: number }
   /** A parapet's own outline, from left to right, closed along its foot. */
   | { is: 'outline'; points: readonly (readonly [u: number, v: number])[]; foot: number }
@@ -61,6 +64,8 @@ function openings(name: string, kind: OpeningKind, storey: number, middles: read
 }
 const piers = (style: 'flat' | 'blocks', out: number, v0: number, v1: number, from: readonly (readonly [number, number])[], name = 'pier'): Record<string, StonePart> =>
   Object.fromEntries(from.map(([u0, u1], i) => [`${name} ${i + 1}`, { is: 'pier', style, out, box: [u0, v0, u1, v1] }]));
+const balustrades = (from: readonly (readonly [u0: number, u1: number, n: number])[], v0: number, v1: number, foot?: number, coping?: number): Record<string, StonePart> =>
+  Object.fromEntries(from.map(([u0, u1, n], i) => [`balustrade ${i + 1}`, { is: 'balustrade', box: [u0, v0, u1, v1], n, foot, coping }]));
 const course = (v0: number, v1: number, out: number, u0 = 0, u1 = 1): StonePart => ({ is: 'course', box: [u0, v0, u1, v1], out });
 const cornice = (v0: number, v1: number, out: number, blocks?: number): StonePart => ({ is: 'cornice', box: [0, v0, 1, v1], out, blocks });
 const block = (u0: number, v0: number, u1: number, v1: number, out?: number): StonePart => ({ is: 'block', box: [u0, v0, u1, v1], out });
@@ -121,12 +126,15 @@ export const MEASURED: Readonly<Record<string, MeasuredFront>> = {
       ...openings('window', 'arched window', 0, [0.095, 0.335, 0.648, 0.889], 0.066, 0.062, 0.215, true),
       ...openings('door', 'arched doorway', 0, [0.218, 0.766], 0.066, 0, 0.215, true),
       'cart door': opening('arched cart door', 0, 0.4245, 0, 0.5595, 0.25, 0.0675),
-      cornice: cornice(0.3, 0.315, 0.42), 'balustrade 1': { is: 'balustrade', box: [0, 0.315, 0.305, 0.382], n: 13 }, 'balustrade 2': { is: 'balustrade', box: [0.681, 0.315, 1, 0.382], n: 13 }, 'end block 1': block(0, 0.315, 0.03, 0.385, 0.06), 'end block 2': block(0.97, 0.315, 1, 0.385, 0.06),
-      pediment: { is: 'round', box: [0.33, 0.315, 0.656, 0.463], spring: 0.405, rim: 0.022 },
-      'pediment pier 1': block(0.305, 0.315, 0.33, 0.415, 0.1), 'pediment pier 2': block(0.656, 0.315, 0.681, 0.415, 0.1),
-      'urn foot 1': block(0.302, 0.415, 0.333, 0.434, 0.1), 'urn foot 2': block(0.653, 0.415, 0.684, 0.434, 0.1), ...each('urn', 'urn', [0.3175, 0.6685], 0.022, 0.434, 0.467),
-      ...each('end urn', 'urn', [0.0125, 0.9875], 0.022, 0.384, 0.417), scroll: { is: 'scroll', box: [0.681, 0.382, 0.735, 0.404], side: 1 }, 'scroll 2': { is: 'scroll', box: [0.251, 0.382, 0.305, 0.404], side: -1 },
-      'letters 1': letters('raised', 'J. & T. MEEK', [0.4, 0.395, 0.586, 0.42], { bow: 0.25, out: 0.05 }), 'letters 2': letters('raised', 'GRAIN MERCHANTS', [0.385, 0.35, 0.601, 0.373], { out: 0.05 }),
+      cornice: cornice(0.3, 0.315, 0.42),
+      ...balustrades([[0.03, 0.148, 7], [0.171, 0.2995, 6], [0.6875, 0.815, 6], [0.838, 0.97, 7]], 0.315, 0.382, 0.027, 0.011),
+      'middle block 1': block(0.148, 0.315, 0.171, 0.382, 0.02), 'middle block 2': block(0.815, 0.315, 0.838, 0.382, 0.02), 'end block 1': block(0, 0.315, 0.03, 0.385, 0.06), 'end block 2': block(0.97, 0.315, 1, 0.385, 0.06),
+      pediment: { is: 'hood', box: [0.292, 0.315, 0.694, 0.456], shoulder: 0.393, half: 0.13, rim: 0.018, out: 0.3, body: true },
+      'pediment pier 1': block(0.2995, 0.315, 0.3375, 0.393, 0.1), 'pediment pier 2': block(0.6495, 0.315, 0.6875, 0.393, 0.1),
+      panel: { is: 'hood', box: [0.345, 0.341, 0.641, 0.42], shoulder: 0.367, half: 0.123, rim: 0.008, out: 0.07 },
+      'urn foot 1': block(0.302, 0.411, 0.333, 0.434, 0.06), 'urn foot 2': block(0.653, 0.411, 0.684, 0.434, 0.06), ...each('urn', 'urn', [0.3175, 0.6685], 0.022, 0.434, 0.467),
+      ...each('end urn', 'urn', [0.0125, 0.9875], 0.022, 0.384, 0.417), scroll: { is: 'scroll', box: [0.6875, 0.382, 0.735, 0.404], side: 1 }, 'scroll 2': { is: 'scroll', box: [0.251, 0.382, 0.2995, 0.404], side: -1 },
+      'letters 1': letters('raised', 'J. & T. MEEK', [0.407, 0.374, 0.579, 0.41], { bow: 0.4, out: 0.05 }), 'letters 2': letters('raised', 'GRAIN MERCHANTS', [0.36, 0.346, 0.626, 0.366], { out: 0.05 }),
     },
   },
   'national-mortgage-store': {
