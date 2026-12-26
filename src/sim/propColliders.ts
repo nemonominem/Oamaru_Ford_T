@@ -181,15 +181,17 @@ export function derivePostColliders(
   const out: PropCollider[] = [];
   const consider = (mesh: THREE.Mesh, world: THREE.Matrix4) => {
     _bb.copy(mesh.geometry.boundingBox!).applyMatrix4(world);
-    const across = Math.max(_bb.max.x - _bb.min.x, _bb.max.z - _bb.min.z);
+    // A post with something wider on top (a gas lamp) says how thick it is where cars and people meet it.
+    const own: number | undefined = mesh.userData.postRadiusM ?? mesh.parent?.userData.postRadiusM;
+    const across = own !== undefined ? own * 2 : Math.max(_bb.max.x - _bb.min.x, _bb.max.z - _bb.min.z);
     const height = _bb.max.y - _bb.min.y;
     if (across > POST_RULE.maxAcrossM || height < POST_RULE.minHeightM) return;
     const cx = (_bb.min.x + _bb.max.x) * 0.5;
     const cz = (_bb.min.z + _bb.max.z) * 0.5;
     if (Math.abs(_bb.min.y - groundAt(cx, cz)) > POST_RULE.baseToGroundM) return;
-    const r = Math.hypot(_bb.max.x - _bb.min.x, _bb.max.z - _bb.min.z) * 0.5;
     let named: THREE.Object3D | null = mesh;
     while (named && !named.name && named !== root) named = named.parent;
+    const r = own ?? Math.hypot(_bb.max.x - _bb.min.x, _bb.max.z - _bb.min.z) * 0.5;
     const label = named && named !== root && named.name ? named.name : 'Street post';
     out.push({ x: cx, z: cz, radius: Math.max(0.06, r), label });
   };
