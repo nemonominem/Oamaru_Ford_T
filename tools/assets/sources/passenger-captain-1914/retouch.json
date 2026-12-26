@@ -1,0 +1,105 @@
+{
+  "finish": [
+    {
+      "name": "serge from near black to the navy of the accepted picture",
+      "where": {
+        "z": [
+          0.05,
+          0.87
+        ],
+        "fade": 0.01
+      },
+      "match": {
+        "L": [
+          -20,
+          16
+        ],
+        "chroma": [
+          -10,
+          20
+        ]
+      },
+      "soft": {
+        "L": 10,
+        "chroma": 6
+      },
+      "add": {
+        "L": 7,
+        "a": 0.5,
+        "b": -1.5
+      }
+    },
+    {
+      "name": "buttons back to brass, which the download has grey",
+      "where": {
+        "absX": [
+          0,
+          0.075
+        ],
+        "y": [
+          -1,
+          0
+        ],
+        "z": [
+          0.5,
+          0.735
+        ]
+      },
+      "match": {
+        "L": [
+          22,
+          85
+        ],
+        "chroma": [
+          -10,
+          40
+        ]
+      },
+      "soft": {
+        "L": 8,
+        "chroma": 8
+      },
+      "add": {
+        "L": 3,
+        "a": 5,
+        "b": 17
+      }
+    },
+    {
+      "name": "cap badge back to brass, as the buttons",
+      "where": {
+        "absX": [
+          0,
+          0.024
+        ],
+        "y": [
+          -1,
+          0
+        ],
+        "z": [
+          0.953,
+          0.99
+        ]
+      },
+      "match": {
+        "L": [
+          24,
+          100
+        ],
+        "chroma": [
+          -10,
+          40
+        ]
+      },
+      "soft": {
+        "L": 8,
+        "chroma": 8
+      },
+      "add": {
+        "L": -6,
+        "a": 5,
+        "b": 20
+      }
+    }
+  ]
+}
