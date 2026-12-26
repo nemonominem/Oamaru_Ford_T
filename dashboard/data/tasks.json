@@ -224,5 +224,17 @@
     "status": "open",
     "added": "2026-12-26",
     "detail": "Needs Gilles in the Claude desktop app with the browser pane visible (a hidden pane stops drawing, so the 21:16 runs cannot do it). Check 0D, about 10 min: Free drive, straight macadam, no traffic; Sun, Rain, Snow (Esc, World), about 20 mph, one steering key held for one second: dry turns most, rain less, snow clearly least, the car runs wide, not spinning, and loses speed. Dry 10-15 mph corners: no skid sound or marks. Dry 20-25 mph, brake held in a bend: the tail comes round, the car stops sideways. 5 mph, throttle off, full lock: rolls to a stop, no creeping. Rival crash, about 5 min: start a Race, catch a rival, hit it at about 20 mph: heavy and slow, both shoved, nothing flies or passes through. Claude watches and writes it down. Checks 1a to 8 also need the pane visible (most by eye, some at the keys). See runs/2026-12-26-c098-mac.md."
+  },
+  {
+    "id": "T-023",
+    "title": "iPhone, one minute: do people in the game have a voice?",
+    "status": "open",
+    "added": "2026-12-26",
+    "steps": [
+      "Turn silent mode off and the volume up.",
+      "Open https://oamaru-1914-ford-t-simulation.ai.studio in Safari, not inside Messenger.",
+      "Tap “Learn with Arthur”, then touch nothing. Arthur starts talking within a few seconds, and his words appear near the bottom of the screen."
+    ],
+    "detail": "Do you hear a voice saying Arthur's words, or do you only see them on the screen? Engine sound does not count. If there is no voice, Claude has a fix drafted."
   }
 ]
