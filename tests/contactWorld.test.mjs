@@ -9,6 +9,8 @@ const { tickCarAndContacts } = await import('../src/sim/contacts/contactWorld.ts
 const { createInitialVehicleState, stepVehiclePhysics } = await import('../src/sim/physics.ts');
 const { TROOPERS_MEMORIAL } = await import('../src/sim/troopersMemorial.ts');
 const { VEHICLE_SPECS } = await import('../src/sim/vehicles/vehicleSpecs.ts');
+const { KEEPER_POST, MAIN_LINE_Z } = await import('../src/sim/railway.ts');
+const { carPenetration } = await import('../src/sim/carFootprint.ts');
 const MODEL_T_FOOTPRINT = VEHICLE_SPECS['model-t'].footprint;
 await loadRapier();
 
@@ -110,6 +112,31 @@ test('C-161: an animal walking on behind a standing car does not press it into t
   assert.ok(pinned.inWall <= LIMITS.maxInsideM, `${pinned.inWall.toFixed(3)} m inside the memorial`);
   const open = walkOn(start - 14);
   assert.ok(open.movedM > 0.3 && open.inWall === 0, `in the open it gives way: ${JSON.stringify(open)}`);
+});
+
+test('C-178: the crossing keeper does not press a car that steers at him, beside a moving train, into the wagon', () => {
+  const box = { halfWidth: 1.08, front: 2.665, rear: 2.665 };
+  for (const throttleInput of [0, 1])
+    for (const vz of [0.5, 1]) {
+      const world = createRapierWorld();
+      const car = createInitialVehicleState({ bestLapSec: null });
+      // As it came about in a race (rammer, seed 1914): running along between the second wagon and the keeper at his post.
+      Object.assign(car, { x: -97.84, z: -106.16, yaw: -4.624, vx: 5.01, vz, yawRate: 1.17, speedMps: 5.01, engineRunning: true });
+      const wagon = { x: -97.66, z: MAIN_LINE_Z, yaw: Math.PI / 2, vx: 6, vz: 0, radius: 3, kind: 'vehicle', restitution: 0.2, box };
+      const keeper = { ...KEEPER_POST, radius: 0.44, kind: 'pedestrian', restitution: 0.92 };
+      const met = new Set();
+      let inWagon = 0;
+      for (let i = 0; i < 120; i++) {
+        tickCarAndContacts(world, car, [keeper, wagon], { onTouch: (o) => met.add(o), strikeActor: () => {} }, (mover) => {
+          stepVehiclePhysics(car, { ...COAST, steer: 1, throttleInput }, 'standard', ENV, 1 / 120, 'race', false, mover);
+          wagon.x += wagon.vx / 120;
+        });
+        inWagon = Math.max(inWagon, carPenetration(car, { kind: 'box', x: wagon.x, z: wagon.z, yaw: wagon.yaw, shape: box }).depth);
+      }
+      world.dispose();
+      assert.equal(met.size, 2, 'the car met the keeper and the wagon');
+      assert.ok(inWagon <= LIMITS.maxInsideM, `${inWagon.toFixed(3)} m inside the wagon (throttle ${throttleInput}, ${vz} m/s towards it)`);
+    }
 });
 
 test('C-098: every crash scene stays inside its limits', () => {

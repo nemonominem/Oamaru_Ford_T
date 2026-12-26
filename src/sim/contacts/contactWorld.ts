@@ -13,8 +13,8 @@
  *
  * No DOM, no three.js.
  */
-import type { CarPose } from '../carFootprint';
-import { resolveTrafficContacts, type TrafficContactHooks } from '../trafficContacts';
+import { carPenetration, type CarPose } from '../carFootprint';
+import { isLivingActor, resolveTrafficContacts, type TrafficContactHooks } from '../trafficContacts';
 import type { DynamicObstacle } from '../oamaruTraffic';
 import type { TrialMode, VehicleState } from '../types';
 
@@ -142,9 +142,24 @@ export function tickCarAndContacts(
   // C-161: people and animals are met after the solve, so their share of a touch may not put the car where the solve would
   // not let it go. A race horse walking on behind a car that stood at the memorial used to press it half a metre into the stone.
   if (state.x === x && state.z === z) return;
-  const pressed = world.depthInFixed(state, mode);
-  if (pressed > 0 && pressed > world.depthInFixed({ x, z, yaw: state.yaw, vehicle: state.vehicle }, mode)) {
+  // C-178: the same for vehicles. The keeper at the level crossing used to press a car running beside a train into the wagon.
+  const solved = { x, z, yaw: state.yaw, vehicle: state.vehicle };
+  const deeperIn = (depth: (car: CarPose) => number): boolean => {
+    const pressed = depth(state);
+    return pressed > 0 && pressed > depth(solved);
+  };
+  if (deeperIn((car) => world.depthInFixed(car, mode)) || deeperIn((car) => depthInVehicles(car, obstacles))) {
     state.x = x;
     state.z = z;
   }
+}
+
+/** How deep the car stands in the vehicle, train or standing horse it is deepest in, in metres; 0 when it is clear of them all. */
+function depthInVehicles(car: CarPose, obstacles: readonly DynamicObstacle[]): number {
+  let deepest = 0;
+  for (const o of obstacles) {
+    if (!o.box || o.radius <= 0 || isLivingActor(o) || Math.abs(o.x - car.x) > 9 || Math.abs(o.z - car.z) > 9) continue;
+    deepest = Math.max(deepest, carPenetration(car, { kind: 'box', x: o.x, z: o.z, yaw: o.yaw ?? 0, shape: o.box }).depth);
+  }
+  return deepest;
 }
