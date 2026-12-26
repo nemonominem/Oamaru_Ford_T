@@ -19,6 +19,7 @@ async function ford() {
     const { buildFordModelT } = await import('../../src/sim/modelTGeometry.ts');
     const { PANELS } = await import('../../src/sim/modelTPanels.ts');
     const { FITTINGS } = await import('../../src/sim/modelTFittings.ts');
+    const { FORD } = await import('../../src/sim/vehicles/fordTable.ts');
     const { VEHICLE_SPECS } = await import('../../src/sim/vehicles/vehicleSpecs.ts');
     const car = buildFordModelT();
     car.setTopUp(false);
@@ -26,21 +27,7 @@ async function ford() {
     const { cabMeshes } = car.getSeatAuditRefs();
     const box = (o) => new THREE.Box3().setFromObject(o, true);
     const pane = box(cabMeshes.wsGlass);
-    // The doors' outlines are the only tubes on the body: they say where the doors are.
-    const doors = [];
-    let rail = null;
-    car.chassisGroup.traverse((o) => {
-      if (!o.isMesh) return;
-      const b = box(o);
-      if (o.geometry.type === 'TubeGeometry' && b.min.x > 0.4) doors.push(b);
-      // The side of the body: the thin long upright board on the left.
-      if (o.geometry.type === 'BoxGeometry' && b.min.x > 0.4 && b.max.z - b.min.z > 1.2 && b.max.y - b.min.y > 0.3) rail = b;
-    });
-    doors.sort((a, b) => b.max.z - a.max.z);
-    let tail = Infinity;
-    car.chassisGroup.traverse((o) => {
-      if (o.isMesh && o.geometry.type === 'CylinderGeometry' && box(o).max.y < 1.01 && box(o).min.y > 0.45 && box(o).max.z < -1.2 && box(o).max.x > 0.5) tail = Math.min(tail, box(o).min.z);
-    });
+    const body = car.bodyBounds;
     const steering = box(car.root.getObjectByName('steering-rim'));
     const shell = PANELS.radiatorShell;
     const bounds = car.fittingBounds;
@@ -58,11 +45,11 @@ async function ford() {
       headLampHigh: FITTINGS.headLamp.y,
       sideLampsApart: FITTINGS.sideLamp.x * 2,
       sideLampAhead: FITTINGS.sideLamp.z,
-      bodyWide: rail.max.x * 2,
-      bodyTop: rail.max.y,
-      bodyTail: tail,
-      frontDoorAhead: doors[0].max.z,
-      frontDoorBack: doors[0].min.z,
+      bodyWide: body.body.max.x * 2,
+      bodyTop: body.body.max.y,
+      bodyTail: body.body.min.z,
+      frontDoorAhead: FORD.doors[0].front,
+      frontDoorBack: FORD.doors[0].rear,
       boardsWide: bounds['running-board'].max.x * 2,
       boardFront: FITTINGS.runningBoard.zFront,
       boardRear: FITTINGS.runningBoard.zRear,

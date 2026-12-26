@@ -4,6 +4,7 @@
 // surface and weather) is ROAD in physics.ts, the same for all.
 //
 // Frame: metres from the middle between the axles, +z forward, +x to the left.
+import { FORD, FORD_FOOTPRINT } from './fordTable';
 import type { GearSelection, TrialMode } from '../types';
 
 export type VehicleId = 'model-t' | 'searle-bus';
@@ -46,7 +47,7 @@ export interface VehicleSpec {
   air: { frontalAreaM2: number; dragCoeff: number };
   /** The body's plan, for everything that must not stand in it (carFootprint.ts). */
   footprint: BoxShape;
-  /** The driver's place (wheel, pedals, both front seats) from where it is in the Ford: [x, y, z]. */
+  /** The driver's place (wheel, pedals, both front seats) from where its parts are given (steeringWheel.ts, driverRig.ts, FRONT_SEAT in carSeats.ts): [x, y, z]. */
   cab: readonly [number, number, number];
 }
 
@@ -55,9 +56,9 @@ export const VEHICLE_SPECS: Readonly<Record<VehicleId, VehicleSpec>> = {
     name: 'Ford Model T',
     chassis: {
       massKg: 580,
-      wheelRadius: 0.38,
-      wheelbase: 2.54,
-      halfTrack: 0.71,
+      wheelRadius: FORD.wheel.radius,
+      wheelbase: FORD.wheel.base,
+      halfTrack: FORD.wheel.trackHalf,
       frontWeightShare: 0.48,
       rearWeightShare: 0.52,
       cgHeightM: 0.66,
@@ -70,10 +71,8 @@ export const VEHICLE_SPECS: Readonly<Record<VehicleId, VehicleSpec>> = {
     // Transmission drum by the pedal, hub drums by the lever; no front brakes on a 1914 Model T.
     brakes: { serviceMaxN: 3450, parkMaxN: 4500 },
     air: { frontalAreaM2: 1.95, dragCoeff: 0.85 },
-    // Measured from the rendered meshes (mudguards and running boards at +-0.805 m, radiator and front mudguards to +1.73 m,
-    // rear mudguards to -1.73 m) with __oamaruQa.carIntrusionAudit().carFootprint, rounded up by a centimetre.
-    footprint: { halfWidth: 0.815, front: 1.74, rear: 1.74 },
-    cab: [0, 0, 0],
+    footprint: FORD_FOOTPRINT,
+    cab: FORD.cab,
   },
   // Sizes from the photograph (H-092; how: searleBus.ts). Everything else is an ESTIMATE for a 30 hp touring chassis of 1912-14
   // with a bus body: the weight with a driver, the ratios of a three-speed box (first and top, no second in the model), the brakes.

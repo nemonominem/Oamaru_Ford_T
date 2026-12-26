@@ -81,7 +81,7 @@ export const GRIP_TUNING = {
  * the cockpit view. Chosen from a CI sweep of recline, hand roll and elbow pole on PR #43's rig (19 Dec); round 2
  * (PR #47) has since set the elbows out and down and eased the hand roll near full lock, which this keeps.
  *
- * The cockpit eye (`SkinnedDriver.eyeInChassis`) belongs to the car, one place for every driver: that of the eye of a man of
+ * The cockpit eye (`SkinnedDriver.eyeInCab`) belongs to the car, one place for every driver: that of the eye of a man of
  * 1.78 m sitting so. A shorter driver sits nearer the wheel (`sitsForward`), but an eye that went with her would bring the
  * hub inside 55 cm and push the hands out of the view; at her own eye level the rail across the windscreen (1.375 m) would
  * lie on the horizon, over the road (U-075). Only the nod below follows the figure's own head.
@@ -93,7 +93,7 @@ export const DRIVER_POSTURE = {
 };
 
 /**
- * Looking down in the cockpit view (U-064). The resting eye (`eyeInChassis`) is set for the road and the wheel, and
+ * Looking down in the cockpit view (U-064). The resting eye (`eyeInCab`) is set for the road and the wheel, and
  * sits about 12 cm behind the figure's own eyes, so looking down from there shows only the top of the chest. A head
  * that looks down nods about the base of the neck and carries the eyes forward: `share` is how much of the way from
  * the resting eye to the figure's own nodding eyes the camera goes, reached at `fullAt` radians of downward look.
@@ -195,7 +195,7 @@ export interface SkinnedDriver {
   /** The holds GripPlanner gave on the last update (plane angle, lift, re-gripping or not). */
   lastHolds: Record<Side, import('./gripPlanner').HandHold>;
   /** Where the driver's eyes are with the posture applied and a level gaze (chassis frame). */
-  eyeInChassis: THREE.Vector3;
+  eyeInCab: THREE.Vector3;
   /** The cockpit camera's eye for a head pitch (radians, negative = looking down): GLANCE_DOWN. Chassis frame. */
   eyeAt: (headPitch: number, out: THREE.Vector3) => THREE.Vector3;
   updatePose: KiwiDriverRig['updatePose'];
@@ -693,7 +693,7 @@ export function attachSkinnedDriver(
   chassisGroup.updateMatrixWorld(true);
   updatePose(steeringWheel, 0, 0, 0, 0, 0, 0);
   const headAtRest = chassisGroup.worldToLocal(head.getWorldPosition(new THREE.Vector3()));
-  const eyeInChassis = DRIVER_POSTURE.eye.clone();
+  const eyeInCab = DRIVER_POSTURE.eye.clone();
 
   // The figure's own eyes and the base of the neck he nods about, in that same pose.
   const neckBase = chassisGroup.worldToLocal(neck.getWorldPosition(new THREE.Vector3()));
@@ -708,8 +708,8 @@ export function attachSkinnedDriver(
   const nodArm = ownEyes.sub(neckBase).setX(0);
   const eyeAt = (headPitch: number, out: THREE.Vector3) => {
     const down = Math.max(0, -headPitch);
-    out.copy(nodArm).applyAxisAngle(_v1.set(1, 0, 0), down).add(neckBase).setX(eyeInChassis.x);
-    return out.lerp(eyeInChassis, 1 - GLANCE_DOWN.share * THREE.MathUtils.smoothstep(down, 0, GLANCE_DOWN.fullAt));
+    out.copy(nodArm).applyAxisAngle(_v1.set(1, 0, 0), down).add(neckBase).setX(eyeInCab.x);
+    return out.lerp(eyeInCab, 1 - GLANCE_DOWN.share * THREE.MathUtils.smoothstep(down, 0, GLANCE_DOWN.fullAt));
   };
   planner.reset();
 
@@ -722,7 +722,7 @@ export function attachSkinnedDriver(
     lastTargets,
     lastRoll,
     lastHolds,
-    eyeInChassis,
+    eyeInCab,
     eyeAt,
     updatePose,
     setFirstPersonMode,

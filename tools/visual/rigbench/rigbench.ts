@@ -118,8 +118,10 @@ if (q.get('cam') === 'free') {
   [eye, at, fov] = CAMS[q.get('cam') ?? 'driver'] ?? CAMS.driver;
 }
 const camera = new THREE.PerspectiveCamera(fov, W / H, 0.05, 50);
-camera.position.fromArray(eye);
-camera.lookAt(new THREE.Vector3().fromArray(at));
+// The driver's own views and those by hand are in the frame of the driver's place, so they stay right wherever it stands in the car.
+const atDriver = ['driver', 'over', 'side', 'front'].includes(q.get('cam') ?? 'driver') ? car.cab.position : new THREE.Vector3();
+camera.position.fromArray(eye).add(atDriver);
+camera.lookAt(new THREE.Vector3().fromArray(at).add(atDriver));
 
 const pose = () => {
   car.steeringWheel.rotation.y = steer * 2.2;
@@ -131,7 +133,7 @@ const pose = () => {
   rider?.update(1 / 60);
   if (q.get('bare') === '1') car.root.visible = car.chassisGroup.visible = false;
 };
-/** One picture of the driver with the wheel held at `steerRad`, for a script that takes many (armshots.mjs). `until`: seconds of pose clock, later each time. */
+/** One picture of the driver with the wheel held at `steerRad`, for a script that takes many (armshots.mjs); `from` and `to` in the frame of the driver's place. `until`: seconds of pose clock, later each time. */
 (window as unknown as { __shoot: unknown }).__shoot = (steerRad: number, from: number[], to: number[], angle: number, until: number) => {
   car.steeringWheel.rotation.y = steerRad * 2.2;
   for (const t of [until - 1, until - 0.5, until]) {
@@ -140,8 +142,8 @@ const pose = () => {
   }
   car.chassisGroup.updateMatrixWorld(true);
   const eyeAt = new THREE.PerspectiveCamera(angle, W / H, 0.05, 50);
-  eyeAt.position.fromArray(from);
-  eyeAt.lookAt(new THREE.Vector3().fromArray(to));
+  eyeAt.position.fromArray(from).add(car.cab.position);
+  eyeAt.lookAt(new THREE.Vector3().fromArray(to).add(car.cab.position));
   renderer.render(scene, eyeAt);
   return renderer.domElement.toDataURL('image/jpeg', 0.9);
 };

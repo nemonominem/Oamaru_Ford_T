@@ -1,5 +1,6 @@
 // Headless checks on the pure simulation code (no browser, no WebGL).
 // Run with: npm test   (uses tsx so the TypeScript sources load directly)
+import { FORD, halfAt } from '../src/sim/vehicles/fordTable.ts';
 import './setup-node.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -1269,7 +1270,7 @@ test('U-035 driver and Arthur hands grip steering rim within 2 cm at 0 and +-90 
       new THREE.Euler(modelT.steeringWheel.rotation.x, 0, 0)
     );
     const invWheelPlane = new THREE.Matrix4()
-      .compose(modelT.steeringWheel.position, wheelTiltQuat, new THREE.Vector3(1, 1, 1))
+      .compose(modelT.steeringWheel.position.clone().add(modelT.cab.position), wheelTiltQuat, new THREE.Vector3(1, 1, 1))
       .invert();
     const matToChassis = new THREE.Matrix4();
     const pWheelLocal = new THREE.Vector3();
@@ -1324,7 +1325,7 @@ test('U-035 driver and Arthur hands grip steering rim within 2 cm at 0 and +-90 
           assert.ok(rightDeg <= -40 && rightDeg >= -70, `${mode} right hand not at ~2 o'clock: ${rightDeg}`);
         }
 
-        // Verify no arm/elbow/body vertex clips outside cab side walls (-0.46..0.46)
+        // Verify no arm/elbow/body vertex clips outside the sides of the body, to a hand above the rail
         occ.group.traverse((obj) => {
           if (!obj.isMesh) return;
           const posAttr = obj.geometry.getAttribute('position');
@@ -1332,9 +1333,9 @@ test('U-035 driver and Arthur hands grip steering rim within 2 cm at 0 and +-90 
           matToChassis.multiplyMatrices(invChassis, obj.matrixWorld);
           for (let i = 0; i < posAttr.count; i++) {
             v.fromBufferAttribute(posAttr, i).applyMatrix4(matToChassis);
-            if (v.y >= 0.49 && v.y <= 1.25 && v.z >= -1.33 && v.z <= 0.29) {
+            if (v.y >= FORD.floor && v.y <= FORD.rail + 0.1 && v.z >= -1.4 && v.z <= FORD.dash.back) {
               assert.ok(
-                v.x >= -0.461 && v.x <= 0.461,
+                Math.abs(v.x) <= halfAt(v.z) - 0.035,
                 `${mode} vertex outside cab side at ${deg} deg: x=${v.x.toFixed(4)}`
               );
             }

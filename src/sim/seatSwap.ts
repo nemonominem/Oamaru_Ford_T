@@ -4,10 +4,10 @@
 // arthurTour.ts runs the clock.
 
 /** Way on foot, corner by corner. */
-const PLAYER_WAY = [[0.98, -1.0], [1.12, -0.2], [1.2, 1.2], [0.95, 1.95], [0, 2.2], [-0.95, 1.95], [-1.2, 1.2], [-1.12, 0.2], [-1.02, -0.3]] as const;
-const PARTNER_WAY = [[0.98, -1.0], [1.02, -0.65], [0.98, -0.25]] as const;
+const PLAYER_WAY = [[1.02, -0.85], [1.14, -0.1], [1.22, 1.2], [0.95, 1.98], [0, 2.22], [-0.95, 1.98], [-1.22, 1.2], [-1.14, 0.6], [-1.04, 0.2]] as const;
+const PARTNER_WAY = [[1.02, -0.85], [1.06, -0.35], [1.02, 0.15]] as const;
 /** Arthur, from the driver's door to the kerb. */
-const ARTHUR_WAY = [[-0.92, -0.35], [-1.55, -0.05], [-2.15, 0.35]] as const;
+const ARTHUR_WAY = [[-0.96, 0.15], [-1.55, 0.3], [-2.15, 0.6]] as const;
 /** He has all the time in the world: an easy walk, then a turn back to the driver's seat. */
 const ARTHUR_PACE_MPS = 0.9;
 const ARTHUR_TURN_SEC = 0.6;

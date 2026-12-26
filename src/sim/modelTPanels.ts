@@ -9,62 +9,65 @@
 // Everything is in the chassis frame (+X the car's left, +Y up, +Z forward) and metres. The mudguards keep their
 // height in the geometry itself, because the mud tint in modelTGeometry.ts reads it.
 import * as THREE from 'three';
+import { FORD } from './vehicles/fordTable';
+import { V, skin } from './vehicles/skins';
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
+const { radiator, bonnet: hood, mudguard: guard, wheel } = FORD;
+/** Bevel round the edge of the radiator shell. */
+const BEVEL = 0.015;
+/** [metres ahead of the wheel centre, height] of a mudguard's line. */
+const overWheel = (path: readonly (readonly [number, number])[], wheelZ: number) => path.map(([z, y]) => [z - wheelZ, y] as const);
+
+/** The sizes come from FORD (vehicles/fordTable.ts); here stands how the skins are made. */
 export const PANELS = {
   /**
-   * Bonnet: four panels on three hinge rods, narrower at the radiator than at the dash. Each end is a section:
-   * near-upright sides from the frame to the shoulder, then one arch over the top (ARCH_FULLNESS), the radiator
-   * shell's own curve. The crown is level with the dash top; the shell's outline is 15 mm higher, 30 mm with its bevel.
+   * Bonnet: four panels on three hinge rods, narrower and lower at the radiator than at the dash. Each end is a section:
+   * near-upright sides from the frame to the shoulder, a straight slope and a level top, the radiator shell's own
+   * outline with its corners rounder towards the dash. The shell stands 12 mm proud of it, 27 mm with its bevel.
    */
   bonnet: {
-    yBase: 0.56,
-    front: { z: 1.262, halfWidthBase: 0.326, halfWidthShoulder: 0.316, shoulderY: 1.0, crownY: 1.1 },
-    rear: { z: 0.188, halfWidthBase: 0.345, halfWidthShoulder: 0.336, shoulderY: 1.0, crownY: 1.1 },
-    /** Steps over each half of the arch, and along the bonnet's length. */
-    archSteps: 16,
-    lengths: 3,
+    yBase: hood.foot,
+    front: { z: radiator.back + 0.002, halfWidthBase: radiator.half - 0.02, halfWidthShoulder: radiator.half - 0.027, shoulderY: radiator.shoulder - 0.008, crownY: radiator.crown - 0.027, top: radiator.top - 0.012, round: 0.022 },
+    rear: { z: hood.back, halfWidthBase: hood.half + 0.008, halfWidthShoulder: hood.half, shoulderY: hood.shoulder, crownY: hood.crown, top: hood.top, round: hood.round },
+    /** Steps round each corner, and along the bonnet's length. */
+    cornerSteps: 5,
+    lengths: 2,
     /** Hinge rods: one along the crown, one along each shoulder. */
     hinge: { radius: 0.0055, sides: 6 },
     /** Hold-down catches at the foot of each side panel, as fractions of the bonnet's length from the dash. */
     catches: { at: [0.22, 0.78], width: 0.05, height: 0.045, proud: 0.008 },
   },
   /**
-   * Brass radiator shell: the bonnet's front section a little proud all round, standing on the frame, level-topped
-   * with rounded shoulders as on the reference car (it was an arch 8 cm higher than the bonnet). `opening` is the
-   * honeycomb window; the band above it carries the Ford script. Heights are in the chassis frame. The extrusion's
-   * bevel adds `bevel` all round the outline, so the built shell tops out at crownY + bevel (1.130) and is
-   * halfWidth + bevel (0.345) wide: 30 mm over the bonnet and 18 mm over the dash's brass edge (C-154, left).
+   * Brass radiator shell: the bonnet's front section a little proud all round, level-topped with rounded shoulders.
+   * `opening` is the honeycomb window; the band above it carries the Ford script. The extrusion's bevel adds `bevel`
+   * all round the outline, so the built shell has the table's width and height.
    */
   radiatorShell: {
-    baseY: 0.44, halfWidth: 0.33, shoulderY: 1.0, crownY: 1.115, z: 1.26, depth: 0.11, bevel: 0.015,
-    opening: { halfWidth: 0.255, sillY: 0.495, shoulderY: 0.94, crownY: 1.015 },
+    baseY: radiator.foot + BEVEL, halfWidth: radiator.half - BEVEL, shoulderY: radiator.shoulder - 0.006, crownY: radiator.crown - BEVEL, top: radiator.top - 0.006, round: 0.02,
+    z: radiator.back + BEVEL, depth: radiator.front - radiator.back - 2 * BEVEL, bevel: BEVEL,
+    /** The honeycomb's window is square; all above it is the brass tank. */
+    opening: { halfWidth: radiator.half - radiator.frame, sillY: radiator.foot + 0.042, crownY: radiator.crown - radiator.tank, round: 0.012 },
   },
   /**
    * Mudguards: a strip of pressed steel that follows `path` over its wheel, lightly crowned, with its edges turned
    * down. `path` is [metres ahead of the wheel centre, height]; the strip's crown runs exactly along it.
    */
   mudguard: {
-    x: 0.68,
-    width: 0.25,
+    x: (guard.inner + guard.outer) / 2,
+    width: guard.outer - guard.inner - 0.006,
     crown: 0.011,
     sheet: 0.011,
     lip: 0.024,
     lipFlare: 0.003,
-    rings: 20,
-    front: { wheelZ: 1.27, path: [[-0.56, 0.4], [-0.34, 0.68], [0, 0.82], [0.32, 0.76], [0.46, 0.62]] },
-    rear: { wheelZ: -1.27, path: [[0.52, 0.4], [0.3, 0.74], [0, 0.84], [-0.34, 0.76], [-0.46, 0.58]] },
-    wheelCentreY: 0.38,
+    rings: 12,
+    front: { wheelZ: wheel.base / 2, path: overWheel(guard.front, wheel.base / 2) },
+    rear: { wheelZ: -wheel.base / 2, path: overWheel(guard.rear, -wheel.base / 2) },
+    wheelCentreY: wheel.radius,
   },
   /** Faces that meet at more than this are a fold in the metal; at less, one curved surface. */
   creaseDegrees: 38,
 } as const;
-
-/**
- * Shape of every arch here (bonnet ends, radiator shell and its opening): a quadratic curve that leaves the shoulder
- * upright and whose control point sits this far up the rise, so the top is nearly level and the shoulders round.
- */
-export const ARCH_FULLNESS = 0.89;
 
 /**
  * How the black enamel shows its surroundings. The body's own paint is in modelTGeometry.ts; these two only say how
@@ -163,53 +166,40 @@ export function loft(rings: THREE.Vector3[][], creaseDegrees: number): THREE.Buf
 type BonnetEnd = (typeof PANELS.bonnet)['front' | 'rear'];
 
 /**
- * Where the arch's strips meet, 0 at the shoulder and 1 on the crown. Every strip takes the same share of the curve's length and turn
- * together, so none is wide at the crown, in the middle of the driver's view, and none jumps at the shoulder, where the curve is tight.
+ * The right half of the Ford's section, from its shoulder to the middle of its crown: a straight slope to a level top, both corners
+ * rounded. Each point has the direction the metal faces there (across, up), from the curve itself.
  */
-function archSteps(end: BonnetEnd, steps: number): number[] {
-  const rise = (end.crownY - end.shoulderY) * ARCH_FULLNESS;
-  const last = end.crownY - end.shoulderY - rise;
-  const FINE = 400;
-  const share = [0];
-  let [length, turn] = [0, 0];
-  const lengths = [0];
-  const turns = [0];
-  for (let i = 0; i < FINE; i++) {
-    const t = (i + 0.5) / FINE;
-    length += Math.hypot(t * end.halfWidthShoulder, (1 - t) * rise + t * last);
-    turn = Math.atan2(((i + 1) / FINE) * end.halfWidthShoulder, (1 - (i + 1) / FINE) * rise + ((i + 1) / FINE) * last);
-    lengths.push(length);
-    turns.push(turn);
+function crownHalf({ halfWidth, shoulderY, crownY, top, round, foot }: { halfWidth: number; shoulderY: number; crownY: number; top: number; round: number; foot: readonly [number, number] }, steps: number) {
+  const points = [foot, [halfWidth, shoulderY], [top, crownY - 0.004], [0, crownY]] as const;
+  const out: { x: number; y: number; nx: number; ny: number }[] = [];
+  for (const i of [1, 2]) {
+    const [a, p, b] = [points[i - 1], points[i], points[i + 1]];
+    const toward = (q: readonly [number, number]) => {
+      const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      const k = Math.min(0.48, round / d);
+      return [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k] as const;
+    };
+    const [from, to] = [toward(a), toward(b)];
+    for (let k = 0; k <= steps; k++) {
+      const t = k / steps;
+      const at = (c: 0 | 1) => (1 - t) ** 2 * from[c] + 2 * t * (1 - t) * p[c] + t * t * to[c];
+      const along = (c: 0 | 1) => (1 - t) * (p[c] - from[c]) + t * (to[c] - p[c]);
+      const len = Math.hypot(along(0), along(1));
+      out.push({ x: at(0), y: at(1), nx: along(1) / len, ny: -along(0) / len });
+    }
   }
-  for (let i = 1; i <= FINE; i++) share.push((lengths[i] / length + turns[i] / turn) / 2);
-  return Array.from({ length: steps + 1 }, (_, k) => (k === steps ? 1 : share.findIndex((v) => v >= k / steps - 1e-12) / FINE));
+  // Straight up on the crown, where the two halves meet.
+  return [...out, { x: 0, y: crownY, nx: 0, ny: 1 }];
 }
 
-/** The right half of a section, foot to crown: each point with the direction the metal faces there (across, up), from the curve itself. */
+/** The right half of a section of the bonnet, foot to crown. */
 function bonnetHalf(end: BonnetEnd): { x: number; y: number; nx: number; ny: number }[] {
-  const { yBase, archSteps: steps } = PANELS.bonnet;
-  const at = archSteps(end, steps);
-  const w = end.halfWidthShoulder;
-  const ctrlY = end.shoulderY + (end.crownY - end.shoulderY) * ARCH_FULLNESS;
-  const slant = Math.atan2(end.halfWidthBase - w, end.shoulderY - yBase);
-  const half: { x: number; y: number; nx: number; ny: number }[] = [
+  const { yBase, cornerSteps } = PANELS.bonnet;
+  const slant = Math.atan2(end.halfWidthBase - end.halfWidthShoulder, end.shoulderY - yBase);
+  return [
     { x: end.halfWidthBase, y: yBase, nx: Math.cos(slant), ny: Math.sin(slant) },
-    { x: w, y: end.shoulderY, nx: 1, ny: 0 },
+    ...crownHalf({ ...end, halfWidth: end.halfWidthShoulder, foot: [end.halfWidthBase, yBase] }, cornerSteps),
   ];
-  for (let i = 1; i <= steps; i++) {
-    const t = at[i];
-    const across = t * w;
-    const up = (1 - t) * (ctrlY - end.shoulderY) + t * (end.crownY - ctrlY);
-    const len = Math.hypot(across, up);
-    half.push({
-      x: (1 - t) * (1 - t) * w + 2 * (1 - t) * t * w,
-      y: (1 - t) * (1 - t) * end.shoulderY + 2 * (1 - t) * t * ctrlY + t * t * end.crownY,
-      // Straight up on the crown, where the two halves meet.
-      nx: i === steps ? 0 : up / len,
-      ny: i === steps ? 1 : across / len,
-    });
-  }
-  return half;
 }
 
 /** One end of the bonnet as a ring: foot, shoulder, arch to the crown, and the same down the other side. */
@@ -294,19 +284,24 @@ export function bonnetClosing(): THREE.BufferGeometry {
  */
 export function radiatorShellShape(): THREE.Shape {
   const r = PANELS.radiatorShell;
-  const outline = (path: THREE.Path, halfWidth: number, footY: number, shoulderY: number, crownY: number) => {
-    const ctrlY = shoulderY + (crownY - shoulderY) * ARCH_FULLNESS;
-    path.moveTo(-halfWidth, footY - r.baseY);
-    path.lineTo(halfWidth, footY - r.baseY);
-    path.lineTo(halfWidth, shoulderY - r.baseY);
-    path.quadraticCurveTo(halfWidth, ctrlY - r.baseY, 0, crownY - r.baseY);
-    path.quadraticCurveTo(-halfWidth, ctrlY - r.baseY, -halfWidth, shoulderY - r.baseY);
-    path.closePath();
-  };
   const shape = new THREE.Shape();
-  outline(shape, r.halfWidth, r.baseY, r.shoulderY, r.crownY);
+  const half = crownHalf({ ...r, foot: [r.halfWidth, r.baseY] }, 4);
+  shape.moveTo(-r.halfWidth, 0);
+  shape.lineTo(r.halfWidth, 0);
+  for (const { x, y } of [...half, ...half.slice(0, -1).reverse().map((p) => ({ ...p, x: -p.x }))]) shape.lineTo(x, y - r.baseY);
+  shape.closePath();
+  const { halfWidth: w, sillY, crownY, round } = r.opening;
+  const [low, high] = [sillY - r.baseY, crownY - r.baseY];
   const hole = new THREE.Path();
-  outline(hole, r.opening.halfWidth, r.opening.sillY, r.opening.shoulderY, r.opening.crownY);
+  hole.moveTo(-w + round, low);
+  hole.lineTo(w - round, low);
+  hole.absarc(w - round, low + round, round, -Math.PI / 2, 0, false);
+  hole.lineTo(w, high - round);
+  hole.absarc(w - round, high - round, round, 0, Math.PI / 2, false);
+  hole.lineTo(-w + round, high);
+  hole.absarc(-w + round, high - round, round, Math.PI / 2, Math.PI, false);
+  hole.lineTo(-w, low + round);
+  hole.absarc(-w + round, low + round, round, Math.PI, Math.PI * 1.5, false);
   shape.holes.push(hole);
   return shape;
 }
@@ -410,14 +405,23 @@ export function buildTouringPanels(materials: PanelMaterials, track: Track): Tou
   bonnet.castShadow = true;
   bonnet.receiveShadow = true;
 
+  // From the front ones a plate goes down to the frame, or the road would show between wheel and bonnet; it is seen from both sides.
+  const aprons = [1, -1].flatMap((s) => [1, -1].map((out) => {
+    const edge = guard.front.slice(0, -1);
+    const top = edge.map(([z, y]) => V(s * (guard.inner + 0.004), y - 0.018, z));
+    const low = edge.map(([z, y]) => V(s * (FORD.frame.x + 0.03), Math.min(y - 0.02, FORD.bonnet.foot + 0.01), Math.min(z, FORD.radiator.back)));
+    const plate = skin([top, low], { facing: V(out * s, out * -0.5, 0) });
+    plate.deleteAttribute('uv');
+    return plate;
+  }));
   const guards = [
     bounded('mudguard-front-left', buildMudguard(PANELS.mudguard.front, 1)),
     bounded('mudguard-front-right', buildMudguard(PANELS.mudguard.front, -1)),
     bounded('mudguard-rear-left', buildMudguard(PANELS.mudguard.rear, 1)),
     bounded('mudguard-rear-right', buildMudguard(PANELS.mudguard.rear, -1)),
   ];
-  const mudguards = new THREE.Mesh(track(mergeGeometries(guards)), materials.mudguards);
-  guards.forEach((g) => g.dispose());
+  const mudguards = new THREE.Mesh(track(mergeGeometries([...guards, ...aprons])), materials.mudguards);
+  for (const g of [...guards, ...aprons]) g.dispose();
   mudguards.name = 'mudguards';
   mudguards.castShadow = true;
 

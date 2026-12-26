@@ -11,29 +11,33 @@
 // under a name, and tests/modelTouring.test.mjs checks those against the body and the C-123 car footprint.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { FORD } from './vehicles/fordTable';
 import { FORD_SCRIPT_BOUNDS, FORD_SCRIPT_STROKES, sampleStroke } from './fordScript';
 
+const { headLamp: gasLamp, sideLamp: oilLamp, runningBoard: board, radiator, frame, dash } = FORD;
+
+/** Where each fitting stands and how large it is comes from FORD (vehicles/fordTable.ts); here stands what only this file uses. */
 export const FITTINGS = {
-  /** Gas head lamps on forks either side of the radiator, clear of the shell (x 0.345) and above the mudguards. */
-  headLamp: { x: 0.47, y: 0.92, z: 1.385, rimRadius: 0.115 },
-  /** Kerosene side lamps on the ends of the wooden dash. */
-  sideLamp: { x: 0.585, y: 1.03, z: 0.245, width: 0.082, height: 0.1, depth: 0.084 },
+  /** Gas head lamps on forks from the frame, close either side of the radiator. */
+  headLamp: { x: gasLamp.x, y: gasLamp.y, z: gasLamp.z, rimRadius: gasLamp.radius },
+  /** Kerosene side lamps before the ends of the wooden dash. */
+  sideLamp: oilLamp,
   /**
    * Kerosene tail lamp on the driver's side of the back panel: the left on US cars, so the right (-X) on this
    * right-hand-drive one (H-083: inferred from Ford's reversible 1915 bracket). 3 in red lens.
    */
-  tailLamp: { x: -0.4, y: 0.79, z: -1.43, radius: 0.043, redLens: 0.038 },
-  /** Acetylene generator on the left running board, between the doors. */
-  generator: { x: 0.665, z: -0.53, lowerRadius: 0.055, lowerHeight: 0.16, upperRadius: 0.042, upperHeight: 0.1 },
+  tailLamp: { ...FORD.tailLamp, radius: 0.043, redLens: 0.038 },
+  /** Acetylene generator on the left running board, before the rear door. */
+  generator: FORD.generator,
   /** Pressed-steel boards from mudguard to mudguard, with raised diamonds either side of a plain band for the script. */
   runningBoard: {
-    x: 0.64, top: 0.4075, width: 0.24, thickness: 0.035, zFront: 0.72, zRear: -0.76,
+    x: (board.inner + board.outer) / 2, top: board.top, width: board.outer - board.inner, thickness: 0.035, zFront: board.front, zRear: board.rear,
     diamond: { across: 0.056, along: 0.078, ridgeWidth: 0.008, ridgeHeight: 0.0035, border: 0.012 },
     /** Across the board, as on boards from 1913 (lengthwise before); which way up it faced is not recorded. */
-    script: { z: -0.02, length: 0.18, panelMargin: 0.022, relief: 0.0045 },
+    script: { z: 0.12, length: 0.18, panelMargin: 0.022, relief: 0.0045 },
   },
   /** Script stamped on the radiator's top tank, in the band between the honeycomb and the shell's crown. */
-  radiatorScript: { y: 1.059, z: 1.385, length: 0.19, relief: 0.004 },
+  radiatorScript: { y: radiator.crown - 0.006 - radiator.tank / 2, z: radiator.front + 0.0005, length: 0.16, relief: 0.004 },
 } as const;
 
 /**
@@ -261,7 +265,7 @@ export function buildTouringFittings(mats: FittingMaterials, track: Track): Tour
       bin.add('head-lamp-pin', black, cylinder(0.006, 0.006, 0.03, 6, true), [hx + end * 0.11, hy, hz], [0, 0, Math.PI / 2]);
     }
     bin.add('head-lamp-fork', black, new THREE.TorusGeometry(0.121, 0.007, 4, 8, Math.PI), [hx, hy, hz], [0, 0, Math.PI]);
-    bin.add('head-lamp-fork', black, tube([[hx, hy - 0.121, hz], [hx, hy - 0.2, hz - 0.01], [hx - side * 0.04, hy - 0.36, hz - 0.03], [side * 0.35, 0.45, hz - 0.05]], 0.009, 6));
+    bin.add('head-lamp-fork', black, tube([[hx, hy - 0.121, hz], [hx, hy - 0.17, hz - 0.015], [hx - side * 0.02, hy - 0.25, hz - 0.05], [side * frame.x, frame.y, hz - 0.08]], 0.009, 6));
 
     const bowl = new THREE.Mesh(bowlGeo, reflector);
     bowl.name = 'head-lamp-reflector';
@@ -285,7 +289,7 @@ export function buildTouringFittings(mats: FittingMaterials, track: Track): Tour
   }
 
   // Generator: calcium carbide below, water above, brass band, filler cap and valve; one rubber hose along the
-  // board's inner edge to the lamps (inside the front wheel at full lock, x 0.46), and the tube across the foot of
+  // board's inner edge and the frame to the lamps (inside the front wheel at full lock), and the tube across the foot of
   // the radiator to the far one.
   const gen = FITTINGS.generator;
   const boardTop = FITTINGS.runningBoard.top;
@@ -298,14 +302,18 @@ export function buildTouringFittings(mats: FittingMaterials, track: Track): Tour
   bin.add('gas-generator', brass, cylinder(0.004, 0.004, 0.026, 4, true), [gen.x, crown + 0.038, gen.z]);
   bin.add('gas-generator', brass, new THREE.BoxGeometry(0.034, 0.006, 0.01), [gen.x, crown + 0.05, gen.z]);
   bin.add('gas-generator', brass, cylinder(0.006, 0.006, 0.04, 4, true), [gen.x, waist + 0.03, gen.z + gen.upperRadius + 0.014], FORWARD);
+  const inner = board.inner + 0.02;
   bin.add('gas-hose', black, tube([
-    [gen.x, waist + 0.03, gen.z + 0.075], [gen.x - 0.05, waist - 0.05, gen.z + 0.13], [0.545, boardTop + 0.02, gen.z + 0.26],
-    [0.54, boardTop + 0.012, gen.z + 0.4], [0.54, boardTop + 0.012, 0.25], [0.54, boardTop + 0.014, 0.6], [0.4, 0.5, 0.92], [0.4, 0.64, 1.18], [headLamp.x, headLamp.y - 0.1, headLamp.z - 0.03],
+    [gen.x, waist + 0.03, gen.z + 0.075], [gen.x - 0.06, waist - 0.05, gen.z + 0.13], [inner, boardTop + 0.02, gen.z + 0.26],
+    [inner, boardTop + 0.018, board.front - 0.1], [inner - 0.02, boardTop + 0.045, board.front + 0.04], [frame.x + 0.12, frame.y - 0.01, board.front + 0.25], [frame.x + 0.06, frame.y + 0.02, 0.95], [frame.x + 0.05, frame.y + 0.08, 1.2],
+    [headLamp.x, headLamp.y - 0.1, headLamp.z - 0.03],
   ], 0.007, 22));
-  bin.add('gas-hose', brass, tube([
-    [headLamp.x, headLamp.y - 0.1, headLamp.z - 0.01], [0.45, 0.62, 1.37], [0.34, 0.482, 1.405], [0, 0.478, 1.408],
-    [-0.34, 0.482, 1.405], [-0.45, 0.62, 1.37], [-headLamp.x, headLamp.y - 0.1, headLamp.z - 0.01],
-  ], 0.005, 22));
+  const foot = radiator.foot + 0.012;
+  const before = radiator.front + 0.008;
+  bin.add('gas-hose', brass, tube([1, -1].flatMap((side) => {
+    const way: Vec3[] = [[side * headLamp.x, headLamp.y - 0.1, headLamp.z - 0.01], [side * (headLamp.x - 0.03), foot + 0.1, before + 0.03], [side * radiator.half, foot, before]];
+    return side > 0 ? [...way, [0, foot, before] as Vec3] : way.reverse();
+  }), 0.005, 22));
 
   // Kerosene side lamps: square black lanterns with brass-framed glass in front and outboard, a red jewel behind.
   const sl = FITTINGS.sideLamp;
@@ -313,17 +321,17 @@ export function buildTouringFittings(mats: FittingMaterials, track: Track): Tour
     const [lx, ly, lz] = [side * sl.x, sl.y, sl.z];
     const name = 'side-lamp';
     bin.add(name, black, new THREE.BoxGeometry(sl.width, sl.height, sl.depth), [lx, ly, lz]);
-    const [paneW, paneH, frame] = [0.054, 0.066, 0.008];
+    const [paneW, paneH, rim] = [sl.width - 0.028, sl.height - 0.034, 0.008];
     const outer = side * (sl.width / 2);
     bin.add(name, flame, new THREE.PlaneGeometry(paneW, paneH), [lx, ly, lz + sl.depth / 2 + 0.0015]);
     bin.add(name, flame, new THREE.PlaneGeometry(paneW, paneH), [lx + outer + side * 0.0015, ly, lz], [0, (side * Math.PI) / 2, 0]);
     for (const e of [-1, 1]) {
-      const dy = (e * (paneH + frame)) / 2;
-      const dw = (e * (paneW + frame)) / 2;
-      bin.add(name, brass, new THREE.BoxGeometry(paneW + frame * 2, frame, 0.008), [lx, ly + dy, lz + sl.depth / 2 + 0.002]);
-      bin.add(name, brass, new THREE.BoxGeometry(frame, paneH, 0.008), [lx + dw, ly, lz + sl.depth / 2 + 0.002]);
-      bin.add(name, brass, new THREE.BoxGeometry(0.008, frame, paneW + frame * 2), [lx + outer + side * 0.002, ly + dy, lz]);
-      bin.add(name, brass, new THREE.BoxGeometry(0.008, paneH, frame), [lx + outer + side * 0.002, ly, lz + dw]);
+      const dy = (e * (paneH + rim)) / 2;
+      const dw = (e * (paneW + rim)) / 2;
+      bin.add(name, brass, new THREE.BoxGeometry(paneW + rim * 2, rim, 0.008), [lx, ly + dy, lz + sl.depth / 2 + 0.002]);
+      bin.add(name, brass, new THREE.BoxGeometry(rim, paneH, 0.008), [lx + dw, ly, lz + sl.depth / 2 + 0.002]);
+      bin.add(name, brass, new THREE.BoxGeometry(0.008, rim, paneW + rim * 2), [lx + outer + side * 0.002, ly + dy, lz]);
+      bin.add(name, brass, new THREE.BoxGeometry(0.008, paneH, rim), [lx + outer + side * 0.002, ly, lz + dw]);
     }
     bin.add(name, red, new THREE.SphereGeometry(0.01, 6, 4), [lx, ly, lz - sl.depth / 2]);
     // Font below, two-tier chimney above.
@@ -334,8 +342,8 @@ export function buildTouringFittings(mats: FittingMaterials, track: Track): Tour
     bin.add(name, brass, cylinder(0.034, 0.034, 0.005), [lx, head + 0.024, lz]);
     bin.add(name, black, cylinder(0.023, 0.023, 0.018, 10, true), [lx, head + 0.035, lz]);
     bin.add(name, brass, lathe([[0.022, -0.001], [0.03, 0.003], [0.001, 0.015]], 10), [lx, head + 0.044, lz]);
-    // Bracket from the dash end (its front face is z 0.19, its edge x 0.532) to the back of the lamp.
-    bin.add('side-lamp-bracket', black, new THREE.BoxGeometry(0.05, 0.03, 0.024), [side * 0.535, ly - 0.01, 0.196]);
+    // Bracket from the front of the dash to the back of the lamp.
+    bin.add('side-lamp-bracket', black, new THREE.BoxGeometry(0.03, 0.05, sl.z - sl.depth / 2 - dash.front + 0.004), [lx, ly, (sl.z - sl.depth / 2 + dash.front) / 2]);
   }
 
   // Kerosene tail lamp: round black body on the back panel, red lens astern, a clear one inboard for the plate.

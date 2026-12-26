@@ -295,7 +295,7 @@ test(`U-057 round 3 posture: arms reach the rim, eye follows the reclined head, 
     modelT.updateOccupants(0, 0, 0, 20, 0, 0, 0);
     modelT.updateOccupants(0, 0, 0, 20.5, 0, 0, 0);
     modelT.chassisGroup.updateMatrixWorld(true);
-    const eye = drv.eyeInChassis;
+    const eye = drv.eyeInCab;
     const hub = wheel.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv());
     console.log(`posture: eye ${eye.toArray().map((c) => c.toFixed(3))} hub ${eye.distanceTo(hub).toFixed(3)} m; ${report.join('; ')}`);
     assert.ok(eye.distanceTo(hub) >= 0.55, `eye ${eye.distanceTo(hub).toFixed(3)} m from the hub`);
@@ -346,7 +346,7 @@ test(`U-064 cockpit view: the driver sees his own chest, lap, legs and boots, an
     modelT.updateOccupants(0, 0, 0, 1, 0, 0, 0);
     modelT.updateOccupants(0, 0, 0, 2, 0, 0, 0);
     modelT.chassisGroup.updateMatrixWorld(true);
-    const inv = new THREE.Matrix4().copy(modelT.chassisGroup.matrixWorld).invert();
+    const inv = new THREE.Matrix4().copy(modelT.cab.matrixWorld).invert();
     const eyes = [0.61, 0, -0.1, -0.2, -0.3, -0.45, -0.61].map((p) => [p, drv.eyeAt(p, new THREE.Vector3())]);
     const seen = new Set();
     const v = new THREE.Vector3();
@@ -374,9 +374,9 @@ test(`U-064 cockpit view: the driver sees his own chest, lap, legs and boots, an
 
     // A level (or raised) gaze keeps the tuned driving eye; the full downward look moves
     // it 5 to 12 cm forward, past the edge of the chest (what is in view then: tools/visual/cockpitshots.mjs).
-    assert.ok(drv.eyeAt(0, v).distanceTo(drv.eyeInChassis) < 1e-9 && drv.eyeAt(0.4, v).distanceTo(drv.eyeInChassis) < 1e-9);
+    assert.ok(drv.eyeAt(0, v).distanceTo(drv.eyeInCab) < 1e-9 && drv.eyeAt(0.4, v).distanceTo(drv.eyeInCab) < 1e-9);
     const down = drv.eyeAt(-0.61, new THREE.Vector3());
-    assert.ok(down.z - drv.eyeInChassis.z > 0.05 && down.z - drv.eyeInChassis.z < 0.12, `nod ${(down.z - drv.eyeInChassis.z).toFixed(3)} m`);
+    assert.ok(down.z - drv.eyeInCab.z > 0.05 && down.z - drv.eyeInCab.z < 0.12, `nod ${(down.z - drv.eyeInCab.z).toFixed(3)} m`);
 
     // Every other view shows the whole man again.
     modelT.setOccupantMode('player-driver', false);

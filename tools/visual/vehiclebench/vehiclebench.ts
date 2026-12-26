@@ -54,6 +54,7 @@ let report = {};
 if (ford && rig) {
   rig.show(validVehicle(q.get('vehicle')));
   ford.driverRig.root.visible = false; // nobody in it
+  ford.setTopUp(q.get('hood') === 'up');
   scene.add(ford.root);
   body = rig.body().group;
   wheel = rig.body().wheels[0];

@@ -137,7 +137,7 @@ export interface DynamicObstacle {
   shove?: Shove;
 }
 
-/** Centre to centre, a dray's horse (3.05 m ahead) and the car's tail (1.74 m) with 2 m to spare (C-135). */
+/** Centre to centre, a dray's horse (3.05 m ahead) and the car's tail (the folded hood, 2.12 m) with over 1.5 m to spare (C-135). */
 const SPAWN_CLEAR_M = 7;
 
 /** C-123: measured plan shapes (metres from the actor's origin), see DynamicObstacle.box. */

@@ -10,6 +10,8 @@ import { settleShape } from './seatedShape';
 import { attachSkinnedFigure, type SkinnedFigure } from './skinnedFigure';
 import { createRiderTiers, type RiderTiers } from './render/riderTiers';
 import { buildTouringFittings, type LampState } from './modelTFittings';
+import { FORD } from './vehicles/fordTable';
+import { buildFordBody } from './vehicles/fordBody';
 import { PANELS, PANEL_PAINT, buildTouringPanels, radiatorShellShape } from './modelTPanels';
 
 export type ModelTInstrumentKey =
@@ -24,7 +26,7 @@ export interface ModelTRig {
   root: THREE.Group;
   chassisGroup: THREE.Group;
   bodyGroup: THREE.Group;
-  /** Frame of the driver's place: its origin is the chassis origin in the Ford, `cab` of the vehicle's row in another. */
+  /** Frame of the driver's place: its origin stands at `cab` of the vehicle's row (vehicles/vehicleSpecs.ts). */
   cab: THREE.Group;
   /** The Ford's rim, tyre and spokes on each wheel, inside its spin group. */
   wheelDress: THREE.Group[];
@@ -72,6 +74,8 @@ export interface ModelTRig {
   fittingBounds: Record<string, THREE.Box3>;
   /** Bounds of the bonnet and each mudguard in the chassis frame (C-154). */
   panelBounds: Record<string, THREE.Box3>;
+  /** Bounds of each named part of the body in the chassis frame (vehicles/fordBody.ts). */
+  bodyBounds: Record<string, THREE.Box3>;
   setOccupantMode: (mode: 'player-driver' | 'arthur-driver' | 'handover', isFirstPerson: boolean) => void;
   updateOccupants: (
     speedMps: number,
@@ -91,7 +95,8 @@ export interface ModelTRig {
       rearSeatCushion: THREE.Mesh;
       rearSeatBack: THREE.Mesh;
       floorPan: THREE.Mesh;
-      canopyRoof: THREE.Mesh;
+      /** The hood when it is up. */
+      canopyRoof: THREE.Group;
       wsGlass: THREE.Mesh;
     };
     occupants: {
@@ -124,6 +129,7 @@ export function buildFordModelT(
   /** The driver's place: wheel, levers, pedals and whoever sits in front. Every vehicle has this one, put where its row says. */
   const cab = new THREE.Group();
   cab.name = 'cab';
+  cab.position.set(...FORD.cab);
   chassisGroup.add(bodyGroup, cab);
 
   // Materials — 1914 Henry Ford black enamel, polished brass, hickory wood, leather, rubber
@@ -248,42 +254,27 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
     })
   );
 
-  // 1. Ladder Frame Rails & Transverse Leaf Springs
-  const railGeo = track(new THREE.BoxGeometry(0.06, 0.09, 2.72));
-  const leftRail = new THREE.Mesh(railGeo, chassisSteel);
-  leftRail.position.set(0.34, 0.42, 0.02);
-  leftRail.castShadow = true;
-  bodyGroup.add(leftRail);
-
-  const rightRail = new THREE.Mesh(railGeo, chassisSteel);
-  rightRail.position.set(-0.34, 0.42, 0.02);
-  rightRail.castShadow = true;
-  bodyGroup.add(rightRail);
-
-  // Transverse semi-elliptic front & rear leaf springs
-  const springGeo = track(new THREE.BoxGeometry(1.12, 0.055, 0.06));
-  const frontSpring = new THREE.Mesh(springGeo, chassisSteel);
-  frontSpring.position.set(0, 0.43, 1.27);
-  bodyGroup.add(frontSpring);
-
-  const rearSpring = new THREE.Mesh(springGeo, chassisSteel);
-  rearSpring.position.set(0, 0.46, -1.27);
-  bodyGroup.add(rearSpring);
+  // 1. Frame, dash board, tub, seats, screen, hood and horn (C-203): vehicles/fordBody.ts, from the one table vehicles/fordTable.ts.
+  const body = buildFordBody(
+    { paint: blackPaint, steel: chassisSteel, leather: tuftedLeather, canvas: canvasTopMat, wood: hickoryWood, brass: polishedBrass, glass: glassMat },
+    track
+  );
+  bodyGroup.add(body.group);
 
   // Front & Rear Solid Axles (parented to root so they track wheel hub travel accurately)
   const axleGeo = track(new THREE.CylinderGeometry(0.024, 0.024, 1.40, 12));
   axleGeo.rotateZ(Math.PI / 2);
   const frontAxle = new THREE.Mesh(axleGeo, chassisSteel);
-  frontAxle.position.set(0, 0.38, 1.27);
+  frontAxle.position.set(0, FORD.wheel.radius, FORD.wheel.base / 2);
   root.add(frontAxle);
 
   const rearAxle = new THREE.Mesh(axleGeo, chassisSteel);
-  rearAxle.position.set(0, 0.38, -1.27);
+  rearAxle.position.set(0, FORD.wheel.radius, -FORD.wheel.base / 2);
   root.add(rearAxle);
 
   // Differential pumpkin housing on rear axle
   const diffMesh = new THREE.Mesh(track(new THREE.SphereGeometry(0.11, 14, 12)), chassisSteel);
-  diffMesh.position.set(0, 0.38, -1.27);
+  diffMesh.position.set(0, FORD.wheel.radius, -FORD.wheel.base / 2);
   root.add(diffMesh);
 
   // 2. Brass Radiator & Engine Hood (True Hollow Bezel Frame -> Zero Z-Fighting). 1914: plain bonnet, no louvres (F-7).
@@ -295,8 +286,8 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
       bevelEnabled: true,
       bevelSize: shellSpec.bevel,
       bevelThickness: shellSpec.bevel,
-      bevelSegments: 2,
-      curveSegments: 16,
+      bevelSegments: 1,
+      curveSegments: 3,
     })
   );
   const radiatorShell = new THREE.Mesh(radGeo, polishedBrass);
@@ -306,7 +297,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
 
   // Radiator dark honeycomb core cleanly recessed inside the hollow brass bezel
   const coreMesh = new THREE.Mesh(
-    track(new THREE.BoxGeometry(0.55, 0.54, 0.05)),
+    track(new THREE.BoxGeometry(2 * shellSpec.opening.halfWidth + 0.012, shellSpec.opening.crownY - shellSpec.opening.sillY + 0.012, 0.05)),
     track(
       new THREE.MeshStandardMaterial({
         color: radiatorHoneycombTex ? 0xffffff : 0x1c1814,
@@ -316,12 +307,13 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
       })
     )
   );
-  coreMesh.position.set(0, 0.76, 1.325);
+  const coreY = (shellSpec.opening.crownY + shellSpec.opening.sillY) / 2;
+  coreMesh.position.set(0, coreY, FORD.radiator.front - 0.045);
   bodyGroup.add(coreMesh);
 
   // 4-blade brass cooling fan visible behind the front honeycomb grille aperture
   const coolingFan = new THREE.Group();
-  coolingFan.position.set(0, 0.785, 1.265);
+  coolingFan.position.set(0, coreY, FORD.radiator.front - 0.105);
   const fanHub = new THREE.Mesh(track(new THREE.CylinderGeometry(0.036, 0.036, 0.03, 12)), polishedBrass);
   fanHub.rotation.x = Math.PI / 2;
   coolingFan.add(fanHub);
@@ -345,18 +337,19 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   const radNeck = new THREE.Mesh(track(new THREE.CylinderGeometry(0.0254, 0.0262, 0.05, 18)), polishedBrass);
   // The neck stands on the shell's crown (bevel included): 25 mm above PANELS.radiatorShell.crownY.
   const neckY = shellSpec.crownY + shellSpec.bevel + 0.01;
-  radNeck.position.set(0, neckY, 1.32);
+  const capZ = (FORD.radiator.front + FORD.radiator.back) / 2;
+  radNeck.position.set(0, neckY, capZ);
   bodyGroup.add(radNeck);
   const neckRivetGeo = track(new THREE.SphereGeometry(0.0035, 6, 4));
   for (let r = 0; r < 3; r++) {
     const a = (r * Math.PI * 2) / 3 + Math.PI / 6;
     const rivet = new THREE.Mesh(neckRivetGeo, polishedBrass);
-    rivet.position.set(Math.sin(a) * 0.0266, neckY - 0.019, 1.32 + Math.cos(a) * 0.0266);
+    rivet.position.set(Math.sin(a) * 0.0266, neckY - 0.019, capZ + Math.cos(a) * 0.0266);
     bodyGroup.add(rivet);
   }
   const radCap = new THREE.Group();
   radCap.name = 'radiator-cap-low-fin';
-  radCap.position.set(0, neckY + 0.025, 1.32);
+  radCap.position.set(0, neckY + 0.025, capZ);
   const capProfile = [
     [0.0272, 0],
     [0.0278, 0.003],
@@ -393,11 +386,11 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   // Hand Crank & Bearing Bracket under front radiator
   const crankBearing = new THREE.Mesh(track(new THREE.CylinderGeometry(0.028, 0.028, 0.08, 10)), chassisSteel);
   crankBearing.rotation.x = Math.PI / 2;
-  crankBearing.position.set(0, 0.43, 1.32);
+  crankBearing.position.set(0, FORD.crank.y, FORD.crank.z - 0.08);
   bodyGroup.add(crankBearing);
 
   const handCrank = new THREE.Group();
-  handCrank.position.set(0, 0.43, 1.40);
+  handCrank.position.set(0, FORD.crank.y, FORD.crank.z);
   const crankShaft = new THREE.Mesh(track(new THREE.CylinderGeometry(0.015, 0.015, 0.22, 8)), chassisSteel);
   crankShaft.rotation.x = Math.PI / 2;
   crankShaft.position.set(0, 0, -0.07);
@@ -420,37 +413,22 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   const panels = buildTouringPanels({ bonnet: bonnetPaint, mudguards: fenderPaint }, track);
   bodyGroup.add(panels.bonnet, panels.mudguards);
 
-  // Wooden Dashboard (the firewall) + Brass Edge + Ignition Coil Box + Speedometer (visible in Cockpit View).
-  // C-131 G2: the black cowl box is gone. The flat wooden dash is the full width of the body and reaches the hood
-  // crown, so from outside it shows between the hood and the body sides with a brass edge (F-7, Gilles's photo).
-  const dashBoard = new THREE.Mesh(track(new THREE.BoxGeometry(1.04, 0.6, 0.04)), hickoryWood);
-  dashBoard.position.set(0, 0.80, 0.17);
-  dashBoard.castShadow = true;
-  bodyGroup.add(dashBoard);
-  const dashEdgeTop = new THREE.Mesh(track(new THREE.BoxGeometry(1.06, 0.012, 0.046)), polishedBrass);
-  dashEdgeTop.position.set(0, 1.106, 0.17);
-  bodyGroup.add(dashEdgeTop);
-  const dashEdgeSideGeo = track(new THREE.BoxGeometry(0.012, 0.6, 0.046));
-  [-0.526, 0.526].forEach((ex) => {
-    const edge = new THREE.Mesh(dashEdgeSideGeo, polishedBrass);
-    edge.position.set(ex, 0.80, 0.17);
-    bodyGroup.add(edge);
-  });
-
+  // On the dash board: ignition coil box and speedometer, seen from the driver's place.
+  const dashBack = FORD.dash.back;
   const coilBox = new THREE.Mesh(track(new THREE.BoxGeometry(0.24, 0.18, 0.10)), hickoryWood);
-  coilBox.position.set(0.14, 0.85, 0.13);
+  coilBox.position.set(0.14, 1.03, dashBack - 0.045);
   bodyGroup.add(coilBox);
 
   const switchPlate = new THREE.Mesh(
     track(new THREE.BoxGeometry(0.08, 0.09, 0.02)),
     instrumentHighlightMats.ignition
   );
-  switchPlate.position.set(0.14, 0.85, 0.075);
+  switchPlate.position.set(0.14, 1.03, dashBack - 0.1);
   const switchKey = new THREE.Mesh(
     track(new THREE.BoxGeometry(0.014, 0.036, 0.022)),
     instrumentHighlightMats.ignition
   );
-  switchKey.position.set(0.14, 0.85, 0.062);
+  switchKey.position.set(0.14, 1.03, dashBack - 0.113);
   bodyGroup.add(switchPlate, switchKey);
 
   // Brass Stewart-Warner 1914 Speedometer on Dashboard facing Cockpit Driver (-Z)
@@ -491,15 +469,15 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
     instrumentHighlightMats.gauges
   );
   speedoBezel.rotation.x = Math.PI / 2;
-  speedoBezel.position.set(-0.08, 0.87, 0.144);
+  speedoBezel.position.set(-0.08, 1.07, dashBack - 0.014);
   const speedoFace = new THREE.Mesh(
     track(new THREE.CircleGeometry(0.056, 20)),
     track(new THREE.MeshBasicMaterial({ map: dialTex }))
   );
   speedoFace.rotation.y = Math.PI;
-  speedoFace.position.set(-0.08, 0.87, 0.126);
+  speedoFace.position.set(-0.08, 1.07, dashBack - 0.032);
   const speedometerNeedle = new THREE.Group();
-  speedometerNeedle.position.set(-0.08, 0.87, 0.123);
+  speedometerNeedle.position.set(-0.08, 1.07, dashBack - 0.035);
   const needleBlade = new THREE.Mesh(
     track(new THREE.BoxGeometry(0.006, 0.044, 0.004)),
     track(new THREE.MeshBasicMaterial({ color: 0xb22a22 }))
@@ -512,190 +490,13 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   // group so callers need no change; it is never added to the car.
   const ammeterNeedle = new THREE.Group();
 
-  // 3. Open Touring Body Tub (Front & Rear seating compartment)
-  const floorPan = new THREE.Mesh(track(new THREE.BoxGeometry(0.96, 0.06, 1.65)), chassisSteel);
-  floorPan.position.set(0, 0.47, -0.52);
-  floorPan.castShadow = true;
-  bodyGroup.add(floorPan);
-
-  // C-131 G1: the sides run from the dash's rear face (z 0.15) to the rounded rear quarters (z -1.30). Same x and
-  // y as before, so the seat-audit envelope (x +-0.46 to 0.52, floor 0.50) is unchanged.
-  const sidePanelGeo = track(new THREE.BoxGeometry(0.06, 0.50, 1.45));
-  const leftSide = new THREE.Mesh(sidePanelGeo, blackPaint);
-  leftSide.position.set(0.49, 0.74, -0.575);
-  leftSide.castShadow = true;
-  bodyGroup.add(leftSide);
-
-  const rightSide = new THREE.Mesh(sidePanelGeo, blackPaint);
-  rightSide.position.set(-0.49, 0.74, -0.575);
-  rightSide.castShadow = true;
-  bodyGroup.add(rightSide);
-
-  const rearPanel = new THREE.Mesh(track(new THREE.BoxGeometry(0.88, 0.56, 0.08)), blackPaint);
-  rearPanel.position.set(0, 0.77, -1.34);
-  rearPanel.castShadow = true;
-  bodyGroup.add(rearPanel);
-
-  // Shaped rear quarters: a quarter round at each back corner joins the side to the back panel.
-  ([
-    [0.44, Math.PI / 2],
-    [-0.44, Math.PI],
-  ] as const).forEach(([qx, theta]) => {
-    const quarter = new THREE.Mesh(
-      track(new THREE.CylinderGeometry(0.08, 0.08, 0.5, 8, 1, false, theta, Math.PI / 2)),
-      blackPaint
-    );
-    quarter.position.set(qx, 0.74, -1.30);
-    quarter.castShadow = true;
-    bodyGroup.add(quarter);
-  });
-
-  // Inset doors (front and rear, both sides): a dark seam with rounded bottom corners, open at the top where the
-  // door meets the body's top rail, and a small brass handle. Doors read by their seams, as on the real body.
-  const doorSeamMat = track(new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.9, metalness: 0.0 }));
-  const doorHandleGeo = track(new THREE.BoxGeometry(0.012, 0.012, 0.05));
-  const doorSeam = (zFront: number, zBack: number, yTop: number, yBottom: number, corner: number) => {
-    const path = new THREE.CurvePath<THREE.Vector3>();
-    const p = (z: number, y: number) => new THREE.Vector3(0, y, z);
-    path.add(new THREE.LineCurve3(p(zFront, yTop), p(zFront, yBottom + corner)));
-    path.add(new THREE.QuadraticBezierCurve3(p(zFront, yBottom + corner), p(zFront, yBottom), p(zFront - corner, yBottom)));
-    path.add(new THREE.LineCurve3(p(zFront - corner, yBottom), p(zBack + corner, yBottom)));
-    path.add(new THREE.QuadraticBezierCurve3(p(zBack + corner, yBottom), p(zBack, yBottom), p(zBack, yBottom + corner)));
-    path.add(new THREE.LineCurve3(p(zBack, yBottom + corner), p(zBack, yTop)));
-    return track(new THREE.TubeGeometry(path, 28, 0.0035, 4, false));
-  };
-  const doorSpecs: [number, number][] = [
-    [0.08, -0.4],
-    [-0.66, -1.12],
-  ];
-  doorSpecs.forEach(([zFront, zBack]) => {
-    const seamGeo = doorSeam(zFront, zBack, 0.975, 0.53, 0.07);
-    [0.521, -0.521].forEach((sx) => {
-      const seam = new THREE.Mesh(seamGeo, doorSeamMat);
-      seam.position.x = sx;
-      bodyGroup.add(seam);
-      const handle = new THREE.Mesh(doorHandleGeo, polishedBrass);
-      handle.position.set(sx + Math.sign(sx) * 0.006, 0.92, zBack + 0.06);
-      bodyGroup.add(handle);
-    });
-  });
-
-  // Tufted Leather Front & Rear Bench Seats
-  const frontSeatCushion = new THREE.Mesh(track(new THREE.BoxGeometry(0.88, 0.16, 0.44)), tuftedLeather);
-  frontSeatCushion.position.set(0, 0.62, -0.28);
-  bodyGroup.add(frontSeatCushion);
-
-  const frontSeatBack = new THREE.Mesh(track(new THREE.BoxGeometry(0.92, 0.42, 0.14)), tuftedLeather);
-  frontSeatBack.position.set(0, 0.85, -0.52);
-  frontSeatBack.rotation.x = -0.14;
-  bodyGroup.add(frontSeatBack);
-
-  const rearSeatCushion = new THREE.Mesh(track(new THREE.BoxGeometry(0.92, 0.16, 0.46)), tuftedLeather);
-  rearSeatCushion.position.set(0, 0.63, -1.04);
-  bodyGroup.add(rearSeatCushion);
-
-  const rearSeatBack = new THREE.Mesh(track(new THREE.BoxGeometry(0.96, 0.46, 0.14)), tuftedLeather);
-  rearSeatBack.position.set(0, 0.89, -1.27);
-  rearSeatBack.rotation.x = -0.15;
-  bodyGroup.add(rearSeatBack);
-
-  // 4. Windshield. C-131 G2: it stands on the dash (z 0.21), its bottom just above the hood crown.
-  // C-131 G7 (qa research/model-t-1914-2026-12-18 F-9; Gilles chose the accurate 1914 screen, 18 Dec): black frame,
-  // upper pane upright, lower pane raked forward from the middle bar (its foot 0.07 m ahead of the posts).
-  const wsFrameMat = track(new THREE.MeshStandardMaterial({ color: 0x141312, roughness: 0.4, metalness: 0.2 }));
-  const wsFrameLeft = new THREE.Mesh(track(new THREE.CylinderGeometry(0.015, 0.015, 0.56, 8)), wsFrameMat);
-  wsFrameLeft.position.set(0.44, 1.36, 0.21);
-  const wsFrameRight = new THREE.Mesh(track(new THREE.CylinderGeometry(0.015, 0.015, 0.56, 8)), wsFrameMat);
-  wsFrameRight.position.set(-0.44, 1.36, 0.21);
-  const wsFrameTop = new THREE.Mesh(track(new THREE.CylinderGeometry(0.015, 0.015, 0.90, 8)), wsFrameMat);
-  wsFrameTop.rotation.z = Math.PI / 2;
-  wsFrameTop.position.set(0, 1.64, 0.21);
-  const wsFrameMid = new THREE.Mesh(track(new THREE.CylinderGeometry(0.012, 0.012, 0.90, 8)), wsFrameMat);
-  wsFrameMid.rotation.z = Math.PI / 2;
-  wsFrameMid.position.set(0, 1.37, 0.21);
-
-  // Upper pane, upright (kept as `wsGlass` for the seat audit).
-  const wsGlass = new THREE.Mesh(track(new THREE.PlaneGeometry(0.86, 0.26)), glassMat);
-  wsGlass.position.set(0, 1.505, 0.21);
-  wsGlass.renderOrder = 2;
-  // Lower pane in its own black frame, hinged at the middle bar and raked forward.
-  const WS_RAKE = -0.26;
-  const WS_LOWER_H = 0.26;
-  const wsLower = new THREE.Group();
-  wsLower.position.set(0, 1.37, 0.21);
-  wsLower.rotation.x = WS_RAKE;
-  const wsLowerGlass = new THREE.Mesh(track(new THREE.PlaneGeometry(0.86, WS_LOWER_H)), glassMat);
-  wsLowerGlass.position.y = -WS_LOWER_H / 2;
-  wsLowerGlass.renderOrder = 2;
-  const wsLowerSideGeo = track(new THREE.BoxGeometry(0.022, WS_LOWER_H, 0.018));
-  const wsLowerL = new THREE.Mesh(wsLowerSideGeo, wsFrameMat);
-  wsLowerL.position.set(0.43, -WS_LOWER_H / 2, 0);
-  const wsLowerR = new THREE.Mesh(wsLowerSideGeo, wsFrameMat);
-  wsLowerR.position.set(-0.43, -WS_LOWER_H / 2, 0);
-  const wsLowerBottom = new THREE.Mesh(track(new THREE.BoxGeometry(0.88, 0.022, 0.018)), wsFrameMat);
-  wsLowerBottom.position.set(0, -WS_LOWER_H, 0);
-  wsLower.add(wsLowerGlass, wsLowerL, wsLowerR, wsLowerBottom);
-  bodyGroup.add(wsFrameLeft, wsFrameRight, wsFrameTop, wsFrameMid, wsGlass, wsLower);
-
   // C-131 G6: no wiper (not standard equipment in 1914, F-9). Detached group kept for the rig; never added.
   const wiperPivot = new THREE.Group();
 
-  // 5. Upright Touring Canvas Top & Steel Bows (leaves clean sightline for cockpit)
-  const canopyRoof = new THREE.Mesh(track(new THREE.BoxGeometry(1.02, 0.05, 1.66)), canvasTopMat);
-  canopyRoof.position.set(0, 1.72, -0.56);
-  canopyRoof.castShadow = true;
-  bodyGroup.add(canopyRoof);
-
-  // Rear canvas curtain with small oval mica window
-  const rearCurtain = new THREE.Mesh(track(new THREE.BoxGeometry(0.98, 0.68, 0.03)), canvasTopMat);
-  rearCurtain.position.set(0, 1.38, -1.36);
-  bodyGroup.add(rearCurtain);
-
-  const supportBowGeo = track(new THREE.CylinderGeometry(0.014, 0.014, 0.72, 8));
-  const bowCoords: [number, number, number][] = [
-    [0.48, 1.35, -0.52],
-    [-0.48, 1.35, -0.52],
-    [0.48, 1.35, -1.32],
-    [-0.48, 1.35, -1.32],
-  ];
-  const topUpParts: THREE.Object3D[] = [canopyRoof, rearCurtain];
-  bowCoords.forEach(([bx, by, bz]) => {
-    const bow = new THREE.Mesh(supportBowGeo, chassisSteel);
-    bow.position.set(bx, by, bz);
-    bodyGroup.add(bow);
-    topUpParts.push(bow);
-  });
-
-  // C-131 G12 (findings F-8, A-f; Gilles's reference photo shows it folded): in fine weather the black top is
-  // folded down behind the rear seat, bows and canvas in one strapped bundle; up in rain and snow.
-  const foldedTop = new THREE.Group();
-  foldedTop.name = 'folded-top';
-  foldedTop.position.set(0, 1.12, -1.42);
-  const foldedCanvas = new THREE.Mesh(track(new THREE.CylinderGeometry(0.085, 0.095, 1.0, 12)), canvasTopMat);
-  foldedCanvas.rotation.z = Math.PI / 2;
-  foldedCanvas.scale.set(1, 1, 0.72);
-  foldedCanvas.castShadow = true;
-  const foldStrapGeo = track(new THREE.TorusGeometry(0.093, 0.008, 6, 16));
-  foldStrapGeo.rotateY(Math.PI / 2);
-  foldedTop.add(foldedCanvas);
-  [0.3, -0.3].forEach((sx) => {
-    const strap = new THREE.Mesh(foldStrapGeo, chassisSteel);
-    strap.position.x = sx;
-    strap.scale.set(1, 1, 0.74);
-    foldedTop.add(strap);
-  });
-  // The folded bows rest on two short irons at the body's rear corners.
-  const foldIronGeo = track(new THREE.CylinderGeometry(0.012, 0.012, 0.2, 6));
-  [0.48, -0.48].forEach((sx) => {
-    const iron = new THREE.Mesh(foldIronGeo, chassisSteel);
-    iron.position.set(sx, -0.08, 0.02);
-    iron.rotation.x = 0.5;
-    foldedTop.add(iron);
-  });
-  bodyGroup.add(foldedTop);
+  // C-131 G12 (findings F-8, A-f): in fine weather the black hood is folded down behind the back seat; up in rain and snow.
   const setTopUp = (up: boolean) => {
-    for (let i = 0; i < topUpParts.length; i++) topUpParts[i].visible = up;
-    foldedTop.visible = !up;
+    body.hoodUp.visible = up;
+    body.hoodDown.visible = !up;
   };
   setTopUp(false);
 
@@ -706,28 +507,6 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   bodyGroup.add(fittings.group);
   chassisGroup.add(...fittings.headBeams);
   const { headlights, headlightBulbs, headlightCones } = fittings;
-
-  // C-131 G9 (findings F-10, Gilles's reference photo): brass bulb horn on the driver's (right, -X) side, its tube
-  // running forward along the hood below the side lamp to a flared bell, the black rubber bulb by the driver's hand.
-  const hornGroup = new THREE.Group();
-  hornGroup.name = 'bulb-horn';
-  hornGroup.position.set(-0.59, 0.86, 0);
-  const hornTube = new THREE.Mesh(track(new THREE.CylinderGeometry(0.011, 0.011, 0.56, 8)), polishedBrass);
-  hornTube.rotation.x = Math.PI / 2;
-  hornTube.position.z = 0.36;
-  const hornBell = new THREE.Mesh(track(new THREE.CylinderGeometry(0.052, 0.012, 0.13, 14, 1, true)), polishedBrass);
-  hornBell.rotation.x = Math.PI / 2;
-  hornBell.position.z = 0.7;
-  const hornBulb = new THREE.Mesh(
-    track(new THREE.SphereGeometry(0.036, 12, 10)),
-    track(new THREE.MeshStandardMaterial({ color: 0x151110, roughness: 0.85, metalness: 0 }))
-  );
-  hornBulb.scale.set(1, 1, 1.35);
-  hornBulb.position.set(-0.012, 0.02, 0.03);
-  const hornBracket = new THREE.Mesh(track(new THREE.BoxGeometry(0.03, 0.05, 0.012)), polishedBrass);
-  hornBracket.position.set(0.02, 0.02, 0.17);
-  hornGroup.add(hornTube, hornBell, hornBulb, hornBracket);
-  bodyGroup.add(hornGroup);
 
   // 8. Right-Hand Drive (NZ) Steering Column, Pedals & Handbrake Lever
   // 1914: wooden rim and iron spider both painted black, black column tube; only the spark and throttle levers are
@@ -872,11 +651,13 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   const capGeo = track(new THREE.CylinderGeometry(0.036, 0.042, 0.05, 12));
   capGeo.rotateZ(Math.PI / 2);
 
+  const { trackHalf, radius: axleY, base } = FORD.wheel;
+  const axleZ = base / 2;
   const wheelPositions: [number, number, number][] = [
-    [0.71, 0.38, 1.27], // FL
-    [-0.71, 0.38, 1.27], // FR
-    [0.71, 0.38, -1.27], // RL
-    [-0.71, 0.38, -1.27], // RR
+    [trackHalf, axleY, axleZ], // FL
+    [-trackHalf, axleY, axleZ], // FR
+    [trackHalf, axleY, -axleZ], // RL
+    [-trackHalf, axleY, -axleZ], // RR
   ];
 
   const wheelHubs: THREE.Group[] = [];
@@ -939,16 +720,16 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   });
   playerPassengerRig.group.position.copy(LESSON_SEAT.at);
   playerPassengerRig.group.visible = false;
-  cab.add(playerPassengerRig.group);
+  chassisGroup.add(playerPassengerRig.group);
 
   // Standing handover rigs (visible only during the kerbside seat swap at arrival line)
   const handoverArthurRig = driverPool.buildHuman('mechanic', 0);
   handoverArthurRig.group.visible = false;
-  cab.add(handoverArthurRig.group);
+  chassisGroup.add(handoverArthurRig.group);
 
   const handoverPlayerRig = driverPool.buildHuman('farmer', 0);
   handoverPlayerRig.group.visible = false;
-  cab.add(handoverPlayerRig.group);
+  chassisGroup.add(handoverPlayerRig.group);
 
   let activeOccupantMode: 'player-driver' | 'arthur-driver' | 'handover' = 'player-driver';
   let activeFirstPerson = false;
@@ -1171,20 +952,11 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
     setLamps: fittings.setLamps,
     fittingBounds: fittings.partBounds,
     panelBounds: panels.partBounds,
+    bodyBounds: body.partBounds,
     setOccupantMode,
     updateOccupants,
     getSeatAuditRefs: () => ({
-      cabMeshes: {
-        leftSide,
-        rightSide,
-        frontSeatCushion,
-        frontSeatBack,
-        rearSeatCushion,
-        rearSeatBack,
-        floorPan,
-        canopyRoof,
-        wsGlass,
-      },
+      cabMeshes: { ...body.room, canopyRoof: body.hoodUp, wsGlass: body.pane },
       occupants: [
         { id: 'driverRig', group: driverRig.root, bodyAndHeadGroup: driverRig.bodyAndHeadGroup },
         { id: 'arthurDriverRig', group: arthurDriverRig.root, bodyAndHeadGroup: arthurDriverRig.bodyAndHeadGroup },

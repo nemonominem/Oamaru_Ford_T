@@ -8,7 +8,7 @@ const OUT = process.env.ARMS_OUT ?? 'arms-output';
 mkdirSync(OUT, { recursive: true });
 const FULL_LOCK = 0.56;
 const STEERS = { straight: 0, left: FULL_LOCK, right: -FULL_LOCK };
-/** From, to (chassis metres: +x the car's left, +z ahead), angle of view. */
+/** From, to (metres from the driver's place, `cab` of the vehicle: +x the car's left, +z ahead), angle of view. */
 const VIEWS = {
   'driver-side': [[-1.35, 1.42, 0.0], [-0.23, 1.12, -0.24], 42],
   'passenger-side': [[0.95, 1.42, 0.0], [-0.23, 1.12, -0.24], 42],

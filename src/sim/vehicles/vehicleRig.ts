@@ -12,6 +12,7 @@ import type { ModelTRig } from '../modelTGeometry';
 import { FITTINGS } from '../modelTFittings';
 import { DRAW_RULES } from '../render/drawBudget';
 import { shadowWithoutPicture, simplifyShadows } from '../render/shadowShape';
+import { FORD } from './fordTable';
 import { BUS, buildSearleBusBody } from './searleBus';
 import { VEHICLE_SPECS, type VehicleId } from './vehicleSpecs';
 
@@ -67,8 +68,8 @@ export function createVehicleRig(rig: ModelTRig, isSoftwareGl: boolean): Vehicle
       wheels: rig.wheelDress,
       headLamp: FITTINGS.headLamp,
       crank: { y: rig.handCrank.position.y, z: rig.handCrank.position.z },
-      radiatorCap: new THREE.Vector3(0, 1.15, 1.38),
-      bonnetEye: new THREE.Vector3(0, 1.38, 0.52),
+      radiatorCap: new THREE.Vector3(0, FORD.radiator.crown + 0.04, (FORD.radiator.front + FORD.radiator.back) / 2),
+      bonnetEye: new THREE.Vector3(0, FORD.bonnet.crown + 0.27, FORD.dash.front + 0.06),
       chase: { up: 0, back: 0 },
     },
   };
