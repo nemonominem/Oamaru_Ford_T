@@ -552,7 +552,7 @@ def build(spec: dict):
     finish(obj, spec)
     if cloth:
         hands = {s: {k: lowered[s] @ fists[s][k] for k in "dn"} for s in ("L", "R")}
-        piper.add_clips(arm, sy, piper.dress(obj, arm, J, h, o, hands), o["piper"])
+        piper.add_clips(arm, sy, piper.dress(obj, arm, J, h, o, hands, cloth), o["piper"])
         return [arm, obj]
     glass, holding = o.get("glassHand"), None
     if marks:

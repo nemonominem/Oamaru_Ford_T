@@ -66,7 +66,7 @@ def _skin(obj, ring, uv, h: float):
 
 
 def open_below(obj, h: float) -> dict:
-    """On the prepared mesh, before the weights. Gives back what the other steps ask about: {"hem": height, "legs": vertex numbers}."""
+    """On the prepared mesh, before the weights. Gives back what the other steps ask about: {"hem": height, "legs": vertex numbers, ...}."""
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     uv = bm.loops.layers.uv.active
@@ -151,7 +151,19 @@ def open_below(obj, h: float) -> dict:
     bm.free()
     obj.data.update()
     assert len(numbers) < 0.5 * len(obj.data.vertices), "the legs still hang on the kilt"
-    return {"hem": level, "legs": numbers, "middle": middle}
+    return {"hem": level, "legs": numbers, "middle": middle, "lining": tuple(dark)}
+
+
+def line(obj, strip, h: float, kilt: dict) -> None:
+    """The lining wears the cloth itself. Until the strip of cloth is on the picture (added_cloth.py) all its corners stand on one dot."""
+    dot = Vector((kilt["lining"][0], kilt["lining"][1] * strip.below / strip.high))
+    uv, c = obj.data.uv_layers.active.data, kilt["middle"]
+    for f in obj.data.polygons:
+        if any((uv[l].uv - dot).length > 1e-5 for l in f.loop_indices):
+            continue
+        for l in f.loop_indices:
+            p = rig.b2g(obj.data.vertices[obj.data.loops[l].vertex_index].co)
+            uv[l].uv = strip.tartan(0.35 + p.x - c.x, 0.30 + p.z - c.z + (p.y - kilt["hem"]) * (1 if p.z > c.z else -1))
 
 
 def _way(k: int) -> Vector:

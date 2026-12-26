@@ -66,7 +66,7 @@ def _posed_mesh(obj, arm, pose: dict):
     return out
 
 
-def dress(obj, arm, J, h: float, o: dict, hands: dict) -> Playing:
+def dress(obj, arm, J, h: float, o: dict, hands: dict, cloth: dict) -> Playing:
     """After the rest pose is made and before organic.finish: the plaid, the brooch and the pipes."""
     table = o["piper"]
     playing = Playing(arm, hands, table["hold"])
@@ -76,13 +76,14 @@ def dress(obj, arm, J, h: float, o: dict, hands: dict) -> Playing:
     strip = Strip(obj.data.materials[0].node_tree.nodes[next(n.name for n in obj.data.materials[0].node_tree.nodes if n.type == "TEX_IMAGE")].image.size[0],
                   table["tartan"], table["patches"])
     strip.join(obj)
+    kilt.line(obj, strip, h, cloth)
     parts = Parts()
     bagpipes.dress(parts, strip, mouth)
     pin, face = tree.ray_cast(Vector((table["brooch"][0], table["brooch"][1] * h, 0.6)), Vector((0, 0, -1)))[:2]
     rows = bagpipes.bag_rows()
     bag = [p for r in rows for p in r], [(i * 10 + j, i * 10 + (j + 1) % 10, i * 10 + 10 + (j + 1) % 10, i * 10 + 10 + j) for i in range(len(rows) - 1) for j in range(10)]
-    cloth, _ = plaid.hang([body, bag], pin + face * 0.012)
-    plaid.dress(parts, strip, cloth)
+    hung, _ = plaid.hang([body, bag], pin + face * 0.012)
+    plaid.dress(parts, strip, hung)
     plaid.pin_on(parts, strip, pin + face * 0.034, face)
     print(f"piper: {parts.add_to(obj)} triangles of plaid, brooch and pipes added")
     return playing
