@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 /**
- * The cloth with a number plate that a racing animal wears over its back (the ewe C-145, Barnaby C-168): one row of measures an
+ * The cloth with a number plate that a racing animal wears over its back (the ewe, C-145): one row of measures an
  * animal, fitted to the skin of its model.
  */
 export interface ClothRow {
@@ -18,7 +18,6 @@ export interface ClothRow {
 }
 export const RACE_CLOTHS = {
   ewe: { z0: -0.13, z1: 0.1, y: 0.49, angle: 1.95, liftM: 0.012, along: 8, around: 26, plate: { fromMid: 4, toMid: 11, fromAlong: 2, toAlong: 6 } },
-  horse: { z0: -0.36, z1: 0.24, y: 1.15, angle: 1.75, liftM: 0.012, along: 10, around: 26, plate: { fromMid: 5, toMid: 11, fromAlong: 2, toAlong: 8 } },
 } satisfies Record<string, ClothRow>;
 
 /**

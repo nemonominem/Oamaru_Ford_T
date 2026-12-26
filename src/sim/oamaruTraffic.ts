@@ -3322,11 +3322,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     let neck: THREE.Object3D | undefined;
 
     if (spec.species === 'horse') {
-      horse = cartHorses.add(0x6d3b22, 11, {
-        clothMaterial: raceSashMat,
-        plateMaterial: raceNumberPlateMat,
-        dressStandIn: (standIn) => addRacingSash(standIn, 0.66, 0.56, 0.36, 1.38, 0.05),
-      });
+      horse = cartHorses.add(0x6d3b22, 11, true);
       aGroup = horse.group;
     } else if (spec.species === 'sheep') {
       figure = sheepFigures.add(RACE_EWE_LOOK, SHEEP_SPOTS.length, {
