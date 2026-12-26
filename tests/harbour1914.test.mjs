@@ -99,11 +99,11 @@ test('C-192: the car stops at the top of the shore, and the mole\'s track meets 
   assert.ok(Math.abs((before.x - x0) * (z1 - z0) - (before.z - z0) * (x1 - x0)) / Math.hypot(x1 - x0, z1 - z0) < 0.05, 'in line with the mole');
 });
 
-test('one mesh a work and a stretch, two materials, within 9,500 triangles', () => {
+test('one mesh a work and a stretch, two materials, within 10,000 triangles', () => {
   const meshes = [];
   built.group.traverse((o) => o.isMesh && meshes.push(o));
   assert.equal(meshes.length, 4 + HARBOUR_SHORE.stretches.length);
   assert.equal(new Set(meshes.map((m) => m.material)).size, 2);
   const triangles = meshes.reduce((n, m) => n + (m.geometry.index ?? m.geometry.attributes.position).count / 3, 0);
-  assert.ok(triangles < 9500, `${triangles}`);
+  assert.ok(triangles < 10000, `${triangles}`);
 });

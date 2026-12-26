@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { BREAKWATER_LIGHT, CAPE_FOOT, HARBOUR_SHORE, HOLMES_WHARF, MOLE_STONE, SHORE_PROFILES, harbourWork, type HarbourWork, type ShoreKind } from './harbour1914';
 import { HARBOUR_WATER_SURFACE_Y, getRenderedGroundHeight, harbourShoreY } from './terrain';
+import { patches } from './render/grass';
 
 /**
  * C-190 to C-192: draws the harbour works and the shore of harbour1914.ts. Nobody can walk or drive on them, so there are
@@ -16,7 +17,7 @@ const FOOT_Y = SEA - 1.1;
 const GRAIN_CONCRETE_M = [2.5, 20] as const;
 const GRAIN_GROUND_M = [2, 2] as const;
 const GRAIN_STONE_M = [0.3, 0.3] as const;
-const GRAIN_SHINGLE_M = [0.8, 1.7] as const;
+const GRAIN_SHINGLE_M = [0.37, 0.41] as const;
 const GRAIN_BOARDS_M = [1.3, 20] as const;
 const BOARDED: readonly string[] = ['plank', 'timber', 'shedWall', 'shedRoof'];
 
@@ -30,7 +31,7 @@ const PAINT = {
   weed: 0x1d2117,
   rail: 0x4a4038,
   gravel: 0x7e6e54,
-  shingle: 0x7c7567,
+  shingle: 0x9a8e76,
   boulder: 0x7d776b,
   rock: 0x746c5d,
   scrub: 0x57523a,
@@ -473,7 +474,7 @@ function shoreStretch(skin: Skin, index: number): void {
     wharfHead: ['gravel', 'gravel', 'gravel', 'moleStone', 'moleStone', 'moleStone'],
     moleRoot: ['gravel', 'gravel', 'gravel', 'moleStone', 'moleStone', 'moleStone'],
   };
-  const STEP_M = beach ? 5 : 2.4;
+  const STEP_M = 2.4;
   const cols = Math.max(1, Math.round((zMax - zMin) / STEP_M));
   const tide = (p: THREE.Vector3) => 0.42 + 0.7 * THREE.MathUtils.smoothstep(p.y, SEA, SEA + (beach ? 0.9 : 2.2));
   const row = (c: number): THREE.Vector3[] => {
@@ -491,7 +492,9 @@ function shoreStretch(skin: Skin, index: number): void {
   const grid = Array.from({ length: cols + 1 }, (_, c) => row(c));
   /** The sea sorts a beach into bands: coarse and pale on the bank, a dark line of weed below it, wet stones at the water. */
   const bands = (x: number) => 1 + 0.16 * Math.sin((x - 101.2) * 2.6) - 0.2 * THREE.MathUtils.smoothstep(x, 104.4, 105.6);
-  const mottle = (p: THREE.Vector3) => (beach ? bands(p.x) * (0.78 + 0.4 * chance(p.x, p.z)) : 0.5 + 0.55 * chance(p.x, p.z)) * tide(p);
+  /** Dark patches of weed and low growth on the pale stones, none where the waves reach (photograph 102941). */
+  const growth = (p: THREE.Vector3) => 1 - 0.42 * THREE.MathUtils.smoothstep(patches(p.x, p.z, 7, 192), 0.42, 0.6) * (1 - THREE.MathUtils.smoothstep(p.x, 104, 105.6));
+  const mottle = (p: THREE.Vector3) => (beach ? bands(p.x) * growth(p) * (0.84 + 0.3 * chance(p.x, p.z)) : 0.5 + 0.55 * chance(p.x, p.z)) * tide(p);
   const trodden = (p: THREE.Vector3) => 0.86 + 0.16 * chance(p.x, p.z);
   const up = (c: number, k: number) => {
     const alongZ = new THREE.Vector3().subVectors(grid[Math.min(c + 1, cols)][k], grid[Math.max(c - 1, 0)][k]);
@@ -507,7 +510,17 @@ function shoreStretch(skin: Skin, index: number): void {
   }
 
   skin.startDetail();
-  if (beach) return;
+  if (beach) {
+    // Cobbles thrown up on the bank, where they can be seen: up to the boundary fence.
+    for (let i = 0; i < 90; i++) {
+      const key = 9000 + index * 700 + i;
+      const [x, z] = [101.9 + 3.4 * chance(key, 1), Math.max(zMin, -176) + (zMax - Math.max(zMin, -176)) * chance(key, 2)];
+      const size = 0.12 + 0.3 * chance(key, 7) ** 2;
+      const shade = 0.5 + 0.5 * chance(key, 8);
+      skin.stone(new THREE.Vector3(x, harbourShoreY(x, z) + size * 0.12, z), size, key, 'shingle', shade, 2);
+    }
+    return;
+  }
   // Blocks heaped at the top, where the car stops, and thrown about on the slope. None across the mole's track.
   const rows = head ? [[102.95, 0.12]] : [[103.15, 0.05], [104.7, -0.05]];
   rows.forEach(([x, sink], r) => {
