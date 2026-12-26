@@ -4,6 +4,8 @@
 
 This file tracks release milestones, structural improvements, and verified bug fixes across the Oamaru 1914 Ford Model T simulation.
 
+**Do not add a change here by hand:** write a small file in [`changes/`](./changes/README.md). Those files are the changes since the last entry below; `node tools/changelog.mjs` prints them, and joins them in when a version is made.
+
 ---
 
 ## Version History (`v1.0.0` → `v1.9.5`)
