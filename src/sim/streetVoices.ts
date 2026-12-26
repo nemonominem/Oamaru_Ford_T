@@ -110,6 +110,14 @@ const RACE_SPECTATOR_CHEERS: LineEntry[] = [
     role: 'Lady',
     text: 'Bravo, driver! That brass radiator looks grand—give her a brisk run to the finish!',
   },
+  {
+    role: 'Dockworker',
+    text: 'Hear that engine echo past us? I’d happily take a turn at that wheel myself.',
+  },
+  {
+    role: 'Newsboy',
+    text: 'Go on, driver! Save a grand burst of throttle for the finish line!',
+  },
 ];
 
 const RACE_CONSTABLE_LINES: LineEntry[] = [
@@ -140,6 +148,14 @@ const RACE_CONSTABLE_LINES: LineEntry[] = [
   {
     role: 'Constable',
     text: 'On you go, competitor! The course is clear for the Motor Carnival—mind the spectators and hold your line!',
+  },
+  {
+    role: 'Constable',
+    text: 'My notebook stays shut for the Trial, competitor—keep a steady wheel on the course!',
+  },
+  {
+    role: 'Constable',
+    text: 'Carry on smoothly, driver—the Trial has the road today, so keep both hands on the wheel!',
   },
 ];
 
