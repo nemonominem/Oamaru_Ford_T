@@ -146,7 +146,7 @@ Distances are measured at the 50 degree driving view and stretched when a camera
 | Main thread: preparing the draw | 26 to 28 | 12 to 14 |
 | of which the shadow pass | 4.8 | 3.0 |
 | Graphics card (works beside the main thread) | 12.2 to 12.9 | 9.2 to 9.8 |
-| of which twelve lamps that are out | about 7 (C-182 saves 4.4 of it) | not measured |
+| of which twelve lamps that are out | about 7 (C-184 saves 4.4 of it) | not measured |
 
 - **The main thread is the limit on Harbour Street, and the buildings are the reason.** Taking them out of the scene brought the draw from 25.6 to 8.4 ms. No other kind of object cost more than about 1 ms.
 - **A part costs time even out of view**, because three.js visits every object several times a frame. Hiding the buildings' meshes left 14.4 ms where removing them left 8.4. So fewer objects, not only fewer calls. Freezing the matrices of 9,917 still objects gained nothing measurable.
