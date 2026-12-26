@@ -162,7 +162,7 @@ const HARBOUR_BOARD: MeasuredFront = (() => {
     [`pier ${n} head`]: block(u0, 0.39, u1, 0.434, 0.16),
   });
   const upperPier = (n: number, u0: number, u1: number, wide: number): Record<string, FrontPart> => ({
-    [`upper pier ${n}`]: block(u0, 0.752, u1, 1.0995, 0.11),
+    [`upper pier ${n}`]: { is: 'stone', box: [u0, 0.752, u1, 1.0995], out: 0.11, face: 'plain', margin: 0 },
     [`upper pier ${n} foot`]: { is: 'moulding', profile: 'base', box: [u0, 0.715, u1, 0.767], out: 0.18, on: 0.11, turned: true },
     [`upper pier ${n} neck`]: { is: 'moulding', profile: 'neck', box: [u0, 1.087, u1, 1.094], out: 0.145, on: 0.11, turned: true },
     [`capital ${n}`]: { is: 'ornament', shape: 'capital', box: [(u0 + u1) / 2 - wide / 2, 1.0965, (u0 + u1) / 2 + wide / 2, 1.158], deep: 0.32 },
@@ -179,8 +179,8 @@ const HARBOUR_BOARD: MeasuredFront = (() => {
       ...Object.fromEntries(bays.map((c, i) => [`upper recess ${i + 1}`, { box: [c - 0.079, 0.722, c + 0.079, 1.0215] as Box, arch: [c - 0.079, c + 0.079, 1.1005] as const }])),
     },
     parts: {
-      'door 1': opening('arched doorway', 0, bays[0] - 0.0675, 0, bays[0] + 0.0675, 0.531, 0.0675), 'window 1': opening('round sash', 0, 0.4325, 0.17, 0.5675, 0.531, 0.0675), 'door 2': opening('arched doorway', 0, bays[2] - 0.0675, 0, bays[2] + 0.0675, 0.531, 0.0675),
-      ...openings('upper window', 'round sash', 1, bays, 0.138, 0.727, 1.09, true),
+      'door 1': opening('arched doorway', 0, bays[0] - 0.0675, 0, bays[0] + 0.0675, 0.531, 0.0675), 'window 1': opening('plate sash', 0, 0.4325, 0.17, 0.5675, 0.531, 0.0675), 'door 2': opening('arched doorway', 0, bays[2] - 0.0675, 0, bays[2] + 0.0675, 0.531, 0.0675),
+      ...openings('upper window', 'plate sash', 1, bays, 0.138, 0.727, 1.09, true),
       ...pier(1, 0.004, 0.104), ...pier(2, mid1 - 0.0235, mid1 + 0.0235), ...pier(3, mid2 - 0.0235, mid2 + 0.0235), ...pier(4, 0.896, 0.996),
       ...per((c, i) => Object.fromEntries([-1, 1].flatMap((s) => {
         const [u, n] = [c + s * 0.0935, i * 2 - (s < 0 ? 1 : 0)];

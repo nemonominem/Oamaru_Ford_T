@@ -376,7 +376,7 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
   const far = to.far ?? false;
   const reveal = to.reveal ?? 0;
   const stone = (outline: Point[], out: number, margin: number) => relief.add(dressedStone(outline, zf, out, margin, SUNK, far || margin === 0).stone);
-  const bed = (outline: Point[]) => joint.add(new THREE.ShapeGeometry(shapeOf(insetOutline(outline, -JOINT))).translate(0, 0, zf + BED));
+  const bed = (outline: Point[], out: number = Infinity) => joint.add(new THREE.ShapeGeometry(shapeOf(insetOutline(outline, -JOINT))).translate(0, 0, zf + Math.min(BED, out - 0.03)));
   switch (p.is) {
     case 'moulding':
       (p.shadow ? trim : relief).add(levelMoulding(p.profile, x0, x1, y0, y1, zf + (p.on ?? 0), p.out - (p.on ?? 0), p.breaks?.map(([a, b, more]) => [at(a, 0)[0], at(b, 0)[0], more] as const), p.turned ?? false, far, (p.on ?? 0) + (stands ? back : reveal)));
@@ -403,7 +403,7 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
       stone(keyOutline(p, x0, y0, x1, y1), p.out, (p.margin ?? 0) * unit);
       break;
     case 'stone':
-      if (!far) bed(rectangle(x0, y0, x1, y1));
+      if (!far) bed(rectangle(x0, y0, x1, y1), p.out);
       stone(rectangle(x0, y0, x1, y1), p.out, p.margin * unit);
       break;
     case 'frame': {

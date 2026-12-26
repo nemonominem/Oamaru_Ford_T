@@ -522,6 +522,9 @@ test('U-025 & U-008: facade geometry clears columns, exceeds 250 m depth step, a
     const buildings = entries.filter((e) => e.id.startsWith('building-'));
     assert.ok(buildings.length >= 30, `expected >= 30 town buildings, got ${buildings.length}`);
 
+    const { frontLayout } = await import('../src/sim/frontLayout.ts');
+    const { harbourRows } = await import('../src/sim/harbourRows.ts');
+    const layouts = harbourRows().map((b) => ({ id: b.row.id, reveal: frontLayout(b).reveal }));
     const violations = [];
     let balconyBuildings = 0;
     let windowMeshes = 0;
@@ -629,9 +632,11 @@ test('U-025 & U-008: facade geometry clears columns, exceeds 250 m depth step, a
           windowMeshes++;
           const at = child.geometry.getAttribute('position');
           const n = child.geometry.getAttribute('normal');
+          // A front with a wall that is pierced has its openings that far behind its face (C-211): it is measured from there.
+          const back = layouts.find((l) => entry.id.endsWith(`-${l.id}`))?.reveal ?? 0;
           for (let i = 0; i < at.count; i++) {
             const [nx, nz] = [n.getX(i), n.getZ(i)];
-            const proud = at.getX(i) * nx + at.getZ(i) * nz - (nx ? halfW : frontZ);
+            const proud = at.getX(i) * nx + at.getZ(i) * nz - (nx ? halfW : frontZ - back);
             if (proud < DEPTH_STEP_250M * 1.5) violations.push(`${entry.id}: opening proud ${proud.toFixed(4)}m < 1.5*depthStep`);
           }
         }
@@ -769,7 +774,8 @@ test('U-025 & U-008: facade geometry clears columns, exceeds 250 m depth step, a
       const sum = { meshes: 0, triangles: 0, hands: 0 };
       for (const group of roots) {
         group.traverse((o) => {
-          if (o.userData.moves) sum.hands++;
+          // The carved fronts change their shape with the distance; they are no hands (C-211).
+          if (o.userData.moves && o.name !== 'front') sum.hands++;
           if (!o.isMesh) return;
           sum.meshes++;
           sum.triangles += (o.geometry.index ?? o.geometry.attributes.position).count / 3;
