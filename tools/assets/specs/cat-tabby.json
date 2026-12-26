@@ -2,7 +2,7 @@
   "id": "cat-tabby",
   "builder": "organic",
   "output": "public/models/cat-tabby.glb",
-  "description": "The street cats of the town (C-173): a short-haired tabby. The game recolours the coat per cat. Organic route with fur_prep.py; idle, walk and sitUp clips.",
+  "description": "The street cats of the town (C-175): a short-haired tabby. The game recolours the coat per cat. Organic route with fur_prep.py; idle, walk and sitUp clips.",
   "period": {
     "summary": "An ordinary short-haired town cat, no breed, collar or tag.",
     "status": "generic",

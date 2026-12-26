@@ -15,6 +15,7 @@ export type ModelId =
   | 'driver-mechanic-1914'
   | 'driver-gilles-1914'
   | 'passenger-amanda-1914'
+  | 'passenger-captain-1914'
   | 'passenger-lady-1914'
   | 'passenger-schoolboy-1914'
   | 'horse-draught-1914'
@@ -44,6 +45,7 @@ const MODEL_FILES: Record<ModelId, string> = {
   'driver-gilles-1914': 'models/driver-gilles-1914.glb',
   'passenger-amanda-1914': 'models/passenger-amanda-1914.glb',
   // Organic route pilot (P-12): generated base mesh, rigged by tools/assets/builders/organic.py; src/sim/skinnedFigure.ts.
+  'passenger-captain-1914': 'models/passenger-captain-1914.glb',
   'passenger-lady-1914': 'models/passenger-lady-1914.glb',
   // P-12: Tommy the schoolboy; seated gestures sitLap / sitCheer (passengers.ts).
   'passenger-schoolboy-1914': 'models/passenger-schoolboy-1914.glb',
