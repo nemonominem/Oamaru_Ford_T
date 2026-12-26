@@ -1,4 +1,4 @@
-import { THAMES_KERB, behindKerb } from './thamesStreet';
+import { THAMES_CENTRE_X, THAMES_KERB, THAMES_KERB_HALF, behindKerb } from './thamesStreet';
 import * as THREE from 'three';
 import { ROAD_REPAIR, roadLampGlow } from './roadRepair';
 import { lampPoolGeometry, roadRepairMeshes } from './render/roadRepairMesh';
@@ -485,8 +485,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     const spanZ = spec.zMax - spec.zMin;
     if (spec.id === 'thames') {
       addRoadRibbon(spec.xMin, spec.xMax, spec.zMin, 110.8, spec.segsX, 64, thamesTyneMat, spec.yLift, spec.materialKind, {
-        xOrigin: spec.xMin,
-        xSpan: spanX,
+        // One picture holds the two wheel tracks of a street 15 m wide: a wider street takes it more than once, middle on middle.
+        xOrigin: THAMES_CENTRE_X - THAMES_KERB_HALF,
+        xSpan: spanX / Math.max(1, Math.round(spanX / 15)),
         zOrigin: spec.zMin,
         zSpan: THAMES_TYNE_TILE_LEN_Z,
       });
