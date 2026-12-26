@@ -1,0 +1,11 @@
+[
+ {"name": "Thames Street", "match": ["Thames St"]},
+ {"name": "Harbour Street", "match": ["Harbour St"]},
+ {"name": "Tyne Street", "match": ["Tyne St", "Tyne and "]},
+ {"name": "Itchen Street", "match": ["Itchen St", "Itchen and "]},
+ {"name": "Harbour, wharves and breakwater", "match": ["[Ww]harf", "[Ww]harves", "[Bb]reakwater", "\\b[Mm]ole\\b", "[Hh]arbour (?!St|Board)"]},
+ {"name": "Cape Wanbrow", "match": ["Wanbrow", "\\b[Cc]ape\\b"]},
+ {"name": "Station and railway", "match": ["[Rr]ailway", "[Ss]tation yard", "Humber St", "[Ll]evel crossing"]},
+ {"name": "South Hill", "match": ["South Hill"]},
+ {"name": "Countryside", "match": ["North Otago", "Waiareka", "Weston", "Awamoa", "[Pp]addock", "[Ff]arm"]}
+]

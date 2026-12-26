@@ -6,16 +6,23 @@ Sources (edit these, never dashboard/dashboard.html):
   dashboard/data/decisions.json  standing decisions, newest last
   dashboard/data/reviews.json    peer reviews and the state of their points
   dashboard/data/research.json   research notes (pointers + one-line summaries)
-  dashboard/data/links.json      the views: game, AI Studio project, repo, registry
+  dashboard/data/pictures.json   previews published for the Research tab (scripts/history_pictures.py)
+  dashboard/data/measured.json   the game's objects measured, last snapshot (scripts/measured_snapshot.py)
+  dashboard/data/places.json     words behind the Research tab's place filter
   runs/*.md                      QA run logs (am = 09:16 Duet pass, 1516 = afternoon Work pass, pm = 21:16 evening slice)
   STATE.md                       latest state entries (top bullets)
+  PIPELINE.md                    who does what, when
   PLAN_TONIGHT.md                tonight's Gemini plan, if present
-  ../ISSUES.md                   bug ledger on main (read-only; present when qa is a worktree inside the main checkout)
+  main: ISSUES.md, HISTORY.md, APPLICATIONS.md, entries/   from origin/main (scripts/main_tree.py, scripts/history_data.py)
 
-Output: dashboard/dashboard.html (one self-contained page; publish it as index.html to the dashboard artifact).
+Output: dashboard/dashboard.html. Publish it as index.html to the dashboard artifact, patch mode, so that the pictures
+published beside it stay. The page has tabs and no buttons to other artifacts: those are in ARTIFACTS.json.
 Standard library only:  python3 scripts/build_dashboard.py
 """
 import json, pathlib, re, datetime, subprocess
+
+import history_data
+from main_tree import main_tree
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 D = ROOT / "dashboard"
@@ -25,32 +32,19 @@ def load(name):
     return json.loads((D / "data" / name).read_text())
 
 
-def first_line(md):
-    for ln in md.splitlines()[1:]:
-        ln = ln.strip()
-        if ln and not ln.startswith("#"):
-            return ln[:400]
-    for ln in md.splitlines():
-        if ln.startswith("## "):
-            return ln[3:][:400]
-    return ""
-
-
 def runs():
+    """The last twelve run logs, whole: the page shows them itself."""
     out = []
     for p in sorted((ROOT / "runs").glob("*.md"), reverse=True)[:12]:
         t = p.read_text(errors="replace")
-        heads = [h[3:].strip() for h in t.splitlines() if h.startswith("## ")][:4]
-        out.append({"file": p.name, "heads": heads, "first": first_line(t)})
+        title = next((l.lstrip("# ") for l in t.splitlines() if l.strip()), p.stem)
+        out.append({"name": p.stem, "title": title, "text": t.split("\n", 1)[-1]})
     return out
 
 
 def state():
-    p = ROOT / "STATE.md"
-    if not p.exists():
-        return []
-    items = [ln[2:].strip() for ln in p.read_text().splitlines() if ln.startswith("- ")]
-    return [i[:600] for i in items[:6]]
+    items = [ln[2:].strip() for ln in (ROOT / "STATE.md").read_text().splitlines() if ln.startswith("- ")]
+    return items[:6]
 
 
 def plan():
@@ -60,28 +54,20 @@ def plan():
     # Commit time, not file time: a fresh clone gives every file the time of the clone.
     r = subprocess.run(["git", "log", "-1", "--format=%ct", "--", p.name], cwd=ROOT, capture_output=True, text=True)
     ts = int(r.stdout) if r.returncode == 0 and r.stdout.strip() else p.stat().st_mtime
-    return {"text": p.read_text()[:6000], "mtime": datetime.datetime.utcfromtimestamp(ts).strftime("%Y-%m-%dT%H:%M:%SZ")}
+    return {"text": p.read_text(), "mtime": datetime.datetime.fromtimestamp(ts, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
 
 
 ROW = re.compile(r"^\|\s*([UCG]-\d+)\s*\|\s*([^|]*)\|\s*([^|]*)\|\s*([^|]*)\|\s*([^|]*)\|\s*([^|]*)\|")
 
 
-def issues():
-    p = ROOT.parent / "ISSUES.md"
-    if not p.exists():
-        return None
+def issues(text):
     rows = []
-    for ln in p.read_text(errors="replace").splitlines():
+    for ln in text.splitlines():
         m = ROW.match(ln)
         if m:
             i, date, typ, sev, summ, st = [x.strip() for x in m.groups()]
-            rows.append({"id": i, "date": date, "type": typ, "sev": sev, "summary": summ[:220], "status": st})
-    counts = {}
-    for r in rows:
-        k = r["status"].split(" ")[0] if r["status"] else "?"
-        counts[k] = counts.get(k, 0) + 1
-    hot = [r for r in rows if r["status"].startswith(("open", "reopened", "fixed-unverified")) and r["sev"] in ("P0", "P1")]
-    return {"total": len(rows), "counts": counts, "hot": hot}
+            rows.append({"id": i, "date": date, "type": typ, "sev": sev, "summary": summ, "status": st})
+    return rows
 
 
 def tasks_with_thumbs():
@@ -89,7 +75,7 @@ def tasks_with_thumbs():
     import base64
     out = load("tasks.json")
     for t in out:
-        if t.get("image"):
+        if t.get("image") and t["status"] != "done":
             p = D / t["image"]
             if p.exists():
                 t["img"] = "data:image/jpeg;base64," + base64.b64encode(p.read_bytes()).decode()
@@ -97,24 +83,30 @@ def tasks_with_thumbs():
 
 
 def main():
+    tree, label = main_tree()
+    history, unpublished = history_data.research(tree)
     data = {
-        "built": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "links": load("links.json"),
+        "main": label,
+        "built": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "tasks": tasks_with_thumbs(),
         "decisions": load("decisions.json"),
         "reviews": load("reviews.json"),
-        "research": load("research.json"),
+        "notes": load("research.json"),
+        "history": history,
         "runs": runs(),
         "state": state(),
         "plan": plan(),
-        "issues": issues(),
+        "issues": issues(history_data.reader(tree).TEXTS["ISSUES.md"]),
+        "pipeline": (ROOT / "PIPELINE.md").read_text().split("\n", 1)[1],
     }
-    blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+    blob = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
     src = (D / "dashboard.src.html").read_text()
     assert "/*DATA*/null" in src, "placeholder /*DATA*/null missing from dashboard.src.html"
     (D / "dashboard.html").write_text(src.replace("/*DATA*/null", blob))
-    print(f"dashboard/dashboard.html written: {len(data['tasks'])} tasks, {len(data['runs'])} runs, "
-          f"issues {data['issues']['total'] if data['issues'] else 'n/a'}, plan {'yes' if data['plan'] else 'no'}")
+    print(f"dashboard/dashboard.html written from {label}: {len(data['tasks'])} tasks, {len(data['runs'])} runs, "
+          f"{len(data['issues'])} issues, {len(history['findings'])} findings, plan {'yes' if data['plan'] else 'no'}")
+    for u in unpublished:
+        print(f"no preview published for {u}: run python3 scripts/history_pictures.py and publish what it writes")
 
 
 if __name__ == "__main__":

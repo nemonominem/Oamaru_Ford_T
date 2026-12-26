@@ -18,7 +18,8 @@ from datetime import datetime, timezone
 STATE = "staleness.json"
 PENDING = os.path.join(tempfile.gettempdir(), "oamaru_staleness_pending.json")
 # Read by the dashboard build but not under the record's own sources.
-EXTRA = {"project-dashboard": ["HEAD:PLAN_TONIGHT.md", "origin/main:ISSUES.md"]}
+EXTRA = {"project-dashboard": ["HEAD:PLAN_TONIGHT.md", "HEAD:PIPELINE.md", "origin/main:ISSUES.md",
+                               "origin/main:HISTORY.md", "origin/main:APPLICATIONS.md", "origin/main:entries"]}
 
 
 def utc(s):
