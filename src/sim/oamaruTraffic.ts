@@ -4469,11 +4469,11 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           const barkPulse = Math.max(0, Math.sin(elapsed * 13 + dg.phase));
           dg.head.rotation.x = -0.22 - barkPulse * 0.28 * dg.barkLevel;
           dg.head.rotation.y = Math.sin(elapsed * 3.5 + dg.phase) * 0.12;
-          dg.tail.rotation.z = Math.sin(elapsed * 18 + dg.phase) * 0.55;
+          dg.tail.rotation.z = Math.sin(elapsed * 18 + dg.phase) * 0.55 * (dg.spot.wag ?? 1);
         } else {
           dg.head.rotation.x = THREE.MathUtils.damp(dg.head.rotation.x, 0, 8, dt);
           dg.head.rotation.y = Math.sin(elapsed * 2.2 + dg.phase) * 0.26;
-          dg.tail.rotation.z = Math.sin(elapsed * 9.5 + dg.phase) * 0.35;
+          dg.tail.rotation.z = Math.sin(elapsed * 9.5 + dg.phase) * 0.35 * (dg.spot.wag ?? 1);
         }
 
         if (dg.barkLevel > 0.08 && distToCar < 38) {

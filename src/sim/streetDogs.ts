@@ -17,6 +17,8 @@ export interface DogSpot {
   canChase: boolean;
   /** Collision circle, m. */
   radius: number;
+  /** How far its tail swings, against the others: a long tail that hangs would hide behind the thigh. 1 unless it says so. */
+  wag?: number;
   /** What it does about a ball, a horn and a car (dogPlay.ts). Without one: a farm dog, who barks at everything. */
   temper?: Temper;
   /** Its run after a ball, m/s. */
@@ -25,12 +27,12 @@ export interface DogSpot {
   stroll?: { minX: number; maxX: number; minZ: number; maxZ: number; speedMps: number };
 }
 
-/** The farm dogs are one brown and white model; the coat multiplies its picture, so white stays nearly white (C-179). */
+/** The farm dogs are one brown and white model; the coat multiplies its picture, so white stays nearly white (C-180). */
 export const FARM_COATS = { brown: 0xffffff, dark: 0x8d8a90, red: 0xffd9b8 } as const;
 const farmLook = (coat: keyof typeof FARM_COATS, scale: number, rest: 'idle' | 'sitUp' = 'idle'): AnimalLook => ({ model: 'dog-farm', coat: FARM_COATS[coat], scale, rest });
 /** One that does not chase sits at its place. */
 const farmDog = (id: string, x: number, z: number, yaw: number, canChase: boolean, coat: keyof typeof FARM_COATS, scale: number): DogSpot =>
-  ({ id, x, z, yaw, look: farmLook(coat, scale, canChase ? 'idle' : 'sitUp'), canChase, radius: 0.42 });
+  ({ id, x, z, yaw, look: farmLook(coat, scale, canChase ? 'idle' : 'sitUp'), canChase, radius: 0.42, wag: 0.3 });
 
 /** Shep, larger than life like the rest of the Race's field. */
 export const RACE_DOG: AnimalLook = farmLook('brown', 1.2);

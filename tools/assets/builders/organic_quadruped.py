@@ -89,7 +89,7 @@ BELLY_FROM = 0.36  # no belly hangs lower than this (x withers height), unless t
 SKIN_STRETCH = 0.24  # most an edge of the skin may grow in the walk, x withers height (the fold before the thigh: 0.17)
 SIT_CHEST = 0.75  # sitting: the chest leans this share of what the hips lean, so the back is a curve and the shoulders fold less
 SIT_HEAD = (0.35, 0.65)  # sitting: share of the chest's lean that the neck and then the head take back, so the dog looks ahead
-SIT_TAIL = (math.radians(168.0), math.radians(75.0))  # sitting: the tail lies nearly level (180 is straight back), swept round to
+SIT_TAIL = (math.radians(168.0), 75.0)  # sitting: the tail lies nearly level (180 is straight back), swept round to
 # the right of the haunches: a seat is no deeper than the dog without its tail
 SIT_FOLD = 0.35  # sitting: hip and hock come no nearer than this share of thigh and shin together (spec sitFold: more for
 # short legs, whose hips come down nearly to the ground)
@@ -645,7 +645,7 @@ def _clips(arm, walk_frames: int, hw: float, stride: float, steps):
     return walk
 
 
-def _sit_up(arm, obj, hw: float, tail_round: bool, sink: float, fold: float, tail_lower: float, tail_curl: float, most: float) -> tuple[dict, tuple, dict]:
+def _sit_up(arm, obj, hw: float, tail_round: bool, sink: float, fold: float, tail_lower: float, tail_curl: float, most: float, tail_side: float) -> tuple[dict, tuple, dict]:
     """A dog sitting on its haunches: the fore legs stand as at rest, the trunk leans back about the shoulders, the
     hind legs fold with hock and paw flat on the ground. How far it leans is solved on the dog's own skin: until
     the haunches touch the ground, or are `sink` (x withers height) into it: long hair gives way, and without that a
@@ -675,7 +675,7 @@ def _sit_up(arm, obj, hw: float, tail_round: bool, sink: float, fold: float, tai
         tail = _b2g(arm.data.bones["tail3"].tail_local) - head("tail1")
         # Back and nearly level, then round to the right (game -X); the last turn takes out the lean of the hips.
         level = -math.remainder(SIT_TAIL[0] - _side_angle(tail), 2 * math.pi) - tail_lower
-        pose["tail1"] = [(X, level), ((0, 1, 0), SIT_TAIL[1]), (X, lean)]
+        pose["tail1"] = [(X, level), ((0, 1, 0), tail_side), (X, lean)]
         if tail_curl:
             pose["tail1"].insert(0, (tuple(tail.normalized()), math.radians(-90.0)))
             pose["tail2"] = pose["tail3"] = [(X, tail_curl)]
@@ -879,7 +879,8 @@ def build_quadruped(spec: dict):
     arm["gait"]["walk"]["barrelWobbleM"] = round(_check_barrel(arm, obj, walk, hw, A), 4)
     _check_skin(arm, obj, "walk", [walk(i / WALK_KEYS) for i in range(WALK_KEYS)], SKIN_STRETCH * hw)
     if A["sits"]:
-        pose, off, size = _sit_up(arm, obj, hw, o.get("sitTail", "round") == "round", o.get("sitSink", 0.0), o.get("sitFold", SIT_FOLD), math.radians(o.get("sitTailLower", 0.0)), math.radians(o.get("sitTailCurl", 0.0)), o.get("sitMax", SIT_MAX))
+        pose, off, size = _sit_up(arm, obj, hw, o.get("sitTail", "round") == "round", o.get("sitSink", 0.0), o.get("sitFold", SIT_FOLD), math.radians(o.get("sitTailLower", 0.0)), math.radians(o.get("sitTailCurl", 0.0)), o.get("sitMax", SIT_MAX),
+                                  math.radians(o.get("sitTailSide", SIT_TAIL[1])))
         _check_skin(arm, obj, "sitUp", [(pose, off)], SIT_STRETCH * hw)
         rig.add_clip(arm, "sitUp", [(0, pose, off), (1, pose, off)], "root")
         arm["sitUp"] = size

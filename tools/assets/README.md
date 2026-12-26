@@ -8,7 +8,7 @@ Pipeline started December 2026 (ISSUES.md C-095). What to build next, budgets an
 | `wheelbarrow-1914` | `wheelbarrow` | Cape Wanbrow, via `mountModel` |
 | `driver-farmer-1914`, `driver-mechanic-1914` | `figure` (skinned, clips idle/walk/sit) | Arthur, posed by `src/sim/driverRig.ts` (U-035); the farmer was the player until U-072 and is no longer mounted |
 | `driver-gilles-1914`, `passenger-amanda-1914` | `organic` (skinned, colours from a picture) | Gilles and Amanda, drivers and company of `src/sim/roster.ts` (U-072, U-075) |
-| `dog-farm` | `organic`, anatomy `farm dog` (source by `fur_prep.py --picture`) | the farm dogs and the Race's Shep, dyed per dog, `src/sim/streetDogs.ts` (C-179) |
+| `dog-farm` | `organic`, anatomy `farm dog` (source by `fur_prep.py --picture`) | the farm dogs and the Race's Shep, dyed per dog, `src/sim/streetDogs.ts` (C-180) |
 | `cat-tabby` | `organic`, anatomy `cat` (source by `fur_prep.py --picture --levels "to dye"`) | the street cats and the Race's, dyed per cat, `src/sim/streetCats.ts` (C-175) |
 | `passenger-lady-1914` | `organic` (generated mesh, skinned, clips idle/walk/sit/sitLap/sitHoldHat) | the lady passenger, seated and waiting, via `src/sim/skinnedFigure.ts` (P-12) |
 | `loco-nzr-f-1914` | `loco_tank` (nodes: body, axle_0..2, rod_L/R, conrod_L/R, crosshead_L/R) | the harbour shunter, wheels and motion driven by `src/sim/railStock.ts` (U-060) |
@@ -171,7 +171,7 @@ model's own skin; its measures are printed by the build and kept in the GLB). Sp
 or hide in long hair, all shares of the withers height unless said otherwise: `bellyFrom` (height under which skin belongs to a leg alone,
 0.36), `blendSkin` (rounds of evening out weights where long hair would tear, 0), `sitSink` (how far the hair under the haunches gives way,
 0), `sitMax` (most degrees the hips lean, 62), `sitFold` (how near hip and hock come, as a share of thigh and shin together, 0.35), `sitTail` (`up` leaves a curled tail over the
-back, `round` lays it beside the dog, `sitTailLower` degrees lower for a hanging tail that bends away from its root; with `sitTailCurl` it lies on its side, so that its own bend goes round the haunch, and each joint bends that many degrees more), `straightFore` (how far the wrist, which hair hides, is moved to the line from elbow to
+back, `round` lays it beside the dog, `sitTailSide` degrees round from straight back, 75; `sitTailLower` degrees lower for a hanging tail that bends away from its root; with `sitTailCurl` it lies on its side, so that its own bend goes round the haunch, and each joint bends that many degrees more), `straightFore` (how far the wrist, which hair hides, is moved to the line from elbow to
 fetlock: 0 to 1). Clips: `walk`, `idle`, `graze`, `lie` (sternal: legs folded under,
 body lowered; Baa-bara rides the bench in it).
 
