@@ -3343,7 +3343,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const rowJointMat = track(new THREE.MeshStandardMaterial({ color: 0x7a705f, roughness: 1, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -2 }));
   const rowMats = {
     wall: materialLibrary.get('whitestone.weathered', true), base: materialLibrary.get('whitestone.rusticated', true), trim: materialLibrary.get('whitestone.dressed', true), sheet: sheetIronMat,
-    iron: skyRoofMats[0], glass: wroughtIronMat, sign: rowSignMat, fence: crateWoodMat, joint: rowJointMat,
+    // Yard boards are never painted: thirty years of weather turn them grey.
+    iron: skyRoofMats[0], glass: wroughtIronMat, sign: rowSignMat, fence: track(new THREE.MeshStandardMaterial({ color: 0x6f675b, roughness: 0.96 })), joint: rowJointMat,
   };
   const rowGroups = new Map<string, THREE.Group>();
   const buildRow = (spec: BuildingSpec, index: number) => {

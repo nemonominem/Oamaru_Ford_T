@@ -24,7 +24,7 @@ const M = {
   /** The blind arch over a pair of windows, with a rose in its field. */
   relief: { ring: 0.2, out: 0.15, rise: 1.08, rose: 0.24 },
   /** Rough brown stone against the dressed. */
-  rubble: [0.56, 0.5, 0.44],
+  rubble: [0.36, 0.33, 0.3],
   /** Thirty years of coal smoke and rain on the whitestone; mouldings are washed cleaner. */
   worn: [0.9, 0.86, 0.79],
   wornTrim: [0.95, 0.92, 0.87],
