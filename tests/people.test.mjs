@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BONE, BONE_COUNT, BONE_PARENT, BUILDS, jointsOf } from '../src/sim/people/builds.ts';
 import { ACTION_IDS, GAITS, GAIT_OF, MANNERS, PersonMotion, POSE, POSE_LENGTH, STANCES, footAt, stancePose, strideM, walkPose } from '../src/sim/people/motion.ts';
-import { bearing, DAILY_MIX, Movers, pastime, RACE_MIX } from '../src/sim/people/crowd.ts';
+import { abroad, alongErrand, bearing, DAILY_MIX, errandFor, Movers, pastime, RACE_MIX } from '../src/sim/people/crowd.ts';
 import { STYLES, dressFor } from '../src/sim/people/outfits.ts';
 import { buildFigure } from '../src/sim/people/figure.ts';
 import { DRAW_RULES } from '../src/sim/render/drawBudget.ts';
@@ -260,6 +260,53 @@ test('cheering: in bursts, each person in their own time, and no straight arm he
   assert.ok(raisedSteps / N / crowd.length < 0.3, `arms are up ${(raisedSteps / N / crowd.length).toFixed(2)} of the time`);
   assert.ok(most <= 14, `${most} of 24 have an arm up at once`);
   assert.ok(perPerson.every((n) => n < 0.5 * N));
+});
+
+test('C-186 anger: runners after the car use either arm, one or both, each in their own time, and mostly just run', () => {
+  const manners = ['worker', 'gentleman', 'farmer', 'lady', 'child', 'worker'];
+  const crowd = Array.from({ length: 24 }, (_, i) => new PersonMotion('man', manners[i % 6], 'nothing', i + 1));
+  const still = Array.from({ length: 24 }, (_, i) => new PersonMotion('man', manners[i % 6], 'nothing', i + 1));
+  const j = jointsOf(BUILDS.man);
+  const raised = (m, s) => {
+    const W = bones(j, m.pose);
+    return W[BONE.hand[s]][7] > W[BONE.arm[s]][7] - 0.05;
+  };
+  for (const [people, input, share] of [[crowd, { action: 'chase', movedM: 4 / 30, speedMps: 4 }, 0.45], [still, { action: 'threaten' }, 0.6]]) {
+    const used = people.map(() => [0, 0]);
+    let up = 0;
+    let most = 0;
+    for (let i = 0; i < 900; i++) {
+      let now = 0;
+      people.forEach((m, k) => {
+        m.step({ dt: 1 / 30, elapsed: i / 30, ...input });
+        const arms = [0, 1].map((s) => raised(m, s));
+        arms.forEach((a, s) => (used[k][s] += a ? 1 : 0));
+        if (arms.some(Boolean)) now++;
+      });
+      up += now;
+      most = Math.max(most, now);
+    }
+    assert.ok(up / 900 / 24 > 0.06 && up / 900 / 24 < share, `${input.action}: arms up ${(up / 900 / 24).toFixed(2)} of the time`);
+    assert.ok(most < 20, `${input.action}: ${most} of 24 at once`);
+    assert.ok(used.filter(([l, r]) => l > r).length >= 4 && used.filter(([l, r]) => r > l).length >= 4, 'left and right');
+  }
+});
+
+test('C-187 errands: a way clear of what stands about, out and back, and never the whole street at once', () => {
+  const wall = (x, z) => z > -1.6 && z < 2 && !(x > 3 && x < 4);
+  const e = errandFor(3, 10, 20, 0, true, (x, z) => wall(x - 10, z - 20));
+  assert.ok(e, 'the other way is free');
+  for (let m = 0; m <= e.lengthM; m += 0.1) {
+    const p = alongErrand(e, m);
+    assert.ok(Math.hypot(p.x, p.z) < 0.35 || wall(p.x, p.z), `${p.x}, ${p.z}`);
+  }
+  const end = alongErrand(e, e.lengthM);
+  assert.ok(Math.hypot(end.x, end.z) > 3);
+  assert.equal(errandFor(3, 0, 0, 0, true, () => false), null);
+  for (let t = 0; t < 300; t += 7) {
+    const out = Array.from({ length: 60 }, (_, i) => abroad(i * 2.1, t)).filter(Boolean).length;
+    assert.ok(out > 12 && out < 42, `${out} of 60 away`);
+  }
 });
 
 test('walks: neighbours swing their arms differently and one step is not the copy of the last', () => {

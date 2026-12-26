@@ -1,0 +1,62 @@
+{
+  "id": "goose-grey",
+  "builder": "organic",
+  "output": "public/models/goose-grey.glb",
+  "description": "The geese of the wharf and Harbour Street, and the one in the Race (C-181): a grey farmyard goose. Organic route with fur_prep.py --wings; idle, walk, run and flap clips.",
+  "period": {
+    "summary": "An ordinary grey and white farmyard goose, no breed named, no ring.",
+    "status": "generic",
+    "references": [],
+    "notes": [
+      "Community model, CC0: page, author and date in sources/goose-grey/source.json."
+    ]
+  },
+  "convention": {
+    "units": "metres",
+    "up": "+Y (game)",
+    "forward": "+Z (game) is the way the goose faces; its left side is +X",
+    "origin": "on the ground between the feet"
+  },
+  "source": {
+    "path": "tools/assets/sources/goose-grey/source.glb",
+    "sha256": "f03678ff607a219a40212a5e77285d578b5d7a1d4c25720c456e87245969b372"
+  },
+  "organic": {
+    "kind": "bird",
+    "bird": "goose",
+    "height": 0.66,
+    "targetTriangles": 5200
+  },
+  "seed": 1914,
+  "materials": {
+    "body": {
+      "color": "#ffffff",
+      "roughness": 0.8,
+      "metalness": 0.0,
+      "jitter": 0.0
+    }
+  },
+  "checks": {
+    "groundAtOrigin": true
+  },
+  "budget": {
+    "maxTriangles": 5800,
+    "maxBytes": 560000,
+    "lod": "single level"
+  },
+  "texture": true,
+  "figureCheck": {
+    "replaced": [
+      {
+        "part": "open wings",
+        "bones": [
+          "wing_L_arm",
+          "wing_L_hand",
+          "wing_R_arm",
+          "wing_R_hand"
+        ],
+        "why": "C-181: the model's wings are closed, one surface with its back. These are the open ones, added and not put in place of anything; they lie folded inside the body until the goose runs or flaps"
+      }
+    ]
+  }
+}
