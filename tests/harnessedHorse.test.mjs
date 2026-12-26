@@ -298,6 +298,35 @@ const { HORSEBACK_CONTROLS } = await import('../src/sim/ridingTack.ts');
   assert.equal(footfalls(stood, strides(), 2.7).length, 0, 'no clatter as it leans into the collar');
 });
 
+test('C-176: every hoof is dark horn with a flat sole on the ground, and no coat dyes it or the white legs', async () => {
+  const { recolourCoat } = await import('../src/sim/skinnedFigure.ts');
+  for (const coat of [0x7a3b1e, 0x9a5630, 0x8d9094]) {
+    const { scene } = await load();
+    recolourCoat(scene, coat);
+    let mesh;
+    scene.traverse((o) => o.isSkinnedMesh && (mesh = o));
+    const [pos, col] = [mesh.geometry.getAttribute('position'), mesh.geometry.getAttribute('color')];
+    const soles = [[], [], [], []];
+    let [pale, reddish] = [0, 0];
+    for (let i = 0; i < pos.count; i++) {
+      const [x, y, z] = [pos.getX(i), pos.getY(i), pos.getZ(i)];
+      const [r, g, b] = [col.getX(i), col.getY(i), col.getZ(i)];
+      if (y < 0.002) {
+        soles[(z > 0 ? 0 : 2) + (x > 0 ? 0 : 1)].push([x, z]);
+        assert.ok(r < 0.12 && r < 2.2 * b, `horn of colour ${[r, g, b].map((v) => v.toFixed(2))}`);
+      } else if (y > 0.13 && y < 0.3 && r > 0.35) {
+        pale++;
+        if (b < 0.5 * r) reddish++;
+      }
+    }
+    for (const sole of soles) {
+      const size = [0, 1].map((k) => Math.max(...sole.map((p) => p[k])) - Math.min(...sole.map((p) => p[k])));
+      assert.ok(sole.length >= 16 && size[0] > 0.13 && size[1] > 0.15 && size[1] < 1.6 * size[0], `a sole of ${size.map((v) => v.toFixed(2))} m`);
+    }
+    assert.ok(pale > 60 && reddish < 0.05 * pale, `${reddish} of ${pale} pale points dyed`);
+  }
+});
+
 test('C-172: the reins end in the rider\'s fists, whatever the back does, and the number stands on the cloth on both sides', async () => {
   const stable = createHorseStable(pool, { load, groundY: () => 0 });
   const horse = stable.add(COAT, 1, true);

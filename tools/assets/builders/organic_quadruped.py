@@ -34,6 +34,7 @@ from mathutils.kdtree import KDTree
 
 from . import rig
 from .organic import _b2g, _limit_weights, bone_heat, finish, prepare
+from .organic_hooves import fit_hooves
 
 # Anatomy tables, one per kind of animal ("anatomy" in the spec, horse when absent). Lengths are shares of the
 # withers height. A new kind of animal is a new row, never a branch in the code.
@@ -852,6 +853,8 @@ def build_quadruped(spec: dict):
     bpy.ops.object.mode_set(mode="OBJECT")
 
     finish(obj, spec)
+    if o.get("hooves"):
+        fit_hooves(obj, arm, hw)
     walk = _clips(arm, o.get("walkFrames", 36), hw, o.get("walkStride", A["stride"]), A["steps"])
     arm["gait"]["walk"]["barrelWobbleM"] = round(_check_barrel(arm, obj, walk, hw, A), 4)
     _check_skin(arm, obj, "walk", [walk(i / WALK_KEYS) for i in range(WALK_KEYS)], SKIN_STRETCH * hw)

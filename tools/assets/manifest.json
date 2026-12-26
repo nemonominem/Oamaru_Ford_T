@@ -257,9 +257,9 @@
       "id": "horse-draught-1914",
       "spec": "tools/assets/specs/horse-draught-1914.json",
       "output": "public/models/horse-draught-1914.glb",
-      "triangles": 9000,
-      "bytes": 167528,
-      "sha256": "4e46ea6b537bc0fd0642e2b2e8781a180790ec3e2e9748d8dd9872436a862804",
+      "triangles": 9108,
+      "bytes": 168908,
+      "sha256": "63dc0a28d65fc93085cc33fce5d8264f7449134c4b3ce76ee427b25eea0156bc",
       "boundsMin": [
         -0.3457,
         0.0,
@@ -267,14 +267,14 @@
       ],
       "boundsMax": [
         0.343,
-        2.0282,
+        2.0281,
         1.645
       ],
       "materials": [
         "body"
       ],
       "nodes": {
-        "body": 9000
+        "body": 9108
       },
       "blender": "5.3.1",
       "bones": 25,
@@ -286,8 +286,19 @@
       ],
       "figureCheck": {
         "passed": false,
-        "replaced": {},
+        "replaced": {
+          "standing": {
+            "front_L_pastern": 1091,
+            "front_R_pastern": 1065,
+            "hind_R_pastern": 1054,
+            "hind_L_pastern": 844
+          }
+        },
         "lost": {
+          "hind_L_pastern": 146,
+          "front_R_pastern": 127,
+          "hind_R_pastern": 125,
+          "front_L_pastern": 91,
           "tail2": 14,
           "tail3": 14,
           "neck1": 5,
@@ -298,60 +309,60 @@
             "ok": true,
             "insideCm2": 2,
             "crumpledCm2": 0,
-            "pulledMm": 4
+            "pulledMm": 3
           },
           "walk 1/8": {
             "ok": false,
-            "insideCm2": 56,
-            "crumpledCm2": 247,
-            "pulledMm": 184
+            "insideCm2": 58,
+            "crumpledCm2": 143,
+            "pulledMm": 189
           },
           "walk 2/8": {
             "ok": false,
-            "insideCm2": 166,
-            "crumpledCm2": 463,
-            "pulledMm": 265
+            "insideCm2": 115,
+            "crumpledCm2": 379,
+            "pulledMm": 271
           },
           "walk 3/8": {
             "ok": false,
-            "insideCm2": 344,
-            "crumpledCm2": 281,
-            "pulledMm": 298
+            "insideCm2": 345,
+            "crumpledCm2": 266,
+            "pulledMm": 280
           },
           "walk 4/8": {
             "ok": false,
-            "insideCm2": 159,
-            "crumpledCm2": 158,
-            "pulledMm": 232
+            "insideCm2": 37,
+            "crumpledCm2": 137,
+            "pulledMm": 151
           },
           "walk 5/8": {
             "ok": false,
-            "insideCm2": 58,
-            "crumpledCm2": 138,
-            "pulledMm": 197
+            "insideCm2": 13,
+            "crumpledCm2": 66,
+            "pulledMm": 147
           },
           "walk 6/8": {
             "ok": false,
-            "insideCm2": 58,
-            "crumpledCm2": 99,
-            "pulledMm": 268
+            "insideCm2": 11,
+            "crumpledCm2": 71,
+            "pulledMm": 238
           },
           "walk 7/8": {
             "ok": false,
-            "insideCm2": 80,
-            "crumpledCm2": 81,
-            "pulledMm": 179
+            "insideCm2": 20,
+            "crumpledCm2": 45,
+            "pulledMm": 159
           },
           "walk 8/8": {
             "ok": false,
-            "insideCm2": 17,
-            "crumpledCm2": 59,
+            "insideCm2": 12,
+            "crumpledCm2": 39,
             "pulledMm": 138
           },
           "graze": {
             "ok": false,
             "insideCm2": 2,
-            "crumpledCm2": 46,
+            "crumpledCm2": 45,
             "pulledMm": 130
           }
         }

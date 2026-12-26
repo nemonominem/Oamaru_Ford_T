@@ -189,8 +189,9 @@ The build measures the barrel between elbows and stifles over the walk and fails
 head that looks aside back to the front (measured by mirror symmetry), and below the belly gives skin only to its own leg, or thick
 curls and paws stay pinned to the trunk and tear. The build fails when any edge of the skin grows by more than `SKIN_STRETCH` over
 the walk. Make `walkFrames` a multiple of 12, or the walk's keys fall between frames and planted feet surge. The game recolours the coat
-per animal (`recolourCoat` in `skinnedFigure.ts`: hue replaced, light markings kept), so one mesh gives a bay,
-a chestnut and a grey.
+per animal (`recolourCoat` in `skinnedFigure.ts`: only what has the coat's strong colour is dyed; white legs, black points and horn keep theirs), so one
+mesh gives a bay, a chestnut and a grey. `organic.hooves` cuts each hoof off at the coronet and makes it anew from the table `HOOF` in
+`builders/organic_hooves.py` (C-176): reduced to street size, a generated hoof is a pointed wedge.
 
 ## Build
 
