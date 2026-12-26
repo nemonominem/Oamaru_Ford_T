@@ -15,7 +15,6 @@ Ideas that rest on a finding and are not built.
 | A-042 | H-095 | A clever local mechanic as a character or an errand. The petrol-tin submarine dates from April 1915 and the Waitaki River, so in 1914 or in the harbour it would be a licence for Gilles to approve |
 | A-043 | H-096, H-098 | An open motor lorry with benches on a picnic outing; talk of motor against horse drag at the same price; bus and lorry fares in passengers' lines |
 | A-044 | H-097 | A Ford delivery van as another vehicle or in the traffic. Never a Ford TT truck |
-| A-046 | H-100, H-101 | Piper Angus's dress when he is rebuilt (cap, dark doublet, McLean of Duart kilt, white sporran, spats); the long plaid as a loose piece of cloth. The whole band, with its drum major, marching on a Saturday night (H-026); talk of the third place at Auckland in January 1914 in people's lines. The tartan of 1914 is not settled: do not name it in the game |
 | A-054 | H-112 | Small ponds in the far paddocks, in hollows and on flat ridge tops: full in winter and spring, shrunk to a rim of mud or dry in late summer; stock and ducks at them. They may be shown as part of the 1914 land; never name a pond or give its place as documented |
 | A-055 | H-113 | The rain-makers of 1907, still a joke in 1914: a farmer or Arthur recalling the bombs that brought no rain, when it is dry, and the rain that came once they had given up |
 | A-057 | H-117, H-119, H-121 | Normanby, Cross and Macandrew Wharves as plain concrete blocks by the breakwater; the lighthouse, a weatherboard house with a lamp window flashing white every 14 seconds at night; the dredge Progress and small boats at moorings (MOOD.md G-14) |
@@ -176,8 +175,8 @@ Source and rights of each are in HISTORY.md under the same heading.
 | Street life | H-030 | Traffic mix in 1914 South Island towns | verified (Christchurch, Invercargill) | A-008 Adopt |
 | Street life | H-032 | Night-soil carts and sly grog in 1914 no-licence towns | verified (Invercargill) | A-009 Adopt |
 | Street life | H-036 | Dust, manure and street cleaning | verified | A-011 Adopt |
-| Street life | H-100 | What Oamaru's pipe band wore in January 1914 | verified for the items named (photograph captioned Oamaru); unverified for colours, doublet cloth and hose | A-046 Available |
-| Street life | H-101 | The Oamaru pipe band's beginnings and its tartan | verified for the founding and for the McLean tartan adopted in 1901; unverified for the tartan worn in 1914 (sources disagree) | A-046 Available |
+| Street life | H-100 | What Oamaru's pipe band wore in January 1914 | verified for the items named (photograph captioned Oamaru); unverified for colours, doublet cloth and hose | A-046 Adopt |
+| Street life | H-101 | The Oamaru pipe band's beginnings and its tartan | verified for the founding and for the McLean tartan adopted in 1901; unverified for the tartan worn in 1914 (sources disagree) | A-046 Adopt |
 | Streetscape | H-068 | Plane trees in Thames Street by 1914 | verified; the month of planting verified (June 1914) | A-038 Adapt |
 | Streetscape | H-086 | What goods stood on footpaths and fell in the road in a New Zealand country town in 1914 | verified for the packing and for what bylaws named (none of the sources is Oamaru's); unverified for where in Oamaru | - |
 | Streetscape | H-088 | Trees planted on Cape Wanbrow on Arbor Days, 1892 to 1896 | verified for the planting; unverified for the plots' places and for what stood in 1914 | A-038 Adapt |

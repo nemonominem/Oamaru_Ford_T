@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { loadGlb, parseGlb } from './loadGlb.mjs';
-import { packGlb, readGlb, writeGlb } from '../tools/assets/pack.mjs';
+import { dropStill, packGlb, readGlb, writeGlb } from '../tools/assets/pack.mjs';
 
 const DIR = new URL('../public/models/', import.meta.url);
 
@@ -102,4 +102,26 @@ test('every model in public/models is packed and comes back whole', async () => 
       assert.ok(Array.from(g.index.array).every((i) => i < n.count), `${file} ${o.name}: a corner without a vertex`);
     });
   }
+});
+
+test('what never leaves its rest value in any clip is left out of all of them, and nothing else', () => {
+  const still = [1, 1, 1, 1, 1, 1], moves = [0, 0, 0, 0, 0.5, 0], turned = [0, 0.6, 0, 0.8, 0, 0.6, 0, 0.8];
+  const numbers = [[0, 1], still, moves, [0, 0, 0, 0, 0, 0], turned, [0, 1]];
+  const clip = (name, outputs) => ({
+    name,
+    samplers: outputs.map(([, , output]) => ({ input: 0, output })),
+    channels: outputs.map(([node, path], sampler) => ({ sampler, target: { node, path } })),
+  });
+  const gltf = {
+    nodes: [{ name: 'a' }, { name: 'b', rotation: [0, 0, 0, 1] }], meshes: [], accessors: numbers.map((_, i) => ({ id: i })),
+    animations: [
+      clip('goes', [[0, 'scale', 1], [0, 'translation', 2], [1, 'rotation', 4]]),
+      clip('stands', [[0, 'scale', 1], [0, 'translation', 3]]),
+      clip('waits', [[1, 'scale', 1]]),
+    ],
+  };
+  assert.equal(dropStill(gltf, (i) => numbers[i]), 2);
+  const paths = gltf.animations.map((c) => c.channels.map(({ target, sampler }) => `${gltf.nodes[target.node].name}.${target.path} ${gltf.accessors[c.samplers[sampler].output].id}`));
+  assert.deepEqual(paths, [['a.translation 2', 'b.rotation 4'], ['a.translation 3'], ['b.scale 1']], 'a clip that holds a moving bone still keeps saying so; an empty clip keeps one track for its length');
+  assert.deepEqual(gltf.accessors.map((a) => a.id), [0, 1, 2, 3, 4], 'the numbers nobody uses are gone');
 });

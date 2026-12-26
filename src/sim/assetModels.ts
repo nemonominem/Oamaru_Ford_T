@@ -8,6 +8,7 @@
 // fallback simply stays. One fetch and one parse per model id; every mount clones the parsed scene, so
 // geometry and materials are shared between copies and live as long as the page.
 import * as THREE from 'three';
+import { putOnHat } from './headgear';
 
 export type ModelId =
   | 'wheelbarrow-1914'
@@ -26,6 +27,7 @@ export type ModelId =
   | 'wagon-nzr-l-wool-1914'
   | 'wagon-nzr-l-grain-1914'
   | 'wagon-nzr-l-coal-1914'
+  | 'street-piper-1914'
   | 'street-worker-1914'
   | 'street-townswoman-1914'
   | 'street-gentleman-1914'
@@ -62,6 +64,8 @@ const MODEL_FILES: Record<ModelId, string> = {
   'wagon-nzr-l-wool-1914': 'models/wagon-nzr-l-wool-1914.glb',
   'wagon-nzr-l-grain-1914': 'models/wagon-nzr-l-grain-1914.glb',
   'wagon-nzr-l-coal-1914': 'models/wagon-nzr-l-coal-1914.glb',
+  // Angus MacLeod with his pipes: piperFigure.ts.
+  'street-piper-1914': 'models/street-piper-1914.glb',
   // Three of the people in the street (C-141, P-30): src/sim/people/generatedBody.ts says who wears them; built by tools/assets/streetBodies/.
   'street-worker-1914': 'models/street-worker-1914.glb',
   'street-townswoman-1914': 'models/street-townswoman-1914.glb',
@@ -209,6 +213,7 @@ export function loadModel(id: ModelId): Promise<LoadedModel> {
           if (map) map.anisotropy = 8;
         }
       });
+      putOnHat(id, gltf.scene);
       status[id] = 'loaded';
       return { scene: gltf.scene, animations: gltf.animations };
     })();
