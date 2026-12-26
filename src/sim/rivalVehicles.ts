@@ -9,6 +9,9 @@ import { BUICK } from './vehicles/buickTable';
 import { TRIUMPH } from './vehicles/triumphTable';
 import type { BoxShape } from './vehicles/vehicleSpecs';
 
+/** Everybody in the Race, the player included: this machine's rows, two bicycles and five animals (tests/triumphRace.test.mjs counts them). */
+export const RACE_ENTRANTS = 12;
+
 export interface RivalVehicle {
   category: RaceEntrantCategory;
   /** Out in the Race only. */
