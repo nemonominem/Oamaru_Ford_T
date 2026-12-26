@@ -1,0 +1,2 @@
+2026-12-27 A page that measures the game on a phone
+`?bench=1`: `src/bench/` (`benchPlan.ts` steps and sums, `benchLoad.ts` the added load, `runBench.ts`, `benchScreen.ts`), a hook `stage()` in `OamaruViewport.tsx`, `qaGate.ts`, `main.tsx`. One link, runs by itself, ends on one screen for a screenshot; in no menu, sends nothing, saves no badge or record. Held by `tests/phoneBench.test.mjs`. Run on emulated phones only, with a software renderer. Left: a run on a real phone, on which the 300,000 triangles for Thames Street wait.

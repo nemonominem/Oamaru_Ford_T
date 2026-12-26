@@ -1,0 +1,25 @@
+{
+ "id":"model-t-falconer","size":[477,347],"eye":[-3.2,1.6,4.2],"markPx":1.2,
+ "unknowns":{"steer":0.05,"shellHalf":0.24,"shellShoulderY":0.95,"shellZ":1.3,"dashHalf":0.3,"dashZ":0.5,"dashCrownY":1.1,
+  "screenHalf":0.5,"screenFootY":1.2,"screenZ":0.4,"lampX":0.36,"lampY":0.85,"lampZ":1.4,"railX":0.57,"railY":1.15,"doorRearZ":-0.5,"tailZ":-1.5,"boardX":0.82,"boardY":0.4,"boardFrontZ":0.4},
+ "tyres":[
+  {"name":"front right tyre","at":[-0.711,0.381,1.27],"radius":0.381,"tube":0.044,"steer":"steer","box":[307,203,425,328]},
+  {"name":"rear right tyre","at":[-0.711,0.381,-1.27],"radius":0.381,"tube":0.044,"box":[33,181,105,284]},
+  {"name":"front left tyre","at":[0.711,0.381,1.27],"radius":0.381,"tube":0.044,"steer":"steer","box":[null,null,null,285],"markPx":2}
+ ],
+ "points":[
+  {"name":"front wheel","at":[-0.711,0.381,1.27],"px":[364,268]},
+  {"name":"rear wheel","at":[-0.711,0.381,-1.27],"px":[67,234]},
+  {"name":"far front wheel","at":[0.711,0.381,1.27],"px":[459,227],"markPx":2},
+  {"name":"shell shoulder near","at":["-shellHalf","shellShoulderY","shellZ"],"px":[407,163]},
+  {"name":"shell shoulder far","at":["shellHalf","shellShoulderY","shellZ"],"px":[436,157]},
+  {"name":"bonnet shoulder at the dash","at":["-dashHalf","shellShoulderY","dashZ"],"px":[311,158]},
+  {"name":"crown at the dash","at":[0,"dashCrownY","dashZ"],"px":[340,129],"markPx":3},
+  {"name":"screen foot near","at":["-screenHalf","screenFootY","screenZ"],"px":[268,114]},
+  {"name":"screen foot far","at":["screenHalf","screenFootY","screenZ"],"px":[343,107]},
+  {"name":"head lamp near","at":["-lampX","lampY","lampZ"],"px":[401,185]},
+  {"name":"head lamp far","at":["lampX","lampY","lampZ"],"px":[454,174]},
+  {"name":"rail at the door","at":["-railX","railY","doorRearZ"],"px":[150,128]},
+  {"name":"rail at the tail","at":["-railX","railY","tailZ"],"px":[49,125],"markPx":2},
+  {"name":"board front","at":["-boardX","boardY","boardFrontZ"],"px":[234,249]}
+ ]}

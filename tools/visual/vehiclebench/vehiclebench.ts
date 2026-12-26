@@ -1,6 +1,7 @@
 // A vehicle alone, under plain light (U-077). Served by the Vite dev server: /tools/visual/vehiclebench/?vehicle=searle-bus&cam=photo
 //   cam=photo   the camera of the bus's glass negative (H-092), solved from the picture: for a side by side with it
 //   eye=x,y,z&look=x,y,z&fov=30   from anywhere, in place of cam
+//   solved=x,y,z,yaw,pitch,roll,focal&size=w,h&scale=2   the camera that tools/measure/camera.py found: to lay over that photograph
 //   cam=left | rear | front | top | cab, or card: the picture on the start card (tools/visual/portraits.mjs)
 // vehicle=buick-25 is the other motorists' car (C-198), &coat=grey, &hood=up, &tier=1..3 for its shapes further off;
 //   cam=photo    the camera of the photograph its widths were solved from (REF in HISTORY.md, H-130)
@@ -22,7 +23,9 @@ const PHOTO = { at: [-6.773, 1.813, 6.116], yaw: 0.816, pitch: -0.1, roll: 0.091
 const isBuick = q.get('vehicle') === 'buick-25';
 const SCALE = 1.5;
 const view = q.get('cam') ?? 'photo';
-const [W, H] = view === 'card' ? [384, 384] : isBuick ? [1300, 760] : [Math.round(PHOTO.size[0] * SCALE), Math.round(PHOTO.size[1] * SCALE)];
+const solved = q.get('solved')?.split(',').map(Number);
+const size = q.get('size')?.split(',').map(Number);
+const [W, H] = size ? size.map((n) => Math.round(n * Number(q.get('scale') ?? 1))) : view === 'card' ? [384, 384] : isBuick ? [1300, 760] : [Math.round(PHOTO.size[0] * SCALE), Math.round(PHOTO.size[1] * SCALE)];
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setSize(W, H);
 renderer.shadowMap.enabled = true;
@@ -110,6 +113,14 @@ if (eye) {
   camera.position.set(...eye);
   camera.lookAt(...(point('look') ?? [0, 1, 0]));
   camera.fov = Number(q.get('fov') ?? 30);
+}
+if (solved) {
+  const [x, y, z, yaw, pitch, roll, focal] = solved;
+  camera.position.set(x, y, z);
+  camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(H / 2 / (focal * W)));
+  camera.up.set(0, 1, 0);
+  camera.lookAt(x + Math.sin(yaw) * Math.cos(pitch), y + Math.sin(pitch), z + Math.cos(yaw) * Math.cos(pitch));
+  camera.rotateZ(roll);
 }
 camera.updateProjectionMatrix();
 renderer.render(scene, camera);

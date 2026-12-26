@@ -68,8 +68,8 @@ const LOOKS: Record<string, Look> = {
   'meek-1': { use: 'grain store', roof: { kind: 'store', basis: 'guess' }, front: { basis: 'seen' }, sideName: true },
   'national-mortgage-store': { use: 'grain store', roof: { kind: 'store', lantern: true, basis: 'seen' }, record: { frontM: 22, depthM: 36.6, heightM: 12.8, source: 'List 2283' }, front: { basis: 'seen' } },
   'darling-1': { use: 'grain store', roof: { kind: 'store', lantern: true, basis: 'guess' }, front: STANDS },
-  'darling-3': { use: 'case store', roof: { kind: 'open gable', basis: 'written' }, record: { storeys: 1, frontM: 20.1, depthM: 30.5, wallM: 3.7, source: 'List 4691: one half of the double store' }, front: GABLE },
-  'lane-emulsion': { use: 'case store', roof: { kind: 'open gable', basis: 'written' }, record: { storeys: 1, frontM: 20.1, depthM: 30.5, wallM: 3.7, source: 'List 4691: one half of the double store' }, front: GABLE, chimneys: 1 },
+  'darling-3': { use: 'case store', roof: { kind: 'open gable', basis: 'written' }, record: { storeys: 1, frontM: 10.05, depthM: 30.5, wallM: 3.7, source: 'List 4691: one half of the double store, which is 20.1 m wide' }, front: GABLE },
+  'lane-emulsion': { use: 'case store', roof: { kind: 'open gable', basis: 'written' }, record: { storeys: 1, frontM: 10.05, depthM: 30.5, wallM: 3.7, source: 'List 4691: one half of the double store, which is 20.1 m wide' }, front: GABLE, chimneys: 1 },
   'harbour-board': { use: 'office', roof: { kind: 'hip', parapetRound: true, basis: 'guess' }, record: { storeys: 2, frontM: 8.4, depthM: 9.8, source: 'List 4381; plan size from the outline of today' }, front: STANDS, chimneys: 2 },
   'loan-mercantile-shed': { use: 'case store', roof: { kind: 'store', basis: 'guess' }, front: shed(plain('C s')) },
   // The gable behind it, with two arched cart doors, stands too.

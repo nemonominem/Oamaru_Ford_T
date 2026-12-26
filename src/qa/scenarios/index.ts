@@ -1146,7 +1146,7 @@ export const QA_SCENARIOS: readonly QaScenarioDefinition[] = [
         id: 'cockpit-hands-on-rim',
         title: 'Both hands stay closed on the rim from full left to full right',
         purpose:
-          'Hold A, then D, for a few seconds each while rolling: both hands stay on the rim at their grip points and turn with the wheel; no hand floats, sinks into the rim or crosses the other arm. window.__oamaruModels reports driver-farmer-1914 loaded.',
+          'Hold A, then D, for a few seconds each while rolling: both hands stay on the rim at their grip points and turn with the wheel; no hand floats, sinks into the rim or crosses the other arm. window.__oamaruModels reports driver-gilles-1914 loaded.',
         reachableInPlay: true,
         issueIds: ['U-035'],
       },

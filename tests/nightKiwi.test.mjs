@@ -23,6 +23,7 @@ test('it probes when it stands, walks at its own pace and runs from the car', as
   const model = load(NIGHT_KIWI.model);
   const figures = createAnimalFigures({ shared, skins: [], load: () => model });
   const kiwi = figures.add(NIGHT_KIWI, { group: p(), headPivot: p(), tailPivot: p(), legPivots: [], kneePivots: [] });
+  kiwi.bring();
   for (let i = 0; i < 400 && !figures.report()[0].skinned; i++) await new Promise((r) => setTimeout(r, 10));
   assert.ok(figures.report()[0].skinned);
   const camera = new THREE.PerspectiveCamera();

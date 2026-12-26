@@ -51,6 +51,7 @@ import {
 import { createAirborne } from '../sim/render/airborne';
 import { playerOnFoot } from '../sim/seatSwap';
 import { DRAW_RULES, createDistanceTiers } from '../sim/render/drawBudget';
+import { createFiguresAtRest } from '../sim/render/figuresAtRest';
 import { simplifyShadows } from '../sim/render/shadowShape';
 import { LESSON_SEAT, eyeOn, seatIn } from '../sim/carSeats';
 import { buildCompany, COMPANY_PAUSE_SEC } from '../sim/company';
@@ -65,8 +66,10 @@ import { createHarbourSplashFx } from '../sim/render/harbourSplashFx';
 import { HarbourGameOverCard, HarbourGameOverInfo } from './HarbourGameOverCard';
 import { exitPointerLockSafe, requestPointerLockSafe } from '../sim/pointerLock';
 import { FrameStats, formatFrameStats, isFpsOverlayRequested } from '../sim/frameStats';
-import { installOamaruQa, isQaModeEnabled } from '../qa/qaGate';
+import { installOamaruQa, isBenchPage, isQaModeEnabled } from '../qa/qaGate';
+import type { BenchStage } from '../bench/benchLoad';
 import { modelsPending } from '../sim/assetModels';
+import { filesPending } from '../sim/fileFetcher';
 import { slicesUnderWay } from '../sim/render/slices';
 import { comparePictures, FIGURE_LAYERS, figureLayer, measureRender } from '../qa/renderBreakdown';
 import { aimEye, type EyeSpec } from '../qa/pictureFrom';
@@ -838,6 +841,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     const company = buildCompany({ chassis: modelT.chassisGroup, riders: modelT.riders, dogs: traffic, driver: shownDriver });
     scene.add(company.group);
     distanceTiers.follow(modelT.riders.follow);
+    distanceTiers.follow(createFiguresAtRest(traffic.figures, sunLight)); // C-199: last, when the layers are settled.
 
     // Contact shadow beneath car
     const contactShadowMat = new THREE.MeshBasicMaterial({
@@ -941,6 +945,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
     // C-120, C-113: dust, spray and snow off the wheels, and smoke from the chimneys (src/sim/render/airborne.ts).
     const coarsePointer = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+    const _pipeAt = new THREE.Vector3();
     const airborne = createAirborne(scene, world.getChimneys(), isSoftwareGl ? 'softwareGl' : coarsePointer ? 'mobile' : 'desktop');
 
     // U-031: splash, foam ring and bubbles when the car goes into the harbour (reads state.plunge only).
@@ -1221,7 +1226,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     let activeMockSpeechAdvance: ((elapsedSec: number) => void) | null = null;
     let speechAuditActive = false;
     // C-162: with ?qa=1&clock=held the street stands still and only stepSim() moves it, so a picture is the same in every run.
-    const clockHeld = isQaModeEnabled() && new URLSearchParams(window.location.search).get('clock') === 'held';
+    const clockHeld = isBenchPage() || (isQaModeEnabled() && new URLSearchParams(window.location.search).get('clock') === 'held');
     const lightEnvOverrides = {
       cloudCover: null as number | null,
       gasStreetLampsLit: null as boolean | null,
@@ -2575,7 +2580,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       // U-062: the cart horses, their gait and any slide of a planted hoof (tests/smoke.mjs, tools/visual/horseshots.mjs).
       cartHorses: () => traffic.getCartHorseReport(),
       // C-139: the same frame charged draw by draw to kinds of object (tools/visual/refshots.mjs).
-      renderBreakdown: () => ({ ...measureRender(renderer, scene, camera), actorsPerTier: distanceTiers.counts(), hiddenActors: distanceTiers.hidden() }),
+      renderBreakdown: () => ({ ...measureRender(renderer, scene, camera), actorsPerTier: distanceTiers.counts(), hiddenActors: distanceTiers.hidden(), figures: traffic.figures.counts() }),
       // The frame as the game draws it, then with every part of every figure and no piece of the town skipped. `forwardM`
       // moves a copy of the camera along its heading, to follow the tiers as if driving in.
       // `tiles: false` leaves the skipping of tiles alone and judges only the figures, at a third of the cost.
@@ -2604,7 +2609,14 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       },
       figureLayers: () => FIGURE_LAYERS,
       /** Models on their way and preparations under way: 0 when everything that will be drawn has arrived (C-162). */
-      stillLoading: () => modelsPending() + slicesUnderWay(),
+      stillLoading: () => modelsPending() + filesPending() + slicesUnderWay(),
+      /** C-202: the phone test (src/bench/) runs and draws the game frame by frame itself, without sound. */
+      stage: (): BenchStage => ({
+        renderer,
+        scene,
+        frame: (dtSec, pushUi) => stepSimulation(dtSec, dtSec, true, pushUi),
+        quiet: () => audioRef.current.setMuted(true),
+      }),
       // One JPEG of the current frame from anywhere: `height` metres above the ground at x, z (tools/visual/sheepshots.mjs).
       pictureFrom: (spec: EyeSpec) => {
         const eye = aimEye(camera, spec, getRenderedGroundHeight(spec.x, spec.z));
@@ -5807,6 +5819,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           ? null
           : { x: state.x, z: state.z, yaw: state.yaw, vx: state.vx, vz: state.vz, sliding: state.skidIntensity > 0.32 },
         traffic: traffic.getObstacles(),
+        pipe: passengers.pipeSmoke(_pipeAt),
         camera,
         drivingView: camMode !== 'orbit',
         sun: sunLight,
