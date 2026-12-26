@@ -81,6 +81,7 @@ import { RACE_EWE_LOOK, SHEEP_SPOTS } from './sheepFlock';
 import { createDogFigures, type DogFigure, type DogReport } from './dogFigures';
 import { createHorseStable, type HarnessedHorse, type HorseReport } from './harnessedHorse';
 import { createSharedSkeleton } from './sharedSkeleton';
+import { BALL_RADIUS_M, createBallGame, createDogWalk, keepApart, type TwoOnFoot, TEMPERS, throwerByCar, throwerOnFoot, type BallGame, type Player } from './dogPlay';
 import { DOG_MOVES_ABOVE_MPS, DOG_SPOTS, ridingLook, strollPace, strollStop, type DogSpot } from './streetDogs';
 import { getStaticPropCollidersNear } from './propColliders';
 import { chooseFallSpot, chooseRecoverySpot, lyingClearOfProps, type FallSpot } from './piperLanding';
@@ -313,6 +314,11 @@ interface IdleAnimal {
   /** A horse standing in a cart poses its own body (harnessedHorse.ts); head and tail above are the code-built horse's. */
   harnessed?: HarnessedHorse;
 }
+
+/** Somebody in a car that has stood at the green this long gets the ball out, s. */
+const GETS_BALL_OUT_SEC = 1.5;
+/** Above this a dog that ambles turns like one that runs, m/s. */
+const RUNNING_MPS = 1.2;
 
 interface ReactiveDog {
   spot: DogSpot;
@@ -674,8 +680,12 @@ export interface OamaruTrafficHandle {
    * street. False if there is no such dog or it is a code-built collie, which cannot sit.
    */
   rideDog: (id: string, seat: THREE.Object3D | null) => boolean;
-  /** Where a dog is in the street, null while it rides or if there is none of that id. */
-  dogPlace: (id: string) => { x: number; z: number } | null;
+  /** Where a dog is in the street and whether it runs, null while it rides or if there is none of that id. */
+  dogPlace: (id: string) => { x: number; z: number; running: boolean } | null;
+  /** The two on foot whom the dogs go with (dogPlay.ts), or null. */
+  pairOnFoot: (at: TwoOnFoot | null) => void;
+  /** QA: the ball, and how often it was thrown. */
+  getBallReport: () => BallGame['ball'] & { throws: number };
   /** QA: the paddock sheep, then the Race's ewe: where they are, whether they flee, and how they are drawn. */
   getSheepReport: () => SheepReportEntry[];
   dispose: () => void;
@@ -3045,6 +3055,42 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     o.z = dg.riding ? -9999 : dg.z;
     o.radius = dg.riding ? 0 : dg.spot.radius;
   };
+  // The ball game on the green (dogPlay.ts): who plays, the ball, and since when somebody has stood there to throw it.
+  const players = dogs.flatMap((dog) => {
+    const { temper, runMps, stroll, radius, id } = dog.spot;
+    return temper && runMps && stroll ? [{ dog, player: { id, temper, radius, runMps, walkMps: stroll.speedMps, x: dog.x, z: dog.z } satisfies Player }] : [];
+  });
+  const ballGame = createBallGame(getRenderedGroundHeight);
+  const ballMesh = new THREE.Mesh(track(new THREE.SphereGeometry(BALL_RADIUS_M, 14, 10)), track(new THREE.MeshStandardMaterial({ color: 0x9c2f22, roughness: 0.85 })));
+  ballMesh.castShadow = true;
+  ballMesh.visible = false;
+  group.add(ballMesh);
+  const ballAt = new THREE.Vector3();
+  const dogWalk = createDogWalk();
+  let pairAt: TwoOnFoot | null = null;
+  let carStoodSec = 0;
+  const playBall = (dt: number, car: { x: number; z: number; speed: number; yaw: number }) => {
+    const byCar = throwerByCar(car.x, car.z, car.speed, car.yaw);
+    carStoodSec = byCar ? carStoodSec + dt : 0;
+    const thrower = currentTrialMode === 'race' ? null : pairAt?.watching ? throwerOnFoot(pairAt.x, pairAt.z) : carStoodSec > GETS_BALL_OUT_SEC ? byCar : null;
+    const here = players.filter(({ dog }) => !dog.riding);
+    for (const { dog, player } of here) {
+      player.x = dog.x;
+      player.z = dog.z;
+    }
+    const able = here.map((p) => p.player);
+    const orders = ballGame.step(dt, thrower, able);
+    return { thrower, orders: !thrower && pairAt ? dogWalk.step(pairAt, able) : orders };
+  };
+  /** After the dogs are posed: a carried ball is in the mouth. */
+  const drawBall = () => {
+    const { ball } = ballGame;
+    ballMesh.visible = ball.shown;
+    if (!ball.shown) return;
+    const carrier = players.find((p) => p.player.id === ball.carrier)?.dog;
+    if (!carrier?.figure?.mouth(ballAt)) ballAt.set(ball.x, ball.y, ball.z);
+    ballMesh.position.copy(group.worldToLocal(ballAt));
+  };
   const sheepObsOffset = obstacles.length;
   sheepList.forEach((sh, idx) => {
     obstacles.push({ x: sh.x, z: sh.z, radius: 0.48, kind: 'animal', restitution: 0.95, actorType: 'sheep', actorIdx: idx });
@@ -3734,6 +3780,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     drawFrame: (camera) => {
       cartHorses.drawFrame(camera);
       dogFigures.drawFrame(camera);
+      drawBall();
     },
     getDogReport: dogFigures.report,
     rideDog: (id, seat) => {
@@ -3758,8 +3805,12 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     },
     dogPlace: (id) => {
       const dg = dogs.find((d) => d.spot.id === id);
-      return dg && !dg.riding ? { x: dg.x, z: dg.z } : null;
+      return dg && !dg.riding ? { x: dg.x, z: dg.z, running: !!dg.spot.temper && dg.speed > RUNNING_MPS } : null;
     },
+    pairOnFoot: (at) => {
+      pairAt = at;
+    },
+    getBallReport: () => ({ ...ballGame.ball, throws: ballGame.throws }),
     getCartHorseReport: cartHorses.report,
     beginFrame: () => {
       kiwiState.justEscaped = false;
@@ -4195,6 +4246,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       let peakDogX = 0;
       let peakDogZ = 0;
       let chasingCount = 0;
+      const game = playBall(dt, { x: pX, z: pZ, speed: pSpeed, yaw: pYaw });
 
       for (let i = 0; i < dogs.length; i++) {
         const dg = dogs[i];
@@ -4209,9 +4261,10 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         const distHomeToCar = Math.hypot(pX - dg.homeX, pZ - dg.homeZ);
 
         const grudgeLive = kiwiGrudgeActive && !arthurTourSuppressGrudge;
-        const provokedByMotion = distToCar < 25 && pSpeed > 1.3;
-        const provokedByBadDriving = distToCar < 36 && badDrive > 0.12;
-        const provokedByHorn = distToCar < 32 && hornFired;
+        const temper = dg.spot.temper ? TEMPERS[dg.spot.temper] : null;
+        const provokedByMotion = distToCar < (temper?.seesCarM ?? 25) && pSpeed > 1.3;
+        const provokedByBadDriving = distToCar < (temper?.hearsHorn === false ? temper.seesCarM : 36) && badDrive > 0.12;
+        const provokedByHorn = distToCar < 32 && hornFired && temper?.hearsHorn !== false;
         const provokedByGrudge = grudgeLive && distToCar < 38;
         const wantsBark = provokedByMotion || provokedByBadDriving || provokedByHorn || provokedByGrudge;
 
@@ -4236,6 +4289,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         let targetX = dg.homeX;
         let targetZ = dg.homeZ;
         let desiredSpeed = 0;
+        const order = dg.barkLevel > 0.15 ? undefined : game.orders.get(dg.spot.id);
 
         if (dg.isChasing) {
           chasingCount += 1;
@@ -4248,6 +4302,12 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           targetZ = pZ - fwdZ * 2.1 + rightZ * dg.flankSign * 2.1;
           const distTarget = Math.hypot(targetX - dg.x, targetZ - dg.z);
           desiredSpeed = distTarget > 0.9 ? Math.min(9.4, Math.max(4.8, pSpeed + 1.8)) : pSpeed * 0.85;
+        } else if (order) {
+          targetX = order.x;
+          targetZ = order.z;
+          const off = Math.hypot(targetX - dg.x, targetZ - dg.z);
+          // Slows down over the last metre or two, or it would run past.
+          if (off > 0.25) desiredSpeed = Math.min(order.speedMps, 0.4 + 3 * off) * strollPace(shortestAngleDiff(dg.yaw, Math.atan2(targetX - dg.x, targetZ - dg.z)));
         } else if (dg.spot.stroll) {
           const stop = strollStop(dg.spot, dg.strollStep);
           targetX = stop.x;
@@ -4315,8 +4375,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           }
 
           const moveYaw = Math.atan2(nextX - dg.x, nextZ - dg.z);
-          if (Math.hypot(nextX - dg.x, nextZ - dg.z) > 0.005 * per60) {
-            dg.yaw += shortestAngleDiff(dg.yaw, moveYaw) * Math.min(1, dt * (dg.spot.stroll ? 3 : 11));
+          if (dg.spot.stroll || Math.hypot(nextX - dg.x, nextZ - dg.z) > 0.005 * per60) {
+            dg.yaw += shortestAngleDiff(dg.yaw, moveYaw) * Math.min(1, dt * (dg.spot.stroll && dg.speed < RUNNING_MPS ? 3 : 11));
           }
           dg.x = nextX;
           dg.z = nextZ;
@@ -4328,11 +4388,21 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           // Turn toward the car to bark at the driver
           const faceYaw = Math.atan2(pX - dg.x, pZ - dg.z);
           dg.yaw += shortestAngleDiff(dg.yaw, faceYaw) * Math.min(1, dt * 9);
+        } else if (order && game.thrower) {
+          // Ready for the next: eyes on whoever throws.
+          dg.yaw += shortestAngleDiff(dg.yaw, Math.atan2(game.thrower.x - dg.x, game.thrower.z - dg.z)) * Math.min(1, dt * 5);
         } else {
           // A dog that ambles about stays facing the way it came.
           if (!dg.spot.stroll) dg.yaw += shortestAngleDiff(dg.yaw, dg.homeYaw) * Math.min(1, dt * 4);
         }
         dg.figure?.move(dt, Math.hypot(dg.x - wasX, dg.z - wasZ));
+        if (dg.spot.temper)
+          for (const { dog } of players) {
+            const push = dog === dg || dog.riding ? null : keepApart({ x: dg.x, z: dg.z, yaw: dg.yaw, radius: dg.spot.radius }, { x: dog.x, z: dog.z, yaw: dog.yaw, radius: dog.spot.radius });
+            if (!push) continue;
+            dg.x += push.x;
+            dg.z += push.z;
+          }
 
         const groundY = getRenderedGroundHeight(dg.x, dg.z);
         const hopY =

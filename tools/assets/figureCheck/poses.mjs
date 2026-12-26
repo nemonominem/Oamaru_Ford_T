@@ -126,6 +126,9 @@ export const FIGURES = {
   'passenger-schoolboy-1914': { kind: 'person', poses: [seated('front', ['sitLap', 'sitCheer']), seated('rear', ['sitLap', 'sitCheer']), seated('left1', ['sitLap', 'sitCheer'], 'searle-bus'), clip('idle')] },
   'dog-bibi': DOG,
   'dog-teddy': DOG,
+  'dog-lili': DOG,
+  'dog-satchi': DOG,
+  'dog-chloe': DOG,
   'horse-draught-1914': { kind: 'animal', poses: [clip('idle'), clip('walk', 8), clip('graze')] },
   'passenger-sheep-1914': { kind: 'animal', poses: [clip('idle'), clip('walk', 8), clip('lie')] },
 };
