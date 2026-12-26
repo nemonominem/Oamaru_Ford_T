@@ -84,7 +84,7 @@ import { createAnimalFigures, type AnimalFigure, type AnimalReport } from './ani
 import { showWith } from './assetModels';
 import { createHorseStable, HORSE_MODEL, type HarnessedHorse, type HorseReport } from './harnessedHorse';
 import { createSharedSkeleton } from './sharedSkeleton';
-import { BALL_RADIUS_M, createBallGame, createDogWalk, keepApart, type TwoOnFoot, TEMPERS, throwerByCar, throwerOnFoot, type BallGame, type Player } from './dogPlay';
+import { BALL_RADIUS_M, createBallGame, createDogWalk, keepApart, type TwoOnFoot, TEMPERS, throwerByCar, throwerOnFoot, type BallGame, type Order, type Player } from './dogPlay';
 import { DOG_MOVES_ABOVE_MPS, DOG_SPOTS, RACE_DOG, ridingLook, strollPace, strollStop, type DogSpot } from './streetDogs';
 import type { DogCall } from './dogCalls';
 import { CAT_SPOTS, RACE_CAT } from './streetCats';
@@ -314,7 +314,7 @@ const GETS_BALL_OUT_SEC = 1.5;
 /** Above this a dog that ambles turns like one that runs, m/s. */
 const RUNNING_MPS = 1.2;
 
-/** A dog told to sit does so this near its place, m. */
+/** A dog told to sit, or lying down with the ball, does so this near its place, m. */
 const SITS_WITHIN_M = 0.38;
 
 interface ReactiveDog {
@@ -688,7 +688,7 @@ export interface OamaruTrafficHandle {
   /** Where a dog is in the street and whether it runs, null while it rides or if there is none of that id. */
   dogPlace: (id: string) => { x: number; z: number; busy: boolean } | null;
   /** The two on foot whom the dogs go with (dogPlay.ts), or null. */
-  pairOnFoot: (at: TwoOnFoot | null) => void;
+  pairOnFoot: (at: TwoOnFoot | null, inCar: boolean) => void;
   /** What was called to the dogs since the last time this was asked (dogCalls.ts), or null. */
   takeDogCall: () => DogCall | null;
   /** QA: the ball, and how often it was thrown. */
@@ -2892,8 +2892,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       let mesh: THREE.Mesh;
       if (sc.kind === 'bottle') {
         mesh = new THREE.Mesh(track(new THREE.CylinderGeometry(0.035, 0.04, 0.18, 6)), bottleMat);
-        mesh.position.set(sc.x, y + 0.09, sc.z);
-        mesh.rotation.z = 0.9;
+        mesh.position.set(sc.x, y + 0.038, sc.z); // lying on its side: half its thickness
+        mesh.rotation.set(Math.PI / 2, 0, 0.7);
       } else if (sc.kind === 'paper') {
         mesh = new THREE.Mesh(track(new THREE.BoxGeometry(0.22, 0.012, 0.16)), paperMat);
         mesh.position.set(sc.x, y + 0.02, sc.z);
@@ -3028,11 +3028,13 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   const dogWalk = createDogWalk();
   let dogCalled: DogCall | null = null;
   let pairAt: TwoOnFoot | null = null;
+  /** The ball is theirs: with somebody else at the wheel and neither of them there, nobody throws and nobody calls. */
+  let pairInCar = true;
   let carStoodSec = 0;
   /** A round is on from the throw until the ball is given up; between rounds the dogs gather and sit. */
   let ballRound: 'none' | 'between' | 'on' = 'none';
   const playBall = (dt: number, car: { x: number; z: number; speed: number; yaw: number }) => {
-    const byCar = throwerByCar(car.x, car.z, car.speed, car.yaw);
+    const byCar = !pairInCar ? null : throwerByCar(car.x, car.z, car.speed, car.yaw);
     carStoodSec = byCar ? carStoodSec + dt : 0;
     const thrower = currentTrialMode === 'race' ? null : pairAt?.watching ? throwerOnFoot(pairAt.x, pairAt.z) : carStoodSec > GETS_BALL_OUT_SEC ? byCar : null;
     const here = players.filter(({ dog }) => !dog.riding);
@@ -3777,8 +3779,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       const dg = dogs.find((d) => d.spot.id === id);
       return dg && !dg.riding ? { x: dg.x, z: dg.z, busy: !!dg.spot.temper && (ballRound === 'on' || (ballRound === 'none' && dg.speed > RUNNING_MPS)) } : null;
     },
-    pairOnFoot: (at) => {
+    pairOnFoot: (at, inCar) => {
       pairAt = at;
+      pairInCar = inCar;
     },
     takeDogCall: () => {
       const call = dogCalled;
@@ -4264,7 +4267,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         let targetX = dg.homeX;
         let targetZ = dg.homeZ;
         let desiredSpeed = 0;
-        let sits = false;
+        let rests: Order['rest'];
         const order = dg.barkLevel > 0.15 ? undefined : game.orders.get(dg.spot.id);
 
         if (dg.isChasing) {
@@ -4282,9 +4285,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           targetX = order.x;
           targetZ = order.z;
           const off = Math.hypot(targetX - dg.x, targetZ - dg.z);
-          sits = !!order.sits && off <= SITS_WITHIN_M;
+          if (off <= SITS_WITHIN_M) rests = order.rest;
           // Slows down over the last metre or two, or it would run past.
-          if (off > 0.25 && !sits) desiredSpeed = Math.min(order.speedMps, 0.4 + 3 * off) * strollPace(shortestAngleDiff(dg.yaw, Math.atan2(targetX - dg.x, targetZ - dg.z)));
+          if (off > 0.25 && !rests) desiredSpeed = Math.min(order.speedMps, 0.4 + 3 * off) * strollPace(shortestAngleDiff(dg.yaw, Math.atan2(targetX - dg.x, targetZ - dg.z)));
         } else if (dg.spot.stroll) {
           const stop = strollStop(dg.spot, dg.strollStep);
           targetX = stop.x;
@@ -4374,8 +4377,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         }
         dg.figure.move(dt, Math.hypot(dg.x - wasX, dg.z - wasZ));
         // A watchdog sits at its place while nothing stirs, and gets up to bark.
-        dg.figure.sitDown(sits || (dg.spot.look.rest === 'sitUp' && dg.barkLevel < 0.15));
-        if (dg.spot.temper && !sits)
+        dg.figure.settle(rests === 'chew' ? 'chew' : rests === 'sit' || (dg.spot.look.rest === 'sitUp' && dg.barkLevel < 0.15) ? 'sitUp' : 'idle');
+        if (dg.spot.temper && !rests)
           for (const { dog } of players) {
             const push = dog === dg || dog.riding ? null : keepApart({ x: dg.x, z: dg.z, yaw: dg.yaw, radius: dg.spot.radius }, { x: dog.x, z: dog.z, yaw: dog.yaw, radius: dog.spot.radius });
             if (!push) continue;

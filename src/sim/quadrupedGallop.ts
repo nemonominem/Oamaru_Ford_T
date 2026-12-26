@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { poseQuadruped } from './quadrupedPose';
 
 /**
  * The gallop, made in code from a row of GALLOPS, of every four-legged model of tools/assets/builders/organic_quadruped.py: their skeletons
@@ -91,39 +92,18 @@ export interface Gallop {
 
 /** The gallop for this model's skeleton at rest. `size` is its height against the row's animal. */
 export function makeGallop(scene: THREE.Object3D, row: GallopRow, size = 1): Gallop {
-  scene.updateMatrixWorld(true);
-  const inv = new THREE.Matrix4().copy(scene.matrixWorld).invert();
-  const bones = new Map<string, { bone: THREE.Object3D; restWorld: THREE.Quaternion; restLocal: THREE.Quaternion; track: number[] }>();
-  scene.traverse((o) => {
-    if (!(o as THREE.Bone).isBone) return;
-    const restWorld = new THREE.Quaternion();
-    new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld).decompose(new THREE.Vector3(), restWorld, new THREE.Vector3());
-    bones.set(o.name, { bone: o, restWorld, restLocal: o.quaternion.clone(), track: [] });
-  });
-  const root = bones.get('root');
-  if (!root) throw new Error('makeGallop: the model has no root bone');
-  const hooves = LEGS.flatMap((l) => bones.get(`${l.bone}_pastern`)?.bone ?? []);
-  const placeOf = (o: THREE.Object3D) => new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
-  const heightOf = (o: THREE.Object3D) => placeOf(o).y;
-  const restHeights = hooves.map(heightOf);
+  const pose = poseQuadruped(scene);
+  const missing = pose.missing([...LEGS.flatMap((l) => ['upper', 'lower', 'cannon', 'pastern'].map((j) => `${l.bone}_${j}`)), ...Object.keys(row.body)]);
+  if (missing.length) throw new Error(`makeGallop: the model has no bone ${missing.join(', ')}`);
+  const hooves = LEGS.map((l) => `${l.bone}_pastern`);
+  const restHeights = hooves.map((h) => pose.placeOf(h).y);
+  const track = new Map<string, number[]>();
   const times: number[] = [];
   /** How far the body must rise for its lowest hoof to stand on the ground, and whether any hoof bears weight. */
   const needs: number[] = [];
   const bears: boolean[] = [];
   /** Per leg: where its foot was at the last key it bore weight, and all it swept back since. */
   const swept = LEGS.map(() => ({ z: NaN, back: 0, keys: 0 }));
-  const x = new THREE.Vector3(1, 0, 0);
-  const turned = new Set<string>();
-  const turn = (name: string, angle: number) => {
-    const b = bones.get(name)!;
-    // A turn in the model's frame, in the bone's own frame: inverse(rest) x turn x rest, after the rest pose.
-    const q = new THREE.Quaternion().setFromAxisAngle(x, angle);
-    b.bone.quaternion.copy(b.restLocal).multiply(b.restWorld.clone().invert().multiply(q).multiply(b.restWorld));
-    turned.add(name);
-  };
-  const missing = LEGS.flatMap((l) => ['upper', 'lower', 'cannon', 'pastern'].map((j) => `${l.bone}_${j}`)).concat(Object.keys(row.body)).filter((n) => !bones.has(n));
-  // Checked before the shared model is posed, so that a failure leaves it at rest.
-  if (missing.length) throw new Error(`makeGallop: the model has no bone ${missing.join(', ')}`);
   for (let k = 0; k <= KEYS; k++) {
     const t = k / KEYS;
     times.push(t);
@@ -131,22 +111,22 @@ export function makeGallop(scene: THREE.Object3D, row: GallopRow, size = 1): Gal
     for (const leg of LEGS) {
       const p = (t - leg.lands + 1) % 1;
       bearing ||= p < row.onGround;
-      for (const [joint, angle] of Object.entries(gallopLeg(row, p, leg.hind))) turn(`${leg.bone}_${joint}`, angle);
+      for (const [joint, angle] of Object.entries(gallopLeg(row, p, leg.hind))) pose.turn(`${leg.bone}_${joint}`, angle);
     }
-    for (const [name, angle] of Object.entries(row.body)) turn(name, angle[0] + angle[1] * Math.cos((t - angle[2]) * TAU));
-    for (const name of turned) bones.get(name)!.track.push(...bones.get(name)!.bone.quaternion.toArray());
-    scene.updateMatrixWorld(true);
+    for (const [name, angle] of Object.entries(row.body)) pose.turn(name, angle[0] + angle[1] * Math.cos((t - angle[2]) * TAU));
+    for (const name of pose.turned()) track.set(name, [...(track.get(name) ?? []), ...pose.bone(name).quaternion.toArray()]);
+    pose.update();
     LEGS.forEach((leg, i) => {
       const s = swept[i];
       const down = (t - leg.lands + 1) % 1 < row.onGround;
-      const z = placeOf(hooves[i]).z;
+      const z = pose.placeOf(hooves[i]).z;
       if (down && !Number.isNaN(s.z)) {
         s.back += s.z - z;
         s.keys += 1;
       }
       s.z = down ? z : NaN;
     });
-    needs.push(-Math.min(...hooves.map((h, i) => heightOf(h) - restHeights[i])));
+    needs.push(-Math.min(...hooves.map((h, i) => pose.placeOf(h).y - restHeights[i])));
     bears.push(bearing);
   }
   // Off the ground the body flies in an arc from where the last hooves left it to where the next ones take it.
@@ -160,14 +140,9 @@ export function makeGallop(scene: THREE.Object3D, row: GallopRow, size = 1): Gal
     const from = needs[(a + KEYS) % KEYS];
     return Math.max(need, from + (needs[b % KEYS] - from) * u + row.leapM * size * Math.sin(Math.PI * u));
   });
-  for (const name of turned) bones.get(name)!.bone.quaternion.copy(bones.get(name)!.restLocal);
-  scene.updateMatrixWorld(true);
-  const tracks: THREE.KeyframeTrack[] = [...turned].map(
-    (name) => new THREE.QuaternionKeyframeTrack(`${name}.quaternion`, times, bones.get(name)!.track)
-  );
-  const toParent = new THREE.Matrix4().multiplyMatrices(inv, root.bone.parent!.matrixWorld).invert();
-  const up = new THREE.Vector3(0, 1, 0).transformDirection(toParent);
-  tracks.push(new THREE.VectorKeyframeTrack('root.position', times, lifts.flatMap((h) => root.bone.position.clone().addScaledVector(up, h).toArray())));
+  pose.reset();
+  const tracks: THREE.KeyframeTrack[] = [...track].map(([name, keys]) => new THREE.QuaternionKeyframeTrack(`${name}.quaternion`, times, keys));
+  tracks.push(new THREE.VectorKeyframeTrack('root.position', times, lifts.flatMap((h) => pose.rootAt(h).toArray())));
   const sum = (of: (s: (typeof swept)[number]) => number) => swept.reduce((n, s) => n + of(s), 0);
   return { clip: new THREE.AnimationClip('gallop', 1, tracks), strideM: (sum((s) => s.back) / sum((s) => s.keys)) * KEYS, maxHz: row.maxHz };
 }

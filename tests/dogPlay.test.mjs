@@ -138,7 +138,7 @@ test('sit and wait: thrown when both sit, Bibi out where she expects it; Teddy m
   let sat = 0;
   play(game, players, from, 1500, (orders) => {
     const { phase, carrier } = game.ball;
-    if (phase === 'held' && ['teddy', 'bibi'].every((id) => orders.get(id)?.sits && Math.hypot(orders.get(id).x - by(id).x, orders.get(id).z - by(id).z) < 0.4)) sat += 1;
+    if (phase === 'held' && ['teddy', 'bibi'].every((id) => orders.get(id)?.rest === 'sit' && Math.hypot(orders.get(id).x - by(id).x, orders.get(id).z - by(id).z) < 0.4)) sat += 1;
     if (was === 'held' && (phase === 'flying' || phase === 'feint')) {
       assert.ok(sat > 50, 'thrown before they sat');
       const out = (id) => from.x - by(id).x;
@@ -159,6 +159,40 @@ test('sit and wait: thrown when both sit, Bibi out where she expects it; Teddy m
   assert.ok(told.bibi.length > 5 && told.bibi.every((n) => n === 1), `Bibi told ${told.bibi}`);
   assert.ok(left > 5 && toLili > swiped && swiped > 0, `left ${left}, Lili ${toLili}, Teddy ${swiped}`);
   console.log(`# won left ${left}, Lili ${toLili}, Teddy ${swiped}, told ${told.teddy}`);
+});
+
+test('Teddy keeps it: lies down and chews, at each call but the last gets up, goes off with it and lies down again', () => {
+  const game = createBallGame(() => 0);
+  const players = team();
+  const teddy = players.find((p) => p.id === 'teddy');
+  let kept = null;
+  const all = [];
+  play(game, players, throwerByCar(-48, 200, 0, -1.57), 900, (orders) => {
+    const { phase, carrier } = game.ball;
+    if (phase !== 'kept' || carrier !== 'teddy') {
+      if (kept) all.push(kept);
+      kept = null;
+      return;
+    }
+    kept ??= { lairs: [], calls: 0, talk: 0, chewed: 0, moved: 0, x: teddy.x, z: teddy.z };
+    const o = orders.get('teddy');
+    const there = o.rest === 'chew' && Math.hypot(o.x - teddy.x, o.z - teddy.z) < 0.1;
+    const last = kept.lairs.at(-1);
+    if (there && (!last || Math.hypot(last.x - teddy.x, last.z - teddy.z) > 0.5)) kept.lairs.push({ x: teddy.x, z: teddy.z });
+    if (there) kept.chewed += 1 / 60;
+    if (game.call === 'teddyDropIt') kept.calls += 1;
+    if (game.call === 'teddyKeepsIt') {
+      kept.talk += 1;
+      assert.ok(there, 'told off for chewing while he walks');
+    }
+    assert.ok(Math.hypot(teddy.x + 48, teddy.z - 202.1) < 4.8, `he goes too far off with it: ${teddy.x.toFixed(1)}, ${teddy.z.toFixed(1)}, sent to ${o.x.toFixed(1)}, ${o.z.toFixed(1)}`);
+  });
+  assert.ok(all.length > 5);
+  for (const k of all) {
+    assert.equal(k.lairs.length, k.calls, `${k.calls} calls, lay down ${k.lairs.length} times`);
+    assert.equal(k.talk, k.calls - 1);
+    assert.ok(k.chewed > 1.5 * k.calls, `chewed ${k.chewed.toFixed(1)} s in ${k.calls} calls`);
+  }
 });
 
 test('what is called to the dogs never comes twice running, and both of them call', () => {

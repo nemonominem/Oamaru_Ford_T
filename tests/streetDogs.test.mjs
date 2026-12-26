@@ -247,14 +247,17 @@ test('in the traffic they walk, stop and walk again inside their patches, and st
     run(40, {}, () => {
       t += 1 / 60;
       const two = walkAt(walk, t, 0);
-      traffic.pairOnFoot({ ...two, watching: false });
+      traffic.pairOnFoot({ ...two, watching: false }, false);
       for (const id of ['bibi', 'teddy']) {
         const at = traffic.dogPlace(id);
         assert.ok(t < 25 || (at.z > 203.9 && Math.hypot(at.x - two.x, at.z - two.z) < 6), `${id} at ${at.x.toFixed(1)}, ${at.z.toFixed(1)}, the two at ${two.x.toFixed(1)}, after ${t.toFixed(0)} s`);
       }
     });
-    traffic.pairOnFoot(null);
     const threw = traffic.getBallReport().throws;
+    traffic.pairOnFoot(null, false);
+    run(12, atGreen, () => {});
+    assert.equal(traffic.getBallReport().throws, threw, 'somebody else threw their ball');
+    traffic.pairOnFoot(null, true);
     run(12, { ...atGreen, trialMode: 'race' }, () => {});
     assert.equal(traffic.getBallReport().throws, threw, 'they play in the Race');
   } finally {
