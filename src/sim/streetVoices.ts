@@ -363,6 +363,14 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
       role: 'Dockworker',
       text: 'Easy on the pedal, sir! You’ll have half the flock climbing into the back seat!',
     },
+    {
+      role: 'Constable',
+      text: 'Steady on, driver! Those startled sheep are darting straight across your headlamps!',
+    },
+    {
+      role: 'Dockworker',
+      text: 'Ease off the throttle, sir—you’ve sent the whole flock leaping over one another!',
+    },
   ],
   piperHit: [
     {
@@ -430,6 +438,14 @@ const SCOLDING_LINES: Record<BadDrivingReason, LineEntry[]> = {
     {
       role: 'Constable',
       text: 'One moment, driver—I should like a quiet word beside my notebook about that pace!',
+    },
+    {
+      role: 'Constable',
+      text: 'Whoa there, sir! My pocket-watch scarcely kept up over that measured stretch!',
+    },
+    {
+      role: 'Constable',
+      text: 'Halt, motorist! I timed you along this measured stretch, and my watch disapproves.',
     },
   ],
   kiwiGrudge: [
