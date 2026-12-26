@@ -827,6 +827,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     world.drawFollowers.forEach(distanceTiers.follow);
 
     const modelT = buildFordModelT(isSoftwareGl, textures.radiatorHoneycomb);
+    modelT.joinParts();
     simplifyShadows(modelT.root, DRAW_RULES.carShadowErrorM);
     modelT.driverRig.setFirstPersonMode(cameraModeRef.current === 'cockpit');
     modelT.root.userData.kind = "player's car";
@@ -4244,7 +4245,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         env.visibilityMeters = defaultVisibilityForWeather(env.weather);
       }
 
-      // Sync Pre-Race (open side streets) vs Race (sealed circuit + 11-entrant Start Grid & 3-2-1-GO)
+      // Sync Pre-Race (open side streets) vs Race (sealed circuit + whole Start Grid & 3-2-1-GO)
       const activeTrialMode = trialModeRef.current;
       traffic.setTrialMode(activeTrialMode);
       world.setTrainRaceMode(activeTrialMode === 'race');
@@ -4311,7 +4312,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         const curRaceTrigger = raceGridTriggerRef?.current ?? 0;
         if (curRaceTrigger !== lastRaceGridTrigger) {
           lastRaceGridTrigger = curRaceTrigger;
-          // Snap Model T onto Row 2 of the Harbour Street Start Grid beside all 10 competitors
+          // Snap Model T onto Row 2 of the Harbour Street Start Grid beside all competitors
           const gridX = -59.4;
           const gridZ = -1.35;
           const gridTerrainY = getRenderedGroundHeight(gridX, gridZ) + 0.036;
@@ -4345,7 +4346,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           goBannerSec = 0;
           setRaceFinishModal(null);
 
-          // Frame the entire 11-entrant start grid & Race Marshal above the compact dock in Orbit view
+          // Frame the entire whole start grid & Race Marshal above the compact dock in Orbit view
           if (cameraModeRef.current === 'orbit') {
             _currentLookAt.set(-59.8, gridTerrainY - 0.55, 0.25);
             orbitControls.target.copy(_currentLookAt);

@@ -30,6 +30,7 @@ export type ModelId =
   | 'wagon-nzr-l-coal-1914'
   | 'street-piper-1914'
   | 'street-worker-1914'
+  | 'seated-man-1914'
   | 'street-townswoman-1914'
   | 'street-gentleman-1914'
   | 'dog-bibi'
@@ -68,6 +69,7 @@ const MODEL_FILES: Record<ModelId, string> = {
   'street-piper-1914': 'models/street-piper-1914.glb',
   // Three of the people in the street (C-141, P-30): src/sim/people/generatedBody.ts says who wears them; built by tools/assets/streetBodies/.
   'street-worker-1914': 'models/street-worker-1914.glb',
+  'seated-man-1914': 'models/seated-man-1914.glb',
   'street-townswoman-1914': 'models/street-townswoman-1914.glb',
   'street-gentleman-1914': 'models/street-gentleman-1914.glb',
   // The dogs on the Cape Wanbrow road (streetDogs.ts, animalFigures.ts).

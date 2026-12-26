@@ -19,6 +19,12 @@ export function shortestAngleDiff(from: number, to: number): number {
   return diff;
 }
 
+/** How far from the middle of the road anybody may be pushed, m. */
+export const ROAD_EDGE_LANE = 5.6;
+/** Whether there is no room for him between something that stands still at `stillLane` and the edge of the road he is on the side of. */
+export const noWayBetween = (lane: number, stillLane: number, reach: number): boolean =>
+  (lane - stillLane) * stillLane > 0 && Math.abs(stillLane) + reach > ROAD_EDGE_LANE;
+
 /** Someone or something on the road ahead, as one driver sees it. */
 export interface RoadUserAhead {
   /** Metres ahead along the circuit (negative: behind). */
@@ -44,7 +50,14 @@ export interface CircuitDriver {
   /** Index in its own list: settles who goes left when two meet head on. */
   idx: number;
   lowSpeedSec: number;
+  /** In the Race: does not stay behind somebody slower for want of a hand's breadth. */
+  racing?: boolean;
 }
+
+/** Nearer across the road than this share of what he likes, whoever is ahead holds him up. */
+const HELD_UP_WITHIN = 0.94;
+/** What a racing driver pays for a lane that leaves him held up: more than moving over by the little that is missing. */
+const HELD_UP_COST = 0.6;
 
 /** Half the player's car, wheels included, and the least room between two sides when a driver squeezes past it. */
 const PLAYER_HALF_WIDTH_M = 0.9;
@@ -134,6 +147,7 @@ export function chooseLaneAndSpeed(
       if (latGapCand < o.clearLat) {
         const deficit = o.clearLat - latGapCand;
         cost += deficit * deficit * 14.0 * timeWeight;
+        if (me.racing && o.fwdArc > 0 && o.speed < baseSpeed && latGapCand < o.clearLat * HELD_UP_WITHIN) cost += HELD_UP_COST;
       }
       if (
         o.fwdArc > -0.6 &&
@@ -157,7 +171,7 @@ export function chooseLaneAndSpeed(
   for (let k = 0; k < users.length; k++) {
     const o = users[k];
     if (o.fwdArc <= 0) continue;
-    if (Math.abs(curLane - o.lane) < o.clearLat * 0.94) {
+    if (Math.abs(curLane - o.lane) < o.clearLat * HELD_UP_WITHIN) {
       const gap = o.fwdArc - (myRadius + o.r);
       if (gap < closestBlockingGap) {
         closestBlockingGap = gap;

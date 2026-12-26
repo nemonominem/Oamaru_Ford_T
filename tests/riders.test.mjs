@@ -12,19 +12,18 @@ import { putRiderOn } from '../src/sim/mountedRider.ts';
 import { CAR_CONTROLS, RIVAL_CAR, WHEEL_LIMIT, wheelTurn } from '../src/sim/rivalCar.ts';
 import { BICYCLE, BICYCLE_CONTROLS, pedalAt } from '../src/sim/safetyBicycle.ts';
 import { HORSEBACK, HORSEBACK_CONTROLS } from '../src/sim/ridingTack.ts';
-import { TRIUMPH, TRIUMPH_CONTROLS, triumphGeometry } from '../src/sim/vehicles/triumph.ts';
+import { TRIUMPH, TRIUMPH_CONTROLS, TRIUMPH_RUNNING, triumphGeometry } from '../src/sim/vehicles/triumph.ts';
 
-/** Those under way: the man on the Triumph waits, and has his own test below. */
-const IDS = Object.keys(RIDERS).filter((id) => !RIDERS[id].arms);
+const IDS = Object.keys(RIDERS);
 const onBike = (id) => id.startsWith('bike-');
 const onHorse = (id) => id === 'race-horse';
 const inCar = (id) => id.startsWith('car-');
 const people = createStreetPeople((x) => x);
 
 /** Rides `sec` seconds; `at(t)` gives the speed, the wheel, whether he was struck. */
-function ride(id, sec, at, each) {
+function ride(id, sec, at, each, parked = false) {
   const vehicle = new THREE.Group();
-  const controls = id === 'triumph' ? TRIUMPH_CONTROLS : onBike(id) ? BICYCLE_CONTROLS : onHorse(id) ? HORSEBACK_CONTROLS : CAR_CONTROLS;
+  const controls = id === 'triumph' ? (parked ? TRIUMPH_CONTROLS : TRIUMPH_RUNNING) : onBike(id) ? BICYCLE_CONTROLS : onHorse(id) ? HORSEBACK_CONTROLS : CAR_CONTROLS;
   const rider = putRiderOn(vehicle, id, controls, people);
   const { joints, build } = rider.person.motion;
   const k = BUILDS[RIDERS[id].dress.build].height / 1.73;
@@ -34,7 +33,7 @@ function ride(id, sec, at, each) {
     const { speed, wheel = 0, rock = 0, alarmed = false } = at(i / 60);
     metres += speed / 60;
     const now = { wheel, rock, crank: metres * BICYCLE.crankPerM };
-    rider.ride({ dt: 1 / 60, elapsed: i / 60, movedM: speed / 60, speedMps: speed, alarmed, ...now }, 5);
+    rider.ride({ dt: 1 / 60, elapsed: i / 60, movedM: speed / 60, speedMps: speed, alarmed, parked, ...now }, 5);
     vehicle.updateMatrixWorld(true);
     each?.({
       t: i / 60, now, rider, controls, joints, build, speed,
@@ -128,7 +127,7 @@ test('H-123: the man on the Triumph sits with his feet on its pedals and one for
     assert.ok(hips.y > TRIUMPH.seat.y + 0.05 && hips.y < TRIUMPH.seat.y + 0.2, `hips at ${hips.y.toFixed(2)}`);
     // Each fist beyond the middle, on the other side; the right arm lies clear above the left.
     assert.ok(fist[0].x > 0.03 && fist[1].x < -0.03 && fist[0].distanceTo(fist[1]) > 0.12, fist.map((f) => f.toArray().map((v) => v.toFixed(2))).join(' '));
-  });
+  }, true);
 });
 
 test('H-123: the Triumph stands: front tyre and stand on the road, rear wheel off it', () => {

@@ -76,3 +76,25 @@ test('C-097 bulb horn: three different squeezes of a reed near 310 Hz, ending in
     assert.ok(Math.abs(horn[horn.length - 1]) < 0.02, 'cut off');
   }
 });
+
+test('C-206 the Triumph: one bang in two turns, each heard by itself, lower and louder than its tappets, and it fades with distance', () => {
+  const layer = V.PASSING_SINGLE.layer;
+  const [exhaust, mechanism] = V.renderEngineLayer(layer, SR, V.BIG_SINGLE);
+  assert.ok(Math.abs(exhaust.length / SR - (layer.cycles * 120) / layer.rpm) < 1e-3, 'whole engine cycles');
+  const ex = measureVoice(exhaust, SR);
+  assert.ok(ex.share(60, 500) > 0.6, `body ${ex.share(60, 500).toFixed(2)}`);
+  // Between two bangs it is nearly quiet; four cylinders never are.
+  const quiet = (buf, gapSec) => {
+    const gap = gapSec * SR, parts = Array.from({ length: 10 }, () => 0);
+    for (let i = 0; i < buf.length; i++) parts[Math.floor(((i % gap) / gap) * 10)] += buf[i] ** 2;
+    return Math.min(...parts) / Math.max(...parts);
+  };
+  const four = V.ENGINE_LAYERS[1];
+  assert.ok(quiet(exhaust, 120 / layer.rpm) < 0.02, `quiet ${quiet(exhaust, 120 / layer.rpm).toFixed(3)}`);
+  assert.ok(quiet(exhaust, 120 / layer.rpm) < 0.5 * quiet(V.renderEngineLayer(four)[0], 30 / four.rpm));
+  const rms = (b) => Math.sqrt(b.reduce((s, v) => s + v * v, 0) / b.length);
+  assert.ok(rms(exhaust) > 2 * rms(mechanism));
+  const at = (d, v) => V.passingSingleTargets(d, v);
+  assert.ok(at(2, 8).level > 3 * at(20, 8).level && at(V.PASSING_SINGLE.hearM, 8).level === 0);
+  assert.ok(at(5, 0).rate < 0.55 && at(5, 11).rate > 0.95 && at(5, 11).rate < 1.35, `rates ${at(5, 0).rate} ${at(5, 11).rate}`);
+});
