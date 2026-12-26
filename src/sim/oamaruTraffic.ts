@@ -707,7 +707,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   const bones = track(createSharedSkeleton());
   const tieredSkins: TieredSkin[] = [];
   const cartHorses = track(createHorseStable(charPool, { groundY: getRenderedGroundHeight, shared: bones, skins: tieredSkins }));
-  const animalFigures = track(createAnimalFigures({ shared: bones, skins: tieredSkins }));
 
   const footCanvas = document.createElement('canvas');
   footCanvas.width = 64;
@@ -735,7 +734,14 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     disc.position.y = 0.03;
     disc.renderOrder = 2;
     parent.add(disc);
+    return disc;
   };
+  const metreDisc = track(footGeo.clone().scale(1 / 0.84, 1, 1 / 0.84));
+  const animalFigures = track(createAnimalFigures({ shared: bones, skins: tieredSkins, shade: (parent) => {
+    const disc = addFootDisc(parent);
+    disc.geometry = metreDisc;
+    return disc;
+  } }));
 
   // Period Vehicle, Cart & Bird Materials
   const brassMat = track(new THREE.MeshStandardMaterial({ color: 0xd4aa4f, roughness: 0.28, metalness: 0.88 }));

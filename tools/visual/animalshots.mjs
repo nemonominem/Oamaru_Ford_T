@@ -10,10 +10,12 @@ mkdirSync(OUT, { recursive: true });
 /** Where the car waits: down the road, too far off to throw a ball from; at the green; and near each street cat, not so near that it bolts. */
 const DOWN_THE_ROAD = { x: -30, z: 196 };
 const AT_THE_GREEN = { x: -48, z: 200.6, yaw: -Math.PI / 2 };
+/** The same for the farm dogs (the first rows of DOG_SPOTS), out of reach of the ones that chase a car. */
+const BY_FARM_DOGS = { criterion: { x: -20, z: 3 }, 'connell-clowes': { x: 58, z: -3 }, 'town-hall': { x: -90, z: -3 }, courthouse: { x: -120, z: 58 }, quay: { x: 92, z: 70 } };
 const BY_CATS = { criterion: { x: -44, z: 3.5 }, 'harbour-street': { x: 34, z: -4 }, quay: { x: 92, z: 48 }, 'town-hall': { x: -104, z: -18 } };
 /**
  * One picture a row. The camera stands (dx, dz) metres from what it looks at, `height` over the ground: dog `id`, or the place `at`, or the
- * `cat`th row of CAT_SPOTS, for which it stands `off` metres away, `turned` from the way the cat faces. `afterSec`: the street moves on so long first.
+ * `cat`th row of CAT_SPOTS or `farm`th farm dog, for which it stands `off` metres away, `turned` from the way the animal faces. `afterSec`: the street moves on so long first.
  */
 const VIEWS = [
   ...['dog-bibi', 'dog-teddy', 'dog-lili', 'dog-satchi', 'dog-chloe'].flatMap((id) => [
@@ -27,6 +29,10 @@ const VIEWS = [
   ...Object.entries(BY_CATS).flatMap(([id, car], cat) => [
     { name: `cat-${id}-side`, car, cat, turned: 1.35, off: 1.15, height: 0.45, pitch: -0.22, fov: 42 },
     { name: `cat-${id}-near`, car, cat, turned: 0.6, off: 1.0, height: 0.5, pitch: -0.32, fov: 34 },
+  ]),
+  ...Object.entries(BY_FARM_DOGS).flatMap(([id, car], farm) => [
+    { name: `farm-${id}-side`, car, farm, turned: 1.35, off: 1.7, height: 0.6, pitch: -0.18, fov: 44 },
+    { name: `farm-${id}-near`, car, farm, turned: 0.6, off: 1.5, height: 0.75, pitch: -0.28, fov: 36 },
   ]),
 ].filter((v) => v.name.includes(process.env.ANIMAL_ONLY ?? ''));
 
@@ -64,9 +70,10 @@ for (const v of VIEWS) {
   const r = await page.evaluate((view) => {
     const q = window.__oamaruQa;
     const isCat = view.cat !== undefined;
-    const one = isCat ? q.cats()[view.cat] : q.dogs().find((d) => d.id === view.id);
+    const round = isCat || view.farm !== undefined;
+    const one = isCat ? q.cats()[view.cat] : round ? q.dogs().filter((d) => d.id === 'dog-farm')[view.farm] : q.dogs().find((d) => d.id === view.id);
     const [tx, tz] = view.at ?? [one.x, one.z];
-    const [dx, dz] = isCat ? [view.off * Math.sin(one.yaw + view.turned), view.off * Math.cos(one.yaw + view.turned)] : [view.dx, view.dz];
+    const [dx, dz] = round ? [view.off * Math.sin(one.yaw + view.turned), view.off * Math.cos(one.yaw + view.turned)] : [view.dx, view.dz];
     return { seen: isCat ? q.cats() : q.dogs(), ball: q.ball(), info: q.renderInfo(), ...q.pictureFrom({ ...view, x: tx + dx, z: tz + dz, yaw: Math.atan2(-dx, -dz) }) };
   }, v);
   writeFileSync(`${OUT}/${v.name}.jpg`, Buffer.from(r.picture.split(',')[1], 'base64'));

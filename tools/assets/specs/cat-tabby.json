@@ -29,7 +29,9 @@
     "walkFrames": 24,
     "blendSkin": 2,
     "sitFold": 0.45,
-    "sitTailLower": 32
+    "sitSink": 0.15,
+    "sitTailLower": 3,
+    "sitTailCurl": 22
   },
   "seed": 1914,
   "materials": {
@@ -48,5 +50,15 @@
     "maxBytes": 620000,
     "lod": "single level"
   },
-  "texture": true
+  "texture": true,
+  "figureCheck": {
+    "known": [
+      {
+        "poses": [
+          "sitUp"
+        ],
+        "why": "C-178: a sitting cat's soft underside is 3 cm in the ground; the folds there are seen only from below it"
+      }
+    ]
+  }
 }

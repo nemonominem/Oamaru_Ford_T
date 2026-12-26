@@ -126,6 +126,31 @@ test('a dog sits on its haunches: paws and haunches on the ground, no higher or 
   for (let t = 0; t < 120; t += 0.1) assert.ok(Math.abs(ridingLook(t, 3).headYaw) <= RIDING_HEAD_TURN);
 });
 
+test('the farm dogs share one model, dyed by coat; each has shade under it on the ground and none on a seat', async () => {
+  assert.ok(farm.length >= 6 && farm.every((d) => d.look.model === 'dog-farm'));
+  for (const d of farm) assert.equal(d.look.rest, d.canChase ? 'idle' : 'sitUp', `${d.id}: a watchdog sits, a chaser stands ready`);
+  const shared = createSharedSkeleton();
+  const skins = [];
+  const shades = [];
+  const shade = (parent) => {
+    shades.push(p());
+    parent.add(shades.at(-1));
+    return shades.at(-1);
+  };
+  const figures = createAnimalFigures({ shared, skins, load, shade });
+  const dogs = farm.map((d) => figures.add(d.look, buildStandIn()));
+  for (let i = 0; i < 400 && figures.report().some((r) => !r.skinned); i++) await new Promise((r) => setTimeout(r, 10));
+  assert.equal(new Set(skins.map((s) => s.mesh.material)).size, new Set(farm.map((d) => d.look.coat)).size);
+  assert.equal(shades.length, farm.length);
+  for (const { scale, position } of shades) assert.ok(scale.x > 0.3 && scale.x < 0.6 && scale.z > 0.7 && scale.z < 1 && position.y > 0 && position.y < 0.03, `shade ${scale.x} x ${scale.z}`);
+  dogs[0].sit(true);
+  assert.equal(shades[0].visible, false);
+  dogs[0].sit(false);
+  assert.equal(shades[0].visible, true);
+  figures.dispose();
+  shared.dispose();
+});
+
 test('in the traffic they walk, stop and walk again inside their patches, and stand to bark at a car', async () => {
   const ctx = new Proxy({}, { get: (_, k) => (k === 'createRadialGradient' || k === 'createLinearGradient' ? () => ({ addColorStop() {} }) : k === 'measureText' ? () => ({ width: 10 }) : k === 'getImageData' || k === 'createImageData' ? () => ({ data: new Uint8ClampedArray(64 * 64 * 4) }) : () => {}), set: () => true });
   const prev = Object.getOwnPropertyDescriptor(globalThis, 'document');

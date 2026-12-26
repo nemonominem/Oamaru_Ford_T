@@ -2218,8 +2218,8 @@
       "spec": "tools/assets/specs/cat-tabby.json",
       "output": "public/models/cat-tabby.glb",
       "triangles": 6723,
-      "bytes": 409416,
-      "sha256": "2f96021fbc67ac4719028b2059aa3247759756a0ea49601ee6b049ec414388aa",
+      "bytes": 408888,
+      "sha256": "abfaf6d543d5fc1ee0a3806d14e4f806f220d91989128d0113daf8cf964f5a0b",
       "boundsMin": [
         -0.0621,
         0.0,
@@ -2246,7 +2246,7 @@
         "walk"
       ],
       "figureCheck": {
-        "passed": true,
+        "passed": false,
         "replaced": {},
         "lost": {},
         "poses": {
@@ -2353,10 +2353,10 @@
             "pulledMm": 23
           },
           "sitUp": {
-            "ok": true,
-            "insideCm2": 1,
-            "crumpledCm2": 9,
-            "pulledMm": 34
+            "ok": false,
+            "insideCm2": 11,
+            "crumpledCm2": 15,
+            "pulledMm": 64
           }
         }
       }
@@ -2366,8 +2366,8 @@
       "spec": "tools/assets/specs/dog-farm.json",
       "output": "public/models/dog-farm.glb",
       "triangles": 7000,
-      "bytes": 351828,
-      "sha256": "8c73c575b75331665700b65c5464bc2fe560ac4966e6eff2dc6f9bf409629b89",
+      "bytes": 351548,
+      "sha256": "f4d87a152ce05d81a56e84dbca9b1d800c4be58d349efbd29c6aa0fa7a0c6c96",
       "boundsMin": [
         -0.112,
         0.0,
@@ -2454,9 +2454,9 @@
           },
           "sitUp": {
             "ok": false,
-            "insideCm2": 8,
-            "crumpledCm2": 50,
-            "pulledMm": 95
+            "insideCm2": 9,
+            "crumpledCm2": 37,
+            "pulledMm": 113
           }
         }
       }

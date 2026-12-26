@@ -67,6 +67,8 @@ const STANDS_AFTER_SEC = 0.15;
 const RUN = { fromStrides: 2.6, toStrides: 2.1 };
 /** A ball sits this far under and behind the nose tip, as shares of the nose's height. */
 const MOUTH = { under: 0.13, behind: 0.09 };
+/** The soft shade under it, against its width and length on its feet. A little over the ground, as the ground is not quite flat under it. */
+const SHADE = { width: 1.9, length: 1, liftM: 0.015 };
 /** A dog in any pose (a cat is smaller), about its own origin. */
 const REACH = new THREE.Sphere(new THREE.Vector3(0, 0.38, 0.02), 0.72);
 
@@ -76,6 +78,7 @@ interface Kept extends AnimalFigure {
   /** Its entry among the shapes by distance. */
   skin: TieredSkin | null;
   gallop: (Gallop & { action: THREE.AnimationAction; at: number }) | null;
+  shade: THREE.Object3D | null;
   jaw: { bone: THREE.Object3D; at: THREE.Vector3 } | null;
   clip: AnimalClip;
   seated: boolean;
@@ -109,6 +112,8 @@ export function createAnimalFigures(options: {
   shared: SharedSkeleton;
   /** Told each animal's shapes when its model arrives (render/drawBudget.ts). */
   skins: TieredSkin[];
+  /** Lays the soft dark spot that people have under their feet, one metre across (oamaruTraffic.ts). */
+  shade?: (parent: THREE.Object3D) => THREE.Object3D;
   load?: (id: ModelId) => Promise<LoadedModel>;
 }): AnimalFigures {
   const { shared, skins, load = loadModel } = options;
@@ -116,7 +121,7 @@ export function createAnimalFigures(options: {
   const owned: { dispose: () => void }[] = [];
   const coats = new Map<string, THREE.MeshStandardMaterial>();
   /** What is worked out once a model: its shapes by distance, its gallop, and the place under its nose, in the model's frame. */
-  const models = new Map<ModelId, { plain: THREE.BufferGeometry[]; gallop: Gallop; mouth: THREE.Vector3 }>();
+  const models = new Map<ModelId, { plain: THREE.BufferGeometry[]; gallop: Gallop; mouth: THREE.Vector3; size: THREE.Vector3 }>();
   const prepare = ({ model: id, gallop = 'sheep' }: AnimalLook, model: LoadedModel) => {
     let kept = models.get(id);
     if (!kept) {
@@ -127,7 +132,7 @@ export function createAnimalFigures(options: {
       const withers = model.scene.getObjectByName('chest');
       const row = GALLOPS[gallop];
       const size = withers ? new THREE.Vector3().setFromMatrixPosition(withers.matrixWorld).y / row.withersM : 1;
-      models.set(id, (kept = { plain, gallop: makeGallop(model.scene, row, size), mouth: underTheNose(skin) }));
+      models.set(id, (kept = { plain, gallop: makeGallop(model.scene, row, size), mouth: underTheNose(skin), size: new THREE.Box3().setFromObject(model.scene).getSize(new THREE.Vector3()) }));
     }
     return kept;
   };
@@ -146,13 +151,19 @@ export function createAnimalFigures(options: {
   let closed = false;
 
   const dress = (animal: Kept, model: LoadedModel) => {
-    const { plain, gallop, mouth } = prepare(animal.look, model);
+    const { plain, gallop, mouth, size } = prepare(animal.look, model);
     const figure = attachSkinnedFigure({ group: animal.group, headPivot: animal.rig.headPivot, tailPivot: animal.rig.tailPivot }, { ...model, animations: [...model.animations, gallop.clip] }, 'idle', {
       offset: new THREE.Vector3(),
       scale: animal.look.scale ?? 1,
       layer: ['head', 'tail'],
     });
     animal.rig.group.removeFromParent();
+    if (options.shade) {
+      animal.shade = options.shade(animal.group);
+      animal.shade.position.y = SHADE.liftM;
+      animal.shade.scale.set(size.x * animal.scale * SHADE.width, 1, size.z * animal.scale * SHADE.length);
+      animal.shade.visible = !animal.seated;
+    }
     const skin = skinOf(figure.root, animal.look.model);
     const { bones, boneInverses } = skin.skeleton;
     const head = bones.findIndex((b) => b.name === 'head');
@@ -180,7 +191,7 @@ export function createAnimalFigures(options: {
       rig.group.scale.multiplyScalar(look.scale ?? 1);
       group.add(rig.group);
       const animal: Kept = {
-        look, rig, group, scale: look.scale ?? 1, figure: null, skin: null, gallop: null, jaw: null, clip: 'idle', seated: false, sitsDown: look.rest === 'sitUp', movedM: 0, owedSec: 0, stillSec: 0,
+        look, rig, group, scale: look.scale ?? 1, figure: null, skin: null, gallop: null, shade: null, jaw: null, clip: 'idle', seated: false, sitsDown: look.rest === 'sitUp', movedM: 0, owedSec: 0, stillSec: 0,
         move: (dt, distanceM) => {
           animal.owedSec += dt;
           animal.movedM += distanceM;
@@ -189,6 +200,7 @@ export function createAnimalFigures(options: {
         sit: (on) => {
           animal.seated = on;
           if (animal.skin) animal.skin.riding = on;
+          if (animal.shade) animal.shade.visible = !on; // no ground under a seat
           animal.movedM = 0;
           animal.stillSec = STANDS_AFTER_SEC + 1;
         },

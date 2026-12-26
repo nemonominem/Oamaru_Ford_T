@@ -25,7 +25,7 @@ export interface DogSpot {
   stroll?: { minX: number; maxX: number; minZ: number; maxZ: number; speedMps: number };
 }
 
-/** The farm dogs are one brown and white model; the coat multiplies its picture, so white stays nearly white (C-177). */
+/** The farm dogs are one brown and white model; the coat multiplies its picture, so white stays nearly white (C-178). */
 export const FARM_COATS = { brown: 0xffffff, dark: 0x8d8a90, red: 0xffd9b8 } as const;
 const farmLook = (coat: keyof typeof FARM_COATS, scale: number, rest: 'idle' | 'sitUp' = 'idle'): AnimalLook => ({ model: 'dog-farm', coat: FARM_COATS[coat], scale, rest });
 /** One that does not chase sits at its place. */
