@@ -30,9 +30,16 @@ export interface StreetPerson extends ArticulatedHumanRig {
   hands: [THREE.Object3D, THREE.Object3D];
   /**
    * One step of what the person is doing. `watcherM`: distance to the player, which sets how often a far figure is posed.
-   * `rightArm` puts that arm somewhere of its own (a flag, a signal): swing and elbow, radians, minus = forward.
+   * `own` puts a part somewhere of its own. Whoever is on foot takes the pose only for a picture that shows them (C-204), so never turn a
+   * joint from outside: it would be turned back.
    */
-  act: (input: MotionInput, watcherM?: number, rightArm?: readonly [number, number]) => void;
+  act: (input: MotionInput, watcherM?: number, own?: OwnPose) => void;
+}
+
+/** The right arm (a flag, a signal): swing and elbow; where the head is turned. Radians, minus = forward. */
+export interface OwnPose {
+  rightArm: readonly [number, number];
+  headYaw?: number;
 }
 
 export interface StreetPeople {
@@ -265,6 +272,20 @@ export function createStreetPeople(
         bones[BONE.ankle[side]].rotation.set(pose[l + 3], pose[l + 4], 0);
       }
     };
+    // The last thing asked for, with the time and the ground of all the steps since the last pose.
+    let asked: { input: MotionInput; everyS: number; own?: OwnPose } | null = null;
+    const takePose = () => {
+      if (!asked) return;
+      const { input, everyS, own } = asked;
+      asked = null;
+      if (motion.step(input, own ? 0 : everyS)) apply();
+      if (!own) return;
+      bones[BONE.arm[1]].rotation.set(own.rightArm[0], 0, 0.06);
+      bones[BONE.elbow[1]].rotation.x = own.rightArm[1];
+      bones[BONE.hand[1]].rotation.x = 0;
+      if (own.headYaw !== undefined) bones[BONE.head].rotation.y = own.headYaw;
+    };
+    const waits = shared.posedByPicture(ownBones, takePose);
     const joint = (i: number) => bones[i] as unknown as THREE.Group;
     const person: StreetPerson = {
       group,
@@ -282,13 +303,15 @@ export function createStreetPeople(
       hands: [joint(BONE.hand[0]), joint(BONE.hand[1])],
       dress,
       motion,
-      act: (input, watcherM = 0, rightArm) => {
-        if (motion.step(input, rightArm ? 0 : poseEvery(watcherM))) apply();
-        if (rightArm) {
-          person.rightArm.rotation.set(rightArm[0], 0, 0.06);
-          person.rightElbow.rotation.x = rightArm[1];
-          person.hands[1].rotation.x = 0;
-        }
+      act: (input, watcherM = 0, own) => {
+        const since = asked?.input;
+        asked = {
+          input: since ? { ...input, dt: since.dt + input.dt, movedM: Math.abs(since.movedM ?? 0) + Math.abs(input.movedM ?? 0) } : input,
+          everyS: poseEvery(watcherM),
+          own,
+        };
+        // Whoever sits holds reins or a wheel that are led to their hands in the same step.
+        if (sits || !waits()) takePose();
       },
     };
     person.act(first);

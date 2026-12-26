@@ -14,6 +14,11 @@ export interface SharedSkeleton {
   wear: (mesh: THREE.SkinnedMesh, first: number, bindMatrix: THREE.Matrix4) => void;
   /** Before every picture: figures none of whose meshes will be drawn rest, and their bones cost nothing (C-199). */
   rest: (drawn: (mesh: THREE.SkinnedMesh) => boolean) => void;
+  /**
+   * The figure that starts at `first` takes its pose when a picture is about to show it and not before: `pose` is called by rest(), at most once a
+   * picture, never while it rests. Returns whether that can be counted on: until the first rest() nobody asks, and the caller poses at once.
+   */
+  posedByPicture: (first: number, pose: () => void) => () => boolean;
   /** How many figures there are, and how many rest. */
   counts: () => { figures: number; resting: number };
   dispose: () => void;
@@ -26,6 +31,7 @@ interface Member {
   /** Things that are not bones and hang on them (a drum, a flag): they are drawn from the bones' places, so the figure never rests. */
   carried: number;
   resting: boolean;
+  pose?: () => void;
 }
 
 /** Where a figure's bones begin in the scene. three.js places it, and all below it, only while the figure is awake. */
@@ -52,6 +58,7 @@ const _m = new THREE.Matrix4();
 export function createSharedSkeleton(): SharedSkeleton {
   const skeleton = new RestingSkeleton([], []);
   const { members } = skeleton;
+  let pictures = false;
   return {
     skeleton,
     enlist: (bones, inverses) => {
@@ -87,7 +94,15 @@ export function createSharedSkeleton(): SharedSkeleton {
       members.find((m) => m.first === first)!.meshes.push(mesh);
     },
     rest: (drawn) => {
-      for (const m of members) m.resting = m.carried === 0 && m.meshes.length > 0 && !m.meshes.some(drawn);
+      pictures = true;
+      for (const m of members) {
+        m.resting = m.carried === 0 && m.meshes.length > 0 && !m.meshes.some(drawn);
+        if (!m.resting) m.pose?.();
+      }
+    },
+    posedByPicture: (first, pose) => {
+      members.find((m) => m.first === first)!.pose = pose;
+      return () => pictures;
     },
     counts: () => ({ figures: members.length, resting: members.filter((m) => m.resting).length }),
     dispose: () => skeleton.dispose(),

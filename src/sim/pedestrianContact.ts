@@ -102,6 +102,8 @@ export function giveWay(x: number, z: number, fromX: number, fromZ: number, othe
 
 /** How far ahead and behind somebody on a footpath minds others, and the most they leave their line, m. */
 const MINDS = { ahead: 3.6, behind: 0.4, aside: 1.15 };
+/** Nobody further off than this along either axis can matter to sidestep(): asked first, because it is asked of the whole town. */
+const MINDS_WITHIN_M = Math.hypot(MINDS.ahead, MINDS.aside + PERSON_GAP_M) + 0.01;
 
 /**
  * How far to the right of their line (minus = left) somebody at `x, z` who walks towards the unit vector `dirX, dirZ` should go to pass everybody
@@ -114,7 +116,9 @@ export function sidestep(x: number, z: number, dirX: number, dirZ: number, other
   for (const other of others) {
     if (other === self) continue;
     const dx = other.x - x;
+    if (dx > MINDS_WITHIN_M || dx < -MINDS_WITHIN_M) continue;
     const dz = other.z - z;
+    if (dz > MINDS_WITHIN_M || dz < -MINDS_WITHIN_M) continue;
     const ahead = dx * dirX + dz * dirZ;
     if (ahead > MINDS.ahead || ahead < -MINDS.behind) continue;
     // Right of somebody who faces +z is -x.
