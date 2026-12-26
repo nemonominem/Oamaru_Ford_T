@@ -19,7 +19,7 @@ type Face = '+x' | '-x' | '+y' | '-y' | '+z' | '-z';
 const paint = (key: GoodsPaintKey, shade = 1): THREE.Color => new THREE.Color(GOODS_PAINT[key]).multiplyScalar(shade);
 
 /** Repeatable numbers in 0..1, so a thing looks the same on every visit and in every picture. */
-function dice(seed: number): () => number {
+export function dice(seed: number): () => number {
   let s = (Math.imul(seed | 0, 2654435761) >>> 0) || 1;
   return () => {
     s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
@@ -28,7 +28,7 @@ function dice(seed: number): () => number {
 }
 
 /** Collects coloured pieces and hands them back as one geometry (position, normal, color; no uv). */
-class Pieces {
+export class Pieces {
   private readonly list: THREE.BufferGeometry[] = [];
 
   add(geo: THREE.BufferGeometry, tint: Tint, m?: THREE.Matrix4): void {

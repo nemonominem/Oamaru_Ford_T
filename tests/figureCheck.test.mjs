@@ -3,8 +3,8 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { checkFigure } from '../tools/assets/figureCheck/check.mjs';
-import { foldedFaces, jointAngles, looks, pulledSkin } from '../tools/assets/figureCheck/measure.mjs';
+import { armProblems, checkFigure } from '../tools/assets/figureCheck/check.mjs';
+import { armBuild, foldedFaces, jointAngles, looks, pulledSkin } from '../tools/assets/figureCheck/measure.mjs';
 import { FIGURES, withoutCanvas } from '../tools/assets/figureCheck/poses.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
@@ -36,6 +36,18 @@ test('the measures find a hole, a pulled seam, a crumpled face and a knee that b
   const knee = { bones: ['a', 'b', 'c'], folds: 1 };
   const leg = (z) => jointAngles({ a: [0, 1, 0], b: [0, 0.5, 0], c: [0, 0.1, z] }, { knee }).knee;
   assert.ok(leg(-0.4) > 40 && leg(0.4) < -40);
+});
+
+test('arms too long, with too long a forearm, or of two lengths are found', () => {
+  const arms = (upper, fore, other = 0) => {
+    const side = (more) => [[0, 1.42, 0], [0, 1.42 - upper, 0], [0, 1.42 - upper - fore - more, 0]];
+    const joints = Object.fromEntries(['L', 'R'].flatMap((s, i) => ['upperarm', 'forearm', 'hand'].map((b, k) => [`${b}_${s}`, side(i * other)[k]])));
+    return armProblems(armBuild({ rest: [0, 0, 0, 0, 1.78, 0], index: [0, 1], restJoints: joints })).length;
+  };
+  assert.equal(arms(0.31, 0.25), 0);
+  assert.equal(arms(0.3, 0.3), 1, 'an elbow halfway');
+  assert.equal(arms(0.37, 0.29), 1, 'wrists too low');
+  assert.equal(arms(0.31, 0.24, 0.02), 1, 'one arm longer');
 });
 
 test('every generated figure is checked, and what is known to be wrong with it has a row in the ledger', () => {

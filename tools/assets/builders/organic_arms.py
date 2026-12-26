@@ -317,9 +317,12 @@ def _middle(points) -> Vector:
     return (lo + hi) / 2
 
 
-def place_joints(obj, shoulder: Vector, hand: dict, elbow_share: float = 0.5, sleeve_from: float = SHOULDER) -> tuple[Vector, Vector]:
+ELBOW_SHARE = 0.56  # upper arm of the way from shoulder to wrist (Drillis and Contini: 0.186 and 0.146 of the height)
+
+
+def place_joints(obj, shoulder: Vector, hand: dict, elbow_share: float = ELBOW_SHARE, sleeve_from: float = SHOULDER) -> tuple[Vector, Vector]:
     """Shoulder and elbow in the middle of this coat's sleeve; `shoulder` is the figure's own estimate. The generated arm
-    hangs straight, so the elbow is a share of the way from shoulder to wrist (upper arm and forearm are nearly equal)."""
+    hangs straight, so the elbow is a share of the way from shoulder to wrist. Halfway, as until 26 Dec 2026, made the forearm a sixth too long."""
     import bmesh
     bm = bmesh.new()
     bm.from_mesh(obj.data)
@@ -383,8 +386,9 @@ def _fade_under_arm(verts, near, along, radius, sleeve, arm, shoulder: Vector, d
 
 
 def lengthen(obj, shoulder: Vector, elbow: Vector, hand: dict, h: float, length: float, sleeve_radius: float, sleeve_from: float = SHOULDER) -> Vector:
-    """Generators draw arms short: 0.50 m from shoulder to wrist on this man of 1.78 m, where a man has 0.32 of his height
-    (Drillis and Contini: 0.186 + 0.146), so at the wheel they stood out straight. Stretches the sleeve along the arm to `length`;
+    """Generators draw arms short: 0.50 m from shoulder to wrist on this man of 1.78 m, so at the wheel they stood out straight.
+    A man has 0.332 of his height, but measured from a joint higher up than the middle of a coat's sleeve, where place_joints() puts
+    it: the right `length` is the one that brings the hanging wrist to 0.485 of the height (the figure check looks). Stretches the sleeve along the arm to it;
     the hand keeps its shape and moves out with it. Returns the elbow; `hand` is moved in place."""
     verts, along, sleeve, arm = _find_arm(obj, shoulder, elbow, hand, h, sleeve_radius, sleeve_from)
     way = hand["wrist"] - shoulder
