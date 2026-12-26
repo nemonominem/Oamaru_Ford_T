@@ -1,2 +1,0 @@
-ISSUES.md > Ledger
-| C-204 | 2026-12-27 | PERF | P2 | The player's car was drawn in 199 pieces and the barrow, bandstand and flower beds in 132, each a draw call for the main thread, which sets Harbour Street's rate (found by C-146) | fixed-unverified (27 Dec, Claude PR) | S. Still parts joined (`joinStillParts()`), what moves joined within itself. Harbour x 65 1,814 -> 1,621 draw calls, driver's view 1,791 -> 1,643, Tyne Street 1,028 -> 731; at most 67 of 576,000 pixels differ (edge of the car's shadow). Held by `tests/joinStill.test.mjs`. To time on the Mac |

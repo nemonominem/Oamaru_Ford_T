@@ -84,7 +84,7 @@ export interface ModelTRig {
     handoverT: number
   ) => void;
   /**
-   * C-204: joins the parts that never move against one another into one mesh per material (render/joinStill.ts), for drawing. Call it
+   * C-205: joins the parts that never move against one another into one mesh per material (render/joinStill.ts), for drawing. Call it
    * once, before simplifyShadows(). The parts of getSeatAuditRefs() keep their places and their `visible`, but are drawn no more.
    */
   joinParts: () => void;

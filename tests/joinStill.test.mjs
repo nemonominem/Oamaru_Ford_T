@@ -96,7 +96,7 @@ test('C-117: the audit of things standing in the car still sees each part of a j
   assert.equal(look(), 1);
 });
 
-test("C-204: the player's car joined shows what its parts showed, top up and top down, and its levers still move", async () => {
+test("C-205: the player's car joined shows what its parts showed, top up and top down, and its levers still move", async () => {
   const restore = stubDocument();
   try {
     const { buildFordModelT } = await import('../src/sim/modelTGeometry.ts');
