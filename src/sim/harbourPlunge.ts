@@ -256,6 +256,7 @@ export function stepHarbourPlunge(state: VehicleState, dt: number): void {
   state.forwardSpeedMps = 0;
   state.yawRate = 0;
   state.skidIntensity = 0;
+  state.slideIntensity = 0;
   state.rearLockup = false;
   state.currentSurface = 'water';
   for (let i = 0; i < 4; i++) state.wheels[i].grounded = false;

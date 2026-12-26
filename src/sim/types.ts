@@ -154,7 +154,10 @@ export interface VehicleState {
   currentSurface: SurfaceType;
   effectiveGrip: number;
   rearLockup: boolean;
+  /** 0..1: how much the tyres show and sound like slipping, wheels that spin under power included. */
   skidIntensity: number;
+  /** 0..1: how much the car itself slides over the road, across its wheels or on locked ones. Spinning wheels alone leave it at 0. */
+  slideIntensity: number;
   slopePercent: number;
   nearestLandmark: Landmark | null;
   focusLandmark?: { landmark: Landmark; originX: number; originZ: number; yearBuilt?: string } | null;

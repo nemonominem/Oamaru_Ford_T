@@ -7,7 +7,7 @@
 import type { BadDrivingReason } from './streetVoices';
 import type { SurfaceType, TrialMode } from './types';
 
-/** Rear-wheel slip ratio above which the car counts as sliding. */
+/** Slide (VehicleState.slideIntensity) above which the car counts as sliding. */
 export const SKID_SLIP_RATIO = 0.4;
 /** Speed (m/s) above which a slide counts, on any surface (about 7 mph). */
 export const SKID_MIN_SPEED_MPS = 3.2;
@@ -34,7 +34,7 @@ export interface BadDrivingInput {
   speedMph: number;
   speedMps: number;
   surface: SurfaceType | string | null | undefined;
-  /** How hard the tyres slide, front or rear, whichever is more (VehicleState.skidIntensity): in a corner taken too fast it is the front. */
+  /** How hard the car slides, front or rear, whichever is more (VehicleState.slideIntensity): in a corner taken too fast it is the front. Not wheels that spin at a full start (C-185). */
   tyreSlip: number;
   hornFired: boolean;
   sheepPanicIntensity: number;
