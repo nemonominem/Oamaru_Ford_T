@@ -29,7 +29,9 @@ import { BUILDS } from './people/builds';
 import { RIDERS, type RiderId } from './people/riding';
 import { putRiderOn, type MountedRider } from './mountedRider';
 import { HORSEBACK_CONTROLS } from './ridingTack';
-import { buildRivalWheel, CAR_CONTROLS, RIVAL_CAR, wheelTurn } from './rivalCar';
+import { buildRivalWheel, CAR_CONTROLS, wheelTurn } from './rivalCar';
+import { BUICK_LENS, createBuickModel, type HoodState } from './vehicles/buick25';
+import { BUICK, type BuickCoat } from './vehicles/buickTable';
 import { BICYCLE, BICYCLE_CONTROLS, createBicycleWorkshop, type BuiltBicycle } from './safetyBicycle';
 import type { StreetStyle } from './people/outfits';
 import { abroad, alongErrand, bearing, ERRAND, errandFor, errandPace, LOOKS_WITHIN_M, Movers, pastime, type Errand } from './people/crowd';
@@ -79,6 +81,7 @@ import { reachOf, type VehicleId } from './vehicles/vehicleSpecs';
 import { noShove, SHAKEN_ACCEL_MPS2, takeLostSpeed, type Shove } from './contacts/contactWorld';
 import { LOOSE_HORSE_BOX, LOOSE_HORSE_SPOTS } from './looseHorses';
 import type { DrawFollower, TieredSkin } from './render/drawBudget';
+import { createSoftShade, onShade } from './render/softShade';
 import { createSheepFigures, type SheepFigure, type SheepFigures } from './sheepFigure';
 import { RACE_EWE_LOOK, SHEEP_SPOTS } from './sheepFlock';
 import { createPiperFigure, type PiperAir, type PiperFigure, type PiperState } from './piperFigure';
@@ -141,7 +144,7 @@ const SPAWN_CLEAR_M = 7;
 export const ACTOR_BOX_SHAPES = {
   // Horse and cart: `box` of its row in cartKinds.ts.
   // Rival and parked touring cars: 3.18-3.28 m long, 1.72 m across.
-  motorCar: { halfWidth: 0.88, front: 1.68, rear: 1.62 },
+  motorCar: { halfWidth: 0.88, front: 1.72, rear: 2.0 },
   // Loose horse: see looseHorses.ts.
   horse: LOOSE_HORSE_BOX,
 } as const satisfies Record<string, BoxShape>;
@@ -378,7 +381,6 @@ interface MovingVintageCar {
   name: string;
   group: THREE.Group;
   wheels: THREE.Object3D[];
-  headlightBulbs: THREE.Mesh[];
   steering: ReturnType<typeof buildRivalWheel>;
   driver: MountedRider;
   /** Where his steering wheel is, radians, plus = to the left. */
@@ -599,6 +601,8 @@ export interface TrafficSerializedState {
 export type SheepReportEntry = { x: number; z: number; yaw: number; speedMps: number; panicSec: number } & ReturnType<SheepFigures['report']>[number];
 
 export interface OamaruTrafficHandle {
+  /** The dark spots on the ground, the car's too (render/softShade.ts). */
+  softShade: THREE.Texture;
   group: THREE.Group;
   /** Skinned figures with a shape for each distance; more join as their models load (render/drawBudget.ts). */
   tieredSkins: readonly TieredSkin[];
@@ -714,27 +718,16 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   const tieredSkins: TieredSkin[] = [];
   const cartHorses = track(createHorseStable(charPool, { groundY: getRenderedGroundHeight, shared: bones, skins: tieredSkins }));
 
-  const footCanvas = document.createElement('canvas');
-  footCanvas.width = 64;
-  footCanvas.height = 64;
-  const footCtx = footCanvas.getContext('2d')!;
-  const footGrad = footCtx.createRadialGradient(32, 32, 4, 32, 32, 30);
-  // Black, and nothing else: it is laid on after the tone mapping, so any colour in it would light up a road at night.
-  footGrad.addColorStop(0, 'rgba(0, 0, 0, 0.48)');
-  footGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  footCtx.fillStyle = footGrad;
-  footCtx.fillRect(0, 0, 64, 64);
-  const footTex = track(new THREE.CanvasTexture(footCanvas));
-  footTex.colorSpace = THREE.SRGBColorSpace;
+  const softShade = track(createSoftShade());
   const footMat = track(
     new THREE.MeshBasicMaterial({
-      map: footTex,
+      map: softShade,
       transparent: true,
       depthWrite: false,
       toneMapped: false,
     })
   );
-  const footGeo = track(new THREE.CircleGeometry(0.42, 14));
+  const footGeo = track(onShade(new THREE.CircleGeometry(0.42, 14), 'foot'));
   footGeo.rotateX(-Math.PI / 2);
   const addFootDisc = (parent: THREE.Object3D) => {
     const disc = new THREE.Mesh(footGeo, footMat);
@@ -1037,163 +1030,17 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   };
 
   // ---------------------------------------------------------------------------
-  // High-Definition 1910s Vintage Automobile Builder (Moving & Parked)
+  // The other motor cars, moving and parked: Buick Model 25s of 1914 (vehicles/buick25.ts, C-198)
   // ---------------------------------------------------------------------------
-  const createVintageCar = (bodyColorHex: number, driverId: RiderId | null) => {
-    const cGroup = new THREE.Group();
-    const paintMat = track(
-      new THREE.MeshStandardMaterial({
-        color: bodyColorHex,
-        roughness: 0.28,
-        metalness: 0.22,
-      })
-    );
-
-    // Steel ladder chassis + running boards
-    const chassis = new THREE.Mesh(track(new THREE.BoxGeometry(1.18, 0.14, 3.15)), ironWheelMat);
-    chassis.position.set(0, 0.44, 0);
-    cGroup.add(chassis);
-
-    [-0.74, 0.74].forEach((rx) => {
-      const board = new THREE.Mesh(track(new THREE.BoxGeometry(0.24, 0.05, 1.55)), timberCartMat);
-      board.position.set(rx, 0.36, -0.05);
-      cGroup.add(board);
-    });
-
-    // Louvred Engine Bonnet & Brass Honeycomb Radiator Grille. The bonnet is short: a man's knees need the room behind it (C-167).
-    const RADIATOR_Z = 1.39;
-    const bonnet = new THREE.Mesh(track(new THREE.BoxGeometry(0.84, 0.56, RADIATOR_Z - RIVAL_CAR.dashZ)), paintMat);
-    bonnet.position.set(0, 0.78, (RADIATOR_Z + RIVAL_CAR.dashZ) / 2);
-    bonnet.castShadow = true;
-    const radShell = new THREE.Mesh(track(new THREE.BoxGeometry(0.86, 0.62, 0.14)), brassMat);
-    radShell.position.set(0, 0.79, 1.42);
-    const radCore = new THREE.Mesh(track(new THREE.BoxGeometry(0.72, 0.50, 0.16)), ironWheelMat);
-    radCore.position.set(0, 0.79, 1.43);
-    const radCap = new THREE.Mesh(track(new THREE.CylinderGeometry(0.04, 0.04, 0.09, 8)), brassMat);
-    radCap.position.set(0, 1.14, 1.42);
-    cGroup.add(bonnet, radShell, radCore, radCap);
-
-    // Open Touring Coachwork: a hollow tub (floor, sides, back, scuttle) so both seats show from outside,
-    // with the folding top furled behind the rear seat. 13 Dec playtest: the old tub was one solid box that
-    // swallowed the seats and read as an enclosed car; a 1914 touring car is open, with no side windows.
-    const TUB_BACK_Z = -1.225;
-    const TUB_M = RIVAL_CAR.dashZ - TUB_BACK_Z;
-    const TUB_Z = (RIVAL_CAR.dashZ + TUB_BACK_Z) / 2;
-    const tubFloor = new THREE.Mesh(track(new THREE.BoxGeometry(1.3, 0.06, TUB_M - 0.05)), paintMat);
-    tubFloor.position.set(0, RIVAL_CAR.floorY - 0.03, TUB_Z);
-    const tubSideGeo = track(new THREE.BoxGeometry(0.06, 0.62, TUB_M));
-    const tubSideL = new THREE.Mesh(tubSideGeo, paintMat);
-    tubSideL.position.set(-0.65, 0.80, TUB_Z);
-    tubSideL.castShadow = true;
-    const tubSideR = new THREE.Mesh(tubSideGeo, paintMat);
-    tubSideR.position.set(0.65, 0.80, TUB_Z);
-    tubSideR.castShadow = true;
-    const tubBack = new THREE.Mesh(track(new THREE.BoxGeometry(1.36, 0.62, 0.06)), paintMat);
-    tubBack.position.set(0, 0.80, -1.2);
-    tubBack.castShadow = true;
-    const scuttle = new THREE.Mesh(track(new THREE.BoxGeometry(1.36, 0.62, 0.1)), paintMat);
-    scuttle.position.set(0, 0.80, RIVAL_CAR.dashZ);
-    const sideCapGeo = track(new THREE.BoxGeometry(0.1, 0.04, TUB_M));
-    const capL = new THREE.Mesh(sideCapGeo, leatherSeatMat);
-    capL.position.set(-0.65, 1.12, TUB_Z);
-    const capR = new THREE.Mesh(sideCapGeo, leatherSeatMat);
-    capR.position.set(0.65, 1.12, TUB_Z);
-    const frontSeat = new THREE.Mesh(track(new THREE.BoxGeometry(1.20, 0.22, 0.50)), leatherSeatMat);
-    frontSeat.position.set(0, RIVAL_CAR.seat[1] - 0.11, -0.15);
-    const frontSeatBack = new THREE.Mesh(track(new THREE.BoxGeometry(1.2, 0.42, 0.12)), leatherSeatMat);
-    frontSeatBack.position.set(0, 1.08, -0.43);
-    frontSeatBack.rotation.x = -0.12;
-    const rearSeat = new THREE.Mesh(track(new THREE.BoxGeometry(1.20, 0.22, 0.5)), leatherSeatMat);
-    rearSeat.position.set(0, 0.82, -0.86);
-    const seatBack = new THREE.Mesh(track(new THREE.BoxGeometry(1.22, 0.46, 0.14)), leatherSeatMat);
-    seatBack.position.set(0, 1.1, -1.12);
-    seatBack.rotation.x = -0.12;
-    const hoodMat = track(new THREE.MeshStandardMaterial({ color: 0x1c1a18, roughness: 0.9 }));
-    const furledHood = new THREE.Mesh(track(new THREE.CylinderGeometry(0.11, 0.11, 1.3, 10)), hoodMat);
-    furledHood.rotation.z = Math.PI / 2;
-    furledHood.position.set(0, 1.22, -1.28);
-    cGroup.add(tubFloor, tubSideL, tubSideR, tubBack, scuttle, capL, capR, frontSeat, frontSeatBack, rearSeat, seatBack, furledHood);
-
-    // Brass-framed Glass Windscreen
-    const wsFrame = new THREE.Mesh(track(new THREE.BoxGeometry(1.18, 0.05, 0.05)), brassMat);
-    wsFrame.position.set(0, 1.48, RIVAL_CAR.dashZ);
-    const wsGlass = new THREE.Mesh(track(new THREE.BoxGeometry(1.14, 0.42, 0.02)), glassMat);
-    wsGlass.position.set(0, 1.28, RIVAL_CAR.dashZ);
-    cGroup.add(wsFrame, wsGlass);
-
-    // Swept Steel Mudguards (4 corners)
-    const fenderGeo = track(new THREE.CylinderGeometry(0.42, 0.42, 0.26, 12, 1, true, -Math.PI * 0.45, Math.PI * 0.9));
-    fenderGeo.rotateZ(Math.PI / 2);
-    [
-      [0.73, 0.48, 1.18],
-      [-0.73, 0.48, 1.18],
-      [0.73, 0.48, -1.12],
-      [-0.73, 0.48, -1.12],
-    ].forEach(([fx, fy, fz]) => {
-      const fender = new THREE.Mesh(fenderGeo, ironWheelMat);
-      fender.position.set(fx, fy, fz);
-      cGroup.add(fender);
-    });
-
-    // Brass Headlamps with glowing lenses
-    const headlightBulbs: THREE.Mesh[] = [];
-    const lensMat = track(
-      new THREE.MeshStandardMaterial({
-        color: 0xfff3c8,
-        emissive: 0xffd578,
-        emissiveIntensity: 0.3,
-        roughness: 0.2,
-      })
-    );
-    [-0.44, 0.44].forEach((hx) => {
-      const lampBody = new THREE.Mesh(track(new THREE.CylinderGeometry(0.11, 0.08, 0.16, 10)), brassMat);
-      lampBody.rotation.x = Math.PI / 2;
-      lampBody.position.set(hx, 0.84, 1.50);
-      const lens = new THREE.Mesh(track(new THREE.CircleGeometry(0.095, 10)), lensMat);
-      lens.position.set(hx, 0.84, 1.585);
-      cGroup.add(lampBody, lens);
-      headlightBulbs.push(lens);
-    });
-
-    // Spare Tyre mounted on side
-    const spareTyre = new THREE.Mesh(track(new THREE.TorusGeometry(0.32, 0.075, 8, 16)), rubberTyreMat);
-    spareTyre.rotation.y = Math.PI / 2;
-    spareTyre.position.set(0.76, 0.82, -0.35);
-    cGroup.add(spareTyre);
-
-    // 4 Artillery Spoked Wheels
-    const wheels: THREE.Object3D[] = [];
-    const tyreGeo = track(new THREE.TorusGeometry(0.34, 0.075, 8, 18));
-    tyreGeo.rotateY(Math.PI / 2);
-    const woodRimGeo = track(new THREE.TorusGeometry(0.27, 0.032, 6, 16));
-    woodRimGeo.rotateY(Math.PI / 2);
-    const carSpokeGeo = track(new THREE.CylinderGeometry(0.018, 0.018, 0.54, 6));
-
-    [
-      [0.72, 1.18],
-      [-0.72, 1.18],
-      [0.72, -1.12],
-      [-0.72, -1.12],
-    ].forEach(([wx, wz]) => {
-      const wGroup = new THREE.Group();
-      wGroup.position.set(wx, 0.415, wz);
-      wGroup.add(new THREE.Mesh(tyreGeo, rubberTyreMat));
-      wGroup.add(new THREE.Mesh(woodRimGeo, timberCartMat));
-      for (let sp = 0; sp < 6; sp++) {
-        const spoke = new THREE.Mesh(carSpokeGeo, timberCartMat);
-        spoke.rotation.x = (sp * Math.PI) / 6;
-        wGroup.add(spoke);
-      }
-      cGroup.add(wGroup);
-      wheels.push(wGroup);
-    });
-
+  const buickLamps = track(new THREE.MeshStandardMaterial({ ...BUICK_LENS, emissiveIntensity: 0.04 }));
+  const buick = createBuickModel(track, buickLamps);
+  const createMotorCar = (coat: BuickCoat, hood: HoodState, driverId: RiderId | null) => {
+    const { group: cGroup, wheels } = buick.car(coat, hood);
     // The driving place (rivalCar.ts): wheel and column here, the man in it from people/riding.ts
     const steering = buildRivalWheel(track, timberCartMat, ironWheelMat);
     cGroup.add(steering.group);
     const driver = driverId ? putRiderOn(cGroup, driverId, CAR_CONTROLS, streetPeople) : null;
-
-    return { cGroup, wheels, headlightBulbs, steering, driver };
+    return { cGroup, wheels, steering, driver };
   };
 
   // ---------------------------------------------------------------------------
@@ -1244,14 +1091,16 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     const sinY = Math.sin(yaw);
     const cosY = Math.cos(yaw);
     const hC = getRenderedGroundHeight(x, z);
-    const fLX = -0.72 * cosY + 1.18 * sinY;
-    const fLZ = 0.72 * sinY + 1.18 * cosY;
-    const fRX = 0.72 * cosY + 1.18 * sinY;
-    const fRZ = -0.72 * sinY + 1.18 * cosY;
-    const rLX = -0.72 * cosY - 1.12 * sinY;
-    const rLZ = 0.72 * sinY - 1.12 * cosY;
-    const rRX = 0.72 * cosY - 1.12 * sinY;
-    const rRZ = -0.72 * sinY - 1.12 * cosY;
+    const half = BUICK.trackHalf;
+    const axle = BUICK.wheelbase / 2;
+    const fLX = -half * cosY + axle * sinY;
+    const fLZ = half * sinY + axle * cosY;
+    const fRX = half * cosY + axle * sinY;
+    const fRZ = -half * sinY + axle * cosY;
+    const rLX = -half * cosY - axle * sinY;
+    const rLZ = half * sinY - axle * cosY;
+    const rRX = half * cosY - axle * sinY;
+    const rRZ = -half * sinY - axle * cosY;
     const hFL = getRenderedGroundHeight(x + fLX, z + fLZ);
     const hFR = getRenderedGroundHeight(x + fRX, z + fRZ);
     const hRL = getRenderedGroundHeight(x + rLX, z + rLZ);
@@ -1260,21 +1109,21 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     const rearAvg = (hRL + hRR) * 0.5;
     const leftAvg = (hFL + hRL) * 0.5;
     const rightAvg = (hFR + hRR) * 0.5;
-    const rotX = THREE.MathUtils.clamp(-Math.atan2(frontAvg - rearAvg, 2.3), -0.24, 0.24);
+    const rotX = THREE.MathUtils.clamp(-Math.atan2(frontAvg - rearAvg, 2 * axle), -0.24, 0.24);
     const cosPitch = Math.cos(rotX);
     const sinPitch = Math.sin(rotX);
     const rotZ = THREE.MathUtils.clamp(
-      Math.atan2((rightAvg - leftAvg) / Math.max(0.5, cosPitch), 1.44),
+      Math.atan2((rightAvg - leftAvg) / Math.max(0.5, cosPitch), 2 * half),
       -0.14,
       0.14
     );
     const sinRoll = Math.sin(rotZ);
     const yAt = (lx: number, lz: number, h: number) => h - (lx * sinRoll * cosPitch - lz * sinPitch);
     const y = (
-      yAt(-0.72, 1.18, hFL) +
-      yAt(0.72, 1.18, hFR) +
-      yAt(-0.72, -1.12, hRL) +
-      yAt(0.72, -1.12, hRR)
+      yAt(-half, axle, hFL) +
+      yAt(half, axle, hFR) +
+      yAt(-half, -axle, hRL) +
+      yAt(half, -axle, hRR)
     ) * 0.25;
     return { y, rotX, rotZ, hC, frontAvg, rearAvg };
   };
@@ -2083,14 +1932,14 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   // 4. Period Automobiles: Parked Kerbside & Cruising Circuit Rivals
   // ---------------------------------------------------------------------------
   // Kerbside parked vintage motorcars safely clear of the driving line
-  const parkedCarSpecs: { x: number; z: number; yaw: number; color: number }[] = [
-    { x: -16, z: -5.2, yaw: Math.PI / 2, color: 0x1d2c24 },
-    { x: 56, z: 5.2, yaw: -Math.PI / 2, color: 0x3b1f22 },
-    { x: -108.5, z: -34, yaw: 0, color: 0x1c2432 },
+  const parkedCarSpecs: { x: number; z: number; yaw: number; coat: BuickCoat; hood: HoodState }[] = [
+    { x: -16, z: -5.2, yaw: Math.PI / 2, coat: 'blue', hood: 'up' },
+    { x: 56, z: 5.2, yaw: -Math.PI / 2, coat: 'grey', hood: 'down' },
+    { x: -108.5, z: -34, yaw: 0, coat: 'grey', hood: 'up' },
   ];
   const parkedCarMeshes: { x: number; z: number; yaw: number; group: THREE.Group }[] = [];
   parkedCarSpecs.forEach((spec) => {
-    const { cGroup } = createVintageCar(spec.color, null);
+    const { cGroup } = createMotorCar(spec.coat, spec.hood, null);
     const cPose = computeCarGrounding(spec.x, spec.z, spec.yaw);
     cGroup.rotation.order = 'YXZ';
     cGroup.position.set(spec.x, cPose.y, spec.z);
@@ -2112,40 +1961,43 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   });
 
   // Moving Period Touring Cars pacing on the circuit (competitive trial rivals, generic names)
-  const movingCarSpecs: { id: RiderId & `car-${string}`; name: string; startProgress: number; speedMps: number; laneOffset: number; gridProgress: number; gridLane: number; color: number }[] = [
+  const movingCarSpecs: { id: RiderId & `car-${string}`; name: string; startProgress: number; speedMps: number; laneOffset: number; gridProgress: number; gridLane: number; coat: BuickCoat; hood: HoodState }[] = [
     {
       id: 'car-roadster',
-      name: '1913 Burgundy Touring Car',
+      name: 'Blue Buick',
       startProgress: 82,
       speedMps: 7.9,
       laneOffset: 2.3,
       gridProgress: 38.2,
       gridLane: -3.9,
-      color: 0x5c2224,
+      coat: 'blue',
+      hood: 'down',
     },
     {
       id: 'car-navy-tourer',
-      name: '1914 Navy Touring Car',
+      name: 'Grey Buick',
       startProgress: 310,
       speedMps: 7.6,
       laneOffset: 2.1,
       gridProgress: 38.2,
       gridLane: 1.55,
-      color: 0x1e2c3f,
+      coat: 'grey',
+      hood: 'down',
     },
     {
       id: 'car-tourer',
-      name: '1912 Deep Green Touring Car',
+      name: 'Blue Buick, hood up',
       startProgress: 520,
       speedMps: 7.4,
       laneOffset: -2.2,
       gridProgress: 38.2,
       gridLane: 4.1,
-      color: 0x263529,
+      coat: 'blue',
+      hood: 'up',
     },
   ];
   movingCarSpecs.forEach((ms) => {
-    const { cGroup, wheels, headlightBulbs, steering, driver } = createVintageCar(ms.color, ms.id);
+    const { cGroup, wheels, steering, driver } = createMotorCar(ms.coat, ms.hood, ms.id);
     const pos = sampleCircuitLoop(ms.startProgress, ms.laneOffset);
     const cPose = computeCarGrounding(pos.x, pos.z, pos.yaw);
     cGroup.rotation.order = 'YXZ';
@@ -2160,7 +2012,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       name: ms.name,
       group: cGroup,
       wheels,
-      headlightBulbs,
       steering,
       driver: driver!,
       wheelTurned: 0,
@@ -3771,6 +3622,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   };
 
   return {
+    softShade,
     group,
     tieredSkins,
     drawFrame: (camera, air) => {
@@ -4730,6 +4582,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       // Animate moving vintage cars around the rounded 6-corner circuit (grid-held during 3-2-1, surging late-race)
       const obsOffset = movingDrays.length + parkedCarSpecs.length;
       const holdRaceField = currentTrialMode === 'race' && raceHeldOnGrid;
+      buickLamps.emissiveIntensity = lightsOn ? 2.2 : 0.04;
       for (let i = 0; i < movingCars.length; i++) {
         const mc = movingCars[i];
         if (holdRaceField) {
@@ -4834,15 +4687,11 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         mc.group.rotation.x = cPose.rotX;
         mc.group.rotation.z = cPose.rotZ;
 
-        const spinDelta = (mc.curSpeedMps / 0.38) * dt;
+        const spinDelta = (mc.curSpeedMps / BUICK.wheel.radius) * dt;
         for (let w = 0; w < mc.wheels.length; w++) {
           mc.wheels[w].rotation.x += spinDelta;
         }
         steerOn(mc, mc.yaw - yawBefore, shove, dt, elapsed, playerCar);
-        for (let b = 0; b < mc.headlightBulbs.length; b++) {
-          const mat = mc.headlightBulbs[b].material as THREE.MeshStandardMaterial;
-          mat.emissiveIntensity = lightsOn ? 2.2 : 0.25;
-        }
         obstacles[obsOffset + i].x = mc.x;
         obstacles[obsOffset + i].z = mc.z;
         obstacles[obsOffset + i].vx = (mc.x - prevX) / Math.max(0.001, dt);
