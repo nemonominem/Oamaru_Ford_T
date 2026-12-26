@@ -1,0 +1,56 @@
+{
+  "id": "dog-lili",
+  "builder": "organic",
+  "output": "public/models/dog-lili.glb",
+  "description": "Lili, one of the author's dogs: small, long cream coat, hanging ears with dark tips. Organic route with fur_prep.py; idle and walk clips.",
+  "period": {
+    "summary": "The author's own dog, placed in the town as a licence; no collar, harness or tag, so nothing in the look is modern.",
+    "status": "licence",
+    "references": [],
+    "notes": [
+      "Input image made with Google Flow from the owner's photos; neither is in the repository."
+    ]
+  },
+  "convention": {
+    "units": "metres",
+    "up": "+Y (game)",
+    "forward": "+Z (game) is the way the dog faces; its left side is +X",
+    "origin": "on the ground between the four paws"
+  },
+  "source": {
+    "path": "tools/assets/sources/dog-lili/source.glb",
+    "sha256": "57e01319dcafb16de13b53b7058c3862d665eac6571654a7f254ffc788515f00"
+  },
+  "organic": {
+    "kind": "quadruped",
+    "anatomy": "dog",
+    "withersHeight": 0.30,
+    "targetTriangles": 11000,
+    "walkFrames": 24,
+    "bellyFrom": 0.15,
+    "walkStride": 0.62,
+    "blendSkin": 4,
+    "sitTail": "up",
+    "sitSink": 0.08,
+    "sitFold": 0.5,
+    "straightFore": 0.4
+  },
+  "vertexColors": true,
+  "seed": 1914,
+  "materials": {
+    "body": {
+      "color": "#ffffff",
+      "roughness": 0.8,
+      "metalness": 0.0,
+      "jitter": 0.0
+    }
+  },
+  "checks": {
+    "groundAtOrigin": true
+  },
+  "budget": {
+    "maxTriangles": 11500,
+    "maxBytes": 520000,
+    "lod": "single level"
+  }
+}

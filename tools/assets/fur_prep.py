@@ -29,16 +29,20 @@ from mathutils import Matrix
 from organic_prep import FORWARD_TO_ROT, HERE
 
 # smooth: ridge width removed; tint: the same for the colours; curl: tuft size (0 = straight hair, no tufts);
-# lift: tuft height; crease: darkening between tufts.
+# lift: tuft height; crease: darkening between tufts; deepen: how much darker the darkest parts of the face (eyes, nose)
+# are made, so that they still read among long hair once their corners are averaged; iron: rounds of flattening locks that the
+# reduction folded over, which would show as black slits.
 COATS = {
-    "poodle": {"smooth": 0.0040, "tint": 0.0030, "curl": 0.036, "lift": 0.0080, "crease": 0.14},
-    "curly": {"smooth": 0.0025, "tint": 0.0025, "curl": 0.036, "lift": 0.0075, "crease": 0.12},
-    "long": {"smooth": 0.0020, "tint": 0.0020, "curl": 0.0, "lift": 0.0, "crease": 0.0},
+    "poodle": {"smooth": 0.0040, "tint": 0.0030, "curl": 0.036, "lift": 0.0080, "crease": 0.14, "deepen": 0.0, "iron": 0},
+    "curly": {"smooth": 0.0025, "tint": 0.0025, "curl": 0.036, "lift": 0.0075, "crease": 0.12, "deepen": 0.0, "iron": 0},
+    "long": {"smooth": 0.0020, "tint": 0.0020, "curl": 0.0, "lift": 0.0, "crease": 0.0, "deepen": 0.6, "iron": 8},
 }
 FACE = (0.17, 0.23)  # distance from the nose tip: all face inside the first, all coat beyond the second
 FACE_COLOUR = (0.24, 0.32)  # the same for the colours
 BROW = (0.08, 0.11)  # height above the nose tip where the face gives way to the hair on the skull
+MUZZLE = 0.13  # from the nose tip back to the eyes
 FACE_TRIS = 0.22  # share of the triangles spent on the face
+DARK = (0.10, 0.24)  # brightness of eyes and nose: wholly below the first, not at all above the second
 TOES = (0.04, 0.07)  # no tufts below the first height
 
 
@@ -162,16 +166,55 @@ def _reduce(obj, face, tris: int) -> None:
     obj.data.attributes.remove(obj.data.attributes["face"])
 
 
-def groom(me, img, coat: dict):
+def _iron(me, rounds: int) -> None:
+    """Moves the corners of triangles that face against their surroundings to the middle of their neighbours."""
+    f = _get(me.loops, "vertex_index", 1, np.int32).reshape(-1, 3)
+    s = Surface(me)
+    for k in range(rounds):
+        n = np.cross(s.co[f[:, 1]] - s.co[f[:, 0]], s.co[f[:, 2]] - s.co[f[:, 0]])
+        n /= np.maximum(1e-12, np.linalg.norm(n, axis=1))[:, None]
+        v = np.stack([sum(np.bincount(f[:, c], n[:, a], s.n) for c in range(3)) for a in range(3)], 1)
+        v = s.neighbours(v.astype(np.float32))
+        v /= np.maximum(1e-9, np.linalg.norm(v, axis=1))[:, None]
+        bad = (n * v[f].mean(1)).sum(1) < 0.1
+        if not bad.any():
+            break
+        at = np.unique(f[bad])
+        s.co[at] += 0.6 * (s.neighbours(s.co)[at] - s.co[at])
+        print(f"ironed {int(bad.sum())} folded triangles, round {k + 1}")
+    me.vertices.foreach_set("co", s.co.ravel())
+    me.update()
+
+
+def _draw_muzzle(co, nose, reach: float, longer: float, slimmer: float):
+    """A longer, more pointed muzzle. Everything ahead of the eyes, `reach` behind the nose tip, moves forward along the head's own
+    line, the nose tip by `longer` x `reach`, and closes in on that line by up to `slimmer`; the nose itself by half of that."""
+    d = co - nose
+    near = np.linalg.norm(d, axis=1) < 2 * reach
+    along = np.array([*(nose - co[near].mean(0))[:2], 0.0])
+    along /= np.linalg.norm(along)
+    back = -(d @ along)
+    ahead = 1 - _ramp(back, 0.0, reach)
+    ahead = (ahead * ahead * (3 - 2 * ahead) * (1 - _ramp(np.linalg.norm(d, axis=1), 1.4 * reach, 1.9 * reach)))[:, None]
+    # The line runs level through the middle of the muzzle, a little under the nose tip.
+    across = d + back[:, None] * along + np.array([0.0, 0.0, 0.15 * reach])
+    tip = (0.5 + 0.5 * _ramp(back, 0.0, 0.3 * reach))[:, None]
+    return (co + ahead * (longer * reach * along - slimmer * tip * across)).astype(np.float32)
+
+
+def groom(me, img, coat: dict, head: float, muzzle: list[float]):
     s = Surface(me)
     zmin, h = s.co[:, 2].min(), float(np.ptp(s.co[:, 2]))
+    f = h * head
     nose = s.co[s.co[:, 1].argmin()].copy()
-    face = (1 - _ramp(np.linalg.norm(s.co - nose, axis=1), FACE[0] * h, FACE[1] * h)) \
-        * (1 - _ramp(s.co[:, 2] - nose[2], BROW[0] * h, BROW[1] * h))
+    face = (1 - _ramp(np.linalg.norm(s.co - nose, axis=1), FACE[0] * f, FACE[1] * f)) \
+        * (1 - _ramp(s.co[:, 2] - nose[2], BROW[0] * f, BROW[1] * f))
     keep = (1 - 0.9 * face)[:, None]
     # Colours of the whole front of the head stay as they are: eyes, nose and lips are small and dark.
-    plain = _ramp(np.linalg.norm(s.co - nose, axis=1), FACE_COLOUR[0] * h, FACE_COLOUR[1] * h)[:, None]
+    plain = _ramp(np.linalg.norm(s.co - nose, axis=1), FACE_COLOUR[0] * f, FACE_COLOUR[1] * f)[:, None]
     colour = s.smooth(_vertex_colours(me, img), coat["tint"] * h, plain)
+    lum = colour @ np.array([0.3, 0.6, 0.1], np.float32)
+    colour = colour * (1 - coat["deepen"] * (1 - plain[:, 0]) * (1 - _ramp(lum, *DARK)))[:, None]
     co = s.smooth(s.co, coat["smooth"] * h, keep)
     if coat["curl"]:
         me.vertices.foreach_set("co", co.ravel())
@@ -181,6 +224,8 @@ def groom(me, img, coat: dict):
         fur = (1 - face) * _ramp(co[:, 2] - zmin, TOES[0] * h, TOES[1] * h)
         co = co + up * (coat["lift"] * h * (crown - 0.5) * fur)[:, None]
         colour = colour * (1 - coat["crease"] * (1 - crown) * fur)[:, None]
+    if any(muzzle):
+        co = _draw_muzzle(co, nose, MUZZLE * f, *muzzle)
     me.vertices.foreach_set("co", co.astype(np.float32).ravel())
     me.update()
     a = me.color_attributes.new("Color", "FLOAT_COLOR", "POINT")
@@ -194,6 +239,10 @@ def main():
     ap.add_argument("id")
     ap.add_argument("--coat", required=True, choices=sorted(COATS))
     ap.add_argument("--forward", default="-Y", choices=sorted(FORWARD_TO_ROT))
+    ap.add_argument("--head", type=float, default=1.0,
+                    help="size of the head against the dog's height, 1 for a poodle; a short-legged dog has a larger one")
+    ap.add_argument("--muzzle", type=float, nargs=2, default=[0.0, 0.0], metavar=("LONGER", "SLIMMER"),
+                    help="draw the muzzle out by a share of its length and slim it by a share of its girth")
     ap.add_argument("--tris", type=int, default=11000)
     ap.add_argument("--generator", required=True)
     ap.add_argument("--licence", required=True)
@@ -220,8 +269,9 @@ def main():
     img = bsdf.inputs["Base Color"].links[0].from_node.image
 
     turned = _straighten(obj.data)
-    face = groom(obj.data, img, COATS[a.coat])
+    face = groom(obj.data, img, COATS[a.coat], a.head, a.muzzle)
     _reduce(obj, face, a.tris)
+    _iron(obj.data, COATS[a.coat]["iron"])
     me = obj.data
     if me.has_custom_normals:
         bpy.ops.mesh.customdata_custom_splitnormals_clear()
@@ -248,7 +298,7 @@ def main():
         "id": a.id, "generator": a.generator, "licence": a.licence,
         "raw": {"file": raw.name, "bytes": raw.stat().st_size,
                 "sha256": hashlib.sha256(raw.read_bytes()).hexdigest(), "triangles": raw_tris, "texture": list(img.size)},
-        "prep": {"tool": "fur_prep.py", "coat": a.coat, **COATS[a.coat], "forward": a.forward,
+        "prep": {"tool": "fur_prep.py", "coat": a.coat, **COATS[a.coat], "head": a.head, "muzzle": a.muzzle, "forward": a.forward,
                  "straightenedDegrees": round(turned, 2),
                  "triangles": len(me.polygons), "blender": bpy.app.version_string},
         "source": {"file": "source.glb", "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()},
