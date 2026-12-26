@@ -54,10 +54,10 @@ export const DRAW_RULES = {
   /**
    * The generated street people (people/generatedBody.ts), at the distances of skinTiers: what joining their triangles may cost in all,
    * movement of the surface and change of colour together, the head reckoned 2.6 times its size, so the numbers are larger than above.
-   * Measured on the finished figures in a picture 600 pixels high: at most 14 pixels of a person 49 m away change by more than 24 of 255,
-   * and 22 at 26 m. The picture check (tools/visual/refshots.mjs) holds the whole street. `shadow`: number of the shape that throws the shadow.
+   * Measured on the finished figures in a picture 600 pixels high: at most 5 pixels of a person 49 m away change by more than 24 of 255.
+   * At 0.025 a lady and a working man side by side 60 m off changed 22 in one block of 16 x 16 (allowed: 20). The picture check (tools/visual/refshots.mjs) holds the whole street. `shadow`: number of the shape that throws the shadow.
    */
-  generatedPeople: { errorM: [0.012, 0.02, 0.025, 0.07, 0.12], shadow: 5 },
+  generatedPeople: { errorM: [0.012, 0.016, 0.016, 0.05, 0.12], shadow: 5 },
   /** Whoever rides (TieredSkin.riding) counts as this many times as far: the sides and benches hide the half of them, and the chase camera is 6 m away. */
   ridingCountsAs: 2,
   /** The shape that throws a TieredSkin's shadow at every distance: half a cell of the shadow map (render/shadowShape.ts). */
