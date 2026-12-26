@@ -9,6 +9,8 @@
  */
 export interface Gait {
   walk: { strideM: number; duty: number };
+  /** The piper's (tools/assets/builders/piper.py). */
+  run?: { strideM: number; duty: number };
 }
 
 /** The gait the builder stored on the model (first node carrying `userData.gait`), or null. */

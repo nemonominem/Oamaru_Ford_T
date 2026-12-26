@@ -37,10 +37,11 @@ function edgesOf(skin) {
   return edges;
 }
 
-/** Skin pulled between two bones that move apart: the edge that grew most, in metres. */
-export function pulledSkin(skin) {
+/** Skin pulled between two bones that move apart: the edge that grew most, in metres. `cloth(bone)` picks the edges to look at. */
+export function pulledSkin(skin, cloth = () => true) {
   let worst = { m: 0, at: null };
   for (const { a, b } of edgesOf(skin).values()) {
+    if (!cloth(skin.bone(a)) || !cloth(skin.bone(b))) continue;
     const grew = len(sub(skin.posed, a, b)) - skin.scale * len(sub(skin.rest, a, b));
     if (grew > worst.m) worst = { m: grew, at: skin.bone(a) };
   }

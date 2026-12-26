@@ -81,9 +81,9 @@ def dress(obj, arm, J, h: float, o: dict, hands: dict) -> Playing:
     pin, face = tree.ray_cast(Vector((table["brooch"][0], table["brooch"][1] * h, 0.6)), Vector((0, 0, -1)))[:2]
     rows = bagpipes.bag_rows()
     bag = [p for r in rows for p in r], [(i * 10 + j, i * 10 + (j + 1) % 10, i * 10 + 10 + (j + 1) % 10, i * 10 + 10 + j) for i in range(len(rows) - 1) for j in range(10)]
-    cloth = plaid.hang([body, bag], pin + face * 0.012)
+    cloth, _ = plaid.hang([body, bag], pin + face * 0.012)
     plaid.dress(parts, strip, cloth)
-    plaid.pin_on(parts, strip, pin + face * 0.022, face)
+    plaid.pin_on(parts, strip, pin + face * 0.034, face)
     print(f"piper: {parts.add_to(obj)} triangles of plaid, brooch and pipes added")
     return playing
 
@@ -133,14 +133,14 @@ def add_clips(arm, sy: float, playing: Playing, table: dict) -> None:
         pose = {}
         for side, off in (("L", 0.0), ("R", 0.5)):
             p = 2 * math.pi * (ph + off)
-            thigh = 18 + 38 * math.cos(p)
+            thigh = 15 + 33 * math.cos(p)
             bend = 22 + 74 * max(0.0, math.sin(p + math.pi * 1.06)) ** 1.2
             pose[f"thigh_{side}"] = [(X, D(-thigh))]
             pose[f"shin_{side}"] = [(X, D(bend))]
             pose[f"foot_{side}"] = [(X, D(24) * max(0.0, -math.cos(p)) - D(8))]
         a, late, hop = math.cos(2 * math.pi * ph), math.cos(2 * math.pi * (ph - 0.12)), math.cos(4 * math.pi * (ph - 0.12))
         pose.update(playing.arms(press=0.01))
-        pose.update({"spine": [(X, D(7)), (Y, D(-6) * a)], "chest": [(X, D(7)), (Y, D(9) * a)], "neck": [(X, D(-6)), (Y, D(20))],
+        pose.update({"spine": [(X, D(7)), (Y, D(-4) * a)], "chest": [(X, D(4)), (Y, D(6) * a)], "neck": [(X, D(-6)), (Y, D(20))],
                      "head": [(Y, D(30) + D(5) * math.sin(4 * math.pi * ph)), (X, D(-6))], "blowpipe": [(X, D(26)), (Z, D(-16))],
                      "drones": [(Z, D(7) * late), (X, D(-6) + D(6) * hop)], "chanter": [], **kilt.pose({s: _swung(pose, s) for s in "LR"}, (D(6) * late, D(5) * hop), D(5)),
                      "plaid1": [(X, D(16) + D(4) * hop)], "plaid2": [(X, D(22) + D(7) * hop), (Z, D(5) * late)], "plaid3": [(X, D(10) + D(12) * math.cos(4 * math.pi * (ph - 0.25)))]})
@@ -150,10 +150,10 @@ def add_clips(arm, sy: float, playing: Playing, table: dict) -> None:
     def down(ph):
         a = math.sin(2 * math.pi * ph)
         pose = {**playing.arms(), "root": [(X, D(-86))], "neck": [(X, D(8))], "head": [(Y, D(16) * a), (X, D(10))],
-                "thigh_L": [(X, D(-9)), (Z, D(17))], "thigh_R": [(X, D(-6)), (Z, D(-19))], "shin_L": [(X, D(12))], "shin_R": [(X, D(8))],
+                "thigh_L": [(X, D(-9)), (Z, D(11))], "thigh_R": [(X, D(-6)), (Z, D(-13))], "shin_L": [(X, D(12))], "shin_R": [(X, D(8))],
                 "foot_L": [(X, D(20)), (Y, D(30))], "foot_R": [(X, D(20)), (Y, D(-34))],
                 "drones": [(X, D(58)), (Z, D(-14) + D(2) * a)], "blowpipe": [(X, D(34)), (Z, D(-20))]}
-        pose.update(kilt.pose({"L": D(9), "R": D(6)}, (0.0, 0.0)))
+        pose.update(kilt.pose({"L": D(9), "R": D(6)}, lift=D(9)))
         pose.update({f"kilt{k}": [(axis, 0.0)] for k in (2, 3) for axis in (X,)})
         return pose, (0, table["lieM"] * sy, table["lieBackM"] * sy)
 

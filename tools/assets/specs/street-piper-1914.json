@@ -23,7 +23,7 @@
   },
   "source": {
     "path": "tools/assets/sources/street-piper-1914/source.glb",
-    "sha256": "71826afed89b1ef516bc6957ad9a166fb391a38785800a6131d78e283e93f8a9"
+    "sha256": "b3d57653da9126515a5a8e42981a56ebf3daf9b0de67538cd353dc3e385af493"
   },
   "organic": {
     "kind": "human",
@@ -52,45 +52,40 @@
           "green": "#1b352d",
           "black": "#101516",
           "blue": "#46657c",
-          "yellow": "#c2ab66",
-          "white": "#cfcab6"
+          "yellow": "#c2ab66"
         },
         "threads": [
           [
             "black",
-            1.2
+            1.5
           ],
           [
             "red",
-            28
+            38
           ],
           [
             "green",
-            17
+            14
           ],
           [
-            "black",
+            "yellow",
+            2.5
+          ],
+          [
+            "green",
             4
           ],
           [
             "yellow",
-            2
-          ],
-          [
-            "black",
-            4
-          ],
-          [
-            "green",
-            6.0
+            2.5
           ],
           [
             "blue",
-            10
+            9
           ],
           [
-            "white",
-            2
+            "black",
+            1.5
           ]
         ]
       },
@@ -122,6 +117,40 @@
     "lod": "near shape; src/sim/piperFigure.ts works out the farther ones on the same vertices"
   },
   "figureCheck": {
-    "replaced": []
+    "replaced": [
+      {
+        "part": "plaid with its brooch, and the bagpipes",
+        "bones": [
+          "plaid",
+          "chest",
+          "pipes",
+          "drones",
+          "blowpipe",
+          "chanter"
+        ],
+        "why": "C-173: added, not replaced. Left out of the source on purpose, because the generator would have grown them on to the left arm (builders/plaid.py, bagpipes.py)"
+      },
+      {
+        "part": "the kilt's lining and the thighs above it",
+        "bones": [
+          "kilt",
+          "thigh_",
+          "shin_",
+          "hips"
+        ],
+        "why": "C-173: the source closes the kilt with a flat disc grown on to the legs; opened so that it hangs as cloth (builders/kilt.py)"
+      }
+    ],
+    "lost": [
+      {
+        "part": "the disc that closed the kilt underneath",
+        "bones": [
+          "shin_",
+          "kilt",
+          "thigh_"
+        ],
+        "why": "C-173: it stood at the height of his knees and tied the cloth to both legs"
+      }
+    ]
   }
 }

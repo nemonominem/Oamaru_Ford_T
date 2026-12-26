@@ -19,13 +19,12 @@ from .organic_arms import _smooth
 
 # All lengths in shares of the height of the man, from the ground.
 DISC = (0.24, 0.325)  # between these heights a surface that faces the ground is the disc, not the sporran or a cuff
-INSIDE = 0.075  # how far above the hem the lining lies
-NARROWER = 0.93  # the fold inside the hem, share of the hem's width
+INSIDE = 0.095  # how far above the hem the lining lies
+NARROWER = 0.85  # the fold inside the hem, share of the hem's width
 THIGH = 0.13  # how far a leg goes on above the disc
 WAIST, HANGS = 0.595, 0.47  # the cloth is held by the hips down to the first height and free from the second on
 PANELS = 6
-PUSH, REST_PUSH = 1.2, 0.35  # how much of a thigh's swing goes into the panel in front of (or behind) it, and into its neighbour. The cloth
-# turns about a lower place than the thigh, so it turns further
+PUSH, REST_PUSH, SIDE_PUSH = 1.08, 0.78, 0.35  # how much of a thigh's swing goes into the panel before (or behind) it, into the one beside that, and to his side
 
 
 def _loops(edges) -> list[list]:
@@ -96,19 +95,19 @@ def open_below(obj, h: float) -> dict:
 
     def sheet(ring, rows, colour):
         """Strips from the open edge `ring` through each row of new places; the faces look as the open edge asks."""
+        forwards = {}
+        for i, v in enumerate(ring):
+            edge = bm.edges.get((v, ring[(i + 1) % len(ring)]))
+            if edge and edge.link_faces:
+                corners = [l.vert for l in edge.link_faces[0].loops]
+                forwards[i] = corners[(corners.index(v) + 1) % len(corners)] is ring[(i + 1) % len(ring)]
         last = ring
         for places in rows:
             row = [bm.verts.new(rig.g2b(p)) for p in places]
-            for i, v in enumerate(ring):
+            for i in forwards:
                 j = (i + 1) % len(ring)
                 a, b, c, d = last[i], last[j], row[j], row[i]
-                edge = bm.edges.get((ring[i], ring[j]))
-                if edge is None:
-                    continue
-                with_edge = next((f for f in edge.link_faces), None)
-                loops = [l.vert for l in with_edge.loops] if with_edge else [ring[j], ring[i]]
-                forwards = loops[(loops.index(ring[i]) + 1) % len(loops)] is ring[j]
-                f = bm.faces.new((b, a, d, c) if forwards else (a, b, c, d))
+                f = bm.faces.new((b, a, d, c) if forwards[i] else (a, b, c, d))
                 f.smooth, f.material_index = True, 0
                 for l in f.loops:
                     l[uv].uv = colour(l)
@@ -165,7 +164,7 @@ def bones(J, h: float, kilt: dict) -> list[tuple]:
     out = []
     for k in range(PANELS):
         w = _way(k)
-        top = Vector((kilt["middle"].x, HANGS * h, kilt["middle"].z)) + Vector((w.x * 0.10, 0, w.z * 0.075)) * h
+        top = Vector((kilt["middle"].x, J["hip_L"][1], kilt["middle"].z)) + Vector((w.x * 0.10, 0, w.z * 0.075)) * h
         out.append((f"kilt{k}", "hips", tuple(top), (top.x + w.x * 0.02 * h, kilt["hem"], top.z + w.z * 0.02 * h)))
     return out
 
@@ -194,6 +193,9 @@ def weigh(obj, J, h: float, kilt: dict) -> None:
         if p.y > WAIST * h or arm > 0.5:
             continue
         free = _smooth((WAIST * h - p.y) / ((WAIST - HANGS) * h))
+        if math.hypot(p.x - kilt["middle"].x, p.z - kilt["middle"].z) < 0.01 * h:  # the middle of the lining
+            put(v, {"hips": 0.5, **{f"kilt{k}": 0.5 / PANELS for k in range(PANELS)}})
+            continue
         about = math.degrees(math.atan2(p.x - kilt["middle"].x, p.z - kilt["middle"].z))
         t = ((about - 30) / 60) % PANELS
         k = int(t)
@@ -202,15 +204,19 @@ def weigh(obj, J, h: float, kilt: dict) -> None:
 
 
 def pose(thigh: dict[str, float], sway=(0.0, 0.0), lift: float = 0.0) -> dict:
-    """The panels for thighs swung forward by `thigh` (radians, by side). `sway`: the whole kilt swinging to his left and forwards, as a bell does;
-    `lift`: every panel outwards, from speed."""
+    """The panels for thighs swung forward by `thigh` (radians, by side). What a thigh does goes straight ahead or back, so that the cloth
+    before it stays one front and does not open like a fan. `sway`: the whole kilt swinging to his left and forwards, as a bell does; `lift`: every
+    panel outwards, from speed."""
     out = {}
     for k in range(PANELS):
         w = _way(k)
-        swing = {s: thigh[s] * max(-1.0, min(1.0, 1.3 * w.z)) for s in ("L", "R")}
+        ahead = 1 if w.z > 0.1 else -1 if w.z < -0.1 else 0
         near, far = ("L", "R") if w.x > 0 else ("R", "L")
-        push = PUSH * max(0.0, swing[near]) + REST_PUSH * max(0.0, swing[far])
-        tip = push + max(-0.4 * push - 0.05, sway[0] * w.x + sway[1] * w.z) + lift
-        axis = Vector((0, 1, 0)).cross(w)  # turning about this takes the hem, which hangs down, inwards
-        out[f"kilt{k}"] = [(tuple(axis), -tip)]
+        if ahead:
+            push = ahead * (PUSH * max(0.0, ahead * thigh[near]) + REST_PUSH * max(0.0, ahead * thigh[far]))
+        else:
+            push = SIDE_PUSH * thigh[near]
+        tip = max(-0.05, sway[0] * w.x + sway[1] * w.z) + lift
+        axis = Vector((0, 1, 0)).cross(w)  # turning back about this takes the hem, which hangs down, outwards
+        out[f"kilt{k}"] = [(tuple(axis), -tip), ((1, 0, 0), -push)]
     return out

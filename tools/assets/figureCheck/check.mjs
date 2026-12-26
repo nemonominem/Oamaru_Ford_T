@@ -30,6 +30,8 @@ export const JOINTS = {
  * (crumpled 390 to 558, pulled 156 to 179). Raise one only with a picture that shows why.
  */
 export const LIMITS = { insideCm2: 40, crumpledCm2: 150, pulledM: 0.1, buriedM: 0.02 };
+/** A kilt has metres of cloth in its pleats, and a step opens them: between two of its bones an edge may grow by this much (metres; seen on the piper's run). */
+export const PLEATS = { bones: /^kilt/, openM: 0.15 };
 const MAN_M = 1.7;
 
 /** Largest side of the resting figure over a man's height, at most 1. */
@@ -48,7 +50,9 @@ const round = (x, digits = 0) => Math.round(x * 10 ** digits) / 10 ** digits;
 /** Measures one pose; `problems` says in words what is past its limit. */
 export function checkPose(skin, kind, limits = LIMITS) {
   const { inside, crumpled } = looks(skin);
-  const pulled = pulledSkin(skin);
+  const pleated = (bone) => PLEATS.bones.test(bone);
+  const pleats = pulledSkin(skin, pleated);
+  const pulled = pulledSkin(skin, (bone) => !pleated(bone));
   const hands = kind === 'person' ? buriedHands(skin) : null;
   const joints = jointAngles(skin.joints, JOINTS[kind]);
   const share = kind === 'animal' ? sizeOf(skin) ** 2 : 1;
@@ -57,6 +61,7 @@ export function checkPose(skin, kind, limits = LIMITS) {
   if (inside.cm2 > most.inside) problems.push(`${round(inside.cm2)} cm2 of its inside shows at ${inside.at}, seen from ${inside.view} (at most ${most.inside})`);
   if (crumpled.cm2 > most.crumpled) problems.push(`${round(crumpled.cm2)} cm2 of crumpled surface at ${crumpled.at}, seen from ${crumpled.view} (at most ${most.crumpled})`);
   if (pulled.m > limits.pulledM) problems.push(`skin pulled ${round(pulled.m * 1000)} mm at ${pulled.at} (at most ${limits.pulledM * 1000})`);
+  if (pleats.m > PLEATS.openM) problems.push(`pleats opened ${round(pleats.m * 1000)} mm at ${pleats.at} (at most ${PLEATS.openM * 1000})`);
   for (const side of ['L', 'R']) if (hands && hands[side] > limits.buriedM) problems.push(`hand_${side} is ${round(hands[side] * 1000)} mm inside the body (at most ${limits.buriedM * 1000})`);
   for (const [name, deg] of Object.entries(joints)) {
     const { least, most } = JOINTS[kind][name];
@@ -65,6 +70,7 @@ export function checkPose(skin, kind, limits = LIMITS) {
   return {
     measured: {
       insideCm2: round(inside.cm2), crumpledCm2: round(crumpled.cm2), pulledMm: round(pulled.m * 1000),
+      ...(pleats.at ? { pleatsMm: round(pleats.m * 1000) } : {}),
       ...(hands ? { buriedMm: round(Math.max(hands.L, hands.R) * 1000) } : {}),
     },
     problems,

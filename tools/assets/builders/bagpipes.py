@@ -15,7 +15,7 @@ PIPES = {
     # middle of the bag's sections from the back end to the neck, half height, half thickness
     "bag": [((0.205, 1.150, -0.195), 0.012, 0.010), ((0.212, 1.158, -0.165), 0.062, 0.040), ((0.220, 1.172, -0.090), 0.098, 0.062),
             ((0.222, 1.190, 0.010), 0.106, 0.070), ((0.212, 1.200, 0.105), 0.092, 0.066), ((0.176, 1.205, 0.185), 0.060, 0.048),
-            ((0.128, 1.196, 0.240), 0.034, 0.031), ((0.098, 1.176, 0.268), 0.021, 0.021)],
+            ((0.128, 1.196, 0.240), 0.034, 0.031), ((0.098, 1.176, 0.268), 0.021, 0.021), ((0.093, 1.170, 0.274), 0.002, 0.002)],
     "blowpipe": ((0.165, 1.262, 0.165), (0.012, 0.0, 0.0)),  # where it leaves the bag; its end, from the mouth
     "chanter": ((0.092, 1.168, 0.274), (0.005, 0.822, 0.352)),  # top, bottom
     # where each drone leaves the bag, where it ends, how thick
@@ -23,7 +23,7 @@ PIPES = {
     "tenorInner": ((0.222, 1.262, 0.082), (0.262, 1.790, -0.200), 0.0135),
     "tenorOuter": ((0.238, 1.258, 0.064), (0.372, 1.760, -0.180), 0.0135),
 }
-HOLD = {"L": 0.26, "R": 0.62}  # share of the chanter's length from its top: the left hand is the upper one
+HOLD = {"L": 0.26, "R": 0.56}  # share of the chanter's length from its top: the left hand is the upper one
 WOOD, MOUNT, FERRULE = "blackwood", "ivory", "silver"
 SIDES = 7
 # The turning of a drone: share of the length, radius over the drone's own, what it is made of from there on.

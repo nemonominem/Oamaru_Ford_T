@@ -86,6 +86,43 @@
         "a": 0.5,
         "b": -5
       }
+    },
+    {
+      "name": "the grey edge of the leg under the kilt to bare skin",
+      "where": {
+        "absX": [
+          0.02,
+          0.108
+        ],
+        "y": [
+          -0.05,
+          0.062
+        ],
+        "z": [
+          0.246,
+          0.29
+        ],
+        "fade": 0.002
+      },
+      "match": {
+        "L": [
+          45,
+          110
+        ],
+        "chroma": [
+          -10,
+          13
+        ]
+      },
+      "soft": {
+        "L": 8,
+        "chroma": 5
+      },
+      "add": {
+        "L": -14,
+        "a": 17,
+        "b": 10
+      }
     }
   ]
 }

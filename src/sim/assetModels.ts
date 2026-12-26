@@ -25,6 +25,7 @@ export type ModelId =
   | 'wagon-nzr-l-wool-1914'
   | 'wagon-nzr-l-grain-1914'
   | 'wagon-nzr-l-coal-1914'
+  | 'street-piper-1914'
   | 'street-worker-1914'
   | 'street-worker-1914-lod1'
   | 'street-townswoman-1914'
@@ -61,6 +62,7 @@ const MODEL_FILES: Record<ModelId, string> = {
   'wagon-nzr-l-grain-1914': 'models/wagon-nzr-l-grain-1914.glb',
   'wagon-nzr-l-coal-1914': 'models/wagon-nzr-l-coal-1914.glb',
   // Street bystander (working man), not yet mounted: near version, and -lod1 for beyond ~20 m (tools/assets/PLAN.md section 5).
+  'street-piper-1914': 'models/street-piper-1914.glb',
   'street-worker-1914': 'models/street-worker-1914.glb',
   'street-worker-1914-lod1': 'models/street-worker-1914-lod1.glb',
   // Street bystander (townswoman), not yet mounted: near version, and -lod1 for beyond ~20 m (tools/assets/PLAN.md section 5).
