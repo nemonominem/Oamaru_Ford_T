@@ -877,9 +877,9 @@ export const QA_SCENARIOS: readonly QaScenarioDefinition[] = [
   },
   {
     id: 'harbour-promenade',
-    title: 'Harbour Seawall Promenade & Wharf Gate (Driver View)',
+    title: 'Harbour Shore & Wharf Gate (Driver View)',
     purpose:
-      'Parks the Model T on the Harbour Street cobbles in Driver view looking directly at the raised whitestone promenade, constable, Lady, worker, red-and-white barrier, and horse cart with no sunk feet/wheels and zero wall tussocks.',
+      'Parks the Model T on the Harbour Street cobbles in Driver view looking directly at the wharf mouth and the gravel and stone shore (C-192), constable, Lady, worker, red-and-white barrier, and horse cart with no sunk feet/wheels and zero wall tussocks.',
     reachableInPlay: true,
     issueIds: ['U-012', 'U-033'],
     state: {
@@ -915,17 +915,17 @@ export const QA_SCENARIOS: readonly QaScenarioDefinition[] = [
     checks: [
       {
         id: 'harbour-promenade-grounding',
-        title: 'Promenade spectators & cart stand flush on stone slab',
+        title: 'Spectators & cart stand flush on the ground',
         purpose:
-          'Verify constable, Lady, bystanders, and cart wheel stand flush on the 1.45 m raised whitestone promenade (or, in the wharf mouth since U-058, on the deck) via downward mesh raycasting.',
+          'Verify constable, Lady, bystanders, and cart wheel stand flush on the gravel beside the wharf mouth or on the deck via downward mesh raycasting.',
         reachableInPlay: true,
         issueIds: ['U-012'],
       },
       {
         id: 'harbour-promenade-no-wall-tussock',
-        title: 'No tussock clumps on promenade wall or cobbles',
+        title: 'No tussock clumps on the shore or cobbles',
         purpose:
-          'Verify zero tussock grass clumps spawn along the promenade wall, cobbles, or within 0.5 m of any non-grass surface.',
+          'Verify zero tussock grass clumps spawn along the shore, cobbles, or within 0.5 m of any non-grass surface.',
         reachableInPlay: true,
         issueIds: ['U-033'],
       },
@@ -1356,7 +1356,7 @@ export const QA_SCENARIOS: readonly QaScenarioDefinition[] = [
     checks: [
       {
         id: 'wharf-head-level',
-        title: 'Cobbles run level onto the deck, no seawall across the mouth',
+        title: 'Cobbles run level onto the deck, nothing across the mouth',
         purpose:
           'Hold W for about 8 s: the car rolls from the Harbour St cobbles onto the Sumpter Wharf planks (x > 110) with no static contact, no stone step and no jolt (car y never jumps more than 0.15 m in 0.25 s). The seawall stops either side of the wharf mouth.',
         reachableInPlay: true,
@@ -1457,7 +1457,7 @@ export const QA_SCENARIOS: readonly QaScenarioDefinition[] = [
         id: 'harbour-rail-continuous',
         title: 'One line from the siding onto the wharf',
         purpose:
-          'The rails run without a gap from the siding along the quay setts, curve through the wharf mouth between the two seawall ends and run along the planks to a buffer stop; no rail ends in mid-air.',
+          'The rails run without a gap from the siding along the quay setts, curve through the wharf mouth between the two ends of the shore and run along the planks to a buffer stop; no rail ends in mid-air.',
         reachableInPlay: true,
         issueIds: ['U-059'],
       },
