@@ -8,11 +8,10 @@ import { fitHarness, HARNESS_BONES, HEAD_FRAME } from './horseHarness';
 import { skinShapes, type TieredSkin } from './render/drawBudget';
 import { shareIndex, throwSimpleShadow } from './render/shadowShape';
 import { createSharedSkeleton, onBones, type SharedSkeleton } from './sharedSkeleton';
-import { RACE_CLOTHS, raceCloth } from './raceCloth';
 import { recolourCoat } from './skinnedFigure';
 
 /**
- * Every horse that pulls a cart (U-062), and the one that runs in the Race (C-168, `race`: a numbered cloth and a gallop): the generated horse (public/models/horse-draught-1914.glb) in its own coat and a cart
+ * Every horse that pulls a cart (U-062), and the one that runs in the Race (C-168, `loose`: bare, with a gallop): the generated horse (public/models/horse-draught-1914.glb) in its own coat and a cart
  * harness, standing between the shafts of whatever `group` is put into. Two draw calls a horse. All horses hang on one
  * THREE.Skeleton, each on its own stretch of it, so the whole stable needs one bone texture instead of one a horse.
  *
@@ -58,16 +57,9 @@ export interface HorseReport {
   plantedHooves: number;
 }
 
-/** What a horse wears that runs in the Race instead of pulling a cart (C-168). It may gallop. */
-export interface HorseRaceDress {
-  clothMaterial: THREE.Material;
-  plateMaterial: THREE.Material;
-  /** The same on the code-built horse. */
-  dressStandIn: (standIn: THREE.Group) => void;
-}
-
 export interface HorseStable {
-  add: (coatHex: number, seed?: number, race?: HorseRaceDress) => HarnessedHorse;
+  /** `loose`: runs in the Race instead of pulling a cart (C-168). It wears nothing and may gallop. */
+  add: (coatHex: number, seed?: number, loose?: boolean) => HarnessedHorse;
   /** Pose the horses near `camera`. Call once a frame, before the picture is drawn. */
   drawFrame: (camera: THREE.Camera) => void;
   /** Filled when the model arrives; read by the distance tiers (render/drawBudget.ts). */
@@ -98,8 +90,7 @@ interface Pattern {
   legs: LegRest[];
   /** Its material has the same features as the horse's own, so both use one shader program. */
   harness: { shapes: THREE.BufferGeometry[]; material: THREE.Material };
-  /** The gallop's own skin weights, and the cloth fitted to them. */
-  race: () => ReturnType<typeof raceCloth> & { skin: ReturnType<typeof gallopWeights> };
+  gallopSkin: () => ReturnType<typeof gallopWeights>;
   coat: (hex: number) => THREE.BufferGeometry[];
   geometries: THREE.BufferGeometry[];
 }
@@ -136,7 +127,7 @@ export function legWeights(geo: THREE.BufferGeometry, boneNames: readonly string
 }
 
 /** Where a galloping horse's skin has to give: between these heights the thighs and shoulders pull the trunk's skin along with them. */
-const GALLOP_SKIN = { fromY: 0.62, fullFromY: 0.8, fullToY: 1.0, toY: 1.5, passes: 14, clothFromZ: RACE_CLOTHS.horse.z0 - 0.14, clothZ: RACE_CLOTHS.horse.z0 };
+const GALLOP_SKIN = { fromY: 0.62, fullFromY: 0.8, fullToY: 1.0, toY: 1.5, passes: 14, backFromZ: -0.5, backZ: -0.36 };
 
 /**
  * Skin weights for the gallop (C-168). The model's weights change from trunk to thigh within a hand's breadth, which is enough for a
@@ -159,9 +150,9 @@ export function gallopWeights(geo: THREE.BufferGeometry, boneCount: number): { s
   for (let i = 0; i < pos.count; i++) {
     const p = point[i];
     const y = pos.getY(i);
-    // Under the cloth the skin stays with the trunk, or its hem and its plate are pulled askew.
-    const onCloth = smoothstep(pos.getZ(i), GALLOP_SKIN.clothFromZ, GALLOP_SKIN.clothZ);
-    give[p] = smoothstep(y, GALLOP_SKIN.fromY, GALLOP_SKIN.fullFromY) * (1 - smoothstep(y, GALLOP_SKIN.fullToY, mix(GALLOP_SKIN.toY, GALLOP_SKIN.fullToY + 0.05, onCloth)));
+    // Ahead of the loins the skin of the back stays with the trunk.
+    const onBack = smoothstep(pos.getZ(i), GALLOP_SKIN.backFromZ, GALLOP_SKIN.backZ);
+    give[p] = smoothstep(y, GALLOP_SKIN.fromY, GALLOP_SKIN.fullFromY) * (1 - smoothstep(y, GALLOP_SKIN.fullToY, mix(GALLOP_SKIN.toY, GALLOP_SKIN.fullToY + 0.05, onBack)));
     now.fill(0, p * boneCount, (p + 1) * boneCount);
     for (let k = 0; k < 4; k++) now[p * boneCount + joint.getComponent(i, k)] += weight.getComponent(i, k);
   }
@@ -269,21 +260,9 @@ function makePattern(model: LoadedModel): Pattern {
   const harnessShapes = skinShapes(harness);
   const geometries = [...plain, ...harnessShapes];
   const coats = new Map<number, THREE.BufferGeometry[]>();
-  let race: ReturnType<Pattern['race']> | null = null;
+  let gallopSkin: ReturnType<typeof gallopWeights> | null = null;
   return {
-    race: () => {
-      if (!race) {
-        const skin = gallopWeights(base, names.length);
-        const loose = new THREE.BufferGeometry();
-        loose.setAttribute('position', position);
-        loose.setAttribute('skinIndex', skin.skinIndex);
-        loose.setAttribute('skinWeight', skin.skinWeight);
-        loose.setIndex(base.index);
-        race = { ...raceCloth(loose, RACE_CLOTHS.horse), skin };
-        geometries.push(race.cloth, race.plate);
-      }
-      return race;
-    },
+    gallopSkin: () => (gallopSkin ??= gallopWeights(base, names.length)),
     scene: model.scene,
     bones: order.map((i) => {
       const p = bones.indexOf(bones[i].parent as THREE.Bone);
@@ -350,12 +329,11 @@ export function createHorseStable(
     () => undefined // the code-built horses stay
   );
 
-  const add = (coatHex: number, seed = horses.length, race?: HorseRaceDress): HarnessedHorse => {
-    const fallback = pool.buildHorse(coatHex, !race);
-    race?.dressStandIn(fallback.group);
+  const add = (coatHex: number, seed = horses.length, loose = false): HarnessedHorse => {
+    const fallback = pool.buildHorse(coatHex, !loose);
     // A galloping body rocks and leaps inside the group that the traffic moves.
-    const group = race ? new THREE.Group() : fallback.group;
-    if (race) group.add(fallback.group);
+    const group = loose ? new THREE.Group() : fallback.group;
+    if (loose) group.add(fallback.group);
     const body3d = fallback.group;
     let speed = 0;
     let owed = 0;
@@ -391,9 +369,7 @@ export function createHorseStable(
         [...mesh.skeleton.boneInverses.map((m) => m.clone()), ...extra.map(() => new THREE.Matrix4())]
       );
       mesh.bind(skeleton, mesh.bindMatrix);
-      const worn = race
-        ? ([[[p.race().cloth], race.clothMaterial, 'race-cloth'], [[p.race().plate], race.plateMaterial, 'race-plate']] as const)
-        : ([[p.harness.shapes, p.harness.material, 'cart-harness']] as const);
+      const worn = loose ? [] : ([[p.harness.shapes, p.harness.material, 'cart-harness']] as const);
       const gear = worn.map(([shapes, material, name]) => {
         const own = onBones(shapes, first);
         const m = new THREE.SkinnedMesh(own[0], material);
@@ -402,23 +378,22 @@ export function createHorseStable(
         scene.add(m);
         return { mesh: m, shapes: own };
       });
-      const coat = onBones(race ? p.coat(coatHex).map((g) => withSkin(g, p.race().skin)) : p.coat(coatHex), first);
+      const coat = onBones(loose ? p.coat(coatHex).map((g) => withSkin(g, p.gallopSkin())) : p.coat(coatHex), first);
       p.geometries.push(...coat, ...gear.flatMap((w) => w.shapes));
       mesh.geometry = coat[0];
       for (const m of [mesh, ...gear.map((w) => w.mesh)]) {
-        // Its own cloth lies on the horse's shadow: only the horse throws one then.
-        if (!race || m === mesh) throwSimpleShadow(m);
+        throwSimpleShadow(m);
         m.receiveShadow = true;
         // Room for a trot, a tossed head and the reins; computing it from the posed skin costs more than the culling saves.
         m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.05, 0.15), 1.9);
       }
-      skins.push({ mesh, shapes: coat }, ...(race ? [] : gear));
+      skins.push({ mesh, shapes: coat }, ...gear);
       scene.name = 'harnessed-horse';
       body3d.clear();
       body3d.add(scene);
       for (const b of p.bones) turns.set(b.name, new THREE.Quaternion());
       quats.push(...p.bones.map(() => new THREE.Quaternion()));
-      body = { bones, hands, mover: createHorseMover(p.legs, seed * 0.37, !!race) };
+      body = { bones, hands, mover: createHorseMover(p.legs, seed * 0.37, loose) };
       setReins(...reins);
       owed = 0;
       pose(0);
@@ -456,7 +431,7 @@ export function createHorseStable(
       clock += dt;
       fright = Math.max(0, fright - dt);
       const { mover, bones } = body;
-      if (race) {
+      if (loose) {
         body3d.rotation.x = mover.pose.rock;
         body3d.position.y = mover.pose.leap;
       }

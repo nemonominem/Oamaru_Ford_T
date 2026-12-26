@@ -185,17 +185,17 @@ const cameraAt = (z) => {
 };
 
 test('C-145: a figure is posed only on screen, gets lighter with distance and gallops by distance', async () => {
-  const cloth = new THREE.MeshStandardMaterial();
-  let dressed = 0;
   const figures = createSheepFigures(standIn, load);
   const ram = figures.add(SHEEP_SPOTS[0].look, 0);
-  const ewe = figures.add(RACE_EWE_LOOK, 11, { clothMaterial: cloth, plateMaterial: cloth, dressStandIn: () => dressed++ });
+  const ewe = figures.add(RACE_EWE_LOOK, 11, true);
   ewe.group.position.set(200, 0, 0);
   const near = cameraAt(8);
   figures.present(near, 1, false); // The stand-in, before the model has loaded.
   assert.equal(figures.report()[0].model, false);
   await modelled(figures);
-  assert.equal(dressed, 1, 'the stand-in wears the sash');
+  let shapes = 0;
+  ewe.group.traverse((o) => { if (o.isMesh) shapes++; });
+  assert.equal(shapes, 1, 'the Prize Ewe wears nothing (C-172)');
   const bone = (f, name) => f.group.getObjectByName(name);
   const mesh = skinOf(ram.group);
   assert.equal(blue(mesh.geometry), 0);
@@ -344,33 +344,6 @@ test('C-145: preparing the model never holds the game up for long', async () => 
   }
   console.log(`# preparing the model: ${total.toFixed(0)} ms in all, longest step ${worst.toFixed(0)} ms`);
   assert.ok(worst < 60, `${worst.toFixed(0)} ms in one step`);
-});
-
-test('C-145: the race cloth sits on the back between its two lines', async () => {
-  const model = finish(prepareSheepModel(await load()));
-  const { cloth, plate } = model.race;
-  cloth.computeBoundingBox();
-  const { min, max } = cloth.boundingBox;
-  assert.ok(Math.abs(min.z + 0.13) < 1e-6 && Math.abs(max.z - 0.1) < 1e-6, 'straight edges');
-  assert.ok(min.y > 0.33 && max.y < 0.75, `y ${min.y.toFixed(3)} to ${max.y.toFixed(3)}`);
-  assert.ok(max.x > 0.18 && min.x < -0.18, 'over both sides');
-  assert.ok((cloth.index.count + plate.index.count) / 3 < 600);
-  // Nothing of the fleece shows through: under the cloth every point of the body lies inside the net.
-  const pos = model.full.getAttribute('position');
-  const net = new THREE.Mesh(cloth, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
-  const ray = new THREE.Raycaster();
-  let through = 0;
-  let checked = 0;
-  for (let i = 0; i < pos.count; i++) {
-    const p = new THREE.Vector3().fromBufferAttribute(pos, i);
-    if (p.z < -0.12 || p.z > 0.09 || p.y < 0.5) continue;
-    checked++;
-    const from = new THREE.Vector3(0, 0.49, p.z);
-    ray.set(from, p.clone().sub(from).normalize());
-    const hit = ray.intersectObject(net)[0];
-    if (hit && hit.distance < p.distanceTo(from)) through++;
-  }
-  assert.ok(checked > 100 && through / checked < 0.02, `${through} of ${checked} points of fleece show through`);
 });
 
 test('C-145: the flock behaves as before: a fright spreads to flockmates within 12 m, they flee and stay in', async () => {

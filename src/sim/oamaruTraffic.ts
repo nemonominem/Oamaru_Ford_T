@@ -3234,24 +3234,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   // ---------------------------------------------------------------------------
   // 9. Race-Mode Official Start Grid: 5 Articulated Racing Animals + Race Marshal
   // ---------------------------------------------------------------------------
-  const raceSashMat = track(new THREE.MeshStandardMaterial({ color: 0xa62c2b, roughness: 0.72 }));
-  const raceNumberPlateMat = track(new THREE.MeshStandardMaterial({ color: 0xf5ecd6, roughness: 0.65 }));
-
-  const addRacingSash = (
-    parent: THREE.Group,
-    sx: number,
-    sy: number,
-    sz: number,
-    py: number,
-    pz: number
-  ) => {
-    const sash = new THREE.Mesh(track(new THREE.BoxGeometry(sx, sy, sz)), raceSashMat);
-    sash.position.set(0, py, pz);
-    const plate = new THREE.Mesh(track(new THREE.BoxGeometry(sx + 0.014, sy * 0.74, sz * 0.64)), raceNumberPlateMat);
-    plate.position.set(0, py, pz);
-    parent.add(sash, plate);
-  };
-
   const raceAnimals: RaceAnimalRacer[] = [];
   const raceAnimalSpecs: {
     id: string;
@@ -3322,18 +3304,10 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     let neck: THREE.Object3D | undefined;
 
     if (spec.species === 'horse') {
-      horse = cartHorses.add(0x6d3b22, 11, {
-        clothMaterial: raceSashMat,
-        plateMaterial: raceNumberPlateMat,
-        dressStandIn: (standIn) => addRacingSash(standIn, 0.66, 0.56, 0.36, 1.38, 0.05),
-      });
+      horse = cartHorses.add(0x6d3b22, 11, true);
       aGroup = horse.group;
     } else if (spec.species === 'sheep') {
-      figure = sheepFigures.add(RACE_EWE_LOOK, SHEEP_SPOTS.length, {
-        clothMaterial: raceSashMat,
-        plateMaterial: raceNumberPlateMat,
-        dressStandIn: (standIn) => addRacingSash(standIn, 0.44, 0.36, 0.22, 0.66, 0.02),
-      });
+      figure = sheepFigures.add(RACE_EWE_LOOK, SHEEP_SPOTS.length, true);
       aGroup = figure.group;
     } else if (spec.species === 'dog') {
       const rig = charPool.buildCollie(2);
@@ -3342,7 +3316,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       tailPivot = rig.tailPivot;
       legPivots = rig.legPivots;
       kneePivots = rig.kneePivots;
-      addRacingSash(aGroup, 0.28, 0.24, 0.16, 0.48, 0.02);
     } else if (spec.species === 'goose') {
       const rig = buildGoose();
       aGroup = rig.group;
@@ -3350,13 +3323,11 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       rightWing = rig.rightWing;
       neck = rig.neck;
       aGroup.scale.setScalar(1.25);
-      addRacingSash(aGroup, 0.28, 0.15, 0.14, 0.35, 0.0);
     } else {
       const rig = buildCat(catMats[0]);
       aGroup = rig.group;
       tailPivot = rig.tail;
       aGroup.scale.setScalar(1.3);
-      addRacingSash(aGroup, 0.21, 0.14, 0.12, 0.18, 0.0);
     }
 
     aGroup.name = `race-racer-${spec.species}`;
