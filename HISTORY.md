@@ -2,6 +2,8 @@
 
 > **Source of truth:** this file in the AI Studio workspace. Copies on GitHub or in a local clone are read-only mirrors: never edit them. A session that cannot reach AI Studio queues its changes in claude-player-qa/PENDING.md (Claude's local folder) instead.
 
+> **Read it with its pictures:** the Research tab of the project dashboard, https://claude.ai/artifact/HgMntTCRrNhKwQ4Kqnws9v#research (private to Gilles), shows every finding with its photographs, sources and use in the game, with search and filters. It is built from this file, `APPLICATIONS.md` and `entries/`, which stay the source: nothing is written there.
+
 > **Newest rows:** rows added since the last fold wait in the folder `entries/`, one small file each. Everything else is here.
 
 The town must be historically accurate. This register records what is verified, refuted or unverified about 1914 Oamaru, with sources. It outranks TOUCHES.md, GAME_DESIGN.md and IDEAS.md on questions of fact. Maintained by Claude (historical-accuracy checker); Gemini may propose entries marked unverified, but must not build on unverified facts.
