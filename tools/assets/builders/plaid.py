@@ -1,9 +1,10 @@
-"""The piper's long plaid (C-182): a tartan cloth pinned at the left collarbone with a round brooch, gathered over the shoulder and falling behind the arm to the
-calf like half a cloak, as the Oamaru pipe band wore it in January 1914 (HISTORY.md H-100).
+"""The piper's long plaid (C-182), as a pipe band wears it: one tartan cloth in two parts. Its folded end is a sash round the body, from the left shoulder to under
+the right arm, front and back, and holds the rest in place; the rest is gathered on that shoulder under a round brooch and hangs straight down behind the arm to the
+knee. The Oamaru band had plaid, sash and brooch in January 1914 (HISTORY.md H-100).
 
-PLAID says where the cloth goes: its two edges and the middle between them at each height, for a man in the pose in which he plays, and how deep its folds are there.
-Every fold runs from the brooch to the hem and opens on the way. The cloth is laid on his back, arm and pipe bag first, and folded after, always outwards, so that no
-fold goes into him. Then it hangs on three bones.
+PLAID says where the hanging part goes: its two edges and the middle between them at each height, for a man in the pose in which he plays, and how deep its folds are
+there. Every fold runs from the brooch to the hem. The cloth is laid on his back and arm first, and folded after, always outwards, so that no fold goes into him. Then
+it hangs on three bones. SASH says where the band goes: it is pulled taut round his trunk (the outline without its hollows) and moves with that.
 """
 
 from __future__ import annotations
@@ -14,24 +15,30 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 PLAID = {
-    "folds": 5, "threadM": 0.058, "mirrorAt": 12,  # cloth between two columns; the picture is narrower than the cloth and is used back again from that column
-    "ridge": ((0.0, 0.0), (0.16, 0.72), (0.45, 1.0), (0.78, 0.78)),  # one fold: (how far along it, how high): a narrow valley and a broad back
+    "folds": 6, "threadM": 0.030, "mirrorAt": 12,  # cloth between two columns; the picture is narrower than the cloth and is used back again from that column
+    "ridge": ((0.0, 0.0), (0.10, 0.80), (0.42, 1.0), (0.82, 0.72)),  # one fold: (how far along it, how high): a narrow valley and a broad back
     # Over the shoulder: (inner edge, outer edge, fold depth); x to his left, y up, z ahead. The first row is under the brooch, given from the pin.
-    "gather": ((-0.004, 0.012, -0.004), (0.026, -0.016, -0.004), 0.003),
-    "over": (((0.120, 1.56, -0.014), (0.196, 1.56, 0.016), 0.004), ((0.124, 1.56, -0.050), (0.235, 1.56, -0.012), 0.005)),
+    "gather": ((-0.018, 0.022, -0.002), (0.030, -0.012, -0.002), 0.004),
+    "over": (((0.108, 1.56, -0.010), (0.178, 1.56, 0.012), 0.006), ((0.104, 1.56, -0.050), (0.192, 1.56, -0.022), 0.008)),
     # Below it: (height, inner edge, middle, outer edge as (x, z), fold depth).
     "down": (
-        (1.455, (0.070, -0.098), (0.205, -0.118), (0.272, 0.012), 0.010),
-        (1.38, (0.040, -0.130), (0.210, -0.175), (0.315, 0.035), 0.022),
-        (1.20, (0.028, -0.150), (0.265, -0.205), (0.395, 0.015), 0.044),
-        (1.00, (0.020, -0.165), (0.280, -0.225), (0.415, -0.010), 0.056),
-        (0.78, (0.012, -0.175), (0.280, -0.240), (0.415, -0.035), 0.066),
-        (0.42, (0.000, -0.190), (0.275, -0.265), (0.405, -0.070), 0.076),
+        (1.455, (0.088, -0.100), (0.160, -0.125), (0.212, -0.062), 0.018),
+        (1.38, (0.078, -0.135), (0.165, -0.165), (0.228, -0.090), 0.032),
+        (1.20, (0.070, -0.150), (0.170, -0.185), (0.250, -0.110), 0.044),
+        (1.00, (0.064, -0.155), (0.172, -0.190), (0.262, -0.118), 0.050),
+        (0.78, (0.058, -0.158), (0.174, -0.195), (0.272, -0.122), 0.054),
+        (0.45, (0.048, -0.160), (0.175, -0.200), (0.286, -0.126), 0.058),
     ),
-    "hem": (0.03, -0.03),  # the last row, metres higher or lower at the inner and at the outer edge
-    "fringe": (4, 0.075),  # knotted tassels between two columns, and how long
+    "hem": (0.02, -0.02),  # the last row, metres higher or lower at the inner and at the outer edge
+    "fringe": (3, 0.075),  # knotted tassels between two columns, and how long
     "brooch": 0.036,
 }
+SASH = {
+    "underArm": (-0.165, 1.145),  # where it passes his right side (x, height); the other end is the brooch
+    "across": ((-0.066, 0.002), (-0.054, 0.017), (0.054, 0.017), (0.066, 0.002)),  # over its width: (place, metres off the coat): edges turned in
+    "around": 24,
+}
+TRUNK = ("hips", "spine", "chest", "neck")
 COLLAR = 1.475  # what stands higher than this is his neck
 CLEAR = 0.013  # metres between the cloth and what is under it
 ON_THE_CHEST = {"chest": 0.99, "plaid1": 0.01}  # all of it hangs on a plaid bone, if only by a hundredth: so the game knows what to leave off on a warm day
@@ -78,6 +85,24 @@ def _lift(rows: list[list[Vector]], under: BVHTree, first: int, hanging: int, ro
             p.y = min(p.y, COLLAR + CLEAR)  # his neck does not carry it
 
 
+def _plumb(rows: list[list[Vector]], first: int) -> None:
+    """Cloth does not follow the small of his back: from one place that pushes it out to the next it hangs straight, and below the last one straight down."""
+    for j in range(len(rows[0])):
+        line = [rows[i][j] for i in range(first, len(rows))]
+        k = 0
+        while k < len(line) - 1:
+            slopes = [((line[k].z - p.z) / max(1e-6, line[k].y - p.y), n) for n, p in enumerate(line[k + 1:], k + 1)]
+            steep, n = max(slopes)
+            for m in range(k + 1, n if steep > 0 else len(line)):
+                line[m].z = min(line[m].z, line[k].z - max(0.0, steep) * (line[k].y - line[m].y))
+            k = n if steep > 0 else len(line)
+
+
+def _even(row: list[Vector], times: int) -> None:
+    for _ in range(times):
+        row[1:-1] = [row[j] * 0.5 + (row[j - 1] + row[j + 1]) * 0.25 for j in range(1, len(row) - 1)]
+
+
 def _spaced(row: list[Vector], shares: list[float]) -> list[Vector]:
     """The same line with its corners at these shares of its length."""
     at = [0.0]
@@ -122,12 +147,19 @@ def hang(posed: list[tuple[list[Vector], list[tuple]]], pin: Vector, P: dict = P
     hanging = 1 + len(P["over"])
     _lift(rows, under, 1, hanging, 8)
     # Evened out along each row, so that the folds are the only waves in it, then lifted again.
-    for _ in range(3):
-        for row in rows[1:]:
-            row[1:-1] = [row[j] * 0.5 + (row[j - 1] + row[j + 1]) * 0.25 for j in range(1, len(row) - 1)]
+    for row in rows[1:]:
+        _even(row, 3)
     for row in rows[hanging:]:
         row[:] = _spaced(row, [s for s, _ in across])
+    for j in range(len(across)):  # and evened out down each fold, which runs straight
+        line = [row[j].copy() for row in rows]
+        for i in range(hanging, len(rows) - 1):
+            rows[i][j].x = line[i].x * 0.5 + (line[i - 1].x + line[i + 1].x) * 0.25
     _lift(rows, under, 1, hanging, 4)
+    _plumb(rows, hanging)
+    for row in rows[hanging:]:
+        _even(row, 4)
+        row[:] = _spaced(row, [s for s, _ in across])
     for i, row in enumerate(rows):
         flat = [p.copy() for p in row]
         for j, (_, up) in enumerate(across):
@@ -137,6 +169,78 @@ def hang(posed: list[tuple[list[Vector], list[tuple]]], pin: Vector, P: dict = P
             away = Vector((0, 0, 1)) if i == 0 else Vector((0, 1, 0)) if i <= len(P["over"]) else Vector((flat[j].x - 0.10, 0, flat[j].z - 0.05))
             row[j] = flat[j] + out * math.copysign(deep[i] * up, out.dot(away))
     return rows, under
+
+
+def _taut(points: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    """The outline that a string round these points takes, starting anywhere."""
+    pts = sorted(set(points))
+    halves = []
+    for way in (pts, pts[::-1]):
+        half = []
+        for p in way:
+            while len(half) > 1 and (half[-1][0] - half[-2][0]) * (p[1] - half[-2][1]) <= (half[-1][1] - half[-2][1]) * (p[0] - half[-2][0]):
+                half.pop()
+            half.append(p)
+        halves += half[:-1]
+    return halves
+
+
+def sash(parts, strip, verts: list[Vector], faces: list[tuple], shares: list[dict], pin: Vector, S: dict = SASH) -> None:
+    """The band. `shares`: the weights of every vertex. Only the trunk carries it: the arms are left out, both of what it lies on and of what moves it."""
+    of_trunk = [sum(w.get(b, 0) for b in TRUNK) > 0.2 * sum(w.values()) for w in shares]
+    kept = [f for f in faces if all(of_trunk[i] for i in f)]
+    trunk = BVHTree.FromPolygons(verts, kept)
+    low = Vector((*S["underArm"], 0.0))
+    up = Vector((pin.x, pin.y, 0.0)) - low
+    middle = low + up * 0.55
+    middle.z = -0.02
+    up.normalize()
+    ahead, over = Vector((0, 0, 1)), up.cross(Vector((0, 0, 1)))
+    n = S["around"]
+    rows = []
+    for place, off in S["across"]:
+        hits = []
+        for k in range(4 * n):
+            t = 2 * math.pi * k / (4 * n)
+            way = up * math.cos(t) + ahead * math.sin(t)
+            hit = trunk.ray_cast(middle + over * place + way * 0.6, -way, 0.6)[0]
+            if hit:
+                hits.append(((hit - middle).dot(up), (hit - middle).dot(ahead)))
+        line = _taut(hits)
+        # As seen from the middle again, so that the rows have their corners side by side.
+        row = []
+        for k in range(n):
+            t = -2 * math.pi * k / n  # this way round it faces outwards
+            dx, dy = math.cos(t), math.sin(t)
+            far = 0.0
+            for (ax, ay), (bx, by) in zip(line, line[1:] + line[:1]):
+                ex, ey = bx - ax, by - ay
+                det = dx * -ey + dy * ex
+                if abs(det) < 1e-9:
+                    continue
+                r, s = (ax * -ey + ay * ex) / det, (dx * ay - dy * ax) / det
+                if r > 0 and -1e-6 <= s <= 1 + 1e-6:
+                    far = max(far, r)
+            row.append(middle + over * place + (up * dx + ahead * dy) * (far + off))
+        rows.append(row)
+
+    def weigh(p, i, j):
+        at, _, face, _ = trunk.find_nearest(p)
+        sums = {}
+        for v in kept[face]:
+            near = 1 / (1e-4 + (verts[v] - at).length)
+            for b in TRUNK:
+                sums[b] = sums.get(b, 0) + near * shares[v].get(b, 0)
+        best = sorted(sums, key=sums.get)[-3:]
+        total = sum(sums[b] for b in best)
+        return {**{b: 0.99 * sums[b] / total for b in best if sums[b] > 0}, "plaid1": 0.01}
+
+    length = [0.0]
+    mid = rows[len(rows) // 2]
+    for a, b in zip(mid, mid[1:] + mid[:1]):
+        length.append(length[-1] + (b - a).length)
+    closed = [[*row, row[0]] for row in rows]
+    parts.grid(closed, lambda i, j: strip.tartan(length[j], 0.09 + S["across"][i][0]), weigh)
 
 
 def dress(parts, strip, rows: list[list[Vector]], P: dict = PLAID) -> None:

@@ -128,16 +128,17 @@
   "figureCheck": {
     "replaced": [
       {
-        "part": "plaid with its brooch, and the bagpipes",
+        "part": "plaid with its brooch and sash, and the bagpipes",
         "bones": [
           "plaid",
           "chest",
+          "spine",
           "pipes",
           "drones",
           "blowpipe",
           "chanter"
         ],
-        "why": "C-173: added, not replaced. Left out of the source on purpose, because the generator would have grown them on to the left arm (builders/plaid.py, bagpipes.py)"
+        "why": "C-182: added, not replaced. Left out of the source on purpose, because the generator would have grown them on to the left arm (builders/plaid.py, bagpipes.py). The sash lies over the coat, which is whole under it"
       },
       {
         "part": "the kilt's lining and the thighs above it",
@@ -147,7 +148,7 @@
           "shin_",
           "hips"
         ],
-        "why": "C-173: the source closes the kilt with a flat disc grown on to the legs; opened so that it hangs as cloth (builders/kilt.py)"
+        "why": "C-182: the source closes the kilt with a flat disc grown on to the legs; opened so that it hangs as cloth (builders/kilt.py)"
       }
     ],
     "lost": [

@@ -2859,13 +2859,13 @@
       "id": "street-piper-1914",
       "spec": "tools/assets/specs/street-piper-1914.json",
       "output": "public/models/street-piper-1914.glb",
-      "triangles": 7758,
-      "bytes": 546284,
-      "sha256": "733b7c7ecec89eee5b6684daa9ea43c77b2486f06e06083f2ab298d0bcf59774",
+      "triangles": 7998,
+      "bytes": 545064,
+      "sha256": "b27e3646d1127839e88b0e2fbe6783e3a1b5d76ca8cc5054dc6ffe73933126a0",
       "boundsMin": [
         -0.281,
         -0.0,
-        -0.3177
+        -0.3079
       ],
       "boundsMax": [
         0.5578,
@@ -2876,7 +2876,7 @@
         "body"
       ],
       "nodes": {
-        "body": 7758
+        "body": 7998
       },
       "blender": "5.3.1",
       "bones": 33,
@@ -2890,22 +2890,24 @@
         "passed": true,
         "replaced": {
           "standing": {
-            "plaid3": 8984,
-            "plaid2": 5111,
-            "chest": 3477,
-            "plaid1": 2928,
+            "plaid3": 6232,
+            "chest": 4317,
+            "plaid2": 2970,
+            "plaid1": 2443,
             "drones": 2389,
             "pipes": 1893,
             "kilt0": 1060,
             "shin_R": 1016,
             "shin_L": 1013,
             "kilt1": 885,
+            "spine": 876,
             "kilt5": 829,
             "kilt4": 726,
             "kilt2": 325,
             "chanter": 286,
             "kilt3": 282,
-            "blowpipe": 202
+            "blowpipe": 202,
+            "hips": 19
           }
         },
         "lost": {
@@ -2921,7 +2923,7 @@
         "poses": {
           "idle 1/4": {
             "ok": true,
-            "insideCm2": 9,
+            "insideCm2": 5,
             "crumpledCm2": 24,
             "pulledMm": 86,
             "pleatsMm": 0,
@@ -2932,7 +2934,7 @@
           },
           "idle 2/4": {
             "ok": true,
-            "insideCm2": 5,
+            "insideCm2": 4,
             "crumpledCm2": 23,
             "pulledMm": 85,
             "pleatsMm": 1,
@@ -2940,7 +2942,7 @@
           },
           "idle 3/4": {
             "ok": true,
-            "insideCm2": 9,
+            "insideCm2": 5,
             "crumpledCm2": 24,
             "pulledMm": 85,
             "pleatsMm": 0,
@@ -2949,7 +2951,7 @@
           "idle 4/4": {
             "ok": true,
             "insideCm2": 5,
-            "crumpledCm2": 23,
+            "crumpledCm2": 24,
             "pulledMm": 84,
             "pleatsMm": 2,
             "buriedMm": 0
@@ -2957,15 +2959,15 @@
           "walk 1/8": {
             "ok": true,
             "insideCm2": 8,
-            "crumpledCm2": 23,
+            "crumpledCm2": 28,
             "pulledMm": 85,
             "pleatsMm": 56,
             "buriedMm": 0
           },
           "walk 2/8": {
             "ok": true,
-            "insideCm2": 9,
-            "crumpledCm2": 25,
+            "insideCm2": 10,
+            "crumpledCm2": 28,
             "pulledMm": 85,
             "pleatsMm": 62,
             "buriedMm": 0
@@ -3012,8 +3014,8 @@
           },
           "walk 8/8": {
             "ok": true,
-            "insideCm2": 8,
-            "crumpledCm2": 26,
+            "insideCm2": 9,
+            "crumpledCm2": 38,
             "pulledMm": 84,
             "pleatsMm": 55,
             "buriedMm": 0
@@ -3036,8 +3038,8 @@
           },
           "run 3/8": {
             "ok": true,
-            "insideCm2": 8,
-            "crumpledCm2": 23,
+            "insideCm2": 9,
+            "crumpledCm2": 22,
             "pulledMm": 93,
             "pleatsMm": 71,
             "buriedMm": 0
@@ -3060,7 +3062,7 @@
           },
           "run 6/8": {
             "ok": true,
-            "insideCm2": 9,
+            "insideCm2": 10,
             "crumpledCm2": 125,
             "pulledMm": 93,
             "pleatsMm": 92,
@@ -3068,7 +3070,7 @@
           },
           "run 7/8": {
             "ok": true,
-            "insideCm2": 8,
+            "insideCm2": 9,
             "crumpledCm2": 39,
             "pulledMm": 93,
             "pleatsMm": 72,
@@ -3076,8 +3078,8 @@
           },
           "run 8/8": {
             "ok": true,
-            "insideCm2": 10,
-            "crumpledCm2": 72,
+            "insideCm2": 11,
+            "crumpledCm2": 63,
             "pulledMm": 92,
             "pleatsMm": 87,
             "buriedMm": 0

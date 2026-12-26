@@ -115,6 +115,35 @@ test('knocked over he lies on the ground, no more than a tassel of the plaid in 
   assert.ok(high < 1.1, `highest place at ${high.toFixed(2)} m`);
 });
 
+test('his plaid hangs from the shoulder, on the run too, and its sash stays on him', async () => {
+  const { group, go, skins } = await make();
+  const { mesh } = skins[0];
+  const { skinIndex, skinWeight } = mesh.geometry.attributes;
+  const names = mesh.skeleton.bones.map((b) => b.name);
+  const share = (n, of) => [0, 1, 2, 3].reduce((sum, k) => sum + (names[skinIndex.getComponent(n, k)].startsWith(of) ? skinWeight.getComponent(n, k) : 0), 0);
+  const corners = [...new Set(mesh.geometry.index.array)];
+  const hanging = corners.filter((n) => share(n, 'plaid') > 0.5);
+  const sash = corners.filter((n) => share(n, 'plaid') > 0 && share(n, 'plaid') < 0.02 && share(n, 'chest') < 0.985);
+  assert.ok(hanging.length > 100 && sash.length > 40, `${hanging.length} corners hang, ${sash.length} go round him`);
+  const v = new THREE.Vector3();
+  const reach = (some, to) => some.forEach((n) => to(group.worldToLocal(mesh.getVertexPosition(n, v).applyMatrix4(mesh.matrixWorld))));
+  let out = 0, behind = 0, away = 0;
+  const watch = (i) => {
+    if (i % 4) return;
+    mesh.skeleton.update();
+    reach(hanging, (p) => { out = Math.max(out, p.x); behind = Math.max(behind, -p.z); });
+    reach(sash, (p) => { away = Math.max(away, Math.hypot(p.x, p.z)); });
+  };
+  go('playing', 0, 40);
+  go('playing', 0, 40, watch);
+  assert.ok(out < 0.36 && behind < 0.36, `standing: ${out.toFixed(2)} m to his left, ${behind.toFixed(2)} m behind him`);
+  go('fleeing', 4.8, 40);
+  go('fleeing', 4.8, 60, watch);
+  assert.ok(out < 0.5 && behind < 0.75, `running: ${out.toFixed(2)} m to his left, ${behind.toFixed(2)} m behind him`);
+  assert.ok(away < 0.36, `the sash is ${away.toFixed(2)} m from the middle of him`);
+  console.log(`# out ${out.toFixed(2)} behind ${behind.toFixed(2)} sash ${away.toFixed(2)}`);
+});
+
 test('he has his plaid on in the cold and in bad weather, and takes it off on a warm day when nobody looks', async () => {
   const { group, figure, skins } = await make();
   const { mesh, shapes } = skins[0];
@@ -135,7 +164,7 @@ test('he has his plaid on in the cold and in bad weather, and takes it off on a 
   for (const { index, drawRange, attributes } of shapes) {
     for (let i = 0; i < drawRange.count; i++) {
       const n = index.getX(i);
-      for (let k = 0; k < 4; k++) assert.ok(!(attributes.skinWeight.getComponent(n, k) > 0.5 && names[attributes.skinIndex.getComponent(n, k)].startsWith('plaid')), 'a piece of the plaid is left');
+      for (let k = 0; k < 4; k++) assert.ok(!(attributes.skinWeight.getComponent(n, k) > 0 && names[attributes.skinIndex.getComponent(n, k)].startsWith('plaid')), 'a piece of the plaid is left');
     }
   }
   assert.equal(look('sunny', 15), false, 'between the two temperatures nothing changes');

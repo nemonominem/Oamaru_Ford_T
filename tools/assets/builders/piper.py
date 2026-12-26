@@ -2,7 +2,7 @@
 
     idle   he stands and plays: breathes, presses the bag with his elbow, beats time with his right foot
     walk   he plays on the march, feet planted (human_walk.py), kilt and plaid swinging a little after him
-    run    he runs for it with the pipes clutched to him, looking back; the plaid flies
+    run    he runs for it with the pipes clutched to him, looking back; the plaid swings
     down   he lies on his back on the road, legs apart, the drones in the air
 
 The arms are worked out from the chanter (figure.reach), so the hands are on it whatever the trunk does.
@@ -82,6 +82,8 @@ def dress(obj, arm, J, h: float, o: dict, hands: dict, cloth: dict) -> Playing:
     pin, face = tree.ray_cast(Vector((table["brooch"][0], table["brooch"][1] * h, 0.6)), Vector((0, 0, -1)))[:2]
     hung, _ = plaid.hang([body], pin + face * 0.012)  # the back end of the bag is under his arm, clear of the cloth
     plaid.dress(parts, strip, hung)
+    names = {g.index: g.name for g in obj.vertex_groups}
+    plaid.sash(parts, strip, *body, [{names[g.group]: g.weight for g in v.groups} for v in obj.data.vertices], pin)
     plaid.pin_on(parts, strip, pin + face * 0.034, face)
     kilt.horsehair(obj, parts, strip, BVHTree.FromPolygons(*_posed_mesh(obj, arm, {})), table["horsehair"])
     print(f"piper: {parts.add_to(obj)} triangles of plaid, brooch and pipes added")
@@ -143,7 +145,8 @@ def add_clips(arm, sy: float, playing: Playing, table: dict) -> None:
         pose.update({"spine": [(X, D(7)), (Y, D(-4) * a)], "chest": [(X, D(4)), (Y, D(6) * a)], "neck": [(X, D(-6)), (Y, D(20))],
                      "head": [(Y, D(30) + D(5) * math.sin(4 * math.pi * ph)), (X, D(-6))], "blowpipe": [(X, D(26)), (Z, D(-16))],
                      "drones": [(Z, D(7) * late), (X, D(-6) + D(6) * hop)], "chanter": [], **kilt.pose({s: _swung(pose, s) for s in "LR"}, (D(6) * late, D(5) * hop), D(5)),
-                     "plaid1": [(X, D(16) + D(4) * hop)], "plaid2": [(X, D(22) + D(7) * hop), (Z, D(5) * late)], "plaid3": [(X, D(10) + D(12) * math.cos(4 * math.pi * (ph - 0.25)))]})
+                     "plaid1": [(X, D(-3) + D(1.5) * hop)], "plaid2": [(X, D(3) + D(4) * hop), (Z, D(2) * late)],
+                     "plaid3": [(X, D(6) + D(7) * math.cos(4 * math.pi * (ph - 0.25)))]})
         lift = 0.030 * math.cos(4 * math.pi * (ph - 0.02))
         return pose, (0, (table["runDropM"] + lift) * sy, 0)
 

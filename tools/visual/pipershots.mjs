@@ -70,6 +70,7 @@ if (wanted('run')) await put('fleeing', { x: -22, z: 4, yaw: Math.PI / 2 });
 if (wanted('run')) for (const k of ['a', 'b', 'c']) {
   await step(k === 'a' ? 45 : 5);
   await shoot(`run-${k}`, [2.6, 1.3, 2.4]);
+  await shoot(`run-${k}-behind`, [1.9, 1.4, -2.9]);
 }
 if (wanted('down')) await put('down', { x: -22, z: 4, yaw: Math.PI / 2 }, false, 5);
 if (wanted('down')) await step(50);
