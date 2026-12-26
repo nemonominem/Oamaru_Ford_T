@@ -31,7 +31,7 @@ export type StonePart =
   /** A plain block or slab: below the wall's top it stands on the wall's face, above it on the wall. */
   | { is: 'block'; box: Box; out?: number }
   /** Foot, turned balusters and coping, both as high as M.baluster says unless they are measured. */
-  | { is: 'balustrade'; box: Box; n: number; foot?: number; coping?: number }
+  | { is: 'balustrade'; box: Box; n: number; foot?: number; coping?: number; /** Radius of a belly, share of a baluster's height; left out: 0.18. */ belly?: number }
   /** The moulded ring over an opening; `box` is its outer edge from the spring up. */
   | { is: 'arch'; box: Box; ring: number; out: number; rose?: true; key?: true }
   /** A round pediment: straight to `spring`, then an arc to the top, with a rim. */
@@ -73,8 +73,8 @@ const piers = (style: 'flat' | 'blocks', out: number, v0: number, v1: number, fr
   Object.fromEntries(from.map(([u0, u1], i) => [`${name} ${i + 1}`, { is: 'pier', style, out, box: [u0, v0, u1, v1], capital }]));
 const carvings = (name: string, motif: Motif, middles: readonly number[], width: number, v0: number, v1: number, out: number): Record<string, StonePart> =>
   Object.fromEntries(middles.map((m, i) => [`${name} ${i + 1}`, { is: 'carving', motif, box: [m - width / 2, v0, m + width / 2, v1], out }]));
-const balustrades = (from: readonly (readonly [u0: number, u1: number, n: number])[], v0: number, v1: number, foot?: number, coping?: number): Record<string, StonePart> =>
-  Object.fromEntries(from.map(([u0, u1, n], i) => [`balustrade ${i + 1}`, { is: 'balustrade', box: [u0, v0, u1, v1], n, foot, coping }]));
+const balustrades = (from: readonly (readonly [u0: number, u1: number, n: number])[], v0: number, v1: number, foot?: number, coping?: number, belly?: number): Record<string, StonePart> =>
+  Object.fromEntries(from.map(([u0, u1, n], i) => [`balustrade ${i + 1}`, { is: 'balustrade', box: [u0, v0, u1, v1], n, foot, coping, belly }]));
 const course = (v0: number, v1: number, out: number, u0 = 0, u1 = 1): StonePart => ({ is: 'course', box: [u0, v0, u1, v1], out });
 const cornice = (v0: number, v1: number, out: number, blocks?: number): StonePart => ({ is: 'cornice', box: [0, v0, 1, v1], out, blocks });
 const block = (u0: number, v0: number, u1: number, v1: number, out?: number): StonePart => ({ is: 'block', box: [u0, v0, u1, v1], out });
@@ -146,7 +146,7 @@ export const MEASURED: Readonly<Record<string, MeasuredFront>> = {
       ...openings('door', 'arched doorway', 0, [0.218, 0.766], 0.066, 0, 0.215, true),
       'cart door': opening('arched cart door', 0, 0.4245, 0, 0.5595, 0.25, 0.0675),
       cornice: cornice(0.3, 0.315, 0.42),
-      ...balustrades([[0.03, 0.148, 7], [0.171, 0.2995, 6], [0.6875, 0.815, 6], [0.838, 0.97, 7]], 0.315, 0.382, 0.027, 0.011),
+      ...balustrades([[0.03, 0.148, 7], [0.171, 0.2995, 7], [0.6875, 0.815, 7], [0.838, 0.97, 7]], 0.315, 0.382, 0.027, 0.011, 0.22),
       'middle block 1': block(0.148, 0.315, 0.171, 0.382, 0.02), 'middle block 2': block(0.815, 0.315, 0.838, 0.382, 0.02), 'end block 1': block(0, 0.315, 0.03, 0.385, 0.06), 'end block 2': block(0.97, 0.315, 1, 0.385, 0.06),
       pediment: { is: 'hood', box: [0.292, 0.315, 0.694, 0.456], shoulder: 0.393, half: 0.13, rim: 0.018, out: 0.3, body: true },
       'pediment pier 1': block(0.2995, 0.315, 0.3375, 0.393, 0.1), 'pediment pier 2': block(0.6495, 0.315, 0.6875, 0.393, 0.1),

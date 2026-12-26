@@ -155,11 +155,11 @@ function scroll(x0: number, y0: number, side: 1 | -1, R: number, long: number, t
 
 /** The urn on a parapet, 1 m high on y 0: outline read off Meek's right-hand urn in the photograph of about 1882 (REF-037): foot, stem, bowl, rim, stepped lid, knob. */
 export const urnGeometry = (): THREE.BufferGeometry =>
-  new THREE.LatheGeometry([[0.27, 0], [0.25, 0.05], [0.09, 0.1], [0.078, 0.21], [0.25, 0.29], [0.26, 0.41], [0.295, 0.46], [0.295, 0.51], [0.21, 0.56], [0.19, 0.64], [0.12, 0.69], [0.1, 0.83], [0.04, 0.93], [0, 1]].map(([r, y]) => new THREE.Vector2(r, y)), 8);
+  new THREE.LatheGeometry([[0.27, 0], [0.25, 0.05], [0.09, 0.1], [0.078, 0.21], [0.25, 0.29], [0.26, 0.41], [0.295, 0.46], [0.295, 0.51], [0.21, 0.56], [0.19, 0.64], [0.12, 0.69], [0.1, 0.83], [0, 1]].map(([r, y]) => new THREE.Vector2(r, y)), 8);
 const URN = { h: 1, w: 0.59 };
-/** A turned baluster: full belly low down, narrow neck, a cap (REF-037). */
-const baluster = (h: number): THREE.BufferGeometry =>
-  new THREE.LatheGeometry([[0.06, 0], [0.12, 0.36], [0.05, 0.8], [0.09, 1]].map(([r, y]) => new THREE.Vector2(r, y * h)), 5);
+/** A turned baluster: full belly low down, narrow neck, a cap (REF-037); as shares of its height (Harbour Board, street view 2025), the belly no wider than leaves a gap. */
+const baluster = (h: number, every: number, belly = 0.18): THREE.BufferGeometry =>
+  new THREE.LatheGeometry([[0.1, 0], [belly, 0.3], [0.07, 0.78], [0.12, 1]].map(([r, y]) => new THREE.Vector2(r * Math.min(h, (every * 0.41) / belly), y * h)), 5);
 
 /** A wall cut in courses up to `top`, with a joint along each that breaks upwards round every arch, as in the photograph. */
 export function bandedWall(w: number, zf: number, openings: readonly Opening[], top: number, ends: number, stone: Parts, joint: Parts): void {
@@ -330,8 +330,7 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
       const [foot, coping] = [p.foot ? p.foot * unit : B.foot, p.coping ? p.coping * unit : B.coping];
       relief.box(mid, y0, y0 + foot, zf - T / 2, w, T, 'foot');
       trim.box(mid, y1 - coping, y1, zf - T / 2, w, T + 0.06);
-      const size = Math.min(1, w / p.n / 0.34);
-      for (let i = 0; i < p.n; i++) relief.add(baluster(h - foot - coping).scale(size, 1, size).translate(x0 + ((i + 0.5) * w) / p.n, y0 + foot, zf - T / 2));
+      for (let i = 0; i < p.n; i++) relief.add(baluster(h - foot - coping, w / p.n, p.belly).translate(x0 + ((i + 0.5) * w) / p.n, y0 + foot, zf - T / 2));
       break;
     }
     case 'arch': {
