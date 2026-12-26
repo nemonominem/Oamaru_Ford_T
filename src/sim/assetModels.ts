@@ -15,6 +15,8 @@ export type ModelId =
   | 'driver-mechanic-1914'
   | 'driver-gilles-1914'
   | 'passenger-amanda-1914'
+  | 'driver-archie-1914'
+  | 'driver-upperlip-1914'
   | 'animal-cat-1914'
   | 'passenger-lady-1914'
   | 'passenger-schoolboy-1914'

@@ -21,7 +21,7 @@
   },
   "source": {
     "path": "tools/assets/sources/driver-upperlip-1914/source.glb",
-    "sha256": "5b57e968ac59aec0cee55c8809448eb3e184e6fc9cbb8c791e2fa6ec73ffdb7e"
+    "sha256": "fc8a16edb05887c5e483377859d6ffc18b2acab111d47ef41df61246c7ce3e90"
   },
   "organic": {
     "kind": "human",
@@ -60,7 +60,8 @@
     },
     "armsOut": 9,
     "seatedFit": {
-      "swing": 0.7
+      "swing": 0.7,
+      "room": 0.25
     }
   },
   "texture": true,

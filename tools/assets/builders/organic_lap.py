@@ -41,6 +41,7 @@ DROP = (-0.03, -0.065, -0.10)  # then straight down to the seat, metres from the
 CLOTH = 0.007  # thickness
 EASE = 0.004  # coat to trousers
 FOLDS = 0.0045  # depth
+GIVES = 0.02  # over which width a leg against the car's side is pressed flat (beside_the_door())
 
 
 def _tree(obj, wanted) -> BVHTree:
@@ -118,6 +119,16 @@ class Leg:
     def at(self, y: float, angle: float, more: float = 0.0) -> Vector:
         r = self.radius(y, angle) + more
         return self.middle(y) + Vector((math.sin(angle) * self.out * r, 0, math.cos(angle) * r))
+
+
+def beside_the_door(grid: list[list[Vector]], room: float | None) -> None:
+    """The car's side presses a stout leg or a wide skirt flat: past `room` metres from the middle nothing goes, and the last GIVES bend in evenly."""
+    if room is None:
+        return
+    for p in (p for row in grid for p in row):
+        over = abs(p.x) - (room - GIVES)
+        if over > 0:
+            p.x = math.copysign(room - GIVES * math.exp(-over / GIVES), p.x)
 
 
 def _legs(leg: Leg) -> list[list[Vector]]:
@@ -211,9 +222,11 @@ def _patch(light: np.ndarray, near: float, spread: float) -> tuple[float, float,
     return ((j - n + 1.5) * step / light.shape[1], (i - n + 1.5) * step / light.shape[0], (n - 1) * step / light.shape[1])
 
 
-def add_seated(obj, J, h: float, cloth: dict[int, bool], arms: set[int], light: np.ndarray, weigh, hem: float | None = None) -> None:
+def add_seated(obj, J, h: float, cloth: dict[int, bool], arms: set[int], light: np.ndarray, weigh, hem: float | None = None,
+               room: float | None = None) -> None:
     """Adds the faces and the shape key "seated". weigh(p, is_coat, on_hips) gives {bone: share} for a place in the rest pose.
-    `hem`: how high the hem of a jacket lies, metres; without it the long coat's, HEM above the knee."""
+    `hem`: how high the hem of a jacket lies, metres; without it the long coat's, HEM above the knee.
+    `room`: from his middle to the car's side, metres (beside_the_door())."""
     trousers = {i for i, coat in cloth.items() if not coat}
     body = {v.index for v in obj.data.vertices if v.index not in arms}
     leg_tree, body_tree = _tree(obj, trousers), _tree(obj, body)
@@ -230,9 +243,14 @@ def add_seated(obj, J, h: float, cloth: dict[int, bool], arms: set[int], light: 
         return lambda across, down: (u + size * across, v + size * down)
 
     for leg in legs:
-        part.sheet(_legs(leg), on(leg_patch), True, leg.out < 0, (False, False))
-        part.sheet(_panel(leg, HEM if hem is None else hem - leg.knee.y), on(coat_patch), False, leg.out < 0, (True, False))
-    part.sheet(_tail(obj, body_tree, J), on(coat_patch), False, False, (True, True))
+        trouser, coat = _legs(leg), _panel(leg, HEM if hem is None else hem - leg.knee.y)
+        beside_the_door(trouser, room)
+        beside_the_door(coat, room)
+        part.sheet(trouser, on(leg_patch), True, leg.out < 0, (False, False))
+        part.sheet(coat, on(coat_patch), False, leg.out < 0, (True, False))
+    tail = _tail(obj, body_tree, J)
+    beside_the_door(tail, room)
+    part.sheet(tail, on(coat_patch), False, False, (True, True))
     print("lap:", part.finish(weigh, Vector((0, J["hip_L"][1], 0))))
 
 

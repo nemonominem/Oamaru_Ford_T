@@ -85,7 +85,7 @@ def _on_the_hips(obj, places: dict[int, Vector], arms: set[int], cut: float) -> 
             hips.add([v.index], given, "ADD")
 
 
-def dress(obj, J, h: float, hem: float | None = None) -> None:
+def dress(obj, J, h: float, hem: float | None = None, room: float | None = None) -> None:
     """Weights below the waist, and the lower body that sits. Once, in the rest pose, after bone heat."""
     arms = arm_vertices(obj)
     hip, knee, boot = J["hip_L"][1], J["knee_L"][1], J["ankle_L"][1] + 0.06 * h
@@ -121,7 +121,7 @@ def dress(obj, J, h: float, hem: float | None = None) -> None:
                 (groups.get(name) or groups.new(name=name)).add([i], w, "REPLACE")
     if hem is not None:
         _on_the_hips(obj, at, arms, hip + organic_lap.WAIST)
-    organic_lap.add_seated(obj, J, h, {i: c for i, c in cloth.items()}, arms, picture, shares, None if hem is None else hem * h)
+    organic_lap.add_seated(obj, J, h, {i: c for i, c in cloth.items()}, arms, picture, shares, None if hem is None else hem * h, room)
     if hem is None:
         _keep_clear(obj, J)
 

@@ -23,13 +23,13 @@ export const HOME = 82 * DEG;
  * Band in the wheel plane the hand may be carried through before it re-grips. The inner edge was 50 degrees
  * until U-057 round 3: at that angle a hand carried up by a big turn sat high on the rim, just under the driver's
  * eyes, and its forearm filled the middle of the cockpit view. At 60 it re-grips before it climbs past 10 or 2
- * o'clock. It cannot go higher than about 63: the nearest free spot to HOME can be 19 degrees from it (HOME on a
- * spoke, HAND_HALF_SPAN), and a fresh hold must land inside the band (63 to 101 degrees, inside 60 to 112).
+ * o'clock. It cannot go higher than about 61: the nearest free spot to HOME can be 21 degrees from it (HOME on a
+ * spoke, HAND_HALF_SPAN), and a fresh hold must land inside the band (61 to 103 degrees, inside 60 to 112).
  */
 export const BAND_INNER = 60 * DEG;
 export const BAND_OUTER = 112 * DEG;
-/** Half a closed hand along the rim plus a little air: how close the hand's centre may come to a spoke. */
-export const HAND_HALF_SPAN = 19 * DEG;
+/** Half a closed hand along the rim plus a little air: how close the hand's centre may come to a spoke. The stoutest hand (Archie) needs 21. */
+export const HAND_HALF_SPAN = 21 * DEG;
 export const REGRIP_SECONDS = 0.28;
 /** How far the hand lifts off the rim, towards the driver, half-way through a re-grip (metres). */
 export const REGRIP_LIFT = 0.035;

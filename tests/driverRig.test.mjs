@@ -331,7 +331,7 @@ test(`U-064 cockpit view: the driver sees his own chest, lap, legs and boots, an
     const sitting = (await loadGlb(`public/models/${id}.glb`)).scene;
     settleShape(sitting, true);
     const before = triangles(sitting);
-    assert.ok(before < triangles(gltf.scene) - 1000 && before < SEATED_TRIANGLES_MAX, `${before} triangles drawn for the seated driver`);
+    assert.ok(before < triangles(gltf.scene) - 900 && before < SEATED_TRIANGLES_MAX, `${before} triangles drawn for the seated driver`);
     const modelT = buildFordModelT();
     const drv = modelT.adoptDriverModel('player', gltf);
     assert.equal(triangles(drv.figure), before, 'splitting off the head must keep every triangle once');

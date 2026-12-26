@@ -6,7 +6,7 @@
 // elderberry wine), H-106 (the town voted in 1905 and went dry in 1906), H-107 (the white ribbon).
 import type { RideEvent } from './roster';
 
-/** The drivers with lines of their own. Each becomes a row of the roster when their figure is made. */
+/** The drivers with lines of their own. Their rows in the roster name them (`drives.talks`). */
 export type TalkerId = 'archie' | 'upperlip';
 
 /** `drift`: the car has just wandered (steeringManner.ts). `slow_cruise`: nothing is happening. */

@@ -57,7 +57,9 @@ import { buildCompany, COMPANY_PAUSE_SEC } from '../sim/company';
 import { createVehicleRig } from '../sim/vehicles/vehicleRig';
 import { COMPANY, DOG_IN_FRONT, companyRow, dogMayRideInFront, driverRow, isCompany, partyOf, rideAction, say, type CharacterId, type CompanyId, type DriverId } from '../sim/roster';
 import type { Rider } from '../sim/seating';
+import { createPassWatch, drivingLine, passingLine, talkEvent } from '../sim/driverTalk';
 import { variedLine } from '../sim/linePools';
+import { hasWandered, wander } from '../sim/steeringManner';
 import { createHarbourSplashFx } from '../sim/render/harbourSplashFx';
 import { HarbourGameOverCard, HarbourGameOverInfo } from './HarbourGameOverCard';
 import { exitPointerLockSafe, requestPointerLockSafe } from '../sim/pointerLock';
@@ -1201,6 +1203,11 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     let lastPassengerBanterAt = -10000;
     let lastFullCarLineAt = -10000;
     let companySpokeAt = -10000;
+    // U-078: a driver who talks at the wheel, and whose wheel moves by itself.
+    let driverSpokeAt = 0;
+    let driverTalkCursor = Math.floor(Math.random() * 1000);
+    const passWatch = createPassWatch();
+    let wandering = 0;
     let companyCursor = 0;
     let lastImpactAt = -10000;
     let passengerBanterCursor = 0;
@@ -3890,6 +3897,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       lastChatAt = baseMs - 10000;
       lastPassengerBanterAt = baseMs - 10000;
       company.restore(norm.people.company);
+      driverSpokeAt = baseMs;
       companySpokeAt = baseMs; // a loaded scene starts quiet
       lastFullCarLineAt = baseMs - 10000;
       lastImpactAt = baseMs - 10000;
@@ -4548,7 +4556,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
               state.courtesyScore = Math.max(0, state.courtesyScore - (obs.kind === 'animal' ? 7 : 9));
             },
           }, (mover) => {
-            stepVehiclePhysics(state, controls, physicsMode, env, dt, activeTrialMode, holdOnGrid, mover);
+            wandering = wander(driverRow(driverRef.current).drives.manner, tickTime, state.speedMps, { trialMode: activeTrialMode, lesson: tourRes.active || tourActiveRef.current });
+            const steered = wandering ? { ...controls, steer: Math.max(-1, Math.min(1, controls.steer + wandering)) } : controls;
+            stepVehiclePhysics(state, steered, physicsMode, env, dt, activeTrialMode, holdOnGrid, mover);
             // C-026: Rapier has just moved the car against the train where it stood, with its speed; now the train moves too.
             railway.step(dt, { hour: env.timeHour, weekday, car: state });
             railway.vehicles().forEach((v, i) => mainLine[i] && Object.assign(mainLine[i], asObstacle(v)));
@@ -5060,6 +5070,22 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         simNowMs - companySpokeAt > COMPANY_PAUSE_SEC[rideEvt ? 'event' : 'idle'] * 1000 &&
         simNowMs - lastScoldAt > 4200;
 
+      // U-078: some drivers talk to themselves, and none of those lets the other one pass without a word.
+      const atTheWheel = driverRow(driverRef.current);
+      const { talks } = atTheWheel.drives;
+      const passed = talks && company.inStreet().find(({ row }) => row.drives?.talks && row.drives.talks !== talks);
+      const driverMaySpeak = !!talks && frameDt > 0 && simNowMs - lastScoldAt > 4200;
+      const passes = !!passed && passWatch.due(passed.distM, state.speedMps) && driverMaySpeak;
+      const speaksOf =
+        driverMaySpeak && !audioRef.current.isSpeechBusy()
+          ? talkEvent({
+              silentSec: (simNowMs - driverSpokeAt) / 1000,
+              happened: rideEvt === 'race_pressure' ? null : rideEvt,
+              wandered: hasWandered(atTheWheel.drives.manner, wandering),
+              rolling: state.speedMph > 4,
+            })
+          : null;
+
       if (startShieldOpenRef.current || tourRes.active) {
         // Wait until the Start Shield modal or Arthur's Guided Tour finishes before triggering ambient street voices
         lastChatAt = simNowMs - 6000;
@@ -5111,6 +5137,13 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           });
           audioRef.current.speakStreetLine(entry.text, entry.role, true, 0.95, { category: badReason });
         }
+      } else if (talks && (passes || speaksOf)) {
+        const n = driverTalkCursor++;
+        const line = passes ? passingLine(talks, passed!.row.drives!.talks!, n) : drivingLine(talks, speaksOf!, n);
+        if (passes) passWatch.spoken();
+        // Whoever rides along lets them finish, and answers or not at the usual pace.
+        driverSpokeAt = companySpokeAt = lastPassengerBanterAt = simNowMs;
+        if (line) speakPassengerDialogue(atTheWheel.name, atTheWheel.voiceRole, 'At the wheel', line, passes, { priority: 'passenger', allowRepeat: true });
       } else if (companyRemarkDue) {
         companySpokeAt = simNowMs;
         const remark = company.remark(rideEvt && rideEvt !== 'race_pressure' ? rideEvt : 'slow_cruise', companyCursor++);

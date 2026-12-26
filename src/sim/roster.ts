@@ -9,16 +9,18 @@
 //
 // One person is in one place: whereabouts() is the only answer to where a character is, claims() to which row they ride in.
 import type { ModelId } from './assetModels';
+import type { TalkerId } from './driverLines';
 import type { Walk } from './pairWalk';
 import type { PassengerId, PassengerRideEvent } from './passengers';
 import type { Claim, Rider, RiderKind } from './seating';
+import { WANDERING, type SteeringManner } from './steeringManner';
 import type { TrialMode } from './types';
 
 /** Friends and dogs. Fares have their own ids (PassengerId). */
-export type CompanyId = 'gilles' | 'amanda' | 'bibi' | 'teddy' | 'lili' | 'satchi' | 'chloe';
+export type CompanyId = 'gilles' | 'amanda' | 'archie' | 'upperlip' | 'bibi' | 'teddy' | 'lili' | 'satchi' | 'chloe';
 export type CharacterId = CompanyId | PassengerId;
 /** Who can hold the wheel, now or when their figure is ready. */
-export type DriverId = 'gilles' | 'amanda';
+export type DriverId = 'gilles' | 'amanda' | 'archie' | 'upperlip';
 
 export type RideEvent = Exclude<PassengerRideEvent, 'race_pressure'>;
 
@@ -43,6 +45,8 @@ export interface StreetPlace {
 export interface CompanyRow {
   id: CompanyId;
   name: string;
+  /** What the others call them, where it is not the name on the card. */
+  called?: string;
   kind: RiderKind;
   /** A few words under the name, on the start card and the map. */
   about: string;
@@ -59,7 +63,15 @@ export interface CompanyRow {
   /** Climbing out of the harbour with the driver (harbourPlunge.ts). */
   surfacing: readonly string[];
   /** Can take the wheel. `playable` only when the figure is finished: own arms and hands with a grip (tests/roster.test.mjs). */
-  drives?: { id: DriverId; portrait: string; playable: boolean };
+  drives?: {
+    id: DriverId;
+    portrait: string;
+    playable: boolean;
+    /** Talks at the wheel, with lines of their own (driverLines.ts). */
+    talks?: TalkerId;
+    /** How their wheel moves by itself (steeringManner.ts). */
+    manner?: SteeringManner;
+  };
 }
 
 /** Dogs share one voice: what a passer-by might make of it. */
@@ -138,6 +150,95 @@ export const COMPANY: readonly CompanyRow[] = [
       "Amanda surfaces beside you. 'You did say you would show me the harbour.'",
       "Amanda, wringing out her hem: 'Next time I choose the road.'",
       "Amanda reaches the ladder first and holds out a hand. 'Mind the step. The other one, I mean.'",
+    ],
+  },
+  {
+    // Not supposed to drink (H-105). He waits outside a hotel that has sold nothing stronger than tea since 1906 (H-010).
+    id: 'archie',
+    name: 'Archie Drysdale',
+    called: 'Archie',
+    kind: 'person',
+    about: 'Bowler, brown tweed, no collar',
+    mapInitial: 'A',
+    voiceRole: 'Archie',
+    figure: { model: 'driver-archie-1914', heightM: 1.76 },
+    street: { x: -56, z: 9.8, yaw: Math.PI, label: 'Harbour Street, outside the Criterion', approach: { x: -50, z: 4.4, yaw: -Math.PI / 2 } },
+    drives: { id: 'archie', portrait: 'portraits/archie.jpg', playable: true, talks: 'archie', manner: WANDERING },
+    greeting: [
+      'A motor! And not one question about my breath. You are a gentleman, whoever you are.',
+      'I was only resting against the building. It looked tired.',
+      'Is there room? I can be quite narrow when I concentrate.',
+      'You are very kind. I had been waiting for the hotel to change its mind.',
+    ],
+    farewell: [
+      'Here will do. The ground looks fairly level.',
+      'Much obliged. If anybody asks, I was at the library.',
+      'I shall walk from here. In several directions, I expect.',
+      'Thank you, {driver}. You drive nearly as well as I do.',
+    ],
+    remarks: {
+      bump: ['Steady! I am carrying cough mixture.', 'Was that the road, or was it me?', 'Good Lord. I am nearly awake.', 'It is all right, {driver}. I land on my feet about half the time.'],
+      speeding: ['The faster we go, the soberer I get. Do slow down.', 'Is somebody after us? It is usually me they want.', 'I have left my stomach by that lamp post, {driver}.', 'Very bracing. I had hoped for something else bracing.'],
+      horn: ['I did not touch it!', 'Not so loud. Some of us had an early night, about breakfast time.', 'I thought that was my aunt.', 'Lovely note. A little flat, like the ginger beer.'],
+      skid: ['Now you are doing it, and you have not had a drop.', 'I should have told you. The road does that.', 'Lean the other way! No, the other other way.', 'I feel perfectly at home.'],
+      near_piper: ['Either somebody is playing the pipes, or it is later than I thought.', 'He has a bag of wind and nobody takes that away from him.', 'Do not stop. He will want to do the slow one.', 'I knew a piper once who could be silent. I bought him a scone.'],
+      slow_cruise: [
+        'You would not be passing a brown paper parcel, by any chance?',
+        'They are good people here. Very good people. It is exhausting.',
+        'I am a reformed man. It happens to me most Mondays.',
+        'If we should see Miss Upperlip, I am a sack of oats.',
+        'Tea, {driver}. They offered me tea. I have not been so insulted since Lent.',
+        'I once signed the pledge in pencil. One must think ahead.',
+      ],
+    },
+    surfacing: [
+      "Archie surfaces, bowler first. 'Water. Of all the things to be offered.'",
+      "Archie wades out and tips a small fish from his pocket. 'I have never seen so much of it in one place.'",
+      "Archie holds on to the ladder. 'I should like it noted, {driver}, that this one was not me.'",
+    ],
+  },
+  {
+    // A strict Presbyterian of the temperance union, with its white ribbon (H-107).
+    id: 'upperlip',
+    name: 'Miss Upperlip',
+    kind: 'person',
+    about: 'Black serge, white ribbon',
+    mapInitial: 'U',
+    voiceRole: 'Upperlip',
+    figure: { model: 'driver-upperlip-1914', heightM: 1.72 },
+    street: { x: -112.8, z: 84, yaw: Math.PI / 2, label: 'Thames Street, outside the Athenaeum', approach: { x: -108.8, z: 90, yaw: Math.PI } },
+    drives: { id: 'upperlip', portrait: 'portraits/upperlip.jpg', playable: true, talks: 'upperlip' },
+    greeting: [
+      'You may take me as far as is necessary. I shall say when.',
+      'I accept. I do not wish it to be thought that I am enjoying it.',
+      'I have eleven pamphlets with me. You may have two.',
+      'I trust that this seat has been wiped.',
+    ],
+    farewell: [
+      'That will do. I make no further remark.',
+      'I am obliged to you, {driver}. I shall mention it to the committee, under any other business.',
+      'We have arrived. I had allowed for it.',
+      'Good day. Sit up straight.',
+    ],
+    remarks: {
+      bump: ['I shall assume that was not on purpose, {driver}.', 'My pamphlets are now out of order.', 'One bears it.', 'There was a hole. You found the middle of it.'],
+      speeding: ['There is no hurry that a little planning would not have prevented.', 'I have closed my eyes. It is not a compliment, {driver}.', 'We passed that house before I could disapprove of it.', 'Slower. I should like to arrive with my hat.'],
+      horn: ['Once was sufficient.', 'People will think that we are pleased about something.', 'I have a small bell at home. I do not ring it.', 'That was heard. I hope that it was regretted.'],
+      skid: ['I did not come out to go sideways.', 'Kindly keep the motor behind its own front wheels.', 'I felt that in my principles.', 'The road goes that way, {driver}. I shall not say it again.'],
+      near_piper: ['He begins at nine. I have the times written down.', 'I am told that it is a lament. I can well believe it.', 'He might at least play it indoors.', 'It is a tune. I had hoped to be mistaken.'],
+      slow_cruise: [
+        'I shall tell you about the drains, {driver}. It is not a short account.',
+        'There were four apologies and one resolution. The resolution was postponed.',
+        'My umbrella is twenty-two years old. It has been opened when required.',
+        'If we should pass Mr Drysdale, you will kindly look at the other side of the street.',
+        'I had an egg on Monday. I have not dwelt on it.',
+        'This is quite far enough to have gone without a hymn.',
+      ],
+    },
+    surfacing: [
+      "Miss Upperlip surfaces, hat level. 'I shall write to the Harbour Board.'",
+      "Miss Upperlip climbs the ladder and wrings out one glove. 'It is only water. I have always spoken well of it.'",
+      "Miss Upperlip stands on the quay and drips. 'We shall not refer to this again, {driver}.'",
     ],
   },
   dog('bibi', 'Bibi', 'Slim white poodle cross', -57),
@@ -266,4 +367,4 @@ export function whereabouts(id: CompanyId, driver: CharacterId, boarded: readonl
 }
 
 /** Puts the driver's name into a line. */
-export const say = (line: string, driver: DriverId) => line.replaceAll('{driver}', driverRow(driver).name);
+export const say = (line: string, driver: DriverId) => line.replaceAll('{driver}', driverRow(driver).called ?? driverRow(driver).name);
