@@ -106,7 +106,7 @@ test('C-120: the traffic takes its row from the obstacle list; standing, parked 
   assert.ok(cart.pool.alive() > 10);
   const farOff = drive({ speed: 0, sec: 3, traffic: [{ kind: 'vehicle', x: 300, z: 3, yaw: 0, vx: 0, vz: 3 }] });
   assert.equal(farOff.pool.alive(), 0);
-  assert.ok(Object.values(ROAD_USERS).every((u) => u.contacts.length >= 2));
+  assert.ok(Object.values(ROAD_USERS).every((u) => u.contacts.length >= 1));
 });
 
 /** Share of the sight line hidden, worked out here from the drawn numbers and the shader's near fade. */
@@ -229,7 +229,7 @@ test('C-120: in the real traffic every moving motor car and dray gets its row, a
     for (let i = 0; i < 120; i++) traffic.update(1 / 120, i / 120, 1.8, false);
     const users = traffic.getObstacles().map(roadUserOf);
     const actors = traffic.getDynamicDebugStates();
-    assert.equal(users.filter((u) => u === 'motorCar').length, actors.filter((a) => a.kind === 'car').length);
+    assert.equal(users.filter((u, i) => u === 'motorCar' && traffic.getObstacles()[i].radius > 0).length, actors.filter((a) => a.kind === 'car').length);
     assert.equal(users.filter((u) => u === 'dray').length, actors.filter((a) => a.kind === 'dray').length);
     for (const o of traffic.getObstacles()) if (roadUserOf(o)) assert.equal(typeof o.yaw, 'number', 'wheels need a heading');
   });

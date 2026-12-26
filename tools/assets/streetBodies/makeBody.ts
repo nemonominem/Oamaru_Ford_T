@@ -41,7 +41,7 @@ export interface StreetBody {
   rest: Float32Array;
 }
 
-const ON_HEAD: readonly BodyPart[] = ['skin', 'hair', 'hat', 'band', 'asMade'];
+export const ON_HEAD: readonly BodyPart[] = ['skin', 'hair', 'hat', 'band', 'asMade'];
 
 type V = [number, number, number];
 const sub = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -49,7 +49,7 @@ const dot = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const long = (a: V) => Math.hypot(a[0], a[1], a[2]);
 const at = (p: ArrayLike<number>, i: number): V => [p[i * 3], p[i * 3 + 1], p[i * 3 + 2]];
 
-function weld(r: Raw): Raw {
+export function weld(r: Raw): Raw {
   const known = new Map<string, number>();
   const of = new Uint32Array(r.positions.length / 3);
   const P: number[] = [], C: number[] = [], n: number[] = [];
@@ -76,7 +76,7 @@ function weld(r: Raw): Raw {
 }
 
 /** Feet on y = 0 about the origin, and as tall as the plan says. */
-function stand(r: Raw, height: number): void {
+export function stand(r: Raw, height: number): void {
   const p = r.positions;
   let lo = Infinity, hi = -Infinity;
   for (let i = 1; i < p.length; i += 3) { lo = Math.min(lo, p[i]); hi = Math.max(hi, p[i]); }
@@ -93,11 +93,11 @@ function stand(r: Raw, height: number): void {
   for (let i = 0; i < p.length; i += 3) { p[i] = (p[i] - x) * s; p[i + 1] = (p[i + 1] - lo) * s; p[i + 2] = (p[i + 2] - z) * s; }
 }
 
-interface Arm { shoulder: V; elbow: V; wrist: V }
-interface Measured { rest: Float32Array; arms: [Arm, Arm]; j: Pick<Joints, 'ankleY' | 'kneeY' | 'hipY' | 'hipX' | 'waistY' | 'shoulderY' | 'shoulderX' | 'headY'> }
+export interface Arm { shoulder: V; elbow: V; wrist: V }
+export interface Measured { rest: Float32Array; arms: [Arm, Arm]; j: Pick<Joints, 'ankleY' | 'kneeY' | 'hipY' | 'hipX' | 'waistY' | 'shoulderY' | 'shoulderX' | 'headY'> }
 
 /** Shoulders from the widest level under the chin, arms from the fingertips; the rest are the shares of a standing person. */
-function measure(r: Raw, h: number): Measured {
+export function measure(r: Raw, h: number): Measured {
   const p = r.positions;
   let top = 0.8 * h;
   for (let y = 0.86 * h; y > 0.7 * h; y -= 0.002 * h) {
@@ -162,14 +162,14 @@ function onArm(q: V, a: Arm, side: 0 | 1): { t: number; past: number; inward: nu
   return { t, round: Math.hypot(Math.max(0, inward), before), past: (rel[0] * half[0] + rel[1] * half[1]) / Math.hypot(...half), inward, length, elbow };
 }
 
-function neighbours(index: Uint32Array, count: number): number[][] {
+export function neighbours(index: Uint32Array, count: number): number[][] {
   const near: Set<number>[] = Array.from({ length: count }, () => new Set());
   for (let t = 0; t < index.length; t += 3) for (let k = 0; k < 3; k++) { near[index[t + k]].add(index[t + ((k + 1) % 3)]); near[index[t + ((k + 1) % 3)]].add(index[t + k]); }
   return near.map((s) => [...s]);
 }
 
 /** The part each corner belongs to. Two rounds of asking the neighbours take out single specks. */
-function partsOf(r: Raw, m: Measured, plan: Plan): Uint8Array {
+export function partsOf(r: Raw, m: Measured, plan: Plan): Uint8Array {
   const h = plan.height;
   const count = r.positions.length / 3;
   const rows = plan.parts.flatMap((row) => row.colours.map((c) => ({ ...row, id: BODY_PARTS.indexOf(row.part), c: rgb(parseInt(c.slice(1), 16)).map(Math.sqrt) })));

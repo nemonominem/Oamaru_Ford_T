@@ -124,10 +124,12 @@ export interface LevelCrossing {
   closed: boolean;
   /** The train is in the road or about two seconds from it: nobody drives on, not even with his nose over the rails. */
   trainHere: boolean;
+  /** How far the engine's nose is past the middle of the road, along +x or -x as it runs; null without a train here. */
+  trainPast: { alongX: 1 | -1; byM: number } | null;
 }
 
 const crossing = (id: LevelCrossing['id'], x: number, halfWidth: number): LevelCrossing => ({
-  id, x, z: MAIN_LINE_Z, halfWidth, s: MAIN_LINE.starts[4] + (70 - x), closed: false, trainHere: false,
+  id, x, z: MAIN_LINE_Z, halfWidth, s: MAIN_LINE.starts[4] + (70 - x), closed: false, trainHere: false, trainPast: null,
 });
 
 /** The two roads the main line crosses on the level: middle of the road, half carriageway, half width with footpaths. */
@@ -174,7 +176,10 @@ export function crossingHoldSpeed(
     if (room < -0.8) {
       const toRails = room + CROSSING_STOP_M - CROSSING_CLEAR_NOSE_M;
       const halts = toRails > 0 && (speed * speed) / 6 <= toRails;
-      if (halts || (c.trainHere && (c.z - z) * dirZ > CROSSING_CLEAR_NOSE_M)) return 0;
+      const toMiddle = (c.z - z) * dirZ;
+      // With the train already abreast of it there is no clearing the rails: one pushed right up against the wagons waits too.
+      const abreast = c.trainPast && c.trainPast.byM > (x - c.x) * c.trainPast.alongX;
+      if (halts || (c.trainHere && toMiddle > (abreast ? TRAIN_HALF_WIDTH : CROSSING_CLEAR_NOSE_M))) return 0;
       continue;
     }
     if (room > 40 || (speed * speed) / 6 > room + 1.2) continue;
@@ -348,6 +353,7 @@ export function createRailway(): Railway {
       const front = train ? (c.s - train.s) * train.dir - TRAIN_FRONT : Infinity;
       c.closed = front < CROSSING_CLOSE_M && front > -(TRAIN_FRONT + SHUNTER_REAR_REACH + CROSSING_CLEAR_M);
       c.trainHere = c.closed && front < 16;
+      c.trainPast = train && c.trainHere ? { alongX: train.dir > 0 ? -1 : 1, byM: -front } : null;
     }
   };
 

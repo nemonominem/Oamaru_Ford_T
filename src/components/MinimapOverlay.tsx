@@ -538,6 +538,8 @@ export const CircuitMapSvg: React.FC<
                   ? '#e6a945'
                   : rv.category === 'bicycle'
                     ? '#6eb6e6'
+                    : rv.category === 'motorcycle'
+                    ? '#c9d3c4'
                     : rv.category === 'animal'
                       ? '#7ad696'
                       : '#b94d44';
@@ -546,7 +548,7 @@ export const CircuitMapSvg: React.FC<
                   ? 3.8
                   : rv.category === 'car' || !rv.category
                     ? 3.4
-                    : rv.category === 'bicycle'
+                    : rv.category === 'bicycle' || rv.category === 'motorcycle'
                       ? 2.9
                       : 2.6;
               return (
