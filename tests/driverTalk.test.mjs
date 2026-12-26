@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { DT, MPH, flatSpots, slide } from '../tools/tyreGrip/slides.mjs';
 
 const { DRIVER_LINES, LONGEST_LINE } = await import('../src/sim/driverLines.ts');
-const { PASS_AGAIN_M, PASS_WITHIN_M, createPassWatch, drivingLine, passingLine } = await import('../src/sim/driverTalk.ts');
+const { PASS_AGAIN_M, PASS_WITHIN_M, TALK_PAUSE_SEC, createPassWatch, drivingLine, passingLine, talkEvent } = await import('../src/sim/driverTalk.ts');
 const { forgetLines } = await import('../src/sim/linePools.ts');
 const { WANDERING, hasWandered, wander } = await import('../src/sim/steeringManner.ts');
 const physics = await import('../src/sim/physics.ts');
@@ -112,4 +112,21 @@ test('U-078 no wander in the Race, in the lesson, standing still, or for anybody
     assert.ok(Math.abs(wander(WANDERING, t, 30, FREE)) <= WANDERING.reach);
   }
   assert.ok(Array.from({ length: 300 }, (_, i) => wander(WANDERING, i / 10, 8, FREE)).some((s) => hasWandered(WANDERING, s)), 'he never gets to explain');
+});
+
+test('U-078 a driver speaks of what happened first, then of a wander, then of nothing, and never without a pause', () => {
+  const now = (more) => talkEvent({ silentSec: 60, happened: null, wandered: false, rolling: true, ...more });
+  assert.equal(now({ happened: 'bump', wandered: true }), 'bump');
+  assert.equal(now({ wandered: true }), 'drift');
+  assert.equal(now({}), 'slow_cruise');
+  assert.equal(now({ rolling: false }), null);
+  assert.equal(now({ silentSec: TALK_PAUSE_SEC.event - 1, happened: 'bump', wandered: true }), null);
+  assert.equal(now({ silentSec: TALK_PAUSE_SEC.drift - 1, wandered: true }), null);
+});
+
+test('U-078 everybody who talks at the wheel is in the cast with lines, and only Archie wanders', async () => {
+  const { DRIVERS } = await import('../src/sim/roster.ts');
+  const talkers = DRIVERS.filter((row) => row.drives.talks);
+  assert.deepEqual(talkers.map((row) => row.drives.talks).sort(), Object.keys(DRIVER_LINES).sort());
+  assert.deepEqual(DRIVERS.filter((row) => row.drives.manner).map((row) => row.id), ['archie']);
 });

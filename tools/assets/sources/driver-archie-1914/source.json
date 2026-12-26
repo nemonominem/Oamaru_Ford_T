@@ -21,12 +21,13 @@
     "detail": "0.86:4:2.2",
     "face": "0.036:0.835:0.915",
     "hands": "8:2:2",
-    "freeSleeves": true
+    "freeSleeves": true,
+    "retouch": "retouch.json"
   },
   "source": {
     "file": "source.glb",
-    "bytes": 505052,
-    "sha256": "2df64946e169bfc976c50b3c7b1cf2c295899b7ec5306849a88cf209b5d5f105"
+    "bytes": 512164,
+    "sha256": "720e10db4388012dbf75c97721b0a34400aa3f95d82b6f90b08f79a6d04ffaa3"
   },
   "note": ""
 }

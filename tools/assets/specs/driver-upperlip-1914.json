@@ -21,7 +21,7 @@
   },
   "source": {
     "path": "tools/assets/sources/driver-upperlip-1914/source.glb",
-    "sha256": "5677007d3fab737aec3fa67586a980bbe9f34b850ac991c92543d1ca5deb041b"
+    "sha256": "ce978bace7b5b8a6d44faf26f75ee5a96eae7a8368b80885985c065a001f17d0"
   },
   "organic": {
     "kind": "human",
@@ -35,7 +35,7 @@
       "gripBarRadius": 0.0155,
       "inCarScale": 0.9,
       "gripLean": 25,
-      "armLength": 0.338,
+      "armLength": 0.31,
       "eyes": [
         0.91,
         0.05

@@ -162,7 +162,7 @@ export const COMPANY: readonly CompanyRow[] = [
     mapInitial: 'A',
     voiceRole: 'Archie',
     figure: { model: 'driver-archie-1914', heightM: 1.76 },
-    street: { x: -56, z: 9.8, yaw: Math.PI, label: 'Harbour Street, outside the Criterion', approach: { x: -50, z: 4.4, yaw: -Math.PI / 2 } },
+    street: { x: -42, z: 9.8, yaw: Math.PI, label: 'Harbour Street, outside the Criterion', approach: { x: -36, z: 4.4, yaw: -Math.PI / 2 } },
     drives: { id: 'archie', portrait: 'portraits/archie.jpg', playable: true, talks: 'archie', manner: WANDERING },
     greeting: [
       'A motor! And not one question about my breath. You are a gentleman, whoever you are.',

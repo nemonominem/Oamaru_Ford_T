@@ -21,7 +21,7 @@
   },
   "source": {
     "path": "tools/assets/sources/driver-archie-1914/source.glb",
-    "sha256": "2df64946e169bfc976c50b3c7b1cf2c295899b7ec5306849a88cf209b5d5f105"
+    "sha256": "720e10db4388012dbf75c97721b0a34400aa3f95d82b6f90b08f79a6d04ffaa3"
   },
   "organic": {
     "kind": "human",
@@ -34,7 +34,7 @@
       "gripBarRadius": 0.0155,
       "inCarScale": 0.9,
       "gripLean": 25,
-      "armLength": 0.335,
+      "armLength": 0.31,
       "eyes": [
         0.903,
         0.05
@@ -74,7 +74,8 @@
       "hem": 0.441,
       "room": 0.255,
       "suit": true
-    }
+    },
+    "armsOut": 4
   },
   "texture": true,
   "vertexColors": true,

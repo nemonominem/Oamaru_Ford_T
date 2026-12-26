@@ -1,0 +1,33 @@
+{
+  "finish": [
+    {
+      "name": "tweed as light as in the accepted picture",
+      "where": {
+        "z": [
+          0.06,
+          0.86
+        ],
+        "fade": 0.01
+      },
+      "match": {
+        "L": [
+          8,
+          45
+        ],
+        "chroma": [
+          3,
+          24
+        ]
+      },
+      "soft": {
+        "L": 6,
+        "chroma": 4
+      },
+      "add": {
+        "L": 6,
+        "a": 0.5,
+        "b": 1.5
+      }
+    }
+  ]
+}
