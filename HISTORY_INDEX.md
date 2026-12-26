@@ -16,8 +16,6 @@ Ideas that rest on a finding and are not built.
 | A-043 | H-096, H-098 | An open motor lorry with benches on a picnic outing; talk of motor against horse drag at the same price; bus and lorry fares in passengers' lines |
 | A-044 | H-097 | A Ford delivery van as another vehicle or in the traffic. Never a Ford TT truck |
 | A-046 | H-100, H-101 | Piper Angus's dress when he is rebuilt (cap, dark doublet, McLean of Duart kilt, white sporran, spats); the long plaid as a loose piece of cloth. The whole band, with its drum major, marching on a Saturday night (H-026); talk of the third place at Auckland in January 1914 in people's lines. The tartan of 1914 is not settled: do not name it in the game |
-| A-049 | H-105, H-106, H-010 | A driver under a prohibition order: his guilty explanations, Constable Finch's interest in him, talk of the train and of Kurow, where a hotel still sold drink. He is invented: never name Greer or Collett in the game. No sale and no drinking place on screen in Oamaru |
-| A-050 | H-107 | Miss Upperlip, a strict Presbyterian with the white ribbon bow over the heart. The badge may be shown; a meeting or a hall of the Oamaru union in 1914 is not sourced, so do not name one. Also for the temperance hall of C-106 |
 
 ## 1. Town plan and streets
 
@@ -175,7 +173,7 @@ Ideas that rest on a finding and are not built.
 
 | Topic | ID | Finding | Status | In the game |
 |---|---|---|---|---|
-| Licensing | H-010 | Oamaru was a no-licence (dry) district in 1914 | verified | A-021 Adopt, A-026 Adopt, A-049 Available |
-| Licensing | H-105 | Prohibition orders against single persons, and Oamaru in January 1914 | verified for the practice and for the Kurow case; unverified who the prohibited person was | A-049 Available |
-| Licensing | H-106 | Drunkenness and prohibition orders in Oamaru under no-licence, 1906 to 1913 | verified that the figures were printed; the 1914 figures come from an article against no-licence, so partisan | A-049 Available |
-| Temperance | H-107 | The Women's Christian Temperance Union in Oamaru and its white ribbon | verified for the founding (secondary source); unverified for the branch in 1914, its meeting place and the churches of its members | A-050 Available |
+| Licensing | H-010 | Oamaru was a no-licence (dry) district in 1914 | verified | A-021 Adopt, A-026 Adopt, A-049 Adopt |
+| Licensing | H-105 | Prohibition orders against single persons, and Oamaru in January 1914 | verified for the practice and for the Kurow case; unverified who the prohibited person was | A-049 Adopt |
+| Licensing | H-106 | Drunkenness and prohibition orders in Oamaru under no-licence, 1906 to 1913 | verified that the figures were printed; the 1914 figures come from an article against no-licence, so partisan | A-049 Adopt |
+| Temperance | H-107 | The Women's Christian Temperance Union in Oamaru and its white ribbon | verified for the founding (secondary source); unverified for the branch in 1914, its meeting place and the churches of its members | A-050 Adopt |

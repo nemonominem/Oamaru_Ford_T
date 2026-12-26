@@ -15,6 +15,8 @@ export type ModelId =
   | 'driver-arthur-1914'
   | 'driver-gilles-1914'
   | 'passenger-amanda-1914'
+  | 'driver-archie-1914'
+  | 'driver-upperlip-1914'
   | 'passenger-captain-1914'
   | 'passenger-lady-1914'
   | 'passenger-schoolboy-1914'
@@ -41,6 +43,8 @@ const MODEL_FILES: Record<ModelId, string> = {
   'driver-arthur-1914': 'models/driver-arthur-1914.glb',
   // Drivers and company of the roster (roster.ts): organic route with a baked picture (driverRig.ts, company.ts).
   'driver-gilles-1914': 'models/driver-gilles-1914.glb',
+  'driver-archie-1914': 'models/driver-archie-1914.glb',
+  'driver-upperlip-1914': 'models/driver-upperlip-1914.glb',
   'passenger-amanda-1914': 'models/passenger-amanda-1914.glb',
   // Organic route pilot (P-12): generated base mesh, rigged by tools/assets/builders/organic.py; src/sim/skinnedFigure.ts.
   'passenger-captain-1914': 'models/passenger-captain-1914.glb',
