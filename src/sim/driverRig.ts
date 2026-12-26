@@ -105,6 +105,12 @@ export const GLANCE_DOWN = { share: 0.35, fullAt: 0.45 };
 /** How far the fingers open, of the whole way, at the top of a re-grip. */
 const REGRIP_OPENS = 0.6;
 
+/**
+ * A man who reaches far brings his shoulder along: past the share `from` of his arm's length the shoulder goes the rest of the way towards
+ * the hand, `most` metres of his own height at the most. So arms of their true length hold the wheel at full lock with the elbow bent.
+ */
+export const SHOULDER_REACH = { from: 0.94, most: 0.07 };
+
 const HEAD_BONES = ['head', 'neck'];
 /**
  * How a turn of the head is shared out, and the furthest it goes: about 50 degrees. All of it on neck and head swung the chin out over
@@ -149,6 +155,8 @@ interface ChainRest {
 }
 
 interface HandRest extends ChainRest {
+  /** Where the shoulder sits on the chest at rest. */
+  shoulder0: THREE.Vector3;
   grip: THREE.Bone;
   gripOffset0: THREE.Vector3; // rest (grip head - wrist) in figure space
   d0: THREE.Vector3;
@@ -371,7 +379,7 @@ export function attachSkinnedDriver(
     // The hands from code (figure.py) hang straight down, palms to the thighs, thumbs forward.
     const frame = own[`handFrame${side}`] ?? [0, -1, 0, -x, 0, 0, 0, 0, 1];
     const [d0, n0, g0] = [0, 3, 6].map((at) => new THREE.Vector3().fromArray(frame, at));
-    return { ...c, grip, gripOffset0: restP(grip).sub(restP(c.end)), d0, n0, g0, own: ownArm(side) };
+    return { ...c, shoulder0: c.upper.position.clone(), grip, gripOffset0: restP(grip).sub(restP(c.end)), d0, n0, g0, own: ownArm(side) };
   };
   const hands: Record<Side, HandRest> = { L: hand('L'), R: hand('R') };
   const legs: Record<Side, ChainRest> = {
@@ -423,6 +431,20 @@ export function attachSkinnedDriver(
     b.getWorldQuaternion(_q2).premultiply(figQuatInv);
     _q2.premultiply(_q1.setFromAxisAngle(axisFig, angle));
     setFigQuat(b, _q2.clone());
+  };
+
+  /** Brings the shoulder of an arm along towards a hand far away (SHOULDER_REACH); near by it lies where the body has it. */
+  const shoulderAlong = (hr: HandRest, wrist: THREE.Vector3) => {
+    hr.upper.position.copy(hr.shoulder0);
+    hr.upper.updateWorldMatrix(true, false);
+    const S = figPos(hr.upper, new THREE.Vector3());
+    const way = wrist.clone().sub(S);
+    const beyond = way.length() - SHOULDER_REACH.from * (hr.lenUpper + hr.lenLower);
+    if (beyond > 0) {
+      S.addScaledVector(way.normalize(), Math.min(beyond, SHOULDER_REACH.most)).applyMatrix4(figWorld);
+      hr.upper.position.copy(hr.upper.parent!.worldToLocal(S));
+    }
+    hr.upper.updateMatrixWorld(true);
   };
 
   /** Elbow (or knee) position for a two-bone chain reaching `target`, bent towards `pole` (figure space). */
@@ -539,6 +561,7 @@ export function attachSkinnedDriver(
     d.addScaledVector(g, -d.dot(g)).normalize();
     const R = frameDelta(hr.g0, hr.d0, g, d, new THREE.Quaternion());
     const W = P.clone().sub(hr.gripOffset0.clone().applyQuaternion(R));
+    if (hr.own) shoulderAlong(hr, W);
     if (side === 'R') {
       // Door side: if the preferred elbow (out and down) would put the sleeve into the body side panel, swivel the
       // elbow about the shoulder-wrist line by the smallest angle, either way, that clears it: over the top edge or
