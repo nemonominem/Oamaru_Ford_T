@@ -562,7 +562,8 @@ def build(spec: dict):
     if marks:
         d = o["driver"]
         hands = {s: organic_arms.turned(marks[s], Vector(A[f"shoulder_{s}"]), lowered[s]) for s in ("L", "R")}
-        grip = organic_arms.close_hands(arm, obj, hands, d["gripBarRadius"] / d["inCarScale"], math.radians(d["gripLean"]), d.get("tipShare", 0.0), d.get("tipFlesh"))
+        grip = organic_arms.close_hands(arm, obj, hands, d["gripBarRadius"] / d["inCarScale"], math.radians(d["gripLean"]), d.get("tipShare", 0.0),
+                                         d.get("tipFlesh"), d.get("gripShift", 0.0))
         # Read by src/sim/driverRig.ts: this head has its true size, and its eyes are part of the picture.
         head = Vector(J["head"])
         arm["headScale"] = 1.0
@@ -577,7 +578,7 @@ def build(spec: dict):
             holding = {name: turn for name, turn in grip.items() if name.endswith("_R")}
 
     add_clips(arm, sy, stride=o.get("stride", 1.0), passenger=bool(o.get("passenger", False)),
-              gestures=tuple(o.get("gestures", ())), lap=o.get("lapArms"), hat=o.get("hatHand"), arms_out=o.get("armsOut", 0.0), stride_m=o.get("strideM"),
+              gestures=tuple(o.get("gestures", ())), lap=o.get("lapArms"), wait=o.get("waitHands"), hat=o.get("hatHand"), arms_out=o.get("armsOut", 0.0), stride_m=o.get("strideM"),
               glass=glass, holding=holding)
     if o.get("shadeByArea"):
         _shade_by_area(obj)

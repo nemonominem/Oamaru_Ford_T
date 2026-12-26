@@ -9,9 +9,10 @@
 //
 //   KEEP       how many bits of each number are kept, by what it is. A tenth of a millimetre on a 2 m figure.
 //   order      vertices and triangles are put in the order that packs best. Which corners make a triangle does not change.
-//   clips      not rounded: they are small, and a hand on a wheel is posed from them.
+//   clips      not rounded: they are small, and a hand on a wheel is posed from them. The exporter writes place, turn and size of every bone into
+//              every clip; what stays at its rest value in all clips of a file is left out (dropStill), because a bone rests there anyway.
 //
-// A packed file is left as it is, so the step can be repeated.
+// A packed file only goes through dropStill, and one that has been through it is left as it is, so the step can be repeated.
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -77,13 +78,65 @@ function bytesOf(gltf, bin, i) {
   return out;
 }
 
+const REST = { translation: [0, 0, 0], rotation: [0, 0, 0, 1], scale: [1, 1, 1] };
+const STILL = 1e-6;
+
+/** Takes out of the clips what never leaves its rest value in any of them, with the numbers that only these used. `valuesOf(i)`: accessor i as floats. */
+export function dropStill(gltf, valuesOf) {
+  const clips = gltf.animations ?? [];
+  const what = ({ target }) => `${target.node} ${target.path}`;
+  const moved = new Set();
+  for (const { channels, samplers } of clips) for (const c of channels) {
+    const rest = gltf.nodes[c.target.node][c.target.path] ?? REST[c.target.path];
+    if (moved.has(what(c))) continue;
+    if (!rest || samplers[c.sampler].interpolation === 'CUBICSPLINE' || valuesOf(samplers[c.sampler].output).some((v, k) => Math.abs(v - rest[k % rest.length]) > STILL)) moved.add(what(c));
+  }
+  let dropped = 0;
+  for (const clip of clips) {
+    const kept = clip.channels.filter((c) => moved.has(what(c)));
+    if (!kept.length) kept.push(clip.channels[0]); // a clip in which nothing moves still has its length
+    dropped += clip.channels.length - kept.length;
+    clip.samplers = kept.map((c) => clip.samplers[c.sampler]);
+    clip.channels = kept.map((c, sampler) => ({ ...c, sampler }));
+  }
+  if (!dropped) return 0;
+  const holders = [
+    ...gltf.meshes.flatMap((m) => m.primitives.flatMap((p) => [[p, 'indices'], ...[p.attributes, ...(p.targets ?? [])].flatMap((set) => Object.keys(set).map((k) => [set, k]))])),
+    ...(gltf.skins ?? []).map((skin) => [skin, 'inverseBindMatrices']),
+    ...clips.flatMap(({ samplers }) => samplers.flatMap((one) => [[one, 'input'], [one, 'output']])),
+  ].filter(([o, k]) => o[k] !== undefined);
+  const used = [...new Set(holders.map(([o, k]) => o[k]))].sort((a, b) => a - b);
+  const place = new Map(used.map((i, n) => [i, n]));
+  for (const [o, k] of holders) o[k] = place.get(o[k]);
+  gltf.accessors = used.map((i) => gltf.accessors[i]);
+  return dropped;
+}
+
+/** The accessors of a packed file as floats, each piece decoded once. */
+async function packedValues(gltf, bin) {
+  const { MeshoptDecoder: D } = await import('meshoptimizer');
+  await D.ready;
+  const pieces = new Map();
+  return (i) => {
+    const a = gltf.accessors[i];
+    if (!pieces.has(a.bufferView)) {
+      const { byteOffset = 0, byteLength, count, byteStride, mode, filter } = gltf.bufferViews[a.bufferView].extensions[EXT];
+      const out = new Uint8Array(count * byteStride);
+      D.decodeGltfBuffer(out, count, byteStride, new Uint8Array(bin.subarray(byteOffset, byteOffset + byteLength)), mode, filter);
+      pieces.set(a.bufferView, out);
+    }
+    return new Float32Array(pieces.get(a.bufferView).buffer, a.byteOffset ?? 0, a.count * PARTS[a.type]);
+  };
+}
+
 const floats = (b) => new Float32Array(b.buffer, b.byteOffset, b.byteLength / 4);
 
 export async function packGlb(bytes) {
   const { MeshoptEncoder: M } = await import('meshoptimizer');
   await M.ready;
   const { gltf, bin } = readGlb(bytes);
-  if (gltf.extensionsRequired?.includes(EXT)) return bytes;
+  if (gltf.extensionsRequired?.includes(EXT)) return dropStill(gltf, await packedValues(gltf, bin)) ? writeGlb(gltf, bin) : bytes;
+  dropStill(gltf, (i) => floats(bytesOf(gltf, bin, i)));
 
   const views = [];
   const chunks = [];

@@ -54,7 +54,7 @@ const atTheWheel = async (id) => {
   return { 'at the wheel': turned(0), 'wheel hard left': turned(LOCK), 'wheel hard right': turned(-LOCK) };
 };
 
-const attach = async (id, clip, placement, shape) => {
+const attach = async (id, clip, placement, shape, make) => {
   const THREE = await import('three');
   const { attachSkinnedFigure } = await import('../../../src/sim/skinnedFigure.ts');
   const { settleShape } = await import('../../../src/sim/seatedShape.ts');
@@ -62,6 +62,7 @@ const attach = async (id, clip, placement, shape) => {
   const headPivot = new THREE.Object3D();
   group.add(headPivot);
   const model = await loadGlb(`public/models/${id}.glb`);
+  if (make) model.animations.push(make(model));
   const figure = attachSkinnedFigure({ group, headPivot }, model, clip, placement ?? { offset: new THREE.Vector3(), scale: 1, layer: ['head'] });
   if (shape) settleShape(figure.root, shape === 'seated');
   return { figure, group, headPivot, model };
@@ -99,8 +100,8 @@ const seated = (seatId, clips = ['sitLap'], vehicle = 'model-t') => async (id) =
 };
 
 /** A clip at `phases` moments of its round. */
-const clip = (name, phases = 1) => async (id) => {
-  const { figure, group, model } = await attach(id, name, undefined, 'standing');
+const clip = (name, phases = 1, make) => async (id) => {
+  const { figure, group, model } = await attach(id, name, undefined, 'standing', make);
   const length = model.animations.find((a) => a.name === name).duration;
   const out = {};
   let now = 0;
@@ -116,12 +117,20 @@ const clip = (name, phases = 1) => async (id) => {
   return out;
 };
 
+/** A gallop made by the game on the model's own skeleton (src/sim/quadrupedGallop.ts), at eight moments of the stride. */
+const gallop = (row) => async (id) => {
+  const { GALLOPS, makeGallop } = await import('../../../src/sim/quadrupedGallop.ts');
+  return clip('gallop', 8, (model) => makeGallop(model.scene, GALLOPS[row]).clip)(id);
+};
+
 const DOG = { kind: 'animal', poses: [clip('idle'), clip('walk', 8), clip('sitUp')] };
 
 /** Which figures are checked, and in which poses the game shows them. */
 export const FIGURES = {
   'driver-gilles-1914': { kind: 'person', poses: [atTheWheel, seated('front'), seated('rear'), seated('rearRight'), seated('left1', ['sitLap'], 'searle-bus'), clip('idle'), clip('walk', 8)] },
   'passenger-amanda-1914': { kind: 'person', poses: [atTheWheel, seated('front'), seated('rear'), seated('rearRight'), seated('left1', ['sitLap'], 'searle-bus'), clip('idle'), clip('walk', 8)] },
+  'driver-archie-1914': { kind: 'person', poses: [atTheWheel, seated('front'), seated('rear'), seated('rearRight'), seated('left1', ['sitLap'], 'searle-bus'), clip('idle'), clip('walk', 8), clip('waitSway', 8)] },
+  'driver-upperlip-1914': { kind: 'person', poses: [atTheWheel, seated('front'), seated('rear'), seated('rearRight'), seated('left1', ['sitLap'], 'searle-bus'), clip('idle'), clip('walk', 8), clip('waitFolded', 2)] },
   'driver-arthur-1914': { kind: 'person', poses: [atTheWheel, seated('front', ['sitLap', 'sitPoint']), seated('left1', ['sitLap', 'sitPoint'], 'searle-bus'), clip('idle'), clip('walk', 8), clip('wave', 4)] },
   'passenger-lady-1914': { kind: 'person', poses: [seated('front', ['sitLap', 'sitHoldHat']), seated('rear', ['sitLap', 'sitHoldHat']), seated('left1', ['sitLap', 'sitHoldHat'], 'searle-bus'), clip('idle')] },
   'passenger-schoolboy-1914': { kind: 'person', poses: [seated('front', ['sitLap', 'sitCheer']), seated('rear', ['sitLap', 'sitCheer']), seated('left1', ['sitLap', 'sitCheer'], 'searle-bus'), clip('idle')] },
@@ -129,6 +138,8 @@ export const FIGURES = {
   'street-piper-1914': { kind: 'person', poses: [clip('idle', 4), clip('walk', 8), clip('run', 8), clip('down')] },
   'dog-bibi': DOG,
   'dog-teddy': DOG,
+  'cat-tabby': { kind: 'animal', poses: [clip('idle'), clip('walk', 8), gallop('cat'), clip('sitUp')] },
+  'dog-farm': DOG,
   'dog-lili': DOG,
   'dog-satchi': DOG,
   'dog-chloe': DOG,

@@ -21,6 +21,7 @@ lies in the middle of that bar. The hand's own axes go out as the armature's ext
 
 from __future__ import annotations
 
+import heapq
 import json
 import math
 import random
@@ -74,7 +75,8 @@ def landmarks(spec: dict) -> dict:
     for side in ("L", "R"):
         m = data[side]
         out[side] = {"wrist": Vector(m["wrist"]), **{k: Vector(m[k]) for k in "dgn"},
-                     "fingers": {f: [Vector(p) for p in chain] for f, chain in m.get("fingers", {}).items()}}  # closed fists have none
+                     "fingers": {f: [Vector(p) for p in chain] for f, chain in m.get("fingers", {}).items()},  # closed fists have none
+                     "ease": spec["organic"].get("driver", {}).get("sleeveEase")}
     return out
 
 
@@ -175,12 +177,13 @@ def _segment_axis_distance(a: Vector, b: Vector, centre: Vector, axis: Vector, s
     return min(_axis_distance(a.lerp(b, i / steps), centre, axis) for i in range(steps + 1))
 
 
-def solve_grip(hand: dict, palm: float, bar: float, lean: float, tip_share: float = 0.0, tip_flesh: dict | None = None) -> dict:
+def solve_grip(hand: dict, palm: float, bar: float, lean: float, tip_share: float = 0.0, tip_flesh: dict | None = None,
+               shift: float = 0.0) -> dict:
     """hand: its joints and axes; palm: how deep the palm's skin lies under the knuckle joints; bar: the bar's radius;
     lean: how much further than the row of knuckles the thumb's end of the bar leans towards the fingertips, radians, as a
     stick does in a relaxed fist; tip_share: the most a finger's last joint bends for each degree of its middle joint, 0 = no
     such rule (Gilles's accepted hands); tip_flesh: how much thicker the ends of a figure's fingers are than FINGER_RADIUS, metres by finger
-    (the middle piece takes a third of it).
+    (the middle piece takes a third of it); shift: how far the hold lies from the middle of the hand towards the index finger, metres.
     Returns {"centre", "axis", "turns": {bone: [(axis, angle), ...]}, "gap": {finger: metres from skin to bar}}."""
     d, n = hand["d"], hand["n"]
     fingers = hand["fingers"]
@@ -275,7 +278,7 @@ def solve_grip(hand: dict, palm: float, bar: float, lean: float, tip_share: floa
     gaps["thumb"] = _segment_axis_distance(laid["thumb"][2], laid["thumb"][3], centre, axis) - bar - r
     # The hold is the middle of what lies on the bar, so that both edges of the hand keep the same distance from the spokes.
     ends = [(p - centre).dot(axis) for chain in laid.values() for p in chain[2:]]
-    centre = centre + axis * ((min(ends) + max(ends)) / 2 - 0.002)  # the little finger is the closer one
+    centre = centre + axis * ((min(ends) + max(ends)) / 2 - 0.002 + shift)  # the little finger is the closer one
     return {"centre": centre, "axis": axis, "turns": turns, "gap": gaps, "laid": laid}
 
 
@@ -336,6 +339,25 @@ def place_joints(obj, shoulder: Vector, hand: dict, elbow_share: float = ELBOW_S
     return sh, elbow
 
 
+def _let_go(verts, near, sleeve: list[float], coat: list[int], ease: float) -> None:
+    """Where the sleeves were parted from the coat (organic_sleeves.py), the coat's lip lies as near to the arm as the sleeve does.
+    From the coat, which stays, the share of the sleeve grows along the surface by 1 over `ease` metres at most. In place."""
+    away = {i: 0.0 for i in coat}
+    queue = [(0.0, i) for i in coat]
+    heapq.heapify(queue)
+    while queue:
+        d, i = heapq.heappop(queue)
+        if d > away[i]:
+            continue
+        for j in near[i]:
+            far = d + (verts[i] - verts[j]).length
+            if far < min(ease, away.get(j, ease)):
+                away[j] = far
+                heapq.heappush(queue, (far, j))
+    for i, d in away.items():
+        sleeve[i] = min(sleeve[i], d / ease)
+
+
 def _find_arm(obj, shoulder: Vector, elbow: Vector, hand: dict, h: float, sleeve_radius: float, sleeve_from: float):
     """Every vertex, how far along the arm it lies, how far it belongs to the sleeve between coat (0) and arm (1), and which
     vertices are the arm below `sleeve_from`: those joined to the hand. Nothing further than `sleeve_radius` (share of the height) from the arm's
@@ -361,6 +383,8 @@ def _find_arm(obj, shoulder: Vector, elbow: Vector, hand: dict, h: float, sleeve
               if t < sleeve_from + 1e-4 else 0.0 for t, r in zip(along, radius)]
     if sleeve_from > SHOULDER:
         _fade_under_arm(verts, near, along, radius, sleeve, arm, shoulder, d, h, sleeve_radius, sleeve_from)
+    if hand.get("ease"):
+        _let_go(verts, near, sleeve, [i for i, t in enumerate(along) if t > sleeve_from and i not in arm], hand["ease"])
     return verts, along, sleeve, arm
 
 
@@ -474,12 +498,13 @@ def palm_depth(obj, hand: dict) -> float:
     return sorted(deep)[1]
 
 
-def close_hands(arm, obj, hands: dict, bar: float, lean: float, tip_share: float = 0.0, tip_flesh: dict | None = None) -> dict:
+def close_hands(arm, obj, hands: dict, bar: float, lean: float, tip_share: float = 0.0, tip_flesh: dict | None = None,
+                shift: float = 0.0) -> dict:
     """In the rest pose: works out the closed hand, puts the grip bones in the bar, returns the pose of the clip "grip"
     and prints how the fingers lie. hands: joints and axes in the rest pose."""
     import bpy
     pose, frames = {}, {}
-    found = {side: solve_grip(hand, palm_depth(obj, hand), bar, lean, tip_share, tip_flesh) for side, hand in hands.items()}
+    found = {side: solve_grip(hand, palm_depth(obj, hand), bar, lean, tip_share, tip_flesh, shift) for side, hand in hands.items()}
     bpy.context.view_layer.objects.active = arm
     bpy.ops.object.mode_set(mode="EDIT")
     for side, grip in found.items():

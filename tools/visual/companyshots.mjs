@@ -38,7 +38,7 @@ const put = (car, more = {}) =>
     },
     { car, more }
   );
-const EVERYBODY = ['gilles', 'amanda', 'bibi', 'teddy', 'lili', 'satchi', 'chloe'];
+const EVERYBODY = ['gilles', 'amanda', 'archie', 'upperlip', 'bibi', 'teddy', 'lili', 'satchi', 'chloe'];
 const report = async (step) => {
   const t = await page.evaluate(() => window.__oamaruQa.snapshot());
   const street = t.companyInStreet.map((c) => c.id);

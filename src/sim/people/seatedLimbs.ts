@@ -71,6 +71,24 @@ export function putFoot(out: Pose, j: Joints, side: 0 | 1, foot: Frame, ankle: V
   out[o + 4] = Math.atan2(f2[0], Math.hypot(f2[1], f2[2]));
 }
 
+/**
+ * Bends a leg so that the ball of the foot lies at `ball`. The ankle can't take the roll of a leg that hangs out over a saddle, so the foot
+ * ends up turned a little otherwise than asked; the ankle is moved until the ball is right all the same.
+ */
+export function putBall(out: Pose, j: Joints, side: 0 | 1, foot: Frame, ball: V3, knee: V3): void {
+  const o = POSE.leg[side];
+  const hip = plus([(side === 0 ? -1 : 1) * j.hipX, 0, 0], hipsOf(out, j));
+  const sole: V3 = [0, -j.ankleY, j.ball];
+  let ankle = plus(ball, outOf(foot, sole), -1);
+  for (let i = 0; i < 4; i++) {
+    putFoot(out, j, side, foot, ankle, knee);
+    const r = reach(plus(ankle, hip, -1), j.thigh, j.shin, knee, -1);
+    const shin = within(r.upper, turned(r.bend, 0, 0));
+    const got = plus(ankle, outOf(within(shin, turned(out[o + 3], out[o + 4], 0)), sole));
+    ankle = plus(ankle, plus(ball, got, -1));
+  }
+}
+
 /** Bends an arm so that the fist's middle, `fistM` past the wrist, lies at `fist`; `elbow` is the way the elbow points. Returns where it got to. */
 export function putHand(out: Pose, j: Joints, side: 0 | 1, chest: Chest, fist: V3, elbow: V3, fistM: number): V3 {
   const shoulder = chest.shoulders[side];

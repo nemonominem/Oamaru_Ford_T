@@ -1,0 +1,2 @@
+2026-12-26 The fixed parts of the town's buildings are joined before drawing
+`joinStillParts()` in the new `src/sim/render/joinStill.ts`, called by `oamaruWorld.ts` once the colliders are read; `carIntrusionAudit.ts` still sees each part. A part that moves carries `userData.moves` (the post office clock). Held by `tests/joinStill.test.mjs`, `tests/sim.test.mjs` and the new view `harbour-w-1400` of `tools/visual/refshots.mjs`. Left: roads, motor cars and the player's car (C-146).

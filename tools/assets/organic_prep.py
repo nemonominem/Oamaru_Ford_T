@@ -20,6 +20,7 @@ Options for a figure seen close up:
   --hands K:S:A    the same for the hands, and triangles by A for the sleeves; also measures the joints of the fingers on the
                    raw mesh (tools/assets/organic_hands.py) and writes them beside the source as hands.json.
   --fists K:S:A    instead of --hands, for a figure made with closed fists, which hold something round and never open.
+  --free-sleeves   part sleeves and coat where the generator joined them, down from the armpit (tools/assets/organic_sleeves.py).
   --patch X:Z0:Z1:K:S   one chart, seen from ahead, for the front of the trunk (half its width, two heights): buttons, a sporran; triangles
                    favoured by K and texture size by S.
   --band Z0:Z1:K   favour triangles by K between two heights, all round: a thin edge, such as a shirt collar in a coat collar.
@@ -47,6 +48,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import organic_hands
 import organic_retouch
+import organic_sleeves
 REPO = HERE.parent.parent
 
 FORWARD_TO_ROT = {  # rotation about Blender Z that brings the given facing axis to -Y
@@ -270,12 +272,13 @@ def folded_faces(mesh, chart, skip, grid: int = 1024, few: int = 3) -> set[int]:
     return out
 
 
-def bake_texture(high, low, img, size: int, enlarge=(), finish=None, quality: int = 85, ahead=()):
+def bake_texture(high, low, img, size: int, enlarge=(), finish=None, quality: int = 85, ahead=(), reach=(0.008, 0.02)):
     """Unwrap `low` and bake the image of `high` onto it (Cycles, emission only). Returns the JPEG image.
     `enlarge` = [(inside(co) -> bool, origin, scale), ...]: the unwrap sees those parts enlarged, so a face or a hand gets that
     much more texture. With one of the tests of `ahead` for `inside`, that whole chart is enlarged and nothing of its edge is left behind.
     `ahead`: tests of a polygon, one for each part that gets one chart, seen from straight ahead: the front of the face, because a seam down
     the nose shows as a thin line in the game, where a picture is read at a coarser size, or a coat's row of buttons.
+    `reach`: how far outside the low mesh the search for the high one starts, and how far it goes, x height.
     `finish(low, image)` may paint on the baked image before it is compressed."""
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
@@ -334,8 +337,8 @@ def bake_texture(high, low, img, size: int, enlarge=(), finish=None, quality: in
     low.data.materials.append(mat)
     high.select_set(True)
     height = max(v.co.z for v in low.data.vertices) - min(v.co.z for v in low.data.vertices)
-    bpy.ops.object.bake(type="EMIT", use_selected_to_active=True, cage_extrusion=0.008 * height,
-                        max_ray_distance=0.02 * height, margin=16)
+    bpy.ops.object.bake(type="EMIT", use_selected_to_active=True, cage_extrusion=reach[0] * height,
+                        max_ray_distance=reach[1] * height, margin=16)
     if finish:
         finish(low, baked)
     out = Path(tempfile.mkdtemp()) / "baseColour.jpg"
@@ -368,6 +371,7 @@ def main():
     ap.add_argument("--band", default="", help="Z0:Z1:K = favour the triangles between two heights by K")
     ap.add_argument("--fists", default="", help="K:S:A = as --hands, for closed hands")
     ap.add_argument("--hands", default="", help="K:S:A = favour the hands' triangles by K and texture by S, the sleeves' triangles by A")
+    ap.add_argument("--free-sleeves", action="store_true", help="part the sleeves from the coat they touch (organic_sleeves.py); needs --hands")
     a = ap.parse_args()
 
     raw = Path(a.raw)
@@ -464,6 +468,8 @@ def main():
     bpy.ops.object.modifier_apply(modifier=mod.name)
 
     obj.vertex_groups.clear()
+    if a.free_sleeves:
+        organic_sleeves.free_sleeves(obj, hands)
 
     if a.face:
         half, chin, brow = (float(t) for t in a.face.split(":"))
@@ -501,7 +507,7 @@ def main():
         "prep": {"forward": a.forward, "triangles": sum(len(p.vertices) - 2 for p in obj.data.polygons),
                  "blender": bpy.app.version_string,
                  **({"texture": a.texture} if a.texture else {}), **({"detail": a.detail} if a.detail else {}), **({"face": a.face} if a.face else {}), **({"hands": a.hands} if a.hands else {}), **({"fists": a.fists} if a.fists else {}),
-                 **({"patch": a.patch} if a.patch else {}), **({"band": a.band} if a.band else {}),
+                 **({"patch": a.patch} if a.patch else {}), **({"band": a.band} if a.band else {}), **({"freeSleeves": True} if a.free_sleeves else {}),
                  **({"retouch": "retouch.json"} if table else {})},
         "source": {"file": "source.glb", "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()},
         "note": a.note,

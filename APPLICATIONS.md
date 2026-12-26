@@ -103,15 +103,15 @@ No applications yet.
 | A-001 | H-021, H-022, H-023 | Licence (approved by Gilles, 6 Dec 2026; HISTORY.md L-001) | The Race is the "Oamaru Motor Carnival": council-permitted closed streets, closure notices on posts, constables at the barricades, bunting; the comic entrants (horse, sheep, dog, goose, cat) are part of the carnival joke | C-054 |
 | A-002 | H-021, H-023 | Adopt | An authentic event: a timed hill climb, one car at a time, stopwatch timekeepers and flags (Cape Wanbrow road) | C-056 |
 | A-004 | H-022 | Adopt | Free drive: town by-law feel; the constable warns of "furious driving" and cornering speed | existing (keep) |
-| A-051 | H-108 | Available | A ridden horse in the Race: a farmer up on Barnaby, with bridle, saddle and, under it, a black cloth with a white number. Without a rider he wears nothing: the blank cloth is gone | C-172 |
+| A-051 | H-108 | Adapt (Gilles said yes, 26 Dec 2026) | A ridden horse in the Race: a farmer up on Barnaby, with bridle, saddle and, under it, a black cloth with a white number, as at Gisborne in 1911. That Oamaru had such cloths is not known, and the number, 7, is invented | C-172 |
 
 ## 11. Licensing and humour (dry town)
 
 | ID | Findings | Decision | Application | Issues |
 |---|---|---|---|---|
 | A-021 | H-010, H-011 | Adopt | Dry town: no licensed bars; sly grog and drinkers taking the train out of town as humour; the North Otago Brewery dray hauls out of town, never to local hotels (domains 6 and 11) | C-006 (verified) |
-| A-049 | H-105, H-106, H-010 | Available | A driver under a prohibition order: his guilty explanations, Constable Finch's interest in him, talk of the train and of Kurow, where a hotel still sold drink. He is invented: never name Greer or Collett in the game. No sale and no drinking place on screen in Oamaru | U-078 |
-| A-050 | H-107 | Available | Miss Upperlip, a strict Presbyterian with the white ribbon bow over the heart. The badge may be shown; a meeting or a hall of the Oamaru union in 1914 is not sourced, so do not name one. Also for the temperance hall of C-106 | U-078, C-106 |
+| A-049 | H-105, H-106, H-010 | Adopt | A driver under a prohibition order: his guilty explanations, Constable Finch's interest in him, talk of the train and of Kurow, where a hotel still sold drink. He is invented: never name Greer or Collett in the game. No sale and no drinking place on screen in Oamaru | U-078 |
+| A-050 | H-107 | Adopt | Miss Upperlip, a strict Presbyterian with the white ribbon bow over the heart. The badge may be shown; a meeting or a hall of the Oamaru union in 1914 is not sourced, so do not name one. Also for the temperance hall of C-106 | U-078, C-106 |
 | A-033 | none (11 Dec peer review found no source) | Reject | The kiwi grudge has no gunfire and no Māori weapons: armed townsfolk shooting at and throwing carved lances at a motorist is not plausible for 1914 Oamaru and caricatures Māori. The grudge stays as shouting passers-by and Constable Finch taking the car's number (Gilles scheduled the fix, 13 Dec) | C-089 |
 | A-034 | none (late-1930s NZ toy) | Licence (approved by Gilles, 15 Dec 2026; HISTORY.md L-002) | One tiny unnamed wooden pull-toy bee with spinning wings among the ambient insects, seen only when zoomed in; no brand name, logo or exact livery | C-104 |
 | A-035 | none (modern trope) | Licence (approved by Gilles, 15 Dec 2026; HISTORY.md L-003) | Rare flying-piper gag: a hard hit launches Angus, kilt up, under a TV-style censor mosaic, with one fourth-wall bystander line; off with the rude-gags setting | C-105 |

@@ -20,7 +20,7 @@
 import { CART_JOINT } from './cartKinds';
 import type { Vec3 } from './horseGait';
 
-type P2 = readonly [number, number];
+export type P2 = readonly [number, number];
 type FrameName = 'body' | 'head';
 
 const LEATHER = 0x2b1a10;
@@ -44,6 +44,12 @@ interface Ring {
   thick: number;
   /** Gap between the skin and the strap. */
   lift?: number;
+  /** Stuffing on top of `thick`, at even steps along the width from the hind edge to the front one, falling to nothing at the ends of the arc. */
+  stuffed?: readonly number[];
+  /** Share of the arc that is covered, at even steps from the hind edge to the front one: rounds its corners off. */
+  outline?: readonly number[];
+  /** Metres and degrees between its corners, where 0.12 and 15 would let a hollow or a rib of the horse come through. */
+  mesh?: P2;
   colour: number;
   on?: string;
 }
@@ -117,20 +123,44 @@ interface OverLine {
   radius: number;
   colour: number;
 }
-type Part = Ring | Strap | Collar | Plate | Disc | Line | OverLine;
+/** A round bar or wire bent through these points, on both sides; given for the horse's left. */
+interface Wire {
+  kind: 'wire';
+  through: readonly Vec3[];
+  closed?: boolean;
+  radius: number;
+  colour: number;
+  on: string;
+}
+/** One figure painted on the part before it in the table, the right way round on both sides. */
+interface Figure {
+  kind: 'figure';
+  /** Middle [up, forward] and size [high, wide]. */
+  at: P2;
+  size: P2;
+  /** Each a line of the brush, in shares of the size from the figure's lower left: [right, up]. */
+  strokes: readonly (readonly P2[])[];
+  brush: number;
+  colour: number;
+}
+export type Part = Ring | Strap | Collar | Plate | Disc | Line | OverLine | Wire | Figure;
 
 /**
  * Where horse and cart meet, on the horse's left, in the horse's frame (right side mirrored). The shafts come from CART_JOINT
  * (cartKinds.ts); the hooks are on their outer faces. `reins` is where the carter holds them, or where an empty cart ties them:
  * the hand bones are put there.
  */
+/** Where the leather meets the iron of a stirrup, on the horse's left. */
+export const STIRRUP_EYE: Vec3 = [0.405, 1.195, 0.25];
 const HOOK = { x: CART_JOINT.shaftX + 0.033, y: CART_JOINT.shaftY + 0.015 };
 export const HARNESS_JOINTS = {
   draught: { bone: 'cart', at: [HOOK.x, HOOK.y, 0.02] },
   shaftProp: { bone: 'cart', at: [CART_JOINT.shaftX + 0.015, CART_JOINT.shaftY + 0.03, 0.17] },
   breeching: { bone: 'cart', at: [HOOK.x, HOOK.y, -0.14] },
   reins: { bone: 'hand', at: [0, 0, 0] },
-} as const satisfies Record<string, { bone: 'cart' | 'hand'; at: Vec3 }>;
+  /** Top of a stirrup iron (ridingTack.ts). */
+  stirrup: { bone: 'chest', at: STIRRUP_EYE },
+} as const satisfies Record<string, { bone: 'cart' | 'hand' | 'chest'; at: Vec3 }>;
 
 /** The bones a harness adds to the horse's own. 'cart' stays at the horse's origin; the hands are placed by the cart. */
 export const HARNESS_BONES = ['cart', 'hand_L', 'hand_R'] as const;
@@ -143,6 +173,15 @@ export const HEAD_FRAME = {
   down: [0.18, -0.86, 0.477] as Vec3,
   turned: 0.36,
 };
+
+/** Headpiece and cheeks, brow and nose straps, bit rings: the same on a cart horse and a ridden one. */
+export const BRIDLE: readonly Part[] = [
+  { kind: 'ring', frame: 'head', centre: [-0.1, 0.12], zero: [0, -1], arc: [-90, 90], width: 0.03, thick: 0.008, lift: 0.004, colour: BLACK, on: 'head' },
+  { kind: 'strap', frame: 'head', along: [[-0.1, 0.12], [-0.075, 0.24], [-0.07, 0.36], [-0.07, 0.46], [-0.075, 0.545]], width: 0.026, thick: 0.008, lift: 0.004, colour: BLACK, on: 'head' },
+  { kind: 'ring', frame: 'head', centre: [-0.07, 0.115], zero: [1, 0], arc: [-92, 92], width: 0.028, thick: 0.008, lift: 0.004, colour: BLACK, on: 'head' },
+  { kind: 'ring', frame: 'head', centre: [-0.03, 0.42], zero: [1, 0], width: 0.03, thick: 0.008, lift: 0.004, colour: BLACK, on: 'head' },
+  { kind: 'ringlet', frame: 'head', at: [-0.08, 0.555], radius: 0.034, thick: 0.007, lift: 0.014, colour: BRASS, on: 'head' },
+];
 
 export const HARNESS: readonly Part[] = [
   // Collar and hames, on the slope of the shoulder.
@@ -166,13 +205,9 @@ export const HARNESS: readonly Part[] = [
   { kind: 'line', through: [{ hames: 108 }, { joint: 'draught' }], radius: 0.013, sag: [0.012], chain: true, colour: IRON },
   { kind: 'over', joint: 'shaftProp', centre: [1.2, 0.17], halfArc: 58, lift: 0.052, radius: 0.013, colour: IRON },
   { kind: 'line', through: [{ side: [1.09, -0.43], lift: 0.036 }, { joint: 'breeching' }], radius: 0.012, sag: [0.02], chain: true, colour: IRON },
-  // Bridle: headpiece and cheeks, brow and nose straps, blinkers, bit rings.
-  { kind: 'ring', frame: 'head', centre: [-0.1, 0.12], zero: [0, -1], arc: [-90, 90], width: 0.03, thick: 0.008, lift: 0.004, colour: BLACK, on: 'head' },
-  { kind: 'strap', frame: 'head', along: [[-0.1, 0.12], [-0.075, 0.24], [-0.07, 0.36], [-0.07, 0.46], [-0.075, 0.545]], width: 0.026, thick: 0.008, lift: 0.004, colour: BLACK, on: 'head' },
-  { kind: 'ring', frame: 'head', centre: [-0.07, 0.115], zero: [1, 0], arc: [-92, 92], width: 0.028, thick: 0.008, lift: 0.004, colour: BLACK, on: 'head' },
-  { kind: 'ring', frame: 'head', centre: [-0.03, 0.42], zero: [1, 0], width: 0.03, thick: 0.008, lift: 0.004, colour: BLACK, on: 'head' },
+  ...BRIDLE,
+  // Blinkers.
   { kind: 'plate', frame: 'head', at: [-0.012, 0.21], size: [0.12, 0.12], stand: [0.002, 0.018], colour: BLACK, on: 'head' },
-  { kind: 'ringlet', frame: 'head', at: [-0.08, 0.555], radius: 0.034, thick: 0.007, lift: 0.014, colour: BRASS, on: 'head' },
   // Reins: bit, ring on the hames, over the saddle, to the driver.
   {
     kind: 'line', radius: 0.012, colour: REIN, sag: [0.05, 0.02, 0.09],
@@ -231,7 +266,44 @@ const FRAMES: Record<FrameName, { at: Vec3; side: Vec3; e1: Vec3; e2: Vec3 }> = 
   head: { at: HEAD_FRAME.at, side: HEAD_FRAME.side, e1: HEAD_FRAME.out, e2: HEAD_FRAME.down },
 };
 
-export function fitHarness(body: BodyMesh): HarnessMesh {
+/** Where a ray leaves these triangles for the last time within `reach`, and the weights there. Nine numbers a triangle: a corner and two edges. */
+function lastHit(
+  faces: ArrayLike<number>, cornersOf: (f: number) => [number, number, number], weightsOf: (v: number) => Weights, from: Vec3, dir: Vec3, reach: number
+): (Spot & { t: number }) | null {
+  let best = -1;
+  let at: [number, number, number] | null = null;
+  let where: [number, number, number] | null = null;
+  const [dx, dy, dz] = dir;
+  for (let f = 0; f < faces.length; f += 9) {
+    const [ax, ay, az] = [faces[f + 3], faces[f + 4], faces[f + 5]];
+    const [bx, by, bz] = [faces[f + 6], faces[f + 7], faces[f + 8]];
+    const hx = dy * bz - dz * by;
+    const hy = dz * bx - dx * bz;
+    const hz = dx * by - dy * bx;
+    const det = ax * hx + ay * hy + az * hz;
+    if (Math.abs(det) < 1e-9) continue;
+    const sx = from[0] - faces[f];
+    const sy = from[1] - faces[f + 1];
+    const sz = from[2] - faces[f + 2];
+    const u = (sx * hx + sy * hy + sz * hz) / det;
+    if (u < -1e-6 || u > 1 + 1e-6) continue;
+    const qx = sy * az - sz * ay;
+    const qy = sz * ax - sx * az;
+    const qz = sx * ay - sy * ax;
+    const v = (dx * qx + dy * qy + dz * qz) / det;
+    if (v < -1e-6 || u + v > 1 + 1e-6) continue;
+    const d = (bx * qx + by * qy + bz * qz) / det;
+    if (d <= best || d > reach || d < 0) continue;
+    best = d;
+    at = cornersOf(f);
+    where = [1 - u - v, u, v];
+  }
+  if (!at || !where) return null;
+  return { t: best, p: add(from, dir, best), w: mixWeights(at.map((v, i) => [weightsOf(v), where![i]])) };
+}
+
+/** Lays `parts` on this horse: a cart harness, or the riding tack of ridingTack.ts. */
+export function fitHarness(body: BodyMesh, parts: readonly Part[] = HARNESS): HarnessMesh {
   const boneNames = [...body.boneNames, ...HARNESS_BONES];
   const bone = (n: string) => {
     const i = boneNames.indexOf(n);
@@ -261,38 +333,7 @@ export function fitHarness(body: BodyMesh): HarnessMesh {
   const vertWeights = (v: number): Weights => [0, 1, 2, 3].map((k) => [body.joints[v * 4 + k], body.weights[v * 4 + k]]);
 
   /** Where a ray from inside the body leaves its skin for the last time within `reach`. */
-  const skinAt = (from: Vec3, dir: Vec3, reach = 0.62): (Spot & { t: number }) | null => {
-    let best = -1;
-    let at: [number, number, number] | null = null;
-    let where: [number, number, number] | null = null;
-    const [dx, dy, dz] = dir;
-    for (let f = 0; f < faces.length; f += 9) {
-      const [ax, ay, az] = [faces[f + 3], faces[f + 4], faces[f + 5]];
-      const [bx, by, bz] = [faces[f + 6], faces[f + 7], faces[f + 8]];
-      const hx = dy * bz - dz * by;
-      const hy = dz * bx - dx * bz;
-      const hz = dx * by - dy * bx;
-      const det = ax * hx + ay * hy + az * hz;
-      if (Math.abs(det) < 1e-9) continue;
-      const sx = from[0] - faces[f];
-      const sy = from[1] - faces[f + 1];
-      const sz = from[2] - faces[f + 2];
-      const u = (sx * hx + sy * hy + sz * hz) / det;
-      if (u < -1e-6 || u > 1 + 1e-6) continue;
-      const qx = sy * az - sz * ay;
-      const qy = sz * ax - sx * az;
-      const qz = sx * ay - sy * ax;
-      const v = (dx * qx + dy * qy + dz * qz) / det;
-      if (v < -1e-6 || u + v > 1 + 1e-6) continue;
-      const d = (bx * qx + by * qy + bz * qz) / det;
-      if (d <= best || d > reach || d < 0) continue;
-      best = d;
-      at = [tris[f / 3], tris[f / 3 + 1], tris[f / 3 + 2]];
-      where = [1 - u - v, u, v];
-    }
-    if (!at || !where) return null;
-    return { t: best, p: add(from, dir, best), w: mixWeights(at.map((v, i) => [vertWeights(v), where![i]])) };
-  };
+  const skinAt = (from: Vec3, dir: Vec3, reach = 0.62) => lastHit(faces, (f) => [tris[f / 3], tris[f / 3 + 1], tris[f / 3 + 2]], vertWeights, from, dir, reach);
 
   const position: number[] = [];
   const color: number[] = [];
@@ -307,6 +348,22 @@ export function fitHarness(body: BodyMesh): HarnessMesh {
       weights.push(s.w[k]?.[1] ?? 0);
     }
     return position.length / 3 - 1;
+  };
+  /** The same for the gear laid so far, from triangle `since` on. */
+  const gearAt = (since: number) => {
+    const own = index.slice(since);
+    const at = (v: number, k: number) => position[v * 3 + k];
+    const cast = new Float64Array(own.length * 3);
+    for (let t = 0; t < own.length; t += 3) {
+      for (let k = 0; k < 3; k++) {
+        const a = at(own[t], k);
+        cast[t * 3 + k] = a;
+        cast[t * 3 + 3 + k] = at(own[t + 1], k) - a;
+        cast[t * 3 + 6 + k] = at(own[t + 2], k) - a;
+      }
+    }
+    const weightsOf = (v: number): Weights => [0, 1, 2, 3].map((k) => [joints[v * 4 + k], weights[v * 4 + k]]);
+    return (from: Vec3, dir: Vec3) => lastHit(cast, (f) => [own[f / 3], own[f / 3 + 1], own[f / 3 + 2]], weightsOf, from, dir, 0.7);
   };
   /** Joins rows of points, each row a closed loop (seen from the row's end, anticlockwise is outside). */
   const loft = (rows: Spot[][], colour: number | ((row: number, i: number) => number), closed = false) => {
@@ -349,15 +406,29 @@ export function fitHarness(body: BodyMesh): HarnessMesh {
     const side = FRAMES[r.frame].side;
     const across = unit(cross(side, u));
     const span = r.arc ? r.arc[1] - r.arc[0] : 360;
-    const n = Math.max(2, Math.round(span / 15)) + 1;
+    const [bandM, stepDeg] = r.mesh ?? [0.12, 15];
+    const n = Math.max(2, Math.round(span / stepDeg)) + 1;
     const closed = !r.arc;
     const angles = Array.from({ length: closed ? n - 1 : n }, (_, i) => (((r.arc?.[0] ?? 0) + (span * i) / (n - 1)) * Math.PI) / 180);
     // A wide pad follows the body along its width too.
-    const bands = Math.max(1, Math.round(r.width / 0.12));
+    const bands = r.stuffed ? r.stuffed.length - 1 : Math.max(1, Math.round(r.width / bandM));
     const cols = Array.from({ length: bands + 1 }, (_, i) => -r.width / 2 + (r.width * i) / bands);
     const c = at2(r.frame, r.centre);
-    const dirs = angles.map((a) => add([u[0] * Math.cos(a), u[1] * Math.cos(a), u[2] * Math.cos(a)], side, Math.sin(a)));
-    const spots = cols.map((o) => dirs.map((d) => skinAt(add(c, across, o), d)));
+    // The arc of each column, drawn in towards the top of the back.
+    const near = Math.max(angles[0], Math.min(0, angles[angles.length - 1]));
+    const covered = (k: number) => {
+      if (!r.outline) return 1;
+      const at = (k / bands) * (r.outline.length - 1);
+      const i = Math.min(r.outline.length - 2, Math.floor(at));
+      return r.outline[i] + (r.outline[i + 1] - r.outline[i]) * (at - i);
+    };
+    const dirs = cols.map((_, k) =>
+      angles.map((g) => {
+        const a = near + (g - near) * covered(k);
+        return add([u[0] * Math.cos(a), u[1] * Math.cos(a), u[2] * Math.cos(a)], side, Math.sin(a));
+      })
+    );
+    const spots = cols.map((o, k) => dirs[k].map((d) => skinAt(add(c, across, o), d)));
     const reach = spots.map((row) => {
       const known = row.map((s) => s?.t ?? NaN);
       const filled = known.map((v, i) => {
@@ -372,11 +443,12 @@ export function fitHarness(body: BodyMesh): HarnessMesh {
       return even.map((v, i) => Math.max(v, filled[i]));
     });
     const lift = r.lift ?? 0.003;
-    const rows = dirs.map((d, i) => {
+    const rows = angles.map((_, i) => {
       const w = (k: number) => carried(spots[k][i] ?? spots[k].find((s) => s) ?? { p: c, w: [[bone('chest'), 1]] }, r.on);
-      const lay = (k: number, h: number): Spot => ({ p: add(add(c, across, cols[k]), d, reach[k][i] + h), w: w(k) });
+      const lay = (k: number, h: number): Spot => ({ p: add(add(c, across, cols[k]), dirs[k][i], reach[k][i] + h), w: w(k) });
       const under = cols.map((_, k) => lay(k, k === 0 || k === cols.length - 1 ? lift - 0.012 : lift - 0.006));
-      const over = cols.map((_, k) => lay(k, lift + r.thick)).reverse();
+      const full = r.stuffed ? Math.sin((Math.PI * i) / (angles.length - 1)) ** 0.7 : 0;
+      const over = cols.map((_, k) => lay(k, lift + r.thick + (r.stuffed?.[k] ?? 0) * full)).reverse();
       return [...under, ...over];
     });
     loft(rows, r.colour, closed);
@@ -514,7 +586,9 @@ export function fitHarness(body: BodyMesh): HarnessMesh {
     }
   };
 
-  for (const part of HARNESS) {
+  let before = 0;
+  for (const part of parts) {
+    const start = index.length;
     switch (part.kind) {
       case 'ring':
         ring(part);
@@ -580,6 +654,44 @@ export function fitHarness(body: BodyMesh): HarnessMesh {
         }
         break;
       }
+      case 'wire': {
+        const w: Weights = [[bone(part.on), 1]];
+        for (const sg of [1, -1]) {
+          const pts = part.through.map(([x, y, z]): Spot => ({ p: [x * sg, y, z], w }));
+          tube(part.closed ? [...pts, pts[0], pts[1]] : pts, part.radius, part.colour, false);
+        }
+        break;
+      }
+      case 'figure': {
+        const clothAt = gearAt(before);
+        for (const sg of [1, -1]) {
+          const dir: Vec3 = [sg, 0, 0];
+          // Seen from the horse's left, right is behind; from its right, ahead.
+          const at = ([right, up]: P2): P2 => [part.at[0] + (up - 0.5) * part.size[0], part.at[1] - sg * (right - 0.5) * part.size[1]];
+          for (const stroke of part.strokes) {
+            const line = stroke.map(at);
+            for (let i = 0; i < line.length - 1; i++) {
+              const [a, b] = [line[i], line[i + 1]];
+              const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+              const d: P2 = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+              const half = part.brush / 2;
+              const steps = Math.max(2, Math.ceil(l / 0.03));
+              const rows: Spot[][] = [];
+              for (let k = 0; k <= steps; k++) {
+                // The brush is as long past the corner as it is wide, so that two lines meet in a full corner.
+                const t = -half + ((l + part.brush) * k) / steps;
+                const edge = [-1, 1].map((e) => clothAt(at2('body', [a[0] + d[0] * t - d[1] * half * e * sg, a[1] + d[1] * t + d[0] * half * e * sg]), dir));
+                if (edge[0] && edge[1]) rows.push([lay(edge[0], -0.002), lay(edge[1], -0.002), lay(edge[1], 0.003), lay(edge[0], 0.003)]);
+              }
+              if (rows.length > 1) loft(rows, part.colour);
+            }
+          }
+          function lay(s: Spot, h: number): Spot {
+            return { p: add(s.p, dir, h), w: s.w };
+          }
+        }
+        break;
+      }
       case 'over': {
         const c = at2('body', part.centre);
         const n = Math.round((part.halfArc * 2) / 9);
@@ -593,6 +705,7 @@ export function fitHarness(body: BodyMesh): HarnessMesh {
         break;
       }
     }
+    before = start;
   }
 
   // Smooth normals, as leather and chain have no sharp edges worth their extra corners.

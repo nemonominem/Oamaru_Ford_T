@@ -50,7 +50,7 @@ export interface PivotRig {
  * Clip names written by the Blender builders: figure.py add_clips (sitLap, sitHoldHat: passenger specs only; sitCheer, sitPoint, sitSpyglass, wave: figures whose spec asks for them) and
  * organic_quadruped.py (graze, lie, and sitUp for dogs; its walk is driven by distance, see walk()). 'gallop' is made in code (quadrupedGallop.ts).
  */
-export type FigureClip = 'idle' | 'walk' | 'sit' | 'sitLap' | 'sitHoldHat' | 'sitCheer' | 'sitPoint' | 'sitSpyglass' | 'wave' | 'graze' | 'lie' | 'sitUp' | 'gallop' | 'run' | 'down';
+export type FigureClip = 'idle' | 'walk' | 'sit' | 'sitLap' | 'sitHoldHat' | 'sitCheer' | 'sitPoint' | 'sitSpyglass' | 'wave' | 'waitFolded' | 'waitSway' | 'graze' | 'lie' | 'sitUp' | 'gallop' | 'run' | 'down';
 
 /** Which primitive pivots drive bones on top of the clip. */
 export type LayeredPivot = 'head' | 'armL' | 'armR' | 'tail';
@@ -119,11 +119,15 @@ export function seatedPlacement(
   return { offset: new THREE.Vector3(0, seatHipY - hipY * scale, 0), scale, floorY: opts.floorY, layer: opts.layer };
 }
 
+/** Saturation (HSL of the linear colour) from which a point begins to be coat, and from which it is nothing else. */
+const COAT_FROM = [0.4, 0.6] as const;
+
 /**
  * Recolour a generated animal's coat per instance (the GLB carries one coat, e.g. bay). Vertex colours are
  * classed by HSL: white markings (pale, unsaturated) stay; every other vertex takes the target's hue, its
  * saturation scaled by the vertex's share of the coat's median saturation, and its lightness scaled by the
- * target's over the coat's median, so shading and dark points (mane, legs) follow the new coat.
+ * target's over the coat's median, so shading follows the new coat. Only what has the coat's strong colour is dyed: white legs in the
+ * shade, black points and the horn of the hooves are nearly grey and keep their own (C-176: the hooves used to come out red).
  */
 export function recolourCoat(root: THREE.Object3D, coatHex: number): void {
   const target = new THREE.Color(coatHex).getHSL({ h: 0, s: 0, l: 0 });
@@ -135,6 +139,7 @@ export function recolourCoat(root: THREE.Object3D, coatHex: number): void {
     mesh.geometry = mesh.geometry.clone();
     const col = mesh.geometry.getAttribute('color') as THREE.BufferAttribute;
     const c = new THREE.Color();
+    const own = new THREE.Color();
     const hsl = { h: 0, s: 0, l: 0 };
     const isMarking = (x: { s: number; l: number }) => x.l > 0.55 && x.s < 0.3;
     const sats: number[] = [];
@@ -151,8 +156,11 @@ export function recolourCoat(root: THREE.Object3D, coatHex: number): void {
     const lMed = Math.max(1e-3, median(lums));
     for (let i = 0; i < col.count; i++) {
       c.fromBufferAttribute(col, i).getHSL(hsl);
-      if (isMarking(hsl)) continue;
+      const dye = THREE.MathUtils.smoothstep(hsl.s, COAT_FROM[0], COAT_FROM[1]);
+      if (isMarking(hsl) || dye === 0) continue;
+      own.copy(c);
       c.setHSL(target.h, THREE.MathUtils.clamp((target.s * hsl.s) / sMed, 0, 1), THREE.MathUtils.clamp((target.l * hsl.l) / lMed, 0, 1));
+      c.lerpColors(own, c, dye);
       col.setXYZ(i, c.r, c.g, c.b);
     }
     col.needsUpdate = true;
