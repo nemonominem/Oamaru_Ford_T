@@ -2,7 +2,7 @@
 import type { PuffPool, Vec3 } from './puffPool';
 
 /** One puff every `everySec`, at most `share` at once, not beyond `rangeM`, and none in a car faster than `stillMps`: the wind of the ride has it. */
-export const PIPE_SMOKE = { everySec: 0.22, share: 12, rangeM: 35, stillMps: 7, color: 0xcfd3d8, strength: 1 } as const;
+export const PIPE_SMOKE = { everySec: 0.12, share: 18, rangeM: 35, stillMps: 7, color: 0xcfd3d8, strength: 1 } as const;
 /** Its number among the owners of puffs; those of the dust are not negative. */
 const OWNER = -2;
 

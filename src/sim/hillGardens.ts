@@ -1,5 +1,7 @@
 import { HILL_STREET, HILL_VILLAS, HillVilla, VILLA_DEPTHS } from './hillStreet';
 import { FLOOR_ABOVE_FRONT_M } from './hillVillas';
+import { patches } from './render/grass';
+import { GRASS_PALETTE } from './render/palette';
 import { P3, box, extrude, solid, taper } from './houseSolids';
 
 // U-071: fences and gardens of the hill street as plain numbers. No three.js. Everything stands on the ground it is given.
@@ -32,7 +34,8 @@ export interface LeafClump {
 const FENCE_WHITE = 0xece8dc;
 const PALING = 0x8d8069;
 const WIRE_POST = 0x7c6d58;
-const LAWN = { short: 0x5c6b3a, long: 0x4c6032, dry: 0x857c4e, clover: 0x43582f, earth: 0x75674c, blade: 0x7f8f4e } as const;
+const { lawnShort, lawnLong, lawnDry, lawnClover, lawnEarth, lawnBlade } = GRASS_PALETTE;
+const LAWN = { short: lawnShort.color, long: lawnLong.color, dry: lawnDry.color, clover: lawnClover.color, earth: lawnEarth.color, blade: lawnBlade.color } as const;
 
 /** The same scatter every time: no Math.random in src/sim. */
 export function scatter(seed: number): () => number {
@@ -199,19 +202,6 @@ function blossom(at: P3, nx: number, nz: number, r: number): P3[] {
   }
   for (let k = 0; k < 5; k++) out.push([at[0] + nx * 0.02, at[1], at[2] + nz * 0.02], pts[(k + 1) % 5], pts[k]);
   return out;
-}
-
-/** Smooth noise from 0 to 1 with patches about `sizeM` wide: a fixed value at each corner of a grid, eased between them. */
-function patches(x: number, z: number, sizeM: number, seed: number): number {
-  const [u, v] = [x / sizeM, z / sizeM];
-  const [i, k] = [Math.floor(u), Math.floor(v)];
-  const at = (a: number, b: number): number => {
-    const n = Math.sin(a * 127.1 + b * 311.7 + seed * 74.7) * 43758.5453;
-    return n - Math.floor(n);
-  };
-  const soft = (t: number): number => t * t * (3 - 2 * t);
-  const [s, t] = [soft(u - i), soft(v - k)];
-  return (at(i, k) * (1 - s) + at(i + 1, k) * s) * (1 - t) + (at(i, k + 1) * (1 - s) + at(i + 1, k + 1) * s) * t;
 }
 
 const mix = (a: number, b: number, t: number): number =>

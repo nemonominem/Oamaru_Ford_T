@@ -2,7 +2,7 @@
 
 > Generated from HISTORY.md and APPLICATIONS.md by `python3 tools/build_history_sources.py`. Never edit by hand.
 
-115 findings. Look one up by its H id in HISTORY.md for the facts and the sources, or in HISTORY_SOURCES.json for the links. The last column names what the game does with a finding (APPLICATIONS.md); a dash means that nothing is recorded there yet. Only a verified finding may be shown as fact.
+117 findings. Look one up by its H id in HISTORY.md for the facts and the sources, or in HISTORY_SOURCES.json for the links. The last column names what the game does with a finding (APPLICATIONS.md); a dash means that nothing is recorded there yet. Only a verified finding may be shown as fact.
 
 ## Kept for later
 
@@ -15,6 +15,8 @@ Ideas that rest on a finding and are not built.
 | A-042 | H-095 | A clever local mechanic as a character or an errand. The petrol-tin submarine dates from April 1915 and the Waitaki River, so in 1914 or in the harbour it would be a licence for Gilles to approve |
 | A-043 | H-096, H-098 | An open motor lorry with benches on a picnic outing; talk of motor against horse drag at the same price; bus and lorry fares in passengers' lines |
 | A-044 | H-097 | A Ford delivery van as another vehicle or in the traffic. Never a Ford TT truck |
+| A-054 | H-112 | Small ponds in the far paddocks, in hollows and on flat ridge tops: full in winter and spring, shrunk to a rim of mud or dry in late summer; stock and ducks at them. They may be shown as part of the 1914 land; never name a pond or give its place as documented |
+| A-055 | H-113 | The rain-makers of 1907, still a joke in 1914: a farmer or Arthur recalling the bombs that brought no rain, when it is dry, and the rain that came once they had given up |
 | A-057 | H-117, H-119, H-121 | Normanby, Cross and Macandrew Wharves as plain concrete blocks by the breakwater; the lighthouse, a weatherboard house with a lamp window flashing white every 14 seconds at night; the dredge Progress and small boats at moorings (MOOD.md G-14) |
 | A-058 | H-120, H-122 | The night watchman or a wharf hand tells of the boat that landed two silent men from the Terra Nova; old people recall the surf boats and the storm of 1868 |
 
@@ -113,6 +115,8 @@ Ideas that rest on a finding and are not built.
 | Countryside | H-058 | Whitestone quarries and North Otago exports | verified (secondary) | - |
 | Countryside | H-065 | Stock sale days in North Otago, 1914 | verified | - |
 | Countryside | H-066 | Harvest timing, 1914 season | verified | - |
+| Countryside | H-112 | Natural ponds on the downs around Oamaru, and how green the pasture was | inferred for 1914 (Gilles, 26 Dec 2026: ground that forms ponds now formed them then); unverified: how many, where and how full; the irrigation is verified as modern | A-054 Available |
+| Countryside | H-113 | Rain-making with explosives at Oamaru, August 1907 | verified | A-055 Available |
 | Industry | H-067 | Pukeuri freezing works, 1914 | verified | - |
 
 ## 7. Materials, colour and weathering

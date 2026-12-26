@@ -255,6 +255,38 @@ export function surfaceAlbedo(token: SurfaceToken): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
+// ---------------------------------------------------------------------------------------------
+// Grass (C-174). Finished colours by daylight, not tints: render/grass.ts takes the picture under them into account.
+// Every grass of the game reads its colour here: town ground, verges, far paddocks, garden lawns, tussock clumps.
+// Albedo rule: grass gives back 10 to 20% of the light, dry grass and stubble up to 35%. Never below the lawn's clover.
+
+export type GrassPaint = 'pasture' | 'dry' | 'seedHeads' | 'verge' | 'rough' | 'stubble' | 'tussock' | 'lawnShort' | 'lawnLong' | 'lawnDry' | 'lawnClover' | 'lawnEarth' | 'lawnBlade';
+
+export const GRASS_PALETTE: Record<GrassPaint, { color: number; sources: TokenSource[]; note: string }> = {
+  pasture: { color: 0x5f6d38, sources: ['design'], note: 'Grazed grass on flats and in hollows: green, never a lush irrigated green (H-112).' },
+  dry: { color: 0x968a5c, sources: ['design'], note: 'Slopes and dry patches: the pale summer grass of MOOD.md 2.0b.' },
+  seedHeads: { color: 0xa09058, sources: ['design'], note: 'Long grass in seed along the fences: pale straw.' },
+  verge: { color: 0x85775a, sources: ['design'], note: 'Trodden grass and earth beside a road and on a cart track.' },
+  rough: { color: 0x8a7a46, sources: ['design'], note: 'Tussock and rough grazing on the slopes.' },
+  stubble: { color: 0xad9358, sources: ['H-066', 'design'], note: 'Cut crop: harvest in February and March.' },
+  tussock: { color: 0x928048, sources: ['design'], note: 'The clumps standing in it: tawny.' },
+  // The gardens of the Cape Wanbrow road, as accepted on 25 Dec 2026 (U-071).
+  lawnShort: { color: 0x5c6b3a, sources: ['design'], note: 'Garden grass, cut now and then.' },
+  lawnLong: { color: 0x4c6032, sources: ['design'], note: 'The same, longer.' },
+  lawnDry: { color: 0x857c4e, sources: ['design'], note: 'Its dry patches.' },
+  lawnClover: { color: 0x43582f, sources: ['design'], note: 'Its clover: the darkest grass there is.' },
+  lawnEarth: { color: 0x75674c, sources: ['design'], note: 'Worn to earth where people walk.' },
+  lawnBlade: { color: 0x7f8f4e, sources: ['design'], note: 'Blades that stand up into the light.' },
+};
+
+/** Mean colour (sRGB hex of the mean light) of the two pictures the ground is drawn with, measured from the canvas as drawn. */
+export const GROUND_CANVASES = {
+  /** drawGrassGrain() in render/grass.ts; tests/grass.test.mjs measures it again. */
+  grass: { mean: 0xd5d5cc },
+  /** textures.ts, wornEarth. */
+  worn: { mean: 0xb1a38c },
+} as const;
+
 /** The C-116 proof-of-concept block: Thames Street north of the Post Office, both sides (Bank of NSW block). */
 export const OVERHAUL_POC_BLOCK = { xMin: -132, xMax: -74, zMin: -70, zMax: -10 } as const;
 

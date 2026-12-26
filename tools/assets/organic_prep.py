@@ -272,13 +272,14 @@ def folded_faces(mesh, chart, skip, grid: int = 1024, few: int = 3) -> set[int]:
     return out
 
 
-def bake_texture(high, low, img, size: int, enlarge=(), finish=None, quality: int = 85, ahead=(), reach=(0.008, 0.02)):
+def bake_texture(high, low, img, size: int, enlarge=(), finish=None, quality: int = 85, ahead=(), reach=(0.008, 0.02), strip: float = 0.0):
     """Unwrap `low` and bake the image of `high` onto it (Cycles, emission only). Returns the JPEG image.
     `enlarge` = [(inside(co) -> bool, origin, scale), ...]: the unwrap sees those parts enlarged, so a face or a hand gets that
     much more texture. With one of the tests of `ahead` for `inside`, that whole chart is enlarged and nothing of its edge is left behind.
     `ahead`: tests of a polygon, one for each part that gets one chart, seen from straight ahead: the front of the face, because a seam down
     the nose shows as a thin line in the game, where a picture is read at a coarser size, or a coat's row of buttons.
     `reach`: how far outside the low mesh the search for the high one starts, and how far it goes, x height.
+    `strip`: this share of the picture, along its bottom edge, is left free for what `finish` paints there.
     `finish(low, image)` may paint on the baked image before it is compressed."""
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
@@ -323,6 +324,9 @@ def bake_texture(high, low, img, size: int, enlarge=(), finish=None, quality: in
     # The margin above shrinks with the charts, and small ones end up sharing texels: a line of shirt white on a jacket. These gaps are texels.
     bpy.ops.uv.pack_islands(rotate=True, margin_method="ADD", margin=4 / size)
     bpy.ops.object.mode_set(mode="OBJECT")
+    if strip:
+        for loop in low.data.uv_layers.active.data:
+            loop.uv = (loop.uv[0], strip + (1 - strip) * loop.uv[1])
     for v, co in zip(low.data.vertices, rest):
         v.co = co
     low.data.update()

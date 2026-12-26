@@ -63,10 +63,12 @@ await page.waitForTimeout(12_000);
 const { seat, id } = await page.evaluate(() => { const t = window.__oamaruQa.snapshot(); return { seat: t.fareSeat, id: t.onboardPassengerId }; });
 console.log(`${id} on ${seat}`);
 const SEATS = { front: [0.33, -0.1], rear: [0.33, -0.95], rearRight: [-0.33, -0.95] };
-/** Moments of a fare's round of gestures and the seconds that go by before each. The captain also smokes, a little later (WATCH in passengers.ts). */
-const MOMENTS = [['a', 0], ['b', 10], ...(FARE === 'captain' ? [['c', 3]] : [])].filter(([m]) => !process.env.MOMENTS || process.env.MOMENTS.includes(m));
+/** Moments of a fare's round of gestures and when each is, in seconds. The captain also smokes, a little later (WATCH in passengers.ts). */
+const MOMENTS = [['a', 0], ['b', 11], ...(FARE === 'captain' ? [['c', 14]] : [])].filter(([m]) => !process.env.MOMENTS || process.env.MOMENTS.includes(m));
+let at = 0;
 for (const [moment, sec] of MOMENTS) {
-  await step(sec * 60);
+  await step((sec - at) * 60);
+  at = sec + 1; // the second that settleGesture() takes
   await settleGesture();
   for (const [name, view] of Object.entries(inCar(...SEATS[seat]))) await shoot(`${name}-${moment}`, view);
 }

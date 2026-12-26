@@ -437,6 +437,9 @@ def build(spec: dict):
     if o["kind"] == "quadruped":
         from .organic_quadruped import build_quadruped
         return build_quadruped(spec)
+    if o["kind"] == "bird":
+        from .organic_bird import build_bird
+        return build_bird(spec)
     h = o["height"]
     sy = h / 1.72
     # Street people come in two sizes (near and distance) from one source. organic.rigTriangles measures the

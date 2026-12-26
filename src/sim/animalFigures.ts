@@ -6,15 +6,16 @@ import { GALLOPS, makeGallop, type Gallop, type GallopId } from './quadrupedGall
 import { makeChew } from './quadrupedChew';
 import { shadowWithoutPicture, throwSimpleShadow } from './render/shadowShape';
 import { onBones, type SharedSkeleton } from './sharedSkeleton';
-import { walkClipAdvance } from './gait';
+import { readGait, walkClipAdvance } from './gait';
 import { attachSkinnedFigure, type SkinnedFigure } from './skinnedFigure';
 
 /**
- * Dogs and cats drawn from generated models (streetDogs.ts, streetCats.ts). They hang on the traffic's shared skeleton and share one
+ * Dogs, cats and geese drawn from generated models (streetDogs.ts, streetCats.ts, streetGeese.ts). They hang on the traffic's shared skeleton and share one
  * material a look and coat, so another animal adds no texture for its bones and no shader program.
  *
  * Two clocks, as for the cart horses: move() runs on the simulation tick and only notes how far the animal went; drawFrame() runs once
  * before a picture is drawn and poses those near the camera. Walk and gallop go by distance, so a planted paw stays where it landed.
+ * A bird's model brings its own 'run' (organic_bird.py); the gallop of the others is made in code.
  * A code-built animal stands in until the model has loaded, and stays if it cannot load.
  */
 export interface AnimalFigure {
@@ -27,12 +28,14 @@ export interface AnimalFigure {
   sit: (on: boolean) => void;
   /** On the ground: what it does as soon as it stands still: stands, sits, or lies down to chew. Its look's `rest` until told. */
   settle: (how: Rest) => void;
+  /** How much more light its picture gives back than a lit thing would, 1 by itself. For a model of which there is one (nightKiwi.ts). */
+  lighten: (times: number) => void;
   /** Where it holds a ball: just under the nose tip, in the world, as last drawn. False until the model is there. */
   mouth: (out: THREE.Vector3) => boolean;
 }
 
-type Rest = 'idle' | 'sitUp' | 'chew';
-type AnimalClip = 'idle' | 'walk' | 'sitUp' | 'chew' | 'gallop';
+type Rest = 'idle' | 'sitUp' | 'chew' | 'flap' | 'probe';
+type AnimalClip = Rest | 'walk' | 'gallop' | 'run';
 
 /** How one animal differs from another of the same model. */
 export interface AnimalLook {
@@ -40,10 +43,10 @@ export interface AnimalLook {
   /** Multiplies the model's own colours: for a model whose picture was made to be dyed (fur_prep.py --levels). */
   coat?: number;
   scale?: number;
-  /** Its row in GALLOPS: 'sheep' unless it says so. */
+  /** Its row in GALLOPS: 'sheep' unless it says so. Not read for a model with a run of its own. */
   gallop?: GallopId;
   /** What it does when it stands about: 'idle' unless it says so. */
-  rest?: 'idle' | 'sitUp';
+  rest?: Exclude<Rest, 'chew'>;
   /** It lies down with what it carries and chews it (quadrupedChew.ts). */
   chews?: boolean;
 }
@@ -68,8 +71,8 @@ const POSE_UP_TO_M = 90;
 /** Standing this long, an animal lets go of its stride and stands square. */
 const STANDS_AFTER_SEC = 0.15;
 /** How long it takes to get into a pose. */
-const SETTLES_SEC = { idle: 0.3, sitUp: 0.35, chew: 0.55 };
-/** It breaks into a gallop above so many walking strides a second, and falls back to a walk below. */
+const SETTLES_SEC: Record<Rest, number> = { idle: 0.3, sitUp: 0.35, chew: 0.55, flap: 0.3, probe: 0.3 };
+/** It breaks into a gallop or a run above so many walking strides a second, and falls back to a walk below. */
 const RUN = { fromStrides: 2.6, toStrides: 2.1 };
 /** A ball sits this far under and behind the nose tip, as shares of the nose's height. */
 const MOUTH = { under: 0.13, behind: 0.09 };
@@ -78,12 +81,15 @@ const SHADE = { width: 1.9, length: 1, liftM: 0.025 };
 /** A dog in any pose (a cat is smaller), about its own origin. */
 const REACH = new THREE.Sphere(new THREE.Vector3(0, 0.38, 0.02), 0.72);
 
+/** The fastest gait: a gallop made in code, or the run a bird's model brings. */
+type Fast = Gallop & { name: 'gallop' | 'run' };
+
 interface Kept extends AnimalFigure {
   look: AnimalLook;
   figure: SkinnedFigure | null;
   /** Its entry among the shapes by distance. */
   skin: TieredSkin | null;
-  gallop: (Gallop & { action: THREE.AnimationAction; at: number }) | null;
+  fast: (Fast & { action: THREE.AnimationAction; at: number }) | null;
   shade: THREE.Object3D | null;
   jaw: { bone: THREE.Object3D; at: THREE.Vector3 } | null;
   clip: AnimalClip;
@@ -114,6 +120,19 @@ export function underTheNose(skin: THREE.SkinnedMesh): THREE.Vector3 {
   return nose;
 }
 
+function ownRun(model: LoadedModel): Fast | null {
+  const clip = model.animations.find((a) => a.name === 'run');
+  const run = readGait(model.scene)?.run;
+  return clip && run ? { name: 'run', clip, strideM: run.strideM, maxHz: run.maxHz ?? Infinity } : null;
+}
+
+function gallopFor(model: LoadedModel, id: GallopId): Fast {
+  const withers = model.scene.getObjectByName('chest');
+  const row = GALLOPS[id];
+  const size = withers ? new THREE.Vector3().setFromMatrixPosition(withers.matrixWorld).y / row.withersM : 1;
+  return { name: 'gallop', ...makeGallop(model.scene, row, size) };
+}
+
 export function createAnimalFigures(options: {
   shared: SharedSkeleton;
   /** Told each animal's shapes when its model arrives (render/drawBudget.ts). */
@@ -126,8 +145,8 @@ export function createAnimalFigures(options: {
   const animals: Kept[] = [];
   const owned: { dispose: () => void }[] = [];
   const coats = new Map<string, THREE.MeshStandardMaterial>();
-  /** What is worked out once a model: its shapes by distance, its gallop, and the place under its nose, in the model's frame. */
-  const models = new Map<ModelId, { plain: THREE.BufferGeometry[]; gallop: Gallop; chew: THREE.AnimationClip | null; mouth: THREE.Vector3; size: THREE.Vector3 }>();
+  /** What is worked out once a model: its shapes by distance, its fastest gait, and the place under its nose, in the model's frame. */
+  const models = new Map<ModelId, { plain: THREE.BufferGeometry[]; fast: Fast; chew: THREE.AnimationClip | null; mouth: THREE.Vector3; size: THREE.Vector3 }>();
   const prepare = ({ model: id, gallop = 'sheep', chews }: AnimalLook, model: LoadedModel) => {
     let kept = models.get(id);
     if (!kept) {
@@ -135,11 +154,8 @@ export function createAnimalFigures(options: {
       const plain = skinShapes(skin.geometry);
       owned.push(...plain.slice(1));
       model.scene.updateMatrixWorld(true);
-      const withers = model.scene.getObjectByName('chest');
-      const row = GALLOPS[gallop];
-      const size = withers ? new THREE.Vector3().setFromMatrixPosition(withers.matrixWorld).y / row.withersM : 1;
       const mouth = underTheNose(skin);
-      models.set(id, (kept = { plain, gallop: makeGallop(model.scene, row, size), chew: chews ? makeChew(model.scene, skin, mouth) : null, mouth, size: new THREE.Box3().setFromObject(model.scene).getSize(new THREE.Vector3()) }));
+      models.set(id, (kept = { plain, fast: ownRun(model) ?? gallopFor(model, gallop), chew: chews ? makeChew(model.scene, skin, mouth) : null, mouth, size: new THREE.Box3().setFromObject(model.scene).getSize(new THREE.Vector3()) }));
     }
     return kept;
   };
@@ -158,8 +174,9 @@ export function createAnimalFigures(options: {
   let closed = false;
 
   const dress = (animal: Kept, model: LoadedModel) => {
-    const { plain, gallop, chew, mouth, size } = prepare(animal.look, model);
-    const figure = attachSkinnedFigure({ group: animal.group, headPivot: animal.rig.headPivot, tailPivot: animal.rig.tailPivot }, { ...model, animations: [...model.animations, gallop.clip, ...(chew ? [chew] : [])] }, 'idle', {
+    const { plain, fast, chew, mouth, size } = prepare(animal.look, model);
+    const added = [fast.clip, ...(chew ? [chew] : [])].filter((clip) => !model.animations.includes(clip));
+    const figure = attachSkinnedFigure({ group: animal.group, headPivot: animal.rig.headPivot, tailPivot: animal.rig.tailPivot }, { ...model, animations: [...model.animations, ...added] }, 'idle', {
       offset: new THREE.Vector3(),
       scale: animal.look.scale ?? 1,
       layer: ['head', 'tail'],
@@ -185,7 +202,7 @@ export function createAnimalFigures(options: {
     skin.receiveShadow = true;
     skin.boundingSphere = REACH.clone();
     owned.push(...shapes);
-    animal.gallop = { ...gallop, action: figure.mixer.clipAction(gallop.clip), at: 0 };
+    animal.fast = { ...fast, action: figure.mixer.clipAction(fast.clip), at: 0 };
     skins.push((animal.skin = { mesh: skin, shapes, riding: animal.seated }));
     animal.figure = figure;
   };
@@ -199,7 +216,7 @@ export function createAnimalFigures(options: {
       group.add(rig.group);
       if (load === loadModel) standInFor(look.model, rig.group);
       const animal: Kept = {
-        look, rig, group, scale: look.scale ?? 1, figure: null, skin: null, gallop: null, shade: null, jaw: null, clip: 'idle', seated: false, settled: look.rest ?? 'idle', movedM: 0, owedSec: 0, stillSec: 0,
+        look, rig, group, scale: look.scale ?? 1, figure: null, skin: null, fast: null, shade: null, jaw: null, clip: 'idle', seated: false, settled: look.rest ?? 'idle', movedM: 0, owedSec: 0, stillSec: 0,
         move: (dt, distanceM) => {
           animal.owedSec += dt;
           animal.movedM += distanceM;
@@ -214,6 +231,9 @@ export function createAnimalFigures(options: {
         },
         settle: (how) => {
           animal.settled = how;
+        },
+        lighten: (times) => {
+          (animal.skin?.mesh.material as THREE.MeshStandardMaterial | undefined)?.color.setHex(look.coat ?? 0xffffff).multiplyScalar(times);
         },
         mouth: (out) => {
           if (!animal.jaw) return false;
@@ -242,14 +262,15 @@ export function createAnimalFigures(options: {
           figure.play('sitUp', 0.01);
           animal.clip = 'sitUp';
         } else if (animal.movedM > 0) {
-          const { gallop, scale } = animal;
+          const { fast, scale } = animal;
           const paces = animal.owedSec > 0 && figure.gait ? animal.movedM / animal.owedSec / (figure.gait.walk.strideM * scale) : 0;
-          if (gallop && paces > (animal.clip === 'gallop' ? RUN.toStrides : RUN.fromStrides)) {
-            figure.play('gallop', 0.18);
-            gallop.action.timeScale = 0;
-            const strides = Math.min(walkClipAdvance(animal.movedM, gallop.strideM, 1, scale), gallop.maxHz * animal.owedSec);
-            gallop.action.time = gallop.at = (gallop.at + strides) % 1;
-            animal.clip = 'gallop';
+          if (fast && paces > (animal.clip === fast.name ? RUN.toStrides : RUN.fromStrides)) {
+            figure.play(fast.name, 0.18);
+            fast.action.timeScale = 0;
+            const strides = Math.min(walkClipAdvance(animal.movedM, fast.strideM, 1, scale), fast.maxHz * animal.owedSec);
+            fast.at = (fast.at + strides) % 1;
+            fast.action.time = fast.at * fast.clip.duration;
+            animal.clip = fast.name;
           } else {
             figure.walk(animal.movedM);
             animal.clip = 'walk';
