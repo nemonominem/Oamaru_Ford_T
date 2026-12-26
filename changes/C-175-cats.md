@@ -1,0 +1,2 @@
+2026-12-26 Cats drawn from a model
+New `src/sim/streetCats.ts` (four street cats and the Race's, one table) and model `cat-tabby` (CC0); `dogFigures.ts` is now `animalFigures.ts` and draws both; `quadrupedGallop.ts` takes a row of `GALLOPS`, so a cat bounds with its back; `fur_prep.py` can bake a picture that the game dyes. The unused trial model `animal-cat-1914` is gone. `tests/streetCats.test.mjs`, `tools/visual/animalshots.mjs` (was `dogshots.mjs`).

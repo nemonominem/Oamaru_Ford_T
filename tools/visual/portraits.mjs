@@ -6,7 +6,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const PORT = 4179;
-const IDS = ['gilles', 'amanda']; // tests/roster.test.mjs checks that every driver has a picture
+const IDS = ['gilles', 'amanda', 'archie', 'upperlip']; // tests/roster.test.mjs checks that every driver has a picture
 const VEHICLES = ['model-t', 'searle-bus']; // and tests/searleBus.test.mjs every vehicle
 const server = spawn('npx', ['vite', '--port', String(PORT), '--strictPort'], { stdio: 'ignore', detached: true });
 const browser = await chromium.launch({

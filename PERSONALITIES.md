@@ -29,10 +29,14 @@ One row each in `COMPANY`. Whoever drives is the player and silent. Gilles and A
 - **Look**: Fair hair pinned up, pale summer dress with dots and roses, hem at the ankle. Likeness accepted on 25 Dec 2026; do not change the face.
 - **Licence**: The two are friends of the project, not people of 1914 Oamaru. Their clothes come from today's photographs moved to the period; no Oamaru source backs this very coat or dress.
 
-### Archie Drysdale and Miss Upperlip (`U-078`; words and rules written, figures not made yet, so neither is in the game)
+### Archie Drysdale and Miss Upperlip (`driver-archie-1914`, `driver-upperlip-1914`, `U-078`)
 Asked for by Gilles, 26 Dec 2026. Both are invented. Unlike the other drivers they talk to themselves at the wheel, and each has a word for the other on driving past. Lines: `src/sim/driverLines.ts`; when: `driverTalk.ts`; how his car wanders: `steeringManner.ts`.
 - **Archie**: under a prohibition order (H-105), so nobody may sell or give him a drink. Cheerful, never at fault, explains every mistake. The town is hardly habitable, but there are ways: hints only, never a hotel or a sale on screen. For Miss Upperlip he has a stock of names. His wheel wanders a little, always the player's to correct, never in the Race or the lesson.
 - **Miss Upperlip**: a strict Presbyterian with the white ribbon (H-107). Exact, no contractions, and deadly dull about minutes, mutton and string. The joke is her certainty, never the faith itself. On passing Archie she calls on heaven.
+- **Where**: both can be chosen under "Who is playing?". When not driving he waits outside the Criterion in Harbour Street and she outside the Athenaeum in Thames Street, and either can be picked up. Looks: his brown tweed suit, bowler and red nose, her charcoal costume, black gloves and hat, both from pictures accepted by Gilles on 26 Dec 2026. No Oamaru source backs either suit.
+- **Waiting in the street**: Archie sways from the ankles, a hand on his waistcoat (`waitSway`); Miss Upperlip stands bolt upright, gloved hands folded (`waitFolded`).
+- **Passing each other**: whoever drives speaks first, then the one on the footpath calls after the car, from the same stock of lines.
+- **Speech**: `VoiceRole` `'Archie'` and `'Upperlip'`, seen as subtitles "At the wheel" and "From the footpath".
 
 ## 1. Interactive Passengers (`src/sim/passengers.ts`)
 
@@ -90,7 +94,7 @@ Asked for by Gilles, 26 Dec 2026. Both are invented. Unlike the other drivers th
 - **Edwardian Race Marshal**: Dapper top-hatted official kerbside at Harbour Street (`x = -51.0, z = -6.9`) wielding a brass-staffed checkered flag—holds the 11-entrant field through `3 · 2 · 1` and drops the flag sharply on `GO!`.
 - **Three Generic Touring Car Rivals**: *1913 Burgundy Touring Car*, *1913 Cream Touring Car*, and *1912 Deep Green Touring Car* — determined Otago motorists who surge fiercely on the closing sector if you are leading.
 - **Two Edwardian Cyclists**: *Mr. Finlayson* (gentleman in tweeds) and *Alfie the Apprentice* (flat-cap delivery lad) — furious upright safety-bicycle sprinters lining the front-row flanks.
-- **Five Animal Competitors**: *Barnaby the Bay Horse* (a cart horse without his cart or a stitch of harness, at a thundering gallop), *Waitaki Prize Ewe* (distinct from passenger Baa-bara, galloping with stubborn Otago pride), *Shep the Farm Collie* (relentless bounding farm dog), *Sumpter Wharf Goose* (wings flapping, neck outstretched, utterly fearless), and *Harbour Street Cat* (low-slung feline darting down the macadam). Any of them can be rolled into the late-lap 3-challenger surge pack!
+- **Five Animal Competitors**: *Barnaby the Bay Horse* (a cart horse without his cart, saddled and numbered, with a farmer up and at a thundering gallop), *Waitaki Prize Ewe* (distinct from passenger Baa-bara, galloping with stubborn Otago pride), *Shep the Farm Collie* (relentless bounding farm dog), *Sumpter Wharf Goose* (wings flapping, neck outstretched, utterly fearless), and *Harbour Street Cat* (low-slung feline darting down the macadam). Any of them can be rolled into the late-lap 3-challenger surge pack!
 
 ### Dry-Town Strollers & Parcels (`oamaruTraffic.ts`, `streetVoices.ts`)
 - **Role**: Evening/Saturday kerbside walkers outside the **Criterion Temperance Hotel** (`Harbour St West`) and Harbour/Thames corners.
