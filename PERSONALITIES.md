@@ -68,7 +68,7 @@ Asked for by Gilles, 26 Dec 2026. Both are invented. Unlike the other drivers th
 ### Capt. Alistair "Barnacle" Pike (`id: 'captain'`)
 - **Role & Station**: Retired coastal skipper stationed at **Sumpter Wharf** (`(124, -4.6)` → dropoff at **Cape Wanbrow Lighthouse**).
 - **Personality & Humour**: Gruff, salty mariner who refuses to learn motorcar jargon. Calls the radiator a *"boiler"*, puddles *"chop"*, the steering wheel a *"helm"*, and Harbour Street *"fairway"*.
-- **Look & Habit** (`C-173`): Stout, white-bearded, navy double-breasted jacket with brass buttons, soft peaked cap with an anchor, collar and tie (H-099). Hails the car with his telescope, and on the ride looks along the horizon through it, turning his whole trunk, then rests it in his lap.
+- **Look & Habit** (`C-173`): Stout, white-bearded, navy double-breasted jacket with brass buttons, soft peaked cap with an anchor, collar and tie (H-099). Hails the car with his telescope, and on the ride looks along the horizon through it, turning his whole trunk, then rests it in his lap. In his left hand he has a briar pipe (`C-195`, asked for by Gilles, 26 Dec 2026; H-125): between two looks he draws on it for a few seconds, and at speed he leaves it alone.
 - **Speech & Accent**: Weathered nautical `en-GB` / Otago seafarer cadence (`VoiceRole: 'Captain'`). Gravelly warmth without caricature (*"Steady as she goes, helmsman! Mind the leeward kerb!"*).
 - **Mode & Triggers**: Pre-Race only (declines Race runs: *"A landlubber speed trial? Nay lad, a skipper only races tides and squalls!"*).
 

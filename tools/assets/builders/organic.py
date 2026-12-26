@@ -508,6 +508,9 @@ def build(spec: dict):
     for bone in arm.data.bones:
         bone.use_deform = not (organic_arms.is_own_bone(bone.name) or piper.own_bone(bone.name))
 
+    if arms.get("finerElbow"):
+        for s in ("L", "R"):
+            organic_arms.finer_elbow(obj, Vector(A[f"shoulder_{s}"]), Vector(A[f"elbow_{s}"]), arms["finerElbow"])
     bone_heat(obj, arm, h, spec["id"])
     _rigid_head_weights(obj, J, h)
     if cloth:

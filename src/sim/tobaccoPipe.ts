@@ -1,6 +1,6 @@
-// Captain Pike's tobacco pipe (C-194): one mesh that lies in a figure's closed left hand.
+// Captain Pike's tobacco pipe (C-195): one mesh that lies in a figure's closed left hand.
 //
-// A briar with a bent stem of black vulcanite and a silver band, the kind a Dunedin tobacconist advertised for Christmas 1914 (HISTORY.md H-130).
+// A briar with a bent stem of black vulcanite and a silver band, the kind a Dunedin tobacconist advertised for Christmas 1914 (HISTORY.md H-125; the bent stem and the band are ours).
 // Its own frame: the foot of the bowl at 0, the bowl along +Y, the stem towards -Z. BOWL is the bowl's turned outline from the foot over the rim down to the
 // tobacco, STEM the stem's line from the bowl to the bit. IN_HAND puts it on the bone grip_L: the foot of the bowl on the closed forefinger, and turned
 // so that the clip sitPipe (tools/assets/builders/figure.py) ends with the bit between his lips; tests/passengerProps.test.mjs holds it.

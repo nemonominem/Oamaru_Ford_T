@@ -1,4 +1,4 @@
-// C-194: the thread of smoke off a tobacco pipe, in the pool of the road dust (one draw call, and never in the driver's view: keepViewClear).
+// C-195: the thread of smoke off a tobacco pipe, in the pool of the road dust (one draw call, and never in the driver's view: keepViewClear).
 import type { PuffPool, Vec3 } from './puffPool';
 
 /** One puff every `everySec`, at most `share` at once, not beyond `rangeM`, and none in a car faster than `stillMps`: the wind of the ride has it. */
