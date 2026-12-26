@@ -1,5 +1,5 @@
-// U-058: Harbour Street runs level onto Sumpter Wharf. The raised seawall promenade used to cross the wharf
-// mouth as a 0.37 m stone step; now it stops either side and the cobbles ease onto the deck.
+// U-058: Harbour Street runs level onto Sumpter Wharf. C-192: either side of the mouth lies the gravel and stone shore of
+// 1914, where a smooth promenade stood.
 // Pure sim checks under Node: terrain.ts + physics.ts.
 import './setup-node.mjs';
 import { test } from 'node:test';
@@ -8,15 +8,13 @@ import assert from 'node:assert/strict';
 const { createInitialVehicleState, stepVehiclePhysics } = await import('../src/sim/physics.ts');
 const {
   HARBOUR_COBBLES_YLIFT,
-  HARBOUR_PROMENADE_SPEC,
-  HARBOUR_PROMENADE_SEGMENTS,
   ROAD_RIBBON_SPECS,
   WHARF_DECK_SPEC,
   WHARF_HEAD_OPENING,
   getActiveWorldColliders,
   getRenderedGroundHeight,
   getTerrainHeightAndSurface,
-  isOnHarbourPromenade,
+  isOnHarbourShore,
 } = await import('../src/sim/terrain.ts');
 
 const ENV = {
@@ -52,17 +50,13 @@ const DRIVE = {
 
 const LANES = [-6, -2.5, 0, 2.5, 6];
 
-test('U-058: no promenade in the wharf mouth, promenade either side of it', () => {
+test('U-058, C-192: no shore in the wharf mouth, level ground either side of it', () => {
   for (const z of LANES) {
-    for (let x = HARBOUR_PROMENADE_SPEC.xMin; x <= HARBOUR_PROMENADE_SPEC.xMax; x += 0.5) {
-      assert.equal(isOnHarbourPromenade(x, z), false, `promenade still at (${x}, ${z})`);
-    }
+    for (let x = 102; x <= 107; x += 0.5) assert.equal(isOnHarbourShore(x, z), false, `shore at (${x}, ${z})`);
   }
-  assert.equal(isOnHarbourPromenade(105, -20), true);
-  assert.equal(isOnHarbourPromenade(105, 20), true);
-  assert.equal(HARBOUR_PROMENADE_SEGMENTS.length, 2);
-  assert.equal(HARBOUR_PROMENADE_SEGMENTS[0].zMax, WHARF_HEAD_OPENING.zMin);
-  assert.equal(HARBOUR_PROMENADE_SEGMENTS[1].zMin, WHARF_HEAD_OPENING.zMax);
+  assert.equal(isOnHarbourShore(105, -20), true);
+  assert.equal(isOnHarbourShore(105, 20), true);
+  for (const z of [-8.1, 8.1]) assert.ok(Math.abs(getRenderedGroundHeight(105.5, z) - WHARF_DECK_SPEC.topY) < 0.1, `z ${z}`);
 });
 
 test('U-058: Harbour St cobbles meet the wharf deck without a step (driven and drawn)', () => {
@@ -86,17 +80,17 @@ test('U-058: Harbour St cobbles meet the wharf deck without a step (driven and d
   assert.equal(cobbles.yLift, HARBOUR_COBBLES_YLIFT);
 });
 
-test('U-058: no static collider stands in the wharf mouth outside Race; the seawall ends are solid', () => {
+test('U-058: no static collider stands in the wharf mouth outside Race; the shore either side is solid', () => {
   const pre = getActiveWorldColliders('pre-race');
   const inMouth = (b) =>
-    b.maxX > HARBOUR_PROMENADE_SPEC.xMin - 1 &&
-    b.minX < HARBOUR_PROMENADE_SPEC.xMax &&
+    b.maxX > 102 &&
+    b.minX < 108 &&
     b.maxZ > -2.5 &&
     b.minZ < 0 &&
     !/parked dray/.test(b.label ?? '');
   assert.deepEqual(pre.filter(inMouth).map((b) => b.label), []);
-  const north = pre.find((b) => b.label === 'North Harbour Seawall');
-  const south = pre.find((b) => b.label === 'South Harbour Seawall');
+  const north = pre.find((b) => b.label === 'North Harbour Shore');
+  const south = pre.find((b) => b.label === 'South Harbour Shore');
   assert.equal(north.maxZ, WHARF_HEAD_OPENING.zMin);
   assert.equal(south.minZ, WHARF_HEAD_OPENING.zMax);
 });

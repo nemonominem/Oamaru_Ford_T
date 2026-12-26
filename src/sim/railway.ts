@@ -10,7 +10,8 @@
  *
  * World axes: east is +x (harbour), north is -z. Pure data and maths: no three.js, no DOM, no terrain import.
  */
-import { NZR_HALF_GAUGE, QUAY_TRACK_X, harbourRailPoints, makeRailPath, type HarbourRailSegment, type RailPoint } from './harbourRail';
+import { NZR_HALF_GAUGE, QUAY_JOIN_Z, QUAY_TRACK_X, harbourRailPoints, makeRailPath, type HarbourRailSegment, type RailPoint } from './harbourRail';
+import { harbourWork } from './harbour1914';
 import { carPenetration } from './carFootprint';
 import type { VehicleId } from './vehicles/vehicleSpecs';
 import { SHUNTER_BOXES, SHUNTER_OFFSETS, SHUNTER_REAR_REACH } from './railStock';
@@ -39,12 +40,37 @@ const LINK_DZ = 40 * Math.sin(LINK_PHI);
 export const HARBOUR_LINK_SEGMENTS: readonly HarbourRailSegment[] = [
   { kind: 'arc', cx: 135, cz: -140, r: 40, a0: Math.PI, a1: Math.PI - LINK_PHI },
   { kind: 'arc', cx: QUAY_TRACK_X - 40, cz: -140 + 2 * LINK_DZ, r: 40, a0: -LINK_PHI, a1: 0 },
-  { kind: 'line', x0: QUAY_TRACK_X, z0: -140 + 2 * LINK_DZ, x1: QUAY_TRACK_X, z1: -35.5 },
+  { kind: 'line', x0: QUAY_TRACK_X, z0: -140 + 2 * LINK_DZ, x1: QUAY_TRACK_X, z1: QUAY_JOIN_Z },
 ];
+
+/**
+ * C-192: the track to Holmes Wharf leaves the harbour line half-way round its curve and runs out on the north mole
+ * (H-116; the place of the junction is a guess). Nothing runs on it. The last point is the root of the mole (harbour1914.ts).
+ */
+const MOLE_TRACK_R = 7;
+const [MOLE_ROOT, MOLE_END] = harbourWork('north-mole').line;
+/** Headings, measured from due south towards the east. */
+const MOLE_FROM = LINK_PHI;
+const MOLE_TO = Math.atan2(MOLE_END[0] - MOLE_ROOT[0], MOLE_END[1] - MOLE_ROOT[1]);
+const MOLE_ARC = {
+  cx: 95 + 40 * (1 - Math.cos(LINK_PHI)) + MOLE_TRACK_R * Math.cos(MOLE_FROM),
+  cz: -140 + LINK_DZ - MOLE_TRACK_R * Math.sin(MOLE_FROM),
+};
+export const MOLE_LINK_SEGMENTS: readonly HarbourRailSegment[] = [
+  { kind: 'arc', ...MOLE_ARC, r: MOLE_TRACK_R, a0: Math.PI - MOLE_FROM, a1: Math.PI - MOLE_TO },
+  {
+    kind: 'line',
+    x0: MOLE_ARC.cx - MOLE_TRACK_R * Math.cos(MOLE_TO),
+    z0: MOLE_ARC.cz + MOLE_TRACK_R * Math.sin(MOLE_TO),
+    x1: MOLE_ROOT[0],
+    z1: MOLE_ROOT[1],
+  },
+];
+export const MOLE_LINK = makeRailPath(MOLE_LINK_SEGMENTS);
 
 export const MAIN_LINE = makeRailPath(MAIN_LINE_SEGMENTS);
 export const HARBOUR_LINK = makeRailPath(HARBOUR_LINK_SEGMENTS);
-const TRACK_POINTS: readonly RailPoint[] = [...MAIN_LINE.points(1), ...HARBOUR_LINK.points(1)];
+const TRACK_POINTS: readonly RailPoint[] = [...MAIN_LINE.points(1), ...HARBOUR_LINK.points(1), ...MOLE_LINK.points(1)];
 
 /** True within `margin` metres of the centre of the main line or the link (keeps grass and trees off the track). */
 export function isNearRailway(x: number, z: number, margin = 1.7): boolean {
@@ -61,6 +87,26 @@ export const TRAIN_HALF_WIDTH = 1.15;
  */
 export function isNearAnyTrack(x: number, z: number, margin = TRAIN_HALF_WIDTH + 0.85): boolean {
   return isNearRailway(x, z, margin) || HARBOUR_POINTS.some((p) => (p.x - x) * (p.x - x) + (p.z - z) * (p.z - z) < margin * margin);
+}
+
+/** Every point of every track, by the square of this many metres it lies in: most of the ground is near none. */
+const WEAR_REACH_M = 5;
+const TRACK_SQUARES = new Map<string, RailPoint[]>();
+for (const p of [...TRACK_POINTS, ...HARBOUR_POINTS]) {
+  const key = `${Math.floor(p.x / WEAR_REACH_M)},${Math.floor(p.z / WEAR_REACH_M)}`;
+  TRACK_SQUARES.set(key, [...(TRACK_SQUARES.get(key) ?? []), p]);
+}
+
+/** U-088: how far the grass is worn off beside a track, 1 (bare earth) to 0: trodden by the gangers, dusted with ash and grit. */
+export function trackWear(x: number, z: number): number {
+  const [i, k] = [Math.floor(x / WEAR_REACH_M), Math.floor(z / WEAR_REACH_M)];
+  let near = WEAR_REACH_M * WEAR_REACH_M;
+  for (let di = -1; di <= 1; di++) {
+    for (let dk = -1; dk <= 1; dk++) {
+      for (const p of TRACK_SQUARES.get(`${i + di},${k + dk}`) ?? []) near = Math.min(near, (p.x - x) ** 2 + (p.z - z) ** 2);
+    }
+  }
+  return Math.min(1, Math.max(0, 0.8 * (4 - Math.sqrt(near)) / 1.8));
 }
 
 // ---------------------------------------------------------------- level crossings

@@ -13,8 +13,6 @@ import {
   FLOUR_MILL,
   FOOTPATH_RECTS,
   THAMES_NORTH_WALK_SPANS,
-  HARBOUR_PROMENADE_SPEC,
-  HARBOUR_PROMENADE_SEGMENTS,
   RADIATOR_STANDPIPE,
   ROAD_OBSTRUCTIONS,
   ROAD_POTHOLES,
@@ -47,7 +45,7 @@ import {
   HARBOUR_RAIL_SEGMENTS,
   type RailPath,
 } from './harbourRail';
-import { HARBOUR_LINK, KEEPER_HUT, LEVEL_CROSSING_ROADS, MAIN_LINE, MAIN_LINE_Z, type Railway } from './railway';
+import { trackWear, HARBOUR_LINK, KEEPER_HUT, LEVEL_CROSSING_ROADS, MAIN_LINE, MAIN_LINE_Z, MOLE_LINK, type Railway } from './railway';
 import { buildHillStreet } from './hillStreetModel';
 import { buildKeeperHut } from './keeperHut';
 import { MEMORIAL_LAMPS, MEMORIAL_SCALE, TROOPERS_MEMORIAL } from './troopersMemorial';
@@ -70,12 +68,15 @@ import { applyLibraryMaterials, createMaterialLibrary } from './render/materialL
 import { buildVerandaShopfronts } from './render/shopfronts';
 import { createOpeningsMaterial, type OpeningsMaterial } from './render/openingsMaterial';
 import { buildOpenings } from './render/openingsMesh';
-import { HARBOUR_STREET_ROAD } from './harbourStreet';
+import { HARBOUR_STREET_ROAD, yardWear } from './harbourStreet';
 import { USES, layoutHut, layoutOpenings, wallBills } from './openings';
 import { ROOF, ironUv, roofHeightAt, roofShape } from './townRoofs';
 import { FLOOR_H, TOWN_BUILDINGS, bayCount, commercialGround, cornerReturn, isWorkingGrade as workingGrade, type BuildingSpec } from './townBuildings';
 import type { Block } from './render/behindBuildings';
 import type { Chimney } from './render/chimneySmoke';
+import { buildHarbourWorks } from './harbourModel';
+import { createStoneMaterial } from './render/stoneMaterial';
+import { trackBedGeometry } from './render/trackBed';
 import { DRAW_RULES, tileGround, tileInstances } from './render/drawBudget';
 import { joinStillParts } from './render/joinStill';
 import { buildRowStore, buildYardFences, rowSignAtlas } from './render/rowStores';
@@ -215,7 +216,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     const finalY = vx > 107 ? -1.8 : height;
     posAttr.setY(i, finalY);
 
-    if (surface === 'grass') worn[i] = Math.max(vergeWear(vx, vz), gateTrackWear(vx, vz));
+    if (surface === 'grass') worn[i] = Math.max(vergeWear(vx, vz), gateTrackWear(vx, vz), trackWear(vx, vz), yardWear(vx, vz));
     else if (surface !== 'water') worn[i] = 1;
 
     if (surface === 'cobbles') tmpColor.copy(cCobble);
@@ -413,24 +414,11 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   );
   applySnowMixShader(cobbleMat, 0.8, 0xe2e9f0);
 
-  const mudMat = track(
-    new THREE.MeshStandardMaterial({
-      map: textures.mud,
-      roughness: 0.58,
-      metalness: 0.1,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -1,
-    })
-  );
-  applySnowMixShader(mudMat, 0.72, 0xdee5ed);
-
   // Circuit & Precinct Streets (built directly from shared ROAD_RIBBON_SPECS;
   // Thames & Tyne split/trimmed cleanly at intersections so differing road materials never Z-fight)
   const roadMaterialMap = {
     macadam: macadamMat,
     cobbles: cobbleMat,
-    mud: mudMat,
   } as const;
   const THAMES_TYNE_TILE_LEN_Z = 14.0;
   ROAD_RIBBON_SPECS.forEach((spec) => {
@@ -1235,7 +1223,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     if (!merged) throw new Error('C-158: rail sides and bedding strip could not be joined');
     return track(merged);
   })();
-  const sleeperGeo = openBox(1.45, 0.04, 0.16, [2, 4, 5]);
+  // 7 ft by 8 in, the New Zealand sleeper for this gauge. It lies in the gravel, so only its top shows.
+  const sleeperGeo = openBox(2.1, 0.04, 0.2, [2]);
+  const stone = { broken: createStoneMaterial('broken', textures.wornEarth.anisotropy, track), gravel: createStoneMaterial('gravel', textures.wornEarth.anisotropy, track) };
   /** Track is drawn in stretches of about this length, so what is out of view costs nothing. */
   const TRACK_CHUNK_M = 90;
   /** Rails and sleepers along one path (harbour line, main line, the link between them). */
@@ -1297,9 +1287,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     addInstances(railHeadGeo, railHeadMat, name, [...railRuns, ...flushRuns]);
     addInstances(railSideGeo, railDarkMat, `${name}-sides`, railRuns);
     addInstances(flushSideGeo, railDarkMat, `${name}-flush`, flushRuns);
-    // Sleepers only where they show (siding and verge), every 1.6 m across the track.
+    // Sleepers only where they show (siding and verge), every 0.8 m across the track.
     const sleepers: { s: number; m: THREE.Matrix4 }[] = [];
-    for (let sl = 0.8; sl < path.length; sl += 1.6) {
+    for (let sl = 0.4; sl < path.length; sl += 0.8) {
       const p = path.at(sl);
       if (isFlushRailGround(p.x, p.z)) continue;
       dummy.position.set(p.x, getTerrainHeightAndSurface(p.x, p.z, false).height + 0.025, p.z);
@@ -1308,11 +1298,21 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       sleepers.push({ s: sl, m: dummy.matrix.clone() });
     }
     addInstances(sleeperGeo, tieMat, `${name}-sleepers`, sleepers);
+    // U-088: and there they lie in gravel, never on the grass.
+    for (let from = 0; from < path.length; from += TRACK_CHUNK_M) {
+      const geo = trackBedGeometry(path, from, Math.min(path.length, from + TRACK_CHUNK_M), (x, z) => getTerrainHeightAndSurface(x, z, true, true).height, isFlushRailGround, stone.gravel.mean);
+      if (!geo) continue;
+      const bed = new THREE.Mesh(track(geo), stone.gravel.material);
+      bed.name = `${name}-bed`;
+      bed.receiveShadow = true;
+      group.add(bed);
+    }
   };
   layTrack(makeRailPath(HARBOUR_RAIL_SEGMENTS), 'harbour-rails');
   // C-026: the main line through the town and the harbour line's junction with it (src/sim/railway.ts).
   layTrack(MAIN_LINE, 'main-line-rails');
   layTrack(HARBOUR_LINK, 'harbour-link-rails');
+  layTrack(MOLE_LINK, 'mole-link-rails');
   // C-026: worn planks between and beside the rails across each carriageway. A flush rail is thinner than a pixel from
   // a driver's seat 15 m off, so the planks are what shows a level crossing (their form is assumed, not sourced).
   const PLANK_LEN = 2.5;
@@ -1576,7 +1576,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   tagKind(group, 'railway');
 
   // ---------------------------------------------------------------------------
-  // 3. Harbour Seawall, Sumpter Wharf & Union Company Coastal Steamer
+  // 3. Harbour shore, Sumpter Wharf & Union Company Coastal Steamer
   // ---------------------------------------------------------------------------
   const limestoneMat = track(
     new THREE.MeshStandardMaterial({
@@ -1653,59 +1653,11 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     })
   );
 
-  // U-058: two lengths of seawall, one either side of the Sumpter Wharf mouth, so Harbour St runs onto the deck level.
-  HARBOUR_PROMENADE_SEGMENTS.forEach((seg, segIdx) => {
-    const seawall = new THREE.Mesh(
-      track(
-        new THREE.BoxGeometry(
-          HARBOUR_PROMENADE_SPEC.xMax - HARBOUR_PROMENADE_SPEC.xMin,
-          HARBOUR_PROMENADE_SPEC.thickness,
-          seg.zMax - seg.zMin
-        )
-      ),
-      rusticatedMat
-    );
-    seawall.position.set(
-      (HARBOUR_PROMENADE_SPEC.xMin + HARBOUR_PROMENADE_SPEC.xMax) * 0.5,
-      HARBOUR_PROMENADE_SPEC.topY - HARBOUR_PROMENADE_SPEC.thickness * 0.5,
-      (seg.zMin + seg.zMax) * 0.5
-    );
-    seawall.receiveShadow = true;
-    seawall.name = segIdx === 0 ? 'harbour-seawall-north' : 'harbour-seawall-south';
-    seawall.userData.surfaceLabel = 'harbour-promenade';
-    group.add(seawall);
-    walkableMeshes.push(seawall);
-  });
-
-  // Oamaru Breakwater Stone Mole jutting eastward from South Quay to shelter the harbour basin
-  const breakwaterGroup = new THREE.Group();
-  breakwaterGroup.position.set(155.5, -0.35, 91);
-  breakwaterGroup.rotation.y = Math.atan2(101, -70);
-  const moleBase = new THREE.Mesh(track(new THREE.BoxGeometry(9.6, 3.6, 124)), rusticatedMat);
-  moleBase.receiveShadow = true;
-  moleBase.castShadow = true;
-  const moleDeck = new THREE.Mesh(track(new THREE.BoxGeometry(8.2, 0.4, 124)), trimStoneMat);
-  moleDeck.position.y = 1.9;
-  const moleParapet = new THREE.Mesh(track(new THREE.BoxGeometry(1.1, 0.9, 124)), limestoneMat);
-  moleParapet.position.set(-3.4, 2.4, 0);
-  const moleTip = new THREE.Mesh(track(new THREE.CylinderGeometry(5.4, 6.2, 4.2, 12)), rusticatedMat);
-  moleTip.position.set(0, 0.1, 62);
-  const moleBeaconPost = new THREE.Mesh(track(new THREE.CylinderGeometry(0.18, 0.25, 4.6, 8)), trimStoneMat);
-  moleBeaconPost.position.set(0, 4.4, 62);
-  const moleBeaconMat = track(
-    new THREE.MeshStandardMaterial({ color: 0xffd28a, emissive: 0xff9a2e, emissiveIntensity: 0.4, roughness: 0.25 })
-  );
-  const moleBeaconLight = new THREE.Mesh(track(new THREE.SphereGeometry(0.42, 10, 8)), moleBeaconMat);
-  moleBeaconLight.position.set(0, 6.8, 62);
-  breakwaterGroup.add(moleBase, moleDeck, moleParapet, moleTip, moleBeaconPost, moleBeaconLight);
-  const bollardGeo = track(new THREE.CylinderGeometry(0.24, 0.3, 0.75, 8));
+  // C-190 to C-192: breakwater, mole, Holmes Wharf, the end of the cape and the shore, from the tables in harbour1914.ts.
+  const harbourWorks = buildHarbourWorks(textures.wornEarth, stone.broken, track);
+  walkableMeshes.push(...harbourWorks.shore);
+  group.add(harbourWorks.group);
   const bollardMat = track(new THREE.MeshStandardMaterial({ color: 0x222426, roughness: 0.6, metalness: 0.65 }));
-  for (let bz = -48; bz <= 48; bz += 18) {
-    const bol = new THREE.Mesh(bollardGeo, bollardMat);
-    bol.position.set(2.8, 2.35, bz);
-    breakwaterGroup.add(bol);
-  }
-  group.add(breakwaterGroup);
 
   const wharfMat = track(
     new THREE.MeshStandardMaterial({
@@ -3362,6 +3314,13 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     doors.geometries.forEach(track);
     doors.meshes.forEach((m) => at.add(m));
     store.group.traverse((o) => { if (o instanceof THREE.Mesh) track(o.geometry); });
+    // Goods at the street door of every store, from the table of the shops (streetGoods.ts).
+    if (spec.use !== 'office') {
+      const heap = goods.standingGroup(SHOP_GOODS.store[index % SHOP_GOODS.store.length], index % 2 === 1);
+      const [gx, gz] = [-spec.w * 0.34, spec.d / 2 + 0.14];
+      heap.position.set(gx, Math.min(groundAt(gx - 0.4, gz + 0.3), groundAt(gx + 0.5, gz + 0.3)), gz);
+      at.add(heap);
+    }
     at.updateMatrixWorld(true);
     store.flues.forEach((f, flue) => {
       const top = at.localToWorld(f.clone());
@@ -4318,7 +4277,6 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       gutterChannelMat.roughness = SURFACE_PALETTE['road.channel'].roughness - wetness * 0.52;
       gutterChannelMat.metalness = 0.02;
       wharfMat.roughness = 0.84 - wetness * 0.5;
-      mudMat.roughness = 0.58 - wetness * 0.4;
       potholePuddleMat.roughness = 0.36 - wetness * 0.22;
       potholePuddleMat.metalness = 0.02;
 
@@ -4365,7 +4323,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
         lamp.glass.emissiveIntensity = lit ? lampGlow * ROAD_REPAIR.glass.lit : 0;
         for (const o of lamp.light) o.visible = lit;
       }
-      moleBeaconMat.emissiveIntensity = 0.35 + gasFactor * 2.4;
+      harbourWorks.lightMaterial.emissiveIntensity = 0.35 + gasFactor * 2.4;
 
       for (let i = 0; i < cornerLanternGlowMats.length; i++) {
         cornerLanternGlowMats[i].emissiveIntensity = (0.32 + gasFactor * 2.0) * gasFlicker;

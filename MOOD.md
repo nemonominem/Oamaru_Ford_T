@@ -94,6 +94,7 @@ Gilles made four stills and two short videos in Google Flow from Gemini prompts,
 
 ### 2.2 Harbour Street, Tyne Street and Itchen Street (the stone warehouse quarter)
 
+- **V** Harbour Street runs north and south beside Tyne Street, with stone stores joined wall to wall on both sides; the sea side has the dressed fronts, the Tyne Street side plain back walls with cart doors; road of earth and broken stone, a kerb on the sea side only (H-127, H-128; `src/sim/harbourStreet.ts`, C-196). **Licence**: the road across it from Thames Street to Sumpter Wharf, which the lesson and the Race use, is the game's own ("the wharf road"); north of it the fronts are narrowed to 71 %.
 - **V** The Harbour Board's 1874 endowment land; Harbour Street its first subdivision (H-047). Left "marooned" when trade moved to Thames Street after 1900; new building had largely stopped by 1885 (H-050).
 - **V** Grain stores and merchants' stores in whitestone: NZ Loan and Mercantile (1882), Harbour Board offices (1876), and the documented candidates Connell and Clowes (their 1881 store was the National Mortgage and Agency Company's from 1893, H-070), A. H. Maude, Dalgety Rattray, Neill Brothers (register; 1914 occupants still U).
 - **V** No street tree: none was found in Harbour or Tyne Street before 1919 (H-091). **V** The bank falling away from Itchen Street was planted with some 82 kinds of native shrub by August 1910, with the Hump beside it neatly railed off (H-090); which end of the street is U.

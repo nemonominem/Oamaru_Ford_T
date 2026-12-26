@@ -171,3 +171,11 @@ export function storePlace(id: string): { x: number; z: number; approachX: numbe
   // Harbour Street towards the wharf road's north, Tyne Street on the side of the stores.
   return { x: (f.minX + f.maxX) / 2, z, approachX: sea ? (HARBOUR_STREET_ROAD.minX + HARBOUR_STREET_ROAD.maxX) / 2 : -20.5, approachZ: z, approachYaw: Math.PI };
 }
+
+/** How far the ground round the stores is trodden to bare earth, 0 to 1: everywhere in the block but in the paddock at its south end. */
+export function yardWear(x: number, z: number): number {
+  const { minX, maxX, minZ, maxZ } = HARBOUR_BLOCK;
+  if (x < minX || x > maxX || z < minZ || z > maxZ) return 0;
+  if (HARBOUR_YARDS.some((y) => y.id === 'south-paddock' && x < y.maxX && z > y.minZ)) return 0;
+  return 0.86 + 0.14 * Math.sin(x * 0.7) * Math.sin(z * 0.9);
+}

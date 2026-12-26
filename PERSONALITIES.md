@@ -31,9 +31,9 @@ One row each in `COMPANY`. Whoever drives is the player and silent. Gilles and A
 
 ### Archie Drysdale and Miss Upperlip (`driver-archie-1914`, `driver-upperlip-1914`, `U-078`)
 Asked for by Gilles, 26 Dec 2026. Both are invented. Unlike the other drivers they talk to themselves at the wheel, and each has a word for the other on driving past. Lines: `src/sim/driverLines.ts`; when: `driverTalk.ts`; how his car wanders: `steeringManner.ts`.
-- **Archie**: under a prohibition order (H-105), so nobody may sell or give him a drink. Cheerful, never at fault, explains every mistake. The town is hardly habitable, but there are ways: hints only, never a hotel or a sale on screen. For Miss Upperlip he has a stock of names. His wheel wanders a little, always the player's to correct, never in the Race or the lesson.
+- **Archie**: under a prohibition order (H-105), so nobody may sell or give him a drink. Cheerful, never at fault, explains every mistake. The town is hardly habitable, but there are ways: hints only, never a hotel or a sale on screen. For Miss Upperlip he has a stock of names. His wheel wanders a little, always the player's to correct, never in the Race or the lesson. A small flask stands out of his breast pocket (`pocketFlask.ts`, H-134); nobody mentions it, and he is never seen to drink.
 - **Miss Upperlip**: a strict Presbyterian with the white ribbon (H-107). Exact, no contractions, and deadly dull about minutes, mutton and string. The joke is her certainty, never the faith itself. On passing Archie she calls on heaven.
-- **Where**: both can be chosen under "Who is playing?". When not driving he waits outside the Criterion in Harbour Street and she outside the Athenaeum in Thames Street, and either can be picked up. Looks: his brown tweed suit, bowler and red nose, her charcoal costume, black gloves and hat, both from pictures accepted by Gilles on 26 Dec 2026. No Oamaru source backs either suit.
+- **Where**: both can be chosen under "Who is playing?". When not driving he waits outside the Criterion on the wharf road and she outside the Athenaeum in Thames Street, and either can be picked up. Looks: his brown tweed suit, bowler and red nose, her charcoal costume, black gloves and hat, both from pictures accepted by Gilles on 26 Dec 2026. No Oamaru source backs either suit.
 - **Waiting in the street**: Archie sways from the ankles, a hand on his waistcoat (`waitSway`); Miss Upperlip stands bolt upright, gloved hands folded (`waitFolded`).
 - **Passing each other**: whoever drives speaks first, then the one on the footpath calls after the car, from the same stock of lines.
 - **Speech**: `VoiceRole` `'Archie'` and `'Upperlip'`, seen as subtitles "At the wheel" and "From the footpath".
@@ -41,7 +41,7 @@ Asked for by Gilles, 26 Dec 2026. Both are invented. Unlike the other drivers th
 ## 1. Interactive Passengers (`src/sim/passengers.ts`)
 
 ### Mechanic Arthur (`id: 'mechanic'`)
-- **Role & Station**: Head Mechanic at **Harbour Street Garage Steps** (`(-22, -9.0)` → dropoff at `Itchen St Corner`), and optional chauffeur-guide for the **Pre-Race Guided Tour Lap** (`src/sim/arthurTour.ts`).
+- **Role & Station**: Head Mechanic at **Wharf Road Garage Steps** (`(-22, -9.0)` → dropoff at `Itchen St Corner`), and optional chauffeur-guide for the **Pre-Race Guided Tour Lap** (`src/sim/arthurTour.ts`).
 - **Look** (accepted by Gilles, 25 Dec 2026): about 55, lean, greying moustache; grey flat cap, collarless cream shirt, plain dark bib-and-brace overalls (H-102), brown laced boots.
 - **Personality & Humour**: Patient, grease-stained Edwardian craftsman who treats Henry Ford's planetary pedals like temperamental watchwork. Dry, practical, warmly gossipy about Oamaru's eccentric citizens and famous animals, cheerfully hints locals wouldn't mind if you clipped **Angus the bagpiper**, and turns dead-serious warning you never to aim at a **nocturnal Kiwi** after dark.
 - **Speech & Accent**: Warm New Zealand / British workshop cadence (`VoiceRole: 'Mechanic'`). Uses crisp mechanical idioms (*"left pedal half-way is neutral, right down is Low"*, *"back off the spark or she'll kick your wrist to Dunedin"*).
@@ -77,7 +77,7 @@ Asked for by Gilles, 26 Dec 2026. Both are invented. Unlike the other drivers th
 ## 2. Key Town Characters & Recurring Figures
 
 ### Angus MacLeod (The Highland Bagpiper) (`oamaruTraffic.ts`, `audio.ts`)
-- **Role**: Self-appointed musical herald patrolling Harbour Street (`x: -34..34`).
+- **Role**: Self-appointed musical herald patrolling the wharf road (`x: -34..34`).
 - **Look** (`C-182`): Stout, ginger-bearded, in the dress of Oamaru's pipe band of January 1914 (H-100): dark glengarry with badge and feather, dark green doublet, red tartan kilt, long white sporran, diced hose, white spats, and, when it is cold or the weather is bad, a long plaid that hangs straight down from the left shoulder, with a sash of the same tartan round the body and a round brooch where the two meet. He is no member of the band.
 - **Personality**: Stubbornly proud of his Great Highland Bagpipes, loudly convinced Oamaru's Whitestone precinct needs perpetual drone accompaniment—until two tons of Detroit steel bears down on him.
 - **Behaviour**: Marches serenely until approached fast or honked at, then bolts in an exaggerated panic sprint while his chanter squawks wildly off-key. Getting bowled over drops him for `6.5s` and cuts his pipes dead instantly.
@@ -92,7 +92,7 @@ Asked for by Gilles, 26 Dec 2026. Both are invented. Unlike the other drivers th
 - **Personality**: Harried, red-faced drayman who grumbles that motorcar drivers scatter his horse and unlash his export casks bound for the coastal steamer and south-bound goods train—actively dropping bouncing oak export casks across the harbour approach during Race trials.
 
 ### The 1914 Reliability Trial Eccentric Start Grid (`oamaruTraffic.ts`)
-- **Edwardian Race Marshal**: Dapper top-hatted official kerbside at Harbour Street (`x = -51.0, z = -6.9`) wielding a brass-staffed checkered flag—holds the 11-entrant field through `3 · 2 · 1` and drops the flag sharply on `GO!`.
+- **Edwardian Race Marshal**: Dapper top-hatted official kerbside on the wharf road (`x = -51.0, z = -6.9`) wielding a brass-staffed checkered flag—holds the 11-entrant field through `3 · 2 · 1` and drops the flag sharply on `GO!`.
 - **Three Generic Touring Car Rivals**: *1913 Burgundy Touring Car*, *1913 Cream Touring Car*, and *1912 Deep Green Touring Car* — determined Otago motorists who surge fiercely on the closing sector if you are leading.
 - **Two Edwardian Cyclists**: *Mr. Finlayson* (gentleman in tweeds) and *Alfie the Apprentice* (flat-cap delivery lad) — furious upright safety-bicycle sprinters lining the front-row flanks.
 - **Five Animal Competitors**: *Barnaby the Bay Horse* (a cart horse without his cart, saddled and numbered, with a farmer up and at a thundering gallop), *Waitaki Prize Ewe* (distinct from passenger Baa-bara, galloping with stubborn Otago pride), *Shep the Farm Collie* (relentless bounding farm dog), *Sumpter Wharf Goose* (wings flapping, neck outstretched, utterly fearless), and *Harbour Street Cat* (low-slung feline darting down the macadam). Any of them can be rolled into the late-lap 3-challenger surge pack!

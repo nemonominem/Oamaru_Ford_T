@@ -12,11 +12,14 @@ const M = {
   /** The band over the top windows that carries the name; under an open gable the name stands in the gable. */
   nameBand: 1.3,
   pilaster: { w: 0.5, out: 0.12, capH: 0.34, baseH: 0.42 },
-  band: { everyM: 0.52, h: 0.4, out: 0.05 },
+  band: { from: 0.95, everyM: 0.46, h: 0.38, out: 0.1, windowHalfM: 0.8, doorHalfM: 1.06, overHeads: 3.72 },
+  quoin: { w: 0.62, h: 0.42, out: 0.17 },
   cornice: { heavy: { h: 0.42, out: 0.46 }, plain: { h: 0.2, out: 0.16 } },
   parapet: { h: 1.05, coping: 0.14 },
   baluster: { everyM: 0.42, w: 0.16 },
-  crown: { share: 0.42, maxW: 6.5, h: 1.25 },
+  crown: { share: 0.4, maxW: 5.2, h: 1.05 },
+  /** A round pediment is a low arch with a moulded rim, and carries the name. */
+  lunette: { share: 0.42, maxW: 7, h: 1.9, rim: 0.24 },
   urn: { everyM: 5, h: 0.72 },
   step: 0.95,
   fence: { h: 1.7, everyM: 2.4, boards: 8 },
@@ -94,11 +97,24 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
   const bay = bayWidth(b);
   const lines = Array.from({ length: bays + 1 }, (_, i) => (i - bays / 2) * bay);
   if (front.bands) {
-    // Channelled courses beside the openings: they stand on the piers only.
+    // Channelled courses on the piers between the openings, one unbroken course over their heads, dressed blocks at both ends.
     const P = M.band;
-    for (const x of lines) {
-      const half = Math.min(0.36, w / 2 - Math.abs(x));
-      for (let y = 0.45; y + P.h < b.floors * FLOOR_H - 0.3; y += P.everyM) base.box(x, y, y + P.h, zf + P.out / 2, Math.max(0.2, half * 2), P.out);
+    const mid = Math.floor(bays / 2);
+    const clear = (k: number) => (k === mid ? P.doorHalfM : P.windowHalfM);
+    const centre = (k: number) => (k - bays / 2 + 0.5) * bay;
+    for (let k = 0; k <= bays; k++) {
+      const x0 = k === 0 ? -w / 2 : centre(k - 1) + clear(k - 1);
+      const x1 = k === bays ? w / 2 : centre(k) - clear(k);
+      for (let y = P.from; y + P.h < P.overHeads; y += P.everyM) wall.box((x0 + x1) / 2, y, y + P.h, zf + P.out / 2, x1 - x0, P.out);
+      base.box((x0 + x1) / 2, 0, P.from - 0.06, zf + P.out / 2 + 0.03, x1 - x0, P.out + 0.06);
+    }
+    wall.box(0, P.overHeads, P.overHeads + 0.34, zf + P.out / 2, w, P.out);
+    const Q = M.quoin;
+    for (const side of [-1, 1]) {
+      for (let i = 0, y = P.from; y + Q.h < P.overHeads + 0.4; i++, y += Q.h + 0.04) {
+        const qw = i % 2 ? Q.w : Q.w * 0.62;
+        trim.box(side * (w / 2 - qw / 2), y, y + Q.h, zf + Q.out / 2, qw, Q.out);
+      }
     }
   }
   if (front.pilasters) {
@@ -117,6 +133,7 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
   let signY = b.floors * FLOOR_H + M.nameBand * 0.5;
   let signH: number = M.nameBand * 0.72;
   let signW = w * 0.86;
+  let signZ = zf + 0.03;
   if (front.top === 'gable') {
     const rise = ridgeHeight(b.roof, w, d);
     // Raked copings and the name in the gable (H-128: Maude's two gables stand open to the street).
@@ -136,7 +153,8 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
     }
     const [y0, y1] = [top + C.h, top + C.h + M.parapet.h];
     const T = ROOF.parapetThick;
-    const crownW = front.crown ? Math.min(M.crown.maxW, w * M.crown.share) : 0;
+    const C2 = front.crown === 'round' ? M.lunette : M.crown;
+    const crownW = front.crown ? Math.min(C2.maxW, w * C2.share) : 0;
     if (front.top === 'balustrade') {
       const B = M.baluster;
       trim.box(0, y0, y0 + 0.16, zf - T / 2, w, T);
@@ -158,9 +176,23 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
       for (const side of [-1, 1]) wall.box(side * (w / 2 - T / 2), top, y1, 0, T, d - 2 * T);
     }
     if (front.crown) {
-      const g = new THREE.ExtrudeGeometry(crownShape(front.crown, crownW, M.crown.h), { depth: T + 0.1, bevelEnabled: false, curveSegments: 10 });
-      if (front.crown === 'round') g.scale(1, (2 * M.crown.h) / crownW, 1);
-      trim.add(g.translate(0, y1, zf - T - 0.05));
+      const solid = (width: number, high: number, depth: number, z: number) => {
+        const g = new THREE.ExtrudeGeometry(crownShape(front.crown!, width, high), { depth, bevelEnabled: false, curveSegments: 14 });
+        if (front.crown === 'round') g.scale(1, (2 * high) / width, 1);
+        return g.translate(0, y1, z);
+      };
+      const h = Math.min(C2.h, crownW * 0.32);
+      if (front.crown === 'round') {
+        const R = M.lunette.rim;
+        wall.add(solid(crownW - 2 * R, h - R, T, zf - T + 0.04));
+        // The rim: the arch less a smaller arch.
+        const ring = new THREE.Shape();
+        ring.absellipse(0, 0, crownW / 2, h, 0, Math.PI, false);
+        ring.absellipse(0, 0, crownW / 2 - R, h - R, Math.PI, 0, true);
+        ring.closePath();
+        trim.add(new THREE.ExtrudeGeometry(ring, { depth: T + 0.2, bevelEnabled: false, curveSegments: 14 }).translate(0, y1, zf - T - 0.02));
+        [signY, signH, signW, signZ] = [y1 + h * 0.36, h * 0.46, crownW * 0.7, zf + 0.06];
+      } else trim.add(solid(crownW, h, T + 0.1, zf - T - 0.05));
     }
     if (front.urns) {
       const n = Math.max(1, Math.round(w / M.urn.everyM));
@@ -209,7 +241,7 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
   }
 
   const fit = Math.min(signW, signH * sign.aspect);
-  const board = new THREE.PlaneGeometry(fit, fit / sign.aspect).translate(0, signY, zf + 0.03);
+  const board = new THREE.PlaneGeometry(fit, fit / sign.aspect).translate(0, signY, signZ);
   const uv = board.attributes.uv;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, sign.u0 + uv.getX(i) * (sign.u1 - sign.u0), sign.v0 + uv.getY(i) * (sign.v1 - sign.v0));
   const name = new THREE.Mesh(board, mats.sign);

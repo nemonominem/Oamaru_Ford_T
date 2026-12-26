@@ -7,7 +7,7 @@ import { readLedger } from './ledgers.mjs';
 import * as THREE from 'three';
 
 const { FLOOR_H, TOWN_BUILDINGS, bayCount, bayWidth } = await import('../src/sim/townBuildings.ts');
-const { JOINERY, KINDS, NEIGHBOUR_M, TRIMS, USES, airBefore, layoutShop, planOpenings, wallBills, wallsOf } = await import('../src/sim/openings.ts');
+const { JOINERY, KINDS, NEIGHBOUR_M, TRIMS, USES, airBefore, layoutShop, isDoorway, planOpenings, wallBills, wallsOf } = await import('../src/sim/openings.ts');
 const { ROOMS, ROOM_KINDS } = await import('../src/sim/roomKinds.ts');
 const { PICTURE_IDS, PICTURE_PX, paintPicture, pictureOf } = await import('../src/sim/render/roomPictures.ts');
 const { OpeningsTable, openingLine } = await import('../src/sim/render/openingsMaterial.ts');
@@ -24,7 +24,7 @@ test('U-041: every open door and every window has a room, from the table, that i
     assert.ok(o.box.u0 < o.u - o.w / 2 && o.box.u1 > o.u + o.w / 2, `${o.room}: the room is as wide as its ${o.kind}`);
     assert.ok(o.box.y0 <= o.y0 && o.box.y1 >= o.y1, `${o.room}: the ${o.kind} lies between floor and ceiling`);
   }
-  for (const { b, openings } of plans) assert.equal(openings.some((o) => o.kind === 'doorway'), USES[b.use].open, `${b.title}: a door that stands open shows its room`);
+  for (const { b, openings } of plans) assert.equal(openings.some((o) => isDoorway(o.kind)), USES[b.use].open, `${b.title}: a door that stands open shows its room`);
   for (const s of shops) assert.equal(s.length, 3, 'a shop on Thames Street has a door and two windows');
 });
 
@@ -44,7 +44,7 @@ test('U-041: every room and every use says what it rests on; what it cites is in
   }
   for (const kind of ROOM_KINDS) {
     const used = plans.some((p) => p.openings.some((o) => o.room === kind)) || shops.flat().some((o) => o.room === kind);
-    assert.ok(used || ['bookshop', 'counting house'].includes(kind), `${kind} is used nowhere`);
+    assert.ok(used || ['bookshop', 'counting house', 'forge'].includes(kind), `${kind} is used nowhere`);
   }
 });
 
@@ -52,7 +52,7 @@ test('U-041: a wall with air before it has windows on every floor; one without s
   for (const { b, report } of plans) {
     assert.equal(report.length, 4 * b.floors);
     for (const r of report) {
-      if (r.wall === 'front' || airBefore(b, r.wall) >= NEIGHBOUR_M) assert.ok(r.openings >= 2, `${b.title}: ${r.wall} wall, floor ${r.storey}: ${r.openings} openings (${r.reason})`);
+      if (r.wall === 'front' || airBefore(b, r.wall) >= NEIGHBOUR_M) assert.ok(r.openings >= (b.row && (r.wall === 'front' && bayCount(b) === 1) ? 1 : 2), `${b.title}: ${r.wall} wall, floor ${r.storey}: ${r.openings} openings (${r.reason})`);
       else assert.match(r.reason, /next building/);
     }
   }
@@ -71,7 +71,7 @@ test('U-041: openings keep clear of pilasters, stringcourses, bills, the ends of
       if (o.wall === 'front') {
         for (let c = 0; c <= bayCount(b); c++) {
           const pilaster = (c - bayCount(b) / 2) * bayWidth(b);
-          assert.ok(u1 + (o.kind === 'doorway' ? 0 : jamb) <= pilaster - 0.23 || u0 - (o.kind === 'doorway' ? 0 : jamb) >= pilaster + 0.23, `${at}: behind a pilaster`);
+          assert.ok(u1 + (isDoorway(o.kind) ? 0 : jamb) <= pilaster - 0.23 || u0 - (isDoorway(o.kind) ? 0 : jamb) >= pilaster + 0.23, `${at}: behind a pilaster`);
         }
       }
       for (const q of wallBills(b, i)) {

@@ -62,6 +62,8 @@ export const SIDING_START_X = 42;
 export const SIDING_BUFFER_X = SIDING_START_X - 0.4;
 
 const R1 = 16.5;
+/** z where the curve from the siding meets the quay track; the link from the main line ends there (railway.ts). */
+export const QUAY_JOIN_Z = HARBOUR_SIDING_Z + R1;
 const R2 = 7;
 
 export const HARBOUR_RAIL_SEGMENTS: readonly HarbourRailSegment[] = [

@@ -53,9 +53,15 @@ export interface BuildingSpec {
 /** Height of one storey, m. */
 export const FLOOR_H = 4.15;
 
-/** Bays of the street front between the pilasters: the Criterion has its own cadence; a store in a row has an odd number, its door in the middle. */
-export const bayCount = (b: BuildingSpec): number => 
-  b.row ? Math.max(1, 2 * Math.round((b.w / 3.9 - 1) / 2) + 1) : b.title.includes('Criterion') ? 6 : Math.max(3, Math.floor(b.w / 4));
+/** A bay of a joined store is never narrower than its door with the pilasters on both sides. */
+const ROW_BAY_M = { banded: 2.3, other: 2.95 } as const;
+/** An odd number, so that the door stands in the middle; two on a narrow front, with the door beside a window. */
+const rowBays = (w: number, banded: boolean): number => {
+  const n = Math.max(1, Math.floor((w * 0.88) / ROW_BAY_M[banded ? 'banded' : 'other']));
+  return n > 2 && n % 2 === 0 ? n - 1 : n;
+};
+/** Bays of the street front between the pilasters: the Criterion has its own cadence. */
+export const bayCount = (b: BuildingSpec): number => (b.row ? rowBays(b.w, b.row.front.bands === true) : b.title.includes('Criterion') ? 6 : Math.max(3, Math.floor(b.w / 4)));
 export const bayWidth = (b: BuildingSpec): number => (b.w * 0.88) / bayCount(b);
 
 const named = (b: BuildingSpec, ...names: string[]) => !b.row && names.some((n) => b.title.toUpperCase().includes(n));
