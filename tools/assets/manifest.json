@@ -2514,6 +2514,183 @@
           }
         }
       }
+    },
+    "kiwi-brown": {
+      "id": "kiwi-brown",
+      "spec": "tools/assets/specs/kiwi-brown.json",
+      "output": "public/models/kiwi-brown.glb",
+      "triangles": 3634,
+      "bytes": 139468,
+      "sha256": "88f27356f53e0ecebe08429dfbe032000d0ce5249fff1ced9d659ca3ae0d7680",
+      "boundsMin": [
+        -0.1473,
+        0.0,
+        -0.2102
+      ],
+      "boundsMax": [
+        0.1409,
+        0.4,
+        0.4039
+      ],
+      "materials": [
+        "body"
+      ],
+      "nodes": {
+        "body": 3634
+      },
+      "blender": "5.3.1",
+      "bones": 12,
+      "animations": [
+        "idle",
+        "probe",
+        "run",
+        "walk"
+      ],
+      "figureCheck": {
+        "passed": true,
+        "replaced": {},
+        "lost": {},
+        "poses": {
+          "idle": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 0,
+            "pulledMm": 1
+          },
+          "walk 1/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 12,
+            "pulledMm": 34
+          },
+          "walk 2/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 7,
+            "pulledMm": 38
+          },
+          "walk 3/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 7,
+            "pulledMm": 40
+          },
+          "walk 4/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 1,
+            "pulledMm": 16
+          },
+          "walk 5/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 9,
+            "pulledMm": 36
+          },
+          "walk 6/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 8,
+            "pulledMm": 43
+          },
+          "walk 7/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 15,
+            "pulledMm": 39
+          },
+          "walk 8/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 1,
+            "pulledMm": 17
+          },
+          "run 1/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 13,
+            "pulledMm": 49
+          },
+          "run 2/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 7,
+            "pulledMm": 38
+          },
+          "run 3/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 5,
+            "pulledMm": 30
+          },
+          "run 4/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 8,
+            "pulledMm": 45
+          },
+          "run 5/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 9,
+            "pulledMm": 56
+          },
+          "run 6/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 9,
+            "pulledMm": 37
+          },
+          "run 7/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 2,
+            "pulledMm": 30
+          },
+          "run 8/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 7,
+            "pulledMm": 38
+          },
+          "probe 1/6": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 0,
+            "pulledMm": 0
+          },
+          "probe 2/6": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 2,
+            "pulledMm": 15
+          },
+          "probe 3/6": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 1,
+            "pulledMm": 16
+          },
+          "probe 4/6": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 0,
+            "pulledMm": 0
+          },
+          "probe 5/6": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 1,
+            "pulledMm": 17
+          },
+          "probe 6/6": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 1,
+            "pulledMm": 17
+          }
+        }
+      }
     }
   }
 }

@@ -11,7 +11,8 @@ The legs hang on the root and the body rolls over them: that is a goose's waddle
 Wings: a standing bird's are closed, one surface with its back. The open ones are made here (_add_wings), wear the strip that
 fur_prep.py --wings painted, and lie folded INSIDE the body until a clip opens them. The closed ones on the back stay.
 
-Clips: idle, walk; with wings also run (neck out, wings out) and flap (stands and beats its wings).
+Clips: idle, walk, run (neck out, and wings if it has any); with wings also flap (stands and beats them), with `probe` also
+probe (feels about in the ground with its bill, and looks up).
 Spec block: "organic": {"kind": "bird", "bird": "goose", "height": 0.66, "targetTriangles": 5200}
 """
 
@@ -33,12 +34,13 @@ X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
 #   neck_blend    half of the stretch over which one joint hands over to the next
 #   leg           hip, hock, ankle, toe tips
 #   thigh         feathers this near the hip-hock line go with the leg (all, none), below these heights (all, none)
-#   tail          root and tip, and the stretch over which it takes over
+#   tail          None, or: root and tip, and the stretch over which it takes over
 #   crouch        how far the body sinks in each gait: the legs stand nearly straight
 #   stride        ground covered per cycle, x height; duty: share of it that a foot is down; lift of the swinging foot
 #   waddle        degrees: roll over the bearing foot, turn with the stride
 #   neck_out      degrees at neck1..3 and head when it runs
-#   wings         shoulder (side, height, forward), arm and hand length, width at the shoulder, wrist and tip
+#   probe         None, or: degrees at the body, neck1..3 and head that bring the tip of the bill to the ground
+#   wings         None, or: shoulder (side, height, forward), arm and hand length, width at the shoulder, wrist and tip
 BIRDS = {
     "goose": {
         "body": (0.12, -0.05),
@@ -52,7 +54,23 @@ BIRDS = {
             "run": {"stride": 0.62, "duty": 0.42, "lift": 0.13, "crouch": 0.045, "waddle": (4.0, 3.0), "maxHz": 5.5},
         },
         "neck_out": (30, 28, -20, -32),
+        "probe": None,
         "wings": {"shoulder": (0.115, 0.47, 0.06), "arm": 0.38, "hand": 0.46, "chord": (0.27, 0.25, 0.05), "strip": 0.16, "picture": 768},
+    },
+    "kiwi": {
+        "body": (0.20, -0.10),
+        "neck": ((0.737, 0.29), (0.80, 0.38), (0.83, 0.434), (0.83, 0.487), (0.453, 1.0)),
+        "neck_blend": 0.045,
+        "leg": ((0.42, -0.066), (0.21, -0.137), (0.053, -0.07), (0.01, 0.158)), "side": (0.14, 0.147, 0.17),
+        "thigh": ((0.07, 0.13), (0.22, 0.36)),
+        "tail": None,
+        "gaits": {
+            "walk": {"stride": 0.50, "duty": 0.62, "lift": 0.10, "crouch": 0.04, "waddle": (3.0, 4.0), "maxHz": 3.0},
+            "run": {"stride": 0.85, "duty": 0.40, "lift": 0.11, "crouch": 0.05, "waddle": (3.0, 5.0), "maxHz": 8.0},
+        },
+        "neck_out": (12, 4, 0, -14),
+        "probe": (12, 12, 4, 0, 6),
+        "wings": None,
     },
 }
 DROOP = 38  # degrees the toes hang while a foot swings
@@ -78,12 +96,13 @@ def _bones(B: dict, h: float) -> list:
     out = [("root", None, (0, 0, 0), (0, 0, 0.2 * h)), ("body", "root", tuple(body), tuple(neck[0]))]
     for k, name in enumerate(("neck1", "neck2", "neck3", "head")):
         out.append((name, "body" if k == 0 else out[-1][0], tuple(neck[k]), tuple(neck[k + 1])))
-    out.append(("tail", "body", tuple(_place(B["tail"][0], h)), tuple(_place(B["tail"][1], h))))
+    if B["tail"]:
+        out.append(("tail", "body", tuple(_place(B["tail"][0], h)), tuple(_place(B["tail"][1], h))))
     for s, sign in (("L", 1), ("R", -1)):
         hip, hock, ankle, toes = (_place(p, h, sign * x) for p, x in zip(B["leg"], (*B["side"], B["side"][2])))
         out += [(f"leg_{s}_upper", "root", tuple(hip), tuple(hock)), (f"leg_{s}_lower", f"leg_{s}_upper", tuple(hock), tuple(ankle)),
                 (f"leg_{s}_foot", f"leg_{s}_lower", tuple(ankle), tuple(toes))]
-        if B.get("wings"):
+        if B["wings"]:
             W = B["wings"]
             shoulder = Vector((sign * W["shoulder"][0] * h, W["shoulder"][1] * h, W["shoulder"][2] * h))
             wrist = shoulder + Vector((0, 0, -W["arm"] * h))
@@ -124,8 +143,10 @@ def _weights(B: dict, h: float, p: Vector) -> dict:
         ends.append(run)
     blend = B["neck_blend"] * h
     past = [_smooth(along, e - blend, e + blend) for e in ends[:4]]
-    root, tip, over = B["tail"]
-    tail = 1 - _smooth(p.z, (root[1] - over) * h, root[1] * h)
+    tail = 0.0
+    if B["tail"]:
+        root, _, over = B["tail"]
+        tail = 1 - _smooth(p.z, (root[1] - over) * h, root[1] * h)
     w["body"] = rest * (1 - past[0]) * (1 - tail)
     w["tail"] = rest * (1 - past[0]) * tail
     for k, name in enumerate(("neck1", "neck2", "neck3", "head")):
@@ -215,7 +236,7 @@ def _turn(m: Matrix) -> list:
 def _wing_pose(B: dict, open_: float, beat: float, drag: float) -> dict:
     """`open_` 0 folded .. 1 spread; `beat` degrees the arm is raised, `drag` the hand against it."""
     out = {}
-    if not B.get("wings") or open_ <= 0:
+    if not B["wings"] or open_ <= 0:
         return out
     for s, sign in (("L", 1), ("R", -1)):
         arm_in, hand_in = _folded(sign)
@@ -252,10 +273,11 @@ def _leg_pose(B: dict, h: float, gait: dict, p: float, sunk: float) -> tuple[lis
     c, s = math.cos(up), math.sin(up)
     # The heel rises about the toe tips.
     want = toe + Vector((0, back.y * c - back.z * s, back.y * s + back.z * c)) + Vector((0, sunk, 0))
-    a, b = (hock - hip).length, (ankle - hock).length
     a, b = math.hypot(*(hock - hip).yz), math.hypot(*(ankle - hock).yz)
     reach = want - Vector((0, hip.y, hip.z))
     far = math.hypot(reach.y, reach.z)
+    if far < abs(a - b) * 1.05:
+        raise RuntimeError(f"a foot comes within {far:.3f} m of the hip at {p:.2f} of its stride: less lift or crouch")
     if far > (a + b) * 0.9995:
         raise RuntimeError(f"a leg {a + b:.3f} m long cannot reach {far:.3f} m at {p:.2f} of its stride: more crouch or a shorter stride")
     bend = math.acos((a * a + far * far - b * b) / (2 * a * far))
@@ -307,6 +329,20 @@ def _idle(B: dict):
         return {"neck2": [(Y, math.radians(9) * look)], "head": [(Y, math.radians(12) * look), (X, math.radians(3) * math.sin(2 * a))],
                 "neck1": [(X, math.radians(2.5) * math.sin(a + 0.6))],
                 "tail": [(Y, math.radians(9) * math.sin(6 * a) * max(0.0, math.sin(a)))]}, (0, 0, 0)
+
+    return pose
+
+
+def _probe(B: dict):
+    """Down for three taps at one spot, up to listen, down again a little to the side."""
+    def pose(ph: float):
+        half = (2 * ph) % 1.0
+        side = 1 if ph < 0.5 else -1
+        down = _smooth(half, 0.0, 0.14) * (1 - _smooth(half, 0.70, 0.86))
+        tap = max(0.0, math.sin(6 * math.pi * (half - 0.14) / 0.56)) if 0.14 < half < 0.70 else 0.0
+        out = {name: [(X, math.radians(d * down))] for name, d in zip(("body", "neck1", "neck2", "neck3", "head"), B["probe"])}
+        out["neck1"] = [(X, math.radians(B["probe"][1] * down - 5 * tap)), (Y, math.radians(14 * side) * down)]
+        return out, (0, 0, 0)
 
     return pose
 
@@ -365,18 +401,19 @@ def build_bird(spec: dict):
     for v in obj.data.vertices:
         for name, x in _weights(B, h, _b2g(v.co)).items():
             obj.vertex_groups[name].add([v.index], x, "REPLACE")
-    if B.get("wings"):
+    if B["wings"]:
         _add_wings(obj, B, h)
     rig.skin(obj, arm)
     finish(obj, spec)
 
-    clips = {"idle": (_idle(B), 24, 144), "walk": (_stride(B, h, "walk"), KEYS, WALK_FRAMES)}
-    if B.get("wings"):
-        clips["run"] = (_stride(B, h, "run"), KEYS, WALK_FRAMES)
+    clips = {"idle": (_idle(B), 24, 144), **{name: (_stride(B, h, name), KEYS, WALK_FRAMES) for name in B["gaits"]}}
+    if B["wings"]:
         clips["flap"] = (_flap(B), FLAP_KEYS, FLAP_FRAMES)
+    if B["probe"]:
+        clips["probe"] = (_probe(B), 48, 144)
     for name, (pose, keys, frames) in clips.items():
         rig.add_clip(arm, name, rig.cycle(keys, frames, pose), "root")
     # Read by the game (src/sim/gait.ts, animalFigures.ts): walk and run go by distance.
     arm["gait"] = {name: {"strideM": round(B["gaits"][name]["stride"] * h, 4), "duty": B["gaits"][name]["duty"], "maxHz": B["gaits"][name]["maxHz"],
-                          "plantedErrM": round(_check_planted(arm, B, h, name, clips[name][0]), 4)} for name in B["gaits"] if name in clips}
+                          "plantedErrM": round(_check_planted(arm, B, h, name, clips[name][0]), 4)} for name in B["gaits"]}
     return [arm, obj]

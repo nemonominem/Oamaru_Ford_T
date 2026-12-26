@@ -87,6 +87,7 @@ import { BALL_RADIUS_M, createBallGame, createDogWalk, keepApart, type TwoOnFoot
 import { DOG_MOVES_ABOVE_MPS, DOG_SPOTS, RACE_DOG, ridingLook, strollPace, strollStop, type DogSpot } from './streetDogs';
 import type { DogCall } from './dogCalls';
 import { CAT_SPOTS, RACE_CAT } from './streetCats';
+import { KIWI_WAYS, NIGHT_KIWI } from './nightKiwi';
 import { GOOSE_SPOTS, GOOSE_WAYS, RACE_GOOSE } from './streetGeese';
 import { getStaticPropCollidersNear } from './propColliders';
 import { chooseFallSpot, chooseRecoverySpot, lyingClearOfProps, type FallSpot } from './piperLanding';
@@ -672,7 +673,7 @@ export interface OamaruTrafficHandle {
   getDogReport: () => AnimalReport[];
   /** QA: the street cats, then the Race's. */
   getCatReport: () => AnimalReport[];
-  getGooseReport: () => AnimalReport[];
+  getBirdReport: () => AnimalReport[];
   /**
    * Puts a dog of DOG_SPOTS on a seat of the car: its group becomes a child of `seat`, at the seat's origin (the cushion, under the
    * middle of the sitting dog) and facing its +Z. The same dog, so it is never in two places. Null puts it back at its spot in the
@@ -3143,8 +3144,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   // ---------------------------------------------------------------------------
   const kiwiFeatherMat = track(new THREE.MeshStandardMaterial({ color: 0x4d3423, roughness: 0.92 }));
   const kiwiBillMat = track(new THREE.MeshStandardMaterial({ color: 0xdecbb0, roughness: 0.6 }));
-  const kiwiGroup = new THREE.Group();
-  kiwiGroup.name = 'nocturnal-kiwi';
+  // The code-built kiwi, should the model not load (nightKiwi.ts).
+  const builtKiwi = new THREE.Group();
   const kiwiBody = new THREE.Mesh(track(new THREE.SphereGeometry(0.18, 12, 10)), kiwiFeatherMat);
   kiwiBody.scale.set(0.95, 0.92, 1.32);
   kiwiBody.position.set(0, 0.21, 0);
@@ -3156,13 +3157,15 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   kiwiBeak.position.set(0, -0.025, 0.16);
   kiwiHead.add(kiwiSkull, kiwiBeak);
   const kiwiLegGeo = track(new THREE.CylinderGeometry(0.015, 0.012, 0.14, 6));
-  const kiwiLegs: THREE.Mesh[] = [-0.055, 0.055].map((lx) => {
+  for (const lx of [-0.055, 0.055]) {
     const leg = new THREE.Mesh(kiwiLegGeo, kiwiBillMat);
     leg.position.set(lx, 0.07, 0.02);
-    kiwiGroup.add(leg);
-    return leg;
-  });
-  kiwiGroup.add(kiwiBody, kiwiHead);
+    builtKiwi.add(leg);
+  }
+  builtKiwi.add(kiwiBody, kiwiHead);
+  const kiwi = animalFigures.add(NIGHT_KIWI, { group: builtKiwi, headPivot: new THREE.Group(), tailPivot: new THREE.Group(), legPivots: [], kneePivots: [] });
+  const kiwiGroup = kiwi.group;
+  kiwiGroup.name = 'nocturnal-kiwi';
   kiwiGroup.visible = false;
   group.add(kiwiGroup);
 
@@ -3791,7 +3794,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     },
     getDogReport: () => animalFigures.report().filter((a) => a.id.startsWith('dog-')),
     getCatReport: () => animalFigures.report().filter((a) => a.id === 'cat-tabby'),
-    getGooseReport: () => animalFigures.report().filter((a) => a.id === 'goose-grey'),
+    getBirdReport: () => animalFigures.report().filter((a) => a.id === 'goose-grey' || a.id === 'kiwi-brown'),
     rideDog: (id, seat) => {
       const i = dogs.findIndex((d) => d.spot.id === id);
       const dg = dogs[i];
@@ -3986,15 +3989,14 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
             const hop = Math.abs(Math.sin(elapsed * 22)) * 0.24;
             kiwiGroup.position.set(kiwiState.x, ky + hop, kiwiState.z);
             kiwiGroup.rotation.y = kiwiState.yaw;
-            kiwiLegs[0].rotation.x = Math.sin(elapsed * 24) * 0.7;
-            kiwiLegs[1].rotation.x = -Math.sin(elapsed * 24) * 0.7;
+            kiwi.move(dt, KIWI_WAYS.dodgeMps * dt);
             if (kiwiState.dodgeTimer <= 0) {
               kiwiState.active = false;
               kiwiGroup.visible = false;
               kiwiState.respawnCooldown = 14;
             }
           } else {
-            // Scurries & pecks slowly until headlights sweep dangerously close
+            // Walks a little, probes the ground a little, until headlights sweep dangerously close
             const fwdX = Math.sin(pYaw);
             const fwdZ = Math.cos(pYaw);
             const toKiwiX = (kiwiState.x - pX) / (distKiwi || 1);
@@ -4010,10 +4012,10 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
               const escX = -fwdZ * latSign + toKiwiX * 0.35;
               const escZ = fwdX * latSign + toKiwiZ * 0.35;
               const eLen = Math.hypot(escX, escZ) || 1;
-              kiwiState.dodgeVx = (escX / eLen) * 14.5;
-              kiwiState.dodgeVz = (escZ / eLen) * 14.5;
+              kiwiState.dodgeVx = (escX / eLen) * KIWI_WAYS.dodgeMps;
+              kiwiState.dodgeVz = (escZ / eLen) * KIWI_WAYS.dodgeMps;
               kiwiState.yaw = Math.atan2(kiwiState.dodgeVx, kiwiState.dodgeVz);
-              kiwiState.dodgeTimer = 0.82;
+              kiwiState.dodgeTimer = KIWI_WAYS.dodgeSec;
               kiwiState.justEscaped = true;
               kiwiGrudgeActive = true;
               savePersistedKiwiGrudge(true);
@@ -4023,14 +4025,12 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
               kiwiGroup.visible = false;
               kiwiState.respawnCooldown = 2.0;
             } else {
-              kiwiState.x += Math.sin(kiwiState.yaw) * 0.7 * dt;
-              kiwiState.z += Math.cos(kiwiState.yaw) * 0.7 * dt;
-              const ky = getRenderedGroundHeight(kiwiState.x, kiwiState.z);
-              kiwiGroup.position.set(kiwiState.x, ky + Math.abs(Math.sin(elapsed * 8)) * 0.02, kiwiState.z);
+              const went = (elapsed / KIWI_WAYS.roundSec) % 1 < KIWI_WAYS.probesFor ? 0 : KIWI_WAYS.walkMps * dt;
+              kiwiState.x += Math.sin(kiwiState.yaw) * went;
+              kiwiState.z += Math.cos(kiwiState.yaw) * went;
+              kiwiGroup.position.set(kiwiState.x, getRenderedGroundHeight(kiwiState.x, kiwiState.z), kiwiState.z);
               kiwiGroup.rotation.y = kiwiState.yaw;
-              kiwiHead.rotation.x = 0.25 + Math.max(0, Math.sin(elapsed * 5.2)) * 0.38;
-              kiwiLegs[0].rotation.x = Math.sin(elapsed * 8) * 0.35;
-              kiwiLegs[1].rotation.x = -Math.sin(elapsed * 8) * 0.35;
+              kiwi.move(dt, went);
             }
           }
         }

@@ -27,6 +27,7 @@ import bpy
 import bmesh
 import numpy as np
 from mathutils import Matrix, Vector
+from mathutils.kdtree import KDTree
 
 from organic_prep import FORWARD_TO_ROT, HERE, bake_texture, clean
 
@@ -41,6 +42,9 @@ COATS = {
     "short": {"smooth": 0.0012, "tint": 0.0008, "curl": 0.0, "lift": 0.0, "crease": 0.0, "deepen": 0.0, "iron": 8},
     # A bird's feathers lie closed and are drawn, not carved.
     "feathers": {"smooth": 0.0010, "tint": 0.0004, "curl": 0.0, "lift": 0.0, "crease": 0.0, "deepen": 0.0, "iron": 8},
+    # Hanging locks, thousands of loose blades (a kiwi): reduced as they are they fall into shards. `remesh`: a closed skin is drawn over
+    # them first, in cells of this size (x height), and its small bumps are `calm`ed over that width; the picture is taken from the locks.
+    "locks": {"smooth": 0.0010, "tint": 0.0004, "curl": 0.0, "lift": 0.0, "crease": 0.0, "deepen": 0.0, "iron": 4, "remesh": 0.008, "calm": 0.014},
     "long": {"smooth": 0.0020, "tint": 0.0020, "curl": 0.0, "lift": 0.0, "crease": 0.0, "deepen": 0.6, "iron": 8},
 }
 # Lengths from the nose tip, x standing height x --head.
@@ -56,6 +60,8 @@ FACES = {
     "cat": {"face": (0.24, 0.30), "colour": (0.24, 0.32), "brow": (0.20, 0.26), "whiskers": 0.40, "texels": 1.6},
     # Beak and eyes of a goose: the head is a small part of a tall bird.
     "goose": {"face": (0.26, 0.32), "colour": (0.24, 0.32), "brow": (0.16, 0.22), "whiskers": 0.30, "texels": 1.8, "low": 0.17, "rear": 0.22, "share": 0.46},
+    # A kiwi: most of what is measured from the tip is bill.
+    "kiwi": {"face": (0.62, 0.70), "colour": (0.60, 0.68), "brow": (0.52, 0.62), "whiskers": 0.60, "texels": 1.0, "low": 0.2, "rear": 0.0, "share": 0.45},
 }
 # What a baked picture goes through. "as is", or "to dye": the middle of its light and dark is raised to `middle` (sRGB) and the
 # spread narrowed by the power `spread`, hues kept; the game multiplies it with the colour of the coat.
@@ -177,6 +183,33 @@ def _dye_ready(img, row: dict) -> None:
     px[:, :3] = np.clip(px[:, :3] * (np.minimum(want, 1.0) / np.maximum(light, 1e-3))[:, None], 0, 1)
     img.pixels.foreach_set(px.ravel())
     img.update()
+
+
+def _one_skin(obj, face, coat: dict):
+    """A closed skin over the locks (COATS, remesh and calm), and which of its corners are face."""
+    me = obj.data
+    co = _get(me.vertices, "co", 3)
+    height = float(np.ptp(co[:, 2]))
+    was = KDTree(len(co))
+    for i, c in enumerate(co):
+        was.insert(c, i)
+    was.balance()
+    remesh = obj.modifiers.new("skin", "REMESH")
+    remesh.mode, remesh.voxel_size = "VOXEL", coat["remesh"] * height
+    bpy.ops.object.modifier_apply(modifier=remesh.name)
+    clean(obj)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.quads_convert_to_tris()
+    bpy.ops.object.mode_set(mode="OBJECT")
+    s = Surface(obj.data)
+    face = np.array([face[was.find(c)[1]] for c in s.co], np.float32)
+    # Bill, eyes and feet are thin: calmed, they would shrink.
+    s.co = s.smooth(s.co, coat["calm"] * height, (1 - face)[:, None])
+    obj.data.vertices.foreach_set("co", s.co.ravel())
+    obj.data.update()
+    print("one skin over the locks:", len(co), "->", s.n, "corners")
+    return face
 
 
 def _paint_wings(img, row: dict) -> None:
@@ -328,6 +361,7 @@ def main():
     ap.add_argument("--face", default="dog", choices=sorted(FACES))
     ap.add_argument("--picture", type=int, default=0, help="bake an N x N JPEG instead of vertex colours")
     ap.add_argument("--levels", default="as is", choices=sorted(PICTURES))
+    ap.add_argument("--straight", action="store_true", help="the generator mirrored it, so it stands straight already; ragged feathers would only mislead _straighten()")
     ap.add_argument("--wings", choices=sorted(WINGS), help="with --picture: paint the open wings of this bird into it")
     ap.add_argument("--forward", default="-Y", choices=sorted(FORWARD_TO_ROT))
     ap.add_argument("--head", type=float, default=1.0,
@@ -365,7 +399,7 @@ def main():
         bpy.ops.mesh.select_all(action="SELECT")
         bpy.ops.mesh.quads_convert_to_tris()
         bpy.ops.object.mode_set(mode="OBJECT")
-    turned = _straighten(obj.data)
+    turned = 0.0 if a.straight else _straighten(obj.data)
     face = groom(obj.data, img, COATS[a.coat], FACES[a.face], a.head, a.muzzle)
     kind = FACES[a.face]
     if "low" in kind:
@@ -378,6 +412,8 @@ def main():
         high.data = obj.data.copy()
         bpy.context.scene.collection.objects.link(high)
         high.select_set(False)  # or the edit mode below reduces it too
+    if "remesh" in COATS[a.coat]:
+        face = _one_skin(obj, face, COATS[a.coat])
     _reduce(obj, face, a.tris, kind.get("share", FACE_TRIS))
     _iron(obj.data, COATS[a.coat]["iron"], FACES[a.face]["whiskers"] * max(v.co.z for v in obj.data.vertices))
     if a.picture:

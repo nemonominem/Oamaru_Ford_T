@@ -49,9 +49,9 @@ export interface PivotRig {
 /**
  * Clip names written by the Blender builders: figure.py add_clips (sitLap, sitHoldHat: passenger specs only; sitCheer, sitPoint, sitSpyglass, wave: figures whose spec asks for them) and
  * organic_quadruped.py (graze, lie, and sitUp for dogs; its walk is driven by distance, see walk()). 'gallop' is made in code (quadrupedGallop.ts);
- * 'run' and 'flap' are a bird's (organic_bird.py).
+ * 'run', 'flap' and 'probe' are a bird's (organic_bird.py).
  */
-export type FigureClip = 'idle' | 'walk' | 'sit' | 'sitLap' | 'sitHoldHat' | 'sitCheer' | 'sitPoint' | 'sitSpyglass' | 'wave' | 'graze' | 'lie' | 'sitUp' | 'gallop' | 'run' | 'flap';
+export type FigureClip = 'idle' | 'walk' | 'sit' | 'sitLap' | 'sitHoldHat' | 'sitCheer' | 'sitPoint' | 'sitSpyglass' | 'wave' | 'graze' | 'lie' | 'sitUp' | 'gallop' | 'run' | 'flap' | 'probe';
 
 /** Which primitive pivots drive bones on top of the clip. */
 export type LayeredPivot = 'head' | 'armL' | 'armR' | 'tail';

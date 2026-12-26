@@ -31,7 +31,7 @@ export interface AnimalFigure {
   mouth: (out: THREE.Vector3) => boolean;
 }
 
-type AnimalClip = 'idle' | 'walk' | 'sitUp' | 'gallop' | 'run' | 'flap';
+type AnimalClip = 'idle' | 'walk' | 'sitUp' | 'gallop' | 'run' | 'flap' | 'probe';
 
 /** How one animal differs from another of the same model. */
 export interface AnimalLook {
@@ -42,7 +42,7 @@ export interface AnimalLook {
   /** Its row in GALLOPS: 'sheep' unless it says so. Not read for a model with a run of its own. */
   gallop?: GallopId;
   /** What it does when it stands about: 'idle' unless it says so. */
-  rest?: 'idle' | 'sitUp' | 'flap';
+  rest?: 'idle' | 'sitUp' | 'flap' | 'probe';
 }
 
 export interface AnimalReport {
@@ -263,7 +263,8 @@ export function createAnimalFigures(options: {
             animal.clip = 'walk';
           }
         } else if (animal.stillSec > STANDS_AFTER_SEC) {
-          const rest = animal.sitsDown ? 'sitUp' : animal.look.rest === 'flap' ? 'flap' : 'idle';
+          const own = animal.look.rest;
+          const rest = animal.sitsDown ? 'sitUp' : own && own !== 'sitUp' ? own : 'idle';
           figure.play(rest, rest === 'sitUp' ? 0.35 : 0.3);
           animal.clip = rest;
         }

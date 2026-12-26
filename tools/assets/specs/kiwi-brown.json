@@ -1,0 +1,48 @@
+{
+  "id": "kiwi-brown",
+  "builder": "organic",
+  "output": "public/models/kiwi-brown.glb",
+  "description": "The nocturnal kiwi of the Pre-Race night (C-182). Organic route with fur_prep.py, kind bird; idle, walk and run clips.",
+  "period": {
+    "summary": "A brown kiwi, no individual meant.",
+    "status": "generic",
+    "references": [],
+    "notes": [
+      "Community model, CC0: page, author and date in sources/kiwi-brown/source.json."
+    ]
+  },
+  "convention": {
+    "units": "metres",
+    "up": "+Y (game)",
+    "forward": "+Z (game) is the way the kiwi faces; its left side is +X",
+    "origin": "on the ground between the feet"
+  },
+  "source": {
+    "path": "tools/assets/sources/kiwi-brown/source.glb",
+    "sha256": "b11573b1ea0648bb21c5d86cc54dd36a84d78b1cc389ebc1b31ee4ce2c551c34"
+  },
+  "organic": {
+    "kind": "bird",
+    "bird": "kiwi",
+    "height": 0.4,
+    "targetTriangles": 4000
+  },
+  "seed": 1914,
+  "materials": {
+    "body": {
+      "color": "#ffffff",
+      "roughness": 0.8,
+      "metalness": 0.0,
+      "jitter": 0.0
+    }
+  },
+  "checks": {
+    "groundAtOrigin": true
+  },
+  "budget": {
+    "maxTriangles": 4200,
+    "maxBytes": 420000,
+    "lod": "single level"
+  },
+  "texture": true
+}
