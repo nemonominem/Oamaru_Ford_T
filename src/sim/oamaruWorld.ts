@@ -2143,7 +2143,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     mooringFittings.add(eye);
   });
   group.add(mooringFittings);
-  // C-185: no part of the steamer moves by itself (the ropes and the smoke are no plain meshes), so all of them are joined.
+  // C-186: no part of the steamer moves by itself (the ropes and the smoke are no plain meshes), so all of them are joined.
   for (const still of [shipGroup, mooringFittings]) joinStillParts(still).forEach(track);
   const moorTmp = new THREE.Vector3();
   const segA = new THREE.Vector3();
