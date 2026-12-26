@@ -230,6 +230,12 @@ for (const size of SIZES) {
       await measureTabs(page, size, 'help: input device', '[data-testid="help-device-tabs"]');
       await measureTabs(page, size, 'help: driving scheme', '[data-testid="help-mode-tabs"]');
     });
+    await part('help: who is who', async () => {
+      const topic = page.getByTestId('help-topic-whos-who');
+      if (!(await topic.isVisible().catch(() => false))) await tap(page.getByTestId('help-mobile-topics-toggle'));
+      await tap(topic);
+      await shot('05c-help-whos-who', 'Help: Who’s Who');
+    });
     await tap(page.getByTestId('help-close-button'));
     await page.getByTestId('help-overlay').waitFor({ state: 'detached', timeout: 15_000 });
   });
