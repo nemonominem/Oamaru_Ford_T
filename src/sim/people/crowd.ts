@@ -19,7 +19,7 @@ export const RACE_MIX: Record<Temper, Record<Pastime, number>> = {
 /** Out of 100, at any other time. */
 export const DAILY_MIX: Record<Temper, Record<Pastime, number>> = {
   cheering: { stand: 55, talk: 45, applaud: 0, cheer: 0 },
-  watching: { stand: 90, talk: 10, applaud: 0, cheer: 0 },
+  watching: { stand: 74, talk: 26, applaud: 0, cheer: 0 },
   discussing: { stand: 12, talk: 88, applaud: 0, cheer: 0 },
 };
 
@@ -47,6 +47,80 @@ export function pastime(temper: Temper, seed: number, elapsed: number, nearestRa
   }
   return 'stand';
 }
+
+/**
+ * Errands (C-187; Gilles, 26 Dec 2026, of two people before the race: "totally immobile most of the time"). Until a race is on, whoever is not
+ * in talk leaves their place every so often, walks along the footpath to another, stands about there and comes back. Plain numbers: errandFor()
+ * finds the way once, abroad() says when they go, alongErrand() where on the way they are.
+ */
+export const ERRAND = {
+  /** Pace, m/s, from the slowest to the briskest. */
+  walkMps: [0.95, 1.3],
+  /** One round, s, and the share of it they are gone. */
+  roundSec: [48, 95],
+  awayFor: 0.45,
+  /** Lengths tried along the footpath, m, and how far to the side of the others the way runs. */
+  lengths: [11, 8, 6, 4.5, 3.2],
+  aside: [0.85, -0.85, 1.2, -1.2],
+  /** Free space on both sides of the way, m. */
+  clear: 0.6,
+} as const;
+
+/** Corners of the way from the person's own place (0, 0) to the other, and the heading there. */
+export interface Errand {
+  way: readonly (readonly [x: number, z: number])[];
+  lengthM: number;
+  yawThere: number;
+}
+
+const between = ([a, b]: readonly [number, number], share: number) => a + (b - a) * share;
+
+/** The way for somebody at `x, z` who faces `yaw`, on a footpath that runs along x or z; null if every way is blocked. `free`: whether one can walk at a point. */
+export function errandFor(seed: number, x: number, z: number, yaw: number, alongX: boolean, free: (x: number, z: number) => boolean): Errand | null {
+  const first = hash(seed + 4.1) < 0.5 ? 1 : -1;
+  for (const lengthM of ERRAND.lengths) for (const dir of [first, -first]) for (const aside of ERRAND.aside) {
+    const way = [[0, 0], [0.5 * dir, aside], [lengthM * dir, aside]].map(([a, b]): [number, number] => (alongX ? [a, b] : [b, a]));
+    let blocked = false;
+    // His own place counts as free: he stands there.
+    walkAlong(way, 0.25, (dx, dz) => (blocked ||= Math.hypot(dx, dz) > 0.3 && !free(x + dx, z + dz)));
+    if (blocked) continue;
+    // Most look into a window there, with their back to the road; the others still at the road.
+    return { way, lengthM: lengthOf(way), yawThere: yaw + (hash(seed + 5.3) < 0.6 ? Math.PI : 0.9 * dir) };
+  }
+  return null;
+}
+
+function lengthOf(way: Errand['way']): number {
+  let m = 0;
+  for (let i = 1; i < way.length; i++) m += Math.hypot(way[i][0] - way[i - 1][0], way[i][1] - way[i - 1][1]);
+  return m;
+}
+
+function walkAlong(way: Errand['way'], everyM: number, at: (x: number, z: number) => void): void {
+  const m = lengthOf(way);
+  for (let k = 0; k <= Math.ceil(m / everyM); k++) {
+    const p = alongErrand({ way, lengthM: m, yawThere: 0 }, Math.min(m, k * everyM));
+    at(p.x, p.z);
+  }
+}
+
+/** Where `m` metres along the way lie from the person's place, and the heading of somebody who walks outwards there. */
+export function alongErrand({ way }: Errand, m: number): { x: number; z: number; yaw: number } {
+  let left = m;
+  for (let i = 1; ; i++) {
+    const [ax, az] = way[i - 1];
+    const [bx, bz] = way[i];
+    const leg = Math.hypot(bx - ax, bz - az);
+    if (left <= leg || i === way.length - 1) return { x: ax + ((bx - ax) * left) / leg, z: az + ((bz - az) * left) / leg, yaw: Math.atan2(bx - ax, bz - az) };
+    left -= leg;
+  }
+}
+
+/** Whether this person is off on the errand now, each in their own time. */
+export function abroad(seed: number, elapsed: number): boolean {
+  return (elapsed / between(ERRAND.roundSec, hash(seed + 6.7)) + hash(seed + 7.9)) % 1 < ERRAND.awayFor;
+}
+export const errandPace = (seed: number) => between(ERRAND.walkMps, hash(seed + 8.3));
 
 /** What moves in the street this tick: things to look at, and among them the racers. Filled once, asked by everyone. */
 export class Movers {

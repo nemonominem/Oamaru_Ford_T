@@ -24,6 +24,7 @@
     "iron": 8,
     "face": "cat",
     "picture": 768,
+    "quality": 65,
     "levels": "to dye",
     "head": 1.0,
     "muzzle": [
@@ -37,8 +38,8 @@
   },
   "source": {
     "file": "source.glb",
-    "bytes": 425404,
-    "sha256": "f4af30f7c870ab0219de49230a2b47ce2b1e42204dd03ffeac7b1688fcafda0e"
+    "bytes": 343744,
+    "sha256": "6d5113a8b719acbacd2a02233b94e255dc91367b4605dfd6de8c19c0a40baf03"
   },
   "note": ""
 }

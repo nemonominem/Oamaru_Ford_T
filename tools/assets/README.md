@@ -11,6 +11,8 @@ Pipeline started December 2026 (ISSUES.md C-095). What to build next, budgets an
 | `driver-gilles-1914`, `passenger-amanda-1914` | `organic` (skinned, colours from a picture) | Gilles and Amanda, drivers and company of `src/sim/roster.ts` (U-072, U-075) |
 | `dog-farm` | `organic`, anatomy `farm dog` (source by `fur_prep.py --picture`) | the farm dogs and the Race's Shep, dyed per dog, `src/sim/streetDogs.ts` (C-180) |
 | `cat-tabby` | `organic`, anatomy `cat` (source by `fur_prep.py --picture --levels "to dye"`) | the street cats and the Race's, dyed per cat, `src/sim/streetCats.ts` (C-175) |
+| `goose-grey` | `organic`, kind `bird` (`organic_bird.py`; source by `fur_prep.py --coat feathers --face goose --wings goose`) | the geese of the town and the Race's, `src/sim/streetGeese.ts` (C-181) |
+| `kiwi-brown` | `organic`, kind `bird` (source by `fur_prep.py --coat locks --face kiwi --straight`) | the kiwi of a Pre-Race night, `src/sim/nightKiwi.ts` (C-188) |
 | `passenger-lady-1914` | `organic` (generated mesh, skinned, clips idle/walk/sit/sitLap/sitHoldHat) | the lady passenger, seated and waiting, via `src/sim/skinnedFigure.ts` (P-12) |
 | `loco-nzr-f-1914` | `loco_tank` (nodes: body, axle_0..2, rod_L/R, conrod_L/R, crosshead_L/R) | the harbour shunter, wheels and motion driven by `src/sim/railStock.ts` (U-060) |
 | `wagon-nzr-l-{wool,grain,coal}-1914` | `wagon_four_wheel` (nodes: body, axle_0..1) | the three wagons behind it |
@@ -87,7 +89,7 @@ input like a photo: it fixes the shape and colours, never the skeleton, clips or
    triangles for the face. `--head 2` widens the stretch around eyes and nose for a dog whose head is large for its body.
    `--muzzle 0.26 0.26` draws the muzzle out and slims it, by shares of its own length and girth, when the generator made it too blunt.
    `--face cat` measures the head as a cat's (a row in `FACES`) and leaves whiskers alone. Colours go on the corners, which costs no
-   texture; stripes and spots are finer than the triangles, so a patterned coat takes `--picture 768`, one baked JPEG with the head drawn
+   texture; stripes and spots are finer than the triangles, so a patterned coat takes `--picture 768`, one baked JPEG (`--quality 65`: fur and feathers hide the rest, and all models share 8 MB) with the head drawn
    larger. `--levels "to dye"` keeps only its light and dark, pale enough for the game to multiply with a coat colour (`CAT_COATS`).
 3. Spec with `"builder": "organic"`, `source.path`, `source.sha256`, `source.credit` (when the licence needs one)
    and an `organic` block (`kind`, `height`, `targetTriangles`, `skirt`, `stride`, `passenger`, `gestures`).
@@ -197,6 +199,15 @@ or hide in long hair, all shares of the withers height unless said otherwise: `b
 back, `round` lays it beside the dog, `sitTailSide` degrees round from straight back, 75; `sitTailLower` degrees lower for a hanging tail that bends away from its root; with `sitTailCurl` it lies on its side, so that its own bend goes round the haunch, and each joint bends that many degrees more), `straightFore` (how far the wrist, which hair hides, is moved to the line from elbow to
 fetlock: 0 to 1). Clips: `walk`, `idle`, `graze`, `lie` (sternal: legs folded under,
 body lowered; Baa-bara rides the bench in it).
+
+Birds that walk (`organic.kind` `bird`, `builders/organic_bird.py`, C-181): the skeleton is a row of `BIRDS`, read off the side view, and the
+skin follows by rule instead of bone heat. The legs hang on the root and the body rolls over them, which is the waddle; the toe tips of a
+bearing foot stay on their spot (the build fails past 6 mm). A model stands with closed wings, one surface with its back, so
+`fur_prep.py --wings` paints a strip of open wing into the picture and the builder adds the open wings, folded away inside the body until `run` or `flap` spreads them. A bone `closed` draws the closed ones in meanwhile, or the bird would have four.
+Thin parts (webbed feet, tail feathers) are reduced with the head: `low`, `rear` and `share` in its row of `FACES`.
+Hair or feathers modelled as thousands of loose blades fall into shards when they are reduced: `--coat locks` draws one closed skin over them
+and takes the picture from the blades (`remesh`, `calm` in `COATS`). `--straight` leaves a model that already looks straight ahead as it stands.
+A clip `probe` (row `probe` in `BIRDS`) puts the bill to the ground.
 
 The `walk` (P-14) is built from hoof paths, not joint swings: a four-beat walk in which each hoof is planted
 for 62% of the cycle and slides back under the body by exactly the stride, then swings forward in an arc;

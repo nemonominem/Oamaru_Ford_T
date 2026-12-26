@@ -2631,6 +2631,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       dogs: () => traffic.getDogReport(),
       piper: () => traffic.getPiperReport(),
       cats: () => traffic.getCatReport(),
+      birds: () => traffic.getBirdReport(),
       ball: () => traffic.getBallReport(),
       // C-145: the paddock sheep and the Race's ewe, for tools/visual/sheepshots.mjs and tests/smoke.mjs.
       sheep: () => traffic.getSheepReport(),

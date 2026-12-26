@@ -23,6 +23,7 @@
     "deepen": 0.0,
     "iron": 8,
     "picture": 768,
+    "quality": 65,
     "levels": "as is",
     "head": 1.0,
     "muzzle": [
@@ -36,8 +37,8 @@
   },
   "source": {
     "file": "source.glb",
-    "bytes": 373376,
-    "sha256": "fd6acaf8a7b34e8c081c459d1e5fbd30f5d2a802772d8d6505147d67419aed20"
+    "bytes": 311200,
+    "sha256": "988e426ddc01b7cb9357b20271321421666f89b3fd9b6f4db54dc0b97cb369e3"
   },
   "note": ""
 }
