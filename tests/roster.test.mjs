@@ -269,3 +269,24 @@ test('U-072 from the chase camera about 60% of the triangles; near and in photo 
     assert.equal(depth.map, null);
   }
 });
+
+test('U-079 Baa-bara is seen over the sides and benches of every vehicle, and fits', async () => {
+  const { scene, animations } = await loadGlb('public/models/passenger-sheep-1914.glb');
+  const mixer = new THREE.AnimationMixer(scene);
+  mixer.clipAction(animations.find((a) => a.name === 'idle')).play();
+  mixer.setTime(0);
+  scene.updateMatrixWorld(true);
+  const size = new THREE.Box3().setFromObject(scene, true);
+  for (const [vehicle, seats] of Object.entries(VEHICLE_SEATS)) {
+    const hers = seats.filter((s) => s.accepts.includes('sheep'));
+    assert.ok(hers.length, vehicle);
+    for (const seat of hers) {
+      assert.ok(seat.sheep, `${vehicle} ${seat.id}: no place for her hooves`);
+      const { scale } = seat.sheep;
+      const top = seat.cushion.y + size.max.y * scale;
+      assert.ok(top > 1.3, `${vehicle} ${seat.id}: the top of her head is only ${top.toFixed(2)} m up`);
+      const long = (size.max.z - size.min.z) * scale;
+      assert.ok(long < (seat.at.y === seat.cushion.y ? 1.25 : 0.9), `${vehicle} ${seat.id}: ${long.toFixed(2)} m long`);
+    }
+  }
+});

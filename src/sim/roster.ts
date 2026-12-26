@@ -143,7 +143,7 @@ export const COMPANY: readonly CompanyRow[] = [
   dog('teddy', 'Teddy', 'White poodle cross', -39.5),
   dog('lili', 'Lili', 'Small, long coat, curled tail', -53.5),
   dog('satchi', 'Satchi', 'Small, tan, ears up', -48),
-  dog('chloe', 'Chloe', 'Small, tan head, grey back', -43),
+  dog('chloe', 'Chloe', 'Small, tan head, grey back', -41.8),
 ];
 
 export function companyRow(id: CompanyId): CompanyRow {

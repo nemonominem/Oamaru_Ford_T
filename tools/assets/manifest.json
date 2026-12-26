@@ -291,8 +291,8 @@
       "spec": "tools/assets/specs/horse-draught-1914.json",
       "output": "public/models/horse-draught-1914.glb",
       "triangles": 9000,
-      "bytes": 167876,
-      "sha256": "508f46c835035772087b93bbff615c88c00a9189e0e207322fea12ac5a3b7e6d",
+      "bytes": 167528,
+      "sha256": "4e46ea6b537bc0fd0642e2b2e8781a180790ec3e2e9748d8dd9872436a862804",
       "boundsMin": [
         -0.3457,
         0.0,
@@ -348,7 +348,7 @@
           "walk 3/8": {
             "ok": false,
             "insideCm2": 344,
-            "crumpledCm2": 282,
+            "crumpledCm2": 281,
             "pulledMm": 298
           },
           "walk 4/8": {
@@ -365,13 +365,13 @@
           },
           "walk 6/8": {
             "ok": false,
-            "insideCm2": 59,
+            "insideCm2": 58,
             "crumpledCm2": 99,
             "pulledMm": 268
           },
           "walk 7/8": {
             "ok": false,
-            "insideCm2": 81,
+            "insideCm2": 80,
             "crumpledCm2": 81,
             "pulledMm": 179
           },
@@ -654,8 +654,8 @@
       "spec": "tools/assets/specs/passenger-sheep-1914.json",
       "output": "public/models/passenger-sheep-1914.glb",
       "triangles": 8000,
-      "bytes": 164668,
-      "sha256": "6a46f6393db67c620942ee1c18e00e12ed30645ae6b6e9cb6dde158a44d532ec",
+      "bytes": 164204,
+      "sha256": "dbbd5581f85598f2085ef0006ddc2dadf7e524b768e2524a76df6500760ab6a7",
       "boundsMin": [
         -0.1941,
         0.0,
@@ -741,7 +741,7 @@
           },
           "lie": {
             "ok": false,
-            "insideCm2": 88,
+            "insideCm2": 89,
             "crumpledCm2": 144,
             "pulledMm": 266
           }
@@ -1595,8 +1595,8 @@
       "spec": "tools/assets/specs/dog-bibi.json",
       "output": "public/models/dog-bibi.glb",
       "triangles": 10104,
-      "bytes": 195100,
-      "sha256": "d7b8a8ef88a66e6915cbb973e8ed04aee0c9d0d6353c1f614210cfbc67c16f01",
+      "bytes": 194608,
+      "sha256": "1279e47519e7d5cbc14ed75bd89c53bfd9bfbc499449020e38933494598c3e30",
       "boundsMin": [
         -0.1237,
         0.0,
@@ -1695,8 +1695,8 @@
       "spec": "tools/assets/specs/dog-teddy.json",
       "output": "public/models/dog-teddy.glb",
       "triangles": 10180,
-      "bytes": 197908,
-      "sha256": "abb2290c87989090ac612008b80e17f8e8c3e4188c709529fea4f5cfee6e2264",
+      "bytes": 197260,
+      "sha256": "a8af93592d3d4a46c5e49909c0cf9be929099fc5e2a819a2b27a79dc98d20d64",
       "boundsMin": [
         -0.1185,
         0.0,

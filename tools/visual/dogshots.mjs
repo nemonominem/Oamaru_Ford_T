@@ -11,7 +11,7 @@ const VIEWS = [
     { name: `${id}-side`, id, dx: 0.3, dz: 2.1, height: 0.75, pitch: -0.15, fov: 42 },
     { name: `${id}-near`, id, dx: 2.4, dz: 2.4, height: 1.2, pitch: -0.2, fov: 32 },
   ]),
-  { name: 'verge', at: [-49, 187.8], dx: 5, dz: 8, height: 1.7, pitch: -0.08, fov: 60 },
+  { name: 'verge', at: [-48, 187.8], dx: 3, dz: 9, height: 1.7, pitch: -0.08, fov: 60 },
 ];
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

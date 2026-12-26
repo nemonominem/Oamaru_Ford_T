@@ -44,7 +44,7 @@ export const DOG_SPOTS: readonly DogSpot[] = [
   ambler('bibi', -58, [-64, -56.6], 0.36, 0.76),
   ambler('lili', -53.5, [-55.8, -51.2], 0.24, 0.36),
   ambler('satchi', -48, [-50.6, -46], 0.24, 0.45),
-  ambler('chloe', -43, [-45.4, -40.6], 0.24, 0.4),
+  ambler('chloe', -41.8, [-45.4, -40.6], 0.24, 0.4),
   ambler('teddy', -39.5, [-39.9, -32], 0.36, 0.73),
 ];
 

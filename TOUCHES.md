@@ -63,6 +63,7 @@ Street and passenger lines never name a place, surface, animal, or object that m
 ### Baa-bara the Talkative Merino Passenger (`passengers.ts`, `audio.ts`, `OamaruViewport.tsx`)
 - **Exclusive Race Companion**: Baa-bara happily rides in **Pre-Race** and is the **only passenger allowed during `Race` mode** (Arthur, Mrs. Kensington, Tommy, and Capt. Pike decline race runs with dry excuses).
 - **Audio + Film Subtitles (No Mechanical TTS)**: Baa-bara never speaks through browser text-to-speech. Every comment plays synthesized multi-syllable **expressive WebAudio `"baa-baa"` formant bleats** tuned to her mood (`happy`, `curious`, `alarmed`, `indignant`), paired with a **film-style bottom-center italic serif subtitle strip** showing only the clean English translation.
+- **She stands aboard** (26 Dec, `VehicleSeat.sheep` in `carSeats.ts`): in the Ford on the back seat, looking over the front one between the driver and whoever rides beside; in Searle's bus on the floor at the open rear door, looking back at whoever follows. Never lying down behind the panels, where nobody sees her.
 
 ### Farm Collies & Flank Chases (`oamaruTraffic.ts`, `audio.ts`)
 - Collies along Cape Wanbrow paddocks and farm edges erupt into barking when the car passes briskly, horns sound, or `kiwiGrudgeActive` is active; designated chaser dogs gallop alongside the Model T's rear flanks (`flankSign = ±1`) matching speed up to `9.4 m/s`.
