@@ -1,8 +1,9 @@
-// The town's buildings, one row each: where it stands, its size and style, its use and its sign. Plain data, no three.js.
+// The town's buildings, one row each: where it stands, its size and style, its use, its roof and its sign. Plain data, no three.js.
 // oamaruWorld.ts builds the massing from a row, openings.ts its doors, windows and rooms (U-041). A new building is a new row.
 // Names and dates: the building register in HISTORY.md.
 import type { SignStyle } from './textures';
 import type { BuildingUse } from './openings';
+import type { RoofSpec } from './townRoofs';
 import { FLOUR_MILL } from './terrain';
 
 export type ArchitecturalVariant =
@@ -15,6 +16,16 @@ export type ArchitecturalVariant =
   | 'portico-palazzo'
   | 'clocktower-civic';
 
+/** What is on record of the real building, m. `wallM` is the height of its walls, `heightM` of the whole front. */
+export interface BuildingRecord {
+  storeys?: number;
+  frontM?: number;
+  depthM?: number;
+  wallM?: number;
+  heightM?: number;
+  source: string;
+}
+
 export interface BuildingSpec {
   x: number;
   z: number;
@@ -25,6 +36,9 @@ export interface BuildingSpec {
   variant: ArchitecturalVariant;
   /** What the building was used for: decides its doors, its windows and the rooms behind them (openings.ts). */
   use: BuildingUse;
+  roof: RoofSpec;
+  /** The real building, where a record gives it (Heritage New Zealand list, HISTORY.md H-126). Not drawn yet: for the rebuilding of the rows. */
+  record?: BuildingRecord;
   title: string;
   subtitle: string;
   signBg?: string;
@@ -69,6 +83,8 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'south',
     variant: 'corinthian-temple',
     use: 'grain store',
+    roof: { kind: 'hip', parapetRound: true, basis: 'guess' },
+    record: { storeys: 3, source: 'List 354' },
     title: 'Loan & Mercantile',
     subtitle: 'N.Z. Wool & Grain Agency · Est. 1882',
     signStyle: 'ghost',
@@ -82,6 +98,8 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'south',
     variant: 'grain-hoist',
     use: 'grain store',
+    roof: { kind: 'hip', parapetRound: true, basis: 'seen' },
+    record: { frontM: 22, depthM: 36.6, heightM: 12.8, source: 'List 2283' },
     title: 'Connell & Clowes',
     subtitle: 'Harbour Street',
     signBg: '#2b241d',
@@ -96,6 +114,8 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'south',
     variant: 'greek-revival',
     use: 'case store',
+    roof: { kind: 'twin gables', basis: 'written' },
+    record: { storeys: 1, frontM: 20.1, depthM: 30.5, wallM: 3.7, source: 'List 4691' },
     title: 'A. H. Maude',
     subtitle: 'Harbour Street',
   },
@@ -108,6 +128,8 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'south',
     variant: 'venetian-gothic',
     use: 'office',
+    roof: { kind: 'hip', parapetRound: true, basis: 'guess' },
+    record: { storeys: 2, frontM: 8.4, depthM: 9.8, source: 'List 4381; plan size from the outline of today' },
     title: 'Oamaru Harbour Board',
     subtitle: 'Port Authority · Est. 1876',
     signBg: '#1c2b33',
@@ -122,6 +144,8 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'north',
     variant: 'greek-revival',
     use: 'wool store',
+    roof: { kind: 'store', basis: 'guess' },
+    record: { frontM: 15.2, depthM: 30.5, source: 'List 3224: roof of galvanised iron, form not given' },
     title: 'Dalgety, Rattray & Co.',
     subtitle: 'Harbour Street',
   },
@@ -134,6 +158,7 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'north',
     variant: 'carriage-arch',
     use: 'ironmonger',
+    roof: { kind: 'store', basis: 'guess' },
     title: 'TIMBER & IRONMONGERY',
     subtitle: 'Builders & Hardware',
     signBg: '#2e221b',
@@ -147,6 +172,7 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'north',
     variant: 'grain-hoist',
     use: 'grain store',
+    roof: { kind: 'store', lantern: true, basis: 'guess' },
     title: 'SEED & PRODUCE STORE',
     subtitle: 'Chaff & Grain',
   },
@@ -159,6 +185,7 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'north',
     variant: 'italianate-verandah',
     use: 'hotel',
+    roof: { kind: 'hip', parapetRound: true, basis: 'guess' },
     title: 'PRIVATE HOTEL',
     subtitle: 'Board & Lodging',
     signBg: '#321c1d',
@@ -173,6 +200,8 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'north',
     variant: 'italianate-verandah',
     use: 'hotel',
+    roof: { kind: 'hip', parapetRound: true, basis: 'guess' },
+    record: { storeys: 2, frontM: 27.4, depthM: 29.3, heightM: 10.7, source: 'List 4689' },
     title: 'Criterion Hotel',
     subtitle: 'Temperance Hotel · Est. 1877',
     signBg: '#232d26',
@@ -186,6 +215,7 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'north',
     variant: 'carriage-arch',
     use: 'stable',
+    roof: { kind: 'double store', basis: 'guess' },
     title: 'LIVERY & BAIT STABLES',
     subtitle: 'Carriages & Horses',
   },
@@ -198,6 +228,7 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'south',
     variant: 'greek-revival',
     use: 'bank',
+    roof: { kind: 'hip', parapetRound: true, basis: 'guess' },
     title: 'Union Bank of Australia',
     subtitle: 'Harbour & Tyne',
     signBg: '#1c242b',
@@ -212,6 +243,7 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'west',
     variant: 'portico-palazzo',
     use: 'bank',
+    roof: { kind: 'hip', parapetRound: true, basis: 'seen' },
     title: 'Bank of New South Wales',
     subtitle: 'Thames St Portico · Est. 1883',
     signBg: '#1f232c',
@@ -226,6 +258,7 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'east',
     variant: 'clocktower-civic',
     use: 'post office',
+    roof: { kind: 'hip', parapetRound: true, basis: 'guess' },
     title: 'Chief Post Office',
     subtitle: 'Oamaru Postal & Telegraph · 1884',
     signBg: '#2b201b',
@@ -239,6 +272,7 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'east',
     variant: 'corinthian-temple',
     use: 'opera house',
+    roof: { kind: 'hip', parapetRound: true, basis: 'guess' },
     title: 'Oamaru Town Hall & Opera House',
     subtitle: 'Thames Street · 1907',
     signBg: '#331d21',
@@ -252,6 +286,7 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'west',
     variant: 'portico-palazzo',
     use: 'court',
+    roof: { kind: 'hip', parapetRound: true, basis: 'guess' },
     title: 'Oamaru Courthouse',
     subtitle: 'Severn Street · 1882–83',
     signBg: '#1f2429',
@@ -265,6 +300,7 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'west',
     variant: 'greek-revival',
     use: 'library',
+    roof: { kind: 'hip', basis: 'guess' },
     title: 'Oamaru Athenaeum',
     subtitle: 'Mechanics Institute & Library',
   },
@@ -278,6 +314,7 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'south',
     variant: 'italianate-verandah',
     use: 'house',
+    roof: { kind: 'hip', basis: 'guess' },
     title: 'COASTAL RESIDENCE',
     subtitle: 'South Terrace',
     signBg: '#212b26',
@@ -291,6 +328,7 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'south',
     variant: 'greek-revival',
     use: 'wool store',
+    roof: { kind: 'store', lantern: true, basis: 'guess' },
     title: 'WOOL & SKIN STORE',
     subtitle: 'South Terrace',
   },
@@ -304,6 +342,7 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'south',
     variant: 'italianate-verandah',
     use: 'wool store',
+    roof: { kind: 'hip', parapetRound: true, basis: 'guess' },
     title: 'FELLMONGERY & WOOL',
     subtitle: 'Wool Store',
     signBg: '#27241e',
@@ -317,6 +356,7 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'north',
     variant: 'greek-revival',
     use: 'bank',
+    roof: { kind: 'hip', parapetRound: true, basis: 'guess' },
     title: 'Bank of New Zealand',
     subtitle: 'Itchen Street · Bank from 1895',
   },
@@ -329,6 +369,7 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'north',
     variant: 'carriage-arch',
     use: 'foundry',
+    roof: { kind: 'store', lantern: true, basis: 'guess' },
     title: 'IRON FOUNDRY & FORGE',
     subtitle: 'Agricultural Repairs',
     signBg: '#2e241d',
@@ -342,6 +383,7 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'west',
     variant: 'venetian-gothic',
     use: 'bank',
+    roof: { kind: 'hip', parapetRound: true, basis: 'guess' },
     title: 'National Bank',
     subtitle: 'Thames Street',
     signBg: '#1e272e',
@@ -355,6 +397,7 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'west',
     variant: 'italianate-verandah',
     use: 'hotel',
+    roof: { kind: 'hip', parapetRound: true, basis: 'guess' },
     title: 'Queen’s Hotel',
     subtitle: 'Private Hotel',
     signBg: '#2f1f21',
@@ -368,6 +411,8 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'east',
     variant: 'grain-hoist',
     use: 'newspaper',
+    roof: { kind: 'store', basis: 'guess' },
+    record: { storeys: 2, frontM: 13.4, depthM: 30.5, wallM: 11, source: 'List 3365 and List 4380: in the former Smith store from 1906' },
     title: 'Oamaru Mail',
     subtitle: 'Harbour & Tyne',
   },
@@ -380,6 +425,8 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'west',
     variant: 'corinthian-temple',
     use: 'merchant',
+    roof: { kind: 'double store', basis: 'guess' },
+    record: { storeys: 1, frontM: 20.1, depthM: 38.4, wallM: 6.1, source: 'List 4647' },
     title: 'Neill Brothers',
     subtitle: 'Tyne Street',
     signBg: '#232c24',
@@ -393,6 +440,7 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'east',
     variant: 'grain-hoist',
     use: 'bond store',
+    roof: { kind: 'store', basis: 'guess' },
     title: 'CUSTOMS BOND STORE',
     subtitle: 'Wharfage & Cargo',
     signBg: '#26231d',
@@ -406,6 +454,7 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'east',
     variant: 'greek-revival',
     use: 'library',
+    roof: { kind: 'hip', basis: 'guess' },
     title: "SAILORS' READING ROOM",
     subtitle: 'Quay Side',
   },
@@ -418,6 +467,7 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'north',
     variant: 'greek-revival',
     use: 'hotel',
+    roof: { kind: 'hip', basis: 'guess' },
     title: 'Star & Garter',
     subtitle: 'Itchen Street',
     signBg: '#31201d',
@@ -432,6 +482,7 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'south',
     variant: 'greek-revival',
     use: 'bookseller',
+    roof: { kind: 'store', basis: 'guess' },
     title: 'J. G. Flett',
     subtitle: 'Bookseller',
   },
@@ -444,6 +495,7 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'south',
     variant: 'venetian-gothic',
     use: 'grain store',
+    roof: { kind: 'double store', lantern: true, basis: 'guess' },
     title: 'FLOUR & GRAIN DEPOT',
     subtitle: 'Milling & Cartage',
     signBg: '#252a30',
@@ -457,6 +509,7 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'south',
     variant: 'portico-palazzo',
     use: 'office',
+    roof: { kind: 'hip', parapetRound: true, basis: 'guess' },
     title: 'CHAMBERS & OFFICES',
     subtitle: 'Itchen Street',
     signBg: '#22262c',
@@ -470,6 +523,8 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'south',
     variant: 'grain-hoist',
     use: 'grain store',
+    roof: { kind: 'mansard', parapetRound: true, basis: 'written' },
+    record: { storeys: 5, frontM: 20, depthM: 60, source: 'List 4881: as in 1914, before the fire of January 1920' },
     title: 'N.Z. Elevator Company',
     subtitle: 'Grain Store',
   },
@@ -483,6 +538,7 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'east',
     variant: 'italianate-verandah',
     use: 'house',
+    roof: { kind: 'hip', basis: 'guess' },
     title: 'STONE RESIDENCE',
     subtitle: 'Severn Terrace',
     signBg: '#232b24',
@@ -496,6 +552,7 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'east',
     variant: 'corinthian-temple',
     use: 'hall',
+    roof: { kind: 'store', basis: 'guess' },
     title: 'STONE HALL',
     subtitle: 'Severn Street',
     signBg: '#2a2220',
@@ -509,6 +566,7 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'east',
     variant: 'greek-revival',
     use: 'hall',
+    roof: { kind: 'hip', basis: 'guess' },
     title: 'SPORTS PAVILION',
     subtitle: 'Severn Street',
   },
@@ -521,6 +579,7 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     facing: 'west',
     variant: 'grain-hoist',
     use: 'grain store',
+    roof: { kind: 'store', lantern: true, basis: 'guess' },
     title: 'STEAM FLOUR MILL',
     subtitle: 'North Road',
     signBg: '#27231e',
