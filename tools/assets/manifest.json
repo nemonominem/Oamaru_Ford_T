@@ -106,39 +106,6 @@
         "walk"
       ]
     },
-    "animal-cat-1914": {
-      "id": "animal-cat-1914",
-      "spec": "tools/assets/specs/animal-cat-1914.json",
-      "output": "public/models/animal-cat-1914.glb",
-      "triangles": 1164,
-      "bytes": 54796,
-      "sha256": "f952ebe298463aca5de1ab17de7fddae48858e21657d47ed24e88b9f85755b08",
-      "boundsMin": [
-        -0.085,
-        -0.0009,
-        -0.3618
-      ],
-      "boundsMax": [
-        0.085,
-        0.3937,
-        0.3205
-      ],
-      "materials": [
-        "fur",
-        "eyes",
-        "nose"
-      ],
-      "nodes": {
-        "body": 1164
-      },
-      "blender": "5.3.1",
-      "bones": 16,
-      "animations": [
-        "idle",
-        "sit",
-        "walk"
-      ]
-    },
     "passenger-lady-1914": {
       "id": "passenger-lady-1914",
       "spec": "tools/assets/specs/passenger-lady-1914.json",
@@ -2086,6 +2053,154 @@
             "insideCm2": 1,
             "crumpledCm2": 12,
             "pulledMm": 31
+          }
+        }
+      }
+    },
+    "cat-tabby": {
+      "id": "cat-tabby",
+      "spec": "tools/assets/specs/cat-tabby.json",
+      "output": "public/models/cat-tabby.glb",
+      "triangles": 6723,
+      "bytes": 409416,
+      "sha256": "2f96021fbc67ac4719028b2059aa3247759756a0ea49601ee6b049ec414388aa",
+      "boundsMin": [
+        -0.0621,
+        0.0,
+        -0.2781
+      ],
+      "boundsMax": [
+        0.0647,
+        0.322,
+        0.2238
+      ],
+      "materials": [
+        "body"
+      ],
+      "nodes": {
+        "body": 6723
+      },
+      "blender": "5.3.1",
+      "bones": 25,
+      "animations": [
+        "graze",
+        "idle",
+        "lie",
+        "sitUp",
+        "walk"
+      ],
+      "figureCheck": {
+        "passed": true,
+        "replaced": {},
+        "lost": {},
+        "poses": {
+          "idle": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 0,
+            "pulledMm": 3
+          },
+          "walk 1/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 5,
+            "pulledMm": 22
+          },
+          "walk 2/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 3,
+            "pulledMm": 33
+          },
+          "walk 3/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 4,
+            "pulledMm": 20
+          },
+          "walk 4/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 3,
+            "pulledMm": 11
+          },
+          "walk 5/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 0,
+            "pulledMm": 23
+          },
+          "walk 6/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 1,
+            "pulledMm": 33
+          },
+          "walk 7/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 1,
+            "pulledMm": 24
+          },
+          "walk 8/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 1,
+            "pulledMm": 17
+          },
+          "gallop 1/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 8,
+            "pulledMm": 26
+          },
+          "gallop 2/8": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 6,
+            "pulledMm": 18
+          },
+          "gallop 3/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 6,
+            "pulledMm": 32
+          },
+          "gallop 4/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 8,
+            "pulledMm": 33
+          },
+          "gallop 5/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 3,
+            "pulledMm": 28
+          },
+          "gallop 6/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 7,
+            "pulledMm": 11
+          },
+          "gallop 7/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 5,
+            "pulledMm": 16
+          },
+          "gallop 8/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 8,
+            "pulledMm": 23
+          },
+          "sitUp": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 9,
+            "pulledMm": 34
           }
         }
       }

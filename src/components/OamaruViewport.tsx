@@ -2614,8 +2614,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         distanceTiers.update(camera);
         return { picture, triangles, calls };
       },
-      // The dogs drawn from models (streetDogs.ts), for tools/visual/dogshots.mjs.
+      // The dogs and cats drawn from models (streetDogs.ts, streetCats.ts) and the ball, for tools/visual/animalshots.mjs.
       dogs: () => traffic.getDogReport(),
+      cats: () => traffic.getCatReport(),
       ball: () => traffic.getBallReport(),
       // C-145: the paddock sheep and the Race's ewe, for tools/visual/sheepshots.mjs and tests/smoke.mjs.
       sheep: () => traffic.getSheepReport(),

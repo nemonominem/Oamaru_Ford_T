@@ -45,6 +45,8 @@ from .organic import _b2g, _limit_weights, bone_heat, finish, prepare
 #   steps                walk: each leg's head start on the cycle; a leg lands at 1 - its number
 #   own_legs             below the belly, skin follows its own leg only (_own_leg_weights): for thick coats and paws.
 #                        Off for the horse and sheep, whose walk Gilles accepted without it
+#   fold                 with own_legs: height of the band under the belly where trunk blends into leg (0.08 when absent)
+#   sampled              measure on points of the faces, not on the vertices alone: for a smooth coat with few vertices on the back
 #   turned_head          the source may look aside (pictures of pets do): measure it and turn it back
 #   sits                 has the "sitUp" clip: upright on its haunches (_sit_up), for a dog that rides in the car
 #   reach                leg bone reach from the bone axis: full weight inside the first number, none beyond the
@@ -67,6 +69,15 @@ ANATOMY = {
         # hind paw of its own side, 0.6 s a stride. Its stride was 1.2; above 0.78 these legs drag the body down more
         # than the 4 % of a walk (tests/gait.test.mjs).
         "own_legs": True, "turned_head": True, "sits": True, "stride": 0.77, "steps": (("hind_L", 0.0), ("front_L", 0.67), ("hind_R", 0.5), ("front_R", 0.17)),
+    },
+    # A cat: the dog's joints a little higher on the leg, a longer, lower trunk and a walk with the hind paw landing where the
+    # fore paw stood; it sits as a dog does, straighter in the back.
+    "cat": {
+        "front": (("elbow", 0.52), ("knee", 0.20), ("fetlock", 0.07)),
+        "hind": (("stifle", 0.52), ("hock", 0.26), ("fetlock", 0.07)),
+        "stifle_forward": 0.14, "hip": 0.76, "shoulder": 0.70, "poll": 0.16,
+        "reach": ((0.12, 0.20), (0.09, 0.13)), "fold": 0.16, "sampled": True,
+        "own_legs": True, "turned_head": True, "sits": True, "stride": 0.86, "steps": (("hind_L", 0.0), ("front_L", 0.75), ("hind_R", 0.5), ("front_R", 0.25)),
     },
 }
 TAIL_RAISED = 0.10  # a tail standing this far (x withers height) above the top line is measured as raised
@@ -298,7 +309,7 @@ def _own_leg_weights(obj, J, hw: float, A: dict, belly_from: float) -> None:
         ys = [p.y for p in mid if abs(p.z - k * step) < near_z]
         if ys:
             line[k] = min(ys)
-    band = 0.08 * hw
+    band = A.get("fold", 0.08) * hw
     chains = {}
     for end in ("front", "hind"):
         names = [n for n, _ in A[end]]
@@ -773,20 +784,34 @@ def _check_skin(arm, obj, clip: str, poses: list, limit: float) -> float:
     return float(grow[k])
 
 
+def _points(obj, A: dict) -> list:
+    """What the skeleton is measured on: the vertices, or, where a smooth flank leaves too few of them (ANATOMY "sampled"),
+    points spread evenly over the faces as well."""
+    P = [_b2g(v.co) for v in obj.data.vertices]
+    if A.get("sampled"):
+        co = [v.co for v in obj.data.vertices]
+        step = 0.015 * max(p.y for p in P)
+        for f in obj.data.polygons:
+            a, b, c = (co[i] for i in f.vertices)
+            n = math.ceil(max((a - b).length, (b - c).length, (c - a).length) / step)
+            P += [_b2g(a + (b - a) * (i / n) + (c - a) * (j / n)) for i in range(n + 1) for j in range(n + 1 - i) if 0 < i + j and i < n and j < n]
+    return P
+
+
 def build_quadruped(spec: dict):
     o = spec["organic"]
     hw = o["withersHeight"]
     A = ANATOMY[o.get("anatomy", "horse")]
     # First pass at a nominal height to measure the withers share, then rescale so the withers are hw.
     obj = prepare(spec, 1.0)
-    P = [_b2g(v.co) for v in obj.data.vertices]
+    P = _points(obj, A)
     fz = sum(p.z for p in P if p.y < 0.03 and p.z > 0) / max(1, sum(1 for p in P if p.y < 0.03 and p.z > 0))
     back = [p for p in P if abs(p.z - (fz - 0.06)) < 0.02 and abs(p.x) < 0.08]
     withers_share = max(p.y for p in back)
     s = hw / withers_share
     obj.data.transform(Matrix.Scale(s, 4))
     obj.data.update()
-    P = [_b2g(v.co) for v in obj.data.vertices]
+    P = _points(obj, A)
 
     J = _measure(P, hw, A)
     if o.get("straightFore"):  # in long hair the wrist's place is a guess: this share of the way to the line from elbow to fetlock

@@ -1,4 +1,4 @@
-// The town's dogs (src/sim/streetDogs.ts, dogFigures.ts): where they may walk, and that the drawn ones share one skeleton,
+// The town's dogs (src/sim/streetDogs.ts, animalFigures.ts): where they may walk, and that the drawn ones share one skeleton,
 // keep their paws where they land and cost no texture of their own.
 import './setup-node.mjs';
 import test from 'node:test';
@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { loadGlb } from './loadGlb.mjs';
 
 const { DOG_MOVES_ABOVE_MPS, DOG_SPOTS, RIDING_HEAD_TURN, ridingLook, strollStop, strollPace } = await import('../src/sim/streetDogs.ts');
-const { createDogFigures } = await import('../src/sim/dogFigures.ts');
+const { createAnimalFigures } = await import('../src/sim/animalFigures.ts');
 const { createSharedSkeleton } = await import('../src/sim/sharedSkeleton.ts');
 const { GREEN, TEMPERS, keepApart } = await import('../src/sim/dogPlay.ts');
 const { PAIRS } = await import('../src/sim/roster.ts');
@@ -59,8 +59,8 @@ test('all drawn dogs hang on one skeleton and share one plain material; planted 
   for (const d of drawn) assert.ok(existsSync(new URL(`../public/models/${d.look}.glb`, import.meta.url)), d.look);
   const shared = createSharedSkeleton();
   const skins = [];
-  const figures = createDogFigures({ buildStandIn, shared, skins, load });
-  const dogs = drawn.map((d) => figures.add(d.look));
+  const figures = createAnimalFigures({ shared, skins, load });
+  const dogs = drawn.map((d) => figures.add({ model: d.look }, buildStandIn()));
   for (let i = 0; i < 400 && figures.report().some((r) => !r.skinned); i++) await new Promise((r) => setTimeout(r, 10));
   assert.ok(figures.report().every((r) => r.skinned), 'every model is on');
   assert.equal(skins.length, drawn.length);

@@ -3,7 +3,7 @@ import { TEMPERS, type Temper } from './dogPlay';
 
 /**
  * The dogs of the town: where each lives, what it looks like and what it does. Plain numbers, read by the traffic (behaviour,
- * collisions) and tests/streetDogs.test.mjs; dogFigures.ts draws the ones that are not collies. A new dog is a new row.
+ * collisions) and tests/streetDogs.test.mjs; animalFigures.ts draws the ones that are not collies. A new dog is a new row.
  *
  * Bibi, Teddy, Lili, Satchi and Chloe are a licence (GAME_DESIGN.md): no source says these dogs stood in Oamaru.
  */

@@ -1,0 +1,76 @@
+// The dogs and cats drawn from models (src/sim/streetDogs.ts, streetCats.ts): each from its side and from ahead, the green the dogs
+// share, then the ball game (dogPlay.ts): the car stands at the green and the street is stepped from picture to picture.
+// ANIMAL_ONLY=cat picks pictures by name. BASE_URL, ANIMAL_OUT, CHROMIUM_PATH as in villashots.mjs.
+// Prints what each picture costs to draw and what the animals were doing.
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { chromium } from 'playwright';
+
+const OUT = process.env.ANIMAL_OUT ?? 'animal-output';
+mkdirSync(OUT, { recursive: true });
+/** Where the car waits: down the road, too far off to throw a ball from; at the green; and near each street cat, not so near that it bolts. */
+const DOWN_THE_ROAD = { x: -30, z: 196 };
+const AT_THE_GREEN = { x: -48, z: 200.6, yaw: -Math.PI / 2 };
+const BY_CATS = { criterion: { x: -44, z: 3.5 }, 'harbour-street': { x: 34, z: -4 }, quay: { x: 92, z: 48 }, 'town-hall': { x: -104, z: -18 } };
+/**
+ * One picture a row. The camera stands (dx, dz) metres from what it looks at, `height` over the ground: dog `id`, or the place `at`, or the
+ * `cat`th row of CAT_SPOTS, for which it stands `off` metres away, `turned` from the way the cat faces. `afterSec`: the street moves on so long first.
+ */
+const VIEWS = [
+  ...['dog-bibi', 'dog-teddy', 'dog-lili', 'dog-satchi', 'dog-chloe'].flatMap((id) => [
+    { name: `${id}-side`, car: DOWN_THE_ROAD, id, dx: 0.3, dz: 2.1, height: 0.75, pitch: -0.15, fov: 42 },
+    { name: `${id}-near`, car: DOWN_THE_ROAD, id, dx: 2.4, dz: 2.4, height: 1.2, pitch: -0.2, fov: 32 },
+  ]),
+  { name: 'green', car: DOWN_THE_ROAD, at: [-48, 207], dx: 3, dz: -9, height: 1.7, pitch: -0.08, fov: 60 },
+  { name: 'ball-run', car: AT_THE_GREEN, afterSec: 3.6, id: 'dog-teddy', dx: 1.6, dz: -1.9, height: 0.6, pitch: -0.08, fov: 40 },
+  { name: 'ball-all', car: AT_THE_GREEN, afterSec: 1.4, at: [-46, 209], dx: 0, dz: 13, height: 3, pitch: -0.16, fov: 62 },
+  { name: 'ball-back', car: AT_THE_GREEN, afterSec: 1.6, id: 'dog-teddy', dx: 1.6, dz: -1.9, height: 0.6, pitch: -0.08, fov: 40 },
+  ...Object.entries(BY_CATS).flatMap(([id, car], cat) => [
+    { name: `cat-${id}-side`, car, cat, turned: 1.35, off: 1.15, height: 0.45, pitch: -0.22, fov: 42 },
+    { name: `cat-${id}-near`, car, cat, turned: 0.6, off: 1.0, height: 0.5, pitch: -0.32, fov: 34 },
+  ]),
+].filter((v) => v.name.includes(process.env.ANIMAL_ONLY ?? ''));
+
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const page = await browser.newPage({ viewport: { width: 960, height: 640 } });
+const errors = [];
+page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
+await page.goto(`${process.env.BASE_URL ?? 'http://localhost:4173'}/?qa=1&render=full&clock=held`, { waitUntil: 'load' });
+await page.waitForFunction(() => window.__oamaruQa?.loadScenario, null, { timeout: 180_000 });
+const place = (car) => page.evaluate(async (car) => {
+  const q = window.__oamaruQa;
+  await q.loadScenario('criterion-wall');
+  const st = JSON.parse(JSON.stringify(q.captureState()));
+  Object.assign(st.car, { ...car, vx: 0, vz: 0, speedMps: 0, gear: 'N', handbrakePos: 1 });
+  Object.assign(st.date, { dayOfYear: 45 });
+  Object.assign(st.light, { timePreset: 'day', timeHour: 13 });
+  Object.assign(st.weather, { weather: 'sunny', autoWeather: false });
+  st.mode = { ...st.mode, trialMode: 'pre-race', startShieldOpen: false, hasStartedOnce: true, racePhase: 'idle' };
+  await q.loadScenario(st);
+}, car);
+const step = (sec) => page.evaluate((n) => window.__oamaruQa.stepSim(n, 1 / 60), Math.round(sec * 60));
+let car = null;
+for (const v of VIEWS) {
+  if (v.car !== car) {
+    await place((car = v.car));
+    await page.waitForFunction(() => [...window.__oamaruQa.dogs(), ...window.__oamaruQa.cats()].every((d) => d.skinned) && window.__oamaruQa.stillLoading() === 0, null, { timeout: 90_000 });
+    // They settle: poses are made only when a picture is drawn, so one is taken on the way, for a cat to begin to sit down.
+    if (!v.afterSec) {
+      await step(2);
+      await page.evaluate((c) => void window.__oamaruQa.pictureFrom({ ...c, height: 2, yaw: 0, pitch: 0, fov: 40 }), car);
+      await step(0.5);
+    }
+  }
+  if (v.afterSec) await step(v.afterSec);
+  const r = await page.evaluate((view) => {
+    const q = window.__oamaruQa;
+    const isCat = view.cat !== undefined;
+    const one = isCat ? q.cats()[view.cat] : q.dogs().find((d) => d.id === view.id);
+    const [tx, tz] = view.at ?? [one.x, one.z];
+    const [dx, dz] = isCat ? [view.off * Math.sin(one.yaw + view.turned), view.off * Math.cos(one.yaw + view.turned)] : [view.dx, view.dz];
+    return { seen: isCat ? q.cats() : q.dogs(), ball: q.ball(), info: q.renderInfo(), ...q.pictureFrom({ ...view, x: tx + dx, z: tz + dz, yaw: Math.atan2(-dx, -dz) }) };
+  }, v);
+  writeFileSync(`${OUT}/${v.name}.jpg`, Buffer.from(r.picture.split(',')[1], 'base64'));
+  console.log(`${v.name}: ${r.calls} calls, ${r.triangles} tris, ${r.info.textures} textures, ${r.info.programs} programs; ${r.seen.map((d) => `${d.id} ${d.clip} ${d.x.toFixed(1)}, ${d.z.toFixed(1)}`).join('; ')}; ball ${r.ball.phase} ${r.ball.carrier ?? ''}`);
+}
+await browser.close();
+if (errors.length) console.log(`errors: ${errors.join(' | ')}`);

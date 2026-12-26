@@ -309,7 +309,7 @@ export function createHorseStable(
   options: {
     groundY?: (x: number, z: number) => number;
     load?: () => Promise<LoadedModel>;
-    /** Both shared with other animals (dogFigures.ts) if given; the caller then disposes the skeleton. */
+    /** Both shared with other animals (animalFigures.ts) if given; the caller then disposes the skeleton. */
     shared?: SharedSkeleton;
     skins?: TieredSkin[];
   } = {}

@@ -1,0 +1,52 @@
+{
+  "id": "cat-tabby",
+  "builder": "organic",
+  "output": "public/models/cat-tabby.glb",
+  "description": "The street cats of the town (C-173): a short-haired tabby. The game recolours the coat per cat. Organic route with fur_prep.py; idle, walk and sitUp clips.",
+  "period": {
+    "summary": "An ordinary short-haired town cat, no breed, collar or tag.",
+    "status": "generic",
+    "references": [],
+    "notes": [
+      "Community model, CC0: page, author and date in sources/cat-tabby/source.json."
+    ]
+  },
+  "convention": {
+    "units": "metres",
+    "up": "+Y (game)",
+    "forward": "+Z (game) is the way the cat faces; its left side is +X",
+    "origin": "on the ground between the four paws"
+  },
+  "source": {
+    "path": "tools/assets/sources/cat-tabby/source.glb",
+    "sha256": "f4af30f7c870ab0219de49230a2b47ce2b1e42204dd03ffeac7b1688fcafda0e"
+  },
+  "organic": {
+    "kind": "quadruped",
+    "anatomy": "cat",
+    "withersHeight": 0.25,
+    "targetTriangles": 8000,
+    "walkFrames": 24,
+    "blendSkin": 2,
+    "sitFold": 0.45,
+    "sitTailLower": 32
+  },
+  "seed": 1914,
+  "materials": {
+    "body": {
+      "color": "#ffffff",
+      "roughness": 0.8,
+      "metalness": 0.0,
+      "jitter": 0.0
+    }
+  },
+  "checks": {
+    "groundAtOrigin": true
+  },
+  "budget": {
+    "maxTriangles": 8500,
+    "maxBytes": 620000,
+    "lod": "single level"
+  },
+  "texture": true
+}
