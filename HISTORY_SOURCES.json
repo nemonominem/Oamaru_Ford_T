@@ -1,13 +1,13 @@
 {
   "about": "Generated from HISTORY.md by tools/build_history_sources.py. Do not edit by hand: edit HISTORY.md and rerun. One record per finding, sources split and linked, for the source log and the future freeze-and-point history cards (HISTORY_CARDS.json).",
-  "count": 105,
+  "count": 108,
   "summary": {
     "by_status": {
       "inferred,": 1,
       "partly": 4,
       "refuted": 4,
       "unverified": 5,
-      "verified": 90,
+      "verified": 93,
       "verified;": 1
     },
     "sources_needing_a_link": [
@@ -3798,6 +3798,123 @@
           "type": "newspaper",
           "links": [
             "https://paperspast.natlib.govt.nz/newspapers/EG19151106.2.7"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-109",
+      "domain": "5. Lighting and night",
+      "topic": "Lighting",
+      "claim": "A hole or excavation in a public place had to be fenced and lit at night",
+      "status": "verified (national law, in force in 1914); not found (an Oamaru by-law or council order on street works)",
+      "status_class": "verified",
+      "detail": "Police Offences Act 1908, section 5(b): an offence to leave a hole, excavation or dangerous formation in, upon or near a public place without fencing or enclosing it, or without keeping a light burning on the enclosure from sunset to sunrise; the same rule stood in the Act of 1884, section 5(2). A county notice in South Taranaki in October 1913 repeats it for roads. The Act names no lamp and no colour",
+      "sources": [
+        {
+          "label": "Police Offences Act 1908, s 5(b): https://demo.legislation.govt.nz/act/public/1908/146/en/latest",
+          "type": "other",
+          "links": [
+            "https://demo.legislation.govt.nz/act/public/1908/146/en/latest"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Police Offences Act 1884, s 5(2): https://www.legislation.govt.nz/act/public/1884/24/en/latest/",
+          "type": "other",
+          "links": [
+            "https://www.legislation.govt.nz/act/public/1884/24/en/latest/"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Hawera and Normanby Star, 8 Oct 1913, p. 2 (HNS19131008.2.4.4, read as text through DigitalNZ, 26 Dec 2026)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/HNS19131008.2.4.4"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-110",
+      "domain": "5. Lighting and night",
+      "topic": "Lighting",
+      "claim": "How road works were marked at night in New Zealand, 1914 and 1915",
+      "status": "verified (the two cases named); unverified (Oamaru; the lamp's glass in the Southland case; the form and paint of barriers)",
+      "status_class": "verified",
+      "detail": "Southland, reported 9 June 1914: a motor-car ran into the work of a county bridge gang. A heap of gravel 18 inches high lay on the road with a shovel stuck through it and one lighted lamp tied to the handle; the foreman had always used one light. A red light is mentioned as what should have been there (the scan is garbled, the speaker unsure). The jury found the council negligent and four lights stood there the next night. Stratford, September 1915: a correspondent called for lamps showing red on street excavations, after ordinary lights had been used on one. So red was asked for but not universal. No source was found for amber glass, for a red-painted trestle, or for a photograph of Oamaru street works",
+      "sources": [
+        {
+          "label": "Mataura Ensign, 9 Jun 1914, Supreme Court (ME19140609.2.55, read as text through DigitalNZ, 26 Dec 2026)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/ME19140609.2.55"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Taranaki Daily News, 28 Sep 1915, Stratford (TDN19150928.2.13, read as text through DigitalNZ, 26 Dec 2026)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/TDN19150928.2.13"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-111",
+      "domain": "5. Lighting and night",
+      "topic": "Lighting",
+      "claim": "The hurricane lantern was the common cheap oil lamp in 1914",
+      "status": "verified (on sale in Ashburton in April 1914; Dietz lanterns of the kind from 1906); inferred (its use on Oamaru road works)",
+      "status_class": "verified",
+      "detail": "John Orr and Co., Ashburton, sold hurricane lanterns at 3s each in April 1914, for the farm and as a hand lamp, saying that they do not blow out but go out if knocked over. Form: round tank, glass globe behind guard wires, two side tubes, hood and wire handle. A lamp of the kind made after 1933 is 37 cm high and 15 cm wide. Dietz's Little Wizard, first made in 1913, was later commonly sold to American contractors for marking barricades",
+      "sources": [
+        {
+          "label": "Ashburton Guardian, 15 Apr 1914, p. 8 (AG19140415.2.58.1, read as text through DigitalNZ, 26 Dec 2026)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/AG19140415.2.58.1"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Victorian Collections NA4844, Dietz Sport, 1906: https://victoriancollections.net.au/items/60d923306e5f99545134d343",
+          "type": "other",
+          "links": [
+            "https://victoriancollections.net.au/items/60d923306e5f99545134d343"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Museums Victoria SH 910293: https://collections.museumsvictoria.com.au/items/261585",
+          "type": "other",
+          "links": [
+            "https://collections.museumsvictoria.com.au/items/261585"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "R. E. Dietz compendium: https://lanternnet.com/r-e-dietz-compendium-index-of-non-electric-american-made-products/",
+          "type": "other",
+          "links": [
+            "https://lanternnet.com/r-e-dietz-compendium-index-of-non-electric-american-made-products/"
           ],
           "findings": [],
           "needs_link": false

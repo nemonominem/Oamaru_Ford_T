@@ -283,7 +283,7 @@ test(`U-057 round 3 posture: arms reach the rim, eye follows the reclined head, 
         const inward = side === 'L' ? S.x - E.x : E.x - S.x;
         report.push(`${(rot * 57.3).toFixed(0)} ${side} reach ${reach.toFixed(3)} inward ${inward.toFixed(3)}`);
         const at = `wheel ${(rot * 57.3).toFixed(0)} deg ${side}`;
-        // Gilles's arm is 0.54 m to the wrist and 0.61 m to the rim he holds: at 0.58 his elbow is still bent by 30 degrees.
+        // At the far end of the lock his shoulder comes along (SHOULDER_REACH): at 0.58 his elbow is still bent by 30 degrees.
         assert.ok(reach > 0.35 && reach < 0.58, `${at}: shoulder to grip ${reach.toFixed(3)} m`);
         assert.ok(E.y < S.y + 0.01 && E.z < W.z, `${at}: elbow not below the shoulder and behind the wrist`);
         assert.ok(inward < 0.17, `${at}: elbow ${inward.toFixed(3)} m inside the shoulder`);

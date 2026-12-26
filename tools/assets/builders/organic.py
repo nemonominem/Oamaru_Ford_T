@@ -499,12 +499,14 @@ def build(spec: dict):
     _rigid_head_weights(obj, J, h)
     if o.get("skirt", True) and not marks:
         _skirt_weights(obj, arm, J, h)
-    if o.get("easeArmpits"):
+    if o.get("easeArmpits") and not marks:
         _ease_armpits(obj, J, h, o["easeArmpits"])
     if marks:
         for s in ("L", "R"):
             organic_arms.weigh(obj, s, Vector(A[f"shoulder_{s}"]), Vector(A[f"elbow_{s}"]), marks[s], h, sleeve_radius, sleeve_from)
         organic_arms.straighten_trunk(obj, J, h)
+        if o.get("easeArmpits"):
+            _ease_armpits(obj, J, h, o["easeArmpits"])
         for bone in arm.data.bones:
             bone.use_deform = not bone.name.startswith("grip")
 
