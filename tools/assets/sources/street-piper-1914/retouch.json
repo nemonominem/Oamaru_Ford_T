@@ -123,6 +123,109 @@
         "a": 17,
         "b": 10
       }
+    },
+    {
+      "name": "face and beard ruddy, not pink, as in the accepted picture",
+      "where": {
+        "absX": [
+          -0.01,
+          0.075
+        ],
+        "z": [
+          0.8,
+          0.905
+        ],
+        "fade": 0.004
+      },
+      "match": {
+        "L": [
+          18,
+          110
+        ],
+        "chroma": [
+          9,
+          90
+        ]
+      },
+      "soft": {
+        "L": 8,
+        "chroma": 4
+      },
+      "add": {
+        "L": -5,
+        "a": 0,
+        "b": 9
+      }
+    },
+    {
+      "name": "hands like the face",
+      "where": {
+        "absX": [
+          0.09,
+          0.3
+        ],
+        "z": [
+          0.36,
+          0.47
+        ],
+        "fade": 0.004
+      },
+      "match": {
+        "L": [
+          35,
+          110
+        ],
+        "chroma": [
+          9,
+          45
+        ]
+      },
+      "soft": {
+        "L": 8,
+        "chroma": 4
+      },
+      "add": {
+        "L": -4,
+        "a": 0,
+        "b": 7
+      }
+    },
+    {
+      "name": "horsehair sporran cream, not white",
+      "where": {
+        "absX": [
+          -0.01,
+          0.075
+        ],
+        "y": [
+          -0.4,
+          -0.05
+        ],
+        "z": [
+          0.27,
+          0.468
+        ],
+        "fade": 0.004
+      },
+      "match": {
+        "L": [
+          55,
+          110
+        ],
+        "chroma": [
+          -10,
+          14
+        ]
+      },
+      "soft": {
+        "L": 8,
+        "chroma": 4
+      },
+      "add": {
+        "L": -9,
+        "a": 1.5,
+        "b": 11
+      }
     }
   ]
 }

@@ -2240,8 +2240,8 @@
       "spec": "tools/assets/specs/street-piper-1914.json",
       "output": "public/models/street-piper-1914.glb",
       "triangles": 7522,
-      "bytes": 589224,
-      "sha256": "5eb8be3669ea281f13a17f6b0e5bf1cdaeba763898797787ba8f24b40d64b0d3",
+      "bytes": 589588,
+      "sha256": "bff7d566e565251736d3a0bbd02ad49c0e0f0e5c395ecc728c068203029c7129",
       "boundsMin": [
         -0.281,
         -0.0,

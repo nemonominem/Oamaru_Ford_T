@@ -60,7 +60,7 @@ await shoot('shoulder', [1.3, 1.9, -0.7], [0.15, 1.3, 0], 42);
 await shoot('at-13m', [6, 1.7, 11.5], [0, 1.1, 0], 12);
 await shoot('at-30m', [6, 1.7, 29.4], [0, 1.1, 0], 6);
 if (wanted('march')) await put('playing', FAR);
-if (wanted('march')) for (const k of ['a', 'b', 'c']) {
+if (wanted('march')) for (const k of ['a', 'b']) {
   await step(k === 'a' ? 60 : 11);
   await shoot(`march-${k}`, [2.4, 1.4, 2.4]);
 }
