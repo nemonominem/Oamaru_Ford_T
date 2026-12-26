@@ -126,7 +126,7 @@ export interface OamaruWorldHandle {
   /** C-165: the stone body of every building in the building list, which hides what stands behind it. */
   getBuildingBodies: () => readonly Block[];
   getWalkableMeshes: () => readonly THREE.Object3D[];
-  /** C-117: each building's still parts become one mesh per material, C-206: the street's pieces one per square and material. Once, after everything that reads the parts one by one. */
+  /** C-117: each building's still parts become one mesh per material, C-209: the street's pieces one per square and material. Once, after everything that reads the parts one by one. */
   joinBuildingParts: () => void;
   getTussockCoords: () => readonly [number, number][];
   getTussockGroupCount: () => number;

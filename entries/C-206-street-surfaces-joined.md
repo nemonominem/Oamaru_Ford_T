@@ -1,2 +1,0 @@
-ISSUES.md > Ledger
-| C-206 | 2026-12-27 | PERF | P2 | Every kerb stone, footpath side, road ribbon and gutter was a draw call of its own: 232 on Harbour Street for 16,000 triangles (found by C-146) | fixed-unverified (27 Dec, Claude PR) | S. Joined by material and squares of 40 m (`joinStillParts(root, { tileM, walkedOn })`). With C-205: Harbour x 65 1,814 -> 1,476 draw calls, Thames z -25 756 -> 588; at most 100 of 576,000 pixels differ by more than 3 of 255. Held by `tests/joinStill.test.mjs`. To time on the Mac |

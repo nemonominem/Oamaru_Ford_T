@@ -96,7 +96,7 @@ test('C-117: the audit of things standing in the car still sees each part of a j
   assert.equal(look(), 1);
 });
 
-test('C-206: a street is joined square by square, and its parts still say where the ground is', () => {
+test('C-209: a street is joined square by square, and its parts still say where the ground is', () => {
   const street = new THREE.Group();
   const flag = (x) => box(stone, x, (m) => (m.userData.surfaceLabel = 'footpath'));
   const parts = [flag(1), flag(9), flag(41), flag(55), flag(130)];
