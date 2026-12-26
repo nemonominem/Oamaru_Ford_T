@@ -984,7 +984,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   };
 
   // ---------------------------------------------------------------------------
-  // The other motor cars, moving and parked: Buick Model 25s of 1914 (vehicles/buick25.ts, C-194)
+  // The other motor cars, moving and parked: Buick Model 25s of 1914 (vehicles/buick25.ts, C-195)
   // ---------------------------------------------------------------------------
   const buickLamps = track(new THREE.MeshStandardMaterial({ ...BUICK_LENS, emissiveIntensity: 0.04 }));
   const buick = createBuickModel(track, buickLamps);

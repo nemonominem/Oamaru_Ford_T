@@ -1,4 +1,4 @@
-// Every size and colour of the Buick Model 25 of 1914 (C-194; HISTORY.md H-130, REF pictures there), the other motorists' car.
+// Every size and colour of the Buick Model 25 of 1914 (C-195; HISTORY.md H-130, REF pictures there), the other motorists' car.
 //
 // Metres. +z is ahead, +x the car's left, y up from the road; z 0 is midway between the axles. Along the car and up it is measured
 // from the maker's side view of 1914 (McLaughlin-Buick catalogue, scale from the 105 in wheelbase it prints). The side view has no

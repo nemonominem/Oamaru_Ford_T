@@ -1,4 +1,4 @@
-// The other motorists' car: a Buick Model 25 five-seater of 1914 (C-194; HISTORY.md H-130).
+// The other motorists' car: a Buick Model 25 five-seater of 1914 (C-195; HISTORY.md H-130).
 //
 //   buickTable.ts (sizes, colours)  ->  parts, each named by its stuff  ->  STUFF (finish, cell of the picture, colour)  ->  PartBin
 //   (one mesh per finish)  ->  shadeBody (shade where the shape hides the light, dust)
@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { PartBin, type Layer } from '../modelTFittings';
 import { shadeBody } from '../render/bodyShade';
 import { DRAW_RULES, setFarShapes } from '../render/drawBudget';
-import { shadowWithoutPicture, simplifyShadows, throwSimpleShadow } from '../render/shadowShape';
+import { shadowFromBothSides, shadowWithoutPicture, simplifyShadows, throwSimpleShadow } from '../render/shadowShape';
 import { RIVAL_CAR } from '../rivalCar';
 import { intoCell, paintBuickPicture, type BuickCell } from './buickPicture';
 import { BUICK, BUICK_COATS, BUICK_PAINT, type BuickCoat } from './buickTable';
@@ -85,7 +85,7 @@ function putBody(put: Put<Stuff>, d: Detail) {
       const y = lerp(lerp(sill, tail.sill, tailAt(z)), railAt(z), t);
       return V(s * Math.max(0, half - (half ? inset : 0)), y, z + (z < -1.5 ? inset + (1 - t) * 0.045 : 0));
     })), { facing: V(s, 0, -0.4), crease: 45 }));
-    if (d < 3) put('rail', 'leatherPlain', tube(outline.map(([z, half]) => V(s * Math.max(0, half - 0.012), railAt(z) + 0.004, z + (half ? 0 : 0.012))), 0.014, d ? 3 : 5));
+    if (d < 3) put('rail', 'leatherPlain', tube(outline.map(([z, half]) => V(s * Math.max(0, half - 0.012), railAt(z) + 0.004, z + (half ? 0 : 0.012))), 0.014, d ? 3 : 4));
   }
   // The shroud: from the dash to the screen, the body's front end and its top in one.
   const ring = (z: number, half: number, shoulder: number, crown: number) =>
@@ -160,7 +160,7 @@ function putEngineAndNose(put: Put<Stuff>, d: Detail) {
   if (d < 2) {
     put('hinge', 'black', tube([flip(f.mid, 1), flip(k.mid, 1)], 0.0055, 4));
     for (const axle of [1, -1]) put('axle', 'iron', new THREE.CylinderGeometry(0.03, 0.03, 2 * BUICK.trackHalf - 0.06, 6), [0, axle === 1 ? 0.37 : BUICK.wheel.radius, (axle * BUICK.wheelbase) / 2], AXLE);
-    put('axle', 'iron', new THREE.SphereGeometry(0.13, 8, 6), [0, BUICK.wheel.radius, -BUICK.wheelbase / 2]);
+    put('axle', 'iron', new THREE.SphereGeometry(0.13, 7, 4), [0, BUICK.wheel.radius, -BUICK.wheelbase / 2]);
   }
   put('pan', 'iron', box(-0.27, 0.27, 0.4, 0.62, b.front[0] - 0.12, 0.1));
   put('pan', 'iron', box(-0.33, 0.33, 0.52, BUICK.floor - 0.02, 0.1, -1.5));
@@ -183,7 +183,7 @@ function putEngineAndNose(put: Put<Stuff>, d: Detail) {
     for (let i = 0; i < 4; i++) badge.attributes.uv.setY(i, 1 - badge.attributes.uv.getY(i));
     put('badge', 'badge', badge, [0, r.crown - 0.042, r.front + 0.003]);
   }
-  put('cap', 'nickel', turned([[0.026, 0], [0.026, 0.02], [0.036, 0.022], [0.036, 0.05], [0.028, 0.059], [0, 0.061]], d ? 6 : 12), [0, r.crown - 0.002, r.front - r.depth / 2]);
+  put('cap', 'nickel', turned([[0.026, 0], [0.026, 0.02], [0.036, 0.022], [0.036, 0.05], [0.028, 0.059], [0, 0.061]], d ? 6 : 9), [0, r.crown - 0.002, r.front - r.depth / 2]);
   if (d < 2) put('crank', 'iron', tube([V(0, 0.52, r.front - 0.05), V(0, 0.52, r.front + 0.12), V(0.17, 0.49, r.front + 0.13), V(0.17, 0.49, r.front + 0.24)], 0.012, 5));
 }
 
@@ -205,22 +205,22 @@ function putGuards(put: Put<Stuff>, d: Detail) {
     put('toolbox', 'black', box(t.inner - 0.004, t.outer + 0.008, t.top - 0.022, t.top, t.front + 0.008, t.rear - 0.008));
     put('toolbox', 'nickel', box(t.outer, t.outer + 0.012, t.top - 0.07, t.top - 0.015, (t.front + t.rear) / 2 + 0.02, (t.front + t.rear) / 2 - 0.02));
   }
-  put('gas-tank', 'black', turned([[0, g.front], [g.radius * 0.7, g.front - 0.01], [g.radius, g.front - 0.05], [g.radius, g.rear + 0.05], [g.radius * 0.7, g.rear + 0.01], [0, g.rear]], d ? 6 : 12), [-g.x, rb.top + g.radius + 0.012, 0], FORWARD);
-  if (d < 2) for (const z of [-0.18, -0.42]) put('gas-tank', 'nickel', new THREE.CylinderGeometry(g.radius + 0.004, g.radius + 0.004, 0.022, d ? 6 : 12, 1, true), [-g.x, rb.top + g.radius + 0.012, z], FORWARD);
+  put('gas-tank', 'black', turned([[0, g.front], [g.radius * 0.7, g.front - 0.01], [g.radius, g.front - 0.05], [g.radius, g.rear + 0.05], [g.radius * 0.7, g.rear + 0.01], [0, g.rear]], d ? 6 : 10), [-g.x, rb.top + g.radius + 0.012, 0], FORWARD);
+  if (d < 2) for (const z of [-0.18, -0.42]) put('gas-tank', 'nickel', new THREE.CylinderGeometry(g.radius + 0.004, g.radius + 0.004, 0.022, d ? 6 : 10, 1, true), [-g.x, rb.top + g.radius + 0.012, z], FORWARD);
 }
 
 function putLampsAndScreen(put: Put<Stuff>, glass: (g: THREE.BufferGeometry, at: Vec3) => void, lens: (g: THREE.BufferGeometry, at: Vec3) => void, d: Detail) {
   const { headLamp: h, sideLamp: q, screen: w, tailLamp: t, dash } = BUICK;
   const mid = (h.back + h.rim) / 2;
   const l = h.rim - h.back;
-  const round = [16, 10, 7, 5][d];
+  const round = [14, 9, 7, 5][d];
   for (const s of SIDES) {
     const at: Vec3 = [s * h.x, h.y, mid];
-    put('head-lamp', 'black', turned([[0, -l / 2], [h.radius * 0.72, -l / 2 + 0.004], [h.radius * 0.94, -l * 0.3], [h.radius * 0.95, l / 2 - 0.012]], round), at, FORWARD);
-    if (d < 3) put('head-lamp', 'nickel', turned([[h.radius * 0.95, l / 2 - 0.03], [h.radius, l / 2 - 0.022], [h.radius, l / 2 - 0.004], [h.radius * 0.9, l / 2 + 0.004], [h.radius * 0.87, l / 2 - 0.006]], round), at, FORWARD);
+    put('head-lamp', 'black', turned([[0, -l / 2], [h.radius * 0.72, -l / 2 + 0.004], [h.radius * 0.94, l / 2 - 0.012]], round), at, FORWARD);
+    if (d < 3) put('head-lamp', 'nickel', turned([[h.radius * 0.94, l / 2 - 0.026], [h.radius, l / 2 - 0.014], [h.radius * 0.88, l / 2 + 0.004]], round), at, FORWARD);
     // The polished bowl behind the glass; it gives the light.
     if (d > 1) lens(new THREE.CircleGeometry(h.radius * 0.885, round), [s * h.x, h.y, h.rim - 0.01]);
-    else lens(turned([[0, -l * 0.2], [h.radius * 0.36, -l * 0.12], [h.radius * 0.7, l * 0.14], [h.radius * 0.88, l / 2 - 0.006]], round).rotateX(Math.PI / 2), at);
+    else lens(turned([[0, -l * 0.2], [h.radius * 0.5, -l * 0.04], [h.radius * 0.88, l / 2 + 0.002]], round).rotateX(Math.PI / 2), at);
     if (d < 2) {
       put('head-lamp', 'black', turned([[0.05, 0], [0.052, 0.022], [0.034, 0.034], [0, 0.04]], 7), [s * h.x, h.y + h.radius - 0.012, mid - 0.01]);
       put('head-lamp', 'black', tube([V(s * h.x, h.y - h.radius + 0.01, mid), V(s * h.x, 0.74, mid), V(s * BUICK.frame.halfWidth, 0.62, 1.38)], 0.013, 5));
@@ -268,7 +268,7 @@ function putControls(put: Put<Stuff>, d: Detail) {
   }
   for (const [z, top] of [[0.2, 1.24], [0.12, 1.3]]) {
     put('levers', 'iron', tube([V(-0.485, BUICK.floor, z + 0.06), V(-0.485, top, z)], 0.009, 4));
-    put('levers', 'nickel', new THREE.SphereGeometry(0.02, 6, 5), [-0.485, top, z]);
+    put('levers', 'nickel', new THREE.SphereGeometry(0.02, 5, 4), [-0.485, top, z]);
   }
 }
 
@@ -335,6 +335,9 @@ function putWheel(put: Put<Stuff>, d: Detail) {
   }
 }
 
+/** The shadow is thrown by a shape whose corners lie this near to the drawn one's: twice what the player's own car has. */
+const SHADOW_ERROR_M = 2 * DRAW_RULES.carShadowErrorM;
+
 /** The lamps' bowls: polished by day, alight at night (the traffic sets emissiveIntensity). */
 export const BUICK_LENS = { color: 0xcfcabb, emissive: 0xffd578, metalness: 0.75, roughness: 0.24, side: THREE.DoubleSide } as const;
 
@@ -376,7 +379,10 @@ export function createBuickModel(track: Track, lens: THREE.Material, isSoftwareG
       return { bin, meshes };
     });
     const near = bins[0].meshes;
-    for (const m of near) if (m.castShadow) simplifyShadows(m, DRAW_RULES.carShadowErrorM);
+    for (const m of near) if (m.castShadow) {
+      simplifyShadows(m, SHADOW_ERROR_M);
+      shadowFromBothSides(m.geometry);
+    }
     for (const m of near) setFarShapes(m.geometry, bins.slice(1).map(({ meshes }) => meshes.find((f) => f.name === m.name)?.geometry ?? null));
     return { near, bounds: bins[0].bin.bounds, counts: bins.map(({ meshes }) => meshes.reduce((n, m) => n + (m.geometry.userData.seenIndices ?? m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3, 0)) };
   };
@@ -403,8 +409,7 @@ export function createBuickModel(track: Track, lens: THREE.Material, isSoftwareG
     mesh.name = m.name;
     mesh.renderOrder = m.renderOrder;
     if (m.castShadow) {
-      if (m.geometry.userData.seenIndices === undefined) mesh.castShadow = true;
-      else throwSimpleShadow(mesh);
+      throwSimpleShadow(mesh);
       shadowWithoutPicture(mesh);
     }
     return mesh;
