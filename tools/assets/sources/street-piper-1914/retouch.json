@@ -1,0 +1,231 @@
+{
+  "finish": [
+    {
+      "name": "doublet from grey black to the bottle green of the accepted picture",
+      "where": {
+        "z": [
+          0.44,
+          0.835
+        ],
+        "fade": 0.004
+      },
+      "match": {
+        "L": [
+          -20,
+          27
+        ],
+        "chroma": [
+          -10,
+          9
+        ]
+      },
+      "soft": {
+        "L": 6,
+        "chroma": 4
+      },
+      "add": {
+        "L": 0,
+        "a": -4.5,
+        "b": 1
+      }
+    },
+    {
+      "name": "belt stays black",
+      "where": {
+        "z": [
+          0.545,
+          0.578
+        ],
+        "fade": 0.002
+      },
+      "match": {
+        "L": [
+          -20,
+          30
+        ],
+        "chroma": [
+          -10,
+          14
+        ]
+      },
+      "soft": {
+        "L": 6,
+        "chroma": 4
+      },
+      "add": {
+        "L": -2,
+        "a": 4.5,
+        "b": -1
+      }
+    },
+    {
+      "name": "glengarry navy, as in the accepted picture",
+      "where": {
+        "z": [
+          0.89,
+          1.0
+        ],
+        "fade": 0.004
+      },
+      "match": {
+        "L": [
+          -20,
+          24
+        ],
+        "chroma": [
+          -10,
+          9
+        ]
+      },
+      "soft": {
+        "L": 5,
+        "chroma": 4
+      },
+      "add": {
+        "L": -2,
+        "a": 0.5,
+        "b": -5
+      }
+    },
+    {
+      "name": "the grey edge of the leg under the kilt to bare skin",
+      "where": {
+        "absX": [
+          0.02,
+          0.108
+        ],
+        "y": [
+          -0.05,
+          0.062
+        ],
+        "z": [
+          0.246,
+          0.29
+        ],
+        "fade": 0.002
+      },
+      "match": {
+        "L": [
+          45,
+          110
+        ],
+        "chroma": [
+          -10,
+          13
+        ]
+      },
+      "soft": {
+        "L": 8,
+        "chroma": 5
+      },
+      "add": {
+        "L": -14,
+        "a": 17,
+        "b": 10
+      }
+    },
+    {
+      "name": "face and beard ruddy, not pink, as in the accepted picture",
+      "where": {
+        "absX": [
+          -0.01,
+          0.075
+        ],
+        "z": [
+          0.8,
+          0.905
+        ],
+        "fade": 0.004
+      },
+      "match": {
+        "L": [
+          18,
+          110
+        ],
+        "chroma": [
+          9,
+          90
+        ]
+      },
+      "soft": {
+        "L": 8,
+        "chroma": 4
+      },
+      "add": {
+        "L": -5,
+        "a": 0,
+        "b": 9
+      }
+    },
+    {
+      "name": "hands like the face",
+      "where": {
+        "absX": [
+          0.09,
+          0.3
+        ],
+        "z": [
+          0.36,
+          0.47
+        ],
+        "fade": 0.004
+      },
+      "match": {
+        "L": [
+          35,
+          110
+        ],
+        "chroma": [
+          9,
+          45
+        ]
+      },
+      "soft": {
+        "L": 8,
+        "chroma": 4
+      },
+      "add": {
+        "L": -4,
+        "a": 0,
+        "b": 7
+      }
+    },
+    {
+      "name": "horsehair sporran cream, not white",
+      "where": {
+        "absX": [
+          -0.01,
+          0.075
+        ],
+        "y": [
+          -0.4,
+          -0.05
+        ],
+        "z": [
+          0.27,
+          0.468
+        ],
+        "fade": 0.004
+      },
+      "match": {
+        "L": [
+          55,
+          110
+        ],
+        "chroma": [
+          -10,
+          14
+        ]
+      },
+      "soft": {
+        "L": 8,
+        "chroma": 4
+      },
+      "add": {
+        "L": -9,
+        "a": 1.5,
+        "b": 11
+      }
+    }
+  ]
+}

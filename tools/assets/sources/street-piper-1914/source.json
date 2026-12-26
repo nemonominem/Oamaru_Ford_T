@@ -1,0 +1,33 @@
+{
+  "id": "street-piper-1914",
+  "generator": "Meshy 7.5 Flagship, image to 3D, multi-view, Standard, texture on",
+  "licence": "Private (Meshy paid plan at generation; no attribution required)",
+  "inputImage": "Google Flow (Nano Banana 3) from a text prompt; not committed",
+  "raw": {
+    "file": "Meshy_AI_Highland_Guard_20261226_texture.glb",
+    "bytes": 45457352,
+    "sha256": "5b7fdb7e0c94ed3e0cdfb6d509c0fdede86195353ac877dd011d45c0e80bf406",
+    "triangles": 1177462,
+    "texture": [
+      2048,
+      2048
+    ]
+  },
+  "prep": {
+    "forward": "-Y",
+    "triangles": 5200,
+    "blender": "5.3.1",
+    "texture": 1024,
+    "detail": "0.835:2.2:1.8",
+    "face": "0.05:0.84:0.93",
+    "fists": "1.8:1.4:1.1",
+    "patch": "0.06:0.3:0.795:1.8:1.4",
+    "retouch": "retouch.json"
+  },
+  "source": {
+    "file": "source.glb",
+    "bytes": 479260,
+    "sha256": "fd15d075d9c0703fb7cc1f65cd0b595f9226f5ee26c48f1b336d4d98c4eaa086"
+  },
+  "note": ""
+}
