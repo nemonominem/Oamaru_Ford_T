@@ -6,7 +6,7 @@
  *   then per sheep: skeleton, size, mirror, fleece, horns
  *
  * Gaits advance by distance, so planted hooves stay put: the model's own walk, and a gallop computed here from the
- * table GALLOP on the model's skeleton. Until the GLB has loaded, or if it cannot, the hand-built sheep stands in.
+ * table GALLOP (quadrupedGallop.ts) on the model's skeleton. Until the GLB has loaded, or if it cannot, the hand-built sheep stands in.
  */
 import * as THREE from 'three';
 import { loadModel, type LoadedModel } from './assetModels';
@@ -16,6 +16,7 @@ import { DRAW_RULES, type DrawFollower } from './render/drawBudget';
 import { simplifySteps } from './render/meshSimplify';
 import { finishInSlices, type Steps } from './render/slices';
 import { sheepPose, SHEEP_STILL_BELOW_MPS, type SheepLook, type SheepPose } from './sheepFlock';
+import { GALLOP, makeGallop, type Gallop } from './quadrupedGallop';
 import { attachSkinnedFigure, type SkinnedFigure } from './skinnedFigure';
 
 export interface SheepFigure {
@@ -188,125 +189,6 @@ export function ramHorns(): THREE.BufferGeometry {
 }
 
 // ---------------------------------------------------------------------------
-// The gallop
-// ---------------------------------------------------------------------------
-
-const TAU = Math.PI * 2;
-
-/**
- * Turns about the sheep's own left-right axis, radians; + takes a hanging leg back. Each leg lands at `lands` (share of
- * the stride), sweeps back evenly for `onGround` of the stride while it bears weight, then folds and comes forward. The
- * hind legs land as a pair, then the fore legs, and between them the sheep is off the ground.
- */
-const GALLOP = {
-  legs: [
-    { bone: 'hind_L', lands: 0, hind: true },
-    { bone: 'hind_R', lands: 0.07, hind: true },
-    { bone: 'front_L', lands: 0.42, hind: false },
-    { bone: 'front_R', lands: 0.5, hind: false },
-  ],
-  onGround: 0.31,
-  swing: 0.6,
-  /** Joint turns when a leg is folded most, coming forward, and when it gives most, under load. */
-  hind: { fold: { upper: -0.3, lower: 0.95, cannon: -0.75, pastern: 0.6 }, give: { upper: -0.16, lower: 0.32, cannon: -0.16, pastern: 0 } },
-  fore: { fold: { upper: -0.25, lower: -0.35, cannon: 1.35, pastern: 0.5 }, give: { upper: 0, lower: -0.13, cannon: 0.13, pastern: 0 } },
-  /** The back rocks: rump high over the fore legs, chest high over the hind legs. */
-  body: {
-    hips: (t: number) => -0.07 * Math.cos((t - 0.22) * TAU),
-    chest: (t: number) => 0.03 * Math.cos((t - 0.22) * TAU),
-    neck1: (t: number) => 0.06 + 0.08 * Math.cos((t - 0.2) * TAU),
-    head: (t: number) => -0.08 - 0.04 * Math.cos((t - 0.2) * TAU),
-  } as Record<string, (t: number) => number>,
-  leapM: 0.05,
-  /** Ground covered per stride with the bearing hooves still: how far back they sweep per stride (tested). */
-  strideM: 1.53,
-  /** Strides a second a sheep can manage; the Race runs faster than that. */
-  maxHz: 4.2,
-  keys: 32,
-} as const;
-
-/** Joint turns of one leg, `p` of a stride after it landed. */
-function gallopLeg(p: number, hind: boolean): Record<'upper' | 'lower' | 'cannon' | 'pastern', number> {
-  const { onGround, swing } = GALLOP;
-  const { fold, give } = hind ? GALLOP.hind : GALLOP.fore;
-  const bearing = p < onGround;
-  const u = bearing ? p / onGround : (p - onGround) / (1 - onGround);
-  const angle = bearing ? swing * (2 * u - 1) : swing * Math.cos(Math.PI * u);
-  const bend = bearing ? give : fold;
-  const much = Math.sin(Math.PI * u);
-  return { upper: angle + bend.upper * much, lower: bend.lower * much, cannon: bend.cannon * much, pastern: bend.pastern * much };
-}
-
-/** The gallop as a clip of one second a stride, for this model's skeleton at rest. */
-export function gallopClip(scene: THREE.Object3D): THREE.AnimationClip {
-  scene.updateMatrixWorld(true);
-  const inv = new THREE.Matrix4().copy(scene.matrixWorld).invert();
-  const bones = new Map<string, { bone: THREE.Object3D; restWorld: THREE.Quaternion; restLocal: THREE.Quaternion; track: number[] }>();
-  scene.traverse((o) => {
-    if (!(o as THREE.Bone).isBone) return;
-    const restWorld = new THREE.Quaternion();
-    new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld).decompose(new THREE.Vector3(), restWorld, new THREE.Vector3());
-    bones.set(o.name, { bone: o, restWorld, restLocal: o.quaternion.clone(), track: [] });
-  });
-  const root = bones.get('root');
-  if (!root) throw new Error('gallopClip: the model has no root bone');
-  const hooves = GALLOP.legs.flatMap((l) => bones.get(`${l.bone}_pastern`)?.bone ?? []);
-  const heightOf = (o: THREE.Object3D) => new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)).y;
-  const restHeights = hooves.map(heightOf);
-  const times: number[] = [];
-  /** How far the body must rise for its lowest hoof to stand on the ground, and whether any hoof bears weight. */
-  const needs: number[] = [];
-  const bears: boolean[] = [];
-  const x = new THREE.Vector3(1, 0, 0);
-  const turned = new Set<string>();
-  const turn = (name: string, angle: number) => {
-    const b = bones.get(name)!;
-    // A turn in the model's frame, in the bone's own frame: inverse(rest) x turn x rest, after the rest pose.
-    const q = new THREE.Quaternion().setFromAxisAngle(x, angle);
-    b.bone.quaternion.copy(b.restLocal).multiply(b.restWorld.clone().invert().multiply(q).multiply(b.restWorld));
-    turned.add(name);
-  };
-  const missing = GALLOP.legs.flatMap((l) => ['upper', 'lower', 'cannon', 'pastern'].map((j) => `${l.bone}_${j}`)).concat(Object.keys(GALLOP.body)).filter((n) => !bones.has(n));
-  // Checked before the shared model is posed, so that a failure leaves it at rest.
-  if (missing.length) throw new Error(`gallopClip: the model has no bone ${missing.join(', ')}`);
-  for (let k = 0; k <= GALLOP.keys; k++) {
-    const t = k / GALLOP.keys;
-    times.push(t);
-    let bearing = false;
-    for (const leg of GALLOP.legs) {
-      const p = (t - leg.lands + 1) % 1;
-      bearing ||= p < GALLOP.onGround;
-      for (const [joint, angle] of Object.entries(gallopLeg(p, leg.hind))) turn(`${leg.bone}_${joint}`, angle);
-    }
-    for (const [name, angle] of Object.entries(GALLOP.body)) turn(name, angle(t));
-    for (const name of turned) bones.get(name)!.track.push(...bones.get(name)!.bone.quaternion.toArray());
-    scene.updateMatrixWorld(true);
-    needs.push(-Math.min(...hooves.map((h, i) => heightOf(h) - restHeights[i])));
-    bears.push(bearing);
-  }
-  // Off the ground the body flies in an arc from where the last hooves left it to where the next ones take it.
-  const lifts = needs.map((need, k) => {
-    if (bears[k]) return need;
-    let a = k;
-    let b = k;
-    while (!bears[(a + GALLOP.keys) % GALLOP.keys]) a--;
-    while (!bears[b % GALLOP.keys]) b++;
-    const u = (k - a) / (b - a);
-    const from = needs[(a + GALLOP.keys) % GALLOP.keys];
-    return Math.max(need, from + (needs[b % GALLOP.keys] - from) * u + GALLOP.leapM * Math.sin(Math.PI * u));
-  });
-  for (const name of turned) bones.get(name)!.bone.quaternion.copy(bones.get(name)!.restLocal);
-  scene.updateMatrixWorld(true);
-  const tracks: THREE.KeyframeTrack[] = [...turned].map(
-    (name) => new THREE.QuaternionKeyframeTrack(`${name}.quaternion`, times, bones.get(name)!.track)
-  );
-  const toParent = new THREE.Matrix4().multiplyMatrices(inv, root.bone.parent!.matrixWorld).invert();
-  const up = new THREE.Vector3(0, 1, 0).transformDirection(toParent);
-  tracks.push(new THREE.VectorKeyframeTrack('root.position', times, lifts.flatMap((h) => root.bone.position.clone().addScaledVector(up, h).toArray())));
-  return new THREE.AnimationClip('gallop', 1, tracks);
-}
-
-// ---------------------------------------------------------------------------
 // Figures
 // ---------------------------------------------------------------------------
 
@@ -317,7 +199,7 @@ interface SheepModel {
   full: THREE.BufferGeometry;
   horns: THREE.BufferGeometry;
   hornMaterial: THREE.Material;
-  gallop: THREE.AnimationClip;
+  gallop: Gallop;
 }
 
 export function* prepareSheepModel(loaded: LoadedModel): Steps<SheepModel> {
@@ -335,14 +217,14 @@ export function* prepareSheepModel(loaded: LoadedModel): Steps<SheepModel> {
     DRAW_RULES.skinnedTiers.map((t) => t.errorM)
   )).map((index) => withIndex(full, index));
   yield;
-  const gallop = gallopClip(loaded.scene);
+  const gallop = makeGallop(loaded.scene);
   yield;
   const horns = ramHorns();
   const head = skin.skeleton.bones.findIndex((b) => b.name === 'head');
   // The horns hang on the head bone, so they are kept in its frame.
   horns.applyMatrix4(new THREE.Matrix4().multiplyMatrices(skin.skeleton.boneInverses[head], skin.bindMatrix));
   const hornMaterial = new THREE.MeshStandardMaterial({ color: 0x8f8062, roughness: 0.75 });
-  return { gltf: { scene: loaded.scene, animations: [...loaded.animations, gallop] }, shapes, full, horns, hornMaterial, gallop };
+  return { gltf: { scene: loaded.scene, animations: [...loaded.animations, gallop.clip] }, shapes, full, horns, hornMaterial, gallop };
 }
 
 /** One preparation per loaded model, kept as long as the model itself: a rebuilt scene does not pay for it again. */
@@ -367,6 +249,7 @@ interface Entry {
   horns: THREE.Mesh | null;
   gallop: THREE.AnimationAction | null;
   gallopAt: number;
+  gallopStrideM: number;
   pose: SheepPose;
   tier: number;
   seen: boolean;
@@ -422,7 +305,8 @@ export function createSheepFigures(
     }
     // Out of step from the start.
     e.figure.mixer.setTime((e.seed * 1.37) % 4);
-    e.gallop = e.figure.mixer.clipAction(m.gallop);
+    e.gallop = e.figure.mixer.clipAction(m.gallop.clip);
+    e.gallopStrideM = m.gallop.strideM;
     e.gallopAt = (e.seed * 0.37) % 1;
     e.pose = 'graze';
   };
@@ -458,7 +342,7 @@ export function createSheepFigures(
     body.add(standIn.group);
     group.add(body);
     const e: Entry = {
-      look, seed, group, body, standIn, racing, figure: null, mesh: null, horns: null, gallop: null, gallopAt: 0,
+      look, seed, group, body, standIn, racing, figure: null, mesh: null, horns: null, gallop: null, gallopAt: 0, gallopStrideM: 1,
       pose: 'graze', tier: 0, seen: false, movedM: 0, passedSec: 0, speed: 0, stillSec: 60 + seed * 7,
     };
     entries.push(e);
@@ -480,7 +364,7 @@ export function createSheepFigures(
     if (e.pose === 'gallop' && e.gallop) {
       // Like the walk, the gallop is moved on by distance and not by the clock.
       e.gallop.timeScale = 0;
-      const strides = Math.min(walkClipAdvance(e.movedM, GALLOP.strideM, 1, e.look.scale), GALLOP.maxHz * e.passedSec);
+      const strides = Math.min(walkClipAdvance(e.movedM, e.gallopStrideM, 1, e.look.scale), GALLOP.maxHz * e.passedSec);
       e.gallopAt = (e.gallopAt + strides) % 1;
       e.gallop.time = e.gallopAt;
     }

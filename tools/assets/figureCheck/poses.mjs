@@ -130,6 +130,9 @@ export const FIGURES = {
   'street-gentleman-1914': STANDS_AND_WALKS,
   'dog-bibi': DOG,
   'dog-teddy': DOG,
+  'dog-lili': DOG,
+  'dog-satchi': DOG,
+  'dog-chloe': DOG,
   'horse-draught-1914': { kind: 'animal', poses: [clip('idle'), clip('walk', 8), clip('graze')] },
   'passenger-sheep-1914': { kind: 'animal', poses: [clip('idle'), clip('walk', 8), clip('lie')] },
 };
