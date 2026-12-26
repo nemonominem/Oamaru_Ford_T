@@ -1,5 +1,6 @@
 // A vehicle alone, under plain light (U-077). Served by the Vite dev server: /tools/visual/vehiclebench/?vehicle=searle-bus&cam=photo
 //   cam=photo   the camera of the bus's glass negative (H-092), solved from the picture: for a side by side with it
+//   eye=x,y,z&look=x,y,z&fov=30   from anywhere, in place of cam
 //   cam=left | rear | front | top | cab, or card: the picture on the start card (tools/visual/portraits.mjs)
 // Prints its triangles by part in window.__vehicleReport; window.__vehicleReady when drawn.
 import * as THREE from 'three';
@@ -53,6 +54,13 @@ if (view === 'photo') {
   camera.position.fromArray(at);
   camera.lookAt(0, view === 'cab' ? 1.2 : 1.05, view === 'cab' ? 0 : -0.4);
   if (view === 'card') camera.fov = q.get('vehicle') === 'searle-bus' ? 27 : 23;
+}
+const point = (name: string) => q.get(name)?.split(',').map(Number) as [number, number, number] | undefined;
+const eye = point('eye');
+if (eye) {
+  camera.position.set(...eye);
+  camera.lookAt(...(point('look') ?? [0, 1, 0]));
+  camera.fov = Number(q.get('fov') ?? 30);
 }
 camera.updateProjectionMatrix();
 renderer.render(scene, camera);

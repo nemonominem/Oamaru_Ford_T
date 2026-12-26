@@ -17,7 +17,7 @@ One row each in `COMPANY`. Whoever drives is the player and silent. Gilles and A
 
 ### Bibi, Teddy, Lili, Satchi and Chloe (`streetDogs.ts`)
 - They bark, with a bark's subtitle, one remark in three when people ride along too. No words, no thoughts.
-- **Teddy, Bibi, Lili**: live for the ball. Teddy and Bibi race for it, little Lili runs just as hard and gets there last, or first when it falls near her.
+- **Teddy, Bibi, Lili**: live for the ball. Teddy and Bibi race for it, little Lili runs just as hard and gets there last, or first when it falls near her. **Teddy** is the faster, sits where he is told, and does not let go of a ball until he has been asked two to four times. **Bibi** cheats at "Sit and wait!" by sitting well ahead, and drops the ball for Lili at one word. **Lili** is sly: she knows a pretended throw, stays put, and gets the ball for it (U-084).
 - **Satchi**: does her own thing, further out on the green, and is hardly ever still.
 - **Chloe**: very old, half deaf, oblivious at times. No horn, no hurry, long rests; follows the ball when the game has moved on.
 - What each does is its `temper` (`TEMPERS`, `dogPlay.ts`).
