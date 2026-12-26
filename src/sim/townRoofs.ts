@@ -23,14 +23,16 @@ export interface RoofSpec {
   lantern?: boolean;
   /** The parapet goes round all four sides; left out, it stands on the street front and the sides end in eaves. */
   parapetRound?: boolean;
+  /** Slope of this roof in degrees, where it was measured. */
+  pitch?: number;
   /** Left out, the iron is bare weathered zinc: inferred from the photograph of about 1937 (REF-029), where most roofs are pale. */
   paint?: 'red oxide';
   /** 'seen' on a photograph, 'written' in a record (HISTORY.md H-126), or 'guess' by the pattern of its neighbours. */
   basis: 'seen' | 'written' | 'guess';
 }
 
-/** Slopes in degrees: read by eye off the photograph from the clock tower (H-126), not measured. */
-export const PITCH_DEG: Record<RoofKind, number> = { hip: 20, store: 22, 'double store': 25, 'twin gables': 27, 'open gable': 27, mansard: 14 };
+/** Slopes in degrees: read by eye off the photograph from the clock tower (H-126), but for the open gable, measured on Maude's store (tools/measure/darling-3.json). */
+export const PITCH_DEG: Record<RoofKind, number> = { hip: 20, store: 22, 'double store': 25, 'twin gables': 27, 'open gable': 32.3, mansard: 14 };
 
 /** All in metres. `gutter` is the walk between a parapet and the roof; `lip` what a gutter hangs down at the eaves. */
 export const ROOF = {
@@ -57,8 +59,8 @@ interface Span {
 }
 
 /** No parapet before it: the gable wall is the front. */
-const openFront = (kind: RoofKind) => kind === 'twin gables' || kind === 'open gable';
-const slope = (kind: RoofKind) => Math.tan((PITCH_DEG[kind] * Math.PI) / 180);
+export const openFront = (kind: RoofKind) => kind === 'twin gables' || kind === 'open gable';
+const slope = (roof: RoofSpec) => Math.tan(((roof.pitch ?? PITCH_DEG[roof.kind]) * Math.PI) / 180);
 
 /** The rectangle the roof covers and the height of its lower edge. */
 function plan(roof: RoofSpec, w: number, d: number) {
@@ -95,7 +97,7 @@ export function roofHeightAt(roof: RoofSpec, w: number, d: number, x: number, z:
     if (s.hipBack) r = Math.min(r, z - s.z0);
     run = Math.max(run, r);
   }
-  return y + run * slope(roof.kind);
+  return y + run * slope(roof);
 }
 
 /** Highest point of the roof without its lantern. */
@@ -103,7 +105,7 @@ export const ridgeHeight = (roof: RoofSpec, w: number, d: number): number => {
   const { list, y } = spans(roof, w, d);
   const s = list[0];
   const half = s.hipFront && s.hipBack ? Math.min(s.x1 - s.x0, s.z1 - s.z0) / 2 : (s.x1 - s.x0) / 2;
-  return y + half * slope(roof.kind);
+  return y + half * slope(roof);
 };
 
 /** Triangles by what they are made of, three points each, wound to face outward. */
@@ -123,7 +125,7 @@ export function roofShape(roof: RoofSpec, w: number, d: number): RoofShape {
     for (let k = 1; k < p.length - 1; k++) to.push(p[0], p[k], p[k + 1]);
   };
   const { list, y } = spans(roof, w, d);
-  const t = slope(roof.kind);
+  const t = slope(roof);
   for (const s of list) {
     const half = (s.x1 - s.x0) / 2;
     const deep = s.z1 - s.z0;

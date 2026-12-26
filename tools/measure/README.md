@@ -31,3 +31,10 @@ game is laid over the photograph before anybody is shown a picture.
   and `link` says where to see it; whoever measures again fetches it and gives the folder with `--pictures`.
 - Only what lies in the plane of the front measures true: a cornice that stands out half a metre looks higher from the street than it is.
   Say so in `note`, and take its height where it meets the wall.
+- **Two views of one front** meet where neither looks steeply along it. Check the join by a cornice that runs through both, and by the
+  distance of the feet of one and the same pier in both, never by its width: a pier stands proud, so each view shows another side of it.
+- **What is set back** (door leaves, panes, fanlights) shifts towards the viewer: take the edge of the opening in the wall, not of the joinery.
+- `notBuilt`: what was measured and is not in the game, by name. A mark without a part fails the test.
+
+The fronts of Harbour Street and Tyne Street: the table is `src/sim/frontMeasures.ts`, the test `tests/frontMeasures.test.mjs`, the game's
+pictures square on come from `tools/visual/frontshots.mjs`.

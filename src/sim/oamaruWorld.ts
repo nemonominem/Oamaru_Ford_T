@@ -79,7 +79,9 @@ import { createStoneMaterial } from './render/stoneMaterial';
 import { trackBedGeometry } from './render/trackBed';
 import { DRAW_RULES, tileGround, tileInstances } from './render/drawBudget';
 import { joinStillParts } from './render/joinStill';
-import { buildRowStore, buildYardFences, rowSignAtlas, urnGeometry } from './render/rowStores';
+import { buildRowStore, buildYardFences, storeLetters } from './render/rowStores';
+import { urnGeometry } from './render/frontParts';
+import { letterAtlas } from './render/storeLetters';
 import { buildVegetation, type Vegetation } from './render/vegetationMesh';
 import type { VerandahRoof } from './vegetation';
 import { VERANDA, layoutShopfronts } from './shopfrontPlan';
@@ -3361,8 +3363,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
 
   // C-196: the joined stores of Harbour Street and Tyne Street. One group a side and a stretch of some 50 m, joined later on, so that a stretch out of view is not drawn.
   const rowSpecs = TOWN_BUILDINGS.filter((b) => b.row);
-  const rowSigns = rowSignAtlas(rowSpecs.map((b) => ({ title: b.row!.letters?.[0] ?? b.title, subtitle: b.row!.letters?.[1] ?? b.subtitle })));
-  const rowSignMat = track(new THREE.MeshStandardMaterial({ map: rowSigns.map, roughness: 0.85 }));
+  const rowSigns = letterAtlas(rowSpecs.flatMap((b) => storeLetters(b).map((l) => l.lettering)));
+  // See-through but for the letters: they lie on the stone and hide nothing behind them.
+  const rowSignMat = track(new THREE.MeshStandardMaterial({ map: rowSigns.map, roughness: 0.9, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
   if (rowSigns.map) disposables.push(rowSigns.map);
   // Iron walls of the sheds: the roofs' iron, unpainted and long out in the weather.
   const sheetIronMat = track(skyRoofMats[0].clone());
@@ -3392,7 +3395,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     const groundAt = (lx: number, lz: number) => getRenderedGroundHeight(spec.x + look * lz, spec.z - look * lx) - floorY;
     const footY = place.minGroundY - place.margin - floorY;
     const plan = layoutOpenings(spec, index);
-    const store = buildRowStore(spec, rowMats, rowSigns.cell(rowSpecs.indexOf(spec)), footY, groundAt, plan);
+    const store = buildRowStore(spec, rowMats, rowSigns.cell, footY, groundAt, plan);
     at.add(store.group);
     hangBills(spec, index, at);
     const doors = buildOpenings(plan, openings.table, { openings: openings.material, stone: materialLibrary.get('whitestone.dressed'), joinery: joineryDarkGreenMat }, false, spec.title);

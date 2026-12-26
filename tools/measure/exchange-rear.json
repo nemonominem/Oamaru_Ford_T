@@ -1,0 +1,44 @@
+{
+ "id": "exchange-rear",
+ "source": "Google Street View, July 2025 (by link only)",
+ "of": "front width",
+ "note": "Street View stands about 6.5 m from the wall: what stands proud of it (cornice, blocks) reads a little large, what is set back (panes) a little small.",
+ "box": [-0.03, -0.03, 1.03, 0.74],
+ "views": [
+  {
+   "name": "front",
+   "file": "bk3.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1035,170.9703&heading=280&pitch=0&fov=90",
+   "size": [1389, 868],
+   "camera": {
+    "focal": 434,
+    "pitch": 0,
+    "turn": 1
+   },
+   "places": [[[657, 655], [0.4969, 0]], [[12, 440], [-0.0001, 0]]],
+   "shows": [-0.1, -0.1, 1.1, 0.42]
+  },
+  {
+   "name": "gable",
+   "file": "bk3-top.jpg",
+   "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.1035,170.9703&heading=280&pitch=30&fov=90",
+   "size": [1389, 868],
+   "camera": {
+    "focal": 434,
+    "pitch": 30,
+    "turn": 1
+   },
+   "places": [[[480, 590], [0.375, 0.226]], [[1030, 497], [0.765, 0.29]]],
+   "shows": [-0.1, 0.42, 1.1, 1]
+  }
+ ],
+ "marks": {
+  "window 1": [0.1, 0.11, 0.21, 0.29],
+  "window 2": [0.765, 0.11, 0.875, 0.29],
+  "cart door": [0.375, 0, 0.622, 0.41],
+  "arch stones": [0.3605, 0.395, 0.6365, 0.462],
+  "letters arch": [0.375, 0.38, 0.622, 0.455],
+  "eaves": [0, 0, 1, 0.535],
+  "ridge": [0, 0.535, 1, 0.715]
+ }
+}

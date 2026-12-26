@@ -2695,6 +2695,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           armVerticesInDash: inDash,
         };
       },
+      /** Floor of a store of the joined rows and the ground at a place, for the square-on pictures of tools/visual/frontshots.mjs. */
+      floorOf: (row: string) => world.getFootprintEntries().find((e) => e.id.endsWith(`-${row}`))?.group.position.y,
+      groundHeight: (x: number, z: number) => getRenderedGroundHeight(x, z),
       footprintAudit: (thresholdM = 0.05) => {
         const entries = [...world.getFootprintEntries(), ...traffic.getFootprintEntries()];
         const violations: Array<{
