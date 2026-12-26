@@ -2,7 +2,7 @@
 
 > Generated from HISTORY.md and APPLICATIONS.md by `python3 tools/build_history_sources.py`. Never edit by hand.
 
-106 findings. Look one up by its H id in HISTORY.md for the facts and the sources, or in HISTORY_SOURCES.json for the links. The last column names what the game does with a finding (APPLICATIONS.md); a dash means that nothing is recorded there yet. Only a verified finding may be shown as fact.
+108 findings. Look one up by its H id in HISTORY.md for the facts and the sources, or in HISTORY_SOURCES.json for the links. The last column names what the game does with a finding (APPLICATIONS.md); a dash means that nothing is recorded there yet. Only a verified finding may be shown as fact.
 
 ## Kept for later
 
@@ -16,6 +16,7 @@ Ideas that rest on a finding and are not built.
 | A-043 | H-096, H-098 | An open motor lorry with benches on a picnic outing; talk of motor against horse drag at the same price; bus and lorry fares in passengers' lines |
 | A-044 | H-097 | A Ford delivery van as another vehicle or in the traffic. Never a Ford TT truck |
 | A-046 | H-100, H-101 | Piper Angus's dress when he is rebuilt (cap, dark doublet, McLean of Duart kilt, white sporran, spats); the long plaid as a loose piece of cloth. The whole band, with its drum major, marching on a Saturday night (H-026); talk of the third place at Auckland in January 1914 in people's lines. The tartan of 1914 is not settled: do not name it in the game |
+| A-059 | H-123, H-124 | A Triumph motor cycle on its stand at the kerb by the Post Office, its rider astride with folded arms, soft felt hat, collar and tie. Rider and owner are unknown: never give the photographed man a name. Its colours come from other Triumphs (silver-grey tank, green panels), not from the photograph |
 
 ## 1. Town plan and streets
 
@@ -155,10 +156,12 @@ Ideas that rest on a finding and are not built.
 | Motor buses | H-092 | A small motor bus ran a town service in Oamaru about 1914 | partly verified (the vehicle, the town, the stops and the fares: photograph); unverified (the year: the record's description says "about 1914", its date field "post 1915"; the make) | A-039 Adapt |
 | Motor buses | H-094 | By late 1916 Oamaru had a large closed motor bus with a woman as conductor | verified (after the game's year) | A-041 Available |
 | Motor buses | H-096 | Motor lorries, char-a-bancs and buses carried passengers in New Zealand in 1913-1915 | verified (the places named); unverified (a passenger lorry or char-a-banc in Oamaru) | A-043 Available |
+| Motor cycles | H-123 | The motor cycle in the photograph of Searle's bus is a 3½ h.p. Triumph of about 1909 to 1914, not a Douglas of about 1915 | inferred, strong (the make: seven features match dated Triumph pictures; no name can be read on it); inferred (the years); refuted (Douglas); unverified (its owner, its colours, whether it was new) | A-059 Available |
 | Motor trade | H-093 | Walter E. Searle, motor importer of Oamaru, was the New Zealand agent for Commer lorries in 1914 and let cars for hire | verified (the agency in Nov 1914; hire cars in Feb 1912; the garage at the corner of Thames and Ribble Streets about 1916); unverified (that he was at that corner in 1914) | A-040 Available |
 | Motor trade | H-095 | F. R. Dennison of Oamaru built a motor bus there in 1906 | verified (1906 and 1915); unverified (what he built or repaired in 1914) | A-042 Available |
 | Motor trade | H-102 | What men working in garages wore, 1912 to about 1916 | partly verified (a garage man in dark bib-and-brace overalls in a New Zealand photograph of about 1915-1916; overalls worn by a garage man in England in 1912); inferred (the same dress in Oamaru in 1914); unverified (the colour of the cloth, as the photograph is black and white; any Oamaru garage man) | A-047 Adopt |
 | Street life | H-087 | How carters dressed, sat and held the reins about 1914 | partly verified (a float's high front carried the reins and its low back let the man step off; how reins are held; what working men wore); inferred (each trade's own dress, from general working dress); unverified (any Oamaru carter: no photograph with a legible driver was seen) | A-037 Adapt, A-047 Adopt |
+| Street life | H-124 | What a bus driver, his passengers and a motor cyclist wore in Oamaru about 1914 | verified for the four people photographed; unverified for the year (H-092) and for colours (the photograph is black and white) | A-059 Available, A-060 Adopt |
 
 ## 10. Motor competition and law
 
