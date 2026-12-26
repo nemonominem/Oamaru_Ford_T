@@ -23,6 +23,9 @@ export interface FrontLayout {
   levels: readonly number[];
   parts: readonly Placed[];
   bands?: { to: number; ends: number };
+  /** How deep the openings lie behind the wall's face, m, and the holes cut for them (frontMeasures.ts). */
+  reveal: number;
+  voids: readonly { box: Box; arch?: readonly [x0: number, x1: number, top: number] }[];
 }
 
 /** Of a front that is gone: the wall over the top windows, cornice, parapet. */
@@ -74,7 +77,9 @@ export function frontLayout(b: BuildingSpec): FrontLayout {
     const front = measured ?? fromPattern(b);
     const parts = place(front, b.w);
     const { unit } = parts[0];
-    out = { measured: !!measured, levels: front.levels.map((v) => v * unit), parts, bands: front.bands && { to: front.bands.to * unit, ends: (front.bands.ends ?? 0) * unit } };
+    const x = (u: number) => u * unit - b.w / 2;
+    const voids = Object.values(front.voids ?? {}).map(({ box: [u0, v0, u1, v1], arch }) => ({ box: [x(u0), v0 * unit, x(u1), v1 * unit] as Box, arch: arch && ([x(arch[0]), x(arch[1]), arch[2] * unit] as const) }));
+    out = { reveal: (front.reveal ?? 0) * unit, voids, measured: !!measured, levels: front.levels.map((v) => v * unit), parts, bands: front.bands && { to: front.bands.to * unit, ends: (front.bands.ends ?? 0) * unit } };
     cache.set(b, out);
   }
   return out;

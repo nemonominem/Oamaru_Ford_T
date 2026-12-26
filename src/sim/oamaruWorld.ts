@@ -79,7 +79,9 @@ import { createStoneMaterial } from './render/stoneMaterial';
 import { trackBedGeometry } from './render/trackBed';
 import { DRAW_RULES, tileGround, tileInstances, type DrawFollower } from './render/drawBudget';
 import { repeatByDistance } from './render/repeatByDistance';
-import { STREET_LAMP, TELEGRAPH_POLE, WIRE_ABOVE_ARM, lampShapes, poleArmHeights, poleShapes } from './streetLamp';
+import { PALETTE } from './render/palette';
+import { ORNAMENTS, ornamentShapes, type OrnamentShape } from './render/ornaments';
+import { STREET_LAMP, TELEGRAPH_POLE, WIRE_ABOVE_ARM, lampShapes, poleArmHeights, poleShapes, wallLanternShapes } from './streetLamp';
 import { joinStillParts } from './render/joinStill';
 import { buildRowStore, buildYardFences, storeLetters } from './render/rowStores';
 import { urnGeometry } from './render/frontParts';
@@ -3388,10 +3390,14 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const rowMats = {
     rubble: rubble.material, rubbleMean: rubble.mean,
     wall: materialLibrary.get('whitestone.weathered'), base: materialLibrary.get('whitestone.rusticated'), trim: materialLibrary.get('whitestone.dressed'), sheet: sheetIronMat,
+    // The dressed stone again, for mouldings and ornament that bring the shade in their hollows with them.
+    carved: track(new THREE.MeshStandardMaterial({ color: PALETTE['whitestone.dressed'].color, vertexColors: true, roughness: 0.92 })),
     // Yard boards are never painted: thirty years of weather turn them grey.
     iron: skyRoofMats[0], glass: wroughtIronMat, sign: rowSignMat, fence: track(new THREE.MeshStandardMaterial({ color: 0x6f675b, roughness: 0.96 })), joint: rowJointMat,
   };
   const rowGroups = new Map<string, THREE.Group>();
+  const fineFronts: { x: number; z: number; setFar: (far: boolean) => void }[] = [];
+  const ornamentsAt = new Map<OrnamentShape | 'lantern', THREE.Matrix4[]>();
   const buildRow = (spec: BuildingSpec, index: number) => {
     // Which way the front looks along x: 1 towards the sea.
     const look = spec.facing === 'east' ? 1 : -1;
@@ -3408,6 +3414,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     const plan = layoutOpenings(spec, index);
     const store = buildRowStore(spec, rowMats, rowSigns.cell, footY, groundAt, plan);
     at.add(store.group);
+    if (store.setFar) fineFronts.push({ x: spec.x + (look * spec.d) / 2, z: spec.z, setFar: store.setFar });
     hangBills(spec, index, at);
     const doors = buildOpenings(plan, openings.table, { openings: openings.material, stone: materialLibrary.get('whitestone.dressed'), joinery: joineryDarkGreenMat }, false, spec.title);
     doors.geometries.forEach(track);
@@ -3422,6 +3429,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       at.add(heap);
     }
     at.updateMatrixWorld(true);
+    for (const o of store.ornaments) (ornamentsAt.get(o.shape) ?? ornamentsAt.set(o.shape, []).get(o.shape)!).push(o.at.premultiply(at.matrixWorld));
     store.flues.forEach((f, flue) => {
       const top = at.localToWorld(f.clone());
       chimneys.push({ building: spec.title, flue, x: top.x, y: top.y, z: top.z });
@@ -3863,6 +3871,19 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     group.add(set.group);
     return set.group;
   };
+  // C-211: the carved ornament of the stone fronts, one draw call a shape, and the fronts themselves plain from afar.
+  for (const [shape, places] of ornamentsAt) if (shape !== 'lantern') repeat(`front ${shape}`, ornamentShapes(shape), rowMats.carved, places, { castShadow: ORNAMENTS[shape].shadow }).userData.kind = 'buildings';
+  {
+    const far = fineFronts.map(() => false);
+    drawFollowers.push((camera, zoom, full) => {
+      const e = camera.matrixWorld.elements;
+      fineFronts.forEach((f, i) => {
+        const d = Math.hypot(f.x - e[12], f.z - e[14]) * zoom;
+        const now = !full && d > DRAW_RULES.frontFineToM * (far[i] ? 1 - DRAW_RULES.hysteresis : 1 + DRAW_RULES.hysteresis);
+        if (now !== far[i]) f.setFar((far[i] = now));
+      });
+    });
+  }
 
   const haloCanvas = document.createElement('canvas');
   haloCanvas.width = 256;
@@ -3955,6 +3976,10 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   // Cars and people meet the plinth; the lantern over their heads is wider.
   repeat('gas-lamp', lampShape.iron, wroughtIronMat, lampsAt, { castShadow: true }).userData.postRadiusM = STREET_LAMP.post[0][1] * STREET_LAMP.high;
   repeat('gas-lamp-glass', lampShape.glass, lampGlowMat, lampsAt);
+  const wallLantern = wallLanternShapes();
+  const wallLanternsAt = ornamentsAt.get('lantern') ?? [];
+  repeat('wall-lantern', wallLantern.iron, wroughtIronMat, wallLanternsAt, { castShadow: true });
+  repeat('wall-lantern-glass', wallLantern.glass, lampGlowMat, wallLanternsAt);
 
   const repairLampNow = new THREE.Vector3();
   const streetPointLights: THREE.PointLight[] = [];

@@ -12,7 +12,7 @@
 //   4. Every opening that can be seen into has a room, and every use says what its rooms rest on (`basis`).
 //   5. Windows are upright, single or in pairs, set back in the wall; shops have wide windows at the street.
 // Sources: HISTORY.md H-104 (windows and doors of the stores, sashes set back, shop fronts), H-070, H-031 (colours).
-import { frontOpenings, storeyOf } from './frontLayout';
+import { frontLayout, frontOpenings, storeyOf } from './frontLayout';
 import { patternCells } from './frontPattern';
 import type { RoomKind } from './roomKinds';
 import { SHOP_BODY, type ShopLayout } from './shopfrontPlan';
@@ -276,7 +276,9 @@ export function planOpenings(b: BuildingSpec, index: number, all: readonly Build
   const bills = wallBills(b, index);
   const shadedStoreys = verandahStoreys(b);
   for (const [w, name] of (['front', 'left', 'right', 'back'] as const).entries()) {
-    const { frame, lengthM } = walls[name];
+    const { lengthM } = walls[name];
+    // In a measured front they may lie deep in the wall.
+    const frame = b.row && name === 'front' ? { ...walls[name].frame, z: walls[name].frame.z - frontLayout(b).reveal } : walls[name].frame;
     // A corner building carries its street front round to the sides.
     const rule = name === 'front' || (name !== 'back' && cornerReturn(b)) ? use.front : name === 'back' ? use.back : use.side;
     const air = airBefore(b, name, all);

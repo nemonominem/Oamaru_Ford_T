@@ -18,8 +18,29 @@ export interface OpeningPart {
   storey?: number;
 }
 /** What is carved, drawn in render/storeLetters.ts. */
-export type Motif = 'capital' | 'cartouche' | 'fan' | 'drops' | 'leaf' | 'pits';
+export type Motif = 'capital' | 'cartouche' | 'fan' | 'drops' | 'leaf' | 'pits' | 'worm';
+export type ProfileName = keyof typeof import('./render/mouldings').PROFILES;
+export type OrnamentShape = keyof typeof import('./render/ornaments').ORNAMENTS;
 export type StonePart =
+  /** A moulding with a real outline (render/mouldings.ts), level from u0 to u1. `breaks`: from, to, how much further out it stands there, m. `turned`:
+   *  at its ends it goes round the corner to the wall, its overhang past the box, else it is cut off at the neighbour. */
+  | { is: 'moulding'; box: Box; profile: ProfileName; out: number; breaks?: readonly (readonly [u0: number, u1: number, more: number])[]; turned?: true; /** How far the pier it goes round stands out, m: `out` counts from the wall all the same. */ on?: number; shadow?: true }
+  /** The same round an arch: `box` is its outer edge from the spring up, `ring` its width. */
+  | { is: 'arch moulding'; box: Box; profile: ProfileName; ring: number; out: number; base?: number }
+  /** Separate wedge stones round an arch whose middle lies at the foot of the box: at each joint its angle over the level, inner and outer radius. Left and right alike. */
+  | { is: 'wedges'; box: Box; joints: readonly (readonly [deg: number, inner: number, outer: number])[]; out: number; face: 'worm' | 'plain'; margin: number }
+  /** The key stone: `foot` is its width at the bottom as a share of the box's, `base` where its back lies. */
+  | { is: 'key'; box: Box; foot: number; out: number; face: 'worm' | 'plain'; margin?: number }
+  /** One squared stone with a smooth margin round its face, or a plain slab. */
+  | { is: 'stone'; box: Box; out: number; face: 'worm' | 'plain'; margin: number }
+  /** A sunk or raised panel in a plain face: only its moulded frame is drawn. */
+  | { is: 'frame'; box: Box; rim: number; from: number; out: number }
+  /** The wall's face brought forward, but for the arches cut out of it: middle, spring and radius of each. */
+  | { is: 'forward wall'; box: Box; out: number; arches: readonly (readonly [u: number, v: number, r: number])[] }
+  /** A gas lantern on an iron bracket (streetLamp.ts, WALL_LANTERN): `box` is the glass and its roof, seen from the front. */
+  | { is: 'lantern'; box: Box; from: number }
+  /** A thing modelled once (render/ornaments.ts) and stretched to the box. `from`: where its back lies, m before the wall; `deep`: how far it stands out from there; `turn`: degrees against the clock. */
+  | { is: 'ornament'; shape: OrnamentShape; box: Box; from?: number; deep?: number; turn?: number }
   /** A moulding along the front, or from u0 to u1; `cornice` steps out in two lifts and may rest on `blocks`. */
   | { is: 'course' | 'cornice'; box: Box; out: number; blocks?: number }
   /** `flat` with foot and cap, `blocks` cut by channels, `rough` with a picked face. */
@@ -58,6 +79,10 @@ export interface MeasuredFront {
   /** Courses with sunk joints, cut through by the openings. `ends`: how wide the heavy blocks at both ends are. */
   bands?: { to: number; ends?: number };
   parts: Readonly<Record<string, FrontPart>>;
+  /** How deep doors and windows lie behind the wall's face, a share like all places, and the holes cut for them: `arch` is the round head's
+   *  edge left, right and top over the level part. Without it the openings lie in the wall's face. */
+  reveal?: number;
+  voids?: Readonly<Record<string, { box: Box; arch?: readonly [u0: number, u1: number, top: number] }>>;
   /** The measure is of one bay; a wide front has several side by side. */
   bay?: true;
   /** Parts of a front that no picture shows as it was in 1914. */
@@ -121,6 +146,105 @@ const LOAN = (text: string): MeasuredFront => ({
     letters: letters('painted', text, [0.08, 0.588, 0.92, 0.628]),
   },
 });
+
+/** The Harbour Board Office, measured close up on six pictures (tools/measure/harbour-board.json). Its three bays are alike. */
+const HARBOUR_BOARD: MeasuredFront = (() => {
+  const bays = [0.2225, 0.5, 0.7775];
+  const per = (parts: (c: number, i: number) => Record<string, FrontPart>): Record<string, FrontPart> => Object.assign({}, ...bays.map((c, i) => parts(c, i + 1)));
+  const round = (c: number, half: number, v0: number, v1: number): Box => [c - half, v0, c + half, v1];
+  const worm = (box: Box): StonePart => ({ is: 'stone', box, out: 0.16, face: 'worm', margin: 0.0055 });
+  /** Seven courses of stones in each pier, a moulded block over them. */
+  const pier = (n: number, u0: number, u1: number): Record<string, FrontPart> => ({
+    ...Object.fromEntries(Array.from({ length: 7 }, (_, k) => [`pier ${n} stone ${k + 1}`, worm([u0, 0.044 + k * 0.048, u1, 0.088 + k * 0.048])])),
+    [`pier ${n} foot`]: { is: 'moulding', profile: 'plinth', box: [u0, 0, u1, 0.042], out: 0.21, on: 0.16, turned: true },
+    [`pier ${n} core`]: block(u0 + 0.002, 0.04, u1 - 0.002, 0.434, 0.12),
+    [`pier ${n} neck`]: { is: 'moulding', profile: 'neck', box: [u0, 0.379, u1, 0.39], out: 0.19, on: 0.155, turned: true },
+    [`pier ${n} head`]: block(u0, 0.39, u1, 0.434, 0.16),
+  });
+  const upperPier = (n: number, u0: number, u1: number, wide: number): Record<string, FrontPart> => ({
+    [`upper pier ${n}`]: block(u0, 0.752, u1, 1.0995, 0.11),
+    [`upper pier ${n} foot`]: { is: 'moulding', profile: 'base', box: [u0, 0.715, u1, 0.767], out: 0.18, on: 0.11, turned: true },
+    [`upper pier ${n} neck`]: { is: 'moulding', profile: 'neck', box: [u0, 1.087, u1, 1.094], out: 0.145, on: 0.11, turned: true },
+    [`capital ${n}`]: { is: 'ornament', shape: 'capital', box: [(u0 + u1) / 2 - wide / 2, 1.0965, (u0 + u1) / 2 + wide / 2, 1.158], deep: 0.32 },
+  });
+  const [mid1, mid2] = [0.36125, 0.63875];
+  const over: readonly (readonly [number, number, number])[] = [[0, 0.093, 0.1], [mid1 - 0.034, mid1 + 0.034, 0.1], [mid2 - 0.034, mid2 + 0.034, 0.1], [0.907, 1, 0.1]];
+  const wider = (by: number) => over.map(([a, b, more]) => [Math.max(0, a - by), Math.min(1, b + by), more] as const);
+  const bracket = (n: string, c: number, from: number): Record<string, FrontPart> => ({ [`bracket ${n}`]: { is: 'ornament', shape: 'console', box: [c - 0.0145, 1.18, c + 0.0145, 1.238], from, deep: 0.3 } });
+  return {
+    record: 'harbour-board', levels: [0, 0.715, 1.221], reveal: 0.033,
+    assumed: 'the painted name on the panel, which is bare today; no year on the right-hand pedestal, which today bears that of the repair; the lantern (one hung in the same street about 1882)',
+    voids: {
+      ...Object.fromEntries(bays.map((c, i) => [`doorway ${i + 1}`, { box: [c - 0.1165, 0, c + 0.1165, 0.434] as Box, arch: [c - 0.0805, c + 0.0805, 0.539] as const }])),
+      ...Object.fromEntries(bays.map((c, i) => [`upper recess ${i + 1}`, { box: [c - 0.079, 0.722, c + 0.079, 1.0215] as Box, arch: [c - 0.079, c + 0.079, 1.1005] as const }])),
+    },
+    parts: {
+      'door 1': opening('arched doorway', 0, bays[0] - 0.0675, 0, bays[0] + 0.0675, 0.531, 0.0675), 'window 1': opening('round sash', 0, 0.4325, 0.17, 0.5675, 0.531, 0.0675), 'door 2': opening('arched doorway', 0, bays[2] - 0.0675, 0, bays[2] + 0.0675, 0.531, 0.0675),
+      ...openings('upper window', 'round sash', 1, bays, 0.138, 0.727, 1.09, true),
+      ...pier(1, 0.004, 0.104), ...pier(2, mid1 - 0.0235, mid1 + 0.0235), ...pier(3, mid2 - 0.0235, mid2 + 0.0235), ...pier(4, 0.896, 0.996),
+      ...per((c, i) => Object.fromEntries([-1, 1].flatMap((s) => {
+        const [u, n] = [c + s * 0.0935, i * 2 - (s < 0 ? 1 : 0)];
+        return [
+          [`column ${n}`, { is: 'ornament', shape: 'column', box: [u - 0.0185, 0.136, u + 0.0185, 0.379], from: -0.16, deep: 0.26 }],
+          [`column ${n} block`, block(u - 0.0245, 0, u + 0.0205, 0.136, 0.1)],
+          [`column ${n} beam`, block(u - 0.021, 0.379, u + 0.021, 0.434, 0.07)],
+        ] as [string, FrontPart][];
+      }))),
+      'window breast': block(0.4195, 0, 0.5805, 0.165, -0.06),
+      ...Object.fromEntries(([[0, 0.142, 0, 0.108], [0.303, 0.4195, 0.333, 0.3895], [0.5805, 0.697, 0.6105, 0.667], [0.858, 1, 0.892, 1]] as const).map(([a, b, c, d], k): [string, FrontPart] => [`impost ${k + 1}`, { is: 'moulding', profile: 'impost', box: [a, 0.433, b, 0.4545], out: 0.17, on: 0.07, breaks: [[c, d, 0.1]], turned: true, shadow: true }])),
+      ...per((c, i) => ({ [`transom ${i}`]: block(c - 0.0805, 0.444, c + 0.0805, 0.453, -0.16) })),
+      ...Object.assign({}, ...[bays[0], bays[2]].map((c, k) => ({ [`door ${k + 1} panel`]: block(c - 0.0675, 0.381, c + 0.0675, 0.444, -0.2) }))),
+      'forward wall': { is: 'forward wall', box: [0.004, 0.4545, 0.996, 0.628], out: 0.13, arches: bays.map((c) => [c, 0.4545, 0.1225] as const) },
+      ...per((c, i) => ({
+        [`arch stones ${i}`]: { is: 'wedges', box: round(c, 0.15, 0.4545, 0.628), joints: [[20, 0.123, 0.149], [36, 0.123, 0.1505], [53, 0.123, 0.1555], [70, 0.123, 0.162], [87, 0.123, 0.172]], out: 0.16, face: 'worm', margin: 0.005 },
+        [`key ${i}`]: { is: 'key', box: round(c, 0.0235, 0.566, 0.628), foot: 0.7, out: 0.24, face: 'worm', margin: 0.005 },
+        [`crest ${i}`]: { is: 'ornament', shape: 'crest', box: round(c, 0.0185, 0.6445, 0.667), from: 0.13, deep: 0.1 },
+        [`upper arch ${i}`]: { is: 'arch moulding', profile: 'archivolt', box: round(c, 0.111, 1.0215, 1.1325), ring: 0.032, out: 0.13 },
+        [`upper key ${i}`]: { is: 'key', box: round(c, 0.0245, 1.0925, 1.148), foot: 0.6, out: 0.2, face: 'plain' },
+        [`upper key ${i} cap`]: { is: 'moulding', profile: 'cap', box: round(c, 0.0245, 1.146, 1.156), out: 0.26, on: 0.2, turned: true },
+        ...Object.fromEntries([-1, 1].flatMap((s) => {
+          const [a, b] = s < 0 ? [c - 0.111, c - 0.079] : [c + 0.079, c + 0.111];
+          return [[`strip ${i}${s < 0 ? 'a' : 'b'}`, block(a, 0.715, b, 1.0, 0.05)], [`strip ${i}${s < 0 ? 'a' : 'b'} cap`, { is: 'moulding', profile: 'cap', box: [a, 0.9985, b, 1.0215], out: 0.12, on: 0.05, turned: true }]] as [string, FrontPart][];
+        })),
+      })),
+      ...Object.fromEntries([0.4585, 0.5005, 0.543, 0.5855].flatMap((v, k) => [[`end blocks 1 stone ${k + 1}`, worm([0.004, v, k ? 0.0795 : 0.1, v + 0.037])], [`end blocks 2 stone ${k + 1}`, worm([k ? 0.9205 : 0.9, v, 0.996, v + 0.037])]])),
+      'springer 1': worm([mid1 - 0.0225, 0.4585, mid1 + 0.0225, 0.4945]), 'springer 2': worm([mid2 - 0.0225, 0.4585, mid2 + 0.0225, 0.4945]),
+      architrave: { is: 'moulding', profile: 'architrave', box: [0, 0.6265, 1, 0.6435], out: 0.2, breaks: bays.map((c) => [c - 0.0235, c + 0.0235, 0.07] as const), turned: true },
+      frieze: block(0.002, 0.6435, 0.998, 0.67, 0.12),
+      'string course': { is: 'moulding', profile: 'cornice', box: [0, 0.669, 1, 0.713], out: 0.4, turned: true, shadow: true },
+      ...upperPier(1, 0, 0.0825, 0.103), ...upperPier(2, mid1 - 0.023, mid1 + 0.023, 0.072), ...upperPier(3, mid2 - 0.023, mid2 + 0.023, 0.072), ...upperPier(4, 0.9175, 1, 0.103),
+      'pier panel 1': { is: 'frame', box: [0.021, 0.784, 0.0615, 1.074], rim: 0.006, from: 0.11, out: 0.03 }, 'pier panel 2': { is: 'frame', box: [0.9385, 0.784, 0.979, 1.074], rim: 0.006, from: 0.11, out: 0.03 },
+      'upper architrave': { is: 'moulding', profile: 'architrave', box: [0, 1.156, 1, 1.18], out: 0.1, breaks: over, turned: true },
+      'upper frieze': { is: 'moulding', profile: 'plain', box: [0, 1.18, 1, 1.24], out: 0.03, breaks: over, turned: true },
+      ...bracket('1', 0.0185, 0.13), ...bracket('2', 0.0745, 0.13), ...per((c, i) => Object.assign({}, ...[-0.0705, 0, 0.0705].map((off, k) => bracket(`${i}${'abc'[k]}`, c + off, 0.03)))),
+      ...bracket('3', mid1, 0.13), ...bracket('4', mid2, 0.13), ...bracket('5', 0.9255, 0.13), ...bracket('6', 0.9815, 0.13),
+      cornice: { is: 'moulding', profile: 'crown', box: [0, 1.232, 1, 1.276], out: 0.42, breaks: wider(0.012), turned: true, shadow: true },
+      'balustrade foot 1': block(0.09, 1.276, 0.325, 1.32, 0.02), 'balustrade foot 2': block(0.675, 1.276, 0.91, 1.32, 0.02),
+      ...Object.fromEntries([0.105, 0.69].flatMap((from, k) => Array.from({ length: 6 }, (_, i): [string, FrontPart] => { const u = from + (i + 0.5) * 0.0342; return [`baluster ${k + 1}.${i + 1}`, { is: 'ornament', shape: 'baluster', box: [u - 0.0135, 1.32, u + 0.0135, 1.4], from: -0.2, deep: 0.194 }]; }))),
+      'balustrade 1': { is: 'moulding', profile: 'cap', box: [0.09, 1.4, 0.325, 1.425], out: 0.07 }, 'balustrade 2': { is: 'moulding', profile: 'cap', box: [0.675, 1.4, 0.91, 1.425], out: 0.07 },
+      ...Object.assign({}, ...[0, 0.91].map((u, k) => ({
+        [`end pedestal ${k + 1}`]: block(u, 1.276, u + 0.09, 1.44, 0.08), [`pedestal foot ${k + 1}`]: { is: 'moulding', profile: 'plinth', box: [u, 1.276, u + 0.09, 1.345], out: 0.13 },
+        [`pedestal panel ${k + 1}`]: { is: 'frame', box: [u + 0.0175, 1.357, u + 0.0725, 1.408], rim: 0.004, from: 0.08, out: 0.02 },
+        [`pedestal cap ${k + 1}`]: { is: 'moulding', profile: 'cap', box: [u, 1.425, u + 0.09, 1.442], out: 0.14, on: 0.08, turned: true },
+        [`pedestal head ${k + 1}`]: { is: 'round', box: [u - 0.005, 1.44, u + 0.095, 1.494], spring: 1.445, rim: 0.012, out: 0.1 },
+        [`pedestal rim ${k + 1}`]: { is: 'arch moulding', profile: 'rim', box: [u - 0.005, 1.445, u + 0.095, 1.494], ring: 0.016, out: 0.06, base: 0.1 },
+        [`leaf ${k + 1}`]: { is: 'ornament', shape: 'finial', box: [u + 0.0125, 1.488, u + 0.0775, 1.553], from: 0, deep: 0.14 },
+      }))),
+      year: letters('raised', '18', [0.028, 1.383, 0.062, 1.405], { out: 0.095 }), 'year 2': letters('raised', '76', [0.028, 1.359, 0.062, 1.381], { out: 0.095 }),
+      attic: block(0.33, 1.276, 0.67, 1.45, 0), 'attic foot': { is: 'moulding', profile: 'plinth', box: [0.325, 1.276, 0.675, 1.33], out: 0.1 },
+      'attic pier 1': block(0.325, 1.33, 0.387, 1.424, 0.07), 'attic pier 2': block(0.613, 1.33, 0.675, 1.424, 0.07),
+      'attic panel': { is: 'frame', box: [0.394, 1.327, 0.606, 1.412], rim: 0.006, from: 0, out: 0.05 },
+      'attic cap': { is: 'moulding', profile: 'cap', box: [0.32, 1.416, 0.68, 1.434], out: 0.08, breaks: [[0.32, 0.392, 0.08], [0.608, 0.68, 0.08]], turned: true },
+      pediment: { is: 'round', box: [0.325, 1.434, 0.675, 1.57], spring: 1.436, rim: 0.012, out: 0.04 },
+      'pediment rim': { is: 'arch moulding', profile: 'rim', box: [0.325, 1.436, 0.675, 1.57], ring: 0.032, out: 0.2 },
+      finial: { is: 'ornament', shape: 'finial', box: [0.46, 1.565, 0.54, 1.66], from: 0.02, deep: 0.18 },
+      'crocket 1': { is: 'ornament', shape: 'crocket', box: [0.408, 1.543, 0.458, 1.573], from: 0.02, deep: 0.12, turn: 24 }, 'crocket 2': { is: 'ornament', shape: 'crocket', box: [0.542, 1.543, 0.592, 1.573], from: 0.02, deep: 0.12, turn: 156 },
+      cartouche: { is: 'ornament', shape: 'cartouche', box: [0.375, 1.433, 0.625, 1.53], deep: 0.16 },
+      lantern: { is: 'lantern', box: [0.8645, 0.617, 0.9535, 0.735], from: 0.13 },
+      letters: letters('painted', 'HARBOUR BOARD', [0.41, 1.345, 0.59, 1.392], { out: 0.02 }),
+    },
+  };
+})();
 
 export const MEASURED: Readonly<Record<string, MeasuredFront>> = {
   'loan-mercantile-1': LOAN('N.Z. LOAN & MERCANTILE AGENCY'),
@@ -187,22 +311,7 @@ export const MEASURED: Readonly<Record<string, MeasuredFront>> = {
   },
   'darling-3': gable('darling-3', [0.13, 0.127, 0.235, 0.34], [0.755, 0.127, 0.86, 0.34], [0.375, 0, 0.615, 0.447], 0.052, [0.33, 0.395, 0.665, 0.492], 0.415, 'DARLING & McDOWELL', 'the name on the arch stones, after the other gable'),
   'lane-emulsion': gable('lane-emulsion', [0.145, 0.15, 0.245, 0.358], [0.755, 0.15, 0.858, 0.358], [0.375, 0, 0.625, 0.46], 0.052, [0.335, 0.42, 0.66, 0.505], 0.42, "LANE'S EMULSION", 'that the name on the arch stones was there in 1914: Lane had the store from 1907'),
-  'harbour-board': {
-    record: 'harbour-board', levels: [0, 0.715, 1.221], assumed: 'the painted name on the panel, which is bare today',
-    parts: {
-      'door 1': opening('arched doorway', 0, 0.1595, 0, 0.2845, 0.54, 0.0625), 'window 1': opening('round sash', 0, 0.4375, 0.17, 0.5625, 0.54, 0.0625), 'door 2': opening('arched doorway', 0, 0.7155, 0, 0.8405, 0.54, 0.0625),
-      ...openings('upper window', 'round sash', 1, [0.222, 0.5, 0.778], 0.125, 0.73, 1.075, true),
-      ...arches('arch', [0.222, 0.5, 0.778], 0.26, 0.465, 0.64, 0.045, 0.12, { key: true }), ...arches('upper arch', [0.222, 0.5, 0.778], 0.21, 1.01, 1.12, 0.028, 0.1, { key: true }),
-      ...piers('blocks', 0.12, 0, 0.44, [[0, 0.1], [0.345, 0.405], [0.595, 0.655], [0.9, 1]]), ...piers('blocks', 0.1, 0.465, 0.64, [[0, 0.09], [0.91, 1]], 'end blocks'),
-      ...piers('flat', 0.12, 0.73, 1.16, [[0, 0.1], [0.345, 0.4], [0.6, 0.655], [0.9, 1]], 'upper pier', 0.08),
-      'impost course': course(0.44, 0.464, 0.16), 'string course': cornice(0.683, 0.71, 0.3), cornice: cornice(1.221, 1.276, 0.5, 12),
-      'balustrade 1': { is: 'balustrade', box: [0.09, 1.276, 0.325, 1.425], n: 6 }, 'balustrade 2': { is: 'balustrade', box: [0.675, 1.276, 0.91, 1.425], n: 6 },
-      'end pedestal 1': block(0, 1.276, 0.09, 1.44, 0.08), 'end pedestal 2': block(0.91, 1.276, 1, 1.44, 0.08),
-      'pedestal head 1': { is: 'round', box: [-0.005, 1.44, 0.095, 1.494], spring: 1.445, rim: 0.012, out: 0.1 }, 'pedestal head 2': { is: 'round', box: [0.905, 1.44, 1.005, 1.494], spring: 1.445, rim: 0.012, out: 0.1 }, ...each('leaf', 'leaf', [0.045, 0.955], 0.065, 1.488, 1.553),
-      pediment: { is: 'round', box: [0.325, 1.276, 0.675, 1.57], spring: 1.435, rim: 0.03 }, finial: { is: 'leaf', box: [0.46, 1.565, 0.54, 1.66], out: 0.24 }, cartouche: { is: 'carving', motif: 'cartouche', box: [0.375, 1.435, 0.625, 1.53], out: 0.03 },
-      letters: letters('painted', 'HARBOUR BOARD', [0.385, 1.345, 0.615, 1.395], { out: 0.05 }),
-    },
-  },
+  'harbour-board': HARBOUR_BOARD,
   craig: {
     record: 'craig', levels: [0, 0.388], assumed: 'the painted name on the raised parapet',
     parts: {

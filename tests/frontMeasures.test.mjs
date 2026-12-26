@@ -74,15 +74,18 @@ test('C-196: the stone is drawn where the pictures show it', () => {
         const placed = layout.parts.find((p) => p.name === name && p.bay === 0);
         assert.ok(placed, `${id}: measured, but neither built nor named under notBuilt`);
         if (placed.part.is === 'opening') continue;
-        if (placed.part.is === 'letters' || placed.part.is === 'carving') {
+        // A thing modelled once fills its box: tests/fineFronts.test.mjs holds the shapes to that.
+        if (['letters', 'carving', 'ornament', 'lantern'].includes(placed.part.is)) {
           placed.box.forEach((v, k) => near((k % 2 ? v : v - left) / unit, m[k], id));
           continue;
         }
-        const to = { wall: new Parts(), trim: new Parts(), relief: new Parts(), joint: new Parts() };
+        const to = { wall: new Parts(), trim: new Parts(), relief: new Parts(), joint: new Parts(), faces: new Parts() };
+        // A moulding that goes round the corner of its wall reaches past it by as much as it stands out.
+        const over = Math.max(LIP, placed.part.is === 'moulding' ? placed.part.out + Math.max(0, ...(placed.part.breaks ?? []).map((b) => b[2])) : 0);
         drawPart(placed, 0, top, to);
         const box = new THREE.Box3();
         for (const p of Object.values(to)) for (const g of p.list) box.union(new THREE.Box3().setFromBufferAttribute(g.attributes.position));
-        [box.min.x - left, box.min.y, box.max.x - left, box.max.y].forEach((v, k) => near(v / unit, m[k], `${id}, side ${k}`, LIP / unit));
+        [box.min.x - left, box.min.y, box.max.x - left, box.max.y].forEach((v, k) => near(v / unit, m[k], `${id}, side ${k}`, (k % 2 ? LIP : over) / unit));
       }
     }
   }

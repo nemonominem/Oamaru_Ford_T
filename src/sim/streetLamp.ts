@@ -140,6 +140,35 @@ function withShadow(seen: THREE.BufferGeometry, shadow: THREE.BufferGeometry): T
   return both;
 }
 
+/**
+ * A lantern on an iron bracket at the corner of a store (H-141): read off the one at the Harbour Board Office in street view, six panes as on
+ * the one that hung in Harbour Street about 1882. All in shares of the lantern's height; the wall is at z 0, the lantern's foot at y 0.
+ */
+export const WALL_LANTERN = {
+  sides: 6,
+  glass: [[0, 0.148], [0.53, 0.377]] as Ring[],
+  roof: [[0.53, 0.4], [0.56, 0.39], [0.6, 0.31], [0.72, 0.16], [0.73, 0.12], [0.8, 0.13], [0.83, 0.05], [0.87, 0.035], [0.91, 0.055], [1, 0]] as Ring[],
+  /** Its axis before the wall. */
+  axis: 0.89,
+  arm: { thick: 0.05, y: -0.05 },
+  plate: { w: 0.09, from: -0.49, to: 0.06, thick: 0.035 },
+  /** The brace from the plate's foot to the arm: out, up. */
+  brace: [[0.03, -0.42], [0.16, -0.4], [0.27, -0.32], [0.34, -0.21], [0.45, -0.12], [0.62, -0.075]],
+} as const;
+export function wallLanternShapes(): { iron: (THREE.BufferGeometry | null)[]; glass: (THREE.BufferGeometry | null)[] } {
+  const { sides, glass, roof, axis, arm, plate, brace } = WALL_LANTERN;
+  const box = (sx: number, sy: number, sz: number, y: number, z: number) => new THREE.BoxGeometry(sx, sy, sz).translate(0, y, z);
+  const stay = brace.slice(1).map(([z1, y1], i) => {
+    const [z0, y0] = brace[i];
+    return new THREE.BoxGeometry(arm.thick * 0.7, arm.thick * 0.7, Math.hypot(z1 - z0, y1 - y0) + 0.02).rotateX(-Math.atan2(y1 - y0, z1 - z0)).translate(0, (y0 + y1) / 2, (z0 + z1) / 2);
+  });
+  const fixing = [box(plate.w, plate.to - plate.from, plate.thick, (plate.from + plate.to) / 2, plate.thick / 2), box(arm.thick, arm.thick, axis + 0.06, arm.y, (axis + 0.06) / 2)];
+  const hung = [turned(roof, sides, 1, true), turned([[-0.09, 0], [-0.06, 0.05], [-0.02, 0.04], [0, 0.15]], sides, 1, true), glazingBars(glass, sides, 1)].map((g) => g.translate(0, 0, axis));
+  const iron = withShadow(joined([...fixing, ...stay, ...hung]), joined([box(arm.thick, arm.thick, axis, arm.y, axis / 2), turned([glass[0], roof[0], [1, 0]], 4, 1).translate(0, 0, axis)]));
+  const panes = turned(glass, sides, 1, true).translate(0, 0, axis);
+  return { iron: [iron, iron, iron, null], glass: [panes, panes, panes, null] };
+}
+
 /** Shapes for repeatByDistance(): near, then one for each distance of DRAW_RULES.tiers. */
 export function lampShapes(): { iron: THREE.BufferGeometry[]; glass: THREE.BufferGeometry[] } {
   const { high, post, lantern } = STREET_LAMP;

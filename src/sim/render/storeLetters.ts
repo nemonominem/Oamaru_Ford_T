@@ -3,6 +3,7 @@
 // Carving in low relief (capitals, fans over windows, the cartouche of the Harbour Board) is drawn the same way, one cell a motif.
 import * as THREE from 'three';
 import type { Motif } from '../frontMeasures';
+import { WORM, wormPicture } from './reliefPicture';
 
 export interface Lettering {
   text: string;
@@ -53,7 +54,7 @@ const disc = (c: Pen, x: number, y: number, r: number) => {
   c.fill();
 };
 /** Each motif: size of its cell, points, and how it is drawn there. `deep`: how far its shade falls, points. */
-const CARVED: Record<Motif, { size: [w: number, h: number]; deep: number; /** Cut into the stone, not standing out of it. */ sunk?: true; draw: (c: Pen, w: number, h: number) => void }> = {
+const CARVED: Record<Motif, { size: [w: number, h: number]; deep: number; /** Cut into the stone, not standing out of it. */ sunk?: true; draw?: (c: Pen, w: number, h: number) => void }> = {
   // Two rows of leaves, a scroll under each corner of the slab, a flower between them, as on the Harbour Board's piers.
   capital: { size: [128, 96], deep: 5, draw: (c, w, h) => {
     for (const u of [0.32, 0.68]) blade(c, w * u, h * 0.97, h * 0.72, w * 0.2, 0);
@@ -92,6 +93,8 @@ const CARVED: Record<Motif, { size: [w: number, h: number]; deep: number; /** Cu
     blade(c, w / 2, h, h * 0.94, w * 0.2, 0);
     for (const s of [-1, 1]) for (const [t, l] of [[0.32, 0.82], [0.72, 0.6]]) blade(c, w * (0.5 + s * 0.06), h, h * l, w * 0.17, s * t);
   } },
+  // Worm-eaten: winding ridges between deep grooves, computed from numbers (reliefPicture.ts). Stones take a piece of it, in metres.
+  worm: { size: [WORM.w, WORM.h], deep: 0 },
   // A face picked with the point: ridges between small hollows.
   pits: { size: [96, 64], deep: 2, sunk: true, draw: (c, w, h) => {
     let seed = 11;
@@ -112,7 +115,7 @@ function carve(ctx: Pen, x: number, y: number, w: number, h: number, motif: Moti
     ctx.save();
     ctx.translate(x + deep * by * 0.5, y + deep * by);
     ctx.fillStyle = ctx.strokeStyle = colour;
-    draw(ctx, w, h);
+    draw?.(ctx, w, h);
     ctx.restore();
   }
 }
@@ -199,6 +202,11 @@ export function letterAtlas(list: readonly Lettering[]): { map: THREE.CanvasText
     ctx.beginPath();
     ctx.rect(c.x, c.y, c.w, c.h);
     ctx.clip();
+    if (c.l.motif === 'worm') {
+      ctx.putImageData(new ImageData(wormPicture(), WORM.w, WORM.h), c.x, c.y);
+      ctx.restore();
+      continue;
+    }
     if (c.l.motif) carve(ctx, c.x, c.y, c.w, c.h, c.l.motif);
     else write(ctx, c.x, c.y, c.w, c.h, c.l);
     // Rain has taken some of the paint, and a little of the stone.

@@ -31,6 +31,8 @@ export const DRAW_RULES = {
     { fromM: 100, hiddenRadiusM: 0.067, outlineErrorM: 0.033 },
     { fromM: 160, hiddenRadiusM: 0.107, outlineErrorM: 0.053 },
   ],
+  /** From here on a stone front is drawn plainly: mouldings of three lines, stones without margins (rowStores.ts). Its carved ornament follows `tiers`. */
+  frontFineToM: 45,
   /**
    * Skinned models made of one mesh (the paddock sheep, sheepFigure.ts) are swapped whole for lighter versions
    * (meshSimplify.ts). From `fromM` on: the summed error allowed when simplifying, and the shortest time between two
