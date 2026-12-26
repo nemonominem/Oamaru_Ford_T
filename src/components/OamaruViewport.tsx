@@ -3766,6 +3766,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       s.distanceDrivenMiles = norm.car.distanceDrivenMiles;
       s.rearLockup = false;
       s.skidIntensity = 0;
+      s.slideIntensity = 0;
       s.focusLandmark = null;
       {
         let closestLm = OAMARU_LANDMARKS[0];
@@ -4605,7 +4606,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       const isSpeeding = state.speedMph > 21;
       const isSpeedingForTraffic = activeTrialMode !== 'race' && isSpeeding;
       const isOffroadBad = isSoftSurface(state.currentSurface) && state.speedMps > SKID_MIN_SPEED_MPS;
-      const isSkidding = isSliding(state.skidIntensity, state.speedMps);
+      const isSkidding = isSliding(state.slideIntensity, state.speedMps);
       const instantBad =
         state.impactStrength > 0.24 || isSpeedingForTraffic || isOffroadBad || isSkidding || hornFired;
 
@@ -5035,7 +5036,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         speedMph: state.speedMph,
         speedMps: state.speedMps,
         surface: state.currentSurface,
-        tyreSlip: state.skidIntensity,
+        tyreSlip: state.slideIntensity,
         hornFired,
         sheepPanicIntensity: spatialHints.sheepPanicIntensity,
         badDrivingMomentum,

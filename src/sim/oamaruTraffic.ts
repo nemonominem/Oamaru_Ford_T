@@ -2875,8 +2875,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       let mesh: THREE.Mesh;
       if (sc.kind === 'bottle') {
         mesh = new THREE.Mesh(track(new THREE.CylinderGeometry(0.035, 0.04, 0.18, 6)), bottleMat);
-        mesh.position.set(sc.x, y + 0.09, sc.z);
-        mesh.rotation.z = 0.9;
+        mesh.position.set(sc.x, y + 0.038, sc.z); // lying on its side: half its thickness
+        mesh.rotation.set(Math.PI / 2, 0, 0.7);
       } else if (sc.kind === 'paper') {
         mesh = new THREE.Mesh(track(new THREE.BoxGeometry(0.22, 0.012, 0.16)), paperMat);
         mesh.position.set(sc.x, y + 0.02, sc.z);
