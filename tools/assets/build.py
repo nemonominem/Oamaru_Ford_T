@@ -203,6 +203,8 @@ def main():
     specs = sorted((HERE / "specs").glob("*.json"))
     if args.ids:
         specs = [s for s in specs if s.stem in args.ids]
+    # The generated street people need no Blender: npx tsx tools/assets/streetBodies/build.mjs
+    specs = [s for s in specs if json.loads(s.read_text())["builder"] != "street_body"]
     manifest_path = HERE / "manifest.json"
     manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {"assets": {}}
     failed = False

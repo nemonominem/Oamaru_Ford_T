@@ -1,0 +1,107 @@
+{
+  "id": "driver-arthur-1914",
+  "builder": "organic",
+  "output": "public/models/driver-arthur-1914.glb",
+  "description": "Mechanic Arthur, head mechanic of the Harbour Street garage: about 55, greying moustache, flat cap, collarless work shirt, plain dark bib-and-brace overalls, boots. All of him, arms and hands included, from the organic route with a baked picture; the hands close round the wheel's rim.",
+  "period": {
+    "summary": "Garage hand's bib-and-brace overalls over a collarless shirt, cap and boots.",
+    "status": "type checked against a dated New Zealand garage photograph (HISTORY.md H-102); the indigo is an assumption, the photograph is black and white",
+    "references": [
+      "HISTORY.md H-102",
+      "HISTORY.md H-087",
+      "MOOD.md section 2.1 (look targets, people)"
+    ],
+    "notes": [
+      "Arthur is invented: the input pictures were made from a text prompt. Generated on the Meshy paid plan (Private licence): no credit needed."
+    ]
+  },
+  "convention": {
+    "units": "metres",
+    "up": "+Y (game)",
+    "forward": "+Z (game) is the way he faces; his left side is +X",
+    "origin": "on the ground between his feet"
+  },
+  "source": {
+    "path": "tools/assets/sources/driver-arthur-1914/source.glb",
+    "sha256": "90ceedb994e152760426d0a3cf1a789c96a10788d4b9422ee1d9028894edf2ae"
+  },
+  "organic": {
+    "kind": "human",
+    "height": 1.74,
+    "targetTriangles": 8500,
+    "skirt": false,
+    "shadeByArea": true,
+    "easeArmpits": 8,
+    "strideM": 1.05,
+    "driver": {
+      "gripBarRadius": 0.0155,
+      "inCarScale": 0.9,
+      "gripLean": 21,
+      "armLength": 0.31,
+      "eyes": [
+        0.921,
+        0.045
+      ],
+      "sleeveRadius": 0.065,
+      "tipShare": 0.8,
+      "tipFlesh": {
+        "index": 0.008,
+        "middle": 0.004,
+        "ring": 0.002,
+        "pinky": 0.006
+      },
+      "pressBack": {
+        "from": 0.07,
+        "to": 0.105,
+        "sleeves": [
+          0.12,
+          0.145
+        ],
+        "sleevesDownTo": 0.7,
+        "heights": [
+          0.53,
+          0.83
+        ]
+      },
+      "sitsHigher": 0.006
+    },
+    "passenger": true,
+    "gestures": [
+      "wave",
+      "sitPoint"
+    ],
+    "lapArms": {
+      "upperarm": [
+        12,
+        4
+      ],
+      "forearm": [
+        92,
+        22
+      ],
+      "roll": -70,
+      "hand": 0
+    },
+    "seated": "trousers",
+    "armsOut": 4
+  },
+  "texture": true,
+  "vertexColors": true,
+  "seed": 1914,
+  "materials": {
+    "body": {
+      "color": "#ffffff",
+      "roughness": 0.85,
+      "metalness": 0.0,
+      "jitter": 0.0
+    }
+  },
+  "checks": {
+    "groundAtOrigin": true
+  },
+  "budget": {
+    "maxTriangles": 9400,
+    "maxBytes": 1000000,
+    "lod": "near and far shape in the game (render/riderTiers.ts)"
+  }
+}

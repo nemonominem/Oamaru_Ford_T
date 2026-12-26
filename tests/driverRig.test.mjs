@@ -32,7 +32,7 @@ test('U-035 skinned driver and Arthur keep both hands on the rim from full left 
     const wheel = modelT.steeringWheel;
     for (const [who, mode, file] of [
       ...PLAYERS.map((id) => ['player', 'player-driver', `public/models/${id}.glb`]),
-      ['arthur', 'arthur-driver', 'public/models/driver-mechanic-1914.glb'],
+      ['arthur', 'arthur-driver', 'public/models/driver-arthur-1914.glb'],
     ]) {
       const drv = modelT.adoptDriverModel(who, await loadGlb(file));
       modelT.setOccupantMode(mode, false);
@@ -136,9 +136,9 @@ test('U-057 hands hold the rim from the driver side, clear of the spokes, across
     const { buildFordModelT } = await import('../src/sim/modelTGeometry.ts');
     const { GRIP_TUNING } = await import('../src/sim/driverRig.ts');
     const { STEERING_WHEEL, GRIP_BAR_RADIUS, spokeCurve } = await import('../src/sim/steeringWheel.ts');
-    for (const spec of ['driver-gilles-1914', 'driver-mechanic-1914']) {
+    for (const spec of [...PLAYERS, 'driver-arthur-1914']) {
       const s = JSON.parse(readFileSync(join(ROOT, `tools/assets/specs/${spec}.json`), 'utf8'));
-      const { gripBarRadius } = s.figure ?? s.organic.driver;
+      const { gripBarRadius } = s.organic.driver;
       assert.ok(Math.abs(gripBarRadius - GRIP_BAR_RADIUS) < 2e-4, `${spec} gripBarRadius != GRIP_BAR_RADIUS`);
     }
     // Spoke centrelines, wheel-local, sampled every few millimetres.
@@ -149,7 +149,7 @@ test('U-057 hands hold the rim from the driver side, clear of the spokes, across
     const wheel = modelT.steeringWheel;
     for (const [who, mode, file] of [
       ...PLAYERS.map((id) => ['player', 'player-driver', `public/models/${id}.glb`]),
-      ['arthur', 'arthur-driver', 'public/models/driver-mechanic-1914.glb'],
+      ['arthur', 'arthur-driver', 'public/models/driver-arthur-1914.glb'],
     ]) {
       const drv = modelT.adoptDriverModel(who, await loadGlb(file));
       modelT.setOccupantMode(mode, false);
@@ -168,7 +168,7 @@ test('U-057 hands hold the rim from the driver side, clear of the spokes, across
           const wrist = pos(`hand_${side}`);
           const wl = wrist.clone().applyMatrix4(invWheel);
           assert.ok(wl.y > 0.012, `${at}: ${side} wrist ${(wl.y * 1000).toFixed(0)} mm from the rim plane, not on the driver's side`);
-          const [most, least] = who === 'player' ? [GRIP_TUNING.ownHand.high, GRIP_TUNING.ownHand.low] : [GRIP_TUNING.handRoll, GRIP_TUNING.lowRoll];
+          const { high: most, low: least } = GRIP_TUNING.ownHand;
           assert.ok(drv.lastRoll[side] <= most + 1e-9 && drv.lastRoll[side] >= least - 1e-9);
           const fore = wrist.clone().sub(pos(`forearm_${side}`)).normalize();
           const hand = drv.figure.getObjectByName(`hand_${side}`);
@@ -177,8 +177,8 @@ test('U-057 hands hold the rim from the driver side, clear of the spokes, across
           // Knuckles point away from the driver and out towards the rim: the back of the hand is what he sees.
           const kl = knuckles.clone().transformDirection(invWheel);
           const out = new THREE.Vector3(wl.x, 0, wl.z).normalize();
-          // A hand from code lies over the rim; one with its own fingers may hold the rim from outside (ownHand.low).
-          assert.ok(kl.y < -0.2 && kl.dot(out) > (who === 'player' ? -0.45 : 0.2), `${at}: ${side} hand not over the rim from the driver's side`);
+          // A hand with its own fingers may hold the rim from outside (ownHand.low).
+          assert.ok(kl.y < -0.2 && kl.dot(out) > -0.45, `${at}: ${side} hand not over the rim from the driver's side`);
           assert.ok(bend < 125, `${at}: ${side} wrist bent ${bend.toFixed(0)} deg`);
         }
         // Arms mesh (sleeves, cuffs, hands) against the spokes.
@@ -392,8 +392,8 @@ test(`U-064 cockpit view: the driver sees his own chest, lap, legs and boots, an
 //   - the sleeve keeps its girth round the bent elbow (18 Dec: "like a fold in a balloon");
 //   - the wrist bends less than 50 degrees, the hand turns about the forearm less than 90, the elbow is bent but not folded;
 //   - every finger and the thumb touch the rim, and none goes into it further than flesh gives.
-// Least bend of the elbow and most turn of the hand, degrees: a woman of 1.62 m on the same seat reaches further with her shorter arms than a man of 1.78 m.
-for (const [id, leastBend, mostTurn] of [['driver-gilles-1914', 25, 90], ['passenger-amanda-1914', 15, 98]])
+// Least bend of the elbow and most turn of the hand, degrees: a woman of 1.62 m on the same seat reaches further with her shorter arms than a man of 1.78 m; Arthur's thick fingers close best with the hand turned a little further.
+for (const [id, leastBend, mostTurn] of [['driver-gilles-1914', 25, 90], ['passenger-amanda-1914', 15, 98], ['driver-arthur-1914', 25, 98]])
 test(`U-074 a driver's own arms and hands: fingers on the rim, wrist in its range, a sleeve that bends without folding (${id})`, async () => {
   const restore = stubDocument();
   try {
