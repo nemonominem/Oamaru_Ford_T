@@ -2095,6 +2095,154 @@
           }
         }
       }
+    },
+    "passenger-captain-1914": {
+      "id": "passenger-captain-1914",
+      "spec": "tools/assets/specs/passenger-captain-1914.json",
+      "output": "public/models/passenger-captain-1914.glb",
+      "triangles": 10486,
+      "bytes": 577316,
+      "sha256": "d55dce71911607316c9f58ef02eaf231bc43f084f0d0e7f1d927c63c5fee9ad5",
+      "boundsMin": [
+        -0.3621,
+        -0.0,
+        -0.2408
+      ],
+      "boundsMax": [
+        0.3736,
+        1.76,
+        0.1806
+      ],
+      "materials": [
+        "body"
+      ],
+      "nodes": {
+        "body": 10486
+      },
+      "blender": "5.3.1",
+      "bones": 60,
+      "animations": [
+        "grip",
+        "idle",
+        "sit",
+        "sitHoldHat",
+        "sitLap",
+        "sitSpyglass",
+        "walk"
+      ],
+      "figureCheck": {
+        "passed": true,
+        "replaced": {
+          "seated": {
+            "hips": 2508,
+            "thigh_L": 1766,
+            "thigh_R": 1749,
+            "shin_R": 801,
+            "shin_L": 799,
+            "seat_R": 665,
+            "seat_L": 644,
+            "knee_R": 326,
+            "knee_L": 325
+          }
+        },
+        "lost": {},
+        "poses": {
+          "seated front": {
+            "ok": true,
+            "insideCm2": 7,
+            "crumpledCm2": 28,
+            "pulledMm": 93,
+            "buriedMm": 0
+          },
+          "seated front, head left": {
+            "ok": true,
+            "insideCm2": 7,
+            "crumpledCm2": 28,
+            "pulledMm": 93,
+            "buriedMm": 0
+          },
+          "seated front, head right": {
+            "ok": true,
+            "insideCm2": 7,
+            "crumpledCm2": 28,
+            "pulledMm": 93,
+            "buriedMm": 0
+          },
+          "seated front, sitSpyglass": {
+            "ok": true,
+            "insideCm2": 6,
+            "crumpledCm2": 46,
+            "pulledMm": 93,
+            "buriedMm": 0
+          },
+          "seated rear": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 12,
+            "pulledMm": 92,
+            "buriedMm": 0
+          },
+          "seated rear, head left": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 12,
+            "pulledMm": 92,
+            "buriedMm": 0
+          },
+          "seated rear, head right": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 12,
+            "pulledMm": 92,
+            "buriedMm": 0
+          },
+          "seated rear, sitSpyglass": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 31,
+            "pulledMm": 92,
+            "buriedMm": 0
+          },
+          "seated in the bus left1": {
+            "ok": true,
+            "insideCm2": 11,
+            "crumpledCm2": 18,
+            "pulledMm": 70,
+            "buriedMm": 0
+          },
+          "seated in the bus left1, head left": {
+            "ok": true,
+            "insideCm2": 11,
+            "crumpledCm2": 18,
+            "pulledMm": 70,
+            "buriedMm": 0
+          },
+          "seated in the bus left1, head right": {
+            "ok": true,
+            "insideCm2": 11,
+            "crumpledCm2": 18,
+            "pulledMm": 70,
+            "buriedMm": 0
+          },
+          "seated in the bus left1, sitSpyglass": {
+            "ok": true,
+            "insideCm2": 11,
+            "crumpledCm2": 18,
+            "pulledMm": 71,
+            "buriedMm": 0
+          },
+          "idle": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 2,
+            "pulledMm": 21,
+            "buriedMm": 0,
+            "forearmShare": 0.79,
+            "wristAt": 0.468,
+            "armsDiffer": 0
+          }
+        }
+      }
     }
   }
 }

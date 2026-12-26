@@ -8,6 +8,8 @@ import { keepFigureOutsideCar } from './carFootprint';
 import { spotIsFree } from './propColliders';
 import { adoptSkinnedFigure, type FigurePlacement, type SkinnedFigure } from './skinnedFigure';
 import { MODEL_T_SEATS, seatFigure, type VehicleSeat } from './carSeats';
+import { buildTelescope, type Telescope } from './telescope';
+import type { RiderTiers } from './render/riderTiers';
 import { createPlacard } from './pickupMarker';
 import type { ModelId } from './assetModels';
 import type { CharacterId, CompanyId } from './roster';
@@ -852,17 +854,22 @@ interface BuiltCharacterRig {
   propPivot?: THREE.Object3D;
   /** P-12 organic route: the skinned GLB that replaces the primitive once loaded (pivots still drive it). */
   skinned?: { figure: SkinnedFigure | null };
+  telescope?: Telescope;
 }
 
 /**
  * Passengers drawn from a generated, skinned GLB (P-12 organic route), with the spec's `organic.height` (metres), which
  * seats them (carSeats.ts). Seated arms are the GLB's clips, chosen in update(); the primitive rig's arm pivots only
- * drive the fallback when the GLB is missing.
+ * drive the fallback when the GLB is missing. `picture`: its colours are a picture, so it has a lighter shape for the chase view
+ * (render/riderTiers.ts). `telescope`: lies in the right hand, which the model keeps closed round it.
  */
-const SKINNED_PASSENGERS: Partial<Record<PassengerId, { id: ModelId; heightM: number }>> = {
+const SKINNED_PASSENGERS: Partial<Record<PassengerId, { id: ModelId; heightM: number; picture?: true; telescope?: true }>> = {
   lady: { id: 'passenger-lady-1914', heightM: 1.65 },
   schoolboy: { id: 'passenger-schoolboy-1914', heightM: 1.48 },
+  captain: { id: 'passenger-captain-1914', heightM: 1.76, picture: true, telescope: true },
 };
+/** Captain Pike looks along the horizon for `lookSec` of every `everySec`; above `restMph` the car shakes too much for a telescope. */
+const HORIZON_WATCH = { everySec: 19, lookSec: 9, restMph: 22 } as const;
 /** Baa-bara rides standing, her hooves at the rig's origin; size and place are the seat's (VehicleSeat.sheep). Checked with __oamaruQa.seatBoundsAudit(). */
 const sheepOn = (seat: VehicleSeat): FigurePlacement => ({ offset: new THREE.Vector3(), scale: seat.sheep?.scale ?? 1, layer: ['head'] });
 
@@ -903,7 +910,7 @@ export interface PassengerSystemHandle {
   dispose: () => void;
 }
 
-export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHandle {
+export function buildPassengerSystem(seatParent: THREE.Group, riders?: RiderTiers): PassengerSystemHandle {
   const disposables: { dispose: () => void }[] = [];
   const track = <T extends { dispose: () => void }>(item: T): T => {
     disposables.push(item);
@@ -961,12 +968,17 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
     };
     const skinnedSpec = SKINNED_PASSENGERS[id];
     if (skinnedSpec) {
+      if (skinnedSpec.telescope) built.telescope = track(buildTelescope());
       built.skinned = adoptSkinnedFigure(
         built,
         skinnedSpec.id,
         seated ? 'sitLap' : 'idle',
         // Seated: the arms are the clip's (sitLap / sitHoldHat, chosen in update), only the head pivot is layered.
-        seated ? seatFigure(skinnedSpec.heightM, MODEL_T_SEATS[0]) : { offset: new THREE.Vector3(), scale: 1 }
+        seated ? seatFigure(skinnedSpec.heightM, MODEL_T_SEATS[0]) : { offset: new THREE.Vector3(), scale: 1 },
+        ({ root }) => {
+          if (skinnedSpec.picture) riders?.add(root, !seated);
+          if (built.telescope) root.getObjectByName('grip_R')?.add(built.telescope.mesh);
+        }
       );
     }
     return built;
@@ -1241,8 +1253,14 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
             // The skinned lady's arms are clips, not pivots: hands in her lap, right hand on the hat at speed.
             rt.seatedRig.skinned?.figure?.play(state.speedMph > 12 ? 'sitHoldHat' : 'sitLap');
           } else {
-            // Captain scans horizon with spyglass
-            rt.seatedRig.headPivot.rotation.y = Math.sin(elapsed * 1.2) * 0.22;
+            // Captain scans the horizon with his telescope, then rests it in his lap. While he looks the head keeps still
+            // on the eyepiece and the clip turns the whole trunk (figure.py sit_spyglass).
+            const looks = elapsed % HORIZON_WATCH.everySec < HORIZON_WATCH.lookSec && state.speedMph < HORIZON_WATCH.restMph;
+            const figure = rt.seatedRig.skinned?.figure;
+            figure?.play(looks ? 'sitSpyglass' : 'sitLap', 0.6);
+            rt.seatedRig.telescope?.open(looks);
+            const turn = figure && looks ? 0 : Math.sin(elapsed * 1.2) * 0.22;
+            rt.seatedRig.headPivot.rotation.y = THREE.MathUtils.damp(rt.seatedRig.headPivot.rotation.y, turn, 6, _dt);
             if (rt.seatedRig.armPivots[0]) {
               rt.seatedRig.armPivots[0].rotation.z = 0.12;
             }
