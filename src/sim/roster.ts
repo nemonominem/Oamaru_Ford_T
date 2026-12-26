@@ -107,7 +107,7 @@ export const COMPANY: readonly CompanyRow[] = [
     id: 'gilles',
     name: 'Gilles',
     kind: 'person',
-    about: 'Linen motoring coat, no hat',
+    about: 'Linen motoring coat, tweed cap',
     mapInitial: 'G',
     voiceRole: 'Gilles',
     figure: { model: 'driver-gilles-1914', heightM: 1.78, onSeat: { dx: -0.035, dz: -0.06, legReach: 0.5 } },
@@ -133,7 +133,7 @@ export const COMPANY: readonly CompanyRow[] = [
     id: 'amanda',
     name: 'Amanda',
     kind: 'person',
-    about: 'Summer dress with dots and cherries',
+    about: 'Dress with dots and cherries, straw hat',
     mapInitial: 'A',
     voiceRole: 'Amanda',
     figure: { model: 'passenger-amanda-1914', heightM: 1.62 },
@@ -166,8 +166,7 @@ export const COMPANY: readonly CompanyRow[] = [
     voiceRole: 'Archie',
     figure: { model: 'driver-archie-1914', heightM: 1.76, waits: 'waitSway' },
     street: { x: -42, z: 9.8, yaw: Math.PI, label: 'Harbour Street, outside the Criterion', approach: { x: -36, z: 4.4, yaw: -Math.PI / 2 } },
-    // Not at the wheel until Gilles has seen his arms mended (U-078); he stands in the street as before.
-    drives: { id: 'archie', portrait: 'portraits/archie.jpg', playable: false, talks: 'archie', manner: WANDERING },
+    drives: { id: 'archie', portrait: 'portraits/archie.jpg', playable: true, talks: 'archie', manner: WANDERING },
     greeting: [
       'A motor! And not one question about my breath. You are a gentleman, whoever you are.',
       'I was only resting against the building. It looked tired.',

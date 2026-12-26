@@ -547,16 +547,6 @@ function head(c: Ctx): void {
     const g = (v: number, rx: number, rf: number, rb: number, o: number): Ring => ({ at: y(v), o: o * u, rx: rx * u, rf: rf * u, rb: rb * u, color: hair, weights: w, keep: true });
     s.loft([g(-0.052, 0.022, 0.018, 0.016, 0.07), g(-0.024, 0.043, 0.034, 0.03, 0.058), g(0.006, 0.057, 0.045, 0.02, 0.046), g(0.034, 0.066, 0.05, 0.012, 0.036), g(0.07, 0.0745, 0.012, 0.012, 0.012)], { capStart: 'round', capEnd: 'open', minSegments: 8 });
   }
-  if (d.goggles) {
-    // Two round glasses in leather on a strap that runs back over the ears.
-    const leather = c.col('leather');
-    const strap = (v: number): Ring => ({ at: y(v), o: -0.003 * u, rx: 0.0795 * u, rf: 0.0845 * u, rb: 0.103 * u, color: leather, weights: w, keep: true });
-    s.loft([strap(0.103), strap(0.119)], { capStart: 'open', capEnd: 'open', minSegments: 10 });
-    for (const x of [-0.03, 0.03]) {
-      s.blob(at(x, 0.1105, 0.0775), [0.026 * u, 0.0215 * u, 0.013 * u], leather, w, 4);
-      s.blob(at(x, 0.1105, 0.0855), [0.019 * u, 0.0155 * u, 0.0085 * u], rgb(0x6d7774), w, 4);
-    }
-  }
   hat(c, u, y, w);
 }
 

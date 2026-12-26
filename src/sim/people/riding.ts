@@ -62,21 +62,21 @@ export const RIDERS = {
     posture: 'motorist', manner: 'gentleman', seed: 711,
     dress: {
       style: 'gentleman', build: 'man', top: 'longCoat', cloth: 'fawn', lower: 'charcoal', legs: 'trousers', hat: 'flatCap', hatCloth: 'brown',
-      trim: 'tieRed', face: 'moustache', apron: null, skin: 0xd8a886, hair: 0x3a271b, goggles: true,
+      trim: 'tieRed', face: 'moustache', apron: null, skin: 0xd8a886, hair: 0x3a271b,
     },
   },
   'car-navy-tourer': {
     posture: 'motorist', manner: 'worker', seed: 724,
     dress: {
       style: 'gentleman', build: 'manLean', top: 'sackCoat', cloth: 'steel', lower: 'soot', legs: 'trousers', hat: 'flatCap', hatCloth: 'steel',
-      trim: 'tieNavy', face: 'shaven', apron: null, skin: 0xcf9a76, hair: 0x563a26, goggles: true,
+      trim: 'tieNavy', face: 'shaven', apron: null, skin: 0xcf9a76, hair: 0x563a26,
     },
   },
   'car-tourer': {
     posture: 'motorist', manner: 'gentleman', seed: 737,
     dress: {
       style: 'gentleman', build: 'manStout', top: 'longCoat', cloth: 'umber', lower: 'umber', legs: 'trousers', hat: 'bowler', hatCloth: 'soot',
-      trim: 'tieGreen', face: 'walrus', apron: null, skin: 0xcf9a76, hair: 0x8d877e, goggles: true,
+      trim: 'tieGreen', face: 'walrus', apron: null, skin: 0xcf9a76, hair: 0x8d877e,
     },
   },
   /** Mr. Finlayson: a gentleman in tweeds, knickerbockers and stockings (PERSONALITIES.md). */
