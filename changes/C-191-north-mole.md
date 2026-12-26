@@ -1,0 +1,2 @@
+2026-12-26 The north mole and Holmes Wharf
+a bank of boulders with one railway track, and along its inner side the timber wharf of 1907 on piles, with its shed and flagstaff: two more rows in `src/sim/harbour1914.ts`, drawn by `src/sim/harbourModel.ts`, also on the small map. Held by `tests/harbour1914.test.mjs`; pictures `tools/visual/harbourshots.mjs`. Left: the rails end at the promenade until the shoreline is rebuilt.
