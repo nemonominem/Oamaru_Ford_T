@@ -1,5 +1,7 @@
 # PLAN_TONIGHT.md - Sat 26 Dec 2026 evening Mac run (21:16 NZ)
 
+> **For the plan of Sun 27 Dec (added 26 Dec 22:00 NZ, after tonight's run):** carry over the EXTRA in `staged/street-bodies-2026-12-27/run-block.md` as the last item (P-51, Gilles: "Make more models"). Both the 09:16 draft and the 15:16 final must contain it.
+
 **Finalised 15:16 26 Dec 2026** (Work pass, Mac; drafted by the 09:16 Duet pass). Changes from the draft: main is now b7343db (six more PRs, #133 to #138); two open Duet PRs (#139, #140) fence FIXES_AUDIT.md and TOUCHES.md (see below); checks 1e and 1f added; premises of passes 1 to 7 re-read on b7343db and they stand. Branches besides main and qa: claude/race-horse-cloth (#139), claude/coat-seat (#140), both with an open PR, under a day old.
 
 **Main for tonight = b7343db** (15:11 NZ, merge of PR #138), or later if #139/#140 merge before 20:30: use the head the panel pulls and log it. Live = da57af4 (checked 15:20 NZ: bundle index-yu1AHLhE.js, v1.9.5, 0 console errors), so main is ahead: republish before pass 1.

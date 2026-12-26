@@ -1,3 +1,11 @@
+## Added 26 Dec 22:00 NZ (Gilles, 21:43 NZ: "Make more models"); the 15:16 pass of Sun 27 keeps it in the plan
+| New date | Item | Note |
+|---|---|---|
+| Sun 27 Dec, 21:16 evening run (Mac), last item, after the Gemini passes | P-51: five street people in Flow and Meshy, 175 credits, cap 245 | copy `staged/street-bodies-2026-12-27/run-block.md` into PLAN_TONIGHT.md; what is left goes to Mon 28 |
+| from Sun 27 Dec, Duet thread of that task | P-51 fit, part 1: heads and hats as layers of their own (C-141), needs no new model | not the same day as another job in `src/sim/people/` |
+| the morning after the models are staged, Duet thread | P-51 fit, part 2: the five bodies, inside the drawing limits | |
+| any Duet pass | P-41 lion: can be fitted without Blender | see P-51 |
+
 ## Re-dating 26 Dec 15:16 NZ (15:16 Work pass; SKILL §2h.3). Supersedes the dates of the same items in every block below
 
 Why: the 09:16 Duet pass did C-092's Sat 26 slice (#132), C-162, U-055, P-42, P-43 (#129 to #131); Duet threads then did U-078, U-079, C-163 (#133 to #138) and opened C-172 (#139) and U-074 (#140). Not done today though dated Sat 26: C-126 POV 1 (texture sites unreachable from the cloud), U-019 cats, the passenger outfits, P-9, P-38, P-39, P-41 (no PyPI, so no `bpy`, in the cloud; none on the Mac either: no Blender in /Applications, `import bpy` fails, checked 15:25 NZ). The 09:16 Duet proposals above are confirmed except where this table says otherwise.

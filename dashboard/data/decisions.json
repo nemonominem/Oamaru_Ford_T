@@ -266,7 +266,12 @@
   },
   {
     "date": "2026-12-26",
-    "decision": "The three Meshy bystanders are in the street: whoever wears a dress that fits one of them (38 of about 140 grown people) gets its face, hands and folds, dyed in their own clothes, on the street people's own bones and walk. Everybody else stays built in code. More bodies only on Gilles's word.",
+    "decision": "The three Meshy bystanders are in the street: whoever wears a dress that fits one of them (33 of 184 grown people; first written as 38 of about 140, which was a wrong count) gets its face, hands and folds, dyed in their own clothes, on the street people's own bones and walk. Everybody else stays built in code. More bodies only on Gilles's word.",
     "source": "Gilles 26 Dec (\"Yes, add them\"); PR #149; main: docs/TECHNICAL.md section 4.3, ISSUES.md C-141"
+  },
+  {
+    "date": "2026-12-26",
+    "decision": "Five more Meshy street people: a woman in blouse and skirt, a man in an overcoat, a constable, a woman in a long coat, a man in shirt and braces. Made bareheaded, so that body, head, hat and cloth colours are separate layers picked by the dress tables: 159 of 184 grown people instead of 33. 175 Meshy credits, at most 245, in the evening run of Sun 27 Dec. No drawing limit is raised: what does not fit is not merged.",
+    "source": "Gilles 26 Dec (\"Make more models\"); qa: staged/street-bodies-2026-12-27/README.md, PENDING P-51"
   }
 ]
