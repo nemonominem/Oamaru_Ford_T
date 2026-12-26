@@ -96,7 +96,7 @@ import { CAT_SPOTS, RACE_CAT } from './streetCats';
 import { KIWI_WAYS, NIGHT_KIWI, kiwiInLamps } from './nightKiwi';
 import { GOOSE_SPOTS, GOOSE_WAYS, RACE_GOOSE } from './streetGeese';
 import { getStaticPropCollidersNear } from './propColliders';
-import { chooseFallSpot, chooseRecoverySpot, lyingClearOfProps, type FallSpot } from './piperLanding';
+import { chooseFallSpot, chooseRecoverySpot, lyingClearOfProps, PIPER_START, type FallSpot } from './piperLanding';
 import { adoptSkinnedFigure, type SkinnedFigure } from './skinnedFigure';
 import { RaceEntrantCategory, RaceStandingEntry, SurfaceType, TrialMode } from './types';
 
@@ -2840,8 +2840,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   showWith('street-piper-1914', piperGroup);
 
   const piper = {
-    x: -10,
-    z: 4.2,
+    x: PIPER_START.x as number,
+    z: PIPER_START.z as number,
     yaw: Math.PI / 2,
     vx: 0,
     vz: 0,
@@ -3805,6 +3805,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
 
       // Nocturnal Kiwi (Pre-Race night only, paused during Arthur's guided tour): spawns ahead & always dodges
       if (currentTrialMode === 'pre-race' && !arthurTourSuppressGrudge && nightFactor > 0.35 && player) {
+        kiwi.bring();
         if (!kiwiState.active) {
           kiwiState.respawnCooldown -= dt;
           if (kiwiState.respawnCooldown <= 0) {

@@ -78,7 +78,8 @@ let car = null;
 for (const v of VIEWS) {
   if (v.car !== car) {
     await place((car = v.car));
-    await page.waitForFunction(() => [...window.__oamaruQa.dogs(), ...window.__oamaruQa.cats(), ...window.__oamaruQa.birds()].every((d) => d.skinned) && window.__oamaruQa.stillLoading() === 0, null, { timeout: 90_000 });
+    if (car.hour > 20) await step(0.1); // the kiwi is fetched when it is dark
+    await page.waitForFunction((night) => [...window.__oamaruQa.dogs(), ...window.__oamaruQa.cats(), ...window.__oamaruQa.birds()].every((d) => d.skinned || (!night && d.id === 'kiwi-brown')) && window.__oamaruQa.stillLoading() === 0, car.hour > 20, { timeout: 90_000 });
     // They settle: poses are made only when a picture is drawn, so one is taken on the way, for a cat to begin to sit down.
     if (!v.afterSec) {
       await step(2);

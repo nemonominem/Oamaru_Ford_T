@@ -27,47 +27,6 @@
       },
       "blender": "5.3.1"
     },
-    "driver-farmer-1914": {
-      "id": "driver-farmer-1914",
-      "spec": "tools/assets/specs/driver-farmer-1914.json",
-      "output": "public/models/driver-farmer-1914.glb",
-      "triangles": 5132,
-      "bytes": 86172,
-      "sha256": "02d48c7a5497e2ab5a44ddfe5d743fd9108115b2c9bb9354554c8aba28a74dd3",
-      "boundsMin": [
-        -0.2728,
-        0.0,
-        -0.1214
-      ],
-      "boundsMax": [
-        0.2728,
-        1.7748,
-        0.2158
-      ],
-      "materials": [
-        "coat",
-        "trousers",
-        "shirt",
-        "tie",
-        "skin",
-        "gloves",
-        "boots",
-        "hat",
-        "hair",
-        "eyes"
-      ],
-      "nodes": {
-        "body": 2484,
-        "arms": 2648
-      },
-      "blender": "5.3.1",
-      "bones": 20,
-      "animations": [
-        "idle",
-        "sit",
-        "walk"
-      ]
-    },
     "passenger-lady-1914": {
       "id": "passenger-lady-1914",
       "spec": "tools/assets/specs/passenger-lady-1914.json",

@@ -23,6 +23,8 @@ export interface AnimalFigure {
   scale: number;
   /** The stand-in's own joints. Head and tail go on steering the model: a turned head, a wagging tail. */
   rig: ArticulatedAnimalRig;
+  /** Fetches the model of one that `comesLater`; may be called every tick. */
+  bring: () => void;
   move: (dt: number, distanceM: number) => void;
   /** On a seat of the car it sits on its haunches, whatever move() says; false puts it back on its feet. */
   sit: (on: boolean) => void;
@@ -49,6 +51,8 @@ export interface AnimalLook {
   rest?: Exclude<Rest, 'chew'>;
   /** It lies down with what it carries and chews it (quadrupedChew.ts). */
   chews?: boolean;
+  /** Its model is fetched when bring() is called, not at the start: for one that is not always about. */
+  comesLater?: boolean;
 }
 
 export interface AnimalReport {
@@ -214,9 +218,20 @@ export function createAnimalFigures(options: {
       const group = new THREE.Group();
       rig.group.scale.multiplyScalar(look.scale ?? 1);
       group.add(rig.group);
-      if (load === loadModel) standInFor(look.model, rig.group);
+      let asked = false;
       const animal: Kept = {
         look, rig, group, scale: look.scale ?? 1, figure: null, skin: null, fast: null, shade: null, jaw: null, clip: 'idle', seated: false, settled: look.rest ?? 'idle', movedM: 0, owedSec: 0, stillSec: 0,
+        bring: () => {
+          if (asked) return;
+          asked = true;
+          if (load === loadModel) standInFor(look.model, rig.group);
+          load(look.model).then(
+            (model) => {
+              if (!closed) dress(animal, model);
+            },
+            () => undefined // the stand-in stays
+          );
+        },
         move: (dt, distanceM) => {
           animal.owedSec += dt;
           animal.movedM += distanceM;
@@ -243,12 +258,7 @@ export function createAnimalFigures(options: {
         },
       };
       animals.push(animal);
-      load(look.model).then(
-        (model) => {
-          if (!closed) dress(animal, model);
-        },
-        () => undefined // the stand-in stays
-      );
+      if (!look.comesLater) animal.bring();
       return animal;
     },
     drawFrame: (camera) => {
