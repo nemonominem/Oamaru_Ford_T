@@ -126,6 +126,7 @@ export const FIGURES = {
   'driver-arthur-1914': { kind: 'person', poses: [atTheWheel, seated('front', ['sitLap', 'sitPoint']), seated('left1', ['sitLap', 'sitPoint'], 'searle-bus'), clip('idle'), clip('walk', 8), clip('wave', 4)] },
   'passenger-lady-1914': { kind: 'person', poses: [seated('front', ['sitLap', 'sitHoldHat']), seated('rear', ['sitLap', 'sitHoldHat']), seated('left1', ['sitLap', 'sitHoldHat'], 'searle-bus'), clip('idle')] },
   'passenger-schoolboy-1914': { kind: 'person', poses: [seated('front', ['sitLap', 'sitCheer']), seated('rear', ['sitLap', 'sitCheer']), seated('left1', ['sitLap', 'sitCheer'], 'searle-bus'), clip('idle')] },
+  'passenger-captain-1914': { kind: 'person', poses: [seated('front', ['sitLap', 'sitSpyglass']), seated('rear', ['sitLap', 'sitSpyglass']), seated('left1', ['sitLap', 'sitSpyglass'], 'searle-bus'), clip('idle')] },
   'street-worker-1914': STANDS_AND_WALKS,
   'street-townswoman-1914': STANDS_AND_WALKS,
   'street-gentleman-1914': STANDS_AND_WALKS,
