@@ -1,5 +1,5 @@
 /**
- * C-175: a road repair as the borough left it for the night: a heap of road metal with the shovel standing in it, a plain
+ * C-177: a road repair as the borough left it for the night: a heap of road metal with the shovel standing in it, a plain
  * timber trestle before it, and a hurricane lantern hung under the rail. One table: the drawing (render/roadRepairMesh.ts)
  * and the crash bodies (contacts/looseProps.ts) both read it. Metres, in the prop's own frame; the rail runs along x.
  *

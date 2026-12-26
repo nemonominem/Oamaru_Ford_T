@@ -58,7 +58,7 @@ export const LOOSE_PROP_PARTS: Readonly<Record<RoadObstruction['kind'], readonly
       { kind: 'box', at: [0, 0.52, -0.65], half: [0.28, 0.04, 0.28] },
     ],
   }],
-  // C-175: the trestle flies with its lantern; the heap behind it is half a ton of stone and stops a car.
+  // C-177: the trestle flies with its lantern; the heap behind it is half a ton of stone and stops a car.
   'road-repair': [
     {
       meshes: [0, 1], massKg: ROAD_REPAIR.trestle.massKg,

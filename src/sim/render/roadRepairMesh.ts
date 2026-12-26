@@ -1,5 +1,5 @@
 /**
- * C-175: draws the road repair of roadRepair.ts: trestle with the lantern's ironwork, its globe, the heap, and its stones with
+ * C-177: draws the road repair of roadRepair.ts: trestle with the lantern's ironwork, its globe, the heap, and its stones with
  * the shovel. Trestle and stones share the goods material (vertex colours); globe and heap are plain materials of kinds the
  * street already has, so no new shader is needed.
  */

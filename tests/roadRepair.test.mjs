@@ -1,4 +1,4 @@
-// C-175: the road repair (heap, trestle, hurricane lantern) is drawn and hit from one table.
+// C-177: the road repair (heap, trestle, hurricane lantern) is drawn and hit from one table.
 import './setup-node.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';

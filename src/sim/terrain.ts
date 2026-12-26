@@ -187,7 +187,7 @@ export type ObstructionKind =
   | 'wool-bales'
   | 'wool-bale'
   | 'wheelbarrow'
-  /** C-175: a heap of road metal, a trestle and a lantern (roadRepair.ts). */
+  /** C-177: a heap of road metal, a trestle and a lantern (roadRepair.ts). */
   | 'road-repair'
   | 'milk-churns'
   | 'branch'

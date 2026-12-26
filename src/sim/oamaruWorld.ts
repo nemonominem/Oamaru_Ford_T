@@ -741,7 +741,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const barkMat = track(new THREE.MeshStandardMaterial({ color: 0x4b3928, roughness: 0.95 }));
   const barrowWheelMat = track(new THREE.MeshStandardMaterial({ color: 0x3b3530, roughness: 0.48, metalness: 0.78 }));
   const foliageMat = track(new THREE.MeshStandardMaterial({ color: 0x455b38, roughness: 0.9 }));
-  // C-175: the heaps of the road repairs, in the road's own stone, and their lamps, which are lit by night only and go out when knocked over.
+  // C-177: the heaps of the road repairs, in the road's own stone, and their lamps, which are lit by night only and go out when knocked over.
   const repairGravelMat = track(new THREE.MeshStandardMaterial({ map: textures.macadam, color: ROAD_REPAIR.colours.gravel, roughness: 0.96 }));
   const repairLamps: { globe: THREE.Mesh; glass: THREE.MeshStandardMaterial; at: THREE.Vector3; light: THREE.Object3D[]; home: THREE.Group }[] = [];
 
@@ -792,7 +792,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       fallback.push(tray, wheel, hub);
       mountModel(oGroup, 'wheelbarrow-1914', fallback);
     } else if (obs.kind === 'road-repair') {
-      // C-175: heap, shovel, trestle and lantern from the table in roadRepair.ts.
+      // C-177: heap, shovel, trestle and lantern from the table in roadRepair.ts.
       const drop = obsPlacement.floorY - obsPlacement.minGroundY + 0.03;
       const glass = track(
         new THREE.MeshStandardMaterial({ color: ROAD_REPAIR.glass.day, emissive: new THREE.Color(ROAD_REPAIR.glass.flame), emissiveIntensity: 0, roughness: 0.25 })
@@ -3785,7 +3785,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     group.add(halo);
     lampHalos.push(halo);
   }
-  // C-175: the lanterns at the road repairs shine as the street lamps do, and lay a faint pool on the road and the heap.
+  // C-177: the lanterns at the road repairs shine as the street lamps do, and lay a faint pool on the road and the heap.
   const repairPoolMat = track(
     new THREE.MeshBasicMaterial({
       map: haloTex, color: ROAD_REPAIR.glass.cast, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0,
