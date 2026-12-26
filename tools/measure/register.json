@@ -44,7 +44,7 @@
     {"what": "grips, height", "game": "gripHigh", "real": 0.937, "margin": 0.02},
     {"what": "tank, top", "game": "tankTop", "real": 0.73, "margin": 0.015},
     {"what": "tank, length", "game": "tankLong", "real": 0.657, "margin": 0.02}]},
-{"id": "streetLamp", "kind": "street", "name": "Gas lamps and telegraph poles", "near": "always", "basis": "photograph", "source": "H-137, H-139, REF-045: Thames Street, Burton Brothers 2854, about 1881 (Hocken 53277): scale from the high wheel standing beside the lamp, taken as 54 in", "sizes": [
+{"id": "streetLamp", "kind": "street", "name": "Gas lamps and telegraph poles", "near": "always", "basis": "photograph", "source": "H-137, H-140, REF-045: Thames Street, Burton Brothers 2854, about 1881 (Hocken 53277): scale from the high wheel standing beside the lamp, taken as 54 in", "sizes": [
     {"what": "lamp, height to the tip", "game": "high", "real": 4.35, "margin": 0.3},
     {"what": "lantern, share of the height", "game": "lanternShare", "real": 0.237, "margin": 0.01, "unit": ""},
     {"what": "lantern, width as a share of the height", "game": "lanternWideShare", "real": 0.132, "margin": 0.006, "unit": ""},

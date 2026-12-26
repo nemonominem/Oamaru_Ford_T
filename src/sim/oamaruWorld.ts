@@ -3847,7 +3847,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const polesAt = poleSpecs.map(([px, pz, rotY]) =>
     new THREE.Matrix4().makeRotationY(rotY).setPosition(px, sampleFootprintGround(px, pz, 0.34, 0.34, rotY, 0.3).minGroundY, pz)
   );
-  // Pale poles and darker arms: so on the photograph and on a postcard of Itchen Street from the 1910s (H-139).
+  // Pale poles and darker arms: so on the photograph and on a postcard of Itchen Street from the 1910s (H-140).
   repeat('telegraph-pole', poleShape.pole, polePaintMat, polesAt, { castShadow: true });
   repeat('telegraph-arms', poleShape.arms, trunkMat, polesAt);
   repeat('telegraph-insulators', poleShape.insulators, teleInsulatorMat, polesAt);

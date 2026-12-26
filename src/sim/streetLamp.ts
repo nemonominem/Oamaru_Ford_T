@@ -4,7 +4,7 @@ import { setShadowShape } from './render/shadowShape';
 
 /**
  * C-208: the gas lamps and telegraph poles of the streets. Every size stands in the two tables here, read off one photograph: Thames Street,
- * Burton Brothers 2854, about 1881 (HISTORY.md H-137, H-139). tools/measure/register.json holds the measured values and their margins,
+ * Burton Brothers 2854, about 1881 (HISTORY.md H-137, H-140). tools/measure/register.json holds the measured values and their margins,
  * tests/measures.test.mjs compares them with these tables. That the lamps of 1881 still stood in 1914 is assumed.
  */
 
