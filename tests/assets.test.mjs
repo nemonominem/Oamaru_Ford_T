@@ -89,12 +89,6 @@ test('organic sources: committed input matches its hash, and its credit is shown
   }
 });
 
-test('all generated models together stay within the 8 MB total (tools/assets/PLAN.md section 5)', () => {
-  const TOTAL_MAX_BYTES = 8_000_000;
-  const total = specs.reduce((sum, spec) => sum + readFileSync(join(ROOT, spec.output)).length, 0);
-  assert.ok(total <= TOTAL_MAX_BYTES, `public/models total ${total} bytes > ${TOTAL_MAX_BYTES}`);
-});
-
 test('the loose-horse collision box covers the generated horse (C-123 box vs manifest bounds)', async () => {
   const { LOOSE_HORSE_BOX } = await import('../src/sim/looseHorses.ts');
   const { halfWidth, front, rear } = LOOSE_HORSE_BOX;

@@ -27,6 +27,7 @@ import math
 import random
 from pathlib import Path
 
+import bmesh
 from mathutils import Matrix, Quaternion, Vector
 
 from . import rig
@@ -326,7 +327,6 @@ ELBOW_SHARE = 0.56  # upper arm of the way from shoulder to wrist (Drillis and C
 def place_joints(obj, shoulder: Vector, hand: dict, elbow_share: float = ELBOW_SHARE, sleeve_from: float = SHOULDER) -> tuple[Vector, Vector]:
     """Shoulder and elbow in the middle of this coat's sleeve; `shoulder` is the figure's own estimate. The generated arm
     hangs straight, so the elbow is a share of the way from shoulder to wrist. Halfway, as until 26 Dec 2026, made the forearm a sixth too long."""
-    import bmesh
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     wrist, sh = hand["wrist"], shoulder
@@ -426,6 +426,33 @@ def lengthen(obj, shoulder: Vector, elbow: Vector, hand: dict, h: float, length:
     hand["wrist"] = hand["wrist"] + d * more
     hand["fingers"] = {f: [p + d * more for p in chain] for f, chain in hand.get("fingers", {}).items()}
     return elbow + shift((elbow - shoulder).dot(d))
+
+
+def finer(obj, longest: float, there, leave=(), rounded: float = 0.0) -> None:
+    """Halves the edges whose middle is `there` until none is longer than `longest`: what bends further than its faces are small shows corners. `leave`: vertices
+    whose edges are left alone. `rounded` 0 leaves the surface where it is, 1 lets the new corners bulge as the surface round them does."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    alone = bm.verts.layers.int.new("alone")
+    bm.verts.ensure_lookup_table()
+    for i in leave:
+        bm.verts[i][alone] = 1
+    for _ in range(3):
+        long = [e for e in bm.edges if e.calc_length() > longest and not any(v[alone] for v in e.verts)
+                and there(rig.b2g((e.verts[0].co + e.verts[1].co) / 2))]
+        if not long:
+            break
+        bmesh.ops.subdivide_edges(bm, edges=long, cuts=1, smooth=rounded)
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+    bm.verts.layers.int.remove(alone)
+    bm.to_mesh(obj.data)
+    bm.free()
+
+
+def finer_elbow(obj, shoulder: Vector, elbow: Vector, longest: float, reach: float = 0.13, thick: float = 0.12) -> None:
+    """Before the weights: enough rings round the elbow for an arm that stays bent. `reach`: metres to either side of the joint."""
+    d = (elbow - shoulder).normalized()
+    finer(obj, longest, lambda p: abs((p - elbow).dot(d)) < reach and _axis_distance(p, elbow, d) < thick, rounded=0.5)
 
 
 SLIM_EVEN = 5  # rings to either side

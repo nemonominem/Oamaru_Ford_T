@@ -24,6 +24,7 @@ const VERTEX = /* glsl */ `
 attribute vec4 place;
 attribute vec4 tint;
 attribute float spin;
+attribute float near;
 varying vec3 vHeightFogWorld;
 varying vec2 vAt;
 varying float vUp;
@@ -38,7 +39,7 @@ void main() {
   vUp = corner.y;
   vTint = tint;
   vHeightFogWorld = place.xyz;
-  vTint.a *= smoothstep(${NEAR_FADE_M[0].toFixed(1)}, ${NEAR_FADE_M[1].toFixed(1)}, -mvPosition.z);
+  vTint.a *= smoothstep(${NEAR_FADE_M[0].toFixed(1)} * near, ${NEAR_FADE_M[1].toFixed(1)} * near, -mvPosition.z);
   gl_Position = projectionMatrix * mvPosition;
   #include <fog_vertex>
 }`;
@@ -100,8 +101,8 @@ export function createPuffMesh(pool: PuffPool, material: THREE.ShaderMaterial, k
   const geo = new THREE.InstancedBufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3));
   geo.setIndex([0, 1, 2, 0, 2, 3]);
-  const attrs = (['place', 'tint', 'spin'] as const).map((name) => {
-    const a = new THREE.InstancedBufferAttribute(pool[name], name === 'spin' ? 1 : 4).setUsage(THREE.DynamicDrawUsage);
+  const attrs = (['place', 'tint', 'spin', 'near'] as const).map((name) => {
+    const a = new THREE.InstancedBufferAttribute(pool[name], name === 'place' || name === 'tint' ? 4 : 1).setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute(name, a);
     return a;
   });

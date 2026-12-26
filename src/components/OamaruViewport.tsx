@@ -67,6 +67,7 @@ import { exitPointerLockSafe, requestPointerLockSafe } from '../sim/pointerLock'
 import { FrameStats, formatFrameStats, isFpsOverlayRequested } from '../sim/frameStats';
 import { installOamaruQa, isQaModeEnabled } from '../qa/qaGate';
 import { modelsPending } from '../sim/assetModels';
+import { filesPending } from '../sim/fileFetcher';
 import { slicesUnderWay } from '../sim/render/slices';
 import { comparePictures, FIGURE_LAYERS, figureLayer, measureRender } from '../qa/renderBreakdown';
 import { aimEye, type EyeSpec } from '../qa/pictureFrom';
@@ -102,6 +103,7 @@ import {
 } from '../sim/terrain';
 import { installHeightFog } from '../sim/heightFog';
 import '../sim/render/unlitLamps';
+import { onShade } from '../sim/render/softShade';
 import { sampleLighting, solarPosition, sunWorldDirection } from '../sim/render/lightingTable';
 import { createOutdoorSky } from '../sim/outdoorSky';
 import { createProceduralTextures } from '../sim/textures';
@@ -839,33 +841,22 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     distanceTiers.follow(modelT.riders.follow);
 
     // Contact shadow beneath car
-    const shadowCanvas = document.createElement('canvas');
-    shadowCanvas.width = 128;
-    shadowCanvas.height = 128;
-    const sCtx = shadowCanvas.getContext('2d')!;
-    const grad = sCtx.createRadialGradient(64, 64, 8, 64, 64, 62);
-    grad.addColorStop(0, 'rgba(15, 13, 10, 0.62)');
-    grad.addColorStop(0.65, 'rgba(15, 13, 10, 0.24)');
-    grad.addColorStop(1, 'rgba(15, 13, 10, 0)');
-    sCtx.fillStyle = grad;
-    sCtx.fillRect(0, 0, 128, 128);
-    const contactShadowTex = new THREE.CanvasTexture(shadowCanvas);
     const contactShadowMat = new THREE.MeshBasicMaterial({
-      map: contactShadowTex,
+      map: traffic.softShade,
       transparent: true,
       depthWrite: false,
       polygonOffset: true,
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -2,
     });
-    const contactShadowPlane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), contactShadowMat);
+    const contactShadowPlane = new THREE.Mesh(onShade(new THREE.PlaneGeometry(1, 1), 'car'), contactShadowMat);
     contactShadowPlane.rotation.x = -Math.PI / 2;
     // The car's origin rides 3.6 cm above the road (physics.ts, surfaceLift); the shade lies just over the road itself.
     contactShadowPlane.position.y = -0.02;
     modelT.root.add(contactShadowPlane);
     // Where each tyre meets the road no light comes in from any side. Without this dark spot the car seems to float (U-077).
     // The same soft spot three times over itself, each smaller: darkest right under the tread.
-    const tyreShadeGeo = mergeGeometries([[0.4, 0.84], [0.28, 0.6], [0.2, 0.42]].map(([w, l], i) => new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2).translate(0, i * 0.002, 0)));
+    const tyreShadeGeo = onShade(mergeGeometries([[0.4, 0.84], [0.28, 0.6], [0.2, 0.42]].map(([w, l], i) => new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2).translate(0, i * 0.002, 0))), 'car');
     const tyreShades = modelT.wheelHubs.map((hub) => {
       const shade = new THREE.Mesh(tyreShadeGeo, contactShadowMat);
       hub.add(shade);
@@ -951,6 +942,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
     // C-120, C-113: dust, spray and snow off the wheels, and smoke from the chimneys (src/sim/render/airborne.ts).
     const coarsePointer = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+    const _pipeAt = new THREE.Vector3();
     const airborne = createAirborne(scene, world.getChimneys(), isSoftwareGl ? 'softwareGl' : coarsePointer ? 'mobile' : 'desktop');
 
     // U-031: splash, foam ring and bubbles when the car goes into the harbour (reads state.plunge only).
@@ -2614,7 +2606,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       },
       figureLayers: () => FIGURE_LAYERS,
       /** Models on their way and preparations under way: 0 when everything that will be drawn has arrived (C-162). */
-      stillLoading: () => modelsPending() + slicesUnderWay(),
+      stillLoading: () => modelsPending() + filesPending() + slicesUnderWay(),
       // One JPEG of the current frame from anywhere: `height` metres above the ground at x, z (tools/visual/sheepshots.mjs).
       pictureFrom: (spec: EyeSpec) => {
         const eye = aimEye(camera, spec, getRenderedGroundHeight(spec.x, spec.z));
@@ -5814,6 +5806,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           ? null
           : { x: state.x, z: state.z, yaw: state.yaw, vx: state.vx, vz: state.vz, sliding: state.skidIntensity > 0.32 },
         traffic: traffic.getObstacles(),
+        pipe: passengers.pipeSmoke(_pipeAt),
         camera,
         drivingView: camMode !== 'orbit',
         sun: sunLight,
@@ -6674,7 +6667,6 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       contactShadowPlane.geometry.dispose();
       tyreShadeGeo.dispose();
       contactShadowMat.dispose();
-      contactShadowTex.dispose();
       envTex.dispose();
       pmremGenerator.dispose();
       sky.dispose();

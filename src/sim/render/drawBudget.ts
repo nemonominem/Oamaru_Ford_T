@@ -388,12 +388,12 @@ export function skinShapes(geo: THREE.BufferGeometry, errorShare = 1): THREE.Buf
   return shapes;
 }
 
-const FAR_SHAPES = new WeakMap<THREE.BufferGeometry, readonly THREE.BufferGeometry[]>();
+const FAR_SHAPES = new WeakMap<THREE.BufferGeometry, readonly (THREE.BufferGeometry | null)[]>();
 /**
  * For shapes that three.js did not make (a cart, a street person, each merged into one mesh): their own cheaper versions, one per tier, built to
- * that tier's limits. The caller owns and disposes them.
+ * that tier's limits, or null where nothing of it is worth drawing. The caller owns and disposes them.
  */
-export function setFarShapes(geo: THREE.BufferGeometry, perTier: readonly THREE.BufferGeometry[]): void {
+export function setFarShapes(geo: THREE.BufferGeometry, perTier: readonly (THREE.BufferGeometry | null)[]): void {
   if (perTier.length !== DRAW_RULES.tiers.length) throw new Error(`setFarShapes: ${perTier.length} shapes for ${DRAW_RULES.tiers.length} tiers`);
   FAR_SHAPES.set(geo, perTier);
 }
