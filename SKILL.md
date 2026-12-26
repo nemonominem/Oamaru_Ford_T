@@ -3,7 +3,7 @@ name: oamaru-player-qa
 description: Second-level PLAYER QA and daily orchestration of the Google AI Studio build agent for Oamaru 1914. For Claude only, run from the Claude app against the user's Mac. NOT an AI Studio / Gemini skill.
 audience: Claude (cloud session linked to Gilles's Mac, built-in browser)
 not_for: Gemini / Google AI Studio Build agent. Its own skill is .agents/skills/oamaru-1914-dev/SKILL.md and its QA playbook is QA.md.
-version: 1.1 (2026-12-16: three slots, see PIPELINE.md: 09:16 Duet coding pass on the free Duet credit, 15:16 Work check/research/plan, 21:16 Work drives AI Studio; 13:00 pass retired; 1.0 2026-12-15 23:32 NZ: §2f turn-taking on main (Duet merges 07:23-20:30, Work holds pipeline/lease.json from 21:16), quota-cut pass Discarded, Duet budget about half the weekly credit; 0.9 2026-12-15: §2e.5 republish after every clean Gemini pass, no verification gate; verification is after-the-fact QA that files issues; 0.8 2026-12-12: §6d.0 quota day shape: Phase A finished main job, Phase B one small item per prompt until the limit, quota-cut item restarted first next day and never published partial; 0.7 2026-12-11: Gemini limit in cost units, not minutes; 0.6 2026-12-08: §6d.7a hung turns do not count as credit spend; 0.5 2026-12-07: §6e auto-approval of technical suggestions; 0.4 2026-12-03: single-writer rule §2a; three copies, sync direction and divergence recovery §2b; PENDING.md; S0 consistency check)
+version: 1.2 (2026-12-27: §2j measure, never draw by eye; 1.1 2026-12-16: three slots, see PIPELINE.md: 09:16 Duet coding pass on the free Duet credit, 15:16 Work check/research/plan, 21:16 Work drives AI Studio; 13:00 pass retired; 1.0 2026-12-15 23:32 NZ: §2f turn-taking on main (Duet merges 07:23-20:30, Work holds pipeline/lease.json from 21:16), quota-cut pass Discarded, Duet budget about half the weekly credit; 0.9 2026-12-15: §2e.5 republish after every clean Gemini pass, no verification gate; verification is after-the-fact QA that files issues; 0.8 2026-12-12: §6d.0 quota day shape: Phase A finished main job, Phase B one small item per prompt until the limit, quota-cut item restarted first next day and never published partial; 0.7 2026-12-11: Gemini limit in cost units, not minutes; 0.6 2026-12-08: §6d.7a hung turns do not count as credit spend; 0.5 2026-12-07: §6e auto-approval of technical suggestions; 0.4 2026-12-03: single-writer rule §2a; three copies, sync direction and divergence recovery §2b; PENDING.md; S0 consistency check)
 ---
 
 # Oamaru 1914: second-level player QA (Claude)
@@ -150,6 +150,19 @@ Plan: `plans/visuals/OVERHAUL.md` on main (PR #28 until merged). The 09:16 Duet 
 2. **09:16 Duet pass**: run the same check on its own diff before opening a series PR, and say in the PR body that it did; split anything beyond the item into a new issue instead of adding it.
 3. **21:16 and every PLAN_TONIGHT.md from 17 Dec until C-121 merges**: `src/sim/textures.ts`, everything under `src/sim/render/`, `tools/visual/`, `plans/visuals/` and every file of an open series PR are on "Files Gemini must not edit".
 
+## 2j. Measure, never draw by eye (Gilles, 27 Dec 2026)
+Gilles, on fronts that had been drawn by eye: "Everything need to be checked that way. Not just Harbour Street fronts", and "that was a basic rule that we should have done better with. Please add this to your instructions". It holds for every slot and every thread, whenever an object, building, vehicle, figure or street is added or changed, and it comes before building and before judging pictures.
+1. **References first.** Photographs, plans, recorded sizes, today's street view for what still stands. List each one (REF- row in `HISTORY.md`, through `entries/`). Third-party pictures without a recorded free licence stay out of the public repository: project files only.
+2. **Measure.** Correct the perspective, then read the sizes, each with its source and margin. Flat fronts: `tools/measure/straighten.py`. Things that are not flat: `tools/measure/camera.py`, which finds the camera of the photograph. Two photographs solved apart are worth more than one.
+3. **One table.** The numbers go into the object's one table, and everything is built from it: drawing, footprint, seats, cameras. No typed copy elsewhere.
+4. **Lay it over.** The game's object over the photograph, from the same camera (`overlay.py` for fronts, `lay_over.py` for the rest). Mend or explain every difference. Lettering, ornament and materials count as much as size.
+5. **Gilles sees only sheets with that overlay.** Never a front or a vehicle shown on looks alone. A look he has accepted is reported when it is off, not changed.
+6. **A test compares table and measured sizes** (`tests/measures.test.mjs`, register `tools/measure/register.json`). A size the game has wrong today is marked `toMend`; the mark comes off when it is mended.
+7. **No reference: say so.** The object is marked as a guess in its table and as `none` in the register. "Looks right" is not a reference.
+8. **Every change says what it was measured against.** Its file in `changes/` has a line `Measured: <register ids>`, `Measured: no reference, <what was looked for>` or `Measured: nothing visible`; from 28 December `npm test` fails without it. The pull request names the same.
+9. **Who does what.** 09:16 pass: builds by this rule. 15:16 pass: checks each merged visible change for its register row and overlay, and returns to plan what has none. 21:16 run: a prompt to Gemini that touches a visible object carries the measured numbers from the table; Gemini never picks a size itself. A plan that gives a visible object a size without a source fails the S5 gate.
+How far the game is off today: `npx tsx tools/measure/report.mts` (worst first; `--json` for the dashboard). The same rule, short: `AGENTS.md` §3.7 on main.
+
 ## 3. Daily pipeline (state machine)
 
 Each run moves through these states and records the outcome in `STATE.md`. A run may stop at any state; the next run resumes from `STATE.md`.
@@ -216,6 +229,7 @@ Read the plan file through Monaco. Approve only if **all** of these hold:
 3. Nothing violates `AGENTS.md` §3 guardrails (no town-wide bloom, no deletion of `TOUCHES.md` gags or character voices, version sync kept).
 4. No speculative rewrites outside the findings (scope creep burns credits and causes regressions).
 5. Fixes for symptoms that have recurred in `FIXES_AUDIT.md` (for example clipping, grounding, jitter) address the root cause, not another offset tweak.
+6. Every visible object it adds or changes has measured sizes with a source, or says there is no reference (§2j).
 
 If rejected, reply with numbered objections only. After 2 rejected rounds, escalate to Gilles.
 
@@ -297,6 +311,7 @@ Until that hook exists, the fallback is to wrap `speechSynthesis.speak/cancel` b
 What telemetry cannot judge is the *quality* of the sound (timbre, accent, humour delivery). For that, record a short clip **with** audio (§5) only when a metric points to a problem, and list it for Gilles as "needs a human listen".
 
 ### 4.4 Motion and visuals
+- **Against the photograph first (§2j):** judge an object by its overlay and its register row, then by its look.
 - **Scenario driving checks (Gilles, 8 Dec 2026):** await `loadScenario(id)` before reading state, then run at least 10 s of sim (`stepSim(600, 1/60)`) and assert 0 impacts and the intended speed. A 5 s run is not acceptance (C-074: night-rain-thames passed at 5 s and crashed at 8.8 s).
 - Run `__oamaruQa.stepTraffic(550, 0.05)` and compute `maxYawStep` and lateral jumps as `QA.md` §4b does (independent re-check of L1's claims).
 - Screenshots at `scale ≤ 0.5` unless inspecting detail; use `zoom` on regions. Prefer `get_page_text` / `find` for HUD text checks.
