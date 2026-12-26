@@ -178,7 +178,7 @@ test('in the traffic they walk, stop and walk again inside their patches, and st
     traffic.rideDog(spot.id, null);
     assert.equal(bench.children.length, 0);
     assert.equal(seat.children.length, 0);
-    assert.deepEqual(traffic.dogPlace(spot.id), { x: spot.x, z: spot.z });
+    assert.deepEqual(traffic.dogPlace(spot.id), { x: spot.x, z: spot.z, running: false });
     assert.equal(traffic.getObstacles().filter(inStreet).length, solid);
     let gone = 0;
     run(30, {}, () => { const p = traffic.dogPlace(spot.id); gone = Math.max(gone, Math.hypot(p.x - spot.x, p.z - spot.z)); });

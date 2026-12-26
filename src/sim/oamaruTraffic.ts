@@ -680,8 +680,8 @@ export interface OamaruTrafficHandle {
    * street. False if there is no such dog or it is a code-built collie, which cannot sit.
    */
   rideDog: (id: string, seat: THREE.Object3D | null) => boolean;
-  /** Where a dog is in the street, null while it rides or if there is none of that id. */
-  dogPlace: (id: string) => { x: number; z: number } | null;
+  /** Where a dog is in the street and whether it runs, null while it rides or if there is none of that id. */
+  dogPlace: (id: string) => { x: number; z: number; running: boolean } | null;
   /** Somebody on foot who stands and throws the ball for the dogs (dogPlay.ts), or null. */
   throwFrom: (at: { x: number; z: number } | null) => void;
   /** QA: the ball, and how often it was thrown. */
@@ -3802,7 +3802,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     },
     dogPlace: (id) => {
       const dg = dogs.find((d) => d.spot.id === id);
-      return dg && !dg.riding ? { x: dg.x, z: dg.z } : null;
+      return dg && !dg.riding ? { x: dg.x, z: dg.z, running: !!dg.spot.temper && dg.speed > RUNNING_MPS } : null;
     },
     throwFrom: (at) => {
       walkerThrows = at;
