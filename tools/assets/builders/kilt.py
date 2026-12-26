@@ -23,7 +23,8 @@ NARROWER = 0.93  # the fold inside the hem, share of the hem's width
 THIGH = 0.13  # how far a leg goes on above the disc
 WAIST, HANGS = 0.595, 0.47  # the cloth is held by the hips down to the first height and free from the second on
 PANELS = 6
-PUSH, REST_PUSH = 0.78, 0.22  # how much of a thigh's swing goes into the panel in front of (or behind) it, and into its neighbour
+PUSH, REST_PUSH = 1.2, 0.35  # how much of a thigh's swing goes into the panel in front of (or behind) it, and into its neighbour. The cloth
+# turns about a lower place than the thigh, so it turns further
 
 
 def _loops(edges) -> list[list]:
@@ -116,9 +117,8 @@ def open_below(obj, h: float) -> dict:
     for ring in legs:
         at = [rig.b2g(v.co) for v in ring]
         c = sum(at, Vector()) / len(at)
-        shade = {v: own[v] for v in ring}
-        end = sheet(ring, [[Vector((c.x + (p.x - c.x) * s, p.y + THIGH * h, c.z + (p.z - c.z) * s)) for p in at] for s in (1.04,)],
-                    lambda l, shade=shade, ring=ring: shade.get(l.vert) or shade[min(ring, key=lambda v: ((v.co - l.vert.co).xy).length)])
+        tint = own[max(ring, key=lambda v: rig.b2g(v.co).z)]  # one place on the front of his own knee
+        end = sheet(ring, [[Vector((c.x + (p.x - c.x) * 1.04, p.y + THIGH * h, c.z + (p.z - c.z) * 1.04)) for p in at]], lambda l, tint=tint: tint)
         skin += end
     bm.normal_update()
     bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
@@ -190,7 +190,7 @@ def pose(thigh: dict[str, float], sway=(0.0, 0.0), lift: float = 0.0) -> dict:
     out = {}
     for k in range(PANELS):
         w = _way(k)
-        swing = {s: thigh[s] * w.z for s in ("L", "R")}
+        swing = {s: thigh[s] * max(-1.0, min(1.0, 1.3 * w.z)) for s in ("L", "R")}
         near, far = ("L", "R") if w.x > 0 else ("R", "L")
         push = PUSH * max(0.0, swing[near]) + REST_PUSH * max(0.0, swing[far])
         tip = push + max(-0.4 * push - 0.05, sway[0] * w.x + sway[1] * w.z) + lift

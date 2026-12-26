@@ -31,7 +31,7 @@
     "withHat": 1.86,
     "targetTriangles": 5200,
     "piper": {
-      "mouth": 0.9,
+      "mouth": 0.874,
       "brooch": [
         0.115,
         0.8
@@ -46,27 +46,27 @@
       "lieM": 0.14,
       "lieBackM": 0.0,
       "tartan": {
-        "mmPerDot": 2.3,
+        "mmPerDot": 2.9,
         "colours": {
-          "red": "#a81c26",
-          "green": "#16302a",
-          "black": "#0d1214",
-          "blue": "#3f5f78",
-          "yellow": "#b9a25e",
-          "white": "#c9c4b0"
+          "red": "#c4202b",
+          "green": "#1b352d",
+          "black": "#101516",
+          "blue": "#46657c",
+          "yellow": "#c2ab66",
+          "white": "#cfcab6"
         },
         "threads": [
           [
             "black",
-            1.5
+            1.2
           ],
           [
             "red",
-            25
+            28
           ],
           [
             "green",
-            16
+            17
           ],
           [
             "black",
@@ -78,11 +78,15 @@
           ],
           [
             "black",
-            5
+            4
+          ],
+          [
+            "green",
+            6.0
           ],
           [
             "blue",
-            19
+            10
           ],
           [
             "white",

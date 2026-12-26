@@ -14,12 +14,12 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 PLAID = {
-    "long": 1.60, "wide": 0.66,
+    "long": 1.42, "wide": 0.74,
     "gathered": 0.085,  # its width under the brooch
     "overShoulder": 0.20,  # length from the brooch to the top of the shoulder
-    "onShoulder": (0.080, 0.215),  # metres to his left: where its two edges cross the shoulder
-    "fan": (-168.0, 62.0),  # which way the two edges hang off the shoulder: degrees from straight ahead, by his left (90) to the back (180)
-    "folds": 6, "foldDeep": 0.030,
+    "onShoulder": (0.070, 0.195),  # metres to his left: where its two edges cross the shoulder
+    "fan": (-162.0, 75.0),  # which way the two edges hang off the shoulder: degrees from straight ahead, by his left (90) to the back (180)
+    "folds": 7, "foldDeep": 0.034,
     "thick": 0.010,  # how far it keeps off what is under it
     "brooch": 0.036,
 }
@@ -74,6 +74,7 @@ def hang(posed: list[tuple[list[Vector], list[tuple]]], pin: Vector, P: dict = P
     step = P["long"] / (ALONG - 1), P["wide"] / (ACROSS - 1)
     held = np.zeros((ALONG, ACROSS), bool)
     held[0] = True
+    held[round(P["overShoulder"] / step[0])] = True  # the shoulder strap of the doublet is buttoned over it
     free = (~held).astype(float)[..., None]
     first = x.copy()
     # The rest widths: gathered at the brooch, opening to the whole width once over the shoulder.
