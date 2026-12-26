@@ -14,6 +14,7 @@ const FOOT_Y = SEA - 1.1;
  * out into the streaks the sea leaves: down the walls, and lengthwise on the top. On stone and grass they stay fine. */
 const GRAIN_CONCRETE_M = [2.5, 20] as const;
 const GRAIN_GROUND_M = [2, 2] as const;
+const GRAIN_STONE_M = [0.7, 0.7] as const;
 const GRAIN_BOARDS_M = [1.3, 20] as const;
 const BOARDED: readonly string[] = ['plank', 'timber', 'shedWall', 'shedRoof'];
 
@@ -31,7 +32,7 @@ const PAINT = {
   rock: 0x746c5d,
   scrub: 0x57523a,
   moleStone: 0x5b564c,
-  sleeper: 0x4d4437,
+  sleeper: 0x6b6252,
   plank: 0x7d7263,
   timber: 0x3c342b,
   shedWall: 0x8c8474,
@@ -77,7 +78,7 @@ class Skin {
     if (n.lengthSq() < 1e-10) return;
     n.normalize();
     const col = this.paints[paint];
-    const [acrossM, alongM] = paint.startsWith('concrete') ? GRAIN_CONCRETE_M : BOARDED.includes(paint) ? GRAIN_BOARDS_M : GRAIN_GROUND_M;
+    const [acrossM, alongM] = paint.startsWith('concrete') ? GRAIN_CONCRETE_M : BOARDED.includes(paint) ? GRAIN_BOARDS_M : paint === 'moleStone' ? GRAIN_STONE_M : GRAIN_GROUND_M;
     [a, b, c].forEach((p, i) => {
       const at = round?.[i] ?? n;
       this.position.push(p.x, p.y, p.z);
@@ -177,7 +178,7 @@ function northMole(skin: Skin): void {
   const parts = Math.round(length / PART_M);
   for (let i = 0; i < parts; i++) {
     const [m0, m1] = [(i * length) / parts, ((i + 1) * length) / parts];
-    skin.quad(at(m0, -half, Y), at(m0, half, Y), at(m1, half, Y), at(m1, -half, Y), 'gravel', 0.3 + 0.07 * chance(i, 3));
+    skin.quad(at(m0, -half, Y), at(m0, half, Y), at(m1, half, Y), at(m1, -half, Y), 'gravel', 0.22 + 0.06 * chance(i, 3));
     skin.quad(at(m0, half, Y), at(m0, foot, FOOT_Y), at(m1, foot, FOOT_Y), at(m1, half, Y), 'moleStone', 0.55);
     skin.quad(at(m1, -half, Y), at(m1, -foot, FOOT_Y), at(m0, -foot, FOOT_Y), at(m0, -half, Y), 'moleStone', 0.55);
   }
@@ -209,8 +210,10 @@ function northMole(skin: Skin): void {
 
   // One track, its sleepers on the stone.
   const last = length - 3;
-  for (let m = 2; m < last; m += 1.5) {
-    skin.quad(at(m, -1.05, Y + 0.07), at(m, 1.05, Y + 0.07), at(m + 0.26, 1.05, Y + 0.07), at(m + 0.26, -1.05, Y + 0.07), 'sleeper', 0.8 + 0.4 * chance(m, 5));
+  for (let m = 2; m < last; m += 0.78) {
+    // Hewn sleepers, no two quite the same length.
+    const [l, k] = [1.05 + 0.3 * chance(m, 6), 1.05 + 0.3 * chance(m, 9)];
+    skin.quad(at(m, -l, Y + 0.07), at(m, k, Y + 0.07), at(m + 0.26, k, Y + 0.07), at(m + 0.26, -l, Y + 0.07), 'sleeper', 0.8 + 0.5 * chance(m, 5));
   }
   rails(skin, (m) => at(m, 0, Y + 0.06), right, 1.2, last);
 }
