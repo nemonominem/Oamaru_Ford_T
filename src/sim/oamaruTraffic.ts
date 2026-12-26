@@ -83,6 +83,7 @@ import { LOOSE_HORSE_BOX, LOOSE_HORSE_SPOTS } from './looseHorses';
 import type { DrawFollower, TieredSkin } from './render/drawBudget';
 import { createSheepFigures, type SheepFigure, type SheepFigures } from './sheepFigure';
 import { RACE_EWE_LOOK, SHEEP_SPOTS } from './sheepFlock';
+import { createPiperFigure, type PiperAir, type PiperFigure, type PiperState } from './piperFigure';
 import { createAnimalFigures, type AnimalFigure, type AnimalReport } from './animalFigures';
 import { showWith } from './assetModels';
 import { createHorseStable, HORSE_MODEL, type HarnessedHorse, type HorseReport } from './harnessedHorse';
@@ -602,8 +603,8 @@ export interface OamaruTrafficHandle {
   group: THREE.Group;
   /** Skinned figures with a shape for each distance; more join as their models load (render/drawBudget.ts). */
   tieredSkins: readonly TieredSkin[];
-  /** Once before each picture: poses the cart horses near this camera (harnessedHorse.ts). */
-  drawFrame: (camera: THREE.Camera) => void;
+  /** Once before each picture: poses the cart horses near this camera (harnessedHorse.ts); `air` is what the piper dresses for. */
+  drawFrame: (camera: THREE.Camera, air: PiperAir) => void;
   /** QA: every cart horse, its gait and how far a planted hoof was drawn from where it landed. */
   getCartHorseReport: () => HorseReport[];
   /**
@@ -678,6 +679,8 @@ export interface OamaruTrafficHandle {
   getDogReport: () => AnimalReport[];
   /** QA: the street cats, then the Race's. */
   getCatReport: () => AnimalReport[];
+  /** QA: where the piper is, whether his model has arrived, and what it is doing. */
+  getPiperReport: () => ReturnType<PiperFigure['report']> & { x: number; z: number; yaw: number; state: PiperState };
   getBirdReport: () => AnimalReport[];
   /**
    * Puts a dog of DOG_SPOTS on a seat of the car: its group becomes a child of `seat`, at the seat's origin (the cushion, under the
@@ -2837,85 +2840,17 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   // ---------------------------------------------------------------------------
   // 6. Scottish Bagpiper ("Angus MacLeod") — Strolls, Flees Fast, Still Hittable
   // ---------------------------------------------------------------------------
-  const tartanCanvas = document.createElement('canvas');
-  tartanCanvas.width = 64;
-  tartanCanvas.height = 64;
-  const tCtx = tartanCanvas.getContext('2d')!;
-  tCtx.fillStyle = '#8b1e24';
-  tCtx.fillRect(0, 0, 64, 64);
-  tCtx.fillStyle = '#194a30';
-  tCtx.fillRect(0, 12, 64, 18);
-  tCtx.fillRect(12, 0, 18, 64);
-  tCtx.fillStyle = '#182442';
-  tCtx.fillRect(0, 42, 64, 10);
-  tCtx.fillRect(42, 0, 10, 64);
-  tCtx.fillStyle = '#e5be4b';
-  tCtx.fillRect(0, 20, 64, 2);
-  tCtx.fillRect(20, 0, 2, 64);
-  tCtx.fillStyle = '#f2ede2';
-  tCtx.fillRect(0, 56, 64, 2);
-  tCtx.fillRect(56, 0, 2, 64);
-  const tartanTex = track(new THREE.CanvasTexture(tartanCanvas));
-  tartanTex.colorSpace = THREE.SRGBColorSpace;
-  tartanTex.wrapS = THREE.RepeatWrapping;
-  tartanTex.wrapT = THREE.RepeatWrapping;
-  tartanTex.repeat.set(2, 2);
-
-  const tartanMat = track(new THREE.MeshStandardMaterial({ map: tartanTex, roughness: 0.85 }));
-  const droneWoodMat = track(new THREE.MeshStandardMaterial({ color: 0x1d1410, roughness: 0.45 }));
-
   const piperGroup = new THREE.Group();
   const piperBodyPivot = new THREE.Group();
-  piperGroup.add(piperBodyPivot);
+  const piperBody = new THREE.Group();
+  piperBody.add(piperBodyPivot);
+  piperGroup.add(piperBody);
 
-  const piperRig = charPool.buildHuman('piper', 0);
-  piperBodyPivot.add(piperRig.group);
-  addFootDisc(piperRig.group);
-
-  const piperLegs = [piperRig.leftLeg, piperRig.rightLeg];
-  const piperKnees = [piperRig.leftKnee, piperRig.rightKnee];
-  const piperHead = piperRig.headPivot;
-  const piperArms = [piperRig.leftArm, piperRig.rightArm];
-  const piperElbows = [piperRig.leftElbow, piperRig.rightElbow];
-  piperArms[0].rotation.set(-0.34, 0, 0.25);
-  piperArms[1].rotation.set(-0.38, 0, -0.35);
-  piperElbows[0].rotation.x = -0.68;
-  piperElbows[1].rotation.x = -0.76;
-
-  // Great Highland Bagpipes (tartan bag, blowpipe, chanter, 3 brass-ferruled drones)
-  const pipesGroup = new THREE.Group();
-  pipesGroup.position.set(-0.14, 1.24, 0.18);
-  const airbag = new THREE.Mesh(track(new THREE.SphereGeometry(0.16, 12, 10)), tartanMat);
-  airbag.scale.set(0.85, 0.92, 1.38);
-  airbag.castShadow = true;
-  const chanter = new THREE.Mesh(track(new THREE.CylinderGeometry(0.016, 0.028, 0.42, 8)), droneWoodMat);
-  chanter.position.set(0.14, -0.12, 0.18);
-  chanter.rotation.x = 0.55;
-  const chanterRing = new THREE.Mesh(track(new THREE.CylinderGeometry(0.032, 0.032, 0.03, 8)), brassMat);
-  chanterRing.position.set(0.14, -0.27, 0.28);
-  chanterRing.rotation.x = 0.55;
-  const blowpipe = new THREE.Mesh(track(new THREE.CylinderGeometry(0.014, 0.014, 0.28, 6)), droneWoodMat);
-  blowpipe.position.set(0.09, 0.18, 0.05);
-  blowpipe.rotation.set(0.35, 0, -0.35);
-  pipesGroup.add(airbag, chanter, chanterRing, blowpipe);
-
-  const droneSpecs: [number, number, number, number][] = [
-    [-0.08, 0.38, -0.24, 0.72], // Bass drone
-    [-0.02, 0.30, -0.16, 0.52], // Tenor drone 1
-    [0.04, 0.30, -0.09, 0.52], // Tenor drone 2
-  ];
-  droneSpecs.forEach(([dx, dy, dz, len]) => {
-    const drone = new THREE.Mesh(track(new THREE.CylinderGeometry(0.018, 0.015, len, 8)), droneWoodMat);
-    drone.position.set(dx, dy, dz);
-    drone.rotation.x = -0.58;
-    drone.rotation.z = 0.18;
-    const bell = new THREE.Mesh(track(new THREE.CylinderGeometry(0.034, 0.02, 0.08, 8)), brassMat);
-    bell.position.set(dx - 0.05, dy + Math.cos(0.58) * (len * 0.46), dz - Math.sin(0.58) * (len * 0.46));
-    bell.rotation.x = -0.58;
-    bell.rotation.z = 0.18;
-    pipesGroup.add(drone, bell);
-  });
-  piperRig.group.add(pipesGroup);
+  const piperStandIn = charPool.buildHuman('piper', 0); // seen only if piperFigure.ts cannot get its model
+  piperBodyPivot.add(piperStandIn.group);
+  const piperFigure = track(createPiperFigure({ group: piperBody, shared: bones, skins: tieredSkins }));
+  addFootDisc(piperGroup);
+  showWith('street-piper-1914', piperGroup);
 
   const piper = {
     x: -10,
@@ -3702,13 +3637,15 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   return {
     group,
     tieredSkins,
-    drawFrame: (camera) => {
+    drawFrame: (camera, air) => {
       cartHorses.drawFrame(camera);
       animalFigures.drawFrame(camera);
+      piperFigure.drawFrame(camera, air);
       drawBall();
     },
     getDogReport: () => animalFigures.report().filter((a) => a.id.startsWith('dog-')),
     getCatReport: () => animalFigures.report().filter((a) => a.id === 'cat-tabby'),
+    getPiperReport: () => ({ ...piperFigure.report(), x: piper.x, z: piper.z, yaw: piper.yaw, state: piper.state }),
     getBirdReport: () => animalFigures.report().filter((a) => a.id === 'goose-grey' || a.id === 'kiwi-brown'),
     rideDog: (id, seat) => {
       const i = dogs.findIndex((d) => d.spot.id === id);
@@ -5603,45 +5540,12 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           }
           piper.x = nextPx;
           piper.z = nextPz;
-
-          const pSpeedMag = Math.hypot(piper.vx, piper.vz);
-          const strideRate = piper.state === 'fleeing' ? 17.5 : 5.2;
-          const strideAmp = piper.state === 'fleeing' ? 0.88 : 0.36;
-          const stridePhase = elapsed * strideRate;
-          const stride = pSpeedMag > 0.2 ? Math.sin(stridePhase) * strideAmp : 0;
-          piperLegs[0].rotation.x = stride;
-          piperLegs[1].rotation.x = -stride;
-          piperKnees[0].rotation.x = pSpeedMag > 0.2 ? Math.max(0, -Math.cos(stridePhase)) * (piper.state === 'fleeing' ? 0.95 : 0.42) : 0;
-          piperKnees[1].rotation.x = pSpeedMag > 0.2 ? Math.max(0, Math.cos(stridePhase)) * (piper.state === 'fleeing' ? 0.95 : 0.42) : 0;
-
-          if (piper.state === 'fleeing') {
-            pipesGroup.rotation.z = Math.sin(elapsed * 22) * 0.16;
-            pipesGroup.rotation.x = Math.cos(elapsed * 18) * 0.12;
-            piperHead.rotation.y = Math.sin(elapsed * 12) * 0.42;
-            piperArms[0].rotation.x = -0.36 + Math.sin(elapsed * 18) * 0.25;
-            piperArms[1].rotation.x = -0.4 + Math.cos(elapsed * 18) * 0.25;
-            piperElbows[0].rotation.x = -0.68 + Math.sin(elapsed * 18) * 0.15;
-            piperElbows[1].rotation.x = -0.76 + Math.cos(elapsed * 18) * 0.15;
-          } else {
-            pipesGroup.rotation.z = Math.sin(elapsed * 2.4) * 0.04;
-            pipesGroup.rotation.x = 0;
-            piperHead.rotation.y = Math.sin(elapsed * 1.4) * 0.15;
-            piperArms[0].rotation.x = -0.34 + Math.sin(elapsed * 4.5) * 0.05;
-            piperArms[1].rotation.x = -0.38 + Math.cos(elapsed * 4.5) * 0.06;
-            piperElbows[0].rotation.x = -0.68;
-            piperElbows[1].rotation.x = -0.76;
-          }
         }
       }
+      piperFigure.move(dt, piper.state === 'down' ? 0 : Math.hypot(piper.x - piperGroup.position.x, piper.z - piperGroup.position.z), piper.state);
 
       const py = getRenderedGroundHeight(piper.x, piper.z);
-      const runHop =
-        piper.state === 'fleeing'
-          ? Math.abs(Math.sin(elapsed * 17.5)) * 0.016
-          : piper.state === 'playing'
-            ? Math.abs(Math.sin(elapsed * 5.2)) * 0.012
-            : 0;
-      piperGroup.position.set(piper.x, py + runHop, piper.z);
+      piperGroup.position.set(piper.x, py, piper.z);
       piperGroup.rotation.y = piper.yaw;
 
       sinceKeepOut60 += per60;

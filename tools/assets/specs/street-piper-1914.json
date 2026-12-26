@@ -1,0 +1,166 @@
+{
+  "id": "street-piper-1914",
+  "builder": "organic",
+  "output": "public/models/street-piper-1914.glb",
+  "description": "Piper Angus MacLeod: glengarry with badge and feather, bottle green doublet, red tartan kilt, horsehair sporran, diced hose, white spats; a long tartan plaid with a round brooch; the Great Highland bagpipe in his hands and at his mouth.",
+  "period": {
+    "summary": "Dress of Oamaru's own pipe band, January 1914.",
+    "status": "verified for the kind of dress, colours assumed",
+    "references": [
+      "HISTORY.md H-100 (Auckland Weekly News, 22 January 1914, AWNS-19140122-51-03)",
+      "HISTORY.md H-101 (the band and its tartan)"
+    ],
+    "notes": [
+      "Input pictures made with Google Flow (Nano Banana 3) from text; no third-party photo used. Generated on the Meshy paid plan (Private licence): no credit needed.",
+      "The plaid, its brooch and the pipes are modelled in code: builders/plaid.py, builders/bagpipes.py."
+    ]
+  },
+  "convention": {
+    "units": "metres",
+    "up": "+Y (game)",
+    "forward": "+Z (game) is the way he faces; his left side is +X",
+    "origin": "on the ground between his feet"
+  },
+  "source": {
+    "path": "tools/assets/sources/street-piper-1914/source.glb",
+    "sha256": "fd15d075d9c0703fb7cc1f65cd0b595f9226f5ee26c48f1b336d4d98c4eaa086"
+  },
+  "organic": {
+    "kind": "human",
+    "height": 1.76,
+    "withHat": 1.86,
+    "targetTriangles": 5200,
+    "piper": {
+      "armLength": 0.32,
+      "sleeveFrom": 0.28,
+      "mouth": 0.884,
+      "brooch": [
+        0.115,
+        0.8
+      ],
+      "hold": {
+        "along": 0.061,
+        "out": 0.028
+      },
+      "marchStrideM": 1.34,
+      "runStrideM": 2.6,
+      "runDropM": -0.05,
+      "lieM": 0.14,
+      "lieBackM": 0.0,
+      "tartan": {
+        "mmPerDot": 2.9,
+        "colours": {
+          "red": "#a3121a",
+          "green": "#142a22",
+          "black": "#101516",
+          "blue": "#2f4b60",
+          "yellow": "#a08a4a"
+        },
+        "threads": [
+          [
+            "black",
+            2
+          ],
+          [
+            "red",
+            45
+          ],
+          [
+            "green",
+            20
+          ],
+          [
+            "yellow",
+            2.5
+          ],
+          [
+            "green",
+            5
+          ],
+          [
+            "yellow",
+            2.5
+          ],
+          [
+            "blue",
+            13
+          ],
+          [
+            "black",
+            2
+          ]
+        ]
+      },
+      "patches": {
+        "blackwood": "#1b1512",
+        "ivory": "#d9cdb0",
+        "silver": "#9a9a96",
+        "cord": "#1f3a2e",
+        "horsehair": "#ddd0b0"
+      },
+      "horsehair": {
+        "strands": 13,
+        "halfWidth": 0.088,
+        "from": 0.645,
+        "to": 0.53
+      }
+    }
+  },
+  "texture": true,
+  "vertexColors": true,
+  "seed": 1914,
+  "materials": {
+    "body": {
+      "color": "#ffffff",
+      "roughness": 0.85,
+      "metalness": 0.0,
+      "jitter": 0.0
+    }
+  },
+  "checks": {
+    "groundAtOrigin": true
+  },
+  "budget": {
+    "maxTriangles": 8000,
+    "maxBytes": 800000,
+    "lod": "near shape; src/sim/piperFigure.ts works out the farther ones on the same vertices"
+  },
+  "figureCheck": {
+    "replaced": [
+      {
+        "part": "plaid with its brooch and sash, and the bagpipes",
+        "bones": [
+          "plaid",
+          "chest",
+          "spine",
+          "pipes",
+          "drones",
+          "blowpipe",
+          "chanter"
+        ],
+        "why": "C-182: added, not replaced. Left out of the source on purpose, because the generator would have grown them on to the left arm (builders/plaid.py, bagpipes.py). The sash lies over the coat, which is whole under it"
+      },
+      {
+        "part": "the kilt's lining and the thighs above it",
+        "bones": [
+          "kilt",
+          "thigh_",
+          "shin_",
+          "hips"
+        ],
+        "why": "C-182: the source closes the kilt with a flat disc grown on to the legs; opened so that it hangs as cloth (builders/kilt.py)"
+      }
+    ],
+    "lost": [
+      {
+        "part": "the disc that closed the kilt underneath",
+        "bones": [
+          "shin_",
+          "kilt",
+          "thigh_"
+        ],
+        "why": "C-173: it stood at the height of his knees and tied the cloth to both legs"
+      }
+    ]
+  }
+}
