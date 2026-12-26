@@ -379,7 +379,7 @@ export function createBallGame(groundY: (x: number, z: number) => number): BallG
               z: Math.max(GREEN.minZ, thrower.dropZ) + between(CHEWS.overM, part(n, 0.5698402910)),
             };
           }
-          call = heir ? 'bibiDropIt' : 'teddyDropIt';
+          call = chews ? 'teddyDropIt' : heir ? 'bibiDropIt' : null;
           if (!TEMPERS[carrier.temper].fooled) call = null;
         }
         if (asked >= often && phaseSec > (often ? firstSec + (often - 1) * everySec + DROP.letsGoSec : 0.3)) {

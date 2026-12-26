@@ -8,14 +8,13 @@ export const DOG_CALLS: Readonly<Record<DogCall, readonly string[]>> = {
   sit: ['Sit! And wait!', 'Sit. And wait for it.', 'Teddy, Bibi, sit! Now wait.', 'Sit and wait! Bibi, I can see you.', 'Sit down, the pair of you. And wait.', 'Wait! Sit first.'],
   /** Also called when nothing is thrown. */
   fetch: ['Fetch!', 'Off you go!', 'Go on, after it!', 'There it goes!', 'Run!'],
-  teddyDropIt: ['Teddy, drop it!', 'Drop it, Teddy.', 'Teddy. Drop it.', 'Drop it! Teddy!', 'Teddy, we are all waiting. Drop it.', 'He hears perfectly well. Teddy, drop it!', 'Teddy, the ball. Drop it.'],
-  /** While he lies there and chews the ball. The first is as Gilles says it. */
+  teddyDropIt: ['Teddy, drop it!', 'Drop it, Teddy.', 'Teddy. Drop it.', 'Drop it! Teddy!', 'Teddy, we are all waiting. Drop it.', 'He hears perfectly well. Teddy, drop it!', 'Teddy, you are destroying that ball. Drop it!'],
+  /** While he lies there and chews the ball. The first and the last but one are Gilles's own words; none of them tells him to drop it, or it would be a call (teddyDropIt). */
   teddyKeepsIt: [
     "Teddy, you need to share! That's not playing with the ball.",
     'You are meant to bring it, Teddy, not eat it.',
     'Teddy, there are three of you and one ball.',
-    'That is not how it works, Teddy. We throw, you bring.',
-    'It is a ball, Teddy, not a bone.',
+    'That is not how it works, Teddy. You are supposed to share!',
     'Teddy, the others would like a turn.',
   ],
   bibiDropIt: ['Bibi, drop it for Lili.', 'For Lili, Bibi. Drop it.', 'Bibi, let Lili have it.', 'Drop it, Bibi. Lili is waiting.'],
