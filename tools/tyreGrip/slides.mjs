@@ -69,7 +69,7 @@ export function slide(physics, { spot, mph, vehicle = 'model-t', sideMps = 0, ya
     out.headingDeg += (turned(yaw, car.yaw) * 180) / Math.PI;
     out.maxYawRate = Math.max(out.maxYawRate, Math.abs(car.yawRate));
     out.maxSideMps = Math.max(out.maxSideMps, Math.abs(side(car)));
-    out.seen.push({ t: (i + 1) * DT, head: out.headingDeg, trav: out.travelDeg, mph: speed * MPH, yawRate: car.yawRate, steer: car.steerAngle, j, g: cornerG, side: side(car), front: car.wheels[0].slipRatio, rear: car.wheels[2].slipRatio, skid: car.skidIntensity });
+    out.seen.push({ t: (i + 1) * DT, head: out.headingDeg, trav: out.travelDeg, mph: speed * MPH, yawRate: car.yawRate, steer: car.steerAngle, j, g: cornerG, side: side(car), front: car.wheels[0].slipRatio, rear: car.wheels[2].slipRatio, skid: car.skidIntensity, slide: car.slideIntensity });
   }
   return Object.assign(out, { endMph: Math.hypot(car.vx, car.vz) * MPH, endJ: lastJ, grip: car.effectiveGrip, slip: car.skidIntensity, car });
 }
