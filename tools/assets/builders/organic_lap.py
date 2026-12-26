@@ -130,6 +130,20 @@ def beside_the_door(grid: list[list[Vector]], room: float | None) -> None:
             p.x = math.copysign(room - GIVES * math.exp(-over / GIVES), p.x)
 
 
+SEAT_LEANS = 0.05
+
+
+def before_the_back(grid: list[list[Vector]], back: float | None, above: float = -math.inf) -> None:
+    """What lies on the seat's back lies flat on it: nothing higher than `above` is more than `back` metres behind the middle.
+    The seat's back leans further than he does, so towards the cushion there is a little less room."""
+    if back is None:
+        return
+    top = max(p.y for row in grid for p in row)
+    for p in (p for row in grid for p in row):
+        if p.y > above:
+            p.z = max(p.z, -back + SEAT_LEANS * (top - p.y))
+
+
 def _legs(leg: Leg) -> list[list[Vector]]:
     rows = [leg.hip.y + d for d in LEG_ROWS] + [leg.knee.y + d for d in KNEE_ROWS]
     grid = []
@@ -222,10 +236,10 @@ def _patch(light: np.ndarray, near: float, spread: float) -> tuple[float, float,
 
 
 def add_seated(obj, J, h: float, cloth: dict[int, bool], arms: set[int], light: np.ndarray, weigh, hem: float = HEM, suit: bool = False,
-               room: float | None = None) -> None:
+               room: float | None = None, back: float | None = None) -> None:
     """Adds the faces and the shape key "seated". weigh(p, is_coat, on_hips) gives {bone: share} for a place in the rest pose;
     `hem` is the height of the coat's hem above the knee joint; `suit`: jacket and trousers of one cloth;
-    `room`: from his middle to the car's side, metres (beside_the_door())."""
+    `room`: from his middle to the car's side, metres (beside_the_door()); `back`: how far behind his middle the seat's back is."""
     trousers = {i for i, coat in cloth.items() if not coat}
     body = {v.index for v in obj.data.vertices if v.index not in arms}
     leg_tree, body_tree = _tree(obj, trousers), _tree(obj, body)
@@ -245,10 +259,13 @@ def add_seated(obj, J, h: float, cloth: dict[int, bool], arms: set[int], light: 
         trouser, coat = _legs(leg), _panel(leg, hem, suit)
         beside_the_door(trouser, room)
         beside_the_door(coat, room)
+        before_the_back(trouser, back, leg.hip.y - 0.17)
+        before_the_back(coat, back, leg.hip.y - 0.17)
         part.sheet(trouser, on(leg_patch), True, leg.out < 0, (False, False))
         part.sheet(coat, on(coat_patch), False, leg.out < 0, (True, False))
     tail = _tail(obj, body_tree, J)
     beside_the_door(tail, room)
+    before_the_back(tail, back)
     part.sheet(tail, on(coat_patch), False, False, (True, True))
     print("lap:", part.finish(weigh, Vector((0, J["hip_L"][1], 0))))
 

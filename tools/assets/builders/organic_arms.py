@@ -427,6 +427,61 @@ def lengthen(obj, shoulder: Vector, elbow: Vector, hand: dict, h: float, length:
     return elbow + shift((elbow - shoulder).dot(d))
 
 
+SLIM_EVEN = 5  # rings to either side
+SLIM_FOLDS = 1.2  # how far a fold may stand out from the mean radius
+SLIM_BESIDE = 0.55  # how much of the way beside the line the sleeve keeps at the wrist
+
+
+def slim(obj, shoulder: Vector, elbow: Vector, hand: dict, h: float, target: dict, sleeve_radius: float, sleeve_from: float = SHOULDER) -> None:
+    """A sleeve that hangs straight can be wide and lie beside the bones, and nobody sees it; at the wheel the same cloth became a bag under
+    the elbow and a forearm thicker than the upper arm ("They look all broken", Gilles, 26 Dec 2026). From `sleeve_from` down each ring of the
+    sleeve moves until its middle is on the arm's line (less and less towards the hand), and shrinks to `target`: its mean radius at {"upper", "elbow", "cuff"}, metres.
+    Never widens; the shirt cuff keeps its place inside the sleeve, the hand its shape."""
+    verts, along, _, arm = _find_arm(obj, shoulder, elbow, hand, h, sleeve_radius, sleeve_from)
+    wrist, step = hand["wrist"], 0.012
+    reach, at_elbow = (wrist - shoulder).length, (elbow - shoulder).length
+    d = _unit(wrist - shoulder)
+    along = {i: (verts[i] - shoulder).dot(d) for i in arm}
+    line = lambda t: shoulder.lerp(elbow, t / at_elbow) if t < at_elbow else elbow.lerp(wrist, (t - at_elbow) / (reach - at_elbow))
+    rings = []
+    t = sleeve_from
+    while t < reach + step:
+        ring = [verts[i] - line(t) for i in arm if abs(along[i] - t) < step]
+        if len(ring) > 7:
+            middle = _middle(ring)
+            middle -= d * middle.dot(d)
+            rings.append((t, middle, sum(((p - middle) - d * (p - middle).dot(d)).length for p in ring) / len(ring)))
+        t += step
+    # A running mean over 13 cm: ring by ring the cloth would crumple, most of all where the shirt cuff begins.
+    even = [(rings[k][0], sum((r[1] for r in near), Vector()) / len(near), sum(r[2] for r in near) / len(near))
+            for k in range(len(rings)) for near in [rings[max(0, k - SLIM_EVEN):k + SLIM_EVEN + 1]]]
+
+    def ring_at(t):
+        k = min(range(len(even)), key=lambda k: abs(even[k][0] - t))
+        o = min(len(even) - 1, max(0, k + (1 if t > even[k][0] else -1)))
+        share = 0.0 if o == k else min(1.0, abs(t - even[k][0]) / abs(even[o][0] - even[k][0]))
+        return even[k][1].lerp(even[o][1], share), even[k][2] * (1 - share) + even[o][2] * share
+
+    for i in arm:
+        t = along[i]
+        w = _smooth((t - sleeve_from) / 0.06) * (1 - _smooth((t - reach) / 0.02))
+        if w <= 0:
+            continue
+        middle, radius = ring_at(t)
+        want = (target["upper"] + (target["elbow"] - target["upper"]) * _smooth((t - sleeve_from) / (at_elbow - sleeve_from)) if t < at_elbow
+                else target["elbow"] + (target["cuff"] - target["elbow"]) * min(1.0, (t - at_elbow) / (reach - at_elbow)))
+        off = verts[i] - line(t) - middle
+        lengthwise = d * off.dot(d)
+        across = (off - lengthwise) * min(1.0, want / radius)
+        most = want * SLIM_FOLDS
+        if across.length > want:  # a deep fold or a flap of the cuff is pressed in, evenly, short of `most`
+            across *= (want + (most - want) * (1 - math.exp(-(across.length - want) / (most - want)))) / across.length
+        # At the wrist the sleeve stays round its own hand, which the generator may have set a little beside the line.
+        kept = SLIM_BESIDE * _smooth((t - at_elbow) / (reach - at_elbow))
+        slimmed = line(t) + middle * kept + lengthwise + across
+        obj.data.vertices[i].co = rig.g2b(verts[i].lerp(slimmed, w))
+
+
 def weigh(obj, side: str, shoulder: Vector, elbow: Vector, hand: dict, h: float, sleeve_radius: float, sleeve_from: float = SHOULDER) -> None:
     """Replaces the weights of one arm. Below `sleeve_from` everything joined to the hand follows arm_shares(); above it the
     sleeve passes into the coat, and nothing but the sleeve moves with the arm: bone heat also gives the coat's front, sides

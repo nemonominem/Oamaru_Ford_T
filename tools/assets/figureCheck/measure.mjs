@@ -268,3 +268,46 @@ export function armBuild(skin) {
     sides: Math.max(left.all, right.all) / Math.min(left.all, right.all) - 1,
   };
 }
+
+/** How thick a sleeve is, as the mean distance of its points from the arm's line, metres: `upper` in the middle of the upper arm, `elbow` round the joint, `forearm` in the middle of the forearm. */
+export function sleeveGirth(skin, side, points = skin.posed, joints = skin.joints) {
+  const [s, e, w] = ['upperarm', 'forearm', 'hand'].map((b) => joints[`${b}_${side}`]);
+  const parts = [[minus(e, s), s, 0], [minus(w, e), e, 1]];
+  const zones = { upper: [0.3, 0.75], elbow: [0.85, 1.15], forearm: [1.25, 1.75] };
+  const sums = Object.fromEntries(Object.keys(zones).map((z) => [z, [0, 0]]));
+  const ofArm = new RegExp(`^(upperarm|elbow|forearm|twist|cuff)_${side}$`);
+  for (const i of new Set(skin.index)) {
+    if (!ofArm.test(skin.bone(i))) continue;
+    const p = [points[3 * i], points[3 * i + 1], points[3 * i + 2]];
+    let near = Infinity, at = 0;
+    for (const [way, from, start] of parts) {
+      const t = Math.max(0, Math.min(1, dot(minus(p, from), way) / dot(way, way)));
+      const off = len(minus(p, from.map((x, k) => x + way[k] * t)));
+      if (off < near) [near, at] = [off, start + t];
+    }
+    for (const [zone, [lo, hi]] of Object.entries(zones)) if (at >= lo && at <= hi) { sums[zone][0] += near; sums[zone][1]++; }
+  }
+  return Object.fromEntries(Object.entries(sums).map(([zone, [sum, n]]) => [zone, n ? sum / n : 0]));
+}
+
+/**
+ * The arms of somebody who holds a wheel, the worse of the two sides: `bend` of the elbow, degrees; `sideways`, how far the upper arm points away from the body
+ * instead of forwards and down, degrees; `forearm`, how thick the sleeve is there against the upper arm; `elbowKept`, how thick the bent elbow is against the
+ * same sleeve hanging straight, the side that differs more.
+ */
+export function armsAtWheel(skin) {
+  const sides = ['L', 'R'].map((side) => {
+    const [s, e, w] = ['upperarm', 'forearm', 'hand'].map((b) => skin.joints[`${b}_${side}`]);
+    const upper = unit(minus(e, s)), fore = unit(minus(w, e));
+    const now = sleeveGirth(skin, side), rest = sleeveGirth(skin, side, skin.rest, skin.restJoints);
+    return {
+      bend: (Math.acos(Math.max(-1, Math.min(1, dot(upper, fore)))) * 180) / Math.PI,
+      sideways: (Math.asin(upper[0] * (side === 'L' ? 1 : -1)) * 180) / Math.PI,
+      forearm: now.forearm / now.upper,
+      elbowKept: now.elbow / (rest.elbow * skin.scale),
+    };
+  });
+  const worst = (key) => Math.max(...sides.map((x) => x[key]));
+  const kept = sides.map((x) => x.elbowKept).sort((a, b) => Math.abs(Math.log(b)) - Math.abs(Math.log(a)))[0];
+  return { bend: worst('bend'), sideways: worst('sideways'), forearm: worst('forearm'), elbowKept: kept };
+}

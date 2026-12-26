@@ -4,7 +4,7 @@
 // tools/assets/manifest.json; tests/figureCheck.test.mjs runs it on the committed models, so CI needs no Blender.
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { armBuild, buriedHands, jointAngles, looks, pulledSkin } from './measure.mjs';
+import { armBuild, armsAtWheel, buriedHands, jointAngles, looks, pulledSkin } from './measure.mjs';
 import { eachPose, FIGURES, withoutCanvas } from './poses.mjs';
 
 const both = (name, make) => ({ [`${name}_L`]: make('L'), [`${name}_R`]: make('R') });
@@ -36,6 +36,14 @@ export const LIMITS = { insideCm2: 40, crumpledCm2: 150, pulledM: 0.1, buriedM: 
  * the figures nobody has complained of have 0.79 to 0.94 and 0.46 to 0.52.
  */
 export const ARMS = { forearm: [0.65, 0.96], wristAt: [0.455, 0.53], sides: 0.03 };
+/**
+ * The arms of a driver at the wheel, straight on and at full lock (measure.mjs, armsAtWheel): degrees, and shares of thickness. Set on 26 Dec 2026, when Gilles
+ * found Archie's elbows "all broken" in a figure that passed every other rule: his bent 82 to 87 degrees and stood out 40 to 45, Miss Upperlip's 65 to 69 and
+ * 35 to 37. In the drivers Gilles has accepted (himself, Amanda, Arthur) the elbows bend 40 to 53 and stand out 21 to 32. Mostly a matter of where the figure
+ * sits (`sitsForward`, `pressBack`), then of `elbowPole`; a sleeve too thick below the elbow is `sleeveSlim`.
+ */
+export const AT_WHEEL = { bend: 64, sideways: 34, forearm: 0.92, elbowKept: [0.85, 1.15] };
+const WHEEL_POSES = ['at the wheel', 'wheel hard left', 'wheel hard right'];
 const MAN_M = 1.7;
 
 /** Largest side of the resting figure over a man's height, at most 1. */
@@ -58,6 +66,16 @@ export function armProblems({ forearm, wristAt, sides }, limits = ARMS) {
   if (!within(forearm, limits.forearm)) problems.push(`the forearm is ${round(forearm, 2)} of the upper arm (${limits.forearm.join(' to ')})`);
   if (!within(wristAt, limits.wristAt)) problems.push(`a hanging wrist is at ${round(wristAt, 3)} of the height (${limits.wristAt.join(' to ')})`);
   if (sides > limits.sides) problems.push(`one arm is ${round(sides * 100, 1)} % longer than the other (at most ${limits.sides * 100})`);
+  return problems;
+}
+
+/** What is wrong with the arms of somebody at the wheel. */
+export function wheelArmProblems({ bend, sideways, forearm, elbowKept }, limits = AT_WHEEL) {
+  const problems = [];
+  if (bend > limits.bend) problems.push(`an elbow is bent ${round(bend)} degrees at the wheel (at most ${limits.bend}): sits too near it`);
+  if (sideways > limits.sideways) problems.push(`an elbow stands out ${round(sideways)} degrees sideways (at most ${limits.sideways})`);
+  if (forearm > limits.forearm) problems.push(`the sleeve is ${round(forearm, 2)} as thick on the forearm as on the upper arm (at most ${limits.forearm})`);
+  if (elbowKept < limits.elbowKept[0] || elbowKept > limits.elbowKept[1]) problems.push(`the bent elbow is ${round(elbowKept, 2)} as thick as the straight one (${limits.elbowKept.join(' to ')})`);
   return problems;
 }
 
@@ -96,6 +114,11 @@ export async function checkFigure(id, onSkin = () => {}) {
       const arms = armBuild(skin);
       Object.assign(measured, { forearmShare: round(arms.forearm, 2), wristAt: round(arms.wristAt, 3), armsDiffer: round(arms.sides, 3) });
       found.push(...armProblems(arms));
+    }
+    if (kind === 'person' && WHEEL_POSES.includes(name)) {
+      const arms = armsAtWheel(skin);
+      Object.assign(measured, { elbowBends: round(arms.bend), elbowSideways: round(arms.sideways), forearmThick: round(arms.forearm, 2), elbowKept: round(arms.elbowKept, 2) });
+      found.push(...wheelArmProblems(arms));
     }
     poses[name] = { ...measured, problems: found };
     await onSkin(name, skin);

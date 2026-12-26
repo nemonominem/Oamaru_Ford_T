@@ -131,6 +131,8 @@ const headShadowOnly = new THREE.MeshBasicMaterial({ colorWrite: false, depthWri
 // the seat back (front face near z -0.45) that the coat's back clears it. The rig root stays where the primitive driver's root is, because the viewport moves
 // root.position.y with the suspension.
 const HIP_IN_CHASSIS = new THREE.Vector3(0.012, 0.79, -0.312);
+/** Left and right knee, outwards for each part up. */
+const KNEES: [number, number] = [0.25, 0.05];
 // Right body side panel (modelTGeometry.ts rightSide: inner face x -0.46, top y 0.99). The right elbow may come out
 // over it but its sleeve (this radius; a generated dust coat's is wider) must stay above the top edge or inside the inner face.
 const SIDE_INNER_X = -0.46;
@@ -274,6 +276,13 @@ interface FigureNotes {
   sitsHigher?: number;
   /** How far the elbow joint keeps from the door, metres: the arm's own radius there, sleeve included. */
   elbowRoom?: number;
+  /** Which way the elbows point (outward, up, forward) instead of GRIP_TUNING.pole: a stout driver sits nearer the wheel, his arms bend more, and
+   * the more they bend the more this shows. */
+  elbowPole?: [number, number, number];
+  /** How far the left and the right knee lean outwards for each part they point up (KNEES); one who sits further back has them under the wheel. */
+  knees?: [number, number];
+  /** Thicker soles than the pedals are set for, metres. */
+  soles?: number;
   eyesFromHead?: [number, number, number];
 }
 
@@ -546,7 +555,7 @@ export function attachSkinnedDriver(
     const r = dirToFigure(rW, new THREE.Vector3());
     const n = dirToFigure(nW, new THREE.Vector3());
     // Hand frame from the rim (GRIP_TUNING.handRoll), then the wrist from the hand, then the arm from the wrist.
-    const [pout, py, pz] = GRIP_TUNING.pole;
+    const [pout, py, pz] = own.elbowPole ?? GRIP_TUNING.pole;
     const pole = new THREE.Vector3(x * pout, py, pz).normalize();
     const fromTop = Math.abs(theta);
     const { ownHand } = GRIP_TUNING;
@@ -615,10 +624,10 @@ export function attachSkinnedDriver(
     const pedalFig = toFigure(_v1, new THREE.Vector3());
     // Ankle above and behind the pedal pad; sole on the pad, toe raised ~25 degrees.
     const toe = new THREE.Vector3(0, Math.sin(0.44), Math.cos(0.44));
-    const ankle = pedalFig.clone().addScaledVector(toe, -0.06).add(_v3.set(0, 0.086, 0));
+    const ankle = pedalFig.clone().addScaledVector(toe, -0.06).add(_v3.set(0, 0.086 + (own.soles ?? 0), 0));
     const x = side === 'L' ? 1 : -1;
     // Knees up and forward; the right knee stays inside the body side, the left may open a little.
-    solveTwoBone(c, ankle, new THREE.Vector3(x > 0 ? 0.25 : -0.05, 1, 0.25), kneeHinge0, null);
+    solveTwoBone(c, ankle, new THREE.Vector3(x * (own.knees ?? KNEES)[side === 'L' ? 0 : 1], 1, 0.25), kneeHinge0, null);
     frameDelta(toeRest[side], new THREE.Vector3(1, 0, 0), toe, new THREE.Vector3(1, 0, 0), _q2);
     setFigQuat(c.end, _q2.multiply(c.qEnd).clone());
   };

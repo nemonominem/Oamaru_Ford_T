@@ -459,6 +459,8 @@ def build(spec: dict):
         if marks:
             sh, el = organic_arms.place_joints(obj, Vector(J[f"shoulder_{s}"]), marks[s], sleeve_from=sleeve_from)
             el = organic_arms.lengthen(obj, sh, el, marks[s], h, o["driver"]["armLength"] * h, sleeve_radius, sleeve_from)
+            if o["driver"].get("sleeveSlim"):
+                organic_arms.slim(obj, sh, el, marks[s], h, o["driver"]["sleeveSlim"], sleeve_radius, sleeve_from)
             A[f"shoulder_{s}"], wr = tuple(sh), marks[s]["wrist"]
         else:
             wr, el = _measure_arm(obj, J, s, h)
@@ -538,10 +540,11 @@ def build(spec: dict):
     m = obj.modifiers.new("Armature", "ARMATURE")
     m.object = arm
 
-    if o.get("driver", {}).get("pressBack"):
-        _press_back(obj, h, o["driver"]["pressBack"])
+    back = o.get("driver", {}).get("pressBack")
+    if back:
+        _press_back(obj, h, back)
     if seated:
-        {"coat": organic_coat, "skirt": organic_skirt, "trousers": organic_trousers}[seated].dress(obj, J, h, **o.get("seatedFit", {}))
+        {"coat": organic_coat, "skirt": organic_skirt, "trousers": organic_trousers}[seated].dress(obj, J, h, **o.get("seatedFit", {}), **({"back": back["to"]} if back and seated == "coat" else {}))
     finish(obj, spec)
     glass, holding = o.get("glassHand"), None
     if marks:
@@ -552,7 +555,7 @@ def build(spec: dict):
         # Read by src/sim/driverRig.ts: this head has its true size, and its eyes are part of the picture.
         head = Vector(J["head"])
         arm["headScale"] = 1.0
-        for note in ("sitsForward", "sitsHigher", "elbowRoom"):  # where a shorter driver sits, how near the door the elbow comes; metres
+        for note in ("sitsForward", "sitsHigher", "elbowRoom", "elbowPole", "knees", "soles"):  # where a shorter driver sits, how near the door the elbow comes (metres), which way it points; knees and soles likewise
             if d.get(note):
                 arm[note] = d[note]
         arm["eyesFromHead"] = [0.0, d["eyes"][0] * h - head.y, d["eyes"][1] * h - head.z]
