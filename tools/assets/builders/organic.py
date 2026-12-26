@@ -510,6 +510,9 @@ def build(spec: dict):
     for bone in arm.data.bones:
         bone.use_deform = not (organic_arms.is_own_bone(bone.name) or piper.own_bone(bone.name))
 
+    if arms.get("finerElbow"):
+        for s in ("L", "R"):
+            organic_arms.finer_elbow(obj, Vector(A[f"shoulder_{s}"]), Vector(A[f"elbow_{s}"]), arms["finerElbow"])
     bone_heat(obj, arm, h, spec["id"])
     _rigid_head_weights(obj, J, h)
     if cloth:
@@ -564,7 +567,7 @@ def build(spec: dict):
         hands = {s: {k: lowered[s] @ fists[s][k] for k in "dn"} for s in ("L", "R")}
         piper.add_clips(arm, sy, piper.dress(obj, arm, J, h, o, hands, cloth), o["piper"])
         return [arm, obj]
-    glass, holding = o.get("glassHand"), None
+    glass, pipe, holding = o.get("glassHand"), o.get("pipeHand"), {}
     if marks:
         d = o["driver"]
         hands = {s: organic_arms.turned(marks[s], Vector(A[f"shoulder_{s}"]), lowered[s]) for s in ("L", "R")}
@@ -581,11 +584,14 @@ def build(spec: dict):
 
         if glass:
             glass = {**glass, "hangs": (hands["R"]["d"], hands["R"]["n"])}
-            holding = {name: turn for name, turn in grip.items() if name.endswith("_R")}
+            holding.update({name: turn for name, turn in grip.items() if name.endswith("_R")})
+        if pipe:
+            pipe = {**pipe, "hangs": (hands["L"]["d"], hands["L"]["n"])}
+            holding.update({name: turn for name, turn in grip.items() if name.endswith("_L")})
 
     add_clips(arm, sy, stride=o.get("stride", 1.0), passenger=bool(o.get("passenger", False)),
               gestures=tuple(o.get("gestures", ())), lap=o.get("lapArms"), wait=o.get("waitHands"), hat=o.get("hatHand"), arms_out=o.get("armsOut", 0.0), stride_m=o.get("strideM"),
-              glass=glass, holding=holding)
+              glass=glass, holding=holding, pipe=pipe)
     if o.get("shadeByArea"):
         _shade_by_area(obj)
     return [arm, obj]

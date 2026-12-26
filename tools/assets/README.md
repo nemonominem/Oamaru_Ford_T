@@ -112,7 +112,8 @@ input like a photo: it fixes the shape and colours, never the skeleton, clips or
   Z0:Z1:K` more triangles to a level all round (a white collar's edge in a dark coat).
 - A stout man's sleeve joins his coat low down, near the elbow: `driver.sleeveFrom` (metres from the shoulder) says from where on it hangs
   free, and above it the share of the arm fades evenly along the inner side. A short coat worn closed: `seatedFit.hem`, the height of its hem.
-  `glassHand` places the hand of the clip `sitSpyglass`; that hand stays closed in every clip (Captain Pike, C-173).
+  `glassHand` places the hand of the clip `sitSpyglass`; that hand stays closed in every clip (Captain Pike, C-173). `pipeHand` does the same for the left hand and a tobacco pipe: in the lap (`rest`), before the chest while he stands (`stand`), at the lips (`mouth`, clip `sitPipe`, C-195).
+  `piper.finerElbow` or `driver.finerElbow` (metres): the longest edge left round the elbows, for an arm that stays bent (C-195). It makes them round without cutting the figure anew from its source.
 - `--fists K:S:A` instead of `--hands` for hands the generator made closed: no finger joints, only where the wrist is and which way the fist points
   (`hands.json`). In the spec, `piper.armLength` and `piper.sleeveFrom` mean what they do for a driver.
 - A chart of the picture that folds over itself paints two places with one colour (red patches in a green check). `merge_slivers()` looks for such charts and

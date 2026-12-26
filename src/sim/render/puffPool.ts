@@ -21,6 +21,8 @@ export interface PuffLook {
   scatter: number;
   /** How much faster it is torn apart per m/s of wind. */
   windWear: number;
+  /** Puffs too small to blind anybody may be seen from nearer: the share of NEAR_FADE_M that holds for them (1 where it is not given). */
+  near?: number;
 }
 
 export const PUFF_LOOKS = {
@@ -30,6 +32,8 @@ export const PUFF_LOOKS = {
   grit: { lifeSec: 0.7, from: 0.16, to: 0.45, alpha: 0.6, rise: 2.4, settle: -3.2, drag: 3, windShare: 0, scatter: 0.9, windWear: 0 },
   spray: { lifeSec: 0.9, from: 0.3, to: 1.5, alpha: 0.6, rise: 1.3, settle: -0.9, drag: 2.4, windShare: 0.25, scatter: 0.45, windWear: 0.03 },
   snow: { lifeSec: 1.6, from: 0.3, to: 1.7, alpha: 0.32, rise: 0.9, settle: -0.3, drag: 1.8, windShare: 0.4, scatter: 0.45, windWear: 0.03 },
+  /** Off the bowl of a tobacco pipe: a thread that a breath of wind takes away. */
+  pipe: { lifeSec: 2.4, from: 0.025, to: 0.26, alpha: 0.42, rise: 0.2, settle: 0.13, drag: 1.6, windShare: 0.14, scatter: 0.02, windWear: 0.06, near: 0.25 },
   smoke: { lifeSec: 10, from: 1, to: 6, alpha: 0.85, rise: 1.6, settle: 0.5, drag: 0.7, windShare: 0.6, scatter: 0.16, windWear: 0.15 },
 } as const satisfies Record<string, PuffLook>;
 export type PuffLookId = keyof typeof PUFF_LOOKS;
@@ -86,6 +90,8 @@ export interface PuffPool {
   readonly place: Float32Array;
   readonly tint: Float32Array;
   readonly spin: Float32Array;
+  /** Share of NEAR_FADE_M, by puff. */
+  readonly near: Float32Array;
   alive: () => number;
   /** `share` caps how many live puffs one owner may hold; false when there is no room (nothing is cut short). */
   add: (puff: Puff, owner?: number, share?: number) => boolean;
@@ -132,6 +138,7 @@ export function createPuffPool(size: number, seed = 0x1914): PuffPool {
   const place = new Float32Array(size * 4);
   const tint = new Float32Array(size * 4);
   const spin = new Float32Array(size);
+  const near = new Float32Array(size);
   const vel = new Float32Array(size * 3);
   const age = new Float32Array(size);
   const ground = new Float32Array(size);
@@ -150,7 +157,7 @@ export function createPuffPool(size: number, seed = 0x1914): PuffPool {
     place.copyWithin(to * 4, from * 4, from * 4 + 4);
     tint.copyWithin(to * 4, from * 4, from * 4 + 4);
     vel.copyWithin(to * 3, from * 3, from * 3 + 3);
-    for (const a of [spin, age, ground, strength, spinRate, owner]) a[to] = a[from];
+    for (const a of [spin, near, age, ground, strength, spinRate, owner]) a[to] = a[from];
     look[to] = look[from];
   };
 
@@ -187,7 +194,7 @@ export function createPuffPool(size: number, seed = 0x1914): PuffPool {
     const dy = place[i * 4 + 1] - view.eye.y;
     const dz = place[i * 4 + 2] - view.eye.z;
     const far = dx * view.f.x + dz * view.f.z;
-    if (far <= NEAR_FADE_M[0]) return;
+    if (far <= NEAR_FADE_M[0] * near[i]) return;
     const d = Math.hypot(dx, dy, dz);
     const aside = Math.atan2(dx * view.f.z - dz * view.f.x, far);
     const down = -Math.asin(dy / d);
@@ -208,6 +215,7 @@ export function createPuffPool(size: number, seed = 0x1914): PuffPool {
     place,
     tint,
     spin,
+    near,
     alive: () => count,
     add: (p, by = 0, share = size) => {
       const mine = held.get(by) ?? 0;
@@ -223,6 +231,7 @@ export function createPuffPool(size: number, seed = 0x1914): PuffPool {
       ground[i] = p.y;
       age[i] = 0;
       strength[i] = p.strength;
+      near[i] = l.near ?? 1;
       spin[i] = rng.next() * Math.PI * 2;
       spinRate[i] = (rng.next() - 0.5) * 0.5;
       owner[i] = by;
@@ -251,7 +260,7 @@ export function createPuffPool(size: number, seed = 0x1914): PuffPool {
       for (let i = 0; i < count; i++) {
         const alpha = tint[i * 4 + 3];
         eachLine(i, view, 0, (line, off, radius, far) => {
-          depth[line] -= Math.log(1 - Math.min(0.98, alpha * puffProfile(off / radius) * smooth(NEAR_FADE_M[0], NEAR_FADE_M[1], far) * counts(far)));
+          depth[line] -= Math.log(1 - Math.min(0.98, alpha * puffProfile(off / radius) * smooth(NEAR_FADE_M[0] * near[i], NEAR_FADE_M[1] * near[i], far) * counts(far)));
         });
       }
       let crowded = false;

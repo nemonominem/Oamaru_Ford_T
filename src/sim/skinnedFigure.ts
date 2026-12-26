@@ -51,7 +51,7 @@ export interface PivotRig {
  * organic_quadruped.py (graze, lie, and sitUp for dogs; its walk is driven by distance, see walk()). 'gallop' and 'chew' are made in code (quadrupedGallop.ts,
  * quadrupedChew.ts); 'run', 'flap' and 'probe' are a bird's (organic_bird.py), 'run' and 'down' the piper's (piper.py).
  */
-export type FigureClip = 'idle' | 'walk' | 'sit' | 'sitLap' | 'sitHoldHat' | 'sitCheer' | 'sitPoint' | 'sitSpyglass' | 'wave' | 'waitFolded' | 'waitSway' | 'graze' | 'lie' | 'sitUp' | 'gallop' | 'chew' | 'run' | 'flap' | 'probe' | 'down';
+export type FigureClip = 'idle' | 'walk' | 'sit' | 'sitLap' | 'sitHoldHat' | 'sitCheer' | 'sitPoint' | 'sitSpyglass' | 'sitPipe' | 'wave' | 'waitFolded' | 'waitSway' | 'graze' | 'lie' | 'sitUp' | 'gallop' | 'chew' | 'run' | 'flap' | 'probe' | 'down';
 
 /** Which primitive pivots drive bones on top of the clip. */
 export type LayeredPivot = 'head' | 'armL' | 'armR' | 'tail';

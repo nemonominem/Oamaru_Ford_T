@@ -32,8 +32,14 @@
     "strideM": 1.2,
     "passenger": true,
     "gestures": [
-      "sitSpyglass"
+      "sitSpyglass",
+      "sitPipe"
     ],
+    "pipeHand": {
+      "rest": { "wrist": [0.17, 1.03, 0.24], "elbow_towards": [0.5, -0.4, -1], "fingers": [-0.35, 0.6, 1], "palm": [-1, 0, -0.35] },
+      "stand": { "wrist": [0.13, 1.17, 0.235], "elbow_towards": [0.6, -1, -0.5], "fingers": [-0.6, 0.6, 0.7], "palm": [-0.9, 0, -0.6] },
+      "mouth": { "wrist": [0.058, 1.380, 0.180], "elbow_towards": [0.6, -1, 0.1], "fingers": [-0.7, 0.7, 0.2], "palm": [-0.2, 0.1, -1] }
+    },
     "glassHand": {
       "wrist": [
         -0.055,

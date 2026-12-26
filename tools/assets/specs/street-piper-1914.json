@@ -33,6 +33,7 @@
     "piper": {
       "armLength": 0.32,
       "sleeveFrom": 0.28,
+      "finerElbow": 0.055,
       "mouth": 0.884,
       "brooch": [
         0.115,
@@ -121,7 +122,7 @@
     "groundAtOrigin": true
   },
   "budget": {
-    "maxTriangles": 8000,
+    "maxTriangles": 8400,
     "maxBytes": 800000,
     "lod": "near shape; src/sim/piperFigure.ts works out the farther ones on the same vertices"
   },
