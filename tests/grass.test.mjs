@@ -10,6 +10,9 @@ const linear = (hex) => [16, 8, 0].map((bit) => srgbToLinear((hex >> bit) & 255)
 const light = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 /** What the ground shader makes of a vertex colour: picture times colour. */
 const seen = (tint, canvas) => linear(GROUND_CANVASES[canvas].mean).map((m, i) => m * tint[i]);
+const FLAT = { slope: 0, long: 0 };
+const STEEP = { slope: 0.3, long: 0 };
+const FENCE = { slope: 0, long: 1 };
 const PLACES = [];
 for (let x = -250; x <= 100; x += 7) for (let z = -250; z <= 300; z += 11) PLACES.push([x, z]);
 
@@ -49,21 +52,34 @@ test('C-174: grass gives back as much light as real grass, on the town ground, i
     assert.ok(l >= lowest && l <= 0.36, `${name} gives back ${(l * 100).toFixed(0)}% of the light`);
   }
   for (const [x, z] of PLACES) {
-    const grass = light(seen(townGrass(x, z), 'grass'));
-    assert.ok(grass > 0.11 && grass < 0.25, `the grass at ${x}, ${z} gives back ${(grass * 100).toFixed(0)}%`);
+    for (const site of [FLAT, STEEP, FENCE]) {
+      const grass = light(seen(townGrass(x, z, site), 'grass'));
+      assert.ok(grass > 0.11 && grass < 0.32, `the grass at ${x}, ${z} gives back ${(grass * 100).toFixed(0)}%`);
+    }
     for (const kind of ['pasture', 'stubble', 'rough']) {
-      const field = light(seen(fieldGrass(kind, x, z, 1), 'grass'));
+      const field = light(seen(fieldGrass(kind, x, z, FLAT, 1), 'grass'));
       assert.ok(field > 0.11 && field < 0.36, `${kind} at ${x}, ${z} gives back ${(field * 100).toFixed(0)}%`);
     }
   }
 });
 
 test('C-174: grass varies from place to place, wears to the verge colour and starts the far paddocks without a step', () => {
-  const all = PLACES.map(([x, z]) => light(townGrass(x, z)));
+  const all = PLACES.map(([x, z]) => light(townGrass(x, z, FLAT)));
   assert.ok(Math.max(...all) / Math.min(...all) > 1.3, 'one even green');
   const verge = linear(GRASS_PALETTE.verge.color);
-  seen(townGrass(5, 5, 1), 'worn').forEach((c, k) => assert.ok(Math.abs(c - verge[k]) < 1e-9));
-  for (const kind of ['pasture', 'stubble', 'rough']) assert.deepEqual(fieldGrass(kind, -255, 40, 0), townGrass(-255, 40));
+  seen(townGrass(5, 5, FLAT, 1), 'worn').forEach((c, k) => assert.ok(Math.abs(c - verge[k]) < 1e-9));
+  for (const kind of ['pasture', 'stubble', 'rough']) assert.deepEqual(fieldGrass(kind, -255, 40, FLAT, 0), townGrass(-255, 40, FLAT));
+});
+
+test('C-174: green on the flats, straw on the slopes and along the fences', () => {
+  // Red over green: under 1 is green, over 1 is straw.
+  const straw = (site) => PLACES.reduce((n, [x, z]) => {
+    const [r, g] = seen(townGrass(x, z, site), 'grass');
+    return n + r / g / PLACES.length;
+  }, 0);
+  assert.ok(straw(FLAT) < 0.95, `flats ${straw(FLAT).toFixed(2)}`);
+  assert.ok(straw(STEEP) > straw(FLAT) + 0.12, `slopes ${straw(STEEP).toFixed(2)}`);
+  assert.ok(straw(FENCE) > straw(FLAT) + 0.12, `fences ${straw(FENCE).toFixed(2)}`);
 });
 
 test('C-174: no file sets a grass colour of its own', () => {

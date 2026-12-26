@@ -2,7 +2,7 @@
 
 > Generated from HISTORY.md and APPLICATIONS.md by `python3 tools/build_history_sources.py`. Never edit by hand.
 
-103 findings. Look one up by its H id in HISTORY.md for the facts and the sources, or in HISTORY_SOURCES.json for the links. The last column names what the game does with a finding (APPLICATIONS.md); a dash means that nothing is recorded there yet. Only a verified finding may be shown as fact.
+105 findings. Look one up by its H id in HISTORY.md for the facts and the sources, or in HISTORY_SOURCES.json for the links. The last column names what the game does with a finding (APPLICATIONS.md); a dash means that nothing is recorded there yet. Only a verified finding may be shown as fact.
 
 ## Kept for later
 
@@ -20,6 +20,8 @@ Ideas that rest on a finding and are not built.
 | A-049 | H-105, H-106, H-010 | A driver under a prohibition order: his guilty explanations, Constable Finch's interest in him, talk of the train and of Kurow, where a hotel still sold drink. He is invented: never name Greer or Collett in the game. No sale and no drinking place on screen in Oamaru |
 | A-050 | H-107 | Miss Upperlip, a strict Presbyterian with the white ribbon bow over the heart. The badge may be shown; a meeting or a hall of the Oamaru union in 1914 is not sourced, so do not name one. Also for the temperance hall of C-106 |
 | A-051 | H-108 | A ridden horse in the Race: a farmer up on Barnaby, with bridle, saddle and, under it, a black cloth with a white number. Without a rider he wears nothing: the blank cloth is gone |
+| A-054 | H-112 | Small ponds in the far paddocks, in hollows and on flat ridge tops: full in winter and spring, shrunk to a rim of mud or dry in late summer; stock and ducks at them. Present them as countryside, never as a documented 1914 fact |
+| A-055 | H-113 | The rain-makers of 1907, still a joke in 1914: a farmer or Arthur recalling the bombs that brought no rain, when it is dry, and the rain that came once they had given up |
 
 ## 1. Town plan and streets
 
@@ -104,6 +106,8 @@ Ideas that rest on a finding and are not built.
 | Countryside | H-058 | Whitestone quarries and North Otago exports | verified (secondary) | - |
 | Countryside | H-065 | Stock sale days in North Otago, 1914 | verified | - |
 | Countryside | H-066 | Harvest timing, 1914 season | verified | - |
+| Countryside | H-112 | Natural ponds on the downs around Oamaru, and how green the pasture was | unverified for 1914 (local comments of 2020, no period or scientific source found); the irrigation is verified as modern | A-054 Available |
+| Countryside | H-113 | Rain-making with explosives at Oamaru, August 1907 | verified | A-055 Available |
 | Industry | H-067 | Pukeuri freezing works, 1914 | verified | - |
 
 ## 7. Materials, colour and weathering

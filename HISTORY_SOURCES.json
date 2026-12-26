@@ -1,12 +1,12 @@
 {
   "about": "Generated from HISTORY.md by tools/build_history_sources.py. Do not edit by hand: edit HISTORY.md and rerun. One record per finding, sources split and linked, for the source log and the future freeze-and-point history cards (HISTORY_CARDS.json).",
-  "count": 103,
+  "count": 105,
   "summary": {
     "by_status": {
       "partly": 4,
       "refuted": 4,
-      "unverified": 5,
-      "verified": 89,
+      "unverified": 6,
+      "verified": 90,
       "verified;": 1
     },
     "sources_needing_a_link": [
@@ -109,7 +109,8 @@
       "H-091: Marlborough Express, 19 Mar 1908 (ME19080319)",
       "H-091: Poverty Bay Herald, 10 Dec 1909 (PBH19091210)",
       "H-091: Waitaki District Council, schedule of notable trees. Read 25 Dec 2026",
-      "H-104: Waitaki District Council, Oamaru Central Area design guidelines (district plan)"
+      "H-104: Waitaki District Council, Oamaru Central Area design guidelines (district plan)",
+      "H-112: Facebook page Oamaru TODAY, post and comments of 15 Apr 2020 (screenshot supplied by Gilles; the picture is not kept here)"
     ]
   },
   "findings": [
@@ -3796,6 +3797,64 @@
           "type": "newspaper",
           "links": [
             "https://paperspast.natlib.govt.nz/newspapers/EG19151106.2.7"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-112",
+      "domain": "6. Industry and edges",
+      "topic": "Countryside",
+      "claim": "Natural ponds on the downs around Oamaru, and how green the pasture was",
+      "status": "unverified for 1914 (local comments of 2020, no period or scientific source found); the irrigation is verified as modern",
+      "status_class": "unverified",
+      "detail": "A public post of 15 Apr 2020 with an aerial photograph notes many small ponds across the countryside and guesses that irrigation raised the water table. Local commenters answer that they form naturally: in the lie of the land, on limestone shelves and heavy soils that hold water, on ridge tops as well as in hollows; more and fuller after wet winters; also on dry land without irrigation, such as between Weston and Oamaru. The large irrigation scheme of the North Otago downlands is recent; before it these were drought-prone small mixed farms. So the bright green flats of present-day photographs are no evidence for 1914",
+      "sources": [
+        {
+          "label": "Facebook page Oamaru TODAY, post and comments of 15 Apr 2020 (screenshot supplied by Gilles; the picture is not kept here)",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        },
+        {
+          "label": "Otago Daily Times on the North Otago Irrigation scheme (https://www.odt.co.nz/node/3207799). Read 26 Dec 2026",
+          "type": "newspaper",
+          "links": [
+            "https://www.odt.co.nz/node/3207799"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-113",
+      "domain": "6. Industry and edges",
+      "topic": "Countryside",
+      "claim": "Rain-making with explosives at Oamaru, August 1907",
+      "status": "verified",
+      "status_class": "verified",
+      "detail": "In a dry winter a local rain-making committee tried to bring down rain with explosives. On 16 August two 30 lb bombs and one of 60 lb were let off as a test, without result or any movement of the barometer. The following week dynamite, guncotton and powder bombs, prepared by four men of the Submarine Corps, were exploded on high ground some miles off, and then at three points at once. The clouds took no notice, less rain fell there than elsewhere in the district, and the committee gave up; steady rain then came from the east over most of the South Island",
+      "sources": [
+        {
+          "label": "Manawatu Herald, 17 Aug 1907, p. 2 (MH19070817.2.13)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/MH19070817.2.13"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Gisborne Times, 24 Aug 1907, p. 2 (GIST19070824.2.25), Press Association from Oamaru. Read as summaries of the text, 26 Dec 2026",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/GIST19070824.2.25"
           ],
           "findings": [],
           "needs_link": false

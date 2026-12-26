@@ -358,7 +358,7 @@ test('C-157: the far paddocks start in the town ground\'s own colour, and snow r
   let far = 0;
   for (let i = 0; i < pos.count; i++) {
     const d = C.distanceFromDetailedGround(pos.getX(i), pos.getZ(i));
-    const grass = townGrass(pos.getX(i), pos.getZ(i));
+    const grass = townGrass(pos.getX(i), pos.getZ(i), C.grassSite(pos.getX(i), pos.getZ(i)));
     const off = Math.max(Math.abs(col.getX(i) - grass[0]), Math.abs(col.getY(i) - grass[1]), Math.abs(col.getZ(i) - grass[2]));
     if (d < 1e-6) {
       seam++;

@@ -260,11 +260,12 @@ export function surfaceAlbedo(token: SurfaceToken): number {
 // Every grass of the game reads its colour here: town ground, verges, far paddocks, garden lawns, tussock clumps.
 // Albedo rule: grass gives back 10 to 20% of the light, dry grass and stubble up to 35%. Never below the lawn's clover.
 
-export type GrassPaint = 'pasture' | 'dry' | 'verge' | 'rough' | 'stubble' | 'tussock' | 'lawnShort' | 'lawnLong' | 'lawnDry' | 'lawnClover' | 'lawnEarth' | 'lawnBlade';
+export type GrassPaint = 'pasture' | 'dry' | 'seedHeads' | 'verge' | 'rough' | 'stubble' | 'tussock' | 'lawnShort' | 'lawnLong' | 'lawnDry' | 'lawnClover' | 'lawnEarth' | 'lawnBlade';
 
 export const GRASS_PALETTE: Record<GrassPaint, { color: number; sources: TokenSource[]; note: string }> = {
-  pasture: { color: 0x696838, sources: ['design'], note: 'Grazed grass of the town, the green and the level paddocks: olive, never a lush green.' },
-  dry: { color: 0x8f7d4a, sources: ['design'], note: 'Its dry patches: the pale summer grass of MOOD.md 2.0b.' },
+  pasture: { color: 0x5f6d38, sources: ['design'], note: 'Grazed grass on flats and in hollows: green, never a lush irrigated green (H-112).' },
+  dry: { color: 0x968a5c, sources: ['design'], note: 'Slopes and dry patches: the pale summer grass of MOOD.md 2.0b.' },
+  seedHeads: { color: 0xa09058, sources: ['design'], note: 'Long grass in seed along the fences: pale straw.' },
   verge: { color: 0x85775a, sources: ['design'], note: 'Trodden grass and earth beside a road and on a cart track.' },
   rough: { color: 0x8a7a46, sources: ['design'], note: 'Tussock and rough grazing on the slopes.' },
   stubble: { color: 0xad9358, sources: ['H-066', 'design'], note: 'Cut crop: harvest in February and March.' },

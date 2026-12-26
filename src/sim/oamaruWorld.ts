@@ -5,7 +5,7 @@ import { RAIL_FLANGE_DEPTH, SHUNTER_CONSIST, findRailRig, poseRailRig, type Rail
 import { buildBoundaryFence } from './boundaryFence';
 import { SHOP_GOODS, isGoodsGroup } from './streetGoods';
 import { createGoodsBuilder } from './render/streetGoodsMesh';
-import { GROUND_MESH, GROUND_MESH_STEP_M, buildCountryside, gateTrackWear, isCountrysideBuilt } from './countryside';
+import { GROUND_MESH, GROUND_MESH_STEP_M, buildCountryside, countryGroundHeight, gateTrackWear, grassSite, isCountrysideBuilt } from './countryside';
 import { tagKind } from '../qa/renderBreakdown';
 import {
   FLOUR_MILL,
@@ -190,13 +190,20 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const cSand = new THREE.Color(0x9b8d72);
   const tmpColor = new THREE.Color();
 
+  // Every corner's height first: the grass colour reads the slope from them, so nothing is worked out twice.
+  const ground = Array.from({ length: posAttr.count }, (_, i) => getTerrainHeightAndSurface(posAttr.getX(i) + centerX, posAttr.getZ(i) + centerZ, true, true));
+  const cornerHeight = (x: number, z: number): number => {
+    const [i, k] = [(x - GROUND_MESH.minX) / GROUND_MESH_STEP_M, (z - GROUND_MESH.minZ) / GROUND_MESH_STEP_M];
+    return i > 0 && k > 0 && i < segX && k < segZ ? ground[k * (segX + 1) + i].height : countryGroundHeight(x, z);
+  };
+
   for (let i = 0; i < posAttr.count; i++) {
     const vx = posAttr.getX(i) + centerX;
     const vz = posAttr.getZ(i) + centerZ;
     posAttr.setX(i, vx);
     posAttr.setZ(i, vz);
 
-    const { height, surface } = getTerrainHeightAndSurface(vx, vz, true, true);
+    const { height, surface } = ground[i];
     const finalY = vx > 107 ? -1.8 : height;
     posAttr.setY(i, finalY);
 
@@ -208,7 +215,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     else if (surface === 'gravel') tmpColor.copy(cGravel);
     else if (surface === 'mud') tmpColor.copy(cMud);
     else if (vx > 102) tmpColor.copy(cSand);
-    else tmpColor.setRGB(...townGrass(vx, vz, worn[i]));
+    else tmpColor.setRGB(...townGrass(vx, vz, grassSite(vx, vz, cornerHeight), worn[i]));
 
     colors[i * 3] = tmpColor.r;
     colors[i * 3 + 1] = tmpColor.g;

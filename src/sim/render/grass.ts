@@ -4,7 +4,8 @@ import { GRASS_PALETTE, GROUND_CANVASES, type GrassPaint, srgbToLinear } from '.
 // C-174: the one source of the grass colour. Plain numbers, no three.js and no DOM.
 //
 //   GRASS_PALETTE (palette.ts)   what each grass looks like by daylight, as a finished colour
-//        ├─ townGrass()          the detailed ground: pasture with drier patches, trodden to `verge` where it is worn
+//        ├─ townGrass()          the detailed ground: green in the hollows, dry on the slopes, long and in seed along the fences,
+//        │                       trodden to `verge` where it is worn
 //        ├─ fieldGrass()         the far paddocks: pasture, stubble, rough; they start as townGrass() at the seam
 //        ├─ hillGardens.ts       the lawns (no picture under them, so they take the colour as it is)
 //        └─ oamaruWorld.ts       the tussock clumps
@@ -39,20 +40,37 @@ export function groundTint(seen: Rgb, canvas: keyof typeof GROUND_CANVASES): Rgb
   return [seen[0] / m[0], seen[1] / m[1], seen[2] / m[2]];
 }
 
-/** How dry the grass is at a place, 0 to 1: broad patches with smaller ones in them, larger than the 2 m mesh can blur. */
-const dryness = (x: number, z: number): number => step(0.3, 0.8, 0.6 * patches(x, z, 34, 11) + 0.4 * patches(x, z, 9, 12));
+/** What the lie of the land does to the grass at a place: `grassSite()` in countryside.ts reads it from the ground and the fences. */
+export interface GrassSite {
+  /** Rise over run. Slopes shed the rain and dry out first; flats and hollows keep it. */
+  slope: number;
+  /** 0 to 1: the foot of a fence, where neither stock nor scythe reaches and the grass stands long and goes to seed. */
+  long: number;
+}
+
+/** From this slope on the grass is drying, and from the second it is as dry as patches of it get. */
+const DRYING_SLOPE = [0.03, 0.14] as const;
+
+/** How dry the grass is, 0 (green) to 1 (straw): its slope, and broad patches with smaller ones in them. */
+function dryness(x: number, z: number, site: GrassSite): number {
+  const patch = 0.6 * patches(x, z, 34, 11) + 0.4 * patches(x, z, 9, 12);
+  return step(0.35, 1.05, patch + 0.45 * step(...DRYING_SLOPE, site.slope));
+}
 
 /** Vertex colour (linear) of the detailed ground's grass. `worn` is the share of the bare-earth picture there, as in the shader. */
-export function townGrass(x: number, z: number, worn = 0): Rgb {
-  const grass = groundTint(mix(paint('pasture'), paint('dry'), 0.7 * dryness(x, z)), 'grass');
+export function townGrass(x: number, z: number, site: GrassSite, worn = 0): Rgb {
+  const grazed = mix(paint('pasture'), paint('dry'), dryness(x, z, site));
+  // Seed heads stand in uneven tussocks along a fence, not in a ribbon.
+  const seen = mix(grazed, paint('seedHeads'), site.long * step(0.1, 0.5, patches(x, z, 5, 13)));
+  const grass = groundTint(seen, 'grass');
   return worn > 0 ? mix(grass, groundTint(paint('verge'), 'worn'), Math.min(1, worn)) : grass;
 }
 
 /** Vertex colour of a paddock beyond the town. `own` is 0 at the detailed ground's edge (the town's grass) and 1 in the open. */
-export function fieldGrass(kind: Exclude<FieldKind, 'road'>, x: number, z: number, own: number): Rgb {
-  if (kind === 'pasture' || own <= 0) return townGrass(x, z);
-  const field = mix(paint(kind), paint('dry'), 0.35 * dryness(x, z));
-  return mix(townGrass(x, z), groundTint(field, 'grass'), Math.min(1, own));
+export function fieldGrass(kind: Exclude<FieldKind, 'road'>, x: number, z: number, site: GrassSite, own: number): Rgb {
+  if (kind === 'pasture' || own <= 0) return townGrass(x, z, site);
+  const field = mix(paint(kind), paint('dry'), 0.35 * dryness(x, z, site));
+  return mix(townGrass(x, z, site), groundTint(field, 'grass'), Math.min(1, own));
 }
 
 /** The grain of the grass picture: near-white, because its colour comes from the palette. One pixel is about 3 cm of ground. */

@@ -11,7 +11,7 @@ import {
 import { COUNTRY_HOUSES, PAINT, PaintKey, houseClusters, houseFootprint, houseTriangles } from './countryHouses';
 import { COUNTRY_ROADS, CountryRoad, RoadKind, gateHalfWidth, pointOnRoad } from './countryRoads';
 import { DRAW_RULES } from './render/drawBudget';
-import { fieldGrass } from './render/grass';
+import { fieldGrass, type GrassSite } from './render/grass';
 import { WORLD_EDGE, getTerrainHeightAndSurface } from './terrain';
 
 // C-157 (Gilles, 24 Dec 2026: "The city is rather small and boxed in right now"): what lies beyond the boundary
@@ -393,6 +393,33 @@ export function countryFenceRuns(): FenceRun[] {
   return runs;
 }
 
+/** Long grass reaches this far either side of a fence; at half of it the seed heads are thickest. */
+const LONG_GRASS_M = 3.2;
+/** The slope is taken over twice this; two steps of the detailed ground's mesh, so its corners' heights can be reused. */
+const SLOPE_STEP_M = 2 * GROUND_MESH_STEP_M;
+let cachedFenceLines: { ax: number; az: number; bx: number; bz: number }[] | null = null;
+
+/** The lie of the land for the grass (render/grass.ts), the same on both sides of the detailed ground's edge. `height`: a quicker way to the same heights. */
+export function grassSite(x: number, z: number, height: (x: number, z: number) => number = countryGroundHeight): GrassSite {
+  const h = (dx: number, dz: number) => height(x + dx, z + dz);
+  const slope = Math.hypot(h(SLOPE_STEP_M, 0) - h(-SLOPE_STEP_M, 0), h(0, SLOPE_STEP_M) - h(0, -SLOPE_STEP_M)) / (2 * SLOPE_STEP_M);
+  // The far ground's cells are far wider than a strip of long grass.
+  if (!onDetailedGround(x, z)) return { slope, long: 0 };
+  cachedFenceLines ??= [
+    ...countryFenceRuns(),
+    { ax: FENCE_W, az: FENCE_N, bx: FENCE_EAST_END_X, bz: FENCE_N },
+    { ax: FENCE_W, az: FENCE_S, bx: FENCE_EAST_END_X, bz: FENCE_S },
+    { ax: FENCE_W, az: FENCE_N, bx: FENCE_W, bz: FENCE_S },
+  ];
+  let nearest = Infinity;
+  for (const { ax, az, bx, bz } of cachedFenceLines) {
+    const [ux, uz] = [bx - ax, bz - az];
+    const t = clamp(((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz), 0, 1);
+    nearest = Math.min(nearest, Math.hypot(x - ax - t * ux, z - az - t * uz));
+  }
+  return { slope, long: smooth((2 * (LONG_GRASS_M - nearest)) / LONG_GRASS_M) };
+}
+
 export interface CountryPost {
   x: number;
   z: number;
@@ -598,7 +625,7 @@ function buildFarGround(track: Track, snow: SnowPaint, groundMaterial?: THREE.Ma
       for (const p of cell.tris) {
         positions.push(p[0], p[1], p[2]);
         if (field) {
-          colours.push(...fieldGrass(field, p[0], p[2], smooth(distanceFromDetailedGround(p[0], p[2]) / FIELD_BLEND_M)));
+          colours.push(...fieldGrass(field, p[0], p[2], grassSite(p[0], p[2]), smooth(distanceFromDetailedGround(p[0], p[2]) / FIELD_BLEND_M)));
           // The detailed ground's own mapping, carried on past its edge.
           uvs.push((p[0] - G.minX) / (G.maxX - G.minX), 1 - (p[2] - G.minZ) / (G.maxZ - G.minZ));
         }
