@@ -34,7 +34,7 @@ machine.castShadow = machine.receiveShadow = true;
 scene.add(machine);
 if (q.has('rider')) {
   const rider = putRiderOn(scene as unknown as THREE.Group, 'triumph', TRIUMPH_CONTROLS, createStreetPeople((x) => x));
-  for (let i = 0; i < 100; i++) rider.ride({ dt: 1 / 60, elapsed: i / 60, movedM: 0, speedMps: 0 }, 5);
+  for (let i = 0; i < 100; i++) rider.ride({ dt: 1 / 60, elapsed: i / 60, movedM: 0, speedMps: 0, parked: true }, 5);
 }
 const camera = new THREE.PerspectiveCamera(Number(q.get('fov') ?? 26), W / H, 0.05, 60);
 camera.position.set(...point('eye', [-5, 0.75, 0]));

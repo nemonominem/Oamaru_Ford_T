@@ -339,7 +339,7 @@ export function createRapierWorld(): RapierContactWorld {
     const s = o.box ?? null;
     const half = s ? (s.front + s.rear) / 2 : o.radius;
     const width = s ? s.halfWidth : o.radius;
-    const mass = o.actorType === 'barrel' ? CRASH.massKg.cask : half > 2 ? CRASH.massKg.dray : CRASH.massKg.car;
+    const mass = o.massKg ?? (o.actorType === 'barrel' ? CRASH.massKg.cask : half > 2 ? CRASH.massKg.dray : CRASH.massKg.car);
     const body = world.createRigidBody(
       movable ? planBody(mass, (mass * (half ** 2 + width ** 2)) / 3) : lib.RigidBodyDesc.kinematicVelocityBased()
     );

@@ -5,6 +5,7 @@
 // Node and the game's own code; Python with Pillow unpacks the driver's picture. The file is like those of ../streetBodies/build.mjs, with one
 // mesh "body" and one "head-<name>" for each head.
 import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import { buildAll, readSource } from '../streetBodies/build.mjs';
 import { headOf, seatedBody } from './makeSeated.ts';
 import { takeFigure } from './takeFigure.mjs';
@@ -20,4 +21,6 @@ export async function seatedFrom({ source, seatedBody: plan }) {
   return [['body', body], ...heads];
 }
 
-await buildAll('seated_body', 'tools/assets/seatedBodies/build.mjs', seatedFrom);
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await buildAll('seated_body', 'tools/assets/seatedBodies/build.mjs', seatedFrom);
+}

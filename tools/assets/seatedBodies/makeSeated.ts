@@ -41,8 +41,9 @@ export interface HeadPlan {
   scale: number;
   /** Where the body's head joint lies in the street figure, shares of its height: up and ahead. */
   joint: readonly [number, number];
-  /** Neck and throat are kept down to here, a share of its height. */
+  /** Chin and throat are kept down to `neck`, behind the joint only to `nape`, where the collar begins; shares of its height. */
   neck: number;
+  nape: number;
   triangles: number;
 }
 
@@ -453,7 +454,7 @@ export function headOf(source: Raw, street: Plan, plan: HeadPlan, rest: Float32A
   stand(raw, street.height);
   const parts = partsOf(raw, measure(raw, street.height), street);
   const h = street.height;
-  const kept = Array.from(parts, (p, i) => ON_HEAD.includes(BODY_PARTS[p]) && raw.positions[i * 3 + 1] > plan.neck * h && Math.abs(raw.positions[i * 3]) < 0.1 * h);
+  const kept = Array.from(parts, (p, i) => ON_HEAD.includes(BODY_PARTS[p]) && raw.positions[i * 3 + 1] > (raw.positions[i * 3 + 2] < plan.joint[1] * h ? plan.nape : plan.neck) * h && Math.abs(raw.positions[i * 3]) < 0.1 * h);
   const joint = at(rest, BONE.head);
   for (let i = 0; i < parts.length; i++) {
     const [x, y, z] = at(raw.positions, i);

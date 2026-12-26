@@ -12,6 +12,9 @@ import { DRAW_RULES, setFarShapes } from '../render/drawBudget';
 import { simplifyMesh } from '../render/meshSimplify';
 import { simplifyShadows, throwSimpleShadow } from '../render/shadowShape';
 import { box, rounded, tube, V } from './skins';
+import { TRIUMPH } from './triumphTable';
+
+export { TRIUMPH };
 
 /** Colours. The photograph is black and white: it gives pale and dark only. */
 const PAINT = {
@@ -32,20 +35,6 @@ const PAINT = {
   brass: 0x86703c,
 } as const;
 type Paint = keyof typeof PAINT;
-
-export const TRIUMPH = {
-  /** 26 in tyres; the hubs' distance measured at 1.32 m. */
-  wheel: { radius: 0.33, tyre: 0.029, rim: 0.288, spokes: 18 },
-  wheelbase: 1.32,
-  /** The rear wheel is off the road by this much on its stand. */
-  raised: 0.03,
-  seat: { y: 0.8, z: 0.24 },
-  /** Height measured on the catalogue's side view. */
-  grip: { x: 0.31, y: 0.937, z: 0.6 },
-  tank: { from: 0.375, to: 1.0, top: 0.705, low: 0.6, taper: 0.03, half: 0.062 },
-  /** Machine and rider, kg: the maker's figure for the machine was about 85 with its fittings (a guess to 10), the man 75. */
-  massKg: 165,
-} as const;
 
 type P = readonly [y: number, z: number];
 const at = (x: number, [y, z]: P) => V(x, y, z);

@@ -37,8 +37,8 @@
     "shirt": 0.3,
     "throat": 0.112,
     "heads": {
-      "gentleman": { "from": "street-gentleman-1914", "scale": 0.95, "joint": [0.9068, 0.0193], "neck": 0.864, "triangles": 1820 },
-      "worker": { "from": "street-worker-1914", "scale": 0.95, "joint": [0.9068, 0.0193], "neck": 0.864, "triangles": 1820 }
+      "gentleman": { "from": "street-gentleman-1914", "scale": 0.95, "joint": [0.9068, 0.0193], "neck": 0.85, "nape": 0.864, "triangles": 1820 },
+      "worker": { "from": "street-worker-1914", "scale": 0.95, "joint": [0.9068, 0.0193], "neck": 0.85, "nape": 0.864, "triangles": 1820 }
     }
   }
 }

@@ -181,7 +181,7 @@ export interface VehicleState {
 
 export type RacePhase = 'idle' | 'countdown' | 'racing' | 'finished';
 
-export type RaceEntrantCategory = 'player' | 'car' | 'van' | 'bicycle' | 'animal';
+export type RaceEntrantCategory = 'player' | 'car' | 'motorcycle' | 'van' | 'bicycle' | 'animal';
 
 export interface RaceStandingEntry {
   id: string;

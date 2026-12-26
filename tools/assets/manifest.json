@@ -1854,9 +1854,9 @@
       "id": "seated-man-1914",
       "spec": "tools/assets/specs/seated-man-1914.json",
       "output": "public/models/seated-man-1914.glb",
-      "triangles": 8801,
-      "bytes": 97744,
-      "sha256": "9a51574ac7c71b771053b46a9c0361e46c6f71286d5502a42ee7f3eb4a38989c",
+      "triangles": 8760,
+      "bytes": 97348,
+      "sha256": "2b13be7b2f05d602be18c23a21cb9d5476dbeca8ad551b1438af77c8a6fd4b48",
       "boundsMin": [
         -0.2736,
         -0.007,
@@ -1872,8 +1872,8 @@
       ],
       "nodes": {
         "body": 5068,
-        "head-gentleman": 1878,
-        "head-worker": 1855
+        "head-gentleman": 1792,
+        "head-worker": 1900
       },
       "builtWith": "tools/assets/seatedBodies/build.mjs",
       "bones": 16,
