@@ -2,7 +2,7 @@
 
 > Generated from HISTORY.md and APPLICATIONS.md by `python3 tools/build_history_sources.py`. Never edit by hand.
 
-103 findings. Look one up by its H id in HISTORY.md for the facts and the sources, or in HISTORY_SOURCES.json for the links. The last column names what the game does with a finding (APPLICATIONS.md); a dash means that nothing is recorded there yet. Only a verified finding may be shown as fact.
+105 findings. Look one up by its H id in HISTORY.md for the facts and the sources, or in HISTORY_SOURCES.json for the links. The last column names what the game does with a finding (APPLICATIONS.md); a dash means that nothing is recorded there yet. Only a verified finding may be shown as fact.
 
 ## Kept for later
 
@@ -19,6 +19,8 @@ Ideas that rest on a finding and are not built.
 | A-049 | H-105, H-106, H-010 | A driver under a prohibition order: his guilty explanations, Constable Finch's interest in him, talk of the train and of Kurow, where a hotel still sold drink. He is invented: never name Greer or Collett in the game. No sale and no drinking place on screen in Oamaru |
 | A-050 | H-107 | Miss Upperlip, a strict Presbyterian with the white ribbon bow over the heart. The badge may be shown; a meeting or a hall of the Oamaru union in 1914 is not sourced, so do not name one. Also for the temperance hall of C-106 |
 | A-051 | H-108 | A ridden horse in the Race: a farmer up on Barnaby, with bridle, saddle and, under it, a black cloth with a white number. Without a rider he wears nothing: the blank cloth is gone |
+| A-059 | H-123, H-124 | A Triumph motor cycle on its stand at the kerb by the Post Office, its rider astride with folded arms, soft felt hat, collar and tie. Rider and owner are unknown: never give the photographed man a name. Its colours come from other Triumphs (silver-grey tank, green panels), not from the photograph |
+| A-060 | H-124 | Dress for other motorists: round flat cap and heavy dark coat for a hired driver, soft felt hat and collar for a motor cyclist, a wide dark hat for a woman passenger. Goggles are not the rule in town |
 
 ## 1. Town plan and streets
 
@@ -155,10 +157,12 @@ Ideas that rest on a finding and are not built.
 | Motor buses | H-092 | A small motor bus ran a town service in Oamaru about 1914 | partly verified (the vehicle, the town, the stops and the fares: photograph); unverified (the year: the record's description says "about 1914", its date field "post 1915"; the make) | A-039 Adapt |
 | Motor buses | H-094 | By late 1916 Oamaru had a large closed motor bus with a woman as conductor | verified (after the game's year) | A-041 Available |
 | Motor buses | H-096 | Motor lorries, char-a-bancs and buses carried passengers in New Zealand in 1913-1915 | verified (the places named); unverified (a passenger lorry or char-a-banc in Oamaru) | A-043 Available |
+| Motor cycles | H-123 | The motor cycle in the photograph of Searle's bus is a 3½ h.p. Triumph of about 1909 to 1914, not a Douglas of about 1915 | inferred, strong (the make: seven features match dated Triumph pictures; no name can be read on it); inferred (the years); refuted (Douglas); unverified (its owner, its colours, whether it was new) | A-059 Available |
 | Motor trade | H-093 | Walter E. Searle, motor importer of Oamaru, was the New Zealand agent for Commer lorries in 1914 and let cars for hire | verified (the agency in Nov 1914; hire cars in Feb 1912; the garage at the corner of Thames and Ribble Streets about 1916); unverified (that he was at that corner in 1914) | A-040 Available |
 | Motor trade | H-095 | F. R. Dennison of Oamaru built a motor bus there in 1906 | verified (1906 and 1915); unverified (what he built or repaired in 1914) | A-042 Available |
 | Motor trade | H-102 | What men working in garages wore, 1912 to about 1916 | partly verified (a garage man in dark bib-and-brace overalls in a New Zealand photograph of about 1915-1916; overalls worn by a garage man in England in 1912); inferred (the same dress in Oamaru in 1914); unverified (the colour of the cloth, as the photograph is black and white; any Oamaru garage man) | A-047 Adopt |
 | Street life | H-087 | How carters dressed, sat and held the reins about 1914 | partly verified (a float's high front carried the reins and its low back let the man step off; how reins are held; what working men wore); inferred (each trade's own dress, from general working dress); unverified (any Oamaru carter: no photograph with a legible driver was seen) | A-037 Adapt, A-047 Adopt |
+| Street life | H-124 | What a bus driver, his passengers and a motor cyclist wore in Oamaru about 1914 | verified for the four people photographed; unverified for the year (H-092) and for colours (the photograph is black and white) | A-059 Available, A-060 Available |
 
 ## 10. Motor competition and law
 

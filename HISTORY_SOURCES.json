@@ -1,12 +1,13 @@
 {
   "about": "Generated from HISTORY.md by tools/build_history_sources.py. Do not edit by hand: edit HISTORY.md and rerun. One record per finding, sources split and linked, for the source log and the future freeze-and-point history cards (HISTORY_CARDS.json).",
-  "count": 103,
+  "count": 105,
   "summary": {
     "by_status": {
+      "inferred,": 1,
       "partly": 4,
       "refuted": 4,
       "unverified": 5,
-      "verified": 89,
+      "verified": 90,
       "verified;": 1
     },
     "sources_needing_a_link": [
@@ -109,7 +110,8 @@
       "H-091: Marlborough Express, 19 Mar 1908 (ME19080319)",
       "H-091: Poverty Bay Herald, 10 Dec 1909 (PBH19091210)",
       "H-091: Waitaki District Council, schedule of notable trees. Read 25 Dec 2026",
-      "H-104: Waitaki District Council, Oamaru Central Area design guidelines (district plan)"
+      "H-104: Waitaki District Council, Oamaru Central Area design guidelines (district plan)",
+      "H-123: seen 26 Dec 2026"
     ]
   },
   "findings": [
@@ -3039,7 +3041,7 @@
       "claim": "A small motor bus ran a town service in Oamaru about 1914",
       "status": "partly verified (the vehicle, the town, the stops and the fares: photograph); unverified (the year: the record's description says \"about 1914\", its date field \"post 1915\"; the make)",
       "status_class": "partly",
-      "detail": "Glass negative by John Martin of \"Mr Searle's Bus\". A long touring car with a bus back: open sides with rolled canvas curtains, canvas top on posts with an iron rail for parcels, two-piece windscreen braced by rods, right-hand drive, bulb horn at the driver's hand, big drum head lamps, side lamps at the dash, wooden-spoked wheels, a door for the driver, a footboard along the side. Boards above the side: SOUTH HILL 3D., POST OFFICE, THAMES ST SECTION (its fare hard to read, probably 3d.), NORTH ROAD 6D. The driver and the passenger beside him wear flat round caps; a woman sits in the back. The number of seats cannot be counted. The catalogue takes it for an Overland of about 1912 and the motor cycle beside it for a Douglas of about 1915",
+      "detail": "Glass negative by John Martin of \"Mr Searle's Bus\". A long touring car with a bus back: open sides with rolled canvas curtains, canvas top on posts with an iron rail for parcels, two-piece windscreen braced by rods, right-hand drive, bulb horn at the driver's hand, big drum head lamps, side lamps at the dash, wooden-spoked wheels, a door for the driver, a footboard along the side. Boards above the side: SOUTH HILL 3D., POST OFFICE, THAMES ST SECTION (its fare hard to read, probably 3d.), NORTH ROAD 6D. The driver and the passenger beside him wear flat round caps; a woman sits in the back (clothes: H-124). The number of seats cannot be counted. The catalogue takes it for an Overland of about 1912 and the motor cycle beside it for a Douglas of about 1915; the motor cycle is a Triumph of about 1909 to 1914 (H-123), so it is no reason to date the picture after 1914",
       "sources": [
         {
           "label": "Culture Waitaki, Waitaki Archive id 105714 (acc. 5714P), https://collection.culturewaitaki.org.nz/objects/105714, photograph seen 25 Dec 2026, no known copyright restrictions",
@@ -3796,6 +3798,109 @@
           "type": "newspaper",
           "links": [
             "https://paperspast.natlib.govt.nz/newspapers/EG19151106.2.7"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-123",
+      "domain": "9. Vehicles and the Ford T",
+      "topic": "Motor cycles",
+      "claim": "The motor cycle in the photograph of Searle's bus is a 3½ h.p. Triumph of about 1909 to 1914, not a Douglas of about 1915",
+      "status": "inferred, strong (the make: seven features match dated Triumph pictures; no name can be read on it); inferred (the years); refuted (Douglas); unverified (its owner, its colours, whether it was new)",
+      "status_class": "inferred,",
+      "detail": "Read off an enlargement. One upright cylinder with both valves side by side on the right and the exhaust pipe curving forward and down; a pale tank with a dark panel on each side of a badge in the middle, a rod or pump through its front end; the fork's one spring lying level in front of the steering head, which Triumph alone used; a bright case for the magneto chain running forward from the crankcase, with a name panel; pannier bags at the carrier; stand down at the rear wheel; no lamp, horn or number plate to be seen. A Douglas has two cylinders lying fore and aft. The 1915 Triumph was redesigned (gear box under the seat tube, kick starter, long black exhaust pipe low down, small name plate on the chain case), and none of that shows, though the rider's leg hides part of it. Not settled: which year from 1909 to 1914. The 1914 model had 550 cc and a top tube bent down under the saddle, which his coat hides; the 1912 and later models a larger open fork spring, which the picture is too small to show. The drive is on the far side; every Triumph of those years drove the rear wheel by belt. Triumphs were on sale in New Zealand in 1914 (Mataura: agents for Douglas and Triumph, May 1914); no Oamaru agent found",
+      "sources": [
+        {
+          "label": "Culture Waitaki, id 105714, https://collection.culturewaitaki.org.nz/objects/105714",
+          "type": "archive photo or record",
+          "links": [
+            "https://collection.culturewaitaki.org.nz/objects/105714"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Triumph catalogue and The Motor Cycle, pictures of 1908 to 1915, on Sheldon's EMU, https://cybermotorcycle.com/marques/triumph/triumph-1911.htm",
+          "type": "other",
+          "links": [
+            "https://cybermotorcycle.com/marques/triumph/triumph-1911.htm"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "https://cybermotorcycle.com/marques/triumph/triumph-1912.htm",
+          "type": "other",
+          "links": [
+            "https://cybermotorcycle.com/marques/triumph/triumph-1912.htm"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "https://cybermotorcycle.com/marques/triumph/triumph-1915.htm",
+          "type": "other",
+          "links": [
+            "https://cybermotorcycle.com/marques/triumph/triumph-1915.htm"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "1914 Triumph Type C, Classic Motorcycle Mecca, Invercargill, https://www.motorcyclemecca.nz/collection/british-bikes/triumph-motorcycles/1914-triumph-type-c-roadster/",
+          "type": "other",
+          "links": [
+            "https://www.motorcyclemecca.nz/collection/british-bikes/triumph-motorcycles/1914-triumph-type-c-roadster/"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "https://en.wikipedia.org/wiki/Douglas_(motorcycles)",
+          "type": "encyclopedia (secondary)",
+          "links": [
+            "https://en.wikipedia.org/wiki/Douglas_(motorcycles"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Mataura Ensign, 5 May 1914 (ME19140505.2.63.1), read as machine-scanned text through DigitalNZ, not from the page image",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/ME19140505.2.63.1"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "seen 26 Dec 2026",
+          "type": "other",
+          "links": [],
+          "findings": [],
+          "needs_link": true
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-124",
+      "domain": "9. Vehicles and the Ford T",
+      "topic": "Street life",
+      "claim": "What a bus driver, his passengers and a motor cyclist wore in Oamaru about 1914",
+      "status": "verified for the four people photographed; unverified for the year (H-092) and for colours (the photograph is black and white)",
+      "status_class": "verified",
+      "detail": "Motor cyclist: pale soft felt hat with a dented crown and a curled brim, white collar with a dark tie, dark jacket and trousers, dark shoes or boots, moustache; no goggles, cap, gloves or gaiters. Driver: dark round cap, wide and flat, over the edge of its band, like a beret, no peak to be seen (it may be lost in shadow); dark heavy coat with large buttons, closed to the neck; no goggles, gloves, badge or uniform. Passenger beside him: a cap of the same shape, dark coat. Woman in the back: wide dark hat with the brim or its trimming standing up at one side, dark double-breasted coat with two rows of large buttons, white at the neck. Everybody has a hat on",
+      "sources": [
+        {
+          "label": "Culture Waitaki, id 105714, https://collection.culturewaitaki.org.nz/objects/105714, enlarged 26 Dec 2026",
+          "type": "archive photo or record",
+          "links": [
+            "https://collection.culturewaitaki.org.nz/objects/105714"
           ],
           "findings": [],
           "needs_link": false
