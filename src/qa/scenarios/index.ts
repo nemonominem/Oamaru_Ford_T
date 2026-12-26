@@ -69,7 +69,7 @@ export const QA_SCENARIOS: readonly QaScenarioDefinition[] = [
     id: 'race-grid-go',
     title: 'Race Start Grid (1 s before GO)',
     purpose:
-      'Stages all 11 race entrants on the Harbour Street Start Grid with 1.0 s remaining on the 3-2-1 countdown to test launch spacing and grid shove immunity.',
+      'Stages all race entrants on the Harbour Street Start Grid with 1.0 s remaining on the 3-2-1 countdown to test launch spacing and grid shove immunity.',
     reachableInPlay: true,
     issueIds: ['C-039', 'C-044'],
     state: {
@@ -1146,7 +1146,7 @@ export const QA_SCENARIOS: readonly QaScenarioDefinition[] = [
         id: 'cockpit-hands-on-rim',
         title: 'Both hands stay closed on the rim from full left to full right',
         purpose:
-          'Hold A, then D, for a few seconds each while rolling: both hands stay on the rim at their grip points and turn with the wheel; no hand floats, sinks into the rim or crosses the other arm. window.__oamaruModels reports driver-farmer-1914 loaded.',
+          'Hold A, then D, for a few seconds each while rolling: both hands stay on the rim at their grip points and turn with the wheel; no hand floats, sinks into the rim or crosses the other arm. window.__oamaruModels reports driver-gilles-1914 loaded.',
         reachableInPlay: true,
         issueIds: ['U-035'],
       },

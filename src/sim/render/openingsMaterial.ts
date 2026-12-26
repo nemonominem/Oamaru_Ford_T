@@ -39,7 +39,7 @@ export function openingLine(o: Opening, red: boolean): number[] {
   const t = TRIMS[k.trim];
   const mid = (o.y0 + o.y1) / 2;
   return [
-    o.w / 2, (o.y1 - o.y0) / 2, k.revealM + t.proudM, k.round ? 1 : 0,
+    o.w / 2, (o.y1 - o.y0) / 2, k.revealM + t.proudM, o.rise,
     o.box.u0 - o.u, o.box.u1 - o.u, o.box.y0 - mid, o.box.y1 - mid,
     ROOM_KINDS.indexOf(o.room), JOINERY[k.joinery], o.open, o.origin - o.u,
     CURTAIN[o.curtain], o.drop, o.lamp < LIT_SHARE ? 1 : 0, o.shaded ? 1 : 0,
@@ -117,12 +117,13 @@ vec4 opPicture(float layer, vec2 m, vec2 size, float far) {
   float lod = log2(max(opPix * far * ${PICTURE_PX}.0 / size.x, 1.0)) - 0.35;
   return textureLod(uPictures, vec3(m / size, layer), max(lod, 0.0));
 }
-/** How far q lies inside an opening of half size h; arch > 0.5: with a round head. */
+/** Middle (height) and radius of the arch that rises 'arch' over an opening of half size h. */
+vec2 opArch(vec2 h, float arch) { float r = (h.x * h.x + arch * arch) / (2.0 * arch); return vec2(h.y - r, r); }
+/** How far q lies inside an opening of half size h; arch > 0: under an arch of that rise. */
 float opInside(vec2 q, vec2 h, float arch) {
   float side = h.x - abs(q.x);
   float top = h.y - q.y;
-  float spring = h.y - h.x;
-  if (arch > 0.5 && q.y > spring) { side = h.x - length(vec2(q.x, q.y - spring)); top = side; }
+  if (arch > 0.01 && q.y > h.y - arch) { vec2 c = opArch(h, arch); side = c.y - length(vec2(q.x, q.y - c.x)); top = side; }
   return min(min(side, top), q.y + h.y);
 }
 float opBar(float x, float at, float halfWide, float aa) { return 1.0 - smoothstep(halfWide - aa, halfWide + aa, abs(x - at)); }
@@ -264,7 +265,10 @@ float opRough = 0.85;
   vec2 outer = h + vec2(o4.x);
   // The surround stands on the sill or the ground, not under it.
   float inside = opInside(p, h, arch);
-  float rim = min(opInside(p, outer, arch), p.y + h.y);
+  // The surround's outer edge turns round the same middle as the arch.
+  vec2 turn = arch > 0.01 ? opArch(h, arch) + vec2(0.0, o4.x) : vec2(0.0);
+  float archOut = arch > 0.01 ? outer.y - turn.x - sqrt(max(turn.y * turn.y - outer.x * outer.x, 0.0)) : 0.0;
+  float rim = min(opInside(p, outer, archOut), p.y + h.y);
   vec3 surround = o4.z > 0.5 ? (o4.w > 0.5 ? uRed : uGreen) : uStone;
   vec3 joinery = surround;
   if (inside < 0.0) {
@@ -274,10 +278,9 @@ float opRough = 0.85;
       diffuseColor.rgb = surround * (1.0 - 0.28 * line);
     } else {
       vec2 q = p + d.xy / d.z * o4.y;
-      if (min(opInside(q, outer, arch), q.y + h.y) < 0.0 || q.y < -h.y) discard;
+      if (min(opInside(q, outer, archOut), q.y + h.y) < 0.0 || q.y < -h.y) discard;
       // Its outer side.
-      float spring = outer.y - outer.x;
-      vec2 out2 = arch > 0.5 && q.y > spring ? normalize(vec2(q.x, q.y - spring)) : (abs(p.x) > outer.x ? vec2(sign(p.x), 0.0) : vec2(0.0, 1.0));
+      vec2 out2 = arch > 0.01 && q.y > outer.y - archOut ? normalize(vec2(q.x, q.y - turn.x)) : (abs(p.x) > outer.x ? vec2(sign(p.x), 0.0) : vec2(0.0, 1.0));
       opNormal = normalize(along * out2.x + vec3(0.0, out2.y, 0.0));
       diffuseColor.rgb = surround * 0.92;
     }
@@ -291,12 +294,12 @@ float opRough = 0.85;
       vec2 n2 = ts < tv ? vec2(-sign(d.x), 0.0) : vec2(0.0, -sign(d.y));
       float deep = min(ts, tv) * d.z;
       vec2 at = p + d.xy * min(ts, tv);
-      if (arch > 0.5 && at.y > h.y - h.x) {
+      if (arch > 0.01 && at.y > h.y - arch) {
         float a = 0.0, b = o0.z;
         for (int i = 0; i < 6; i++) { float m = 0.5 * (a + b); if (opInside(p + d.xy / d.z * m, h, arch) > 0.0) a = m; else b = m; }
         deep = a;
         at = p + d.xy / d.z * a;
-        n2 = -normalize(vec2(at.x, at.y - (h.y - h.x)));
+        n2 = -normalize(vec2(at.x, at.y - opArch(h, arch).x));
       }
       opNormal = normalize(along * n2.x + vec3(0.0, n2.y, 0.0));
       diffuseColor.rgb = surround;

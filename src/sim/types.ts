@@ -170,7 +170,7 @@ export interface VehicleState {
   lastLapSec: number | null;
   bestLapSec: number | null;
   courtesyScore: number; // 0..100
-  racePosition: number; // 1..11 in Race mode, 1..3 in Pre-Race
+  racePosition: number; // 1..RACE_ENTRANTS in Race mode, 1..3 in Pre-Race
   raceTotalEntrants: number;
 
   wheels: [WheelTelemetry, WheelTelemetry, WheelTelemetry, WheelTelemetry];
@@ -181,7 +181,7 @@ export interface VehicleState {
 
 export type RacePhase = 'idle' | 'countdown' | 'racing' | 'finished';
 
-export type RaceEntrantCategory = 'player' | 'car' | 'van' | 'bicycle' | 'animal';
+export type RaceEntrantCategory = 'player' | 'car' | 'motorcycle' | 'van' | 'bicycle' | 'animal';
 
 export interface RaceStandingEntry {
   id: string;

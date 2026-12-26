@@ -124,6 +124,13 @@ const BOARD = HARBOUR_SEA_ROW[HARBOUR_SEA_ROW.length - 1];
 const BOARD_M = BOARD.to - BOARD.from;
 export const NORTH_SCALE = (-WHARF_ROAD_Z - HARBOUR_BLOCK.minZ - BOARD_M) / (BOARD.from - LANE.to);
 
+/** Tyne Street's row north of the wharf road has no Harbour Board: all its fronts, from the Exchange on, share the block alike. */
+const TYNE_NORTH = TYNE_EAST_ROW.filter((b) => b.to > LANE.to);
+function tyneZ(alongM: number): number {
+  const [from, to] = [TYNE_NORTH[0].from, TYNE_NORTH[TYNE_NORTH.length - 1].to];
+  return -WHARF_ROAD_Z - ((alongM - from) / (to - from)) * (-WHARF_ROAD_Z - HARBOUR_BLOCK.minZ);
+}
+
 /** z of a place along the street. */
 export function streetZ(alongM: number): number {
   if (alongM <= LANE.from) return WHARF_ROAD_Z + LANE.from - alongM;
@@ -140,9 +147,10 @@ export interface Rect {
   maxZ: number;
 }
 /** The ground a building stands on. */
-export const footprint = (b: RowBuilding): Rect => ({
-  minX: streetX(b.front), maxX: streetX(Math.min(...b.back)), minZ: streetZ(b.to), maxZ: streetZ(b.from),
-});
+export const footprint = (b: RowBuilding): Rect => {
+  const z = TYNE_NORTH.includes(b) ? tyneZ : streetZ;
+  return { minX: streetX(b.front), maxX: streetX(Math.min(...b.back)), minZ: z(b.to), maxZ: z(b.from) };
+};
 
 /** The street between the rows: road of earth and broken stone from the Tyne Street stores to a kerb and footpath on the sea side (H-128). */
 const FOOTPATH_M = 2.2;

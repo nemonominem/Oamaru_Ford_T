@@ -16,17 +16,17 @@ const { firstFigures } = await import('../src/sim/roster.ts');
 const settle = () => new Promise((r) => setTimeout(r, 5));
 const seen = (o) => o.layers.test(new THREE.PerspectiveCamera().layers);
 
-test('drivers first, two at a time, then the horse; a stand-in shows only when its model cannot be had', async () => {
+test('the first figures one after the other, then the others in their order; a stand-in shows only when its model cannot be had', async () => {
   const people = firstFigures('gilles');
   assert.deepEqual(people, ['driver-gilles-1914', 'driver-arthur-1914', 'passenger-amanda-1914']);
   const group = new THREE.Group();
   const mesh = new THREE.Mesh();
   group.add(mesh);
-  bringForward(people);
+  bringForward(people, ['horse-draught-1914']);
   for (const id of ['dog-bibi', 'horse-draught-1914']) loadModel(id).catch(() => undefined);
   const show = standInFor('dog-bibi', group);
   await settle();
-  assert.deepEqual(asked, people.slice(0, 2));
+  assert.deepEqual(asked, people.slice(0, 1));
   assert.equal(seen(mesh), false);
   assert.equal(group.visible, true, 'visible stays the caller’s');
 

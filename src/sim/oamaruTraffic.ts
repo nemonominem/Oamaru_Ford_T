@@ -35,6 +35,8 @@ import { RIDERS, type RiderId } from './people/riding';
 import { putRiderOn, type MountedRider } from './mountedRider';
 import { HORSEBACK_CONTROLS } from './ridingTack';
 import { buildRivalWheel, CAR_CONTROLS, wheelTurn } from './rivalCar';
+import { balancedLean, LEAN, RIVAL_VEHICLES, rockAfterBlow, type RivalVehicle } from './rivalVehicles';
+import { createTriumphModel, TRIUMPH_RUNNING } from './vehicles/triumph';
 import { BUICK_LENS, createBuickModel, type HoodState } from './vehicles/buick25';
 import { BUICK, type BuickCoat } from './vehicles/buickTable';
 import { BICYCLE, BICYCLE_CONTROLS, createBicycleWorkshop, type BuiltBicycle } from './safetyBicycle';
@@ -54,6 +56,8 @@ import {
   shortestAngleDiff,
   type CircuitDriver,
   type RoadUserAhead,
+  noWayBetween,
+  ROAD_EDGE_LANE,
 } from './circuitDriving';
 import {
   BREWERY,
@@ -83,9 +87,10 @@ import { updatesAt60Hz } from './fixedTicker';
 import { giveWay, keepOutsideCar, sidestep, stepChaserInCrowd, stepWalkerToward } from './pedestrianContact';
 import { carShape, keepFigureOutsideCar, type BoxShape, type CarPose } from './carFootprint';
 import { reachOf, type VehicleId } from './vehicles/vehicleSpecs';
-import { noShove, SHAKEN_ACCEL_MPS2, takeLostSpeed, type Shove } from './contacts/contactWorld';
+import { noShove, SHAKEN_ACCEL_MPS2, SHAKEN_SEC, takeLostSpeed, type Shove } from './contacts/contactWorld';
 import { LOOSE_HORSE_BOX, LOOSE_HORSE_SPOTS } from './looseHorses';
 import type { DrawFollower, TieredSkin } from './render/drawBudget';
+import type { RoadUser } from './render/surfaceTable';
 import { createSoftShade, onShade } from './render/softShade';
 import { createSheepFigures, type SheepFigure, type SheepFigures } from './sheepFigure';
 import { RACE_EWE_LOOK, SHEEP_SPOTS } from './sheepFlock';
@@ -93,7 +98,7 @@ import { createPiperFigure, type PiperAir, type PiperFigure, type PiperState } f
 import { createAnimalFigures, type AnimalFigure, type AnimalReport } from './animalFigures';
 import { showWith } from './assetModels';
 import { createHorseStable, HORSE_MODEL, type HarnessedHorse, type HorseReport } from './harnessedHorse';
-import { createSharedSkeleton } from './sharedSkeleton';
+import { createSharedSkeleton, type SharedSkeleton } from './sharedSkeleton';
 import { BALL_RADIUS_M, createBallGame, createDogWalk, keepApart, type TwoOnFoot, TEMPERS, throwerByCar, throwerOnFoot, type BallGame, type Order, type Player } from './dogPlay';
 import { DOG_MOVES_ABOVE_MPS, DOG_SPOTS, RACE_DOG, ridingLook, strollPace, strollStop, type DogSpot } from './streetDogs';
 import type { DogCall } from './dogCalls';
@@ -101,7 +106,7 @@ import { CAT_SPOTS, RACE_CAT } from './streetCats';
 import { KIWI_WAYS, NIGHT_KIWI, kiwiInLamps } from './nightKiwi';
 import { GOOSE_SPOTS, GOOSE_WAYS, RACE_GOOSE } from './streetGeese';
 import { getStaticPropCollidersNear } from './propColliders';
-import { chooseFallSpot, chooseRecoverySpot, lyingClearOfProps, type FallSpot } from './piperLanding';
+import { chooseFallSpot, chooseRecoverySpot, lyingClearOfProps, PIPER_START, type FallSpot } from './piperLanding';
 import { adoptSkinnedFigure, type SkinnedFigure } from './skinnedFigure';
 import { RaceEntrantCategory, RaceStandingEntry, SurfaceType, TrialMode } from './types';
 
@@ -138,6 +143,10 @@ export interface DynamicObstacle {
    */
   box?: BoxShape;
   yaw?: number;
+  /** Row of ROAD_USERS (render/surfaceTable.ts) for the dust it raises, where it is not that of its kind. */
+  roadUser?: RoadUser;
+  /** Weight in a crash, kg, where it is not that of its kind (contacts/rapierWorld.ts). */
+  massKg?: number;
   /** C-098: how far a crash has pushed this vehicle off its line. Set only while a contact world that shoves is in use. */
   shove?: Shove;
 }
@@ -148,8 +157,7 @@ const SPAWN_CLEAR_M = 7;
 /** C-123: measured plan shapes (metres from the actor's origin), see DynamicObstacle.box. */
 export const ACTOR_BOX_SHAPES = {
   // Horse and cart: `box` of its row in cartKinds.ts.
-  // Rival and parked touring cars: 3.18-3.28 m long, 1.72 m across.
-  motorCar: { halfWidth: 0.88, front: 1.72, rear: 2.0 },
+  motorCar: RIVAL_VEHICLES.buick.box,
   // Loose horse: see looseHorses.ts.
   horse: LOOSE_HORSE_BOX,
 } as const satisfies Record<string, BoxShape>;
@@ -237,6 +245,8 @@ export interface SpatialTrafficAudioHints {
   horseStartleIntensity: number;
   otherCarProximity: number;
   otherCarPan: number;
+  /** The motor cycle of the Race, or null when it is not out (engineVoice.ts). */
+  motorCycle: { distM: number; speedMps: number; pan: number } | null;
   harbourProximity: number;
   harbourPan: number;
   dogBarkIntensity: number;
@@ -383,13 +393,17 @@ interface ReactiveSheep {
 
 interface MovingVintageCar {
   id: string;
+  vehicle: RivalVehicle;
   name: string;
   group: THREE.Group;
   wheels: THREE.Object3D[];
-  steering: ReturnType<typeof buildRivalWheel>;
+  /** The steering wheel, where there is one to turn. */
+  steering: ReturnType<typeof buildRivalWheel> | null;
   driver: MountedRider;
   /** Where his steering wheel is, radians, plus = to the left. */
   wheelTurned: number;
+  /** How far a machine on two wheels leans to the left, radians. */
+  lean: number;
   progress: number;
   totalDist: number;
   speedMps: number;
@@ -683,6 +697,8 @@ export interface OamaruTrafficHandle {
   getFootprintEntries: () => readonly FootprintAuditEntry[];
   /** Once per camera before it renders: poses the sheep it sees and fits their shapes to the distance (sheepFigure.ts). */
   presentSheep: DrawFollower;
+  /** Everybody on the one skeleton: horses, dogs, cats, birds, people in the street (render/figuresAtRest.ts). */
+  figures: SharedSkeleton;
   /** QA: the dogs drawn from models (animalFigures.ts). */
   getDogReport: () => AnimalReport[];
   /** QA: the street cats, then the Race's. */
@@ -892,7 +908,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
    */
   const settleShove = (
     actor: { progress: number; curLaneOffset: number; curSpeedMps: number; totalDist?: number; x: number; z: number; yaw: number },
-    s: Shove
+    s: Shove,
+    halfWidth = 1
   ): void => {
     actor.curSpeedMps = takeLostSpeed(s, actor.yaw, actor.curSpeedMps);
     if (!s.x && !s.z) return;
@@ -902,8 +919,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     // C-065: not into the memorial either; what the lane cannot hold stays an offset.
     actor.curLaneOffset = laneBesideIsland(
       actor.progress,
-      THREE.MathUtils.clamp(actor.curLaneOffset + s.x * frame.nx + s.z * frame.nz, -5.6, 5.6),
-      1
+      THREE.MathUtils.clamp(actor.curLaneOffset + s.x * frame.nx + s.z * frame.nz, -ROAD_EDGE_LANE, ROAD_EDGE_LANE),
+      halfWidth
     );
     if (actor.totalDist !== undefined) actor.totalDist += along;
     const now = sampleCircuitLoop(actor.progress, actor.curLaneOffset);
@@ -1008,14 +1025,36 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     return { away, lookYaw: away < DRIVER_LOOKS_WITHIN_M && car.speedMps > 1 ? bearing(m.yaw, dx, dz) : undefined };
   };
   type PlayerCar = Parameters<typeof glanceAt>[1];
-  /** The motorist turns the wheel as the road he has just covered turned. */
+  /** Not out in this mode (rivalVehicles.ts). */
+  const isAway = (mc: MovingVintageCar) => mc.vehicle.raceOnly && currentTrialMode !== 'race';
+  /** Stands a rival on the road where he is now: a car on four wheels, a motor cycle on two and leaning. */
+  const placeRival = (mc: MovingVintageCar) => {
+    const g = mc.group;
+    g.rotation.order = 'YXZ';
+    if (mc.vehicle.trackHalf > 0) {
+      const { y, rotX, rotZ } = computeCarGrounding(mc.x, mc.z, mc.yaw);
+      g.position.set(mc.x, y, mc.z);
+      g.rotation.set(rotX, mc.yaw, rotZ);
+      return;
+    }
+    const [dx, dz] = [mc.vehicle.axleHalf * Math.sin(mc.yaw), mc.vehicle.axleHalf * Math.cos(mc.yaw)];
+    const front = getRenderedGroundHeight(mc.x + dx, mc.z + dz);
+    const rear = getRenderedGroundHeight(mc.x - dx, mc.z - dz);
+    g.position.set(mc.x, (front + rear) / 2, mc.z);
+    g.rotation.set(-Math.atan2(front - rear, 2 * mc.vehicle.axleHalf), mc.yaw, -mc.lean - mc.driver.tilt());
+  };
+  /** The motorist turns the wheel, or leans over, as the road he has just covered turned. */
   const steerOn = (mc: MovingVintageCar, yawChange: number, s: Shove | undefined, dt: number, elapsed: number, car: PlayerCar) => {
     const movedM = mc.curSpeedMps * dt;
     const turn = Math.atan2(Math.sin(yawChange), Math.cos(yawChange));
     if (movedM > 1e-4) mc.wheelTurned = THREE.MathUtils.damp(mc.wheelTurned, wheelTurn(turn / movedM), 7, dt);
-    mc.steering.turn(mc.wheelTurned);
+    mc.steering?.turn(mc.wheelTurned);
+    const shakenSec = s?.shakenSec ?? 0;
     const { away, lookYaw } = glanceAt(mc, car);
-    mc.driver.ride({ dt, elapsed, movedM, speedMps: mc.curSpeedMps, alarmed: (s?.shakenSec ?? 0) > 0, wheel: mc.wheelTurned, lookYaw }, away);
+    mc.driver.ride({ dt, elapsed, movedM, speedMps: mc.curSpeedMps, alarmed: shakenSec > 0, wheel: mc.steering ? mc.wheelTurned : 0, lookYaw }, away);
+    if (mc.vehicle.trackHalf > 0) return;
+    mc.lean = THREE.MathUtils.damp(mc.lean, balancedLean(mc.curSpeedMps, dt > 0 ? turn / dt : 0), LEAN.ease, dt);
+    mc.group.rotation.z = -mc.lean - mc.driver.tilt() - rockAfterBlow(shakenSec, SHAKEN_SEC, elapsed);
   };
   /** The cranks follow the road covered, so they stop with the bicycle and a restored scene has them where they were. */
   const rideOn = (cyc: MovingCyclist, dt: number, elapsed: number, car: PlayerCar) => {
@@ -1046,6 +1085,11 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     cGroup.add(steering.group);
     const driver = driverId ? putRiderOn(cGroup, driverId, CAR_CONTROLS, streetPeople) : null;
     return { cGroup, wheels, steering, driver };
+  };
+  const triumph = createTriumphModel(track);
+  const createMotorCycle = (riderId: RiderId) => {
+    const { group: cGroup, wheels } = triumph.machine();
+    return { cGroup, wheels, steering: null, driver: putRiderOn(cGroup, riderId, TRIUMPH_RUNNING, streetPeople) };
   };
 
   // ---------------------------------------------------------------------------
@@ -2036,7 +2080,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   });
 
   // Moving Period Touring Cars pacing on the circuit (competitive trial rivals, generic names)
-  const movingCarSpecs: { id: RiderId & `car-${string}`; name: string; startProgress: number; speedMps: number; laneOffset: number; gridProgress: number; gridLane: number; coat: BuickCoat; hood: HoodState }[] = [
+  const movingCarSpecs: ({ id: RiderId; name: string; startProgress: number; speedMps: number; laneOffset: number; gridProgress: number; gridLane: number } & ({ vehicle: 'buick'; coat: BuickCoat; hood: HoodState } | { vehicle: 'triumph' }))[] = [
     {
       id: 'car-roadster',
       name: 'Blue Buick',
@@ -2045,6 +2089,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       laneOffset: 2.3,
       gridProgress: 38.2,
       gridLane: -3.9,
+      vehicle: 'buick',
       coat: 'blue',
       hood: 'down',
     },
@@ -2056,6 +2101,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       laneOffset: 2.1,
       gridProgress: 38.2,
       gridLane: 1.55,
+      vehicle: 'buick',
       coat: 'grey',
       hood: 'down',
     },
@@ -2067,29 +2113,38 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       laneOffset: -2.2,
       gridProgress: 38.2,
       gridLane: 4.1,
+      vehicle: 'buick',
       coat: 'blue',
       hood: 'up',
     },
+    // H-123: the machine beside Searle's bus. In the Race under the Carnival's licence: hill climbs had classes for both, never one race.
+    {
+      id: 'triumph',
+      name: 'Triumph motor cycle',
+      startProgress: 400,
+      speedMps: 8.2,
+      laneOffset: 1.2,
+      gridProgress: 41.7,
+      gridLane: 2.8,
+      vehicle: 'triumph',
+    },
   ];
   movingCarSpecs.forEach((ms) => {
-    const { cGroup, wheels, steering, driver } = createMotorCar(ms.coat, ms.hood, ms.id);
+    const { cGroup, wheels, steering, driver } = ms.vehicle === 'buick' ? createMotorCar(ms.coat, ms.hood, ms.id) : createMotorCycle(ms.id);
+    const vehicle: RivalVehicle = RIVAL_VEHICLES[ms.vehicle];
     const pos = sampleCircuitLoop(ms.startProgress, ms.laneOffset);
-    const cPose = computeCarGrounding(pos.x, pos.z, pos.yaw);
-    cGroup.rotation.order = 'YXZ';
-    cGroup.position.set(pos.x, cPose.y, pos.z);
-    cGroup.rotation.y = pos.yaw;
-    cGroup.rotation.x = cPose.rotX;
-    cGroup.rotation.z = cPose.rotZ;
     group.add(cGroup);
 
-    movingCars.push({
+    const rival: MovingVintageCar = {
       id: ms.id,
+      vehicle,
       name: ms.name,
       group: cGroup,
       wheels,
       steering,
       driver: driver!,
       wheelTurned: 0,
+      lean: 0,
       progress: ms.startProgress,
       totalDist: ms.startProgress,
       speedMps: ms.speedMps,
@@ -2106,12 +2161,16 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       lowSpeedSec: 0,
       stalledFrames: 0,
       maxStalledFrames: 0,
-    });
+    };
+    placeRival(rival);
+    movingCars.push(rival);
     const carIdx = movingCars.length - 1;
     obstacles.push({
       x: pos.x,
       z: pos.z,
-      radius: 1.55,
+      radius: vehicle.radius,
+      roadUser: vehicle.dust,
+      massKg: vehicle.massKg,
       kind: 'vehicle',
       restitution: 0.45,
       vx: 0,
@@ -2119,7 +2178,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       actorType: 'car',
       actorIdx: carIdx,
     });
-    addBox(obstacles[obstacles.length - 1], ACTOR_BOX_SHAPES.motorCar, cGroup);
+    addBox(obstacles[obstacles.length - 1], vehicle.box, cGroup);
   });
 
   tagKind(group, 'motor cars');
@@ -2915,8 +2974,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   showWith('street-piper-1914', piperGroup);
 
   const piper = {
-    x: -10,
-    z: 4.2,
+    x: PIPER_START.x as number,
+    z: PIPER_START.z as number,
     yaw: Math.PI / 2,
     vx: 0,
     vz: 0,
@@ -3411,6 +3470,13 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   syncRaceActorVisibility = (mode: TrialMode) => {
     const isRace = mode === 'race';
     marshalGroup.visible = isRace;
+    movingCars.forEach((mc, i) => {
+      if (!mc.vehicle.raceOnly) return;
+      mc.group.visible = isRace;
+      const slot = obstacles[movingDrays.length + parkedCarSpecs.length + i];
+      slot.radius = isRace ? mc.vehicle.radius : 0;
+      if (!isRace) slot.vx = slot.vz = 0;
+    });
     for (let i = 0; i < raceAnimals.length; i++) {
       const ra = raceAnimals[i];
       ra.group.visible = isRace;
@@ -3462,10 +3528,11 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
 
     for (let i = 0; i < movingCars.length; i++) {
       const mc = movingCars[i];
+      if (isAway(mc)) continue;
       raw.push({
         id: mc.id,
         name: mc.name,
-        category: 'car',
+        category: mc.vehicle.category,
         cumDist: mc.totalDist - 48,
         isPlayer: false,
         x: mc.x,
@@ -3541,7 +3608,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
 
     clearCasks();
 
-    // Stage Row 3: 3 Rival Touring Cars
+    // Stage Row 3: three motor cars, and the motor cycle in the gap ahead of them
     const obsOffsetInit = movingDrays.length + parkedCarSpecs.length;
     for (let i = 0; i < movingCars.length; i++) {
       const mc = movingCars[i];
@@ -3557,10 +3624,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       mc.x = pos.x;
       mc.z = pos.z;
       mc.yaw = pos.yaw;
-      const cPose = computeCarGrounding(pos.x, pos.z, pos.yaw);
-      mc.group.rotation.order = 'YXZ';
-      mc.group.position.set(pos.x, cPose.y, pos.z);
-      mc.group.rotation.set(cPose.rotX, pos.yaw, cPose.rotZ);
+      mc.lean = 0;
+      mc.driver.reset(0);
+      placeRival(mc);
       obstacles[obsOffsetInit + i].x = pos.x;
       obstacles[obsOffsetInit + i].z = pos.z;
       obstacles[obsOffsetInit + i].vx = 0;
@@ -3777,7 +3843,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       const underWay = currentTrialMode === 'race' && !raceHeldOnGrid;
       movers.clear();
       movers.add(pX, pZ, pSpeed, underWay);
-      for (const m of movingCars) movers.add(m.x, m.z, m.speedMps, underWay);
+      for (const m of movingCars) if (!isAway(m)) movers.add(m.x, m.z, m.speedMps, underWay);
       for (const m of movingCyclists) movers.add(m.x, m.z, m.speedMps, underWay);
       if (currentTrialMode === 'race') for (const m of raceAnimals) movers.add(m.x, m.z, m.speedMps, underWay);
       for (const m of movingDrays) movers.add(m.x, m.z, m.speedMps, false);
@@ -3803,8 +3869,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           const legYaw = sp.errand?.goes ? alongErrand(sp.errand.goes, sp.errand.goes.lengthM).yaw : 0;
           sp.x = sp.baseX + (out ? out.x - Math.cos(legYaw) * aside : 0) + sp.knockX;
           sp.z = sp.baseZ + (out ? out.z + Math.sin(legYaw) * aside : 0) + sp.knockZ;
-          const sy = getRenderedGroundHeight(sp.x, sp.z);
-          sp.group.position.set(sp.x, sy, sp.z);
+          // Most of them stand still, and the ground does too.
+          const at = sp.group.position;
+          if (at.x !== sp.x || at.z !== sp.z) at.set(sp.x, getRenderedGroundHeight(sp.x, sp.z), sp.z);
           sp.group.rotation.z = THREE.MathUtils.damp(
             sp.group.rotation.z,
             sp.stumbleTimer > 0 ? Math.sin(elapsed * 16 + sp.phase) * 0.25 : 0,
@@ -3871,15 +3938,15 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       if (marshalGroup.visible) {
         flagDropSmooth = THREE.MathUtils.damp(flagDropSmooth, flagDropTarget, 9.5, dt);
         const wave = raceHeldOnGrid ? Math.sin(elapsed * 9.5) * 0.14 : Math.sin(elapsed * 4.2) * 0.06;
-        raceMarshalRig.act({ action: 'attend', dt, elapsed }, 0, [
-          THREE.MathUtils.lerp(-2.55, -0.42, flagDropSmooth) + wave,
-          THREE.MathUtils.lerp(-0.18, -0.45, flagDropSmooth),
-        ]);
+        raceMarshalRig.act({ action: 'attend', dt, elapsed }, 0, {
+          rightArm: [THREE.MathUtils.lerp(-2.55, -0.42, flagDropSmooth) + wave, THREE.MathUtils.lerp(-0.18, -0.45, flagDropSmooth)],
+        });
         marshalFlagPivot.rotation.z = wave * 1.4;
       }
 
       // Nocturnal Kiwi (Pre-Race night only, paused during Arthur's guided tour): spawns ahead & always dodges
       if (currentTrialMode === 'pre-race' && !arthurTourSuppressGrudge && nightFactor > 0.35 && player) {
+        kiwi.bring();
         if (!kiwiState.active) {
           kiwiState.respawnCooldown -= dt;
           if (kiwiState.respawnCooldown <= 0) {
@@ -4492,7 +4559,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           return lane > 0 && ahead < 24 && ahead > -9;
         };
         return !(
-          [...movingDrays, ...movingCars, ...movingCyclists, ...raceAnimals].some((m) => comingThrough(m.progress, m.curLaneOffset)) ||
+          [...movingDrays, ...movingCars.filter((mc) => !isAway(mc)), ...movingCyclists, ...raceAnimals].some((m) => comingThrough(m.progress, m.curLaneOffset)) ||
           (player && Math.abs(playerLaneOffset) < 8 && comingThrough(playerSegDist, playerLaneOffset))
         );
       };
@@ -4518,6 +4585,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           maxLaneHalf,
           idx: selfIdx,
           lowSpeedSec: selfLowSpeedSec,
+          racing: currentTrialMode === 'race',
         };
         const users: RoadUserAhead[] = [];
         const considerFrenetObstacle = (
@@ -4548,11 +4616,11 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           );
         }
         for (let k = 0; k < movingCars.length; k++) {
-          if (selfType === 'car' && k === selfIdx) continue;
+          if ((selfType === 'car' && k === selfIdx) || isAway(movingCars[k])) continue;
           considerFrenetObstacle(
             movingCars[k].progress,
             movingCars[k].curLaneOffset,
-            1.55,
+            movingCars[k].vehicle.radius,
             movingCars[k].curSpeedMps,
             false,
             movingCars[k].isYielding
@@ -4597,7 +4665,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         if (!anyCrossingClosed) return plan;
         // C-026: wait at the closed level crossing, behind whoever is already waiting in this lane.
         const here = sampleCircuitLoop(myProgress, curLane);
-        const nose = selfType === 'dray' ? 3.4 : selfType === 'car' ? 2.0 : 1.1;
+        const nose = selfType === 'dray' ? 3.4 : selfType === 'car' ? movingCars[selfIdx].vehicle.noseM : 1.1;
         const speedNow = (selfType === 'dray' ? movingDrays : selfType === 'car' ? movingCars : selfType === 'cyclist' ? movingCyclists : raceAnimals)[selfIdx].curSpeedMps;
         const hold = crossingHoldSpeed(crossings, here.x, here.z, roadDirZ(here.fz), speedNow, nose);
         return hold === null ? plan : holdBehindQueue(me, users, plan, hold, nose);
@@ -4660,6 +4728,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       buickLamps.emissiveIntensity = lightsOn ? 2.2 : 0.04;
       for (let i = 0; i < movingCars.length; i++) {
         const mc = movingCars[i];
+        if (isAway(mc)) continue;
         if (holdRaceField) {
           mc.curSpeedMps = 0;
           mc.isYielding = false;
@@ -4668,12 +4737,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
             mc.stalledFrames += per60;
             if (mc.stalledFrames > mc.maxStalledFrames) mc.maxStalledFrames = mc.stalledFrames;
           }
-          const cPose = computeCarGrounding(mc.x, mc.z, mc.yaw);
-          mc.group.rotation.order = 'YXZ';
-          mc.group.position.set(mc.x, cPose.y + Math.sin(elapsed * 32 + i) * 0.004, mc.z);
-          mc.group.rotation.y = mc.yaw;
-          mc.group.rotation.x = cPose.rotX;
-          mc.group.rotation.z = cPose.rotZ;
+          placeRival(mc);
+          mc.group.position.y += Math.sin(elapsed * 32 + i) * 0.004;
           steerOn(mc, 0, undefined, dt, elapsed, playerCar);
           obstacles[obsOffset + i].x = mc.x;
           obstacles[obsOffset + i].z = mc.z;
@@ -4682,7 +4747,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           continue;
         }
         const shove = obstacles[obsOffset + i].shove;
-        if (shove) settleShove(mc, shove);
+        if (shove) settleShove(mc, shove, mc.vehicle.halfWidth);
         let desiredCruise = mc.speedMps;
         if (currentTrialMode === 'race') {
           const rivalCum = mc.totalDist - 48;
@@ -4718,9 +4783,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           mc.curLaneOffset,
           mc.baseLaneOffset,
           desiredCruise,
-          1.55,
-          16.5,
-          4.6,
+          mc.vehicle.radius,
+          mc.vehicle.lookAheadM,
+          mc.vehicle.maxLaneHalf,
           'car',
           i,
           mc.lowSpeedSec
@@ -4745,8 +4810,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           avoid.targetLane,
           mc.yaw,
           mc.curSpeedMps,
-          1.7,
-          2.6,
+          mc.vehicle.sideMps,
+          mc.vehicle.laneEase,
           dt
         );
         mc.progress = step.nextProgress;
@@ -4755,14 +4820,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         mc.x = step.x;
         mc.z = step.z;
         mc.yaw = step.yaw;
-        const cPose = computeCarGrounding(mc.x, mc.z, mc.yaw);
-        mc.group.position.set(mc.x, cPose.y, mc.z);
-        mc.group.rotation.order = 'YXZ';
-        mc.group.rotation.y = mc.yaw;
-        mc.group.rotation.x = cPose.rotX;
-        mc.group.rotation.z = cPose.rotZ;
+        placeRival(mc);
 
-        const spinDelta = (mc.curSpeedMps / BUICK.wheel.radius) * dt;
+        const spinDelta = (mc.curSpeedMps / mc.vehicle.wheelRadius) * dt;
         for (let w = 0; w < mc.wheels.length; w++) {
           mc.wheels[w].rotation.x += spinDelta;
         }
@@ -5092,18 +5152,27 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         obsSlotIdx: number,
         dx: number,
         dz: number,
-        groundKind: 'dray' | 'car' | 'cyclist'
+        groundKind: 'dray' | 'cyclist' | MovingVintageCar,
+        /** The thing he ran against, if it stands still: its place across the road, and how far from it he is clear. */
+        still?: { lane: number; reach: number }
       ) => {
         const frame = sampleCircuitLoop(actor.progress, actor.curLaneOffset);
-        const dLong = THREE.MathUtils.clamp(dx * frame.fx + dz * frame.fz, -0.18 * per60, 0.18 * per60);
-        const dLat = THREE.MathUtils.clamp(dx * frame.nx + dz * frame.nz, -0.1 * per60, 0.1 * per60);
+        // Between it and the edge of the road there is no way through: he is held back, not pressed into the corner, until he has steered round
+        // the other side.
+        const shut = still && noWayBetween(actor.curLaneOffset, still.lane, still.reach);
+        const along = shut ? -Math.hypot(dx, dz) : dx * frame.fx + dz * frame.fz;
+        // C-026: nobody is edged on, nor starts off, towards a closed crossing he waits at.
+        const nose = groundKind === 'dray' ? 3.4 : groundKind === 'cyclist' ? 1.1 : groundKind.vehicle.noseM;
+        const hold = crossingHoldSpeed(crossings, frame.x, frame.z, roadDirZ(frame.fz), actor.curSpeedMps, nose);
+        const dLong = THREE.MathUtils.clamp(along, -0.18 * per60, hold === null ? 0.18 * per60 : 0);
+        const dLat = shut ? 0 : THREE.MathUtils.clamp(dx * frame.nx + dz * frame.nz, -0.1 * per60, 0.1 * per60);
         actor.progress = (actor.progress + dLong + TOTAL_CIRCUIT_LEN) % TOTAL_CIRCUIT_LEN;
         actor.curLaneOffset = laneBesideIsland(
           actor.progress,
-          THREE.MathUtils.clamp(actor.curLaneOffset + dLat, -5.6, 5.6),
-          groundKind === 'cyclist' ? 0.4 : 1
+          THREE.MathUtils.clamp(actor.curLaneOffset + dLat, -ROAD_EDGE_LANE, ROAD_EDGE_LANE),
+          groundKind === 'cyclist' ? 0.4 : groundKind === 'dray' ? 1 : groundKind.vehicle.halfWidth
         );
-        actor.curSpeedMps = Math.max(1.4, actor.curSpeedMps * Math.pow(0.92, per60));
+        actor.curSpeedMps = Math.max(Math.min(1.4, hold ?? 1.4), actor.curSpeedMps * Math.pow(0.92, per60));
         const shifted = sampleCircuitLoop(actor.progress, actor.curLaneOffset);
         actor.x = shifted.x;
         actor.z = shifted.z;
@@ -5112,11 +5181,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           actor.group.position.set(actor.x, gPose.y, actor.z);
           actor.group.rotation.x = gPose.rotX;
           actor.group.rotation.z = gPose.rotZ;
-        } else if (groundKind === 'car') {
-          const gPose = computeCarGrounding(actor.x, actor.z, actor.yaw);
-          actor.group.position.set(actor.x, gPose.y, actor.z);
-          actor.group.rotation.x = gPose.rotX;
-          actor.group.rotation.z = gPose.rotZ;
+        } else if (groundKind !== 'cyclist') {
+          placeRival(groundKind);
         } else {
           actor.group.position.set(actor.x, getRenderedGroundHeight(actor.x, actor.z), actor.z);
         }
@@ -5129,9 +5195,11 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         z: number;
         r: number;
         mobile: boolean;
+        /** Its place across the circuit, for what stands still. */
+        lane?: number;
         /** C-098: just struck, so the contact world has it in hand; shifted here as well, it would be put back into the car. */
         held?: boolean;
-        applyShift?: (dx: number, dz: number) => { x: number; z: number };
+        applyShift?: (dx: number, dz: number, still?: { lane: number; reach: number }) => { x: number; z: number };
       }[] = [];
       const struck = (slot: number): boolean => (obstacles[slot].shove?.shakenSec ?? 0) > 0;
       for (let i = 0; i < movingDrays.length; i++) {
@@ -5142,22 +5210,23 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           r: 1.75,
           mobile: true,
           held: struck(i),
-          applyShift: (dx, dz) => {
-            shiftCircuitActor(md, i, dx, dz, 'dray');
+          applyShift: (dx, dz, still) => {
+            shiftCircuitActor(md, i, dx, dz, 'dray', still);
             return { x: md.x, z: md.z };
           },
         });
       }
       for (let i = 0; i < movingCars.length; i++) {
         const mc = movingCars[i];
+        if (isAway(mc)) continue;
         roadBodies.push({
           x: mc.x,
           z: mc.z,
-          r: 1.55,
+          r: mc.vehicle.radius,
           mobile: true,
           held: struck(obsOffset + i),
-          applyShift: (dx, dz) => {
-            shiftCircuitActor(mc, obsOffset + i, dx, dz, 'car');
+          applyShift: (dx, dz, still) => {
+            shiftCircuitActor(mc, obsOffset + i, dx, dz, mc, still);
             return { x: mc.x, z: mc.z };
           },
         });
@@ -5175,17 +5244,17 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           z: cyc.z,
           r: 0.68,
           mobile: true,
-          applyShift: (dx, dz) => {
-            shiftCircuitActor(cyc, cycOffset + i, dx, dz, 'cyclist');
+          applyShift: (dx, dz, still) => {
+            shiftCircuitActor(cyc, cycOffset + i, dx, dz, 'cyclist', still);
             return { x: cyc.x, z: cyc.z };
           },
         });
       }
       for (let i = 0; i < parkedCarSpecs.length; i++) {
-        roadBodies.push({ x: parkedCarSpecs[i].x, z: parkedCarSpecs[i].z, r: 1.55, mobile: false });
+        roadBodies.push({ x: parkedCarSpecs[i].x, z: parkedCarSpecs[i].z, r: 1.55, mobile: false, lane: parkedCarFrenet[i].lane });
       }
       for (let i = 0; i < ROAD_OBSTRUCTIONS.length; i++) {
-        roadBodies.push({ x: ROAD_OBSTRUCTIONS[i].x, z: ROAD_OBSTRUCTIONS[i].z, r: ROAD_OBSTRUCTIONS[i].radius, mobile: false });
+        roadBodies.push({ x: ROAD_OBSTRUCTIONS[i].x, z: ROAD_OBSTRUCTIONS[i].z, r: ROAD_OBSTRUCTIONS[i].radius, mobile: false, lane: roadObsFrenet[i].lane });
       }
       for (let a = 0; a < roadBodies.length; a++) {
         const bA = roadBodies[a];
@@ -5213,7 +5282,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
                 bB.z = resB.z;
               }
             } else if (!bA.held) {
-              const resA = bA.applyShift?.(nx * pen, nz * pen);
+              const resA = bA.applyShift?.(nx * pen, nz * pen, bB.lane === undefined ? undefined : { lane: bB.lane, reach: minR });
               if (resA) {
                 bA.x = resA.x;
                 bA.z = resA.z;
@@ -6048,10 +6117,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           mc.x = pos.x;
           mc.z = pos.z;
           mc.yaw = pos.yaw;
-          const cPose = computeCarGrounding(mc.x, mc.z, mc.yaw);
-          mc.group.rotation.order = 'YXZ';
-          mc.group.position.set(mc.x, cPose.y, mc.z);
-          mc.group.rotation.set(cPose.rotX, mc.yaw, cPose.rotZ);
+          mc.lean = 0;
+          placeRival(mc);
           obstacles[carObsOffset + i].x = mc.x;
           obstacles[carObsOffset + i].z = mc.z;
           obstacles[carObsOffset + i].vx = 0;
@@ -6209,10 +6276,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           mc.x = ov.x ?? sampled.x;
           mc.z = ov.z ?? sampled.z;
           mc.yaw = ov.yaw ?? sampled.yaw;
-          const cPose = computeCarGrounding(mc.x, mc.z, mc.yaw);
-          mc.group.rotation.order = 'YXZ';
-          mc.group.position.set(mc.x, cPose.y, mc.z);
-          mc.group.rotation.set(cPose.rotX, mc.yaw, cPose.rotZ);
+          mc.lean = 0;
+          placeRival(mc);
           obstacles[carObsOffset + idx].x = mc.x;
           obstacles[carObsOffset + idx].z = mc.z;
         }
@@ -6297,6 +6362,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       const out: RaceEntrantHealthEntry[] = [];
       for (let i = 0; i < movingCars.length; i++) {
         const mc = movingCars[i];
+        if (isAway(mc)) continue;
         out.push({
           id: mc.id,
           progress: Number(mc.totalDist.toFixed(3)),
@@ -6330,10 +6396,10 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       return out;
     },
     getRivalMapPoints: () => {
-      const pts: { x: number; z: number; category: RaceEntrantCategory }[] = movingCars.map((mc) => ({
+      const pts: { x: number; z: number; category: RaceEntrantCategory }[] = movingCars.filter((mc) => !isAway(mc)).map((mc) => ({
         x: mc.x,
         z: mc.z,
-        category: 'car',
+        category: mc.vehicle.category,
       }));
       if (currentTrialMode === 'race') {
         for (let i = 0; i < movingCyclists.length; i++) {
@@ -6345,7 +6411,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       }
       return pts;
     },
-    getRivalCarStates: () => movingCars.map((mc) => ({ x: mc.x, z: mc.z, yaw: mc.yaw })),
+    getRivalCarStates: () => movingCars.filter((mc) => !isAway(mc)).map((mc) => ({ x: mc.x, z: mc.z, yaw: mc.yaw })),
     getDynamicDebugStates: () => {
       const out: {
         id: string;
@@ -6359,6 +6425,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       }[] = [];
       for (let i = 0; i < movingCars.length; i++) {
         const mc = movingCars[i];
+        if (isAway(mc)) continue;
         out.push({
           id: mc.id,
           kind: 'car',
@@ -6533,9 +6600,15 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       let bestCarDist = Infinity;
       let bestCarX = px;
       let bestCarZ = pz;
+      let motorCycle: SpatialTrafficAudioHints['motorCycle'] = null;
       for (let i = 0; i < movingCars.length; i++) {
         const mc = movingCars[i];
+        if (isAway(mc)) continue;
         const d = Math.hypot(px - mc.x, pz - mc.z);
+        if (mc.vehicle.category === 'motorcycle') {
+          motorCycle = { distM: d, speedMps: mc.curSpeedMps, pan: calcPan(mc.x, mc.z) };
+          continue;
+        }
         if (d < bestCarDist) {
           bestCarDist = d;
           bestCarX = mc.x;
@@ -6562,6 +6635,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         horseStartleIntensity: latestHorseStartle,
         otherCarProximity,
         otherCarPan: calcPan(bestCarX, bestCarZ),
+        motorCycle,
         harbourProximity,
         harbourPan: calcPan(120, pz),
         dogBarkIntensity: latestDogBarkIntensity,
@@ -6789,7 +6863,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       }
       for (let i = 0; i < movingCars.length; i++) {
         const mc = movingCars[i];
-        checkCarContacts('moving-car', mc.id, mc.group, mc.yaw);
+        if (isAway(mc)) continue;
+        if (mc.vehicle.trackHalf > 0) checkCarContacts('moving-car', mc.id, mc.group, mc.yaw);
+        else pushSample('motor-cycle', mc.id, mc.x, mc.z, mc.group.position.y);
       }
       for (let i = 0; i < movingDrays.length; i++) {
         const md = movingDrays[i];
@@ -6869,6 +6945,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     },
     getFootprintEntries: (): readonly FootprintAuditEntry[] => trafficFootprintEntries,
     presentSheep: sheepFigures.present,
+    figures: bones,
     getSheepReport: () =>
       sheepFigures.report().map((drawn, i) => {
         const sh = sheepList[i];

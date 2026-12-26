@@ -23,7 +23,7 @@ test('A-031: the fronts of Thames Street stand two chains apart', () => {
 test('A-031: both ropes run without a gap but at the railway, in the Race only', () => {
   const race = getActiveWorldColliders('race');
   const [w, e] = [THAMES_CENTRE_X - COURSE.half, THAMES_CENTRE_X + COURSE.half];
-  const atRails = (z) => Math.abs(z - MAIN_LINE_Z) < 2;
+  const atRails = (z) => Math.abs(z - MAIN_LINE_Z) < 2 - COURSE.solidM / 2;
   for (let z = -139.9; z <= 9; z += 0.1) assert.equal(solidAt(race, w, z), !atRails(z), `west rope at z ${z.toFixed(1)}`);
   for (let z = -155.9; z <= -7.6; z += 0.1) assert.equal(solidAt(race, e, z), !atRails(z), `east rope at z ${z.toFixed(1)}`);
   for (let x = w; x <= e; x += 0.1) assert.ok(solidAt(race, x, 12), `the south barricade is open at x ${x.toFixed(1)}`);

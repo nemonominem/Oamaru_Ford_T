@@ -4,7 +4,7 @@ import type { AnimalLook } from './animalFigures';
  * The kiwi that crosses the car's way on a Pre-Race night: how it looks and how it goes about its night, plain numbers. When it comes, how it
  * gets away and the grudge the town bears for it are in oamaruTraffic.ts; animalFigures.ts draws it.
  */
-export const NIGHT_KIWI: AnimalLook = { model: 'kiwi-brown', scale: 1.1, rest: 'probe' };
+export const NIGHT_KIWI: AnimalLook = { model: 'kiwi-brown', scale: 1.1, rest: 'probe', comesLater: true };
 
 export const KIWI_WAYS = {
   walkMps: 0.45,

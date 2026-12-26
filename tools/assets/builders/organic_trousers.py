@@ -9,10 +9,8 @@ A figure whose legs are covered by a coat or a skirt needs organic_coat.py or or
 
 from __future__ import annotations
 
-import bmesh
-
 from . import rig
-from .organic_arms import _smooth
+from .organic_arms import _smooth, finer
 from .organic_swap import arm_vertices, leg_shares, set_weights
 
 WAIST = {"front": 0.05, "back": 0.10}  # metres above the hip joint where the bend at the hip begins
@@ -23,33 +21,13 @@ LONGEST_EDGE = {"seat": 0.055, "knee": 0.055}  # metres; what bends further than
 KNEE_REACH = 0.12  # metres above and below the knee joint that are cut finer
 
 
-def _finer(obj, longest: float, there) -> None:
-    """Halves the edges whose middle is `there` until none is longer than `longest`. The surface stays where it is; the arms are left alone."""
-    arms = arm_vertices(obj)
-    bm = bmesh.new()
-    bm.from_mesh(obj.data)
-    arm = bm.verts.layers.int.new("arm")
-    bm.verts.ensure_lookup_table()
-    for i in arms:
-        bm.verts[i][arm] = 1
-    for _ in range(3):
-        long = [e for e in bm.edges if e.calc_length() > longest and not any(v[arm] for v in e.verts)
-                and there(rig.b2g((e.verts[0].co + e.verts[1].co) / 2))]
-        if not long:
-            break
-        bmesh.ops.subdivide_edges(bm, edges=long, cuts=1)
-        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
-    bm.verts.layers.int.remove(arm)
-    bm.to_mesh(obj.data)
-    bm.free()
-
-
 def dress(obj, J, h: float) -> None:
     """Weights between the waist and the boots. Once, in the rest pose, after bone heat."""
     hip, boot = J["hip_L"][1], J["ankle_L"][1] + 0.06 * h
     top, knee = hip + WAIST["back"], J["knee_L"][1]
-    _finer(obj, LONGEST_EDGE["seat"], lambda p: top - HIP_BLEND["back"] < p.y < top and p.z < -0.02)
-    _finer(obj, LONGEST_EDGE["knee"], lambda p: abs(p.y - knee) < KNEE_REACH)
+    arms = arm_vertices(obj)
+    finer(obj, LONGEST_EDGE["seat"], lambda p: top - HIP_BLEND["back"] < p.y < top and p.z < -0.02, leave=arms)
+    finer(obj, LONGEST_EDGE["knee"], lambda p: abs(p.y - knee) < KNEE_REACH, leave=arms)
     arms = arm_vertices(obj)
     front, back = (leg_shares(J, h, hip + WAIST[k], HIP_BLEND[k], knee_bend=KNEE_BEND[k]) for k in ("front", "back"))
     hip_z, knee_z = J["hip_L"][2], J["knee_L"][2]

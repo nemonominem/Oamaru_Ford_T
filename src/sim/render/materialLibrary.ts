@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { MATERIAL_TOKENS, MaterialToken, PALETTE, SURFACE_PALETTE, SurfaceToken } from './palette';
 
 export interface MaterialLibrary {
-  get: (token: MaterialToken, shaded?: boolean) => THREE.MeshStandardMaterial;
+  get: (token: MaterialToken) => THREE.MeshStandardMaterial;
   /** Ground surface token over a canvas the builder supplies (C-116 part 2); one material per token. */
   getSurface: (token: SurfaceToken, map: THREE.Texture) => THREE.MeshStandardMaterial;
   /**
@@ -128,7 +128,7 @@ function applyWorldStoneUv(mat: THREE.MeshStandardMaterial, tileM: number): void
 }
 
 export function createMaterialLibrary(opts: { maxAnisotropy: number }): MaterialLibrary {
-  const cache = new Map<string, THREE.MeshStandardMaterial>();
+  const cache = new Map<MaterialToken, THREE.MeshStandardMaterial>();
   const owned: { dispose: () => void }[] = [];
   let stoneMaps: { map: THREE.CanvasTexture; bump: THREE.CanvasTexture } | null = null;
 
@@ -148,10 +148,8 @@ export function createMaterialLibrary(opts: { maxAnisotropy: number }): Material
     return stoneMaps;
   };
 
-  /** `shaded`: the same stone for a mesh that carries its own shade in its corners (a `color` attribute). */
-  const get = (token: MaterialToken, shaded = false): THREE.MeshStandardMaterial => {
-    const key = shaded ? `${token}, shaded` : token;
-    const cached = cache.get(key);
+  const get = (token: MaterialToken): THREE.MeshStandardMaterial => {
+    const cached = cache.get(token);
     if (cached) return cached;
     const p = PALETTE[token];
     if (!p) throw new Error(`Unknown material token: ${token}`);
@@ -159,18 +157,19 @@ export function createMaterialLibrary(opts: { maxAnisotropy: number }): Material
       color: p.color,
       roughness: p.roughness,
       metalness: 0.01,
-      vertexColors: shaded,
     });
     if (p.canvas === 'whitestone') {
       const maps = getStoneMaps();
       mat.map = maps.map;
       mat.bumpMap = maps.bump;
       mat.bumpScale = p.bumpScale;
+      // Every stone reads shade from its corners, so that all share one shader program: see lightCorners().
+      mat.vertexColors = true;
       // One tile of the canvas holds 8 courses.
       applyWorldStoneUv(mat, p.courseM * 8);
     }
-    mat.name = `lib:${key}`;
-    cache.set(key, mat);
+    mat.name = `lib:${token}`;
+    cache.set(token, mat);
     owned.push(mat);
     return mat;
   };
@@ -247,6 +246,16 @@ export function applyLibraryMaterials(
     mesh.material = Array.isArray(mesh.material) ? mesh.material.map(swap) : swap(mesh.material);
   });
   return swapped;
+}
+
+/** Meshes of the library's stone that bring no shade of their own (a `color` attribute) get white corners. Once, when the town is built. */
+export function lightCorners(root: THREE.Object3D): void {
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh || mesh.geometry.attributes.color) return;
+    const stone = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).some((m) => m.name.startsWith('lib:') && (m as THREE.MeshStandardMaterial).vertexColors);
+    if (stone) mesh.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(mesh.geometry.attributes.position.count * 3).fill(1), 3));
+  });
 }
 
 export { MATERIAL_TOKENS };
