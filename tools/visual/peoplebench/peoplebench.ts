@@ -1,15 +1,19 @@
 // Street people bench (C-141): the town's bystanders alone, under plain light, in fixed poses, for before/after pictures.
 // Served by the Vite dev server: http://localhost:3000/tools/visual/peoplebench/?set=styles
-//   set    styles (one of each) | walk (one walker, eight moments of the cycle) | neighbours (six of `who`) | react
+//   set    styles (one of each) | walk (one walker, eight moments of the cycle) | neighbours (six of `who`) | react | generated (those who wear a generated body)
 //   who    a style for walk and neighbours, e.g. lady
+//   built=1  nobody gets a generated body (generatedBody.ts), for comparison
 //   old=1  the same line-up from characterModels.ts, as the street had it before C-141
 //   far=N  camera N metres away (default close), yaw=radians turns the figures
 // window.__benchReady turns true once a frame has been drawn.
 import * as THREE from 'three';
 import { createCharacterPool, type HumanPreset } from '../../../src/sim/characterModels';
+import { loadModel, modelsPending } from '../../../src/sim/assetModels';
+import { generatedFor } from '../../../src/sim/people/generatedBody';
+import { slicesUnderWay } from '../../../src/sim/render/slices';
 import { createStreetPeople } from '../../../src/sim/people/streetPerson';
 import { strideM, type ActionId } from '../../../src/sim/people/motion';
-import type { StreetStyle } from '../../../src/sim/people/outfits';
+import { dressFor, type StreetStyle } from '../../../src/sim/people/outfits';
 
 const q = new URLSearchParams(location.search);
 const set = q.get('set') ?? 'styles';
@@ -40,13 +44,20 @@ ground.receiveShadow = true;
 scene.add(ground);
 
 const keep = <T extends { dispose: () => void }>(t: T) => t;
-const people = createStreetPeople(keep);
+const people = createStreetPeople(keep, undefined, { load: q.get('built') === '1' ? () => Promise.reject(new Error('built=1')) : loadModel });
 const pool = createCharacterPool();
 
 type Row = { style: StreetStyle; variant: number; action: ActionId; cycle?: number; at: number };
 const STYLE_LIST: StreetStyle[] = ['gentleman', 'lady', 'worker', 'farmer', 'constable', 'lady', 'newsboy', 'schoolgirl', 'mechanic', 'gentleman'];
+/** Nine people who wear a generated body, three of each. */
+const wearers = (): Row[] =>
+  (['gentleman', 'lady', 'worker'] as const).flatMap((style) =>
+    Array.from({ length: 60 }, (_, variant) => ({ style, variant })).filter((p) => generatedFor(dressFor(p.style, p.variant))).slice(0, 3)
+  ).map((p, i) => ({ ...p, action: i % 3 === 2 ? 'walk' : i % 3 ? 'talk' : 'stand', cycle: i % 3 === 2 ? 0.1 + i * 0.05 : undefined, at: 30 + i * 9 }));
 const rows: Row[] =
-  set === 'walk'
+  set === 'generated'
+    ? wearers()
+    : set === 'walk'
     ? Array.from({ length: 8 }, (_, i) => ({ style: who, variant: Number(q.get('v') ?? 0), action: 'walk' as const, cycle: i / 8, at: 0 }))
     : set === 'neighbours'
       ? Array.from({ length: 8 }, (_, i) => ({ style: who, variant: i, action: 'stand' as const, at: 40 + i * 3 }))
@@ -101,7 +112,8 @@ if (far) {
 let frames = 0;
 const tick = () => {
   renderer.render(scene, camera);
-  if (++frames > 2) {
+  if (modelsPending() || slicesUnderWay()) frames = 0;
+  if (++frames > 4) {
     Object.assign(window, { __benchReady: true, __benchInfo: { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles } });
     return;
   }
