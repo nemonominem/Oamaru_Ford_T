@@ -27,8 +27,8 @@ Gilles, 27 Dec 2026: "Everything need to be checked that way. Not just Harbour S
 
 | Thing | How | Tool |
 |---|---|---|
-| Flat front | Lay the photograph straight by four corners, by known points or by its camera; read every part as shares of the front's width | `tools/measure/straighten.py`, `tools/measure/overlay.py` (PR 184) |
-| Vehicle, lamp, anything not flat | Mark known points; the tool finds the photograph's camera and gives sizes with margins | `tools/measure/camera.py`, `tools/measure/lay_over.py` |
+| Flat front | Work out the camera of each photograph once and write it into the front's record in `tools/measure/`. Read every part as shares of the front's width, corrected for how far it stands out of the wall or lies back in it. Lay the game over it from the same stand | `tools/measure/straighten.py`, `tools/measure/settle.py`, `tools/measure/overlay.py` (PR 184) |
+| Vehicle, lamp, anything not flat | Mark known points; the tool finds the photograph's camera and gives sizes with margins. Draw the game through that camera, then lay one over the other | `tools/measure/camera.py`, then `tools/visual/vehiclebench/?solved=...` or `tools/visual/lampbench/`, then `tools/measure/lay_over.py` |
 | How far the game is off, worst first | One row for each thing, real sizes with margins | `npx tsx tools/measure/report.mts`, `tools/measure/register.json` |
 
 What went wrong before, so that it does not again:
@@ -36,6 +36,8 @@ What went wrong before, so that it does not again:
 - **Two photographs solved apart** are worth more than one. If they disagree by more than their margins, find out why before building.
 - **A photograph from the corner ties depth to width.** A width that is assumed sets the length. The Ford's folded hood was assumed 27 cm too narrow and came out 26 cm too long. Find the width from both ends of the part, or from a written size, first.
 - **What stands out from a wall reads too high** from the street, because it covers wall above itself; what lies back shifts towards the viewer. Take a cornice where it meets the wall, and a door by the edge of its opening.
+- **A height read off a photograph is not yet a height.** The camera stands higher or lower than the thing, so 70 % up the windscreen in the picture can be 62 % in the car. Draw the level line through the solved camera and read it there.
+- **Close pictures for detail.** The whole front gives the sizes; carving is read from pictures about four times closer, taken from the same stand and tied to the same camera.
 - **Compare from the same distance.** A game picture taken nearer or further than the photograph shows false differences.
 - **A driver's view is two numbers:** the figure's eyes and the camera. Measure both against the photograph, as shares of the windscreen. A wide lens stretches the near side: check the lens before correcting a width.
 
@@ -44,15 +46,15 @@ What went wrong before, so that it does not again:
 Gilles, 27 Dec 2026: "These are old Victorian buildings with very important detailing. Note also the hanging sign and the light."
 
 - **Reference level: the Harbour Board Office**, accepted by Gilles on 27 Dec 2026 ("I love this"). Every Victorian front is brought to it: separate stones round the arches, keystones, columns, stepped mouldings that break forward over the piers, capitals, brackets, turned balusters, carved pediment, windows and doors that lie back in the wall.
-- **Each part is measured**: door, window, moulding, urn, line of lettering. A front that has a picture is never composed.
+- **Each part is measured**: door, window, moulding, urn, line of lettering. A front that has a picture is never composed. Its numbers stand once, in `src/sim/frontMeasures.ts` (PR 184), under the part names of its record.
 - **Names on a building** are raised or cut stone, or worn paint on stone, as the picture shows. The name must hold for 1914. Hanging signs and wall lanterns are part of the front; without a 1914 source they are marked as guesses.
-- **Detail is made of shared shapes.** A moulding is an outline drawn along the wall. A capital, bracket or baluster is modelled once and repeated for the whole town. A new ornament is a row in that table, never a loose piece on one building.
+- **Detail is made of shared shapes.** A moulding is an outline drawn along the wall. A capital, bracket or baluster is modelled once and repeated for the whole town. Outlines are in `src/sim/render/mouldings.ts`, carved things in `src/sim/render/ornaments.ts` (PR 184); a new one is a row there, never a loose piece on one building. The full shape is drawn close by, a plain one of the same outline beyond (`DRAW_RULES`).
 - **Seen from above too**: a roof has its real form (`src/sim/townRoofs.ts`), and says whether it was seen, written or guessed.
 
 ## 4. Vehicles
 
 - One table for each vehicle holds every size; body, seats, crash box, wheel and driver's view read it.
-- When the seat, the wheel or the floor moves, look again at everybody who rides: elbows, hands, laps, hems, dogs. A higher seat shows what the side of the car used to hide.
+- When the seat, the wheel or the floor moves, look again at everybody who rides: elbows, hands, laps, hems, dogs. A higher seat shows what the side of the car used to hide. Run `tests/figureCheck.test.mjs` and `tests/driverRig.test.mjs` before showing anything: 8 cm of seat height put a sleeve over its limit. A change to the body also moves the crash box: run `tests/raceContacts.test.mjs`.
 - Wheels stand on the drawn ground, whatever the vehicle.
 
 ## 5. People and animals
@@ -63,11 +65,11 @@ The route is a generated mesh, cleaned and rigged by scripts (`tools/assets/READ
 2. **Stop before replacing.** If old code would make a generated figure lose or replace a part (hands, sleeves, coat), report it before building. A part replaced on purpose is declared in the spec.
 3. **Every build runs the figure check** (`tools/assets/figure_check.py`): replaced parts, torn or crumpled skin, impossible joints, arm lengths, arms at the wheel. A new figure is a row in `tools/assets/figureCheck/poses.mjs`.
 4. **Passing is not enough: look.** Compare source and game side by side, in the real pose, and name every visible difference. No merge with an unexplained one.
-   - **Head in true profile and from behind**, and the line of neck and back. This view was missing, and a face with two noses got through.
+   - **Head from straight ahead and in true profile, the back in profile and from straight behind**, on foot as well as seated. These views were missing: four drivers walked with a back pressed up to 7 cm hollow for the car seat, and a nose had a hump and a tip cut off below. Draw sheets with the game's own renderer: another one showed a second nose that was not there.
    - **At the wheel: both elbows, from the side and from above**, beside a driver already accepted. Broken elbows got through because only the face was looked at.
    - **Hands**: closed round the rim, no finger in a spoke.
-   - **A seated animal against its own standing shape**: breast, shoulders and fore legs, from both sides and from the front.
-5. **Pressed for the seat only while seated.** What is flattened to fit the car must not stay flat on foot.
+   - **A seated animal against its own standing shape**: breast, shoulders and fore legs, from both sides, from the front and at three quarters. Mend one fault, then look from every side again: legs moved forward to hide a breast pushed the shoulder out like a shelf.
+5. **Pressed for the seat only while seated.** What is flattened to fit the car belongs to the shape `seated` and never to the one that stands (`driver.pressBack`, `tools/assets/README.md`).
 6. **Feet do not slide.** A walk is built from planted feet and moved by distance covered.
 7. **An accepted look counts only for the figure it was accepted on.**
 8. **One name, one character.** `src/sim/characterNames.ts` first, before a name is used anywhere.
@@ -93,7 +95,7 @@ Gilles, 27 Dec 2026: "I don't mind dropping to 20 fps on phone or desktop."
 
 - **Carved detail comes before frame rate. 20 frames a second is the floor**, on phone and desktop. A phone has not been timed yet, so the ceilings are provisional.
 - **Separate pieces cost time; triangles hardly do.** Join still parts, repeat shared shapes, and add no material, picture or shader program for one part.
-- **Limits live in** `tools/visual/budget-baseline.json` (triangles, draw calls, programs, pictures) **and** `tests/loading.test.mjs` (what a player downloads). Draw calls never go up. A triangle ceiling rises only with a timing on a device beside it.
+- **Limits live in** `tools/visual/budget-baseline.json` (triangles, draw calls, programs, pictures) **and** `tests/loading.test.mjs` (what a player downloads). Draw calls stay under their ceiling, which never goes up. A triangle ceiling rises only with a timing on a device beside it.
 - **Over a limit**: measure first (`docs/TECHNICAL.md` §4.1), leave out what nobody can see, prove it with pictures from the same cameras. Do not simplify an accepted front or figure close up.
 
 ## 9. What holds these rules
@@ -104,6 +106,7 @@ Gilles, 27 Dec 2026: "I don't mind dropping to 20 fps on phone or desktop."
 | Each part of a front matches its record within 2 % of the width | `tests/frontMeasures.test.mjs` (PR 184) |
 | Every change says what it was measured against | `tests/changelog.test.mjs`, from 28 Dec 2026 |
 | Figures: skin, joints, arms, declared replacements | `tests/figureCheck.test.mjs`, `tests/driverRig.test.mjs`, `tests/seatedSkirts.test.mjs` |
+| Seated animals: breast over the fore legs, shoulders not pulled | `tests/quadrupedSit.test.mjs` (PR 194) |
 | Walks with planted feet | `tests/gait.test.mjs` |
 | One name, one character | `tests/characterNames.test.mjs` |
 | References listed, history rows fit | `tools/build_history_sources.py`, `tools/ledger.py`, in CI |
