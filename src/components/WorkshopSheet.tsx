@@ -1,3 +1,4 @@
+import { RACE_ENTRANTS } from '../sim/rivalVehicles';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { ASSET_CREDITS } from '../sim/assetCredits';
 import { createPortal } from 'react-dom';
@@ -644,7 +645,7 @@ export const WorkshopSheet: React.FC<WorkshopSheetProps> = ({
                     <p className="leading-relaxed text-[#CFC5B4]">
                       Follow Harbour Street, Tyne Street, Wansbeck, Humber, Severn, and Thames Street
                       around the Victorian precinct. Side streets to Sumpter Wharf and Cape Wanbrow
-                      open freely in Pre-Race and seal for the 11-entrant Oamaru Motor Carnival, 1914 in Race.
+                      open freely in Pre-Race and seal for the {RACE_ENTRANTS}-entrant Oamaru Motor Carnival, 1914 in Race.
                     </p>
                     <div className="grid grid-cols-2 gap-2 rounded-xl border border-white/10 bg-white/4 p-3 text-[11px]">
                       <div>

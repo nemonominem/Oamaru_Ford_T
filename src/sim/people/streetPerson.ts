@@ -9,7 +9,10 @@ import type { CartKind, CartKindId } from '../cartKinds';
 import { CARTERS, dressOf, placeOn } from './carters';
 import type { Reinsman } from './driving';
 import { buildFigure, buildProp } from './figure';
-import { fitted, generatedFor, lightened, lighterOf, lighterSteps, PARTS_IN_ALPHA, type BodyModel, type GeneratedBodyId, type Lighter } from './generatedBody';
+import {
+  fitted, generatedFor, joinedModel, lightened, lighterOf, lighterSteps, PARTS_IN_ALPHA, SEATED_HAT, SEATED_MODEL, SEATED_THROAT, without,
+  type BodyModel, type GeneratedBodyId, type Lighter, type SeatedLook,
+} from './generatedBody';
 import { riderDress, RIDERS, type Rider, type RiderControls, type RiderId, type RiderRow } from './riding';
 import { PersonMotion, POSE, type Holds, type MannerId, type MotionInput } from './motion';
 import { dressFor, type Dress, type StreetStyle } from './outfits';
@@ -112,9 +115,9 @@ interface Generated {
 }
 
 /** The numbers of a file made by tools/assets/streetBodies: the part of each corner is the fourth number of its colour. */
-export function readBody({ scene }: Pick<LoadedModel, 'scene'>): BodyModel {
+export function readBody({ scene }: Pick<LoadedModel, 'scene'>, name?: string): BodyModel {
   const found: THREE.SkinnedMesh[] = [];
-  scene.traverse((o) => (o as THREE.SkinnedMesh).isSkinnedMesh && found.push(o as THREE.SkinnedMesh));
+  scene.traverse((o) => (o as THREE.SkinnedMesh).isSkinnedMesh && (!name || o.name === name) && found.push(o as THREE.SkinnedMesh));
   if (found.length !== 1) throw new Error(`a street body is one skinned mesh, not ${found.length}`);
   const { geometry: g, skeleton } = found[0];
   if (skeleton.bones.length !== BONE_COUNT) throw new Error(`a street body has ${BONE_COUNT} bones, not ${skeleton.bones.length}`);
@@ -159,10 +162,13 @@ export function createStreetPeople(
     }
     return all;
   };
-  function* prepare(id: GeneratedBodyId, loaded: LoadedModel): Steps<Generated> {
+  function* prepare(id: GeneratedBodyId | typeof SEATED_MODEL, loaded: LoadedModel, look?: SeatedLook): Steps<Generated> {
     let model: BodyModel;
     try {
-      model = readBody(loaded);
+      if (look) {
+        const head = readBody(loaded, `head-${look.head}`);
+        model = joinedModel([readBody(loaded, 'body'), look.hat === 'dress' ? without(head, ['hat', 'band'], SEATED_HAT.hairline) : head]);
+      } else model = readBody(loaded);
     } catch (e) {
       console.warn(`${id}: not a street body, the built people stay`, e);
       throw e;
@@ -171,23 +177,24 @@ export function createStreetPeople(
     for (const index of yield* lighterSteps(model, model.rest[BONE.head * 3 + 1], DRAW_RULES.generatedPeople.errorM)) lighter.push(yield* lighterOf(model, index));
     return { model, lighter };
   }
-  const models = new Map<GeneratedBodyId, Promise<Generated>>();
-  const modelOf = (id: GeneratedBodyId): Promise<Generated> => {
-    let p = models.get(id);
+  const models = new Map<string, Promise<Generated>>();
+  const modelOf = (id: GeneratedBodyId | typeof SEATED_MODEL, look?: SeatedLook): Promise<Generated> => {
+    const key = id + (look ? ` ${look.head} ${look.hat}` : '');
+    let p = models.get(key);
     if (!p) {
-      p = load(id).then((loaded) => finishInSlices(prepare(id, loaded)));
-      models.set(id, p);
+      p = load(id).then((loaded) => finishInSlices(prepare(id, loaded, look)));
+      models.set(key, p);
     }
     return p;
   };
   const worn = new Map<string, readonly THREE.BufferGeometry[]>();
   /** The model in this dress, near first and one shape for each distance, with what the person carries. */
-  function* generatedShapes(id: GeneratedBodyId, { model, lighter }: Generated, d: Dress): Steps<readonly THREE.BufferGeometry[]> {
-    const key = JSON.stringify(d);
+  function* generatedShapes(id: GeneratedBodyId | typeof SEATED_MODEL, { model, lighter }: Generated, d: Dress, look?: SeatedLook): Steps<readonly THREE.BufferGeometry[]> {
+    const key = JSON.stringify([d, look]);
     let all = worn.get(key);
     if (!all) {
       const near = fitted(model, id, d);
-      const carried = buildProp(d, NEAR.outlineErrorM, NEAR.hiddenRadiusM);
+      const carried = buildProp(d, NEAR.outlineErrorM, NEAR.hiddenRadiusM, look && { hat: look.hat === 'dress' ? SEATED_HAT : null, throat: SEATED_THROAT });
       const figures = [joined({ ...near, indices: Uint16Array.from(model.indices) }, carried)];
       for (const l of lighter) {
         yield;
@@ -203,7 +210,7 @@ export function createStreetPeople(
   let dressing: Promise<unknown> = Promise.resolve();
   let made = 0;
 
-  const embody = (dress: Dress, motion: PersonMotion, name: string, first: MotionInput, sits = false): StreetPerson => {
+  const embody = (dress: Dress, motion: PersonMotion, name: string, first: MotionInput, sits = false, look?: SeatedLook): StreetPerson => {
     const rest = motion.joints.rest;
     const group = new THREE.Group();
     group.name = name;
@@ -232,10 +239,10 @@ export function createStreetPeople(
     shared.wear(mesh, ownBones, mesh.matrixWorld);
     // Room for raised arms and a stagger; the default sphere only fits the pose it was measured in. A seated man's origin is his seat.
     mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, sits ? 0.2 : 0.95, 0), 1.45);
-    const generated = sits ? null : generatedFor(dress);
+    const generated = look ? SEATED_MODEL : sits ? null : generatedFor(dress);
     if (generated) {
       const wear = async (model: Generated) => {
-        const shapes = closed ? [] : await finishInSlices(generatedShapes(generated, model, dress));
+        const shapes = closed ? [] : await finishInSlices(generatedShapes(generated, model, dress, look));
         if (closed) return;
         const own = onEachBones(shapes, ownBones).map(track);
         const body = new THREE.SkinnedMesh(own[0], cloth);
@@ -247,7 +254,7 @@ export function createStreetPeople(
         skins.push({ mesh: body, shapes: own });
         mesh.removeFromParent();
       };
-      modelOf(generated).then(
+      modelOf(generated, look).then(
         (model) => (dressing = dressing.then(() => wear(model)).catch((e) => console.warn(`${generated}: the built body stays`, e))),
         () => undefined // the built body stays
       );
@@ -337,7 +344,7 @@ export function createStreetPeople(
     const dress = riderDress(who);
     const motion = new PersonMotion(dress.build, who.manner, 'nothing', who.seed);
     const seated = motion.takeControls(who, controls);
-    return { person: embody(dress, motion, `rider-${id}`, { action: 'drive', dt: 0, elapsed: 0 }, true), rider: seated };
+    return { person: embody(dress, motion, `rider-${id}`, { action: 'drive', dt: 0, elapsed: 0 }, true, who.body), rider: seated };
   };
   return { create, carter, rider };
 }

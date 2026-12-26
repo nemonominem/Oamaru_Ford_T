@@ -3,7 +3,7 @@ import { createSeededRng } from './seededRng';
 import { EnvironmentState, VehicleState } from './types';
 import { renderBark } from './streetSoundSynth';
 import { castRoleFor, castVoices, VoiceCast } from './voiceCasting';
-import { BULB_HORN_SQUEEZES, EngineVoice, renderBulbHorn, VOICE_SAMPLE_RATE } from './engineVoice';
+import { BULB_HORN_SQUEEZES, EngineVoice, PassingSingle, renderBulbHorn, VOICE_SAMPLE_RATE } from './engineVoice';
 import { StreetSound, VOICE_LIMIT } from './streetSounds';
 import { OpenAir } from './openAirSounds';
 import { get1914CalendarInfo } from './climate';
@@ -175,6 +175,7 @@ export class ModelTAudioEngine {
   private rivalCarOsc: OscillatorNode | null = null;
   private rivalCarGain: GainNode | null = null;
   private rivalCarPanner: StereoPannerNode | null = null;
+  private motorCycle: PassingSingle | null = null;
 
   // Time-of-Day Dynamic Soundscape: Daytime Market Bustle vs Nocturnal City Hum & Crickets
   private marketBustleSource: AudioBufferSourceNode | null = null;
@@ -624,6 +625,7 @@ export class ModelTAudioEngine {
     rivalOsc.start();
     this.rivalCarOsc = rivalOsc;
     this.rivalCarGain = rivalGain;
+    this.motorCycle = new PassingSingle(ctx, master);
 
     // Daytime Market Bustle & Street Chatter (peaks mid-day, silent at night)
     const marketSrc = ctx.createBufferSource();
@@ -2335,6 +2337,7 @@ export class ModelTAudioEngine {
     this.rivalCarGain?.gain.setTargetAtTime(rivalVol, now, 0.08);
     this.rivalCarOsc?.frequency.setTargetAtTime(72 + carProx * 22, now, 0.1);
     this.rivalCarPanner?.pan.setTargetAtTime(spatial?.otherCarPan ?? 0, now, 0.1);
+    this.motorCycle?.update(spatial?.motorCycle ?? null, ambDuckMul);
 
     // Nighttime crickets (the gulls are in openAirSounds.ts)
     if (now >= this.nextCricketAt) {
@@ -2695,6 +2698,7 @@ export class ModelTAudioEngine {
       this.trainChuffSource?.stop();
       this.trainLfo?.stop();
       this.rivalCarOsc?.stop();
+      this.motorCycle?.dispose();
       this.marketBustleSource?.stop();
       this.marketLfo?.stop();
       this.bagpipeDroneBass?.stop();

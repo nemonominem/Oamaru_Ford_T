@@ -10,6 +10,7 @@
 import { setArm, type ArmId } from './arms';
 import type { Build, Joints } from './builds';
 import { plus, turned, type V3 } from './limbs';
+import type { SeatedLook } from './generatedBody';
 import type { MannerId } from './motion';
 import type { Dress } from './outfits';
 import { POSE, type Pose } from './pose';
@@ -44,6 +45,8 @@ export const POSTURES = {
   hurried: { lean: 17, fast: 15, fastMps: [4, 10], slump: 6, joltsPerM: 0.35, jolt: 1.4, brake: 3, push: 2.8 },
   /** Up in the irons at a gallop, his weight over the withers: a farmer, not a jockey. */
   horseback: { lean: 4, fast: 42, fastMps: [3, 7], slump: 4, joltsPerM: 0.3, jolt: 1.2, brake: 4, push: 0, rise: 0.05, steady: 0.75 },
+  /** Sitting well back on a motor cycle with long bars, a little further over the tank as it runs out. */
+  motorcyclist: { lean: 5, fast: 10, fastMps: [6, 13], slump: 6, joltsPerM: 0.35, jolt: 1.3, brake: 4, push: 0 },
   /** Sitting back on a machine that stands on its stand, waiting for somebody. */
   waiting: { lean: 4, fast: 0, fastMps: [1, 2], slump: 11, joltsPerM: 0, jolt: 0, brake: 0, push: 0 },
 } satisfies Record<string, PostureRow>;
@@ -54,11 +57,14 @@ export interface RiderRow {
   manner: MannerId;
   /** His own number: sets his pace of looking, breathing and riding the road. All different. */
   seed: number;
-  /** He is not under way: empty hands, arms kept like this. Without it his hands are closed on the controls. */
-  arms?: readonly [right: ArmId, left: ArmId];
+  /** While his vehicle is parked he sits like this, arms and all. Otherwise his hands are closed on the controls. */
+  waits?: { posture: PostureId; arms: readonly [right: ArmId, left: ArmId] };
   dress: Omit<Dress, 'prop'>;
+  /** He is drawn as the seated man (generatedBody.ts) with this head; without it he is built from his dress. */
+  body?: SeatedLook;
 }
-export const riderDress = ({ dress, arms }: RiderRow): Dress => ({ ...dress, prop: arms ? 'none' : 'reins' });
+/** 'reins' closes the hands of a built man; the seated man's were made closed. */
+export const riderDress = ({ dress, body }: RiderRow): Dress => ({ ...dress, prop: body ? 'none' : 'reins' });
 
 /** Keyed by the traffic's own names for them (oamaruTraffic.ts). No motorist or cyclist here stands for a real person. */
 export const RIDERS = {
@@ -107,12 +113,12 @@ export const RIDERS = {
       trim: 'shirtCream', face: 'walrus', apron: null, skin: 0xc48d69, hair: 0x563a26,
     },
   },
-  /** The man on the Triumph beside Searle's bus (H-123, H-124): hat, collar, tie and moustache from the photograph, colours guessed. Nobody knows who he was, so he has no name. */
+  /** The man on the Triumph beside Searle's bus (H-123, H-124), who rides it in the Race: hat, collar, tie and moustache from the photograph, colours guessed. Nobody knows who he was, so he has no name. */
   'triumph': {
-    posture: 'waiting', manner: 'gentleman', seed: 789, arms: ['foldedOver', 'folded'],
+    posture: 'motorcyclist', manner: 'gentleman', seed: 789, waits: { posture: 'waiting', arms: ['foldedOver', 'folded'] }, body: { head: 'worker', hat: 'dress' },
     dress: {
       style: 'gentleman', build: 'man', top: 'sackCoat', cloth: 'soot', lower: 'soot', legs: 'trousers', hat: 'softFelt', hatCloth: 'heather',
-      trim: 'soot', bow: true, face: 'moustache', apron: null, skin: 0xd8a886, hair: 0x3a271b,
+      trim: 'soot', bow: true, face: 'moustache', apron: null, skin: 0xd09a7e, hair: 0x3a271b,
     },
   },
 } satisfies Record<string, RiderRow>;
@@ -126,6 +132,8 @@ export interface ControlsNow {
   crank: number;
   /** The seat rocks with the horse: radians, nose down is plus. */
   rock: number;
+  /** The vehicle stands parked: he waits (RiderRow.waits). */
+  parked: boolean;
 }
 export interface FootRest {
   /** Under the ball of the foot, and the slope of the foot there, radians, plus = toes up. */
@@ -151,10 +159,9 @@ const STOPS_MPS = 0.45;
 
 export class Rider implements SeatedWork {
   /** Set by the vehicle before each step. */
-  readonly now: ControlsNow = { wheel: 0, crank: 0, rock: 0 };
+  readonly now: ControlsNow = { wheel: 0, crank: 0, rock: 0, parked: false };
   /** In the vehicle's frame. */
   readonly seat: V3;
-  private readonly p: PostureRow;
   private readonly k: number;
   private metres: number;
   private lastSpeed: number | null = null;
@@ -167,7 +174,6 @@ export class Rider implements SeatedWork {
     private readonly who: RiderRow,
     private readonly controls: RiderControls
   ) {
-    this.p = POSTURES[who.posture];
     this.k = b.height / 1.73;
     this.seat = controls.seat(b);
     this.metres = 400 * hash(who.seed);
@@ -187,7 +193,9 @@ export class Rider implements SeatedWork {
   }
 
   sit(out: Pose, road: RoadNow, clock: number): void {
-    const { b, j, k, p, now, controls } = this;
+    const { b, j, k, now, controls } = this;
+    const waits = now.parked ? this.who.waits : undefined;
+    const p: PostureRow = POSTURES[waits ? waits.posture : this.who.posture];
     const seed = this.who.seed;
     const speed = Math.abs(road.speedMps);
     const braking = this.lastSpeed === null || road.dt <= 0 ? 0 : clamp((this.lastSpeed - speed) / road.dt / 4, -0.4, 1);
@@ -230,7 +238,7 @@ export class Rider implements SeatedWork {
   }
 
   grasp(out: Pose): void {
-    const { arms } = this.who;
+    const arms = this.now.parked && this.who.waits?.arms;
     if (arms) {
       for (const side of [0, 1] as const) setArm(out, side, arms[side]);
       return;

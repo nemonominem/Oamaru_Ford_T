@@ -37,11 +37,11 @@
     {"what": "windscreen, foot", "game": "screenFoot", "real": 1.17, "margin": 0.02},
     {"what": "driver's door, length", "game": "doorLong", "real": 0.54, "margin": 0.03},
     {"what": "radiator, top", "game": "radiatorTop", "real": 1.12, "margin": 0.02}], "accepted": "Gilles, 26 Dec 2026", "note": "Scale rests on 34 in tyres, which is assumed: all sizes may be 6 % out together. These are the readings the model was built from, not a second set; checked by laying the drawing over the photograph (27 Dec 2026)."},
-{"id": "triumph", "kind": "vehicle", "name": "The Triumph motor cycle", "near": "not placed yet", "basis": "catalogue", "source": "REF-028: side view of 1911, scaled by 26 in tyres, read again for this register", "sizes": [
+{"id": "triumph", "kind": "vehicle", "name": "The Triumph motor cycle", "near": "in the Race", "basis": "catalogue", "source": "REF-028: side view of 1911, scaled by 26 in tyres, read again for this register", "sizes": [
     {"what": "wheels, across", "game": "wheelAcross", "real": 0.66, "margin": 0.01},
     {"what": "wheelbase", "game": "wheelbase", "real": 1.32, "margin": 0.015},
     {"what": "saddle, height", "game": "saddleHigh", "real": 0.813, "margin": 0.015},
-    {"what": "grips, height", "game": "gripHigh", "real": 0.937, "margin": 0.02, "toMend": true},
+    {"what": "grips, height", "game": "gripHigh", "real": 0.937, "margin": 0.02},
     {"what": "tank, top", "game": "tankTop", "real": 0.73, "margin": 0.015},
     {"what": "tank, length", "game": "tankLong", "real": 0.657, "margin": 0.02}]},
 {"id": "streetLamp", "kind": "street", "name": "Gas lamps", "near": "always", "basis": "photograph", "source": "H-137, REF-045: Thames Street, Burton Brothers 2854, about 1881 (Hocken 53277): scale from the high wheel standing beside the lamp, taken as 54 in", "sizes": [
