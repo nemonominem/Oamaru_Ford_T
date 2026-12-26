@@ -12,6 +12,7 @@ Pipeline started December 2026 (ISSUES.md C-095). What to build next, budgets an
 | `dog-farm` | `organic`, anatomy `farm dog` (source by `fur_prep.py --picture`) | the farm dogs and the Race's Shep, dyed per dog, `src/sim/streetDogs.ts` (C-180) |
 | `cat-tabby` | `organic`, anatomy `cat` (source by `fur_prep.py --picture --levels "to dye"`) | the street cats and the Race's, dyed per cat, `src/sim/streetCats.ts` (C-175) |
 | `goose-grey` | `organic`, kind `bird` (`organic_bird.py`; source by `fur_prep.py --coat feathers --face goose --wings goose`) | the geese of the town and the Race's, `src/sim/streetGeese.ts` (C-181) |
+| `kiwi-brown` | `organic`, kind `bird` (source by `fur_prep.py --coat locks --face kiwi --straight`) | the kiwi of a Pre-Race night, `src/sim/nightKiwi.ts` (C-185) |
 | `passenger-lady-1914` | `organic` (generated mesh, skinned, clips idle/walk/sit/sitLap/sitHoldHat) | the lady passenger, seated and waiting, via `src/sim/skinnedFigure.ts` (P-12) |
 | `loco-nzr-f-1914` | `loco_tank` (nodes: body, axle_0..2, rod_L/R, conrod_L/R, crosshead_L/R) | the harbour shunter, wheels and motion driven by `src/sim/railStock.ts` (U-060) |
 | `wagon-nzr-l-{wool,grain,coal}-1914` | `wagon_four_wheel` (nodes: body, axle_0..1) | the three wagons behind it |
@@ -187,6 +188,9 @@ skin follows by rule instead of bone heat. The legs hang on the root and the bod
 bearing foot stay on their spot (the build fails past 6 mm). A model stands with closed wings, one surface with its back, so
 `fur_prep.py --wings` paints a strip of open wing into the picture and the builder adds the open wings, folded away inside the body until `run` or `flap` spreads them.
 Thin parts (webbed feet, tail feathers) are reduced with the head: `low`, `rear` and `share` in its row of `FACES`.
+Hair or feathers modelled as thousands of loose blades fall into shards when they are reduced: `--coat locks` draws one closed skin over them
+and takes the picture from the blades (`remesh`, `calm` in `COATS`). `--straight` leaves a model that already looks straight ahead as it stands.
+A clip `probe` (row `probe` in `BIRDS`) puts the bill to the ground.
 
 The `walk` (P-14) is built from hoof paths, not joint swings: a four-beat walk in which each hoof is planted
 for 62% of the cycle and slides back under the body by exactly the stride, then swings forward in an arc;
