@@ -99,7 +99,7 @@ const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 /** Where throw `n` comes down: 7 to 12 m off, to this side or that, always on the green. */
 export function landing(n: number, from: Thrower): { x: number; z: number } {
   const far = 7 + 5 * part(n, 0.6180339887);
-  let side = from.towards ?? (part(n, 0.7548776662) < 0.5 ? -1 : 1);
+  let side: number = from.towards ?? (part(n, 0.7548776662) < 0.5 ? -1 : 1);
   if (from.x + side * far < GREEN.minX + 4 || from.x + side * far > GREEN.maxX - 4) side = -side;
   const z = GREEN.minZ + 2 + (GREEN.maxZ - GREEN.minZ - 7) * part(n, 0.5698402910);
   return { x: clamp(from.x + side * far, GREEN.minX + 2, GREEN.maxX - 2), z };
