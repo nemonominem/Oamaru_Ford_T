@@ -18,7 +18,6 @@ Ideas that rest on a finding and are not built.
 | A-046 | H-100, H-101 | Piper Angus's dress when he is rebuilt (cap, dark doublet, McLean of Duart kilt, white sporran, spats); the long plaid as a loose piece of cloth. The whole band, with its drum major, marching on a Saturday night (H-026); talk of the third place at Auckland in January 1914 in people's lines. The tartan of 1914 is not settled: do not name it in the game |
 | A-049 | H-105, H-106, H-010 | A driver under a prohibition order: his guilty explanations, Constable Finch's interest in him, talk of the train and of Kurow, where a hotel still sold drink. He is invented: never name Greer or Collett in the game. No sale and no drinking place on screen in Oamaru |
 | A-050 | H-107 | Miss Upperlip, a strict Presbyterian with the white ribbon bow over the heart. The badge may be shown; a meeting or a hall of the Oamaru union in 1914 is not sourced, so do not name one. Also for the temperance hall of C-106 |
-| A-051 | H-108 | A ridden horse in the Race: a farmer up on Barnaby, with bridle, saddle and, under it, a black cloth with a white number. Without a rider he wears nothing: the blank cloth is gone |
 
 ## 1. Town plan and streets
 
@@ -170,7 +169,7 @@ Ideas that rest on a finding and are not built.
 | Law | H-022 | Racing on public streets in 1914 | refuted (illegal) | A-001 Licence, A-004 Adopt |
 | Racing | H-021 | How motor competition was run in NZ around 1914 | verified | A-001 Licence, A-002 Adopt |
 | Racing | H-023 | Motor events in North Otago | verified (in part) | A-001 Licence, A-002 Adopt |
-| Racing | H-108 | What a horse wore in a race, and races for draught horses, 1911 to 1915 | verified (numbered saddle cloths at Gisborne in 1911); inferred (at Auckland in January 1913); unverified (at Oamaru or Kurow in 1914); proposed only (a race of draught horses ridden by farmers, Dunsandel, 1915) | A-051 Available |
+| Racing | H-108 | What a horse wore in a race, and races for draught horses, 1911 to 1915 | verified (numbered saddle cloths at Gisborne in 1911); inferred (at Auckland in January 1913); unverified (at Oamaru or Kurow in 1914); proposed only (a race of draught horses ridden by farmers, Dunsandel, 1915) | A-051 Adapt |
 
 ## 11. Licensing and humour (dry town)
 

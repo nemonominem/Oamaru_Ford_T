@@ -34,6 +34,7 @@ from mathutils.kdtree import KDTree
 
 from . import rig
 from .organic import _b2g, _limit_weights, bone_heat, finish, prepare
+from .organic_hooves import fit_hooves
 
 # Anatomy tables, one per kind of animal ("anatomy" in the spec, horse when absent). Lengths are shares of the
 # withers height. A new kind of animal is a new row, never a branch in the code.
@@ -45,6 +46,8 @@ from .organic import _b2g, _limit_weights, bone_heat, finish, prepare
 #   steps                walk: each leg's head start on the cycle; a leg lands at 1 - its number
 #   own_legs             below the belly, skin follows its own leg only (_own_leg_weights): for thick coats and paws.
 #                        Off for the horse and sheep, whose walk Gilles accepted without it
+#   fold                 with own_legs: height of the band under the belly where trunk blends into leg (0.08 when absent)
+#   sampled              measure on points of the faces, not on the vertices alone: for a smooth coat with few vertices on the back
 #   turned_head          the source may look aside (pictures of pets do): measure it and turn it back
 #   sits                 has the "sitUp" clip: upright on its haunches (_sit_up), for a dog that rides in the car
 #   reach                leg bone reach from the bone axis: full weight inside the first number, none beyond the
@@ -68,18 +71,29 @@ ANATOMY = {
         # than the 4 % of a walk (tests/gait.test.mjs).
         "own_legs": True, "turned_head": True, "sits": True, "stride": 0.77, "steps": (("hind_L", 0.0), ("front_L", 0.67), ("hind_R", 0.5), ("front_R", 0.17)),
     },
+    # A cat: the dog's joints a little higher on the leg, a longer, lower trunk and a walk with the hind paw landing where the
+    # fore paw stood; it sits as a dog does, straighter in the back.
+    "cat": {
+        "front": (("elbow", 0.52), ("knee", 0.20), ("fetlock", 0.07)),
+        "hind": (("stifle", 0.52), ("hock", 0.26), ("fetlock", 0.07)),
+        "stifle_forward": 0.14, "hip": 0.76, "shoulder": 0.70, "poll": 0.16,
+        "reach": ((0.12, 0.20), (0.09, 0.13)), "fold": 0.16, "sampled": True,
+        "own_legs": True, "turned_head": True, "sits": True, "stride": 0.86, "steps": (("hind_L", 0.0), ("front_L", 0.75), ("hind_R", 0.5), ("front_R", 0.25)),
+    },
 }
+# A working dog, lean and smooth-coated: the dog's joints and gait, with the cat's rules for skin that shows every fold.
+ANATOMY["farm dog"] = {**ANATOMY["dog"], **{k: ANATOMY["cat"][k] for k in ("stifle_forward", "reach", "fold", "sampled")}}
 TAIL_RAISED = 0.10  # a tail standing this far (x withers height) above the top line is measured as raised
 NECK_YAW = math.radians(35.0)  # most the neck itself is turned back
 BELLY_FROM = 0.36  # no belly hangs lower than this (x withers height), unless the spec says so (organic.bellyFrom): short legs, long hair
 SKIN_STRETCH = 0.24  # most an edge of the skin may grow in the walk, x withers height (the fold before the thigh: 0.17)
 SIT_CHEST = 0.75  # sitting: the chest leans this share of what the hips lean, so the back is a curve and the shoulders fold less
 SIT_HEAD = (0.35, 0.65)  # sitting: share of the chest's lean that the neck and then the head take back, so the dog looks ahead
-SIT_TAIL = (math.radians(168.0), math.radians(75.0))  # sitting: the tail lies nearly level (180 is straight back), swept round to
+SIT_TAIL = (math.radians(168.0), 75.0)  # sitting: the tail lies nearly level (180 is straight back), swept round to
 # the right of the haunches: a seat is no deeper than the dog without its tail
 SIT_FOLD = 0.35  # sitting: hip and hock come no nearer than this share of thigh and shin together (spec sitFold: more for
 # short legs, whose hips come down nearly to the ground)
-SIT_MAX = math.radians(62.0)  # most the hips lean
+SIT_MAX = 62.0  # most the hips lean, degrees (spec sitMax: more for a lean dog on long legs, whose rump would stay in the air)
 SIT_STRETCH = 0.32  # most an edge of the skin may grow in the sit, x withers height (a still pose, seen in the car)
 LEG_BONES = ("upper", "lower", "cannon", "pastern")
 
@@ -122,7 +136,9 @@ def _measure_tail(P, hw: float, zf: float, zh: float) -> list:
     hang = [p for p in P if abs(p.x) < 0.05 * hw and p.z < zh - 0.12 * hw and p.y < trunk_rear.y]
     low = min(hang, key=lambda p: p.y)
     tip = Vector((0, low.y, low.z))
-    return [root + (tip - root) * k / 3 for k in range(4)]
+    joints = [root + (tip - root) * k / 3 for k in range(4)]
+    print("tail hangs, dock to tip:", [tuple(round(c, 3) for c in j) for j in joints])
+    return joints
 
 
 def _head_turn(P, hw: float, muzzle) -> tuple[float, Vector]:
@@ -298,7 +314,7 @@ def _own_leg_weights(obj, J, hw: float, A: dict, belly_from: float) -> None:
         ys = [p.y for p in mid if abs(p.z - k * step) < near_z]
         if ys:
             line[k] = min(ys)
-    band = 0.08 * hw
+    band = A.get("fold", 0.08) * hw
     chains = {}
     for end in ("front", "hind"):
         names = [n for n, _ in A[end]]
@@ -312,12 +328,21 @@ def _own_leg_weights(obj, J, hw: float, A: dict, belly_from: float) -> None:
         return (p - (a + ab * t)).length
 
     names = {g.index: g.name for g in obj.vertex_groups}
+    tail = J["tail"]
     for v in obj.data.vertices:
         p = _b2g(v.co)
         belly = line[min(line, key=lambda k: abs(k * step - p.z))]
         share = max(0.0, min(1.0, (belly - p.y) / band))  # 0 at the belly and above, 1 a band below it
         near = {leg: [dist(p, c[k], c[k + 1]) for k in range(len(LEG_BONES))] for leg, c in chains.items()}
         leg = min(near, key=lambda n: min(near[n]))
+        brush = [dist(p, tail[k], tail[k + 1]) for k in range(3)]
+        if p.z < tail[0].z + 0.04 * hw and min(brush) < min(near[leg]):  # a tail that hangs among the hind legs is no leg's
+            w = [1.0 / (x + 0.02 * hw) ** 4 for x in brush]
+            for g in [g.group for g in v.groups]:
+                obj.vertex_groups[g].remove([v.index])
+            for k, x in enumerate(w):
+                obj.vertex_groups[f"tail{k + 1}"].add([v.index], x / sum(w), "REPLACE")
+            continue
         if share <= 0.0 or min(near[leg]) > A["reach"][0][1] * hw * 1.5:
             continue
         old = {names[g.group]: g.weight for g in v.groups}
@@ -620,11 +645,12 @@ def _clips(arm, walk_frames: int, hw: float, stride: float, steps):
     return walk
 
 
-def _sit_up(arm, obj, hw: float, tail_round: bool, sink: float, fold: float, tail_lower: float) -> tuple[dict, tuple, dict]:
+def _sit_up(arm, obj, hw: float, tail_round: bool, sink: float, fold: float, tail_lower: float, tail_curl: float, most: float, tail_side: float) -> tuple[dict, tuple, dict]:
     """A dog sitting on its haunches: the fore legs stand as at rest, the trunk leans back about the shoulders, the
     hind legs fold with hock and paw flat on the ground. How far it leans is solved on the dog's own skin: until
     the haunches touch the ground, or are `sink` (x withers height) into it: long hair gives way, and without that a
-    dog on short legs would hardly lean. Returns the pose, the root offset that puts the origin on the ground under the
+    dog on short legs would hardly lean. With `tail_curl` the tail lies on its
+    side, so that the bend it hangs with goes round the haunch towards the paws, and each further joint bends by so much more. Returns the pose, the root offset that puts the origin on the ground under the
     middle of the seated dog, and its measures."""
     X = (1, 0, 0)
     ad = arm.animation_data
@@ -648,7 +674,11 @@ def _sit_up(arm, obj, hw: float, tail_round: bool, sink: float, fold: float, tai
         pose = {"hips": [(X, -lean)], "chest": [(X, lean - chest)], "neck1": [(X, chest * SIT_HEAD[0])], "head": [(X, chest * SIT_HEAD[1])]}
         tail = _b2g(arm.data.bones["tail3"].tail_local) - head("tail1")
         # Back and nearly level, then round to the right (game -X); the last turn takes out the lean of the hips.
-        pose["tail1"] = [(X, -math.remainder(SIT_TAIL[0] - _side_angle(tail), 2 * math.pi) - tail_lower), ((0, 1, 0), SIT_TAIL[1]), (X, lean)]
+        level = -math.remainder(SIT_TAIL[0] - _side_angle(tail), 2 * math.pi) - tail_lower
+        pose["tail1"] = [(X, level), ((0, 1, 0), tail_side), (X, lean)]
+        if tail_curl:
+            pose["tail1"].insert(0, (tuple(tail.normalized()), math.radians(-90.0)))
+            pose["tail2"] = pose["tail3"] = [(X, tail_curl)]
         if not tail_round:  # a curl carried over the back stays there (spec sitTail "up"): a small dog has room for it
             pose["tail1"] = [(X, lean * 0.6)]
         for s in ("L", "R"):
@@ -680,7 +710,7 @@ def _sit_up(arm, obj, hw: float, tail_round: bool, sink: float, fold: float, tai
         V = [_b2g(obj.matrix_world @ v.co) for v in obj.evaluated_get(dg).data.vertices]
         return pose, off, V
 
-    lo, hi = 0.0, SIT_MAX
+    lo, hi = 0.0, math.radians(most)
     for _ in range(14):
         lean = (lo + hi) / 2
         _, _, V = at(lean)
@@ -699,7 +729,9 @@ def _sit_up(arm, obj, hw: float, tail_round: bool, sink: float, fold: float, tai
     ad.use_nla = use_nla
     print(f"sitUp: {({k: round(v, 3) for k, v in size.items()})}; haunches {gap * 1000:.0f} mm above the ground, lowest skin {lowest * 1000:.0f} mm")
     if gap > 0.02 * hw or lowest < -(0.04 + sink) * hw:
-        raise RuntimeError(f"sitUp: haunches {gap:.3f} m above the ground, lowest skin at {lowest:.3f} m")
+        deep = min(range(len(V)), key=lambda i: V[i].y)
+        whose = [(obj.vertex_groups[g.group].name, round(g.weight, 2)) for g in obj.data.vertices[deep].groups]
+        raise RuntimeError(f"sitUp: haunches {gap:.3f} m above the ground, lowest skin at {lowest:.3f} m: {whose}")
     return pose, (0.0, off.y, off.z - z), {k: round(v, 3) for k, v in size.items()}
 
 
@@ -773,20 +805,34 @@ def _check_skin(arm, obj, clip: str, poses: list, limit: float) -> float:
     return float(grow[k])
 
 
+def _points(obj, A: dict) -> list:
+    """What the skeleton is measured on: the vertices, or, where a smooth flank leaves too few of them (ANATOMY "sampled"),
+    points spread evenly over the faces as well."""
+    P = [_b2g(v.co) for v in obj.data.vertices]
+    if A.get("sampled"):
+        co = [v.co for v in obj.data.vertices]
+        step = 0.015 * max(p.y for p in P)
+        for f in obj.data.polygons:
+            a, b, c = (co[i] for i in f.vertices)
+            n = math.ceil(max((a - b).length, (b - c).length, (c - a).length) / step)
+            P += [_b2g(a + (b - a) * (i / n) + (c - a) * (j / n)) for i in range(n + 1) for j in range(n + 1 - i) if 0 < i + j and i < n and j < n]
+    return P
+
+
 def build_quadruped(spec: dict):
     o = spec["organic"]
     hw = o["withersHeight"]
     A = ANATOMY[o.get("anatomy", "horse")]
     # First pass at a nominal height to measure the withers share, then rescale so the withers are hw.
     obj = prepare(spec, 1.0)
-    P = [_b2g(v.co) for v in obj.data.vertices]
+    P = _points(obj, A)
     fz = sum(p.z for p in P if p.y < 0.03 and p.z > 0) / max(1, sum(1 for p in P if p.y < 0.03 and p.z > 0))
     back = [p for p in P if abs(p.z - (fz - 0.06)) < 0.02 and abs(p.x) < 0.08]
     withers_share = max(p.y for p in back)
     s = hw / withers_share
     obj.data.transform(Matrix.Scale(s, 4))
     obj.data.update()
-    P = [_b2g(v.co) for v in obj.data.vertices]
+    P = _points(obj, A)
 
     J = _measure(P, hw, A)
     if o.get("straightFore"):  # in long hair the wrist's place is a guess: this share of the way to the line from elbow to fetlock
@@ -827,11 +873,14 @@ def build_quadruped(spec: dict):
     bpy.ops.object.mode_set(mode="OBJECT")
 
     finish(obj, spec)
+    if o.get("hooves"):
+        fit_hooves(obj, arm, hw)
     walk = _clips(arm, o.get("walkFrames", 36), hw, o.get("walkStride", A["stride"]), A["steps"])
     arm["gait"]["walk"]["barrelWobbleM"] = round(_check_barrel(arm, obj, walk, hw, A), 4)
     _check_skin(arm, obj, "walk", [walk(i / WALK_KEYS) for i in range(WALK_KEYS)], SKIN_STRETCH * hw)
     if A["sits"]:
-        pose, off, size = _sit_up(arm, obj, hw, o.get("sitTail", "round") == "round", o.get("sitSink", 0.0), o.get("sitFold", SIT_FOLD), math.radians(o.get("sitTailLower", 0.0)))
+        pose, off, size = _sit_up(arm, obj, hw, o.get("sitTail", "round") == "round", o.get("sitSink", 0.0), o.get("sitFold", SIT_FOLD), math.radians(o.get("sitTailLower", 0.0)), math.radians(o.get("sitTailCurl", 0.0)), o.get("sitMax", SIT_MAX),
+                                  math.radians(o.get("sitTailSide", SIT_TAIL[1])))
         _check_skin(arm, obj, "sitUp", [(pose, off)], SIT_STRETCH * hw)
         rig.add_clip(arm, "sitUp", [(0, pose, off), (1, pose, off)], "root")
         arm["sitUp"] = size
