@@ -1,6 +1,6 @@
-// The one picture of Searle's bus (U-077): fare boards, canvas, leather, planks and paint, each in its own cell, drawn at load.
+// The one picture of Searle's bus (U-077): fare boards, canvas, pleated leather, planks and paint, each in its own cell, drawn at load.
 // All but the boards are in greys: a part's own colour multiplies them, so one cell serves any colour. The boards' lettering is
-// what the plate shows; the canvas's seams and stains, the buttons and the grain are how such things are made, not read off it.
+// what the plate shows; the canvas's seams and folds, the leather's pleats and the grain are how such things are made, not read off it.
 import * as THREE from 'three';
 
 export type CellName = 'board' | 'roof' | 'curtain' | 'leather' | 'roll' | 'guard' | 'flap' | 'wood' | 'paint' | 'plain';
@@ -115,22 +115,30 @@ const DRAW: Record<CellName, Draw> = {
     }
     grain(g, w, h, rnd, 5000, 0.12, 2);
   },
-  // u along the curtain, v from the roof down.
+  // u along the curtain, v from the roof down. The folds are in the shape; here is only the soft light and shade of the smaller
+  // ones between them: they start at the hem, run all the way down and wander a little.
   curtain: (g, w, h, rnd) => {
-    g.fillStyle = grey(222);
+    g.fillStyle = grey(218);
     g.fillRect(0, 0, w, h);
-    blots(g, w, h, rnd, 30, 0.22, 50);
-    for (let i = 0; i < 22; i++) {
-      const x = rnd() * w;
-      const y = rnd() * h * 0.5;
-      crease(g, x, y, x + (rnd() - 0.5) * 40, y + h * (0.3 + 0.5 * rnd()), 4 + 5 * rnd(), 0.22);
+    const waves = [5, 8, 13, 24].map((n) => ({ n: n + rnd() * 2, at: rnd() * 7, drift: (rnd() - 0.5) * 2.6, much: Math.sqrt(5 / n) }));
+    const [across, down] = [2, 8];
+    for (let y = 0; y < h; y += down) {
+      const v = y / h;
+      const slack = 0.35 + 0.65 * Math.sin(Math.PI * Math.min(1, v * 0.9 + 0.12)); // pulled flat at the hem and by the buttons
+      for (let x = 0; x < w; x += across) {
+        let light = 0;
+        for (const k of waves) light += k.much * Math.sin((x / w) * k.n * Math.PI * 2 + k.at + k.drift * Math.sin(v * 2.6 + k.at));
+        g.fillStyle = light > 0 ? grey(255, 0.13 * light * slack) : grey(70, -0.11 * light * slack);
+        g.fillRect(x, y, across, down);
+      }
     }
-    const foot = g.createLinearGradient(0, h * 0.72, 0, h);
-    foot.addColorStop(0, grey(60, 0));
-    foot.addColorStop(1, grey(50, 0.34));
+    blots(g, w, h, rnd, 14, 0.05, 90);
+    const foot = g.createLinearGradient(0, h * 0.7, 0, h);
+    foot.addColorStop(0, grey(80, 0));
+    foot.addColorStop(1, grey(70, 0.2));
     g.fillStyle = foot;
     g.fillRect(0, 0, w, h);
-    line(g, grey(70, 0.6), 1.5, [[0, h - 16], [w, h - 16]]);
+    line(g, grey(70, 0.5), 1.5, [[0, h - 16], [w, h - 16]]);
     stitches(g, 0, h - 13, w, h - 13);
     for (const x of [9, w - 9]) stitches(g, x, 0, x, h);
     // Turn-buttons along the foot.
@@ -140,7 +148,7 @@ const DRAW: Record<CellName, Draw> = {
       g.arc(x, h - 8, 3.4, 0, 7);
       g.fill();
     }
-    grain(g, w, h, rnd, 4200, 0.12, 2);
+    grain(g, w, h, rnd, 4200, 0.1, 2);
   },
   // u along the bench in pleats, v round the pad.
   leather: (g, w, h, rnd) => {
@@ -148,14 +156,16 @@ const DRAW: Record<CellName, Draw> = {
     g.fillRect(0, 0, w, h);
     const pleat = w / 12;
     for (let i = 0; i < 12; i++) {
+      // A round pleat: light on one shoulder, shade falling away to the next seam, and the seam itself a thin line.
       const f = g.createLinearGradient(i * pleat, 0, (i + 1) * pleat, 0);
-      f.addColorStop(0, grey(30, 0.75));
-      f.addColorStop(0.16, grey(120, 0.1));
-      f.addColorStop(0.5, grey(255, 0.32));
-      f.addColorStop(0.84, grey(120, 0.1));
-      f.addColorStop(1, grey(30, 0.75));
+      f.addColorStop(0, grey(40, 0.34));
+      f.addColorStop(0.12, grey(90, 0.08));
+      f.addColorStop(0.38, grey(255, 0.2));
+      f.addColorStop(0.7, grey(140, 0.04));
+      f.addColorStop(1, grey(40, 0.34));
       g.fillStyle = f;
       g.fillRect(i * pleat, 0, pleat, h);
+      line(g, grey(20, 0.6), 1.3, [[i * pleat, 0], [i * pleat, h]]);
     }
     for (let i = 0; i < 60; i++) crease(g, rnd() * w, rnd() * h, rnd() * w * 0.02 + rnd() * w, rnd() * h, 2, 0.07);
     blots(g, w, h, rnd, 40, 0.3, 26);

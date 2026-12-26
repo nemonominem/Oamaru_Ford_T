@@ -38,7 +38,7 @@ const put = (car, more = {}) =>
     },
     { car, more }
   );
-const EVERYBODY = ['gilles', 'amanda', 'bibi', 'teddy'];
+const EVERYBODY = ['gilles', 'amanda', 'bibi', 'teddy', 'lili', 'satchi', 'chloe'];
 const report = async (step) => {
   const t = await page.evaluate(() => window.__oamaruQa.snapshot());
   const street = t.companyInStreet.map((c) => c.id);
@@ -109,9 +109,12 @@ if (!paired) {
 const pair = paired ? [] : PAIR;
 await arrange('the two of them', QUIET, { boarded: pair });
 await shoot('pair', CAR);
-await arrange('and both dogs', QUIET, { boarded: [...pair, 'bibi', 'teddy'] });
+await arrange('and the big dogs', QUIET, { boarded: [...pair, 'bibi', 'teddy'] });
 await shoot('pair-dogs', CAR);
 await shoot('pair-dogs-side', SIDE);
+await arrange('and the small dogs', QUIET, { boarded: [...pair, 'lili', 'satchi'] });
+await shoot('pair-small-dogs', CAR);
+await shoot('pair-small-dogs-side', SIDE);
 await arrange('a fare and a dog', QUIET, { boarded: [...pair, 'bibi'], fare: 'lady' });
 await shoot('fare', CAR);
 await shoot('fare-side', SIDE);

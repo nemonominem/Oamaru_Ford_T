@@ -68,7 +68,7 @@ export function putPanels(put: Put): void {
     // One rail from the windscreen to the doorway; the door post stands from the floor to the roof.
     const top = [V(s * (tub.halfWidth - 0.012), rail.y, tub.front - 0.01), V(s * (tub.halfWidth - 0.012), rail.y, -0.2), ...line.map((p, i) => p.clone().addScaledVector(out[i], -0.004).setY(rail.y))];
     put('rail', 'dark', tube(top, rail.radius, 3));
-    put('door-post', 'wood', box(s * (doorway.halfWidth - 0.022), s * (doorway.halfWidth + 0.012), back.floor, roofEdgeAt(back.rear) + 0.03, back.rear - 0.004, back.rear + 0.034));
+    put('door-post', 'wood', box(s * (doorway.halfWidth - 0.026), s * (doorway.halfWidth + 0.006), back.floor, roofEdgeAt(back.rear) + 0.03, back.rear - 0.012, back.rear + 0.034));
 
     // The driver's door on both sides: a dark gap round it, two hinges at its rear edge.
     const d = BUS.door;
@@ -193,7 +193,7 @@ export function putCanvas(put: Put): void {
         const u = length[i] / length[length.length - 1];
         const loose = Math.sin(Math.PI * Math.min(1, v * 1.02)) * 0.7 + 0.3 * v;
         const y = lerp(roofEdgeAt(p.z) - 0.016 + (Math.abs(p.x) < 0.69 ? roof.crown * (1 - (p.x / roof.halfWidth) ** 2) * 0.8 : 0), h.foot, v);
-        const q = p.clone().addScaledVector(out[i], -0.004 + 0.025 * over + (0.036 - 0.024 * over) * loose * fold(u, 5.5, 2.2 + s) * (i === round.length - 1 ? 0 : 1)).setY(y);
+        const q = p.clone().addScaledVector(out[i], -0.004 + 0.025 * Math.max(over, smoothstep(u, 0.62, 0.97)) + (0.042 - 0.03 * over) * loose * fold(u, 5.5, 2.2 + s) * (i === round.length - 1 ? 0 : 1)).setY(y);
         if (i === 0) q.z += 0.05 * v * v - 0.02 * Math.sin(Math.PI * v); // the free edge hangs in a curve
         return q;
       });
@@ -212,7 +212,7 @@ export function putCanvas(put: Put): void {
   })), { crease: 50, facing: V(0, 0, 1) }));
 }
 
-/** A padded block: `ring` is its outline across at each place along it, pressed in where the buttons are. */
+/** A padded block: `ring` is its outline across at each place along it, pressed in at every other seam. */
 function pad(ring: (press: number) => THREE.Vector3[], along: THREE.Vector3, pleats: number): THREE.BufferGeometry {
   const rows = Array.from({ length: pleats + 1 }, (_, i) => {
     const t = i / pleats;

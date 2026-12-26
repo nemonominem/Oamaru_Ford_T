@@ -11,6 +11,7 @@ import troubleshootingMd from './topics/troubleshooting.md?raw';
 import { getCameraHintRows, getDrivingBindings } from '../sim/controlSchemes';
 import { CompiledHelpDocument, compileHelpMarkdown } from './markdown';
 import { SETTINGS_HELP_SCHEMA } from './settingsSchema';
+import { whosWhoMarkdown } from './whosWho';
 
 export type HelpTopicId =
   | 'getting-started'
@@ -20,6 +21,7 @@ export type HelpTopicId =
   | 'recordings'
   | 'world'
   | 'race-and-free-drive'
+  | 'whos-who'
   | 'oamaru-1914'
   | 'settings'
   | 'troubleshooting';
@@ -80,6 +82,12 @@ const RAW_TOPICS: readonly RawTopicSpec[] = [
     navLabel: 'Race & Free Drive',
     summary: 'Oamaru Motor Carnival, 1914 rules, Free drive, and Journal.',
     raw: raceAndFreeDriveMd,
+  },
+  {
+    id: 'whos-who',
+    navLabel: 'Who’s Who',
+    summary: 'The people and animals of the game, and the real 1914 behind them.',
+    raw: whosWhoMarkdown(),
   },
   {
     id: 'oamaru-1914',
