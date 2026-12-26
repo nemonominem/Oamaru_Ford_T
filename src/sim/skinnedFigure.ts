@@ -47,10 +47,10 @@ export interface PivotRig {
 }
 
 /**
- * Clip names written by the Blender builders: figure.py add_clips (sitLap, sitHoldHat: passenger specs only) and
+ * Clip names written by the Blender builders: figure.py add_clips (sitLap, sitHoldHat: passenger specs only; sitCheer, sitPoint, wave: figures whose spec asks for them) and
  * organic_quadruped.py (graze, lie, and sitUp for dogs; its walk is driven by distance, see walk()). 'gallop' is made in code (quadrupedGallop.ts).
  */
-export type FigureClip = 'idle' | 'walk' | 'sit' | 'sitLap' | 'sitHoldHat' | 'sitCheer' | 'graze' | 'lie' | 'sitUp' | 'gallop';
+export type FigureClip = 'idle' | 'walk' | 'sit' | 'sitLap' | 'sitHoldHat' | 'sitCheer' | 'sitPoint' | 'wave' | 'graze' | 'lie' | 'sitUp' | 'gallop';
 
 /** Which primitive pivots drive bones on top of the clip. */
 export type LayeredPivot = 'head' | 'armL' | 'armR' | 'tail';
@@ -338,12 +338,14 @@ export function adoptSkinnedFigure(
   rig: PivotRig,
   id: ModelId,
   clipName: FigureClip,
-  placement: FigurePlacement
+  placement: FigurePlacement,
+  onAdopt?: (figure: SkinnedFigure) => void
 ): { figure: SkinnedFigure | null } {
   const holder: { figure: SkinnedFigure | null } = { figure: null };
   loadModel(id).then(
     (gltf) => {
       holder.figure = attachSkinnedFigure(rig, gltf, clipName, placement);
+      onAdopt?.(holder.figure);
     },
     () => undefined
   );

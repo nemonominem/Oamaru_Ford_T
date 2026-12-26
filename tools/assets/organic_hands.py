@@ -7,7 +7,7 @@ Works on the raw mesh (~1M triangles, A-pose, Blender axes, facing -Y), where th
      a ring round the forearm, and the four places furthest along are the tips of the fingers; of the next few the thumb is the one
      furthest to the front (a bent finger has a knuckle that stands out as far as a thumb);
   2. the hand's own frame: d along the forearm towards the fingertips, g across the knuckles towards the index finger, n out of the
-     palm, to the side the thumb is on;
+     palm, which follows from the other two and from which hand it is;
   3. a finger's joints lie at anatomical shares of its length (JOINTS: distances from the tip along d in a hand of 1.78 m), the end and
      middle joints halfway between the skin of its back and of its pad, which are never fused to a neighbour as its sides are, the
      knuckle KNUCKLE_DEEP under the back of the hand;
@@ -109,8 +109,7 @@ def _side(points, edges, height: float, sign: int) -> dict:
     axis = np.linalg.svd(spread - np.outer(spread @ d, d))[2][0]
     axis = axis if axis @ np.array([0.0, -1.0, 0.0]) > 0 else -axis  # an A-pose carries the index finger in front
     g = _unit(axis - d * (axis @ d))
-    n = np.cross(d, g)
-    n = n if (tips[thumb] - tips[fingers].mean(0)) @ n > 0 else -n
+    n = np.cross(d, g) * sign  # the index finger is in front, so left and right decide it; curled fingers reach past the thumb
 
     out = {"d": d, "g": g, "n": n, "fingers": {}}
     for name, i in zip(("index", "middle", "ring", "pinky"), sorted(fingers, key=lambda i: -(tips[i] @ g))):

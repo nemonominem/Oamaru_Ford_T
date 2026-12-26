@@ -33,7 +33,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 
-from . import figure_stamp, organic_arms, organic_coat, organic_skirt, rig
+from . import figure_stamp, organic_arms, organic_coat, organic_skirt, organic_trousers, rig
 from .figure import add_clips, joints
 
 REPO = Path(__file__).resolve().parents[3]
@@ -445,7 +445,7 @@ def build(spec: dict):
     rig_tris = o.get("rigTriangles")
     marks = organic_arms.landmarks(spec) if o.get("driver") else None
     sleeve_radius = o.get("driver", {}).get("sleeveRadius", organic_arms.SLEEVE_RADIUS)
-    seated = o.get("seated")  # "coat" or "skirt": a second lower body, modelled for sitting
+    seated = o.get("seated")  # "coat" or "skirt": a second lower body, modelled for sitting; "trousers": his own legs, with half-way bones
     obj = prepare(spec, h, rig_tris, marks)
 
     # Skeleton: figure.py's bones, arms along the measured A-pose.
@@ -535,12 +535,12 @@ def build(spec: dict):
     if o.get("driver", {}).get("pressBack"):
         _press_back(obj, h, o["driver"]["pressBack"])
     if seated:
-        {"coat": organic_coat, "skirt": organic_skirt}[seated].dress(obj, J, h, **o.get("seatedFit", {}))
+        {"coat": organic_coat, "skirt": organic_skirt, "trousers": organic_trousers}[seated].dress(obj, J, h, **o.get("seatedFit", {}))
     finish(obj, spec)
     if marks:
         d = o["driver"]
         hands = {s: organic_arms.turned(marks[s], Vector(A[f"shoulder_{s}"]), lowered[s]) for s in ("L", "R")}
-        grip = organic_arms.close_hands(arm, obj, hands, d["gripBarRadius"] / d["inCarScale"], math.radians(d["gripLean"]), d.get("tipShare", 0.0))
+        grip = organic_arms.close_hands(arm, obj, hands, d["gripBarRadius"] / d["inCarScale"], math.radians(d["gripLean"]), d.get("tipShare", 0.0), d.get("tipFlesh"))
         # Read by src/sim/driverRig.ts: this head has its true size, and its eyes are part of the picture.
         head = Vector(J["head"])
         arm["headScale"] = 1.0
@@ -552,4 +552,18 @@ def build(spec: dict):
 
     add_clips(arm, sy, stride=o.get("stride", 1.0), passenger=bool(o.get("passenger", False)),
               gestures=tuple(o.get("gestures", ())), lap=o.get("lapArms"), hat=o.get("hatHand"), arms_out=o.get("armsOut", 0.0), stride_m=o.get("strideM"))
+    if o.get("shadeByArea"):
+        _shade_by_area(obj)
     return [arm, obj]
+
+
+def _shade_by_area(obj) -> None:
+    """One normal a vertex, each face counting by its size. A strap or a pocket lies a few millimetres over the cloth, and the small
+    faces of its edge would otherwise tilt the shading of the large ones beside it: light wedges on a plain shirt. Off by default,
+    because it changes how a figure looks that has been accepted."""
+    mesh = obj.data
+    normals = [Vector() for _ in mesh.vertices]
+    for poly in mesh.polygons:
+        for i in poly.vertices:
+            normals[i] += poly.normal * poly.area
+    mesh.normals_split_custom_set_from_vertices([n.normalized() if n.length > 1e-12 else v.normal for n, v in zip(normals, mesh.vertices)])

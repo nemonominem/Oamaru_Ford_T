@@ -347,7 +347,7 @@ def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False, gest
     organic specs set it). Used by this builder and by organic.py, so a generated figure moves like the others.
     passenger adds the passenger gestures: sitLap (hands in the lap; sit keeps the driver's hands-forward arms)
     and sitHoldHat (right hand on the hat brim). gestures adds per-character clips by name (GESTURES below:
-    sitCheer = seated fists pumping in turn). The game picks the gesture; legs are fitted to the seat in game.
+    sitCheer = seated fists pumping in turn; wave = standing, the right hand up; sitPoint = the right hand held out to the dash). The game picks the gesture; legs are fitted to the seat in game.
     lap: the arms of sitLap for a figure whose arms and lap are not the usual ones, in degrees for the left side: upperarm and
     forearm (raised, turned in), roll (palm down, spread along the sleeve) and hand (bent at the wrist).
     hat: where sitHoldHat puts the right hand of a figure with a hat of its own (the arguments of reach()).
@@ -443,7 +443,32 @@ def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False, gest
         pose["head"] = [(X, D(-6))]
         return pose, off
 
-    GESTURES = {"sitCheer": lambda: rig.cycle(8, 18, sit_cheer)}
+    def wave(ph):
+        # Standing, the right hand up beside the head, palm to whoever is hailed; the forearm swings from the elbow. The
+        # elbow stays below the shoulder, so the shirt is not dragged out of the armpit.
+        pose, off = idle(0)
+        a = math.sin(2 * math.pi * ph)
+        shoulder = rig.b2g(arm.data.bones["upperarm_R"].head_local)
+        pose.update(reach(arm, "R", shoulder + Vector((-0.2 - 0.06 * a, 0.17, 0.14)) * sy, elbow_towards=(-0.6, -1, 0.1),
+                          fingers=(-0.35 * a - 0.05, 1, 0.1), palm=(0, 0, 1)))
+        return pose, off
+
+    def sit_point(ph):
+        # The left hand in the lap, the right held out to the instruments, moving a little as he explains.
+        pose, off = sit_lap(ph)
+        a = math.sin(2 * math.pi * ph)
+        for name in ("twist_R", "cuff_R"):
+            pose.pop(name, None)
+        shoulder = rig.b2g(arm.data.bones["upperarm_R"].head_local)
+        pose.update(reach(arm, "R", shoulder + Vector((0.02 + 0.02 * a, -0.09 + 0.02 * a, 0.42)) * sy, elbow_towards=(-0.35, -1, 0),
+                          fingers=(0, 0.1 * a, 1), palm=(0.8, -0.6, 0)))
+        return pose, off
+
+    GESTURES = {
+        "sitCheer": lambda: rig.cycle(8, 18, sit_cheer),
+        "wave": lambda: rig.cycle(8, 20, wave),
+        "sitPoint": lambda: rig.cycle(8, 60, sit_point),
+    }
     unknown = set(gestures) - set(GESTURES)
     if unknown:
         raise ValueError(f"unknown gestures {sorted(unknown)}; known: {sorted(GESTURES)}")

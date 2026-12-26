@@ -12,7 +12,7 @@ import * as THREE from 'three';
 export type ModelId =
   | 'wheelbarrow-1914'
   | 'driver-farmer-1914' // the player until U-072; not mounted now
-  | 'driver-mechanic-1914'
+  | 'driver-arthur-1914'
   | 'driver-gilles-1914'
   | 'passenger-amanda-1914'
   | 'animal-cat-1914'
@@ -39,7 +39,7 @@ export type ModelId =
 const MODEL_FILES: Record<ModelId, string> = {
   'wheelbarrow-1914': 'models/wheelbarrow-1914.glb',
   'driver-farmer-1914': 'models/driver-farmer-1914.glb',
-  'driver-mechanic-1914': 'models/driver-mechanic-1914.glb',
+  'driver-arthur-1914': 'models/driver-arthur-1914.glb',
   // Drivers and company of the roster (roster.ts): organic route with a baked picture (driverRig.ts, company.ts).
   'driver-gilles-1914': 'models/driver-gilles-1914.glb',
   'passenger-amanda-1914': 'models/passenger-amanda-1914.glb',

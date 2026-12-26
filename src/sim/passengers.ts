@@ -7,6 +7,7 @@ import { variedLine } from './linePools';
 import { keepFigureOutsideCar } from './carFootprint';
 import { spotIsFree } from './propColliders';
 import { adoptSkinnedFigure, type FigurePlacement, type SkinnedFigure } from './skinnedFigure';
+import type { RiderTiers } from './render/riderTiers';
 import { MODEL_T_SEATS, seatFigure, type VehicleSeat } from './carSeats';
 import { createPlacard } from './pickupMarker';
 import type { ModelId } from './assetModels';
@@ -857,9 +858,10 @@ interface BuiltCharacterRig {
 /**
  * Passengers drawn from a generated, skinned GLB (P-12 organic route), with the spec's `organic.height` (metres), which
  * seats them (carSeats.ts). Seated arms are the GLB's clips, chosen in update(); the primitive rig's arm pivots only
- * drive the fallback when the GLB is missing.
+ * drive the fallback when the GLB is missing. `waves`: hailing the car is a clip of the model too ('wave').
  */
-const SKINNED_PASSENGERS: Partial<Record<PassengerId, { id: ModelId; heightM: number }>> = {
+const SKINNED_PASSENGERS: Partial<Record<PassengerId, { id: ModelId; heightM: number; waves?: boolean }>> = {
+  mechanic: { id: 'driver-arthur-1914', heightM: 1.74, waves: true },
   lady: { id: 'passenger-lady-1914', heightM: 1.65 },
   schoolboy: { id: 'passenger-schoolboy-1914', heightM: 1.48 },
 };
@@ -903,7 +905,7 @@ export interface PassengerSystemHandle {
   dispose: () => void;
 }
 
-export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHandle {
+export function buildPassengerSystem(seatParent: THREE.Group, riders?: RiderTiers): PassengerSystemHandle {
   const disposables: { dispose: () => void }[] = [];
   const track = <T extends { dispose: () => void }>(item: T): T => {
     disposables.push(item);
@@ -966,7 +968,8 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
         skinnedSpec.id,
         seated ? 'sitLap' : 'idle',
         // Seated: the arms are the clip's (sitLap / sitHoldHat, chosen in update), only the head pivot is layered.
-        seated ? seatFigure(skinnedSpec.heightM, MODEL_T_SEATS[0]) : { offset: new THREE.Vector3(), scale: 1 }
+        seated ? seatFigure(skinnedSpec.heightM, MODEL_T_SEATS[0]) : { offset: new THREE.Vector3(), scale: 1, layer: skinnedSpec.waves ? ['head'] : undefined },
+        (figure) => riders?.add(figure.root, !seated)
       );
     }
     return built;
@@ -1173,6 +1176,7 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
             } else {
               rt.waitingRig.group.position.y = Math.abs(Math.sin(elapsed * 4.2 + i)) * 0.035;
               const waveAngle = -2.45 + Math.sin(elapsed * 9.5 + i) * 0.45;
+              if (SKINNED_PASSENGERS[rt.spec.id]?.waves) rt.waitingRig.skinned?.figure?.play('wave');
               if (rt.waitingRig.armPivots[1]) {
                 rt.waitingRig.armPivots[1].rotation.z = -0.35;
                 rt.waitingRig.armPivots[1].rotation.x = waveAngle;
@@ -1186,6 +1190,7 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
           } else {
             rt.waitingRig.group.rotation.y = rt.spec.pickupYaw;
             rt.waitingRig.group.position.y = 0;
+            if (SKINNED_PASSENGERS[rt.spec.id]?.waves) rt.waitingRig.skinned?.figure?.play('idle');
             if (rt.waitingRig.armPivots[1]) {
               rt.waitingRig.armPivots[1].rotation.x = Math.sin(elapsed * 2.2 + i) * 0.12;
               rt.waitingRig.armPivots[1].rotation.z = 0;
@@ -1214,6 +1219,8 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
               rt.seatedRig.armPivots[1].rotation.z = -0.14;
               rt.seatedRig.armPivots[1].rotation.x = -0.78 + Math.sin(elapsed * 3.4) * 0.14;
             }
+            // The skinned Arthur: hands in his lap; in front, now and then one held out to the instruments (behind, it would be in somebody's back).
+            rt.seatedRig.skinned?.figure?.play(seat.row === 'front' && elapsed % 9 < 3.5 ? 'sitPoint' : 'sitLap');
           } else if (rt.spec.id === 'schoolboy') {
             // Excitedly bouncing & pumping arms when moving fast
             const hype = state.speedMph > 14 ? 1.0 : 0.25;

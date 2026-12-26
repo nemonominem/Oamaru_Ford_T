@@ -1,0 +1,32 @@
+{
+  "id": "driver-arthur-1914",
+  "generator": "Meshy 7.5 Flagship, image to 3D (front, left, back views), Ultra 2K, texture on",
+  "licence": "Private (Meshy paid plan)",
+  "inputImage": "Google Flow, from a text prompt; project files arthur/meshy-arthur-overalls-front.png, -left.png, -back.png",
+  "raw": {
+    "file": "Meshy_AI_The_Old_Craftsman_20261226_texture.glb",
+    "bytes": 37462680,
+    "sha256": "c49040721b6b00b41acedfc042ab80c0b080311e4198ef30a98aa1aa5f13205c",
+    "triangles": 942920,
+    "texture": [
+      2048,
+      2048
+    ]
+  },
+  "prep": {
+    "forward": "-Y",
+    "triangles": 8500,
+    "blender": "5.3.1",
+    "texture": 1024,
+    "detail": "0.86:4:2.2",
+    "face": "0.036:0.865:0.935",
+    "hands": "8:2:2",
+    "retouch": "retouch.json"
+  },
+  "source": {
+    "file": "source.glb",
+    "bytes": 492324,
+    "sha256": "90ceedb994e152760426d0a3cf1a789c96a10788d4b9422ee1d9028894edf2ae"
+  },
+  "note": ""
+}

@@ -123,6 +123,7 @@ const STANDS_AND_WALKS = { kind: 'person', poses: [clip('idle'), clip('walk', 8)
 export const FIGURES = {
   'driver-gilles-1914': { kind: 'person', poses: [atTheWheel, seated('front'), seated('rear'), seated('rearRight'), seated('left1', ['sitLap'], 'searle-bus'), clip('idle'), clip('walk', 8)] },
   'passenger-amanda-1914': { kind: 'person', poses: [atTheWheel, seated('front'), seated('rear'), seated('rearRight'), seated('left1', ['sitLap'], 'searle-bus'), clip('idle'), clip('walk', 8)] },
+  'driver-arthur-1914': { kind: 'person', poses: [atTheWheel, seated('front', ['sitLap', 'sitPoint']), seated('left1', ['sitLap', 'sitPoint'], 'searle-bus'), clip('idle'), clip('walk', 8), clip('wave', 4)] },
   'passenger-lady-1914': { kind: 'person', poses: [seated('front', ['sitLap', 'sitHoldHat']), seated('rear', ['sitLap', 'sitHoldHat']), seated('left1', ['sitLap', 'sitHoldHat'], 'searle-bus'), clip('idle')] },
   'passenger-schoolboy-1914': { kind: 'person', poses: [seated('front', ['sitLap', 'sitCheer']), seated('rear', ['sitLap', 'sitCheer']), seated('left1', ['sitLap', 'sitCheer'], 'searle-bus'), clip('idle')] },
   'street-worker-1914': STANDS_AND_WALKS,
