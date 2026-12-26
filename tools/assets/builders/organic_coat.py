@@ -63,13 +63,16 @@ def _cloth(obj, picture: np.ndarray, among) -> dict[int, bool]:
     return kind
 
 
-def dress(obj, J, h: float) -> None:
-    """Weights below the waist, and the lower body that sits. Once, in the rest pose, after bone heat."""
+def dress(obj, J, h: float, hem: float | None = None) -> None:
+    """Weights below the waist, and the lower body that sits. Once, in the rest pose, after bone heat.
+    hem: height of the hem of a short coat worn closed, as a share of the figure's height. Its cloth may be as dark as the trousers, so it is told
+    by place: all that is seen above the hem is coat."""
     arms = arm_vertices(obj)
     hip, knee, boot = J["hip_L"][1], J["knee_L"][1], J["ankle_L"][1] + 0.06 * h
     at = {v.index: rig.b2g(v.co) for v in obj.data.vertices}
     picture = _picture(obj)
-    cloth = _cloth(obj, picture, [i for i, p in at.items() if i not in arms and boot < p.y < hip + 0.08 * h])
+    below = [i for i, p in at.items() if i not in arms and boot < p.y < hip + 0.08 * h]
+    cloth = {i: at[i].y > (hem - 0.006) * h for i in below} if hem else _cloth(obj, picture, below)
 
     bend = leg_shares(J, h, hip + organic_lap.WAIST, HIP_BLEND)
 
@@ -95,11 +98,12 @@ def dress(obj, J, h: float) -> None:
         for name, w in (walks(p, knees=False) if coat else under_coat(p)).items():
             if w > 1e-4:
                 (groups.get(name) or groups.new(name=name)).add([i], w, "REPLACE")
-    organic_lap.add_seated(obj, J, h, {i: c for i, c in cloth.items()}, arms, picture, shares)
-    _keep_clear(obj, J)
+    above_knee = hem * h - knee if hem else organic_lap.HEM
+    organic_lap.add_seated(obj, J, h, {i: c for i, c in cloth.items()}, arms, picture, shares, hem=above_knee)
+    _keep_clear(obj, J, above_knee)
 
 
-def _keep_clear(obj, J) -> None:
+def _keep_clear(obj, J, above_knee: float) -> None:
     """Draws in what the standing coat covers, its lining and the trousers, so that neither comes through the cloth in a stride. Only what
     stands moves: the shape key "seated" keeps its own places."""
     basis, seated = obj.data.shape_keys.key_blocks[0].data, obj.data.shape_keys.key_blocks["seated"].data
@@ -108,7 +112,7 @@ def _keep_clear(obj, J) -> None:
     at = [rig.b2g(k.co) for k in basis]
     tree = BVHTree.FromPolygons(at, [tuple(f.vertices) for f in obj.data.polygons if all(v in stands for v in f.vertices)])
     middle = sum(at[i].z for i in stands) / len(stands)
-    hem, waist = J["knee_L"][1] + organic_lap.HEM, J["hip_L"][1] + organic_lap.WAIST
+    hem, waist = J["knee_L"][1] + above_knee, J["hip_L"][1] + organic_lap.WAIST
     begins, full, ends = CLEAR_FADE
     drawn = 0
     for i in stands:
