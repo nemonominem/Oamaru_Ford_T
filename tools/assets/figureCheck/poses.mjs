@@ -117,7 +117,6 @@ const clip = (name, phases = 1) => async (id) => {
 };
 
 const DOG = { kind: 'animal', poses: [clip('idle'), clip('walk', 8), clip('sitUp')] };
-const STANDS_AND_WALKS = { kind: 'person', poses: [clip('idle'), clip('walk', 8)] };
 
 /** Which figures are checked, and in which poses the game shows them. */
 export const FIGURES = {
@@ -125,12 +124,10 @@ export const FIGURES = {
   'passenger-amanda-1914': { kind: 'person', poses: [atTheWheel, seated('front'), seated('rear'), seated('rearRight'), seated('left1', ['sitLap'], 'searle-bus'), clip('idle'), clip('walk', 8)] },
   'driver-archie-1914': { kind: 'person', poses: [atTheWheel, seated('front'), seated('rear'), seated('rearRight'), seated('left1', ['sitLap'], 'searle-bus'), clip('idle'), clip('walk', 8)] },
   'driver-upperlip-1914': { kind: 'person', poses: [atTheWheel, seated('front'), seated('rear'), seated('rearRight'), seated('left1', ['sitLap'], 'searle-bus'), clip('idle'), clip('walk', 8)] },
+  'driver-arthur-1914': { kind: 'person', poses: [atTheWheel, seated('front', ['sitLap', 'sitPoint']), seated('left1', ['sitLap', 'sitPoint'], 'searle-bus'), clip('idle'), clip('walk', 8), clip('wave', 4)] },
   'passenger-lady-1914': { kind: 'person', poses: [seated('front', ['sitLap', 'sitHoldHat']), seated('rear', ['sitLap', 'sitHoldHat']), seated('left1', ['sitLap', 'sitHoldHat'], 'searle-bus'), clip('idle')] },
   'passenger-schoolboy-1914': { kind: 'person', poses: [seated('front', ['sitLap', 'sitCheer']), seated('rear', ['sitLap', 'sitCheer']), seated('left1', ['sitLap', 'sitCheer'], 'searle-bus'), clip('idle')] },
   'passenger-captain-1914': { kind: 'person', poses: [seated('front', ['sitLap', 'sitSpyglass']), seated('rear', ['sitLap', 'sitSpyglass']), seated('left1', ['sitLap', 'sitSpyglass'], 'searle-bus'), clip('idle')] },
-  'street-worker-1914': STANDS_AND_WALKS,
-  'street-townswoman-1914': STANDS_AND_WALKS,
-  'street-gentleman-1914': STANDS_AND_WALKS,
   'dog-bibi': DOG,
   'dog-teddy': DOG,
   'dog-lili': DOG,

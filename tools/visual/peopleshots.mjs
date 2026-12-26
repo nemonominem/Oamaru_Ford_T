@@ -18,6 +18,7 @@ const log = async (name, buf) => {
 
 if (process.env.BENCH_URL) {
   const BENCH = [
+    ['generated', 'set=generated'], ['generated-built', 'set=generated&built=1'], ['generated-back', 'set=generated&yaw=2.9'],
     ['styles', 'set=styles'], ['styles-old', 'set=styles&old=1'],
     ['walk', 'set=walk&who=gentleman'], ['walk-old', 'set=walk&who=gentleman&old=1'],
     ['walk-lady', 'set=walk&who=lady&v=1'], ['react', 'set=react'],
@@ -34,8 +35,9 @@ if (process.env.BENCH_URL) {
   await page.close();
 }
 
-// Post Office arcade corner: the group on the footpath from the car beside it, then from 45 m down the street.
+// Loan & Mercantile group, two of them in generated bodies; then the Post Office arcade corner: the group on the footpath from the car beside it, then from 45 m down the street.
 const STREET = [
+  { name: 'group', x: -0.4, z: -3.6, yaw: Math.PI, mode: 'bonnet' },
   { name: 'near', x: -108.2, z: -27.5, yaw: Math.PI + 0.22, mode: 'bonnet' },
   { name: 'driving', x: -105, z: 12, yaw: Math.PI, mode: 'chase' },
 ];

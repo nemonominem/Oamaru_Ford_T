@@ -1,6 +1,6 @@
 {
   "id": "street-townswoman-1914",
-  "builder": "organic",
+  "builder": "street_body",
   "output": "public/models/street-townswoman-1914.glb",
   "description": "Street bystander, townswoman: dark wide-brimmed straw hat with a dusty blue band, sage green wool walking jacket over a white high-collared blouse, long charcoal skirt, black lace-up boots.",
   "period": {
@@ -23,17 +23,7 @@
     "path": "tools/assets/sources/street-townswoman-1914/source.glb",
     "sha256": "6acec2b3e072656f4a2ab6ddbde41923030a2d8fb38ab3c850f8ddc43f7e16d0"
   },
-  "organic": {
-    "kind": "human",
-    "height": 1.68,
-    "rigTriangles": 8500,
-    "targetTriangles": 2950,
-    "skirt": true,
-    "stride": 0.45,
-    "passenger": false
-  },
   "vertexColors": true,
-  "seed": 1914,
   "materials": {
     "body": {
       "color": "#ffffff",
@@ -46,17 +36,134 @@
     "groundAtOrigin": true
   },
   "budget": {
-    "maxTriangles": 3000,
-    "maxBytes": 160000,
-    "lod": "LOD0: near version, up to about 20 m; swap to street-townswoman-1914-lod1 beyond"
+    "maxTriangles": 4400,
+    "maxBytes": 70000,
+    "lod": "the near shape; lighter ones for the distance are made when it loads (DRAW_RULES.bystanders)"
   },
-  "figureCheck": {
-    "known": [
+  "streetBody": {
+    "height": 1.76,
+    "skirt": true,
+    "triangles": 4400,
+    "parts": [
       {
-        "poses": [
-          "walk"
+        "part": "skin",
+        "colours": [
+          "#d6a18a",
+          "#b9806a",
+          "#e8bda6"
         ],
-        "why": "C-163: the closed skirt is pulled between the legs in a stride (not mounted in the game yet)"
+        "from": 0.8,
+        "to": 0.95,
+        "on": [
+          "head",
+          "trunk"
+        ]
+      },
+      {
+        "part": "skin",
+        "colours": [
+          "#96685a"
+        ],
+        "from": 0.8,
+        "to": 0.95,
+        "on": [
+          "head",
+          "trunk"
+        ]
+      },
+      {
+        "part": "hair",
+        "colours": [
+          "#4a2c1e",
+          "#2f1c14"
+        ],
+        "from": 0.8,
+        "to": 0.925,
+        "on": [
+          "head"
+        ]
+      },
+      {
+        "part": "hat",
+        "colours": [
+          "#161616",
+          "#060606"
+        ],
+        "from": 0.885,
+        "to": 1.01,
+        "on": [
+          "head"
+        ]
+      },
+      {
+        "part": "band",
+        "colours": [
+          "#4c6488",
+          "#7088ac",
+          "#2c3a50"
+        ],
+        "from": 0.93,
+        "to": 1.0,
+        "on": [
+          "head"
+        ]
+      },
+      {
+        "part": "shirt",
+        "colours": [
+          "#efeae4",
+          "#c9c2ba"
+        ],
+        "from": 0.6,
+        "to": 0.9,
+        "on": [
+          "trunk",
+          "hands"
+        ]
+      },
+      {
+        "part": "main",
+        "colours": [
+          "#5e6656",
+          "#474f42",
+          "#7a8270"
+        ],
+        "from": 0.4,
+        "to": 0.87
+      },
+      {
+        "part": "lower",
+        "colours": [
+          "#1c1e1e",
+          "#0c0e0e",
+          "#34383a"
+        ],
+        "from": 0.1,
+        "to": 0.5
+      },
+      {
+        "part": "boots",
+        "colours": [
+          "#161414"
+        ],
+        "from": -0.01,
+        "to": 0.14,
+        "on": [
+          "trunk"
+        ]
+      },
+      {
+        "part": "skin",
+        "colours": [
+          "#d6a18a",
+          "#b9806a",
+          "#e8bda6"
+        ],
+        "from": 0.3,
+        "to": 0.9,
+        "on": [
+          "hands"
+        ]
       }
     ]
   }

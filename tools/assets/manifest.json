@@ -68,44 +68,6 @@
         "walk"
       ]
     },
-    "driver-mechanic-1914": {
-      "id": "driver-mechanic-1914",
-      "spec": "tools/assets/specs/driver-mechanic-1914.json",
-      "output": "public/models/driver-mechanic-1914.glb",
-      "triangles": 4804,
-      "bytes": 102624,
-      "sha256": "8f3b444b3b21ec4e0f70f1844617469901332a818919d37fe3f84326ff71a0de",
-      "boundsMin": [
-        -0.2721,
-        0.0,
-        -0.1214
-      ],
-      "boundsMax": [
-        0.2721,
-        1.7748,
-        0.2158
-      ],
-      "materials": [
-        "overalls",
-        "shirt",
-        "skin",
-        "boots",
-        "hat",
-        "hair",
-        "eyes"
-      ],
-      "nodes": {
-        "body": 2356,
-        "arms": 2448
-      },
-      "blender": "5.3.1",
-      "bones": 20,
-      "animations": [
-        "idle",
-        "sit",
-        "walk"
-      ]
-    },
     "animal-cat-1914": {
       "id": "animal-cat-1914",
       "spec": "tools/assets/specs/animal-cat-1914.json",
@@ -748,401 +710,86 @@
         }
       }
     },
-    "street-worker-1914-lod1": {
-      "id": "street-worker-1914-lod1",
-      "spec": "tools/assets/specs/street-worker-1914-lod1.json",
-      "output": "public/models/street-worker-1914-lod1.glb",
-      "triangles": 850,
-      "bytes": 61004,
-      "sha256": "775950cad4f482a75467afb59c84ad15ef4b6421ccdd6ffe196bc80a4d980662",
-      "boundsMin": [
-        -0.2433,
-        -0.0,
-        -0.1759
-      ],
-      "boundsMax": [
-        0.2447,
-        1.7373,
-        0.1547
-      ],
-      "materials": [
-        "body"
-      ],
-      "nodes": {
-        "body": 850
-      },
-      "blender": "5.3.1",
-      "bones": 20,
-      "animations": [
-        "idle",
-        "sit",
-        "walk"
-      ]
-    },
     "street-worker-1914": {
       "id": "street-worker-1914",
       "spec": "tools/assets/specs/street-worker-1914.json",
       "output": "public/models/street-worker-1914.glb",
-      "triangles": 2950,
-      "bytes": 82976,
-      "sha256": "f5403033df5f0f5d5a4f40815d6f4ceaf0d5cec52db67aa4093e483a7e87ef04",
+      "triangles": 4322,
+      "bytes": 47840,
+      "sha256": "9510858ca5d2e970f8793bd28f49f5c755dee5ef1885b50cad791b18d8687939",
       "boundsMin": [
-        -0.244,
-        0.0,
-        -0.1749
+        -0.2417,
+        0,
+        -0.1192
       ],
       "boundsMax": [
-        0.2444,
-        1.7401,
-        0.1518
+        0.2433,
+        1.7987,
+        0.2147
       ],
       "materials": [
         "body"
       ],
       "nodes": {
-        "body": 2950
+        "street-worker-1914": 4322
       },
-      "blender": "5.3.1",
-      "bones": 20,
-      "animations": [
-        "idle",
-        "sit",
-        "walk"
-      ],
-      "figureCheck": {
-        "passed": true,
-        "replaced": {},
-        "lost": {},
-        "poses": {
-          "idle": {
-            "ok": true,
-            "insideCm2": 1,
-            "crumpledCm2": 0,
-            "pulledMm": 11,
-            "buriedMm": 0
-          },
-          "walk 1/8": {
-            "ok": true,
-            "insideCm2": 1,
-            "crumpledCm2": 0,
-            "pulledMm": 13,
-            "buriedMm": 0
-          },
-          "walk 2/8": {
-            "ok": true,
-            "insideCm2": 1,
-            "crumpledCm2": 0,
-            "pulledMm": 26,
-            "buriedMm": 0
-          },
-          "walk 3/8": {
-            "ok": true,
-            "insideCm2": 1,
-            "crumpledCm2": 0,
-            "pulledMm": 35,
-            "buriedMm": 0
-          },
-          "walk 4/8": {
-            "ok": true,
-            "insideCm2": 1,
-            "crumpledCm2": 12,
-            "pulledMm": 26,
-            "buriedMm": 0
-          },
-          "walk 5/8": {
-            "ok": true,
-            "insideCm2": 1,
-            "crumpledCm2": 0,
-            "pulledMm": 13,
-            "buriedMm": 0
-          },
-          "walk 6/8": {
-            "ok": true,
-            "insideCm2": 1,
-            "crumpledCm2": 0,
-            "pulledMm": 35,
-            "buriedMm": 0
-          },
-          "walk 7/8": {
-            "ok": true,
-            "insideCm2": 1,
-            "crumpledCm2": 0,
-            "pulledMm": 47,
-            "buriedMm": 0
-          },
-          "walk 8/8": {
-            "ok": true,
-            "insideCm2": 1,
-            "crumpledCm2": 15,
-            "pulledMm": 35,
-            "buriedMm": 0
-          }
-        }
-      }
-    },
-    "street-townswoman-1914-lod1": {
-      "id": "street-townswoman-1914-lod1",
-      "spec": "tools/assets/specs/street-townswoman-1914-lod1.json",
-      "output": "public/models/street-townswoman-1914-lod1.glb",
-      "triangles": 850,
-      "bytes": 60520,
-      "sha256": "12fe4ddc8b7580882d174226da6c2e408c7e3cf7e4db9e9e5b7f2f4c4959269a",
-      "boundsMin": [
-        -0.2837,
-        0.0,
-        -0.2361
-      ],
-      "boundsMax": [
-        0.2743,
-        1.6808,
-        0.1374
-      ],
-      "materials": [
-        "body"
-      ],
-      "nodes": {
-        "body": 850
-      },
-      "blender": "5.3.1",
-      "bones": 20,
-      "animations": [
-        "idle",
-        "sit",
-        "walk"
-      ]
+      "builtWith": "tools/assets/streetBodies/build.mjs",
+      "bones": 16,
+      "animations": []
     },
     "street-townswoman-1914": {
       "id": "street-townswoman-1914",
       "spec": "tools/assets/specs/street-townswoman-1914.json",
       "output": "public/models/street-townswoman-1914.glb",
-      "triangles": 2950,
-      "bytes": 82844,
-      "sha256": "06b89c838363318d3343fa8ad7d5fc3b511a9e3fc3eff3cee564b82947d5352a",
+      "triangles": 4122,
+      "bytes": 46504,
+      "sha256": "3ec76e4c54af70fd1c924d027bfea4a69c9bdef008a3af6d9ceb70957d872261",
       "boundsMin": [
-        -0.283,
-        -0.0,
-        -0.2341
+        -0.2906,
+        0,
+        -0.1735
       ],
       "boundsMax": [
-        0.2719,
-        1.6801,
-        0.1323
+        0.2912,
+        1.7592,
+        0.2094
       ],
       "materials": [
         "body"
       ],
       "nodes": {
-        "body": 2950
+        "street-townswoman-1914": 4122
       },
-      "blender": "5.3.1",
-      "bones": 20,
-      "animations": [
-        "idle",
-        "sit",
-        "walk"
-      ],
-      "figureCheck": {
-        "passed": false,
-        "replaced": {},
-        "lost": {},
-        "poses": {
-          "idle": {
-            "ok": true,
-            "insideCm2": 1,
-            "crumpledCm2": 0,
-            "pulledMm": 15,
-            "buriedMm": 0
-          },
-          "walk 1/8": {
-            "ok": false,
-            "insideCm2": 1,
-            "crumpledCm2": 380,
-            "pulledMm": 52,
-            "buriedMm": 0
-          },
-          "walk 2/8": {
-            "ok": false,
-            "insideCm2": 12,
-            "crumpledCm2": 194,
-            "pulledMm": 149,
-            "buriedMm": 0
-          },
-          "walk 3/8": {
-            "ok": false,
-            "insideCm2": 28,
-            "crumpledCm2": 322,
-            "pulledMm": 267,
-            "buriedMm": 0
-          },
-          "walk 4/8": {
-            "ok": false,
-            "insideCm2": 24,
-            "crumpledCm2": 332,
-            "pulledMm": 220,
-            "buriedMm": 0
-          },
-          "walk 5/8": {
-            "ok": true,
-            "insideCm2": 0,
-            "crumpledCm2": 150,
-            "pulledMm": 35,
-            "buriedMm": 0
-          },
-          "walk 6/8": {
-            "ok": false,
-            "insideCm2": 22,
-            "crumpledCm2": 76,
-            "pulledMm": 174,
-            "buriedMm": 6
-          },
-          "walk 7/8": {
-            "ok": false,
-            "insideCm2": 68,
-            "crumpledCm2": 468,
-            "pulledMm": 269,
-            "buriedMm": 0
-          },
-          "walk 8/8": {
-            "ok": false,
-            "insideCm2": 54,
-            "crumpledCm2": 485,
-            "pulledMm": 239,
-            "buriedMm": 6
-          }
-        }
-      }
-    },
-    "street-gentleman-1914-lod1": {
-      "id": "street-gentleman-1914-lod1",
-      "spec": "tools/assets/specs/street-gentleman-1914-lod1.json",
-      "output": "public/models/street-gentleman-1914-lod1.glb",
-      "triangles": 850,
-      "bytes": 60976,
-      "sha256": "4a6416a2609197c9450f0733aaa3baeb6340de7923d8c0cf91db1b737a516547",
-      "boundsMin": [
-        -0.2505,
-        -0.0,
-        -0.1927
-      ],
-      "boundsMax": [
-        0.2494,
-        1.7976,
-        0.1511
-      ],
-      "materials": [
-        "body"
-      ],
-      "nodes": {
-        "body": 850
-      },
-      "blender": "5.3.1",
-      "bones": 20,
-      "animations": [
-        "idle",
-        "sit",
-        "walk"
-      ]
+      "builtWith": "tools/assets/streetBodies/build.mjs",
+      "bones": 16,
+      "animations": []
     },
     "street-gentleman-1914": {
       "id": "street-gentleman-1914",
       "spec": "tools/assets/specs/street-gentleman-1914.json",
       "output": "public/models/street-gentleman-1914.glb",
-      "triangles": 2950,
-      "bytes": 83008,
-      "sha256": "29c3dee4e86b2c3fd2c7aa3bf2f92085cd8904ff6f9e919c61ea967351b8ffa6",
+      "triangles": 4142,
+      "bytes": 46128,
+      "sha256": "9ca6610db46af0f92d74a1bdc0219ca9f77da6e03abc39963b65aa9c830e9fb9",
       "boundsMin": [
-        -0.2494,
-        0.0,
-        -0.1917
+        -0.2427,
+        0,
+        -0.1198
       ],
       "boundsMax": [
-        0.2481,
-        1.8002,
-        0.1525
+        0.2401,
+        1.8479,
+        0.2291
       ],
       "materials": [
         "body"
       ],
       "nodes": {
-        "body": 2950
+        "street-gentleman-1914": 4142
       },
-      "blender": "5.3.1",
-      "bones": 20,
-      "animations": [
-        "idle",
-        "sit",
-        "walk"
-      ],
-      "figureCheck": {
-        "passed": true,
-        "replaced": {},
-        "lost": {},
-        "poses": {
-          "idle": {
-            "ok": true,
-            "insideCm2": 2,
-            "crumpledCm2": 0,
-            "pulledMm": 15,
-            "buriedMm": 0
-          },
-          "walk 1/8": {
-            "ok": true,
-            "insideCm2": 1,
-            "crumpledCm2": 43,
-            "pulledMm": 17,
-            "buriedMm": 0
-          },
-          "walk 2/8": {
-            "ok": true,
-            "insideCm2": 2,
-            "crumpledCm2": 2,
-            "pulledMm": 35,
-            "buriedMm": 0
-          },
-          "walk 3/8": {
-            "ok": true,
-            "insideCm2": 2,
-            "crumpledCm2": 60,
-            "pulledMm": 40,
-            "buriedMm": 0
-          },
-          "walk 4/8": {
-            "ok": true,
-            "insideCm2": 1,
-            "crumpledCm2": 50,
-            "pulledMm": 34,
-            "buriedMm": 1
-          },
-          "walk 5/8": {
-            "ok": true,
-            "insideCm2": 2,
-            "crumpledCm2": 37,
-            "pulledMm": 17,
-            "buriedMm": 0
-          },
-          "walk 6/8": {
-            "ok": true,
-            "insideCm2": 1,
-            "crumpledCm2": 0,
-            "pulledMm": 33,
-            "buriedMm": 5
-          },
-          "walk 7/8": {
-            "ok": true,
-            "insideCm2": 1,
-            "crumpledCm2": 37,
-            "pulledMm": 44,
-            "buriedMm": 0
-          },
-          "walk 8/8": {
-            "ok": true,
-            "insideCm2": 1,
-            "crumpledCm2": 36,
-            "pulledMm": 34,
-            "buriedMm": 4
-          }
-        }
-      }
+      "builtWith": "tools/assets/streetBodies/build.mjs",
+      "bones": 16,
+      "animations": []
     },
     "driver-gilles-1914": {
       "id": "driver-gilles-1914",
@@ -2691,6 +2338,217 @@
             "insideCm2": 15,
             "crumpledCm2": 51,
             "pulledMm": 48,
+            "buriedMm": 0
+          }
+        }
+      }
+    },
+    "driver-arthur-1914": {
+      "id": "driver-arthur-1914",
+      "spec": "tools/assets/specs/driver-arthur-1914.json",
+      "output": "public/models/driver-arthur-1914.glb",
+      "triangles": 9352,
+      "bytes": 615532,
+      "sha256": "76b589305a2bc0ebc706c43117840bc30ebcc60183e33410f967122b40f21c06",
+      "boundsMin": [
+        -0.2535,
+        0.0,
+        -0.2023
+      ],
+      "boundsMax": [
+        0.2467,
+        1.74,
+        0.1657
+      ],
+      "materials": [
+        "body"
+      ],
+      "nodes": {
+        "body": 9352
+      },
+      "blender": "5.3.1",
+      "bones": 60,
+      "animations": [
+        "grip",
+        "idle",
+        "sit",
+        "sitHoldHat",
+        "sitLap",
+        "sitPoint",
+        "walk",
+        "wave"
+      ],
+      "figureCheck": {
+        "passed": true,
+        "replaced": {},
+        "lost": {},
+        "poses": {
+          "at the wheel": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 37,
+            "pulledMm": 67,
+            "buriedMm": 0
+          },
+          "wheel hard left": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 39,
+            "pulledMm": 67,
+            "buriedMm": 0
+          },
+          "wheel hard right": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 40,
+            "pulledMm": 67,
+            "buriedMm": 0
+          },
+          "seated front": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 17,
+            "pulledMm": 71,
+            "buriedMm": 0
+          },
+          "seated front, head left": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 17,
+            "pulledMm": 71,
+            "buriedMm": 0
+          },
+          "seated front, head right": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 17,
+            "pulledMm": 71,
+            "buriedMm": 0
+          },
+          "seated front, sitPoint": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 24,
+            "pulledMm": 71,
+            "buriedMm": 0
+          },
+          "seated in the bus left1": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 15,
+            "pulledMm": 59,
+            "buriedMm": 0
+          },
+          "seated in the bus left1, head left": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 15,
+            "pulledMm": 59,
+            "buriedMm": 0
+          },
+          "seated in the bus left1, head right": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 15,
+            "pulledMm": 59,
+            "buriedMm": 0
+          },
+          "seated in the bus left1, sitPoint": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 15,
+            "pulledMm": 59,
+            "buriedMm": 0
+          },
+          "idle": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 0,
+            "pulledMm": 11,
+            "buriedMm": 0
+          },
+          "walk 1/8": {
+            "ok": true,
+            "insideCm2": 12,
+            "crumpledCm2": 16,
+            "pulledMm": 50,
+            "buriedMm": 0
+          },
+          "walk 2/8": {
+            "ok": true,
+            "insideCm2": 3,
+            "crumpledCm2": 17,
+            "pulledMm": 61,
+            "buriedMm": 0
+          },
+          "walk 3/8": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 0,
+            "pulledMm": 13,
+            "buriedMm": 0
+          },
+          "walk 4/8": {
+            "ok": true,
+            "insideCm2": 3,
+            "crumpledCm2": 1,
+            "pulledMm": 66,
+            "buriedMm": 0
+          },
+          "walk 5/8": {
+            "ok": true,
+            "insideCm2": 4,
+            "crumpledCm2": 0,
+            "pulledMm": 47,
+            "buriedMm": 0
+          },
+          "walk 6/8": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 0,
+            "pulledMm": 52,
+            "buriedMm": 0
+          },
+          "walk 7/8": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 0,
+            "pulledMm": 13,
+            "buriedMm": 0
+          },
+          "walk 8/8": {
+            "ok": true,
+            "insideCm2": 4,
+            "crumpledCm2": 17,
+            "pulledMm": 74,
+            "buriedMm": 0
+          },
+          "wave 1/4": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 52,
+            "pulledMm": 81,
+            "buriedMm": 0
+          },
+          "wave 2/4": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 44,
+            "pulledMm": 81,
+            "buriedMm": 0
+          },
+          "wave 3/4": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 52,
+            "pulledMm": 81,
+            "buriedMm": 0
+          },
+          "wave 4/4": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 55,
+            "pulledMm": 84,
             "buriedMm": 0
           }
         }
