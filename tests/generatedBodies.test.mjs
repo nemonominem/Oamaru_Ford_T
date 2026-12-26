@@ -163,7 +163,8 @@ test('further off: fewer triangles with distance, and the outline stays', () => 
     const shapes = finish(lighterSteps(m, m.rest[BONE.head * 3 + 1], errorM)).map((index) => lightened(near, finish(lighterOf(m, index))));
     const triangles = shapes.map((s) => s.indices.length / 3);
     // A built figure has about 2,500 triangles up to 45 m, then 2,100, 1,000 and 700.
-    [3850, 3350, 3350, 1250, 650].forEach((most, i) => assert.ok(triangles[i] <= most, `${id}: ${triangles} triangles`));
+    // 12 to 125 m: 3,350 until the light grass of C-174 showed what the coarser shape left out (DRAW_RULES.generatedPeople).
+    [3850, 3700, 3700, 1250, 650].forEach((most, i) => assert.ok(triangles[i] <= most, `${id}: ${triangles} triangles`));
     const box = (p) => [0, 1, 2].flatMap((c) => { const v = Array.from(p).filter((_, i) => i % 3 === c); return [v.reduce((a, b) => Math.min(a, b)), v.reduce((a, b) => Math.max(a, b))]; });
     shapes.forEach((s, i) => box(s.positions).forEach((v, k) => assert.ok(Math.abs(v - box(near.positions)[k]) < 0.05, `${id} shape ${i}: its outline moved`)));
     for (const s of shapes) assert.ok(s.indices.every((v) => v < s.positions.length / 3) && s.normals.every(Number.isFinite) && s.colors.every(Number.isFinite));
