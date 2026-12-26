@@ -99,6 +99,7 @@ import {
   sampleFootprintGround,
 } from '../sim/terrain';
 import { installHeightFog } from '../sim/heightFog';
+import '../sim/render/unlitLamps';
 import { sampleLighting, solarPosition, sunWorldDirection } from '../sim/render/lightingTable';
 import { createOutdoorSky } from '../sim/outdoorSky';
 import { createProceduralTextures } from '../sim/textures';

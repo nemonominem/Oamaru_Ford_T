@@ -307,7 +307,7 @@ export function createRapierWorld(): RapierContactWorld {
     LOOSE_PROP_PARTS[o.kind].forEach((part, index) => {
       const body = world.createRigidBody(
         lib.RigidBodyDesc.dynamic().setTranslation(at.x, at.y, at.z).setRotation(yawQuat(at.yaw))
-          .setLinearDamping(0.15).setAngularDamping(0.8).setCcdEnabled(true)
+          .setLinearDamping(part.drag ?? 0.15).setAngularDamping(Math.max(0.8, part.drag ?? 0)).setCcdEnabled(true)
       );
       const total = part.shapes.reduce((sum, s) => sum + volume(s), 0);
       for (const s of part.shapes) {
