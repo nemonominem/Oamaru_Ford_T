@@ -34,6 +34,7 @@ export const FIRST_SEEN: Record<ModelId, readonly Place[] | 'night'> = {
   'street-gentleman-1914': everywhere,
   'street-worker-1914': everywhere,
   'street-townswoman-1914': everywhere,
+  'seated-man-1914': everywhere,
   'driver-arthur-1914': pickup('mechanic'),
   'driver-gilles-1914': friend('gilles'),
   'driver-archie-1914': friend('archie'),

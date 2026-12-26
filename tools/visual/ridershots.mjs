@@ -4,7 +4,7 @@
 //   npm run build && npx vite preview --port 4173 &
 //   BASE_URL=http://localhost:4173 node tools/visual/ridershots.mjs
 //
-// RIDERSHOTS_OUT (default ridershots-output/). RIDERSHOTS_ONLY=burgundy,alfie picks riders (barnaby is the race horse; ewe, collie, goose and cat race with him); RIDERSHOTS_VIEWS=side,front picks views.
+// RIDERSHOTS_OUT (default ridershots-output/). RIDERSHOTS_ONLY=burgundy,alfie picks riders (triumph is the motor cycle, barnaby the race horse; ewe, collie, goose and cat race with him); RIDERSHOTS_VIEWS=side,front picks views.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
@@ -67,7 +67,8 @@ async function stage(who, ticks, race) {
   Object.assign(st.view, { cameraMode: 'chase', showHUD: false, headLook: { yaw: 0, pitch: 0, targetYaw: 0, targetPitch: 0 } });
   st.mode = { ...st.mode, trialMode: 'pre-race', startShieldOpen: false, hasStartedOnce: true, racePhase: 'idle' };
   st.world.traffic ??= {};
-  for (const [list, ids] of Object.entries(IDS)) {
+  for (const [list, known] of Object.entries(IDS)) {
+    const ids = list === who.list && !known.includes(who.id) ? [...known, who.id] : known;
     st.world.traffic[list] = ids.map((id, i) => (id === who.id ? { id, progress: Z + 1164.8, laneOffset: -3, speed: who.speed } : { id, progress: 420 + 60 * i, laneOffset: 3, speed: 4 }));
   }
   if (who.list === 'raceAnimals') st.world.traffic.raceAnimals = [{ id: who.id, progress: Z + 1164.8, laneOffset: -3, speed: race === 'racing' ? who.speed : 0 }];
@@ -121,6 +122,19 @@ if (!process.env.RIDERSHOTS_ONLY || process.env.RIDERSHOTS_ONLY.split(',').inclu
 for (const [name, who] of pick(RIDERS, process.env.RIDERSHOTS_ONLY).filter(([, r]) => r.list === 'cyclists')) {
   await stage(who, 60, 'countdown');
   for (const view of ['side', 'front']) await shoot(`${name}-grid-${view}`, who, view);
+}
+// The Triumph (C-206), out in the Race only: under way, then with a foot down before the flag; the machine and close to the man.
+if (!process.env.RIDERSHOTS_ONLY || process.env.RIDERSHOTS_ONLY.split(',').includes('triumph')) {
+  const who = { list: 'cars', id: 'triumph', chest: [0, 0, 0], speed: 8.2 };
+  Object.assign(VIEWS, {
+    'cycle-side': { off: [-3.6, 0.2, 1.15], at: [0, 0, 0.78], fov: 36 }, 'cycle-front': { off: [-1.9, 3.0, 1.35], at: [0, 0, 0.8], fov: 36 },
+    'cycle-left': { off: [3.6, 0.2, 1.15], at: [0, 0, 0.78], fov: 36 }, 'cycle-behind': { off: [1.7, -3.1, 1.5], at: [0, 0, 0.78], fov: 36 },
+    'cycle-head': { off: [-1.1, 1.2, 1.6], at: [0, 0.2, 1.35], fov: 36 }, 'cycle-above': { off: [-0.9, -0.7, 2.5], at: [0, 0.2, 1.1], fov: 46 },
+  });
+  for (const [race, tag] of [['racing', ''], ['countdown', '-grid']]) {
+    await stage(who, 60, race);
+    for (const v of ['side', 'left', 'front', 'behind', 'head', 'above']) await shoot(`triumph${tag}-${v}`, who, `cycle-${v}`);
+  }
 }
 // Barnaby the race horse (C-168): eight moments of his gallop, 1/20 s apart, then from in front and standing at the start.
 if (!process.env.RIDERSHOTS_ONLY || process.env.RIDERSHOTS_ONLY.split(',').includes('barnaby')) {

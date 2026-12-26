@@ -1,3 +1,4 @@
+import { RACE_ENTRANTS } from '../sim/rivalVehicles';
 import React, { useEffect, useState } from 'react';
 import { BookOpen, Car, ExternalLink, Flag, HelpCircle, Pause, Settings, UserCheck, X } from 'lucide-react';
 import { ControlMode, TrialMode } from '../sim/types';
@@ -255,7 +256,7 @@ export const StartShieldModal: React.FC<StartShieldModalProps> = ({
                   <span>Race</span>
                 </span>
                 <span className="text-[11px] leading-snug text-[#CFC5B4]">
-                  {here.driver ? 'Oamaru Motor Carnival, 1914 — 11 entrants on council-closed streets.' : 'Your driver is on the way to the car…'}
+                  {here.driver ? `Oamaru Motor Carnival, 1914 — ${RACE_ENTRANTS} entrants on council-closed streets.` : 'Your driver is on the way to the car…'}
                 </span>
               </button>
             </div>
