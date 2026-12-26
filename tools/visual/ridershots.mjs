@@ -112,8 +112,21 @@ if (!process.env.RIDERSHOTS_ONLY || process.env.RIDERSHOTS_ONLY.split(',').inclu
     'horse-foot': { off: [1.5, 0.35, 0.05], at: [0.3, 0, -0.1], fov: 40 }, 'horse-number': { off: [-1.9, -0.7, 0.4], at: [-0.2, -0.1, 0.15], fov: 40 },
   });
   for (const v of ['front', 'behind', 'rider', 'hands', 'foot', 'number']) await shoot(`barnaby-${v}`, who, `horse-${v}`);
+  // His feet, fore and hind from both sides, and the girth from below, at two moments of the gallop and standing.
+  Object.assign(VIEWS, {
+    'feet-fore': { off: [1.7, 1.5, -0.55], at: [0, 0.75, -0.85], fov: 36 }, 'feet-hind': { off: [1.7, -1.3, -0.55], at: [0, -0.75, -0.85], fov: 36 },
+    'feet-side': { off: [-2.6, 0.1, -0.7], at: [0, 0, -0.75], fov: 46 }, girth: { off: [1.5, 0.5, -0.75], at: [0, 0, -0.35], fov: 40 },
+    iron: { off: [0.95, 0.75, 0.05], at: [0.4, 0.13, -0.1], fov: 34 }, 'iron-side': { off: [1.3, 0.1, -0.05], at: [0.4, 0.1, -0.1], fov: 30 },
+  });
+  const close = ['feet-fore', 'feet-hind', 'feet-side', 'girth', 'iron', 'iron-side'];
+  await stage(who, 60, 'racing');
+  for (const moment of ['a', 'b']) {
+    for (const v of close) await shoot(`barnaby-${v}-${moment}`, who, v);
+    await page.evaluate(() => window.__oamaruQa.stepSim(12, 1 / 60));
+  }
   await stage(who, 60, 'countdown');
   await shoot('barnaby-grid', who, 'horse-front');
+  for (const v of close) await shoot(`barnaby-${v}-grid`, who, v);
 }
 // The other animals of the Race, at the run and waiting at the start.
 const RACERS = {

@@ -22,8 +22,9 @@ const REIN = 0x3a2416;
 export const HORSEBACK = {
   /** Lowest point of the saddle. */
   seat: [0, 1.585, 0.1] as V3,
-  /** Sole on the tread of the iron. */
+  /** Sole on the tread of the iron, the ball of the foot a little through it. */
   tread: [STIRRUP_EYE[0], 1.045, STIRRUP_EYE[2]] as V3,
+  through: 0.03,
   /** Fists over the withers, a rein in each. */
   fist: [0.075, 1.8, 0.5] as V3,
 } as const;
@@ -32,12 +33,12 @@ export const HORSEBACK = {
 const SEVEN: readonly (readonly P2[])[] = [[[0, 1], [1, 1], [0.35, 0]]];
 
 const [ironX, treadY, ironZ] = HORSEBACK.tread;
-const barY = treadY - 0.012;
+const barY = treadY + 0.004;
 export const RIDING_TACK: readonly Part[] = [
   { kind: 'ring', frame: 'body', centre: [1.2, -0.02], zero: [1, 0], arc: [-88, 88], width: 0.68, thick: 0.007, lift: 0.009, mesh: [0.057, 8], outline: [0.95, 1, 1, 1, 0.95], colour: CLOTH },
   { kind: 'figure', at: [1.345, -0.215], size: [0.15, 0.085], strokes: SEVEN, brush: 0.028, colour: FIGURE },
-  // Girth, from flap to flap under the belly.
-  { kind: 'ring', frame: 'body', centre: [1.2, 0.14], zero: [1, 0], arc: [84, 276], width: 0.085, thick: 0.01, lift: 0.014, mesh: [0.05, 7], colour: GIRTH, on: 'chest' },
+  // Girth, from flap to flap under the belly, and moving with the belly's own skin, or it sinks in as the trunk bends.
+  { kind: 'ring', frame: 'body', centre: [1.2, 0.14], zero: [1, 0], arc: [84, 276], width: 0.085, thick: 0.01, lift: 0.014, mesh: [0.05, 7], colour: GIRTH },
   // Flaps, then the seat over them: cantle, dip, pommel.
   { kind: 'ring', frame: 'body', centre: [1.2, 0.17], zero: [1, 0], arc: [24, 97], width: 0.34, thick: 0.012, lift: 0.019, mesh: [0.057, 9], outline: [0.86, 0.97, 1, 1, 1, 0.95, 0.8], colour: FLAP, on: 'chest' },
   { kind: 'ring', frame: 'body', centre: [1.2, 0.17], zero: [1, 0], arc: [-97, -24], width: 0.34, thick: 0.012, lift: 0.019, mesh: [0.057, 9], outline: [0.86, 0.97, 1, 1, 1, 0.95, 0.8], colour: FLAP, on: 'chest' },
@@ -57,7 +58,7 @@ export const HORSEBACK_CONTROLS: RiderControls = {
   seat: (_b: Build) => HORSEBACK.seat,
   hand: (side) => [(side === 0 ? -1 : 1) * HORSEBACK.fist[0], HORSEBACK.fist[1], HORSEBACK.fist[2]],
   // Heels a little down.
-  foot: (side) => ({ ball: [(side === 0 ? -1 : 1) * HORSEBACK.tread[0], HORSEBACK.tread[1], HORSEBACK.tread[2]], slope: 0.14 }),
+  foot: (side) => ({ ball: [(side === 0 ? -1 : 1) * HORSEBACK.tread[0], HORSEBACK.tread[1], HORSEBACK.tread[2] + HORSEBACK.through], slope: 0.14 }),
   elbow: [0.5, -1, -0.5],
   knee: [0.75, 0.25, 1],
   toesOutDeg: 16,
