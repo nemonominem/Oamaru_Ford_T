@@ -19,6 +19,9 @@ Pipeline (one direction only):
 Run after every change to HISTORY.md or APPLICATIONS.md:
   python3 tools/build_history_sources.py          # writes both files
   python3 tools/build_history_sources.py --check  # exit 1 if either is stale
+
+Both also stop when the table "Reference pictures and standards" (REF-NNN) and
+the files in docs/history/ disagree: see reference_faults().
 """
 import json, re, sys
 from pathlib import Path
@@ -28,6 +31,7 @@ SRC = ROOT / "HISTORY.md"
 OUT = ROOT / "HISTORY_SOURCES.json"
 APPS = ROOT / "APPLICATIONS.md"
 INDEX = ROOT / "HISTORY_INDEX.md"
+REF_DIR = ROOT / "docs" / "history"
 
 # Papers Past article IDs: newspaper code + yyyymmdd + .2.n(.n...)
 PP_ID = re.compile(r"\b([A-Z]{2,6}\d{8}\.\d+(?:\.\d+){1,4})\b")
@@ -35,6 +39,10 @@ HERITAGE = re.compile(r"Heritage (?:NZ|New Zealand),? List(?: no\.?)? (\d{2,5})"
 TEARA_NODE = re.compile(r"Te Ara[^;]*?\(node (\d+)\)")
 URL = re.compile(r"https?://[^\s;)]+|\b(?:[a-z0-9-]+\.)+(?:nz|com|org|net|fi)(?:/[^\s;)]*)?", re.I)
 H_REF = re.compile(r"\bH-\d{3}\b")
+REF_ROW = re.compile(r"^\|\s*REF-")
+STORED = re.compile(r"docs/history/[^\s`|;,)]+")
+# What the rights cell of a stored file must say: this repository is public.
+MAY_REPUBLISH = re.compile(r"made for the game|no known copyright restrictions|public domain|\bCC(?:0| BY)", re.I)
 
 SECTION = re.compile(r"^###\s+(\d+)\.\s+(.*)$")
 
@@ -91,6 +99,41 @@ def split_sources(cell: str) -> list:
     return [p.strip() for p in parts if p.strip()]
 
 
+def references() -> list:
+    out = []
+    for line in SRC.read_text(encoding="utf-8").splitlines():
+        if REF_ROW.match(line):
+            cells = table_cells(line)
+            if len(cells) != 6:
+                sys.exit(f"HISTORY.md: {cells[0]} has {len(cells)} cells, not 6")
+            rid, kind, what, findings, where, rights = cells
+            out.append({"id": rid, "kind": kind, "what": what, "findings": H_REF.findall(findings),
+                        "where": where, "files": STORED.findall(where), "source": rights, "links": links(rights)})
+    return out
+
+
+def reference_faults(records: list, refs: list) -> list:
+    known = {r["id"] for r in records}
+    faults, seen = [], set()
+    for r in refs:
+        if r["id"] in seen:
+            faults.append(f'{r["id"]} is used twice')
+        seen.add(r["id"])
+        faults += [f'{r["id"]} names {h}, which is not a finding' for h in r["findings"] if h not in known]
+        if not r["files"] and not r["where"].startswith(("qa: `", "project files: `")):
+            faults.append(f'{r["id"]} does not say where it is kept')
+        if r["files"] and not MAY_REPUBLISH.search(r["source"]):
+            faults.append(f'{r["id"]} is stored in this public repository without a rights line that allows it')
+    # Any mention in HISTORY.md counts, so a finding cannot point to a missing file either.
+    # Names are compared with the listing, not opened: a Mac would accept the wrong capitals and CI would not.
+    stored = {p.relative_to(ROOT).as_posix() for p in REF_DIR.rglob("*") if p.is_file() and not p.name.startswith(".")}
+    named = {m.rstrip(".") for m in STORED.findall(SRC.read_text(encoding="utf-8"))}
+    listed = {f for r in refs for f in r["files"]} | {"docs/history/README.md"}
+    faults += [f"HISTORY.md points to {f}, which is not there" for f in sorted(named - stored)]
+    faults += [f"{f} has no row under Reference pictures and standards" for f in sorted(stored - listed)]
+    return faults
+
+
 def build() -> dict:
     records, section, table = [], None, None
     for line in SRC.read_text(encoding="utf-8").splitlines():
@@ -122,6 +165,11 @@ def build() -> dict:
     for r in records:
         r["duplicate_id"] = seen[r["id"]] > 1
     records.sort(key=lambda r: (int(r["id"][2:]), r["status"]))
+    refs = references()
+    for r in records:
+        used = [f["id"] for f in refs if r["id"] in f["findings"]]
+        if used:
+            r["references"] = used
     return {
         "about": "Generated from HISTORY.md by tools/build_history_sources.py. Do not edit by hand: edit HISTORY.md and rerun. One record per finding, sources split and linked, for the source log and the future freeze-and-point history cards (HISTORY_CARDS.json).",
         "count": len(records),
@@ -130,6 +178,7 @@ def build() -> dict:
             "sources_needing_a_link": [f'{r["id"]}: {s["label"]}' for r in records for s in r["sources"] if s["needs_link"]],
         },
         "findings": records,
+        "references": refs,
     }
 
 
@@ -146,7 +195,7 @@ def applications() -> list:
     return sorted(out, key=lambda a: a["id"])
 
 
-def index(records: list) -> str:
+def index(records: list, refs: list) -> str:
     apps = applications()
     by_domain = {}
     for r in records:
@@ -167,6 +216,16 @@ def index(records: list) -> str:
         "|---|---|---|",
     ]
     lines += [f'| {a["id"]} | {", ".join(a["findings"])} | {a["text"]} |' for a in apps if a["decision"] == "Available"]
+    lines += [
+        "",
+        "## Reference pictures and standards",
+        "",
+        "Source and rights of each are in HISTORY.md under the same heading.",
+        "",
+        "| ID | What it shows | Findings | Where |",
+        "|---|---|---|---|",
+    ]
+    lines += [f'| {r["id"]} | {r["what"]} | {", ".join(r["findings"]) or "-"} | {r["where"]} |' for r in refs]
     for domain in sorted(by_domain, key=lambda d: int(d.split(".")[0]) if d[0].isdigit() else 99):
         lines += ["", f"## {domain}", "", "| Topic | ID | Finding | Status | In the game |", "|---|---|---|---|---|"]
         for r in sorted(by_domain[domain], key=lambda r: (r["topic"].lower(), r["id"], r["status"])):
@@ -177,7 +236,11 @@ def index(records: list) -> str:
 
 def main():
     data = build()
-    outputs = {OUT: json.dumps(data, indent=2, ensure_ascii=False) + "\n", INDEX: index(data["findings"])}
+    faults = reference_faults(data["findings"], data["references"])
+    if faults:
+        print("\n".join(faults))
+        sys.exit(1)
+    outputs = {OUT: json.dumps(data, indent=2, ensure_ascii=False) + "\n", INDEX: index(data["findings"], data["references"])}
     if "--check" in sys.argv:
         stale = [p.name for p, text in outputs.items() if not p.exists() or p.read_text(encoding="utf-8") != text]
         if stale:
@@ -187,7 +250,7 @@ def main():
         return
     for p, text in outputs.items():
         p.write_text(text, encoding="utf-8")
-    print(f"wrote {OUT.name} and {INDEX.name}: {data['count']} findings")
+    print(f"wrote {OUT.name} and {INDEX.name}: {data['count']} findings, {len(data['references'])} references")
 
 
 if __name__ == "__main__":
