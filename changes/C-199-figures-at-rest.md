@@ -1,0 +1,2 @@
+2026-12-26 Figures that are not drawn cost the frame nothing
+the bones of people, horses, dogs, cats and birds in the street are placed only for a picture that shows them or their shadow: `src/sim/sharedSkeleton.ts` (`wear()`, `rest()`), new `src/sim/render/figuresAtRest.ts`, followed by the distance tiers in `OamaruViewport.tsx`. On Harbour Street 220 of 279 figures rest. Held by `tests/figuresAtRest.test.mjs`; not one pixel differs in three views. Left: the cast in the car and the waiting fares have skeletons of their own.
