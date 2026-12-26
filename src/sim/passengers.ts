@@ -6,7 +6,7 @@ import { ControlMode, TrialMode, VehicleState } from './types';
 import { variedLine } from './linePools';
 import { keepFigureOutsideCar } from './carFootprint';
 import { spotIsFree } from './propColliders';
-import { adoptSkinnedFigure, type SkinnedFigure } from './skinnedFigure';
+import { adoptSkinnedFigure, type FigurePlacement, type SkinnedFigure } from './skinnedFigure';
 import { MODEL_T_SEATS, seatFigure, type VehicleSeat } from './carSeats';
 import { createPlacard } from './pickupMarker';
 import type { ModelId } from './assetModels';
@@ -863,15 +863,8 @@ const SKINNED_PASSENGERS: Partial<Record<PassengerId, { id: ModelId; heightM: nu
   lady: { id: 'passenger-lady-1914', heightM: 1.65 },
   schoolboy: { id: 'passenger-schoolboy-1914', heightM: 1.48 },
 };
-/**
- * Baa-bara lying on the bench (lie clip of passenger-sheep-1914). The lie pose is 1.17 m nose to tail at scale 1,
- * so she is scaled to fit between seat back and dash; her belly rests at the clip's origin, about the cushion top
- * (the seated rig's origin is 0.01 m above it) lifted 5 cm so her back clears the door, the folded hooves sunk out
- * of sight into the cushion; dz moves
- * her rump against the seat back.
- * Checked with __oamaruQa.seatBoundsAudit().
- */
-const SHEEP_LIE = { scale: 0.70, lift: 0.05, dz: 0.035 };
+/** Baa-bara rides standing, her hooves at the rig's origin; size and place are the seat's (VehicleSeat.sheep). Checked with __oamaruQa.seatBoundsAudit(). */
+const sheepOn = (seat: VehicleSeat): FigurePlacement => ({ offset: new THREE.Vector3(), scale: seat.sheep?.scale ?? 1, layer: ['head'] });
 
 export interface PassengerSystemSerializedState {
   onboardId: PassengerId | null;
@@ -934,15 +927,12 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
         armPivots: [sheepRig.legPivots[0]],
         legPivots: sheepRig.legPivots,
       };
-      // Generated ewe (P-12): standing at her pickup; aboard she lies on the bench, legs folded under her,
-      // scaled to fit between the seat back and the dash. Only the head pivot is layered on the clip.
+      // Generated ewe (P-12): she stands at her pickup and aboard. Only the head pivot is layered on the clip.
       sheep.skinned = adoptSkinnedFigure(
         sheep,
         'passenger-sheep-1914',
-        seated ? 'lie' : 'idle',
-        seated
-          ? { offset: new THREE.Vector3(0, SHEEP_LIE.lift, SHEEP_LIE.dz), scale: SHEEP_LIE.scale, layer: ['head'] }
-          : { offset: new THREE.Vector3(), scale: 1, layer: ['head'] }
+        'idle',
+        seated ? sheepOn(MODEL_T_SEATS[0]) : { offset: new THREE.Vector3(), scale: 1, layer: ['head'] }
       );
       return sheep;
     }
@@ -1106,18 +1096,20 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
   let lastElapsed = 0;
   let seat: VehicleSeat = MODEL_T_SEATS[0];
   const placedOn = new Map<PassengerRuntime, VehicleSeat>();
-  /** Height of the seated rig's origin over the seat's. */
-  const riseOf = (id: PassengerId) => (id === 'sheep' ? 0.01 : 0);
+  /** Height of the seated rig's origin: a person's under the hips, Baa-bara's under her hooves. */
+  const heightOf = (id: PassengerId) => (id === 'sheep' ? seat.cushion.y : seat.at.y);
   const seatFare = () => {
     const rt = runtimes.find((r) => r.spec.id === onboardId);
     if (!rt) return;
     const { group: rig, skinned } = rt.seatedRig;
-    const shift = rt.spec.id === 'sheep' ? seat.shift?.sheep : SKINNED_PASSENGERS[rt.spec.id] ? 0 : seat.shift?.rigid;
-    rig.position.set(seat.at.x, seat.at.y + riseOf(rt.spec.id), seat.at.z + (shift ?? 0));
+    const isSheep = rt.spec.id === 'sheep';
+    const base = isSheep ? seat.cushion : seat.at;
+    const shift = isSheep ? seat.sheep?.dz : SKINNED_PASSENGERS[rt.spec.id] ? 0 : seat.rigidShift;
+    rig.position.set(base.x, heightOf(rt.spec.id), base.z + (shift ?? 0));
     rig.rotation.y = seat.yaw ?? 0;
     const spec = SKINNED_PASSENGERS[rt.spec.id];
-    if (spec && skinned?.figure && placedOn.get(rt) !== seat) {
-      skinned.figure.place(seatFigure(spec.heightM, seat));
+    if ((isSheep || spec) && skinned?.figure && placedOn.get(rt) !== seat) {
+      skinned.figure.place(spec ? seatFigure(spec.heightM, seat) : sheepOn(seat));
       placedOn.set(rt, seat);
     }
   };
@@ -1205,7 +1197,7 @@ export function buildPassengerSystem(seatParent: THREE.Group): PassengerSystemHa
           // Subtle lively riding animation on whichever seat (kept clear of seatback & side panel)
           const speedLean = Math.min(0.18, state.speedMps * 0.012);
           const bumpJolt = Math.sin(elapsed * 14) * Math.min(0.05, state.speedMps * 0.004);
-          rt.seatedRig.group.position.y = seat.at.y + riseOf(rt.spec.id) + Math.max(0, bumpJolt) * 0.3;
+          rt.seatedRig.group.position.y = heightOf(rt.spec.id) + Math.max(0, bumpJolt) * 0.3;
           rt.seatedRig.group.rotation.z = THREE.MathUtils.clamp(-state.roll * 0.22 - state.yawRate * 0.03, -0.04, 0.04);
           rt.seatedRig.group.rotation.x = Math.max(0, speedLean * 0.1);
 
