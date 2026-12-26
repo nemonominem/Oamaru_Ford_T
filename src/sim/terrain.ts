@@ -776,29 +776,28 @@ function isInUrbanBuildingLot(x: number, z: number): boolean {
   return false;
 }
 
-function minBoxDist(x: number, z: number, xMin: number, xMax: number, zMin: number, zMax: number): number {
+/** Squared, so that the nearest of many boxes is found without a root for each. */
+function boxDistSq(x: number, z: number, xMin: number, xMax: number, zMin: number, zMax: number): number {
   const dx = x < xMin ? xMin - x : x > xMax ? x - xMax : 0;
   const dz = z < zMin ? zMin - z : z > zMax ? z - zMax : 0;
-  return Math.hypot(dx, dz);
+  return dx * dx + dz * dz;
 }
 
 function urbanVergeBlend(x: number, z: number): number {
-  let d = Infinity;
-  for (let i = 0; i < ROAD_RIBBON_SPECS.length; i++) {
+  let sq = Infinity;
+  for (let i = 0; i < ROAD_RIBBON_SPECS.length && sq > 0; i++) {
     const r = ROAD_RIBBON_SPECS[i];
-    const bd = minBoxDist(x, z, r.xMin, r.xMax, r.zMin, r.zMax);
-    if (bd < d) d = bd;
+    sq = Math.min(sq, boxDistSq(x, z, r.xMin, r.xMax, r.zMin, r.zMax));
   }
-  for (let i = 0; i < FOOTPATH_RECTS.length; i++) {
+  for (let i = 0; i < FOOTPATH_RECTS.length && sq > 0; i++) {
     const f = FOOTPATH_RECTS[i];
-    const bd = minBoxDist(x, z, f.xMin, f.xMax, f.zMin, f.zMax);
-    if (bd < d) d = bd;
+    sq = Math.min(sq, boxDistSq(x, z, f.xMin, f.xMax, f.zMin, f.zMax));
   }
-  for (let i = 0; i < LEVEL_LOTS.length; i++) {
+  for (let i = 0; i < LEVEL_LOTS.length && sq > 0; i++) {
     const b = LEVEL_LOTS[i];
-    const bd = minBoxDist(x, z, b.minX - 1, b.maxX + 1, b.minZ - 1, b.maxZ + 1);
-    if (bd < d) d = bd;
+    sq = Math.min(sq, boxDistSq(x, z, b.minX - 1, b.maxX + 1, b.minZ - 1, b.maxZ + 1));
   }
+  const d = Math.sqrt(sq);
   return smoothstep(0.5, 6.5, d);
 }
 
