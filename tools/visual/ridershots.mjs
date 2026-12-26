@@ -99,14 +99,19 @@ for (const [name, who] of pick(RIDERS, process.env.RIDERSHOTS_ONLY).filter(([, r
 // Barnaby the race horse (C-168): eight moments of his gallop, 1/20 s apart, then from in front and standing at the start.
 if (!process.env.RIDERSHOTS_ONLY || process.env.RIDERSHOTS_ONLY.split(',').includes('barnaby')) {
   const who = { list: 'raceAnimals', id: 'race-horse', chest: [0, 1.2, 0.1], speed: 8.5 };
-  const views = { side: { off: [-4.2, 0, 0.1], at: [0, 0, -0.2], fov: 42 }, front: { off: [-2.6, 3, 0.5], at: [0, 0, -0.2], fov: 42 }, behind: { off: [2.4, -3, 0.8], at: [0, 0, -0.2], fov: 42 } };
+  const views = { side: { off: [-4.6, 0, 0.3], at: [0, 0, 0.05], fov: 44 }, front: { off: [-2.8, 3.2, 0.7], at: [0, 0, 0.1], fov: 44 }, behind: { off: [2.6, -3.2, 1.0], at: [0, 0, 0.05], fov: 44 } };
   Object.assign(VIEWS, Object.fromEntries(Object.entries(views).map(([k, v]) => [`horse-${k}`, v])));
   await stage(who, 60, 'racing');
   for (let i = 0; i < 8; i++) {
     await shoot(`barnaby-${i}`, who, 'horse-side');
     await page.evaluate(() => window.__oamaruQa.stepSim(3, 1 / 60));
   }
-  for (const v of ['front', 'behind']) await shoot(`barnaby-${v}`, who, `horse-${v}`);
+  // Close up: the man, his hands on the reins, his foot in the iron, and the number.
+  Object.assign(VIEWS, {
+    'horse-rider': { off: [2.3, 1.3, 0.9], at: [0, 0.1, 0.55], fov: 38 }, 'horse-hands': { off: [1.0, 0.75, 0.95], at: [0, 0.3, 0.6], fov: 38 },
+    'horse-foot': { off: [1.5, 0.35, 0.05], at: [0.3, 0, -0.1], fov: 40 }, 'horse-number': { off: [-1.9, -0.7, 0.4], at: [-0.2, -0.1, 0.15], fov: 40 },
+  });
+  for (const v of ['front', 'behind', 'rider', 'hands', 'foot', 'number']) await shoot(`barnaby-${v}`, who, `horse-${v}`);
   await stage(who, 60, 'countdown');
   await shoot('barnaby-grid', who, 'horse-front');
 }

@@ -7,6 +7,7 @@ import { loadGlb } from './loadGlb.mjs';
 
 const { createHorseStable, legWeights } = await import('../src/sim/harnessedHorse.ts');
 const { HARNESS_JOINTS } = await import('../src/sim/horseHarness.ts');
+const { HORSEBACK_CONTROLS } = await import('../src/sim/ridingTack.ts');
 const { DRAW_RULES } = await import('../src/sim/render/drawBudget.ts');
 
 const load = async () => {
@@ -277,6 +278,7 @@ test('without the model the code-built horse stays and its legs still go by dist
 
 test('C-097: the street hears a hoof when one lands, and nothing when the horse sets off', async () => {
   const { footfalls } = await import('../src/sim/streetSounds.ts');
+const { HORSEBACK_CONTROLS } = await import('../src/sim/ridingTack.ts');
   const y = await yard();
   const strides = () => y.horse.gaitPhase() / (2 * Math.PI);
   let down = 4;
@@ -296,14 +298,50 @@ test('C-097: the street hears a hoof when one lands, and nothing when the horse 
   assert.equal(footfalls(stood, strides(), 2.7).length, 0, 'no clatter as it leans into the collar');
 });
 
+test('C-172: the reins end in the rider\'s fists, whatever the back does, and the number stands on the cloth on both sides', async () => {
+  const stable = createHorseStable(pool, { load, groundY: () => 0 });
+  const horse = stable.add(COAT, 1, true);
+  for (let i = 0; i < 200 && !stable.report()[0].skinned; i++) await new Promise((r) => setTimeout(r, 10));
+  const camera = new THREE.PerspectiveCamera();
+  let rocked = 0;
+  for (let t = 0; t < 4; t += 1 / 60) {
+    horse.group.position.z += 8 / 60;
+    horse.move(1 / 60, 8);
+    camera.position.copy(horse.group.position);
+    stable.drawFrame(camera);
+    horse.group.updateMatrixWorld(true);
+    rocked = Math.max(rocked, Math.abs(horse.rock()));
+    for (const s of [0, 1]) {
+      const fist = horse.back.localToWorld(new THREE.Vector3(...HORSEBACK_CONTROLS.hand(s)));
+      const rein = horse.group.getObjectByName(s ? 'hand_L' : 'hand_R').getWorldPosition(new THREE.Vector3());
+      assert.ok(fist.distanceTo(rein) < 0.002, `rein ${fist.distanceTo(rein).toFixed(3)} m from the fist`);
+    }
+  }
+  assert.ok(rocked > 0.03);
+  let tack;
+  horse.group.traverse((o) => o.name === 'riding-tack' && (tack = o));
+  const [pos, col] = [tack.geometry.getAttribute('position'), tack.geometry.getAttribute('color')];
+  const white = [[], []];
+  for (let i = 0; i < pos.count; i++) if (col.getX(i) > 0.7 && col.getZ(i) > 0.5) white[pos.getX(i) > 0 ? 1 : 0].push([pos.getY(i), pos.getZ(i)]);
+  assert.ok(white[0].length > 20 && white[0].length === white[1].length);
+  // A seven leans on its foot: its lowest points lie towards the reader's left, which is ahead on the horse's left and behind on its right.
+  const foot = (side) => {
+    const middle = (Math.min(...side.map((p) => p[1])) + Math.max(...side.map((p) => p[1]))) / 2;
+    return side.reduce((a, b) => (b[0] < a[0] ? b : a))[1] - middle;
+  };
+  assert.ok(foot(white[1]) > 0 && foot(white[0]) < 0, 'the figure is mirrored on one side');
+  stable.dispose();
+});
+
 test('C-168: the race horse gallops: hooves planted, body rocking, one leap a stride, and it stands for the start', async () => {
   const stable = createHorseStable(pool, { load, groundY: () => 0 });
   const horse = stable.add(COAT, 1, true);
   for (let i = 0; i < 200 && !stable.report()[0].skinned; i++) await new Promise((r) => setTimeout(r, 10));
   const names = [];
   horse.group.traverse((o) => o.isSkinnedMesh && names.push(o.name));
-  // H-108: a number cloth belongs under a saddle with a rider up; a loose horse wears nothing.
-  assert.equal(names.length, 1, names.join());
+  // H-108: he is ridden, so he wears bridle, saddle and a numbered cloth, and nothing of a cart horse's.
+  assert.equal(names.length, 2, names.join());
+  assert.ok(names.includes('riding-tack'));
   const camera = new THREE.PerspectiveCamera();
   const bone = (n) => horse.group.getObjectByName(n).getWorldPosition(new THREE.Vector3());
   const run = (secs, speed, each = () => {}) => {

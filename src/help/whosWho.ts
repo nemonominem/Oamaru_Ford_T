@@ -206,7 +206,7 @@ export const WHOS_WHO: readonly WhosWhoGroup[] = [
       {
         key: 'Barnaby',
         title: 'Barnaby the Bay Horse',
-        about: 'No harness, no cart, and at last nobody to say whoa.',
+        about: 'No cart behind him for once, but a farmer on top, and neither of them is saying whoa.',
         record: { text: 'A race for draught horses, “to be ridden by farmers”, was proposed for a New Year’s Day fete at Dunsandel, Canterbury, in November 1915.', sources: ['H-108'] },
       },
       { key: 'Shep', title: 'Shep the Farm Collie', about: 'Treats the whole field as a flock that has got away.' },

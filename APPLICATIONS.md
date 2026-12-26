@@ -101,7 +101,7 @@ No applications yet.
 | A-001 | H-021, H-022, H-023 | Licence (approved by Gilles, 6 Dec 2026; HISTORY.md L-001) | The Race is the "Oamaru Motor Carnival": council-permitted closed streets, closure notices on posts, constables at the barricades, bunting; the comic entrants (horse, sheep, dog, goose, cat) are part of the carnival joke | C-054 |
 | A-002 | H-021, H-023 | Adopt | An authentic event: a timed hill climb, one car at a time, stopwatch timekeepers and flags (Cape Wanbrow road) | C-056 |
 | A-004 | H-022 | Adopt | Free drive: town by-law feel; the constable warns of "furious driving" and cornering speed | existing (keep) |
-| A-051 | H-108 | Available | A ridden horse in the Race: a farmer up on Barnaby, with bridle, saddle and, under it, a black cloth with a white number. Without a rider he wears nothing: the blank cloth is gone | C-172 |
+| A-051 | H-108 | Adapt (Gilles said yes, 26 Dec 2026) | A ridden horse in the Race: a farmer up on Barnaby, with bridle, saddle and, under it, a black cloth with a white number, as at Gisborne in 1911. That Oamaru had such cloths is not known, and the number, 7, is invented | C-172 |
 
 ## 11. Licensing and humour (dry town)
 

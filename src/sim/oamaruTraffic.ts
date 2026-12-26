@@ -26,6 +26,7 @@ import { createStreetPeople, type StreetPerson } from './people/streetPerson';
 import { BUILDS } from './people/builds';
 import { RIDERS, type RiderId } from './people/riding';
 import { putRiderOn, type MountedRider } from './mountedRider';
+import { HORSEBACK_CONTROLS } from './ridingTack';
 import { buildRivalWheel, CAR_CONTROLS, RIVAL_CAR, wheelTurn } from './rivalCar';
 import { BICYCLE, BICYCLE_CONTROLS, createBicycleWorkshop, type BuiltBicycle } from './safetyBicycle';
 import type { StreetStyle } from './people/outfits';
@@ -446,6 +447,8 @@ interface RaceAnimalRacer {
   figure?: SheepFigure;
   /** So does the horse (harnessedHorse.ts). */
   horse?: HarnessedHorse;
+  /** The farmer up on the horse. */
+  rider?: MountedRider;
   /** Drawn from a model by animalFigures.ts; its own gallop holds its leap and its legs. */
   animal?: AnimalFigure;
   leftWing?: THREE.Object3D;
@@ -953,6 +956,14 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     const { away, lookYaw } = glanceAt(cyc, car);
     cyc.rider.ride({ dt, elapsed, movedM: cyc.curSpeedMps * dt, speedMps: cyc.curSpeedMps, alarmed: cyc.hitTimer > 0, crank, lookYaw }, away);
     cyc.group.rotation.z = (cyc.hitTimer > 0 ? Math.sin(elapsed * 18 + cyc.phase) * 0.28 : 0) - cyc.rider.tilt();
+  };
+
+  /** The race horse and the man on him. */
+  const gallopOn = (ra: RaceAnimalRacer, speedMps: number, dt: number, elapsed: number, car: PlayerCar) => {
+    if (!ra.horse) return;
+    ra.horse.move(dt, speedMps);
+    const { away, lookYaw } = glanceAt(ra, car);
+    ra.rider?.ride({ dt, elapsed, movedM: speedMps * dt, speedMps, alarmed: ra.hitTimer > 0, rock: ra.horse.rock(), lookYaw }, away);
   };
 
   // ---------------------------------------------------------------------------
@@ -3342,6 +3353,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     let kneePivots: THREE.Object3D[] | undefined;
     let figure: SheepFigure | undefined;
     let horse: HarnessedHorse | undefined;
+    let rider: MountedRider | undefined;
     let animal: AnimalFigure | undefined;
     let leftWing: THREE.Object3D | undefined;
     let rightWing: THREE.Object3D | undefined;
@@ -3349,6 +3361,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
 
     if (spec.species === 'horse') {
       horse = cartHorses.add(0x6d3b22, 11, true);
+      rider = putRiderOn(horse.back, 'race-horse', HORSEBACK_CONTROLS, streetPeople);
       aGroup = horse.group;
     } else if (spec.species === 'sheep') {
       figure = sheepFigures.add(RACE_EWE_LOOK, SHEEP_SPOTS.length, true);
@@ -3404,6 +3417,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       kneePivots,
       figure,
       horse,
+      rider,
       animal,
       leftWing,
       rightWing,
@@ -5012,7 +5026,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
               const idleBob = ra.species === 'goose' ? Math.abs(Math.sin(elapsed * 5.2 + ra.phase)) * 0.015 : 0;
               ra.group.position.set(ra.x, ry + idleBob, ra.z);
               ra.figure?.move(0, dt);
-              ra.horse?.move(dt, 0);
+              gallopOn(ra, 0, dt, elapsed, playerCar);
               ra.animal?.move(dt, 0);
               ra.group.rotation.set(0, ra.yaw, 0);
               if (ra.headPivot) ra.headPivot.rotation.x = 0.08 + Math.sin(elapsed * 3.8 + ra.phase) * 0.14;
@@ -5114,7 +5128,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
 
             ra.group.position.set(ra.x, ay + hop, ra.z);
             ra.figure?.move(ra.curSpeedMps * dt, dt);
-            ra.horse?.move(dt, ra.curSpeedMps);
+            gallopOn(ra, ra.curSpeedMps, dt, elapsed, playerCar);
             ra.animal?.move(dt, ra.curSpeedMps * dt);
             ra.group.rotation.y = ra.yaw;
             ra.group.rotation.z =
@@ -6234,6 +6248,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           ra.curLaneOffset = ra.gridLane;
           ra.curSpeedMps = ra.speedMps;
           ra.hitTimer = 0;
+          ra.rider?.reset(0);
           ra.isYielding = false;
           ra.lowSpeedSec = 0;
           ra.stalledFrames = 0;
@@ -6419,6 +6434,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           else if (ov.progress !== undefined) ra.totalDist = ov.progress;
           if (ov.laneOffset !== undefined) ra.curLaneOffset = ov.laneOffset;
           if (ov.speed !== undefined) ra.curSpeedMps = ov.speed;
+          ra.rider?.reset(ra.curSpeedMps);
           ra.isYielding = false;
           ra.lowSpeedSec = 0;
           ra.stalledFrames = 0;
