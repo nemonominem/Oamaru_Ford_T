@@ -139,6 +139,7 @@ export const FIGURES = {
   'dog-bibi': DOG,
   'dog-teddy': DOG,
   'cat-tabby': { kind: 'animal', poses: [clip('idle'), clip('walk', 8), gallop('cat'), clip('sitUp')] },
+  'dog-farm': DOG,
   'dog-lili': DOG,
   'dog-satchi': DOG,
   'dog-chloe': DOG,

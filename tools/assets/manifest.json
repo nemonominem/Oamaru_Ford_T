@@ -2360,6 +2360,106 @@
           }
         }
       }
+    },
+    "dog-farm": {
+      "id": "dog-farm",
+      "spec": "tools/assets/specs/dog-farm.json",
+      "output": "public/models/dog-farm.glb",
+      "triangles": 7000,
+      "bytes": 351828,
+      "sha256": "8c73c575b75331665700b65c5464bc2fe560ac4966e6eff2dc6f9bf409629b89",
+      "boundsMin": [
+        -0.112,
+        0.0,
+        -0.4001
+      ],
+      "boundsMax": [
+        0.1091,
+        0.6038,
+        0.4296
+      ],
+      "materials": [
+        "body"
+      ],
+      "nodes": {
+        "body": 7000
+      },
+      "blender": "5.3.1",
+      "bones": 25,
+      "animations": [
+        "graze",
+        "idle",
+        "lie",
+        "sitUp",
+        "walk"
+      ],
+      "figureCheck": {
+        "passed": false,
+        "replaced": {},
+        "lost": {},
+        "poses": {
+          "idle": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 0,
+            "pulledMm": 7
+          },
+          "walk 1/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 1,
+            "pulledMm": 29
+          },
+          "walk 2/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 15,
+            "pulledMm": 45
+          },
+          "walk 3/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 1,
+            "pulledMm": 18
+          },
+          "walk 4/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 4,
+            "pulledMm": 38
+          },
+          "walk 5/8": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 1,
+            "pulledMm": 24
+          },
+          "walk 6/8": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 3,
+            "pulledMm": 36
+          },
+          "walk 7/8": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 0,
+            "pulledMm": 15
+          },
+          "walk 8/8": {
+            "ok": true,
+            "insideCm2": 0,
+            "crumpledCm2": 2,
+            "pulledMm": 29
+          },
+          "sitUp": {
+            "ok": false,
+            "insideCm2": 8,
+            "crumpledCm2": 50,
+            "pulledMm": 95
+          }
+        }
+      }
     }
   }
 }

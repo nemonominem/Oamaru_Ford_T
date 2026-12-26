@@ -81,6 +81,8 @@ ANATOMY = {
         "own_legs": True, "turned_head": True, "sits": True, "stride": 0.86, "steps": (("hind_L", 0.0), ("front_L", 0.75), ("hind_R", 0.5), ("front_R", 0.25)),
     },
 }
+# A working dog, lean and smooth-coated: the dog's joints and gait, with the cat's rules for skin that shows every fold.
+ANATOMY["farm dog"] = {**ANATOMY["dog"], **{k: ANATOMY["cat"][k] for k in ("stifle_forward", "reach", "fold", "sampled")}}
 TAIL_RAISED = 0.10  # a tail standing this far (x withers height) above the top line is measured as raised
 NECK_YAW = math.radians(35.0)  # most the neck itself is turned back
 BELLY_FROM = 0.36  # no belly hangs lower than this (x withers height), unless the spec says so (organic.bellyFrom): short legs, long hair
@@ -134,7 +136,9 @@ def _measure_tail(P, hw: float, zf: float, zh: float) -> list:
     hang = [p for p in P if abs(p.x) < 0.05 * hw and p.z < zh - 0.12 * hw and p.y < trunk_rear.y]
     low = min(hang, key=lambda p: p.y)
     tip = Vector((0, low.y, low.z))
-    return [root + (tip - root) * k / 3 for k in range(4)]
+    joints = [root + (tip - root) * k / 3 for k in range(4)]
+    print("tail hangs, dock to tip:", [tuple(round(c, 3) for c in j) for j in joints])
+    return joints
 
 
 def _head_turn(P, hw: float, muzzle) -> tuple[float, Vector]:
@@ -324,12 +328,21 @@ def _own_leg_weights(obj, J, hw: float, A: dict, belly_from: float) -> None:
         return (p - (a + ab * t)).length
 
     names = {g.index: g.name for g in obj.vertex_groups}
+    tail = J["tail"]
     for v in obj.data.vertices:
         p = _b2g(v.co)
         belly = line[min(line, key=lambda k: abs(k * step - p.z))]
         share = max(0.0, min(1.0, (belly - p.y) / band))  # 0 at the belly and above, 1 a band below it
         near = {leg: [dist(p, c[k], c[k + 1]) for k in range(len(LEG_BONES))] for leg, c in chains.items()}
         leg = min(near, key=lambda n: min(near[n]))
+        brush = [dist(p, tail[k], tail[k + 1]) for k in range(3)]
+        if p.z < tail[0].z + 0.04 * hw and min(brush) < min(near[leg]):  # a tail that hangs among the hind legs is no leg's
+            w = [1.0 / (x + 0.02 * hw) ** 4 for x in brush]
+            for g in [g.group for g in v.groups]:
+                obj.vertex_groups[g].remove([v.index])
+            for k, x in enumerate(w):
+                obj.vertex_groups[f"tail{k + 1}"].add([v.index], x / sum(w), "REPLACE")
+            continue
         if share <= 0.0 or min(near[leg]) > A["reach"][0][1] * hw * 1.5:
             continue
         old = {names[g.group]: g.weight for g in v.groups}
@@ -711,7 +724,9 @@ def _sit_up(arm, obj, hw: float, tail_round: bool, sink: float, fold: float, tai
     ad.use_nla = use_nla
     print(f"sitUp: {({k: round(v, 3) for k, v in size.items()})}; haunches {gap * 1000:.0f} mm above the ground, lowest skin {lowest * 1000:.0f} mm")
     if gap > 0.02 * hw or lowest < -(0.04 + sink) * hw:
-        raise RuntimeError(f"sitUp: haunches {gap:.3f} m above the ground, lowest skin at {lowest:.3f} m")
+        deep = min(range(len(V)), key=lambda i: V[i].y)
+        whose = [(obj.vertex_groups[g.group].name, round(g.weight, 2)) for g in obj.data.vertices[deep].groups]
+        raise RuntimeError(f"sitUp: haunches {gap:.3f} m above the ground, lowest skin at {lowest:.3f} m: {whose}")
     return pose, (0.0, off.y, off.z - z), {k: round(v, 3) for k, v in size.items()}
 
 

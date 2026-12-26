@@ -33,6 +33,7 @@ export type ModelId =
   | 'dog-bibi'
   | 'dog-teddy'
   | 'cat-tabby'
+  | 'dog-farm'
   | 'dog-lili'
   | 'dog-satchi'
   | 'dog-chloe';
@@ -70,6 +71,7 @@ const MODEL_FILES: Record<ModelId, string> = {
   // The dogs on the Cape Wanbrow road (streetDogs.ts, animalFigures.ts).
   'dog-bibi': 'models/dog-bibi.glb',
   'dog-teddy': 'models/dog-teddy.glb',
+  'dog-farm': 'models/dog-farm.glb',
   'dog-lili': 'models/dog-lili.glb',
   'dog-satchi': 'models/dog-satchi.glb',
   'dog-chloe': 'models/dog-chloe.glb',

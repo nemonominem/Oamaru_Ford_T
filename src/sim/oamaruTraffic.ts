@@ -83,7 +83,7 @@ import { createAnimalFigures, type AnimalFigure, type AnimalReport } from './ani
 import { createHorseStable, type HarnessedHorse, type HorseReport } from './harnessedHorse';
 import { createSharedSkeleton } from './sharedSkeleton';
 import { BALL_RADIUS_M, createBallGame, createDogWalk, keepApart, type TwoOnFoot, TEMPERS, throwerByCar, throwerOnFoot, type BallGame, type Player } from './dogPlay';
-import { DOG_MOVES_ABOVE_MPS, DOG_SPOTS, ridingLook, strollPace, strollStop, type DogSpot } from './streetDogs';
+import { DOG_MOVES_ABOVE_MPS, DOG_SPOTS, RACE_DOG, ridingLook, strollPace, strollStop, type DogSpot } from './streetDogs';
 import { CAT_SPOTS, RACE_CAT } from './streetCats';
 import { getStaticPropCollidersNear } from './propColliders';
 import { chooseFallSpot, chooseRecoverySpot, lyingClearOfProps, type FallSpot } from './piperLanding';
@@ -1867,9 +1867,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   // ---------------------------------------------------------------------------
   // The dogs: places, looks and habits in streetDogs.ts, the models among them drawn by animalFigures.ts.
   DOG_SPOTS.forEach((spot, idx) => {
-    const figure = spot.look === 'collie' ? null : animalFigures.add({ model: spot.look }, charPool.buildCollie(2));
-    const dogRig = figure?.rig ?? charPool.buildCollie(idx);
-    const dogGroup = figure?.group ?? dogRig.group;
+    const figure = animalFigures.add(spot.look, charPool.buildCollie(idx));
+    const dogRig = figure.rig;
+    const dogGroup = figure.group;
     dogGroup.position.set(spot.x, getRenderedGroundHeight(spot.x, spot.z), spot.z);
     dogGroup.rotation.y = spot.yaw;
     group.add(dogGroup);
@@ -3367,12 +3367,10 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       figure = sheepFigures.add(RACE_EWE_LOOK, SHEEP_SPOTS.length, true);
       aGroup = figure.group;
     } else if (spec.species === 'dog') {
-      const rig = charPool.buildCollie(2);
-      aGroup = rig.group;
-      headPivot = rig.headPivot;
-      tailPivot = rig.tailPivot;
-      legPivots = rig.legPivots;
-      kneePivots = rig.kneePivots;
+      animal = animalFigures.add(RACE_DOG, charPool.buildCollie(2));
+      aGroup = animal.group;
+      headPivot = animal.rig.headPivot;
+      tailPivot = animal.rig.tailPivot;
     } else if (spec.species === 'goose') {
       const rig = buildGoose();
       aGroup = rig.group;

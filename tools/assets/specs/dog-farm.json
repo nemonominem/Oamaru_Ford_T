@@ -1,0 +1,62 @@
+{
+  "id": "dog-farm",
+  "builder": "organic",
+  "output": "public/models/dog-farm.glb",
+  "description": "The farm dogs of the town and the Race's (C-177): a rough working collie, brown and white; the game dyes the coat per dog. Organic route with fur_prep.py; idle, walk and sitUp clips.",
+  "period": {
+    "summary": "A working farm dog of no particular breed; no collar or tag.",
+    "status": "generic",
+    "references": [],
+    "notes": [
+      "Community model, CC0: page, author and date in sources/dog-farm/source.json."
+    ]
+  },
+  "convention": {
+    "units": "metres",
+    "up": "+Y (game)",
+    "forward": "+Z (game) is the way the dog faces; its left side is +X",
+    "origin": "on the ground between the four paws"
+  },
+  "source": {
+    "path": "tools/assets/sources/dog-farm/source.glb",
+    "sha256": "fd6acaf8a7b34e8c081c459d1e5fbd30f5d2a802772d8d6505147d67419aed20"
+  },
+  "organic": {
+    "kind": "quadruped",
+    "anatomy": "farm dog",
+    "withersHeight": 0.52,
+    "targetTriangles": 7000,
+    "walkFrames": 24,
+    "blendSkin": 3,
+    "sitFold": 0.4,
+    "sitTailLower": -8
+  },
+  "seed": 1914,
+  "materials": {
+    "body": {
+      "color": "#ffffff",
+      "roughness": 0.8,
+      "metalness": 0.0,
+      "jitter": 0.0
+    }
+  },
+  "checks": {
+    "groundAtOrigin": true
+  },
+  "budget": {
+    "maxTriangles": 7500,
+    "maxBytes": 620000,
+    "lod": "single level"
+  },
+  "texture": true,
+  "figureCheck": {
+    "known": [
+      {
+        "poses": [
+          "sitUp"
+        ],
+        "why": "C-177: the root of the tail folds where he sits on it, seen only from below the ground"
+      }
+    ]
+  }
+}

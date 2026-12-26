@@ -1,9 +1,9 @@
-import type { ModelId } from './assetModels';
+import type { AnimalLook } from './animalFigures';
 import { TEMPERS, type Temper } from './dogPlay';
 
 /**
  * The dogs of the town: where each lives, what it looks like and what it does. Plain numbers, read by the traffic (behaviour,
- * collisions) and tests/streetDogs.test.mjs; animalFigures.ts draws the ones that are not collies. A new dog is a new row.
+ * collisions) and tests/streetDogs.test.mjs; animalFigures.ts draws them. A new dog is a new row.
  *
  * Bibi, Teddy, Lili, Satchi and Chloe are a licence (GAME_DESIGN.md): no source says these dogs stood in Oamaru.
  */
@@ -12,8 +12,7 @@ export interface DogSpot {
   x: number;
   z: number;
   yaw: number;
-  /** 'collie' is the code-built farm dog (characterModels.ts); anything else is a model with an idle and a walk clip. */
-  look: 'collie' | ModelId;
+  look: AnimalLook;
   /** Runs after the car when it is provoked. */
   canChase: boolean;
   /** Collision circle, m. */
@@ -26,7 +25,15 @@ export interface DogSpot {
   stroll?: { minX: number; maxX: number; minZ: number; maxZ: number; speedMps: number };
 }
 
-const collie = (id: string, x: number, z: number, yaw: number, canChase: boolean): DogSpot => ({ id, x, z, yaw, look: 'collie', canChase, radius: 0.42 });
+/** The farm dogs are one brown and white model; the coat multiplies its picture, so white stays nearly white (C-177). */
+export const FARM_COATS = { brown: 0xffffff, dark: 0x8d8a90, red: 0xffd9b8 } as const;
+const farmLook = (coat: keyof typeof FARM_COATS, scale: number, rest: 'idle' | 'sitUp' = 'idle'): AnimalLook => ({ model: 'dog-farm', coat: FARM_COATS[coat], scale, rest });
+/** One that does not chase sits at its place. */
+const farmDog = (id: string, x: number, z: number, yaw: number, canChase: boolean, coat: keyof typeof FARM_COATS, scale: number): DogSpot =>
+  ({ id, x, z, yaw, look: farmLook(coat, scale, canChase ? 'idle' : 'sitUp'), canChase, radius: 0.42 });
+
+/** Shep, larger than life like the rest of the Race's field. */
+export const RACE_DOG: AnimalLook = farmLook('brown', 1.2);
 
 /** One of the five on the green (GREEN in dogPlay.ts), each in a stretch of its own while nobody throws a ball. */
 const ambler = (
@@ -37,15 +44,15 @@ const ambler = (
   radius: number,
   speedMps: number,
   runMps: number
-): DogSpot => ({ id, x, z, yaw: Math.PI, look: `dog-${id}`, canChase: false, radius, temper, runMps, stroll: { minX, maxX, minZ, maxZ, speedMps } });
+): DogSpot => ({ id, x, z, yaw: Math.PI, look: { model: `dog-${id}` }, canChase: false, radius, temper, runMps, stroll: { minX, maxX, minZ, maxZ, speedMps } });
 
 export const DOG_SPOTS: readonly DogSpot[] = [
-  collie('criterion', -46, 9.5, Math.PI, true), // Criterion Hotel start/finish
-  collie('connell-clowes', 32, -9.2, 0.2, true),
-  collie('town-hall', -112.4, -10, Math.PI / 2, false), // Town Hall & Opera House footpath barker
-  collie('courthouse', -143.5, 56, Math.PI / 2, true),
-  collie('quay', 86.5, 46, -Math.PI / 2, false), // Quay Esplanade barker
-  collie('wanbrow-ridge', 10, 108.5, 0, true),
+  farmDog('criterion', -46, 9.5, Math.PI, true, 'brown', 1), // Criterion Hotel start/finish
+  farmDog('connell-clowes', 32, -9.2, 0.2, true, 'dark', 0.96),
+  farmDog('town-hall', -112.4, -10, Math.PI / 2, false, 'red', 0.93), // Town Hall & Opera House footpath barker
+  farmDog('courthouse', -143.5, 56, Math.PI / 2, true, 'red', 1.04),
+  farmDog('quay', 86.5, 46, -Math.PI / 2, false, 'dark', 1.02), // Quay Esplanade barker
+  farmDog('wanbrow-ridge', 10, 108.5, 0, true, 'brown', 1.05),
   // Paces: about two walking strides a second at most, and a run its gallop can follow (quadrupedGallop.ts), by the strides in the model.
   ambler('bibi', 'ball', [-57, 206], [-62, -53, 205.5, 208.6], 0.36, 0.76, 5.2),
   ambler('chloe', 'old', [-50, 205.8], [-51.8, -47.6, 205.5, 207], 0.24, 0.33, 0.33),
