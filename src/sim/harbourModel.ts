@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { BREAKWATER_LIGHT, CAPE_FOOT, HARBOUR_SHORE, HOLMES_WHARF, MOLE_STONE, SHORE_PROFILES, harbourWork, type HarbourWork, type ShoreKind } from './harbour1914';
 import { HARBOUR_WATER_SURFACE_Y, getRenderedGroundHeight, getTerrainHeightAndSurface, harbourShoreY } from './terrain';
 import { patches } from './render/grass';
+import { GRASS_PALETTE } from './render/palette';
+import { drawStones } from './render/stonePicture';
 
 /**
  * C-190 to C-192: draws the harbour works and the shore of harbour1914.ts. Nobody can walk or drive on them, so there are
@@ -17,8 +19,10 @@ const FOOT_Y = SEA - 1.1;
 const GRAIN_CONCRETE_M = [2.5, 20] as const;
 const GRAIN_GROUND_M = [2, 2] as const;
 const GRAIN_STONE_M = [0.3, 0.3] as const;
-const GRAIN_SHINGLE_M = [0.37, 0.41] as const;
 const GRAIN_BOARDS_M = [1.3, 20] as const;
+/** The same for the picture of loose stones (render/stonePicture.ts), whose stones are 1 to 6 hundredths of a repeat, half-length: shingle
+ * of a few centimetres, broken stone up to 35. On a single block it is only its weathering. */
+const STONES_M: Partial<Record<string, readonly [number, number]>> = { gravel: [0.7, 0.7], shingle: [0.8, 0.8], brokenStone: [3.2, 3.2], block: [9, 9] };
 const BOARDED: readonly string[] = ['plank', 'timber', 'shedWall', 'shedRoof'];
 
 /** The mean colour of the grain picture (textures.ts, wornEarth). Paints are divided by it, so each comes out as written here. */
@@ -31,7 +35,9 @@ const PAINT = {
   weed: 0x1d2117,
   rail: 0x4a4038,
   gravel: 0x7e6e54,
-  shingle: 0x9a8e76,
+  shingle: 0xa39780,
+  brokenStone: 0x827867,
+  block: 0x8a806f,
   boulder: 0x7d776b,
   rock: 0x746c5d,
   scrub: 0x57523a,
@@ -52,7 +58,9 @@ function chance(a: number, b: number): number {
   return s - Math.floor(s);
 }
 
-type Shade = number | ((p: THREE.Vector3) => number);
+/** How much of its paint a place gives back: one share for all light, or one each for red, green and blue. */
+type Share = number | readonly [number, number, number];
+type Shade = number | ((p: THREE.Vector3) => Share);
 
 /** Scrub and rough grass lie in patches, darker where they are thick. */
 const scrubPatches = (p: THREE.Vector3) =>
@@ -64,10 +72,15 @@ class Skin {
   private readonly normal: number[] = [];
   private readonly uv: number[] = [];
   private readonly color: number[] = [];
-  private readonly paints = Object.fromEntries(Object.entries(PAINT).map(([k, hex]) => {
-    const c = new THREE.Color(hex);
-    return [k, c.setRGB(c.r / GRAIN_MEAN.r, c.g / GRAIN_MEAN.g, c.b / GRAIN_MEAN.b)];
-  })) as Record<Paint, THREE.Color>;
+  private readonly paints: Record<Paint, THREE.Color>;
+
+  /** `mean`: the mean colour of the picture the skin is drawn with. */
+  constructor(mean: THREE.Color) {
+    this.paints = Object.fromEntries(Object.entries(PAINT).map(([k, hex]) => {
+      const c = new THREE.Color(hex);
+      return [k, c.setRGB(c.r / mean.r, c.g / mean.g, c.b / mean.b)];
+    })) as Record<Paint, THREE.Color>;
+  }
 
   /** A face with corners a, b, c, d, anticlockwise seen from outside. `shade` lightens or darkens its paint, for the whole
    * face or by place. */
@@ -82,7 +95,7 @@ class Skin {
     if (n.lengthSq() < 1e-10) return;
     n.normalize();
     const col = this.paints[paint];
-    const [acrossM, alongM] = paint.startsWith('concrete') ? GRAIN_CONCRETE_M : BOARDED.includes(paint) ? GRAIN_BOARDS_M : paint === 'shingle' ? GRAIN_SHINGLE_M : paint === 'moleStone' || paint === 'gravel' ? GRAIN_STONE_M : GRAIN_GROUND_M;
+    const [acrossM, alongM] = STONES_M[paint] ?? (paint.startsWith('concrete') ? GRAIN_CONCRETE_M : BOARDED.includes(paint) ? GRAIN_BOARDS_M : paint === 'moleStone' ? GRAIN_STONE_M : GRAIN_GROUND_M);
     [a, b, c].forEach((p, i) => {
       const at = round?.[i] ?? n;
       this.position.push(p.x, p.y, p.z);
@@ -92,7 +105,8 @@ class Skin {
       const along = Math.abs(n.x) > Math.abs(n.z) ? p.z : p.x;
       this.uv.push((flat ? p.x : along) / acrossM, (flat ? p.z : p.y) / alongM);
       const lit = typeof shade === 'number' ? shade : shade(p);
-      this.color.push(col.r * lit, col.g * lit, col.b * lit);
+      const [red, green, blue] = typeof lit === 'number' ? [lit, lit, lit] : lit;
+      this.color.push(col.r * red, col.g * green, col.b * blue);
     });
   }
 
@@ -184,6 +198,7 @@ function alongWork(work: HarbourWork): Along {
 
 /** The mole: a bank of boulders with one track on sleepers along its top, and Holmes Wharf beside it. */
 function northMole(skin: Skin): void {
+  railGate(skin);
   const work = harbourWork('north-mole');
   const { length, at, right } = alongWork(work);
   const half = work.topWidthM / 2;
@@ -461,42 +476,71 @@ function capeFoot(skin: Skin): void {
   }
 }
 
+/** Where the drawing has corners across the shore; closer together where the edge breaks and where the sea leaves its marks. */
+const SHORE_ROWS: Record<ShoreKind, readonly number[]> = {
+  stone: [101.8, 102.35, 102.9, 103.4, 104, 104.8, 105.8, 106.8, 108.2],
+  beach: [101.8, 102.6, 103.6, 104.5, 105.4, 106.4, 107, 107.4, 107.8, 108.4, 109, 109.8, 111, 115],
+  wharfHead: SHORE_PROFILES.wharfHead.map(([x]) => x),
+  moleRoot: SHORE_PROFILES.moleRoot.map(([x]) => x),
+};
+
+/** What dry grass is to shingle: the first stones lie in the grass, so the beach begins in its colour. */
+const GRASS_IN_SHINGLE = (() => {
+  const [grass, shingle] = [new THREE.Color(GRASS_PALETTE.dry.color), new THREE.Color(PAINT.shingle)];
+  return [grass.r / shingle.r, grass.g / shingle.g, grass.b / shingle.b] as const;
+})();
+
 /** One stretch of the town shore (HARBOUR_SHORE): the ground from the road's edge to under the sea, with its loose stone. */
 function shoreStretch(skin: Skin, index: number): void {
   const { kind, zMin, zMax } = HARBOUR_SHORE.stretches[index];
   const beach = kind === 'beach';
   const head = kind === 'wharfHead' || kind === 'moleRoot';
-  const xs = SHORE_PROFILES[kind].map(([x]) => x);
-  /** What each strip between two of the profile's points is made of. */
-  const paints: Record<ShoreKind, readonly Paint[]> = {
-    beach: ['shingle', 'shingle', 'shingle', 'shingle', 'shingle', 'shingle'],
-    stone: ['gravel', 'moleStone', 'moleStone', 'moleStone', 'moleStone', 'moleStone'],
-    wharfHead: ['gravel', 'gravel', 'gravel', 'moleStone', 'moleStone', 'moleStone'],
-    moleRoot: ['gravel', 'gravel', 'gravel', 'moleStone', 'moleStone', 'moleStone'],
-  };
-  const STEP_M = 2.4;
-  const cols = Math.max(1, Math.round((zMax - zMin) / STEP_M));
-  const tide = (p: THREE.Vector3) => 0.42 + 0.7 * THREE.MathUtils.smoothstep(p.y, SEA, SEA + (beach ? 0.9 : 2.2));
+  const xs = SHORE_ROWS[kind];
+  /** The strip from here on is stone; before it lies loose gravel. */
+  const stoneFrom = kind === 'stone' ? 1 : 3;
+  const cols = Math.max(1, Math.round((zMax - zMin) / (beach ? 2.6 : 1.7)));
+  const { smoothstep } = THREE.MathUtils;
+  /** -1 to 1, slowly to and fro along the shore: no edge of it runs straight. */
+  const wander = (z: number, everyM: number, seed: number) => 2 * patches(z, seed, everyM, seed) - 1;
+
   const row = (c: number): THREE.Vector3[] => {
     const z = zMin + ((zMax - zMin) * c) / cols;
     // The ends stay where the table puts them, so that two stretches meet.
     const end = c === 0 || c === cols;
-    return xs.map((x, k) => {
-      const loose = end || k < 2 || head ? 0 : beach ? 0.05 : 0.17;
-      const y = harbourShoreY(x, z) + (chance(c + index * 100, k) - 0.5) * 2 * loose;
-      // Where no road comes up to the shore, the skin reaches back to x 101, from where the ground mesh dips under it.
-      // On the beach the shingle thins out over the grass, further in one place than in another.
-      const strewn = k > 0 || getTerrainHeightAndSurface(x - 0.05, z).surface !== 'grass' ? 0 : 0.85 + (beach && !end ? 1.4 * chance(c + index * 100, 30) : 0);
-      return new THREE.Vector3(x - strewn + (chance(c + index * 100, k + 9) - 0.5) * 3 * loose, k === 0 ? Math.max(y, getRenderedGroundHeight(x - 0.05 - strewn, z) + 0.02) : y, z);
+    return xs.map((x0, k) => {
+      const rough = (key: number, by: number) => (end || head ? 0 : (chance(c + index * 100, k + key) - 0.5) * 2 * by);
+      if (k === 0) {
+        // Where no road comes up to the shore, the skin reaches back to x 101, from where the ground mesh dips under it, and
+        // the shingle thins out over the grass. Along the road the gravel is thrown a little over its edge.
+        const open = getTerrainHeightAndSurface(x0 - 0.05, z).surface === 'grass';
+        const back = open ? 0.85 + (beach && !end ? 2.4 * patches(z, 3, 6, 31) : 0) : end ? 0.2 : 0.12 + 0.4 * chance(c + index * 100, 30);
+        const x = x0 - back;
+        return new THREE.Vector3(x, Math.max(harbourShoreY(x0, z), getRenderedGroundHeight(x - 0.05, z) + (open ? 0.02 : 0.035)), z);
+      }
+      const x = x0 + (end || head ? 0 : (beach ? 0.45 * wander(z, 9, 5) : 0.3 * wander(z, 4, 7) + rough(9, 0.14)));
+      const heap = end || head ? 0 : beach ? rough(0, 0.04) : k < stoneFrom + 1 ? rough(0, 0.05) : 0.13 * wander(z, 3, 11 + (k >> 1)) + rough(0, 0.12);
+      return new THREE.Vector3(x, harbourShoreY(x, z) + heap, z);
     });
   };
   const grid = Array.from({ length: cols + 1 }, (_, c) => row(c));
-  /** The sea sorts a beach into bands: coarse and pale on the bank, a dark line of weed below it, wet stones at the water. */
-  const bands = (x: number) => 1 + 0.16 * Math.sin((x - 101.2) * 2.6) - 0.2 * THREE.MathUtils.smoothstep(x, 104.4, 105.6);
-  /** Dark patches of weed and low growth on the pale stones, none where the waves reach (photograph 102941). */
-  const growth = (p: THREE.Vector3) => 1 - 0.42 * THREE.MathUtils.smoothstep(patches(p.x, p.z, 7, 192), 0.42, 0.6) * (1 - THREE.MathUtils.smoothstep(p.x, 104, 105.6));
-  const mottle = (p: THREE.Vector3) => (beach ? bands(p.x) * growth(p) * (0.84 + 0.3 * chance(p.x, p.z)) : 0.5 + 0.55 * chance(p.x, p.z)) * tide(p);
-  const trodden = (p: THREE.Vector3) => 0.86 + 0.16 * chance(p.x, p.z);
+
+  /** Dark where the sea keeps the stones wet, up to a line that is nowhere level. */
+  const wet = (p: THREE.Vector3) => 1 - smoothstep(p.y, SEA + 0.25, SEA + 0.62 + 0.25 * wander(p.z, 5, 13));
+  const byTheSea = (lit: number, p: THREE.Vector3): Share => {
+    const w = wet(p);
+    return [lit * (1 - 0.6 * w), lit * (1 - 0.57 * w), lit * (1 - 0.6 * w)];
+  };
+  const stones = (p: THREE.Vector3) => byTheSea(0.78 + 0.3 * patches(p.x, p.z, 2.6, 17) + 0.2 * (chance(p.x, p.z) - 0.5), p);
+  const trodden = (p: THREE.Vector3) => 0.84 + 0.3 * patches(p.x, p.z, 3.4, 23);
+  /** Weed and sticks left by the last tides, in broken lines; low growth in dark patches higher up (photograph 102941). */
+  const strand = (p: THREE.Vector3, atX: number, seed: number) =>
+    (1 - smoothstep(Math.abs(p.x - 0.45 * wander(p.z, 9, 5) - atX), 0.1, 0.35)) * smoothstep(patches(p.z, seed, 3.5, seed), 0.3, 0.5);
+  const shingle = (k: number) => (p: THREE.Vector3): Share => {
+    if (k === 0) return GRASS_IN_SHINGLE;
+    const growth = smoothstep(patches(p.x, p.z, 4.5, 192), 0.5, 0.68) * (1 - smoothstep(p.x, 104.6, 106.4));
+    const lit = (0.8 + 0.4 * patches(p.x, p.z, 3.1, 41)) * (1 - 0.4 * growth) * (1 - 0.55 * strand(p, 107.4, 51)) * (1 - 0.35 * strand(p, 104.5, 61));
+    return byTheSea(lit, p);
+  };
   const up = (c: number, k: number) => {
     const alongZ = new THREE.Vector3().subVectors(grid[Math.min(c + 1, cols)][k], grid[Math.max(c - 1, 0)][k]);
     const alongX = new THREE.Vector3().subVectors(grid[c][Math.min(k + 1, xs.length - 1)], grid[c][Math.max(k - 1, 0)]);
@@ -504,39 +548,30 @@ function shoreStretch(skin: Skin, index: number): void {
   };
   for (let c = 1; c <= cols; c++) {
     for (let k = 0; k < xs.length - 1; k++) {
-      const paint = paints[kind][k];
-      const round = paint === 'moleStone' ? undefined : [up(c - 1, k), up(c, k), up(c, k + 1), up(c - 1, k + 1)];
-      skin.quad(grid[c - 1][k], grid[c][k], grid[c][k + 1], grid[c - 1][k + 1], paint, paint === 'gravel' ? trodden : mottle, round);
+      const corners = [grid[c - 1][k], grid[c][k], grid[c][k + 1], grid[c - 1][k + 1]] as const;
+      const round = [up(c - 1, k), up(c, k), up(c, k + 1), up(c - 1, k + 1)];
+      if (!beach) skin.quad(...corners, k < stoneFrom ? 'gravel' : 'brokenStone', k < stoneFrom ? trodden : stones, round);
+      else {
+        const inland = (p: THREE.Vector3) => shingle(k === 0 && (p === corners[0] || p === corners[1]) ? 0 : 1)(p);
+        skin.quad(...corners, 'shingle', inland, round);
+      }
     }
   }
 
+  // A few real stones break the outline of the band. On the beach, cobbles thrown up on the bank, up to the boundary fence.
   skin.startDetail();
-  if (beach) {
-    // Cobbles thrown up on the bank, where they can be seen: up to the boundary fence.
-    for (let i = 0; i < 90; i++) {
-      const key = 9000 + index * 700 + i;
-      const [x, z] = [101.9 + 3.4 * chance(key, 1), Math.max(zMin, -176) + (zMax - Math.max(zMin, -176)) * chance(key, 2)];
-      const size = 0.12 + 0.3 * chance(key, 7) ** 2;
-      const shade = 0.5 + 0.5 * chance(key, 8);
-      skin.stone(new THREE.Vector3(x, harbourShoreY(x, z) + size * 0.12, z), size, key, 'shingle', shade, 2);
-    }
-    return;
+  const from = Math.max(zMin, -176);
+  const [perM, xFrom, spreadM, smallest, largest] = beach ? [1.6, 102.2, 6.4, 0.1, 0.32] : head ? [1.3, 102.75, 0.7, 0.14, 0.4] : [3.4, 102.3, 4.6, 0.16, 0.45];
+  for (let i = 0; i < (zMax - from) * perM; i++) {
+    const key = 9000 + index * 1700 + i;
+    const z = from + (zMax - from) * chance(key, 2);
+    if (kind === 'moleRoot' && Math.abs(z - RAILS_LEAVE_Z) < 1.9) continue;
+    // Most lie near the top of the band, which is what is seen from the road.
+    const x = xFrom + spreadM * chance(key, 1) ** (kind === 'stone' ? 1.7 : 1);
+    const size = smallest + (largest - smallest) * chance(key, 7) ** 2;
+    const lit = 0.7 + 0.45 * chance(key, 8);
+    skin.stone(new THREE.Vector3(x, harbourShoreY(x, z) + size * 0.1, z), size, key, beach ? 'shingle' : 'block', (p) => byTheSea(lit, p), 2);
   }
-  // Blocks heaped at the top, where the car stops, and thrown about on the slope. None across the mole's track.
-  const rows = head ? [[102.95, 0.12]] : [[103.15, 0.05], [104.7, -0.05]];
-  rows.forEach(([x, sink], r) => {
-    const everyM = r === 0 ? 1.35 : 2.1;
-    for (let i = 0; i * everyM < zMax - zMin; i++) {
-      const key = 9000 + index * 700 + i * 2 + r;
-      const z = zMin + (i + 0.5 + 0.6 * (chance(key, 1) - 0.5)) * everyM;
-      if (z > zMax || (kind === 'moleRoot' && Math.abs(z - RAILS_LEAVE_Z) < 1.9)) continue;
-      const size = 0.45 + 0.55 * chance(key, 7) ** 1.5;
-      const shade = 0.75 + 0.5 * chance(key, 8);
-      const px = x + 0.5 * (chance(key, 2) - 0.5);
-      skin.stone(new THREE.Vector3(px, harbourShoreY(px, z) + size * 0.18 - sink, z), size, key, 'moleStone', (p) => shade * tide(p), 2);
-    }
-  });
-  if (kind === 'moleRoot') railGate(skin);
 }
 
 /** Where the mole's track crosses the line of stones. */
@@ -577,10 +612,22 @@ function leaveOutDetail(mesh: THREE.Mesh, detailFrom: number, withinM: number): 
 export function buildHarbourWorks(grain: THREE.Texture, track: <T extends { dispose: () => void }>(item: T) => T): HarbourWorks {
   const group = new THREE.Group();
   group.name = 'harbour-works';
-  const material = track(new THREE.MeshStandardMaterial({ map: grain, vertexColors: true, roughness: 0.95 }));
-  material.name = 'harbour-works';
-  const add = (name: string, draw: (skin: Skin) => void) => {
-    const skin = new Skin();
+  const worksMaterial = track(new THREE.MeshStandardMaterial({ map: grain, vertexColors: true, roughness: 0.95 }));
+  worksMaterial.name = 'harbour-works';
+  const stones = drawStones();
+  const stonePicture = track(new THREE.DataTexture(stones.data, stones.size, stones.size));
+  stonePicture.colorSpace = THREE.SRGBColorSpace;
+  stonePicture.wrapS = stonePicture.wrapT = THREE.RepeatWrapping;
+  stonePicture.magFilter = THREE.LinearFilter;
+  stonePicture.minFilter = THREE.LinearMipmapLinearFilter;
+  stonePicture.generateMipmaps = true;
+  stonePicture.anisotropy = grain.anisotropy;
+  stonePicture.needsUpdate = true;
+  // The same kind of material with another picture: no new shader program.
+  const shoreMaterial = track(new THREE.MeshStandardMaterial({ map: stonePicture, vertexColors: true, roughness: 0.95 }));
+  shoreMaterial.name = 'harbour-shore';
+  const add = (name: string, draw: (skin: Skin) => void, material: THREE.Material = worksMaterial, mean = GRAIN_MEAN) => {
+    const skin = new Skin(mean);
     draw(skin);
     const mesh = new THREE.Mesh(track(skin.build()), material);
     mesh.name = name;
@@ -596,7 +643,7 @@ export function buildHarbourWorks(grain: THREE.Texture, track: <T extends { disp
   });
   add('cape-foot', capeFoot);
   add('north-mole', northMole);
-  const shore = HARBOUR_SHORE.stretches.map((stretch, i) => add(`harbour-shore-${i}`, (skin) => shoreStretch(skin, i)));
+  const shore = HARBOUR_SHORE.stretches.map((stretch, i) => add(`harbour-shore-${i}`, (skin) => shoreStretch(skin, i), shoreMaterial, new THREE.Color(stones.mean, stones.mean, stones.mean)));
 
   const lightMaterial = track(new THREE.MeshStandardMaterial({ color: 0xffd28a, emissive: 0xff9a2e, emissiveIntensity: 0.4, roughness: 0.25 }));
   const light = new THREE.Mesh(track(new THREE.SphereGeometry(0.3, 10, 8)), lightMaterial);
