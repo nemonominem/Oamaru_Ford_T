@@ -114,7 +114,7 @@ def poses(spec_id: str, dump: Path) -> dict:
 
 def check(spec: dict, objs, picture: bool) -> tuple[dict, list[str]] | None:
     """(entry for the manifest, what fails the build), or None for a model that is not a figure of the organic route."""
-    if spec["builder"] != "organic" or spec["id"].endswith("-lod1"):
+    if spec["builder"] != "organic":
         return None
     declared = spec.get("figureCheck", {})
     found = provenance(objs)
