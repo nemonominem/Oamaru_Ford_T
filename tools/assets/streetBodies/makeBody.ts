@@ -145,13 +145,21 @@ function measure(r: Raw, h: number): Measured {
   return { rest, arms, j };
 }
 
-/** How far along the arm, how far from its axis (plus = towards the body), as lengths. */
-function onArm(q: V, a: Arm, side: 0 | 1): { t: number; inward: number; length: number; elbow: number } {
+/** How far along the arm (`t`), how far past the shoulder joint, how far from the arm's axis (plus = towards the body), as lengths. */
+function onArm(q: V, a: Arm, side: 0 | 1): { t: number; past: number; inward: number; round: number; length: number; elbow: number } {
   const line = sub(a.wrist, a.shoulder);
   const length = long(line);
   const d = line.map((v) => v / length) as V;
   const rel = sub(q, a.shoulder);
-  return { t: dot(rel, d), inward: (rel[0] * d[1] - rel[1] * d[0]) * (side === 0 ? -1 : 1), length, elbow: dot(sub(a.elbow, a.shoulder), d) };
+  // Halfway between along the arm and straight out: the cap of the shoulder lies outside the joint, not below it.
+  const out = side === 0 ? -1 : 1;
+  const half = [d[0] + out * 1.2, d[1]];
+  const t = dot(rel, d);
+  const inward = (rel[0] * d[1] - rel[1] * d[0]) * (side === 0 ? -1 : 1);
+  const elbow = dot(sub(a.elbow, a.shoulder), d);
+  // By the shoulder the chest and the shoulder blade also lie before and behind the sleeve, not only beside it. Lower down only the sleeve is there.
+  const before = (rel[2] - (t / elbow) * (a.elbow[2] - a.shoulder[2])) * (1 - smooth(0.4 * elbow, 0.7 * elbow, t));
+  return { t, round: Math.hypot(Math.max(0, inward), before), past: (rel[0] * half[0] + rel[1] * half[1]) / Math.hypot(...half), inward, length, elbow };
 }
 
 function neighbours(index: Uint32Array, count: number): number[][] {
@@ -207,10 +215,10 @@ function weigh(q: V, m: Measured, h: number, skirted: boolean, face: boolean, ar
   const list = new Map<number, number>();
   const add = (b: number, w: number) => { if (w > 1e-4) list.set(b, (list.get(b) ?? 0) + w); };
   const side = q[0] < 0 ? 0 : 1;
-  const { t, inward, length, elbow } = onArm(q, m.arms[side], side);
+  const { t, past, round, length, elbow } = onArm(q, m.arms[side], side);
   // Past the shoulder it is arm, but for the side of the chest under the armpit, further in than a sleeve is wide. Lower down the body is further off.
-  const sleeve = 0.047 * h + 0.2 * Math.max(0, t - 0.07 * h);
-  const arm = armholes * (q[1] > j.shoulderY + 0.05 * h ? 0 : smooth(-0.012 * h, 0.04 * h, t) * (1 - smooth(sleeve * 0.92, sleeve * 1.25, inward)));
+  const sleeve = 0.042 * h + 0.2 * Math.max(0, t - 0.07 * h);
+  const arm = armholes * (q[1] > j.shoulderY + 0.05 * h ? 0 : smooth(-0.012 * h, 0.03 * h, past) * (1 - smooth(sleeve * 0.92, sleeve * 1.25, round)));
   if (arm > 0) {
     const low = smooth(elbow - 0.03 * h, elbow + 0.03 * h, t);
     const hand = smooth(length - 0.012 * h, length + 0.006 * h, t);
@@ -249,8 +257,30 @@ function weigh(q: V, m: Measured, h: number, skirted: boolean, face: boolean, ar
   return list;
 }
 
-/** From held out to hanging: each part of an arm turns as one piece, the joints blend, and the fingers bend a little towards the thigh. */
-function hangArms(r: Raw, m: Measured, weights: Map<number, number>[], h: number): void {
+/** How often each corner by an armhole takes the mean of its neighbours: spreads the seam between arm and body over a few centimetres of cloth. */
+const SOFT_ROUNDS = 12;
+
+/** The rule cuts the cloth at a line. A corner whose neighbours hang on arm and body in other shares moves towards them, so a raised arm draws the cloth along. */
+function softArmholes(weights: Map<number, number>[], near: number[][]): void {
+  const upper = [BONE.arm[0], BONE.arm[1]];
+  const armOf = (list: Map<number, number>) => upper.reduce((sum, b) => sum + (list.get(b) ?? 0), 0);
+  for (let round = 0; round < SOFT_ROUNDS; round++) {
+    const was = weights.slice();
+    weights.forEach((list, i) => {
+      // Only where upper arm and trunk meet: not at the elbow, the neck or the waist.
+      const own = armOf(list);
+      if (!near[i].length || list.has(BONE.elbow[0]) || list.has(BONE.elbow[1]) || list.has(BONE.head)) return;
+      if (!near[i].some((v) => Math.abs(armOf(was[v]) - own) > 0.02)) return;
+      const sum = new Map<number, number>();
+      for (const [b, w] of list) sum.set(b, w / 2);
+      for (const v of near[i]) for (const [b, w] of was[v]) sum.set(b, (sum.get(b) ?? 0) + w / 2 / near[i].length);
+      weights[i] = sum;
+    });
+  }
+}
+
+/** From held out to hanging: each part of an arm turns as one piece, the joints blend. The game bends the fingers. */
+function hangArms(r: Raw, m: Measured, weights: Map<number, number>[]): void {
   /** The shortest turn that takes the line `from`-`to` straight down. */
   const down = (from: V, to: V) => {
     const l = long(sub(to, from));
@@ -267,17 +297,9 @@ function hangArms(r: Raw, m: Measured, weights: Map<number, number>[], h: number
   for (const s of [0, 1] as const) {
     const a = m.arms[s];
     const low = down(a.elbow, a.wrist);
-    const inward = s === 0 ? 1 : -1;
-    /** Below the knuckles, up to half a radian towards the body. */
-    const curl = (q: V): V => {
-      const reach = -q[1] - 0.05 * h;
-      if (reach <= 0) return q;
-      const bend = 0.5 * clamp(reach / (0.05 * h), 0, 1);
-      return [q[0] + inward * Math.sin(bend) * reach, q[1] + (1 - Math.cos(bend)) * reach, q[2]];
-    };
     parts.set(BONE.arm[s], { turn: down(a.shoulder, a.elbow), from: a.shoulder, to: at(m.rest, BONE.arm[s]) });
     parts.set(BONE.elbow[s], { turn: low, from: a.elbow, to: at(m.rest, BONE.elbow[s]) });
-    parts.set(BONE.hand[s], { turn: (q) => curl(low(q)), from: a.wrist, to: at(m.rest, BONE.hand[s]) });
+    parts.set(BONE.hand[s], { turn: low, from: a.wrist, to: at(m.rest, BONE.hand[s]) });
   }
   weights.forEach((list, i) => {
     const p = at(r.positions, i);
@@ -308,7 +330,8 @@ export function makeBody(source: Raw, plan: Plan): StreetBody {
   const parts = partsOf(r, m, plan);
   const [lower, main] = [BODY_PARTS.indexOf('lower'), BODY_PARTS.indexOf('main')];
   const weights = Array.from(parts, (part, i) => weigh(at(r.positions, i), m, h, plan.skirt && (part === lower || r.positions[i * 3 + 1] > 0.2 * h), ON_HEAD.includes(BODY_PARTS[part]), plan.sleeveless && part === main ? 0.2 : 1));
-  hangArms(r, m, weights, h);
+  softArmholes(weights, neighbours(r.indices, weights.length));
+  hangArms(r, m, weights);
   const index = reduce({ ...r, parts }, plan, m.j.headY);
   // Only the corners that are left.
   const place = new Map<number, number>();

@@ -9,6 +9,7 @@ import { bodyOf } from '../tools/assets/streetBodies/build.mjs';
 import { looks, pulledSkin } from '../tools/assets/figureCheck/measure.mjs';
 import { BONE, BONE_COUNT, BONE_NAMES, BONE_PARENT, BUILDS, jointsOf } from '../src/sim/people/builds.ts';
 import { BODY_PARTS, fitted, GENERATED_BODIES, generatedFor, lightened, lighterOf, lighterSteps } from '../src/sim/people/generatedBody.ts';
+import { buildProp } from '../src/sim/people/figure.ts';
 import { ACTION_IDS, PersonMotion, POSE } from '../src/sim/people/motion.ts';
 import { CLOTH, dressFor } from '../src/sim/people/outfits.ts';
 import { rgb } from '../src/sim/people/shape.ts';
@@ -39,6 +40,21 @@ test('each file is what its spec builds now: rebuild with npx tsx tools/assets/s
     const count = (parts) => BODY_PARTS.map((_, p) => parts.reduce((n, q) => n + (q === p), 0));
     assert.deepEqual(count(is.parts), count(now.parts), `${id}: corners of each cloth`);
     assert.ok(count(is.parts)[BODY_PARTS.indexOf('skin')] > 200, `${id}: a face`);
+    // Packing may put the corners in another order: each one is looked for by place, then its colour and its bones are compared.
+    const key = (m, i) => [0, 1, 2].map((c) => Math.round(m.positions[i * 3 + c] * 100)).join();
+    const cells = new Map();
+    is.parts.forEach((_, i) => cells.set(key(is, i), [...(cells.get(key(is, i)) ?? []), i]));
+    const heaviest = (m, i) => { let k = 0; for (let q = 1; q < 4; q++) if (m.skinWeights[i * 4 + q] > m.skinWeights[i * 4 + k]) k = q; return m.skinWeights[i * 4 + k] > 0.6 ? m.skinIndices[i * 4 + k] : -1; };
+    let same = 0;
+    now.parts.forEach((part, i) => {
+      const near = [];
+      for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const z of [-1, 0, 1]) {
+        near.push(...(cells.get([0, 1, 2].map((c) => Math.round(now.positions[i * 3 + c] * 100) + [x, y, z][c]).join()) ?? []));
+      }
+      const far = (v) => Math.hypot(...[0, 1, 2].map((c) => is.positions[v * 3 + c] - now.positions[i * 3 + c]));
+      if (near.some((v) => far(v) < 0.002 && is.parts[v] === part && heaviest(is, v) === heaviest(now, i) && [0, 1, 2].every((c) => Math.abs(is.colors[v * 3 + c] - now.colors[i * 3 + c]) < 0.02))) same++;
+    });
+    assert.ok(same > now.parts.length * 0.98, `${id}: ${now.parts.length - same} of ${now.parts.length} corners differ in place, colour or bone`);
   }
 });
 
@@ -105,10 +121,10 @@ function posed(f, joints, pose) {
 }
 
 /**
- * The measures of the figure check (tools/assets/figureCheck/measure.mjs). Set on 26 Dec 2026 by eye: at these numbers a lifted arm draws the side of
- * the coat along and a skirt folds between the knees; the first version, whose coat hem hung on the sleeve, had 480 inside and 460 pulled.
+ * The measures of the figure check (tools/assets/figureCheck/measure.mjs), a little above what the figures have on 26 Dec 2026. Seen by eye: at these
+ * numbers a lifted arm draws a fold of the coat along and a skirt folds between the knees. At 0.34 m pulled the shoulder stood open in a dark fan.
  */
-const MOST = { standing: { insideCm2: 90, crumpledCm2: 420, pulledM: 0.27 }, wild: { insideCm2: 110, crumpledCm2: 850, pulledM: 0.36 } };
+const MOST = { standing: { insideCm2: 40, crumpledCm2: 350, pulledM: 0.25 }, wild: { insideCm2: 40, crumpledCm2: 700, pulledM: 0.28 } };
 const WILD = ['cheer', 'chase', 'stagger', 'threaten'];
 const VIEWS = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [Math.sin((i * Math.PI) / 4), 0, Math.cos((i * Math.PI) / 4)]);
 
@@ -117,7 +133,7 @@ test('clothes hold together in every stance, walk and gesture, and soles stay on
     const model = models[id];
     const f = fitted(model, id, d);
     for (const action of ACTION_IDS.filter((a) => a !== 'drive')) {
-      const m = new PersonMotion(d.build, 'worker', 'nothing', 5);
+      const m = new PersonMotion(d.build, GENERATED_BODIES[id].wears.style, d.prop === 'none' ? 'nothing' : d.prop === 'cane' ? 'cane' : 'bag', 5);
       const moves = { walk: [0.08, 1.2], chase: [0.2, 3] }[action] ?? [0, 0];
       for (let i = 0; i < 45; i++) {
         m.step({ action, dt: 1 / 15, elapsed: i / 15, movedM: moves[0], speedMps: moves[1] });
@@ -132,7 +148,7 @@ test('clothes hold together in every stance, walk and gesture, and soles stay on
         assert.ok(inside.cm2 < most.insideCm2, `${where}: ${inside.cm2.toFixed(0)} cm2 of the inside shows at ${inside.at}`);
         assert.ok(crumpled.cm2 < most.crumpledCm2, `${where}: ${crumpled.cm2.toFixed(0)} cm2 crumpled at ${crumpled.at}`);
         assert.ok(pulled.m < most.pulledM, `${where}: pulled ${pulled.m.toFixed(2)} m at ${pulled.at}`);
-        if (action !== 'chase') assert.ok(Math.abs(heights(now)[0]) < 0.045, `${where}: lowest point at ${heights(now)[0].toFixed(3)} m`);
+        if (action !== 'chase') assert.ok(Math.abs(heights(now)[0]) < 0.02, `${where}: lowest point at ${heights(now)[0].toFixed(3)} m`);
       }
     }
   }
@@ -144,7 +160,7 @@ test('further off: fewer triangles at every distance than the near one, no more 
   for (const id of IDS) {
     const m = models[id];
     const near = fitted(m, id, wearers(id)[0]);
-    const shapes = finish(lighterSteps(m, m.rest[BONE.head * 3 + 1], errorM)).map((index) => lightened(near, lighterOf(m, index)));
+    const shapes = finish(lighterSteps(m, m.rest[BONE.head * 3 + 1], errorM)).map((index) => lightened(near, finish(lighterOf(m, index))));
     const triangles = shapes.map((s) => s.indices.length / 3);
     // A built figure has about 2,500 triangles up to 45 m, then 2,100, 1,000 and 700.
     [3700, 1950, 1500, 800, 620].forEach((most, i) => assert.ok(triangles[i] <= most, `${id}: ${triangles} triangles`));
@@ -179,6 +195,23 @@ test('in the street: the model takes the place of the built body on the same bon
   const tip = (mesh) => { let low = Infinity; const p = new THREE.Vector3(); const g = mesh.geometry.getAttribute('position'); for (let i = 0; i < g.count; i++) { mesh.getVertexPosition(i, p); low = Math.min(low, p.applyMatrix4(mesh.matrixWorld).y); } return low; };
   now.skeleton.update();
   assert.ok(Math.abs(tip(now) - 1) < 0.03, `lowest point ${tip(now).toFixed(3)} m, the ground is at 1`);
+
+  // The cane reaches from the hand to the ground, outside the leg.
+  const cane = buildProp(person.dress, 0.004, 0.0015);
+  const ends = heights(cane.positions);
+  const hand = jointsOf(BUILDS[person.dress.build]).rest;
+  assert.ok(ends[0] < 0.05 && ends[1] > hand[BONE.hand[1] * 3 + 1] - 0.12, `cane from ${ends[0].toFixed(2)} to ${ends[1].toFixed(2)} m`);
+
+  // A model that comes after the street was taken down changes nothing.
+  const taken = [];
+  const late = [];
+  let come;
+  const gone = createStreetPeople((t) => (taken.push(t), t), undefined, { skins: late, load: () => new Promise((r) => (come = r)) }).create('gentleman', v);
+  taken.forEach((t) => t.dispose());
+  come(await loadGlb('public/models/street-gentleman-1914.glb'));
+  await new Promise((r) => setTimeout(r, 1500));
+  assert.equal(late.length, 0);
+  assert.equal(bodies(gone)[0].name, 'body');
 
   const alone = createStreetPeople(keep, undefined, { load: () => Promise.reject(new Error('offline')) }).create('gentleman', v);
   await new Promise((r) => setTimeout(r, 20));

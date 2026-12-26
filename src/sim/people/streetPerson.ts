@@ -3,7 +3,7 @@ import type { ArticulatedHumanRig } from '../characterModels';
 import { loadModel, type LoadedModel, type ModelId } from '../assetModels';
 import { DRAW_RULES, setFarShapes, type TieredSkin } from '../render/drawBudget';
 import { markSeen, throwSimpleShadow } from '../render/shadowShape';
-import { finishInSlices } from '../render/slices';
+import { finishInSlices, type Steps } from '../render/slices';
 import { BONE, BONE_COUNT, BONE_NAMES, BONE_PARENT } from './builds';
 import type { CartKind, CartKindId } from '../cartKinds';
 import { CARTERS, dressOf, placeOn } from './carters';
@@ -100,12 +100,12 @@ function toGeometry(figure: FigureMesh, shadow: FigureMesh): THREE.BufferGeometr
 
 /** A generated body as it was loaded, with its lighter versions: one per DRAW_RULES.skinTiers. */
 interface Generated {
-  model: BodyModel & { indices: Uint32Array };
+  model: BodyModel;
   lighter: Lighter[];
 }
 
 /** The numbers of a file made by tools/assets/streetBodies: the part of each corner is the fourth number of its colour. */
-export function readBody({ scene }: Pick<LoadedModel, 'scene'>): Generated['model'] {
+export function readBody({ scene }: Pick<LoadedModel, 'scene'>): BodyModel {
   const found: THREE.SkinnedMesh[] = [];
   scene.traverse((o) => (o as THREE.SkinnedMesh).isSkinnedMesh && found.push(o as THREE.SkinnedMesh));
   if (found.length !== 1) throw new Error(`a street body is one skinned mesh, not ${found.length}`);
@@ -152,34 +152,48 @@ export function createStreetPeople(
     }
     return all;
   };
+  function* prepare(id: GeneratedBodyId, loaded: LoadedModel): Steps<Generated> {
+    let model: BodyModel;
+    try {
+      model = readBody(loaded);
+    } catch (e) {
+      console.warn(`${id}: not a street body, the built people stay`, e);
+      throw e;
+    }
+    const lighter: Lighter[] = [];
+    for (const index of yield* lighterSteps(model, model.rest[BONE.head * 3 + 1], DRAW_RULES.generatedPeople.errorM)) lighter.push(yield* lighterOf(model, index));
+    return { model, lighter };
+  }
   const models = new Map<GeneratedBodyId, Promise<Generated>>();
   const modelOf = (id: GeneratedBodyId): Promise<Generated> => {
     let p = models.get(id);
     if (!p) {
-      p = load(id).then(async (loaded) => {
-        const model = readBody(loaded);
-        const steps = lighterSteps(model, model.rest[BONE.head * 3 + 1], DRAW_RULES.generatedPeople.errorM);
-        return { model, lighter: (await finishInSlices(steps)).map((index) => lighterOf(model, index)) };
-      });
+      p = load(id).then((loaded) => finishInSlices(prepare(id, loaded)));
       models.set(id, p);
     }
     return p;
   };
   const worn = new Map<string, readonly THREE.BufferGeometry[]>();
   /** The model in this dress, near first and one shape for each distance, with what the person carries. */
-  const generatedShapes = (id: GeneratedBodyId, { model, lighter }: Generated, d: Dress): readonly THREE.BufferGeometry[] => {
+  function* generatedShapes(id: GeneratedBodyId, { model, lighter }: Generated, d: Dress): Steps<readonly THREE.BufferGeometry[]> {
     const key = JSON.stringify(d);
     let all = worn.get(key);
     if (!all) {
       const near = fitted(model, id, d);
       const carried = buildProp(d, NEAR.outlineErrorM, NEAR.hiddenRadiusM);
-      const figures = [{ ...near, indices: Uint16Array.from(model.indices) }, ...lighter.map((l) => lightened(near, l))].map((f) => joined(f, carried));
+      const figures = [joined({ ...near, indices: Uint16Array.from(model.indices) }, carried)];
+      for (const l of lighter) {
+        yield;
+        figures.push(joined(lightened(near, l), carried));
+      }
       const shadow = figures[DRAW_RULES.generatedPeople.shadow];
       all = figures.map((f) => track(toGeometry(f, shadow)));
       worn.set(key, all);
     }
     return all;
-  };
+  }
+  /** One person after the other, a few milliseconds a frame: a model has a dozen wearers and arrives for all of them at once. */
+  let dressing: Promise<unknown> = Promise.resolve();
   let made = 0;
 
   const embody = (dress: Dress, motion: PersonMotion, name: string, first: MotionInput, sits = false): StreetPerson => {
@@ -213,19 +227,21 @@ export function createStreetPeople(
     mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, sits ? 0.2 : 0.95, 0), 1.45);
     const generated = sits ? null : generatedFor(dress);
     if (generated) {
+      const wear = async (model: Generated) => {
+        const shapes = closed ? [] : await finishInSlices(generatedShapes(generated, model, dress));
+        if (closed) return;
+        const own = onEachBones(shapes, ownBones).map(track);
+        const body = new THREE.SkinnedMesh(own[0], cloth);
+        body.name = generated;
+        throwSimpleShadow(body);
+        group.add(body);
+        body.bind(shared.skeleton, mesh.bindMatrix);
+        body.boundingSphere = mesh.boundingSphere!.clone();
+        skins.push({ mesh: body, shapes: own });
+        mesh.removeFromParent();
+      };
       modelOf(generated).then(
-        (model) => {
-          if (closed) return;
-          const own = onEachBones(generatedShapes(generated, model, dress), ownBones).map(track);
-          const body = new THREE.SkinnedMesh(own[0], cloth);
-          body.name = generated;
-          throwSimpleShadow(body);
-          group.add(body);
-          body.bind(shared.skeleton, mesh.bindMatrix);
-          body.boundingSphere = mesh.boundingSphere!.clone();
-          skins.push({ mesh: body, shapes: own });
-          mesh.removeFromParent();
-        },
+        (model) => (dressing = dressing.then(() => wear(model)).catch((e) => console.warn(`${generated}: the built body stays`, e))),
         () => undefined // the built body stays
       );
     }

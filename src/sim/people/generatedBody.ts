@@ -57,6 +57,7 @@ export function generatedFor(d: Dress): GeneratedBodyId | null {
 /** A model as its file has it: corners, bones and the part of each corner. */
 export interface BodyModel extends Omit<FigureMesh, 'indices'> {
   parts: Uint8Array;
+  indices: Uint32Array;
   /** Where the model's bones are, x y z each. */
   rest: ArrayLike<number>;
 }
@@ -70,7 +71,7 @@ const TO_BONE: Partial<Record<number, number>> = {
 };
 
 /** The model on the joints of another build: each piece is stretched along its bone and widened, and the joints blend as they do in a walk. */
-function onJoints(m: BodyModel, own: BuildId, build: BuildId): { positions: Float32Array; normals: Float32Array } {
+function onJoints(m: BodyModel, own: BuildId, build: BuildId): Float32Array {
   const to = jointsOf(BUILDS[build]).rest;
   const from = m.rest;
   const [a, b] = [BUILDS[own], BUILDS[build]];
@@ -90,21 +91,16 @@ function onJoints(m: BodyModel, own: BuildId, build: BuildId): { positions: Floa
   }
   const n = m.positions.length / 3;
   const positions = new Float32Array(n * 3);
-  const normals = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
     for (let k = 0; k < 4; k++) {
       const w = m.skinWeights[i * 4 + k];
       const bone = m.skinIndices[i * 4 + k];
       if (w > 0) for (let c = 0; c < 3; c++) {
-        const s = scale[bone * 3 + c];
-        positions[i * 3 + c] += w * (to[bone * 3 + c] + s * (m.positions[i * 3 + c] - from[bone * 3 + c]));
-        normals[i * 3 + c] += (w * m.normals[i * 3 + c]) / s;
+        positions[i * 3 + c] += w * (to[bone * 3 + c] + scale[bone * 3 + c] * (m.positions[i * 3 + c] - from[bone * 3 + c]));
       }
     }
-    const l = Math.hypot(normals[i * 3], normals[i * 3 + 1], normals[i * 3 + 2]) || 1;
-    for (let c = 0; c < 3; c++) normals[i * 3 + c] /= l;
   }
-  return { positions, normals };
+  return positions;
 }
 
 /** Lighter and darker places of a cloth keep their share of its new colour, within these limits, so a black skirt's noise does not show on a grey one. */
@@ -117,15 +113,51 @@ function inColours(m: Pick<BodyModel, 'colors' | 'parts'>, want: Partial<Record<
     if (!colour) return;
     const own: number[] = [];
     m.parts.forEach((p, i) => p === id && own.push(i));
+    const ratios = (of: (i: number) => number) => {
+      const mean = own.reduce((sum, i) => sum + of(i), 0) / own.length;
+      return own.map((i) => clamp(of(i) / mean, ...SHADE));
+    };
+    // Skin has lips and cheeks of their own colour; a cloth only has lighter and darker places.
+    const bright = part === 'skin' ? null : ratios((i) => m.colors[i * 3] + m.colors[i * 3 + 1] + m.colors[i * 3 + 2]);
     for (let c = 0; c < 3; c++) {
-      const mean = own.reduce((sum, i) => sum + m.colors[i * 3 + c], 0) / own.length;
-      const shade = own.map((i) => clamp(m.colors[i * 3 + c] / mean, ...SHADE));
+      let shade = bright ?? ratios((i) => m.colors[i * 3 + c]);
       // What the limits cut off must not make the whole cloth lighter or darker than the dress says.
-      const even = shade.reduce((sum, v) => sum + v, 0) / own.length;
-      own.forEach((i, k) => (out[i * 3 + c] = Math.min(1, (colour[c] * shade[k]) / even)));
+      for (let round = 0; round < 4; round++) {
+        const even = shade.reduce((sum, v) => sum + v, 0) / own.length;
+        shade = shade.map((v) => Math.min(1 / colour[c], v / even));
+      }
+      own.forEach((i, k) => (out[i * 3 + c] = colour[c] * shade[k]));
     }
   });
   return out;
+}
+
+/** How far the fingers are bent, radians: at rest, and round the handle of what the hand carries. */
+const FINGERS = { atRest: 0.5, closed: 2.4 };
+/** Knuckles and fingertips below the wrist, as shares of the height. */
+const KNUCKLES = 0.046;
+const FINGER = 0.05;
+
+/** Bends the fingers of a hanging hand towards the thigh, as an arc that begins at the knuckles. The file has them straight. */
+function bendFingers(positions: Float32Array, m: BodyModel, build: BuildId, side: 0 | 1, bend: number): void {
+  const { height } = BUILDS[build];
+  const { rest } = jointsOf(BUILDS[build]);
+  const bone = BONE.hand[side];
+  const inward = side === 0 ? 1 : -1;
+  const [handX, knuckleY, length] = [rest[bone * 3], rest[bone * 3 + 1] - KNUCKLES * height, FINGER * height];
+  for (let i = 0; i < positions.length / 3; i++) {
+    const down = knuckleY - positions[i * 3 + 1];
+    if (down <= 0) continue;
+    let hand = 0;
+    for (let k = 0; k < 4; k++) if (m.skinIndices[i * 4 + k] === bone) hand += m.skinWeights[i * 4 + k];
+    if (hand < 0.5) continue;
+    const turned = bend * Math.min(1, down / length);
+    const [sin, cos] = [Math.sin(turned), Math.cos(turned)];
+    const past = Math.max(0, down - length);
+    const across = positions[i * 3] - handX;
+    positions[i * 3] = handX + inward * ((1 - cos) * (length / bend) + past * sin) + across * cos;
+    positions[i * 3 + 1] = knuckleY - sin * (length / bend) - past * cos + inward * across * sin;
+  }
 }
 
 /** The model as this person: their joints, girth and colours. Corners keep their numbers, so every list of triangles still fits. */
@@ -133,7 +165,10 @@ export function fitted(m: BodyModel, id: GeneratedBodyId, d: Dress): Omit<Figure
   const row: GeneratedBody = GENERATED_BODIES[id];
   const cloth = Object.entries(row.cloth(d)).map(([part, c]) => [part, rgb(CLOTH[c])]);
   const colors = inColours(m, { skin: rgb(d.skin), hair: rgb(d.hair), ...Object.fromEntries(cloth) });
-  return { ...onJoints(m, row.build, d.build), colors, skinIndices: m.skinIndices, skinWeights: m.skinWeights };
+  const positions = onJoints(m, row.build, d.build);
+  const carries = d.prop === 'none' ? null : d.prop === 'cane' ? 1 : 0;
+  for (const side of [0, 1] as const) bendFingers(positions, m, d.build, side, side === carries ? FINGERS.closed : FINGERS.atRest);
+  return { positions, normals: normalsOf(positions, m.indices), colors, skinIndices: m.skinIndices, skinWeights: m.skinWeights };
 }
 
 /** Reckoned this much larger, the head (a fourteenth of the body) keeps about half of the triangles, and with them the face. */
@@ -150,7 +185,7 @@ const RECKONED_AS: Partial<Record<BodyPart, Rgb>> = {
 };
 
 /** Fewer triangles on the same corners, one list for each error allowed (m, rising), in small steps (render/slices.ts). */
-export function* lighterSteps(m: Pick<BodyModel, 'positions' | 'colors' | 'parts'> & { indices: ArrayLike<number> }, headY: number, errorsM: readonly number[]): Steps<Uint32Array[]> {
+export function* lighterSteps(m: Pick<BodyModel, 'positions' | 'colors' | 'parts' | 'indices'>, headY: number, errorsM: readonly number[]): Steps<Uint32Array[]> {
   const positions = m.positions.slice();
   const [from, over] = [headY - 0.035, 0.05];
   for (let i = 0; i < positions.length; i += 3) {
@@ -173,13 +208,14 @@ export interface Lighter {
   standsFor: Uint16Array;
 }
 
-export function lighterOf(m: Pick<BodyModel, 'positions' | 'normals' | 'parts'>, indices: Uint32Array): Lighter {
+export function* lighterOf(m: Pick<BodyModel, 'positions' | 'normals' | 'parts'>, indices: Uint32Array): Steps<Lighter> {
   const place = new Map<number, number>();
   for (const v of indices) if (!place.has(v)) place.set(v, place.size);
   const kept = Uint16Array.from(place.keys());
   const n = m.parts.length;
   const standsFor = new Uint16Array(n);
   for (let i = 0; i < n; i++) {
+    if (i % 50 === 0) yield;
     let best = Infinity;
     kept.forEach((v, k) => {
       const far = (m.positions[i * 3] - m.positions[v * 3]) ** 2 + (m.positions[i * 3 + 1] - m.positions[v * 3 + 1]) ** 2 + (m.positions[i * 3 + 2] - m.positions[v * 3 + 2]) ** 2

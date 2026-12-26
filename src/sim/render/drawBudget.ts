@@ -53,8 +53,9 @@ export const DRAW_RULES = {
   ],
   /**
    * The generated street people (people/generatedBody.ts), at the distances of skinTiers: what joining their triangles may cost in all,
-   * movement of the surface and change of colour together, the head reckoned 2.6 times its size. Larger numbers than above for the same
-   * change on screen: 45 m away at most 10 pixels of a person change by more than 24 of 255 (tests/generatedBodies.test.mjs). `shadow`: number of the shape that throws the shadow.
+   * movement of the surface and change of colour together, the head reckoned 2.6 times its size, so the numbers are larger than above.
+   * Measured on the finished figures in a picture 600 pixels high: at most 12 pixels of a person 45 m away change by more than 24 of 255,
+   * and 32 at 24 m. The picture check (tools/visual/refshots.mjs) holds the whole street. `shadow`: number of the shape that throws the shadow.
    */
   generatedPeople: { errorM: [0.014, 0.03, 0.04, 0.1, 0.15], shadow: 4 },
   /** Whoever rides (TieredSkin.riding) counts as this many times as far: the sides and benches hide the half of them, and the chase camera is 6 m away. */
@@ -461,7 +462,7 @@ interface Actor {
   behind: number;
 }
 
-/** A TieredSkin is a horse, its harness or a dog: this holds the largest of them, whichever way it stands. */
+/** A TieredSkin is a horse, its harness, a dog or a person: this holds the largest of them, whichever way it stands. */
 const SKIN_REACH: Reach = { side: 2.4, down: 0.3, up: 2.8 };
 
 /**
@@ -603,7 +604,8 @@ export function createDistanceTiers(skins: readonly TieredSkin[] = [], solids: r
       for (const actor of actors) n[actor.tier]++;
       return n;
     },
-    hidden: () => hiddenSkins.size + actors.filter((a) => a.behind >= 0).length,
+    // A person whose generated body has arrived counts once: the built one is no longer in the scene.
+    hidden: () => hiddenSkins.size + actors.filter((a) => a.behind >= 0 && a.drawn.some(({ mesh }) => mesh.parent)).length,
     outgrown: () =>
       actors.filter((a) => {
         a.root.updateWorldMatrix(true, true);
