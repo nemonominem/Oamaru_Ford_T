@@ -8,12 +8,12 @@
 // fallback simply stays. One fetch and one parse per model id; every mount clones the parsed scene, so
 // geometry and materials are shared between copies and live as long as the page.
 import * as THREE from 'three';
+import { fetchFile, setFetchOrder } from './fileFetcher';
 import { putInPocket } from './pocketFlask';
 import { putOnHat } from './headgear';
 
 export type ModelId =
   | 'wheelbarrow-1914'
-  | 'driver-farmer-1914' // the player until U-072; not mounted now
   | 'driver-arthur-1914'
   | 'driver-gilles-1914'
   | 'passenger-amanda-1914'
@@ -44,7 +44,6 @@ export type ModelId =
 
 const MODEL_FILES: Record<ModelId, string> = {
   'wheelbarrow-1914': 'models/wheelbarrow-1914.glb',
-  'driver-farmer-1914': 'models/driver-farmer-1914.glb',
   'driver-arthur-1914': 'models/driver-arthur-1914.glb',
   // Drivers and company of the roster (roster.ts): organic route with a baked picture (driverRig.ts, company.ts).
   'driver-gilles-1914': 'models/driver-gilles-1914.glb',
@@ -106,50 +105,31 @@ export const modelsPending = (): number => Object.values(status).filter((s) => s
 const templates = new Map<ModelId, Promise<LoadedModel>>();
 
 /**
- * The order in which the files are fetched (U-086). A phone's link brings one figure in the time it takes to bring one figure: asked for all at
- * once, the people at the wheel come last. So few at a time, and those of bringForward() before all others.
+ * Unpacking a model takes the page's time, and on a fast link all files are here before the town is built. So the two a start waits for
+ * (whoever drives, and Arthur) are unpacked as they come, and the others after them, one at a time with a breath between.
  */
-const AT_ONCE = 2;
-let first: readonly ModelId[] = [];
-/** After those: a cart that goes without its horse, then a kerb where nobody waits, are worse than a street without its dog. */
-const THEN: readonly ModelId[] = ['horse-draught-1914', 'passenger-sheep-1914', 'passenger-lady-1914', 'passenger-schoolboy-1914'];
-let fetching = 0;
-const queue: { id: ModelId; go: () => void }[] = [];
-const rank = (id: ModelId) => {
-  const at = [...first, ...THEN].indexOf(id);
-  return at < 0 ? Infinity : at;
-};
-const next = () => {
-  while (fetching < AT_ONCE && queue.length) {
-    const best = queue.reduce((a, b) => (rank(b.id) < rank(a.id) ? b : a));
-    queue.splice(queue.indexOf(best), 1);
-    fetching++;
-    best.go();
-  }
-};
-const turnOf = (id: ModelId) =>
-  new Promise<void>((go) => {
-    queue.push({ id, go });
-    setTimeout(next); // everything the same moment asks for is in the queue before the first is chosen
-  });
-
-const fetchFile = async (url: string): Promise<ArrayBuffer> => {
-  try {
-    const answer = await fetch(url);
-    if (!answer.ok) throw new Error(`${url}: ${answer.status}`);
-    return await answer.arrayBuffer();
-  } finally {
-    fetching--;
-    next();
-  }
+const AT_THE_START = 2;
+let awaited: readonly ModelId[] = [];
+let unpacking: Promise<unknown> = Promise.resolve();
+const inTurn = <T>(id: ModelId, unpack: () => Promise<T>): Promise<T> => {
+  if (awaited.includes(id)) return unpack();
+  const mine = unpacking.then(unpack);
+  unpacking = mine.catch(() => undefined).then(() => new Promise((r) => setTimeout(r)));
+  return mine;
 };
 
 let firstHere: Promise<unknown> = Promise.resolve();
-/** Fetches these before anything still waiting, in this order, and at once: called before the town is built, they travel while it is. */
-export function bringForward(ids: readonly ModelId[]): void {
-  first = ids;
-  firstHere = Promise.allSettled(ids.map(loadModel));
-  next();
+/**
+ * Fetches these before anything still waiting, one after the other in this order, and at once: called before the town is built, they travel
+ * while it is. An entry that is no model is the address of another file that goes in between (a picture). `then`: the order of all others.
+ */
+export function bringForward(first: readonly (ModelId | { url: string })[], then: readonly ModelId[] = []): void {
+  setFetchOrder({ alone: first.map((f) => (typeof f === 'string' ? modelUrl(f) : f.url)), then: then.map(modelUrl) });
+  awaited = first.slice(0, AT_THE_START).filter((f) => typeof f === 'string');
+  const coming = first.map((f) => (typeof f === 'string' ? loadModel(f) : fetchFile(f.url)));
+  firstHere = Promise.allSettled(coming);
+  const start = Promise.allSettled(coming.slice(0, AT_THE_START));
+  unpacking = unpacking.then(() => start);
 }
 /** When everything last brought forward has arrived or failed: for large files that can wait. */
 export const firstModelsSettled = (): Promise<unknown> => firstHere;
@@ -199,11 +179,11 @@ export function loadModel(id: ModelId): Promise<LoadedModel> {
       status[id] = 'pending';
       // The file does not wait for the loader, which is loaded on demand so that it stays out of the main chunk and out of Node tests.
       const [file, { GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
-        turnOf(id).then(() => fetchFile(modelUrl(id))),
+        fetchFile(modelUrl(id)),
         import('three/examples/jsm/loaders/GLTFLoader.js'),
         import('three/examples/jsm/libs/meshopt_decoder.module.js'), // the files are packed: tools/assets/pack.mjs
       ]);
-      const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file, '');
+      const gltf = await inTurn(id, () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file, ''));
       gltf.scene.traverse((o) => {
         const mesh = o as THREE.Mesh;
         if (mesh.isMesh) {

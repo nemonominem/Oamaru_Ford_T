@@ -6,7 +6,6 @@ Pipeline started December 2026 (ISSUES.md C-095). What to build next, budgets an
 | Asset | Builder | In the game |
 |---|---|---|
 | `wheelbarrow-1914` | `wheelbarrow` | Cape Wanbrow, via `mountModel` |
-| `driver-farmer-1914` | `figure` (skinned, clips idle/walk/sit) | the player until U-072, no longer mounted |
 | `driver-arthur-1914` | `organic` (skinned, colours from a picture, clips also sitPoint and wave) | Arthur in all his places (U-085): at the wheel and stepping out of the car (`modelTGeometry.ts`), at the garage and as a passenger (`passengers.ts`) |
 | `driver-gilles-1914`, `passenger-amanda-1914` | `organic` (skinned, colours from a picture) | Gilles and Amanda, drivers and company of `src/sim/roster.ts` (U-072, U-075) |
 | `dog-farm` | `organic`, anatomy `farm dog` (source by `fur_prep.py --picture`) | the farm dogs and the Race's Shep, dyed per dog, `src/sim/streetDogs.ts` (C-180) |
@@ -41,9 +40,11 @@ src/sim/assetModels.ts            MODEL_FILES table; mountModel() for static pro
                                   the primitive fallback out of sight unless the GLB cannot load; bringForward()
                                   fetches the people in the car first (U-086);
                                   loadModel() for skinned figures (scene + clips)
+src/sim/arrivals.ts               where each model is first seen: a new one needs a row (C-197)
 src/sim/driverRig.ts              the skinned driver: IK arms on the wheel's grip points, feet on the pedals
 tests/assets.test.mjs             CI check, no Blender needed: GLB matches manifest hash, within budget,
-                                  origin on the ground, listed in MODEL_FILES, 8 MB total
+                                  origin on the ground, listed in MODEL_FILES
+tests/loading.test.mjs            what a player waits for: start, lesson, one game, with each file's share
 tests/packedModels.test.mjs       every model is packed; packing keeps every triangle and number. A file built before 25 Dec 2026:
                                   node tools/assets/pack.mjs --manifest public/models/<id>.glb
 tests/driverRig.test.mjs          hands within 5 mm of the rim and the figure inside the tub across full lock
@@ -89,7 +90,7 @@ input like a photo: it fixes the shape and colours, never the skeleton, clips or
    triangles for the face. `--head 2` widens the stretch around eyes and nose for a dog whose head is large for its body.
    `--muzzle 0.26 0.26` draws the muzzle out and slims it, by shares of its own length and girth, when the generator made it too blunt.
    `--face cat` measures the head as a cat's (a row in `FACES`) and leaves whiskers alone. Colours go on the corners, which costs no
-   texture; stripes and spots are finer than the triangles, so a patterned coat takes `--picture 768`, one baked JPEG (`--quality 65`: fur and feathers hide the rest, and all models share 8 MB) with the head drawn
+   texture; stripes and spots are finer than the triangles, so a patterned coat takes `--picture 768`, one baked JPEG (`--quality 65`: fur and feathers hide the rest, and every player downloads it) with the head drawn
    larger. `--levels "to dye"` keeps only its light and dark, pale enough for the game to multiply with a coat colour (`CAT_COATS`).
 3. Spec with `"builder": "organic"`, `source.path`, `source.sha256`, `source.credit` (when the licence needs one)
    and an `organic` block (`kind`, `height`, `targetTriangles`, `skirt`, `stride`, `passenger`, `gestures`).
