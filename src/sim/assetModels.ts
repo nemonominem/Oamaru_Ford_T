@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { putInPocket } from './pocketFlask';
 import { putOnHat } from './headgear';
+import { bringIntoSight, putOutOfSight } from './render/outOfSight';
 
 export type ModelId =
   | 'wheelbarrow-1914'
@@ -154,9 +155,6 @@ export function bringForward(ids: readonly ModelId[]): void {
 /** When everything last brought forward has arrived or failed: for large files that can wait. */
 export const firstModelsSettled = (): Promise<unknown> => firstHere;
 
-/** No camera of the game sees this layer, and nothing on it throws a shadow. */
-const OUT_OF_SIGHT = 31;
-
 /**
  * The one rule for the code-built figures that stand in for a model (U-086): nobody sees them while the model is on its way, the place is empty
  * until it comes. They show only if it cannot be had, or when the caller calls what this returns. `visible` stays the caller's.
@@ -179,8 +177,8 @@ function outOfSightDuring(id: ModelId, objects: THREE.Object3D[]): () => void {
   if (status[id] !== 'pending') return () => undefined;
   const parts: THREE.Object3D[] = [];
   for (const top of objects) top.traverse((o) => parts.push(o));
-  for (const o of parts) o.layers.set(OUT_OF_SIGHT);
-  return () => parts.forEach((o) => o.layers.set(0));
+  for (const o of parts) putOutOfSight(o);
+  return () => parts.forEach(bringIntoSight);
 }
 
 function modelUrl(id: ModelId): string {

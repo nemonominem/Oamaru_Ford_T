@@ -191,3 +191,27 @@ test('a simple shadow shape: the eye still gets every corner, the shadow map few
   for (let i = full; i < geo.index.count; i++) reach = Math.max(reach, Math.hypot(p.getX(geo.index.getX(i)), p.getY(geo.index.getX(i))));
   assert.ok(reach > 0.415);
 });
+
+test('what waits for its model stays out of sight whatever the distance, and is drawn by the usual rules once it has come', async () => {
+  const { putOutOfSight, bringIntoSight, isOutOfSight } = await import('../src/sim/render/outOfSight.ts');
+  const group = new THREE.Group();
+  const cart = new THREE.Mesh(ROUND.sphere, new THREE.MeshBasicMaterial());
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.017, 8, 6), cart.material);
+  group.add(new THREE.Group().add(cart, eye));
+  [cart, eye].forEach(putOutOfSight);
+  const tiers = createDistanceTiers();
+  tiers.addActors(group);
+  const camera = new THREE.PerspectiveCamera(50, 1.6, 0.1, 500);
+  const drawn = (metres) => {
+    camera.position.set(0, 0, metres);
+    tiers.update(camera);
+    return [cart, eye].map((m) => m.layers.test(camera.layers));
+  };
+  for (const metres of [20, 60, 130, 20, 60]) assert.deepEqual(drawn(metres), [false, false], `${metres} m, waiting`);
+  assert.ok(isOutOfSight(cart));
+  [cart, eye].forEach(bringIntoSight);
+  assert.deepEqual(drawn(60), [true, false], 'the small part is settled at the next update, though the distance is the same');
+  assert.deepEqual(drawn(20), [true, true]);
+  assert.deepEqual(drawn(130), [true, false]);
+  assert.deepEqual(drawn(20), [true, true]);
+});

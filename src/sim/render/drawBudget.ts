@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { hiddenBehind, type Block } from './behindBuildings';
 import { coarserIndices } from './coarserSkin';
+import { IN_SIGHT_MASK, isOutOfSight } from './outOfSight';
 import { setShadowShape } from './shadowShape';
 
 /**
@@ -459,6 +460,8 @@ interface Actor {
   parts: TieredPart[];
   /** Everything drawn under the root but the TieredSkins, and the layers it is on. */
   drawn: { mesh: THREE.Mesh; layers: number }[];
+  /** Some of it waits for a model (outOfSight.ts): what is hidden is settled again at every update until it has come. */
+  waiting: boolean;
   reach: Reach;
   /** Number of the building that hides it, or -1. */
   behind: number;
@@ -515,7 +518,7 @@ export function createDistanceTiers(skins: readonly TieredSkin[] = [], solids: r
       if (!mesh.isMesh) return;
       const geo = mesh.geometry;
       const own = FAR_SHAPES.get(geo);
-      if (own || !(mesh as THREE.SkinnedMesh).isSkinnedMesh) drawn.push({ mesh, layers: mesh.layers.mask });
+      if (own || !(mesh as THREE.SkinnedMesh).isSkinnedMesh) drawn.push({ mesh, layers: isOutOfSight(mesh) ? IN_SIGHT_MASK : mesh.layers.mask });
       if ((mesh as THREE.InstancedMesh).isInstancedMesh) return;
       if (own) {
         parts.push({ mesh, shapes: [geo, ...own] });
@@ -532,7 +535,7 @@ export function createDistanceTiers(skins: readonly TieredSkin[] = [], solids: r
     });
     const still = drawn.every(({ mesh }) => !(mesh as unknown as THREE.InstancedMesh).isInstancedMesh);
     // Instances have no sphere of their own yet: an actor with some is never taken for hidden.
-    if (drawn.length) actors.push({ root, tier: 0, mixed: false, parts, drawn, reach: still ? reachOf(root, drawn.map((p) => p.mesh)) : { side: Infinity, down: Infinity, up: Infinity }, behind: -1 });
+    if (drawn.length) actors.push({ root, tier: 0, mixed: false, waiting: drawn.some(({ mesh }) => isOutOfSight(mesh)), parts, drawn, reach: still ? reachOf(root, drawn.map((p) => p.mesh)) : { side: Infinity, down: Infinity, up: Infinity }, behind: -1 });
   };
 
   return {
@@ -551,6 +554,7 @@ export function createDistanceTiers(skins: readonly TieredSkin[] = [], solids: r
       const e = camera.matrixWorld.elements;
       const zoom = Math.tan((camera.fov * Math.PI) / 360) / DRIVING_VIEW_TAN;
       for (const { mesh, shapes, riding } of skins) {
+        const waits = isOutOfSight(mesh);
         mesh.updateWorldMatrix(true, false);
         const m = mesh.matrixWorld.elements;
         const d = Math.hypot(m[12] - e[12], m[13] - e[13], m[14] - e[14]) * zoom;
@@ -562,7 +566,7 @@ export function createDistanceTiers(skins: readonly TieredSkin[] = [], solids: r
         });
         mesh.geometry = shapes[picked?.(mesh) ? 0 : tier];
         const was = hiddenSkins.get(mesh);
-        const behind = full || picked?.(mesh) ? -1 : behindOf(m, SKIN_REACH, e, d / zoom, was?.behind ?? -1);
+        const behind = waits || full || picked?.(mesh) ? -1 : behindOf(m, SKIN_REACH, e, d / zoom, was?.behind ?? -1);
         if (behind >= 0) {
           if (was) was.behind = behind;
           else {
@@ -587,14 +591,18 @@ export function createDistanceTiers(skins: readonly TieredSkin[] = [], solids: r
         const wasBehind = actor.behind;
         actor.behind = full ? -1 : behindOf(w, actor.reach, e, d / zoom, wasBehind);
         const hidden = actor.behind >= 0;
-        if (tier === actor.tier && hidden === (wasBehind >= 0) && !actor.mixed && !picked) continue;
-        for (const { mesh, layers } of actor.drawn) mesh.layers.mask = hidden && !picked?.(mesh) ? 0 : layers;
+        if (tier === actor.tier && hidden === (wasBehind >= 0) && !actor.mixed && !actor.waiting && !picked) continue;
+        actor.waiting = false;
+        for (const { mesh, layers } of actor.drawn) {
+          if (!isOutOfSight(mesh)) mesh.layers.mask = hidden && !picked?.(mesh) ? 0 : layers;
+          else if (mesh.parent) actor.waiting = true;
+        }
         actor.tier = tier;
         actor.mixed = picked !== null;
         for (const part of actor.parts) {
           const shape = part.shapes[picked?.(part.mesh) ? 0 : tier];
           // Layers, not `visible`: other code shows and hides figures through `visible`.
-          if (!shape) part.mesh.layers.mask = 0;
+          if (!shape && !isOutOfSight(part.mesh)) part.mesh.layers.mask = 0;
           if (shape) part.mesh.geometry = shape;
         }
       }
@@ -619,7 +627,7 @@ export function createDistanceTiers(skins: readonly TieredSkin[] = [], solids: r
       // Back to the first shapes, so the owners dispose what they made.
       for (const actor of actors) {
         for (const part of actor.parts) part.mesh.geometry = part.shapes[0]!;
-        for (const { mesh, layers } of actor.drawn) mesh.layers.mask = layers;
+        for (const { mesh, layers } of actor.drawn) if (!isOutOfSight(mesh)) mesh.layers.mask = layers;
       }
       hiddenSkins.forEach(({ layers }, mesh) => (mesh.layers.mask = layers));
       hiddenSkins.clear();
