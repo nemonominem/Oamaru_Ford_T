@@ -33,7 +33,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 
-from . import figure_stamp, organic_arms, organic_coat, organic_skirt, organic_trousers, rig
+from . import figure_stamp, kilt, organic_arms, organic_coat, organic_skirt, organic_trousers, piper, rig
 from .figure import add_clips, joints
 
 REPO = Path(__file__).resolve().parents[3]
@@ -444,10 +444,13 @@ def build(spec: dict):
     # and one animation state can drive either. Without it the skeleton is measured on the final mesh, as before.
     rig_tris = o.get("rigTriangles")
     marks = organic_arms.landmarks(spec) if o.get("driver") else None
-    sleeve_radius = o.get("driver", {}).get("sleeveRadius", organic_arms.SLEEVE_RADIUS)
-    sleeve_from = o.get("driver", {}).get("sleeveFrom", organic_arms.SHOULDER)
+    arms = o.get("driver") or o.get("piper") or {}
+    sleeve_radius = arms.get("sleeveRadius", organic_arms.SLEEVE_RADIUS)
+    sleeve_from = arms.get("sleeveFrom", organic_arms.SHOULDER)
     seated = o.get("seated")  # "coat" or "skirt": a second lower body, modelled for sitting; "trousers": his own legs, with half-way bones
-    obj = prepare(spec, h, rig_tris, marks)
+    fists = organic_arms.landmarks(spec) if o.get("piper") else None
+    obj = prepare(spec, o.get("withHat", h), rig_tris, marks or fists)  # a feather stands up over his height
+    cloth = kilt.open_below(obj, h) if o.get("piper") else None
 
     # Skeleton: figure.py's bones, arms along the measured A-pose.
     J = _measure_shoulders(obj, joints(h), h)
@@ -459,6 +462,11 @@ def build(spec: dict):
             A[f"shoulder_{s}"], wr = tuple(sh), marks[s]["wrist"]
         else:
             wr, el = _measure_arm(obj, J, s, h)
+            if fists:
+                sh = Vector(J[f"shoulder_{s}"])
+                el = sh.lerp(fists[s]["wrist"], 0.54) + Vector((0, 0, -0.012 * h))
+                el = organic_arms.lengthen(obj, sh, el, fists[s], h, o["piper"]["armLength"] * h, sleeve_radius, sleeve_from)
+                wr = fists[s]["wrist"]
         A[f"wrist_{s}"], A[f"elbow_{s}"] = tuple(wr), tuple(el)
     if rig_tris:
         fine = _vertex_colours(obj)
@@ -491,13 +499,19 @@ def build(spec: dict):
             (f"shin_{s}", f"thigh_{s}", J[f"knee_{s}"], J[f"ankle_{s}"]),
             (f"foot_{s}", f"shin_{s}", J[f"ankle_{s}"], J[f"toe_{s}"]),
         ]
+    if cloth:
+        bones += piper.bones(J, h, cloth)
     arm = rig.build_armature(spec["id"] + "-rig", bones)
     for bone in arm.data.bones:
-        bone.use_deform = not organic_arms.is_own_bone(bone.name)
+        bone.use_deform = not (organic_arms.is_own_bone(bone.name) or piper.own_bone(bone.name))
 
     bone_heat(obj, arm, h, spec["id"])
     _rigid_head_weights(obj, J, h)
-    if o.get("skirt", True) and not marks:
+    if cloth:
+        kilt.weigh(obj, J, h, cloth)
+        for bone in arm.data.bones:
+            bone.use_deform = not bone.name.startswith("grip")
+    elif o.get("skirt", True) and not marks:
         _skirt_weights(obj, arm, J, h)
     if o.get("easeArmpits") and not marks:
         _ease_armpits(obj, J, h, o["easeArmpits"])
@@ -540,11 +554,16 @@ def build(spec: dict):
     if seated:
         {"coat": organic_coat, "skirt": organic_skirt, "trousers": organic_trousers}[seated].dress(obj, J, h, **o.get("seatedFit", {}))
     finish(obj, spec)
+    if cloth:
+        hands = {s: {k: lowered[s] @ fists[s][k] for k in "dn"} for s in ("L", "R")}
+        piper.add_clips(arm, sy, piper.dress(obj, arm, J, h, o, hands, cloth), o["piper"])
+        return [arm, obj]
     glass, pipe, holding = o.get("glassHand"), o.get("pipeHand"), {}
     if marks:
         d = o["driver"]
         hands = {s: organic_arms.turned(marks[s], Vector(A[f"shoulder_{s}"]), lowered[s]) for s in ("L", "R")}
-        grip = organic_arms.close_hands(arm, obj, hands, d["gripBarRadius"] / d["inCarScale"], math.radians(d["gripLean"]), d.get("tipShare", 0.0), d.get("tipFlesh"))
+        grip = organic_arms.close_hands(arm, obj, hands, d["gripBarRadius"] / d["inCarScale"], math.radians(d["gripLean"]), d.get("tipShare", 0.0),
+                                         d.get("tipFlesh"), d.get("gripShift", 0.0))
         # Read by src/sim/driverRig.ts: this head has its true size, and its eyes are part of the picture.
         head = Vector(J["head"])
         arm["headScale"] = 1.0
@@ -562,7 +581,7 @@ def build(spec: dict):
             holding.update({name: turn for name, turn in grip.items() if name.endswith("_L")})
 
     add_clips(arm, sy, stride=o.get("stride", 1.0), passenger=bool(o.get("passenger", False)),
-              gestures=tuple(o.get("gestures", ())), lap=o.get("lapArms"), hat=o.get("hatHand"), arms_out=o.get("armsOut", 0.0), stride_m=o.get("strideM"),
+              gestures=tuple(o.get("gestures", ())), lap=o.get("lapArms"), wait=o.get("waitHands"), hat=o.get("hatHand"), arms_out=o.get("armsOut", 0.0), stride_m=o.get("strideM"),
               glass=glass, holding=holding, pipe=pipe)
     if o.get("shadeByArea"):
         _shade_by_area(obj)

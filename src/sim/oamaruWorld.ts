@@ -74,6 +74,7 @@ import { FLOOR_H, TOWN_BUILDINGS, bayCount, commercialGround, cornerReturn, isWo
 import type { Block } from './render/behindBuildings';
 import type { Chimney } from './render/chimneySmoke';
 import { DRAW_RULES, tileGround, tileInstances } from './render/drawBudget';
+import { joinStillParts } from './render/joinStill';
 import { buildVegetation, type Vegetation } from './render/vegetationMesh';
 import type { VerandahRoof } from './vegetation';
 import { VERANDA, layoutShopfronts } from './shopfrontPlan';
@@ -122,6 +123,8 @@ export interface OamaruWorldHandle {
   /** C-165: the stone body of every building in the building list, which hides what stands behind it. */
   getBuildingBodies: () => readonly Block[];
   getWalkableMeshes: () => readonly THREE.Object3D[];
+  /** C-117: each building's still parts become one mesh per material. Once, after everything that reads the parts one by one. */
+  joinBuildingParts: () => void;
   getTussockCoords: () => readonly [number, number][];
   getTussockGroupCount: () => number;
   setAtmosphereVisuals: (
@@ -1734,6 +1737,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   group.add(pilings);
 
   const shipGroup = new THREE.Group();
+  shipGroup.name = 'moored-steamer';
   // 13 Dec playtest: moored alongside the south face of Sumpter Wharf (deck edge z -7.2, hull half-beam 4.48,
   // fenders between) instead of riding 6.8 m off it; mooring lines are added once the hull is built.
   // Placement and the solid midbody live in MOORED_STEAMER_SPEC (terrain.ts), shared with the car's collider (U-031).
@@ -2069,13 +2073,15 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   group.add(shipGroup);
 
   // Timber fenders on the wharf face, bollards on the deck edge, and the steamer's head, stern and spring lines.
+  const mooringFittings = new THREE.Group();
+  mooringFittings.name = 'mooring-fittings';
   const fenderMat = track(new THREE.MeshStandardMaterial({ color: 0x3a2e22, roughness: 0.92 }));
   const fenderGeo = track(new THREE.BoxGeometry(0.22, 2.6, 0.22));
   for (let fx = 124; fx <= 172; fx += 4) {
     if (fx > WHARF_DECK_SPEC.xMax - 0.3) break;
     const fender = new THREE.Mesh(fenderGeo, fenderMat);
     fender.position.set(fx, WHARF_DECK_SPEC.topY - 1.25, WHARF_DECK_SPEC.zMin - 0.12);
-    group.add(fender);
+    mooringFittings.add(fender);
   }
   const wharfBollardGeo = track(new THREE.CylinderGeometry(0.17, 0.21, 0.5, 8));
   const wharfBollardCapGeo = track(new THREE.CylinderGeometry(0.24, 0.24, 0.07, 8));
@@ -2085,7 +2091,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     bol.castShadow = true;
     const cap = new THREE.Mesh(wharfBollardCapGeo, bollardMat);
     cap.position.set(bx, WHARF_DECK_SPEC.topY + 0.52, bz);
-    group.add(bol, cap);
+    mooringFittings.add(bol, cap);
   });
   // [ship-local fairlead (x, y, z), bollard index]: head line, forward spring, after spring, stern line.
   // 13 Dec playtest (Gilles, vs the HMS Philomel at Auckland photo, 1914): each rope must leave the ship through a
@@ -2134,8 +2140,11 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     const eye = new THREE.Mesh(eyeGeo, ropeMat);
     eye.rotation.x = Math.PI / 2;
     eye.position.set(bx, WHARF_DECK_SPEC.topY + 0.4, bz);
-    group.add(eye);
+    mooringFittings.add(eye);
   });
+  group.add(mooringFittings);
+  // C-189: no part of the steamer moves by itself (the ropes and the smoke are no plain meshes), so all of them are joined.
+  for (const still of [shipGroup, mooringFittings]) joinStillParts(still).forEach(track);
   const moorTmp = new THREE.Vector3();
   const segA = new THREE.Vector3();
   const segB = new THREE.Vector3();
@@ -2839,6 +2848,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       minuteBlade.position.y = 0.40;
       minutePivot.add(minuteBlade);
 
+      hourPivot.userData.moves = minutePivot.userData.moves = true; // never joined to the tower (joinStill.ts)
       clockHands.push({ hour: hourPivot, minute: minutePivot, faceMat });
 
       const spire = new THREE.Mesh(track(new THREE.ConeGeometry(3.45, 3.8, 4)), ironRoofMat);
@@ -4288,6 +4298,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     getOpeningsStats: openings.stats,
     getBuildingBodies: () => buildingBodies,
     getWalkableMeshes: () => walkableMeshes,
+    joinBuildingParts: () => {
+      for (const building of group.children) if (building.userData.kind === 'buildings') joinStillParts(building).forEach(track);
+    },
     getTussockCoords: () => tuftCoords,
     getTussockGroupCount: () => tussockGroupCount,
   };

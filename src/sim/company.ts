@@ -75,8 +75,8 @@ export interface DogRides {
   rideDog: (id: string, seat: THREE.Object3D | null) => boolean;
   /** `busy`: in a round of the ball game, or running; not offered a ride. */
   dogPlace: (id: string) => { x: number; z: number; busy?: boolean } | null;
-  /** The pair on foot, whom the dogs go with (dogPlay.ts), or null. */
-  pairOnFoot: (at: TwoOnFoot | null) => void;
+  /** The pair on foot, whom the dogs go with (dogPlay.ts), or null; and whether they are in the car: the ball is theirs. */
+  pairOnFoot: (at: TwoOnFoot | null, inCar: boolean) => void;
 }
 
 export interface Waiting {
@@ -217,7 +217,7 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
     loadModel(p.figure.model).then(
       (gltf) => {
         const standing = { offset: new THREE.Vector3(), scale: 1, layer: ['head' as const] };
-        p.street.figure = attachSkinnedFigure(p.street, gltf, 'idle', standing);
+        p.street.figure = attachSkinnedFigure(p.street, gltf, p.figure.waits ?? 'idle', standing);
         settleShape(p.street.figure.root, false);
         p.car.figure = attachSkinnedFigure(p.car, gltf, 'sitLap', seatPerson(p.figure, p.car.seat ?? seatIn(vehicle, 'front'), p.car.group.position));
         settleShape(p.car.figure.root, true);
@@ -334,7 +334,7 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
     if (!figure) return;
     // The walk goes by the ground covered, so the feet stay put; stood aside for the car, nobody steps on the spot.
     if (spot.walking && walkedOn.has(p.row.id)) figure.walk(PAIRS.find((pair) => pair.ids.includes(p.row.id))!.walk.speedMps * dt);
-    else figure.play('idle');
+    else figure.play(p.figure.waits ?? 'idle');
     figure.update(dt);
   };
 
@@ -354,7 +354,7 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
       ids.forEach((id) => walkedOn.add(id));
       if (two.length) onFoot = { ...spotOf(two[0]), watching: false };
     });
-    dogs.pairOnFoot(onFoot);
+    dogs.pairOnFoot(onFoot, PAIRS[0].ids.every((id) => where(id) !== 'street'));
   };
 
   /** From the back seat to the front one, on foot beside the car. */

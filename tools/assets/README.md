@@ -9,7 +9,8 @@ Pipeline started December 2026 (ISSUES.md C-095). What to build next, budgets an
 | `driver-farmer-1914` | `figure` (skinned, clips idle/walk/sit) | the player until U-072, no longer mounted |
 | `driver-arthur-1914` | `organic` (skinned, colours from a picture, clips also sitPoint and wave) | Arthur in all his places (U-085): at the wheel and stepping out of the car (`modelTGeometry.ts`), at the garage and as a passenger (`passengers.ts`) |
 | `driver-gilles-1914`, `passenger-amanda-1914` | `organic` (skinned, colours from a picture) | Gilles and Amanda, drivers and company of `src/sim/roster.ts` (U-072, U-075) |
-| `animal-cat-1914` | `quadruped` (skinned, clips idle/walk/sit) | not yet mounted (spike) |
+| `dog-farm` | `organic`, anatomy `farm dog` (source by `fur_prep.py --picture`) | the farm dogs and the Race's Shep, dyed per dog, `src/sim/streetDogs.ts` (C-180) |
+| `cat-tabby` | `organic`, anatomy `cat` (source by `fur_prep.py --picture --levels "to dye"`) | the street cats and the Race's, dyed per cat, `src/sim/streetCats.ts` (C-175) |
 | `passenger-lady-1914` | `organic` (generated mesh, skinned, clips idle/walk/sit/sitLap/sitHoldHat) | the lady passenger, seated and waiting, via `src/sim/skinnedFigure.ts` (P-12) |
 | `loco-nzr-f-1914` | `loco_tank` (nodes: body, axle_0..2, rod_L/R, conrod_L/R, crosshead_L/R) | the harbour shunter, wheels and motion driven by `src/sim/railStock.ts` (U-060) |
 | `wagon-nzr-l-{wool,grain,coal}-1914` | `wagon_four_wheel` (nodes: body, axle_0..1) | the three wagons behind it |
@@ -28,6 +29,7 @@ tools/assets/build.py             reads every spec, runs tools/assets/builders/<
         │
 tools/assets/pack.mjs             packs the export to about half its bytes (C-166). Decoded, every number has the type it had and
                                   is at most 0.1 mm off, so no code that reads a model knows; what is kept of each kind is `KEEP`
+                                  In the clips it leaves out what stays at rest in all of them (`dropStill`): two thirds of what Blender writes
         │
 public/models/<id>.glb            one or more named mesh nodes, one primitive per material, optional vertex
                                   colours, no textures; skinned assets add one armature and glTF clips
@@ -80,10 +82,13 @@ input like a photo: it fixes the shape and colours, never the skeleton, clips or
    Private on the paid plan), download the GLB into `meshy/` at the repo root (git-ignored).
 2. `.venv-assets/bin/python tools/assets/organic_prep.py meshy/<raw>.glb <id> --forward=-Y --generator Meshy
    --licence "<licence>" --image <input image>` writes `tools/assets/sources/<id>/source.glb` and `source.json`.
-   Animals with fur go through `fur_prep.py` instead (`--coat poodle|curly|long`, a row in its `COATS`): the generator carves fur as
+   Animals with fur go through `fur_prep.py` instead (`--coat poodle|curly|short|long`, a row in its `COATS`): the generator carves fur as
    hard ridges that read as scales. It stands the animal straight, smooths the ridges, raises soft tufts and keeps a share of the
    triangles for the face. `--head 2` widens the stretch around eyes and nose for a dog whose head is large for its body.
    `--muzzle 0.26 0.26` draws the muzzle out and slims it, by shares of its own length and girth, when the generator made it too blunt.
+   `--face cat` measures the head as a cat's (a row in `FACES`) and leaves whiskers alone. Colours go on the corners, which costs no
+   texture; stripes and spots are finer than the triangles, so a patterned coat takes `--picture 768`, one baked JPEG with the head drawn
+   larger. `--levels "to dye"` keeps only its light and dark, pale enough for the game to multiply with a coat colour (`CAT_COATS`).
 3. Spec with `"builder": "organic"`, `source.path`, `source.sha256`, `source.credit` (when the licence needs one)
    and an `organic` block (`kind`, `height`, `targetTriangles`, `skirt`, `stride`, `passenger`, `gestures`).
    `gestures` names per-character clips from the registry in `figure.add_clips` (e.g. `sitCheer` for Tommy);
@@ -106,6 +111,14 @@ input like a photo: it fixes the shape and colours, never the skeleton, clips or
 - A stout man's sleeve joins his coat low down, near the elbow: `driver.sleeveFrom` (metres from the shoulder) says from where on it hangs
   free, and above it the share of the arm fades evenly along the inner side. A short coat worn closed: `seatedFit.hem`, the height of its hem.
   `glassHand` places the hand of the clip `sitSpyglass`; that hand stays closed in every clip (Captain Pike, C-173).
+- `--fists K:S:A` instead of `--hands` for hands the generator made closed: no finger joints, only where the wrist is and which way the fist points
+  (`hands.json`). In the spec, `piper.armLength` and `piper.sleeveFrom` mean what they do for a driver.
+- A chart of the picture that folds over itself paints two places with one colour (red patches in a green check). `merge_slivers()` looks for such charts and
+  takes them apart.
+- A kilt (C-182, `organic.piper`, `builders/piper.py`): the generator closes it underneath with a disc grown on to the legs. `kilt.py` takes that away, lines the
+  cloth, carries the legs on inside and hangs the kilt on six bones that the thighs push out. `plaid.py` lays a separate cloth on the figure in his playing pose
+  from one table; `added_cloth.py` puts a strip of tartan and plain patches on top of the figure's own picture, so everything stays one mesh with one picture. In the
+  figure check `PLEATS` says how far a kilt's pleats may open.
 - `organic.easeArmpits` in a spec evens the weights between trunk and upper arm, that many passes, when a raised arm tears a blouse.
 - `organic.driver` in the spec makes a driver of a generated body (U-074), with the arms and hands the generator made
   (`builders/organic_arms.py`). Pipeline: `organic_prep.py --hands K:S:A` keeps more triangles and picture on hands and sleeves and
@@ -135,12 +148,20 @@ input like a photo: it fixes the shape and colours, never the skeleton, clips or
   `reach()` in `builders/figure.py` works out the arm. Use it for any hand that must be at a place, rather than angles by eye.
 - `driver.tipShare` is the most a finger's last joint bends for each degree of its middle one (0.8 looks like a hand). Without it the knuckles
   lie flat on the bar and the hand looks open from outside.
+- `driver.gripShift` (metres) moves the hold from the middle of the hand towards the index finger: a thick index finger then keeps clear of
+  the spokes. `driver.sleeveEase` (metres) goes with `organic_prep.py --free-sleeves` (`organic_sleeves.py`), for a figure whose sleeves the
+  generator has joined to the coat: over that length the parted lips pass from coat to arm.
+- `seatedFit.suit`: jacket and trousers of one cloth, the jacket ending on the hips (`seatedFit.hem`). `seatedFit.room` (metres): from the
+  middle of the figure to the car's side, which presses a stout leg or a wide skirt flat. `seatedFit.swing`: how much of the shin's turn the
+  hem of a skirt takes in a stride (0.6 unless the boots come through).
 - `driver.tipFlesh` (metres by finger): how much thicker a figure's fingertips are than the usual ones. Set it by the grip test: no finger deeper in
   the rim than 5 mm, none in a spoke at full lock.
 - Plain trousers or overalls need no second lower body: `"seated": "trousers"` (`builders/organic_trousers.py`) only shares the cloth out between
   the bones, with a longer bend behind the hip and the knee than in front, and cuts large faces there smaller.
 - `shadeByArea` stops the thin edges of straps and pockets from throwing light wedges on the cloth beside them.
-- `gestures` names clips made for this figure only (`GESTURES` in `builders/figure.py`): `sitCheer`, `sitPoint`, `wave`.
+- `gestures` names clips made for this figure only (`GESTURES` in `builders/figure.py`): `sitCheer`, `sitPoint`, `wave`, and two ways to wait in
+  the street: `waitFolded` (upright, hands folded) and `waitSway` (swaying from the ankles, soles flat). `waitHands` says where the hands are
+  meanwhile, by side, written as `hatHand`; `figure.waits` in `src/sim/roster.ts` names the clip the game plays instead of `idle`.
 - `driver.sitsForward` (metres) seats a shorter driver nearer the wheel. Set it by the test: at full lock the elbow must stay bent.
   `driver.sitsHigher` is the cushion under them, so that the elbow stays below the shoulder; `driver.elbowRoom` how near the door the
   elbow joint may come (the arm's own radius there with its sleeve).
@@ -172,8 +193,8 @@ centres gives a stiff leg with no reach. Dogs also have `sitUp` (upright on the 
 model's own skin; its measures are printed by the build and kept in the GLB). Spec keys for bodies that sit low
 or hide in long hair, all shares of the withers height unless said otherwise: `bellyFrom` (height under which skin belongs to a leg alone,
 0.36), `blendSkin` (rounds of evening out weights where long hair would tear, 0), `sitSink` (how far the hair under the haunches gives way,
-0), `sitFold` (how near hip and hock come, as a share of thigh and shin together, 0.35), `sitTail` (`up` leaves a curled tail over the
-back, `round` lays it beside the dog, `sitTailLower` degrees lower for a hanging tail that bends away from its root), `straightFore` (how far the wrist, which hair hides, is moved to the line from elbow to
+0), `sitMax` (most degrees the hips lean, 62), `sitFold` (how near hip and hock come, as a share of thigh and shin together, 0.35), `sitTail` (`up` leaves a curled tail over the
+back, `round` lays it beside the dog, `sitTailSide` degrees round from straight back, 75; `sitTailLower` degrees lower for a hanging tail that bends away from its root; with `sitTailCurl` it lies on its side, so that its own bend goes round the haunch, and each joint bends that many degrees more), `straightFore` (how far the wrist, which hair hides, is moved to the line from elbow to
 fetlock: 0 to 1). Clips: `walk`, `idle`, `graze`, `lie` (sternal: legs folded under,
 body lowered; Baa-bara rides the bench in it).
 
@@ -188,12 +209,13 @@ speed. Skin weights: a leg bone keeps weight only within reach of its own axis (
 little further, for shoulder and thigh); the rest goes to chest or hips, or the legs drag the belly like jelly.
 The build measures the barrel between elbows and stifles over the walk and fails above 2% of the withers height
 (horse 13 mm). `tests/gait.test.mjs` checks the extras. What differs between animals is a row in
-`ANATOMY` (`organic.anatomy`: `horse`, `dog`): joint heights, reach, stride and the order of the feet. The dog's row also turns a
+`ANATOMY` (`organic.anatomy`: `horse`, `dog`, `cat`): joint heights, reach, stride and the order of the feet. The dog's row also turns a
 head that looks aside back to the front (measured by mirror symmetry), and below the belly gives skin only to its own leg, or thick
 curls and paws stay pinned to the trunk and tear. The build fails when any edge of the skin grows by more than `SKIN_STRETCH` over
 the walk. Make `walkFrames` a multiple of 12, or the walk's keys fall between frames and planted feet surge. The game recolours the coat
-per animal (`recolourCoat` in `skinnedFigure.ts`: hue replaced, light markings kept), so one mesh gives a bay,
-a chestnut and a grey.
+per animal (`recolourCoat` in `skinnedFigure.ts`: only what has the coat's strong colour is dyed; white legs, black points and horn keep theirs), so one
+mesh gives a bay, a chestnut and a grey. `organic.hooves` cuts each hoof off at the coronet and makes it anew from the table `HOOF` in
+`builders/organic_hooves.py` (C-176): reduced to street size, a generated hoof is a pointed wedge.
 
 ## Build
 

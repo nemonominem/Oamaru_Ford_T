@@ -2,7 +2,7 @@
 
 > Generated from HISTORY.md and APPLICATIONS.md by `python3 tools/build_history_sources.py`. Never edit by hand.
 
-106 findings. Look one up by its H id in HISTORY.md for the facts and the sources, or in HISTORY_SOURCES.json for the links. The last column names what the game does with a finding (APPLICATIONS.md); a dash means that nothing is recorded there yet. Only a verified finding may be shown as fact.
+115 findings. Look one up by its H id in HISTORY.md for the facts and the sources, or in HISTORY_SOURCES.json for the links. The last column names what the game does with a finding (APPLICATIONS.md); a dash means that nothing is recorded there yet. Only a verified finding may be shown as fact.
 
 ## Kept for later
 
@@ -15,10 +15,8 @@ Ideas that rest on a finding and are not built.
 | A-042 | H-095 | A clever local mechanic as a character or an errand. The petrol-tin submarine dates from April 1915 and the Waitaki River, so in 1914 or in the harbour it would be a licence for Gilles to approve |
 | A-043 | H-096, H-098 | An open motor lorry with benches on a picnic outing; talk of motor against horse drag at the same price; bus and lorry fares in passengers' lines |
 | A-044 | H-097 | A Ford delivery van as another vehicle or in the traffic. Never a Ford TT truck |
-| A-046 | H-100, H-101 | Piper Angus's dress when he is rebuilt (cap, dark doublet, McLean of Duart kilt, white sporran, spats); the long plaid as a loose piece of cloth. The whole band, with its drum major, marching on a Saturday night (H-026); talk of the third place at Auckland in January 1914 in people's lines. The tartan of 1914 is not settled: do not name it in the game |
-| A-049 | H-105, H-106, H-010 | A driver under a prohibition order: his guilty explanations, Constable Finch's interest in him, talk of the train and of Kurow, where a hotel still sold drink. He is invented: never name Greer or Collett in the game. No sale and no drinking place on screen in Oamaru |
-| A-050 | H-107 | Miss Upperlip, a strict Presbyterian with the white ribbon bow over the heart. The badge may be shown; a meeting or a hall of the Oamaru union in 1914 is not sourced, so do not name one. Also for the temperance hall of C-106 |
-| A-051 | H-108 | A ridden horse in the Race: a farmer up on Barnaby, with bridle, saddle and, under it, a black cloth with a white number. Without a rider he wears nothing: the blank cloth is gone |
+| A-057 | H-117, H-119, H-121 | Normanby, Cross and Macandrew Wharves as plain concrete blocks by the breakwater; the lighthouse, a weatherboard house with a lamp window flashing white every 14 seconds at night; the dredge Progress and small boats at moorings (MOOD.md G-14) |
+| A-058 | H-120, H-122 | The night watchman or a wharf hand tells of the boat that landed two silent men from the Terra Nova; old people recall the surf boats and the storm of 1868 |
 
 ## 1. Town plan and streets
 
@@ -34,16 +32,25 @@ Ideas that rest on a finding and are not built.
 
 | Topic | ID | Finding | Status | In the game |
 |---|---|---|---|---|
+| Breakwater | H-115 | The breakwater in 1914: size, material, light | verified (size, material, light tower date); unverified (colour of the light in 1914, any parapet) | A-056 Adapt |
 | Harbour | H-099 | How New Zealand harbourmasters dressed, 1909 to 1914 | verified for the men photographed; unverified for Oamaru's own harbourmaster and for colours (the photographs are black and white) | A-045 Adapt |
 | Harbour events | H-061 | Oamaru regatta, Easter Saturday 11 Apr 1914 | verified | - |
-| Harbour signals | H-045 | Structures on Cape Wanbrow by 1914 | verified (signal hut c.1900); unverified (lookout, shelter, lighthouse) | A-028 Adapt |
+| Harbour events | H-120 | The Terra Nova's secret call with the news of Scott's death | verified | A-058 Available |
+| Harbour events | H-122 | The landing place before the harbour was built | verified | A-058 Available |
+| Harbour plan | H-114 | The whole harbour as it lay on 28 July 1914 | verified (layout); positions read off the plan are good to about 15 m | A-056 Adapt |
+| Harbour signals | H-045 | Structures on Cape Wanbrow by 1914 | verified (signal hut c.1900; lighthouse, see H-119); unverified (lookout, shelter) | A-028 Adapt |
+| Harbour signals | H-119 | A lighthouse on Cape Wanbrow in 1914 | verified (light, 1874 to after 1914; flash from 1894); unverified (that the photographed building stood in 1914) | A-057 Available |
 | Railway | H-005 | Industrial breakwater tramway completed by June 1872 | verified | A-016 Adopt |
 | Railway | H-006 | By 1914 the breakwater line was integrated into regular harbour sidings | partly verified (see H-018) | A-016 Adopt |
 | Railway | H-018 | Breakwater and harbour lines in 1914 | verified (in part) | A-016 Adopt |
 | Shipping | H-046 | A steamer named Oamaru (s.s. Oamaru) traded to Oamaru in 1914 | unverified (no evidence) | A-029 Reject |
 | Shipping | H-059 | Port traffic at Oamaru in 1914 | verified | - |
 | Shipping | H-060 | Overseas frozen-meat steamers from May 1914 | verified | - |
+| Shipping | H-121 | What lay in the basin about 1914 besides steamers | verified | A-057 Available |
+| Shoreline | H-118 | The edge of the harbour in 1914: beach, reclaimed land, sea wall | verified (beach, reclaimed land, dates of the later walls); unverified (finish of the quay edge in 1914) | A-056 Adapt |
 | Wharves | H-073 | How Sumpter Wharf met the quay and Harbour Street in 1914 | verified (drays and rail on the wharves, rails on Sumpter and Holmes wharves); unverified (exact join) | - |
+| Wharves | H-116 | The north mole and Holmes Wharf in 1914 | verified (dates, lengths, single track); unverified (look of the shed and shelter) | A-056 Adapt |
+| Wharves | H-117 | The three concrete wharves by the breakwater | verified | A-057 Available |
 
 ## 3. Railway and tramways
 
@@ -130,8 +137,8 @@ Ideas that rest on a finding and are not built.
 | Street life | H-030 | Traffic mix in 1914 South Island towns | verified (Christchurch, Invercargill) | A-008 Adopt |
 | Street life | H-032 | Night-soil carts and sly grog in 1914 no-licence towns | verified (Invercargill) | A-009 Adopt |
 | Street life | H-036 | Dust, manure and street cleaning | verified | A-011 Adopt |
-| Street life | H-100 | What Oamaru's pipe band wore in January 1914 | verified for the items named (photograph captioned Oamaru); unverified for colours, doublet cloth and hose | A-046 Available |
-| Street life | H-101 | The Oamaru pipe band's beginnings and its tartan | verified for the founding and for the McLean tartan adopted in 1901; unverified for the tartan worn in 1914 (sources disagree) | A-046 Available |
+| Street life | H-100 | What Oamaru's pipe band wore in January 1914 | verified for the items named (photograph captioned Oamaru); unverified for colours, doublet cloth and hose | A-046 Adopt |
+| Street life | H-101 | The Oamaru pipe band's beginnings and its tartan | verified for the founding and for the McLean tartan adopted in 1901; unverified for the tartan worn in 1914 (sources disagree) | A-046 Adopt |
 | Streetscape | H-068 | Plane trees in Thames Street by 1914 | verified; the month of planting verified (June 1914) | A-038 Adapt |
 | Streetscape | H-086 | What goods stood on footpaths and fell in the road in a New Zealand country town in 1914 | verified for the packing and for what bylaws named (none of the sources is Oamaru's); unverified for where in Oamaru | - |
 | Streetscape | H-088 | Trees planted on Cape Wanbrow on Arbor Days, 1892 to 1896 | verified for the planting; unverified for the plots' places and for what stood in 1914 | A-038 Adapt |
@@ -170,13 +177,13 @@ Ideas that rest on a finding and are not built.
 | Law | H-022 | Racing on public streets in 1914 | refuted (illegal) | A-001 Licence, A-004 Adopt |
 | Racing | H-021 | How motor competition was run in NZ around 1914 | verified | A-001 Licence, A-002 Adopt |
 | Racing | H-023 | Motor events in North Otago | verified (in part) | A-001 Licence, A-002 Adopt |
-| Racing | H-108 | What a horse wore in a race, and races for draught horses, 1911 to 1915 | verified (numbered saddle cloths at Gisborne in 1911); inferred (at Auckland in January 1913); unverified (at Oamaru or Kurow in 1914); proposed only (a race of draught horses ridden by farmers, Dunsandel, 1915) | A-051 Available |
+| Racing | H-108 | What a horse wore in a race, and races for draught horses, 1911 to 1915 | verified (numbered saddle cloths at Gisborne in 1911); inferred (at Auckland in January 1913); unverified (at Oamaru or Kurow in 1914); proposed only (a race of draught horses ridden by farmers, Dunsandel, 1915) | A-051 Adapt |
 
 ## 11. Licensing and humour (dry town)
 
 | Topic | ID | Finding | Status | In the game |
 |---|---|---|---|---|
-| Licensing | H-010 | Oamaru was a no-licence (dry) district in 1914 | verified | A-021 Adopt, A-026 Adopt, A-049 Available |
-| Licensing | H-105 | Prohibition orders against single persons, and Oamaru in January 1914 | verified for the practice and for the Kurow case; unverified who the prohibited person was | A-049 Available |
-| Licensing | H-106 | Drunkenness and prohibition orders in Oamaru under no-licence, 1906 to 1913 | verified that the figures were printed; the 1914 figures come from an article against no-licence, so partisan | A-049 Available |
-| Temperance | H-107 | The Women's Christian Temperance Union in Oamaru and its white ribbon | verified for the founding (secondary source); unverified for the branch in 1914, its meeting place and the churches of its members | A-050 Available |
+| Licensing | H-010 | Oamaru was a no-licence (dry) district in 1914 | verified | A-021 Adopt, A-026 Adopt, A-049 Adopt |
+| Licensing | H-105 | Prohibition orders against single persons, and Oamaru in January 1914 | verified for the practice and for the Kurow case; unverified who the prohibited person was | A-049 Adopt |
+| Licensing | H-106 | Drunkenness and prohibition orders in Oamaru under no-licence, 1906 to 1913 | verified that the figures were printed; the 1914 figures come from an article against no-licence, so partisan | A-049 Adopt |
+| Temperance | H-107 | The Women's Christian Temperance Union in Oamaru and its white ribbon | verified for the founding (secondary source); unverified for the branch in 1914, its meeting place and the churches of its members | A-050 Adopt |

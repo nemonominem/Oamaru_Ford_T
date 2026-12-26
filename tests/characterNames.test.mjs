@@ -40,7 +40,8 @@ test('no first name, surname or nickname belongs to two characters', () => {
 });
 
 test('everybody of the cast has a row', () => {
-  for (const { name } of COMPANY) assert.ok(known.has(key(name)), `${name} has no row in characterNames.ts`);
+  for (const { name } of COMPANY)
+    for (const word of name.replace(/^Miss /, '').split(' ')) assert.ok(known.has(key(word)), `${name}: ${word} has no row in characterNames.ts`);
 });
 
 test('a name with a title in front has a row', () => {

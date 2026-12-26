@@ -344,7 +344,7 @@ def reach(arm, side: str, wrist, elbow_towards, fingers, palm, hangs=None) -> di
 
 def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False, gestures: tuple = (),
               lap: dict | None = None, hat: dict | None = None, arms_out: float = 0.0, stride_m: float | None = None,
-              glass: dict | None = None, holding: dict | None = None, pipe: dict | None = None) -> None:
+              glass: dict | None = None, holding: dict | None = None, wait: dict | None = None, pipe: dict | None = None) -> None:
     """The three clips every human figure shares (idle, walk, sit), in the figure skeleton's bone names.
     sy = height / 1.72. stride scales the walk's leg and arm swing (a 1914 ankle-length skirt allows short steps:
     organic specs set it). Used by this builder and by organic.py, so a generated figure moves like the others.
@@ -358,6 +358,7 @@ def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False, gest
     pipe: where the left hand holds a tobacco pipe, in the lap (rest), before the chest while
     he stands (stand) and at the lips (mouth), each the arguments of reach(). With it sitPipe
     has the pipe at the lips and every other seated passenger clip has it in the lap.
+    wait: where a hand is while somebody waits (waitFolded, waitSway), by side: the arguments of reach().
     holding: the bent joints of a hand that has something in it, the same in idle and in every seated passenger clip.
     arms_out: degrees by which the arms hang further from the body in idle and walk, for a wide skirt.
     stride_m: ground covered in one round of the walk; given, the walk is that of human_walk.py, whose feet stay put."""
@@ -493,7 +494,38 @@ def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False, gest
         pose["chest"] = [(X, D(-1) * math.sin(2 * math.pi * ph))]
         return pose, off
 
+    def wait_folded(ph):
+        # Bolt upright, one gloved hand laid over the other: nothing moves but the breath and, once a round, the head.
+        pose, off = idle(0)
+        a = math.sin(2 * math.pi * ph)
+        pose.update({"hips": [], "chest": [(X, D(-2.5 + 0.5 * a))], "neck": [(X, D(1))], "head": [(X, D(-3)), (Y, D(5) * a)]})
+        for side, place in wait.items():
+            pose.update(reach(arm, side, **place))
+        return pose, off
+
+    def wait_sway(ph):
+        # He sways from the ankles, both soles flat: the legs lean, the hips stay level, and the trunk comes after them, too late
+        # and too far, while the head tries to stay upright.
+        pose, off = idle(0)
+        at = lambda name: rig.b2g(arm.data.bones[name].head_local)
+        leg = (at("thigh_L") - at("foot_L")).length
+        t = 2 * math.pi * ph
+        side, ahead = D(3.2) * math.sin(t), D(1.6) * math.sin(2 * t + 0.6)  # the lean of the legs: to his left, forwards
+        late, bow = D(3.5) * math.sin(t - 0.9), D(3) + D(2.5) * math.sin(2 * t - 0.4)
+        for s in ("L", "R"):
+            pose[f"thigh_{s}"], pose[f"foot_{s}"] = [(Z, -side), (X, ahead)], [(X, -ahead), (Z, side)]
+        pose.update({"hips": [], "spine": [(Z, -late), (X, bow)], "chest": [(Z, -late * 0.5)],
+                     "neck": [(Z, late * 0.6), (X, -bow * 0.5)], "head": [(Z, late * 0.9), (X, -bow * 0.5), (Y, D(5) * math.sin(t + 1.4))]})
+        pose["upperarm_L"] = [(Z, D(5 + arms_out) + late), (X, D(5) * math.sin(t - 1.2))]
+        pose["forearm_L"] = [(X, D(-16) + D(5) * math.sin(t - 1.6))]
+        for hand, place in (wait or {}).items():
+            pose.update(reach(arm, hand, **place))
+        lower = leg * (1 - math.cos(side) * math.cos(ahead))
+        return pose, (leg * math.sin(side), -lower, leg * math.sin(ahead))
+
     GESTURES = {
+        "waitFolded": lambda: rig.cycle(8, 200, wait_folded),
+        "waitSway": lambda: rig.cycle(16, 190, wait_sway),
         "sitCheer": lambda: rig.cycle(8, 18, sit_cheer),
         "sitSpyglass": lambda: rig.cycle(8, 192, sit_spyglass),
         "sitPipe": lambda: rig.cycle(8, 90, sit_pipe),

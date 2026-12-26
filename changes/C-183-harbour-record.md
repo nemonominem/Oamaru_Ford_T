@@ -1,0 +1,2 @@
+2026-12-26 The harbour checked against its records of 1914
+`HISTORY.md` H-114 to H-122 (from an engineer's plan of 28 July 1914, Heritage New Zealand and the Waitaki Archive), H-045 corrected: Cape Wanbrow had a lighthouse. `APPLICATIONS.md` A-056 to A-058, `MOOD.md` 2.3 and the cape. Two wrong words out of the game: the name Friendly Bay (1922) on the signal station plaque (`historicalBuildings.ts`) and a slipway (1940) in a line of Baa-bara's (`harbourPlunge.ts`). The shape of the harbour is unchanged and waits for Gilles.

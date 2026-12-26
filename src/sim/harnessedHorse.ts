@@ -4,19 +4,20 @@ import { loadModel, standInFor, type LoadedModel, type ModelId } from './assetMo
 import type { CharacterAssetPool } from './characterModels';
 import { PIVOT_GAITS, pivotGaitPhase, pivotPhaseOf } from './gait';
 import { createHorseMover, LEG_BONES, LEG_KEYS, legRest, pairLegs, type HorseMover, type LegKey, type LegRest, type Vec3 } from './horseGait';
-import { fitHarness, HARNESS_BONES, HEAD_FRAME } from './horseHarness';
+import { fitHarness, HARNESS_BONES, HEAD_FRAME, type HarnessMesh } from './horseHarness';
+import { HORSEBACK, RIDING_TACK } from './ridingTack';
 import { skinShapes, type TieredSkin } from './render/drawBudget';
 import { shareIndex, throwSimpleShadow } from './render/shadowShape';
 import { createSharedSkeleton, onBones, type SharedSkeleton } from './sharedSkeleton';
 import { recolourCoat } from './skinnedFigure';
 
 /**
- * Every horse that pulls a cart (U-062), and the one that runs in the Race (C-168, `loose`: bare, with a gallop): the generated horse (public/models/horse-draught-1914.glb) in its own coat and a cart
+ * Every horse that pulls a cart (U-062), and the one that a farmer rides in the Race (C-168, C-172, `ridden`: with a gallop, in bridle and saddle): the generated horse (public/models/horse-draught-1914.glb) in its own coat and a cart
  * harness, standing between the shafts of whatever `group` is put into. Two draw calls a horse. All horses hang on one
  * THREE.Skeleton, each on its own stretch of it, so the whole stable needs one bone texture instead of one a horse.
  *
  *   horseGait.ts      where the hooves go and how the legs reach them (numbers only)
- *   horseHarness.ts   the harness described and fitted to the skin (numbers only)
+ *   horseHarness.ts   the harness described and fitted to the skin (numbers only); ridingTack.ts: the same for bridle and saddle
  *   this file         puts both on the model's bones; head, neck and tail; the code-built horse until the model has loaded
  *
  * Two clocks. `move()` runs on the simulation tick and only notes speed and time. `drawFrame()` runs once before a picture is drawn
@@ -42,6 +43,10 @@ export interface HarnessedHorse {
   startle: (sec: number) => void;
   /** Where the reins end, in this group's frame: left and right hand of a driver, or the rail they are tied to. */
   setReins: (left: Vec3, right: Vec3) => void;
+  /** For a rider: a ridden horse's back, which rocks, leaps and sinks with the gallop. Its frame is the horse's at rest. */
+  back: THREE.Group;
+  /** How far the back is tipped now, radians, nose down is plus. */
+  rock: () => number;
 }
 
 export interface HorseReport {
@@ -58,8 +63,8 @@ export interface HorseReport {
 }
 
 export interface HorseStable {
-  /** `loose`: runs in the Race instead of pulling a cart (C-168). It wears nothing and may gallop. */
-  add: (coatHex: number, seed?: number, loose?: boolean) => HarnessedHorse;
+  /** `ridden`: carries a man in the Race instead of pulling a cart (C-168, C-172). Bridle and saddle, and it may gallop. */
+  add: (coatHex: number, seed?: number, ridden?: boolean) => HarnessedHorse;
   /** Pose the horses near `camera`. Call once a frame, before the picture is drawn. */
   drawFrame: (camera: THREE.Camera) => void;
   /** Filled when the model arrives; read by the distance tiers (render/drawBudget.ts). */
@@ -90,6 +95,8 @@ interface Pattern {
   legs: LegRest[];
   /** Its material has the same features as the horse's own, so both use one shader program. */
   harness: { shapes: THREE.BufferGeometry[]; material: THREE.Material };
+  /** Bridle and saddle, laid on the skin as it gives in a gallop. */
+  tack: () => THREE.BufferGeometry[];
   gallopSkin: () => ReturnType<typeof gallopWeights>;
   coat: (hex: number) => THREE.BufferGeometry[];
   geometries: THREE.BufferGeometry[];
@@ -207,6 +214,17 @@ function hoofAt(pos: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, n
   return [p.x, 0, p.y];
 }
 
+function gearGeometry(fitted: HarnessMesh): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(fitted.position, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(fitted.normal, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(fitted.color, 3));
+  g.setAttribute('skinIndex', new THREE.BufferAttribute(fitted.joints, 4));
+  g.setAttribute('skinWeight', new THREE.BufferAttribute(fitted.weights, 4));
+  g.setIndex(new THREE.BufferAttribute(fitted.index, 1));
+  return g;
+}
+
 function makePattern(model: LoadedModel): Pattern {
   const mesh = skinnedMeshOf(model.scene);
   const { bones, boneInverses } = mesh.skeleton;
@@ -241,28 +259,27 @@ function makePattern(model: LoadedModel): Pattern {
     for (let i = 0; i < a.count; i++) for (let k = 0; k < a.itemSize; k++) out[i * a.itemSize + k] = a.getComponent(i, k);
     return out;
   };
-  const fitted = fitHarness({
-    position: flat(position),
-    index: base.index!.array,
-    joints: flat(base.getAttribute('skinIndex')),
-    weights: flat(base.getAttribute('skinWeight')),
-    boneNames: names,
+  const bodyOf = (joint: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, weight: THREE.BufferAttribute | THREE.InterleavedBufferAttribute) => ({
+    position: flat(position), index: base.index!.array, joints: flat(joint), weights: flat(weight), boneNames: names,
   });
-  const harness = new THREE.BufferGeometry();
-  harness.setAttribute('position', new THREE.BufferAttribute(fitted.position, 3));
-  harness.setAttribute('normal', new THREE.BufferAttribute(fitted.normal, 3));
-  harness.setAttribute('color', new THREE.BufferAttribute(fitted.color, 3));
-  harness.setAttribute('skinIndex', new THREE.BufferAttribute(fitted.joints, 4));
-  harness.setAttribute('skinWeight', new THREE.BufferAttribute(fitted.weights, 4));
-  harness.setIndex(new THREE.BufferAttribute(fitted.index, 1));
+  const harness = gearGeometry(fitHarness(bodyOf(base.getAttribute('skinIndex'), base.getAttribute('skinWeight'))));
 
   const plain = skinShapes(base);
   const harnessShapes = skinShapes(harness);
   const geometries = [...plain, ...harnessShapes];
   const coats = new Map<number, THREE.BufferGeometry[]>();
-  let gallopSkin: ReturnType<typeof gallopWeights> | null = null;
+  let givingSkin: ReturnType<typeof gallopWeights> | null = null;
+  const gallopSkin = () => (givingSkin ??= gallopWeights(base, names.length));
+  let tack: THREE.BufferGeometry[] | null = null;
   return {
-    gallopSkin: () => (gallopSkin ??= gallopWeights(base, names.length)),
+    gallopSkin,
+    tack: () => {
+      if (!tack) {
+        const { skinIndex, skinWeight } = gallopSkin();
+        geometries.push(...(tack = skinShapes(gearGeometry(fitHarness(bodyOf(skinIndex, skinWeight), RIDING_TACK)))));
+      }
+      return tack;
+    },
     scene: model.scene,
     bones: order.map((i) => {
       const p = bones.indexOf(bones[i].parent as THREE.Bone);
@@ -311,7 +328,7 @@ export function createHorseStable(
   options: {
     groundY?: (x: number, z: number) => number;
     load?: () => Promise<LoadedModel>;
-    /** Both shared with other animals (dogFigures.ts) if given; the caller then disposes the skeleton. */
+    /** Both shared with other animals (animalFigures.ts) if given; the caller then disposes the skeleton. */
     shared?: SharedSkeleton;
     skins?: TieredSkin[];
   } = {}
@@ -331,12 +348,12 @@ export function createHorseStable(
     () => undefined // the code-built horses stay
   );
 
-  const add = (coatHex: number, seed = horses.length, loose = false): HarnessedHorse => {
-    const fallback = pool.buildHorse(coatHex, !loose);
+  const add = (coatHex: number, seed = horses.length, ridden = false): HarnessedHorse => {
+    const fallback = pool.buildHorse(coatHex, !ridden);
     // A galloping body rocks and leaps inside the group that the traffic moves.
     if (!options.load && !pattern) standInFor(HORSE_MODEL, fallback.group);
-    const group = loose ? new THREE.Group() : fallback.group;
-    if (loose) group.add(fallback.group);
+    const group = ridden ? new THREE.Group() : fallback.group;
+    if (ridden) group.add(fallback.group);
     const body3d = fallback.group;
     let speed = 0;
     let owed = 0;
@@ -345,7 +362,10 @@ export function createHorseStable(
     let skipped = 0;
     let posed = 0;
     let worstSlip = 0;
-    let reins = TIED_REINS;
+    const back = new THREE.Group();
+    body3d.add(back);
+    const [out, up, ahead] = HORSEBACK.fist;
+    let reins: [Vec3, Vec3] = ridden ? [[out, up, ahead], [-out, up, ahead]] : TIED_REINS;
     let body: { bones: THREE.Bone[]; hands: [THREE.Bone, THREE.Bone]; mover: HorseMover } | null = null;
     const turns = new Map<string, THREE.Quaternion>();
     const quats: THREE.Quaternion[] = [];
@@ -372,16 +392,15 @@ export function createHorseStable(
         [...mesh.skeleton.boneInverses.map((m) => m.clone()), ...extra.map(() => new THREE.Matrix4())]
       );
       mesh.bind(skeleton, mesh.bindMatrix);
-      const worn = loose ? [] : ([[p.harness.shapes, p.harness.material, 'cart-harness']] as const);
-      const gear = worn.map(([shapes, material, name]) => {
+      const gear = [ridden ? p.tack() : p.harness.shapes].map((shapes) => {
         const own = onBones(shapes, first);
-        const m = new THREE.SkinnedMesh(own[0], material);
-        m.name = name;
+        const m = new THREE.SkinnedMesh(own[0], p.harness.material);
+        m.name = ridden ? 'riding-tack' : 'cart-harness';
         m.bind(skeleton, new THREE.Matrix4());
         scene.add(m);
         return { mesh: m, shapes: own };
       });
-      const coat = onBones(loose ? p.coat(coatHex).map((g) => withSkin(g, p.gallopSkin())) : p.coat(coatHex), first);
+      const coat = onBones(ridden ? p.coat(coatHex).map((g) => withSkin(g, p.gallopSkin())) : p.coat(coatHex), first);
       p.geometries.push(...coat, ...gear.flatMap((w) => w.shapes));
       mesh.geometry = coat[0];
       for (const m of [mesh, ...gear.map((w) => w.mesh)]) {
@@ -393,10 +412,10 @@ export function createHorseStable(
       skins.push({ mesh, shapes: coat }, ...gear);
       scene.name = 'harnessed-horse';
       body3d.clear();
-      body3d.add(scene);
+      body3d.add(scene, back);
       for (const b of p.bones) turns.set(b.name, new THREE.Quaternion());
       quats.push(...p.bones.map(() => new THREE.Quaternion()));
-      body = { bones, hands, mover: createHorseMover(p.legs, seed * 0.37, loose) };
+      body = { bones, hands, mover: createHorseMover(p.legs, seed * 0.37, ridden) };
       setReins(...reins);
       owed = 0;
       pose(0);
@@ -434,7 +453,7 @@ export function createHorseStable(
       clock += dt;
       fright = Math.max(0, fright - dt);
       const { mover, bones } = body;
-      if (loose) {
+      if (ridden) {
         body3d.rotation.x = mover.pose.rock;
         body3d.position.y = mover.pose.leap;
       }
@@ -459,6 +478,10 @@ export function createHorseStable(
         bone.position.copy(b.restPos);
         if (b.parent < 0) bone.position.y -= p.sink;
       });
+      if (ridden) {
+        back.position.y = -p.sink;
+        body.hands.forEach((h, i) => (h.position.y = reins[i][1] - p.sink));
+      }
       posed++;
     };
 
@@ -505,6 +528,8 @@ export function createHorseStable(
         fright = sec;
       },
       setReins,
+      back,
+      rock: () => (ridden ? body3d.rotation.x : 0),
       dress,
       draw: (eye) => {
         if (!body || !group.visible) return;

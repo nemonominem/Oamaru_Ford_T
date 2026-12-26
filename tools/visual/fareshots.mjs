@@ -1,5 +1,6 @@
 // One fare (passengers.ts) in the car and at the kerb, close enough to judge a figure: from the front, the side and behind, the
-// hands, the chase view, and waiting. In the car every picture is taken twice, ten seconds apart, so that both of a fare's gestures come up.
+// hands, the chase view, and waiting. In the car every picture is taken more than once, some seconds
+// apart, so that all of a fare's gestures come up (MOMENTS=c for one of them).
 //   FARE=captain node tools/visual/fareshots.mjs        BASE_URL, CHROMIUM_PATH as in villashots.mjs; FARE_OUT for the pictures
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
@@ -62,10 +63,12 @@ await page.waitForTimeout(12_000);
 const { seat, id } = await page.evaluate(() => { const t = window.__oamaruQa.snapshot(); return { seat: t.fareSeat, id: t.onboardPassengerId }; });
 console.log(`${id} on ${seat}`);
 const SEATS = { front: [0.33, -0.1], rear: [0.33, -0.95], rearRight: [-0.33, -0.95] };
-for (const moment of ['a', 'b']) {
+/** Moments of a fare's round of gestures and the seconds that go by before each. The captain also smokes, a little later (WATCH in passengers.ts). */
+const MOMENTS = [['a', 0], ['b', 10], ...(FARE === 'captain' ? [['c', 3]] : [])].filter(([m]) => !process.env.MOMENTS || process.env.MOMENTS.includes(m));
+for (const [moment, sec] of MOMENTS) {
+  await step(sec * 60);
   await settleGesture();
   for (const [name, view] of Object.entries(inCar(...SEATS[seat]))) await shoot(`${name}-${moment}`, view);
-  await step(600);
 }
 if (WAITS) {
   await put({ x: 74, z: 3, yaw: Math.PI / 2 }, null);
