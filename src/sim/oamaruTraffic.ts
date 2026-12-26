@@ -85,7 +85,7 @@ import { createPiperFigure, type PiperAir, type PiperFigure, type PiperState } f
 import { createAnimalFigures, type AnimalFigure, type AnimalReport } from './animalFigures';
 import { showWith } from './assetModels';
 import { createHorseStable, HORSE_MODEL, type HarnessedHorse, type HorseReport } from './harnessedHorse';
-import { createSharedSkeleton } from './sharedSkeleton';
+import { createSharedSkeleton, type SharedSkeleton } from './sharedSkeleton';
 import { BALL_RADIUS_M, createBallGame, createDogWalk, keepApart, type TwoOnFoot, TEMPERS, throwerByCar, throwerOnFoot, type BallGame, type Order, type Player } from './dogPlay';
 import { DOG_MOVES_ABOVE_MPS, DOG_SPOTS, RACE_DOG, ridingLook, strollPace, strollStop, type DogSpot } from './streetDogs';
 import type { DogCall } from './dogCalls';
@@ -674,6 +674,8 @@ export interface OamaruTrafficHandle {
   getFootprintEntries: () => readonly FootprintAuditEntry[];
   /** Once per camera before it renders: poses the sheep it sees and fits their shapes to the distance (sheepFigure.ts). */
   presentSheep: DrawFollower;
+  /** Everybody on the one skeleton: horses, dogs, cats, birds, people in the street (render/figuresAtRest.ts). */
+  figures: SharedSkeleton;
   /** QA: the dogs drawn from models (animalFigures.ts). */
   getDogReport: () => AnimalReport[];
   /** QA: the street cats, then the Race's. */
@@ -6945,6 +6947,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     },
     getFootprintEntries: (): readonly FootprintAuditEntry[] => trafficFootprintEntries,
     presentSheep: sheepFigures.present,
+    figures: bones,
     getSheepReport: () =>
       sheepFigures.report().map((drawn, i) => {
         const sh = sheepList[i];

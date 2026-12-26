@@ -338,7 +338,7 @@ export function createHorseStable(
   let pattern: Pattern | null = null;
   let closed = false;
   const shared = options.shared ?? createSharedSkeleton();
-  const { skeleton, enlist } = shared;
+  const { skeleton, enlist, wear } = shared;
   (options.load ?? (() => loadModel(HORSE_MODEL)))().then(
     (model) => {
       if (closed) return;
@@ -391,12 +391,12 @@ export function createHorseStable(
         [...mesh.skeleton.bones, ...extra],
         [...mesh.skeleton.boneInverses.map((m) => m.clone()), ...extra.map(() => new THREE.Matrix4())]
       );
-      mesh.bind(skeleton, mesh.bindMatrix);
+      wear(mesh, first, mesh.bindMatrix);
       const gear = [ridden ? p.tack() : p.harness.shapes].map((shapes) => {
         const own = onBones(shapes, first);
         const m = new THREE.SkinnedMesh(own[0], p.harness.material);
         m.name = ridden ? 'riding-tack' : 'cart-harness';
-        m.bind(skeleton, new THREE.Matrix4());
+        wear(m, first, new THREE.Matrix4());
         scene.add(m);
         return { mesh: m, shapes: own };
       });

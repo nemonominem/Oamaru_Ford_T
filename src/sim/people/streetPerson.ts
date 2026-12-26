@@ -222,7 +222,7 @@ export function createStreetPeople(
     throwSimpleShadow(mesh);
     group.add(mesh);
     group.updateMatrixWorld(true);
-    mesh.bind(shared.skeleton, mesh.matrixWorld);
+    shared.wear(mesh, ownBones, mesh.matrixWorld);
     // Room for raised arms and a stagger; the default sphere only fits the pose it was measured in. A seated man's origin is his seat.
     mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, sits ? 0.2 : 0.95, 0), 1.45);
     const generated = sits ? null : generatedFor(dress);
@@ -235,7 +235,7 @@ export function createStreetPeople(
         body.name = generated;
         throwSimpleShadow(body);
         group.add(body);
-        body.bind(shared.skeleton, mesh.bindMatrix);
+        shared.wear(body, ownBones, mesh.bindMatrix);
         body.boundingSphere = mesh.boundingSphere!.clone();
         skins.push({ mesh: body, shapes: own });
         mesh.removeFromParent();

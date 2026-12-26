@@ -194,7 +194,7 @@ export function createAnimalFigures(options: {
     if (head >= 0) animal.jaw = { bone: bones[head], at: mouth.clone().applyMatrix4(boneInverses[head]) };
     const first = shared.enlist(skin.skeleton.bones, skin.skeleton.boneInverses.map((m) => m.clone()));
     const shapes = onBones(plain, first);
-    skin.bind(shared.skeleton, skin.bindMatrix);
+    shared.wear(skin, first, skin.bindMatrix);
     skin.geometry = shapes[0];
     skin.material = coatFor(animal.look, skin.material as THREE.MeshStandardMaterial);
     throwSimpleShadow(skin);
