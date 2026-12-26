@@ -64,6 +64,8 @@ const HEAD_TURN = 0.8;
 export interface DogRides {
   rideDog: (id: string, seat: THREE.Object3D | null) => boolean;
   dogPlace: (id: string) => { x: number; z: number } | null;
+  /** Where a pair on foot stands and throws the ball (dogPlay.ts), null while nobody does. */
+  throwFrom: (at: { x: number; z: number } | null) => void;
 }
 
 export interface Waiting {
@@ -327,13 +329,18 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
   const walkedOn = new Set<CompanyId>();
   const walkOn = (dt: number) => {
     walkedOn.clear();
+    let standing: { x: number; z: number } | null = null;
     PAIRS.forEach(({ ids }, i) => {
       const two = people.filter((p) => ids.includes(p.row.id));
       if (two.some((p) => p.setDownAt || where(p.row.id) !== 'street')) return;
-      if (two.some((p) => Math.hypot(spotOf(p).x - carAt.x, spotOf(p).z - carAt.z) < STOP_FOR_CAR_M)) return;
+      if (two.some((p) => Math.hypot(spotOf(p).x - carAt.x, spotOf(p).z - carAt.z) < STOP_FOR_CAR_M)) {
+        standing = spotOf(two[0]);
+        return;
+      }
       walked[i] += dt;
       ids.forEach((id) => walkedOn.add(id));
     });
+    dogs.throwFrom(standing);
   };
 
   /** From the back seat to the front one, on foot beside the car. */

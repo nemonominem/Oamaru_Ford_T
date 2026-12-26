@@ -76,12 +76,13 @@ const dogSurfacing = (name: string) => [
   `${name} paddles past, nose up, as if this had been the plan.`,
   `${name} shakes the harbour out over your boots.`,
 ];
-const wanbrowRoad = (x: number): StreetPlace => ({
-  x, z: 188.2, yaw: Math.PI / 2, label: 'Cape Wanbrow road', approach: { x: x - 9, z: 192, yaw: Math.PI / 2 },
+/** On the green south of the road (GREEN in dogPlay.ts); a car stops for them at its kerb. */
+const wanbrowRoad = (x: number, z = 206): StreetPlace => ({
+  x, z, yaw: Math.PI, label: 'Cape Wanbrow road', approach: { x: x + 5, z: Math.min(z - 5.6, 202.5), yaw: -Math.PI / 2 },
 });
 const WALKING_THE_DOGS: StreetPlace = { ...wanbrowRoad(-49), label: 'Walking the dogs, Cape Wanbrow road' };
-const dog = (id: 'bibi' | 'teddy' | 'lili' | 'satchi' | 'chloe', name: string, about: string, x: number): CompanyRow => ({
-  id, name, about, kind: 'dog', mapInitial: name[0], voiceRole: 'Dog', street: wanbrowRoad(x),
+const dog = (id: 'bibi' | 'teddy' | 'lili' | 'satchi' | 'chloe', name: string, about: string, x: number, z?: number): CompanyRow => ({
+  id, name, about, kind: 'dog', mapInitial: name[0], voiceRole: 'Dog', street: wanbrowRoad(x, z),
   greeting: ['Wuff!', 'Arf! Arf!', 'Wuff-wuff!'], farewell: ['Wuff.', 'Arf!', 'Hff.'],
   remarks: DOG_REMARKS, surfacing: dogSurfacing(name),
 });
@@ -139,11 +140,11 @@ export const COMPANY: readonly CompanyRow[] = [
       "Amanda reaches the ladder first and holds out a hand. 'Mind the step. The other one, I mean.'",
     ],
   },
-  dog('bibi', 'Bibi', 'Slim white poodle cross', -58),
-  dog('teddy', 'Teddy', 'White poodle cross', -39.5),
-  dog('lili', 'Lili', 'Small, long coat, curled tail', -53.5),
-  dog('satchi', 'Satchi', 'Small, tan, ears up', -48),
-  dog('chloe', 'Chloe', 'Small, tan head, grey back', -41.8),
+  dog('bibi', 'Bibi', 'Slim white poodle cross', -57),
+  dog('teddy', 'Teddy', 'White poodle cross', -38.8),
+  dog('lili', 'Lili', 'Small, long coat, curled tail', -45),
+  dog('satchi', 'Satchi', 'Small, tan, ears up', -49, 210),
+  dog('chloe', 'Chloe', 'Small, tan head, grey back', -50, 205.8),
 ];
 
 export function companyRow(id: CompanyId): CompanyRow {
@@ -155,7 +156,7 @@ export function companyRow(id: CompanyId): CompanyRow {
  * walks on the inside of the road and who on the outside.
  */
 export const PAIRS: readonly { ids: readonly [CompanyId, CompanyId]; abreastM: number; walk: Walk }[] = [
-  { ids: ['amanda', 'gilles'], abreastM: 0.72, walk: { fromX: -58, toX: -39, z: 188.9, speedMps: 0.8, restSec: 7 } },
+  { ids: ['amanda', 'gilles'], abreastM: 0.72, walk: { fromX: -58, toX: -39, z: 203.9, speedMps: 0.8, restSec: 7 } },
 ];
 const pairOf = (id: CharacterId) => PAIRS.find((p) => (p.ids as readonly string[]).includes(id));
 export function partnerOf(id: CharacterId): CompanyId | null {

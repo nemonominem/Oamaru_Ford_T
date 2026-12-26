@@ -59,7 +59,7 @@ car.setOccupantMode(who === 'player' ? 'player-driver' : 'arthur-driver', q.get(
 const driver = (q.get('driver') ?? 'gilles') as DriverId;
 const aboard = (q.get('aboard')?.split(',') ?? []) as CompanyId[];
 car.setPlayer(driverRow(driver).figure);
-const company = buildCompany({ chassis: car.chassisGroup, riders: car.riders, dogs: { rideDog: () => false, dogPlace: () => null }, driver });
+const company = buildCompany({ chassis: car.chassisGroup, riders: car.riders, dogs: { rideDog: () => false, dogPlace: () => null, throwFrom: () => undefined }, driver });
 company.restore(aboard);
 // A figure alone on the front seat, whoever it is in the game. tall= is its organic.height.
 const riderId = q.get('rider') as ModelId | null;

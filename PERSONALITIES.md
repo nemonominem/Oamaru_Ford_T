@@ -17,6 +17,10 @@ One row each in `COMPANY`. Whoever drives is the player and silent. Gilles and A
 
 ### Bibi, Teddy, Lili, Satchi and Chloe (`streetDogs.ts`)
 - They bark, with a bark's subtitle, one remark in three when people ride along too. No words, no thoughts.
+- **Teddy, Bibi, Lili**: live for the ball. Teddy and Bibi race for it, little Lili runs just as hard and gets there last, or first when it falls near her.
+- **Satchi**: does her own thing, further out on the green, and is hardly ever still.
+- **Chloe**: very old, half deaf, oblivious at times. No horn, no hurry, long rests; follows the ball when the game has moved on.
+- What each does is its `temper` (`TEMPERS`, `dogPlay.ts`).
 
 ### Amanda (`passenger-amanda-1914`)
 - **Role**: Always with Gilles: beside him when either drives, both behind or both walking the dogs when somebody else does. When she drives, Teddy may have the front and Gilles sits behind.

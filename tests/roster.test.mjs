@@ -148,7 +148,7 @@ test('U-079 on foot the two walk abreast with the dogs, turn at the ends and nev
     }
     for (const id of DOGS) {
       const dog = companyRow(id).street;
-      assert.ok(dog.x > walk.fromX - 1 && dog.x < walk.toX + 1 && Math.abs(dog.z - walk.z) < 3, `${companyRow(id).name} is not on the walk`);
+      assert.ok(dog.x > walk.fromX - 1 && dog.x < walk.toX + 1 && Math.abs(dog.z - walk.z) < 7, `${companyRow(id).name} is not on the walk`);
     }
   }
 });

@@ -1,4 +1,5 @@
 import type { ModelId } from './assetModels';
+import { TEMPERS, type Temper } from './dogPlay';
 
 /**
  * The dogs of the town: where each lives, what it looks like and what it does. Plain numbers, read by the traffic (behaviour,
@@ -17,22 +18,26 @@ export interface DogSpot {
   canChase: boolean;
   /** Collision circle, m. */
   radius: number;
+  /** What it does about a ball, a horn and a car (dogPlay.ts). Without one: a farm dog, who barks at everything. */
+  temper?: Temper;
+  /** Its run after a ball, m/s. */
+  runMps?: number;
   /** Ambles about inside this patch, standing a while at each place. Without one the dog stays at its spot. */
   stroll?: { minX: number; maxX: number; minZ: number; maxZ: number; speedMps: number };
 }
 
 const collie = (id: string, x: number, z: number, yaw: number, canChase: boolean): DogSpot => ({ id, x, z, yaw, look: 'collie', canChase, radius: 0.42 });
 
-/**
- * The strip of grass along the Cape Wanbrow road, between the plants at its north side (hillGardens.ts, to about z 187.9) and the road
- * (z 188.8), clear of the lamps at x -65 and -30.
- */
-const VERGE = { minZ: 188.0, maxZ: 188.4 };
-
-/** One of these five, on its own stretch of the verge. Pace: two strides a second at most, by the stride in its model. */
-const ambler = (id: 'bibi' | 'teddy' | 'lili' | 'satchi' | 'chloe', x: number, [minX, maxX]: [number, number], radius: number, speedMps: number): DogSpot => ({
-  id, x, z: 188.2, yaw: Math.PI / 2, look: `dog-${id}`, canChase: false, radius, stroll: { minX, maxX, ...VERGE, speedMps },
-});
+/** One of the five on the green (GREEN in dogPlay.ts), each in a stretch of its own while nobody throws a ball. */
+const ambler = (
+  id: 'bibi' | 'teddy' | 'lili' | 'satchi' | 'chloe',
+  temper: Temper,
+  [x, z]: [number, number],
+  [minX, maxX, minZ, maxZ]: [number, number, number, number],
+  radius: number,
+  speedMps: number,
+  runMps: number
+): DogSpot => ({ id, x, z, yaw: Math.PI, look: `dog-${id}`, canChase: false, radius, temper, runMps, stroll: { minX, maxX, minZ, maxZ, speedMps } });
 
 export const DOG_SPOTS: readonly DogSpot[] = [
   collie('criterion', -46, 9.5, Math.PI, true), // Criterion Hotel start/finish
@@ -41,11 +46,12 @@ export const DOG_SPOTS: readonly DogSpot[] = [
   collie('courthouse', -143.5, 56, Math.PI / 2, true),
   collie('quay', 86.5, 46, -Math.PI / 2, false), // Quay Esplanade barker
   collie('wanbrow-ridge', 10, 108.5, 0, true),
-  ambler('bibi', -58, [-64, -56.6], 0.36, 0.76),
-  ambler('lili', -53.5, [-55.8, -51.2], 0.24, 0.36),
-  ambler('satchi', -48, [-50.6, -46], 0.24, 0.45),
-  ambler('chloe', -41.8, [-45.4, -40.6], 0.24, 0.4),
-  ambler('teddy', -39.5, [-39.9, -32], 0.36, 0.73),
+  // Paces: about two walking strides a second at most, and a run its gallop can follow (quadrupedGallop.ts), by the strides in the model.
+  ambler('bibi', 'ball', [-57, 206], [-62, -53, 205.5, 208.6], 0.36, 0.76, 5.2),
+  ambler('chloe', 'old', [-50, 205.8], [-51.8, -47.6, 205.5, 207], 0.24, 0.33, 0.33),
+  ambler('lili', 'ball', [-45, 206], [-46.6, -41, 205.5, 208.6], 0.24, 0.36, 2.8),
+  ambler('teddy', 'ball', [-38.8, 206], [-40, -31, 205.5, 208.6], 0.36, 0.73, 4.9),
+  ambler('satchi', 'own', [-49, 210], [-60, -36, 209.6, 217], 0.24, 0.45, 2.9),
 ];
 
 /** The `n`th place a dog ambles to and how long it stands there. The same on every run, never twice the same place running. */
@@ -55,7 +61,7 @@ export function strollStop(spot: DogSpot, n: number): { x: number; z: number; re
   const part = (k: number) => (n * k + spot.x * 0.137) % 1;
   const u = Math.abs(part(0.6180339887));
   const v = Math.abs(part(0.7548776662));
-  return { x: s.minX + (s.maxX - s.minX) * u, z: s.minZ + (s.maxZ - s.minZ) * v, restSec: 2 + 7 * Math.abs(part(0.5698402910)) };
+  return { x: s.minX + (s.maxX - s.minX) * u, z: s.minZ + (s.maxZ - s.minZ) * v, restSec: (2 + 7 * Math.abs(part(0.5698402910))) * (spot.temper ? TEMPERS[spot.temper].restTimes : 1) };
 }
 
 /** The traffic moves and turns a dog only above this speed, m/s: under the turning pace of the smallest. */

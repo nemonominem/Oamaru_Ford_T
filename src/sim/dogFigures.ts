@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { loadModel, type LoadedModel, type ModelId } from './assetModels';
 import type { ArticulatedAnimalRig } from './characterModels';
+import { walkClipAdvance } from './gait';
+import { GALLOP, makeGallop } from './quadrupedGallop';
 import { skinShapes, type TieredSkin } from './render/drawBudget';
 import { throwSimpleShadow } from './render/shadowShape';
 import { onBones, type SharedSkeleton } from './sharedSkeleton';
@@ -12,7 +14,7 @@ import { attachSkinnedFigure, type SkinnedFigure } from './skinnedFigure';
  *
  * Two clocks, as for the cart horses: move() runs on the simulation tick and only notes how far the dog went; drawFrame() runs once
  * before a picture is drawn and poses the dogs near the camera. The walk goes by distance, so a planted paw stays where it landed.
- * A code-built collie stands in until the model has loaded, and stays if it cannot load.
+ * Above RUN.fromStrides it gallops (quadrupedGallop.ts), by distance too. A code-built collie stands in until the model has loaded, and stays if it cannot load.
  */
 export interface DogFigure {
   group: THREE.Group;
@@ -21,9 +23,11 @@ export interface DogFigure {
   move: (dt: number, distanceM: number) => void;
   /** On a seat of the car it sits on its haunches, whatever move() says; false puts it back on its feet. */
   sit: (on: boolean) => void;
+  /** Where it holds a ball: just under the nose tip, in the world, as last drawn. False until the model is there. */
+  mouth: (out: THREE.Vector3) => boolean;
 }
 
-type DogClip = 'idle' | 'walk' | 'sitUp';
+type DogClip = 'idle' | 'walk' | 'gallop' | 'sitUp';
 
 export interface DogReport {
   id: ModelId;
@@ -43,6 +47,12 @@ export interface DogFigures {
 const POSE_UP_TO_M = 90;
 /** Standing this long, a dog lets go of its stride and stands square. */
 const STANDS_AFTER_SEC = 0.15;
+/** It breaks into a gallop above so many walking strides a second, and falls back to a walk below. */
+const RUN = { fromStrides: 2.6, toStrides: 2.1 };
+/** Back at the withers of the sheep the gallop was made for, m (quadrupedGallop.ts). */
+const SHEEP_WITHERS_M = 0.66;
+/** The ball sits this far under and behind the nose tip, as shares of the nose's height. */
+const MOUTH = { under: 0.07, behind: 0.04 };
 /** A dog in any pose, about its own origin. */
 const REACH = new THREE.Sphere(new THREE.Vector3(0, 0.38, 0.02), 0.72);
 
@@ -53,6 +63,8 @@ interface Kept extends DogFigure {
   skin: TieredSkin | null;
   clip: DogClip;
   seated: boolean;
+  gallop: { action: THREE.AnimationAction; strideM: number; at: number } | null;
+  jaw: { bone: THREE.Object3D; at: THREE.Vector3 } | null;
   movedM: number;
   owedSec: number;
   stillSec: number;
@@ -72,7 +84,10 @@ export function createDogFigures(options: {
   let closed = false;
 
   const dress = (dog: Kept, model: LoadedModel) => {
-    const figure = attachSkinnedFigure({ group: dog.group, headPivot: dog.rig.headPivot, tailPivot: dog.rig.tailPivot }, model, 'idle', {
+    model.scene.updateMatrixWorld(true);
+    const withers = model.scene.getObjectByName('chest');
+    const run = makeGallop(model.scene, (withers ? new THREE.Vector3().setFromMatrixPosition(withers.matrixWorld).y : SHEEP_WITHERS_M) / SHEEP_WITHERS_M);
+    const figure = attachSkinnedFigure({ group: dog.group, headPivot: dog.rig.headPivot, tailPivot: dog.rig.tailPivot }, { ...model, animations: [...model.animations, run.clip] }, 'idle', {
       offset: new THREE.Vector3(),
       scale: 1,
       layer: ['head', 'tail'],
@@ -84,6 +99,16 @@ export function createDogFigures(options: {
     });
     if (!mesh) throw new Error(`${dog.look} has no skinned mesh`);
     const skin = mesh as THREE.SkinnedMesh;
+    // The nose tip is the foremost corner of the model; it rides on the head.
+    const { bones, boneInverses } = skin.skeleton;
+    const head = bones.findIndex((b) => b.name === 'head');
+    const corners = skin.geometry.getAttribute('position');
+    const nose = new THREE.Vector3(0, 0, -Infinity);
+    const corner = new THREE.Vector3();
+    for (let i = 0; i < corners.count; i++) if (corner.fromBufferAttribute(corners, i).applyMatrix4(skin.bindMatrix).z > nose.z) nose.copy(corner);
+    nose.y *= 1 - MOUTH.under;
+    nose.z -= MOUTH.behind * nose.y;
+    if (head >= 0) dog.jaw = { bone: bones[head], at: nose.applyMatrix4(boneInverses[head]) };
     const first = shared.enlist(skin.skeleton.bones, skin.skeleton.boneInverses.map((m) => m.clone()));
     const plain = skinShapes(skin.geometry);
     const shapes = onBones(plain, first);
@@ -97,6 +122,8 @@ export function createDogFigures(options: {
     owned.push(...plain.slice(1), ...shapes);
     skins.push((dog.skin = { mesh: skin, shapes, riding: dog.seated }));
     dog.figure = figure;
+    const action = figure.mixer.clipAction(run.clip);
+    dog.gallop = { action, strideM: run.strideM, at: 0 };
   };
 
   const eye = new THREE.Vector3();
@@ -107,7 +134,7 @@ export function createDogFigures(options: {
       const group = new THREE.Group();
       group.add(rig.group);
       const dog: Kept = {
-        look, rig, group, figure: null, skin: null, clip: 'idle', seated: false, movedM: 0, owedSec: 0, stillSec: 0,
+        look, rig, group, figure: null, skin: null, gallop: null, jaw: null, clip: 'idle', seated: false, movedM: 0, owedSec: 0, stillSec: 0,
         move: (dt, distanceM) => {
           dog.owedSec += dt;
           dog.movedM += distanceM;
@@ -118,6 +145,12 @@ export function createDogFigures(options: {
           if (dog.skin) dog.skin.riding = on;
           dog.movedM = 0;
           dog.stillSec = STANDS_AFTER_SEC + 1;
+        },
+        mouth: (out) => {
+          if (!dog.jaw) return false;
+          dog.jaw.bone.updateWorldMatrix(true, false);
+          out.copy(dog.jaw.at).applyMatrix4(dog.jaw.bone.matrixWorld);
+          return true;
         },
       };
       dogs.push(dog);
@@ -140,8 +173,17 @@ export function createDogFigures(options: {
           figure.play('sitUp', 0.01);
           dog.clip = 'sitUp';
         } else if (dog.movedM > 0) {
-          figure.walk(dog.movedM);
-          dog.clip = 'walk';
+          const paces = dog.owedSec > 0 && figure.gait ? dog.movedM / dog.owedSec / figure.gait.walk.strideM : 0;
+          if (dog.gallop && paces > (dog.clip === 'gallop' ? RUN.toStrides : RUN.fromStrides)) {
+            figure.play('gallop', 0.18);
+            dog.gallop.action.timeScale = 0;
+            const strides = Math.min(walkClipAdvance(dog.movedM, dog.gallop.strideM, 1), GALLOP.maxHz * dog.owedSec);
+            dog.gallop.action.time = dog.gallop.at = (dog.gallop.at + strides) % 1;
+            dog.clip = 'gallop';
+          } else {
+            figure.walk(dog.movedM);
+            dog.clip = 'walk';
+          }
         } else if (dog.stillSec > STANDS_AFTER_SEC) {
           figure.play('idle', dog.clip === 'sitUp' ? 0.01 : 0.25);
           dog.clip = 'idle';
