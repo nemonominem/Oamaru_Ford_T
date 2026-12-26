@@ -81,6 +81,7 @@ import { reachOf, type VehicleId } from './vehicles/vehicleSpecs';
 import { noShove, SHAKEN_ACCEL_MPS2, takeLostSpeed, type Shove } from './contacts/contactWorld';
 import { LOOSE_HORSE_BOX, LOOSE_HORSE_SPOTS } from './looseHorses';
 import type { DrawFollower, TieredSkin } from './render/drawBudget';
+import { createSoftShade, onShade } from './render/softShade';
 import { createSheepFigures, type SheepFigure, type SheepFigures } from './sheepFigure';
 import { RACE_EWE_LOOK, SHEEP_SPOTS } from './sheepFlock';
 import { createPiperFigure, type PiperAir, type PiperFigure, type PiperState } from './piperFigure';
@@ -600,6 +601,8 @@ export interface TrafficSerializedState {
 export type SheepReportEntry = { x: number; z: number; yaw: number; speedMps: number; panicSec: number } & ReturnType<SheepFigures['report']>[number];
 
 export interface OamaruTrafficHandle {
+  /** The dark spots on the ground, the car's too (render/softShade.ts). */
+  softShade: THREE.Texture;
   group: THREE.Group;
   /** Skinned figures with a shape for each distance; more join as their models load (render/drawBudget.ts). */
   tieredSkins: readonly TieredSkin[];
@@ -715,27 +718,16 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   const tieredSkins: TieredSkin[] = [];
   const cartHorses = track(createHorseStable(charPool, { groundY: getRenderedGroundHeight, shared: bones, skins: tieredSkins }));
 
-  const footCanvas = document.createElement('canvas');
-  footCanvas.width = 64;
-  footCanvas.height = 64;
-  const footCtx = footCanvas.getContext('2d')!;
-  const footGrad = footCtx.createRadialGradient(32, 32, 4, 32, 32, 30);
-  // Black, and nothing else: it is laid on after the tone mapping, so any colour in it would light up a road at night.
-  footGrad.addColorStop(0, 'rgba(0, 0, 0, 0.48)');
-  footGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  footCtx.fillStyle = footGrad;
-  footCtx.fillRect(0, 0, 64, 64);
-  const footTex = track(new THREE.CanvasTexture(footCanvas));
-  footTex.colorSpace = THREE.SRGBColorSpace;
+  const softShade = track(createSoftShade());
   const footMat = track(
     new THREE.MeshBasicMaterial({
-      map: footTex,
+      map: softShade,
       transparent: true,
       depthWrite: false,
       toneMapped: false,
     })
   );
-  const footGeo = track(new THREE.CircleGeometry(0.42, 14));
+  const footGeo = track(onShade(new THREE.CircleGeometry(0.42, 14), 'foot'));
   footGeo.rotateX(-Math.PI / 2);
   const addFootDisc = (parent: THREE.Object3D) => {
     const disc = new THREE.Mesh(footGeo, footMat);
@@ -3630,6 +3622,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   };
 
   return {
+    softShade,
     group,
     tieredSkins,
     drawFrame: (camera, air) => {

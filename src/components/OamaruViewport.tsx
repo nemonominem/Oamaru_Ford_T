@@ -102,6 +102,7 @@ import {
 } from '../sim/terrain';
 import { installHeightFog } from '../sim/heightFog';
 import '../sim/render/unlitLamps';
+import { onShade } from '../sim/render/softShade';
 import { sampleLighting, solarPosition, sunWorldDirection } from '../sim/render/lightingTable';
 import { createOutdoorSky } from '../sim/outdoorSky';
 import { createProceduralTextures } from '../sim/textures';
@@ -839,33 +840,22 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     distanceTiers.follow(modelT.riders.follow);
 
     // Contact shadow beneath car
-    const shadowCanvas = document.createElement('canvas');
-    shadowCanvas.width = 128;
-    shadowCanvas.height = 128;
-    const sCtx = shadowCanvas.getContext('2d')!;
-    const grad = sCtx.createRadialGradient(64, 64, 8, 64, 64, 62);
-    grad.addColorStop(0, 'rgba(15, 13, 10, 0.62)');
-    grad.addColorStop(0.65, 'rgba(15, 13, 10, 0.24)');
-    grad.addColorStop(1, 'rgba(15, 13, 10, 0)');
-    sCtx.fillStyle = grad;
-    sCtx.fillRect(0, 0, 128, 128);
-    const contactShadowTex = new THREE.CanvasTexture(shadowCanvas);
     const contactShadowMat = new THREE.MeshBasicMaterial({
-      map: contactShadowTex,
+      map: traffic.softShade,
       transparent: true,
       depthWrite: false,
       polygonOffset: true,
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -2,
     });
-    const contactShadowPlane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), contactShadowMat);
+    const contactShadowPlane = new THREE.Mesh(onShade(new THREE.PlaneGeometry(1, 1), 'car'), contactShadowMat);
     contactShadowPlane.rotation.x = -Math.PI / 2;
     // The car's origin rides 3.6 cm above the road (physics.ts, surfaceLift); the shade lies just over the road itself.
     contactShadowPlane.position.y = -0.02;
     modelT.root.add(contactShadowPlane);
     // Where each tyre meets the road no light comes in from any side. Without this dark spot the car seems to float (U-077).
     // The same soft spot three times over itself, each smaller: darkest right under the tread.
-    const tyreShadeGeo = mergeGeometries([[0.4, 0.84], [0.28, 0.6], [0.2, 0.42]].map(([w, l], i) => new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2).translate(0, i * 0.002, 0)));
+    const tyreShadeGeo = onShade(mergeGeometries([[0.4, 0.84], [0.28, 0.6], [0.2, 0.42]].map(([w, l], i) => new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2).translate(0, i * 0.002, 0))), 'car');
     const tyreShades = modelT.wheelHubs.map((hub) => {
       const shade = new THREE.Mesh(tyreShadeGeo, contactShadowMat);
       hub.add(shade);
@@ -6674,7 +6664,6 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       contactShadowPlane.geometry.dispose();
       tyreShadeGeo.dispose();
       contactShadowMat.dispose();
-      contactShadowTex.dispose();
       envTex.dispose();
       pmremGenerator.dispose();
       sky.dispose();
