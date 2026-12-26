@@ -1,6 +1,6 @@
 {
   "id": "street-gentleman-1914",
-  "builder": "organic",
+  "builder": "street_body",
   "output": "public/models/street-gentleman-1914.glb",
   "description": "Street bystander, gentleman: black bowler, navy three-piece lounge suit, stiff white collar, burgundy tie, black boots.",
   "period": {
@@ -23,17 +23,7 @@
     "path": "tools/assets/sources/street-gentleman-1914/source.glb",
     "sha256": "06a07a1b362524429c3df55c60e78297191d327f5c09bce00feb66a0257c304d"
   },
-  "organic": {
-    "kind": "human",
-    "height": 1.8,
-    "rigTriangles": 8500,
-    "targetTriangles": 2950,
-    "skirt": false,
-    "stride": 0.65,
-    "passenger": false
-  },
   "vertexColors": true,
-  "seed": 1914,
   "materials": {
     "body": {
       "color": "#ffffff",
@@ -46,8 +36,134 @@
     "groundAtOrigin": true
   },
   "budget": {
-    "maxTriangles": 3000,
-    "maxBytes": 160000,
-    "lod": "LOD0: near version, up to about 20 m; swap to street-gentleman-1914-lod1 beyond"
+    "maxTriangles": 4400,
+    "maxBytes": 70000,
+    "lod": "the near shape; lighter ones for the distance are made when it loads (DRAW_RULES.bystanders)"
+  },
+  "streetBody": {
+    "height": 1.85,
+    "skirt": false,
+    "triangles": 4400,
+    "parts": [
+      {
+        "part": "skin",
+        "colours": [
+          "#d6a18a",
+          "#b9806a",
+          "#e8bda6",
+          "#96685a"
+        ],
+        "from": 0.8,
+        "to": 0.95,
+        "on": [
+          "head",
+          "trunk"
+        ]
+      },
+      {
+        "part": "hair",
+        "colours": [
+          "#8d8880",
+          "#6f6a64"
+        ],
+        "from": 0.83,
+        "to": 0.95,
+        "on": [
+          "head"
+        ]
+      },
+      {
+        "part": "hat",
+        "colours": [
+          "#101012",
+          "#1e1e20"
+        ],
+        "from": 0.915,
+        "to": 1.01,
+        "on": [
+          "head"
+        ]
+      },
+      {
+        "part": "shirt",
+        "colours": [
+          "#f2efec",
+          "#c9c6c6"
+        ],
+        "from": 0.3,
+        "to": 0.9,
+        "on": [
+          "trunk",
+          "hands"
+        ]
+      },
+      {
+        "part": "tie",
+        "colours": [
+          "#5e1420",
+          "#3c0c14"
+        ],
+        "from": 0.65,
+        "to": 0.86,
+        "on": [
+          "trunk"
+        ]
+      },
+      {
+        "part": "main",
+        "colours": [
+          "#141a2e",
+          "#0a0e1a",
+          "#262e46"
+        ],
+        "from": 0.425,
+        "to": 0.88
+      },
+      {
+        "part": "lower",
+        "colours": [
+          "#141a2e",
+          "#0a0e1a",
+          "#262e46"
+        ],
+        "from": 0.045,
+        "to": 0.425,
+        "on": [
+          "trunk"
+        ]
+      },
+      {
+        "part": "boots",
+        "colours": [
+          "#1c1c1e"
+        ],
+        "from": -0.01,
+        "to": 0.05
+      },
+      {
+        "part": "skin",
+        "colours": [
+          "#d6a18a",
+          "#b9806a",
+          "#e8bda6"
+        ],
+        "from": 0.3,
+        "to": 0.9,
+        "on": [
+          "hands"
+        ]
+      },
+      {
+        "part": "main",
+        "colours": [
+          "#c06a58"
+        ],
+        "from": 0.7,
+        "to": 0.8,
+        "on": [
+          "trunk"
+        ]
+      }
+    ]
   }
 }

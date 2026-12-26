@@ -1,12 +1,15 @@
 import * as THREE from 'three';
 import type { ArticulatedHumanRig } from '../characterModels';
-import { DRAW_RULES, setFarShapes } from '../render/drawBudget';
+import { loadModel, type LoadedModel, type ModelId } from '../assetModels';
+import { DRAW_RULES, setFarShapes, type TieredSkin } from '../render/drawBudget';
 import { markSeen, throwSimpleShadow } from '../render/shadowShape';
+import { finishInSlices } from '../render/slices';
 import { BONE, BONE_COUNT, BONE_NAMES, BONE_PARENT } from './builds';
 import type { CartKind, CartKindId } from '../cartKinds';
 import { CARTERS, dressOf, placeOn } from './carters';
 import type { Reinsman } from './driving';
-import { buildFigure } from './figure';
+import { buildFigure, buildProp } from './figure';
+import { fitted, generatedFor, lightened, lighterOf, lighterSteps, PARTS_IN_ALPHA, type BodyModel, type GeneratedBodyId, type Lighter } from './generatedBody';
 import { riderDress, RIDERS, type Rider, type RiderControls, type RiderId, type RiderRow } from './riding';
 import { PersonMotion, POSE, type Holds, type MannerId, type MotionInput } from './motion';
 import { dressFor, type Dress, type StreetStyle } from './outfits';
@@ -16,8 +19,9 @@ import { createSharedSkeleton, onBones, type SharedSkeleton } from '../sharedSke
 /**
  * Street people (C-141): the one place that turns numbers into something three.js draws. A person is one skinned mesh on 16
  * bones, so a figure costs one draw call (it was about 25). Layers: builds.ts (body) + outfits.ts (dress) -> figure.ts (mesh);
- * motion.ts (walks, stances, reactions), driving.ts (the men on the carts) and riding.ts (motorists, cyclists) -> bones here. The
- * piper is still built by characterModels.ts.
+ * motion.ts (walks, stances, reactions), driving.ts (the men on the carts) and riding.ts (motorists, cyclists) -> bones here. Some
+ * dresses are also worn by a generated body (generatedBody.ts): it takes the place of the built one, on the same bones, once its model has
+ * loaded. The piper is still built by characterModels.ts.
  */
 export interface StreetPerson extends ArticulatedHumanRig {
   dress: Dress;
@@ -55,6 +59,8 @@ const FAR = [
   { outlineErrorM: 0.018, hiddenRadiusM: 0.035 },
   { outlineErrorM: 0.03, hiddenRadiusM: 0.055 },
 ];
+/** onBones() for shapes that do not share their corners. */
+const onEachBones = (shapes: readonly THREE.BufferGeometry[], firstBone: number) => shapes.map((g) => onBones([g], firstBone)[0]);
 /** Seconds between poses by distance from the player: a figure further off than this moves less than a pixel in between. */
 const poseEvery = (d: number) => (d < 45 ? 0 : d < 110 ? 1 / 30 : 1 / 10);
 
@@ -92,11 +98,42 @@ function toGeometry(figure: FigureMesh, shadow: FigureMesh): THREE.BufferGeometr
   return g;
 }
 
+/** A generated body as it was loaded, with its lighter versions: one per DRAW_RULES.skinTiers. */
+interface Generated {
+  model: BodyModel & { indices: Uint32Array };
+  lighter: Lighter[];
+}
+
+/** The numbers of a file made by tools/assets/streetBodies: the part of each corner is the fourth number of its colour. */
+export function readBody({ scene }: Pick<LoadedModel, 'scene'>): Generated['model'] {
+  const found: THREE.SkinnedMesh[] = [];
+  scene.traverse((o) => (o as THREE.SkinnedMesh).isSkinnedMesh && found.push(o as THREE.SkinnedMesh));
+  if (found.length !== 1) throw new Error(`a street body is one skinned mesh, not ${found.length}`);
+  const { geometry: g, skeleton } = found[0];
+  if (skeleton.bones.length !== BONE_COUNT) throw new Error(`a street body has ${BONE_COUNT} bones, not ${skeleton.bones.length}`);
+  const colour = g.getAttribute('color');
+  const n = colour.count;
+  return {
+    positions: Float32Array.from(g.getAttribute('position').array),
+    normals: Float32Array.from(g.getAttribute('normal').array),
+    colors: Float32Array.from({ length: n * 3 }, (_, i) => colour.getComponent(Math.floor(i / 3), i % 3)),
+    parts: Uint8Array.from({ length: n }, (_, i) => Math.round(colour.getW(i) * PARTS_IN_ALPHA)),
+    skinIndices: Uint16Array.from(g.getAttribute('skinIndex').array),
+    skinWeights: Float32Array.from(g.getAttribute('skinWeight').array),
+    indices: Uint32Array.from(g.index!.array),
+    rest: Float32Array.from({ length: BONE_COUNT * 3 }, (_, i) => -skeleton.boneInverses[Math.floor(i / 3)].elements[12 + (i % 3)]),
+  };
+}
+
 /** `shared`: the skeleton everybody hangs on (sharedSkeleton.ts), so that a person costs no texture. Dress and body are drawn once for each dress. */
 export function createStreetPeople(
   track: <T extends { dispose: () => void }>(item: T) => T,
-  shared: SharedSkeleton = track(createSharedSkeleton())
+  shared: SharedSkeleton = track(createSharedSkeleton()),
+  /** `skins`: told the shapes of each generated body when its model arrives (render/drawBudget.ts). */
+  { skins = [], load = loadModel }: { skins?: TieredSkin[]; load?: (id: ModelId) => Promise<LoadedModel> } = {}
 ): StreetPeople {
+  let closed = false;
+  track({ dispose: () => void (closed = true) });
   // Two-sided only to share the horse harness's compiled shader (every kind of shader counts against the budget); shadows as before.
   const cloth = track(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, side: THREE.DoubleSide, shadowSide: THREE.BackSide }));
   cloth.name = 'street-people';
@@ -112,6 +149,34 @@ export function createStreetPeople(
         ...DRAW_RULES.tiers.map((t, i) => buildFigure(d, Math.min(t.outlineErrorM, FAR[i].outlineErrorM), Math.min(t.hiddenRadiusM, FAR[i].hiddenRadiusM), sits)),
       ].map((figure) => track(toGeometry(figure, shadow)));
       shapes.set(key, all);
+    }
+    return all;
+  };
+  const models = new Map<GeneratedBodyId, Promise<Generated>>();
+  const modelOf = (id: GeneratedBodyId): Promise<Generated> => {
+    let p = models.get(id);
+    if (!p) {
+      p = load(id).then(async (loaded) => {
+        const model = readBody(loaded);
+        const steps = lighterSteps(model, model.rest[BONE.head * 3 + 1], DRAW_RULES.generatedPeople.errorM);
+        return { model, lighter: (await finishInSlices(steps)).map((index) => lighterOf(model, index)) };
+      });
+      models.set(id, p);
+    }
+    return p;
+  };
+  const worn = new Map<string, readonly THREE.BufferGeometry[]>();
+  /** The model in this dress, near first and one shape for each distance, with what the person carries. */
+  const generatedShapes = (id: GeneratedBodyId, { model, lighter }: Generated, d: Dress): readonly THREE.BufferGeometry[] => {
+    const key = JSON.stringify(d);
+    let all = worn.get(key);
+    if (!all) {
+      const near = fitted(model, id, d);
+      const carried = buildProp(d, NEAR.outlineErrorM, NEAR.hiddenRadiusM);
+      const figures = [{ ...near, indices: Uint16Array.from(model.indices) }, ...lighter.map((l) => lightened(near, l))].map((f) => joined(f, carried));
+      const shadow = figures[DRAW_RULES.generatedPeople.shadow];
+      all = figures.map((f) => track(toGeometry(f, shadow)));
+      worn.set(key, all);
     }
     return all;
   };
@@ -135,7 +200,7 @@ export function createStreetPeople(
     }
     group.updateMatrixWorld(true);
     const ownBones = shared.enlist(bones, new THREE.Skeleton(bones).boneInverses);
-    const [near, ...far] = shapesOf(dress, sits).map((g) => track(onBones([g], ownBones)[0]));
+    const [near, ...far] = onEachBones(shapesOf(dress, sits), ownBones).map(track);
     // The distance tiers take these as they are (render/drawBudget.ts).
     setFarShapes(near, far);
     const mesh = new THREE.SkinnedMesh(near, cloth);
@@ -146,6 +211,24 @@ export function createStreetPeople(
     mesh.bind(shared.skeleton, mesh.matrixWorld);
     // Room for raised arms and a stagger; the default sphere only fits the pose it was measured in. A seated man's origin is his seat.
     mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, sits ? 0.2 : 0.95, 0), 1.45);
+    const generated = sits ? null : generatedFor(dress);
+    if (generated) {
+      modelOf(generated).then(
+        (model) => {
+          if (closed) return;
+          const own = onEachBones(generatedShapes(generated, model, dress), ownBones).map(track);
+          const body = new THREE.SkinnedMesh(own[0], cloth);
+          body.name = generated;
+          throwSimpleShadow(body);
+          group.add(body);
+          body.bind(shared.skeleton, mesh.bindMatrix);
+          body.boundingSphere = mesh.boundingSphere!.clone();
+          skins.push({ mesh: body, shapes: own });
+          mesh.removeFromParent();
+        },
+        () => undefined // the built body stays
+      );
+    }
 
     const pose = motion.pose;
     const bodyRest = bones[BONE.body].position.clone();

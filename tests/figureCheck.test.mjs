@@ -12,7 +12,7 @@ const read = (file) => JSON.parse(readFileSync(ROOT + file, 'utf8'));
 const { assets } = read('tools/assets/manifest.json');
 const generated = readdirSync(`${ROOT}tools/assets/specs`)
   .map((f) => read(`tools/assets/specs/${f}`))
-  .filter((s) => s.builder === 'organic' && !s.id.endsWith('-lod1'));
+  .filter((s) => s.builder === 'organic');
 
 after(withoutCanvas());
 

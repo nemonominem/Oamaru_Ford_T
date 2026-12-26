@@ -748,37 +748,6 @@
         }
       }
     },
-    "street-worker-1914-lod1": {
-      "id": "street-worker-1914-lod1",
-      "spec": "tools/assets/specs/street-worker-1914-lod1.json",
-      "output": "public/models/street-worker-1914-lod1.glb",
-      "triangles": 850,
-      "bytes": 61004,
-      "sha256": "775950cad4f482a75467afb59c84ad15ef4b6421ccdd6ffe196bc80a4d980662",
-      "boundsMin": [
-        -0.2433,
-        -0.0,
-        -0.1759
-      ],
-      "boundsMax": [
-        0.2447,
-        1.7373,
-        0.1547
-      ],
-      "materials": [
-        "body"
-      ],
-      "nodes": {
-        "body": 850
-      },
-      "blender": "5.3.1",
-      "bones": 20,
-      "animations": [
-        "idle",
-        "sit",
-        "walk"
-      ]
-    },
     "street-worker-1914": {
       "id": "street-worker-1914",
       "spec": "tools/assets/specs/street-worker-1914.json",
@@ -880,37 +849,6 @@
         }
       }
     },
-    "street-townswoman-1914-lod1": {
-      "id": "street-townswoman-1914-lod1",
-      "spec": "tools/assets/specs/street-townswoman-1914-lod1.json",
-      "output": "public/models/street-townswoman-1914-lod1.glb",
-      "triangles": 850,
-      "bytes": 60520,
-      "sha256": "12fe4ddc8b7580882d174226da6c2e408c7e3cf7e4db9e9e5b7f2f4c4959269a",
-      "boundsMin": [
-        -0.2837,
-        0.0,
-        -0.2361
-      ],
-      "boundsMax": [
-        0.2743,
-        1.6808,
-        0.1374
-      ],
-      "materials": [
-        "body"
-      ],
-      "nodes": {
-        "body": 850
-      },
-      "blender": "5.3.1",
-      "bones": 20,
-      "animations": [
-        "idle",
-        "sit",
-        "walk"
-      ]
-    },
     "street-townswoman-1914": {
       "id": "street-townswoman-1914",
       "spec": "tools/assets/specs/street-townswoman-1914.json",
@@ -1011,37 +949,6 @@
           }
         }
       }
-    },
-    "street-gentleman-1914-lod1": {
-      "id": "street-gentleman-1914-lod1",
-      "spec": "tools/assets/specs/street-gentleman-1914-lod1.json",
-      "output": "public/models/street-gentleman-1914-lod1.glb",
-      "triangles": 850,
-      "bytes": 60976,
-      "sha256": "4a6416a2609197c9450f0733aaa3baeb6340de7923d8c0cf91db1b737a516547",
-      "boundsMin": [
-        -0.2505,
-        -0.0,
-        -0.1927
-      ],
-      "boundsMax": [
-        0.2494,
-        1.7976,
-        0.1511
-      ],
-      "materials": [
-        "body"
-      ],
-      "nodes": {
-        "body": 850
-      },
-      "blender": "5.3.1",
-      "bones": 20,
-      "animations": [
-        "idle",
-        "sit",
-        "walk"
-      ]
     },
     "street-gentleman-1914": {
       "id": "street-gentleman-1914",
