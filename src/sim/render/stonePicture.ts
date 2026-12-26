@@ -4,7 +4,7 @@
  * picture only makes one stone differ from the next. `mean` is its mean light, to be divided out there.
  */
 export const STONE_PICTURES = {
-  /** Quarried stone, broken and tipped: blunt corners, all from one rock. */
+  /** Blunt stones of one rock. Drawn small it is the beach, drawn large the edge of the land and the mole. */
   broken: {
     size: 512,
     /** Stones to one repeat: how many, their half-length as a share of the picture, and how high they lie in the heap. */
@@ -22,8 +22,8 @@ export const STONE_PICTURES = {
     /** How dark the holes are that go down to the bottom of the heap. */
     hole: 0.16,
   },
-  /** What the sea has rolled: small, round and flat, mostly grey greywacke, with darker, browner and a few white ones. */
-  shingle: {
+  /** The gravel under the railway: small, mixed, mostly grey, with darker, browner and a few white ones. */
+  gravel: {
     size: 512,
     heaps: [
       { stones: 5200, from: 0.005, to: 0.01, liesAt: [0, 0.6] },

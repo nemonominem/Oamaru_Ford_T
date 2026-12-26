@@ -9,7 +9,7 @@ import { drawStones } from '../src/sim/render/stonePicture.ts';
 import { MOLE_LINK } from '../src/sim/railway.ts';
 
 // C-190: the harbour works of 1914 against their record (H-114, H-115), and their drawing against its cost.
-const built = buildHarbourWorks(new THREE.Texture(), { broken: createStoneMaterial('broken', 1, (item) => item), shingle: createStoneMaterial('shingle', 1, (item) => item) }, (item) => item);
+const built = buildHarbourWorks(new THREE.Texture(), createStoneMaterial('broken', 1, (item) => item), (item) => item);
 built.group.updateMatrixWorld(true);
 const box = (name) => new THREE.Box3().setFromObject(built.group.getObjectByName(name));
 
@@ -101,7 +101,7 @@ test('C-192: the car stops at the top of the shore, and the mole\'s track meets 
   assert.ok(Math.abs((before.x - x0) * (z1 - z0) - (before.z - z0) * (x1 - x0)) / Math.hypot(x1 - x0, z1 - z0) < 0.05, 'in line with the mole');
 });
 
-for (const which of ['broken', 'shingle']) test(`C-192: the picture of ${which} stone is the same in every run and repeats without a seam`, () => {
+for (const which of ['broken', 'gravel']) test(`C-192: the picture of ${which} stone is the same in every run and repeats without a seam`, () => {
   const [a, b] = [drawStones(which), drawStones(which)];
   assert.deepEqual(a.data, b.data);
   const at = (x, y) => a.data[(y * a.size + x) * 4];
@@ -112,11 +112,11 @@ for (const which of ['broken', 'shingle']) test(`C-192: the picture of ${which} 
   assert.ok(a.mean > 0.2 && a.mean < 0.7, `${a.mean}`);
 });
 
-test('one mesh a work and a stretch, one more for the stone of the mole, four materials, within 16,500 triangles near by', () => {
+test('one mesh a work and a stretch, one more for the stone of the mole, three materials, within 16,500 triangles near by', () => {
   const meshes = [];
   built.group.traverse((o) => o.isMesh && meshes.push(o));
   assert.equal(meshes.length, 5 + HARBOUR_SHORE.stretches.length);
-  assert.equal(new Set(meshes.map((m) => m.material)).size, 4);
+  assert.equal(new Set(meshes.map((m) => m.material)).size, 3);
   const triangles = meshes.reduce((n, m) => n + (m.geometry.index ?? m.geometry.attributes.position).count / 3, 0);
   assert.ok(triangles < 16500, `${triangles}`);
 });

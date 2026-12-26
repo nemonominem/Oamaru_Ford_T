@@ -1229,7 +1229,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   })();
   // 7 ft by 8 in, the New Zealand sleeper for this gauge. It lies in the gravel, so only its top shows.
   const sleeperGeo = openBox(2.1, 0.04, 0.2, [2]);
-  const stone = { broken: createStoneMaterial('broken', textures.wornEarth.anisotropy, track), shingle: createStoneMaterial('shingle', textures.wornEarth.anisotropy, track) };
+  const stone = { broken: createStoneMaterial('broken', textures.wornEarth.anisotropy, track), gravel: createStoneMaterial('gravel', textures.wornEarth.anisotropy, track) };
   /** Track is drawn in stretches of about this length, so what is out of view costs nothing. */
   const TRACK_CHUNK_M = 90;
   /** Rails and sleepers along one path (harbour line, main line, the link between them). */
@@ -1304,9 +1304,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     addInstances(sleeperGeo, tieMat, `${name}-sleepers`, sleepers);
     // U-088: and there they lie in gravel, never on the grass.
     for (let from = 0; from < path.length; from += TRACK_CHUNK_M) {
-      const geo = trackBedGeometry(path, from, Math.min(path.length, from + TRACK_CHUNK_M), (x, z) => getTerrainHeightAndSurface(x, z, true, true).height, isFlushRailGround, stone.shingle.mean);
+      const geo = trackBedGeometry(path, from, Math.min(path.length, from + TRACK_CHUNK_M), (x, z) => getTerrainHeightAndSurface(x, z, true, true).height, isFlushRailGround, stone.gravel.mean);
       if (!geo) continue;
-      const bed = new THREE.Mesh(track(geo), stone.shingle.material);
+      const bed = new THREE.Mesh(track(geo), stone.gravel.material);
       bed.name = `${name}-bed`;
       bed.receiveShadow = true;
       group.add(bed);
@@ -1658,7 +1658,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   );
 
   // C-190 to C-192: breakwater, mole, Holmes Wharf, the end of the cape and the shore, from the tables in harbour1914.ts.
-  const harbourWorks = buildHarbourWorks(textures.wornEarth, stone, track);
+  const harbourWorks = buildHarbourWorks(textures.wornEarth, stone.broken, track);
   walkableMeshes.push(...harbourWorks.shore);
   group.add(harbourWorks.group);
   const bollardMat = track(new THREE.MeshStandardMaterial({ color: 0x222426, roughness: 0.6, metalness: 0.65 }));
