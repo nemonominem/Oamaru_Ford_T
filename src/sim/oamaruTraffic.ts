@@ -85,6 +85,7 @@ import { reachOf, type VehicleId } from './vehicles/vehicleSpecs';
 import { noShove, SHAKEN_ACCEL_MPS2, SHAKEN_SEC, takeLostSpeed, type Shove } from './contacts/contactWorld';
 import { LOOSE_HORSE_BOX, LOOSE_HORSE_SPOTS } from './looseHorses';
 import type { DrawFollower, TieredSkin } from './render/drawBudget';
+import { joinStillParts } from './render/joinStill';
 import type { RoadUser } from './render/surfaceTable';
 import { createSoftShade, onShade } from './render/softShade';
 import { createSheepFigures, type SheepFigure, type SheepFigures } from './sheepFigure';
@@ -2541,6 +2542,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     const sign = new THREE.Mesh(track(new THREE.BoxGeometry(0.72, 0.2, 0.03)), signMat);
     sign.position.set(0, BED_TOP + 0.48, 0.6);
     barrow.add(bed, wheel, sign);
+    joinStillParts(barrow).forEach(track);
     group.add(barrow);
     obstacles.push({ x: bx, z: bz, radius: 0.95, kind: 'prop', restitution: 0.35 });
 
@@ -2661,6 +2663,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       }
     }
     stand.add(plinth, deck, roof, finial);
+    joinStillParts(stand).forEach(track); // before the band comes on it
     group.add(stand);
     stand.updateMatrixWorld(true);
     trafficFootprintEntries.push({
@@ -2747,14 +2750,17 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     };
     const soilMat = track(new THREE.MeshStandardMaterial({ color: 0x3e2c1f, roughness: 1 }));
     const edgingMat = track(new THREE.MeshStandardMaterial({ color: 0x5a4330, roughness: 0.9 }));
+    const flowerRing = new THREE.Group();
+    flowerRing.name = 'bandstand-flowers';
+    flowerRing.position.set(sx, bedTopY, sz);
     const soil = new THREE.Mesh(makeAnnulus(BED_IN + 0.06, BED_OUT - 0.06, bedDepth), soilMat);
-    soil.position.set(sx, bedTopY - 0.03, sz);
+    soil.position.y = -0.03;
     soil.receiveShadow = true;
     const edgeOuter = new THREE.Mesh(makeAnnulus(BED_OUT - 0.06, BED_OUT, bedDepth + 0.04), edgingMat);
-    edgeOuter.position.set(sx, bedTopY + 0.01, sz);
+    edgeOuter.position.y = 0.01;
     const edgeInner = new THREE.Mesh(makeAnnulus(BED_IN, BED_IN + 0.06, bedDepth + 0.04), edgingMat);
-    edgeInner.position.set(sx, bedTopY + 0.01, sz);
-    group.add(soil, edgeOuter, edgeInner);
+    edgeInner.position.y = 0.01;
+    flowerRing.add(soil, edgeOuter, edgeInner);
 
     const clumpGeo = track(new THREE.SphereGeometry(0.13, 7, 5));
     const bloomGeo = track(new THREE.SphereGeometry(0.045, 6, 4));
@@ -2763,20 +2769,22 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     for (let f = 0; f < plants; f++) {
       const ang = (f / plants) * Math.PI * 2 + (f % 2) * 0.05;
       const r = (BED_IN + BED_OUT) * 0.5 + ((f % 3) - 1) * 0.18;
-      const fx = sx + Math.cos(ang) * r;
-      const fz = sz + Math.sin(ang) * r;
+      const fx = Math.cos(ang) * r;
+      const fz = Math.sin(ang) * r;
       const clump = new THREE.Mesh(clumpGeo, leafMat);
       clump.scale.set(1, 0.7, 1);
-      clump.position.set(fx, bedTopY - 0.03 + 0.08, fz);
-      group.add(clump);
+      clump.position.set(fx, -0.03 + 0.08, fz);
+      flowerRing.add(clump);
       const mat = bloomMats[Math.floor(f / 2) % bloomMats.length];
       for (let b = 0; b < 4; b++) {
         const ba = b * 1.7 + f;
         const bloom = new THREE.Mesh(bloomGeo, mat);
-        bloom.position.set(fx + Math.cos(ba) * 0.08, bedTopY - 0.03 + 0.15 + (b % 2) * 0.03, fz + Math.sin(ba) * 0.08);
-        group.add(bloom);
+        bloom.position.set(fx + Math.cos(ba) * 0.08, -0.03 + 0.15 + (b % 2) * 0.03, fz + Math.sin(ba) * 0.08);
+        flowerRing.add(bloom);
       }
     }
+    joinStillParts(flowerRing).forEach(track);
+    group.add(flowerRing);
   }
 
   // A short flower row on the Criterion front, and a little street rubbish. Not a tip.
@@ -2796,31 +2804,36 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       const boxTop = maxY + 0.32;
       const boxH = boxTop - minY + 0.05;
       const len = x1 - x0;
+      const flowerBox = new THREE.Group();
+      flowerBox.name = 'criterion-flowers';
+      flowerBox.position.set((x0 + x1) * 0.5, boxTop, pz);
       const planter = new THREE.Mesh(track(new THREE.BoxGeometry(len, boxH, 0.4)), timberCartMat);
-      planter.position.set((x0 + x1) * 0.5, boxTop - boxH * 0.5, pz);
+      planter.position.y = -boxH * 0.5;
       planter.castShadow = true;
       const soilTop = new THREE.Mesh(
         track(new THREE.BoxGeometry(len - 0.08, 0.02, 0.32)),
         track(new THREE.MeshStandardMaterial({ color: 0x3e2c1f, roughness: 1 }))
       );
-      soilTop.position.set((x0 + x1) * 0.5, boxTop - 0.03, pz);
-      group.add(planter, soilTop);
+      soilTop.position.y = -0.03;
+      flowerBox.add(planter, soilTop);
       const clumpGeo = track(new THREE.SphereGeometry(0.12, 7, 5));
       const bloomGeo = track(new THREE.SphereGeometry(0.042, 6, 4));
       for (let f = 0; f < 8; f++) {
-        const fx = x0 + 0.27 + f * ((len - 0.54) / 7);
+        const fx = -len * 0.5 + 0.27 + f * ((len - 0.54) / 7);
         const clump = new THREE.Mesh(clumpGeo, leafMat);
         clump.scale.set(1, 0.75, 0.9);
-        clump.position.set(fx, boxTop + 0.04, pz);
-        group.add(clump);
+        clump.position.set(fx, 0.04, 0);
+        flowerBox.add(clump);
         const mat = f % 2 === 0 ? petalCreamMat : petalMat;
         for (let b = 0; b < 4; b++) {
           const ba = b * 1.6 + f;
           const bloom = new THREE.Mesh(bloomGeo, mat);
-          bloom.position.set(fx + Math.cos(ba) * 0.07, boxTop + 0.12 + (b % 2) * 0.03, pz + Math.sin(ba) * 0.06);
-          group.add(bloom);
+          bloom.position.set(fx + Math.cos(ba) * 0.07, 0.12 + (b % 2) * 0.03, Math.sin(ba) * 0.06);
+          flowerBox.add(bloom);
         }
       }
+      joinStillParts(flowerBox).forEach(track);
+      group.add(flowerBox);
     }
     /** Radius and height, metres, from the base to the ring round the lip. */
     const BOTTLE_OUTLINE = [[0, 0], [0.038, 0], [0.038, 0.165], [0.03, 0.195], [0.0145, 0.222], [0.013, 0.268], [0.0165, 0.27], [0.0165, 0.284], [0.009, 0.286], [0, 0.27]];
