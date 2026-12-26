@@ -1,0 +1,3 @@
+2026-12-27 Gas lamps and telegraph poles after the photograph
+the street lamps are those of Thames Street about 1881: 4.35 m high instead of 5.2, with a lantern almost twice as large for its height, six glazed sides under a glazed roof, a spiked cap, a ringed post on a stepped plinth, and no bar for a ladder. Telegraph poles are pale, 8.5 m high, with four dark cross arms instead of two and a wire to every insulator. All sizes stand in one table (`streetLamp.ts`); what is drawn from far off follows from the distance (`render/repeatByDistance.ts`), so that Thames Street needs fewer triangles than before. Guesses: that the lamps of 1881 still stood in 1914, the number of insulators, the colours.
+Measured: streetLamp
