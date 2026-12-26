@@ -344,7 +344,7 @@ def reach(arm, side: str, wrist, elbow_towards, fingers, palm, hangs=None) -> di
 
 def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False, gestures: tuple = (),
               lap: dict | None = None, hat: dict | None = None, arms_out: float = 0.0, stride_m: float | None = None,
-              glass: dict | None = None, holding: dict | None = None) -> None:
+              glass: dict | None = None, holding: dict | None = None, pipe: dict | None = None) -> None:
     """The three clips every human figure shares (idle, walk, sit), in the figure skeleton's bone names.
     sy = height / 1.72. stride scales the walk's leg and arm swing (a 1914 ankle-length skirt allows short steps:
     organic specs set it). Used by this builder and by organic.py, so a generated figure moves like the others.
@@ -355,6 +355,8 @@ def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False, gest
     forearm (raised, turned in), roll (palm down, spread along the sleeve) and hand (bent at the wrist).
     hat: where sitHoldHat puts the right hand of a figure with a hat of its own (the arguments of reach()).
     glass: where sitSpyglass puts the right hand that holds a telescope to the eye (the arguments of reach()).
+    pipe: where the left hand holds a tobacco pipe, in the lap (rest) and at the lips (mouth), each the arguments of reach(). With it sitPipe
+    has the pipe at the lips and every other seated passenger clip has it in the lap.
     holding: the bent joints of a hand that has something in it, the same in idle and in every seated passenger clip.
     arms_out: degrees by which the arms hang further from the body in idle and walk, for a wide skirt.
     stride_m: ground covered in one round of the walk; given, the walk is that of human_walk.py, whose feet stay put."""
@@ -423,10 +425,15 @@ def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False, gest
 
     if hat:
         HAT_ARM_R = reach(arm, "R", **hat)
+    if pipe:
+        turns = ("twist_L", "cuff_L")  # the rolled sleeve of LAP_ARMS: reach() turns the whole forearm
+        pipe = {at: {**{name: [] for name in turns}, **reach(arm, "L", **{"hangs": pipe.get("hangs"), **pipe[at]})} for at in ("rest", "mouth")}
 
     def sit_lap(_ph):
         pose, off = sit(_ph)
         pose.update(LAP_ARMS)
+        if pipe:
+            pose.update(pipe["rest"])
         pose.update(holding or {})
         return pose, off
 
@@ -478,9 +485,17 @@ def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False, gest
         pose["chest"] = [(Y, D(7) * math.sin(2 * math.pi * ph))]
         return pose, off
 
+    def sit_pipe(ph):
+        # The pipe at the lips, the head a little down to it; a slow breath.
+        pose, off = sit_lap(ph)
+        pose.update(pipe["mouth"])
+        pose["chest"] = [(X, D(-1) * math.sin(2 * math.pi * ph))]
+        return pose, off
+
     GESTURES = {
         "sitCheer": lambda: rig.cycle(8, 18, sit_cheer),
         "sitSpyglass": lambda: rig.cycle(8, 192, sit_spyglass),
+        "sitPipe": lambda: rig.cycle(8, 90, sit_pipe),
         "wave": lambda: rig.cycle(8, 20, wave),
         "sitPoint": lambda: rig.cycle(8, 60, sit_point),
     }
