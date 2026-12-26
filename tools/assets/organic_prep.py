@@ -19,6 +19,7 @@ Options for a figure seen close up:
   --detail Z:K:S   above Z (a fraction of the height) favour triangles by K and texture size by S, for a face.
   --hands K:S:A    the same for the hands, and triangles by A for the sleeves; also measures the joints of the fingers on the
                    raw mesh (tools/assets/organic_hands.py) and writes them beside the source as hands.json.
+  --free-sleeves   part sleeves and coat where the generator joined them, down from the armpit (tools/assets/organic_sleeves.py).
   --patch X:Z0:Z1:K:S   one chart, seen from ahead, for the front of the trunk (half its width, two heights): buttons, a sporran; triangles
                    favoured by K and texture size by S.
   --band Z0:Z1:K   favour triangles by K between two heights, all round: a thin edge, such as a shirt collar in a coat collar.
@@ -46,6 +47,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import organic_hands
 import organic_retouch
+import organic_sleeves
 REPO = HERE.parent.parent
 
 FORWARD_TO_ROT = {  # rotation about Blender Z that brings the given facing axis to -Y
@@ -315,6 +317,7 @@ def main():
     ap.add_argument("--patch", default="", help="X:Z0:Z1:K:S = the front of the trunk within X of the middle and between two heights gets one chart, triangles by K, texture by S")
     ap.add_argument("--band", default="", help="Z0:Z1:K = favour the triangles between two heights by K")
     ap.add_argument("--hands", default="", help="K:S:A = favour the hands' triangles by K and texture by S, the sleeves' triangles by A")
+    ap.add_argument("--free-sleeves", action="store_true", help="part the sleeves from the coat they touch (organic_sleeves.py); needs --hands")
     a = ap.parse_args()
 
     raw = Path(a.raw)
@@ -410,6 +413,8 @@ def main():
     bpy.ops.object.modifier_apply(modifier=mod.name)
 
     obj.vertex_groups.clear()
+    if a.free_sleeves:
+        organic_sleeves.free_sleeves(obj, hands)
 
     if a.face:
         half, chin, brow = (float(t) for t in a.face.split(":"))
@@ -447,7 +452,7 @@ def main():
         "prep": {"forward": a.forward, "triangles": sum(len(p.vertices) - 2 for p in obj.data.polygons),
                  "blender": bpy.app.version_string,
                  **({"texture": a.texture} if a.texture else {}), **({"detail": a.detail} if a.detail else {}), **({"face": a.face} if a.face else {}), **({"hands": a.hands} if a.hands else {}),
-                 **({"patch": a.patch} if a.patch else {}), **({"band": a.band} if a.band else {}),
+                 **({"patch": a.patch} if a.patch else {}), **({"band": a.band} if a.band else {}), **({"freeSleeves": True} if a.free_sleeves else {}),
                  **({"retouch": "retouch.json"} if table else {})},
         "source": {"file": "source.glb", "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()},
         "note": a.note,

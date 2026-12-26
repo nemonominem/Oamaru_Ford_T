@@ -94,3 +94,45 @@ test('walking and running, a foot on the ground stays there; the wings are insid
     action.stop();
   }
 });
+
+test('running with its wings out, its back stays level and the closed wings are drawn in', async () => {
+  const { scene, animations } = await load('goose-grey');
+  const mixer = new THREE.AnimationMixer(scene);
+  let skin;
+  scene.traverse((o) => o.isSkinnedMesh && (skin = o));
+  const v = new THREE.Vector3();
+  scene.updateMatrixWorld(true);
+  // The rump: behind the legs, over the tail, and of the bird itself, not of the open wings that lie folded in it.
+  const bones = skin.skeleton.bones.map((b) => b.name);
+  const { position, skinIndex, skinWeight } = skin.geometry.attributes;
+  const rump = [];
+  for (let i = 0; i < position.count; i++) {
+    const isWing = [0, 1, 2, 3].some((k) => skinWeight.getComponent(i, k) > 0.01 && bones[skinIndex.getComponent(i, k)].startsWith('wing'));
+    skin.getVertexPosition(i, v).applyMatrix4(skin.matrixWorld);
+    if (!isWing && v.z < -0.12 && v.z > -0.3 && v.y > 0.27) rump.push(i);
+  }
+  const reach = () => {
+    let [high, wide] = [0, 0];
+    for (const i of rump) {
+      skin.getVertexPosition(i, v).applyMatrix4(skin.matrixWorld);
+      high = Math.max(high, v.y);
+      wide = Math.max(wide, Math.abs(v.x));
+    }
+    return { high, wide };
+  };
+  const still = reach();
+  const clip = animations.find((a) => a.name === 'run');
+  const action = mixer.clipAction(clip).play();
+  for (let k = 0; k < 12; k++) {
+    action.time = (k / 12) * clip.duration;
+    mixer.update(0);
+    scene.updateMatrixWorld(true);
+    assert.ok(reach().high < still.high + 0.04, `its back rises ${(reach().high - still.high).toFixed(3)} m`);
+  }
+  mixer.stopAllAction();
+  const flap = animations.find((a) => a.name === 'flap');
+  mixer.clipAction(flap).play().time = 0.45 * flap.duration;
+  mixer.update(0);
+  scene.updateMatrixWorld(true);
+  assert.ok(reach().wide < still.wide * 0.93, `closed wings ${reach().wide.toFixed(3)} m out, ${still.wide.toFixed(3)} when they are all it has`);
+});

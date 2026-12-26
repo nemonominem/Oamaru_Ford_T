@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { loadGlb } from './loadGlb.mjs';
 
-const { KIWI_WAYS, NIGHT_KIWI } = await import('../src/sim/nightKiwi.ts');
+const { KIWI_IN_LAMPS, KIWI_WAYS, NIGHT_KIWI, kiwiInLamps } = await import('../src/sim/nightKiwi.ts');
 const { createAnimalFigures } = await import('../src/sim/animalFigures.ts');
 const { createSharedSkeleton } = await import('../src/sim/sharedSkeleton.ts');
 const { readGait } = await import('../src/sim/gait.ts');
@@ -78,4 +78,11 @@ test('probing, the bill comes down to the ground and not through it; walking, a 
     assert.ok(Math.abs(early.z - late.z - 0.5 * gait.walk.duty * gait.walk.strideM) < 0.004, side);
     assert.ok(Math.abs(early.y - late.y) < 0.003, side);
   }
+});
+
+test('the driver can make it out: more light where the lamps point, none by the car, behind it or far off, and never a jump', () => {
+  assert.equal(kiwiInLamps(24, 1), KIWI_IN_LAMPS.times);
+  assert.equal(kiwiInLamps(14.5, 1), KIWI_IN_LAMPS.times);
+  for (const [m, ahead] of [[4, 1], [60, 1], [20, 0], [20, -1]]) assert.equal(kiwiInLamps(m, ahead), 1);
+  for (let m = 0; m < 60; m += 0.1) assert.ok(Math.abs(kiwiInLamps(m + 0.1, 1) - kiwiInLamps(m, 1)) < 0.2);
 });

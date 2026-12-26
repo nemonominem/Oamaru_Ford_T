@@ -217,7 +217,7 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
     loadModel(p.figure.model).then(
       (gltf) => {
         const standing = { offset: new THREE.Vector3(), scale: 1, layer: ['head' as const] };
-        p.street.figure = attachSkinnedFigure(p.street, gltf, 'idle', standing);
+        p.street.figure = attachSkinnedFigure(p.street, gltf, p.figure.waits ?? 'idle', standing);
         settleShape(p.street.figure.root, false);
         p.car.figure = attachSkinnedFigure(p.car, gltf, 'sitLap', seatPerson(p.figure, p.car.seat ?? seatIn(vehicle, 'front'), p.car.group.position));
         settleShape(p.car.figure.root, true);
@@ -334,7 +334,7 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
     if (!figure) return;
     // The walk goes by the ground covered, so the feet stay put; stood aside for the car, nobody steps on the spot.
     if (spot.walking && walkedOn.has(p.row.id)) figure.walk(PAIRS.find((pair) => pair.ids.includes(p.row.id))!.walk.speedMps * dt);
-    else figure.play('idle');
+    else figure.play(p.figure.waits ?? 'idle');
     figure.update(dt);
   };
 

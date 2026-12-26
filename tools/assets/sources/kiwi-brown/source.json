@@ -26,6 +26,7 @@
     "calm": 0.014,
     "face": "kiwi",
     "picture": 512,
+    "quality": 65,
     "levels": "as is",
     "head": 1.0,
     "muzzle": [
@@ -39,8 +40,8 @@
   },
   "source": {
     "file": "source.glb",
-    "bytes": 152304,
-    "sha256": "b11573b1ea0648bb21c5d86cc54dd36a84d78b1cc389ebc1b31ee4ce2c551c34"
+    "bytes": 133376,
+    "sha256": "f9e90da7bd22d7901470d2f36fe99092b16c1fdd4b59bb8147ef305f86c1f450"
   },
   "note": ""
 }

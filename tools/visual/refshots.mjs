@@ -29,6 +29,8 @@ const VIEWS = [
   { name: 'thames-n-1900', label: 'Thames St north 19:00', x: -105, z: -26, yaw: Math.PI, hour: 19, day: 45, weather: 'sunny', compare: true },
   { name: 'thames-rain-1500', label: 'Thames St winter rain 15:00', x: -105, z: -26, yaw: Math.PI, hour: 15, day: 190, weather: 'rainy' },
   { name: 'harbour-1700', label: 'Harbour St and sea 17:00', x: 96, z: 4.5, yaw: 1.48, hour: 17, day: 45, weather: 'sunny', compare: true },
+  // C-146: the heaviest street view found, the whole length of Harbour Street and the town behind it.
+  { name: 'harbour-w-1400', label: 'Harbour St west 14:00', x: 80, z: 0, yaw: -Math.PI / 2, hour: 14, day: 45, weather: 'sunny' },
 ];
 
 // C-139: what tiles and distance tiers may change in a picture. Measured: 50 pixels of 576,000 and 12 in a block at most.

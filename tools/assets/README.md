@@ -88,7 +88,7 @@ input like a photo: it fixes the shape and colours, never the skeleton, clips or
    triangles for the face. `--head 2` widens the stretch around eyes and nose for a dog whose head is large for its body.
    `--muzzle 0.26 0.26` draws the muzzle out and slims it, by shares of its own length and girth, when the generator made it too blunt.
    `--face cat` measures the head as a cat's (a row in `FACES`) and leaves whiskers alone. Colours go on the corners, which costs no
-   texture; stripes and spots are finer than the triangles, so a patterned coat takes `--picture 768`, one baked JPEG with the head drawn
+   texture; stripes and spots are finer than the triangles, so a patterned coat takes `--picture 768`, one baked JPEG (`--quality 65`: fur and feathers hide the rest, and all models share 8 MB) with the head drawn
    larger. `--levels "to dye"` keeps only its light and dark, pale enough for the game to multiply with a coat colour (`CAT_COATS`).
 3. Spec with `"builder": "organic"`, `source.path`, `source.sha256`, `source.credit` (when the licence needs one)
    and an `organic` block (`kind`, `height`, `targetTriangles`, `skirt`, `stride`, `passenger`, `gestures`).
@@ -141,12 +141,20 @@ input like a photo: it fixes the shape and colours, never the skeleton, clips or
   `reach()` in `builders/figure.py` works out the arm. Use it for any hand that must be at a place, rather than angles by eye.
 - `driver.tipShare` is the most a finger's last joint bends for each degree of its middle one (0.8 looks like a hand). Without it the knuckles
   lie flat on the bar and the hand looks open from outside.
+- `driver.gripShift` (metres) moves the hold from the middle of the hand towards the index finger: a thick index finger then keeps clear of
+  the spokes. `driver.sleeveEase` (metres) goes with `organic_prep.py --free-sleeves` (`organic_sleeves.py`), for a figure whose sleeves the
+  generator has joined to the coat: over that length the parted lips pass from coat to arm.
+- `seatedFit.suit`: jacket and trousers of one cloth, the jacket ending on the hips (`seatedFit.hem`). `seatedFit.room` (metres): from the
+  middle of the figure to the car's side, which presses a stout leg or a wide skirt flat. `seatedFit.swing`: how much of the shin's turn the
+  hem of a skirt takes in a stride (0.6 unless the boots come through).
 - `driver.tipFlesh` (metres by finger): how much thicker a figure's fingertips are than the usual ones. Set it by the grip test: no finger deeper in
   the rim than 5 mm, none in a spoke at full lock.
 - Plain trousers or overalls need no second lower body: `"seated": "trousers"` (`builders/organic_trousers.py`) only shares the cloth out between
   the bones, with a longer bend behind the hip and the knee than in front, and cuts large faces there smaller.
 - `shadeByArea` stops the thin edges of straps and pockets from throwing light wedges on the cloth beside them.
-- `gestures` names clips made for this figure only (`GESTURES` in `builders/figure.py`): `sitCheer`, `sitPoint`, `wave`.
+- `gestures` names clips made for this figure only (`GESTURES` in `builders/figure.py`): `sitCheer`, `sitPoint`, `wave`, and two ways to wait in
+  the street: `waitFolded` (upright, hands folded) and `waitSway` (swaying from the ankles, soles flat). `waitHands` says where the hands are
+  meanwhile, by side, written as `hatHand`; `figure.waits` in `src/sim/roster.ts` names the clip the game plays instead of `idle`.
 - `driver.sitsForward` (metres) seats a shorter driver nearer the wheel. Set it by the test: at full lock the elbow must stay bent.
   `driver.sitsHigher` is the cushion under them, so that the elbow stays below the shoulder; `driver.elbowRoom` how near the door the
   elbow joint may come (the arm's own radius there with its sleeve).
@@ -186,7 +194,7 @@ body lowered; Baa-bara rides the bench in it).
 Birds that walk (`organic.kind` `bird`, `builders/organic_bird.py`, C-181): the skeleton is a row of `BIRDS`, read off the side view, and the
 skin follows by rule instead of bone heat. The legs hang on the root and the body rolls over them, which is the waddle; the toe tips of a
 bearing foot stay on their spot (the build fails past 6 mm). A model stands with closed wings, one surface with its back, so
-`fur_prep.py --wings` paints a strip of open wing into the picture and the builder adds the open wings, folded away inside the body until `run` or `flap` spreads them.
+`fur_prep.py --wings` paints a strip of open wing into the picture and the builder adds the open wings, folded away inside the body until `run` or `flap` spreads them. A bone `closed` draws the closed ones in meanwhile, or the bird would have four.
 Thin parts (webbed feet, tail feathers) are reduced with the head: `low`, `rear` and `share` in its row of `FACES`.
 Hair or feathers modelled as thousands of loose blades fall into shards when they are reduced: `--coat locks` draws one closed skin over them
 and takes the picture from the blades (`remesh`, `calm` in `COATS`). `--straight` leaves a model that already looks straight ahead as it stands.

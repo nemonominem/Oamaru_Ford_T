@@ -373,6 +373,7 @@ def main():
     ap.add_argument("--coat", required=True, choices=sorted(COATS))
     ap.add_argument("--face", default="dog", choices=sorted(FACES))
     ap.add_argument("--picture", type=int, default=0, help="bake an N x N JPEG instead of vertex colours")
+    ap.add_argument("--quality", type=int, default=65, help="of that JPEG: fur and feathers hide what 85 keeps, and it is nearly half the bytes")
     ap.add_argument("--levels", default="as is", choices=sorted(PICTURES))
     ap.add_argument("--straight", action="store_true", help="the generator mirrored it, so it stands straight already; ragged feathers would only mislead _straighten()")
     ap.add_argument("--wings", choices=sorted(WINGS), help="with --picture: paint the open wings of this bird into it")
@@ -442,7 +443,7 @@ def main():
                 _paint_wings(image, wings)
 
         bake_texture(high, obj, img, a.picture, [(on_head, Vector((0, front, top)), FACES[a.face]["texels"])],
-                     finish, reach=(0.03, 0.07), strip=wings["strip"] if wings else 0.0)
+                     finish, a.quality, reach=(0.03, 0.07), strip=wings["strip"] if wings else 0.0)
         bpy.data.objects.remove(high)
     me = obj.data
     if me.has_custom_normals:
@@ -463,7 +464,7 @@ def main():
         "id": a.id, "generator": a.generator, "licence": a.licence,
         "raw": {"file": raw.name, "bytes": raw.stat().st_size,
                 "sha256": hashlib.sha256(raw.read_bytes()).hexdigest(), "triangles": raw_tris, "texture": list(img.size)},
-        "prep": {"tool": "fur_prep.py", "coat": a.coat, **COATS[a.coat], **({"face": a.face} if a.face != "dog" else {}), **({"picture": a.picture, "levels": a.levels} if a.picture else {}), **({"wings": a.wings, **WINGS[a.wings]} if a.wings else {}), "head": a.head, "muzzle": a.muzzle, "forward": a.forward,
+        "prep": {"tool": "fur_prep.py", "coat": a.coat, **COATS[a.coat], **({"face": a.face} if a.face != "dog" else {}), **({"picture": a.picture, "quality": a.quality, "levels": a.levels} if a.picture else {}), **({"wings": a.wings, **WINGS[a.wings]} if a.wings else {}), "head": a.head, "muzzle": a.muzzle, "forward": a.forward,
                  "straightenedDegrees": round(turned, 2),
                  "triangles": len(me.polygons), "blender": bpy.app.version_string},
         "source": {"file": "source.glb", "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()},
