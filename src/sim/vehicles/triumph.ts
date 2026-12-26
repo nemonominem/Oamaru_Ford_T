@@ -1,0 +1,236 @@
+// The Triumph 3½ h.p. motor cycle of about 1909 to 1914, as it stands beside Searle's bus in the photograph (H-123).
+//
+// Everything is one table, TRIUMPH: metres, +z ahead, +x its left, the road at 0, z from the rear hub. The places are read off the side view in
+// Triumph's catalogue pictures of 1911 and 1912, scaled by the tyres (26 in across); what the photograph shows and what is a guess is said at
+// each part. The drawing is one mesh of coloured corners, so it costs one draw and no material of its own. It is made to stand on its
+// rear stand, the rear wheel just off the road.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { box, rounded, tube, V, type Vec3 } from './skins';
+
+/** Colours. The photograph is black and white: it gives pale and dark only. */
+const PAINT = {
+  frame: 0x141515,
+  /** Tank: pale, with a dark panel on each side. Grey with green panels was the maker's finish; the exact shades are guesses. */
+  tank: 0x8f9691,
+  panel: 0x33463a,
+  nickel: 0xa9a69c,
+  alloy: 0x93938d,
+  iron: 0x3a3936,
+  leather: 0x4a2f1d,
+  bag: 0x3b2a1c,
+  belt: 0x5b4632,
+  rim: 0x7f8681,
+  /** Pale rubber, as in the photograph: tyres were grey, not black. */
+  tyre: 0x8b867b,
+  brass: 0xa08443,
+} as const;
+type Paint = keyof typeof PAINT;
+
+export const TRIUMPH = {
+  /** 26 in tyres; the hubs' distance measured at 1.32 m. */
+  wheel: { radius: 0.33, tyre: 0.029, rim: 0.288, spokes: 18 },
+  wheelbase: 1.32,
+  /** The rear wheel is off the road by this much on its stand. */
+  raised: 0.03,
+  seat: { y: 0.8, z: 0.24 },
+  grip: { x: 0.31, y: 0.885, z: 0.6 },
+  tank: { from: 0.375, to: 1.0, top: 0.705, low: 0.6, taper: 0.03, half: 0.062 },
+} as const;
+
+type P = readonly [y: number, z: number];
+const at = (x: number, [y, z]: P) => V(x, y, z);
+/** Frame joints. */
+const HUB: P = [0.33, 0];
+const SEAT_LUG: P = [0.715, 0.345];
+const HEAD_TOP: P = [0.82, 0.985];
+const HEAD_LOW: P = [0.64, 1.05];
+const BRACKET: P = [0.24, 0.51];
+const FRONT: P = [0.33, TRIUMPH.wheelbase];
+/** Crankcase and cylinder. */
+const CASE: P = [0.22, 0.625];
+const MAGNETO: P = [0.235, 0.85];
+
+const _c = new THREE.Color();
+function painted(g: THREE.BufferGeometry, paint: Paint, shade = 1): THREE.BufferGeometry {
+  const out = g.index ? g : g.clone();
+  if (!out.index) out.setIndex(Array.from({ length: out.attributes.position.count }, (_, i) => i));
+  out.deleteAttribute('uv');
+  _c.setHex(PAINT[paint]).multiplyScalar(shade);
+  const n = out.attributes.position.count;
+  out.setAttribute('color', new THREE.BufferAttribute(Float32Array.from({ length: n * 3 }, (_, i) => _c.toArray()[i % 3]), 3));
+  return out;
+}
+
+/** An arc of a wheel's circle, degrees from straight ahead over the top to behind. */
+const arc = (hub: P, radius: number, fromDeg: number, toDeg: number, steps: number, x = 0) =>
+  Array.from({ length: steps + 1 }, (_, i) => {
+    const a = THREE.MathUtils.degToRad(fromDeg + ((toDeg - fromDeg) * i) / steps);
+    return V(x, hub[0] + radius * Math.sin(a), hub[1] + radius * Math.cos(a));
+  });
+
+function wheel(hub: P): THREE.BufferGeometry[] {
+  const { radius, tyre, rim, spokes } = TRIUMPH.wheel;
+  const parts = [
+    painted(tube(arc(hub, radius - tyre, 0, 360 - 360 / 32, 31), tyre, 7, true), 'tyre'),
+    painted(tube(arc(hub, rim - 0.008, 0, 360 - 360 / 32, 31), 0.013, 4, true), 'rim'),
+    painted(tube([at(-0.05, hub), at(0.05, hub)], 0.024, 8), 'nickel'),
+  ];
+  for (let i = 0; i < spokes * 2; i++) {
+    // Laced: each spoke leaves its side of the hub at a slant, the next one leans the other way.
+    const a = (i / (spokes * 2)) * Math.PI * 2;
+    const b = a + (i % 4 < 2 ? 0.5 : -0.5);
+    const side = i % 2 ? 0.042 : -0.042;
+    parts.push(painted(tube([V(side, hub[0] + 0.022 * Math.sin(b), hub[1] + 0.022 * Math.cos(b)), V(0, hub[0] + rim * Math.sin(a), hub[1] + rim * Math.cos(a))], 0.0016, 3), 'nickel'));
+  }
+  return parts;
+}
+
+/** A strip bent round the wheel, arched across, seen from both sides. */
+function guard(hub: P, fromDeg: number, toDeg: number, half: number): THREE.BufferGeometry {
+  return painted(tube(arc(hub, 0.352, fromDeg, toDeg, 12), (_t, angle) => 0.008 + (half - 0.008) * Math.abs(Math.sin(angle)), 8), 'frame');
+}
+
+/** The tank between the two top rails: flat sides, round edges, its lower edge rising to the front. */
+function tank(): THREE.BufferGeometry[] {
+  const { from, to, top, low, taper, half } = TRIUMPH.tank;
+  const shell = new THREE.Shape();
+  const lowAt = (z: number) => low + 0.012 * ((z - from) / (to - from));
+  shell.moveTo(from, top - 0.004).lineTo(to - 0.02, top + 0.035).lineTo(to, top + 0.02).lineTo(to - taper, lowAt(to)).lineTo(from + 0.045, lowAt(from)).closePath();
+  const bevel = 0.014;
+  const body = new THREE.ExtrudeGeometry(shell, { depth: 2 * (half - bevel), bevelEnabled: true, bevelThickness: bevel, bevelSize: 0.006, bevelSegments: 2 });
+  body.translate(0, 0, -(half - bevel)).rotateY(-Math.PI / 2); // shape x becomes z, depth becomes x
+  const parts = [painted(body, 'tank')];
+  // A dark panel before and behind the badge, a little proud of the side.
+  for (const s of [-1, 1]) {
+    for (const [a, b] of [[0.45, 0.635], [0.715, 0.925]] as const) {
+      const [y0, y1] = [0.638, 0.678 + (b - 0.45) * 0.03];
+      const p = box(0, 0.0025, y0, y1, a, b);
+      p.translate(s > 0 ? half - 0.0005 : -half - 0.002, 0, 0);
+      parts.push(painted(p, 'panel'));
+    }
+    const badge = new THREE.CylinderGeometry(0.026, 0.026, 0.004, 14).rotateZ(Math.PI / 2).translate(s * (half + 0.001), 0.66, 0.675);
+    parts.push(painted(badge, 'brass'));
+  }
+  for (const [z, r] of [[0.52, 0.018], [0.86, 0.018]] as const) parts.push(painted(new THREE.CylinderGeometry(r, r, 0.02, 10).translate(0.03, z * 0.07 + 0.685, z), 'brass'));
+  return parts;
+}
+
+function engine(): THREE.BufferGeometry[] {
+  const parts: THREE.BufferGeometry[] = [];
+  const add = (g: THREE.BufferGeometry, paint: Paint, shade = 1) => parts.push(painted(g, paint, shade));
+  const lying = (r: number, x0: number, x1: number, [y, z]: P, around: number) => new THREE.CylinderGeometry(r, r, x1 - x0, around).rotateZ(Math.PI / 2).translate((x0 + x1) / 2, y, z);
+  add(lying(0.088, -0.045, 0.045, CASE, 20), 'alloy');
+  add(lying(0.05, -0.075, -0.045, CASE, 14), 'alloy');
+  // Cylinder with its fins, a head with the two valve caps, and the two valve springs side by side on the right.
+  const [cy, cz] = [CASE[0] + 0.08, CASE[1] + 0.005];
+  add(new THREE.CylinderGeometry(0.045, 0.048, 0.24, 12).translate(0, cy + 0.12, cz), 'iron');
+  for (let i = 0; i < 8; i++) add(new THREE.CylinderGeometry(0.067, 0.067, 0.0045, 14).scale(1, 1, 1.08).translate(-0.004, cy + 0.115 + i * 0.0165, cz), 'iron', i % 2 ? 1.15 : 0.9);
+  for (const dz of [-0.03, 0.032]) {
+    add(new THREE.CylinderGeometry(0.019, 0.021, 0.12, 8).translate(-0.062, cy + 0.175, cz + dz), 'iron');
+    add(new THREE.CylinderGeometry(0.016, 0.016, 0.022, 6).translate(-0.062, cy + 0.245, cz + dz), 'brass');
+    add(new THREE.CylinderGeometry(0.011, 0.011, 0.095, 7).translate(-0.066, cy + 0.063, cz + dz), 'nickel');
+  }
+  // Exhaust: forward from the front valve, round and down to the silencer under the magneto.
+  const pipe = rounded([V(-0.066, cy + 0.165, cz + 0.045), V(-0.07, cy + 0.15, cz + 0.125), V(-0.05, cy - 0.06, cz + 0.17), V(-0.02, 0.15, cz + 0.16)], 0.07, 3);
+  add(tube(pipe, 0.0155, 8), 'iron', 1.3);
+  add(new THREE.CylinderGeometry(0.05, 0.05, 0.11, 12).rotateZ(Math.PI / 2).translate(0, 0.125, cz + 0.12), 'frame');
+  // Carburettor behind, with its pipe to the head.
+  add(new THREE.CylinderGeometry(0.02, 0.02, 0.085, 9).translate(-0.045, cy + 0.17, cz - 0.13), 'brass');
+  add(new THREE.CylinderGeometry(0.017, 0.017, 0.05, 9).translate(-0.045, cy + 0.15, cz - 0.17), 'brass');
+  add(tube([V(-0.045, cy + 0.185, cz - 0.12), V(-0.06, cy + 0.185, cz - 0.03)], 0.012, 7), 'nickel');
+  // Magneto ahead of the crankcase and the bright case of its chain, long with round ends, on the right.
+  add(box(-0.045, 0.045, MAGNETO[0] - 0.01, MAGNETO[0] + 0.085, MAGNETO[1] - 0.045, MAGNETO[1] + 0.045), 'iron');
+  const oval = new THREE.Shape();
+  oval.absarc(CASE[1] + 0.02, CASE[0], 0.043, Math.PI / 2, (3 * Math.PI) / 2).absarc(MAGNETO[1] + 0.01, MAGNETO[0], 0.036, -Math.PI / 2, Math.PI / 2).closePath();
+  add(new THREE.ExtrudeGeometry(oval, { depth: 0.022, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.005, bevelSegments: 1, curveSegments: 6 }).rotateY(-Math.PI / 2).translate(-0.075, 0, 0), 'nickel');
+  add(box(-0.1055, -0.1035, 0.217, 0.24, 0.7, 0.79), 'brass');
+  // Pulley and belt on the left, to the big rim inside the rear wheel's spokes.
+  const [rimR, pulleyR, x] = [0.215, 0.055, 0.075];
+  add(lying(pulleyR, x - 0.014, x + 0.014, CASE, 14), 'iron');
+  add(tube(arc(HUB, rimR, 0, 345, 23, x), 0.011, 4, true), 'rim');
+  const run = Math.hypot(CASE[0] - HUB[0], CASE[1]);
+  const tilt = Math.atan2(CASE[0] - HUB[0], CASE[1]);
+  for (const s of [-1, 1]) {
+    const a = s * Math.acos((rimR - pulleyR) / run) + tilt;
+    const [dy, dz] = [Math.sin(a), Math.cos(a)];
+    add(tube([V(x, HUB[0] + rimR * dy, HUB[1] + rimR * dz), V(x, CASE[0] + pulleyR * dy, CASE[1] + pulleyR * dz)], 0.009, 4), 'belt');
+  }
+  return parts;
+}
+
+function frame(): THREE.BufferGeometry[] {
+  const parts: THREE.BufferGeometry[] = [];
+  const add = (g: THREE.BufferGeometry, paint: Paint = 'frame', shade = 1) => parts.push(painted(g, paint, shade));
+  const rod = (a: THREE.Vector3, b: THREE.Vector3, r: number, paint: Paint = 'frame', sides = 6) => add(tube([a, b], r, sides), paint);
+  rod(at(0, SEAT_LUG), at(0, [0.76, 1.005]), 0.014); // top rail
+  rod(at(0, [0.587, 0.4]), at(0, [0.6, 1.06]), 0.013); // rail under the tank
+  rod(at(0, HEAD_TOP), at(0, HEAD_LOW), 0.021, 'frame', 8);
+  rod(at(0, SEAT_LUG), at(0, BRACKET), 0.015);
+  rod(at(0, HEAD_LOW), at(0, [0.29, 0.79]), 0.0155); // down to the crankcase
+  for (const s of [-1, 1]) {
+    rod(at(s * 0.03, SEAT_LUG), at(s * 0.062, HUB), 0.0095);
+    rod(at(s * 0.03, BRACKET), at(s * 0.062, HUB), 0.0105);
+    // Fork blades, straight from the crown and bent forward at the hub, with the thin stays behind them.
+    add(tube(rounded([at(s * 0.035, [0.74, 1.045]), at(s * 0.05, [0.45, 1.19]), at(s * 0.055, FRONT)], 0.12, 3), 0.0115, 6));
+    rod(at(s * 0.04, HEAD_LOW), at(s * 0.052, [0.5, 1.155]), 0.007);
+    rod(at(s * 0.058, FRONT), at(s * 0.045, [0.235, 1.02]), 0.0045); // stay of the front guard
+    // Carrier and its stays, a bag on each side (photograph).
+    rod(at(s * 0.075, [0.715, -0.28]), at(s * 0.06, [0.72, 0.06]), 0.006);
+    rod(at(s * 0.075, [0.715, -0.26]), at(s * 0.066, HUB), 0.006);
+    rod(at(s * 0.07, [0.715, -0.02]), at(s * 0.066, HUB), 0.006);
+    add(box(s * 0.082, s * 0.165, 0.535, 0.7, -0.235, 0.0), 'bag');
+    add(box(s * 0.08, s * 0.171, 0.63, 0.706, -0.241, 0.006), 'bag', 1.25);
+    // Stand, down.
+    rod(at(s * 0.075, [HUB[0] - 0.02, 0]), at(s * 0.12, [-TRIUMPH.raised + 0.008, -0.05]), 0.009);
+    // Bars: up from the stem, out, and back to the grips; the levers under them.
+    const { grip } = TRIUMPH;
+    add(tube(rounded([V(0, 0.885, 0.965), V(s * 0.09, 0.93, 0.95), V(s * 0.25, 0.945, 0.83), V(s * (grip.x - 0.005), grip.y + 0.012, grip.z + 0.05)], 0.07, 3), 0.011, 6), 'nickel');
+    add(tube([V(s * (grip.x - 0.007), grip.y + 0.014, grip.z + 0.06), V(s * (grip.x + 0.004), grip.y - 0.008, grip.z - 0.055)], 0.0165, 7), 'frame', 1.4);
+    add(tube([V(s * 0.285, 0.915, 0.72), V(s * (grip.x + 0.005), grip.y - 0.045, grip.z + 0.02)], 0.005, 4), 'nickel');
+    // Pedals: on a free-engine model they start it and carry his feet.
+    const pedal = s * 0.13;
+    rod(at(s * 0.045, [0.285, 0.44]), at(s * 0.085, [0.285 - s * 0.1, 0.44 + s * 0.1]), 0.008, 'nickel');
+    add(box(s * 0.09, pedal + s * 0.04, 0.275 - s * 0.1, 0.295 - s * 0.1, 0.4 + s * 0.1, 0.48 + s * 0.1), 'frame', 1.5);
+    // Saddle springs.
+    for (const [y, z] of [[0.775, 0.12]] as const) add(new THREE.CylinderGeometry(0.018, 0.018, 0.07, 8).translate(s * 0.065, y - 0.045, z), 'nickel');
+  }
+  rod(at(-0.12, [-TRIUMPH.raised + 0.008, -0.05]), at(0.12, [-TRIUMPH.raised + 0.008, -0.05]), 0.009);
+  rod(at(-0.06, [0.285, 0.44]), at(0.06, [0.285, 0.44]), 0.013, 'nickel');
+  add(tube(arc([0.285, 0.44], 0.055, 0, 330, 11, -0.05), 0.006, 4, true), 'nickel');
+  for (let i = 0; i < 4; i++) rod(V(-0.075, 0.719, -0.27 + i * 0.09), V(0.075, 0.719, -0.27 + i * 0.09), 0.005);
+  rod(V(0, 0.82, 0.985), V(0, 0.89, 0.963), 0.013, 'nickel');
+  // Triumph's own: the fork rocks on the head, held by one spring lying level in front of it.
+  rod(V(0, 0.8, 0.99), V(0, 0.8, 1.13), 0.007, 'nickel');
+  add(new THREE.CylinderGeometry(0.02, 0.02, 0.1, 9).rotateX(Math.PI / 2).translate(0, 0.8, 1.075), 'nickel', 0.8);
+  add(tube([V(0, 0.8, 1.13), V(0, 0.735, 1.05)], 0.014, 6));
+  add(box(-0.045, 0.045, 0.725, 0.75, 1.02, 1.07));
+  // Pump along the top rail (catalogue; the photograph has a rod there).
+  rod(V(0, 0.752, 0.5), V(0, 0.783, 0.88), 0.011, 'frame', 7);
+  // Saddle: a broad seat and a narrow nose.
+  const { y, z } = TRIUMPH.seat;
+  const rows = Array.from({ length: 9 }, (_, i) => i / 8);
+  const seat = new THREE.SphereGeometry(1, 14, 8);
+  const p = seat.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const t = (p.getZ(i) + 1) / 2; // 0 behind, 1 at the nose
+    const wide = THREE.MathUtils.lerp(0.128, 0.03, THREE.MathUtils.smoothstep(t, 0.3, 0.85));
+    p.setXYZ(i, p.getX(i) * wide, y - 0.02 + p.getY(i) * (p.getY(i) < 0 ? 0.038 : 0.02) + 0.022 * (1 - t) ** 2, z - 0.155 + 0.33 * t);
+  }
+  void rows;
+  seat.computeVertexNormals();
+  add(seat, 'leather');
+  add(box(-0.03, 0.03, 0.725, 0.765, 0.27, 0.35));
+  return parts;
+}
+
+/** The whole machine on its stand, the middle between the hubs at the origin, `raised` already in it. */
+export function triumphGeometry(): THREE.BufferGeometry {
+  const parts = [...wheel(FRONT), ...wheel(HUB), guard(FRONT, 48, 172, 0.036), guard(HUB, 38, 190, 0.04), ...frame(), ...tank(), ...engine()];
+  const merged = mergeGeometries(parts);
+  for (const p of parts) p.dispose();
+  // Up at the rear: turned about the front wheel's foot.
+  const slope = Math.asin(TRIUMPH.raised / TRIUMPH.wheelbase);
+  return merged.translate(0, 0, -TRIUMPH.wheelbase).rotateX(slope).translate(0, 0, TRIUMPH.wheelbase / 2);
+}
+export type { Vec3 };
