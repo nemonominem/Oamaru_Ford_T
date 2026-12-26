@@ -73,8 +73,10 @@ export interface HorseStable {
   dispose: () => void;
 }
 
-/** Posed every frame up to the first distance, every third to the second, not at all beyond (a horse is then about 15 pixels high). */
+/** Posed every frame up to the first distance, twenty times a second to the second, not at all beyond (a horse is then about 15 pixels high). */
 const POSE_EVERY_FRAME_M = 60;
+/** By the street's time, not by frames, so that a picture of the same moment is the same on a slow and a fast machine. */
+const FAR_POSE_EVERY_SEC = 1 / 20;
 const POSE_UP_TO_M = 170;
 /** Where an empty cart's reins are tied: its front board. */
 const TIED_REINS: [Vec3, Vec3] = [[0.3, 1.02, -1.27], [-0.3, 1.02, -1.27]];
@@ -359,7 +361,6 @@ export function createHorseStable(
     let owed = 0;
     let fright = 0;
     let clock = seed * 7.3;
-    let skipped = 0;
     let posed = 0;
     let worstSlip = 0;
     const back = new THREE.Group();
@@ -534,8 +535,7 @@ export function createHorseStable(
       draw: (eye) => {
         if (!body || !group.visible) return;
         const d = Math.hypot(group.matrixWorld.elements[12] - eye.x, group.matrixWorld.elements[14] - eye.z);
-        skipped++;
-        if (d > POSE_UP_TO_M || (d > POSE_EVERY_FRAME_M && skipped % 3)) return;
+        if (d > POSE_UP_TO_M || (d > POSE_EVERY_FRAME_M && owed < FAR_POSE_EVERY_SEC)) return;
         const dt = Math.min(owed, 0.5);
         owed = 0;
         pose(dt);

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import foliageAtlasUrl from '../assets/foliage/foliage-atlas.webp';
+import { fetchFile } from './fileFetcher';
 import { GRASS_GRAIN, drawGrassGrain } from './render/grass';
 
 export type SignStyle = 'goldleaf' | 'ghost' | 'painted' | 'roofsign';
@@ -770,7 +771,16 @@ export function createProceduralTextures(maxAnisotropy: number): TextureBundle {
   createdTextures.push(wornEarth);
 
   const loadFoliageCard = (url: string): THREE.Texture => {
-    const tex = new THREE.TextureLoader().load(url);
+    // Fetched in its turn (arrivals.ts); without the picture the cards are not seen, only the wood.
+    const tex = new THREE.Texture(new Image());
+    fetchFile(url).then((bytes) => {
+      const here = URL.createObjectURL(new Blob([bytes], { type: 'image/webp' }));
+      tex.image.onload = () => {
+        URL.revokeObjectURL(here);
+        tex.needsUpdate = true;
+      };
+      tex.image.src = here;
+    }, console.warn);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = maxAnisotropy;
     tex.magFilter = THREE.LinearFilter;

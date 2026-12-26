@@ -54,7 +54,7 @@ the 13 Dec playtest complaints.
 | 6 | Horses and drays, brewery dray | `buildArticulatedHorse` + dray boxes | often, 5-30 m | boxy horse legs | L | |
 | 7 | Cat (U-019, U-047), collie, goat, goose | `buildCat`, `buildArticulatedCollie`, `buildGoose` | occasional | boxy | S-M each on `quadruped` | cat GLB built 14 Dec (spike), not mounted |
 | 8 | Props: market barrow (U-026), kerb crate and barrel (U-044), balcony railings (U-008), wheelbarrow (done) | `oamaruTraffic.ts`, `oamaruWorld.ts` | at the kerb | plain boxes | S each | one per pass as filler |
-| 9 | Rival touring cars | `createVintageCar` | race, 5-50 m | boxy | M once the Model T part library exists | |
+| 9 | Rival touring cars | `vehicles/buick25.ts` | race, 5-50 m | Buick Model 25 of 1914, made in code (C-198) | none | done |
 | - | N.Z.R. railway overbridge (U-053, Gilles 14 Dec: "an arch cut at both ends") | `oamaruWorld.ts` ~3542 | race and Pre-Race, Thames and Severn Sts | yes | - | not a Blender item: no road overbridge existed in 1914 Oamaru (HISTORY.md H-017), so it is removed under U-053 / C-026 and replaced by the documented level crossing; a Blender crossing keeper's hut and gates may join this table with C-026 part 2 |
 | 10 | Buildings and facades | `oamaruWorld.ts` | always | acceptable | very large | not planned: textured procedural facades stay; trims and ironwork may move later |
 
@@ -119,10 +119,10 @@ same route, one per pass.
 | Small animal (cat, goose, dog) | 3,000 | 160 | 3 | none |
 | Large animal (horse, sheep) | 7,000 | 350 | 3 | LOD1 at 25 m |
 | Prop | 3,000 | 150 | up to 6 | none |
-| **All of public/models** | | **8,000** | | |
 
 Budgets are per spec (`budget.maxTriangles`, `budget.maxBytes`) and enforced by `build.py` and by
-`tests/assets.test.mjs`. The total is checked by the same test.
+`tests/assets.test.mjs`. What all of them may weigh together is held
+by moment, not by folder (C-197, `tests/loading.test.mjs`): the start 1.9 MB with the page, the lesson 2.6 MB, one game 10 MB.
 
 ### 5.1 Frame-rate targets (C-096, agreed with Gilles 14 Dec)
 
@@ -146,7 +146,7 @@ Budgets are per spec (`budget.maxTriangles`, `budget.maxBytes`) and enforced by 
 
 ## 6. Feasibility results (14 Dec, headless Chromium, SwiftShader software GL)
 
-- **Skinned person:** `driver-farmer-1914` 4,452 triangles, 208 KB, 24 bones, clips idle 3.0 s, walk 1.08 s,
+- **Skinned person:** `driver-farmer-1914` (removed 26 Dec, C-197) 4,452 triangles, 208 KB, 24 bones, clips idle 3.0 s, walk 1.08 s,
   sit. Loads with GLTFLoader, clones with SkeletonUtils, plays in AnimationMixer.
 - **Runtime IK:** two-bone arms and legs in `driverRig.ts`; grip bones on the rim within 5 mm from full left to
   full right lock (CI test); the lower hand slides past 75 degrees, as a driver's does, so the sleeve never

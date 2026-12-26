@@ -1,0 +1,2 @@
+ISSUES.md > Ledger
+| C-195 | 2026-12-26 | VIS | P3 | Gilles on Captain Pike: he could be smoking a pipe too. Also Piper Angus's bent left elbow is angular from close by | fixed-unverified (26 Dec, Claude PR) | S. A briar pipe in his left hand (`tobaccoPipe.ts`, H-125), a clip that brings it to his lips (`sitPipe`), thin smoke only when he stands or sits still or the car goes slowly (`render/pipeSmoke.ts`). `finerElbow` gives Angus's arms more rings at the elbow (330 triangles). Held by `tests/passengerProps.test.mjs`, `tests/airborne.test.mjs` |

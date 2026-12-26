@@ -68,7 +68,7 @@ Asked for by Gilles, 26 Dec 2026. Both are invented. Unlike the other drivers th
 ### Capt. Alistair "Barnacle" Pike (`id: 'captain'`)
 - **Role & Station**: Retired coastal skipper stationed at **Sumpter Wharf** (`(124, -4.6)` → dropoff at **Cape Wanbrow Lighthouse**).
 - **Personality & Humour**: Gruff, salty mariner who refuses to learn motorcar jargon. Calls the radiator a *"boiler"*, puddles *"chop"*, the steering wheel a *"helm"*, and Harbour Street *"fairway"*.
-- **Look & Habit** (`C-173`): Stout, white-bearded, navy double-breasted jacket with brass buttons, soft peaked cap with an anchor, collar and tie (H-099). Hails the car with his telescope, and on the ride looks along the horizon through it, turning his whole trunk, then rests it in his lap.
+- **Look & Habit** (`C-173`): Stout, white-bearded, navy double-breasted jacket with brass buttons, soft peaked cap with an anchor, collar and tie (H-099). Hails the car with his telescope, and on the ride looks along the horizon through it, turning his whole trunk, then rests it in his lap. In his left hand he has a briar pipe (`C-195`, asked for by Gilles, 26 Dec 2026; H-125): between two looks he draws on it for a few seconds, and at speed he leaves it alone.
 - **Speech & Accent**: Weathered nautical `en-GB` / Otago seafarer cadence (`VoiceRole: 'Captain'`). Gravelly warmth without caricature (*"Steady as she goes, helmsman! Mind the leeward kerb!"*).
 - **Mode & Triggers**: Pre-Race only (declines Race runs: *"A landlubber speed trial? Nay lad, a skipper only races tides and squalls!"*).
 
@@ -93,7 +93,7 @@ Asked for by Gilles, 26 Dec 2026. Both are invented. Unlike the other drivers th
 
 ### The 1914 Reliability Trial Eccentric Start Grid (`oamaruTraffic.ts`)
 - **Edwardian Race Marshal**: Dapper top-hatted official kerbside at Harbour Street (`x = -51.0, z = -6.9`) wielding a brass-staffed checkered flag—holds the 11-entrant field through `3 · 2 · 1` and drops the flag sharply on `GO!`.
-- **Three Generic Touring Car Rivals**: *1913 Burgundy Touring Car*, *1913 Cream Touring Car*, and *1912 Deep Green Touring Car* — determined Otago motorists who surge fiercely on the closing sector if you are leading.
+- **Three Rivals in Buicks** (Model 25 five-seaters of 1914, `H-130`): the *Blue Buick*, the *Grey Buick* and the *Blue Buick, hood up* — determined Otago motorists who surge fiercely on the closing sector if you are leading.
 - **Two Edwardian Cyclists**: *Mr. Finlayson* (gentleman in tweeds) and *Alfie the Apprentice* (flat-cap delivery lad) — furious upright safety-bicycle sprinters lining the front-row flanks.
 - **Five Animal Competitors**: *Barnaby the Bay Horse* (a cart horse without his cart, saddled and numbered, with a farmer up and at a thundering gallop), *Waitaki Prize Ewe* (distinct from passenger Baa-bara, galloping with stubborn Otago pride), *Shep the Farm Collie* (relentless bounding farm dog), *Sumpter Wharf Goose* (wings flapping, neck outstretched, utterly fearless), and *Harbour Street Cat* (low-slung feline darting down the macadam). Any of them can be rolled into the late-lap 3-challenger surge pack!
 
