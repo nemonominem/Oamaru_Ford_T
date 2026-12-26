@@ -36,6 +36,12 @@
       "triangles": 483548,
       "programs": 56,
       "textures": 128
+    },
+    "thames-n-1300-riders": {
+      "drawCalls": 773,
+      "triangles": 230019,
+      "programs": 56,
+      "textures": 150
     }
   },
   "limits": {
@@ -68,6 +74,7 @@
       "drawCalls": 2450,
       "triangles": 530000,
       "textures": 150
-    }
+    },
+    "thames-n-1300-riders": { "drawCalls": 3400, "triangles": 235000 }
   }
 }

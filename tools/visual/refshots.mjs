@@ -31,6 +31,8 @@ const VIEWS = [
   { name: 'harbour-1700', label: 'Harbour St and sea 17:00', x: 96, z: 4.5, yaw: 1.48, hour: 17, day: 45, weather: 'sunny', compare: true },
   // C-146: the heaviest street view found, the whole length of Harbour Street and the town behind it.
   { name: 'harbour-w-1400', label: 'Harbour St west 14:00', x: 80, z: 0, yaw: -Math.PI / 2, hour: 14, day: 45, weather: 'sunny' },
+  // Thames Street once more with friends and dogs aboard, close to the chase camera: what a player who has picked them up sees (U-087). Last, because they stay aboard.
+  { name: 'thames-n-1300-riders', label: 'Thames St north 13:00, Amanda, Bibi and Teddy aboard', x: -105, z: -26, yaw: Math.PI, hour: 13, day: 330, weather: 'sunny', compare: true, riders: ['amanda', 'bibi', 'teddy'] },
 ];
 
 // C-139: what tiles and distance tiers may change in a picture. Measured: 50 pixels of 576,000 and 12 in a block at most.
@@ -81,7 +83,7 @@ async function loadView(v) {
     if (view.riders.length) st.people.company = view.riders;
     const r = await q.loadScenario(st);
     return r && (r.ok ?? true);
-  }, { ...v, riders });
+  }, { ...v, riders: riders.length ? riders : (v.riders ?? []) });
   if (!loaded) errors.push(`${v.name}: loadScenario refused the view state`);
   // What is still on its way arrives in real time: nothing pending for two seconds. Then the street runs its own two.
   await page.evaluate(async () => {

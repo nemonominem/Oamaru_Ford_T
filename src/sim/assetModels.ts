@@ -9,6 +9,7 @@
 // geometry and materials are shared between copies and live as long as the page.
 import * as THREE from 'three';
 import { putInPocket } from './pocketFlask';
+import { putOnHat } from './headgear';
 
 export type ModelId =
   | 'wheelbarrow-1914'
@@ -213,6 +214,7 @@ export function loadModel(id: ModelId): Promise<LoadedModel> {
           if (map) map.anisotropy = 8;
         }
       });
+      putOnHat(id, gltf.scene);
       status[id] = 'loaded';
       putInPocket(id, gltf.scene);
       return { scene: gltf.scene, animations: gltf.animations };
