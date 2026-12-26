@@ -75,8 +75,8 @@ export interface DogRides {
   rideDog: (id: string, seat: THREE.Object3D | null) => boolean;
   /** `busy`: in a round of the ball game, or running; not offered a ride. */
   dogPlace: (id: string) => { x: number; z: number; busy?: boolean } | null;
-  /** The pair on foot, whom the dogs go with (dogPlay.ts), or null. */
-  pairOnFoot: (at: TwoOnFoot | null) => void;
+  /** The pair on foot, whom the dogs go with (dogPlay.ts), or null; and whether they are in the car: the ball is theirs. */
+  pairOnFoot: (at: TwoOnFoot | null, inCar: boolean) => void;
 }
 
 export interface Waiting {
@@ -354,7 +354,7 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
       ids.forEach((id) => walkedOn.add(id));
       if (two.length) onFoot = { ...spotOf(two[0]), watching: false };
     });
-    dogs.pairOnFoot(onFoot);
+    dogs.pairOnFoot(onFoot, PAIRS[0].ids.every((id) => where(id) !== 'street'));
   };
 
   /** From the back seat to the front one, on foot beside the car. */

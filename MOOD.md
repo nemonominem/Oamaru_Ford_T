@@ -104,7 +104,8 @@ Gilles made four stills and two short videos in Google Flow from Gemini prompts,
 
 ### 2.3 Wharves and breakwater (Sumpter Wharf, harbour edge)
 
-- **V** Breakwater built 1871-1884 (H-005; Wikipedia, Oamaru); wharves in 1914: Macandrew, Normanby, Sumpter, Cross and Holmes (1907) (H-018).
+- **V** Breakwater built 1871-1884 (H-005; Wikipedia, Oamaru); wharves in 1914: Macandrew, Normanby, Sumpter, Cross and Holmes (1907) (H-018). Holmes Wharf lies on the rough stone north mole; the breakwater is grey concrete with a lattice light tower at its end (H-114 to H-117).
+- **V** The shore is not a promenade: shingle beach north of the mole, gravel and rails on the quay; paths, handrails and the regular sea wall came from 1916 on (H-118).
 - **V** Export trade in wool and grain since the 1860s (H-058). Union Steam Ship Co. coastal steamers called (sailing advertisement, 2 Jun 1914, H-046); no steamer named Oamaru (H-046).
 - **V** Rhythm of the port (H-059): about four coastal steamers a week (16-19 a month), each in for a few hours to a day or so. Coal in from Westport, timber in, grain, flour and produce out to Wellington, Auckland and the West Coast; cargo in and out about equal. Ships come and go at any hour, often 1-6 a.m.: when a ship is in at night the wharf is lit and working. No passengers by sea: travellers use the train.
 - **V** From May 1914 large Shaw Savill frozen-meat steamers (Kia Ora, Mamari, Matatua) load at Oamaru (H-060): an occasional big ship among the coasters. The pilot goes out in an oil launch.
@@ -149,7 +150,7 @@ Gilles made four stills and two short videos in Google Flow from Gemini prompts,
 
 ### 2.8 Cape Wanbrow
 
-- **V** A harbour signal hut with a flag shed on the cape by about 1900; no lighthouse, stone lookout or shelter documented; gun emplacements are Second World War (H-045).
+- **V** A harbour signal hut with a flag shed on the cape by about 1900; a lighthouse above the breakwater, flashing white every 14 seconds (H-119); no stone lookout or shelter documented; gun emplacements are Second World War (H-045).
 - **D** Mood: exposed, windy, the whole bay and the breakwater below, sheep on rough grass, gravel track, sea noise from below, a flag on the signal mast. The best place in the game for the "end of the world" feel at dusk.
 
 ## 3. Countryside (the paddocks around the map edge)
@@ -246,7 +247,7 @@ Papers Past opens in the Mac's built-in browser (15 Dec 2026; RESEARCH_ACCESS.md
 | G-01 | All | The date is computed (`weekday`, `isMarketDay`, `isSunday`) but nothing reads it. Traffic, crowds and shops are the same at every hour and on every day; only the kiwi grudge reads night. Sound reads the hour, weekday and place since 24 Dec (C-059, `streetRhythm()` in `streetSounds.ts`) | `gameState.ts`, `climate.ts`, `oamaruTraffic.ts` |
 | G-02 | Thames St | The civic chime is a random two-note bell every 22-36 s, tied to no clock. The Post Office had an hour bell and chimes from 1903 (H-052) | `audio.ts` `playCivicBellChime` |
 | G-03 | Churches | No church in the game: St Luke's (new spire 1913), St Paul's and St Patrick's (no main dome in 1914) are all missing | `oamaruWorld.ts` |
-| G-04 | Countryside | Partly done 24 Dec (C-157): land, two roads and a farm track with a gate at each mouth, paddock fences, gorse lengths, cottages and villas with their wash-houses and privies, and a homestead now lie beyond the fence. Still missing: stock and farm traffic out there, horse paddocks, kitchen gardens and ponds (Gilles, 24 Dec), gorse in flower, seasons on the paddocks. Before: Paddocks are tussock and grass with the new edge fence; no gorse hedges, gates, homestead, farm cart traffic or working dog with a mob outside the race gags | `oamaruWorld.ts`, `boundaryFence.ts`, `oamaruTraffic.ts` |
+| G-04 | Countryside | Partly done 24 Dec (C-157): land, two roads and a farm track with a gate at each mouth, paddock fences, gorse lengths, cottages and villas with their wash-houses and privies, and a homestead now lie beyond the fence. Still missing: stock and farm traffic out there, horse paddocks, kitchen gardens and ponds (Gilles, 24 Dec; natural ponds H-112, A-054), gorse in flower, seasons on the paddocks. Before: Paddocks are tussock and grass with the new edge fence; no gorse hedges, gates, homestead, farm cart traffic or working dog with a mob outside the race gags | `oamaruWorld.ts`, `boundaryFence.ts`, `oamaruTraffic.ts` |
 | G-05 | Residential | Done 24 Dec (C-113): chimneys smoke by hour, season and kind of building. Left: the day of the week (cold offices on Sunday), with C-057 | `render/chimneySmoke.ts` |
 | G-06 | Saturday | `gameState.ts` calls every Saturday a market day, with no source. The verified Saturday is the evening crowd until 10 p.m. (H-026); the sale day is Tuesday at Waiareka (H-065); Thursday afternoon is the shop half-holiday (H-028) | `gameState.ts` |
 | G-07 | Public Gardens | No Public Gardens or band rotunda (1876, rotunda 1912-13, H-056) | not in map |

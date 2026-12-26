@@ -162,8 +162,20 @@ test('the street sees a slide at either end: a corner taken too fast is a skid (
   for (const [weather, mph] of [['dry', 25], ['rain', 20], ['snow', 20]]) {
     const r = run({ weather, mph, secs: 3, controls: { steer: 1 } });
     const seen = r.seen.filter((s) => classifyBadDriving({ impactStrength: 0, trialMode: 'race', nearestCrowdDist: 10, speedMph: s.mph, speedMps: s.mph / 2.23694,
-      surface: 'macadam', tyreSlip: s.skid, hornFired: false, sheepPanicIntensity: 0, badDrivingMomentum: 0 }) === 'skid');
+      surface: 'macadam', tyreSlip: s.slide, hornFired: false, sheepPanicIntensity: 0, badDrivingMomentum: 0 }) === 'skid');
     assert.ok(seen.length > r.seen.length * 0.2, `${weather} at ${mph} mph: a skid in ${seen.length} of ${r.seen.length} ticks`);
   }
-  assert.match(readFileSync(new URL('../src/components/OamaruViewport.tsx', import.meta.url), 'utf8'), /tyreSlip: state\.skidIntensity\b/, 'the game asks with the same number');
+  assert.match(readFileSync(new URL('../src/components/OamaruViewport.tsx', import.meta.url), 'utf8'), /tyreSlip: state\.slideIntensity\b/, 'the game asks with the same number');
+});
+
+test('C-185: a full start straight ahead spins the wheels and earns no shout; locked wheels do', async () => {
+  const { classifyBadDriving } = await import('../src/sim/badDriving.ts');
+  const shouts = (r) => r.seen.filter((s) => classifyBadDriving({ impactStrength: 0, trialMode: 'pre-race', nearestCrowdDist: 10, speedMph: s.mph, speedMps: s.mph / 2.23694,
+    surface: 'macadam', tyreSlip: s.slide, hornFired: false, sheepPanicIntensity: 0, badDrivingMomentum: 0 }) === 'skid').length;
+  for (const weather of WEATHERS) {
+    const start = run({ weather, mph: 0, secs: 4, controls: { throttleInput: 1 } });
+    assert.equal(shouts(start), 0, `${weather}: shouted at for pulling away`);
+    if (weather === 'dry') assert.ok(start.seen.some((s) => s.skid > 0.4), 'the spinning wheels are still seen and heard');
+  }
+  assert.ok(shouts(run({ weather: 'rain', mph: 18, secs: 1, controls: { handbrakePos: 1, brakeInput: 1 } })) > 0, 'wheels locked in the wet');
 });
