@@ -11,6 +11,7 @@ import {
 } from './circuitPath';
 import {
   ROAD_OBSTRUCTIONS,
+  FOOTPATH_RECTS,
   SIDE_STREET_BLOCKADES,
   blockadeLocalToWorld,
   blockadeOpenDrayPose,
@@ -21,6 +22,7 @@ import {
   getTerrainHeightAndSurface,
   sampleFootprintGround,
 } from './terrain';
+import { getAllPropColliders } from './propColliders';
 import { createCharacterPool, type ArticulatedAnimalRig } from './characterModels';
 import { createStreetPeople, type StreetPerson } from './people/streetPerson';
 import { BUILDS } from './people/builds';
@@ -30,7 +32,7 @@ import { HORSEBACK_CONTROLS } from './ridingTack';
 import { buildRivalWheel, CAR_CONTROLS, RIVAL_CAR, wheelTurn } from './rivalCar';
 import { BICYCLE, BICYCLE_CONTROLS, createBicycleWorkshop, type BuiltBicycle } from './safetyBicycle';
 import type { StreetStyle } from './people/outfits';
-import { bearing, LOOKS_WITHIN_M, Movers, pastime } from './people/crowd';
+import { abroad, alongErrand, bearing, ERRAND, errandFor, errandPace, LOOKS_WITHIN_M, Movers, pastime, type Errand } from './people/crowd';
 import type { ActionId } from './people/motion';
 import {
   clearPersistedKiwiGrudge,
@@ -71,7 +73,7 @@ import { islandAhead, laneBesideIsland } from './roadIslands';
 import { TROOPERS_MEMORIAL } from './troopersMemorial';
 import { simRng } from './seededRng';
 import { updatesAt60Hz } from './fixedTicker';
-import { keepOutsideCar, stepChaserTowardCar, stepWalkerToward } from './pedestrianContact';
+import { giveWay, keepOutsideCar, sidestep, stepChaserInCrowd, stepWalkerToward } from './pedestrianContact';
 import { carShape, keepFigureOutsideCar, type BoxShape, type CarPose } from './carFootprint';
 import { reachOf, type VehicleId } from './vehicles/vehicleSpecs';
 import { noShove, SHAKEN_ACCEL_MPS2, takeLostSpeed, type Shove } from './contacts/contactWorld';
@@ -267,6 +269,8 @@ interface IdleSpectator {
   knockVz: number;
   stumbleTimer: number;
   collidable: boolean;
+  /** The way they go and come before a race, how far along it they are (m) and the heading of their own place; undefined until first asked for. */
+  errand?: { goes: Errand | null; alongM: number; homeYaw: number; aside: number };
 }
 
 interface WalkingPedestrian {
@@ -804,6 +808,55 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     line: { x: number; y: number; z: number; yaw: number };
     shown: { x: number; z: number };
   }[] = [];
+  /** Who a person on foot off his own beat gives way to (giveWay()); listed once everybody is there. */
+  let onFoot: readonly { x: number; z: number }[] | undefined;
+  const everybodyOnFoot = () => (onFoot ??= [...walkers, ...spectators, ...beatConstables]);
+  const GIVES_WAY_MPS = 6;
+  const SIDESTEP_MPS = 0.9;
+  const clearOfWalls = (x: number, z: number) => getActiveWorldColliders(currentTrialMode).every((b) => x < b.minX - 0.3 || x > b.maxX + 0.3 || z < b.minZ - 0.3 || z > b.maxZ + 0.3);
+
+  /** Places taken by those who stand about, at home or at the far end of an errand. */
+  let standing: { x: number; z: number }[] | undefined;
+  /** The way of a spectator's errand (people/crowd.ts), clear of walls, goods, posts and everybody else's place. */
+  const findErrand = (sp: IdleSpectator, seed: number): Errand | null => {
+    const path = FOOTPATH_RECTS.find((f) => sp.baseX > f.xMin && sp.baseX < f.xMax && sp.baseZ > f.zMin && sp.baseZ < f.zMax);
+    if (!path || sp.plays || sp.mode === 'discussing') return null;
+    standing ??= spectators.filter((o) => o.collidable).map((o) => ({ x: o.baseX, z: o.baseZ }));
+    const others = standing.filter((o) => o.x !== sp.baseX || o.z !== sp.baseZ);
+    const walls = getActiveWorldColliders('pre-race');
+    const things = [...getAllPropColliders(), ...obstacles.filter((o) => o.kind === 'prop')];
+    const pad = 0.35;
+    const free = (x: number, z: number) =>
+      x > path.xMin + pad && x < path.xMax - pad && z > path.zMin + pad && z < path.zMax - pad &&
+      others.every((o) => Math.hypot(o.x - x, o.z - z) > ERRAND.clear) &&
+      walls.every((b) => x < b.minX - pad || x > b.maxX + pad || z < b.minZ - pad || z > b.maxZ + pad) &&
+      things.every((c) => Math.hypot(c.x - x, c.z - z) > c.radius + pad);
+    const goes = errandFor(seed, sp.baseX, sp.baseZ, sp.group.rotation.y, path.xMax - path.xMin > path.zMax - path.zMin, free);
+    if (goes) {
+      const there = alongErrand(goes, goes.lengthM);
+      standing.push({ x: sp.baseX + there.x, z: sp.baseZ + there.z });
+    }
+    return goes;
+  };
+  /** Before a race the onlooker goes and comes along the errand; in one everybody is at their place, or on the way back to it. Returns metres walked. */
+  const stepErrand = (sp: IdleSpectator, i: number, elapsed: number, dt: number): number => {
+    const seed = sp.phase * 7 + i;
+    const e = (sp.errand ??= { goes: findErrand(sp, seed), alongM: 0, homeYaw: sp.group.rotation.y, aside: 0 });
+    if (!e.goes) return 0;
+    const want = currentTrialMode !== 'race' && abroad(seed, elapsed) ? e.goes.lengthM : 0;
+    const step = THREE.MathUtils.clamp(want - e.alongM, -errandPace(seed) * dt, errandPace(seed) * dt);
+    e.alongM += step;
+    const { x, z, yaw } = alongErrand(e.goes, e.alongM);
+    const legYaw = alongErrand(e.goes, e.goes.lengthM).yaw;
+    const way = Math.sign(step);
+    // On the long leg, along the footpath; the few steps out of the row lead nowhere else.
+    const by = step !== 0 && yaw === legYaw ? way * sidestep(sp.baseX + x, sp.baseZ + z, Math.sin(yaw) * way, Math.cos(yaw) * way, everybodyOnFoot(), sp, clearOfWalls, e.aside * way) : step !== 0 || e.alongM === 0 ? 0 : e.aside;
+    e.aside += THREE.MathUtils.clamp(by - e.aside, -SIDESTEP_MPS * dt, SIDESTEP_MPS * dt);
+    const heading = step !== 0 ? alongErrand(e.goes, e.alongM).yaw + (step < 0 ? Math.PI : 0) : e.alongM > 0 ? e.goes.yawThere : e.homeYaw;
+    sp.group.rotation.y += shortestAngleDiff(sp.group.rotation.y, heading) * Math.min(1, dt * 6);
+    return Math.abs(step);
+  };
+
   /** Heading of a group in traffic space: its own yaw plus its parents' (they turn about Y only). */
   const headingOf = (g: THREE.Object3D): number => {
     let yaw = 0;
@@ -1718,7 +1771,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     },
     // Connell & Clowes & A. H. Maude Footpath Market (Harbour St North)
     {
-      cx: 36,
+      cx: 37.3, // clear of the barrow and its customer
       cz: -10.5,
       label: 'Connell & Clowes Arcade',
       members: [
@@ -3880,9 +3933,14 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           sp.knockX = THREE.MathUtils.damp(sp.knockX, 0, 2.5, dt);
           sp.knockZ = THREE.MathUtils.damp(sp.knockZ, 0, 2.5, dt);
         }
+        const walkedM = sp.collidable && sp.stumbleTimer <= 0 ? stepErrand(sp, i, elapsed, dt) : 0;
         if (sp.collidable) {
-          sp.x = sp.baseX + sp.knockX;
-          sp.z = sp.baseZ + sp.knockZ;
+          const out = sp.errand?.goes ? alongErrand(sp.errand.goes, sp.errand.alongM) : null;
+          // `aside` is to the right of the long leg of the way out.
+          const aside = sp.errand?.aside ?? 0;
+          const legYaw = sp.errand?.goes ? alongErrand(sp.errand.goes, sp.errand.goes.lengthM).yaw : 0;
+          sp.x = sp.baseX + (out ? out.x - Math.cos(legYaw) * aside : 0) + sp.knockX;
+          sp.z = sp.baseZ + (out ? out.z + Math.sin(legYaw) * aside : 0) + sp.knockZ;
           const sy = getRenderedGroundHeight(sp.x, sp.z);
           sp.group.position.set(sp.x, sy, sp.z);
           sp.group.rotation.z = THREE.MathUtils.damp(
@@ -3896,9 +3954,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         // Before the race everybody goes about their business; in it most watch or talk, some clap, a few cheer (people/crowd.ts).
         const watcherM = Math.hypot(pX - sp.x, pZ - sp.z);
         const seen = movers.near(sp.x, sp.z);
-        const action: ActionId = sp.stumbleTimer > 0 ? 'stagger' : sp.plays ?? pastime(sp.mode, sp.phase * 7 + i, elapsed, seen.racerM);
+        const action: ActionId = sp.stumbleTimer > 0 ? 'stagger' : walkedM > 0 ? 'walk' : sp.plays ?? ((sp.errand?.alongM ?? 0) > 0 ? 'stand' : pastime(sp.mode, sp.phase * 7 + i, elapsed, seen.racerM));
         const lookYaw = seen.m < LOOKS_WITHIN_M ? bearing(headingOf(sp.group), seen.x - sp.x, seen.z - sp.z) : undefined;
-        sp.person.act({ action, dt, elapsed, lookYaw }, watcherM);
+        sp.person.act({ action, dt, elapsed, lookYaw, movedM: walkedM, speedMps: dt > 0 ? walkedM / dt : 0 }, watcherM);
       }
 
       const pYaw = player?.yaw ?? 0;
@@ -4100,35 +4158,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           w.chaseMode = 2;
         }
 
-        // Gentle footpath sidestep around stationary crowds, market barrow & opposing walkers
-        let desiredLat = 0;
-        for (let s = 0; s < spectators.length; s++) {
-          const sp = spectators[s];
-          if (!sp.collidable) continue;
-          const relX = sp.x - curX;
-          const relZ = sp.z - curZ;
-          const fwdD = relX * fwdUX + relZ * fwdUZ;
-          const latD = relX * rightUX + relZ * rightUZ;
-          if (fwdD > -0.3 && fwdD < 2.2 && Math.abs(latD) < 0.85) {
-            desiredLat = latD >= 0 ? -0.68 : 0.68;
-            break;
-          }
-        }
-        if (desiredLat === 0) {
-          for (let j = 0; j < walkers.length; j++) {
-            if (j === i) continue;
-            const ow = walkers[j];
-            const relX = ow.x - curX;
-            const relZ = ow.z - curZ;
-            const fwdD = relX * fwdUX + relZ * fwdUZ;
-            const latD = relX * rightUX + relZ * rightUZ;
-            if (fwdD > 0 && fwdD < 2.0 && Math.abs(latD) < 0.72) {
-              desiredLat = latD >= 0 ? -0.58 : 0.58;
-              break;
-            }
-          }
-        }
-        w.latOffset = THREE.MathUtils.damp(w.latOffset, THREE.MathUtils.clamp(desiredLat, -0.78, 0.78), 4.5, dt);
+        // Steps aside for whoever stands or walks in the way (rightUX is his left: he faces fwdU).
+        const stepsTo = -sidestep(baseX, baseZ, fwdUX, fwdUZ, everybodyOnFoot(), w, clearOfWalls, -w.latOffset);
+        w.latOffset += THREE.MathUtils.clamp(stepsTo - w.latOffset, -SIDESTEP_MPS * dt, SIDESTEP_MPS * dt);
 
         if (w.chaseMode !== 0) {
           let wx = w.x;
@@ -4141,7 +4173,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
             wz += w.knockVz * dt;
           } else if (w.chaseMode === 1) {
             const chaseSpd = Math.min(4.6, 3.0 + realDist * 0.08);
-            const st = stepChaserTowardCar(wx, wz, pPose, chaseSpd, dt);
+            const st = stepChaserInCrowd(w, pPose, chaseSpd, dt, everybodyOnFoot(), GIVES_WAY_MPS * dt);
             wx = st.x;
             wz = st.z;
           } else {
@@ -4153,6 +4185,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
             if (back.arrived) w.chaseMode = 0;
           }
           if (w.chaseMode !== 0) {
+            if (w.stumbleTimer <= 0 && w.chaseMode === 2) ({ x: wx, z: wz } = giveWay(wx, wz, w.x, w.z, everybodyOnFoot(), w, GIVES_WAY_MPS * dt));
             const kept = keepOutsideCar(wx, wz, pPose);
             wx = kept.x;
             wz = kept.z;
@@ -5491,6 +5524,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
               else nextZ = box.maxZ + pad;
             }
           }
+          ({ x: nextX, z: nextZ } = giveWay(nextX, nextZ, cop.x, cop.z, everybodyOnFoot(), cop, GIVES_WAY_MPS * dt));
           const moveYaw = Math.atan2(nextX - cop.x, nextZ - cop.z);
           if (Math.hypot(nextX - cop.x, nextZ - cop.z) > 0.004 * per60) {
             cop.yaw += shortestAngleDiff(cop.yaw, moveYaw) * Math.min(1, dt * 9);
@@ -5505,18 +5539,18 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         cop.group.position.set(cop.x, copY, cop.z);
         cop.group.rotation.y = cop.yaw;
         cop.group.rotation.z = cop.stumbleTimer > 0 ? Math.sin(elapsed * 16) * 0.24 : 0;
-        // Runs with one arm up while he is close behind the car; stands with it raised once he has caught up.
+        // Close behind the car he signals as he runs; stands with a hand raised once he has caught up.
         const signals = cop.chasing && distCar < 5;
+        const runs = cop.speed > 0.3;
         cop.person.act(
           {
-            action: cop.stumbleTimer > 0 ? 'stagger' : cop.speed > 0.3 ? 'walk' : signals ? 'halt' : 'attend',
+            action: cop.stumbleTimer > 0 ? 'stagger' : runs ? (signals ? 'chase' : 'walk') : signals ? 'halt' : 'attend',
             dt,
             elapsed,
             movedM: cop.speed > 0.15 ? cop.speed * dt : 0,
             speedMps: cop.speed,
           },
-          distCar,
-          signals && cop.speed > 0.3 && cop.stumbleTimer <= 0 ? [-2.05 + Math.sin(elapsed * 10) * 0.28, -0.3] : undefined
+          distCar
         );
       }
 
@@ -6065,6 +6099,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           sp.knockVz = 0;
           sp.stumbleTimer = 0;
           if (sp.collidable) {
+            if (sp.errand) sp.errand.alongM = sp.errand.aside = 0;
             sp.x = sp.baseX;
             sp.z = sp.baseZ;
             sp.group.position.set(sp.x, getRenderedGroundHeight(sp.x, sp.z), sp.z);

@@ -2,7 +2,7 @@
   "id": "kiwi-brown",
   "builder": "organic",
   "output": "public/models/kiwi-brown.glb",
-  "description": "The nocturnal kiwi of the Pre-Race night (C-185). Organic route with fur_prep.py, kind bird; idle, walk and run clips.",
+  "description": "The nocturnal kiwi of the Pre-Race night (C-188). Organic route with fur_prep.py, kind bird; idle, walk and run clips.",
   "period": {
     "summary": "A brown kiwi, no individual meant.",
     "status": "generic",
