@@ -30,6 +30,14 @@ const VIEWS = {
   behind: { off: [1.5, -1.9, 0.9], at: [0, 0.3, -0.05], fov: 42 },
   above: { off: [-0.9, -0.75, 1.15], at: [0, 0.35, -0.1], fov: 48 },
 };
+/** The whole motor car (C-194), from the places the photographs of a Buick 25 were taken from: from the middle of the car, height above the road. */
+const CAR_VIEWS = {
+  'car-side': { off: [-6.6, 0, 1.25], at: [0, 0, 0.95], fov: 34 },
+  'car-quarter': { off: [3.4, 4.8, 1.75], at: [0, 0.05, 0.85], fov: 34 },
+  'car-front': { off: [-0.9, 6.4, 1.5], at: [0, 0, 0.95], fov: 24 },
+  'car-rear': { off: [2.6, -5.4, 1.9], at: [0, 0, 0.9], fov: 32 },
+  'car-above': { off: [-2.0, -2.6, 3.0], at: [0, 0, 1.0], fov: 44 },
+};
 const pick = (all, list) => Object.entries(all).filter(([k]) => !list || list.split(',').includes(k));
 
 const browser = await chromium.launch({
@@ -91,6 +99,23 @@ async function shoot(name, who, view) {
 for (const [name, who] of pick(RIDERS, process.env.RIDERSHOTS_ONLY)) {
   await stage(who, 20);
   for (const [view] of pick(VIEWS, process.env.RIDERSHOTS_VIEWS)) await shoot(`${name}-${view}`, who, view);
+  if (who.list !== 'cars') continue;
+  for (const [view, v] of pick(CAR_VIEWS, process.env.RIDERSHOTS_VIEWS)) {
+    VIEWS[view] = v;
+    await shoot(`${name}-${view}`, { ...who, chest: [0, 0, 0] }, view);
+  }
+}
+// The whole field a moment before GO, from the player's seat behind the car and from beside the grid.
+if (!process.env.RIDERSHOTS_ONLY || process.env.RIDERSHOTS_ONLY.split(',').includes('field')) {
+  await page.evaluate(async () => {
+    await window.__oamaruQa.loadScenario('race-grid-go');
+    window.__oamaruQa.stepSim(4, 1 / 60);
+  });
+  const cars = { ...RIDERS.navy, chest: [0, 0, 0] };
+  Object.assign(VIEWS, {
+    'field-behind': { off: [0.5, -13, 3.4], at: [0, 6, 0.8], fov: 50 }, 'field-front': { off: [-1.5, 12, 2.2], at: [-0.8, 0, 0.9], fov: 46 },
+  });
+  for (const view of ['field-behind', 'field-front']) await shoot(view, cars, view);
 }
 for (const [name, who] of pick(RIDERS, process.env.RIDERSHOTS_ONLY).filter(([, r]) => r.list === 'cyclists')) {
   await stage(who, 60, 'countdown');

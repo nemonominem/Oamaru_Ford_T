@@ -11,6 +11,7 @@ import { PartBin, type Layer } from '../modelTFittings';
 import { shadeBody } from '../render/bodyShade';
 import { STEERING_MOUNT, columnAxis } from '../steeringWheel';
 import { intoCell, paintBusPicture, type CellName } from './busPicture';
+import { FINISH, dresser, type Dress, type Finish } from './coachwork';
 import { putBenches, putCanvas, putPanels, putRoof, type Stuff as CoachStuff } from './searleBusCoach';
 import { BUS, BUS_PAINT, roofEdgeAt } from './searleBusTable';
 import { V, box, rounded, skin, tube, type Vec3 } from './skins';
@@ -27,10 +28,9 @@ export interface SearleBusBody {
   partBounds: Record<string, THREE.Box3>;
 }
 
-type Finish = 'matte' | 'worn' | 'satin' | 'metal';
 type Stuff = CoachStuff | 'board' | 'planks' | 'wheel' | 'tyre' | 'brass' | 'silver';
 /** What each thing is made of. `turn` lays the cell's width along the part's v. */
-const STUFF: Record<Stuff, { finish: Finish; cell: CellName; color: number; turn?: boolean }> = {
+const STUFF: Record<Stuff, Dress<Finish, CellName>> = {
   paint: { finish: 'satin', cell: 'paint', color: BUS_PAINT.body },
   guard: { finish: 'satin', cell: 'guard', color: BUS_PAINT.body },
   wheel: { finish: 'satin', cell: 'plain', color: BUS_PAINT.wheels },
@@ -49,12 +49,6 @@ const STUFF: Record<Stuff, { finish: Finish; cell: CellName; color: number; turn
   board: { finish: 'matte', cell: 'board', color: 0xffffff },
   brass: { finish: 'metal', cell: 'plain', color: BUS_PAINT.brass },
   silver: { finish: 'metal', cell: 'plain', color: BUS_PAINT.silver },
-};
-const FINISH: Record<Finish, { roughness: number; metalness: number }> = {
-  matte: { roughness: 0.9, metalness: 0 },
-  worn: { roughness: 0.68, metalness: 0 },
-  satin: { roughness: 0.42, metalness: 0.06 },
-  metal: { roughness: 0.28, metalness: 0.85 },
 };
 
 const SIDES = [1, -1] as const;
@@ -136,15 +130,7 @@ export function buildSearleBusBody(track: Track, isSoftwareGl = false): SearleBu
     name: 'bus-glass', renderOrder: 2,
     material: track(new THREE.MeshPhysicalMaterial({ color: 0xdbe7ee, roughness: 0.08, metalness: 0.05, transparent: true, opacity: 0.2, depthWrite: false })),
   };
-  const intoBin = (bin: PartBin) => (part: string, stuff: Stuff, g: THREE.BufferGeometry, at?: Vec3, rot?: Vec3) => {
-    const { finish, cell, color, turn } = STUFF[stuff];
-    intoCell(g, cell, turn);
-    const c = new THREE.Color(color);
-    const colors = new Float32Array(g.attributes.position.count * 3);
-    for (let i = 0; i < colors.length; i += 3) c.toArray(colors, i);
-    g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    bin.add(part, layers[finish], g, at, rot);
-  };
+  const intoBin = dresser(STUFF, layers, intoCell);
   const bin = new PartBin();
   const put = intoBin(bin);
   const pipe = (part: string, stuff: Stuff, radius: number, points: THREE.Vector3[], bend = 0) =>
