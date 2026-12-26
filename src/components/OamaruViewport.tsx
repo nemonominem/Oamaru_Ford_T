@@ -813,6 +813,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     const derivedPostCount = registerPropColliders(
       derivePostColliders(world.group, (x, z) => getRenderedGroundHeight(x, z))
     );
+    world.joinBuildingParts(); // C-117: after the posts, which are read from the parts one by one.
 
     const traffic = buildOamaruTraffic(() => world.getWalkableMeshes());
     scene.add(traffic.group);
