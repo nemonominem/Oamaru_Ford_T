@@ -3369,6 +3369,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     if (spec.species === 'horse') {
       horse = cartHorses.add(0x6d3b22, 11, true);
       rider = putRiderOn(horse.back, 'race-horse', HORSEBACK_CONTROLS, streetPeople);
+      showWith(HORSE_MODEL, rider.person.group);
       aGroup = horse.group;
     } else if (spec.species === 'sheep') {
       figure = sheepFigures.add(RACE_EWE_LOOK, SHEEP_SPOTS.length, true);
