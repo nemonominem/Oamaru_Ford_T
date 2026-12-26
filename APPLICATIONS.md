@@ -92,7 +92,7 @@ No applications yet.
 | A-042 | H-095 | Available | A clever local mechanic as a character or an errand. The petrol-tin submarine dates from April 1915 and the Waitaki River, so in 1914 or in the harbour it would be a licence for Gilles to approve | none yet |
 | A-043 | H-096, H-098 | Available | An open motor lorry with benches on a picnic outing; talk of motor against horse drag at the same price; bus and lorry fares in passengers' lines | none yet |
 | A-044 | H-097 | Available | A Ford delivery van as another vehicle or in the traffic. Never a Ford TT truck | none yet |
-| A-047 | H-102, H-087 | Available | Arthur's dress when he is rebuilt (look accepted by Gilles, 25 Dec 2026): plain dark bib-and-brace overalls over a collarless shirt, flat cap, laced boots; no brass, pale stitching or tool pocket. The navy colour is an assumption. For other garage men: rolled sleeves, or a dark buttoned work jacket and trousers | none yet |
+| A-047 | H-102, H-087 | Adopt | Arthur's dress (look accepted by Gilles, 25 Dec 2026): plain dark bib-and-brace overalls over a collarless shirt, flat cap, laced boots; no brass, pale stitching or tool pocket. The navy colour is an assumption. For other garage men: rolled sleeves, or a dark buttoned work jacket and trousers | U-085 (fixed-unverified) |
 
 ## 10. Motor competition and law
 

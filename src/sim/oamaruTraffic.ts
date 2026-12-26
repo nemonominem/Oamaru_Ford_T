@@ -80,7 +80,8 @@ import type { DrawFollower, TieredSkin } from './render/drawBudget';
 import { createSheepFigures, type SheepFigure, type SheepFigures } from './sheepFigure';
 import { RACE_EWE_LOOK, SHEEP_SPOTS } from './sheepFlock';
 import { createAnimalFigures, type AnimalFigure, type AnimalReport } from './animalFigures';
-import { createHorseStable, type HarnessedHorse, type HorseReport } from './harnessedHorse';
+import { showWith } from './assetModels';
+import { createHorseStable, HORSE_MODEL, type HarnessedHorse, type HorseReport } from './harnessedHorse';
 import { createSharedSkeleton } from './sharedSkeleton';
 import { BALL_RADIUS_M, createBallGame, createDogWalk, keepApart, type TwoOnFoot, TEMPERS, throwerByCar, throwerOnFoot, type BallGame, type Player } from './dogPlay';
 import { DOG_MOVES_ABOVE_MPS, DOG_SPOTS, RACE_DOG, ridingLook, strollPace, strollStop, type DogSpot } from './streetDogs';
@@ -889,7 +890,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   // Articulated Edwardian Citizen Wrapper
   // ---------------------------------------------------------------------------
   type CitizenStyle = StreetStyle;
-  const streetPeople = createStreetPeople(track, bones);
+  const streetPeople = createStreetPeople(track, bones, { skins: tieredSkins });
 
   // C-123: every standing figure (people, animals) keeps out of the car's body, see applyCarKeepOut().
   // `actor` is the sim record whose x/z follow the figure, when it has one.
@@ -922,11 +923,14 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     horse.group.position.set(0, 0, CART_JOINT.horseZ);
     const cart = cartWorkshop.build(cartId);
     root.add(horse.group, cart.group);
+    showWith(HORSE_MODEL, root);
     return { root, cart, horse };
   };
   const createDrivenDray = (coatHex: number, cartId: CartKindId) => {
     const dray = createParkedDray(coatHex, cartId);
-    return { ...dray, driver: putDriverOn(dray.cart, dray.horse, streetPeople) };
+    const driver = putDriverOn(dray.cart, dray.horse, streetPeople);
+    showWith(HORSE_MODEL, driver.person.group);
+    return { ...dray, driver };
   };
   /** The man on the cart, once the cart has moved: he watches the player's car go by, near enough to matter. */
   const DRIVER_LOOKS_WITHIN_M = 18;

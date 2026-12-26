@@ -104,8 +104,8 @@ export const WHOS_WHO: readonly WhosWhoGroup[] = [
         passenger: 'mechanic',
         about: 'The mechanic who teaches you the Ford. Patient, practical, and a warm gossip about everybody else on this page.',
         record: {
-          text: 'Garages were a new trade. A Borough report of June 1914 names Dewar’s Garage, and Walter Searle of Oamaru already had cars for hire in 1912.',
-          sources: ['H-064', 'H-093'],
+          text: 'Garages were a new trade. A Borough report of June 1914 names Dewar’s Garage, and Walter Searle of Oamaru already had cars for hire in 1912. His overalls are those of a garage man in a New Zealand photograph of about 1915.',
+          sources: ['H-064', 'H-093', 'H-102'],
         },
       },
       {

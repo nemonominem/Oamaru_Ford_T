@@ -162,6 +162,11 @@ const pairOf = (id: CharacterId) => PAIRS.find((p) => (p.ids as readonly string[
 export function partnerOf(id: CharacterId): CompanyId | null {
   return pairOf(id)?.ids.find((other) => other !== id) ?? null;
 }
+/** Whom the first picture of the game shows, in the order they are fetched: who drives, Arthur, and who rides beside the driver (U-086). */
+export function firstFigures(driver: DriverId): ModelId[] {
+  const partner = partnerOf(driver);
+  return [driverRow(driver).figure.model, 'driver-arthur-1914', ...(partner ? [driverRow(partner as DriverId).figure.model] : [])];
+}
 /** Whoever gets in or out when `id` does. */
 export function partyOf(id: CompanyId): CompanyId[] {
   const partner = partnerOf(id);

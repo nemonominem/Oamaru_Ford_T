@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { cloneFigure } from './figureClone';
-import { loadModel, type LoadedModel } from './assetModels';
+import { loadModel, standInFor, type LoadedModel, type ModelId } from './assetModels';
 import type { CharacterAssetPool } from './characterModels';
 import { PIVOT_GAITS, pivotGaitPhase, pivotPhaseOf } from './gait';
 import { createHorseMover, LEG_BONES, LEG_KEYS, legRest, pairLegs, type HorseMover, type LegKey, type LegRest, type Vec3 } from './horseGait';
@@ -321,6 +321,8 @@ interface Kept extends HarnessedHorse {
   report: () => HorseReport;
 }
 
+export const HORSE_MODEL: ModelId = 'horse-draught-1914';
+
 export function createHorseStable(
   pool: Pick<CharacterAssetPool, 'buildHorse'>,
   options: {
@@ -337,7 +339,7 @@ export function createHorseStable(
   let closed = false;
   const shared = options.shared ?? createSharedSkeleton();
   const { skeleton, enlist } = shared;
-  (options.load ?? (() => loadModel('horse-draught-1914')))().then(
+  (options.load ?? (() => loadModel(HORSE_MODEL)))().then(
     (model) => {
       if (closed) return;
       pattern = makePattern(model);
@@ -349,6 +351,7 @@ export function createHorseStable(
   const add = (coatHex: number, seed = horses.length, ridden = false): HarnessedHorse => {
     const fallback = pool.buildHorse(coatHex, !ridden);
     // A galloping body rocks and leaps inside the group that the traffic moves.
+    if (!options.load && !pattern) standInFor(HORSE_MODEL, fallback.group);
     const group = ridden ? new THREE.Group() : fallback.group;
     if (ridden) group.add(fallback.group);
     const body3d = fallback.group;

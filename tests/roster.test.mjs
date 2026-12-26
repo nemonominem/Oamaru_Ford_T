@@ -205,7 +205,7 @@ test('U-075 lines: pools for everything they say, the driver called by name, dog
 });
 
 test('U-072 the pieces of one figure share one skeleton; two copies do not', async () => {
-  const gltf = await loadGlb('public/models/driver-mechanic-1914.glb'); // Arthur: body and arms are pieces
+  const gltf = await loadGlb('public/models/driver-farmer-1914.glb'); // body and arms are pieces
   const a = skins(cloneFigure(gltf.scene));
   const b = skins(cloneFigure(gltf.scene));
   assert.ok(a.length >= 2);

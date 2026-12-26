@@ -1,0 +1,172 @@
+{
+  "paint": [
+    {
+      "name": "top edge of the bib, white like the shirt behind it: middle",
+      "where": {
+        "absX": [
+          0,
+          0.045
+        ],
+        "y": [
+          -0.08,
+          -0.0532
+        ],
+        "z": [
+          0.727,
+          0.7475
+        ]
+      },
+      "match": {
+        "L": [
+          34,
+          101
+        ]
+      },
+      "to": {
+        "L": 21,
+        "a": 1,
+        "b": -9
+      }
+    },
+    {
+      "name": "top edge of the bib, white like the shirt behind it: beside",
+      "where": {
+        "absX": [
+          0.045,
+          0.06
+        ],
+        "y": [
+          -0.08,
+          -0.0535
+        ],
+        "z": [
+          0.727,
+          0.7475
+        ]
+      },
+      "match": {
+        "L": [
+          34,
+          101
+        ]
+      },
+      "to": {
+        "L": 21,
+        "a": 1,
+        "b": -9
+      }
+    },
+    {
+      "name": "top edge of the bib, white like the shirt behind it: corners",
+      "where": {
+        "absX": [
+          0.06,
+          0.08
+        ],
+        "y": [
+          -0.08,
+          -0.0465
+        ],
+        "z": [
+          0.727,
+          0.7475
+        ]
+      },
+      "match": {
+        "L": [
+          34,
+          101
+        ]
+      },
+      "to": {
+        "L": 21,
+        "a": 1,
+        "b": -9
+      }
+    },
+    {
+      "name": "top of the strap on the shoulder, streaked with the shirt's white: front",
+      "where": {
+        "absX": [
+          0.0585,
+          0.075
+        ],
+        "y": [
+          -0.027,
+          0.03
+        ],
+        "z": [
+          0.78,
+          0.86
+        ]
+      },
+      "match": {
+        "L": [
+          30,
+          101
+        ]
+      },
+      "to": {
+        "L": 18,
+        "a": 1,
+        "b": -9
+      }
+    },
+    {
+      "name": "top of the strap on the shoulder, streaked with the shirt's white: top",
+      "where": {
+        "absX": [
+          0.053,
+          0.074
+        ],
+        "y": [
+          0.03,
+          0.045
+        ],
+        "z": [
+          0.78,
+          0.86
+        ]
+      },
+      "match": {
+        "L": [
+          30,
+          101
+        ]
+      },
+      "to": {
+        "L": 18,
+        "a": 1,
+        "b": -9
+      }
+    },
+    {
+      "name": "top of the strap on the shoulder, streaked with the shirt's white: behind",
+      "where": {
+        "absX": [
+          0.0545,
+          0.0695
+        ],
+        "y": [
+          0.045,
+          0.066
+        ],
+        "z": [
+          0.78,
+          0.86
+        ]
+      },
+      "match": {
+        "L": [
+          30,
+          101
+        ]
+      },
+      "to": {
+        "L": 18,
+        "a": 1,
+        "b": -9
+      }
+    }
+  ]
+}

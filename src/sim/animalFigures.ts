@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loadModel, type LoadedModel, type ModelId } from './assetModels';
+import { loadModel, standInFor, type LoadedModel, type ModelId } from './assetModels';
 import type { ArticulatedAnimalRig } from './characterModels';
 import { skinShapes, type TieredSkin } from './render/drawBudget';
 import { GALLOPS, makeGallop, type Gallop, type GallopId } from './quadrupedGallop';
@@ -190,6 +190,7 @@ export function createAnimalFigures(options: {
       const group = new THREE.Group();
       rig.group.scale.multiplyScalar(look.scale ?? 1);
       group.add(rig.group);
+      if (load === loadModel) standInFor(look.model, rig.group);
       const animal: Kept = {
         look, rig, group, scale: look.scale ?? 1, figure: null, skin: null, gallop: null, shade: null, jaw: null, clip: 'idle', seated: false, sitsDown: look.rest === 'sitUp', movedM: 0, owedSec: 0, stillSec: 0,
         move: (dt, distanceM) => {

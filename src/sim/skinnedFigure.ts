@@ -19,12 +19,12 @@
 //      solve in the figure's side plane puts the sole on the floor at LEG_REACH of the leg's length from the hip,
 //      knee bending up (a low bench gives raised knees, as in a real car), and the foot keeps the clip's attitude.
 //      Seat and floor heights belong to the car, so the clip cannot know them.
-// If the GLB fails to load the primitive simply stays.
+// Nobody sees the primitive while the GLB is on its way; it shows if the GLB fails to load (standInFor() in assetModels.ts).
 import * as THREE from 'three';
 import { halfBones } from './halfBones';
 import { settleShape } from './seatedShape';
 import { cloneFigure } from './figureClone';
-import { loadModel, type ModelId } from './assetModels';
+import { loadModel, standInFor, type ModelId } from './assetModels';
 import { shadowWithoutPicture } from './render/shadowShape';
 import { readGait, walkClipAdvance, type Gait } from './gait';
 
@@ -47,10 +47,10 @@ export interface PivotRig {
 }
 
 /**
- * Clip names written by the Blender builders: figure.py add_clips (sitLap, sitHoldHat: passenger specs only) and
+ * Clip names written by the Blender builders: figure.py add_clips (sitLap, sitHoldHat: passenger specs only; sitCheer, sitPoint, sitSpyglass, wave: figures whose spec asks for them) and
  * organic_quadruped.py (graze, lie, and sitUp for dogs; its walk is driven by distance, see walk()). 'gallop' is made in code (quadrupedGallop.ts).
  */
-export type FigureClip = 'idle' | 'walk' | 'sit' | 'sitLap' | 'sitHoldHat' | 'sitCheer' | 'sitSpyglass' | 'graze' | 'lie' | 'sitUp' | 'gallop';
+export type FigureClip = 'idle' | 'walk' | 'sit' | 'sitLap' | 'sitHoldHat' | 'sitCheer' | 'sitPoint' | 'sitSpyglass' | 'wave' | 'graze' | 'lie' | 'sitUp' | 'gallop';
 
 /** Which primitive pivots drive bones on top of the clip. */
 export type LayeredPivot = 'head' | 'armL' | 'armR' | 'tail';
@@ -350,6 +350,7 @@ export function adoptSkinnedFigure(
   onReady?: (figure: SkinnedFigure) => void
 ): { figure: SkinnedFigure | null } {
   const holder: { figure: SkinnedFigure | null } = { figure: null };
+  standInFor(id, rig.group);
   loadModel(id).then(
     (gltf) => {
       holder.figure = attachSkinnedFigure(rig, gltf, clipName, placement);
