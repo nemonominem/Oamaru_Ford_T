@@ -84,6 +84,7 @@ import { createHorseStable, type HarnessedHorse, type HorseReport } from './harn
 import { createSharedSkeleton } from './sharedSkeleton';
 import { BALL_RADIUS_M, createBallGame, createDogWalk, keepApart, type TwoOnFoot, TEMPERS, throwerByCar, throwerOnFoot, type BallGame, type Player } from './dogPlay';
 import { DOG_MOVES_ABOVE_MPS, DOG_SPOTS, RACE_DOG, ridingLook, strollPace, strollStop, type DogSpot } from './streetDogs';
+import type { DogCall } from './dogCalls';
 import { CAT_SPOTS, RACE_CAT } from './streetCats';
 import { getStaticPropCollidersNear } from './propColliders';
 import { chooseFallSpot, chooseRecoverySpot, lyingClearOfProps, type FallSpot } from './piperLanding';
@@ -311,10 +312,12 @@ const GETS_BALL_OUT_SEC = 1.5;
 /** Above this a dog that ambles turns like one that runs, m/s. */
 const RUNNING_MPS = 1.2;
 
+/** A dog told to sit does so this near its place, m. */
+const SITS_WITHIN_M = 0.38;
+
 interface ReactiveDog {
   spot: DogSpot;
-  /** Null for the code-built collies. */
-  figure: AnimalFigure | null;
+  figure: AnimalFigure;
   /** Which of its places (strollStop) it is at or on its way to, and how long it still stands there. */
   strollStep: number;
   /** In the car (rideDog): out of the street, so it neither strolls, barks at the car nor can be run into. */
@@ -675,13 +678,15 @@ export interface OamaruTrafficHandle {
   /**
    * Puts a dog of DOG_SPOTS on a seat of the car: its group becomes a child of `seat`, at the seat's origin (the cushion, under the
    * middle of the sitting dog) and facing its +Z. The same dog, so it is never in two places. Null puts it back at its spot in the
-   * street. False if there is no such dog or it is a code-built collie, which cannot sit.
+   * street. False if there is no such dog or it is a farm dog, who stays at its yard.
    */
   rideDog: (id: string, seat: THREE.Object3D | null) => boolean;
   /** Where a dog is in the street and whether it runs, null while it rides or if there is none of that id. */
-  dogPlace: (id: string) => { x: number; z: number; running: boolean } | null;
+  dogPlace: (id: string) => { x: number; z: number; busy: boolean } | null;
   /** The two on foot whom the dogs go with (dogPlay.ts), or null. */
   pairOnFoot: (at: TwoOnFoot | null) => void;
+  /** What was called to the dogs since the last time this was asked (dogCalls.ts), or null. */
+  takeDogCall: () => DogCall | null;
   /** QA: the ball, and how often it was thrown. */
   getBallReport: () => BallGame['ball'] & { throws: number };
   /** QA: the paddock sheep, then the Race's ewe: where they are, whether they flee, and how they are drawn. */
@@ -3075,8 +3080,11 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   group.add(ballMesh);
   const ballAt = new THREE.Vector3();
   const dogWalk = createDogWalk();
+  let dogCalled: DogCall | null = null;
   let pairAt: TwoOnFoot | null = null;
   let carStoodSec = 0;
+  /** A round is on from the throw until the ball is given up; between rounds the dogs gather and sit. */
+  let ballRound: 'none' | 'between' | 'on' = 'none';
   const playBall = (dt: number, car: { x: number; z: number; speed: number; yaw: number }) => {
     const byCar = throwerByCar(car.x, car.z, car.speed, car.yaw);
     carStoodSec = byCar ? carStoodSec + dt : 0;
@@ -3088,6 +3096,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     }
     const able = here.map((p) => p.player);
     const orders = ballGame.step(dt, thrower, able);
+    dogCalled = ballGame.call ?? dogCalled;
+    ballRound = !thrower ? 'none' : ballGame.ball.phase === 'held' ? 'between' : 'on';
     return { thrower, orders: !thrower && pairAt ? dogWalk.step(pairAt, able) : orders };
   };
   /** After the dogs are posed: a carried ball is in the mouth. */
@@ -3797,7 +3807,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     rideDog: (id, seat) => {
       const i = dogs.findIndex((d) => d.spot.id === id);
       const dg = dogs[i];
-      if (!dg?.figure) return false;
+      if (!dg?.spot.temper) return false;
       if (seat) {
         dg.riding = true;
         dg.barkLevel = dg.speed = dg.vx = dg.vz = 0;
@@ -3816,10 +3826,15 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     },
     dogPlace: (id) => {
       const dg = dogs.find((d) => d.spot.id === id);
-      return dg && !dg.riding ? { x: dg.x, z: dg.z, running: !!dg.spot.temper && dg.speed > RUNNING_MPS } : null;
+      return dg && !dg.riding ? { x: dg.x, z: dg.z, busy: !!dg.spot.temper && (ballRound === 'on' || (ballRound === 'none' && dg.speed > RUNNING_MPS)) } : null;
     },
     pairOnFoot: (at) => {
       pairAt = at;
+    },
+    takeDogCall: () => {
+      const call = dogCalled;
+      dogCalled = null;
+      return call;
     },
     getBallReport: () => ({ ...ballGame.ball, throws: ballGame.throws }),
     getCartHorseReport: cartHorses.report,
@@ -4265,7 +4280,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           const look = ridingLook(elapsed, dg.phase);
           dg.head.rotation.set(look.headPitch, look.headYaw, 0);
           dg.tail.rotation.set(0, 0, look.tailRoll);
-          dg.figure?.move(dt, 0);
+          dg.figure.move(dt, 0);
           continue;
         }
         const distToCar = Math.hypot(pX - dg.x, pZ - dg.z);
@@ -4300,6 +4315,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         let targetX = dg.homeX;
         let targetZ = dg.homeZ;
         let desiredSpeed = 0;
+        let sits = false;
         const order = dg.barkLevel > 0.15 ? undefined : game.orders.get(dg.spot.id);
 
         if (dg.isChasing) {
@@ -4317,8 +4333,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           targetX = order.x;
           targetZ = order.z;
           const off = Math.hypot(targetX - dg.x, targetZ - dg.z);
+          sits = !!order.sits && off <= SITS_WITHIN_M;
           // Slows down over the last metre or two, or it would run past.
-          if (off > 0.25) desiredSpeed = Math.min(order.speedMps, 0.4 + 3 * off) * strollPace(shortestAngleDiff(dg.yaw, Math.atan2(targetX - dg.x, targetZ - dg.z)));
+          if (off > 0.25 && !sits) desiredSpeed = Math.min(order.speedMps, 0.4 + 3 * off) * strollPace(shortestAngleDiff(dg.yaw, Math.atan2(targetX - dg.x, targetZ - dg.z)));
         } else if (dg.spot.stroll) {
           const stop = strollStop(dg.spot, dg.strollStep);
           targetX = stop.x;
@@ -4406,8 +4423,10 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           // A dog that ambles about stays facing the way it came.
           if (!dg.spot.stroll) dg.yaw += shortestAngleDiff(dg.yaw, dg.homeYaw) * Math.min(1, dt * 4);
         }
-        dg.figure?.move(dt, Math.hypot(dg.x - wasX, dg.z - wasZ));
-        if (dg.spot.temper)
+        dg.figure.move(dt, Math.hypot(dg.x - wasX, dg.z - wasZ));
+        // A watchdog sits at its place while nothing stirs, and gets up to bark.
+        dg.figure.sitDown(sits || (dg.spot.look.rest === 'sitUp' && dg.barkLevel < 0.15));
+        if (dg.spot.temper && !sits)
           for (const { dog } of players) {
             const push = dog === dg || dog.riding ? null : keepApart({ x: dg.x, z: dg.z, yaw: dg.yaw, radius: dg.spot.radius }, { x: dog.x, z: dog.z, yaw: dog.yaw, radius: dog.spot.radius });
             if (!push) continue;
@@ -4417,11 +4436,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
 
         const groundY = getRenderedGroundHeight(dg.x, dg.z);
         const hopY =
-          dg.speed > 0.5 && !dg.figure
-            ? Math.abs(Math.sin(elapsed * 14 + dg.phase)) * 0.08
-            : dg.barkLevel > 0.25
-              ? Math.max(0, Math.sin(elapsed * 11 + dg.phase)) * 0.07 * dg.barkLevel
-              : 0;
+          dg.barkLevel > 0.25 && dg.speed <= 0.5 ? Math.max(0, Math.sin(elapsed * 11 + dg.phase)) * 0.07 * dg.barkLevel : 0;
         dg.group.position.set(dg.x, groundY + hopY, dg.z);
         dg.group.rotation.y = dg.yaw;
 

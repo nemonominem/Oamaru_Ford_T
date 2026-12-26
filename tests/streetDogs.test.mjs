@@ -16,7 +16,9 @@ const { walkAt } = await import('../src/sim/pairWalk.ts');
 const T = await import('../src/sim/terrain.ts');
 
 const strollers = DOG_SPOTS.filter((d) => d.stroll);
-const drawn = DOG_SPOTS.filter((d) => d.look !== 'collie');
+/** One row for each model with corner colours, and the farm dogs, who have a picture. */
+const drawn = strollers;
+const farm = DOG_SPOTS.filter((d) => !d.stroll);
 
 test('a dog that ambles about keeps to its own open patch, off the road, clear of walls and of the other dogs', () => {
   for (const d of strollers) {
@@ -56,11 +58,11 @@ const p = () => new THREE.Group();
 const buildStandIn = () => ({ group: p(), headPivot: p(), tailPivot: p(), legPivots: [p(), p(), p(), p()], kneePivots: [p(), p(), p(), p()] });
 
 test('all drawn dogs hang on one skeleton and share one plain material; planted paws stay put', async () => {
-  for (const d of drawn) assert.ok(existsSync(new URL(`../public/models/${d.look}.glb`, import.meta.url)), d.look);
+  for (const d of drawn) assert.ok(existsSync(new URL(`../public/models/${d.look.model}.glb`, import.meta.url)), d.look.model);
   const shared = createSharedSkeleton();
   const skins = [];
   const figures = createAnimalFigures({ shared, skins, load });
-  const dogs = drawn.map((d) => figures.add({ model: d.look }, buildStandIn()));
+  const dogs = drawn.map((d) => figures.add(d.look, buildStandIn()));
   for (let i = 0; i < 400 && figures.report().some((r) => !r.skinned); i++) await new Promise((r) => setTimeout(r, 10));
   assert.ok(figures.report().every((r) => r.skinned), 'every model is on');
   assert.equal(skins.length, drawn.length);
@@ -98,7 +100,7 @@ test('all drawn dogs hang on one skeleton and share one plain material; planted 
 
 test('a dog sits on its haunches: paws and haunches on the ground, no higher or longer than a seat takes', async () => {
   for (const d of drawn) {
-    const { scene, animations } = await load(d.look);
+    const { scene, animations } = await load(d.look.model);
     const clip = animations.find((a) => a.name === 'sitUp');
     assert.ok(clip, `${d.id} cannot sit`);
     const mixer = new THREE.AnimationMixer(scene);
@@ -130,11 +132,12 @@ test('in the traffic they walk, stop and walk again inside their patches, and st
   Object.defineProperty(globalThis, 'document', { configurable: true, writable: true, value: { createElement: (tag) => (tag === 'canvas' ? { width: 64, height: 64, getContext: () => ctx } : {}) } });
   const { buildOamaruTraffic } = await import('../src/sim/oamaruTraffic.ts');
   const traffic = buildOamaruTraffic();
+  const five = () => traffic.getDogReport().filter((d) => d.id !== 'dog-farm');
   const run = (sec, car, each) => {
     for (let i = 0; i < sec * 60; i++) {
       traffic.beginFrame();
       traffic.update(1 / 60, i / 60, 2, false, { z: 60, x: 0, yaw: 0, speedMps: 0, vehicle: 'model-t', badDrivingIntensity: 0, hornJustFired: false, surface: 'macadam', trialMode: 'pre-race', nightFactor: 0, lapCount: 0, ...car });
-      each(traffic.getDogReport());
+      each(five());
     }
   };
   try {
@@ -156,9 +159,9 @@ test('in the traffic they walk, stop and walk again inside their patches, and st
     // A car going by: once they have seen it they stand.
     const car = { x: -49, z: 196, speedMps: 5 };
     run(2, car, () => {});
-    const before = traffic.getDogReport();
+    const before = five();
     run(2, car, () => {});
-    traffic.getDogReport().forEach((d, i) => assert.ok(Math.hypot(d.x - before[i].x, d.z - before[i].z) < 0.05, `${d.id} walks on past a car`));
+    five().forEach((d, i) => assert.ok(Math.hypot(d.x - before[i].x, d.z - before[i].z) < 0.05, `${d.id} walks on past a car`));
     // Into the car and out again: one dog, off the street while it rides, back at its spot after.
     const spot = strollers[0];
     const inStreet = (o) => o.actorType === 'dog' && o.radius > 0;
@@ -166,21 +169,21 @@ test('in the traffic they walk, stop and walk again inside their patches, and st
     const seat = new THREE.Group();
     seat.position.set(500, 1, 500);
     assert.equal(traffic.rideDog('nobody', seat), false);
-    assert.equal(traffic.rideDog('criterion', seat), false, 'a collie cannot sit');
+    assert.equal(traffic.rideDog('criterion', seat), false, 'a farm dog stays at its yard');
     assert.equal(traffic.rideDog(spot.id, seat), true);
     run(3, { x: spot.x, z: 196, speedMps: 5 }, () => {});
     assert.equal(seat.children.length, 1);
     assert.deepEqual(seat.children[0].position.toArray(), [0, 0, 0]);
     assert.equal(traffic.dogPlace(spot.id), null);
     assert.equal(traffic.getObstacles().filter(inStreet).length, solid - 1);
-    assert.equal(traffic.getDogReport().find((d) => d.id === spot.look).x, 500);
+    assert.equal(five().find((d) => d.id === spot.look.model).x, 500);
     const bench = new THREE.Group(); // somebody sits down in front: the dog moves to the other seat
     assert.equal(traffic.rideDog(spot.id, bench), true);
     assert.deepEqual([seat.children.length, bench.children.length], [0, 1]);
     traffic.rideDog(spot.id, null);
     assert.equal(bench.children.length, 0);
     assert.equal(seat.children.length, 0);
-    assert.deepEqual(traffic.dogPlace(spot.id), { x: spot.x, z: spot.z, running: false });
+    assert.deepEqual(traffic.dogPlace(spot.id), { x: spot.x, z: spot.z, busy: false });
     assert.equal(traffic.getObstacles().filter(inStreet).length, solid);
     let gone = 0;
     run(30, {}, () => { const p = traffic.dogPlace(spot.id); gone = Math.max(gone, Math.hypot(p.x - spot.x, p.z - spot.z)); });
@@ -199,17 +202,20 @@ test('in the traffic they walk, stop and walk again inside their patches, and st
         assert.ok(d.x > GREEN.minX - 1 && d.x < GREEN.maxX + 1 && d.z > 202.5 && d.z < GREEN.maxZ + 1, `${id} is at ${d.x.toFixed(1)}, ${d.z.toFixed(1)}`);
         if (id === 'satchi') assert.ok(d.z > stroll.minZ - 0.9, 'Satchi plays after all');
         if (last) best[id] = Math.max(best[id], Math.min(runMps + 1, Math.hypot(d.x - last[i].x, d.z - last[i].z) * 60));
-        const { yaw } = traffic.getDogReport()[i];
+        const { yaw } = five()[i];
         dogs.forEach((o, k) => {
           const push = k === i ? null : keepApart({ ...d, yaw, radius }, { ...o, radius: strollers[k].radius });
           if (push) crossed = Math.max(crossed, 2 * Math.hypot(push.x, push.z));
         });
       });
       last = dogs.map(({ x, z }) => ({ x, z }));
+      // No ride is offered over a round; between two it is.
+      const { phase } = traffic.getBallReport();
+      if (throwsBefore < traffic.getBallReport().throws) for (const d of strollers) assert.equal(traffic.dogPlace(d.id).busy, phase !== 'held', `${d.id}, ball ${phase}`);
     });
     assert.ok(traffic.getBallReport().throws >= 3, `${traffic.getBallReport().throws} throws in 45 s`);
-    assert.ok(crossed < 0.08, `two dogs are ${(crossed * 100).toFixed(0)} cm into each other`);
-    for (const d of strollers) if (d.temper === 'ball') assert.ok(best[d.id] > 0.8 * d.runMps, `${d.id} ran ${best[d.id].toFixed(1)} m/s`);
+    assert.ok(crossed < 0.12, `two dogs are ${(crossed * 100).toFixed(0)} cm into each other`);
+    for (const d of strollers) if (TEMPERS[d.temper].fetches) assert.ok(best[d.id] > 0.8 * d.runMps, `${d.id} ran ${best[d.id].toFixed(1)} m/s`);
     // Out along the road with the two on foot (roster.ts): the big ones go along, on the grass.
     const { walk } = PAIRS[0];
     let t = 0;

@@ -24,6 +24,8 @@ export interface AnimalFigure {
   move: (dt: number, distanceM: number) => void;
   /** On a seat of the car it sits on its haunches, whatever move() says; false puts it back on its feet. */
   sit: (on: boolean) => void;
+  /** On the ground: sits down as soon as it stands still, gets up again when told not to. */
+  sitDown: (on: boolean) => void;
   /** Where it holds a ball: just under the nose tip, in the world, as last drawn. False until the model is there. */
   mouth: (out: THREE.Vector3) => boolean;
 }
@@ -77,6 +79,7 @@ interface Kept extends AnimalFigure {
   jaw: { bone: THREE.Object3D; at: THREE.Vector3 } | null;
   clip: AnimalClip;
   seated: boolean;
+  sitsDown: boolean;
   movedM: number;
   owedSec: number;
   stillSec: number;
@@ -177,7 +180,7 @@ export function createAnimalFigures(options: {
       rig.group.scale.multiplyScalar(look.scale ?? 1);
       group.add(rig.group);
       const animal: Kept = {
-        look, rig, group, scale: look.scale ?? 1, figure: null, skin: null, gallop: null, jaw: null, clip: 'idle', seated: false, movedM: 0, owedSec: 0, stillSec: 0,
+        look, rig, group, scale: look.scale ?? 1, figure: null, skin: null, gallop: null, jaw: null, clip: 'idle', seated: false, sitsDown: look.rest === 'sitUp', movedM: 0, owedSec: 0, stillSec: 0,
         move: (dt, distanceM) => {
           animal.owedSec += dt;
           animal.movedM += distanceM;
@@ -188,6 +191,9 @@ export function createAnimalFigures(options: {
           if (animal.skin) animal.skin.riding = on;
           animal.movedM = 0;
           animal.stillSec = STANDS_AFTER_SEC + 1;
+        },
+        sitDown: (on) => {
+          animal.sitsDown = on;
         },
         mouth: (out) => {
           if (!animal.jaw) return false;
@@ -229,9 +235,8 @@ export function createAnimalFigures(options: {
             animal.clip = 'walk';
           }
         } else if (animal.stillSec > STANDS_AFTER_SEC) {
-          const rest = animal.look.rest ?? 'idle';
-          // Out of the car at once, but a cat sits down.
-          figure.play(rest, rest === 'idle' && animal.clip === 'sitUp' ? 0.01 : 0.25);
+          const rest = animal.sitsDown ? 'sitUp' : 'idle';
+          figure.play(rest, rest === 'sitUp' ? 0.35 : 0.3);
           animal.clip = rest;
         }
         figure.update(Math.min(0.25, animal.owedSec));

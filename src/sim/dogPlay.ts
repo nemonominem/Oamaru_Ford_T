@@ -7,17 +7,22 @@
 //   createDogWalk()   where each dog is when the two on foot (roster.ts) take them along the road
 //   createBallGame()  the ball, and where each dog that joins in wants to be; oamaruTraffic.ts moves the dogs, animalFigures.ts draws them
 //
-// One round: held -> flying -> lying (rolls out) -> carried -> held. The same on every run: whatever varies comes from the round's number.
+// One round: held (they sit and wait) -> flying -> lying (rolls out) -> carried -> kept (until it lets go) -> held.
+// Now and then a feint before it flies, and `left` when one dog leaves the ball for another. The same on every run: whatever varies comes from the round's number.
 
-export type Temper = 'ball' | 'own' | 'old';
+import type { DogCall } from './dogCalls';
 
-export const TEMPERS: Readonly<Record<Temper, { fetches: boolean; looksOn: boolean; hearsHorn: boolean; seesCarM: number; restTimes: number }>> = {
+export type Temper = 'ball' | 'sly' | 'own' | 'old';
+
+export const TEMPERS: Readonly<Record<Temper, { fetches: boolean; fooled: boolean; looksOn: boolean; hearsHorn: boolean; seesCarM: number; restTimes: number }>> = {
   /** Lives for the ball. */
-  ball: { fetches: true, looksOn: false, hearsHorn: true, seesCarM: 25, restTimes: 1 },
+  ball: { fetches: true, fooled: true, looksOn: false, hearsHorn: true, seesCarM: 25, restTimes: 1 },
+  /** Loves the ball as much, and knows the trick with the throw that is none (FEINT). */
+  sly: { fetches: true, fooled: false, looksOn: false, hearsHorn: true, seesCarM: 25, restTimes: 1 },
   /** Has plans of her own. */
-  own: { fetches: false, looksOn: false, hearsHorn: true, seesCarM: 25, restTimes: 0.5 },
+  own: { fetches: false, fooled: false, looksOn: false, hearsHorn: true, seesCarM: 25, restTimes: 0.5 },
   /** Half deaf and very old: sets off after every other ball when the others have it already, and forgets why. */
-  old: { fetches: false, looksOn: true, hearsHorn: false, seesCarM: 9, restTimes: 2 },
+  old: { fetches: false, fooled: false, looksOn: true, hearsHorn: false, seesCarM: 9, restTimes: 2 },
 };
 
 /** Grass between the road (z 203.2) and the boundary fence (z 223.8). */
@@ -28,18 +33,53 @@ const GRAVITY = 9.81;
 const BOUNCE = 0.45;
 /** Rolling on grass, m/s². */
 const GRASS_DRAG = 2.4;
-const HOLD_SEC = 2.2;
+/** They have sat this long: now it is thrown. Not all of them sit after so long: it is thrown all the same. */
+const WAIT_SEC = 1.9;
+const PATIENCE_SEC = 8;
+/** A ball given up is still seen for this long. */
+const POCKETED_SEC = 0.7;
+/** From the ball in the hand to the call to sit. */
+const CALLS_AFTER_SEC = 0.9;
 /** After so many throws the arm and the dogs have a rest. */
 const THROWS_IN_A_ROW = 6;
 const REST_SEC = 20;
 /** Nobody has it after this long: another ball. */
-const GIVE_UP_SEC = 15;
+const GIVE_UP_SEC = 32;
 /** The old dog sets off this long after the throw, and forgets about it that much later. */
 const NOTICES_AFTER_SEC = 4;
 const FORGETS_AFTER_SEC = 12;
 /** Share of the full run at which the ball is brought back, and at which they come to be ready for the next. */
 const HOMEWARD = 0.6;
 const GATHER = 0.4;
+
+/**
+ * The race for the ball. Two dogs this close in speed are rivals: neither is ahead for good, because each runs a little better or worse
+ * from throw to throw. A dog that comes at the ball at a run misses it `misses` of the time while a rival is within `rivalM`: it knocks the
+ * ball on at `knockMps` and needs `pastSec` to pull up, and the other swipes it. No more than `mostMisses` a throw.
+ */
+const RACE = { offTheMarkSec: 0.3, worstRun: 0.93, misses: 0.55, rivalM: 5, knockMps: 2.6, pastSec: 0.7, mostMisses: 2 };
+
+/**
+ * The trick: in `share` of the throws somebody first only pretends. Whoever is fooled runs; after `runSec` the ball goes to the one
+ * who stayed, lobbed to `beyondM` past them. Never the first throw, never twice in a row.
+ */
+const FEINT = { share: 0.3, runSec: 1.5, beyondM: 0.9 };
+const feints = (n: number) => part(n, 0.5698402910) < FEINT.share;
+
+/**
+ * What each of them does with a throw. `aheadM`: how far out it waits, on the side where it expects the ball; `overM`: how far from who
+ * throws. `asks`: how often it must be told before it lets go, from and to. `leavesItFor`: whom it leaves the ball to.
+ */
+const HABITS: Readonly<Record<string, { aheadM: number; overM: number; sits: boolean; asks: readonly [number, number]; leavesItFor?: string }>> = {
+  teddy: { aheadM: 0, overM: 1.7, sits: true, asks: [2, 4] },
+  /** Cheats: sits down out there, not here. */
+  bibi: { aheadM: 4.5, overM: 2.4, sits: true, asks: [1, 1], leavesItFor: 'lili' },
+  lili: { aheadM: -1.3, overM: 1.5, sits: false, asks: [0, 0] },
+};
+const PLAIN = { aheadM: 1, overM: 3, sits: false, asks: [0, 0] as const, leavesItFor: undefined };
+const habit = (id: string) => HABITS[id] ?? PLAIN;
+/** From one call to the next, from the last to the ball on the grass, and how often a dog that is fooled swipes what is left for another. */
+const DROP = { everySec: 2.6, letsGoSec: 0.7, swiped: 0.3 };
 
 export interface Thrower {
   x: number;
@@ -67,16 +107,24 @@ export interface Order {
   x: number;
   z: number;
   speedMps: number;
+  /** Sits down when it is there. */
+  sits?: boolean;
 }
 
-export type BallPhase = 'held' | 'flying' | 'lying' | 'carried';
+export type BallPhase = 'held' | 'feint' | 'flying' | 'lying' | 'carried' | 'kept' | 'left';
 
 export interface BallGame {
-  /** `y` is absolute. In the mouth of `carrier` it is drawn at the mouth; x, z then follow the dog. */
+  /** `y` is absolute. In the mouth of `carrier` (carried, kept) it is drawn at the mouth; x, z then follow the dog. */
   readonly ball: { x: number; y: number; z: number; shown: boolean; phase: BallPhase; carrier: string | null };
   /** One tick. Null thrower: nobody plays, the ball stays where it lies. Returns where each dog that joins in wants to be. */
   step: (dt: number, thrower: Thrower | null, players: readonly Player[]) => ReadonlyMap<string, Order>;
   readonly throws: number;
+  /** What is called to the dogs on this tick, if anything. */
+  readonly call: DogCall | null;
+  /** Balls missed at a run, since the start. */
+  readonly misses: number;
+  /** Throws that were none, since the start. */
+  readonly feints: number;
 }
 
 /** A car at the kerb of the green, or on it: this near its edge, m. The far lane is too far for a dog to bring the ball. */
@@ -114,25 +162,37 @@ export function createBallGame(groundY: (x: number, z: number) => number): BallG
   let phaseSec = 0;
   let sinceThrow = Infinity;
   let bounced = false;
+  let misses = 0;
+  let feinted = 0;
+  let lastFeint = 0;
+  let missedNow = 0;
+  let call: DogCall | null = null;
+  let seatedSec = 0;
+  let asked = 0;
+  let leftNow = false;
+  let leaver = '';
+  let past: { id: string; x: number; z: number; untilSec: number } | null = null;
   let target = { x: 0, z: 0 };
 
   const enter = (phase: BallPhase, carrier: string | null = null) => {
     ball.phase = phase;
     ball.carrier = carrier;
     phaseSec = 0;
+    seatedSec = 0;
   };
-  const send = (id: string, x: number, z: number, speedMps: number) => {
+  const send = (id: string, x: number, z: number, speedMps: number, sits = false) => {
     let o = pool.get(id);
     if (!o) pool.set(id, (o = { x, z, speedMps }));
     o.x = x;
     o.z = z;
     o.speedMps = speedMps;
+    o.sits = sits;
     orders.set(id, o);
   };
 
-  const cast = (from: Thrower) => {
+  const cast = (from: Thrower, to?: { x: number; z: number }) => {
     throws += 1;
-    target = landing(throws, from);
+    target = to ?? landing(throws, from);
     ball.x = from.x;
     ball.z = from.z;
     ball.y = groundY(from.x, from.z) + from.handM;
@@ -143,7 +203,26 @@ export function createBallGame(groundY: (x: number, z: number) => number): BallG
     v.y = (groundY(target.x, target.z) + BALL_RADIUS_M - ball.y) / sec + (GRAVITY * sec) / 2;
     bounced = false;
     sinceThrow = 0;
+    leftNow = false;
+    call = to ? null : 'fetch';
+    missedNow = to ? RACE.mostMisses : 0; // lobbed to somebody who waits for it: no miss
+    past = null;
     enter('flying');
+  };
+
+  /** Over the ball at a run: it squirts away to one side, and the dog is carried on past it. */
+  const miss = (p: Player) => {
+    misses += 1;
+    missedNow += 1;
+    const dx = ball.x - p.x;
+    const dz = ball.z - p.z;
+    const off = Math.hypot(dx, dz) || 1;
+    const aside = part(throws + missedNow, 0.7548776662) < 0.5 ? -1 : 1;
+    v.x = ((dz / off) * aside * 0.85 + (dx / off) * 0.5) * RACE.knockMps;
+    v.z = ((-dx / off) * aside * 0.85 + (dz / off) * 0.5) * RACE.knockMps;
+    v.y = 0;
+    past = { id: p.id, x: clamp(p.x + (dx / off) * 3, GREEN.minX, GREEN.maxX), z: clamp(p.z + (dz / off) * 3, GREEN.minZ, GREEN.maxZ), untilSec: sinceThrow + RACE.pastSec };
+    enter('lying');
   };
 
   const travel = (dt: number) => {
@@ -180,16 +259,27 @@ export function createBallGame(groundY: (x: number, z: number) => number): BallG
     get throws() {
       return throws;
     },
+    get feints() {
+      return feinted;
+    },
+    get call() {
+      return call;
+    },
+    get misses() {
+      return misses;
+    },
     step: (dt, thrower, players) => {
       orders.clear();
+      call = null;
       phaseSec += dt;
       sinceThrow += dt;
       if (!thrower) {
         // The game is over: a ball in the air comes down, one in a mouth is let go.
-        if (ball.phase === 'carried') {
+        if (ball.phase === 'carried' || ball.phase === 'kept' || ball.phase === 'left') {
           v.x = v.z = 0;
           enter('lying');
         }
+        if (ball.phase === 'feint') enter('held');
         if (ball.phase === 'held') ball.shown = false;
         else travel(dt);
         if (ball.phase === 'lying' && phaseSec > REST_SEC) enter('held');
@@ -197,21 +287,52 @@ export function createBallGame(groundY: (x: number, z: number) => number): BallG
       }
       const fetchers = players.filter((p) => TEMPERS[p.temper].fetches);
       const carrier = fetchers.find((p) => p.id === ball.carrier);
-      if (ball.phase === 'carried' && !carrier) enter('held'); // it got into the car with the ball
-      if (ball.phase !== 'held' && sinceThrow > GIVE_UP_SEC) enter('held');
+      if ((ball.phase === 'carried' || ball.phase === 'kept') && !carrier) enter('held'); // it got into the car with the ball
+      if (ball.phase !== 'held' && ball.phase !== 'feint' && sinceThrow > GIVE_UP_SEC) enter('held');
 
       if (ball.phase === 'held') {
-        if (phaseSec > 0.7) ball.shown = false;
         const resting = throws > 0 && throws % THROWS_IN_A_ROW === 0 && sinceThrow < GIVE_UP_SEC + REST_SEC;
+        if (phaseSec > POCKETED_SEC) {
+          ball.shown = false;
+          // The wait for them to sit begins after the rest, not in it.
+          if (resting) phaseSec = POCKETED_SEC;
+        }
         if (fetchers.length && !resting) {
-          fetchers.forEach((p, i) => {
-            // Ready in a row a little way out, clear of who throws and of each other.
-            const x = clamp(thrower.dropX + (i - (fetchers.length - 1) / 2) * 1.4, GREEN.minX, GREEN.maxX);
-            const z = Math.max(GREEN.minZ, thrower.dropZ + 1.6);
-            send(p.id, x, z, p.runMps * GATHER);
-          });
-          const ready = fetchers.some((p) => Math.hypot(p.x - thrower.dropX, p.z - thrower.dropZ) < 5);
-          if (phaseSec > (ready ? HOLD_SEC : 3 * HOLD_SEC)) cast(thrower);
+          const way = thrower.towards ?? (landing(Math.max(1, throws), thrower).x < thrower.x ? -1 : 1);
+          let ready = true;
+          for (const p of fetchers) {
+            const { aheadM, overM, sits } = habit(p.id);
+            const x = clamp(thrower.dropX + way * aheadM, GREEN.minX, GREEN.maxX);
+            const z = Math.max(GREEN.minZ, thrower.dropZ + overM);
+            send(p.id, x, z, p.runMps * GATHER, sits);
+            if (sits && Math.hypot(p.x - x, p.z - z) > 0.4) ready = false;
+          }
+          if (phaseSec - dt < CALLS_AFTER_SEC && phaseSec >= CALLS_AFTER_SEC) call = 'sit';
+          seatedSec = ready ? seatedSec + dt : 0;
+          if ((seatedSec > WAIT_SEC && phaseSec > CALLS_AFTER_SEC + WAIT_SEC) || phaseSec > PATIENCE_SEC) {
+            const n = throws + 1;
+            const both = fetchers.some((p) => TEMPERS[p.temper].fooled) && fetchers.some((p) => !TEMPERS[p.temper].fooled);
+            if (n > 1 && lastFeint !== throws && both && feints(n)) {
+              feinted += 1;
+              lastFeint = n;
+              target = landing(n, thrower);
+              ball.shown = false;
+              call = 'fetch';
+              enter('feint');
+            } else cast(thrower);
+          }
+        }
+      } else if (ball.phase === 'feint') {
+        fetchers.forEach((p, i) => {
+          if (!TEMPERS[p.temper].fooled) send(p.id, p.x, p.z, 0);
+          else if (phaseSec > 0.1 + RACE.offTheMarkSec * part(throws * 3 + i, 0.7548776662)) send(p.id, target.x, target.z, p.runMps);
+        });
+        const wise = fetchers.find((p) => !TEMPERS[p.temper].fooled);
+        if (!wise) enter('held');
+        else if (phaseSec > FEINT.runSec) {
+          const off = Math.hypot(wise.x - thrower.x, wise.z - thrower.z) || 1;
+          const on = 1 + FEINT.beyondM / off;
+          cast(thrower, { x: thrower.x + (wise.x - thrower.x) * on, z: Math.max(GREEN.minZ, thrower.z + (wise.z - thrower.z) * on) });
         }
       } else if (ball.phase === 'carried' && carrier) {
         ball.x = carrier.x;
@@ -220,24 +341,71 @@ export function createBallGame(groundY: (x: number, z: number) => number): BallG
         // The others run home beside whoever has it.
         fetchers.filter((p) => p !== carrier).forEach((p, i) => send(p.id, carrier.x + (i % 2 ? -1.3 : 1.3), carrier.z + 0.9, p.runMps * 0.8));
         if (Math.hypot(carrier.x - thrower.dropX, carrier.z - thrower.dropZ) < 0.6) {
-          ball.y = groundY(ball.x, ball.z) + BALL_RADIUS_M;
-          enter('held');
+          asked = 0;
+          enter('kept', carrier.id);
         }
+      } else if (ball.phase === 'kept' && carrier) {
+        ball.x = carrier.x;
+        ball.z = carrier.z;
+        send(carrier.id, carrier.x, carrier.z, 0);
+        const { asks, leavesItFor } = habit(carrier.id);
+        const heir = leftNow ? undefined : fetchers.find((p) => p.id === leavesItFor);
+        const often = Math.round(asks[0] + (asks[1] - asks[0]) * part(throws, 0.6180339887));
+        // The rest stand about and look on; whoever it is for comes close.
+        fetchers.filter((p) => p !== carrier).forEach((p, i) => send(p.id, thrower.dropX + (i ? 1.5 : -1.3), thrower.dropZ + 1.2, p.runMps * GATHER));
+        if (asked < often && phaseSec > 0.5 + asked * DROP.everySec) {
+          asked += 1;
+          call = heir ? 'bibiDropIt' : 'teddyDropIt';
+          if (!TEMPERS[carrier.temper].fooled) call = null;
+        }
+        if (asked >= often && phaseSec > (often ? 0.5 + (often - 1) * DROP.everySec + DROP.letsGoSec : 0.3)) {
+          if (!TEMPERS[carrier.temper].fooled) call = 'liliHasIt';
+          ball.y = groundY(ball.x, ball.z) + BALL_RADIUS_M;
+          if (heir) {
+            leftNow = true;
+            leaver = carrier.id;
+            enter('left');
+          } else enter('held');
+        }
+      } else if (ball.phase === 'left') {
+        const swiper = part(throws * 13, 0.5698402910) < DROP.swiped;
+        const after = fetchers.filter((p) => p.id !== leaver && (p.id === habit(leaver).leavesItFor || swiper));
+        for (const p of fetchers) {
+          if (after.includes(p)) send(p.id, ball.x, ball.z, p.runMps * (TEMPERS[p.temper].fooled ? 1 : 0.7));
+          else send(p.id, thrower.dropX + 1.2, thrower.dropZ + 1.6, p.runMps * GATHER);
+        }
+        const taker = after.find((p) => Math.hypot(p.x - ball.x, p.z - ball.z) - p.radius < 0.12);
+        if (taker) {
+          if (TEMPERS[taker.temper].fooled) call = 'swiped';
+          enter('carried', taker.id);
+        } else if (!after.length || phaseSec > 5) enter('held');
       } else {
         travel(dt);
         let first: Player | null = null;
         let nearest = Infinity;
         fetchers.forEach((p, i) => {
           // Who is off the mark first changes from throw to throw.
-          if (sinceThrow < 0.1 + 0.7 * part(throws * 3 + i, 0.7548776662)) return;
-          send(p.id, ball.x + v.x * 0.25, ball.z + v.z * 0.25, p.runMps);
+          const waitsForIt = lastFeint === throws && !TEMPERS[p.temper].fooled;
+          if (!waitsForIt && sinceThrow < 0.1 + RACE.offTheMarkSec * part(throws * 3 + i, 0.7548776662)) return;
+          const run = p.runMps * (RACE.worstRun + (1 - RACE.worstRun) * part(throws * 4 + i, 0.6180339887));
+          if (waitsForIt && ball.phase === 'flying') {
+            send(p.id, target.x, target.z, run);
+          } else if (past?.id === p.id && sinceThrow < past.untilSec) {
+            send(p.id, past.x, past.z, run);
+            return;
+          } else send(p.id, ball.x + v.x * 0.25, ball.z + v.z * 0.25, run);
           const off = Math.hypot(p.x - ball.x, p.z - ball.z) - p.radius;
           if (off < nearest) {
             nearest = off;
             first = p;
           }
         });
-        if (first && bounced && nearest < 0.25 && ball.y - groundY(ball.x, ball.z) < 0.45) enter('carried', (first as Player).id);
+        if (first && bounced && nearest < 0.25 && ball.y - groundY(ball.x, ball.z) < 0.45) {
+          const taker: Player = first;
+          const rival = fetchers.some((p) => p !== taker && Math.hypot(p.x - ball.x, p.z - ball.z) < RACE.rivalM);
+          if (rival && missedNow < RACE.mostMisses && part(throws * 11 + missedNow * 3, 0.5698402910) < RACE.misses) miss(taker);
+          else enter('carried', taker.id);
+        }
       }
 
       for (const p of players)
