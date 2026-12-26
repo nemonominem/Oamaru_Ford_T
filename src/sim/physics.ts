@@ -211,6 +211,7 @@ export function createInitialVehicleState(
     effectiveGrip: ROAD.surfaces[startTerrain.surface].muDry,
     rearLockup: false,
     skidIntensity: 0,
+    slideIntensity: 0,
     slopePercent: 0,
     nearestLandmark: OAMARU_LANDMARKS[1],
     focusLandmark: null,
@@ -575,6 +576,7 @@ export function stepVehiclePhysics(
   let newLateralVel = 0;
   let frontSlip = 0;
   let rearSlip = 0;
+  let slideShown = 0;
 
   if (holdOnGrid) {
     state.yawRate = 0;
@@ -618,14 +620,14 @@ export function stepVehiclePhysics(
     const throttleWheelspin =
       Math.abs(driveForce) > rearPeakForce * 0.95 ? clamp((Math.abs(driveForce) - rearPeakForce * 0.95) / 800, 0.2, 0.65) : 0;
     frontSlip = clamp(shown(tyres.frontSlide), 0, 1) * speedBlend;
+    const lockedSlip = clamp(0.68 + Math.min(0.32, Math.abs(newForwardVel) / 14), 0.65, 1.0);
+    const tailSlide = shown(tyres.rearSlide);
     rearSlip =
       (rearLocked
-        ? clamp(0.68 + Math.min(0.32, Math.abs(newForwardVel) / 14), 0.65, 1.0)
-        : clamp(
-            shown(tyres.rearSlide) + Math.max(0, (longDemand - ROAD.slipOnsetDemandRatio) / 0.58) + throttleWheelspin,
-            0,
-            1
-          )) * speedBlend;
+        ? lockedSlip
+        : clamp(tailSlide + Math.max(0, (longDemand - ROAD.slipOnsetDemandRatio) / 0.58) + throttleWheelspin, 0, 1)) *
+      speedBlend;
+    slideShown = Math.max(frontSlip, (rearLocked ? lockedSlip : clamp(tailSlide, 0, 1)) * speedBlend);
   }
 
   const newSin = Math.sin(state.yaw);
@@ -646,6 +648,7 @@ export function stepVehiclePhysics(
   state.wheels[2].slipRatio = rearSlip;
   state.wheels[3].slipRatio = rearSlip;
   state.skidIntensity = clamp(Math.max(frontSlip, rearSlip), 0, 1);
+  state.slideIntensity = slideShown;
 
   const frontSpinFactor = 1 - frontSlip * 0.22;
   const rearSpinFactor = rearLocked ? 0.06 : !rearLocked && Math.abs(driveForce) > rearPeakForce * 0.95 ? 1.38 : 1.0;
