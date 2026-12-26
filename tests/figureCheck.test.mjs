@@ -3,7 +3,7 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { armProblems, checkFigure } from '../tools/assets/figureCheck/check.mjs';
+import { armProblems, checkFigure, wheelArmProblems } from '../tools/assets/figureCheck/check.mjs';
 import { armBuild, foldedFaces, jointAngles, looks, pulledSkin } from '../tools/assets/figureCheck/measure.mjs';
 import { FIGURES, withoutCanvas } from '../tools/assets/figureCheck/poses.mjs';
 import { readLedger } from './ledgers.mjs';
@@ -49,6 +49,15 @@ test('arms too long, with too long a forearm, or of two lengths are found', () =
   assert.equal(arms(0.3, 0.3), 1, 'an elbow halfway');
   assert.equal(arms(0.37, 0.29), 1, 'wrists too low');
   assert.equal(arms(0.31, 0.24, 0.02), 1, 'one arm longer');
+});
+
+test('U-078 a driver whose elbows fold too far, stand out sideways or lose their shape is found', () => {
+  const his = { bend: 41, sideways: 22, forearm: 0.79, elbowKept: 0.96 }; // Gilles, accepted
+  assert.deepEqual(wheelArmProblems(his), []);
+  assert.equal(wheelArmProblems({ ...his, bend: 82, sideways: 42 }).length, 2, 'Archie as he was rejected');
+  assert.equal(wheelArmProblems({ ...his, bend: 65, sideways: 35 }).length, 2, 'Miss Upperlip on the same day');
+  assert.equal(wheelArmProblems({ ...his, forearm: 1.05 }).length, 1);
+  assert.equal(wheelArmProblems({ ...his, elbowKept: 0.7 }).length, 1, 'pinched at the bend');
 });
 
 test('every generated figure is checked, and what is known to be wrong with it has a row in the ledger', () => {
