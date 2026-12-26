@@ -127,7 +127,7 @@ export function createPiperFigure(options: {
         const bare = withoutPlaid(withPlaid, skin.skeleton.bones);
         const shapes = onBones(withPlaid, first);
         dressed = { shapes, withPlaid, bare };
-        skin.bind(shared.skeleton, skin.bindMatrix);
+        shared.wear(skin, first, skin.bindMatrix);
         skin.geometry = shapes[0];
         throwSimpleShadow(skin);
         shadowWithoutPicture(skin);
