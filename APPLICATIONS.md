@@ -52,7 +52,7 @@ Sections follow the same 11 domains as HISTORY.md. A- IDs are never renumbered.
 |---|---|---|---|---|
 | A-012 | H-033 | Adopt | At night the Opera House windows glow electric-white; every other window and lamp is warm gas light | C-064 |
 | A-014 | H-003, H-009, H-033 | Adopt | Gas street lamps; telegraph and telephone poles only; the Opera House the one electric-lit building | C-002 (verified), C-064 |
-| A-052 | H-109, H-110, H-111 | Adopt | Two road repairs, in Harbour Street and Thames Street: a heap of road gravel 18 inches high with a shovel in it, a plain timber trestle and a hurricane lantern with clear glass, burning from dusk to dawn only, with a faint pool of light, and out once knocked over. The trestle's form is assumed. Red glass is a change of one colour if a source for Oamaru turns up | C-175 |
+| A-052 | H-109, H-110, H-111 | Adopt | Two road repairs, in Harbour Street and Thames Street: a heap of road gravel 18 inches high with a shovel in it, a plain timber trestle and a hurricane lantern with clear glass, burning from dusk to dawn only, with a faint pool of light, and out once knocked over. The trestle's form is assumed. Red glass is one word in `roadRepair.ts` (`GLASS_COLOUR`) if a source for Oamaru turns up or Gilles prefers it | C-175 |
 | A-053 | H-110 | Unsourced (kept for now, 26 Dec 2026) | The red and white rails of the Race barricades: no source found for painted barriers in New Zealand in 1914. They stand only in the Race (L-001) and stay as they are until a source or a decision | C-175 |
 
 ## 6. Industry and edges

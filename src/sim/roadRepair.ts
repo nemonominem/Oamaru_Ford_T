@@ -10,6 +10,14 @@
  *
  * No DOM, no three.js.
  */
+/** The globe by day, the flame seen through it, and the tint of the light it throws. */
+const LAMP_GLASS = {
+  clear: { day: 0xa9aca0, flame: 0xffb04a, cast: 0xffffff },
+  red: { day: 0x6e1a16, flame: 0xff2a14, cast: 0xff4a30 },
+} as const;
+/** The one place that says which glass the lamps have (H-110: neither is proven for Oamaru; clear is the reading of A-052). */
+const GLASS_COLOUR: keyof typeof LAMP_GLASS = 'clear';
+
 export const ROAD_REPAIR = {
   /** Reach of the whole group from its middle: what other road users steer round (ROAD_OBSTRUCTIONS radius). */
   reachM: 1.05,
@@ -59,7 +67,7 @@ export const ROAD_REPAIR = {
     blade: 0x4a4641,
   },
   /** The globe by day (dull glass over a cold burner) and the paraffin flame behind it by night. */
-  glass: { day: 0xa9aca0, flame: 0xffb04a, lit: 1.35 },
+  glass: { ...LAMP_GLASS[GLASS_COLOUR], lit: 1.35 },
   /** What the flame does around it, as at the street lamps: a halo, and a faint pool of light on the road and the heap. */
   light: { haloM: 1.1, poolM: 2.6, pool: 0.85 },
   /** A lantern of 1914 went out when knocked over (H-111): this far from its place it is out. */

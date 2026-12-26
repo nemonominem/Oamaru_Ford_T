@@ -3788,10 +3788,12 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   // C-175: the lanterns at the road repairs shine as the street lamps do, and lay a faint pool on the road and the heap.
   const repairPoolMat = track(
     new THREE.MeshBasicMaterial({
-      map: haloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0,
+      map: haloTex, color: ROAD_REPAIR.glass.cast, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0,
       polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
     })
   );
+  const repairHaloMat = track(haloMat.clone());
+  repairHaloMat.color.set(ROAD_REPAIR.glass.cast);
   for (const lamp of repairLamps) {
     const g = lamp.home;
     g.updateMatrixWorld(true);
@@ -3801,7 +3803,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       return getRenderedGroundHeight(p.x, p.z) - g.position.y;
     })), repairPoolMat);
     pool.name = 'road-repair-pool';
-    const halo = new THREE.Sprite(haloMat);
+    const halo = new THREE.Sprite(repairHaloMat);
     halo.position.set(ROAD_REPAIR.lantern.x, ROAD_REPAIR.lantern.globeMiddleY, ROAD_REPAIR.trestle.z);
     halo.scale.set(ROAD_REPAIR.light.haloM, ROAD_REPAIR.light.haloM, 1);
     for (const o of [pool, halo]) {
@@ -4249,6 +4251,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       lampGlowMat.emissiveIntensity = (0.32 + gasFactor * 2.1) * gasFlicker;
       memorialGlowMat.emissiveIntensity = gasFactor * 2.42 * gasFlicker; // plain glass by day, like the two that do not burn
       const lampGlow = roadLampGlow(nightFactor, gasFlicker);
+      repairHaloMat.opacity = haloMat.opacity;
       repairPoolMat.opacity = lampGlow * ROAD_REPAIR.light.pool;
       for (const lamp of repairLamps) {
         const lit = lampGlow > 0 && lamp.globe.getWorldPosition(repairLampNow).distanceTo(lamp.at) < ROAD_REPAIR.outAfterM;
