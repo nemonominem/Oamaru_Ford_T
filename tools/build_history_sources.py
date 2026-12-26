@@ -16,22 +16,25 @@ Pipeline (one direction only):
                         and topic, its status, and the applications (A-NNN)
                         that use it or keep it for later
 
-Run after every change to HISTORY.md or APPLICATIONS.md:
+main writes both files after every merge (.github/workflows/ledgers.yml); a pull request never does,
+because two that did would conflict. Rows that still wait in entries/ (tools/ledger.py) are read with the rest.
   python3 tools/build_history_sources.py          # writes both files
-  python3 tools/build_history_sources.py --check  # exit 1 if either is stale
+  python3 tools/build_history_sources.py --check  # writes nothing, only looks for faults
 
-Both also stop when the table "Reference pictures and standards" (REF-NNN) and
+Both stop when the table "Reference pictures and standards" (REF-NNN) and
 the files in docs/history/ disagree: see reference_faults().
 """
 import json, re, sys
 from pathlib import Path
 
+import ledger
+
 ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "HISTORY.md"
 OUT = ROOT / "HISTORY_SOURCES.json"
-APPS = ROOT / "APPLICATIONS.md"
 INDEX = ROOT / "HISTORY_INDEX.md"
 REF_DIR = ROOT / "docs" / "history"
+
+TEXTS = ledger.fold()[0]  # HISTORY.md and APPLICATIONS.md with the waiting entries in them
 
 # Papers Past article IDs: newspaper code + yyyymmdd + .2.n(.n...)
 PP_ID = re.compile(r"\b([A-Z]{2,6}\d{8}\.\d+(?:\.\d+){1,4})\b")
@@ -101,7 +104,7 @@ def split_sources(cell: str) -> list:
 
 def references() -> list:
     out = []
-    for line in SRC.read_text(encoding="utf-8").splitlines():
+    for line in TEXTS["HISTORY.md"].splitlines():
         if REF_ROW.match(line):
             cells = table_cells(line)
             if len(cells) != 6:
@@ -127,7 +130,7 @@ def reference_faults(records: list, refs: list) -> list:
     # Any mention in HISTORY.md counts, so a finding cannot point to a missing file either.
     # Names are compared with the listing, not opened: a Mac would accept the wrong capitals and CI would not.
     stored = {p.relative_to(ROOT).as_posix() for p in REF_DIR.rglob("*") if p.is_file() and not p.name.startswith(".")}
-    named = {m.rstrip(".") for m in STORED.findall(SRC.read_text(encoding="utf-8"))}
+    named = {m.rstrip(".") for m in STORED.findall(TEXTS["HISTORY.md"])}
     listed = {f for r in refs for f in r["files"]} | {"docs/history/README.md"}
     faults += [f"HISTORY.md points to {f}, which is not there" for f in sorted(named - stored)]
     faults += [f"{f} has no row under Reference pictures and standards" for f in sorted(stored - listed)]
@@ -136,7 +139,7 @@ def reference_faults(records: list, refs: list) -> list:
 
 def build() -> dict:
     records, section, table = [], None, None
-    for line in SRC.read_text(encoding="utf-8").splitlines():
+    for line in TEXTS["HISTORY.md"].splitlines():
         m = SECTION.match(line)
         if m:
             section = f"{m.group(1)}. {m.group(2).strip()}"
@@ -188,7 +191,7 @@ def table_cells(line: str) -> list:
 
 def applications() -> list:
     out = []
-    for line in APPS.read_text(encoding="utf-8").splitlines():
+    for line in TEXTS["APPLICATIONS.md"].splitlines():
         if line.startswith("| A-"):
             aid, findings, decision, application = table_cells(line)[:4]
             out.append({"id": aid, "findings": H_REF.findall(findings), "decision": decision.split()[0], "text": application})
@@ -240,14 +243,10 @@ def main():
     if faults:
         print("\n".join(faults))
         sys.exit(1)
-    outputs = {OUT: json.dumps(data, indent=2, ensure_ascii=False) + "\n", INDEX: index(data["findings"], data["references"])}
     if "--check" in sys.argv:
-        stale = [p.name for p, text in outputs.items() if not p.exists() or p.read_text(encoding="utf-8") != text]
-        if stale:
-            print(f"{' and '.join(stale)} stale: run python3 tools/build_history_sources.py")
-            sys.exit(1)
-        print("HISTORY_SOURCES.json and HISTORY_INDEX.md are current")
+        print(f"{data['count']} findings and {len(data['references'])} references, no faults")
         return
+    outputs = {OUT: json.dumps(data, indent=2, ensure_ascii=False) + "\n", INDEX: index(data["findings"], data["references"])}
     for p, text in outputs.items():
         p.write_text(text, encoding="utf-8")
     print(f"wrote {OUT.name} and {INDEX.name}: {data['count']} findings, {len(data['references'])} references")

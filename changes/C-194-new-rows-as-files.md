@@ -1,0 +1,2 @@
+2026-12-26 New history and issue rows are files of their own, so that pull requests stop colliding
+new `entries/`, `tools/ledger.py`, `.github/workflows/ledgers.yml` (after a merge it moves the rows into `HISTORY.md`, `APPLICATIONS.md` and `ISSUES.md` and rebuilds `HISTORY_INDEX.md` and `HISTORY_SOURCES.json`, which pull requests no longer carry); tests read the ledgers with the waiting rows through `tests/ledgers.mjs`. CI checks that every new row fits. Left: two pull requests that change the same old row still conflict, as they should.

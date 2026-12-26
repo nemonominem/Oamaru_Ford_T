@@ -1,7 +1,7 @@
 // C-122: Thames Street veranda shopfronts. Rules read from shopfrontPlan.ts, the data the builder draws.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readLedger } from './ledgers.mjs';
 import {
   SHOPFRONT_SLOTS,
   SHOP_OCCUPANTS,
@@ -12,7 +12,7 @@ import {
 import { STATIC_PROP_COLLIDERS, WORLD_COLLIDERS } from '../src/sim/terrain.ts';
 import { VEHICLE_SPECS } from '../src/sim/vehicles/vehicleSpecs.ts';
 
-const history = readFileSync(new URL('../HISTORY.md', import.meta.url), 'utf8');
+const history = readLedger('HISTORY.md');
 const h062 = history.split('\n').find((l) => l.startsWith('| H-062 |'));
 
 test('C-122: every shop name is written as HISTORY.md H-062 writes it, once, with no hotel or bar', () => {
