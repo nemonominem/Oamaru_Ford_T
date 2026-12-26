@@ -1,4 +1,4 @@
-// The one picture of the Buick Model 25 (C-195): the body's side with its mouldings, the radiator, the bonnet's louvres, cloth, leather
+// The one picture of the Buick Model 25 (C-198): the body's side with its mouldings, the radiator, the bonnet's louvres, cloth, leather
 // and paint, each in its own cell (pictureSheet.ts). Lines that lie on a panel are painted here, with the light and shade of a raised
 // moulding, so they cost no triangles; their places come from the table.
 import { BUICK } from './buickTable';

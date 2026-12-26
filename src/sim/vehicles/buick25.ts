@@ -1,4 +1,4 @@
-// The other motorists' car: a Buick Model 25 five-seater of 1914 (C-195; HISTORY.md H-130).
+// The other motorists' car: a Buick Model 25 five-seater of 1914 (C-198; HISTORY.md H-130).
 //
 //   buickTable.ts (sizes, colours)  ->  parts, each named by its stuff  ->  STUFF (finish, cell of the picture, colour)  ->  PartBin
 //   (one mesh per finish)  ->  shadeBody (shade where the shape hides the light, dust)
@@ -61,6 +61,10 @@ const { lerp } = THREE.MathUtils;
 type Detail = 0 | 1 | 2 | 3;
 const turned = (profile: readonly (readonly [number, number])[], segments: number) => new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), segments);
 
+/** A box out of the light or a hand wide: two triangles a face, where box() cuts long faces up to hold the shade. */
+const slab = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) =>
+  new THREE.BoxGeometry(Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0)).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+
 /** `path` from one side to the other: the points given for the left, mirrored. The last one is on the middle line. */
 const across = (left: readonly Vec3[]) => [...left.map(([x, y, z]) => V(x, y, z)), ...left.slice(0, -1).reverse().map(([x, y, z]) => V(-x, y, z))];
 
@@ -85,7 +89,7 @@ function putBody(put: Put<Stuff>, d: Detail) {
       const y = lerp(lerp(sill, tail.sill, tailAt(z)), railAt(z), t);
       return V(s * Math.max(0, half - (half ? inset : 0)), y, z + (z < -1.5 ? inset + (1 - t) * 0.045 : 0));
     })), { facing: V(s, 0, -0.4), crease: 45 }));
-    if (d < 3) put('rail', 'leatherPlain', tube(outline.map(([z, half]) => V(s * Math.max(0, half - 0.012), railAt(z) + 0.004, z + (half ? 0 : 0.012))), 0.014, d ? 3 : 4));
+    if (d < 3) put('rail', 'leatherPlain', tube(outline.map(([z, half]) => V(s * Math.max(0, half - 0.012), railAt(z) + 0.004, z + (half ? 0 : 0.012))), 0.014, 3));
   }
   // The shroud: from the dash to the screen, the body's front end and its top in one.
   const ring = (z: number, half: number, shoulder: number, crown: number) =>
@@ -93,15 +97,18 @@ function putBody(put: Put<Stuff>, d: Detail) {
   put('shroud', 'coach', skin([ring(dash.back, dash.half, dash.shoulder, dash.top - 0.01), ring(shroud.z, shroud.half, shroud.shoulder, shroud.crown)], { facing: V(0, 1, 0), crease: 42 }));
   // The dash board stands proud of the bonnet all round, varnished; the inner one closes the shroud towards the driver.
   const board = (z: number, half: number, shoulder: number, crown: number, foot: number, thick: number) => {
-    const shape = new THREE.Shape(rounded([V(half, foot, 0), V(half, shoulder, 0), V(half * 0.8, crown, 0), V(-half * 0.8, crown, 0), V(-half, shoulder, 0), V(-half, foot, 0)], 0.06, d ? 1 : 3).map((p) => new THREE.Vector2(p.x, p.y)));
+    const shape = new THREE.Shape(rounded([V(half, foot, 0), V(half, shoulder, 0), V(half * 0.8, crown, 0), V(-half * 0.8, crown, 0), V(-half, shoulder, 0), V(-half, foot, 0)], 0.06, d ? 1 : 2).map((p) => new THREE.Vector2(p.x, p.y)));
     const g = new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false });
     const uv = g.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5 + uv.getX(i) * 0.5, uv.getY(i) - foot);
     return g.translate(0, 0, z);
   };
   put('dash', 'dash', board(dash.back, dash.half + 0.008, dash.shoulder, dash.top, sill - 0.02, dash.front - dash.back));
-  if (d < 2) put('dash', 'dash', board(shroud.z + 0.012, shroud.half - 0.03, shroud.shoulder - 0.02, shroud.crown - 0.012, 1.0, 0.012));
-  put('floor', 'floor', box(-0.545, 0.545, floor - 0.02, floor, dash.back - 0.02, -1.55));
+  if (d < 2) {
+    const [half, shoulder, crown, z] = [shroud.half - 0.03, shroud.shoulder - 0.02, shroud.crown - 0.012, shroud.z + 0.012];
+    put('dash', 'dash', skin([[V(-half, shoulder, z), V(-half * 0.8, crown, z), V(half * 0.8, crown, z), V(half, shoulder, z)], [V(-half, 1, z), V(-half * 0.8, 1, z), V(half * 0.8, 1, z), V(half, 1, z)]], { facing: V(0, 0, -1) }));
+  }
+  put('floor', 'floor', slab(-0.545, 0.545, floor - 0.02, floor, dash.back - 0.02, -1.55));
   if (d < 2) put('floor', 'floor', skin([[V(-0.44, floor, 0.36), V(0.44, floor, 0.36)], [V(-0.44, 0.98, dash.back - 0.01), V(0.44, 0.98, dash.back - 0.01)]], { facing: V(0, 1, -1) }));
 }
 
@@ -110,11 +117,11 @@ function putSeat(put: Put<Stuff>, seat: (typeof BUICK.seats)['front' | 'rear'], 
   const { top, front, rear, half, back } = seat;
   const pad: [number, number][] = d ? [[rear, top], [front - 0.04, top], [front, top - 0.05], [front - 0.02, top - 0.15]] : [[rear, top - 0.01], [(rear + front) / 2, top + 0.008], [front - 0.06, top], [front - 0.01, top - 0.025], [front, top - 0.07], [front - 0.025, top - 0.15]];
   put('seat', 'leather', skin(pad.map(([z, y]) => [V(half, y, z), V(-half, y, z)]), { facing: V(0, 1, 0.3), crease: 60 }));
-  if (d < 2) put('seat', 'leatherPlain', box(-half, half, BUICK.floor, top - 0.14, front - 0.03, rear));
-  if (d < 2 && outside) put('seat', 'leatherPlain', box(-half - 0.04, half + 0.04, BUICK.floor, BUICK.rail - 0.01, rear - 0.04, rear - 0.06));
+  if (d < 2) put('seat', 'leatherPlain', skin([[V(-half, top - 0.14, front - 0.03), V(half, top - 0.14, front - 0.03)], [V(-half, BUICK.floor, front - 0.03), V(half, BUICK.floor, front - 0.03)]], { facing: V(0, 0, 1) }));
+  if (d < 2 && outside) put('seat', 'leatherPlain', slab(-half - 0.04, half + 0.04, BUICK.floor, BUICK.rail - 0.01, rear - 0.04, rear - 0.06));
   // Sections of the back, from the foot of the inside over the roll to the rail outside; [in from the outline, height as a share].
   const section: [number, number][] = d === 0
-    ? [[0.17, 0], [0.155, 0.3], [0.13, 0.62], [0.115, 0.85], [0.085, 0.97], [0.045, 1], [0.01, 0.95], [0, 0.82], [0, 0]]
+    ? [[0.17, 0], [0.135, 0.55], [0.11, 0.88], [0.06, 1], [0.01, 0.94], [0, 0.8], [0, 0]]
     : d < 3 ? [[0.17, 0], [0.12, 0.8], [0.06, 1], [0, 0.85], [0, 0]] : [[0.15, 0], [0.05, 1], [0, 0]];
   const path = across((d < 2 ? back : back.filter((_, i) => i !== 1 && i !== 4)).map(([z, x, y]) => [x, y, z]));
   const rows = section.map(([inset, share]) => path.map((p, i) => {
@@ -126,11 +133,11 @@ function putSeat(put: Put<Stuff>, seat: (typeof BUICK.seats)['front' | 'rear'], 
     const thin = i === 0 || i === path.length - 1 ? 0.55 : 1;
     return V(p.x + inward * nx * inset * thin, lerp(foot, p.y, share), p.z + inward * nz * inset * thin);
   }));
-  const inside = d === 0 ? 5 : d < 3 ? 3 : 2;
+  const inside = d === 0 ? 4 : d < 3 ? 3 : 2;
   put('seat-back', 'leather', skin(rows.slice(0, inside + 1), { facing: V(0, 1, 0.6), crease: 70 }));
   put('seat-back', outside ? 'coach' : 'leatherPlain', skin(rows.slice(inside), { facing: V(0, 0.2, -1), crease: 70 }));
   // The front ends of the arms are closed.
-  if (d === 0) for (const c of [0, path.length - 1]) put('seat-back', 'leatherPlain', skin([rows.slice(0, 5).map((r) => r[c]), rows.slice(4).reverse().map((r) => r[c])], { facing: V(0, 0, 1) }));
+  if (d === 0) for (const c of [0, path.length - 1]) put('seat-back', 'leatherPlain', skin([rows.slice(0, 4).map((r) => r[c]), rows.slice(3).reverse().map((r) => r[c])], { facing: V(0, 0, 1) }));
 }
 
 function putEngineAndNose(put: Put<Stuff>, d: Detail) {
@@ -146,24 +153,24 @@ function putEngineAndNose(put: Put<Stuff>, d: Detail) {
       ? [p.hinge, p.hinge.clone().lerp(p.crease, 0.5).add(V(0.012, 0.012, 0)), p.hinge.clone().lerp(p.crease, 0.9), p.crease.clone().lerp(p.mid, 0.14), p.mid]
       : [p.hinge, p.crease, p.mid]).map((q) => flip(q, s));
     put('bonnet', 'coach', skin([slope(f), slope(k)], { facing: V(s, 1, 0), crease: d ? 20 : 34 }));
-    if (d < 2) put('bonnet', 'black', tube([flip(f.hinge, s), flip(k.hinge, s)], 0.0065, 4));
+    if (d < 2) put('bonnet', 'black', tube([flip(f.hinge, s), flip(k.hinge, s)], 0.0065, 3));
     // Frame rails and the pan that hides the works.
     const { halfWidth, y, height, front, rear } = BUICK.frame;
-    put('frame', 'black', box(s * (halfWidth - 0.03), s * (halfWidth + 0.03), y - height / 2, y + height / 2, rear, front));
+    put('frame', 'black', slab(s * (halfWidth - 0.03), s * (halfWidth + 0.03), y - height / 2, y + height / 2, rear, front));
     if (d < 3) {
       const { x, tip } = BUICK.horn;
-      put('horn', 'black', tube([V(s * x, y, front - 0.06), V(s * x, y + 0.035, front + 0.1), V(s * x, y + 0.01, front + 0.2), V(s * x, tip[1], tip[0])], (t) => 0.036 - 0.016 * t, d ? 4 : 6));
+      put('horn', 'black', tube([V(s * x, y, front - 0.06), V(s * x, y + 0.035, front + 0.1), V(s * x, y + 0.01, front + 0.2), V(s * x, tip[1], tip[0])], (t) => 0.036 - 0.016 * t, 4));
     }
     if (d < 2) for (const [axle, half, drop] of [[1, 0.36, 0], [-1, 0.44, 0.02]] as const)
-      put('spring', 'iron', skin([-1, -0.4, 0.4, 1].map((t) => [[-0.024, 0.012], [0.024, 0.012], [0.024, -0.016], [-0.024, -0.016]].map(([dx, dy]) => V(s * BUICK.horn.x + dx, 0.41 - drop + 0.09 * t * t + dy, (axle * BUICK.wheelbase) / 2 + t * half))), { wrap: true, caps: true }));
+      put('spring', 'iron', skin([-1, 0, 1].map((t) => [[-0.024, 0.012], [0.024, 0.012], [0.024, -0.016], [-0.024, -0.016]].map(([dx, dy]) => V(s * BUICK.horn.x + dx, 0.41 - drop + 0.09 * t * t + dy, (axle * BUICK.wheelbase) / 2 + t * half))), { wrap: true }));
   }
   if (d < 2) {
-    put('hinge', 'black', tube([flip(f.mid, 1), flip(k.mid, 1)], 0.0055, 4));
-    for (const axle of [1, -1]) put('axle', 'iron', new THREE.CylinderGeometry(0.03, 0.03, 2 * BUICK.trackHalf - 0.06, 6), [0, axle === 1 ? 0.37 : BUICK.wheel.radius, (axle * BUICK.wheelbase) / 2], AXLE);
-    put('axle', 'iron', new THREE.SphereGeometry(0.13, 7, 4), [0, BUICK.wheel.radius, -BUICK.wheelbase / 2]);
+    put('hinge', 'black', tube([flip(f.mid, 1), flip(k.mid, 1)], 0.0055, 3));
+    for (const axle of [1, -1]) put('axle', 'iron', new THREE.CylinderGeometry(0.03, 0.03, 2 * BUICK.trackHalf - 0.06, 5, 1, true), [0, axle === 1 ? 0.37 : BUICK.wheel.radius, (axle * BUICK.wheelbase) / 2], AXLE);
+    put('axle', 'iron', new THREE.SphereGeometry(0.13, 6, 4), [0, BUICK.wheel.radius, -BUICK.wheelbase / 2]);
   }
-  put('pan', 'iron', box(-0.27, 0.27, 0.4, 0.62, b.front[0] - 0.12, 0.1));
-  put('pan', 'iron', box(-0.33, 0.33, 0.52, BUICK.floor - 0.02, 0.1, -1.5));
+  put('pan', 'iron', slab(-0.27, 0.27, 0.4, 0.62, b.front[0] - 0.12, 0.1));
+  put('pan', 'iron', slab(-0.33, 0.33, 0.52, BUICK.floor - 0.02, 0.1, -1.5));
 
   // Radiator: a black six-sided shell round the core, the maker's square badge on its tank, a tall nickel cap.
   const shellPoints = (inset: number) => across([
@@ -171,7 +178,7 @@ function putEngineAndNose(put: Put<Stuff>, d: Detail) {
   ]).filter((p, i) => i !== 4).map((p) => new THREE.Vector2(p.x, p.y));
   const shell = new THREE.Shape(shellPoints(0));
   if (d < 3) shell.holes.push(new THREE.Path(shellPoints(r.frame).reverse()));
-  put('radiator', 'black', new THREE.ExtrudeGeometry(shell, d ? { depth: r.depth, bevelEnabled: false } : { depth: r.depth - 0.016, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 2, bevelOffset: -0.008 }), [0, 0, r.front - r.depth + (d ? 0 : 0.008)]);
+  put('radiator', 'black', new THREE.ExtrudeGeometry(shell, d ? { depth: r.depth, bevelEnabled: false } : { depth: r.depth - 0.016, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 1, bevelOffset: -0.008 }), [0, 0, r.front - r.depth + (d ? 0 : 0.008)]);
   if (d < 3) {
     const core = new THREE.ShapeGeometry(new THREE.Shape(shellPoints(r.frame - 0.006)));
     const { uv, position: p } = core.attributes;
@@ -183,13 +190,13 @@ function putEngineAndNose(put: Put<Stuff>, d: Detail) {
     for (let i = 0; i < 4; i++) badge.attributes.uv.setY(i, 1 - badge.attributes.uv.getY(i));
     put('badge', 'badge', badge, [0, r.crown - 0.042, r.front + 0.003]);
   }
-  put('cap', 'nickel', turned([[0.026, 0], [0.026, 0.02], [0.036, 0.022], [0.036, 0.05], [0.028, 0.059], [0, 0.061]], d ? 6 : 9), [0, r.crown - 0.002, r.front - r.depth / 2]);
-  if (d < 2) put('crank', 'iron', tube([V(0, 0.52, r.front - 0.05), V(0, 0.52, r.front + 0.12), V(0.17, 0.49, r.front + 0.13), V(0.17, 0.49, r.front + 0.24)], 0.012, 5));
+  put('cap', 'nickel', turned([[0.026, 0], [0.026, 0.02], [0.036, 0.022], [0.036, 0.05], [0.028, 0.059], [0, 0.061]], d ? 5 : 7), [0, r.crown - 0.002, r.front - r.depth / 2]);
+  if (d < 2) put('crank', 'iron', tube([V(0, 0.52, r.front - 0.05), V(0, 0.52, r.front + 0.12), V(0.17, 0.49, r.front + 0.13), V(0.17, 0.49, r.front + 0.24)], 0.012, 4));
 }
 
 function putGuards(put: Put<Stuff>, d: Detail) {
   const { mudguard: m, runningBoard: rb, toolbox: t, gasTank: g, frame, sill } = BUICK;
-  const steps = [14, 9, 6, 4][d];
+  const steps = [11, 8, 6, 4][d];
   for (const s of SIDES) {
     put('mudguard-front', 'guard', mudguard(m.front, m, s, steps));
     put('mudguard-rear', 'guard', mudguard(m.rear, m, s, steps));
@@ -197,23 +204,23 @@ function putGuards(put: Put<Stuff>, d: Detail) {
     const edge = m.front.slice(0, 7);
     put('apron', 'black', skin([edge.map(([z, y]) => V(s * (m.inner + 0.004), y - 0.016, z)), edge.map(([z, y]) => V(s * (frame.halfWidth + 0.03), Math.min(y - 0.03, 0.66), Math.min(z, 1.2)))], { facing: V(s, 0.2, 0) }));
     put('valance', 'black', skin([[V(s * 0.55, sill + 0.01, 0.6), V(s * 0.55, sill + 0.01, m.rear[2][0])], [V(s * (rb.inner + 0.012), sill - 0.07, 0.6), V(s * (rb.inner + 0.012), sill - 0.07, m.rear[2][0])], [V(s * (rb.inner + 0.012), rb.top, 0.4), V(s * (rb.inner + 0.012), rb.top, rb.rear)]], { facing: V(s, 0, 0) }));
-    put('running-board', 'ribs', box(s * rb.inner, s * rb.outer, rb.top - 0.025, rb.top, rb.front, rb.rear));
-    if (d < 2) put('running-board', 'nickel', box(s * rb.outer, s * (rb.outer + 0.006), rb.top - 0.028, rb.top + 0.004, rb.front, rb.rear));
+    put('running-board', 'ribs', slab(s * rb.inner, s * rb.outer, rb.top - 0.025, rb.top, rb.front, rb.rear));
+    if (d < 2) put('running-board', 'nickel', skin([[V(s * (rb.outer + 0.004), rb.top + 0.004, rb.front), V(s * (rb.outer + 0.004), rb.top + 0.004, rb.rear)], [V(s * (rb.outer + 0.004), rb.top - 0.028, rb.front), V(s * (rb.outer + 0.004), rb.top - 0.028, rb.rear)]], { facing: V(s, 0, 0) }));
   }
   put('toolbox', 'black', box(t.inner, t.outer, rb.top, t.top - 0.02, t.front, t.rear));
   if (d < 2) {
     put('toolbox', 'black', box(t.inner - 0.004, t.outer + 0.008, t.top - 0.022, t.top, t.front + 0.008, t.rear - 0.008));
     put('toolbox', 'nickel', box(t.outer, t.outer + 0.012, t.top - 0.07, t.top - 0.015, (t.front + t.rear) / 2 + 0.02, (t.front + t.rear) / 2 - 0.02));
   }
-  put('gas-tank', 'black', turned([[0, g.front], [g.radius * 0.7, g.front - 0.01], [g.radius, g.front - 0.05], [g.radius, g.rear + 0.05], [g.radius * 0.7, g.rear + 0.01], [0, g.rear]], d ? 6 : 10), [-g.x, rb.top + g.radius + 0.012, 0], FORWARD);
-  if (d < 2) for (const z of [-0.18, -0.42]) put('gas-tank', 'nickel', new THREE.CylinderGeometry(g.radius + 0.004, g.radius + 0.004, 0.022, d ? 6 : 10, 1, true), [-g.x, rb.top + g.radius + 0.012, z], FORWARD);
+  put('gas-tank', 'black', turned([[0, g.front], [g.radius * 0.7, g.front - 0.01], [g.radius, g.front - 0.05], [g.radius, g.rear + 0.05], [g.radius * 0.7, g.rear + 0.01], [0, g.rear]], d ? 6 : 8), [-g.x, rb.top + g.radius + 0.012, 0], FORWARD);
+  if (d < 2) for (const z of [-0.18, -0.42]) put('gas-tank', 'nickel', new THREE.CylinderGeometry(g.radius + 0.004, g.radius + 0.004, 0.022, d ? 6 : 8, 1, true), [-g.x, rb.top + g.radius + 0.012, z], FORWARD);
 }
 
 function putLampsAndScreen(put: Put<Stuff>, glass: (g: THREE.BufferGeometry, at: Vec3) => void, lens: (g: THREE.BufferGeometry, at: Vec3) => void, d: Detail) {
   const { headLamp: h, sideLamp: q, screen: w, tailLamp: t, dash } = BUICK;
   const mid = (h.back + h.rim) / 2;
   const l = h.rim - h.back;
-  const round = [14, 9, 7, 5][d];
+  const round = [12, 9, 7, 5][d];
   for (const s of SIDES) {
     const at: Vec3 = [s * h.x, h.y, mid];
     put('head-lamp', 'black', turned([[0, -l / 2], [h.radius * 0.72, -l / 2 + 0.004], [h.radius * 0.94, l / 2 - 0.012]], round), at, FORWARD);
@@ -222,16 +229,16 @@ function putLampsAndScreen(put: Put<Stuff>, glass: (g: THREE.BufferGeometry, at:
     if (d > 1) lens(new THREE.CircleGeometry(h.radius * 0.885, round), [s * h.x, h.y, h.rim - 0.01]);
     else lens(turned([[0, -l * 0.2], [h.radius * 0.5, -l * 0.04], [h.radius * 0.88, l / 2 + 0.002]], round).rotateX(Math.PI / 2), at);
     if (d < 2) {
-      put('head-lamp', 'black', turned([[0.05, 0], [0.052, 0.022], [0.034, 0.034], [0, 0.04]], 7), [s * h.x, h.y + h.radius - 0.012, mid - 0.01]);
-      put('head-lamp', 'black', tube([V(s * h.x, h.y - h.radius + 0.01, mid), V(s * h.x, 0.74, mid), V(s * BUICK.frame.halfWidth, 0.62, 1.38)], 0.013, 5));
+      put('head-lamp', 'black', turned([[0.05, 0], [0.052, 0.022], [0, 0.036]], 6), [s * h.x, h.y + h.radius - 0.012, mid - 0.01]);
+      put('head-lamp', 'black', tube([V(s * h.x, h.y - h.radius + 0.01, mid), V(s * h.x, 0.74, mid), V(s * BUICK.frame.halfWidth, 0.62, 1.38)], 0.013, 4));
     }
     // Carriage lamp on the corner of the dash: a glazed box with a bright rim, a chimney, a fount below.
     const e = q.size / 2;
     const [y0, y1] = [q.bottom + 0.055, q.top - 0.095];
     put('side-lamp', 'black', box(s * (q.x - e), s * (q.x + e), y0, y1, q.z - e, q.z + e));
-    if (d < 3) put('side-lamp', 'black', turned([[e, 0], [e * 0.7, 0.03], [e * 0.72, 0.05], [e * 0.4, 0.07], [e * 0.5, 0.085], [0, 0.095]], d ? 5 : 8), [s * q.x, y1, q.z]);
+    if (d < 3) put('side-lamp', 'black', turned([[e, 0], [e * 0.7, 0.03], [e * 0.72, 0.05], [e * 0.4, 0.07], [e * 0.5, 0.085], [0, 0.095]], d ? 5 : 6), [s * q.x, y1, q.z]);
     if (d < 2) {
-      put('side-lamp', 'nickel', turned([[0, -0.055], [e * 0.45, -0.05], [e * 0.7, -0.015], [e, 0]], 8), [s * q.x, y0, q.z]);
+      put('side-lamp', 'nickel', turned([[0, -0.055], [e * 0.45, -0.05], [e * 0.7, -0.015], [e, 0]], 6), [s * q.x, y0, q.z]);
       for (const [yaw, dx, dz] of [[0, 0, e], [(s * Math.PI) / 2, s * e, 0]] as const) {
         const pane = (size: number) => new THREE.PlaneGeometry(size, y1 - y0 - (2 * e - size)).rotateY(yaw);
         const out = 0.003;
@@ -242,16 +249,16 @@ function putLampsAndScreen(put: Put<Stuff>, glass: (g: THREE.BufferGeometry, at:
     }
   }
   if (d < 2) {
-    put('head-lamp', 'black', tube([V(-h.x, h.y - 0.02, mid - 0.03), V(h.x, h.y - 0.02, mid - 0.03)], 0.009, 5));
+    put('head-lamp', 'black', tube([-1, 1].map((e) => V(e * (h.x - h.radius * 0.7), h.y - 0.02, mid - 0.03)), 0.009, 4));
     put('tail-lamp', 'black', new THREE.CylinderGeometry(0.045, 0.045, 0.08, 8), [t.x, t.y, t.z], FORWARD);
     put('tail-lamp', 'red', new THREE.CircleGeometry(0.034, 8), [t.x, t.y, t.z - 0.042], [0, Math.PI, 0]);
     put('tail-lamp', 'black', box(t.x - 0.02, t.x + 0.02, t.y - 0.02, t.y + 0.02, t.z + 0.03, t.z + 0.16));
   }
 
   // Windscreen: two panes in nickel tube, braced to the dash.
-  const sides = d ? 4 : 6;
+  const sides = d ? 4 : 5;
   const frame = [V(-w.half, w.foot, w.z), V(-w.half, w.top, w.z), V(w.half, w.top, w.z), V(w.half, w.foot, w.z)];
-  put('screen', 'nickel', tube(d ? frame : rounded(frame, 0.05, 3), w.tube, d > 1 ? 3 : sides));
+  put('screen', 'nickel', tube(d ? frame : rounded(frame, 0.05, 2), w.tube, d > 1 ? 3 : sides));
   if (d < 3) for (const y of [w.foot + 0.004, w.bar]) put('screen', 'nickel', tube([V(-w.half, y, w.z), V(w.half, y, w.z)], y === w.bar ? 0.008 : 0.012, 4));
   if (d < 3) for (const s of SIDES) put('screen', 'nickel', tube([V(s * w.half, w.bar + 0.02, w.z), V(s * w.stay[0], w.stay[1], w.stay[2])], 0.008, 4));
   for (const [y0, y1] of [[w.foot, w.bar], [w.bar, w.top]]) glass(new THREE.PlaneGeometry(2 * w.half - 0.02, y1 - y0 - 0.02), [0, (y0 + y1) / 2, w.z]);
@@ -264,11 +271,11 @@ function putControls(put: Put<Stuff>, d: Detail) {
   for (const s of SIDES) {
     const x = RIVAL_CAR.seat[0] + (s * apart) / 2;
     put('pedals', 'iron', new THREE.BoxGeometry(0.075, 0.012, 0.1), [x, up - 0.008, ahead + 0.006], [-slope, 0, 0]);
-    put('pedals', 'iron', tube([V(x, up - 0.01, ahead + 0.01), V(x, BUICK.floor, ahead + 0.12)], 0.009, 4));
+    put('pedals', 'iron', tube([V(x, up - 0.01, ahead + 0.01), V(x, BUICK.floor, ahead + 0.12)], 0.009, 3));
   }
   for (const [z, top] of [[0.2, 1.24], [0.12, 1.3]]) {
-    put('levers', 'iron', tube([V(-0.485, BUICK.floor, z + 0.06), V(-0.485, top, z)], 0.009, 4));
-    put('levers', 'nickel', new THREE.SphereGeometry(0.02, 5, 4), [-0.485, top, z]);
+    put('levers', 'iron', tube([V(-0.485, BUICK.floor, z + 0.06), V(-0.485, top, z)], 0.009, 3));
+    put('levers', 'nickel', new THREE.OctahedronGeometry(0.022), [-0.485, top, z]);
   }
 }
 
@@ -278,7 +285,7 @@ function putHoodDown(put: Put<Stuff>, d: Detail) {
   const h = top - bottom;
   const side: [number, number][] = [[front, bottom + 0.05], [front + 0.005, top - 0.05], [front - 0.06, top - 0.004], [lerp(front, rear, 0.5), top], [rear + 0.03, top - 0.012], [rear, top - 0.05], [rear + 0.005, bottom - 0.01], [rear + 0.06, bottom - 0.03], [lerp(front, rear, 0.4), bottom - 0.005]];
   const outline = d < 2 ? side : [side[0], side[2], side[4], side[6], side[8]];
-  const stations = d === 0 ? [1, 0.985, 0.8, 0.4, 0, -0.4, -0.8, -0.985, -1] : [1, 0.97, 0, -0.97, -1];
+  const stations = d === 0 ? [1, 0.985, 0.6, 0, -0.6, -0.985, -1] : [1, 0.97, 0, -0.97, -1];
   const middle = outline.reduce(([a, b], [z, y]) => [a + z / outline.length, b + y / outline.length], [0, 0]);
   put('hood', 'cloth', skin(stations.map((x) => outline.map(([z, y]) => {
     const end = Math.abs(x) === 1 ? 0.9 : 1;
@@ -288,7 +295,7 @@ function putHoodDown(put: Put<Stuff>, d: Detail) {
   if (d > 2) return;
   for (const s of SIDES) for (let i = 0; i < (d ? 2 : 4); i++) {
     const y = bottom + 0.09 + i * (d ? 0.12 : 0.058);
-    put('hood-irons', i % 2 ? 'wheel' : 'black', tube([V(s * 0.578, pivot[1] - 0.02 + i * 0.012, pivot[0] - i * 0.02), V(s * 0.585, y, front - 0.03)], 0.011, 4));
+    put('hood-irons', i % 2 ? 'wheel' : 'black', tube([V(s * 0.578, pivot[1] - 0.02 + i * 0.012, pivot[0] - i * 0.02), V(s * 0.585, y, front - 0.03)], 0.011, 3));
   }
 }
 
@@ -307,7 +314,7 @@ function putHoodUp(put: Put<Stuff>, d: Detail) {
   if (d > 2) return;
   if (d < 2) put('hood', 'nickel', new THREE.PlaneGeometry(0.46, 0.17), [0, 1.72, lerp(line[4][0], foot[0], 0.37) - 0.008], [0, Math.PI, 0]);
   for (const s of SIDES) {
-    for (const i of [1, 2, 3]) put('hood-irons', 'black', tube([V(s * 0.6, i === 1 ? 1.2 : 1.25, i === 1 ? -0.72 : -1.23), V(s * (half - 0.02), line[i][1] - 0.05, line[i][0])], 0.011, 4));
+    for (const i of [1, 2, 3]) put('hood-irons', 'black', tube([V(s * 0.6, i === 1 ? 1.2 : 1.25, i === 1 ? -0.72 : -1.23), V(s * (half - 0.02), line[i][1] - 0.05, line[i][0])], 0.011, 3));
     // The strap from the front bow to the frame.
     put('hood-irons', 'leatherPlain', tube([V(s * (half - 0.03), line[0][1] - 0.06, line[0][0]), V(s * 0.46, 1.0, 1.2), V(s * 0.38, 0.66, 1.36)], 0.009, 3));
   }
@@ -315,9 +322,9 @@ function putHoodUp(put: Put<Stuff>, d: Detail) {
 
 function putWheel(put: Put<Stuff>, d: Detail) {
   const { radius, tyre: t, felloe, hub, spokes } = BUICK.wheel;
-  const round = [22, 14, 10, 8][d];
+  const round = [20, 14, 10, 8][d];
   const inTyre = radius - 2 * t;
-  const n = d === 0 ? 5 : d === 1 ? 4 : 3;
+  const n = d ? 3 : 5; // odd, so that one ring is the tread's crown
   put('tyre', 'tyre', turned(Array.from({ length: n }, (_, i) => {
     const a = -2.35 + (4.7 * i) / (n - 1);
     return [radius - t + t * Math.cos(a), t * Math.sin(a)] as const;
@@ -325,18 +332,14 @@ function putWheel(put: Put<Stuff>, d: Detail) {
   // The steel rim, black, on the wooden felloe; the face is to +X.
   put('rim', 'rim', turned([[inTyre + 0.018, -0.034], [inTyre - 0.01, -0.034]], round), [0, 0, 0], AXLE);
   put('rim', 'wheel', turned([[inTyre - 0.01, -0.034], [felloe, -0.019], [felloe, 0.02], [inTyre, 0.034]], round), [0, 0, 0], AXLE);
-  if (d < 3) for (let i = 0; i < spokes; i++) put('spokes', 'wheel', turned([[0.02, hub * 0.8], [0.0135, felloe + 0.004]], [4, 3, 3][d]), [0, 0, 0], [(i * 2 * Math.PI) / spokes, 0, 0]);
+  if (d < 3) for (let i = 0; i < spokes; i++) put('spokes', 'wheel', turned([[0.02, hub * 0.8], [0.0135, felloe + 0.004]], 3), [0, 0, 0], [(i * 2 * Math.PI) / spokes, 0, 0]);
   else put('spokes', 'wheel', new THREE.CircleGeometry(felloe * 0.55, 6), [0, 0, 0], [0, Math.PI / 2, 0]);
-  put('hub', 'rim', turned([[0.034, -0.05], [hub, -0.036], [hub, 0.034], [0, 0.036]], [12, 8, 6, 5][d]), [0, 0, 0], AXLE);
-  put('hub', 'hubCap', turned([[0.034, -0.05], [0.032, -0.082], [0.022, -0.1], [0, -0.102]], d ? 5 : 8), [0, 0, 0], AXLE);
-  if (d === 0) for (let i = 0; i < 6; i++) {
-    const a = ((i + 0.5) * Math.PI) / 3;
-    put('hub', 'rim', new THREE.ConeGeometry(0.011, 0.014, 4, 1, true).rotateX(Math.PI).translate(0, -0.045, 0), [0, Math.cos(a) * hub * 0.76, Math.sin(a) * hub * 0.76], AXLE);
-  }
+  put('hub', 'rim', turned([[0.034, -0.05], [hub, -0.036], [hub, 0.034], [0, 0.036]], [9, 7, 6, 5][d]), [0, 0, 0], AXLE);
+  put('hub', 'hubCap', turned([[0.034, -0.05], [0.032, -0.082], [0.022, -0.1], [0, -0.102]], d ? 5 : 6), [0, 0, 0], AXLE);
 }
 
-/** The shadow is thrown by a shape whose corners lie this near to the drawn one's: twice what the player's own car has. */
-const SHADOW_ERROR_M = 2 * DRAW_RULES.carShadowErrorM;
+/** The body's shadow is thrown by a shape whose corners lie this near to the drawn one's: two and a half times what the player's own car has. The wheels, which show their spokes on the road, have twice. */
+const SHADOW_ERROR_M = 2.5 * DRAW_RULES.carShadowErrorM;
 
 /** The lamps' bowls: polished by day, alight at night (the traffic sets emissiveIntensity). */
 export const BUICK_LENS = { color: 0xcfcabb, emissive: 0xffd578, metalness: 0.75, roughness: 0.24, side: THREE.DoubleSide } as const;
@@ -370,7 +373,7 @@ export function createBuickModel(track: Track, lens: THREE.Material, isSoftwareG
   const dust = { color: new THREE.Color(BUICK_PAINT.dust), foot: 0.42, top: 1.0, level: 0.05 };
 
   /** One set of meshes for near and far: the near ones, with the shapes for each distance attached. */
-  const inTiers = (fill: (bin: PartBin, d: Detail) => void, shade: { cell: number; reach: number; depth: number; foot?: number; level?: number }) => {
+  const inTiers = (fill: (bin: PartBin, d: Detail) => void, shade: { cell: number; reach: number; depth: number; foot?: number; level?: number }, openSkins = true) => {
     const bins = ([0, 1, 2, 3] as const).map((d) => {
       const bin = new PartBin();
       fill(bin, d);
@@ -380,8 +383,9 @@ export function createBuickModel(track: Track, lens: THREE.Material, isSoftwareG
     });
     const near = bins[0].meshes;
     for (const m of near) if (m.castShadow) {
-      simplifyShadows(m, SHADOW_ERROR_M);
-      shadowFromBothSides(m.geometry);
+      simplifyShadows(m, openSkins ? SHADOW_ERROR_M : 2 * DRAW_RULES.carShadowErrorM);
+      // The body is open skins, lit from either side; a tyre is as good as closed.
+      if (openSkins) shadowFromBothSides(m.geometry);
     }
     for (const m of near) setFarShapes(m.geometry, bins.slice(1).map(({ meshes }) => meshes.find((f) => f.name === m.name)?.geometry ?? null));
     return { near, bounds: bins[0].bin.bounds, counts: bins.map(({ meshes }) => meshes.reduce((n, m) => n + (m.geometry.userData.seenIndices ?? m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3, 0)) };
@@ -401,7 +405,7 @@ export function createBuickModel(track: Track, lens: THREE.Material, isSoftwareG
     down: inTiers((bin, d) => putHoodDown(intoBin(bin), d), { cell: 0.045, reach: 6, depth: 0.5 }),
     up: inTiers((bin, d) => putHoodUp(intoBin(bin), d), { cell: 0.045, reach: 9, depth: 0.8 }),
   };
-  const wheel = inTiers((bin, d) => putWheel(intoBin(bin), d), { cell: 0.02, reach: 5, depth: 0.5, foot: 0, level: 0 });
+  const wheel = inTiers((bin, d) => putWheel(intoBin(bin), d), { cell: 0.02, reach: 5, depth: 0.5, foot: 0, level: 0 }, false);
 
   const coats = Object.fromEntries(Object.entries(BUICK_COATS).map(([name, color]) => [name, dressed('coach', color)])) as unknown as Record<BuickCoat, THREE.Material>;
   const copies = (meshes: THREE.Mesh[], coat: BuickCoat) => meshes.map((m) => {

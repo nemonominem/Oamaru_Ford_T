@@ -30,7 +30,7 @@ const VIEWS = {
   behind: { off: [1.5, -1.9, 0.9], at: [0, 0.3, -0.05], fov: 42 },
   above: { off: [-0.9, -0.75, 1.15], at: [0, 0.35, -0.1], fov: 48 },
 };
-/** The whole motor car (C-195), from the places the photographs of a Buick 25 were taken from: from the middle of the car, height above the road. */
+/** The whole motor car (C-198), from the places the photographs of a Buick 25 were taken from: from the middle of the car, height above the road. */
 const CAR_VIEWS = {
   'car-side': { off: [-6.6, 0, 1.25], at: [0, 0, 0.95], fov: 34 },
   'car-quarter': { off: [3.4, 4.8, 1.75], at: [0, 0.05, 0.85], fov: 34 },

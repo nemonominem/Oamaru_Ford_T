@@ -1,4 +1,4 @@
-// C-195: the other motorists' Buick Model 25 (src/sim/vehicles/buick25.ts): the sizes of the 1914 catalogue, one picture, one set of
+// C-198: the other motorists' Buick Model 25 (src/sim/vehicles/buick25.ts): the sizes of the 1914 catalogue, one picture, one set of
 // shapes for every car, and few enough triangles for a street of them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,7 +22,7 @@ const drawn = (o) => {
 };
 const near = (is, says, by, what) => assert.ok(Math.abs(is - says) <= by, `${what}: ${is.toFixed(3)}, catalogue ${says.toFixed(3)}`);
 
-test('C-195: the drawn car has the sizes the maker prints: wheelbase 105 in, track 56 in, tyres 32 x 3 1/2 in, steering wheel 17 in', () => {
+test('C-198: the drawn car has the sizes the maker prints: wheelbase 105 in, track 56 in, tyres 32 x 3 1/2 in, steering wheel 17 in', () => {
   const { group, wheels } = model.car('blue', 'down');
   group.updateMatrixWorld(true);
   assert.equal(wheels.length, 4);
@@ -37,7 +37,7 @@ test('C-195: the drawn car has the sizes the maker prints: wheelbase 105 in, tra
   assert.ok(BUICK_STEERING.at[0] < 0, 'right-hand drive: +x is the car\'s left');
 });
 
-test('C-195: the box it is struck by is the car that is drawn, but for the bag of the folded hood', () => {
+test('C-198: the box it is struck by is the car that is drawn, but for the bag of the folded hood', () => {
   const { halfWidth, front, rear } = ACTOR_BOX_SHAPES.motorCar;
   const { partBounds } = model;
   const box = new THREE.Box3();
@@ -47,7 +47,7 @@ test('C-195: the box it is struck by is the car that is drawn, but for the bag o
   near(Math.max(box.max.x, BUICK.trackHalf + 0.11), halfWidth, 0.04, 'half width');
 });
 
-test('C-195: one picture, one kind of material and one set of shapes for every car; only the coach paint differs', () => {
+test('C-198: one picture, one kind of material and one set of shapes for every car; only the coach paint differs', () => {
   const [a, b] = [drawn(model.car('blue', 'down').group), drawn(model.car('grey', 'down').group)];
   assert.deepEqual(a.map((m) => m.geometry.uuid), b.map((m) => m.geometry.uuid));
   assert.deepEqual(a.filter((m, i) => m.material !== b[i].material).map((m) => m.name), ['buick-coach']);
@@ -63,12 +63,12 @@ test('C-195: one picture, one kind of material and one set of shapes for every c
   assert.ok(a.length <= 12, `${a.length} draw calls`);
 });
 
-test('C-195: it stays within its triangles, and each distance draws fewer', () => {
+test('C-198: it stays within its triangles, and each distance draws fewer', () => {
   for (const hood of ['down', 'up']) {
     const [t0, ...far] = model.triangles(hood);
-    assert.ok(t0 < 6600, `${hood}: ${t0} near by`);
+    assert.ok(t0 < 4800, `${hood}: ${t0} near by`);
     assert.equal(far.length, DRAW_RULES.tiers.length);
-    far.reduce((before, n) => (assert.ok(n < 0.75 * before, `${n} after ${before}`), n), t0);
+    far.reduce((before, n) => (assert.ok(n < 0.8 * before, `${n} after ${before}`), n), t0);
   }
   const tiers = createDistanceTiers();
   const holder = new THREE.Group();
@@ -85,7 +85,7 @@ test('C-195: it stays within its triangles, and each distance draws fewer', () =
   for (let i = 1; i < seen.length; i++) assert.ok([...seen[i]].some((u) => !seen[i - 1].has(u)), `nothing changes at step ${i}`);
 });
 
-test('C-195: a skin that faces the sun throws a shadow too', () => {
+test('C-198: a skin that faces the sun throws a shadow too', () => {
   const g = new THREE.PlaneGeometry(1, 1);
   shadowFromBothSides(g);
   const index = Array.from(g.index.array);

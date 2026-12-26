@@ -1,0 +1,2 @@
+ISSUES.md > Ledger
+| C-198 | 2026-12-26 | HIST | P2 | The other motorists' cars were boxes on wheels of no make, in burgundy, navy and green (Gilles, 26 Dec: "too basic for beta") | fixed-unverified (26 Dec, Claude PR) | Buick Model 25 five-seaters of 1914 (H-130, H-131): `src/sim/vehicles/buickTable.ts`, `buick25.ts`, `buickPicture.ts`, `rivalCar.ts`. Tests: `tests/buick25.test.mjs`, `tests/riders.test.mjs`. Pictures: `tools/visual/ridershots.mjs`. |

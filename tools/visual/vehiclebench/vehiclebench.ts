@@ -2,7 +2,7 @@
 //   cam=photo   the camera of the bus's glass negative (H-092), solved from the picture: for a side by side with it
 //   eye=x,y,z&look=x,y,z&fov=30   from anywhere, in place of cam
 //   cam=left | rear | front | top | cab, or card: the picture on the start card (tools/visual/portraits.mjs)
-// vehicle=buick-25 is the other motorists' car (C-195), &coat=grey, &hood=up, &tier=1..3 for its shapes further off;
+// vehicle=buick-25 is the other motorists' car (C-198), &coat=grey, &hood=up, &tier=1..3 for its shapes further off;
 //   cam=photo    the camera of the photograph its widths were solved from (REF in HISTORY.md, H-130)
 //   cam=maker    from the side, as in the maker's catalogue
 // Prints its triangles by part in window.__vehicleReport; window.__vehicleReady when drawn.
