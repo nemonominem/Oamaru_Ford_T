@@ -2,7 +2,7 @@
 
 Welcome to **Oamaru, 1914** (`v1.9.4`, by Gilles DEMANEUF & AIStudio)—a browser-based 3D driving simulation of a 1914 Ford Model T Touring in Victorian Oamaru, New Zealand, built with **React 19, TypeScript, Vite, Tailwind CSS v4, and Three.js**.
 
-Read this file first before modifying code or documentation.
+Read this file first before modifying code or documentation. **Then read [`STANDARDS.md`](STANDARDS.md) before you add, change or judge anything visible.**
 
 ---
 
@@ -13,6 +13,7 @@ Each `.md` file has one clear responsibility. Keep them synchronized whenever fe
 | File | Role & When to Update |
 |---|---|
 | `README.md` | Project overview, commands, and quick navigation for humans & GitHub. |
+| `STANDARDS.md` | **The standards and methods** for everything visible: measuring on photographs, one table, overlay, carved fronts, vehicles, figures, sources and rights, showing Gilles, detail against speed, and which test holds which rule. **The only home of these rules**: a new or changed one goes there, in the same pull request. |
 | `ISSUES.md` | **Shared bug & historical-accuracy ledger** (`U-` owner, `C-` Claude QA/historian, `G-` Gemini agent). Read before planning; mark `fixed-unverified` (naming changed files + verification) after fixes. |
 | `HISTORY.md` | **Historical-accuracy register for 1914 Oamaru** with cited sources and building/shop register. **Outranks `TOUCHES.md`, `GAME_DESIGN.md`, and `IDEAS.md` on questions of fact.** Never depict refuted or unverified claims as fact. |
 | `docs/history/` | **Reference pictures, plans and sizes** the findings rest on, listed in `HISTORY.md` under Reference pictures and standards (REF- numbers). **When work rests on a new reference, store and list it in the same pull request** (rules, and what must stay out of this public repository: `docs/history/README.md`); `build_history_sources.py --check` in CI fails on a missing or unlisted file. |
@@ -44,7 +45,7 @@ Each `.md` file has one clear responsibility. Keep them synchronized whenever fe
   - `MobileTouchControls.tsx`: Coarse-pointer / narrow-screen touch-hold steering, pedals, ignition, crank, horn, passenger, Authentic 1914 handbrake cycle, and `navigator.vibrate` tactile haptics.
   - `StartShieldModal.tsx`: Opening heritage shield (`APP_VERSION = 'v1.9.4'`, authors, GitHub URL, 3 direct launch choices: `Learn with Arthur`, `Free drive`, `Race`).
   - `MinimapOverlay.tsx`: Live town circuit, landmark, and passenger minimap.
-- **`tools/measure/`** (C-203): what each thing should measure and how far the game is off. The rule is §3.7. `register.json` has one row per thing (source, sizes with margins, `accepted` where Gilles has approved the look, basis `none` where no picture is held). `npx tsx tools/measure/report.mts` ranks the differences; `tests/measures.test.mjs` fails when a right size drifts, and when a mended one still says `toMend`. To measure from a photograph: marks in `solid/<thing>.json` -> `camera.py` finds the camera and the sizes with margins -> `tools/visual/vehiclebench/?solved=...` draws the game through it -> `lay_over.py` makes the sheet. `game.mjs` reads the game's side from its own tables. Photographs without a free licence, and sheets made from them, never go into this repository.
+- **`tools/measure/`** (C-203): what each thing should measure and how far the game is off. The rule is `STANDARDS.md`. `register.json` has one row per thing (source, sizes with margins, `accepted` where Gilles has approved the look, basis `none` where no picture is held). `npx tsx tools/measure/report.mts` ranks the differences; `tests/measures.test.mjs` fails when a right size drifts, and when a mended one still says `toMend`. To measure from a photograph: marks in `solid/<thing>.json` -> `camera.py` finds the camera and the sizes with margins -> `tools/visual/vehiclebench/?solved=...` draws the game through it -> `lay_over.py` makes the sheet. `game.mjs` reads the game's side from its own tables. Photographs without a free licence, and sheets made from them, never go into this repository.
 - **`tools/assets/` + `src/sim/assetModels.ts`** (C-095, rollout plan in `tools/assets/PLAN.md`): props, figures and animals generated from a JSON spec by Blender headless into `public/models/*.glb`, loaded by `mountModel()` / `loadModel()` with the primitive version as fallback. The driver and Arthur are skinned GLBs posed by `src/sim/driverRig.ts` (IK hands on the wheel, U-035). `build.py` packs each GLB (`tools/assets/pack.mjs`, C-166); tests load models through `tests/loadGlb.mjs`, which unpacks them. Never edit a GLB by hand; change the spec and rebuild (`tools/assets/README.md`). Gemini edits spec numbers only, and never the driver or wheel files. Every figure build runs the figure check (C-163, `tools/assets/README.md`): undeclared replaced parts, torn or crumpled skin and impossible joints fail it; a new figure needs a row in `tools/assets/figureCheck/poses.mjs`.
 - **`src/bench/`** (C-202): the phone test, `?bench=1`, loaded only there. `benchPlan.ts` is the table of steps and the sums, `benchLoad.ts` puts the extra load on the street. A new question to a phone is a row in `BENCH_STEPS`.
 - **`src/sim/`**:
@@ -137,13 +138,7 @@ Each `.md` file has one clear responsibility. Keep them synchronized whenever fe
    - Preserve `WASD` + `3-Pedal` parity, `MobileTouchControls` (`44px+` targets), the `Quality` setting in the pause sheet Settings tab, `HUD` (`KeyU`), independent recording camera selection, and `isSoftwareGl` fallbacks.
 6. **Version Sync**:
    - Keep version numbers aligned across `package.json`, `StartShieldModal.tsx` (`APP_VERSION`), and `FIXES_AUDIT.md`.
-7. **Measure, never draw by eye** (Gilles, 27 Dec 2026: "Everything need to be checked that way"). For every object, building, vehicle, figure or street that is added or changed:
-   - Find its references first: photographs, plans, recorded sizes, today's street view for what still stands. Correct the perspective, then measure, and write down source and margin (`tools/measure/`).
-   - The numbers go into the object's one table, and everything is built from that table. No typed copy elsewhere.
-   - Lay the game's object over the photograph from the same camera. Mend or explain every difference. Lettering, ornament and materials count as much as size. Gilles sees only sheets with that overlay.
-   - A test compares the table with the measured sizes. Without a reference the object is marked as a guess. A look Gilles has accepted is reported when it is off, not changed.
-   - The change's file in `changes/` says what it was measured against (`Measured:`, `changes/README.md`); the test run fails without it.
-   - What is measured, and how far the game is off: `npx tsx tools/measure/report.mts`, from `tools/measure/register.json`.
+7. **Measure, never draw by eye: follow [`STANDARDS.md`](STANDARDS.md)** (Gilles, 27 Dec 2026). References, measured sizes with source and margin, one table, overlay on the photograph, a close look from all sides, a test. It holds for every object, building, vehicle, figure or street that is added or changed, and for every picture shown to Gilles. The rules are only there; do not repeat them here.
 
 ---
 
