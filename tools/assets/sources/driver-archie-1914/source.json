@@ -1,0 +1,32 @@
+{
+  "id": "driver-archie-1914",
+  "generator": "Meshy 7.5 Flagship, image to 3D (front, left, back views), Standard, texture on",
+  "licence": "Private (Meshy paid plan)",
+  "inputImage": "made in Google Flow from a text prompt: an invented person",
+  "raw": {
+    "file": "Meshy_AI_Victorian_Gentleman_20261226_texture.glb",
+    "bytes": 43513116,
+    "sha256": "5b7fa090b052717ca427adcfa9bfe7f2dec30cadc9d6d57e7be5f2347c28ca6e",
+    "triangles": 1114676,
+    "texture": [
+      2048,
+      2048
+    ]
+  },
+  "prep": {
+    "forward": "-Y",
+    "triangles": 9526,
+    "blender": "5.3.1",
+    "texture": 1024,
+    "detail": "0.86:4:2.2",
+    "face": "0.036:0.835:0.915",
+    "hands": "8:2:2",
+    "freeSleeves": true
+  },
+  "source": {
+    "file": "source.glb",
+    "bytes": 510484,
+    "sha256": "61d1f7993bdff88eef0e3e96d0efe92abcdc0b7613e82a7b68e195bcb6b98280"
+  },
+  "note": ""
+}

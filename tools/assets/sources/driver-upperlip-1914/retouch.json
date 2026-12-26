@@ -1,0 +1,56 @@
+{
+  "paint": [
+    {
+      "name": "the bow on the hat is black, the generator lit it white",
+      "where": {
+        "z": [
+          0.945,
+          1.0
+        ],
+        "fade": 0.002
+      },
+      "match": {
+        "L": [
+          30,
+          100
+        ]
+      },
+      "soft": {
+        "L": 6
+      },
+      "to": {
+        "L": 14,
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "name": "white scratches on the black gloves",
+      "where": {
+        "absX": [
+          0.17,
+          0.4
+        ],
+        "z": [
+          0.4,
+          0.53
+        ],
+        "fade": 0.002
+      },
+      "match": {
+        "L": [
+          24,
+          100
+        ]
+      },
+      "soft": {
+        "L": 5
+      },
+      "to": {
+        "L": 14,
+        "a": 0,
+        "b": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "id": "driver-archie-1914",
+  "builder": "organic",
+  "output": "public/models/driver-archie-1914.glb",
+  "description": "Archie Drysdale, a driver: bowler, crumpled brown tweed suit with the waistcoat misbuttoned, shirt without collar or tie, red nose.",
+  "period": {
+    "summary": "Working man's Sunday suit and bowler, about 1914.",
+    "status": "general period dress; no Oamaru photograph of such a person was found",
+    "references": [
+      "HISTORY.md H-105, H-106"
+    ],
+    "notes": [
+      "An invented person: the input images were made in Google Flow from a text prompt. Generated on the Meshy paid plan (Private licence): no credit needed."
+    ]
+  },
+  "convention": {
+    "units": "metres",
+    "up": "+Y (game)",
+    "forward": "+Z (game) is the way he faces; his left side is +X",
+    "origin": "on the ground between his feet"
+  },
+  "source": {
+    "path": "tools/assets/sources/driver-archie-1914/source.glb",
+    "sha256": "61d1f7993bdff88eef0e3e96d0efe92abcdc0b7613e82a7b68e195bcb6b98280"
+  },
+  "organic": {
+    "kind": "human",
+    "height": 1.76,
+    "targetTriangles": 9400,
+    "skirt": false,
+    "strideM": 0.95,
+    "passenger": true,
+    "driver": {
+      "gripBarRadius": 0.0155,
+      "inCarScale": 0.9,
+      "gripLean": 25,
+      "armLength": 0.335,
+      "eyes": [
+        0.903,
+        0.05
+      ],
+      "tipShare": 0.8,
+      "sleeveEase": 0.12
+    },
+    "lapArms": {
+      "upperarm": [
+        12,
+        4
+      ],
+      "forearm": [
+        94.5,
+        22
+      ],
+      "roll": -70,
+      "hand": 8
+    },
+    "seated": "coat",
+    "seatedFit": {
+      "hem": 0.435
+    }
+  },
+  "texture": true,
+  "vertexColors": true,
+  "seed": 1914,
+  "materials": {
+    "body": {
+      "color": "#ffffff",
+      "roughness": 0.85,
+      "metalness": 0.0,
+      "jitter": 0.0
+    }
+  },
+  "checks": {
+    "groundAtOrigin": true
+  },
+  "budget": {
+    "maxTriangles": 11100,
+    "maxBytes": 1165000,
+    "lod": "single level: always within ~3 m of a camera"
+  },
+  "figureCheck": {
+    "replaced": [
+      {
+        "part": "jacket skirt, seat and trousers of the seated shape",
+        "bones": [
+          "hips",
+          "seat_",
+          "thigh_",
+          "knee_",
+          "shin_"
+        ],
+        "why": "U-074, U-078: modelled for sitting in builders/organic_lap.py, because the standing jacket and trousers are pulled 0.25 m apart at the hips"
+      }
+    ]
+  }
+}

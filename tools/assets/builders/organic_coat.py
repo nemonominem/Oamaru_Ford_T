@@ -5,7 +5,8 @@ take the same share of the thigh at the same height, so one lies along the other
 ("seat_L", "seat_R", half of what the thigh turns, like the elbow's in organic_arms.py) and the knee ("knee_L", "knee_R"). Only the
 trousers bend at the knee. For the man who sits, organic_lap.py models the part between waist and shin afresh.
 
-What is coat and what is trousers is read from the picture (light coat, dark trousers).
+What is coat and what is trousers is read from the picture (light coat, dark trousers), or, where a suit has both of one cloth, from the
+height of the jacket's hem (spec: seatedFit.hem, share of the height; U-078).
 """
 
 from __future__ import annotations
@@ -63,13 +64,35 @@ def _cloth(obj, picture: np.ndarray, among) -> dict[int, bool]:
     return kind
 
 
-def dress(obj, J, h: float) -> None:
+JACKET_EASE = 0.10  # metres below the cut over which a jacket passes from the hips to what bone heat gave it
+
+
+def _on_the_hips(obj, places: dict[int, Vector], arms: set[int], cut: float) -> None:
+    """Above the cut a jacket moves with the hips and the trunk only: there bone heat also gives it to the thighs, which pull its sides
+    out when he sits."""
+    legs = {g.index for g in obj.vertex_groups if g.name.startswith(("thigh", "shin"))}
+    hips = obj.vertex_groups["hips"]
+    for v in obj.data.vertices:
+        keep = _smooth((cut - places[v.index].y) / JACKET_EASE)
+        if v.index in arms or keep == 1:
+            continue
+        given = 0.0
+        for g in v.groups:
+            if g.group in legs:
+                given += g.weight * (1 - keep)
+                g.weight *= keep
+        if given > 0:
+            hips.add([v.index], given, "ADD")
+
+
+def dress(obj, J, h: float, hem: float | None = None) -> None:
     """Weights below the waist, and the lower body that sits. Once, in the rest pose, after bone heat."""
     arms = arm_vertices(obj)
     hip, knee, boot = J["hip_L"][1], J["knee_L"][1], J["ankle_L"][1] + 0.06 * h
     at = {v.index: rig.b2g(v.co) for v in obj.data.vertices}
     picture = _picture(obj)
-    cloth = _cloth(obj, picture, [i for i, p in at.items() if i not in arms and boot < p.y < hip + 0.08 * h])
+    low = [i for i, p in at.items() if i not in arms and boot < p.y < hip + 0.08 * h]
+    cloth = _cloth(obj, picture, low) if hem is None else {i: at[i].y > hem * h for i in low}
 
     bend = leg_shares(J, h, hip + organic_lap.WAIST, HIP_BLEND)
 
@@ -87,7 +110,8 @@ def dress(obj, J, h: float) -> None:
 
     groups = obj.vertex_groups
     for i, p in at.items():
-        if not boot < p.y < hip + organic_lap.WAIST or i in arms:
+        # A jacket and the trousers under it are one surface that walks well as it is; only the shins must fit the seated part.
+        if not boot < p.y < (hip + organic_lap.WAIST if hem is None else knee - organic_lap.SHIN) or i in arms:
             continue
         for g in groups:
             g.remove([i])
@@ -95,8 +119,11 @@ def dress(obj, J, h: float) -> None:
         for name, w in (walks(p, knees=False) if coat else under_coat(p)).items():
             if w > 1e-4:
                 (groups.get(name) or groups.new(name=name)).add([i], w, "REPLACE")
-    organic_lap.add_seated(obj, J, h, {i: c for i, c in cloth.items()}, arms, picture, shares)
-    _keep_clear(obj, J)
+    if hem is not None:
+        _on_the_hips(obj, at, arms, hip + organic_lap.WAIST)
+    organic_lap.add_seated(obj, J, h, {i: c for i, c in cloth.items()}, arms, picture, shares, None if hem is None else hem * h)
+    if hem is None:
+        _keep_clear(obj, J)
 
 
 def _keep_clear(obj, J) -> None:

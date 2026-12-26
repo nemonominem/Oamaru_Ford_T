@@ -1,0 +1,100 @@
+{
+  "id": "driver-upperlip-1914",
+  "builder": "organic",
+  "output": "public/models/driver-upperlip-1914.glb",
+  "description": "Miss Upperlip, a driver: flat black straw hat, charcoal jacket and ankle skirt, high white collar, white ribbon bow over the heart, black gloves and laced boots, grey hair in a bun.",
+  "period": {
+    "summary": "Tailored costume to the ankle with the white ribbon of the temperance union, about 1914.",
+    "status": "general period dress; no Oamaru photograph of such a person was found",
+    "references": [
+      "HISTORY.md H-107"
+    ],
+    "notes": [
+      "An invented person: the input images were made in Google Flow from a text prompt. Generated on the Meshy paid plan (Private licence): no credit needed."
+    ]
+  },
+  "convention": {
+    "units": "metres",
+    "up": "+Y (game)",
+    "forward": "+Z (game) is the way she faces; her left side is +X",
+    "origin": "on the ground between her feet"
+  },
+  "source": {
+    "path": "tools/assets/sources/driver-upperlip-1914/source.glb",
+    "sha256": "5b57e968ac59aec0cee55c8809448eb3e184e6fc9cbb8c791e2fa6ec73ffdb7e"
+  },
+  "organic": {
+    "kind": "human",
+    "height": 1.72,
+    "targetTriangles": 9400,
+    "skirt": true,
+    "seated": "skirt",
+    "strideM": 0.76,
+    "passenger": true,
+    "driver": {
+      "gripBarRadius": 0.0155,
+      "inCarScale": 0.9,
+      "gripLean": 25,
+      "armLength": 0.338,
+      "eyes": [
+        0.91,
+        0.05
+      ],
+      "sitsForward": 0.06,
+      "sleeveRadius": 0.07,
+      "tipShare": 0.8,
+      "sitsHigher": 0.05,
+      "elbowRoom": 0.05
+    },
+    "lapArms": {
+      "upperarm": [
+        12,
+        4
+      ],
+      "forearm": [
+        98,
+        22
+      ],
+      "roll": -80,
+      "hand": 0
+    },
+    "armsOut": 9,
+    "seatedFit": {
+      "swing": 0.7
+    }
+  },
+  "texture": true,
+  "vertexColors": true,
+  "seed": 1914,
+  "materials": {
+    "body": {
+      "color": "#ffffff",
+      "roughness": 0.85,
+      "metalness": 0.0,
+      "jitter": 0.0
+    }
+  },
+  "checks": {
+    "groundAtOrigin": true
+  },
+  "budget": {
+    "maxTriangles": 11700,
+    "maxBytes": 1450000,
+    "lod": "single level: always within ~3 m of a camera; holds a standing and a seated skirt, drawn one at a time"
+  },
+  "figureCheck": {
+    "replaced": [
+      {
+        "part": "skirt, seat, stockings and the lower edge of the jacket of the seated shape",
+        "bones": [
+          "hips",
+          "seat_",
+          "thigh_",
+          "knee_",
+          "shin_"
+        ],
+        "why": "U-076: modelled for sitting in builders/organic_skirt.py, because the standing skirt folds into shards at hip and knee"
+      }
+    ]
+  }
+}

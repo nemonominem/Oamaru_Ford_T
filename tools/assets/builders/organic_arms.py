@@ -21,6 +21,7 @@ lies in the middle of that bar. The hand's own axes go out as the armature's ext
 
 from __future__ import annotations
 
+import heapq
 import json
 import math
 import random
@@ -74,7 +75,8 @@ def landmarks(spec: dict) -> dict:
     for side in ("L", "R"):
         m = data[side]
         out[side] = {"wrist": Vector(m["wrist"]), **{k: Vector(m[k]) for k in "dgn"},
-                     "fingers": {f: [Vector(p) for p in chain] for f, chain in m["fingers"].items()}}
+                     "fingers": {f: [Vector(p) for p in chain] for f, chain in m["fingers"].items()},
+                     "ease": spec["organic"]["driver"].get("sleeveEase")}
     return out
 
 
@@ -330,6 +332,25 @@ SLEEVE_RADIUS = 0.08  # of the height: a dust coat's; a spec's driver.sleeveRadi
 SHOULDER = 0.2  # from here down the sleeve is all arm; between it and the shoulder the coat takes over
 
 
+def _let_go(verts, near, sleeve: list[float], coat: list[int], ease: float) -> None:
+    """Where the sleeves were parted from the coat (organic_sleeves.py), the coat's lip lies as near to the arm as the sleeve does.
+    From the coat, which stays, the share of the sleeve grows along the surface by 1 over `ease` metres at most. In place."""
+    away = {i: 0.0 for i in coat}
+    queue = [(0.0, i) for i in coat]
+    heapq.heapify(queue)
+    while queue:
+        d, i = heapq.heappop(queue)
+        if d > away[i]:
+            continue
+        for j in near[i]:
+            far = d + (verts[i] - verts[j]).length
+            if far < min(ease, away.get(j, ease)):
+                away[j] = far
+                heapq.heappush(queue, (far, j))
+    for i, d in away.items():
+        sleeve[i] = min(sleeve[i], d / ease)
+
+
 def _find_arm(obj, shoulder: Vector, elbow: Vector, hand: dict, h: float, sleeve_radius: float):
     """Every vertex, how far along the arm it lies, how far it belongs to the sleeve between coat (0) and arm (1), and which
     vertices are the arm below SHOULDER: those joined to the hand. Nothing further than `sleeve_radius` (share of the height) from the arm's
@@ -352,6 +373,8 @@ def _find_arm(obj, shoulder: Vector, elbow: Vector, hand: dict, h: float, sleeve
                 stack.append(j)
     sleeve = [min(1.0, max(0.0, (t / SHOULDER - 0.1) / 0.5)) * min(1.0, max(0.0, (sleeve_radius * h - r) / (0.025 * h)))
               if t < SHOULDER + 1e-4 else 0.0 for t, r in zip(along, radius)]
+    if hand.get("ease"):
+        _let_go(verts, near, sleeve, [i for i, t in enumerate(along) if t > SHOULDER and i not in arm], hand["ease"])
     return verts, along, sleeve, arm
 
 

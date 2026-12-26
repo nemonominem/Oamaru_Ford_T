@@ -306,9 +306,9 @@ def _press_ornament(obj, skirt: Skirt, stays: list[int]) -> None:
             seated.data[i].co = rig.g2b(moved[i])
 
 
-def dress(obj, J, h: float, cover: float = 0.0) -> None:
+def dress(obj, J, h: float, cover: float = 0.0, swing: float = WALKS["follow"]) -> None:
     """The seated skirt, once, in the rest pose, after the weights. `cover`: how far above the cut it begins, share of the height: the
-    lower edge of her belt, so that the seam lies there."""
+    lower edge of her belt, so that the seam lies there. `swing`: how much of the shin's turn the hem takes when she walks."""
     arms = arm_vertices(obj)
     skirt = Skirt(obj, J, h, arms, cover)
     textured = _picture(obj) is not None
@@ -341,7 +341,7 @@ def dress(obj, J, h: float, cover: float = 0.0) -> None:
     part = SeatedPart(obj, arms, skirt.top, skirt.hem - 0.004, lambda f: skirt.hidden([rig.b2g(v.co) for v in f.verts]),
                       (skirt.top + skirt.cover - UNDER,) if skirt.cover else ())
     shares = leg_shares(J, h, skirt.top, HIP_BEND * h, SEAM)
-    hangs = leg_shares(J, h, skirt.top, HIP_BEND * h, **WALKS)
+    hangs = leg_shares(J, h, skirt.top, HIP_BEND * h, **{**WALKS, "follow": swing})
     grid = skirt.grid()
     part.sheet(grid, uv, True, False, (), colour if colours else None, _along_the_cloth(skirt, grid, shares))
     for (grid, _), (at, tint) in zip(stockings, boots):

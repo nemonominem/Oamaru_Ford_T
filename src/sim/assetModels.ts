@@ -42,6 +42,8 @@ const MODEL_FILES: Record<ModelId, string> = {
   'driver-mechanic-1914': 'models/driver-mechanic-1914.glb',
   // Drivers and company of the roster (roster.ts): organic route with a baked picture (driverRig.ts, company.ts).
   'driver-gilles-1914': 'models/driver-gilles-1914.glb',
+  'driver-archie-1914': 'models/driver-archie-1914.glb',
+  'driver-upperlip-1914': 'models/driver-upperlip-1914.glb',
   'passenger-amanda-1914': 'models/passenger-amanda-1914.glb',
   // Spike (tools/assets/PLAN.md): built and tested, not yet mounted; the street cats still use buildCat.
   'animal-cat-1914': 'models/animal-cat-1914.glb',
