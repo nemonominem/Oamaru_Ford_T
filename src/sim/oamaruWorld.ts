@@ -71,6 +71,7 @@ import { buildVerandaShopfronts } from './render/shopfronts';
 import { createOpeningsMaterial, type OpeningsMaterial } from './render/openingsMaterial';
 import { buildOpenings } from './render/openingsMesh';
 import { USES, layoutHut, layoutOpenings, wallBills } from './openings';
+import { ROOF, ironUv, roofHeightAt, roofShape } from './townRoofs';
 import { FLOOR_H, TOWN_BUILDINGS, bayCount, commercialGround, cornerReturn, isWorkingGrade as workingGrade, type BuildingSpec } from './townBuildings';
 import type { Block } from './render/behindBuildings';
 import type { Chimney } from './render/chimneySmoke';
@@ -2237,6 +2238,15 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     })
   );
   applySnowMixShader(redOxideRoofMat, 0.85, 0xe9eff5);
+  // The big roofs lie open to the sky, so they carry the iron's own colours: pale weathered zinc and red oxide (H-031, H-126). The
+  // picture of the iron is dark (about a fifth of the light), hence tints above 1.
+  const SKY_ROOF_TINTS = [new THREE.Color(1.62, 1.68, 1.64), new THREE.Color(0.92, 0.36, 0.23)];
+  const cSnowSkyRoof = new THREE.Color(3.4, 3.5, 3.6);
+  const skyRoofMats = SKY_ROOF_TINTS.map((color) => {
+    const mat = track(new THREE.MeshStandardMaterial({ map: textures.corrugatedIron, color: color.clone(), roughness: 0.74, metalness: 0.12 }));
+    applySnowMixShader(mat, 0.85, 0xe9eff5);
+    return mat;
+  });
   // U-041: every door and window, and the room behind it. The Opera House's rooms have electric light (H-033, C-064).
   const openings = createOpeningsMaterial();
   disposables.push(openings);
@@ -2616,19 +2626,19 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       bGroup.add(beltCourse);
     }
 
-    // Layered Overhanging Cornice + Dentil Course + Balustraded/Panelled Parapet
-    const lowerCornice = new THREE.Mesh(
-      track(new THREE.BoxGeometry(spec.w + 0.52, 0.28, spec.d + 0.52)),
-      trimStoneMat
-    );
-    lowerCornice.position.y = facadeTopY + 0.14;
-    const upperCornice = new THREE.Mesh(
-      track(new THREE.BoxGeometry(spec.w + 0.88, 0.36, spec.d + 0.88)),
-      trimStoneMat
-    );
-    upperCornice.position.y = facadeTopY + 0.44;
-    upperCornice.castShadow = true;
-    bGroup.add(lowerCornice, upperCornice);
+    // Cornice, and on it the parapet: round the whole building or on the street front only, as the row of its roof says
+    // (townRoofs.ts, C-196). The parapet is a thin wall; the roof stands behind it.
+    const roof = spec.roof;
+    const round = roof.parapetRound === true;
+    const cornice = (over: number, h: number, y: number) => {
+      const back = round ? spec.d + over : over * 0.5 + 0.5;
+      const mesh = new THREE.Mesh(track(new THREE.BoxGeometry(spec.w + over, h, back)), trimStoneMat);
+      mesh.position.set(0, y, frontZ + over * 0.5 - back * 0.5);
+      bGroup.add(mesh);
+      return mesh;
+    };
+    cornice(0.52, 0.28, facadeTopY + 0.14);
+    cornice(0.88, 0.36, facadeTopY + 0.44).castShadow = true;
 
     // Small stones of one material, merged into one mesh: a draw call each was the town's largest cost (TECHNICAL.md §4.1).
     const stones: THREE.BufferGeometry[] = [];
@@ -2658,37 +2668,34 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
 
         const balFront = new THREE.Mesh(bayGeo, balustradeMat);
         balFront.position.set(bayCX, pierY, balProudZ);
-        const balBack = new THREE.Mesh(bayGeo, balustradeMat);
-        balBack.position.set(bayCX, pierY, -balProudZ);
-        bGroup.add(balFront, balBack);
+        bGroup.add(balFront);
       }
 
       pierXs.forEach((px, pIdx) => {
         const pier = new THREE.Mesh(pierGeo, trimStoneMat);
         pier.position.set(px, pierY, frontZ - 0.06);
-        const pierBack = new THREE.Mesh(pierGeo, trimStoneMat);
-        pierBack.position.set(px, pierY, -frontZ + 0.06);
-        bGroup.add(pier, pierBack);
+        bGroup.add(pier);
         if (pIdx !== 2) {
           const urn = new THREE.Mesh(urnGeo, trimStoneMat);
           urn.position.set(px, facadeTopY + 0.62 + parapetH + 0.42, frontZ - 0.06);
           bGroup.add(urn);
         }
       });
-    } else {
-      const parapet = new THREE.Mesh(
-        track(new THREE.BoxGeometry(spec.w + 0.14, parapetH, spec.d + 0.14)),
-        upperMat === polychromeMat ? limestoneMat : upperMat
-      );
-      parapet.position.y = facadeTopY + 0.62 + parapetH * 0.5;
-      bGroup.add(parapet);
-
-      const parapetCap = new THREE.Mesh(
-        track(new THREE.BoxGeometry(spec.w + 0.34, 0.2, spec.d + 0.34)),
-        trimStoneMat
-      );
-      parapetCap.position.y = facadeTopY + 0.62 + parapetH + 0.08;
-      bGroup.add(parapetCap);
+    }
+    // The solid lengths of the parapet: x, z, size along x, size along z.
+    const T = ROOF.parapetThick;
+    const walls: [number, number, number, number][] = [];
+    if (!hasBalustrade && roof.kind !== 'twin gables') walls.push([0, frontZ + 0.07 - T / 2, spec.w + 0.14, T]);
+    if (round) {
+      walls.push([0, -frontZ - 0.07 + T / 2, spec.w + 0.14, T]);
+      for (const side of [-1, 1]) walls.push([side * (spec.w / 2 + 0.07 - T / 2), 0, T, spec.d + 0.14 - 2 * T]);
+    }
+    for (const [x, z, sx, sz] of walls) {
+      const wall = new THREE.Mesh(track(new THREE.BoxGeometry(sx, parapetH, sz)), upperMat === polychromeMat ? limestoneMat : upperMat);
+      wall.position.set(x, facadeTopY + ROOF.corniceTop + parapetH / 2, z);
+      const cap = new THREE.Mesh(track(new THREE.BoxGeometry(sx + 0.2, 0.2, sz + 0.2)), trimStoneMat);
+      cap.position.set(x, facadeTopY + ROOF.corniceTop + parapetH + 0.08, z);
+      bGroup.add(wall, cap);
     }
 
     // Corner Rusticated Quoins + Cast-Iron Gutter Downpipes
@@ -2720,26 +2727,42 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       bGroup.add(mesh);
     }
 
-    // Hipped Corrugated Iron Roof (bare zinc or red-oxide painted iron, H-031) + Twin Chimneys
-    const roofMesh = new THREE.Mesh(
-      track(new THREE.ConeGeometry(Math.max(spec.w, spec.d) * 0.61, 2.75, 4)),
-      roofMat
-    );
-    roofMesh.rotation.y = Math.PI / 4;
-    roofMesh.position.y = facadeTopY + 1.88;
-    bGroup.add(roofMesh);
+    // Corrugated iron roof (bare zinc or red-oxide painted iron, H-031) by the row of the building, and its chimneys.
+    const shape = roofShape(roof, spec.w, spec.d);
+    for (const [points, mat] of [[shape.iron, skyRoofMats[spec.roof.paint === 'red oxide' ? 1 : 0]], [shape.wall, upperMat === polychromeMat ? limestoneMat : upperMat], [shape.pale, trimStoneMat], [shape.glass, wroughtIronMat]] as const) {
+      if (points.length === 0) continue;
+      const geo = track(new THREE.BufferGeometry());
+      const uv: number[] = [];
+      for (let k = 0; k < points.length; k += 3) {
+        // The picture of the iron has 32 ribs and is laid 4 x 3 times to a unit of uv: ribs 0.24 m apart.
+        const scale = points === shape.iron ? [1 / 30.7, 1 / 24] : [1 / 8, 1 / 8];
+        for (const [u, v] of ironUv(points[k], points[k + 1], points[k + 2])) uv.push(u * scale[0], v * scale[1]);
+      }
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(points.flat(), 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.name = 'roof';
+      mesh.position.y = facadeTopY;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      bGroup.add(mesh);
+    }
 
     if (spec.variant !== 'clocktower-civic') {
       [-spec.w * 0.28, spec.w * 0.28].forEach((cx, flue) => {
-        const chimney = new THREE.Mesh(track(new THREE.BoxGeometry(1.12, 2.35, 1.12)), rusticatedMat);
-        chimney.position.set(cx, facadeTopY + 1.95, -spec.d * 0.22);
+        const cz = -spec.d * 0.22;
+        const roofY = roofHeightAt(roof, spec.w, spec.d, cx, cz);
+        const stackTop = facadeTopY + Math.max(3.12, roofY + ROOF.stackClear);
+        const chimney = new THREE.Mesh(track(new THREE.BoxGeometry(1.12, stackTop - facadeTopY, 1.12)), rusticatedMat);
+        chimney.position.set(cx, (stackTop + facadeTopY) / 2, cz);
         chimney.castShadow = true;
         const capRing = new THREE.Mesh(track(new THREE.BoxGeometry(1.3, 0.2, 1.3)), trimStoneMat);
-        capRing.position.set(cx, facadeTopY + 3.12, -spec.d * 0.22);
+        capRing.position.set(cx, stackTop, cz);
         const pot = new THREE.Mesh(chimneyPotGeo, limestoneMat);
-        pot.position.set(cx, facadeTopY + 3.45, -spec.d * 0.22);
+        pot.position.set(cx, stackTop + 0.33, cz);
         bGroup.add(chimney, capRing, pot);
-        const top = new THREE.Vector3(cx, facadeTopY + 3.74, -spec.d * 0.22).applyEuler(bGroup.rotation).add(bGroup.position);
+        const top = new THREE.Vector3(cx, stackTop + 0.62, cz).applyEuler(bGroup.rotation).add(bGroup.position);
         chimneys.push({ building: spec.title, flue, x: top.x, y: top.y, z: top.z });
       });
     }
@@ -4246,6 +4269,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       cobbleMat.color.copy(cNormalRoad).lerp(cSnowRoad, snowClamped * 0.8);
       ironRoofMat.color.copy(cNormalRoof).lerp(cSnowRoof, snowClamped * 0.85);
       redOxideRoofMat.color.copy(cNormalRedOxideRoof).lerp(cSnowRoof, snowClamped * 0.85);
+      skyRoofMats.forEach((mat, i) => mat.color.copy(SKY_ROOF_TINTS[i]).lerp(cSnowSkyRoof, snowClamped * 0.85));
       tuftMat.color.setHex(GRASS_PALETTE.tussock.color).lerp(cSnowTerrain, snowClamped * 0.72);
       vegetation.setSnow(cSnowTerrain, snowClamped * 0.8);
       const tSec = lastElapsedSec;
