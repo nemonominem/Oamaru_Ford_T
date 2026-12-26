@@ -43,7 +43,8 @@ export type StonePart =
   /** A parapet's own outline, from left to right, closed along its foot. */
   | { is: 'outline'; points: readonly (readonly [u: number, v: number])[]; foot: number }
   /** `ball` is a low dome on a coping, `globe` a round stone on a short neck. */
-  | { is: 'urn' | 'leaf' | 'ball' | 'globe'; box: Box }
+  | { is: 'urn' | 'ball' | 'globe'; box: Box }
+  | { is: 'leaf'; box: Box; out?: number }
   /** Falls away from the middle of the front. */
   | { is: 'scroll'; box: Box; side: 1 | -1 }
   /** Raised in the stone or painted on it. `bow`: how much higher the middle stands than the ends, as a share of the box. */
@@ -151,8 +152,8 @@ export const MEASURED: Readonly<Record<string, MeasuredFront>> = {
       'pediment pier 1': block(0.2995, 0.315, 0.3375, 0.393, 0.1), 'pediment pier 2': block(0.6495, 0.315, 0.6875, 0.393, 0.1),
       ...carvings('drops', 'drops', [0.3185, 0.6685], 0.028, 0.335, 0.385, 0.115),
       panel: { is: 'hood', box: [0.345, 0.341, 0.641, 0.42], shoulder: 0.367, half: 0.123, rim: 0.008, out: 0.07 },
-      'urn foot 1': block(0.302, 0.411, 0.333, 0.43, 0.06), 'urn foot 2': block(0.653, 0.411, 0.684, 0.43, 0.06), ...each('urn', 'urn', [0.3175, 0.6685], 0.0225, 0.43, 0.467),
-      ...each('end urn', 'urn', [0.0125, 0.9875], 0.0225, 0.384, 0.421), scroll: { is: 'scroll', box: [0.6875, 0.382, 0.735, 0.404], side: 1 }, 'scroll 2': { is: 'scroll', box: [0.251, 0.382, 0.2995, 0.404], side: -1 },
+      'urn foot 1': block(0.302, 0.411, 0.333, 0.427, 0.06), 'urn foot 2': block(0.653, 0.411, 0.684, 0.427, 0.06), ...each('urn', 'urn', [0.3175, 0.6685], 0.0255, 0.427, 0.47),
+      ...each('end urn', 'urn', [0.0128, 0.9872], 0.0255, 0.384, 0.427), scroll: { is: 'scroll', box: [0.6875, 0.382, 0.735, 0.404], side: 1 }, 'scroll 2': { is: 'scroll', box: [0.251, 0.382, 0.2995, 0.404], side: -1 },
       'letters 1': letters('raised', 'J. & T. MEEK', [0.407, 0.374, 0.579, 0.41], { bow: 0.4, out: 0.05 }), 'letters 2': letters('raised', 'GRAIN MERCHANTS', [0.36, 0.346, 0.626, 0.366], { out: 0.05 }),
     },
   },
@@ -196,9 +197,9 @@ export const MEASURED: Readonly<Record<string, MeasuredFront>> = {
       ...piers('flat', 0.12, 0.73, 1.16, [[0, 0.1], [0.345, 0.4], [0.6, 0.655], [0.9, 1]], 'upper pier', 0.08),
       'impost course': course(0.44, 0.464, 0.16), 'string course': cornice(0.683, 0.71, 0.3), cornice: cornice(1.221, 1.276, 0.5, 12),
       'balustrade 1': { is: 'balustrade', box: [0.09, 1.276, 0.325, 1.425], n: 6 }, 'balustrade 2': { is: 'balustrade', box: [0.675, 1.276, 0.91, 1.425], n: 6 },
-      'end pedestal 1': block(0, 1.276, 0.09, 1.42, 0.08), 'end pedestal 2': block(0.91, 1.276, 1, 1.42, 0.08),
-      'pedestal head 1': { is: 'round', box: [-0.005, 1.42, 0.095, 1.47], spring: 1.425, rim: 0.014 }, 'pedestal head 2': { is: 'round', box: [0.905, 1.42, 1.005, 1.47], spring: 1.425, rim: 0.014 }, ...each('leaf', 'leaf', [0.045, 0.955], 0.07, 1.466, 1.55),
-      pediment: { is: 'round', box: [0.325, 1.276, 0.675, 1.57], spring: 1.435, rim: 0.03 }, finial: { is: 'leaf', box: [0.455, 1.565, 0.545, 1.65] }, cartouche: { is: 'carving', motif: 'cartouche', box: [0.375, 1.435, 0.625, 1.53], out: 0.03 },
+      'end pedestal 1': block(0, 1.276, 0.09, 1.44, 0.08), 'end pedestal 2': block(0.91, 1.276, 1, 1.44, 0.08),
+      'pedestal head 1': { is: 'round', box: [-0.005, 1.44, 0.095, 1.494], spring: 1.445, rim: 0.012, out: 0.1 }, 'pedestal head 2': { is: 'round', box: [0.905, 1.44, 1.005, 1.494], spring: 1.445, rim: 0.012, out: 0.1 }, ...each('leaf', 'leaf', [0.045, 0.955], 0.065, 1.488, 1.553),
+      pediment: { is: 'round', box: [0.325, 1.276, 0.675, 1.57], spring: 1.435, rim: 0.03 }, finial: { is: 'leaf', box: [0.46, 1.565, 0.54, 1.66], out: 0.24 }, cartouche: { is: 'carving', motif: 'cartouche', box: [0.375, 1.435, 0.625, 1.53], out: 0.03 },
       letters: letters('painted', 'HARBOUR BOARD', [0.385, 1.345, 0.615, 1.395], { out: 0.05 }),
     },
   },

@@ -2,6 +2,7 @@
  "id": "harbour-board",
  "source": "Google Street View, July 2025 (by link only)",
  "of": "front width",
+ "stood": 2.79,
  "note": "Street View stands about 6.5 m from the wall: what stands proud of it (cornice, blocks) reads a little large, what is set back (panes) a little small.",
  "box": [-0.05, -0.03, 1.05, 1.55],
  "views": [
@@ -74,14 +75,14 @@
   "cornice": [0, 1.221, 1, 1.276],
   "balustrade 1": [0.09, 1.276, 0.325, 1.425],
   "balustrade 2": [0.675, 1.276, 0.91, 1.425],
-  "end pedestal 1": [0, 1.276, 0.09, 1.42],
-  "end pedestal 2": [0.91, 1.276, 1, 1.42],
-  "leaf 1": [0.005, 1.46, 0.085, 1.55],
-  "leaf 2": [0.915, 1.46, 0.995, 1.55],
+  "end pedestal 1": [0, 1.276, 0.09, 1.44],
+  "end pedestal 2": [0.91, 1.276, 1, 1.44],
+  "leaf 1": [0.0125, 1.488, 0.0775, 1.553],
+  "leaf 2": [0.9225, 1.488, 0.9875, 1.553],
   "pediment": [0.325, 1.276, 0.675, 1.57],
-  "finial": [0.455, 1.565, 0.545, 1.65],
-  "pedestal head 1": [-0.005, 1.42, 0.095, 1.47],
-  "pedestal head 2": [0.905, 1.42, 1.005, 1.47],
+  "finial": [0.46, 1.565, 0.54, 1.66],
+  "pedestal head 1": [-0.005, 1.44, 0.095, 1.494],
+  "pedestal head 2": [0.905, 1.44, 1.005, 1.494],
   "cartouche": [0.375, 1.435, 0.625, 1.53]
  }
 }
