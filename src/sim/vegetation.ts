@@ -186,8 +186,10 @@ const between = ([lo, hi]: readonly [number, number], t: number) => lo + (hi - l
  * before the vote are left out. Gilles, 25 Dec 2026: "Only from June 1914".
  */
 export const THAMES_STREET_PLANTED_DAY = 178;
-const GUARD_WEST_X = behindKerb('west', 0.6);
-const GUARD_EAST_X = behindKerb('east', 0.6);
+/** The two rows stood in the roadway (picture printed on 23 July 1914, H-068); how far from the kerb is a guess: a cart has room between. */
+export const STREET_TREE_ROW_M = 4.8;
+const GUARD_WEST_X = behindKerb('west', -STREET_TREE_ROW_M);
+const GUARD_EAST_X = behindKerb('east', -STREET_TREE_ROW_M);
 const GUARD_ROWS: readonly { site: string; plantedDay: number; west: readonly number[]; east: readonly number[] }[] = [
   { site: 'thames-north', plantedDay: THAMES_STREET_PLANTED_DAY, west: [-116, -94, -84], east: [-116, -94, -84] },
   { site: 'thames-post-office', plantedDay: THAMES_STREET_PLANTED_DAY, west: [-56, -42, -28, -14], east: [-56, -42] },

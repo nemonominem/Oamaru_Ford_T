@@ -63,27 +63,42 @@ test('C-139: a coarser round part keeps its outline within the limit and shares 
   assert.ok(trianglesOf(coarserRound(ROUND.sphere, 0.015)) < 120, 'a head at 45 m');
 });
 
-test('C-139: ground tiles hold every triangle once, and a level tile becomes two', () => {
-  const geo = new THREE.PlaneGeometry(48, 32, 24, 16).rotateX(-Math.PI / 2);
+test('C-139: ground tiles cover the ground once, without a gap between two of them, and level ground takes few triangles', () => {
+  const [segX, segZ] = [24, 16];
+  const geo = new THREE.PlaneGeometry(48, 32, segX, segZ).rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) pos.setY(i, pos.getX(i) < 4 ? Math.sin(pos.getX(i)) + pos.getZ(i) * 0.1 : -1.8);
-  geo.computeVertexNormals();
-  const tiles = tileGround(geo, 24, 16, 8);
+  // A waver on the left, a slope with a ripple of 5 mm on it in the middle, level ground on the right.
+  const height = (x, z) => (x < -8 ? Math.sin(x) * Math.cos(z) : x < 8 ? (x + 8) * 0.1 + 0.0025 * Math.sin(x * 9 + z * 5) : 1.6);
+  for (let i = 0; i < pos.count; i++) pos.setY(i, height(pos.getX(i), pos.getZ(i)));
+  geo.deleteAttribute('normal');
+  const tiles = tileGround(geo, segX, segZ, 8);
   assert.equal(tiles.length, 6);
-  const whole = new Set(triangleSet(geo));
-  const flat = tiles.filter((t) => trianglesOf(t) === 2);
-  assert.equal(flat.length, 2, 'both tiles from x = 8 on lie on level ground');
-  const cut = tiles.filter((t) => trianglesOf(t) !== 2).flatMap(triangleSet);
-  assert.equal(new Set(cut).size, cut.length, 'no triangle twice');
-  assert.ok(cut.every((t) => whole.has(t)), 'only triangles of the whole piece');
-  assert.equal(cut.length + flat.length * 128, whole.size, 'none missing');
+  assert.ok(tiles.filter((t) => trianglesOf(t) === 128).length >= 2, 'the waver keeps every triangle');
+  assert.ok(tiles.reduce((n, t) => n + trianglesOf(t), 0) < 2 * 128 + 4 * 24, 'the rest is drawn with few');
+  let area = 0;
+  const edges = new Map();
+  const [a, b, c] = [0, 0, 0].map(() => new THREE.Vector3());
   for (const t of tiles) {
-    const v = new THREE.Vector3();
-    for (let i = 0; i < t.index.count; i++) {
-      v.fromBufferAttribute(pos, t.index.getX(i));
-      assert.ok(t.boundingSphere.distanceToPoint(v) <= 1e-6, 'the culling sphere holds the tile');
+    for (let i = 0; i < t.index.count; i += 3) {
+      const corner = [0, 1, 2].map((k) => t.index.getX(i + k));
+      [a, b, c].forEach((v, k) => v.fromBufferAttribute(pos, corner[k]));
+      const twice = (b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z);
+      assert.ok(twice > 0, 'faces up, and is no mere line');
+      area += twice / 2;
+      for (let k = 0; k < 3; k++) edges.set(`${corner[k]}-${corner[(k + 1) % 3]}`, (edges.get(`${corner[k]}-${corner[(k + 1) % 3]}`) ?? 0) + 1);
+      for (const v of [a, b, c]) assert.ok(t.boundingSphere.distanceToPoint(v) <= 1e-6, 'the culling sphere holds the tile');
+      const mid = a.clone().add(b).add(c).divideScalar(3);
+      if (mid.x > 8) assert.ok(Math.abs(mid.y - 1.6) < 1e-6);
     }
   }
+  assert.ok(Math.abs(area - 48 * 32) < 1e-6, 'all of it, once');
+  const onRim = (i) => i % (segX + 1) === 0 || i % (segX + 1) === segX || i <= segX || i >= (segX + 1) * segZ;
+  for (const [edge, n] of edges) {
+    const [from, to] = edge.split('-').map(Number);
+    assert.equal(n, 1);
+    if (!(onRim(from) && onRim(to))) assert.ok(edges.has(`${to}-${from}`), `edge ${edge} has a neighbour that shares it from end to end`);
+  }
+  assert.equal(tileGround(geo, segX, segZ, 8, false).reduce((n, t) => n + trianglesOf(t), 0), segX * segZ * 2, 'and every triangle where asked');
 });
 
 test('C-139: a map-wide set of repeated things is cut into tiles in place; small and moving sets stay whole', () => {
@@ -214,4 +229,39 @@ test('what waits for its model stays out of sight whatever the distance, and is 
   assert.deepEqual(drawn(20), [true, true]);
   assert.deepEqual(drawn(130), [true, false]);
   assert.deepEqual(drawn(20), [true, true]);
+});
+
+test('a built thing thinned out for the distance keeps its walls and the colour of each face', async () => {
+  const { coarserIndices } = await import('../src/sim/render/coarserSkin.ts');
+  const { buildTroopersMemorial } = await import('../src/sim/troopersMemorialModel.ts');
+  const { cartShape, wheelShape } = await import('../src/sim/cartGeometry.ts');
+  const { CART_KINDS } = await import('../src/sim/cartKinds.ts');
+  const { stone } = buildTroopersMemorial((x) => x);
+  const lists = [{ name: 'memorial', position: stone.geometry.attributes.position.array, normal: stone.geometry.attributes.normal.array, color: stone.geometry.attributes.color.array }];
+  for (const [id, kind] of Object.entries(CART_KINDS)) lists.push({ name: id, ...cartShape(kind).painted }, { name: `${id} wheel`, ...wheelShape(kind.wheel, 1) });
+  // Seen from each side: how much of each shade of light shows, by the way the face looks and its colour.
+  const shows = ({ position, normal, color }, index) => {
+    const seen = new Map();
+    const [a, b, c] = [0, 0, 0].map(() => new THREE.Vector3());
+    for (let t = 0; t < index.length; t += 3) {
+      [a, b, c].forEach((v, k) => v.fromArray(position, index[t + k] * 3));
+      const area = b.sub(a).cross(c.sub(a)).length() / 2;
+      const n = [0, 1, 2].map((k) => normal[index[t] * 3 + k]);
+      const side = n.reduce((best, v, k) => (Math.abs(v) > Math.abs(n[best]) ? k : best), 0);
+      const light = [0, 1, 2].reduce((sum, k) => sum + Math.sqrt(color[index[t] * 3 + k]), 0) / 3;
+      const key = `${side}${n[side] > 0 ? '+' : '-'} ${light > 0.5 ? 'pale' : 'dark'}`;
+      seen.set(key, (seen.get(key) ?? 0) + area);
+    }
+    return seen;
+  };
+  for (const list of lists) {
+    const all = Uint32Array.from({ length: list.position.length / 3 }, (_, i) => i);
+    const before = shows(list, all);
+    const total = [...before.values()].reduce((s, v) => s + v, 0);
+    for (const index of coarserIndices(list.position, all, DRAW_RULES.tiers.map((t) => t.outlineErrorM), list.color, list.normal)) {
+      assert.ok(index.length < all.length && index.every((i) => i >= 0), list.name);
+      const after = shows(list, index);
+      for (const [key, area] of before) assert.ok(Math.abs((after.get(key) ?? 0) - area) < total * 0.05, `${list.name}, ${key}: ${area.toFixed(2)} m2 became ${(after.get(key) ?? 0).toFixed(2)} of ${total.toFixed(1)}`);
+    }
+  }
 });

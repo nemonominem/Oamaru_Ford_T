@@ -4,6 +4,7 @@ import { HARBOUR_SHORE, shoreHeight, shoreStretchAt } from './harbour1914';
 import { harbourRailBumpAt } from './harbourRail';
 import { HARBOUR_BLOCK, HARBOUR_STREET_ROAD, HARBOUR_STREET_WALK, STREET_NAMES, TYNE_EAST_ROW, harbourBlockSolids, streetZ } from './harbourStreet';
 import { hillStreetColliders, hillTerraceDrop } from './hillStreet';
+import { STANDING_CARTS, standingCartPlace } from './standingCarts';
 import { raceCourseSolids } from './raceCourse';
 import { KEEPER_HUT, isNearAnyTrack, isNearRailway, railwayBumpAt } from './railway';
 import { TROOPERS_MEMORIAL } from './troopersMemorial';
@@ -391,6 +392,12 @@ const SHORE: ColliderBox[] = [
   { minX: 102.5, maxX: 111, minZ: -170, maxZ: -7.2, label: 'North Harbour Shore' },
   { minX: 102.5, maxX: 111, minZ: 7.2, maxZ: 220, label: 'South Harbour Shore' },
 ];
+/**
+ * Footprint of a parked dray in its own frame (+z towards the horse): the grain dray of cartKinds.ts, which
+ * tests/cartKinds.test.mjs checks against it. The shafts are left out; the horse has its own round collider.
+ */
+export const PARKED_DRAY_FOOTPRINT = { halfWidth: 1.0, zMin: -2.15, zMax: 0.6 } as const;
+
 /** Built ground, level with the streets: the lots, the shore's edge, and the whole block of Harbour Street with the road between its rows. */
 const LEVEL_LOTS: readonly { minX: number; maxX: number; minZ: number; maxZ: number }[] = [HARBOUR_BLOCK, ...TOWN_LOTS, ...SHORE];
 
@@ -418,6 +425,7 @@ export const WORLD_COLLIDERS: ColliderBox[] = [
   { minX: -112, maxX: -96, minZ: -166, maxZ: -156, label: 'Thames North End Barrier', isBlockade: true },
   { minX: -161, maxX: -143, minZ: -166, maxZ: -156, label: 'Severn North End Barrier', isBlockade: true },
   ...raceCourseSolids(),
+  ...STANDING_CARTS.map((c): ColliderBox => { const p = standingCartPlace(c); return { ...cartSolid(p, p.yaw), label: `Standing Carts: ${c.id}` }; }),
   // C-026: the crossing keeper's hut beside the line in Thames Street.
   {
     minX: KEEPER_HUT.x - KEEPER_HUT.half,
@@ -472,12 +480,6 @@ export function blockadeOpenDrayPose(
 }
 
 /**
- * Footprint of a parked dray in its own frame (+z towards the horse): the grain dray of cartKinds.ts, which
- * tests/cartKinds.test.mjs checks against it. The shafts are left out; the horse has its own round collider.
- */
-export const PARKED_DRAY_FOOTPRINT = { halfWidth: 1.0, zMin: -2.15, zMax: 0.6 } as const;
-
-/**
  * Where bystander `s` of a half-built blockade stands outside the Race, in the blockade's frame: on the kerb at his
  * end of it (`closedX` is his place along the closed blockade). One who would stand on a railway (C-156, the east
  * kerb of the quay) goes to the other side, onto the footpath behind those already at that kerb.
@@ -499,10 +501,13 @@ export function blockadeOpenHorsePlace(blk: SideStreetBlockade, idx: number): { 
 
 function parkedDrayCollider(blk: SideStreetBlockade, idx: number): ColliderBox {
   const pose = blockadeOpenDrayPose(blk, idx);
-  const yaw = blk.yaw + pose.localYaw;
+  return { ...cartSolid(blockadeLocalToWorld(blk, pose.localX, pose.localZ), blk.yaw + pose.localYaw), label: `${blk.id} parked dray`, isBlockade: true };
+}
+
+/** The box round a standing cart, without its shafts. */
+function cartSolid(centre: { x: number; z: number }, yaw: number): ColliderBox {
   const sinY = Math.sin(yaw);
   const cosY = Math.cos(yaw);
-  const centre = blockadeLocalToWorld(blk, pose.localX, pose.localZ);
   const f = PARKED_DRAY_FOOTPRINT;
   let minX = Infinity;
   let maxX = -Infinity;
@@ -518,7 +523,7 @@ function parkedDrayCollider(blk: SideStreetBlockade, idx: number): ColliderBox {
       maxZ = Math.max(maxZ, wz);
     }
   }
-  return { minX, maxX, minZ, maxZ, label: `${blk.id} parked dray`, isBlockade: true };
+  return { minX, maxX, minZ, maxZ };
 }
 
 // Pre-Race collider list (C-102). Outside Race the sawhorse wings, barrel and crate are hidden (U-044)

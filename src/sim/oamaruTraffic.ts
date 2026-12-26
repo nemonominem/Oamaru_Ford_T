@@ -7,6 +7,7 @@ import { tagKind } from '../qa/renderBreakdown';
 import { createGoodsBuilder } from './render/streetGoodsMesh';
 import { buildRaceCourse } from './render/raceCourseMesh';
 import { COURSE_BALES, courseCrowdX } from './raceCourse';
+import { STANDING_CARTS, standingCartPlace } from './standingCarts';
 import {
   TOTAL_CIRCUIT_LEN,
   projectToCircuitLoop,
@@ -2052,6 +2053,29 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       phase: idx * 1.7,
     });
   });
+
+  // Carts standing at the kerbs of Thames Street: standingCarts.ts; what the car hits is in terrain.ts.
+  STANDING_CARTS.forEach((c, idx) => {
+    const at = standingCartPlace(c);
+    const dray = createParkedDray({ bay: bayHorseHex, chestnut: chestnutHorseHex, grey: dappleGreyHex }[c.coat], c.kind);
+    const pose = computeDrayGrounding(at.x, at.z, at.yaw);
+    dray.root.name = `standing-cart-${c.id}`;
+    dray.root.position.set(at.x, pose.y, at.z);
+    dray.root.rotation.set(pose.rotX, at.yaw, pose.rotZ, 'YXZ');
+    group.add(dray.root);
+    idleAnimals.push({
+      kind: 'horse',
+      x: at.x + Math.sin(at.yaw) * CART_JOINT.horseZ,
+      z: at.z + Math.cos(at.yaw) * CART_JOINT.horseZ,
+      yawGroup: dray.root,
+      head: dray.horse.headPivot,
+      tail: dray.horse.tailPivot,
+      harnessed: dray.horse,
+      startleTimer: 0,
+      phase: 3 + idx * 1.9,
+    });
+  });
+  tagKind(group, 'horse drays');
 
   // Grazing loose horses: spots and rule in looseHorses.ts.
   const looseHorses = LOOSE_HORSE_SPOTS.map(

@@ -5,12 +5,17 @@
  * Edges are collapsed onto one of their own ends, cheapest first, by quadric error (Garland and Heckbert 1997): the distance the surface moves.
  * A collapse is refused when it would move the surface by more than the error allowed, turn a triangle over, or join vertices whose colours
  * differ clearly (a white blaze stays a blaze). Vertices at one place are treated as one. Plain arrays, no three.js.
+ *
+ * `hardNormal`, the normals of a thing with hard edges or paint that ends at one (a cart, a monument): several vertices lie at each of its
+ * corners, one for every face or colour that meets there. Each triangle then keeps to vertices that look like its own, and a collapse
+ * that would leave it none is refused. Without it a triangle takes any vertex of the place, which a smooth skin does not show.
  */
 export function coarserIndices(
   position: ArrayLike<number>,
   index: ArrayLike<number>,
   maxErrorsM: readonly number[],
-  color?: ArrayLike<number>
+  color?: ArrayLike<number>,
+  hardNormal?: ArrayLike<number>
 ): number[][] {
   const count = position.length / 3;
   // One number for each place.
@@ -23,9 +28,13 @@ export function coarserIndices(
     rep[i] = known ?? i;
   }
   const tri: number[] = [];
+  /** The vertex each corner of a triangle had to begin with: how it is to look, wherever it ends. */
+  const own: number[] = [];
   for (let t = 0; t < index.length; t += 3) {
     const [a, b, c] = [rep[index[t]], rep[index[t + 1]], rep[index[t + 2]]];
-    if (a !== b && b !== c && c !== a) tri.push(a, b, c);
+    if (a === b || b === c || c === a) continue;
+    tri.push(a, b, c);
+    if (hardNormal) own.push(index[t], index[t + 1], index[t + 2]);
   }
   const alive = new Uint8Array(tri.length / 3).fill(1);
   const near: number[][] = Array.from({ length: count }, () => []);
@@ -70,6 +79,22 @@ export function coarserIndices(
     rim[Math.floor(key / count)] = 1;
     rim[key % count] = 1;
   }
+  // A flat sheet could still shrink along itself for nothing, such as one stone of a wall built of loose faces: a plane that stands on each open
+  // edge holds it.
+  if (hardNormal) {
+    for (let f = 0; f < alive.length; f++) {
+      for (let k = 0; k < 3; k++) {
+        const [a, b] = [tri[f * 3 + k], tri[f * 3 + ((k + 1) % 3)]];
+        if (edges.get(edgeKey(a, b)) !== 1) continue;
+        normalOf(tri[f * 3], tri[f * 3 + 1], tri[f * 3 + 2], n);
+        const [ex, ey, ez] = [P(b, 0) - P(a, 0), P(b, 1) - P(a, 1), P(b, 2) - P(a, 2)];
+        const long = Math.hypot(ex, ey, ez);
+        const [x, y, z] = [(ey * n[2] - ez * n[1]) / long, (ez * n[0] - ex * n[2]) / long, (ex * n[1] - ey * n[0]) / long];
+        const d = -(x * P(a, 0) + y * P(a, 1) + z * P(a, 2));
+        for (const v of [a, b]) addPlane(v, x, y, z, d, long * long);
+      }
+    }
+  }
   const errorAt = (q: number, r: number, v: number): number => {
     const [x, y, z] = [P(v, 0), P(v, 1), P(v, 2)];
     const s = (k: number) => quad[q * 11 + k] + quad[r * 11 + k];
@@ -83,6 +108,26 @@ export function coarserIndices(
     let g = 0;
     for (let k = 0; k < 3; k++) g = Math.max(g, Math.abs(Math.sqrt(Math.max(0, color[a * 3 + k])) - Math.sqrt(Math.max(0, color[b * 3 + k]))));
     return g;
+  };
+  const atPlace = new Map<number, number[]>();
+  if (hardNormal) {
+    for (const v of new Set(own)) {
+      const list = atPlace.get(rep[v]);
+      if (list) list.push(v);
+      else atPlace.set(rep[v], [v]);
+    }
+  }
+  /** The vertex at `place` that looks most like `v`, or -1 if none is near enough in colour and in the way it faces. */
+  const alike = (v: number, place: number): number => {
+    let best = -1;
+    let least = Infinity;
+    for (const w of atPlace.get(place)!) {
+      const turned = 1 - (hardNormal![v * 3] * hardNormal![w * 3] + hardNormal![v * 3 + 1] * hardNormal![w * 3 + 1] + hardNormal![v * 3 + 2] * hardNormal![w * 3 + 2]);
+      const gap = colourGap(v, w);
+      if (gap > 0.14 || turned > 0.3) continue;
+      if (gap + turned < least) [least, best] = [gap + turned, w];
+    }
+    return best;
   };
   // A heap of [cost, from, onto, stamp of from, stamp of onto].
   const heap: number[][] = [];
@@ -139,6 +184,10 @@ export function coarserIndices(
         const v = [tri[f * 3], tri[f * 3 + 1], tri[f * 3 + 2]];
         if (v.includes(b)) continue;
         normalOf(v[0], v[1], v[2], n);
+        if (hardNormal && alike(own[f * 3 + v.indexOf(a)], b) < 0) {
+          folds = true;
+          break;
+        }
         const w = v.map((x) => (x === a ? b : x));
         const area = normalOf(w[0], w[1], w[2], m);
         if (!thin && (area < 1e-10 || n[0] * m[0] + n[1] * m[1] + n[2] * m[2] < 0.35)) {
@@ -194,7 +243,10 @@ export function coarserIndices(
     }
     collapse();
     const out: number[] = [];
-    for (let f = 0; f < alive.length; f++) if (alive[f]) out.push(tri[f * 3], tri[f * 3 + 1], tri[f * 3 + 2]);
+    for (let f = 0; f < alive.length; f++) {
+      if (!alive[f]) continue;
+      for (let k = f * 3; k < f * 3 + 3; k++) out.push(hardNormal ? alike(own[k], tri[k]) : tri[k]);
+    }
     return out;
   });
 }

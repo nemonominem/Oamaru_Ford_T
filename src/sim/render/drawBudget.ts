@@ -48,7 +48,7 @@ export const DRAW_RULES = {
   skinTiers: [
     { fromM: 12, outlineErrorM: 0.002 },
     { fromM: 24, outlineErrorM: 0.003 },
-    { fromM: 45, outlineErrorM: 0.005 },
+    { fromM: 45, outlineErrorM: 0.0035 },
     { fromM: 125, outlineErrorM: 0.014 },
     { fromM: 200, outlineErrorM: 0.022 },
   ],
@@ -98,55 +98,106 @@ function indexed(source: THREE.BufferGeometry, index: number[]): THREE.BufferGeo
 // ---------------------------------------------------------------------------
 
 /**
- * Cuts a grid made by PlaneGeometry(…, segX, segZ) into tiles of `cells` x `cells`. All tiles read the same vertices,
- * so seams and shading are exactly those of the whole piece. A tile whose vertices are level and alike in every
- * attribute but position and uv (the harbour bed) is drawn as two triangles: the same surface.
- * `mergeFlat` false keeps every triangle, for a surface its shader moves (the sea).
+ * How far a corner inside a block of ground may lie from the two triangles that stand for the block, in each attribute (`other`: the rest).
+ * The height is less than the ripple of gravel and setts, which on a 2 m grid is only a waver no one can see; the colour is a step or two of 255.
+ */
+const LEVEL_WITHIN: Readonly<Record<string, number>> = { position: 0.008, normal: 0.02, color: 0.012, other: 0.05 };
+
+type Patch = readonly [x0: number, z0: number, x1: number, z1: number];
+
+/**
+ * Triangles of a block of the grid that keep every corner on its rim which a neighbour uses: with one left out, the two edges would part
+ * and the sky would shine through. `rim`: those corners, anticlockwise seen from above. Cuts off one true corner of the rectangle after another, the
+ * smallest first.
+ */
+function trianglesOfRim(rim: (readonly [number, number])[]): (readonly [number, number])[] {
+  const out: (readonly [number, number])[] = [];
+  const turn = (a: readonly number[], b: readonly number[], c: readonly number[]) => Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+  const left = [...rim];
+  while (left.length > 3) {
+    let best = -1;
+    let least = Infinity;
+    for (let i = 0; i < left.length; i++) {
+      const [a, b, c] = [left[(i + left.length - 1) % left.length], left[i], left[(i + 1) % left.length]];
+      if (!turn(a, b, c)) continue;
+      // What stays must not be a mere line.
+      const rest = left.filter((_, k) => k !== i);
+      if (!rest.some((p) => turn(rest[0], rest[1], p) > 0)) continue;
+      const cut = Math.hypot(c[0] - a[0], c[1] - a[1]);
+      if (cut < least) [least, best] = [cut, i];
+    }
+    out.push(left[(best + left.length - 1) % left.length], left[best], left[(best + 1) % left.length]);
+    left.splice(best, 1);
+  }
+  return [...out, ...left];
+}
+
+/**
+ * Cuts a grid made by PlaneGeometry(…, segX, segZ) into tiles of `cells` x `cells`. All tiles read the same vertices, so their
+ * seams stay closed. Inside a tile, a block of cells that is level enough in every attribute (LEVEL_WITHIN) is drawn as one:
+ * most of the streets, the lots and the harbour bed. `mergeFlat` false keeps every triangle, for a surface its shader moves (the sea).
  */
 export function tileGround(geo: THREE.BufferGeometry, segX: number, segZ: number, cells: number, mergeFlat = true): THREE.BufferGeometry[] {
   const pos = geo.attributes.position;
   const row = segX + 1;
   if (pos.count !== row * (segZ + 1)) throw new Error(`tileGround: ${pos.count} vertices do not fit ${segX} x ${segZ}`);
-  const alike = Object.keys(geo.attributes).filter((n) => n !== 'position' && n !== 'uv').map((n) => geo.attributes[n]);
-  const tiles: THREE.BufferGeometry[] = [];
-  const v = new THREE.Vector3();
-  for (let z0 = 0; z0 < segZ; z0 += cells) {
-    for (let x0 = 0; x0 < segX; x0 += cells) {
-      const z1 = Math.min(segZ, z0 + cells);
-      const x1 = Math.min(segX, x0 + cells);
-      const first = x0 + row * z0;
-      const box = new THREE.Box3();
-      let flat = mergeFlat;
+  // The grid is even along x and z, and so is uv: of the position only the height is looked at.
+  const judged = Object.keys(geo.attributes).filter((n) => n !== 'uv').flatMap((n) => {
+    const a = geo.attributes[n];
+    return (n === 'position' ? [1] : Array.from({ length: a.itemSize }, (_, c) => c)).map((c) => ({ a, c, within: LEVEL_WITHIN[n] ?? LEVEL_WITHIN.other }));
+  });
+  const isLevel = ([x0, z0, x1, z1]: Patch): boolean =>
+    judged.every(({ a, c, within }) => {
+      const at = (x: number, z: number) => a.getComponent(x + row * z, c);
+      const [pa, pb, pc, pd] = [at(x0, z0), at(x0, z1), at(x1, z1), at(x1, z0)];
       for (let z = z0; z <= z1; z++) {
         for (let x = x0; x <= x1; x++) {
-          const i = x + row * z;
-          box.expandByPoint(v.fromBufferAttribute(pos, i));
-          if (!flat) continue;
-          if (Math.abs(pos.getY(i) - pos.getY(first)) > 1e-5) flat = false;
-          for (const a of alike) {
-            for (let c = 0; c < a.itemSize; c++) {
-              if (Math.abs(a.getComponent(i, c) - a.getComponent(first, c)) > 1e-5) flat = false;
-            }
-          }
+          const [u, v] = [(x - x0) / (x1 - x0), (z - z0) / (z1 - z0)];
+          const there = u + v <= 1 ? pa + (pd - pa) * u + (pb - pa) * v : pc + (pb - pc) * (1 - u) + (pd - pc) * (1 - v);
+          if (Math.abs(at(x, z) - there) > within) return false;
         }
       }
-      const index: number[] = [];
-      const quad = (xa: number, za: number, xb: number, zb: number) => {
-        const a = xa + row * za;
-        const b = xa + row * zb;
-        const c = xb + row * zb;
-        const d = xb + row * za;
-        index.push(a, b, d, b, c, d);
-      };
-      if (flat) quad(x0, z0, x1, z1);
-      else for (let z = z0; z < z1; z++) for (let x = x0; x < x1; x++) quad(x, z, x + 1, z + 1);
-      const tile = indexed(geo, index);
-      tile.boundingBox = box;
-      tile.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
-      tiles.push(tile);
+      return true;
+    });
+  /** The block whole, or halved across its longer side until each piece is level or one cell. */
+  const blocksOf = (b: Patch): Patch[] => {
+    const [x0, z0, x1, z1] = b;
+    const [w, h] = [x1 - x0, z1 - z0];
+    if ((w === 1 && h === 1) || (mergeFlat && isLevel(b))) return [b];
+    const [xm, zm] = [x0 + (w >> 1), z0 + (h >> 1)];
+    return w >= h ? [...blocksOf([x0, z0, xm, z1]), ...blocksOf([xm, z0, x1, z1])] : [...blocksOf([x0, z0, x1, zm]), ...blocksOf([x0, zm, x1, z1])];
+  };
+  const plan: { block: Patch; pieces: Patch[] }[] = [];
+  const used = new Uint8Array(pos.count);
+  for (let z0 = 0; z0 < segZ; z0 += cells) {
+    for (let x0 = 0; x0 < segX; x0 += cells) {
+      const block: Patch = [x0, z0, Math.min(segX, x0 + cells), Math.min(segZ, z0 + cells)];
+      const pieces = blocksOf(block);
+      for (const [xa, za, xb, zb] of pieces) for (const i of [xa + row * za, xa + row * zb, xb + row * zb, xb + row * za]) used[i] = 1;
+      plan.push({ block, pieces });
     }
   }
-  return tiles;
+  const v = new THREE.Vector3();
+  return plan.map(({ block: [x0, z0, x1, z1], pieces }) => {
+    const box = new THREE.Box3();
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) box.expandByPoint(v.fromBufferAttribute(pos, x + row * z));
+    const index: number[] = [];
+    for (const [xa, za, xb, zb] of pieces) {
+      const rim: [number, number][] = [];
+      const step = (x: number, z: number) => used[x + row * z] && rim.push([x, z]);
+      for (let z = za; z < zb; z++) step(xa, z);
+      for (let x = xa; x < xb; x++) step(x, zb);
+      for (let z = zb; z > za; z--) step(xb, z);
+      for (let x = xb; x > xa; x--) step(x, za);
+      // Four corners: along the same diagonal as PlaneGeometry.
+      const corners = rim.length === 4 ? [rim[0], rim[1], rim[3], rim[1], rim[2], rim[3]] : trianglesOfRim(rim);
+      index.push(...corners.map(([x, z]) => x + row * z));
+    }
+    const tile = indexed(geo, index);
+    tile.boundingBox = box;
+    tile.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+    return tile;
+  });
 }
 
 const trianglesOf = (geo: THREE.BufferGeometry) => (geo.index ? geo.index.count : geo.attributes.position.count) / 3;
@@ -397,6 +448,21 @@ const FAR_SHAPES = new WeakMap<THREE.BufferGeometry, readonly THREE.BufferGeomet
 export function setFarShapes(geo: THREE.BufferGeometry, perTier: readonly THREE.BufferGeometry[]): void {
   if (perTier.length !== DRAW_RULES.tiers.length) throw new Error(`setFarShapes: ${perTier.length} shapes for ${DRAW_RULES.tiers.length} tiers`);
   FAR_SHAPES.set(geo, perTier);
+}
+
+/**
+ * Lighter shapes for a built thing that keeps its colours on its corners (a monument, a cart): one for each distance, off by at most what a
+ * round part may be there (`share` of it, for fine figures against the sky), and one that throws its shadow (hang the mesh up with throwSimpleShadow). All on the same corners. `track` disposes them.
+ */
+export function thinOut(geo: THREE.BufferGeometry, track: <T extends { dispose: () => void }>(item: T) => T, share = 1): void {
+  const position = geo.getAttribute('position').array;
+  const index = geo.index?.array ?? Uint32Array.from({ length: position.length / 3 }, (_, i) => i);
+  const normal = geo.getAttribute('normal').array;
+  const [shadow] = coarserIndices(position, index, [DRAW_RULES.skinShadowErrorM], undefined, normal);
+  const far = coarserIndices(position, index, DRAW_RULES.tiers.map((t) => t.outlineErrorM * share), geo.getAttribute('color')?.array, normal);
+  const shapes = far.map((i) => track(indexed(geo, i)));
+  for (const shape of [geo, ...shapes]) setShadowShape(shape, shadow);
+  setFarShapes(geo, shapes);
 }
 
 interface TieredPart {

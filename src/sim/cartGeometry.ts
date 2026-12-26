@@ -2,7 +2,7 @@
  * Turns a row of CART_KINDS into triangles: positions, normals, colours and texture places as plain number lists. One
  * list for the painted body with its load, one for bright metal, one for a wheel. No DOM, no three.js.
  *
- * One shape per cart, near and far (cartBodies.ts says why).
+ * One shape per cart; cartBodies.ts has lighter ones made of it for the distance.
  */
 import { CART_JOINT, CART_PAINTS, CART_SIGNS, type CartKind, type CartPaint, type CartPiece, type CartSign, type CartWheel, type V3 } from './cartKinds';
 

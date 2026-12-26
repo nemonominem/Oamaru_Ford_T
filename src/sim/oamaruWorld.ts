@@ -128,6 +128,8 @@ export interface OamaruWorldHandle {
   getChimneys: () => readonly Chimney[];
   /** C-165: the stone body of every building in the building list, which hides what stands behind it. */
   getBuildingBodies: () => readonly Block[];
+  /** Still things in the street with lighter shapes for the distance (thinOut): for DistanceTiers.addActors. */
+  tiered: THREE.Group;
   getWalkableMeshes: () => readonly THREE.Object3D[];
   /** C-117: each building's still parts become one mesh per material. Once, after everything that reads the parts one by one. */
   joinBuildingParts: () => void;
@@ -4442,6 +4444,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     getVegetationStats: vegetation.stats,
     getOpeningsStats: openings.stats,
     getBuildingBodies: () => buildingBodies,
+    tiered: memorial,
     getWalkableMeshes: () => walkableMeshes,
     joinBuildingParts: () => {
       for (const building of group.children) if (building.userData.kind === 'buildings') joinStillParts(building).forEach(track);
