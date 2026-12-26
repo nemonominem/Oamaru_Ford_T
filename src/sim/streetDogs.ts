@@ -1,5 +1,5 @@
 import type { AnimalLook } from './animalFigures';
-import { TEMPERS, type Temper } from './dogPlay';
+import { TEMPERS, chewsTheBall, type Temper } from './dogPlay';
 
 /**
  * The dogs of the town: where each lives, what it looks like and what it does. Plain numbers, read by the traffic (behaviour,
@@ -46,7 +46,7 @@ const ambler = (
   radius: number,
   speedMps: number,
   runMps: number
-): DogSpot => ({ id, x, z, yaw: Math.PI, look: { model: `dog-${id}` }, canChase: false, radius, temper, runMps, stroll: { minX, maxX, minZ, maxZ, speedMps } });
+): DogSpot => ({ id, x, z, yaw: Math.PI, look: { model: `dog-${id}`, chews: chewsTheBall(id) }, canChase: false, radius, temper, runMps, stroll: { minX, maxX, minZ, maxZ, speedMps } });
 
 export const DOG_SPOTS: readonly DogSpot[] = [
   farmDog('criterion', -46, 9.5, Math.PI, true, 'brown', 1), // Criterion Hotel start/finish

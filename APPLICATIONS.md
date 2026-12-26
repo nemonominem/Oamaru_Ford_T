@@ -60,7 +60,10 @@ Sections follow the same 11 domains as HISTORY.md. A- IDs are never renumbered.
 
 ## 6. Industry and edges
 
-No applications yet.
+| ID | Findings | Decision | Application | Issues |
+|---|---|---|---|---|
+| A-054 | H-112 | Available | Small ponds in the far paddocks, in hollows and on flat ridge tops: full in winter and spring, shrunk to a rim of mud or dry in late summer; stock and ducks at them. They may be shown as part of the 1914 land; never name a pond or give its place as documented | C-157 |
+| A-055 | H-113 | Available | The rain-makers of 1907, still a joke in 1914: a farmer or Arthur recalling the bombs that brought no rain, when it is dry, and the rain that came once they had given up | none yet |
 
 ## 7. Materials, colour and weathering
 

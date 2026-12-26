@@ -11,6 +11,7 @@ const R = await import('../src/sim/countryRoads.ts');
 const F = await import('../src/sim/boundaryFence.ts');
 const { DRAW_RULES } = await import('../src/sim/render/drawBudget.ts');
 const { WORLD_EDGE, ROAD_RIBBON_SPECS, getTerrainHeightAndSurface } = await import('../src/sim/terrain.ts');
+const { townGrass } = await import('../src/sim/render/grass.ts');
 const { MAIN_LINE, HARBOUR_LINK } = await import('../src/sim/railway.ts');
 
 const terrain = (x, z) => getTerrainHeightAndSurface(x, z, true, true).height;
@@ -353,12 +354,12 @@ test('C-157: the far paddocks start in the town ground\'s own colour, and snow r
   assert.equal(paddocks.material, ground, 'the paddocks are not drawn with the town ground\'s material');
   const pos = paddocks.geometry.getAttribute('position');
   const col = paddocks.geometry.getAttribute('color');
-  const grass = new THREE.Color(C.GRASS_VERTEX_COLOUR);
   let seam = 0;
   let far = 0;
   for (let i = 0; i < pos.count; i++) {
     const d = C.distanceFromDetailedGround(pos.getX(i), pos.getZ(i));
-    const off = Math.max(Math.abs(col.getX(i) - grass.r), Math.abs(col.getY(i) - grass.g), Math.abs(col.getZ(i) - grass.b));
+    const grass = townGrass(pos.getX(i), pos.getZ(i), C.grassSite(pos.getX(i), pos.getZ(i)));
+    const off = Math.max(Math.abs(col.getX(i) - grass[0]), Math.abs(col.getY(i) - grass[1]), Math.abs(col.getZ(i) - grass[2]));
     if (d < 1e-6) {
       seam++;
       assert.ok(off < 1e-6, `a colour step of ${off} at the seam`);
