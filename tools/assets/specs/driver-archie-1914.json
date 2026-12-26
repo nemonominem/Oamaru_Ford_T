@@ -21,7 +21,7 @@
   },
   "source": {
     "path": "tools/assets/sources/driver-archie-1914/source.glb",
-    "sha256": "720e10db4388012dbf75c97721b0a34400aa3f95d82b6f90b08f79a6d04ffaa3"
+    "sha256": "3d1afa5037abf5dc7efce265a3fb1738a0318dac138540e98b229b13646b35a0"
   },
   "organic": {
     "kind": "human",
@@ -75,7 +75,34 @@
       "room": 0.255,
       "suit": true
     },
-    "armsOut": 4
+    "armsOut": 4,
+    "gestures": [
+      "waitSway"
+    ],
+    "waitHands": {
+      "R": {
+        "wrist": [
+          -0.13,
+          1.02,
+          0.235
+        ],
+        "elbow_towards": [
+          -1,
+          -0.3,
+          -0.35
+        ],
+        "fingers": [
+          0.85,
+          -0.35,
+          0.1
+        ],
+        "palm": [
+          0.1,
+          0,
+          -1
+        ]
+      }
+    }
   },
   "texture": true,
   "vertexColors": true,

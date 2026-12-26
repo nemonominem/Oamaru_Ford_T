@@ -58,7 +58,7 @@ import { dogCall } from '../sim/dogCalls';
 import { createVehicleRig } from '../sim/vehicles/vehicleRig';
 import { COMPANY, DOG_IN_FRONT, companyRow, dogMayRideInFront, driverRow, isCompany, partyOf, rideAction, say, type CharacterId, type CompanyId, type DriverId } from '../sim/roster';
 import type { Rider } from '../sim/seating';
-import { createPassWatch, drivingLine, passingLine, talkEvent } from '../sim/driverTalk';
+import { AFTER_SCOLD_SEC, ANSWER_AFTER_SEC, ANSWER_WITHIN_M, createPassWatch, drivingLine, passingLine, talkEvent } from '../sim/driverTalk';
 import { variedLine } from '../sim/linePools';
 import { hasWandered, wander } from '../sim/steeringManner';
 import { createHarbourSplashFx } from '../sim/render/harbourSplashFx';
@@ -1209,6 +1209,8 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     let driverTalkCursor = Math.floor(Math.random() * 1000);
     const passWatch = createPassWatch();
     let wandering = 0;
+    /** Whoever was passed answers once the driver has finished, if the car is still near. */
+    let answerFrom: DriverId | null = null;
     let companyCursor = 0;
     let dogCallCursor = 0;
     let lastImpactAt = -10000;
@@ -5078,8 +5080,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
       const atTheWheel = driverRow(driverRef.current);
       const { talks } = atTheWheel.drives;
       const passed = talks && company.inStreet().find(({ row }) => row.drives?.talks && row.drives.talks !== talks);
-      const driverMaySpeak = !!talks && frameDt > 0 && simNowMs - lastScoldAt > 4200;
-      const passes = !!passed && passWatch.due(passed.distM, state.speedMps) && driverMaySpeak;
+      const sinceScoldSec = (simNowMs - lastScoldAt) / 1000;
+      const driverMaySpeak = !!talks && frameDt > 0 && sinceScoldSec > AFTER_SCOLD_SEC.other;
+      const passes = !!passed && passWatch.due(passed.distM, state.speedMps) && frameDt > 0 && sinceScoldSec > AFTER_SCOLD_SEC.pass;
       const speaksOf =
         driverMaySpeak && !audioRef.current.isSpeechBusy()
           ? talkEvent({
@@ -5141,10 +5144,18 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           });
           audioRef.current.speakStreetLine(entry.text, entry.role, true, 0.95, { category: badReason });
         }
+      } else if (talks && passed && passed.row.id === answerFrom && !audioRef.current.isSpeechBusy() && simNowMs - driverSpokeAt > ANSWER_AFTER_SEC * 1000) {
+        answerFrom = null;
+        const line = passed.distM < ANSWER_WITHIN_M ? passingLine(passed.row.drives!.talks!, talks, driverTalkCursor++) : null;
+        driverSpokeAt = companySpokeAt = lastPassengerBanterAt = simNowMs;
+        if (line) speakPassengerDialogue(passed.row.name, passed.row.voiceRole, 'From the footpath', line, false, { priority: 'passenger', allowRepeat: true });
       } else if (talks && (passes || speaksOf)) {
         const n = driverTalkCursor++;
         const line = passes ? passingLine(talks, passed!.row.drives!.talks!, n) : drivingLine(talks, speaksOf!, n);
-        if (passes) passWatch.spoken();
+        if (passes) {
+          passWatch.spoken();
+          answerFrom = passed!.row.id as DriverId;
+        }
         // Whoever rides along lets them finish, and answers or not at the usual pace.
         driverSpokeAt = companySpokeAt = lastPassengerBanterAt = simNowMs;
         if (line) speakPassengerDialogue(atTheWheel.name, atTheWheel.voiceRole, 'At the wheel', line, passes, { priority: 'passenger', allowRepeat: true });

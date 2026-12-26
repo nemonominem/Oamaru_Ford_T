@@ -92,7 +92,7 @@ export const DRIVER_LINES: Readonly<Record<TalkerId, DriverLines>> = {
     },
     passing: {
       upperlip: [
-        'There she stands. That old goat of the Temperance Society.',
+        'There she is. That old goat of the Temperance Society.',
         'Good Lord. Her Royal Dryness.',
         'That is not a woman. That is closing time with a hat on.',
         'The Dowager Duchess of Dishwater!',
@@ -189,7 +189,7 @@ export const DRIVER_LINES: Readonly<Record<TalkerId, DriverLines>> = {
         'We have prayed for him every Wednesday since 1908. He thrives on it.',
         'I shall raise him at the meeting. He is always item four.',
         'If he calls me a goat again, I shall write to the Synod.',
-        'Sin has a red nose, and there it stands.',
+        'Sin has a red nose, and there it is.',
         'That is what comes of a second helping of trifle.',
         'His mother was a Methodist. One makes allowances.',
         'There, but for the grace of God and a great deal of cold water, goes anybody.',

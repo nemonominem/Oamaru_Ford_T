@@ -1896,8 +1896,8 @@
       "spec": "tools/assets/specs/driver-archie-1914.json",
       "output": "public/models/driver-archie-1914.glb",
       "triangles": 10972,
-      "bytes": 620060,
-      "sha256": "2670f513456b8c8d3a22545d88c0972bb45b15cbab05dbd89590d7bb13dfe54d",
+      "bytes": 667424,
+      "sha256": "4fb78f1a0e1f83b458555af744ac323d8b4a5d91abd68cc920dcd266b2ddc0e1",
       "boundsMin": [
         -0.2758,
         -0.0,
@@ -1922,6 +1922,7 @@
         "sit",
         "sitHoldHat",
         "sitLap",
+        "waitSway",
         "walk"
       ],
       "figureCheck": {
@@ -2111,6 +2112,62 @@
             "crumpledCm2": 4,
             "pulledMm": 55,
             "buriedMm": 0
+          },
+          "waitSway 1/8": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 38,
+            "pulledMm": 39,
+            "buriedMm": 0
+          },
+          "waitSway 2/8": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 40,
+            "pulledMm": 41,
+            "buriedMm": 0
+          },
+          "waitSway 3/8": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 43,
+            "pulledMm": 43,
+            "buriedMm": 0
+          },
+          "waitSway 4/8": {
+            "ok": true,
+            "insideCm2": 3,
+            "crumpledCm2": 42,
+            "pulledMm": 43,
+            "buriedMm": 0
+          },
+          "waitSway 5/8": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 42,
+            "pulledMm": 43,
+            "buriedMm": 0
+          },
+          "waitSway 6/8": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 42,
+            "pulledMm": 42,
+            "buriedMm": 0
+          },
+          "waitSway 7/8": {
+            "ok": true,
+            "insideCm2": 2,
+            "crumpledCm2": 39,
+            "pulledMm": 40,
+            "buriedMm": 0
+          },
+          "waitSway 8/8": {
+            "ok": true,
+            "insideCm2": 3,
+            "crumpledCm2": 36,
+            "pulledMm": 39,
+            "buriedMm": 0
           }
         }
       }
@@ -2120,8 +2177,8 @@
       "spec": "tools/assets/specs/driver-upperlip-1914.json",
       "output": "public/models/driver-upperlip-1914.glb",
       "triangles": 10748,
-      "bytes": 595108,
-      "sha256": "f47e74512cfc20c85cfbcbda10e6d0f95c3ca73279801dff0b093b008ec50103",
+      "bytes": 626788,
+      "sha256": "a274d986aac65e0d946767af8bac352987ec2db1ed8d0204a513ac60f179e8b2",
       "boundsMin": [
         -0.2385,
         0.0,
@@ -2146,6 +2203,7 @@
         "sit",
         "sitHoldHat",
         "sitLap",
+        "waitFolded",
         "walk"
       ],
       "figureCheck": {
@@ -2338,6 +2396,20 @@
             "insideCm2": 15,
             "crumpledCm2": 51,
             "pulledMm": 48,
+            "buriedMm": 0
+          },
+          "waitFolded 1/2": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 6,
+            "pulledMm": 25,
+            "buriedMm": 0
+          },
+          "waitFolded 2/2": {
+            "ok": true,
+            "insideCm2": 1,
+            "crumpledCm2": 6,
+            "pulledMm": 25,
             "buriedMm": 0
           }
         }

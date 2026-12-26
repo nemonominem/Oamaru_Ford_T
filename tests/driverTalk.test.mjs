@@ -54,6 +54,7 @@ test('U-078 one line for one pass: not when parked, again only after going away'
   assert.equal(watch.due(PASS_WITHIN_M - 1, 0.2), false, 'parked beside them');
   assert.equal(watch.due(PASS_WITHIN_M - 1, 5), true);
   assert.equal(watch.due(PASS_WITHIN_M - 2, 5), true, 'still due while somebody else speaks');
+  assert.equal(watch.due(PASS_AGAIN_M - 1, 5), true, 'and until out of earshot');
   watch.spoken();
   assert.equal(watch.due(PASS_WITHIN_M - 3, 5), false);
   assert.equal(watch.due(PASS_AGAIN_M - 1, 5), false, 'not far enough away');

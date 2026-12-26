@@ -560,7 +560,7 @@ def build(spec: dict):
             holding = {name: turn for name, turn in grip.items() if name.endswith("_R")}
 
     add_clips(arm, sy, stride=o.get("stride", 1.0), passenger=bool(o.get("passenger", False)),
-              gestures=tuple(o.get("gestures", ())), lap=o.get("lapArms"), hat=o.get("hatHand"), arms_out=o.get("armsOut", 0.0), stride_m=o.get("strideM"),
+              gestures=tuple(o.get("gestures", ())), lap=o.get("lapArms"), wait=o.get("waitHands"), hat=o.get("hatHand"), arms_out=o.get("armsOut", 0.0), stride_m=o.get("strideM"),
               glass=glass, holding=holding)
     if o.get("shadeByArea"):
         _shade_by_area(obj)

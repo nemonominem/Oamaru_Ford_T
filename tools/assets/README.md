@@ -146,7 +146,9 @@ input like a photo: it fixes the shape and colours, never the skeleton, clips or
 - Plain trousers or overalls need no second lower body: `"seated": "trousers"` (`builders/organic_trousers.py`) only shares the cloth out between
   the bones, with a longer bend behind the hip and the knee than in front, and cuts large faces there smaller.
 - `shadeByArea` stops the thin edges of straps and pockets from throwing light wedges on the cloth beside them.
-- `gestures` names clips made for this figure only (`GESTURES` in `builders/figure.py`): `sitCheer`, `sitPoint`, `wave`.
+- `gestures` names clips made for this figure only (`GESTURES` in `builders/figure.py`): `sitCheer`, `sitPoint`, `wave`, and two ways to wait in
+  the street: `waitFolded` (upright, hands folded) and `waitSway` (swaying from the ankles, soles flat). `waitHands` says where the hands are
+  meanwhile, by side, written as `hatHand`; `figure.waits` in `src/sim/roster.ts` names the clip the game plays instead of `idle`.
 - `driver.sitsForward` (metres) seats a shorter driver nearer the wheel. Set it by the test: at full lock the elbow must stay bent.
   `driver.sitsHigher` is the cushion under them, so that the elbow stays below the shoulder; `driver.elbowRoom` how near the door the
   elbow joint may come (the arm's own radius there with its sleeve).

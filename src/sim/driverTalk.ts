@@ -10,6 +10,13 @@ export const PASS_AGAIN_M = 30;
 /** Below this the car is standing beside them, not driving past. */
 export const PASS_MIN_MPS = 1;
 
+/** Whoever is passed calls after the car: this long after the driver began (their caption has been read), once nobody is speaking, unless it is far away by then. */
+export const ANSWER_AFTER_SEC = 4.5;
+export const ANSWER_WITHIN_M = 70;
+
+/** After a bystander's scolding, a line on somebody passed waits this long, and anything else the driver has to say this long. */
+export const AFTER_SCOLD_SEC = { pass: 2.5, other: 4.2 };
+
 /** Seconds between two remarks of a driver: after something that has just happened, after a wander of the car, and on nothing in particular. */
 export const TALK_PAUSE_SEC: Readonly<Record<'event' | 'drift' | 'idle', number>> = { event: 11, drift: 20, idle: 27 };
 
@@ -38,16 +45,17 @@ export interface PassWatch {
   spoken: () => void;
 }
 
-/** One line for each time the car goes by, however long it lingers and however many frames that takes. */
+/** One line for each time the car goes by, however long it lingers; it stays due while still in earshot, should a bystander be scolding meanwhile. */
 export function createPassWatch(): PassWatch {
-  let done = false;
+  let pass: 'none' | 'due' | 'spoken' = 'none';
   return {
     due: (distM, speedMps) => {
-      if (distM > PASS_AGAIN_M) done = false;
-      return !done && distM <= PASS_WITHIN_M && Math.abs(speedMps) >= PASS_MIN_MPS;
+      if (distM > PASS_AGAIN_M) pass = 'none';
+      else if (pass === 'none' && distM <= PASS_WITHIN_M && Math.abs(speedMps) >= PASS_MIN_MPS) pass = 'due';
+      return pass === 'due';
     },
     spoken: () => {
-      done = true;
+      pass = 'spoken';
     },
   };
 }

@@ -34,7 +34,9 @@ Asked for by Gilles, 26 Dec 2026. Both are invented. Unlike the other drivers th
 - **Archie**: under a prohibition order (H-105), so nobody may sell or give him a drink. Cheerful, never at fault, explains every mistake. The town is hardly habitable, but there are ways: hints only, never a hotel or a sale on screen. For Miss Upperlip he has a stock of names. His wheel wanders a little, always the player's to correct, never in the Race or the lesson.
 - **Miss Upperlip**: a strict Presbyterian with the white ribbon (H-107). Exact, no contractions, and deadly dull about minutes, mutton and string. The joke is her certainty, never the faith itself. On passing Archie she calls on heaven.
 - **Where**: both can be chosen under "Who is playing?". When not driving he waits outside the Criterion in Harbour Street and she outside the Athenaeum in Thames Street, and either can be picked up. Looks: his brown tweed suit, bowler and red nose, her charcoal costume, black gloves and hat, both from pictures accepted by Gilles on 26 Dec 2026. No Oamaru source backs either suit.
-- **Speech**: `VoiceRole` `'Archie'` and `'Upperlip'`, seen as subtitles "At the wheel".
+- **Waiting in the street**: Archie sways from the ankles, a hand on his waistcoat (`waitSway`); Miss Upperlip stands bolt upright, gloved hands folded (`waitFolded`).
+- **Passing each other**: whoever drives speaks first, then the one on the footpath calls after the car, from the same stock of lines.
+- **Speech**: `VoiceRole` `'Archie'` and `'Upperlip'`, seen as subtitles "At the wheel" and "From the footpath".
 
 ## 1. Interactive Passengers (`src/sim/passengers.ts`)
 

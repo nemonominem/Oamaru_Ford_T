@@ -62,6 +62,55 @@
     "seatedFit": {
       "swing": 0.7,
       "room": 0.25
+    },
+    "gestures": [
+      "waitFolded"
+    ],
+    "waitHands": {
+      "L": {
+        "wrist": [
+          0.085,
+          1.0,
+          0.165
+        ],
+        "elbow_towards": [
+          1,
+          -0.2,
+          -0.6
+        ],
+        "fingers": [
+          -0.85,
+          -0.5,
+          0.1
+        ],
+        "palm": [
+          0,
+          0.1,
+          -1
+        ]
+      },
+      "R": {
+        "wrist": [
+          -0.08,
+          1.015,
+          0.195
+        ],
+        "elbow_towards": [
+          -1,
+          -0.2,
+          -0.6
+        ],
+        "fingers": [
+          0.85,
+          -0.5,
+          0.1
+        ],
+        "palm": [
+          0,
+          0.1,
+          -1
+        ]
+      }
     }
   },
   "texture": true,

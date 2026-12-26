@@ -12,6 +12,7 @@ import type { ModelId } from './assetModels';
 import type { TalkerId } from './driverLines';
 import type { Walk } from './pairWalk';
 import type { PassengerId, PassengerRideEvent } from './passengers';
+import type { FigureClip } from './skinnedFigure';
 import type { Claim, Rider, RiderKind } from './seating';
 import { WANDERING, type SteeringManner } from './steeringManner';
 import type { TrialMode } from './types';
@@ -31,6 +32,8 @@ export interface PersonFigure {
   heightM: number;
   /** Where on a seat this figure sits if not in the middle, metres (+X left, +Z forward), and how far the legs stretch. */
   onSeat?: { dx: number; dz: number; legReach: number };
+  /** The clip while they stand in the street, if they have one of their own. */
+  waits?: FigureClip;
 }
 
 export interface StreetPlace {
@@ -161,7 +164,7 @@ export const COMPANY: readonly CompanyRow[] = [
     about: 'Bowler, brown tweed, no collar',
     mapInitial: 'A',
     voiceRole: 'Archie',
-    figure: { model: 'driver-archie-1914', heightM: 1.76 },
+    figure: { model: 'driver-archie-1914', heightM: 1.76, waits: 'waitSway' },
     street: { x: -42, z: 9.8, yaw: Math.PI, label: 'Harbour Street, outside the Criterion', approach: { x: -36, z: 4.4, yaw: -Math.PI / 2 } },
     drives: { id: 'archie', portrait: 'portraits/archie.jpg', playable: true, talks: 'archie', manner: WANDERING },
     greeting: [
@@ -205,7 +208,7 @@ export const COMPANY: readonly CompanyRow[] = [
     about: 'Black serge, white ribbon',
     mapInitial: 'U',
     voiceRole: 'Upperlip',
-    figure: { model: 'driver-upperlip-1914', heightM: 1.72 },
+    figure: { model: 'driver-upperlip-1914', heightM: 1.72, waits: 'waitFolded' },
     street: { x: -112.8, z: 84, yaw: Math.PI / 2, label: 'Thames Street, outside the Athenaeum', approach: { x: -108.8, z: 90, yaw: Math.PI } },
     drives: { id: 'upperlip', portrait: 'portraits/upperlip.jpg', playable: true, talks: 'upperlip' },
     greeting: [
