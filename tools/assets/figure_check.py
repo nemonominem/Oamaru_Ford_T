@@ -206,7 +206,7 @@ def _studio():
 def sheet(spec: dict, objs, posed: dict, measured: dict, out: Path) -> None:
     """One row for the source model, one for each pose that is not a mere turn of the head: the whole figure twice, then close-ups."""
     body = next(o for o in objs if o.type == "MESH" and figure_stamp.PLACE in o.data.attributes)
-    kind = "animal" if spec["organic"]["kind"] == "quadruped" else "person"
+    kind = "animal" if spec["organic"]["kind"] in ("quadruped", "bird") else "person"
     box = lambda o: max((Vector(o.bound_box[0]) - Vector(o.bound_box[k])).length for k in (1, 3, 4))
     size = {"source model": box(figure_stamp.source())}  # a builder may scale the source to its height at the withers
     places, own = figure_stamp.read(body)

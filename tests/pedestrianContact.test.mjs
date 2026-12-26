@@ -3,8 +3,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   PEDESTRIAN_STANDOFF_M,
+  PERSON_GAP_M,
   keepOutsideCar,
+  sidestep,
   softContactCarPush,
+  stepChaserInCrowd,
   stepChaserTowardCar,
   stepWalkerToward,
 } from '../src/sim/pedestrianContact.ts';
@@ -83,4 +86,37 @@ test('people on foot move the car only while the car moves into them', () => {
   // Cyclists and animals keep their shares.
   assert.equal(softContactCarPush('cyclist', 0, 0), 0.58);
   assert.equal(softContactCarPush('animal', 0, 0), 0.36);
+});
+
+test('C-186: a crowd that runs at a stopped car spreads round it, nobody on anybody else, and then stands', () => {
+  const people = Array.from({ length: 14 }, (_, i) => ({ x: -6 + (i % 4) * 0.7, z: -14 - Math.floor(i / 4) * 0.7 }));
+  people.push({ ...people[0] }); // two on the very same spot
+  const dt = 1 / 60;
+  let moved = 0;
+  for (let k = 0; k < 60 * 14; k++) {
+    moved = 0;
+    for (const p of people) {
+      const kept = stepChaserInCrowd(p, HERE, 4, dt, people, 6 * dt);
+      assert.ok(Math.hypot(kept.x - p.x, kept.z - p.z) < 0.25, 'nobody jumps');
+      moved = Math.max(moved, Math.hypot(kept.x - p.x, kept.z - p.z));
+      p.x = kept.x;
+      p.z = kept.z;
+    }
+    if (k < 60 * 4) continue;
+    for (const [i, a] of people.entries()) for (const b of people.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 0.8 * PERSON_GAP_M, `${k}: ${Math.hypot(a.x - b.x, a.z - b.z)}`);
+  }
+  assert.ok(moved < 1e-6, `they come to rest: ${moved}`);
+});
+
+test('C-187: on a footpath one steps aside by as little as it takes, keeps to that side, and not into a wall', () => {
+  const free = () => true;
+  const at = (x, z) => ({ x, z });
+  // He faces +z, so his right is -x.
+  assert.equal(sidestep(0, 0, 0, 1, [at(2, 2), at(0, -3), at(0, 9)], null, free, 0), 0);
+  const right = sidestep(0, 0, 0, 1, [at(0, 2)], null, free, 0);
+  assert.ok(right > 0.6 && right < 0.65, 'two who meet both go right');
+  assert.ok(sidestep(0, 0, 0, 1, [at(-0.2, 2)], null, free, 0) < -0.35, 'past the shorter side');
+  assert.ok(sidestep(0, 0, 0, 1, [at(0.1, 2)], null, free, -0.6) < -0.6, 'does not change sides halfway');
+  assert.ok(sidestep(0, 0, 0, 1, [at(0, 2)], null, (x) => x >= 0, 0) < -0.6, 'a wall on the right');
+  assert.ok(Math.abs(sidestep(0, 0, 0, 1, [at(-0.5, 2), at(0.5, 2)], null, free, 0)) > 1.1, 'round both');
 });
