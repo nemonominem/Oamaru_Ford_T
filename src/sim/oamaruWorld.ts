@@ -1661,7 +1661,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     walkableMeshes.push(seawall);
   });
 
-  // C-187: breakwater, light tower and the foot of the cape, from the table in harbour1914.ts.
+  // C-190: breakwater, light tower and the foot of the cape, from the table in harbour1914.ts.
   const harbourWorks = buildHarbourWorks(textures.wornEarth, track);
   group.add(harbourWorks.group);
   const bollardMat = track(new THREE.MeshStandardMaterial({ color: 0x222426, roughness: 0.6, metalness: 0.65 }));

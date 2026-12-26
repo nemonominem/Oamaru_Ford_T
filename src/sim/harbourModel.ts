@@ -3,23 +3,25 @@ import { BREAKWATER_LIGHT, CAPE_FOOT, harbourWork } from './harbour1914';
 import { HARBOUR_WATER_SURFACE_Y } from './terrain';
 
 /**
- * C-187: draws the harbour works of harbour1914.ts. Nobody can walk or drive on them, so there are no colliders.
+ * C-190: draws the harbour works of harbour1914.ts. Nobody can walk or drive on them, so there are no colliders.
  * Every part is one skin in one mesh per material: all stone, concrete and iron share one material, with their colours on
  * the corners and one grain picture over them. Colour carries what the sea does: weed and wet below, pale and dry on top.
  */
 const SEA = HARBOUR_WATER_SURFACE_Y;
 /** The skins go down this far, under the lowest trough of the swell. */
 const FOOT_Y = SEA - 1.1;
-/** One repeat of the grain picture, metres. */
-const GRAIN_M = 5;
+/** One repeat of the grain picture, metres: across and along the face. Its lines are cracks, so on concrete they are drawn
+ * out into the streaks the sea leaves: down the walls, and lengthwise on the top. On stone and grass they stay fine. */
+const GRAIN_CONCRETE_M = [2.5, 20] as const;
+const GRAIN_GROUND_M = [2, 2] as const;
 
 /** The mean colour of the grain picture (textures.ts, wornEarth). Paints are divided by it, so each comes out as written here. */
 const GRAIN_MEAN = new THREE.Color(0xb3a48c);
 
 const PAINT = {
-  concreteTop: 0xa9a69c,
-  concreteSide: 0x8b8a83,
-  concreteWet: 0x55574f,
+  concreteTop: 0x99968c,
+  concreteSide: 0x77766f,
+  concreteWet: 0x474943,
   weed: 0x3a4030,
   rail: 0x4a4038,
   gravel: 0xa39a86,
@@ -37,6 +39,12 @@ function chance(a: number, b: number): number {
   return s - Math.floor(s);
 }
 
+type Shade = number | ((p: THREE.Vector3) => number);
+
+/** Rough grass lies in patches, darker where it is long and damp. */
+const grassPatches = (p: THREE.Vector3) =>
+  0.9 + 0.13 * Math.sin(p.x * 0.31 + 1.7 * Math.sin(p.z * 0.23)) + 0.1 * Math.sin(p.z * 0.47 + p.x * 0.13) + 0.14 * (chance(p.x, p.z) - 0.5);
+
 /** Collects flat faces. Corners are not shared, so every face keeps its own shade, as cast blocks and broken stone have. */
 class Skin {
   private readonly position: number[] = [];
@@ -48,18 +56,20 @@ class Skin {
     return [k, c.setRGB(c.r / GRAIN_MEAN.r, c.g / GRAIN_MEAN.g, c.b / GRAIN_MEAN.b)];
   })) as Record<Paint, THREE.Color>;
 
-  /** A face with corners a, b, c, d, anticlockwise seen from outside. `shade` lightens or darkens its paint. */
-  quad(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, paint: Paint, shade = 1, round?: readonly THREE.Vector3[]): void {
+  /** A face with corners a, b, c, d, anticlockwise seen from outside. `shade` lightens or darkens its paint, for the whole
+   * face or by place. */
+  quad(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, paint: Paint, shade: Shade = 1, round?: readonly THREE.Vector3[]): void {
     this.tri(a, b, c, paint, shade, round && [round[0], round[1], round[2]]);
     this.tri(a, c, d, paint, shade, round && [round[0], round[2], round[3]]);
   }
 
   /** `round`: the normals of the corners, for ground that is to look rounded and not broken. */
-  tri(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, paint: Paint, shade = 1, round?: readonly THREE.Vector3[]): void {
+  tri(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, paint: Paint, shade: Shade = 1, round?: readonly THREE.Vector3[]): void {
     const n = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a));
     if (n.lengthSq() < 1e-10) return;
     n.normalize();
     const col = this.paints[paint];
+    const [acrossM, alongM] = paint.startsWith('concrete') ? GRAIN_CONCRETE_M : GRAIN_GROUND_M;
     [a, b, c].forEach((p, i) => {
       const at = round?.[i] ?? n;
       this.position.push(p.x, p.y, p.z);
@@ -67,8 +77,9 @@ class Skin {
       // The grain lies along the face it is on: from above on what lies flat, along the wall on what stands.
       const flat = Math.abs(n.y) > 0.6;
       const along = Math.abs(n.x) > Math.abs(n.z) ? p.z : p.x;
-      this.uv.push((flat ? p.x : along) / GRAIN_M, (flat ? p.z : p.y) / GRAIN_M);
-      this.color.push(col.r * shade, col.g * shade, col.b * shade);
+      this.uv.push((flat ? p.x : along) / acrossM, (flat ? p.z : p.y) / alongM);
+      const lit = typeof shade === 'number' ? shade : shade(p);
+      this.color.push(col.r * lit, col.g * lit, col.b * lit);
     });
   }
 
@@ -220,8 +231,8 @@ function capeFoot(skin: Skin): void {
     for (let k = 0; k < w.length - 1; k++) {
       const grown = rowPaint[k] === 'tussock';
       const round = grown ? [roundAt(c - 1, k), roundAt(c - 1, k + 1), roundAt(c, k + 1), roundAt(c, k)] : undefined;
-      // Broken stone differs from face to face; the grass over it hardly does.
-      skin.quad(w[k], w[k + 1], e[k + 1], e[k], rowPaint[k], grown ? 0.97 + 0.06 * chance(c, k + 20) : 0.8 + 0.36 * chance(c, k + 20), round);
+      // Broken stone differs from face to face, grass from place to place.
+      skin.quad(w[k], w[k + 1], e[k + 1], e[k], rowPaint[k], grown ? grassPatches : 0.8 + 0.36 * chance(c, k + 20), round);
     }
   }
   const west = grid[cols];

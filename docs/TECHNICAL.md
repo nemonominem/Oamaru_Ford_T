@@ -323,6 +323,13 @@ render/openingsMesh.ts      two triangles for an opening; sills, stallboards    
 
 **Limits.** Nothing moves in the rooms and nobody is in them. The things that stand free are flat pictures, seen at an angle up to about 60 degrees before it shows. The rooms of two walls of one building do not know of each other. Shops do not close: doors and lamps do not follow the hour or the weekday yet (the table meant for that is `townRhythm.ts`, MOOD.md section 0). Pictures: `tools/visual/openingshots.mjs`.
 
+### 4.7 The harbour works (C-190, 26 Dec 2026)
+
+- `src/sim/harbour1914.ts` holds the works as plain numbers: line, width, height, real length, source, what is assumed. `src/sim/harbourModel.ts` draws them; `MinimapOverlay.tsx` draws the same lines.
+- Lengths along the works are 0.35 of the real ones, the ratio Sumpter Wharf already had. Heights are real. Widths are in between.
+- One material for stone, concrete, grass and iron: colour on the corners, one grain picture over all (`textures.wornEarth`), whose mean colour is divided out, so that a paint in the table comes out as written. A new work costs one draw call and no shader program.
+- Walls go 1.1 m under the sea, so no swell shows their lower edge.
+
 ## 5. Verification and review
 
 | Stage | What runs | Where |

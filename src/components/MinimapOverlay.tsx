@@ -90,7 +90,7 @@ export const CircuitMapSvg: React.FC<
       {/* Oamaru Harbour Water (East of x=107) */}
       <rect x={toMapX(107)} y={-400} width={500} height={900} fill="#1f3a48" />
 
-      {/* Harbour works (C-187), from the table that draws them */}
+      {/* Harbour works (C-190), from the table that draws them */}
       <polygon
         points={[...CAPE_FOOT.sections.map((s) => [s[0], s[1]]), ...[...CAPE_FOOT.sections].reverse().map((s) => [s[0], s[4]])]
           .map(([x, z]) => `${toMapX(x)},${toMapY(z)}`)

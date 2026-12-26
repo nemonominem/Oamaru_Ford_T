@@ -1,4 +1,4 @@
-// C-187: the harbour from fixed places, and what each picture costs. Works on any build, so the same places give the
+// C-190: the harbour from fixed places, and what each picture costs. Works on any build, so the same places give the
 // "before" and the "after". BASE_URL, HARBOUR_OUT, HARBOUR_ONLY=name,name. Views named after the Burton Brothers photographs they answer.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';

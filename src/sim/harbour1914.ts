@@ -1,5 +1,5 @@
 /**
- * C-187: the harbour works of 1914, one table in plain numbers (no three.js here). The drawing (harbourModel.ts) and the
+ * C-190: the harbour works of 1914, one table in plain numbers (no three.js here). The drawing (harbourModel.ts) and the
  * small map (MinimapOverlay.tsx) read the same rows; a new part is a new row.
  *
  * Scale. Lengths along the works are LENGTH_SCALE of the real ones, the ratio Sumpter Wharf has in the game (65 m for
