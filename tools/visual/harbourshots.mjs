@@ -11,6 +11,9 @@ mkdirSync(OUT, { recursive: true });
 const VIEWS = {
   'foreshore-102695': { from: [101, 9, 62], to: [205, 0, -40], fov: 48 },
   'beach-102941': { from: [101, 7, -166], to: [215, -2, -30], fov: 48 },
+  'mole-root': { from: [101, 1.9, -112], to: [150, 1.5, -108], fov: 55 },
+  'mole-town-102382': { from: [128, 4.4, -114.6], to: [90, 1, -124.5], fov: 45 },
+  'holmes-from-wharf': { from: [120, 2, -30], to: [155, 0.5, -105], fov: 45 },
   'harbour-street': { from: [10, 1.9, 1], to: [110, 2, 0], fov: 50 },
   'street-foot': { from: [92, 1.9, 1], to: [200, 1.5, 40], fov: 50 },
   'quay-south': { from: [97, 1.9, -60], to: [180, 2, 40], fov: 50 },

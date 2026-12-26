@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { BREAKWATER_LIGHT, CAPE_FOOT, HARBOUR_WORKS, LENGTH_SCALE, lineLength } from '../src/sim/harbour1914.ts';
+import { BREAKWATER_LIGHT, CAPE_FOOT, HARBOUR_WORKS, HOLMES_WHARF, harbourWork, lineLength } from '../src/sim/harbour1914.ts';
 import { buildHarbourWorks } from '../src/sim/harbourModel.ts';
 import { HARBOUR_WATER_SURFACE_Y } from '../src/sim/terrain.ts';
 
@@ -12,7 +12,7 @@ const box = (name) => new THREE.Box3().setFromObject(built.group.getObjectByName
 
 test('every work has the scaled length of the real one', () => {
   for (const work of HARBOUR_WORKS) {
-    const scaled = work.realLengthM * LENGTH_SCALE;
+    const scaled = work.realLengthM * work.scale;
     assert.ok(Math.abs(lineLength(work.line) - scaled) < scaled * 0.03, `${work.id}: ${lineLength(work.line)} m for ${scaled} m`);
   }
 });
@@ -34,10 +34,10 @@ test('the breakwater meets the cape, and the light stands 7.9 m over its top', (
 });
 
 test('no gap shows under the skins, and every wall faces outwards', () => {
-  for (const name of ['breakwater', 'cape-foot']) assert.ok(box(name).min.y < HARBOUR_WATER_SURFACE_Y - 0.9, name);
+  for (const name of ['breakwater', 'cape-foot', 'north-mole']) assert.ok(box(name).min.y < HARBOUR_WATER_SURFACE_Y - 0.9, name);
   const ray = new THREE.Raycaster();
   // Seen from the town, from the sea and from above, the first thing met is a front face: a face turned inside is not met.
-  for (const [from, dir] of [[[200, 0, 0], [1, 0, 0]], [[280, 0, 0], [-1, 0, 0]], [[243, 30, 0], [0, -1, 0]], [[239.3, 0, -160], [0, 0, 1]], [[200, 50, 95], [0, -1, 0]], [[200, 0.2, 40], [0, 0, 1]]]) {
+  for (const [from, dir] of [[[200, 0, 0], [1, 0, 0]], [[280, 0, 0], [-1, 0, 0]], [[243, 30, 0], [0, -1, 0]], [[239.3, 0, -160], [0, 0, 1]], [[200, 50, 95], [0, -1, 0]], [[200, 0.2, 40], [0, 0, 1]], [[150, 0, -140], [0, 0, 1]], [[159, 3, -80], [0, 0, -1]], [[120, 20, -116.7], [0, -1, 0]]]) {
     ray.set(new THREE.Vector3(...from), new THREE.Vector3(...dir));
     const hits = ray.intersectObject(built.group, true);
     assert.ok(hits.length > 0, `seen from ${from}`);
@@ -45,11 +45,25 @@ test('no gap shows under the skins, and every wall faces outwards', () => {
   }
 });
 
-test('two meshes and a lamp, on one material, within 2,500 triangles', () => {
+test('the mole leaves the ships their way in, and Holmes Wharf lies along its inner side', () => {
+  const mole = harbourWork('north-mole').line;
+  const [ex, ez] = mole[1];
+  const breakwater = harbourWork('breakwater').line;
+  // The plan of 1914 shows about 177 m between the end of the mole and the breakwater, for 600 m from shore to breakwater.
+  const share = (breakwater[1][0] - ex) / (breakwater[1][0] - mole[0][0]);
+  assert.ok(share > 0.27 && share < 0.45, `${share}`);
+  for (const [x, z] of harbourWork('holmes-wharf').line) {
+    assert.ok(z > mole[0][1] + ((x - mole[0][0]) / (ex - mole[0][0])) * (ez - mole[0][1]), 'south of the mole');
+  }
+  assert.ok(HOLMES_WHARF.toM < lineLength(mole));
+  assert.ok(box('north-mole').max.z < -80, 'clear of the steamer');
+});
+
+test('three meshes and a lamp, two materials, within 6,000 triangles', () => {
   const meshes = [];
   built.group.traverse((o) => o.isMesh && meshes.push(o));
-  assert.equal(meshes.length, 3);
+  assert.equal(meshes.length, 4);
   assert.equal(new Set(meshes.map((m) => m.material)).size, 2);
   const triangles = meshes.reduce((n, m) => n + (m.geometry.index ?? m.geometry.attributes.position).count / 3, 0);
-  assert.ok(triangles < 2500, `${triangles}`);
+  assert.ok(triangles < 6000, `${triangles}`);
 });

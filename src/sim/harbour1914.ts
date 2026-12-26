@@ -9,7 +9,7 @@
 export const LENGTH_SCALE = 0.35;
 
 export interface HarbourWork {
-  id: 'breakwater';
+  id: 'breakwater' | 'north-mole' | 'holmes-wharf';
   label: string;
   /** Centre line from the shore outwards. */
   line: readonly [number, number][];
@@ -17,11 +17,45 @@ export interface HarbourWork {
   topWidthM: number;
   batter: number;
   topY: number;
-  /** Real length in metres, and where every number comes from. */
+  /** Real length in metres, its length here as a share of it, and where every number comes from. */
   realLengthM: number;
+  scale: number;
   source: string;
   assumed: string;
 }
+
+/**
+ * The mole runs across the harbour, where the game has 132 m between the shore and the breakwater for 600 real ones. At
+ * LENGTH_SCALE it would shut the harbour, so it is shorter still, and the ships' way in, past its end, keeps its true share.
+ */
+const MOLE_SCALE = 0.165;
+const MOLE_LINE: readonly [number, number][] = [[107, -120], [185, -100]];
+
+/** A line beside another one: from and to in metres along it, `offM` to its right (south of the mole). */
+function beside(line: readonly [number, number][], fromM: number, toM: number, offM: number): readonly [number, number][] {
+  const [[x0, z0], [x1, z1]] = [line[0], line[line.length - 1]];
+  const length = Math.hypot(x1 - x0, z1 - z0);
+  const [dx, dz] = [(x1 - x0) / length, (z1 - z0) / length];
+  return [fromM, toM].map((m): [number, number] => [x0 + dx * m - dz * offM, z0 + dz * m + dx * offM]);
+}
+
+/** Holmes Wharf along the inner side of the mole, in metres from the shore along the mole (H-114, H-116). */
+export const HOLMES_WHARF = {
+  /** It widens from nothing to its full width between the first two, and ends short of the end of the mole. */
+  fromM: 21,
+  fullFromM: 35,
+  toM: 73,
+  /** Its inner edge, from the middle of the mole. */
+  innerM: 2.1,
+  widthM: 8,
+  pileEveryM: 3.8,
+  /** The wharf shed and the flagstaff of 1908 (H-116): on record, their look is not. */
+  shed: { atM: 52, lengthM: 11, widthM: 4.6, wallM: 2.9, ridgeM: 4.3 },
+  flagstaff: { atM: 70, heightM: 9.5 },
+} as const;
+
+/** The rough stone of the mole: boulders of these sizes, piled a little above the track on both sides (photograph 102382). */
+export const MOLE_STONE = { smallM: 0.95, largeM: 1.9, everyM: 1.7 } as const;
 
 export const HARBOUR_WORKS: readonly HarbourWork[] = [
   {
@@ -32,8 +66,33 @@ export const HARBOUR_WORKS: readonly HarbourWork[] = [
     batter: 0.08,
     topY: 1.5,
     realLengthM: 564,
+    scale: LENGTH_SCALE,
     source: 'H-114 (line, a little west of north), H-115 (concrete, flat top about 2 m above the highest tides, rails along it)',
     assumed: 'Width 7 m, between the real 11 m and its scaled 3.9 m. No parapet: none is recorded for 1914.',
+  },
+  {
+    id: 'north-mole',
+    label: 'North Mole',
+    line: MOLE_LINE,
+    topWidthM: 4.2,
+    batter: 1.15,
+    topY: 1.25,
+    realLengthM: 490,
+    scale: MOLE_SCALE,
+    source: 'H-114 (line, east-south-east), H-116 (rough stone, finished 1884, one track on sleepers between boulders, 102382)',
+    assumed: 'Width of the top, read off the photograph by the length of the sleepers.',
+  },
+  {
+    id: 'holmes-wharf',
+    label: 'Holmes Wharf',
+    line: beside(MOLE_LINE, HOLMES_WHARF.fromM, HOLMES_WHARF.toM, HOLMES_WHARF.innerM + HOLMES_WHARF.widthM / 2),
+    topWidthM: HOLMES_WHARF.widthM,
+    batter: 0,
+    topY: 1.25,
+    realLengthM: 315,
+    scale: MOLE_SCALE,
+    source: 'H-114 (place and outline, read off the plan of July 1914 to about 15 m), H-116 (built 1906-07; shed and flagstaff 1908)',
+    assumed: 'Timber deck and piles, and the look of the shed. Left out: the shelter of 1909 and the sidings on the wharf.',
   },
 ];
 
