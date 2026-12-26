@@ -156,7 +156,7 @@ export function companyRow(id: CompanyId): CompanyRow {
  * walks on the inside of the road and who on the outside.
  */
 export const PAIRS: readonly { ids: readonly [CompanyId, CompanyId]; abreastM: number; walk: Walk }[] = [
-  { ids: ['amanda', 'gilles'], abreastM: 0.72, walk: { fromX: -58, toX: -39, z: 203.9, speedMps: 0.8, restSec: 7 } },
+  { ids: ['amanda', 'gilles'], abreastM: 0.72, walk: { fromX: -70, toX: -26, z: 203.9, speedMps: 0.8, restSec: 7 } },
 ];
 const pairOf = (id: CharacterId) => PAIRS.find((p) => (p.ids as readonly string[]).includes(id));
 export function partnerOf(id: CharacterId): CompanyId | null {

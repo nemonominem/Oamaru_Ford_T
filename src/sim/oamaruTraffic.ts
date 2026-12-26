@@ -81,7 +81,7 @@ import { RACE_EWE_LOOK, SHEEP_SPOTS } from './sheepFlock';
 import { createDogFigures, type DogFigure, type DogReport } from './dogFigures';
 import { createHorseStable, type HarnessedHorse, type HorseReport } from './harnessedHorse';
 import { createSharedSkeleton } from './sharedSkeleton';
-import { BALL_RADIUS_M, createBallGame, keepApart, TEMPERS, throwerByCar, throwerOnFoot, type BallGame, type Player } from './dogPlay';
+import { BALL_RADIUS_M, createBallGame, createDogWalk, keepApart, type TwoOnFoot, TEMPERS, throwerByCar, throwerOnFoot, type BallGame, type Player } from './dogPlay';
 import { DOG_MOVES_ABOVE_MPS, DOG_SPOTS, ridingLook, strollPace, strollStop, type DogSpot } from './streetDogs';
 import { getStaticPropCollidersNear } from './propColliders';
 import { chooseFallSpot, chooseRecoverySpot, lyingClearOfProps, type FallSpot } from './piperLanding';
@@ -682,8 +682,8 @@ export interface OamaruTrafficHandle {
   rideDog: (id: string, seat: THREE.Object3D | null) => boolean;
   /** Where a dog is in the street and whether it runs, null while it rides or if there is none of that id. */
   dogPlace: (id: string) => { x: number; z: number; running: boolean } | null;
-  /** Somebody on foot who stands and throws the ball for the dogs (dogPlay.ts), or null. */
-  throwFrom: (at: { x: number; z: number } | null) => void;
+  /** The two on foot whom the dogs go with (dogPlay.ts), or null. */
+  pairOnFoot: (at: TwoOnFoot | null) => void;
   /** QA: the ball, and how often it was thrown. */
   getBallReport: () => BallGame['ball'] & { throws: number };
   /** QA: the paddock sheep, then the Race's ewe: where they are, whether they flee, and how they are drawn. */
@@ -3066,18 +3066,21 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   ballMesh.visible = false;
   group.add(ballMesh);
   const ballAt = new THREE.Vector3();
-  let walkerThrows: { x: number; z: number } | null = null;
+  const dogWalk = createDogWalk();
+  let pairAt: TwoOnFoot | null = null;
   let carStoodSec = 0;
   const playBall = (dt: number, car: { x: number; z: number; speed: number }) => {
     const byCar = throwerByCar(car.x, car.z, car.speed);
     carStoodSec = byCar ? carStoodSec + dt : 0;
-    const thrower = currentTrialMode === 'race' ? null : walkerThrows ? throwerOnFoot(walkerThrows.x, walkerThrows.z) : carStoodSec > GETS_BALL_OUT_SEC ? byCar : null;
+    const thrower = currentTrialMode === 'race' ? null : pairAt?.watching ? throwerOnFoot(pairAt.x, pairAt.z) : carStoodSec > GETS_BALL_OUT_SEC ? byCar : null;
     const here = players.filter(({ dog }) => !dog.riding);
     for (const { dog, player } of here) {
       player.x = dog.x;
       player.z = dog.z;
     }
-    return { thrower, orders: ballGame.step(dt, thrower, here.map((p) => p.player)) };
+    const able = here.map((p) => p.player);
+    const orders = ballGame.step(dt, thrower, able);
+    return { thrower, orders: !thrower && pairAt ? dogWalk.step(pairAt, able) : orders };
   };
   /** After the dogs are posed: a carried ball is in the mouth. */
   const drawBall = () => {
@@ -3804,8 +3807,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       const dg = dogs.find((d) => d.spot.id === id);
       return dg && !dg.riding ? { x: dg.x, z: dg.z, running: !!dg.spot.temper && dg.speed > RUNNING_MPS } : null;
     },
-    throwFrom: (at) => {
-      walkerThrows = at;
+    pairOnFoot: (at) => {
+      pairAt = at;
     },
     getBallReport: () => ({ ...ballGame.ball, throws: ballGame.throws }),
     getCartHorseReport: cartHorses.report,
@@ -4393,9 +4396,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           if (!dg.spot.stroll) dg.yaw += shortestAngleDiff(dg.yaw, dg.homeYaw) * Math.min(1, dt * 4);
         }
         dg.figure?.move(dt, Math.hypot(dg.x - wasX, dg.z - wasZ));
-        if (game.orders.size)
+        if (dg.spot.temper)
           for (const { dog } of players) {
-            const push = dog === dg || dog.riding ? null : keepApart({ x: dg.x, z: dg.z, radius: dg.spot.radius }, { x: dog.x, z: dog.z, radius: dog.spot.radius });
+            const push = dog === dg || dog.riding ? null : keepApart({ x: dg.x, z: dg.z, yaw: dg.yaw, radius: dg.spot.radius }, { x: dog.x, z: dog.z, yaw: dog.yaw, radius: dog.spot.radius });
             if (!push) continue;
             dg.x += push.x;
             dg.z += push.z;

@@ -4,6 +4,7 @@
 //   TEMPERS       what each kind of dog does about a ball, a horn and a car; a dog names its temper in its row (streetDogs.ts)
 //   GREEN         where the game is played
 //   throwerByCar  whether the car stands where somebody in it can throw
+//   createDogWalk()   where each dog is when the two on foot (roster.ts) take them along the road
 //   createBallGame()  the ball, and where each dog that joins in wants to be; oamaruTraffic.ts moves the dogs, dogFigures.ts draws them
 //
 // One round: held -> flying -> lying (rolls out) -> carried -> held. The same on every run: whatever varies comes from the round's number.
@@ -245,13 +246,81 @@ export function createBallGame(groundY: (x: number, z: number) => number): BallG
   };
 }
 
-/** Dogs that run together do not run through each other: moves both apart, m. */
-export function keepApart(a: { x: number; z: number; radius: number }, b: { x: number; z: number; radius: number }): { x: number; z: number } | null {
-  const dx = a.x - b.x;
-  const dz = a.z - b.z;
-  const off = Math.hypot(dx, dz);
-  const lack = a.radius + b.radius - off;
-  if (lack <= 0) return null;
-  const k = off > 1e-4 ? lack / 2 / off : 0;
-  return off > 1e-4 ? { x: dx * k, z: dz * k } : { x: lack / 2, z: 0 };
+/** The two on foot (PAIRS, roster.ts): the first of them, the way they face, and whether they stand and watch the car, ball in hand. */
+export interface TwoOnFoot {
+  x: number;
+  z: number;
+  yaw: number;
+  watching: boolean;
+}
+
+/**
+ * Out with the two on foot, all on the side of the grass: how far ahead of them and how far over a dog likes to be, and how far it lets
+ * them go before it follows. The big ones keep step; a small one stays behind to sniff and runs to catch up; the old one just heads for
+ * them at her own pace, and meets them again when they turn round. Who has plans of her own is not here.
+ */
+const OUT_WALKING: Readonly<Record<string, { aheadM: number; overM: number; slackM: number }>> = {
+  bibi: { aheadM: 1.9, overM: 1.7, slackM: 0 },
+  teddy: { aheadM: 0.1, overM: 2.4, slackM: 0 },
+  lili: { aheadM: -1.6, overM: 1.8, slackM: 2.4 },
+  chloe: { aheadM: -0.8, overM: 3.2, slackM: 2 },
+};
+/** Catching up, m/s for each metre behind, on top of a slow walk. */
+const CATCH_UP = { mps: 0.4, perM: 1.2 };
+
+export interface DogWalk {
+  step: (two: TwoOnFoot, players: readonly Player[]) => ReadonlyMap<string, Order>;
+}
+
+export function createDogWalk(): DogWalk {
+  const orders = new Map<string, Order>();
+  const following = new Set<string>();
+  return {
+    step: (two, players) => {
+      orders.clear();
+      const way = Math.sin(two.yaw) < 0 ? -1 : 1;
+      for (const p of players) {
+        const place = OUT_WALKING[p.id];
+        if (!place) continue;
+        const x = two.x + way * place.aheadM;
+        const z = two.z + place.overM;
+        const off = Math.hypot(x - p.x, z - p.z);
+        if (off > place.slackM) following.add(p.id);
+        else if (off < 0.35) following.delete(p.id);
+        const top = TEMPERS[p.temper].fetches ? 0.6 * p.runMps : p.walkMps;
+        const go = following.has(p.id);
+        orders.set(p.id, go ? { x, z, speedMps: Math.min(top, place.slackM ? top : CATCH_UP.mps + CATCH_UP.perM * off) } : { x: p.x, z: p.z, speedMps: 0 });
+      }
+      return orders;
+    },
+  };
+}
+
+/** A dog from above: three rounds along its back. `radius` is the round that keeps the car off it (streetDogs.ts). */
+export interface Body {
+  x: number;
+  z: number;
+  yaw: number;
+  radius: number;
+}
+const BODY = { roundOf: 0.55, reachOf: 0.95 };
+
+/** Dogs do not run through each other: how far `a` has to give way, m, or null if they are clear. Each gives half. */
+export function keepApart(a: Body, b: Body): { x: number; z: number } | null {
+  const clear = BODY.roundOf * (a.radius + b.radius);
+  let lack = 0;
+  let x = 0;
+  let z = 0;
+  for (let i = -1; i <= 1; i++) for (let k = -1; k <= 1; k++) {
+    const [ra, rb] = [i * BODY.reachOf * a.radius, k * BODY.reachOf * b.radius];
+    const dx = a.x + Math.sin(a.yaw) * ra - b.x - Math.sin(b.yaw) * rb;
+    const dz = a.z + Math.cos(a.yaw) * ra - b.z - Math.cos(b.yaw) * rb;
+    const off = Math.hypot(dx, dz);
+    if (clear - off <= lack) continue;
+    lack = clear - off;
+    // One right on top of the other: aside, whichever way that is for each.
+    x = off > 1e-4 ? dx / off : Math.cos(a.yaw);
+    z = off > 1e-4 ? dz / off : -Math.sin(a.yaw);
+  }
+  return lack > 0 ? { x: (x * lack) / 2, z: (z * lack) / 2 } : null;
 }

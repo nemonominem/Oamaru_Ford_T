@@ -12,6 +12,7 @@ import { loadModel } from './assetModels';
 import { keepFigureOutsideCar } from './carFootprint';
 import { VEHICLE_SEATS, seatIn, seatPerson, type VehicleSeat } from './carSeats';
 import { variedLine } from './linePools';
+import type { TwoOnFoot } from './dogPlay';
 import { walkAt } from './pairWalk';
 import { createPlacard } from './pickupMarker';
 import { spotIsFree } from './propColliders';
@@ -65,8 +66,8 @@ export interface DogRides {
   rideDog: (id: string, seat: THREE.Object3D | null) => boolean;
   /** `running`: after the ball. */
   dogPlace: (id: string) => { x: number; z: number; running?: boolean } | null;
-  /** Where a pair on foot stands and throws the ball (dogPlay.ts), null while nobody does. */
-  throwFrom: (at: { x: number; z: number } | null) => void;
+  /** The pair on foot, whom the dogs go with (dogPlay.ts), or null. */
+  pairOnFoot: (at: TwoOnFoot | null) => void;
 }
 
 export interface Waiting {
@@ -332,18 +333,19 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
   const walkedOn = new Set<CompanyId>();
   const walkOn = (dt: number) => {
     walkedOn.clear();
-    let standing: { x: number; z: number } | null = null;
+    let onFoot: TwoOnFoot | null = null;
     PAIRS.forEach(({ ids }, i) => {
       const two = people.filter((p) => ids.includes(p.row.id));
       if (two.some((p) => p.setDownAt || where(p.row.id) !== 'street')) return;
       if (two.some((p) => Math.hypot(spotOf(p).x - carAt.x, spotOf(p).z - carAt.z) < STOP_FOR_CAR_M)) {
-        standing = spotOf(two[0]);
+        onFoot = { ...spotOf(two[0]), watching: true };
         return;
       }
       walked[i] += dt;
       ids.forEach((id) => walkedOn.add(id));
+      if (two.length) onFoot = { ...spotOf(two[0]), watching: false };
     });
-    dogs.throwFrom(standing);
+    dogs.pairOnFoot(onFoot);
   };
 
   /** From the back seat to the front one, on foot beside the car. */

@@ -10,7 +10,9 @@ import { loadGlb } from './loadGlb.mjs';
 const { DOG_MOVES_ABOVE_MPS, DOG_SPOTS, RIDING_HEAD_TURN, ridingLook, strollStop, strollPace } = await import('../src/sim/streetDogs.ts');
 const { createDogFigures } = await import('../src/sim/dogFigures.ts');
 const { createSharedSkeleton } = await import('../src/sim/sharedSkeleton.ts');
-const { GREEN, TEMPERS } = await import('../src/sim/dogPlay.ts');
+const { GREEN, TEMPERS, keepApart } = await import('../src/sim/dogPlay.ts');
+const { PAIRS } = await import('../src/sim/roster.ts');
+const { walkAt } = await import('../src/sim/pairWalk.ts');
 const T = await import('../src/sim/terrain.ts');
 
 const strollers = DOG_SPOTS.filter((d) => d.stroll);
@@ -187,6 +189,7 @@ test('in the traffic they walk, stop and walk again inside their patches, and st
     // can; Satchi stays in her own patch. In the Race nobody plays.
     const best = Object.fromEntries(strollers.map((d) => [d.id, 0]));
     let last = null;
+    let crossed = 0;
     const throwsBefore = traffic.getBallReport().throws;
     assert.equal(throwsBefore, 0, 'a ball was thrown with nobody there');
     const atGreen = { x: -48, z: 200.5, yaw: -Math.PI / 2 };
@@ -196,12 +199,30 @@ test('in the traffic they walk, stop and walk again inside their patches, and st
         assert.ok(d.x > GREEN.minX - 1 && d.x < GREEN.maxX + 1 && d.z > 202.5 && d.z < GREEN.maxZ + 1, `${id} is at ${d.x.toFixed(1)}, ${d.z.toFixed(1)}`);
         if (id === 'satchi') assert.ok(d.z > stroll.minZ - 0.9, 'Satchi plays after all');
         if (last) best[id] = Math.max(best[id], Math.min(runMps + 1, Math.hypot(d.x - last[i].x, d.z - last[i].z) * 60));
-        for (const o of dogs) if (o !== d) assert.ok(Math.hypot(o.x - d.x, o.z - d.z) > radius, `${id} runs through ${o.id}`);
+        const { yaw } = traffic.getDogReport()[i];
+        dogs.forEach((o, k) => {
+          const push = k === i ? null : keepApart({ ...d, yaw, radius }, { ...o, radius: strollers[k].radius });
+          if (push) crossed = Math.max(crossed, 2 * Math.hypot(push.x, push.z));
+        });
       });
       last = dogs.map(({ x, z }) => ({ x, z }));
     });
     assert.ok(traffic.getBallReport().throws >= 3, `${traffic.getBallReport().throws} throws in 45 s`);
+    assert.ok(crossed < 0.08, `two dogs are ${(crossed * 100).toFixed(0)} cm into each other`);
     for (const d of strollers) if (d.temper === 'ball') assert.ok(best[d.id] > 0.8 * d.runMps, `${d.id} ran ${best[d.id].toFixed(1)} m/s`);
+    // Out along the road with the two on foot (roster.ts): the big ones go along, on the grass.
+    const { walk } = PAIRS[0];
+    let t = 0;
+    run(40, {}, () => {
+      t += 1 / 60;
+      const two = walkAt(walk, t, 0);
+      traffic.pairOnFoot({ ...two, watching: false });
+      for (const id of ['bibi', 'teddy']) {
+        const at = traffic.dogPlace(id);
+        assert.ok(at.z > 203.9 && (t < 25 || Math.hypot(at.x - two.x, at.z - two.z) < 6), `${id} is not on the walk`);
+      }
+    });
+    traffic.pairOnFoot(null);
     const threw = traffic.getBallReport().throws;
     run(12, { ...atGreen, trialMode: 'race' }, () => {});
     assert.equal(traffic.getBallReport().throws, threw, 'they play in the Race');

@@ -34,6 +34,7 @@ export interface DogReport {
   skinned: boolean;
   x: number;
   z: number;
+  yaw: number;
   clip: DogClip;
 }
 
@@ -52,7 +53,7 @@ const RUN = { fromStrides: 2.6, toStrides: 2.1 };
 /** Back at the withers of the sheep the gallop was made for, m (quadrupedGallop.ts). */
 const SHEEP_WITHERS_M = 0.66;
 /** The ball sits this far under and behind the nose tip, as shares of the nose's height. */
-const MOUTH = { under: 0.07, behind: 0.04 };
+const MOUTH = { under: 0.13, behind: 0.09 };
 /** A dog in any pose, about its own origin. */
 const REACH = new THREE.Sphere(new THREE.Vector3(0, 0.38, 0.02), 0.72);
 
@@ -195,7 +196,7 @@ export function createDogFigures(options: {
     },
     report: () => dogs.map((d) => {
       d.group.getWorldPosition(at);
-      return { id: d.look, skinned: !!d.figure, x: at.x, z: at.z, clip: d.clip };
+      return { id: d.look, skinned: !!d.figure, x: at.x, z: at.z, yaw: d.group.rotation.y, clip: d.clip };
     }),
     dispose: () => {
       closed = true;
