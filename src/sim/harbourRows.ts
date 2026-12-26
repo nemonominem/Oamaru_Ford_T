@@ -2,12 +2,12 @@
 // are and whose they were comes from harbourStreet.ts; render/rowStores.ts draws them. A front is a choice of parts, never code for one store.
 // Sources: H-128 (the fronts about 1882), H-126 (sizes and roofs), H-127 (use in 1911).
 import type { BuildingSpec } from './townBuildings';
-import { HARBOUR_SEA_ROW, TYNE_EAST_ROW, footprint, type RowBuilding } from './harbourStreet';
+import { HARBOUR_SEA_ROW, SIDE_WALLS, TYNE_EAST_ROW, footprint, type RowBuilding, type SideWall } from './harbourStreet';
 
 export interface RowFront {
   /** Flat pilasters between the bays, floor to cornice. */
   pilasters?: true;
-  /** Channelled courses across the front. */
+  /** Channelled courses across the ground floor, round-headed openings; pilasters, if any, stand on the floor above. */
   bands?: true;
   /** What stands on the cornice. An open gable has neither cornice nor parapet. */
   top: 'balustrade' | 'parapet' | 'gable';
@@ -28,6 +28,8 @@ export interface RowPlace {
   through: boolean;
   /** A bare side wall towards the wharf road carries a painted advertisement or pasted bills: left is north, right is south. */
   bills?: { wall: 'left' | 'right'; kind: 'mural' | 'bill'; u: number }[];
+  /** A side wall whose openings are on the plan. */
+  side?: SideWall;
   /** Fireplaces: offices and works, never a grain store. */
   chimneys: number;
 }
@@ -37,8 +39,8 @@ const SHED: RowFront = { top: 'parapet', cornice: 'plain', basis: 'guess' };
 
 const BILLS: Record<string, RowPlace['bills']> = {
   'national-mortgage-store': [{ wall: 'right', kind: 'mural', u: 8 }],
-  'meek-1': [{ wall: 'left', kind: 'bill', u: -9 }],
-  familton: [{ wall: 'left', kind: 'bill', u: 6 }, { wall: 'left', kind: 'bill', u: 10.2 }],
+  'meek-1': [{ wall: 'left', kind: 'bill', u: 9 }],
+  familton: [{ wall: 'left', kind: 'bill', u: 0 }, { wall: 'left', kind: 'bill', u: -4.2 }],
 };
 
 const LOOKS: Record<string, Look> = {
@@ -46,7 +48,7 @@ const LOOKS: Record<string, Look> = {
   'loan-mercantile-2': { use: 'grain store', roof: { kind: 'double store', lantern: true, basis: 'guess' }, record: { storeys: 3, source: 'List 354' }, front: { pilasters: true, top: 'parapet', cornice: 'heavy', basis: 'guess' } },
   'farmers-coop': { use: 'wool store', roof: { kind: 'double store', basis: 'guess' }, front: { pilasters: true, top: 'parapet', cornice: 'plain', basis: 'guess' } },
   'meek-1': { use: 'grain store', roof: { kind: 'store', basis: 'guess' }, front: { bands: true, top: 'balustrade', crown: 'round', urns: true, cornice: 'heavy', basis: 'seen' } },
-  'national-mortgage-store': { use: 'grain store', roof: { kind: 'store', lantern: true, basis: 'seen' }, record: { frontM: 22, depthM: 36.6, heightM: 12.8, source: 'List 2283' }, front: { pilasters: true, top: 'parapet', crown: 'raised', urns: true, cornice: 'heavy', basis: 'seen' } },
+  'national-mortgage-store': { use: 'grain store', roof: { kind: 'store', lantern: true, basis: 'seen' }, record: { frontM: 22, depthM: 36.6, heightM: 12.8, source: 'List 2283' }, front: { pilasters: true, bands: true, top: 'parapet', crown: 'raised', urns: true, cornice: 'heavy', basis: 'seen' } },
   'darling-1': { use: 'grain store', roof: { kind: 'store', lantern: true, basis: 'guess' }, front: { bands: true, top: 'parapet', crown: 'raised', cornice: 'heavy', basis: 'seen' } },
   'darling-3': { use: 'case store', roof: { kind: 'open gable', basis: 'written' }, record: { storeys: 1, frontM: 20.1, depthM: 30.5, wallM: 3.7, source: 'List 4691: one half of the double store' }, front: { top: 'gable', cornice: 'plain', basis: 'seen' } },
   'lane-emulsion': { use: 'case store', roof: { kind: 'open gable', basis: 'written' }, record: { storeys: 1, frontM: 20.1, depthM: 30.5, wallM: 3.7, source: 'List 4691: one half of the double store' }, front: { top: 'gable', cornice: 'plain', basis: 'seen' }, chimneys: 1 },
@@ -70,7 +72,7 @@ const spec = (b: RowBuilding, through: boolean): BuildingSpec => {
   return {
     x: (f.minX + f.maxX) / 2, z: (f.minZ + f.maxZ) / 2, w: f.maxZ - f.minZ, d: f.maxX - f.minX,
     floors: b.storeys, facing: 'west', variant: 'row-store', title: b.occupant, subtitle: b.trade,
-    ...look, row: { id: b.id, front, through, chimneys, bills: BILLS[b.id] },
+    ...look, row: { id: b.id, front, through, chimneys, bills: BILLS[b.id], side: SIDE_WALLS[b.id] },
   };
 };
 /** Every front looks west: the sea side to Harbour Street, the others to Tyne Street, most of these with a back door to Harbour Street. */

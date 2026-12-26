@@ -346,7 +346,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       xSpan?: number;
       zOrigin?: number;
       zSpan?: number;
-    }
+    },
+    tint?: (x: number, z: number) => readonly [number, number, number]
   ) => {
     const w = xMax - xMin;
     const d = zMax - zMin;
@@ -368,6 +369,10 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       }
     }
     if (uvOpts && uv) uv.needsUpdate = true;
+    if (tint) {
+      const at = Array.from({ length: p.count }, (_, i) => tint(cx + p.getX(i), cz + p.getZ(i)));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(at.flat(), 3));
+    }
     geo.computeVertexNormals();
     const mesh = new THREE.Mesh(geo, material);
     mesh.position.set(cx, 0, cz);
@@ -403,6 +408,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const cobbleMat = track(
     new THREE.MeshStandardMaterial({
       map: textures.cobbles,
+      vertexColors: true,
       normalMap: textures.cobblesNormal,
       normalScale: new THREE.Vector2(1.35, 1.35),
       roughness: 0.82,
@@ -452,6 +458,17 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       addRoadRibbon(spec.xMin, spec.xMax, spec.zMin, spec.zMax, spec.segsX, spec.segsZ, thamesTyneMat, spec.yLift, spec.materialKind, {
         xOrigin: spec.xMin, xSpan: spanX, zOrigin: spec.zMin, zSpan: THAMES_TYNE_TILE_LEN_Z,
       });
+      return;
+    }
+    if (spec.id === 'harbour-cobbles') {
+      // Dust and broken stone carried in from the unpaved streets lie over the setts at each mouth and thin out in 4 m.
+      const dusty = ROAD_RIBBON_SPECS.filter((r) => r.id === 'harbour-west' || r.id.startsWith('harbour-street'));
+      const dust = (x: number, z: number): readonly [number, number, number] => {
+        const away = Math.min(...dusty.map((r) => Math.hypot(Math.max(r.xMin - x, 0, x - r.xMax), Math.max(r.zMin - z, 0, z - r.zMax))));
+        const t = 1 - THREE.MathUtils.smoothstep(away, 0.4, 4);
+        return [1 + 3.4 * t, 1 + 2.7 * t, 1 + 1.6 * t];
+      };
+      addRoadRibbon(spec.xMin, spec.xMax, spec.zMin, spec.zMax, 91, 12, cobbleMat, spec.yLift, spec.materialKind, undefined, dust);
       return;
     }
     if (spec.id === 'harbour-west') {
@@ -663,19 +680,20 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     // Segmented dressed bluestone kerb beam sunk cleanly into ground along road edge
     const isEW = kerbEdge === 'north' || kerbEdge === 'south';
     const len = isEW ? w : d;
-    const kerbSegs = Math.max(2, Math.round(len / 14));
-    const segLen = len / kerbSegs;
-    const kGeo = track(new THREE.BoxGeometry(isEW ? segLen + 0.04 : 0.26, 0.34, isEW ? 0.26 : segLen + 0.04));
-    for (let s = 0; s < kerbSegs; s++) {
-      const t = (s + 0.5) / kerbSegs;
-      const kx = isEW ? xMin + len * t : kerbEdge === 'east' ? xMax - 0.12 : xMin + 0.12;
-      const kz = isEW ? (kerbEdge === 'north' ? zMax - 0.12 : zMin + 0.12) : zMin + len * t;
-      const kh = getTerrainHeightAndSurface(kx, kz, true).height;
-      const kMesh = new THREE.Mesh(kGeo, kerbMat);
-      kMesh.position.set(kx, kh - 0.155, kz);
-      kMesh.receiveShadow = true;
-      group.add(kMesh);
+    // One beam, bent to the ground every 2 m: level blocks stood out of the path on a slope.
+    const kerbSegs = Math.max(2, Math.round(len / 2));
+    const [kx, kz] = isEW ? [cx, kerbEdge === 'north' ? zMax - 0.12 : zMin + 0.12] : [kerbEdge === 'east' ? xMax - 0.12 : xMin + 0.12, cz];
+    const kGeo = track(new THREE.BoxGeometry(isEW ? len + 0.04 : 0.26, 0.34, isEW ? 0.26 : len + 0.04, isEW ? kerbSegs : 1, 1, isEW ? 1 : kerbSegs));
+    const kp = kGeo.attributes.position;
+    for (let i = 0; i < kp.count; i++) {
+      const kh = isEW ? getTerrainHeightAndSurface(kx + kp.getX(i), kz, true).height : getTerrainHeightAndSurface(kx, kz + kp.getZ(i), true).height;
+      kp.setY(i, kp.getY(i) + kh - 0.155);
     }
+    kGeo.computeVertexNormals();
+    const kMesh = new THREE.Mesh(kGeo, kerbMat);
+    kMesh.position.set(kx, 0, kz);
+    kMesh.receiveShadow = true;
+    group.add(kMesh);
   };
 
   FOOTPATH_RECTS.forEach((fp) => {
@@ -2203,7 +2221,11 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const SKY_ROOF_TINTS = [new THREE.Color(1.62, 1.68, 1.64), new THREE.Color(0.92, 0.36, 0.23)];
   const cSnowSkyRoof = new THREE.Color(3.4, 3.5, 3.6);
   const skyRoofMats = SKY_ROOF_TINTS.map((color) => {
-    const mat = track(new THREE.MeshStandardMaterial({ map: textures.corrugatedIron, color: color.clone(), roughness: 0.74, metalness: 0.12 }));
+    const mat = track(new THREE.MeshStandardMaterial({
+      map: textures.corrugatedIron, color: color.clone(), roughness: 0.74, metalness: 0.12,
+      // A roof is a single skin: with its far slopes alone in the shadow map, light came through under the ridge.
+      shadowSide: THREE.DoubleSide,
+    }));
     applySnowMixShader(mat, 0.85, 0xe9eff5);
     return mat;
   });
@@ -3290,9 +3312,11 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const rowSigns = rowSignAtlas(rowSpecs);
   const rowSignMat = track(new THREE.MeshStandardMaterial({ map: rowSigns.map, roughness: 0.85 }));
   if (rowSigns.map) disposables.push(rowSigns.map);
+  // The shade in the channels between the courses of a banded front.
+  const rowJointMat = track(new THREE.MeshStandardMaterial({ color: 0x7a705f, roughness: 1, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -2 }));
   const rowMats = {
     wall: materialLibrary.get('whitestone.weathered'), base: materialLibrary.get('whitestone.rusticated'), trim: materialLibrary.get('whitestone.dressed'),
-    iron: skyRoofMats[0], glass: wroughtIronMat, sign: rowSignMat, fence: crateWoodMat,
+    iron: skyRoofMats[0], glass: wroughtIronMat, sign: rowSignMat, fence: crateWoodMat, joint: rowJointMat,
   };
   const rowGroups = new Map<string, THREE.Group>();
   const buildRow = (spec: BuildingSpec, index: number) => {
@@ -3307,10 +3331,11 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     // The front looks along -x: local z runs to world -x, local x to world z.
     const groundAt = (lx: number, lz: number) => getRenderedGroundHeight(spec.x - lz, spec.z + lx) - floorY;
     const footY = place.minGroundY - place.margin - floorY;
-    const store = buildRowStore(spec, rowMats, rowSigns.cell(rowSpecs.indexOf(spec)), footY, groundAt);
+    const plan = layoutOpenings(spec, index);
+    const store = buildRowStore(spec, rowMats, rowSigns.cell(rowSpecs.indexOf(spec)), footY, groundAt, plan);
     at.add(store.group);
     hangBills(spec, index, at);
-    const doors = buildOpenings(layoutOpenings(spec, index), openings.table, { openings: openings.material, stone: rowMats.trim, joinery: joineryDarkGreenMat }, false, spec.title);
+    const doors = buildOpenings(plan, openings.table, { openings: openings.material, stone: rowMats.trim, joinery: joineryDarkGreenMat }, false, spec.title);
     doors.geometries.forEach(track);
     doors.meshes.forEach((m) => at.add(m));
     store.group.traverse((o) => { if (o instanceof THREE.Mesh) track(o.geometry); });

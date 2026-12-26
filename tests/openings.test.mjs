@@ -52,7 +52,9 @@ test('U-041: a wall with air before it has windows on every floor; one without s
   for (const { b, report } of plans) {
     assert.equal(report.length, 4 * b.floors);
     for (const r of report) {
-      if (r.wall === 'front' || airBefore(b, r.wall) >= NEIGHBOUR_M) assert.ok(r.openings >= (b.row && (r.wall === 'front' && bayCount(b) === 1) ? 1 : 2), `${b.title}: ${r.wall} wall, floor ${r.storey}: ${r.openings} openings (${r.reason})`);
+      const plan = b.row?.side?.wall === r.wall && b.row.side;
+      if (plan) assert.ok(r.openings === (r.storey ? 0 : plan.doors.length + plan.windows.length) && (r.openings || /plan of 1911/.test(r.reason)), `${b.title}: ${r.wall} wall is not as on the plan`);
+      else if (r.wall === 'front' || airBefore(b, r.wall) >= NEIGHBOUR_M) assert.ok(r.openings >= (b.row && (r.wall === 'front' && bayCount(b) === 1) ? 1 : 2), `${b.title}: ${r.wall} wall, floor ${r.storey}: ${r.openings} openings (${r.reason})`);
       else assert.match(r.reason, /next building/);
     }
   }

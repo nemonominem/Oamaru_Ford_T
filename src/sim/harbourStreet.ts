@@ -68,6 +68,21 @@ export const TYNE_EAST_ROW: readonly RowBuilding[] = build([
   ['criterion-store', 'B. Cristelag', 'Grain store behind the hotel', 760, 811, 279, 363, 363, 1, 'plan', { skylights: true, readingUnsure: true }],
 ]);
 
+/**
+ * Doors (a gap in the wall) and windows (a tick) that the plan draws in the side walls the game leaves open to the wharf road: distance
+ * from the street front, m. A wall listed with none is blind on the plan. Only the ground floor is drawn there.
+ */
+const inSide = (front: number, doors: readonly number[], windows: readonly number[]) => ({
+  doors: doors.map((y) => (y - front) / PLAN_POINTS_PER_M), windows: windows.map((y) => (y - front) / PLAN_POINTS_PER_M),
+});
+export type SideWall = { wall: 'left' | 'right'; doors: readonly number[]; windows: readonly number[] };
+export const SIDE_WALLS: Readonly<Record<string, SideWall>> = {
+  'meek-1': { wall: 'left', ...inSide(404, [490], [511, 533, 543, 554]) },
+  'national-mortgage-store': { wall: 'right', ...inSide(404, [442, 508, 561], [492]) },
+  familton: { wall: 'left', ...inSide(237, [], [268, 280]) },
+  exchange: { wall: 'right', ...inSide(237, [], []) },
+};
+
 /** The Criterion Private Hotel closes Tyne Street's row on the slant of the railway line: corners along and across, m. */
 export const CRITERION_CORNERS: readonly (readonly [along: number, across: number])[] = (
   [[760, 237], [890, 237], [895, 250], [849, 316], [811, 305], [811, 279], [760, 279]] as const

@@ -136,7 +136,7 @@ const TOUR_LAP_BEATS: readonly TourLapBeat[] = [
     id: 'lap-harbour',
     atDistMeters: 0,
     chapterTitle: `${WHARF_ROAD} · Whitestone Precinct`,
-    line: "Down this road to the wharf, and look right and left when we cross Harbour Street—grain stores wall to wall, all of it Oamaru Whitestone! Mind the boarders stepping out of the Criterion Hotel; they give less warning than a worn kingpin.",
+    line: "Down to the wharf, across Harbour Street and its whitestone grain stores! Mind the boarders stepping out of the Criterion Hotel; they give less warning than a worn kingpin.",
     controlHint: 'Look left & right with right-mouse drag or touch drag (B glance back)',
     highlightKey: null,
   },

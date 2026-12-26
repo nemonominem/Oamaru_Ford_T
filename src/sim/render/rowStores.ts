@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { FLOOR_H, bayCount, bayWidth, type BuildingSpec } from '../townBuildings';
 import { HARBOUR_YARDS, type Yard } from '../harbourStreet';
+import { isDoorway, type Opening } from '../openings';
 import { ROOF, ironUv, ridgeHeight, roofHeightAt, roofShape } from '../townRoofs';
 
 /** All in metres. */
@@ -12,16 +13,17 @@ const M = {
   /** The band over the top windows that carries the name; under an open gable the name stands in the gable. */
   nameBand: 1.3,
   pilaster: { w: 0.5, out: 0.12, capH: 0.34, baseH: 0.42 },
-  band: { from: 0.95, everyM: 0.46, h: 0.38, out: 0.1, windowHalfM: 0.8, doorHalfM: 1.06, overHeads: 3.72 },
-  quoin: { w: 0.62, h: 0.42, out: 0.17 },
+  /** A banded front (H-128): a skin of dressed stone with the openings cut through it, joints every `everyM`, heavy blocks at both ends. */
+  band: { from: 0.42, plinth: 0.94, everyM: 0.42, out: 0.2, top: 3.9, joint: 0.045, course: 0.2 },
+  quoin: { w: 0.9, gap: 0.06, out: 0.12, splits: [0.36, 0.58] },
   cornice: { heavy: { h: 0.42, out: 0.46 }, plain: { h: 0.2, out: 0.16 } },
   parapet: { h: 1.05, coping: 0.14 },
   baluster: { everyM: 0.42, w: 0.16 },
   crown: { share: 0.4, maxW: 5.2, h: 1.05 },
   /** A round pediment is a low arch with a moulded rim, and carries the name. */
-  lunette: { share: 0.42, maxW: 7, h: 1.9, rim: 0.24 },
+  lunette: { share: 0.42, maxW: 7, h: 1.35, rim: 0.26, pier: { w: 0.55, over: 0.4 } },
   urn: { everyM: 5, h: 0.72 },
-  step: 0.95,
+  step: { tread: 0.32, rise: 0.19 },
   fence: { h: 1.7, everyM: 2.4, boards: 8 },
 } as const;
 
@@ -35,6 +37,8 @@ export interface RowMaterials {
   glass: THREE.Material;
   sign: THREE.Material;
   fence: THREE.Material;
+  /** Shade in the channels of a banded front. */
+  joint: THREE.Material;
 }
 
 /** Gathers boxes and solids of one material. */
@@ -73,6 +77,102 @@ function crownShape(kind: 'round' | 'triangle' | 'raised', w: number, h: number)
   return s;
 }
 
+const urn = (): THREE.BufferGeometry =>
+  new THREE.LatheGeometry([[0.14, 0], [0.1, 0.12], [0.26, 0.4], [0.2, 0.56], [0.05, M.urn.h]].map(([r, y]) => new THREE.Vector2(r, y)), 8);
+/** A turned baluster: narrow neck, full belly low down. */
+const baluster = (h: number): THREE.BufferGeometry =>
+  new THREE.LatheGeometry([[0.09, 0], [0.12, 0.3], [0.05, 0.72], [0.09, 1]].map(([r, y]) => new THREE.Vector2(r, y * h)), 6);
+
+/** The ground floor of a banded front, with a joint along every course that breaks upwards round each arch, as in the photograph. */
+function bandedGround(w: number, zf: number, openings: readonly Opening[], stone: Parts, joint: Parts): void {
+  const P = M.band;
+  const Q = M.quoin;
+  const list = [...openings].sort((a, b) => a.u - b.u);
+  const arch = (o: Opening) => {
+    const r = o.w / 2 + 0.04;
+    return { u: o.u, r, spring: o.y1 - o.w / 2, foot: isDoorway(o.kind) ? P.from : o.y0 };
+  };
+  const arches = list.map(arch);
+  const skin = new THREE.Shape();
+  skin.moveTo(-w / 2, P.from);
+  for (const [i, a] of arches.entries()) {
+    if (!isDoorway(list[i].kind)) continue;
+    skin.lineTo(a.u - a.r, P.from);
+    skin.lineTo(a.u - a.r, a.spring);
+    skin.absarc(a.u, a.spring, a.r, Math.PI, 0, true);
+    skin.lineTo(a.u + a.r, P.from);
+  }
+  skin.lineTo(w / 2, P.from);
+  skin.lineTo(w / 2, P.top);
+  skin.lineTo(-w / 2, P.top);
+  skin.closePath();
+  for (const [i, a] of arches.entries()) {
+    if (isDoorway(list[i].kind)) continue;
+    const hole = new THREE.Path();
+    hole.moveTo(a.u - a.r, a.foot);
+    hole.lineTo(a.u + a.r, a.foot);
+    hole.lineTo(a.u + a.r, a.spring);
+    hole.absarc(a.u, a.spring, a.r, 0, Math.PI, false);
+    hole.closePath();
+    skin.holes.push(hole);
+  }
+  stone.add(new THREE.ExtrudeGeometry(skin, { depth: P.out, bevelEnabled: false, curveSegments: 10 }).translate(0, 0, zf));
+  // Plinth between the doors, and the course over the arches.
+  const doors = arches.filter((_, i) => isDoorway(list[i].kind));
+  let from = -w / 2;
+  for (const a of [...doors, { u: w / 2, r: 0 }]) {
+    stone.box((from + a.u - a.r) / 2, 0, P.plinth, zf + (P.out + 0.08) / 2, a.u - a.r - from, P.out + 0.08);
+    from = a.u + a.r;
+  }
+  stone.box(0, P.top, P.top + P.course, zf + (P.out + 0.08) / 2, w, P.out + 0.08);
+
+  const line = (x0: number, y0: number, x1: number, y1: number) => {
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    if (len < 0.03) return;
+    joint.add(new THREE.PlaneGeometry(len, P.joint).rotateZ(Math.atan2(y1 - y0, x1 - x0)).translate((x0 + x1) / 2, (y0 + y1) / 2, zf + P.out + 0.02));
+  };
+  const courses: number[] = [];
+  for (let y = P.plinth + P.everyM; y < P.top - 0.1; y += P.everyM) courses.push(y);
+  const ends = w / 2 - Q.w;
+  /** Where the joint at height y meets an arch: at its jamb, or where the stone round the arch turns up. */
+  const reach = (a: (typeof arches)[number], y: number): number => {
+    const dy = y - a.spring;
+    if (dy <= 0) return a.r;
+    const angle = Math.min(Math.asin(Math.min(1, dy / (a.r + 0.35))), 1.15);
+    return dy / Math.tan(angle);
+  };
+  for (const y of courses) {
+    let x = -ends;
+    for (const a of [...arches, null]) {
+      const to = a ? a.u - reach(a, y) : ends;
+      if (to > x) line(x, y, to, y);
+      if (!a) break;
+      const dy = y - a.spring;
+      if (dy > 0) {
+        const away = reach(a, y);
+        const k = a.r / Math.hypot(away, dy);
+        for (const side of [-1, 1]) line(a.u + side * away * k, a.spring + dy * k, a.u + side * away, y);
+      }
+      x = a.u + reach(a, y);
+    }
+  }
+  // The key stone over each arch.
+  for (const a of arches) for (const side of [-1, 1]) line(a.u + side * a.r * 0.13, a.spring + a.r * 0.99, a.u + side * 0.19, P.top);
+  // Blocks at both ends, cut apart by deep channels, the upright one now left, now right.
+  for (const side of [-1, 1]) {
+    const middle = side * (w / 2 - Q.w / 2);
+    joint.add(new THREE.PlaneGeometry(Q.w, P.top - P.plinth).translate(middle, (P.top + P.plinth) / 2, zf + P.out + 0.02));
+    [P.plinth, ...courses].forEach((y, i) => {
+      const y1 = Math.min(y + P.everyM, P.top) - Q.gap;
+      if (y1 - y < 0.12) return;
+      const cut = Q.w * Q.splits[i % 2];
+      const at = middle - Q.w / 2;
+      stone.box(at + (cut - Q.gap / 2) / 2, y, y1, zf + P.out + Q.out / 2, cut - Q.gap / 2, Q.out);
+      stone.box(at + (cut + Q.gap / 2 + Q.w) / 2, y, y1, zf + P.out + Q.out / 2, Q.w - cut - Q.gap / 2, Q.out);
+    });
+  }
+}
+
 export interface RowStoreBuilt {
   group: THREE.Group;
   /** Tops of the chimneys in the building's frame, one a flue. */
@@ -82,48 +182,30 @@ export interface RowStoreBuilt {
 
 /**
  * One store in its own frame: x along the front, z towards the street, y from its floor. `footY` is how far the walls go down below it,
- * `groundAt(x, z)` the ground in the same frame, for the steps at the doors.
+ * `groundAt(x, z)` the ground in the same frame, for the steps at the doors; `openings` its doors and windows (openings.ts).
  */
-export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: number; u1: number; v0: number; v1: number; aspect: number }, footY: number, groundAt: (x: number, z: number) => number): RowStoreBuilt {
+export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: number; u1: number; v0: number; v1: number; aspect: number }, footY: number, groundAt: (x: number, z: number) => number, openings: readonly Opening[]): RowStoreBuilt {
   const row = b.row!;
   const front = row.front;
   const [w, d, zf] = [b.w, b.d, b.d / 2];
   const top = rowWallTop(b);
-  const [wall, trim, base] = [new Parts(), new Parts(), new Parts()];
+  const [wall, trim, base, joint] = [new Parts(), new Parts(), new Parts(), new Parts()];
   wall.box(0, 0.42, top, 0, w, d);
   base.box(0, footY, 0.42, 0, w, d);
 
   const bays = bayCount(b);
   const bay = bayWidth(b);
   const lines = Array.from({ length: bays + 1 }, (_, i) => (i - bays / 2) * bay);
-  if (front.bands) {
-    // Channelled courses on the piers between the openings, one unbroken course over their heads, dressed blocks at both ends.
-    const P = M.band;
-    const mid = Math.floor(bays / 2);
-    const clear = (k: number) => (k === mid ? P.doorHalfM : P.windowHalfM);
-    const centre = (k: number) => (k - bays / 2 + 0.5) * bay;
-    for (let k = 0; k <= bays; k++) {
-      const x0 = k === 0 ? -w / 2 : centre(k - 1) + clear(k - 1);
-      const x1 = k === bays ? w / 2 : centre(k) - clear(k);
-      for (let y = P.from; y + P.h < P.overHeads; y += P.everyM) wall.box((x0 + x1) / 2, y, y + P.h, zf + P.out / 2, x1 - x0, P.out);
-      base.box((x0 + x1) / 2, 0, P.from - 0.06, zf + P.out / 2 + 0.03, x1 - x0, P.out + 0.06);
-    }
-    wall.box(0, P.overHeads, P.overHeads + 0.34, zf + P.out / 2, w, P.out);
-    const Q = M.quoin;
-    for (const side of [-1, 1]) {
-      for (let i = 0, y = P.from; y + Q.h < P.overHeads + 0.4; i++, y += Q.h + 0.04) {
-        const qw = i % 2 ? Q.w : Q.w * 0.62;
-        trim.box(side * (w / 2 - qw / 2), y, y + Q.h, zf + Q.out / 2, qw, Q.out);
-      }
-    }
-  }
+  if (front.bands) bandedGround(w, zf, openings.filter((o) => o.wall === 'front' && o.storey === 0), trim, joint);
   if (front.pilasters) {
     const P = M.pilaster;
     for (const x of lines) {
       const cx = Math.max(-w / 2 + P.w / 2 + 0.06, Math.min(w / 2 - P.w / 2 - 0.06, x));
       const y1 = b.floors * FLOOR_H - 0.06;
-      trim.box(cx, 0.42 + P.baseH, y1 - P.capH, zf + P.out / 2, P.w, P.out);
-      trim.box(cx, 0, 0.42 + P.baseH, zf + P.out / 2 + 0.04, P.w + 0.1, P.out + 0.08);
+      const y0 = front.bands ? FLOOR_H + 0.12 : 0.42 + P.baseH;
+      if (front.bands && b.floors === 1) break;
+      trim.box(cx, y0, y1 - P.capH, zf + P.out / 2, P.w, P.out);
+      if (!front.bands) trim.box(cx, 0, 0.42 + P.baseH, zf + P.out / 2 + 0.04, P.w + 0.1, P.out + 0.08);
       trim.box(cx, y1 - P.capH, y1 - P.capH * 0.45, zf + P.out / 2 + 0.03, P.w + 0.08, P.out + 0.06);
       trim.box(cx, y1 - P.capH * 0.45, y1, zf + P.out / 2 + 0.07, P.w + 0.18, P.out + 0.14);
     }
@@ -147,7 +229,7 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
     const C = M.cornice[front.cornice];
     trim.box(0, top, top + C.h * 0.45, zf + C.out * 0.25 - 0.2, w, C.out * 0.5 + 0.4);
     trim.box(0, top + C.h * 0.45, top + C.h, zf + C.out * 0.5 - 0.2, w, C.out + 0.4);
-    if (front.cornice === 'heavy') {
+    if (front.cornice === 'heavy' && !(front.bands && b.floors === 1)) {
       const n = Math.floor(w / 0.8);
       for (let i = 0; i < n; i++) trim.box(-w / 2 + ((i + 0.5) * w) / n, top - 0.24, top, zf + 0.13, 0.22, 0.26);
     }
@@ -164,7 +246,7 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
       const n = Math.floor((w - 1.2) / B.everyM);
       for (let i = 0; i < n; i++) {
         const x = -w / 2 + 0.6 + ((i + 0.5) * (w - 1.2)) / n;
-        if (Math.abs(x) > crownW / 2) trim.box(x, y0 + 0.16, y1 - 0.18, zf - T / 2, B.w, B.w);
+        if (Math.abs(x) > crownW / 2 + (front.crown === 'round' ? M.lunette.pier.w : 0)) trim.add(baluster(y1 - y0 - 0.34).translate(x, y0 + 0.16, zf - T / 2));
       }
       if (crownW) wall.box(0, y0 + 0.16, y1 - 0.18, zf - T / 2, crownW, T - 0.02);
     } else {
@@ -191,24 +273,42 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
         ring.absellipse(0, 0, crownW / 2 - R, h - R, Math.PI, 0, true);
         ring.closePath();
         trim.add(new THREE.ExtrudeGeometry(ring, { depth: T + 0.2, bevelEnabled: false, curveSegments: 14 }).translate(0, y1, zf - T - 0.02));
-        [signY, signH, signW, signZ] = [y1 + h * 0.36, h * 0.46, crownW * 0.7, zf + 0.06];
+        // A pier with an urn on each side of it, and the name across parapet and arch.
+        const P = M.lunette.pier;
+        for (const side of [-1, 1]) {
+          const x = side * (crownW / 2 + P.w / 2 - 0.04);
+          trim.box(x, y0, y1 + P.over, zf - T / 2 + 0.05, P.w, T + 0.2);
+          trim.box(x, y1 + P.over, y1 + P.over + 0.14, zf - T / 2 + 0.05, P.w + 0.16, T + 0.36);
+          trim.add(urn().scale(1.25, 1.25, 1.25).translate(x, y1 + P.over + 0.14, zf - T / 2));
+        }
+        const foot = front.top === 'balustrade' ? y0 : y1;
+        [signY, signH, signW, signZ] = [foot + (y1 + h - R - foot) * 0.42, (y1 + h - foot) * 0.42, crownW * 0.78, zf + 0.06];
       } else trim.add(solid(crownW, h, T + 0.1, zf - T - 0.05));
     }
     if (front.urns) {
       const n = Math.max(1, Math.round(w / M.urn.everyM));
       for (let i = 0; i <= n; i++) {
         const x = -w / 2 + 0.3 + (i * (w - 0.6)) / n;
-        if (Math.abs(x) < crownW / 2 + 0.4) continue;
-        trim.add(new THREE.LatheGeometry([[0.14, 0], [0.1, 0.12], [0.26, 0.4], [0.2, 0.56], [0.05, M.urn.h]].map(([r, y]) => new THREE.Vector2(r, y)), 8).translate(x, y1, zf - T / 2));
+        if (Math.abs(x) < crownW / 2 + 1) continue;
+        trim.add(urn().translate(x, y1, zf - T / 2));
       }
     }
   }
 
-  // A step at each street door where the ground lies lower than the floor.
-  for (const side of row.through ? [1, -1] : [1]) {
-    const z = side * (zf + M.step / 2);
-    const low = Math.min(groundAt(-1.5, z), groundAt(1.5, z));
-    if (low < -0.06) base.box(0, low - 0.3, 0.04, z, 3.2, M.step);
+  // Steps of the door's own width where the ground outside lies lower than the floor.
+  for (const o of openings) {
+    if (!isDoorway(o.kind) || o.storey > 0) continue;
+    const { x: fx, z: fz, nx, nz } = o.frame;
+    // Along the wall u runs to the right as seen from outside.
+    const [tx, tz] = [nz, -nx];
+    const place = (out: number): [number, number] => [fx + tx * o.u + nx * out, fz + tz * o.u + nz * out];
+    const drop = -groundAt(...place(0.3));
+    const steps = Math.ceil((drop - 0.05) / M.step.rise);
+    for (let k = 0; k < steps; k++) {
+      const [x, z] = place(((steps - k) * M.step.tread) / 2 + 0.1);
+      const [along, deep] = [o.w + 0.3, (steps - k) * M.step.tread + 0.2];
+      base.box(x, -drop - 0.3, -drop + ((k + 1) * (drop + 0.03)) / steps, z, Math.abs(tx) * along + Math.abs(nx) * deep, Math.abs(tz) * along + Math.abs(nz) * deep);
+    }
   }
 
   const group = new THREE.Group();
@@ -247,7 +347,7 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
   const name = new THREE.Mesh(board, mats.sign);
   name.name = 'sign';
   group.add(name);
-  for (const mesh of [wall.mesh(mats.wall, 'walls'), base.mesh(mats.base, 'base'), trim.mesh(mats.trim, 'trim')]) if (mesh) group.add(mesh);
+  for (const mesh of [wall.mesh(mats.wall, 'walls'), base.mesh(mats.base, 'base'), trim.mesh(mats.trim, 'trim'), joint.mesh(mats.joint, 'joints')]) if (mesh) group.add(mesh);
   return { group, flues, wallTop: top };
 }
 
