@@ -4,7 +4,7 @@
 //   npm run build && npx vite preview --port 4173 &
 //   BASE_URL=http://localhost:4173 node tools/visual/ridershots.mjs
 //
-// RIDERSHOTS_OUT (default ridershots-output/). RIDERSHOTS_ONLY=burgundy,alfie picks riders (barnaby is the race horse); RIDERSHOTS_VIEWS=side,front picks views.
+// RIDERSHOTS_OUT (default ridershots-output/). RIDERSHOTS_ONLY=burgundy,alfie picks riders (barnaby is the race horse; ewe, collie, goose and cat race with him); RIDERSHOTS_VIEWS=side,front picks views.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
@@ -109,6 +109,24 @@ if (!process.env.RIDERSHOTS_ONLY || process.env.RIDERSHOTS_ONLY.split(',').inclu
   for (const v of ['front', 'behind']) await shoot(`barnaby-${v}`, who, `horse-${v}`);
   await stage(who, 60, 'countdown');
   await shoot('barnaby-grid', who, 'horse-front');
+}
+// The other animals of the Race, at the run and waiting at the start.
+const RACERS = {
+  ewe: { list: 'raceAnimals', id: 'race-sheep', chest: [0, 0.45, 0], speed: 6.6 },
+  collie: { list: 'raceAnimals', id: 'race-dog', chest: [0, 0.4, 0], speed: 7.2 },
+  goose: { list: 'raceAnimals', id: 'race-goose', chest: [0, 0.38, 0], speed: 6.3 },
+  cat: { list: 'raceAnimals', id: 'race-cat', chest: [0, 0.25, 0], speed: 6.5 },
+};
+Object.assign(VIEWS, { 'small-side': { off: [-2, 0, 0.25], at: [0, 0, 0], fov: 40 }, 'small-front': { off: [-1.1, 1.6, 0.4], at: [0, 0, 0], fov: 40 } });
+for (const [name, who] of pick(RACERS, process.env.RIDERSHOTS_ONLY)) {
+  await stage(who, 60, 'racing');
+  for (let i = 0; i < 4; i++) {
+    await shoot(`${name}-${i}`, who, 'small-side');
+    await page.evaluate(() => window.__oamaruQa.stepSim(4, 1 / 60));
+  }
+  await shoot(`${name}-front`, who, 'small-front');
+  await stage(who, 60, 'countdown');
+  await shoot(`${name}-grid`, who, 'small-front');
 }
 await browser.close();
 console.log(errors.length ? `errors: ${errors.join(' | ')}` : 'no errors');

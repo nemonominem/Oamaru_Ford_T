@@ -55,7 +55,7 @@ export const SHEEP_SPOTS: readonly SheepSpot[] = [
   { x: 3, z: 176, yaw: -0.3, ...SUMMIT, look: look(0.9, 1.03, true, false, [0.56, 0.53, 0.5]) },
 ];
 
-/** The "Waitaki Prize Ewe" of the Race: her own place, distinct from Baa-bara; she wears the red race cloth, no rosette. */
+/** The "Waitaki Prize Ewe" of the Race: her own place, distinct from Baa-bara; she wears nothing, not even a rosette (C-172). */
 export const RACE_EWE_LOOK: SheepLook = look(1.02, 1.0, true, false, [1.18, 1.15, 1.08]);
 
 export type SheepPose = 'graze' | 'idle' | 'walk' | 'gallop';

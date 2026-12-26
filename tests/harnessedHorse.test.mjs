@@ -298,12 +298,12 @@ test('C-097: the street hears a hoof when one lands, and nothing when the horse 
 
 test('C-168: the race horse gallops: hooves planted, body rocking, one leap a stride, and it stands for the start', async () => {
   const stable = createHorseStable(pool, { load, groundY: () => 0 });
-  const worn = new THREE.MeshStandardMaterial();
-  const horse = stable.add(COAT, 1, { clothMaterial: worn, plateMaterial: worn, dressStandIn: () => {} });
+  const horse = stable.add(COAT, 1, true);
   for (let i = 0; i < 200 && !stable.report()[0].skinned; i++) await new Promise((r) => setTimeout(r, 10));
   const names = [];
   horse.group.traverse((o) => o.isSkinnedMesh && names.push(o.name));
-  assert.ok(names.includes('race-cloth') && names.includes('race-plate') && !names.includes('cart-harness'));
+  // H-108: a number cloth belongs under a saddle with a rider up; a loose horse wears nothing.
+  assert.equal(names.length, 1, names.join());
   const camera = new THREE.PerspectiveCamera();
   const bone = (n) => horse.group.getObjectByName(n).getWorldPosition(new THREE.Vector3());
   const run = (secs, speed, each = () => {}) => {
