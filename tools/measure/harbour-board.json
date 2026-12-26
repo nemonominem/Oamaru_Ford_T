@@ -40,6 +40,7 @@
   },
   {
    "name": "close 1",
+   "beside": "front",
    "file": "hb-c1.jpg",
    "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.10285,170.9705&heading=113&pitch=6&fov=15",
    "of": "left doorway",
@@ -52,6 +53,7 @@
   },
   {
    "name": "close 2",
+   "beside": "front",
    "file": "hb-c2.jpg",
    "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.10285,170.9705&heading=113&pitch=14&fov=15",
    "of": "left upper window and capitals",
@@ -64,6 +66,7 @@
   },
   {
    "name": "close 3",
+   "beside": "front",
    "file": "hb-c3.jpg",
    "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.10285,170.9705&heading=125&pitch=6&fov=15",
    "of": "middle and right arches, lantern",
@@ -76,6 +79,7 @@
   },
   {
    "name": "close 4",
+   "beside": "front",
    "file": "hb-c4.jpg",
    "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.10285,170.9705&heading=125&pitch=-3&fov=15",
    "of": "foot of the piers and columns",
@@ -88,6 +92,7 @@
   },
   {
    "name": "close 5",
+   "beside": "front",
    "file": "hb-c5.jpg",
    "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.10285,170.9705&heading=125&pitch=16&fov=15",
    "of": "right upper windows, cornice",
@@ -100,6 +105,7 @@
   },
   {
    "name": "close 6",
+   "beside": "front",
    "file": "hb-c6.jpg",
    "link": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-45.10285,170.9705&heading=136&pitch=7&fov=15",
    "of": "right corner, lantern",
