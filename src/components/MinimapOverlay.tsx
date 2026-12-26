@@ -1,3 +1,4 @@
+import { THAMES_KERB, THAMES_KERB_HALF, behindKerb } from '../sim/thamesStreet';
 import React, { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp, Map as MapIcon, Maximize2, X } from 'lucide-react';
 import { CAPE_FOOT, HARBOUR_WORKS } from '../sim/harbour1914';
@@ -118,9 +119,9 @@ export const CircuitMapSvg: React.FC<
 
       {/* Road Network */}
       <rect
-        x={toMapX(-112)}
+        x={toMapX(behindKerb('west', 0.5))}
         y={toMapY(-7.2)}
-        width={216 * scalePx}
+        width={(104 - behindKerb('west', 0.5)) * scalePx}
         height={14.4 * scalePx}
         fill="#7b705e"
       />
@@ -146,9 +147,9 @@ export const CircuitMapSvg: React.FC<
         fill="#7b705e"
       />
       <rect
-        x={toMapX(-111.5)}
+        x={toMapX(THAMES_KERB.west)}
         y={toMapY(-105)}
-        width={15 * scalePx}
+        width={THAMES_KERB_HALF * 2 * scalePx}
         height={230 * scalePx}
         fill="#7b705e"
       />
@@ -826,9 +827,9 @@ const PhoneCompassMinimap: React.FC<{
         <g clipPath="url(#oamaru-compass-dial-clip)">
           <rect x={toCompassX(107)} y={-200} width={220} height={450} fill="#1d3847" />
           <rect
-            x={toCompassX(-112)}
+            x={toCompassX(behindKerb('west', 0.5))}
             y={toCompassY(-7.2)}
-            width={216 * scalePx}
+            width={(104 - behindKerb('west', 0.5)) * scalePx}
             height={14.4 * scalePx}
             fill="#6d6354"
           />
@@ -847,9 +848,9 @@ const PhoneCompassMinimap: React.FC<{
             fill="#6d6354"
           />
           <rect
-            x={toCompassX(-111.5)}
+            x={toCompassX(THAMES_KERB.west)}
             y={toCompassY(-105)}
-            width={15 * scalePx}
+            width={THAMES_KERB_HALF * 2 * scalePx}
             height={230 * scalePx}
             fill="#6d6354"
           />

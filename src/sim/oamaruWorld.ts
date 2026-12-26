@@ -1,3 +1,4 @@
+import { THAMES_KERB, behindKerb } from './thamesStreet';
 import * as THREE from 'three';
 import { ROAD_REPAIR, roadLampGlow } from './roadRepair';
 import { lampPoolGeometry, roadRepairMeshes } from './render/roadRepairMesh';
@@ -525,8 +526,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     }
     if (spec.id === 'harbour-west') {
       const segs: [number, number, number][] = [
-        [spec.xMin, -111.5, 1],
-        [-96.5, spec.xMax, 28],
+        [spec.xMin, THAMES_KERB.west, 1],
+        [THAMES_KERB.east, spec.xMax, 28],
       ];
       segs.forEach(([xA, xB, sx]) => {
         addRoadRibbon(xA, xB, spec.zMin, spec.zMax, sx, spec.segsZ, macadamMat, spec.yLift, spec.materialKind, {
@@ -540,8 +541,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     }
     if (spec.id === 'itchen') {
       const segs: [number, number, number][] = [
-        [spec.xMin, -111.5, 10],
-        [-96.5, -30.8, 14],
+        [spec.xMin, THAMES_KERB.west, 10],
+        [THAMES_KERB.east, -30.8, 14],
         [-17.2, spec.xMax, 24],
       ];
       segs.forEach(([xA, xB, sx]) => {
@@ -555,7 +556,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       return;
     }
     if (spec.id === 'north-civic') {
-      addRoadRibbon(spec.xMin, -111.5, spec.zMin, spec.zMax, 12, spec.segsZ, macadamMat, spec.yLift, spec.materialKind, {
+      addRoadRibbon(spec.xMin, THAMES_KERB.west, spec.zMin, spec.zMax, 12, spec.segsZ, macadamMat, spec.yLift, spec.materialKind, {
         xOrigin: spec.xMin,
         xSpan: spanX,
         zOrigin: spec.zMin,
@@ -619,8 +620,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     [10.8, 105],
   ];
   thamesGutterSpans.forEach(([zA, zB]) => {
-    addKerbGutterStrip(-111.5, -110.92, zA, zB, 0.032, false);
-    addKerbGutterStrip(-97.08, -96.5, zA, zB, 0.032, true);
+    addKerbGutterStrip(THAMES_KERB.west, behindKerb('west', -0.58), zA, zB, 0.032, false);
+    addKerbGutterStrip(behindKerb('east', -0.58), THAMES_KERB.east, zA, zB, 0.032, true);
   });
 
   const tyneGutterSpans: readonly [number, number][] = [
@@ -1157,14 +1158,14 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       'tyne-north': { x: -31.8, z: -11.4, faceYaw: 0.15 },
       'tyne-south': { x: -16.2, z: 11.4, faceYaw: Math.PI + 0.15 },
       'tyne-wansbeck': { x: -31.7, z: 107.0, faceYaw: 0.15 },
-      'thames-wansbeck': { x: -112.4, z: 107.0, faceYaw: 0.15 },
-      'thames-south': { x: -95.7, z: 11.4, faceYaw: Math.PI - 0.15 },
-      'itchen-east': { x: -91.5, z: -60.3, faceYaw: -Math.PI / 2 + 0.15 },
-      'harbour-west': { x: -112.4, z: -8.1, faceYaw: Math.PI / 2 - 0.15 },
+      'thames-wansbeck': { x: behindKerb('west', 0.9), z: 107.0, faceYaw: 0.15 },
+      'thames-south': { x: behindKerb('east', 0.8), z: 11.4, faceYaw: Math.PI - 0.15 },
+      'itchen-east': { x: behindKerb('east', 5), z: -60.3, faceYaw: -Math.PI / 2 + 0.15 },
+      'harbour-west': { x: behindKerb('west', 0.9), z: -8.1, faceYaw: Math.PI / 2 - 0.15 },
       'wansbeck-west': { x: -162.0, z: 110.0, faceYaw: Math.PI / 2 - 0.15 },
       'quay-summit-end': { x: 87.3, z: 206.0, faceYaw: Math.PI + 0.15 },
       'severn-summit-end': { x: -143.9, z: 206.0, faceYaw: Math.PI - 0.15 },
-      'thames-north-end': { x: -112.4, z: -158.0, faceYaw: 0.15 },
+      'thames-north-end': { x: behindKerb('west', 0.9), z: -158.0, faceYaw: 0.15 },
       'severn-north-end': { x: -160.1, z: -158.0, faceYaw: 0.15 },
     };
 
@@ -3836,10 +3837,11 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
 
   const lampCoords: [number, number][] = [];
   for (let lx = -90; lx <= 85; lx += 30) {
-    lampCoords.push([lx, -8.8], [lx, 8.8]);
+    const clear = Math.max(lx, behindKerb('east', 2)); // the first pair stands clear of Thames Street
+    lampCoords.push([clear, -8.8], [clear, 8.8]);
   }
   for (let lz = -135; lz <= 105; lz += 32) {
-    lampCoords.push([-112.5, lz], [-143.5, lz], [87.5, lz]);
+    lampCoords.push([behindKerb('west', 1), lz], [-143.5, lz], [87.5, lz]);
   }
   for (let lx = -135; lx <= 75; lx += 35) {
     lampCoords.push([lx, 109.5]);

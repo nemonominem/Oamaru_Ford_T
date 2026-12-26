@@ -1,3 +1,4 @@
+import { behindKerb } from './thamesStreet';
 import * as THREE from 'three';
 import { createCharacterPool } from './characterModels';
 import { ModelTInstrumentKey } from './modelTGeometry';
@@ -281,7 +282,7 @@ export const PASSENGERS: PassengerSpec[] = [
     pickupZ: LADY_FOOTPATH_SPOT.z,
     pickupYaw: -Math.PI / 2,
     pickupLabel: 'Oamaru Town Hall & Opera House',
-    approachX: -102.4,
+    approachX: behindKerb('east', -5.9),
     approachZ: -24,
     approachYaw: 0,
     dropoffX: -54,

@@ -10,6 +10,7 @@
  *
  * World axes: east is +x (harbour), north is -z. Pure data and maths: no three.js, no DOM, no terrain import.
  */
+import { THAMES_CENTRE_X, THAMES_KERB_HALF, behindKerb } from './thamesStreet';
 import { NZR_HALF_GAUGE, QUAY_JOIN_Z, QUAY_TRACK_X, harbourRailPoints, makeRailPath, type HarbourRailSegment, type RailPoint } from './harbourRail';
 import { harbourWork } from './harbour1914';
 import { carPenetration } from './carFootprint';
@@ -132,15 +133,15 @@ const crossing = (id: LevelCrossing['id'], x: number, halfWidth: number): LevelC
 
 /** The two roads the main line crosses on the level: middle of the road, half carriageway, half width with footpaths. */
 export const LEVEL_CROSSING_ROADS = [
-  { id: 'thames', x: -104, carriagewayHalf: 7.5, halfWidth: 12 },
+  { id: 'thames', x: THAMES_CENTRE_X, carriagewayHalf: THAMES_KERB_HALF, halfWidth: THAMES_KERB_HALF + 4.5 },
   { id: 'severn', x: -152, carriagewayHalf: 7.2, halfWidth: 9.5 },
 ] as const;
 
 /** The keeper's hut, on the east side of Thames Street just north of the track (form unverified, H-014). */
-export const KEEPER_HUT = { x: -92.6, z: -108.7, half: 1.0 } as const;
+export const KEEPER_HUT = { x: behindKerb('east', 3.9), z: -108.7, half: 1.0 } as const;
 /** Where the keeper waits, and where he stands with the flag (or the lamp after dark) to hold the road. */
-export const KEEPER_REST = { x: -94.9, z: -107.4 } as const;
-export const KEEPER_POST = { x: -96.9, z: -107.4 } as const;
+export const KEEPER_REST = { x: behindKerb('east', 1.6), z: -107.4 } as const;
+export const KEEPER_POST = { x: behindKerb('east', -0.4), z: -107.4 } as const;
 
 /** Road traffic waits this far from the middle of the track. */
 export const CROSSING_STOP_M = 6;

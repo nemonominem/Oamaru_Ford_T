@@ -9,14 +9,15 @@
 // - Continuous shop verandas with fascia signboards on Thames Street: H-039, MOOD.md §2.1.
 // - Names only from HISTORY.md H-062, as the source writes them, one per shop, never reused.
 //   J. M'Diarmid, boot manufacturer, is "opposite the Post Office" (H-062): slot E1b, which faces the
-//   Post Office front (x -126, z -20). Every other shop's position along the street is licence
+//   Post Office front. Every other shop's position along the street is licence
 //   (H-062: positions unverified except M'Diarmid).
 // - No hotel or bar signs (H-010). A slot with no sourced name gets a plain, unlettered fascia.
-// - Slots are the collider-safe gaps from the audit: east front walls at x -92, west at x -115,
+// - Slots are the collider-safe gaps from the audit: front walls 4.5 m behind the east kerb, 3.5 m behind the west one,
 //   both behind the WORLD_COLLIDERS faces, so terrain.ts colliders stay as they are.
 //
 // Pure data, no three.js and no DOM.
 
+import { THAMES_KERB, behindKerb } from './thamesStreet';
 import { STATIC_PROP_COLLIDERS } from './terrain';
 import type { MaterialToken } from './render/palette';
 import type { RoomKind } from './roomKinds';
@@ -28,7 +29,7 @@ export interface ShopfrontSlot {
   side: StreetSide;
   zMin: number;
   zMax: number;
-  /** Body depth behind the front wall (E1 is shallow: the fellmongery's west wall is at x -88). */
+  /** Body depth behind the front wall (E1 is shallow: the fellmongery's west wall is 4 m behind the shops' fronts). */
   depthM: number;
   /** True when the previous slot ends where this one starts (shared corner post). */
   abutsPrevious?: boolean;
@@ -45,9 +46,9 @@ export interface ShopOccupant {
 }
 
 /** Front wall line per side (audit: 2.0 m behind the east collider face, 1.0 m behind the west one). */
-export const THAMES_FRONT_X: Record<StreetSide, number> = { east: -92, west: -115 };
+export const THAMES_FRONT_X: Record<StreetSide, number> = { east: behindKerb('east', 4.5), west: behindKerb('west', 3.5) };
 /** Carriageway edge per side: nothing of a veranda may reach past it. */
-export const THAMES_CARRIAGEWAY_X: Record<StreetSide, number> = { east: -96.5, west: -111.5 };
+export const THAMES_CARRIAGEWAY_X: Record<StreetSide, number> = THAMES_KERB;
 
 export const VERANDA = {
   /**
@@ -57,7 +58,7 @@ export const VERANDA = {
   edgeInsetFromKerbM: 0.04,
   /**
    * Post centres stand on the kerb stone, this far inside the kerb line. That keeps the footpath
-   * clear for walkers (their lines run at x -95.2 and -112.8) and for the car pulled up on the
+   * clear for walkers (their lines run 1.3 m behind the kerbs) and for the car pulled up on the
    * footpath at a pickup or against a tree guard (C-123 smoke spots).
    */
   postInsetFromKerbM: 0.12,

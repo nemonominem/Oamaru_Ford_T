@@ -1,3 +1,4 @@
+import { behindKerb } from './thamesStreet';
 import { HARBOUR_SIDING_Z } from './harbourRail';
 import * as THREE from 'three';
 import { PIVOT_GAITS, pivotGaitPhase } from './gait';
@@ -1680,7 +1681,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     },
     // Bank of New South Wales & Chief Post Office Corner (Thames & Itchen)
     {
-      cx: -95.2,
+      cx: behindKerb('east', 1.3),
       cz: -36,
       label: 'Bank of NSW Steps',
       members: [
@@ -1694,7 +1695,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     },
     // Oamaru Town Hall & Opera House Steps (Thames St)
     {
-      cx: -112.8,
+      cx: behindKerb('west', 1.3),
       cz: -14,
       label: 'Oamaru Town Hall & Opera House',
       members: [
@@ -1749,7 +1750,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     },
     // Chief Post Office & Star & Garter Corner Crowd (Thames & Itchen)
     {
-      cx: -112.8,
+      cx: behindKerb('west', 1.3),
       cz: -38,
       label: 'Post Office Arcade',
       members: [
@@ -1762,7 +1763,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     },
     // Queen's Hotel & National Bank Window Shoppers (Thames St East)
     {
-      cx: -95.2,
+      cx: behindKerb('east', 1.3),
       cz: 58,
       label: "Queen's Hotel Steps",
       members: [
@@ -1830,7 +1831,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     },
     // Steam Flour Mill Spectators
     {
-      cx: -95.2,
+      cx: behindKerb('east', 1.3),
       cz: -124,
       label: 'Steam Flour Mill',
       members: [
@@ -1887,32 +1888,32 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     { x1: -78, z1: 10.3, x2: 24, z2: 10.3, style: 'gentleman', speed: 1.32 },
     { x1: 12, z1: -9.5, x2: 78, z2: -9.5, style: 'worker', speed: 1.4 },
     { x1: 28, z1: 10.4, x2: 78, z2: 10.4, style: 'newsboy', speed: 1.55 },
-    { x1: -95.2, z1: -42.5, x2: -95.2, z2: -14, style: 'lady', speed: 1.2 },
-    { x1: -95.2, z1: 18, x2: -95.2, z2: 94, style: 'gentleman', speed: 1.28 },
-    { x1: -112.8, z1: -58, x2: -112.8, z2: -18, style: 'gentleman', speed: 1.3 },
-    { x1: -112.8, z1: 18, x2: -112.8, z2: 96, style: 'lady', speed: 1.16 },
-    { x1: -112.8, z1: -44, x2: -112.8, z2: 36, style: 'constable', speed: 1.08 },
+    { x1: behindKerb('east', 1.3), z1: -42.5, x2: behindKerb('east', 1.3), z2: -14, style: 'lady', speed: 1.2 },
+    { x1: behindKerb('east', 1.3), z1: 18, x2: behindKerb('east', 1.3), z2: 94, style: 'gentleman', speed: 1.28 },
+    { x1: behindKerb('west', 1.3), z1: -58, x2: behindKerb('west', 1.3), z2: -18, style: 'gentleman', speed: 1.3 },
+    { x1: behindKerb('west', 1.3), z1: 18, x2: behindKerb('west', 1.3), z2: 96, style: 'lady', speed: 1.16 },
+    { x1: behindKerb('west', 1.3), z1: -44, x2: behindKerb('west', 1.3), z2: 36, style: 'constable', speed: 1.08 },
     { x1: -143.2, z1: -48, x2: -143.2, z2: 96, style: 'worker', speed: 1.38 },
     { x1: -160.2, z1: -42, x2: -160.2, z2: 88, style: 'lady', speed: 1.14 },
     { x1: 86.2, z1: 14, x2: 86.2, z2: 98, style: 'gentleman', speed: 1.25 },
     { x1: 86.2, z1: -62, x2: 86.2, z2: -14, style: 'worker', speed: 1.44 },
     { x1: -82, z1: 109.2, x2: 74, z2: 109.2, style: 'lady', speed: 1.18 },
     { x1: -34, z1: 109.6, x2: 52, z2: 109.6, style: 'gentleman', speed: 1.34 },
-    { x1: -88, z1: -76.0, x2: -33.5, z2: -76.0, style: 'worker', speed: 1.36 },
+    { x1: behindKerb('east', 8.5), z1: -76.0, x2: -33.5, z2: -76.0, style: 'worker', speed: 1.36 },
     { x1: -14, z1: 28, x2: -14, z2: 92, style: 'lady', speed: 1.22 },
     { x1: -15.5, z1: -9.8, x2: 46, z2: -9.8, style: 'newsboy', speed: 1.6 },
-    { x1: -112.8, z1: -136, x2: -112.8, z2: -82, style: 'worker', speed: 1.32 },
+    { x1: behindKerb('west', 1.3), z1: -136, x2: behindKerb('west', 1.3), z2: -82, style: 'worker', speed: 1.32 },
     { x1: -10, z1: 187.5, x2: 76, z2: 187.5, style: 'gentleman', speed: 1.26 },
     // Brisk dry-town walkers along Harbour St South footpath (no licensed-pub loitering, H-010)
     { x1: -78, z1: 10.48, x2: -42, z2: 10.48, style: 'gentleman', speed: 1.24 },
     { x1: -66, z1: 10.02, x2: -46, z2: 10.02, style: 'worker', speed: 1.18 },
-    { x1: -86, z1: 9.55, x2: -40, z2: 9.55, style: 'schoolboy', speed: 1.7 },
+    { x1: behindKerb('east', 10.5), z1: 9.55, x2: -40, z2: 9.55, style: 'schoolboy', speed: 1.7 },
     { x1: 18, z1: 9.62, x2: 74, z2: 9.62, style: 'farmer', speed: 1.1 },
-    { x1: -90, z1: -9.62, x2: -40, z2: -9.62, style: 'mechanic', speed: 1.24 },
+    { x1: behindKerb('east', 6.5), z1: -9.62, x2: -40, z2: -9.62, style: 'mechanic', speed: 1.24 },
     { x1: 46, z1: -10.15, x2: 76, z2: -10.15, style: 'lady', speed: 1.06 },
     { x1: 86.35, z1: 18, x2: 86.35, z2: 90, style: 'captain', speed: 1.02 },
     { x1: -143.45, z1: 14, x2: -143.45, z2: 78, style: 'schoolboy', speed: 1.55 },
-    { x1: -95.55, z1: 22, x2: -95.55, z2: 88, style: 'mechanic', speed: 1.16 },
+    { x1: behindKerb('east', 0.95), z1: 22, x2: behindKerb('east', 0.95), z2: 88, style: 'mechanic', speed: 1.16 },
   ];
 
   sidewalkWalkRoutes.forEach((rt, wi) => {
@@ -2106,7 +2107,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   const parkedCarSpecs: { x: number; z: number; yaw: number; color: number }[] = [
     { x: -16, z: -5.2, yaw: Math.PI / 2, color: 0x1d2c24 },
     { x: 56, z: 5.2, yaw: -Math.PI / 2, color: 0x3b1f22 },
-    { x: -108.5, z: -34, yaw: 0, color: 0x1c2432 },
+    { x: behindKerb('west', -3), z: -34, yaw: 0, color: 0x1c2432 },
   ];
   const parkedCarMeshes: { x: number; z: number; yaw: number; group: THREE.Group }[] = [];
   parkedCarSpecs.forEach((spec) => {

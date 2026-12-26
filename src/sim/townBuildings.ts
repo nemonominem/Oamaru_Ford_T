@@ -1,6 +1,7 @@
 // The town's buildings, one row each: where it stands, its size and style, its use, its roof and its sign. Plain data, no three.js.
 // oamaruWorld.ts builds the massing from a row, openings.ts its doors, windows and rooms (U-041). A new building is a new row.
 // Names and dates: the building register in HISTORY.md.
+import { behindKerb, onThamesFront } from './thamesStreet';
 import type { SignStyle } from './textures';
 import type { BuildingUse } from './openings';
 import type { RoofSpec } from './townRoofs';
@@ -97,9 +98,9 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     signBg: '#232d26',
   },
   {
-    x: -76,
+    x: behindKerb('east', 17),
     z: 24,
-    w: 28,
+    w: 21,
     d: 24,
     floors: 2,
     facing: 'north',
@@ -125,10 +126,10 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
   },
   // Bank of New South Wales on Thames & Itchen
   {
-    x: -82,
+    x: onThamesFront('east', 19.5),
     z: -48,
     w: 20,
-    d: 22,
+    d: 19.5,
     floors: 2,
     facing: 'west',
     variant: 'portico-palazzo',
@@ -140,10 +141,10 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
   },
   // Extended Thames–Severn Civic Block
   {
-    x: -126,
+    x: onThamesFront('west', 17),
     z: -20,
     w: 20,
-    d: 22,
+    d: 17,
     floors: 2,
     facing: 'east',
     variant: 'clocktower-civic',
@@ -154,10 +155,10 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     signBg: '#2b201b',
   },
   {
-    x: -126,
+    x: onThamesFront('west', 17),
     z: 18,
     w: 22,
-    d: 24,
+    d: 17,
     floors: 3,
     facing: 'east',
     variant: 'corinthian-temple',
@@ -168,10 +169,10 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     signBg: '#331d21',
   },
   {
-    x: -128,
+    x: -132,
     z: 52,
     w: 20,
-    d: 24,
+    d: 16,
     floors: 2,
     facing: 'west',
     variant: 'portico-palazzo',
@@ -182,10 +183,10 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     signBg: '#1f2429',
   },
   {
-    x: -128,
+    x: -132,
     z: 84,
     w: 20,
-    d: 24,
+    d: 16,
     floors: 2,
     facing: 'west',
     variant: 'greek-revival',
@@ -196,9 +197,9 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
   },
   // Southern Wansbeck / Wanbrow Terrace Buildings
   {
-    x: -54,
+    x: -52.5,
     z: 92,
-    w: 22,
+    w: 19,
     d: 20,
     floors: 2,
     facing: 'south',
@@ -210,9 +211,9 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
   },
   // Denser Precinct Block Infills (North-West, Harbour North, South-West, South Quay, Civic)
   {
-    x: -76,
+    x: behindKerb('east', 17.8),
     z: -24,
-    w: 24,
+    w: 18.6,
     d: 22,
     floors: 2,
     facing: 'south',
@@ -237,7 +238,7 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     subtitle: 'Itchen Street · Bank from 1895',
   },
   {
-    x: -82,
+    x: onThamesFront('east', 20, 4.5),
     z: 55,
     w: 24,
     d: 20,
@@ -251,7 +252,7 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     signBg: '#1e272e',
   },
   {
-    x: -82,
+    x: onThamesFront('east', 20, 4.5),
     z: 87,
     w: 22,
     d: 20,
@@ -279,9 +280,9 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
     subtitle: 'Harbour & Tyne',
   },
   {
-    x: -127,
+    x: behindKerb('west', 12),
     z: -48,
-    w: 20,
+    w: 17,
     d: 20,
     floors: 2,
     facing: 'north',
@@ -294,9 +295,9 @@ export const TOWN_BUILDINGS: readonly BuildingSpec[] = [
   },
   // Outer Itchen St North Terrace (z = -89, facing south)
   {
-    x: -78,
+    x: behindKerb('east', 15.75),
     z: -89,
-    w: 24,
+    w: 18.5,
     d: 20,
     floors: 2,
     facing: 'south',

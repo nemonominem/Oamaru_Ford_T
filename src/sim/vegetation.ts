@@ -16,6 +16,7 @@
  *
  * Plain numbers: no DOM, no three.js, no import of terrain.ts (which imports this).
  */
+import { behindKerb } from './thamesStreet';
 import { FOLIAGE_CELLS, type FoliagePicture } from './foliageCells';
 
 // ---------------------------------------------------------------- kinds
@@ -185,8 +186,8 @@ const between = ([lo, hi]: readonly [number, number], t: number) => lo + (hi - l
  * before the vote are left out. Gilles, 25 Dec 2026: "Only from June 1914".
  */
 export const THAMES_STREET_PLANTED_DAY = 178;
-const GUARD_WEST_X = -112.1;
-const GUARD_EAST_X = -95.9;
+const GUARD_WEST_X = behindKerb('west', 0.6);
+const GUARD_EAST_X = behindKerb('east', 0.6);
 const GUARD_ROWS: readonly { site: string; plantedDay: number; west: readonly number[]; east: readonly number[] }[] = [
   { site: 'thames-north', plantedDay: THAMES_STREET_PLANTED_DAY, west: [-116, -94, -84], east: [-116, -94, -84] },
   { site: 'thames-post-office', plantedDay: THAMES_STREET_PLANTED_DAY, west: [-56, -42, -28, -14], east: [-56, -42] },
@@ -237,7 +238,7 @@ export const PLANTED_PLOTS: readonly PlantedPlot[] = [
     assumed: 'Which part of the Cape; that the kinds named in 1895 were planted there; how many trees were left by 1914 (thinned to one in about 30 square metres). The other two plots have no room beside the villas (hillStreet.ts), the sheep and the signal station.',
   },
   {
-    id: 'itchen-bank', label: 'Native shrubbery, Itchen Street', minX: -140, maxX: -118, minZ: -98, maxZ: -80,
+    id: 'itchen-bank', label: 'Native shrubbery, Itchen Street', minX: -140, maxX: behindKerb('west', 6.5), minZ: -98, maxZ: -80,
     fence: 'white-rail', spacingM: 2.7, mix: { 'native-shrubs': 7, flax: 3, 'cabbage-tree': 1 },
     sourced: 'H-090: "the unsightly bank which falls away from Itchen Street" planted with native shrubs, and the old eyesore called the Hump "neatly railed off", by August 1910.',
     assumed: 'Which end of Itchen Street; the ground is level here, not a bank; the rail is white like that of other public ground.',
