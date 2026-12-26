@@ -947,6 +947,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
 
     // C-120, C-113: dust, spray and snow off the wheels, and smoke from the chimneys (src/sim/render/airborne.ts).
     const coarsePointer = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+    const _pipeAt = new THREE.Vector3();
     const airborne = createAirborne(scene, world.getChimneys(), isSoftwareGl ? 'softwareGl' : coarsePointer ? 'mobile' : 'desktop');
 
     // U-031: splash, foam ring and bubbles when the car goes into the harbour (reads state.plunge only).
@@ -5763,6 +5764,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
           ? null
           : { x: state.x, z: state.z, yaw: state.yaw, vx: state.vx, vz: state.vz, sliding: state.skidIntensity > 0.32 },
         traffic: traffic.getObstacles(),
+        pipe: passengers.pipeSmoke(_pipeAt),
         camera,
         drivingView: camMode !== 'orbit',
         sun: sunLight,

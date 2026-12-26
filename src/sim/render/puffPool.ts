@@ -30,6 +30,8 @@ export const PUFF_LOOKS = {
   grit: { lifeSec: 0.7, from: 0.16, to: 0.45, alpha: 0.6, rise: 2.4, settle: -3.2, drag: 3, windShare: 0, scatter: 0.9, windWear: 0 },
   spray: { lifeSec: 0.9, from: 0.3, to: 1.5, alpha: 0.6, rise: 1.3, settle: -0.9, drag: 2.4, windShare: 0.25, scatter: 0.45, windWear: 0.03 },
   snow: { lifeSec: 1.6, from: 0.3, to: 1.7, alpha: 0.32, rise: 0.9, settle: -0.3, drag: 1.8, windShare: 0.4, scatter: 0.45, windWear: 0.03 },
+  /** Off the bowl of a tobacco pipe: a thread that a breath of wind takes away. */
+  pipe: { lifeSec: 2.4, from: 0.025, to: 0.26, alpha: 0.42, rise: 0.2, settle: 0.13, drag: 1.6, windShare: 0.45, scatter: 0.025, windWear: 0.12 },
   smoke: { lifeSec: 10, from: 1, to: 6, alpha: 0.85, rise: 1.6, settle: 0.5, drag: 0.7, windShare: 0.6, scatter: 0.16, windWear: 0.15 },
 } as const satisfies Record<string, PuffLook>;
 export type PuffLookId = keyof typeof PUFF_LOOKS;

@@ -355,7 +355,8 @@ def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False, gest
     forearm (raised, turned in), roll (palm down, spread along the sleeve) and hand (bent at the wrist).
     hat: where sitHoldHat puts the right hand of a figure with a hat of its own (the arguments of reach()).
     glass: where sitSpyglass puts the right hand that holds a telescope to the eye (the arguments of reach()).
-    pipe: where the left hand holds a tobacco pipe, in the lap (rest) and at the lips (mouth), each the arguments of reach(). With it sitPipe
+    pipe: where the left hand holds a tobacco pipe, in the lap (rest), before the chest while
+    he stands (stand) and at the lips (mouth), each the arguments of reach(). With it sitPipe
     has the pipe at the lips and every other seated passenger clip has it in the lap.
     holding: the bent joints of a hand that has something in it, the same in idle and in every seated passenger clip.
     arms_out: degrees by which the arms hang further from the body in idle and walk, for a wide skirt.
@@ -387,7 +388,7 @@ def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False, gest
             "upperarm_L": [(Z, D(3 + arms_out)), (X, D(2) * a)], "upperarm_R": [(Z, D(-3 - arms_out)), (X, D(2) * a)],
             "forearm_L": [(X, D(-12))], "forearm_R": [(X, D(-12))],
             "hips": [(Z, D(1.2) * a)],
-            **(holding or {}),
+            **(pipe["stand"] if pipe else {}), **(holding or {}),
         }
         return pose, (0, 0, 0)
 
@@ -427,7 +428,7 @@ def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False, gest
         HAT_ARM_R = reach(arm, "R", **hat)
     if pipe:
         turns = ("twist_L", "cuff_L")  # the rolled sleeve of LAP_ARMS: reach() turns the whole forearm
-        pipe = {at: {**{name: [] for name in turns}, **reach(arm, "L", **{"hangs": pipe.get("hangs"), **pipe[at]})} for at in ("rest", "mouth")}
+        pipe = {at: {**{name: [] for name in turns}, **reach(arm, "L", **{"hangs": pipe.get("hangs"), **pipe[at]})} for at in ("rest", "stand", "mouth")}
 
     def sit_lap(_ph):
         pose, off = sit(_ph)

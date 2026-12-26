@@ -5,6 +5,7 @@ import { getRenderedGroundHeight, getTerrainHeightAndSurface } from '../terrain'
 import { createChimneySmoke, type Chimney } from './chimneySmoke';
 import { createDustSystem, type RoadMover, type TrafficMover } from './dustSystem';
 import { createPuffMaterial, createPuffMesh, puffLight } from './puffMesh';
+import { createPipeSmoke } from './pipeSmoke';
 import { PUFF_BUDGET, createPuffPool } from './puffPool';
 
 export interface AirborneFrame {
@@ -12,6 +13,8 @@ export interface AirborneFrame {
   env: EnvironmentState;
   player: RoadMover | null;
   traffic: readonly TrafficMover[];
+  /** The bowl of a lit tobacco pipe. */
+  pipe: THREE.Vector3 | null;
   camera: THREE.Camera;
   /** The player drives by this view, so dust may not hide the road (not the film camera). */
   drivingView: boolean;
@@ -32,6 +35,7 @@ export function createAirborne(scene: THREE.Scene, chimneys: readonly Chimney[],
     heightAt: getRenderedGroundHeight,
   });
   const smoke = createChimneySmoke(smokePool, chimneys);
+  const pipeSmoke = createPipeSmoke(dustPool);
   const eye = new THREE.Vector3();
   const forward = new THREE.Vector3();
 
@@ -41,6 +45,7 @@ export function createAirborne(scene: THREE.Scene, chimneys: readonly Chimney[],
       f.camera.getWorldDirection(forward);
       puffLight(f.sun, f.fill, f.horizon, material.uniforms.light.value as THREE.Color);
       if (f.dt > 0) dust.update(f.player, f.traffic, f.env, eye, f.dt);
+      pipeSmoke.update(f.pipe, f.player ? Math.hypot(f.player.vx, f.player.vz) : 0, eye, f.dt);
       dustPool.step(f.dt, f.env.windMps);
       if (f.drivingView) dustPool.keepViewClear(eye, forward, f.dt);
       smoke.update(f.env, eye, forward, f.dt);
