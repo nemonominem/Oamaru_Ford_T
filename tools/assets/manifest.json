@@ -1149,8 +1149,8 @@
       "spec": "tools/assets/specs/driver-gilles-1914.json",
       "output": "public/models/driver-gilles-1914.glb",
       "triangles": 11064,
-      "bytes": 690524,
-      "sha256": "6514fd01f00298a32aafd974a649d9ae727c0c4a99b32dd77fb52f341a15f272",
+      "bytes": 690868,
+      "sha256": "176bf770b97cd919343e5a8194a2cf8183611c3d6f9b41aec8203cda18b37962",
       "boundsMin": [
         -0.2774,
         -0.0,
@@ -1309,43 +1309,43 @@
           "walk 1/8": {
             "ok": true,
             "insideCm2": 14,
-            "crumpledCm2": 25,
-            "pulledMm": 60,
+            "crumpledCm2": 27,
+            "pulledMm": 55,
             "buriedMm": 0
           },
           "walk 2/8": {
             "ok": true,
             "insideCm2": 13,
-            "crumpledCm2": 22,
-            "pulledMm": 71,
+            "crumpledCm2": 27,
+            "pulledMm": 39,
             "buriedMm": 0
           },
           "walk 3/8": {
             "ok": true,
             "insideCm2": 26,
-            "crumpledCm2": 25,
+            "crumpledCm2": 26,
             "pulledMm": 17,
             "buriedMm": 0
           },
           "walk 4/8": {
             "ok": true,
             "insideCm2": 32,
-            "crumpledCm2": 39,
-            "pulledMm": 91,
+            "crumpledCm2": 104,
+            "pulledMm": 42,
             "buriedMm": 0
           },
           "walk 5/8": {
             "ok": true,
             "insideCm2": 37,
             "crumpledCm2": 33,
-            "pulledMm": 62,
+            "pulledMm": 50,
             "buriedMm": 0
           },
           "walk 6/8": {
             "ok": true,
             "insideCm2": 32,
-            "crumpledCm2": 46,
-            "pulledMm": 71,
+            "crumpledCm2": 40,
+            "pulledMm": 35,
             "buriedMm": 0
           },
           "walk 7/8": {
@@ -1358,8 +1358,8 @@
           "walk 8/8": {
             "ok": true,
             "insideCm2": 16,
-            "crumpledCm2": 23,
-            "pulledMm": 90,
+            "crumpledCm2": 30,
+            "pulledMm": 51,
             "buriedMm": 0
           }
         }
