@@ -103,7 +103,8 @@ export function createOutdoorSky(): OutdoorSky {
     depthWrite: false,
     fog: false,
   });
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), domeMat);
+  // Down to 36 degrees under the horizon: below that there is always ground or water in front of it.
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 14, 0, Math.PI * 2, 0, Math.PI * 0.7), domeMat);
   dome.scale.setScalar(400);
   dome.frustumCulled = false;
   dome.renderOrder = -1;

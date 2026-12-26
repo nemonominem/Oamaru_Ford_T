@@ -866,7 +866,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   tireGeo.rotateY(Math.PI / 2);
   const rimGeo = track(new THREE.TorusGeometry(0.275, 0.022, 5, 28));
   rimGeo.rotateY(Math.PI / 2);
-  const spokeGeo = track(new THREE.CylinderGeometry(0.011, 0.015, 0.52, 8));
+  const spokeGeo = track(new THREE.CylinderGeometry(0.011, 0.015, 0.52, 8, 1, true));
   const hubGeo = track(new THREE.CylinderGeometry(0.052, 0.058, 0.14, 14));
   hubGeo.rotateZ(Math.PI / 2);
   const capGeo = track(new THREE.CylinderGeometry(0.036, 0.042, 0.05, 12));
