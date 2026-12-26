@@ -20,6 +20,7 @@
 // this rig is attached. attachSkinnedDriver() swaps the methods of the existing KiwiDriverRig object, so code
 // that already holds it (the viewport, the seat audit) keeps working.
 import * as THREE from 'three';
+import { hatOn } from './headgear';
 import { cloneFigure } from './figureClone';
 import { halfBones } from './halfBones';
 import { settleShape } from './seatedShape';
@@ -294,10 +295,11 @@ export function splitHead(meshes: THREE.SkinnedMesh[]): {
   const headParts = meshes
     .map((sm) => (COLLAR_MATERIALS.includes((sm.material as THREE.Material).name) ? sm : splitOffBones(sm, HEAD_BONES)))
     .filter((sm): sm is THREE.SkinnedMesh => sm !== null);
-  const materials = headParts.map((sm) => sm.material);
+  const hidden: THREE.Mesh[] = [...headParts, ...new Set(meshes.flatMap((sm) => hatOn(sm) ?? []))];
+  const materials = hidden.map((sm) => sm.material);
   return {
     headParts,
-    setHeadHidden: (hidden) => headParts.forEach((sm, i) => (sm.material = hidden ? headShadowOnly : materials[i])),
+    setHeadHidden: (away) => hidden.forEach((sm, i) => (sm.material = away ? headShadowOnly : materials[i])),
   };
 }
 
