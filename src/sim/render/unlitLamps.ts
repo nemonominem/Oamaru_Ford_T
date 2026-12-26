@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 /**
- * C-182: a lamp that gives no light at a point costs next to nothing there. three.js works out the full shading of every
+ * C-184: a lamp that gives no light at a point costs next to nothing there. three.js works out the full shading of every
  * point and spot light for every pixel, also when the lamp is out (the ten street lamps and the two headlamps by day) or
  * too far away to reach (nearly every lamp at night), and then multiplies it by zero. It already knows which these are:
  * `directLight.visible`. This asks it first. The sum is the same, so the picture is the same; lights are neither removed

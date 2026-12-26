@@ -1,9 +1,9 @@
-// C-182: lamps that give no light at a point are left out of its shading (src/sim/render/unlitLamps.ts).
+// C-184: lamps that give no light at a point are left out of its shading (src/sim/render/unlitLamps.ts).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 
-test('C-182: the shading of a point or spot light is asked for only where it gives light; the sun is left as it is', async () => {
+test('C-184: the shading of a point or spot light is asked for only where it gives light; the sun is left as it is', async () => {
   const before = THREE.ShaderChunk.lights_fragment_begin;
   const { skipUnlit } = await import('../src/sim/render/unlitLamps.ts');
   const after = THREE.ShaderChunk.lights_fragment_begin;
