@@ -29,9 +29,10 @@ PLAID = {
         (0.46, (0.026, -0.20), (0.240, -0.28), (0.340, -0.090), 0.044),
     ),
     "hem": (0.03, -0.13),  # the last row, metres higher or lower at the inner and at the outer edge
+    "fringe": (3, 0.075),  # knotted tassels between two columns, and how long
     "brooch": 0.036,
 }
-COLLAR = 1.49  # what stands higher than this is his neck
+COLLAR = 1.475  # what stands higher than this is his neck
 CLEAR = 0.013  # metres between the cloth and what is under it
 BONES = (("plaid1", "chest", 1.36), ("plaid2", "plaid1", 1.06), ("plaid3", "plaid2", 0.78))
 
@@ -132,6 +133,14 @@ def dress(parts, strip, rows: list[list[Vector]], P: dict = PLAID) -> None:
         down.append(down[-1] + (b[mid] - a[mid]).length)
     side = lambda j: min(j, 2 * P["mirrorAt"] - j) * P["threadM"]
     parts.grid(rows, lambda i, j: strip.tartan(down[i], side(j)), weigh, both_sides=True)
+    tassels, length = P["fringe"]
+    for j, (a, b) in enumerate(zip(rows[-1], rows[-1][1:])):
+        above = (rows[-1][j] - rows[-2][j]).normalized()
+        for n in range(tassels):
+            ends = [a.lerp(b, (n + t) / tassels) for t in (0.1, 0.9)]
+            tip = (ends[0] + ends[1]) / 2 + (above * 0.4 + Vector((0, -0.6, 0))).normalized() * length * (0.85 + 0.15 * ((j + n) % 2))
+            seen = strip.tartan(down[-1] - 0.02 * n, side(j + 0.5))
+            parts.grid([[ends[0], ends[1]], [ends[0].lerp(tip, 0.99), ends[1].lerp(tip, 0.80)]], lambda i, k, seen=seen: seen, lambda *_: {BONES[-1][0]: 1.0}, both_sides=True)
 
 
 def pin_on(parts, strip, pin: Vector, face: Vector, P: dict = PLAID, around: int = 12) -> None:

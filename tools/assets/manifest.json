@@ -2239,16 +2239,16 @@
       "id": "street-piper-1914",
       "spec": "tools/assets/specs/street-piper-1914.json",
       "output": "public/models/street-piper-1914.glb",
-      "triangles": 7270,
-      "bytes": 584080,
-      "sha256": "cab8eb746927041a4bf082fee027f11e83a6a15a86b8e2ce90f3d3664dd9c86a",
+      "triangles": 7522,
+      "bytes": 589224,
+      "sha256": "5eb8be3669ea281f13a17f6b0e5bf1cdaeba763898797787ba8f24b40d64b0d3",
       "boundsMin": [
-        -0.2826,
+        -0.281,
         -0.0,
         -0.3173
       ],
       "boundsMax": [
-        0.4328,
+        0.4327,
         2.0687,
         0.3743
       ],
@@ -2256,7 +2256,7 @@
         "body"
       ],
       "nodes": {
-        "body": 7270
+        "body": 7522
       },
       "blender": "5.3.1",
       "bones": 33,
@@ -2270,10 +2270,10 @@
         "passed": true,
         "replaced": {
           "standing": {
-            "plaid2": 5878,
-            "plaid3": 5040,
-            "chest": 5024,
-            "plaid1": 3046,
+            "plaid2": 6040,
+            "plaid3": 5977,
+            "chest": 5179,
+            "plaid1": 2807,
             "drones": 2511,
             "pipes": 2128,
             "shin_R": 1016,
@@ -2302,128 +2302,128 @@
           "idle 1/4": {
             "ok": true,
             "insideCm2": 8,
-            "crumpledCm2": 0,
-            "pulledMm": 87,
+            "crumpledCm2": 2,
+            "pulledMm": 90,
             "pleatsMm": 0,
             "buriedMm": 0
           },
           "idle 2/4": {
             "ok": true,
             "insideCm2": 8,
-            "crumpledCm2": 0,
-            "pulledMm": 86,
+            "crumpledCm2": 2,
+            "pulledMm": 89,
             "pleatsMm": 1,
             "buriedMm": 0
           },
           "idle 3/4": {
             "ok": true,
             "insideCm2": 8,
-            "crumpledCm2": 0,
-            "pulledMm": 85,
+            "crumpledCm2": 2,
+            "pulledMm": 89,
             "pleatsMm": 0,
             "buriedMm": 0
           },
           "idle 4/4": {
             "ok": true,
-            "insideCm2": 5,
-            "crumpledCm2": 0,
-            "pulledMm": 85,
+            "insideCm2": 6,
+            "crumpledCm2": 2,
+            "pulledMm": 88,
             "pleatsMm": 2,
             "buriedMm": 0
           },
           "walk 1/8": {
             "ok": true,
-            "insideCm2": 9,
+            "insideCm2": 8,
             "crumpledCm2": 21,
-            "pulledMm": 85,
+            "pulledMm": 88,
             "pleatsMm": 56,
             "buriedMm": 0
           },
           "walk 2/8": {
             "ok": true,
             "insideCm2": 9,
-            "crumpledCm2": 16,
-            "pulledMm": 86,
-            "pleatsMm": 61,
+            "crumpledCm2": 12,
+            "pulledMm": 89,
+            "pleatsMm": 62,
             "buriedMm": 0
           },
           "walk 3/8": {
             "ok": true,
-            "insideCm2": 7,
-            "crumpledCm2": 0,
-            "pulledMm": 86,
-            "pleatsMm": 29,
+            "insideCm2": 6,
+            "crumpledCm2": 2,
+            "pulledMm": 90,
+            "pleatsMm": 28,
             "buriedMm": 0
           },
           "walk 4/8": {
             "ok": true,
             "insideCm2": 8,
-            "crumpledCm2": 102,
-            "pulledMm": 86,
+            "crumpledCm2": 103,
+            "pulledMm": 90,
             "pleatsMm": 56,
             "buriedMm": 0
           },
           "walk 5/8": {
             "ok": true,
             "insideCm2": 8,
-            "crumpledCm2": 80,
-            "pulledMm": 86,
+            "crumpledCm2": 79,
+            "pulledMm": 90,
             "pleatsMm": 54,
             "buriedMm": 0
           },
           "walk 6/8": {
             "ok": true,
             "insideCm2": 8,
-            "crumpledCm2": 150,
-            "pulledMm": 85,
-            "pleatsMm": 68,
+            "crumpledCm2": 148,
+            "pulledMm": 89,
+            "pleatsMm": 67,
             "buriedMm": 0
           },
           "walk 7/8": {
             "ok": true,
-            "insideCm2": 7,
-            "crumpledCm2": 0,
-            "pulledMm": 85,
-            "pleatsMm": 29,
+            "insideCm2": 8,
+            "crumpledCm2": 2,
+            "pulledMm": 88,
+            "pleatsMm": 28,
             "buriedMm": 0
           },
           "walk 8/8": {
             "ok": true,
-            "insideCm2": 9,
-            "crumpledCm2": 26,
-            "pulledMm": 85,
+            "insideCm2": 8,
+            "crumpledCm2": 28,
+            "pulledMm": 88,
             "pleatsMm": 55,
             "buriedMm": 0
           },
           "run 1/8": {
             "ok": true,
-            "insideCm2": 11,
-            "crumpledCm2": 44,
-            "pulledMm": 93,
+            "insideCm2": 12,
+            "crumpledCm2": 42,
+            "pulledMm": 97,
             "pleatsMm": 114,
-            "buriedMm": 19
+            "buriedMm": 17
           },
           "run 2/8": {
             "ok": true,
             "insideCm2": 11,
-            "crumpledCm2": 43,
-            "pulledMm": 94,
+            "crumpledCm2": 39,
+            "pulledMm": 97,
             "pleatsMm": 92,
-            "buriedMm": 17
+            "buriedMm": 16
           },
           "run 3/8": {
             "ok": true,
             "insideCm2": 9,
-            "crumpledCm2": 5,
-            "pulledMm": 93,
+            "crumpledCm2": 14,
+            "pulledMm": 96,
             "pleatsMm": 71,
             "buriedMm": 0
           },
           "run 4/8": {
             "ok": true,
             "insideCm2": 9,
-            "crumpledCm2": 106,
-            "pulledMm": 92,
+            "crumpledCm2": 91,
+            "pulledMm": 95,
             "pleatsMm": 85,
             "buriedMm": 0
           },
@@ -2431,15 +2431,15 @@
             "ok": true,
             "insideCm2": 10,
             "crumpledCm2": 123,
-            "pulledMm": 93,
+            "pulledMm": 96,
             "pleatsMm": 112,
-            "buriedMm": 11
+            "buriedMm": 9
           },
           "run 6/8": {
             "ok": true,
             "insideCm2": 10,
             "crumpledCm2": 125,
-            "pulledMm": 93,
+            "pulledMm": 97,
             "pleatsMm": 92,
             "buriedMm": 0
           },
@@ -2447,23 +2447,23 @@
             "ok": true,
             "insideCm2": 8,
             "crumpledCm2": 38,
-            "pulledMm": 93,
+            "pulledMm": 96,
             "pleatsMm": 72,
             "buriedMm": 0
           },
           "run 8/8": {
             "ok": true,
-            "insideCm2": 10,
+            "insideCm2": 11,
             "crumpledCm2": 70,
-            "pulledMm": 92,
+            "pulledMm": 96,
             "pleatsMm": 87,
             "buriedMm": 0
           },
           "down": {
             "ok": true,
-            "insideCm2": 7,
-            "crumpledCm2": 19,
-            "pulledMm": 86,
+            "insideCm2": 8,
+            "crumpledCm2": 18,
+            "pulledMm": 90,
             "pleatsMm": 50,
             "buriedMm": 0
           }

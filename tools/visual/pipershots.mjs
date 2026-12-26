@@ -47,7 +47,7 @@ const shoot = async (name, from, to = [0, 1.1, 0], fov = 40) => {
 };
 const FAR = { x: 40, z: 4, yaw: Math.PI / 2 };
 const wanted = (...names) => !ONLY || names.some((n) => ONLY.some((o) => n.startsWith(o)));
-await put('playing', FAR, true);
+await put('playing', FAR, true, 5); // clear of the milk cart
 await page.waitForFunction(() => window.__oamaruQa.piper().skinned, null, { timeout: 60_000 });
 await step(40);
 await shoot('front', [0.6, 1.5, 3.0]);

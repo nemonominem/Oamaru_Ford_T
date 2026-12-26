@@ -444,8 +444,9 @@ def build(spec: dict):
     # and one animation state can drive either. Without it the skeleton is measured on the final mesh, as before.
     rig_tris = o.get("rigTriangles")
     marks = organic_arms.landmarks(spec) if o.get("driver") else None
-    sleeve_radius = o.get("driver", {}).get("sleeveRadius", organic_arms.SLEEVE_RADIUS)
-    sleeve_from = o.get("driver", {}).get("sleeveFrom", organic_arms.SHOULDER)
+    arms = o.get("driver") or o.get("piper") or {}
+    sleeve_radius = arms.get("sleeveRadius", organic_arms.SLEEVE_RADIUS)
+    sleeve_from = arms.get("sleeveFrom", organic_arms.SHOULDER)
     seated = o.get("seated")  # "coat" or "skirt": a second lower body, modelled for sitting
     fists = organic_arms.landmarks(spec) if o.get("piper") else None
     obj = prepare(spec, o.get("withHat", h), rig_tris, marks or fists)  # a feather stands up over his height
@@ -463,8 +464,9 @@ def build(spec: dict):
             wr, el = _measure_arm(obj, J, s, h)
             if fists:
                 sh = Vector(J[f"shoulder_{s}"])
+                el = sh.lerp(fists[s]["wrist"], 0.54) + Vector((0, 0, -0.012 * h))
+                el = organic_arms.lengthen(obj, sh, el, fists[s], h, o["piper"]["armLength"] * h, sleeve_radius, sleeve_from)
                 wr = fists[s]["wrist"]
-                el = sh.lerp(wr, 0.53) + Vector((0, 0, -0.012 * h))
         A[f"wrist_{s}"], A[f"elbow_{s}"] = tuple(wr), tuple(el)
     if rig_tris:
         fine = _vertex_colours(obj)

@@ -31,6 +31,8 @@
     "withHat": 1.86,
     "targetTriangles": 5200,
     "piper": {
+      "armLength": 0.32,
+      "sleeveFrom": 0.28,
       "mouth": 0.874,
       "brooch": [
         0.115,

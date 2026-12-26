@@ -124,7 +124,7 @@ def add_clips(arm, sy: float, playing: Playing, table: dict) -> None:
         a, late = math.cos(2 * math.pi * ph), math.cos(2 * math.pi * (ph - 0.14))
         pose.update(playing.arms(press=0.010 * (0.5 + 0.5 * a)))
         pose.update({"chest": [(Y, D(3) * a), (X, D(-1))], "spine": [(Y, D(-3) * a)], **head(D(-1.5) * a + D(3) * math.sin(2 * math.pi * ph))})
-        pose.update(kilt.pose({s: _swung(pose, s) for s in "LR"}, (D(5) * late, D(2.5) * math.cos(4 * math.pi * (ph - 0.1)))))
+        pose.update(kilt.pose({s: _swung(pose, s) for s in "LR"}, (D(4.4) * late, D(2.5) * math.cos(4 * math.pi * (ph - 0.1)))))
         pose.update({"plaid1": [(Z, D(0.8) * late)], "plaid2": [(Z, D(1.6) * late), (X, D(3) + D(1.5) * math.cos(4 * math.pi * (ph - 0.2)))],
                      "plaid3": [(Z, D(2.2) * math.cos(2 * math.pi * (ph - 0.22))), (X, D(3) + D(2) * math.cos(4 * math.pi * (ph - 0.28)))]})
         return follow_mouth(pose), offset
