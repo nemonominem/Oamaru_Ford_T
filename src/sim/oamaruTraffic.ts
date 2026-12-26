@@ -1794,7 +1794,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       members: [
         { dx: 0.0, dz: -1.4, yaw: 0.3, style: 'worker', mode: 'discussing' },
         { dx: 0.1, dz: -0.3, yaw: Math.PI - 0.4, style: 'gentleman', mode: 'discussing' },
-        { dx: 0.0, dz: 2.6, yaw: -Math.PI / 2, style: 'worker', mode: 'watching' },
       ],
     },
     {
@@ -1804,7 +1803,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       members: [
         { dx: 0.0, dz: -1.2, yaw: 0.2, style: 'worker', mode: 'discussing' },
         { dx: 0.1, dz: -0.1, yaw: Math.PI - 0.3, style: 'worker', mode: 'discussing' },
-        { dx: 0.0, dz: 2.4, yaw: -Math.PI / 2, style: 'gentleman', mode: 'watching' },
       ],
     },
     // Tyne Street, outside Townsend's

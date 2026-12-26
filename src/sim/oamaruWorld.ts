@@ -468,7 +468,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
         const t = 1 - THREE.MathUtils.smoothstep(away, 0.4, 4);
         return [1 + 3.4 * t, 1 + 2.7 * t, 1 + 1.6 * t];
       };
-      addRoadRibbon(spec.xMin, spec.xMax, spec.zMin, spec.zMax, 91, 12, cobbleMat, spec.yLift, spec.materialKind, undefined, dust);
+      addRoadRibbon(spec.xMin, spec.xMax, spec.zMin, spec.zMax, spec.segsX, 12, cobbleMat, spec.yLift, spec.materialKind, undefined, dust);
       return;
     }
     if (spec.id === 'harbour-west') {
@@ -680,8 +680,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     // Segmented dressed bluestone kerb beam sunk cleanly into ground along road edge
     const isEW = kerbEdge === 'north' || kerbEdge === 'south';
     const len = isEW ? w : d;
-    // One beam, bent to the ground every 2 m: level blocks stood out of the path on a slope.
-    const kerbSegs = Math.max(2, Math.round(len / 2));
+    // One beam, bent to the ground every 4 m: level blocks stood out of the path on a slope.
+    const kerbSegs = Math.max(2, Math.round(len / 4));
     const [kx, kz] = isEW ? [cx, kerbEdge === 'north' ? zMax - 0.12 : zMin + 0.12] : [kerbEdge === 'east' ? xMax - 0.12 : xMin + 0.12, cz];
     const kGeo = track(new THREE.BoxGeometry(isEW ? len + 0.04 : 0.26, 0.34, isEW ? 0.26 : len + 0.04, isEW ? kerbSegs : 1, 1, isEW ? 1 : kerbSegs));
     const kp = kGeo.attributes.position;
@@ -3307,7 +3307,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const pocBuildings: string[] = [];
   let pocSwappedMeshMaterials = 0;
 
-  // C-196: the joined stores of Harbour Street and Tyne Street. One group a side and a side of the wharf road, joined later on.
+  // C-196: the joined stores of Harbour Street and Tyne Street. One group a side and a stretch of some 50 m, joined later on, so that a stretch out of view is not drawn.
   const rowSpecs = TOWN_BUILDINGS.filter((b) => b.row);
   const rowSigns = rowSignAtlas(rowSpecs);
   const rowSignMat = track(new THREE.MeshStandardMaterial({ map: rowSigns.map, roughness: 0.85 }));
@@ -3339,8 +3339,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     doors.geometries.forEach(track);
     doors.meshes.forEach((m) => at.add(m));
     store.group.traverse((o) => { if (o instanceof THREE.Mesh) track(o.geometry); });
-    // Goods at the street door of every store, from the table of the shops (streetGoods.ts).
-    if (spec.use !== 'office') {
+    // Goods at the street doors, from the table of the shops (streetGoods.ts): at every store of the sea side, at every other one of
+    // Tyne Street, because a heap has more triangles than the store it stands at.
+    if (spec.use !== 'office' && (!spec.row!.through || index % 2 === 0)) {
       const heap = goods.standingGroup(SHOP_GOODS.store[index % SHOP_GOODS.store.length], index % 2 === 1);
       const [gx, gz] = [-spec.w * 0.34, spec.d / 2 + 0.14];
       heap.position.set(gx, Math.min(groundAt(gx - 0.4, gz + 0.3), groundAt(gx + 0.5, gz + 0.3)), gz);
@@ -3354,7 +3355,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     buildingBodies.push({ minX: spec.x - spec.d / 2, maxX: spec.x + spec.d / 2, minY: floorY + footY, maxY: floorY + store.wallTop, minZ: spec.z - spec.w / 2, maxZ: spec.z + spec.w / 2 });
     worldFootprintEntries.push({ id: `building-${index}-${spec.row!.id}`, title: spec.title, kind: 'building', x: spec.x, z: spec.z, width: spec.w, depth: spec.d, yaw, group: at });
     at.userData.subject = spec.title;
-    const side = `${spec.x > HARBOUR_STREET_ROAD.maxX ? 'sea side' : 'Tyne Street side'}, ${spec.z > 0 ? 'south' : 'north'}`;
+    const side = `${spec.x > HARBOUR_STREET_ROAD.maxX ? 'sea side' : 'Tyne Street side'}, ${spec.z < 0 ? 'north' : spec.z < 50 ? 'middle' : 'south'}`;
     let rowGroup = rowGroups.get(side);
     if (!rowGroup) {
       rowGroups.set(side, (rowGroup = new THREE.Group()));
@@ -3368,9 +3369,10 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     buildRow(spec, buildingSeedIdx);
     buildingSeedIdx += 1;
   });
-  const yardFences = buildYardFences(getRenderedGroundHeight, rowMats.fence);
-  track(yardFences.geometry);
-  group.add(yardFences);
+  for (const fence of buildYardFences(getRenderedGroundHeight, rowMats.fence)) {
+    track(fence.geometry);
+    group.add(fence);
+  }
 
   // C-122: single-storey veranda shopfronts in the collider-safe gaps on Thames St (shopfrontPlan.ts).
   {

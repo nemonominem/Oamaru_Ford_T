@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { FLOOR_H, bayCount, bayWidth, type BuildingSpec } from '../townBuildings';
 import { HARBOUR_YARDS, type Yard } from '../harbourStreet';
 import { isDoorway, type Opening } from '../openings';
+import { setShadowShape, throwSimpleShadow } from './shadowShape';
 import { ROOF, ironUv, ridgeHeight, roofHeightAt, roofShape } from '../townRoofs';
 
 /** All in metres. */
@@ -50,6 +51,10 @@ class Parts {
   add(g: THREE.BufferGeometry): void {
     this.list.push(g);
   }
+  /** Corners its mesh will have. */
+  corners(): number {
+    return this.list.reduce((n, g) => n + (g.index ?? g.attributes.position).count, 0);
+  }
   mesh(material: THREE.Material, name: string): THREE.Mesh | null {
     if (this.list.length === 0) return null;
     const flat = this.list.map((g) => (g.index ? g.toNonIndexed() : g));
@@ -81,7 +86,7 @@ const urn = (): THREE.BufferGeometry =>
   new THREE.LatheGeometry([[0.14, 0], [0.1, 0.12], [0.26, 0.4], [0.2, 0.56], [0.05, M.urn.h]].map(([r, y]) => new THREE.Vector2(r, y)), 8);
 /** A turned baluster: narrow neck, full belly low down. */
 const baluster = (h: number): THREE.BufferGeometry =>
-  new THREE.LatheGeometry([[0.09, 0], [0.12, 0.3], [0.05, 0.72], [0.09, 1]].map(([r, y]) => new THREE.Vector2(r, y * h)), 6);
+  new THREE.LatheGeometry([[0.1, 0], [0.12, 0.32], [0.06, 1]].map(([r, y]) => new THREE.Vector2(r, y * h)), 5);
 
 /** The ground floor of a banded front, with a joint along every course that breaks upwards round each arch, as in the photograph. */
 function bandedGround(w: number, zf: number, openings: readonly Opening[], stone: Parts, joint: Parts): void {
@@ -230,7 +235,7 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
     trim.box(0, top, top + C.h * 0.45, zf + C.out * 0.25 - 0.2, w, C.out * 0.5 + 0.4);
     trim.box(0, top + C.h * 0.45, top + C.h, zf + C.out * 0.5 - 0.2, w, C.out + 0.4);
     if (front.cornice === 'heavy' && !(front.bands && b.floors === 1)) {
-      const n = Math.floor(w / 0.8);
+      const n = Math.floor(w / 1.05);
       for (let i = 0; i < n; i++) trim.box(-w / 2 + ((i + 0.5) * w) / n, top - 0.24, top, zf + 0.13, 0.22, 0.26);
     }
     const [y0, y1] = [top + C.h, top + C.h + M.parapet.h];
@@ -348,6 +353,8 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
   name.name = 'sign';
   group.add(name);
   for (const mesh of [wall.mesh(mats.wall, 'walls'), base.mesh(mats.base, 'base'), trim.mesh(mats.trim, 'trim'), joint.mesh(mats.joint, 'joints')]) if (mesh) group.add(mesh);
+  // Painted shade throws none.
+  for (const mesh of group.children) if (mesh.name === 'joints') mesh.castShadow = false;
   return { group, flues, wallTop: top };
 }
 
@@ -393,36 +400,50 @@ export function rowSignAtlas(names: readonly { title: string; subtitle: string }
   return { map, cell };
 }
 
-/** Close-boarded fences round the yards of the stores, on every side no building closes. */
-export function buildYardFences(groundAt: (x: number, z: number) => number, material: THREE.Material): THREE.Mesh {
-  const parts = new Parts();
+/**
+ * Close-boarded fences round the yards of the stores, on every side no building closes. One mesh a yard, so that those out of view are not
+ * drawn. A board is its two faces: its edges are 3 cm deep. Its shadow is that of a plain wall.
+ */
+export function buildYardFences(groundAt: (x: number, z: number) => number, material: THREE.Material): THREE.Mesh[] {
   const F = M.fence;
-  const run = (x0: number, z0: number, x1: number, z1: number) => {
-    const len = Math.hypot(x1 - x0, z1 - z0);
-    const n = Math.max(1, Math.round(len / F.everyM));
-    const alongX = Math.abs(x1 - x0) > Math.abs(z1 - z0);
-    for (let i = 0; i < n; i++) {
-      const [x, z] = [x0 + ((x1 - x0) * (i + 0.5)) / n, z0 + ((z1 - z0) * (i + 0.5)) / n];
-      const y = groundAt(x, z);
-      const long = len / n;
-      // Upright boards of uneven height with a gap between two.
-      const pitch = long / F.boards;
-      for (let k = 0; k < F.boards; k++) {
-        const off = (k + 0.5) * pitch - long / 2;
-        const tall = F.h + 0.05 * Math.sin((i * F.boards + k) * 12.9);
-        parts.box(alongX ? x + off : x, y - 0.25, y + tall, alongX ? z : z + off, alongX ? pitch - 0.025 : 0.03, alongX ? 0.03 : pitch - 0.025);
-      }
-      parts.box(x0 + ((x1 - x0) * i) / n, y - 0.3, y + F.h + 0.14, z0 + ((z1 - z0) * i) / n, 0.14, 0.14);
-    }
-  };
   const inset = 0.1;
-  for (const y of HARBOUR_YARDS) {
-    const r: Yard = y;
+  return HARBOUR_YARDS.flatMap((yard) => {
+    const [boards, shade] = [new Parts(), new Parts()];
+    const run = (x0: number, z0: number, x1: number, z1: number) => {
+      const len = Math.hypot(x1 - x0, z1 - z0);
+      const n = Math.max(1, Math.round(len / F.everyM));
+      const alongX = Math.abs(x1 - x0) > Math.abs(z1 - z0);
+      const long = len / n;
+      const pitch = long / F.boards;
+      for (let i = 0; i < n; i++) {
+        const [x, z] = [x0 + ((x1 - x0) * (i + 0.5)) / n, z0 + ((z1 - z0) * (i + 0.5)) / n];
+        const y = groundAt(x, z);
+        // Upright boards of uneven height with a gap between two.
+        for (let k = 0; k < F.boards; k++) {
+          const off = (k + 0.5) * pitch - long / 2;
+          const tall = F.h + 0.05 * Math.sin((i * F.boards + k) * 12.9);
+          for (const turn of alongX ? [0, Math.PI] : [Math.PI / 2, -Math.PI / 2]) {
+            boards.add(new THREE.PlaneGeometry(pitch - 0.025, tall + 0.25).rotateY(turn).translate(alongX ? x + off : x, y + (tall - 0.25) / 2, alongX ? z : z + off));
+          }
+        }
+        boards.box(x0 + ((x1 - x0) * i) / n, y - 0.3, y + F.h + 0.14, z0 + ((z1 - z0) * i) / n, 0.14, 0.14);
+        shade.box(x, y - 0.25, y + F.h, z, alongX ? long : 0.03, alongX ? 0.03 : long);
+      }
+    };
+    const r: Yard = yard;
     const [a, b, c, d] = [r.minX + inset, r.maxX - inset, r.minZ + inset, r.maxZ - inset];
     if (!r.open.includes('north')) run(a, c, b, c);
     if (!r.open.includes('south')) run(a, d, b, d);
     if (!r.open.includes('west')) run(a, c, a, d);
     if (!r.open.includes('east')) run(b, c, b, d);
-  }
-  return parts.mesh(material, 'yard-fences')!;
+    const seen = boards.corners();
+    boards.list.push(...shade.list);
+    const fence = boards.mesh(material, `yard-fence ${yard.id}`);
+    if (!fence) return [];
+    const upTo = (from: number, to: number) => Uint32Array.from({ length: to - from }, (_, i) => from + i);
+    fence.geometry.setIndex(new THREE.BufferAttribute(upTo(0, seen), 1));
+    setShadowShape(fence.geometry, upTo(seen, fence.geometry.attributes.position.count));
+    throwSimpleShadow(fence);
+    return [fence];
+  });
 }

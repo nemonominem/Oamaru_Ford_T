@@ -304,7 +304,7 @@ function baleGeometry(kind: GoodsKindId, rand: () => number): THREE.BufferGeomet
   for (const face of ['+x', '-x', '+z', '-z'] as const) {
     const room = face[1] === 'x' ? w * 0.5 : l * 0.34;
     markRow(p, spec.size, face, 0, h * 0.62, room, LETTER, rand);
-    markRow(p, spec.size, face, 0, h * 0.42, room * 0.6, LETTER, rand);
+    if (face[0] === '+') markRow(p, spec.size, face, 0, h * 0.42, room * 0.6, LETTER, rand);
   }
   return p.done();
 }
