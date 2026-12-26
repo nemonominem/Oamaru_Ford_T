@@ -1,4 +1,4 @@
-// The flask in Archie's breast pocket (U-078; HISTORY.md H-126): one small mesh on the bone `chest`, put there once when the model is loaded
+// The flask in Archie's breast pocket (U-078; HISTORY.md H-134): one small mesh on the bone `chest`, put there once when the model is loaded
 // (assetModels.ts), so that every copy of the figure has it: at the wheel, on a bench, in the street, on the portrait.
 //
 // Flat glass in a stitched leather cover, with a metal cap, as the two in New Zealand museums. Only what stands out of the pocket is made.

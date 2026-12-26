@@ -2379,7 +2379,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   const flowerPurpleMat = track(new THREE.MeshStandardMaterial({ color: 0x7a4f9e, roughness: 0.7 }));
   const cabbageMat = track(new THREE.MeshStandardMaterial({ color: 0x3d7a3a, roughness: 0.78 }));
   const paperMat = track(new THREE.MeshStandardMaterial({ color: 0xd9d3c4, roughness: 0.9 }));
-  // Beer and spirit bottles of the time were imported, and so dark an olive that they look black (HISTORY.md H-126).
+  // Beer and spirit bottles of the time were imported, and so dark an olive that they look black (HISTORY.md H-134).
   const bottleMat = track(new THREE.MeshStandardMaterial({ color: 0x2f3614, roughness: 0.2, metalness: 0.1 }));
   /** The code-built cat, until the model has loaded (streetCats.ts). */
   const catMats = [
