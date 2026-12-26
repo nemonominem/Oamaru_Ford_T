@@ -8,6 +8,7 @@ import { DriverChoice } from './DriverChoice';
 import { VehicleChoice } from './VehicleChoice';
 import type { VehicleId } from '../sim/vehicles/vehicleSpecs';
 import { FolderTabs } from './FolderTabs';
+import { useFiguresHere } from './useFiguresHere';
 import type { DriverId } from '../sim/roster';
 
 export const APP_VERSION = 'v1.9.5';
@@ -52,6 +53,7 @@ export const StartShieldModal: React.FC<StartShieldModalProps> = ({
   gyroLookEnabled = false,
 }) => {
   const [showHowToDrive, setShowHowToDrive] = useState(false);
+  const here = useFiguresHere(driver);
   const [helpDevice, setHelpDevice] = useState<InputDeviceKind>(
     touchControlsEnabled ? 'touch' : inputDevice
   );
@@ -204,23 +206,25 @@ export const StartShieldModal: React.FC<StartShieldModalProps> = ({
               <button
                 type="button"
                 data-testid="start-learn-arthur"
+                disabled={!here.arthur}
                 onClick={() => onStart('pre-race', { startArthurTour: true })}
-                className="min-h-[76px] flex flex-col items-start justify-between gap-1.5 rounded-xl bg-[#D4A656] px-4 py-3 text-left text-[#17130E] hover:bg-[#e1b76a] transition-colors cursor-pointer shadow-lg"
+                className="min-h-[76px] flex flex-col items-start justify-between gap-1.5 rounded-xl bg-[#D4A656] px-4 py-3 text-left text-[#17130E] hover:bg-[#e1b76a] transition-colors cursor-pointer disabled:cursor-wait disabled:opacity-60 shadow-lg"
               >
                 <span className="flex items-center gap-1.5 text-sm font-bold">
                   <UserCheck className="h-4 w-4 shrink-0" />
                   <span>Learn with Arthur</span>
                 </span>
                 <span className="text-[11px] leading-snug text-[#2e2416]">
-                  Ride behind the mechanic: he starts the Model T, drives a gossip lap, then hands you the wheel.
+                  {here.arthur ? 'Ride behind the mechanic: he starts the Model T, drives a gossip lap, then hands you the wheel.' : 'Arthur is on his way to the car…'}
                 </span>
               </button>
 
               <button
                 type="button"
                 data-testid="start-free-drive"
+                disabled={!here.driver}
                 onClick={() => onStart('pre-race', { startArthurTour: false })}
-                className={`min-h-[76px] flex flex-col items-start justify-between gap-1.5 rounded-xl border px-4 py-3 text-left transition-colors cursor-pointer ${
+                className={`min-h-[76px] flex flex-col items-start justify-between gap-1.5 rounded-xl border px-4 py-3 text-left transition-colors cursor-pointer disabled:cursor-wait disabled:opacity-60 ${
                   hasStartedOnce && trialMode === 'pre-race'
                     ? 'border-[#D4A656]/70 bg-[#D4A656]/18 text-[#F6F1E7]'
                     : 'border-white/15 bg-white/7 text-[#F6F1E7] hover:bg-white/14'
@@ -231,15 +235,16 @@ export const StartShieldModal: React.FC<StartShieldModalProps> = ({
                   <span>Free drive</span>
                 </span>
                 <span className="text-[11px] leading-snug text-[#CFC5B4]">
-                  Take the wheel straight away across open 1914 Oamaru streets.
+                  {here.driver ? 'Take the wheel straight away across open 1914 Oamaru streets.' : 'Your driver is on the way to the car…'}
                 </span>
               </button>
 
               <button
                 type="button"
                 data-testid="start-race"
+                disabled={!here.driver}
                 onClick={() => onStart('race')}
-                className={`min-h-[76px] flex flex-col items-start justify-between gap-1.5 rounded-xl border px-4 py-3 text-left transition-colors cursor-pointer ${
+                className={`min-h-[76px] flex flex-col items-start justify-between gap-1.5 rounded-xl border px-4 py-3 text-left transition-colors cursor-pointer disabled:cursor-wait disabled:opacity-60 ${
                   hasStartedOnce && trialMode === 'race'
                     ? 'border-[#D4A656]/70 bg-[#D4A656]/18 text-[#F6F1E7]'
                     : 'border-[#D4A656]/45 bg-[#D4A656]/12 text-[#F6F1E7] hover:bg-[#D4A656]/22'
@@ -250,7 +255,7 @@ export const StartShieldModal: React.FC<StartShieldModalProps> = ({
                   <span>Race</span>
                 </span>
                 <span className="text-[11px] leading-snug text-[#CFC5B4]">
-                  Oamaru Motor Carnival, 1914 — 11 entrants on council-closed streets.
+                  {here.driver ? 'Oamaru Motor Carnival, 1914 — 11 entrants on council-closed streets.' : 'Your driver is on the way to the car…'}
                 </span>
               </button>
             </div>
