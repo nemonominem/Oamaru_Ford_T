@@ -110,7 +110,7 @@ function putTub(put: Put, paint: Layer, leather: Layer, seam: Layer) {
         const from = corners[i - 1], to = corners[i + 1];
         const near = ([qz, qy]: readonly [number, number]) => { const d = Math.hypot(qz - z, qy - y); return [z + ((qz - z) * size) / d, y + ((qy - y) * size) / d] as const; };
         const [a, b] = [near(from), near(to)];
-        return [0, 0.25, 0.5, 0.75, 1].map((t) => [a[0] * (1 - t) ** 2 + 2 * z * t * (1 - t) + b[0] * t * t, a[1] * (1 - t) ** 2 + 2 * y * t * (1 - t) + b[1] * t * t] as const);
+        return [0, 0.33, 0.67, 1].map((t) => [a[0] * (1 - t) ** 2 + 2 * z * t * (1 - t) + b[0] * t * t, a[1] * (1 - t) ** 2 + 2 * y * t * (1 - t) + b[1] * t * t] as const);
       };
       const path = [corners[0], [f, lerp(top, bottom, 0.5)] as const, ...round(1, corner), ...round(2, cut), [r, lerp(top, bottom, 0.4)] as const, corners[3]];
       put('door', seam, tube(path.map(([z, y]) => onSide(s, z, y, 0.0005)), 0.0035, 3));
@@ -127,7 +127,7 @@ function putSeat(put: Put, leather: Layer, paint: Layer | null, seat: (typeof FO
   put('seat', leather, skin([[V(-half, top - 0.14, front - 0.025), V(half, top - 0.14, front - 0.025)], [V(-half, FORD.floor, front - 0.025), V(half, FORD.floor, front - 0.025)]], { facing: V(0, 0, 1) }));
   // The pleats: the way round cut into even steps, every other one drawn in.
   const curve = new THREE.CatmullRomCurve3(across(back.map(([z, x, y]) => [x, y, z])), false, 'centripetal');
-  const steps = 26;
+  const steps = 24;
   const path = Array.from({ length: steps + 1 }, (_, i) => curve.getPointAt(i / steps));
   // [in from the outline, height as a share of the way from the pad to the roll at the top, how much of the pleat shows].
   const section = [[0.17, 0, 0.4], [0.145, 0.45, 1], [0.12, 0.85, 1], [0.065, 1, 0.3], [0.012, 0.95, 0], [0, 0.82, 0], [0, 0, 0]] as const;
@@ -186,12 +186,12 @@ function putHoodDown(put: Put, canvas: Layer, steel: Layer) {
     const sag = 0.012 * Math.cos(x * 9 + i) * (y > middle[1] ? 1 : 0.5);
     return V(x * half, lerp(middle[1], y, end) - sag, lerp(middle[0], z, end));
   })), { wrap: true, caps: true, crease: 48 }));
-  for (const x of [0.33, -0.33]) put('hood', steel, tube(bag.map(([z, y]) => V(x, lerp(middle[1], y, 1.03), lerp(middle[0], z, 1.03))), 0.008, 4, true));
+  for (const x of [0.33, -0.33]) put('hood', steel, tube(bag.map(([z, y]) => V(x, lerp(middle[1], y, 1.03), lerp(middle[0], z, 1.03))), 0.008, 3, true));
   // The irons turn on the side and carry the bows, which stand out round the bag.
   for (const { half: x, side: [z0, y0], back: [z1, y1] } of FORD.hoodDown.bows)
-    put('hood-irons', steel, tube(rounded(across([[halfAt(pivot[0]) + 0.01, pivot[1], pivot[0]], [x, y0, z0], [x, y1, z1], [0, y1, z1]]), 0.12, 2), 0.014, 5));
+    put('hood-irons', steel, tube(rounded(across([[halfAt(pivot[0]) + 0.01, pivot[1], pivot[0]], [x, y0, z0], [x, y1, z1], [0, y1, z1]]), 0.12, 2), 0.014, 4));
   for (const s of SIDES) for (let i = 0; i < 3; i++)
-    put('hood-irons', steel, tube([V(s * (halfAt(pivot[0]) + 0.004), pivot[1] - i * 0.012, pivot[0] - i * 0.05), V(s * 0.578, pivot[1] + 0.02 + i * 0.035, -1.4), V(s * 0.566, 1.21 + i * 0.055, -2)], 0.01, 4));
+    put('hood-irons', steel, tube([V(s * (halfAt(pivot[0]) + 0.004), pivot[1] - i * 0.012, pivot[0] - i * 0.05), V(s * 0.578, pivot[1] + 0.02 + i * 0.035, -1.4), V(s * 0.566, 1.21 + i * 0.055, -2)], 0.01, 3));
 }
 
 function putHoodUp(put: Put, canvas: Layer, steel: Layer, glass: Layer) {
@@ -213,7 +213,7 @@ function putHoodUp(put: Put, canvas: Layer, steel: Layer, glass: Layer) {
 function putHorn(put: Put, brass: Layer, dark: Layer) {
   const { x, coil, bell, bellX, radius } = FORD.horn;
   const curve = new THREE.CatmullRomCurve3(coil.map(([z, y], i) => V(-lerp(x, bellX, i / (coil.length - 1)), y, z)));
-  put('horn', brass, tube(curve.getPoints(18), (t) => 0.0125 + 0.006 * t, 6));
+  put('horn', brass, tube(curve.getPoints(15), (t) => 0.0125 + 0.006 * t, 6));
   const flare = [[0.018, -0.05], [0.022, -0.03], [0.034, -0.012], [radius, 0], [radius - 0.004, 0.004], [0.03, -0.01], [0.004, -0.03]].map(([r, y]) => new THREE.Vector2(r, y));
   put('horn', brass, new THREE.LatheGeometry(flare, 12), [-bellX, bell[1], bell[0]], [Math.PI / 2 + 0.05, 0, 0.12]);
   put('horn', brass, tube([V(-x, coil[0][1], coil[0][0]), V(-x, 0.98, 0.56), V(-x - 0.03, 1.1, 0.42)], 0.0095, 5));
