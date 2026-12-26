@@ -4612,7 +4612,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         const here = sampleCircuitLoop(myProgress, curLane);
         const nose = selfType === 'dray' ? 3.4 : selfType === 'car' ? movingCars[selfIdx].vehicle.noseM : 1.1;
         const speedNow = (selfType === 'dray' ? movingDrays : selfType === 'car' ? movingCars : selfType === 'cyclist' ? movingCyclists : raceAnimals)[selfIdx].curSpeedMps;
-        const hold = crossingHoldSpeed(crossings, here.x, here.z, roadDirZ(here.fz), speedNow, nose);
+        const hold = crossingHoldSpeed(crossings, here.x, here.z, roadDirZ(here.fz), speedNow, nose, selfType === 'car');
         return hold === null ? plan : holdBehindQueue(me, users, plan, hold, nose);
       };
 
