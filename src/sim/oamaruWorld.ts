@@ -126,7 +126,7 @@ export interface OamaruWorldHandle {
   /** C-165: the stone body of every building in the building list, which hides what stands behind it. */
   getBuildingBodies: () => readonly Block[];
   getWalkableMeshes: () => readonly THREE.Object3D[];
-  /** C-117: each building's still parts become one mesh per material. Once, after everything that reads the parts one by one. */
+  /** C-117: each building's still parts become one mesh per material, C-206: the street's pieces one per square and material. Once, after everything that reads the parts one by one. */
   joinBuildingParts: () => void;
   getTussockCoords: () => readonly [number, number][];
   getTussockGroupCount: () => number;
@@ -148,6 +148,9 @@ export interface OamaruWorldHandle {
   };
   dispose: () => void;
 }
+
+/** What the pieces of roads, kerbs and footpaths are counted under, and joined by. One of them that moves or is hidden needs `userData.moves`. */
+const STREET_KIND = 'roads and footpaths';
 
 export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean): OamaruWorldHandle {
   const disposables: { dispose: () => void }[] = [];
@@ -744,7 +747,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     group.add(phGroup);
   }
 
-  tagKind(group, 'roads and footpaths');
+  tagKind(group, STREET_KIND);
 
   // Occasional Small Road Obstructions (goods from streetGoods.ts, barrows, road repairs, milk churns, a dray's spilt load in town, branches on country roads only)
   const goods = track(createGoodsBuilder());
@@ -4297,6 +4300,12 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     getWalkableMeshes: () => walkableMeshes,
     joinBuildingParts: () => {
       for (const building of group.children) if (building.userData.kind === 'buildings') joinStillParts(building).forEach(track);
+      const street = new THREE.Group();
+      street.name = 'street-surfaces';
+      street.userData.kind = STREET_KIND;
+      street.add(...group.children.filter((o) => o.userData.kind === STREET_KIND));
+      group.add(street);
+      joinStillParts(street, { tileM: DRAW_RULES.streetTileM, walkedOn: true }).forEach(track);
     },
     getTussockCoords: () => tuftCoords,
     getTussockGroupCount: () => tussockGroupCount,

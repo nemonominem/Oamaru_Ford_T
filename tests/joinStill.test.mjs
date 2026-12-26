@@ -96,6 +96,21 @@ test('C-117: the audit of things standing in the car still sees each part of a j
   assert.equal(look(), 1);
 });
 
+test('C-206: a street is joined square by square, and its parts still say where the ground is', () => {
+  const street = new THREE.Group();
+  const flag = (x) => box(stone, x, (m) => (m.userData.surfaceLabel = 'footpath'));
+  const parts = [flag(1), flag(9), flag(41), flag(55), flag(130)];
+  street.add(...parts);
+  const before = triangles(street);
+  joinStillParts(street, { tileM: 40, walkedOn: true });
+  assert.deepEqual(street.children.map((m) => partsOf(m).length).sort(), [1, 2, 2]);
+  assert.deepEqual(triangles(street), before);
+  const down = new THREE.Raycaster(new THREE.Vector3(55, 10, 0), new THREE.Vector3(0, -1, 0));
+  const [hit] = down.intersectObjects(parts, false);
+  assert.equal(hit.object.userData.surfaceLabel, 'footpath');
+  assert.ok(Math.abs(hit.point.y - 2) < 1e-6);
+});
+
 test("C-205: the player's car joined shows what its parts showed, top up and top down, and its levers still move", async () => {
   const restore = stubDocument();
   try {

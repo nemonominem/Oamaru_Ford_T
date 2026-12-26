@@ -20,12 +20,19 @@ export function partsOf(mesh: THREE.Mesh): readonly THREE.Mesh[] {
   return PARTS.get(mesh) ?? [mesh];
 }
 
-function stays(mesh: THREE.Mesh): boolean {
+export interface JoinRule {
+  /** For parts spread over the town: only those whose middles lie in the same square of this side are joined, so three.js can still leave out what is not in view. */
+  tileM?: number;
+  /** Join what is walked on too. The parts keep their place in the world, so whoever holds them can go on asking them for the ground. */
+  walkedOn?: boolean;
+}
+
+function stays(mesh: THREE.Mesh, { walkedOn = false }: JoinRule): boolean {
   const material = mesh.material;
   const kind = mesh as THREE.Mesh & { isInstancedMesh?: boolean; isSkinnedMesh?: boolean };
   return (
     Array.isArray(material) || material.transparent || kind.isInstancedMesh === true || kind.isSkinnedMesh === true ||
-    mesh.children.length > 0 || mesh.userData.surfaceLabel !== undefined || mesh.geometry.morphAttributes.position !== undefined ||
+    mesh.children.length > 0 || (!walkedOn && mesh.userData.surfaceLabel !== undefined) || mesh.geometry.morphAttributes.position !== undefined ||
     mesh.geometry.drawRange.start !== 0 || mesh.geometry.drawRange.count !== Infinity ||
     mesh.customDepthMaterial !== undefined || mesh.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender ||
     mesh.onBeforeShadow !== THREE.Object3D.prototype.onBeforeShadow
@@ -38,6 +45,14 @@ function keyOf(mesh: THREE.Mesh): string {
     .map(([name, a]) => `${name}:${a.itemSize}:${a.normalized}:${a.array.constructor.name}`)
     .sort();
   return [(mesh.material as THREE.Material).uuid, mesh.castShadow, mesh.receiveShadow, mesh.renderOrder, mesh.layers.mask, mesh.frustumCulled, ...attributes].join('|');
+}
+
+const middle = new THREE.Vector3();
+function tileOf(mesh: THREE.Mesh, toRoot: THREE.Matrix4, { tileM }: JoinRule): string {
+  if (tileM === undefined) return '';
+  if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+  middle.copy(mesh.geometry.boundingSphere!.center).applyMatrix4(toRoot);
+  return `|${Math.floor(middle.x / tileM)},${Math.floor(middle.z / tileM)}`;
 }
 
 /** The part's triangles where they stand in the building. */
@@ -53,15 +68,15 @@ function placed(mesh: THREE.Mesh, toRoot: THREE.Matrix4): THREE.BufferGeometry {
 }
 
 /** Joins the still parts under `root`. Returns the new geometries, which the caller disposes. */
-export function joinStillParts(root: THREE.Object3D): THREE.BufferGeometry[] {
+export function joinStillParts(root: THREE.Object3D, rule: JoinRule = {}): THREE.BufferGeometry[] {
   root.updateWorldMatrix(true, true);
   const alike = new Map<string, { mesh: THREE.Mesh; toRoot: THREE.Matrix4 }[]>();
   const walk = (o: THREE.Object3D, toParent: THREE.Matrix4 | null) => {
     if (!o.visible || o.userData.moves) return;
     const toRoot = toParent ? toParent.clone().multiply(o.matrix) : new THREE.Matrix4();
     const mesh = o as THREE.Mesh;
-    if (mesh.isMesh && toParent && !stays(mesh)) {
-      const key = keyOf(mesh);
+    if (mesh.isMesh && toParent && !stays(mesh, rule)) {
+      const key = keyOf(mesh) + tileOf(mesh, toRoot, rule);
       const list = alike.get(key);
       if (list) list.push({ mesh, toRoot });
       else alike.set(key, [{ mesh, toRoot }]);

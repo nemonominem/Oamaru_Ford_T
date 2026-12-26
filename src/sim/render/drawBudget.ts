@@ -14,6 +14,8 @@ import { setShadowShape } from './shadowShape';
 export const DRAW_RULES = {
   /** Side of a ground tile (a multiple of the 2 m ground cell). */
   groundTileM: 40,
+  /** Side of the squares in which the pieces of roads, kerbs and footpaths are joined (joinStill.ts): few triangles, many pieces. */
+  streetTileM: 80,
   /** Side of a tile of repeated things (fence, lamps, poles, grass). Larger: each tile is a draw call per part. */
   instanceTileM: 80,
   /** Repeated things below this many triangles in all stay whole. */
