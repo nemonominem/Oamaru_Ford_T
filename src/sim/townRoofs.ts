@@ -21,7 +21,7 @@ export interface RoofSpec {
   lantern?: boolean;
   /** The parapet goes round all four sides; left out, it stands on the street front and the sides end in eaves. */
   parapetRound?: boolean;
-  /** Left out, the iron is bare weathered zinc: inferred from the photograph of about 1937 (REF-028), where most roofs are pale. */
+  /** Left out, the iron is bare weathered zinc: inferred from the photograph of about 1937 (REF-029), where most roofs are pale. */
   paint?: 'red oxide';
   /** 'seen' on a photograph, 'written' in a record (HISTORY.md H-126), or 'guess' by the pattern of its neighbours. */
   basis: 'seen' | 'written' | 'guess';
