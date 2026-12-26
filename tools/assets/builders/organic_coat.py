@@ -85,11 +85,11 @@ def _on_the_hips(obj, places: dict[int, Vector], arms: set[int], cut: float) -> 
             hips.add([v.index], given, "ADD")
 
 
-def dress(obj, J, h: float, hem: float | None = None, suit: bool = False, room: float | None = None) -> None:
+def dress(obj, J, h: float, hem: float | None = None, suit: bool = False, room: float | None = None, back: float | None = None) -> None:
     """Weights below the waist, and the lower body that sits. Once, in the rest pose, after bone heat.
     hem: height of the hem of a short coat worn closed, as a share of the figure's height. Its cloth may be as dark as the trousers, so it is told
     by place: all that is seen above the hem is coat. suit: a jacket and trousers of one cloth, the jacket so short that it stays on the hips.
-    room: from his middle to the car's side, metres (organic_lap.beside_the_door())."""
+    room: from his middle to the car's side, metres (organic_lap.beside_the_door()). back: how far behind his middle the seat's back is, metres."""
     arms = arm_vertices(obj)
     hip, knee, boot = J["hip_L"][1], J["knee_L"][1], J["ankle_L"][1] + 0.06 * h
     at = {v.index: rig.b2g(v.co) for v in obj.data.vertices}
@@ -125,7 +125,7 @@ def dress(obj, J, h: float, hem: float | None = None, suit: bool = False, room: 
     if suit:
         _on_the_hips(obj, at, arms, hip + organic_lap.WAIST)
     above_knee = hem * h - knee if hem else organic_lap.HEM
-    organic_lap.add_seated(obj, J, h, {i: c for i, c in cloth.items()}, arms, picture, shares, hem=above_knee, suit=suit, room=room)
+    organic_lap.add_seated(obj, J, h, {i: c for i, c in cloth.items()}, arms, picture, shares, hem=above_knee, suit=suit, room=room, back=back)
     if not suit:
         _keep_clear(obj, J, above_knee)
 

@@ -4,13 +4,14 @@
 //   steer  front-wheel angle in radians (physics max 0.56; the rim turns 2.2x)
 //   cam    driver | over | side | front | free (free: eye=x,y,z&at=x,y,z in chassis metres)
 //   who    player | arthur
-//   driver  gilles | amanda: who the player is (roster.ts)
+//   driver  gilles | amanda | archie | ...: who the player is (roster.ts)
 //   aboard  amanda, ...: friends along for the ride; fare=1 takes the front seat first, so they sit behind
 //   rider  a model id (passenger-lady-1914, ...) on the front seat with its clip sitLap (clip=walk, idle: on foot); bare=1 hides the car
 //   env=1  studio reflections and a ground plane (C-131 part 2b: brass and enamel need something to reflect)
 //   phases=8  with rider and clip: as many of them in a row, each stopped at the next moment of the clip's round; row=x (default) | z is the
 //          way the row runs, apart=1.1 its spacing in metres
 //   night=1  dark, with the car lamps lit as at a fast idle
+//   still=1  no drawing loop once ready: only window.__shoot() draws
 // window.__rigReady turns true once the driver GLB is on and a frame has been drawn.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -130,12 +131,26 @@ const pose = () => {
   rider?.update(1 / 60);
   if (q.get('bare') === '1') car.root.visible = car.chassisGroup.visible = false;
 };
+/** One picture of the driver with the wheel held at `steerRad`, for a script that takes many (armshots.mjs). `until`: seconds of pose clock, later each time. */
+(window as unknown as { __shoot: unknown }).__shoot = (steerRad: number, from: number[], to: number[], angle: number, until: number) => {
+  car.steeringWheel.rotation.y = steerRad * 2.2;
+  for (const t of [until - 1, until - 0.5, until]) {
+    car.chassisGroup.updateMatrixWorld(true);
+    car.updateOccupants(0, 0, steerRad, t, 0, 0, 0);
+  }
+  car.chassisGroup.updateMatrixWorld(true);
+  const eyeAt = new THREE.PerspectiveCamera(angle, W / H, 0.05, 50);
+  eyeAt.position.fromArray(from);
+  eyeAt.lookAt(new THREE.Vector3().fromArray(to));
+  renderer.render(scene, eyeAt);
+  return renderer.domElement.toDataURL('image/jpeg', 0.9);
+};
 let frames = 0;
 const tick = () => {
   pose();
   renderer.render(scene, camera);
   const rig = who === 'player' ? car.driverRig : car.arthurDriverRig;
   if (rig.skinned && (!riderId || riderReady) && Object.values(getModelStatus()).every((s) => s !== 'pending') && ++frames > 30) (window as unknown as { __rigReady: boolean }).__rigReady = true;
-  requestAnimationFrame(tick);
+  if (q.get('still') !== '1' || frames <= 30) requestAnimationFrame(tick);
 };
 tick();
