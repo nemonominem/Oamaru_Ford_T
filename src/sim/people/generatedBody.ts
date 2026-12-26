@@ -62,7 +62,8 @@ export const SEATED_MODEL = 'seated-man-1914' satisfies ModelId;
 export const SEATED_BODY: GeneratedBody = {
   wears: {},
   build: 'man',
-  cloth: (d) => ({ main: d.cloth, lower: d.lower, hat: d.hatCloth }),
+  // A suit: which of it is jacket and which trousers the file does not say below the waist.
+  cloth: (d) => ({ main: d.cloth, lower: d.cloth, hat: d.hatCloth }),
 };
 export interface SeatedLook {
   head: 'gentleman' | 'worker';

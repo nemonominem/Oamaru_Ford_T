@@ -186,6 +186,119 @@ function roundShoulder(raw: Raw, joint: V3): void {
   }
 }
 
+/**
+ * The back of his jacket. In the car a seat back hid it, so it was left with a ledge at the waist and gaps under the arms; on a motor cycle it
+ * is what everybody sees. A new back is laid over the old one: rings about the line from hips to shoulders, each place as far out as the old
+ * cloth's furthest corner near it, evened out, its edges tucked under what stays. Heights are shares of that line, angles degrees from
+ * straight behind.
+ */
+const BACK = { from: -0.3, to: 0.88, joins: 0.6, rows: 20, half: 112, columns: 18, near: { up: 0.05, side: 14 }, evened: 5, lift: 0.004, tuck: 0.002, lap: 3, sideLap: 2 } as const;
+const TRUNK = ['hips', 'root', 'spine', 'chest', 'seat'];
+interface NewBack {
+  raw: Raw;
+  holds: Taken['bones'];
+  /** All triangles, the covered ones too: over these the bones' shares spread. */
+  whole: Uint32Array;
+  /** For each new corner, after the old ones: the old corner nearest to it and how far it goes along with that one, 0 to 1. */
+  follows: (readonly [corner: number, share: number])[];
+}
+function newBack(raw: Raw, holds: (readonly (readonly [string, number])[])[], hips: V3, shoulders: V3, cloth: number): NewBack {
+  const p = raw.positions;
+  const line = plus(shoulders, hips, -1);
+  const long = Math.hypot(...line);
+  const up = times(line, 1 / long);
+  const ahead: V3 = [0, -up[2], up[1]];
+  /** Share of the line, angle from behind (left is plus), metres out. */
+  const seen = (v: V3): V3 => {
+    const d = plus(v, hips, -1);
+    const [h, z] = [d[1] * up[1] + d[2] * up[2], d[1] * ahead[1] + d[2] * ahead[2]];
+    return [h / long, Math.atan2(d[0], -z) * (180 / Math.PI), Math.hypot(d[0], z)];
+  };
+  const n = p.length / 3;
+  const places = Array.from({ length: n }, (_, i) => seen(at(p, i)));
+  const onTrunk = holds.map((held) => TRUNK.includes([...held].sort((a, b) => b[1] - a[1])[0][0].replace(/_[LR]$/, '')));
+  const { rows, columns, near } = BACK;
+  let out: number[] = [];
+  const from: number[] = [];
+  const grid = Array.from({ length: rows * columns }, (_, k) => [BACK.from + ((BACK.to - BACK.from) * Math.floor(k / columns)) / (rows - 1), -BACK.half + (2 * BACK.half * (k % columns)) / (columns - 1)] as const);
+  const cloths: number[][] = [];
+  for (let t = 0; t < raw.indices.length; t += 3) {
+    const c = [raw.indices[t], raw.indices[t + 1], raw.indices[t + 2]];
+    if (c.every((v) => onTrunk[v])) cloths.push(c);
+  }
+  /** How far out along `ray` the old cloth goes, 0 where it has a gap. */
+  const furthest = (start: V3, ray: V3) => cloths.reduce((far, [a, b, c]) => {
+    const [A, u, v] = [at(p, a), plus(at(p, b), at(p, a), -1), plus(at(p, c), at(p, a), -1)];
+    const w = plus(start, A, -1);
+    const det = (x: V3, y: V3, z: V3) => x[0] * (y[1] * z[2] - y[2] * z[1]) + x[1] * (y[2] * z[0] - y[0] * z[2]) + x[2] * (y[0] * z[1] - y[1] * z[0]);
+    const d = det(u, v, times(ray, -1));
+    if (Math.abs(d) < 1e-12) return far;
+    const [s, r, l] = [det(w, v, times(ray, -1)) / d, det(u, w, times(ray, -1)) / d, det(u, v, w) / d];
+    return s >= 0 && r >= 0 && s + r <= 1 && l > far ? l : far;
+  }, 0);
+  /** 0 on the back, 1 at its upper edge, where the new cloth runs into the old one. */
+  const joins = grid.map(([h]) => Math.max(0, Math.min(1, (h - BACK.joins) / (BACK.to - BACK.joins))));
+  const place = ([h, a]: readonly [number, number], r: number): V3 => {
+    const t = a * (Math.PI / 180);
+    return plus(plus(plus(hips, up, h * long), [1, 0, 0], r * Math.sin(t)), ahead, -r * Math.cos(t));
+  };
+  for (const g of grid) {
+    const [h, a] = g;
+    let [best, far] = [-1, Infinity];
+    for (let i = 0; i < n; i++) {
+      const off = Math.hypot((places[i][0] - h) / near.up, (places[i][1] - a) / near.side);
+      if (onTrunk[i] && off < far) [best, far] = [i, off];
+    }
+    from.push(best);
+    const start = place(g, 0);
+    out.push(furthest(start, plus(place(g, 1), start, -1)) || places[best][2]);
+  }
+  const old = out;
+  for (let round = 0; round < BACK.evened; round++) {
+    const was = out;
+    out = was.map((r, k) => {
+      const [y, x] = [Math.floor(k / columns), k % columns];
+      const beside = [y > 0 ? k - columns : k, y < rows - 1 ? k + columns : k, x > 0 ? k - 1 : k, x < columns - 1 ? k + 1 : k];
+      // The furthest cloth near by counts, not the hollow under a ledge.
+      const even = r / 2 + beside.reduce((s, v) => s + was[v], 0) / 8;
+      return Math.max(even, (even + old[k]) / 2) * (1 - joins[k]) + old[k] * joins[k];
+    });
+  }
+  const isDark = (c: V3) => (c[0] + c[1] + c[2]) / 3 < cloth;
+  const dark = Array.from({ length: n }, (_, i) => at(raw.colors, i)).filter((c, i) => onTrunk[i] && isDark(c));
+  // One colour for the whole back: the picture's folds end where the new cloth begins.
+  const tone = times(dark.reduce((s, c) => plus(s, c), [0, 0, 0] as V3), 1 / dark.length);
+  const P = grid.flatMap((g, k) => {
+    const [y, x] = [Math.floor(k / columns), k % columns];
+    // Its last rows at the top lie under the old cloth, which ends on them in uneven teeth.
+    const deep = Math.max(0, y - (rows - 1 - BACK.lap), BACK.sideLap - x, x - (columns - 1 - BACK.sideLap));
+    return [...place(g, out[k] + (deep ? -BACK.tuck * deep : BACK.lift * (1 - joins[k])))];
+  });
+  /** Under the new cloth: a triangle of the trunk whose middle lies within its edges. */
+  const under = (c: readonly number[]) => {
+    if (!c.every((v) => onTrunk[v])) return false;
+    const [h, a, r] = seen(times(c.reduce((s, v) => plus(s, at(p, v)), [0, 0, 0] as V3), 1 / 3));
+    const [y, x] = [((h - BACK.from) / (BACK.to - BACK.from)) * (rows - 1), ((a + BACK.half) / (2 * BACK.half)) * (columns - 1)];
+    return y > 0 && y < rows - BACK.lap && x > BACK.sideLap && x < columns - 1 - BACK.sideLap && r < out[Math.round(y) * columns + Math.round(x)] + 0.06;
+  };
+  const kept: number[] = [];
+  for (let t = 0; t < raw.indices.length; t += 3) {
+    const c = [raw.indices[t], raw.indices[t + 1], raw.indices[t + 2]];
+    if (!under(c)) kept.push(...c);
+  }
+  for (let i = 0; i < n; i++) if (onTrunk[i] && Math.abs(places[i][1]) < BACK.half && places[i][0] > BACK.joins && isDark(at(raw.colors, i))) raw.colors.set(tone, i * 3);
+  const laid: number[] = [];
+  for (let y = 0; y < rows - 1; y++) for (let x = 0; x < columns - 1; x++) {
+    const a = n + y * columns + x;
+    laid.push(a, a + columns, a + 1, a + 1, a + columns, a + columns + 1);
+  }
+  return {
+    raw: { positions: Float32Array.from([...p, ...P]), colors: Float32Array.from([...raw.colors, ...grid.flatMap(() => tone)]), indices: Uint32Array.from([...kept, ...laid]) },
+    whole: Uint32Array.from([...raw.indices, ...laid]), follows: from.map((v, k) => [v, joins[k]] as const),
+    holds: [...holds, ...from.map((i) => holds[i])] as Taken['bones'],
+  };
+}
+
 interface Loose { raw: Raw; parts: Uint8Array; weights: (readonly [number, number])[][] }
 
 /** Only the triangles asked for, at most `triangles` of them, on only the corners that are left. */
@@ -221,18 +334,28 @@ export function seatedBody(f: Taken, plan: SeatedPlan): StreetBody {
   const first = new Map<string, number>();
   const key = (p: V3) => p.map((v) => Math.round(v * 1e5)).join();
   for (let i = 0; i < f.bones.length; i++) { const q = key(at(f.positions, i)); if (!first.has(q)) first.set(q, i); }
-  const raw = weld({ positions: f.positions, colors: f.colors, indices: f.index });
-  const n = raw.positions.length / 3;
+  const welded = weld({ positions: f.positions, colors: f.colors, indices: f.index });
   const { joint, frame, longer, mans, rest } = pose16(f);
+  const { raw, holds, whole, follows } = newBack(
+    welded, Array.from({ length: welded.positions.length / 3 }, (_, i) => f.bones[first.get(key(at(welded.positions, i)))!]),
+    mid(f.joints.thigh_L, f.joints.thigh_R), mid(f.joints.upperarm_L, f.joints.upperarm_R), plan.cloth
+  );
+  const n = raw.positions.length / 3;
   const parts = new Uint8Array(n);
   const onHead = new Uint8Array(n);
-  const holds = Array.from({ length: n }, (_, i) => f.bones[first.get(key(at(raw.positions, i)))!]);
   for (const s of [0, 1] as const) roundShoulder(raw, joint[BONE.arm[s]]);
-  const weights = softened(holds.map((held) => {
+  const spread = softened(holds.map((held) => {
     const list = new Map<number, number>();
     for (const [name, w] of held) for (const [b, share] of takesOver(name)) list.set(b, (list.get(b) ?? 0) + w * share);
     return list;
-  }), raw.indices).map(largest);
+  }), whole);
+  follows.forEach(([v, share], k) => {
+    const own = spread[n - follows.length + k];
+    const both = new Map([...own].map(([b, w]) => [b, w * (1 - share)]));
+    for (const [b, w] of spread[v]) both.set(b, (both.get(b) ?? 0) + w * share);
+    spread[n - follows.length + k] = both;
+  });
+  const weights = spread.map(largest);
   for (let i = 0; i < n; i++) {
     const p = at(raw.positions, i);
     const held = holds[i];
@@ -286,8 +409,8 @@ const NECK: Record<string, { part: BodyPart; rings: readonly { y: number; z: num
   collar: {
     part: 'shirt',
     rings: [
-      { y: -0.108, z: -0.012, x: 0.056, deep: 0.063, rises: 0.045, head: 0.4 },
-      { y: -0.104, z: -0.013, x: 0.06, deep: 0.069, rises: 0.045, head: 0.4 },
+      { y: -0.108, z: -0.008, x: 0.056, deep: 0.06, rises: 0.045, head: 0.12 },
+      { y: -0.104, z: -0.008, x: 0.06, deep: 0.065, rises: 0.045, head: 0.12 },
       { y: -0.168, z: 0.006, x: 0.06, deep: 0.061, rises: 0.045, head: 0.1 },
     ],
   },
