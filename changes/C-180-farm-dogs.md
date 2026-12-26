@@ -1,0 +1,2 @@
+2026-12-26 Farm dogs drawn from a model, cats that sit down, shade under both
+Model `dog-farm` (CC0) for the six farm dogs and the Race's Shep, one row each in `streetDogs.ts`, dyed per dog; `organic_quadruped.py` puts rump and hocks on the ground in the sit and can lay the tail round the haunch (`sitSink`, `sitMax`, `sitTailCurl`, `sitTailSide`); `animalFigures.ts` lays the people's soft foot shade under every dog and cat. That shade is black now: brown, it lit up the road at night. `tests/streetDogs.test.mjs`, `tools/visual/animalshots.mjs`.

@@ -758,6 +758,26 @@ test('U-025 & U-008: facade geometry clears columns, exceeds 250 m depth step, a
 
     assert.deepEqual(violations, []);
 
+    // C-117: joined, the town draws the same triangles in a fraction of the meshes, and the post office clock still turns.
+    const drawn = () => {
+      const sum = { meshes: 0, triangles: 0, hands: 0 };
+      for (const { group } of buildings) {
+        group.traverse((o) => {
+          if (o.userData.moves) sum.hands++;
+          if (!o.isMesh) return;
+          sum.meshes++;
+          sum.triangles += (o.geometry.index ?? o.geometry.attributes.position).count / 3;
+        });
+      }
+      return sum;
+    };
+    const before = drawn();
+    world.joinBuildingParts();
+    const after = drawn();
+    assert.equal(after.triangles, before.triangles);
+    assert.equal(after.hands, 2);
+    assert.ok(after.meshes < before.meshes / 2.5, `${before.meshes} meshes became ${after.meshes}`);
+
   } finally {
     world.dispose();
     if (prevDocDesc) Object.defineProperty(globalThis, 'document', prevDocDesc);

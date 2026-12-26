@@ -58,7 +58,7 @@ import { dogCall } from '../sim/dogCalls';
 import { createVehicleRig } from '../sim/vehicles/vehicleRig';
 import { COMPANY, DOG_IN_FRONT, companyRow, dogMayRideInFront, driverRow, isCompany, partyOf, rideAction, say, type CharacterId, type CompanyId, type DriverId } from '../sim/roster';
 import type { Rider } from '../sim/seating';
-import { AFTER_SCOLD_SEC, ANSWER_AFTER_SEC, ANSWER_WITHIN_M, createPassWatch, drivingLine, passingLine, talkEvent } from '../sim/driverTalk';
+import { AFTER_SCOLD_SEC, ANSWER_AFTER_SEC, ANSWER_WITHIN_M, CAPTION_SEC, createPassWatch, drivingLine, passingLine, talkEvent } from '../sim/driverTalk';
 import { variedLine } from '../sim/linePools';
 import { hasWandered, wander } from '../sim/steeringManner';
 import { createHarbourSplashFx } from '../sim/render/harbourSplashFx';
@@ -101,6 +101,7 @@ import {
   sampleFootprintGround,
 } from '../sim/terrain';
 import { installHeightFog } from '../sim/heightFog';
+import '../sim/render/unlitLamps';
 import { sampleLighting, solarPosition, sunWorldDirection } from '../sim/render/lightingTable';
 import { createOutdoorSky } from '../sim/outdoorSky';
 import { createProceduralTextures } from '../sim/textures';
@@ -812,6 +813,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
     const derivedPostCount = registerPropColliders(
       derivePostColliders(world.group, (x, z) => getRenderedGroundHeight(x, z))
     );
+    world.joinBuildingParts(); // C-117: after the posts, which are read from the parts one by one.
 
     const traffic = buildOamaruTraffic(() => world.getWalkableMeshes());
     scene.add(traffic.group);
@@ -2625,8 +2627,9 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         distanceTiers.update(camera);
         return { picture, triangles, calls };
       },
-      // The dogs drawn from models (streetDogs.ts), for tools/visual/dogshots.mjs.
+      // The dogs and cats drawn from models (streetDogs.ts, streetCats.ts) and the ball, for tools/visual/animalshots.mjs.
       dogs: () => traffic.getDogReport(),
+      cats: () => traffic.getCatReport(),
       ball: () => traffic.getBallReport(),
       // C-145: the paddock sheep and the Race's ewe, for tools/visual/sheepshots.mjs and tests/smoke.mjs.
       sheep: () => traffic.getSheepReport(),
@@ -5209,6 +5212,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         spatialHints.nearestCrowdDist < 17.5 &&
         (activeTrialMode === 'race' ? state.speedMph < 32 : state.speedMph < 18) &&
         simNowMs - lastChatAt > 9500 &&
+        simNowMs - driverSpokeAt > CAPTION_SEC * 1000 &&
         simNowMs - lastScoldAt > 4600
       ) {
         lastChatAt = simNowMs;

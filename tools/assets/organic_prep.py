@@ -216,12 +216,13 @@ def merge_slivers(low, fronts=(), few: int = 40) -> tuple[int, int]:
     return before, len(faces)
 
 
-def bake_texture(high, low, img, size: int, enlarge=(), finish=None, quality: int = 85, ahead=()):
+def bake_texture(high, low, img, size: int, enlarge=(), finish=None, quality: int = 85, ahead=(), reach=(0.008, 0.02)):
     """Unwrap `low` and bake the image of `high` onto it (Cycles, emission only). Returns the JPEG image.
     `enlarge` = [(inside(co) -> bool, origin, scale), ...]: the unwrap sees those parts enlarged, so a face or a hand gets that
     much more texture.
     `ahead`: tests of a polygon, one for each part that gets one chart, seen from straight ahead: the front of the face, because a seam down
     the nose shows as a thin line in the game, where a picture is read at a coarser size, or a coat's row of buttons.
+    `reach`: how far outside the low mesh the search for the high one starts, and how far it goes, x height.
     `finish(low, image)` may paint on the baked image before it is compressed."""
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
@@ -279,8 +280,8 @@ def bake_texture(high, low, img, size: int, enlarge=(), finish=None, quality: in
     low.data.materials.append(mat)
     high.select_set(True)
     height = max(v.co.z for v in low.data.vertices) - min(v.co.z for v in low.data.vertices)
-    bpy.ops.object.bake(type="EMIT", use_selected_to_active=True, cage_extrusion=0.008 * height,
-                        max_ray_distance=0.02 * height, margin=16)
+    bpy.ops.object.bake(type="EMIT", use_selected_to_active=True, cage_extrusion=reach[0] * height,
+                        max_ray_distance=reach[1] * height, margin=16)
     if finish:
         finish(low, baked)
     out = Path(tempfile.mkdtemp()) / "baseColour.jpg"

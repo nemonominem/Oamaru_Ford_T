@@ -1,18 +1,18 @@
 /**
- * Street people (C-167): the men who drive the other motor cars and ride the bicycles. One row per rider.
+ * Street people (C-167): the men who drive the other motor cars, ride the bicycles and the race horse. One row per rider.
  *
  *   RIDERS[id] (this file: build, dress, posture)                               \
- *   RiderControls (rivalCar.ts, safetyBicycle.ts: where hands and feet belong)   ->  streetPeople.rider()  ->  one street person
+ *   RiderControls (rivalCar.ts, safetyBicycle.ts, ridingTack.ts: where hands and feet belong)   ->  streetPeople.rider()  ->  one street person
  *
- * Hands are held on the wheel or the bars and soles on the pedals by seatedLimbs.ts, whatever the body between them does. A new
+ * Hands are held on the wheel, the bars or the reins and soles on the pedals or in the irons by seatedLimbs.ts, whatever the body between them does. A new
  * rider is a new row; a new vehicle brings its own RiderControls. Plain data and numbers, no three.js.
  */
 import type { Build, Joints } from './builds';
-import { outOf, plus, turned, type V3 } from './limbs';
+import { plus, turned, type V3 } from './limbs';
 import type { MannerId } from './motion';
 import type { Dress } from './outfits';
 import { POSE, type Pose } from './pose';
-import { chestOf, FIST_M, hash, putFoot, putHand, SEAT_UNDER_HIPS, wander, type RoadNow, type SeatedWork } from './seatedLimbs';
+import { chestOf, FIST_M, hash, putBall, putHand, SEAT_UNDER_HIPS, wander, type RoadNow, type SeatedWork } from './seatedLimbs';
 import { clamp, lerp, smooth } from './shape';
 
 const DEG = Math.PI / 180;
@@ -30,6 +30,9 @@ interface PostureRow {
   /** Degrees the trunk goes forward under hard braking and rolls with each push on a pedal. */
   brake: number;
   push: number;
+  /** Metres he stands up out of the seat when he goes all out, and how much of the seat's rocking his trunk takes out. */
+  rise?: number;
+  steady?: number;
 }
 export const POSTURES = {
   /** Back against the seat, hands low on the wheel. */
@@ -38,6 +41,8 @@ export const POSTURES = {
   upright: { lean: 11, fast: 12, fastMps: [5, 11], slump: 4, joltsPerM: 0.35, jolt: 1.1, brake: 3, push: 1.6 },
   /** The delivery lad: down over the bars as soon as he hurries. */
   hurried: { lean: 17, fast: 15, fastMps: [4, 10], slump: 6, joltsPerM: 0.35, jolt: 1.4, brake: 3, push: 2.8 },
+  /** Up in the irons at a gallop, his weight over the withers: a farmer, not a jockey. */
+  horseback: { lean: 4, fast: 42, fastMps: [3, 7], slump: 4, joltsPerM: 0.3, jolt: 1.2, brake: 4, push: 0, rise: 0.05, steady: 0.75 },
 } satisfies Record<string, PostureRow>;
 export type PostureId = keyof typeof POSTURES;
 
@@ -90,6 +95,14 @@ export const RIDERS = {
       trim: 'shirtBlue', face: 'shaven', apron: null, skin: 0xd8a886, hair: 0x7a4227,
     },
   },
+  /** The farmer up on Barnaby in the Race (C-172). Nobody in particular, so he has no name. */
+  'race-horse': {
+    posture: 'horseback', manner: 'worker', seed: 776,
+    dress: {
+      style: 'farmer', build: 'man', top: 'waistcoat', cloth: 'moleskin', lower: 'umber', legs: 'trousers', hat: 'slouch', hatCloth: 'felt',
+      trim: 'shirtCream', face: 'walrus', apron: null, skin: 0xc48d69, hair: 0x563a26,
+    },
+  },
 } satisfies Record<string, RiderRow>;
 export type RiderId = keyof typeof RIDERS;
 
@@ -99,6 +112,8 @@ export interface ControlsNow {
   wheel: number;
   /** Cranks: 0 with the pedal of side 0 straight ahead, growing as he rides on. */
   crank: number;
+  /** The seat rocks with the horse: radians, nose down is plus. */
+  rock: number;
 }
 export interface FootRest {
   /** Under the ball of the foot, and the slope of the foot there, radians, plus = toes up. */
@@ -124,7 +139,7 @@ const STOPS_MPS = 0.45;
 
 export class Rider implements SeatedWork {
   /** Set by the vehicle before each step. */
-  readonly now: ControlsNow = { wheel: 0, crank: 0 };
+  readonly now: ControlsNow = { wheel: 0, crank: 0, rock: 0 };
   /** In the vehicle's frame. */
   readonly seat: V3;
   private readonly p: PostureRow;
@@ -172,10 +187,11 @@ export class Rider implements SeatedWork {
     const rolling = smooth(0.3, 5, speed);
     const at = this.metres * p.joltsPerM;
     const push = p.push * rolling * Math.sin(now.crank);
-    const lean = p.lean + p.fast * smooth(p.fastMps[0], p.fastMps[1], speed) + p.brake * this.slowing + p.jolt * rolling * wander(at * 1.3, seed) - 0.5 * Math.sin(clock * 1.4);
+    const allOut = smooth(p.fastMps[0], p.fastMps[1], speed);
+    const lean = p.lean - (p.steady ?? 0) * (now.rock / DEG) + p.fast * allOut + p.brake * this.slowing + p.jolt * rolling * wander(at * 1.3, seed) - 0.5 * Math.sin(clock * 1.4);
     const roll = p.jolt * rolling * wander(at, seed + 5) + push;
     out.fill(0);
-    out[POSE.bodyY] = SEAT_UNDER_HIPS * k * b.limb - j.hipY;
+    out[POSE.bodyY] = SEAT_UNDER_HIPS * k * b.limb - j.hipY + (p.rise ?? 0) * allOut;
     out[POSE.pelvisPitch] = (0.5 * lean - p.slump) * DEG;
     out[POSE.pelvisRoll] = 0.4 * roll * DEG;
     out[POSE.chestPitch] = b.stoop + (0.5 * lean + p.slump) * DEG;
@@ -198,7 +214,7 @@ export class Rider implements SeatedWork {
     }
     const f = turned(-slope, s * controls.toesOutDeg * DEG, 0);
     const [out_, up, ahead] = controls.knee;
-    putFoot(out, j, side, f, plus(plus(ball, seat, -1), outOf(f, [0, j.ankleY, -j.ball])), [s * out_, up, ahead]);
+    putBall(out, j, side, f, plus(ball, seat, -1), [s * out_, up, ahead]);
   }
 
   grasp(out: Pose): void {
