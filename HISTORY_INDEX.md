@@ -2,7 +2,7 @@
 
 > Generated from HISTORY.md and APPLICATIONS.md by `python3 tools/build_history_sources.py`. Never edit by hand.
 
-103 findings. Look one up by its H id in HISTORY.md for the facts and the sources, or in HISTORY_SOURCES.json for the links. The last column names what the game does with a finding (APPLICATIONS.md); a dash means that nothing is recorded there yet. Only a verified finding may be shown as fact.
+106 findings. Look one up by its H id in HISTORY.md for the facts and the sources, or in HISTORY_SOURCES.json for the links. The last column names what the game does with a finding (APPLICATIONS.md); a dash means that nothing is recorded there yet. Only a verified finding may be shown as fact.
 
 ## Kept for later
 
@@ -90,6 +90,9 @@ Ideas that rest on a finding and are not built.
 | Electricity | H-003 | Oamaru municipal electricity (street lighting, power lines) operating in 1914 | refuted | A-014 Adopt |
 | Lighting | H-009 | Oamaru streets were gas-lit in 1914 | verified | A-014 Adopt |
 | Lighting | H-033 | Private electric lighting before the 1918 municipal scheme | verified (one building) | A-012 Adopt, A-014 Adopt |
+| Lighting | H-109 | A hole or excavation in a public place had to be fenced and lit at night | verified (national law, in force in 1914); not found (an Oamaru by-law or council order on street works) | A-052 Adopt |
+| Lighting | H-110 | How road works were marked at night in New Zealand, 1914 and 1915 | verified (the two cases named); unverified (Oamaru; the lamp's glass in the Southland case; the form and paint of barriers) | A-052 Adopt, A-053 Unsourced |
+| Lighting | H-111 | The hurricane lantern was the common cheap oil lamp in 1914 | verified (on sale in Ashburton in April 1914; Dietz lanterns of the kind from 1906); inferred (its use on Oamaru road works) | A-052 Adopt |
 | Time standard | H-051 | 1914 New Zealand Mean Time (GMT+11:30) and Oamaru solar noon | verified | - |
 
 ## 6. Industry and edges
