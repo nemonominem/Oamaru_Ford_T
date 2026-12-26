@@ -31,6 +31,14 @@ const put = (car, { fare = null, phase = 'idle', handoverClock = 0, steps = 5 } 
     },
     { car, fare, phase, handoverClock, steps }
   );
+/** Until no model is on its way any more (a picture taken sooner shows the stand-ins, or nobody), then a moment of game for the figures to take their places. */
+const settled = async () => {
+  for (let quiet = 0; quiet < 3; ) {
+    await page.waitForTimeout(700);
+    quiet = (await page.evaluate(() => window.__oamaruQa.stillLoading())) === 0 ? quiet + 1 : 0;
+  }
+  await page.evaluate(() => window.__oamaruQa.stepSim(40, 1 / 60));
+};
 /** From (side, ahead) metres in the car's frame, or off `at`, looking `look` m over the ground at `aim` in the same frame. */
 const shoot = async (name, view) => {
   const r = await page.evaluate((v) => {
@@ -47,13 +55,13 @@ const shoot = async (name, view) => {
 };
 
 await put({ ...GARAGE, x: GARAGE.x + 6, z: GARAGE.z + 7, yaw: Math.PI / 2 });
-await page.waitForTimeout(12_000); // the models load
-await page.evaluate(() => window.__oamaruQa.stepSim(40, 1 / 60));
+await settled();
 await shoot('kerb', { at: GARAGE, from: [2.4, 2.9], height: 1.5, look: 1.05, fov: 38 });
 await put(STREET, { fare: 'mechanic', steps: 40 });
+await settled();
 await shoot('fare', { from: [1.9, 1.6], aim: [0.15, -0.3], height: 1.8, look: 1.3, fov: 40 });
 await put(STREET, { phase: 'intro', steps: 40 });
-await page.waitForTimeout(2000);
+await settled();
 await shoot('wheel', { from: [-1.9, 1.7], aim: [-0.23, -0.2], height: 1.8, look: 1.3, fov: 38 });
 await shoot('lesson-seat', { from: [0.28, -1.25], aim: [-0.15, 0.4], height: 1.85, look: 1.35, fov: 58 });
 for (const [name, handoverClock] of [['steps-out', 0.7], ['waves', 3.2]]) {
