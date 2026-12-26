@@ -11,6 +11,7 @@ import {
 } from './circuitPath';
 import {
   ROAD_OBSTRUCTIONS,
+  FOOTPATH_RECTS,
   SIDE_STREET_BLOCKADES,
   blockadeLocalToWorld,
   blockadeOpenDrayPose,
@@ -21,6 +22,7 @@ import {
   getTerrainHeightAndSurface,
   sampleFootprintGround,
 } from './terrain';
+import { getAllPropColliders } from './propColliders';
 import { createCharacterPool, type ArticulatedAnimalRig } from './characterModels';
 import { createStreetPeople, type StreetPerson } from './people/streetPerson';
 import { BUILDS } from './people/builds';
@@ -32,7 +34,7 @@ import { BUICK_LENS, createBuickModel, type HoodState } from './vehicles/buick25
 import { BUICK, type BuickCoat } from './vehicles/buickTable';
 import { BICYCLE, BICYCLE_CONTROLS, createBicycleWorkshop, type BuiltBicycle } from './safetyBicycle';
 import type { StreetStyle } from './people/outfits';
-import { bearing, LOOKS_WITHIN_M, Movers, pastime } from './people/crowd';
+import { abroad, alongErrand, bearing, ERRAND, errandFor, errandPace, LOOKS_WITHIN_M, Movers, pastime, type Errand } from './people/crowd';
 import type { ActionId } from './people/motion';
 import {
   clearPersistedKiwiGrudge,
@@ -73,7 +75,7 @@ import { islandAhead, laneBesideIsland } from './roadIslands';
 import { TROOPERS_MEMORIAL } from './troopersMemorial';
 import { simRng } from './seededRng';
 import { updatesAt60Hz } from './fixedTicker';
-import { keepOutsideCar, stepChaserTowardCar, stepWalkerToward } from './pedestrianContact';
+import { giveWay, keepOutsideCar, sidestep, stepChaserInCrowd, stepWalkerToward } from './pedestrianContact';
 import { carShape, keepFigureOutsideCar, type BoxShape, type CarPose } from './carFootprint';
 import { reachOf, type VehicleId } from './vehicles/vehicleSpecs';
 import { noShove, SHAKEN_ACCEL_MPS2, takeLostSpeed, type Shove } from './contacts/contactWorld';
@@ -89,6 +91,8 @@ import { BALL_RADIUS_M, createBallGame, createDogWalk, keepApart, type TwoOnFoot
 import { DOG_MOVES_ABOVE_MPS, DOG_SPOTS, RACE_DOG, ridingLook, strollPace, strollStop, type DogSpot } from './streetDogs';
 import type { DogCall } from './dogCalls';
 import { CAT_SPOTS, RACE_CAT } from './streetCats';
+import { KIWI_WAYS, NIGHT_KIWI, kiwiInLamps } from './nightKiwi';
+import { GOOSE_SPOTS, GOOSE_WAYS, RACE_GOOSE } from './streetGeese';
 import { getStaticPropCollidersNear } from './propColliders';
 import { chooseFallSpot, chooseRecoverySpot, lyingClearOfProps, type FallSpot } from './piperLanding';
 import { adoptSkinnedFigure, type SkinnedFigure } from './skinnedFigure';
@@ -267,6 +271,8 @@ interface IdleSpectator {
   knockVz: number;
   stumbleTimer: number;
   collidable: boolean;
+  /** The way they go and come before a race, how far along it they are (m) and the heading of their own place; undefined until first asked for. */
+  errand?: { goes: Errand | null; alongM: number; homeYaw: number; aside: number };
 }
 
 interface WalkingPedestrian {
@@ -456,9 +462,6 @@ interface RaceAnimalRacer {
   rider?: MountedRider;
   /** Drawn from a model by animalFigures.ts; its own gallop holds its leap and its legs. */
   animal?: AnimalFigure;
-  leftWing?: THREE.Object3D;
-  rightWing?: THREE.Object3D;
-  neck?: THREE.Object3D;
   progress: number;
   totalDist: number;
   speedMps: number;
@@ -517,9 +520,7 @@ interface StreetCat {
 
 interface StreetGoose {
   group: THREE.Group;
-  leftWing: THREE.Object3D;
-  rightWing: THREE.Object3D;
-  neck: THREE.Object3D;
+  figure: AnimalFigure;
   x: number;
   z: number;
   yaw: number;
@@ -677,6 +678,7 @@ export interface OamaruTrafficHandle {
   getDogReport: () => AnimalReport[];
   /** QA: the street cats, then the Race's. */
   getCatReport: () => AnimalReport[];
+  getBirdReport: () => AnimalReport[];
   /**
    * Puts a dog of DOG_SPOTS on a seat of the car: its group becomes a child of `seat`, at the seat's origin (the cushion, under the
    * middle of the sitting dog) and facing its +Z. The same dog, so it is never in two places. Null puts it back at its spot in the
@@ -807,6 +809,55 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     line: { x: number; y: number; z: number; yaw: number };
     shown: { x: number; z: number };
   }[] = [];
+  /** Who a person on foot off his own beat gives way to (giveWay()); listed once everybody is there. */
+  let onFoot: readonly { x: number; z: number }[] | undefined;
+  const everybodyOnFoot = () => (onFoot ??= [...walkers, ...spectators, ...beatConstables]);
+  const GIVES_WAY_MPS = 6;
+  const SIDESTEP_MPS = 0.9;
+  const clearOfWalls = (x: number, z: number) => getActiveWorldColliders(currentTrialMode).every((b) => x < b.minX - 0.3 || x > b.maxX + 0.3 || z < b.minZ - 0.3 || z > b.maxZ + 0.3);
+
+  /** Places taken by those who stand about, at home or at the far end of an errand. */
+  let standing: { x: number; z: number }[] | undefined;
+  /** The way of a spectator's errand (people/crowd.ts), clear of walls, goods, posts and everybody else's place. */
+  const findErrand = (sp: IdleSpectator, seed: number): Errand | null => {
+    const path = FOOTPATH_RECTS.find((f) => sp.baseX > f.xMin && sp.baseX < f.xMax && sp.baseZ > f.zMin && sp.baseZ < f.zMax);
+    if (!path || sp.plays || sp.mode === 'discussing') return null;
+    standing ??= spectators.filter((o) => o.collidable).map((o) => ({ x: o.baseX, z: o.baseZ }));
+    const others = standing.filter((o) => o.x !== sp.baseX || o.z !== sp.baseZ);
+    const walls = getActiveWorldColliders('pre-race');
+    const things = [...getAllPropColliders(), ...obstacles.filter((o) => o.kind === 'prop')];
+    const pad = 0.35;
+    const free = (x: number, z: number) =>
+      x > path.xMin + pad && x < path.xMax - pad && z > path.zMin + pad && z < path.zMax - pad &&
+      others.every((o) => Math.hypot(o.x - x, o.z - z) > ERRAND.clear) &&
+      walls.every((b) => x < b.minX - pad || x > b.maxX + pad || z < b.minZ - pad || z > b.maxZ + pad) &&
+      things.every((c) => Math.hypot(c.x - x, c.z - z) > c.radius + pad);
+    const goes = errandFor(seed, sp.baseX, sp.baseZ, sp.group.rotation.y, path.xMax - path.xMin > path.zMax - path.zMin, free);
+    if (goes) {
+      const there = alongErrand(goes, goes.lengthM);
+      standing.push({ x: sp.baseX + there.x, z: sp.baseZ + there.z });
+    }
+    return goes;
+  };
+  /** Before a race the onlooker goes and comes along the errand; in one everybody is at their place, or on the way back to it. Returns metres walked. */
+  const stepErrand = (sp: IdleSpectator, i: number, elapsed: number, dt: number): number => {
+    const seed = sp.phase * 7 + i;
+    const e = (sp.errand ??= { goes: findErrand(sp, seed), alongM: 0, homeYaw: sp.group.rotation.y, aside: 0 });
+    if (!e.goes) return 0;
+    const want = currentTrialMode !== 'race' && abroad(seed, elapsed) ? e.goes.lengthM : 0;
+    const step = THREE.MathUtils.clamp(want - e.alongM, -errandPace(seed) * dt, errandPace(seed) * dt);
+    e.alongM += step;
+    const { x, z, yaw } = alongErrand(e.goes, e.alongM);
+    const legYaw = alongErrand(e.goes, e.goes.lengthM).yaw;
+    const way = Math.sign(step);
+    // On the long leg, along the footpath; the few steps out of the row lead nowhere else.
+    const by = step !== 0 && yaw === legYaw ? way * sidestep(sp.baseX + x, sp.baseZ + z, Math.sin(yaw) * way, Math.cos(yaw) * way, everybodyOnFoot(), sp, clearOfWalls, e.aside * way) : step !== 0 || e.alongM === 0 ? 0 : e.aside;
+    e.aside += THREE.MathUtils.clamp(by - e.aside, -SIDESTEP_MPS * dt, SIDESTEP_MPS * dt);
+    const heading = step !== 0 ? alongErrand(e.goes, e.alongM).yaw + (step < 0 ? Math.PI : 0) : e.alongM > 0 ? e.goes.yawThere : e.homeYaw;
+    sp.group.rotation.y += shortestAngleDiff(sp.group.rotation.y, heading) * Math.min(1, dt * 6);
+    return Math.abs(step);
+  };
+
   /** Heading of a group in traffic space: its own yaw plus its parents' (they turn about Y only). */
   const headingOf = (g: THREE.Object3D): number => {
     let yaw = 0;
@@ -1577,7 +1628,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     },
     // Connell & Clowes & A. H. Maude Footpath Market (Harbour St North)
     {
-      cx: 36,
+      cx: 37.3, // clear of the barrow and its customer
       cz: -10.5,
       label: 'Connell & Clowes Arcade',
       members: [
@@ -2280,7 +2331,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     });
   });
 
-  const buildGoose = (): { group: THREE.Group; leftWing: THREE.Object3D; rightWing: THREE.Object3D; neck: THREE.Object3D } => {
+  /** The code-built goose, should the model not load (streetGeese.ts). */
+  const buildGoose = (): ArticulatedAnimalRig => {
     const goose = new THREE.Group();
     const body = new THREE.Mesh(track(new THREE.SphereGeometry(0.16, 16, 12)), gooseBodyMat);
     body.scale.set(1, 0.72, 1.45);
@@ -2311,28 +2363,16 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       goose.add(leg, foot);
     });
     goose.add(body, neck, leftWing, rightWing);
-    return { group: goose, leftWing, rightWing, neck };
+    return { group: goose, headPivot: new THREE.Group(), tailPivot: new THREE.Group(), legPivots: [], kneePivots: [] };
   };
 
-  // Geese keep to the south kerb of Harbour Street and a short stretch of the quay.
-  const gooseSpots: { x: number; z: number; minX: number; maxX: number; minZ: number; maxZ: number }[] = [
-    { x: 42, z: 9.7, minX: 34, maxX: 58, minZ: 9.35, maxZ: 10.45 },
-    { x: 46, z: 10.05, minX: 34, maxX: 58, minZ: 9.35, maxZ: 10.45 },
-    { x: 50, z: 9.55, minX: 34, maxX: 58, minZ: 9.35, maxZ: 10.45 },
-    { x: 54, z: 10.15, minX: 34, maxX: 58, minZ: 9.35, maxZ: 10.45 },
-    { x: 86.5, z: 28, minX: 85.9, maxX: 87.2, minZ: 20, maxZ: 40 },
-    { x: 86.2, z: 32, minX: 85.9, maxX: 87.2, minZ: 20, maxZ: 40 },
-  ];
-  gooseSpots.forEach((spot, idx) => {
-    const goose = buildGoose();
-    const y = getRenderedGroundHeight(spot.x, spot.z);
-    goose.group.position.set(spot.x, y, spot.z);
+  GOOSE_SPOTS.forEach((spot, idx) => {
+    const goose = animalFigures.add(spot.look, buildGoose());
+    goose.group.position.set(spot.x, getRenderedGroundHeight(spot.x, spot.z), spot.z);
     group.add(goose.group);
     streetGeese.push({
       group: goose.group,
-      leftWing: goose.leftWing,
-      rightWing: goose.rightWing,
-      neck: goose.neck,
+      figure: goose,
       x: spot.x,
       z: spot.z,
       yaw: 0.4,
@@ -3018,8 +3058,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   // ---------------------------------------------------------------------------
   const kiwiFeatherMat = track(new THREE.MeshStandardMaterial({ color: 0x4d3423, roughness: 0.92 }));
   const kiwiBillMat = track(new THREE.MeshStandardMaterial({ color: 0xdecbb0, roughness: 0.6 }));
-  const kiwiGroup = new THREE.Group();
-  kiwiGroup.name = 'nocturnal-kiwi';
+  // The code-built kiwi, should the model not load (nightKiwi.ts).
+  const builtKiwi = new THREE.Group();
   const kiwiBody = new THREE.Mesh(track(new THREE.SphereGeometry(0.18, 12, 10)), kiwiFeatherMat);
   kiwiBody.scale.set(0.95, 0.92, 1.32);
   kiwiBody.position.set(0, 0.21, 0);
@@ -3031,13 +3071,15 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   kiwiBeak.position.set(0, -0.025, 0.16);
   kiwiHead.add(kiwiSkull, kiwiBeak);
   const kiwiLegGeo = track(new THREE.CylinderGeometry(0.015, 0.012, 0.14, 6));
-  const kiwiLegs: THREE.Mesh[] = [-0.055, 0.055].map((lx) => {
+  for (const lx of [-0.055, 0.055]) {
     const leg = new THREE.Mesh(kiwiLegGeo, kiwiBillMat);
     leg.position.set(lx, 0.07, 0.02);
-    kiwiGroup.add(leg);
-    return leg;
-  });
-  kiwiGroup.add(kiwiBody, kiwiHead);
+    builtKiwi.add(leg);
+  }
+  builtKiwi.add(kiwiBody, kiwiHead);
+  const kiwi = animalFigures.add(NIGHT_KIWI, { group: builtKiwi, headPivot: new THREE.Group(), tailPivot: new THREE.Group(), legPivots: [], kneePivots: [] });
+  const kiwiGroup = kiwi.group;
+  kiwiGroup.name = 'nocturnal-kiwi';
   kiwiGroup.visible = false;
   group.add(kiwiGroup);
 
@@ -3237,9 +3279,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     let horse: HarnessedHorse | undefined;
     let rider: MountedRider | undefined;
     let animal: AnimalFigure | undefined;
-    let leftWing: THREE.Object3D | undefined;
-    let rightWing: THREE.Object3D | undefined;
-    let neck: THREE.Object3D | undefined;
 
     if (spec.species === 'horse') {
       horse = cartHorses.add(0x6d3b22, 11, true);
@@ -3255,12 +3294,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       headPivot = animal.rig.headPivot;
       tailPivot = animal.rig.tailPivot;
     } else if (spec.species === 'goose') {
-      const rig = buildGoose();
-      aGroup = rig.group;
-      leftWing = rig.leftWing;
-      rightWing = rig.rightWing;
-      neck = rig.neck;
-      aGroup.scale.setScalar(1.25);
+      animal = animalFigures.add(RACE_GOOSE, buildGoose());
+      aGroup = animal.group;
     } else {
       animal = animalFigures.add(RACE_CAT, buildCat(catMats[0]));
       aGroup = animal.group;
@@ -3300,9 +3335,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       horse,
       rider,
       animal,
-      leftWing,
-      rightWing,
-      neck,
       progress: spec.gridProgress,
       totalDist: spec.gridProgress,
       speedMps: spec.speedMps,
@@ -3675,8 +3707,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       animalFigures.drawFrame(camera);
       drawBall();
     },
-    getDogReport: () => animalFigures.report().filter((a) => a.id !== 'cat-tabby'),
+    getDogReport: () => animalFigures.report().filter((a) => a.id.startsWith('dog-')),
     getCatReport: () => animalFigures.report().filter((a) => a.id === 'cat-tabby'),
+    getBirdReport: () => animalFigures.report().filter((a) => a.id === 'goose-grey' || a.id === 'kiwi-brown'),
     rideDog: (id, seat) => {
       const i = dogs.findIndex((d) => d.spot.id === id);
       const dg = dogs[i];
@@ -3762,9 +3795,14 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           sp.knockX = THREE.MathUtils.damp(sp.knockX, 0, 2.5, dt);
           sp.knockZ = THREE.MathUtils.damp(sp.knockZ, 0, 2.5, dt);
         }
+        const walkedM = sp.collidable && sp.stumbleTimer <= 0 ? stepErrand(sp, i, elapsed, dt) : 0;
         if (sp.collidable) {
-          sp.x = sp.baseX + sp.knockX;
-          sp.z = sp.baseZ + sp.knockZ;
+          const out = sp.errand?.goes ? alongErrand(sp.errand.goes, sp.errand.alongM) : null;
+          // `aside` is to the right of the long leg of the way out.
+          const aside = sp.errand?.aside ?? 0;
+          const legYaw = sp.errand?.goes ? alongErrand(sp.errand.goes, sp.errand.goes.lengthM).yaw : 0;
+          sp.x = sp.baseX + (out ? out.x - Math.cos(legYaw) * aside : 0) + sp.knockX;
+          sp.z = sp.baseZ + (out ? out.z + Math.sin(legYaw) * aside : 0) + sp.knockZ;
           const sy = getRenderedGroundHeight(sp.x, sp.z);
           sp.group.position.set(sp.x, sy, sp.z);
           sp.group.rotation.z = THREE.MathUtils.damp(
@@ -3778,9 +3816,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         // Before the race everybody goes about their business; in it most watch or talk, some clap, a few cheer (people/crowd.ts).
         const watcherM = Math.hypot(pX - sp.x, pZ - sp.z);
         const seen = movers.near(sp.x, sp.z);
-        const action: ActionId = sp.stumbleTimer > 0 ? 'stagger' : sp.plays ?? pastime(sp.mode, sp.phase * 7 + i, elapsed, seen.racerM);
+        const action: ActionId = sp.stumbleTimer > 0 ? 'stagger' : walkedM > 0 ? 'walk' : sp.plays ?? ((sp.errand?.alongM ?? 0) > 0 ? 'stand' : pastime(sp.mode, sp.phase * 7 + i, elapsed, seen.racerM));
         const lookYaw = seen.m < LOOKS_WITHIN_M ? bearing(headingOf(sp.group), seen.x - sp.x, seen.z - sp.z) : undefined;
-        sp.person.act({ action, dt, elapsed, lookYaw }, watcherM);
+        sp.person.act({ action, dt, elapsed, lookYaw, movedM: walkedM, speedMps: dt > 0 ? walkedM / dt : 0 }, watcherM);
       }
 
       const pYaw = player?.yaw ?? 0;
@@ -3864,6 +3902,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           }
         } else {
           const distKiwi = Math.hypot(pX - kiwiState.x, pZ - kiwiState.z);
+          kiwi.lighten(kiwiInLamps(distKiwi, ((kiwiState.x - pX) * Math.sin(pYaw) + (kiwiState.z - pZ) * Math.cos(pYaw)) / (distKiwi || 1)));
           if (kiwiState.dodgeTimer > 0) {
             kiwiState.dodgeTimer -= dt;
             kiwiState.x += kiwiState.dodgeVx * dt;
@@ -3872,15 +3911,14 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
             const hop = Math.abs(Math.sin(elapsed * 22)) * 0.24;
             kiwiGroup.position.set(kiwiState.x, ky + hop, kiwiState.z);
             kiwiGroup.rotation.y = kiwiState.yaw;
-            kiwiLegs[0].rotation.x = Math.sin(elapsed * 24) * 0.7;
-            kiwiLegs[1].rotation.x = -Math.sin(elapsed * 24) * 0.7;
+            kiwi.move(dt, KIWI_WAYS.dodgeMps * dt);
             if (kiwiState.dodgeTimer <= 0) {
               kiwiState.active = false;
               kiwiGroup.visible = false;
               kiwiState.respawnCooldown = 14;
             }
           } else {
-            // Scurries & pecks slowly until headlights sweep dangerously close
+            // Walks a little, probes the ground a little, until headlights sweep dangerously close
             const fwdX = Math.sin(pYaw);
             const fwdZ = Math.cos(pYaw);
             const toKiwiX = (kiwiState.x - pX) / (distKiwi || 1);
@@ -3896,10 +3934,10 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
               const escX = -fwdZ * latSign + toKiwiX * 0.35;
               const escZ = fwdX * latSign + toKiwiZ * 0.35;
               const eLen = Math.hypot(escX, escZ) || 1;
-              kiwiState.dodgeVx = (escX / eLen) * 14.5;
-              kiwiState.dodgeVz = (escZ / eLen) * 14.5;
+              kiwiState.dodgeVx = (escX / eLen) * KIWI_WAYS.dodgeMps;
+              kiwiState.dodgeVz = (escZ / eLen) * KIWI_WAYS.dodgeMps;
               kiwiState.yaw = Math.atan2(kiwiState.dodgeVx, kiwiState.dodgeVz);
-              kiwiState.dodgeTimer = 0.82;
+              kiwiState.dodgeTimer = KIWI_WAYS.dodgeSec;
               kiwiState.justEscaped = true;
               kiwiGrudgeActive = true;
               savePersistedKiwiGrudge(true);
@@ -3909,14 +3947,12 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
               kiwiGroup.visible = false;
               kiwiState.respawnCooldown = 2.0;
             } else {
-              kiwiState.x += Math.sin(kiwiState.yaw) * 0.7 * dt;
-              kiwiState.z += Math.cos(kiwiState.yaw) * 0.7 * dt;
-              const ky = getRenderedGroundHeight(kiwiState.x, kiwiState.z);
-              kiwiGroup.position.set(kiwiState.x, ky + Math.abs(Math.sin(elapsed * 8)) * 0.02, kiwiState.z);
+              const went = (elapsed / KIWI_WAYS.roundSec) % 1 < KIWI_WAYS.probesFor ? 0 : KIWI_WAYS.walkMps * dt;
+              kiwiState.x += Math.sin(kiwiState.yaw) * went;
+              kiwiState.z += Math.cos(kiwiState.yaw) * went;
+              kiwiGroup.position.set(kiwiState.x, getRenderedGroundHeight(kiwiState.x, kiwiState.z), kiwiState.z);
               kiwiGroup.rotation.y = kiwiState.yaw;
-              kiwiHead.rotation.x = 0.25 + Math.max(0, Math.sin(elapsed * 5.2)) * 0.38;
-              kiwiLegs[0].rotation.x = Math.sin(elapsed * 8) * 0.35;
-              kiwiLegs[1].rotation.x = -Math.sin(elapsed * 8) * 0.35;
+              kiwi.move(dt, went);
             }
           }
         }
@@ -3985,35 +4021,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           w.chaseMode = 2;
         }
 
-        // Gentle footpath sidestep around stationary crowds, market barrow & opposing walkers
-        let desiredLat = 0;
-        for (let s = 0; s < spectators.length; s++) {
-          const sp = spectators[s];
-          if (!sp.collidable) continue;
-          const relX = sp.x - curX;
-          const relZ = sp.z - curZ;
-          const fwdD = relX * fwdUX + relZ * fwdUZ;
-          const latD = relX * rightUX + relZ * rightUZ;
-          if (fwdD > -0.3 && fwdD < 2.2 && Math.abs(latD) < 0.85) {
-            desiredLat = latD >= 0 ? -0.68 : 0.68;
-            break;
-          }
-        }
-        if (desiredLat === 0) {
-          for (let j = 0; j < walkers.length; j++) {
-            if (j === i) continue;
-            const ow = walkers[j];
-            const relX = ow.x - curX;
-            const relZ = ow.z - curZ;
-            const fwdD = relX * fwdUX + relZ * fwdUZ;
-            const latD = relX * rightUX + relZ * rightUZ;
-            if (fwdD > 0 && fwdD < 2.0 && Math.abs(latD) < 0.72) {
-              desiredLat = latD >= 0 ? -0.58 : 0.58;
-              break;
-            }
-          }
-        }
-        w.latOffset = THREE.MathUtils.damp(w.latOffset, THREE.MathUtils.clamp(desiredLat, -0.78, 0.78), 4.5, dt);
+        // Steps aside for whoever stands or walks in the way (rightUX is his left: he faces fwdU).
+        const stepsTo = -sidestep(baseX, baseZ, fwdUX, fwdUZ, everybodyOnFoot(), w, clearOfWalls, -w.latOffset);
+        w.latOffset += THREE.MathUtils.clamp(stepsTo - w.latOffset, -SIDESTEP_MPS * dt, SIDESTEP_MPS * dt);
 
         if (w.chaseMode !== 0) {
           let wx = w.x;
@@ -4026,7 +4036,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
             wz += w.knockVz * dt;
           } else if (w.chaseMode === 1) {
             const chaseSpd = Math.min(4.6, 3.0 + realDist * 0.08);
-            const st = stepChaserTowardCar(wx, wz, pPose, chaseSpd, dt);
+            const st = stepChaserInCrowd(w, pPose, chaseSpd, dt, everybodyOnFoot(), GIVES_WAY_MPS * dt);
             wx = st.x;
             wz = st.z;
           } else {
@@ -4038,6 +4048,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
             if (back.arrived) w.chaseMode = 0;
           }
           if (w.chaseMode !== 0) {
+            if (w.stumbleTimer <= 0 && w.chaseMode === 2) ({ x: wx, z: wz } = giveWay(wx, wz, w.x, w.z, everybodyOnFoot(), w, GIVES_WAY_MPS * dt));
             const kept = keepOutsideCar(wx, wz, pPose);
             wx = kept.x;
             wz = kept.z;
@@ -4907,19 +4918,13 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
               ra.stalledFrames += per60;
               if (ra.stalledFrames > ra.maxStalledFrames) ra.maxStalledFrames = ra.stalledFrames;
               const ry = getRenderedGroundHeight(ra.x, ra.z);
-              const idleBob = ra.species === 'goose' ? Math.abs(Math.sin(elapsed * 5.2 + ra.phase)) * 0.015 : 0;
-              ra.group.position.set(ra.x, ry + idleBob, ra.z);
+              ra.group.position.set(ra.x, ry, ra.z);
               ra.figure?.move(0, dt);
               gallopOn(ra, 0, dt, elapsed, playerCar);
               ra.animal?.move(dt, 0);
               ra.group.rotation.set(0, ra.yaw, 0);
               if (ra.headPivot) ra.headPivot.rotation.x = 0.08 + Math.sin(elapsed * 3.8 + ra.phase) * 0.14;
               if (ra.tailPivot) ra.tailPivot.rotation.z = ra.animal ? 0.12 * Math.sin(elapsed * 1.6 + ra.phase) : Math.sin(elapsed * 6.5 + ra.phase) * 0.25;
-              if (ra.leftWing && ra.rightWing) {
-                const flap = Math.sin(elapsed * 8.5 + ra.phase) * 0.35;
-                ra.leftWing.rotation.z = 0.25 + flap;
-                ra.rightWing.rotation.z = -0.25 - flap;
-              }
               obstacles[ra.obsIndex].x = ra.x;
               obstacles[ra.obsIndex].z = ra.z;
               obstacles[ra.obsIndex].vx = 0;
@@ -5001,8 +5006,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
             ra.yaw = aStep.yaw;
             const ay = getRenderedGroundHeight(ra.x, ra.z);
 
-            const freq = ra.species === 'goose' ? 14.5 : 13.5;
-            const stridePhase = elapsed * freq + ra.phase;
+            const stridePhase = elapsed * 13.5 + ra.phase;
             const hop =
               ra.figure || ra.horse || ra.animal
                 ? 0 // Their leap is part of their gallop.
@@ -5018,9 +5022,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
             ra.group.rotation.z =
               ra.hitTimer > 0
                 ? Math.sin(elapsed * 20 + ra.phase) * 0.34
-                : ra.species === 'goose'
-                  ? Math.sin(stridePhase) * 0.14
-                  : 0;
+                : 0;
             ra.group.rotation.x =
               ra.species === 'dog' && !ra.animal
                 ? Math.sin(stridePhase) * 0.08
@@ -5046,14 +5048,6 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
             }
             if (ra.tailPivot) {
               ra.tailPivot.rotation.z = Math.sin(stridePhase * 1.1) * (ra.animal ? 0.06 : 0.32);
-            }
-            if (ra.leftWing && ra.rightWing) {
-              const flap = Math.sin(elapsed * 18 + ra.phase) * 0.72;
-              ra.leftWing.rotation.z = 0.55 + flap;
-              ra.rightWing.rotation.z = -0.55 - flap;
-            }
-            if (ra.neck) {
-              ra.neck.rotation.x = 0.32 + Math.sin(elapsed * 12 + ra.phase) * 0.08;
             }
 
             obstacles[ra.obsIndex].x = ra.x;
@@ -5285,7 +5279,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
       for (let i = 0; i < streetGeese.length; i++) {
         const goose = streetGeese[i];
         const distCar = Math.hypot(pX - goose.x, pZ - goose.z);
-        if (distCar < 13 && (pSpeed > 1.4 || badDrive > 0.2 || hornFired)) goose.flee = Math.max(goose.flee, 2.2);
+        if (distCar < GOOSE_WAYS.startledM && (pSpeed > 1.4 || badDrive > 0.2 || hornFired)) goose.flee = Math.max(goose.flee, GOOSE_WAYS.runsForSec);
         else goose.flee = Math.max(0, goose.flee - dt);
         if (Math.abs(goose.vx) > 0.02 || Math.abs(goose.vz) > 0.02) {
           goose.x = Math.min(goose.maxX, Math.max(goose.minX, goose.x + goose.vx * dt));
@@ -5301,26 +5295,22 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         if (goose.flee > 0) {
           dirX = goose.x - pX + (goose.x - midX) * 0.35;
           dirZ = midZ - goose.z;
-          spd = 2.6;
+          spd = GOOSE_WAYS.runMps;
         } else {
           dirX = midX + Math.sin(elapsed * 0.33 + goose.phase) * (goose.maxX - goose.minX) * 0.38 - goose.x;
           dirZ = midZ + Math.cos(elapsed * 0.27 + goose.phase) * (goose.maxZ - goose.minZ) * 0.38 - goose.z;
-          spd = 0.42;
+          const round = (elapsed / GOOSE_WAYS.roundSec + goose.phase * 0.37) % 1;
+          spd = round < GOOSE_WAYS.standsFor ? 0 : GOOSE_WAYS.walkMps;
         }
         const len = Math.hypot(dirX, dirZ) || 1;
+        const fromX = goose.x;
+        const fromZ = goose.z;
         goose.x = Math.min(goose.maxX, Math.max(goose.minX, goose.x + (dirX / len) * spd * dt));
         goose.z = Math.min(goose.maxZ, Math.max(goose.minZ, goose.z + (dirZ / len) * spd * dt));
-        const face = Math.atan2(dirX, dirZ);
-        goose.yaw += shortestAngleDiff(goose.yaw, face) * Math.min(1, dt * 6);
-        const gy = getRenderedGroundHeight(goose.x, goose.z);
-        const step = Math.abs(Math.sin(elapsed * (goose.flee > 0 ? 14 : 6) + goose.phase));
-        goose.group.position.set(goose.x, gy + (spd > 0.8 ? step * 0.04 : 0), goose.z);
+        if (spd > 0) goose.yaw += shortestAngleDiff(goose.yaw, Math.atan2(dirX, dirZ)) * Math.min(1, dt * 6);
+        goose.group.position.set(goose.x, getRenderedGroundHeight(goose.x, goose.z), goose.z);
         goose.group.rotation.y = goose.yaw;
-        goose.group.rotation.z = Math.sin(elapsed * 6 + goose.phase) * (spd > 0.8 ? 0.12 : 0.05);
-        goose.neck.rotation.x = goose.flee > 0 ? 0.38 : Math.sin(elapsed * 2.2 + goose.phase) * 0.16;
-        const flap = goose.flee > 0 ? Math.sin(elapsed * 18 + goose.phase) * 0.5 : 0.05;
-        goose.leftWing.rotation.z = flap;
-        goose.rightWing.rotation.z = -flap;
+        goose.figure.move(dt, Math.hypot(goose.x - fromX, goose.z - fromZ));
       }
 
       // The beat constable gives chase when the car is driven recklessly nearby.
@@ -5394,6 +5384,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
               else nextZ = box.maxZ + pad;
             }
           }
+          ({ x: nextX, z: nextZ } = giveWay(nextX, nextZ, cop.x, cop.z, everybodyOnFoot(), cop, GIVES_WAY_MPS * dt));
           const moveYaw = Math.atan2(nextX - cop.x, nextZ - cop.z);
           if (Math.hypot(nextX - cop.x, nextZ - cop.z) > 0.004 * per60) {
             cop.yaw += shortestAngleDiff(cop.yaw, moveYaw) * Math.min(1, dt * 9);
@@ -5408,18 +5399,18 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         cop.group.position.set(cop.x, copY, cop.z);
         cop.group.rotation.y = cop.yaw;
         cop.group.rotation.z = cop.stumbleTimer > 0 ? Math.sin(elapsed * 16) * 0.24 : 0;
-        // Runs with one arm up while he is close behind the car; stands with it raised once he has caught up.
+        // Close behind the car he signals as he runs; stands with a hand raised once he has caught up.
         const signals = cop.chasing && distCar < 5;
+        const runs = cop.speed > 0.3;
         cop.person.act(
           {
-            action: cop.stumbleTimer > 0 ? 'stagger' : cop.speed > 0.3 ? 'walk' : signals ? 'halt' : 'attend',
+            action: cop.stumbleTimer > 0 ? 'stagger' : runs ? (signals ? 'chase' : 'walk') : signals ? 'halt' : 'attend',
             dt,
             elapsed,
             movedM: cop.speed > 0.15 ? cop.speed * dt : 0,
             speedMps: cop.speed,
           },
-          distCar,
-          signals && cop.speed > 0.3 && cop.stumbleTimer <= 0 ? [-2.05 + Math.sin(elapsed * 10) * 0.28, -0.3] : undefined
+          distCar
         );
       }
 
@@ -5968,6 +5959,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           sp.knockVz = 0;
           sp.stumbleTimer = 0;
           if (sp.collidable) {
+            if (sp.errand) sp.errand.alongM = sp.errand.aside = 0;
             sp.x = sp.baseX;
             sp.z = sp.baseZ;
             sp.group.position.set(sp.x, getRenderedGroundHeight(sp.x, sp.z), sp.z);
@@ -6034,8 +6026,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
 
         for (let i = 0; i < streetGeese.length; i++) {
           const g = streetGeese[i];
-          g.x = gooseSpots[i].x;
-          g.z = gooseSpots[i].z;
+          g.x = GOOSE_SPOTS[i].x;
+          g.z = GOOSE_SPOTS[i].z;
           g.yaw = 0.4;
           g.flee = 0;
           g.vx = 0;

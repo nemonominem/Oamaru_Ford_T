@@ -14,7 +14,7 @@ from __future__ import annotations
 import math
 
 import bpy
-from mathutils import Quaternion, Vector
+from mathutils import Matrix, Quaternion, Vector
 
 
 def g2b(p) -> Vector:
@@ -60,13 +60,22 @@ def local_axis(arm_obj, bone: str, game_axis) -> Vector:
 
 
 def set_pose(arm_obj, pose: dict, root_offset=(0.0, 0.0, 0.0), root_bone: str | None = None) -> None:
-    """pose: bone -> list of (game_axis, angle_radians), composed in order. Unlisted bones go to rest."""
+    """pose: bone -> list of (game_axis, angle_radians), composed in order. Unlisted bones go to rest.
+    A bone may also be shifted, ("move", game offset), or drawn in, ("scale", factors along the game's axes; the bone must lie along one)."""
     for pb in arm_obj.pose.bones:
-        q = Quaternion()
+        q, shift, size = Quaternion(), Vector((0, 0, 0)), Vector((1, 1, 1))
         for axis, angle in pose.get(pb.name, []):
+            if axis in ("move", "scale"):
+                back = arm_obj.data.bones[pb.name].matrix_local.to_3x3().inverted()
+                if axis == "move":
+                    shift = back @ g2b(angle)
+                else:
+                    size = Vector((1, 1, 1)) + back @ Matrix.Diagonal([f - 1 for f in (angle[0], angle[2], angle[1])]) @ back.inverted() @ Vector((1, 1, 1))
+                continue
             q = Quaternion(local_axis(arm_obj, pb.name, axis), angle) @ q
         pb.rotation_quaternion = q
-        pb.location = (0, 0, 0)
+        pb.location = shift
+        pb.scale = size
     # A half-way bone at an elbow (organic_arms.py) or a hip or knee (organic_coat.py) lies along the limb and does half of what it does.
     for pb in arm_obj.pose.bones:
         for half, limb in (("elbow_", "forearm_"), ("seat_", "thigh_"), ("knee_", "shin_")):
@@ -85,11 +94,14 @@ def add_clip(arm_obj, name: str, frames: list[tuple[int, dict, tuple]], root_bon
     ad = arm_obj.animation_data or arm_obj.animation_data_create()
     action = bpy.data.actions.new(name)
     ad.action = action
+    also = {(name, path) for _, pose, _ in frames for name, turns in pose.items() for kind, path in (("move", "location"), ("scale", "scale")) if any(t[0] == kind for t in turns)}
     for frame, pose, offset in frames:
         set_pose(arm_obj, pose, offset, root_bone)
         for pb in arm_obj.pose.bones:
             pb.keyframe_insert("rotation_quaternion", frame=frame)
         arm_obj.pose.bones[root_bone].keyframe_insert("location", frame=frame)
+        for bone, path in sorted(also):
+            arm_obj.pose.bones[bone].keyframe_insert(path, frame=frame)
     track = ad.nla_tracks.new()
     track.name = name
     track.strips.new(name, frames[0][0], action)

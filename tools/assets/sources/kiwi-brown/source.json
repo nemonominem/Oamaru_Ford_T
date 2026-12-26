@@ -1,0 +1,47 @@
+{
+  "id": "kiwi-brown",
+  "generator": "Meshy community model 'New Zealand Kiwi Bird' by Steve, https://www.meshy.ai/posts/new-zealand-kiwi-bird-01a1eeaa-954d-7457-8dce-dd2cf51535b6",
+  "licence": "CC0, as shown on that page on 26 Dec 2026",
+  "raw": {
+    "file": "Meshy_AI_Kiwi_Bird_20261111_image-to-3d-texture.glb",
+    "bytes": 87436008,
+    "sha256": "8c4c85b2ac12957f7f5670c4ab505d4856fe9dd90ecd8eee7b97c739fc2235f6",
+    "triangles": 2453058,
+    "texture": [
+      4096,
+      4096
+    ]
+  },
+  "prep": {
+    "tool": "fur_prep.py",
+    "coat": "locks",
+    "smooth": 0.001,
+    "tint": 0.0004,
+    "curl": 0.0,
+    "lift": 0.0,
+    "crease": 0.0,
+    "deepen": 0.0,
+    "iron": 4,
+    "remesh": 0.008,
+    "calm": 0.014,
+    "face": "kiwi",
+    "picture": 512,
+    "quality": 65,
+    "levels": "as is",
+    "head": 1.0,
+    "muzzle": [
+      0.0,
+      0.0
+    ],
+    "forward": "-Y",
+    "straightenedDegrees": 0.0,
+    "triangles": 3634,
+    "blender": "5.3.1"
+  },
+  "source": {
+    "file": "source.glb",
+    "bytes": 133376,
+    "sha256": "f9e90da7bd22d7901470d2f36fe99092b16c1fdd4b59bb8147ef305f86c1f450"
+  },
+  "note": ""
+}

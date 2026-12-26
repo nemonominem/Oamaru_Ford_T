@@ -27,6 +27,7 @@ import bpy
 import bmesh
 import numpy as np
 from mathutils import Matrix, Vector
+from mathutils.kdtree import KDTree
 
 from organic_prep import FORWARD_TO_ROT, HERE, bake_texture, clean
 
@@ -39,6 +40,11 @@ COATS = {
     "curly": {"smooth": 0.0025, "tint": 0.0025, "curl": 0.036, "lift": 0.0075, "crease": 0.12, "deepen": 0.0, "iron": 0},
     # Short hair lies flat: only the finest ridges go, the stripes stay.
     "short": {"smooth": 0.0012, "tint": 0.0008, "curl": 0.0, "lift": 0.0, "crease": 0.0, "deepen": 0.0, "iron": 8},
+    # A bird's feathers lie closed and are drawn, not carved.
+    "feathers": {"smooth": 0.0010, "tint": 0.0004, "curl": 0.0, "lift": 0.0, "crease": 0.0, "deepen": 0.0, "iron": 8},
+    # Hanging locks, thousands of loose blades (a kiwi): reduced as they are they fall into shards. `remesh`: a closed skin is drawn over
+    # them first, in cells of this size (x height), and its small bumps are `calm`ed over that width; the picture is taken from the locks.
+    "locks": {"smooth": 0.0010, "tint": 0.0004, "curl": 0.0, "lift": 0.0, "crease": 0.0, "deepen": 0.0, "iron": 4, "remesh": 0.008, "calm": 0.014},
     "long": {"smooth": 0.0020, "tint": 0.0020, "curl": 0.0, "lift": 0.0, "crease": 0.0, "deepen": 0.6, "iron": 8},
 }
 # Lengths from the nose tip, x standing height x --head.
@@ -46,14 +52,30 @@ COATS = {
 #   colour  the same for the colours
 #   brow    height above the nose tip where the face gives way to the hair on the skull
 #   whiskers  nothing is ironed this near the nose tip (COATS, iron)
+#   low, rear, share  the feet (all below this height) and the tail (the last stretch of the length) are thin and would be lost: they are
+#           reduced with the face, which then has this share of the triangles instead of FACE_TRIS
 #   texels  with --picture: how much larger the head is drawn in the picture
 FACES = {
     "dog": {"face": (0.17, 0.23), "colour": (0.24, 0.32), "brow": (0.08, 0.11), "whiskers": 0.0, "texels": 1.6},
     "cat": {"face": (0.24, 0.30), "colour": (0.24, 0.32), "brow": (0.20, 0.26), "whiskers": 0.40, "texels": 1.6},
+    # Beak and eyes of a goose: the head is a small part of a tall bird.
+    "goose": {"face": (0.26, 0.32), "colour": (0.24, 0.32), "brow": (0.16, 0.22), "whiskers": 0.30, "texels": 1.8, "low": 0.17, "rear": 0.22, "share": 0.46},
+    # A kiwi: most of what is measured from the tip is bill.
+    "kiwi": {"face": (0.62, 0.70), "colour": (0.60, 0.68), "brow": (0.52, 0.62), "whiskers": 0.60, "texels": 1.0, "low": 0.2, "rear": 0.0, "share": 0.45},
 }
 # What a baked picture goes through. "as is", or "to dye": the middle of its light and dark is raised to `middle` (sRGB) and the
 # spread narrowed by the power `spread`, hues kept; the game multiplies it with the colour of the coat.
 PICTURES = {"as is": None, "to dye": {"middle": 0.66, "spread": 0.3}}
+# --wings: a standing bird's wings are closed, so the picture of the open ones is painted into a strip along the bottom of the baked
+# picture: left half the upper side, right half the under side; u runs from shoulder to tip, v from the trailing edge up to the leading
+# edge. builders/organic_bird.py makes the wings that wear it. `rows`: where each row of feathers ends (share of the chord from the
+# leading edge) and how many feathers it has; then for each side the colour of each row (sRGB, read off the closed wing; the small
+# feathers in front are the pale ones), the width of its rim in texels, how pale the rim is and how dark a row's shade on the next.
+WINGS = {
+    "goose": {"strip": 0.16, "rows": ((0.13, 24), (0.27, 20), (0.44, 17), (1.0, 21)), "edge": (0.62, 0.58, 0.54),
+              "upper": {"rows": ((0.40, 0.375, 0.35), (0.29, 0.265, 0.25), (0.22, 0.20, 0.19), (0.155, 0.145, 0.14)), "rim": (3.0, 3.0, 2.6, 1.5), "edge": 0.7, "shade": 0.45},
+              "under": {"rows": ((0.60, 0.58, 0.56), (0.52, 0.50, 0.48), (0.42, 0.40, 0.39), (0.29, 0.28, 0.28)), "rim": (3.0, 3.0, 2.6, 1.5), "edge": 0.4, "shade": 0.3}},
+}
 MUZZLE = 0.13  # from the nose tip back to the eyes
 FACE_TRIS = 0.22  # share of the triangles spent on the face
 DARK = (0.10, 0.24)  # brightness of eyes and nose: wholly below the first, not at all above the second
@@ -165,10 +187,77 @@ def _dye_ready(img, row: dict) -> None:
     img.update()
 
 
-def _reduce(obj, face, tris: int) -> None:
+def _one_skin(obj, face, coat: dict):
+    """A closed skin over the locks (COATS, remesh and calm), and which of its corners are face."""
+    me = obj.data
+    co = _get(me.vertices, "co", 3)
+    height = float(np.ptp(co[:, 2]))
+    was = KDTree(len(co))
+    for i, c in enumerate(co):
+        was.insert(c, i)
+    was.balance()
+    remesh = obj.modifiers.new("skin", "REMESH")
+    remesh.mode, remesh.voxel_size = "VOXEL", coat["remesh"] * height
+    bpy.ops.object.modifier_apply(modifier=remesh.name)
+    clean(obj)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.quads_convert_to_tris()
+    bpy.ops.object.mode_set(mode="OBJECT")
+    s = Surface(obj.data)
+    face = np.array([face[was.find(c)[1]] for c in s.co], np.float32)
+    # Bill, eyes and feet are thin: calmed, they would shrink.
+    s.co = s.smooth(s.co, coat["calm"] * height, (1 - face)[:, None])
+    obj.data.vertices.foreach_set("co", s.co.ravel())
+    obj.data.update()
+    print("one skin over the locks:", len(co), "->", s.n, "corners")
+    return face
+
+
+def _paint_wings(img, row: dict) -> None:
+    """Overlapping rows of feathers as on the closed wing: dark in the middle, paler towards a thin rim, no two quite alike, each row
+    in the shade of the one that lies on it; the last row long and dark (WINGS)."""
+    n = img.size[0]
+    px = np.empty(n * n * 4, np.float32)
+    img.pixels.foreach_get(px)
+    px = px.reshape(n, n, 4)
+    high = int(row["strip"] * n) - 6  # a margin to the charts above
+    rng = np.random.default_rng(1914)
+    u, back = np.meshgrid((np.arange(n // 2) + 0.5) / (n // 2), 1 - (np.arange(high) + 0.5) / high)
+    last = len(row["rows"]) - 1
+    for side, x in (("upper", 0), ("under", n // 2)):
+        look = row[side]
+        colour = np.tile(np.array(look["rows"][last]), (high, n // 2, 1))
+        # From the trailing edge forward, so that each row lies on the one behind it.
+        for k in reversed(range(last + 1)):
+            end, count = row["rows"][k]
+            place = u * count + 0.5 * (k % 2) + 0.12 * np.sin(back * 9 + k)
+            which = np.floor(place).astype(int)
+            across = place % 1 * 2 - 1
+            uneven = rng.uniform(-1, 1, (2, count + 2))
+            tip = end + (0.0 if k == last else 0.018 * uneven[0][which] - 0.07 * across**2)
+            own = back <= tip
+            if k < last:  # its shade on the row behind
+                behind = (back > tip) & (back < tip + 0.10)
+                colour[behind] *= (1 - look["shade"] * (1 - (back - tip)[behind] / 0.10))[..., None]
+            # Barbs run out from the shaft to the rim.
+            barbs = (0.02 if k == last else 0.05) * np.sin((back * high * 0.9 + np.abs(across) * 6) + uneven[1][which] * 9)
+            tone = np.array(look["rows"][k]) * (1 + 0.16 * uneven[1][which] + barbs)[..., None]
+            pale = np.clip(1 - np.minimum((tip - back) * high / look["rim"][k], (1 - np.abs(across)) * n / 2 / count / look["rim"][k]), 0, 1)
+            soft = 0.22 * np.abs(across) ** 3 * (k < last)
+            shaft = 0.25 * (np.abs(across) < 0.09) * (k == last)
+            tone = tone + (np.array(row["edge"]) - tone) * np.maximum(np.maximum(pale * look["edge"], soft), shaft)[..., None]
+            colour[own] = tone[own]
+        px[:high, x : x + n // 2, :3] = np.clip(colour, 0, 1)
+        px[:high, x : x + n // 2, 3] = 1
+    img.pixels.foreach_set(px.ravel())
+    img.update()
+
+
+def _reduce(obj, face, tris: int, face_share: float = FACE_TRIS) -> None:
     """Reduce coat and face each to its own share of `tris`, so the small dark features keep enough vertices."""
     me = obj.data
-    share = (tris * (1 - FACE_TRIS), tris * FACE_TRIS)
+    share = (tris * (1 - face_share), tris * face_share)
     on_face = face > 0.5
     keep = me.attributes.new("face", "FLOAT", "POINT")
     keep.data.foreach_set("value", on_face.astype(np.float32))
@@ -284,7 +373,10 @@ def main():
     ap.add_argument("--coat", required=True, choices=sorted(COATS))
     ap.add_argument("--face", default="dog", choices=sorted(FACES))
     ap.add_argument("--picture", type=int, default=0, help="bake an N x N JPEG instead of vertex colours")
+    ap.add_argument("--quality", type=int, default=65, help="of that JPEG: fur and feathers hide what 85 keeps, and it is nearly half the bytes")
     ap.add_argument("--levels", default="as is", choices=sorted(PICTURES))
+    ap.add_argument("--straight", action="store_true", help="the generator mirrored it, so it stands straight already; ragged feathers would only mislead _straighten()")
+    ap.add_argument("--wings", choices=sorted(WINGS), help="with --picture: paint the open wings of this bird into it")
     ap.add_argument("--forward", default="-Y", choices=sorted(FORWARD_TO_ROT))
     ap.add_argument("--head", type=float, default=1.0,
                     help="size of the head against the dog's height, 1 for a poodle; a short-legged dog has a larger one")
@@ -321,22 +413,37 @@ def main():
         bpy.ops.mesh.select_all(action="SELECT")
         bpy.ops.mesh.quads_convert_to_tris()
         bpy.ops.object.mode_set(mode="OBJECT")
-    turned = _straighten(obj.data)
+    turned = 0.0 if a.straight else _straighten(obj.data)
     face = groom(obj.data, img, COATS[a.coat], FACES[a.face], a.head, a.muzzle)
+    kind = FACES[a.face]
+    if "low" in kind:
+        co = _get(obj.data.vertices, "co", 3)
+        z, y = co[:, 2] - co[:, 2].min(), co[:, 1]
+        face = np.maximum(face, ((z < kind["low"] * z.max()) | (y > y.max() - kind["rear"] * z.max())).astype(np.float32))
     high = None
     if a.picture:
         high = obj.copy()
         high.data = obj.data.copy()
         bpy.context.scene.collection.objects.link(high)
         high.select_set(False)  # or the edit mode below reduces it too
-    _reduce(obj, face, a.tris)
+    if "remesh" in COATS[a.coat]:
+        face = _one_skin(obj, face, COATS[a.coat])
+    _reduce(obj, face, a.tris, kind.get("share", FACE_TRIS))
     _iron(obj.data, COATS[a.coat]["iron"], FACES[a.face]["whiskers"] * max(v.co.z for v in obj.data.vertices))
     if a.picture:
         low = [v.co for v in obj.data.vertices]
         top, tall, front = max(c.z for c in low), max(c.z for c in low) - min(c.z for c in low), min(c.y for c in low)
         on_head = lambda co: co.z > top - 0.36 * tall and co.y < front + 0.35 * tall
+        wings = WINGS.get(a.wings)
+
+        def finish(_low, image):
+            if PICTURES[a.levels]:
+                _dye_ready(image, PICTURES[a.levels])
+            if wings:
+                _paint_wings(image, wings)
+
         bake_texture(high, obj, img, a.picture, [(on_head, Vector((0, front, top)), FACES[a.face]["texels"])],
-                     lambda _low, image: PICTURES[a.levels] and _dye_ready(image, PICTURES[a.levels]), reach=(0.03, 0.07))
+                     finish, a.quality, reach=(0.03, 0.07), strip=wings["strip"] if wings else 0.0)
         bpy.data.objects.remove(high)
     me = obj.data
     if me.has_custom_normals:
@@ -357,7 +464,7 @@ def main():
         "id": a.id, "generator": a.generator, "licence": a.licence,
         "raw": {"file": raw.name, "bytes": raw.stat().st_size,
                 "sha256": hashlib.sha256(raw.read_bytes()).hexdigest(), "triangles": raw_tris, "texture": list(img.size)},
-        "prep": {"tool": "fur_prep.py", "coat": a.coat, **COATS[a.coat], **({"face": a.face} if a.face != "dog" else {}), **({"picture": a.picture, "levels": a.levels} if a.picture else {}), "head": a.head, "muzzle": a.muzzle, "forward": a.forward,
+        "prep": {"tool": "fur_prep.py", "coat": a.coat, **COATS[a.coat], **({"face": a.face} if a.face != "dog" else {}), **({"picture": a.picture, "quality": a.quality, "levels": a.levels} if a.picture else {}), **({"wings": a.wings, **WINGS[a.wings]} if a.wings else {}), "head": a.head, "muzzle": a.muzzle, "forward": a.forward,
                  "straightenedDegrees": round(turned, 2),
                  "triangles": len(me.polygons), "blender": bpy.app.version_string},
         "source": {"file": "source.glb", "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()},

@@ -1,0 +1,134 @@
+{
+  "id": "goose-grey",
+  "generator": "Meshy community model 'Grey and White Domestic Goose' by wired.meadow6, https://www.meshy.ai/posts/grey-and-white-domestic-goose-01a21017-3bb4-7091-b897-427534f39b4d",
+  "licence": "CC0, as shown on that page on 26 Dec 2026",
+  "raw": {
+    "file": "Meshy_AI_Gans_20261120_texture.glb",
+    "bytes": 43031800,
+    "sha256": "cef03154dd25fde58d19fced9b827b3609df70695a8c0a4ac34200803c395b1f",
+    "triangles": 702668,
+    "texture": [
+      4096,
+      4096
+    ]
+  },
+  "prep": {
+    "tool": "fur_prep.py",
+    "coat": "feathers",
+    "smooth": 0.001,
+    "tint": 0.0004,
+    "curl": 0.0,
+    "lift": 0.0,
+    "crease": 0.0,
+    "deepen": 0.0,
+    "iron": 8,
+    "face": "goose",
+    "picture": 768,
+    "quality": 65,
+    "levels": "as is",
+    "wings": "goose",
+    "strip": 0.16,
+    "rows": [
+      [
+        0.13,
+        24
+      ],
+      [
+        0.27,
+        20
+      ],
+      [
+        0.44,
+        17
+      ],
+      [
+        1.0,
+        21
+      ]
+    ],
+    "edge": [
+      0.62,
+      0.58,
+      0.54
+    ],
+    "upper": {
+      "rows": [
+        [
+          0.4,
+          0.375,
+          0.35
+        ],
+        [
+          0.29,
+          0.265,
+          0.25
+        ],
+        [
+          0.22,
+          0.2,
+          0.19
+        ],
+        [
+          0.155,
+          0.145,
+          0.14
+        ]
+      ],
+      "rim": [
+        3.0,
+        3.0,
+        2.6,
+        1.5
+      ],
+      "edge": 0.7,
+      "shade": 0.45
+    },
+    "under": {
+      "rows": [
+        [
+          0.6,
+          0.58,
+          0.56
+        ],
+        [
+          0.52,
+          0.5,
+          0.48
+        ],
+        [
+          0.42,
+          0.4,
+          0.39
+        ],
+        [
+          0.29,
+          0.28,
+          0.28
+        ]
+      ],
+      "rim": [
+        3.0,
+        3.0,
+        2.6,
+        1.5
+      ],
+      "edge": 0.4,
+      "shade": 0.3
+    },
+    "head": 1.0,
+    "muzzle": [
+      0.0,
+      0.0
+    ],
+    "forward": "-Y",
+    "straightenedDegrees": -0.22,
+    "triangles": 3854,
+    "blender": "5.3.1"
+  },
+  "source": {
+    "file": "source.glb",
+    "bytes": 253096,
+    "sha256": "f03678ff607a219a40212a5e77285d578b5d7a1d4c25720c456e87245969b372"
+  },
+  "note": ""
+}

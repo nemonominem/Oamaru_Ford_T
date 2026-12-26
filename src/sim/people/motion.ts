@@ -354,6 +354,41 @@ export const CHEERS_OF: Record<MannerId, readonly CheerId[]> = {
   girl: ['wave', 'bothUp', 'point'],
 };
 
+/**
+ * Ways to be angry with a driver (Gilles, 26 Dec 2026: "Why have all the people running toward the car their left half raised?").
+ * Same shape as the cheers, and like them in bursts, each person with their own arm and their own time; between two bursts a runner just runs.
+ */
+export const ANGERS = {
+  shakeFist: { kind: 'sway', arm: 'fist', both: false, rate: 1.7, swing: [15, 3, 12], rise: 0, chest: 5, head: -3 },
+  bothFists: { kind: 'sway', arm: 'fist', both: true, rate: 1.4, swing: [11, 4, 9], rise: 0, chest: 4, head: -5 },
+  accuse: { kind: 'thrust', arm: 'explain', to: 'point', both: false, rate: 1.2, swing: [0, 0, 0], rise: 0, chest: 6, head: 1 },
+  beOff: { kind: 'thrust', arm: 'sweepIn', to: 'sweepOut', both: false, rate: 1.1, swing: [0, 0, 0], rise: 0, chest: 3, head: -1 },
+  shout: { kind: 'sway', arm: 'call', both: false, rate: 0.8, swing: [3, 2, 5], rise: 0, chest: 8, head: -8 },
+  stop: { kind: 'sway', arm: 'halt', both: false, rate: 1.3, swing: [8, 3, 3], rise: 0, chest: 2, head: 0 },
+} satisfies Record<string, CheerRow>;
+export type AngerId = keyof typeof ANGERS;
+export const ANGERS_OF: Record<MannerId, readonly AngerId[]> = {
+  gentleman: ['accuse', 'shakeFist', 'beOff'],
+  worker: ['shakeFist', 'shout', 'bothFists', 'beOff'],
+  farmer: ['shout', 'shakeFist', 'accuse'],
+  officer: ['stop', 'accuse'],
+  lady: ['accuse', 'beOff', 'shout'],
+  child: ['shout', 'accuse', 'bothFists'],
+  girl: ['shout', 'accuse', 'beOff'],
+};
+/** How they stand at the car's side between two bursts. */
+const CROSS_STANCES: readonly StanceId[] = ['akimbo', 'oneHip', 'easy', 'folded'];
+
+/** When the bursts come: one in every `every` seconds (plus up to so many more by the person), it starts within `start` and lasts `lasts` (plus up to so many). */
+interface BurstTiming {
+  every: readonly [number, number];
+  start: number;
+  lasts: readonly [number, number];
+}
+const CHEER_TIMING: BurstTiming = { every: [6, 4], start: 1.6, lasts: [1.5, 1.7] };
+const CLAP_TIMING: BurstTiming = { every: [6, 4], start: 1.6, lasts: [2.4, 2.4] };
+const ANGER_TIMING: BurstTiming = { every: [3, 2.2], start: 1.1, lasts: [1.3, 1] };
+
 export type Holds = 'nothing' | 'cane' | 'bag';
 
 /** `side` is the leg the weight rests on. `sinceS` runs on slowly for breathing and small shifts. */
@@ -537,8 +572,9 @@ export class PersonMotion {
         arms: [0.84 + 0.32 * hash(s + 30), 0.84 + 0.32 * hash(s + 31)], lag: 0.035 + 0.035 * hash(s + 32), drift: this.running ? 0 : wander(this.phase * 1.6, s),
       });
       if (a === 'chase') {
-        setArm(to, 1, 'fist', { forward: 14 * Math.sin(clock * 9) });
         to[POSE.headPitch] -= 0.06;
+        if (this.holds !== 'nothing') this.carry(to, g);
+        this.burst(clock, ANGERS, ANGERS_OF[this.manner], ANGER_TIMING);
         return `${a}|${this.running}`;
       }
       if (!this.running) {
@@ -574,7 +610,7 @@ export class PersonMotion {
     if (a === 'halt') {
       // The constable's raised hand.
       stancePose(b, j, 'even', side, clock, to);
-      setArm(to, 1, 'halt', { forward: 9 * Math.sin(clock * 8) });
+      setArm(to, this.leads(), 'halt', { forward: 9 * Math.sin(clock * 8) });
       return 'halt';
     }
     if (a === 'usher') {
@@ -656,11 +692,11 @@ export class PersonMotion {
       return 'startled';
     }
     if (a === 'threaten') {
-      stancePose(b, j, 'easy', 0, clock, to);
-      to[POSE.chestPitch] += 7 * DEG;
-      setArm(to, 1, 'fist', { forward: 18 * Math.sin(clock * 9), elbow: 14 * Math.cos(clock * 9) });
-      setArm(to, 0, 'hip');
-      return 'threaten';
+      stancePose(b, j, this.manner === 'child' || this.manner === 'girl' ? 'easy' : CROSS_STANCES[Math.floor(hash(this.seed + 14) * CROSS_STANCES.length)], side, clock, to);
+      to[POSE.chestPitch] += 4 * DEG;
+      if (this.holds !== 'nothing') this.carry(to, null);
+      this.burst(clock, ANGERS, ANGERS_OF[this.manner], ANGER_TIMING);
+      return `threaten|${side}`;
     }
     // Stagger: feet wide, knees giving, arms out for balance.
     stancePose(b, j, 'even', side, clock, to);
@@ -683,25 +719,39 @@ export class PersonMotion {
     const { to, seed } = this;
     // Nobody claps with a basket or a stick in one hand.
     if (claps && this.holds !== 'nothing') return this.risen(0, side);
-    const list: readonly CheerId[] = claps ? ['clap'] : CHEERS_OF[this.manner];
-    const span = 6 + 4 * hash(seed + 6);
+    const rise = claps ? this.burst(clock, CHEERS, ['clap'], CLAP_TIMING) : this.burst(clock, CHEERS, CHEERS_OF[this.manner], CHEER_TIMING);
+    const lean = 0.012 * wander(clock * 0.8, seed + 1);
+    to[POSE.bodyX] += lean;
+    to[POSE.chestRoll] -= 1.6 * lean;
+    this.risen(rise, side);
+  }
+
+  /** The arm this person uses: the free one if something is carried, else mostly the right. */
+  private leads(): 0 | 1 {
+    return this.holds === 'cane' ? 0 : this.holds === 'bag' ? 1 : hash(this.seed + 2) < 0.35 ? 0 : 1;
+  }
+
+  /** One burst of a gesture of `table`, laid over the pose; the next is another of `list`. Returns how far it lifts him on his toes, m. */
+  private burst<Id extends string>(clock: number, table: Record<Id, CheerRow>, list: readonly Id[], when: BurstTiming): number {
+    const { to, seed } = this;
+    const span = when.every[0] + when.every[1] * hash(seed + 6);
     const n = Math.floor(clock / span);
     const at = clock - n * span;
-    const start = 1.6 * hash(n + seed * 7);
-    const end = start + (claps ? 2.4 + 2.4 * hash(n + seed * 11) : 1.5 + 1.7 * hash(n + seed * 11));
+    const start = when.start * hash(n + seed * 7);
+    const end = start + when.lasts[0] + when.lasts[1] * hash(n + seed * 11);
     const on = smooth(start, start + 0.38, at) * (1 - smooth(end - 0.55, end, at));
-    const row: CheerRow = CHEERS[list[(n + Math.floor(hash(seed + 8) * list.length)) % list.length]];
+    const row = table[list[(n + Math.floor(hash(seed + 8) * list.length)) % list.length]];
     const pace = row.rate * (0.85 + 0.35 * hash(seed + 9));
     // The beat hurries and drags a little, and no two beats are as big as each other.
     const beats = pace * (at - start) + 0.13 * Math.sin(2.1 * at + seed);
     const beat = Math.floor(beats);
     const f = beats - beat;
     const size = lerp(0.62 + 0.38 * hash(beat + seed * 19), 0.62 + 0.38 * hash(beat + 1 + seed * 19), smooth(0, 1, f));
-    const free = this.holds === 'cane' ? 0 : this.holds === 'bag' ? 1 : hash(seed + 2) < 0.35 ? 0 : 1;
+    const free = this.leads();
     const up = row.kind === 'thrust' ? smooth(0, 0.22, f) * (1 - smooth(0.58, 0.98, f)) * (0.55 + 0.45 * size) : 0.5 + 0.5 * Math.sin(TAU * beats);
     for (const s of [0, 1] as const) {
       const leads = s === free;
-      if (!leads && !row.both) continue;
+      if (!leads && (!row.both || this.holds !== 'nothing')) continue;
       const o = POSE.arm[s];
       const rest = to.slice(o, o + 5);
       if (row.kind === 'thrust') {
@@ -719,12 +769,9 @@ export class PersonMotion {
       }
       for (let q = 0; q < 5; q++) to[o + q] = lerp(rest[q], to[o + q], on);
     }
-    const lean = 0.012 * wander(clock * 0.8, seed + 1);
-    to[POSE.bodyX] += lean;
-    to[POSE.chestRoll] -= 1.6 * lean;
     to[POSE.chestPitch] += row.chest * DEG * on * (0.6 + 0.4 * up);
     to[POSE.headPitch] += row.head * DEG * on * (0.6 + 0.4 * up);
-    this.risen(row.rise * on * up * size, side);
+    return row.rise * on * up * size;
   }
 
   /** A hand to the hat, a look at the watch: about one spell of standing in two. */

@@ -51,6 +51,7 @@ await page.goto(`${BASE_URL}/?qa=1&render=full`, { waitUntil: 'load' });
 await page.waitForFunction(() => window.__oamaruQa && window.__oamaruQa.loadScenario, null, { timeout: 180_000 });
 await page.evaluate(() => window.__oamaruQa.loadScenario('criterion-wall'));
 await page.waitForTimeout(3000);
+await page.waitForFunction(() => window.__oamaruQa.stillLoading() === 0, null, { timeout: 90_000 }); // or an animal is not there yet
 const blank = await page.evaluate(() => JSON.parse(JSON.stringify(window.__oamaruQa.captureState())));
 
 /** `race`: 'countdown' holds the field at the start, so the cyclists stand with a foot on the road; 'racing' lets it run. */
@@ -170,6 +171,12 @@ for (const [name, who] of pick(RACERS, process.env.RIDERSHOTS_ONLY)) {
   await shoot(`${name}-front`, who, 'small-front');
   await stage(who, 60, 'countdown');
   await shoot(`${name}-grid`, who, 'small-front');
+  if (name === 'goose') {
+    for (const k of [1, 2, 3, 4]) {
+      await page.evaluate(() => window.__oamaruQa.stepSim(8, 1 / 60));
+      await shoot(`goose-grid-${k}`, who, 'small-front');
+    }
+  }
 }
 await browser.close();
 console.log(errors.length ? `errors: ${errors.join(' | ')}` : 'no errors');
