@@ -68,18 +68,26 @@ const feints = (n: number) => part(n, 0.5698402910) < FEINT.share;
 
 /**
  * What each of them does with a throw. `aheadM`: how far out it waits, on the side where it expects the ball; `overM`: how far from who
- * throws. `asks`: how often it must be told before it lets go, from and to. `leavesItFor`: whom it leaves the ball to.
+ * throws. `asks`: how often it must be told before it lets go, from and to. `chews`: until then it lies down with the ball and chews it, and
+ * at every call but the last it gets up, goes off with it and lies down again (CHEWS). `leavesItFor`: whom it leaves the ball to.
  */
-const HABITS: Readonly<Record<string, { aheadM: number; overM: number; sits: boolean; asks: readonly [number, number]; leavesItFor?: string }>> = {
-  teddy: { aheadM: 0, overM: 1.7, sits: true, asks: [2, 4] },
+const HABITS: Readonly<Record<string, { aheadM: number; overM: number; sits: boolean; asks: readonly [number, number]; chews?: boolean; leavesItFor?: string }>> = {
+  teddy: { aheadM: 0, overM: 1.7, sits: true, asks: [2, 4], chews: true },
   /** Cheats: sits down out there, not here. */
   bibi: { aheadM: 4.5, overM: 2.4, sits: true, asks: [1, 1], leavesItFor: 'lili' },
   lili: { aheadM: -1.3, overM: 1.5, sits: false, asks: [0, 0] },
 };
-const PLAIN = { aheadM: 1, overM: 3, sits: false, asks: [0, 0] as const, leavesItFor: undefined };
+const PLAIN = { aheadM: 1, overM: 3, sits: false, asks: [0, 0] as const, chews: false, leavesItFor: undefined };
 const habit = (id: string) => HABITS[id] ?? PLAIN;
+export const chewsTheBall = (id: string): boolean => !!habit(id).chews;
 /** From one call to the next, from the last to the ball on the grass, and how often a dog that is fooled swipes what is left for another. */
 const DROP = { everySec: 2.6, letsGoSec: 0.7, swiped: 0.3 };
+
+/**
+ * The first call to a dog that chews, from one to the next, and how long after a call it is talked to; how long it takes to get up, and how
+ * far off it goes each time: along the road, now to one side, now to the other, and from the edge of the grass.
+ */
+const CHEWS = { firstSec: 2.6, everySec: 6.4, talkedToSec: 4.4, getsUpSec: 0.35, alongM: [1.5, 2.3], overM: [0.1, 1.2], ofItsRun: 0.3 } as const;
 
 export interface Thrower {
   x: number;
@@ -107,8 +115,8 @@ export interface Order {
   x: number;
   z: number;
   speedMps: number;
-  /** Sits down when it is there. */
-  sits?: boolean;
+  /** What it does when it is there: sits down, or lies down and chews what it has in its mouth. */
+  rest?: 'sit' | 'chew';
 }
 
 export type BallPhase = 'held' | 'feint' | 'flying' | 'lying' | 'carried' | 'kept' | 'left';
@@ -170,6 +178,8 @@ export function createBallGame(groundY: (x: number, z: number) => number): BallG
   let seatedSec = 0;
   let asked = 0;
   let leftNow = false;
+  /** Where the dog that keeps the ball stands, or lies down with it. */
+  let lair = { x: 0, z: 0 };
   let leaver = '';
   let past: { id: string; x: number; z: number; untilSec: number } | null = null;
   let target = { x: 0, z: 0 };
@@ -180,13 +190,13 @@ export function createBallGame(groundY: (x: number, z: number) => number): BallG
     phaseSec = 0;
     seatedSec = 0;
   };
-  const send = (id: string, x: number, z: number, speedMps: number, sits = false) => {
+  const send = (id: string, x: number, z: number, speedMps: number, rest?: Order['rest']) => {
     let o = pool.get(id);
     if (!o) pool.set(id, (o = { x, z, speedMps }));
     o.x = x;
     o.z = z;
     o.speedMps = speedMps;
-    o.sits = sits;
+    o.rest = rest;
     orders.set(id, o);
   };
 
@@ -288,7 +298,7 @@ export function createBallGame(groundY: (x: number, z: number) => number): BallG
       const fetchers = players.filter((p) => TEMPERS[p.temper].fetches);
       const carrier = fetchers.find((p) => p.id === ball.carrier);
       if ((ball.phase === 'carried' || ball.phase === 'kept') && !carrier) enter('held'); // it got into the car with the ball
-      if (ball.phase !== 'held' && ball.phase !== 'feint' && sinceThrow > GIVE_UP_SEC) enter('held');
+      if (ball.phase !== 'held' && ball.phase !== 'feint' && ball.phase !== 'kept' && sinceThrow > GIVE_UP_SEC) enter('held');
 
       if (ball.phase === 'held') {
         const resting = throws > 0 && throws % THROWS_IN_A_ROW === 0 && sinceThrow < GIVE_UP_SEC + REST_SEC;
@@ -304,7 +314,7 @@ export function createBallGame(groundY: (x: number, z: number) => number): BallG
             const { aheadM, overM, sits } = habit(p.id);
             const x = clamp(thrower.dropX + way * aheadM, GREEN.minX, GREEN.maxX);
             const z = Math.max(GREEN.minZ, thrower.dropZ + overM);
-            send(p.id, x, z, p.runMps * GATHER, sits);
+            send(p.id, x, z, p.runMps * GATHER, sits ? 'sit' : undefined);
             if (sits && Math.hypot(p.x - x, p.z - z) > 0.4) ready = false;
           }
           if (phaseSec - dt < CALLS_AFTER_SEC && phaseSec >= CALLS_AFTER_SEC) call = 'sit';
@@ -342,23 +352,37 @@ export function createBallGame(groundY: (x: number, z: number) => number): BallG
         fetchers.filter((p) => p !== carrier).forEach((p, i) => send(p.id, carrier.x + (i % 2 ? -1.3 : 1.3), carrier.z + 0.9, p.runMps * 0.8));
         if (Math.hypot(carrier.x - thrower.dropX, carrier.z - thrower.dropZ) < 0.6) {
           asked = 0;
+          lair = { x: carrier.x, z: carrier.z };
           enter('kept', carrier.id);
         }
       } else if (ball.phase === 'kept' && carrier) {
         ball.x = carrier.x;
         ball.z = carrier.z;
-        send(carrier.id, carrier.x, carrier.z, 0);
-        const { asks, leavesItFor } = habit(carrier.id);
+        const { asks, chews, leavesItFor } = habit(carrier.id);
         const heir = leftNow ? undefined : fetchers.find((p) => p.id === leavesItFor);
         const often = Math.round(asks[0] + (asks[1] - asks[0]) * part(throws, 0.6180339887));
         // The rest stand about and look on; whoever it is for comes close.
-        fetchers.filter((p) => p !== carrier).forEach((p, i) => send(p.id, thrower.dropX + (i ? 1.5 : -1.3), thrower.dropZ + 1.2, p.runMps * GATHER));
-        if (asked < often && phaseSec > 0.5 + asked * DROP.everySec) {
+        fetchers.filter((p) => p !== carrier).forEach((p, i) => send(p.id, lair.x + (i ? 1.5 : -1.3), lair.z + 1.2, p.runMps * GATHER));
+        const [firstSec, everySec] = chews ? [CHEWS.firstSec, CHEWS.everySec] : [0.5, DROP.everySec];
+        const sinceCall = phaseSec - (firstSec + (asked - 1) * everySec);
+        const up = asked > 0 && sinceCall < CHEWS.getsUpSec;
+        if (chews && !up) send(carrier.id, lair.x, lair.z, carrier.runMps * CHEWS.ofItsRun, 'chew');
+        else send(carrier.id, carrier.x, carrier.z, 0);
+        if (chews && asked > 0 && asked < often && sinceCall >= CHEWS.talkedToSec && sinceCall - dt < CHEWS.talkedToSec) call = 'teddyKeepsIt';
+        if (asked < often && phaseSec > firstSec + asked * everySec) {
           asked += 1;
+          if (chews && asked < often) {
+            const [side, n] = [asked % 2 ? 1 : -1, throws * 4 + asked];
+            const between = ([a, b]: readonly [number, number], share: number) => a + (b - a) * share;
+            lair = {
+              x: clamp(thrower.dropX + side * between(CHEWS.alongM, part(n, 0.7548776662)), GREEN.minX, GREEN.maxX),
+              z: Math.max(GREEN.minZ, thrower.dropZ) + between(CHEWS.overM, part(n, 0.5698402910)),
+            };
+          }
           call = heir ? 'bibiDropIt' : 'teddyDropIt';
           if (!TEMPERS[carrier.temper].fooled) call = null;
         }
-        if (asked >= often && phaseSec > (often ? 0.5 + (often - 1) * DROP.everySec + DROP.letsGoSec : 0.3)) {
+        if (asked >= often && phaseSec > (often ? firstSec + (often - 1) * everySec + DROP.letsGoSec : 0.3)) {
           if (!TEMPERS[carrier.temper].fooled) call = 'liliHasIt';
           ball.y = groundY(ball.x, ball.z) + BALL_RADIUS_M;
           if (heir) {

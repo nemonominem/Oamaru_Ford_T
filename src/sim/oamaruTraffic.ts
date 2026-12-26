@@ -83,7 +83,7 @@ import { createAnimalFigures, type AnimalFigure, type AnimalReport } from './ani
 import { showWith } from './assetModels';
 import { createHorseStable, HORSE_MODEL, type HarnessedHorse, type HorseReport } from './harnessedHorse';
 import { createSharedSkeleton } from './sharedSkeleton';
-import { BALL_RADIUS_M, createBallGame, createDogWalk, keepApart, type TwoOnFoot, TEMPERS, throwerByCar, throwerOnFoot, type BallGame, type Player } from './dogPlay';
+import { BALL_RADIUS_M, createBallGame, createDogWalk, keepApart, type TwoOnFoot, TEMPERS, throwerByCar, throwerOnFoot, type BallGame, type Order, type Player } from './dogPlay';
 import { DOG_MOVES_ABOVE_MPS, DOG_SPOTS, RACE_DOG, ridingLook, strollPace, strollStop, type DogSpot } from './streetDogs';
 import type { DogCall } from './dogCalls';
 import { CAT_SPOTS, RACE_CAT } from './streetCats';
@@ -313,7 +313,7 @@ const GETS_BALL_OUT_SEC = 1.5;
 /** Above this a dog that ambles turns like one that runs, m/s. */
 const RUNNING_MPS = 1.2;
 
-/** A dog told to sit does so this near its place, m. */
+/** A dog told to sit, or lying down with the ball, does so this near its place, m. */
 const SITS_WITHIN_M = 0.38;
 
 interface ReactiveDog {
@@ -4325,7 +4325,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         let targetX = dg.homeX;
         let targetZ = dg.homeZ;
         let desiredSpeed = 0;
-        let sits = false;
+        let rests: Order['rest'];
         const order = dg.barkLevel > 0.15 ? undefined : game.orders.get(dg.spot.id);
 
         if (dg.isChasing) {
@@ -4343,9 +4343,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           targetX = order.x;
           targetZ = order.z;
           const off = Math.hypot(targetX - dg.x, targetZ - dg.z);
-          sits = !!order.sits && off <= SITS_WITHIN_M;
+          if (off <= SITS_WITHIN_M) rests = order.rest;
           // Slows down over the last metre or two, or it would run past.
-          if (off > 0.25 && !sits) desiredSpeed = Math.min(order.speedMps, 0.4 + 3 * off) * strollPace(shortestAngleDiff(dg.yaw, Math.atan2(targetX - dg.x, targetZ - dg.z)));
+          if (off > 0.25 && !rests) desiredSpeed = Math.min(order.speedMps, 0.4 + 3 * off) * strollPace(shortestAngleDiff(dg.yaw, Math.atan2(targetX - dg.x, targetZ - dg.z)));
         } else if (dg.spot.stroll) {
           const stop = strollStop(dg.spot, dg.strollStep);
           targetX = stop.x;
@@ -4435,8 +4435,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         }
         dg.figure.move(dt, Math.hypot(dg.x - wasX, dg.z - wasZ));
         // A watchdog sits at its place while nothing stirs, and gets up to bark.
-        dg.figure.sitDown(sits || (dg.spot.look.rest === 'sitUp' && dg.barkLevel < 0.15));
-        if (dg.spot.temper && !sits)
+        dg.figure.settle(rests === 'chew' ? 'chew' : rests === 'sit' || (dg.spot.look.rest === 'sitUp' && dg.barkLevel < 0.15) ? 'sitUp' : 'idle');
+        if (dg.spot.temper && !rests)
           for (const { dog } of players) {
             const push = dog === dg || dog.riding ? null : keepApart({ x: dg.x, z: dg.z, yaw: dg.yaw, radius: dg.spot.radius }, { x: dog.x, z: dog.z, yaw: dog.yaw, radius: dog.spot.radius });
             if (!push) continue;
