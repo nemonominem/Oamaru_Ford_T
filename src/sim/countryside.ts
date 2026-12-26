@@ -11,6 +11,7 @@ import {
 import { COUNTRY_HOUSES, PAINT, PaintKey, houseClusters, houseFootprint, houseTriangles } from './countryHouses';
 import { COUNTRY_ROADS, CountryRoad, RoadKind, gateHalfWidth, pointOnRoad } from './countryRoads';
 import { DRAW_RULES } from './render/drawBudget';
+import { fieldGrass } from './render/grass';
 import { WORLD_EDGE, getTerrainHeightAndSurface } from './terrain';
 
 // C-157 (Gilles, 24 Dec 2026: "The city is rather small and boxed in right now"): what lies beyond the boundary
@@ -543,17 +544,6 @@ export function countryGateBars(): GateBar[] {
 // Meshes
 // ---------------------------------------------------------------------------------------------------------
 
-/** The detailed ground's own grass (vertex colour, multiplied by the grass texture): oamaruWorld.ts reads it from here. */
-export const GRASS_VERTEX_COLOUR = 0x697449;
-/**
- * The paddocks, as so many times that grass in red, green and blue. The far ground is drawn with the town ground's own material
- * (texture, snow and all) and starts in its colour at the seam, so the eye finds no line where one ends and the other begins.
- */
-const FIELD_TINTS: Record<Exclude<FieldKind, 'road'>, P3> = {
-  pasture: [1.1, 1.08, 1],
-  stubble: [2.1, 1.6, 1.25], // cut crop and dry summer grass (H-066: harvest in February and March)
-  rough: [1.45, 1.22, 1.05], // tussock and rough grazing
-};
 /** A paddock has its own colour this far from the detailed ground, and the town's grass at its edge. */
 const FIELD_BLEND_M = 60;
 /** Gravel is a shade darker than the town's macadam. */
@@ -597,7 +587,6 @@ function buildFarGround(track: Track, snow: SnowPaint, groundMaterial?: THREE.Ma
   group.name = 'far-country-ground';
   const { cells } = farGround();
   const eps = 30;
-  const grass = new THREE.Color(GRASS_VERTEX_COLOUR);
   for (const part of ['paddocks', 'road'] as const) {
     const positions: number[] = [];
     const normals: number[] = [];
@@ -605,12 +594,11 @@ function buildFarGround(track: Track, snow: SnowPaint, groundMaterial?: THREE.Ma
     const uvs: number[] = [];
     for (const cell of cells) {
       if ((cell.kind === 'road') !== (part === 'road')) continue;
-      const tint = cell.kind === 'road' ? null : FIELD_TINTS[cell.kind];
+      const field = cell.kind === 'road' ? null : cell.kind;
       for (const p of cell.tris) {
         positions.push(p[0], p[1], p[2]);
-        if (tint) {
-          const own = smooth(distanceFromDetailedGround(p[0], p[2]) / FIELD_BLEND_M);
-          colours.push(grass.r * (1 + (tint[0] - 1) * own), grass.g * (1 + (tint[1] - 1) * own), grass.b * (1 + (tint[2] - 1) * own));
+        if (field) {
+          colours.push(...fieldGrass(field, p[0], p[2], smooth(distanceFromDetailedGround(p[0], p[2]) / FIELD_BLEND_M)));
           // The detailed ground's own mapping, carried on past its edge.
           uvs.push((p[0] - G.minX) / (G.maxX - G.minX), 1 - (p[2] - G.minZ) / (G.maxZ - G.minZ));
         }
