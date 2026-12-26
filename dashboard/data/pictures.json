@@ -194,8 +194,8 @@
  "REF-044": [
   {
    "source": "measure-everything/ford-over-falconer.jpg",
-   "small": "ref-044-c54c74dc-s.jpg",
-   "full": "ref-044-c54c74dc.jpg",
+   "small": "ref-044-a74a5777-s.jpg",
+   "full": "ref-044-a74a5777.jpg",
    "w": 2000,
    "h": 527
   }
@@ -207,6 +207,15 @@
    "full": "ref-045-60ab27d9.jpg",
    "w": 1860,
    "h": 1250
+  }
+ ],
+ "REF-047": [
+  {
+   "source": "measure-everything/lamps-sheet.jpg",
+   "small": "ref-047-11f6a889-s.jpg",
+   "full": "ref-047-11f6a889.jpg",
+   "w": 1251,
+   "h": 2000
   }
  ],
  "REF-029": [

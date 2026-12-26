@@ -48,7 +48,7 @@ th{color:var(--mute);font-weight:500}
 .scroll,pre{overflow-x:auto}pre{background:var(--panel);padding:12px;border-radius:6px}code{overflow-wrap:anywhere;font-size:.92em}
 .nw{white-space:nowrap}
 .tools{display:grid;grid-template-columns:2fr repeat(4,1fr);gap:8px;margin-bottom:8px}
-.tools.two{grid-template-columns:2fr 1fr}
+.tools.two{grid-template-columns:2fr 1fr}.tools.four{grid-template-columns:2fr repeat(3,1fr)}
 input[type=search],select{width:100%;min-height:44px;font:16px "Red Hat Text",system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--mute);border-radius:6px;padding:0 10px}
 .row{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;margin-bottom:8px}
 .row label{display:flex;align-items:center;gap:8px;min-height:44px}.row input{width:20px;height:20px;accent-color:var(--fill)}
@@ -73,6 +73,12 @@ details.fold[open]{padding-bottom:16px}
 figcaption{font-size:14px;line-height:1.45;margin-top:7px;overflow-wrap:anywhere}figcaption p{margin:0 0 4px}
 .strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px}
 .strip .pic img{height:165px;object-fit:cover}
+.steps{display:flex;gap:14px;overflow-x:auto;padding:2px 2px 12px;margin:10px 0 30px}
+.steps figure{flex:none;margin:0;width:var(--w)}.steps .pic,.steps .kept{height:200px}.steps .pic img{height:100%;object-fit:cover;object-position:top}
+.wall .shot .pic img{object-position:top}
+.kept{display:grid;place-items:center;text-align:center;background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:12px;font-size:14px;color:var(--mute)}.wall .kept{aspect-ratio:4/3}
+.pic{position:relative}.clip{position:absolute;inset:auto auto 8px 8px;background:#0a0f1ecc;color:#fff;border-radius:4px;padding:2px 8px;font-size:13px}
+.v-change,.v-no,.v-open{color:var(--acc)}
 .gone{display:block;padding:24px 12px;font-size:14px;color:var(--mute)}
 dialog{border:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#0a0f1e;color:#fff}
 dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
@@ -80,12 +86,12 @@ dialog::backdrop{background:#0a0f1e}
 dialog .bar{display:flex;gap:8px;justify-content:flex-end;padding:8px 12px}
 dialog button{font:500 16px "Red Hat Text",system-ui,sans-serif;color:#fff;background:#ffffff1f;border:0;border-radius:6px;min-height:44px;padding:0 16px;cursor:pointer}
 dialog .big{overflow:auto;display:grid;place-items:center}
-dialog img{max-width:100%;max-height:100%;object-fit:contain}
+dialog :is(img,video){max-width:100%;max-height:100%;object-fit:contain}
 dialog .big.near{display:block}dialog .big.near img{max-width:none;max-height:none}
 dialog .cap{padding:10px 18px 16px;font-size:14px;max-height:26dvh;overflow:auto}
 dialog .cap p{max-width:110ch;margin:0 0 4px}
 .md h3{margin:22px 0 8px}.md h4{margin:16px 0 6px}.md table{margin:8px 0 14px;font-size:14px}.md td,.md th{min-width:90px}.md p,.md li{max-width:95ch}
-@media(max-width:900px){.tools{grid-template-columns:1fr 1fr}.tools>:first-child{grid-column:1/-1}}
+@media(max-width:900px){.tools{grid-template-columns:1fr 1fr}.tools>:first-child{grid-column:1/-1}.tools.four{grid-template-columns:1fr 1fr}.tools.four>:last-child{grid-column:1/-1}}
 @media(max-width:600px){.f>summary{grid-template-columns:92px 1fr;gap:12px}.f>summary img{width:92px;height:74px}h2{font-size:25px}
 table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;color:var(--mute)}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -106,6 +112,10 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <div id="sub-research-pictures"></div><div id="sub-research-names"></div><div id="sub-research-ideas"></div><div id="sub-research-sizes"></div><div id="sub-research-notes"></div>
 </section>
 
+<section id="tab-progress" role="tabpanel"><h2>Progress</h2><p class="mute" id="psum">Loading the pictures…</p>
+<div id="pbody" hidden><div class="tools four"><input type="search" id="pq" placeholder="Search the pictures" aria-label="Search the pictures"><select id="psubject" aria-label="Subject"></select><select id="pverdict" aria-label="Verdict"></select><select id="porder" aria-label="Order"><option value="">Each thing, step by step</option><option value="day">Day by day, newest first</option></select></div>
+<div class="row"><span id="pcount" class="mute" aria-live="polite"></span><button class="txt" id="pclear" type="button">Clear filters</button></div><div id="plist"></div></div></section>
+
 <section id="tab-plan" role="tabpanel"><h2>Tonight's plan for Gemini</h2><div class="md" id="plan"></div></section>
 <section id="tab-issues" role="tabpanel"><h2>Issues</h2><p class="mute" id="isum"></p><div class="tools two"><input type="search" id="iq" placeholder="Search the issues, or a number such as C-116" aria-label="Search the issues"><select id="istate" aria-label="State"></select></div><p class="mute" id="icount" aria-live="polite"></p><div class="scroll"><table class="stack"><thead><tr><th>ID</th><th>Level</th><th>What</th><th>State</th></tr></thead><tbody id="irows"></tbody></table></div><p style="margin-top:14px"><button class="txt" id="imore" type="button">Show more</button></p></section>
 <section id="tab-runs" role="tabpanel"><h2>Runs</h2><p class="mute">The last twelve run logs, newest first, and the state each run left for the next.</p><div id="runs"></div><div class="block"><h3>Latest state</h3><div id="state"></div></div></section>
@@ -113,7 +123,7 @@ table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 <section id="tab-reviews" role="tabpanel"><h2>Peer reviews</h2><div id="reviews"></div></section>
 <section id="tab-pipeline" role="tabpanel"><h2>Who does what, when</h2><div class="md" id="pipeline"></div></section>
 </main>
-<dialog id="box" aria-label="Picture"><div class="bar"><button id="bprev" type="button">Previous</button><button id="bnext" type="button">Next</button><button id="bzoom" type="button">Full size</button><button id="bclose" type="button">Close</button></div><div class="big" id="bbig"><img id="bimg" alt=""></div><div class="cap" id="bcap"></div></dialog>
+<dialog id="box" aria-label="Picture"><div class="bar"><button id="bprev" type="button">Previous</button><button id="bnext" type="button">Next</button><button id="bzoom" type="button">Full size</button><button id="bclose" type="button">Close</button></div><div class="big" id="bbig"><img id="bimg" alt=""><video id="bvid" controls playsinline hidden></video></div><div class="cap" id="bcap"></div></dialog>
 
 <script>
 {
@@ -201,6 +211,30 @@ ${table(["Size","Real","In the game","Off by"],[...o.sizes].sort((a,b)=>a.right-
 ${o.note?`<p style="margin-top:12px">${rich(o.note)}</p>`:""}<p class="mute">${rich(o.source||"")}${o.accepted?" · Accepted: "+rich(o.accepted):""}</p></details>`;
   $("sub-research-sizes").innerHTML=`<p class="mute">Sizes read off a photograph, plan or catalogue, against the same sizes in the game, taken at ${esc(H.measured.commit)}. Places along a car count as a share of its wheelbase.</p>`+Object.keys(WORD).map(w=>[w,O.filter(o=>o.state===w).sort((a,b)=>worst(b)-worst(a))]).filter(x=>x[1].length).map(([w,os])=>`<div class="block"><h3>${WORD[w]} (${os.length})</h3>${w==="no reference"?`<ul>${os.map(o=>`<li>${esc(o.name)}${o.note?` <span class="mute">${rich(o.note)}</span>`:""}</li>`).join("")}</ul>`:os.map(one).join("")}</div>`).join("")}
 
+/* Progress: every picture shown for judgement. The page holds no list of its own: progress/index.json is published beside it
+   by whoever adds a picture (project files, progress/README.md), so a new one needs no new build of this page. */
+let P=null;const pfields=["pq","psubject","pverdict","porder"];
+const day=(d,o={day:"numeric",month:"short"})=>new Intl.DateTimeFormat("en-NZ",{timeZone:"UTC",...o}).format(new Date(d.slice(0,10)+"T00:00Z"));
+const isClip=x=>/\.(mp4|webm|mov)$/.test(x.web);
+const said=x=>`<b class="v-${x.verdict}">${esc(P.verdicts[x.verdict])}</b>${x.words?`: “${esc(x.words)}”`:""}`;
+const prs=x=>(x.pr||[]).map(k=>`<a class="nw" href="https://github.com/nemonominem/oamaru_ford_t/pull/${k}">PR ${k}</a>`).join(", ");
+const step1=x=>`<figure class="shot" style="--w:${x.private?230:Math.round(Math.min(380,Math.max(210,200*x.w/x.h)))}px">${x.private?`<div class="kept">Kept in the folder only: it shows a real person or a home</div>`:`<button class="pic" type="button" data-shot="${esc(x.id)}"><img loading="lazy" src="progress/web/${esc(x.small)}" width="${x.w}" height="${x.h}" alt="${esc(x.title)}">${isClip(x)?`<span class="clip">Clip</span>`:""}</button>`}<figcaption><p><b>${day(x.made)}</b> ${esc(x.title)}</p><p class="mute">${said(x)}</p></figcaption></figure>`;
+const plist=()=>{const [q,sub,ver,ord]=pfields.map(i=>$(i).value),w=q.toLowerCase().split(/\s+/).filter(Boolean);
+  const hit=P.sheets.filter(x=>(!sub||x.subject===sub)&&(!ver||x.verdict===ver)&&w.every(k=>x.hay.includes(k)));
+  $("pcount").textContent=hit.length===P.sheets.length?n(hit.length,"picture"):`${hit.length} of ${n(P.sheets.length,"picture")}`;$("pclear").hidden=!(q||sub||ver);
+  const group=(xs,k)=>{const m=new Map;for(const x of xs)m.has(x[k])?m.get(x[k]).push(x):m.set(x[k],[x]);return[...m]};
+  $("plist").innerHTML=ord?group([...hit].reverse(),"day").map(([d,xs])=>`<div class="block"><h3>${day(d,{weekday:"long",day:"numeric",month:"long"})}</h3><div class="wall">${xs.map(step1).join("")}</div></div>`).join("")
+    :Object.entries(P.subjects).map(([k,t])=>[t,group(hit.filter(x=>x.subject===k),"series")]).filter(x=>x[1].length).map(([t,g])=>`<div class="block"><h3>${esc(t)}</h3>${g.sort((a,b)=>b[1].at(-1).made.localeCompare(a[1].at(-1).made)).map(([s,xs])=>`<h4>${esc(s)} <span class="mute">${n(xs.length,"step")}${xs.length>1&&xs[0].day!==xs.at(-1).day?`, ${day(xs[0].made)} to ${day(xs.at(-1).made)}`:""}</span></h4><div class="steps" tabindex="0" role="group" aria-label="${esc(s)}">${xs.map(step1).join("")}</div>`).join("")}</div>`).join("");
+  if(!hit.length)$("plist").innerHTML="<p>No picture matches. Clear a filter or use fewer words.</p>"};
+const pclear=()=>{for(const i of pfields.slice(0,3))$(i).value="";plist()};
+fetch("progress/index.json").then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>{P=d;for(const x of P.sheets){x.day=x.made.slice(0,10);x.hay=[x.id,x.series,x.title,x.shows,x.words,P.subjects[x.subject],(x.pr||[]).map(k=>"pr "+k).join(" ")].join(" ").toLowerCase()}
+  const k=f=>{const m={};for(const x of P.sheets)m[x[f]]=(m[x[f]]||0)+1;return m},ks=k("subject"),kv=k("verdict");
+  opts("psubject","All subjects",Object.entries(P.subjects).filter(([i])=>ks[i]).map(([i,t])=>[i,`${t} (${ks[i]})`]));opts("pverdict","All verdicts",Object.entries(P.verdicts).filter(([i])=>kv[i]).map(([i,t])=>[i,`${t} (${kv[i]})`]));
+  $("psum").textContent=`The pictures and clips made to judge the game, from ${day(P.sheets[0].made)} to ${day(P.sheets.at(-1).made)}, with what you said. Last added ${nz(P.updated)}.`;$("pbody").hidden=false;psub();plist()})
+  .catch(e=>{console.error(e);$("psum").textContent="The list of pictures did not load. Reload the page; if it stays away, progress/index.json is missing beside this page."});
+const psub=()=>{const h=location.hash.slice(1).toLowerCase();if(P&&h.startsWith("progress-")&&P.subjects[h.slice(9)]){$("psubject").value=h.slice(9);plist()}};
+pfields.forEach(i=>$(i).addEventListener("input",()=>plist()));$("pclear").addEventListener("click",pclear);
+
 /* Plan, runs, decisions, reviews, pipeline */
 $("plan").innerHTML=D.plan?`<p class="mute">Last changed ${esc(nz(D.plan.mtime))}. The 09:16 pass drafts it and the 15:16 pass finalises it.</p>`+md(D.plan.text):`<p>No plan yet. The evening run falls back to the row for today in SCHEDULE.md.</p>`;
 const lazy=(el,items)=>{el.innerHTML=items.map((x,i)=>`<details class="fold" data-n="${i}"><summary>${esc(x.title)}</summary></details>`).join("");el.addEventListener("toggle",e=>{const d=e.target,x=items[d.dataset?.n];if(x&&d.open&&d.children.length<2)d.insertAdjacentHTML("beforeend",`<div class="md">${md(x.text)}</div>`)},true)};
@@ -224,35 +258,37 @@ const issues=()=>{const w=$("iq").value.toLowerCase().split(/\s+/).filter(Boolea
 $("iq").addEventListener("input",()=>{shown=60;issues()});$("istate").addEventListener("input",()=>{shown=60;issues()});$("imore").addEventListener("click",()=>{shown+=100;issues()});
 issues();
 
-/* Tabs: every tab, research part, finding and issue has its own link (#research, #research-pictures, #h-073, #c-116). */
-const T=[["for-you","For you",open.length],["research","Research"],["plan","Plan"],["issues","Issues"],["runs","Runs"],["decisions","Decisions"],["reviews","Reviews"],["pipeline","Pipeline"]];
+/* Tabs: every tab, research part, subject of progress, finding and issue has its own link (#research, #research-pictures, #progress-harbour, #h-073, #c-116). */
+const T=[["for-you","For you",open.length],["research","Research"],["progress","Progress"],["plan","Plan"],["issues","Issues"],["runs","Runs"],["decisions","Decisions"],["reviews","Reviews"],["pipeline","Pipeline"]];
 const S=[["research","Findings"],["research-pictures",`Pictures (${shots.length})`],["research-names","Building names"],["research-ideas",`Ideas kept (${later.length})`],...(H.measured?[["research-sizes","Sizes measured"]]:[]),["research-notes","Notes"]];
 const bar=(el,x)=>el.innerHTML=x.map(([id,t,b])=>`<a role="tab" id="t-${el.id}-${id}" href="#${id}">${t}${b?`<b>${b}</b>`:""}</a>`).join("");
 bar($("tabs"),T);bar($("sub"),S);
 const pick=(el,x,id,pre)=>{for(const[i]of x){const on=i===id,a=$(`t-${el.id}-${i}`);a.setAttribute("aria-selected",on);$(pre+i).hidden=!on;if(on)el.scrollLeft=a.offsetLeft-el.offsetLeft-60}};
 for(const i of["pictures","names","ideas","sizes","notes"])$("sub-research-"+i).hidden=true;
-const go=first=>{const h=location.hash.slice(1).toLowerCase(),up=h.toUpperCase();let tab=h.split("-")[0]==="research"?"research":h,sub=S.some(s=>s[0]===h)?h:"research",at;
+const go=first=>{const h=location.hash.slice(1).toLowerCase(),up=h.toUpperCase();let tab=/^(research|progress)-/.test(h)?h.split("-")[0]:h,sub=S.some(s=>s[0]===h)?h:"research",at;
   if(F.has(up)){tab="research";at=h}else if(I.has(up)){tab="issues";at=h}
   if(!T.some(t=>t[0]===tab))tab=T[0][0];
   pick($("tabs"),T,tab,"tab-");pick($("sub"),S,sub,"sub-");
   if(at&&tab==="research"){if(!$(at))clear();const d=$(at);d.open=true;if(d.children.length<2)d.insertAdjacentHTML("beforeend",inside(F.get(up)));d.scrollIntoView()}
   else if(at){$("istate").value="";$("iq").value=up;issues();scrollTo(0,0)}
   else if(!first&&scrollY>document.querySelector("header").offsetHeight)scrollTo(0,document.querySelector("header").offsetHeight)};
-addEventListener("hashchange",()=>go());
+addEventListener("hashchange",()=>{go();psub()});
 document.addEventListener("keydown",e=>{const t=e.target.closest?.("[role=tab]");if(!t||!/^Arrow(Left|Right)$/.test(e.key))return;const x=[...t.parentNode.children],k=x[(x.indexOf(t)+(e.key==="ArrowRight"?1:-1)+x.length)%x.length];e.preventDefault();k.focus();k.click()});
 document.addEventListener("click",e=>{const a=e.target.closest?.('a[href^="#"]');if(a&&a.hash===location.hash)go()});
 go(true);
 
 /* Pictures large */
 const box=$("box");let set=[],at=0;
-const show=()=>{const x=set[at];$("bbig").classList.remove("near");$("bzoom").textContent="Full size";$("bprev").hidden=$("bnext").hidden=set.length<2;$("bimg").src=x.src;$("bimg").alt=x.what;$("bcap").innerHTML=x.cap};
+const show=()=>{const x=set[at];$("bbig").classList.remove("near");$("bzoom").textContent="Full size";$("bprev").hidden=$("bnext").hidden=set.length<2;$("bzoom").hidden=!!x.clip;$("bvid").hidden=!x.clip;$("bimg").hidden=!!x.clip;$("bvid").pause();if(x.clip)$("bvid").src=x.src;else{$("bvid").removeAttribute("src");$("bimg").src=x.src;$("bimg").alt=x.what}$("bcap").innerHTML=x.cap};
 const step=d=>{at=(at+d+set.length)%set.length;show()};
 const asBig=x=>{const r=R.get(x.id);return{src:"pictures/"+x.p.full,what:r.what,cap:`<p><b>${esc(r.what)}</b></p><p>${rich(r.source)}</p>`}};
+const asShot=x=>({src:"progress/web/"+x.web,clip:isClip(x),what:x.title,cap:`<p><b>${day(x.made,{day:"numeric",month:"long"})}, ${esc(x.series)}: ${esc(x.title)}</b></p>${x.shows?`<p>${esc(x.shows)}</p>`:""}<p>${said(x)}${x.pr?` · ${prs(x)}`:""}</p>${x.note?`<p>${esc(x.note)}</p>`:""}${x.others?`<p>Holds ${esc(x.others)}: for this private page only.</p>`:""}`});
 document.addEventListener("click",e=>{const b=e.target.closest?.("button.pic");if(!b)return;
+  if(b.dataset.shot){const all=[...b.closest(".steps,.wall").querySelectorAll("[data-shot]")];set=all.map(a=>asShot(P.sheets.find(x=>x.id===a.dataset.shot)));at=all.indexOf(b);show();box.showModal();return}
   if(b.dataset.task){const t=open.find(t=>t.id===b.dataset.task);set=[{src:t.img,what:t.title,cap:`<p><b>${esc(t.title)}</b></p>`}];at=0}
   else{const f=b.closest(".f"),all=f?picsOf(F.get(f.id.toUpperCase())):shots;set=all.map(asBig);at=all.findIndex(x=>x.id===b.dataset.ref&&x.i==b.dataset.i)}
   show();box.showModal()});
-$("bprev").addEventListener("click",()=>step(-1));$("bnext").addEventListener("click",()=>step(1));$("bclose").addEventListener("click",()=>box.close());
+$("bprev").addEventListener("click",()=>step(-1));$("bnext").addEventListener("click",()=>step(1));$("bclose").addEventListener("click",()=>box.close());box.addEventListener("close",()=>$("bvid").pause());
 $("bzoom").addEventListener("click",()=>{$("bzoom").textContent=$("bbig").classList.toggle("near")?"Fit":"Full size"});
 box.addEventListener("keydown",e=>{if(set.length>1&&e.key==="ArrowLeft")step(-1);if(set.length>1&&e.key==="ArrowRight")step(1)});
 box.addEventListener("click",e=>{const a=e.target.closest('a[href^="#"]');if(a)box.close()});

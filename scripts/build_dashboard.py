@@ -16,7 +16,8 @@ Sources (edit these, never dashboard/dashboard.html):
   main: ISSUES.md, HISTORY.md, APPLICATIONS.md, entries/   from origin/main (scripts/main_tree.py, scripts/history_data.py)
 
 Output: dashboard/dashboard.html. Publish it as index.html to the dashboard artifact, patch mode, so that the pictures
-published beside it stay. The page has tabs and no buttons to other artifacts: those are in ARTIFACTS.json.
+published beside it stay. The tab Progress has no data here: the page loads progress/index.json, published from the
+project files (progress/README.md there). The page has tabs and no buttons to other artifacts: those are in ARTIFACTS.json.
 Standard library only:  python3 scripts/build_dashboard.py
 """
 import json, pathlib, re, datetime, subprocess
