@@ -2729,7 +2729,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
 
     // Corrugated iron roof (bare zinc or red-oxide painted iron, H-031) by the row of the building, and its chimneys.
     const shape = roofShape(roof, spec.w, spec.d);
-    for (const [points, mat] of [[shape.iron, skyRoofMats[useRedOxideRoof ? 1 : 0]], [shape.wall, upperMat === polychromeMat ? limestoneMat : upperMat], [shape.pale, trimStoneMat], [shape.glass, wroughtIronMat]] as const) {
+    for (const [points, mat] of [[shape.iron, skyRoofMats[spec.roof.paint === 'red oxide' ? 1 : 0]], [shape.wall, upperMat === polychromeMat ? limestoneMat : upperMat], [shape.pale, trimStoneMat], [shape.glass, wroughtIronMat]] as const) {
       if (points.length === 0) continue;
       const geo = track(new THREE.BufferGeometry());
       const uv: number[] = [];
