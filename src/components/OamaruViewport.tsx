@@ -58,7 +58,7 @@ import { dogCall } from '../sim/dogCalls';
 import { createVehicleRig } from '../sim/vehicles/vehicleRig';
 import { COMPANY, DOG_IN_FRONT, companyRow, dogMayRideInFront, driverRow, isCompany, partyOf, rideAction, say, type CharacterId, type CompanyId, type DriverId } from '../sim/roster';
 import type { Rider } from '../sim/seating';
-import { AFTER_SCOLD_SEC, ANSWER_AFTER_SEC, ANSWER_WITHIN_M, createPassWatch, drivingLine, passingLine, talkEvent } from '../sim/driverTalk';
+import { AFTER_SCOLD_SEC, ANSWER_AFTER_SEC, ANSWER_WITHIN_M, CAPTION_SEC, createPassWatch, drivingLine, passingLine, talkEvent } from '../sim/driverTalk';
 import { variedLine } from '../sim/linePools';
 import { hasWandered, wander } from '../sim/steeringManner';
 import { createHarbourSplashFx } from '../sim/render/harbourSplashFx';
@@ -5209,6 +5209,7 @@ export const OamaruViewport: React.FC<OamaruViewportProps> = ({
         spatialHints.nearestCrowdDist < 17.5 &&
         (activeTrialMode === 'race' ? state.speedMph < 32 : state.speedMph < 18) &&
         simNowMs - lastChatAt > 9500 &&
+        simNowMs - driverSpokeAt > CAPTION_SEC * 1000 &&
         simNowMs - lastScoldAt > 4600
       ) {
         lastChatAt = simNowMs;

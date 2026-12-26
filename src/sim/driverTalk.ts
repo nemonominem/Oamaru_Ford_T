@@ -14,6 +14,9 @@ export const PASS_MIN_MPS = 1;
 export const ANSWER_AFTER_SEC = 4.5;
 export const ANSWER_WITHIN_M = 70;
 
+/** The street does not chat over a driver's caption while it is up. */
+export const CAPTION_SEC = 5.4;
+
 /** After a bystander's scolding, a line on somebody passed waits this long, and anything else the driver has to say this long. */
 export const AFTER_SCOLD_SEC = { pass: 2.5, other: 4.2 };
 
