@@ -25,6 +25,11 @@ One row each in `COMPANY`. Whoever drives is the player and silent. Gilles and A
 - **Look**: Fair hair pinned up, pale summer dress with dots and roses, hem at the ankle. Likeness accepted on 25 Dec 2026; do not change the face.
 - **Licence**: The two are friends of the project, not people of 1914 Oamaru. Their clothes come from today's photographs moved to the period; no Oamaru source backs this very coat or dress.
 
+### Archie Drysdale and Miss Upperlip (`U-078`; words and rules written, figures not made yet, so neither is in the game)
+Asked for by Gilles, 26 Dec 2026. Both are invented. Unlike the other drivers they talk to themselves at the wheel, and each has a word for the other on driving past. Lines: `src/sim/driverLines.ts`; when: `driverTalk.ts`; how his car wanders: `steeringManner.ts`.
+- **Archie**: under a prohibition order (H-105), so nobody may sell or give him a drink. Cheerful, never at fault, explains every mistake. The town is hardly habitable, but there are ways: hints only, never a hotel or a sale on screen. For Miss Upperlip he has a stock of names. His wheel wanders a little, always the player's to correct, never in the Race or the lesson.
+- **Miss Upperlip**: a strict Presbyterian with the white ribbon (H-107). Exact, no contractions, and deadly dull about minutes, mutton and string. The joke is her certainty, never the faith itself. On passing Archie she calls on heaven.
+
 ## 1. Interactive Passengers (`src/sim/passengers.ts`)
 
 ### Mechanic Arthur (`id: 'mechanic'`)
