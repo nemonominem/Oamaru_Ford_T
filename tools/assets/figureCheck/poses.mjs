@@ -153,6 +153,8 @@ async function readSkin({ root, cab }) {
   const joints = {};
   root.traverse((o) => { if (o.isBone) joints[o.name] = o.getWorldPosition(new THREE.Vector3()).toArray(); });
   const v = new THREE.Vector3();
+  const restJoints = {};
+  for (const { skeleton } of meshes) skeleton.bones.forEach((b, i) => (restJoints[b.name] = v.setFromMatrixPosition(skeleton.boneInverses[i].clone().invert()).toArray()));
   for (const mesh of meshes) {
     const g = mesh.geometry;
     const from = rest.length / 3;
@@ -177,7 +179,7 @@ async function readSkin({ root, cab }) {
     for (let i = 0; i < g.attributes.position.count; i++) around.push(...v.fromBufferAttribute(g.attributes.position, i).applyMatrix4(mesh.matrixWorld).toArray());
   }
   const scale = root.getWorldScale(new THREE.Vector3()).x;
-  return { rest: Float64Array.from(rest), posed: Float64Array.from(posed), index, bone: (i) => bones[i], bones, joints, uv, colour, scale, around: Float64Array.from(around) };
+  return { rest: Float64Array.from(rest), posed: Float64Array.from(posed), index, bone: (i) => bones[i], bones, joints, restJoints, uv, colour, scale, around: Float64Array.from(around) };
 }
 
 /** Calls `look(poseName, skin)` for each pose of the figure. */

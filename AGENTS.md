@@ -60,6 +60,7 @@ Each `.md` file has one clear responsibility. Keep them synchronized whenever fe
   - `trafficContacts.ts` (C-092): the car against vehicles, props, people and animals; people and animals always, the rest only as the fallback for Rapier.
   - `contacts/` (C-098): one door (`contactWorld.ts`, `tickCarAndContacts()`) to what works out the car's crashes. Rapier (`rapierWorld.ts`, all tuning in `CRASH`; prop shapes and weights in `looseProps.ts`) is the default; `?contacts=builtin` runs the old rules (C-137).
   - `render/airborne.ts` (C-120, C-113): road dust and chimney smoke. What rises, where and when is in the tables `surfaceTable.ts` and `chimneySmoke.ts`; the wind in `wind.ts`; how a puff behaves in `PUFF_LOOKS` (`puffPool.ts`).
+  - `render/unlitLamps.ts` (C-184): a point or spot light costs a pixel nothing where it gives no light. Never take a lamp out of the scene or switch `visible` to save time: that compiles every shader again.
   - `modelTGeometry.ts`: Model T chassis, radiator honeycomb, hand-crank, suspension axles/differential, gauges.
   - `modelTPanels.ts` (C-154): bonnet and mudguards as curved skins from one table (`PANELS`, `PANEL_PAINT`); `loft()` joins cross-sections with creased normals. Use it for any new sheet-metal panel; never extrude a stepped outline for one.
   - `modelTFittings.ts` & `fordScript.ts` (C-131 part 2b): lamps, gas generator, Ford script and running boards from one table (`FITTINGS`, `LAMP_LIGHT`), merged into one mesh per layer.
