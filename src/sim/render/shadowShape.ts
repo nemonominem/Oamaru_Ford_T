@@ -37,6 +37,20 @@ export function throwSimpleShadow(mesh: THREE.Mesh): void {
 }
 
 /**
+ * For a thing of open skins (a hood, a mudguard): its shadow shape is there twice, the second time turned over. The shadow map is drawn
+ * from the backs of surfaces only, so without this a skin that faces the sun throws none. (`shadowSide: DoubleSide` would do the same for
+ * one more shader program.) Not for what shadows fall on: it would stripe itself.
+ */
+export function shadowFromBothSides(geo: THREE.BufferGeometry): void {
+  const index = geo.index?.array ?? Uint32Array.from({ length: geo.attributes.position.count }, (_, i) => i);
+  const seen = geo.userData.seenIndices as number | undefined;
+  const thrown = Array.from(index.slice(seen ?? 0));
+  const turned = thrown.map((_, i) => thrown[i - (i % 3) + (2 - (i % 3))]);
+  if (seen !== undefined) geo.setIndex(Array.from(index.slice(0, seen)));
+  setShadowShape(geo, [...thrown, ...turned]);
+}
+
+/**
  * The shadow of a figure with a picture needs no picture; with it three.js would compile one more shadow program, and the limit is
  * full (tools/visual/budget-baseline.json). Call it last: it wraps what the mesh already does before its shadow is drawn.
  */

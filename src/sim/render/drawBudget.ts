@@ -48,12 +48,12 @@ export const DRAW_RULES = {
   skinTiers: [
     { fromM: 12, outlineErrorM: 0.002 },
     { fromM: 24, outlineErrorM: 0.003 },
-    { fromM: 45, outlineErrorM: 0.005 },
+    { fromM: 45, outlineErrorM: 0.004 },
     { fromM: 125, outlineErrorM: 0.014 },
     { fromM: 200, outlineErrorM: 0.022 },
   ],
   /** The harness gets this share of the error above: its straps are 2 to 4 cm wide and stand free against light grass, where a strap a pixel wider shows. */
-  harnessErrorShare: 0.35,
+  harnessErrorShare: 0.2,
   /**
    * The generated street people (people/generatedBody.ts), at the distances of skinTiers: what joining their triangles may cost in all,
    * movement of the surface and change of colour together, the head reckoned 2.6 times its size, so the numbers are larger than above.
@@ -440,12 +440,12 @@ export function skinShapes(geo: THREE.BufferGeometry, errorShare = 1): THREE.Buf
   return shapes;
 }
 
-const FAR_SHAPES = new WeakMap<THREE.BufferGeometry, readonly THREE.BufferGeometry[]>();
+const FAR_SHAPES = new WeakMap<THREE.BufferGeometry, readonly (THREE.BufferGeometry | null)[]>();
 /**
  * For shapes that three.js did not make (a cart, a street person, each merged into one mesh): their own cheaper versions, one per tier, built to
- * that tier's limits. The caller owns and disposes them.
+ * that tier's limits, or null where nothing of it is worth drawing. The caller owns and disposes them.
  */
-export function setFarShapes(geo: THREE.BufferGeometry, perTier: readonly THREE.BufferGeometry[]): void {
+export function setFarShapes(geo: THREE.BufferGeometry, perTier: readonly (THREE.BufferGeometry | null)[]): void {
   if (perTier.length !== DRAW_RULES.tiers.length) throw new Error(`setFarShapes: ${perTier.length} shapes for ${DRAW_RULES.tiers.length} tiers`);
   FAR_SHAPES.set(geo, perTier);
 }

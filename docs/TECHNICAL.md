@@ -263,6 +263,8 @@ mountedRider.ts  putRiderOn(vehicle, id, controls, people): one step passes the 
 2. The wheel follows the turn of the road just covered (`wheelTurn()`), at most 43 degrees, as he does not let go. The cranks follow the metres covered (`totalDist`), not the clock: they stop with the bicycle, and a restored scene has them where they were.
 3. A cyclist below 0.45 m/s leans the bicycle 14 degrees to the left and puts that foot on the road; a shorter rider gets a lower saddle.
 4. A new motorist or cyclist is a row in `RIDERS`; a new vehicle brings its own `RiderControls`.
+5. The motor cars are one Buick Model 25 (C-198, `vehicles/buick25.ts`): `buickTable.ts` (sizes, colours) -> parts named by their stuff -> `STUFF` (finish, cell of the one picture, colour) -> one mesh per finish -> `shadeBody()`. The shapes are built once, four times over for near and the three distances of §4.1 (4,780, 3,500, 2,310 and 1,360 triangles), and every car shares them; only the coach paint is a material of its own. In the Thames Street view at 13:00 the motor cars take 25 draw calls, where the boxes before them took 69. Door mouldings, louvres, radiator core and the maker's name are in the picture, not in triangles.
+6. Its shadow is thrown by a simpler shape that is in the index twice, once turned over (`shadowFromBothSides()`): the shadow map draws the backs of surfaces, so an open skin facing the sun would throw none, and `DoubleSide` there would cost a shader program.
 
 Presentation only, as in §4.4. **Pictures:** `tools/visual/ridershots.mjs`. Held by `tests/riders.test.mjs`.
 
