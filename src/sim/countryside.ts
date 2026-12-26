@@ -11,6 +11,7 @@ import {
 import { COUNTRY_HOUSES, PAINT, PaintKey, houseClusters, houseFootprint, houseTriangles } from './countryHouses';
 import { COUNTRY_ROADS, CountryRoad, RoadKind, gateHalfWidth, pointOnRoad } from './countryRoads';
 import { DRAW_RULES } from './render/drawBudget';
+import { fieldGrass, type GrassSite } from './render/grass';
 import { WORLD_EDGE, getTerrainHeightAndSurface } from './terrain';
 
 // C-157 (Gilles, 24 Dec 2026: "The city is rather small and boxed in right now"): what lies beyond the boundary
@@ -392,6 +393,33 @@ export function countryFenceRuns(): FenceRun[] {
   return runs;
 }
 
+/** Long grass reaches this far either side of a fence; at half of it the seed heads are thickest. */
+const LONG_GRASS_M = 3.2;
+/** The slope is taken over twice this; two steps of the detailed ground's mesh, so its corners' heights can be reused. */
+const SLOPE_STEP_M = 2 * GROUND_MESH_STEP_M;
+let cachedFenceLines: { ax: number; az: number; bx: number; bz: number }[] | null = null;
+
+/** The lie of the land for the grass (render/grass.ts), the same on both sides of the detailed ground's edge. `height`: a quicker way to the same heights. */
+export function grassSite(x: number, z: number, height: (x: number, z: number) => number = countryGroundHeight): GrassSite {
+  const h = (dx: number, dz: number) => height(x + dx, z + dz);
+  const slope = Math.hypot(h(SLOPE_STEP_M, 0) - h(-SLOPE_STEP_M, 0), h(0, SLOPE_STEP_M) - h(0, -SLOPE_STEP_M)) / (2 * SLOPE_STEP_M);
+  // The far ground's cells are far wider than a strip of long grass.
+  if (!onDetailedGround(x, z)) return { slope, long: 0 };
+  cachedFenceLines ??= [
+    ...countryFenceRuns(),
+    { ax: FENCE_W, az: FENCE_N, bx: FENCE_EAST_END_X, bz: FENCE_N },
+    { ax: FENCE_W, az: FENCE_S, bx: FENCE_EAST_END_X, bz: FENCE_S },
+    { ax: FENCE_W, az: FENCE_N, bx: FENCE_W, bz: FENCE_S },
+  ];
+  let nearest = Infinity;
+  for (const { ax, az, bx, bz } of cachedFenceLines) {
+    const [ux, uz] = [bx - ax, bz - az];
+    const t = clamp(((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz), 0, 1);
+    nearest = Math.min(nearest, Math.hypot(x - ax - t * ux, z - az - t * uz));
+  }
+  return { slope, long: smooth((2 * (LONG_GRASS_M - nearest)) / LONG_GRASS_M) };
+}
+
 export interface CountryPost {
   x: number;
   z: number;
@@ -543,17 +571,6 @@ export function countryGateBars(): GateBar[] {
 // Meshes
 // ---------------------------------------------------------------------------------------------------------
 
-/** The detailed ground's own grass (vertex colour, multiplied by the grass texture): oamaruWorld.ts reads it from here. */
-export const GRASS_VERTEX_COLOUR = 0x697449;
-/**
- * The paddocks, as so many times that grass in red, green and blue. The far ground is drawn with the town ground's own material
- * (texture, snow and all) and starts in its colour at the seam, so the eye finds no line where one ends and the other begins.
- */
-const FIELD_TINTS: Record<Exclude<FieldKind, 'road'>, P3> = {
-  pasture: [1.1, 1.08, 1],
-  stubble: [2.1, 1.6, 1.25], // cut crop and dry summer grass (H-066: harvest in February and March)
-  rough: [1.45, 1.22, 1.05], // tussock and rough grazing
-};
 /** A paddock has its own colour this far from the detailed ground, and the town's grass at its edge. */
 const FIELD_BLEND_M = 60;
 /** Gravel is a shade darker than the town's macadam. */
@@ -597,7 +614,6 @@ function buildFarGround(track: Track, snow: SnowPaint, groundMaterial?: THREE.Ma
   group.name = 'far-country-ground';
   const { cells } = farGround();
   const eps = 30;
-  const grass = new THREE.Color(GRASS_VERTEX_COLOUR);
   for (const part of ['paddocks', 'road'] as const) {
     const positions: number[] = [];
     const normals: number[] = [];
@@ -605,12 +621,11 @@ function buildFarGround(track: Track, snow: SnowPaint, groundMaterial?: THREE.Ma
     const uvs: number[] = [];
     for (const cell of cells) {
       if ((cell.kind === 'road') !== (part === 'road')) continue;
-      const tint = cell.kind === 'road' ? null : FIELD_TINTS[cell.kind];
+      const field = cell.kind === 'road' ? null : cell.kind;
       for (const p of cell.tris) {
         positions.push(p[0], p[1], p[2]);
-        if (tint) {
-          const own = smooth(distanceFromDetailedGround(p[0], p[2]) / FIELD_BLEND_M);
-          colours.push(grass.r * (1 + (tint[0] - 1) * own), grass.g * (1 + (tint[1] - 1) * own), grass.b * (1 + (tint[2] - 1) * own));
+        if (field) {
+          colours.push(...fieldGrass(field, p[0], p[2], grassSite(p[0], p[2]), smooth(distanceFromDetailedGround(p[0], p[2]) / FIELD_BLEND_M)));
           // The detailed ground's own mapping, carried on past its edge.
           uvs.push((p[0] - G.minX) / (G.maxX - G.minX), 1 - (p[2] - G.minZ) / (G.maxZ - G.minZ));
         }
