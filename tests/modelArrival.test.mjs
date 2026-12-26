@@ -1,0 +1,47 @@
+// U-086: the people in the car are fetched first, and nobody sees a code-built stand-in while its model is on its way.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+
+const asked = [];
+const answers = new Map();
+globalThis.window = {};
+globalThis.fetch = (url) => {
+  asked.push(url.replace(/^.*models\/|\.glb$/g, ''));
+  return new Promise((resolve) => answers.set(asked.at(-1), resolve));
+};
+const { bringForward, firstModelsSettled, loadModel, standInFor, modelsPending } = await import('../src/sim/assetModels.ts');
+const { firstFigures } = await import('../src/sim/roster.ts');
+const settle = () => new Promise((r) => setTimeout(r, 5));
+const seen = (o) => o.layers.test(new THREE.PerspectiveCamera().layers);
+
+test('drivers first, two at a time, then the horse; a stand-in shows only when its model cannot be had', async () => {
+  const people = firstFigures('gilles');
+  assert.deepEqual(people, ['driver-gilles-1914', 'driver-arthur-1914', 'passenger-amanda-1914']);
+  const group = new THREE.Group();
+  const mesh = new THREE.Mesh();
+  group.add(mesh);
+  bringForward(people);
+  for (const id of ['dog-bibi', 'horse-draught-1914']) loadModel(id).catch(() => undefined);
+  const show = standInFor('dog-bibi', group);
+  await settle();
+  assert.deepEqual(asked, people.slice(0, 2));
+  assert.equal(seen(mesh), false);
+  assert.equal(group.visible, true, 'visible stays the caller’s');
+
+  let settled = false;
+  firstModelsSettled().then(() => (settled = true));
+  for (let i = 0; i < 5; i++) {
+    if (i < 2) assert.equal(settled, false);
+    if (i < asked.length) answers.get(asked[i])({ ok: false, status: 404 });
+    await settle();
+  }
+  assert.deepEqual(asked, [...people, 'horse-draught-1914', 'dog-bibi']);
+  assert.equal(modelsPending(), 0);
+  assert.equal(seen(mesh), true, 'no model to be had: the stand-in after all');
+  assert.equal(typeof show, 'function');
+
+  const late = new THREE.Mesh();
+  standInFor('dog-bibi', late);
+  assert.equal(seen(late), true);
+});

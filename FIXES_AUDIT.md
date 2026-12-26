@@ -9,6 +9,7 @@ This file tracks release milestones, structural improvements, and verified bug f
 ## Version History (`v1.0.0` → `v1.9.5`)
 
 ### `v1.9.5` — Facade Depth Relief, Column-Clear Signage & Closed Balcony Returns (`U-025`, `U-008`)
+- **`U-086` No more block people while the models load (26 Dec)**: `assetModels.ts` (`standInFor()`, `bringForward()`), `useFiguresHere.ts`, `StartShieldModal.tsx`, `loadContactWorld.ts`; `tests/modelArrival.test.mjs`.
 - **`U-085` Arthur rebuilt (26 Dec, asked for by Gilles)**: `driver-arthur-1914` replaces `driver-mechanic-1914` and the three hand-built Arthurs (`modelTGeometry.ts`, `passengers.ts`, `seatSwap.ts`); new `tools/assets/builders/organic_trousers.py`, new clips `sitPoint` and `wave` (`figure.py`), `tools/visual/arthurshots.mjs`. The lady and Tommy get far shapes too (`riderTiers.ts` through `buildPassengerSystem()`).
 - **`U-081` Who's Who in the Help (26 Dec)**: the people and animals of the game and the real 1914 behind them, `src/help/whosWho.ts`, `helpTopics.ts`; `tests/whosWho.test.mjs`.
 - **`U-074` the back of the player's coat in a stride (26 Dec)**: the lining and the trousers came through the coat beside its vent. In `tools/assets/builders/organic_coat.py` the trousers now take the coat's share where it covers them (`UNDER_COAT`), and what the standing coat covers is drawn in to keep clear of it (`_keep_clear()`, `CLEARANCE`); the seated shape is untouched. The slit in the middle is the coat's real vent. `tests/coatSeat.test.mjs`. Known and left: small creased edges under both arms.

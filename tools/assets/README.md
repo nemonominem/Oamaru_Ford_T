@@ -35,8 +35,9 @@ public/models/<id>.glb            one or more named mesh nodes, one primitive pe
                                   colours, no textures; skinned assets add one armature and glTF clips
 tools/assets/manifest.json        triangles, bytes, sha256, bounds, nodes, bones, clips (written by build.py)
         │
-src/sim/assetModels.ts            MODEL_FILES table; mountModel() for static props (shows the primitive
-                                  fallback at once, swaps in the GLB, keeps the fallback if it cannot load);
+src/sim/assetModels.ts            MODEL_FILES table; mountModel() for static props; standInFor() keeps
+                                  the primitive fallback out of sight unless the GLB cannot load; bringForward()
+                                  fetches the people in the car first (U-086);
                                   loadModel() for skinned figures (scene + clips)
 src/sim/driverRig.ts              the skinned driver: IK arms on the wheel's grip points, feet on the pedals
 tests/assets.test.mjs             CI check, no Blender needed: GLB matches manifest hash, within budget,

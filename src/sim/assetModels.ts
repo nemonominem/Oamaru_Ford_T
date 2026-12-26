@@ -94,6 +94,73 @@ export const modelsPending = (): number => Object.values(status).filter((s) => s
 
 const templates = new Map<ModelId, Promise<LoadedModel>>();
 
+/**
+ * The order in which the files are fetched (U-086). A phone's link brings one figure in the time it takes to bring one figure: asked for all at
+ * once, the people at the wheel come last. So few at a time, and those of bringForward() before all others.
+ */
+const AT_ONCE = 2;
+let first: readonly ModelId[] = [];
+/** After those: a cart that goes without its horse, then a kerb where nobody waits, are worse than a street without its dog. */
+const THEN: readonly ModelId[] = ['horse-draught-1914', 'passenger-sheep-1914', 'passenger-lady-1914', 'passenger-schoolboy-1914'];
+let fetching = 0;
+const queue: { id: ModelId; go: () => void }[] = [];
+const rank = (id: ModelId) => {
+  const at = [...first, ...THEN].indexOf(id);
+  return at < 0 ? Infinity : at;
+};
+const next = () => {
+  while (fetching < AT_ONCE && queue.length) {
+    const best = queue.reduce((a, b) => (rank(b.id) < rank(a.id) ? b : a));
+    queue.splice(queue.indexOf(best), 1);
+    fetching++;
+    best.go();
+  }
+};
+const turnOf = (id: ModelId) =>
+  new Promise<void>((go) => {
+    queue.push({ id, go });
+    setTimeout(next); // everything the same moment asks for is in the queue before the first is chosen
+  });
+
+const fetchFile = async (url: string): Promise<ArrayBuffer> => {
+  try {
+    const answer = await fetch(url);
+    if (!answer.ok) throw new Error(`${url}: ${answer.status}`);
+    return await answer.arrayBuffer();
+  } finally {
+    fetching--;
+    next();
+  }
+};
+
+let firstHere: Promise<unknown> = Promise.resolve();
+/** Fetches these before anything still waiting, in this order, and at once: called before the town is built, they travel while it is. */
+export function bringForward(ids: readonly ModelId[]): void {
+  first = ids;
+  firstHere = Promise.allSettled(ids.map(loadModel));
+  next();
+}
+/** When everything last brought forward has arrived or failed: for large files that can wait. */
+export const firstModelsSettled = (): Promise<unknown> => firstHere;
+
+/** No camera of the game sees this layer, and nothing on it throws a shadow. */
+const OUT_OF_SIGHT = 31;
+
+/**
+ * The one rule for the code-built figures that stand in for a model (U-086): nobody sees them while the model is on its way, the place is empty
+ * until it comes. They show only if it cannot be had, or when the caller calls what this returns. `visible` stays the caller's.
+ */
+export function standInFor(id: ModelId, ...standIns: THREE.Object3D[]): () => void {
+  const model = loadModel(id);
+  if (status[id] !== 'pending') return () => undefined;
+  const parts: THREE.Object3D[] = [];
+  for (const s of standIns) s.traverse((o) => parts.push(o));
+  for (const o of parts) o.layers.set(OUT_OF_SIGHT);
+  const show = () => parts.forEach((o) => o.layers.set(0));
+  model.catch(show);
+  return show;
+}
+
 function modelUrl(id: ModelId): string {
   const base = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
   return `${base}${MODEL_FILES[id]}`;
@@ -108,12 +175,13 @@ export function loadModel(id: ModelId): Promise<LoadedModel> {
         throw new Error(`model ${id}: no browser`);
       }
       status[id] = 'pending';
-      // Loaded on demand so the loader stays out of the main chunk and out of Node tests.
-      const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
+      // The file does not wait for the loader, which is loaded on demand so that it stays out of the main chunk and out of Node tests.
+      const [file, { GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
+        turnOf(id).then(() => fetchFile(modelUrl(id))),
         import('three/examples/jsm/loaders/GLTFLoader.js'),
         import('three/examples/jsm/libs/meshopt_decoder.module.js'), // the files are packed: tools/assets/pack.mjs
       ]);
-      const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(modelUrl(id));
+      const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file, '');
       gltf.scene.traverse((o) => {
         const mesh = o as THREE.Mesh;
         if (mesh.isMesh) {
@@ -136,7 +204,7 @@ export function loadModel(id: ModelId): Promise<LoadedModel> {
 }
 
 /**
- * Show `fallback` in `target` now; swap it for the generated model `id` once that has loaded.
+ * Put the generated model `id` in `target` once it has loaded; `fallback` shows only if it cannot be had (standInFor()).
  * The model is placed at the target's origin, so the target's position, ground height and yaw apply to it.
  * onMounted (optional) gets the mounted copy, e.g. to find named nodes to animate.
  */
@@ -147,6 +215,7 @@ export function mountModel(
   onMounted?: (model: THREE.Object3D) => void
 ): void {
   target.add(...fallback);
+  standInFor(id, ...fallback);
   loadModel(id).then(
     (template) => {
       target.remove(...fallback);

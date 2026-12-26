@@ -19,12 +19,12 @@
 //      solve in the figure's side plane puts the sole on the floor at LEG_REACH of the leg's length from the hip,
 //      knee bending up (a low bench gives raised knees, as in a real car), and the foot keeps the clip's attitude.
 //      Seat and floor heights belong to the car, so the clip cannot know them.
-// If the GLB fails to load the primitive simply stays.
+// Nobody sees the primitive while the GLB is on its way; it shows if the GLB fails to load (standInFor() in assetModels.ts).
 import * as THREE from 'three';
 import { halfBones } from './halfBones';
 import { settleShape } from './seatedShape';
 import { cloneFigure } from './figureClone';
-import { loadModel, type ModelId } from './assetModels';
+import { loadModel, standInFor, type ModelId } from './assetModels';
 import { shadowWithoutPicture } from './render/shadowShape';
 import { readGait, walkClipAdvance, type Gait } from './gait';
 
@@ -342,6 +342,7 @@ export function adoptSkinnedFigure(
   onAdopt?: (figure: SkinnedFigure) => void
 ): { figure: SkinnedFigure | null } {
   const holder: { figure: SkinnedFigure | null } = { figure: null };
+  standInFor(id, rig.group);
   loadModel(id).then(
     (gltf) => {
       holder.figure = attachSkinnedFigure(rig, gltf, clipName, placement);

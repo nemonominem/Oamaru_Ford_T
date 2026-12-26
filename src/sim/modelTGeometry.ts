@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { STEERING_MOUNT, STEERING_WHEEL, buildSteeringWheel, columnAxis, wheelCentre } from './steeringWheel';
 import { KiwiDriverRig, createCharacterPool } from './characterModels';
-import { loadModel, type LoadedModel } from './assetModels';
+import { loadModel, standInFor, type LoadedModel } from './assetModels';
 import { LESSON_SEAT, seatPerson } from './carSeats';
 import { arthurSteppingOut, playerOnFoot } from './seatSwap';
 import type { PersonFigure } from './roster';
@@ -970,6 +970,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   const setPlayer = (person: PersonFigure) => {
     if (person === wanted) return;
     wanted = person;
+    if (!driverRig.skinned) standInFor(person.model, driverRig.root, playerPassengerRig.group, handoverPlayerRig.group);
     loadModel(person.model).then(
       (m) => {
         if (person !== wanted) return; // somebody else was chosen meanwhile
@@ -988,6 +989,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
     figure.removeFromParent();
   };
   let arthurOnFoot: SkinnedFigure | null = null;
+  standInFor('driver-arthur-1914', arthurDriverRig.root, handoverArthurRig.group);
   loadModel('driver-arthur-1914').then(
     (m) => {
       adoptDriverModel('arthur', m);

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loadModel, type LoadedModel, type ModelId } from './assetModels';
+import { loadModel, standInFor, type LoadedModel, type ModelId } from './assetModels';
 import type { ArticulatedAnimalRig } from './characterModels';
 import { walkClipAdvance } from './gait';
 import { GALLOP, makeGallop } from './quadrupedGallop';
@@ -134,6 +134,7 @@ export function createDogFigures(options: {
       const rig = options.buildStandIn();
       const group = new THREE.Group();
       group.add(rig.group);
+      if (load === loadModel) standInFor(look, rig.group);
       const dog: Kept = {
         look, rig, group, figure: null, skin: null, gallop: null, jaw: null, clip: 'idle', seated: false, movedM: 0, owedSec: 0, stillSec: 0,
         move: (dt, distanceM) => {
