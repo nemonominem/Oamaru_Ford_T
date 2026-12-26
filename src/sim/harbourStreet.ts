@@ -9,8 +9,10 @@ export type StoreyBasis = 'written' | 'plan' | 'guess';
 
 export interface RowBuilding {
   id: string;
-  /** The name on the plan, 1911: what stands over the door. */
+  /** What stands over the door; signs, plaques and lines take the name from here (Gilles, 26 Dec 2026). */
   occupant: string;
+  /** Left out, the name is the plan's, March 1911. A newspaper or directory of 1914 that shows another occupant wins: name it here. */
+  occupantSource?: string;
   trade: string;
   /** From and to along the street, m. */
   from: number;
