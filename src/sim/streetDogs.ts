@@ -4,7 +4,7 @@ import type { ModelId } from './assetModels';
  * The dogs of the town: where each lives, what it looks like and what it does. Plain numbers, read by the traffic (behaviour,
  * collisions) and tests/streetDogs.test.mjs; dogFigures.ts draws the ones that are not collies. A new dog is a new row.
  *
- * Bibi and Teddy are the author's own dogs, put here as a licence (GAME_DESIGN.md): no source says these dogs stood in Oamaru.
+ * Bibi, Teddy, Lili, Satchi and Chloe are the author's own dogs, put here as a licence (GAME_DESIGN.md): no source says these dogs stood in Oamaru.
  */
 export interface DogSpot {
   id: string;
@@ -29,6 +29,11 @@ const collie = (id: string, x: number, z: number, yaw: number, canChase: boolean
  */
 const VERGE = { minZ: 188.0, maxZ: 188.4 };
 
+/** One of the author's dogs, on its own stretch of the verge. Pace: two strides a second at most, by the stride in its model. */
+const ambler = (id: 'bibi' | 'teddy' | 'lili' | 'satchi' | 'chloe', x: number, [minX, maxX]: [number, number], radius: number, speedMps: number): DogSpot => ({
+  id, x, z: 188.2, yaw: Math.PI / 2, look: `dog-${id}`, canChase: false, radius, stroll: { minX, maxX, ...VERGE, speedMps },
+});
+
 export const DOG_SPOTS: readonly DogSpot[] = [
   collie('criterion', -46, 9.5, Math.PI, true), // Criterion Hotel start/finish
   collie('connell-clowes', 32, -9.2, 0.2, true),
@@ -36,8 +41,11 @@ export const DOG_SPOTS: readonly DogSpot[] = [
   collie('courthouse', -143.5, 56, Math.PI / 2, true),
   collie('quay', 86.5, 46, -Math.PI / 2, false), // Quay Esplanade barker
   collie('wanbrow-ridge', 10, 108.5, 0, true),
-  { id: 'bibi', x: -54, z: 188.2, yaw: Math.PI / 2, look: 'dog-bibi', canChase: false, radius: 0.36, stroll: { minX: -60, maxX: -49, ...VERGE, speedMps: 0.76 } },
-  { id: 'teddy', x: -44, z: 188.2, yaw: -Math.PI / 2, look: 'dog-teddy', canChase: false, radius: 0.36, stroll: { minX: -48, maxX: -37, ...VERGE, speedMps: 0.73 } },
+  ambler('bibi', -58, [-64, -56.6], 0.36, 0.76),
+  ambler('lili', -53.5, [-55.8, -51.2], 0.24, 0.36),
+  ambler('satchi', -48, [-50.6, -46], 0.24, 0.45),
+  ambler('chloe', -43, [-45.4, -40.6], 0.24, 0.4),
+  ambler('teddy', -39.5, [-39.9, -32], 0.36, 0.73),
 ];
 
 /** The `n`th place a dog ambles to and how long it stands there. The same on every run, never twice the same place running. */
@@ -50,8 +58,8 @@ export function strollStop(spot: DogSpot, n: number): { x: number; z: number; re
   return { x: s.minX + (s.maxX - s.minX) * u, z: s.minZ + (s.maxZ - s.minZ) * v, restSec: 2 + 7 * Math.abs(part(0.5698402910)) };
 }
 
-/** The traffic moves and turns a dog only above this speed, m/s. */
-export const DOG_MOVES_ABOVE_MPS = 0.2;
+/** The traffic moves and turns a dog only above this speed, m/s: under the turning pace of the smallest. */
+export const DOG_MOVES_ABOVE_MPS = 0.1;
 const TURNING_PACE = 0.4;
 
 /**

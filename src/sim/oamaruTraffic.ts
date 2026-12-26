@@ -4344,7 +4344,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           }
 
           const moveYaw = Math.atan2(nextX - dg.x, nextZ - dg.z);
-          if (Math.hypot(nextX - dg.x, nextZ - dg.z) > 0.005 * per60) {
+          if (dg.spot.stroll || Math.hypot(nextX - dg.x, nextZ - dg.z) > 0.005 * per60) {
             dg.yaw += shortestAngleDiff(dg.yaw, moveYaw) * Math.min(1, dt * (dg.spot.stroll ? 3 : 11));
           }
           dg.x = nextX;

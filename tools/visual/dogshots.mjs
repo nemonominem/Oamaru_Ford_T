@@ -7,7 +7,7 @@ const OUT = process.env.DOG_OUT ?? 'dog-output';
 mkdirSync(OUT, { recursive: true });
 /** From (dx, dz) metres off dog `id`'s place, `height` over the ground, looking at it; the car waits down the road. */
 const VIEWS = [
-  ...['dog-bibi', 'dog-teddy'].flatMap((id) => [
+  ...['dog-bibi', 'dog-teddy', 'dog-lili', 'dog-satchi', 'dog-chloe'].flatMap((id) => [
     { name: `${id}-side`, id, dx: 0.3, dz: 2.1, height: 0.75, pitch: -0.15, fov: 42 },
     { name: `${id}-near`, id, dx: 2.4, dz: 2.4, height: 1.2, pitch: -0.2, fov: 32 },
   ]),

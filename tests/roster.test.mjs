@@ -67,6 +67,8 @@ test('U-075 whoever can be chosen is finished: own closing hands, a seat, a stan
 
 const IDS = COMPANY.map((c) => c.id);
 const DOGS = COMPANY.filter((c) => c.kind === 'dog').map((c) => c.id);
+/** As many dogs as the Ford has room for behind the pair in front. */
+const TWO = ['bibi', 'teddy'];
 const LADY = { id: 'lady', kind: 'person' };
 const EWE = { id: 'sheep', kind: 'sheep' };
 /** 'mechanic' stands for any driver who is not one of a pair. */
@@ -117,11 +119,11 @@ test('U-079 in every vehicle a pair shares a row and dogs ride behind, whoever d
 test('U-079 who gets which seat of the Ford', () => {
   const at = (more) => seated('model-t', more);
   assert.deepEqual(at({}), { amanda: 'front' });
-  assert.deepEqual(at({ boarded: DOGS }), { amanda: 'front', bibi: 'rear', teddy: 'rearRight' });
+  assert.deepEqual(at({ boarded: TWO }), { amanda: 'front', bibi: 'rear', teddy: 'rearRight' });
   assert.deepEqual(at({ fare: LADY, boarded: ['bibi'] }), { amanda: 'front', lady: 'rear', bibi: 'rearRight' });
   assert.deepEqual(at({ fare: EWE }), { amanda: 'front', sheep: 'rear' }, 'as in the Race');
-  assert.equal(at({ fare: LADY, boarded: DOGS }), null, 'full');
-  assert.deepEqual(at({ driver: 'amanda', boarded: DOGS, dogInFront: true }), { gilles: 'rear', teddy: 'front', bibi: 'rearRight' });
+  assert.equal(at({ fare: LADY, boarded: TWO }), null, 'full');
+  assert.deepEqual(at({ driver: 'amanda', boarded: TWO, dogInFront: true }), { gilles: 'rear', teddy: 'front', bibi: 'rearRight' });
   assert.deepEqual(at({ driver: 'gilles', boarded: ['teddy'], dogInFront: true }), { amanda: 'front', teddy: 'rear' });
   assert.deepEqual(at({ driver: 'mechanic', fare: LADY, boarded: ['gilles', 'amanda'] }), { gilles: 'rear', amanda: 'rearRight', lady: 'front' });
   for (const driver of ['gilles', 'amanda']) assert.equal(at({ driver, lesson: true })[driver], LESSON_SEAT.id, 'where the lesson\'s camera and figure are');

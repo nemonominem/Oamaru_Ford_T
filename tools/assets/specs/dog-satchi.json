@@ -1,0 +1,51 @@
+{
+  "id": "dog-satchi",
+  "builder": "organic",
+  "output": "public/models/dog-satchi.glb",
+  "description": "Satchi, one of the author's dogs: small, wiry cream coat, big upright ears. Organic route with fur_prep.py; idle and walk clips.",
+  "period": {
+    "summary": "The author's own dog, placed in the town as a licence; no collar, harness or tag, so nothing in the look is modern.",
+    "status": "licence",
+    "references": [],
+    "notes": [
+      "Input image made with Google Flow from the owner's photos; neither is in the repository."
+    ]
+  },
+  "convention": {
+    "units": "metres",
+    "up": "+Y (game)",
+    "forward": "+Z (game) is the way the dog faces; its left side is +X",
+    "origin": "on the ground between the four paws"
+  },
+  "source": {
+    "path": "tools/assets/sources/dog-satchi/source.glb",
+    "sha256": "1dd8d151c50187f601743574bd58c8ab639658c4715b26352ff6f4ebdb33017f"
+  },
+  "organic": {
+    "kind": "quadruped",
+    "anatomy": "dog",
+    "withersHeight": 0.30,
+    "targetTriangles": 11000,
+    "walkFrames": 24,
+    "bellyFrom": 0.25,
+    "blendSkin": 3
+  },
+  "vertexColors": true,
+  "seed": 1914,
+  "materials": {
+    "body": {
+      "color": "#ffffff",
+      "roughness": 0.8,
+      "metalness": 0.0,
+      "jitter": 0.0
+    }
+  },
+  "checks": {
+    "groundAtOrigin": true
+  },
+  "budget": {
+    "maxTriangles": 11500,
+    "maxBytes": 520000,
+    "lod": "single level"
+  }
+}

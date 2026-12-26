@@ -114,7 +114,7 @@ test('a dog sits on its haunches: paws and haunches on the ground, no higher or 
     }
     assert.ok(box.min.y > -0.025 && box.min.y < 0.01, `${d.id}: lowest skin at ${box.min.y}`);
     assert.ok(Math.abs(base.min.z + base.max.z) / 2 < 0.03, `${d.id} does not sit over its origin`);
-    assert.ok(base.max.z - base.min.z > 0.25, `${d.id} stands on its paws alone`);
+    assert.ok(base.max.z - base.min.z > 0.55 * (box.max.z - box.min.z), `${d.id} stands on its paws alone`);
     assert.ok(box.max.y < 0.7 && box.max.z - box.min.z < 0.7, `${d.id} is ${box.max.y} m high and ${box.max.z - box.min.z} m long`);
   }
   for (let t = 0; t < 120; t += 0.1) assert.ok(Math.abs(ridingLook(t, 3).headYaw) <= RIDING_HEAD_TURN);
@@ -141,7 +141,7 @@ test('in the traffic they walk, stop and walk again inside their patches, and st
       assert.ok(d.x > p.minX - 0.3 && d.x < p.maxX + 0.3 && d.z > p.minZ - 0.2 && d.z < p.maxZ + 0.2, `${d.id} left its patch: ${d.x.toFixed(2)}, ${d.z.toFixed(2)}`);
       const step = s.last ? Math.hypot(d.x - s.last.x, d.z - s.last.z) : 0;
       assert.ok(step * 60 <= p.speedMps * 1.02, `${d.id} goes ${(step * 60).toFixed(2)} m/s`);
-      const moving = step * 60 > 0.2;
+      const moving = step * 60 > DOG_MOVES_ABOVE_MPS;
       if (moving && !s.moving) s.setsOff += 1;
       s.moving = moving;
       s.walked += step;

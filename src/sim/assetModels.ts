@@ -31,7 +31,10 @@ export type ModelId =
   | 'street-gentleman-1914'
   | 'street-gentleman-1914-lod1'
   | 'dog-bibi'
-  | 'dog-teddy';
+  | 'dog-teddy'
+  | 'dog-lili'
+  | 'dog-satchi'
+  | 'dog-chloe';
 
 const MODEL_FILES: Record<ModelId, string> = {
   'wheelbarrow-1914': 'models/wheelbarrow-1914.glb',
@@ -67,6 +70,9 @@ const MODEL_FILES: Record<ModelId, string> = {
   // The dogs by the villas on the Cape Wanbrow road (streetDogs.ts, dogFigures.ts).
   'dog-bibi': 'models/dog-bibi.glb',
   'dog-teddy': 'models/dog-teddy.glb',
+  'dog-lili': 'models/dog-lili.glb',
+  'dog-satchi': 'models/dog-satchi.glb',
+  'dog-chloe': 'models/dog-chloe.glb',
 };
 
 /** What a loaded model gives its users: the scene to clone and its animation clips. */

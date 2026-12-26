@@ -15,7 +15,7 @@ One row each in `COMPANY`. Whoever drives is the player and silent. Gilles and A
 - **Speech**: `VoiceRole: 'Gilles'`, heard when somebody else drives.
 - **Look**: Bare-headed, brown hair greying at the temples, short beard, pale linen motoring coat over a shirt with collar and tie. Likeness accepted by Gilles on 25 Dec 2026; do not change the face.
 
-### Bibi and Teddy (`streetDogs.ts`)
+### Bibi, Teddy, Lili, Satchi and Chloe (`streetDogs.ts`)
 - They bark, with a bark's subtitle, one remark in three when people ride along too. No words, no thoughts.
 
 ### Amanda (`passenger-amanda-1914`)

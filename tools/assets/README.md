@@ -82,7 +82,7 @@ input like a photo: it fixes the shape and colours, never the skeleton, clips or
    --licence "<licence>" --image <input image>` writes `tools/assets/sources/<id>/source.glb` and `source.json`.
    Animals with fur go through `fur_prep.py` instead (`--coat poodle|curly|long`, a row in its `COATS`): the generator carves fur as
    hard ridges that read as scales. It stands the animal straight, smooths the ridges, raises soft tufts and keeps a share of the
-   triangles for the face.
+   triangles for the face. `--head 2` widens the stretch around eyes and nose for a dog whose head is large for its body.
 3. Spec with `"builder": "organic"`, `source.path`, `source.sha256`, `source.credit` (when the licence needs one)
    and an `organic` block (`kind`, `height`, `targetTriangles`, `skirt`, `stride`, `passenger`, `gestures`).
    `gestures` names per-character clips from the registry in `figure.add_clips` (e.g. `sitCheer` for Tommy);
@@ -157,7 +157,12 @@ centre strip behind the hind legs. The stance is squared (both hooves of a pair 
 rest pose, and the mesh is re-grounded. The hind leg zig-zags (stifle ahead of the leg's centre line, hip
 joint behind and above it) and the shoulder joint sits ahead of and above the elbow: a straight stack of joint
 centres gives a stiff leg with no reach. Dogs also have `sitUp` (upright on the haunches, solved on the
-model's own skin; its measures are printed by the build and kept in the GLB). Clips: `walk`, `idle`, `graze`, `lie` (sternal: legs folded under,
+model's own skin; its measures are printed by the build and kept in the GLB). Spec keys for bodies that sit low
+or hide in long hair, all shares of the withers height unless said otherwise: `bellyFrom` (height under which skin belongs to a leg alone,
+0.36), `blendSkin` (rounds of evening out weights where long hair would tear, 0), `sitSink` (how far the hair under the haunches gives way,
+0), `sitFold` (how near hip and hock come, as a share of thigh and shin together, 0.35), `sitTail` (`up` leaves a curled tail over the
+back, `round` lays it beside the dog, `sitTailLower` degrees lower for a hanging tail that bends away from its root), `straightFore` (how far the wrist, which hair hides, is moved to the line from elbow to
+fetlock: 0 to 1). Clips: `walk`, `idle`, `graze`, `lie` (sternal: legs folded under,
 body lowered; Baa-bara rides the bench in it).
 
 The `walk` (P-14) is built from hoof paths, not joint swings: a four-beat walk in which each hoof is planted
