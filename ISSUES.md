@@ -194,6 +194,7 @@ IDs are never reused. Each reporter numbers their own entries (C-001, C-002, ...
 5. HIST entries are governed by HISTORY.md: a HIST verdict outranks TOUCHES.md and earlier design notes. If a signature touch is anachronistic, it is removed or replaced with a period-correct equivalent, and TOUCHES.md is updated.
 6. Severity: P0 crash/blocker, P1 broken feature or clear anachronism, P2 visible defect, P3 polish.
 7. Every fix entry names the files changed and how it was verified; also log it as a file in `changes/`.
+8. A new row or details block is a file in `entries/` (`entries/README.md`), never written in here by hand; a change to an existing one is made here.
 
 ## Ledger
 

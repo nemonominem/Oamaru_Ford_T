@@ -6,6 +6,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { armProblems, checkFigure } from '../tools/assets/figureCheck/check.mjs';
 import { armBuild, foldedFaces, jointAngles, looks, pulledSkin } from '../tools/assets/figureCheck/measure.mjs';
 import { FIGURES, withoutCanvas } from '../tools/assets/figureCheck/poses.mjs';
+import { readLedger } from './ledgers.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const read = (file) => JSON.parse(readFileSync(ROOT + file, 'utf8'));
@@ -51,7 +52,7 @@ test('arms too long, with too long a forearm, or of two lengths are found', () =
 });
 
 test('every generated figure is checked, and what is known to be wrong with it has a row in the ledger', () => {
-  const ledger = readFileSync(`${ROOT}ISSUES.md`, 'utf8');
+  const ledger = readLedger('ISSUES.md');
   for (const spec of generated) {
     assert.ok(FIGURES[spec.id], `${spec.id}: no row in tools/assets/figureCheck/poses.mjs`);
     assert.ok(assets[spec.id].figureCheck, `${spec.id}: built without the figure check`);

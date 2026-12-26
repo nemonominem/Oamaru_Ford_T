@@ -2,7 +2,7 @@
 import './setup-node.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readLedger } from './ledgers.mjs';
 
 const v = await import('../src/sim/vegetation.ts');
 const { FOLIAGE_ATLAS, FOLIAGE_CELLS } = await import('../src/sim/foliageCells.ts');
@@ -281,7 +281,7 @@ test('no spot is shaded twice: the box test agrees with the shadow camera', () =
 });
 
 test('every kind and place names a finding that HISTORY.md holds, or says it has none', () => {
-  const history = readFileSync(new URL('../HISTORY.md', import.meta.url), 'utf8');
+  const history = readLedger('HISTORY.md');
   for (const [id, row] of [...Object.entries(v.PLANT_KINDS), ...v.PLANTED_PLOTS.map((p) => [p.id, p])]) {
     const finding = /H-\d{3}/.exec(row.sourced)?.[0];
     assert.ok(finding && history.includes(`| ${finding} |`), `${id}: ${finding}`);
