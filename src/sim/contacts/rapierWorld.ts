@@ -67,6 +67,8 @@ export const CRASH = {
   tidyBeyondM: 60,
 } as const;
 
+/** A vehicle carried faster than this by a blow is still being shoved; slower, its tyres hold it and its driver takes over. */
+const SHOVED_MPS = 0.05;
 /** The town's edge stops the car's centre, not its nose, as it always has (physics.ts): a hub this big meets it. */
 const HUB_R = 0.25;
 /** Heights in the plan solve: bodies stand 0.15 m clear of the ground, so low timber passes under the car. */
@@ -355,7 +357,7 @@ export function createRapierWorld(): RapierContactWorld {
 
   /** Speed at which a shoved vehicle's driver steers it back to its line this tick. */
   const homing = (o: DynamicObstacle, s: Shove): { vx: number; vz: number; yawRate: number } => {
-    const still = Math.hypot(s.vx, s.vz) > 0.05 || Math.abs(s.yawRate) > 0.05;
+    const still = Math.hypot(s.vx, s.vz) > SHOVED_MPS || Math.abs(s.yawRate) > 0.05;
     const underWay = Math.hypot(o.vx ?? 0, o.vz ?? 0) > CRASH.recover.minSpeedMps;
     if (still || !underWay) return { vx: 0, vz: 0, yawRate: 0 };
     const off = Math.hypot(s.x, s.z);
@@ -430,7 +432,9 @@ export function createRapierWorld(): RapierContactWorld {
       v.own.vz = (o.vz ?? 0) + back.vz;
       v.own.yawRate = back.yawRate + v.turning;
       const close = Math.hypot(o.x - state.x, o.z - state.z) < CRASH.braceM;
-      v.collider.setCollisionGroups(s && s.shakenSec > 0 ? GROUPS.struck : s && close ? GROUPS.braced : GROUPS.vehicle);
+      // One that a struck vehicle shoves along is as solid as if the car had struck it: the train and the walls stop it too.
+      const shoved = s && (s.shakenSec > 0 || Math.hypot(s.vx, s.vz) > SHOVED_MPS);
+      v.collider.setCollisionGroups(shoved ? GROUPS.struck : s && close ? GROUPS.braced : GROUPS.vehicle);
       v.body.setTranslation({ x: o.x, y: planY, z: o.z }, true);
       v.body.setRotation(yawQuat(o.yaw ?? 0), true);
       v.body.setLinvel({ x: v.own.vx + (s?.vx ?? 0), y: 0, z: v.own.vz + (s?.vz ?? 0) }, true);
@@ -583,7 +587,7 @@ function coast(o: DynamicObstacle, s: Shove, dt: number): void {
   s.z += s.vz * dt;
   s.yaw += s.yawRate * dt;
   scrub(o, s, dt);
-  if (Math.hypot(s.vx, s.vz) > 0.05 || Math.abs(s.yawRate) > 0.05 || Math.hypot(o.vx ?? 0, o.vz ?? 0) < CRASH.recover.minSpeedMps) return;
+  if (Math.hypot(s.vx, s.vz) > SHOVED_MPS || Math.abs(s.yawRate) > 0.05 || Math.hypot(o.vx ?? 0, o.vz ?? 0) < CRASH.recover.minSpeedMps) return;
   const off = Math.hypot(s.x, s.z);
   const k = off < 1e-4 ? 1 : (Math.min(CRASH.recover.mps, off * 2) * dt) / off;
   s.x -= s.x * k;

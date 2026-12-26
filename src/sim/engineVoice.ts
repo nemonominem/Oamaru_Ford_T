@@ -324,9 +324,12 @@ export class PassingSingle {
     this.gain = ctx.createGain();
     this.gain.gain.value = 0;
     this.panner = typeof ctx.createStereoPanner === 'function' ? ctx.createStereoPanner() : null;
-    this.source.connect(this.filter).connect(this.gain);
-    if (this.panner) this.gain.connect(this.panner).connect(output);
-    else this.gain.connect(output);
+    this.source.connect(this.filter);
+    this.filter.connect(this.gain);
+    if (this.panner) {
+      this.gain.connect(this.panner);
+      this.panner.connect(output);
+    } else this.gain.connect(output);
     this.source.start();
   }
 
