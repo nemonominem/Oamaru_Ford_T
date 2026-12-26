@@ -16,7 +16,7 @@ import math
 
 from mathutils import Matrix, Vector
 
-from . import rig
+from . import human_walk, rig
 from .common import Assembly
 
 
@@ -341,7 +341,7 @@ def reach(arm, side: str, wrist, elbow_towards, fingers, palm) -> dict:
 
 
 def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False, gestures: tuple = (),
-              lap: dict | None = None, hat: dict | None = None, arms_out: float = 0.0) -> None:
+              lap: dict | None = None, hat: dict | None = None, arms_out: float = 0.0, stride_m: float | None = None) -> None:
     """The three clips every human figure shares (idle, walk, sit), in the figure skeleton's bone names.
     sy = height / 1.72. stride scales the walk's leg and arm swing (a 1914 ankle-length skirt allows short steps:
     organic specs set it). Used by this builder and by organic.py, so a generated figure moves like the others.
@@ -351,7 +351,8 @@ def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False, gest
     lap: the arms of sitLap for a figure whose arms and lap are not the usual ones, in degrees for the left side: upperarm and
     forearm (raised, turned in), roll (palm down, spread along the sleeve) and hand (bent at the wrist).
     hat: where sitHoldHat puts the right hand of a figure with a hat of its own (the arguments of reach()).
-    arms_out: degrees by which the arms hang further from the body in idle and walk, for a wide skirt."""
+    arms_out: degrees by which the arms hang further from the body in idle and walk, for a wide skirt.
+    stride_m: ground covered in one round of the walk; given, the walk is that of human_walk.py, whose feet stay put."""
     X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
     D = rig.deg
 
@@ -449,7 +450,10 @@ def add_clips(arm, sy: float, stride: float = 1.0, passenger: bool = False, gest
 
     root = "root"
     rig.add_clip(arm, "idle", rig.cycle(8, 72, idle), root)
-    rig.add_clip(arm, "walk", rig.cycle(8, 26, walk), root)
+    if stride_m:
+        human_walk.add(arm, sy, stride_m, arms_out)
+    else:
+        rig.add_clip(arm, "walk", rig.cycle(8, 26, walk), root)
     rig.add_clip(arm, "sit", [(0, *sit(0)), (1, *sit(0))], root)
     if passenger:
         rig.add_clip(arm, "sitLap", [(0, *sit_lap(0)), (1, *sit_lap(0))], root)

@@ -551,5 +551,5 @@ def build(spec: dict):
         rig.add_clip(arm, "grip", [(0, grip, (0, 0, 0)), (1, grip, (0, 0, 0))], "root")
 
     add_clips(arm, sy, stride=o.get("stride", 1.0), passenger=bool(o.get("passenger", False)),
-              gestures=tuple(o.get("gestures", ())), lap=o.get("lapArms"), hat=o.get("hatHand"), arms_out=o.get("armsOut", 0.0))
+              gestures=tuple(o.get("gestures", ())), lap=o.get("lapArms"), hat=o.get("hatHand"), arms_out=o.get("armsOut", 0.0), stride_m=o.get("strideM"))
     return [arm, obj]

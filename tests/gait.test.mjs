@@ -80,3 +80,49 @@ test('code-built walkers: legs advance by distance, stop when the walker stops, 
   // A half-size walker takes twice the cycles for the same ground.
   assert.ok(Math.abs(pivotStrideM(g, 0.5) - stride / 2) < 1e-12);
 });
+
+const walkers = readdirSync(specDir)
+  .filter((f) => f.endsWith('.json'))
+  .map((f) => JSON.parse(readFileSync(join(specDir, f), 'utf8')))
+  .filter((s) => s.organic?.strideM);
+
+for (const spec of walkers) {
+  test(`C-163 ${spec.id}: walking, a foot that is down stays where it is`, async () => {
+    const THREE = await import('three');
+    const { loadGlb } = await import('./loadGlb.mjs');
+    const { attachSkinnedFigure } = await import('../src/sim/skinnedFigure.ts');
+    const group = new THREE.Group();
+    const headPivot = new THREE.Object3D();
+    group.add(headPivot);
+    const figure = attachSkinnedFigure({ group, headPivot }, await loadGlb(spec.output), 'idle', { offset: new THREE.Vector3(), scale: 1, layer: ['head'] });
+    figure.walk(1e-6);
+    figure.update(1); // past the change from standing to walking
+    const STEPS = 64;
+    const step = spec.organic.strideM / STEPS;
+    const foot = { L: figure.root.getObjectByName('foot_L'), R: figure.root.getObjectByName('foot_R') };
+    const at = new THREE.Vector3();
+    const seen = [];
+    for (let i = 0; i <= STEPS; i++) {
+      group.position.z = i * step;
+      if (i) figure.walk(step);
+      figure.update(0);
+      group.updateMatrixWorld(true);
+      seen.push({ L: foot.L.getWorldPosition(at).clone(), R: foot.R.getWorldPosition(at).clone() });
+    }
+    // The ankle of a foot that lies flat keeps its resting height; one foot or the other always does.
+    const flat = Math.min(...seen.map((s) => s.L.y));
+    let flatSteps = 0;
+    let slide = 0;
+    for (let i = 1; i <= STEPS; i++)
+      for (const side of ['L', 'R']) {
+        const [a, b] = [seen[i - 1][side], seen[i][side]];
+        if (Math.max(a.y, b.y) > flat + 0.001) continue; // higher, it rolls over heel or ball
+        flatSteps++;
+        slide = Math.max(slide, Math.abs(b.z - a.z));
+      }
+    assert.ok(flatSteps > STEPS * 0.4, `a foot lies flat in ${flatSteps} of ${2 * STEPS} steps`);
+    assert.ok(slide < 0.05 * step, `a foot on the ground slides ${((100 * slide) / step).toFixed(0)}% of the way`);
+    const travel = Math.max(...seen.map((s, i) => Math.abs(s.L.z - i * step))); // before and behind the body
+    assert.ok(travel > 0.2 * spec.organic.strideM, 'the legs stand still');
+  });
+}

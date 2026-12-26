@@ -2,8 +2,8 @@
 
 The skirt runs in rows from the waist over the lap and the knees down to its own hem, close together where the hip and the knee bend. Each
 row is a rounded box round both legs whose measures are the table SHAPE; it starts from her own waist, sinks a little between the thighs and falls
-into folds towards the hem, where the cloth turns under. Two stockinged shins fill the boots she already has. organic_swap.py puts
-it in the mesh beside the standing skirt.
+into folds towards the hem, where the cloth turns under. Two stockinged shins fill the boots she already has, sitting
+or on her feet. organic_swap.py puts it in the mesh beside the standing skirt.
 
 Its cloth is her own: a picture gets a strip added on top into which the standing skirt is copied, seen from all round (so a
 print runs on over the lap); a figure coloured by vertex takes the colour at the same place.
@@ -23,7 +23,7 @@ from mathutils.geometry import barycentric_transform
 
 from . import rig
 from .organic_arms import _smooth
-from .organic_swap import SeatedPart, arm_vertices, leg_shares
+from .organic_swap import SeatedPart, arm_vertices, leg_shares, set_weights
 
 # All in shares of the figure's height unless it says otherwise.
 WAIST = 0.012  # the cut, above the hip joint
@@ -52,6 +52,9 @@ PUSHED_UP = 0.02  # and sits this much higher on the belt
 SAME_CLOTH = 0.3  # how far a colour may lie from that of the ornament's outermost point and still be the ornament
 HIP_TURN, KNEE_TURN = math.radians(95), math.radians(85)  # the pose sitLap, near enough to measure the cloth in
 SHAFT = 0.02  # over which height a boot passes from foot to shin
+SEAM = 0.16  # over this width the seated skirt passes from one leg to the other
+WALKS = {"seam": 0.18, "knee_bend": 0.22, "follow": 0.6}  # on her feet the cloth hangs past the bend of a knee and swings only part of the way with the shin
+CLEAR = 0.006  # how far the standing skirt's underside ends above the boots it was one piece with
 STRIP = 512  # rows added to the picture
 
 
@@ -335,36 +338,35 @@ def dress(obj, J, h: float, cover: float = 0.0) -> None:
                 obj.vertex_groups[g].remove([v.index])
             hips.add([v.index], sum(w for _, w in pulled), "ADD")
 
-    # The shaft of a boot goes with the shin, whatever the foot does on a pedal; bone heat had given it to the foot.
-    ankle = J["ankle_L"][1]
-    for v in obj.data.vertices:
-        p = skirt.places[v.index]
-        if v.index in arms or not ankle - SHAFT * h / 2 < p.y < skirt.hem - 0.002:
-            continue
-        side = "L" if p.x > 0 else "R"
-        shin, foot = (obj.vertex_groups[f"{name}_{side}"] for name in ("shin", "foot"))
-        up = _smooth((p.y - ankle) / (SHAFT * h) + 0.5)
-        for g in [g.group for g in v.groups]:
-            obj.vertex_groups[g].remove([v.index])
-        shin.add([v.index], up, "REPLACE")
-        foot.add([v.index], 1 - up, "REPLACE")
-
     part = SeatedPart(obj, arms, skirt.top, skirt.hem - 0.004, lambda f: skirt.hidden([rig.b2g(v.co) for v in f.verts]),
                       (skirt.top + skirt.cover - UNDER,) if skirt.cover else ())
-    shares = leg_shares(J, h, skirt.top, HIP_BEND * h, seam=0.16)
+    shares = leg_shares(J, h, skirt.top, HIP_BEND * h, SEAM)
+    hangs = leg_shares(J, h, skirt.top, HIP_BEND * h, **WALKS)
     grid = skirt.grid()
     part.sheet(grid, uv, True, False, (), colour if colours else None, _along_the_cloth(skirt, grid, shares))
     for (grid, _), (at, tint) in zip(stockings, boots):
-        part.sheet(grid, lambda a, d, at=at: at, True, False, ("L" if grid[0][0].x > 0 else "R",), (lambda p, tint=tint: tint) if tint else None)
+        part.sheet(grid, lambda a, d, at=at: at, True, False, ("L" if grid[0][0].x > 0 else "R",), (lambda p, tint=tint: tint) if tint else None, both=True)
     shin = lambda p, side=None: {f"shin_{side}": 1.0} if side else shares(p)
     print("skirt:", part.finish(shin, Vector((0, J["hip_L"][1], 0))), f"hem {skirt.hem:.3f}")
 
     if cover and textured:
         _press_ornament(obj, skirt, [v.index for v in obj.data.vertices[:part.old] if v.index not in part.gone and v.index not in arms])
 
-    # The edge above the cut got its weights from faces that ran on down the legs; it hangs level, from the hips.
+    # What stands: the skirt is one cloth over both legs, as the seated one is, so a stride opens it instead of tearing it down the
+    # middle. The boots are cut loose from it and go with the shin, whatever the foot does on a pedal (bone heat had given their shafts to
+    # the foot). The edge above the cut hangs level, from the hips.
+    ankle = J["ankle_L"][1]
     for v in obj.data.vertices[:part.old]:
-        if v.index not in part.gone and v.index not in arms and abs(rig.b2g(v.co).y - skirt.top) < 1e-5:
-            for g in [g.group for g in v.groups]:
-                obj.vertex_groups[g].remove([v.index])
-            hips.add([v.index], 1.0, "REPLACE")
+        p = rig.b2g(v.co)
+        if v.index in arms:
+            continue
+        if v.index in part.gone:
+            if abs(p.y - part.bottom) < 1e-5:  # the ends left of the cut hang clear of the boots
+                v.co.z += CLEAR * h
+                obj.data.shape_keys.key_blocks["Basis"].data[v.index].co = v.co
+            set_weights(obj, v.index, hangs(p))
+        elif abs(p.y - skirt.top) < 1e-5:
+            set_weights(obj, v.index, {"hips": 1.0})
+        elif ankle - SHAFT * h / 2 < p.y < skirt.hem:
+            up, side = _smooth((p.y - ankle) / (SHAFT * h) + 0.5), "L" if p.x > 0 else "R"
+            set_weights(obj, v.index, {f"shin_{side}": up, f"foot_{side}": 1 - up})

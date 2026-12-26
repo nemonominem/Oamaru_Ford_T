@@ -121,6 +121,9 @@ input like a photo: it fixes the shape and colours, never the skeleton, clips or
   with a picture gets a strip added on top of it into which the standing skirt is copied, so the print runs on over the lap.
   `seatedFit.cover` is how far above the hip cut it begins (share of the height): the lower edge of the belt. What stands out in front
   on one side only (a flower at the belt) is kept.
+- `strideM` (metres covered in one round of two steps) builds `walk` from the path of the feet (`builders/human_walk.py`) and stores the stride
+  for `SkinnedFigure.walk()`. Every figure who goes somewhere in the game needs it: without a stored stride that call moves no leg. `stride` is the older
+  clip, swung by the clock, for figures who only stand and sit;
 - `armsOut` (degrees) lets the arms of `idle` and `walk` hang clear of a wide skirt;
 - `hatHand` places the right hand of the clip `sitHoldHat`: the wrist in the figure's own coordinates, where fingers, palm and elbow point;
   `reach()` in `builders/figure.py` works out the arm. Use it for any hand that must be at a place, rather than angles by eye.

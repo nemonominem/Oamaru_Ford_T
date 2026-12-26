@@ -144,8 +144,8 @@
       "spec": "tools/assets/specs/passenger-lady-1914.json",
       "output": "public/models/passenger-lady-1914.glb",
       "triangles": 10586,
-      "bytes": 454196,
-      "sha256": "fa252632b3dc17dc35d1f8f21f7c574638750b97e826fd6a848ce226a6047e42",
+      "bytes": 455992,
+      "sha256": "235ba4ea5b4f9a226a254077a41629c29ef606771bcc49ae70f51383d09d662e",
       "boundsMin": [
         -0.2495,
         0.0,
@@ -174,6 +174,10 @@
       "figureCheck": {
         "passed": true,
         "replaced": {
+          "standing": {
+            "shin_L": 387,
+            "shin_R": 325
+          },
           "seated": {
             "shin_L": 2145,
             "shin_R": 1946,
@@ -1145,8 +1149,8 @@
       "spec": "tools/assets/specs/driver-gilles-1914.json",
       "output": "public/models/driver-gilles-1914.glb",
       "triangles": 11064,
-      "bytes": 687584,
-      "sha256": "1388b6bbfc6711d8ab8e25fadddbe0eb27f0e11b670dc7b34fac3b6900c1a16e",
+      "bytes": 690524,
+      "sha256": "6514fd01f00298a32aafd974a649d9ae727c0c4a99b32dd77fb52f341a15f272",
       "boundsMin": [
         -0.2774,
         -0.0,
@@ -1174,7 +1178,7 @@
         "walk"
       ],
       "figureCheck": {
-        "passed": false,
+        "passed": true,
         "replaced": {
           "seated": {
             "hips": 2468,
@@ -1304,58 +1308,58 @@
           },
           "walk 1/8": {
             "ok": true,
-            "insideCm2": 24,
-            "crumpledCm2": 0,
-            "pulledMm": 12,
+            "insideCm2": 14,
+            "crumpledCm2": 25,
+            "pulledMm": 60,
             "buriedMm": 0
           },
           "walk 2/8": {
-            "ok": false,
-            "insideCm2": 18,
-            "crumpledCm2": 21,
-            "pulledMm": 153,
+            "ok": true,
+            "insideCm2": 13,
+            "crumpledCm2": 22,
+            "pulledMm": 71,
             "buriedMm": 0
           },
           "walk 3/8": {
-            "ok": false,
-            "insideCm2": 12,
-            "crumpledCm2": 37,
-            "pulledMm": 205,
+            "ok": true,
+            "insideCm2": 26,
+            "crumpledCm2": 25,
+            "pulledMm": 17,
             "buriedMm": 0
           },
           "walk 4/8": {
-            "ok": false,
-            "insideCm2": 18,
+            "ok": true,
+            "insideCm2": 32,
             "crumpledCm2": 39,
-            "pulledMm": 150,
+            "pulledMm": 91,
             "buriedMm": 0
           },
           "walk 5/8": {
             "ok": true,
-            "insideCm2": 24,
-            "crumpledCm2": 26,
-            "pulledMm": 12,
+            "insideCm2": 37,
+            "crumpledCm2": 33,
+            "pulledMm": 62,
             "buriedMm": 0
           },
           "walk 6/8": {
-            "ok": false,
-            "insideCm2": 28,
+            "ok": true,
+            "insideCm2": 32,
             "crumpledCm2": 46,
-            "pulledMm": 114,
+            "pulledMm": 71,
             "buriedMm": 0
           },
           "walk 7/8": {
-            "ok": false,
-            "insideCm2": 45,
-            "crumpledCm2": 45,
-            "pulledMm": 169,
+            "ok": true,
+            "insideCm2": 26,
+            "crumpledCm2": 0,
+            "pulledMm": 19,
             "buriedMm": 0
           },
           "walk 8/8": {
-            "ok": false,
-            "insideCm2": 29,
-            "crumpledCm2": 46,
-            "pulledMm": 116,
+            "ok": true,
+            "insideCm2": 16,
+            "crumpledCm2": 23,
+            "pulledMm": 90,
             "buriedMm": 0
           }
         }
@@ -1366,8 +1370,8 @@
       "spec": "tools/assets/specs/passenger-amanda-1914.json",
       "output": "public/models/passenger-amanda-1914.glb",
       "triangles": 11652,
-      "bytes": 957072,
-      "sha256": "8b1c412ecd52880d5314bfcdf441f65f79ae6045ed3c7e6db3db54312aba69e9",
+      "bytes": 959240,
+      "sha256": "f37839e5b037cc61847f591423270d7bfa6e24dfe333ee676bea977e17f3e0be",
       "boundsMin": [
         -0.2977,
         -0.0,
@@ -1395,8 +1399,12 @@
         "walk"
       ],
       "figureCheck": {
-        "passed": false,
+        "passed": true,
         "replaced": {
+          "standing": {
+            "shin_L": 584,
+            "shin_R": 570
+          },
           "seated": {
             "shin_L": 2478,
             "shin_R": 2360,
@@ -1525,58 +1533,58 @@
           },
           "walk 1/8": {
             "ok": true,
-            "insideCm2": 4,
-            "crumpledCm2": 25,
-            "pulledMm": 42,
+            "insideCm2": 27,
+            "crumpledCm2": 14,
+            "pulledMm": 81,
             "buriedMm": 0
           },
           "walk 2/8": {
-            "ok": false,
-            "insideCm2": 50,
-            "crumpledCm2": 132,
-            "pulledMm": 239,
+            "ok": true,
+            "insideCm2": 23,
+            "crumpledCm2": 0,
+            "pulledMm": 78,
             "buriedMm": 0
           },
           "walk 3/8": {
-            "ok": false,
-            "insideCm2": 96,
-            "crumpledCm2": 175,
-            "pulledMm": 391,
+            "ok": true,
+            "insideCm2": 30,
+            "crumpledCm2": 0,
+            "pulledMm": 28,
             "buriedMm": 0
           },
           "walk 4/8": {
-            "ok": false,
-            "insideCm2": 86,
-            "crumpledCm2": 171,
-            "pulledMm": 339,
+            "ok": true,
+            "insideCm2": 9,
+            "crumpledCm2": 0,
+            "pulledMm": 84,
             "buriedMm": 0
           },
           "walk 5/8": {
             "ok": true,
-            "insideCm2": 19,
-            "crumpledCm2": 18,
-            "pulledMm": 79,
+            "insideCm2": 30,
+            "crumpledCm2": 4,
+            "pulledMm": 90,
             "buriedMm": 0
           },
           "walk 6/8": {
-            "ok": false,
-            "insideCm2": 17,
-            "crumpledCm2": 75,
-            "pulledMm": 192,
+            "ok": true,
+            "insideCm2": 27,
+            "crumpledCm2": 4,
+            "pulledMm": 87,
             "buriedMm": 0
           },
           "walk 7/8": {
-            "ok": false,
-            "insideCm2": 47,
-            "crumpledCm2": 118,
-            "pulledMm": 336,
+            "ok": true,
+            "insideCm2": 30,
+            "crumpledCm2": 0,
+            "pulledMm": 21,
             "buriedMm": 0
           },
           "walk 8/8": {
-            "ok": false,
-            "insideCm2": 40,
-            "crumpledCm2": 107,
-            "pulledMm": 303,
+            "ok": true,
+            "insideCm2": 7,
+            "crumpledCm2": 41,
+            "pulledMm": 73,
             "buriedMm": 0
           }
         }
