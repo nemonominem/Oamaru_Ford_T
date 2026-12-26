@@ -43,7 +43,7 @@ test('arms too long, with too long a forearm, or of two lengths are found', () =
   const arms = (upper, fore, other = 0) => {
     const side = (more) => [[0, 1.42, 0], [0, 1.42 - upper, 0], [0, 1.42 - upper - fore - more, 0]];
     const joints = Object.fromEntries(['L', 'R'].flatMap((s, i) => ['upperarm', 'forearm', 'hand'].map((b, k) => [`${b}_${s}`, side(i * other)[k]])));
-    return armProblems(armBuild({ rest: [0, 0, 0, 0, 1.78, 0], index: [0, 1], restJoints: joints })).length;
+    return armProblems(armBuild({ rest: [0, 0, 0, 0, 1.78, 0], index: [0, 1], bone: () => 'head', restJoints: joints })).length;
   };
   assert.equal(arms(0.31, 0.25), 0);
   assert.equal(arms(0.3, 0.3), 1, 'an elbow halfway');
