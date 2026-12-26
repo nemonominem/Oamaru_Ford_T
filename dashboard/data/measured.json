@@ -1,0 +1,1217 @@
+{
+ "commit": "main 0c45b13",
+ "objects": [
+  {
+   "id": "ford",
+   "name": "The player's Ford",
+   "kind": "vehicle",
+   "basis": "photograph",
+   "refs": [
+    "H-136",
+    "REF-020",
+    "REF-019"
+   ],
+   "state": "off",
+   "source": "H-136: two photographs solved apart (REF-020, REF-019): a restored car of 1913-14 seen from its left (project files: model-t-1914/gilles-reference-brass-touring.png) and the Falconers' car, Waitaki Archive 173619, from its right; wheelbase 100 in, track 56 in, tyres 30 in",
+   "note": "The first car has the wooden dash and gas lamps of the 1914 Touring sold in Oamaru, but American left-hand steering and a brass screen frame; the second has the steering on the right and the metal cowl of 1915. Taken here: what the two share, and the dash of the first. The bulb horn is a straight trumpet along the car; the one in the photograph is a coiled tube beside the dash. The mudguards are arcs; the real ones run nearly level over the wheel and then straight down to the board.",
+   "sizes": [
+    {
+     "what": "wheelbase",
+     "real": 2.54,
+     "game": 2.54,
+     "off_percent": 0,
+     "sure": 0.005,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "track",
+     "real": 1.422,
+     "game": 1.42,
+     "off_percent": 0,
+     "sure": 0.01,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "wheels, across",
+     "real": 0.762,
+     "game": 0.76,
+     "off_percent": 0,
+     "sure": 0.01,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "radiator, width",
+     "real": 0.46,
+     "game": 0.69,
+     "off_percent": 50,
+     "sure": 0.02,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "radiator, top",
+     "real": 1.067,
+     "game": 1.13,
+     "off_percent": 6,
+     "sure": 0.012,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "bonnet, length",
+     "real": 0.56,
+     "game": 1.074,
+     "off_percent": 92,
+     "sure": 0.04,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "windscreen bar, ahead of the middle",
+     "real": 0.48,
+     "game": 0.21,
+     "off_percent": 11,
+     "sure": 0.03,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "windscreen, top",
+     "real": 1.827,
+     "game": 1.635,
+     "off_percent": 11,
+     "sure": 0.015,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "windscreen, width",
+     "real": 1,
+     "game": 0.9,
+     "off_percent": 10,
+     "sure": 0.02,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "head lamps, apart",
+     "real": 0.72,
+     "game": 0.94,
+     "off_percent": 31,
+     "sure": 0.04,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "head lamps, height",
+     "real": 0.834,
+     "game": 0.92,
+     "off_percent": 10,
+     "sure": 0.013,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "side lamps, apart",
+     "real": 0.932,
+     "game": 1.17,
+     "off_percent": 26,
+     "sure": 0.03,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "side lamps, ahead of the middle",
+     "real": 0.71,
+     "game": 0.245,
+     "off_percent": 18,
+     "sure": 0.02,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "body, width at the rail",
+     "real": 1.14,
+     "game": 1.04,
+     "off_percent": 9,
+     "sure": 0.03,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "body, height of the rail",
+     "real": 1.168,
+     "game": 0.99,
+     "off_percent": 15,
+     "sure": 0.015,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "body, back end",
+     "real": -1.56,
+     "game": -1.38,
+     "off_percent": 7,
+     "sure": 0.035,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "front door, front edge",
+     "real": 0.457,
+     "game": 0.083,
+     "off_percent": 15,
+     "sure": 0.03,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "front door, rear edge",
+     "real": 0.007,
+     "game": -0.403,
+     "off_percent": 16,
+     "sure": 0.03,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "running boards, width over both",
+     "real": 1.648,
+     "game": 1.52,
+     "off_percent": 8,
+     "sure": 0.02,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "running board, front end",
+     "real": 0.39,
+     "game": 0.72,
+     "off_percent": 13,
+     "sure": 0.02,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "running board, rear end",
+     "real": -0.77,
+     "game": -0.76,
+     "off_percent": 0,
+     "sure": 0.02,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "running board, height",
+     "real": 0.418,
+     "game": 0.407,
+     "off_percent": 3,
+     "sure": 0.012,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "steering wheel, height of its middle",
+     "real": 1.4,
+     "game": 1.123,
+     "off_percent": 20,
+     "sure": 0.04,
+     "unit": "m",
+     "right": false
+    }
+   ]
+  },
+  {
+   "id": "buick",
+   "name": "The other motorists' Buick",
+   "kind": "vehicle",
+   "basis": "catalogue",
+   "refs": [
+    "REF-034",
+    "REF-036",
+    "H-131"
+   ],
+   "state": "accepted",
+   "source": "REF-034 to REF-036, H-131: maker's side view of 1914, read again for this register; widths from a photograph of 1913",
+   "accepted": "Gilles, 26 Dec 2026",
+   "sizes": [
+    {
+     "what": "wheelbase",
+     "real": 2.667,
+     "game": 2.667,
+     "off_percent": 0,
+     "sure": 0.005,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "wheels, across",
+     "real": 0.813,
+     "game": 0.812,
+     "off_percent": 0,
+     "sure": 0.01,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "body, height of the rail",
+     "real": 1.171,
+     "game": 1.168,
+     "off_percent": 0,
+     "sure": 0.01,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "front seat, top",
+     "real": 1.407,
+     "game": 1.407,
+     "off_percent": 0,
+     "sure": 0.01,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "bonnet, length",
+     "real": 0.707,
+     "game": 0.708,
+     "off_percent": 0,
+     "sure": 0.015,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "folded hood, back end",
+     "real": -2.224,
+     "game": -2.217,
+     "off_percent": 0,
+     "sure": 0.015,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "windscreen, ahead of the middle",
+     "real": 0.377,
+     "game": 0.383,
+     "off_percent": 0,
+     "sure": 0.01,
+     "unit": "m",
+     "right": true
+    }
+   ]
+  },
+  {
+   "id": "bus",
+   "name": "Searle's bus",
+   "kind": "vehicle",
+   "basis": "photograph",
+   "refs": [
+    "REF-016"
+   ],
+   "state": "accepted",
+   "source": "REF-016, camera solved (docs/history/motor-bus/searle-bus-sizes.md)",
+   "note": "Scale rests on 34 in tyres, which is assumed: all sizes may be 6 % out together. These are the readings the model was built from, not a second set; checked by laying the drawing over the photograph (27 Dec 2026).",
+   "accepted": "Gilles, 26 Dec 2026",
+   "sizes": [
+    {
+     "what": "fare board, top",
+     "real": 2.22,
+     "game": 2.225,
+     "off_percent": 0,
+     "sure": 0.03,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "body, top edge",
+     "real": 1.09,
+     "game": 1.09,
+     "off_percent": 0,
+     "sure": 0.02,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "windscreen, foot",
+     "real": 1.17,
+     "game": 1.17,
+     "off_percent": 0,
+     "sure": 0.02,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "driver's door, length",
+     "real": 0.54,
+     "game": 0.53,
+     "off_percent": 2,
+     "sure": 0.03,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "radiator, top",
+     "real": 1.12,
+     "game": 1.12,
+     "off_percent": 0,
+     "sure": 0.02,
+     "unit": "m",
+     "right": true
+    }
+   ]
+  },
+  {
+   "id": "triumph",
+   "name": "The Triumph motor cycle",
+   "kind": "vehicle",
+   "basis": "catalogue",
+   "refs": [
+    "REF-028"
+   ],
+   "state": "off",
+   "source": "REF-028: side view of 1911, scaled by 26 in tyres, read again for this register",
+   "sizes": [
+    {
+     "what": "wheels, across",
+     "real": 0.66,
+     "game": 0.66,
+     "off_percent": 0,
+     "sure": 0.01,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "wheelbase",
+     "real": 1.32,
+     "game": 1.32,
+     "off_percent": 0,
+     "sure": 0.015,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "saddle, height",
+     "real": 0.813,
+     "game": 0.8,
+     "off_percent": 2,
+     "sure": 0.015,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "grips, height",
+     "real": 0.937,
+     "game": 0.885,
+     "off_percent": 6,
+     "sure": 0.02,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "tank, top",
+     "real": 0.73,
+     "game": 0.705,
+     "off_percent": 3,
+     "sure": 0.015,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "tank, length",
+     "real": 0.657,
+     "game": 0.625,
+     "off_percent": 5,
+     "sure": 0.02,
+     "unit": "m",
+     "right": true
+    }
+   ]
+  },
+  {
+   "id": "streetLamp",
+   "name": "Gas lamps",
+   "kind": "street",
+   "basis": "photograph",
+   "refs": [
+    "H-137",
+    "REF-045"
+   ],
+   "state": "off",
+   "source": "H-137, REF-045: Thames Street, Burton Brothers 2854, about 1881 (Hocken 53277): scale from the high wheel standing beside the lamp, taken as 54 in",
+   "note": "The lamps of 1881; that the same stood in 1914 is assumed. The game's has a bar for the ladder, the photograph shows none. A postcard of the 1910s shows about six cross arms on a pole near the Itchen Street corner.",
+   "sizes": [
+    {
+     "what": "height to the tip",
+     "real": 4.35,
+     "game": 5.195,
+     "off_percent": 19,
+     "sure": 0.2,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "lantern, share of the height",
+     "real": 0.237,
+     "game": 0.138,
+     "off_percent": 42,
+     "sure": 0.01,
+     "unit": "",
+     "right": false
+    },
+    {
+     "what": "lantern, width as a share of the height",
+     "real": 0.132,
+     "game": 0.1,
+     "off_percent": 24,
+     "sure": 0.006,
+     "unit": "",
+     "right": false
+    },
+    {
+     "what": "telegraph poles: cross arms",
+     "real": 4,
+     "game": 2,
+     "off_percent": 50,
+     "sure": 0,
+     "unit": "",
+     "right": false
+    }
+   ]
+  },
+  {
+   "id": "bicycle",
+   "name": "Safety bicycles",
+   "kind": "vehicle",
+   "basis": "written",
+   "refs": [],
+   "state": "right",
+   "source": "28 in wheels, the usual size (onlinebicyclemuseum.co.uk, BSA roadster of the 1910s)",
+   "note": "No picture measured: frame, saddle and bars are unchecked.",
+   "sizes": [
+    {
+     "what": "wheels, across",
+     "real": 0.711,
+     "game": 0.688,
+     "off_percent": 3,
+     "sure": 0.015,
+     "unit": "m",
+     "right": true
+    }
+   ]
+  },
+  {
+   "id": "carts",
+   "name": "Milk float",
+   "kind": "vehicle",
+   "basis": "written",
+   "refs": [
+    "H-084"
+   ],
+   "state": "right",
+   "source": "H-084: preserved English float, 347 x 178 cm, wheels about 1.3 m",
+   "note": "A type, not an Oamaru cart. Baker's cart, grain dray and brewery dray: photographs named in H-084 but no copy held, so not measured.",
+   "sizes": [
+    {
+     "what": "wheels, across",
+     "real": 1.3,
+     "game": 1.3,
+     "off_percent": 0,
+     "sure": 0.05,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "length with shafts",
+     "real": 3.47,
+     "game": 3.425,
+     "off_percent": 1,
+     "sure": 0.05,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "width over the hubs",
+     "real": 1.78,
+     "game": 1.78,
+     "off_percent": 0,
+     "sure": 0.04,
+     "unit": "m",
+     "right": true
+    }
+   ]
+  },
+  {
+   "id": "loco",
+   "name": "Harbour engine, F class",
+   "kind": "vehicle",
+   "basis": "written",
+   "refs": [
+    "H-080"
+   ],
+   "state": "right",
+   "source": "H-080",
+   "note": "Height (3.47 m), width (2.30 m), tank, cab and chimney were proportioned by eye: no drawing or photograph measured.",
+   "sizes": [
+    {
+     "what": "length",
+     "real": 7.1,
+     "game": 7.12,
+     "off_percent": 0,
+     "sure": 0.05,
+     "unit": "m",
+     "right": true
+    }
+   ]
+  },
+  {
+   "id": "wagon",
+   "name": "Railway wagons, L class",
+   "kind": "vehicle",
+   "basis": "written",
+   "refs": [
+    "H-081"
+   ],
+   "state": "right",
+   "source": "H-081",
+   "note": "Height of the sides and spacing of the wheels unchecked.",
+   "sizes": [
+    {
+     "what": "length over buffers",
+     "real": 5.33,
+     "game": 5.35,
+     "off_percent": 0,
+     "sure": 0.03,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "width over the headstocks",
+     "real": 2.18,
+     "game": 2.16,
+     "off_percent": 1,
+     "sure": 0.03,
+     "unit": "m",
+     "right": true
+    }
+   ]
+  },
+  {
+   "id": "memorial",
+   "name": "Troopers' Memorial",
+   "kind": "street",
+   "basis": "written",
+   "refs": [
+    "H-038"
+   ],
+   "state": "meant to differ",
+   "source": "H-038: 12 m high",
+   "note": "Drawn at three quarters because the street was 24 m wide. With Thames Street at its true 40 m the reason is gone.",
+   "sizes": [
+    {
+     "what": "height",
+     "real": 12,
+     "game": 9,
+     "off_percent": 25,
+     "sure": 0.3,
+     "unit": "m",
+     "right": false
+    }
+   ]
+  },
+  {
+   "id": "harbour",
+   "name": "Breakwater, mole, Holmes Wharf",
+   "kind": "harbour",
+   "basis": "plan",
+   "refs": [
+    "H-114",
+    "H-117"
+   ],
+   "state": "meant to differ",
+   "source": "H-114 to H-117",
+   "note": "Lengths are 0.35 and 0.165 of the real ones, so that the harbour fits the map.",
+   "accepted": "Gilles, 26 Dec 2026",
+   "sizes": [
+    {
+     "what": "breakwater, length",
+     "real": 564,
+     "game": 197.124,
+     "off_percent": 65,
+     "sure": 5,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "north mole, length",
+     "real": 490,
+     "game": 80.523,
+     "off_percent": 84,
+     "sure": 5,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "Holmes Wharf, length",
+     "real": 315,
+     "game": 52,
+     "off_percent": 83,
+     "sure": 15,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "breakwater light, height",
+     "real": 7.9,
+     "game": 7.9,
+     "off_percent": 0,
+     "sure": 0.1,
+     "unit": "m",
+     "right": true
+    }
+   ]
+  },
+  {
+   "id": "goods",
+   "name": "Cases and wool bales",
+   "kind": "street",
+   "basis": "written",
+   "refs": [],
+   "state": "right",
+   "source": "NZ Maritime Museum 38371 (case end 358 x 240 mm); modern wool pack 0.98 m",
+   "note": "Wool bale 1.2 m long: no size of 1914 found.",
+   "sizes": [
+    {
+     "what": "benzine case, end height",
+     "real": 0.358,
+     "game": 0.36,
+     "off_percent": 1,
+     "sure": 0.01,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "benzine case, end width",
+     "real": 0.24,
+     "game": 0.25,
+     "off_percent": 4,
+     "sure": 0.01,
+     "unit": "m",
+     "right": true
+    }
+   ]
+  },
+  {
+   "id": "road",
+   "name": "Road repair",
+   "kind": "street",
+   "basis": "written",
+   "refs": [
+    "H-110",
+    "H-111"
+   ],
+   "state": "right",
+   "source": "H-110 (heap 18 in), H-111 (lantern 37 cm)",
+   "sizes": [
+    {
+     "what": "gravel heap, height",
+     "real": 0.457,
+     "game": 0.457,
+     "off_percent": 0,
+     "sure": 0.01,
+     "unit": "m",
+     "right": true
+    },
+    {
+     "what": "lantern, height",
+     "real": 0.37,
+     "game": 0.37,
+     "off_percent": 0,
+     "sure": 0.01,
+     "unit": "m",
+     "right": true
+    }
+   ]
+  },
+  {
+   "id": "buildings-unmeasured",
+   "name": "Town buildings without a record",
+   "kind": "building",
+   "basis": "none",
+   "refs": [],
+   "state": "no reference",
+   "source": "27 of 36 have no size on record; their fronts are being measured with the streets",
+   "sizes": []
+  },
+  {
+   "id": "other-carts",
+   "name": "Baker's cart, grain dray, brewery dray",
+   "kind": "vehicle",
+   "basis": "none",
+   "refs": [
+    "H-084"
+   ],
+   "state": "no reference",
+   "source": "photographs named in H-084, no copy held",
+   "sizes": []
+  },
+  {
+   "id": "keepers-hut",
+   "name": "Keeper's hut and crossing gear",
+   "kind": "building",
+   "basis": "none",
+   "refs": [],
+   "state": "no reference",
+   "source": "no picture found",
+   "sizes": []
+  },
+  {
+   "id": "station",
+   "name": "Railway station, rails and points",
+   "kind": "building",
+   "basis": "none",
+   "refs": [],
+   "state": "no reference",
+   "source": "gauge is right by the book (1.067 m); nothing else measured",
+   "sizes": []
+  },
+  {
+   "id": "hand-goods",
+   "name": "Wheelbarrow, hand truck, packing cases",
+   "kind": "street",
+   "basis": "none",
+   "refs": [],
+   "state": "no reference",
+   "source": "type only, no picture measured",
+   "sizes": []
+  },
+  {
+   "id": "villas",
+   "name": "Villas on the hill, country houses",
+   "kind": "building",
+   "basis": "none",
+   "refs": [
+    "H-085"
+   ],
+   "state": "no reference",
+   "source": "invented after types (H-085), no Oamaru original but Gilles's own villa",
+   "sizes": []
+  },
+  {
+   "id": "fences",
+   "name": "Fences, signs, barricades, benches",
+   "kind": "street",
+   "basis": "none",
+   "refs": [],
+   "state": "no reference",
+   "source": "no picture measured",
+   "sizes": []
+  },
+  {
+   "id": "trees",
+   "name": "Trees",
+   "kind": "street",
+   "basis": "none",
+   "refs": [],
+   "state": "no reference",
+   "source": "kinds only; sizes by eye",
+   "sizes": []
+  },
+  {
+   "id": "boats",
+   "name": "Steamer at the wharf, small boats",
+   "kind": "harbour",
+   "basis": "none",
+   "refs": [
+    "H-059",
+    "H-121"
+   ],
+   "state": "no reference",
+   "source": "H-059, H-121 name them; no drawing measured",
+   "sizes": []
+  },
+  {
+   "id": "people",
+   "name": "People",
+   "kind": "figure",
+   "basis": "none",
+   "refs": [],
+   "state": "no reference",
+   "source": "heights 1.58 to 1.80 m, usual for the time; no source kept",
+   "sizes": []
+  },
+  {
+   "id": "animals",
+   "name": "Horses, sheep, geese, cats, farm dogs",
+   "kind": "figure",
+   "basis": "none",
+   "refs": [],
+   "state": "no reference",
+   "source": "sizes by breed, no source kept",
+   "sizes": []
+  },
+  {
+   "id": "friends-and-dogs",
+   "name": "Gilles, Amanda and the five dogs",
+   "kind": "figure",
+   "basis": "none",
+   "refs": [],
+   "state": "no reference",
+   "source": "accepted by Gilles by eye",
+   "sizes": []
+  },
+  {
+   "id": "building: Loan & Mercantile",
+   "name": "Loan & Mercantile",
+   "kind": "building",
+   "basis": "written",
+   "refs": [
+    "H-126"
+   ],
+   "state": "off",
+   "source": "src/sim/townBuildings.ts, record",
+   "sizes": [
+    {
+     "what": "storeys",
+     "real": 3,
+     "game": 2,
+     "off_percent": 33,
+     "sure": 0,
+     "unit": "",
+     "right": false
+    }
+   ]
+  },
+  {
+   "id": "building: Connell & Clowes",
+   "name": "Connell & Clowes",
+   "kind": "building",
+   "basis": "written",
+   "refs": [
+    "H-126"
+   ],
+   "state": "off",
+   "source": "src/sim/townBuildings.ts, record",
+   "sizes": [
+    {
+     "what": "front, width",
+     "real": 22,
+     "game": 24,
+     "off_percent": 9,
+     "sure": 0.5,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "depth",
+     "real": 36.6,
+     "game": 24,
+     "off_percent": 34,
+     "sure": 0.5,
+     "unit": "m",
+     "right": false
+    }
+   ]
+  },
+  {
+   "id": "building: A. H. Maude",
+   "name": "A. H. Maude",
+   "kind": "building",
+   "basis": "written",
+   "refs": [
+    "H-126"
+   ],
+   "state": "off",
+   "source": "src/sim/townBuildings.ts, record",
+   "sizes": [
+    {
+     "what": "front, width",
+     "real": 20.1,
+     "game": 22,
+     "off_percent": 9,
+     "sure": 0.5,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "depth",
+     "real": 30.5,
+     "game": 24,
+     "off_percent": 21,
+     "sure": 0.5,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "storeys",
+     "real": 1,
+     "game": 2,
+     "off_percent": 100,
+     "sure": 0,
+     "unit": "",
+     "right": false
+    },
+    {
+     "what": "walls, height",
+     "real": 3.7,
+     "game": 8.3,
+     "off_percent": 124,
+     "sure": 0.3,
+     "unit": "m",
+     "right": false
+    }
+   ]
+  },
+  {
+   "id": "building: Oamaru Harbour Board",
+   "name": "Oamaru Harbour Board",
+   "kind": "building",
+   "basis": "written",
+   "refs": [
+    "H-126"
+   ],
+   "state": "off",
+   "source": "src/sim/townBuildings.ts, record",
+   "sizes": [
+    {
+     "what": "front, width",
+     "real": 8.4,
+     "game": 22,
+     "off_percent": 162,
+     "sure": 0.5,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "depth",
+     "real": 9.8,
+     "game": 24,
+     "off_percent": 145,
+     "sure": 0.5,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "storeys",
+     "real": 2,
+     "game": 2,
+     "off_percent": 0,
+     "sure": 0,
+     "unit": "",
+     "right": true
+    }
+   ]
+  },
+  {
+   "id": "building: Dalgety, Rattray & Co.",
+   "name": "Dalgety, Rattray & Co.",
+   "kind": "building",
+   "basis": "written",
+   "refs": [
+    "H-126"
+   ],
+   "state": "off",
+   "source": "src/sim/townBuildings.ts, record",
+   "sizes": [
+    {
+     "what": "front, width",
+     "real": 15.2,
+     "game": 22,
+     "off_percent": 45,
+     "sure": 0.5,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "depth",
+     "real": 30.5,
+     "game": 26,
+     "off_percent": 15,
+     "sure": 0.5,
+     "unit": "m",
+     "right": false
+    }
+   ]
+  },
+  {
+   "id": "building: Criterion Hotel",
+   "name": "Criterion Hotel",
+   "kind": "building",
+   "basis": "written",
+   "refs": [
+    "H-126"
+   ],
+   "state": "off",
+   "source": "src/sim/townBuildings.ts, record",
+   "sizes": [
+    {
+     "what": "front, width",
+     "real": 27.4,
+     "game": 23,
+     "off_percent": 16,
+     "sure": 0.5,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "depth",
+     "real": 29.3,
+     "game": 22,
+     "off_percent": 25,
+     "sure": 0.5,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "storeys",
+     "real": 2,
+     "game": 3,
+     "off_percent": 50,
+     "sure": 0,
+     "unit": "",
+     "right": false
+    }
+   ]
+  },
+  {
+   "id": "building: Oamaru Mail",
+   "name": "Oamaru Mail",
+   "kind": "building",
+   "basis": "written",
+   "refs": [
+    "H-126"
+   ],
+   "state": "off",
+   "source": "src/sim/townBuildings.ts, record",
+   "sizes": [
+    {
+     "what": "front, width",
+     "real": 13.4,
+     "game": 24,
+     "off_percent": 79,
+     "sure": 0.5,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "depth",
+     "real": 30.5,
+     "game": 20,
+     "off_percent": 34,
+     "sure": 0.5,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "storeys",
+     "real": 2,
+     "game": 2,
+     "off_percent": 0,
+     "sure": 0,
+     "unit": "",
+     "right": true
+    },
+    {
+     "what": "walls, height",
+     "real": 11,
+     "game": 8.3,
+     "off_percent": 25,
+     "sure": 0.3,
+     "unit": "m",
+     "right": false
+    }
+   ]
+  },
+  {
+   "id": "building: Neill Brothers",
+   "name": "Neill Brothers",
+   "kind": "building",
+   "basis": "written",
+   "refs": [
+    "H-126"
+   ],
+   "state": "off",
+   "source": "src/sim/townBuildings.ts, record",
+   "sizes": [
+    {
+     "what": "front, width",
+     "real": 20.1,
+     "game": 24,
+     "off_percent": 19,
+     "sure": 0.5,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "depth",
+     "real": 38.4,
+     "game": 20,
+     "off_percent": 48,
+     "sure": 0.5,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "storeys",
+     "real": 1,
+     "game": 2,
+     "off_percent": 100,
+     "sure": 0,
+     "unit": "",
+     "right": false
+    },
+    {
+     "what": "walls, height",
+     "real": 6.1,
+     "game": 8.3,
+     "off_percent": 36,
+     "sure": 0.3,
+     "unit": "m",
+     "right": false
+    }
+   ]
+  },
+  {
+   "id": "building: N.Z. Elevator Company",
+   "name": "N.Z. Elevator Company",
+   "kind": "building",
+   "basis": "written",
+   "refs": [
+    "H-126"
+   ],
+   "state": "off",
+   "source": "src/sim/townBuildings.ts, record",
+   "sizes": [
+    {
+     "what": "front, width",
+     "real": 20,
+     "game": 24,
+     "off_percent": 20,
+     "sure": 0.5,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "depth",
+     "real": 60,
+     "game": 20,
+     "off_percent": 67,
+     "sure": 0.5,
+     "unit": "m",
+     "right": false
+    },
+    {
+     "what": "storeys",
+     "real": 5,
+     "game": 3,
+     "off_percent": 40,
+     "sure": 0,
+     "unit": "",
+     "right": false
+    }
+   ]
+  }
+ ]
+}

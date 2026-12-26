@@ -191,6 +191,24 @@
    "h": 790
   }
  ],
+ "REF-044": [
+  {
+   "source": "measure-everything/ford-over-falconer.jpg",
+   "small": "ref-044-c54c74dc-s.jpg",
+   "full": "ref-044-c54c74dc.jpg",
+   "w": 2000,
+   "h": 527
+  }
+ ],
+ "REF-045": [
+  {
+   "source": "measure-everything/lamp-over-photograph.jpg",
+   "small": "ref-045-60ab27d9-s.jpg",
+   "full": "ref-045-60ab27d9.jpg",
+   "w": 1860,
+   "h": 1250
+  }
+ ],
  "REF-029": [
   {
    "source": "docs/history/buildings/roofs-from-clock-tower-c1937-waitaki-108763.jpg",
