@@ -711,8 +711,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   footCanvas.height = 64;
   const footCtx = footCanvas.getContext('2d')!;
   const footGrad = footCtx.createRadialGradient(32, 32, 4, 32, 32, 30);
-  footGrad.addColorStop(0, 'rgba(28, 24, 18, 0.55)');
-  footGrad.addColorStop(1, 'rgba(28, 24, 18, 0)');
+  // Black, and nothing else: it is laid on after the tone mapping, so any colour in it would light up a road at night.
+  footGrad.addColorStop(0, 'rgba(0, 0, 0, 0.48)');
+  footGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
   footCtx.fillStyle = footGrad;
   footCtx.fillRect(0, 0, 64, 64);
   const footTex = track(new THREE.CanvasTexture(footCanvas));
