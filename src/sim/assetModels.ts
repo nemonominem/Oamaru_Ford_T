@@ -26,11 +26,8 @@ export type ModelId =
   | 'wagon-nzr-l-grain-1914'
   | 'wagon-nzr-l-coal-1914'
   | 'street-worker-1914'
-  | 'street-worker-1914-lod1'
   | 'street-townswoman-1914'
-  | 'street-townswoman-1914-lod1'
   | 'street-gentleman-1914'
-  | 'street-gentleman-1914-lod1'
   | 'dog-bibi'
   | 'dog-teddy'
   | 'dog-lili'
@@ -60,15 +57,10 @@ const MODEL_FILES: Record<ModelId, string> = {
   'wagon-nzr-l-wool-1914': 'models/wagon-nzr-l-wool-1914.glb',
   'wagon-nzr-l-grain-1914': 'models/wagon-nzr-l-grain-1914.glb',
   'wagon-nzr-l-coal-1914': 'models/wagon-nzr-l-coal-1914.glb',
-  // Street bystander (working man), not yet mounted: near version, and -lod1 for beyond ~20 m (tools/assets/PLAN.md section 5).
+  // Three of the people in the street (C-141, P-30): src/sim/people/generatedBody.ts says who wears them; built by tools/assets/streetBodies/.
   'street-worker-1914': 'models/street-worker-1914.glb',
-  'street-worker-1914-lod1': 'models/street-worker-1914-lod1.glb',
-  // Street bystander (townswoman), not yet mounted: near version, and -lod1 for beyond ~20 m (tools/assets/PLAN.md section 5).
   'street-townswoman-1914': 'models/street-townswoman-1914.glb',
-  'street-townswoman-1914-lod1': 'models/street-townswoman-1914-lod1.glb',
-  // Street bystander (gentleman), not yet mounted: near version, and -lod1 for beyond ~20 m (tools/assets/PLAN.md section 5).
   'street-gentleman-1914': 'models/street-gentleman-1914.glb',
-  'street-gentleman-1914-lod1': 'models/street-gentleman-1914-lod1.glb',
   // The dogs on the Cape Wanbrow road (streetDogs.ts, dogFigures.ts).
   'dog-bibi': 'models/dog-bibi.glb',
   'dog-teddy': 'models/dog-teddy.glb',

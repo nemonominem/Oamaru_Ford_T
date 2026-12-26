@@ -50,7 +50,7 @@ the 13 Dec playtest complaints.
 | 2 | Player Model T: wheels, lamps, radiator, body tub, fenders, top, dashboard and wheel | `modelTGeometry.ts` | every second | boxy body and top, flat lamps | XL, 3 parts | next, see 3.1 |
 | 3 | Passengers: lady, schoolboy, captain, mechanic (front seat) | `passengers.ts` + `buildArticulatedHuman` | cockpit side view | mitten hands, blocky | M each (outfits on `figure`) | after Model T part 1 |
 | 4 | Baa-bara the sheep (U-047 legs) | `buildArticulatedSheep` | passenger seat | straight thin legs, no hock | M (`quadruped` + fleece) | after passengers |
-| 5 | Street pedestrians | `buildArticulatedHuman` pool | always, 2-30 m | blocky | M + crowd work (section 5) | 24 Dec: `street-worker-1914`, `street-townswoman-1914`, `street-gentleman-1914` built, each with `-lod1`; not mounted yet |
+| 5 | Street pedestrians | `buildArticulatedHuman` pool | always, 2-30 m | blocky | M + crowd work (section 5) | 26 Dec: `street-worker-1914`, `street-townswoman-1914`, `street-gentleman-1914` in the street on the bones of `src/sim/people/` (`streetBodies/`, `docs/TECHNICAL.md` §4.3); everybody else is built in code |
 | 6 | Horses and drays, brewery dray | `buildArticulatedHorse` + dray boxes | often, 5-30 m | boxy horse legs | L | |
 | 7 | Cat (U-019, U-047), collie, goat, goose | `buildCat`, `buildArticulatedCollie`, `buildGoose` | occasional | boxy | S-M each on `quadruped` | cat GLB built 14 Dec (spike), not mounted |
 | 8 | Props: market barrow (U-026), kerb crate and barrel (U-044), balcony railings (U-008), wheelbarrow (done) | `oamaruTraffic.ts`, `oamaruWorld.ts` | at the kerb | plain boxes | S each | one per pass as filler |
