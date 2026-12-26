@@ -2,7 +2,7 @@
   "id": "dog-farm",
   "builder": "organic",
   "output": "public/models/dog-farm.glb",
-  "description": "The farm dogs of the town and the Race's (C-178): a rough working collie, brown and white; the game dyes the coat per dog. Organic route with fur_prep.py; idle, walk and sitUp clips.",
+  "description": "The farm dogs of the town and the Race's (C-179): a rough working collie, brown and white; the game dyes the coat per dog. Organic route with fur_prep.py; idle, walk and sitUp clips.",
   "period": {
     "summary": "A working farm dog of no particular breed; no collar or tag.",
     "status": "generic",
@@ -57,7 +57,7 @@
         "poses": [
           "sitUp"
         ],
-        "why": "C-178: the root of the tail folds where he sits on it, seen only from below the ground"
+        "why": "C-179: the root of the tail folds where he sits on it, seen only from below the ground"
       }
     ]
   }
