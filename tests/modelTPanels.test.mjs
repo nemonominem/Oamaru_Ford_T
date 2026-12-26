@@ -70,7 +70,7 @@ test('C-154: the bonnet is one curved skin from the radiator shell to the dash',
     for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) assert.ok(t.n[a].angleTo(t.n[b]) < THREE.MathUtils.degToRad(12), 'normals jump across a strip');
   }
 
-  // Above the shoulders: a straight slope to a level top (C-203: read off the photograph), with rounded corners between.
+  // Above the shoulders: a straight slope to a level top (C-205: read off the photograph), with rounded corners between.
   const arch = tris.filter((t) => t.p.every((p) => p.y > front.shoulderY + 0.002 && p.y < front.crownY + 1e-6) && Math.abs(faceNormal(t).z) < 0.5);
   assert.ok(arch.length >= PANELS.bonnet.cornerSteps * 3, `arch triangles: ${arch.length}`);
   assert.ok(arch.filter(isFlat).length <= 4 * PANELS.bonnet.lengths, 'flat only on the two slopes, no step elsewhere');

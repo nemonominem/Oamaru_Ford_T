@@ -1,4 +1,4 @@
-// Every size of the player's Ford Model T Touring (C-203; HISTORY.md H-136, REF-019, REF-020). Bonnet, body, seats, lamps, mudguards,
+// Every size of the player's Ford Model T Touring (C-205; HISTORY.md H-136, REF-019, REF-020). Bonnet, body, seats, lamps, mudguards,
 // the driver's place, the footprint and the places of everybody aboard are built from this table: change a size here and nowhere else.
 //
 // Metres. +z is ahead, +x the car's left, y up from the road; z 0 is midway between the axles. Read off two photographs whose cameras

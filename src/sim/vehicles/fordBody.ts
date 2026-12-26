@@ -1,4 +1,4 @@
-// The body of the player's Ford (C-203): frame, dash board, tub with its doors, seats, windscreen, hood up and down, horn.
+// The body of the player's Ford (C-205): frame, dash board, tub with its doors, seats, windscreen, hood up and down, horn.
 //
 //   FORD (fordTable.ts)  ->  one function a part  ->  PartBin (one merged mesh a material)  ->  the car's body group
 //

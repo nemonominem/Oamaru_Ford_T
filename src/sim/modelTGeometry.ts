@@ -254,7 +254,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
     })
   );
 
-  // 1. Frame, dash board, tub, seats, screen, hood and horn (C-203): vehicles/fordBody.ts, from the one table vehicles/fordTable.ts.
+  // 1. Frame, dash board, tub, seats, screen, hood and horn (C-205): vehicles/fordBody.ts, from the one table vehicles/fordTable.ts.
   const body = buildFordBody(
     { paint: blackPaint, steel: chassisSteel, leather: tuftedLeather, canvas: canvasTopMat, wood: hickoryWood, brass: polishedBrass, glass: glassMat },
     track

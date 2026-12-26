@@ -106,7 +106,7 @@ if (isBuick && view === 'photo') {
   const at = { left: [6.5, 1.7, 3.5], rear: [-3.6, 2.2, -7.5], front: [1.6, 1.6, 8], top: [-4, 6, -3], cab: [-3, 2, 1.2], card: [-6, 2, 7.6] }[view] ?? [6, 2, 4];
   camera.position.fromArray(at);
   camera.lookAt(0, view === 'cab' ? 1.2 : 1.05, view === 'cab' ? 0 : -0.4);
-  if (view === 'card') camera.fov = q.get('vehicle') === 'searle-bus' ? 27 : 23;
+  if (view === 'card') camera.fov = q.get('vehicle') === 'searle-bus' ? 27 : 25;
 }
 const point = (name: string) => q.get(name)?.split(',').map(Number) as [number, number, number] | undefined;
 const eye = point('eye');
