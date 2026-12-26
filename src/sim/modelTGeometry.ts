@@ -277,7 +277,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   bodyGroup.add(rearSpring);
 
   // Front & Rear Solid Axles (parented to root so they track wheel hub travel accurately)
-  const axleGeo = track(new THREE.CylinderGeometry(0.024, 0.024, 1.40, 12));
+  const axleGeo = track(new THREE.CylinderGeometry(0.024, 0.024, 1.40, 12, 1, true)); // its ends are inside the hubs
   axleGeo.rotateZ(Math.PI / 2);
   const frontAxle = new THREE.Mesh(axleGeo, chassisSteel);
   frontAxle.position.set(0, 0.38, 1.27);
@@ -348,7 +348,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   // thread, so the neck is 50.8 mm across and about 2-1/2 in tall with three rivets at its base (Oct 1911). The cap
   // shows a narrow lip, a low dome and four short horns leaning in towards the crown, one pair across the car.
   // Sizes derived from the thread and photos, not measured (qa PENDING P-19).
-  const radNeck = new THREE.Mesh(track(new THREE.CylinderGeometry(0.0254, 0.0262, 0.05, 18)), polishedBrass);
+  const radNeck = new THREE.Mesh(track(new THREE.CylinderGeometry(0.0254, 0.0262, 0.05, 18, 1, true)), polishedBrass);
   // The neck stands on the shell's crown (bevel included): 25 mm above PANELS.radiatorShell.crownY.
   const neckY = shellSpec.crownY + shellSpec.bevel + 0.01;
   radNeck.position.set(0, neckY, 1.32);
@@ -720,7 +720,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   const hornGroup = new THREE.Group();
   hornGroup.name = 'bulb-horn';
   hornGroup.position.set(-0.59, 0.86, 0);
-  const hornTube = new THREE.Mesh(track(new THREE.CylinderGeometry(0.011, 0.011, 0.56, 8)), polishedBrass);
+  const hornTube = new THREE.Mesh(track(new THREE.CylinderGeometry(0.011, 0.011, 0.56, 8, 1, true)), polishedBrass);
   hornTube.rotation.x = Math.PI / 2;
   hornTube.position.z = 0.36;
   const hornBell = new THREE.Mesh(track(new THREE.CylinderGeometry(0.052, 0.012, 0.13, 14, 1, true)), polishedBrass);
