@@ -236,5 +236,17 @@
       "Tap “Learn with Arthur”, then touch nothing. Arthur starts talking within a few seconds, and his words appear near the bottom of the screen."
     ],
     "detail": "Do you hear a voice saying Arthur's words, or do you only see them on the screen? Engine sound does not count. If there is no voice, Claude has a fix drafted."
+  },
+  {
+    "id": "T-024",
+    "title": "Find 1914 photographs of the north mole and the light tower",
+    "status": "open",
+    "added": "2026-12-27",
+    "steps": [
+      "Look for photographs of the north mole and Holmes Wharf (its boulders, the shed, how the railway track enters it), the light tower on the breakwater, and the harbour tracks close up.",
+      "Post them, with where they come from and their date if known, in the thread “Check the harbour against heritage records”."
+    ],
+    "detail": "The harbour of 1914 is in the game since 26 Dec (PR #175). Four things in it are still guesses: the timber gate and the plain shed on the mole, the pale paint of the light tower, and the look of the gravel under the rails. Claude corrects them from what you find. Nothing waits on it.",
+    "reference": "HISTORY.md H-114 to H-118; ISSUES.md C-190 to C-192, U-088"
   }
 ]
