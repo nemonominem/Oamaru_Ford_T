@@ -6,6 +6,7 @@ import * as THREE from 'three';
 
 const { createSharedSkeleton } = await import('../src/sim/sharedSkeleton.ts');
 const { createFiguresAtRest } = await import('../src/sim/render/figuresAtRest.ts');
+const { createStreetPeople } = await import('../src/sim/people/streetPerson.ts');
 
 function town() {
   const scene = new THREE.Scene();
@@ -97,4 +98,39 @@ test('C-199: a figure with something in its hand never rests, and what it holds 
   flag.removeFromParent();
   t.picture();
   assert.equal(t.shared.counts().resting, 1);
+});
+
+test('C-202: whoever is on foot is posed once for each picture that shows them, and loses no step on the way', () => {
+  const people = (shared) => createStreetPeople((x) => x, shared, { load: () => new Promise(() => {}) });
+  const t = town();
+  const free = people(createSharedSkeleton()).create('worker', 3); // no pictures: posed at every step, as in the tests of the walk
+  const shown = people(t.shared).create('worker', 3);
+  shown.group.position.set(0, 0, 80);
+  t.scene.add(shown.group);
+  t.picture();
+  const joints = (p) => [p.leftLeg, p.rightKnee, p.leftArm, p.headPivot].flatMap((j) => [j.rotation.x, j.rotation.y, j.rotation.z]).map((v) => +v.toFixed(5));
+  let elapsed = 0;
+  const walk = (ticks) => {
+    for (let k = 0; k < ticks; k++) for (const p of [free, shown]) p.act({ action: 'walk', dt: 1 / 120, elapsed, movedM: 1.3 / 120, speedMps: 1.3 }, k === ticks - 1 ? 0 : 5);
+    elapsed += ticks / 120;
+  };
+  walk(120);
+  t.picture();
+  const before = joints(shown);
+  walk(2);
+  assert.deepEqual(joints(shown), before, 'nothing is turned until a picture asks');
+  t.picture();
+  assert.notDeepEqual(joints(shown), before);
+  assert.ok(Math.abs(shown.motion.phase - free.motion.phase) < 1e-9, 'the feet are as far along the walk as with a pose at every step');
+  assert.deepEqual(joints(shown), joints(free));
+
+  shown.group.position.set(200, 0, 0);
+  const asItLeft = joints(shown);
+  walk(60);
+  t.picture();
+  assert.deepEqual(joints(shown), asItLeft, 'out of the picture nobody is posed');
+  shown.group.position.set(0, 0, 80);
+  t.picture();
+  assert.ok(Math.abs(shown.motion.phase - free.motion.phase) < 1e-9);
+  assert.deepEqual(joints(shown), joints(free), 'back in the picture the pose is that of now');
 });
