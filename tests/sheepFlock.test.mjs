@@ -9,7 +9,8 @@ import { loadGlb } from './loadGlb.mjs';
 
 const { SHEEP_SPOTS, RACE_EWE_LOOK, sheepPose, SHEEP_GALLOP_FROM_MPS } = await import('../src/sim/sheepFlock.ts');
 const { DRAW_RULES } = await import('../src/sim/render/drawBudget.ts');
-const { createSheepFigures, gallopClip, prepareSheepModel, withoutRosette } = await import('../src/sim/sheepFigure.ts');
+const { createSheepFigures, prepareSheepModel, withoutRosette } = await import('../src/sim/sheepFigure.ts');
+const { makeGallop } = await import('../src/sim/quadrupedGallop.ts');
 const { finish } = await import('../src/sim/render/slices.ts');
 const { withTraffic } = await import('./trafficHarness.mjs');
 
@@ -134,7 +135,7 @@ test('C-145: each lighter shape is whole, much cheaper, and off by less than a p
 
 test('C-145: the gallop puts hooves on the ground and holds them there', async () => {
   const { scene } = await load();
-  const clip = gallopClip(scene);
+  const { clip, strideM } = makeGallop(scene);
   const mixer = new THREE.AnimationMixer(scene);
   mixer.clipAction(clip).play();
   const legs = ['front_L', 'front_R', 'hind_L', 'hind_R'].map((l) => scene.getObjectByName(`${l}_pastern`));
@@ -162,7 +163,7 @@ test('C-145: the gallop puts hooves on the ground and holds them there', async (
   }
   const mean = back.reduce((a, b) => a + b, 0) / back.length;
   console.log(`# gallop: bearing hooves move back ${mean.toFixed(2)} m a stride (${back.length} samples)`);
-  assert.ok(Math.abs(mean - 1.53) < 0.2, `${mean.toFixed(2)} m a stride`);
+  assert.ok(Math.abs(mean - strideM) < 0.2, `${mean.toFixed(2)} m a stride, ${strideM.toFixed(2)} told`);
 });
 
 const standIn = () => {

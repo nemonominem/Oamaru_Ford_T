@@ -71,11 +71,14 @@ ANATOMY = {
 }
 TAIL_RAISED = 0.10  # a tail standing this far (x withers height) above the top line is measured as raised
 NECK_YAW = math.radians(35.0)  # most the neck itself is turned back
+BELLY_FROM = 0.36  # no belly hangs lower than this (x withers height), unless the spec says so (organic.bellyFrom): short legs, long hair
 SKIN_STRETCH = 0.24  # most an edge of the skin may grow in the walk, x withers height (the fold before the thigh: 0.17)
 SIT_CHEST = 0.75  # sitting: the chest leans this share of what the hips lean, so the back is a curve and the shoulders fold less
 SIT_HEAD = (0.35, 0.65)  # sitting: share of the chest's lean that the neck and then the head take back, so the dog looks ahead
 SIT_TAIL = (math.radians(168.0), math.radians(75.0))  # sitting: the tail lies nearly level (180 is straight back), swept round to
 # the right of the haunches: a seat is no deeper than the dog without its tail
+SIT_FOLD = 0.35  # sitting: hip and hock come no nearer than this share of thigh and shin together (spec sitFold: more for
+# short legs, whose hips come down nearly to the ground)
 SIT_MAX = math.radians(62.0)  # most the hips lean
 SIT_STRETCH = 0.32  # most an edge of the skin may grow in the sit, x withers height (a still pose, seen in the car)
 LEG_BONES = ("upper", "lower", "cannon", "pastern")
@@ -282,14 +285,14 @@ def _rigid_trunk_weights(obj, J, hw: float, A: dict) -> None:
             _limit_weights(obj, v, keep, "chest" if p.z > zmid else "hips")
 
 
-def _own_leg_weights(obj, J, hw: float, A: dict) -> None:
+def _own_leg_weights(obj, J, hw: float, A: dict, belly_from: float) -> None:
     """Below the belly there is only leg: every vertex there belongs to the nearest leg and holds weight on that
     leg's bones alone. Without this, thick curls and long paws lie outside the reach of _rigid_trunk_weights and
     stay pinned to the trunk while the leg swings away, which tears hocks and draws paws out into spikes.
     The belly line is measured on the mesh along the body (a deep chest, a tucked waist), and a band under it
     blends the trunk's weights into the leg's."""
     step, near_z = 0.05 * hw, 0.06 * hw
-    mid = [p for p in (_b2g(v.co) for v in obj.data.vertices) if abs(p.x) < 0.04 * hw and p.y > 0.36 * hw]
+    mid = [p for p in (_b2g(v.co) for v in obj.data.vertices) if abs(p.x) < 0.04 * hw and p.y > belly_from * hw]
     line = {}
     for k in range(-20, 21):
         ys = [p.y for p in mid if abs(p.z - k * step) < near_z]
@@ -326,6 +329,34 @@ def _own_leg_weights(obj, J, hw: float, A: dict) -> None:
         for name in set(old) | set(new):
             x = (1.0 - share) * old.get(name, 0.0) / total + share * new.get(name, 0.0)
             obj.vertex_groups[name].add([v.index], x, "REPLACE")
+
+
+def _blend_skin(obj, hw: float, rounds: int) -> None:
+    """Long hair joins leg and belly in one skin, where a rule by place alone puts neighbours on different bones and
+    draws webs between them. Each round gives every vertex above the paws half of its neighbours' mean weights."""
+    n, names = len(obj.data.vertices), [g.name for g in obj.vertex_groups]
+    W = np.zeros((n, len(names)), np.float32)
+    for v in obj.data.vertices:
+        for g in v.groups:
+            W[v.index, g.group] = g.weight
+    W /= np.maximum(1e-6, W.sum(1))[:, None]
+    e = np.array([tuple(x.vertices) for x in obj.data.edges])
+    deg = np.maximum(1, np.bincount(e.ravel(), minlength=n))[:, None]
+    y = np.array([_b2g(v.co).y for v in obj.data.vertices])
+    much = 0.5 * np.clip((y / hw - 0.10) / 0.06, 0.0, 1.0)[:, None]
+    for _ in range(rounds):
+        mean = np.zeros_like(W)
+        np.add.at(mean, e[:, 0], W[e[:, 1]])
+        np.add.at(mean, e[:, 1], W[e[:, 0]])
+        W += much * (mean / deg - W)
+    # The game keeps four bones a vertex.
+    W[W < np.sort(W, 1)[:, -4][:, None]] = 0.0
+    W /= W.sum(1)[:, None]
+    for g, vg in enumerate(obj.vertex_groups):
+        on = np.nonzero(W[:, g])[0]
+        vg.remove([int(i) for i in np.nonzero(W[:, g] == 0)[0]])
+        for i in on:
+            vg.add([int(i)], float(W[i, g]), "REPLACE")
 
 
 def _square_stance(J) -> dict:
@@ -589,10 +620,11 @@ def _clips(arm, walk_frames: int, hw: float, stride: float, steps):
     return walk
 
 
-def _sit_up(arm, obj, hw: float) -> tuple[dict, tuple, dict]:
+def _sit_up(arm, obj, hw: float, tail_round: bool, sink: float, fold: float, tail_lower: float) -> tuple[dict, tuple, dict]:
     """A dog sitting on its haunches: the fore legs stand as at rest, the trunk leans back about the shoulders, the
     hind legs fold with hock and paw flat on the ground. How far it leans is solved on the dog's own skin: until
-    the haunches touch the ground. Returns the pose, the root offset that puts the origin on the ground under the
+    the haunches touch the ground, or are `sink` (x withers height) into it: long hair gives way, and without that a
+    dog on short legs would hardly lean. Returns the pose, the root offset that puts the origin on the ground under the
     middle of the seated dog, and its measures."""
     X = (1, 0, 0)
     ad = arm.animation_data
@@ -601,8 +633,9 @@ def _sit_up(arm, obj, hw: float) -> tuple[dict, tuple, dict]:
     head = lambda n: _b2g(arm.data.bones[n].head_local)
     turn = lambda v, a: Vector((v.x, v.y * math.cos(a) + v.z * math.sin(a), v.z * math.cos(a) - v.y * math.sin(a)))  # nose up by a
     legs = {s: _leg_rest(arm, f"hind_{s}") for s in ("L", "R")}
+    behind = max(p[1].z for p in legs.values())  # behind the stifles: a low belly is not what a dog sits on
     haunch = [i for i, v in enumerate(obj.data.vertices)
-              if sum(g.weight for g in v.groups if obj.vertex_groups[g.group].name == "hips") > 0.5]
+              if _b2g(v.co).z < behind and sum(g.weight for g in v.groups if obj.vertex_groups[g.group].name == "hips") > 0.5]
     # A paw lies on its sole: the hock is as high above the ground as its skin is thick there (low part of the hind leg at rest).
     sole = 0.045 * hw
 
@@ -615,7 +648,9 @@ def _sit_up(arm, obj, hw: float) -> tuple[dict, tuple, dict]:
         pose = {"hips": [(X, -lean)], "chest": [(X, lean - chest)], "neck1": [(X, chest * SIT_HEAD[0])], "head": [(X, chest * SIT_HEAD[1])]}
         tail = _b2g(arm.data.bones["tail3"].tail_local) - head("tail1")
         # Back and nearly level, then round to the right (game -X); the last turn takes out the lean of the hips.
-        pose["tail1"] = [(X, -math.remainder(SIT_TAIL[0] - _side_angle(tail), 2 * math.pi)), ((0, 1, 0), SIT_TAIL[1]), (X, lean)]
+        pose["tail1"] = [(X, -math.remainder(SIT_TAIL[0] - _side_angle(tail), 2 * math.pi) - tail_lower), ((0, 1, 0), SIT_TAIL[1]), (X, lean)]
+        if not tail_round:  # a curl carried over the back stays there (spec sitTail "up"): a small dog has room for it
+            pose["tail1"] = [(X, lean * 0.6)]
         for s in ("L", "R"):
             pose[f"front_{s}_upper"] = [(X, chest)]
             P = legs[s]
@@ -625,7 +660,7 @@ def _sit_up(arm, obj, hw: float) -> tuple[dict, tuple, dict]:
             hip = r2 + turn(P[0] - r2, lean) + Vector((0.0, off.y, off.z))
             # The hock lands under the hip, as far as the two bones allow; the stifle points forward.
             dy = sole - hip.y
-            d = max(abs(dy), abs(L[0] - L[1]) * 1.02, 0.35 * (L[0] + L[1]))
+            d = max(abs(dy), abs(L[0] - L[1]) * 1.02, fold * (L[0] + L[1]))
             d = min(d, (L[0] + L[1]) * 0.98)
             hock = Vector((0.0, sole, hip.z + math.sqrt(max(0.0, d * d - dy * dy))))
             base = math.atan2(hock.y - hip.y, hock.z - hip.z)
@@ -649,7 +684,7 @@ def _sit_up(arm, obj, hw: float) -> tuple[dict, tuple, dict]:
     for _ in range(14):
         lean = (lo + hi) / 2
         _, _, V = at(lean)
-        if min(V[i].y for i in haunch) > 0.0:
+        if min(V[i].y for i in haunch) > -sink * hw:
             lo = lean
         else:
             hi = lean
@@ -663,7 +698,7 @@ def _sit_up(arm, obj, hw: float) -> tuple[dict, tuple, dict]:
     rig.set_pose(arm, {}, (0, 0, 0), "root")
     ad.use_nla = use_nla
     print(f"sitUp: {({k: round(v, 3) for k, v in size.items()})}; haunches {gap * 1000:.0f} mm above the ground, lowest skin {lowest * 1000:.0f} mm")
-    if gap > 0.02 * hw or lowest < -0.04 * hw:
+    if gap > 0.02 * hw or lowest < -(0.04 + sink) * hw:
         raise RuntimeError(f"sitUp: haunches {gap:.3f} m above the ground, lowest skin at {lowest:.3f} m")
     return pose, (0.0, off.y, off.z - z), {k: round(v, 3) for k, v in size.items()}
 
@@ -754,11 +789,18 @@ def build_quadruped(spec: dict):
     P = [_b2g(v.co) for v in obj.data.vertices]
 
     J = _measure(P, hw, A)
+    if o.get("straightFore"):  # in long hair the wrist's place is a guess: this share of the way to the line from elbow to fetlock
+        for side in ("L", "R"):
+            a, k, b = (J[f"front_{side}_{n}"] for n in ("elbow", "knee", "fetlock"))
+            on = a.lerp(b, (a.y - k.y) / (a.y - b.y))
+            k.x, k.z = (getattr(k, c) + o["straightFore"] * (getattr(on, c) - getattr(k, c)) for c in "xz")
     arm = rig.build_armature(spec["id"] + "-rig", _bones(J, A))
     bone_heat(obj, arm, hw, spec["id"])
     _rigid_trunk_weights(obj, J, hw, A)
     if A["own_legs"]:
-        _own_leg_weights(obj, J, hw, A)
+        _own_leg_weights(obj, J, hw, A, o.get("bellyFrom", BELLY_FROM))
+    if o.get("blendSkin"):
+        _blend_skin(obj, hw, o["blendSkin"])
 
     # Square stance becomes the rest pose.
     rig.set_pose(arm, _square_stance(J))
@@ -789,7 +831,7 @@ def build_quadruped(spec: dict):
     arm["gait"]["walk"]["barrelWobbleM"] = round(_check_barrel(arm, obj, walk, hw, A), 4)
     _check_skin(arm, obj, "walk", [walk(i / WALK_KEYS) for i in range(WALK_KEYS)], SKIN_STRETCH * hw)
     if A["sits"]:
-        pose, off, size = _sit_up(arm, obj, hw)
+        pose, off, size = _sit_up(arm, obj, hw, o.get("sitTail", "round") == "round", o.get("sitSink", 0.0), o.get("sitFold", SIT_FOLD), math.radians(o.get("sitTailLower", 0.0)))
         _check_skin(arm, obj, "sitUp", [(pose, off)], SIT_STRETCH * hw)
         rig.add_clip(arm, "sitUp", [(0, pose, off), (1, pose, off)], "root")
         arm["sitUp"] = size

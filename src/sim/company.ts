@@ -12,6 +12,7 @@ import { loadModel } from './assetModels';
 import { keepFigureOutsideCar } from './carFootprint';
 import { VEHICLE_SEATS, seatIn, seatPerson, type VehicleSeat } from './carSeats';
 import { variedLine } from './linePools';
+import type { TwoOnFoot } from './dogPlay';
 import { walkAt } from './pairWalk';
 import { createPlacard } from './pickupMarker';
 import { spotIsFree } from './propColliders';
@@ -63,7 +64,10 @@ const HEAD_TURN = 0.8;
 /** The traffic's side of a riding dog (oamaruTraffic.ts). */
 export interface DogRides {
   rideDog: (id: string, seat: THREE.Object3D | null) => boolean;
-  dogPlace: (id: string) => { x: number; z: number } | null;
+  /** `running`: after the ball. */
+  dogPlace: (id: string) => { x: number; z: number; running?: boolean } | null;
+  /** The pair on foot, whom the dogs go with (dogPlay.ts), or null. */
+  pairOnFoot: (at: TwoOnFoot | null) => void;
 }
 
 export interface Waiting {
@@ -71,6 +75,8 @@ export interface Waiting {
   x: number;
   z: number;
   distM: number;
+  /** Not to be stopped now: neither named nor offered a ride until it stands or ambles again. */
+  running: boolean;
 }
 
 export interface Company {
@@ -241,7 +247,7 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
     return walkAt(walk, walked[i], ids.indexOf(p.row.id) * abreastM);
   };
 
-  const placeOf = (row: CompanyRow): { x: number; z: number } | null => {
+  const placeOf = (row: CompanyRow): { x: number; z: number; running?: boolean } | null => {
     if (row.kind === 'dog') return dogs.dogPlace(row.id);
     const p = people.find((q) => q.row === row)!;
     return p.street.figure ? spotOf(p) : null;
@@ -250,7 +256,7 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
   const inStreet = () =>
     COMPANY.flatMap((row): Waiting[] => {
       const at = where(row.id) === 'street' ? placeOf(row) : null;
-      return at ? [{ row, x: at.x, z: at.z, distM: Math.hypot(at.x - carAt.x, at.z - carAt.z) }] : [];
+      return at ? [{ row, x: at.x, z: at.z, distM: Math.hypot(at.x - carAt.x, at.z - carAt.z), running: !!at.running }] : [];
     });
 
   function setDown(id: CompanyId) {
@@ -327,13 +333,19 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
   const walkedOn = new Set<CompanyId>();
   const walkOn = (dt: number) => {
     walkedOn.clear();
+    let onFoot: TwoOnFoot | null = null;
     PAIRS.forEach(({ ids }, i) => {
       const two = people.filter((p) => ids.includes(p.row.id));
       if (two.some((p) => p.setDownAt || where(p.row.id) !== 'street')) return;
-      if (two.some((p) => Math.hypot(spotOf(p).x - carAt.x, spotOf(p).z - carAt.z) < STOP_FOR_CAR_M)) return;
+      if (two.some((p) => Math.hypot(spotOf(p).x - carAt.x, spotOf(p).z - carAt.z) < STOP_FOR_CAR_M)) {
+        onFoot = { ...spotOf(two[0]), watching: true };
+        return;
+      }
       walked[i] += dt;
       ids.forEach((id) => walkedOn.add(id));
+      if (two.length) onFoot = { ...spotOf(two[0]), watching: false };
     });
+    dogs.pairOnFoot(onFoot);
   };
 
   /** From the back seat to the front one, on foot beside the car. */
@@ -353,7 +365,7 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
   };
 
   const mark = (pickUp: boolean) => {
-    const shown = !pickUp ? null : inStreet().reduce<Waiting | null>((best, w) => (w.distM < (best?.distM ?? NAMED_WITHIN_M) ? w : best), null);
+    const shown = !pickUp ? null : inStreet().reduce<Waiting | null>((best, w) => (!w.running && w.distM < (best?.distM ?? NAMED_WITHIN_M) ? w : best), null);
     marker.visible = shown !== null;
     if (!shown) return;
     if (named !== shown.row.id) {
@@ -393,7 +405,7 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
         ? null
         : inStreet().reduce<Waiting | null>(
             (best, w) =>
-              w.distM < (best?.distM ?? CALL_WITHIN_M) && now >= (restedAt.get(w.row.id) ?? 0) && canBoard(w.row.id) ? w : best,
+              !w.running && w.distM < (best?.distM ?? CALL_WITHIN_M) && now >= (restedAt.get(w.row.id) ?? 0) && canBoard(w.row.id) ? w : best,
             null
           );
     mark(pickUp);

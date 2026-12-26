@@ -1,0 +1,37 @@
+{
+  "id": "dog-chloe",
+  "generator": "Meshy 7.5 (image to 3D)",
+  "licence": "Meshy paid plan, private: owned by the project's author",
+  "raw": {
+    "file": "Meshy_AI_Scruffy_20261226_texture.glb",
+    "bytes": 150037368,
+    "sha256": "e371016c4d755c3d3fc0bb88125cfd29dd7b58ce5f1878c8ae8b31a6239a3723",
+    "triangles": 4546612,
+    "texture": [
+      2048,
+      2048
+    ]
+  },
+  "prep": {
+    "tool": "fur_prep.py",
+    "coat": "long",
+    "smooth": 0.002,
+    "tint": 0.002,
+    "curl": 0.0,
+    "lift": 0.0,
+    "crease": 0.0,
+    "deepen": 0.6,
+    "iron": 8,
+    "head": 1.5,
+    "forward": "-Y",
+    "straightenedDegrees": 18.03,
+    "triangles": 9078,
+    "blender": "5.3.1"
+  },
+  "source": {
+    "file": "source.glb",
+    "bytes": 219100,
+    "sha256": "e40976fe676f99332351504ac8c99f4048ddcc70f1044f45a6069004779e4a53"
+  },
+  "note": ""
+}

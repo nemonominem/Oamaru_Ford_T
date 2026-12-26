@@ -48,7 +48,7 @@ export interface PivotRig {
 
 /**
  * Clip names written by the Blender builders: figure.py add_clips (sitLap, sitHoldHat: passenger specs only) and
- * organic_quadruped.py (graze, lie, and sitUp for dogs; its walk is driven by distance, see walk()). 'gallop' is made in code (sheepFigure.ts).
+ * organic_quadruped.py (graze, lie, and sitUp for dogs; its walk is driven by distance, see walk()). 'gallop' is made in code (quadrupedGallop.ts).
  */
 export type FigureClip = 'idle' | 'walk' | 'sit' | 'sitLap' | 'sitHoldHat' | 'sitCheer' | 'sitSpyglass' | 'graze' | 'lie' | 'sitUp' | 'gallop';
 
