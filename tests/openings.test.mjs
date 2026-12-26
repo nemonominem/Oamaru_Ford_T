@@ -8,6 +8,7 @@ import * as THREE from 'three';
 
 const { FLOOR_H, TOWN_BUILDINGS, bayCount, bayWidth } = await import('../src/sim/townBuildings.ts');
 const { JOINERY, KINDS, NEIGHBOUR_M, TRIMS, USES, airBefore, layoutShop, isDoorway, planOpenings, wallBills, wallsOf } = await import('../src/sim/openings.ts');
+const { pierLines } = await import('../src/sim/frontPattern.ts');
 const { ROOMS, ROOM_KINDS } = await import('../src/sim/roomKinds.ts');
 const { PICTURE_IDS, PICTURE_PX, paintPicture, pictureOf } = await import('../src/sim/render/roomPictures.ts');
 const { OpeningsTable, openingLine } = await import('../src/sim/render/openingsMaterial.ts');
@@ -71,8 +72,8 @@ test('U-041: openings keep clear of pilasters, stringcourses, bills, the ends of
       assert.ok(Math.max(-u0, u1) + jamb < walls[o.wall].lengthM / 2 - 0.35, `${at}: at the corner`);
       assert.ok(o.y1 + jamb < (o.storey + 1) * FLOOR_H - 0.14, `${at}: in the stringcourse above`);
       if (o.wall === 'front') {
-        for (let c = 0; c <= bayCount(b); c++) {
-          const pilaster = (c - bayCount(b) / 2) * bayWidth(b);
+        const piers = b.row ? pierLines(b.row.front.bays, b.w) : Array.from({ length: bayCount(b) + 1 }, (_, c) => (c - bayCount(b) / 2) * bayWidth(b));
+        for (const pilaster of piers) {
           assert.ok(u1 + (isDoorway(o.kind) ? 0 : jamb) <= pilaster - 0.23 || u0 - (isDoorway(o.kind) ? 0 : jamb) >= pilaster + 0.23, `${at}: behind a pilaster`);
         }
       }

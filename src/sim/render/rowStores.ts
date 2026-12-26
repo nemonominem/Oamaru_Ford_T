@@ -3,7 +3,8 @@
 // Party walls: nothing but the front reaches past the building's own width, so two neighbours never overlap.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { FLOOR_H, bayCount, bayWidth, type BuildingSpec } from '../townBuildings';
+import { pierLines } from '../frontPattern';
+import { FLOOR_H, type BuildingSpec } from '../townBuildings';
 import { HARBOUR_YARDS, type Yard } from '../harbourStreet';
 import { isDoorway, type Opening } from '../openings';
 import { setShadowShape, throwSimpleShadow } from './shadowShape';
@@ -18,8 +19,17 @@ const M = {
   /** A banded front (H-128): a skin of dressed stone with the openings cut through it, joints every `everyM`, heavy blocks at both ends. */
   band: { from: 0.42, plinth: 0.94, everyM: 0.42, out: 0.2, top: 3.9, joint: 0.045, course: 0.2 },
   quoin: { w: 0.9, gap: 0.06, out: 0.12, splits: [0.36, 0.58] },
+  /** A pier of cut blocks: courses parted by deep channels. */
+  blocks: { w: 0.62, out: 0.15, everyM: 0.56, gap: 0.07 },
+  /** The blind arch over a pair of windows, with a rose in its field. */
+  relief: { ring: 0.2, out: 0.15, rise: 1.08, rose: 0.24 },
+  /** Rough brown stone against the dressed. */
+  rubble: [0.56, 0.5, 0.44],
+  /** Thirty years of coal smoke and rain on the whitestone; mouldings are washed cleaner. */
+  worn: [0.9, 0.86, 0.79],
+  wornTrim: [0.95, 0.92, 0.87],
   cornice: { heavy: { h: 0.42, out: 0.46 }, plain: { h: 0.2, out: 0.16 } },
-  parapet: { h: 1.05, coping: 0.14 },
+  parapet: { h: 1.05, coping: 0.14, low: 0.42 },
   baluster: { everyM: 0.42, w: 0.16 },
   crown: { share: 0.4, maxW: 5.2, h: 1.05 },
   /** A round pediment is a low arch with a moulded rim, and carries the name. */
@@ -54,6 +64,19 @@ class Parts {
   box(x: number, y0: number, y1: number, z: number, sx: number, sz: number): void {
     this.list.push(new THREE.BoxGeometry(sx, y1 - y0, sz).translate(x, (y0 + y1) / 2, z));
   }
+  /** Four walls in lifts from height to height, closed on top. Between two lifts there is no floor: its edge would show as a bright line. */
+  shell(x: number, ys: readonly number[], z: number, sx: number, sz: number): void {
+    for (let i = 1; i < ys.length; i++) {
+      const g = new THREE.BoxGeometry(sx, ys[i] - ys[i - 1], sz).toNonIndexed().translate(x, (ys[i] + ys[i - 1]) / 2, z);
+      // Six corners a side, in the order +x, -x, +y, -y, +z, -z.
+      const sides = i === ys.length - 1 ? [0, 1, 2, 4, 5] : [0, 1, 4, 5];
+      const out = new THREE.BufferGeometry();
+      for (const [name, a] of Object.entries(g.attributes)) {
+        out.setAttribute(name, new THREE.Float32BufferAttribute(sides.flatMap((s) => Array.from(a.array.slice(s * 6 * a.itemSize, (s + 1) * 6 * a.itemSize))), a.itemSize));
+      }
+      this.list.push(out);
+    }
+  }
   add(g: THREE.BufferGeometry): void {
     this.list.push(g);
   }
@@ -78,7 +101,7 @@ class Parts {
     return this.list.reduce((n, g) => n + (g.index ?? g.attributes.position).count, 0);
   }
   /** `shade`: how light the surface is at a height, baked into its corners. */
-  mesh(material: THREE.Material, name: string, shade?: (y: number) => number): THREE.Mesh | null {
+  mesh(material: THREE.Material, name: string, shade?: (y: number) => number, tint: readonly number[] = [1, 1, 1]): THREE.Mesh | null {
     if (this.list.length === 0) return null;
     const flat = this.list.map((g) => (g.index ? g.toNonIndexed() : g));
     const mesh = new THREE.Mesh(mergeGeometries(flat), material);
@@ -91,7 +114,7 @@ class Parts {
       for (let i = 0; i < at.count; i++) {
         const s = shade(at.getY(i));
         // Dirt is brown: it takes more of the blue than of the red.
-        colour.set([s, s * (0.9 + 0.1 * s), s * (0.76 + 0.24 * s)], i * 3);
+        colour.set([s * tint[0], s * (0.9 + 0.1 * s) * tint[1], s * (0.76 + 0.24 * s) * tint[2]], i * 3);
       }
       mesh.geometry.setAttribute('color', new THREE.BufferAttribute(colour, 3));
     }
@@ -227,13 +250,15 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
   const front = row.front;
   const [w, d, zf] = [b.w, b.d, b.d / 2];
   const top = rowWallTop(b);
-  const [wall, trim, base, joint] = [new Parts(), new Parts(), new Parts(), new Parts()];
+  // `trim` throws shadows; `relief` lies flat on the wall or is too fine for its shadow to be missed, and throws none.
+  const [wall, trim, relief, base, joint] = [new Parts(), new Parts(), new Parts(), new Parts(), new Parts()];
   // Damp and mud up to knee height, soot under the cornice, and no two stores weathered alike.
   const age = 0.9 + 0.1 * Math.abs(Math.sin(b.x * 3.1 + b.z * 1.7));
   const [damp, dry, sooty] = [0.42, 1.25, top - 0.8];
   const shade = (y: number) => age * (y < dry ? 0.66 + 0.34 * Math.max(0, (y - 0.1) / (dry - 0.1)) : y > sooty && y <= top + 0.01 ? 1 - 0.16 * ((y - sooty) / (top - sooty)) : 1);
+  const tint = front.stone === 'rubble' ? M.rubble : M.worn;
   const stoneD = row.ironFrom ?? d;
-  for (const [y0, y1] of [[damp, dry], [dry, sooty], [sooty, top]]) wall.box(0, y0, y1, zf - stoneD / 2, w, stoneD);
+  wall.shell(0, [damp, dry, sooty, top], zf - stoneD / 2, w, stoneD);
   const sheet = new Parts();
   if (stoneD < d) {
     // A little into the gable, or daylight shows between the two.
@@ -246,24 +271,41 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
   }
   base.box(0, footY, 0.42, 0, w, d);
 
-  const bays = bayCount(b);
-  const bay = bayWidth(b);
-  const lines = Array.from({ length: bays + 1 }, (_, i) => (i - bays / 2) * bay);
-  if (front.bands) bandedGround(w, zf, openings.filter((o) => o.wall === 'front' && o.storey === 0), trim, joint);
-  if (front.pilasters) {
+  if (front.bands) bandedGround(w, zf, openings.filter((o) => o.wall === 'front' && o.storey === 0), relief, joint);
+  const lines = pierLines(front.bays, w);
+  const wallHead = b.floors * FLOOR_H - 0.06;
+  if (front.bays.piers === 'flat' && !(front.bands && b.floors === 1)) {
     const P = M.pilaster;
     for (const x of lines) {
       const cx = Math.max(-w / 2 + P.w / 2 + 0.06, Math.min(w / 2 - P.w / 2 - 0.06, x));
-      const y1 = b.floors * FLOOR_H - 0.06;
-      const y0 = front.bands ? FLOOR_H + 0.12 : 0.42 + P.baseH;
-      if (front.bands && b.floors === 1) break;
-      trim.box(cx, y0, y1 - P.capH, zf + P.out / 2, P.w, P.out);
-      if (!front.bands) trim.box(cx, 0, 0.42 + P.baseH, zf + P.out / 2 + 0.04, P.w + 0.1, P.out + 0.08);
-      trim.box(cx, y1 - P.capH, y1 - P.capH * 0.45, zf + P.out / 2 + 0.03, P.w + 0.08, P.out + 0.06);
-      trim.box(cx, y1 - P.capH * 0.45, y1, zf + P.out / 2 + 0.07, P.w + 0.18, P.out + 0.14);
+      relief.box(cx, front.bands ? FLOOR_H + 0.12 : 0.42 + P.baseH, wallHead - P.capH, zf + P.out / 2, P.w, P.out);
+      if (!front.bands) relief.box(cx, 0, 0.42 + P.baseH, zf + P.out / 2 + 0.04, P.w + 0.1, P.out + 0.08);
+      relief.box(cx, wallHead - P.capH, wallHead - P.capH * 0.45, zf + P.out / 2 + 0.03, P.w + 0.08, P.out + 0.06);
+      relief.box(cx, wallHead - P.capH * 0.45, wallHead, zf + P.out / 2 + 0.07, P.w + 0.18, P.out + 0.14);
     }
   }
-  for (let f = 1; f < b.floors; f++) trim.box(0, f * FLOOR_H - 0.12, f * FLOOR_H + 0.12, zf + 0.05, w, 0.1);
+  // Piers of cut blocks; on rough stone and on a plain front they are the corners alone.
+  const blockPiers = front.bays.piers === 'quoined' ? lines : front.stone === 'rubble' ? [lines[0], lines[lines.length - 1]] : [];
+  for (const x of blockPiers) {
+    const B = M.blocks;
+    const cx = Math.max(-w / 2 + B.w / 2, Math.min(w / 2 - B.w / 2, x));
+    const n = Math.round((wallHead - 0.42) / B.everyM);
+    for (let i = 0; i < n; i++) relief.box(cx, 0.42 + ((wallHead - 0.42) * i) / n + (i ? B.gap : 0), 0.42 + ((wallHead - 0.42) * (i + 1)) / n, zf + B.out / 2, B.w, B.out);
+  }
+  // One blind arch over each pair of windows.
+  const pairs = openings.filter((o) => o.wall === 'front' && o.kind === 'paired arch');
+  for (let i = 0; i < pairs.length; i += 2) {
+    const R = M.relief;
+    const [a, c] = [pairs[i], pairs[i + 1]];
+    const [mid, half, spring] = [(a.u + c.u) / 2, (c.u - a.u + a.w) / 2 + 0.12, a.y1 - a.w / 2 + 0.1];
+    const ring = new THREE.Shape();
+    ring.absellipse(0, 0, half + R.ring, R.rise + R.ring, 0, Math.PI, false);
+    ring.absellipse(0, 0, half, R.rise, Math.PI, 0, true);
+    ring.closePath();
+    relief.add(new THREE.ExtrudeGeometry(ring, { depth: R.out, bevelEnabled: false, curveSegments: 8 }).translate(mid, spring, zf));
+    relief.add(new THREE.CylinderGeometry(R.rose, R.rose * 1.15, 0.1, 8).rotateX(Math.PI / 2).translate(mid, spring + R.rise * 0.72, zf + 0.05));
+  }
+  for (let f = 1; f < b.floors; f++) relief.box(0, f * FLOOR_H - 0.12, f * FLOOR_H + 0.12, zf + 0.05, w, 0.1);
 
   let signY = b.floors * FLOOR_H + M.nameBand * 0.5;
   let signH: number = M.nameBand * 0.72;
@@ -284,9 +326,9 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
     trim.box(0, top + C.h * 0.45, top + C.h, zf + C.out * 0.5 - 0.2, w, C.out + 0.4);
     if (front.cornice === 'heavy' && !(front.bands && b.floors === 1)) {
       const n = Math.floor(w / 1.05);
-      for (let i = 0; i < n; i++) trim.box(-w / 2 + ((i + 0.5) * w) / n, top - 0.24, top, zf + 0.13, 0.22, 0.26);
+      for (let i = 0; i < n; i++) relief.box(-w / 2 + ((i + 0.5) * w) / n, top - 0.24, top, zf + 0.13, 0.22, 0.26);
     }
-    const [y0, y1] = [top + C.h, top + C.h + M.parapet.h];
+    const [y0, y1] = [top + C.h, top + C.h + (front.top === 'low' ? M.parapet.low : M.parapet.h)];
     const T = ROOF.parapetThick;
     const C2 = front.crown === 'round' ? M.lunette : M.crown;
     const crownW = front.crown ? Math.min(C2.maxW, w * C2.share) : 0;
@@ -299,7 +341,7 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
       const n = Math.floor((w - 1.2) / B.everyM);
       for (let i = 0; i < n; i++) {
         const x = -w / 2 + 0.6 + ((i + 0.5) * (w - 1.2)) / n;
-        if (Math.abs(x) > crownW / 2 + (front.crown === 'round' ? M.lunette.pier.w : 0)) trim.add(baluster(y1 - y0 - 0.34).translate(x, y0 + 0.16, zf - T / 2));
+        if (Math.abs(x) > crownW / 2 + (front.crown === 'round' ? M.lunette.pier.w : 0)) relief.add(baluster(y1 - y0 - 0.34).translate(x, y0 + 0.16, zf - T / 2));
       }
       if (crownW) wall.box(0, y0 + 0.16, y1 - 0.18, zf - T / 2, crownW, T - 0.02);
     } else {
@@ -381,7 +423,7 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
     }
   }
 
-  trim.dropInside(new THREE.Box3(new THREE.Vector3(-w / 2 - 0.001, 0.42, -d / 2 - 0.001), new THREE.Vector3(w / 2 + 0.001, top, zf + 0.001)));
+  for (const parts of [trim, relief]) parts.dropInside(new THREE.Box3(new THREE.Vector3(-w / 2 - 0.001, 0.42, -d / 2 - 0.001), new THREE.Vector3(w / 2 + 0.001, top, zf + 0.001)));
 
   const group = new THREE.Group();
   const flues: THREE.Vector3[] = [];
@@ -406,7 +448,7 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     g.computeVertexNormals();
     // Gables and lanterns are of the walls' stone and boards, which take their shade from the corners.
-    if (material === mats.wall || material === mats.trim) g.setAttribute('color', new THREE.Float32BufferAttribute(points.flatMap(() => [age, age * 0.99, age * 0.97]), 3));
+    if (material === mats.wall || material === mats.trim) g.setAttribute('color', new THREE.Float32BufferAttribute(points.flatMap(() => (material === mats.wall ? [age * tint[0], age * 0.99 * tint[1], age * 0.97 * tint[2]] : [age, age * 0.99, age * 0.97])), 3));
     const mesh = new THREE.Mesh(g, material);
     mesh.name = name;
     mesh.position.y = top;
@@ -429,9 +471,9 @@ export function buildRowStore(b: BuildingSpec, mats: RowMaterials, sign: { u0: n
     name.name = 'sign';
     group.add(name);
   }
-  for (const mesh of [wall.mesh(mats.wall, 'walls', shade), base.mesh(mats.base, 'base', shade), trim.mesh(mats.trim, 'trim', shade), sheet.mesh(mats.sheet, 'sheets'), joint.mesh(mats.joint, 'joints')]) if (mesh) group.add(mesh);
+  for (const mesh of [wall.mesh(mats.wall, 'walls', shade, tint), base.mesh(mats.base, 'base', shade), trim.mesh(mats.trim, 'trim', shade, M.wornTrim), relief.mesh(mats.trim, 'relief', shade, M.wornTrim), sheet.mesh(mats.sheet, 'sheets'), joint.mesh(mats.joint, 'joints')]) if (mesh) group.add(mesh);
   // Painted shade throws none.
-  for (const mesh of group.children) if (mesh.name === 'joints') mesh.castShadow = false;
+  for (const mesh of group.children) if (mesh.name === 'joints' || mesh.name === 'relief') mesh.castShadow = false;
   return { group, flues, wallTop: top };
 }
 

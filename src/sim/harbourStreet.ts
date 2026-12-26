@@ -26,6 +26,9 @@ export interface RowBuilding {
   skylights?: boolean;
   /** A name the plan's copy leaves hard to read. */
   readingUnsure?: boolean;
+  /** A lower building behind it with its own front to Harbour Street begins here, m east of Tyne Street. */
+  rearFrom?: number;
+  rearStoreys?: number;
 }
 
 export const PLAN_POINTS_PER_M = 4.03;
@@ -34,7 +37,7 @@ const PLAN_ORIGIN = { x: 205, y: 237 };
 const along = (px: number): number => (px - PLAN_ORIGIN.x) / PLAN_POINTS_PER_M;
 const across = (py: number): number => (py - PLAN_ORIGIN.y) / PLAN_POINTS_PER_M;
 
-type PlanRow = [id: string, occupant: string, trade: string, x0: number, x1: number, y0: number, ySouth: number, yNorth: number, storeys: number, basis: StoreyBasis, notes?: Pick<RowBuilding, 'skylights' | 'readingUnsure'>];
+type PlanRow = [id: string, occupant: string, trade: string, x0: number, x1: number, y0: number, ySouth: number, yNorth: number, storeys: number, basis: StoreyBasis, notes?: Pick<RowBuilding, 'skylights' | 'readingUnsure' | 'rearFrom' | 'rearStoreys'>];
 const build = (rows: readonly PlanRow[]): RowBuilding[] =>
   rows.map(([id, occupant, trade, x0, x1, y0, ys, yn, storeys, storeyBasis, notes]) => ({
     id, occupant, trade, from: along(x0), to: along(x1), front: across(y0), back: [across(ys), across(yn)] as const, storeys, storeyBasis, ...notes,
@@ -57,12 +60,12 @@ export const HARBOUR_SEA_ROW: readonly RowBuilding[] = build([
 export const TYNE_EAST_ROW: readonly RowBuilding[] = build([
   ['loan-mercantile-shed', 'N.Z. Loan & Mercantile Agency', 'Implement shed', 280, 312, 237, 363, 363, 1, 'plan'],
   ['craig', 'J. Craig & Co.', 'Cement & timber store', 312, 370, 237, 363, 363, 1, 'plan', { skylights: true }],
-  ['townsend', 'F. H. Townsend', 'Coal & produce', 370, 424, 237, 363, 363, 1, 'plan'],
+  ['townsend', 'F. H. Townsend', 'Coal & produce', 370, 424, 237, 363, 363, 2, 'plan', { rearFrom: across(274), rearStoreys: 1 }],
   ['mortimer', 'D. S. Mortimer', 'Store', 424, 451, 237, 363, 363, 1, 'plan', { readingUnsure: true }],
   ['offices', 'Offices', 'Solicitor', 451, 477, 237, 363, 363, 1, 'plan', { readingUnsure: true }],
   ['familton', "Familton's Auction Rooms", 'Auctioneer', 477, 534, 237, 363, 363, 1, 'written'],
-  ['exchange', 'Exchange Buildings', 'Offices & grain store', 563, 618, 237, 363, 363, 1, 'plan'],
-  ['dalgety', 'Dalgety & Co.', 'Grain store', 618, 674, 237, 363, 363, 1, 'plan', { skylights: true }],
+  ['exchange', 'Exchange Buildings', 'Offices & grain store', 563, 618, 237, 363, 363, 2, 'plan', { rearFrom: across(270), rearStoreys: 1 }],
+  ['dalgety', 'Dalgety & Co.', 'Grain store', 618, 674, 237, 363, 363, 1, 'plan', { skylights: true, rearFrom: across(278), rearStoreys: 1 }],
   ['oamaru-mail', 'Oamaru Mail', 'Daily newspaper', 674, 730, 237, 363, 363, 2, 'written', { skylights: true }],
   ['union-company', 'Union Company', 'Offices', 730, 760, 237, 279, 279, 2, 'written', { readingUnsure: true }],
   ['criterion-store', 'B. Cristelag', 'Grain store behind the hotel', 760, 811, 279, 363, 363, 1, 'plan', { skylights: true, readingUnsure: true }],
@@ -187,10 +190,12 @@ export function storePlace(id: string): { x: number; z: number; approachX: numbe
   return { x: (f.minX + f.maxX) / 2, z, approachX: sea ? (HARBOUR_STREET_ROAD.minX + HARBOUR_STREET_ROAD.maxX) / 2 : -20.5, approachZ: z, approachYaw: Math.PI };
 }
 
+/** The strip between the stores of Tyne Street and its kerb: everybody walks and loads there, so no grass grows on it. */
+const TYNE_FRONT_M = 5.5;
 /** How far the ground round the stores is trodden to bare earth, 0 to 1: everywhere in the block but in the paddock at its south end. */
 export function yardWear(x: number, z: number): number {
   const { minX, maxX, minZ, maxZ } = HARBOUR_BLOCK;
-  if (x < minX || x > maxX || z < minZ || z > maxZ) return 0;
+  if (x < minX - TYNE_FRONT_M || x > maxX || z < minZ || z > maxZ) return 0;
   if (HARBOUR_YARDS.some((y) => y.id === 'south-paddock' && x < y.maxX && z > y.minZ)) return 0;
   return 0.86 + 0.14 * Math.sin(x * 0.7) * Math.sin(z * 0.9);
 }

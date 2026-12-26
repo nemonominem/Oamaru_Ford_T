@@ -331,13 +331,35 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   // ---------------------------------------------------------------------------
   // 2. Extended Urban Circuit Road Ribbons
   // ---------------------------------------------------------------------------
+  /** The fewest even pieces that hold a line within `within` metres of its true height: level ground needs one, not one every two metres. */
+  const fewestPieces = (most: number, height: (t: number) => number, within: number): number => {
+    const steps = most * 2;
+    const y = Array.from({ length: steps + 1 }, (_, i) => height(i / steps));
+    const strays = (n: number) => y.some((h, i) => {
+      const at = (i / steps) * n;
+      const k = Math.min(n - 1, Math.floor(at));
+      return Math.abs(THREE.MathUtils.lerp(height(k / n), height((k + 1) / n), at - k) - h) > within;
+    });
+    let n = 1;
+    while (n < most && strays(n)) n++;
+    return n;
+  };
+  /** The same for a piece of ground: checked along seven lines each way. */
+  const fewestSquares = (xMin: number, xMax: number, zMin: number, zMax: number, mostX: number, mostZ: number, within = 0.005): [number, number] => {
+    const lines = [0, 1 / 6, 1 / 3, 1 / 2, 2 / 3, 5 / 6, 1];
+    const y = (tx: number, tz: number) => getTerrainHeightAndSurface(THREE.MathUtils.lerp(xMin, xMax, tx), THREE.MathUtils.lerp(zMin, zMax, tz), true, true).height;
+    return [
+      Math.max(...lines.map((l) => fewestPieces(mostX, (t) => y(t, l), within))),
+      Math.max(...lines.map((l) => fewestPieces(mostZ, (t) => y(l, t), within))),
+    ];
+  };
   const addRoadRibbon = (
     xMin: number,
     xMax: number,
     zMin: number,
     zMax: number,
-    segsX: number,
-    segsZ: number,
+    mostX: number,
+    mostZ: number,
     material: THREE.Material,
     yLift = 0.028,
     surfaceLabel = 'macadam',
@@ -353,6 +375,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     const d = zMax - zMin;
     const cx = (xMin + xMax) * 0.5;
     const cz = (zMin + zMax) * 0.5;
+    // A tinted road needs its corners for the colour.
+    const [segsX, segsZ] = tint ? [mostX, mostZ] : fewestSquares(xMin, xMax, zMin, zMax, mostX, mostZ);
     const geo = track(new THREE.PlaneGeometry(w, d, segsX, segsZ));
     geo.rotateX(-Math.PI / 2);
     const p = geo.attributes.position;
@@ -612,8 +636,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     const d = zMax - zMin;
     const cx = (xMin + xMax) * 0.5;
     const cz = (zMin + zMax) * 0.5;
-    const segsX = Math.max(4, Math.round(w / 3));
-    const segsZ = Math.max(2, Math.round(d / 2));
+    const [segsX, segsZ] = fewestSquares(xMin, xMax, zMin, zMax, Math.max(4, Math.round(w / 3)), Math.max(2, Math.round(d / 2)));
 
     // Top flagstone surface matching getRenderedGroundHeight(wx, wz)
     const topGeo = track(new THREE.PlaneGeometry(w, d, segsX, segsZ));
@@ -680,9 +703,10 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     // Segmented dressed bluestone kerb beam sunk cleanly into ground along road edge
     const isEW = kerbEdge === 'north' || kerbEdge === 'south';
     const len = isEW ? w : d;
-    // One beam, bent to the ground every 4 m: level blocks stood out of the path on a slope.
-    const kerbSegs = Math.max(2, Math.round(len / 4));
     const [kx, kz] = isEW ? [cx, kerbEdge === 'north' ? zMax - 0.12 : zMin + 0.12] : [kerbEdge === 'east' ? xMax - 0.12 : xMin + 0.12, cz];
+    // One beam, bent to the ground where the path is not level: level blocks stood out of it on a slope. No more pieces than hold it within 2 cm.
+    const kerbY = (t: number) => (isEW ? getTerrainHeightAndSurface(xMin + w * t, kz, true) : getTerrainHeightAndSurface(kx, zMin + d * t, true)).height;
+    const kerbSegs = fewestPieces(Math.max(1, Math.ceil(len / 2)), kerbY, 0.02);
     const kGeo = track(new THREE.BoxGeometry(isEW ? len + 0.04 : 0.26, 0.34, isEW ? 0.26 : len + 0.04, isEW ? kerbSegs : 1, 1, isEW ? 1 : kerbSegs));
     const kp = kGeo.attributes.position;
     for (let i = 0; i < kp.count; i++) {
@@ -3309,7 +3333,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
 
   // C-196: the joined stores of Harbour Street and Tyne Street. One group a side and a stretch of some 50 m, joined later on, so that a stretch out of view is not drawn.
   const rowSpecs = TOWN_BUILDINGS.filter((b) => b.row);
-  const rowSigns = rowSignAtlas(rowSpecs);
+  const rowSigns = rowSignAtlas(rowSpecs.map((b) => ({ title: b.row!.letters?.[0] ?? b.title, subtitle: b.row!.letters?.[1] ?? b.subtitle })));
   const rowSignMat = track(new THREE.MeshStandardMaterial({ map: rowSigns.map, roughness: 0.85 }));
   if (rowSigns.map) disposables.push(rowSigns.map);
   // Iron walls of the sheds: the roofs' iron, unpainted and long out in the weather.
@@ -3323,16 +3347,17 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   };
   const rowGroups = new Map<string, THREE.Group>();
   const buildRow = (spec: BuildingSpec, index: number) => {
-    const yaw = -Math.PI / 2;
+    // Which way the front looks along x: 1 towards the sea.
+    const look = spec.facing === 'east' ? 1 : -1;
+    const yaw = (look * Math.PI) / 2;
     const place = sampleFootprintGround(spec.x, spec.z, spec.w, spec.d, yaw, 0.55);
     const at = new THREE.Group();
     // On the slope at the south end a floor lies near its doors, not level with the highest corner: the store stands into the hill.
-    const doorGround = Math.max(...(spec.row!.through ? [-1, 1] : [-1]).map((side) => getRenderedGroundHeight(spec.x + side * (spec.d / 2 + 0.6), spec.z)));
+    const doorGround = Math.max(...(spec.row!.through ? [-1, 1] : [look]).map((side) => getRenderedGroundHeight(spec.x + side * (spec.d / 2 + 0.6), spec.z)));
     const floorY = Math.min(place.floorY, doorGround + 0.35);
     at.position.set(spec.x, floorY, spec.z);
     at.rotation.y = yaw;
-    // The front looks along -x: local z runs to world -x, local x to world z.
-    const groundAt = (lx: number, lz: number) => getRenderedGroundHeight(spec.x - lz, spec.z + lx) - floorY;
+    const groundAt = (lx: number, lz: number) => getRenderedGroundHeight(spec.x + look * lz, spec.z - look * lx) - floorY;
     const footY = place.minGroundY - place.margin - floorY;
     const plan = layoutOpenings(spec, index);
     const store = buildRowStore(spec, rowMats, rowSigns.cell(rowSpecs.indexOf(spec)), footY, groundAt, plan);
@@ -3344,7 +3369,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     store.group.traverse((o) => { if (o instanceof THREE.Mesh) track(o.geometry); });
     // Goods at the street doors, from the table of the shops (streetGoods.ts): at every store of the sea side, at every other one of
     // Tyne Street, because a heap has more triangles than the store it stands at.
-    if (spec.use !== 'office' && (!spec.row!.through || index % 2 === 0)) {
+    if (spec.use !== 'office' && (spec.x > HARBOUR_STREET_ROAD.maxX || index % 2 === 0)) {
       const heap = goods.standingGroup(SHOP_GOODS.store[index % SHOP_GOODS.store.length], index % 2 === 1);
       const [gx, gz] = [-spec.w * 0.34, spec.d / 2 + 0.14];
       heap.position.set(gx, Math.min(groundAt(gx - 0.4, gz + 0.3), groundAt(gx + 0.5, gz + 0.3)), gz);
