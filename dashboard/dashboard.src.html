@@ -215,16 +215,20 @@ ${o.note?`<p style="margin-top:12px">${rich(o.note)}</p>`:""}<p class="mute">${r
    by whoever adds a picture (project files, progress/README.md), so a new one needs no new build of this page. */
 let P=null;const pfields=["pq","psubject","pverdict","porder"];
 const day=(d,o={day:"numeric",month:"short"})=>new Intl.DateTimeFormat("en-NZ",{timeZone:"UTC",...o}).format(new Date(d.slice(0,10)+"T00:00Z"));
-const isClip=x=>/\.(mp4|webm|mov)$/.test(x.web);
+const isClip=x=>!/\.json$/.test(x.large);
+/* An artifact holds 512 files at most, so the pictures travel in packs: {key: JPEG in base64}. Each pack is fetched once, when one of its pictures is near the screen. */
+const packs=new Map,packed=(name,key)=>{if(!packs.has(name))packs.set(name,fetch("progress/packs/"+name).then(r=>{if(!r.ok)throw r.status;return r.json()}));return packs.get(name).then(p=>{if(!p[key])throw key;return "data:image/jpeg;base64,"+p[key]})};
+const near=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){near.unobserve(e.target);const i=e.target;packed(i.dataset.pack,i.dataset.key).then(u=>i.src=u,()=>i.dispatchEvent(new Event("error")))}},{rootMargin:"600px"});
 const said=x=>`<b class="v-${x.verdict}">${esc(P.verdicts[x.verdict])}</b>${x.words?`: “${esc(x.words)}”`:""}`;
 const prs=x=>(x.pr||[]).map(k=>`<a class="nw" href="https://github.com/nemonominem/oamaru_ford_t/pull/${k}">PR ${k}</a>`).join(", ");
-const step1=x=>`<figure class="shot" style="--w:${x.private?230:Math.round(Math.min(380,Math.max(210,200*x.w/x.h)))}px">${x.private?`<div class="kept">Kept in the folder only: it shows a real person or a home</div>`:`<button class="pic" type="button" data-shot="${esc(x.id)}"><img loading="lazy" src="progress/web/${esc(x.small)}" width="${x.w}" height="${x.h}" alt="${esc(x.title)}">${isClip(x)?`<span class="clip">Clip</span>`:""}</button>`}<figcaption><p><b>${day(x.made)}</b> ${esc(x.title)}</p><p class="mute">${said(x)}</p></figcaption></figure>`;
+const step1=x=>`<figure class="shot" style="--w:${x.private?230:Math.round(Math.min(380,Math.max(210,200*x.w/x.h)))}px">${x.private?`<div class="kept">Kept in the folder only: it shows a real person or a home</div>`:`<button class="pic" type="button" data-shot="${esc(x.id)}"><img data-pack="${esc(x.small)}" data-key="${esc(x.key)}" width="${x.w}" height="${x.h}" alt="${esc(x.title)}">${isClip(x)?`<span class="clip">Clip</span>`:""}</button>`}<figcaption><p><b>${day(x.made)}</b> ${esc(x.title)}</p><p class="mute">${said(x)}</p></figcaption></figure>`;
 const plist=()=>{const [q,sub,ver,ord]=pfields.map(i=>$(i).value),w=q.toLowerCase().split(/\s+/).filter(Boolean);
   const hit=P.sheets.filter(x=>(!sub||x.subject===sub)&&(!ver||x.verdict===ver)&&w.every(k=>x.hay.includes(k)));
   $("pcount").textContent=hit.length===P.sheets.length?n(hit.length,"picture"):`${hit.length} of ${n(P.sheets.length,"picture")}`;$("pclear").hidden=!(q||sub||ver);
   const group=(xs,k)=>{const m=new Map;for(const x of xs)m.has(x[k])?m.get(x[k]).push(x):m.set(x[k],[x]);return[...m]};
   $("plist").innerHTML=ord?group([...hit].reverse(),"day").map(([d,xs])=>`<div class="block"><h3>${day(d,{weekday:"long",day:"numeric",month:"long"})}</h3><div class="wall">${xs.map(step1).join("")}</div></div>`).join("")
     :Object.entries(P.subjects).map(([k,t])=>[t,group(hit.filter(x=>x.subject===k),"series")]).filter(x=>x[1].length).map(([t,g])=>`<div class="block"><h3>${esc(t)}</h3>${g.sort((a,b)=>b[1].at(-1).made.localeCompare(a[1].at(-1).made)).map(([s,xs])=>`<h4>${esc(s)} <span class="mute">${n(xs.length,"step")}${xs.length>1&&xs[0].day!==xs.at(-1).day?`, ${day(xs[0].made)} to ${day(xs.at(-1).made)}`:""}</span></h4><div class="steps" tabindex="0" role="group" aria-label="${esc(s)}">${xs.map(step1).join("")}</div>`).join("")}</div>`).join("");
+  near.disconnect();for(const i of $("plist").querySelectorAll("img[data-key]"))near.observe(i);
   if(!hit.length)$("plist").innerHTML="<p>No picture matches. Clear a filter or use fewer words.</p>"};
 const pclear=()=>{for(const i of pfields.slice(0,3))$(i).value="";plist()};
 fetch("progress/index.json").then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>{P=d;for(const x of P.sheets){x.day=x.made.slice(0,10);x.hay=[x.id,x.series,x.title,x.shows,x.words,P.subjects[x.subject],(x.pr||[]).map(k=>"pr "+k).join(" ")].join(" ").toLowerCase()}
@@ -279,12 +283,12 @@ go(true);
 
 /* Pictures large */
 const box=$("box");let set=[],at=0;
-const show=()=>{const x=set[at];$("bbig").classList.remove("near");$("bzoom").textContent="Full size";$("bprev").hidden=$("bnext").hidden=set.length<2;$("bzoom").hidden=!!x.clip;$("bvid").hidden=!x.clip;$("bimg").hidden=!!x.clip;$("bvid").pause();if(x.clip)$("bvid").src=x.src;else{$("bvid").removeAttribute("src");$("bimg").src=x.src;$("bimg").alt=x.what}$("bcap").innerHTML=x.cap};
+const show=()=>{if(set[at].series)set[at]=asShot(set[at]);const x=set[at];$("bbig").classList.remove("near");$("bzoom").textContent="Full size";$("bprev").hidden=$("bnext").hidden=set.length<2;$("bzoom").hidden=!!x.clip;$("bvid").hidden=!x.clip;$("bimg").hidden=!!x.clip;$("bvid").pause();if(x.clip)$("bvid").src=x.src;else{$("bvid").removeAttribute("src");$("bimg").removeAttribute("src");$("bimg").alt=x.what;Promise.resolve(x.src).then(u=>{if(set[at]===x)$("bimg").src=u},()=>{if(set[at]===x)$("bimg").alt="This picture did not load."})}$("bcap").innerHTML=x.cap};
 const step=d=>{at=(at+d+set.length)%set.length;show()};
 const asBig=x=>{const r=R.get(x.id);return{src:"pictures/"+x.p.full,what:r.what,cap:`<p><b>${esc(r.what)}</b></p><p>${rich(r.source)}</p>`}};
-const asShot=x=>({src:"progress/web/"+x.web,clip:isClip(x),what:x.title,cap:`<p><b>${day(x.made,{day:"numeric",month:"long"})}, ${esc(x.series)}: ${esc(x.title)}</b></p>${x.shows?`<p>${esc(x.shows)}</p>`:""}<p>${said(x)}${x.pr?` · ${prs(x)}`:""}</p>${x.note?`<p>${esc(x.note)}</p>`:""}${x.others?`<p>Holds ${esc(x.others)}: for this private page only.</p>`:""}`});
+const asShot=x=>({src:isClip(x)?"progress/packs/"+x.large:packed(x.large,x.key),clip:isClip(x),what:x.title,cap:`<p><b>${day(x.made,{day:"numeric",month:"long"})}, ${esc(x.series)}: ${esc(x.title)}</b></p>${x.shows?`<p>${esc(x.shows)}</p>`:""}<p>${said(x)}${x.pr?` · ${prs(x)}`:""}</p>${x.note?`<p>${esc(x.note)}</p>`:""}${x.others?`<p>Holds ${esc(x.others)}: for this private page only.</p>`:""}`});
 document.addEventListener("click",e=>{const b=e.target.closest?.("button.pic");if(!b)return;
-  if(b.dataset.shot){const all=[...b.closest(".steps,.wall").querySelectorAll("[data-shot]")];set=all.map(a=>asShot(P.sheets.find(x=>x.id===a.dataset.shot)));at=all.indexOf(b);show();box.showModal();return}
+  if(b.dataset.shot){const all=[...b.closest(".steps,.wall").querySelectorAll("[data-shot]")];set=all.map(a=>P.sheets.find(x=>x.id===a.dataset.shot));at=all.indexOf(b);show();box.showModal();return}
   if(b.dataset.task){const t=open.find(t=>t.id===b.dataset.task);set=[{src:t.img,what:t.title,cap:`<p><b>${esc(t.title)}</b></p>`}];at=0}
   else{const f=b.closest(".f"),all=f?picsOf(F.get(f.id.toUpperCase())):shots;set=all.map(asBig);at=all.findIndex(x=>x.id===b.dataset.ref&&x.i==b.dataset.i)}
   show();box.showModal()});
