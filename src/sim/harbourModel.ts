@@ -1,9 +1,10 @@
 import * as THREE from 'three';
-import { BREAKWATER_LIGHT, CAPE_FOOT, HOLMES_WHARF, MOLE_STONE, harbourWork, type HarbourWork } from './harbour1914';
-import { HARBOUR_WATER_SURFACE_Y } from './terrain';
+import { BREAKWATER_LIGHT, CAPE_FOOT, HARBOUR_SHORE, HOLMES_WHARF, MOLE_STONE, SHORE_PROFILES, harbourWork, type HarbourWork, type ShoreKind } from './harbour1914';
+import { HARBOUR_WATER_SURFACE_Y, getRenderedGroundHeight, harbourShoreY } from './terrain';
 
 /**
- * C-190, C-191: draws the harbour works of harbour1914.ts. Nobody can walk or drive on them, so there are no colliders.
+ * C-190 to C-192: draws the harbour works and the shore of harbour1914.ts. Nobody can walk or drive on them, so there are
+ * no colliders here; the car stops at the top of the shore by the boxes in terrain.ts.
  * Every part is one skin in one mesh per material: all stone, concrete and iron share one material, with their colours on
  * the corners and one grain picture over them. Colour carries what the sea does: weed and wet below, pale and dry on top.
  */
@@ -15,6 +16,7 @@ const FOOT_Y = SEA - 1.1;
 const GRAIN_CONCRETE_M = [2.5, 20] as const;
 const GRAIN_GROUND_M = [2, 2] as const;
 const GRAIN_STONE_M = [0.3, 0.3] as const;
+const GRAIN_SHINGLE_M = [0.8, 1.7] as const;
 const GRAIN_BOARDS_M = [1.3, 20] as const;
 const BOARDED: readonly string[] = ['plank', 'timber', 'shedWall', 'shedRoof'];
 
@@ -27,7 +29,8 @@ const PAINT = {
   concreteWet: 0x23251f,
   weed: 0x1d2117,
   rail: 0x4a4038,
-  gravel: 0xa39a86,
+  gravel: 0x7e6e54,
+  shingle: 0x7c7567,
   boulder: 0x7d776b,
   rock: 0x746c5d,
   scrub: 0x57523a,
@@ -78,7 +81,7 @@ class Skin {
     if (n.lengthSq() < 1e-10) return;
     n.normalize();
     const col = this.paints[paint];
-    const [acrossM, alongM] = paint.startsWith('concrete') ? GRAIN_CONCRETE_M : BOARDED.includes(paint) ? GRAIN_BOARDS_M : paint === 'moleStone' ? GRAIN_STONE_M : GRAIN_GROUND_M;
+    const [acrossM, alongM] = paint.startsWith('concrete') ? GRAIN_CONCRETE_M : BOARDED.includes(paint) ? GRAIN_BOARDS_M : paint === 'shingle' ? GRAIN_SHINGLE_M : paint === 'moleStone' || paint === 'gravel' ? GRAIN_STONE_M : GRAIN_GROUND_M;
     [a, b, c].forEach((p, i) => {
       const at = round?.[i] ?? n;
       this.position.push(p.x, p.y, p.z);
@@ -138,6 +141,12 @@ class Skin {
     this.quad(a, b, c, d, paint, shade, blunt(a, b, c, d));
   }
 
+  /** What is added from here on is too small to see from far off (DETAIL_WITHIN_M). */
+  detailFrom: number | null = null;
+  startDetail(): void {
+    this.detailFrom = this.position.length / 3;
+  }
+
   build(): THREE.BufferGeometry {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(this.position, 3));
@@ -172,7 +181,7 @@ function alongWork(work: HarbourWork): Along {
   return { length: root.distanceTo(end), right, at: (m, r, y) => root.clone().addScaledVector(dir, m).addScaledVector(right, r).setY(y) };
 }
 
-/** The mole: a bank of boulders with one track on sleepers along its top. */
+/** The mole: a bank of boulders with one track on sleepers along its top, and Holmes Wharf beside it. */
 function northMole(skin: Skin): void {
   const work = harbourWork('north-mole');
   const { length, at, right } = alongWork(work);
@@ -212,6 +221,25 @@ function northMole(skin: Skin): void {
   if (rest < cols) skin.quad(at((rest * length) / cols, -half * 0.8, Y), at((rest * length) / cols, half * 0.8, Y), at(length, half * 0.8, Y), at(length, -half * 0.8, Y), 'gravel', 0.22);
   skin.quad(at(length, half, Y + 0.2), at(length + 3, foot, FOOT_Y), at(length + 3, -foot, FOOT_Y), at(length, -half, Y + 0.2), 'moleStone', (p) => 0.6 * tide(p));
 
+  // One track, its sleepers on the stone.
+  const last = length - 3;
+  for (let m = 2; m < last; m += m < length * 0.5 ? 0.78 : 1.56) {
+    // Hewn sleepers, proud of the earth, no two the same length and none quite square to the rails.
+    const [l, k] = [1 + 0.55 * chance(m, 6), 1 + 0.55 * chance(m, 9)];
+    const skew = (chance(m, 12) - 0.5) * 0.16;
+    const shade = 0.75 + 0.55 * chance(m, 5);
+    const corner = (away: number, r: number, y: number) => at(m + away + (skew * r) / l, r, Y + y);
+    const [T, D] = [0.13, 0.26];
+    skin.quad(corner(0, -l, T), corner(0, k, T), corner(D, k, T), corner(D, -l, T), 'sleeper', shade);
+    if (m > length * 0.3) continue;
+    skin.quad(corner(D, -l, T), corner(D, k, T), corner(D, k, 0), corner(D, -l, 0), 'sleeper', shade * 0.45);
+    skin.quad(corner(0, k, T), corner(0, -l, T), corner(0, -l, 0), corner(0, k, 0), 'sleeper', shade * 0.6);
+  }
+  rails(skin, (m) => at(m, 0, Y + 0.13), right, 1.2, last);
+
+  holmesWharf(skin);
+
+  skin.startDetail();
   // The blocks on it, knee to waist high, in three rows a side: on the shoulder, on the slope, at the water. Close together
   // by the shore, where people stand beside them; fewer and larger towards the sea. None where the wharf stands.
   const { smallM, largeM, everyM } = MOLE_STONE;
@@ -236,21 +264,6 @@ function northMole(skin: Skin): void {
   }
   for (let i = 0; i < 6; i++) block(length + 0.6 + 1.6 * chance(i, 31), ((i % 3) - 1) * 1.7, Y - Math.floor(i / 3) * 1.05, 5000 + i, 0.8);
 
-  // One track, its sleepers on the stone.
-  const last = length - 3;
-  for (let m = 2; m < last; m += m < length * 0.5 ? 0.78 : 1.56) {
-    // Hewn sleepers, proud of the earth, no two the same length and none quite square to the rails.
-    const [l, k] = [1 + 0.55 * chance(m, 6), 1 + 0.55 * chance(m, 9)];
-    const skew = (chance(m, 12) - 0.5) * 0.16;
-    const shade = 0.75 + 0.55 * chance(m, 5);
-    const corner = (away: number, r: number, y: number) => at(m + away + (skew * r) / l, r, Y + y);
-    const [T, D] = [0.13, 0.26];
-    skin.quad(corner(0, -l, T), corner(0, k, T), corner(D, k, T), corner(D, -l, T), 'sleeper', shade);
-    if (m > length * 0.3) continue;
-    skin.quad(corner(D, -l, T), corner(D, k, T), corner(D, k, 0), corner(D, -l, 0), 'sleeper', shade * 0.45);
-    skin.quad(corner(0, k, T), corner(0, -l, T), corner(0, -l, 0), corner(0, k, 0), 'sleeper', shade * 0.6);
-  }
-  rails(skin, (m) => at(m, 0, Y + 0.13), right, 1.2, last);
 }
 
 /** Holmes Wharf: a timber deck on piles along the inner side of the mole, with its shed and flagstaff. */
@@ -447,10 +460,104 @@ function capeFoot(skin: Skin): void {
   }
 }
 
+/** One stretch of the town shore (HARBOUR_SHORE): the ground from the road's edge to under the sea, with its loose stone. */
+function shoreStretch(skin: Skin, index: number): void {
+  const { kind, zMin, zMax } = HARBOUR_SHORE.stretches[index];
+  const beach = kind === 'beach';
+  const head = kind === 'wharfHead' || kind === 'moleRoot';
+  const xs = SHORE_PROFILES[kind].map(([x]) => x);
+  /** What each strip between two of the profile's points is made of. */
+  const paints: Record<ShoreKind, readonly Paint[]> = {
+    beach: ['shingle', 'shingle', 'shingle', 'shingle', 'shingle', 'shingle'],
+    stone: ['gravel', 'moleStone', 'moleStone', 'moleStone', 'moleStone', 'moleStone'],
+    wharfHead: ['gravel', 'gravel', 'gravel', 'moleStone', 'moleStone', 'moleStone'],
+    moleRoot: ['gravel', 'gravel', 'gravel', 'moleStone', 'moleStone', 'moleStone'],
+  };
+  const STEP_M = beach ? 5 : 2.4;
+  const cols = Math.max(1, Math.round((zMax - zMin) / STEP_M));
+  const tide = (p: THREE.Vector3) => 0.42 + 0.7 * THREE.MathUtils.smoothstep(p.y, SEA, SEA + (beach ? 0.9 : 2.2));
+  const row = (c: number): THREE.Vector3[] => {
+    const z = zMin + ((zMax - zMin) * c) / cols;
+    // The ends stay where the table puts them, so that two stretches meet.
+    const end = c === 0 || c === cols;
+    return xs.map((x, k) => {
+      const loose = end || k < 2 || head ? 0 : beach ? 0.05 : 0.17;
+      const y = harbourShoreY(x, z) + (chance(c + index * 100, k) - 0.5) * 2 * loose;
+      // On the beach the shingle thins out over the grass, further in one place than in another.
+      const strewn = beach && k === 0 ? 1.8 * chance(c + index * 100, 30) : 0;
+      return new THREE.Vector3(x - strewn + (chance(c + index * 100, k + 9) - 0.5) * 3 * loose, k === 0 ? Math.max(y, getRenderedGroundHeight(x - 0.05 - strewn, z) + 0.02) : y, z);
+    });
+  };
+  const grid = Array.from({ length: cols + 1 }, (_, c) => row(c));
+  /** The sea sorts a beach into bands: coarse and pale on the bank, a dark line of weed below it, wet stones at the water. */
+  const bands = (x: number) => 1 + 0.16 * Math.sin((x - 101.2) * 2.6) - 0.2 * THREE.MathUtils.smoothstep(x, 104.4, 105.6);
+  const mottle = (p: THREE.Vector3) => (beach ? bands(p.x) * (0.78 + 0.4 * chance(p.x, p.z)) : 0.5 + 0.55 * chance(p.x, p.z)) * tide(p);
+  const trodden = (p: THREE.Vector3) => 0.86 + 0.16 * chance(p.x, p.z);
+  const up = (c: number, k: number) => {
+    const alongZ = new THREE.Vector3().subVectors(grid[Math.min(c + 1, cols)][k], grid[Math.max(c - 1, 0)][k]);
+    const alongX = new THREE.Vector3().subVectors(grid[c][Math.min(k + 1, xs.length - 1)], grid[c][Math.max(k - 1, 0)]);
+    return alongZ.cross(alongX).normalize();
+  };
+  for (let c = 1; c <= cols; c++) {
+    for (let k = 0; k < xs.length - 1; k++) {
+      const paint = paints[kind][k];
+      const round = paint === 'moleStone' ? undefined : [up(c - 1, k), up(c, k), up(c, k + 1), up(c - 1, k + 1)];
+      skin.quad(grid[c - 1][k], grid[c][k], grid[c][k + 1], grid[c - 1][k + 1], paint, paint === 'gravel' ? trodden : mottle, round);
+    }
+  }
+
+  skin.startDetail();
+  if (beach) return;
+  // Blocks heaped at the top, where the car stops, and thrown about on the slope. None across the mole's track.
+  const rows = head ? [[102.95, 0.12]] : [[103.15, 0.05], [104.7, -0.05]];
+  rows.forEach(([x, sink], r) => {
+    const everyM = r === 0 ? 1.35 : 2.1;
+    for (let i = 0; i * everyM < zMax - zMin; i++) {
+      const key = 9000 + index * 700 + i * 2 + r;
+      const z = zMin + (i + 0.5 + 0.6 * (chance(key, 1) - 0.5)) * everyM;
+      if (z > zMax || (kind === 'moleRoot' && Math.abs(z - RAILS_LEAVE_Z) < 1.9)) continue;
+      const size = 0.45 + 0.55 * chance(key, 7) ** 1.5;
+      const shade = 0.75 + 0.5 * chance(key, 8);
+      const px = x + 0.5 * (chance(key, 2) - 0.5);
+      skin.stone(new THREE.Vector3(px, harbourShoreY(px, z) + size * 0.18 - sink, z), size, key, 'moleStone', (p) => shade * tide(p), 2);
+    }
+  });
+  if (kind === 'moleRoot') railGate(skin);
+}
+
+/** Where the mole's track crosses the line of stones. */
+const RAILS_LEAVE_Z = (() => {
+  const [[x0, z0], [x1, z1]] = harbourWork('north-mole').line;
+  return z0 + ((102.95 - x0) * (z1 - z0)) / (x1 - x0);
+})();
+
+/** A closed timber gate over the track, or nothing would tell why the car stops there. A guess, not on record. */
+function railGate(skin: Skin): void {
+  const at = (z: number, up: number) => new THREE.Vector3(102.95, harbourShoreY(102.95, RAILS_LEAVE_Z) + up, RAILS_LEAVE_Z + z);
+  for (const z of [-1.9, 1.9]) skin.bar(at(z, -0.2), at(z, 1.3), 0.2, 'plank');
+  for (const up of [0.35, 0.72, 1.1]) skin.bar(at(-1.9, up), at(1.9, up), 0.11, 'plank');
+  skin.bar(at(-1.8, 0.35), at(1.8, 1.1), 0.09, 'plank');
+}
+
 export interface HarbourWorks {
   group: THREE.Group;
+  /** The ground of the town shore, for whatever is set down on it. */
+  shore: THREE.Mesh[];
   /** The light of the breakwater; the world turns it up at night with the street lamps. */
   lightMaterial: THREE.MeshStandardMaterial;
+}
+
+/** Loose stones are drawn when the nearest part of their mesh is nearer than this. From there the mole's blocks are about 8 pixels
+ * high in a window 1,080 pixels high and half lost in the haze, the smaller ones of the shore about 7. They stand last in the mesh, so leaving them out costs nothing. */
+const DETAIL_WITHIN_M = { mole: 110, shore: 85 };
+
+function leaveOutDetail(mesh: THREE.Mesh, detailFrom: number, withinM: number): void {
+  const box = new THREE.Box3().setFromBufferAttribute(mesh.geometry.attributes.position as THREE.BufferAttribute);
+  const eye = new THREE.Vector3();
+  mesh.onBeforeRender = (_renderer, _scene, camera) => {
+    const far = box.distanceToPoint(eye.setFromMatrixPosition(camera.matrixWorld)) > withinM;
+    mesh.geometry.setDrawRange(0, far ? detailFrom : Infinity);
+  };
 }
 
 export function buildHarbourWorks(grain: THREE.Texture, track: <T extends { dispose: () => void }>(item: T) => T): HarbourWorks {
@@ -464,7 +571,9 @@ export function buildHarbourWorks(grain: THREE.Texture, track: <T extends { disp
     const mesh = new THREE.Mesh(track(skin.build()), material);
     mesh.name = name;
     mesh.receiveShadow = true;
+    if (skin.detailFrom !== null) leaveOutDetail(mesh, skin.detailFrom, name === 'north-mole' ? DETAIL_WITHIN_M.mole : DETAIL_WITHIN_M.shore);
     group.add(mesh);
+    return mesh;
   };
   let lamp = new THREE.Vector3();
   add('breakwater', (skin) => {
@@ -472,15 +581,13 @@ export function buildHarbourWorks(grain: THREE.Texture, track: <T extends { disp
     lamp = lightTower(skin);
   });
   add('cape-foot', capeFoot);
-  add('north-mole', (skin) => {
-    northMole(skin);
-    holmesWharf(skin);
-  });
+  add('north-mole', northMole);
+  const shore = HARBOUR_SHORE.stretches.map((stretch, i) => add(`harbour-shore-${i}`, (skin) => shoreStretch(skin, i)));
 
   const lightMaterial = track(new THREE.MeshStandardMaterial({ color: 0xffd28a, emissive: 0xff9a2e, emissiveIntensity: 0.4, roughness: 0.25 }));
   const light = new THREE.Mesh(track(new THREE.SphereGeometry(0.3, 10, 8)), lightMaterial);
   light.name = 'breakwater-light';
   light.position.copy(lamp);
   group.add(light);
-  return { group, lightMaterial };
+  return { group, shore, lightMaterial };
 }

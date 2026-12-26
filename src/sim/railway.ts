@@ -11,6 +11,7 @@
  * World axes: east is +x (harbour), north is -z. Pure data and maths: no three.js, no DOM, no terrain import.
  */
 import { NZR_HALF_GAUGE, QUAY_TRACK_X, harbourRailPoints, makeRailPath, type HarbourRailSegment, type RailPoint } from './harbourRail';
+import { harbourWork } from './harbour1914';
 import { carPenetration } from './carFootprint';
 import type { VehicleId } from './vehicles/vehicleSpecs';
 import { SHUNTER_BOXES, SHUNTER_OFFSETS, SHUNTER_REAR_REACH } from './railStock';
@@ -42,9 +43,34 @@ export const HARBOUR_LINK_SEGMENTS: readonly HarbourRailSegment[] = [
   { kind: 'line', x0: QUAY_TRACK_X, z0: -140 + 2 * LINK_DZ, x1: QUAY_TRACK_X, z1: -35.5 },
 ];
 
+/**
+ * C-192: the track to Holmes Wharf leaves the harbour line half-way round its curve and runs out on the north mole
+ * (H-116; the place of the junction is a guess). Nothing runs on it. The last point is the root of the mole (harbour1914.ts).
+ */
+const MOLE_TRACK_R = 7;
+const [MOLE_ROOT, MOLE_END] = harbourWork('north-mole').line;
+/** Headings, measured from due south towards the east. */
+const MOLE_FROM = LINK_PHI;
+const MOLE_TO = Math.atan2(MOLE_END[0] - MOLE_ROOT[0], MOLE_END[1] - MOLE_ROOT[1]);
+const MOLE_ARC = {
+  cx: 95 + 40 * (1 - Math.cos(LINK_PHI)) + MOLE_TRACK_R * Math.cos(MOLE_FROM),
+  cz: -140 + LINK_DZ - MOLE_TRACK_R * Math.sin(MOLE_FROM),
+};
+export const MOLE_LINK_SEGMENTS: readonly HarbourRailSegment[] = [
+  { kind: 'arc', ...MOLE_ARC, r: MOLE_TRACK_R, a0: Math.PI - MOLE_FROM, a1: Math.PI - MOLE_TO },
+  {
+    kind: 'line',
+    x0: MOLE_ARC.cx - MOLE_TRACK_R * Math.cos(MOLE_TO),
+    z0: MOLE_ARC.cz + MOLE_TRACK_R * Math.sin(MOLE_TO),
+    x1: MOLE_ROOT[0],
+    z1: MOLE_ROOT[1],
+  },
+];
+export const MOLE_LINK = makeRailPath(MOLE_LINK_SEGMENTS);
+
 export const MAIN_LINE = makeRailPath(MAIN_LINE_SEGMENTS);
 export const HARBOUR_LINK = makeRailPath(HARBOUR_LINK_SEGMENTS);
-const TRACK_POINTS: readonly RailPoint[] = [...MAIN_LINE.points(1), ...HARBOUR_LINK.points(1)];
+const TRACK_POINTS: readonly RailPoint[] = [...MAIN_LINE.points(1), ...HARBOUR_LINK.points(1), ...MOLE_LINK.points(1)];
 
 /** True within `margin` metres of the centre of the main line or the link (keeps grass and trees off the track). */
 export function isNearRailway(x: number, z: number, margin = 1.7): boolean {

@@ -13,8 +13,6 @@ import {
   FLOUR_MILL,
   FOOTPATH_RECTS,
   THAMES_NORTH_WALK_SPANS,
-  HARBOUR_PROMENADE_SPEC,
-  HARBOUR_PROMENADE_SEGMENTS,
   RADIATOR_STANDPIPE,
   ROAD_OBSTRUCTIONS,
   ROAD_POTHOLES,
@@ -47,7 +45,7 @@ import {
   HARBOUR_RAIL_SEGMENTS,
   type RailPath,
 } from './harbourRail';
-import { HARBOUR_LINK, KEEPER_HUT, LEVEL_CROSSING_ROADS, MAIN_LINE, MAIN_LINE_Z, type Railway } from './railway';
+import { HARBOUR_LINK, KEEPER_HUT, LEVEL_CROSSING_ROADS, MAIN_LINE, MAIN_LINE_Z, MOLE_LINK, type Railway } from './railway';
 import { buildHillStreet } from './hillStreetModel';
 import { buildKeeperHut } from './keeperHut';
 import { MEMORIAL_LAMPS, MEMORIAL_SCALE, TROOPERS_MEMORIAL } from './troopersMemorial';
@@ -1297,6 +1295,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   // C-026: the main line through the town and the harbour line's junction with it (src/sim/railway.ts).
   layTrack(MAIN_LINE, 'main-line-rails');
   layTrack(HARBOUR_LINK, 'harbour-link-rails');
+  layTrack(MOLE_LINK, 'mole-link-rails');
   // C-026: worn planks between and beside the rails across each carriageway. A flush rail is thinner than a pixel from
   // a driver's seat 15 m off, so the planks are what shows a level crossing (their form is assumed, not sourced).
   const PLANK_LEN = 2.5;
@@ -1560,7 +1559,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   tagKind(group, 'railway');
 
   // ---------------------------------------------------------------------------
-  // 3. Harbour Seawall, Sumpter Wharf & Union Company Coastal Steamer
+  // 3. Harbour shore, Sumpter Wharf & Union Company Coastal Steamer
   // ---------------------------------------------------------------------------
   const limestoneMat = track(
     new THREE.MeshStandardMaterial({
@@ -1637,32 +1636,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     })
   );
 
-  // U-058: two lengths of seawall, one either side of the Sumpter Wharf mouth, so Harbour St runs onto the deck level.
-  HARBOUR_PROMENADE_SEGMENTS.forEach((seg, segIdx) => {
-    const seawall = new THREE.Mesh(
-      track(
-        new THREE.BoxGeometry(
-          HARBOUR_PROMENADE_SPEC.xMax - HARBOUR_PROMENADE_SPEC.xMin,
-          HARBOUR_PROMENADE_SPEC.thickness,
-          seg.zMax - seg.zMin
-        )
-      ),
-      rusticatedMat
-    );
-    seawall.position.set(
-      (HARBOUR_PROMENADE_SPEC.xMin + HARBOUR_PROMENADE_SPEC.xMax) * 0.5,
-      HARBOUR_PROMENADE_SPEC.topY - HARBOUR_PROMENADE_SPEC.thickness * 0.5,
-      (seg.zMin + seg.zMax) * 0.5
-    );
-    seawall.receiveShadow = true;
-    seawall.name = segIdx === 0 ? 'harbour-seawall-north' : 'harbour-seawall-south';
-    seawall.userData.surfaceLabel = 'harbour-promenade';
-    group.add(seawall);
-    walkableMeshes.push(seawall);
-  });
-
-  // C-190: breakwater, light tower and the foot of the cape, from the table in harbour1914.ts.
+  // C-190 to C-192: breakwater, mole, Holmes Wharf, the end of the cape and the shore, from the tables in harbour1914.ts.
   const harbourWorks = buildHarbourWorks(textures.wornEarth, track);
+  walkableMeshes.push(...harbourWorks.shore);
   group.add(harbourWorks.group);
   const bollardMat = track(new THREE.MeshStandardMaterial({ color: 0x222426, roughness: 0.6, metalness: 0.65 }));
 

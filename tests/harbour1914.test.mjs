@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { BREAKWATER_LIGHT, CAPE_FOOT, HARBOUR_WORKS, HOLMES_WHARF, harbourWork, lineLength } from '../src/sim/harbour1914.ts';
+import { BREAKWATER_LIGHT, CAPE_FOOT, HARBOUR_WORKS, HARBOUR_SHORE, HOLMES_WHARF, harbourWork, lineLength } from '../src/sim/harbour1914.ts';
 import { buildHarbourWorks } from '../src/sim/harbourModel.ts';
-import { HARBOUR_WATER_SURFACE_Y } from '../src/sim/terrain.ts';
+import { HARBOUR_WATER_SURFACE_Y, getActiveWorldColliders, getRenderedGroundHeight, getTerrainHeightAndSurface } from '../src/sim/terrain.ts';
+import { MOLE_LINK } from '../src/sim/railway.ts';
 
 // C-190: the harbour works of 1914 against their record (H-114, H-115), and their drawing against its cost.
 const built = buildHarbourWorks(new THREE.Texture(), (item) => item);
@@ -59,11 +60,50 @@ test('the mole leaves the ships their way in, and Holmes Wharf lies along its in
   assert.ok(box('north-mole').max.z < -80, 'clear of the steamer');
 });
 
-test('three meshes and a lamp, two materials, within 6,000 triangles', () => {
+test('C-192: the shore joins the road without a step and goes under the sea everywhere', () => {
+  for (const { zMin, zMax } of HARBOUR_SHORE.stretches) {
+    for (let z = zMin + 0.5; z < zMax; z += 3) {
+      const step = getRenderedGroundHeight(HARBOUR_SHORE.xFrom + 0.01, z) - getRenderedGroundHeight(HARBOUR_SHORE.xFrom - 0.05, z);
+      // North of the boundary fence the hill rises along the beach and nobody can come there.
+      assert.ok(Math.abs(step) < (z < -172 ? 0.3 : 0.2), `step ${step.toFixed(2)} m at z ${z}`);
+      assert.equal(getTerrainHeightAndSurface(104, z).surface, 'gravel');
+    }
+  }
+  for (const mesh of built.shore) assert.ok(new THREE.Box3().setFromObject(mesh).min.y < HARBOUR_WATER_SURFACE_Y - 0.9, mesh.name);
+});
+
+test('C-192: the ground mesh lies under the drawn shore', () => {
+  const ray = new THREE.Raycaster();
+  for (const { zMin, zMax } of HARBOUR_SHORE.stretches) {
+    for (let z = zMin + 1; z < zMax - 1; z += 5.3) {
+      for (const x of [103, 105]) {
+        ray.set(new THREE.Vector3(x, 30, z), new THREE.Vector3(0, -1, 0));
+        const hit = ray.intersectObjects(built.shore)[0];
+        assert.ok(hit, `no shore at (${x}, ${z})`);
+        assert.ok(hit.point.y > getTerrainHeightAndSurface(x, z, true, true).height, `(${x}, ${z})`);
+      }
+    }
+  }
+});
+
+test('C-192: the car stops at the top of the shore, and the mole\'s track meets the mole', () => {
+  const stops = getActiveWorldColliders('pre-race').filter((c) => c.label?.includes('Harbour Shore'));
+  for (let z = -165; z < 210; z += 5) {
+    if (Math.abs(z) < 7.3) continue;
+    assert.ok(stops.some((c) => z > c.minZ && z < c.maxZ && c.minX <= 102.5), `open at z ${z}`);
+  }
+  const end = MOLE_LINK.at(MOLE_LINK.length);
+  const [[x0, z0], [x1, z1]] = harbourWork('north-mole').line;
+  assert.ok(Math.hypot(end.x - x0, end.z - z0) < 0.01);
+  const before = MOLE_LINK.at(MOLE_LINK.length - 1);
+  assert.ok(Math.abs((before.x - x0) * (z1 - z0) - (before.z - z0) * (x1 - x0)) / Math.hypot(x1 - x0, z1 - z0) < 0.05, 'in line with the mole');
+});
+
+test('one mesh a work and a stretch, two materials, within 9,500 triangles', () => {
   const meshes = [];
   built.group.traverse((o) => o.isMesh && meshes.push(o));
-  assert.equal(meshes.length, 4);
+  assert.equal(meshes.length, 4 + HARBOUR_SHORE.stretches.length);
   assert.equal(new Set(meshes.map((m) => m.material)).size, 2);
   const triangles = meshes.reduce((n, m) => n + (m.geometry.index ?? m.geometry.attributes.position).count / 3, 0);
-  assert.ok(triangles < 6000, `${triangles}`);
+  assert.ok(triangles < 9500, `${triangles}`);
 });

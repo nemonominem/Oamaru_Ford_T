@@ -76,7 +76,7 @@ export const HARBOUR_WORKS: readonly HarbourWork[] = [
     line: MOLE_LINE,
     topWidthM: 4.2,
     batter: 1.15,
-    topY: 1.25,
+    topY: 1.15,
     realLengthM: 490,
     scale: MOLE_SCALE,
     source: 'H-114 (line, east-south-east), H-116 (rough stone, finished 1884, one track on sleepers between boulders, 102382)',
@@ -88,7 +88,7 @@ export const HARBOUR_WORKS: readonly HarbourWork[] = [
     line: beside(MOLE_LINE, HOLMES_WHARF.fromM, HOLMES_WHARF.toM, HOLMES_WHARF.innerM + HOLMES_WHARF.widthM / 2),
     topWidthM: HOLMES_WHARF.widthM,
     batter: 0,
-    topY: 1.25,
+    topY: 1.15,
     realLengthM: 315,
     scale: MOLE_SCALE,
     source: 'H-114 (place and outline, read off the plan of July 1914 to about 15 m), H-116 (built 1906-07; shed and flagstaff 1908)',
@@ -134,6 +134,69 @@ export const CAPE_FOOT = {
   rockShare: 0.5,
   source: 'H-114, H-118 (gravel quay with rails at the foot of the cape), 102941 (outline, scrub over cut rock)',
 } as const;
+
+/** Kinds of shore, each a cross-section from the road to under the sea: x, then height where the land behind it is at 1 m. */
+export const SHORE_PROFILES = {
+  /** Broken stone tipped along the edge of the reclaimed land, heaped a little at the top (H-118, photograph 102695). */
+  stone: [[101.8, 1.05], [102.6, 1.12], [103.2, 1.38], [104.1, 1.12], [105.6, -0.2], [107.2, -1.55], [108.2, -2.4]],
+  /** Open shingle: a storm bank, then a long slope into the water (H-118, photographs 102941 and 102382). */
+  beach: [[101.8, 1.05], [102.6, 1.36], [103.6, 1.42], [105.4, 0.45], [108, -0.85], [111, -1.6], [115, -2.4]],
+  /** Level gravel up to a stone face: beside the wharf mouth, and where the mole's track leaves the land. */
+  wharfHead: [[101.8, 1.05], [102.6, 1.05], [103.2, 1.05], [106.4, 1.05], [106.9, 1.0], [107.5, -0.6], [108.2, -2.4]],
+  moleRoot: [[101.8, 1.05], [102.6, 1.13], [103.2, 1.17], [106.4, 1.19], [107.4, 1.0], [108.6, -0.6], [109.8, -2.4]],
+} as const satisfies Record<string, readonly (readonly [number, number])[]>;
+export type ShoreKind = keyof typeof SHORE_PROFILES;
+
+/**
+ * C-192: the town shore of 1914, north to south. It replaces a smooth stone promenade: the sea wall with its footpath and
+ * handrails came from 1916 on (H-118). The line of the shore is the game's own, straight, at x 102 to 107.
+ */
+export const HARBOUR_SHORE = {
+  xFrom: 101.8,
+  /** East of this the ground counts as sea (terrain.ts). */
+  xTo: 107,
+  stretches: [
+    { kind: 'beach', zMin: -256, zMax: -128 },
+    { kind: 'moleRoot', zMin: -128, zMax: -113 },
+    { kind: 'stone', zMin: -113, zMax: -12 },
+    { kind: 'wharfHead', zMin: -12, zMax: -7.2 },
+    { kind: 'wharfHead', zMin: 7.2, zMax: 12 },
+    { kind: 'stone', zMin: 12, zMax: 64 },
+  ] as readonly { kind: ShoreKind; zMin: number; zMax: number }[],
+  /** Two neighbouring kinds pass into each other over this many metres. */
+  blendM: 4,
+  source: 'H-118 (beach north of the mole, no wall; reclaimed land with a rough stone edge; gravel, no paving, path or railing)',
+  assumed: 'The slope of the stone and of the shingle, read off the photographs.',
+} as const;
+
+function profileAt(kind: ShoreKind, x: number): number {
+  const P: readonly (readonly [number, number])[] = SHORE_PROFILES[kind];
+  let i = 1;
+  while (i < P.length - 1 && x > P[i][0]) i++;
+  const t = Math.min(1, Math.max(0, (x - P[i - 1][0]) / (P[i][0] - P[i - 1][0])));
+  return P[i - 1][1] + (P[i][1] - P[i - 1][1]) * t;
+}
+
+/** The stretch of shore at z, or null: the wharf mouth, and the cape to the south. */
+export function shoreStretchAt(z: number) {
+  return HARBOUR_SHORE.stretches.find((s) => z >= s.zMin && z <= s.zMax) ?? null;
+}
+
+/** Height of the shore at a place, where the land behind it stands at `landY`. Null where there is no shore. */
+export function shoreHeight(x: number, z: number, landY: number): number | null {
+  const here = shoreStretchAt(z);
+  if (!here || x < HARBOUR_SHORE.xFrom) return null;
+  const half = HARBOUR_SHORE.blendM / 2;
+  let y = profileAt(here.kind, x);
+  for (const other of HARBOUR_SHORE.stretches) {
+    if (other === here) continue;
+    const away = other.zMax === here.zMin ? z - here.zMin : other.zMin === here.zMax ? here.zMax - z : half;
+    if (away < half) y += (profileAt(other.kind, x) - y) * 0.5 * (1 - away / half);
+  }
+  // Where the land behind is higher, the rise runs out before the water.
+  const t = Math.min(1, Math.max(0, (x - HARBOUR_SHORE.xFrom) / 5));
+  return y + (landY - 1) * (1 - t * t * (3 - 2 * t));
+}
 
 export function lineLength(line: readonly (readonly [number, number])[]): number {
   let sum = 0;
