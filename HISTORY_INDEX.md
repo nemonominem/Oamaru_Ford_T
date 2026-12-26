@@ -2,7 +2,7 @@
 
 > Generated from HISTORY.md and APPLICATIONS.md by `python3 tools/build_history_sources.py`. Never edit by hand.
 
-108 findings. Look one up by its H id in HISTORY.md for the facts and the sources, or in HISTORY_SOURCES.json for the links. The last column names what the game does with a finding (APPLICATIONS.md); a dash means that nothing is recorded there yet. Only a verified finding may be shown as fact.
+117 findings. Look one up by its H id in HISTORY.md for the facts and the sources, or in HISTORY_SOURCES.json for the links. The last column names what the game does with a finding (APPLICATIONS.md); a dash means that nothing is recorded there yet. Only a verified finding may be shown as fact.
 
 ## Kept for later
 
@@ -18,6 +18,8 @@ Ideas that rest on a finding and are not built.
 | A-046 | H-100, H-101 | Piper Angus's dress when he is rebuilt (cap, dark doublet, McLean of Duart kilt, white sporran, spats); the long plaid as a loose piece of cloth. The whole band, with its drum major, marching on a Saturday night (H-026); talk of the third place at Auckland in January 1914 in people's lines. The tartan of 1914 is not settled: do not name it in the game |
 | A-054 | H-112 | Small ponds in the far paddocks, in hollows and on flat ridge tops: full in winter and spring, shrunk to a rim of mud or dry in late summer; stock and ducks at them. They may be shown as part of the 1914 land; never name a pond or give its place as documented |
 | A-055 | H-113 | The rain-makers of 1907, still a joke in 1914: a farmer or Arthur recalling the bombs that brought no rain, when it is dry, and the rain that came once they had given up |
+| A-057 | H-117, H-119, H-121 | Normanby, Cross and Macandrew Wharves as plain concrete blocks by the breakwater; the lighthouse, a weatherboard house with a lamp window flashing white every 14 seconds at night; the dredge Progress and small boats at moorings (MOOD.md G-14) |
+| A-058 | H-120, H-122 | The night watchman or a wharf hand tells of the boat that landed two silent men from the Terra Nova; old people recall the surf boats and the storm of 1868 |
 
 ## 1. Town plan and streets
 
@@ -33,16 +35,25 @@ Ideas that rest on a finding and are not built.
 
 | Topic | ID | Finding | Status | In the game |
 |---|---|---|---|---|
+| Breakwater | H-115 | The breakwater in 1914: size, material, light | verified (size, material, light tower date); unverified (colour of the light in 1914, any parapet) | A-056 Adapt |
 | Harbour | H-099 | How New Zealand harbourmasters dressed, 1909 to 1914 | verified for the men photographed; unverified for Oamaru's own harbourmaster and for colours (the photographs are black and white) | A-045 Adapt |
 | Harbour events | H-061 | Oamaru regatta, Easter Saturday 11 Apr 1914 | verified | - |
-| Harbour signals | H-045 | Structures on Cape Wanbrow by 1914 | verified (signal hut c.1900); unverified (lookout, shelter, lighthouse) | A-028 Adapt |
+| Harbour events | H-120 | The Terra Nova's secret call with the news of Scott's death | verified | A-058 Available |
+| Harbour events | H-122 | The landing place before the harbour was built | verified | A-058 Available |
+| Harbour plan | H-114 | The whole harbour as it lay on 28 July 1914 | verified (layout); positions read off the plan are good to about 15 m | A-056 Adapt |
+| Harbour signals | H-045 | Structures on Cape Wanbrow by 1914 | verified (signal hut c.1900; lighthouse, see H-119); unverified (lookout, shelter) | A-028 Adapt |
+| Harbour signals | H-119 | A lighthouse on Cape Wanbrow in 1914 | verified (light, 1874 to after 1914; flash from 1894); unverified (that the photographed building stood in 1914) | A-057 Available |
 | Railway | H-005 | Industrial breakwater tramway completed by June 1872 | verified | A-016 Adopt |
 | Railway | H-006 | By 1914 the breakwater line was integrated into regular harbour sidings | partly verified (see H-018) | A-016 Adopt |
 | Railway | H-018 | Breakwater and harbour lines in 1914 | verified (in part) | A-016 Adopt |
 | Shipping | H-046 | A steamer named Oamaru (s.s. Oamaru) traded to Oamaru in 1914 | unverified (no evidence) | A-029 Reject |
 | Shipping | H-059 | Port traffic at Oamaru in 1914 | verified | - |
 | Shipping | H-060 | Overseas frozen-meat steamers from May 1914 | verified | - |
+| Shipping | H-121 | What lay in the basin about 1914 besides steamers | verified | A-057 Available |
+| Shoreline | H-118 | The edge of the harbour in 1914: beach, reclaimed land, sea wall | verified (beach, reclaimed land, dates of the later walls); unverified (finish of the quay edge in 1914) | A-056 Adapt |
 | Wharves | H-073 | How Sumpter Wharf met the quay and Harbour Street in 1914 | verified (drays and rail on the wharves, rails on Sumpter and Holmes wharves); unverified (exact join) | - |
+| Wharves | H-116 | The north mole and Holmes Wharf in 1914 | verified (dates, lengths, single track); unverified (look of the shed and shelter) | A-056 Adapt |
+| Wharves | H-117 | The three concrete wharves by the breakwater | verified | A-057 Available |
 
 ## 3. Railway and tramways
 

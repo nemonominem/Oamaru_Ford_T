@@ -322,7 +322,7 @@ export const HARBOUR_SURFACING_LINES: Readonly<Record<HarbourSurfacer, readonly 
   ],
   sheep: [
     'Baa-bara paddles ashore with great dignity, shakes herself dry over you, and does not look back.',
-    'Baa-bara reaches the slipway first. Wet wool, it turns out, smells exactly as you feared.',
+    'Baa-bara reaches the shingle first. Wet wool, it turns out, smells exactly as you feared.',
     'Baa-bara floats like a cork. You do not.',
   ],
   lady: [

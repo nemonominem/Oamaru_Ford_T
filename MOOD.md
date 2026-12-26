@@ -104,7 +104,8 @@ Gilles made four stills and two short videos in Google Flow from Gemini prompts,
 
 ### 2.3 Wharves and breakwater (Sumpter Wharf, harbour edge)
 
-- **V** Breakwater built 1871-1884 (H-005; Wikipedia, Oamaru); wharves in 1914: Macandrew, Normanby, Sumpter, Cross and Holmes (1907) (H-018).
+- **V** Breakwater built 1871-1884 (H-005; Wikipedia, Oamaru); wharves in 1914: Macandrew, Normanby, Sumpter, Cross and Holmes (1907) (H-018). Holmes Wharf lies on the rough stone north mole; the breakwater is grey concrete with a lattice light tower at its end (H-114 to H-117).
+- **V** The shore is not a promenade: shingle beach north of the mole, gravel and rails on the quay; paths, handrails and the regular sea wall came from 1916 on (H-118).
 - **V** Export trade in wool and grain since the 1860s (H-058). Union Steam Ship Co. coastal steamers called (sailing advertisement, 2 Jun 1914, H-046); no steamer named Oamaru (H-046).
 - **V** Rhythm of the port (H-059): about four coastal steamers a week (16-19 a month), each in for a few hours to a day or so. Coal in from Westport, timber in, grain, flour and produce out to Wellington, Auckland and the West Coast; cargo in and out about equal. Ships come and go at any hour, often 1-6 a.m.: when a ship is in at night the wharf is lit and working. No passengers by sea: travellers use the train.
 - **V** From May 1914 large Shaw Savill frozen-meat steamers (Kia Ora, Mamari, Matatua) load at Oamaru (H-060): an occasional big ship among the coasters. The pilot goes out in an oil launch.
@@ -149,7 +150,7 @@ Gilles made four stills and two short videos in Google Flow from Gemini prompts,
 
 ### 2.8 Cape Wanbrow
 
-- **V** A harbour signal hut with a flag shed on the cape by about 1900; no lighthouse, stone lookout or shelter documented; gun emplacements are Second World War (H-045).
+- **V** A harbour signal hut with a flag shed on the cape by about 1900; a lighthouse above the breakwater, flashing white every 14 seconds (H-119); no stone lookout or shelter documented; gun emplacements are Second World War (H-045).
 - **D** Mood: exposed, windy, the whole bay and the breakwater below, sheep on rough grass, gravel track, sea noise from below, a flag on the signal mast. The best place in the game for the "end of the world" feel at dusk.
 
 ## 3. Countryside (the paddocks around the map edge)
