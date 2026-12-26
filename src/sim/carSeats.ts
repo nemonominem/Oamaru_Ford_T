@@ -31,7 +31,7 @@ export interface VehicleSeat extends SeatRule {
 }
 
 // How the legs fold on a low bench: the best of a sweep over the posed figure (25 Dec 2026), and what laps and skirts are modelled
-// for. The Ford's true size (C-205) leaves more room before the knees; the fold stays as it was accepted.
+// for. The Ford's true size (C-207) leaves more room before the knees; the fold stays as it was accepted.
 const LEG_ROOM = { legReach: 0.35, shinScale: 0.8 };
 
 /** Beside the driver, in the frame of the driver's place (`cab` in vehicles/vehicleSpecs.ts): every vehicle has this seat where its cab stands. */

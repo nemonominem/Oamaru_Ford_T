@@ -72,7 +72,7 @@ export const PANELS = {
 /**
  * The Ford's one black enamel: body, bonnet, mudguards, boards and wheels. `envMapIntensity` is how much of the sky it
  * throws back: old brushed enamel, not a mirror, so that the panels that look up read black like the sides (C-131 G20,
- * C-205). Three.js reads that number only when the material holds the sky picture itself, not through
+ * C-207). Three.js reads that number only when the material holds the sky picture itself, not through
  * `scene.environment`; hence `setSky` in modelTGeometry.ts.
  */
 export const ENAMEL = { color: 0x121315, roughness: 0.3, metalness: 0.14, clearcoat: 0.8, clearcoatRoughness: 0.18, envMapIntensity: 0.3 } as const;
