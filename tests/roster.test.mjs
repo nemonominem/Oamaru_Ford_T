@@ -28,6 +28,7 @@ import { walkAt } from '../src/sim/pairWalk.ts';
 import { cloneFigure } from '../src/sim/figureClone.ts';
 import { attachSkinnedFigure } from '../src/sim/skinnedFigure.ts';
 import { createRiderTiers } from '../src/sim/render/riderTiers.ts';
+import { steadyNearest } from '../src/sim/company.ts';
 import { DRAW_RULES } from '../src/sim/render/drawBudget.ts';
 
 const AMANDA = 'public/models/passenger-amanda-1914.glb';
@@ -204,7 +205,7 @@ test('U-075 lines: pools for everything they say, the driver called by name, dog
 });
 
 test('U-072 the pieces of one figure share one skeleton; two copies do not', async () => {
-  const gltf = await loadGlb('public/models/driver-mechanic-1914.glb'); // Arthur: body and arms are pieces
+  const gltf = await loadGlb('public/models/driver-farmer-1914.glb'); // body and arms are pieces
   const a = skins(cloneFigure(gltf.scene));
   const b = skins(cloneFigure(gltf.scene));
   assert.ok(a.length >= 2);
@@ -289,4 +290,14 @@ test('U-079 Baa-bara is seen over the sides and benches of every vehicle, and fi
       assert.ok(long < (seat.at.y === seat.cushion.y ? 1.25 : 0.9), `${vehicle} ${seat.id}: ${long.toFixed(2)} m long`);
     }
   }
+});
+
+test('U-084 the name plate stays with one dog, and goes while they are busy with the ball', () => {
+  const at = (id, distM, busy = false) => ({ row: { id }, distM, busy });
+  const pick = (list, before) => steadyNearest(list, before, 45)?.row.id ?? null;
+  assert.equal(pick([at('teddy', 5), at('lili', 6)], null), 'teddy');
+  assert.equal(pick([at('teddy', 5), at('lili', 4)], 'teddy'), 'teddy', 'a metre nearer does not take it');
+  assert.equal(pick([at('teddy', 9), at('lili', 4)], 'teddy'), 'lili');
+  assert.equal(pick([at('teddy', 5, true), at('lili', 6, true)], 'teddy'), null);
+  assert.equal(pick([at('teddy', 46)], 'teddy'), null, 'too far, plate or not');
 });

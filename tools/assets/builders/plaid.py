@@ -1,4 +1,4 @@
-"""The piper's long plaid (C-173): a tartan cloth pinned at the left collarbone with a round brooch, gathered over the shoulder and falling behind the arm to the
+"""The piper's long plaid (C-182): a tartan cloth pinned at the left collarbone with a round brooch, gathered over the shoulder and falling behind the arm to the
 calf like half a cloak, as the Oamaru pipe band wore it in January 1914 (HISTORY.md H-100).
 
 PLAID says where the cloth goes: its two edges and the middle between them at each height, for a man in the pose in which he plays, and how deep its folds are there.

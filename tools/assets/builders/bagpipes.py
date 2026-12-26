@@ -1,4 +1,4 @@
-"""The Great Highland bagpipe as its player holds it (C-173): one table, built on to the figure and hung on bones of its own.
+"""The Great Highland bagpipe as its player holds it (C-182): one table, built on to the figure and hung on bones of its own.
 
 Places are metres in the figure's rest pose (game axes, +x his left, +z ahead) for a man of 1.76 m. The bag lies under his left upper arm, the drones rest on the
 left shoulder, the blowpipe comes to the mouth and the chanter hangs before him; HOLD says where along it each hand closes.

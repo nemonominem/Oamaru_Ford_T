@@ -9,7 +9,7 @@
  * table GALLOP (quadrupedGallop.ts) on the model's skeleton. Until the GLB has loaded, or if it cannot, the hand-built sheep stands in.
  */
 import * as THREE from 'three';
-import { loadModel, type LoadedModel } from './assetModels';
+import { loadModel, standInFor, type LoadedModel, type ModelId } from './assetModels';
 import type { ArticulatedAnimalRig } from './characterModels';
 import { PIVOT_GAITS, pivotGaitPhase, walkClipAdvance } from './gait';
 import { DRAW_RULES, type DrawFollower } from './render/drawBudget';
@@ -263,13 +263,18 @@ interface Entry {
 /** A sheep in any pose, about its own origin (metres, at size 1). */
 const REACH = new THREE.Sphere(new THREE.Vector3(0, 0.45, 0.1), 0.95);
 
+const SHEEP_MODEL: ModelId = 'passenger-sheep-1914';
+const loadSheep = () => loadModel(SHEEP_MODEL);
+
 export function createSheepFigures(
   buildStandIn: (ram: boolean) => ArticulatedAnimalRig,
-  load: () => Promise<LoadedModel> = () => loadModel('passenger-sheep-1914')
+  load: () => Promise<LoadedModel> = loadSheep
 ): SheepFigures {
   const entries: Entry[] = [];
   const owned: { dispose: () => void }[] = [];
   let model: SheepModel | null = null;
+  /** Each brings its stand-in into sight after all. */
+  const standIns: (() => void)[] = [];
   let disposed = false;
 
   const shapeAt = (m: SheepModel, tier: number) => (tier < 0 ? m.full : m.shapes[tier]);
@@ -328,6 +333,7 @@ export function createSheepFigures(
         model = m;
         await finishInSlices(dressAll(m));
       } catch (error) {
+        standIns.forEach((show) => show());
         console.error('The paddock sheep keep their stand-ins: the model could not be prepared.', error);
       }
     },
@@ -340,6 +346,7 @@ export function createSheepFigures(
     const standIn = buildStandIn(look.ram);
     standIn.group.scale.multiplyScalar(look.scale);
     body.add(standIn.group);
+    if (load === loadSheep && !model) standIns.push(standInFor(SHEEP_MODEL, standIn.group));
     group.add(body);
     const e: Entry = {
       look, seed, group, body, standIn, racing, figure: null, mesh: null, horns: null, gallop: null, gallopAt: 0, gallopStrideM: 1,

@@ -1,4 +1,4 @@
-"""A generated kilt that hangs open and moves as cloth (C-173).
+"""A generated kilt that hangs open and moves as cloth (C-182).
 
 The generator closes a kilt underneath with a flat disc grown on to the thighs, so with a walk it would bend with the legs as two tubes.
 open_below() takes the disc away, folds the cloth in at the hem and ends it in a dark lining well up inside, and carries the bare legs

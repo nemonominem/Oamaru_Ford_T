@@ -1,4 +1,4 @@
-"""What is modelled and added to a generated figure whose colours are a picture: more surface, and a strip of picture for it (C-173).
+"""What is modelled and added to a generated figure whose colours are a picture: more surface, and a strip of picture for it (C-182).
 
 A strip on top of the figure's own picture holds, side by side, a length of tartan and a row of patches (Strip). Parts then only name the
 patch they wear. Everything stays one mesh with one picture, so a plaid and a set of pipes cost the game no draw and no texture.

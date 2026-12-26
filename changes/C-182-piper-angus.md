@@ -1,0 +1,2 @@
+2026-12-26 Piper Angus rebuilt, with a kilt and a plaid that move and pipes he holds
+`street-piper-1914` replaces the block figure in Harbour Street: `src/sim/piperFigure.ts`, clips `run` and `down` (`skinnedFigure.ts`, `gait.ts`); builders `piper.py`, `kilt.py`, `plaid.py`, `bagpipes.py`, `added_cloth.py`. For any figure: `organic_prep.py --fists` takes closed hands, picture charts that fold over themselves are taken apart, and the figure check lets the pleats of a kilt open (`PLEATS`). `tests/piperFigure.test.mjs`, `tools/visual/pipershots.mjs`.

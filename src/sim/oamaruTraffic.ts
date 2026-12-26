@@ -80,9 +80,11 @@ import { createSheepFigures, type SheepFigure, type SheepFigures } from './sheep
 import { RACE_EWE_LOOK, SHEEP_SPOTS } from './sheepFlock';
 import { createPiperFigure, type PiperFigure, type PiperState } from './piperFigure';
 import { createDogFigures, type DogFigure, type DogReport } from './dogFigures';
-import { createHorseStable, type HarnessedHorse, type HorseReport } from './harnessedHorse';
+import { showWith } from './assetModels';
+import { createHorseStable, HORSE_MODEL, type HarnessedHorse, type HorseReport } from './harnessedHorse';
 import { createSharedSkeleton } from './sharedSkeleton';
 import { BALL_RADIUS_M, createBallGame, createDogWalk, keepApart, type TwoOnFoot, TEMPERS, throwerByCar, throwerOnFoot, type BallGame, type Player } from './dogPlay';
+import type { DogCall } from './dogCalls';
 import { DOG_MOVES_ABOVE_MPS, DOG_SPOTS, ridingLook, strollPace, strollStop, type DogSpot } from './streetDogs';
 import { getStaticPropCollidersNear } from './propColliders';
 import { chooseFallSpot, chooseRecoverySpot, lyingClearOfProps, type FallSpot } from './piperLanding';
@@ -320,6 +322,9 @@ interface IdleAnimal {
 const GETS_BALL_OUT_SEC = 1.5;
 /** Above this a dog that ambles turns like one that runs, m/s. */
 const RUNNING_MPS = 1.2;
+
+/** A dog told to sit does so this near its place, m. */
+const SITS_WITHIN_M = 0.38;
 
 interface ReactiveDog {
   spot: DogSpot;
@@ -684,9 +689,11 @@ export interface OamaruTrafficHandle {
    */
   rideDog: (id: string, seat: THREE.Object3D | null) => boolean;
   /** Where a dog is in the street and whether it runs, null while it rides or if there is none of that id. */
-  dogPlace: (id: string) => { x: number; z: number; running: boolean } | null;
+  dogPlace: (id: string) => { x: number; z: number; busy: boolean } | null;
   /** The two on foot whom the dogs go with (dogPlay.ts), or null. */
   pairOnFoot: (at: TwoOnFoot | null) => void;
+  /** What was called to the dogs since the last time this was asked (dogCalls.ts), or null. */
+  takeDogCall: () => DogCall | null;
   /** QA: the ball, and how often it was thrown. */
   getBallReport: () => BallGame['ball'] & { throws: number };
   /** QA: the paddock sheep, then the Race's ewe: where they are, whether they flee, and how they are drawn. */
@@ -883,7 +890,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   // Articulated Edwardian Citizen Wrapper
   // ---------------------------------------------------------------------------
   type CitizenStyle = StreetStyle;
-  const streetPeople = createStreetPeople(track, bones);
+  const streetPeople = createStreetPeople(track, bones, { skins: tieredSkins });
 
   // C-123: every standing figure (people, animals) keeps out of the car's body, see applyCarKeepOut().
   // `actor` is the sim record whose x/z follow the figure, when it has one.
@@ -916,11 +923,14 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     horse.group.position.set(0, 0, CART_JOINT.horseZ);
     const cart = cartWorkshop.build(cartId);
     root.add(horse.group, cart.group);
+    showWith(HORSE_MODEL, root);
     return { root, cart, horse };
   };
   const createDrivenDray = (coatHex: number, cartId: CartKindId) => {
     const dray = createParkedDray(coatHex, cartId);
-    return { ...dray, driver: putDriverOn(dray.cart, dray.horse, streetPeople) };
+    const driver = putDriverOn(dray.cart, dray.horse, streetPeople);
+    showWith(HORSE_MODEL, driver.person.group);
+    return { ...dray, driver };
   };
   /** The man on the cart, once the cart has moved: he watches the player's car go by, near enough to matter. */
   const DRIVER_LOOKS_WITHIN_M = 18;
@@ -2923,10 +2933,11 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   piperBody.add(piperBodyPivot);
   piperGroup.add(piperBody);
 
-  const piperStandIn = charPool.buildHuman('piper', 0); // until piperFigure.ts has its model
+  const piperStandIn = charPool.buildHuman('piper', 0); // seen only if piperFigure.ts cannot get its model
   piperBodyPivot.add(piperStandIn.group);
   const piperFigure = track(createPiperFigure({ group: piperBody, shared: bones, skins: tieredSkins }));
   addFootDisc(piperGroup);
+  showWith('street-piper-1914', piperGroup);
 
   const piper = {
     x: -10,
@@ -3001,8 +3012,11 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
   group.add(ballMesh);
   const ballAt = new THREE.Vector3();
   const dogWalk = createDogWalk();
+  let dogCalled: DogCall | null = null;
   let pairAt: TwoOnFoot | null = null;
   let carStoodSec = 0;
+  /** A round is on from the throw until the ball is given up; between rounds the dogs gather and sit. */
+  let ballRound: 'none' | 'between' | 'on' = 'none';
   const playBall = (dt: number, car: { x: number; z: number; speed: number; yaw: number }) => {
     const byCar = throwerByCar(car.x, car.z, car.speed, car.yaw);
     carStoodSec = byCar ? carStoodSec + dt : 0;
@@ -3014,6 +3028,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     }
     const able = here.map((p) => p.player);
     const orders = ballGame.step(dt, thrower, able);
+    dogCalled = ballGame.call ?? dogCalled;
+    ballRound = !thrower ? 'none' : ballGame.ball.phase === 'held' ? 'between' : 'on';
     return { thrower, orders: !thrower && pairAt ? dogWalk.step(pairAt, able) : orders };
   };
   /** After the dogs are posed: a carried ball is in the mouth. */
@@ -3741,10 +3757,15 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
     },
     dogPlace: (id) => {
       const dg = dogs.find((d) => d.spot.id === id);
-      return dg && !dg.riding ? { x: dg.x, z: dg.z, running: !!dg.spot.temper && dg.speed > RUNNING_MPS } : null;
+      return dg && !dg.riding ? { x: dg.x, z: dg.z, busy: !!dg.spot.temper && (ballRound === 'on' || (ballRound === 'none' && dg.speed > RUNNING_MPS)) } : null;
     },
     pairOnFoot: (at) => {
       pairAt = at;
+    },
+    takeDogCall: () => {
+      const call = dogCalled;
+      dogCalled = null;
+      return call;
     },
     getBallReport: () => ({ ...ballGame.ball, throws: ballGame.throws }),
     getCartHorseReport: cartHorses.report,
@@ -4225,6 +4246,7 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
         let targetX = dg.homeX;
         let targetZ = dg.homeZ;
         let desiredSpeed = 0;
+        let sits = false;
         const order = dg.barkLevel > 0.15 ? undefined : game.orders.get(dg.spot.id);
 
         if (dg.isChasing) {
@@ -4242,8 +4264,9 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           targetX = order.x;
           targetZ = order.z;
           const off = Math.hypot(targetX - dg.x, targetZ - dg.z);
+          sits = !!order.sits && off <= SITS_WITHIN_M;
           // Slows down over the last metre or two, or it would run past.
-          if (off > 0.25) desiredSpeed = Math.min(order.speedMps, 0.4 + 3 * off) * strollPace(shortestAngleDiff(dg.yaw, Math.atan2(targetX - dg.x, targetZ - dg.z)));
+          if (off > 0.25 && !sits) desiredSpeed = Math.min(order.speedMps, 0.4 + 3 * off) * strollPace(shortestAngleDiff(dg.yaw, Math.atan2(targetX - dg.x, targetZ - dg.z)));
         } else if (dg.spot.stroll) {
           const stop = strollStop(dg.spot, dg.strollStep);
           targetX = stop.x;
@@ -4332,7 +4355,8 @@ export function buildOamaruTraffic(getWalkableMeshes?: () => readonly THREE.Obje
           if (!dg.spot.stroll) dg.yaw += shortestAngleDiff(dg.yaw, dg.homeYaw) * Math.min(1, dt * 4);
         }
         dg.figure?.move(dt, Math.hypot(dg.x - wasX, dg.z - wasZ));
-        if (dg.spot.temper)
+        dg.figure?.sitDown(sits);
+        if (dg.spot.temper && !sits)
           for (const { dog } of players) {
             const push = dog === dg || dog.riding ? null : keepApart({ x: dg.x, z: dg.z, yaw: dg.yaw, radius: dg.spot.radius }, { x: dog.x, z: dog.z, yaw: dog.yaw, radius: dog.spot.radius });
             if (!push) continue;

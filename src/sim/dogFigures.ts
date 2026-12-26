@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loadModel, type LoadedModel, type ModelId } from './assetModels';
+import { loadModel, standInFor, type LoadedModel, type ModelId } from './assetModels';
 import type { ArticulatedAnimalRig } from './characterModels';
 import { walkClipAdvance } from './gait';
 import { GALLOP, makeGallop } from './quadrupedGallop';
@@ -23,6 +23,8 @@ export interface DogFigure {
   move: (dt: number, distanceM: number) => void;
   /** On a seat of the car it sits on its haunches, whatever move() says; false puts it back on its feet. */
   sit: (on: boolean) => void;
+  /** On the grass: sits down as soon as it stands still, gets up again when told not to. */
+  sitDown: (on: boolean) => void;
   /** Where it holds a ball: just under the nose tip, in the world, as last drawn. False until the model is there. */
   mouth: (out: THREE.Vector3) => boolean;
 }
@@ -64,6 +66,7 @@ interface Kept extends DogFigure {
   skin: TieredSkin | null;
   clip: DogClip;
   seated: boolean;
+  sitsDown: boolean;
   gallop: { action: THREE.AnimationAction; strideM: number; at: number } | null;
   jaw: { bone: THREE.Object3D; at: THREE.Vector3 } | null;
   movedM: number;
@@ -134,8 +137,9 @@ export function createDogFigures(options: {
       const rig = options.buildStandIn();
       const group = new THREE.Group();
       group.add(rig.group);
+      if (load === loadModel) standInFor(look, rig.group);
       const dog: Kept = {
-        look, rig, group, figure: null, skin: null, gallop: null, jaw: null, clip: 'idle', seated: false, movedM: 0, owedSec: 0, stillSec: 0,
+        look, rig, group, figure: null, skin: null, gallop: null, jaw: null, clip: 'idle', seated: false, sitsDown: false, movedM: 0, owedSec: 0, stillSec: 0,
         move: (dt, distanceM) => {
           dog.owedSec += dt;
           dog.movedM += distanceM;
@@ -146,6 +150,9 @@ export function createDogFigures(options: {
           if (dog.skin) dog.skin.riding = on;
           dog.movedM = 0;
           dog.stillSec = STANDS_AFTER_SEC + 1;
+        },
+        sitDown: (on) => {
+          dog.sitsDown = on;
         },
         mouth: (out) => {
           if (!dog.jaw) return false;
@@ -185,8 +192,11 @@ export function createDogFigures(options: {
             figure.walk(dog.movedM);
             dog.clip = 'walk';
           }
+        } else if (dog.sitsDown && dog.stillSec > STANDS_AFTER_SEC) {
+          figure.play('sitUp', 0.35);
+          dog.clip = 'sitUp';
         } else if (dog.stillSec > STANDS_AFTER_SEC) {
-          figure.play('idle', dog.clip === 'sitUp' ? 0.01 : 0.25);
+          figure.play('idle', 0.3);
           dog.clip = 'idle';
         }
         figure.update(Math.min(0.25, dog.owedSec));

@@ -1,4 +1,4 @@
-// Angus MacLeod in the street (piperFigure.ts, C-173): playing where he stands, on the march, running away, on his back; close, from all sides, and
+// Angus MacLeod in the street (piperFigure.ts, C-182): playing where he stands, on the march, running away, on his back; close, from all sides, and
 // at the distances at which his lighter shapes come in.      node tools/visual/pipershots.mjs
 // BASE_URL, CHROMIUM_PATH as in villashots.mjs; PIPER_OUT for the pictures, ONLY=name,name for some of them
 import { mkdirSync, writeFileSync } from 'node:fs';

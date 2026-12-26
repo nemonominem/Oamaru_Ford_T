@@ -175,11 +175,12 @@ def _segment_axis_distance(a: Vector, b: Vector, centre: Vector, axis: Vector, s
     return min(_axis_distance(a.lerp(b, i / steps), centre, axis) for i in range(steps + 1))
 
 
-def solve_grip(hand: dict, palm: float, bar: float, lean: float, tip_share: float = 0.0) -> dict:
+def solve_grip(hand: dict, palm: float, bar: float, lean: float, tip_share: float = 0.0, tip_flesh: dict | None = None) -> dict:
     """hand: its joints and axes; palm: how deep the palm's skin lies under the knuckle joints; bar: the bar's radius;
     lean: how much further than the row of knuckles the thumb's end of the bar leans towards the fingertips, radians, as a
     stick does in a relaxed fist; tip_share: the most a finger's last joint bends for each degree of its middle joint, 0 = no
-    such rule (Gilles's accepted hands).
+    such rule (Gilles's accepted hands); tip_flesh: how much thicker the ends of a figure's fingers are than FINGER_RADIUS, metres by finger
+    (the middle piece takes a third of it).
     Returns {"centre", "axis", "turns": {bone: [(axis, angle), ...]}, "gap": {finger: metres from skin to bar}}."""
     d, n = hand["d"], hand["n"]
     fingers = hand["fingers"]
@@ -196,6 +197,7 @@ def solve_grip(hand: dict, palm: float, bar: float, lean: float, tip_share: floa
     def closed(f, held_back):
         """The finger bent joint by joint until it touches the bar; the knuckle stops held_back radians short of that."""
         chain, radius, bent = [p.copy() for p in fingers[f]], bar + FINGER_RADIUS[f] - SKIN_GIVES / 2, []
+        thicker = [(tip_flesh or {}).get(f, 0.0) * share for share in (0.0, 0.3, 1.0)]
         for i in range(3):
             straight = chain[i] - (chain[i - 1] if i else chain[i] - d)
             now = straight.angle(chain[i + 1] - chain[i])
@@ -203,7 +205,7 @@ def solve_grip(hand: dict, palm: float, bar: float, lean: float, tip_share: floa
             while now + turned < math.radians(FINGER_LIMIT[i]):
                 q = Quaternion(hinge, sign * (turned + step))
                 tip = chain[i] + q @ (chain[i + 1] - chain[i])
-                if _segment_axis_distance(chain[i].lerp(tip, 0.25), tip, centre, axis) < radius:
+                if _segment_axis_distance(chain[i].lerp(tip, 0.25), tip, centre, axis) < radius + thicker[i]:
                     break
                 turned += step
             if i == 0:
@@ -468,12 +470,12 @@ def palm_depth(obj, hand: dict) -> float:
     return sorted(deep)[1]
 
 
-def close_hands(arm, obj, hands: dict, bar: float, lean: float, tip_share: float = 0.0) -> dict:
+def close_hands(arm, obj, hands: dict, bar: float, lean: float, tip_share: float = 0.0, tip_flesh: dict | None = None) -> dict:
     """In the rest pose: works out the closed hand, puts the grip bones in the bar, returns the pose of the clip "grip"
     and prints how the fingers lie. hands: joints and axes in the rest pose."""
     import bpy
     pose, frames = {}, {}
-    found = {side: solve_grip(hand, palm_depth(obj, hand), bar, lean, tip_share) for side, hand in hands.items()}
+    found = {side: solve_grip(hand, palm_depth(obj, hand), bar, lean, tip_share, tip_flesh) for side, hand in hands.items()}
     bpy.context.view_layer.objects.active = arm
     bpy.ops.object.mode_set(mode="EDIT")
     for side, grip in found.items():

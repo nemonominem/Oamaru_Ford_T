@@ -17,7 +17,7 @@ One row each in `COMPANY`. Whoever drives is the player and silent. Gilles and A
 
 ### Bibi, Teddy, Lili, Satchi and Chloe (`streetDogs.ts`)
 - They bark, with a bark's subtitle, one remark in three when people ride along too. No words, no thoughts.
-- **Teddy, Bibi, Lili**: live for the ball. Teddy and Bibi race for it, little Lili runs just as hard and gets there last, or first when it falls near her.
+- **Teddy, Bibi, Lili**: live for the ball. Teddy and Bibi race for it, little Lili runs just as hard and gets there last, or first when it falls near her. **Teddy** is the faster, sits where he is told, and does not let go of a ball until he has been asked two to four times. **Bibi** cheats at "Sit and wait!" by sitting well ahead, and drops the ball for Lili at one word. **Lili** is sly: she knows a pretended throw, stays put, and gets the ball for it (U-084).
 - **Satchi**: does her own thing, further out on the green, and is hardly ever still.
 - **Chloe**: very old, half deaf, oblivious at times. No horn, no hurry, long rests; follows the ball when the game has moved on.
 - What each does is its `temper` (`TEMPERS`, `dogPlay.ts`).
@@ -38,6 +38,7 @@ Asked for by Gilles, 26 Dec 2026. Both are invented. Unlike the other drivers th
 
 ### Mechanic Arthur (`id: 'mechanic'`)
 - **Role & Station**: Head Mechanic at **Harbour Street Garage Steps** (`(-22, -9.0)` → dropoff at `Itchen St Corner`), and optional chauffeur-guide for the **Pre-Race Guided Tour Lap** (`src/sim/arthurTour.ts`).
+- **Look** (accepted by Gilles, 25 Dec 2026): about 55, lean, greying moustache; grey flat cap, collarless cream shirt, plain dark bib-and-brace overalls (H-102), brown laced boots.
 - **Personality & Humour**: Patient, grease-stained Edwardian craftsman who treats Henry Ford's planetary pedals like temperamental watchwork. Dry, practical, warmly gossipy about Oamaru's eccentric citizens and famous animals, cheerfully hints locals wouldn't mind if you clipped **Angus the bagpiper**, and turns dead-serious warning you never to aim at a **nocturnal Kiwi** after dark.
 - **Speech & Accent**: Warm New Zealand / British workshop cadence (`VoiceRole: 'Mechanic'`). Uses crisp mechanical idioms (*"left pedal half-way is neutral, right down is Low"*, *"back off the spark or she'll kick your wrist to Dunedin"*).
 - **Mode & Triggers**: Pre-Race only (declines Race runs: *"Race day? Leave me by the oil cans, lad—take the woolliest co-driver you can find!"*). When chosen on Pre-Race launch, sits at the right-hand wheel demonstrating ignition, spark, hand-cranking, planetary pedals, and handbrake before driving a full autonomous lap of the Oamaru circuit and stepping out at the Harbour Street arrival line so the player takes the driver's seat. Also drives the kerbside 6-step highlighted cockpit tour (`ARTHUR_LESSON_STEPS`) and context-sensitive live coaching tips (`getMechanicLiveTipWithFocus`).
@@ -73,6 +74,7 @@ Asked for by Gilles, 26 Dec 2026. Both are invented. Unlike the other drivers th
 
 ### Angus MacLeod (The Highland Bagpiper) (`oamaruTraffic.ts`, `audio.ts`)
 - **Role**: Self-appointed musical herald patrolling Harbour Street (`x: -34..34`).
+- **Look** (`C-182`): Stout, ginger-bearded, in the dress of Oamaru's pipe band of January 1914 (H-100): dark glengarry with badge and feather, dark green doublet, red tartan kilt, long white sporran, diced hose, white spats, and a long plaid from a round brooch at the left shoulder. He is no member of the band.
 - **Personality**: Stubbornly proud of his Great Highland Bagpipes, loudly convinced Oamaru's Whitestone precinct needs perpetual drone accompaniment—until two tons of Detroit steel bears down on him.
 - **Behaviour**: Marches serenely until approached fast or honked at, then bolts in an exaggerated panic sprint while his chanter squawks wildly off-key. Getting bowled over drops him for `6.5s` and cuts his pipes dead instantly.
 

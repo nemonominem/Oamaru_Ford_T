@@ -8,7 +8,7 @@ import { onBones, type SharedSkeleton } from './sharedSkeleton';
 import { attachSkinnedFigure, type SkinnedFigure } from './skinnedFigure';
 
 /**
- * Angus MacLeod as he is seen (C-173): one skinned mesh with man, kilt, plaid and pipes, built by tools/assets (street-piper-1914) and
+ * Angus MacLeod as he is seen (C-182): one skinned mesh with man, kilt, plaid and pipes, built by tools/assets (street-piper-1914) and
  * hung on the traffic's shared skeleton. oamaruTraffic.ts says where he is and what he does; which clip that is, is the table LOOKS.
  *
  * Two clocks, as for the dogs (dogFigures.ts): move() runs on the simulation tick and only notes how far he went; drawFrame() poses him once

@@ -1,4 +1,4 @@
-"""The piper (C-173): puts kilt, plaid and pipes on a generated figure and writes his clips. Called by organic.py for a spec with organic.piper.
+"""The piper (C-182): puts kilt, plaid and pipes on a generated figure and writes his clips. Called by organic.py for a spec with organic.piper.
 
     idle   he stands and plays: breathes, presses the bag with his elbow, beats time with his right foot
     walk   he plays on the march, feet planted (human_walk.py), kilt and plaid swinging a little after him

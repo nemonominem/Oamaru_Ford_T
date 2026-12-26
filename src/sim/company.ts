@@ -61,11 +61,20 @@ const GONE_HOME_M = 80;
 const STRETCH_LEGS_SEC = 6;
 const HEAD_TURN = 0.8;
 
+/** The plate stays with whoever has it until somebody else is nearer by this much, or it would jump between two dogs side by side. */
+const PLATE_STAYS_M = 3;
+
+/** The nearest who is free to come, but the one it was before as long as they are nearly as near. */
+export function steadyNearest<T extends { row: { id: CompanyId }; distM: number; busy?: boolean }>(waiting: readonly T[], before: CompanyId | null, withinM: number): T | null {
+  const off = (w: T) => w.distM - (w.row.id === before ? PLATE_STAYS_M : 0);
+  return waiting.reduce<T | null>((best, w) => (!w.busy && w.distM < withinM && (!best || off(w) < off(best)) ? w : best), null);
+}
+
 /** The traffic's side of a riding dog (oamaruTraffic.ts). */
 export interface DogRides {
   rideDog: (id: string, seat: THREE.Object3D | null) => boolean;
-  /** `running`: after the ball. */
-  dogPlace: (id: string) => { x: number; z: number; running?: boolean } | null;
+  /** `busy`: in a round of the ball game, or running; not offered a ride. */
+  dogPlace: (id: string) => { x: number; z: number; busy?: boolean } | null;
   /** The pair on foot, whom the dogs go with (dogPlay.ts), or null. */
   pairOnFoot: (at: TwoOnFoot | null) => void;
 }
@@ -75,8 +84,8 @@ export interface Waiting {
   x: number;
   z: number;
   distM: number;
-  /** Not to be stopped now: neither named nor offered a ride until it stands or ambles again. */
-  running: boolean;
+  /** In a round of the ball game, or running: neither named nor offered a ride. */
+  busy: boolean;
 }
 
 export interface Company {
@@ -247,7 +256,7 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
     return walkAt(walk, walked[i], ids.indexOf(p.row.id) * abreastM);
   };
 
-  const placeOf = (row: CompanyRow): { x: number; z: number; running?: boolean } | null => {
+  const placeOf = (row: CompanyRow): { x: number; z: number; busy?: boolean } | null => {
     if (row.kind === 'dog') return dogs.dogPlace(row.id);
     const p = people.find((q) => q.row === row)!;
     return p.street.figure ? spotOf(p) : null;
@@ -256,7 +265,7 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
   const inStreet = () =>
     COMPANY.flatMap((row): Waiting[] => {
       const at = where(row.id) === 'street' ? placeOf(row) : null;
-      return at ? [{ row, x: at.x, z: at.z, distM: Math.hypot(at.x - carAt.x, at.z - carAt.z), running: !!at.running }] : [];
+      return at ? [{ row, x: at.x, z: at.z, distM: Math.hypot(at.x - carAt.x, at.z - carAt.z), busy: !!at.busy }] : [];
     });
 
   function setDown(id: CompanyId) {
@@ -365,9 +374,12 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
   };
 
   const mark = (pickUp: boolean) => {
-    const shown = !pickUp ? null : inStreet().reduce<Waiting | null>((best, w) => (!w.running && w.distM < (best?.distM ?? NAMED_WITHIN_M) ? w : best), null);
+    const shown = pickUp ? steadyNearest(inStreet(), named, NAMED_WITHIN_M) : null;
     marker.visible = shown !== null;
-    if (!shown) return;
+    if (!shown) {
+      named = null;
+      return;
+    }
     if (named !== shown.row.id) {
       named = shown.row.id;
       placard.write(partyOf(shown.row.id).map((id) => companyRow(id).name).join(' and '), shown.row.kind === 'dog' ? 'Would like a ride' : 'Pick up for a ride');
@@ -400,15 +412,9 @@ export function buildCompany(options: { chassis: THREE.Group; riders: RiderTiers
       else if (at === 'street') stand(p, f.dt, f.car, f.camera);
     }
     const pickUp = f.pickUp && mode !== 'race';
-    near =
-      !pickUp
-        ? null
-        : inStreet().reduce<Waiting | null>(
-            (best, w) =>
-              !w.running && w.distM < (best?.distM ?? CALL_WITHIN_M) && now >= (restedAt.get(w.row.id) ?? 0) && canBoard(w.row.id) ? w : best,
-            null
-          );
     mark(pickUp);
+    // The key takes the one with the plate, if there is a seat.
+    near = pickUp ? steadyNearest(inStreet().filter((w) => now >= (restedAt.get(w.row.id) ?? 0) && canBoard(w.row.id)), named, CALL_WITHIN_M) : null;
   };
 
   const board = (id: CompanyId) => {
