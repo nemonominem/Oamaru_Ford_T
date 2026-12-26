@@ -1,12 +1,12 @@
 {
   "about": "Generated from HISTORY.md by tools/build_history_sources.py. Do not edit by hand: edit HISTORY.md and rerun. One record per finding, sources split and linked, for the source log and the future freeze-and-point history cards (HISTORY_CARDS.json).",
-  "count": 102,
+  "count": 103,
   "summary": {
     "by_status": {
       "partly": 4,
       "refuted": 4,
       "unverified": 5,
-      "verified": 88,
+      "verified": 89,
       "verified;": 1
     },
     "sources_needing_a_link": [
@@ -3748,6 +3748,54 @@
           "type": "heritage register",
           "links": [
             "https://www.heritage.org.nz/list-details/2300/"
+          ],
+          "findings": [],
+          "needs_link": false
+        }
+      ],
+      "duplicate_id": false
+    },
+    {
+      "id": "H-108",
+      "domain": "10. Motor competition and law",
+      "topic": "Racing",
+      "claim": "What a horse wore in a race, and races for draught horses, 1911 to 1915",
+      "status": "verified (numbered saddle cloths at Gisborne in 1911); inferred (at Auckland in January 1913); unverified (at Oamaru or Kurow in 1914); proposed only (a race of draught horses ridden by farmers, Dunsandel, 1915)",
+      "status_class": "verified",
+      "detail": "At the Gisborne club's summer meeting in February 1911 new numbered saddle cloths were used for the first time: black, with white figures. An Auckland columnist wrote in January 1913 of having to wait for the numbered saddle cloths to know the horses. English racing still had cloths without numbers at Ascot in 1914. The cloth lies under the saddle of a ridden horse and carries the number of the race card; no source shows a blank cloth, or one on a loose horse. For a New Year's Day fete at Dunsandel, Canterbury, a draught horse race \"to be ridden by farmers\" was among the suggestions of November 1915; whether it was run, and how the horses were saddled, is not said",
+      "sources": [
+        {
+          "label": "Poverty Bay Herald, 3 Feb 1911 (PBH19110203.2.83.1)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/PBH19110203.2.83.1"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Observer, 25 Jan 1913 (TO19130125.2.23)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/TO19130125.2.23"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Tuapeka Times, 19 Sep 1914 (TT19140919.2.23)",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/TT19140919.2.23"
+          ],
+          "findings": [],
+          "needs_link": false
+        },
+        {
+          "label": "Ellesmere Guardian, 6 Nov 1915 (EG19151106.2.7). Read as summaries of the machine-scanned text through DigitalNZ, 26 Dec 2026",
+          "type": "newspaper",
+          "links": [
+            "https://paperspast.natlib.govt.nz/newspapers/EG19151106.2.7"
           ],
           "findings": [],
           "needs_link": false

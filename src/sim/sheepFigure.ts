@@ -3,12 +3,11 @@
  * far it went; everything else here is presentation, done once per drawn frame and only for sheep the camera sees.
  *
  *   passenger-sheep-1914.glb -> withoutRosette() -> softenSkin() -> simplifySteps() -> one shared set of shapes, near to far
- *   then per sheep: skeleton, size, mirror, fleece, horns, race cloth
+ *   then per sheep: skeleton, size, mirror, fleece, horns
  *
  * Gaits advance by distance, so planted hooves stay put: the model's own walk, and a gallop computed here from the
  * table GALLOP on the model's skeleton. Until the GLB has loaded, or if it cannot, the hand-built sheep stands in.
  */
-import { RACE_CLOTHS, raceCloth } from './raceCloth';
 import * as THREE from 'three';
 import { loadModel, type LoadedModel } from './assetModels';
 import type { ArticulatedAnimalRig } from './characterModels';
@@ -26,15 +25,8 @@ export interface SheepFigure {
   move: (distanceM: number, dt: number, frightened?: boolean) => void;
 }
 
-/** The Race's ewe: a cloth and number plate over the model, the same as boxes on the stand-in, and no grazing. */
-export interface RaceDress {
-  clothMaterial: THREE.Material;
-  plateMaterial: THREE.Material;
-  dressStandIn: (standIn: THREE.Group) => void;
-}
-
 export interface SheepFigures {
-  add: (look: SheepLook, seed: number, race?: RaceDress) => SheepFigure;
+  add: (look: SheepLook, seed: number, racing?: boolean) => SheepFigure;
   /** Poses and simplifies each sheep for this camera (createDistanceTiers().follow). */
   present: DrawFollower;
   /** Numbers for tests and QA: per sheep, the pose, the shape in use (-1 the full one) and whether the camera sees it. */
@@ -325,7 +317,6 @@ interface SheepModel {
   full: THREE.BufferGeometry;
   horns: THREE.BufferGeometry;
   hornMaterial: THREE.Material;
-  race: ReturnType<typeof raceCloth>;
   gallop: THREE.AnimationClip;
 }
 
@@ -346,13 +337,12 @@ export function* prepareSheepModel(loaded: LoadedModel): Steps<SheepModel> {
   yield;
   const gallop = gallopClip(loaded.scene);
   yield;
-  const race = raceCloth(shapes[0], RACE_CLOTHS.ewe);
   const horns = ramHorns();
   const head = skin.skeleton.bones.findIndex((b) => b.name === 'head');
   // The horns hang on the head bone, so they are kept in its frame.
   horns.applyMatrix4(new THREE.Matrix4().multiplyMatrices(skin.skeleton.boneInverses[head], skin.bindMatrix));
   const hornMaterial = new THREE.MeshStandardMaterial({ color: 0x8f8062, roughness: 0.75 });
-  return { gltf: { scene: loaded.scene, animations: [...loaded.animations, gallop] }, shapes, full, horns, hornMaterial, race, gallop };
+  return { gltf: { scene: loaded.scene, animations: [...loaded.animations, gallop] }, shapes, full, horns, hornMaterial, gallop };
 }
 
 /** One preparation per loaded model, kept as long as the model itself: a rebuilt scene does not pay for it again. */
@@ -370,7 +360,8 @@ interface Entry {
   /** Holds the stand-in, then the model. */
   body: THREE.Group;
   standIn: ArticulatedAnimalRig;
-  race: RaceDress | null;
+  /** In the Race: she stands and gallops, never grazes. */
+  racing: boolean;
   figure: SkinnedFigure | null;
   mesh: THREE.SkinnedMesh | null;
   horns: THREE.Mesh | null;
@@ -429,15 +420,6 @@ export function createSheepFigures(
       e.horns.visible = showsHorns(e.tier);
       mesh.skeleton.getBoneByName('head')!.add(e.horns);
     }
-    if (e.race) {
-      for (const [shape, material] of [[m.race.cloth, e.race.clothMaterial], [m.race.plate, e.race.plateMaterial]] as const) {
-        const over = new THREE.SkinnedMesh(shape, material);
-        over.bind(mesh.skeleton, mesh.bindMatrix);
-        over.boundingSphere = REACH.clone();
-        over.castShadow = shape === m.race.cloth;
-        mesh.parent!.add(over);
-      }
-    }
     // Out of step from the start.
     e.figure.mixer.setTime((e.seed * 1.37) % 4);
     e.gallop = e.figure.mixer.clipAction(m.gallop);
@@ -458,7 +440,7 @@ export function createSheepFigures(
         const m = await preparedModel(loaded);
         if (disposed) return;
         // Freed from the graphics card with the scene; the prepared model itself is kept.
-        owned.push(m.horns, m.hornMaterial, m.full, m.race.cloth, m.race.plate, ...m.shapes);
+        owned.push(m.horns, m.hornMaterial, m.full, ...m.shapes);
         model = m;
         await finishInSlices(dressAll(m));
       } catch (error) {
@@ -468,16 +450,15 @@ export function createSheepFigures(
     () => undefined // Not fetched: the stand-ins stay.
   );
 
-  const add: SheepFigures['add'] = (look, seed, race) => {
+  const add: SheepFigures['add'] = (look, seed, racing = false) => {
     const group = new THREE.Group();
     const body = new THREE.Group();
     const standIn = buildStandIn(look.ram);
     standIn.group.scale.multiplyScalar(look.scale);
-    race?.dressStandIn(standIn.group);
     body.add(standIn.group);
     group.add(body);
     const e: Entry = {
-      look, seed, group, body, standIn, race: race ?? null, figure: null, mesh: null, horns: null, gallop: null, gallopAt: 0,
+      look, seed, group, body, standIn, racing, figure: null, mesh: null, horns: null, gallop: null, gallopAt: 0,
       pose: 'graze', tier: 0, seen: false, movedM: 0, passedSec: 0, speed: 0, stillSec: 60 + seed * 7,
     };
     entries.push(e);
@@ -550,7 +531,7 @@ export function createSheepFigures(
       // Animated only on screen, and less often where a frame's difference cannot be seen. Its shadow, when the sheep
       // itself is just out of view, keeps the last pose.
       if (!e.seen || e.passedSec < tiers[Math.max(0, tier)].poseEverySec) continue;
-      e.pose = sheepPose(e.speed, e.stillSec, e.seed, e.pose, !e.race);
+      e.pose = sheepPose(e.speed, e.stillSec, e.seed, e.pose, !e.racing);
       if (e.figure) poseModel(e, e.figure);
       else poseStandIn(e);
       e.movedM = 0;
