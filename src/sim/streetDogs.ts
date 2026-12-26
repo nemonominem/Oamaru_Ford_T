@@ -4,7 +4,7 @@ import type { ModelId } from './assetModels';
  * The dogs of the town: where each lives, what it looks like and what it does. Plain numbers, read by the traffic (behaviour,
  * collisions) and tests/streetDogs.test.mjs; dogFigures.ts draws the ones that are not collies. A new dog is a new row.
  *
- * Bibi, Teddy, Lili, Satchi and Chloe are the author's own dogs, put here as a licence (GAME_DESIGN.md): no source says these dogs stood in Oamaru.
+ * Bibi, Teddy, Lili, Satchi and Chloe are a licence (GAME_DESIGN.md): no source says these dogs stood in Oamaru.
  */
 export interface DogSpot {
   id: string;
@@ -24,12 +24,12 @@ export interface DogSpot {
 const collie = (id: string, x: number, z: number, yaw: number, canChase: boolean): DogSpot => ({ id, x, z, yaw, look: 'collie', canChase, radius: 0.42 });
 
 /**
- * The strip of grass along the Cape Wanbrow road, between the plants at the villas' fence (hillGardens.ts, to about z 187.9) and the road
+ * The strip of grass along the Cape Wanbrow road, between the plants at its north side (hillGardens.ts, to about z 187.9) and the road
  * (z 188.8), clear of the lamps at x -65 and -30.
  */
 const VERGE = { minZ: 188.0, maxZ: 188.4 };
 
-/** One of the author's dogs, on its own stretch of the verge. Pace: two strides a second at most, by the stride in its model. */
+/** One of these five, on its own stretch of the verge. Pace: two strides a second at most, by the stride in its model. */
 const ambler = (id: 'bibi' | 'teddy' | 'lili' | 'satchi' | 'chloe', x: number, [minX, maxX]: [number, number], radius: number, speedMps: number): DogSpot => ({
   id, x, z: 188.2, yaw: Math.PI / 2, look: `dog-${id}`, canChase: false, radius, stroll: { minX, maxX, ...VERGE, speedMps },
 });

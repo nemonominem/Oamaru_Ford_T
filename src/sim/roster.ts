@@ -76,12 +76,12 @@ const dogSurfacing = (name: string) => [
   `${name} paddles past, nose up, as if this had been the plan.`,
   `${name} shakes the harbour out over your boots.`,
 ];
-const villaRoad = (x: number): StreetPlace => ({
-  x, z: 188.2, yaw: Math.PI / 2, label: 'Cape Wanbrow road, by the villas', approach: { x: x - 9, z: 192, yaw: Math.PI / 2 },
+const wanbrowRoad = (x: number): StreetPlace => ({
+  x, z: 188.2, yaw: Math.PI / 2, label: 'Cape Wanbrow road', approach: { x: x - 9, z: 192, yaw: Math.PI / 2 },
 });
-const WALKING_THE_DOGS: StreetPlace = { ...villaRoad(-49), label: 'Walking the dogs, Cape Wanbrow road' };
+const WALKING_THE_DOGS: StreetPlace = { ...wanbrowRoad(-49), label: 'Walking the dogs, Cape Wanbrow road' };
 const dog = (id: 'bibi' | 'teddy' | 'lili' | 'satchi' | 'chloe', name: string, about: string, x: number): CompanyRow => ({
-  id, name, about, kind: 'dog', mapInitial: name[0], voiceRole: 'Dog', street: villaRoad(x),
+  id, name, about, kind: 'dog', mapInitial: name[0], voiceRole: 'Dog', street: wanbrowRoad(x),
   greeting: ['Wuff!', 'Arf! Arf!', 'Wuff-wuff!'], farewell: ['Wuff.', 'Arf!', 'Hff.'],
   remarks: DOG_REMARKS, surfacing: dogSurfacing(name),
 });
