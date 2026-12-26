@@ -1,4 +1,4 @@
-// Hats of the people who ride in a motor (U-089): who wears what is the table WORN, what a hat is made of the table HATS.
+// Hats of the people who ride in a motor (U-087): who wears what is the table WORN, what a hat is made of the table HATS.
 //
 // The rule: in the open air everybody has a hat on, in the motor and on foot, and nobody wears goggles in town (HISTORY.md H-124; MOOD.md
 // §2.1). A figure whose model already has its hat says so in its row; for a bareheaded model the hat is made here and put on once, when the

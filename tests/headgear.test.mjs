@@ -1,4 +1,4 @@
-// Hats (U-089, src/sim/headgear.ts): everybody who can be in a vehicle has a hat, nobody wears goggles, and no hair comes through.
+// Hats (U-087, src/sim/headgear.ts): everybody who can be in a vehicle has a hat, nobody wears goggles, and no hair comes through.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
