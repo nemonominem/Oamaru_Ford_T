@@ -72,7 +72,7 @@ function write(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h
       ctx.fillText(c, dx * cap, dy * cap);
     };
     if (l.style === 'raised') {
-      for (const [d, a] of [[0.13, 0.28], [0.1, 0.4], [0.065, 0.62]] as const) put(d * 0.7, d, `rgba(48,38,27,${a})`);
+      for (const [d, a] of [[0.15, 0.36], [0.11, 0.55], [0.07, 0.8]] as const) put(d * 0.7, d, `rgba(48,38,27,${a})`);
       put(-0.03, -0.035, 'rgba(255,250,234,0.95)');
       put(0, 0, '#d8cdb4');
     } else put(0, 0, 'rgba(40,31,24,0.84)');

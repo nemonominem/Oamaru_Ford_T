@@ -64,7 +64,7 @@ import { TextureBundle } from './textures';
 import { HarbourWater, createHarbourWater } from './waterSurface';
 import { townGrass } from './render/grass';
 import { GRASS_PALETTE, OVERHAUL_POC_BLOCK, MaterialToken, SURFACE_PALETTE, isInOverhaulPocBlock } from './render/palette';
-import { applyLibraryMaterials, createMaterialLibrary } from './render/materialLibrary';
+import { applyLibraryMaterials, createMaterialLibrary, lightCorners } from './render/materialLibrary';
 import { buildVerandaShopfronts } from './render/shopfronts';
 import { createOpeningsMaterial, type OpeningsMaterial } from './render/openingsMaterial';
 import { buildOpenings } from './render/openingsMesh';
@@ -2708,7 +2708,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       const pierY = facadeTopY + 0.62 + parapetH * 0.5;
       const balProudZ = frontZ + 0.07; // +0.07 m proud of wall (> 2 * DEPTH_STEP_250M)
       const pierGeo = track(new THREE.BoxGeometry(pierW, parapetH + 0.16, 0.56));
-      const urnGeo = track(urnGeometry().translate(0, -0.34, 0));
+      const urnGeo = track(urnGeometry().scale(0.85, 0.85, 0.85).translate(0, -0.34, 0));
 
       for (let b = 0; b < pierXs.length - 1; b++) {
         const bayX0 = pierXs[b] + pierW * 0.5 + 0.01;
@@ -2972,7 +2972,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
       ped.position.set(0, pedBaseY, frontZ - 0.36);
       bGroup.add(ped);
 
-      const urnGeo = track(urnGeometry().translate(0, -0.39, 0));
+      const urnGeo = track(urnGeometry().scale(0.85, 0.85, 0.85).translate(0, -0.39, 0));
       [-spec.w * 0.44, -spec.w * 0.22, 0, spec.w * 0.22, spec.w * 0.44].forEach((ux, idx) => {
         const urn = new THREE.Mesh(urnGeo, trimStoneMat);
         urn.position.set(ux, pedBaseY + (idx === 2 ? 2.7 : 0.46), frontZ - 0.08);
@@ -3364,8 +3364,9 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   // C-196: the joined stores of Harbour Street and Tyne Street. One group a side and a stretch of some 50 m, joined later on, so that a stretch out of view is not drawn.
   const rowSpecs = TOWN_BUILDINGS.filter((b) => b.row);
   const rowSigns = letterAtlas(rowSpecs.flatMap((b) => storeLetters(b).map((l) => l.lettering)));
-  // See-through but for the letters: they lie on the stone and hide nothing behind them.
-  const rowSignMat = track(new THREE.MeshStandardMaterial({ map: rowSigns.map, roughness: 0.9, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+  // See-through but for the letters: they lie on the stone and hide nothing behind them. Cut at almost nothing and drawn from both
+  // sides, which costs nothing here, they use the shader program that the balustrades have already.
+  const rowSignMat = track(new THREE.MeshStandardMaterial({ map: rowSigns.map, roughness: 0.9, transparent: true, alphaTest: 0.01, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
   if (rowSigns.map) disposables.push(rowSigns.map);
   // Iron walls of the sheds: the roofs' iron, unpainted and long out in the weather.
   const sheetIronMat = track(skyRoofMats[0].clone());
@@ -3376,7 +3377,7 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   const rubble = createStoneMaterial('rubble', 8, track);
   const rowMats = {
     rubble: rubble.material, rubbleMean: rubble.mean,
-    wall: materialLibrary.get('whitestone.weathered', true), base: materialLibrary.get('whitestone.rusticated', true), trim: materialLibrary.get('whitestone.dressed', true), sheet: sheetIronMat,
+    wall: materialLibrary.get('whitestone.weathered'), base: materialLibrary.get('whitestone.rusticated'), trim: materialLibrary.get('whitestone.dressed'), sheet: sheetIronMat,
     // Yard boards are never painted: thirty years of weather turn them grey.
     iron: skyRoofMats[0], glass: wroughtIronMat, sign: rowSignMat, fence: track(new THREE.MeshStandardMaterial({ color: 0x6f675b, roughness: 0.96 })), joint: rowJointMat,
   };
@@ -3402,10 +3403,10 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
     doors.geometries.forEach(track);
     doors.meshes.forEach((m) => at.add(m));
     store.group.traverse((o) => { if (o instanceof THREE.Mesh) track(o.geometry); });
-    // Goods at the street doors, from the table of the shops (streetGoods.ts): at every store of the sea side, at every other one of
-    // Tyne Street, because a heap has more triangles than the store it stands at.
-    if (spec.use !== 'office' && (spec.x > HARBOUR_STREET_ROAD.maxX || index % 2 === 0)) {
-      const heap = goods.standingGroup(SHOP_GOODS.store[index % SHOP_GOODS.store.length], index % 2 === 1);
+    // Goods at the street doors, from the table of the shops (streetGoods.ts), at every third store,
+    // because a heap has more triangles than the store it stands at.
+    if (spec.use !== 'office' && index % 3 === 0) {
+      const heap = goods.standingGroup(SHOP_GOODS.store[(index / 3) % SHOP_GOODS.store.length], index % 2 === 1);
       const [gx, gz] = [-spec.w * 0.34, spec.d / 2 + 0.14];
       heap.position.set(gx, Math.min(groundAt(gx - 0.4, gz + 0.3), groundAt(gx + 0.5, gz + 0.3)), gz);
       at.add(heap);
@@ -4253,6 +4254,8 @@ export function buildOamaruWorld(textures: TextureBundle, isSoftwareGl: boolean)
   let lastElapsedSec = 0;
 
   openings.table.finish();
+  lightCorners(group);
+
   return {
     group,
     update: (elapsedTime: number, timeHour = 12) => {

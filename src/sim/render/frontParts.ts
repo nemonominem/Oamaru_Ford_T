@@ -15,7 +15,7 @@ const M = {
   /** A pier of cut blocks: a foot, courses parted by channels cut into the pier, a cap; the cornice breaks forward over it. */
   blocks: { everyM: 0.5, gap: 0.045, deep: 0.05, foot: 0.5, cap: 0.26, over: 0.05, forward: 0.1 },
   baluster: { foot: 0.14, coping: 0.15 },
-  bracket: { w: 0.2, h: 0.2, share: 0.62 },
+  bracket: { w: 0.2, h: 0.08, share: 0.62 },
   rose: 0.17,
 } as const;
 /** Of the arcs: pieces to a half round. */
@@ -146,10 +146,10 @@ function scroll(x0: number, y0: number, side: 1 | -1, R: number, long: number, t
   }
 }
 
-/** The urn on a parapet, after the photograph of about 1882 (REF-037) and those on Smith's store: a foot, a thin stem, a bowl with a wide rim, a domed lid and its knob. Stands on y 0. */
+/** The urn on a parapet, 1 m high on y 0: outline read off Meek's right-hand urn in the photograph of about 1882 (REF-037): stem, bowl, rim, stepped lid, knob. */
 export const urnGeometry = (): THREE.BufferGeometry =>
-  new THREE.LatheGeometry([[0.15, 0], [0.15, 0.06], [0.05, 0.13], [0.055, 0.22], [0.17, 0.34], [0.255, 0.56], [0.19, 0.6], [0.15, 0.72], [0.05, 0.82], [0, 0.95]].map(([r, y]) => new THREE.Vector2(r, y)), 8);
-const URN = { h: 0.95, w: 0.51 };
+  new THREE.LatheGeometry([[0.13, 0], [0.09, 0.1], [0.28, 0.21], [0.29, 0.35], [0.33, 0.38], [0.33, 0.45], [0.19, 0.61], [0.09, 0.76], [0.075, 0.88], [0.04, 0.92], [0, 1]].map(([r, y]) => new THREE.Vector2(r, y)), 8);
+const URN = { h: 1, w: 0.66 };
 /** A turned baluster: narrow neck, full belly low down. */
 const baluster = (h: number): THREE.BufferGeometry =>
   new THREE.LatheGeometry([[0.1, 0], [0.12, 0.32], [0.06, 1]].map(([r, y]) => new THREE.Vector2(r, y * h)), 5);
@@ -252,7 +252,7 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
       slab(relief, x0, x1, y0, y0 + h * 0.45, p.out * 0.5, 0.2);
       slab(trim, x0, x1, y0 + h * 0.45, y1, p.out, 0.2);
       const B = M.bracket;
-      for (let i = 0; i < (p.blocks ?? 0); i++) relief.box(x0 + ((i + 0.5) * w) / p.blocks!, y0 - B.h, y0, zf + (p.out * B.share) / 2, B.w, p.out * B.share);
+      for (let i = 0; i < (p.blocks ?? 0); i++) relief.box(x0 + ((i + 0.5) * w) / p.blocks!, y0 - B.h, y0 + h * 0.45, zf + (p.out * B.share) / 2, B.w, p.out * B.share);
       break;
     }
     case 'block':
@@ -320,7 +320,11 @@ export function drawPart({ part: p, box: [x0, y0, x1, y1], unit, at }: Placed, z
       break;
     }
     case 'urn':
-      relief.add(urnGeometry().scale(w / URN.w, h / URN.h, w / URN.w).translate(mid, y0, zf - ROOF.parapetThick / 2));
+      relief.add(urnGeometry().scale(w / URN.w, h / URN.h, w / URN.w).translate(mid, y0, zf + 0.06 - w / 2));
+      break;
+    case 'globe':
+      relief.add(new THREE.CylinderGeometry(w * 0.2, w * 0.28, h * 0.2, 6, 1, true).translate(mid, y0 + h * 0.1, zf - ROOF.parapetThick / 2));
+      relief.add(new THREE.SphereGeometry(w / 2, 8, 6).scale(1, (h * 0.85) / w, 1).translate(mid, y1 - h * 0.425, zf - ROOF.parapetThick / 2));
       break;
     case 'ball':
       relief.add(new THREE.SphereGeometry(w / 2, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, h / (w / 2), 1).translate(mid, y0, zf - ROOF.parapetThick / 2));

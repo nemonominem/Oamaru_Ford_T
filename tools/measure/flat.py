@@ -43,14 +43,19 @@ def _turn(a, b):
     return (turn + math.pi / 2) % math.pi - math.pi / 2
 
 
-def _from_camera(view):
+def _square_to_wall(view):
+    """Picture points to sight lines in the wall's own frame: right, up, and straight at it."""
     w, h = view["size"]
     f, pitch = view["camera"]["focal"], math.radians(view["camera"]["pitch"])
     centre = np.array([[1, 0, -w / 2], [0, -1, h / 2], [0, 0, f]], float)
     tilt = np.array([[1, 0, 0], [0, math.cos(pitch), math.sin(pitch)], [0, -math.sin(pitch), math.cos(pitch)]])
     upright = tilt @ centre
     turn = math.radians(view["camera"]["turn"]) if "turn" in view["camera"] else _turn(*(upright @ [*p, 1] for p in view["level"]))
-    wall = np.array([[math.cos(turn), 0, -math.sin(turn)], [0, 1, 0], [math.sin(turn), 0, math.cos(turn)]]) @ upright
+    return np.array([[math.cos(turn), 0, -math.sin(turn)], [0, 1, 0], [math.sin(turn), 0, math.cos(turn)]]) @ upright
+
+
+def _from_camera(view):
+    wall = _square_to_wall(view)
     (p, (u0, v0)), (q, (u1, _)) = view["places"]
     p, q = (apply(wall, *at) for at in (p, q))
     s = (u1 - u0) / (q[0] - p[0])
@@ -66,6 +71,23 @@ def matrix(view):
 def apply(m, x, y):
     a = m @ [x, y, 1]
     return a[0] / a[2], a[1] / a[2]
+
+
+def stand(view):
+    """Where the camera of a `camera` view stood: along the front, above the ground, away from the wall, in main widths."""
+    m = matrix(view) @ np.linalg.inv(_square_to_wall(view))
+    (u, h), (_, up) = apply(m, 0, 0), apply(m, 0, 1)
+    return u, h, up - h
+
+
+def settle(record, name):
+    """The true place of a moulding that stands out from the wall: read from below, against the wall behind it, it looks too high.
+    Its upper edge stands out by all of `out`, its foot by less than half."""
+    out, (u0, v0, u1, v1) = record["proud"][name]["out"], record["proud"][name]["read"]
+    view = next(v for v in record["views"] if "camera" in v and v.get("shows", [0, -9, 0, 9])[1] <= v1 < v.get("shows", [0, 0, 0, 9])[3])
+    _, h, away = stand(view)
+    foot, top = (h + (v - h) * (away - o) / away for v, o in ((v0, 0.4 * out), (v1, out)))
+    return [u0, round(float(foot), 3), u1, round(float(max(top, foot + 0.012)), 3)]
 
 
 def find_picture(view, pictures):

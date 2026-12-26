@@ -8,6 +8,7 @@ game is laid over the photograph before anybody is shown a picture.
 |---|---|
 | `<id>.json` | One record a thing: source, pictures, and the `marks` measured on them. |
 | `straighten.py` | Lays the pictures straight, all on one sheet, with a grid in fractions to read marks off; `--at` turns picture points into fractions. |
+| `settle.py` | Corrects what stands out from the wall. Seen from the street, a cornice covers wall that lies higher than itself, so its marks read too high. The record keeps the reading and how far the part stands out (`proud`: `{ part: { read, out } }`); `settle.py` works out the true place from the camera of the picture and writes it into `marks`. |
 | `overlay.py` | Photograph, game, and both half and half at one scale. |
 | `flat.py` | The mathematics of both. |
 

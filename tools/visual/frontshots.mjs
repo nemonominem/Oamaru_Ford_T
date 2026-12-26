@@ -14,9 +14,10 @@ const { frontLayout } = await import('../../src/sim/frontLayout.ts');
 const BASE_URL = process.env.BASE_URL ?? 'http://localhost:4173';
 const OUT = process.env.FRONTSHOTS_OUT ?? 'frontshots-output';
 const ONLY = process.env.FRONTSHOTS_ONLY?.split(',');
-const PX = 1200;
-/** From the wall: inside the street, so that nothing stands between. */
-const AWAY_M = 9;
+const PX = 1800;
+/** Where the camera of Street View stands: what stands out from the wall is seen from below as it is there. */
+const AWAY_M = 6.5;
+const EYE_M = 2.5;
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await browser.newPage({ viewport: { width: PX, height: PX } });
@@ -41,14 +42,13 @@ for (const b of harbourRows()) {
   const layout = frontLayout(b);
   const { unit } = layout.parts[0];
   const high = Math.max(...layout.parts.map((p) => p.box[3])) + (b.row.front.gable ? b.w * 0.36 : 0);
-  const side = Math.max(b.w, high) * 1.14;
+  const side = Math.max(b.w * 1.14, 2 * (high - EYE_M) * 1.08, 2 * (EYE_M + 1));
   const look = b.facing === 'east' ? 1 : -1;
   const x = b.x + look * (b.d / 2 + AWAY_M);
-  const foot = -0.05 * side;
   const { picture, floorY, eyeY } = await page.evaluate(({ spec, title, id }) => {
     const q = window.__oamaruQa;
     return { ...q.pictureFrom(spec), floorY: q.floorOf(id), eyeY: q.groundHeight(spec.x, spec.z) + spec.height };
-  }, { id: b.row.id, title: b.title, spec: { x, z: b.z, height: foot + side / 2, yaw: look > 0 ? -Math.PI / 2 : Math.PI / 2, pitch: 0, fov: (2 * Math.atan(side / 2 / AWAY_M) * 180) / Math.PI } });
+  }, { id: b.row.id, title: b.title, spec: { x, z: b.z, height: EYE_M, yaw: look > 0 ? -Math.PI / 2 : Math.PI / 2, pitch: 0, fov: (2 * Math.atan(side / 2 / AWAY_M) * 180) / Math.PI } });
   const low = (eyeY - floorY - side / 2) / unit;
   const middle = b.w / 2 / unit;
   const box = [middle - side / 2 / unit, low, middle + side / 2 / unit, low + side / unit].map((v) => v.toFixed(4)).join(',');
