@@ -17,6 +17,7 @@ const VIEWS = {
   'wharf-end': { from: [165, 2, 5], to: [240, 1.5, -20], fov: 50 },
   'wharf-to-cape': { from: [150, 2, 6], to: [190, 2, 90], fov: 55 },
   'cape-road': { from: [97, 1.9, 118], to: [240, -1, 20], fov: 50 },
+  'summit': { from: [97, 1.9, 192], to: [190, -8, -20], fov: 50 },
   'above': { from: [60, 60, 190], to: [170, 0, -10], fov: 55 },
   'harbour-night': { from: [98, 1.9, -90], to: [240, 4, -110], fov: 40, hour: 21 },
   'light-tower': { from: [225, 4.5, -98], to: [240, 5, -114], fov: 50 },

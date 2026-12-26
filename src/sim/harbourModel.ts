@@ -19,15 +19,15 @@ const GRAIN_GROUND_M = [2, 2] as const;
 const GRAIN_MEAN = new THREE.Color(0xb3a48c);
 
 const PAINT = {
-  concreteTop: 0x99968c,
-  concreteSide: 0x77766f,
-  concreteWet: 0x474943,
-  weed: 0x3a4030,
+  concreteTop: 0x5f5d55,
+  concreteSide: 0x45443e,
+  concreteWet: 0x23251f,
+  weed: 0x1d2117,
   rail: 0x4a4038,
   gravel: 0xa39a86,
   boulder: 0x7d776b,
-  rock: 0x7a7261,
-  tussock: 0x8f8a5c,
+  rock: 0x746c5d,
+  scrub: 0x57523a,
   lattice: 0xcfcdc4,
   iron: 0x3b3d3f,
 } as const;
@@ -41,8 +41,8 @@ function chance(a: number, b: number): number {
 
 type Shade = number | ((p: THREE.Vector3) => number);
 
-/** Rough grass lies in patches, darker where it is long and damp. */
-const grassPatches = (p: THREE.Vector3) =>
+/** Scrub and rough grass lie in patches, darker where they are thick. */
+const scrubPatches = (p: THREE.Vector3) =>
   0.9 + 0.13 * Math.sin(p.x * 0.31 + 1.7 * Math.sin(p.z * 0.23)) + 0.1 * Math.sin(p.z * 0.47 + p.x * 0.13) + 0.14 * (chance(p.x, p.z) - 0.5);
 
 /** Collects flat faces. Corners are not shared, so every face keeps its own shade, as cast blocks and broken stone have. */
@@ -187,10 +187,13 @@ function lightTower(skin: Skin): THREE.Vector3 {
   return top.setY(top.y + 0.68);
 }
 
-/** The foot of the cape: gravel quay with a track on its north side, broken rock to the water, tussock on the back of it. */
+/** A smooth wander between -1 and 1 along the shore, for ribs and gullies. */
+const wander = (x: number, seed: number) => 0.6 * Math.sin(x * 0.19 + seed) + 0.4 * Math.sin(x * 0.47 + seed * 2.3);
+
+/** The end of the cape: gravel quay with a track, cut rock above it, scrub up to the ridge and down the far side to the sea. */
 function capeFoot(skin: Skin): void {
   const S = CAPE_FOOT.sections;
-  const STEP_M = 2.6;
+  const STEP_M = 3;
   const [x0, x1] = [S[0][0], S[S.length - 1][0]];
   const cols = Math.round((x1 - x0) / STEP_M);
   const section = (x: number) => {
@@ -200,23 +203,33 @@ function capeFoot(skin: Skin): void {
     return S[i].map((v, k) => THREE.MathUtils.lerp(S[i - 1][k], v, t));
   };
   const Q = CAPE_FOOT.quayY;
-  /** From north to south: under water, water's edge, quay's edge, quay's back, up the slope, crest, down again, under water. */
-  const rowPaint: Paint[] = ['weed', 'boulder', 'gravel', 'rock', 'tussock', 'tussock', 'tussock', 'rock', 'weed'];
+  const { rockShare } = CAPE_FOOT;
+  /** From north to south: under water, water's edge, quay's edge, quay's back, two steps of cut rock, brow, slope, ridge,
+   * and down to the open sea. The faces between them; those on the slope settle their own paint. */
+  const rowPaint: Paint[] = ['weed', 'boulder', 'gravel', 'rock', 'rock', 'scrub', 'scrub', 'scrub', 'scrub', 'rock', 'weed'];
   const column = (c: number): THREE.Vector3[] => {
     const x = x0 + ((x1 - x0) * c) / cols;
-    const [, north, back, crest, south, crestY] = section(x);
+    const [, north, back, crest, south, ridgeY] = section(x);
     const rough = (k: number, by: number) => (chance(c, k) - 0.5) * 2 * by;
-    const p = (z: number, y: number) => new THREE.Vector3(x, y, z);
+    // High ground is more broken than low ground.
+    const steep = THREE.MathUtils.clamp((ridgeY - 3) / 14, 0, 1);
+    const rib = wander(x, 1.3) * 2.4 * steep;
+    const top = ridgeY + wander(x, 4.1) * 1.1 * steep + rough(9, 0.45);
+    const rockTop = THREE.MathUtils.lerp(Q, top, rockShare + 0.16 * wander(x, 2.2));
+    const run = crest - back;
+    const p = (z: number, y: number) => new THREE.Vector3(x + (y > Q ? rough(20 + Math.round(y), 0.5) : 0), y, z);
     return [
       p(north - 3.2, FOOT_Y),
       p(north - 1.7 + rough(1, 0.6), SEA + 0.35 + rough(2, 0.25)),
       p(north + rough(3, 0.3), Q),
       p(back, Q),
-      p(back + 2.5 + rough(4, 0.8), THREE.MathUtils.lerp(Q, crestY, 0.42) + rough(5, 0.35)),
-      p((back + crest) / 2 + rough(6, 1), THREE.MathUtils.lerp(Q, crestY, 0.78) + rough(7, 0.3)),
-      p(crest + rough(8, 1.2), crestY + rough(9, 0.35)),
-      p((crest + south) / 2 + rough(10, 1), crestY * 0.62 + rough(11, 0.5)),
-      p(south - 2 + rough(12, 1), SEA + 0.6 + rough(13, 0.4)),
+      p(back + run * 0.12 + rib * 0.6 + rough(4, 0.7), THREE.MathUtils.lerp(Q, rockTop, 0.5) + rough(5, 0.5)),
+      p(back + run * 0.27 + rib + rough(6, 0.9), rockTop + rough(7, 0.4)),
+      p(back + run * 0.6 + rib * 0.6 + rough(8, 0.8), THREE.MathUtils.lerp(rockTop, top, 0.62)),
+      p(crest + rough(10, 1.2), top),
+      p(THREE.MathUtils.lerp(crest, south, 0.45) + rough(11, 1), top * 0.72 + rough(12, 0.5)),
+      p(THREE.MathUtils.lerp(crest, south, 0.8) + rough(13, 1), top * 0.36 + rough(14, 0.5)),
+      p(south - 1.5 + rough(15, 1), SEA + 0.6 + rough(16, 0.4)),
       p(south + 1, FOOT_Y),
     ];
   };
@@ -229,20 +242,24 @@ function capeFoot(skin: Skin): void {
   for (let c = 1; c <= cols; c++) {
     const [w, e] = [grid[c - 1], grid[c]];
     for (let k = 0; k < w.length - 1; k++) {
-      const grown = rowPaint[k] === 'tussock';
+      let paint = rowPaint[k];
+      // On low ground the scrub comes down to the quay; on the slope it stops at the brow.
+      if (k === 3 || k === 4) paint = Math.max(w[7].y, e[7].y) < 8 && chance(c, k + 40) < 0.75 ? 'scrub' : 'rock';
+      const grown = paint === 'scrub';
       const round = grown ? [roundAt(c - 1, k), roundAt(c - 1, k + 1), roundAt(c, k + 1), roundAt(c, k)] : undefined;
-      // Broken stone differs from face to face, grass from place to place.
-      skin.quad(w[k], w[k + 1], e[k + 1], e[k], rowPaint[k], grown ? grassPatches : 0.8 + 0.36 * chance(c, k + 20), round);
+      // Broken stone differs from face to face, scrub from place to place.
+      skin.quad(w[k], w[k + 1], e[k + 1], e[k], paint, grown ? scrubPatches : 0.8 + 0.36 * chance(c, k + 20), round);
     }
   }
-  const west = grid[cols];
+  const outer = grid[cols];
   // The outer end, closed towards the sea.
   const hub = new THREE.Vector3(x1 + 3, FOOT_Y, (S[S.length - 1][1] + S[S.length - 1][4]) / 2);
-  for (let k = 0; k < west.length - 1; k++) skin.tri(west[k], west[k + 1], hub, k < 1 || k > 7 ? 'weed' : 'rock', 0.9);
+  for (let k = 0; k < outer.length - 1; k++) skin.tri(outer[k], outer[k + 1], hub, k < 1 || k > 9 ? 'weed' : 'rock', 0.9);
   const side = new THREE.Vector3(0, 0, 1);
-  for (let i = 1; i < S.length; i++) {
-    const track = (j: number) => new THREE.Vector3(S[j][0], Q, S[j][1] + 5);
-    const [a, b] = [track(i - 1), track(i)];
+  // One track along the quay, straight enough to be laid in four pieces.
+  const nodes = [S[0], S[3], S[6], S[S.length - 1]].map(([x, north]) => new THREE.Vector3(x, Q, north + 5));
+  for (let i = 1; i < nodes.length; i++) {
+    const [a, b] = [nodes[i - 1], nodes[i]];
     rails(skin, (m) => a.clone().lerp(b, m / a.distanceTo(b)), side, 0, a.distanceTo(b));
   }
 }

@@ -49,24 +49,31 @@ export const BREAKWATER_LIGHT = {
 } as const;
 
 /**
- * The rocky foot of the cape, from the town shore out to the breakwater's root. In 1914 the south shore curved out below
- * the cliff with a gravel quay and rails at its foot (H-114, H-118). The game's shore is straight, so this spur stands in
- * for that shore: a licence in its shape. Nobody can get to it. The quay runs along its north side, the cape rises behind.
+ * The end of Cape Wanbrow above the root of the breakwater. In 1914 the south shore curved out below a steep hillside, dark
+ * with scrub above and cut back to bare rock below, with a gravel quay and rails at its foot; its ridge comes down to the
+ * root of the breakwater (H-114, H-118, photograph 102941). The game's shore is straight, so this headland stands in for
+ * that shore: a licence in its place. It stays low next to the town shore, because the road over the cape looks out across
+ * it to the wharf and the light. Nobody can get to it.
  */
 export const CAPE_FOOT = {
-  /** x, then z of its north edge, of the foot of the slope, of the crest, of its south edge; then the height of the crest. */
+  /** x, then z of its north edge, of the foot of the slope, of the ridge, of its south edge; then the height of the ridge. */
   sections: [
-    [106, 66, 78, 112, 134, 6.0],
-    [124, 69, 81, 108, 130, 6.6],
-    [146, 72, 84, 107, 126, 6.2],
-    [170, 71, 83, 104, 121, 5.4],
-    [194, 73, 84, 102, 116, 4.6],
-    [216, 74, 84, 99, 111, 3.6],
-    [236, 73, 84, 96, 105, 2.6],
-    [251, 74, 82, 91, 98, 1.8],
+    [106, 66, 78, 114, 136, 6.0],
+    [122, 68, 80, 116, 140, 7.0],
+    [138, 71, 83, 118, 146, 10.5],
+    [154, 72, 83, 119, 152, 17.0],
+    [170, 71, 82, 118, 154, 22.0],
+    [186, 72, 82, 115, 152, 23.0],
+    [202, 74, 83, 111, 146, 19.5],
+    [218, 74, 83, 106, 136, 13.5],
+    [232, 73, 83, 99, 122, 7.5],
+    [244, 74, 83, 94, 110, 3.6],
+    [251, 74, 82, 90, 98, 1.8],
   ] as readonly (readonly [number, number, number, number, number, number])[],
   quayY: 1.25,
-  source: 'H-114, H-118: gravel quay with rails at the foot of the cape',
+  /** How far up the slope the bare rock reaches, as a share of the ridge's height. */
+  rockShare: 0.5,
+  source: 'H-114, H-118 (gravel quay with rails at the foot of the cape), 102941 (outline, scrub over cut rock)',
 } as const;
 
 export function lineLength(line: readonly (readonly [number, number])[]): number {

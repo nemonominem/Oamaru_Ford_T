@@ -37,11 +37,11 @@ test('no gap shows under the skins, and every wall faces outwards', () => {
   for (const name of ['breakwater', 'cape-foot']) assert.ok(box(name).min.y < HARBOUR_WATER_SURFACE_Y - 0.9, name);
   const ray = new THREE.Raycaster();
   // Seen from the town, from the sea and from above, the first thing met is a front face: a face turned inside is not met.
-  for (const [from, dir] of [[[200, 0, 0], [1, 0, 0]], [[280, 0, 0], [-1, 0, 0]], [[243, 30, 0], [0, -1, 0]], [[239.3, 0, -160], [0, 0, 1]], [[200, 30, 95], [0, -1, 0]], [[200, 0.2, 40], [0, 0, 1]]]) {
+  for (const [from, dir] of [[[200, 0, 0], [1, 0, 0]], [[280, 0, 0], [-1, 0, 0]], [[243, 30, 0], [0, -1, 0]], [[239.3, 0, -160], [0, 0, 1]], [[200, 50, 95], [0, -1, 0]], [[200, 0.2, 40], [0, 0, 1]]]) {
     ray.set(new THREE.Vector3(...from), new THREE.Vector3(...dir));
     const hits = ray.intersectObject(built.group, true);
     assert.ok(hits.length > 0, `seen from ${from}`);
-    assert.ok(hits[0].distance < 45, `${from}: ${hits[0].distance}`);
+    assert.ok(hits[0].distance < 50, `${from}: ${hits[0].distance}`);
   }
 });
 
