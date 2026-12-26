@@ -9,12 +9,12 @@ import { setShadowShape, shadowWithoutPicture, throwSimpleShadow } from './shado
  *
  * The people are those whose colours are a picture (organic.py, spec "texture"): Gilles and Amanda (U-072), also while they wait in the street. Close to they are the
  * full model. From DRAW_RULES.riders.fromM on, in the chase view above all, fewer triangles join the same vertices: finest on the head,
- * coarsest on the hands and on the legs, which are down in the footwell. The picture stays: a colour on each corner instead smeared the print of her dress.
+ * coarsest on the hands and on the legs, which are down in the footwell; on foot legs and coat tails are seen, and cost more (`onFootErrorM`). The picture stays: a colour on each corner instead smeared the print of her dress.
  * Its seams are open edges of the mesh, which simplifyMesh() holds in place.
  */
 export interface RiderTiers {
-  /** Give every skinned mesh under `figure` its far shape and a simple shadow. Once, after the figure is in the car. */
-  add: (figure: THREE.Object3D) => void;
+  /** Give every skinned mesh under `figure` its far shape and a simple shadow. Once, after settleShape(). `onFoot`: the legs are in sight. */
+  add: (figure: THREE.Object3D, onFoot?: boolean) => void;
   /** Takes a figure out again, when another driver takes the wheel. */
   remove: (figure: THREE.Object3D) => void;
   /** The same for something plain of one material that is only looked at from the driver's seat, such as the steering wheel. */
@@ -58,8 +58,11 @@ function shapeOf(from: THREE.BufferGeometry, index: number[], shadow: ArrayLike<
 }
 
 /** The two shapes of a figure's mesh: worked out once for a model, whatever the number of its copies. */
-const shapesOf = new WeakMap<THREE.BufferGeometry, { near: THREE.BufferGeometry; far: THREE.BufferGeometry }>();
-function riderShapes(mesh: THREE.SkinnedMesh) {
+type Shapes = WeakMap<THREE.BufferGeometry, { near: THREE.BufferGeometry; far: THREE.BufferGeometry }>;
+const seatedShapes: Shapes = new WeakMap();
+const walkingShapes: Shapes = new WeakMap();
+function riderShapes(mesh: THREE.SkinnedMesh, onFoot: boolean) {
+  const shapesOf = onFoot ? walkingShapes : seatedShapes;
   let shapes = shapesOf.get(mesh.geometry);
   if (!shapes) {
     const full = Array.from(mesh.geometry.index!.array);
@@ -68,8 +71,9 @@ function riderShapes(mesh: THREE.SkinnedMesh) {
     const normal = mesh.geometry.getAttribute('normal');
     const colours = Float32Array.from({ length: normal.count * 3 }, (_, i) => normal.getComponent(Math.floor(i / 3), i % 3)); // see normalMetres
     const colourMetres = DRAW_RULES.riders.normalMetres;
+    const errorM = { ...DRAW_RULES.riders.errorM, ...(onFoot && DRAW_RULES.riders.onFootErrorM) };
     const lighter = (Object.entries(partsOf(mesh)) as [Part, number[]][]).flatMap(([part, index]) =>
-      index.length ? Array.from(simplifyMesh({ positions, index, colours, colourMetres }, [DRAW_RULES.riders.errorM[part]])[0]) : []
+      index.length ? Array.from(simplifyMesh({ positions, index, colours, colourMetres }, [errorM[part]])[0]) : []
     );
     shapes = { near: shapeOf(mesh.geometry, full, shadow), far: shapeOf(mesh.geometry, lighter, shadow) };
     shapesOf.set(mesh.geometry, shapes);
@@ -80,11 +84,11 @@ function riderShapes(mesh: THREE.SkinnedMesh) {
 export function createRiderTiers(): RiderTiers {
   const tiered: { mesh: THREE.Mesh; near: THREE.BufferGeometry; far: THREE.BufferGeometry }[] = [];
 
-  const add: RiderTiers['add'] = (figure) => {
+  const add: RiderTiers['add'] = (figure, onFoot = false) => {
     figure.traverse((o) => {
       const mesh = o as THREE.SkinnedMesh;
       if (!mesh.isSkinnedMesh) return;
-      const { near, far } = riderShapes(mesh);
+      const { near, far } = riderShapes(mesh, onFoot);
       mesh.geometry = near;
       throwSimpleShadow(mesh);
       shadowWithoutPicture(mesh);

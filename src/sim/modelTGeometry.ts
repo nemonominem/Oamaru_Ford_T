@@ -3,6 +3,7 @@ import { STEERING_MOUNT, STEERING_WHEEL, buildSteeringWheel, columnAxis, wheelCe
 import { KiwiDriverRig, createCharacterPool } from './characterModels';
 import { loadModel, type LoadedModel } from './assetModels';
 import { LESSON_SEAT, seatPerson } from './carSeats';
+import { playerOnFoot } from './seatSwap';
 import type { PersonFigure } from './roster';
 import { adoptSkinnedDriver, splitHead } from './driverRig';
 import { settleShape } from './seatedShape';
@@ -942,7 +943,7 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   playerPassengerRig.group.visible = false;
   cab.add(playerPassengerRig.group);
 
-  // Standing handover rigs (visible only during the 3.2s kerbside seat swap at arrival line)
+  // Standing handover rigs (visible only during the kerbside seat swap at arrival line)
   const handoverArthurRig = driverPool.buildHuman('mechanic', 0);
   handoverArthurRig.group.visible = false;
   cab.add(handoverArthurRig.group);
@@ -1006,9 +1007,10 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
   const walkPlayerRoundTheCar = (model: LoadedModel) => {
     playerWalker = attachSkinnedFigure(handoverPlayerRig, model, 'walk', { offset: new THREE.Vector3(), scale: 1, layer: ['head'] });
     settleShape(playerWalker.root, false);
-    riders.add(playerWalker.root);
+    riders.add(playerWalker.root, true);
   };
   let occupantsAt = 0;
+  let swapWalkedM = 0;
 
   const setOccupantMode = (
     mode: 'player-driver' | 'arthur-driver' | 'handover',
@@ -1081,33 +1083,19 @@ roughnessFactor = mix(roughnessFactor, min(1.0, roughnessFactor + 0.55), clamp(u
       handoverArthurRig.rightArm.rotation.x = t >= 0.72 ? -2.3 + Math.sin(elapsed * 7) * 0.25 : -aWalk * 0.6;
       handoverArthurRig.leftArm.rotation.x = aWalk * 0.6;
 
-      // Player exits left (+X), arcs smoothly around the brass radiator nose (+Z), and enters right-hand driver side (-X)
+      // The player steps down on the left and walks round the bonnet to the wheel (seatSwap.ts), the legs by the ground covered.
       if (!activeFirstPerson) {
-        let px = 0.95;
-        let pz = -0.3;
-        let pyaw = 0;
-        if (t < 0.32) {
-          const u = t / 0.32;
-          px = THREE.MathUtils.lerp(0.88, 1.18, u);
-          pz = THREE.MathUtils.lerp(LESSON_SEAT.at.z, 1.85, u);
-          pyaw = 0.1;
-        } else if (t < 0.68) {
-          const u = (t - 0.32) / 0.36;
-          px = THREE.MathUtils.lerp(1.18, -1.08, u);
-          pz = 1.85 + Math.sin(u * Math.PI) * 0.42;
-          pyaw = -Math.PI / 2;
-        } else {
-          const u = (t - 0.68) / 0.32;
-          px = THREE.MathUtils.lerp(-1.08, -0.78, u);
-          pz = THREE.MathUtils.lerp(1.85, -0.35, u);
-          pyaw = Math.PI;
-        }
-        handoverPlayerRig.group.position.set(px, 0.04, pz);
-        handoverPlayerRig.group.rotation.y = pyaw;
+        const place = playerOnFoot(t);
+        handoverPlayerRig.group.position.set(place.x, 0.04, place.z);
+        handoverPlayerRig.group.rotation.y = place.yaw;
         handoverPlayerRig.leftLeg.rotation.x = stepStride;
         handoverPlayerRig.rightLeg.rotation.x = -stepStride;
         handoverPlayerRig.leftArm.rotation.x = -stepStride * 0.65;
         handoverPlayerRig.rightArm.rotation.x = stepStride * 0.65;
+        const stepM = place.walkedM - swapWalkedM;
+        swapWalkedM = place.walkedM;
+        if (stepM > 0) playerWalker?.walk(stepM);
+        else playerWalker?.play('idle');
         playerWalker?.update(dt);
       }
     }

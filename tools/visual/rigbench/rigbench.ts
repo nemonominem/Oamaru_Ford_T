@@ -124,7 +124,7 @@ const pose = () => {
   car.steeringWheel.rotation.y = steer * 2.2;
   car.chassisGroup.updateMatrixWorld(true);
   const fare = q.get('fare') === '1' ? { id: 'fare', kind: 'person' as const } : null;
-  company.update({ dt: 1 / 60, elapsed: performance.now() / 1000, car: standing, camera: camera.position, trialMode: 'pre-race', fare, lesson: who !== 'player', dogInFront: false, pickUp: false });
+  company.update({ dt: 1 / 60, elapsed: performance.now() / 1000, car: standing, camera: camera.position, trialMode: 'pre-race', fare, lesson: who !== 'player', seatSwap: null, dogInFront: false, pickUp: false });
   car.updateOccupants(0, 0, steer, performance.now() / 1000, 0, 0, 0);
   car.chassisGroup.updateMatrixWorld(true);
   rider?.update(1 / 60);

@@ -8,6 +8,7 @@ import {
 import { getTourSpeechBridgeStatus } from './audio';
 import { islandSpeedCap, laneKeepOut } from './roadIslands';
 import { ModelTInstrumentKey } from './modelTGeometry';
+import { SEAT_SWAP_SEC } from './seatSwap';
 import { ArthurTourHudState, ArthurTourPhase, VehicleControls, VehicleState } from './types';
 
 // ---------------------------------------------------------------------------
@@ -483,7 +484,6 @@ export function createArthurTourController(): ArthurTourController {
   let speechIdleSec = 0;
   let beatSpeechSeenBusy = false;
 
-  const HANDOVER_DURATION_SEC = 3.2;
   const TOUR_LANE_OFFSET = TOUR_BASE_LANE_OFFSET;
   let tourLane = TOUR_BASE_LANE_OFFSET; // eases out to pass slow traffic, then back
 
@@ -1109,7 +1109,7 @@ export function createArthurTourController(): ArthurTourController {
       } else {
         speechIdleSec += wallDt;
       }
-      const t = Math.min(1, handoverClock / HANDOVER_DURATION_SEC);
+      const t = Math.min(1, handoverClock / SEAT_SWAP_SEC);
       controls.steer = 0;
       controls.throttleInput = 0;
       controls.brakeInput = 1;
@@ -1118,7 +1118,7 @@ export function createArthurTourController(): ArthurTourController {
       controls.reversePedal = false;
       controls.handbrakePos = 1.0;
 
-      const handoverReadSec = Math.max(HANDOVER_DURATION_SEC, activeLine.length / SPEECH_FALLBACK_CPS);
+      const handoverReadSec = Math.max(SEAT_SWAP_SEC, activeLine.length / SPEECH_FALLBACK_CPS);
       const handoverSpeechDone = beatSpeechSeenBusy
         ? !speechStatus.busy && speechIdleSec >= 0.2
         : speechStatus.canSpeak
