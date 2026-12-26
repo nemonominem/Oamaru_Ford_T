@@ -44,6 +44,8 @@ export interface HeadPlan {
   /** Chin and throat are kept down to `neck`, behind the joint only to `nape`, where the collar begins; shares of its height. */
   neck: number;
   nape: number;
+  /** Behind, the hair ends so far above the head joint, m (as built). */
+  hairEnds: number;
   triangles: number;
 }
 
@@ -449,6 +451,35 @@ function withNeck(b: StreetBody): StreetBody {
 }
 
 /** The head of a street man, hat and all, on the neck of the seated body. */
+/** The model's hair runs down the neck in points, which stand out as dark specks above the collar: below `ends` it is skin like that next to it. */
+function shaveNape(raw: Raw, parts: Uint8Array, ends: number): void {
+  const [hair, skin] = [partId('hair'), partId('skin')];
+  const y = (i: number) => raw.positions[i * 3 + 1];
+  const behind = (i: number) => raw.positions[i * 3 + 2] < 0.02;
+  const bare = Array.from(parts.keys()).filter((i) => parts[i] === skin && behind(i) && y(i) < ends + 0.03 && y(i) > ends - 0.05);
+  const tone = [0, 1, 2].map((c) => bare.map((i) => raw.colors[i * 3 + c]).sort((a, b) => a - b)[Math.floor(bare.length * 0.6)]);
+  for (let i = 0; i < parts.length; i++) {
+    if (!behind(i) || y(i) >= ends || (parts[i] !== hair && parts[i] !== skin)) continue;
+    // The skin beside the hair took some of its colour too.
+    if (parts[i] === hair || raw.colors[i * 3] < tone[0] * 0.75) raw.colors.set(tone, i * 3);
+    parts[i] = skin;
+  }
+}
+
+/** The neck goes down inside the collar: behind, the cut edge of the head is drawn in to `x`, `deep` (half widths, m) between `from` and `to` below the joint. */
+const TUCK = { from: -0.022, to: -0.054, x: 0.05, deep: 0.053, z: -0.008 };
+function tuckNape(raw: Raw, joint: V3): void {
+  const share = (v: number, a: number, b: number) => Math.max(0, Math.min(1, (v - a) / (b - a)));
+  for (let i = 0; i < raw.positions.length / 3; i++) {
+    const [x, y, z] = plus(at(raw.positions, i), joint, -1);
+    const out = Math.hypot(x / TUCK.x, (z - TUCK.z) / TUCK.deep);
+    const k = share(y, TUCK.from, TUCK.to) * share(z, 0.03, -0.005);
+    if (k <= 0 || out <= 1) continue;
+    const s = 1 + (1 / out - 1) * k;
+    raw.positions.set(plus(joint, [x * s, y, TUCK.z + (z - TUCK.z) * s]), i * 3);
+  }
+}
+
 export function headOf(source: Raw, street: Plan, plan: HeadPlan, rest: Float32Array): StreetBody {
   const raw = weld(source);
   stand(raw, street.height);
@@ -460,6 +491,8 @@ export function headOf(source: Raw, street: Plan, plan: HeadPlan, rest: Float32A
     const [x, y, z] = at(raw.positions, i);
     raw.positions.set(plus(joint, times([x, y - plan.joint[0] * h, z - plan.joint[1] * h], plan.scale)), i * 3);
   }
+  shaveNape(raw, parts, joint[1] + plan.hairEnds);
+  tuckNape(raw, joint);
   const weights = Array.from(parts, () => [[BONE.head, 1] as const]);
   return withNeck(finished({ raw, parts, weights }, (c) => c.every((v) => kept[v]), plan.triangles, joint[1], rest));
 }
